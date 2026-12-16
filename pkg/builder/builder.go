@@ -82,6 +82,10 @@ type CompiledPage struct {
 
 	ThemeVarsCSS string
 
+	FontPreloads string
+
+	ThemePrefScript bool
+
 	UISources map[string]string
 
 	UIStyle string
@@ -793,6 +797,8 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		HTML:                pageHTML,
 		CSS:                 css,
 		ThemeVarsCSS:        ThemeVarsCSS(cfg.theme),
+		FontPreloads:        ThemeFontPreloadLinks(cfg.theme),
+		ThemePrefScript:     ThemePrefScriptEnabled(cfg.theme),
 		EnhanceSource:       cfg.enhanceSource,
 		MobileToolbarScript: mbJS,
 		TrackSource:         cfg.trackSource,
@@ -899,12 +905,14 @@ func renderDocumentWith(c *CompiledPage, runtimeURL string) (string, error) {
 		GA4Head:           ga4Head,
 		SearchConsoleHead: c.SearchConsoleHead,
 
-		HeadScripts:  headScripts,
-		BodyScripts:  bodyScripts,
-		BodyClass:    strings.Join(c.BodyClasses, " "),
-		HTML:         c.HTML,
-		CSS:          fullCSS,
-		ThemeVarsCSS: c.ThemeVarsCSS,
+		HeadScripts:     headScripts,
+		BodyScripts:     bodyScripts,
+		BodyClass:       strings.Join(c.BodyClasses, " "),
+		HTML:            c.HTML,
+		CSS:             fullCSS,
+		ThemeVarsCSS:    c.ThemeVarsCSS,
+		FontPreloads:    c.FontPreloads,
+		ThemePrefScript: c.ThemePrefScript,
 
 		EnhanceScript:    tracking + enhanceScriptFor(scan.attrs, c.EnhanceSource) + c.MobileToolbarScript + uiScript,
 		RuntimeScriptURL: runtimeURL,
@@ -949,6 +957,8 @@ type documentView struct {
 	HTML              string
 	CSS               string
 	ThemeVarsCSS      string
+	FontPreloads      string
+	ThemePrefScript   bool
 	EnhanceScript     string
 	RuntimeScriptURL  string
 	NodeStyles        []nodeStyleView

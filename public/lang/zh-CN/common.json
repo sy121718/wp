@@ -2731,6 +2731,14 @@
       "remark": "taxonomy createdLink visual page ready"
     },
     {
+      "key": "themeSwitch",
+      "value": "切换亮暗主题",
+      "scope": "response",
+      "httpCode": 0,
+      "category": "",
+      "remark": "visitor theme toggle"
+    },
+    {
       "key": "uacEmailNotify",
       "value": "接收邮件通知",
       "scope": "admin_ui",

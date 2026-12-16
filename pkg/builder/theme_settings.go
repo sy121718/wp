@@ -3,6 +3,7 @@ package builder
 import (
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"html"
 	"strconv"
 	"strings"
 
@@ -39,12 +40,13 @@ type ThemeMobileToolbarItem struct {
 
 // ThemeMobileToolbar 配置移动端底部快捷导航栏。
 type ThemeMobileToolbar struct {
-	Enabled    string                   `json:"enabled,omitempty"`
-	Items      string                   `json:"items,omitempty"`
-	Custom     []ThemeMobileToolbarItem `json:"custom,omitempty"`
-	ShowLabels string                   `json:"showLabels,omitempty"`
-	Scheme     string                   `json:"scheme,omitempty"`
-	AutoHide   string                   `json:"autoHide,omitempty"`
+	Enabled     string                   `json:"enabled,omitempty"`
+	Items       string                   `json:"items,omitempty"`
+	Custom      []ThemeMobileToolbarItem `json:"custom,omitempty"`
+	ShowLabels  string                   `json:"showLabels,omitempty"`
+	Scheme      string                   `json:"scheme,omitempty"`
+	AutoHide    string                   `json:"autoHide,omitempty"`
+	ThemeToggle string                   `json:"themeToggle,omitempty"`
 }
 
 type ThemeImages struct {
@@ -875,4 +877,42 @@ func powFloat(base, exp float64) float64 {
 		result *= base
 	}
 	return result
+}
+
+// ThemeFontPreloadLinks 为首屏实际使用的自托管字体输出 preload 链接（强制 woff2 + crossorigin）。
+func ThemeFontPreloadLinks(t *ThemeSettings) string {
+	if t == nil || len(t.Typography.CustomFonts) == 0 {
+		return ""
+	}
+	refs := t.Typography.Body.FontFamily + " " + t.Typography.Heading.FontFamily
+	seen := map[string]bool{}
+	var links []string
+	for _, f := range t.Typography.CustomFonts {
+		family, url := strings.TrimSpace(f.Family), strings.TrimSpace(f.URL)
+		if family == "" || url == "" || !safeFontFamily(family) || !core.IsSafeURL(url) {
+			continue
+		}
+		if !strings.HasSuffix(strings.ToLower(url), ".woff2") {
+			continue
+		}
+		if refs != " " && !strings.Contains(strings.ToLower(refs), strings.ToLower(family)) {
+			continue
+		}
+		key := family + "|" + url
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		links = append(links, fmt.Sprintf(`<link rel="preload" as="font" type="font/woff2" crossorigin href="%s">`, html.EscapeString(url)))
+	}
+	return strings.Join(links, "\n")
+}
+
+// ThemePrefScriptEnabled 表示首屏是否需要读取用户亮暗偏好（auto/toggle/dark）。
+func ThemePrefScriptEnabled(t *ThemeSettings) bool {
+	if t == nil {
+		return false
+	}
+	mode := strings.ToLower(strings.TrimSpace(t.Colors.ColorSchemeMode))
+	return mode == "auto" || mode == "toggle" || mode == "dark"
 }

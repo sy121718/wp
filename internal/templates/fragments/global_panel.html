@@ -70,6 +70,25 @@
 {{end}}
 {{end}}
 {{end}}
+    <div class="wb-field" data-wb-fonts>
+        <label>{{ t("thmFonts", "自托管字体") }}</label>
+        <p class="form-hint">{{ t("thmFontsHint", "上传 .woff2 后可在此登记，只使用站内地址并强制 font-display: swap。") }}</p>
+        {{if isset(.CustomFonts)}}{{range _, cf := .CustomFonts}}
+        <div class="action-row" data-wb-font-row>
+            <input type="text" name="customFontFamily" value="{{cf.Family}}" placeholder="{{ t("thmFontFam", "字体名") }}">
+            <input type="text" name="customFontURL" value="{{cf.URL}}" placeholder="{{ t("thmFontUrl", "字体 .woff2 地址") }}">
+            <input type="text" name="customFontWeight" value="{{cf.Weight}}" placeholder="{{ t("thmFontWt", "字重") }}">
+            <input type="text" name="customFontStyle" value="{{cf.Style}}" placeholder="{{ t("thmFontSty", "字形") }}">
+        </div>
+        {{end}}{{end}}
+        <div class="action-row" data-wb-font-row>
+            <input type="text" name="customFontFamily" value="" placeholder="{{ t("thmFontFam", "字体名") }}">
+            <input type="text" name="customFontURL" value="" placeholder="{{ t("thmFontUrl", "字体 .woff2 地址") }}">
+            <input type="text" name="customFontWeight" value="" placeholder="{{ t("thmFontWt", "字重") }}">
+            <input type="text" name="customFontStyle" value="" placeholder="{{ t("thmFontSty", "字形") }}">
+        </div>
+        <input type="hidden" name="customFontsFields" value="1">
+    </div>
 <p class="wb-empty">{{t("wbCfgSaveHint", "保存后主题设置批量合入全部页面文档，已发布页面需重新构建才会带新主题。")}}</p>
 {* 保存按钮必须在本片段里：字段与提交入口同段，既是真实用户入口，
    也让静态门禁能看到「这个表单由谁提交」。 *}

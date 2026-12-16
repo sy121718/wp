@@ -707,6 +707,14 @@
       "remark": "admin.theme_settings.label.buttonTextColor"
     },
     {
+      "key": "thmColorMode",
+      "value": "亮暗模式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
       "key": "thmColors",
       "value": "颜色",
       "scope": "admin_ui",
@@ -771,6 +779,14 @@
       "remark": "admin.theme_settings.label.entrance"
     },
     {
+      "key": "thmFontAdd",
+      "value": "添加字体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
       "key": "thmFontBody",
       "value": "排版 · 正文",
       "scope": "admin_ui",
@@ -785,6 +801,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.optFontThemeDefault"
+    },
+    {
+      "key": "thmFontDel",
+      "value": "移除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmFontFam",
+      "value": "字体名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
     },
     {
       "key": "thmFontFamily",
@@ -819,12 +851,28 @@
       "remark": "admin.theme_settings.label.typographyLink"
     },
     {
+      "key": "thmFontSty",
+      "value": "字形",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
       "key": "thmFontSysRec",
       "value": "系统默认（推荐）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.optFontSystemRecommended"
+    },
+    {
+      "key": "thmFontUrl",
+      "value": "字体 .woff2 地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
     },
     {
       "key": "thmFontWeight",
@@ -835,12 +883,36 @@
       "remark": "admin.theme_settings.label.fontWeight"
     },
     {
+      "key": "thmFontWt",
+      "value": "字重",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
       "key": "thmFontZhSans",
       "value": "中文无衬线",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.optFontChineseSans"
+    },
+    {
+      "key": "thmFonts",
+      "value": "自托管字体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmFontsHint",
+      "value": "上传 .woff2 后可在此登记，只使用站内地址并强制 font-display: swap。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
     },
     {
       "key": "thmGlobalRadius",
@@ -1287,6 +1359,14 @@
       "remark": "project: 主题设置移动端底部栏配置"
     },
     {
+      "key": "thmMbToggle",
+      "value": "亮暗切换按钮",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
       "key": "thmMbUrlHint",
       "value": "如：/deals 或 https://...",
       "scope": "admin_ui",
@@ -1300,6 +1380,38 @@
       "httpCode": 200,
       "category": "project",
       "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmModeAuto",
+      "value": "跟随系统",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmModeDark",
+      "value": "暗色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmModeLight",
+      "value": "亮色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmModeToggle",
+      "value": "可切换",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
     },
     {
       "key": "thmMotion",

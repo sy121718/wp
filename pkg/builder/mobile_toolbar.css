@@ -156,3 +156,5 @@
     }
   }
 }
+
+.sky-mb-theme-toggle { border: 0; background: transparent; color: inherit; cursor: pointer; }

@@ -19,8 +19,8 @@ func init() {
 	core.Register(&Component{}, nodeViewOf)
 	core.RegisterTemplate("nav", navTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initNavMenus"},
-		Feats:  []string{"data-nav-collapse"},
+		Fns:    []string{"initNavMenus", "skyInitThemeToggle"},
+		Feats:  []string{"data-nav-collapse", "data-sky-theme-toggle"},
 		Source: navEnhanceJS,
 	})
 }
@@ -116,8 +116,10 @@ type Props struct {
 	MobileMode     string `json:"mobileMode,omitempty" ct:"select,inline=原地内联展开,floating=悬浮下拉菜单,drawer-left=左侧全高抽屉,drawer=右侧全高抽屉,default=floating,sec=style,label=移动端展开形态,showif=mobileCollapse:true" l10n:"-"`
 	ToggleLabel    string `json:"toggleLabel,omitempty" ct:"safe,maxlen=20,sec=style,label=折叠按钮文字" l10n:"-"`
 
-	CtaLastItem bool   `json:"ctaLastItem,omitempty" ct:"bool,sec=style,label=末项渲染为行动按钮"`
-	CtaBg       string `json:"ctaBg,omitempty" ct:"color,maxlen=200,sec=style,label=末项按钮底色,showif=ctaLastItem:true" l10n:"-"`
+	CtaLastItem bool `json:"ctaLastItem,omitempty" ct:"bool,sec=style,label=末项渲染为行动按钮"`
+
+	ShowThemeToggle bool   `json:"showThemeToggle,omitempty" ct:"bool,sec=style,label=显示亮暗主题切换按钮"`
+	CtaBg           string `json:"ctaBg,omitempty" ct:"color,maxlen=200,sec=style,label=末项按钮底色,showif=ctaLastItem:true" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }

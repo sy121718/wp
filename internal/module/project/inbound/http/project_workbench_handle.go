@@ -142,6 +142,7 @@ func globalPanelViewOf(req projectdto.GlobalPanelReq) *projectdto.GlobalPanelVie
 	}
 	if ts, perr := builder.ParseThemeSettings(req.Settings); perr == nil {
 		view.ContrastWarnings = themeContrastWarningsView(ts)
+		view.CustomFonts = buildThemeCustomFonts(ts.Typography.CustomFonts)
 	}
 	view.HeaderTemplateID = propString(settings, "headerTemplateId")
 	view.FooterTemplateID = propString(settings, "footerTemplateId")

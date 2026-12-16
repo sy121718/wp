@@ -35,9 +35,15 @@ func SaveThemeForm(ctx context.Context, themes themeFormWriter, id string, form 
 	var current struct {
 		builder.StructureBindings
 		MobileToolbar builder.ThemeMobileToolbar `json:"mobileToolbar"`
+		Current       builder.ThemeSettings      `json:"-"`
 	}
+	currentSettings, _ := builder.ParseThemeSettings(theme.Settings)
 	if len(theme.Settings) > 0 {
 		_ = json.Unmarshal(theme.Settings, &current)
+	}
+	current.Current = builder.ThemeSettings{}
+	if currentSettings != nil {
+		current.Current = *currentSettings
 	}
 	slots, err := ThemeSlotTemplateFormValues(form, current.SlotTemplates)
 	if err != nil {
@@ -46,7 +52,7 @@ func SaveThemeForm(ctx context.Context, themes themeFormWriter, id string, form 
 	sentinel := form.StructureTemplateFields
 	slots = applyNamedSlotTemplate(slots, "announcement", sentinel, form.AnnouncementTemplateID, current.SlotTemplates["announcement"])
 	slots = applyNamedSlotTemplate(slots, "popup", sentinel, form.PopupTemplateID, current.SlotTemplates["popup"])
-	ts, err := themeSettingsFromForm(form, current.MobileToolbar)
+	ts, err := themeSettingsFromForm(form, current.MobileToolbar, &current.Current)
 	if err != nil {
 		return nil, &InvalidThemeForm{Err: err}
 	}
@@ -69,29 +75,41 @@ func SaveThemeForm(ctx context.Context, themes themeFormWriter, id string, form 
 }
 
 // themeSettingsFromForm 保留主题设置表单的字段归一规则。
-func themeSettingsFromForm(form *projectdto.ThemeSettingsFormReq, currentToolbar builder.ThemeMobileToolbar) (builder.ThemeSettings, error) {
+func themeSettingsFromForm(form *projectdto.ThemeSettingsFormReq, currentToolbar builder.ThemeMobileToolbar, current *builder.ThemeSettings) (builder.ThemeSettings, error) {
 	mt, err := themeMobileToolbarFromForm(form, currentToolbar)
 	if err != nil {
 		return builder.ThemeSettings{}, err
 	}
-	return builder.ThemeSettings{
+	if current == nil {
+		current = &builder.ThemeSettings{}
+	}
+	customFonts := append([]builder.ThemeCustomFont(nil), current.Typography.CustomFonts...)
+	if strings.TrimSpace(form.CustomFontsFields) == "1" {
+		customFonts, err = customFontsFromThemeForm(form)
+		if err != nil {
+			return builder.ThemeSettings{}, err
+		}
+	}
+	ts := builder.ThemeSettings{
 
 		Images: builder.ThemeImages{
 			LazyLoad: strings.TrimSpace(form.ImagesLazyLoad),
 			Skeleton: boolPtrFromForm(form.ImagesSkeleton),
 		},
 		Colors: builder.ThemeColors{
-			Primary:    strings.TrimSpace(form.ColorPrimary),
-			Secondary:  strings.TrimSpace(form.ColorSecondary),
-			Accent:     strings.TrimSpace(form.ColorAccent),
-			Success:    strings.TrimSpace(form.ColorSuccess),
-			Warning:    strings.TrimSpace(form.ColorWarning),
-			Danger:     strings.TrimSpace(form.ColorDanger),
-			Text:       strings.TrimSpace(form.ColorText),
-			Heading:    strings.TrimSpace(form.ColorHeading),
-			Background: strings.TrimSpace(form.ColorBackground),
-			Surface:    strings.TrimSpace(form.ColorSurface),
-			Border:     strings.TrimSpace(form.ColorBorder),
+			Primary:         strings.TrimSpace(form.ColorPrimary),
+			Secondary:       strings.TrimSpace(form.ColorSecondary),
+			Accent:          strings.TrimSpace(form.ColorAccent),
+			Success:         strings.TrimSpace(form.ColorSuccess),
+			Warning:         strings.TrimSpace(form.ColorWarning),
+			Danger:          strings.TrimSpace(form.ColorDanger),
+			Text:            strings.TrimSpace(form.ColorText),
+			Heading:         strings.TrimSpace(form.ColorHeading),
+			Background:      strings.TrimSpace(form.ColorBackground),
+			Surface:         strings.TrimSpace(form.ColorSurface),
+			Border:          strings.TrimSpace(form.ColorBorder),
+			ColorSchemeMode: firstNonEmpty(strings.TrimSpace(form.ColorSchemeMode), current.Colors.ColorSchemeMode),
+			Dark:            current.Colors.Dark,
 		},
 		Typography: builder.ThemeTypography{
 			Heading: builder.ThemeHeadingStyle{
@@ -112,6 +130,8 @@ func themeSettingsFromForm(form *projectdto.ThemeSettingsFormReq, currentToolbar
 				HoverColor: strings.TrimSpace(form.LinkHoverColor),
 				Underline:  strings.TrimSpace(form.LinkUnderline),
 			},
+			Scale:       current.Typography.Scale,
+			CustomFonts: customFonts,
 		},
 		Button: themeButtonFromForm(form),
 		Surface: builder.ThemeSurface{
@@ -119,6 +139,7 @@ func themeSettingsFromForm(form *projectdto.ThemeSettingsFormReq, currentToolbar
 			BorderWidth: strings.TrimSpace(form.SurfaceBorderWidth),
 			BorderColor: strings.TrimSpace(form.SurfaceBorderColor),
 			Shadow:      strings.TrimSpace(form.SurfaceShadow),
+			Density:     current.Surface.Density,
 		},
 		Motion: builder.ThemeMotion{
 			TransitionDuration:  strings.TrimSpace(form.MotionTransitionDuration),
@@ -126,17 +147,50 @@ func themeSettingsFromForm(form *projectdto.ThemeSettingsFormReq, currentToolbar
 			DefaultEntrance:     strings.TrimSpace(form.MotionDefaultEntrance),
 			ViewTransitionStyle: strings.TrimSpace(form.MotionViewTransitionStyle),
 			ViewTransitions:     boolPtrOf(strings.TrimSpace(form.MotionViewTransitionStyle) != "" && strings.TrimSpace(form.MotionViewTransitionStyle) != "off"),
+			ScrollRevealDefault: current.Motion.ScrollRevealDefault,
 		},
 		MobileToolbar: mt,
-	}, nil
+		SchemaVersion: current.SchemaVersion,
+		ThemeID:       current.ThemeID,
+	}
+	return ts, nil
+}
+
+func customFontsFromThemeForm(form *projectdto.ThemeSettingsFormReq) ([]builder.ThemeCustomFont, error) {
+	if strings.TrimSpace(form.CustomFontsFields) != "1" {
+		return nil, nil
+	}
+	n := len(form.CustomFontFamily)
+	if len(form.CustomFontURL) != n || (len(form.CustomFontWeight) > 0 && len(form.CustomFontWeight) != n) || (len(form.CustomFontStyle) > 0 && len(form.CustomFontStyle) != n) {
+		return nil, errors.New("theme custom fonts are not pairable")
+	}
+	out := make([]builder.ThemeCustomFont, 0, n)
+	for i := 0; i < n; i++ {
+		family := strings.TrimSpace(form.CustomFontFamily[i])
+		rawURL := strings.TrimSpace(form.CustomFontURL[i])
+		if family == "" && rawURL == "" {
+			continue
+		}
+		weight := ""
+		if i < len(form.CustomFontWeight) {
+			weight = strings.TrimSpace(form.CustomFontWeight[i])
+		}
+		style := ""
+		if i < len(form.CustomFontStyle) {
+			style = strings.TrimSpace(form.CustomFontStyle[i])
+		}
+		out = append(out, builder.ThemeCustomFont{Family: family, URL: rawURL, Weight: weight, Style: style})
+	}
+	return out, nil
 }
 
 func themeMobileToolbarFromForm(form *projectdto.ThemeSettingsFormReq, current builder.ThemeMobileToolbar) (builder.ThemeMobileToolbar, error) {
 	out := builder.ThemeMobileToolbar{
-		Enabled:    strings.TrimSpace(form.MobileToolbarEnabled),
-		AutoHide:   strings.TrimSpace(form.MobileToolbarAutoHide),
-		ShowLabels: strings.TrimSpace(form.MobileToolbarShowLabels),
-		Scheme:     strings.TrimSpace(form.MobileToolbarScheme),
+		Enabled:     strings.TrimSpace(form.MobileToolbarEnabled),
+		AutoHide:    strings.TrimSpace(form.MobileToolbarAutoHide),
+		ShowLabels:  strings.TrimSpace(form.MobileToolbarShowLabels),
+		Scheme:      strings.TrimSpace(form.MobileToolbarScheme),
+		ThemeToggle: firstNonEmpty(strings.TrimSpace(form.MobileToolbarThemeToggle), current.ThemeToggle),
 	}
 	if strings.TrimSpace(form.MobileToolbarFields) != "1" {
 		out.Items = firstNonEmpty(strings.TrimSpace(form.MobileToolbarItems), current.Items)

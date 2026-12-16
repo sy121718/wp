@@ -152,6 +152,21 @@ var themeLabelKeys = map[string]string{
 	"衬线体":           projectenums.ThemeSettingsLabelOptFontSerif,
 	"等宽体":           projectenums.ThemeSettingsLabelOptFontMono,
 	"中文无衬线":         projectenums.ThemeSettingsLabelOptFontChineseSans,
+
+	"亮暗模式":         projectenums.ThemeSettingsLabelColorMode,
+	"亮色":           projectenums.ThemeSettingsLabelModeLight,
+	"暗色":           projectenums.ThemeSettingsLabelModeDark,
+	"跟随系统":         projectenums.ThemeSettingsLabelModeAuto,
+	"可切换":          projectenums.ThemeSettingsLabelModeToggle,
+	"亮暗切换按钮":       projectenums.ThemeSettingsLabelMobThemeToggle,
+	"显示":           projectenums.ThemeSettingsLabelOptOn,
+	"自托管字体":        projectenums.ThemeSettingsLabelFonts,
+	"字体名":          projectenums.ThemeSettingsLabelFontFam,
+	"字体 .woff2 地址": projectenums.ThemeSettingsLabelFontUrl,
+	"字形":           projectenums.ThemeSettingsLabelFontSty,
+	"添加字体":         projectenums.ThemeSettingsLabelFontAdd,
+	"移除":           projectenums.ThemeSettingsLabelFontDel,
+	"登记说明":         projectenums.ThemeSettingsLabelFontsHint,
 }
 
 func themeContrastWarningsView(ts *builder.ThemeSettings) []projectdto.ThemeContrastWarningResp {
@@ -265,6 +280,8 @@ var themeFieldGroups = []themeFieldGroup{{Title: "颜色", Fields: []themeField{
 			Options: optionsOf("", "显示（默认）", "on", "显示标签", "off", "仅图标")},
 		{Label: "底栏配色", Path: "mobileToolbar.scheme", Name: "mobileToolbar.scheme", Kind: "select",
 			Options: optionsOf("", "浅色（跟随表面）", "light", "浅色表面", "dark", "深色底栏")},
+		{Label: "亮暗切换按钮", Path: "mobileToolbar.themeToggle", Name: "mobileToolbar.themeToggle", Kind: "select",
+			Options: optionsOf("", "关闭", "on", "显示", "off", "关闭")},
 	}},
 }
 
@@ -272,7 +289,6 @@ func fontOptions() []panelOption {
 	return optionsOf(
 		"", "默认（跟随主题）",
 		"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif", "系统默认（推荐）",
-		"Inter, system-ui, sans-serif", "Inter / 现代无衬线",
 		"Georgia, serif", "Georgia（衬线）",
 		"ui-serif, Georgia, Times New Roman, serif", "衬线体",
 		"ui-monospace, SFMono-Regular, Menlo, monospace", "等宽体",
@@ -456,6 +472,7 @@ func (h *themeAdminHandle) loadThemeSettings(c *web.Ctx, themeID string) *themeS
 	data.MobileToolbarBuiltins = buildMobileToolbarBuiltins(ts.MobileToolbar.Items)
 	data.MobileToolbarCustom = buildMobileToolbarCustom(ts.MobileToolbar.Custom)
 	data.MobileToolbarIconOptions = buildMobileToolbarIconOptions()
+	data.CustomFonts = buildThemeCustomFonts(ts.Typography.CustomFonts)
 	return data
 }
 
@@ -784,4 +801,12 @@ func echoThemeSlotTemplates(values url.Values) (map[string]string, error) {
 		out[slot] = strings.TrimSpace(ids[i])
 	}
 	return out, nil
+}
+
+func buildThemeCustomFonts(fonts []builder.ThemeCustomFont) []projectdto.ThemeCustomFontResp {
+	out := make([]projectdto.ThemeCustomFontResp, 0, len(fonts))
+	for _, f := range fonts {
+		out = append(out, projectdto.ThemeCustomFontResp{Family: f.Family, URL: f.URL, Weight: f.Weight, Style: f.Style})
+	}
+	return out
 }

@@ -2635,6 +2635,14 @@
       "remark": "taxonomy createdLink visual page ready"
     },
     {
+      "key": "themeSwitch",
+      "value": "Toggle light/dark theme",
+      "scope": "response",
+      "httpCode": 0,
+      "category": "",
+      "remark": "visitor theme toggle"
+    },
+    {
       "key": "uacEmailNotify",
       "value": "Email notifications",
       "scope": "admin_ui",

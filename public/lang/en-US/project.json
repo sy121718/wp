@@ -739,6 +739,14 @@
       "remark": "admin.theme_settings.label.buttonTextColor"
     },
     {
+      "key": "thmColorMode",
+      "value": "Color mode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
       "key": "thmColors",
       "value": "Color",
       "scope": "admin_ui",
@@ -803,6 +811,14 @@
       "remark": "admin.theme_settings.label.entrance"
     },
     {
+      "key": "thmFontAdd",
+      "value": "Add font",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
       "key": "thmFontBody",
       "value": "Typography · Body",
       "scope": "admin_ui",
@@ -817,6 +833,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.optFontThemeDefault"
+    },
+    {
+      "key": "thmFontDel",
+      "value": "Remove",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmFontFam",
+      "value": "Family",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
     },
     {
       "key": "thmFontFamily",
@@ -851,12 +883,28 @@
       "remark": "admin.theme_settings.label.typographyLink"
     },
     {
+      "key": "thmFontSty",
+      "value": "Style",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
       "key": "thmFontSysRec",
       "value": "System default (recommended)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.optFontSystemRecommended"
+    },
+    {
+      "key": "thmFontUrl",
+      "value": "Font .woff2 URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
     },
     {
       "key": "thmFontWeight",
@@ -867,12 +915,36 @@
       "remark": "admin.theme_settings.label.fontWeight"
     },
     {
+      "key": "thmFontWt",
+      "value": "Weight",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
       "key": "thmFontZhSans",
       "value": "Chinese sans",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.optFontChineseSans"
+    },
+    {
+      "key": "thmFonts",
+      "value": "Self-hosted fonts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmFontsHint",
+      "value": "Register uploaded .woff2 fonts; site-local URLs only, font-display: swap enforced.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
     },
     {
       "key": "thmGlobalRadius",
@@ -1319,6 +1391,14 @@
       "remark": "project: 主题设置移动端底部栏配置"
     },
     {
+      "key": "thmMbToggle",
+      "value": "Theme toggle",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
       "key": "thmMbUrlHint",
       "value": "/deals or https://...",
       "scope": "admin_ui",
@@ -1332,6 +1412,38 @@
       "httpCode": 200,
       "category": "project",
       "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "thmModeAuto",
+      "value": "System",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmModeDark",
+      "value": "Dark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmModeLight",
+      "value": "Light",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmModeToggle",
+      "value": "Toggle",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
     },
     {
       "key": "thmMotion",

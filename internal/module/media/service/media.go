@@ -342,6 +342,8 @@ func classifyType(ext string, mimeType string) string {
 		return "audio"
 	case ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".csv":
 		return "document"
+	case ".woff2", ".woff":
+		return "other"
 	default:
 		if strings.HasPrefix(mimeType, "image/") {
 			return "image"

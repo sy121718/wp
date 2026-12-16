@@ -35,15 +35,18 @@ type View struct {
 
 	ToggleIcon  string
 	ChevronIcon string
+
+	ShowThemeToggle bool
 }
 
 // BuildView 组织导航展示事实，开关身份由当前模板实例生成。
 func BuildView(p *Props) View {
 
 	view := View{
-		Items:          itemViews(p.Items),
-		MobileCollapse: p.MobileCollapse && p.Orientation != "vertical",
-		ToggleLabel:    p.ToggleLabel,
+		Items:           itemViews(p.Items),
+		MobileCollapse:  p.MobileCollapse && p.Orientation != "vertical",
+		ToggleLabel:     p.ToggleLabel,
+		ShowThemeToggle: p.ShowThemeToggle,
 	}
 	if svg, ok := core.IconSVGClass("menu", "sky-nav-burger-icon"); ok {
 		view.ToggleIcon = svg

@@ -10,7 +10,9 @@
 {{ end }}{{ if .SEOHead }}{{ .SEOHead | unsafe }}
 {{ end }}{{ if .GA4Head }}{{ .GA4Head | unsafe }}
 {{ end }}{{ if .SearchConsoleHead }}{{ .SearchConsoleHead | unsafe }}
+{{ end }}{{ if .FontPreloads }}{{ .FontPreloads | unsafe }}
 {{ end }}{{ if .HeadScripts }}{{ .HeadScripts | unsafe }}
+{{ end }}{{ if .ThemePrefScript }}<script>(function(){try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 {{ end }}<style>
 {{ if .ThemeVarsCSS }}{{ .ThemeVarsCSS | unsafe }}
 {{ end }}{{ .CSS | unsafe }}

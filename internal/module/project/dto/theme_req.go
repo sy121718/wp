@@ -64,6 +64,13 @@ type ThemeSettingsFormReq struct {
 	ColorBackground string `form:"colors.background"`
 	ColorSurface    string `form:"colors.surface"`
 	ColorBorder     string `form:"colors.border"`
+	ColorSchemeMode string `form:"colors.colorSchemeMode"`
+
+	CustomFontsFields string   `form:"customFontsFields"`
+	CustomFontFamily  []string `form:"customFontFamily"`
+	CustomFontURL     []string `form:"customFontURL"`
+	CustomFontWeight  []string `form:"customFontWeight"`
+	CustomFontStyle   []string `form:"customFontStyle"`
 
 	HeadingColor      string `form:"typography.heading.color"`
 	HeadingFontWeight string `form:"typography.heading.weight"`
@@ -108,6 +115,7 @@ type ThemeSettingsFormReq struct {
 	MobileToolbarItems       string   `form:"mobileToolbar.items"`
 	MobileToolbarShowLabels  string   `form:"mobileToolbar.showLabels"`
 	MobileToolbarScheme      string   `form:"mobileToolbar.scheme"`
+	MobileToolbarThemeToggle string   `form:"mobileToolbar.themeToggle"`
 	MobileToolbarFields      string   `form:"mobileToolbarFields"`
 	MobileToolbarBuiltin     []string `form:"mobileToolbarBuiltin"`
 	MobileToolbarCustomLabel []string `form:"mobileToolbarCustomLabel"`

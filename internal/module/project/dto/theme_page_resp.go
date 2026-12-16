@@ -30,6 +30,14 @@ type ThemeFieldResp struct {
 }
 
 // ThemeFieldGroupResp 是主题设置页的一组字段。
+// ThemeCustomFontResp 是主题设置页自定义字体行。
+type ThemeCustomFontResp struct {
+	Family string
+	URL    string
+	Weight string
+	Style  string
+}
+
 type ThemeFieldGroupResp struct {
 	TitleKey      string
 	TitleFallback string
@@ -95,6 +103,7 @@ type ThemeSettingsPageResp struct {
 	MobileToolbarBuiltins    []MobileToolbarBuiltinOptionResp
 	MobileToolbarCustom      []MobileToolbarCustomItemResp
 	MobileToolbarIconOptions []MobileToolbarIconOptionResp
+	CustomFonts              []ThemeCustomFontResp
 
 	Err facing.Msg
 }

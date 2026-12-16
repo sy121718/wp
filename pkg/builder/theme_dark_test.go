@@ -29,6 +29,13 @@ func TestThemeDarkModeAndFontsAndScale(t *testing.T) {
 			t.Errorf("主题输出缺少 %q:\n%s", want, css)
 		}
 	}
+	theme.Typography.Body.FontFamily = "Inter, sans-serif"
+	links := ThemeFontPreloadLinks(theme)
+	for _, want := range []string{`rel="preload"`, `as="font"`, `type="font/woff2"`, `crossorigin`, `/storage/fonts/inter.woff2`} {
+		if !strings.Contains(links, want) {
+			t.Errorf("主字体 preload 缺少 %q: %s", want, links)
+		}
+	}
 	bad := &ThemeSettings{}
 	bad.Typography.CustomFonts = []ThemeCustomFont{{Family: "Inter", URL: "https://evil.test/font.woff2"}}
 	// 绝对 URL 可以由 core.IsSafeURL 通过，但字体必须是 .woff2 本地路径；对注入字符必须拒绝。

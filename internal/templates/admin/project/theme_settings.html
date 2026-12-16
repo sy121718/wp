@@ -104,6 +104,29 @@
             </details>
             {{end}}
 
+            <details class="section-fold" open>
+                <summary>
+                    <span class="fold-title">{{ t("thmFonts", "自托管字体") }}</span>
+                    <span class="fold-note">{{ t("thmFontsHint", "上传 .woff2 后可在此登记，只使用站内地址并强制 font-display: swap。") }}</span>
+                </summary>
+                <div class="fold-body stack" data-font-list>
+                    {{if isset(.CustomFonts)}}{{range _, cf := .CustomFonts}}
+                    <div class="form-row" data-font-row>
+                        <div class="form-field"><label class="form-label">{{ t("thmFontFam", "字体名") }}</label><input type="text" name="customFontFamily" class="form-input" value="{{cf.Family}}" spellcheck="false"></div>
+                        <div class="form-field"><label class="form-label">{{ t("thmFontUrl", "字体 .woff2 地址") }}</label><input type="text" name="customFontURL" class="form-input" value="{{cf.URL}}" spellcheck="false"></div>
+                        <div class="form-field"><label class="form-label">{{ t("thmFontWt", "字重") }}</label><input type="text" name="customFontWeight" class="form-input" value="{{cf.Weight}}" placeholder="400"></div>
+                        <div class="form-field"><label class="form-label">{{ t("thmFontSty", "字形") }}</label><input type="text" name="customFontStyle" class="form-input" value="{{cf.Style}}" placeholder="normal"></div>
+                    </div>
+                    {{end}}{{end}}
+                    <div class="form-row" data-font-row>
+                        <div class="form-field"><label class="form-label">{{ t("thmFontFam", "字体名") }}</label><input type="text" name="customFontFamily" class="form-input" value="" spellcheck="false"></div>
+                        <div class="form-field"><label class="form-label">{{ t("thmFontUrl", "字体 .woff2 地址") }}</label><input type="text" name="customFontURL" class="form-input" value="" placeholder="/storage/xxx.woff2" spellcheck="false"></div>
+                        <div class="form-field"><label class="form-label">{{ t("thmFontWt", "字重") }}</label><input type="text" name="customFontWeight" class="form-input" value="" placeholder="400"></div>
+                        <div class="form-field"><label class="form-label">{{ t("thmFontSty", "字形") }}</label><input type="text" name="customFontStyle" class="form-input" value="" placeholder="normal"></div>
+                    </div>
+                </div>
+            </details>
+            <input type="hidden" name="customFontsFields" value="1">
             {{if isset(.MobileToolbarBuiltins)}}
             <details class="section-fold" open>
                 <summary>

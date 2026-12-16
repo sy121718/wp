@@ -137,3 +137,30 @@ func TestMobileToolbarRenderAndValidation(t *testing.T) {
 		t.Fatal("超过 6 个总数限制应被拒绝")
 	}
 }
+
+func TestMobileToolbarThemeToggle(t *testing.T) {
+	doc, _ := ParsePage([]byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"h","type":"core.heading","props":{"text":"首页","tag":"h1"}}]}`))
+	theme := DefaultThemeSettings()
+	theme.MobileToolbar.Enabled = "mobile"
+	theme.MobileToolbar.AutoHide = "off"
+	theme.MobileToolbar.ThemeToggle = "on"
+	theme.Colors.ColorSchemeMode = "toggle"
+	cp, err := Compile(doc, WithComponentSet(i18nTestComponentSet(t)), WithThemeSettings(theme), WithCompileMode(CompileModePublish),
+		WithTranslator(func(key, fallback string) string { return fallback }))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(cp.HTML, `data-sky-theme-toggle`) || !strings.Contains(cp.HTML, `sky-mb-theme-toggle`) {
+		t.Fatalf("移动底栏缺少亮暗切换按钮: %s", cp.HTML)
+	}
+	if !strings.Contains(cp.MobileToolbarScript, "initSkyThemeToggle") {
+		t.Fatal("启用亮暗切换按钮后应输出切换脚本")
+	}
+	html, err := RenderDocument(cp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(html, `localStorage.getItem("theme")`) {
+		t.Fatal("首屏 <head> 缺少防闪烁偏好读取脚本")
+	}
+}

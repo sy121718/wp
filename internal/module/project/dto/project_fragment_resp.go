@@ -30,4 +30,6 @@ type GlobalPanelView struct {
 
 	// ContrastWarnings 是当前主题低于 WCAG AA 的可读性告警（不阻断保存）。
 	ContrastWarnings []ThemeContrastWarningResp
+
+	CustomFonts []ThemeCustomFontResp
 }

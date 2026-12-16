@@ -1,4 +1,16 @@
 (function(){'use strict';
+function initSkyThemeToggle(){
+  if(typeof document==='undefined'||typeof window==='undefined')return;
+  var root=document.documentElement;
+  if(!root||root.dataset.skyThemeToggleBound==='1')return;
+  root.dataset.skyThemeToggleBound='1';
+  var current=function(){return root.getAttribute('data-theme')==='dark'?'dark':'light';};
+  var sync=function(){var theme=current();document.querySelectorAll('[data-sky-theme-toggle]').forEach(function(btn){btn.setAttribute('aria-pressed',theme==='dark'?'true':'false');});};
+  var apply=function(theme){root.setAttribute('data-theme',theme);try{window.localStorage.setItem('theme',theme);}catch(e){}sync();};
+  document.addEventListener('click',function(e){var target=e.target instanceof Element?e.target.closest('[data-sky-theme-toggle]'):null;if(!target)return;e.preventDefault();apply(current()==='dark'?'light':'dark');});
+  sync();
+}
+
 function initMobileToolbarAutoHide(){
   if(typeof document==='undefined'||typeof window==='undefined')return;
   var bars=document.querySelectorAll('nav.sky-mobile-bar[data-mb-autohide="1"]');
@@ -46,8 +58,9 @@ function initMobileToolbarAutoHide(){
     })(bar);
   }
 }
-if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',initMobileToolbarAutoHide,{once:true});}
-else{initMobileToolbarAutoHide();}
-document.addEventListener('htmx:after:swap',initMobileToolbarAutoHide);
-document.addEventListener('wb:content-ready',initMobileToolbarAutoHide);
+function initMobileToolbarAll(){initMobileToolbarAutoHide();initSkyThemeToggle();}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',initMobileToolbarAll,{once:true});}
+else{initMobileToolbarAll();}
+document.addEventListener('htmx:after:swap',initMobileToolbarAll);
+document.addEventListener('wb:content-ready',initMobileToolbarAll);
 })();

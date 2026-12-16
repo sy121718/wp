@@ -119,6 +119,11 @@ func validateMobileToolbar(mt ThemeMobileToolbar) error {
 	default:
 		return fmt.Errorf("主题设置 移动端底部栏配色 风格值非法: %q", mt.Scheme)
 	}
+	switch strings.TrimSpace(mt.ThemeToggle) {
+	case "", "on", "off":
+	default:
+		return fmt.Errorf("主题设置 移动端底部栏亮暗切换 值非法: %q", mt.ThemeToggle)
+	}
 	builtins, err := parseMobileToolbarBuiltins(mt.Items)
 	if err != nil {
 		return err
@@ -143,6 +148,9 @@ func validateMobileToolbar(mt ThemeMobileToolbar) error {
 		}
 	}
 	total := len(builtins) + len(mt.Custom)
+	if strings.TrimSpace(mt.ThemeToggle) == "on" {
+		total++
+	}
 	if total == 0 || total > MobileToolbarMaxItems {
 		return fmt.Errorf("主题设置 移动端底部栏显示项总数为 %d，需在 1-%d 之间", total, MobileToolbarMaxItems)
 	}
@@ -234,6 +242,8 @@ type mobileToolbarView struct {
 	Scheme         string
 	ShowLabels     bool
 	AutoHide       bool
+	ThemeToggle    bool
+	ToggleLabel    string
 	AriaLabel      string
 	ProjectID      string
 	CartSummaryURL string
@@ -355,6 +365,8 @@ func compileMobileToolbar(cfg *compileConfig, ctx *core.RenderContext, features 
 		Scheme:         scheme,
 		ShowLabels:     showLabels,
 		AutoHide:       autoHide,
+		ThemeToggle:    strings.TrimSpace(cfg.theme.MobileToolbar.ThemeToggle) == "on",
+		ToggleLabel:    ctx.Text("themeSwitch", "切换亮暗主题"),
 		AriaLabel:      ctx.Text("mbNavAria", "底部快捷导航"),
 		ProjectID:      projectID,
 		CartSummaryURL: cartSummaryURL,
@@ -369,6 +381,8 @@ func compileMobileToolbar(cfg *compileConfig, ctx *core.RenderContext, features 
 	}
 	if autoHide {
 		bodyCls = append(bodyCls, "sky-has-mobile-bar--autohide")
+	}
+	if autoHide || strings.TrimSpace(cfg.theme.MobileToolbar.ThemeToggle) == "on" {
 		jsOut = mobileToolbarJSSrc
 	}
 	return sb.String(), mobileToolbarCSSSrc, jsOut, bodyCls, nil

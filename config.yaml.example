@@ -175,8 +175,8 @@ upload:
   # debug/test 模式仅按 server.port 使用 http://127.0.0.1:<端口>/storage，
   # 不读取请求 Host。域名变化后附件与变体读取按新配置派生；已发布页面需重新发布。
   # base_url: "https://media.example.com"
-  allowed_extensions: [".jpg", ".jpeg", ".png", ".gif", ".pdf", ".txt"]
-  allowed_mime_types: ["image/jpeg", "image/png", "image/gif", "application/pdf", "text/plain"]
+  allowed_extensions: [".jpg", ".jpeg", ".png", ".gif", ".pdf", ".txt", ".woff2"]
+  allowed_mime_types: ["image/jpeg", "image/png", "image/gif", "application/pdf", "text/plain", "font/woff2"]
 
 # 打点配置
 analytics:

@@ -204,6 +204,32 @@ function skyOpenDialog(el: HTMLDialogElement, opener?: Element | null): void {
 }
 
 /** 共享对话框基础绑定：点击遮罩/关闭按钮关窗，close 时同步 data-state 并归还焦点给 opener。 */
+function skyInitThemeToggle(): void {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    const root = document.documentElement;
+    if (!root || root.dataset.skyThemeToggleBound === '1') return;
+    root.dataset.skyThemeToggleBound = '1';
+    const key = 'theme';
+    const current = (): string => root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    const sync = (): void => {
+        const theme = current();
+        document.querySelectorAll<HTMLElement>('[data-sky-theme-toggle]').forEach((btn) => {
+            btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+        });
+    };
+    const apply = (theme: string): void => {
+        root.setAttribute('data-theme', theme);
+        try { window.localStorage.setItem(key, theme); } catch (_) { /* 隐私模式 */ }
+        sync();
+    };
+    document.addEventListener('click', (e: Event) => {
+        const target = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-sky-theme-toggle]') : null;
+        if (!target) return;
+        e.preventDefault();
+        apply(current() === 'dark' ? 'light' : 'dark');
+    });
+    sync();
+}
 function skyBindDialog(el: HTMLDialogElement, opts: { closeSelector: string; fallbackTriggerSelector?: string }): void {
     el.setAttribute('data-state', el.open ? 'open' : 'closed');
     el.addEventListener('click', function (e: MouseEvent) {
