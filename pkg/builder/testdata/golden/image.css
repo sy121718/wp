@@ -79,14 +79,30 @@ body {
   display: none;
   position: fixed;
   inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
   background: rgba(0,0,0,0.85);
   z-index: calc(var(--sky-z-modal, 900) + 100);
   align-items: center;
   justify-content: center;
 }
 
+.sky-lightbox[open] {
+  display: flex;
+}
+
 .sky-lightbox:target {
   display: flex;
+}
+
+.sky-lightbox::backdrop {
+  background: rgba(0,0,0,0.6);
 }
 
 .sky-lightbox img {

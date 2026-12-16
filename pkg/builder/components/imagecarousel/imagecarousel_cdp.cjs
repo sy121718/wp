@@ -49,6 +49,6 @@ async function main() {
     const png = await call('Page.captureScreenshot',{format:'png'}); fs.writeFileSync(screenshot,Buffer.from(png.data,'base64'));
     console.log(JSON.stringify({beforeWheel,afterWheel,afterOne,afterResize}));
     await send('Browser.close');
-  } finally { if(ws) ws.close(); setTimeout(()=>fs.rmSync(profile,{recursive:true,force:true}),100); }
+  } finally { if(ws) ws.close(); setTimeout(()=>{try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:50});}catch{}},100); }
 }
 main().catch(err=>{console.error(err);process.exitCode=1;});
