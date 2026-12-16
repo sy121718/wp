@@ -1,12 +1,12 @@
 package maildto
 
 type CampaignItem struct {
-	ID          uint64 `json:"id"`
-	Name        string `json:"name"`
-	Status      string `json:"status"`
-	AccountID   uint64 `json:"accountId"`
-	TemplateID  uint64 `json:"templateId"`
-	SegmentID   uint64 `json:"segmentId"`
+	ID         uint64 `json:"id"`
+	Name       string `json:"name"`
+	Status     string `json:"status"`
+	AccountID  uint64 `json:"accountId"`
+	TemplateID uint64 `json:"templateId"`
+	SegmentID  uint64 `json:"segmentId"`
 	// SegmentName 是目标分群名（0 号分群为空，表示「全部已订阅」）；页面直接显示名字。
 	SegmentName string `json:"segmentName,omitempty"`
 	Subject     string `json:"subject"`

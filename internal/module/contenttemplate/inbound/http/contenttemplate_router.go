@@ -3,7 +3,6 @@ package contenttemplatehttp
 import (
 	"net/http"
 
-	"go_wp/pkg/web"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
@@ -14,6 +13,7 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
+	"go_wp/pkg/web"
 )
 
 // setupContentTemplateRoutes 挂内容模板 API：服务由应用启动层构造后传入。

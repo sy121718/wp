@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	MenusPageTemplate    = "admin/system/menus"
+	MenusPageTemplate      = "admin/system/menus"
 	MenuFormDrawerTemplate = "admin/system/drawers/menu_form.html"
 )
 

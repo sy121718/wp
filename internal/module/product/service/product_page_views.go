@@ -5,9 +5,9 @@ import (
 
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
+	presentationdto "go_wp/internal/module/presentation/dto"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
-	presentationdto "go_wp/internal/module/presentation/dto"
 )
 
 // fillProductPageViews 给列表行补「近 30 天商品详情页浏览量（PV/UV）」。

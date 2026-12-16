@@ -2,6 +2,9 @@ package workbenchhttp
 
 import (
 	"context"
+	"go_wp/internal/templates"
+	"go_wp/pkg/builder"
+	mw "go_wp/pkg/middleware"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -10,9 +13,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-	mw "go_wp/pkg/middleware"
-	"go_wp/internal/templates"
-	"go_wp/pkg/builder"
 
 	"go_wp/pkg/web"
 )

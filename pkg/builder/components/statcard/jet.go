@@ -12,23 +12,23 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 type View struct {
-	Label      string
-	HasLabel   bool
-	Value      string
-	Prefix     string
-	Suffix     string
-	Delta      string
-	HasDelta   bool
-	DeltaTone  string
-	HelpText   string
-	HasHelp    bool
-	IconInner  string
-	HasIcon    bool
-	HasSpark   bool
-	SparkLine  string
-	SparkArea  string
-	SparkAria  string
-	ClipID     string
+	Label     string
+	HasLabel  bool
+	Value     string
+	Prefix    string
+	Suffix    string
+	Delta     string
+	HasDelta  bool
+	DeltaTone string
+	HelpText  string
+	HasHelp   bool
+	IconInner string
+	HasIcon   bool
+	HasSpark  bool
+	SparkLine string
+	SparkArea string
+	SparkAria string
+	ClipID    string
 }
 
 func BuildView(p *Props) View {

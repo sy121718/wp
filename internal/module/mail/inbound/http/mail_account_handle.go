@@ -35,7 +35,7 @@ func (h *Handle) MailPage(c *web.Ctx) {
 	}
 
 	view := &maildto.AccountsPageResp{
-		Accounts:         utils.AnySlice(accountRows),
+		Accounts:        utils.AnySlice(accountRows),
 		HasCipherSecret: h.svc.HasCipherSecret(),
 	}
 

@@ -1,8 +1,8 @@
 package artifacthttp
 
 import (
-	mw "go_wp/pkg/middleware"
 	artifactservice "go_wp/internal/module/artifact/service"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 )
 

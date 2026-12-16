@@ -4,9 +4,9 @@ import (
 	"context"
 	"gorm.io/gorm"
 
+	analyticscontract "go_wp/internal/module/analytics/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	fxcontract "go_wp/internal/module/fx/contract"
-	analyticscontract "go_wp/internal/module/analytics/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"

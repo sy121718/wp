@@ -439,14 +439,14 @@ const (
 	ProductBrandNewPageTemplate     = "admin/product/product_brand_new.html"
 	ProductBrandEditPageTemplate    = "admin/product/product_brand_edit.html"
 
-	ProductAttributesPageTemplate    = "admin/product/product_attributes.html"
-	ProductAttributeNewPageTemplate  = "admin/product/product_attribute_new.html"
-	ProductCategoryFormDrawer        = "admin/product/drawers/product_category_form.html"
-	ProductBrandFormDrawer           = "admin/product/drawers/product_brand_form.html"
-	ProductTagFormDrawer             = "admin/product/drawers/product_tag_form.html"
+	ProductAttributesPageTemplate   = "admin/product/product_attributes.html"
+	ProductAttributeNewPageTemplate = "admin/product/product_attribute_new.html"
+	ProductCategoryFormDrawer       = "admin/product/drawers/product_category_form.html"
+	ProductBrandFormDrawer          = "admin/product/drawers/product_brand_form.html"
+	ProductTagFormDrawer            = "admin/product/drawers/product_tag_form.html"
 	// ProductAttributeFormDrawerTemplate 是属性组新增/编辑抽屉（列表页入口），与完整编辑页并存。
 	ProductAttributeFormDrawerTemplate = "admin/product/drawers/product_attribute_form.html"
-	ProductAttributeEditPageTemplate = "admin/product/product_attribute_edit.html"
+	ProductAttributeEditPageTemplate   = "admin/product/product_attribute_edit.html"
 
 	ProductTagsPageTemplate    = "admin/product/product_tags.html"
 	ProductTagNewPageTemplate  = "admin/product/product_tag_new.html"

@@ -7,9 +7,10 @@ import (
 )
 
 // 支付后台三个页面 + 三个抽屉的静态契约：
-//   · 设置页是「渠道卡片网格」而不是表单页 —— 卡面必须有配置抽屉入口与测试连接写表单；
-//   · 列表页空态整行进 tbody（colspan 与表头列数一致）、金额走 money()、时间走 formatTime()；
-//   · 详情抽屉是只读片段（data-drawer-fragment + data-drawer-readonly），且不带写表单。
+//
+//	· 设置页是「渠道卡片网格」而不是表单页 —— 卡面必须有配置抽屉入口与测试连接写表单；
+//	· 列表页空态整行进 tbody（colspan 与表头列数一致）、金额走 money()、时间走 formatTime()；
+//	· 详情抽屉是只读片段（data-drawer-fragment + data-drawer-readonly），且不带写表单。
 func TestPaymentAdminTemplatesContract(t *testing.T) {
 	cases := []struct {
 		file     string
@@ -44,12 +45,12 @@ func TestPaymentAdminTemplatesContract(t *testing.T) {
 			absent: []string{`{{row.PayloadText}}`},
 		},
 		{
-			file: "drawers/transaction_detail.html",
+			file:     "drawers/transaction_detail.html",
 			contains: []string{`data-drawer-fragment`, `data-drawer-readonly`, `{{money(tx.AmountMinor, tx.Currency)}}`},
 			absent:   []string{`data-write`, `<form`},
 		},
 		{
-			file: "drawers/webhook_detail.html",
+			file:     "drawers/webhook_detail.html",
 			contains: []string{`data-drawer-fragment`, `data-drawer-readonly`, `{{log.PayloadText}}`},
 			absent:   []string{`data-write`, `<form`},
 		},

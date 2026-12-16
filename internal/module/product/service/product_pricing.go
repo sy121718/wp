@@ -387,7 +387,7 @@ func adjustmentItemResps(rows []*productmodel.PriceAdjustmentItemEntity, names m
 			VariantID: r.VariantID, SKUCode: r.SKUCode,
 			// 差额按「分」相减再折回元：88.9 - 100 直接相减会得到 -11.099999999999994。
 			OldPrice: r.OldPrice, NewPrice: r.NewPrice,
-			Diff: float64(pricingCentsOf(r.NewPrice)-pricingCentsOf(r.OldPrice)) / 100,
+			Diff:      float64(pricingCentsOf(r.NewPrice)-pricingCentsOf(r.OldPrice)) / 100,
 			CreatedAt: utils.NewJSONTime(r.CreatedAt),
 		})
 	}

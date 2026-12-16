@@ -20,8 +20,8 @@ import (
 
 const (
 	AdministratorsPageTemplate       = "admin/system/administrators"
-	AdministratorNewDrawerTemplate    = "admin/system/drawers/administrator_new.html"
-	AdministratorEditDrawerTemplate   = "admin/system/drawers/administrator_edit.html"
+	AdministratorNewDrawerTemplate   = "admin/system/drawers/administrator_new.html"
+	AdministratorEditDrawerTemplate  = "admin/system/drawers/administrator_edit.html"
 	AdministratorRolesDrawerTemplate = "admin/system/drawers/administrator_roles_drawer.html"
 	AdministratorMenusDrawerTemplate = "admin/system/drawers/administrator_menus_drawer.html"
 )

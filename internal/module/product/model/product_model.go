@@ -298,7 +298,7 @@ type ProductListFilter struct {
 	// AttrKey / AttrValue 按变体选项筛商品（product_variants.option_values 的 key → value）。
 	AttrKey   string
 	AttrValue string
-	IDs         []string
+	IDs       []string
 }
 
 // apply 把过滤条件落到查询上；IDs 为 nil 表示不限范围，非 nil 的空切片表示范围为空。

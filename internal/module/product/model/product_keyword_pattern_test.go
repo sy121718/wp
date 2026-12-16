@@ -55,8 +55,14 @@ func TestKeywordEntrancesShareOnePattern(t *testing.T) {
 		name string
 		run  func() error
 	}{
-		{"商品列表", func() error { _, err := m.List(ctx, productmodel.ProductListFilter{ProjectID: projectID, Keyword: keywordProbe}, 20, 0); return err }},
-		{"商品计数", func() error { _, err := m.Count(ctx, productmodel.ProductListFilter{ProjectID: projectID, Keyword: keywordProbe}); return err }},
+		{"商品列表", func() error {
+			_, err := m.List(ctx, productmodel.ProductListFilter{ProjectID: projectID, Keyword: keywordProbe}, 20, 0)
+			return err
+		}},
+		{"商品计数", func() error {
+			_, err := m.Count(ctx, productmodel.ProductListFilter{ProjectID: projectID, Keyword: keywordProbe})
+			return err
+		}},
 		{"属性列表", func() error { _, err := m.ListAttributes(ctx, projectID, keywordProbe, nil, 20, 0); return err }},
 		{"属性计数", func() error { _, err := m.CountAttributes(ctx, projectID, keywordProbe, nil); return err }},
 		{"品牌列表", func() error { _, err := m.ListBrands(ctx, projectID, keywordProbe, 20, 0); return err }},

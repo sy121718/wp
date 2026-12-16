@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	DatarulesPageTemplate    = "admin/system/datarules"
+	DatarulesPageTemplate      = "admin/system/datarules"
 	DataruleFormDrawerTemplate = "admin/system/drawers/datarule_form.html"
 )
 

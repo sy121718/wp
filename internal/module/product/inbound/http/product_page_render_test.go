@@ -100,6 +100,7 @@ func (s *productPageReaderStub) ResolveCatalogScope(_ context.Context, id string
 	}
 	return &productcontract.CatalogScope{ProjectID: "p1", Projects: []projectdto.ProjectResp{{ID: "p1", Name: "工程一"}}}, nil
 }
+
 // BelowCostWarning 测试桩：详情页渲染会询问低于成本的变体，默认没有命中。
 func (s *productPageReaderStub) BelowCostWarning(context.Context, string, []*productdto.VariantResp) []string {
 	return nil
@@ -115,6 +116,7 @@ func (s *productPageReaderStub) QueryProducts(_ context.Context, req *productdto
 	}
 	return &productdto.ProductListResp{Items: []*productdto.ProductResp{}, Page: 1, Size: 20}, nil
 }
+
 // ProductPriceAdjustments 桩给空历史：详情页要能渲染出空的「调价历史」Tab。
 func (s *productPageReaderStub) ProductPriceAdjustments(_ context.Context, _, _ string, _ int) ([]*productdto.ProductPriceAdjustmentRowResp, error) {
 	return nil, nil

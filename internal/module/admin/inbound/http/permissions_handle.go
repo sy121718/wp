@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	PermissionsPageTemplate    = "admin/system/permissions"
+	PermissionsPageTemplate      = "admin/system/permissions"
 	PermissionFormDrawerTemplate = "admin/system/drawers/permission_form.html"
 )
 

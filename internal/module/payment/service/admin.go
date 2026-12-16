@@ -18,13 +18,13 @@ import (
 
 // AdminData 提供工程选择、通道设置和运营列表事实。
 type AdminData struct {
-	Query          *paymentdto.AdminQuery
-	Projects       []projectcontract.ProjectResp
-	Drivers        []outbound.DriverSpec
-	Channels       []ChannelView
-	Selected       ChannelView
-	Transactions   []model.Transaction
-	Logs           []model.WebhookLog
+	Query        *paymentdto.AdminQuery
+	Projects     []projectcontract.ProjectResp
+	Drivers      []outbound.DriverSpec
+	Channels     []ChannelView
+	Selected     ChannelView
+	Transactions []model.Transaction
+	Logs         []model.WebhookLog
 	// Detail 是单条只读详情（流水 / 回调日志），由 Detail 分支填充。
 	Detail         *AdminDetail
 	Total          int64
@@ -47,12 +47,12 @@ type AdminDetail struct {
 type ChannelView struct {
 	Code, Driver, Title, Mode, Description, IconURL string
 	// LabelKey 是该渠道标题的词条 key（模板用 t(LabelKey, Title) 取词，缺词回落 Title）。
-	LabelKey string
-	Enabled                                         bool
-	Sort, FeeRateBPS                                int
-	MinAmount, MaxAmount, FeeFixedCents             int64
-	Currencies                                      []string
-	Fields                                          []ChannelField
+	LabelKey                            string
+	Enabled                             bool
+	Sort, FeeRateBPS                    int
+	MinAmount, MaxAmount, FeeFixedCents int64
+	Currencies                          []string
+	Fields                              []ChannelField
 }
 
 // ChannelField 描述单个表单项及其可公开值。

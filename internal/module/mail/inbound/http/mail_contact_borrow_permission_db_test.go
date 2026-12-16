@@ -10,12 +10,12 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/pkg/web"
-	"gorm.io/gorm"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/casbin"
+	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/web"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
+	"gorm.io/gorm"
 )
 
 var mailDeclareDBRe = regexp.MustCompile(`mail\.(?:(?:Page|Fragment|JSON|Stream)\(\)\.)?POST\("(/[^"]+)",[^)\n]*?`)

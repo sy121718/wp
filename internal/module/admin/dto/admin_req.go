@@ -37,8 +37,8 @@ type AdminCreateReq struct {
 	Email    string `json:"email" form:"email"  binding:"required,email_strict,max=100" validate:"required,email_strict,max=100"`
 	Username string `json:"username" form:"username" binding:"required,max=50" validate:"required,max=50"`
 	// Name 是显示名：留空时沿用用户名（新建表单里它不再被硬编码成 username）。
-	Name   string `json:"name" form:"name" binding:"omitempty,max=50" validate:"omitempty,max=50"`
-	Phone  string `json:"phone" form:"phone" binding:"omitempty,max=20" validate:"omitempty,max=20"`
+	Name     string `json:"name" form:"name" binding:"omitempty,max=50" validate:"omitempty,max=50"`
+	Phone    string `json:"phone" form:"phone" binding:"omitempty,max=20" validate:"omitempty,max=20"`
 	Password string `json:"password" form:"password" binding:"required,min=6,max=100" validate:"required,min=6,max=100"`
 	Remark   string `from:"remark" json:"remark" form:"remark"`
 

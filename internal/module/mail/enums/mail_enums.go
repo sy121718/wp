@@ -17,11 +17,11 @@ const (
 )
 
 const (
-	ErrInvalidParam       = "ErrMlBadParam"
-	ErrAccountNotFound    = "ErrMlAccMissing"
-	ErrTemplateNotFound   = "ErrMlTplMissing"
+	ErrInvalidParam     = "ErrMlBadParam"
+	ErrAccountNotFound  = "ErrMlAccMissing"
+	ErrTemplateNotFound = "ErrMlTplMissing"
 	// ErrTemplateSystem 是预置模板不可删除（注册验证 / 找回密码 / 订单通知等链路挂在这些模板上）。
-	ErrTemplateSystem = "ErrMlTplSystem"
+	ErrTemplateSystem     = "ErrMlTplSystem"
 	ErrContactNotFound    = "ErrMlCtMissing"
 	ErrCampaignNotFound   = "ErrMlCampMiss"
 	ErrAccountDisabled    = "ErrMlAccountOff"

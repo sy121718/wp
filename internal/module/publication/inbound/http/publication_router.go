@@ -1,8 +1,8 @@
 package pubhttp
 
 import (
-	mw "go_wp/pkg/middleware"
 	pubservice "go_wp/internal/module/publication/service"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 )
 

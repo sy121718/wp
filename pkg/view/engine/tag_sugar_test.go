@@ -160,7 +160,7 @@ func TestTagSugarFilterBarAndSlots(t *testing.T) {
 		`id="flt-provider"`,
 		`name="provider" value="openai" checked`,
 		`name="user" value="42" checked><b>张工</b>`,
-		`href="#"`, // javascript: 被 :href 自动 safeURL 拦截
+		`href="#"`,                              // javascript: 被 :href 自动 safeURL 拦截
 		`&lt;script&gt;alert(1)&lt;/script&gt;`, // slot 内动态译文被自动 HTML 转义
 		`<th>标题</th>`,
 	} {

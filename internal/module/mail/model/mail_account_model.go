@@ -110,14 +110,14 @@ type MailTemplateEntity struct {
 
 	BodyJSON JSONMap `gorm:"column:body_json;type:jsonb"`
 
-	BodyCompiledHTML string     `gorm:"column:body_compiled_html"`
-	BodyCompiledText string     `gorm:"column:body_compiled_text"`
-	Version          int64      `gorm:"column:version"`
-	Status           int        `gorm:"column:status"`
+	BodyCompiledHTML string `gorm:"column:body_compiled_html"`
+	BodyCompiledText string `gorm:"column:body_compiled_text"`
+	Version          int64  `gorm:"column:version"`
+	Status           int    `gorm:"column:status"`
 	// IsSystem 标记预置模板：可改内容，但删除会让注册验证 / 找回密码 / 订单通知断链。
-	IsSystem bool `gorm:"column:is_system"`
-	CreateTime       *time.Time `gorm:"column:create_time;autoCreateTime"`
-	UpdateTime       *time.Time `gorm:"column:update_time"`
+	IsSystem   bool       `gorm:"column:is_system"`
+	CreateTime *time.Time `gorm:"column:create_time;autoCreateTime"`
+	UpdateTime *time.Time `gorm:"column:update_time"`
 }
 
 func (MailTemplateEntity) TableName() string { return "mail_templates" }
@@ -322,8 +322,8 @@ func (m *MailModel) ListTemplates(ctx context.Context, key string) (list []*Mail
 
 // TemplateListFilter 是模板列表的筛选事实：关键词模糊匹配标识/名称/主题，locale 精确。
 type TemplateListFilter struct {
-	Keyword string
-	Locale  string
+	Keyword       string
+	Locale        string
 	IncludeLocale bool
 }
 

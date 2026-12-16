@@ -4,19 +4,19 @@ package mediadto
 type MediaEditPageResp struct {
 	Title string `view:"title"`
 
-	ID          uint64
-	FileName    string
-	FileType    string
-	MimeType    string
-	FileSize    int64
+	ID       uint64
+	FileName string
+	FileType string
+	MimeType string
+	FileSize int64
 	// FileSizeText 是模板直接展示的格式化大小，避免在模板里做单位换算。
 	FileSizeText string
-	URL         string
-	CreateTime  string
-	CategoryID  uint64
-	Alt         string
-	Caption     string
-	Description string
+	URL          string
+	CreateTime   string
+	CategoryID   uint64
+	Alt          string
+	Caption      string
+	Description  string
 
 	Categories []MediaCategoryOption
 }

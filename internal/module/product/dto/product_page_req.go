@@ -69,7 +69,7 @@ type ProductListPageReq struct {
 	// AttrKey / AttrValue 是按变体选项筛商品（如 颜色=黑）：两者都给了才生效。
 	AttrKey   string `form:"attrKey"`
 	AttrValue string `form:"attrValue"`
-	Page        int      `form:"page"`
+	Page      int    `form:"page"`
 }
 
 type ProductDetailPageReq struct {
