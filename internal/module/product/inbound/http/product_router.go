@@ -14,6 +14,7 @@ import (
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
+	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	producttasks "go_wp/internal/module/product/inbound/tasks"
 	productservice "go_wp/internal/module/product/service"
@@ -435,6 +436,25 @@ func (m *ProductModule) Setup() {
 		Projects:    m.projects,
 	})
 	setupProductRoutes(p.API, p.Router, p.AdminPages, handle, m.Service)
+	setupProductOpenAPI(p.OpenAPI, m.Service)
+}
+
+func setupProductOpenAPI(api *web.Router, svc productcontract.ProductService) {
+	if api == nil || svc == nil {
+		return
+	}
+	h := &productOpenAPIHandle{svc: svc}
+	pg := api.Group("/products")
+	pg.GET("", h.ListProducts).OpenAPI(web.APIMeta{Domain: "products", Summary: "按工程与筛选条件列出商品", Query: productdto.ListReq{}, Resp: []productdto.ProductResp{}})
+	pg.GET("/{id}", h.GetProduct).OpenAPI(web.APIMeta{Domain: "products", Summary: "读取商品详情（含变体 SKU）", Query: productdto.OpenAPIProjectQueryReq{}, Resp: productdto.ProductResp{}})
+	pg.POST("", h.CreateProduct).OpenAPI(web.APIMeta{Domain: "products", Summary: "创建商品（支持 ?dryRun=true）", Req: productdto.CreateReq{}, Resp: productdto.ProductResp{}, SupportsDryRun: true, RequiresIdem: true})
+	pg.PATCH("/{id}", h.UpdateProduct).OpenAPI(web.APIMeta{Domain: "products", Summary: "局部更新商品字段（支持 ?dryRun=true）", Req: productdto.OpenAPIProductPatchReq{}, Resp: productdto.ProductResp{}, SupportsDryRun: true, RequiresIdem: true})
+	pg.DELETE("/{id}", h.DeleteProduct).OpenAPI(web.APIMeta{Domain: "products", Summary: "删除商品（支持 ?dryRun=true）", Query: productdto.OpenAPIProjectQueryReq{}, SupportsDryRun: true, RequiresIdem: true})
+	pg.POST("/variants/bulk-price", h.BulkPricing).OpenAPI(web.APIMeta{Domain: "products", Summary: "批量调价规则（?dryRun=true 时执行预览计价不写库）", Req: productdto.PricingApplyReq{}, SupportsDryRun: true, RequiresIdem: true})
+
+	api.GET("/product-categories", h.ListProductCategories).OpenAPI(web.APIMeta{Domain: "products", Summary: "列出工程商品分类", Query: productdto.ListCategoryReq{}})
+	api.GET("/product-brands", h.ListProductBrands).OpenAPI(web.APIMeta{Domain: "products", Summary: "列出工程商品品牌", Query: productdto.ListBrandReq{}})
+	api.GET("/product-tags", h.ListProductTags).OpenAPI(web.APIMeta{Domain: "products", Summary: "列出工程商品标签", Query: productdto.ListTagReq{}})
 }
 
 // RegisterSources 登记商品的实体源与集合源。

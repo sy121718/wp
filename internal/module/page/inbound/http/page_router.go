@@ -7,6 +7,7 @@ import (
 	artifactcontract "go_wp/internal/module/artifact/contract"
 	blockcontract "go_wp/internal/module/block/contract"
 	mediacontract "go_wp/internal/module/media/contract"
+	pagedto "go_wp/internal/module/page/dto"
 	pagetasks "go_wp/internal/module/page/inbound/tasks"
 	pageservice "go_wp/internal/module/page/service"
 	presentationcontract "go_wp/internal/module/presentation/contract"
@@ -212,6 +213,29 @@ func (m *PageModule) LinkPage() presentationcontract.PageLink {
 	}
 }
 
+func setupPageOpenAPI(api *web.Router, svc *pageservice.Service) {
+	if api == nil || svc == nil {
+		return
+	}
+	h := &pageOpenAPIHandle{svc: svc}
+	pg := api.Group("/pages")
+	pg.GET("", h.ListPages).OpenAPI(web.APIMeta{Domain: "pages", Summary: "列出工程页面列表与草稿版本号", Query: pagedto.ListReq{}})
+	pg.GET("/{id}", h.GetPage).OpenAPI(web.APIMeta{Domain: "pages", Summary: "读取页面详情与完整草稿节点树", Query: pagedto.OpenAPIPageProjectQuery{}, Resp: pagedto.PageResp{}})
+	pg.POST("", h.CreatePage).OpenAPI(web.APIMeta{Domain: "pages", Summary: "创建页面（支持蓝图或草稿，支持 ?dryRun=true）", Req: pagedto.CreateReq{}, Resp: pagedto.PageResp{}, SupportsDryRun: true, RequiresIdem: true})
+	pg.PATCH("/{id}", h.UpdatePage).OpenAPI(web.APIMeta{Domain: "pages", Summary: "全量保存页面路径与草稿（支持 ?dryRun=true）", Req: pagedto.OpenAPIPagePatchReq{}, Resp: pagedto.PageResp{}, SupportsDryRun: true, RequiresIdem: true})
+	pg.DELETE("/{id}", h.DeletePage).OpenAPI(web.APIMeta{Domain: "pages", Summary: "删除页面（支持 ?dryRun=true）", Query: pagedto.OpenAPIPageProjectQuery{}, SupportsDryRun: true, RequiresIdem: true})
+	pg.POST("/{id}/build", h.BuildPage).OpenAPI(web.APIMeta{Domain: "pages", Summary: "编译生成页面静态产物（支持 ?dryRun=true）", Req: pagedto.OpenAPIPageBuildReq{}, SupportsDryRun: true, RequiresIdem: true})
+	pg.POST("/{id}/publish", h.PublishPage).OpenAPI(web.APIMeta{Domain: "pages", Summary: "发布页面上线（支持 ?dryRun=true）", Req: pagedto.OpenAPIPagePublishReq{}, SupportsDryRun: true, RequiresIdem: true})
+	pg.POST("/{id}/rollback", h.RollbackPage).OpenAPI(web.APIMeta{Domain: "pages", Summary: "回滚页面到指定修订哈希（支持 ?dryRun=true）", Req: pagedto.OpenAPIPageRollbackReq{}, SupportsDryRun: true, RequiresIdem: true})
+	pg.GET("/{id}/seo-patrol", h.SEOPatrol).OpenAPI(web.APIMeta{Domain: "pages", Summary: "页面发布面 SEO 巡检", Query: pagedto.SEOPatrolReq{}})
+
+	ng := pg.Group("/{id}/nodes")
+	ng.POST("/insert", h.InsertNode).OpenAPI(web.APIMeta{Domain: "pages", Summary: "在指定父节点与位置插入画布组件节点（支持 ?dryRun=true）", Req: pagedto.NodeInsertReq{}, Resp: pagedto.NodeOpPreviewResp{}, SupportsDryRun: true, RequiresIdem: true})
+	ng.POST("/patch", h.PatchNode).OpenAPI(web.APIMeta{Domain: "pages", Summary: "局部更新画布节点 Props 或元信息（支持 ?dryRun=true）", Req: pagedto.NodePatchReq{}, Resp: pagedto.NodeOpPreviewResp{}, SupportsDryRun: true, RequiresIdem: true})
+	ng.POST("/move", h.MoveNode).OpenAPI(web.APIMeta{Domain: "pages", Summary: "移动画布节点（拒绝环路，支持 ?dryRun=true）", Req: pagedto.NodeMoveReq{}, Resp: pagedto.NodeOpPreviewResp{}, SupportsDryRun: true, RequiresIdem: true})
+	ng.POST("/delete", h.DeleteNode).OpenAPI(web.APIMeta{Domain: "pages", Summary: "删除非根画布节点（支持 ?dryRun=true）", Req: pagedto.NodeDeleteReq{}, Resp: pagedto.NodeOpPreviewResp{}, SupportsDryRun: true, RequiresIdem: true})
+}
+
 // Setup 挂载 page 的 HTTP 端点、readyz 观测与发布扇出。
 func (m *PageModule) Setup() {
 	if m == nil || m.platform == nil {
@@ -219,6 +243,7 @@ func (m *PageModule) Setup() {
 	}
 	p := m.platform
 	setupPageRoutes(p.API, p.AdminPages, p.WorkbenchPages, m.Service, m.projects, m.projectCreator, m.blocks)
+	setupPageOpenAPI(p.OpenAPI, m.Service)
 	RegisterPageBacklog(m.Service, p.Backlog)
 	RegisterPageFanout(m.Service, p.Fanout)
 }

@@ -251,3 +251,43 @@ type FindOrderResp struct {
 	From string `json:"from"`
 	To   string `json:"to"`
 }
+
+// OpenAPIOrderProjectQuery 是 Open API v1 订单查询可选工程筛选参数。
+type OpenAPIOrderProjectQuery struct {
+	ProjectID string `form:"projectId"`
+}
+
+// OpenAPIShipOrderReq 是 Open API v1 订单发货 JSON 入参（orderId 由路径参数提供）。
+type OpenAPIShipOrderReq struct {
+	ProjectID   string        `json:"projectId"`
+	RequestID   string        `json:"requestId"`
+	CarrierID   string        `json:"carrierId"`
+	CarrierName string        `json:"carrierName"`
+	TrackingNo  string        `json:"trackingNo"`
+	Remark      string        `json:"remark"`
+	Lines       []ShipLineReq `json:"lines"`
+}
+
+// OpenAPICancelOrderReq 是 Open API v1 取消订单 JSON 入参。
+type OpenAPICancelOrderReq struct {
+	ProjectID string `json:"projectId"`
+	Reason    string `json:"reason"`
+}
+
+// OpenAPIRefundOrderReq 是 Open API v1 订单退款 JSON 入参。
+type OpenAPIRefundOrderReq struct {
+	ProjectID     string `json:"projectId"`
+	Original      bool   `json:"original"`
+	Reason        string `json:"reason"`
+	TransactionID string `json:"transactionId"`
+}
+
+// OpenAPIAftersaleResolveReq 是 Open API v1 售后单审核（同意/拒绝）JSON 入参。
+type OpenAPIAftersaleResolveReq struct {
+	ProjectID     string `json:"projectId"`
+	Action        string `json:"action" binding:"required,oneof=approve reject"`
+	Remark        string `json:"remark"`
+	AutoReceive   bool   `json:"autoReceive"`
+	WarehouseID   string `json:"warehouseId"`
+	TransactionID string `json:"transactionId"`
+}

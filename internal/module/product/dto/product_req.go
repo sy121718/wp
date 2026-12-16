@@ -106,8 +106,8 @@ type ListReq struct {
 	// AttrKey / AttrValue 按变体选项筛商品（属性 key + 值 key），两者都非空才生效。
 	AttrKey   string `form:"attrKey"`
 	AttrValue string `form:"attrValue"`
-	Page        int      `form:"page"`
-	Size        int      `form:"size"`
+	Page      int    `form:"page"`
+	Size      int    `form:"size"`
 	// IDs 是页面可见范围过滤，只由服务端填充。
 	IDs []string `form:"-" json:"-"`
 }
@@ -199,4 +199,38 @@ func (r *UpdateVariantReq) BindForm(vals url.Values) error {
 type SKULineReq struct {
 	SKUCode string `json:"skuCode" form:"skuCode"`
 	Qty     int    `json:"qty" form:"qty"`
+}
+
+// OpenAPIProjectQueryReq 是 Open API v1 按工程隔离查询商品的查询参数。
+type OpenAPIProjectQueryReq struct {
+	ProjectID string `form:"projectId" binding:"required"`
+}
+
+// OpenAPIProductPatchReq 是 Open API v1 局部更新商品的 JSON 入参。
+type OpenAPIProductPatchReq struct {
+	ProjectID         string          `json:"projectId"`
+	Name              *string         `json:"name"`
+	Subtitle          *string         `json:"subtitle"`
+	Description       json.RawMessage `json:"description"`
+	Slug              *string         `json:"slug"`
+	SKUCode           *string         `json:"sku"`
+	Status            *string         `json:"status"`
+	Unit              *string         `json:"unit"`
+	Weight            *float64        `json:"weight"`
+	SEOTitle          *string         `json:"seoTitle"`
+	SEODescription    *string         `json:"seoDescription"`
+	Images            []string        `json:"images"`
+	ImageAlts         []string        `json:"imageAlts"`
+	AttributeIDs      []string        `json:"attributeIds"`
+	CategoryIDs       []string        `json:"categoryIds"`
+	PrimaryCategoryID *string         `json:"primaryCategoryId"`
+	TagIDs            []string        `json:"tagIds"`
+	RelatedIDs        []string        `json:"relatedIds"`
+	BrandID           *string         `json:"brandId"`
+	ExtraBlockID      *string         `json:"extraBlockId"`
+	DefaultPrice      *float64        `json:"defaultPrice"`
+	DefaultImage      *string         `json:"defaultImage"`
+	Metadata          json.RawMessage `json:"metadata"`
+	ClearDefaultPrice bool            `json:"clearDefaultPrice"`
+	ClearWeight       bool            `json:"clearWeight"`
 }

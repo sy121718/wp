@@ -11,6 +11,7 @@ import (
 	mailcontract "go_wp/internal/module/mail/contract"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
+	orderdto "go_wp/internal/module/order/dto"
 	ordertasks "go_wp/internal/module/order/inbound/tasks"
 	orderservice "go_wp/internal/module/order/service"
 	productcontract "go_wp/internal/module/product/contract"
@@ -190,6 +191,7 @@ func (m *OrderModule) Setup() {
 	}
 	p := m.Deps.Platform
 	setupOrderRoutes(p.API, m.Service)
+	setupOrderOpenAPI(p.OpenAPI, m.Service)
 	setupOrderPages(p.AdminPages, m.Service, m.Deps.Projects, m.Deps.Products,
 		m.Deps.Inventory, m.Deps.Dict, m.Deps.Assignables, assignment.NewStore(p.DB), m.Deps.StockAlerts)
 	setupOrderPublicRoutes(p.Router, m.Service, m.Deps.PublicMiddleware...)
@@ -325,6 +327,23 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 // Tasks 交出 order 的后台循环。
 func (m *OrderModule) Tasks() []lifecycle.BackgroundTask {
 	return m.tasks
+}
+
+func setupOrderOpenAPI(api *web.Router, svc ordercontract.OrderService) {
+	if api == nil || svc == nil {
+		return
+	}
+	h := &orderOpenAPIHandle{svc: svc}
+	og := api.Group("/orders")
+	og.GET("", h.ListOrders).OpenAPI(web.APIMeta{Domain: "orders", Summary: "按工程与条件分页列出订单", Query: orderdto.ListOrderReq{}})
+	og.GET("/{id}", h.GetOrder).OpenAPI(web.APIMeta{Domain: "orders", Summary: "读取订单详情、明细与状态日志", Query: orderdto.OpenAPIOrderProjectQuery{}})
+	og.POST("/{id}/ship", h.ShipOrder).OpenAPI(web.APIMeta{Domain: "orders", Summary: "订单分包发货（支持 ?dryRun=true）", Req: orderdto.OpenAPIShipOrderReq{}, SupportsDryRun: true, RequiresIdem: true})
+	og.POST("/{id}/cancel", h.CancelOrder).OpenAPI(web.APIMeta{Domain: "orders", Summary: "取消订单（支持 ?dryRun=true）", Req: orderdto.OpenAPICancelOrderReq{}, SupportsDryRun: true, RequiresIdem: true})
+	og.POST("/{id}/refund", h.RefundOrder).OpenAPI(web.APIMeta{Domain: "orders", Summary: "订单退款（支持 ?dryRun=true）", Req: orderdto.OpenAPIRefundOrderReq{}, SupportsDryRun: true, RequiresIdem: true})
+
+	ag := api.Group("/aftersales")
+	ag.GET("", h.ListAftersales).OpenAPI(web.APIMeta{Domain: "orders", Summary: "列出售后/退货申请单", Query: orderdto.ReturnListReq{}})
+	ag.POST("/{id}/resolve", h.ResolveAftersale).OpenAPI(web.APIMeta{Domain: "orders", Summary: "同意或拒绝售后申请（支持 ?dryRun=true）", Req: orderdto.OpenAPIAftersaleResolveReq{}, SupportsDryRun: true, RequiresIdem: true})
 }
 
 func setupOrderWorkbenchPages(pages *web.Router, h *orderWorkbenchHandle) {
