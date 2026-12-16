@@ -10,7 +10,6 @@ import (
 	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
-	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/pkg/mcp"
 )
 
@@ -62,9 +61,9 @@ func accountsText(list []*maildto.AccountItem) string {
 			def = " · **默认**"
 		}
 		purpose := a.Purpose
-		if purpose == mailmodel.AccountPurposeMarketing {
+		if purpose == maildto.AccountPurposeMarketing {
 			purpose = "营销"
-		} else if purpose == mailmodel.AccountPurposeTransactional {
+		} else if purpose == maildto.AccountPurposeTransactional {
 			purpose = "事务（注册验证 / 密码重置那类）"
 		}
 		fmt.Fprintf(&b, "- id=%d %s（%s，发件人 %s <%s>%s）\n",
@@ -275,10 +274,10 @@ func ContactWriteTools(w mailcontract.ContactWriter) ([]mcp.Tool, error) {
 
 func contactStatusChoices() []string {
 	return []string{
-		mailmodel.ContactStatusPending,
-		mailmodel.ContactStatusSubscribed,
-		mailmodel.ContactStatusUnsubscribed,
-		mailmodel.ContactStatusBounced,
+		maildto.ContactStatusPending,
+		maildto.ContactStatusSubscribed,
+		maildto.ContactStatusUnsubscribed,
+		maildto.ContactStatusBounced,
 	}
 }
 
@@ -326,7 +325,7 @@ func contactCreate(w mailcontract.ContactWriter) mcp.Tool {
 func contactCreatedText(id uint64, args contactCreateArgs) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "已新建联系人 %s（id=%d）。", strings.TrimSpace(args.Email), id)
-	if strings.TrimSpace(args.Status) == mailmodel.ContactStatusSubscribed {
+	if strings.TrimSpace(args.Status) == maildto.ContactStatusSubscribed {
 		b.WriteString("\n状态是已订阅 —— 他会进入可发名单，订阅类自动化（如果有）可能当场给他发一封欢迎信。")
 	} else {
 		b.WriteString("\n状态是待确认（pending）：他还**收不到**营销邮件。" +
@@ -373,7 +372,7 @@ func contactUpdate(w mailcontract.ContactWriter) mcp.Tool {
 			}
 			var b strings.Builder
 			fmt.Fprintf(&b, "已更新联系人 %d。", args.ID)
-			if strings.EqualFold(strings.TrimSpace(args.Status), mailmodel.ContactStatusSubscribed) {
+			if strings.EqualFold(strings.TrimSpace(args.Status), maildto.ContactStatusSubscribed) {
 				b.WriteString("\n状态置为已订阅：他会进入可发名单，订阅类自动化可能当场发信。")
 			}
 			return mcp.Result{Text: b.String()}, nil
@@ -413,7 +412,7 @@ func contactStatus(w mailcontract.ContactWriter) mcp.Tool {
 			}
 			var b strings.Builder
 			fmt.Fprintf(&b, "联系人 %d 的状态已改为「%s」。", args.ID, contactStatusText(args.Status))
-			if strings.EqualFold(strings.TrimSpace(args.Status), mailmodel.ContactStatusSubscribed) {
+			if strings.EqualFold(strings.TrimSpace(args.Status), maildto.ContactStatusSubscribed) {
 				b.WriteString("\n注意：他会进入可发名单，订阅类自动化（如果有）可能**马上发出一封邮件**。")
 			}
 			return mcp.Result{Text: b.String()}, nil

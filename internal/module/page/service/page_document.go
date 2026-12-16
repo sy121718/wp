@@ -30,6 +30,7 @@ import (
 	pubenums "go_wp/internal/module/publication/enums"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
@@ -363,7 +364,7 @@ func mapPersistenceError(err error) error {
 		return ErrPathOccupied
 	}
 
-	if strings.Contains(err.Error(), pubenums.ErrRouteOccupied) {
+	if errors.Is(err, facing.New(pubenums.ErrRouteOccupied)) {
 		return ErrPathOccupied
 	}
 	if errors.Is(err, gorm.ErrRecordNotFound) {

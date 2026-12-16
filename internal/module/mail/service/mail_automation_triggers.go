@@ -270,7 +270,11 @@ func (s *Service) OnContactCreated(ctx context.Context, contactID uint64) {
 }
 
 func (s *Service) OnContactsCreated(ctx context.Context, contactIDs []uint64) {
-	defer func() { _ = recover() }()
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Scene("mail").With("component", "automation_triggers").Error(fmt.Errorf("panic recovered: %v", r), "自动化触发异常已隔离")
+		}
+	}()
 	_, _ = s.StartRunsByTriggerBatch(ctx, mailmodel.TriggerContactCreated, contactIDs, nil)
 }
 
@@ -299,7 +303,11 @@ func (s *Service) OnTagsAdded(ctx context.Context, contactID uint64, tags []stri
 }
 
 func (s *Service) OnTagsAddedBatch(ctx context.Context, tag string, contactIDs []uint64) {
-	defer func() { _ = recover() }()
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Scene("mail").With("component", "automation_triggers").Error(fmt.Errorf("panic recovered: %v", r), "自动化触发异常已隔离")
+		}
+	}()
 	_, _ = s.StartRunsByTriggerBatch(ctx, mailmodel.TriggerTagAdded, contactIDs, map[string]any{"tag": tag})
 }
 
@@ -315,7 +323,11 @@ func (s *Service) OnEmailReplied(ctx context.Context, contactID uint64) {
 	if contactID == 0 {
 		return
 	}
-	defer func() { _ = recover() }()
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Scene("mail").With("component", "automation_triggers").Error(fmt.Errorf("panic recovered: %v", r), "自动化触发异常已隔离")
+		}
+	}()
 	if err := s.StopRunsOnReply(ctx, contactID); err != nil {
 		logger.Scene("mail").With("contact_id", contactID).
 			Error(err, "回信退出：停止流程实例失败（不影响回信本身）")
@@ -352,7 +364,11 @@ func (s *Service) OnEmailClicked(ctx context.Context, contactID uint64) {
 }
 
 func (s *Service) fireTrigger(ctx context.Context, triggerType string, contactID uint64, extra map[string]any) {
-	defer func() { _ = recover() }()
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Scene("mail").With("component", "automation_triggers").Error(fmt.Errorf("panic recovered: %v", r), "自动化触发异常已隔离")
+		}
+	}()
 	_, _ = s.StartRunsByTrigger(ctx, triggerType, contactID, extra)
 }
 

@@ -11,6 +11,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	pubenums "go_wp/internal/module/publication/enums"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
@@ -663,7 +664,7 @@ func (s *Service) settleRouteWrite(ctx context.Context, tx *gorm.DB, projectID, 
 }
 
 func isRouteOccupiedErr(err error) bool {
-	return err != nil && strings.Contains(err.Error(), pubenums.ErrRouteOccupied)
+	return err != nil && errors.Is(err, facing.New(pubenums.ErrRouteOccupied))
 }
 
 func (s *Service) settleOldPathFS(oldPath string, withRedirect bool, loc *publish.Locator) error {
