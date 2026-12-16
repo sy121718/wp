@@ -27,6 +27,10 @@ func setupProjectAPI(g *web.Router, svc *projectservice.Service) {
 	themeGroup.JSON().POST("/activate", theme.Activate)
 	themeGroup.JSON().POST("/delete", theme.Delete)
 	themeGroup.JSON().GET("/active", theme.Active)
+	themeGroup.JSON().POST("/preset", theme.Preset)
+	themeGroup.JSON().GET("/export", theme.Export)
+	themeGroup.JSON().POST("/import", theme.Import)
+	themeGroup.JSON().POST("/copy", theme.Copy)
 
 	group := g.Group("/project", mw.SessionAuthMiddleware())
 	group.JSON().POST("/create", handle.Create)
@@ -130,6 +134,11 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 
 		adminPages.Fragment().POST("/themes/settings/save", mw.CasbinMiddlewareForPath("/api/theme/update"),
 			themes.SaveThemeSettings).Name("admin.project.themesSettingsSave")
+
+		adminPages.GET("/themes/export", mw.PageAuthz("/api/theme/list"), themes.ExportTheme).Name("admin.project.themesExport")
+		adminPages.Fragment().POST("/themes/import", mw.CasbinMiddlewareForPath("/api/theme/update"), themes.ImportTheme).Name("admin.project.themesImport")
+		adminPages.Fragment().POST("/themes/copy", mw.CasbinMiddlewareForPath("/api/theme/create"), themes.CopyTheme).Name("admin.project.themesCopy")
+		adminPages.Fragment().POST("/themes/preset", mw.CasbinMiddlewareForPath("/api/theme/update"), themes.PresetTheme).Name("admin.project.themesPreset")
 
 		adminPages.Page().GET("/theme", themes.ThemeRedirect).Name("admin.project.theme")
 

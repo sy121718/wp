@@ -5603,6 +5603,14 @@
       "remark": ""
     },
     {
+      "key": "wbThemeDiff",
+      "value": "已修改 {count} 项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W4 theme panel"
+    },
+    {
       "key": "wbThemeOverride",
       "value": "主题覆盖（留空 = 跟随站点主题）",
       "scope": "admin_ui",
@@ -5611,12 +5619,44 @@
       "remark": "settings panel: theme override group heading"
     },
     {
+      "key": "wbThemeRevert",
+      "value": "还原到打开时",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "wbThemeUndo",
+      "value": "撤销主题修改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W4 theme panel"
+    },
+    {
       "key": "wbThmOverridePh",
       "value": "留空跟随站点主题",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
       "remark": "settings panel: theme override field placeholder"
+    },
+    {
+      "key": "wbThmOvrHint",
+      "value": "已覆盖全局主题令牌（可一键恢复跟随主题）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "wbThmReset",
+      "value": "恢复跟随主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W4 theme panel"
     },
     {
       "key": "wbTitleEditor",

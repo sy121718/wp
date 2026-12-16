@@ -79,7 +79,10 @@ type themeSettingsViewData struct {
 
 	ThemeSettingsJSON string `view:"ThemeSettings"`
 
-	Groups []themeFieldGroupView
+	Groups       []themeFieldGroupView
+	Values       map[string]string
+	Workbench    bool
+	InvalidField string
 
 	HeaderTemplateID       string
 	FooterTemplateID       string

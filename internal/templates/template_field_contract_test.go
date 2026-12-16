@@ -69,7 +69,7 @@ func CheckReleaseTemplateFieldsForKnownViews(t *testing.T, releaseViews []Releas
 		{"fragments/diagnostics_list.html", bare(&workbenchdto.DiagnosticsResp{}), true, nil},
 		{"fragments/settings_panel.html", bare(&projectdto.SettingsPanelView{Settings: projectdto.SettingsViewResp{}}), true, nil},
 		{"fragments/global_panel.html", bare(&projectdto.GlobalPanelView{}), true, nil},
-		{"fragments/global_panel.html", bare(&projectdto.GlobalPanelView{Groups: []projectdto.ThemeFieldGroupResp{}}), true, nil},
+		{"fragments/global_panel.html", bare(&projectdto.GlobalPanelView{Values: map[string]string{}}), true, nil},
 		{"fragments/site_cart_changed.html", page(&cartdto.CartChangedResp{}), true, nil},
 		{"fragments/site_cart_checkout.html", page(&cartdto.CheckoutResp{}), true, nil},
 	} {

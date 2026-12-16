@@ -22,6 +22,10 @@ interface AppPanelEditor extends EditorInstance {
     commitGlobalSave(form: Element | null, requestBody: unknown): void;
     setThemePath(obj: object, path: string, value: unknown): void;
     refreshThemeContrast(body: HTMLElement): void;
+    bindThemeSession(body: HTMLElement): void;
+    recordThemeSession(body: HTMLElement): void;
+    syncThemeSession(body: HTMLElement, reset?: boolean): void;
+    applyThemeSession(body: HTMLElement, form: HTMLFormElement, snapshot: Record<string, string>): void;
 }
 
 /** 一次性的挂载标记：元素只绑定一次监听，避免面板整块替换后监听器累积。 */
@@ -171,6 +175,52 @@ function themeContrastRatio(fg: string, bg: string): number {
 function wbThemeMsg(key: string, fallback: string): string {
     const dict = (meta as unknown as { i18n?: Record<string, string> }).i18n;
     return (dict && dict[key]) || fallback;
+}
+
+
+interface ThemeFormSession {
+    baseline: Record<string, string>;
+    current: Record<string, string>;
+    history: Array<Record<string, string>>;
+}
+const themeSessions = new WeakMap<HTMLFormElement, ThemeFormSession>();
+
+function readThemeFormSnapshot(form: HTMLFormElement): Record<string, string> {
+    const out: Record<string, string> = {};
+    form.querySelectorAll<HTMLElement>('[data-wb-theme-path]').forEach(function (el) {
+        const path = el.getAttribute('data-wb-theme-path') || el.getAttribute('name') || '';
+        if (!path) return;
+        let value = '';
+        if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) {
+            value = el.value || '';
+        } else {
+            const name = el.getAttribute('data-wb-theme-color') || '';
+            const hidden = name ? el.querySelector<HTMLInputElement>('input[type=hidden][name="' + name + '"]') : null;
+            const text = el.querySelector<HTMLInputElement>('.wb-color-text');
+            if (hidden instanceof HTMLInputElement) value = hidden.value || '';
+            else if (text instanceof HTMLInputElement) value = text.value || '';
+        }
+        out[path] = value;
+    });
+    return out;
+}
+
+function sameThemeSnapshot(a: Record<string, string>, b: Record<string, string>): boolean {
+    const ak = Object.keys(a), bk = Object.keys(b);
+    if (ak.length !== bk.length) return false;
+    for (let i = 0; i < ak.length; i++) {
+        if (a[ak[i]] !== b[ak[i]]) return false;
+    }
+    return true;
+}
+
+function themeSnapshotDiff(a: Record<string, string>, b: Record<string, string>): number {
+    let count = 0;
+    const keys: Record<string, boolean> = {};
+    Object.keys(a).forEach(function (k) { keys[k] = true; });
+    Object.keys(b).forEach(function (k) { keys[k] = true; });
+    Object.keys(keys).forEach(function (k) { if ((a[k] || '') !== (b[k] || '')) count++; });
+    return count;
 }
 
 export const appPanelMethods = {
@@ -411,6 +461,7 @@ export const appPanelMethods = {
                 });
                 this.bindThemePresets(body);
                 this.refreshThemeContrast(body);
+                this.bindThemeSession(body);
             },
             // 主题预设：按钮与多语言标签已由 Jet 渲染在 fragments/global_panel.html；
             // 这里读取 #wb-theme-presets 数值映射，点击后回填表单并实时刷新画布预览。
@@ -445,9 +496,92 @@ export const appPanelMethods = {
                         self.saveState = 'dirty';
                         self.refreshCanvas();
                         self.refreshThemeContrast(body);
+                        self.recordThemeSession(body);
                         self.setNotice('已套用预设「' + (btn.textContent || key) + '」，点击保存生效');
                     });
                 });
+            },
+            bindThemeSession(body: HTMLElement): void {
+                const form = body.querySelector('form#wb-global-save');
+                if (!(form instanceof HTMLFormElement)) return;
+                let session = themeSessions.get(form);
+                if (!session) {
+                    const initial = readThemeFormSnapshot(form);
+                    session = { baseline: clone(initial) as Record<string, string>, current: clone(initial) as Record<string, string>, history: [] };
+                    themeSessions.set(form, session);
+                    const self = this;
+                    form.addEventListener('input', function () { self.recordThemeSession(body); });
+                    form.addEventListener('change', function () { self.recordThemeSession(body); });
+                    const undoBtn = form.querySelector<HTMLButtonElement>('[data-wb-theme-undo]');
+                    const revertBtn = form.querySelector<HTMLButtonElement>('[data-wb-theme-revert]');
+                    if (undoBtn) {
+                        undoBtn.addEventListener('click', function () {
+                            const s = themeSessions.get(form as HTMLFormElement);
+                            if (!s || s.history.length === 0) return;
+                            const prev = s.history.pop() as Record<string, string>;
+                            s.current = clone(prev) as Record<string, string>;
+                            self.applyThemeSession(body, form as HTMLFormElement, prev);
+                            self.syncThemeSession(body);
+                        });
+                    }
+                    if (revertBtn) {
+                        revertBtn.addEventListener('click', function () {
+                            const s = themeSessions.get(form as HTMLFormElement);
+                            if (!s) return;
+                            s.history = [];
+                            s.current = clone(s.baseline) as Record<string, string>;
+                            self.applyThemeSession(body, form as HTMLFormElement, s.baseline);
+                            self.syncThemeSession(body);
+                        });
+                    }
+                }
+                this.syncThemeSession(body);
+            },
+            recordThemeSession(body: HTMLElement): void {
+                const form = body.querySelector('form#wb-global-save');
+                if (!(form instanceof HTMLFormElement)) return;
+                const session = themeSessions.get(form);
+                if (!session) return;
+                const now = readThemeFormSnapshot(form);
+                if (sameThemeSnapshot(now, session.current)) return;
+                session.history.push(clone(session.current) as Record<string, string>);
+                if (session.history.length > 50) session.history.shift();
+                session.current = now;
+                this.syncThemeSession(body);
+            },
+            syncThemeSession(body: HTMLElement, reset?: boolean): void {
+                const form = body.querySelector('form#wb-global-save');
+                if (!(form instanceof HTMLFormElement)) return;
+                let session = themeSessions.get(form);
+                if (!session) return;
+                if (reset) {
+                    const initial = readThemeFormSnapshot(form);
+                    session.baseline = clone(initial) as Record<string, string>;
+                    session.current = clone(initial) as Record<string, string>;
+                    session.history = [];
+                }
+                const undoBtn = form.querySelector<HTMLButtonElement>('[data-wb-theme-undo]');
+                const revertBtn = form.querySelector<HTMLButtonElement>('[data-wb-theme-revert]');
+                const compare = form.querySelector<HTMLElement>('[data-wb-theme-compare]');
+                if (undoBtn) undoBtn.disabled = session.history.length === 0;
+                const diff = themeSnapshotDiff(session.baseline, session.current);
+                if (revertBtn) revertBtn.disabled = diff === 0;
+                if (compare) {
+                    const label = wbThemeMsg('wbThemeDiff', '已修改 {count} 项');
+                    compare.textContent = label.replace('{count}', String(diff));
+                }
+            },
+            applyThemeSession(body: HTMLElement, form: HTMLFormElement, snapshot: Record<string, string>): void {
+                const t = clone(recordOf(meta.themeSettings) || {});
+                Object.keys(snapshot).forEach((path) => {
+                    applyThemePresetValue(form, path, snapshot[path]);
+                    this.setThemePath(t, path, snapshot[path]);
+                });
+                meta.themeSettings = t;
+                this.doc.settings = this.doc.settings || {};
+                this.doc.settings.theme = clone(t);
+                this.refreshCanvas();
+                this.refreshThemeContrast(body);
             },
             refreshThemeContrast(body: HTMLElement): void {
                 const form = body.querySelector('form#wb-global-save');
@@ -508,6 +642,8 @@ export const appPanelMethods = {
                 this.setNotice(pending ? '本次提交已保存；面板仍有未保存修改' :
                     '主题已保存，重新构建后应用到已发布页面');
                 this.refreshCanvas();
+                const body = form.closest<HTMLElement>('#wb-global-body') || form.parentElement;
+                if (body) this.syncThemeSession(body, true);
             },
             setThemePath(obj: object, path: string, value: unknown) {
                 writeByPath(obj, path, value);
@@ -549,7 +685,7 @@ export const appPanelMethods = {
 } satisfies Pick<AppPanelEditor,
     | 'renderSettingsPanelHtmx' | 'applyAccessPassword' | 'refreshSeoScoreHtmx' | 'bindSettingsHtmx'
     | 'findNodeByTypeHtmx' | 'renderSettingsPanel'
-    | 'renderGlobalPanelHtmx' | 'bindGlobalHtmx' | 'bindThemePresets' | 'commitGlobalSave' | 'setThemePath' | 'refreshThemeContrast' | 'renderGlobalPanel'
+    | 'renderGlobalPanelHtmx' | 'bindGlobalHtmx' | 'bindThemePresets' | 'commitGlobalSave' | 'setThemePath' | 'refreshThemeContrast' | 'bindThemeSession' | 'recordThemeSession' | 'syncThemeSession' | 'applyThemeSession' | 'renderGlobalPanel'
     | 'renderDiagnosticsPanel'
 > & ThisType<AppPanelEditor>;
 

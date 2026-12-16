@@ -2,7 +2,8 @@ package projectdto
 
 // ThemeOverrideFieldResp 是编辑器设置面板里一个主题覆盖字段的回显行。
 type ThemeOverrideFieldResp struct {
-	Label string
+	Label    string
+	LabelKey string
 
 	Path string
 

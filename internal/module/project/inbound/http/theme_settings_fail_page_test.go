@@ -35,9 +35,7 @@ func TestThemeSettingsFailPageIsControlled4xx(t *testing.T) {
 		// 与 SaveThemeSettings 的失败分支同形：用表单回显数据构造视图。
 		data := &themeSettingsData{ThemeSettingsPageResp: &projectdto.ThemeSettingsPageResp{
 			ThemeID: "t-1", ThemeName: "默认主题",
-			Groups: buildThemeGroups(map[string]any{
-				"colors": map[string]any{"primary": "not-a-color"},
-			}),
+			Values: map[string]string{"colors.primary": "not-a-color"},
 			// 绑定事实（面板不渲染的结构模板）也由真实回显路径填回来。
 			HeaderTemplateID:      "tpl-header",
 			HeaderTemplateOptions: []projectdto.StructureTemplateOptionResp{{ID: "tpl-header", Name: "页眉模板"}},

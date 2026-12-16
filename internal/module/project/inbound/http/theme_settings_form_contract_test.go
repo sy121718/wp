@@ -1,7 +1,9 @@
 package projecthttp
 
 import (
+	"os"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -53,16 +55,27 @@ func TestThemeSettingsDTOKeepsOriginalKeys(t *testing.T) {
 	}
 }
 
-// TestThemeSettingsFieldGroupNamesInDTO 证明模板循环渲染的 name 集合是静态可判定的：
-// themeFieldGroups 是编译期固定的 Go 表，其中的每个 Name 都必须在 DTO 的 form tag 里。
-// 模板用 {{f.Name}} 展开，对模板扫描器仍是动态名；本测试在 Go 侧把这张表钉死。
-func TestThemeSettingsFieldGroupNamesInDTO(t *testing.T) {
+// TestThemeSettingsFieldsMatchSharedJetPartial 证明主题字段定义来自共用 Jet partial，
+// 且 partial 中每个静态 name 都在 ThemeSettingsFormReq 的 form tag 里。
+func TestThemeSettingsFieldsMatchSharedJetPartial(t *testing.T) {
+	raw, err := os.ReadFile("../../../../templates/fragments/theme_fields.html")
+	if err != nil {
+		t.Fatalf("读取共用主题字段 partial 失败: %v", err)
+	}
 	tags := themeSettingsFormTags(t)
-	for _, group := range themeFieldGroups {
-		for _, field := range group.Fields {
-			if !tags[field.Name] {
-				t.Errorf("字段表键 %q（组 %q）不在 ThemeSettingsFormReq 的 form tag 里", field.Name, group.Title)
-			}
+	re := regexp.MustCompile(`name="([^"]+)"`)
+	seen := map[string]bool{}
+	for _, m := range re.FindAllStringSubmatch(string(raw), -1) {
+		name := m[1]
+		if name == "" || strings.Contains(name, "{{") {
+			continue
 		}
+		seen[name] = true
+		if !tags[name] {
+			t.Errorf("共用主题字段 partial 的 name=%q 不在 ThemeSettingsFormReq 的 form tag 里", name)
+		}
+	}
+	if len(seen) < 40 {
+		t.Fatalf("共用主题字段 partial 字段过少（%d），可能未真正渲染静态字段", len(seen))
 	}
 }

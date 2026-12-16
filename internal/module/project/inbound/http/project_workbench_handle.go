@@ -7,6 +7,7 @@ import (
 
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
+	projectenums "go_wp/internal/module/project/enums"
 	"go_wp/internal/module/project/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
@@ -28,21 +29,31 @@ func requestScoreLang(c *web.Ctx) string {
 	return response.RequestLanguage(c)
 }
 
-var themeOverrideKinds = map[string]bool{"color": true}
+var themeOverrideColorFields = []struct {
+	Path     string
+	LabelKey string
+}{
+	{"colors.primary", projectenums.ThemeSettingsLabelPrimaryColor},
+	{"colors.secondary", projectenums.ThemeSettingsLabelSecondaryColor},
+	{"colors.accent", projectenums.ThemeSettingsLabelAccentColor},
+	{"colors.success", projectenums.ThemeSettingsLabelSuccessColor},
+	{"colors.warning", projectenums.ThemeSettingsLabelWarningColor},
+	{"colors.danger", projectenums.ThemeSettingsLabelDangerColor},
+	{"colors.text", projectenums.ThemeSettingsLabelBodyColor},
+	{"colors.heading", projectenums.ThemeSettingsLabelHeadingColor},
+	{"colors.background", projectenums.ThemeSettingsLabelPageBackground},
+	{"colors.surface", projectenums.ThemeSettingsLabelCardSurface},
+	{"colors.border", projectenums.ThemeSettingsLabelBorderColor},
+}
 
 func themeOverrideFields(overrides map[string]any) []projectdto.ThemeOverrideFieldResp {
-	var out []projectdto.ThemeOverrideFieldResp
-	for _, g := range themeFieldGroups {
-		for _, f := range g.Fields {
-			if !themeOverrideKinds[f.Kind] {
-				continue
-			}
-			out = append(out, projectdto.ThemeOverrideFieldResp{
-				Label: g.Title + " · " + f.Label,
-				Path:  "settings.themeOverride." + f.Path,
-				Value: propString(overrides, f.Path),
-			})
-		}
+	out := make([]projectdto.ThemeOverrideFieldResp, 0, len(themeOverrideColorFields))
+	for _, f := range themeOverrideColorFields {
+		out = append(out, projectdto.ThemeOverrideFieldResp{
+			LabelKey: f.LabelKey,
+			Path:     "settings.themeOverride." + f.Path,
+			Value:    propString(overrides, f.Path),
+		})
 	}
 	return out
 }
@@ -136,7 +147,9 @@ func globalPanelViewOf(req projectdto.GlobalPanelReq) *projectdto.GlobalPanelVie
 	}
 	view := &projectdto.GlobalPanelView{
 		ThemeID:     themeID,
-		Groups:      buildThemeGroups(settings),
+		ProjectID:   strings.TrimSpace(req.ProjectID),
+		Values:      flattenThemeValues(settings),
+		Workbench:   true,
 		Presets:     projectservice.ThemePresetOptions(),
 		PresetsJSON: projectservice.ThemePresetsJSON(),
 	}

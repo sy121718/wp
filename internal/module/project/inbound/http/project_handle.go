@@ -3,6 +3,7 @@ package projecthttp
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"go_wp/internal/middleware/builtin"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -297,4 +298,60 @@ func projectJump(c *web.Ctx, ok bool, msg facing.Msg) {
 		return
 	}
 	view.FailMessage(c, projectErrScene, msg.Key, msg.Fallback, msg.Args...)
+}
+
+func (h *ThemeHandle) Preset(c *web.Ctx) {
+	req, err := binding.ParseJSON[projectdto.ThemePresetReq](c)
+	if err != nil {
+		view.FailParam(c, projectErrScene)
+		return
+	}
+	res, err := h.svc.ApplyThemePreset(c.Request().Context(), req.ID, req.Preset)
+	if err != nil {
+		themeError(c, err)
+		return
+	}
+	response.Success(c, res)
+}
+
+func (h *ThemeHandle) Export(c *web.Ctx) {
+	id := strings.TrimSpace(c.QueryValue("id"))
+	if id == "" {
+		view.FailParam(c, projectErrScene)
+		return
+	}
+	name, settings, err := h.svc.ExportTheme(c.Request().Context(), id)
+	if err != nil {
+		themeError(c, err)
+		return
+	}
+	response.Success(c, map[string]any{"name": name, "settings": settings})
+}
+
+func (h *ThemeHandle) Import(c *web.Ctx) {
+	req, err := binding.ParseJSON[projectdto.ThemeImportReq](c)
+	if err != nil {
+		view.FailParam(c, projectErrScene)
+		return
+	}
+	res, err := h.svc.ImportTheme(c.Request().Context(), req.ID, req.Settings)
+	if err != nil {
+		themeError(c, err)
+		return
+	}
+	response.Success(c, res)
+}
+
+func (h *ThemeHandle) Copy(c *web.Ctx) {
+	req, err := binding.ParseJSON[projectdto.ThemeCopyReq](c)
+	if err != nil {
+		view.FailParam(c, projectErrScene)
+		return
+	}
+	res, err := h.svc.CopyTheme(c.Request().Context(), req)
+	if err != nil {
+		themeError(c, err)
+		return
+	}
+	response.Success(c, res)
 }

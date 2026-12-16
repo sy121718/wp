@@ -723,6 +723,46 @@
       "remark": "admin.theme_settings.label.colors"
     },
     {
+      "key": "thmCopy",
+      "value": "从其他工程复制主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
+    },
+    {
+      "key": "thmCopyBtn",
+      "value": "复制到当前工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
+    },
+    {
+      "key": "thmCopyName",
+      "value": "新主题名称（可留空沿用）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
+    },
+    {
+      "key": "thmCopyPick",
+      "value": "选择源主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
+    },
+    {
+      "key": "thmCopySrcPh",
+      "value": "其他工程主题 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
+    },
+    {
       "key": "thmCurStruct",
       "value": "（当前生效）",
       "scope": "admin_ui",
@@ -777,6 +817,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.entrance"
+    },
+    {
+      "key": "thmExchange",
+      "value": "导入 / 复制主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
+    },
+    {
+      "key": "thmExport",
+      "value": "导出 JSON",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
     },
     {
       "key": "thmFontAdd",
@@ -969,6 +1025,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.images"
+    },
+    {
+      "key": "thmImport",
+      "value": "导入主题 JSON",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
+    },
+    {
+      "key": "thmImportBtn",
+      "value": "导入覆盖",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
+    },
+    {
+      "key": "thmImportPh",
+      "value": "粘贴导出的主题 JSON",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
     },
     {
       "key": "thmLazyDefault",
@@ -1884,6 +1964,46 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.underline"
+    },
+    {
+      "key": "thmVtClip",
+      "value": "裁切揭开",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmVtFade",
+      "value": "默认淡入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmVtScale",
+      "value": "缩放淡入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmVtTitle",
+      "value": "页面转场",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmVtWipe",
+      "value": "幕布横扫",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
     },
     {
       "key": "thmWarningColor",

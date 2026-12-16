@@ -22,9 +22,10 @@ type t61SegOption struct {
 }
 
 type t61ThemeOverride struct {
-	Label string
-	Path  string
-	Value string
+	Label    string
+	LabelKey string
+	Path     string
+	Value    string
 }
 
 // t61Settings 镜像 projectdto.SettingsViewResp 的字段与类型（测试夹具不复用业务包）。

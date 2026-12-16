@@ -755,6 +755,46 @@
       "remark": "admin.theme_settings.label.colors"
     },
     {
+      "key": "thmCopy",
+      "value": "Copy theme from another project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
+    },
+    {
+      "key": "thmCopyBtn",
+      "value": "Copy to current project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
+    },
+    {
+      "key": "thmCopyName",
+      "value": "New theme name (optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
+    },
+    {
+      "key": "thmCopyPick",
+      "value": "Choose source theme",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
+    },
+    {
+      "key": "thmCopySrcPh",
+      "value": "Other project theme ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
+    },
+    {
       "key": "thmCurStruct",
       "value": " (currently active)",
       "scope": "admin_ui",
@@ -809,6 +849,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.entrance"
+    },
+    {
+      "key": "thmExchange",
+      "value": "Import / copy theme",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
+    },
+    {
+      "key": "thmExport",
+      "value": "Export JSON",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
     },
     {
       "key": "thmFontAdd",
@@ -1001,6 +1057,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.images"
+    },
+    {
+      "key": "thmImport",
+      "value": "Import theme JSON",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
+    },
+    {
+      "key": "thmImportBtn",
+      "value": "Import and overwrite",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
+    },
+    {
+      "key": "thmImportPh",
+      "value": "Paste exported theme JSON",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme exchange"
     },
     {
       "key": "thmLazyDefault",
@@ -1916,6 +1996,46 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.underline"
+    },
+    {
+      "key": "thmVtClip",
+      "value": "Clip reveal",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmVtFade",
+      "value": "Default fade",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmVtScale",
+      "value": "Scale fade",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmVtTitle",
+      "value": "Page transition",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "thmVtWipe",
+      "value": "Wipe left",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "W4 theme panel"
     },
     {
       "key": "thmWarningColor",

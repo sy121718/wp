@@ -104,7 +104,7 @@ function recordOf(value: unknown): Record<string, unknown> | null {
 
     registerPayloadBuilder('workbench-global', function () {
         var meta = metaOf();
-        return { themeId: meta.themeId || '', settings: meta.themeSettings || {} } satisfies GlobalPanelReq;
+        return { themeId: meta.themeId || '', projectId: meta.projectId || '', settings: meta.themeSettings || {} } satisfies GlobalPanelReq;
     });
 
     // 页眉/页脚/公告槽隐藏域随片段下发（服务端事实）；这些字段不参与对象组装，

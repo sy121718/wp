@@ -5515,6 +5515,14 @@
       "remark": ""
     },
     {
+      "key": "wbThemeDiff",
+      "value": "{count} fields changed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W4 theme panel"
+    },
+    {
       "key": "wbThemeOverride",
       "value": "Theme overrides (empty = follow the site theme)",
       "scope": "admin_ui",
@@ -5523,12 +5531,44 @@
       "remark": "settings panel: theme override group heading"
     },
     {
+      "key": "wbThemeRevert",
+      "value": "Revert to opened theme",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "wbThemeUndo",
+      "value": "Undo theme change",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W4 theme panel"
+    },
+    {
       "key": "wbThmOverridePh",
       "value": "Leave empty to follow the site theme",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
       "remark": "settings panel: theme override field placeholder"
+    },
+    {
+      "key": "wbThmOvrHint",
+      "value": "Overrides global theme tokens (restore to follow theme)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W4 theme panel"
+    },
+    {
+      "key": "wbThmReset",
+      "value": "Follow theme",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W4 theme panel"
     },
     {
       "key": "wbTitleEditor",

@@ -20,6 +20,9 @@ var editorI18nKeys = []string{
 	"ufRetry",
 	"wbCanvasPage",
 	"wbEditorPres",
+	"wbThemeUndo",
+	"wbThemeRevert",
+	"wbThemeDiff",
 }
 
 // editorI18nDict 返回当前编辑语种下已装载的词典：只下发词库命中的 key，

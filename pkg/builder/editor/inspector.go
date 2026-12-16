@@ -248,6 +248,9 @@ type InspectorField struct {
 	// 两者都渲染到 DOM 上：字段值变化时浏览器侧就地翻转，不需要重新请求整份清单。
 	ShowIf     string
 	CondHidden bool
+
+	// ThemeOverride 表示节点级颜色/字号硬覆盖了全局主题令牌。
+	ThemeOverride bool
 }
 
 // InspectorSection 是一个折叠分组。
@@ -591,6 +594,14 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 		f.UI = "text"
 		f.Value = value
 	}
+	lowerKey := strings.ToLower(ctl.Key)
+	if f.UI == "color" || strings.Contains(lowerKey, "fontsize") || strings.Contains(lowerKey, "font-size") {
+		trimmed := strings.TrimSpace(value)
+		if trimmed != "" && !strings.HasPrefix(trimmed, "var(--sky-") {
+			f.ThemeOverride = true
+		}
+	}
+
 	return f
 }
 

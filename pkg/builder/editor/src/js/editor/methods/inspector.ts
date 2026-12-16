@@ -524,6 +524,18 @@ export const inspectorMethods = {
                         }
                         return;
                     }
+                    // 主题覆盖恢复：清空节点级硬覆盖，回到跟随全局主题令牌。
+                    var themeReset = target && target.closest ? target.closest<HTMLElement>('[data-wb-theme-reset]') : null;
+                    if (themeReset) {
+                        var resetKey = themeReset.getAttribute('data-wb-theme-reset') || '';
+                        if (!resetKey || !boundNode || self.selectedId !== boundNode.id || !self.findNode(boundNode.id) || panel!.contains(themeReset) === false) return;
+                        if (boundNode.locked) return;
+                        self.snapshot();
+                        setPath(resetKey, '');
+                        self.saveState = 'dirty';
+                        self.renderTree(); self.refreshCanvas(); self.syncInspector(); self.renderUI();
+                        return;
+                    }
                     // 按设备隐藏：三个按钮各自是独立的布尔开关，点一次翻转一个。
                     var hideBtn = target && target.closest ? target.closest<HTMLElement>('[data-wb-hideon-path]') : null;
                     if (hideBtn) {

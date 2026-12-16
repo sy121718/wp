@@ -175,7 +175,7 @@
 {{if .Settings.ThemeOverrides}}
 <div class="wb-palette-group">{{t("wbThemeOverride", "主题覆盖（留空 = 跟随站点主题）")}}</div>
 {{range _, f := .Settings.ThemeOverrides}}
-<div class="wb-field"><label>{{f.Label}}</label><input type="text" data-wb-setting="{{f.Path}}" value="{{f.Value}}" placeholder="{{t("wbThmOverridePh", "留空跟随站点主题")}}" spellcheck="false"></div>
+<div class="wb-field"><label>{{t(f.LabelKey, f.Label)}}</label><input type="text" data-wb-setting="{{f.Path}}" value="{{f.Value}}" placeholder="{{t("wbThmOverridePh", "留空跟随站点主题")}}" spellcheck="false"></div>
 {{end}}
 {{end}}
 {* 评分区占位：客户端随后请求 /workbench/seo-score-panel 填入 *}

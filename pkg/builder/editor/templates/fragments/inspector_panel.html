@@ -154,6 +154,12 @@
     {{else}}
     <div class="wb-field wb-field-compact"><label>{{f.Label}}</label><input type="text" data-wb-path="{{f.Key}}" data-wb-kind="{{f.UI}}" value="{{f.Value}}"{{if f.MaxLen}} maxlength="{{f.MaxLen}}"{{end}}{{if f.Placeholder}} placeholder="{{f.Placeholder}}"{{else if f.UI == "classes"}} placeholder="{{t("wbInsPhClasses", "逗号或空格分隔，禁 sky- 前缀")}}"{{end}}></div>
     {{end}}
+    {{if f.ThemeOverride}}
+    <div class="wb-theme-override-hint" role="status">
+        <span>{{ t("wbThmOvrHint", "已覆盖全局主题令牌（可一键恢复跟随主题）") }}</span>
+        <button type="button" class="wb-btn wb-btn-sm" data-wb-theme-reset="{{f.Key}}">{{ t("wbThmReset", "恢复跟随主题") }}</button>
+    </div>
+    {{end}}
     {{if f.ShowIf}}
     </div>
     {{end}}

@@ -105,6 +105,10 @@ type ProjectService interface {
 	UpdateTheme(ctx context.Context, req *projectdto.ThemeUpdateReq) (res *projectdto.ThemeResp, err error)
 
 	ApplyThemePreset(ctx context.Context, themeID, presetKey string) (res *projectdto.ThemeResp, err error)
+	ExportTheme(ctx context.Context, id string) (name string, settings json.RawMessage, err error)
+	ImportTheme(ctx context.Context, id string, raw json.RawMessage) (*projectdto.ThemeResp, error)
+	CopyTheme(ctx context.Context, req *projectdto.ThemeCopyReq) (*projectdto.ThemeResp, error)
+	ListThemeCopySources(ctx context.Context, targetProjectID string) ([]projectdto.ThemeCopySourceResp, error)
 
 	ActivateTheme(ctx context.Context, req *projectdto.ThemeActivateReq) (err error)
 

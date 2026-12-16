@@ -16,6 +16,29 @@ type ThemeUpdateReq struct {
 	Settings json.RawMessage `json:"settings" form:"settings"`
 }
 
+type ThemePresetReq struct {
+	ID     string `json:"id" form:"id" binding:"required"`
+	Preset string `json:"preset" form:"preset" binding:"required"`
+}
+
+type ThemeImportReq struct {
+	ID       string          `json:"id" form:"id" binding:"required"`
+	Settings json.RawMessage `json:"settings"`
+}
+
+type ThemeCopyReq struct {
+	ProjectID string `json:"projectId" form:"projectId" binding:"required"`
+	SourceID  string `json:"sourceId" form:"sourceId" binding:"required"`
+	Name      string `json:"name" form:"name"`
+}
+
+type ThemeCopySourceResp struct {
+	ThemeID     string
+	ProjectID   string
+	ProjectName string
+	ThemeName   string
+}
+
 type ThemeActivateReq struct {
 	ID string `json:"id" form:"id" binding:"required"`
 

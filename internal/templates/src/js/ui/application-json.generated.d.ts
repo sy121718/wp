@@ -101,6 +101,7 @@ export interface SeoScorePanelReq {
 
 export interface GlobalPanelReq {
     themeId: string;
+    projectId: string;
     settings: unknown;
 }
 

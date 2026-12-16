@@ -19,6 +19,7 @@
                用 form="theme-settings-form" 把页头这个按钮挂到下方表单上（HTML 不允许 form 嵌套，
                而页头在 <form> 之外）：零 JS，点击即提交，csrf_token 与全部字段一并带上。
                样板：system/roles.html 的行内删除按钮用 form="role-del-<id>" 关联表外表单。 *}
+            <a class="btn" href="/admin/themes/export?id={{.ThemeID}}">{{ t("thmExport", "导出 JSON") }}</a>
             <button type="submit" class="btn btn-primary" form="theme-settings-form">{{ t("themeSave", "保存并应用到该主题页面") }}</button>
         </div>
     </header>
@@ -34,7 +35,7 @@
     {{if isset(.ContrastWarnings)}}{{if len(.ContrastWarnings) > 0}}
     <div class="stack" data-theme-contrast-warnings role="status" aria-live="polite">
         {{range _, w := .ContrastWarnings}}
-        <p class="badge badge-warning">{{t("themeAAWarn", "可读性告警：对比度低于 WCAG AA")}} · {{w.Pair}} {{sprintf("%.2f", w.Ratio)}}:1 &lt; {{sprintf("%.1f", w.Target)}}:1</p>
+        <p class="badge badge-warning">{{t("themeAAWarn", "可读性告警：对比度低于 WCAG AA")}} · {{w.Pair}} {{w.RatioText}}:1 &lt; {{w.TargetText}}:1</p>
         {{end}}
     </div>
     {{end}}{{end}}
@@ -58,51 +59,9 @@
                保存一次就把「跟随内置默认」写成黑色；文本框留空才真的等于跟随默认。
                取色入口由基座控件补上（js/ui/colorfield.js，data-color-field）：文本框旁一个色块，
                点开系统取色器、结果写回文本框；留空时色块显示「未设置」。 *}
-            {{range _, g := .Groups}}
-            {* 长表单分节：每个字段组一个 .section-fold，summary 给出组名与「N 项」（Jet 直接 len 计算）。
-               **默认展开（open）**：这一页的折叠判据比一般页面严 —— 折叠区内含可编辑字段时不该默认收起，
-               收起后用户看不到这些字段，而它们照常随表单提交（旧值写回），心智模型与落库结果不一致。
-               组里全是可编辑字段，所以默认全开；折叠是给「我不想看这一组」用的，不是省版面用的。 *}
-            <details class="section-fold" open>
-                <summary>
-                    <span class="fold-title">{{t(g.TitleKey, g.TitleFallback)}}</span>
-                    <span class="fold-note">{{len(g.Fields)}} {{ t("themeGroupItems", "项") }}</span>
-                </summary>
-                <div class="fold-body">
-                <div class="theme-color-grid">
-                {{range _, f := g.Fields}}
-                {* 字段结构对齐全站主流：.form-field + `<label class="form-label" for>` + 控件，
-                   不再用「label 包裹控件」的写法。包裹式能跑（读屏靠包裹关系），但 49 个 label
-                   一个类都没有、也没有 for/id：样式与其它页漂移，脚本也没法定位到控件。
-                   f.Invalid 是保存失败后的**字段级**错误态（handler 按出错值定位到字段）：
-                   控件上给 aria-invalid（基座 ui.css 用它画红框），下方给一行 .form-error 红字 ——
-                   用户不必在 52 个字段里猜哪里填错了。红字收的是**事实**（ErrorKey/ErrorFallback），
-                   取词在本模板做。
-                   两个键都用 isset 包裹：直接渲染本模板的单测不带它们，缺键会让整页从这一行起断掉。 *}
-                <div class="form-field">
-                    {{if f.Kind == "select"}}
-                    <label class="form-label" for="tsf-{{f.Name}}">{{t(f.LabelKey, f.LabelFallback)}}</label>
-                    <select id="tsf-{{f.Name}}" name="{{f.Name}}" class="form-select"{{if isset(f.Invalid)}}{{if f.Invalid}} aria-invalid="true"{{end}}{{end}}>
-                        {{range _, o := f.Options}}<option value="{{o.Value}}"{{if o.Selected}} selected{{end}}>{{t(o.LabelKey, o.LabelFallback)}}</option>{{end}}
-                    </select>
-                    {{else if f.Kind == "datalist"}}
-                    <label class="form-label" for="tsf-{{f.Name}}">{{t(f.LabelKey, f.LabelFallback)}}</label>
-                    <input type="text" id="tsf-{{f.Name}}" name="{{f.Name}}" class="form-input" list="theme-dl-{{f.Name}}" value="{{f.Value}}" spellcheck="false"{{if isset(f.Invalid)}}{{if f.Invalid}} aria-invalid="true"{{end}}{{end}}>
-                    <datalist id="theme-dl-{{f.Name}}">{{range _, o := f.Options}}<option value="{{o.Value}}">{{t(o.LabelKey, o.LabelFallback)}}</option>{{end}}</datalist>
-                    {{else if f.Kind == "color"}}
-                    <label class="form-label" for="tsf-{{f.Name}}">{{t(f.LabelKey, f.LabelFallback)}}</label>
-                    <input type="text" id="tsf-{{f.Name}}" name="{{f.Name}}" class="form-input" data-color-field value="{{f.Value}}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"{{if isset(f.Invalid)}}{{if f.Invalid}} aria-invalid="true"{{end}}{{end}}>
-                    {{else}}
-                    <label class="form-label" for="tsf-{{f.Name}}">{{t(f.LabelKey, f.LabelFallback)}}</label>
-                    <input type="text" id="tsf-{{f.Name}}" name="{{f.Name}}" class="form-input" value="{{f.Value}}"{{if isset(f.Invalid)}}{{if f.Invalid}} aria-invalid="true"{{end}}{{end}}>
-                    {{end}}
-                    {{if isset(f.Invalid)}}{{if f.Invalid}}<p class="form-error" role="alert">{{t(f.ErrorKey, f.ErrorFallback)}}</p>{{end}}{{end}}
-                </div>
-                {{end}}
-                </div>
-                </div>
-            </details>
-            {{end}}
+            {{ values := map() }}{{ if isset(.Values) }}{{ values = .Values }}{{ end }}
+            {{ invalid := "" }}{{ if isset(.InvalidField) }}{{ invalid = .InvalidField }}{{ end }}
+            {{ include "../../fragments/theme_fields.html" map("Values", values, "Workbench", false, "InvalidField", invalid) }}
 
             <details class="section-fold" open>
                 <summary>
@@ -311,6 +270,34 @@
                 <button type="submit" class="btn btn-primary">{{ t("themeSave", "保存并应用到该主题页面") }}</button>
             </div>
         </form>
+
+        <details class="section-fold" open>
+            <summary><span class="fold-title">{{ t("thmExchange", "导入 / 复制主题") }}</span></summary>
+            <div class="fold-body stack">
+                <form data-write method="post" hx-post="/admin/themes/import" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-result-host>
+                    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+                    <input type="hidden" name="id" value="{{.ThemeID}}">
+                    <label class="form-label" for="theme-import-json">{{ t("thmImport", "导入主题 JSON") }}</label>
+                    <textarea id="theme-import-json" name="settings" class="form-textarea" rows="4" placeholder="{{ t("thmImportPh", "粘贴导出的主题 JSON") }}"></textarea>
+                    <p class="form-hint" data-write-status role="status" hidden></p>
+                    <div data-write-result hidden></div>
+                    <button type="submit" class="btn btn-secondary">{{ t("thmImportBtn", "导入覆盖") }}</button>
+                </form>
+                <form data-write method="post" hx-post="/admin/themes/copy" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-result-host>
+                    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+                    <input type="hidden" name="projectId" value="{{.ProjectID}}">
+                    <label class="form-label" for="theme-copy-source">{{ t("thmCopy", "从其他工程复制主题") }}</label>
+                    <select id="theme-copy-source" name="sourceId" class="form-select">
+                        <option value="">{{ t("thmCopyPick", "选择源主题") }}</option>
+                        {{if isset(.CopySources)}}{{range _, src := .CopySources}}<option value="{{src.ThemeID}}">{{src.ProjectName}} · {{src.ThemeName}}</option>{{end}}{{end}}
+                    </select>
+                    <input type="text" name="name" class="form-input" placeholder="{{ t("thmCopyName", "新主题名称（可留空沿用）") }}" maxlength="100">
+                    <p class="form-hint" data-write-status role="status" hidden></p>
+                    <div data-write-result hidden></div>
+                    <button type="submit" class="btn btn-secondary">{{ t("thmCopyBtn", "复制到当前工程") }}</button>
+                </form>
+            </div>
+        </details>
     </section>
 </div>
 <script>

@@ -228,8 +228,8 @@ export interface ThemeSettings {
     typography?: ThemeTypography;
     button?: ThemeButton;
     surface?: ThemeSurface;
-    motion: ThemeMotion;
-    images: ThemeImages;
+    motion?: ThemeMotion;
+    images?: ThemeImages;
     mobileToolbar?: ThemeMobileToolbar;
     themeId?: string;
 }
@@ -339,14 +339,14 @@ export interface ThemeMotion {
     transitionDuration?: string;
     easing?: string;
     defaultEntrance?: string;
-    viewTransitions: boolean;
+    viewTransitions?: boolean;
     viewTransitionStyle?: string;
-    scrollRevealDefault: boolean;
+    scrollRevealDefault?: boolean;
 }
 
 export interface ThemeImages {
     lazyLoad?: string;
-    skeleton: boolean;
+    skeleton?: boolean;
 }
 
 export interface ThemeMobileToolbar {
@@ -356,6 +356,7 @@ export interface ThemeMobileToolbar {
     showLabels?: string;
     scheme?: string;
     autoHide?: string;
+    themeToggle?: string;
 }
 
 export interface ProductOfferLD {

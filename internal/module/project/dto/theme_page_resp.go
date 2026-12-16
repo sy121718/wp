@@ -57,9 +57,11 @@ type StructureTemplateOptionResp struct {
 
 // ThemeContrastWarningResp 是一条低于 WCAG AA 的可读性告警事实。
 type ThemeContrastWarningResp struct {
-	Pair   string
-	Ratio  float64
-	Target float64
+	Pair       string
+	Ratio      float64
+	Target     float64
+	RatioText  string
+	TargetText string
 }
 
 // ThemeSettingsPageResp 是主题设置页的渲染数据。
@@ -84,7 +86,9 @@ type ThemeSettingsPageResp struct {
 	// 由控制器侧的渲染结果把状态交给 pkg/view.RenderPage。
 	Status int
 
-	Groups []ThemeFieldGroupResp
+	Values       map[string]string
+	Workbench    bool
+	InvalidField string
 
 	ContrastWarnings []ThemeContrastWarningResp
 
@@ -104,6 +108,7 @@ type ThemeSettingsPageResp struct {
 	MobileToolbarCustom      []MobileToolbarCustomItemResp
 	MobileToolbarIconOptions []MobileToolbarIconOptionResp
 	CustomFonts              []ThemeCustomFontResp
+	CopySources              []ThemeCopySourceResp
 
 	Err facing.Msg
 }

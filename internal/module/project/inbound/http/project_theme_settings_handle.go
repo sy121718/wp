@@ -2,6 +2,7 @@ package projecthttp
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -19,323 +20,6 @@ import (
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/reqparams"
 )
-
-// panelOption 是主题字段候选表的内部条目（值 + 中文标签），只用于构造视图。
-type panelOption struct {
-	Value    string
-	Label    string
-	Selected bool
-}
-
-// themeField 是主题设置字段的内部声明，只用于构造视图。
-type themeField struct {
-	Label   string
-	Path    string
-	Name    string
-	Kind    string
-	Options []panelOption
-}
-
-// themeFieldGroup 是主题设置字段分组的内部声明，只用于构造视图。
-type themeFieldGroup struct {
-	Title  string
-	Fields []themeField
-}
-
-var themeLabelKeys = map[string]string{
-
-	"颜色":                   projectenums.ThemeSettingsLabelColors,
-	"排版 · 标题":              projectenums.ThemeSettingsLabelTypographyHeading,
-	"排版 · 正文":              projectenums.ThemeSettingsLabelTypographyBody,
-	"排版 · 链接":              projectenums.ThemeSettingsLabelTypographyLink,
-	"按钮":                   projectenums.ThemeSettingsLabelButton,
-	"表面":                   projectenums.ThemeSettingsLabelSurface,
-	"图片":                   projectenums.ThemeSettingsLabelImages,
-	"动效":                   projectenums.ThemeSettingsLabelMotion,
-	"移动端底部栏":               projectenums.ThemeSettingsLabelMobileToolbar,
-	"显示断点":                 projectenums.ThemeSettingsLabelMobBarBreak,
-	"下滑自动隐藏":               projectenums.ThemeSettingsLabelMobBarAutoHide,
-	"显示文字标签":               projectenums.ThemeSettingsLabelMobBarLabels,
-	"底栏配色":                 projectenums.ThemeSettingsLabelMobBarScheme,
-	"关闭（不显示）":              projectenums.ThemeSettingsLabelOptMbOff,
-	"开启 · 仅手机 (≤767px)":    projectenums.ThemeSettingsLabelOptMbPhone,
-	"开启 · 手机与平板 (≤1024px)": projectenums.ThemeSettingsLabelOptMbTablet,
-	"开启 · 下滑隐藏（默认）":        projectenums.ThemeSettingsLabelOptMbAhDef,
-	"开启 · 下滑隐藏，上滑恢复":       projectenums.ThemeSettingsLabelOptMbAhOn,
-	"关闭 · 始终固定在底部":         projectenums.ThemeSettingsLabelOptMbAhOff,
-	"显示（默认）":               projectenums.ThemeSettingsLabelOptMbLblDef,
-	"显示标签":                 projectenums.ThemeSettingsLabelOptMbLblOn,
-	"仅图标":                  projectenums.ThemeSettingsLabelOptMbLblIcon,
-	"浅色（跟随表面）":             projectenums.ThemeSettingsLabelOptMbColDef,
-	"浅色表面":                 projectenums.ThemeSettingsLabelOptMbColLight,
-	"深色底栏":                 projectenums.ThemeSettingsLabelOptMbColDark,
-
-	"主色":     projectenums.ThemeSettingsLabelPrimaryColor,
-	"次色":     projectenums.ThemeSettingsLabelSecondaryColor,
-	"点缀色":    projectenums.ThemeSettingsLabelAccentColor,
-	"成功色":    projectenums.ThemeSettingsLabelSuccessColor,
-	"警告色":    projectenums.ThemeSettingsLabelWarningColor,
-	"危险色":    projectenums.ThemeSettingsLabelDangerColor,
-	"正文色":    projectenums.ThemeSettingsLabelBodyColor,
-	"标题色":    projectenums.ThemeSettingsLabelHeadingColor,
-	"页面背景":   projectenums.ThemeSettingsLabelPageBackground,
-	"卡片底色":   projectenums.ThemeSettingsLabelCardSurface,
-	"边框色":    projectenums.ThemeSettingsLabelBorderColor,
-	"字重":     projectenums.ThemeSettingsLabelFontWeight,
-	"基准字号":   projectenums.ThemeSettingsLabelHeadingSize,
-	"标题下间距":  projectenums.ThemeSettingsLabelHeadingSpacing,
-	"字体":     projectenums.ThemeSettingsLabelFontFamily,
-	"字号":     projectenums.ThemeSettingsLabelBodySize,
-	"行高":     projectenums.ThemeSettingsLabelLineHeight,
-	"悬停色":    projectenums.ThemeSettingsLabelLinkHoverColor,
-	"下划线":    projectenums.ThemeSettingsLabelUnderline,
-	"背景":     projectenums.ThemeSettingsLabelButtonBackground,
-	"文字色":    projectenums.ThemeSettingsLabelButtonTextColor,
-	"圆角":     projectenums.ThemeSettingsLabelRadius,
-	"纵向内边距":  projectenums.ThemeSettingsLabelPaddingY,
-	"横向内边距":  projectenums.ThemeSettingsLabelPaddingX,
-	"悬停背景":   projectenums.ThemeSettingsLabelHoverBackground,
-	"悬停文字色":  projectenums.ThemeSettingsLabelHoverTextColor,
-	"边框宽":    projectenums.ThemeSettingsLabelBorderWidth,
-	"边框样式":   projectenums.ThemeSettingsLabelBorderStyle,
-	"阴影":     projectenums.ThemeSettingsLabelShadow,
-	"全局圆角":   projectenums.ThemeSettingsLabelGlobalRadius,
-	"默认阴影":   projectenums.ThemeSettingsLabelDefaultShadow,
-	"懒加载默认":  projectenums.ThemeSettingsLabelLazyDefault,
-	"懒加载骨架屏": projectenums.ThemeSettingsLabelLazySkeleton,
-	"过渡时长":   projectenums.ThemeSettingsLabelTransitionDuration,
-	"缓动":     projectenums.ThemeSettingsLabelEasing,
-	"默认入场":   projectenums.ThemeSettingsLabelEntrance,
-
-	"默认":            projectenums.ThemeSettingsLabelOptDefault,
-	"无":             projectenums.ThemeSettingsLabelOptNone,
-	"小":             projectenums.ThemeSettingsLabelOptSmall,
-	"中":             projectenums.ThemeSettingsLabelOptMedium,
-	"大":             projectenums.ThemeSettingsLabelOptLarge,
-	"特大":            projectenums.ThemeSettingsLabelOptXLarge,
-	"直角":            projectenums.ThemeSettingsLabelOptRadiusNone,
-	"胶囊":            projectenums.ThemeSettingsLabelOptRadiusPill,
-	"实线":            projectenums.ThemeSettingsLabelOptBorderSolid,
-	"虚线":            projectenums.ThemeSettingsLabelOptBorderDashed,
-	"点线":            projectenums.ThemeSettingsLabelOptBorderDotted,
-	"双线":            projectenums.ThemeSettingsLabelOptBorderDouble,
-	"无边框":           projectenums.ThemeSettingsLabelOptBorderNone,
-	"悬停时":           projectenums.ThemeSettingsLabelOptUnderlineHover,
-	"始终":            projectenums.ThemeSettingsLabelOptUnderlineAlways,
-	"开启":            projectenums.ThemeSettingsLabelOptOn,
-	"关闭":            projectenums.ThemeSettingsLabelOptOff,
-	"开启（推荐）":        projectenums.ThemeSettingsLabelOptOnRecommended,
-	"常规":            projectenums.ThemeSettingsLabelOptWeightRegular,
-	"中等":            projectenums.ThemeSettingsLabelOptWeightMedium,
-	"半粗":            projectenums.ThemeSettingsLabelOptWeightSemiBold,
-	"粗体":            projectenums.ThemeSettingsLabelOptWeightBold,
-	"淡入":            projectenums.ThemeSettingsLabelOptFadeIn,
-	"淡入·上":          projectenums.ThemeSettingsLabelOptFadeUp,
-	"上滑":            projectenums.ThemeSettingsLabelOptSlideUp,
-	"缩放":            projectenums.ThemeSettingsLabelOptZoomIn,
-	"无（瞬时）":         projectenums.ThemeSettingsLabelOptDurationNone,
-	"8px（推荐）":       projectenums.ThemeSettingsLabelOptRadius8Recommended,
-	"10px（推荐）":      projectenums.ThemeSettingsLabelOptRadius10Recommended,
-	"12px（推荐）":      projectenums.ThemeSettingsLabelOptRadius12Recommended,
-	"16px（推荐）":      projectenums.ThemeSettingsLabelOptSize16Recommended,
-	"20px（推荐）":      projectenums.ThemeSettingsLabelOptSize20Recommended,
-	"32px（推荐）":      projectenums.ThemeSettingsLabelOptSize32Recommended,
-	"200ms（推荐）":     projectenums.ThemeSettingsLabelOptDuration200Recommended,
-	"1.4（紧凑）":       projectenums.ThemeSettingsLabelOptLineHeight14Tight,
-	"1.6（常用）":       projectenums.ThemeSettingsLabelOptLineHeight16Common,
-	"1.7（推荐）":       projectenums.ThemeSettingsLabelOptLineHeight17Recommended,
-	"1.8（宽松）":       projectenums.ThemeSettingsLabelOptLineHeight18Loose,
-	"系统默认（推荐）":      projectenums.ThemeSettingsLabelOptFontSystemRecommended,
-	"默认（跟随主题）":      projectenums.ThemeSettingsLabelOptFontThemeDefault,
-	"Inter / 现代无衬线": projectenums.ThemeSettingsLabelOptFontInter,
-	"Georgia（衬线）":   projectenums.ThemeSettingsLabelOptFontGeorgia,
-	"衬线体":           projectenums.ThemeSettingsLabelOptFontSerif,
-	"等宽体":           projectenums.ThemeSettingsLabelOptFontMono,
-	"中文无衬线":         projectenums.ThemeSettingsLabelOptFontChineseSans,
-
-	"亮暗模式":         projectenums.ThemeSettingsLabelColorMode,
-	"亮色":           projectenums.ThemeSettingsLabelModeLight,
-	"暗色":           projectenums.ThemeSettingsLabelModeDark,
-	"跟随系统":         projectenums.ThemeSettingsLabelModeAuto,
-	"可切换":          projectenums.ThemeSettingsLabelModeToggle,
-	"亮暗切换按钮":       projectenums.ThemeSettingsLabelMobThemeToggle,
-	"显示":           projectenums.ThemeSettingsLabelOptOn,
-	"自托管字体":        projectenums.ThemeSettingsLabelFonts,
-	"字体名":          projectenums.ThemeSettingsLabelFontFam,
-	"字体 .woff2 地址": projectenums.ThemeSettingsLabelFontUrl,
-	"字形":           projectenums.ThemeSettingsLabelFontSty,
-	"添加字体":         projectenums.ThemeSettingsLabelFontAdd,
-	"移除":           projectenums.ThemeSettingsLabelFontDel,
-	"登记说明":         projectenums.ThemeSettingsLabelFontsHint,
-}
-
-func themeContrastWarningsView(ts *builder.ThemeSettings) []projectdto.ThemeContrastWarningResp {
-	warnings := builder.ThemeContrastWarnings(ts)
-	if len(warnings) == 0 {
-		return nil
-	}
-	out := make([]projectdto.ThemeContrastWarningResp, 0, len(warnings))
-	for _, w := range warnings {
-		out = append(out, projectdto.ThemeContrastWarningResp{Pair: w.Pair, Ratio: w.Ratio, Target: w.Target})
-	}
-	return out
-}
-
-func themeLabelFact(label string) (key, fallback string) {
-	return themeLabelKeys[label], label
-}
-
-var themeFieldGroups = []themeFieldGroup{{Title: "颜色", Fields: []themeField{
-	{Label: "主色", Path: "colors.primary", Name: "colors.primary", Kind: "color"},
-	{Label: "次色", Path: "colors.secondary", Name: "colors.secondary", Kind: "color"},
-	{Label: "点缀色", Path: "colors.accent", Name: "colors.accent", Kind: "color"},
-	{Label: "成功色", Path: "colors.success", Name: "colors.success", Kind: "color"},
-	{Label: "警告色", Path: "colors.warning", Name: "colors.warning", Kind: "color"},
-	{Label: "危险色", Path: "colors.danger", Name: "colors.danger", Kind: "color"},
-	{Label: "正文色", Path: "colors.text", Name: "colors.text", Kind: "color"},
-	{Label: "标题色", Path: "colors.heading", Name: "colors.heading", Kind: "color"},
-	{Label: "页面背景", Path: "colors.background", Name: "colors.background", Kind: "color"},
-	{Label: "卡片底色", Path: "colors.surface", Name: "colors.surface", Kind: "color"},
-	{Label: "边框色", Path: "colors.border", Name: "colors.border", Kind: "color"},
-}},
-	{Title: "排版 · 标题", Fields: []themeField{
-		{Label: "颜色", Path: "typography.heading.color", Name: "typography.heading.color", Kind: "color"},
-		{Label: "字重", Path: "typography.heading.fontWeight", Name: "typography.heading.weight", Kind: "select",
-			Options: weightOptions()},
-		{Label: "基准字号", Path: "typography.heading.fontSize", Name: "typography.heading.size", Kind: "select",
-			Options: optionsOf("", "默认", "20px", "20px", "24px", "24px", "28px", "28px", "32px", "32px（推荐）", "36px", "36px", "40px", "40px", "48px", "48px", "56px", "56px")},
-		{Label: "标题下间距", Path: "typography.heading.spacing", Name: "typography.heading.spacing", Kind: "select",
-			Options: optionsOf("", "默认", "0px", "0", "4px", "4px", "8px", "8px", "12px", "12px（推荐）", "16px", "16px", "24px", "24px", "32px", "32px")},
-		{Label: "字体", Path: "typography.heading.fontFamily", Name: "typography.heading.font", Kind: "datalist",
-			Options: fontOptions()},
-	}},
-	{Title: "排版 · 正文", Fields: []themeField{
-		{Label: "颜色", Path: "typography.body.color", Name: "typography.body.color", Kind: "color"},
-		{Label: "字号", Path: "typography.body.fontSize", Name: "typography.body.size", Kind: "select",
-			Options: optionsOf("", "默认", "14px", "14px", "15px", "15px", "16px", "16px（推荐）", "17px", "17px", "18px", "18px", "20px", "20px")},
-		{Label: "行高", Path: "typography.body.lineHeight", Name: "typography.body.line", Kind: "select",
-			Options: optionsOf("", "默认", "1.4", "1.4（紧凑）", "1.5", "1.5", "1.6", "1.6（常用）", "1.7", "1.7（推荐）", "1.8", "1.8（宽松）", "2", "2.0")},
-		{Label: "字体", Path: "typography.body.fontFamily", Name: "typography.body.font", Kind: "datalist",
-			Options: fontOptions()},
-	}},
-	{Title: "排版 · 链接", Fields: []themeField{
-		{Label: "颜色", Path: "typography.link.color", Name: "typography.link.color", Kind: "color"},
-		{Label: "悬停色", Path: "typography.link.hoverColor", Name: "typography.link.hover", Kind: "color"},
-		{Label: "下划线", Path: "typography.link.underline", Name: "typography.link.underline", Kind: "select",
-			Options: optionsOf("", "默认", "none", "无", "hover", "悬停时", "always", "始终")},
-	}},
-	{Title: "按钮", Fields: []themeField{
-		{Label: "背景", Path: "button.background", Name: "button.background", Kind: "color"},
-		{Label: "文字色", Path: "button.color", Name: "button.color", Kind: "color"},
-		{Label: "圆角", Path: "button.radius", Name: "button.radius", Kind: "select",
-			Options: optionsOf("", "默认", "0", "直角", "4px", "4px", "6px", "6px", "8px", "8px（推荐）", "12px", "12px", "16px", "16px", "999px", "胶囊")},
-		{Label: "字重", Path: "button.fontWeight", Name: "button.weight", Kind: "select", Options: weightOptions()},
-		{Label: "纵向内边距", Path: "button.paddingY", Name: "button.py", Kind: "select",
-			Options: optionsOf("", "默认", "6px", "6px", "8px", "8px", "10px", "10px（推荐）", "12px", "12px", "14px", "14px", "16px", "16px")},
-		{Label: "横向内边距", Path: "button.paddingX", Name: "button.px", Kind: "select",
-			Options: optionsOf("", "默认", "12px", "12px", "16px", "16px", "20px", "20px（推荐）", "24px", "24px", "28px", "28px", "32px", "32px")},
-		{Label: "悬停背景", Path: "button.hoverBackground", Name: "button.hoverBg", Kind: "color"},
-		{Label: "悬停文字色", Path: "button.hoverColor", Name: "button.hoverColor", Kind: "color"},
-		{Label: "边框宽", Path: "button.borderWidth", Name: "button.borderWidth", Kind: "select",
-			Options: optionsOf("", "默认", "0", "无边框", "1px", "1px", "2px", "2px", "3px", "3px", "4px", "4px")},
-		{Label: "边框色", Path: "button.borderColor", Name: "button.borderColor", Kind: "color"},
-		{Label: "边框样式", Path: "button.borderStyle", Name: "button.borderStyle", Kind: "select",
-			Options: optionsOf("", "默认", "solid", "实线", "dashed", "虚线", "dotted", "点线", "double", "双线")},
-		{Label: "阴影", Path: "button.shadow", Name: "button.shadow", Kind: "select",
-			Options: optionsOf("", "无", "sm", "小", "md", "中", "lg", "大", "xl", "特大")},
-	}},
-	{Title: "表面", Fields: []themeField{
-		{Label: "全局圆角", Path: "surface.radius", Name: "surface.radius", Kind: "select",
-			Options: optionsOf("", "默认", "0", "直角", "6px", "6px", "8px", "8px", "10px", "10px（推荐）", "12px", "12px", "16px", "16px")},
-		{Label: "边框宽", Path: "surface.borderWidth", Name: "surface.borderWidth", Kind: "select",
-			Options: optionsOf("", "默认", "0", "无边框", "1px", "1px", "2px", "2px", "3px", "3px")},
-		{Label: "边框色", Path: "surface.borderColor", Name: "surface.borderColor", Kind: "color"},
-		{Label: "默认阴影", Path: "surface.shadow", Name: "surface.shadow", Kind: "select",
-			Options: optionsOf("", "无", "sm", "小", "md", "中", "lg", "大", "xl", "特大")},
-	}},
-	{Title: "图片", Fields: []themeField{
-
-		{Label: "懒加载默认", Path: "images.lazyLoad", Name: "images.lazyLoad", Kind: "select",
-			Options: optionsOf("on", "开启（推荐）", "off", "关闭")},
-
-		{Label: "懒加载骨架屏", Path: "images.skeleton", Name: "images.skeleton", Kind: "select",
-			Options: optionsOf("false", "关闭", "true", "开启")},
-	}},
-	{Title: "动效", Fields: []themeField{
-		{Label: "过渡时长", Path: "motion.transitionDuration", Name: "motion.duration", Kind: "select",
-			Options: optionsOf("", "默认", "0ms", "无（瞬时）", "100ms", "100ms", "150ms", "150ms", "200ms", "200ms（推荐）", "300ms", "300ms", "500ms", "500ms")},
-		{Label: "缓动", Path: "motion.easing", Name: "motion.easing", Kind: "select",
-			Options: optionsOf("", "默认", "ease", "Ease", "ease-out", "Ease Out", "linear", "Linear")},
-		{Label: "默认入场", Path: "motion.defaultEntrance", Name: "motion.entrance", Kind: "select",
-			Options: optionsOf("", "无", "fade-in", "淡入", "fade-in-up", "淡入·上", "slide-in-up", "上滑", "zoom-in", "缩放")},
-		{Label: "跨页转场", Path: "motion.viewTransitionStyle", Name: "motion.viewTransitionStyle", Kind: "select",
-			Options: optionsOf("", "关闭", "fade", "默认淡入", "wipe-left", "幕布横扫", "clip-reveal", "裁切揭开", "scale-fade", "缩放淡入")},
-	}},
-	{Title: "移动端底部栏", Fields: []themeField{
-		{Label: "显示断点", Path: "mobileToolbar.enabled", Name: "mobileToolbar.enabled", Kind: "select",
-			Options: optionsOf("", "关闭（不显示）", "mobile", "开启 · 仅手机 (≤767px)", "tablet", "开启 · 手机与平板 (≤1024px)", "off", "关闭")},
-		{Label: "下滑自动隐藏", Path: "mobileToolbar.autoHide", Name: "mobileToolbar.autoHide", Kind: "select",
-			Options: optionsOf("", "开启 · 下滑隐藏（默认）", "on", "开启 · 下滑隐藏，上滑恢复", "off", "关闭 · 始终固定在底部")},
-		{Label: "显示文字标签", Path: "mobileToolbar.showLabels", Name: "mobileToolbar.showLabels", Kind: "select",
-			Options: optionsOf("", "显示（默认）", "on", "显示标签", "off", "仅图标")},
-		{Label: "底栏配色", Path: "mobileToolbar.scheme", Name: "mobileToolbar.scheme", Kind: "select",
-			Options: optionsOf("", "浅色（跟随表面）", "light", "浅色表面", "dark", "深色底栏")},
-		{Label: "亮暗切换按钮", Path: "mobileToolbar.themeToggle", Name: "mobileToolbar.themeToggle", Kind: "select",
-			Options: optionsOf("", "关闭", "on", "显示", "off", "关闭")},
-	}},
-}
-
-func fontOptions() []panelOption {
-	return optionsOf(
-		"", "默认（跟随主题）",
-		"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif", "系统默认（推荐）",
-		"Georgia, serif", "Georgia（衬线）",
-		"ui-serif, Georgia, Times New Roman, serif", "衬线体",
-		"ui-monospace, SFMono-Regular, Menlo, monospace", "等宽体",
-		"PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif", "中文无衬线",
-	)
-}
-
-func weightOptions() []panelOption {
-	return optionsOf("", "默认", "400", "常规", "500", "中等", "600", "半粗", "700", "粗体")
-}
-
-func optionsOf(pairs ...string) []panelOption {
-	out := make([]panelOption, 0, len(pairs)/2)
-	for i := 0; i+1 < len(pairs); i += 2 {
-		out = append(out, panelOption{Value: pairs[i], Label: pairs[i+1]})
-	}
-	return out
-}
-
-func buildThemeGroups(settings map[string]any) []projectdto.ThemeFieldGroupResp {
-	groups := make([]projectdto.ThemeFieldGroupResp, 0, len(themeFieldGroups))
-	for _, g := range themeFieldGroups {
-		titleKey, titleFallback := themeLabelFact(g.Title)
-		view := projectdto.ThemeFieldGroupResp{
-			TitleKey: titleKey, TitleFallback: titleFallback,
-			Fields: make([]projectdto.ThemeFieldResp, 0, len(g.Fields)),
-		}
-		for _, f := range g.Fields {
-			value := propString(settings, f.Path)
-			labelKey, labelFallback := themeLabelFact(f.Label)
-			item := projectdto.ThemeFieldResp{
-				LabelKey: labelKey, LabelFallback: labelFallback,
-				Path: f.Path, Name: f.Name, Kind: f.Kind, Value: value,
-			}
-			for _, o := range f.Options {
-				optionKey, optionFallback := themeLabelFact(o.Label)
-				item.Options = append(item.Options, projectdto.PanelOptionResp{
-					Value: o.Value, LabelKey: optionKey, LabelFallback: optionFallback,
-					Selected: o.Value == value,
-				})
-			}
-			view.Fields = append(view.Fields, item)
-		}
-		groups = append(groups, view)
-	}
-	return groups
-}
 
 func propString(obj map[string]any, path string) string {
 	var cur any = obj
@@ -468,11 +152,17 @@ func (h *themeAdminHandle) loadThemeSettings(c *web.Ctx, themeID string) *themeS
 	if len(theme.Settings) > 0 {
 		_ = json.Unmarshal(theme.Settings, &rawSettings)
 	}
-	data.Groups = buildThemeGroups(rawSettings)
+	data.Values = flattenThemeValues(rawSettings)
+	data.Workbench = false
 	data.MobileToolbarBuiltins = buildMobileToolbarBuiltins(ts.MobileToolbar.Items)
 	data.MobileToolbarCustom = buildMobileToolbarCustom(ts.MobileToolbar.Custom)
 	data.MobileToolbarIconOptions = buildMobileToolbarIconOptions()
 	data.CustomFonts = buildThemeCustomFonts(ts.Typography.CustomFonts)
+	if sources, serr := h.projects.ListThemeCopySources(ctx, theme.ProjectID); serr == nil {
+		data.CopySources = sources
+	} else {
+		logger.Scene("theme").With("theme_id", themeID).Error(serr, "读取可复制主题候选失败")
+	}
 	return data
 }
 
@@ -653,10 +343,7 @@ func themeSettingsFailPage(c *web.Ctx, data *themeSettingsData, status int, msg 
 		}
 	}
 	themeSettingsEchoForm(c, data)
-	if name, _, _ := themeSettingsInvalidField(data.Groups, fieldErr); name != "" {
-		themeSettingsMarkInvalid(data.Groups, name,
-			facing.Msg{Key: projectenums.ThemeSettingsErrFieldInvalid, Fallback: themeSettingsFieldInvalidFallback})
-	}
+	data.InvalidField = themeSettingsInvalidFieldName(c, fieldErr)
 	pageview.RenderPage(c, ThemeSettingsPageTemplate, data)
 }
 
@@ -665,7 +352,11 @@ func themeSettingsFailPage(c *web.Ctx, data *themeSettingsData, status int, msg 
 func themeSettingsEchoForm(c *web.Ctx, data *themeSettingsData) {
 	_ = c.Request().ParseForm()
 	values := c.Request().PostForm
-	data.Groups = themeSettingsEchoGroups(values, data.Groups)
+	for path, vals := range values {
+		if _, ok := data.Values[path]; ok && len(vals) > 0 {
+			data.Values[path] = vals[0]
+		}
+	}
 	// 回显只决定页面显示、不落库：values.Get 对缺失返回空串，与本函数只用值归并的语义一致。
 	sentinel := values.Get("structureTemplateFields")
 	data.HeaderTemplateID = projectservice.StructureTemplateFormValue(sentinel, values.Get("headerTemplateId"), data.HeaderTemplateID)
@@ -713,46 +404,10 @@ func themeSettingsEchoForm(c *web.Ctx, data *themeSettingsData) {
 	}
 }
 
-func themeSettingsEchoGroups(form url.Values, groups []projectdto.ThemeFieldGroupResp) []projectdto.ThemeFieldGroupResp {
-	for gi := range groups {
-		for fi := range groups[gi].Fields {
-			f := &groups[gi].Fields[fi]
-			values, ok := form[f.Name]
-			if !ok || len(values) == 0 {
-				continue
-			}
-			f.Value = values[0]
-			for oi := range f.Options {
-				f.Options[oi].Selected = f.Options[oi].Value == f.Value
-			}
-		}
-	}
-	return groups
-}
-
 func themeSettingsMarkTemplateSelected(options []projectdto.StructureTemplateOptionResp, current string) {
 	for i := range options {
 		options[i].Selected = options[i].ID == current
 	}
-}
-
-func themeSettingsInvalidField(groups []projectdto.ThemeFieldGroupResp, err error) (name, label, value string) {
-	if err == nil {
-		return "", "", ""
-	}
-	bad, ok := themeSettingsQuotedValue(err.Error())
-	if !ok {
-		return "", "", ""
-	}
-	for _, g := range groups {
-		for _, f := range g.Fields {
-
-			if f.Value == bad || strings.TrimSpace(f.Value) == bad {
-				return f.Name, f.LabelFallback, bad
-			}
-		}
-	}
-	return "", "", bad
 }
 
 func themeSettingsQuotedValue(msg string) (string, bool) {
@@ -767,23 +422,6 @@ func themeSettingsQuotedValue(msg string) (string, bool) {
 	return v, true
 }
 
-func themeSettingsMarkInvalid(groups []projectdto.ThemeFieldGroupResp, name string, msg facing.Msg) {
-	if name == "" {
-		return
-	}
-	for gi := range groups {
-		for fi := range groups[gi].Fields {
-			if groups[gi].Fields[fi].Name == name {
-				groups[gi].Fields[fi].Invalid = true
-				groups[gi].Fields[fi].ErrorKey = msg.Key
-				groups[gi].Fields[fi].ErrorFallback = msg.Fallback
-				return
-			}
-		}
-	}
-}
-
-// echoThemeSlotTemplates 从原始表单读静态平行数组，供保存失败后的就地回显。
 func echoThemeSlotTemplates(values url.Values) (map[string]string, error) {
 	slots, ids := values["slotTemplateSlot"], values["slotTemplateID"]
 	if len(slots) == 0 && len(ids) == 0 {
@@ -807,6 +445,75 @@ func buildThemeCustomFonts(fonts []builder.ThemeCustomFont) []projectdto.ThemeCu
 	out := make([]projectdto.ThemeCustomFontResp, 0, len(fonts))
 	for _, f := range fonts {
 		out = append(out, projectdto.ThemeCustomFontResp{Family: f.Family, URL: f.URL, Weight: f.Weight, Style: f.Style})
+	}
+	return out
+}
+
+func flattenThemeValues(obj map[string]any) map[string]string {
+	out := map[string]string{}
+	var walk func(prefix string, cur any)
+	walk = func(prefix string, cur any) {
+		switch v := cur.(type) {
+		case map[string]any:
+			for k, child := range v {
+				key := k
+				if prefix != "" {
+					key = prefix + "." + k
+				}
+				walk(key, child)
+			}
+		case string:
+			if prefix != "" {
+				out[prefix] = v
+			}
+		case bool:
+			if prefix != "" {
+				if v {
+					out[prefix] = "true"
+				} else {
+					out[prefix] = "false"
+				}
+			}
+		case float64:
+			if prefix != "" {
+				out[prefix] = strconv.FormatFloat(v, 'f', -1, 64)
+			}
+		}
+	}
+	walk("", obj)
+	return out
+}
+
+func themeSettingsInvalidFieldName(c *web.Ctx, err error) string {
+	if err == nil {
+		return ""
+	}
+	bad, ok := themeSettingsQuotedValue(err.Error())
+	if !ok {
+		return ""
+	}
+	_ = c.Request().ParseForm()
+	for key, vals := range c.Request().PostForm {
+		if !strings.Contains(key, ".") {
+			continue
+		}
+		for _, v := range vals {
+			if v == bad || strings.TrimSpace(v) == bad {
+				return key
+			}
+		}
+	}
+	return ""
+}
+
+func themeContrastWarningsView(ts *builder.ThemeSettings) []projectdto.ThemeContrastWarningResp {
+	warnings := builder.ThemeContrastWarnings(ts)
+	if len(warnings) == 0 {
+		return nil
+	}
+	out := make([]projectdto.ThemeContrastWarningResp, 0, len(warnings))
+	for _, w := range warnings {
+		out = append(out, projectdto.ThemeContrastWarningResp{Pair: w.Pair, Ratio: w.Ratio, Target: w.Target, RatioText: fmt.Sprintf("%.2f", w.Ratio), TargetText: fmt.Sprintf("%.1f", w.Target)})
 	}
 	return out
 }

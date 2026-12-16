@@ -11,6 +11,7 @@ import (
 	projectenums "go_wp/internal/module/project/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
@@ -262,3 +263,67 @@ var (
 	themeActivatedMsg = projectMsgOf(projectenums.ThemeOKActivated, "主题已激活，该主题下页面已标记待重建")
 	themeDeletedMsg   = projectMsgOf(projectenums.ThemeOKDeleted, "主题已删除")
 )
+
+func (h *themeAdminHandle) ExportTheme(c *web.Ctx) {
+	id := strings.TrimSpace(c.QueryValue("id"))
+	if id == "" {
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, facing.New(projectenums.ErrThemeIDRequired))
+		return
+	}
+	name, settings, err := h.projects.ExportTheme(c.Request().Context(), id)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
+		return
+	}
+	filename := strings.TrimSpace(name)
+	if filename == "" {
+		filename = "theme"
+	}
+	filename = strings.NewReplacer("/", "-", "\\", "-", "\"", "", "\n", "", "\r", "").Replace(filename)
+	c.SetHeader("Content-Disposition", `attachment; filename="theme-`+filename+`.json"`)
+	c.Bytes(http.StatusOK, "application/json; charset=utf-8", settings)
+}
+
+func (h *themeAdminHandle) ImportTheme(c *web.Ctx) {
+	form, err := binding.ParseForm[projectdto.ThemeImportReq](c)
+	if err != nil || strings.TrimSpace(form.ID) == "" {
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, facing.New(projectenums.MsgThemeSettingsInvalid))
+		return
+	}
+	if _, err := h.projects.ImportTheme(c.Request().Context(), form.ID, form.Settings); err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
+		return
+	}
+	h.refreshThemePages(c, form.ID, nil)
+	projectJump(c, true, themeSettingsSavedMsg)
+}
+
+func (h *themeAdminHandle) CopyTheme(c *web.Ctx) {
+	form, err := binding.ParseForm[projectdto.ThemeCopyReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
+		return
+	}
+	if _, err := h.projects.CopyTheme(c.Request().Context(), form); err != nil {
+		projectJump(c, false, projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err))
+		return
+	}
+	projectJump(c, true, themeCreatedMsg)
+}
+
+func (h *themeAdminHandle) PresetTheme(c *web.Ctx) {
+	form, err := binding.ParseForm[projectdto.ThemePresetReq](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
+		return
+	}
+	if _, err := h.projects.ApplyThemePreset(c.Request().Context(), form.ID, form.Preset); err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
+		return
+	}
+	theme, _ := h.projects.GetTheme(c.Request().Context(), form.ID)
+	if theme != nil {
+		h.refreshThemePages(c, theme.ID, theme.Settings)
+	}
+	projectJump(c, true, themeSettingsSavedMsg)
+}

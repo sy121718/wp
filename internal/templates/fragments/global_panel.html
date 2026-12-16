@@ -1,5 +1,5 @@
 {* fragments/global_panel.html — 全局设置（站点主题）面板（服务端渲染片段，docs/09 §3）
-   数据：ThemeID / Groups（分组 → 字段）/ HeaderTemplateID / FooterTemplateID / SlotTemplates
+   数据：ThemeID / Values（静态字段值映射）/ HeaderTemplateID / FooterTemplateID / SlotTemplates
    约定：普通字段带 name（提交键）与 value；color 字段输出槽，客户端用取色器增强并注入 hidden input。
 
    面板既是**取数结果**也是**保存表单**：字段与端点在同一段里，写基座（ui/write-base.js）
@@ -32,9 +32,14 @@
     {{end}}
     <script type="application/json" id="wb-theme-presets">{{ .PresetsJSON | unsafe }}</script>
     <p class="form-hint" data-write-status role="status" hidden></p>
+    <div class="wb-field" data-wb-theme-session="1">
+        <button type="button" class="wb-btn" data-wb-theme-undo disabled>{{ t("wbThemeUndo", "撤销主题修改") }}</button>
+        <button type="button" class="wb-btn" data-wb-theme-revert disabled>{{ t("wbThemeRevert", "还原到打开时") }}</button>
+        <span class="wb-field-hint" data-wb-theme-compare>{{ t("wbThemeDiff", "已修改 {count} 项", map("count", 0)) }}</span>
+    </div>
     <div class="stack" data-wb-theme-warnings role="status" aria-live="polite">
         {{if isset(.ContrastWarnings)}}{{range _, w := .ContrastWarnings}}
-        <p class="badge badge-warning">{{t("themeAAWarn", "可读性告警：对比度低于 WCAG AA")}} · {{w.Pair}} {{sprintf("%.2f", w.Ratio)}}:1 &lt; {{sprintf("%.1f", w.Target)}}:1</p>
+        <p class="badge badge-warning">{{t("themeAAWarn", "可读性告警：对比度低于 WCAG AA")}} · {{w.Pair}} {{w.RatioText}}:1 &lt; {{w.TargetText}}:1</p>
         {{end}}{{end}}
     </div>
     {* 本面板不渲染的结构模板绑定原样带回：保存是整份主题设置，
@@ -48,28 +53,9 @@
     <input type="hidden" name="slotTemplateID" value="{{id}}">
       {{end}}
     {{end}}
-{{range _, g := .Groups}}
-<div class="wb-palette-group">{{t(g.TitleKey, g.TitleFallback)}}</div>
-{{range _, f := g.Fields}}
-{{if f.Kind == "color"}}
-<div class="wb-field wb-field-color" data-wb-theme-color="{{f.Name}}" data-wb-theme-path="{{f.Path}}"><label>{{t(f.LabelKey, f.LabelFallback)}}</label></div>
-{{else if f.Kind == "select"}}
-<div class="wb-field"><label>{{t(f.LabelKey, f.LabelFallback)}}</label>
-    <select name="{{f.Name}}" data-wb-theme-path="{{f.Path}}">
-        {{range _, o := f.Options}}<option value="{{o.Value}}"{{if o.Selected}} selected{{end}}>{{t(o.LabelKey, o.LabelFallback)}}</option>{{end}}
-    </select>
-</div>
-{{else if f.Kind == "datalist"}}
-{* 字体这类「有常用值但不该锁死」的字段：可填可选。 *}
-<div class="wb-field"><label>{{t(f.LabelKey, f.LabelFallback)}}</label>
-    <input type="text" name="{{f.Name}}" data-wb-theme-path="{{f.Path}}" value="{{f.Value}}" list="theme-dl-{{f.Name}}" spellcheck="false">
-    <datalist id="theme-dl-{{f.Name}}">{{range _, o := f.Options}}<option value="{{o.Value}}">{{t(o.LabelKey, o.LabelFallback)}}</option>{{end}}</datalist>
-</div>
-{{else}}
-<div class="wb-field"><label>{{t(f.LabelKey, f.LabelFallback)}}</label><input type="text" name="{{f.Name}}" data-wb-theme-path="{{f.Path}}" value="{{f.Value}}"></div>
-{{end}}
-{{end}}
-{{end}}
+{{ values := map() }}{{ if isset(.Values) }}{{ values = .Values }}{{ end }}
+{{ include "theme_fields.html" map("Values", values, "Workbench", true, "InvalidField", "") }}
+
     <div class="wb-field" data-wb-fonts>
         <label>{{ t("thmFonts", "自托管字体") }}</label>
         <p class="form-hint">{{ t("thmFontsHint", "上传 .woff2 后可在此登记，只使用站内地址并强制 font-display: swap。") }}</p>
@@ -96,4 +82,22 @@
     <button type="submit" class="wb-btn wb-btn-primary" id="wb-global-save-btn">{{t("themeSave", "保存并应用到该主题页面")}}</button>
 </div>
 </form>
+<div class="wb-field">
+    <a class="wb-btn" href="/admin/themes/export?id={{.ThemeID}}" target="_blank">{{ t("thmExport", "导出 JSON") }}</a>
+</div>
+<details class="wb-palette-group">
+    <summary>{{ t("thmExchange", "导入 / 复制主题") }}</summary>
+    <form id="wb-global-import" data-write hx-post="/admin/themes/import" hx-target="#wb-global-save-result" hx-swap="innerHTML" hx-sync="this:drop">
+        <input type="hidden" name="id" value="{{.ThemeID}}">
+        <div class="wb-field"><label>{{ t("thmImport", "导入主题 JSON") }}</label><textarea name="settings" rows="3" placeholder="{{ t("thmImportPh", "粘贴导出的主题 JSON") }}"></textarea></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+        <button type="submit" class="wb-btn">{{ t("thmImportBtn", "导入覆盖") }}</button>
+    </form>
+    <form id="wb-global-copy" data-write hx-post="/admin/themes/copy" hx-target="#wb-global-save-result" hx-swap="innerHTML" hx-sync="this:drop">
+        <input type="hidden" name="projectId" value="{{.ProjectID}}">
+        <div class="wb-field"><label>{{ t("thmCopy", "从其他工程复制主题") }}</label><input type="text" name="sourceId" placeholder="{{ t("thmCopySrcPh", "其他工程主题 ID") }}"><input type="text" name="name" placeholder="{{ t("thmCopyName", "新主题名称（可留空沿用）") }}"></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+        <button type="submit" class="wb-btn">{{ t("thmCopyBtn", "复制到当前工程") }}</button>
+    </form>
+</details>
 {{end}}
