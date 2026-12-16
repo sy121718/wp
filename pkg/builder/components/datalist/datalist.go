@@ -58,6 +58,7 @@ type Props struct {
 var Widget = core.Atom[Props]{
 	Spec: core.AtomSpec[Props]{
 		DisplayName:     "详情键值表",
+		ContentKeys:     []string{"title", "items"},
 		Hint:            "参数规格与结构化键值清单",
 		PaletteCategory: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{

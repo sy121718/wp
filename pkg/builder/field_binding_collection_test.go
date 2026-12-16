@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	cardstack "go_wp/internal/builder/extensions/cardstack"
 	productlist "go_wp/internal/builder/extensions/productlist"
 	productselector "go_wp/internal/builder/extensions/productselector"
+	cardstack "go_wp/pkg/builder/components/cardstack"
 	"go_wp/pkg/builder/core"
 )
 

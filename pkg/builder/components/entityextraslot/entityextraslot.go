@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"go_wp/pkg/builder/core"
-	json "go_wp/pkg/jsonx"
 )
 
 const Type = "core.entityExtraSlot"
@@ -37,10 +36,9 @@ type Props struct {
 }
 
 func decodeProps(node *core.Node) (p Props, err error) {
-	if len(node.Props) > 0 {
-		if err = json.Unmarshal(node.Props, &p); err != nil {
-			return p, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, err = core.DecodeProps[Props](node.Props)
+	if err != nil {
+		return p, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 	}
 	return p, nil
 }

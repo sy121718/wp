@@ -4,7 +4,8 @@ const path = require('node:path');
 const test = require('node:test');
 const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
 
-const asset = fs.readFileSync(path.join(__dirname, 'assets/enhance-lightbox.js'), 'utf8');
+const siteEnhance = fs.readFileSync(path.join(__dirname, '../../../../internal/templates/static/js/enhance.js'), 'utf8');
+const asset = siteEnhance + '\n' + fs.readFileSync(path.join(__dirname, 'assets/enhance-lightbox.js'), 'utf8');
 
 test('gallery lightbox keeps an accessible modal focus loop and restores page state', async (t) => {
   const browser = await puppeteer.launch({

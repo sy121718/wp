@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+	commerceport "go_wp/internal/builder/commerceport"
 	"go_wp/pkg/web/webtest"
 	"maps"
 	"net/http"
@@ -60,7 +61,7 @@ func TestPublishedCommerceWriteFields(t *testing.T) {
 					nodes = append(nodes, probeNode(id, "core.checkoutForm", string(raw)))
 				}
 			}
-			compiled := crosscheckCompile(t, crosscheckSet(t), nodes, WithCompileMode(CompileModePublish), WithProjectID(project), WithLanguage("zh-CN"), WithUISources(realUISources(t)), WithCheckoutCountries(checkoutCountries()))
+			compiled := crosscheckCompile(t, crosscheckSet(t), nodes, WithCompileMode(CompileModePublish), WithProjectID(project), WithLanguage("zh-CN"), WithUISources(realUISources(t)), WithRenderAttachment(commerceport.CheckoutOption(checkoutCountries())))
 			samples := browserWriteFields(t, renderOrFatal(t, compiled))
 			if len(samples) != 3 {
 				t.Fatalf("%s 缺少就绪态或作者选项的样本：%v", kind, samples)

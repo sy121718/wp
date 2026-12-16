@@ -5,6 +5,7 @@ package builder
 import (
 	"context"
 	"fmt"
+	commerceport "go_wp/internal/builder/commerceport"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -264,8 +265,8 @@ func TestBuilderComponentBrowser(t *testing.T) {
 				options := append(append([]CompileOption{}, common...), WithCompileMode(mode), WithDegradeCollector(collector),
 					WithContext(t.Context()), WithProjectID(ctx.ProjectID), WithLanguage(ctx.Lang), WithLocaleLinks(ctx.Locales),
 					WithCurrentPath(ctx.CurrentPath), WithContentResolver(ctx.Content), WithCollectionResolver(ctx.Collection),
-					WithProductDataSource(ctx.Product), WithBlockResolver(ctx.Block), WithNavigationResolver(ctx.Navigation),
-					WithCheckoutCountries(ctx.Checkout.Countries), WithArchiveEntity("product", "product-1"))
+					WithRenderAttachment(commerceport.ProductOption(commerceport.ProductFromContext(ctx))), WithBlockResolver(ctx.Block), WithNavigationResolver(ctx.Navigation),
+					WithRenderAttachment(commerceport.CheckoutOption(commerceport.CheckoutCountriesFromContext(ctx))), WithArchiveEntity("product", "product-1"))
 				compiled, err := Compile(page, options...)
 				if err != nil {
 					t.Fatalf("%s %s 编译失败: %v", typ, mode, err)

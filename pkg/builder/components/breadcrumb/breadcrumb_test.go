@@ -21,13 +21,14 @@ type ldItemView struct {
 	Item     string `json:"item,omitempty"`
 }
 
-func scriptJSONLD(t *testing.T, v View) string {
+func scriptJSONLD(t *testing.T, v View, home string) string {
 	t.Helper()
+	script := v.JSONLDScript(home)
 	const open = `<script type="application/ld+json">`
-	if !strings.HasPrefix(v.JSONLD, open) || !strings.HasSuffix(v.JSONLD, "</script>") {
-		t.Fatalf("JSON-LD 外壳不符: %q", v.JSONLD)
+	if !strings.HasPrefix(script, open) || !strings.HasSuffix(script, "</script>") {
+		t.Fatalf("JSON-LD 外壳不符: %q", script)
 	}
-	return strings.TrimSuffix(strings.TrimPrefix(v.JSONLD, open), "</script>")
+	return strings.TrimSuffix(strings.TrimPrefix(script, open), "</script>")
 }
 
 func TestDeriveItemsFollowsPath(t *testing.T) {
@@ -100,42 +101,30 @@ func TestBuildViewHideHomeAndNoPath(t *testing.T) {
 	}
 }
 
-func TestApplyI18nFillsLabelAndHome(t *testing.T) {
-	translate := func(key, fallback string) string {
-		switch key {
-		case TextKeyLabel:
-			return "Breadcrumb"
-		case TextKeyHome:
-			return "Home"
-		}
-		return fallback
+func TestDerivedHomeMarkedForTemplateI18n(t *testing.T) {
+	v := BuildView(&Props{JSONLD: true}, &core.RenderContext{CurrentPath: "/about"})
+	if !v.Items[0].Home {
+		t.Errorf("路径派生的默认首页项应标记 Home 供模板取词")
 	}
-
-	v := BuildView(&Props{}, &core.RenderContext{CurrentPath: "/about"})
-	v.ApplyI18n(translate)
-	if v.Label != "Breadcrumb" || v.Items[0].Label != "Home" {
-		t.Errorf("应取到词条，实际 label=%q 首项=%q", v.Label, v.Items[0].Label)
+	var doc ldDocView
+	if err := json.Unmarshal([]byte(scriptJSONLD(t, v, "Home")), &doc); err != nil {
+		t.Fatalf("JSON-LD 解析失败: %v", err)
 	}
-
-	v2 := BuildView(&Props{}, &core.RenderContext{CurrentPath: "/about"})
-	v2.ApplyI18n(nil)
-	if v2.Label != "面包屑导航" || v2.Items[0].Label != "首页" {
-		t.Errorf("无取词函数应回退中文兜底，实际 label=%q 首项=%q", v2.Label, v2.Items[0].Label)
+	if len(doc.ItemListElement) != len(v.Items) || doc.ItemListElement[0].Name != "Home" {
+		t.Errorf("结构化数据应使用模板传入的首页词条: %+v", doc.ItemListElement)
 	}
 
 	v3 := BuildView(&Props{HomeLabel: "主页"}, &core.RenderContext{CurrentPath: "/about"})
-	v3.ApplyI18n(translate)
-	if v3.Items[0].Label != "主页" {
-		t.Errorf("作者填写的首页名不应被词条覆盖，实际 %q", v3.Items[0].Label)
+	if v3.Items[0].Home {
+		t.Errorf("作者填写的首页名不应被词条覆盖: %+v", v3.Items[0])
 	}
 }
 
 func TestJSONLDMatchesVisibleItems(t *testing.T) {
 	v := BuildView(&Props{JSONLD: true}, &core.RenderContext{CurrentPath: "/products/pods"})
-	v.ApplyI18n(nil)
 
 	var doc ldDocView
-	if err := json.Unmarshal([]byte(scriptJSONLD(t, v)), &doc); err != nil {
+	if err := json.Unmarshal([]byte(scriptJSONLD(t, v, "首页")), &doc); err != nil {
 		t.Fatalf("JSON-LD 解析失败: %v", err)
 	}
 	if doc.Type != "BreadcrumbList" || len(doc.ItemListElement) != len(v.Items) {
@@ -148,18 +137,17 @@ func TestJSONLDMatchesVisibleItems(t *testing.T) {
 	}
 
 	v2 := BuildView(&Props{}, &core.RenderContext{CurrentPath: "/products/pods"})
-	v2.ApplyI18n(nil)
-	if v2.JSONLD != "" {
-		t.Errorf("默认不应输出 JSON-LD，实际 %q", v2.JSONLD)
+	if v2.JSONLDScript("首页") != "" {
+		t.Errorf("默认不应输出 JSON-LD，实际 %q", v2.JSONLDScript("首页"))
 	}
 
 	v3 := BuildView(&Props{JSONLD: true, Items: []Item{{Label: "</script><script>alert(1)</script>", URL: "/x"}}}, nil)
-	v3.ApplyI18n(nil)
-	if got := strings.Count(v3.JSONLD, "</script>"); got != 1 {
-		t.Errorf("脚本标签数不符（可能被注入闭合）: %d\n%s", got, v3.JSONLD)
+	script := v3.JSONLDScript("首页")
+	if got := strings.Count(script, "</script>"); got != 1 {
+		t.Errorf("脚本标签数不符（可能被注入闭合）: %d\n%s", got, script)
 	}
-	if !strings.Contains(v3.JSONLD, `\u003c/script`) {
-		t.Errorf("尖括号应被 JSON 序列化转义，实际 %s", v3.JSONLD)
+	if !strings.Contains(script, `\u003c/script`) {
+		t.Errorf("尖括号应被 JSON 序列化转义，实际 %s", script)
 	}
 }
 

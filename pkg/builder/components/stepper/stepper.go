@@ -8,7 +8,6 @@ package stepper
 import (
 	_ "embed"
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"strconv"
 	"strings"
 
@@ -33,8 +32,6 @@ type Component struct{}
 
 func (c *Component) Type() string { return Type }
 
-func (c *Component) Translatable() []string { return []string{"label", "desc"} }
-
 func (c *Component) PropsSpec() any { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
@@ -51,6 +48,7 @@ func (c *Component) Palette() core.PaletteMeta {
 			},
 		},
 		DisplayName: "步骤指示器",
+		ContentKeys: []string{"steps"},
 		Hint:        "多步骤流程进度",
 	}
 }
@@ -110,11 +108,9 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
 		return err
 	}
-	var p Props
-	if len(node.Props) > 0 {
-		if err = json.Unmarshal(node.Props, &p); err != nil {
-			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, derr := core.DecodeProps[Props](node.Props)
+	if derr != nil {
+		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, derr)
 	}
 	// 非法配置先于“缺内容”判定。
 	if adv := core.AdvancedOf(&p); adv != nil {

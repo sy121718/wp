@@ -23,16 +23,10 @@ type View struct {
 	// ProjectID 提交归属工程：隐藏字段随表单提交，写入按工程 RLS 隔离。
 	ProjectID string
 
-	// ScriptHint 无脚本提示（noscript）：ApplyI18n 按请求语言取词。
-	ScriptHint string
-
+	// SubmitLabel 是作者显式填写的提交文案；空或等于内置默认时由模板 t 取词。
 	SubmitLabel string
 
-	StepDecreaseLabel string
-
-	StepIncreaseLabel string
-
-	TagInputHint string
+	SubmitDefault bool
 
 	LabelFloating bool
 
@@ -63,45 +57,16 @@ const textFallbackTagInput = "添加标签"
 
 // BuildView 将表单声明与本次构建的节点、来源页和工程交给模板。
 func BuildView(p *Props, nodeID, pagePath, projectID string) View {
-	submitLabel := p.SubmitLabel
-	if submitLabel == "" {
-		submitLabel = textFallbackSubmit
-	}
 	return View{
-		FormID:            nodeID,
-		PagePath:          pagePath,
-		ProjectID:         projectID,
-		SubmitLabel:       submitLabel,
-		ScriptHint:        textFallbackScriptHint,
-		StepDecreaseLabel: textFallbackStepDecrease,
-		StepIncreaseLabel: textFallbackStepIncrease,
-		TagInputHint:      textFallbackTagInput,
-		LabelFloating:     p.LabelStyle == "floating",
-		LabelHidden:       p.LabelStyle == "hidden",
-		Fields:            p.Fields,
+		FormID:        nodeID,
+		PagePath:      pagePath,
+		ProjectID:     projectID,
+		SubmitLabel:   p.SubmitLabel,
+		SubmitDefault: p.SubmitLabel == "" || p.SubmitLabel == textFallbackSubmit,
+		LabelFloating: p.LabelStyle == "floating",
+		LabelHidden:   p.LabelStyle == "hidden",
+		Fields:        p.Fields,
 	}
-}
-
-func (v *View) ApplyI18n(text func(key, fallback string) string) {
-	if v == nil {
-		return
-	}
-	// ScriptHint 是界面固定文案，恒取词；SubmitLabel 尊重用户显式值，
-	// 只有等于内置默认时才按请求语言取词（与改造前语义一致）。
-	if text == nil {
-		if v.SubmitLabel == "" {
-			v.SubmitLabel = textFallbackSubmit
-		}
-		return
-	}
-	v.ScriptHint = text(TextKeyScriptHint, textFallbackScriptHint)
-	v.StepDecreaseLabel = text(TextKeyStepDecrease, textFallbackStepDecrease)
-	v.StepIncreaseLabel = text(TextKeyStepIncrease, textFallbackStepIncrease)
-	v.TagInputHint = text(TextKeyTagInput, textFallbackTagInput)
-	if v.SubmitLabel != "" && v.SubmitLabel != textFallbackSubmit {
-		return
-	}
-	v.SubmitLabel = text(TextKeySubmit, textFallbackSubmit)
 }
 
 // DeclareFeatures 只登记实际渲染的控件能力，字段顺序和重复字段不影响结果。

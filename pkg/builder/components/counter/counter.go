@@ -3,7 +3,6 @@ package counter
 import (
 	_ "embed"
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"math"
 	"strconv"
 	"strings"
@@ -31,8 +30,6 @@ func init() {
 type Component struct{}
 
 func (c *Component) Type() string { return Type }
-
-func (c *Component) Translatable() []string { return []string{"prefix", "suffix", "label", "sublabel"} }
 
 func (c *Component) PropsSpec() any { return &Props{} }
 
@@ -87,11 +84,9 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if len(node.Children) > 0 {
 		return fmt.Errorf("节点 %s: 计数器为原子组件，不允许子节点", node.ID)
 	}
-	var p Props
-	if len(node.Props) > 0 {
-		if err = json.Unmarshal(node.Props, &p); err != nil {
-			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, derr := core.DecodeProps[Props](node.Props)
+	if derr != nil {
+		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, derr)
 	}
 	if p.Decimals < 0 || p.Decimals > 6 {
 		return fmt.Errorf("节点 %s: 小数位需在 0~6 之间", node.ID)

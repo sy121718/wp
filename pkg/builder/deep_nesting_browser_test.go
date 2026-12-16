@@ -226,7 +226,7 @@ func TestBuilderDeepNestingTortureBrowser(t *testing.T) {
 														"id": "nest-l6-dlg", "type": "core.dialog",
 														"props": map[string]any{
 															"trigger": "打开深层弹窗", "title": "六层嵌套对话框",
-															"content": "位于 Container -> Grid -> Tabs -> Accordion -> Container(cq) 内",
+															"content":   "位于 Container -> Grid -> Tabs -> Accordion -> Container(cq) 内",
 															"closeText": "关闭", "overlay": true,
 														},
 													},

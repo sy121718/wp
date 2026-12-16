@@ -104,7 +104,6 @@ func TestUnitStyleOverridesI18n(t *testing.T) {
 		t.Fatalf("非法 unitStyle 应报错")
 	}
 	v := BuildView(&Props{TargetDate: "2030-01-01", ShowDays: true, UnitStyle: "short-en"})
-	v.ApplyI18n(func(key, fallback string) string { return "中文被忽略" })
 	want := []string{"D", "H", "M", "S"}
 	for i, w := range want {
 		if v.Units[i].Label != w {

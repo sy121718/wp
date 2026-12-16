@@ -6,9 +6,9 @@ import (
 	"go_wp/pkg/publish"
 	"strings"
 
-	nav "go_wp/internal/builder/extensions/nav"
 	blockcontract "go_wp/internal/module/block/contract"
 	"go_wp/pkg/builder"
+	nav "go_wp/pkg/builder/components/nav"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 )

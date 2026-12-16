@@ -32,7 +32,7 @@ func TestValidate(t *testing.T) {
 	if err := c.Validate(node(`{"text":"x","href":"javascript:1"}`), map[string]bool{}); err == nil {
 		t.Fatal("危险链接应报错")
 	}
-	if err := c.Validate(node(`{"mode":"image","imageSrc":"/logo.svg","width":180,"href":"/"}`), map[string]bool{}); err != nil {
+	if err := c.Validate(node(`{"mode":"image","imageSrc":"/static/logo.svg","width":180,"href":"/"}`), map[string]bool{}); err != nil {
 		t.Fatalf("合法图片字标应通过: %v", err)
 	}
 	if err := c.Validate(node(`{"mode":"text","text":"品牌","textSize":80}`), map[string]bool{}); err == nil {
@@ -41,8 +41,8 @@ func TestValidate(t *testing.T) {
 }
 
 func TestBuildView(t *testing.T) {
-	v := BuildView(parseProps(t, `{"mode":"image","imageSrc":"/logo.svg","imageAlt":"品牌字标","subtitle":"副标题","href":"/home"}`))
-	if !v.IsImage || v.ImageSrc != "/logo.svg" || v.Alt != "品牌字标" || !v.HasSub || !v.IsLink {
+	v := BuildView(parseProps(t, `{"mode":"image","imageSrc":"/static/logo.svg","imageAlt":"品牌字标","subtitle":"副标题","href":"/home"}`))
+	if !v.IsImage || v.ImageSrc != "/static/logo.svg" || v.Alt != "品牌字标" || !v.HasSub || !v.IsLink {
 		t.Errorf("视图未透出 props: %+v", v)
 	}
 	text := BuildView(parseProps(t, `{"text":"品牌","href":""}`))

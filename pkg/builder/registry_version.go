@@ -73,8 +73,8 @@ func componentManifestFingerprint(types []string) string {
 			}
 		}
 		_, _ = h.Write([]byte{'|'})
-		if tp, ok := comp.(core.TranslatableProvider); ok {
-			fields := append([]string(nil), tp.Translatable()...)
+		if _, ok := comp.(core.SpecProvider); ok {
+			fields := append([]string(nil), core.ComponentTranslatable(comp)...)
 			sort.Strings(fields)
 			_, _ = h.Write([]byte(strings.Join(fields, ",")))
 		}

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	commerceport "go_wp/internal/builder/commerceport"
 	json "go_wp/pkg/jsonx"
 	publish "go_wp/pkg/publish"
 	"sort"
@@ -912,12 +913,12 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 	}
 	opts = append(opts, pipeline.LocaleCompileOptions(lang)...)
 	opts = append(opts, pipeline.ClientAssetOptions()...)
-	if s.content != nil {
-		opts = append(opts, builder.WithCollectionResolver(s.content))
+	if s.content != nil || s.productDS != nil {
+		opts = append(opts, builder.WithCollectionResolver(pipeline.NewCollectionMux(s.content, s.productDS)))
 	}
 
 	if s.productDS != nil {
-		opts = append(opts, builder.WithProductDataSource(s.productDS))
+		opts = append(opts, builder.WithRenderAttachment(func(ctx *core.RenderContext) { commerceport.SetProduct(ctx, s.productDS) }))
 	}
 	if s.entities != nil {
 		opts = append(opts, builder.WithEntitySourceRegistry(s.entities))
@@ -925,7 +926,7 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 
 	if s.checkoutCountries != nil {
 		if countries := s.checkoutCountries(ctx, lang); len(countries) > 0 {
-			opts = append(opts, builder.WithCheckoutCountries(countries))
+			opts = append(opts, builder.WithRenderAttachment(func(ctx *core.RenderContext) { commerceport.SetCheckoutCountries(ctx, countries) }))
 		}
 	}
 
@@ -975,9 +976,9 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 	if plan != nil && plan.L10n != nil {
 		opts = append(opts, builder.WithL10nSnapshot(plan.L10n))
 	}
-	if provider, ok := s.productDS.(core.CommerceSettingsProvider); ok && provider != nil {
+	if provider, ok := s.productDS.(commerceport.CommerceSettingsProvider); ok && provider != nil {
 		if commerce, cerr := provider.CommerceSettings(ctx, projectID); cerr == nil {
-			opts = append(opts, builder.WithCommerceSettings(commerce))
+			opts = append(opts, builder.WithRenderAttachment(func(ctx *core.RenderContext) { commerceport.SetCommerce(ctx, commerce) }))
 		}
 	}
 	opts = append(opts, pipeline.AnalyticsCompileOptions(ctx, s.project, projectID)...)

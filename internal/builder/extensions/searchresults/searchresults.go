@@ -17,8 +17,7 @@ const (
 )
 
 const (
-	defaultLimit       = 8
-	defaultPlaceholder = "搜索站内内容"
+	defaultLimit = 8
 )
 
 type Props struct {
@@ -59,11 +58,9 @@ func effectiveMode(p *Props) string {
 
 func effectivePlaceholder(p *Props) string {
 	if p != nil {
-		if s := strings.TrimSpace(p.Placeholder); s != "" {
-			return s
-		}
+		return strings.TrimSpace(p.Placeholder)
 	}
-	return defaultPlaceholder
+	return ""
 }
 
 func effectiveLimit(p *Props) int {

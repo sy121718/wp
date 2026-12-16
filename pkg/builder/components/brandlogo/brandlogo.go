@@ -10,8 +10,6 @@ import (
 	"strconv"
 	"strings"
 
-	json "go_wp/pkg/jsonx"
-
 	"go_wp/pkg/builder/core"
 )
 
@@ -24,15 +22,15 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string           { return Type }
-func (c *Component) Translatable() []string { return []string{"text", "subtitle", "imageAlt"} }
-func (c *Component) PropsSpec() any         { return &Props{} }
+func (c *Component) Type() string   { return Type }
+func (c *Component) PropsSpec() any { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
 		Type: Type, Category: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{"mode": "text", "text": "品牌名称", "href": "/"},
 		DisplayName:  "品牌标识", Hint: "图片或文字字标 + 链接",
+		ContentKeys: []string{"text"},
 	}
 }
 
@@ -40,7 +38,7 @@ type Props struct {
 	// Mode 决定渲染图片字标还是文字字标。
 	Mode string `json:"mode,omitempty" ct:"select,image=图片字标,text=文字字标,default=text,sec=content,label=标识形态" l10n:"-"`
 
-	ImageSrc string `json:"imageSrc,omitempty" ct:"media,maxlen=500,sec=content,label=字标图片" l10n:"media"`
+	ImageSrc string `json:"imageSrc,omitempty" ct:"media,maxlen=500,sec=content,label=字标图片" l10n:"-"`
 
 	ImageAlt string `json:"imageAlt,omitempty" ct:"text,maxlen=100,sec=content,label=图片替代文字" l10n:"text"`
 
@@ -73,11 +71,9 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if len(node.Children) > 0 {
 		return fmt.Errorf("节点 %s: 品牌标识为原子组件，不允许子节点", node.ID)
 	}
-	var p Props
-	if len(node.Props) > 0 {
-		if err = json.Unmarshal(node.Props, &p); err != nil {
-			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, derr := core.DecodeProps[Props](node.Props)
+	if derr != nil {
+		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, derr)
 	}
 	if adv := core.AdvancedOf(&p); adv != nil {
 		if err = core.ValidateAdvanced(adv, node.ID, ids); err != nil {

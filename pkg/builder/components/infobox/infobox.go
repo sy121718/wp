@@ -19,8 +19,6 @@ type Component struct{}
 
 func (c *Component) Type() string { return Type }
 
-func (c *Component) Translatable() []string { return []string{"title", "text", "mediaAlt"} }
-
 func (c *Component) PropsSpec() any { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
@@ -34,6 +32,7 @@ func (c *Component) Palette() core.PaletteMeta {
 			"align": "center",
 		},
 		DisplayName: "信息框",
+		ContentKeys: []string{"title", "text"},
 		Hint:        "图标+标题+文本",
 	}
 }
@@ -53,7 +52,7 @@ type Props struct {
 
 	Text string `json:"text,omitempty" ct:"richtext,maxlen=2000,sec=content,label=描述" l10n:"html"`
 
-	Link string `json:"link,omitempty" ct:"url,sec=content,label=链接" l10n:"url"`
+	Link string `json:"link,omitempty" ct:"url,sec=content,label=链接" l10n:"-"`
 
 	Palette string `json:"palette,omitempty" ct:"select,=跟随主题主色,primary=主色,secondary=辅色,accent=强调色,success=成功,warning=警告,danger=危险,neutral=中性,sec=style,label=语义色板" l10n:"-"`
 

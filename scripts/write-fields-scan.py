@@ -172,12 +172,12 @@ def resolve_static_endpoint_tags(src):
 
     return JET_TAG.sub(replace_tag, src)
 SITE_FORM_TEST = 'TestPublishedFormFieldNames'
-USER_FORMS_TEMPLATE = 'internal/builder/extensions/userforms/user_forms_widget.jet'
+USER_FORMS_TEMPLATE = 'pkg/builder/components/userforms/user_forms_widget.jet'
 USER_UI_PREFIX = 'POST /api/site/user/ui/'
 # 这两张表单的最终字段必须取自真实发布物：结算按作者配置展开，退货要等就绪并克隆所选行。
 COMMERCE_FORMS = {
     'internal/builder/extensions/checkoutform/checkoutform.jet': ('checkout', 'POST /api/site/cart/ui/checkout'),
-    'internal/builder/extensions/orderlist/orders_widget.jet': ('returns', 'POST /api/site/orders/ui/returns'),
+    'pkg/builder/components/orderlist/orders_widget.jet': ('returns', 'POST /api/site/orders/ui/returns'),
 }
 
 

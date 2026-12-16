@@ -89,6 +89,7 @@ func (p *Props) LegacyKeys() []core.LegacyKey { return cardLegacyKeys }
 var Widget = core.Atom[Props]{
 	Spec: core.AtomSpec[Props]{
 		DisplayName:     "卡片",
+		ContentKeys:     []string{"title", "text", "label"},
 		Hint:            "多向图文卡片",
 		PaletteCategory: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{

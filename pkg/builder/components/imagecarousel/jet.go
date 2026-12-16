@@ -140,7 +140,8 @@ type DotItem struct {
 	// Goto 是这一页的起始图序号（页序号 × 步长），脚本点圆点时按它定位。
 	Goto int
 
-	Label string
+	// Number 是给模板取词的 1 起序号。
+	Number string
 
 	// Icon 是作者换上的圆点图标（原始 svg 串）：空表示沿用 DotStyle 的圆点/短横线。
 	Icon string
@@ -179,49 +180,8 @@ type View struct {
 
 	Dots []DotItem
 
-	PrevLabel string
-	NextLabel string
-
 	PrevIcon string
 	NextIcon string
-
-	SlideLabel string
-}
-
-// 复用 core.slider 已登记的词条：同一个语义（上一张 / 下一张 / 第 N 张），
-// 不新造 key —— 词库登记表不在本组件的改动范围内，重复声明只会多出一份待翻译文案。
-const (
-	TextKeyPrev       = "siteSliderPrev"
-	TextKeyNext       = "siteSliderNext"
-	TextKeySlideLabel = "siteSlideLabel"
-)
-
-const (
-	textFallbackPrev       = "上一张"
-	textFallbackNext       = "下一张"
-	textFallbackSlideLabel = "第 %s 张"
-)
-
-func (v *View) ApplyI18n(text func(key, fallback string) string) {
-	if v == nil {
-		return
-	}
-	if text == nil {
-		v.PrevLabel, v.NextLabel = textFallbackPrev, textFallbackNext
-		v.SlideLabel = textFallbackSlideLabel
-		v.fillDotLabels()
-		return
-	}
-	v.PrevLabel = text(TextKeyPrev, textFallbackPrev)
-	v.NextLabel = text(TextKeyNext, textFallbackNext)
-	v.SlideLabel = text(TextKeySlideLabel, textFallbackSlideLabel)
-	v.fillDotLabels()
-}
-
-func (v *View) fillDotLabels() {
-	for i := range v.Dots {
-		v.Dots[i].Label = strings.Replace(v.SlideLabel, "%s", strconv.Itoa(i+1), 1)
-	}
 }
 
 // pageCountFor 算「页」数：起点最多走到 total-perView，每步推进 step 张。
@@ -321,7 +281,7 @@ func BuildView(instanceID string, p *Props) View {
 			if start > len(v.Slides)-1 {
 				start = len(v.Slides) - 1
 			}
-			v.Dots = append(v.Dots, DotItem{Anchor: v.Slides[start].AnchorID, Goto: i, Icon: dotIcon})
+			v.Dots = append(v.Dots, DotItem{Anchor: v.Slides[start].AnchorID, Goto: i, Number: strconv.Itoa(i + 1), Icon: dotIcon})
 		}
 	}
 	if p.ShowArrows {

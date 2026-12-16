@@ -5,7 +5,6 @@ package bottomsheet
 import (
 	_ "embed"
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"regexp"
 	"strings"
 
@@ -28,10 +27,7 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string { return Type }
-func (c *Component) Translatable() []string {
-	return []string{"title", "trigger", "content", "closeText"}
-}
+func (c *Component) Type() string   { return Type }
 func (c *Component) PropsSpec() any { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
@@ -43,6 +39,7 @@ func (c *Component) Palette() core.PaletteMeta {
 			"overlay": true,
 		},
 		DisplayName: "底部弹出", Hint: "自由容器底部上滑面板",
+		ContentKeys: []string{"trigger", "title", "content"},
 	}
 }
 
@@ -83,11 +80,9 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
 		return err
 	}
-	var p Props
-	if len(node.Props) > 0 {
-		if err = json.Unmarshal(node.Props, &p); err != nil {
-			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, derr := core.DecodeProps[Props](node.Props)
+	if derr != nil {
+		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, derr)
 	}
 	if adv := core.AdvancedOf(&p); adv != nil {
 		if err = core.ValidateAdvanced(adv, node.ID, ids); err != nil {

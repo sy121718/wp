@@ -21,7 +21,7 @@ description: 新增或修改 go_wp 可视化组件时使用：cmd/make-component
 
 1. 生成骨架：
    ```bash
-   go run ./cmd/make-component [-display "显示名"] [-hint "提示"] [-interactive] <name>
+   go run ./cmd/make-component [-display "显示名"] [-hint "提示"] [-interactive] [-ext] <name>
    ```
    组件名小写字母开头、仅小写字母/数字、2–31 字符。
 2. 组件规范 `core.Atom[P]` + `AtomSpec[P]`：
@@ -46,8 +46,8 @@ description: 新增或修改 go_wp 可视化组件时使用：cmd/make-component
    go run ./cmd/assetbuild
    ```
 5. 动态字段用 `Node.Bindings`（`map[string]PropBinding`）；只存白名单字段/集合/媒体绑定，不是 Query DSL。
-6. 新增文案在 `public/schema/tables/sys_i18n*.sql` 补 zh-CN + en-US；key 扁平短标识。
-7. 交互脚本走 `enhance.ts` + `assets/enhance.js`；控件不得直接调 `htmx.*`。
+6. 新增文案写 Jet 模板 `t("key", "中文兜底")`，并登记 `public/lang/{zh-CN,en-US}/<module>.json` 后运行 `go run ./cmd/lang-seed --accept --write`；key 扁平短标识（≤15 ASCII）。
+7. 交互脚本走 `enhance.ts` + `assets/enhance.js`，默认按 `DeferViewport` 幂等函数导出；控件不得直接调 `htmx.*`。
 
 ## 边界红线
 

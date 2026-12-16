@@ -3,7 +3,6 @@ package slider
 import (
 	_ "embed"
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"strconv"
 
 	"go_wp/pkg/builder/core"
@@ -139,11 +138,9 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
 		return err
 	}
-	var p Props
-	if len(node.Props) > 0 {
-		if err = json.Unmarshal(node.Props, &p); err != nil {
-			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, derr := core.DecodeProps[Props](node.Props)
+	if derr != nil {
+		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, derr)
 	}
 	if p.PerView.Desktop < 0 || p.PerView.Desktop > 6 || p.PerView.Tablet < 0 || p.PerView.Tablet > 6 || p.PerView.Mobile < 0 || p.PerView.Mobile > 6 {
 		return fmt.Errorf("节点 %s: 每屏显示数需在 0~6 之间", node.ID)

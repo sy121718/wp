@@ -28,8 +28,6 @@ type View struct {
 
 	Dots bool
 
-	SlideLabel string
-
 	DotItems []DotItem
 
 	Loading string
@@ -40,32 +38,16 @@ type View struct {
 
 	Class string
 
-	PrevLabel string
-	NextLabel string
-
 	PrevIcon string
 	NextIcon string
 }
 
-const (
-	TextKeyPrev = "siteGalleryPrev"
-
-	TextKeyNext = "siteGalleryNext"
-
-	TextKeySlideLabel = "slideLabel"
-)
-
 type DotItem struct {
 	Anchor string
 
-	Label string
+	// Number 是给模板取词的 1 起序号。
+	Number string
 }
-
-const (
-	textFallbackPrev       = "上一张"
-	textFallbackNext       = "下一张"
-	textFallbackSlideLabel = "第 %s 张"
-)
 
 type ItemView struct {
 	AnchorID string
@@ -130,6 +112,7 @@ func BuildView(nodeID string, p *Props, content core.ContentResolver, siteLink f
 		for i := range views {
 			v.DotItems = append(v.DotItems, DotItem{
 				Anchor: views[i].AnchorID,
+				Number: strconv.Itoa(i + 1),
 			})
 		}
 	}
@@ -262,28 +245,6 @@ func (v *View) ApplyImageLoading(d core.ImageDefaults) bool {
 	return needSkeleton
 }
 
-func (v *View) ApplyI18n(text func(key, fallback string) string) {
-	if v == nil {
-		return
-	}
-	if text == nil {
-		v.PrevLabel, v.NextLabel = textFallbackPrev, textFallbackNext
-		v.SlideLabel = textFallbackSlideLabel
-		v.fillDotLabels()
-		return
-	}
-	v.PrevLabel = text(TextKeyPrev, textFallbackPrev)
-	v.NextLabel = text(TextKeyNext, textFallbackNext)
-	v.SlideLabel = text(TextKeySlideLabel, textFallbackSlideLabel)
-	v.fillDotLabels()
-}
-
-func (v *View) fillDotLabels() {
-	for i := range v.DotItems {
-		v.DotItems[i].Label = strings.Replace(v.SlideLabel, "%s", strconv.Itoa(i+1), 1)
-	}
-}
-
 func (v View) DeclareFeatures() (attrs, classes []string) {
 	if !v.Visible {
 		return nil, nil
@@ -313,7 +274,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
 
-	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(&view, ctx)
 
 	// 组件基底只在不渲染时省略；可见时由 AdvancedClasses 保证「基底先、作者设置后」。

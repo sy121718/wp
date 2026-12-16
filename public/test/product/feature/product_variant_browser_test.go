@@ -3,6 +3,7 @@ package feature
 import (
 	"bytes"
 	"context"
+	commerceport "go_wp/internal/builder/commerceport"
 	"net/http/httptest"
 	"os"
 	"os/exec"
@@ -108,7 +109,7 @@ func publishVariantBrowserPage(t *testing.T, f *detailFixture, productID string,
 		}
 		opts := append(pipeline.ClientAssetOptions(), builder.WithContext(ctx), builder.WithComponentSet(set),
 			builder.WithCompileMode(mode), builder.WithProjectID(f.projectID), builder.WithCurrentPath(path),
-			builder.WithLanguage("zh-CN"), builder.WithContentResolver(resolver), builder.WithProductDataSource(f.products))
+			builder.WithLanguage("zh-CN"), builder.WithContentResolver(resolver), builder.WithRenderAttachment(commerceport.ProductOption(f.products)))
 		compiled, cerr := builder.Compile(page, opts...)
 		if cerr != nil {
 			return nil, cerr

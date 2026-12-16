@@ -233,3 +233,273 @@ function skyBindDialog(el: HTMLDialogElement, opts: { closeSelector: string; fal
         }
     });
 }
+
+/* ---------- 共享轮播 / 灯箱控制器 ----------
+ *
+ * 站点增强源与各组件内联增强拼进同一作用域：DOM 契约因组件而异的部分留在
+ * 组件 enhance.ts，方向键 / 指针滑动 / 自动播放 / 减少动效 / 后台标签页暂停
+ * 与原生 <dialog> 灯箱这些交互语义统一放在这里，不再每个组件各写一份。
+ */
+
+type SkyCarouselKeyHandlers = {
+    prev(): void;
+    next(): void;
+    first?(): void;
+    last?(): void;
+    /** 同名组件可嵌套时传根选择器：只由离事件目标最近的根响应。 */
+    scope?: string;
+};
+
+/** 方向键 / Home / End：忽略内部交互元素；嵌套同名组件只由最近的根响应。 */
+function skyBindCarouselKeys(root: HTMLElement, handlers: SkyCarouselKeyHandlers): void {
+    root.addEventListener('keydown', function (e: KeyboardEvent) {
+        var target = e.target as Element | null;
+        if (target && target.closest && target.closest('a,button,input,textarea,select,[contenteditable]')) return;
+        if (handlers.scope) {
+            var owner = target && target.closest ? target.closest(handlers.scope) : null;
+            if (owner !== root) return;
+        }
+        if (e.key === 'ArrowLeft') { handlers.prev(); e.preventDefault(); }
+        else if (e.key === 'ArrowRight') { handlers.next(); e.preventDefault(); }
+        else if (e.key === 'Home' && handlers.first) { handlers.first(); e.preventDefault(); }
+        else if (e.key === 'End' && handlers.last) { handlers.last(); e.preventDefault(); }
+    });
+}
+
+type SkyCarouselSwipeHandlers = { prev(): void; next(): void; threshold?: number };
+
+/** 指针横滑：滚动档靠原生滚动，叠层/3D 等非滚动档借它补上触摸滑动。 */
+function skyBindCarouselSwipe(el: HTMLElement, handlers: SkyCarouselSwipeHandlers): void {
+    var threshold = handlers.threshold || 40;
+    var startX = 0, startY = 0, pointerId: number | null = null;
+    el.addEventListener('pointerdown', function (e: PointerEvent) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        var target = e.target as Element | null;
+        if (target && target.closest && target.closest('a,button,input,textarea,select,[contenteditable]')) return;
+        pointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+    });
+    el.addEventListener('pointerup', function (e: PointerEvent) {
+        if (pointerId === null || e.pointerId !== pointerId) return;
+        pointerId = null;
+        var dx = e.clientX - startX;
+        var dy = e.clientY - startY;
+        if (Math.abs(dx) < threshold || Math.abs(dx) <= Math.abs(dy)) return;
+        if (dx < 0) handlers.next(); else handlers.prev();
+    });
+    el.addEventListener('pointercancel', function () { pointerId = null; });
+}
+
+function skyReducedMotion(): MediaQueryList | null {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+}
+
+function skyScrollBehavior(smooth: boolean, mq: MediaQueryList | null): ScrollBehavior {
+    return smooth && !(mq && mq.matches) ? 'smooth' : 'instant';
+}
+
+/** 原生横向滚动（触摸滑动）停稳后回报一次，用来同步页码。 */
+function skyBindCarouselScroll(viewport: HTMLElement, onSettled: () => void, delay?: number): void {
+    var timer: ReturnType<typeof setTimeout> | undefined;
+    viewport.addEventListener('scroll', function () {
+        clearTimeout(timer);
+        timer = setTimeout(onSettled, delay || 80);
+    });
+}
+
+type SkyCarouselAutoplayOptions = {
+    delayMs: number;
+    root: HTMLElement;
+    tick(): void;
+    canPlay?(): boolean;
+    pauseOnHover?: boolean;
+    onPausedChange?(paused: boolean): void;
+};
+
+type SkyCarouselAutoplay = { play(): void; stop(): void; restart(): void };
+
+/** 自动播放：悬停 / 聚焦 / 后台标签页 / 减少动效统一停表，条件解除后续播。 */
+function skyCarouselAutoplay(opts: SkyCarouselAutoplayOptions): SkyCarouselAutoplay {
+    var root = opts.root;
+    const mq = skyReducedMotion();
+    var timer: ReturnType<typeof setInterval> | null = null;
+    var hovered = false;
+    var focused = root.contains(document.activeElement);
+    var enabled = opts.delayMs > 0;
+    var pauseOnHover = opts.pauseOnHover !== false;
+    function paused(): boolean {
+        return hovered || focused || document.hidden || !!(mq && mq.matches) || !!(opts.canPlay && !opts.canPlay());
+    }
+    function notify(): void {
+        if (opts.onPausedChange) opts.onPausedChange(paused());
+    }
+    function stop(): void {
+        if (timer !== null) { clearInterval(timer); timer = null; }
+        notify();
+    }
+    function play(): void {
+        notify();
+        if (!enabled || timer !== null || paused()) return;
+        timer = setInterval(function () {
+            if (!root.isConnected) { stop(); return; }
+            if (paused()) { stop(); return; }
+            opts.tick();
+        }, opts.delayMs);
+    }
+    function restart(): void {
+        if (!enabled) return;
+        stop();
+        play();
+    }
+    if (enabled) {
+        if (pauseOnHover) {
+            root.addEventListener('mouseenter', function () { hovered = true; stop(); });
+            root.addEventListener('mouseleave', function () { hovered = false; play(); });
+        }
+        root.addEventListener('focusin', function () { focused = true; stop(); });
+        root.addEventListener('focusout', function (e: FocusEvent) {
+            var next = e.relatedTarget as Node | null;
+            focused = !!(next && root.contains(next));
+            if (!focused) play();
+        });
+        document.addEventListener('visibilitychange', function () {
+            if (!root.isConnected) { stop(); return; }
+            if (document.hidden) stop(); else play();
+        });
+        if (mq && typeof mq.addEventListener === 'function') {
+            mq.addEventListener('change', function () { if (mq.matches) stop(); else play(); });
+        }
+        play();
+    }
+    return { play: play, stop: stop, restart: restart };
+}
+
+/** 共享滚动锁：计数放 documentElement.dataset.skyScrollLock，叠加的浮层只恢复一次。 */
+function skyLockScroll(): void {
+    var rootEl = document.documentElement;
+    var count = parseInt(rootEl.dataset.skyScrollLock || '0', 10) || 0;
+    if (count === 0) rootEl.dataset.skyPrevOverflow = document.body.style.overflow;
+    rootEl.dataset.skyScrollLock = String(count + 1);
+    document.body.style.overflow = 'hidden';
+}
+
+function skyUnlockScroll(): void {
+    var rootEl = document.documentElement;
+    var next = Math.max(0, (parseInt(rootEl.dataset.skyScrollLock || '0', 10) || 0) - 1);
+    if (next === 0) {
+        document.body.style.overflow = rootEl.dataset.skyPrevOverflow || '';
+        delete rootEl.dataset.skyScrollLock;
+        delete rootEl.dataset.skyPrevOverflow;
+    } else {
+        rootEl.dataset.skyScrollLock = String(next);
+    }
+}
+
+type SkyLightboxOptions = {
+    closeSelector?: string;
+    lockScroll?: boolean;
+    onClose?(): void;
+};
+
+type SkyLightbox = {
+    dialog: HTMLDialogElement;
+    open(opener?: Element | null): void;
+    close(): void;
+};
+
+/** 共享灯箱控制器：原生 <dialog> + showModal()，Esc / 关闭 / 遮罩 / 焦点归还 / 滚动锁统一。 */
+function skyLightboxDialog(dialog: HTMLDialogElement, opts?: SkyLightboxOptions): SkyLightbox {
+    var options = opts || {};
+    var closeSelector = options.closeSelector || '[data-lightbox-close]';
+    var lockScroll = options.lockScroll !== false;
+    var active = dialog.open;
+    var locked = false;
+    var ctl: SkyLightbox;
+
+    dialog.setAttribute('data-lightbox-dialog', '');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+
+    function finish(): void {
+        var holder = dialog as HTMLDialogElement & { __skyOpener?: HTMLElement | null };
+        if (!active) {
+            if (dialog.open) dialog.close();
+            return;
+        }
+        if (dialog.open) dialog.close();
+        active = false;
+        if (locked) {
+            locked = false;
+            if (lockScroll) skyUnlockScroll();
+        }
+        var opener = holder.__skyOpener;
+        holder.__skyOpener = null;
+        if (opener && opener.isConnected && opener.focus) opener.focus();
+        if (options.onClose) options.onClose();
+    }
+
+    ctl = {
+        dialog: dialog,
+        open: function (opener?: Element | null) {
+            if (!dialog.isConnected) document.body.appendChild(dialog);
+            if (active && dialog.open) {
+                // 已打开时再次调用（例如 hash 同步与点击处理先后各跑一次）也要把焦点
+                // 拉回关闭按钮：fragment 导航可能把焦点吸到 dialog 自身。
+                var existing = dialog.querySelector<HTMLElement>(closeSelector);
+                if (existing) existing.focus();
+                return;
+            }
+            active = true;
+            if (lockScroll && !locked) {
+                locked = true;
+                skyLockScroll();
+            }
+            skyOpenDialog(dialog, opener || document.activeElement);
+            var focusTarget = dialog.querySelector<HTMLElement>(closeSelector) || dialog;
+            focusTarget.focus();
+        },
+        close: function () {
+            finish();
+        },
+    };
+
+    // 原生模态对话框在部分浏览器里 Tab 走到最后一个可聚焦元素后会离开文档；
+    // 显式首尾回绕，保证焦点循环只留在灯箱内。
+    dialog.addEventListener('keydown', function (e: KeyboardEvent) {
+        if (e.key !== 'Tab') return;
+        var items = Array.from(dialog.querySelectorAll<HTMLElement>(
+            'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+        ));
+        if (!items.length) return;
+        var first = items[0], last = items[items.length - 1];
+        var current = document.activeElement;
+        if (e.shiftKey) {
+            if (current === first || !dialog.contains(current)) { e.preventDefault(); last.focus(); }
+        } else if (current === last || !dialog.contains(current)) {
+            e.preventDefault();
+            first.focus();
+        }
+    });
+    dialog.addEventListener('click', function (e: MouseEvent) {
+        var target = e.target as Element | null;
+        if (!target) return;
+        if (target === dialog || (target.closest && target.closest(closeSelector))) {
+            e.preventDefault();
+            ctl.close();
+        }
+    });
+    dialog.addEventListener('cancel', function (e: Event) {
+        e.preventDefault();
+        ctl.close();
+    });
+    dialog.addEventListener('close', function () {
+        // close 事件是异步派发的：若同一帧内已重新 showModal，这条是上一次关闭的迟到事件。
+        if (dialog.open) return;
+        finish();
+    });
+
+    return ctl;
+}

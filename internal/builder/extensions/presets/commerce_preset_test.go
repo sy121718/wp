@@ -2,6 +2,7 @@ package presets
 
 import (
 	"context"
+	commerceport "go_wp/internal/builder/commerceport"
 	"maps"
 	"strings"
 	"testing"
@@ -11,7 +12,6 @@ import (
 
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
-	"go_wp/pkg/builder/core"
 )
 
 func TestCommercePresetCompilesWithoutSiteSlots(t *testing.T) {
@@ -27,7 +27,7 @@ func TestCommercePresetCompilesWithoutSiteSlots(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := builder.Compile(page, builder.WithCompileMode(builder.CompileModePublish), builder.WithComponentSet(set), builder.WithProjectID("commerce-project"), builder.WithCheckoutCountries(checkoutCountries()))
+	result, err := builder.Compile(page, builder.WithCompileMode(builder.CompileModePublish), builder.WithComponentSet(set), builder.WithProjectID("commerce-project"), builder.WithRenderAttachment(commerceport.CheckoutOption(checkoutCountries())))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,8 +74,8 @@ func TestCommercePresetCompilesWithoutSiteSlots(t *testing.T) {
 	}
 }
 
-func checkoutCountries() []core.CheckoutCountry {
-	return []core.CheckoutCountry{
+func checkoutCountries() []commerceport.CheckoutCountry {
+	return []commerceport.CheckoutCountry{
 		{Code: "CN", Label: "中国"},
 		{Code: "US", Label: "美国"},
 		{Code: "JP", Label: "日本"},

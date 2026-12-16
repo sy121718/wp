@@ -134,6 +134,7 @@ type Props struct {
 var Widget = core.Atom[Props]{
 	Spec: core.AtomSpec[Props]{
 		DisplayName:     "表格",
+		ContentKeys:     []string{"caption", "headers", "rows"},
 		Hint:            "数据表格",
 		PaletteCategory: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{

@@ -1,5 +1,6 @@
     // ---------- 图集轮播：箭头 / 自动播放 / 循环 ----------
-    // 圆点导航已改构建期锚点（零 JS 可点）；此处仅做箭头与自动播放增强。
+    // 圆点导航已改构建期锚点（零 JS 可点）；此处只做箭头、键盘与自动播放增强。
+    // 键盘、自动播放（悬停/后台标签/减少动效）与滚动同步走站点共享控制器。
 
     // 服务端 data-carousel 输出的轮播配置形状（见 gallery/jet.go 的 CarouselAttr）。
     type CarouselConfig = {
@@ -26,59 +27,47 @@
             try { cfg = JSON.parse(root.getAttribute('data-carousel') || '{}') || {}; } catch (e) { cfg = {}; }
             var perView = Math.max(1, parseInt(String(cfg.slidesPerView?.desktop || 1), 10));
             var idx = 0;
+            var mq = skyReducedMotion();
             function maxIdx() { return Math.max(0, slides.length - perView); }
             function width() { return slides[0] ? slides[0].offsetWidth * perView : 0; }
             // 用箭头函数：函数声明会丢失外层对 track 的判空窄化。
             const go = (i: number) => {
                 idx = Math.max(0, Math.min(i, maxIdx()));
-                track.scrollTo({ left: width() * idx, behavior: 'smooth' });
+                track.scrollTo({ left: width() * idx, behavior: skyScrollBehavior(true, mq) });
             };
             var prevBtn = root.querySelector('.gallery-prev');
             var nextBtn = root.querySelector('.gallery-next');
             if (prevBtn) prevBtn.addEventListener('click', function () { go(idx - 1); });
             if (nextBtn) nextBtn.addEventListener('click', function () { go(idx + 1); });
+            skyBindCarouselKeys(root, {
+                prev: function () { go(idx - 1); },
+                next: function () { go(idx + 1); },
+                first: function () { go(0); },
+                last: function () { go(maxIdx()); },
+                scope: '[data-carousel]',
+            });
             // 滑动同步索引（触摸 / 原生滚动）。
-            // 未开始时为 undefined，clearTimeout(undefined) 与 clearTimeout(null) 同样是空操作。
-            var st: ReturnType<typeof setTimeout> | undefined;
-            track.addEventListener('scroll', function () {
-                clearTimeout(st);
-                st = setTimeout(function () {
-                    var w = width();
-                    if (w > 0) idx = Math.round(track.scrollLeft / w);
-                }, 80);
+            skyBindCarouselScroll(track, function () {
+                var w = width();
+                if (w > 0) idx = Math.round(track.scrollLeft / w);
             });
             // 循环：滚到末尾回到开头。
             if (cfg.infinite) {
                 track.addEventListener('scroll', function () {
                     if (track.scrollLeft >= track.scrollWidth - track.clientWidth - 2) {
                         idx = 0;
-                        track.scrollTo({ left: 0, behavior: 'smooth' });
+                        track.scrollTo({ left: 0, behavior: skyScrollBehavior(true, mq) });
                     }
                 });
             }
-            // 自动播放（悬停或后台标签页暂停）。
+            // 自动播放（悬停 / 后台标签页 / 减少动效由共享控制器统一暂停）。
             if (cfg.autoplay) {
-                var interval = parseInt(String(cfg.interval || 4000), 10);
-                var timer: ReturnType<typeof setInterval> | null = null;
-                var hovered = false;
-                function play() {
-                    if (timer || hovered || document.hidden) return;
-                    timer = setInterval(function () {
-                        if (!root.isConnected) { stop(); return; }
-                        if (idx >= maxIdx()) { go(0); } else { go(idx + 1); }
-                    }, interval);
-                }
-                function stop() { if (timer) { clearInterval(timer); timer = null; } }
-                play();
-                if (cfg.pauseOnHover) {
-                    root.addEventListener('mouseenter', function () { hovered = true; stop(); });
-                    root.addEventListener('mouseleave', function () { hovered = false; play(); });
-                }
-                document.addEventListener('visibilitychange', function () {
-                    if (!root.isConnected) { stop(); return; }
-                    if (document.hidden) stop(); else play();
+                skyCarouselAutoplay({
+                    delayMs: parseInt(String(cfg.interval || 4000), 10),
+                    root: root,
+                    pauseOnHover: !!cfg.pauseOnHover,
+                    tick: function () { if (idx >= maxIdx()) go(0); else go(idx + 1); },
                 });
             }
         });
     }
-

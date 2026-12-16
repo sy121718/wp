@@ -6,12 +6,13 @@ import (
 
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
+	jet "go_wp/pkg/view/engine"
 )
 
 func TestBuildViewIncludesLangAndProject(t *testing.T) {
 	v := BuildView(&Props{Limit: 5}, "proj-1", "en-US")
-	if v.Notice != "" {
-		t.Fatalf("unexpected notice: %q", v.Notice)
+	if v.Notice {
+		t.Fatal("unexpected notice")
 	}
 	for _, want := range []string{"projectId=proj-1", "lang=en-US", "limit=5", "/api/site/search?"} {
 		if !strings.Contains(v.BaseFragmentURL, want) {
@@ -29,7 +30,7 @@ func TestBuildViewOmitsEmptyLang(t *testing.T) {
 
 func TestBuildViewMissingProjectNotice(t *testing.T) {
 	v := BuildView(&Props{}, "", "zh-CN")
-	if v.Notice == "" {
+	if !v.Notice {
 		t.Fatal("missing project should set notice")
 	}
 }
@@ -44,7 +45,9 @@ func TestSearchWidgetRendersWithoutEvaluatedAttributes(t *testing.T) {
 		t.Fatal(err)
 	}
 	var output strings.Builder
-	err = tpl.Execute(&output, nil, struct {
+	vars := jet.VarMap{}
+	vars.Set("t", func(_, fallback string) string { return fallback })
+	err = tpl.Execute(&output, vars, struct {
 		Classes  string
 		CustomID string
 		V        View
@@ -67,7 +70,6 @@ func TestSearchWidgetRendersWithoutEvaluatedAttributes(t *testing.T) {
 
 func TestSearchWidgetModalMode(t *testing.T) {
 	v := BuildView(&Props{Mode: ModeModal, TriggerLabel: "全站检索"}, "proj-1", "zh-CN")
-	v.ApplyI18n(nil)
 	if !v.IsModal {
 		t.Fatal("ModeModal 应开启弹窗形态")
 	}
@@ -91,7 +93,9 @@ func TestSearchWidgetModalMode(t *testing.T) {
 		t.Fatal(err)
 	}
 	var output strings.Builder
-	if err := tpl.Execute(&output, nil, struct {
+	vars := jet.VarMap{}
+	vars.Set("t", func(_, fallback string) string { return fallback })
+	if err := tpl.Execute(&output, vars, struct {
 		Classes  string
 		CustomID string
 		V        View

@@ -84,12 +84,8 @@ func Register(c Component, buildView NodeViewFunc) {
 			}
 		}
 	}
-	if tp, ok := c.(TranslatableProvider); ok {
-		var spec any
-		if sp, ok := c.(SpecProvider); ok {
-			spec = sp.PropsSpec()
-		}
-		if err := ValidateTranslatable(spec, tp.Translatable()); err != nil {
+	if sp, ok := c.(SpecProvider); ok {
+		if err := ValidateTranslatable(sp.PropsSpec(), ComponentTranslatable(c)); err != nil {
 			panic(fmt.Sprintf("组件 %s 可翻译字段白名单非法: %v", c.Type(), err))
 		}
 	}

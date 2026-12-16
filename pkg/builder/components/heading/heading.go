@@ -23,7 +23,7 @@ type DecorProps struct {
 type Binding struct {
 	Field string `json:"field,omitempty" ct:"bindingfield,maxlen=60,sec=content,label=内容字段" l10n:"-"`
 
-	Fallback string `json:"fallback,omitempty" ct:"text,maxlen=500,sec=content,label=绑定回退文案" l10n:"-"`
+	Fallback string `json:"fallback,omitempty" ct:"text,maxlen=500,sec=content,label=绑定回退文案" l10n:"text"`
 }
 
 type Props struct {

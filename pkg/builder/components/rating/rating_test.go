@@ -84,7 +84,7 @@ func TestBuildView(t *testing.T) {
 			if full != tt.wantFull || half != tt.wantHalf {
 				t.Fatalf("full=%d half=%d, want full=%d half=%d", full, half, tt.wantFull, tt.wantHalf)
 			}
-			if v.Label == "" {
+			if v.AriaLabel("评分 %s / %s") == "" {
 				t.Error("aria-label 不能为空")
 			}
 		})

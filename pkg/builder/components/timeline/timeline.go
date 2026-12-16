@@ -7,7 +7,6 @@ package timeline
 import (
 	_ "embed"
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"strings"
 
 	"go_wp/pkg/builder/core"
@@ -50,8 +49,6 @@ type Component struct{}
 
 func (c *Component) Type() string { return Type }
 
-func (c *Component) Translatable() []string { return core.TranslatableOf(c.PropsSpec()) }
-
 func (c *Component) PropsSpec() any { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
@@ -68,6 +65,7 @@ func (c *Component) Palette() core.PaletteMeta {
 			},
 		},
 		DisplayName: "叙事时间线",
+		ContentKeys: []string{"items"},
 		Hint:        "树状/环状/横向多形态故事线",
 	}
 }
@@ -123,7 +121,7 @@ type Props struct {
 
 	ScrollCue string `json:"scrollCue,omitempty" ct:"text,maxlen=60,sec=content,label=底部滚动提示,showif=mode:tunnel" l10n:"text"`
 
-	SkipLabel string `json:"skipLabel,omitempty" ct:"text,maxlen=30,sec=content,label=跳过按钮文案,showif=mode:tunnel" l10n:"-"`
+	SkipLabel string `json:"skipLabel,omitempty" ct:"text,maxlen=30,sec=content,label=跳过按钮文案,showif=mode:tunnel" l10n:"text"`
 
 	AccentColor string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=主题强调色" l10n:"-"`
 
@@ -142,11 +140,9 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
 		return err
 	}
-	var p Props
-	if len(node.Props) > 0 {
-		if err = json.Unmarshal(node.Props, &p); err != nil {
-			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, derr := core.DecodeProps[Props](node.Props)
+	if derr != nil {
+		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, derr)
 	}
 	switch effectiveMode(p.Mode) {
 	case ModeTree, ModeRing, ModeTrack, ModeStory, ModeTunnel:

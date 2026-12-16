@@ -60,6 +60,7 @@ type Props struct {
 var Widget = core.Atom[Props]{
 	Spec: core.AtomSpec[Props]{
 		DisplayName:     "指标卡",
+		ContentKeys:     []string{"label", "value", "delta", "helpText"},
 		Hint:            "关键指标与迷你趋势线",
 		PaletteCategory: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{

@@ -119,8 +119,6 @@ type compileConfig struct {
 	action     core.ActionResolver
 	collection core.CollectionResolver
 
-	product     core.ProductDataSource
-	commerce    core.CommerceSettings
 	navigation  core.NavigationResolver
 	projectID   string
 	currentPath string
@@ -141,7 +139,7 @@ type compileConfig struct {
 
 	locales []core.LocaleLink
 
-	checkoutCountries []core.CheckoutCountry
+	attachments []func(*core.RenderContext)
 
 	lang string
 
@@ -247,15 +245,6 @@ func WithComponentSet(set *jet.Set) CompileOption {
 	return func(c *compileConfig) { c.set = set }
 }
 
-func WithProductDataSource(ds core.ProductDataSource) CompileOption {
-	return func(c *compileConfig) { c.product = ds }
-}
-
-// WithCommerceSettings 注入本次编译的商品展示口径（目录模式 / 新品标天数）。
-func WithCommerceSettings(s core.CommerceSettings) CompileOption {
-	return func(c *compileConfig) { c.commerce = s }
-}
-
 func WithCollectionResolver(r core.CollectionResolver) CompileOption {
 	return func(c *compileConfig) { c.collection = r }
 }
@@ -326,8 +315,13 @@ func WithLocaleLinks(links []core.LocaleLink) CompileOption {
 	return func(c *compileConfig) { c.locales = links }
 }
 
-func WithCheckoutCountries(countries []core.CheckoutCountry) CompileOption {
-	return func(c *compileConfig) { c.checkoutCountries = countries }
+// WithRenderAttachment 注入业务扩展上下文（键与值由应用层定义，core 不认识业务概念）。
+func WithRenderAttachment(apply func(*core.RenderContext)) CompileOption {
+	return func(c *compileConfig) {
+		if apply != nil {
+			c.attachments = append(c.attachments, apply)
+		}
+	}
 }
 
 func WithTranslator(fn func(key, fallback string) string) CompileOption {
@@ -592,15 +586,8 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		IncompleteNodes: incompleteIDs,
 		AllowIncomplete: cfg.mode != CompileModePublish,
 		Collection:      cfg.collection,
-		Product:         cfg.product,
-		Commerce:        cfg.commerce,
 		Navigation:      cfg.navigation, ProjectID: cfg.projectID, CurrentPath: cfg.currentPath,
 		Lang: lang, Translate: translate, Locales: cfg.locales,
-
-		Checkout: core.CheckoutInput{
-			Countries:      cfg.checkoutCountries,
-			DefaultCountry: i18n.GetDefaultCountry(),
-		},
 		L10n: cfg.l10n,
 		ImageDefaults: core.ImageDefaults{
 			LazyLoad: cfg.theme.LazyLoadEnabled(),
@@ -614,6 +601,9 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		CanvasSlotFrames: cfg.canvasSlotFrames,
 		NodeBudget:       core.NewNodeBudget(),
 		HeroImageClaimed: new(bool),
+	}
+	for _, apply := range cfg.attachments {
+		apply(ctx)
 	}
 	if cfg.mode == CompileModePublish {
 		ctx.Forms = cfg.forms

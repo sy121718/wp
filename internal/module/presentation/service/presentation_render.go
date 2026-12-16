@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	commerceport "go_wp/internal/builder/commerceport"
 	projectcontract "go_wp/internal/module/project/contract"
 	json "go_wp/pkg/jsonx"
 	publish "go_wp/pkg/publish"
@@ -387,16 +388,16 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, r
 		}
 	}
 
-	if s.collection != nil {
-		compileOpts = append(compileOpts, builder.WithCollectionResolver(s.collection))
+	if s.collection != nil || s.productDS != nil {
+		compileOpts = append(compileOpts, builder.WithCollectionResolver(pipeline.NewCollectionMux(s.collection, s.productDS)))
 	}
 
 	if s.productDS != nil {
-		compileOpts = append(compileOpts, builder.WithProductDataSource(s.productDS))
+		compileOpts = append(compileOpts, builder.WithRenderAttachment(func(ctx *core.RenderContext) { commerceport.SetProduct(ctx, s.productDS) }))
 		// 商品展示口径（目录模式 / 新品标）是可选能力：数据源不实现时保持零值（旧行为）。
-		if provider, ok := s.productDS.(core.CommerceSettingsProvider); ok && provider != nil {
+		if provider, ok := s.productDS.(commerceport.CommerceSettingsProvider); ok && provider != nil {
 			if commerce, cerr := provider.CommerceSettings(ctx, projectID); cerr == nil {
-				compileOpts = append(compileOpts, builder.WithCommerceSettings(commerce))
+				compileOpts = append(compileOpts, builder.WithRenderAttachment(func(ctx *core.RenderContext) { commerceport.SetCommerce(ctx, commerce) }))
 			}
 		}
 	}
@@ -406,7 +407,7 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, r
 
 	if s.checkoutCountries != nil {
 		if countries := s.checkoutCountries(ctx, lang); len(countries) > 0 {
-			compileOpts = append(compileOpts, builder.WithCheckoutCountries(countries))
+			compileOpts = append(compileOpts, builder.WithRenderAttachment(func(ctx *core.RenderContext) { commerceport.SetCheckoutCountries(ctx, countries) }))
 		}
 	}
 	compileOpts = append(compileOpts, pipeline.AnalyticsCompileOptions(ctx, s.project, projectID)...)
@@ -858,9 +859,13 @@ func (s *Service) persistMultiLangArtifactsTx(ctx context.Context, tx *gorm.DB, 
 	}
 
 	if mode != nil {
-		if uerr := s.m.UpdateInstanceModeTx(tx, inst.ProjectID, inst.ID, mode.renderMode, mode.document, now); uerr != nil {
+		if uerr := s.m.UpdateInstanceModeTx(tx, inst.ProjectID, inst.ID, mode.renderMode, mode.document, now, mode.expectedVersion); uerr != nil {
+			if errors.Is(uerr, presentationmodel.ErrDraftVersionConflict) {
+				return "", "", presentationenums.DraftVersionConflict()
+			}
 			return "", "", uerr
 		}
+		inst.DraftVersion = mode.expectedVersion + 1
 		inst.RenderMode = mode.renderMode
 		if mode.renderMode == presentationmodel.RenderModeDocument {
 			inst.OverrideDocument = mode.document

@@ -9,7 +9,6 @@ package pricingtoggle
 import (
 	_ "embed"
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"strconv"
 	"strings"
 
@@ -36,8 +35,6 @@ func init() {
 type Component struct{}
 
 func (c *Component) Type() string { return Type }
-
-func (c *Component) Translatable() []string { return core.TranslatableOf(c.PropsSpec()) }
 
 func (c *Component) PropsSpec() any { return &Props{} }
 
@@ -103,6 +100,7 @@ func (c *Component) Palette() core.PaletteMeta {
 			},
 		},
 		DisplayName: "定价套餐表", Hint: "月付/年付多档联动",
+		ContentKeys: []string{"plans", "monthlyLabel", "yearlyLabel", "badge", "monthlyPeriodText", "yearlyPeriodText"},
 	}
 }
 
@@ -151,7 +149,7 @@ type Props struct {
 
 	YearlyPrice string `json:"yearlyPrice,omitempty" ct:"text,maxlen=20,sec=content,label=单值年付价格" l10n:"-"`
 
-	PriceSuffix string `json:"priceSuffix,omitempty" ct:"text,maxlen=20,sec=content,label=单值价格后缀" l10n:"-"`
+	PriceSuffix string `json:"priceSuffix,omitempty" ct:"text,maxlen=20,sec=content,label=单值价格后缀" l10n:"text"`
 
 	Columns int `json:"columns,omitempty" ct:"select,1=一列,2=两列,3=三列,4=四列,default=3,sec=style,label=桌面列数"`
 
@@ -179,11 +177,9 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if len(node.Children) > 0 {
 		return fmt.Errorf("节点 %s: 价格切换为原子组件，不允许子节点", node.ID)
 	}
-	var p Props
-	if len(node.Props) > 0 {
-		if err = json.Unmarshal(node.Props, &p); err != nil {
-			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, derr := core.DecodeProps[Props](node.Props)
+	if derr != nil {
+		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, derr)
 	}
 	if adv := core.AdvancedOf(&p); adv != nil {
 		if err = core.ValidateAdvanced(adv, node.ID, ids); err != nil {

@@ -10,7 +10,6 @@ package flowmenu
 import (
 	_ "embed"
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"strconv"
 	"strings"
 
@@ -48,8 +47,6 @@ func init() {
 type Component struct{}
 
 func (c *Component) Type() string { return Type }
-
-func (c *Component) Translatable() []string { return []string{"label"} }
 
 func (c *Component) PropsSpec() any { return &Props{} }
 
@@ -96,7 +93,7 @@ type Item struct {
 
 	Label string `json:"label,omitempty" ct:"text,maxlen=24,sec=content,label=文字" l10n:"text"`
 
-	URL string `json:"url,omitempty" ct:"text,maxlen=300,sec=content,label=链接" l10n:"text"`
+	URL string `json:"url,omitempty" ct:"text,maxlen=300,sec=content,label=链接" l10n:"-"`
 
 	PreviewImage string `json:"previewImage,omitempty" ct:"media,maxlen=500,sec=content,label=悬停预览图" l10n:"-"`
 }
@@ -133,11 +130,9 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 	if len(node.Children) > 0 {
 		return fmt.Errorf("节点 %s: 流动菜单为原子组件，不允许子节点", node.ID)
 	}
-	var p Props
-	if len(node.Props) > 0 {
-		if err = json.Unmarshal(node.Props, &p); err != nil {
-			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, derr := core.DecodeProps[Props](node.Props)
+	if derr != nil {
+		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, derr)
 	}
 	if adv := core.AdvancedOf(&p); adv != nil {
 		if err = core.ValidateAdvanced(adv, node.ID, ids); err != nil {

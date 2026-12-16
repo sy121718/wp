@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"go_wp/internal/builder/commerceport"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/builder/core"
@@ -40,10 +41,11 @@ func Resolve(ctx *core.RenderContext, mode, productID string) (core.ContentResol
 		}
 		return ctx.Content, nil
 	}
-	if ctx == nil || ctx.Product == nil {
+	productDS, _ := commerceport.ProductOf(ctx)
+	if ctx == nil || productDS == nil {
 		return nil, fmt.Errorf("指定商品的数据源尚未装配")
 	}
-	reader, ok := ctx.Product.(productcontract.PublicProductOptionsReader)
+	reader, ok := productDS.(productcontract.PublicProductOptionsReader)
 	if !ok {
 		return nil, fmt.Errorf("指定商品的数据源缺少规格读取能力")
 	}

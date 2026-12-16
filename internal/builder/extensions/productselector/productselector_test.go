@@ -8,6 +8,7 @@ import (
 
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
+	jet "go_wp/pkg/view/engine"
 )
 
 type stubResolver struct {
@@ -119,8 +120,10 @@ func TestBuildViewRendersOptionsAndStock(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetTemplate(product_selector): %v", err)
 	}
+	vars := jet.VarMap{}
+	vars.Set("t", func(_, fallback string) string { return fallback })
 	var buf strings.Builder
-	if err := tpl.Execute(&buf, nil, struct {
+	if err := tpl.Execute(&buf, vars, struct {
 		Classes  string
 		CustomID string
 		NodeID   string
@@ -138,7 +141,7 @@ func TestBuildViewRendersOptionsAndStock(t *testing.T) {
 		"/api/site/product/variants?projectId=proj-1&amp;variantIds=var-1",
 		"data-site-poll=\"60\"",
 		`aria-live="polite"`,
-		StockFallback,
+		"以结算时库存为准",
 	} {
 		if !strings.Contains(html, want) {
 			t.Fatalf("产物缺少 %q\n%s", want, html)
@@ -217,8 +220,10 @@ func TestBuildViewStockFragmentURLCarriesRenderProject(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetTemplate(product_selector): %v", err)
 	}
+	vars := jet.VarMap{}
+	vars.Set("t", func(_, fallback string) string { return fallback })
 	var buf strings.Builder
-	if err := tpl.Execute(&buf, nil, struct {
+	if err := tpl.Execute(&buf, vars, struct {
 		Classes  string
 		CustomID string
 		NodeID   string

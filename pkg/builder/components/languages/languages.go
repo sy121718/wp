@@ -3,7 +3,6 @@ package languages
 import (
 	_ "embed"
 	"fmt"
-	json "go_wp/pkg/jsonx"
 
 	"go_wp/pkg/builder/core"
 )
@@ -61,11 +60,9 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if len(node.Children) > 0 {
 		return fmt.Errorf("节点 %s: 语言切换器为原子组件，不允许子节点", node.ID)
 	}
-	var p Props
-	if len(node.Props) > 0 {
-		if err = json.Unmarshal(node.Props, &p); err != nil {
-			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, derr := core.DecodeProps[Props](node.Props)
+	if derr != nil {
+		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, derr)
 	}
 	if err = core.ValidateAdvanced(core.AdvancedOf(&p), node.ID, ids); err != nil {
 		return err

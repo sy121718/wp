@@ -4,7 +4,6 @@ import (
 	_ "embed"
 	"fmt"
 	"math"
-	"strconv"
 	"strings"
 
 	"go_wp/pkg/builder/core"
@@ -122,10 +121,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 func init() {
 	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("rating", ratingTemplate)
-}
-
-func ratingLabel(p *Props) string {
-	return "评分 " + strconv.FormatFloat(p.Value, 'f', -1, 64) + " / " + strconv.Itoa(effectiveMax(p))
 }
 
 //go:embed rating.jet

@@ -34,9 +34,7 @@ type View struct {
 
 	ShowStock bool
 
-	Currency      string
-	StockFallback string
-	LiveLabels    productkit.LiveLabels
+	Currency string
 
 	HasEmpty  bool
 	EmptyText string
@@ -77,8 +75,6 @@ func BuildView(p *Props, content core.ContentResolver, projectID, lang string) (
 		HasOptions:     len(groups) > 0 && len(rows) > 1,
 		ShowStock:      ShowStock(p),
 		Currency:       EffectiveCurrency(p),
-		StockFallback:  StockFallback,
-		LiveLabels:     productkit.TranslateLiveLabels(nil),
 	}
 	if !view.HasOptions {
 		view.EmptyText = EffectiveEmptyText(p)
@@ -133,11 +129,6 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 		}
 	}
 	return []string{"data-site-product"}, nil
-}
-
-func (v *View) ApplyI18n(text func(string, string) string) {
-	v.LiveLabels = productkit.TranslateLiveLabels(text)
-	v.StockFallback = v.LiveLabels.Unknown
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

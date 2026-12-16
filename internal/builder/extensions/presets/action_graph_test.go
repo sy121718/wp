@@ -3,6 +3,7 @@ package presets
 import (
 	"context"
 	"errors"
+	commerceport "go_wp/internal/builder/commerceport"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
 	jet "go_wp/pkg/view/engine"
@@ -30,7 +31,7 @@ func commercePresetPage(t *testing.T) *builder.Page {
 func TestBusinessPresetCompilesExplicitActionsAndSharedInstances(t *testing.T) {
 	page := commercePresetPage(t)
 	before, _ := json.Marshal(page)
-	compiled, err := builder.Compile(page, []builder.CompileOption{builder.WithComponentSet(presetComponentSet(t)), builder.WithProjectID("p-1"), builder.WithLanguage("zh-CN"), builder.WithCheckoutCountries(checkoutCountries()), builder.WithCompileMode(builder.CompileModePublish)}...)
+	compiled, err := builder.Compile(page, []builder.CompileOption{builder.WithComponentSet(presetComponentSet(t)), builder.WithProjectID("p-1"), builder.WithLanguage("zh-CN"), builder.WithRenderAttachment(commerceport.CheckoutOption(checkoutCountries())), builder.WithCompileMode(builder.CompileModePublish)}...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +50,7 @@ func TestBusinessPresetCompilesExplicitActionsAndSharedInstances(t *testing.T) {
 		{ID: "first", Type: "core.globalref", Props: json.RawMessage(`{"blockId":"flow"}`)},
 		{ID: "second", Type: "core.globalref", Props: json.RawMessage(`{"blockId":"flow"}`)},
 	}}
-	options := []builder.CompileOption{builder.WithComponentSet(presetComponentSet(t)), builder.WithProjectID("p-1"), builder.WithLanguage("zh-CN"), builder.WithCheckoutCountries(checkoutCountries()), builder.WithCompileMode(builder.CompileModePublish), builder.WithBlockResolver(resolver)}
+	options := []builder.CompileOption{builder.WithComponentSet(presetComponentSet(t)), builder.WithProjectID("p-1"), builder.WithLanguage("zh-CN"), builder.WithRenderAttachment(commerceport.CheckoutOption(checkoutCountries())), builder.WithCompileMode(builder.CompileModePublish), builder.WithBlockResolver(resolver)}
 	shared, err := builder.Compile(refs, options...)
 	if err != nil {
 		t.Fatal(err)
@@ -85,18 +86,18 @@ func TestIncompleteActionIsLocalButInvalidCapabilityStillFails(t *testing.T) {
 	}
 	visit(page.Root)
 	cart.Actions["checkout"] = core.ActionTarget{Kind: core.ActionInstance, NodeID: "missing", PartKey: "checkout"}
-	preview, err := builder.Compile(page, []builder.CompileOption{builder.WithComponentSet(presetComponentSet(t)), builder.WithProjectID("p-1"), builder.WithLanguage("zh-CN"), builder.WithCheckoutCountries(checkoutCountries()), builder.WithCompileMode(builder.CompileModePreview)}...)
+	preview, err := builder.Compile(page, []builder.CompileOption{builder.WithComponentSet(presetComponentSet(t)), builder.WithProjectID("p-1"), builder.WithLanguage("zh-CN"), builder.WithRenderAttachment(commerceport.CheckoutOption(checkoutCountries())), builder.WithCompileMode(builder.CompileModePreview)}...)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(preview.HTML, `data-sky-id="commerce-cart"`) || !strings.Contains(preview.HTML, "每一件心意") || !strings.Contains(preview.HTML, `data-component-instance="commerce-checkout"`) {
 		t.Fatal("未完成动作应仅占位源节点，兄弟保留")
 	}
-	if _, err := builder.Compile(page, []builder.CompileOption{builder.WithComponentSet(presetComponentSet(t)), builder.WithProjectID("p-1"), builder.WithLanguage("zh-CN"), builder.WithCheckoutCountries(checkoutCountries()), builder.WithCompileMode(builder.CompileModePublish)}...); !errors.Is(err, core.ErrIncompleteNode) {
+	if _, err := builder.Compile(page, []builder.CompileOption{builder.WithComponentSet(presetComponentSet(t)), builder.WithProjectID("p-1"), builder.WithLanguage("zh-CN"), builder.WithRenderAttachment(commerceport.CheckoutOption(checkoutCountries())), builder.WithCompileMode(builder.CompileModePublish)}...); !errors.Is(err, core.ErrIncompleteNode) {
 		t.Fatalf("发布必须拒绝缺失目标: %v", err)
 	}
 	checkout.Actions["success"] = core.ActionTarget{Kind: core.ActionInstance, NodeID: cart.ID, PartKey: "cart"}
-	if _, err := builder.Compile(page, []builder.CompileOption{builder.WithComponentSet(presetComponentSet(t)), builder.WithProjectID("p-1"), builder.WithLanguage("zh-CN"), builder.WithCheckoutCountries(checkoutCountries()), builder.WithCompileMode(builder.CompileModePreview)}...); err == nil || errors.Is(err, core.ErrIncompleteNode) {
+	if _, err := builder.Compile(page, []builder.CompileOption{builder.WithComponentSet(presetComponentSet(t)), builder.WithProjectID("p-1"), builder.WithLanguage("zh-CN"), builder.WithRenderAttachment(commerceport.CheckoutOption(checkoutCountries())), builder.WithCompileMode(builder.CompileModePreview)}...); err == nil || errors.Is(err, core.ErrIncompleteNode) {
 		t.Fatalf("前面的未完成动作不能掩盖兄弟能力不匹配: %v", err)
 	}
 }

@@ -14,11 +14,16 @@ import (
 
 func sliderBehaviorHarness(t *testing.T) string {
 	t.Helper()
+	site, err := os.ReadFile("../../../../internal/templates/static/js/enhance.js")
+	if err != nil {
+		t.Fatalf("读取站点 enhance.js: %v", err)
+	}
 	data, err := os.ReadFile("assets/enhance.js")
 	if err != nil {
 		t.Fatalf("读取 slider enhance.js: %v", err)
 	}
-	js := string(data)
+	// 生产产物里站点增强源与组件内联脚本在同一作用域，共享控制器由前者提供。
+	js := string(site) + "\n" + string(data)
 	return `<!doctype html>
 <style>
 [data-viewport]{width:400px;overflow-x:auto;}

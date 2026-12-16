@@ -54,6 +54,7 @@ type Props struct {
 var Widget = core.Atom[Props]{
 	Spec: core.AtomSpec[Props]{
 		DisplayName:     "条形分布图",
+		ContentKeys:     []string{"title", "items"},
 		Hint:            "水平条形排行或分段占比条",
 		PaletteCategory: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{

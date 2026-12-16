@@ -2,7 +2,6 @@ package compareimage
 
 import (
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"strconv"
 	"strings"
 
@@ -58,11 +57,9 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
-	var p Props
-	if len(node.Props) > 0 {
-		if err := json.Unmarshal(node.Props, &p); err != nil {
-			return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, err := core.DecodeProps[Props](node.Props)
+	if err != nil {
+		return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 	}
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	view, err := BuildView(&p)

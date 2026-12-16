@@ -28,7 +28,6 @@ func TestBuildViewLocalizesAuthorItems(t *testing.T) {
 		t.Fatalf("作者手填的层级项应加语言前缀，实际 %+v", v.Items)
 	}
 
-	v.JSONLD = ""
 	if !v.Visible {
 		t.Fatalf("作者手填层级应可见")
 	}

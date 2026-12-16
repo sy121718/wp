@@ -2,6 +2,7 @@
     // 不复用 core.slider 的滚动脚本：本组件要按「一次切换几张」的步长翻页，
     // 圆点数、落位与循环都按步长算，共用脚本的「索引 = 屏」模型表达不了。
     // slide 走横向滚动容器（保留原生手势），其余 9 档走绝对叠层 + CSS 过渡。
+    // 键盘、自动播放（悬停/聚焦/后台标签/减少动效）、滚动同步与指针横滑走共享控制器。
     function initImageCarousels() {
         var roots = document.querySelectorAll<HTMLElement>('[data-imgcarousel]');
         if (!roots.length) return;
@@ -24,7 +25,7 @@
         var dotsBox = root.querySelector('.sky-ifc-dots');
         var prevBtn = root.querySelector('[data-prev]');
         var nextBtn = root.querySelector('[data-next]');
-        var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        var mq = skyReducedMotion();
         var animated = effect === 'iris' || effect === 'blinds';
         var idx = 0;
         var savedTabIndex = new WeakMap<HTMLElement, string | null>();
@@ -123,8 +124,7 @@
             if (w <= 0) return;
             // 画布内立即落位，避免焦点切换打断平滑滚动后，滚动监听把页码同步回旧位置。
             var inCanvas = (window as Window & { __WB_CANVAS__?: boolean }).__WB_CANVAS__;
-            var behavior: ScrollBehavior = smooth && !reduce && !inCanvas && document.hasFocus() ? 'smooth' : 'instant';
-            viewport.scrollTo({ left: idx * w, behavior: behavior });
+            viewport.scrollTo({ left: idx * w, behavior: skyScrollBehavior(smooth && !inCanvas && document.hasFocus(), mq) });
         }
 
         function go(page: number, smooth: boolean) {
@@ -151,30 +151,32 @@
         if (nextBtn) nextBtn.addEventListener('click', function (e: Event) { e.preventDefault(); next(); resetAutoplay(); });
         dots.forEach(function (d: HTMLElement, i: number) { bindDot(d, i); });
 
-        // 键盘等价入口：容器 tabindex=0，焦点不在内部交互元素时左右键翻页。
-        root.addEventListener('keydown', function (e: KeyboardEvent) {
-            var t = e.target as Element | null;
-            if (t && t.closest && t.closest('a,button,input,textarea,select,[contenteditable]')) return;
-            if (e.key === 'ArrowLeft') { prev(); e.preventDefault(); }
-            else if (e.key === 'ArrowRight') { next(); e.preventDefault(); }
-            else if (e.key === 'Home') { go(0, true); e.preventDefault(); }
-            else if (e.key === 'End') { go(pageCount() - 1, true); e.preventDefault(); }
+        // 键盘等价入口（共享控制器）：容器 tabindex=0，焦点不在内部交互元素时翻页。
+        skyBindCarouselKeys(root, {
+            prev: prev,
+            next: next,
+            first: function () { go(0, true); },
+            last: function () { go(pageCount() - 1, true); },
+            scope: '[data-imgcarousel]',
         });
+        // 非滚动档没有原生手势：补上指针横滑（滚动档仍由浏览器的原生滚动承担）。
+        if (effect !== 'slide') {
+            skyBindCarouselSwipe(root, {
+                prev: function () { prev(); resetAutoplay(); },
+                next: function () { next(); resetAutoplay(); },
+            });
+        }
 
         // 手势/原生滚动后同步页序号：监听真正的滚动容器（.sky-ifc-viewport）。
-        var scrollTimer: ReturnType<typeof setTimeout> | undefined;
-        viewport.addEventListener('scroll', function () {
+        skyBindCarouselScroll(viewport, function () {
             if (effect !== 'slide') return;
-            clearTimeout(scrollTimer);
-            scrollTimer = setTimeout(function () {
-                var w = slides[0].offsetWidth;
-                if (w <= 0) return;
-                var position = Math.min(Math.max(0, Math.round(viewport.scrollLeft / w)), maxIdx());
-                if (position !== idx) {
-                    idx = position;
-                    render();
-                }
-            }, 80);
+            var w = slides[0].offsetWidth;
+            if (w <= 0) return;
+            var position = Math.min(Math.max(0, Math.round(viewport.scrollLeft / w)), maxIdx());
+            if (position !== idx) {
+                idx = position;
+                render();
+            }
         });
 
         // 断点切换会改变每屏张数：重算页数与落位，多余的位移就地收回。
@@ -188,47 +190,23 @@
             }, 150);
         });
 
-        // 自动播放（悬停、聚焦或后台标签页暂停）。
+        // 自动播放（悬停、聚焦或后台标签页暂停；共享控制器统一）。
         var autoplay = parseFloat(root.dataset.autoplay || '0');
-        var timer: ReturnType<typeof setInterval> | null = null;
-        var hovered = false;
-        var focused = root.contains(document.activeElement);
-        function syncPaused() { root.classList.toggle('is-paused', hovered || focused || document.hidden); }
-        function play() {
-            syncPaused();
-            if (!(autoplay > 0) || timer || hovered || focused || reduce || document.hidden) return;
-            timer = setInterval(function () {
-                if (!root.isConnected) { stop(); return; }
-                next();
-            }, autoplay * 1000);
-        }
-        function stop() { syncPaused(); if (timer) { clearInterval(timer); timer = null; } }
+        var autoplayCtl = skyCarouselAutoplay({
+            delayMs: autoplay * 1000,
+            root: root,
+            tick: next,
+            onPausedChange: function (paused: boolean) { root.classList.toggle('is-paused', paused); },
+        });
         function resetAutoplay() {
             if (!(autoplay > 0)) return;
-            stop();
+            autoplayCtl.restart();
             dots.forEach(function (d: HTMLElement) {
                 if (d.classList.contains('is-active')) {
                     d.classList.remove('is-active');
                     void d.offsetWidth;
                     d.classList.add('is-active');
                 }
-            });
-            play();
-        }
-        if (autoplay > 0) {
-            play();
-            root.addEventListener('mouseenter', function () { hovered = true; stop(); });
-            root.addEventListener('mouseleave', function () { hovered = false; play(); });
-            root.addEventListener('focusin', function () { focused = true; stop(); });
-            root.addEventListener('focusout', function (e: FocusEvent) {
-                var nextTarget = e.relatedTarget as Node | null;
-                if (nextTarget && root.contains(nextTarget)) return;
-                focused = false;
-                play();
-            });
-            document.addEventListener('visibilitychange', function () {
-                if (!root.isConnected) { stop(); return; }
-                if (document.hidden) stop(); else play();
             });
         }
 

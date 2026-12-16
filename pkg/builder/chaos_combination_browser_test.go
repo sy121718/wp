@@ -5,6 +5,7 @@ package builder
 import (
 	"context"
 	"fmt"
+	commerceport "go_wp/internal/builder/commerceport"
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
@@ -130,10 +131,10 @@ func buildChaosDoc(t *testing.T, origin, layoutMode string, seed uint64, all boo
 		}
 		if secIdx%2 == 1 {
 			adv["interaction"] = map[string]any{
-				"scrollReveal":      "reveal",
-				"entrance":          "fade-in-up",
-				"entranceDuration":  "fast",
-				"entranceEasing":    "circ-out",
+				"scrollReveal":     "reveal",
+				"entrance":         "fade-in-up",
+				"entranceDuration": "fast",
+				"entranceEasing":   "circ-out",
 			}
 		}
 		sections = append(sections, map[string]any{
@@ -304,9 +305,9 @@ func TestBuilderChaosCombinatoricBrowser(t *testing.T) {
 			WithContext(t.Context()),
 			WithProjectID(ctx.ProjectID), WithLanguage(ctx.Lang), WithLocaleLinks(ctx.Locales),
 			WithCurrentPath("/chaos/"+name), WithContentResolver(ctx.Content),
-			WithCollectionResolver(ctx.Collection), WithProductDataSource(ctx.Product),
+			WithCollectionResolver(ctx.Collection), WithRenderAttachment(commerceport.ProductOption(commerceport.ProductFromContext(ctx))),
 			WithBlockResolver(ctx.Block), WithNavigationResolver(ctx.Navigation),
-			WithCheckoutCountries(ctx.Checkout.Countries), WithArchiveEntity("product", "product-1"))
+			WithRenderAttachment(commerceport.CheckoutOption(commerceport.CheckoutCountriesFromContext(ctx))), WithArchiveEntity("product", "product-1"))
 		cp, err := Compile(page, opts...)
 		if err != nil {
 			t.Fatalf("编译 %s 失败: %v", name, err)

@@ -27,18 +27,16 @@ type StarView struct {
 type View struct {
 	Stars []StarView
 
-	Label string
-
 	Caption    string
 	HasCaption bool
 
-	value float64
-	max   int
+	ValueText string
+	MaxText   string
+
+	AriaLabel func(tpl string) string
 }
 
 const TextKeyLabel = "siteRatingLabel"
-
-const textFallbackLabel = "评分 %s / %s"
 
 func BuildView(p *Props) View {
 	max := effectiveMax(p)
@@ -59,27 +57,22 @@ func BuildView(p *Props) View {
 		stars = append(stars, StarView{Form: form, Points: starPoints})
 	}
 	caption := strings.TrimSpace(p.Caption)
-	return View{Stars: stars, Label: ratingLabel(p), Caption: caption, HasCaption: caption != "", value: p.Value, max: effectiveMax(p)}
-}
-
-func (v *View) ApplyI18n(text func(key, fallback string) string) {
-	if v == nil {
-		return
+	v := View{
+		Stars: stars, Caption: caption, HasCaption: caption != "",
+		ValueText: strconv.FormatFloat(p.Value, 'f', -1, 64),
+		MaxText:   strconv.Itoa(effectiveMax(p)),
 	}
-	tpl := textFallbackLabel
-	if text != nil {
-		tpl = text(TextKeyLabel, textFallbackLabel)
+	v.AriaLabel = func(tpl string) string {
+		switch strings.Count(tpl, "%s") {
+		case 2:
+			return fmt.Sprintf(tpl, v.ValueText, v.MaxText)
+		case 1:
+			return fmt.Sprintf(tpl, v.ValueText)
+		default:
+			return tpl
+		}
 	}
-	value := strconv.FormatFloat(v.value, 'f', -1, 64)
-	max := strconv.Itoa(v.max)
-	switch n := strings.Count(tpl, "%s"); {
-	case n >= 2:
-		v.Label = fmt.Sprintf(tpl, value, max)
-	case n == 1:
-		v.Label = fmt.Sprintf(tpl, value)
-	default:
-		v.Label = tpl
-	}
+	return v
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

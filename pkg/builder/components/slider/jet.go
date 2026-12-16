@@ -28,13 +28,8 @@ type View struct {
 
 	IsProgress bool
 
-	PrevLabel string
-	NextLabel string
-
 	PrevIcon string
 	NextIcon string
-
-	SlideLabel string
 
 	Dots []DotItem
 }
@@ -42,46 +37,11 @@ type View struct {
 type DotItem struct {
 	Anchor string
 
-	Label string
+	// Number 是给模板取词的 1 起序号。
+	Number string
 
 	// Icon 是作者换上的圆点图标（原始 svg 串）：空表示沿用 DotStyle 的圆点/短横线。
 	Icon string
-}
-
-const (
-	TextKeyPrev = "siteSliderPrev"
-
-	TextKeyNext = "siteSliderNext"
-
-	TextKeySlideLabel = "siteSlideLabel"
-)
-
-const (
-	textFallbackPrev       = "上一张"
-	textFallbackNext       = "下一张"
-	textFallbackSlideLabel = "第 %s 张"
-)
-
-func (v *View) ApplyI18n(text func(key, fallback string) string) {
-	if v == nil {
-		return
-	}
-	if text == nil {
-		v.PrevLabel, v.NextLabel = textFallbackPrev, textFallbackNext
-		v.SlideLabel = textFallbackSlideLabel
-		v.fillDotLabels()
-		return
-	}
-	v.PrevLabel = text(TextKeyPrev, textFallbackPrev)
-	v.NextLabel = text(TextKeyNext, textFallbackNext)
-	v.SlideLabel = text(TextKeySlideLabel, textFallbackSlideLabel)
-	v.fillDotLabels()
-}
-
-func (v *View) fillDotLabels() {
-	for i := range v.Dots {
-		v.Dots[i].Label = strings.Replace(v.SlideLabel, "%s", strconv.Itoa(i+1), 1)
-	}
 }
 
 // BuildView 使用当前轮播实例的 ID 关联圆点与幻灯片。
@@ -107,6 +67,7 @@ func BuildView(instanceID string, slides int, p *Props) View {
 		for i := range slides {
 			v.Dots = append(v.Dots, DotItem{
 				Anchor: "sky-slide-" + instanceID + "-" + strconv.Itoa(i),
+				Number: strconv.Itoa(i + 1),
 				Icon:   dotIcon,
 			})
 		}
@@ -171,7 +132,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	}
 
 	view := BuildView(ctx.DOMID(node.ID), len(node.Children), &p)
-	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(&view, ctx)
 
 	return &core.NodeView{

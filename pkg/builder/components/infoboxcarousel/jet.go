@@ -50,8 +50,6 @@ type CardView struct {
 type DotItem struct {
 	Anchor string
 
-	Label string
-
 	// Icon 是作者换上的圆点图标（原始 svg 串）：空表示沿用 DotStyle 的圆点/短横线。
 	Icon string
 }
@@ -72,13 +70,10 @@ type View struct {
 	Cards []CardView
 	Dots  []DotItem
 
-	PrevLabel string
-	NextLabel string
-
 	PrevIcon string
 	NextIcon string
 
-	SlideLabel string
+	DotLabel func(tpl string, i int) string
 }
 
 // 复用 core.slider 已登记的词条：同一个语义（上一张 / 下一张 / 第 N 张），
@@ -89,32 +84,9 @@ const (
 	TextKeySlideLabel = "siteSlideLabel"
 )
 
-const (
-	textFallbackPrev       = "上一张"
-	textFallbackNext       = "下一张"
-	textFallbackSlideLabel = "第 %s 张"
-)
-
-func (v *View) ApplyI18n(text func(key, fallback string) string) {
-	if v == nil {
-		return
-	}
-	if text == nil {
-		v.PrevLabel, v.NextLabel = textFallbackPrev, textFallbackNext
-		v.SlideLabel = textFallbackSlideLabel
-		v.fillDotLabels()
-		return
-	}
-	v.PrevLabel = text(TextKeyPrev, textFallbackPrev)
-	v.NextLabel = text(TextKeyNext, textFallbackNext)
-	v.SlideLabel = text(TextKeySlideLabel, textFallbackSlideLabel)
-	v.fillDotLabels()
-}
-
-func (v *View) fillDotLabels() {
-	for i := range v.Dots {
-		v.Dots[i].Label = strings.Replace(v.SlideLabel, "%s", strconv.Itoa(i+1), 1)
-	}
+// DotLabel 把「第 %s 张」词条填成当前圆点的序号；词条缺占位符时原样返回。
+func dotLabel(tpl string, i int) string {
+	return strings.Replace(tpl, "%s", strconv.Itoa(i+1), 1)
 }
 
 // BuildView 把 props 归一成展示事实。siteLink 用于站内链接的语言前缀，
@@ -211,6 +183,7 @@ func BuildView(instanceID string, p *Props, siteLink func(string) string) View {
 			v.NextIcon = svg
 		}
 	}
+	v.DotLabel = dotLabel
 	return v
 }
 
@@ -270,7 +243,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	}
 
 	view := BuildView(ctx.DOMID(node.ID), &p, ctx.ResolveSiteLink)
-	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(&view, ctx)
 
 	return &core.NodeView{

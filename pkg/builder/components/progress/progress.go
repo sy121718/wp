@@ -39,6 +39,7 @@ type Props struct {
 var Widget = core.Atom[Props]{
 	Spec: core.AtomSpec[Props]{
 		DisplayName:     "进度条",
+		ContentKeys:     []string{"label"},
 		Hint:            "数据进度",
 		PaletteCategory: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{

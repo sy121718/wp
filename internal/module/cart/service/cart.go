@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	commerceport "go_wp/internal/builder/commerceport"
 	json "go_wp/pkg/jsonx"
 	"net/url"
 	"strconv"
@@ -18,7 +19,6 @@ import (
 	ordercontract "go_wp/internal/module/order/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 )
@@ -27,7 +27,7 @@ func (s *Service) isCatalogMode(ctx context.Context, projectID string) bool {
 	if s == nil || s.product == nil {
 		return false
 	}
-	provider, ok := s.product.(core.CommerceSettingsProvider)
+	provider, ok := s.product.(commerceport.CommerceSettingsProvider)
 	if !ok || provider == nil {
 		return false
 	}

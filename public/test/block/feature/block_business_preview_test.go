@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	"fmt"
+	commerceport "go_wp/internal/builder/commerceport"
 	"go_wp/internal/builder/extensions/presets"
 	"regexp"
 	"strings"
@@ -12,7 +13,6 @@ import (
 	pageservice "go_wp/internal/module/page/service"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/builder"
-	"go_wp/pkg/builder/core"
 )
 
 func TestBusinessPresetGlobalReferencesPreviewRealContents(t *testing.T) {
@@ -54,8 +54,8 @@ func TestBusinessPresetGlobalReferencesPreviewRealContents(t *testing.T) {
 	}
 	projects := projectservice.NewService(env.db)
 	pages := pageservice.NewService(env.db, nil, nil, projects, env.blocks, nil, nil, nil)
-	pages.Link(pageservice.PageLinkDeps{CheckoutCountries: func(context.Context, string) []core.CheckoutCountry {
-		return []core.CheckoutCountry{{Code: "CN", Label: "中国"}}
+	pages.Link(pageservice.PageLinkDeps{CheckoutCountries: func(context.Context, string) []commerceport.CheckoutCountry {
+		return []commerceport.CheckoutCountry{{Code: "CN", Label: "中国"}}
 	}})
 	document := fmt.Sprintf(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"first","type":"core.globalref","props":{"blockId":%q}},{"id":"second","type":"core.globalref","props":{"blockId":%q}}]}`, block.ID, block.ID)
 	html, err := pages.CompilePreview(t.Context(), []byte(document), env.projectID, "/business-preview", "zh-CN", true)

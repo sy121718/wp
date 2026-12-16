@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"go_wp/internal/builder/commerceport"
 	"go_wp/internal/builder/productkit"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"
@@ -76,12 +77,16 @@ func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
 		return view, nil
 	}
 
-	if ctx == nil || (ctx.Product == nil && ctx.Collection == nil) {
+	if ctx == nil {
+		return View{}, nil
+	}
+	productDS, _ := commerceport.ProductOf(ctx)
+	if productDS == nil && ctx.Collection == nil {
 		return View{}, fmt.Errorf("%w: 商城筛选目录缺少商品数据源，请切换为静态示例或在站点工程中预览", core.ErrIncompleteNode)
 	}
 	resolver := ctx.Collection
-	if ctx.Product != nil {
-		resolver = ctx.Product
+	if productDS != nil {
+		resolver = productDS
 	}
 	rows, err := resolver.ResolveCollection(ctx.Context, "content:product", map[string]string{})
 	if err != nil {
@@ -172,8 +177,8 @@ func filterProvider(ctx *core.RenderContext) (core.CollectionFilterOptionsProvid
 	if ctx == nil {
 		return nil, false
 	}
-	if ctx.Product != nil {
-		if p, ok := ctx.Product.(core.CollectionFilterOptionsProvider); ok {
+	if productDS, ok := commerceport.ProductOf(ctx); ok && productDS != nil {
+		if p, ok := productDS.(core.CollectionFilterOptionsProvider); ok {
 			return p, true
 		}
 	}

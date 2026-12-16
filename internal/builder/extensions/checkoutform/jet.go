@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"strings"
 
+	"go_wp/internal/builder/commerceport"
 	ordercontract "go_wp/internal/module/order/contract"
 	"go_wp/pkg/builder/core"
 )
@@ -88,13 +89,14 @@ type View struct {
 func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
 	projectID := ""
 	lang := ""
-	var countries []core.CheckoutCountry
+	var countries []commerceport.CheckoutCountry
 	defaultCountry := ""
 	if ctx != nil {
 		projectID = strings.TrimSpace(ctx.ProjectID)
 		lang = strings.TrimSpace(ctx.Lang)
-		countries = ctx.Checkout.Countries
-		defaultCountry = strings.TrimSpace(ctx.Checkout.DefaultCountry)
+		checkout := commerceport.CheckoutOf(ctx)
+		countries = checkout.Countries
+		defaultCountry = strings.TrimSpace(checkout.DefaultCountry)
 	}
 	if projectID == "" {
 		return View{Unavailable: true}, nil
@@ -168,7 +170,7 @@ func (v *View) ResolveActions(node *core.Node, ctx *core.RenderContext) error {
 	return nil
 }
 
-func fieldViewOf(f ordercontract.CheckoutField, override Field, countries []core.CheckoutCountry, defaultCountry string) FieldView {
+func fieldViewOf(f ordercontract.CheckoutField, override Field, countries []commerceport.CheckoutCountry, defaultCountry string) FieldView {
 	label := f.Label
 	if override.Label = strings.TrimSpace(override.Label); override.Label != "" {
 		label = override.Label
@@ -189,7 +191,7 @@ func fieldViewOf(f ordercontract.CheckoutField, override Field, countries []core
 	return view
 }
 
-func countryOptionsOf(countries []core.CheckoutCountry, defaultCountry string) []OptionView {
+func countryOptionsOf(countries []commerceport.CheckoutCountry, defaultCountry string) []OptionView {
 	out := make([]OptionView, 0, len(countries))
 	for _, c := range countries {
 		code := strings.TrimSpace(c.Code)

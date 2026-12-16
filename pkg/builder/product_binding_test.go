@@ -3,6 +3,7 @@ package builder
 import (
 	"context"
 	"errors"
+	commerceport "go_wp/internal/builder/commerceport"
 	"strings"
 	"testing"
 
@@ -71,7 +72,7 @@ func TestProductBindingSpecificProductAndVariant(t *testing.T) {
 	data := &productdto.PublicProductOptionsResp{ID: bindingProductID, Name: "设计杯", Options: []productdto.PublicProductOptionResp{{Key: "color", Name: "颜色", Values: []productdto.PublicProductOptionValueResp{{Key: "red", Name: "红色"}, {Key: "blue", Name: "蓝色"}}}}, Variants: []productdto.PublicProductVariantOptionResp{{ID: bindingVariantID, SKU: "CUP", Price: 2900, Options: map[string]string{"color": "red"}}, {ID: "other-variant", SKU: "BLUE", Price: 2900, Options: map[string]string{"color": "blue"}}}}
 	src := bindingProductSource{data: data}
 	props := `{"productSource":"specific","productId":"` + bindingProductID + `"}`
-	opts := []CompileOption{WithCompileMode(CompileModePublish), WithComponentSet(set), WithProjectID(bindingProductID), WithProductDataSource(src)}
+	opts := []CompileOption{WithCompileMode(CompileModePublish), WithComponentSet(set), WithProjectID(bindingProductID), WithRenderAttachment(commerceport.ProductOption(src))}
 	compiled, err := Compile(productBindingPage("core.productSelector", props), opts...)
 	if err != nil {
 		t.Fatal(err)
@@ -91,7 +92,7 @@ func TestProductBindingSpecificProductAndVariant(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := Compile(productBindingPage("core.productSelector", tc.props), WithCompileMode(CompileModePreview), WithComponentSet(set), WithProjectID(bindingProductID), WithProductDataSource(tc.src))
+			_, err := Compile(productBindingPage("core.productSelector", tc.props), WithCompileMode(CompileModePreview), WithComponentSet(set), WithProjectID(bindingProductID), WithRenderAttachment(commerceport.ProductOption(tc.src)))
 			if err == nil || errors.Is(err, core.ErrIncompleteNode) {
 				t.Fatalf("必须明确拒绝非法或失效引用: %v", err)
 			}

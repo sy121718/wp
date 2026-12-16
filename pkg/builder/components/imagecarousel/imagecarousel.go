@@ -474,9 +474,9 @@ func init() {
 	// 自有脚本：Feats 只认 data-imgcarousel，与 core.slider 的 data-slider 互不命中，
 	// 页面上不会同时注入两套轮播实现。
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
-		Fns:    []string{"initImageCarousels"},
-		Feats:  []string{"data-imgcarousel"},
-		Source: enhanceJS,
+		Fns:           []string{"initImageCarousels"},
+		Feats:         []string{"data-imgcarousel"},
+		Source:        enhanceJS,
 		DeferViewport: true,
 	})
 }

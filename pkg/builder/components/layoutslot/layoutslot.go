@@ -128,10 +128,9 @@ type props struct {
 }
 
 func decodeProps(node *core.Node) (p props, err error) {
-	if len(node.Props) > 0 {
-		if err = json.Unmarshal(node.Props, &p); err != nil {
-			return p, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, err = core.DecodeProps[props](node.Props)
+	if err != nil {
+		return p, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 	}
 	return p, nil
 }

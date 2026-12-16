@@ -30,10 +30,8 @@ func TestAltPropsMustBeTranslatable(t *testing.T) {
 			continue
 		}
 		declared := map[string]bool{}
-		if tp, ok := comp.(core.TranslatableProvider); ok {
-			for _, f := range tp.Translatable() {
-				declared[f] = true
-			}
+		for _, f := range core.ComponentTranslatable(comp) {
+			declared[f] = true
 		}
 		rt := rv.Type()
 		for i := 0; i < rt.NumField(); i++ {

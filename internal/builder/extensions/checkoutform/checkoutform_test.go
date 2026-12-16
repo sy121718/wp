@@ -1,6 +1,7 @@
 package checkoutform
 
 import (
+	commerceport "go_wp/internal/builder/commerceport"
 	"strings"
 	"testing"
 
@@ -9,14 +10,12 @@ import (
 )
 
 func testContext() *core.RenderContext {
-	return &core.RenderContext{
-		ProjectID: "p-42",
-		Lang:      "en-US",
-		Checkout: core.CheckoutInput{
-			Countries:      []core.CheckoutCountry{{Code: "CN", Label: "China"}, {Code: "US", Label: "United States"}},
-			DefaultCountry: "CN",
-		},
-	}
+	ctx := &core.RenderContext{ProjectID: "p-42", Lang: "en-US"}
+	commerceport.SetCheckout(ctx, commerceport.CheckoutInput{
+		Countries:      []commerceport.CheckoutCountry{{Code: "CN", Label: "China"}, {Code: "US", Label: "United States"}},
+		DefaultCountry: "CN",
+	})
+	return ctx
 }
 
 func mustRequired() []Field {
@@ -149,14 +148,11 @@ func TestBuildViewNoCountryFieldNeedsNoCountries(t *testing.T) {
 }
 
 func TestBuildViewGroupsOrderAndBillingSwitch(t *testing.T) {
-	ctx := &core.RenderContext{
-		ProjectID: "p-1",
-		Lang:      "zh-CN",
-		Checkout: core.CheckoutInput{
-			Countries:      []core.CheckoutCountry{{Code: "CN", Label: "中国"}, {Code: "US", Label: "美国"}},
-			DefaultCountry: "CN",
-		},
-	}
+	ctx := &core.RenderContext{ProjectID: "p-1", Lang: "zh-CN"}
+	commerceport.SetCheckout(ctx, commerceport.CheckoutInput{
+		Countries:      []commerceport.CheckoutCountry{{Code: "CN", Label: "中国"}, {Code: "US", Label: "美国"}},
+		DefaultCountry: "CN",
+	})
 	fields := withFields(Field{Key: "country"}, Field{Key: "billAddress"})
 
 	view, err := BuildView(&Props{Fields: fields}, ctx)
@@ -193,13 +189,11 @@ func TestBuildViewGroupsOrderAndBillingSwitch(t *testing.T) {
 }
 
 func TestBuildViewCountryOptionSelected(t *testing.T) {
-	ctx := &core.RenderContext{
-		ProjectID: "p-1",
-		Checkout: core.CheckoutInput{
-			Countries:      []core.CheckoutCountry{{Code: "CN", Label: "中国"}, {Code: "US", Label: "美国"}},
-			DefaultCountry: "us",
-		},
-	}
+	ctx := &core.RenderContext{ProjectID: "p-1"}
+	commerceport.SetCheckout(ctx, commerceport.CheckoutInput{
+		Countries:      []commerceport.CheckoutCountry{{Code: "CN", Label: "中国"}, {Code: "US", Label: "美国"}},
+		DefaultCountry: "us",
+	})
 	view, err := BuildView(&Props{Fields: withFields(Field{Key: "country"})}, ctx)
 	if err != nil {
 		t.Fatalf("BuildView: %v", err)
@@ -222,7 +216,9 @@ func TestBuildViewCountryOptionSelected(t *testing.T) {
 		t.Fatalf("默认国家应为 US（大小写不敏感）: %+v", country.Options)
 	}
 
-	ctx.Checkout.DefaultCountry = "ZZ"
+	checkout := commerceport.CheckoutOf(ctx)
+	checkout.DefaultCountry = "ZZ"
+	commerceport.SetCheckout(ctx, checkout)
 	view, err = BuildView(&Props{Fields: withFields(Field{Key: "country"})}, ctx)
 	if err != nil {
 		t.Fatalf("BuildView(未知默认国家): %v", err)

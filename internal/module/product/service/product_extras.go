@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/google/uuid"
+	commerceport "go_wp/internal/builder/commerceport"
 	commentcontract "go_wp/internal/module/comment/contract"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -13,7 +14,6 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
@@ -536,12 +536,12 @@ func (s *Service) CommentPurchaseRequired(ctx context.Context, projectID string)
 
 // CommerceSettings 实现 pkg/builder/core 的可选编译期口径端口：
 // 让前台渲染拿到目录模式与新品标天数。读设置失败时交零值（旧行为），不阻断编译。
-func (s *Service) CommerceSettings(ctx context.Context, projectID string) (core.CommerceSettings, error) {
+func (s *Service) CommerceSettings(ctx context.Context, projectID string) (commerceport.CommerceSettings, error) {
 	settings, err := s.GetProductSettings(ctx, projectID)
 	if err != nil || settings == nil {
-		return core.CommerceSettings{}, nil
+		return commerceport.CommerceSettings{}, nil
 	}
-	return core.CommerceSettings{
+	return commerceport.CommerceSettings{
 		CatalogMode:  settings.CatalogMode,
 		NewBadgeDays: normalizeNewBadgeDays(settings.NewBadgeDays),
 	}, nil

@@ -21,6 +21,9 @@ type ItemView struct {
 	Current bool
 
 	Separator string
+
+	// Home 标记由路径派生的默认首页项；模板用 crumbHome 词条显示它。
+	Home bool
 }
 
 type View struct {
@@ -30,15 +33,9 @@ type View struct {
 
 	Visible bool
 
-	Label string
+	JSONLDEnabled bool
 
-	JSONLD string
-
-	homeIndex int
-
-	homeFromDefault bool
-
-	jsonLDEnabled bool
+	JSONLDScript func(home string) string
 }
 
 const (
@@ -58,14 +55,12 @@ func BuildView(p *Props, ctx *core.RenderContext) View {
 		sep = defaultSeparator
 	}
 	v := View{
-		Separator:       sep,
-		Label:           textFallbackLabel,
-		homeIndex:       -1,
-		homeFromDefault: strings.TrimSpace(p.HomeLabel) == "",
-		jsonLDEnabled:   p.JSONLD,
+		Separator:     sep,
+		JSONLDEnabled: p.JSONLD,
 	}
 	items := p.Items
 	derived := len(items) == 0
+	homeIndex := -1
 	if derived {
 		path := ""
 		if ctx != nil {
@@ -73,51 +68,38 @@ func BuildView(p *Props, ctx *core.RenderContext) View {
 		}
 		items = deriveItems(path, homeOf(p))
 		if len(items) > 0 {
-			v.homeIndex = 0
+			homeIndex = 0
 		}
 	}
 	if p.HideHome && len(items) > 0 {
 		items = items[1:]
 
-		v.homeIndex = -1
+		homeIndex = -1
 	}
 
 	if derived && !p.HideHome && len(items) < 2 {
 		items = nil
-		v.homeIndex = -1
+		homeIndex = -1
+	}
+
+	homeFromDefault := strings.TrimSpace(p.HomeLabel) == ""
+	if !derived || !homeFromDefault {
+		homeIndex = -1
 	}
 
 	siteLink := (func(string) string)(nil)
 	if !derived {
 		siteLink = ctx.ResolveSiteLink
 	}
-	v.Items = itemViews(items, sep, siteLink)
+	v.Items = itemViews(items, sep, siteLink, homeIndex)
 	v.Visible = len(v.Items) > 0
-	return v
-}
-
-func (v *View) ApplyI18n(text func(key, fallback string) string) {
-	if v == nil {
-		return
-	}
-	if text == nil {
-		v.Label = textFallbackLabel
-	} else {
-		v.Label = text(TextKeyLabel, textFallbackLabel)
-	}
-	if v.homeFromDefault && v.homeIndex >= 0 && v.homeIndex < len(v.Items) {
-		home := textFallbackHome
-		if text != nil {
-			if t := text(TextKeyHome, textFallbackHome); t != "" {
-				home = t
-			}
+	v.JSONLDScript = func(home string) string {
+		if !v.JSONLDEnabled {
+			return ""
 		}
-		v.Items[v.homeIndex].Label = home
+		return jsonLDScript(v.Items, home)
 	}
-	v.JSONLD = ""
-	if v.jsonLDEnabled {
-		v.JSONLD = jsonLDScript(v.Items)
-	}
+	return v
 }
 
 func homeOf(p *Props) string {
@@ -152,7 +134,7 @@ func deriveItems(rawPath, homeLabel string) []Item {
 	return items
 }
 
-func itemViews(items []Item, sep string, siteLink func(string) string) []ItemView {
+func itemViews(items []Item, sep string, siteLink func(string) string, homeIndex int) []ItemView {
 	out := make([]ItemView, 0, len(items))
 	for i, it := range items {
 		raw := strings.TrimSpace(it.URL)
@@ -166,6 +148,7 @@ func itemViews(items []Item, sep string, siteLink func(string) string) []ItemVie
 			Label:   strings.TrimSpace(it.Label),
 			URL:     raw,
 			Current: i == len(items)-1,
+			Home:    i == homeIndex,
 		}
 		if i < len(items)-1 {
 			iv.Separator = sep
@@ -188,16 +171,20 @@ type ldDoc struct {
 	ItemListElement []ldListItem `json:"itemListElement"`
 }
 
-func jsonLDScript(items []ItemView) string {
+func jsonLDScript(items []ItemView, home string) string {
 	if len(items) == 0 {
 		return ""
 	}
 	doc := ldDoc{Context: "https://schema.org", Type: "BreadcrumbList"}
 	for i, it := range items {
+		name := it.Label
+		if it.Home && home != "" {
+			name = home
+		}
 		doc.ItemListElement = append(doc.ItemListElement, ldListItem{
 			Type:     "ListItem",
 			Position: i + 1,
-			Name:     it.Label,
+			Name:     name,
 			Item:     it.URL,
 		})
 	}

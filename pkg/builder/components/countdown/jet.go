@@ -16,6 +16,8 @@ type UnitView struct {
 
 	Label string
 
+	Custom bool
+
 	Sep bool
 }
 
@@ -47,19 +49,19 @@ func BuildView(p *Props) View {
 		v.TargetData = t.UTC().Format(time.RFC3339Nano)
 	}
 
-	labels := [4]string{"天", "时", "分", "秒"}
+	var labels [4]string
 	if custom, ok := customUnitLabels[p.UnitStyle]; ok {
 		labels = custom
 		v.CustomUnits = true
 	}
 
 	units := []UnitView{
-		{Unit: "hours", Label: labels[1]},
-		{Unit: "minutes", Label: labels[2]},
-		{Unit: "seconds", Label: labels[3]},
+		{Unit: "hours", Label: labels[1], Custom: v.CustomUnits},
+		{Unit: "minutes", Label: labels[2], Custom: v.CustomUnits},
+		{Unit: "seconds", Label: labels[3], Custom: v.CustomUnits},
 	}
 	if p.ShowDays {
-		units = append([]UnitView{{Unit: "days", Label: labels[0]}}, units...)
+		units = append([]UnitView{{Unit: "days", Label: labels[0], Custom: v.CustomUnits}}, units...)
 	}
 	for i := range units {
 		units[i].Sep = i < len(units)-1
@@ -77,31 +79,6 @@ const (
 
 	TextKeySeconds = "countSeconds"
 )
-
-var unitText = map[string]struct{ Key, Fallback string }{
-	"days":    {Key: TextKeyDays, Fallback: "天"},
-	"hours":   {Key: TextKeyHours, Fallback: "时"},
-	"minutes": {Key: TextKeyMinutes, Fallback: "分"},
-	"seconds": {Key: TextKeySeconds, Fallback: "秒"},
-}
-
-func (v *View) ApplyI18n(text func(key, fallback string) string) {
-	if v == nil || v.CustomUnits {
-		return
-	}
-	for i := range v.Units {
-		u := &v.Units[i]
-		meta, ok := unitText[u.Unit]
-		if !ok {
-			continue
-		}
-		if text == nil {
-			u.Label = meta.Fallback
-			continue
-		}
-		u.Label = text(meta.Key, meta.Fallback)
-	}
-}
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
 	attrs = append(attrs, "data-countdown", "data-target", "data-show-days")

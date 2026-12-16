@@ -3,6 +3,7 @@ package presentationservice
 import (
 	"context"
 	"errors"
+	commerceport "go_wp/internal/builder/commerceport"
 	publish "go_wp/pkg/publish"
 	"hash/fnv"
 	"strings"
@@ -45,9 +46,9 @@ type Service struct {
 
 	collection core.CollectionResolver
 
-	productDS core.ProductDataSource
+	productDS commerceport.ProductDataSource
 
-	checkoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry
+	checkoutCountries func(ctx context.Context, lang string) []commerceport.CheckoutCountry
 
 	navigation  pipeline.NavigationTreeReader
 	actionPages presentationcontract.PublishedFormPages
@@ -133,9 +134,9 @@ type PresentationLinkDeps struct {
 	BuildQueue        presentationcontract.BuildQueueEnqueuer
 	MediaProbe        func(ctx context.Context, url string) []mediacontract.VariantRef
 	Page              presentationcontract.PublishedFormPages
-	CheckoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry
+	CheckoutCountries func(ctx context.Context, lang string) []commerceport.CheckoutCountry
 	Collections       core.CollectionResolver
-	Products          core.ProductDataSource
+	Products          commerceport.ProductDataSource
 	Navigation        pipeline.NavigationTreeReader
 	L10n              l10ncontract.SnapshotReader
 

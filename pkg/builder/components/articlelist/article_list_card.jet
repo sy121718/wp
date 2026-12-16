@@ -1,0 +1,30 @@
+<article class="sky-article-list-card{{ if not .ShowImage }} is-plain{{ end }}"{{ if .HasCategory }} data-al-category="{{ .Category }}"{{ end }}>
+{{- if .ShowImage }}
+<a class="sky-article-list-media" href="{{ safeURL((.Href)) }}" tabindex="-1" aria-hidden="true">{{ if .ShowDateBadge }}<span class="sky-article-list-date-badge">{{ .Date }}</span>{{ end }}<img src="{{ safeURL((.Image)) }}" alt="{{ .Alt }}" loading="lazy" decoding="async"></a>
+{{- end }}
+<div class="sky-article-list-body">
+{{- if .HasMeta }}
+<div class="sky-article-list-meta">
+{{- if .HasCategory }}
+<span class="sky-article-list-meta-item sky-article-list-meta-cat">{{ .Category }}</span>
+{{- end }}
+{{- if .HasDate }}
+<time class="sky-article-list-meta-item">{{ .Date }}</time>
+{{- end }}
+{{- if .HasAuthor }}
+<span class="sky-article-list-meta-item">{{ .Author }}</span>
+{{- end }}
+{{- if .HasReadTime }}
+<span class="sky-article-list-meta-item">{{ .ReadTime }} {{ t("ahminread", "分钟阅读") }}</span>
+{{- end }}
+</div>
+{{- end }}
+<{{ .TitleTag }} class="sky-article-list-title"><a href="{{ safeURL((.Href)) }}">{{ .Title }}</a></{{ .TitleTag }}>
+{{- if .HasExcerpt }}
+<p class="sky-article-list-excerpt">{{ .Excerpt }}</p>
+{{- end }}
+{{- if .HasHref }}
+<a class="sky-article-list-link" href="{{ safeURL((.Href)) }}">{{ if .LinkText }}{{ .LinkText }}{{ else }}{{ t("alreadmore", "阅读更多") }}{{ end }}</a>
+{{- end }}
+</div>
+</article>

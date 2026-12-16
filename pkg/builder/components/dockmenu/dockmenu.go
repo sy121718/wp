@@ -8,7 +8,6 @@ package dockmenu
 import (
 	_ "embed"
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"strings"
 
 	"go_wp/pkg/builder/core"
@@ -30,8 +29,6 @@ type Component struct{}
 
 func (c *Component) Type() string { return Type }
 
-func (c *Component) Translatable() []string { return []string{"label"} }
-
 func (c *Component) PropsSpec() any { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
@@ -49,6 +46,7 @@ func (c *Component) Palette() core.PaletteMeta {
 			},
 		},
 		DisplayName: "Dock 放大菜单",
+		ContentKeys: []string{"items"},
 		Hint:        "光标邻近图标放大",
 	}
 }
@@ -115,11 +113,9 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 	if len(node.Children) > 0 {
 		return fmt.Errorf("节点 %s: Dock 菜单为原子组件，不允许子节点", node.ID)
 	}
-	var p Props
-	if len(node.Props) > 0 {
-		if err = json.Unmarshal(node.Props, &p); err != nil {
-			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, derr := core.DecodeProps[Props](node.Props)
+	if derr != nil {
+		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, derr)
 	}
 	if adv := core.AdvancedOf(&p); adv != nil {
 		if err = core.ValidateAdvanced(adv, node.ID, ids); err != nil {

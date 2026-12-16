@@ -4,7 +4,6 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"strings"
 
 	"go_wp/internal/builder/productbinding"
@@ -17,8 +16,6 @@ const (
 	defaultOptionsField  = "product.options"
 	defaultVariantsField = "product.variants"
 	defaultCurrency      = "¥"
-
-	StockFallback = "以结算时库存为准"
 )
 
 const (
@@ -95,11 +92,9 @@ func (c *Component) FieldBindings(node *core.Node) (refs []core.FieldRef, err er
 	if node == nil {
 		return nil, nil
 	}
-	var p Props
-	if len(node.Props) > 0 {
-		if uerr := json.Unmarshal(node.Props, &p); uerr != nil {
-			return nil, fmt.Errorf("props 反序列化失败: %w", uerr)
-		}
+	p, uerr := core.DecodeProps[Props](node.Props)
+	if uerr != nil {
+		return nil, fmt.Errorf("props 反序列化失败: %w", uerr)
 	}
 	for _, field := range []string{EffectiveOptionsField(&p), EffectiveVariantsField(&p)} {
 		parts := strings.SplitN(field, ".", 2)

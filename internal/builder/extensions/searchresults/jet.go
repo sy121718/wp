@@ -2,7 +2,6 @@ package searchresults
 
 import (
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"net/url"
 	"strconv"
 	"strings"
@@ -14,14 +13,9 @@ type View struct {
 	IsModal         bool
 	Placeholder     string
 	BaseFragmentURL string
-	EmptyQuery      string
-	NoResults       string
-	Notice          string
+	Notice          bool
 
-	LabelSR     string
-	SubmitText  string
 	TriggerText string
-	CloseText   string
 }
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
@@ -36,13 +30,10 @@ func BuildView(p *Props, projectID, lang string) View {
 	view := View{
 		IsModal:     effectiveMode(p) == ModeModal,
 		Placeholder: effectivePlaceholder(p),
-		LabelSR:     fallbackLabel,
-		SubmitText:  fallbackSubmit,
 		TriggerText: trigger,
-		CloseText:   "关闭",
 	}
 	if strings.TrimSpace(projectID) == "" {
-		view.Notice = "站内搜索暂不可用（未取到站点工程）"
+		view.Notice = true
 		return view
 	}
 	q := url.Values{}
@@ -56,7 +47,7 @@ func BuildView(p *Props, projectID, lang string) View {
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
-	if v.Notice != "" {
+	if v.Notice {
 		return nil, nil
 	}
 	attrs = []string{"data-site-read", "data-site-view", "data-site-search"}
@@ -67,16 +58,13 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
-	var p Props
-	if len(node.Props) > 0 {
-		if err := json.Unmarshal(node.Props, &p); err != nil {
-			return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, err := core.DecodeProps[Props](node.Props)
+	if err != nil {
+		return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 	}
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	view := BuildView(&p, ctx.ProjectID, ctx.Lang)
 
-	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(&view, ctx)
 	return &core.NodeView{
 		Type:     Type,

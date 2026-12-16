@@ -2,7 +2,6 @@ package languages
 
 import (
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"strings"
 
 	"go_wp/pkg/builder/core"
@@ -31,26 +30,9 @@ type View struct {
 	CurrentLabel string
 	GlobeIcon    string
 	ChevronIcon  string
-
-	Label string
 }
 
-const (
-	TextKeyLabel = "siteLangsLabel"
-)
-
-const textFallbackLabel = "语言"
-
-func (v *View) ApplyI18n(text func(key, fallback string) string) {
-	if v == nil {
-		return
-	}
-	if text == nil {
-		v.Label = textFallbackLabel
-		return
-	}
-	v.Label = text(TextKeyLabel, textFallbackLabel)
-}
+const TextKeyLabel = "siteLangsLabel"
 
 func BuildView(_ *core.Node, p *Props, ctx *core.RenderContext) View {
 	var v View
@@ -140,15 +122,12 @@ func Endonym(lang string) string {
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
-	var p Props
-	if len(node.Props) > 0 {
-		if err := json.Unmarshal(node.Props, &p); err != nil {
-			return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, err := core.DecodeProps[Props](node.Props)
+	if err != nil {
+		return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 	}
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	view := BuildView(node, &p, ctx)
-	core.ApplyI18n(&view, ctx)
 	return &core.NodeView{
 		Type:     Type,
 		Template: "languages",

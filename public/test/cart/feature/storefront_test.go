@@ -10,6 +10,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	commerceport "go_wp/internal/builder/commerceport"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -165,8 +166,8 @@ func (f *storefront) publish(t *testing.T, catalog json.RawMessage, ids ...strin
 	blocks := blockservice.NewService(f.db, f.projects, nil)
 	routes := pubservice.NewService(f.db)
 	pres := presentationservice.NewService(f.db, tpl, registry, f.projects, blocks, routes)
-	countries := func(context.Context, string) []core.CheckoutCountry {
-		return []core.CheckoutCountry{{Code: "CN", Label: "中国"}}
+	countries := func(context.Context, string) []commerceport.CheckoutCountry {
+		return []commerceport.CheckoutCountry{{Code: "CN", Label: "中国"}}
 	}
 	pres.Link(presentationservice.PresentationLinkDeps{Collections: collections, Products: f.products, CheckoutCountries: countries})
 	f.products.Link(productservice.ProductLinkDeps{Templates: tpl, Presentations: pres})

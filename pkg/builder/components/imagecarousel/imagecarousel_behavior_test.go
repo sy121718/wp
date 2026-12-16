@@ -23,6 +23,12 @@ func behaviorPage(t *testing.T, total, step int, autoplay string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	site, err := os.ReadFile("../../../../internal/templates/static/js/enhance.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 生产产物里站点增强源与组件内联脚本在同一作用域，共享控制器由前者提供。
+	js = append(append([]byte{}, site...), append([]byte("\n"), js...)...)
 	var slides strings.Builder
 	for i := 0; i < total; i++ {
 		fmt.Fprintf(&slides, `<div class="sky-ifc-slide" id="slide-%d" data-index="%d"><a href="#target-%d">link</a><button type="button" tabindex="2">button</button></div>`, i, i, i)

@@ -20,7 +20,8 @@
         // 判空后固定成非空绑定：闭包里再读同一个引用，避免二次判空与窄化丢失。
         const track: HTMLElement = trackEl;
 
-        var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        var mq = skyReducedMotion();
+        var reduce = !!(mq && mq.matches);
         var ioSupported = typeof IntersectionObserver !== 'undefined';
         // current 初始落在中间张，让弧面左右对称张开，不再出现左半边整片空白。
         var current = Math.floor((total - 1) / 2);
@@ -143,13 +144,12 @@
         });
 
         // 方向键是拖动的键盘等价路径：一次一张，落位与拖动共用 goTo。
-        root.addEventListener('keydown', function (e: KeyboardEvent) {
-            var t = e.target as Element | null;
-            if (t && t.closest && t.closest('a,button,input,textarea,select,[contenteditable]')) return;
-            if (e.key === 'ArrowLeft') { goTo(current - 1); e.preventDefault(); }
-            else if (e.key === 'ArrowRight') { goTo(current + 1); e.preventDefault(); }
-            else if (e.key === 'Home') { goTo(0); e.preventDefault(); }
-            else if (e.key === 'End') { goTo(total - 1); e.preventDefault(); }
+        skyBindCarouselKeys(root, {
+            prev: function () { goTo(current - 1); },
+            next: function () { goTo(current + 1); },
+            first: function () { goTo(0); },
+            last: function () { goTo(total - 1); },
+            scope: '[data-arcgallery]',
         });
 
         root.querySelectorAll<HTMLElement>('[data-ag-dir]').forEach(function (btn) {
@@ -173,20 +173,15 @@
             resizeTimer = setTimeout(function () { if (root.isConnected) render(); }, 150);
         });
 
-        // 自动播放（悬停、聚焦或切后台标签页时暂停；堆叠未展开或减少动效时整体关闭）。
+        // 自动播放（悬停、聚焦、切后台标签页或减少动效时暂停；堆叠未展开前不跑）。
         var autoplay = parseFloat(root.dataset.agAutoplay || '0');
-        var timer: ReturnType<typeof setInterval> | null = null;
-        var hovered = false;
-        var focused = false;
         var io: IntersectionObserver | null = null;
-        function play() {
-            if (!(autoplay > 0) || timer || hovered || focused || reduce || stacked || document.hidden) return;
-            timer = setInterval(function () {
-                if (!root.isConnected) { stop(); return; }
-                goTo(current >= total - 1 ? 0 : current + 1);
-            }, autoplay * 1000);
-        }
-        function stop() { if (timer) { clearInterval(timer); timer = null; } }
+        var autoplayCtl = skyCarouselAutoplay({
+            delayMs: autoplay * 1000,
+            root: root,
+            canPlay: function () { return !stacked; },
+            tick: function () { goTo(current >= total - 1 ? 0 : current + 1); },
+        });
         function unfold() {
             if (!stacked) return;
             stacked = false;
@@ -196,23 +191,7 @@
                 io = null;
             }
             render();
-            play();
-        }
-        if (autoplay > 0) {
-            play();
-            root.addEventListener('mouseenter', function () { hovered = true; stop(); });
-            root.addEventListener('mouseleave', function () { hovered = false; play(); });
-            root.addEventListener('focusin', function () { focused = true; stop(); });
-            root.addEventListener('focusout', function (e: FocusEvent) {
-                var nextTarget = e.relatedTarget as Node | null;
-                if (nextTarget && root.contains(nextTarget)) return;
-                focused = false;
-                play();
-            });
-            document.addEventListener('visibilitychange', function () {
-                if (!root.isConnected) { stop(); return; }
-                if (document.hidden) stop(); else play();
-            });
+            autoplayCtl.play();
         }
 
         render();

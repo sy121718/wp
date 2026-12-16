@@ -194,6 +194,21 @@ func translatableJSONFieldName(f reflect.StructField) string {
 	return f.Name
 }
 
+// ComponentTranslatable 从组件 PropsSpec 的 l10n 标签自动派生可译字段；
+// 显式实现 TranslatableProvider 的组件（如泛型 Atom）优先使用其声明。
+func ComponentTranslatable(comp Component) []string {
+	if comp == nil {
+		return nil
+	}
+	if tp, ok := comp.(TranslatableProvider); ok {
+		return tp.Translatable()
+	}
+	if sp, ok := comp.(SpecProvider); ok {
+		return TranslatableOf(sp.PropsSpec())
+	}
+	return nil
+}
+
 func TranslatableFields(typeName string) map[string]bool {
 	translatableCacheMu.RLock()
 	cached, ok := translatableCache[typeName]
@@ -205,11 +220,7 @@ func TranslatableFields(typeName string) map[string]bool {
 	if err != nil {
 		return nil
 	}
-	tp, ok := comp.(TranslatableProvider)
-	if !ok {
-		return nil
-	}
-	fields := tp.Translatable()
+	fields := ComponentTranslatable(comp)
 	if len(fields) == 0 {
 		return nil
 	}

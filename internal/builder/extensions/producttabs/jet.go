@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"go_wp/internal/builder/commerceport"
 	"go_wp/internal/builder/productkit"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"
@@ -74,12 +75,16 @@ func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
 		return view, nil
 	}
 
-	if ctx == nil || (ctx.Product == nil && ctx.Collection == nil) {
+	if ctx == nil {
+		return View{}, nil
+	}
+	productDS, _ := commerceport.ProductOf(ctx)
+	if productDS == nil && ctx.Collection == nil {
 		return View{}, fmt.Errorf("%w: 多页签商品陈列缺少商品数据源，请切换为静态示例或在站点工程中预览", core.ErrIncompleteNode)
 	}
 	resolver := ctx.Collection
-	if ctx.Product != nil {
-		resolver = ctx.Product
+	if productDS != nil {
+		resolver = productDS
 	}
 
 	for i, td := range tabDefs {

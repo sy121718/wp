@@ -3,6 +3,7 @@ package builder
 import (
 	"context"
 	"errors"
+	commerceport "go_wp/internal/builder/commerceport"
 	"io/fs"
 	"maps"
 	"slices"
@@ -246,7 +247,6 @@ func fieldContractContext() *core.RenderContext {
 		Content:         contractContent{},
 		Block:           contractBlocks{},
 		Collection:      contractCollections{},
-		Product:         contractCollections{},
 		Navigation:      contractNavigation{},
 		ProjectID:       "project-1",
 		CurrentPath:     "/",
@@ -259,11 +259,12 @@ func fieldContractContext() *core.RenderContext {
 			return key
 		},
 		ImageDefaults: core.ImageDefaults{LazyLoad: true, Skeleton: true},
-		Checkout: core.CheckoutInput{
-			Countries:      []core.CheckoutCountry{{Code: "CN", Label: "中国"}},
-			DefaultCountry: "CN",
-		},
 	}
+	commerceport.SetProduct(ctx, contractCollections{})
+	commerceport.SetCheckout(ctx, commerceport.CheckoutInput{
+		Countries:      []commerceport.CheckoutCountry{{Code: "CN", Label: "中国"}},
+		DefaultCountry: "CN",
+	})
 	ctx.SetSiteLinkResolver(func(path string) string { return "https://site.test" + path })
 	ctx.SetArchiveEntity("product", "product-1")
 	return ctx
@@ -333,6 +334,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "slider-autoplay", typ: "core.slider", props: `{"autoplay":2.5,"loop":true,"showArrows":true,"showDots":true}`, children: []string{contractTextChild, `{"id":"c2","type":"core.text","props":{"text":"子内容二"}}`}, want: []string{`data-autoplay="2.5"`, `data-loop="1"`, "sky-slider-arrow"}, counts: []templateFieldCount{{sub: `class="sky-slider-dot"`, n: 2}}},
 	{name: "imagecarousel", typ: "core.imagecarousel", props: `{"items":[{"url":"https://example.test/1.jpg","alt":"一","title":"第一张"},{"url":"https://example.test/2.jpg","alt":"二"}],"showArrows":true,"showDots":true}`, want: []string{`data-imgcarousel="n1"`, `data-effect="slide"`, "sky-imgcarousel-img", `fetchpriority="high"`, "sky-imgcarousel-caption"}, counts: []templateFieldCount{{sub: `class="sky-ifc-slide"`, n: 2}}},
 	{name: "slot", typ: "core.slot", props: `{"name":"title"}`, want: []string{`data-sky-slot="title"`}},
+	{name: "minicart", typ: "core.miniCart", props: `{}`},
 	{name: "globalref", typ: "core.globalref", props: `{"blockId":"shared"}`, want: []string{"块内标题"}},
 	{name: "globalref-missing", typ: "core.globalref", props: `{"blockId":"shared"}`, mutate: func(ctx *core.RenderContext) { ctx.Block = nil }, want: []string{"sky-globalref", `data-sky-degrade="ref_resolver_missing"`}},
 	{name: "globalref-empty", typ: "core.globalref", props: `{"blockId":"shared"}`, mutate: func(ctx *core.RenderContext) { ctx.Block = contractEmptyBlocks{} }, want: []string{"sky-globalref", `data-sky-degrade="ref_empty"`}},
@@ -367,7 +369,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "productlist-cards", typ: "core.productList", props: `{"collectionSource":"content:product"}`, want: []string{"示例商品", "¥ 99.00", "新品"}},
 	{name: "productlist-collection-empty", typ: "core.productList", props: `{"collectionSource":"content:product"}`, mutate: func(ctx *core.RenderContext) {
 		ctx.Collection = contractEmptyCollections{}
-		ctx.Product = contractEmptyCollections{}
+		commerceport.SetProduct(ctx, contractEmptyCollections{})
 	}, want: []string{"sky-product-list-empty"}},
 	{name: "productlist-empty", typ: "core.productList", props: `{}`, want: []string{"sky-product-list-empty", "暂无商品"}},
 	{name: "articlelist", typ: "core.articleList", props: `{"collectionSource":"content:article"}`, want: []string{"示例文章"}},
@@ -463,7 +465,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "brandlogo-text", typ: "core.brandlogo", props: `{"mode":"text","text":"ACME","subtitle":"品牌副标题","href":"/"}`, want: []string{"sky-logo", "sky-logo-text", "sky-logo-sub", "ACME", "品牌副标题", `href="/"`}},
 	{name: "brandlogo-image", typ: "core.brandlogo", props: `{"mode":"image","imageSrc":"https://example.test/logo.svg","imageAlt":"品牌标志"}`, want: []string{"sky-logo", "sky-logo-img", `src="https://example.test/logo.svg"`, `alt="品牌标志"`}},
 	{name: "badge-count", typ: "core.badge", props: `{"count":100,"maxCount":99,"dot":true,"link":"/new"}`, want: []string{"sky-badge", "sky-badge-dot", "99+", `href="https://site.test/new"`}},
-	{name: "compareimage", typ: "core.compareimage", props: `{"beforeSrc":"/a.jpg","afterSrc":"/b.jpg","initialPos":40}`, want: []string{"sky-ci", `src="/a.jpg"`, `src="/b.jpg"`, `type="range"`, "--sky-ci-pos:40%", "处理前", "处理后"}},
+	{name: "compareimage", typ: "core.compareimage", props: `{"beforeSrc":"https://example.test/a.jpg","afterSrc":"https://example.test/b.jpg","initialPos":40}`, want: []string{"sky-ci", `src="https://example.test/a.jpg"`, `src="https://example.test/b.jpg"`, `type="range"`, "--sky-ci-pos:40%", "处理前", "处理后"}},
 	{name: "hamburger", typ: "core.hamburger", props: `{"items":[{"label":"首页","url":"/"},{"label":"外链","url":"https://x.com"}]}`, want: []string{"sky-hb", "sky-hb-bars", "sky-hb-panel", `href="/"`, `target="_blank"`, "首页"}, counts: []templateFieldCount{{sub: `class="sky-hb-link"`, n: 2}}},
 	{name: "pricingtoggle", typ: "core.pricingtoggle", props: `{"plans":[],"monthlyPrice":"99","yearlyPrice":"990","badge":"省17%"}`, want: []string{"sky-pt", "sky-pt-switch", "sky-pt-btn", "sky-pt-price", "99", "990", "省17%", `aria-pressed="true"`}},
 	{name: "pricingtoggle-plans", typ: "core.pricingtoggle", props: `{"plans":[{"name":"Pro","monthlyPrice":"99","yearlyPrice":"79","features":"无限站点;优先支持","featured":true,"badge":"推荐","ctaText":"开通","ctaUrl":"/buy"}]}`, want: []string{"sky-pt-grid", "sky-pt-card is-featured", "无限站点", "推荐", `href="https://site.test/buy"`}},

@@ -28,8 +28,8 @@ func validateRaw(t *testing.T, raw string) error {
 func TestValidateNeedsBothImages(t *testing.T) {
 	cases := []struct{ name, raw string }{
 		{"两图都缺", `{}`},
-		{"缺处理后", `{"beforeSrc":"/a.jpg"}`},
-		{"缺处理前", `{"afterSrc":"/b.jpg"}`},
+		{"缺处理后", `{"beforeSrc":"/static/a.jpg"}`},
+		{"缺处理前", `{"afterSrc":"/static/b.jpg"}`},
 		{"两图为空串", `{"beforeSrc":"","afterSrc":""}`},
 	}
 	for _, tc := range cases {
@@ -41,7 +41,7 @@ func TestValidateNeedsBothImages(t *testing.T) {
 		})
 	}
 	for _, raw := range []string{
-		`{"beforeSrc":"/a.jpg","afterSrc":"/b.jpg"}`,
+		`{"beforeSrc":"/static/a.jpg","afterSrc":"/static/b.jpg"}`,
 		`{"beforeSrc":"https://example.test/a.jpg","afterSrc":"https://example.test/b.jpg"}`,
 	} {
 		if err := validateRaw(t, raw); err != nil {
@@ -56,10 +56,10 @@ func TestValidateRejectsDangerousURL(t *testing.T) {
 	cases := []struct {
 		name, raw, want string
 	}{
-		{"处理前危险协议", `{"beforeSrc":"javascript:alert(1)","afterSrc":"/b.jpg"}`, "危险协议"},
+		{"处理前危险协议", `{"beforeSrc":"javascript:alert(1)","afterSrc":"/static/b.jpg"}`, "媒体字段"},
 		// data: 地址带尖括号，媒体控件层先以「媒体值非法」拦下；两种说法都算硬错误。
-		{"处理后危险协议", `{"beforeSrc":"/a.jpg","afterSrc":"data:text/html,<b>x</b>"}`, "媒体值非法"},
-		{"处理前危险协议且缺后图", `{"beforeSrc":"javascript:alert(1)"}`, "危险协议"},
+		{"处理后危险协议", `{"beforeSrc":"/static/a.jpg","afterSrc":"data:text/html,<b>x</b>"}`, "媒体字段"},
+		{"处理前危险协议且缺后图", `{"beforeSrc":"javascript:alert(1)"}`, "媒体字段"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -90,7 +90,7 @@ func TestBuildViewClampsInitialPos(t *testing.T) {
 		{250, "100"},
 	}
 	for _, c := range cases {
-		v, err := BuildView(&Props{BeforeSrc: "/a.jpg", AfterSrc: "/b.jpg", InitialPos: c.in})
+		v, err := BuildView(&Props{BeforeSrc: "/static/a.jpg", AfterSrc: "/static/b.jpg", InitialPos: c.in})
 		if err != nil {
 			t.Fatalf("pos=%d 构建视图失败: %v", c.in, err)
 		}
@@ -105,9 +105,9 @@ func TestBuildViewClampsInitialPos(t *testing.T) {
 func TestBuildViewIncomplete(t *testing.T) {
 	for _, p := range []*Props{
 		{},
-		{BeforeSrc: "/a.jpg"},
-		{AfterSrc: "/b.jpg"},
-		{BeforeSrc: "javascript:alert(1)", AfterSrc: "/b.jpg"},
+		{BeforeSrc: "/static/a.jpg"},
+		{AfterSrc: "/static/b.jpg"},
+		{BeforeSrc: "javascript:alert(1)", AfterSrc: "/static/b.jpg"},
 	} {
 		_, err := BuildView(p)
 		if !errors.Is(err, core.ErrIncompleteNode) {
@@ -120,13 +120,13 @@ func TestBuildViewIncomplete(t *testing.T) {
 // 完整节点把 data-compare-image 登记进特征表（增强脚本据此注入）。
 func TestNodeViewReportsIncomplete(t *testing.T) {
 	ctx := &core.RenderContext{CSS: core.NewCSSBuckets(), Features: core.NewFeatureSet()}
-	node := &core.Node{ID: "n1", Type: Type, Props: []byte(`{"beforeSrc":"/a.jpg"}`)}
+	node := &core.Node{ID: "n1", Type: Type, Props: []byte(`{"beforeSrc":"/static/a.jpg"}`)}
 	if _, err := nodeViewOf(node, true, ctx); !errors.Is(err, core.ErrIncompleteNode) {
 		t.Fatalf("缺图节点应报 incomplete，实际: %v", err)
 	}
 
 	ctx = &core.RenderContext{CSS: core.NewCSSBuckets(), Features: core.NewFeatureSet()}
-	node = &core.Node{ID: "n1", Type: Type, Props: []byte(`{"beforeSrc":"/a.jpg","afterSrc":"/b.jpg","initialPos":30}`)}
+	node = &core.Node{ID: "n1", Type: Type, Props: []byte(`{"beforeSrc":"/static/a.jpg","afterSrc":"/static/b.jpg","initialPos":30}`)}
 	view, err := nodeViewOf(node, true, ctx)
 	if err != nil {
 		t.Fatalf("完整节点构建失败: %v", err)

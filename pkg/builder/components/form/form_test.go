@@ -120,8 +120,8 @@ func TestBuildView(t *testing.T) {
 	if v.FormID != "f1" || v.PagePath != "/contact" || v.ProjectID != "pj-1" {
 		t.Fatalf("表单身份与来源透传失败: %+v", v)
 	}
-	if v.SubmitLabel != "提交" {
-		t.Fatalf("SubmitLabel 缺省应为「提交」，got %q", v.SubmitLabel)
+	if v.SubmitLabel != "" || !v.SubmitDefault {
+		t.Fatalf("缺省提交文案应走模板词条，got label=%q default=%v", v.SubmitLabel, v.SubmitDefault)
 	}
 	if len(v.Fields) != 2 {
 		t.Fatalf("字段数量 = %d, 期望 2", len(v.Fields))
@@ -136,7 +136,7 @@ func TestBuildView(t *testing.T) {
 	// 显式提交文案原样透传（ApplyI18n 不覆盖用户值）。
 	p2 := &Props{Fields: []FormField{textField("a")}, SubmitLabel: "发送"}
 	v2 := BuildView(p2, "f1", "", "")
-	if v2.SubmitLabel != "发送" {
+	if v2.SubmitLabel != "发送" || v2.SubmitDefault {
 		t.Fatalf("显式 submitLabel 透传失败: %+v", v2)
 	}
 }
@@ -287,7 +287,9 @@ func TestFormTemplateRender(t *testing.T) {
 		t.Fatalf("GetTemplate(form): %v", err)
 	}
 	var buf strings.Builder
-	if err := tpl.Execute(&buf, nil, renderCtx{Classes: "sky-c-f1", NodeID: "f1", V: view}); err != nil {
+	vars := jet.VarMap{}
+	vars.Set("t", func(_, fallback string) string { return fallback })
+	if err := tpl.Execute(&buf, vars, renderCtx{Classes: "sky-c-f1", NodeID: "f1", V: view}); err != nil {
 		t.Fatalf("渲染 form 模板失败: %v", err)
 	}
 	got := buf.String()

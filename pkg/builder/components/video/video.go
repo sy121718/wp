@@ -3,7 +3,6 @@ package video
 import (
 	_ "embed"
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"net/url"
 	"path"
 	"strings"
@@ -54,7 +53,7 @@ var mediaExtensions = map[string]bool{
 type Props struct {
 	URL string `json:"url,omitempty" ct:"media,sec=content,label=视频地址" l10n:"-"`
 
-	Poster string `json:"poster,omitempty" ct:"media,sec=content,label=封面图" l10n:"media"`
+	Poster string `json:"poster,omitempty" ct:"media,sec=content,label=封面图" l10n:"-"`
 
 	LazyFacade bool `json:"lazyFacade,omitempty" ct:"bool,sec=content,label=封面点击加载"`
 
@@ -72,9 +71,9 @@ type Props struct {
 
 	CaptionsSrc string `json:"captionsSrc,omitempty" ct:"media,sec=content,label=字幕文件(VTT)" l10n:"-"`
 
-	CaptionsLabel string `json:"captionsLabel,omitempty" ct:"text,maxlen=40,sec=content,label=字幕名称" l10n:"-"`
+	CaptionsLabel string `json:"captionsLabel,omitempty" ct:"text,maxlen=40,sec=content,label=字幕名称" l10n:"text"`
 
-	CaptionsLang string `json:"captionsLang,omitempty" ct:"text,maxlen=20,sec=content,label=字幕语言" l10n:"text"`
+	CaptionsLang string `json:"captionsLang,omitempty" ct:"text,maxlen=20,sec=content,label=字幕语言" l10n:"-"`
 
 	Preload string `json:"preload,omitempty" ct:"select,metadata=元数据,auto=全部预加载,none=不预加载,default=metadata,sec=content,label=预加载" l10n:"-"`
 
@@ -106,11 +105,9 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	if len(node.Children) > 0 {
 		return fmt.Errorf("节点 %s: 视频为原子组件，不允许子节点", node.ID)
 	}
-	var p Props
-	if len(node.Props) > 0 {
-		if err = json.Unmarshal(node.Props, &p); err != nil {
-			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, derr := core.DecodeProps[Props](node.Props)
+	if derr != nil {
+		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, derr)
 	}
 	if strings.TrimSpace(p.URL) == "" {
 		return fmt.Errorf("节点 %s: 请选择视频文件或填写视频地址", node.ID)

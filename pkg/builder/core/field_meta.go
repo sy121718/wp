@@ -41,8 +41,7 @@ func TranslatableFieldMeta(typeName, field string) (m FieldMeta, ok bool) {
 	if err != nil {
 		return FieldMeta{}, false
 	}
-	spec, ok := comp.(TranslatableProvider)
-	if !ok || !specHasField(spec.Translatable(), field) {
+	if !specHasField(ComponentTranslatable(comp), field) {
 		return FieldMeta{}, false
 	}
 	sp, ok := comp.(SpecProvider)

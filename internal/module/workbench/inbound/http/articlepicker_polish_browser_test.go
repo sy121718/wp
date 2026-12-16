@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	_ "go_wp/internal/builder/extensions/articlelist"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
+	_ "go_wp/pkg/builder/components/articlelist"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/view"

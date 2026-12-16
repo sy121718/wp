@@ -4,30 +4,30 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	commerceport "go_wp/internal/builder/commerceport"
 	"sort"
 	"strings"
 
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
-	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 )
 
 // Countries 返回指定语言下的国家选项清单，供页面构建器结算表单使用（结果按语言进程内缓存）。
-func (s *Service) Countries(ctx context.Context, lang string) []core.CheckoutCountry {
+func (s *Service) Countries(ctx context.Context, lang string) []commerceport.CheckoutCountry {
 	if s == nil {
 		return nil
 	}
 	key := normalizeCheckoutLang(lang)
 	if v, ok := s.checkoutCountries.Load(key); ok {
-		return v.([]core.CheckoutCountry)
+		return v.([]commerceport.CheckoutCountry)
 	}
 	rows, err := s.ListCountryOptions(ctx, key)
 	if err != nil {
 		logger.Scene("build").Error(err, "结算表单国家清单读取失败")
 		return nil
 	}
-	out := make([]core.CheckoutCountry, 0, len(rows))
+	out := make([]commerceport.CheckoutCountry, 0, len(rows))
 	for _, r := range rows {
 		code := strings.TrimSpace(r.Code)
 		if code == "" {
@@ -37,7 +37,7 @@ func (s *Service) Countries(ctx context.Context, lang string) []core.CheckoutCou
 		if label == "" {
 			label = code
 		}
-		out = append(out, core.CheckoutCountry{Code: code, Label: label})
+		out = append(out, commerceport.CheckoutCountry{Code: code, Label: label})
 	}
 	s.checkoutCountries.Store(key, out)
 	return out

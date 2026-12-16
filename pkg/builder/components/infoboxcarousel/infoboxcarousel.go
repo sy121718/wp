@@ -74,7 +74,7 @@ type Item struct {
 
 	Image string `json:"image,omitempty" ct:"media,sec=content,label=图片" l10n:"-"`
 
-	IconText string `json:"iconText,omitempty" ct:"text,maxlen=20,placeholder=01.,help=编号文字模式显示，如 01.，sec=content,label=编号文字" l10n:"-"`
+	IconText string `json:"iconText,omitempty" ct:"text,maxlen=20,placeholder=01.,help=编号文字模式显示，如 01.，sec=content,label=编号文字" l10n:"plain"`
 
 	Overlay int `json:"overlay,omitempty" ct:"slider,min=0,max=100,step=5,default=35,help=仅背景图模式生效，数值越大背景越暗、文字越清晰；0 按默认 35 处理,sec=style,label=遮罩浓度"`
 

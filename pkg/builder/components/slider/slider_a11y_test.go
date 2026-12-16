@@ -1,6 +1,7 @@
 package slider
 
 import (
+	"os"
 	"strings"
 	"testing"
 
@@ -11,9 +12,16 @@ func TestSliderKeyboardPath(t *testing.T) {
 	if !strings.Contains(sliderTemplate, `tabindex="0"`) {
 		t.Errorf("容器缺少 tabindex 属性（键盘用户无法聚焦轮播，方向键没有入口）：\n%s", sliderTemplate)
 	}
+	if !strings.Contains(enhanceJS, "skyBindCarouselKeys") {
+		t.Errorf("增强脚本未接入共享键盘控制器 skyBindCarouselKeys")
+	}
+	site, err := os.ReadFile("../../../../internal/templates/src/js/enhance.ts")
+	if err != nil {
+		t.Fatalf("读取站点共享增强源: %v", err)
+	}
 	for _, want := range []string{"keydown", "ArrowLeft", "ArrowRight", "Home", "End", "preventDefault"} {
-		if !strings.Contains(enhanceJS, want) {
-			t.Errorf("增强脚本缺少键盘处理 %q（方向键切不动轮播）", want)
+		if !strings.Contains(string(site), want) {
+			t.Errorf("共享键盘控制器缺少 %q（方向键切不动轮播）", want)
 		}
 	}
 

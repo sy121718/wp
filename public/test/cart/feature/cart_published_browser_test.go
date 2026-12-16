@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	commerceport "go_wp/internal/builder/commerceport"
 	"go_wp/pkg/web"
 	"net/http"
 	"net/http/httptest"
@@ -185,7 +186,7 @@ func publishCartBrowserPage(t *testing.T, f *cartFixture, product, other string,
 		if err != nil {
 			return nil, err
 		}
-		opts := append(pipeline.ClientAssetOptions(), builder.WithContext(ctx), builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithProjectID(f.projectID), builder.WithCurrentPath(path), builder.WithLanguage("zh-CN"), builder.WithContentResolver(resolver), builder.WithProductDataSource(f.products), builder.WithArchiveEntity("product", product), builder.WithCheckoutCountries([]core.CheckoutCountry{{Code: "CN", Label: "中国"}}))
+		opts := append(pipeline.ClientAssetOptions(), builder.WithContext(ctx), builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithProjectID(f.projectID), builder.WithCurrentPath(path), builder.WithLanguage("zh-CN"), builder.WithContentResolver(resolver), builder.WithRenderAttachment(commerceport.ProductOption(f.products)), builder.WithArchiveEntity("product", product), builder.WithRenderAttachment(commerceport.CheckoutOption([]commerceport.CheckoutCountry{{Code: "CN", Label: "中国"}})))
 		compiled, err := builder.Compile(page, opts...)
 		if err != nil {
 			return nil, err

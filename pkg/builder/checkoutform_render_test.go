@@ -1,6 +1,7 @@
 package builder
 
 import (
+	commerceport "go_wp/internal/builder/commerceport"
 	"io"
 	"maps"
 	"strings"
@@ -10,7 +11,6 @@ import (
 
 	"go_wp/internal/builder/extensions/checkoutform"
 	ordercontract "go_wp/internal/module/order/contract"
-	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -26,8 +26,8 @@ const checkoutDocWithBilling = `{
 
 var _ = checkoutform.Type
 
-func checkoutCountries() []core.CheckoutCountry {
-	return []core.CheckoutCountry{
+func checkoutCountries() []commerceport.CheckoutCountry {
+	return []commerceport.CheckoutCountry{
 		{Code: "CN", Label: "中国"},
 		{Code: "US", Label: "美国"},
 		{Code: "JP", Label: "日本"},
@@ -40,7 +40,7 @@ func checkoutCompileOptions(t *testing.T, extra ...CompileOption) []CompileOptio
 		WithComponentSet(i18nTestComponentSet(t)),
 		WithProjectID("p-1"),
 		WithLanguage("zh-CN"),
-		WithCheckoutCountries(checkoutCountries()),
+		WithRenderAttachment(commerceport.CheckoutOption(checkoutCountries())),
 	}, extra...)
 }
 
@@ -302,7 +302,7 @@ func TestCheckoutFormWithoutProjectIDRendersNotice(t *testing.T) {
 	opts := []CompileOption{
 		WithComponentSet(i18nTestComponentSet(t)),
 		WithLanguage("zh-CN"),
-		WithCheckoutCountries(checkoutCountries()),
+		WithRenderAttachment(commerceport.CheckoutOption(checkoutCountries())),
 	}
 	res, err := Compile(p, opts...)
 	if err != nil {

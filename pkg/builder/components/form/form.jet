@@ -38,11 +38,11 @@
                     {{ end }}
                 {{ else if f.Type == "number" && f.Stepper }}
                     <label for="{{ "sky-form-" + formID + "-" + f.Name }}"{{ if .V.LabelHidden }} class="sky-sr-only"{{ end }}>{{ f.Label }}</label>
-                    <span class="sky-form-stepper" data-form-stepper><button type="button" class="sky-form-step-btn" data-step-dir="-1" aria-label="{{ .V.StepDecreaseLabel }}">−</button><input id="{{ "sky-form-" + formID + "-" + f.Name }}" type="number" name="{{ f.Name }}" value="{{ if f.Value }}{{ f.Value }}{{ else if f.Min }}{{ f.Min }}{{ else }}1{{ end }}"{{ if f.Min }} min="{{ f.Min }}"{{ end }}{{ if f.Max }} max="{{ f.Max }}"{{ end }}{{ if f.Required }} required{{ end }}><button type="button" class="sky-form-step-btn" data-step-dir="1" aria-label="{{ .V.StepIncreaseLabel }}">+</button></span>
+                    <span class="sky-form-stepper" data-form-stepper><button type="button" class="sky-form-step-btn" data-step-dir="-1" aria-label="{{ t("numstepdecrease", "减少") }}">−</button><input id="{{ "sky-form-" + formID + "-" + f.Name }}" type="number" name="{{ f.Name }}" value="{{ if f.Value }}{{ f.Value }}{{ else if f.Min }}{{ f.Min }}{{ else }}1{{ end }}"{{ if f.Min }} min="{{ f.Min }}"{{ end }}{{ if f.Max }} max="{{ f.Max }}"{{ end }}{{ if f.Required }} required{{ end }}><button type="button" class="sky-form-step-btn" data-step-dir="1" aria-label="{{ t("numstepincrease", "增加") }}">+</button></span>
                 {{ else if f.Type == "tags" }}
                     {{ id := "sky-form-" + formID + "-" + f.Name }}
                     <label for="{{ id }}"{{ if .V.LabelHidden }} class="sky-sr-only"{{ end }}>{{ f.Label }}</label>
-                    <span class="sky-form-tags" data-form-tags><input type="hidden" name="{{ f.Name }}" value="{{ f.Value }}"><input id="{{ id }}" type="text" class="sky-form-tags-entry" placeholder="{{ if f.EffectivePlaceholder(.V.LabelHidden) }}{{ f.EffectivePlaceholder(.V.LabelHidden) }}{{ else }}{{ .V.TagInputHint }}{{ end }}"{{ if f.MaxLength }} maxlength="{{ f.MaxLength }}"{{ end }}{{ if f.Required && !f.Value }} required{{ end }} aria-label="{{ f.Label }}"></span>
+                    <span class="sky-form-tags" data-form-tags><input type="hidden" name="{{ f.Name }}" value="{{ f.Value }}"><input id="{{ id }}" type="text" class="sky-form-tags-entry" placeholder="{{ if f.EffectivePlaceholder(.V.LabelHidden) }}{{ f.EffectivePlaceholder(.V.LabelHidden) }}{{ else }}{{ t("taginputlabel", "添加标签") }}{{ end }}"{{ if f.MaxLength }} maxlength="{{ f.MaxLength }}"{{ end }}{{ if f.Required && !f.Value }} required{{ end }} aria-label="{{ f.Label }}"></span>
                 {{ else if .V.LabelFloating && f.IsFloatingCapable() }}
                     {{ id := "sky-form-" + formID + "-" + f.Name }}
                     {{ if f.Type == "textarea" }}
@@ -71,6 +71,6 @@
         {{ end }}
     {{ end }}
     <p data-write-status role="status" aria-live="polite" hidden></p>
-    <noscript>{{ .V.ScriptHint }}</noscript>
-    <button type="submit" class="sky-form-submit" data-requires-js disabled>{{ .V.SubmitLabel }}</button>
+    <noscript>{{ t("formScriptHint", "请启用 JavaScript 后提交。") }}</noscript>
+    <button type="submit" class="sky-form-submit" data-requires-js disabled>{{ if .V.SubmitDefault }}{{ t("siteFormSubmit", "提交") }}{{ else }}{{ .V.SubmitLabel }}{{ end }}</button>
 </form>

@@ -352,7 +352,7 @@ type Props struct {
 	Advanced     core.AdvancedProps `json:"advanced" ct:"group"`
 	Tag          string             `json:"tag" ct:"select,div=div（容器）,section=section（区块）,article=article（文章）,aside=aside（侧栏）,nav=nav（导航）,header=header（页头）,footer=footer（页脚）,main=main（主体）,sec=content,label=语义标签" l10n:"-"`
 	AnchorID     string             `json:"anchorId,omitempty" ct:"text,maxlen=64,sec=content,label=页内锚点ID(供跳转)" l10n:"-"`
-	LinkURL      string             `json:"linkUrl,omitempty" ct:"url,sec=content,label=整块跳转链接(卡片超链接)" l10n:"url"`
+	LinkURL      string             `json:"linkUrl,omitempty" ct:"url,sec=content,label=整块跳转链接(卡片超链接)" l10n:"-"`
 	LinkBlank    bool               `json:"linkBlank,omitempty" ct:"bool,sec=content,label=新窗口打开链接,showif=linkUrl:*"`
 	LinkLabel    string             `json:"linkLabel,omitempty" ct:"text,maxlen=80,sec=content,label=链接无障碍说明,showif=linkUrl:*" l10n:"text"`
 	HideOnScroll bool               `json:"hideOnScroll,omitempty" ct:"bool,sec=motion,label=页眉吸顶时收起"`
@@ -502,8 +502,6 @@ type Container struct{}
 
 func (Container) Type() string { return Type }
 
-func (Container) Translatable() []string { return []string{"linkLabel"} }
-
 func (Container) PropsSpec() any { return &Props{} }
 
 func (Container) Palette() core.PaletteMeta {
@@ -575,11 +573,9 @@ func (c Container) ValidateSelf(node *core.Node, ids map[string]bool) (err error
 	}
 	ids[node.ID] = true
 
-	var p Props
-	if len(node.Props) > 0 {
-		if err = json.Unmarshal(node.Props, &p); err != nil {
-			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, derr := core.DecodeProps[Props](node.Props)
+	if derr != nil {
+		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, derr)
 	}
 	if err = core.ValidateAdvanced(&p.Advanced, node.ID, ids); err != nil {
 		return err

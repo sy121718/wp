@@ -1,6 +1,7 @@
 package builder
 
 import (
+	commerceport "go_wp/internal/builder/commerceport"
 	"slices"
 	"strings"
 	"testing"
@@ -36,7 +37,7 @@ func TestPublishedVisitorWidgetAssets(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			page := crosscheckCompile(t, set, tc.nodes, WithCompileMode(CompileModePublish), WithUISources(sources),
-				WithProjectID("project-1"), WithCheckoutCountries(checkoutCountries()),
+				WithProjectID("project-1"), WithRenderAttachment(commerceport.CheckoutOption(checkoutCountries())),
 				WithArchiveEntity("product", "current-product"), WithContentResolver(variantFixtureResolver{}))
 			doc := renderOrFatal(t, page)
 			if tc.nodes[0] == countdown && !strings.Contains(doc, "function initCountdowns") {

@@ -20,11 +20,11 @@ func TestVideoValidateRejectsDangerousSchemes(t *testing.T) {
 		raw  string
 		want string
 	}{
-		{"javascript 协议", `{"url":"javascript:alert(1)"}`, "协议"},
-		{"data 协议", `{"url":"data:video/mp4;base64,AAAA"}`, "协议"},
-		{"相对路径", `{"url":"videos/clip.mp4"}`, "站内路径"},
-		{"封面图 javascript", `{"url":"https://example.com/clip.mp4","poster":"javascript:alert(1)"}`, "封面图"},
-		{"字幕 data 协议", `{"url":"https://example.com/clip.mp4","captionsSrc":"data:text/vtt,WEBVTT"}`, "字幕文件"},
+		{"javascript 协议", `{"url":"javascript:alert(1)"}`, "媒体字段"},
+		{"data 协议", `{"url":"data:video/mp4;base64,AAAA"}`, "媒体字段"},
+		{"未授权站内路径", `{"url":"/unowned/clip.mp4"}`, "媒体字段"},
+		{"封面图 javascript", `{"url":"https://example.com/clip.mp4","poster":"javascript:alert(1)"}`, "媒体字段"},
+		{"字幕 data 协议", `{"url":"https://example.com/clip.mp4","captionsSrc":"data:text/vtt,WEBVTT"}`, "媒体字段"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -8,8 +8,6 @@ import (
 	"regexp"
 	"strings"
 
-	json "go_wp/pkg/jsonx"
-
 	"go_wp/pkg/builder/core"
 )
 
@@ -29,9 +27,8 @@ func init() {
 
 type Component struct{}
 
-func (c *Component) Type() string           { return Type }
-func (c *Component) Translatable() []string { return core.TranslatableOf(c.PropsSpec()) }
-func (c *Component) PropsSpec() any         { return &Props{} }
+func (c *Component) Type() string   { return Type }
+func (c *Component) PropsSpec() any { return &Props{} }
 
 func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
@@ -41,6 +38,7 @@ func (c *Component) Palette() core.PaletteMeta {
 			"role": "dialog", "overlay": true, "visible": false, "closeText": "关闭",
 		},
 		DisplayName: "对话框", Hint: "自由容器弹窗+外部唤起",
+		ContentKeys: []string{"trigger", "title", "content", "closeText"},
 	}
 }
 
@@ -99,11 +97,9 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
 		return err
 	}
-	var p Props
-	if len(node.Props) > 0 {
-		if err = json.Unmarshal(node.Props, &p); err != nil {
-			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, derr := core.DecodeProps[Props](node.Props)
+	if derr != nil {
+		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, derr)
 	}
 	if adv := core.AdvancedOf(&p); adv != nil {
 		if err = core.ValidateAdvanced(adv, node.ID, ids); err != nil {

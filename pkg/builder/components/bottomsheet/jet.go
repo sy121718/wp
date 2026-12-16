@@ -2,7 +2,6 @@ package bottomsheet
 
 import (
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"strings"
 
 	"go_wp/pkg/builder/core"
@@ -32,9 +31,6 @@ func BuildView(p *Props) View {
 		trigger = "打开面板"
 	}
 	closeText := strings.TrimSpace(p.CloseText)
-	if closeText == "" {
-		closeText = "关闭"
-	}
 	title := strings.TrimSpace(p.Title)
 	return View{
 		Trigger:    trigger,
@@ -49,11 +45,9 @@ func BuildView(p *Props) View {
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
-	var p Props
-	if len(node.Props) > 0 {
-		if err := json.Unmarshal(node.Props, &p); err != nil {
-			return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, err := core.DecodeProps[Props](node.Props)
+	if err != nil {
+		return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 	}
 	children, err := ctx.BuildChildren(node.Children)
 	if err != nil {
@@ -64,7 +58,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if !ctx.PrimaryCopy() && view.ModalID != "" {
 		view.ModalID = ctx.DOMID(view.ModalID)
 	}
-	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(&view, ctx)
 	return &core.NodeView{
 		Type: Type, Template: "bottomsheet", NodeID: node.ID,

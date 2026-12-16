@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"strings"
 
+	"go_wp/internal/builder/commerceport"
 	"go_wp/internal/builder/productkit"
 	"go_wp/pkg/builder/core"
 )
@@ -115,7 +116,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
 	// 目录模式：前台只展示商品，不渲染购物车表单（访客看到的是一句"暂不开放购买"）。
-	view.CatalogMode = ctx.Commerce.CatalogMode
+	view.CatalogMode = commerceport.CommerceOf(ctx).CatalogMode
 	core.DeclareViewFeatures(&view, ctx)
 	return &core.NodeView{
 		Type:     Type,

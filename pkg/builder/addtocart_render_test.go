@@ -2,6 +2,7 @@ package builder
 
 import (
 	"errors"
+	commerceport "go_wp/internal/builder/commerceport"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
@@ -56,7 +57,7 @@ func TestCartWidgetsSelectTheirOwnCompiledAssets(t *testing.T) {
 	} {
 		t.Run(tc.kind, func(t *testing.T) {
 			page := &Page{Settings: PageSettings{Layout: PageLayout{Mode: LayoutFull}}, Root: []*core.Node{{ID: "component", Type: tc.kind, Props: json.RawMessage(tc.props)}}}
-			cp, err := Compile(page, WithCompileMode(CompileModePublish), WithComponentSet(set), WithProjectID("project"), WithArchiveEntity("product", "product"), WithContentResolver(addToCartResolver{"product.options": "[]", "product.variants": `[{"id":"variant","enabled":true}]`}), WithCheckoutCountries(checkoutCountries()), WithEnhanceSource(enhance), WithUISources(sources), WithUIStyle(templates.UICSS()))
+			cp, err := Compile(page, WithCompileMode(CompileModePublish), WithComponentSet(set), WithProjectID("project"), WithArchiveEntity("product", "product"), WithContentResolver(addToCartResolver{"product.options": "[]", "product.variants": `[{"id":"variant","enabled":true}]`}), WithRenderAttachment(commerceport.CheckoutOption(checkoutCountries())), WithEnhanceSource(enhance), WithUISources(sources), WithUIStyle(templates.UICSS()))
 			if err != nil {
 				t.Fatal(err)
 			}

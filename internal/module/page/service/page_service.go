@@ -3,6 +3,7 @@ package pageservice
 import (
 	"context"
 	"errors"
+	commerceport "go_wp/internal/builder/commerceport"
 	publish "go_wp/pkg/publish"
 	"strings"
 	"sync"
@@ -50,7 +51,7 @@ type Service struct {
 	blueprints blueprintcontract.BlueprintService
 	content    core.CollectionResolver
 
-	productDS core.ProductDataSource
+	productDS commerceport.ProductDataSource
 
 	navigation pipeline.NavigationTreeReader
 
@@ -85,7 +86,7 @@ type Service struct {
 
 	pathLock publish.PublicationPathLocker
 
-	checkoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry
+	checkoutCountries func(ctx context.Context, lang string) []commerceport.CheckoutCountry
 
 	// blockStaleInstances 是块变更失效传播的实例侧契约；装配期注入，运行期只读。
 	blockStaleInstances presentationcontract.PresentationService
@@ -137,10 +138,10 @@ func NewService(db *gorm.DB, artifacts artifactcontract.ArtifactService,
 type PageLinkDeps struct {
 	Blueprints        blueprintcontract.BlueprintService
 	BuildQueue        pagecontract.BuildQueueEnqueuer
-	Products          core.ProductDataSource
+	Products          commerceport.ProductDataSource
 	Entities          core.EntitySourceRegistry
 	StructureTemplate pipeline.StructureTemplatePort
-	CheckoutCountries func(ctx context.Context, lang string) []core.CheckoutCountry
+	CheckoutCountries func(ctx context.Context, lang string) []commerceport.CheckoutCountry
 	Presentation      presentationcontract.PageLinkPeer
 
 	// ArtifactOwners/I18nPeer 供只实现单个端口的调用方与测试使用。
