@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"go_wp/pkg/cache"
 	"go_wp/pkg/database"
 
 	"gorm.io/gorm"
@@ -84,11 +85,41 @@ func (m *PermissionModel) GetByCode(ctx context.Context, code string) (*Permissi
 	return &entity, nil
 }
 
-func (m *PermissionModel) IsEnabledAll(ctx context.Context) ([]PermissionEntity, error) {
+// permissionEnabledAllCacheKey 是启用权限点目录的缓存键；权限点写操作后必须失效。
+const permissionEnabledAllCacheKey = "admin:permission:enabled_all:v1"
+
+// permissionEnabledAllTTL 是权限目录缓存时长：权限变更走显式失效，TTL 只是兜底。
+const permissionEnabledAllTTL = 60 * time.Second
+
+func (m *PermissionModel) listEnabledAll(ctx context.Context) ([]PermissionEntity, error) {
 	var list []PermissionEntity
 	err := m.DB(ctx).Where("status = ?", PermissionStatusEnabled).
 		Order("id ASC").Find(&list).Error
 	return list, err
+}
+
+// IsEnabledAll 读取全部启用权限点；缓存可用时经 pkg/cache 复用，权限写后显式失效。
+func (m *PermissionModel) IsEnabledAll(ctx context.Context) ([]PermissionEntity, error) {
+	if !cache.IsInited() {
+		return m.listEnabledAll(ctx)
+	}
+	list, err := cache.RememberJSON(ctx, permissionEnabledAllCacheKey, permissionEnabledAllTTL, 0,
+		func(loadCtx context.Context) ([]PermissionEntity, error) {
+			return m.listEnabledAll(loadCtx)
+		})
+	if err != nil {
+		// 缓存故障降级回数据库，不阻断权限校验链路。
+		return m.listEnabledAll(ctx)
+	}
+	return list, nil
+}
+
+// InvalidateEnabledAllCache 在权限点创建/更新/删除后清理启用目录缓存。
+func (m *PermissionModel) InvalidateEnabledAllCache(ctx context.Context) error {
+	if !cache.IsInited() {
+		return nil
+	}
+	return cache.Delete(ctx, permissionEnabledAllCacheKey)
 }
 
 func (m *PermissionModel) ListByIDs(ctx context.Context, ids []uint64) ([]PermissionEntity, error) {

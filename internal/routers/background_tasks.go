@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"time"
 
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/schedule"
@@ -50,6 +51,11 @@ func (r *Assembly) Stop() {
 	r.stopOnce.Do(func() {
 		if r.bgCancel != nil {
 			r.bgCancel()
+		}
+		if r.inner != nil && r.inner.fanout != nil {
+			waitCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			_ = r.inner.fanout.Wait(waitCtx)
+			cancel()
 		}
 		// 逆序停止：后启动的先停，缩短任务之间的依赖窗口。
 		for i := len(r.stops) - 1; i >= 0; i-- {

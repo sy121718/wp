@@ -147,23 +147,9 @@ func (s *Service) resolveCouponTargets(ctx context.Context, ids []uint64, explic
 	if err != nil {
 		return nil, nil, err
 	}
-	located := make(map[uint64]string, len(ids))
-	for _, pid := range projects {
-		if ctx.Err() != nil {
-			return nil, nil, ctx.Err()
-		}
-		for _, id := range ids {
-			if _, ok := located[id]; ok {
-				continue
-			}
-			e, gerr := s.coupons.GetByID(ctx, pid, id)
-			if gerr != nil {
-				return nil, nil, gerr
-			}
-			if e != nil {
-				located[id] = e.ProjectID
-			}
-		}
+	located, lerr := s.coupons.LocateProjectIDs(ctx, ids, projects)
+	if lerr != nil {
+		return nil, nil, lerr
 	}
 	missing := make([]facing.BlockedItem, 0)
 	targets := make([]couponTarget, 0, len(ids))
@@ -234,16 +220,16 @@ func (s *Service) deleteCouponTargetsTx(ctx context.Context, targets []couponTar
 		blocked := append([]facing.BlockedItem{}, missing...)
 		blocked = append(blocked, lockMissing...)
 		for _, pid := range order {
+			counts, cerr := s.coupons.CountRedemptionsByCouponIDsTx(ctx, tx, pid, groups[pid])
+			if cerr != nil {
+				return cerr
+			}
 			for _, id := range groups[pid] {
 				locked, ok := lockedByProject[pid][id]
 				if !ok {
 					continue
 				}
-				used, cerr := s.coupons.CountRedemptionsTx(ctx, tx, pid, id, nil)
-				if cerr != nil {
-					return cerr
-				}
-				if used > 0 {
+				if counts[id] > 0 {
 					blocked = append(blocked, couponBlockedItem(id, locked.Name, orderenums.ErrCouponInUse))
 				}
 			}
@@ -252,17 +238,15 @@ func (s *Service) deleteCouponTargetsTx(ctx context.Context, targets []couponTar
 			return couponReject(requested, blocked)
 		}
 		for _, pid := range order {
-			for _, id := range groups[pid] {
-				affected, derr := s.coupons.DeleteTx(ctx, tx, pid, id)
-				if derr != nil {
-					return derr
-				}
-				if affected != 1 {
-					return couponReject(requested,
-						[]facing.BlockedItem{couponBlockedItem(id, "", orderenums.ErrCouponNotFound)})
-				}
-				wrote++
+			affected, derr := s.coupons.DeleteByIDsTx(ctx, tx, pid, groups[pid])
+			if derr != nil {
+				return derr
 			}
+			if affected != int64(len(groups[pid])) {
+				return couponReject(requested,
+					[]facing.BlockedItem{couponBlockedItem(groups[pid][0], "", orderenums.ErrCouponNotFound)})
+			}
+			wrote += affected
 		}
 		return nil
 	})

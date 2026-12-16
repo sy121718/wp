@@ -124,6 +124,35 @@ func (m *Model) GetByID(ctx context.Context, id string, projectID string) (e *Bl
 	return e, nil
 }
 
+// LocateProjectID 按块 id 反查所属工程（只读 project_id 投影，按候选工程作用域探测）。
+func (m *Model) LocateProjectID(ctx context.Context, id string, projectIDs []string) (string, error) {
+	if strings.TrimSpace(id) == "" {
+		return "", gorm.ErrRecordNotFound
+	}
+	for _, projectID := range projectIDs {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
+		if strings.TrimSpace(projectID) == "" {
+			continue
+		}
+		var found string
+		err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+			return tx.Model(&BlockEntity{}).
+				Select("project_id").
+				Where("id = ? AND project_id = ?", id, projectID).
+				Take(&found).Error
+		})
+		if err == nil && found != "" {
+			return found, nil
+		}
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return "", err
+		}
+	}
+	return "", gorm.ErrRecordNotFound
+}
+
 // UpdateDocumentTx 在调用方事务内按版本号更新块文档。
 //
 // 事务句柄必须由调用方传入：引用复核、工程内容锁与这次写入要在**同一个事务、

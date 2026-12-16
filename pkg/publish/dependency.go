@@ -5,8 +5,10 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"go_wp/pkg/logger"
+	"go_wp/pkg/task"
 )
 
 const (
@@ -90,10 +92,26 @@ type Fanout struct {
 	targets     []targetEntry
 	rebuilders  map[string]StaleRebuilder
 	syncRebuild bool
+	runner      *task.Runner
 }
 
 func NewFanout() *Fanout {
-	return &Fanout{rebuilders: map[string]StaleRebuilder{}}
+	return &Fanout{
+		rebuilders: map[string]StaleRebuilder{},
+		// 异步重建由统一 Runner 托管：并发上限、单任务超时、panic 恢复与停机排空。
+		runner: task.NewRunner(task.RunnerOptions{
+			DefaultTimeout: 2 * time.Minute,
+			MaxConcurrent:  4,
+		}),
+	}
+}
+
+// Wait 进入停机关闭状态并等待在途异步重建完成（调用方必须在关闭数据库之前调用）。
+func (f *Fanout) Wait(ctx context.Context) error {
+	if f == nil || f.runner == nil {
+		return nil
+	}
+	return f.runner.Wait(ctx)
 }
 
 func (f *Fanout) Register(sourceType string, t DependencyTarget) {
@@ -106,7 +124,7 @@ func (f *Fanout) Register(sourceType string, t DependencyTarget) {
 }
 
 // RequireSources 检查指定来源是否都已注册：缺一个，那个来源的内容更新既不会被
-// 标记也不会自动重建（审计 AR2-001）。注册归各模块，这里只判结果。
+// 标记也不会自动重建。注册归各模块，这里只判结果。
 func (f *Fanout) RequireSources(sourceTypes ...string) error {
 	if f == nil {
 		return nil
@@ -131,7 +149,7 @@ type missingSourcesError struct{ missing []string }
 
 func (e *missingSourcesError) Error() string {
 	return "依赖扇出缺少发布来源 " + strings.Join(e.missing, "、") +
-		"：该来源的内容更新既不会被标记也不会自动重建（审计 AR2-001）"
+		"：该来源的内容更新既不会被标记也不会自动重建"
 }
 
 func (f *Fanout) RegisteredSourceTypes() []string {
@@ -238,9 +256,14 @@ func (f *Fanout) InvalidateKeys(ctx context.Context, keys ...DepKey) map[string]
 		}
 		if syncRebuild {
 			runRebuild()
+		} else if f.runner != nil {
+			runner := f.runner
+			runner.Go(ctx, func(context.Context) error {
+				runRebuild()
+				return nil
+			})
 		} else {
-
-			go runRebuild()
+			runRebuild()
 		}
 	}
 	return affected

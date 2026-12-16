@@ -26,19 +26,18 @@ func (s *Service) findThemeForLocate(ctx context.Context, id, explicitProjectID 
 	if err != nil {
 		return nil, err
 	}
-	for _, p := range projects {
-		if ctx.Err() != nil {
-			break
-		}
-		e, gerr := s.model.GetTheme(ctx, p.ID, id)
-		if gerr == nil {
-			return e, nil
-		}
-		if !errors.Is(gerr, gorm.ErrRecordNotFound) {
-			return nil, gerr
-		}
+	ids := make([]string, 0, len(projects))
+	for i := range projects {
+		ids = append(ids, projects[i].ID)
 	}
-	return nil, gorm.ErrRecordNotFound
+	projectID, err := s.model.LocateThemeProjectID(ctx, id, ids)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, gorm.ErrRecordNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return s.model.GetTheme(ctx, projectID, id)
 }
 
 func (s *Service) GetTheme(ctx context.Context, id string) (res *projectdto.ThemeResp, err error) {
@@ -260,16 +259,13 @@ func (s *Service) ListThemesByBlockID(ctx context.Context, blockID string) (res 
 	if len(projects) == 0 {
 		return nil, ErrThemeProjectRequired
 	}
-	var entities []projectmodel.ThemeEntity
-	for _, p := range projects {
-		if ctx.Err() != nil {
-			break
-		}
-		hit, herr := s.model.ListThemesByBlockID(ctx, p.ID, blockID)
-		if herr != nil {
-			return nil, herr
-		}
-		entities = append(entities, hit...)
+	ids := make([]string, 0, len(projects))
+	for i := range projects {
+		ids = append(ids, projects[i].ID)
+	}
+	entities, err := s.model.ListThemesByBlockIDInProjects(ctx, blockID, ids)
+	if err != nil {
+		return nil, err
 	}
 	res = make([]projectdto.ThemeResp, 0, len(entities))
 	for i := range entities {

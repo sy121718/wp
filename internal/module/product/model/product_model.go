@@ -849,6 +849,19 @@ func (m *Model) GetForUpdateTx(ctx context.Context, tx *gorm.DB, id, projectID s
 	return e, err
 }
 
+// ListProductsForUpdateTx 在调用方事务内按 id 升序一次锁读多条商品（批量写消除逐 id 加锁查询）。
+func (m *Model) ListProductsForUpdateTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) (list []*ProductEntity, err error) {
+	if tx == nil || len(ids) == 0 {
+		return nil, nil
+	}
+	err = tx.WithContext(ctx).Model(&ProductEntity{}).
+		Where("project_id = ? AND id IN ?", projectID, ids).
+		Order("id ASC").
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Find(&list).Error
+	return list, err
+}
+
 // ListByIDsTx 在调用方事务内一次读取多条商品的本地化相关字段（消除翻译中心 N+1）。
 func (m *Model) ListByIDsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) ([]*ProductEntity, error) {
 	if len(ids) == 0 {

@@ -232,34 +232,11 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 	}
 	built := compiled.Hash
 	if built != stagedArt.ArtifactHash {
-
-		staging, gerr := s.model.GetStaging(ctx, page.ID, lang)
-		if gerr != nil || staging == nil || staging.DraftVersion != page.DraftVersion {
-			return nil, ErrRebuildRequired
+		refreshed, rerr := s.refreshStaleStagedArtifact(ctx, page, lang, path, built, stagedArt, plan)
+		if rerr != nil {
+			return nil, rerr
 		}
-		recompiled, ferr := s.compilePageArtifact(ctx, page, path, lang, page.DraftDocument, &plan)
-		if ferr != nil {
-			return nil, mapPublishError(ferr)
-		}
-		refreshed := recompiled.Hash
-		if refreshed != built {
-
-			return nil, ErrRebuildRequired
-		}
-		logger.Scene("publication").With("pageId", page.ID).With("lang", lang).
-			Warn("暂存产物落后于站点级状态（如其它语言刚发布），已按当前草稿重新构建")
-
-		artifactID, deps, aerr := s.ensureArtifactRow(ctx, page, refreshed, page.DraftDocument, lang)
-		if aerr != nil {
-			return nil, aerr
-		}
-		s.persistDependencies(ctx, page.ProjectID, page.ID, artifactID, deps)
-
-		stagedArt.ID = artifactID
-		stagedArt.ArtifactHash = refreshed
 		built = refreshed
-
-		s.inspectBuiltArtifact(ctx, page.ProjectID, refreshed, path, lang, true)
 	}
 
 	fromArtifactID := s.publishedArtifactIDOf(ctx, page, lang)
@@ -741,6 +718,36 @@ func verifyDraftDigest(page *pagemodel.PageEntity, expected string) error {
 		return ErrDraftVersionConflict
 	}
 	return nil
+}
+
+// refreshStaleStagedArtifact 在暂存产物落后于站点级状态时按当前草稿复构建并刷新暂存归档。
+func (s *Service) refreshStaleStagedArtifact(ctx context.Context, page *pagemodel.PageEntity, lang, path, built string,
+	stagedArt *artifactcontract.ArtifactResp, plan publish.PublicationPlan) (string, error) {
+	staging, gerr := s.model.GetStaging(ctx, page.ID, lang)
+	if gerr != nil || staging == nil || staging.DraftVersion != page.DraftVersion {
+		return "", ErrRebuildRequired
+	}
+	recompiled, ferr := s.compilePageArtifact(ctx, page, path, lang, page.DraftDocument, &plan)
+	if ferr != nil {
+		return "", mapPublishError(ferr)
+	}
+	refreshed := recompiled.Hash
+	if refreshed != built {
+		return "", ErrRebuildRequired
+	}
+	logger.Scene("publication").With("pageId", page.ID).With("lang", lang).
+		Warn("暂存产物落后于站点级状态（如其它语言刚发布），已按当前草稿重新构建")
+
+	artifactID, deps, aerr := s.ensureArtifactRow(ctx, page, refreshed, page.DraftDocument, lang)
+	if aerr != nil {
+		return "", aerr
+	}
+	s.persistDependencies(ctx, page.ProjectID, page.ID, artifactID, deps)
+
+	stagedArt.ID = artifactID
+	stagedArt.ArtifactHash = refreshed
+	s.inspectBuiltArtifact(ctx, page.ProjectID, refreshed, path, lang, true)
+	return refreshed, nil
 }
 
 func mapPublishError(err error) error {

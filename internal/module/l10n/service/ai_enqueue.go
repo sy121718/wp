@@ -12,6 +12,7 @@ import (
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	l10nmodel "go_wp/internal/module/l10n/model"
 	"go_wp/pkg/l10n"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
 )
 
@@ -138,6 +139,12 @@ func (s *Service) EnqueueAuto(ctx context.Context, projectID, entityType, entity
 	}
 	base := context.WithoutCancel(ctx)
 	go func() {
+		defer func() {
+			if recovered := recover(); recovered != nil {
+				logger.Scene("l10n").With("project_id", projectID).With("panic", recovered).
+					Error(nil, "自动预译后台补译协程发生 panic，已忽略")
+			}
+		}()
 		runCtx, cancel := context.WithTimeout(base, 30*time.Second)
 		defer cancel()
 		_, _ = s.EnqueueEntity(runCtx, projectID, entityType, entityID, EnqueueOptions{Mode: l10nmodel.JobModeAuto})

@@ -137,3 +137,71 @@ func (m *AttachmentModel) RemoveRefBatch(ctx context.Context, kind string, refID
 		Where("extra_info @> ANY(ARRAY["+strings.Join(marks, ", ")+"])", whereArgs[2:]...).
 		Update("extra_info", gorm.Expr(dropRef, kind, clean)).Error
 }
+
+// AddRefBatch 在一条 SQL 内给多个附件追加同一条引用（跳过已有该引用的行）。
+func (m *AttachmentModel) AddRefBatch(ctx context.Context, ids []uint64, ref AttachmentRef) (int64, error) {
+	clean := make([]uint64, 0, len(ids))
+	seen := make(map[uint64]struct{}, len(ids))
+	for _, id := range ids {
+		if id == 0 {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		clean = append(clean, id)
+	}
+	if len(clean) == 0 {
+		return 0, nil
+	}
+	match, err := refMatchJSON(ref.Kind, ref.ID)
+	if err != nil {
+		return 0, err
+	}
+	payload, err := json.Marshal(ref)
+	if err != nil {
+		return 0, err
+	}
+	const setRefs = `jsonb_set(
+        CASE WHEN jsonb_typeof(extra_info) = 'object' THEN extra_info ELSE '{}'::jsonb END, '{refs}',
+        coalesce(
+            CASE WHEN jsonb_typeof(CASE WHEN jsonb_typeof(extra_info) = 'object' THEN extra_info ELSE '{}'::jsonb END -> 'refs') = 'array'
+                 THEN (CASE WHEN jsonb_typeof(extra_info) = 'object' THEN extra_info ELSE '{}'::jsonb END) -> 'refs' END,
+            '[]'::jsonb
+        ) || ?::jsonb, true)`
+	res := m.attrDB(ctx).
+		Where("id IN ? AND (extra_info IS NULL OR NOT (extra_info @> ?::jsonb))", clean, match).
+		Update("extra_info", gorm.Expr(setRefs, string(payload)))
+	return res.RowsAffected, res.Error
+}
+
+// RemoveRefFromAttachments 在一条 SQL 内从多个附件移除同一条引用。
+func (m *AttachmentModel) RemoveRefFromAttachments(ctx context.Context, ids []uint64, kind, refID string) (int64, error) {
+	clean := make([]uint64, 0, len(ids))
+	seen := make(map[uint64]struct{}, len(ids))
+	for _, id := range ids {
+		if id == 0 {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		clean = append(clean, id)
+	}
+	if len(clean) == 0 {
+		return 0, nil
+	}
+	match, err := refMatchJSON(kind, refID)
+	if err != nil {
+		return 0, err
+	}
+	const dropRef = `jsonb_set(extra_info, '{refs}', coalesce(
+        (SELECT jsonb_agg(e) FROM jsonb_array_elements(extra_info -> 'refs') AS e
+          WHERE NOT (e ->> 'kind' = ? AND e ->> 'id' = ?)), '[]'::jsonb), true)`
+	res := m.attrDB(ctx).
+		Where("id IN ? AND extra_info @> ?::jsonb", clean, match).
+		Update("extra_info", gorm.Expr(dropRef, kind, refID))
+	return res.RowsAffected, res.Error
+}

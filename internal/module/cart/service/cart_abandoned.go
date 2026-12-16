@@ -219,6 +219,17 @@ func (s *Service) CreateRecoveryCoupon(ctx context.Context, projectID, snapshotI
 	if gerr != nil || snap == nil {
 		return "", cartenums.Err(cartenums.ErrInvalidParam)
 	}
+	return s.createRecoveryCouponFor(ctx, projectID, snap, st, operatorID, operatorName)
+}
+
+// createRecoveryCouponFor 用已加载的快照与设置生成召回券，避免批量挽回时每张快照重复查库。
+func (s *Service) createRecoveryCouponFor(ctx context.Context, projectID string, snap *cartmodel.SnapshotEntity, st *cartdto.CartSettingsResp, operatorID uint64, operatorName string) (string, error) {
+	if s == nil || s.snapshots == nil || s.orders == nil || snap == nil || st == nil {
+		return "", cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	if !st.RecoveryEnabled || !st.RecoveryCouponEnabled {
+		return "", cartenums.Err(cartenums.ErrRecoveryOff)
+	}
 	if snap.Status != "active" {
 		return "", cartenums.Err(cartenums.ErrInvalidParam)
 	}
@@ -237,7 +248,7 @@ func (s *Service) CreateRecoveryCoupon(ctx context.Context, projectID, snapshotI
 	if _, cerr := s.orders.CreateCoupon(ctx, req); cerr != nil {
 		return "", cerr
 	}
-	if uerr := s.snapshots.SetRecoveryCoupon(ctx, projectID, snapshotID, req.Code, now); uerr != nil {
+	if uerr := s.snapshots.SetRecoveryCoupon(ctx, projectID, snap.ID, req.Code, now); uerr != nil {
 		return "", uerr
 	}
 	return req.Code, nil
@@ -280,7 +291,21 @@ func (s *Service) SendRecoveryEmail(ctx context.Context, projectID, snapshotID s
 		return cartenums.Err(cartenums.ErrRecoveryOff)
 	}
 	snap, gerr := s.snapshots.GetSnapshot(ctx, projectID, snapshotID)
-	if gerr != nil || snap == nil || snap.Status != "active" {
+	if gerr != nil || snap == nil {
+		return cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	return s.sendRecoveryEmailFor(ctx, projectID, snap, st, operatorID, siteName)
+}
+
+// sendRecoveryEmailFor 用已加载的快照与设置发送挽回邮件，避免批量挽回循环内重复查询。
+func (s *Service) sendRecoveryEmailFor(ctx context.Context, projectID string, snap *cartmodel.SnapshotEntity, st *cartdto.CartSettingsResp, operatorID uint64, siteName string) error {
+	if s == nil || s.snapshots == nil || s.mail == nil || snap == nil || st == nil {
+		return cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	if !st.RecoveryEnabled || !st.RecoveryEmailEnabled {
+		return cartenums.Err(cartenums.ErrRecoveryOff)
+	}
+	if snap.Status != "active" {
 		return cartenums.Err(cartenums.ErrInvalidParam)
 	}
 	to := strings.TrimSpace(snap.Email)
@@ -322,7 +347,7 @@ func (s *Service) SendRecoveryEmail(ctx context.Context, projectID, snapshotID s
 	}); merr != nil {
 		return merr
 	}
-	_ = s.snapshots.MarkRecoveryEmail(ctx, projectID, snapshotID, time.Now().UTC())
+	_ = s.snapshots.MarkRecoveryEmail(ctx, projectID, snap.ID, time.Now().UTC())
 	return nil
 }
 
@@ -424,9 +449,9 @@ func (s *Service) RunAbandonedRecovery(ctx context.Context, projects []projectco
 				continue
 			}
 			if st.RecoveryCouponEnabled && strings.TrimSpace(snap.RecoveryCouponCode) == "" && s.orders != nil {
-				_, _ = s.CreateRecoveryCoupon(ctx, p.ID, snap.ID, 0, "system")
+				_, _ = s.createRecoveryCouponFor(ctx, p.ID, snap, st, 0, "system")
 			}
-			if err := s.SendRecoveryEmail(ctx, p.ID, snap.ID, 0, siteName); err == nil {
+			if err := s.sendRecoveryEmailFor(ctx, p.ID, snap, st, 0, siteName); err == nil {
 				sent++
 			}
 		}

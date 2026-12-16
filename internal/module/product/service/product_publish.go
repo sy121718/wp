@@ -155,12 +155,16 @@ func (s *Service) StartOutboxWorker(ctx context.Context, interval time.Duration)
 	if ctx == nil {
 		ctx = context.Background()
 	}
+	runCtx, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		s.runOutboxLoop(ctx, interval)
+		s.runOutboxLoop(runCtx, interval)
 	}()
-	return func() { <-done }
+	return func() {
+		cancel()
+		<-done
+	}
 }
 
 func (s *Service) runOutboxLoop(ctx context.Context, interval time.Duration) {

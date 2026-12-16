@@ -3,7 +3,6 @@ package presentationservice
 import (
 	"context"
 
-	"errors"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/l10n"
 	publish "go_wp/pkg/publish"
@@ -313,11 +312,11 @@ func (s *Service) RebuildInstance(ctx context.Context, instanceID string) error 
 }
 
 func (s *Service) projectOfInstance(ctx context.Context, instanceID string) string {
-	inst, err := s.findOneInstanceAnyProject(ctx, instanceID)
+	projectID, err := s.locateInstanceProjectID(ctx, instanceID)
 	if err != nil {
 		return ""
 	}
-	return inst.ProjectID
+	return projectID
 }
 
 func (s *Service) findOneInstanceAnyProject(ctx context.Context, instanceID string) (*presentationmodel.InstanceEntity, error) {
@@ -331,19 +330,31 @@ func (s *Service) findOneInstanceAnyProject(ctx context.Context, instanceID stri
 	if err != nil {
 		return nil, err
 	}
+	projectIDs := make([]string, 0, len(projects))
 	for _, p := range projects {
-		if ctx.Err() != nil {
-			return nil, ctx.Err()
-		}
-		inst, gerr := s.m.GetInstance(ctx, p.ID, instanceID)
-		if gerr == nil {
-			return inst, nil
-		}
-		if !errors.Is(gerr, gorm.ErrRecordNotFound) {
-			return nil, gerr
-		}
+		projectIDs = append(projectIDs, p.ID)
 	}
-	return nil, gorm.ErrRecordNotFound
+	projectID, err := s.m.LocateInstanceProjectID(ctx, instanceID, projectIDs)
+	if err != nil {
+		return nil, err
+	}
+	return s.m.GetInstance(ctx, projectID, instanceID)
+}
+
+// locateInstanceProjectID 只用投影列定位实例所属工程，不读取整行文档。
+func (s *Service) locateInstanceProjectID(ctx context.Context, instanceID string) (string, error) {
+	if s.project == nil {
+		return "", presentationenums.Err(presentationenums.ErrProjectRequired)
+	}
+	projects, err := s.project.List(ctx)
+	if err != nil {
+		return "", err
+	}
+	projectIDs := make([]string, 0, len(projects))
+	for _, p := range projects {
+		projectIDs = append(projectIDs, p.ID)
+	}
+	return s.m.LocateInstanceProjectID(ctx, instanceID, projectIDs)
 }
 
 func (s *Service) PreviewInstance(ctx context.Context, req *presentationdto.PreviewInstanceReq) (res *presentationdto.PreviewInstanceResp, err error) {

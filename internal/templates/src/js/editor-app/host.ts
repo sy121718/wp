@@ -18,7 +18,6 @@ import type {
   BuildReq,
   PublishReq,
 } from "../ui/application-json.generated.d.ts";
-import { captureDocument, replayStepOntoLatest } from "../editor/history-patch.js";
 import type {
   ArticleSearchItem,
   CloneResp,
@@ -27,6 +26,109 @@ import type {
   NavigationCreateResp,
   PageResp,
 } from "../ui/browser-contracts.generated.d.ts";
+
+/** 冲突重放用的文档基线：按节点保存浅属性与 children 顺序快照（深拷贝，不与后续编辑共享引用）。 */
+type ConflictBaseCapture = Map<string, { shallow: Record<string, unknown>; children: string[] }>;
+
+function cloneJSONValue<T>(value: T): T {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map((item) => cloneJSONValue(item)) as unknown as T;
+  var out: Record<string, unknown> = {};
+  Object.keys(value as Record<string, unknown>).forEach(function (key) {
+    out[key] = cloneJSONValue((value as Record<string, unknown>)[key]);
+  });
+  return out as T;
+}
+
+function captureConflictBase(doc: EditorDocument): ConflictBaseCapture {
+  var captured: ConflictBaseCapture = new Map();
+  function walk(list: Array<Record<string, unknown>> | null | undefined): void {
+    (list || []).forEach(function (node) {
+      if (!node || typeof node !== "object" || typeof node["id"] !== "string") return;
+      var shallow: Record<string, unknown> = {};
+      Object.keys(node).forEach(function (key) {
+        if (key !== "children") shallow[key] = cloneJSONValue(node[key]);
+      });
+      var children = Array.isArray(node["children"])
+        ? (node["children"] as Array<Record<string, unknown>>).map((c) => String(c && c["id"] || "")).filter(Boolean)
+        : [];
+      captured.set(String(node["id"]), { shallow: shallow, children: children });
+      walk(node["children"] as Array<Record<string, unknown>> | undefined);
+    });
+  }
+  walk((doc as unknown as { root?: Array<Record<string, unknown>> }).root);
+  return captured;
+}
+
+function shallowConflictNode(node: Record<string, unknown>): Record<string, unknown> {
+  var out: Record<string, unknown> = {};
+  Object.keys(node).forEach(function (key) {
+    if (key !== "children") out[key] = cloneJSONValue(node[key]);
+  });
+  return out;
+}
+
+function sameJSON(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** 把本地相对加载基线的节点浅属性/子节点顺序变更重放到最新服务器文档上（只覆盖本地真正改过的节点）。 */
+function replayConflictChanges(
+  latest: EditorDocument,
+  local: EditorDocument,
+  base: ConflictBaseCapture | null,
+): EditorDocument {
+  var next = cloneJSONValue(latest) as EditorDocument;
+  if (!base) return next;
+  function index(doc: EditorDocument): Map<string, Record<string, unknown>> {
+    var map = new Map<string, Record<string, unknown>>();
+    function walk(list: Array<Record<string, unknown>> | null | undefined): void {
+      (list || []).forEach(function (node) {
+        if (!node || typeof node !== "object" || typeof node["id"] !== "string") return;
+        map.set(String(node["id"]), node);
+        walk(node["children"] as Array<Record<string, unknown>> | undefined);
+      });
+    }
+    walk((doc as unknown as { root?: Array<Record<string, unknown>> }).root);
+    return map;
+  }
+  var localIndex = index(local);
+  var latestIndex = index(next);
+  localIndex.forEach(function (node, id) {
+    var before = base.get(id);
+    var shallow = shallowConflictNode(node);
+    var children = Array.isArray(node["children"])
+      ? (node["children"] as Array<Record<string, unknown>>).map((c) => String(c && c["id"] || "")).filter(Boolean)
+      : [];
+    var shallowChanged = !before || !sameJSON(before.shallow, shallow);
+    var childrenChanged = !before || !sameJSON(before.children, children);
+    if (!shallowChanged && !childrenChanged) return;
+    var target = latestIndex.get(id);
+    if (!target) return;
+    var targetNode: Record<string, unknown> = target;
+    if (shallowChanged) {
+      Object.keys(targetNode).forEach(function (key) { if (key !== "children") delete targetNode[key]; });
+      Object.keys(shallow).forEach(function (key) { targetNode[key] = cloneJSONValue(shallow[key]); });
+    }
+    if (childrenChanged && Array.isArray(node["children"])) {
+      var childNodes = (node["children"] as Array<Record<string, unknown>>)
+        .map((child) => {
+          var cid = child && typeof child["id"] === "string" ? String(child["id"]) : "";
+          var baseChild = base.get(cid);
+          var cur = latestIndex.get(cid);
+          if (!baseChild && cur) return cur;
+          if (cur && baseChild && sameJSON(baseChild.shallow, shallowConflictNode(child)) && sameJSON(baseChild.children,
+            Array.isArray(child["children"])
+              ? (child["children"] as Array<Record<string, unknown>>).map((c) => String(c && c["id"] || "")).filter(Boolean)
+              : [])) return cur;
+          return cur || cloneJSONValue(child);
+        })
+        .filter(Boolean) as Array<Record<string, unknown>>;
+      targetNode["children"] = childNodes;
+    }
+  });
+  return next;
+}
 
 /** 冲突事实：对方（服务器）当前草稿版本与更新时间。 */
 interface ConflictPeer {
@@ -254,7 +356,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
 
   // 打开编辑器时的初始文档基线（冲突重放以它为本地改动起点）。
   var baseDoc = deps.currentDoc ? deps.currentDoc() : null;
-  var baseCapture = baseDoc ? captureDocument(baseDoc) : null;
+  var baseCapture = baseDoc ? captureConflictBase(baseDoc) : null;
 
   // 最近一次保存返回的规范化文档摘要：构建/发布时随请求回传，校验发布的是刚保存的草稿。
   var savedDocumentDigest = "";
@@ -709,7 +811,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
                 replay.then(function (latest) {
                   if (!latest.document) { reject(error); return; }
                   var merged = baseCapture
-                    ? replayStepOntoLatest(latest.document, wb.doc, baseCapture)
+                    ? replayConflictChanges(latest.document, wb.doc, baseCapture)
                     : latest.document;
                   wb.doc = merged;
                   wb.draftVersion = latest.version || wb.draftVersion;

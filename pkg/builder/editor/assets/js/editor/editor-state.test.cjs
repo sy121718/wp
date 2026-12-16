@@ -43,6 +43,9 @@ function loadApi(core, dependencies = {}) {
     // fetch 桩只在工具误用全局取端点时被命中；宿主已提供 save 时不应走到。
     let fetchCalls = 0;
     const ctx = vm.createContext({ getHost: core.getHost, console, JSON, setTimeout, clearTimeout,
+        wbText: (_key, fallback) => fallback,
+        wbFormat: (template, args) => String(template).replace(/\{(\w+)\}/g, (m, k) =>
+            Object.prototype.hasOwnProperty.call(args, k) ? String(args[k]) : m),
         flushGeometryEdits: dependencies.flushGeometryEdits || (async () => true),
         cancelGeometry: dependencies.cancelGeometry || (() => {}),
         fetch() { fetchCalls++; throw new Error('工具不得直接 fetch 应用端点'); } });

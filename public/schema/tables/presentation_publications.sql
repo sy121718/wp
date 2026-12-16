@@ -17,6 +17,9 @@ CREATE TABLE public.presentation_publications (
 ALTER TABLE ONLY public.presentation_publications
     ADD CONSTRAINT presentation_publications_pkey PRIMARY KEY (presentation_id, lang);
 
+-- @phase idx
+CREATE INDEX idx_presentation_publications_path ON public.presentation_publications USING btree (active_path);
+
 -- @phase fk
 ALTER TABLE ONLY public.presentation_publications
     ADD CONSTRAINT presentation_publications_presentation_id_fkey FOREIGN KEY (presentation_id) REFERENCES public.presentation_instances(id) ON DELETE CASCADE;

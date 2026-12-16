@@ -50,3 +50,28 @@ func (m *Model) ListPagesByDependencyTx(ctx context.Context, tx *gorm.DB, projec
 		Scan(&list).Error
 	return list, err
 }
+
+// PageDependencyHit 是依赖表命中事实：页面 ID + 依赖键（批量动作目标引用复核用）。
+type PageDependencyHit struct {
+	ID  string `gorm:"column:id"`
+	Key string `gorm:"column:dependency_key"`
+}
+
+// ListPagesByDependencyKeysTx 一次查询读取多个依赖键命中的页面（批量删除消除逐页查询）。
+func (m *Model) ListPagesByDependencyKeysTx(ctx context.Context, tx *gorm.DB, projectID, kind string, keys []string) (list []PageDependencyHit, err error) {
+	if tx == nil || strings.TrimSpace(projectID) == "" {
+		return nil, ErrProjectRequired
+	}
+	kind = strings.TrimSpace(kind)
+	if kind == "" || len(keys) == 0 {
+		return nil, nil
+	}
+	err = tx.WithContext(ctx).Model(&PageEntity{}).
+		Select("pages.id AS id, d.dependency_key AS dependency_key").
+		Joins("JOIN "+tableNamePageDependencies+" d ON d.page_id = pages.id").
+		Where("d.dependency_kind = ? AND d.dependency_key IN ?", kind, keys).
+		Where("(d.artifact_id IN (pages.active_artifact_id, pages.staged_artifact_id) OR d.artifact_id IN (SELECT artifact_id FROM page_publications WHERE page_id = pages.id UNION SELECT artifact_id FROM page_stagings WHERE page_id = pages.id))").
+		Where("pages.project_id = ? AND pages.deleted_at IS NULL", projectID).
+		Scan(&list).Error
+	return list, err
+}

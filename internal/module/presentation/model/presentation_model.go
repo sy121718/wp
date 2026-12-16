@@ -803,6 +803,33 @@ func lockPresentationKeyTx(ctx context.Context, tx *gorm.DB, key string) error {
 }
 
 // InstanceIDsInProject 返回给定实例 id 集合中属于该工程的实例 id（一次查询，替代 N×P 反查）。
+// LocateInstanceProjectID 按实例 id 反查所属工程（只读 project_id 投影，避免逐工程读取整行文档）。
+func (m *Model) LocateInstanceProjectID(ctx context.Context, id string, projectIDs []string) (string, error) {
+	if strings.TrimSpace(id) == "" {
+		return "", gorm.ErrRecordNotFound
+	}
+	for _, projectID := range projectIDs {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
+		if strings.TrimSpace(projectID) == "" {
+			continue
+		}
+		var found string
+		err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+			return tx.Model(&InstanceEntity{}).Select("project_id").
+				Where("id = ? AND project_id = ? AND deleted_at IS NULL", id, projectID).Take(&found).Error
+		})
+		if err == nil && found != "" {
+			return found, nil
+		}
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return "", err
+		}
+	}
+	return "", gorm.ErrRecordNotFound
+}
+
 func (m *Model) InstanceIDsInProject(ctx context.Context, projectID string, ids []string) (hit []string, err error) {
 	if strings.TrimSpace(projectID) == "" || len(ids) == 0 {
 		return nil, nil

@@ -721,7 +721,7 @@ func zipDirVariantType(dir string) string {
 	}
 }
 
-func (s *Service) appendAttachmentEntries(ctx context.Context, plan *mediadto.DownloadPlan, att *mediamodel.AttachmentEntity, prefix, lang string) error {
+func (s *Service) appendAttachmentEntries(ctx context.Context, plan *mediadto.DownloadPlan, att *mediamodel.AttachmentEntity, prefix, lang string, preloaded ...[]mediamodel.MediaVariantEntity) error {
 	if att.StorageType != "local" {
 		return mediaenums.Err(mediaenums.ErrDownloadStorageNotLocal)
 	}
@@ -763,9 +763,15 @@ func (s *Service) appendAttachmentEntries(ctx context.Context, plan *mediadto.Do
 		})
 	}
 
-	variants, err := s.vm.ListByAttachment(ctx, att.ID)
-	if err != nil {
-		return err
+	var variants []mediamodel.MediaVariantEntity
+	if len(preloaded) > 0 {
+		variants = preloaded[0]
+	} else {
+		var verr error
+		variants, verr = s.vm.ListByAttachment(ctx, att.ID)
+		if verr != nil {
+			return verr
+		}
 	}
 	byType := make(map[string]mediamodel.MediaVariantEntity, len(variants))
 	for _, v := range variants {
@@ -845,18 +851,27 @@ func (s *Service) BuildBatchDownloadPlan(ctx context.Context, ids []uint64, lang
 		FileName: "media_export_" + time.Now().Format("20060102") + ".zip",
 		Entries:  []mediadto.DownloadEntry{},
 	}
+	// 批量取附件与变体：一条 IN 查询代替逐 id GetByID + ListByAttachment（N+1 消除）。
+	attachments, err := s.am.ListByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	attachmentMap := make(map[uint64]*mediamodel.AttachmentEntity, len(attachments))
+	for i := range attachments {
+		attachmentMap[attachments[i].ID] = &attachments[i]
+	}
+	variantsByAttachment, err := s.vm.ListByAttachmentIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
 	for _, id := range ids {
-		att, ferr := s.am.GetByID(ctx, id)
-		if ferr != nil {
-			if errors.Is(ferr, gorm.ErrRecordNotFound) {
-
-				continue
-			}
-			return nil, ferr
+		att := attachmentMap[id]
+		if att == nil {
+			continue
 		}
 		stem := strings.TrimSuffix(filepath.Base(filepath.ToSlash(att.FileName)), filepath.Ext(att.FileName))
 		prefix := sanitizeZipName(fmt.Sprintf("%s_%d", stem, att.ID))
-		if aerr := s.appendAttachmentEntries(ctx, plan, att, prefix, lang); aerr != nil {
+		if aerr := s.appendAttachmentEntries(ctx, plan, att, prefix, lang, variantsByAttachment[att.ID]); aerr != nil {
 			return nil, aerr
 		}
 	}
@@ -910,10 +925,28 @@ func (s *Service) SyncReferences(ctx context.Context, req *mediacontract.SyncRef
 		return 0, mediaenums.Err(mediaenums.MsgBadRequest)
 	}
 
-	target := make(map[uint64]struct{}, len(req.URLs))
+	// 批量解析 URL：先按路径一次查附件与变体，避免每个 URL 两次单条查询。
+	keys := make([]string, 0, len(req.URLs))
 	for _, raw := range req.URLs {
-		if id, ok := s.attachmentIDByURL(ctx, raw); ok {
-			target[id] = struct{}{}
+		if key := localMediaStorageKey(raw); key != "" {
+			keys = append(keys, key)
+		}
+	}
+	target := make(map[uint64]struct{}, len(keys))
+	if len(keys) > 0 {
+		atts, aerr := s.am.ListByFilePaths(ctx, keys)
+		if aerr != nil {
+			return 0, aerr
+		}
+		for _, att := range atts {
+			target[att.ID] = struct{}{}
+		}
+		variants, verr := s.vm.ListByFilePaths(ctx, keys)
+		if verr != nil {
+			return 0, verr
+		}
+		for _, v := range variants {
+			target[v.AttachmentID] = struct{}{}
 		}
 	}
 
@@ -927,19 +960,25 @@ func (s *Service) SyncReferences(ctx context.Context, req *mediacontract.SyncRef
 	}
 
 	ref := mediamodel.AttachmentRef{Kind: kind, ID: refID, Title: strings.TrimSpace(req.RefTitle)}
+	toAdd := make([]uint64, 0)
 	for id := range target {
-		if _, ok := currentSet[id]; ok {
-			continue
+		if _, ok := currentSet[id]; !ok {
+			toAdd = append(toAdd, id)
 		}
-		if _, aerr := s.am.AddRef(ctx, id, ref); aerr != nil {
+	}
+	if len(toAdd) > 0 {
+		if _, aerr := s.am.AddRefBatch(ctx, toAdd, ref); aerr != nil {
 			return n, aerr
 		}
 	}
+	toRemove := make([]uint64, 0)
 	for _, id := range current {
-		if _, ok := target[id]; ok {
-			continue
+		if _, ok := target[id]; !ok {
+			toRemove = append(toRemove, id)
 		}
-		if _, rerr := s.am.RemoveRef(ctx, id, kind, refID); rerr != nil {
+	}
+	if len(toRemove) > 0 {
+		if _, rerr := s.am.RemoveRefFromAttachments(ctx, toRemove, kind, refID); rerr != nil {
 			return n, rerr
 		}
 	}

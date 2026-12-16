@@ -415,6 +415,29 @@ func (m *MenuModel) CountByParentIDTx(ctx context.Context, tx *gorm.DB, parentID
 	return count, err
 }
 
+// CountByParentIDsTx 在调用方事务内一次统计多个父节点的子节点数（批量删除消除逐 id 计数）。
+func (m *MenuModel) CountByParentIDsTx(ctx context.Context, tx *gorm.DB, parentIDs []uint64) (map[uint64]int64, error) {
+	out := make(map[uint64]int64, len(parentIDs))
+	if len(parentIDs) == 0 {
+		return out, nil
+	}
+	type row struct {
+		ParentID uint64 `gorm:"column:parent_id"`
+		N        int64  `gorm:"column:n"`
+	}
+	var rows []row
+	if err := tx.WithContext(ctx).Model(&MenuEntity{}).
+		Select("parent_id, COUNT(*) AS n").
+		Where("parent_id IN ? AND deleted_at IS NULL", parentIDs).
+		Group("parent_id").Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		out[r.ParentID] = r.N
+	}
+	return out, nil
+}
+
 func (m *MenuModel) ListPermissionCodesByMenuIDs(ctx context.Context, menuIDs []uint64) (map[uint64][]string, error) {
 	if len(menuIDs) == 0 {
 		return nil, nil

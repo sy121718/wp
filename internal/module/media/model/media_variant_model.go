@@ -166,3 +166,27 @@ func (m *MediaVariantModel) ListByAttachmentIDs(ctx context.Context, ids []uint6
 	}
 	return out, nil
 }
+
+// ListByFilePaths 按文件路径批量读取变体（路径含 / 前缀两种形态；消除 URL 反查 N+1）。
+func (m *MediaVariantModel) ListByFilePaths(ctx context.Context, paths []string) ([]MediaVariantEntity, error) {
+	clean := make([]string, 0, len(paths)*2)
+	seen := make(map[string]struct{}, len(paths)*2)
+	for _, raw := range paths {
+		for _, cand := range []string{raw, "/" + raw} {
+			if cand == "" || cand == "/" {
+				continue
+			}
+			if _, ok := seen[cand]; ok {
+				continue
+			}
+			seen[cand] = struct{}{}
+			clean = append(clean, cand)
+		}
+	}
+	if len(clean) == 0 {
+		return nil, nil
+	}
+	var rows []MediaVariantEntity
+	err := m.varDB(ctx).Where("file_path IN ?", clean).Order("id ASC").Find(&rows).Error
+	return rows, err
+}

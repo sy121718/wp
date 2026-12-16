@@ -94,13 +94,79 @@ type Service struct {
 	// l10n 是构建期译文快照读口；装配期注入，只读 approved 值。
 	l10n l10ncontract.SnapshotReader
 
-	// pageProjectCache 缓存 pageID → projectID（短 TTL），避免每次按 ID 定位都遍历全部工程。
-	pageProjectCache sync.Map
+	// pageProjectCache 缓存 pageID → projectID（短 TTL + 容量上限），避免按 ID 定位时反复探测工程。
+	pageProjectCache *pageProjectCache
 }
 
 type pageProjectCacheEntry struct {
 	projectID string
 	expiresAt time.Time
+}
+
+const (
+	pageProjectCacheTTL     = 30 * time.Second
+	pageProjectCacheMaxSize = 1024
+)
+
+// pageProjectCache 是带容量上限与过期淘汰的 pageID → projectID 短缓存。
+type pageProjectCache struct {
+	mu      sync.Mutex
+	entries map[string]pageProjectCacheEntry
+}
+
+func newPageProjectCache() *pageProjectCache {
+	return &pageProjectCache{entries: make(map[string]pageProjectCacheEntry)}
+}
+
+func (c *pageProjectCache) get(id string, now time.Time) string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	entry, ok := c.entries[id]
+	if !ok {
+		return ""
+	}
+	if entry.projectID == "" || !now.Before(entry.expiresAt) {
+		delete(c.entries, id)
+		return ""
+	}
+	return entry.projectID
+}
+
+func (c *pageProjectCache) set(id, projectID string, now time.Time) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, exists := c.entries[id]; !exists && len(c.entries) >= pageProjectCacheMaxSize {
+		c.evictLocked(now)
+	}
+	c.entries[id] = pageProjectCacheEntry{projectID: projectID, expiresAt: now.Add(pageProjectCacheTTL)}
+}
+
+// evictLocked 先清过期项；仍超上限时淘汰最早到期的一项，保证容量有界。
+func (c *pageProjectCache) evictLocked(now time.Time) {
+	for key, entry := range c.entries {
+		if !now.Before(entry.expiresAt) {
+			delete(c.entries, key)
+		}
+	}
+	if len(c.entries) < pageProjectCacheMaxSize {
+		return
+	}
+	var oldestKey string
+	var oldest time.Time
+	for key, entry := range c.entries {
+		if oldestKey == "" || entry.expiresAt.Before(oldest) {
+			oldestKey, oldest = key, entry.expiresAt
+		}
+	}
+	if oldestKey != "" {
+		delete(c.entries, oldestKey)
+	}
+}
+
+func (c *pageProjectCache) delete(id string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	delete(c.entries, id)
 }
 
 // NewService 接数据库句柄与本模块需要的跨模块契约：Model 在构造函数内部组合，
@@ -126,7 +192,8 @@ func NewService(db *gorm.DB, artifacts artifactcontract.ArtifactService,
 		store:       store,
 		publication: publication,
 
-		convergeWake: make(chan struct{}, 1),
+		convergeWake:     make(chan struct{}, 1),
+		pageProjectCache: newPageProjectCache(),
 	}
 
 	s.publisher = pipeline.NewPublisher(store, publication, publish.WithDependencies(s.buildDependencies))
@@ -277,38 +344,35 @@ func (s *Service) fanoutProjectIDs(ctx context.Context) ([]string, error) {
 }
 
 func (s *Service) locatePageInProjects(ctx context.Context, id string) (*pagemodel.PageEntity, error) {
-	if cached, ok := s.pageProjectCache.Load(id); ok {
-		if entry, ok := cached.(pageProjectCacheEntry); ok && entry.projectID != "" && time.Now().Before(entry.expiresAt) {
-			page, gerr := s.model.GetByID(ctx, id, entry.projectID)
-			if gerr == nil {
-				return page, nil
-			}
-			if !errors.Is(gerr, gorm.ErrRecordNotFound) {
-				return nil, gerr
-			}
-			s.pageProjectCache.Delete(id)
+	now := time.Now()
+	if cached := s.pageProjectCache.get(id, now); cached != "" {
+		page, gerr := s.model.GetByID(ctx, id, cached)
+		if gerr == nil {
+			return page, nil
 		}
+		if !errors.Is(gerr, gorm.ErrRecordNotFound) {
+			return nil, gerr
+		}
+		s.pageProjectCache.delete(id)
 	}
 	ids, err := s.fanoutProjectIDs(ctx)
 	if err != nil {
 		return nil, err
 	}
-	var lastErr error = gorm.ErrRecordNotFound
-	for _, projectID := range ids {
-		if ctx.Err() != nil {
-			break
-		}
-		page, gerr := s.model.GetByID(ctx, id, projectID)
-		if gerr == nil {
-			s.pageProjectCache.Store(id, pageProjectCacheEntry{projectID: projectID, expiresAt: time.Now().Add(30 * time.Second)})
-			return page, nil
-		}
-		lastErr = gerr
-		if !errors.Is(gerr, gorm.ErrRecordNotFound) {
-			return nil, gerr
-		}
+	// 先用轻量 project_id 投影定位所属工程，再按工程读取完整页面。
+	projectID, err := s.model.ProjectIDByID(ctx, id, ids)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, gorm.ErrRecordNotFound
 	}
-	return nil, lastErr
+	if err != nil {
+		return nil, err
+	}
+	page, gerr := s.model.GetByID(ctx, id, projectID)
+	if gerr != nil {
+		return nil, gerr
+	}
+	s.pageProjectCache.set(id, projectID, now)
+	return page, nil
 }
 
 var (

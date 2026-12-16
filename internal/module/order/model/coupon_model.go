@@ -392,3 +392,102 @@ func (m *CouponModel) ListRedemptions(ctx context.Context, f CouponRedemptionFil
 	})
 	return list, total, err
 }
+
+// LocateProjectIDs 按券 id 反查所属工程投影（每个候选工程一次 IN 查询，避免逐 id GetByID）。
+func (m *CouponModel) LocateProjectIDs(ctx context.Context, ids []uint64, projectIDs []string) (map[uint64]string, error) {
+	out := make(map[uint64]string, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	pending := make([]uint64, 0, len(ids))
+	seen := make(map[uint64]struct{}, len(ids))
+	for _, id := range ids {
+		if id == 0 {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		pending = append(pending, id)
+	}
+	for _, projectID := range projectIDs {
+		if len(pending) == 0 || ctx.Err() != nil {
+			break
+		}
+		if strings.TrimSpace(projectID) == "" {
+			continue
+		}
+		type row struct {
+			ID        uint64 `gorm:"column:id"`
+			ProjectID string `gorm:"column:project_id"`
+		}
+		var rows []row
+		err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+			return tx.Model(&CouponEntity{}).Select("id", "project_id").
+				Where("project_id = ? AND id IN ?", projectID, pending).Find(&rows).Error
+		})
+		if err != nil {
+			return nil, err
+		}
+		hit := make(map[uint64]struct{}, len(rows))
+		for _, r := range rows {
+			out[r.ID] = r.ProjectID
+			hit[r.ID] = struct{}{}
+		}
+		next := pending[:0]
+		for _, id := range pending {
+			if _, ok := hit[id]; !ok {
+				next = append(next, id)
+			}
+		}
+		pending = next
+	}
+	return out, nil
+}
+
+// CountRedemptionsByCouponIDsTx 一次分组计数多张券的核销记录（批量删除消除逐券计数查询）。
+func (m *CouponModel) CountRedemptionsByCouponIDsTx(ctx context.Context, tx *gorm.DB, projectID string, couponIDs []uint64) (map[uint64]int64, error) {
+	out := make(map[uint64]int64, len(couponIDs))
+	if tx == nil || len(couponIDs) == 0 {
+		return out, nil
+	}
+	if strings.TrimSpace(projectID) == "" {
+		return nil, ErrProjectRequired
+	}
+	if serr := rls.ScopeTx(tx, projectID); serr != nil {
+		return nil, serr
+	}
+	type row struct {
+		CouponID uint64 `gorm:"column:coupon_id"`
+		N        int64  `gorm:"column:n"`
+	}
+	var rows []row
+	if err := tx.WithContext(ctx).Model(&CouponRedemptionEntity{}).
+		Select("coupon_id, COUNT(*) AS n").
+		Where("project_id = ? AND coupon_id IN ?", projectID, couponIDs).
+		Group("coupon_id").Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		out[r.CouponID] = r.N
+	}
+	return out, nil
+}
+
+// DeleteByIDsTx 在调用方事务内一次删除同工程多张券。
+func (m *CouponModel) DeleteByIDsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []uint64) (affected int64, err error) {
+	if tx == nil || strings.TrimSpace(projectID) == "" {
+		return 0, ErrProjectRequired
+	}
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	if serr := rls.ScopeTx(tx, projectID); serr != nil {
+		return 0, serr
+	}
+	res := tx.WithContext(ctx).Model(&CouponEntity{}).
+		Where("project_id = ? AND id IN ?", projectID, ids).
+		Delete(&CouponEntity{})
+	return res.RowsAffected, res.Error
+}

@@ -64,19 +64,20 @@ func (s *Service) BulkDeleteProducts(ctx context.Context, req *productdto.BulkDe
 		if serr := s.productWriteScopeTx(ctx, tx, projectID); serr != nil {
 			return serr
 		}
-		locked, lerr := s.m.LockProductsTx(ctx, tx, ids, projectID)
+		lockedProducts, lerr := s.m.ListProductsForUpdateTx(ctx, tx, projectID, ids)
 		if lerr != nil {
 			return lerr
 		}
-
-		if len(locked) != len(ids) {
-			lockedSet := make(map[string]bool, len(locked))
-			for _, id := range locked {
-				lockedSet[id] = true
-			}
-			blocked := make([]facing.BlockedItem, 0, len(ids)-len(locked))
+		byID := make(map[string]*productmodel.ProductEntity, len(lockedProducts))
+		locked := make([]string, 0, len(lockedProducts))
+		for _, e := range lockedProducts {
+			byID[e.ID] = e
+			locked = append(locked, e.ID)
+		}
+		if len(lockedProducts) != len(ids) {
+			blocked := make([]facing.BlockedItem, 0, len(ids)-len(lockedProducts))
 			for _, id := range ids {
-				if !lockedSet[id] {
+				if byID[id] == nil {
 					blocked = append(blocked, bulkBlocked(id, names[id], productenums.ErrNotFound))
 				}
 			}
@@ -86,32 +87,19 @@ func (s *Service) BulkDeleteProducts(ctx context.Context, req *productdto.BulkDe
 		for _, id := range locked {
 			lockedSet[id] = true
 		}
-
-		lockedProducts := make([]*productmodel.ProductEntity, 0, len(locked))
-		for _, id := range locked {
-			e, perr := s.m.GetForUpdateTx(ctx, tx, id, projectID)
-			if perr != nil {
-				return perr
-			}
-			if bundles, berr := s.m.BundlesReferencingProductTx(ctx, tx, projectID, e.ID); berr != nil {
-				return berr
-			} else if len(bundles) > 0 {
-				return productenums.Err(productenums.ErrProductInBundle)
-			}
-			lockedProducts = append(lockedProducts, e)
+		if inBundle, berr := s.m.HasBundleReferencesTx(ctx, tx, projectID, locked); berr != nil {
+			return berr
+		} else if inBundle {
+			return productenums.Err(productenums.ErrProductInBundle)
 		}
 		if hasAdj, herr := s.m.HasPriceAdjustmentItemsTx(ctx, tx, locked); herr != nil {
 			return herr
 		} else if hasAdj {
 			return productenums.Err(productenums.ErrProductInUse)
 		}
-		lockedVariants := make([]*productmodel.VariantEntity, 0, len(locked))
-		for _, id := range locked {
-			rows, verr := s.m.ListVariantsForUpdateTx(ctx, tx, id)
-			if verr != nil {
-				return verr
-			}
-			lockedVariants = append(lockedVariants, rows...)
+		lockedVariants, verr := s.m.ListVariantsByProductIDsForUpdateTx(ctx, tx, locked)
+		if verr != nil {
+			return verr
 		}
 
 		inputs := make([]*masterdatacontract.ChangeInput, 0, len(lockedProducts)+len(lockedVariants))

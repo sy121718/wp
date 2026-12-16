@@ -189,25 +189,9 @@ func (s *Service) locatePageOwners(ctx context.Context, ids []string) (map[strin
 		return nil, err
 	}
 	sort.Strings(projectIDs)
-	projectOf := make(map[string]string, len(ids))
-	for _, projectID := range projectIDs {
-		if ctx.Err() != nil {
-			return nil, ctx.Err()
-		}
-		pending := make([]string, 0, len(ids))
-		for _, id := range ids {
-			if _, ok := projectOf[id]; !ok {
-				pending = append(pending, id)
-			}
-		}
-		if len(pending) == 0 {
-			break
-		}
-		for _, id := range pending {
-			if _, gerr := s.model.GetByID(ctx, id, projectID); gerr == nil {
-				projectOf[id] = projectID
-			}
-		}
+	projectOf, err := s.model.LocateProjectIDs(ctx, ids, projectIDs)
+	if err != nil {
+		return nil, err
 	}
 	missing := make([]facing.BlockedItem, 0)
 	for _, id := range ids {
@@ -260,15 +244,16 @@ func (s *Service) verifyBulkDeleteProjectTx(ctx context.Context, tx *gorm.DB, pr
 		return items, nil, nil
 	}
 
-	// 先批量核验动作目标引用，再一次性读出所有页面持有的激活/重定向路径。
+	// 先批量核验动作目标引用：草稿文档只扫一次、依赖表按全部目标键一次查询（消除逐页全量扫描 N+1），
+	// 再一次性读出所有页面持有的激活/重定向路径。
+	blockedRefs, refErr := s.blockedActionTargetsTx(ctx, tx, projectID, ids)
+	if refErr != nil {
+		return nil, nil, refErr
+	}
 	eligibleIDs := make([]string, 0, len(ids))
 	for _, id := range ids {
 		page := byID[id]
-		if rerr := s.ensureActionTargetUnusedTx(ctx, tx, projectID, page); rerr != nil {
-			reason := pageenums.ErrActionTargetInUse
-			if fact, ok := facing.FactOf(rerr); ok && strings.TrimSpace(fact.Key) != "" {
-				reason = fact.Key
-			}
+		if reason, blocked := blockedRefs[id]; blocked {
 			items = append(items, facing.BlockedItem{ID: id, Name: page.DraftPath, ReasonKey: reason})
 			continue
 		}
@@ -303,36 +288,65 @@ func (s *Service) verifyBulkDeleteProjectTx(ctx context.Context, tx *gorm.DB, pr
 	return nil, intents, nil
 }
 
-// ensureActionTargetUnusedTx 在锁内复核动作目标引用；引用方是本次批量里的页面自身时不算。
-func (s *Service) ensureActionTargetUnusedTx(ctx context.Context, tx *gorm.DB, projectID string,
-	page *pagemodel.PageEntity) error {
+// blockedActionTargetsTx 在锁内批量复核动作目标引用：引用方是本次批量里的页面自身时不算。
+// 返回 被引用目标页面 id → 拒绝原因 key。
+func (s *Service) blockedActionTargetsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) (map[string]string, error) {
+	out := make(map[string]string)
 	rows, err := s.model.ListDraftDocumentsTx(ctx, tx, projectID)
 	if err != nil {
-		return err
+		return nil, err
 	}
+	pageRefs := make(map[string]map[string]struct{}, len(rows))
 	for i := range rows {
-		if rows[i].ID == page.ID {
+		pages, _, rerr := builder.ActionTargetReferences(rows[i].DraftDocument)
+		if rerr != nil {
+			return nil, rerr
+		}
+		for targetID := range pages {
+			if pageRefs[targetID] == nil {
+				pageRefs[targetID] = map[string]struct{}{}
+			}
+			pageRefs[targetID][rows[i].ID] = struct{}{}
+		}
+	}
+	keys := make([]string, 0, len(ids))
+	keyPage := make(map[string]string, len(ids))
+	for _, id := range ids {
+		key := pipeline.PageTargetKey(id)
+		keys = append(keys, key.Key)
+		keyPage[key.Key] = id
+	}
+	dependencyHits, derr := s.model.ListPagesByDependencyKeysTx(ctx, tx, projectID, pipeline.PageTargetKey("").Kind, keys)
+	if derr != nil {
+		return nil, derr
+	}
+	compiledRefs := make(map[string]map[string]struct{}, len(keys))
+	for _, hit := range dependencyHits {
+		targetID := keyPage[hit.Key]
+		if targetID == "" {
 			continue
 		}
-		hit, herr := builder.ReferencesActionTarget(rows[i].DraftDocument, "page", page.ID)
-		if herr != nil {
-			return herr
+		if compiledRefs[targetID] == nil {
+			compiledRefs[targetID] = map[string]struct{}{}
 		}
-		if hit {
-			return pageenums.ActionTargetInUse()
-		}
+		compiledRefs[targetID][hit.ID] = struct{}{}
 	}
-	key := pipeline.PageTargetKey(page.ID)
-	compiled, cerr := s.model.ListPagesByDependencyTx(ctx, tx, projectID, key.Kind, key.Key)
-	if cerr != nil {
-		return cerr
-	}
-	for i := range compiled {
-		if compiled[i].ID != page.ID {
-			return pageenums.ActionTargetInUse()
+	for _, id := range ids {
+		inline := pageRefs[id]
+		if hasExternalRef(inline, id) || hasExternalRef(compiledRefs[id], id) {
+			out[id] = pageenums.ErrActionTargetInUse
 		}
 	}
-	return nil
+	return out, nil
+}
+
+func hasExternalRef(sources map[string]struct{}, selfID string) bool {
+	for source := range sources {
+		if source != selfID {
+			return true
+		}
+	}
+	return false
 }
 
 // withdrawDeactivatedLinksAfterCommit 在业务事务提交后逐条撤链。

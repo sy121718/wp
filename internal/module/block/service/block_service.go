@@ -86,19 +86,21 @@ func (s *Service) locateBlockEntity(ctx context.Context, id string) (*blockmodel
 	if err != nil {
 		return nil, err
 	}
-	for _, projectID := range ids {
-		if ctx.Err() != nil {
-			break
-		}
-		e, gerr := s.model.GetByID(ctx, id, projectID)
-		if gerr == nil {
-			return e, nil
-		}
-		if !errors.Is(gerr, gorm.ErrRecordNotFound) {
-			return nil, gerr
-		}
+	projectID, err := s.model.LocateProjectID(ctx, id, ids)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, blockcontract.ErrNotFound
 	}
-	return nil, blockcontract.ErrNotFound
+	if err != nil {
+		return nil, err
+	}
+	e, gerr := s.model.GetByID(ctx, id, projectID)
+	if errors.Is(gerr, gorm.ErrRecordNotFound) {
+		return nil, blockcontract.ErrNotFound
+	}
+	if gerr != nil {
+		return nil, gerr
+	}
+	return e, nil
 }
 
 // BlockLinkDeps 是块模块的晚接依赖：失效传播与引用反查在 page/presentation 就位后一次传入。

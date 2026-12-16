@@ -84,19 +84,23 @@ func (s *Service) StartWorkers(ctx context.Context, n int) func() {
 	if ctx == nil {
 		ctx = context.Background()
 	}
+	runCtx, cancel := context.WithCancel(ctx)
 	var wg sync.WaitGroup
 	wg.Add(n + 1)
 	for i := 0; i < n; i++ {
 		go func() {
 			defer wg.Done()
-			s.workerLoop(ctx)
+			s.workerLoop(runCtx)
 		}()
 	}
 	go func() {
 		defer wg.Done()
-		s.reclaimLoop(ctx)
+		s.reclaimLoop(runCtx)
 	}()
-	return func() { wg.Wait() }
+	return func() {
+		cancel()
+		wg.Wait()
+	}
 }
 
 func (s *Service) workerLoop(ctx context.Context) {

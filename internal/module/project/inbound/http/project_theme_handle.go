@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strings"
+	"time"
 
 	blockcontract "go_wp/internal/module/block/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -159,7 +160,15 @@ func (h *themeAdminHandle) triggerPresentationThemeRebuild(projectID string) {
 		return
 	}
 	go func() {
-		if err := h.presentations.RebuildForThemeChange(context.Background(), projectID); err != nil {
+		defer func() {
+			if recovered := recover(); recovered != nil {
+				logger.Scene("theme").With("project_id", projectID).With("panic", recovered).
+					Error(nil, "主题变更后实例重建协程发生 panic，已忽略")
+			}
+		}()
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		if err := h.presentations.RebuildForThemeChange(ctx, projectID); err != nil {
 			logger.Scene("theme").With("project_id", projectID).
 				Error(err, "主题变更后内容发布实例重建失败（实例保持待重建，等下次触发）")
 		}
@@ -176,8 +185,15 @@ func (h *themeAdminHandle) refreshThemePages(c *web.Ctx, themeID string, _ json.
 	if len(pageIDs) > 0 {
 		batch := append([]string(nil), pageIDs...)
 		go func() {
-
-			if err := h.pages.RebuildStale(context.Background(), batch); err != nil {
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					logger.Scene("theme").With("theme_id", themeID).With("panic", recovered).
+						Error(nil, "主题变更后页面重建协程发生 panic，已忽略")
+				}
+			}()
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+			defer cancel()
+			if err := h.pages.RebuildStale(ctx, batch); err != nil {
 				logger.Scene("theme").With("theme_id", themeID).With("count", len(batch)).
 					Error(err, "主题变更后的自动重建失败（页面保持待重建，等下次触发）")
 			}

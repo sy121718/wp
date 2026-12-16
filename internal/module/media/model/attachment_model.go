@@ -293,3 +293,29 @@ func (m *AttachmentModel) MergeAttachmentExtra(ctx context.Context, id uint64, s
 func (m *AttachmentModel) DetachAttachments(ctx context.Context, categoryID uint64) error {
 	return m.attrDB(ctx).Where("category_id = ?", categoryID).Update("category_id", nil).Error
 }
+
+// ListByFilePaths 按文件路径批量读取启用的附件（路径含 / 前缀两种形态；消除 URL 反查 N+1）。
+func (m *AttachmentModel) ListByFilePaths(ctx context.Context, paths []string) ([]AttachmentEntity, error) {
+	clean := make([]string, 0, len(paths)*2)
+	seen := make(map[string]struct{}, len(paths)*2)
+	for _, raw := range paths {
+		for _, cand := range []string{raw, "/" + raw} {
+			if cand == "" || cand == "/" {
+				continue
+			}
+			if _, ok := seen[cand]; ok {
+				continue
+			}
+			seen[cand] = struct{}{}
+			clean = append(clean, cand)
+		}
+	}
+	if len(clean) == 0 {
+		return nil, nil
+	}
+	var rows []AttachmentEntity
+	err := m.attrDB(ctx).
+		Where("status = ? AND file_path IN ?", AttachmentStatusEnabled, clean).
+		Order("id ASC").Find(&rows).Error
+	return rows, err
+}

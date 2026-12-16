@@ -106,18 +106,18 @@ func (s *Service) BulkUpdateStatus(ctx context.Context, req *productdto.BulkProd
 		if xerr := s.m.LockPricingTagsTx(ctx, tx, projectID, productenums.TagKindRule); xerr != nil {
 			return xerr
 		}
-		locked, lerr := s.m.LockProductsTx(ctx, tx, ids, projectID)
+		lockedRows, lerr := s.m.ListProductsForUpdateTx(ctx, tx, projectID, ids)
 		if lerr != nil {
 			return lerr
 		}
-		lockedSet := make(map[string]bool, len(locked))
-		for _, id := range locked {
-			lockedSet[id] = true
+		byID := make(map[string]*productmodel.ProductEntity, len(lockedRows))
+		for _, e := range lockedRows {
+			byID[e.ID] = e
 		}
-		if len(locked) != len(ids) {
-			blocked := make([]facing.BlockedItem, 0, len(ids)-len(locked))
+		if len(lockedRows) != len(ids) {
+			blocked := make([]facing.BlockedItem, 0, len(ids)-len(lockedRows))
 			for _, id := range ids {
-				if !lockedSet[id] {
+				if byID[id] == nil {
 					blocked = append(blocked, bulkBlocked(id, names[id], productenums.ErrNotFound))
 				}
 			}
@@ -125,9 +125,9 @@ func (s *Service) BulkUpdateStatus(ctx context.Context, req *productdto.BulkProd
 		}
 		changed := 0
 		for _, id := range ids {
-			e, perr := s.m.GetForUpdateTx(ctx, tx, id, projectID)
-			if perr != nil {
-				return mapNotFound(perr)
+			e := byID[id]
+			if e == nil {
+				return mapNotFound(gorm.ErrRecordNotFound)
 			}
 			if e.Status == status {
 				continue
@@ -179,18 +179,18 @@ func (s *Service) BulkUpdateCategory(ctx context.Context, req *productdto.BulkPr
 		if xerr := s.m.LockPricingTagsTx(ctx, tx, projectID, productenums.TagKindRule); xerr != nil {
 			return xerr
 		}
-		locked, lerr := s.m.LockProductsTx(ctx, tx, ids, projectID)
+		lockedRows, lerr := s.m.ListProductsForUpdateTx(ctx, tx, projectID, ids)
 		if lerr != nil {
 			return lerr
 		}
-		lockedSet := make(map[string]bool, len(locked))
-		for _, id := range locked {
-			lockedSet[id] = true
+		byID := make(map[string]*productmodel.ProductEntity, len(lockedRows))
+		for _, e := range lockedRows {
+			byID[e.ID] = e
 		}
-		if len(locked) != len(ids) {
-			blocked := make([]facing.BlockedItem, 0, len(ids)-len(locked))
+		if len(lockedRows) != len(ids) {
+			blocked := make([]facing.BlockedItem, 0, len(ids)-len(lockedRows))
 			for _, id := range ids {
-				if !lockedSet[id] {
+				if byID[id] == nil {
 					blocked = append(blocked, bulkBlocked(id, names[id], productenums.ErrNotFound))
 				}
 			}
@@ -202,9 +202,9 @@ func (s *Service) BulkUpdateCategory(ctx context.Context, req *productdto.BulkPr
 		}
 		changed := 0
 		for _, id := range ids {
-			e, perr := s.m.GetForUpdateTx(ctx, tx, id, projectID)
-			if perr != nil {
-				return mapNotFound(perr)
+			e := byID[id]
+			if e == nil {
+				return mapNotFound(gorm.ErrRecordNotFound)
 			}
 			before := productChangeSnapshot(e)
 			e.CategoryIDs = orJSONList(categoryIDs)

@@ -12,6 +12,7 @@ import (
 	"go_wp/internal/module/admin/enums"
 	"go_wp/internal/module/admin/model"
 	"go_wp/pkg/casbin"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 )
 
@@ -609,6 +610,9 @@ func (s *Service) PermCreate(ctx context.Context, req *admindto.PermCreateReq) (
 	if err = s.pm.Create(ctx, entity); err != nil {
 		return nil, err
 	}
+	if ierr := s.pm.InvalidateEnabledAllCache(ctx); ierr != nil {
+		logger.Scene("admin").With("err", ierr).Warn("权限点创建后清理权限缓存失败")
+	}
 
 	return &admindto.PermCreateResp{ID: entity.ID}, nil
 }
@@ -662,6 +666,9 @@ func (s *Service) PermUpdate(ctx context.Context, req *admindto.PermUpdateReq) (
 	})
 	if err != nil {
 		return nil, err
+	}
+	if ierr := s.pm.InvalidateEnabledAllCache(ctx); ierr != nil {
+		logger.Scene("admin").With("err", ierr).Warn("权限点更新后清理权限缓存失败")
 	}
 	if reloadPolicy {
 		if err = casbin.ReloadPolicy(); err != nil {

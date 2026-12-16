@@ -2,6 +2,7 @@ package projectmodel
 
 import (
 	"context"
+	"errors"
 	json "go_wp/pkg/jsonx"
 	"strings"
 	"time"
@@ -151,4 +152,58 @@ func (m *Model) CountThemes(ctx context.Context, projectID string) (count int64,
 		return tx.Model(&ThemeEntity{}).Where("project_id = ?", projectID).Count(&count).Error
 	})
 	return count, err
+}
+
+// LocateThemeProjectID 按主题 id 反查所属工程（只读 project_id 投影，避免逐工程取整行设置）。
+func (m *Model) LocateThemeProjectID(ctx context.Context, id string, projectIDs []string) (string, error) {
+	if strings.TrimSpace(id) == "" {
+		return "", gorm.ErrRecordNotFound
+	}
+	for _, projectID := range projectIDs {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
+		if strings.TrimSpace(projectID) == "" {
+			continue
+		}
+		var found string
+		err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+			return tx.Model(&ThemeEntity{}).Select("project_id").
+				Where("id = ? AND project_id = ?", id, projectID).Take(&found).Error
+		})
+		if err == nil && found != "" {
+			return found, nil
+		}
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return "", err
+		}
+	}
+	return "", gorm.ErrRecordNotFound
+}
+
+// ListThemesByBlockIDInProjects 在候选工程范围内找出引用该块的主题（模型层完成逐工程作用域查询）。
+func (m *Model) ListThemesByBlockIDInProjects(ctx context.Context, blockID string, projectIDs []string) (list []ThemeEntity, err error) {
+	for _, projectID := range projectIDs {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		if strings.TrimSpace(projectID) == "" {
+			continue
+		}
+		var hit []ThemeEntity
+		if lerr := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+			return applyThemesByBlockID(tx.Model(&ThemeEntity{}).Where("project_id = ?", projectID), blockID).
+				Find(&hit).Error
+		}); lerr != nil {
+			return nil, lerr
+		}
+		list = append(list, hit...)
+	}
+	return list, nil
+}
+
+func applyThemesByBlockID(q *gorm.DB, blockID string) *gorm.DB {
+	return q.Where("settings->>'headerBlockId' = ? OR settings->>'footerBlockId' = ?"+
+		" OR EXISTS (SELECT 1 FROM jsonb_each_text(COALESCE(settings->'slots', '{}'::jsonb)) AS e(k, v) WHERE e.v = ?)",
+		blockID, blockID, blockID).Order("create_time ASC")
 }

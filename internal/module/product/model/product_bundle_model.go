@@ -78,6 +78,18 @@ func (m *Model) ProductTypesByNameTx(ctx context.Context, tx *gorm.DB, projectID
 	return out, nil
 }
 
+// HasBundleReferencesTx 一次判断这批商品是否被任何套装作为明细引用（批量删除护栏）。
+func (m *Model) HasBundleReferencesTx(ctx context.Context, tx *gorm.DB, projectID string, itemProductIDs []string) (bool, error) {
+	if tx == nil || len(itemProductIDs) == 0 {
+		return false, nil
+	}
+	var count int64
+	err := tx.WithContext(ctx).Model(&BundleItemEntity{}).
+		Where("project_id = ? AND item_product_id IN ?", projectID, itemProductIDs).
+		Limit(1).Count(&count).Error
+	return count > 0, err
+}
+
 // BundlesReferencingProductTx 返回引用了某商品作为明细的套装 id（删除护栏）。
 func (m *Model) BundlesReferencingProductTx(ctx context.Context, tx *gorm.DB, projectID, itemProductID string) (ids []string, err error) {
 	err = tx.WithContext(ctx).Model(&BundleItemEntity{}).

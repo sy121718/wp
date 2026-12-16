@@ -536,6 +536,7 @@ func (s *Service) StartDataRuleSnapshotAutoRefresh(ctx context.Context) func() {
 	if ctx == nil {
 		ctx = context.Background()
 	}
+	runCtx, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -543,18 +544,21 @@ func (s *Service) StartDataRuleSnapshotAutoRefresh(ctx context.Context) func() {
 		defer ticker.Stop()
 		for {
 			select {
-			case <-ctx.Done():
+			case <-runCtx.Done():
 				logger.Scene("admin").Info("数据权限快照定时刷新已停止")
 				return
 			case <-ticker.C:
 				if s.currentDataRuleSnapshot() == nil {
 					continue
 				}
-				s.reloadDataRuleSnapshot(ctx, "定时兜底刷新")
+				s.reloadDataRuleSnapshot(runCtx, "定时兜底刷新")
 			}
 		}
 	}()
-	return func() { <-done }
+	return func() {
+		cancel()
+		<-done
+	}
 }
 
 func (s *Service) reloadDataRuleSnapshot(ctx context.Context, trigger string) {

@@ -15,6 +15,7 @@ import (
 	adminmodel "go_wp/internal/module/admin/model"
 	"go_wp/pkg/casbin"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/web/bulkids"
 )
 
@@ -342,6 +343,9 @@ func (s *Service) PermDelete(ctx context.Context, req *admindto.PermDeleteReq) (
 	if err != nil {
 		return nil, err
 	}
+	if ierr := s.pm.InvalidateEnabledAllCache(ctx); ierr != nil {
+		logger.Scene("admin").With("err", ierr).Warn("权限点批量删除后清理权限缓存失败")
+	}
 	return &admindto.PermDeleteResp{DeletedCount: deleted}, nil
 }
 
@@ -361,12 +365,21 @@ func (s *Service) MenuDelete(ctx context.Context, req *admindto.MenuDeleteReq) e
 	var blocked []facing.BlockedItem
 
 	err := s.mm.Transaction(ctx, func(tx *gorm.DB) error {
+		entities, lerr := s.mm.LockByIDsTx(ctx, tx, ids)
+		if lerr != nil {
+			return lerr
+		}
+		byID := make(map[uint64]adminmodel.MenuEntity, len(entities))
+		for _, entity := range entities {
+			byID[entity.ID] = entity
+		}
+		childCounts, cerr := s.mm.CountByParentIDsTx(ctx, tx, ids)
+		if cerr != nil {
+			return cerr
+		}
 		for _, id := range ids {
-			entity, err := s.mm.GetByIDTx(ctx, tx, id)
-			if err != nil {
-				return err
-			}
-			if entity == nil {
+			entity, ok := byID[id]
+			if !ok {
 				blocked = append(blocked, facing.BlockedItem{
 					ID: fmt.Sprint(id), ReasonKey: adminenums.ErrMenuNotFound, Fallback: adminenums.ErrMenuNotFound,
 				})
@@ -379,11 +392,7 @@ func (s *Service) MenuDelete(ctx context.Context, req *admindto.MenuDeleteReq) e
 				})
 				continue
 			}
-			childCount, err := s.mm.CountByParentIDTx(ctx, tx, id)
-			if err != nil {
-				return err
-			}
-			if childCount > 0 {
+			if childCounts[id] > 0 {
 				blocked = append(blocked, facing.BlockedItem{
 					ID: fmt.Sprint(id), Name: entity.Title,
 					ReasonKey: adminenums.ErrMenuHasChildren, Fallback: adminenums.ErrMenuHasChildren,

@@ -381,6 +381,11 @@ func (s *Service) SyncOnce(ctx context.Context, projectID string, day time.Time)
 	if err != nil {
 		return err
 	}
+	return s.syncOnceWithSettings(ctx, projectID, settings, day)
+}
+
+// syncOnceWithSettings 用已读出的设置执行同步，批量任务复用行数据避免逐工程重复查配置。
+func (s *Service) syncOnceWithSettings(ctx context.Context, projectID string, settings *fxcontract.Settings, day time.Time) error {
 	if settings == nil || !settings.AutoSyncEnabled {
 		return nil
 	}
@@ -548,7 +553,7 @@ func (s *Service) SyncAllProjects(ctx context.Context, day time.Time) error {
 		if !r.AutoSyncEnabled {
 			continue
 		}
-		if serr := s.SyncOnce(ctx, r.ProjectID, day); serr != nil && firstErr == nil {
+		if serr := s.syncOnceWithSettings(ctx, r.ProjectID, toSettings(r), day); serr != nil && firstErr == nil {
 			firstErr = serr
 		}
 	}

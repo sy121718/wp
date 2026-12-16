@@ -103,12 +103,16 @@ func (s *Service) StartSideEffectWorker(ctx context.Context, interval time.Durat
 	if ctx == nil {
 		ctx = context.Background()
 	}
+	runCtx, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		s.runSideEffectLoop(ctx, interval)
+		s.runSideEffectLoop(runCtx, interval)
 	}()
-	return func() { <-done }
+	return func() {
+		cancel()
+		<-done
+	}
 }
 
 func (s *Service) runSideEffectLoop(ctx context.Context, interval time.Duration) {

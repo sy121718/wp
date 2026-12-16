@@ -36,7 +36,14 @@ func NotifyIndexNowAsync(baseURL, key string, paths []string) {
 	if len(urls) == 0 {
 		return
 	}
-	go pingIndexNow(host, key, baseURL, urls)
+	go func() {
+		defer func() {
+			if recovered := recover(); recovered != nil {
+				logger.Scene("seo").With("panic", recovered).Error(nil, "IndexNow ping 协程发生 panic，已忽略")
+			}
+		}()
+		pingIndexNow(host, key, baseURL, urls)
+	}()
 }
 
 func pingIndexNow(host, key, baseURL string, urls []string) {

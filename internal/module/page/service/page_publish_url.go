@@ -23,6 +23,30 @@ import (
 	"time"
 )
 
+// updateDraftURLOnly 处理尚未发布的页面：只迁移草稿路径与保留路由，不触碰访问面。
+func (s *Service) updateDraftURLOnly(ctx context.Context, page *pagemodel.PageEntity,
+	oldPath, newPath, lang string, routeLangs []string, publishedPath string) (*pagedto.PublishResp, error) {
+	now := time.Now().UTC()
+	if err := s.model.TransactionScoped(ctx, page.ProjectID, func(tx *gorm.DB) error {
+		if merr := s.model.MoveDraftPathTx(ctx, tx, page.ProjectID, page.ID, newPath, now); merr != nil {
+			return merr
+		}
+		return s.renameReservedAllLangsTx(ctx, tx, renameReservedInput{
+			ProjectID: page.ProjectID, PageID: page.ID,
+			OldLogical: oldPath, NewLogical: newPath, TargetLang: lang, Langs: routeLangs,
+		})
+	}); err != nil {
+		logger.Scene("page").With("pageId", page.ID).Error(err, "纯草稿路径迁移失败")
+		return nil, err
+	}
+	logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).With("newPath", newPath).
+		Info("纯草稿 URL 修改完成（仅迁移路径与保留路由）")
+	return &pagedto.PublishResp{
+		PageID: page.ID, Status: publish.StateDraft, DraftPath: newPath,
+		PublishedAt: now.Format(time.RFC3339),
+	}, nil
+}
+
 func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res *pagedto.PublishResp, err error) {
 	if req == nil || strings.TrimSpace(req.ID) == "" {
 		return nil, ErrInvalidParam
@@ -109,25 +133,7 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 	hasPublished := page.ActiveArtifactID != nil && strings.TrimSpace(*page.ActiveArtifactID) != ""
 
 	if !hasPublished {
-		now := time.Now().UTC()
-		if err = s.model.TransactionScoped(ctx, page.ProjectID, func(tx *gorm.DB) error {
-			if merr := s.model.MoveDraftPathTx(ctx, tx, page.ProjectID, page.ID, newPath, now); merr != nil {
-				return merr
-			}
-			return s.renameReservedAllLangsTx(ctx, tx, renameReservedInput{
-				ProjectID: page.ProjectID, PageID: page.ID,
-				OldLogical: oldPath, NewLogical: newPath, TargetLang: lang, Langs: routeLangs,
-			})
-		}); err != nil {
-			logger.Scene("page").With("pageId", page.ID).Error(err, "纯草稿路径迁移失败")
-			return nil, err
-		}
-		logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).With("newPath", newPath).
-			Info("纯草稿 URL 修改完成（仅迁移路径与保留路由）")
-		return &pagedto.PublishResp{
-			PageID: page.ID, Status: publish.StateDraft, DraftPath: newPath,
-			PublishedAt: now.Format(time.RFC3339),
-		}, nil
+		return s.updateDraftURLOnly(ctx, page, oldPath, newPath, lang, routeLangs, publishedPath)
 	}
 
 	srcDoc := page.DraftDocument

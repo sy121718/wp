@@ -15,6 +15,10 @@ import (
 var noRLSPolicyTables = map[string]string{
 	"build_jobs":            "构建任务队列：Claim / ReclaimStale 按状态跨工程领取（worker 服务全站队列）",
 	"product_outbox_events": "商品事件发件箱队列：消费者按状态跨工程领取（迁移 309 的注释已声明不装策略）",
+	// ai_access_token 是平台级访问令牌表：鉴权按全局 token_hash 定位行后再按行上的可选 scope/用户权限判定，
+	// 不在进入任一工程作用域之前使用；project_id 是 varchar(64) 的可选绑定范围（允许为空），不是租户归属列，
+	// 无法套用 uuid 工程策略。因此登记为豁免并说明理由，不把令牌表放进工程 RLS。
+	"ai_access_token": "平台级访问令牌：按全局 token_hash 鉴权，project_id 为可选绑定范围（varchar）而非租户归属列",
 }
 
 func TestProjectIDTablesHaveRLSPolicy(t *testing.T) {
