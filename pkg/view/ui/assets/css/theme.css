@@ -2718,6 +2718,21 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
 /* 只留 .ai-fab-note：.ai-fab-empty / .ai-fab-views 是旧结果片段的类名，
    现在空态与图表由 .ai-turn* 与 ui_blocks 自己表达。 */
 .ai-fab-note { color: var(--sky-c-text-mute); font-size: 13px; }
+.ai-fab-cards { display: flex; flex-direction: column; gap: var(--sp-sm); margin-top: var(--sp-sm); }
+.ai-action-card, .ai-preview-card {
+    border: 1px solid var(--sky-c-border);
+    border-radius: var(--r-sm);
+    padding: var(--sp-sm) var(--sp-md);
+    background: var(--sky-c-surface);
+    font-size: 13px;
+}
+.ai-action-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-sm); margin-bottom: 4px; flex-wrap: wrap; }
+.ai-action-count { color: var(--sky-c-text-mute); font-size: 12px; }
+.ai-action-summary { margin: 4px 0; }
+.ai-action-warnings { margin: 4px 0; padding-left: 18px; color: var(--sky-c-danger); font-size: 12px; }
+.ai-action-btns { display: flex; gap: var(--sp-sm); margin-top: var(--sp-sm); flex-wrap: wrap; }
+.ai-action-status { margin: 6px 0 0; font-size: 12px; color: var(--sky-c-text-mute); }
+.ai-action-status.is-error { color: var(--sky-c-danger); }
 
 .ai-fab-form {
     display: flex;

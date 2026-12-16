@@ -22,15 +22,25 @@
         uri: string;
     }
 
-    // 一轮问答要写入正文的三个节点。
+    // 一轮问答要写入正文的节点（cards 独立容器避免被 done 的 answer.textContent 覆盖）。
     interface FabTurn {
         answer: HTMLElement;
         think: HTMLElement;
         thinkBody: HTMLElement;
+        cards: HTMLElement;
     }
 
     // 一轮流式答复里服务端下发的增量：kind 决定写到哪里。
-    type FabChunk = Required<import('./application-json.generated.d.ts').FabStreamChunk>;
+    type ActionConfirmCard = import('./application-json.generated.d.ts').ActionConfirmCardResp;
+    type PreviewCard = import('./application-json.generated.d.ts').PreviewCardResp;
+    interface FabChunk {
+        kind: string;
+        text: string;
+        answer: string;
+        note: string;
+        actionConfirm?: ActionConfirmCard;
+        preview?: PreviewCard;
+    }
     type FabHistoryItem = import('./browser-contracts.generated.d.ts').DialogueTurn;
     type FabHistory = import('./browser-contracts.generated.d.ts').FabHistoryResp;
 
@@ -246,9 +256,13 @@
         answer.className = 'ai-turn-answer';
         turn.appendChild(answer);
 
+        var cards = document.createElement('div');
+        cards.className = 'ai-fab-cards';
+        turn.appendChild(cards);
+
         turns.appendChild(turn);
         setState(root, '');
-        return { answer: answer, think: think, thinkBody: thinkBody };
+        return { answer: answer, think: think, thinkBody: thinkBody, cards: cards };
     }
 
     // appendTurn 往面板里补一轮完整对话（用于历史回填：历史是「一条提问、
@@ -381,6 +395,190 @@
         return typeof value === 'string' ? value : '';
     }
 
+    function actionConfirmOf(value: unknown): ActionConfirmCard | undefined {
+        if (!value || typeof value !== 'object') { return undefined; }
+        var r = value as Record<string, unknown>;
+        var actionId = strOf(r['actionId']);
+        if (!actionId) { return undefined; }
+        var rawWarnings = r['warnings'];
+        var warnings: Array<string> | undefined;
+        if (Array.isArray(rawWarnings)) {
+            warnings = rawWarnings.map(strOf).filter(function (s) { return s !== ''; });
+        }
+        var countRaw = r['wouldAffectCount'];
+        var count = typeof countRaw === 'number' && isFinite(countRaw) ? countRaw : 1;
+        return {
+            actionId: actionId,
+            method: strOf(r['method']) || 'POST',
+            path: strOf(r['path']),
+            summary: strOf(r['summary']),
+            wouldAffectCount: count,
+            warnings: warnings,
+            diffPreview: r['diffPreview'],
+            previewUrl: strOf(r['previewUrl']) || undefined,
+            expiresAt: strOf(r['expiresAt']) || undefined,
+        };
+    }
+
+    function previewCardOf(value: unknown): PreviewCard | undefined {
+        if (!value || typeof value !== 'object') { return undefined; }
+        var r = value as Record<string, unknown>;
+        var previewUrl = strOf(r['previewUrl']);
+        if (!previewUrl) { return undefined; }
+        return {
+            title: strOf(r['title']) || undefined,
+            previewUrl: previewUrl,
+            summary: strOf(r['summary']) || undefined,
+        };
+    }
+
+    function isSafeRelativeURL(raw: string): boolean {
+        return raw.length > 0 && raw.charAt(0) === '/' && raw.indexOf('//') !== 0;
+    }
+
+    function submitPendingAction(
+        actionId: string,
+        verb: 'confirm' | 'cancel',
+        confirmBtn: HTMLButtonElement,
+        cancelBtn: HTMLButtonElement,
+        statusEl: HTMLElement
+    ): void {
+        confirmBtn.disabled = true;
+        cancelBtn.disabled = true;
+        statusEl.textContent = verb === 'confirm' ? '执行中…' : '正在取消…';
+        var url = '/admin/ai/actions/' + encodeURIComponent(actionId) + '/' + verb;
+        global.fetch(url, {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'X-CSRF-Token': csrfToken(),
+            },
+        })
+            .then(function (resp) {
+                return resp.json().then(
+                    function (body: WPHTTP<{ status?: string; statusCode?: number }> | null) { return { ok: resp.ok, code: resp.status, body: body }; },
+                    function () { return { ok: resp.ok, code: resp.status, body: null }; }
+                );
+            })
+            .then(function (res) {
+                var data = res.body && res.body.data ? res.body.data : null;
+                if (res.ok && data && data.status === 'executed') {
+                    statusEl.textContent = '已执行完成（HTTP ' + String(data.statusCode || 200) + '）';
+                    statusEl.className = 'ai-action-status is-done';
+                    return;
+                }
+                if (res.ok && data && data.status === 'cancelled') {
+                    statusEl.textContent = '已取消操作';
+                    statusEl.className = 'ai-action-status is-cancelled';
+                    return;
+                }
+                var msg = (res.body && typeof res.body.message === 'string' && res.body.message) ? res.body.message : ('请求失败（HTTP ' + String(res.code) + '）');
+                statusEl.textContent = msg;
+                statusEl.className = 'ai-action-status is-error';
+            })
+            .catch(function () {
+                statusEl.textContent = '网络异常，请重试';
+                statusEl.className = 'ai-action-status is-error';
+                confirmBtn.disabled = false;
+                cancelBtn.disabled = false;
+            });
+    }
+
+    function renderActionConfirmCard(container: HTMLElement, card: ActionConfirmCard): void {
+        var box = document.createElement('div');
+        box.className = 'ai-action-card';
+        box.setAttribute('data-action-id', card.actionId);
+
+        var head = document.createElement('div');
+        head.className = 'ai-action-head';
+        var code = document.createElement('code');
+        code.textContent = card.method + ' ' + card.path;
+        head.appendChild(code);
+        if (card.wouldAffectCount > 0) {
+            var countBadge = document.createElement('span');
+            countBadge.className = 'ai-action-count';
+            countBadge.textContent = '影响 ' + String(card.wouldAffectCount) + ' 项';
+            head.appendChild(countBadge);
+        }
+        box.appendChild(head);
+
+        if (card.summary) {
+            var summary = document.createElement('p');
+            summary.className = 'ai-action-summary';
+            summary.textContent = card.summary;
+            box.appendChild(summary);
+        }
+
+        if (card.warnings && card.warnings.length > 0) {
+            var ul = document.createElement('ul');
+            ul.className = 'ai-action-warnings';
+            card.warnings.forEach(function (w) {
+                var li = document.createElement('li');
+                li.textContent = w;
+                ul.appendChild(li);
+            });
+            box.appendChild(ul);
+        }
+
+        var statusEl = document.createElement('p');
+        statusEl.className = 'ai-action-status';
+
+        var btns = document.createElement('div');
+        btns.className = 'ai-action-btns';
+        var confirmBtn = document.createElement('button');
+        confirmBtn.type = 'button';
+        confirmBtn.className = 'btn btn-sm btn-primary';
+        confirmBtn.textContent = '确认执行';
+
+        var cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn btn-sm';
+        cancelBtn.textContent = '取消';
+
+        confirmBtn.addEventListener('click', function () {
+            submitPendingAction(card.actionId, 'confirm', confirmBtn, cancelBtn, statusEl);
+        });
+        cancelBtn.addEventListener('click', function () {
+            submitPendingAction(card.actionId, 'cancel', confirmBtn, cancelBtn, statusEl);
+        });
+        btns.appendChild(confirmBtn);
+        btns.appendChild(cancelBtn);
+
+        if (card.previewUrl && isSafeRelativeURL(card.previewUrl)) {
+            var link = document.createElement('a');
+            link.className = 'btn btn-sm btn-ghost';
+            link.href = card.previewUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = '预览工作台';
+            btns.appendChild(link);
+        }
+
+        box.appendChild(btns);
+        box.appendChild(statusEl);
+        container.appendChild(box);
+    }
+
+    function renderPreviewCard(container: HTMLElement, card: PreviewCard): void {
+        if (!isSafeRelativeURL(card.previewUrl)) { return; }
+        var box = document.createElement('div');
+        box.className = 'ai-preview-card';
+        if (card.summary || card.title) {
+            var p = document.createElement('p');
+            p.className = 'ai-action-summary';
+            p.textContent = card.summary || card.title || '';
+            box.appendChild(p);
+        }
+        var link = document.createElement('a');
+        link.className = 'btn btn-sm btn-ghost';
+        link.href = card.previewUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = '打开预览';
+        box.appendChild(link);
+        container.appendChild(box);
+    }
+
     /** 把一条 SSE data 收窄成增量形状；不是对象时返回 null。 */
     function chunkOf(value: unknown): FabChunk | null {
         if (!value || typeof value !== 'object') { return null; }
@@ -390,6 +588,8 @@
             text: strOf(record['text']),
             answer: strOf(record['answer']),
             note: strOf(record['note']),
+            actionConfirm: actionConfirmOf(record['actionConfirm']),
+            preview: previewCardOf(record['preview']),
         };
     }
 
@@ -427,6 +627,17 @@
             // 工具进展是状态行，不是回答内容：写进回答区会与正文混在一起，
             // 而且收尾时要清掉（它描述的是过程，不是结论）。
             setState(root, chunk.text);
+            break;
+        case 'action_confirm':
+            setState(root, '');
+            if (chunk.actionConfirm && cur.cards) {
+                renderActionConfirmCard(cur.cards, chunk.actionConfirm);
+            }
+            break;
+        case 'preview':
+            if (chunk.preview && cur.cards) {
+                renderPreviewCard(cur.cards, chunk.preview);
+            }
             break;
         case 'error':
             setState(root, '');

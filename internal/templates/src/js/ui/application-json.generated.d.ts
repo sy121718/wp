@@ -40,6 +40,8 @@ export interface FabStreamChunk {
     text?: string;
     answer?: string;
     note?: string;
+    actionConfirm?: ActionConfirmCardResp;
+    preview?: PreviewCardResp;
 }
 
 export interface SaveAutomationReq {
@@ -272,6 +274,24 @@ export interface AutomationNodeType {
 export interface AutomationTemplateOption {
     key: string;
     name: string;
+}
+
+export interface ActionConfirmCardResp {
+    actionId: string;
+    method: string;
+    path: string;
+    summary: string;
+    wouldAffectCount: number;
+    warnings?: Array<string>;
+    diffPreview?: unknown;
+    previewUrl?: string;
+    expiresAt?: string;
+}
+
+export interface PreviewCardResp {
+    title?: string;
+    previewUrl: string;
+    summary?: string;
 }
 
 export interface AutomationPosition {

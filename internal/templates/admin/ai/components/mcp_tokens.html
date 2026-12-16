@@ -16,7 +16,7 @@
             {* 隐藏只影响当前视图（加 ?hideRevoked=1 重取），清理是真的删行 ——
                两件事分开放，免得「我不想看见」变成「我删了」。 *}
             <button type="button" class="btn btn-sm btn-ghost"
-                    hx-get="{{ if isset(.PanelURL) }}{{ safeURL(.PanelURL) }}{{else}}/admin/ai/mcp{{end}}{{if isset(.HideRevoked)}}{{if .HideRevoked}}?hideRevoked=0{{else}}?hideRevoked=1{{end}}{{else}}?hideRevoked=1{{end}}"
+                    hx-get="{{ if isset(.PanelURL) }}{{ safeURL(.PanelURL) }}{{else}}/admin/ai/tokens{{end}}{{if isset(.HideRevoked)}}{{if .HideRevoked}}?hideRevoked=0{{else}}?hideRevoked=1{{end}}{{else}}?hideRevoked=1{{end}}"
                     hx-target="#mcp-token-panel" hx-swap="outerHTML" hx-sync="this:drop">
                 {{if isset(.HideRevoked)}}{{if .HideRevoked}}{{t("aiTokShowRev", "显示已撤销")}}{{else}}{{t("aiTokHideRev", "隐藏已撤销")}}{{end}}{{else}}{{t("aiTokHideRev", "隐藏已撤销")}}{{end}}
             </button>
