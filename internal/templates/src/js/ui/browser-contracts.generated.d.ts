@@ -300,6 +300,7 @@ export interface InstanceResp {
     urlPath: string;
     templateId: string;
     renderMode?: string;
+    draftVersion: number;
     sourceTemplateVersionId?: string;
     status: string;
     stale: boolean;

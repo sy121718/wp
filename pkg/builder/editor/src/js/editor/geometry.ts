@@ -23,6 +23,8 @@ export interface Limits {
 }
 export type Responsive = Partial<Record<Device, string>>;
 export const devices: Device[] = ["desktop", "tablet", "mobile"];
+/** 与后端 pkg/builder.MaxNodeDepth 同一个上限（含节点自身）。 */
+export const MAX_NEST_DEPTH = 10;
 /** 命中值与来源端：source 为空串表示该端没有可继承的值。 */
 export interface EffectiveValue {
   value: string;

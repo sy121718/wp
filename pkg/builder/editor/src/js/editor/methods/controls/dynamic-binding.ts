@@ -417,20 +417,28 @@ export function attachDynamicBindings(ctx: ControlContext): void {
         }
 
         var openPop: HTMLElement | null = null;
+        var onDocDown: ((ev: Event) => void) | null = null;
+        var onDocKey: ((ev: KeyboardEvent) => void) | null = null;
+        var closePop = function () {
+            if (openPop) { openPop.remove(); openPop = null; }
+            if (onDocDown) { document.removeEventListener("pointerdown", onDocDown, true); onDocDown = null; }
+            if (onDocKey) { document.removeEventListener("keydown", onDocKey, true); onDocKey = null; }
+        };
         btn.addEventListener('click', function () {
             if (ctx.node.locked) return;
-            if (openPop) {
-                openPop.remove();
-                openPop = null;
-                return;
-            }
-            openPop = buildPopover(ctx, ctl, current, function () {
-                if (openPop) {
-                    openPop.remove();
-                    openPop = null;
-                }
-            });
+            if (openPop) { closePop(); return; }
+            openPop = buildPopover(ctx, ctl, current, closePop);
             head.after(openPop);
+            onDocDown = function (ev: Event) {
+                var target = ev.target as Node | null;
+                if (openPop && target && (openPop.contains(target) || btn.contains(target))) return;
+                closePop();
+            };
+            onDocKey = function (ev: KeyboardEvent) {
+                if (ev.key === "Escape") { ev.preventDefault(); closePop(); btn.focus(); }
+            };
+            document.addEventListener("pointerdown", onDocDown, true);
+            document.addEventListener("keydown", onDocKey, true);
         });
     });
 }

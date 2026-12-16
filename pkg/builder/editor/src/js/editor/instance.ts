@@ -43,7 +43,12 @@ export type DropPlacement = 'before' | 'after' | 'inside';
 /** 节点选中选项：画布内直接点击/双击/右键传 scroll: false，避免编辑现场跳动。 */
 export interface SelectOptions {
     scroll?: boolean;
+    /** Ctrl/Shift 点击：在当前多选集合上增删，而不是替换。 */
+    additive?: boolean;
 }
+
+/** 多选批量对齐方向。 */
+export type BatchAlign = 'left' | 'center' | 'right' | 'top' | 'bottom';
 
 /** 剪贴板内容：节点子树快照。 */
 export type Clipboard = ComponentNode[] | null;
@@ -82,13 +87,15 @@ export interface EditorInstance {
     saveState: SaveState;
 
     selectedId: string;
+    /** 多选集合；selectedId 仍保持为最后操作的主选节点。 */
+    selectedIds: string[];
     selectedSlot: string | null;
     notice: string;
     clipboard: Clipboard;
     styleClipboard: StyleClipboard;
 
-    undoStack: string[];
-    redoStack: string[];
+    undoStack: import('./history-patch.ts').HistoryStep[];
+    redoStack: import('./history-patch.ts').HistoryStep[];
 
     /** 编辑器自己的实时元数据（主题设置等会被面板就地更新）。 */
     meta: EditorMeta;
@@ -170,6 +177,11 @@ export interface EditorInstance {
     pasteStyle(): void;
     duplicate(): void;
     deleteSelected(): void;
+    batchAlignSelection(mode: BatchAlign): void;
+    batchDistributeSelection(axis: 'x' | 'y'): void;
+    batchToggleSelectionHidden(): void;
+    batchToggleSelectionLocked(): void;
+    groupSelection(): void;
 
     // ---------------- 节点查找与移动（methods/nodes） ----------------
     walk(list: ComponentNode[], fn: (node: ComponentNode, parent: ComponentNode | null) => void, parent?: ComponentNode | null): void;
@@ -184,7 +196,10 @@ export interface EditorInstance {
     moveNode(sourceID: string, targetID: string, placement: DropPlacement): void;
     showNodeMenu(x: number, y: number, node: ComponentNode): void;
     moveNodeOrder(id: string, dir: number): void;
+    normalizeSelection(): string[];
     select(id: string, options?: SelectOptions): void;
+    selectMany(ids: string[], primaryId?: string): void;
+    exitMultiSelection(): boolean;
     selectSlotFrame(frame: Element): void;
 
     // ---------------- 结构树（methods/tree） ----------------

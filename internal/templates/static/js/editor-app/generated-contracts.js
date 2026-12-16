@@ -996,7 +996,6 @@ export const paletteSpec = {
             "defaultProps": {
                 "columns": 3,
                 "emptyMode": "text",
-                "emptyText": "暂无内容",
                 "limit": 6
             }
         },
@@ -1521,6 +1520,20 @@ export const paletteSpec = {
                 "speed": 12
             }
         },
+        "core.miniCart": {
+            "type": "core.miniCart",
+            "displayName": "Mini-Cart 侧滑抽屉",
+            "hint": "加购后自动滑出的迷你购物车，展示小计与去结算入口",
+            "category": "commerce",
+            "icon": "shopping-cart",
+            "defaultProps": {
+                "checkoutUrl": "/checkout",
+                "drawerSide": "right",
+                "icon": "shopping-cart",
+                "label": "购物车",
+                "showCount": true
+            }
+        },
         "core.multicard": {
             "type": "core.multicard",
             "displayName": "多选卡片",
@@ -1592,8 +1605,7 @@ export const paletteSpec = {
             "category": "basic",
             "defaultProps": {
                 "pageSize": 10,
-                "showTitle": true,
-                "title": "我的订单"
+                "showTitle": true
             }
         },
         "core.postNav": {
@@ -2004,6 +2016,16 @@ export const paletteSpec = {
                 },
                 "showArrows": true,
                 "showDots": true
+            }
+        },
+        "core.slot": {
+            "type": "core.slot",
+            "displayName": "插槽",
+            "hint": "全局块子插槽占位",
+            "category": "layout",
+            "icon": "layout",
+            "defaultProps": {
+                "name": "default"
             }
         },
         "core.social_buttons": {

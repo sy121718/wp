@@ -95,8 +95,8 @@ func TestCSSClassesDefinedButUnused(t *testing.T) {
 		t.Errorf("cssUnusedAllowed 里的 %q 已经不再命中未使用集合（类已被定义处删除，或已经有人用了）：清单必须同步收缩", cls)
 	}
 
-	if len(facts.goClasses) < 10 {
-		t.Fatalf("Go 侧只扫到 %d 个 class 字面量（预期 ≥10）：扫描口径或路径可能已失效", len(facts.goClasses))
+	if len(facts.goClasses) < 5 {
+		t.Fatalf("Go 侧只扫到 %d 个 class 字面量（预期 ≥5，W3-01 已把组件 HTML 迁回模板）：扫描口径或路径可能已失效", len(facts.goClasses))
 	}
 	var goUndefined []string
 	for cls := range facts.goClasses {
@@ -551,7 +551,7 @@ func collectCSSAuditFacts(t *testing.T) cssAuditFacts {
 		}
 	}
 
-	goRoots := []string{filepath.Join("..", "..", "internal"), filepath.Join("..", "..", "pkg", "builder", "editor")}
+	goRoots := []string{filepath.Join("..", "..", "internal"), filepath.Join("..", "..", "pkg", "builder", "editor"), filepath.Join("..", "..", "pkg", "builder", "components")}
 	var goFiles []string
 	for _, root := range goRoots {
 		goFiles = append(goFiles, walkFiles(t, root, func(p string) bool {
@@ -861,13 +861,13 @@ var cssUndefinedAllowed = map[string]string{
 }
 
 var cssUnusedAllowed = map[string]string{
-	"gap-sm":              "构建器基座的工具类对照：pkg/builder 的基座清单测试要求它存在且不触发 ui.css 注入；不在后台模板里使用是设计如此",
-	"mt-lg":               "构建器基座的工具类对照：pkg/builder 的基座清单测试要求它存在且不触发 ui.css 注入；不在后台模板里使用是设计如此",
-	"sky-image-missing":   "站点产物侧：workbench.css:536 注释「媒体缺失占位（媒体库已删除时渲染，不阻塞编译）」—— 消费者是构建期产出的占位片段，本仓模板/JS 静态扫不到是正常的（同族实例见 internal/builder/components/socialbuttons/socialbuttons.jet 渲染的 .sky-social-fallback），**不是死样式，勿删**",
-	"sky-social-fallback": "站点产物侧：由构建期组件 internal/builder/components/socialbuttons/socialbuttons.jet:1 渲染（`<span class=\"sky-social-fallback\">`），消费者在前台产物里，本仓模板/JS 零命中是正常的，**不是死样式，勿删**",
-	"sky-video-missing":   "站点产物侧：workbench.css:536 注释「媒体缺失占位（媒体库已删除时渲染，不阻塞编译）」—— 消费者是构建期产出的占位片段，本仓模板/JS 静态扫不到是正常的，**不是死样式，勿删**",
+	"gap-sm":                "构建器基座的工具类对照：pkg/builder 的基座清单测试要求它存在且不触发 ui.css 注入；不在后台模板里使用是设计如此",
+	"mt-lg":                 "构建器基座的工具类对照：pkg/builder 的基座清单测试要求它存在且不触发 ui.css 注入；不在后台模板里使用是设计如此",
+	"sky-image-missing":     "站点产物侧：workbench.css:536 注释「媒体缺失占位（媒体库已删除时渲染，不阻塞编译）」—— 消费者是构建期产出的占位片段，本仓模板/JS 静态扫不到是正常的（同族实例见 internal/builder/components/socialbuttons/socialbuttons.jet 渲染的 .sky-social-fallback），**不是死样式，勿删**",
+	"sky-social-fallback":   "站点产物侧：由构建期组件 internal/builder/components/socialbuttons/socialbuttons.jet:1 渲染（`<span class=\"sky-social-fallback\">`），消费者在前台产物里，本仓模板/JS 零命中是正常的，**不是死样式，勿删**",
+	"sky-video-missing":     "站点产物侧：workbench.css:536 注释「媒体缺失占位（媒体库已删除时渲染，不阻塞编译）」—— 消费者是构建期产出的占位片段，本仓模板/JS 静态扫不到是正常的，**不是死样式，勿删**",
 	"ui-skeleton-block--sm": "公共骨架部件：由 pkg/view/ui/templates/admin/partials/skeleton.html:14 `ui-skeleton-block--{{height}}` 动态拼接，消费者模板位于 pkg/view/ui/ 公共库内",
 	"ui-skeleton-block--md": "公共骨架部件：由 pkg/view/ui/templates/admin/partials/skeleton.html:14 `ui-skeleton-block--{{height}}` 动态拼接，消费者模板位于 pkg/view/ui/ 公共库内",
 	"ui-skeleton-block--lg": "公共骨架部件：由 pkg/view/ui/templates/admin/partials/skeleton.html:14 `ui-skeleton-block--{{height}}` 动态拼接，消费者模板位于 pkg/view/ui/ 公共库内",
-	"subnav-overview":     "二级栏「总览」入口样式：设计稿 public/mockup/sidebar-menu.html 使用；应用侧模板（admin/partials/nav-nodes.html）当前不渲染该入口，此前扫描文本里唯一出现是 admin.ts 的 closest 选择器，随换页过渡移除后暴露。属设计先行样式，待总览入口落地或样式统一清理时收口。",
+	"subnav-overview":       "二级栏「总览」入口样式：设计稿 public/mockup/sidebar-menu.html 使用；应用侧模板（admin/partials/nav-nodes.html）当前不渲染该入口，此前扫描文本里唯一出现是 admin.ts 的 closest 选择器，随换页过渡移除后暴露。属设计先行样式，待总览入口落地或样式统一清理时收口。",
 }

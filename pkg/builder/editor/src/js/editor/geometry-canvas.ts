@@ -1,11 +1,12 @@
 import {
   chromePlacement,
   framePoint,
-  handlePosition,
 } from "./geometry-chrome.js";
 import { flowHeight } from "./geometry-flow.js";
 import { visibleOverflow } from "./geometry-visibility.js";
-import { geometryEpoch, invalidateGeometry } from "./geometry-epoch.js";
+import { invalidateGeometry } from "./geometry-epoch.js";
+import { provisional, presentGeometry } from "./geometry-present.js";
+export { presentGeometry };
 import {
   fitGeometry,
   commitGeometryEdit,
@@ -17,22 +18,21 @@ import type { EditorDocument, ComponentNode } from "./contracts.ts";
 import {
   effective,
   override,
-  resize,
-  snapResize,
-  solveGeometry,
-  length,
   round,
   toLocal,
 } from "./geometry.js";
 import type { Rect, Point, Handle, Guide, Limits } from "./geometry.ts";
 import { commitGeometry, prepareGeometry } from "./geometry-transaction.js";
-import { alignKeyOf } from "./catalog.js";
+import { createHandleLayer } from "./geometry-handles.js";
+import { buildSnapTargets } from "./geometry-snap.js";
+import { solveDragRect, geometryCommitValues } from "./geometry-resize.js";
+import { mountBatchToolbar } from "./geometry-batch.js";
+import { createMarquee } from "./geometry-marquee.js";
 interface Controller {
   cancel(): void;
   refresh(): void;
   destroy(): void;
 }
-const provisional = new WeakMap<HTMLElement, string | null>();
 const controllers = new WeakMap<object, Controller>();
 const OP_LOG_KEY = "go_wp:oplog:v1";
 interface OpLogEntry {
@@ -206,6 +206,19 @@ export function installGeometry(
     mode = true,
     gridStep = 10,
     raf = 0;
+  let moveRaf = 0;
+  let pendingMove: PointerEvent | null = null;
+  let lastMoveEvent: PointerEvent | null = null;
+  let lastPointer: Point | null = null;
+  let autoScrollRaf = 0;
+  let marquee: {
+    id: number;
+    capture: HTMLElement;
+    start: Point;
+    abort: AbortController;
+    moved: boolean;
+  } | null = null;
+  let marqueeCtl: ReturnType<typeof createMarquee> | null = null;
   let suppressClick = false;
   let safeKey = "";
   let safeLocked = false;
@@ -223,6 +236,7 @@ export function installGeometry(
     screenStart: Rect;
     current: Rect;
     pointer: Point;
+    startScroll: Point;
     style: string | null;
     parentStyle: string | null;
     limits: Limits;
@@ -526,18 +540,16 @@ export function installGeometry(
       changes["props.advanced." + k] = override(advanced[k], self.device, "");
     void commitGeometryEdit(self, n, changes);
   });
-  const handles: Handle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
-  for (const h of handles) {
-    const handle = doc.createElement("button");
-    handle.type = "button";
-    handle.dataset.wbGeometryHandle = h;
-    handle.setAttribute("aria-label", "缩放 " + h);
-    handle.style.cssText =
-      "position:absolute;width:10px;height:10px;padding:0;border:1px solid #2384ff;background:white;pointer-events:auto;touch-action:none;";
-    handle.style.cursor = h + "-resize";
-    handle.style.zIndex = h.length === 2 ? "2" : "1";
-    handle.addEventListener("pointerdown", (e) => begin(e, h), { signal });
-    overlay.append(handle);
+  const handleLayer = createHandleLayer(
+    doc,
+    overlay,
+    (e, h) => begin(e, h),
+    signal,
+  );
+  try {
+    handleLayer.setCoarse(win.matchMedia("(pointer: coarse)").matches);
+  } catch {
+    /* 无媒体查询环境按鼠标热区 */
   }
   move.addEventListener("pointerdown", (e) => begin(e, "move"), { signal });
   const rulerX = outer.createElement("div"),
@@ -898,12 +910,29 @@ export function installGeometry(
       { signal: dragAbort.signal },
     );
   }
+  let elementMap = new Map<string, HTMLElement>();
+  let elementList: HTMLElement[] = [];
+  let elementDirty = true;
+  function rebuildElements(): void {
+    elementMap = new Map();
+    elementList = Array.from(doc.querySelectorAll<HTMLElement>("[data-sky-id]"));
+    for (const el of elementList) {
+      const id = el.dataset.skyId || "";
+      if (id) elementMap.set(id, el);
+    }
+    elementDirty = false;
+  }
+  function cachedElements(): HTMLElement[] {
+    if (elementDirty) rebuildElements();
+    return elementList;
+  }
   function findElement(id: string): HTMLElement | null {
-    return (
-      Array.from(doc!.querySelectorAll<HTMLElement>("[data-sky-id]")).find(
-        (el) => el.dataset.skyId === id,
-      ) || null
-    );
+    if (!id) return null;
+    if (elementDirty) rebuildElements();
+    const cached = elementMap.get(id);
+    if (cached && cached.isConnected) return cached;
+    rebuildElements();
+    return elementMap.get(id) || null;
   }
   function toolbarViewport(): Rect | null {
     const viewport = box(frame);
@@ -980,6 +1009,7 @@ export function installGeometry(
       occluded = !available;
     if (occluded) cancel();
     renderRulers();
+    batchToolbar.update();
     if (active) {
       if (
         self.doc !== active.model ||
@@ -1023,21 +1053,7 @@ export function installGeometry(
     overlay.style.top = r.y + "px";
     overlay.style.width = r.width + "px";
     overlay.style.height = r.height + "px";
-    for (const handle of overlay.querySelectorAll<HTMLElement>(
-      "[data-wb-geometry-handle]",
-    )) {
-      const p = handlePosition(
-        handle.dataset.wbGeometryHandle || "",
-        r.width,
-        r.height,
-      );
-      const extra = Math.max(0, 8 - p.size),
-        h = handle.dataset.wbGeometryHandle || "";
-      handle.style.left = p.x - (h.includes("w") ? extra : 0) + "px";
-      handle.style.top = p.y - (h.includes("n") ? extra : 0) + "px";
-      handle.style.width = Math.max(8, p.size) + "px";
-      handle.style.height = Math.max(8, p.size) + "px";
-    }
+    handleLayer.update(r);
     owner.textContent = n!.name || n!.type.replace("core.", "");
     bar.style.maxWidth = Math.max(100, frame.clientWidth) + "px";
     const f = box(frame),
@@ -1118,6 +1134,13 @@ export function installGeometry(
     renderGuides();
   }
   function cancel(keep = false): void {
+    stopAutoScroll();
+    if (moveRaf) cancelAnimationFrame(moveRaf);
+    moveRaf = 0;
+    pendingMove = null;
+    lastMoveEvent = null;
+    lastPointer = null;
+    if (marqueeCtl) marqueeCtl.cancel();
     if (cancelGuide) {
       const stop = cancelGuide;
       cancelGuide = null;
@@ -1222,37 +1245,18 @@ export function installGeometry(
       width: b.width / sx,
       height: b.height / sy,
     };
-    const targets: Guide[] = [
-      { id: "parent-left", axis: "x", position: 0 },
-      { id: "parent-top", axis: "y", position: 0 },
-      { id: "parent-right", axis: "x", position: parent.clientWidth },
-      { id: "parent-bottom", axis: "y", position: parent.clientHeight },
-      { id: "parent-center-x", axis: "x", position: parent.clientWidth / 2 },
-      { id: "parent-center-y", axis: "y", position: parent.clientHeight / 2 },
-    ];
-    for (const other of Array.from(
-      parent.querySelectorAll<HTMLElement>("[data-sky-id]"),
-    )) {
-      if (
-        other === el ||
-        el.contains(other) ||
-        other.closest("[data-sky-slot]")
-      )
-        continue;
-      const q = box(other),
-        v = localPoint(parent, { x: q.x, y: q.y });
-      for (const x of [v.x, v.x + q.width / sx / 2, v.x + q.width / sx])
-        targets.push({ id: "edge", axis: "x", position: x });
-      for (const y of [v.y, v.y + q.height / sy / 2, v.y + q.height / sy])
-        targets.push({ id: "edge", axis: "y", position: y });
-    }
-    for (const guide of guides()) {
-      const v = localPoint(parent, {
-        x: guide.axis === "x" ? guide.position - frameScroll(win, 'scrollX') : 0,
-        y: guide.axis === "y" ? guide.position - frameScroll(win, 'scrollY') : 0,
-      });
-      targets.push({ ...guide, position: v[guide.axis] });
-    }
+    const targets: Guide[] = buildSnapTargets({
+      parent,
+      element: el,
+      others: cachedElements(),
+      scaleX: sx,
+      scaleY: sy,
+      box,
+      localPoint,
+      guides: guides(),
+      scrollX: frameScroll(win, "scrollX"),
+      scrollY: frameScroll(win, "scrollY"),
+    });
     // 画布底部留一段可拖空间：元素拖到视口底后还能继续往下扩展，
     // 提交后 flowHeight 会按新的绝对定位位置继续长高。
     const canvasHeight = Math.max(
@@ -1324,6 +1328,10 @@ export function installGeometry(
       screenStart: b,
       current: start,
       pointer: eventPoint(e),
+      startScroll: {
+        x: frameScroll(win, "scrollX"),
+        y: frameScroll(win, "scrollY"),
+      },
       style: originalStyle,
       parentStyle: parent.getAttribute("style"),
       limits: {
@@ -1341,78 +1349,57 @@ export function installGeometry(
       definite: viewport || definiteHeight(parent, win!),
     };
   }
-  // 标尺可见时吸附：参考线优先，其次最近刻度。
-  // 参考线容差比刻度大：贴住粉线后不会被粗网格拽走；
-  // 刻度只在靠近整格时吸入，避免每拖一下都跳一大格。
-  // 按住 Alt 可临时关闭吸附做自由微调。
-  function snapToGrid(
-    rect: Rect,
-    handle: Handle,
-    bounds: Rect,
-    guideX: number[],
-    guideY: number[],
-    guideTolerance: number,
-    tickTolerance: number,
-  ): Rect {
-    const step = Math.max(1, Math.round(gridStep));
-    const nearTick = (value: number) => Math.round(value / step) * step;
-    const up = (value: number) => Math.ceil(value / step) * step;
-    const down = (value: number) => Math.floor(value / step) * step;
-    const minX = bounds.x,
-      maxX = bounds.x + bounds.width;
-    // 参考线优先：返回离某条候选边最近的参考线增量，没有命中返回 null。
-    const guideDelta = (edges: number[], positions: number[]) => {
-      let best: number | null = null;
-      for (const gp of positions)
-        for (const edge of edges) {
-          const d = gp - edge;
-          if (
-            Math.abs(d) <= guideTolerance &&
-            (best === null || Math.abs(d) < Math.abs(best))
-          )
-            best = d;
-        }
-      return best;
-    };
-    const settle = (value: number, positions: number[]) => {
-      const gd = guideDelta([value], positions);
-      if (gd !== null) return value + gd;
-      const tick = nearTick(value);
-      return Math.abs(tick - value) <= tickTolerance ? tick : value;
-    };
-    if (handle === "move") {
-      const dx = guideDelta(
-        [rect.x, rect.x + rect.width / 2, rect.x + rect.width],
-        guideX,
-      );
-      let x = dx !== null ? rect.x + dx : settle(rect.x, []);
-      if (dx === null && rect.width > bounds.width + 0.001) x = rect.x;
-      if (dx === null && rect.width <= bounds.width + 0.001) {
-        if (x < minX - 0.001) x = up(minX);
-        if (x + rect.width > maxX + 0.001) x = down(maxX - rect.width);
-        if (x < minX - 0.001) x = rect.x;
+  function queueUpdate(e: PointerEvent): void {
+    if (!active || e.pointerId !== active.id) return;
+    pendingMove = e;
+    lastMoveEvent = e;
+    if (!moveRaf) {
+      moveRaf = requestAnimationFrame(() => {
+        moveRaf = 0;
+        const ev = pendingMove;
+        pendingMove = null;
+        if (ev) update(ev);
+      });
+    }
+  }
+  function stopAutoScroll(): void {
+    if (autoScrollRaf) cancelAnimationFrame(autoScrollRaf);
+    autoScrollRaf = 0;
+  }
+  function ensureAutoScroll(): void {
+    if (autoScrollRaf) return;
+    const tick = (): void => {
+      const g = active;
+      if (!g || !lastPointer || g.position === "fixed") {
+        autoScrollRaf = 0;
+        return;
       }
-      const dy = guideDelta(
-        [rect.y, rect.y + rect.height / 2, rect.y + rect.height],
-        guideY,
-      );
-      const y = dy !== null ? rect.y + dy : settle(rect.y, []);
-      return { ...rect, x, y };
-    }
-    // 四条边都尝试吸附，再夹回画布。
-    let left = settle(rect.x, guideX),
-      right = settle(rect.x + rect.width, guideX),
-      top = settle(rect.y, guideY),
-      bottom = settle(rect.y + rect.height, guideY);
-    if (left < minX - 0.001) left = up(minX);
-    if (right > maxX + 0.001) right = down(maxX);
-    if (right - left < 8 || bottom - top < 8) {
-      left = rect.x;
-      right = rect.x + rect.width;
-      top = rect.y;
-      bottom = rect.y + rect.height;
-    }
-    return { x: left, y: top, width: right - left, height: bottom - top };
+      const height = frameNumber(win, "innerHeight", window.innerHeight);
+      const edge = 44;
+      let dy = 0;
+      if (lastPointer.y < edge) dy = -Math.ceil((edge - lastPointer.y) / 3);
+      else if (lastPointer.y > height - edge)
+        dy = Math.ceil((lastPointer.y - (height - edge)) / 3);
+      if (!dy) {
+        autoScrollRaf = 0;
+        return;
+      }
+      const before = frameScroll(win, "scrollY");
+      try {
+        if (typeof win.scrollBy === "function") win.scrollBy(0, dy);
+        else win.scrollTo(frameScroll(win, "scrollX"), before + dy);
+      } catch {
+        /* iframe 卸载瞬间忽略 */
+      }
+      const after = frameScroll(win, "scrollY");
+      if (after !== before) {
+        const ev = pendingMove || lastMoveEvent;
+        pendingMove = null;
+        if (ev) update(ev);
+      }
+      if (active) autoScrollRaf = requestAnimationFrame(tick);
+    };
+    autoScrollRaf = requestAnimationFrame(tick);
   }
   function update(e: PointerEvent): void {
     const g = active;
@@ -1430,10 +1417,23 @@ export function installGeometry(
       sx = g.viewport ? 1 : pr.width / g.parent.offsetWidth || 1,
       sy = g.viewport ? 1 : pr.height / g.parent.offsetHeight || 1;
     const point = eventPoint(e);
-    const delta = {
-      x: (point.x - g.pointer.x) / sx,
-      y: (point.y - g.pointer.y) / sy,
+    lastPointer = point;
+    const currentScroll = {
+      x: frameScroll(win, "scrollX"),
+      y: frameScroll(win, "scrollY"),
     };
+    const scrollDelta =
+      g.position === "fixed"
+        ? { x: 0, y: 0 }
+        : {
+            x: currentScroll.x - g.startScroll.x,
+            y: currentScroll.y - g.startScroll.y,
+          };
+    const delta = {
+      x: (point.x + scrollDelta.x - g.pointer.x) / sx,
+      y: (point.y + scrollDelta.y - g.pointer.y) / sy,
+    };
+    ensureAutoScroll();
     if (Math.abs(delta.x) + Math.abs(delta.y) > 2) g.changed = true;
     if (Math.abs(delta.x) + Math.abs(delta.y) < 0.001) return;
     const author = effective(
@@ -1448,51 +1448,77 @@ export function installGeometry(
         : ratio || e.shiftKey
           ? g.start.width / g.start.height
           : 0;
-    const snapped = solveGeometry(
-      g.start,
-      delta,
-      g.handle,
-      g.limits,
-      g.bounds,
-      g.guides,
-      6 / Math.max(sx, sy),
-      ratioValue,
-      !e.altKey && Math.hypot(delta.x, delta.y) >= 4,
-    );
-    let current = snapped.rect;
-    // 参考线优先、刻度次之：solveGeometry 只做过 6px 的参考线吸附，
-    // 这里再按更大的参考线容差补一次，避免「贴住粉线又被网格拽走」。
     const gridActive =
       !e.altKey &&
       rulerHost.rulerVisible !== false &&
       !self.immersive &&
       ratioValue === 0 &&
       Math.hypot(delta.x, delta.y) >= 4;
-    if (gridActive) {
-      // 只吸「用户自己拖出来的参考线」（id 以 guide- 开头）。
-      // 元素边缘、父级中线等其它目标由 solveGeometry 按 6px 处理；
-      // 混在一起挑最近目标，会让用户贴着粉线时被旁边更近的元素边吸走。
-      const userGuides = g.guides.filter((line) =>
-        String(line.id || "").startsWith("guide-"),
-      );
-      const guideX = userGuides
-          .filter((line) => line.axis === "x")
-          .map((line) => line.position),
-        guideY = userGuides
-          .filter((line) => line.axis === "y")
-          .map((line) => line.position);
-      current = snapToGrid(
-        current,
-        g.handle,
-        g.bounds,
-        guideX,
-        guideY,
-        14 / Math.max(sx, sy),
-        6 / Math.max(sx, sy),
-      );
-    }
-    g.gridSnapped = gridActive;
+    const userGuides = g.guides.filter((line) =>
+      String(line.id || "").startsWith("guide-"),
+    );
+    const solved = solveDragRect({
+      start: g.start,
+      delta,
+      handle: g.handle,
+      limits: g.limits,
+      bounds: g.bounds,
+      guides: g.guides,
+      tolerance: 6 / Math.max(sx, sy),
+      ratio: ratioValue,
+      snapEnabled: !e.altKey && Math.hypot(delta.x, delta.y) >= 4,
+      gridActive,
+      gridStep,
+      guideX: userGuides
+        .filter((line) => line.axis === "x")
+        .map((line) => line.position),
+      guideY: userGuides
+        .filter((line) => line.axis === "y")
+        .map((line) => line.position),
+      guideTolerance: 14 / Math.max(sx, sy),
+      tickTolerance: 6 / Math.max(sx, sy),
+    });
+    const snapped = { lines: solved.lines };
+    const current = solved.rect;
+    g.gridSnapped = solved.gridSnapped;
     g.current = current;
+    // 先完成本帧全部读取（命中测试、屏幕坐标），再集中写 DOM，避免写完即回读触发强制回流。
+    const origin = g.screenStart;
+    const leftSource =
+      point.x < origin.x - 30 ||
+      point.x > origin.x + origin.width + 30 ||
+      point.y < origin.y - 30 ||
+      point.y > origin.y + origin.height + 30;
+    let nextTarget: HTMLElement = g.parent;
+    if (g.position !== "fixed" && g.handle === "move" && leftSource) {
+      for (const hit of doc!.elementsFromPoint(point.x, point.y)) {
+        const candidate = hit.closest<HTMLElement>("[data-sky-id]");
+        if (
+          !candidate ||
+          candidate === g.element ||
+          g.element.contains(candidate) ||
+          candidate.closest("[data-sky-slot]")
+        )
+          continue;
+        const n = self.findNode(candidate.dataset.skyId || "");
+        if (n && editable(self, n) && self.isInsideTarget(n)) {
+          nextTarget = candidate;
+          break;
+        }
+      }
+    }
+    const scaleX = g.start.width ? g.screenStart.width / g.start.width : 1;
+    const scaleY = g.start.height ? g.screenStart.height / g.start.height : 1;
+    const b = {
+      x: g.screenStart.x + (current.x - g.start.x) * scaleX,
+      y: g.screenStart.y + (current.y - g.start.y) * scaleY,
+      width: g.handle === "move" ? g.screenStart.width : current.width * scaleX,
+      height: g.handle === "move" ? g.screenStart.height : current.height * scaleY,
+    };
+    g.target.removeAttribute("data-wb-geometry-drop");
+    g.target = nextTarget;
+    if (g.target !== g.parent)
+      g.target.setAttribute("data-wb-geometry-drop", "true");
     g.element.style.transform =
       "translate(" +
       (current.x - g.start.x) +
@@ -1505,38 +1531,6 @@ export function installGeometry(
       g.element.style.width = current.width + "px";
       g.element.style.height = current.height + "px";
     }
-    g.target.removeAttribute("data-wb-geometry-drop");
-    g.target = g.parent;
-    const origin = g.screenStart;
-    const leftSource =
-      point.x < origin.x - 30 ||
-      point.x > origin.x + origin.width + 30 ||
-      point.y < origin.y - 30 ||
-      point.y > origin.y + origin.height + 30;
-    if (g.position !== "fixed" && g.handle === "move" && leftSource) {
-      for (const hit of doc!.elementsFromPoint(point.x, point.y)) {
-        const candidate = hit.closest<HTMLElement>("[data-sky-id]");
-        if (
-          !candidate ||
-          candidate === g.element ||
-          g.element.contains(candidate) ||
-          candidate.closest("[data-sky-slot]")
-        )
-          continue;
-        const n = self.findNode(candidate.dataset.skyId || "");
-        if (
-          n &&
-          editable(self, n) &&
-          (n.type === "core.container" || alignKeyOf(n.type))
-        ) {
-          g.target = candidate;
-          break;
-        }
-      }
-      if (g.target !== g.parent)
-        g.target.setAttribute("data-wb-geometry-drop", "true");
-    }
-    const b = box(g.element);
     const percent = (v: number, basis: number) =>
       basis > 0 ? " / " + round((v / basis) * 100) + "%" : "";
     readout.style.display = "block";
@@ -1615,8 +1609,21 @@ export function installGeometry(
     );
   }
   async function finish(e: PointerEvent): Promise<void> {
+    if (active && e.pointerId === active.id && pendingMove) {
+      const pending = pendingMove;
+      pendingMove = null;
+      if (moveRaf) {
+        cancelAnimationFrame(moveRaf);
+        moveRaf = 0;
+      }
+      update(pending);
+    }
     const g = active;
     if (!g || g.id !== e.pointerId) return;
+    stopAutoScroll();
+    pendingMove = null;
+    lastMoveEvent = null;
+    lastPointer = null;
     const fresh =
       self.doc === g.model &&
       self.device === g.device &&
@@ -1653,62 +1660,26 @@ export function installGeometry(
       return;
     }
     const adv = (g.node.props?.advanced || {}) as Record<string, unknown>;
-    const w = target === g.parent ? g.basisWidth : target.clientWidth,
-      h = target === g.parent ? g.basisHeight : target.clientHeight;
-    const xdir = effective(adv.offsetXDir, g.device) || "left",
-      ydir = effective(adv.offsetYDir, g.device) || "top";
-    // 单边手柄只提交它实际改变的维度：拖 s 不覆盖宽度，拖 e 不覆盖高度。
-    // 否则父容器的滚动条/内容回流会把另一维的微小变化也写进文档，
-    // 反复缩放后宽度被固定成 px，看起来就像「缩小后回不去」。
-    const moves = g.handle === "move";
-    const growsX = moves || g.handle.includes("e") || g.handle.includes("w");
-    const growsY = moves || g.handle.includes("n") || g.handle.includes("s");
-    // 正常流元素只缩尺寸时保持原定位，不转 absolute。
-    // 转 absolute 会让元素底部落到画布外，校验拒绝，表现为缩不了、缩了回不去。
-    const keepFlow =
-      !moves &&
-      (g.originalPosition === "static" || g.originalPosition === "relative");
-    const values: Record<string, string> = {};
-    if (!keepFlow) values.position = g.position;
-    if (growsX && !keepFlow) {
-      values.offsetXDir = xdir;
-      values.offsetX = length(
-        xdir === "right" ? w - r.x - r.width - g.marginX : r.x,
-        effective(adv.offsetX, g.device),
-        w,
-      );
-    }
-    if (growsY && !keepFlow) {
-      values.offsetYDir = ydir;
-      values.offsetY = length(
-        ydir === "bottom" ? h - r.y - r.height - g.marginY : r.y,
-        effective(adv.offsetY, g.device),
-        h,
-        target === g.parent ? g.definite : definiteHeight(target, win!),
-      );
-    }
-    if (g.handle !== "move" || target !== g.parent) {
-      if (growsX)
-        values.width = length(
-          r.width,
-          g.gridSnapped
-            ? "px"
-            : widthUnit === "auto"
-              ? effective(adv.width, g.device) || "%"
-              : widthUnit === "%"
-                ? "%"
-                : "px",
-          w,
-        );
-      if (growsY)
-        values.height = length(
-          r.height,
-          g.gridSnapped ? "px" : effective(adv.height, g.device),
-          h,
-          target === g.parent ? g.definite : definiteHeight(target, win!),
-        );
-    } else if (!effective(adv.width, g.device))
-      values.width = length(r.width, widthUnit === "px" ? "px" : "%", w);
+    const targetChanged = target !== g.parent;
+    const values = geometryCommitValues({
+      handle: g.handle,
+      originalPosition: g.originalPosition,
+      position: g.position,
+      device: g.device,
+      rect: r,
+      advanced: adv,
+      widthUnit,
+      gridSnapped: g.gridSnapped,
+      targetChanged,
+      basisWidth: g.basisWidth,
+      basisHeight: g.basisHeight,
+      targetWidth: targetChanged ? target.clientWidth : g.basisWidth,
+      targetHeight: targetChanged ? target.clientHeight : g.basisHeight,
+      definite: g.definite,
+      targetDefinite: targetChanged ? definiteHeight(target, win!) : g.definite,
+      marginX: g.marginX,
+      marginY: g.marginY,
+    });
     const containers: Array<{ id: string; values: Record<string, string> }> =
       [];
     if (g.parentId && Object.keys(g.parentValues).length)
@@ -1764,6 +1735,24 @@ export function installGeometry(
     }
     refresh();
   }
+  const batchToolbar = mountBatchToolbar(outer, self, frame, signal);
+  marqueeCtl = createMarquee(doc, outer, {
+    point: eventPoint,
+    box,
+    elements: cachedElements,
+    editable: (node) => editable(self, node),
+    findNode: (id) => self.findNode(id),
+    selectMany: (ids, primary) => {
+      if (typeof self.selectMany === "function") self.selectMany(ids, primary);
+    },
+    suppressClick: () => {
+      suppressClick = true;
+    },
+  });
+  const beginMarquee = (e: PointerEvent): void => {
+    if (active || !mode || self.immersive || self.busy) return;
+    marqueeCtl?.begin(e);
+  };
   const suppressSyntheticClick = (e: MouseEvent) => {
     if (!suppressClick) return;
     suppressClick = false;
@@ -1803,12 +1792,15 @@ export function installGeometry(
       )
         return;
       const el = target.closest<HTMLElement>("[data-sky-id]");
-      if (el?.dataset.skyId === self.selectedId && e.detail < 2)
+      if (el?.dataset.skyId === self.selectedId && e.detail < 2 && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
         begin(e, "move");
+        return;
+      }
+      if (!el) beginMarquee(e);
     },
     { capture: true, signal },
   );
-  outer.addEventListener("pointermove", update, { capture: true, signal });
+  outer.addEventListener("pointermove", queueUpdate, { capture: true, signal });
   outer.addEventListener("pointerup", finish, { capture: true, signal });
   outer.addEventListener("pointercancel", () => cancel(), {
     capture: true,
@@ -1817,7 +1809,7 @@ export function installGeometry(
   window.addEventListener(
     "scroll",
     () => {
-      if (active) cancel();
+      // 自动滚屏也会触发 scroll；用户滚轮由 wheel 取消，这里只刷新叠层。
       refresh();
     },
     { capture: true, signal },
@@ -1830,16 +1822,23 @@ export function installGeometry(
     },
     { signal },
   );
-  doc.addEventListener("pointermove", update, { capture: true, signal });
+  doc.addEventListener("pointermove", queueUpdate, { capture: true, signal });
   doc.addEventListener("pointerup", finish, { capture: true, signal });
   doc.addEventListener("pointercancel", () => cancel(), {
     capture: true,
     signal,
   });
+  for (const host of [win, window]) {
+    host.addEventListener("wheel", () => { if (active) cancel(); }, {
+      capture: true,
+      passive: true,
+      signal,
+    });
+  }
   window.addEventListener(
     "keydown",
     (e) => {
-      if (e.key === "Escape" && active) {
+      if (e.key === "Escape" && (active || marqueeCtl?.active())) {
         e.preventDefault();
         e.stopImmediatePropagation();
         cancel();
@@ -1851,10 +1850,15 @@ export function installGeometry(
   doc.addEventListener(
     "keydown",
     (e) => {
-      if (e.key === "Escape") {
+      const target = e.target as Element | null;
+      if (target?.closest && target.closest("input,textarea,select,[contenteditable='true'],trix-editor")) return;
+      if (e.key === "Escape" && (active || marqueeCtl?.active())) {
         cancel();
         refresh();
+        return;
       }
+      if ((e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "Escape") && typeof self.onKeydown === "function")
+        self.onKeydown(e as unknown as KeyboardEvent);
     },
     { capture: true, signal },
   );
@@ -1883,9 +1887,6 @@ export function installGeometry(
   win.addEventListener(
     "scroll",
     () => {
-      if (active) {
-        cancel();
-      }
       refresh();
     },
     { capture: true, signal },
@@ -1921,6 +1922,7 @@ export function installGeometry(
       })
     )
       return;
+    elementDirty = true;
     if (!raf)
       raf = requestAnimationFrame(() => {
         raf = 0;
@@ -1953,6 +1955,10 @@ export function installGeometry(
       observer.disconnect();
       shellObserver.disconnect();
       if (raf) cancelAnimationFrame(raf);
+      if (moveRaf) cancelAnimationFrame(moveRaf);
+      stopAutoScroll();
+      batchToolbar.destroy();
+      marqueeCtl?.destroy();
       overlay.remove();
       helperHost.remove();
       bar.remove();
@@ -1967,176 +1973,4 @@ export function installGeometry(
   controllers.set(self, controller);
   ownedFrame.__wbGeometryController = controller;
   refresh();
-}
-/** 几何改变立即编译；只由匹配的文档、设备和请求序号接管最终预览。 */
-export function presentGeometry(
-  self: EditorInstance,
-  frame: HTMLIFrameElement,
-): void {
-  const model = self.doc,
-    device = self.device,
-    seq = ++self._patchSeq,
-    oldDoc = frame.contentDocument,
-    fingerprint = JSON.stringify(self.doc),
-    epoch = geometryEpoch(self);
-  if (self._canvasTimer) {
-    clearTimeout(self._canvasTimer);
-    self._canvasTimer = undefined;
-  }
-  self._geometryPendingPatch = seq;
-  const started = performance.now();
-  self
-    .fetchCanvasHTML()
-    .then((html) => {
-      if (
-        self.doc !== model ||
-        JSON.stringify(self.doc) !== fingerprint ||
-        self.device !== device ||
-        self._patchSeq !== seq ||
-        frame.contentDocument !== oldDoc ||
-        !oldDoc
-      )
-        return;
-      const compiled = new DOMParser().parseFromString(html, "text/html");
-      const nodes: ComponentNode[] = [];
-      const collect = (list: ComponentNode[]) => {
-        for (const n of list) {
-          nodes.push(n);
-          collect(n.children || []);
-        }
-      };
-      collect(model.root);
-      const live = new Map<string, HTMLElement>();
-      for (const n of nodes) {
-        const el = oldDoc.querySelector<HTMLElement>(".sky-c-" + n.id);
-        if (!el || !compiled.querySelector(".sky-c-" + n.id))
-          throw Error("几何预览缺少组件根:" + n.id);
-        live.set(n.id, el);
-      }
-      // 结构变化只重建导航与包装；子组件根始终复用，保留增强实例和事件。
-      for (const n of nodes) {
-        if (n.type !== "core.tabs" && n.type !== "core.accordion") continue;
-        const el = live.get(n.id)!;
-        const tabs = n.type === "core.tabs";
-        const wrappers = Array.from(
-          el.querySelectorAll<HTMLElement>(
-            tabs ? ":scope > .sky-tab-panel" : ":scope > .sky-accordion-item",
-          ),
-        );
-        const ids = wrappers.map(
-          (wrapper) =>
-            wrapper.querySelector<HTMLElement>("[data-sky-id]")?.dataset
-              .skyId || "",
-        );
-        const children = n.children || [];
-        if (
-          JSON.stringify(ids) ===
-          JSON.stringify(children.map((child) => child.id))
-        )
-          continue;
-        const active = new Set(
-          ids.filter((_, index) =>
-            tabs
-              ? !!el.querySelectorAll<HTMLInputElement>(
-                  ":scope > .sky-tabs-nav > input",
-                )[index]?.checked
-              : wrappers[index].hasAttribute("open"),
-          ),
-        );
-        const shell = compiled
-          .querySelector(".sky-c-" + n.id)!
-          .cloneNode(true) as HTMLElement;
-        for (const child of children) {
-          const placeholder = shell.querySelector(".sky-c-" + child.id);
-          if (!placeholder) throw Error("几何预览缺少结构槽位:" + child.id);
-          placeholder.replaceWith(live.get(child.id)!);
-        }
-        el.replaceChildren(...Array.from(shell.childNodes));
-        if (tabs) {
-          const radios = Array.from(
-            el.querySelectorAll<HTMLInputElement>(
-              ":scope > .sky-tabs-nav > input",
-            ),
-          );
-          const selected = children.findIndex((child) => active.has(child.id));
-          radios.forEach((radio, index) => {
-            radio.checked = index === (selected < 0 ? 0 : selected);
-          });
-        } else {
-          const details = el.querySelectorAll<HTMLDetailsElement>(
-            ":scope > .sky-accordion-item",
-          );
-          children.forEach((child, index) => {
-            if (ids.includes(child.id))
-              details[index].open = active.has(child.id);
-          });
-        }
-      }
-      // 编译树中的包装槽位决定挂载位置，只迁移原有节点，保留增强状态。
-      for (const n of nodes) {
-        const next = compiled.querySelector(".sky-c-" + n.id)!;
-        const el = live.get(n.id)!;
-        let ancestor = next.parentElement;
-        const path: number[] = [];
-        while (
-          ancestor &&
-          !Array.from(ancestor.classList).some((c) => c.startsWith("sky-c-"))
-        ) {
-          path.unshift(
-            Array.from(ancestor.parentElement?.children || []).indexOf(
-              ancestor,
-            ),
-          );
-          ancestor = ancestor.parentElement;
-        }
-        if (ancestor) {
-          const id = Array.from(ancestor.classList)
-            .find((c) => c.startsWith("sky-c-"))!
-            .slice(6);
-          let target: Element | undefined = live.get(id);
-          for (const index of path) target = target?.children[index];
-          if (target && el.parentElement !== target) target.append(el);
-        }
-      }
-      const style = compiled.querySelector("style");
-      if (style) {
-        let css = oldDoc.getElementById("wb-live-css");
-        if (!css) {
-          css = oldDoc.createElement("style");
-          css.id = "wb-live-css";
-          oldDoc.head.append(css);
-        }
-        css.textContent = style.textContent;
-      }
-      for (const el of live.values()) {
-        if (provisional.has(el)) {
-          const original = provisional.get(el);
-          if (original === null) el.removeAttribute("style");
-          else el.setAttribute("style", original!);
-          provisional.delete(el);
-        }
-      }
-      frame.dataset.geometryDocument = JSON.stringify(model);
-      self._geometryPendingPatch = undefined;
-      frame.contentWindow?.postMessage(
-        { type: "wb-editor-refresh" },
-        location.origin,
-      );
-      self.syncCanvasState();
-      self.markTreeSelection();
-      refreshGeometry(self);
-      frame.dataset.geometryTiming = JSON.stringify({
-        request: started,
-        response: performance.now(),
-        present: performance.now(),
-      });
-    })
-    .catch((error) => {
-      if (self._patchSeq === seq) {
-        frame.dataset.geometryPresentError =
-          error instanceof Error ? error.message : String(error);
-        self._geometryPendingPatch = undefined;
-        self.flushCanvas();
-      }
-    });
 }

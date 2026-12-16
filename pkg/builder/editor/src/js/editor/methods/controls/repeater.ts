@@ -4,7 +4,7 @@ import { commitGeometryEdit } from "../../geometry-inspector.js";
 import { alignMutation, buildDefaultChild, clone } from "../../core.js";
 import { alignedRepeatersOf } from "../../catalog.js";
 import type { AlignAction, AlignMutation } from "../../catalog.ts";
-import { commit, get, set, heading } from "./base.js";
+import { commit, get, set, heading, showFieldError, clearFieldError } from "./base.js";
 import type { ControlContext } from "./base.ts";
 import { iconPopupPicker, richTextField } from "./text.js";
 
@@ -552,7 +552,12 @@ export function bindRepeaterPanel(ctx: ControlContext): boolean {
       return;
     }
     if (op === "import") {
-      importEntries();
+      clearFieldError(ctx, "props." + repeatSpec.alignKey);
+      try {
+        importEntries();
+      } catch (error) {
+        showFieldError(ctx, "props." + repeatSpec.alignKey, (error as Error).message || "批量导入失败，请检查 JSON 格式");
+      }
       return;
     }
     if (op === "clear") {

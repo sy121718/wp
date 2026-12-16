@@ -1,0 +1,58 @@
+// 几何手柄渲染：只负责创建、定位与触屏热区，不参与拖拽算法。
+import { handlePosition } from "./geometry-chrome.js";
+import type { Handle, Rect } from "./geometry.js";
+
+export const RESIZE_HANDLES: Handle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
+
+export interface HandleLayer {
+  update(rect: Rect): void;
+  setCoarse(coarse: boolean): void;
+}
+
+export function createHandleLayer(
+  doc: Document,
+  overlay: HTMLElement,
+  onBegin: (e: PointerEvent, handle: Handle) => void,
+  signal: AbortSignal,
+): HandleLayer {
+  let coarse = false;
+  let last: Rect | null = null;
+  const buttons = new Map<Handle, HTMLButtonElement>();
+
+  const update = (rect: Rect): void => {
+    last = rect;
+    const base = coarse ? 22 : 14;
+    for (const h of RESIZE_HANDLES) {
+      const button = buttons.get(h);
+      if (!button) continue;
+      const size = Math.max(6, Math.min(base, rect.width / 3, rect.height / 3));
+      const p = handlePosition(h, rect.width, rect.height, size);
+      button.style.left = p.x + "px";
+      button.style.top = p.y + "px";
+      button.style.width = size + "px";
+      button.style.height = size + "px";
+    }
+  };
+
+  for (const h of RESIZE_HANDLES) {
+    const handle = doc.createElement("button");
+    handle.type = "button";
+    handle.dataset.wbGeometryHandle = h;
+    handle.setAttribute("aria-label", "缩放 " + h);
+    handle.style.cssText =
+      "position:absolute;padding:0;border:1px solid #2384ff;border-radius:2px;background:white;pointer-events:auto;touch-action:none;box-sizing:border-box;";
+    handle.style.cursor = h + "-resize";
+    handle.style.zIndex = h.length === 2 ? "2" : "1";
+    handle.addEventListener("pointerdown", (e) => onBegin(e, h), { signal });
+    overlay.append(handle);
+    buttons.set(h, handle);
+  }
+
+  return {
+    update,
+    setCoarse(next: boolean) {
+      coarse = next;
+      if (last) update(last);
+    },
+  };
+}

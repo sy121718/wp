@@ -578,6 +578,46 @@ export const inspectorMethods = {
                         self.renderTree(); self.refreshCanvas(); self.renderUI(); self.syncInspector();
                         return;
                     }
+                    var rangeOp = target && target.closest ? target.closest<HTMLElement>('[data-wb-range-op]') : null;
+                    if (rangeOp) {
+                        e.preventDefault();
+                        var rangeField = rangeOp.closest<HTMLElement>('[data-wb-kind="rangelist"]');
+                        var rangeRows = rangeField ? rangeField.querySelector<HTMLElement>('.wb-range-rows') : null;
+                        if (!rangeField || !rangeRows) return;
+                        var op = rangeOp.getAttribute('data-wb-range-op');
+                        if (op === 'add') {
+                            var row = document.createElement('div');
+                            row.className = 'wb-range-row';
+                            row.innerHTML = '<input type="text" data-wb-range="min">' +
+                                '<span class="wb-range-sep">—</span>' +
+                                '<input type="text" data-wb-range="max">' +
+                                '<button type="button" class="wb-range-del" data-wb-range-op="del" aria-label="删除档位">×</button>';
+                            rangeRows.appendChild(row);
+                            var firstInput = row.querySelector<HTMLInputElement>('[data-wb-range="min"]');
+                            if (firstInput) firstInput.focus();
+                            return;
+                        }
+                        if (op === 'del') {
+                            var oldRow = rangeOp.closest<HTMLElement>('.wb-range-row');
+                            if (oldRow) oldRow.remove();
+                        }
+                        var ranges: string[] = [];
+                        (Array.prototype.slice.call(rangeRows.querySelectorAll<HTMLElement>('.wb-range-row')) as HTMLElement[]).forEach(function (r) {
+                            var lo = r.querySelector<HTMLInputElement>('[data-wb-range="min"]');
+                            var hi = r.querySelector<HTMLInputElement>('[data-wb-range="max"]');
+                            var min = lo ? lo.value.trim() : '';
+                            var max = hi ? hi.value.trim() : '';
+                            if (min) ranges.push(max ? (min + '-' + max) : (min + '+'));
+                        });
+                        var rangePath = rangeField.getAttribute('data-wb-path') || '';
+                        if (!rangePath || !boundNode || boundNode.locked) return;
+                        var nextRanges = ranges.join(',');
+                        if (JSON.stringify(get({ node: boundNode } as ControlContext, 'props.' + rangePath)) === JSON.stringify(nextRanges)) return;
+                        self.snapshot();
+                        setPath(rangePath, nextRanges);
+                        self.renderTree(); self.refreshCanvas(); self.renderUI();
+                        return;
+                    }
                     var create = target && target.closest ? target.closest<HTMLButtonElement>('[data-wb-nav-create]') : null;
                     if (create) { e.preventDefault(); createNav(create); }
                 };

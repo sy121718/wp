@@ -1,8 +1,8 @@
 package workbenchdto
 
-// OutlineTreeResp 是结构树片段的渲染数据。
+// OutlineTreeResp 是结构树片段的渲染数据：节点事实归 Go，DOM 与取词归 Jet 模板。
 type OutlineTreeResp struct {
-	HTML string
+	Nodes any
 }
 
 // InspectorPanelResp 是检查器面板片段的渲染数据。

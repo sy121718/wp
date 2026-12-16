@@ -40,7 +40,6 @@ a[href]:focus-visible,
 .wb-unit-value:focus-visible,
 .wb-color-text:focus-visible,
 .wbs-trigger:focus-visible,
-.wb-dims-input:focus-visible,
 .wb-icon-search:focus-visible,
 .wb-search:focus-visible {
     outline: 2px solid var(--sky-c-primary, #3d444f);

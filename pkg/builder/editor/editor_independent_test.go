@@ -48,16 +48,19 @@ func TestEditorTemplatesLoadWithEmbedOnly(t *testing.T) {
 		"editor/workspace.html", "editor/library_panel.html", "editor/edit_panel.html",
 		"editor/canvas_stage.html", "editor/navigator.html",
 		"fragments/inspector_panel.html", "fragments/outline_tree.html",
+		"fragments/outline_nodes.html", "fragments/repeater_panel.html",
 	}
-	loader := jet.NewOSFileSystemLoader("")
-	_ = loader
-	set := jet.NewSet(jet.NewInMemLoader(), jet.InDevelopmentMode())
+	mem := jet.NewInMemLoader()
 	for _, key := range files {
 		src, err := fs.ReadFile(templates, key)
 		if err != nil {
 			t.Fatalf("编辑器模板 %s 不存在: %v", key, err)
 		}
-		if _, err := set.Parse(key, string(src)); err != nil {
+		mem.Set(key, string(src))
+	}
+	set := jet.NewSet(mem, jet.InDevelopmentMode())
+	for _, key := range files {
+		if _, err := set.GetTemplate(key); err != nil {
 			t.Fatalf("编辑器模板 %s 解析失败: %v", key, err)
 		}
 	}

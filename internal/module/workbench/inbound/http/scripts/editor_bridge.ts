@@ -30,6 +30,7 @@ interface BridgeState {
     nodes: BridgeNode[];
     preview: boolean;
     selectedId?: string;
+    selectedIds?: string[];
 }
 
 /**
@@ -369,7 +370,7 @@ function eventElement(target: EventTarget | null): Element | null {
     // 仍然上报选中，作者点箭头时面板照常切到该轮播。
     if (clickEl && clickEl.closest(CANVAS_INTERACTIVE)) {
       var owner = clickEl.closest('[data-sky-id]');
-      if (owner) parent.postMessage({ type: 'wb-select', id: owner.getAttribute('data-sky-id') }, location.origin);
+      if (owner) parent.postMessage({ type: 'wb-select', id: owner.getAttribute('data-sky-id'), shiftKey: ev.shiftKey, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey }, location.origin);
       return;
     }
     var slotEl = clickEl ? clickEl.closest('[data-sky-slot]') : null;
@@ -389,7 +390,7 @@ function eventElement(target: EventTarget | null): Element | null {
     if(!target) return;
     ev.preventDefault(); ev.stopPropagation();
     if (target.closest('[data-wb-locked="true"]')) return;
-    parent.postMessage({type:'wb-select', id: target.getAttribute('data-sky-id')}, location.origin);
+    parent.postMessage({type:'wb-select', id: target.getAttribute('data-sky-id'), shiftKey: ev.shiftKey, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey}, location.origin);
   }, true);
 
   // 画布是编辑现场：表单控件现在能获得焦点与点击，但提交必须拦下 ——
@@ -439,11 +440,21 @@ function eventElement(target: EventTarget | null): Element | null {
     if (ev.origin !== location.origin || ev.source !== parent || !ev.data) return;
     if(ev.data.type==='wb-editor-refresh'){applyEditorState();return;}
     if (ev.data.type === 'wb-mark-selected' && !editorState.preview) {
-      var prev = document.querySelector('[data-sky-id].wb-selected');
-      if (prev) prev.classList.remove('wb-selected');
+      document.querySelectorAll('[data-sky-id].wb-selected').forEach(function (old) {
+        old.classList.remove('wb-selected');
+      });
+      var markedIds: string[] = Array.isArray(ev.data.selectedIds)
+        ? ev.data.selectedIds.slice()
+        : (ev.data.id ? [ev.data.id] : []);
+      if (ev.data.id && markedIds.indexOf(ev.data.id) < 0) markedIds.push(ev.data.id);
+      editorState.selectedId = ev.data.id || '';
+      editorState.selectedIds = markedIds;
+      markedIds.forEach(function (markedId: string) {
+        var marked = document.querySelector('[data-sky-id="' + markedId + '"]');
+        if (marked) marked.classList.add('wb-selected');
+      });
       var el = ev.data.id ? document.querySelector('[data-sky-id="' + ev.data.id + '"]') : null;
       if (el) {
-        el.classList.add('wb-selected');
         setHover(null);
         // 字体 / 图片可能在这一两帧内才落位：补一次同步，别让角标停在旧位置。
         var rect = el.getBoundingClientRect();
@@ -779,8 +790,6 @@ function eventElement(target: EventTarget | null): Element | null {
     '.wb-ctx-sub-wrap.is-flip>.wb-ctx-sub{left:auto;right:calc(100% + 4px);}',
     '.wb-ctx-group{display:flex;align-items:center;gap:6px;padding:6px 10px 2px;font-size:11px;color:#6b7280;font-weight:600;}',
     '.wb-ctx-group svg{width:13px;height:13px;flex:none;}',
-    '  background:#1a1d21;border-radius:6px;padding:3px;box-shadow:0 4px 12px rgba(0,0,0,.25);}',
-    '  border:none;background:none;cursor:pointer;padding:5px 7px;border-radius:4px;color:#fff;}',
   ].join('');
   document.head.appendChild(directStyle);
 
@@ -872,7 +881,11 @@ function eventElement(target: EventTarget | null): Element | null {
         var authoredHeight = styleMap?.get('height')?.toString() || 'auto';
         var minHeight = getComputedStyle(el).minHeight;
         element.classList.toggle('wb-empty-placeholder', el.classList.contains('wb-empty-container') && authoredHeight === 'auto' && (minHeight === '0px' || minHeight === 'auto'));
-        element.classList.toggle('wb-selected', !editorState.preview && node.id === editorState.selectedId);
+        var selectedSet = Array.isArray(editorState.selectedIds) && editorState.selectedIds.length
+          ? editorState.selectedIds
+          : (editorState.selectedId ? [editorState.selectedId] : []);
+        element.classList.toggle('wb-selected', !editorState.preview && selectedSet.indexOf(node.id) >= 0);
+        element.classList.toggle('wb-selected-primary', !editorState.preview && node.id === editorState.selectedId);
       });
     });
     var selected = editorState.selectedId ? document.querySelector('[data-sky-id="' + editorState.selectedId + '"]') : null;
@@ -893,6 +906,13 @@ function eventElement(target: EventTarget | null): Element | null {
   document.head.appendChild(stateStyle);
   window.addEventListener('message', function (event) {
     if (event.origin !== location.origin || event.source !== parent || !event.data || event.data.type !== 'wb-editor-state') return;
+    // 父窗口同步只带主选；主选仍在当前多选集合内则保留多选，否则退回单选。
+    if (!Array.isArray(event.data.selectedIds)) {
+      var previousIds = Array.isArray(editorState.selectedIds) ? editorState.selectedIds : [];
+      event.data.selectedIds = event.data.selectedId && previousIds.indexOf(event.data.selectedId) >= 0
+        ? previousIds.slice()
+        : (event.data.selectedId ? [event.data.selectedId] : []);
+    }
     editorState = event.data;
     applyEditorState();
   });

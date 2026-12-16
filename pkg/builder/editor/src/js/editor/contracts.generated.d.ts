@@ -23,6 +23,7 @@ export interface CanvasMeta {
     instanceMode?: boolean;
     renderMode?: string;
     lang?: string;
+    i18n?: Record<string, string>;
 }
 
 export interface PageJSON {

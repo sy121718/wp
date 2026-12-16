@@ -1,7 +1,9 @@
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 // editor/methods/canvas.js — 画布直改 / 画布联动 / 剪贴板（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
-import { meta, getHost, getCSRFToken, csrfHeaders, controlLabel, optionLabel, clone, componentSchemas, paletteItems, MAX_NEST_DEPTH, buildInsertNode } from '../core.js';
+import { meta, getHost, getCSRFToken, csrfHeaders, controlLabel, optionLabel, clone, componentSchemas, paletteItems, buildInsertNode } from '../core.js';
+import { MAX_NEST_DEPTH } from '../geometry.js';
+import { batchAlignSelection, batchDistributeSelection, batchToggleSelectionHidden, batchToggleSelectionLocked, groupSelection } from '../geometry-batch.js';
 import { previewRequestURL } from '../preview.js';
 import { starterPresets } from '../starter-presets.js';
 import { paletteUnavailableReason } from '../catalog.js';
@@ -15,7 +17,7 @@ export { applyNestedContainerDefaults };
 
 import type { PaletteItem } from '../catalog.ts';
 import type { LibraryCategory } from '../experience.ts';
-import type { EditorInstance, DropPlacement } from '../instance.ts';
+import type { EditorInstance, DropPlacement, BatchAlign } from '../instance.ts';
 import type { BlockSummary, BusinessPreset, ComponentNode, EditorPreset } from '../contracts.ts';
 
 /** 可插入条目：组件库条目与全局引用条目共用。 */
@@ -60,6 +62,7 @@ type CanvasFrameDocument = Document & { __wbDropBound?: boolean };
 interface CanvasHost {
     submitPreview(wb: EditorInstance, frame: HTMLIFrameElement): void;
     fetchPreview(wb: EditorInstance): Promise<string>;
+    fetchNodePreview?: (wb: EditorInstance, nodeId: string) => Promise<{ html: string; css: string }>;
     presets?: () => BusinessPreset[] | null | undefined;
     openBusinessPreset(wb: EditorInstance, preset: BusinessPreset): void;
     cloneBlock(block: BlockSummary): unknown;
@@ -109,6 +112,11 @@ interface CanvasOverrides {
     pasteStyle(): void;
     duplicate(): void;
     deleteSelected(): void;
+    batchAlignSelection(mode: BatchAlign): void;
+    batchDistributeSelection(axis: 'x' | 'y'): void;
+    batchToggleSelectionHidden(): void;
+    batchToggleSelectionLocked(): void;
+    groupSelection(): void;
 }
 
 /** 本模块调用的节点/选择方法：按运行态放宽（接受 null、结构化对齐动作）。 */
@@ -175,6 +183,7 @@ export const canvasMethods = {
             // handleCanvasCtx 画布右键/快捷条操作分发（复用既有方法）。
             handleCanvasCtx(id: string, op: string, value: string): void {
                 this.selectedId = id;
+                this.selectedIds = [id];
                 switch (op) {
                     case 'copy': this.copyNode(); break;
                     case 'duplicate': this.duplicate(); break;
@@ -258,6 +267,7 @@ export const canvasMethods = {
                         wrapContainer.children = [wrapSource];
                         wrapLocation.siblings.splice(wrapLocation.index, 1, wrapContainer);
                         this.selectedId = wrapContainer.id;
+                        this.selectedIds = [wrapContainer.id];
                         this.saveState = 'dirty';
                         this.renderTree();
                         this.syncInspector();
@@ -706,6 +716,7 @@ export const canvasMethods = {
                     this.doc.root.push(node);
                 }
                 this.selectedId = node.id;
+                this.selectedIds = [node.id];
                 this.tab = initialInspectorTabOf(node.type);
                 this.renderTree();
                 this.syncInspector();
@@ -777,6 +788,7 @@ export const canvasMethods = {
                 for (var i = 0; i < nodes.length; i++) this.doc.root.push(nodes[i]);
                 // 选中首个节点，便于立即编辑。
                 this.selectedId = (nodes[0] && nodes[0].id) || '';
+                this.selectedIds = this.selectedId ? [this.selectedId] : [];
                 this.renderTree();
                 this.syncInspector();
                 this.refreshCanvas();
@@ -844,43 +856,66 @@ export const canvasMethods = {
                 var self = this;
                 var frameEl = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
                 if (!nodeId || !frameEl || !frameEl.contentWindow) { this.refreshCanvas(); return; }
-                // 捕获进局部常量：回调里 TS 不保留外层判空，取值路径不变。
                 var frame = frameEl!;
-                var frameWindow = frame.contentWindow!;
                 var revision = this.bumpCanvasRevision(nodeId);
                 self._geometryPendingPatch = revision;
-                this.fetchCanvasHTML().then(function (html) {
-                    // 迟到响应：期间又发了新请求（或节点已被删），这一份直接丢弃。
+                var host = canvasHost();
+                var applyPreview = function (piece: { html: string; css: string }): void {
                     if (self.latestCanvasRevision(nodeId) !== revision) return;
                     if (self._geometryPendingPatch === revision) self._geometryPendingPatch = undefined;
-                    var doc = new DOMParser().parseFromString(html, 'text/html');
-                    var styles: { id: string; css: string }[] = [];
-                    doc.querySelectorAll('style[data-node-style]').forEach(function (el) {
-                        var styleId = el.getAttribute('data-node-style') || '';
-                        if (styleId) styles.push({ id: styleId, css: el.textContent || '' });
-                    });
-                    var fresh = doc.querySelector('.sky-c-' + nodeId);
-                    if (!fresh) {
-                        // 节点在服务端已经不存在：让 iframe 同步移除它的样式块。
-                        frameWindow.postMessage({ type: 'wb-patch', id: nodeId, removed: true, styles: styles, revision: revision }, location.origin);
-                        return;
-                    }
-                    // 失败页和初始空画布没有局部目标或桥接，postMessage无法恢复它。
-                    // 只在本次作者修改触发时回退完整预览；失败响应不会自行再刷新。
                     var currentDoc = frame.contentDocument;
                     if (!currentDoc || !currentDoc.querySelector('.sky-c-' + nodeId)) { self.refreshCanvas(); return; }
-                    frameWindow.postMessage({
+                    frame.contentWindow!.postMessage({
                         type: 'wb-patch',
                         id: nodeId,
-                        html: fresh.outerHTML,
-                        css: nodeStyleCSS(doc, nodeId),
-                        styles: styles,
+                        html: piece.html,
+                        css: piece.css,
+                        styles: [{ id: nodeId, css: piece.css }],
                         revision: revision,
                     }, location.origin);
-                }).catch(function () {
-                    if (self._geometryPendingPatch === revision) self._geometryPendingPatch = undefined;
-                    if (self.latestCanvasRevision(nodeId) === revision) self.refreshCanvas();
-                });
+                };
+                var fallbackToFull = function (): void {
+                    var frameWindow = frame.contentWindow!;
+                    self.fetchCanvasHTML().then(function (html) {
+                        if (self.latestCanvasRevision(nodeId) !== revision) return;
+                        if (self._geometryPendingPatch === revision) self._geometryPendingPatch = undefined;
+                        var doc = new DOMParser().parseFromString(html, 'text/html');
+                        var styles: { id: string; css: string }[] = [];
+                        doc.querySelectorAll('style[data-node-style]').forEach(function (el) {
+                            var styleId = el.getAttribute('data-node-style') || '';
+                            if (styleId) styles.push({ id: styleId, css: el.textContent || '' });
+                        });
+                        var fresh = doc.querySelector('.sky-c-' + nodeId);
+                        if (!fresh) {
+                            frameWindow.postMessage({ type: 'wb-patch', id: nodeId, removed: true, styles: styles, revision: revision }, location.origin);
+                            return;
+                        }
+                        var currentDoc = frame.contentDocument;
+                        if (!currentDoc || !currentDoc.querySelector('.sky-c-' + nodeId)) { self.refreshCanvas(); return; }
+                        frameWindow.postMessage({
+                            type: 'wb-patch',
+                            id: nodeId,
+                            html: fresh.outerHTML,
+                            css: nodeStyleCSS(doc, nodeId),
+                            styles: styles,
+                            revision: revision,
+                        }, location.origin);
+                    }).catch(function () {
+                        if (self._geometryPendingPatch === revision) self._geometryPendingPatch = undefined;
+                        if (self.latestCanvasRevision(nodeId) === revision) self.refreshCanvas();
+                    });
+                };
+                if (typeof host.fetchNodePreview === 'function') {
+                    host.fetchNodePreview(self as unknown as EditorInstance, nodeId).then(function (piece) {
+                        if (piece && piece.html) { applyPreview(piece); return; }
+                        fallbackToFull();
+                    }).catch(function () {
+                        if (self.latestCanvasRevision(nodeId) !== revision) return;
+                        fallbackToFull();
+                    });
+                    return;
+                }
+                fallbackToFull();
             },
             bindCanvasDrop(): void {
                 var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
@@ -910,7 +945,8 @@ export const canvasMethods = {
                     if (!target) return;
                     var bounds = target.getBoundingClientRect();
                     var offset = event.clientY - bounds.top;
-                    var isContainer = (target.getAttribute('data-sky-id') && (self.findNode(target.getAttribute('data-sky-id')!) || ({} as ComponentNode)).type === 'core.container');
+                    var dragNode = target.getAttribute('data-sky-id') ? self.findNode(target.getAttribute('data-sky-id') || '') : null;
+                    var isContainer = !!dragNode && self.isInsideTarget(dragNode);
                     var placement: DropPlacement = isContainer && offset > bounds.height * .25 && offset < bounds.height * .75 ? 'inside' : (offset < bounds.height / 2 ? 'before' : 'after');
                     target.classList.add('wb-drop-' + placement);
                 });
@@ -941,7 +977,7 @@ export const canvasMethods = {
                     if (!item) return;
                     if (targetID) {
                         var targetNode = self.findNode(targetID);
-                        var isContainer = targetNode && targetNode.type === 'core.container';
+                        var isContainer = !!targetNode && self.isInsideTarget(targetNode);
                         var bounds = target!.getBoundingClientRect();
                         var offset = event.clientY - bounds.top;
                         var placement: DropPlacement = isContainer && offset > bounds.height * .25 && offset < bounds.height * .75 ? 'inside' : (offset < bounds.height / 2 ? 'before' : 'after');
@@ -957,7 +993,8 @@ export const canvasMethods = {
                 if (!win || !win.document) return;
                 // 选择只标记，不滚动作者画布；显式导航由调用入口决定。
                 // 通知 iframe 桥接层更新选中描边与「+ 插入组件」浮标位置。
-                win.postMessage({ type: 'wb-mark-selected', id: id }, window.location.origin);
+                var ids = typeof this.normalizeSelection === 'function' ? this.normalizeSelection() : [id];
+                win.postMessage({ type: 'wb-mark-selected', id: id, selectedIds: ids }, window.location.origin);
             },
             // scrollCanvasToNode 把不在当前画布视口内的目标节点滚入可见区域。
             //
@@ -1131,6 +1168,7 @@ export const canvasMethods = {
                 if (loc.parent) this.syncAlignFromChildren(loc.parent, { op: 'insert', index: afterAt });
                 if (this.clipboard.mode === 'cut') { this.removeById(this.clipboard.node.id); this.clipboard = null; }
                 this.selectedId = node.id;
+                this.selectedIds = [node.id];
                 this.renderTree(); this.syncInspector(); this.refreshCanvas(); this.renderUI();
             },
             copyStyle(): void {
@@ -1178,17 +1216,26 @@ export const canvasMethods = {
                 this.showEdit();
             },
             deleteSelected(): void {
-                if (!this.selectedId) return;
-                // 锁定节点不接受删除：快捷键与右键菜单都走这里，锁定后仍可选中看值，
-                // 但这一轮编辑里不会被误删（解锁后再删）。
-                var target = this.findNode(this.selectedId);
-                if (target && target.locked) { this.setNotice('元素已锁定，先解锁再删除'); return; }
+                var ids = typeof this.normalizeSelection === 'function'
+                    ? this.normalizeSelection()
+                    : (this.selectedId ? [this.selectedId] : []);
+                if (!ids.length) return;
+                // 锁定节点不接受删除：批量与单选同一规则，先整批拒绝再提示，避免半删。
+                var self = this;
+                var locked = ids.map(function (id) { return self.findNode(id); }).filter(function (n) { return !!n && n.locked; });
+                if (locked.length) { this.setNotice('元素已锁定，先解锁再删除'); return; }
                 this.snapshot();
-                this.removeById(this.selectedId);
+                ids.forEach(function (id) { self.removeById(id); });
                 this.selectedId = '';
+                this.selectedIds = [];
                 this.invalidateInspector();
                 this.renderTree(); this.refreshCanvas(); this.syncInspector(); this.renderUI();
                 this.showLibrary();
             },
+            batchAlignSelection(mode: BatchAlign): void { batchAlignSelection(this as unknown as EditorInstance, mode); },
+            batchDistributeSelection(axis: 'x' | 'y'): void { batchDistributeSelection(this as unknown as EditorInstance, axis); },
+            batchToggleSelectionHidden(): void { batchToggleSelectionHidden(this as unknown as EditorInstance); },
+            batchToggleSelectionLocked(): void { batchToggleSelectionLocked(this as unknown as EditorInstance); },
+            groupSelection(): void { groupSelection(this as unknown as EditorInstance); },
 
 } as Pick<EditorInstance, never> & CanvasOverrides & ThisType<CanvasThis>;

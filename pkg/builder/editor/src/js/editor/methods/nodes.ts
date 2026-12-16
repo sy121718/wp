@@ -2,8 +2,9 @@ import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-ca
 // editor/methods/nodes.js — 节点查找 / 右键菜单 / 选择联动（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 import {
-    alignKeyOf, alignIsPlain, alignFromChildren, MAX_NEST_DEPTH,
+    alignKeyOf, alignIsPlain, alignFromChildren,
 } from '../core.js';
+import { MAX_NEST_DEPTH } from '../geometry.js';
 import type { EditorInstance, DropPlacement, NodeLocation, SelectOptions } from '../instance.ts';
 import type { ComponentNode } from '../contracts.ts';
 
@@ -51,7 +52,10 @@ interface NodesOverrides {
     moveNode(sourceID: string, targetID: string, placement: DropPlacement): void;
     showNodeMenu(x: number, y: number, node: ComponentNode): void;
     moveNodeOrder(id: string, dir: number): void;
+    normalizeSelection(): string[];
     select(id: string, options?: SelectOptions): void;
+    selectMany(ids: string[], primaryId?: string): void;
+    exitMultiSelection(): boolean;
     selectSlotFrame(frame: unknown): void;
 }
 
@@ -126,7 +130,11 @@ export const nodesMethods = {
             // 选中它时再点组件库应落在它之后，插进去会得到「原子组件带子节点」的编译错误。
             isInsideTarget(node: ComponentNode): boolean {
                 if (!node) return false;
-                if (node.type === 'core.container' || node.type === 'core.dialog' || node.type === 'core.bottomsheet' || node.type === 'core.slider' || node.type === 'core.marquee' || node.type === 'core.cardstack') return true;
+                if ([
+                    'core.container', 'core.dialog', 'core.bottomsheet', 'core.slider',
+                    'core.marquee', 'core.cardstack', 'core.slot', 'core.collectionLoop',
+                    'core.tabs', 'core.accordion',
+                ].includes(node.type)) return true;
                 return !!alignKeyOf(node.type) && !alignIsPlain(node.type);
             },
             // syncAlignFromChildren 画布方向对齐的落地入口：children 已变更 → props 数组跟随。
@@ -232,6 +240,7 @@ export const nodesMethods = {
                     });
                 }
                 this.selectedId = sourceID;
+                this.selectedIds = [sourceID];
                 this.renderTree();
                 this.syncInspector();
                 this.refreshCanvas();
@@ -308,14 +317,57 @@ export const nodesMethods = {
             // 锁定的节点仍可选中：否则「锁定元素」按钮把节点锁死后再也进不了面板，
             // 连解锁都点不到，成了单向死路。只读由各写入入口拦截：
             // 画布点选/拖动由编辑器桥接按 data-wb-locked 拦，节点操作条按 locked 置灰。
+            normalizeSelection(): string[] {
+                var valid: string[] = [];
+                var seen = new Set<string>();
+                var source = Array.isArray(this.selectedIds) ? this.selectedIds : [];
+                source.forEach((id: string) => {
+                    if (!id || seen.has(id) || !this.findNode(id)) return;
+                    seen.add(id);
+                    valid.push(id);
+                });
+                if (this.selectedId && this.findNode(this.selectedId)) {
+                    if (!seen.has(this.selectedId)) {
+                        seen.add(this.selectedId);
+                        valid.unshift(this.selectedId);
+                    }
+                } else if (this.selectedId && !this.findNode(this.selectedId)) {
+                    this.selectedId = valid[0] || '';
+                }
+                if (!this.selectedId && valid.length) this.selectedId = valid[valid.length - 1];
+                this.selectedIds = valid;
+                return valid;
+            },
             select(id: string, options?: SelectOptions): void {
- cancelGeometry(this);
+                cancelGeometry(this);
                 var node = this.findNode(id);
                 if (!node) return;
                 this.selectedSlot = null; // 选中普通节点即退出槽位态（两者互斥）
                 this.pendingInsertTarget = null;
+                if (options && options.additive) {
+                    var current = this.normalizeSelection();
+                    if (current.indexOf(id) >= 0) {
+                        if (current.length > 1) {
+                            var reduced = current.filter(function (item) { return item !== id; });
+                            this.selectedIds = reduced;
+                            if (this.selectedId === id) this.selectedId = reduced[reduced.length - 1] || '';
+                        } else {
+                            this.selectedIds = current;
+                        }
+                    } else {
+                        this.selectedIds = current.concat([id]);
+                        this.selectedId = id;
+                    }
+                    refreshGeometry(this);
+                    this.highlightInCanvas(this.selectedId || id);
+                    this.syncInspector();
+                    this.markTreeSelection();
+                    this.renderUI();
+                    return;
+                }
                 this.selectedId = id;
- refreshGeometry(this);
+                this.selectedIds = [id];
+                refreshGeometry(this);
                 this.highlightInCanvas(id);
                 // 结构树/面板定位节点时把屏外目标滚入画布可视区；画布内直接点击传 scroll: false 不乱跳。
                 if ((!options || options.scroll !== false) && typeof this.scrollCanvasToNode === 'function') {
@@ -323,8 +375,46 @@ export const nodesMethods = {
                 }
                 this.syncInspector();
                 this.markTreeSelection();
+                this.renderUI();
                 // WP 范式：点选组件即进入该组件的编辑面板。
                 this.showEdit();
+            },
+            selectMany(ids: string[], primaryId?: string): void {
+                cancelGeometry(this);
+                var valid: string[] = [];
+                var seen = new Set<string>();
+                (ids || []).forEach((id: string) => {
+                    if (!id || seen.has(id) || !this.findNode(id)) return;
+                    seen.add(id);
+                    valid.push(id);
+                });
+                this.selectedSlot = null;
+                this.pendingInsertTarget = null;
+                this.selectedIds = valid;
+                if (primaryId && seen.has(primaryId)) this.selectedId = primaryId;
+                else if (!this.selectedId || !seen.has(this.selectedId)) this.selectedId = valid[0] || '';
+                refreshGeometry(this);
+                this.highlightInCanvas(this.selectedId);
+                this.syncInspector();
+                this.markTreeSelection();
+                this.renderUI();
+                if (this.selectedId) {
+                    if (typeof this.scrollCanvasToNode === 'function') this.scrollCanvasToNode(this.selectedId);
+                    this.showEdit();
+                }
+            },
+            exitMultiSelection(): boolean {
+                var current = this.normalizeSelection();
+                if (current.length <= 1) return false;
+                var primary = this.selectedId && current.indexOf(this.selectedId) >= 0 ? this.selectedId : current[0];
+                this.selectedId = primary;
+                this.selectedIds = [primary];
+                refreshGeometry(this);
+                this.highlightInCanvas(primary);
+                this.syncInspector();
+                this.markTreeSelection();
+                this.renderUI();
+                return true;
             },
 
             // selectSlotFrame 选中结构槽位（页眉 / 页脚）。

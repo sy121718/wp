@@ -1,9 +1,10 @@
 // editor/methods/shortcuts.js — 快捷键体系与初始化（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 import {
-    meta, initialDoc, getCSRFToken, csrfHeaders, getHost, wbParseColor, wbHslToHsv, wbHsvToRgb, wbRgbToHsv, wbColorPicker, themePrimary, controlLabel, optionLabel, clone, componentSchemas, CONTROL_LABELS, OPTION_LABELS, paletteItems, paletteGroups, MAX_NEST_DEPTH, WB_CP_CHECKER,
+    meta, initialDoc, getCSRFToken, csrfHeaders, getHost, wbParseColor, wbHslToHsv, wbHsvToRgb, wbRgbToHsv, wbColorPicker, themePrimary, controlLabel, optionLabel, clone, componentSchemas, CONTROL_LABELS, OPTION_LABELS, paletteItems, paletteGroups, WB_CP_CHECKER,
 } from '../core.js';
 import { requestTextPanelFocus } from './inspector.js';
+import { installStageViewport } from '../geometry-viewport.js';
 import { unbindBoundProp } from './controls/base.js';
 import type { EditorInstance, EditorMethods } from '../instance.ts';
 
@@ -35,6 +36,14 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                     e.preventDefault();
                     return;
                 }
+                if (e.key === 'Escape') {
+                    var popover = document.querySelector('.wb-dyn-pop, .wb-context-menu, #wb-context-menu, .wb-ctx-menu');
+                    if (popover) {
+                        popover.remove();
+                        e.preventDefault();
+                        return;
+                    }
+                }
                 // 焦点在输入控件内时不触发任何组件快捷键（否则输入框里按退格会误删组件）。
                 // 自定义下拉（.wbs）由 button 组成，不在这三类里，必须单独排除：
                 // 选中选项后焦点停在按钮上，此时按 Delete 会误删整个组件。
@@ -56,10 +65,33 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                         if (!inNonCanvas) { this.deleteSelected(); e.preventDefault(); }
                     }
                     if (e.key === 'Escape') {
+                        if (typeof this.exitMultiSelection === 'function' && this.exitMultiSelection()) {
+                            e.preventDefault();
+                            return;
+                        }
                         var parent = this.findParent(this.selectedId);
                         if (parent) this.select(parent.id);
+                        return;
                     }
-                    return;
+                    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                        if (!this.selectedId) return;
+                        var direction = e.key === 'ArrowUp' ? -1 : 1;
+                        if (e.altKey) {
+                            this.moveNodeOrder(this.selectedId, direction);
+                            e.preventDefault();
+                            return;
+                        }
+                        var current = this.findLocation(this.selectedId);
+                        if (current) {
+                            var nextIndex = current.index + direction;
+                            var siblings = (current.parent ? current.parent.children : this.doc.root) || [];
+                            if (nextIndex >= 0 && nextIndex < siblings.length) {
+                                this.select(siblings[nextIndex].id, { scroll: false });
+                                e.preventDefault();
+                            }
+                        }
+                        return;
+                    }
                 }
                 switch (e.key.toLowerCase()) {
                     case 's': this.saveDraft(); e.preventDefault(); break;                 // 存草稿
@@ -85,6 +117,7 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                 window.__wb = this as unknown as EditorInstance;
                 this.registerPluginPalette();
                 this.initWorkspace();
+                installStageViewport(this as unknown as EditorInstance);
                 this.setDevice(this.device);
                 this.initPreviewControls();
                 this.renderPalette();
@@ -100,7 +133,7 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                     // 画布是 iframe：contentWindow 只在 HTMLIFrameElement 上。
                     var canvas = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
                     if (ev.origin !== window.location.origin || !canvas || ev.source !== canvas.contentWindow || !ev.data || self.immersive) return;
-                    if (ev.data.type === 'wb-select' && ev.data.id) { self.select(ev.data.id, { scroll: false }); return; }
+                    if (ev.data.type === 'wb-select' && ev.data.id) { self.select(ev.data.id, { scroll: false, additive: !!(ev.data.shiftKey || ev.data.ctrlKey || ev.data.metaKey) }); return; }
                     // 结构槽位（页眉 / 页脚）：桥接层把「点到了槽位区域」单独上报，
                     // 它没有对应的 AST 节点，走 select() 只会得到一次查不到的静默失败。
                     if (ev.data.type === 'wb-slot-select') { self.selectSlotFrame(ev.data); return; }
@@ -129,7 +162,7 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                         var node = self.findNode(ev.data.id);
                         self.pendingInsertTarget = {
                             id: ev.data.id,
-                            placement: node && node.type === 'core.container' ? 'inside' : 'after'
+                            placement: node && self.isInsideTarget(node) ? 'inside' : 'after'
                         };
                         self.showLibrary();
                         return;
@@ -138,7 +171,7 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                         // 画布内元素拖动重排：桥接已算好落点，容器中带按内部插入。
                         var t = ev.data.targetID ? self.findNode(ev.data.targetID) : null;
                         var placement = ev.data.placement;
-                        if (t && t.type === 'core.container' && ev.data.inMiddle) placement = 'inside';
+                        if (t && self.isInsideTarget(t) && ev.data.inMiddle) placement = 'inside';
                         if (!t) return;
                         self.moveNode(ev.data.nodeID, ev.data.targetID, placement);
                     }

@@ -3,6 +3,7 @@ package editor_test
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,14 +20,16 @@ import (
 
 func renderInspectorFragment(t *testing.T, nodeID string, sections []editor.InspectorSection) string {
 	t.Helper()
-	raw, err := editor.TemplateFile("fragments/inspector_panel.html")
-	if err != nil {
-		t.Fatalf("读取检查器模板失败: %v", err)
-	}
 	mem := jet.NewInMemLoader()
-	mem.Set("fragments/inspector_panel.jet", string(raw))
+	for _, key := range []string{"fragments/inspector_panel.html", "fragments/repeater_panel.html"} {
+		raw, err := editor.TemplateFile(key)
+		if err != nil {
+			t.Fatalf("读取检查器模板失败: %v", err)
+		}
+		mem.Set(key, string(raw))
+	}
 	set := jet.NewSet(mem)
-	tpl, err := set.GetTemplate("fragments/inspector_panel.jet")
+	tpl, err := set.GetTemplate("fragments/inspector_panel.html")
 	if err != nil {
 		t.Fatalf("编译检查器模板失败: %v", err)
 	}
@@ -38,7 +41,20 @@ func renderInspectorFragment(t *testing.T, nodeID string, sections []editor.Insp
 		},
 	}
 	var buf bytes.Buffer
-	if err := tpl.Execute(&buf, nil, data); err != nil {
+	vars := jet.VarMap{}
+	vars.Set("t", func(_ string, fallback string, args ...any) string {
+		for _, arg := range args {
+			params, ok := arg.(map[string]any)
+			if !ok {
+				continue
+			}
+			for k, v := range params {
+				fallback = strings.ReplaceAll(fallback, "{"+k+"}", fmt.Sprint(v))
+			}
+		}
+		return fallback
+	})
+	if err := tpl.Execute(&buf, vars, data); err != nil {
 		t.Fatalf("渲染检查器模板失败: %v", err)
 	}
 	return buf.String()

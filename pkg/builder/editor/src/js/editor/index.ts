@@ -60,6 +60,7 @@ export function workbench(extraMethods?: Record<string, unknown>): EditorInstanc
         saveState: '',
 
         selectedId: '',
+        selectedIds: [],
         selectedSlot: null,
         notice: '',
         clipboard: null,

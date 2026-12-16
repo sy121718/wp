@@ -271,16 +271,6 @@
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto auto;
     gap: 4px; align-items: center; width: 100%;
 }
-.wb-dims-input {
-    width: 100%; box-sizing: border-box; padding: 6px 4px; font-size: 12px;
-    border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 6px; text-align: center;
-}
-.wb-dims-input:focus { border-color: var(--sky-c-primary, #3d444f); outline: none; }
-.wb-dims-link {
-    border: 1px solid var(--sky-c-border, #e5e7eb); background: var(--sky-c-surface, #fff);
-    border-radius: 6px; cursor: pointer; font-size: 12px; padding: 5px 6px;
-}
-.wb-dims-link.is-linked { background: var(--sky-c-primary-bg, #eceef1); border-color: var(--sky-c-primary, #3d444f); }
 
 /* ===== 条件显示 ===== */
 /* 被条件隐藏的字段一律不占位：.wb-field 上有若干 display 规则，[hidden] 的默认样式压不住。 */
@@ -688,7 +678,7 @@ button.wb-palette-group:hover { color: var(--sky-c-primary, #3d444f); }
 /* 动效时间与曲线统一由 ui.css 提供。 */
 /* —— 通用元素过渡基线：color/背景/边框/阴影 统一 150ms 缓出 —— */
 .wb-btn, .wb-icon-btn, .wb-seg-btn, .wb-dev-btn,
-.wb-node-action, .wb-dims-link, .wb-unit-select {
+.wb-node-action, .wb-unit-select {
     transition: background-color var(--ui-motion-fast),
                 color var(--ui-motion-fast),
                 border-color var(--ui-motion-fast),
@@ -1120,16 +1110,14 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 
 /* ---- 6. 四向维度 / 间距控件：一行排开、间距 8px、圆角 6px ---- */
 .wb-field-dims .wb-dims-grid { gap: 4px; }
-.wb-dims-input { min-height: 28px; padding: 4px; border-radius: 6px; }
-.wb-dims-link { min-height: 28px; padding: 4px 8px; border-radius: 6px; }
 .wb-margin-side > span{ font-size: 11px; color: var(--sky-c-text-mute, #6b7280); }
 .wb-margin-row { gap: 8px; }
 .wb-margin-side { gap: 4px; }
 .wb-margin-side > input { min-height: 32px; padding: 4px 8px; border-radius: 6px; }
 .wb-margin-link { min-height: 32px; padding: 4px 8px; border-radius: 6px; background: var(--sky-c-bg, #fff); color: var(--sky-c-text, #1f2937); }
 /* 联动 / 设备按钮里的 SVG 图标：与文字同高、居中，避免撑高行高。 */
-.wb-dims-link, .wb-margin-link, .wb-dev-btn { display: inline-flex; align-items: center; justify-content: center; }
-.wb-dims-link svg, .wb-margin-link svg, .wb-dev-btn svg { width: 15px; height: 15px; display: block; }
+.wb-margin-link, .wb-dev-btn { display: inline-flex; align-items: center; justify-content: center; }
+.wb-margin-link svg, .wb-dev-btn svg { width: 15px; height: 15px; display: block; }
 .wb-margin-linked-row { margin-top: 8px; }
 .wb-margin-linked { min-height: 32px; padding: 4px 8px; border-radius: 6px; }
 
@@ -1170,7 +1158,6 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-field-slot select:focus-visible,
 .wb-field-slot textarea:focus-visible,
 .wb-field-slot button:focus-visible,
-.wb-dims-input:focus-visible,
 .wb-margin-row input:focus-visible,
 .wb-cp input:focus-visible,
 .wb-cp button:focus-visible,
@@ -1576,3 +1563,9 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 @media (hover: hover) {
     .wb-entity-switcher-item:hover { background: var(--sky-c-bg-soft, #f3f4f6); }
 }
+
+/* ===== 多选主选 / 大纲行内重命名 / rangelist 删除按钮 ===== */
+.wb-node.is-selected-primary { background: var(--sky-c-primary-bg, #eceef1); box-shadow: inset 2px 0 0 var(--sky-c-primary, #3d444f); }
+.wb-node-rename { width: 100%; min-height: 24px; padding: 2px 6px; font-size: 12px; border: 1px solid var(--sky-c-primary, #3d444f); border-radius: 4px; background: var(--sky-c-surface, #fff); color: var(--sky-c-text, #1f2937); }
+.wb-range-del { flex: none; width: 26px; height: 26px; padding: 0; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 6px; background: var(--sky-c-surface, #fff); color: var(--sky-c-danger, #c0392b); cursor: pointer; line-height: 1; }
+.wb-range-del:hover { border-color: var(--sky-c-danger, #c0392b); }

@@ -9,6 +9,7 @@ import (
 
 	"go_wp/internal/templates"
 
+	view "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -18,6 +19,7 @@ func newOutlineRouter(t *testing.T) *web.Router {
 	t.Helper()
 	handle := &Handle{}
 	router := web.New(nil)
+	router.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.POST("/workbench/outline", handle.OutlineTree)
 	return router

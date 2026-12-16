@@ -38,7 +38,7 @@ func (h *Handle) InspectorPanel(c *web.Ctx) {
 		return
 	}
 
-	sections, err := h.svc.InspectorSections(c.Request().Context(), node, strings.TrimSpace(req.Tab), strings.TrimSpace(req.ProjectID), workbenchTrFunc(c), req.Device)
+	sections, err := h.svc.InspectorSections(c.Request().Context(), node, strings.TrimSpace(req.Tab), strings.TrimSpace(req.ProjectID), req.Device)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(response.InternalKey))
 		return
@@ -71,7 +71,7 @@ func (h *Handle) OutlineTree(c *web.Ctx) {
 	filter := strings.ToLower(strings.TrimSpace(req.Filter))
 
 	pageview.RenderBare(c, OutlineTreeTemplate, &workbenchdto.OutlineTreeResp{
-		HTML: workbenchservice.RenderOutlineHTML(page.Root, selectedID, filter, workbenchTrFunc(c)),
+		Nodes: workbenchservice.OutlineView(page.Root, selectedID, filter),
 	})
 }
 

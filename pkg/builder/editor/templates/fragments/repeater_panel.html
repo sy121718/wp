@@ -1,0 +1,56 @@
+{* editor/repeater_panel.html — 结构型组件的重复项面板。
+   视图数据由 pkg/builder/editor 准备；DOM、属性与取词归模板。 *}
+{{noun := .Noun}}
+{{fieldName := .Field}}
+<div class="wb-repeater" data-wb-rep="{{.Type}}" data-wb-rep-field="{{.Field}}">
+{{range _, row := .Rows}}
+<div class="wb-repeater-row" data-wb-rep-index="{{row.InputIndex}}" data-wb-rep-path="{{row.Path}}">
+<div class="wb-repeater-mid">
+<input type="text" data-wb-rep-input="{{row.InputIndex}}" value="{{row.Value}}" placeholder="{{row.Placeholder}}">
+{{range _, ex := row.Extras}}
+{{if ex.HasCond}}<div class="wb-rep-extra-fld" data-wb-rep-cond="{{ex.Cond}}"{{if ex.Hidden}} hidden{{end}}>{{end}}
+{{if ex.Kind == "bool"}}
+<label class="wb-check-field"><input type="checkbox" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}"{{if ex.Checked}} checked{{end}}> {{ex.Label}}</label>
+{{else if ex.Kind == "select"}}
+<select data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="select" aria-label="{{ex.Label}}">
+{{range _, opt := ex.Options}}
+<option value="{{opt.Value}}"{{if opt.Selected}} selected{{end}}>{{opt.Label}}</option>
+{{end}}
+</select>
+{{else if ex.Kind == "color"}}
+<div class="wb-rep-inline"><input type="color" class="wb-rep-color" style="width:32px;height:28px;padding:0;border:1px solid var(--sky-c-border,#e5e7eb);border-radius:5px;flex:0 0 auto" value="{{ex.ColorValue}}" aria-label="{{ex.Label}}"><input type="text" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="color" value="{{ex.Value}}" placeholder="#rrggbb / var(--sky-c-…)"></div>
+{{else if ex.Kind == "number"}}
+<input type="number" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="number" value="{{ex.Value}}" placeholder="{{ex.Label}}">
+{{else if ex.Kind == "richtext"}}
+<textarea rows="2" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="richtext" placeholder="{{ex.Label}}">{{ex.Value}}</textarea>
+{{else if ex.Kind == "datetime"}}
+<input type="text" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="datetime" value="{{ex.Value}}" placeholder="{{ex.Label}} (YYYY-MM-DD HH:MM:SS)">
+{{else if ex.Kind == "icon"}}
+<div class="wb-rep-inline"><input type="text" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="icon" value="{{ex.Value}}" placeholder="{{ex.Label}}"><button type="button" class="wb-icon-pop wb-rep-icon-btn" data-wb-rep-icon="{{ex.Index}}" data-wb-rep-extra-key="{{ex.Key}}" title="{{t("wbRepPickIcon", "从图标库选择")}}" aria-label="{{ex.Label}}">＋</button></div>
+{{else if ex.Kind == "media"}}
+<div class="wb-rep-inline"><input type="text" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="media" value="{{ex.Value}}" placeholder="{{ex.Label}}"><button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" data-wb-rep-media="{{ex.Index}}" data-wb-rep-extra-key="{{ex.Key}}">{{t("wbRepMediaLib", "媒体库")}}</button></div>
+{{else}}
+<input type="text" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="{{ex.RawKind}}" value="{{ex.Value}}" placeholder="{{ex.Label}}">
+{{end}}
+{{if ex.HasCond}}</div>{{end}}
+{{end}}
+</div><div class="wb-repeater-acts">
+{{if row.ShowMoveUp}}<button type="button" class="wb-btn wb-btn-sm wb-btn-ghost" data-wb-rep-op="move" data-wb-rep-index="{{row.InputIndex}}" data-wb-rep-to="-1" title="{{t("wbRepUp", "上移（面板一起移动）")}}">↑</button>{{end}}
+{{if row.ShowMoveDown}}<button type="button" class="wb-btn wb-btn-sm wb-btn-ghost" data-wb-rep-op="move" data-wb-rep-index="{{row.InputIndex}}" data-wb-rep-to="1" title="{{t("wbRepDown", "下移（面板一起移动）")}}">↓</button>{{end}}
+<button type="button" class="wb-icon-btn" data-wb-rep-op="remove" data-wb-rep-index="{{row.InputIndex}}" title="{{t("wbRepRemove", "删除该{noun}（同时删除对应面板）", map("noun", noun))}}">✕</button>
+</div></div>
+{{end}}
+<button type="button" class="wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add" data-wb-rep-op="add">{{.AddText}}</button>
+{* 批量导入 / 清空预设：用 data-wb-rep-op 的既有委托，客户端按 spec.field 把 JSON
+   归一成对象数组后一次 commit；结构化组件同时补齐/裁剪 children，保持双写一致。 *}
+<div class="wb-rep-batch" style="margin-top:8px;border-top:1px dashed var(--sky-c-border,#e5e7eb);padding-top:8px">
+<textarea rows="3" class="wb-rep-batch-input" data-wb-rep-batch aria-label="{{t("wbRepBatchAria", "批量 JSON 导入")}}" placeholder="{{t("wbRepBatchPh", "粘贴 JSON 数组（如 [{\"{field}\":\"文案\"}]）或每行一个文本", map("field", fieldName))}}" style="width:100%;box-sizing:border-box;font-size:12px;border:1px solid var(--sky-c-border,#e5e7eb);border-radius:5px;padding:6px"></textarea>
+<div class="wb-rep-batch-acts" style="display:flex;gap:6px;margin-top:6px">
+<button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" data-wb-rep-op="import">{{t("wbRepBatchImp", "批量导入")}}</button>
+<button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-wb-rep-op="clear">{{t("wbRepBatchClr", "清空全部")}}</button>
+</div></div>
+{{if .Plain}}
+<p class="wb-empty">{{t("wbRepTotal", "共 {count} 项", map("count", .Total))}}</p></div>
+{{else}}
+<p class="wb-empty"{{if !.Matched}} style="color: var(--c-danger, #d93425)"{{end}}>{{if .Matched}}{{t("wbRepMatch", "{noun}与面板数量一致（{count}）：↑ ↓ 可整体调序，面板内容在画布中编辑。", map("noun", noun, "count", .Total))}}{{else}}{{t("wbRepMismatch", "数量不一致（{noun} {rows} 个 / 面板 {panels} 个），保存会被校验拦下：点「+ 添加」补齐，或删除多余标签。", map("noun", noun, "rows", .Total, "panels", .PanelCount))}}{{end}}</p></div>
+{{end}}

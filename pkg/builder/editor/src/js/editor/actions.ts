@@ -1,4 +1,5 @@
 import { getHost, wbAnchorIDOf } from './core.js';
+import { wbText } from './i18n.js';
 import type { ComponentNode, EditorMeta } from './contracts.ts';
 import type { EditorActionSpec } from './contracts.generated.d.ts';
 import type { EditorInstance } from './instance.ts';
@@ -65,7 +66,7 @@ export function renderHeadingLink(ctx: InspectorContext): void {
     var {headings} = headingTargets(ctx.self);
     if (!headings.length) return;
     var field = document.createElement('div'), label = document.createElement('label'), select = document.createElement('select');
-    field.className = 'wb-field'; label.textContent = editorLabel('heading-link', '选择本页标题');
+    field.className = 'wb-field'; label.textContent = wbText('pageHeadingLink', '选择本页标题');
     select.dataset.wbHeadingLink = ''; select.setAttribute('data-wb-native', '');
     var placeholder = new Option(label.textContent, ''); placeholder.disabled = true; select.add(placeholder);
     var current = (ctx.node.props as any).action === 'anchor' ? String((ctx.node.props as any).value || '') : '';
@@ -145,7 +146,7 @@ export function renderActionTargets(ctx: InspectorContext, meta: Pick<EditorMeta
     var group = document.createElement('details');
     group.className = 'wb-control-group'; group.open = true;
     var summary = document.createElement('summary');
-    summary.textContent = editorLabel('destinations', '跳转到'); group.appendChild(summary);
+    summary.textContent = wbText('wbEditorDests', '跳转到'); group.appendChild(summary);
     ctx.panel.appendChild(group);
     var fields = specs.map(function (spec: ActionSpec) {
         var field = document.createElement('div'); field.className = 'wb-field';
@@ -154,21 +155,21 @@ export function renderActionTargets(ctx: InspectorContext, meta: Pick<EditorMeta
         var select = document.createElement('select'); select.id = 'wb-action-' + ctx.node.id + '-' + spec.key;
         select.setAttribute('aria-label', label.textContent); select.setAttribute('data-wb-action', spec.key); label.htmlFor = select.id;
         var fallback = document.createElement('option'); fallback.value = '';
-        fallback.textContent = editorLabel('default-flow', '默认流程'); select.appendChild(fallback);
+        fallback.textContent = wbText('wbEditorDefFlow', '默认流程'); select.appendChild(fallback);
         var current = ctx.node.actions && ctx.node.actions[spec.key];
         var currentValue = current ? (current.kind === 'page' ? 'page:' + (current.pageId || '') : current.kind === 'presentation' ? 'presentation:' + (current.instanceId || '') : 'keep') : '';
         if (current) {
             var retained = document.createElement('option'); retained.value = currentValue;
-            retained.textContent = currentValue === 'keep' ? editorLabel('current-flow', '当前区块内流程') : editorLabel('current-target', '当前已选目标');
+            retained.textContent = currentValue === 'keep' ? wbText('wbCurrentFlow', '当前区块内流程') : wbText('wbCurrentTarget', '当前已选目标');
             select.appendChild(retained); select.value = currentValue;
         }
         select.disabled = true; field.appendChild(label); field.appendChild(select); group.appendChild(field);
         return {spec:spec,select:select,currentValue:currentValue};
     });
     var message = document.createElement('p'); message.className = 'wb-empty'; message.setAttribute('role','status');
-    message.textContent = editorLabel('targets-loading', '正在读取已发布目标…'); group.appendChild(message);
+    message.textContent = wbText('wbTargetsLoad', '正在读取已发布目标…'); group.appendChild(message);
     if (!lang) {
-        message.textContent = editorLabel('preview-first', '画布就绪后可选择目标');
+        message.textContent = wbText('wbPreviewFirst', '画布就绪后可选择目标');
         fields.forEach(function (field: { spec: ActionSpec; select: HTMLSelectElement; currentValue: string }) {
             if (!field.currentValue) return;
             field.select.disabled = false;
@@ -190,16 +191,16 @@ export function renderActionTargets(ctx: InspectorContext, meta: Pick<EditorMeta
             var current = ctx.node.actions && ctx.node.actions[field.spec.key];
             if (current && !choices.some(function (choice: PublishedTarget) { return choice.kind + ':' + choice.id === field.currentValue; })) {
                 var retained = Array.from(field.select.options).find(function (option) { return option.value === field.currentValue; });
-                if (retained) retained.textContent = editorLabel('target-unavailable', '当前目标不可用，请重新选择');
+                if (retained) retained.textContent = wbText('wbTargetUnavail', '当前目标不可用，请重新选择');
                 var hint = document.createElement('p'); hint.className = 'wb-empty'; hint.setAttribute('role', 'alert');
-                hint.textContent = editorLabel('target-reselect', '当前跳转目标不可用，请重新选择已发布目标或恢复默认流程。');
+                hint.textContent = wbText('wbTgtReselect', '当前跳转目标不可用，请重新选择已发布目标或恢复默认流程。');
                 (field.select.parentNode as Element).appendChild(hint);
             }
             choices.forEach(function (choice: PublishedTarget) {
                 var value = choice.kind + ':' + choice.id;
                 var existing = Array.from(field.select.options).find(function (option) { return option.value === value; });
                 var option = existing || document.createElement('option'); option.value = value;
-                option.textContent = editorLabel(choice.kind, choice.kind === 'page' ? '页面' : '展示页') + ' · ' + choice.label;
+                option.textContent = (choice.kind === 'page' ? wbText('wbCanvasPage', '页面') : wbText('wbEditorPres', '展示页')) + ' · ' + choice.label;
                 if (!existing) field.select.appendChild(option);
             });
             field.select.value = field.currentValue || ''; field.select.disabled = false;
@@ -208,12 +209,12 @@ export function renderActionTargets(ctx: InspectorContext, meta: Pick<EditorMeta
                 applyActionTarget(ctx.self, ctx.node, field.spec.key, field.select.value, choices);
             });
         });
-        message.textContent = failures ? editorLabel('targets-partial', '部分目标无法读取；仍可选择已列出的页面。') : targets.length ? '' : editorLabel('targets-empty', '尚无已发布目标，请先发布目标页面');
+        message.textContent = failures ? wbText('wbTargetsPart', '部分目标无法读取；仍可选择已列出的页面。') : targets.length ? '' : wbText('wbEditorTgtsNil', '尚无已发布目标，请先发布目标页面');
     }).catch(function (error: unknown) {
         if (!ctx.panel.contains(group)) return;
-        message.textContent = ((error as Error) && (error as Error).message) || editorLabel('targets-failed', '目标读取失败，请重试');
+        message.textContent = ((error as Error) && (error as Error).message) || wbText('wbTargetsFailed', '目标读取失败，请重试');
         message.setAttribute('role','alert');
         var retry = document.createElement('button'); retry.type = 'button'; retry.className = 'wb-btn wb-btn-ghost wb-btn-sm';
-        retry.textContent = editorLabel('retry','重试'); retry.addEventListener('click', function () { ctx.self.syncInspector(); }); group.appendChild(retry);
+        retry.textContent = wbText('ufRetry', '重试'); retry.addEventListener('click', function () { ctx.self.syncInspector(); }); group.appendChild(retry);
     });
 }

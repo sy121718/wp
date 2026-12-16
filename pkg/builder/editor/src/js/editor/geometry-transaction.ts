@@ -1,7 +1,7 @@
 import type { ComponentNode, EditorDocument } from "./contracts.ts";
 import type { Device, EditorInstance } from "./instance.ts";
 import { alignKeyOf, alignFromChildren } from "./catalog.js";
-import { override } from "./geometry.js";
+import { MAX_NEST_DEPTH, override } from "./geometry.js";
 export interface GeometryCommit {
   id: string;
   device: Device;
@@ -78,7 +78,7 @@ export function prepareGeometry(
         contains(source.node, commit.parentId))
     )
       return null;
-    if ((target?.depth || 0) + height(source.node) > 10) return null;
+    if ((target?.depth || 0) + height(source.node) > MAX_NEST_DEPTH) return null;
     source.siblings.splice(source.index, 1);
     if (!synchronize(source.parent, { op: "remove", index: source.index }))
       return null;

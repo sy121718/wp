@@ -85,13 +85,32 @@ export const treeMethods: EditorMethods<
                 var op = act.getAttribute('data-wb-op');
                 if (op === 'up') { self.moveNodeOrder(aid, -1); }
                 else if (op === 'down') { self.moveNodeOrder(aid, 1); }
-                else if (op === 'dup') { self.selectedId = aid; self.duplicate(); }
-                else if (op === 'del') { self.selectedId = aid; self.deleteSelected(); }
+                else if (op === 'dup') { self.selectedId = aid; self.selectedIds = [aid]; self.duplicate(); }
+                else if (op === 'del') { self.selectedId = aid; self.selectedIds = [aid]; self.deleteSelected(); }
                 return;
             }
             var row = targetEl.closest('.wb-node') as Element | null;
             var rowId = row && row.getAttribute('data-id');
-            if (rowId) self.select(rowId);
+            if (!rowId) return;
+            if (ev.shiftKey && self.selectedId) {
+                var rows = Array.prototype.filter.call(rootUl.querySelectorAll('.wb-node'), function (el: Element) {
+                    return (el as HTMLElement).offsetParent !== null;
+                }) as Element[];
+                var from = rows.findIndex(function (el) { return el.getAttribute('data-id') === self.selectedId; });
+                var to = rows.findIndex(function (el) { return el.getAttribute('data-id') === rowId; });
+                if (from >= 0 && to >= 0 && typeof self.selectMany === 'function') {
+                    var ids = rows.slice(Math.min(from, to), Math.max(from, to) + 1)
+                        .map(function (el) { return el.getAttribute('data-id') || ''; })
+                        .filter(Boolean);
+                    self.selectMany(ids, rowId);
+                    return;
+                }
+            }
+            if ((ev.ctrlKey || ev.metaKey) && typeof self.select === 'function') {
+                self.select(rowId, { additive: true });
+                return;
+            }
+            self.select(rowId);
         });
         rootUl.addEventListener('dblclick', function (e) {
             var row = (e.target as Element).closest('.wb-node') as Element | null;
@@ -105,7 +124,8 @@ export const treeMethods: EditorMethods<
             if (!rowId) return;
             ev.preventDefault();
             ev.stopPropagation();
-            self.select(rowId);
+            var activeIds = typeof self.normalizeSelection === 'function' ? self.normalizeSelection() : [self.selectedId];
+            if (activeIds.indexOf(rowId) < 0) self.select(rowId);
             var n = self.findNode(rowId);
             if (n) self.showNodeMenu(ev.clientX, ev.clientY, n);
         });
@@ -126,7 +146,9 @@ export const treeMethods: EditorMethods<
             ev.preventDefault();
             var bounds = row.getBoundingClientRect();
             var offset = ev.clientY - bounds.top;
-            var isContainer = row.getAttribute('data-type') === 'core.container';
+            var dragRowId = row.getAttribute('data-id') || '';
+            var dragNode = dragRowId ? self.findNode(dragRowId) : null;
+            var isContainer = dragNode ? self.isInsideTarget(dragNode) : row.getAttribute('data-type') === 'core.container';
             var placement = isContainer && offset > bounds.height * 0.25 && offset < bounds.height * 0.75
                 ? 'inside' : (offset < bounds.height / 2 ? 'before' : 'after');
             row.setAttribute('data-drop-placement', placement);
@@ -143,7 +165,9 @@ export const treeMethods: EditorMethods<
             var row = (ev.target as Element).closest('.wb-node') as Element | null;
             if (!row || !row.getAttribute('data-id')) return;
             ev.preventDefault();
-            var isContainer = row.getAttribute('data-type') === 'core.container';
+            var dropRowId = row.getAttribute('data-id') || '';
+            var dropNode = dropRowId ? self.findNode(dropRowId) : null;
+            var isContainer = dropNode ? self.isInsideTarget(dropNode) : row.getAttribute('data-type') === 'core.container';
             var placement = row.getAttribute('data-drop-placement') || (isContainer ? 'inside' : 'after');
             row.classList.remove('is-drop-target', 'is-drop-before', 'is-drop-after', 'is-drop-inside');
             row.removeAttribute('data-drop-placement');
@@ -269,10 +293,14 @@ export const treeMethods: EditorMethods<
         // 收窄成 never；属性访问保留 Element | null 的声明类型。
         var picked: { el: Element | null } = { el: null };
         var selected = (window.__wb && window.__wb.selectedId) || this.selectedId;
+        var ids = typeof this.normalizeSelection === 'function' ? this.normalizeSelection() : (selected ? [selected] : []);
+        var selectedSet = new Set(ids);
         document.querySelectorAll('#wb-tree .wb-node').forEach(function (el) {
-            var hit = (el as Element).getAttribute('data-id') === selected;
+            var id = (el as Element).getAttribute('data-id') || '';
+            var hit = selectedSet.has(id);
             el.classList.toggle('is-selected', hit);
-            if (hit) picked.el = el;
+            el.classList.toggle('is-selected-primary', id === selected && hit);
+            if (id === selected && hit) picked.el = el;
         });
         if (picked.el) {
             var hitEl = picked.el;
@@ -295,11 +323,46 @@ export const treeMethods: EditorMethods<
     renameNode(id) {
         var node = this.findNode(id);
         if (!node) return;
-        var name = prompt('节点显示名', node.name || '');
-        if (name === null) return;
-        this.snapshot();
-        node.name = name.slice(0, 100);
-        this.renderTree(); this.saveState = 'dirty';
+        var rows = document.querySelectorAll<HTMLElement>('#wb-tree .wb-node');
+        var holder: { row: HTMLElement | null } = { row: null };
+        rows.forEach(function (el) { if (el.getAttribute('data-id') === id) holder.row = el; });
+        var row = holder.row;
+        if (!row) return;
+        const rowEl = row;
+        var oldName = node.name || '';
+        var nameEl = rowEl.querySelector<HTMLElement>('.wb-node-name');
+        if (!nameEl || rowEl.querySelector('.wb-node-rename')) return;
+        const nameNode = nameEl;
+        var input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'wb-node-rename';
+        input.maxLength = 100;
+        input.value = oldName;
+        input.setAttribute('aria-label', '节点显示名');
+        input.style.cssText = 'width:100%;min-width:0;font:inherit;padding:1px 4px;border:1px solid var(--sky-c-primary);border-radius:3px;background:var(--sky-c-surface);color:inherit;';
+        nameNode.replaceWith(input);
+        input.focus();
+        input.select();
+        var self = this;
+        var done = false;
+        var restore = function () { if (!done) { done = true; input.replaceWith(nameNode); } };
+        var commit = function () {
+            if (done) return;
+            done = true;
+            var next = input.value.slice(0, 100);
+            if (next === oldName) { input.replaceWith(nameNode); return; }
+            self.snapshot();
+            node!.name = next;
+            self.saveState = 'dirty';
+            self.renderTree();
+        };
+        input.addEventListener('click', function (e) { e.stopPropagation(); });
+        input.addEventListener('dblclick', function (e) { e.stopPropagation(); });
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); commit(); }
+            else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); restore(); }
+        });
+        input.addEventListener('blur', commit);
     },
 
     toggleHidden(id) {

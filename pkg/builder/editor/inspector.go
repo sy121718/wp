@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	json "go_wp/pkg/jsonx"
-	"html"
 	"sort"
 	"strconv"
 	"strings"
@@ -57,71 +56,41 @@ type OutlineNode struct {
 	Children []OutlineNode `json:"children"`
 }
 
-// OutlineLabels 是大纲树用到的宿主文案，由应用按请求语言提供。
-type OutlineLabels struct {
-	Toggle      string
-	HiddenHint  string
-	HiddenBadge string
-	LockedHint  string
-	LockedBadge string
-	OpUp        string
-	OpDown      string
-	OpDup       string
-	OpDel       string
+// OutlineNodeView 是大纲树模板的节点视图：只带文档展示事实与预计算的显隐，
+// HTML 结构与取词归 Jet 模板 fragments/outline_nodes.html。
+type OutlineNodeView struct {
+	ID          string
+	Type        string
+	Label       string
+	Named       bool
+	Selected    bool
+	Hidden      bool
+	Locked      bool
+	HasChildren bool
+	Show        bool
+	Children    []OutlineNodeView
 }
 
-// RenderOutlineHTML 渲染大纲树。结构、属性与转义属通用编辑器机制；
-// 文案由调用方显式传入，不读模块词库。
-func RenderOutlineHTML(nodes []OutlineNode, selectedID, filter string, labels OutlineLabels) string {
-	var sb strings.Builder
-	writeOutlineNodes(labels, &sb, nodes, selectedID, filter)
-	return sb.String()
-}
-
-func writeOutlineNodes(labels OutlineLabels, sb *strings.Builder, nodes []OutlineNode, selectedID, filter string) {
-	sb.WriteString("<ul>")
+// BuildOutlineView 把文档节点投影成大纲树视图数据；filter 为小写关键字。
+func BuildOutlineView(nodes []OutlineNode, selectedID, filter string) []OutlineNodeView {
+	out := make([]OutlineNodeView, 0, len(nodes))
 	for i := range nodes {
-		n := &nodes[i]
-		if filter != "" && !outlineSubtreeHit(n, filter) {
-			continue
-		}
-		label := outlineLabel(n)
-		cls := "wb-node"
-		if n.ID == selectedID {
-			cls += " is-selected"
-		}
-		sb.WriteString("<li>")
-		sb.WriteString(`<div class="` + cls + `" role="treeitem" tabindex="0" data-id="` + html.EscapeString(n.ID) +
-			`" data-type="` + html.EscapeString(n.Type) + `" draggable="true">`)
-		caret := ""
-		if len(n.Children) > 0 {
-			caret = "▾"
-		}
-		sb.WriteString(`<button class="wb-caret" title="` + html.EscapeString(labels.Toggle) + `">` + caret + `</button>`)
-		sb.WriteString(`<span class="wb-node-name" data-named="` + boolFlag(n.Name != "") + `">` + html.EscapeString(label) + `</span>`)
-		if n.Hidden {
-			sb.WriteString(`<span class="wb-node-flag" title="` + html.EscapeString(labels.HiddenHint) + `">` +
-				html.EscapeString(labels.HiddenBadge) + `</span>`)
-		}
-		if n.Locked {
-			sb.WriteString(`<span class="wb-node-flag" title="` + html.EscapeString(labels.LockedHint) + `">` +
-				html.EscapeString(labels.LockedBadge) + `</span>`)
-		}
-		sb.WriteString(`<span class="wb-node-actions">`)
-		for _, op := range []struct{ text, title, op string }{
-			{"↑", labels.OpUp, "up"}, {"↓", labels.OpDown, "down"},
-			{"⧉", labels.OpDup, "dup"}, {"✕", labels.OpDel, "del"},
-		} {
-			sb.WriteString(`<button type="button" class="wb-node-action" data-wb-op="` + op.op +
-				`" title="` + html.EscapeString(op.title) + `">` + op.text + `</button>`)
-		}
-		sb.WriteString(`</span></div>`)
-		if len(n.Children) > 0 {
-			writeOutlineNodes(labels, sb, n.Children, selectedID, filter)
-		}
-		sb.WriteString("</li>")
+		out = append(out, outlineNodeView(&nodes[i], selectedID, filter))
 	}
-	sb.WriteString("</ul>")
+	return out
+}
+
+func outlineNodeView(n *OutlineNode, selectedID, filter string) OutlineNodeView {
+	children := make([]OutlineNodeView, 0, len(n.Children))
+	for i := range n.Children {
+		children = append(children, outlineNodeView(&n.Children[i], selectedID, filter))
+	}
+	return OutlineNodeView{
+		ID: n.ID, Type: n.Type, Label: outlineLabel(n),
+		Named: strings.TrimSpace(n.Name) != "", Selected: n.ID == selectedID,
+		Hidden: n.Hidden, Locked: n.Locked, HasChildren: len(n.Children) > 0,
+		Show: filter == "" || outlineSubtreeHit(n, filter), Children: children,
+	}
 }
 
 func outlineLabel(n *OutlineNode) string {
@@ -144,13 +113,6 @@ func outlineSubtreeHit(n *OutlineNode, filter string) bool {
 		}
 	}
 	return false
-}
-
-func boolFlag(v bool) string {
-	if v {
-		return "1"
-	}
-	return ""
 }
 
 // InspectorSchemaItem 是组件 Inspector schema 的最小字段声明。
@@ -180,21 +142,30 @@ type InspectorSchemaItem struct {
 
 // InspectorOption 是一个可选项事实（值 + 展示标签 + 选中态）。
 type InspectorOption struct {
-	Value    string
-	Label    string
+	Value string
+	Label string
+	// Any 表示「不限」空值项：文案由模板取词，Go 不拼成品句。
+	Any bool
+	// Kind 是导航位置类型（header / header_mobile / footer / footer_mobile），
+	// 标签由模板按类型取词；Label 只承载业务标题。
+	Kind     string
 	Selected bool
 }
 
 // InspectorSubInput 是多输入控件的子输入。
 type InspectorSubInput struct {
 	Path        string
-	Label       string
 	Value       string
 	Placeholder string
 
 	// Part 是「一个字段拆成多个输入」时的子键（如 ratio 的 w / h）。
 	// 客户端按它把多个输入合成同一个存储值。
 	Part string
+
+	// Bp / Dir / Corner 是子输入的语义坐标，标签归模板按这三者取词。
+	Bp     string
+	Dir    string
+	Corner string
 }
 
 // InspectorRangeRow 是区间列表的一行。
@@ -206,25 +177,26 @@ type InspectorRangeRow struct {
 // InspectorGridCell 是九宫格的一个单元格。
 type InspectorGridCell struct {
 	Value    string
-	Label    string
+	Row      string
+	Col      string
 	Selected bool
 }
 
 // gridPosCells 生成九宫格的九个单元格（行优先：上中下 × 左中右）。
 // 空值等同左上 —— 与 heading 的 CSS 默认一致，所以空值时高亮左上那一格。
 func gridPosCells(current string) []InspectorGridCell {
-	rows := []struct{ key, label string }{
-		{"top", "上"}, {"middle", "中"}, {"bottom", "下"},
+	rows := []struct{ key string }{
+		{"top"}, {"middle"}, {"bottom"},
 	}
-	cols := []struct{ key, label string }{
-		{"left", "左"}, {"center", "中"}, {"right", "右"},
+	cols := []struct{ key string }{
+		{"left"}, {"center"}, {"right"},
 	}
 	cells := make([]InspectorGridCell, 0, 9)
 	for _, r := range rows {
 		for _, c := range cols {
 			value := r.key + "-" + c.key
 			selected := current == value || (current == "" && value == "top-left")
-			cells = append(cells, InspectorGridCell{Value: value, Label: r.label + c.label, Selected: selected})
+			cells = append(cells, InspectorGridCell{Value: value, Row: r.key, Col: c.key, Selected: selected})
 		}
 	}
 	return cells
@@ -251,7 +223,11 @@ type InspectorField struct {
 
 	Slot string
 
-	HTML string
+	// Repeater 是结构型组件重复项面板的视图数据；HTML 与取词归 Jet 模板。
+	Repeater *RepeaterPanelView
+
+	// UseGroupLabel 表示圆角合并控件应显示分组名（wbInsCorners），而不是首个角的标签。
+	UseGroupLabel bool
 
 	NavNewRef string
 
@@ -277,7 +253,6 @@ type InspectorField struct {
 // InspectorSection 是一个折叠分组。
 type InspectorSection struct {
 	Key    string
-	Title  string
 	Open   bool
 	Used   int
 	Fields []InspectorField
@@ -288,44 +263,6 @@ type InspectorSection struct {
 // arrow / dot 紧跟 style：轮播的箭头、圆点字段原先全堆在「基础样式」里，
 // 一长条看不出主次。它们仍归「样式」页签（sectionInTab），只是各自成组。
 var SectionKeys = []string{"content", "style", "arrow", "dot", "layout", "background", "border", "radius", "transform", "motion", "hover", "responsive", "custom"}
-
-// Labels 是检查器渲染所需的宿主文案。文案按请求语言由应用解析，
-// 工具不读模块词库、不拼成品句。
-type Labels struct {
-	Sections map[string]string
-
-	Corners     string
-	TopLeft     string
-	TopRight    string
-	BottomRight string
-	BottomLeft  string
-
-	BpDesktop string
-	BpTablet  string
-	BpMobile  string
-
-	DirTop    string
-	DirRight  string
-	DirBottom string
-	DirLeft   string
-
-	PhClasses   string
-	PhCSSDecls  string
-	PhDimension string
-	NavAny      string
-	MoveUp      string
-	MoveDown    string
-	Remove      string
-	Matched     string
-	Mismatch    string
-}
-
-func (l Labels) sectionTitle(key string) string {
-	if t, ok := l.Sections[key]; ok {
-		return t
-	}
-	return key
-}
 
 // Ports 是检查器需要的应用窄端口。工具不内置实体查询或业务写入。
 type Ports struct {
@@ -343,7 +280,6 @@ type InspectorInput struct {
 	Tab       string
 	Device    string
 	ProjectID string
-	Labels    Labels
 	Ports     Ports
 }
 
@@ -362,7 +298,7 @@ func BuildInspectorSections(ctx context.Context, in InspectorInput) ([]Inspector
 		_ = json.Unmarshal(in.Node.Props, &props)
 	}
 	sections := buildSections(ctx, in, items, props)
-	return AppendRepeaterPanel(sections, in.Node, props, in.Tab, in.Labels), nil
+	return AppendRepeaterPanel(sections, in.Node, props, in.Tab), nil
 }
 
 func buildSections(ctx context.Context, in InspectorInput, items []InspectorSchemaItem, props map[string]any) []InspectorSection {
@@ -384,7 +320,7 @@ func buildSections(ctx context.Context, in InspectorInput, items []InspectorSche
 				continue
 			}
 			cornersDone = true
-			buckets[sec] = append(buckets[sec], cornersField(ctl, props, in.Labels))
+			buckets[sec] = append(buckets[sec], cornersField(ctl, props))
 			continue
 		}
 		if isCornerTailKey(ctl.Key) {
@@ -428,7 +364,7 @@ func buildSections(ctx context.Context, in InspectorInput, items []InspectorSche
 		}
 		seen[key] = true
 		out = append(out, InspectorSection{
-			Key: key, Title: in.Labels.sectionTitle(key), Fields: fields, Used: used[key],
+			Key: key, Fields: fields, Used: used[key],
 			// 基础样式（一等视觉字段）与圆角常开：它们属于「每屏都可能调」的外观项，
 			// 埋进折叠组等于没有；customCss 仍留在最后的折叠组作兜底。
 			Open: used[key] > 0 || key == "content" || key == "style" || key == "radius" || len(out) == 0,
@@ -445,7 +381,7 @@ func buildSections(ctx context.Context, in InspectorInput, items []InspectorSche
 		if !sectionInTab(k, in.Tab) {
 			continue
 		}
-		out = append(out, InspectorSection{Key: k, Title: in.Labels.sectionTitle(k), Fields: buckets[k], Used: used[k], Open: used[k] > 0 || len(out) == 0})
+		out = append(out, InspectorSection{Key: k, Fields: buckets[k], Used: used[k], Open: used[k] > 0 || len(out) == 0})
 	}
 	return out
 }
@@ -578,7 +514,7 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 	case "spacing", "margin":
 		f.UI = "spacing"
 		f.Slot = "spacing"
-		f.Inputs = spacingInputs(props, ctl.Key, in.Labels)
+		f.Inputs = spacingInputs(props, ctl.Key)
 	case "boxspacing":
 		f.UI = "boxspacing"
 		f.Slot = "boxspacing"
@@ -588,12 +524,12 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 	case "rtext":
 		f.UI = "rtext"
 		f.Slot = "rtext"
-		f.Inputs = responsiveTextInputs(props, ctl.Key, in.Labels)
+		f.Inputs = responsiveTextInputs(props, ctl.Key)
 	case "ralign":
 		// 三端对齐（left/center/right）：取值域封闭，客户端渲染成三选一。
 		f.UI = "ralign"
 		f.Slot = "ralign"
-		f.Inputs = responsiveTextInputs(props, ctl.Key, in.Labels)
+		f.Inputs = responsiveTextInputs(props, ctl.Key)
 	case "gridpos":
 		// 九宫格位置：九个单元格由服务端生成，模板只负责画格子。
 		f.UI = "gridpos"
@@ -607,15 +543,9 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 	case "classes":
 		f.UI = "classes"
 		f.Value = value
-		if f.Placeholder == "" {
-			f.Placeholder = in.Labels.PhClasses
-		}
 	case "cssdecls":
 		f.UI = "cssdecls"
 		f.Value = value
-		if f.Placeholder == "" {
-			f.Placeholder = in.Labels.PhCSSDecls
-		}
 	case "media":
 		f.UI = "media"
 		f.Slot = "media"
@@ -628,9 +558,6 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 		f.UI = "dimension"
 		f.Slot = "dimension"
 		f.Value = value
-		if f.Placeholder == "" {
-			f.Placeholder = in.Labels.PhDimension
-		}
 	case "ratio":
 		// 自定义宽高比：两个正整数输入，存储仍是同一个字符串键（"w / h"）。
 		f.UI = "ratio"
@@ -678,7 +605,7 @@ func inspectorDateTimeValue(value string) string {
 }
 
 func entityRefOptions(ctx context.Context, in InspectorInput, refKind, selected string) []InspectorOption {
-	out := []InspectorOption{{Value: "", Label: in.Labels.NavAny, Selected: selected == ""}}
+	out := []InspectorOption{{Value: "", Any: true, Selected: selected == ""}}
 	if in.Ports.EntityRefOptions == nil || refKind == "navigation" {
 		return out
 	}
@@ -689,58 +616,49 @@ func entityRefOptions(ctx context.Context, in InspectorInput, refKind, selected 
 	return out
 }
 
-func cornersField(ctl InspectorSchemaItem, props map[string]any, labels Labels) InspectorField {
+func cornersField(ctl InspectorSchemaItem, props map[string]any) InspectorField {
 	f := InspectorField{Key: ctl.Key, Label: ctl.Label, UI: "corners", Slot: "corners"}
-	if f.Label == "" {
-		f.Label = labels.Corners
-	}
 	// 三端合并控件一次管四个角（还带设备切换），标签用组名而不是首个角的标签。
 	if _, _, ok := radiusCornerKey(ctl.Key); ok {
-		f.Label = labels.Corners
+		f.UseGroupLabel = true
 	}
 	if strings.HasSuffix(ctl.Key, "radiusTL") {
 		base := strings.TrimSuffix(ctl.Key, "TL")
-		for _, pair := range []struct{ suffix, label string }{
-			{"TL", labels.TopLeft}, {"TR", labels.TopRight},
-			{"BR", labels.BottomRight}, {"BL", labels.BottomLeft},
+		for _, pair := range []struct{ suffix, corner string }{
+			{"TL", "topLeft"}, {"TR", "topRight"},
+			{"BR", "bottomRight"}, {"BL", "bottomLeft"},
 		} {
-			f.Inputs = append(f.Inputs, InspectorSubInput{Path: base + pair.suffix, Label: pair.label, Value: propString(props, base+pair.suffix)})
+			f.Inputs = append(f.Inputs, InspectorSubInput{Path: base + pair.suffix, Corner: pair.corner, Value: propString(props, base+pair.suffix)})
 		}
 		return f
 	}
 	// 三端圆角：只给客户端一个键（桌面左上），客户端按当前设备读 prefix+device+corner。
 	base := strings.TrimSuffix(ctl.Key, "desktop.topLeft")
-	for _, pair := range []struct{ suffix, label string }{
-		{"desktop.topLeft", labels.TopLeft}, {"desktop.topRight", labels.TopRight},
-		{"desktop.bottomRight", labels.BottomRight}, {"desktop.bottomLeft", labels.BottomLeft},
+	for _, pair := range []struct{ suffix, corner string }{
+		{"desktop.topLeft", "topLeft"}, {"desktop.topRight", "topRight"},
+		{"desktop.bottomRight", "bottomRight"}, {"desktop.bottomLeft", "bottomLeft"},
 	} {
-		f.Inputs = append(f.Inputs, InspectorSubInput{Path: base + pair.suffix, Label: pair.label, Value: propString(props, base+pair.suffix)})
+		f.Inputs = append(f.Inputs, InspectorSubInput{Path: base + pair.suffix, Corner: pair.corner, Value: propString(props, base+pair.suffix)})
 	}
 	return f
 }
 
-func spacingInputs(props map[string]any, key string, labels Labels) []InspectorSubInput {
+func spacingInputs(props map[string]any, key string) []InspectorSubInput {
 	out := make([]InspectorSubInput, 0, 12)
-	for _, bp := range []struct{ key, label string }{
-		{"desktop", labels.BpDesktop}, {"tablet", labels.BpTablet}, {"mobile", labels.BpMobile},
-	} {
-		for _, dir := range []struct{ key, label string }{
-			{"top", labels.DirTop}, {"right", labels.DirRight}, {"bottom", labels.DirBottom}, {"left", labels.DirLeft},
-		} {
-			path := fmt.Sprintf("%s.%s.%s", key, bp.key, dir.key)
-			out = append(out, InspectorSubInput{Path: path, Label: bp.label + dir.label, Value: propString(props, path), Placeholder: "0px"})
+	for _, bp := range []string{"desktop", "tablet", "mobile"} {
+		for _, dir := range []string{"top", "right", "bottom", "left"} {
+			path := fmt.Sprintf("%s.%s.%s", key, bp, dir)
+			out = append(out, InspectorSubInput{Path: path, Bp: bp, Dir: dir, Value: propString(props, path), Placeholder: "0px"})
 		}
 	}
 	return out
 }
 
-func responsiveTextInputs(props map[string]any, key string, labels Labels) []InspectorSubInput {
+func responsiveTextInputs(props map[string]any, key string) []InspectorSubInput {
 	out := make([]InspectorSubInput, 0, 3)
-	for _, bp := range []struct{ key, label string }{
-		{"desktop", labels.BpDesktop}, {"tablet", labels.BpTablet}, {"mobile", labels.BpMobile},
-	} {
-		path := key + "." + bp.key
-		out = append(out, InspectorSubInput{Path: path, Label: bp.label, Value: propString(props, path)})
+	for _, bp := range []string{"desktop", "tablet", "mobile"} {
+		path := key + "." + bp
+		out = append(out, InspectorSubInput{Path: path, Bp: bp, Value: propString(props, path)})
 	}
 	return out
 }
@@ -755,8 +673,8 @@ func ratioInputs(props map[string]any, key string) []InspectorSubInput {
 		ws, hs = strconv.Itoa(w), strconv.Itoa(h)
 	}
 	return []InspectorSubInput{
-		{Path: key, Part: "w", Label: "宽", Value: ws, Placeholder: "16"},
-		{Path: key, Part: "h", Label: "高", Value: hs, Placeholder: "9"},
+		{Path: key, Part: "w", Value: ws, Placeholder: "16"},
+		{Path: key, Part: "h", Value: hs, Placeholder: "9"},
 	}
 }
 
@@ -850,22 +768,20 @@ func isHideOnTailKey(key string) bool {
 // 设了会输出一个无人填充的空占位（slot 是「客户端就地填充」的通道，
 // 这个字段由模板直接渲染，不需要它）。
 func hideOnField(items []InspectorSchemaItem, props map[string]any) InspectorField {
-	f := InspectorField{Key: "hideOn", Label: "按设备隐藏", UI: "hideon"}
-	labels := map[string]string{"desktop": "桌面", "tablet": "平板", "mobile": "手机"}
+	f := InspectorField{Key: "hideOn", UI: "hideon"}
 	for _, ctl := range items {
 		if !strings.Contains(ctl.Key, "hideOn") {
 			continue
 		}
 		device := ctl.Key[strings.LastIndex(ctl.Key, ".")+1:]
-		label := labels[device]
-		if label == "" {
+		if device != "desktop" && device != "tablet" && device != "mobile" {
 			continue
 		}
 		value := "false"
 		if propString(props, ctl.Key) == "true" {
 			value = "true"
 		}
-		f.Inputs = append(f.Inputs, InspectorSubInput{Path: ctl.Key, Label: label, Value: value})
+		f.Inputs = append(f.Inputs, InspectorSubInput{Path: ctl.Key, Bp: device, Value: value})
 	}
 	return f
 }
@@ -1081,10 +997,60 @@ func repeaterRowsOf(props map[string]any, spec *core.AlignedRepeaterSpec) []repe
 	return rows
 }
 
-func renderRepeaterHTML(spec *core.AlignedRepeaterSpec, rows []repeaterRow, panelCount int, labels Labels) string {
-	var b strings.Builder
-	b.WriteString(`<div class="wb-repeater" data-wb-rep="` + html.EscapeString(spec.Type) +
-		`" data-wb-rep-field="` + html.EscapeString(spec.Field) + `">`)
+// RepeaterPanelView 是重复项面板的视图数据；DOM 与取词归 Jet 模板 fragments/repeater_panel.html。
+type RepeaterPanelView struct {
+	Type       string
+	Field      string
+	Noun       string
+	AddText    string
+	Plain      bool
+	Total      int
+	PanelCount int
+	Matched    bool
+	Rows       []RepeaterRowView
+}
+
+// RepeaterRowView 是重复项面板的一行。
+type RepeaterRowView struct {
+	Index        int
+	InputIndex   string
+	Value        string
+	Path         string
+	Placeholder  string
+	Extras       []RepeaterExtraView
+	ShowMoveUp   bool
+	ShowMoveDown bool
+}
+
+// RepeaterExtraView 是行内附加字段的视图。
+type RepeaterExtraView struct {
+	Key        string
+	Label      string
+	Kind       string
+	RawKind    string
+	Index      string
+	Value      string
+	Checked    bool
+	ColorValue string
+	Options    []RepeaterOptionView
+	HasCond    bool
+	Cond       string
+	Hidden     bool
+}
+
+// RepeaterOptionView 是行内下拉的一个选项。
+type RepeaterOptionView struct {
+	Value    string
+	Label    string
+	Selected bool
+}
+
+func buildRepeaterPanelView(spec *core.AlignedRepeaterSpec, rows []repeaterRow, panelCount int) *RepeaterPanelView {
+	view := &RepeaterPanelView{
+		Type: spec.Type, Field: spec.Field, Noun: spec.Noun, AddText: spec.AddText,
+		Plain: spec.Plain, Total: len(rows), PanelCount: panelCount, Matched: len(rows) == panelCount,
+		Rows: make([]RepeaterRowView, 0, len(rows)),
+	}
 	for i, row := range rows {
 		// 稳定路径给自动化与辅助技术定位：即使重排/增删，当前索引下的字段路径始终可推导。
 		// 用 data-wb-rep-path 而非 data-wb-path —— 后者会被 inspector.ts 的提交委托接走，
@@ -1093,151 +1059,51 @@ func renderRepeaterHTML(spec *core.AlignedRepeaterSpec, rows []repeaterRow, pane
 		if spec.AlignKey != "" {
 			path = spec.AlignKey + "[" + fmt.Sprint(i) + "]." + spec.Field
 		}
-		b.WriteString(`<div class="wb-repeater-row" data-wb-rep-index="` + fmt.Sprint(i) +
-			`" data-wb-rep-path="` + html.EscapeString(path) + `">`)
-		b.WriteString(`<div class="wb-repeater-mid">`)
-		placeholder := spec.Noun + fmt.Sprint(i+1) + " " + spec.Label
-		b.WriteString(`<input type="text" data-wb-rep-input="` + fmt.Sprint(i) +
-			`" value="` + html.EscapeString(row.Value) + `" placeholder="` + html.EscapeString(placeholder) + `">`)
+		rowView := RepeaterRowView{
+			Index: i, InputIndex: fmt.Sprint(i), Value: row.Value, Path: path,
+			Placeholder: spec.Noun + fmt.Sprint(i+1) + " " + spec.Label,
+			ShowMoveUp:  i > 0, ShowMoveDown: i < len(rows)-1,
+			Extras: make([]RepeaterExtraView, 0, len(spec.Extra)),
+		}
 		for _, ex := range spec.Extra {
-			var field strings.Builder
+			ev := RepeaterExtraView{
+				Key: ex.Key, Label: ex.Label, Kind: ex.Kind, RawKind: ex.Kind,
+				Index: fmt.Sprint(i), Value: row.Extras[ex.Key],
+				Checked: row.Extras[ex.Key] == "1", ColorValue: cssColorInputValue(row.Extras[ex.Key]),
+			}
 			switch ex.Kind {
 			case "", "bool":
-				checked := ""
-				if row.Extras[ex.Key] == "1" {
-					checked = " checked"
-				}
-				field.WriteString(`<label class="wb-check-field"><input type="checkbox" data-wb-rep-extra="` +
-					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) + `"` + checked + `> ` + html.EscapeString(ex.Label) + `</label>`)
+				ev.Kind = "bool"
 			case "select":
 				// 当前值空时按组件默认取第一项：服务端不保存「未选」，下拉必须有一个落点。
 				cur := row.Extras[ex.Key]
 				if cur == "" && len(ex.Options) > 0 {
 					cur = ex.Options[0].Value
 				}
-				field.WriteString(`<select data-wb-rep-extra="` + html.EscapeString(ex.Key) +
-					`" data-wb-rep-index="` + fmt.Sprint(i) + `" data-wb-rep-kind="select" aria-label="` + html.EscapeString(ex.Label) + `">`)
 				for _, opt := range ex.Options {
-					sel := ""
-					if opt.Value == cur {
-						sel = " selected"
-					}
 					label := opt.Label
 					if label == "" {
 						label = opt.Value
 					}
-					field.WriteString(`<option value="` + html.EscapeString(opt.Value) + `"` + sel + `>` + html.EscapeString(label) + `</option>`)
-				}
-				field.WriteString(`</select>`)
-			case "color":
-				// 颜色用原生取色器 + 文本双写入：客户端 setExtra 读 value，文本改动即提交。
-				field.WriteString(`<div class="wb-rep-inline"><input type="color" class="wb-rep-color" style="width:32px;height:28px;padding:0;border:1px solid var(--sky-c-border,#e5e7eb);border-radius:5px;flex:0 0 auto" value="` +
-					cssColorInputValue(row.Extras[ex.Key]) +
-					`" aria-label="` + html.EscapeString(ex.Label) + `"><input type="text" data-wb-rep-extra="` +
-					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) +
-					`" data-wb-rep-kind="color" value="` + html.EscapeString(row.Extras[ex.Key]) +
-					`" placeholder="#rrggbb / var(--sky-c-…)"></div>`)
-			case "number":
-				field.WriteString(`<input type="number" data-wb-rep-extra="` +
-					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) +
-					`" data-wb-rep-kind="number" value="` + html.EscapeString(row.Extras[ex.Key]) +
-					`" placeholder="` + html.EscapeString(ex.Label) + `">`)
-			case "richtext":
-				// 富文本在重复项行里退化为多行文本：行内空间放不下 Trix 编辑器，
-				// 值仍是原样字符串，客户端 setExtra 读 value 即可写回。
-				field.WriteString(`<textarea rows="2" data-wb-rep-extra="` +
-					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) +
-					`" data-wb-rep-kind="richtext" placeholder="` + html.EscapeString(ex.Label) + `">` +
-					html.EscapeString(row.Extras[ex.Key]) + `</textarea>`)
-			case "datetime":
-				field.WriteString(`<input type="text" data-wb-rep-extra="` +
-					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) +
-					`" data-wb-rep-kind="datetime" value="` + html.EscapeString(row.Extras[ex.Key]) +
-					`" placeholder="` + html.EscapeString(ex.Label) + ` (YYYY-MM-DD HH:MM:SS)">`)
-			case "icon":
-				field.WriteString(`<div class="wb-rep-inline"><input type="text" data-wb-rep-extra="` +
-					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) +
-					`" data-wb-rep-kind="icon" value="` + html.EscapeString(row.Extras[ex.Key]) +
-					`" placeholder="` + html.EscapeString(ex.Label) +
-					`"><button type="button" class="wb-icon-pop wb-rep-icon-btn" data-wb-rep-icon="` + fmt.Sprint(i) +
-					`" data-wb-rep-extra-key="` + html.EscapeString(ex.Key) +
-					`" title="从图标库选择" aria-label="` + html.EscapeString(ex.Label) + `">＋</button></div>`)
-			case "media":
-				field.WriteString(`<div class="wb-rep-inline"><input type="text" data-wb-rep-extra="` +
-					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) +
-					`" data-wb-rep-kind="media" value="` + html.EscapeString(row.Extras[ex.Key]) +
-					`" placeholder="` + html.EscapeString(ex.Label) +
-					`"><button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" data-wb-rep-media="` + fmt.Sprint(i) +
-					`" data-wb-rep-extra-key="` + html.EscapeString(ex.Key) + `">媒体库</button></div>`)
-			default:
-				field.WriteString(`<input type="text" data-wb-rep-extra="` +
-					html.EscapeString(ex.Key) + `" data-wb-rep-index="` + fmt.Sprint(i) +
-					`" data-wb-rep-kind="` + html.EscapeString(ex.Kind) + `" value="` + html.EscapeString(row.Extras[ex.Key]) +
-					`" placeholder="` + html.EscapeString(ex.Label) + `">`)
-			}
-			if ex.ShowWhen == nil {
-				b.WriteString(field.String())
-				continue
-			}
-			hidden := ""
-			visible := false
-			for _, v := range ex.ShowWhen.Values {
-				if row.Extras[ex.ShowWhen.Key] == v {
-					visible = true
-					break
+					ev.Options = append(ev.Options, RepeaterOptionView{Value: opt.Value, Label: label, Selected: opt.Value == cur})
 				}
 			}
-			if !visible {
-				hidden = " hidden"
+			if ex.ShowWhen != nil {
+				ev.HasCond = true
+				ev.Cond = ex.ShowWhen.Key + "=" + strings.Join(ex.ShowWhen.Values, "|")
+				ev.Hidden = true
+				for _, v := range ex.ShowWhen.Values {
+					if row.Extras[ex.ShowWhen.Key] == v {
+						ev.Hidden = false
+						break
+					}
+				}
 			}
-			b.WriteString(`<div class="wb-rep-extra-fld" data-wb-rep-cond="` +
-				html.EscapeString(ex.ShowWhen.Key+"="+strings.Join(ex.ShowWhen.Values, "|")) + `"` + hidden + `>` +
-				field.String() + `</div>`)
+			rowView.Extras = append(rowView.Extras, ev)
 		}
-		b.WriteString(`</div><div class="wb-repeater-acts">`)
-		if i > 0 {
-			b.WriteString(repeaterButton("↑", labels.MoveUp, "move", i, "-1", "wb-btn wb-btn-sm wb-btn-ghost"))
-		}
-		if i < len(rows)-1 {
-			b.WriteString(repeaterButton("↓", labels.MoveDown, "move", i, "1", "wb-btn wb-btn-sm wb-btn-ghost"))
-		}
-		b.WriteString(repeaterButton("✕",
-			strings.ReplaceAll(labels.Remove, "{noun}", spec.Noun),
-			"remove", i, "", "wb-icon-btn"))
-		b.WriteString(`</div></div>`)
+		view.Rows = append(view.Rows, rowView)
 	}
-	b.WriteString(`<button type="button" class="wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add" data-wb-rep-op="add">` +
-		html.EscapeString(spec.AddText) + `</button>`)
-	// 批量导入 / 清空预设：用 data-wb-rep-op 的既有委托，客户端按 spec.field 把 JSON
-	// 归一成对象数组后一次 commit；结构化组件同时补齐/裁剪 children，保持双写一致。
-	b.WriteString(`<div class="wb-rep-batch" style="margin-top:8px;border-top:1px dashed var(--sky-c-border,#e5e7eb);padding-top:8px">` +
-		`<textarea rows="3" class="wb-rep-batch-input" data-wb-rep-batch aria-label="批量 JSON 导入" placeholder="粘贴 JSON 数组（如 [{&quot;` +
-		html.EscapeString(spec.Field) + `&quot;:&quot;文案&quot;}]）或每行一个文本" style="width:100%;box-sizing:border-box;font-size:12px;border:1px solid var(--sky-c-border,#e5e7eb);border-radius:5px;padding:6px"></textarea>` +
-		`<div class="wb-rep-batch-acts" style="display:flex;gap:6px;margin-top:6px">` +
-		`<button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" data-wb-rep-op="import">批量导入</button>` +
-		`<button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-wb-rep-op="clear">清空全部</button>` +
-		`</div></div>`)
-	// 原子组件（Plain）的条目没有对应面板，不报「数量不一致」——只报总数。
-	if spec.Plain {
-		b.WriteString(`<p class="wb-empty">共 ` + fmt.Sprint(len(rows)) + ` 项</p></div>`)
-		return b.String()
-	}
-	b.WriteString(`<p class="wb-empty"`)
-	if len(rows) != panelCount {
-		b.WriteString(` style="color: var(--c-danger, #d93425)"`)
-	}
-	b.WriteString(`>`)
-	if len(rows) == panelCount {
-		b.WriteString(html.EscapeString(fillRepeaterText(labels.Matched, map[string]string{
-			"{noun}": spec.Noun, "{count}": fmt.Sprint(len(rows)),
-		})))
-	} else {
-		b.WriteString(html.EscapeString(fillRepeaterText(labels.Mismatch, map[string]string{
-			"{noun}": spec.Noun, "{rows}": fmt.Sprint(len(rows)), "{panels}": fmt.Sprint(panelCount),
-		})))
-	}
-	b.WriteString(`</p></div>`)
-	return b.String()
+	return view
 }
 
 // cssColorInputValue 把重复项行里的颜色归一成原生取色器能识别的 #rrggbb。
@@ -1267,24 +1133,8 @@ func cssColorInputValue(v string) string {
 	return "#000000"
 }
 
-func fillRepeaterText(text string, values map[string]string) string {
-	for k, v := range values {
-		text = strings.ReplaceAll(text, k, v)
-	}
-	return text
-}
-
-func repeaterButton(text, title, op string, index int, to, cls string) string {
-	s := `<button type="button" class="` + cls + `" data-wb-rep-op="` + op +
-		`" data-wb-rep-index="` + fmt.Sprint(index) + `"`
-	if to != "" {
-		s += ` data-wb-rep-to="` + to + `"`
-	}
-	return s + ` title="` + html.EscapeString(title) + `">` + html.EscapeString(text) + `</button>`
-}
-
 // AppendRepeaterPanel 把结构型组件的重复项面板并入内容分组。
-func AppendRepeaterPanel(sections []InspectorSection, node *DocNode, props map[string]any, tab string, labels Labels) []InspectorSection {
+func AppendRepeaterPanel(sections []InspectorSection, node *DocNode, props map[string]any, tab string) []InspectorSection {
 	if tab == "style" || tab == "motion" || node == nil {
 		return sections
 	}
@@ -1293,8 +1143,8 @@ func AppendRepeaterPanel(sections []InspectorSection, node *DocNode, props map[s
 		return sections
 	}
 	field := InspectorField{
-		Key:  "__repeater",
-		HTML: renderRepeaterHTML(spec, repeaterRowsOf(props, spec), len(node.Children), labels),
+		Key:      "__repeater",
+		Repeater: buildRepeaterPanelView(spec, repeaterRowsOf(props, spec), len(node.Children)),
 	}
 	// 重复项是组件的主内容（折叠项、页签、菜单项本身），固定排在内容页第一位：
 	// 作者打开面板第一眼就该看到「有哪些项、增删在哪」，参数类字段往后排。
@@ -1304,5 +1154,5 @@ func AppendRepeaterPanel(sections []InspectorSection, node *DocNode, props map[s
 			return sections
 		}
 	}
-	return append([]InspectorSection{{Key: "content", Title: labels.sectionTitle("content"), Open: true, Fields: []InspectorField{field}}}, sections...)
+	return append([]InspectorSection{{Key: "content", Open: true, Fields: []InspectorField{field}}}, sections...)
 }
