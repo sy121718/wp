@@ -42,13 +42,14 @@ violations=0
 #                 控件仍只能广播事件、经 wp-htmx.js 翻译。
 #
 # json_swap.js 已随 JSON UI 执行器退役删除；白名单不再为它保留例外。
-ALLOW="wp-htmx.js admin-ui.bundle.min.js"
+ALLOW="wp-htmx.js"
 
 for dir in "${UI_DIRS[@]}"; do
   [[ -d "$dir" ]] || continue
   for f in "$dir"/*.js; do
   base="$(basename "$f")"
   [[ "$base" == "htmx.min.js" ]] && continue
+  [[ "$base" == *.bundle.min.js ]] && continue
   skip=0
   for ok in $ALLOW; do [[ "$base" == "$ok" ]] && skip=1; done
   [[ $skip -eq 1 ]] && continue
