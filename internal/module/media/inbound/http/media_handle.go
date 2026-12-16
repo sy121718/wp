@@ -15,11 +15,11 @@ import (
 	mediacontract "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
 	mediaenums "go_wp/internal/module/media/enums"
-	mediaservice "go_wp/internal/module/media/service"
-	"go_wp/pkg/storage/upload"
+	mediarender "go_wp/internal/module/media/render"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
+	"go_wp/pkg/storage/upload"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -426,7 +426,7 @@ func writeZipResponse(c *web.Ctx, plan *mediadto.DownloadPlan) {
 		f, err := os.Open(entry.Path)
 		if err != nil {
 
-			text, renderErr := mediaservice.PackageReadFailedText(entry.Name, response.RequestLanguage(c))
+			text, renderErr := (mediarender.Renderer{}).PackageReadFailedText(entry.Name, response.RequestLanguage(c))
 			if renderErr != nil {
 				_ = c.AddError(renderErr)
 				return

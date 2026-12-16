@@ -15,6 +15,7 @@ import (
 	"go_wp/pkg/facing"
 
 	"go_wp/public/test/support"
+	mailrender "go_wp/internal/module/mail/render"
 )
 
 type fixture struct {
@@ -34,7 +35,7 @@ func newFixture(t *testing.T, secrets ...string) *fixture {
 		secret = secrets[0]
 	}
 	m := mailmodel.NewMailModel(db)
-	return &fixture{svc: mailservice.NewService(db, secret), m: m, db: db}
+	return &fixture{svc: mailservice.NewService(db, secret, mailrender.Renderer{}), m: m, db: db}
 }
 
 func TestContactTagsArrayRoundTrip(t *testing.T) {

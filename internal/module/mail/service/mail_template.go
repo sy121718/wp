@@ -36,7 +36,7 @@ func (s *Service) UpsertTemplate(ctx context.Context, req *maildto.SaveTemplateR
 		}
 		// 商品卡片块在编译前按 contract 读口展开为卡片 HTML（未接线时展开为空，不阻断保存）。
 		s.ExpandProductCards(ctx, &tree)
-		html, text, cerr := CompileTemplate(tree)
+		html, text, cerr := CompileTemplate(s.renderer, tree)
 		if cerr != nil {
 			return nil, errors.New(mailenums.ErrTemplateSyntax + ": " + cerr.Error())
 		}

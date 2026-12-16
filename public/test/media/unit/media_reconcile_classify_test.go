@@ -11,13 +11,14 @@ import (
 	mediamodel "go_wp/internal/module/media/model"
 	mediaservice "go_wp/internal/module/media/service"
 
+	mediarender "go_wp/internal/module/media/render"
 	"go_wp/public/test/support"
 )
 
 func TestReconcileSeparatesSupersededVariantsFromOrphans(t *testing.T) {
 	storageDir := initVariantUploadForTest(t)
 	db := support.NewMigratedPGTestDB(t)
-	svc := mediaservice.NewService(db)
+	svc := mediaservice.NewService(db, mediarender.Renderer{})
 
 	if err := os.WriteFile(filepath.Join(storageDir, "77.png"), []byte("x"), 0o644); err != nil {
 		t.Fatalf("落盘原图失败: %v", err)

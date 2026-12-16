@@ -42,6 +42,11 @@ const (
 	targetBlank = "blank"
 )
 
+// NavigationRenderer 是导航片段的渲染端口；实现由展示层提供，组合根注入。
+type NavigationRenderer interface {
+	Render(view navigationdto.NavigationFragmentView) (string, error)
+}
+
 type Service struct {
 	m *navigationmodel.Model
 
@@ -59,6 +64,8 @@ type Service struct {
 	enqueuer l10ncontract.PreTranslateEnqueuer
 
 	staleMenu navigationcontract.MenuStaleDispatcher
+
+	renderer NavigationRenderer
 }
 
 // NewService 交出导航服务：库表在内部组合，工程是构造实参。写端口、来源解析、
@@ -85,6 +92,8 @@ type NavigationLinkDeps struct {
 	StaleMenu  navigationcontract.MenuStaleDispatcher
 	// L10nEnqueuer 接主语言内容变更的异步预译端口。
 	L10nEnqueuer l10ncontract.PreTranslateEnqueuer
+	// Renderer 接导航片段渲染端口（由展示层实现注入）。
+	Renderer NavigationRenderer
 }
 
 // Link 接齐导航的晚接端口；nil 字段不会覆盖已接好的端口。
@@ -107,6 +116,9 @@ func (s *Service) Link(d NavigationLinkDeps) {
 	}
 	if d.StaleMenu != nil {
 		s.staleMenu = d.StaleMenu
+	}
+	if d.Renderer != nil {
+		s.renderer = d.Renderer
 	}
 }
 

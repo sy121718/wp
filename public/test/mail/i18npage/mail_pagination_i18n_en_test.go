@@ -25,6 +25,7 @@ import (
 	"go_wp/public/test/support"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	mailrender "go_wp/internal/module/mail/render"
 )
 
 func newMailI18nEnv(t *testing.T) (*web.Router, *mailservice.Service, *gorm.DB) {
@@ -85,7 +86,7 @@ func newMailI18nEnv(t *testing.T) (*web.Router, *mailservice.Service, *gorm.DB) 
 		t.Fatalf("初始化 i18n 缓存失败：%v", err)
 	}
 
-	svc := mailservice.NewService(db, "mail-i18n-page-test")
+	svc := mailservice.NewService(db, "mail-i18n-page-test", mailrender.Renderer{})
 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))

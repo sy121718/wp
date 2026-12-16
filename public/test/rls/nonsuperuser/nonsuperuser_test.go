@@ -322,6 +322,8 @@ var exemptTables = map[string]string{
 	"build_jobs": "构建任务队列按状态跨工程捞取，纳入 RLS 需先改造队列调度（本票不做）",
 
 	"product_outbox_events": "商品失效事件队列按状态跨工程捞取，纳入 RLS 需先改造消费侧（本票不做）",
+
+	"ai_access_token": "平台级访问令牌：按全局 token_hash 鉴权，project_id 为可选绑定范围（varchar）而非租户归属列",
 }
 
 func TestNonSuperuser_EveryProjectTableIsCovered(t *testing.T) {

@@ -10,7 +10,7 @@ import (
 
 // TestEvalSegmentTreeOnContact 校验自动化 filter 与分群共用的条件树在单联系人上的求值。
 func TestEvalSegmentTreeOnContact(t *testing.T) {
-	s := NewService(nil, "")
+	s := NewService(nil, "", testRenderer)
 	now := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
 	old := nowFunc
 	nowFunc = func() time.Time { return now }
@@ -71,7 +71,7 @@ func TestEvalSegmentTreeOnContact(t *testing.T) {
 
 // TestEvalSegmentTreeRejectsInvalid 条件树非法时沿用同一套业务错误。
 func TestEvalSegmentTreeRejectsInvalid(t *testing.T) {
-	s := NewService(nil, "")
+	s := NewService(nil, "", testRenderer)
 	contact := &mailmodel.MailContactEntity{ID: 1}
 	bad := map[string]any{"field": "user.password", "cmp": "eq", "value": "x"}
 	if _, err := s.EvalSegmentTree(context.Background(), contact, bad); err == nil {

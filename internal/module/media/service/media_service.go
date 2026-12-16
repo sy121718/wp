@@ -14,20 +14,29 @@ import (
 
 var _ mediacontract.MediaService = (*Service)(nil)
 
+// ReadmeRenderer 是媒体导出 ZIP 内说明文本的渲染端口；实现由展示层提供，组合根注入。
+type ReadmeRenderer interface {
+	VariantReadme(dirName, status, lang string) (string, error)
+	OriginalReadme(kind, lang string) (string, error)
+}
+
 type Service struct {
 	am *mediamodel.AttachmentModel
 	cm *mediamodel.FileCategoryModel
 	vm *mediamodel.MediaVariantModel
 
 	staleMarkers map[string]mediacontract.StaleMarker
+
+	readme ReadmeRenderer
 }
 
-// NewService 接数据库句柄，在本模块内组合三个表访问单元。
-func NewService(db *gorm.DB) *Service {
+// NewService 接数据库句柄与渲染端口，在本模块内组合三个表访问单元。
+func NewService(db *gorm.DB, readme ReadmeRenderer) *Service {
 	return &Service{
-		am: mediamodel.NewAttachmentModel(db),
-		cm: mediamodel.NewFileCategoryModel(db),
-		vm: mediamodel.NewMediaVariantModel(db),
+		am:     mediamodel.NewAttachmentModel(db),
+		cm:     mediamodel.NewFileCategoryModel(db),
+		vm:     mediamodel.NewMediaVariantModel(db),
+		readme: readme,
 	}
 }
 

@@ -13,7 +13,6 @@ import (
 	"go_wp/internal/module/navigation/dto"
 	"go_wp/internal/module/navigation/enums"
 	"go_wp/internal/module/navigation/model"
-	navigationrender "go_wp/internal/module/navigation/render"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/web/bulkids"
 )
@@ -614,6 +613,9 @@ func (s *Service) Tree(ctx context.Context, projectID, kind string) (nodes []*na
 }
 
 func (s *Service) Render(ctx context.Context, projectID, kind string) (htmlStr string, err error) {
+	if s.renderer == nil {
+		return "", errors.New("导航渲染端口未接线")
+	}
 	nodes, err := s.Tree(ctx, projectID, kind)
 	if err != nil {
 		return "", err
@@ -622,7 +624,7 @@ func (s *Service) Render(ctx context.Context, projectID, kind string) (htmlStr s
 	for _, n := range nodes {
 		rootViews = append(rootViews, toNavNodeView(n))
 	}
-	return navigationrender.Navigation(navigationdto.NavigationFragmentView{Roots: rootViews})
+	return s.renderer.Render(navigationdto.NavigationFragmentView{Roots: rootViews})
 }
 
 func buildTree(rows []*navigationmodel.NavigationEntity) []*navigationdto.NavigationNode {

@@ -268,20 +268,20 @@ func TestAuditRLSCoverageWhitelist(t *testing.T) {
 		t.Fatal("受检表数为 0：判据没命中任何表，后面的结论不能算证据")
 	}
 	rawGaps := gapTables(raw)
-	for _, name := range []string{"build_jobs", "product_outbox_events"} {
+	for _, name := range []string{"build_jobs", "product_outbox_events", "ai_access_token"} {
 		if _, ok := rawGaps[name]; !ok {
 			t.Errorf("不带豁免时巡检未报出 %s：巡检没有真正在工作（或该表的 project_id 已不存在）", name)
 		}
 	}
 
-	gaps, _, err := pkgpartition.AuditRLSCoverage(ctx, db, "build_jobs", "product_outbox_events")
+	gaps, _, err := pkgpartition.AuditRLSCoverage(ctx, db, "build_jobs", "product_outbox_events", "ai_access_token")
 	if err != nil {
 		t.Fatalf("巡检失败: %v", err)
 	}
 	if len(gaps) != 0 {
 		t.Fatalf("豁免名单之外仍有 %d 处 RLS 缺口：%v", len(gaps), gaps)
 	}
-	t.Logf("受检 %d 张带 project_id 的基表，豁免 2 张后缺口 0 处", checked)
+	t.Logf("受检 %d 张带 project_id 的基表，豁免 3 张后缺口 0 处", checked)
 }
 
 func TestEnsureAheadReconcilesArbitraryPolicyShapes(t *testing.T) {

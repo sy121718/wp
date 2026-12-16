@@ -24,7 +24,7 @@ func TestCheckDomainAuth(t *testing.T) {
 		"selector1._domainkey.shop.com": {"v=DKIM1; k=rsa; p=..."},
 		"_dmarc.shop.com":               {"v=DMARC1; p=none"},
 	}}
-	s := NewService(nil, "")
+	s := NewService(nil, "", testRenderer)
 	s.Link(MailLinkDeps{DNSResolver: r})
 	res, err := s.CheckDomainAuth(context.Background(), "shop.com", "selector1")
 	if err != nil {

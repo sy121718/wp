@@ -19,6 +19,7 @@ import (
 	"go_wp/public/test/support"
 
 	"github.com/google/uuid"
+	mediarender "go_wp/internal/module/media/render"
 	"gorm.io/gorm"
 )
 
@@ -90,7 +91,7 @@ func TestReplaceMarksReferencingPageStale(t *testing.T) {
 	makeTestPNG(t, storageDir, key, 40, 30)
 
 	am := mediamodel.NewAttachmentModel(db)
-	mediaSvc := mediaservice.NewService(db)
+	mediaSvc := mediaservice.NewService(db, mediarender.Renderer{})
 
 	att := &mediamodel.AttachmentEntity{
 		FileName:    "replace_target.png",
@@ -145,7 +146,7 @@ func TestReplaceMarksReferencingPageStale(t *testing.T) {
 }
 
 func TestLinkPanicsWhenKindMissing(t *testing.T) {
-	svc := mediaservice.NewService(nil)
+	svc := mediaservice.NewService(nil, mediarender.Renderer{})
 
 	defer func() {
 		r := recover()

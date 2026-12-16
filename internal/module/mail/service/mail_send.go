@@ -12,7 +12,6 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
-	mailrender "go_wp/internal/module/mail/render"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/mailer"
@@ -68,6 +67,9 @@ func (s *Service) PrepareOutbound(in OutboundInput, logID uint64) (OutboundInput
 	if in.Purpose != SendPurposeMarketing || strings.TrimSpace(in.HTML) == "" {
 		return in, nil
 	}
+	if s.renderer == nil {
+		return in, errors.New("邮件渲染端口未接线")
+	}
 	payload := maildto.TrackPayload{
 		LogID:      logID,
 		CampaignID: in.CampaignID,
@@ -85,14 +87,14 @@ func (s *Service) PrepareOutbound(in OutboundInput, logID uint64) (OutboundInput
 	if err != nil {
 		return in, err
 	}
-	block, err := mailrender.Unsubscribe(in.Locale, maildto.TemplateUnsubscribeView{
+	block, err := s.renderer.Unsubscribe(in.Locale, maildto.TemplateUnsubscribeView{
 		UnsubscribeURL: unsubURL,
 		PreferenceURL:  prefURL,
 	})
 	if err != nil {
 		return in, err
 	}
-	in.HTML = insertBeforeBodyEnd(tracked, block)
+	in.HTML = s.insertBeforeBodyEnd(tracked, block)
 
 	headers := make(map[string]string, len(in.Headers)+2)
 	for k, v := range in.Headers {

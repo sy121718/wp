@@ -6,6 +6,7 @@ import (
 
 	mailcontract "go_wp/internal/module/mail/contract"
 	mailtasks "go_wp/internal/module/mail/inbound/tasks"
+	mailrender "go_wp/internal/module/mail/render"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/lifecycle"
@@ -95,7 +96,7 @@ type MailModule struct {
 
 // NewMailModule 构造 mail 服务。
 func NewMailModule(d MailDeps) *MailModule {
-	svc := mailservice.NewService(d.Platform.DB, d.Secret)
+	svc := mailservice.NewService(d.Platform.DB, d.Secret, mailrender.Renderer{})
 	return &MailModule{
 		Service:     svc,
 		platform:    d.Platform,

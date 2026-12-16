@@ -15,6 +15,9 @@ type ReadmeFacts struct {
 	Kind, Dir, VariantType, StatusKey, StatusFallback, Name string
 }
 
+// Renderer 实现媒体导出文本渲染端口，供组合根注入 service。
+type Renderer struct{}
+
 func variantStatusFact(status string) (key, fallback string) {
 	switch status {
 	case mediamodel.VariantStatusPending:
@@ -36,7 +39,7 @@ func renderReadme(lang string, facts ReadmeFacts) (string, error) {
 }
 
 // VariantReadme 生成不可用变体目录中的 README.txt。
-func VariantReadme(dirName, status, lang string) (string, error) {
+func (Renderer) VariantReadme(dirName, status, lang string) (string, error) {
 	key, fallback := variantStatusFact(status)
 	dirType := dirName
 	switch dirName {
@@ -60,11 +63,11 @@ func VariantReadme(dirName, status, lang string) (string, error) {
 }
 
 // OriginalReadme 生成原图不可用时的说明文本。
-func OriginalReadme(kind, lang string) (string, error) {
+func (Renderer) OriginalReadme(kind, lang string) (string, error) {
 	return renderReadme(lang, ReadmeFacts{Kind: kind})
 }
 
 // PackageReadFailedText 渲染 ZIP 中无法读取的文件的替代说明。
-func PackageReadFailedText(name, lang string) (string, error) {
+func (Renderer) PackageReadFailedText(name, lang string) (string, error) {
 	return renderReadme(lang, ReadmeFacts{Kind: "readFailed", Name: name})
 }

@@ -74,7 +74,7 @@ func TestEcommerceMailTemplatesSeedCompileAndRender(t *testing.T) {
 		if err := json.Unmarshal([]byte(bodyJSON), &tree); err != nil {
 			t.Fatalf("模板 %s body_json 反序列化失败: %v", key, err)
 		}
-		compiledHTML, compiledText, err := CompileTemplate(tree)
+		compiledHTML, compiledText, err := CompileTemplate(testRenderer, tree)
 		if err != nil {
 			t.Fatalf("模板 %s CompileTemplate 失败: %v", key, err)
 		}

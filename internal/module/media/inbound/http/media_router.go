@@ -6,6 +6,7 @@ import (
 	mediacontract "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
 	mediatasks "go_wp/internal/module/media/inbound/tasks"
+	mediarender "go_wp/internal/module/media/render"
 	mediaservice "go_wp/internal/module/media/service"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
@@ -28,7 +29,7 @@ type MediaModule struct {
 
 // NewMediaModule 构造 media 服务。
 func NewMediaModule(d MediaDeps) *MediaModule {
-	svc := mediaservice.NewService(d.Platform.DB)
+	svc := mediaservice.NewService(d.Platform.DB, mediarender.Renderer{})
 	return &MediaModule{
 		Service:  svc,
 		platform: d.Platform,

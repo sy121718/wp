@@ -9,7 +9,7 @@ import (
 
 func newTrackService(t *testing.T) *Service {
 	t.Helper()
-	return NewService(nil, "test-track-secret")
+	return NewService(nil, "test-track-secret", testRenderer)
 }
 
 // TestRewriteLinksTable 覆盖外链重写的引号形式、协议、退订链接与边界。

@@ -21,7 +21,7 @@ func (fakeCardPort) ProductCardFacts(_ context.Context, _, id string) (mailcontr
 }
 
 func TestExpandProductCards(t *testing.T) {
-	s := NewService(nil, "")
+	s := NewService(nil, "", testRenderer)
 	s.Link(MailLinkDeps{ProductCard: fakeCardPort{}})
 	tree := TemplateTree{Schema: 1, Root: TemplateNode{
 		Key: "root", Type: tplBody, Children: []TemplateNode{{
@@ -33,7 +33,7 @@ func TestExpandProductCards(t *testing.T) {
 		}},
 	}}
 	s.ExpandProductCards(context.Background(), &tree)
-	html, text, err := CompileTemplate(tree)
+	html, text, err := CompileTemplate(testRenderer, tree)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +49,7 @@ func TestExpandProductCards(t *testing.T) {
 
 // TestExpandProductCardsWithoutPort 未接线端口时卡片展开为空，不阻断编译。
 func TestExpandProductCardsWithoutPort(t *testing.T) {
-	s := NewService(nil, "")
+	s := NewService(nil, "", testRenderer)
 	card := TemplateNode{Key: "card1", Type: tplProductCard, Attrs: map[string]string{"product_id": "7"}}
 	tree := TemplateTree{Schema: 1, Root: TemplateNode{
 		Key: "root", Type: tplBody,
@@ -60,7 +60,7 @@ func TestExpandProductCardsWithoutPort(t *testing.T) {
 		},
 	}}
 	s.ExpandProductCards(context.Background(), &tree)
-	if _, _, err := CompileTemplate(tree); err != nil {
+	if _, _, err := CompileTemplate(testRenderer, tree); err != nil {
 		t.Fatalf("未接线端口不应阻断编译: %v", err)
 	}
 }

@@ -18,7 +18,6 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
-	mailrender "go_wp/internal/module/mail/render"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/queue"
 	"go_wp/pkg/seo"
@@ -127,6 +126,9 @@ func (s *Service) InjectTracking(html string, p maildto.TrackPayload) (string, e
 	if strings.TrimSpace(html) == "" {
 		return html, nil
 	}
+	if s.renderer == nil {
+		return "", errors.New("邮件渲染端口未接线")
+	}
 	base, err := trackingBaseURL()
 	if err != nil {
 		return "", err
@@ -142,11 +144,11 @@ func (s *Service) InjectTracking(html string, p maildto.TrackPayload) (string, e
 	if oerr != nil {
 		return "", oerr
 	}
-	pixel, err := mailrender.TrackingPixel(base + TrackOpenPath + open + ".gif")
+	pixel, err := s.renderer.TrackingPixel(base + TrackOpenPath + open + ".gif")
 	if err != nil {
 		return "", err
 	}
-	return insertBeforeBodyEnd(out, pixel), nil
+	return s.insertBeforeBodyEnd(out, pixel), nil
 }
 
 // trackingBaseURL 读取进程级站点基址；缺失时给出可定位的业务错误。
@@ -159,8 +161,11 @@ func trackingBaseURL() (string, error) {
 }
 
 // insertBeforeBodyEnd 在大小写不敏感的 </body> 前插入片段；没有 </body> 时追加末尾。
-func insertBeforeBodyEnd(html, snippet string) string {
-	if idx := mailrender.BodyEndIndex(html); idx >= 0 {
+func (s *Service) insertBeforeBodyEnd(html, snippet string) string {
+	if s.renderer == nil {
+		return html + snippet
+	}
+	if idx := s.renderer.BodyEndIndex(html); idx >= 0 {
 		return html[:idx] + snippet + html[idx:]
 	}
 	return html + snippet

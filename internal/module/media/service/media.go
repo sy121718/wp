@@ -704,6 +704,11 @@ func variantTypeToZipDir(vt string) string {
 	}
 }
 
+const (
+	originalReadmePathInvalid = "pathInvalid"
+	originalReadmeMissing     = "missing"
+)
+
 func zipDirVariantType(dir string) string {
 	switch dir {
 	case zipDirThumb:
@@ -739,7 +744,7 @@ func (s *Service) appendAttachmentEntries(ctx context.Context, plan *mediadto.Do
 
 	origName := sanitizeZipName(att.FileName)
 	if srcPath, err := localObjectPath(attachmentStorageKey(att)); err != nil {
-		content, renderErr := originalReadmeText(originalReadmePathInvalid, lang)
+		content, renderErr := s.readme.OriginalReadme(originalReadmePathInvalid, lang)
 		if renderErr != nil {
 			return renderErr
 		}
@@ -748,7 +753,7 @@ func (s *Service) appendAttachmentEntries(ctx context.Context, plan *mediadto.Do
 			Content: content,
 		})
 	} else if _, statErr := os.Stat(srcPath); statErr != nil {
-		content, renderErr := originalReadmeText(originalReadmeMissing, lang)
+		content, renderErr := s.readme.OriginalReadme(originalReadmeMissing, lang)
 		if renderErr != nil {
 			return renderErr
 		}
@@ -785,7 +790,7 @@ func (s *Service) appendAttachmentEntries(ctx context.Context, plan *mediadto.Do
 			if ok {
 				status = v.Status
 			}
-			content, renderErr := buildVariantReadme(dir, status, lang)
+			content, renderErr := s.readme.VariantReadme(dir, status, lang)
 			if renderErr != nil {
 				return renderErr
 			}
@@ -797,7 +802,7 @@ func (s *Service) appendAttachmentEntries(ctx context.Context, plan *mediadto.Do
 		}
 		absPath, perr := localObjectPath(v.FilePath)
 		if perr != nil {
-			content, renderErr := buildVariantReadme(dir, mediamodel.VariantStatusFailed, lang)
+			content, renderErr := s.readme.VariantReadme(dir, mediamodel.VariantStatusFailed, lang)
 			if renderErr != nil {
 				return renderErr
 			}

@@ -17,7 +17,7 @@ func TestTemplatePresetsCompile(t *testing.T) {
 			t.Fatalf("预设 key 重复: %s", p.Key)
 		}
 		seen[p.Key] = true
-		html, text, err := CompileTemplate(p.Body)
+		html, text, err := CompileTemplate(testRenderer, p.Body)
 		if err != nil {
 			t.Fatalf("预设 %s 编译失败: %v", p.Key, err)
 		}
@@ -28,7 +28,7 @@ func TestTemplatePresetsCompile(t *testing.T) {
 }
 
 func TestListTemplatePresets(t *testing.T) {
-	s := NewService(nil, "")
+	s := NewService(nil, "", testRenderer)
 	items, err := s.ListTemplatePresets(context.Background())
 	if err != nil {
 		t.Fatal(err)

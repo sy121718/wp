@@ -16,6 +16,7 @@ import (
 
 	mediahttp "go_wp/internal/module/media/inbound/http"
 	mediamodel "go_wp/internal/module/media/model"
+	mediarender "go_wp/internal/module/media/render"
 	mediaservice "go_wp/internal/module/media/service"
 	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/web"
@@ -35,7 +36,7 @@ func initDownloadEnv(t *testing.T) string {
 func newDownloadRouter(t *testing.T) (*web.Router, *gorm.DB) {
 	t.Helper()
 	db, _ := newMediaService(t)
-	svc := mediaservice.NewService(db)
+	svc := mediaservice.NewService(db, mediarender.Renderer{})
 	handle := mediahttp.NewHandle(svc)
 	router := web.New(nil)
 	g := router.Group("/api/media")

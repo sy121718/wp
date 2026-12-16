@@ -161,11 +161,19 @@ function showConflictDialog(
   var dlg = document.createElement("dialog");
   dlg.className = "wb-conflict-dialog";
   dlg.setAttribute("aria-label", "版本冲突");
-  dlg.innerHTML =
-    '<h2 style="margin:0 0 8px">草稿版本冲突</h2>' +
-    '<p style="margin:0 0 8px">草稿已被其他编辑器更新：对方版本 v' + peer.version +
-    '，修改时间 ' + formatConflictTime(peer.updatedAt) + '。</p>' +
-    '<p style="margin:0 0 16px">可以将当前修改重放到最新版本后保存，或把当前文档另存为本地副本（不覆盖服务器版本）。</p>';
+  var title = document.createElement("h2");
+  title.style.margin = "0 0 8px";
+  title.textContent = "草稿版本冲突";
+  var statusPara = document.createElement("p");
+  statusPara.style.margin = "0 0 8px";
+  statusPara.textContent = "草稿已被其他编辑器更新：对方版本 v" + peer.version +
+    "，修改时间 " + formatConflictTime(peer.updatedAt) + "。";
+  var hintPara = document.createElement("p");
+  hintPara.style.margin = "0 0 16px";
+  hintPara.textContent = "可以将当前修改重放到最新版本后保存，或把当前文档另存为本地副本（不覆盖服务器版本）。";
+  dlg.appendChild(title);
+  dlg.appendChild(statusPara);
+  dlg.appendChild(hintPara);
   var actions = document.createElement("div");
   actions.style.cssText = "display:flex;gap:8px;justify-content:flex-end";
   var cancelBtn = document.createElement("button");

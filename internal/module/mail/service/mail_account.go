@@ -16,7 +16,6 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
-	mailrender "go_wp/internal/module/mail/render"
 )
 
 func (s *Service) CreateAccount(ctx context.Context, req *maildto.SaveAccountReq) (res *maildto.AccountItem, err error) {
@@ -225,7 +224,7 @@ func (s *Service) TestSend(ctx context.Context, req *maildto.TestSendReq) (res *
 	now := time.Now()
 
 	message := &mailer.Message{To: []mailer.Address{{Email: to}}}
-	if err := renderTestMail(message, req.Lang); err != nil {
+	if err := renderTestMail(s.renderer, message, req.Lang); err != nil {
 		return nil, err
 	}
 	_, sendErr := sender.Send(ctx, message)
@@ -252,7 +251,10 @@ func (s *Service) TestSend(ctx context.Context, req *maildto.TestSendReq) (res *
 }
 
 // renderTestMail 渲染同一封测试邮件的三个 MIME 部分。
-func renderTestMail(message *mailer.Message, lang string) error {
+func renderTestMail(renderer MailRenderer, message *mailer.Message, lang string) error {
+	if renderer == nil {
+		return errors.New("邮件渲染端口未接线")
+	}
 	if strings.TrimSpace(lang) == "" {
 		lang = i18n.GetDefaultLang()
 	}
@@ -266,7 +268,7 @@ func renderTestMail(message *mailer.Message, lang string) error {
 		{"html", mailenums.TestMailHTMLKey, &message.HTML},
 	}
 	for _, part := range parts {
-		content, err := mailrender.TestMessage(lang, part.part, part.key)
+		content, err := renderer.TestMessage(lang, part.part, part.key)
 		if err != nil {
 			return err
 		}

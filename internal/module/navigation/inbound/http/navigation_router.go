@@ -10,6 +10,7 @@ import (
 	contentcontract "go_wp/internal/module/content/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
+	navigationrender "go_wp/internal/module/navigation/render"
 	navigationservice "go_wp/internal/module/navigation/service"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -54,8 +55,10 @@ func (m *NavigationModule) SetEditReader(r l10ncontract.EditReader) {
 
 // NewNavigationModule 构造 navigation 服务。
 func NewNavigationModule(d NavigationDeps) *NavigationModule {
+	svc := navigationservice.NewService(d.Platform.DB, d.Projects)
+	svc.Link(navigationservice.NavigationLinkDeps{Renderer: navigationrender.Renderer{}})
 	return &NavigationModule{
-		Service:  navigationservice.NewService(d.Platform.DB, d.Projects),
+		Service:  svc,
 		platform: d.Platform, projects: d.Projects,
 	}
 }

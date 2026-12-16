@@ -14,6 +14,7 @@ import (
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	navigationmodel "go_wp/internal/module/navigation/model"
+	navigationrender "go_wp/internal/module/navigation/render"
 	navigationservice "go_wp/internal/module/navigation/service"
 	pageservice "go_wp/internal/module/page/service"
 	presentationservice "go_wp/internal/module/presentation/service"
@@ -38,6 +39,7 @@ func newNavigationService(t *testing.T) (*navigationservice.Service, *projectser
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
 	svc := navigationservice.NewService(db, projects)
+	svc.Link(navigationservice.NavigationLinkDeps{Renderer: navigationrender.Renderer{}})
 	attachNavigationWritePorts(t, svc, db, projects)
 	return svc, projects, project.ID, db
 }

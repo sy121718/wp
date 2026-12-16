@@ -60,7 +60,7 @@ func TestRateLimitLowRateUsesMinInterval(t *testing.T) {
 	if !cache.IsInited() {
 		t.Skip("Redis 未初始化，跳过")
 	}
-	s := NewService(nil, "")
+	s := NewService(nil, "", testRenderer)
 	ctx := context.Background()
 	now := time.Now()
 	// 第一次放行。

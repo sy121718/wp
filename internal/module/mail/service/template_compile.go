@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	maildto "go_wp/internal/module/mail/dto"
-	mailrender "go_wp/internal/module/mail/render"
 )
 
 type TemplateTree struct {
@@ -82,7 +81,10 @@ var attrOrder = []string{
 	"width", "height", "max-width",
 }
 
-func CompileTemplate(tree TemplateTree) (html, text string, err error) {
+func CompileTemplate(renderer MailRenderer, tree TemplateTree) (html, text string, err error) {
+	if renderer == nil {
+		return "", "", &TemplateCompileError{Reason: "渲染端口未接线"}
+	}
 	if tree.Schema != 1 {
 		return "", "", &TemplateCompileError{Reason: fmt.Sprintf("不支持的块树版本: %d", tree.Schema)}
 	}
@@ -94,10 +96,10 @@ func CompileTemplate(tree TemplateTree) (html, text string, err error) {
 	}
 
 	var body strings.Builder
-	if err := writeNode(&body, tree.Root, 0); err != nil {
+	if err := writeNode(renderer, &body, tree.Root, 0); err != nil {
 		return "", "", err
 	}
-	html, rerr := mailrender.TemplateDocument(maildto.TemplateDocumentView{Body: body.String()})
+	html, rerr := renderer.TemplateDocument(maildto.TemplateDocumentView{Body: body.String()})
 	if rerr != nil {
 		return "", "", &TemplateCompileError{Reason: "渲染文档骨架失败: " + rerr.Error()}
 	}
@@ -149,12 +151,12 @@ func containsString(list []string, want string) bool {
 	return false
 }
 
-func writeNode(b *strings.Builder, n TemplateNode, depth int) error {
+func writeNode(renderer MailRenderer, b *strings.Builder, n TemplateNode, depth int) error {
 	switch n.Type {
 	case tplBody:
 
 		for _, child := range n.Children {
-			if err := writeNode(b, child, depth); err != nil {
+			if err := writeNode(renderer, b, child, depth); err != nil {
 				return err
 			}
 		}
@@ -166,7 +168,7 @@ func writeNode(b *strings.Builder, n TemplateNode, depth int) error {
 		return nil
 
 	default:
-		inner, err := renderInner(n, depth)
+		inner, err := renderInner(renderer, n, depth)
 		if err != nil {
 			return err
 		}
@@ -175,7 +177,7 @@ func writeNode(b *strings.Builder, n TemplateNode, depth int) error {
 
 			classAttr = "tpl-col"
 		}
-		html, rerr := mailrender.TemplateBlock(maildto.TemplateBlockView{
+		html, rerr := renderer.TemplateBlock(maildto.TemplateBlockView{
 			ClassAttr: classAttr, Style: containerStyle(n), Inner: inner,
 		})
 		if rerr != nil {
@@ -186,14 +188,14 @@ func writeNode(b *strings.Builder, n TemplateNode, depth int) error {
 	}
 }
 
-func renderInner(n TemplateNode, depth int) (string, error) {
+func renderInner(renderer MailRenderer, n TemplateNode, depth int) (string, error) {
 
 	data := maildto.TemplateNodeInnerView{Width: "100%", Height: "24"}
 	switch n.Type {
 	case tplWrapper, tplSection, tplColumn, tplGroup:
 		var child strings.Builder
 		for _, c := range n.Children {
-			if err := writeNode(&child, c, depth+1); err != nil {
+			if err := writeNode(renderer, &child, c, depth+1); err != nil {
 				return "", err
 			}
 		}
@@ -227,7 +229,7 @@ func renderInner(n TemplateNode, depth int) (string, error) {
 	default:
 		return "", &TemplateCompileError{NodeKey: n.Key, Reason: "未知块类型: " + n.Type}
 	}
-	html, err := mailrender.TemplateNodeInner(data)
+	html, err := renderer.TemplateNodeInner(data)
 	if err != nil {
 		return "", &TemplateCompileError{NodeKey: n.Key, Reason: "渲染内层失败: " + err.Error()}
 	}

@@ -77,7 +77,7 @@ func TestProjectIDTablesHaveRLSPolicy(t *testing.T) {
 		}
 	}
 	t.Logf("带 project_id 的基表 %d 张：%d 张有 ENABLE+FORCE，%d 张按白名单豁免（%s）",
-		len(rows), covered, len(noRLSPolicyTables), "build_jobs / product_outbox_events")
+		len(rows), covered, len(noRLSPolicyTables), "build_jobs / product_outbox_events / ai_access_token")
 }
 
 func coverageFixture(t *testing.T) *gorm.DB {

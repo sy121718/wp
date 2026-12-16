@@ -8,13 +8,14 @@ import (
 
 	"go_wp/public/test/support"
 
+	mediarender "go_wp/internal/module/media/render"
 	"gorm.io/gorm"
 )
 
 func newMediaUnitService(t *testing.T) (*gorm.DB, *mediaservice.Service) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
-	svc := mediaservice.NewService(db)
+	svc := mediaservice.NewService(db, mediarender.Renderer{})
 	return db, svc
 }
 

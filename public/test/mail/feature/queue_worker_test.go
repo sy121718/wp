@@ -9,6 +9,7 @@ import (
 	mailmodel "go_wp/internal/module/mail/model"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/queue"
+	mailrender "go_wp/internal/module/mail/render"
 )
 
 // TestQueueWorkerDeliversCampaignMail 启动真实队列 worker，让 DispatchCampaign 展开的投递任务
@@ -24,7 +25,7 @@ func TestQueueWorkerDeliversCampaignMail(t *testing.T) {
 
 	// 启动队列 worker，并登记投递与展开处理器（用同一 DB）。
 	enableWorkerQueue(t, f)
-	mailservice.NewService(f.db, testSecret).RegisterSendTaskHandlers()
+	mailservice.NewService(f.db, testSecret, mailrender.Renderer{}).RegisterSendTaskHandlers()
 	if !queue.IsInited() {
 		t.Skip("队列未初始化，跳过")
 	}

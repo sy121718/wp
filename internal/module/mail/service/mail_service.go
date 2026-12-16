@@ -2,12 +2,25 @@ package mailservice
 
 import (
 	mailcontract "go_wp/internal/module/mail/contract"
+	maildto "go_wp/internal/module/mail/dto"
 	"net/http"
 
 	"gorm.io/gorm"
 
 	mailmodel "go_wp/internal/module/mail/model"
 )
+
+// MailRenderer 是邮件片段与正文渲染端口；实现由展示层提供，组合根注入。
+type MailRenderer interface {
+	TrackingPixel(url string) (string, error)
+	BodyEndIndex(html string) int
+	Unsubscribe(lang string, view maildto.TemplateUnsubscribeView) (string, error)
+	ProductCard(view maildto.TemplateProductCardView) (string, error)
+	TemplateDocument(view maildto.TemplateDocumentView) (string, error)
+	TemplateBlock(view maildto.TemplateBlockView) (string, error)
+	TemplateNodeInner(view maildto.TemplateNodeInnerView) (string, error)
+	TestMessage(lang, part, key string) (string, error)
+}
 
 type Service struct {
 	m *mailmodel.MailModel
@@ -19,10 +32,12 @@ type Service struct {
 
 	// productCards 是商品卡片块的只读端口（组合根接线；未接线时该块渲染为空）。
 	productCards mailcontract.ProductCardPort
+
+	renderer MailRenderer
 }
 
-func NewService(db *gorm.DB, cipherSecret string) *Service {
-	return &Service{m: mailmodel.NewMailModel(db), cipherSecret: cipherSecret}
+func NewService(db *gorm.DB, cipherSecret string, renderer MailRenderer) *Service {
+	return &Service{m: mailmodel.NewMailModel(db), cipherSecret: cipherSecret, renderer: renderer}
 }
 
 // MailLinkDeps 是邮件域的晚接依赖。

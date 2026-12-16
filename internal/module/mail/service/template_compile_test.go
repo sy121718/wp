@@ -36,11 +36,11 @@ func sampleTree() TemplateTree {
 }
 
 func TestCompileTemplateIsByteIdentical(t *testing.T) {
-	html1, text1, err := CompileTemplate(sampleTree())
+	html1, text1, err := CompileTemplate(testRenderer, sampleTree())
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
 	}
-	html2, text2, err := CompileTemplate(sampleTree())
+	html2, text2, err := CompileTemplate(testRenderer, sampleTree())
 	if err != nil {
 		t.Fatalf("第二次编译失败: %v", err)
 	}
@@ -66,7 +66,7 @@ func TestCompileTemplateAttrOrderIsFixed(t *testing.T) {
 		Children: []TemplateNode{
 			{Key: "s1", Type: tplSection, Children: []TemplateNode{node}},
 		}}}
-	html, _, err := CompileTemplate(tree)
+	html, _, err := CompileTemplate(testRenderer, tree)
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
 	}
@@ -78,7 +78,7 @@ func TestCompileTemplateAttrOrderIsFixed(t *testing.T) {
 }
 
 func TestCompileTemplateTextHasNoMarkup(t *testing.T) {
-	_, text, err := CompileTemplate(sampleTree())
+	_, text, err := CompileTemplate(testRenderer, sampleTree())
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
 	}
@@ -98,7 +98,7 @@ func TestCompileTemplateTextHasNoMarkup(t *testing.T) {
 }
 
 func TestCompileTemplateKeepsPlaceholders(t *testing.T) {
-	html, text, err := CompileTemplate(sampleTree())
+	html, text, err := CompileTemplate(testRenderer, sampleTree())
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
 	}
@@ -108,7 +108,7 @@ func TestCompileTemplateKeepsPlaceholders(t *testing.T) {
 }
 
 func TestCompileTemplateEveryContainerIsTable(t *testing.T) {
-	html, _, err := CompileTemplate(sampleTree())
+	html, _, err := CompileTemplate(testRenderer, sampleTree())
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
 	}
@@ -136,7 +136,7 @@ func TestCompileTemplateEveryContainerIsTable(t *testing.T) {
 func TestCompileTemplateRejectsUnknownBlock(t *testing.T) {
 	tree := TemplateTree{Schema: 1, Root: TemplateNode{Key: "root", Type: tplBody,
 		Children: []TemplateNode{{Key: "weird1", Type: "teleport"}}}}
-	_, _, err := CompileTemplate(tree)
+	_, _, err := CompileTemplate(testRenderer, tree)
 	if err == nil {
 		t.Fatal("未知块类型应被拒绝")
 	}
@@ -158,7 +158,7 @@ func TestCompileTemplateRejectsBadNesting(t *testing.T) {
 				}},
 			}},
 		}}}
-	_, _, err := CompileTemplate(tree)
+	_, _, err := CompileTemplate(testRenderer, tree)
 	if err == nil {
 		t.Fatal("column 里放 section 应被拒绝")
 	}
@@ -180,7 +180,7 @@ func TestCompileTemplateRejectsImageWithoutSrc(t *testing.T) {
 				}},
 			}},
 		}}}
-	_, _, err := CompileTemplate(tree)
+	_, _, err := CompileTemplate(testRenderer, tree)
 	if err == nil {
 		t.Fatal("图片缺 src 应被拒绝")
 	}
@@ -191,13 +191,13 @@ func TestCompileTemplateRejectsImageWithoutSrc(t *testing.T) {
 }
 
 func TestCompileTemplateRejectsBadSchema(t *testing.T) {
-	if _, _, err := CompileTemplate(TemplateTree{Schema: 9, Root: TemplateNode{Key: "r", Type: tplBody}}); err == nil {
+	if _, _, err := CompileTemplate(testRenderer, TemplateTree{Schema: 9, Root: TemplateNode{Key: "r", Type: tplBody}}); err == nil {
 		t.Fatal("未知 schema 应被拒绝")
 	}
 }
 
 func TestCompileTemplateRejectsNonBodyRoot(t *testing.T) {
-	if _, _, err := CompileTemplate(TemplateTree{Schema: 1, Root: TemplateNode{Key: "r", Type: tplText}}); err == nil {
+	if _, _, err := CompileTemplate(testRenderer, TemplateTree{Schema: 1, Root: TemplateNode{Key: "r", Type: tplText}}); err == nil {
 		t.Fatal("根不是 body 应被拒绝")
 	}
 }
@@ -225,7 +225,7 @@ func TestCompileTemplateEscapesAttributes(t *testing.T) {
 				}},
 			}},
 		}}}
-	html, _, err := CompileTemplate(tree)
+	html, _, err := CompileTemplate(testRenderer, tree)
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
 	}

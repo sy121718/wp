@@ -6,7 +6,10 @@ import (
 	"go_wp/internal/templates"
 )
 
-// Navigation 渲染主导航片段。
-func Navigation(view navigationdto.NavigationFragmentView) (string, error) {
+// Renderer 实现导航片段渲染端口，供组合根注入 service。
+type Renderer struct{}
+
+// Render 渲染主导航片段。
+func (Renderer) Render(view navigationdto.NavigationFragmentView) (string, error) {
 	return templates.RenderFragment("navigation", view)
 }

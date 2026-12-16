@@ -34,6 +34,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/net/html"
 	"gorm.io/gorm"
+	mailrender "go_wp/internal/module/mail/render"
 )
 
 const (
@@ -856,7 +857,7 @@ func mailSplitRoutesJSONBody(t *testing.T, recorder *httptest.ResponseRecorder) 
 
 func mailSplitContactSeed(t *testing.T, env *mailSplitRoutesEnv, email string) uint64 {
 	t.Helper()
-	svc := mailservice.NewService(env.DB, "")
+	svc := mailservice.NewService(env.DB, "", mailrender.Renderer{})
 	id, err := svc.CreateContact(context.Background(), &maildto.SaveContactReq{
 		Email: email, Name: "Casbin JSON 验收", Status: mailmodel.ContactStatusPending, OperatorID: 1,
 	})

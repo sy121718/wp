@@ -11,13 +11,14 @@ import (
 
 	"go_wp/public/test/support"
 
+	mediarender "go_wp/internal/module/media/render"
 	"gorm.io/gorm"
 )
 
 func newMediaService(t *testing.T) (*gorm.DB, *mediaservice.Service) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
-	return db, mediaservice.NewService(db)
+	return db, mediaservice.NewService(db, mediarender.Renderer{})
 }
 
 func seedAttachment(t *testing.T, db *gorm.DB, categoryID *uint64, name, fileType, mime string) uint64 {

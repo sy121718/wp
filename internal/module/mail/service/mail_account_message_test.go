@@ -9,7 +9,7 @@ import (
 
 func TestRenderTestMailFallbackParts(t *testing.T) {
 	var message mailer.Message
-	if err := renderTestMail(&message, ""); err != nil {
+	if err := renderTestMail(testRenderer, &message, ""); err != nil {
 		t.Fatal(err)
 	}
 	if message.Subject != "go_wp 邮件配置测试" {

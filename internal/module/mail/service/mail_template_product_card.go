@@ -7,7 +7,6 @@ import (
 
 	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
-	mailrender "go_wp/internal/module/mail/render"
 )
 
 // ExpandProductCards 在编译前把 product_card 块就地替换为 raw 卡片 HTML。
@@ -17,27 +16,27 @@ func (s *Service) ExpandProductCards(ctx context.Context, tree *TemplateTree) {
 	if tree == nil {
 		return
 	}
-	expandProductCardsNode(ctx, s.productCards, &tree.Root)
+	expandProductCardsNode(ctx, s.productCards, s.renderer, &tree.Root)
 }
 
-func expandProductCardsNode(ctx context.Context, port mailcontract.ProductCardPort, n *TemplateNode) {
+func expandProductCardsNode(ctx context.Context, port mailcontract.ProductCardPort, renderer MailRenderer, n *TemplateNode) {
 	if n == nil {
 		return
 	}
 	for i := range n.Children {
-		expandProductCardsNode(ctx, port, &n.Children[i])
+		expandProductCardsNode(ctx, port, renderer, &n.Children[i])
 	}
 	if n.Type != tplProductCard {
 		return
 	}
 	n.Type = tplRaw
-	n.Text = renderProductCardHTML(ctx, port, n.Attrs)
+	n.Text = renderProductCardHTML(ctx, port, renderer, n.Attrs)
 	n.Children = nil
 }
 
 // renderProductCardHTML 生成一张商品卡片；价格按分转元并保留两位小数（展示格式化在此处成 HTML 片段，值不落库）。
-func renderProductCardHTML(ctx context.Context, port mailcontract.ProductCardPort, attrs map[string]string) string {
-	if port == nil || attrs == nil {
+func renderProductCardHTML(ctx context.Context, port mailcontract.ProductCardPort, renderer MailRenderer, attrs map[string]string) string {
+	if port == nil || attrs == nil || renderer == nil {
 		return ""
 	}
 	productID := strings.TrimSpace(attrs["product_id"])
@@ -50,7 +49,7 @@ func renderProductCardHTML(ctx context.Context, port mailcontract.ProductCardPor
 		return ""
 	}
 	// HTML 由 Jet 片段渲染（Go 不拼界面 HTML）；这里只交事实。
-	out, err := mailrender.ProductCard(maildto.TemplateProductCardView{
+	out, err := renderer.ProductCard(maildto.TemplateProductCardView{
 		Title:      facts.Title,
 		PriceCents: int64(math.Round(facts.Price * 100)),
 		Currency:   facts.Currency,

@@ -452,6 +452,42 @@
     }
 
     // ── hx-get 局部刷新统一错误区与重试 ───────────────────────────────────
+    // 失败的原请求按触发声明重新执行：load/revealed/自定义事件走 htmx.trigger，
+    // 表单提交走 requestSubmit，其余（点击按钮/链接）回退 click()。
+    function retryPartialRequest(source: Element): void {
+        if (!source || !source.isConnected) return;
+        var triggerAttr = (source.getAttribute('hx-trigger') || '').trim();
+        var firstSpec = triggerAttr ? triggerAttr.split(',')[0].trim() : '';
+        var eventName = '';
+        firstSpec.split(/\s+/).forEach(function (token) {
+            if (!token || eventName) return;
+            if (token.indexOf(':') >= 0) return;
+            if (token === 'changed' || token === 'once' || token === 'consume') return;
+            eventName = token;
+        });
+        if (!eventName) {
+            if (source instanceof HTMLFormElement) eventName = 'submit';
+            else if (source.matches('input, select, textarea')) eventName = 'change';
+            else eventName = 'click';
+        }
+        if (eventName === 'submit' && source instanceof HTMLFormElement) {
+            if (typeof source.requestSubmit === 'function') {
+                source.requestSubmit();
+                return;
+            }
+        }
+        var htmxHost = (window as unknown as { htmx?: { trigger?: (elt: Element, event: string) => void } }).htmx;
+        if (eventName !== 'click' && htmxHost && typeof htmxHost.trigger === 'function') {
+            try {
+                htmxHost.trigger(source, eventName);
+                return;
+            } catch (_e) { /* 回退到 click */ }
+        }
+        if (typeof (source as HTMLElement).click === 'function') {
+            (source as HTMLElement).click();
+        }
+    }
+
     // 失败的局部请求在目标区渲染统一的 role=alert 错误块，提供「重试」按钮重新触发原请求。
     function partialErrorPanel(e: Event, kind: string): void {
         var detail = (e as CustomEvent<{ ctx?: Record<string, unknown> } | undefined>).detail;
@@ -483,9 +519,7 @@
         retry.textContent = retryLabel;
         var retrySource = source;
         retry.addEventListener('click', function () {
-            if (retrySource.isConnected && typeof (retrySource as HTMLElement).click === 'function') {
-                (retrySource as HTMLElement).click();
-            }
+            retryPartialRequest(retrySource);
         });
         box.appendChild(text);
         box.appendChild(retry);

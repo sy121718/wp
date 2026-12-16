@@ -21,6 +21,7 @@ import (
 	"gorm.io/gorm"
 
 	"go_wp/pkg/web"
+	mailrender "go_wp/internal/module/mail/render"
 )
 
 type mailFixture struct {
@@ -34,7 +35,7 @@ func newMailFeatureFixture(t *testing.T) *mailFixture {
 	if db == nil {
 		return nil
 	}
-	svc := mailservice.NewService(db, "page-test-secret")
+	svc := mailservice.NewService(db, "page-test-secret", mailrender.Renderer{})
 	loadMailFeatureWords(t, db)
 	return &mailFixture{svc: svc, db: db}
 }
@@ -116,7 +117,7 @@ func newMailPageFixture(t *testing.T) (*web.Router, *mailservice.Service) {
 	if db == nil {
 		return nil, nil
 	}
-	svc := mailservice.NewService(db, "page-test-secret")
+	svc := mailservice.NewService(db, "page-test-secret", mailrender.Renderer{})
 	router := web.New(nil)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
