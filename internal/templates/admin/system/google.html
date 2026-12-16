@@ -1,4 +1,5 @@
 {{extends "../layout.html"}}
+{{import "../partials/form_shell.html"}}
 {{block pageTitle()}}{{t("seoGoogle", "Google 授权")}}{{end}}
 {{block topbarTitle()}}{{t("seoGoogle", "Google 授权")}}{{end}}
 {{block body()}}
@@ -48,13 +49,7 @@
             {{end}}
         </div>
         {{end}}
-        <form id="seo-google-form" data-write hx-post="/admin/system/google/save"
-              hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-              data-write-reload class="form-stack">
-            <div data-write-result aria-live="polite"></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{yield formOpen(id="seo-google-form", action="/admin/system/google/save", reload=true, bare=true)}}
 
             <div class="form-grid">
                 <div class="form-field">
@@ -67,8 +62,7 @@
                 </div>
             </div>
 
-            {{include "../partials/form_actions.html" map("form", "seo-google-form", "saveLabel", t("uiActSave", "保存"), "allowed", true)}}
-        </form>
+            {{yield formClose(saveLabel=t("uiActSave", "保存"), allowed=true, bare=true)}}
 
         <div class="conn-test">
             <form data-write hx-post="/admin/system/google/test"

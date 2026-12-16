@@ -1,5 +1,6 @@
 {* admin/product/product_brand_edit.html — 编辑品牌页：主表单 + SEO 评分（独立只读区域）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/form_shell.html"}}
 {{block pageTitle()}}{{ .Brand.Name }}{{end}}
 {{block topbarTitle()}}{{if .Brand && .Brand.Name != ""}}{{ .Brand.Name }}{{else}}{{ t("brandTitle", "商品品牌") }}{{end}}{{end}}
 {{block body()}}
@@ -25,22 +26,11 @@
         </div>
     </header>
 
-    <section class="card card-body">
-        <form data-write data-dirty-guard id="brand-form" hx-post="/api/product/brand/update" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
-            <div data-write-result></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{b.ID}}">
-            {{include "components/product_brand_form.html" map("Entity", b, "Create", false)}}
-            {{include "../partials/form_actions.html" map(
-                "form", "brand-form",
-                "cancelHref", (cancel),
-                "cancelLabel", t("uiActCancel", "取消"),
-                "saveLabel", t("brandListSave", "保存品牌"),
-                "allowed", isset(.Buttons["product.brand_update"]))}}
-        </form>
-    </section>
+    {{yield formOpen(id="brand-form", action="/api/product/brand/update")}}
+        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        <input type="hidden" name="id" value="{{b.ID}}">
+        {{include "components/product_brand_form.html" map("Entity", b, "Create", false)}}
+    {{yield formClose(cancelHref=cancel, cancelLabel=t("uiActCancel", "取消"), saveLabel=t("brandListSave", "保存品牌"), allowed=isset(.Buttons["product.brand_update"]))}}
 
     {{if canSEO}}
     <section class="card card-body">

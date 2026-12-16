@@ -29,7 +29,8 @@ func TestContentTemplateArticleCreateEntry(t *testing.T) {
 	}
 	src := string(raw)
 	for _, want := range []string{
-		`hx-post="/admin/content-templates/create"`,
+		`formOpen(`,
+		`action="/admin/content-templates/create"`,
 		`name="project"`,
 		`name="name"`,
 		`name="entityType"`,

@@ -1,14 +1,10 @@
 {* admin/purchase/drawers/purchase_return_form.html — 采购退货宽抽屉：按已收 SKU 与原成本退货、冲减应付。 *}
-<form data-drawer-fragment data-write data-write-close="[data-drawer]" data-write-reload
-      method="post" action="/admin/inventory/purchases/return"
-      hx-post="/admin/inventory/purchases/return" hx-target="find [data-write-result]"
-      hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
-    <input type="hidden" name="csrf_token" value="{{ .csrf_token }}">
+{{import "../../partials/drawer_shell.html"}}
+{{import "../../partials/form_field.html"}}
+{{yield drawerOpen(id="purchase-return-form", action="/admin/inventory/purchases/return")}}
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="orderId" value="{{ .OrderID }}">
     <input type="hidden" name="warehouseId" value="{{ .WarehouseID }}">
-    <div data-write-result></div>
-    <p class="form-hint" data-write-status role="status" hidden></p>
     <p class="hint">{{ t("retHint", "采购退货按原收货成本出库并冲减应付（运费不退）；录错请走更正。") }}</p>
     <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table">
@@ -35,12 +31,7 @@
             </tbody>
         </table>
     </div>
-    <div class="form-field">
-        <label class="form-label req" for="ret-reason">{{ t("retReason", "退货原因") }}</label>
-        <textarea class="form-textarea" id="ret-reason" name="reason" rows="3" required maxlength="500"></textarea>
-    </div>
-    <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("commonCancel", "取消") }}</button>
-        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("retSubmit", "提交退货") }}</button>
-    </div>
-</form>
+    {{yield fieldOpen(id="ret-reason", label=t("retReason", "退货原因"), required=true)}}
+    <textarea class="form-textarea" id="ret-reason" name="reason" rows="3" required maxlength="500"></textarea>
+    {{yield fieldClose()}}
+{{yield drawerClose(saveLabel=t("retSubmit", "提交退货"), cancelLabel=t("commonCancel", "取消"), allowed=true)}}

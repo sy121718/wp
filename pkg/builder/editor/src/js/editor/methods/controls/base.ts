@@ -3,6 +3,7 @@ import { geometryField, commitGeometryEdit } from '../../geometry-inspector.js';
 // 约定：所有函数首参为 ctx = { panel, node, self }；ctx.panel 可被临时改写（slot 填充 / 分组挂载）。
 
 import { wbColorPicker, optionLabel } from '../../core.js';
+import { wbText } from '../../i18n.js';
 import type { ComponentNode, ControlOption } from '../../contracts.ts';
 import type { EditorInstance } from '../../instance.ts';
 import { createMediaField } from './media-field.js';
@@ -103,8 +104,8 @@ export function fieldContract(node: ComponentNode, path: string, value: unknown)
         var checkMediaUrl = function (u: string): string {
             var trimmed = u.trim();
             if (!trimmed) return '';
-            if (/[\s"'<>`;]/.test(trimmed)) return '地址不能含空格或引号，请检查粘贴内容';
-            if (/^(javascript|data|vbscript):/i.test(trimmed)) return '不支持该协议，请使用 http(s) 地址或站内路径';
+            if (/[\s"'<>`;]/.test(trimmed)) return wbText('wbCtl001', '地址不能含空格或引号，请检查粘贴内容');
+            if (/^(javascript|data|vbscript):/i.test(trimmed)) return wbText('wbCtl002', '不支持该协议，请使用 http(s) 地址或站内路径');
             return '';
         };
         if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
@@ -116,7 +117,7 @@ export function fieldContract(node: ComponentNode, path: string, value: unknown)
                     var entryErr = checkMediaUrl(entry);
                     if (entryErr) return { error: entryErr };
                 } else if (entry != null) {
-                    return { error: '媒体地址格式无效' };
+                    return { error: wbText('wbCtl003', '媒体地址格式无效') };
                 }
             }
             return { error: '' };
@@ -129,14 +130,14 @@ export function fieldContract(node: ComponentNode, path: string, value: unknown)
     if (node.type === 'core.button' && field === 'value') {
         var action = String(((node.props as Record<string, unknown> | undefined) || {})['action'] || '');
         if (action === 'internal' && /^https?:\/\//i.test(raw)) {
-            return { error: '站内链接需以 / 开头；外链请先把「点击动作」切成「外链」' };
+            return { error: wbText('wbCtl004', '站内链接需以 / 开头；外链请先把「点击动作」切成「外链」') };
         }
         if ((action === 'anchor' || action === 'modal') && raw.charAt(0) === '#') {
             // 服务端只接受裸 ID；这里把 #demo 归一成 demo，写入即合法，
             // 不再让作者因为一个 # 在存草稿时吃到 422。
             var id = raw.replace(/^#+/, '');
             if (/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(id)) return { error: '', normalized: id };
-            return { error: '锚点/弹窗只填元素 ID（字母开头，不含 #）' };
+            return { error: wbText('wbCtl005', '锚点/弹窗只填元素 ID（字母开头，不含 #）') };
         }
     }
     return { error: '' };
@@ -259,7 +260,7 @@ export function segmentFriendly(choices: SegmentChoice[]): boolean {
     var hasEmpty = choices.some(function (ch) { return ch[0] === ''; });
     if (choices.length + (hasEmpty ? 0 : 1) > SEGMENT_CHIPS_MAX) return false;
     var seen: Record<string, boolean> = {};
-    var width = hasEmpty ? 0 : segmentChipWidth('（默认）');
+    var width = hasEmpty ? 0 : segmentChipWidth(wbText('wbCtl006', '（默认）'));
     for (var i = 0; i < choices.length; i++) {
         var text = String(choices[i][1] || '').trim();
         if (!text || seen[text]) return false;
@@ -293,7 +294,7 @@ export function field(
         var segBtns: HTMLButtonElement[] = [];
         var chips: SegmentChoice[] = (choices || []).slice();
         // 自动平铺时补「（默认）」：没有空值项就回不到默认态（显式 segment 调用方自带完整取值域）。
-        if (segAuto && !chips.some(function (ch) { return ch[0] === ''; })) chips.unshift(['', '（默认）']);
+        if (segAuto && !chips.some(function (ch) { return ch[0] === ''; })) chips.unshift(['', wbText('wbCtl006', '（默认）')]);
         chips.forEach(function (ch) {
             var b = document.createElement('button');
             b.type = 'button'; b.className = 'wb-seg-btn'; b.textContent = ch[1]; b.title = String(ch[0]);

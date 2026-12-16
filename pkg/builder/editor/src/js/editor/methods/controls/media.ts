@@ -3,6 +3,7 @@
 import { commit, get, set } from './base.js';
 import type { ControlContext } from './base.ts';
 import { normalizeAssetURL } from '../../core.js';
+import { wbText, wbFormat } from '../../i18n.js';
 import type { Control } from '../../contracts.ts';
 import { createMediaField } from './media-field.js';
 import { currentDevice, readResponsive, responsiveMediaField } from './responsive.js';
@@ -32,10 +33,10 @@ export function mediaControl(ctx: ControlContext, label: string, path: string, _
             var device = currentDevice(ctx);
             var hintText = '';
             if (device !== 'desktop' && readResponsive(ctx, path, device) === '') {
-                hintText = '本端未设置时使用桌面图片。';
+                hintText = wbText('wbCtl062', '本端未设置时使用桌面图片。');
             } else if (device === 'desktop' && readResponsive(ctx, path, 'desktop') === '' &&
                 (readResponsive(ctx, path, 'tablet') !== '' || readResponsive(ctx, path, 'mobile') !== '')) {
-                hintText = '宽屏未设置时使用平板/手机图片。';
+                hintText = wbText('wbCtl063', '宽屏未设置时使用平板/手机图片。');
             }
             if (hintText) {
                 var p = document.createElement('p');
@@ -61,7 +62,7 @@ export function mediaListControl(ctx: ControlContext, label: string, path: strin
         var img = document.createElement('img'); img.className = 'wb-medialist-thumb'; img.alt = '';
         img.src = normalizeAssetURL(url) || url;
         var del = document.createElement('button'); del.type = 'button';
-        del.className = 'wb-btn wb-btn-ghost wb-btn-sm'; del.textContent = '移除';
+        del.className = 'wb-btn wb-btn-ghost wb-btn-sm'; del.textContent = wbText('wbCtl054', '移除');
         del.addEventListener('click', function () {
             var current = get(ctx, path);
             var next: string[] = (Array.isArray(current) ? current as string[] : []).slice();
@@ -72,7 +73,7 @@ export function mediaListControl(ctx: ControlContext, label: string, path: strin
         row.appendChild(img); row.appendChild(del); box.appendChild(row);
     });
     var add = document.createElement('button'); add.type = 'button';
-    add.className = 'wb-btn wb-btn-secondary wb-btn-sm'; add.textContent = '+ 添加图片';
+    add.className = 'wb-btn wb-btn-secondary wb-btn-sm'; add.textContent = wbText('wbCtl055', '+ 添加图片');
     add.addEventListener('click', function () {
         ctx.self.openMediaPicker!(function (u) {
             var current = get(ctx, path);
@@ -172,13 +173,13 @@ export function galleryItemsPanel(ctx: ControlContext, itemsPath: string): void 
     function head(): HTMLElement {
         var box = document.createElement('div'); box.className = 'wb-gallery-head';
         var count = document.createElement('span'); count.className = 'wb-gallery-count';
-        count.textContent = items.length ? items.length + ' 张' : '还没有图片';
+        count.textContent = items.length ? wbFormat(wbText('wbCtl064', '{count} 张'), {count: items.length}) : wbText('wbCtl065', '还没有图片');
         box.appendChild(count);
         if (!items.length) { return box; }
         var trashIcon = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
         var clear = document.createElement('button');
         clear.type = 'button'; clear.className = 'wb-gallery-clear';
-        clear.title = '清空全部'; clear.setAttribute('aria-label', '清空全部图片');
+        clear.title = wbText('wbCtl066', '清空全部'); clear.setAttribute('aria-label', wbText('wbCtl067', '清空全部图片'));
         clear.innerHTML = trashIcon;
         var armed = false;
         var timer = 0;
@@ -186,7 +187,7 @@ export function galleryItemsPanel(ctx: ControlContext, itemsPath: string): void 
             if (!armed) {
                 armed = true;
                 clear.classList.add('is-armed');
-                clear.textContent = '确认清空';
+                clear.textContent = wbText('wbCtl068', '确认清空');
                 timer = window.setTimeout(function () {
                     armed = false;
                     clear.classList.remove('is-armed');
@@ -211,7 +212,7 @@ export function galleryItemsPanel(ctx: ControlContext, itemsPath: string): void 
         box.setAttribute('data-wb-gallery-idx', String(idx));
         box.setAttribute('role', 'button');
         box.setAttribute('tabindex', '0');
-        box.setAttribute('aria-label', '第 ' + (idx + 1) + ' 张' + (item.url ? '' : '（未选择）'));
+        box.setAttribute('aria-label', wbFormat(wbText('wbCtl069', '第 {index} 张{suffix}'), {index: idx + 1, suffix: item.url ? '' : wbText('wbCtl070', '（未选择）')}));
         if (idx === selected) { box.classList.add('is-selected'); }
         var url = normalizeAssetURL(item.url || '');
         if (url) {
@@ -222,15 +223,15 @@ export function galleryItemsPanel(ctx: ControlContext, itemsPath: string): void 
         } else {
             box.classList.add('is-empty');
             var blank = document.createElement('span');
-            blank.className = 'wb-gallery-ph'; blank.textContent = '未选择';
+            blank.className = 'wb-gallery-ph'; blank.textContent = wbText('wbCtl071', '未选择');
             box.appendChild(blank);
         }
         var badge = document.createElement('span');
         badge.className = 'wb-gallery-idx'; badge.textContent = String(idx + 1);
         box.appendChild(badge);
         var del = document.createElement('button');
-        del.type = 'button'; del.className = 'wb-gallery-del'; del.textContent = '✕'; del.title = '删除这张';
-        del.setAttribute('aria-label', '删除第 ' + (idx + 1) + ' 张');
+        del.type = 'button'; del.className = 'wb-gallery-del'; del.textContent = '✕'; del.title = wbText('wbCtl072', '删除这张');
+        del.setAttribute('aria-label', wbFormat(wbText('wbCtl073', '删除第 {index} 张'), {index: idx + 1}));
         del.addEventListener('click', function (ev) { ev.stopPropagation(); removeAt(idx); });
         box.appendChild(del);
         box.addEventListener('click', function () {
@@ -282,8 +283,8 @@ export function galleryItemsPanel(ctx: ControlContext, itemsPath: string): void 
 
     function addCell(): HTMLElement {
         var btn = document.createElement('button');
-        btn.type = 'button'; btn.className = 'wb-gallery-addcell'; btn.title = '从媒体库选择图片';
-        btn.setAttribute('aria-label', '从媒体库添加图片');
+        btn.type = 'button'; btn.className = 'wb-gallery-addcell'; btn.title = wbText('wbCtl074', '从媒体库选择图片');
+        btn.setAttribute('aria-label', wbText('wbCtl075', '从媒体库添加图片'));
         btn.textContent = '＋';
         btn.addEventListener('click', function () {
             pick(function (urls) { append(urls); });
@@ -301,7 +302,7 @@ export function galleryItemsPanel(ctx: ControlContext, itemsPath: string): void 
     function empty(): HTMLElement {
         var btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'wb-gallery-empty';
-        btn.textContent = '从媒体库选择图片';
+        btn.textContent = wbText('wbCtl074', '从媒体库选择图片');
         btn.addEventListener('click', function () {
             pick(function (urls) { append(urls); });
         });
@@ -320,7 +321,7 @@ export function galleryItemsPanel(ctx: ControlContext, itemsPath: string): void 
         var row = detailRow(labelText);
         var input = document.createElement('input');
         input.type = type; input.value = value; input.placeholder = placeholder;
-        if (labelText === '替代文字') { input.maxLength = 200; }
+        if (labelText === wbText('wbCtl079', '替代文字')) { input.maxLength = 200; }
         input.addEventListener('change', function () { onEdit(input.value); });
         row.appendChild(input);
         return row;
@@ -363,16 +364,16 @@ export function galleryItemsPanel(ctx: ControlContext, itemsPath: string): void 
 
     function detail(item: GalleryItem, idx: number): HTMLElement {
         var box = document.createElement('div'); box.className = 'wb-gallery-detail';
-        box.appendChild(detailInput('图片地址', 'url', item.url || '', 'https://… 或 /storage/…', function (v) {
+        box.appendChild(detailInput(wbText('wbCtl078', '图片地址'), 'url', item.url || '', wbText('wbCtl092', 'https://… 或 /storage/…'), function (v) {
             item.url = v.trim();
             save();
             render();
         }));
         var pickRow = document.createElement('div'); pickRow.className = 'wb-gallery-drow';
-        var pickCap = document.createElement('span'); pickCap.className = 'wb-gallery-dlabel'; pickCap.textContent = '媒体库';
+        var pickCap = document.createElement('span'); pickCap.className = 'wb-gallery-dlabel'; pickCap.textContent = wbText('wbCtl048', '媒体库');
         var pickBtn = document.createElement('button');
         pickBtn.type = 'button'; pickBtn.className = 'wb-btn wb-btn-secondary wb-btn-sm';
-        pickBtn.textContent = item.url ? '更换图片' : '选择图片';
+        pickBtn.textContent = item.url ? wbText('wbCtl077', '更换图片') : wbText('wbCtl076', '选择图片');
         pickBtn.addEventListener('click', function () {
             pickSingle(function (url) {
                 item.url = url;
@@ -383,14 +384,14 @@ export function galleryItemsPanel(ctx: ControlContext, itemsPath: string): void 
         pickRow.appendChild(pickCap);
         pickRow.appendChild(pickBtn);
         box.appendChild(pickRow);
-        box.appendChild(detailInput('替代文字', 'text', item.alt || '', '给读屏与搜索用的一句话', function (v) { item.alt = v; save(); }));
-        box.appendChild(detailInput('说明文字', 'text', item.caption || '', '显示在图下方的说明', function (v) { item.caption = v; save(); }));
-        box.appendChild(detailInput('链接', 'url', item.link || '', 'https://', function (v) { item.link = v; save(); }));
-        box.appendChild(detailSelect('加载策略', [['', '继承组件'], ['on', '懒加载'], ['off', '立即加载']], item.loading || '', function (v) { item.loading = v; save(); }));
-        box.appendChild(detailSelect('优先级', [['', '自动'], ['high', '高优先'], ['low', '低优先']], item.fetchPriority || '', function (v) { item.fetchPriority = v; save(); }));
+        box.appendChild(detailInput(wbText('wbCtl079', '替代文字'), 'text', item.alt || '', wbText('wbCtl080', '给读屏与搜索用的一句话'), function (v) { item.alt = v; save(); }));
+        box.appendChild(detailInput(wbText('wbCtl081', '说明文字'), 'text', item.caption || '', wbText('wbCtl082', '显示在图下方的说明'), function (v) { item.caption = v; save(); }));
+        box.appendChild(detailInput(wbText('wbCtl083', '链接'), 'url', item.link || '', 'https://', function (v) { item.link = v; save(); }));
+        box.appendChild(detailSelect(wbText('wbCtl084', '加载策略'), [['', wbText('wbCtl085', '继承组件')], ['on', wbText('wbCtl086', '懒加载')], ['off', wbText('wbCtl087', '立即加载')]], item.loading || '', function (v) { item.loading = v; save(); }));
+        box.appendChild(detailSelect(wbText('wbCtl088', '优先级'), [['', wbText('wbCtl028', '自动')], ['high', wbText('wbCtl089', '高优先')], ['low', wbText('wbCtl090', '低优先')]], item.fetchPriority || '', function (v) { item.fetchPriority = v; save(); }));
         var rm = document.createElement('button');
         rm.type = 'button'; rm.className = 'wb-btn wb-btn-ghost wb-btn-sm wb-gallery-remove';
-        rm.textContent = '移除这张';
+        rm.textContent = wbText('wbCtl091', '移除这张');
         rm.addEventListener('click', function () { removeAt(idx); });
         box.appendChild(rm);
         return box;

@@ -5,7 +5,7 @@ import { meta, getHost, getCSRFToken, csrfHeaders, controlLabel, optionLabel, cl
 import { MAX_NEST_DEPTH } from '../geometry.js';
 import { batchAlignSelection, batchDistributeSelection, batchToggleSelectionHidden, batchToggleSelectionLocked, groupSelection } from '../geometry-batch.js';
 import { previewRequestURL } from '../preview.js';
-import { wbText } from '../i18n.js';
+import { wbText, wbFormat } from '../i18n.js';
 import { starterPresets } from '../starter-presets.js';
 import { paletteUnavailableReason } from '../catalog.js';
 
@@ -238,7 +238,7 @@ export const canvasMethods = {
                         sortItems.sort(function (a, b) { return a.top - b.top || a.left - b.left; });
                         var sortChanged = sortItems.some(function (item, index) { return item.node !== sortSiblings[index]; });
                         if (!sortChanged) {
-                            this.setNotice('当前已经是视觉顺序，无需整理。');
+                            this.setNotice(wbText('wbSys149', '当前已经是视觉顺序，无需整理。'));
                             break;
                         }
                         this.snapshot();
@@ -247,21 +247,21 @@ export const canvasMethods = {
                         this.renderTree();
                         this.refreshCanvas();
                         this.renderUI();
-                        this.setNotice('已按当前端视觉顺序整理 ' + sortItems.length + ' 个组件，可撤销。');
+                        this.setNotice(wbFormat(wbText('wbSys150', '已按当前端视觉顺序整理 {count} 个组件，可撤销。'), { count: sortItems.length }));
                         break;
                     }
                     case 'wrap-container': {
                         var wrapLocation = this.findLocation(id);
                         if (!wrapLocation) break;
                         if (wrapLocation.parent && wrapLocation.parent.type !== 'core.container') {
-                            this.setNotice('结构型容器内不能再包裹；请用排序模式调整。');
+                            this.setNotice(wbText('wbSys151', '结构型容器内不能再包裹；请用排序模式调整。'));
                             break;
                         }
                         var wrapSource = wrapLocation.node;
                         if (wrapSource.locked) break;
                         var wrapContainer = buildInsertNode({
                             type: 'core.container',
-                            label: '容器',
+                            label: wbText('wbSys012', '容器'),
                             hint: '',
                             requiredEntityTypes: [],
                             props: {},
@@ -293,7 +293,7 @@ export const canvasMethods = {
                         this.syncInspector();
                         this.refreshCanvas();
                         this.renderUI();
-                        this.setNotice('已包裹为容器；可以把其他组件拖进容器内部。');
+                        this.setNotice(wbText('wbSys152', '已包裹为容器；可以把其他组件拖进容器内部。'));
                         break;
                     }
                     case 'select-parent':
@@ -439,7 +439,7 @@ export const canvasMethods = {
                         host = document.createElement('span');
                         host.setAttribute('data-wb-hover', 'hint');
                         button.classList.add('wb-palette-icon-button', 'wb-hover-trigger');
-                        button.setAttribute('aria-label', item.label + '（' + appearance[1] + '）');
+                        button.setAttribute('aria-label', wbFormat(wbText('wbSys153', '{label}（{type}）'), { label: item.label, type: appearance[1] }));
                         var template = document.createElement('template');
                         template.className = 'wb-hover-panel';
                         var tip = document.createElement('div');
@@ -496,7 +496,7 @@ export const canvasMethods = {
                     strong.textContent = label;
                     button.appendChild(strong);
                     var span = document.createElement('span');
-                    span.textContent = business ? '业务预设 · 创建后可复用' : (p.category || '区块预设');
+                    span.textContent = business ? wbText('wbSys154', '业务预设 · 创建后可复用') : (p.category || wbText('wbSys155', '区块预设'));
                     button.appendChild(span);
                     button.addEventListener('click', function () {
                         self.insertPreset(p);
@@ -521,14 +521,14 @@ export const canvasMethods = {
                 // 作为独立分组挂在组件页签末尾，一键插入整段结构。
                 var presets = this.presetList();
                 if (presets.length && (f || this.libraryCategory === 'presets' || this.libraryCategory === 'all')) {
-                    makeGroup('区块预设', 'presets', function () {
+                    makeGroup(wbText('wbSys155', '区块预设'), 'presets', function () {
                         return presets.filter(function (p) {
                             return p && match((p.label || '') + ' ' + (p.category || ''));
                         }).map(makePresetItem);
                     });
                 }
                 if (paletteRoot.children.length === 0) {
-                    paletteRoot.innerHTML = '<p class="wb-empty">没有匹配的组件</p>';
+                    paletteRoot.innerHTML = '<p class="wb-empty">' + wbText('wbSys156', '没有匹配的组件') + '</p>';
                 }
             },
             // 全局块页签：页眉/页脚/区块分组（拖拽或点击插入 globalref 引用）。
@@ -540,10 +540,10 @@ export const canvasMethods = {
                 var self = this;
                 var f = (this.libraryFilter || '').toLowerCase();
                 function match(text: string): boolean { return !f || text.toLowerCase().indexOf(f) >= 0; }
-                var kindLabels: Record<string, string> = { header: '页眉', footer: '页脚', block: '区块',
-                    announcement: '公告栏', sidebar: '侧边栏', breadcrumb: '面包屑', drawer: '抽屉导航', search: '搜索框',
-                    cta: 'CTA 段', trust: '信任徽章', brands: '品牌墙', contact: '联系方式', about: '关于我们',
-                    banner: '横幅', grid: '多栏布局', snippet: '片段模板' };
+                var kindLabels: Record<string, string> = { header: wbText('wbSys157', '页眉'), footer: wbText('wbSys094', '页脚'), block: wbText('wbSys091', '区块'),
+                    announcement: wbText('wbSys158', '公告栏'), sidebar: wbText('wbSys159', '侧边栏'), breadcrumb: wbText('wbSys160', '面包屑'), drawer: wbText('wbSys161', '抽屉导航'), search: wbText('wbSys162', '搜索框'),
+                    cta: wbText('wbSys163', 'CTA 段'), trust: wbText('wbSys164', '信任徽章'), brands: wbText('wbSys165', '品牌墙'), contact: wbText('wbSys166', '联系方式'), about: wbText('wbSys167', '关于我们'),
+                    banner: wbText('wbSys168', '横幅'), grid: wbText('wbSys169', '多栏布局'), snippet: wbText('wbSys170', '片段模板') };
                 // isTemplate：一次性复制语义 —— 点击即由宿主复制独立 AST。
                 // 复制独立 AST 插入；不允许以引用方式插入（构建期会拒绝 template 引用）。
                 function isTemplate(b: BlockSummary): boolean { return b.reuseMode === 'template'; }
@@ -563,15 +563,14 @@ export const canvasMethods = {
                         button.disabled = true;
                         button.draggable = false;
                         button.classList.add('is-slot-locked');
-                        button.title = '该块已是本站' + (slotRole === 'header' ? '页眉' : '页脚') +
-                            '：在画布上点页眉 / 页脚区域即可进入它的编辑。';
+                        button.title = wbFormat(wbText('wbSys171', '该块已是本站{role}：在画布上点页眉 / 页脚区域即可进入它的编辑。'), { role: slotRole === 'header' ? wbText('wbSys157', '页眉') : wbText('wbSys094', '页脚') });
                     }
                     button.innerHTML = '<strong></strong><span></span>';
                     button.querySelector('strong')!.textContent = b.name;
                     button.querySelector('span')!.textContent = slotRole
-                        ? '已是本站' + (slotRole === 'header' ? '页眉' : '页脚') + ' · 点画布上的页眉 / 页脚进入编辑'
-                        : (kindLabels[b.kind as string] || '区块') +
-                          ' · ' + (tpl ? '复制（点击插入独立副本）' : '引用（点击/拖拽；Shift+点击改为复制）');
+                        ? wbFormat(wbText('wbSys172', '已是本站{role} · 点画布上的页眉 / 页脚进入编辑'), { role: slotRole === 'header' ? wbText('wbSys157', '页眉') : wbText('wbSys094', '页脚') })
+                        : (kindLabels[b.kind as string] || wbText('wbSys091', '区块')) +
+                          ' · ' + (tpl ? wbText('wbSys173', '复制（点击插入独立副本）') : wbText('wbSys174', '引用（点击/拖拽；Shift+点击改为复制）'));
                     button.addEventListener('click', function (ev) {
                         if (tpl) { self.insertBlockClone(b); return; }
                         // Shift+点击＝强制复制插入（global 块也可一次性复制，docs/02-D §5.3 显式选择）。
@@ -589,7 +588,7 @@ export const canvasMethods = {
                 var any = false;
                 // 分组策略：页眉/页脚按 kind 分组；区块（block）按 category 细分
                 // （对接后续商品区块/文章区块/营销区块等自定义分类）。
-                var categoryLabels: Record<string, string> = { general: '通用区块', product: '商品区块', article: '文章区块', marketing: '营销区块' };
+                var categoryLabels: Record<string, string> = { general: wbText('wbSys175', '通用区块'), product: wbText('wbSys176', '商品区块'), article: wbText('wbSys177', '文章区块'), marketing: wbText('wbSys178', '营销区块') };
                 function appendGroup(title: string, items: BlockSummary[]): void {
                     if (!items.length) return;
                     any = true;
@@ -599,7 +598,7 @@ export const canvasMethods = {
                     blocksRoot.appendChild(h);
                     items.forEach(function (b) { blocksRoot.appendChild(makeBlockButton(b)); });
                 }
-                [['header', '页眉'], ['footer', '页脚']].forEach(function (g) {
+                [['header', wbText('wbSys157', '页眉')], ['footer', wbText('wbSys094', '页脚')]].forEach(function (g) {
                     appendGroup(g[1], self.blocks().filter(function (b: BlockSummary) { return b.kind === g[0] && match(b.name); }));
                 });
                 // 其余全部类型（block/骨架/内容段/布局/snippet，docs/02-D §4）：按 category 分组。
@@ -612,9 +611,9 @@ export const canvasMethods = {
                     (byCat[cat] = byCat[cat] || []).push(b);
                 });
                 Object.keys(byCat).sort().forEach(function (cat) {
-                    appendGroup(categoryLabels[cat] || (cat + ' 区块'), byCat[cat]);
+                    appendGroup(categoryLabels[cat] || wbFormat(wbText('wbSys179', '{cat} 区块'), { cat: cat }), byCat[cat]);
                 });
-                if (!any) blocksRoot.innerHTML = '<p class="wb-empty">还没有全局块。到后台「全局块」创建页眉/页脚/区块后，这里可一键引用。</p>';
+                if (!any) blocksRoot.innerHTML = '<p class="wb-empty">' + wbText('wbSys180', '还没有全局块。到后台「全局块」创建页眉/页脚/区块后，这里可一键引用。') + '</p>';
             },
             // slotRoleOf 该块是否已被站点结构占用为页眉 / 页脚（'header' | 'footer' | ''）。
             //
@@ -632,7 +631,7 @@ export const canvasMethods = {
 
             // globalRefItem 全局块的插入描述（引用节点只带 blockId）。
             globalRefItem(b: BlockSummary): CanvasInsertItem {
-                return { type: 'core.globalref', label: b.name, hint: '全局块', props: { blockId: b.id } };
+                return { type: 'core.globalref', label: b.name, hint: wbText('wbSys020', '全局块'), props: { blockId: b.id } };
             },
             // insertBlockClone 「插入-复制」动作：由宿主取独立 AST（全部节点已重生成 ID），
             // 复用 insertPreset 顶级平铺插入。
@@ -684,8 +683,7 @@ export const canvasMethods = {
                 // 拦漏一处就会得到「文档里一份 + 站点结构一份」的两个页眉。
                 var slotRole = this.slotRoleOf((item.props && item.props.blockId) as string);
                 if (slotRole) {
-                    this.setNotice('「' + item.label + '」已是本站' + (slotRole === 'header' ? '页眉' : '页脚') +
-                        '：点画布上的页眉 / 页脚区域即可进入编辑，不要再往页面里插一份。');
+                    this.setNotice(wbFormat(wbText('wbSys181', '「{name}」已是本站{role}：点画布上的页眉 / 页脚区域即可进入编辑，不要再往页面里插一份。'), { name: String(item.label), role: slotRole === 'header' ? wbText('wbSys157', '页眉') : wbText('wbSys094', '页脚') }));
                     return;
                 }
                 var node = buildInsertNode(item as unknown as PaletteItem, this.makeIdAllocator());
@@ -1230,14 +1228,14 @@ export const canvasMethods = {
                 var node = this.findNode(this.selectedId);
                 if (!node) return;
                 this.styleClipboard = { type: node.type, props: clone(node.props || {}) };
-                this.setNotice('样式已复制');
+                this.setNotice(wbText('wbSys182', '样式已复制'));
             },
             pasteStyle(): void {
                 var node = this.findNode(this.selectedId);
                 var styleClipboard = this.styleClipboard;
                 // 节点或剪贴板缺失都按同一句提示退出（保留原实现的合并判断）。
-                if (!node || !styleClipboard) { this.setNotice('请先复制一个元素的样式'); return; }
-                if (node.locked) { this.setNotice('元素已锁定，先解锁再套用样式'); return; }
+                if (!node || !styleClipboard) { this.setNotice(wbText('wbSys183', '请先复制一个元素的样式')); return; }
+                if (node.locked) { this.setNotice(wbText('wbSys184', '元素已锁定，先解锁再套用样式')); return; }
                 var paths: string[] = node.type === 'core.container'
                     ? ['layout', 'box', 'visual', 'position', 'styleEx', 'advanced'] : ['advanced', 'typography'];
                 if (styleClipboard.type === node.type) {
@@ -1278,7 +1276,7 @@ export const canvasMethods = {
                 // 锁定节点不接受删除：批量与单选同一规则，先整批拒绝再提示，避免半删。
                 var self = this;
                 var locked = ids.map(function (id) { return self.findNode(id); }).filter(function (n) { return !!n && n.locked; });
-                if (locked.length) { this.setNotice('元素已锁定，先解锁再删除'); return; }
+                if (locked.length) { this.setNotice(wbText('wbSys185', '元素已锁定，先解锁再删除')); return; }
                 this.snapshot();
                 ids.forEach(function (id) { self.removeById(id); });
                 this.selectedId = '';

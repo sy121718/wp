@@ -7,6 +7,7 @@ import type { AlignAction, AlignMutation } from "../../catalog.ts";
 import { commit, get, set, heading, showFieldError, clearFieldError } from "./base.js";
 import type { ControlContext } from "./base.ts";
 import { iconPopupPicker, richTextField } from "./text.js";
+import { wbText, wbFormat } from "../../i18n.js";
 
 /** list 组件的条目。 */
 interface ListItem {
@@ -48,7 +49,7 @@ function updateItems<T extends object>(
 
 // list 列表面板：样式 + 项 repeater。
 export function listPanel(ctx: ControlContext): void {
-  heading(ctx, "列表项");
+  heading(ctx, wbText("wbWid051", "列表项"));
   // 列表样式（图标/序号/圆点）已由 schema 驱动（ct tag）渲染。
   var items = (get(ctx, "props.items") || []) as ListItem[];
   items.forEach(function (item, idx) {
@@ -60,7 +61,7 @@ export function listPanel(ctx: ControlContext): void {
       // 弹层图标选择：点击图标按钮弹出 SVG 网格，点选回填。
       var ipo = iconPopupPicker(
         ctx,
-        "图标",
+        wbText("wbWid052", "图标"),
         item.icon || "check",
         function (v) {
           updateItems<ListItem>(ctx, function (next) {
@@ -78,7 +79,7 @@ export function listPanel(ctx: ControlContext): void {
     }
     var text = document.createElement("input");
     text.type = "text";
-    text.placeholder = "列表项文本";
+    text.placeholder = wbText("wbWid053", "列表项文本");
     text.value = item.text || "";
     text.addEventListener("change", function () {
       updateItems<ListItem>(ctx, function (next) {
@@ -88,7 +89,7 @@ export function listPanel(ctx: ControlContext): void {
     mid.appendChild(text);
     var link = document.createElement("input");
     link.type = "text";
-    link.placeholder = "链接（可选）";
+    link.placeholder = wbText("wbWid054", "链接（可选）");
     link.value = item.link || "";
     link.addEventListener("change", function () {
       updateItems<ListItem>(ctx, function (next) {
@@ -113,10 +114,10 @@ export function listPanel(ctx: ControlContext): void {
   var add = document.createElement("button");
   add.type = "button";
   add.className = "wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add";
-  add.textContent = "+ 添加列表项";
+  add.textContent = wbText("wbWid055", "+ 添加列表项");
   add.addEventListener("click", function () {
     updateItems<ListItem>(ctx, function (next) {
-      next.push({ icon: "check", text: "新列表项", link: "" });
+      next.push({ icon: "check", text: wbText("wbWid056", "新列表项"), link: "" });
     });
     ctx.self.syncInspector();
   });
@@ -126,7 +127,7 @@ export function listPanel(ctx: ControlContext): void {
 // faq 常见问题面板：问题 / 答案（富文本）/ 默认展开。
 // Items 为数组字段且无 ct tag（schema 反射不递归数组），故答案与展开态在此手写。
 export function faqPanel(ctx: ControlContext): void {
-  heading(ctx, "常见问题");
+  heading(ctx, wbText("wbWid057", "常见问题"));
   var items = (get(ctx, "props.items") || []) as FaqItem[];
   items.forEach(function (it, idx) {
     var row = document.createElement("div");
@@ -135,7 +136,7 @@ export function faqPanel(ctx: ControlContext): void {
     mid.className = "wb-repeater-mid";
     var q = document.createElement("input");
     q.type = "text";
-    q.placeholder = "问题" + (idx + 1);
+    q.placeholder = wbFormat(wbText("wbWid058", "问题{num}"), { num: idx + 1 });
     q.value = it.question || "";
     q.addEventListener("change", function () {
       updateItems<FaqItem>(ctx, function (next) {
@@ -154,7 +155,7 @@ export function faqPanel(ctx: ControlContext): void {
       });
     });
     openLabel.appendChild(openCk);
-    openLabel.appendChild(document.createTextNode("默认展开"));
+    openLabel.appendChild(document.createTextNode(wbText("wbWid059", "默认展开")));
     mid.appendChild(openLabel);
     row.appendChild(mid);
     var del = document.createElement("button");
@@ -176,7 +177,7 @@ export function faqPanel(ctx: ControlContext): void {
     ctx.panel.appendChild(ansBox);
     ctx.panel = ansBox;
     try {
-      richTextField(ctx, "答案" + (idx + 1), "props.items." + idx + ".answer");
+      richTextField(ctx, wbFormat(wbText("wbWid060", "答案{num}"), { num: idx + 1 }), "props.items." + idx + ".answer");
     } finally {
       ctx.panel = prev;
     }
@@ -184,10 +185,10 @@ export function faqPanel(ctx: ControlContext): void {
   var add = document.createElement("button");
   add.type = "button";
   add.className = "wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add";
-  add.textContent = "+ 添加常见问题";
+  add.textContent = wbText("wbWid061", "+ 添加常见问题");
   add.addEventListener("click", function () {
     updateItems<FaqItem>(ctx, function (next) {
-      next.push({ question: "新问题", answer: "点击填写回答内容。", open: false });
+      next.push({ question: wbText("wbWid062", "新问题"), answer: wbText("wbWid063", "点击填写回答内容。"), open: false });
     });
     ctx.self.syncInspector();
   });
@@ -239,10 +240,10 @@ export function socialPanel(ctx: ControlContext): void {
     discord: "Discord",
     telegram: "Telegram",
     whatsapp: "WhatsApp",
-    wechat: "微信 (WeChat)",
-    weibo: "微博 (Weibo)",
-    xiaohongshu: "小红书",
-    email: "邮箱 (Email)",
+    wechat: wbText("wbWid064", "微信 (WeChat)"),
+    weibo: wbText("wbWid065", "微博 (Weibo)"),
+    xiaohongshu: wbText("wbWid066", "小红书"),
+    email: wbText("wbWid067", "邮箱 (Email)"),
     line: "LINE",
     pinterest: "Pinterest",
     dribbble: "Dribbble",
@@ -272,7 +273,7 @@ export function socialPanel(ctx: ControlContext): void {
       item.platform || "facebook",
       {
         key: "props.items." + idx + ".platform",
-        label: "社交平台",
+        label: wbText("wbWid068", "社交平台"),
         onChange: function (v) {
           updateItems<SocialItem>(ctx, function (next) {
             next[idx].platform = v;
@@ -282,7 +283,7 @@ export function socialPanel(ctx: ControlContext): void {
     ).root;
     var link = document.createElement("input");
     link.type = "text";
-    link.placeholder = "链接地址";
+    link.placeholder = wbText("wbWid069", "链接地址");
     link.value = item.url || "";
     link.addEventListener("change", function () {
       updateItems<SocialItem>(ctx, function (next) {
@@ -308,7 +309,7 @@ export function socialPanel(ctx: ControlContext): void {
   var add = document.createElement("button");
   add.type = "button";
   add.className = "wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add";
-  add.textContent = "+ 添加平台";
+  add.textContent = wbText("wbWid070", "+ 添加平台");
   add.addEventListener("click", function () {
     updateItems<SocialItem>(ctx, function (next) {
       next.push({ platform: "facebook", url: "" });
@@ -393,7 +394,7 @@ export function bindRepeaterPanel(ctx: ControlContext): boolean {
     var raw = box ? box.value.trim() : "";
     var parsed: unknown;
     if (!raw) {
-      throw new Error("请先粘贴 JSON 数组或每行一个文本");
+      throw new Error(wbText("wbWid071", "请先粘贴 JSON 数组或每行一个文本"));
     }
     if (raw[0] === "[" || raw[0] === "{") {
       parsed = JSON.parse(raw);
@@ -401,7 +402,7 @@ export function bindRepeaterPanel(ctx: ControlContext): boolean {
     } else {
       parsed = raw.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
     }
-    if (!Array.isArray(parsed)) throw new Error("批量导入需要 JSON 数组");
+    if (!Array.isArray(parsed)) throw new Error(wbText("wbWid072", "批量导入需要 JSON 数组"));
     var field = repeatSpec.field;
     var list = (parsed as unknown[]).map(function (value) {
       var entry: Record<string, unknown> = {};
@@ -481,7 +482,7 @@ export function bindRepeaterPanel(ctx: ControlContext): boolean {
     document.body.appendChild(host);
     var picker = iconPopupPicker(
       ctx,
-      "选择图标",
+      wbText("wbWid074", "选择图标"),
       input ? input.value : "",
       function (v) {
         setExtra(idx, key, v);
@@ -556,7 +557,7 @@ export function bindRepeaterPanel(ctx: ControlContext): boolean {
       try {
         importEntries();
       } catch (error) {
-        showFieldError(ctx, "props." + repeatSpec.alignKey, (error as Error).message || "批量导入失败，请检查 JSON 格式");
+        showFieldError(ctx, "props." + repeatSpec.alignKey, (error as Error).message || wbText("wbWid073", "批量导入失败，请检查 JSON 格式"));
       }
       return;
     }
@@ -630,7 +631,7 @@ interface TreeItem {
 
 // treemenu 面板：嵌套数组 schema 不展开，这里按层级渲染名称/链接与增删。
 export function treemenuPanel(ctx: ControlContext): void {
-  heading(ctx, "菜单项");
+  heading(ctx, wbText("wbWid075", "菜单项"));
   var MAX_TOP = 10;
   var MAX_CHILDREN = 8;
   function items(): TreeItem[] {
@@ -663,7 +664,7 @@ export function treemenuPanel(ctx: ControlContext): void {
     mid.className = "wb-repeater-mid";
     var label = document.createElement("input");
     label.type = "text";
-    label.placeholder = depth > 0 ? "子项名称" : "菜单名称";
+    label.placeholder = depth > 0 ? wbText("wbWid076", "子项名称") : wbText("wbWid077", "菜单名称");
     label.value = item.label || "";
     label.addEventListener("change", function () {
       mutate(function (root) {
@@ -673,7 +674,7 @@ export function treemenuPanel(ctx: ControlContext): void {
     });
     var url = document.createElement("input");
     url.type = "text";
-    url.placeholder = "链接，如 /products";
+    url.placeholder = wbText("wbWid078", "链接，如 /products");
     url.value = item.url || "";
     url.addEventListener("change", function () {
       mutate(function (root) {
@@ -692,8 +693,8 @@ export function treemenuPanel(ctx: ControlContext): void {
       var addChild = document.createElement("button");
       addChild.type = "button";
       addChild.className = "wb-btn wb-btn-sm wb-btn-secondary";
-      addChild.textContent = "＋子项";
-      addChild.title = "在本项下添加子项（最多三层）";
+      addChild.textContent = wbText("wbWid079", "＋子项");
+      addChild.title = wbText("wbWid080", "在本项下添加子项（最多三层）");
       addChild.disabled = (item.children || []).length >= MAX_CHILDREN;
       addChild.addEventListener("click", function () {
         mutate(function (root) {
@@ -702,7 +703,7 @@ export function treemenuPanel(ctx: ControlContext): void {
           var cur = loc.list[loc.index];
           var children = Array.isArray(cur.children) ? cur.children.slice() : [];
           if (children.length >= MAX_CHILDREN) return;
-          children.push({ label: "新子项", url: "#" });
+          children.push({ label: wbText("wbWid081", "新子项"), url: "#" });
           loc.list[loc.index] = Object.assign({}, cur, { children: children });
         });
         ctx.self.syncInspector();
@@ -713,7 +714,7 @@ export function treemenuPanel(ctx: ControlContext): void {
     del.type = "button";
     del.className = "wb-btn wb-btn-sm wb-btn-ghost";
     del.textContent = "✕";
-    del.title = "删除这一项";
+    del.title = wbText("wbWid082", "删除这一项");
     del.addEventListener("click", function () {
       mutate(function (root) {
         var loc = locate(root, path);
@@ -741,12 +742,12 @@ export function treemenuPanel(ctx: ControlContext): void {
   var add = document.createElement("button");
   add.type = "button";
   add.className = "wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add";
-  add.textContent = "+ 添加菜单项";
+  add.textContent = wbText("wbWid083", "+ 添加菜单项");
   add.disabled = items().length >= MAX_TOP;
   add.addEventListener("click", function () {
     mutate(function (root) {
       if (root.length >= MAX_TOP) return;
-      root.push({ label: "新菜单项", url: "#" });
+      root.push({ label: wbText("wbWid084", "新菜单项"), url: "#" });
     });
     ctx.self.syncInspector();
   });
@@ -759,7 +760,7 @@ export function marqueePanel(ctx: ControlContext): void {
   var tip = document.createElement("p");
   tip.className = "wb-empty";
   tip.textContent =
-    "向跑马灯内部拖入任意组件（文本/Logo/卡片），内容将无缝滚动。";
+    wbText("wbWid085", "向跑马灯内部拖入任意组件（文本/Logo/卡片），内容将无缝滚动。");
   ctx.panel.appendChild(tip);
 }
 // counter 的起始/结束/小数位/前缀/后缀/时长已全部由 schema 驱动（ct tag）渲染。
@@ -767,7 +768,7 @@ export function marqueePanel(ctx: ControlContext): void {
 // spacer 高度面板（Responsive 嵌套结构）。
 // navPanel 导航菜单项编辑器（items 为嵌套数组，schema 不递归渲染）。
 export function navPanel(ctx: ControlContext): void {
-  heading(ctx, "菜单项");
+  heading(ctx, wbText("wbWid075", "菜单项"));
   if (!Array.isArray(get(ctx, "props.items"))) set(ctx, "props.items", []);
   // 在副本上编辑，提交时 before/next 才有差异（直接改原数组会被 difference 判为未变化）。
   var items = clone(get(ctx, "props.items")) as NavItem[];
@@ -786,7 +787,7 @@ export function navPanel(ctx: ControlContext): void {
     mid.className = "wb-repeater-mid";
     var lab = document.createElement("input");
     lab.type = "text";
-    lab.placeholder = "菜单文字";
+    lab.placeholder = wbText("wbWid086", "菜单文字");
     lab.value = item.label || "";
     lab.addEventListener("change", function () {
       item.label = lab.value;
@@ -794,7 +795,7 @@ export function navPanel(ctx: ControlContext): void {
     });
     var url = document.createElement("input");
     url.type = "text";
-    url.placeholder = "链接，如 /shop";
+    url.placeholder = wbText("wbWid087", "链接，如 /shop");
     url.value = item.url || "";
     url.addEventListener("change", function () {
       item.url = url.value;
@@ -810,8 +811,8 @@ export function navPanel(ctx: ControlContext): void {
     tgt.className =
       "wb-btn wb-btn-sm" +
       (item.target === "blank" ? " wb-btn-primary" : " wb-btn-secondary");
-    tgt.textContent = "新窗口";
-    tgt.title = "切换打开方式";
+    tgt.textContent = wbText("wbWid088", "新窗口");
+    tgt.title = wbText("wbWid089", "切换打开方式");
     tgt.addEventListener("click", function () {
       item.target = item.target === "blank" ? "" : "blank";
       save();
@@ -822,10 +823,10 @@ export function navPanel(ctx: ControlContext): void {
       var addSub = document.createElement("button");
       addSub.type = "button";
       addSub.className = "wb-btn wb-btn-sm wb-btn-secondary";
-      addSub.textContent = "+ 子项";
+      addSub.textContent = wbText("wbWid090", "+ 子项");
       addSub.addEventListener("click", function () {
         if (!Array.isArray(item.children)) item.children = [];
-        item.children.push({ label: "子菜单项", url: "/" });
+        item.children.push({ label: wbText("wbWid091", "子菜单项"), url: "/" });
         save();
         ctx.self.syncInspector();
       });
@@ -860,9 +861,9 @@ export function navPanel(ctx: ControlContext): void {
   var add = document.createElement("button");
   add.type = "button";
   add.className = "wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add";
-  add.textContent = "+ 添加菜单项";
+  add.textContent = wbText("wbWid083", "+ 添加菜单项");
   add.addEventListener("click", function () {
-    items.push({ label: "新菜单项", url: "/" });
+    items.push({ label: wbText("wbWid084", "新菜单项"), url: "/" });
     save();
     ctx.self.syncInspector();
   });

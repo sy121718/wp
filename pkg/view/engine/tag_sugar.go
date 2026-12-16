@@ -666,8 +666,8 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 				return "", 0, err
 			}
 		}
-		openCall := alignJetActionNewlines(buildYieldCall("formOpen", props, []string{"id", "action", "next", "reload", "close", "target", "swap"}), openNL)
-		closeCall := alignJetActionNewlines(buildYieldCall("formClose", props, []string{"cancelHref", "cancelLabel", "saveLabel", "allowed"}), closeNL)
+		openCall := alignJetActionNewlines(buildYieldCall("formOpen", props, []string{"id", "action", "next", "reload", "close", "target", "swap", "nav", "builder", "dirtyGuard", "attrs"}), openNL)
+		closeCall := alignJetActionNewlines(buildYieldCall("formClose", props, []string{"cancelHref", "cancelLabel", "saveLabel", "allowed", "bare"}), closeNL)
 		return wrapXIf(openCall + inner + closeCall), closeEnd, nil
 
 	case "x-drawer":
@@ -682,7 +682,7 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		if serr != nil {
 			return "", 0, serr
 		}
-		openCall := alignJetActionNewlines(slots["header"]+buildYieldCall("drawerOpen", props, []string{"id", "action", "next", "reload", "close", "target", "swap"}), openNL+countNewlinesInMap(slots, "header"))
+		openCall := alignJetActionNewlines(slots["header"]+buildYieldCall("drawerOpen", props, []string{"id", "action", "next", "reload", "close", "target", "swap", "nav", "builder", "dirtyGuard", "attrs"}), openNL+countNewlinesInMap(slots, "header"))
 		closeCall := alignJetActionNewlines(slots["footer"]+buildYieldCall("drawerClose", props, []string{"saveLabel", "cancelLabel", "allowed"}), closeNL+countNewlinesInMap(slots, "footer"))
 		return wrapXIf(openCall + bodyStr + closeCall), closeEnd, nil
 

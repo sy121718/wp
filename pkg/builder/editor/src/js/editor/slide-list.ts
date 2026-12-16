@@ -6,6 +6,7 @@
 // 抽成纯函数与 canvas-field.ts 同一个理由：面板里跑的是 TS，用例跑同一份代码，
 // 不在 Go 侧重写一遍判据（两边分叉时测试全绿，用户点开还是错的）。
 
+import { wbText } from './i18n.js';
 import type { ComponentNode } from './contracts.ts';
 
 /** 一屏在面板里的展示数据。 */
@@ -53,7 +54,7 @@ export function slideRowsOf(
         var typeLabel = content ? (labelOf(content.type) || '') : '';
         return {
             index: i + 1,
-            label: name || typeLabel || (content ? content.type : '空屏'),
+            label: name || typeLabel || (content ? content.type : wbText('wbSys146', '空屏')),
             targetId: (content ? content.id : (slide && slide.id)) || '',
             empty: !content,
             count: slideCountOf(slide)

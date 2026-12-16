@@ -1,62 +1,50 @@
 {{extends "../layout.html"}}
+{{import "../partials/form_shell.html"}}
+{{import "../partials/form_field.html"}}
 {{import "../partials/media_field.html"}}
 {{block pageTitle()}}{{t("myProfile", "我的资料")}}{{end}}
 {{block topbarTitle()}}{{t("myProfile", "我的资料")}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{p := .Profile}}
 {{canSave := isset(.Buttons["myProfileSave"])}}
 <div class="stack">
 
-    <section class="card card-body">
-        <form data-write id="my-profile-form" hx-post="/admin/my/profile/update"
-              hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
-            <div data-write-result aria-live="polite"></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-
-            <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label" for="my-profile-username">{{t("admColUsername", "用户名")}}</label>
-                    <input class="form-input" id="my-profile-username" value="{{p.Username}}" readonly>
+    {{yield formOpen(id="my-profile-form", action="/admin/my/profile/update")}}
+        <div class="form-grid">
+            {{yield fieldOpen(id="my-profile-username", label=t("admColUsername", "用户名"))}}
+            <input class="form-input" id="my-profile-username" value="{{p.Username}}" readonly>
+            {{yield fieldClose()}}
+            {{yield fieldOpen(id="my-profile-name", label=t("admColName", "姓名"))}}
+            <input class="form-input" id="my-profile-name" name="name" value="{{p.Name}}" maxlength="50" autocomplete="name"{{if !canSave}} readonly{{end}}>
+            {{yield fieldClose()}}
+            {{yield fieldOpen(id="my-profile-email", label=t("admColEmail", "邮箱"))}}
+            <input type="email" class="form-input" id="my-profile-email" name="email" value="{{p.Email}}" maxlength="100" autocomplete="email"{{if !canSave}} readonly{{end}}>
+            {{yield fieldClose()}}
+            {{yield fieldOpen(id="my-profile-phone", label=t("admColPhone", "手机号"))}}
+            <input class="form-input" id="my-profile-phone" name="phone" value="{{p.Phone}}" maxlength="20" autocomplete="tel"{{if !canSave}} readonly{{end}}>
+            {{yield fieldClose()}}
+            <div class="form-field form-field--wide">
+                {{if canSave}}
+                {* 头像只有一个入口：媒体库。手填外链会绕过登记与引用追踪，
+                   而这里真正要做的事只有「挑一张图」。 *}
+                <label class="form-label">{{t("myProfileAvatar", "头像")}}</label>
+                {{yield mediaField(field="avatar", key="my-profile", value=p.Avatar,
+                    pickLabel=t("uiMediaPick", "媒体库"),
+                    clearLabel=t("uiMediaClear", "清除"))}}
+                {{else}}
+                <label class="form-label">{{t("myProfileAvatar", "头像")}}</label>
+                {{if p.Avatar}}
+                <div class="avatar-preview">
+                    <img src="{{safeURL(p.Avatar)}}" alt="{{p.Name}}" width="56" height="56">
+                    <code>{{p.Avatar}}</code>
                 </div>
-                <div class="form-field">
-                    <label class="form-label" for="my-profile-name">{{t("admColName", "姓名")}}</label>
-                    <input class="form-input" id="my-profile-name" name="name" value="{{p.Name}}" maxlength="50" autocomplete="name"{{if !canSave}} readonly{{end}}>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="my-profile-email">{{t("admColEmail", "邮箱")}}</label>
-                    <input type="email" class="form-input" id="my-profile-email" name="email" value="{{p.Email}}" maxlength="100" autocomplete="email"{{if !canSave}} readonly{{end}}>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="my-profile-phone">{{t("admColPhone", "手机号")}}</label>
-                    <input class="form-input" id="my-profile-phone" name="phone" value="{{p.Phone}}" maxlength="20" autocomplete="tel"{{if !canSave}} readonly{{end}}>
-                </div>
-                <div class="form-field form-field--wide">
-                    {{if canSave}}
-                    {* 头像只有一个入口：媒体库。手填外链会绕过登记与引用追踪，
-                       而这里真正要做的事只有「挑一张图」。 *}
-                    <label class="form-label">{{t("myProfileAvatar", "头像")}}</label>
-                    {{yield mediaField(field="avatar", key="my-profile", value=p.Avatar,
-                        pickLabel=t("uiMediaPick", "媒体库"),
-                        clearLabel=t("uiMediaClear", "清除"))}}
-                    {{else}}
-                    <label class="form-label">{{t("myProfileAvatar", "头像")}}</label>
-                    {{if p.Avatar}}
-                    <div class="avatar-preview">
-                        <img src="{{safeURL(p.Avatar)}}" alt="{{p.Name}}" width="56" height="56">
-                        <code>{{p.Avatar}}</code>
-                    </div>
-                    {{else}}
-                    <p class="hint">{{t("myAvatarNone", "还没有设置头像。")}}</p>
-                    {{end}}
-                    {{end}}
-                </div>
+                {{else}}
+                <p class="hint">{{t("myAvatarNone", "还没有设置头像。")}}</p>
+                {{end}}
+                {{end}}
             </div>
+        </div>
 
-            {{include "../partials/form_actions.html" map("form", "my-profile-form", "saveLabel", t("uiActSave", "保存"), "allowed", canSave)}}
-        </form>
-    </section>
+    {{yield formClose(saveLabel=t("uiActSave", "保存"), allowed=canSave)}}
 </div>
 {{end}}

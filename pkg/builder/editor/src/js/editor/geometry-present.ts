@@ -1,6 +1,7 @@
 // 几何局部预览接管：只替换变化节点 DOM/样式，不重载 iframe。
 import type { EditorInstance } from "./instance.ts";
 import type { ComponentNode } from "./contracts.ts";
+import { wbText, wbFormat } from "./i18n.js";
 
 export const provisional = new WeakMap<HTMLElement, string | null>();
 
@@ -45,7 +46,7 @@ export function presentGeometry(
       for (const n of nodes) {
         const el = oldDoc.querySelector<HTMLElement>(".sky-c-" + n.id);
         if (!el || !compiled.querySelector(".sky-c-" + n.id))
-          throw Error("几何预览缺少组件根:" + n.id);
+          throw Error(wbFormat(wbText('wbGeo081', '几何预览缺少组件根:{id}'), { id: n.id }));
         live.set(n.id, el);
       }
       // 结构变化只重建导航与包装；子组件根始终复用，保留增强实例和事件。
@@ -83,7 +84,7 @@ export function presentGeometry(
           .cloneNode(true) as HTMLElement;
         for (const child of children) {
           const placeholder = shell.querySelector(".sky-c-" + child.id);
-          if (!placeholder) throw Error("几何预览缺少结构槽位:" + child.id);
+          if (!placeholder) throw Error(wbFormat(wbText('wbGeo082', '几何预览缺少结构槽位:{id}'), { id: child.id }));
           placeholder.replaceWith(live.get(child.id)!);
         }
         el.replaceChildren(...Array.from(shell.childNodes));

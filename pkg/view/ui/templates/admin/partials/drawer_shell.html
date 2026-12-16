@@ -33,7 +33,7 @@
 {{import "csrf_field.html"}}
 
 {* drawerOpen：抽屉片段根表单 + 独立错误回显槽 + 可选上下文条。 *}
-{{block drawerOpen(id, action, next="", reload=true, close="[data-drawer]", target="find [data-write-result]", swap="innerHTML")}}<form data-drawer-fragment data-write id="{{id}}" method="post" action="{{ safeURL((action)) }}" hx-post="{{action}}" hx-target="{{target}}" hx-swap="{{swap}}" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"{{if close != ""}} data-write-close="{{close}}"{{end}}{{if reload}} data-write-reload {{end}}{{if next != ""}} data-write-next="{{next}}"{{end}} class="form-stack">
+{{block drawerOpen(id, action, next="", reload=true, close="[data-drawer]", target="find [data-write-result]", swap="innerHTML", nav="", builder="", dirtyGuard=false, attrs="")}}<form data-drawer-fragment data-write{{if dirtyGuard}} data-dirty-guard{{end}} id="{{id}}" method="post" action="{{ safeURL((action)) }}" hx-post="{{action}}" hx-target="{{target}}" hx-swap="{{swap}}" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"{{if close != ""}} data-write-close="{{close}}"{{end}}{{if reload}} data-write-reload {{end}}{{if next != ""}} data-write-next="{{next}}"{{end}}{{if nav != ""}} data-write-nav="{{nav}}"{{end}}{{if builder != ""}} data-write-builder="{{builder}}"{{end}}{{if attrs != ""}} {{attrs}}{{end}} class="form-stack">
     {{yield csrfField()}}
     <div data-write-result></div>
     <p class="form-hint" data-write-status role="status" hidden></p>{{if hasSlot("header")}}

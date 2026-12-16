@@ -12,6 +12,7 @@ import { get, commit } from './base.js';
 import type { ControlContext } from './base.ts';
 import { getHost } from '../../core.js';
 import type { ArticleOption, ArticleSearchQuery } from '../../core.ts';
+import { wbText, wbFormat } from '../../i18n.js';
 
 /** 输入防抖：边打字边发请求会把检查器打成一串迟到响应。 */
 const SEARCH_DEBOUNCE_MS = 300;
@@ -45,7 +46,7 @@ function shortID(id: string): string {
 
 function searchArticles(query: ArticleSearchQuery): Promise<ArticleOption[]> {
     var fn = getHost().searchArticles;
-    if (typeof fn !== 'function') return Promise.reject(new Error('当前宿主未提供文章搜索'));
+    if (typeof fn !== 'function') return Promise.reject(new Error(wbText('wbWid278', '当前宿主未提供文章搜索')));
     return fn(query);
 }
 
@@ -71,7 +72,7 @@ export function articlePickerControl(ctx: ControlContext, label: string, path: s
 
     // ---- 搜索框 + 候选区 ----
     var input = document.createElement('input');
-    input.type = 'search'; input.className = 'wb-ap-q'; input.placeholder = '搜索文章标题…';
+    input.type = 'search'; input.className = 'wb-ap-q'; input.placeholder = wbText('wbWid279', '搜索文章标题…');
     input.disabled = readonly;
     box.appendChild(input);
 
@@ -86,7 +87,7 @@ export function articlePickerControl(ctx: ControlContext, label: string, path: s
     box.appendChild(picked);
 
     function paintStatus(pending: boolean): void {
-        hint.textContent = pending ? '搜索中…' : status;
+        hint.textContent = pending ? wbText('wbWid280', '搜索中…') : status;
     }
 
     function paintHits(): void {
@@ -98,7 +99,7 @@ export function articlePickerControl(ctx: ControlContext, label: string, path: s
             var chosen = ids.indexOf(hit.id) >= 0;
             if (chosen) row.classList.add('is-picked');
             var title = document.createElement('span'); title.className = 'wb-ap-hit-title';
-            title.textContent = hit.title || '（无标题）';
+            title.textContent = hit.title || wbText('wbWid281', '（无标题）');
             row.appendChild(title);
             if (hit.slug) {
                 var slug = document.createElement('span'); slug.className = 'wb-ap-hit-slug';
@@ -110,7 +111,7 @@ export function articlePickerControl(ctx: ControlContext, label: string, path: s
             row.appendChild(stamp);
             if (chosen) {
                 var badge = document.createElement('span'); badge.className = 'wb-ap-hit-flag';
-                badge.textContent = '已选';
+                badge.textContent = wbText('wbWid282', '已选');
                 row.appendChild(badge);
             }
             row.addEventListener('click', function () {
@@ -128,12 +129,12 @@ export function articlePickerControl(ctx: ControlContext, label: string, path: s
         picked.textContent = '';
         var head = document.createElement('div'); head.className = 'wb-ap-pick-head';
         head.textContent = ids.length
-            ? '已选 ' + ids.length + ' 篇 · 顺序即展示顺序'
-            : '还没有指定文章';
+            ? wbFormat(wbText('wbWid283', '已选 {count} 篇 · 顺序即展示顺序'), { count: ids.length })
+            : wbText('wbWid284', '还没有指定文章');
         picked.appendChild(head);
         if (!ids.length) {
             var empty = document.createElement('p'); empty.className = 'wb-ap-empty';
-            empty.textContent = '在上方搜索标题，点一下结果就加进来；不选则按组件的默认取文逻辑。';
+            empty.textContent = wbText('wbWid285', '在上方搜索标题，点一下结果就加进来；不选则按组件的默认取文逻辑。');
             picked.appendChild(empty);
             return;
         }
@@ -155,13 +156,13 @@ export function articlePickerControl(ctx: ControlContext, label: string, path: s
             }
             row.appendChild(main);
             var acts = document.createElement('span'); acts.className = 'wb-ap-act';
-            acts.appendChild(actButton('↑', '上移', idx === 0, function () {
+            acts.appendChild(actButton('↑', wbText('wbWid215', '上移'), idx === 0, function () {
                 write(move(ids, idx, idx - 1));
             }));
-            acts.appendChild(actButton('↓', '下移', idx === ids.length - 1, function () {
+            acts.appendChild(actButton('↓', wbText('wbWid216', '下移'), idx === ids.length - 1, function () {
                 write(move(ids, idx, idx + 1));
             }));
-            acts.appendChild(actButton('×', '移除', false, function () {
+            acts.appendChild(actButton('×', wbText('wbWid286', '移除'), false, function () {
                 var next = ids.slice(); next.splice(idx, 1); write(next);
                 paintHits();
             }));
@@ -215,14 +216,14 @@ export function articlePickerControl(ctx: ControlContext, label: string, path: s
             if (mine !== seq || !active()) return;
             rows.forEach(function (row) { titles[row.id] = row; });
             hits = rows;
-            status = rows.length ? '命中 ' + rows.length + ' 篇' : '没有匹配的文章';
+            status = rows.length ? wbFormat(wbText('wbWid287', '命中 {count} 篇'), { count: rows.length }) : wbText('wbWid288', '没有匹配的文章');
             paintStatus(false);
             paintHits();
             paintPicked();
         }, function (err: unknown) {
             if (mine !== seq || !active()) return;
             hits = [];
-            status = err instanceof Error ? err.message : '搜索失败，请重试';
+            status = err instanceof Error ? err.message : wbText('wbWid289', '搜索失败，请重试');
             paintStatus(false);
             paintHits();
         });

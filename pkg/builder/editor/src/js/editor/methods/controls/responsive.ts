@@ -9,6 +9,7 @@ import type { ControlContext } from './base.ts';
 import type { Control } from '../../contracts.ts';
 import type { Device } from '../../instance.ts';
 import { normalizeAssetURL } from '../../core.js';
+import { wbText, wbFormat } from '../../i18n.js';
 
 /** 当前编辑设备（顶栏设备与检查器共用同一个状态）。 */
 export function currentDevice(ctx: ControlContext): Device {
@@ -62,13 +63,16 @@ export function writeResponsiveNumber(ctx: ControlContext, path: string, device:
 
 /** 设备图标名（与现有 Lucide 图标目录一致）。 */
 var DEVICE_TEXT: Record<Device, string> = { desktop: '桌', tablet: '平', mobile: '手' };
+var DEVICE_TEXT_KEY: Record<Device, string> = { desktop: 'wbCtl038', tablet: 'wbCtl039', mobile: 'wbCtl040' };
 var DEVICE_LABEL: Record<Device, string> = { desktop: '桌面', tablet: '平板 768px', mobile: '手机 375px' };
+var DEVICE_LABEL_KEY: Record<Device, string> = { desktop: 'wbCtl009', tablet: 'wbCtl017', mobile: 'wbCtl018' };
+function deviceLabel(d: Device): string { return wbText(DEVICE_LABEL_KEY[d], DEVICE_LABEL[d]); }
 
 /** 画一枚紧凑设备徽标（桌 / 平 / 手）：始终清晰可辨，不依赖图标字体或缩小 SVG 框。 */
 function deviceIcon(d: Device): HTMLElement {
     var span = document.createElement('span');
     span.className = 'wb-device-icon';
-    span.textContent = DEVICE_TEXT[d];
+    span.textContent = wbText(DEVICE_TEXT_KEY[d], DEVICE_TEXT[d]);
     return span;
 }
 
@@ -89,8 +93,8 @@ export function deviceSwitcher(
         btn.type = 'button';
         btn.className = 'wb-device-btn' + (d === current ? ' is-active' : '');
         btn.dataset.device = d;
-        btn.setAttribute('aria-label', DEVICE_LABEL[d]);
-        btn.title = DEVICE_LABEL[d];
+        btn.setAttribute('aria-label', deviceLabel(d));
+        btn.title = deviceLabel(d);
         btn.setAttribute('aria-pressed', d === current ? 'true' : 'false');
         if (options.hasValue && options.hasValue(d)) btn.classList.add('has-val');
         btn.appendChild(deviceIcon(d));
@@ -101,8 +105,8 @@ export function deviceSwitcher(
         var reset = document.createElement('button');
         reset.type = 'button';
         reset.className = 'wb-device-reset';
-        reset.textContent = '继承';
-        reset.setAttribute('aria-label', '恢复继承值');
+        reset.textContent = wbText('wbCtl035', '继承');
+        reset.setAttribute('aria-label', wbText('wbCtl041', '恢复继承值'));
         reset.addEventListener('click', function () { options.onReset!(); });
         box.appendChild(reset);
     }
@@ -183,11 +187,11 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
     if(!own && inherited){
         wrap.dataset.inherited='true';
         if(inf.source) wrap.dataset.inheritedFrom=inf.source;
-        wrap.title = inf.source ? '继承自'+DEVICE_LABEL[inf.source]+'：'+inherited : '继承值：'+inherited;
+        wrap.title = inf.source ? wbFormat(wbText('wbCtl012', '继承自{device}：{value}'), {device: deviceLabel(inf.source), value: inherited}) : wbFormat(wbText('wbCtl042', '继承值：{value}'), {value: inherited});
     }
     var filled = parsed.num !== '';
     // 尺寸留空 = 自动；其它数值字段留空 = 默认。空态不能显示成「0」。
-    var emptyLabel = ctl.kind === 'rsize' ? '自动' : '默认';
+    var emptyLabel = ctl.kind === 'rsize' ? wbText('wbCtl028', '自动') : wbText('wbCtl043', '默认');
     var units = unitChoices(parsed.unit);
     // 无单位的纯数字（如行高 1.5）保留「无单位」项，否则单位下拉会把值改写成 1.5px。
     if (parsed.numeric && parsed.num !== '' && parsed.unit === '') units.unshift('');
@@ -195,11 +199,11 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
     unitSel.className = 'wb-unit-select';
     // 保留原生下拉：单位与数值联动回写，基座自绘下拉会打断联动。
     unitSel.setAttribute('data-wb-native', '');
-    unitSel.setAttribute('aria-label', '单位');
+    unitSel.setAttribute('aria-label', wbText('wbCtl025', '单位'));
     units.forEach(function (u) {
         var o = document.createElement('option');
         o.value = u;
-        o.textContent = u || '无单位';
+        o.textContent = u || wbText('wbCtl044', '无单位');
         unitSel.appendChild(o);
     });
     unitSel.value = parsed.unit && units.indexOf(parsed.unit) >= 0 ? parsed.unit : (parsed.numeric && parsed.num !== '' ? units[0] : 'px');
@@ -209,7 +213,7 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
     if(!own && inherited && inf.source){
         var note = document.createElement('span');
         note.className = 'wb-inherit-note';
-        note.textContent = '继承自'+DEVICE_LABEL[inf.source];
+        note.textContent = wbFormat(wbText('wbCtl045', '继承自{device}'), {device: deviceLabel(inf.source)});
         note.title = wrap.title;
         head.appendChild(note);
     }
@@ -232,7 +236,7 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
     // 非数字值（auto / calc() / var()）原样进文本框，滑块仍可用数字替换。
     input.value = parsed.num;
     input.setAttribute('aria-label', label);
-    input.title = '留空 = ' + emptyLabel;
+    input.title = wbFormat(wbText('wbCtl046', '留空 = {label}'), {label: emptyLabel});
     slider.title = input.title;
 
     function clampSlider(n: number): number {
@@ -429,7 +433,7 @@ export function responsiveSegmentField(
     var device = currentDevice(ctx);
     var list = choices.slice();
     var inherit = device !== 'desktop' && !list.some(function (c) { return c[0] === ''; });
-    if (inherit) list.unshift(['', '继承']);
+    if (inherit) list.unshift(['', wbText('wbCtl035', '继承')]);
     if (!segmentFriendly(list)) { responsiveSelectField(ctx, label, path, list); return; }
     var wrap = document.createElement('div');
     wrap.className = 'wb-field wb-field-seg';
@@ -494,23 +498,23 @@ export function responsiveMediaField(ctx: ControlContext, label: string, path: s
     header.className = 'wb-media-header';
     var box = document.createElement('button');
     box.type = 'button'; box.className = 'wb-media-field';
-    box.setAttribute('aria-label', '从媒体库选择：' + label);
+    box.setAttribute('aria-label', wbFormat(wbText('wbCtl047', '从媒体库选择：{label}'), {label: label}));
     var img = document.createElement('img'); img.alt = '';
     box.appendChild(img);
     var info = document.createElement('div'); info.className = 'wb-media-info';
     var name = document.createElement('span'); name.className = 'wb-media-name';
     var row = document.createElement('div'); row.className = 'wb-media-row';
     var pick = document.createElement('button');
-    pick.type = 'button'; pick.className = 'wb-btn wb-btn-secondary wb-btn-sm'; pick.textContent = '媒体库';
+    pick.type = 'button'; pick.className = 'wb-btn wb-btn-secondary wb-btn-sm'; pick.textContent = wbText('wbCtl048', '媒体库');
     var clear = document.createElement('button');
-    clear.type = 'button'; clear.className = 'wb-btn wb-btn-ghost wb-btn-sm'; clear.textContent = '清除';
+    clear.type = 'button'; clear.className = 'wb-btn wb-btn-ghost wb-btn-sm'; clear.textContent = wbText('wbCtl049', '清除');
     row.appendChild(pick); row.appendChild(clear);
     info.appendChild(name); info.appendChild(row);
     header.appendChild(box); header.appendChild(info);
     wrap.appendChild(header);
     var ext = document.createElement('input');
-    ext.type = 'url'; ext.placeholder = '完整媒体地址（https://…）';
-    ext.setAttribute('aria-label', label + '完整地址');
+    ext.type = 'url'; ext.placeholder = wbText('wbCtl050', '完整媒体地址（https://…）');
+    ext.setAttribute('aria-label', wbFormat(wbText('wbCtl051', '{label}完整地址'), {label: label}));
     ext.value = current;
     wrap.appendChild(ext);
 
@@ -525,14 +529,14 @@ export function responsiveMediaField(ctx: ControlContext, label: string, path: s
         if (src) {
             try { filename = decodeURIComponent(new URL(src, typeof window !== 'undefined' && window.location ? window.location.origin : 'https://example.invalid').pathname.split('/').pop() || ''); } catch (e) { /* 未选资源 */ }
         }
-        name.textContent = filename || '尚未选择媒体'; name.title = src || '';
+        name.textContent = filename || wbText('wbCtl052', '尚未选择媒体'); name.title = src || '';
         clear.disabled = !src;
     }
     function apply(rawUrl: unknown): void {
         var trimmed = typeof rawUrl === 'string' ? rawUrl.trim() : '';
         var url = trimmed ? (normalizeAssetURL(trimmed) || (/^\/static\/[A-Za-z0-9./_-]+$/.test(trimmed) ? trimmed : '')) : '';
         if (trimmed && !url) {
-            ext.setCustomValidity('请填写有效的完整 HTTP(S) 媒体地址');
+            ext.setCustomValidity(wbText('wbCtl053', '请填写有效的完整 HTTP(S) 媒体地址'));
             ext.reportValidity();
             return;
         }
@@ -599,7 +603,7 @@ export function responsiveMediaListField(ctx: ControlContext, label: string, pat
         thumb.className = 'wb-medialist-thumb'; thumb.alt = '';
         thumb.src = normalizeAssetURL(url) || url;
         var del = document.createElement('button');
-        del.type = 'button'; del.className = 'wb-btn wb-btn-ghost wb-btn-sm'; del.textContent = '移除';
+        del.type = 'button'; del.className = 'wb-btn wb-btn-ghost wb-btn-sm'; del.textContent = wbText('wbCtl054', '移除');
         del.addEventListener('click', function () {
             var next = readResponsiveList(ctx, path, device).slice();
             next.splice(idx, 1);
@@ -609,7 +613,7 @@ export function responsiveMediaListField(ctx: ControlContext, label: string, pat
         row.appendChild(thumb); row.appendChild(del); box.appendChild(row);
     });
     var add = document.createElement('button');
-    add.type = 'button'; add.className = 'wb-btn wb-btn-secondary wb-btn-sm'; add.textContent = '+ 添加图片';
+    add.type = 'button'; add.className = 'wb-btn wb-btn-secondary wb-btn-sm'; add.textContent = wbText('wbCtl055', '+ 添加图片');
     add.addEventListener('click', function () {
         ctx.self.openMediaPicker!(function (url) {
             var next = readResponsiveList(ctx, path, device).slice();

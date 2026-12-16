@@ -6,6 +6,7 @@
 // 存储格式保持 "YYYY-MM-DD HH:MM:SS"：存量文档必须能继续解析，后端也认这个格式。
 
 import { commit, get } from './base.js';
+import { wbText, wbFormat } from '../../i18n.js';
 import type { ControlContext } from './base.ts';
 import type { ControlSchema } from '../../contracts.generated.d.ts';
 
@@ -59,7 +60,7 @@ export function datetimeControl(ctx: ControlContext, label: string, path: string
     var refreshHint = function (): void {
         var raw = String(get(ctx, path) == null ? '' : get(ctx, path));
         if (raw !== '' && storeToInput(raw) === '') {
-            hint.textContent = '无法识别的目标时间：' + raw + '（请在上方重新选择）';
+            hint.textContent = wbFormat(wbText('wbCtl061', '无法识别的目标时间：{value}（请在上方重新选择）'), {value: raw});
             hint.style.color = 'var(--sky-c-danger, #dc2626)';
             return;
         }

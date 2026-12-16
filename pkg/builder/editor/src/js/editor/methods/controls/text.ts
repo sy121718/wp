@@ -1,6 +1,7 @@
 // editor/methods/controls/text.js — 富文本/排版/图标/类名控件（从 methods/inspector.js 提取）。
 
 import { commit, get, set, unbindBoundProp } from './base.js';
+import { wbText, wbFormat } from '../../i18n.js';
 import type { ControlContext } from './base.ts';
 import { currentDevice } from './responsive.js';
 import { effectiveWithSource } from '../../geometry.js';
@@ -194,9 +195,9 @@ function ensureTrixAlign(): void {
             return html;
         }
         var group = '<span class="trix-button-group trix-button-group--align-tools" data-trix-button-group="align-tools">' +
-            '<button type="button" class="trix-button" data-wb-align="left" title="左对齐">左</button>' +
-            '<button type="button" class="trix-button" data-wb-align="center" title="居中">中</button>' +
-            '<button type="button" class="trix-button" data-wb-align="right" title="右对齐">右</button>' +
+            '<button type="button" class="trix-button" data-wb-align="left" title="' + wbText('wbCtl093', '左对齐') + '">' + wbText('wbCtl022', '左') + '</button>' +
+            '<button type="button" class="trix-button" data-wb-align="center" title="' + wbText('wbCtl036', '居中') + '">' + wbText('wbCtl095', '中') + '</button>' +
+            '<button type="button" class="trix-button" data-wb-align="right" title="' + wbText('wbCtl094', '右对齐') + '">' + wbText('wbCtl020', '右') + '</button>' +
             '</span>';
         // 插在 block-tools 组之后；找不到就退回追加到末尾。
         var marker = '</span>\n\n      <span class="trix-button-group trix-button-group--file-tools"';
@@ -216,7 +217,7 @@ function ensureTrixAlign(): void {
 
 export function richTextField(ctx: ControlContext, label: string, path: string): void {
     var wrap = document.createElement('div'); wrap.className = 'wb-field wb-field-richtext';
-    var caption = document.createElement('label'); caption.textContent = label + '（富文本）'; wrap.appendChild(caption);
+    var caption = document.createElement('label'); caption.textContent = wbFormat(wbText('wbCtl096', '{label}（富文本）'), {label: label}); wrap.appendChild(caption);
 
     // 关联隐藏 input：Trix 随编辑实时写入 value，表单 / htmx 序列化即可取到正文。
     var inputId = 'wb-richtext-' + (++richTextFieldSeq);
@@ -247,7 +248,7 @@ export function richTextField(ctx: ControlContext, label: string, path: string):
 
     var editor = document.createElement('trix-editor');
     editor.setAttribute('input', inputId);
-    editor.setAttribute('placeholder', '输入正文…');
+    editor.setAttribute('placeholder', wbText('wbCtl097', '输入正文…'));
     editor.className = 'wb-richtext-editor';
     (editor as HTMLElement & {__sreHydrated?: boolean}).__sreHydrated = true;
     // Trix 初始化会归一化 HTML；它不是作者修改，不写 AST 或历史。
@@ -366,8 +367,12 @@ function markAlignButtons(toolbar: Element, side: string): void {
 // 图片高度、标题对齐/宽度、副标题排版均已由 schema 驱动（ct tag / rtext 控件）渲染。
 export function typographyPanel(ctx: ControlContext, typoPath: string): void {
     var device: Device = currentDevice(ctx);
-    var devices: Array<[Device, string, string]> = [['desktop', '桌面', '桌'], ['tablet', '平板 768px', '平'], ['mobile', '手机 375px', '手']];
-    var devLabel: Record<Device, string> = { desktop: '桌面', tablet: '平板', mobile: '手机' };
+    var devices: Array<[Device, string, string]> = [
+        ['desktop', wbText('wbCtl009', '桌面'), wbText('wbCtl038', '桌')],
+        ['tablet', wbText('wbCtl017', '平板 768px'), wbText('wbCtl039', '平')],
+        ['mobile', wbText('wbCtl018', '手机 375px'), wbText('wbCtl040', '手')],
+    ];
+    var devLabel: Record<Device, string> = { desktop: wbText('wbCtl009', '桌面'), tablet: wbText('wbCtl010', '平板'), mobile: wbText('wbCtl011', '手机') };
     var devRow = document.createElement('div'); devRow.className = 'wb-device-row';
     var devBtns: HTMLButtonElement[] = [];
 
@@ -393,7 +398,7 @@ export function typographyPanel(ctx: ControlContext, typoPath: string): void {
 
     var resetBtn = document.createElement('button');
     resetBtn.type = 'button'; resetBtn.className = 'wb-device-reset';
-    resetBtn.textContent = '继承'; resetBtn.setAttribute('aria-label', '恢复继承值');
+    resetBtn.textContent = wbText('wbCtl035', '继承'); resetBtn.setAttribute('aria-label', wbText('wbCtl041', '恢复继承值'));
     resetBtn.hidden = true;
     resetBtn.addEventListener('click', function () {
         if (device === 'desktop') return;
@@ -432,7 +437,7 @@ export function typographyPanel(ctx: ControlContext, typoPath: string): void {
     var host = document.createElement('div');
     var wrapAll = document.createElement('div'); wrapAll.className = 'wb-field wb-typo-group';
     var head = document.createElement('div'); head.className = 'wb-typo-head';
-    var cap = document.createElement('label'); cap.textContent = '排版';
+    var cap = document.createElement('label'); cap.textContent = wbText('wbCtl098', '排版');
     head.appendChild(cap); head.appendChild(devRow);
     wrapAll.appendChild(head); wrapAll.appendChild(host);
     ctx.panel.appendChild(wrapAll);
@@ -444,21 +449,21 @@ export function typographyPanel(ctx: ControlContext, typoPath: string): void {
         var save = ctx.panel;
         ctx.panel = host;
         var fsInh = inheritedField('fontSize');
-        unitInput(ctx, '字号', base() + '.fontSize', ['px', 'rem', 'em', 'vw'], {
+        unitInput(ctx, wbText('wbCtl099', '字号'), base() + '.fontSize', ['px', 'rem', 'em', 'vw'], {
             placeholder: fsInh.value,
             inherited: !!fsInh.value,
-            hint: fsInh.source ? '继承自' + devLabel[fsInh.source] + '：' + fsInh.value : '',
+            hint: fsInh.source ? wbFormat(wbText('wbCtl012', '继承自{device}：{value}'), {device: devLabel[fsInh.source], value: fsInh.value}) : '',
             onChange: syncBadges,
         });
         var lhInh = inheritedField('lineHeight');
-        unitInput(ctx, '行高', base() + '.lineHeight', ['', 'px', 'rem'], {
+        unitInput(ctx, wbText('wbCtl100', '行高'), base() + '.lineHeight', ['', 'px', 'rem'], {
             placeholder: lhInh.value,
             inherited: !!lhInh.value,
-            hint: lhInh.source ? '继承自' + devLabel[lhInh.source] + '：' + lhInh.value : '',
+            hint: lhInh.source ? wbFormat(wbText('wbCtl012', '继承自{device}：{value}'), {device: devLabel[lhInh.source], value: lhInh.value}) : '',
             onChange: syncBadges,
         });
         var alignSeg = document.createElement('div'); alignSeg.className = 'wb-seg';
-        var aligns = [['left', '左'], ['center', '中'], ['right', '右'], ['justify', '两端']];
+        var aligns = [['left', wbText('wbCtl022', '左')], ['center', wbText('wbCtl095', '中')], ['right', wbText('wbCtl020', '右')], ['justify', wbText('wbCtl101', '两端')]];
         var cur = String(get(ctx, base() + '.textAlign') || '');
         var alignInh = cur ? { value: '', source: '' as Device | '' } : inheritedField('textAlign');
         var btns: HTMLButtonElement[] = [];
@@ -468,7 +473,7 @@ export function typographyPanel(ctx: ControlContext, typoPath: string): void {
             if (cur === a[0]) b.classList.add('is-active');
             else if (!cur && alignInh.value === a[0]) {
                 b.classList.add('is-inherited');
-                if (alignInh.source) b.title = '继承自' + devLabel[alignInh.source];
+                if (alignInh.source) b.title = wbFormat(wbText('wbCtl045', '继承自{device}'), {device: devLabel[alignInh.source]});
             }
             b.addEventListener('click', function () {
                 var nextAlign = cur === a[0] ? '' : a[0];
@@ -484,7 +489,7 @@ export function typographyPanel(ctx: ControlContext, typoPath: string): void {
             btns.push(b); alignSeg.appendChild(b);
         });
         var aw = document.createElement('div'); aw.className = 'wb-field wb-field-seg';
-        var ac = document.createElement('label'); ac.textContent = '对齐';
+        var ac = document.createElement('label'); ac.textContent = wbText('wbCtl102', '对齐');
         aw.appendChild(ac); aw.appendChild(alignSeg); host.appendChild(aw);
         ctx.panel = save;
     }
@@ -520,7 +525,7 @@ export function iconFilterBar(names: string[], onchange: () => void): { el: HTML
     var search = document.createElement('input');
     search.type = 'text';
     search.className = 'wb-icon-search';
-    search.placeholder = '搜索图标…';
+    search.placeholder = wbText('wbCtl103', '搜索图标…');
     search.addEventListener('input', function () { state.keyword = search.value; onchange(); });
     bar.appendChild(search);
     var styles = document.createElement('div');
@@ -538,9 +543,9 @@ export function iconFilterBar(names: string[], onchange: () => void): { el: HTML
         styles.appendChild(b);
         return b;
     }
-    styleBtn('', '全部').classList.add('is-active');
-    styleBtn('outlined', '描边');
-    styleBtn('filled', '实心');
+    styleBtn('', wbText('wbCtl104', '全部')).classList.add('is-active');
+    styleBtn('outlined', wbText('wbCtl105', '描边'));
+    styleBtn('filled', wbText('wbCtl106', '实心'));
     bar.appendChild(styles);
     var cats = document.createElement('div');
     cats.className = 'wb-icon-cats';
@@ -557,7 +562,7 @@ export function iconFilterBar(names: string[], onchange: () => void): { el: HTML
         cats.appendChild(b);
         return b;
     }
-    catBtn('', '全部').classList.add('is-active');
+    catBtn('', wbText('wbCtl104', '全部')).classList.add('is-active');
     function fillCategories() {
         if (!window.WPIcons || !window.WPIcons.categories || cats.dataset.loaded === '1') { return; }
         cats.dataset.loaded = '1';
@@ -606,8 +611,8 @@ export function iconPopupPicker(
     btn.type = 'button';
     btn.className = 'wb-icon-pop';
     renderIcon(btn, current, '＋');
-    btn.title = '选择图标';
-    btn.setAttribute('aria-label', triggerLabel || '选择图标');
+    btn.title = wbText('wbCtl107', '选择图标');
+    btn.setAttribute('aria-label', triggerLabel || wbText('wbCtl107', '选择图标'));
     btn.setAttribute('aria-expanded', 'false');
     // 浮层。
     var pop = document.createElement('div');
@@ -648,7 +653,7 @@ export function iconPopupPicker(
         // 「无」（清空图标）只在第一页首位显示，避免每页都占一格。
         if (options.allowEmpty && page === 1) {
             var n0 = document.createElement('button'); n0.type='button'; n0.className='wb-icon-cell'+(cur===''?' is-active':'');
-            n0.textContent='无'; n0.addEventListener('click', function(){ closePop(); onPick(''); });
+            n0.textContent=wbText('wbCtl108', '无'); n0.addEventListener('click', function(){ closePop(); onPick(''); });
             grid.appendChild(n0);
         }
         slice.forEach(function(nm){
@@ -664,7 +669,7 @@ export function iconPopupPicker(
         // 分页条：总数提示 + 上一页 / 页码 / 下一页。
         var info = document.createElement('span');
         info.className = 'wb-icon-page-info';
-        info.textContent = all.length ? (all.length + ' 个 · 第 ' + page + '/' + totalPages + ' 页') : '没有匹配的图标';
+        info.textContent = all.length ? wbFormat(wbText('wbCtl109', '{count} 个 · 第 {page}/{total} 页'), {count: all.length, page: page, total: totalPages}) : wbText('wbCtl110', '没有匹配的图标');
         pager.appendChild(info);
         if (totalPages > 1) {
             var nav = document.createElement('span');
@@ -750,7 +755,7 @@ export function iconPopupPicker(
         btn.setAttribute('aria-expanded', 'true');
         document.addEventListener('click', onDocClick);
         if (!names.length && ensure) {
-            grid.textContent = '图标加载中…';
+            grid.textContent = wbText('wbCtl111', '图标加载中…');
             ensure().then(function () {
                 if (pop.style.display !== 'block') { return; }
                 names = options.names || (window.WPIcons ? window.WPIcons.names : []);
@@ -758,7 +763,7 @@ export function iconPopupPicker(
                 buildGrid();
             }, function () {
                 if (pop.style.display === 'block') {
-                    grid.textContent = '图标库加载失败，关闭后重试';
+                    grid.textContent = wbText('wbCtl112', '图标库加载失败，关闭后重试');
                 }
             });
             return;

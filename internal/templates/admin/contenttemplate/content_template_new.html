@@ -1,79 +1,63 @@
 {* admin/contenttemplate/content_template_new.html — 新建模板（独立页）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/form_shell.html"}}
+{{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{t("tplNewTitle", "新建内容模板")}}{{end}}
 {{block topbarTitle()}}{{t("tplNewTitle", "新建内容模板")}}{{end}}
 {{block body()}}
 {{cancel := route("admin.contenttemplate.contentTemplates", "project", .SelectedProject)}}
-{{csrf := .["csrf_token"]}}
 <div class="stack">
     <header class="page-head">
         <div class="page-actions"><a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{t("tplBackToList", "返回列表")}}</a></div>
     </header>
 
-    <section class="card card-body">
-        <form id="ct-template-create-form" data-write
-              hx-post="/admin/content-templates/create" hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-              data-write-next="{{ cancel }}" class="form-stack">
-            <div data-write-result role="status"></div>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="project" value="{{.SelectedProject}}">
-            <div class="form-group">
-                <label class="form-label req" for="ct-template-name">{{t("tplNameLabel", "新模板名")}}</label>
-                <input type="text" class="form-input" id="ct-template-name" name="name" maxlength="100" required autocomplete="off">
-            </div>
-            <div class="form-group">
-                <label class="form-label req" for="ct-template-type">{{t("tplTypeLabel", "模板类型")}}</label>
-                <select class="form-select" id="ct-template-type" name="entityType">
-                    <optgroup label="{{t("tplCatStruct", "外壳与弹窗")}}">
-                        <option value="header">{{t("tplEntityHeader", "页眉（结构模板）")}}</option>
-                        <option value="footer">{{t("tplEntityFooter", "页脚（结构模板）")}}</option>
-                        <option value="announcement">{{t("tplEntAnn", "公告条（结构模板）")}}</option>
-                        <option value="popup">{{t("tplEntPopup", "全站弹窗")}}</option>
-                    </optgroup>
-                    <optgroup label="{{t("tplCatProd", "商品模板")}}">
-                        <option value="product">{{t("tplEntityProd", "商品模板")}}</option>
-                        <option value="category">{{t("tplEntityCat", "分类归档")}}</option>
-                        <option value="brand">{{t("tplEntityBrand", "品牌归档")}}</option>
-                    </optgroup>
-                    <optgroup label="{{t("tplCatArt", "文章模板")}}">
-                        <option value="article" selected>{{t("tplEntityArt", "文章模板")}}</option>
-                        <option value="tag">{{t("tplEntityTag", "标签归档")}}</option>
-                    </optgroup>
-                    <optgroup label="{{t("tplCatCom", "电商与系统页")}}">
-                        <option value="commerce">{{t("tplEntCom", "电商核心页")}}</option>
-                        <option value="system">{{t("tplEntSys", "系统功能页")}}</option>
-                    </optgroup>
-                </select>
-            </div>
-            <div class="form-group">
-                <label class="form-label" for="ct-template-role">{{t("tplRoleField", "模板角色")}}</label>
-                <select class="form-select" id="ct-template-role" name="templateRole">
-                    <option value="" selected>{{t("tplRoleAuto", "自动（按模板类型默认）")}}</option>
-                    <option value="detail">{{t("tplRoleDetail", "详情页")}}</option>
-                    <option value="archive">{{t("tplRoleArchive", "归档页")}}</option>
-                    <option value="cart">{{t("tplRoleCart", "购物车页")}}</option>
-                    <option value="checkout">{{t("tplRoleChk", "结账页")}}</option>
-                    <option value="orders">{{t("tplRoleOrders", "订单中心")}}</option>
-                    <option value="account">{{t("tplRoleAcct", "会员中心")}}</option>
-                    <option value="404">{{t("tplRole404", "404 页面")}}</option>
-                    <option value="search">{{t("tplRoleSearch", "搜索结果页")}}</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label class="form-check">
-                    <input type="checkbox" name="fromFields" value="true">
-                    <span>{{t("tplFromFields", "按实体字段白名单自动生成双栏绑定骨架")}}</span>
-                </label>
-            </div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            {{include "../partials/form_actions.html" map(
-                "form", "ct-template-create-form",
-                "cancelHref", cancel,
-                "cancelLabel", t("uiActCancel", "取消"),
-                "saveLabel", t("tplNewBtn", "新建模板"),
-                "allowed", true)}}
-        </form>
-    </section>
+    {{yield formOpen(id="ct-template-create-form", action="/admin/content-templates/create", next=cancel)}}
+        <input type="hidden" name="project" value="{{.SelectedProject}}">
+        {{yield fieldOpen(id="ct-template-name", label=t("tplNameLabel", "新模板名"), required=true)}}
+        <input type="text" class="form-input" id="ct-template-name" name="name" maxlength="100" required autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="ct-template-type", label=t("tplTypeLabel", "模板类型"), required=true)}}
+        <select class="form-select" id="ct-template-type" name="entityType">
+            <optgroup label="{{t("tplCatStruct", "外壳与弹窗")}}">
+                <option value="header">{{t("tplEntityHeader", "页眉（结构模板）")}}</option>
+                <option value="footer">{{t("tplEntityFooter", "页脚（结构模板）")}}</option>
+                <option value="announcement">{{t("tplEntAnn", "公告条（结构模板）")}}</option>
+                <option value="popup">{{t("tplEntPopup", "全站弹窗")}}</option>
+            </optgroup>
+            <optgroup label="{{t("tplCatProd", "商品模板")}}">
+                <option value="product">{{t("tplEntityProd", "商品模板")}}</option>
+                <option value="category">{{t("tplEntityCat", "分类归档")}}</option>
+                <option value="brand">{{t("tplEntityBrand", "品牌归档")}}</option>
+            </optgroup>
+            <optgroup label="{{t("tplCatArt", "文章模板")}}">
+                <option value="article" selected>{{t("tplEntityArt", "文章模板")}}</option>
+                <option value="tag">{{t("tplEntityTag", "标签归档")}}</option>
+            </optgroup>
+            <optgroup label="{{t("tplCatCom", "电商与系统页")}}">
+                <option value="commerce">{{t("tplEntCom", "电商核心页")}}</option>
+                <option value="system">{{t("tplEntSys", "系统功能页")}}</option>
+            </optgroup>
+        </select>
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="ct-template-role", label=t("tplRoleField", "模板角色"))}}
+        <select class="form-select" id="ct-template-role" name="templateRole">
+            <option value="" selected>{{t("tplRoleAuto", "自动（按模板类型默认）")}}</option>
+            <option value="detail">{{t("tplRoleDetail", "详情页")}}</option>
+            <option value="archive">{{t("tplRoleArchive", "归档页")}}</option>
+            <option value="cart">{{t("tplRoleCart", "购物车页")}}</option>
+            <option value="checkout">{{t("tplRoleChk", "结账页")}}</option>
+            <option value="orders">{{t("tplRoleOrders", "订单中心")}}</option>
+            <option value="account">{{t("tplRoleAcct", "会员中心")}}</option>
+            <option value="404">{{t("tplRole404", "404 页面")}}</option>
+            <option value="search">{{t("tplRoleSearch", "搜索结果页")}}</option>
+        </select>
+        {{yield fieldClose()}}
+        <div class="form-group">
+            <label class="form-check">
+                <input type="checkbox" name="fromFields" value="true">
+                <span>{{t("tplFromFields", "按实体字段白名单自动生成双栏绑定骨架")}}</span>
+            </label>
+        </div>
+    {{yield formClose(cancelHref=cancel, cancelLabel=t("uiActCancel", "取消"), saveLabel=t("tplNewBtn", "新建模板"), allowed=true)}}
 </div>
 {{end}}

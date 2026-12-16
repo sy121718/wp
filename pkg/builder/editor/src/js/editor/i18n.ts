@@ -9,7 +9,7 @@ var cachedDict: Record<string, string> | null | undefined;
 function readTemplateDict(): Record<string, string> | null {
     if (typeof document === 'undefined') return null;
     var tpl = document.getElementById('wb-editor-texts');
-    if (!tpl) return null;
+    if (!tpl || typeof tpl.querySelectorAll !== 'function') return null;
     var out: Record<string, string> = {};
     tpl.querySelectorAll<HTMLElement>('[data-wb-text]').forEach(function (el) {
         var key = el.dataset.wbText || '';

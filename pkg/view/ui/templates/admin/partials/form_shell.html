@@ -39,13 +39,13 @@
 {{import "csrf_field.html"}}
 
 {* formOpen：卡片 + 标准 HTMX 写表单头 + 顶部错误回显槽。 *}
-{{block formOpen(id, action, next="", reload=false, close="", target="find [data-write-result]", swap="innerHTML")}}<section class="card card-body">
-    <form data-write id="{{id}}" method="post" action="{{ safeURL((action)) }}" hx-post="{{action}}" hx-target="{{target}}" hx-swap="{{swap}}" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-dirty-guard{{if next != ""}} data-write-next="{{next}}"{{end}}{{if reload}} data-write-reload {{end}}{{if close != ""}} data-write-close="{{close}}"{{end}} class="form-stack">
+{{block formOpen(id, action, next="", reload=false, close="", target="find [data-write-result]", swap="innerHTML", nav="", builder="", attrs="", bare=false)}}{{if !bare}}<section class="card card-body">{{end}}
+    <form data-write id="{{id}}" method="post" action="{{ safeURL((action)) }}" hx-post="{{action}}" hx-target="{{target}}" hx-swap="{{swap}}" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-dirty-guard{{if next != ""}} data-write-next="{{next}}"{{end}}{{if reload}} data-write-reload {{end}}{{if close != ""}} data-write-close="{{close}}"{{end}}{{if nav != ""}} data-write-nav="{{nav}}"{{end}}{{if builder != ""}} data-write-builder="{{builder}}"{{end}}{{if attrs != ""}} {{attrs}}{{end}} class="form-stack">
         {{yield csrfField()}}
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>{{end}}
 
 {* formClose：底部 form_actions + 关闭表单与卡片。标签由调用点取好词再传入。 *}
-{{block formClose(cancelHref="", cancelLabel="", saveLabel="", allowed=true)}}        {{include "form_actions.html" map("cancelHref", cancelHref, "cancelLabel", cancelLabel, "saveLabel", saveLabel, "allowed", allowed)}}
-    </form>
-</section>{{end}}
+{{block formClose(cancelHref="", cancelLabel="", saveLabel="", allowed=true, bare=false)}}        {{include "form_actions.html" map("cancelHref", cancelHref, "cancelLabel", cancelLabel, "saveLabel", saveLabel, "allowed", allowed)}}
+    </form>{{if !bare}}
+</section>{{end}}{{end}}

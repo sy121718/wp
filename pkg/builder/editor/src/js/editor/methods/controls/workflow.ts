@@ -14,6 +14,7 @@ import { get, set } from './base.js';
 import type { ControlContext } from './base.ts';
 import { paletteItems } from '../../core.js';
 import type { ComponentNode } from '../../contracts.ts';
+import { wbText, wbFormat } from '../../i18n.js';
 
 /** 工作流在节点上的存放路径。 */
 const WF_PATH = 'props.advanced.workflow';
@@ -37,48 +38,48 @@ const MAX_DEPTH = 3;
 const MAX_DELAY = 3600;
 
 const TRIGGERS: Array<[string, string]> = [
-    ['click', '点击时'],
-    ['inview', '滚入视口时'],
-    ['load', '页面加载后'],
-    ['delay', '停留 N 秒后'],
-    ['submit', '表单提交成功后'],
-    ['resize', '视口尺寸变化时'],
+    ['click', wbText('wbWid092', '点击时')],
+    ['inview', wbText('wbWid093', '滚入视口时')],
+    ['load', wbText('wbWid094', '页面加载后')],
+    ['delay', wbText('wbWid095', '停留 N 秒后')],
+    ['submit', wbText('wbWid096', '表单提交成功后')],
+    ['resize', wbText('wbWid097', '视口尺寸变化时')],
 ];
 
 const ACTIONS: Array<[string, string]> = [
-    ['show', '显示'],
-    ['hide', '隐藏'],
-    ['toggle', '切换显示'],
-    ['load', '加载（显示）'],
-    ['addclass', '添加类名'],
-    ['removeclass', '移除类名'],
-    ['scrollto', '滚动到'],
-    ['settext', '替换文字'],
-    ['goto', '跳转链接'],
+    ['show', wbText('wbWid098', '显示')],
+    ['hide', wbText('wbWid099', '隐藏')],
+    ['toggle', wbText('wbWid100', '切换显示')],
+    ['load', wbText('wbWid101', '加载（显示）')],
+    ['addclass', wbText('wbWid102', '添加类名')],
+    ['removeclass', wbText('wbWid103', '移除类名')],
+    ['scrollto', wbText('wbWid104', '滚动到')],
+    ['settext', wbText('wbWid105', '替换文字')],
+    ['goto', wbText('wbWid106', '跳转链接')],
 ];
 
 const SOURCES: Array<[string, string]> = [
-    ['url', '网址参数'],
-    ['field', '表单字段'],
-    ['viewport', '视口宽度'],
-    ['device', '设备类型'],
-    ['time', '时间'],
+    ['url', wbText('wbWid107', '网址参数')],
+    ['field', wbText('wbWid108', '表单字段')],
+    ['viewport', wbText('wbWid109', '视口宽度')],
+    ['device', wbText('wbWid110', '设备类型')],
+    ['time', wbText('wbWid111', '时间')],
 ];
 
 const OPS: Array<[string, string]> = [
-    ['eq', '等于'],
-    ['ne', '不等于'],
-    ['contains', '包含'],
-    ['exists', '存在'],
-    ['in', '属于其中之一'],
-    ['gt', '大于'],
-    ['lt', '小于'],
-    ['gte', '不小于'],
-    ['lte', '不大于'],
-    ['between', '介于'],
+    ['eq', wbText('wbWid112', '等于')],
+    ['ne', wbText('wbWid113', '不等于')],
+    ['contains', wbText('wbWid114', '包含')],
+    ['exists', wbText('wbWid115', '存在')],
+    ['in', wbText('wbWid116', '属于其中之一')],
+    ['gt', wbText('wbWid117', '大于')],
+    ['lt', wbText('wbWid118', '小于')],
+    ['gte', wbText('wbWid119', '不小于')],
+    ['lte', wbText('wbWid120', '不大于')],
+    ['between', wbText('wbWid121', '介于')],
 ];
 
-const DEVICES: Array<[string, string]> = [['desktop', '桌面'], ['tablet', '平板'], ['mobile', '手机']];
+const DEVICES: Array<[string, string]> = [['desktop', wbText('wbWid122', '桌面')], ['tablet', wbText('wbWid123', '平板')], ['mobile', wbText('wbWid124', '手机')]];
 
 /** 每种条件来源允许的运算符（与 workflowSourceOps 同表）。 */
 const SOURCE_OPS: Record<string, string[]> = {
@@ -142,7 +143,7 @@ function nodeChoices(nodes: ComponentNode[], keep: string): Array<[string, strin
         out.push([n.id, nodeLabel(n)]);
     });
     // 目标已被删掉：仍把 id 列出来，作者才看得见「这里有根断线」。
-    if (keep && !seen[keep]) { out.push([keep, '（已删除）' + keep]); }
+    if (keep && !seen[keep]) { out.push([keep, wbFormat(wbText('wbWid125', '（已删除）{id}'), { id: keep })]); }
     return out;
 }
 
@@ -153,85 +154,85 @@ function validateRule(r: WfRule, label: string, nodes: ComponentNode[]): string[
     var ids: Record<string, boolean> = {};
     nodes.forEach(function (n) { ids[n.id] = true; });
     var trig = r.trigger || { type: '' };
-    if (!trig.type) { errs.push(label + '：请选择触发方式'); }
-    else if (TRIGGERS.every(function (t) { return t[0] !== trig.type; })) { errs.push(label + '：触发方式「' + trig.type + '」不认识'); }
+    if (!trig.type) { errs.push(wbFormat(wbText('wbWid126', '{label}：请选择触发方式'), { label: label })); }
+    else if (TRIGGERS.every(function (t) { return t[0] !== trig.type; })) { errs.push(wbFormat(wbText('wbWid127', '{label}：触发方式「{type}」不认识'), { label: label, type: trig.type })); }
     if (trig.type === 'click') {
-        if (trig.target && !ids[trig.target]) { errs.push(label + '：点击目标已不在页面上'); }
+        if (trig.target && !ids[trig.target]) { errs.push(wbFormat(wbText('wbWid128', '{label}：点击目标已不在页面上'), { label: label })); }
     } else if (trig.type === 'inview') {
         var ratio = Number(trig.value);
         if (trig.value == null || trig.value === '' || !isFinite(ratio) || ratio < 0 || ratio > 100) {
-            errs.push(label + '：可见比例要在 0-100 之间');
+            errs.push(wbFormat(wbText('wbWid129', '{label}：可见比例要在 0-100 之间'), { label: label }));
         }
     } else if (trig.type === 'delay') {
         var secs = Number(trig.value);
         if (trig.value == null || trig.value === '' || !isFinite(secs) || secs < 0 || secs > MAX_DELAY) {
-            errs.push(label + '：停留秒数要在 0-' + MAX_DELAY + ' 之间');
+            errs.push(wbFormat(wbText('wbWid130', '{label}：停留秒数要在 0-{max} 之间'), { label: label, max: MAX_DELAY }));
         }
     }
-    if (!Array.isArray(r.actions) || r.actions.length === 0) { errs.push(label + '：至少要有一个动作'); }
-    else if (r.actions.length > MAX_ACTIONS) { errs.push(label + '：动作最多 ' + MAX_ACTIONS + ' 个'); }
+    if (!Array.isArray(r.actions) || r.actions.length === 0) { errs.push(wbFormat(wbText('wbWid131', '{label}：至少要有一个动作'), { label: label })); }
+    else if (r.actions.length > MAX_ACTIONS) { errs.push(wbFormat(wbText('wbWid132', '{label}：动作最多 {max} 个'), { label: label, max: MAX_ACTIONS })); }
     (r.actions || []).forEach(function (a, ai) {
-        var at = label + ' · 动作 ' + (ai + 1);
+        var at = wbFormat(wbText('wbWid133', '{label} · 动作 {num}'), { label: label, num: ai + 1 });
         var need = ACTION_NEEDS[a.type];
-        if (!need) { errs.push(at + '：动作类型「' + a.type + '」不认识'); return; }
+        if (!need) { errs.push(wbFormat(wbText('wbWid134', '{at}：动作类型「{type}」不认识'), { at: at, type: a.type })); return; }
         if (need.target) {
-            if (!a.target) { errs.push(at + '：请选择目标组件'); }
-            else if (!ids[a.target]) { errs.push(at + '：目标组件已不在页面上'); }
+            if (!a.target) { errs.push(wbFormat(wbText('wbWid135', '{at}：请选择目标组件'), { at: at })); }
+            else if (!ids[a.target]) { errs.push(wbFormat(wbText('wbWid136', '{at}：目标组件已不在页面上'), { at: at })); }
         }
-        if (need.value === 'none' && a.value) { errs.push(at + '：这个动作不需要填值'); }
-        if (need.value === 'text' && !(a.value || '').trim()) { errs.push(at + '：请填写要替换的文字'); }
-        if (need.value === 'classes' && !(a.value || '').trim()) { errs.push(at + '：请填写类名'); }
+        if (need.value === 'none' && a.value) { errs.push(wbFormat(wbText('wbWid137', '{at}：这个动作不需要填值'), { at: at })); }
+        if (need.value === 'text' && !(a.value || '').trim()) { errs.push(wbFormat(wbText('wbWid138', '{at}：请填写要替换的文字'), { at: at })); }
+        if (need.value === 'classes' && !(a.value || '').trim()) { errs.push(wbFormat(wbText('wbWid139', '{at}：请填写类名'), { at: at })); }
         if (need.value === 'url') {
             var v = (a.value || '').trim();
-            if (!v) { errs.push(at + '：请填写跳转地址'); }
-            else if (/^(javascript|data|vbscript|file|blob):/i.test(v) || v.slice(0, 2) === '//') { errs.push(at + '：只允许 / 开头的站内路径或 http(s) 链接'); }
-            else if (v.charAt(0) !== '/' && !/^https?:\/\//i.test(v)) { errs.push(at + '：只允许 / 开头的站内路径或 http(s) 链接'); }
+            if (!v) { errs.push(wbFormat(wbText('wbWid140', '{at}：请填写跳转地址'), { at: at })); }
+            else if (/^(javascript|data|vbscript|file|blob):/i.test(v) || v.slice(0, 2) === '//') { errs.push(wbFormat(wbText('wbWid141', '{at}：只允许 / 开头的站内路径或 http(s) 链接'), { at: at })); }
+            else if (v.charAt(0) !== '/' && !/^https?:\/\//i.test(v)) { errs.push(wbFormat(wbText('wbWid141', '{at}：只允许 / 开头的站内路径或 http(s) 链接'), { at: at })); }
         }
     });
-    if (r.when) { errs = errs.concat(validateGroup(r.when, label + ' · 条件', 1, nodes)); }
+    if (r.when) { errs = errs.concat(validateGroup(r.when, wbFormat(wbText('wbWid142', '{label} · 条件'), { label: label }), 1, nodes)); }
     return errs;
 }
 
 function validateGroup(g: WfGroup, label: string, depth: number, nodes: ComponentNode[]): string[] {
     var errs: string[] = [];
-    if (depth > MAX_DEPTH) { errs.push(label + '：条件嵌套最多 ' + MAX_DEPTH + ' 层'); return errs; }
+    if (depth > MAX_DEPTH) { errs.push(wbFormat(wbText('wbWid143', '{label}：条件嵌套最多 {max} 层'), { label: label, max: MAX_DEPTH })); return errs; }
     var leaves = g.leaves || [];
     var groups = g.groups || [];
-    if (leaves.length > MAX_LEAVES) { errs.push(label + '：条件最多 ' + MAX_LEAVES + ' 条'); }
-    if (groups.length > MAX_GROUPS) { errs.push(label + '：子条件组最多 ' + MAX_GROUPS + ' 个'); }
-    leaves.forEach(function (leaf, i) { errs = errs.concat(validateLeaf(leaf, label + ' · 第 ' + (i + 1) + ' 条', nodes)); });
-    groups.forEach(function (child, i) { errs = errs.concat(validateGroup(child, label + ' · 组 ' + (i + 1), depth + 1, nodes)); });
+    if (leaves.length > MAX_LEAVES) { errs.push(wbFormat(wbText('wbWid144', '{label}：条件最多 {max} 条'), { label: label, max: MAX_LEAVES })); }
+    if (groups.length > MAX_GROUPS) { errs.push(wbFormat(wbText('wbWid145', '{label}：子条件组最多 {max} 个'), { label: label, max: MAX_GROUPS })); }
+    leaves.forEach(function (leaf, i) { errs = errs.concat(validateLeaf(leaf, wbFormat(wbText('wbWid146', '{label} · 第 {num} 条'), { label: label, num: i + 1 }), nodes)); });
+    groups.forEach(function (child, i) { errs = errs.concat(validateGroup(child, wbFormat(wbText('wbWid147', '{label} · 组 {num}'), { label: label, num: i + 1 }), depth + 1, nodes)); });
     return errs;
 }
 
 function validateLeaf(leaf: WfLeaf, label: string, nodes: ComponentNode[]): string[] {
     var errs: string[] = [];
     var allowed = SOURCE_OPS[leaf.source];
-    if (!allowed) { return [label + '：条件来源「' + leaf.source + '」不认识']; }
-    if (allowed.indexOf(leaf.op) < 0) { errs.push(label + '：' + pairLabel(SOURCES, leaf.source) + '不支持「' + pairLabel(OPS, leaf.op) + '」'); }
+    if (!allowed) { return [wbFormat(wbText('wbWid148', '{label}：条件来源「{source}」不认识'), { label: label, source: leaf.source })]; }
+    if (allowed.indexOf(leaf.op) < 0) { errs.push(wbFormat(wbText('wbWid149', '{label}：{source}不支持「{op}」'), { label: label, source: pairLabel(SOURCES, leaf.source), op: pairLabel(OPS, leaf.op) })); }
     if (leaf.source === 'url' || leaf.source === 'field') {
-        if (!(leaf.key || '').trim()) { errs.push(label + '：请填写参数名'); }
+        if (!(leaf.key || '').trim()) { errs.push(wbFormat(wbText('wbWid150', '{label}：请填写参数名'), { label: label })); }
     }
     if (leaf.source === 'time') {
         if (leaf.key === 'weekday') {
-            if (!(leaf.value || '').trim()) { errs.push(label + '：请填写星期（1-7，逗号分隔）'); }
+            if (!(leaf.value || '').trim()) { errs.push(wbFormat(wbText('wbWid151', '{label}：请填写星期（1-7，逗号分隔）'), { label: label })); }
         } else if (!/^\d{2}:\d{2}\s*-\s*\d{2}:\d{2}$/.test((leaf.value || '').trim())) {
-            errs.push(label + '：时段要写成 09:00-18:00');
+            errs.push(wbFormat(wbText('wbWid152', '{label}：时段要写成 09:00-18:00'), { label: label }));
         }
         return errs;
     }
-    if (leaf.op !== 'exists' && !(leaf.value || '').trim()) { errs.push(label + '：请填写比较值'); }
-    if (leaf.op === 'exists' && (leaf.value || '').trim()) { errs.push(label + '：「存在」不需要填值'); }
-    if (leaf.op === 'between' && !(leaf.value2 || '').trim()) { errs.push(label + '：「介于」需要第二个值'); }
+    if (leaf.op !== 'exists' && !(leaf.value || '').trim()) { errs.push(wbFormat(wbText('wbWid153', '{label}：请填写比较值'), { label: label })); }
+    if (leaf.op === 'exists' && (leaf.value || '').trim()) { errs.push(wbFormat(wbText('wbWid154', '{label}：「存在」不需要填值'), { label: label })); }
+    if (leaf.op === 'between' && !(leaf.value2 || '').trim()) { errs.push(wbFormat(wbText('wbWid155', '{label}：「介于」需要第二个值'), { label: label })); }
     return errs;
 }
 
 function validateWorkflow(w: Workflow, nodes: ComponentNode[]): string[] {
     var errs: string[] = [];
-    if (w.rules.length > MAX_RULES) { errs.push('规则最多 ' + MAX_RULES + ' 条'); }
+    if (w.rules.length > MAX_RULES) { errs.push(wbFormat(wbText('wbWid156', '规则最多 {max} 条'), { max: MAX_RULES })); }
     w.rules.forEach(function (r, i) {
         if (r.disabled) { return; }
-        errs = errs.concat(validateRule(r, '规则 ' + (i + 1), nodes));
+        errs = errs.concat(validateRule(r, wbFormat(wbText('wbWid157', '规则 {num}'), { num: i + 1 }), nodes));
     });
     return errs;
 }
@@ -267,7 +268,7 @@ export function workflowPanel(ctx: ControlContext): void {
         if (errs.length > 6) {
             var more = document.createElement('div');
             more.className = 'wb-wf-error';
-            more.textContent = '还有 ' + (errs.length - 6) + ' 处问题…';
+            more.textContent = wbFormat(wbText('wbWid158', '还有 {count} 处问题…'), { count: errs.length - 6 });
             errBox.appendChild(more);
         }
     }
@@ -418,10 +419,10 @@ export function workflowPanel(ctx: ControlContext): void {
         box.className = 'wb-wf-sec';
         var title = document.createElement('div');
         title.className = 'wb-wf-sec-title';
-        title.textContent = '触发';
+        title.textContent = wbText('wbWid159', '触发');
         box.appendChild(title);
 
-        box.appendChild(selectRow('什么时候', rule.trigger.type || 'click', TRIGGERS, function (v) {
+        box.appendChild(selectRow(wbText('wbWid160', '什么时候'), rule.trigger.type || 'click', TRIGGERS, function (v) {
             update(function (w) {
                 var r = w.rules[idx];
                 var next: WfTrigger = { type: v };
@@ -441,34 +442,34 @@ export function workflowPanel(ctx: ControlContext): void {
         }));
 
         if (rule.trigger.type === 'click') {
-            var selfChoice: Array<[string, string]> = [['', '（触发元素自身）']];
+            var selfChoice: Array<[string, string]> = [['', wbText('wbWid161', '（触发元素自身）')]];
             var choices = selfChoice.concat(nodeChoices(nodes, rule.trigger.target || ''));
-            box.appendChild(selectRow('点击哪个目标', rule.trigger.target || '', choices, function (v) {
+            box.appendChild(selectRow(wbText('wbWid162', '点击哪个目标'), rule.trigger.target || '', choices, function (v) {
                 update(function (w) {
                     if (v) { w.rules[idx].trigger.target = v; } else { delete w.rules[idx].trigger.target; }
                 }, true);
             }));
-            box.appendChild(checkRow('拦截链接跳转（不跟着 href 走）', !!rule.trigger.block, function (v) {
+            box.appendChild(checkRow(wbText('wbWid163', '拦截链接跳转（不跟着 href 走）'), !!rule.trigger.block, function (v) {
                 update(function (w) {
                     if (v) { w.rules[idx].trigger.block = true; } else { delete w.rules[idx].trigger.block; }
                 }, false);
             }));
         } else if (rule.trigger.type === 'inview') {
-            box.appendChild(rangeRow('可见比例', Number(rule.trigger.value || '50') || 0, 0, 100,
-                '元素露出多少（%）算「进入视口」。', function (v) {
+            box.appendChild(rangeRow(wbText('wbWid164', '可见比例'), Number(rule.trigger.value || '50') || 0, 0, 100,
+                wbText('wbWid165', '元素露出多少（%）算「进入视口」。'), function (v) {
                     update(function (w) { w.rules[idx].trigger.value = String(v); }, false);
                 }));
         } else if (rule.trigger.type === 'delay') {
-            box.appendChild(rangeRow('停留秒数', Number(rule.trigger.value || '3') || 0, 0, MAX_DELAY,
-                '页面打开后等这么多秒再执行（最多 ' + MAX_DELAY + ' 秒）。', function (v) {
+            box.appendChild(rangeRow(wbText('wbWid166', '停留秒数'), Number(rule.trigger.value || '3') || 0, 0, MAX_DELAY,
+                wbFormat(wbText('wbWid167', '页面打开后等这么多秒再执行（最多 {max} 秒）。'), { max: MAX_DELAY }), function (v) {
                     update(function (w) { w.rules[idx].trigger.value = String(v); }, false);
                 }));
         } else if (rule.trigger.type === 'load') {
-            box.appendChild(hintLine('页面一加载就执行，适合改初始状态。'));
+            box.appendChild(hintLine(wbText('wbWid168', '页面一加载就执行，适合改初始状态。')));
         } else if (rule.trigger.type === 'submit') {
-            box.appendChild(hintLine('表单提交成功后执行；原生表单提交即触发，HTMX 表单等请求成功。'));
+            box.appendChild(hintLine(wbText('wbWid169', '表单提交成功后执行；原生表单提交即触发，HTMX 表单等请求成功。')));
         } else if (rule.trigger.type === 'resize') {
-            box.appendChild(hintLine('视口跨过 768 / 1024 像素时执行，可用于按设备改布局。'));
+            box.appendChild(hintLine(wbText('wbWid170', '视口跨过 768 / 1024 像素时执行，可用于按设备改布局。')));
         }
         return box;
     }
@@ -494,7 +495,7 @@ export function workflowPanel(ctx: ControlContext): void {
         var head = document.createElement('div');
         head.className = 'wb-wf-cond-head';
 
-        head.appendChild(selectRow('来源', leaf.source || 'url', SOURCES, function (v) {
+        head.appendChild(selectRow(wbText('wbWid171', '来源'), leaf.source || 'url', SOURCES, function (v) {
             mutateLeaf(path, function (l) {
                 l.source = v;
                 var allowed = SOURCE_OPS[v] || ['eq'];
@@ -508,29 +509,29 @@ export function workflowPanel(ctx: ControlContext): void {
         }));
 
         if (isTime) {
-            head.appendChild(selectRow('判断', timeMode === 'weekday' ? 'weekday' : 'range',
-                [['range', '一天中的时段'], ['weekday', '星期几']], function (v) {
+            head.appendChild(selectRow(wbText('wbWid172', '判断'), timeMode === 'weekday' ? 'weekday' : 'range',
+                [['range', wbText('wbWid173', '一天中的时段')], ['weekday', wbText('wbWid174', '星期几')]], function (v) {
                     mutateLeaf(path, function (l) {
                         if (v === 'weekday') { l.key = 'weekday'; l.op = 'in'; l.value = '1,2,3,4,5'; delete l.value2; }
                         else { delete l.key; l.op = 'between'; l.value = '09:00-18:00'; delete l.value2; }
                     }, true);
                 }));
             if (timeMode === 'weekday') {
-                head.appendChild(textRow('星期几', leaf.value || '', '1-7，逗号分隔（1=周一）', function (v) {
+                head.appendChild(textRow(wbText('wbWid174', '星期几'), leaf.value || '', wbText('wbWid175', '1-7，逗号分隔（1=周一）'), function (v) {
                     mutateLeaf(path, function (l) { l.value = v; }, false);
                 }));
             } else {
-                head.appendChild(textRow('时段', leaf.value || '', '09:00-18:00（可跨零点，如 22:00-02:00）', function (v) {
+                head.appendChild(textRow(wbText('wbWid176', '时段'), leaf.value || '', wbText('wbWid177', '09:00-18:00（可跨零点，如 22:00-02:00）'), function (v) {
                     mutateLeaf(path, function (l) { l.value = v; }, false);
                 }));
             }
         } else {
             if (leaf.source === 'url' || leaf.source === 'field') {
-                head.appendChild(textRow('参数名', leaf.key || '', leaf.source === 'field' ? 'name 属性' : 'utm_source', function (v) {
+                head.appendChild(textRow(wbText('wbWid178', '参数名'), leaf.key || '', leaf.source === 'field' ? wbText('wbWid179', 'name 属性') : 'utm_source', function (v) {
                     mutateLeaf(path, function (l) { l.key = v; }, false);
                 }));
             }
-            head.appendChild(selectRow('比较', leaf.op || 'eq', opPairs, function (v) {
+            head.appendChild(selectRow(wbText('wbWid180', '比较'), leaf.op || 'eq', opPairs, function (v) {
                 mutateLeaf(path, function (l) {
                     l.op = v;
                     if (v === 'exists') { delete l.value; delete l.value2; }
@@ -540,25 +541,25 @@ export function workflowPanel(ctx: ControlContext): void {
             }));
             if (leaf.op !== 'exists') {
                 if (leaf.source === 'device') {
-                    head.appendChild(selectRow('值', leaf.value || 'mobile', DEVICES, function (v) {
+                    head.appendChild(selectRow(wbText('wbWid181', '值'), leaf.value || 'mobile', DEVICES, function (v) {
                         mutateLeaf(path, function (l) { l.value = v; }, false);
                     }));
                 } else if (leaf.source === 'viewport') {
-                    head.appendChild(textRow(leaf.op === 'between' ? '从' : '宽度', leaf.value || '', '像素，如 768', function (v) {
+                    head.appendChild(textRow(leaf.op === 'between' ? wbText('wbWid183', '从') : wbText('wbWid184', '宽度'), leaf.value || '', wbText('wbWid182', '像素，如 768'), function (v) {
                         mutateLeaf(path, function (l) { l.value = v; }, false);
                     }));
                     if (leaf.op === 'between') {
-                        head.appendChild(textRow('到', leaf.value2 || '', '像素，如 1024', function (v) {
+                        head.appendChild(textRow(wbText('wbWid186', '到'), leaf.value2 || '', wbText('wbWid185', '像素，如 1024'), function (v) {
                             mutateLeaf(path, function (l) { l.value2 = v; }, false);
                         }));
                     }
                 } else {
-                    head.appendChild(textRow(leaf.op === 'between' ? '从' : '值', leaf.value || '',
-                        leaf.source === 'field' ? '字段值，如 1' : '值，可用逗号分隔多个', function (v) {
+                    head.appendChild(textRow(leaf.op === 'between' ? wbText('wbWid183', '从') : wbText('wbWid181', '值'), leaf.value || '',
+                        leaf.source === 'field' ? wbText('wbWid187', '字段值，如 1') : wbText('wbWid188', '值，可用逗号分隔多个'), function (v) {
                             mutateLeaf(path, function (l) { l.value = v; }, false);
                         }));
                     if (leaf.op === 'between') {
-                        head.appendChild(textRow('到', leaf.value2 || '', '值', function (v) {
+                        head.appendChild(textRow(wbText('wbWid186', '到'), leaf.value2 || '', wbText('wbWid181', '值'), function (v) {
                             mutateLeaf(path, function (l) { l.value2 = v; }, false);
                         }));
                     }
@@ -566,7 +567,7 @@ export function workflowPanel(ctx: ControlContext): void {
             }
         }
 
-        var del = iconBtn('×', '删除这条条件', function () { removeLeaf(path); });
+        var del = iconBtn('×', wbText('wbWid189', '删除这条条件'), function () { removeLeaf(path); });
         head.appendChild(del);
         row.appendChild(head);
         if (depth > 1) { row.classList.add('is-nested'); }
@@ -623,14 +624,14 @@ export function workflowPanel(ctx: ControlContext): void {
 
         var bar = document.createElement('div');
         bar.className = 'wb-wf-group-bar';
-        bar.appendChild(selectRow('满足', (group.match || 'all') === 'any' ? 'any' : 'all',
-            [['all', '全部条件'], ['any', '任一条件']], function (v) {
+        bar.appendChild(selectRow(wbText('wbWid190', '满足'), (group.match || 'all') === 'any' ? 'any' : 'all',
+            [['all', wbText('wbWid191', '全部条件')], ['any', wbText('wbWid192', '任一条件')]], function (v) {
                 update(function (w) {
                     var owner = groupAt(w.rules[ruleIdx].when as WfGroup, [ruleIdx].concat(path, [-1]));
                     if (owner) { owner.match = v; }
                 }, false);
             }));
-        bar.appendChild(checkRow('取反（全部不满足时才算成立）', !!group.negate, function (v) {
+        bar.appendChild(checkRow(wbText('wbWid193', '取反（全部不满足时才算成立）'), !!group.negate, function (v) {
             update(function (w) {
                 var owner = groupAt(w.rules[ruleIdx].when as WfGroup, [ruleIdx].concat(path, [-1]));
                 if (owner) { if (v) { owner.negate = true; } else { delete owner.negate; } }
@@ -649,7 +650,7 @@ export function workflowPanel(ctx: ControlContext): void {
         var tools = document.createElement('div');
         tools.className = 'wb-inline-btns';
         var leafCap = (group.leaves || []).length >= MAX_LEAVES;
-        var addLeaf = addBtn('＋ 添加条件', function () {
+        var addLeaf = addBtn(wbText('wbWid194', '＋ 添加条件'), function () {
             update(function (w) {
                 var owner = groupAt(w.rules[ruleIdx].when as WfGroup, [ruleIdx].concat(path, [-1]));
                 if (!owner) { return; }
@@ -661,7 +662,7 @@ export function workflowPanel(ctx: ControlContext): void {
         tools.appendChild(addLeaf);
 
         var canGroup = depth < MAX_DEPTH && (group.groups || []).length < MAX_GROUPS;
-        var addGroup = addBtn('＋ 添加条件组', function () {
+        var addGroup = addBtn(wbText('wbWid195', '＋ 添加条件组'), function () {
             update(function (w) {
                 var owner = groupAt(w.rules[ruleIdx].when as WfGroup, [ruleIdx].concat(path, [-1]));
                 if (!owner) { return; }
@@ -670,7 +671,7 @@ export function workflowPanel(ctx: ControlContext): void {
             }, true);
         });
         addGroup.disabled = !canGroup;
-        if (!canGroup) { addGroup.title = depth >= MAX_DEPTH ? '条件嵌套最多 ' + MAX_DEPTH + ' 层' : '一层里最多 ' + MAX_GROUPS + ' 个条件组'; }
+        if (!canGroup) { addGroup.title = depth >= MAX_DEPTH ? wbFormat(wbText('wbWid196', '条件嵌套最多 {max} 层'), { max: MAX_DEPTH }) : wbFormat(wbText('wbWid197', '一层里最多 {max} 个条件组'), { max: MAX_GROUPS }); }
         tools.appendChild(addGroup);
         box.appendChild(tools);
         return box;
@@ -684,11 +685,11 @@ export function workflowPanel(ctx: ControlContext): void {
         det.open = true;
         var summary = document.createElement('summary');
         summary.className = 'wb-wf-sec-title';
-        summary.textContent = rule.when ? '条件（满足才执行）' : '条件（未设置 = 一定执行）';
+        summary.textContent = rule.when ? wbText('wbWid198', '条件（满足才执行）') : wbText('wbWid199', '条件（未设置 = 一定执行）');
         det.appendChild(summary);
         if (!rule.when) {
-            det.appendChild(hintLine('不设条件时，触发一到就执行。'));
-            det.appendChild(addBtn('＋ 添加第一条条件（设置条件）', function () {
+            det.appendChild(hintLine(wbText('wbWid200', '不设条件时，触发一到就执行。')));
+            det.appendChild(addBtn(wbText('wbWid201', '＋ 添加第一条条件（设置条件）'), function () {
                 update(function (w) {
                     var r = w.rules[idx];
                     if (!r.when) { r.when = { match: 'all', leaves: [] }; }
@@ -710,7 +711,7 @@ export function workflowPanel(ctx: ControlContext): void {
         row.className = 'wb-wf-act';
         var need = ACTION_NEEDS[action.type] || ACTION_NEEDS.show;
 
-        row.appendChild(selectRow('动作', action.type || 'show', ACTIONS, function (v) {
+        row.appendChild(selectRow(wbText('wbWid202', '动作'), action.type || 'show', ACTIONS, function (v) {
             update(function (w) {
                 var a = w.rules[ruleIdx].actions[ai];
                 var next: WfAction = { type: v };
@@ -725,13 +726,13 @@ export function workflowPanel(ctx: ControlContext): void {
 
         var targetChoices = nodeChoices(nodes, action.target || '');
         if (need.target) {
-            row.appendChild(selectRow('目标', action.target || '', targetChoices, function (v) {
+            row.appendChild(selectRow(wbText('wbWid203', '目标'), action.target || '', targetChoices, function (v) {
                 update(function (w) { w.rules[ruleIdx].actions[ai].target = v; }, false);
             }));
         }
         if (need.value !== 'none') {
-            var label = need.value === 'url' ? '跳转地址' : need.value === 'text' ? '替换成' : '类名';
-            var placeholder = need.value === 'url' ? '/new-path 或 https://…' : need.value === 'text' ? '要显示的文字' : '类名，空格分隔多个';
+            var label = need.value === 'url' ? wbText('wbWid204', '跳转地址') : need.value === 'text' ? wbText('wbWid205', '替换成') : wbText('wbWid206', '类名');
+            var placeholder = need.value === 'url' ? wbText('wbWid303', '/new-path 或 https://…') : need.value === 'text' ? wbText('wbWid207', '要显示的文字') : wbText('wbWid208', '类名，空格分隔多个');
             row.appendChild(textRow(label, action.value || '', placeholder, function (v) {
                 update(function (w) {
                     if (v) { w.rules[ruleIdx].actions[ai].value = v; } else { delete w.rules[ruleIdx].actions[ai].value; }
@@ -739,7 +740,7 @@ export function workflowPanel(ctx: ControlContext): void {
             }));
         }
 
-        var del = iconBtn('×', '删除这个动作', function () {
+        var del = iconBtn('×', wbText('wbWid209', '删除这个动作'), function () {
             update(function (w) { w.rules[ruleIdx].actions.splice(ai, 1); }, true);
         });
         row.appendChild(del);
@@ -751,12 +752,12 @@ export function workflowPanel(ctx: ControlContext): void {
         box.className = 'wb-wf-sec';
         var title = document.createElement('div');
         title.className = 'wb-wf-sec-title';
-        title.textContent = '动作（按顺序执行）';
+        title.textContent = wbText('wbWid210', '动作（按顺序执行）');
         box.appendChild(title);
         (rule.actions || []).forEach(function (action, ai) {
             box.appendChild(actionRow(rule, idx, action, ai));
         });
-        var add = addBtn('＋ 添加动作', function () {
+        var add = addBtn(wbText('wbWid211', '＋ 添加动作'), function () {
             update(function (w) {
                 if (!w.rules[idx].actions) { w.rules[idx].actions = []; }
                 w.rules[idx].actions.push({ type: 'show', target: ctx.node.id });
@@ -764,7 +765,7 @@ export function workflowPanel(ctx: ControlContext): void {
         });
         if ((rule.actions || []).length >= MAX_ACTIONS) {
             add.disabled = true;
-            add.title = '一条规则最多 ' + MAX_ACTIONS + ' 个动作';
+            add.title = wbFormat(wbText('wbWid212', '一条规则最多 {max} 个动作'), { max: MAX_ACTIONS });
         }
         box.appendChild(add);
         return box;
@@ -778,7 +779,7 @@ export function workflowPanel(ctx: ControlContext): void {
         head.className = 'wb-wf-rule-head';
         var titleEl = document.createElement('span');
         titleEl.className = 'wb-wf-rule-title';
-        titleEl.textContent = '规则 ' + (idx + 1);
+        titleEl.textContent = wbFormat(wbText('wbWid157', '规则 {num}'), { num: idx + 1 });
         head.appendChild(titleEl);
 
         var tools = document.createElement('div');
@@ -796,11 +797,11 @@ export function workflowPanel(ctx: ControlContext): void {
         });
         enable.appendChild(enableInput);
         var enableText = document.createElement('span');
-        enableText.textContent = rule.disabled ? '已停用' : '启用';
+        enableText.textContent = rule.disabled ? wbText('wbWid213', '已停用') : wbText('wbWid214', '启用');
         enable.appendChild(enableText);
         tools.appendChild(enable);
 
-        var up = iconBtn('↑', '上移', function () {
+        var up = iconBtn('↑', wbText('wbWid215', '上移'), function () {
             update(function (w) {
                 if (idx === 0) { return; }
                 var moved = w.rules.splice(idx, 1)[0];
@@ -809,7 +810,7 @@ export function workflowPanel(ctx: ControlContext): void {
         });
         up.disabled = idx === 0;
         tools.appendChild(up);
-        var down = iconBtn('↓', '下移', function () {
+        var down = iconBtn('↓', wbText('wbWid216', '下移'), function () {
             update(function (w) {
                 if (idx >= total - 1) { return; }
                 var moved = w.rules.splice(idx, 1)[0];
@@ -820,16 +821,16 @@ export function workflowPanel(ctx: ControlContext): void {
         tools.appendChild(down);
 
         // 删除二次确认：第一次点变红「确认删除」，3 秒内再点才真的删。
-        var del = iconBtn('删除', '删除这条规则', function () {
+        var del = iconBtn(wbText('wbWid217', '删除'), wbText('wbWid218', '删除这条规则'), function () {
             if (del.dataset.armed !== '1') {
                 del.dataset.armed = '1';
                 del.classList.add('is-armed');
-                del.textContent = '确认删除';
+                del.textContent = wbText('wbWid219', '确认删除');
                 setTimeout(function () {
                     if (!del.dataset.armed) { return; }
                     del.dataset.armed = '';
                     del.classList.remove('is-armed');
-                    del.textContent = '删除';
+                    del.textContent = wbText('wbWid217', '删除');
                 }, 3000);
                 return;
             }
@@ -845,7 +846,7 @@ export function workflowPanel(ctx: ControlContext): void {
 
         var foot = document.createElement('div');
         foot.className = 'wb-wf-rule-foot';
-        foot.appendChild(checkRow('只执行一次', !!rule.once, function (v) {
+        foot.appendChild(checkRow(wbText('wbWid220', '只执行一次'), !!rule.once, function (v) {
             update(function (w) {
                 if (v) { w.rules[idx].once = true; } else { delete w.rules[idx].once; }
             }, false);
@@ -862,9 +863,9 @@ export function workflowPanel(ctx: ControlContext): void {
     head.className = 'wb-wf-head';
     var count = document.createElement('span');
     count.className = 'wb-wf-count';
-    count.textContent = wf.rules.length ? wf.rules.length + ' 条规则' : '还没有规则';
+    count.textContent = wf.rules.length ? wbFormat(wbText('wbWid221', '{count} 条规则'), { count: wf.rules.length }) : wbText('wbWid222', '还没有规则');
     head.appendChild(count);
-    var addRule = addBtn('＋ 添加规则', function () {
+    var addRule = addBtn(wbText('wbWid223', '＋ 添加规则'), function () {
         update(function (w) {
             w.rules.push({
                 trigger: { type: 'click' },
@@ -874,7 +875,7 @@ export function workflowPanel(ctx: ControlContext): void {
     });
     if (wf.rules.length >= MAX_RULES) {
         addRule.disabled = true;
-        addRule.title = '最多 ' + MAX_RULES + ' 条规则';
+        addRule.title = wbFormat(wbText('wbWid224', '最多 {max} 条规则'), { max: MAX_RULES });
     }
     head.appendChild(addRule);
     root.appendChild(head);
@@ -884,7 +885,7 @@ export function workflowPanel(ctx: ControlContext): void {
         var empty = document.createElement('button');
         empty.type = 'button';
         empty.className = 'wb-gallery-empty wb-wf-empty';
-        empty.textContent = '还没有逻辑规则。添加一条，让这个组件在满足条件时才做事。';
+        empty.textContent = wbText('wbWid225', '还没有逻辑规则。添加一条，让这个组件在满足条件时才做事。');
         empty.addEventListener('click', function () {
             update(function (w) {
                 w.rules.push({ trigger: { type: 'click' }, actions: [{ type: 'show', target: ctx.node.id }] });
@@ -896,7 +897,7 @@ export function workflowPanel(ctx: ControlContext): void {
         list.className = 'wb-wf-list';
         wf.rules.forEach(function (rule, i) { list.appendChild(ruleCard(rule, i, wf.rules.length)); });
         root.appendChild(list);
-        root.appendChild(hintLine('规则按顺序匹配；「条件」不设置时，触发一到就执行。停用的规则不会出现在页面上。'));
+        root.appendChild(hintLine(wbText('wbWid226', '规则按顺序匹配；「条件」不设置时，触发一到就执行。停用的规则不会出现在页面上。')));
     }
 
     paintErrors(validateWorkflow(wf, nodes));

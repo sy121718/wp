@@ -1,6 +1,8 @@
 {* admin/navigation/navigation_new.html — 新建菜单项整页。
    主表单只建单个菜单项；「从已有内容添加」是独立表单，两者都与列表分开。 *}
 {{extends "../layout.html"}}
+{{import "../partials/form_shell.html"}}
+{{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{t("navAddHeading", "添加菜单项")}}{{end}}
 {{block topbarTitle()}}{{t("navAddHeading", "添加菜单项")}}{{end}}
 {{block body()}}
@@ -15,45 +17,34 @@
         </div>
     </header>
 
-    <section class="card card-body">
+    {{yield formOpen(id="nav-new-form", action="/api/navigation/create", next=backURL)}}
         <h2>{{t("navAddHeading", "添加菜单项")}}</h2>
-        <form id="nav-new-form" data-write hx-post="/api/navigation/create"
-              hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-next="{{backURL}}" class="form-stack">
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="kind" value="{{kind}}">
-            <div data-write-result></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label req" for="nav-new-title">{{t("navFieldTitle", "菜单文字")}}</label>
-                    <input type="text" id="nav-new-title" name="title" class="form-input" placeholder="{{t("navTitleHint", "菜单文字，如：关于我们")}}" required>
-                </div>
-                <div class="form-field">
-                    <label class="form-label req" for="nav-new-path">{{t("navFieldPath", "链接")}}</label>
-                    <input type="text" id="nav-new-path" name="path" class="form-input" placeholder="{{t("navPathHint", "链接，如 /about")}}" required>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="nav-new-target">{{t("navFieldTarget", "打开方式")}}</label>
-                    <select id="nav-new-target" name="target" class="form-select">
-                        <option value="self">{{t("navTargetSelf", "当前窗口")}}</option>
-                        <option value="blank">{{t("navTargetBlank", "新标签页")}}</option>
-                    </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="nav-new-parent">{{t("navFieldParent", "层级")}}</label>
-                    <select id="nav-new-parent" name="parentId" class="form-select">
-                        <option value="">{{t("navParentNone", "作为顶级项")}}</option>
-                        {{range _, r := .ParentOptions}}
-                        <option value="{{r.ID}}">{{t("navParentPrefix", "放到「")}}{{r.Title}}{{t("navParentSuffix", "」下")}}</option>
-                        {{end}}
-                    </select>
-                </div>
-            </div>
-            <noscript><p class="form-hint">{{t("navWriteNoJs", "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。")}}</p></noscript>
-            {{include "../partials/form_actions.html" map("form", "nav-new-form", "cancelHref", backURL, "cancelLabel", t("uiActionCancel", "取消"), "saveLabel", t("navAdd", "添加"), "allowed", true)}}
-        </form>
-    </section>
+        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        <input type="hidden" name="kind" value="{{kind}}">
+        <div class="form-grid">
+            {{yield fieldOpen(id="nav-new-title", label=t("navFieldTitle", "菜单文字"), required=true)}}
+            <input type="text" id="nav-new-title" name="title" class="form-input" placeholder="{{t("navTitleHint", "菜单文字，如：关于我们")}}" required>
+            {{yield fieldClose()}}
+            {{yield fieldOpen(id="nav-new-path", label=t("navFieldPath", "链接"), required=true)}}
+            <input type="text" id="nav-new-path" name="path" class="form-input" placeholder="{{t("navPathHint", "链接，如 /about")}}" required>
+            {{yield fieldClose()}}
+            {{yield fieldOpen(id="nav-new-target", label=t("navFieldTarget", "打开方式"))}}
+            <select id="nav-new-target" name="target" class="form-select">
+                <option value="self">{{t("navTargetSelf", "当前窗口")}}</option>
+                <option value="blank">{{t("navTargetBlank", "新标签页")}}</option>
+            </select>
+            {{yield fieldClose()}}
+            {{yield fieldOpen(id="nav-new-parent", label=t("navFieldParent", "层级"))}}
+            <select id="nav-new-parent" name="parentId" class="form-select">
+                <option value="">{{t("navParentNone", "作为顶级项")}}</option>
+                {{range _, r := .ParentOptions}}
+                <option value="{{r.ID}}">{{t("navParentPrefix", "放到「")}}{{r.Title}}{{t("navParentSuffix", "」下")}}</option>
+                {{end}}
+            </select>
+            {{yield fieldClose()}}
+        </div>
+        <noscript><p class="form-hint">{{t("navWriteNoJs", "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。")}}</p></noscript>
+    {{yield formClose(cancelHref=backURL, cancelLabel=t("uiActionCancel", "取消"), saveLabel=t("navAdd", "添加"), allowed=true)}}
 
     {{if isset(.SourceGroups)}}{{if len(.SourceGroups) > 0}}
     <section class="card card-body">

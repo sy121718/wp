@@ -72,7 +72,7 @@ function setup(blocks = []) {
     const preset = {presetKey:'user.account',presetVersion:2,label:'账号中心',category:'general'};
     const window = {location:{origin:'https://example.test'}, htmx:{}, WBUI:{writeBase:base}};
     const requests=[];
-    const sandbox = vm.createContext({document,window,URL,FormData,CustomEvent:class{constructor(type,detail){this.type=type;this.detail=detail;}},fetch:async(url,opts)=>{requests.push({url,opts});throw new Error('业务预设不得自行发请求');}});
+    const sandbox = vm.createContext({document,window,URL,FormData,CustomEvent:class{constructor(type,detail){this.type=type;this.detail=detail;}},wbText:(_key, fallback)=>fallback,wbFormat:(tpl,args)=>String(tpl).replace(/\{(\w+)\}/g,(m,k)=>Object.prototype.hasOwnProperty.call(args,k)?String(args[k]):m),fetch:async(url,opts)=>{requests.push({url,opts});throw new Error('业务预设不得自行发请求');}});
     document.addEventListener('wb:rescan', () => state.rescans++);
     // 产物由 esbuild 生成：导出是文末的 `export { … };` 块（顶层 function 声明
     // 在 vm 里会挂到 context 上）；只剥导出语句，断言一律不动。

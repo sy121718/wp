@@ -4,6 +4,7 @@ import { geometryField, commitGeometryEdit } from '../geometry-inspector.js';
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 // 控件函数已按功能拆分到 methods/controls/*（base/color/corners/spacing/media/text/repeater/misc）。
 import { meta, getHost, morphHTML, wbLinkedPatch, controlLabel } from '../core.js';
+import { wbText } from '../i18n.js';
 import { fillInspectorSlots, renderInspectorExtras, sectionFor, pruneInspectorSections, flattenSoleSection } from './controls/misc.js';
 import { attachDynamicBindings } from './controls/dynamic-binding.js';
 import { inspectorTabOf } from '../experience.js';
@@ -43,7 +44,7 @@ function markInspectorImageError(e: Event): void {
     const img = e.target;
     if (img instanceof HTMLImageElement && img.isConnected) {
         img.classList.add('is-empty');
-        img.title = '图片加载失败，请检查地址或稍后重试';
+        img.title = wbText('wbSys186', '图片加载失败，请检查地址或稍后重试');
     }
 }
 
@@ -160,7 +161,7 @@ export const inspectorMethods = {
                             var notice = document.createElement('p');
                             notice.className = 'wb-empty';
                             notice.setAttribute('role', 'alert');
-                            notice.textContent = '部分编辑控件加载失败，请刷新页面后重试。';
+                            notice.textContent = wbText('wbSys187', '部分编辑控件加载失败，请刷新页面后重试。');
                             panel.prepend(notice);
                         }
                     }
@@ -189,7 +190,7 @@ export const inspectorMethods = {
                     }
                 }).catch(function () {
                     if (seq !== self._inspectorReq) return;
-                    morphHTML(panel, '<p class="wb-empty">面板加载失败</p>');
+                    morphHTML(panel, '<p class="wb-empty">' + wbText('wbSys188', '面板加载失败') + '</p>');
                 });
             },
             arrangeInspector(ctx: ControlContext): void {
@@ -200,7 +201,7 @@ export const inspectorMethods = {
                     if (section === 'collection') {
                         var summary = group.querySelector('summary');
                         var count = summary && summary.querySelector('.wb-group-count');
-                        if (summary) { summary.textContent = '数据源'; if (count) summary.appendChild(count); }
+                        if (summary) { summary.textContent = wbText('wbSys189', '数据源'); if (count) summary.appendChild(count); }
                     }
                     Array.from(group.children as HTMLCollectionOf<HTMLElement>).forEach(function (field) {
                         if (field.tagName === 'SUMMARY') return;
@@ -208,7 +209,7 @@ export const inspectorMethods = {
                         var path = field.dataset.wbSlot || (input && input.dataset.wbPath) || '';
                         var destination = inspectorTabOf(section || '', path);
                         if (destination === inspectorTabOf(section || '')) return;
-                        var labels: Record<string, string> = { layout: '尺寸与布局', motion: '动效与交互', style: '基础样式', content: '内容' };
+                        var labels: Record<string, string> = { layout: wbText('wbSys190', '尺寸与布局'), motion: wbText('wbSys191', '动效与交互'), style: wbText('wbSys192', '基础样式'), content: wbText('wbSys193', '内容') };
                         var target = sectionFor(ctx, destination, labels[destination]);
                         target.open = true;
                         target.appendChild(field);
@@ -455,15 +456,15 @@ export const inspectorMethods = {
                     var path = pathEl ? pathEl.value.trim() : '';
                     var kind = kindEl ? kindEl.value : 'header';
                     function say(text: string): void { if (msg) msg.textContent = text || ''; }
-                    if (!self.contextProjectId || !self.contextProjectId()) { say('当前文档没有站点工程上下文，无法新建菜单项。'); return; }
-                    if (!title || !path) { say('标题与链接都要填。'); return; }
+                    if (!self.contextProjectId || !self.contextProjectId()) { say(wbText('wbSys194', '当前文档没有站点工程上下文，无法新建菜单项。')); return; }
+                    if (!title || !path) { say(wbText('wbSys195', '标题与链接都要填。')); return; }
                     btn.disabled = true;
                     say('');
                     // 菜单项创建是宿主业务写操作（权限与实体校验在应用）；工具只接返回的实体事实。
                     var host = getHost() as unknown as InspectorHost;
                     Promise.resolve(host.createNavigation(self as unknown as EditorInstance, { title: title, path: path, kind: kind })).then(function (item) {
                         btn.disabled = false;
-                        if (!item || !item.id) { say('新建失败，请稍后重试。'); return; }
+                        if (!item || !item.id) { say(wbText('wbSys196', '新建失败，请稍后重试。')); return; }
                         var sel = panel!.querySelector<HTMLSelectElement>('select[data-wb-path="' + fieldKey + '"]');
                         if (!sel) return;
                         var opt = document.createElement('option');
@@ -476,7 +477,7 @@ export const inspectorMethods = {
                         commit(sel);
                     }).catch(function (error: { message?: string } | null) {
                         btn.disabled = false;
-                        say((error && error.message) || '新建失败，请稍后重试。');
+                        say((error && error.message) || wbText('wbSys196', '新建失败，请稍后重试。'));
                     });
                 }
                 panel.addEventListener('error', markInspectorImageError, true);
@@ -576,7 +577,7 @@ export const inspectorMethods = {
                         var batchPath = paste.getAttribute('data-wb-media-batch') as string;
                         var area = panel!.querySelector<HTMLTextAreaElement>('[data-wb-media-batch-input="' + batchPath + '"]');
                         var urls = (area ? area.value : '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
-                        if (!urls.length) { paste.setAttribute('aria-label', '请先粘贴每行一个图片地址'); return; }
+                        if (!urls.length) { paste.setAttribute('aria-label', wbText('wbSys197', '请先粘贴每行一个图片地址')); return; }
                         var batchCurrent = get({ node: boundNode } as ControlContext, 'props.' + batchPath);
                         // 图集/轮播的 items 是对象数组（url 为图片字段），
                         // mediaList 才是裸字符串数组 —— 按当前项形状写入，避免污染契约。
@@ -603,7 +604,7 @@ export const inspectorMethods = {
                             row.innerHTML = '<input type="text" data-wb-range="min">' +
                                 '<span class="wb-range-sep">—</span>' +
                                 '<input type="text" data-wb-range="max">' +
-                                '<button type="button" class="wb-range-del" data-wb-range-op="del" aria-label="删除档位">×</button>';
+                                '<button type="button" class="wb-range-del" data-wb-range-op="del" aria-label="' + wbText('wbSys198', '删除档位') + '">×</button>';
                             rangeRows.appendChild(row);
                             var firstInput = row.querySelector<HTMLInputElement>('[data-wb-range="min"]');
                             if (firstInput) firstInput.focus();
@@ -683,7 +684,7 @@ export const inspectorMethods = {
                     panel.innerHTML = '';
                     var empty = document.createElement('p');
                     empty.className = 'wb-empty';
-                    empty.textContent = '在画布或大纲树中选择组件';
+                    empty.textContent = wbText('wbSys199', '在画布或大纲树中选择组件');
                     panel.appendChild(empty);
                     return;
                 }
@@ -749,16 +750,16 @@ export const inspectorMethods = {
                             var batch = document.createElement('div');
                             batch.className = 'wb-field wb-media-batch';
                             var batchLabel = document.createElement('label');
-                            batchLabel.textContent = '批量粘贴图片地址（每行一个）';
+                            batchLabel.textContent = wbText('wbSys200', '批量粘贴图片地址（每行一个）');
                             var batchArea = document.createElement('textarea');
                             batchArea.rows = 3;
-                            batchArea.placeholder = 'https://… 或 /storage/…（每行一个）';
+                            batchArea.placeholder = wbText('wbSys201', 'https://… 或 /storage/…（每行一个）');
                             batchArea.setAttribute('data-wb-media-batch-input', 'items');
-                            batchArea.setAttribute('aria-label', '批量粘贴图片地址或采集包本地路径，每行一个');
+                            batchArea.setAttribute('aria-label', wbText('wbSys202', '批量粘贴图片地址或采集包本地路径，每行一个'));
                             var batchBtn = document.createElement('button');
                             batchBtn.type = 'button';
                             batchBtn.className = 'wb-btn wb-btn-secondary wb-btn-sm';
-                            batchBtn.textContent = '导入图片地址';
+                            batchBtn.textContent = wbText('wbSys203', '导入图片地址');
                             batchBtn.setAttribute('data-wb-media-batch', 'items');
                             batch.appendChild(batchLabel); batch.appendChild(batchArea); batch.appendChild(batchBtn);
                             host.parentNode && host.parentNode.insertBefore(batch, host);
@@ -803,7 +804,7 @@ export const inspectorMethods = {
                             btn.disabled = true;
                         });
                         ctx.panel.querySelectorAll<HTMLElement>('.wb-inspector-actions button').forEach(function (btn) {
-                            if ((btn.textContent || '').trim() !== '解锁元素') (btn as HTMLButtonElement).disabled = true;
+                            if ((btn.textContent || '').trim() !== wbText('wbSys204', '解锁元素')) (btn as HTMLButtonElement).disabled = true;
                         });
                     }
                 });

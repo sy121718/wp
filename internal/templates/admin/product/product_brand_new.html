@@ -1,9 +1,9 @@
 {* admin/product/product_brand_new.html — 新建品牌页（独立路由）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/form_shell.html"}}
 {{block pageTitle()}}{{ t("brandNewTitle", "新建品牌") }}{{end}}
 {{block topbarTitle()}}{{ t("brandNewTitle", "新建品牌") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .Scope.ProjectID}}
 {{cancel := route("admin.product.brands", "project", selectedProject)}}
 <link rel="stylesheet" href="/static/vendor/trix/trix.css">
@@ -15,21 +15,10 @@
         </div>
     </header>
 
-    <section class="card card-body">
-        <form data-write data-dirty-guard id="brand-form" hx-post="/api/product/brand/create" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
-            <div data-write-result></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            {{include "components/product_brand_form.html" map("Entity", map("ID", "", "Name", "", "Slug", "", "Sort", 0, "Logo", "", "Description", ""), "Create", true)}}
-            {{include "../partials/form_actions.html" map(
-                "form", "brand-form",
-                "cancelHref", (cancel),
-                "cancelLabel", t("uiActCancel", "取消"),
-                "saveLabel", t("brandNewSubmit", "新建品牌"),
-                "allowed", isset(.Buttons["product.brand_create"]))}}
-        </form>
-    </section>
+    {{yield formOpen(id="brand-form", action="/api/product/brand/create")}}
+        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        {{include "components/product_brand_form.html" map("Entity", map("ID", "", "Name", "", "Slug", "", "Sort", 0, "Logo", "", "Description", ""), "Create", true)}}
+    {{yield formClose(cancelHref=cancel, cancelLabel=t("uiActCancel", "取消"), saveLabel=t("brandNewSubmit", "新建品牌"), allowed=isset(.Buttons["product.brand_create"]))}}
 </div>
 <script src="/static/vendor/trix/trix.umd.min.js"></script>
 <script src="/static/js/rich-editor/index.js"></script>

@@ -3,6 +3,7 @@
 // 三端入口复用 responsive.ts 的设备切换机制（currentDevice / deviceSwitcher / fieldHead），不新造控件。
 
 import { commit, get, iconInto } from './base.js';
+import { wbText, wbFormat } from '../../i18n.js';
 import type { ControlContext } from './base.ts';
 import type { Control } from '../../contracts.ts';
 import { currentDevice, deviceSwitcher, fieldHead } from './responsive.js';
@@ -11,6 +12,7 @@ import { currentDevice, deviceSwitcher, fieldHead } from './responsive.js';
 // 每一角可能来自不同的端（平板只改了左上角，其余仍来自桌面），所以按角算而不是按整组算。
 const CORNER_DEVICES = ['desktop', 'tablet', 'mobile'] as const;
 const DEVICE_NAME: Record<string, string> = {desktop: '桌面', tablet: '平板', mobile: '手机'};
+const DEVICE_NAME_KEY: Record<string, string> = {desktop: 'wbCtl009', tablet: 'wbCtl010', mobile: 'wbCtl011'};
 function cornerSource(ctx: ControlContext, prefix: string, device: string, corner: string): {device: string; value: string} {
     var start = CORNER_DEVICES.indexOf(device as (typeof CORNER_DEVICES)[number]) - 1;
     for (var i = start; i >= 0; i--) {
@@ -84,7 +86,7 @@ export function cornersControl(
                 var src = cornerSource(ctx, prefix, device, cn[0]);
                 if (src.device) {
                     inp.placeholder = src.value;
-                    inp.title = '继承自' + DEVICE_NAME[src.device] + '：' + src.value;
+                    inp.title = wbFormat(wbText('wbCtl012', '继承自{device}：{value}'), {device: wbText(DEVICE_NAME_KEY[src.device], DEVICE_NAME[src.device]), value: src.value});
                     inp.classList.add('is-inherited');
                 }
             }
@@ -104,8 +106,8 @@ export function cornersControl(
         unitSel.value = unit;
         // 联动按钮跟随状态：图标与高亮一起切换，避免只有图标没有状态。
         linkBtn.className = 'wb-margin-link' + (linked ? ' is-on' : '');
-        linkBtn.title = linked ? '已联动：四角一起改' : '未联动：四角独立';
-        iconInto(linkBtn, linked ? 'link' : 'unlink', linked ? '链' : '断');
+        linkBtn.title = linked ? wbText('wbCtl013', '已联动：四角一起改') : wbText('wbCtl014', '未联动：四角独立');
+        iconInto(linkBtn, linked ? 'link' : 'unlink', linked ? wbText('wbCtl015', '链') : wbText('wbCtl016', '断'));
     }
     render();
     ctx.panel.appendChild(wrap);

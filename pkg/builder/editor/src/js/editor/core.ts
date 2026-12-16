@@ -3,6 +3,7 @@
 // 宿主（应用）通过 configureHost 注入保存/发布/端点适配；内核不含应用路径与权限码。
 // 无 DOM 环境（node 契约测试直接 import 本模块求值纯函数）下不抛错：
 // 缺 document 时 meta/initialDoc 退化为空对象，浏览器行为不变。
+import { wbText, wbFormat } from './i18n.js';
 import type {
     BusinessPreset,
     ComponentSchemas,
@@ -166,13 +167,13 @@ export function wbActionValue(action: unknown, raw: unknown): { value: string; h
                 if (/^https?:\/\/[A-Za-z0-9.\/:?=&%~#+_@-]*$/.test(value)) return { value: value, hint: '' };
                 var bare = value.replace(/^\/+/, '');
                 if (bare && /^[A-Za-z0-9.\/:?=&%~#+_@-]+$/.test(bare)) return { value: 'https://' + bare, hint: '' };
-                return { value: 'https://', hint: '外链需为 http(s):// 开头的完整地址，请补全域名' };
+                return { value: 'https://', hint: wbText('wbSys001', '外链需为 http(s):// 开头的完整地址，请补全域名') };
             }
             case 'anchor':
             case 'modal': {
                 var id = wbAnchorIDOf(value);
                 if (id) return { value: id, hint: '' };
-                return { value: '', hint: (action === 'modal' ? '弹窗' : '锚点') + '需填写页内元素 ID（字母开头，不含 #），如 contact' };
+                return { value: '', hint: wbFormat(wbText('wbSys002', '{type}需填写页内元素 ID（字母开头，不含 #），如 contact'), { type: action === 'modal' ? wbText('wbSys112', '弹窗') : wbText('wbSys110', '锚点') }) };
             }
             case 'native': {
                 if (/^(tel:|mailto:)\S{3,200}$/.test(value)) return { value: value, hint: '' };
@@ -180,7 +181,7 @@ export function wbActionValue(action: unknown, raw: unknown): { value: string; h
                 if (mail) return { value: 'mailto:' + mail[0], hint: '' };
                 var phone = value.replace(/[^0-9+]/g, '');
                 if (phone.replace(/[^0-9]/g, '').length >= 3) return { value: 'tel:' + phone, hint: '' };
-                return { value: 'tel:', hint: '电话/邮件需补全 tel:号码 或 mailto:邮箱（补全前预览会编译失败）' };
+                return { value: 'tel:', hint: wbText('wbSys003', '电话/邮件需补全 tel:号码 或 mailto:邮箱（补全前预览会编译失败）') };
             }
             case 'link':
                 // 动态绑定动作不需要 value，保持原值不误删用户输入。
@@ -352,11 +353,11 @@ export function wbColorPicker(options?: ColorPickerOptions) {
         var root = document.createElement('div'); root.className = 'wb-color-row';
         var input = document.createElement('input'); input.type = 'text'; input.className = 'wb-color-text';
         // 空值提示「选择颜色」而不是一长串格式，避免看起来像必须手填的表单。
-        input.placeholder = opts.placeholder || '选择颜色';
-        input.title = '支持 #rrggbb、rgb()、transparent、var(--token)';
+        input.placeholder = opts.placeholder || wbText('wbSys004', '选择颜色');
+        input.title = wbText('wbSys005', '支持 #rrggbb、rgb()、transparent、var(--token)');
         input.value = opts.value == null ? '' : String(opts.value);
         var swatch = document.createElement('button'); swatch.type = 'button'; swatch.className = 'wb-color-swatch';
-        swatch.title = '选择颜色 / 调整透明度';
+        swatch.title = wbText('wbSys006', '选择颜色 / 调整透明度');
 
         var panel = document.createElement('div'); panel.className = 'wb-cp'; panel.hidden = true;
         var sv = document.createElement('div'); sv.className = 'wb-cp-sv';
@@ -369,7 +370,7 @@ export function wbColorPicker(options?: ColorPickerOptions) {
         var preview = document.createElement('span'); preview.className = 'wb-cp-preview';
         var hex = document.createElement('input'); hex.type = 'text'; hex.className = 'wb-cp-hex';
         var clearBtn = document.createElement('button'); clearBtn.type = 'button'; clearBtn.className = 'wb-cp-btn';
-        clearBtn.textContent = '透明';
+        clearBtn.textContent = wbText('wbSys007', '透明');
         row.appendChild(preview); row.appendChild(hex); row.appendChild(clearBtn);
         // 格式切换 + 吸管 + 收藏（WP 式）
         var toolsRow = document.createElement('div'); toolsRow.className = 'wb-cp-tools';
@@ -387,8 +388,8 @@ export function wbColorPicker(options?: ColorPickerOptions) {
         });
         if (window.EyeDropper) {
             var eyeBtn = document.createElement('button'); eyeBtn.type = 'button'; eyeBtn.className = 'wb-cp-btn';
-            eyeBtn.textContent = '吸管';
-            eyeBtn.title = '从屏幕取色';
+            eyeBtn.textContent = wbText('wbSys008', '吸管');
+            eyeBtn.title = wbText('wbSys009', '从屏幕取色');
             eyeBtn.addEventListener('click', function (e: MouseEvent) {
                 e.stopPropagation();
                 new window.EyeDropper!().open().then(function (res: { sRGBHex: string }) {
@@ -398,8 +399,8 @@ export function wbColorPicker(options?: ColorPickerOptions) {
             toolsRow.appendChild(eyeBtn);
         }
         var favBtn = document.createElement('button'); favBtn.type = 'button'; favBtn.className = 'wb-cp-btn';
-        favBtn.textContent = '收藏';
-        favBtn.title = '把当前颜色加入收藏';
+        favBtn.textContent = wbText('wbSys010', '收藏');
+        favBtn.title = wbText('wbSys011', '把当前颜色加入收藏');
         favBtn.addEventListener('click', function (e: MouseEvent) { e.stopPropagation(); addFav(value()); });
         toolsRow.appendChild(favBtn);
         var favRow = document.createElement('div'); favRow.className = 'wb-cp-presets';
@@ -518,7 +519,7 @@ export function wbColorPicker(options?: ColorPickerOptions) {
         clearBtn.addEventListener('click', function (e: MouseEvent) { e.stopPropagation(); a = 0; sync(); emit(true); });
         ['#2563eb', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#111827', '#6b7280', '#ffffff', 'transparent'].forEach(function (c: string) {
             var chip = document.createElement('button'); chip.type = 'button'; chip.className = 'wb-cp-chip';
-            chip.title = c === 'transparent' ? '透明' : c;
+            chip.title = c === 'transparent' ? wbText('wbSys007', '透明') : c;
             chip.style.backgroundColor = c;
             chip.addEventListener('click', function (e: MouseEvent) { e.stopPropagation(); applyRaw(c); emit(true); });
             presets.appendChild(chip);
@@ -608,48 +609,48 @@ export let componentSchemas = parseJSON<ComponentSchemas>(islandText('wb-schemas
 
     /** schema key → 面板中文标签（缺省回退 key 本身）。 */
 export const CONTROL_LABELS = {
-        container: '容器', heading: '标题', text2: '文本', image: '图片', gallery: '图集',
-        button: '按钮', divider: '分隔线', spacer: '间隔', globalref: '全局块',
-        text: '文本内容', tag: '语义标签', color: '颜色', weight: '字重',
-        letterSpacing: '字间距', transform: '大小写转换', lineClamp: '多行截断',
-        textShadow: '文字阴影', fontSize: '字号', fontWeight: '字重',
-        background: '背景色', border: '边框颜色', shadow: '阴影级别',
-        variant: '外观风格', radius: '圆角', hoverLift: '悬停上浮', spacing: '间距',
-        hoverShift: '悬停位移', action: '点击动作', value: '跳转地址', target: '打开方式',
-        rel: '链接关系', source: '图标来源', name: '名称',
-        position: '位置', kind: '类型', iconName: '图标样式', align: '对齐',
-        style: '样式', mode: '展示模式', aspectRatio: '宽高比', aspectRatioValue: '自定义宽高比',
-        objectFit: '填充方式', borderWidth: '边框宽度', borderColor: '边框颜色',
-        clickAction: '点击行为', defaultLink: '默认链接', captionMode: '说明方式',
-        caption: '说明文字', fallback: '兜底文本', title: '标题', sizes: '响应式尺寸',
-        src: '图片地址', alt: '替代文字', width: '宽度', height: '高度',
-        inlineSvg: '内联 SVG', sticky: '滚动吸顶', stickyTop: '吸顶偏移',
-        entrance: '入场动画', bgGradient: '背景渐变', bgImage: '背景图',
-        borderStyle: '边框样式', overlay: '遮罩强度', columns: '栅格列数',
-        headers: '表头列', rows: '数据行', striped: '斑马纹', bordered: '边框',
-        question: '问题', answer: '回答', open: '默认展开', author: '作者',
-        targetDate: '目标时间', showDays: '显示天', submitLabel: '提交文字',
-        method: '提交方式', action2: '提交地址', fields: '表单字段',
-        placeholder: '占位提示', required: '必填', options: '选项', label2: '字段标签'
+        container: wbText('wbSys012', '容器'), heading: wbText('wbSys013', '标题'), text2: wbText('wbSys014', '文本'), image: wbText('wbSys015', '图片'), gallery: wbText('wbSys016', '图集'),
+        button: wbText('wbSys017', '按钮'), divider: wbText('wbSys018', '分隔线'), spacer: wbText('wbSys019', '间隔'), globalref: wbText('wbSys020', '全局块'),
+        text: wbText('wbSys021', '文本内容'), tag: wbText('wbSys022', '语义标签'), color: wbText('wbSys023', '颜色'), weight: wbText('wbSys024', '字重'),
+        letterSpacing: wbText('wbSys025', '字间距'), transform: wbText('wbSys026', '大小写转换'), lineClamp: wbText('wbSys027', '多行截断'),
+        textShadow: wbText('wbSys028', '文字阴影'), fontSize: wbText('wbSys029', '字号'), fontWeight: wbText('wbSys024', '字重'),
+        background: wbText('wbSys030', '背景色'), border: wbText('wbSys031', '边框颜色'), shadow: wbText('wbSys032', '阴影级别'),
+        variant: wbText('wbSys033', '外观风格'), radius: wbText('wbSys034', '圆角'), hoverLift: wbText('wbSys035', '悬停上浮'), spacing: wbText('wbSys036', '间距'),
+        hoverShift: wbText('wbSys037', '悬停位移'), action: wbText('wbSys038', '点击动作'), value: wbText('wbSys039', '跳转地址'), target: wbText('wbSys040', '打开方式'),
+        rel: wbText('wbSys041', '链接关系'), source: wbText('wbSys042', '图标来源'), name: wbText('wbSys043', '名称'),
+        position: wbText('wbSys044', '位置'), kind: wbText('wbSys045', '类型'), iconName: wbText('wbSys046', '图标样式'), align: wbText('wbSys047', '对齐'),
+        style: wbText('wbSys048', '样式'), mode: wbText('wbSys049', '展示模式'), aspectRatio: wbText('wbSys050', '宽高比'), aspectRatioValue: wbText('wbSys051', '自定义宽高比'),
+        objectFit: wbText('wbSys052', '填充方式'), borderWidth: wbText('wbSys053', '边框宽度'), borderColor: wbText('wbSys031', '边框颜色'),
+        clickAction: wbText('wbSys054', '点击行为'), defaultLink: wbText('wbSys055', '默认链接'), captionMode: wbText('wbSys056', '说明方式'),
+        caption: wbText('wbSys057', '说明文字'), fallback: wbText('wbSys058', '兜底文本'), title: wbText('wbSys013', '标题'), sizes: wbText('wbSys059', '响应式尺寸'),
+        src: wbText('wbSys060', '图片地址'), alt: wbText('wbSys061', '替代文字'), width: wbText('wbSys062', '宽度'), height: wbText('wbSys063', '高度'),
+        inlineSvg: wbText('wbSys064', '内联 SVG'), sticky: wbText('wbSys065', '滚动吸顶'), stickyTop: wbText('wbSys066', '吸顶偏移'),
+        entrance: wbText('wbSys067', '入场动画'), bgGradient: wbText('wbSys068', '背景渐变'), bgImage: wbText('wbSys069', '背景图'),
+        borderStyle: wbText('wbSys070', '边框样式'), overlay: wbText('wbSys071', '遮罩强度'), columns: wbText('wbSys072', '栅格列数'),
+        headers: wbText('wbSys073', '表头列'), rows: wbText('wbSys074', '数据行'), striped: wbText('wbSys075', '斑马纹'), bordered: wbText('wbSys076', '边框'),
+        question: wbText('wbSys077', '问题'), answer: wbText('wbSys078', '回答'), open: wbText('wbSys079', '默认展开'), author: wbText('wbSys080', '作者'),
+        targetDate: wbText('wbSys081', '目标时间'), showDays: wbText('wbSys082', '显示天'), submitLabel: wbText('wbSys083', '提交文字'),
+        method: wbText('wbSys084', '提交方式'), action2: wbText('wbSys085', '提交地址'), fields: wbText('wbSys086', '表单字段'),
+        placeholder: wbText('wbSys087', '占位提示'), required: wbText('wbSys088', '必填'), options: wbText('wbSys089', '选项'), label2: wbText('wbSys090', '字段标签')
     };
 export function controlLabel(key: string): string { return (CONTROL_LABELS as Record<string, string>)[key] || key; }
 
     /** 枚举值 → 面板显示名(分段按钮用);缺省回退原值。 */
 export const OPTION_LABELS = {
         h1: 'H1', h2: 'H2', h3: 'H3', h4: 'H4', h5: 'H5', h6: 'H6',
-        div: '容器', section: '区块', article: '文章', header: '页头', footer: '页脚', main: '主体',
-        solid: '实线', dashed: '虚线', dotted: '点线', double: '双线',
-        column: '纵向', row: '横向',
-        'flex-start': '起始', center: '居中', 'flex-end': '末端',
-        'space-between': '两端', 'space-around': '环绕', stretch: '拉伸',
-        internal: '站内', external: '外链', anchor: '锚点', native: '电话邮件', modal: '弹窗', link: '链接',
-        self: '当前页', blank: '新窗口', none: '无', nofollow: 'nofollow',
-        grid: '网格', carousel: '轮播', original: '原始', cover: '填充', contain: '包含', fill: '拉伸满',
-        lightbox: '灯箱', sm: '小', md: '中', lg: '大', xl: '特大', xs: '特小',
-        solid2: '', underline: '下划线', 'line-through': '删除线',
-        uppercase: '大写', lowercase: '小写', capitalize: '首字母',
-        richtext: '富文本', plaintext: '纯文本',
-        'fade-in': '淡入', 'slide-up': '上滑'
+        div: wbText('wbSys012', '容器'), section: wbText('wbSys091', '区块'), article: wbText('wbSys092', '文章'), header: wbText('wbSys093', '页头'), footer: wbText('wbSys094', '页脚'), main: wbText('wbSys095', '主体'),
+        solid: wbText('wbSys096', '实线'), dashed: wbText('wbSys097', '虚线'), dotted: wbText('wbSys098', '点线'), double: wbText('wbSys099', '双线'),
+        column: wbText('wbSys100', '纵向'), row: wbText('wbSys101', '横向'),
+        'flex-start': wbText('wbSys102', '起始'), center: wbText('wbSys103', '居中'), 'flex-end': wbText('wbSys104', '末端'),
+        'space-between': wbText('wbSys105', '两端'), 'space-around': wbText('wbSys106', '环绕'), stretch: wbText('wbSys107', '拉伸'),
+        internal: wbText('wbSys108', '站内'), external: wbText('wbSys109', '外链'), anchor: wbText('wbSys110', '锚点'), native: wbText('wbSys111', '电话邮件'), modal: wbText('wbSys112', '弹窗'), link: wbText('wbSys113', '链接'),
+        self: wbText('wbSys114', '当前页'), blank: wbText('wbSys115', '新窗口'), none: wbText('wbSys116', '无'), nofollow: 'nofollow',
+        grid: wbText('wbSys117', '网格'), carousel: wbText('wbSys118', '轮播'), original: wbText('wbSys119', '原始'), cover: wbText('wbSys120', '填充'), contain: wbText('wbSys121', '包含'), fill: wbText('wbSys122', '拉伸满'),
+        lightbox: wbText('wbSys123', '灯箱'), sm: wbText('wbSys124', '小'), md: wbText('wbSys125', '中'), lg: wbText('wbSys126', '大'), xl: wbText('wbSys127', '特大'), xs: wbText('wbSys128', '特小'),
+        solid2: '', underline: wbText('wbSys129', '下划线'), 'line-through': wbText('wbSys130', '删除线'),
+        uppercase: wbText('wbSys131', '大写'), lowercase: wbText('wbSys132', '小写'), capitalize: wbText('wbSys133', '首字母'),
+        richtext: wbText('wbSys134', '富文本'), plaintext: wbText('wbSys135', '纯文本'),
+        'fade-in': wbText('wbSys136', '淡入'), 'slide-up': wbText('wbSys137', '上滑')
     };
 export function optionLabel(v: string): string { return (OPTION_LABELS as Record<string, string>)[v] || v; }
 

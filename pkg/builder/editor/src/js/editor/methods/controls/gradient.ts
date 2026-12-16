@@ -8,6 +8,7 @@ import type { ColorPickerOptions } from '../../core.ts';
 import type { ControlContext } from './base.ts';
 import type { Device } from '../../instance.ts';
 import { currentDevice, deviceSwitcher, fieldHead, readResponsive, writeResponsive } from './responsive.js';
+import { wbText, wbFormat } from '../../i18n.js';
 
 interface GradientStop {
     color: string;
@@ -177,7 +178,7 @@ export function responsiveGradientField(ctx: ControlContext, label: string, path
         });
         var hint = document.createElement('div');
         hint.className = 'wb-field-hint';
-        hint.textContent = '未识别为线性/径向渐变，可直接编辑 CSS';
+        hint.textContent = wbText('wbWid290', '未识别为线性/径向渐变，可直接编辑 CSS');
         wrap.appendChild(input);
         wrap.appendChild(hint);
         ctx.panel.appendChild(wrap);
@@ -212,7 +213,7 @@ export function responsiveGradientField(ctx: ControlContext, label: string, path
         typeRow.className = 'wb-gradient-type';
         var typeCap = document.createElement('span');
         typeCap.className = 'wb-gradient-num-label';
-        typeCap.textContent = '类型';
+        typeCap.textContent = wbText('wbWid291', '类型');
         typeRow.appendChild(typeCap);
         var seg = document.createElement('div');
         seg.className = 'wb-seg';
@@ -220,7 +221,7 @@ export function responsiveGradientField(ctx: ControlContext, label: string, path
             var b = document.createElement('button');
             b.type = 'button';
             b.className = 'wb-seg-btn' + (model!.kind === kind ? ' is-active' : '');
-            b.textContent = kind === 'linear' ? '线性' : '径向';
+            b.textContent = kind === 'linear' ? wbText('wbWid292', '线性') : wbText('wbWid293', '径向');
             b.addEventListener('click', function () {
                 model!.kind = kind;
                 render();
@@ -232,7 +233,7 @@ export function responsiveGradientField(ctx: ControlContext, label: string, path
         body.appendChild(typeRow);
 
         if (model!.kind === 'linear') {
-            numberRow(body, '角度', model!.angle == null ? 180 : model!.angle, 0, 360, 1, 'deg', function (v, final) {
+            numberRow(body, wbText('wbWid294', '角度'), model!.angle == null ? 180 : model!.angle, 0, 360, 1, 'deg', function (v, final) {
                 model!.angle = v;
                 refreshPreview();
                 commit(final);
@@ -246,13 +247,13 @@ export function responsiveGradientField(ctx: ControlContext, label: string, path
             cap.className = 'wb-gradient-stop-head';
             var title = document.createElement('span');
             title.className = 'wb-gradient-num-label';
-            title.textContent = '色标 ' + (idx + 1);
+            title.textContent = wbFormat(wbText('wbWid295', '色标 {num}'), { num: idx + 1 });
             cap.appendChild(title);
             if (model!.stops.length > 2) {
                 var del = document.createElement('button');
                 del.type = 'button';
                 del.className = 'wb-btn wb-btn-ghost wb-btn-sm';
-                del.textContent = '移除';
+                del.textContent = wbText('wbWid286', '移除');
                 del.addEventListener('click', function () {
                     model!.stops.splice(idx, 1);
                     render();
@@ -273,7 +274,7 @@ export function responsiveGradientField(ctx: ControlContext, label: string, path
             block.appendChild(wbColorPicker(ctl));
 
             var defaultPos = Math.round(idx * 100 / Math.max(1, model!.stops.length - 1));
-            numberRow(block, '位置', stop.pos == null ? defaultPos : stop.pos, 0, 100, 1, '%', function (v, final) {
+            numberRow(block, wbText('wbWid296', '位置'), stop.pos == null ? defaultPos : stop.pos, 0, 100, 1, '%', function (v, final) {
                 stop.pos = v;
                 refreshPreview();
                 commit(final);
@@ -285,7 +286,7 @@ export function responsiveGradientField(ctx: ControlContext, label: string, path
             var add = document.createElement('button');
             add.type = 'button';
             add.className = 'wb-btn wb-btn-secondary wb-btn-sm';
-            add.textContent = '+ 添加色标';
+            add.textContent = wbText('wbWid297', '+ 添加色标');
             add.addEventListener('click', function () {
                 var last = model!.stops[model!.stops.length - 1];
                 model!.stops.push({ color: last.color, pos: null });

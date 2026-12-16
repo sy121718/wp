@@ -1,4 +1,5 @@
 // 编辑体验信息属于前端；组件校验与默认属性继续使用生成的契约。
+import { wbText } from './i18n.js';
 // 分类展示属于编辑体验：基础分类通用，站点/电商等业务分类由应用注入。
 
 /** 组件库分类：key 用于筛选，title 用于展示。 */
@@ -15,13 +16,13 @@ export interface ExperienceConfig {
 }
 
 export let libraryCategories: LibraryCategory[] = [
-    { key: 'basic', title: '基础元素' },
-    { key: 'interactive', title: '交互展示' },
-    { key: 'site', title: '内容与站点' },
-    { key: 'commerce', title: '电商与账号' },
-    { key: 'plugins', title: '插件组件' },
-    { key: 'presets', title: '组合区块' },
-    { key: 'all', title: '全部' }
+    { key: 'basic', title: wbText('wbSys138', '基础元素') },
+    { key: 'interactive', title: wbText('wbSys139', '交互展示') },
+    { key: 'site', title: wbText('wbSys140', '内容与站点') },
+    { key: 'commerce', title: wbText('wbSys141', '电商与账号') },
+    { key: 'plugins', title: wbText('wbSys142', '插件组件') },
+    { key: 'presets', title: wbText('wbSys143', '组合区块') },
+    { key: 'all', title: wbText('wbSys144', '全部') }
 ];
 
 let siteTypes: Set<string> = new Set();
@@ -42,8 +43,8 @@ const basicElements: Record<string, [string, string]> = {
     'core.list': ['list', 'ul / ol'],
     'core.quote': ['quote', 'blockquote'],
     'core.divider': ['minus', 'hr'],
-    'core.spacer': ['space', '间距'],
-    'core.icon': ['shapes', '图标'],
+    'core.spacer': ['space', wbText('wbSys036', '间距')],
+    'core.icon': ['shapes', wbText('wbSys145', '图标')],
     'core.table': ['table-2', 'table']
 };
 export function categoryOf(type: string): 'basic' | 'plugins' | 'site' | 'commerce' | 'interactive' {

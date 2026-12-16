@@ -1,5 +1,7 @@
 {* admin/content/article_category_edit.html — 文章分类完整编辑页：全量字段 + 预览前台 + 落地页模板与可视化画布。 *}
 {{extends "../layout.html"}}
+{{import "../partials/form_shell.html"}}
+{{import "../partials/form_field.html"}}
 {{import "../partials/media_field.html"}}
 {{block pageTitle()}}{{if .Form.Title != ""}}{{ .Form.Title }}{{else}}{{ t("artCatHeading", "文章分类") }}{{end}}{{end}}
 {{block topbarTitle()}}{{if .Form.Title != ""}}{{ .Form.Title }}{{else}}{{ t("artCatHeading", "文章分类") }}{{end}}{{end}}
@@ -24,72 +26,50 @@
         </div>
     </header>
 
-    <section class="card card-body">
-        <form data-write id="artcat-edit-form"
-              hx-post="/admin/article-categories/update"
-              hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-              data-write-next="{{ safeURL((cancel)) }}" class="form-stack">
-            <div data-write-result></div>
-            <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="projectId" value="{{pid}}">
-            <input type="hidden" name="id" value="{{f.ID}}">
+    {{yield formOpen(id="artcat-edit-form", action="/admin/article-categories/update", next=safeURL(cancel))}}
+        <input type="hidden" name="projectId" value="{{pid}}">
+        <input type="hidden" name="id" value="{{f.ID}}">
 
-            <div class="form-field">
-                <label class="form-label req" for="artcat-edit-title">{{ t("artCatColName", "分类名称") }}</label>
-                <input class="form-input" id="artcat-edit-title" type="text" name="title" value="{{f.Title}}" maxlength="100" required>
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="artcat-edit-slug">{{ t("artSlugLabel", "路径（slug）") }}</label>
-                <input class="form-input" id="artcat-edit-slug" type="text" name="slug" value="{{f.Slug}}" readonly>
-            </div>
-            <div class="form-field">
-                <label class="form-label">{{ t("artCoverLabel", "封面图") }}</label>
-                {{yield mediaField(field="featuredImage", key="artcat-edit", value=f.FeaturedImage,
-                    pickLabel=t("uiPickMedia", "媒体库"),
-                    clearLabel=t("uiClearMedia", "清除"))}}
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="artcat-edit-alt">{{ t("artCoverAlt", "封面替代文字") }}</label>
-                <input class="form-input" id="artcat-edit-alt" type="text" name="featuredImageAlt" value="{{f.FeaturedImageAlt}}" maxlength="500" data-media-alt>
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="artcat-edit-desc">{{ t("artCatDescLbl", "分类简介") }}</label>
-                <textarea class="form-input" id="artcat-edit-desc" name="description" rows="4" maxlength="500">{{f.Description}}</textarea>
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="artcat-edit-parent">{{ t("artCatParentLbl", "上级分类") }}</label>
-                <select class="form-select" id="artcat-edit-parent" name="parentId">
-                    <option value="">{{ t("artCatTop", "顶级分类") }}</option>
-                    {{if isset(.ParentOptions)}}
-                    {{range _, p := .ParentOptions}}
-                    <option value="{{p.ID}}"{{if p.ID == f.ParentID}} selected{{end}}>{{p.Prefix}}{{if p.Depth > 0}}└ {{end}}{{p.Title}}</option>
-                    {{end}}
-                    {{end}}
-                </select>
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="artcat-edit-sort">{{ t("artCatSortLbl", "排序") }}</label>
-                <input class="form-input" id="artcat-edit-sort" type="number" name="sortOrder" value="{{f.SortOrder}}">
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="artcat-edit-seo-title">{{ t("artSeoTitle", "SEO 标题") }}</label>
-                <input class="form-input" id="artcat-edit-seo-title" type="text" name="seoTitle" value="{{f.SEOTitle}}" maxlength="200" placeholder="{{ t("artSeoTitleHint", "留空则用分类名称") }}">
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="artcat-edit-seo-desc">{{ t("artSeoDesc", "SEO 描述") }}</label>
-                <textarea class="form-input" id="artcat-edit-seo-desc" name="seoDescription" rows="2" maxlength="500" placeholder="{{ t("artSeoDescHint", "留空则用分类简介") }}">{{f.SEODescription}}</textarea>
-            </div>
+        {{yield fieldOpen(id="artcat-edit-title", label=t("artCatColName", "分类名称"), required=true)}}
+        <input class="form-input" id="artcat-edit-title" type="text" name="title" value="{{f.Title}}" maxlength="100" required>
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="artcat-edit-slug", label=t("artSlugLabel", "路径（slug）"))}}
+        <input class="form-input" id="artcat-edit-slug" type="text" name="slug" value="{{f.Slug}}" readonly>
+        {{yield fieldClose()}}
+        <div class="form-field">
+            <label class="form-label">{{ t("artCoverLabel", "封面图") }}</label>
+            {{yield mediaField(field="featuredImage", key="artcat-edit", value=f.FeaturedImage,
+                pickLabel=t("uiPickMedia", "媒体库"),
+                clearLabel=t("uiClearMedia", "清除"))}}
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="artcat-edit-alt">{{ t("artCoverAlt", "封面替代文字") }}</label>
+            <input class="form-input" id="artcat-edit-alt" type="text" name="featuredImageAlt" value="{{f.FeaturedImageAlt}}" maxlength="500" data-media-alt>
+        </div>
+        {{yield fieldOpen(id="artcat-edit-desc", label=t("artCatDescLbl", "分类简介"))}}
+        <textarea class="form-input" id="artcat-edit-desc" name="description" rows="4" maxlength="500">{{f.Description}}</textarea>
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="artcat-edit-parent", label=t("artCatParentLbl", "上级分类"))}}
+        <select class="form-select" id="artcat-edit-parent" name="parentId">
+            <option value="">{{ t("artCatTop", "顶级分类") }}</option>
+            {{if isset(.ParentOptions)}}
+            {{range _, p := .ParentOptions}}
+            <option value="{{p.ID}}"{{if p.ID == f.ParentID}} selected{{end}}>{{p.Prefix}}{{if p.Depth > 0}}└ {{end}}{{p.Title}}</option>
+            {{end}}
+            {{end}}
+        </select>
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="artcat-edit-sort", label=t("artCatSortLbl", "排序"))}}
+        <input class="form-input" id="artcat-edit-sort" type="number" name="sortOrder" value="{{f.SortOrder}}">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="artcat-edit-seo-title", label=t("artSeoTitle", "SEO 标题"))}}
+        <input class="form-input" id="artcat-edit-seo-title" type="text" name="seoTitle" value="{{f.SEOTitle}}" maxlength="200" placeholder="{{ t("artSeoTitleHint", "留空则用分类名称") }}">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="artcat-edit-seo-desc", label=t("artSeoDesc", "SEO 描述"))}}
+        <textarea class="form-input" id="artcat-edit-seo-desc" name="seoDescription" rows="2" maxlength="500" placeholder="{{ t("artSeoDescHint", "留空则用分类简介") }}">{{f.SEODescription}}</textarea>
+        {{yield fieldClose()}}
 
-            {{include "../partials/form_actions.html" map(
-                "form", "artcat-edit-form",
-                "cancelHref", (cancel),
-                "cancelLabel", t("uiActCancel", "取消"),
-                "saveLabel", t("artSave", "保存"),
-                "allowed", canUpdate)}}
-        </form>
-    </section>
+    {{yield formClose(cancelHref=cancel, cancelLabel=t("uiActCancel", "取消"), saveLabel=t("artSave", "保存"), allowed=canUpdate)}}
 
     {{include "components/article_category_landing_card.html" map(
         "Landing", .Landing,

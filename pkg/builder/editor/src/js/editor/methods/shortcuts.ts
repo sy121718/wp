@@ -4,6 +4,7 @@ import {
     meta, initialDoc, getCSRFToken, csrfHeaders, getHost, wbParseColor, wbHslToHsv, wbHsvToRgb, wbRgbToHsv, wbColorPicker, themePrimary, controlLabel, optionLabel, clone, componentSchemas, CONTROL_LABELS, OPTION_LABELS, paletteItems, paletteGroups, WB_CP_CHECKER,
 } from '../core.js';
 import { requestTextPanelFocus } from './inspector.js';
+import { wbText } from '../i18n.js';
 import { installStageViewport } from '../geometry-viewport.js';
 import { unbindBoundProp } from './controls/base.js';
 import type { EditorInstance, EditorMethods } from '../instance.ts';
@@ -144,9 +145,9 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                         if (facts && facts.editURL) {
                             var targetURL = facts.editURL;
                             if (self.saveState === 'dirty' && window.WBUI && typeof window.WBUI.confirm === 'function') {
-                                window.WBUI.confirm('当前页面有未保存修改，确定离开并编辑该结构模板？', function () {
+                                window.WBUI.confirm(wbText('wbSys225', '当前页面有未保存修改，确定离开并编辑该结构模板？'), function () {
                                     window.location.href = targetURL;
-                                }, { title: '编辑结构模板', ok: '前往编辑' });
+                                }, { title: wbText('wbSys226', '编辑结构模板'), ok: wbText('wbSys227', '前往编辑') });
                             } else {
                                 window.location.href = targetURL;
                             }

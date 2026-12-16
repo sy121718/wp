@@ -4,6 +4,7 @@ import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-ca
 import {
     alignKeyOf, alignIsPlain, alignFromChildren,
 } from '../core.js';
+import { wbText } from '../i18n.js';
 import { MAX_NEST_DEPTH } from '../geometry.js';
 import type { EditorInstance, DropPlacement, NodeLocation, SelectOptions } from '../instance.ts';
 import type { ComponentNode } from '../contracts.ts';
@@ -257,16 +258,16 @@ export const nodesMethods = {
                 if (old) old.remove();
                 var isContainer = self.isInsideTarget(node);
                 var items: MenuItem[] = [
-                    { label: '编辑', action: function () { self.select(node.id); self.showPanel('edit'); } },
-                    { label: '复制', action: function () { self.selectedId = node.id; self.copyNode(); } },
-                    { label: '剪切', action: function () { self.selectedId = node.id; self.cutNode(); } },
-                    { label: '粘贴到内部', enabled: !!self.clipboard && isContainer, action: function () { self.pasteInto(node.id); } },
-                    { label: '粘贴到下方', enabled: !!self.clipboard, action: function () { self.pasteAfter(node.id); } },
-                    { label: isContainer ? '在内部插入组件' : '在下方插入组件', action: function () {
+                    { label: wbText('wbSys205', '编辑'), action: function () { self.select(node.id); self.showPanel('edit'); } },
+                    { label: wbText('wbSys206', '复制'), action: function () { self.selectedId = node.id; self.copyNode(); } },
+                    { label: wbText('wbSys207', '剪切'), action: function () { self.selectedId = node.id; self.cutNode(); } },
+                    { label: wbText('wbSys208', '粘贴到内部'), enabled: !!self.clipboard && isContainer, action: function () { self.pasteInto(node.id); } },
+                    { label: wbText('wbSys209', '粘贴到下方'), enabled: !!self.clipboard, action: function () { self.pasteAfter(node.id); } },
+                    { label: isContainer ? wbText('wbSys210', '在内部插入组件') : wbText('wbSys211', '在下方插入组件'), action: function () {
                         self.pendingInsertTarget = { id: node.id, placement: isContainer ? 'inside' : 'after' };
                         self.showPanel('library');
                     } },
-                    { label: '删除', danger: true, action: function () { self.selectedId = node.id; self.deleteSelected(); } }
+                    { label: wbText('wbSys212', '删除'), danger: true, action: function () { self.selectedId = node.id; self.deleteSelected(); } }
                 ];
                 var menu = document.createElement('div');
                 menu.id = 'wb-context-menu';

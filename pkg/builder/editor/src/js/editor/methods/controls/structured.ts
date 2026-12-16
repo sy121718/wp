@@ -1,5 +1,6 @@
 // 表格和通用表单的结构化内容编辑；直接维护现有 props，不引入第二份文档形状。
 import { clone } from '../../core.js';
+import { wbText, wbFormat } from '../../i18n.js';
 import { commit, heading } from './base.js';
 import type { ControlContext } from './base.ts';
 import { mountTableModalTrigger } from './table-modal.js';
@@ -57,9 +58,9 @@ function tableColumns(props: TableProps): number {
 
 function addTableColumn(props: TableProps): void {
     var count = tableColumns(props);
-    if (props.headers && props.headers.length) props.headers.push('列' + (count + 1));
+    if (props.headers && props.headers.length) props.headers.push(wbFormat(wbText('wbIns211', '列{num}'), { num: count + 1 }));
     props.rows = (props.rows || []).map(function (row) { return row.concat(''); });
-    if (!count) props.headers = ['列1'];
+    if (!count) props.headers = [wbFormat(wbText('wbIns211', '列{num}'), { num: 1 })];
 }
 
 function removeTableColumn(props: TableProps, column: number): void {
@@ -68,7 +69,7 @@ function removeTableColumn(props: TableProps, column: number): void {
 }
 
 export function tablePanel(ctx: ControlContext): void {
-    heading(ctx, '表格内容');
+    heading(ctx, wbText('wbIns213', '表格内容'));
     var modalBar = document.createElement('div');
     modalBar.className = 'wb-structured-actions';
     mountTableModalTrigger(ctx, modalBar);
@@ -81,22 +82,22 @@ export function tablePanel(ctx: ControlContext): void {
     var head = document.createElement('thead');
     var top = document.createElement('tr');
     var spacer = document.createElement('th');
-    spacer.textContent = '行'; top.appendChild(spacer);
+    spacer.textContent = wbText('wbIns212', '行'); top.appendChild(spacer);
     for (let col = 0; col < columns; col++) {
         var th = document.createElement('th');
         var input = document.createElement('input');
         input.type = 'text';
         input.value = (props.headers || [])[col] || '';
-        input.placeholder = '列' + (col + 1);
-        input.setAttribute('aria-label', '第' + (col + 1) + '列表头');
+        input.placeholder = wbFormat(wbText('wbIns211', '列{num}'), { num: col + 1 });
+        input.setAttribute('aria-label', wbFormat(wbText('wbIns214', '第{col}列表头'), { col: col + 1 }));
         input.addEventListener('change', function (event) {
             updateProps<TableProps>(ctx, function (next) {
-                if (!next.headers || !next.headers.length) next.headers = Array.from({length: columns}, function (_, index) { return '列' + (index + 1); });
+                if (!next.headers || !next.headers.length) next.headers = Array.from({length: columns}, function (_, index) { return wbFormat(wbText('wbIns211', '列{num}'), { num: index + 1 }); });
                 next.headers[col] = (event.target as HTMLInputElement).value;
             });
         });
         th.appendChild(input);
-        action(th, '删除第' + (col + 1) + '列', function () {
+        action(th, wbFormat(wbText('wbIns215', '删除第{col}列'), { col: col + 1 }), function () {
             updateProps<TableProps>(ctx, function (next) { removeTableColumn(next, col); });
             ctx.self.syncInspector();
         }, columns <= 1);
@@ -108,7 +109,7 @@ export function tablePanel(ctx: ControlContext): void {
         var tr = document.createElement('tr');
         var label = document.createElement('th');
         label.scope = 'row'; label.textContent = String(rowIndex + 1);
-        action(label, '删除第' + (rowIndex + 1) + '行', function () {
+        action(label, wbFormat(wbText('wbIns216', '删除第{row}行'), { row: rowIndex + 1 }), function () {
             updateProps<TableProps>(ctx, function (next) { next.rows!.splice(rowIndex, 1); });
             ctx.self.syncInspector();
         });
@@ -117,7 +118,7 @@ export function tablePanel(ctx: ControlContext): void {
             var td = document.createElement('td');
             var input = document.createElement('input');
             input.type = 'text'; input.value = value;
-            input.setAttribute('aria-label', '第' + (rowIndex + 1) + '行第' + (column + 1) + '列');
+            input.setAttribute('aria-label', wbFormat(wbText('wbIns217', '第{row}行第{col}列'), { row: rowIndex + 1, col: column + 1 }));
             input.addEventListener('change', function (event) {
                 commit(ctx, 'props.rows.' + rowIndex + '.' + column, (event.target as HTMLInputElement).value);
             });
@@ -127,15 +128,15 @@ export function tablePanel(ctx: ControlContext): void {
     });
     grid.appendChild(body); scroller.appendChild(grid); ctx.panel.appendChild(scroller);
     var toolbar = document.createElement('div'); toolbar.className = 'wb-structured-actions';
-    action(toolbar, '+ 添加行', function () {
+    action(toolbar, wbText('wbIns218', '+ 添加行'), function () {
         updateProps<TableProps>(ctx, function (next) {
-            if (!tableColumns(next)) next.headers = ['列1'];
+            if (!tableColumns(next)) next.headers = [wbFormat(wbText('wbIns211', '列{num}'), { num: 1 })];
             next.rows = next.rows || [];
             next.rows.push(Array(tableColumns(next)).fill(''));
         });
         ctx.self.syncInspector();
     });
-    action(toolbar, '+ 添加列', function () {
+    action(toolbar, wbText('wbIns219', '+ 添加列'), function () {
         updateProps<TableProps>(ctx, addTableColumn);
         ctx.self.syncInspector();
     });
@@ -143,7 +144,7 @@ export function tablePanel(ctx: ControlContext): void {
 }
 
 export function formPanel(ctx: ControlContext): void {
-    heading(ctx, '表单字段');
+    heading(ctx, wbText('wbIns220', '表单字段'));
     const mountedDocument = ctx.self.doc;
     const mountedNode = ctx.self.findNode(ctx.node.id);
     const wrap = document.createElement('div');
@@ -183,72 +184,72 @@ export function formPanel(ctx: ControlContext): void {
     fields.forEach((item, index) => {
         const group = document.createElement('details'); group.className = 'wb-form-field';
         group.open = index === (ctx.self._formEditingIndex || 0);
-        const summary = document.createElement('summary'); summary.textContent = (index + 1) + '. ' + (item.label || '未命名字段'); group.appendChild(summary);
+        const summary = document.createElement('summary'); summary.textContent = (index + 1) + '. ' + (item.label || wbText('wbIns221', '未命名字段')); group.appendChild(summary);
         group.addEventListener('toggle', () => { if (active() && group.open) ctx.self._formEditingIndex = index; });
         const panel = document.createElement('div'); panel.className = 'wb-form-field-body'; group.appendChild(panel);
-        const prefix = '第' + (index + 1) + '字段';
+        const fieldNo = index + 1;
         const kinds: [string, string][] = [
-            ['text', '单行文本'],
-            ['email', '邮箱'],
-            ['tel', '电话'],
-            ['url', '网址 URL'],
-            ['number', '数字 / 步进器'],
-            ['date', '日期选择'],
-            ['textarea', '多行文本'],
-            ['select', '下拉选择'],
-            ['radio', '单选组 / 胶囊单选'],
-            ['checkbox', '复选框'],
-            ['switch', '拨动开关'],
-            ['range', '区间滑块'],
-            ['tags', '多标签输入'],
-            ['heading', '分段小标题'],
+            ['text', wbText('wbIns222', '单行文本')],
+            ['email', wbText('wbIns223', '邮箱')],
+            ['tel', wbText('wbIns224', '电话')],
+            ['url', wbText('wbIns225', '网址 URL')],
+            ['number', wbText('wbIns226', '数字 / 步进器')],
+            ['date', wbText('wbIns227', '日期选择')],
+            ['textarea', wbText('wbIns228', '多行文本')],
+            ['select', wbText('wbIns229', '下拉选择')],
+            ['radio', wbText('wbIns230', '单选组 / 胶囊单选')],
+            ['checkbox', wbText('wbIns231', '复选框')],
+            ['switch', wbText('wbIns232', '拨动开关')],
+            ['range', wbText('wbIns233', '区间滑块')],
+            ['tags', wbText('wbIns234', '多标签输入')],
+            ['heading', wbText('wbIns235', '分段小标题')],
         ];
         const ftype = item.type || 'text';
         if (item.type && !kinds.some(([value]) => value === item.type)) kinds.push([item.type, item.type]);
-        input(panel, '字段类型', ftype, value => {
+        input(panel, wbText('wbIns238', '字段类型'), ftype, value => {
             update(next => {
                 next[index].type = value;
                 if ((value === 'select' || value === 'radio') && !next[index].options?.length) {
-                    next[index].options = [{ value: 'option1', label: '选项一' }, { value: 'option2', label: '选项二' }];
+                    next[index].options = [{ value: 'option1', label: wbText('wbIns236', '选项一') }, { value: 'option2', label: wbText('wbIns237', '选项二') }];
                 }
             });
         }, kinds);
-        input(panel, '字段标签', item.label || '', value => { update(next => { next[index].label = value; }); });
+        input(panel, wbText('wbIns239', '字段标签'), item.label || '', value => { update(next => { next[index].label = value; }); });
         if (ftype !== 'heading') {
-            input(panel, '提交字段名', item.name || '', value => { update(next => { next[index].name = value; }); });
-            input(panel, '栅格列宽', item.width || '100', value => { update(next => { next[index].width = value === '100' ? undefined : value; }); }, [
-                ['100', '整行 100%'],
-                ['50', '半宽并排 50%'],
-                ['33', '三分之一宽 33%'],
+            input(panel, wbText('wbIns240', '提交字段名'), item.name || '', value => { update(next => { next[index].name = value; }); });
+            input(panel, wbText('wbIns241', '栅格列宽'), item.width || '100', value => { update(next => { next[index].width = value === '100' ? undefined : value; }); }, [
+                ['100', wbText('wbIns242', '整行 100%')],
+                ['50', wbText('wbIns243', '半宽并排 50%')],
+                ['33', wbText('wbIns244', '三分之一宽 33%')],
             ]);
-            const required = document.createElement('label'); required.className = 'wb-field'; required.textContent = '必填';
+            const required = document.createElement('label'); required.className = 'wb-field'; required.textContent = wbText('wbIns245', '必填');
             const check = document.createElement('input'); check.type = 'checkbox'; check.checked = !!item.required; check.disabled = !!mountedNode?.locked;
-            check.setAttribute('aria-label', prefix + '必填'); check.addEventListener('change', () => { if (check.isConnected) update(next => { next[index].required = check.checked; }); }); required.appendChild(check); panel.appendChild(required);
+            check.setAttribute('aria-label', wbFormat(wbText('wbIns246', '第{index}字段必填'), { index: fieldNo })); check.addEventListener('change', () => { if (check.isConnected) update(next => { next[index].required = check.checked; }); }); required.appendChild(check); panel.appendChild(required);
         }
         if (ftype === 'number') {
-            const stepRow = document.createElement('label'); stepRow.className = 'wb-field'; stepRow.textContent = '步进器加减按钮 (+/-)';
+            const stepRow = document.createElement('label'); stepRow.className = 'wb-field'; stepRow.textContent = wbText('wbIns247', '步进器加减按钮 (+/-)');
             const stepCheck = document.createElement('input'); stepCheck.type = 'checkbox'; stepCheck.checked = !!item.stepper; stepCheck.disabled = !!mountedNode?.locked;
-            stepCheck.setAttribute('aria-label', prefix + '步进器'); stepCheck.addEventListener('change', () => { if (stepCheck.isConnected) update(next => { next[index].stepper = stepCheck.checked || undefined; }); });
+            stepCheck.setAttribute('aria-label', wbFormat(wbText('wbIns248', '第{index}字段步进器'), { index: fieldNo })); stepCheck.addEventListener('change', () => { if (stepCheck.isConnected) update(next => { next[index].stepper = stepCheck.checked || undefined; }); });
             stepRow.appendChild(stepCheck); panel.appendChild(stepRow);
         }
         if (ftype === 'radio') {
-            input(panel, '单选外观', item.radioStyle || 'dot', value => { update(next => { next[index].radioStyle = value === 'dot' ? undefined : value; }); }, [
-                ['dot', '标准圆点'],
-                ['pill', '胶囊分段滑块'],
+            input(panel, wbText('wbIns249', '单选外观'), item.radioStyle || 'dot', value => { update(next => { next[index].radioStyle = value === 'dot' ? undefined : value; }); }, [
+                ['dot', wbText('wbIns250', '标准圆点')],
+                ['pill', wbText('wbIns251', '胶囊分段滑块')],
             ]);
         }
         if (ftype === 'number' || ftype === 'range' || ftype === 'date') {
-            input(panel, '最小值 (min)', item.min || '', value => { update(next => { next[index].min = value || undefined; }); });
-            input(panel, '最大值 (max)', item.max || '', value => { update(next => { next[index].max = value || undefined; }); });
+            input(panel, wbText('wbIns252', '最小值 (min)'), item.min || '', value => { update(next => { next[index].min = value || undefined; }); });
+            input(panel, wbText('wbIns253', '最大值 (max)'), item.max || '', value => { update(next => { next[index].max = value || undefined; }); });
         }
         if (!['checkbox', 'switch', 'select', 'radio', 'range', 'heading'].includes(ftype) && !(ftype === 'number' && item.stepper)) {
-            input(panel, '占位提示', item.placeholder || '', value => { update(next => { next[index].placeholder = value; }); });
+            input(panel, wbText('wbIns254', '占位提示'), item.placeholder || '', value => { update(next => { next[index].placeholder = value; }); });
         }
         if (ftype === 'tags' || ftype === 'range' || ftype === 'number') {
-            input(panel, '初始默认值', item.value || '', value => { update(next => { next[index].value = value || undefined; }); });
+            input(panel, wbText('wbIns255', '初始默认值'), item.value || '', value => { update(next => { next[index].value = value || undefined; }); });
         }
         if (ftype !== 'heading') {
-            const siblings: [string, string][] = [['', '始终显示（无条件）']];
+            const siblings: [string, string][] = [['', wbText('wbIns256', '始终显示（无条件）')]];
             fields.forEach((sib, sIdx) => {
                 if (sIdx !== index && sib.type !== 'heading' && sib.name) {
                     siblings.push([sib.name, (sib.label || sib.name) + ' (' + sib.name + ')']);
@@ -256,59 +257,59 @@ export function formPanel(ctx: ControlContext): void {
             });
             if (siblings.length > 1 || item.showIfField) {
                 if (item.showIfField && !siblings.some(([v]) => v === item.showIfField)) siblings.push([item.showIfField, item.showIfField]);
-                input(panel, '条件显示依赖字段', item.showIfField || '', value => {
+                input(panel, wbText('wbIns257', '条件显示依赖字段'), item.showIfField || '', value => {
                     update(next => {
                         next[index].showIfField = value || undefined;
                         if (!value) next[index].showIfValue = undefined;
                     });
                 }, siblings);
             }
-            if (item.showIfField) input(panel, prefix + '显示条件值', item.showIfValue || '', value => { update(next => { next[index].showIfValue = value; }); });
+            if (item.showIfField) input(panel, wbFormat(wbText('wbIns258', '第{index}字段显示条件值'), { index: fieldNo }), item.showIfValue || '', value => { update(next => { next[index].showIfValue = value; }); });
         }
         if (ftype === 'select' || ftype === 'radio') {
             const options = item.options || [];
-            input(panel, prefix + '默认值', item.value || '', value => { update(next => { next[index].value = value; }); }, [['', '无显式默认值'], ...options.map(option => [option.value, option.label] as [string, string])]);
+            input(panel, wbFormat(wbText('wbIns259', '第{index}字段默认值'), { index: fieldNo }), item.value || '', value => { update(next => { next[index].value = value; }); }, [['', wbText('wbIns260', '无显式默认值')], ...options.map(option => [option.value, option.label] as [string, string])]);
             options.forEach((option, optionIndex) => {
                 const row = document.createElement('div'); row.className = 'wb-field';
-                const key = prefix + '第' + (optionIndex + 1) + '选项';
-                input(row, key + '提交值', option.value, value => { update(next => {
+                const optionNo = optionIndex + 1;
+                input(row, wbFormat(wbText('wbIns261', '第{index}字段第{option}选项提交值'), { index: fieldNo, option: optionNo }), option.value, value => { update(next => {
                     const current = next[index], list = current.options!;
-                    if (!value.trim()) return '选项提交值不能为空。';
-                    if (list.some((entry, at) => at !== optionIndex && entry.value === value)) return '选项提交值重复，请使用不同的值。';
+                    if (!value.trim()) return wbText('wbIns266', '选项提交值不能为空。');
+                    if (list.some((entry, at) => at !== optionIndex && entry.value === value)) return wbText('wbIns267', '选项提交值重复，请使用不同的值。');
                     const old = list[optionIndex].value; list[optionIndex].value = value;
                     if (current.value === old) current.value = value;
                     next.forEach(field => { if (field.showIfField === current.name && field.showIfValue === old) field.showIfValue = value; });
                 }); });
-                input(row, key + '标签', option.label, value => { update(next => { next[index].options![optionIndex].label = value; }); });
-                formAction(row, '上移' + key, () => { update(next => { const list = next[index].options!; list.splice(optionIndex - 1, 0, list.splice(optionIndex, 1)[0]); }); }, optionIndex === 0);
-                formAction(row, '下移' + key, () => { update(next => { const list = next[index].options!; list.splice(optionIndex + 1, 0, list.splice(optionIndex, 1)[0]); }); }, optionIndex === options.length - 1);
-                formAction(row, '删除' + key, () => { update(next => {
+                input(row, wbFormat(wbText('wbIns262', '第{index}字段第{option}选项标签'), { index: fieldNo, option: optionNo }), option.label, value => { update(next => { next[index].options![optionIndex].label = value; }); });
+                formAction(row, wbFormat(wbText('wbIns263', '上移第{index}字段第{option}选项'), { index: fieldNo, option: optionNo }), () => { update(next => { const list = next[index].options!; list.splice(optionIndex - 1, 0, list.splice(optionIndex, 1)[0]); }); }, optionIndex === 0);
+                formAction(row, wbFormat(wbText('wbIns264', '下移第{index}字段第{option}选项'), { index: fieldNo, option: optionNo }), () => { update(next => { const list = next[index].options!; list.splice(optionIndex + 1, 0, list.splice(optionIndex, 1)[0]); }); }, optionIndex === options.length - 1);
+                formAction(row, wbFormat(wbText('wbIns265', '删除第{index}字段第{option}选项'), { index: fieldNo, option: optionNo }), () => { update(next => {
                     const current = next[index], list = current.options!, value = list[optionIndex].value;
-                    if (list.length <= 1) return '至少保留一个选项。';
-                    if (current.value === value || next.some(field => field.showIfField === current.name && field.showIfValue === value)) return '选项仍被默认值或显示条件引用，请先调整引用。';
+                    if (list.length <= 1) return wbText('wbIns268', '至少保留一个选项。');
+                    if (current.value === value || next.some(field => field.showIfField === current.name && field.showIfValue === value)) return wbText('wbIns269', '选项仍被默认值或显示条件引用，请先调整引用。');
                     list.splice(optionIndex, 1);
                 }); });
                 panel.appendChild(row);
             });
-            formAction(panel, '+ 添加' + prefix + '选项', () => { update(next => {
+            formAction(panel, wbFormat(wbText('wbIns272', '+ 添加第{index}字段选项'), { index: fieldNo }), () => { update(next => {
                 const list = next[index].options || (next[index].options = []);
-                if (list.length >= 20) return '选项数量上限为 20。';
+                if (list.length >= 20) return wbText('wbIns270', '选项数量上限为 20。');
                 let number = list.length + 1; while (list.some(option => option.value === 'option' + number)) number++;
-                list.push({value: 'option' + number, label: '选项' + number});
+                list.push({value: 'option' + number, label: wbFormat(wbText('wbIns271', '选项{num}'), { num: number })});
             }); });
         }
         const tools = document.createElement('div'); tools.className = 'wb-structured-actions';
         function move(to: number): void { if (!active()) return; ctx.self._formEditingIndex = to; update(next => { next.splice(to, 0, next.splice(index, 1)[0]); }); }
-        formAction(tools, '上移', () => move(index - 1), index === 0);
-        formAction(tools, '下移', () => move(index + 1), index === fields.length - 1);
-        formAction(tools, '删除字段', () => { update(next => { if (next.some(field => field.showIfField === next[index].name)) return '字段仍被显示条件引用，请先调整引用。'; next.splice(index, 1); }); }, fields.length <= 1);
+        formAction(tools, wbText('wbIns273', '上移'), () => move(index - 1), index === 0);
+        formAction(tools, wbText('wbIns274', '下移'), () => move(index + 1), index === fields.length - 1);
+        formAction(tools, wbText('wbIns275', '删除字段'), () => { update(next => { if (next.some(field => field.showIfField === next[index].name)) return wbText('wbIns276', '字段仍被显示条件引用，请先调整引用。'); next.splice(index, 1); }); }, fields.length <= 1);
         panel.appendChild(tools); wrap.appendChild(group);
     });
-    formAction(wrap, '+ 添加字段', () => { update(next => {
+    formAction(wrap, wbText('wbIns277', '+ 添加字段'), () => { update(next => {
         let number = next.length + 1; while (next.some(item => item.name === 'field' + number)) number++;
-        next.push({type: 'text', label: '新字段', name: 'field' + number}); ctx.self._formEditingIndex = next.length - 1;
+        next.push({type: 'text', label: wbText('wbIns278', '新字段'), name: 'field' + number}); ctx.self._formEditingIndex = next.length - 1;
     }); });
-    const hint = document.createElement('p'); hint.className = 'wb-hint'; hint.textContent = '提交字段名用于接收数据；提交地址由发布管线自动生成，无需手填。'; wrap.appendChild(hint);
+    const hint = document.createElement('p'); hint.className = 'wb-hint'; hint.textContent = wbText('wbIns279', '提交字段名用于接收数据；提交地址由发布管线自动生成，无需手填。'); wrap.appendChild(hint);
 }
 
 /** 结算表单字段项（与 checkoutform.Field 序列化形状一致）。 */
@@ -328,39 +329,41 @@ interface CheckoutFormProps {
 /** 订单契约允许收集的结算字段目录（与 order/contract/data_source.go CheckoutFormFields 对齐）。 */
 interface CheckoutCatalogEntry {
     key: string;
+    labelKey: string;
     label: string;
     group: string;
     mandatory: boolean;
     defaultOn: boolean;
 }
 
-const CHECKOUT_GROUP_LABELS: Record<string, string> = {
-    contact: '联系信息',
-    shipping: '收货地址',
-    billing: '账单地址',
-};
+function checkoutGroupLabel(group: string): string {
+    if (group === 'contact') return wbText('wbIns280', '联系信息');
+    if (group === 'shipping') return wbText('wbIns281', '收货地址');
+    if (group === 'billing') return wbText('wbIns282', '账单地址');
+    return group;
+}
 
 const CHECKOUT_FIELD_CATALOG: CheckoutCatalogEntry[] = [
-    { key: 'email', label: '邮箱', group: 'contact', mandatory: true, defaultOn: true },
-    { key: 'name', label: '姓名', group: 'contact', mandatory: true, defaultOn: true },
-    { key: 'phone', label: '电话', group: 'contact', mandatory: true, defaultOn: true },
-    { key: 'shipName', label: '收货人', group: 'shipping', mandatory: false, defaultOn: false },
-    { key: 'shipPhone', label: '收货电话', group: 'shipping', mandatory: false, defaultOn: false },
-    { key: 'country', label: '国家/地区', group: 'shipping', mandatory: false, defaultOn: true },
-    { key: 'province', label: '省/州', group: 'shipping', mandatory: false, defaultOn: true },
-    { key: 'city', label: '城市', group: 'shipping', mandatory: false, defaultOn: true },
-    { key: 'district', label: '区/县', group: 'shipping', mandatory: false, defaultOn: true },
-    { key: 'address', label: '详细地址', group: 'shipping', mandatory: true, defaultOn: true },
-    { key: 'zip', label: '邮编', group: 'shipping', mandatory: false, defaultOn: true },
-    { key: 'remark', label: '订单备注', group: 'shipping', mandatory: false, defaultOn: true },
-    { key: 'billName', label: '账单姓名', group: 'billing', mandatory: false, defaultOn: true },
-    { key: 'billPhone', label: '账单电话', group: 'billing', mandatory: false, defaultOn: true },
-    { key: 'billCountry', label: '账单国家/地区', group: 'billing', mandatory: false, defaultOn: true },
-    { key: 'billProvince', label: '账单省/州', group: 'billing', mandatory: false, defaultOn: true },
-    { key: 'billCity', label: '账单城市', group: 'billing', mandatory: false, defaultOn: true },
-    { key: 'billDistrict', label: '账单区/县', group: 'billing', mandatory: false, defaultOn: true },
-    { key: 'billAddress', label: '账单详细地址', group: 'billing', mandatory: false, defaultOn: true },
-    { key: 'billZip', label: '账单邮编', group: 'billing', mandatory: false, defaultOn: true },
+    { key: 'email', labelKey: 'wbIns223', label: '邮箱', group: 'contact', mandatory: true, defaultOn: true },
+    { key: 'name', labelKey: 'wbIns283', label: '姓名', group: 'contact', mandatory: true, defaultOn: true },
+    { key: 'phone', labelKey: 'wbIns224', label: '电话', group: 'contact', mandatory: true, defaultOn: true },
+    { key: 'shipName', labelKey: 'wbIns284', label: '收货人', group: 'shipping', mandatory: false, defaultOn: false },
+    { key: 'shipPhone', labelKey: 'wbIns285', label: '收货电话', group: 'shipping', mandatory: false, defaultOn: false },
+    { key: 'country', labelKey: 'wbIns286', label: '国家/地区', group: 'shipping', mandatory: false, defaultOn: true },
+    { key: 'province', labelKey: 'wbIns287', label: '省/州', group: 'shipping', mandatory: false, defaultOn: true },
+    { key: 'city', labelKey: 'wbIns288', label: '城市', group: 'shipping', mandatory: false, defaultOn: true },
+    { key: 'district', labelKey: 'wbIns289', label: '区/县', group: 'shipping', mandatory: false, defaultOn: true },
+    { key: 'address', labelKey: 'wbIns290', label: '详细地址', group: 'shipping', mandatory: true, defaultOn: true },
+    { key: 'zip', labelKey: 'wbIns291', label: '邮编', group: 'shipping', mandatory: false, defaultOn: true },
+    { key: 'remark', labelKey: 'wbIns292', label: '订单备注', group: 'shipping', mandatory: false, defaultOn: true },
+    { key: 'billName', labelKey: 'wbIns293', label: '账单姓名', group: 'billing', mandatory: false, defaultOn: true },
+    { key: 'billPhone', labelKey: 'wbIns294', label: '账单电话', group: 'billing', mandatory: false, defaultOn: true },
+    { key: 'billCountry', labelKey: 'wbIns295', label: '账单国家/地区', group: 'billing', mandatory: false, defaultOn: true },
+    { key: 'billProvince', labelKey: 'wbIns296', label: '账单省/州', group: 'billing', mandatory: false, defaultOn: true },
+    { key: 'billCity', labelKey: 'wbIns297', label: '账单城市', group: 'billing', mandatory: false, defaultOn: true },
+    { key: 'billDistrict', labelKey: 'wbIns298', label: '账单区/县', group: 'billing', mandatory: false, defaultOn: true },
+    { key: 'billAddress', labelKey: 'wbIns299', label: '账单详细地址', group: 'billing', mandatory: false, defaultOn: true },
+    { key: 'billZip', labelKey: 'wbIns300', label: '账单邮编', group: 'billing', mandatory: false, defaultOn: true },
 ];
 
 function normalizeCheckoutFields(raw: CheckoutFieldItem[] | undefined): CheckoutFieldItem[] {
@@ -392,7 +395,7 @@ function normalizeCheckoutFields(raw: CheckoutFieldItem[] | undefined): Checkout
 }
 
 export function checkoutFormPanel(ctx: ControlContext): void {
-    heading(ctx, '结算字段');
+    heading(ctx, wbText('wbIns312', '结算字段'));
     const mountedDocument = ctx.self.doc;
     const mountedNode = ctx.self.findNode(ctx.node.id);
     const wrap = document.createElement('div');
@@ -426,8 +429,9 @@ export function checkoutFormPanel(ctx: ControlContext): void {
         group.className = 'wb-form-field';
         group.open = stateHolder._checkoutEditingKey ? stateHolder._checkoutEditingKey === item.key : index === 0;
         const summary = document.createElement('summary');
-        const groupTag = CHECKOUT_GROUP_LABELS[meta.group] || meta.group;
-        summary.textContent = (index + 1) + '. ' + (item.label || meta.label) + ' · ' + groupTag + (meta.mandatory ? '（必填）' : '');
+        const groupTag = checkoutGroupLabel(meta.group);
+        const metaLabel = wbText(meta.labelKey, meta.label);
+        summary.textContent = (index + 1) + '. ' + (item.label || metaLabel) + ' · ' + groupTag + (meta.mandatory ? wbText('wbIns301', '（必填）') : '');
         group.appendChild(summary);
         group.addEventListener('toggle', () => {
             if (active() && group.open) stateHolder._checkoutEditingKey = item.key;
@@ -441,14 +445,14 @@ export function checkoutFormPanel(ctx: ControlContext): void {
         const labelRow = document.createElement('label');
         labelRow.className = 'wb-field';
         const labelCap = document.createElement('span');
-        labelCap.textContent = '显示标签';
+        labelCap.textContent = wbText('wbIns302', '显示标签');
         const labelInput = document.createElement('input');
         labelInput.type = 'text';
         labelInput.maxLength = 60;
-        labelInput.placeholder = meta.label;
+        labelInput.placeholder = metaLabel;
         labelInput.value = item.label || '';
         labelInput.disabled = !!mountedNode?.locked;
-        labelInput.setAttribute('aria-label', meta.label + '显示标签');
+        labelInput.setAttribute('aria-label', wbFormat(wbText('wbIns303', '{label}显示标签'), { label: metaLabel }));
         labelInput.addEventListener('change', () => {
             if (!labelInput.isConnected || !active()) return;
             applyChange(next => {
@@ -463,14 +467,14 @@ export function checkoutFormPanel(ctx: ControlContext): void {
         const phRow = document.createElement('label');
         phRow.className = 'wb-field';
         const phCap = document.createElement('span');
-        phCap.textContent = '占位提示';
+        phCap.textContent = wbText('wbIns254', '占位提示');
         const phInput = document.createElement('input');
         phInput.type = 'text';
         phInput.maxLength = 120;
-        phInput.placeholder = '选填提示文字';
+        phInput.placeholder = wbText('wbIns304', '选填提示文字');
         phInput.value = item.placeholder || '';
         phInput.disabled = !!mountedNode?.locked;
-        phInput.setAttribute('aria-label', meta.label + '占位提示');
+        phInput.setAttribute('aria-label', wbFormat(wbText('wbIns305', '{label}占位提示'), { label: metaLabel }));
         phInput.addEventListener('change', () => {
             if (!phInput.isConnected || !active()) return;
             applyChange(next => {
@@ -484,12 +488,12 @@ export function checkoutFormPanel(ctx: ControlContext): void {
         // 必填开关（契约必填字段不可关闭）
         const reqRow = document.createElement('label');
         reqRow.className = 'wb-field';
-        reqRow.textContent = meta.mandatory ? '必填（订单契约强制）' : '设为必填';
+        reqRow.textContent = meta.mandatory ? wbText('wbIns306', '必填（订单契约强制）') : wbText('wbIns307', '设为必填');
         const reqCheck = document.createElement('input');
         reqCheck.type = 'checkbox';
         reqCheck.checked = meta.mandatory || !!item.required;
         reqCheck.disabled = meta.mandatory || !!mountedNode?.locked;
-        reqCheck.setAttribute('aria-label', meta.label + '必填');
+        reqCheck.setAttribute('aria-label', wbFormat(wbText('wbIns308', '{label}必填'), { label: metaLabel }));
         reqCheck.addEventListener('change', () => {
             if (!reqCheck.isConnected || !active() || meta.mandatory) return;
             applyChange(next => {
@@ -502,7 +506,7 @@ export function checkoutFormPanel(ctx: ControlContext): void {
 
         const tools = document.createElement('div');
         tools.className = 'wb-structured-actions';
-        action(tools, '上移', () => {
+        action(tools, wbText('wbIns273', '上移'), () => {
             if (!active()) return;
             stateHolder._checkoutEditingKey = item.key;
             applyChange(next => {
@@ -510,7 +514,7 @@ export function checkoutFormPanel(ctx: ControlContext): void {
                 if (idx > 0) next.splice(idx - 1, 0, next.splice(idx, 1)[0]);
             });
         }, index === 0 || !!mountedNode?.locked);
-        action(tools, '下移', () => {
+        action(tools, wbText('wbIns274', '下移'), () => {
             if (!active()) return;
             stateHolder._checkoutEditingKey = item.key;
             applyChange(next => {
@@ -518,14 +522,14 @@ export function checkoutFormPanel(ctx: ControlContext): void {
                 if (idx >= 0 && idx < next.length - 1) next.splice(idx + 1, 0, next.splice(idx, 1)[0]);
             });
         }, index === currentList.length - 1 || !!mountedNode?.locked);
-        const rmBtn = action(tools, '停用字段', () => {
+        const rmBtn = action(tools, wbText('wbIns309', '停用字段'), () => {
             if (!active() || meta.mandatory) return;
             applyChange(next => {
                 const idx = next.findIndex(f => f.key === item.key);
                 if (idx >= 0) next.splice(idx, 1);
             });
         }, meta.mandatory || !!mountedNode?.locked);
-        if (meta.mandatory) rmBtn.title = '该字段为结算必填项，不能移除';
+        if (meta.mandatory) rmBtn.title = wbText('wbIns310', '该字段为结算必填项，不能移除');
         panel.appendChild(tools);
         wrap.appendChild(group);
     });
@@ -536,7 +540,7 @@ export function checkoutFormPanel(ctx: ControlContext): void {
         const addBar = document.createElement('div');
         addBar.className = 'wb-structured-actions';
         available.forEach(entry => {
-            action(addBar, '+ ' + entry.label, () => {
+            action(addBar, '+ ' + wbText(entry.labelKey, entry.label), () => {
                 if (!active()) return;
                 stateHolder._checkoutEditingKey = entry.key;
                 applyChange(next => { next.push({ key: entry.key }); });
@@ -548,7 +552,7 @@ export function checkoutFormPanel(ctx: ControlContext): void {
     if (!propsView.collectBilling && currentList.some(f => byKey.get(f.key)?.group === 'billing')) {
         const billingHint = document.createElement('p');
         billingHint.className = 'wb-hint';
-        billingHint.textContent = '账单地址组字段将在勾选「收集账单地址」后展示在前台。';
+        billingHint.textContent = wbText('wbIns311', '账单地址组字段将在勾选「收集账单地址」后展示在前台。');
         wrap.appendChild(billingHint);
     }
 }

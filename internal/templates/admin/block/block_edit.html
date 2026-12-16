@@ -1,9 +1,10 @@
 {* admin/block/block_edit.html — 编辑全局块整页：主表单只改名字 / 类型 / 复用方式，正文归工作台。 *}
 {{extends "../layout.html"}}
+{{import "../partials/form_shell.html"}}
+{{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{.Name}}{{end}}
 {{block topbarTitle()}}{{if .Name != ""}}{{.Name}}{{else}}{{t("blkHeading", "全局块")}}{{end}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{backURL := "/admin/blocks?project=" + .ProjectID}}
 <div class="stack">
     <header class="page-head">
@@ -13,51 +14,40 @@
         </div>
     </header>
 
-    <section class="card card-body">
-        <form id="block-edit-form" data-write data-write-reload hx-post="/admin/blocks/edit"
-              hx-target="find [data-write-result]" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
-            <input type="hidden" name="id" value="{{.ID}}">
-            <input type="hidden" name="expectedVersion" value="{{.Version}}">
-            <div data-write-result></div>
-            <div class="form-hint" data-write-status role="status" hidden></div>
-            <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label req" for="block-edit-name">{{t("blkColName", "名称")}}</label>
-                    <input type="text" class="form-input" id="block-edit-name" name="name" value="{{.Name}}" maxlength="100" required>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="block-edit-kind">{{t("blkColKind", "类型")}}</label>
-                    <select name="kind" class="form-select" id="block-edit-kind">
-                        <option value="block"{{if .Kind == "block"}} selected{{end}}>{{t("blkKindBlock", "区块")}}</option>
-                        <option value="header"{{if .Kind == "header"}} selected{{end}}>{{t("blkKindHeader", "页眉")}}</option>
-                        <option value="footer"{{if .Kind == "footer"}} selected{{end}}>{{t("blkKindFooter", "页脚")}}</option>
-                        <option value="announcement"{{if .Kind == "announcement"}} selected{{end}}>{{t("blkKindAnn", "公告栏")}}</option>
-                        <option value="sidebar"{{if .Kind == "sidebar"}} selected{{end}}>{{t("blkKindSidebar", "侧边栏")}}</option>
-                        <option value="breadcrumb"{{if .Kind == "breadcrumb"}} selected{{end}}>{{t("blkKindCrumb", "面包屑")}}</option>
-                        <option value="drawer"{{if .Kind == "drawer"}} selected{{end}}>{{t("blkKindDrawer", "抽屉导航")}}</option>
-                        <option value="search"{{if .Kind == "search"}} selected{{end}}>{{t("blkKindSearch", "搜索框")}}</option>
-                        <option value="cta"{{if .Kind == "cta"}} selected{{end}}>{{t("blkKindCta", "CTA 段")}}</option>
-                        <option value="trust"{{if .Kind == "trust"}} selected{{end}}>{{t("blkKindTrust", "信任徽章")}}</option>
-                        <option value="brands"{{if .Kind == "brands"}} selected{{end}}>{{t("blkKindBrands", "品牌墙")}}</option>
-                        <option value="contact"{{if .Kind == "contact"}} selected{{end}}>{{t("blkKindContact", "联系方式")}}</option>
-                        <option value="about"{{if .Kind == "about"}} selected{{end}}>{{t("blkKindAbout", "关于我们")}}</option>
-                        <option value="banner"{{if .Kind == "banner"}} selected{{end}}>{{t("blkKindBanner", "横幅")}}</option>
-                        <option value="grid"{{if .Kind == "grid"}} selected{{end}}>{{t("blkKindGrid", "多栏布局")}}</option>
-                        <option value="snippet"{{if .Kind == "snippet"}} selected{{end}}>{{t("blkKindSnippet", "片段模板")}}</option>
-                    </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="block-edit-reuse">{{t("blkColReuse", "复用方式")}}</label>
-                    <select name="reuseMode" class="form-select" id="block-edit-reuse">
-                        <option value="global"{{if .ReuseMode == "global"}} selected{{end}}>{{t("blkReuseGlobal", "全局引用（改一处，引用页一起更新）")}}</option>
-                        <option value="template"{{if .ReuseMode == "template"}} selected{{end}}>{{t("blkReuseTpl", "一次性复制（插入即独立，互不影响）")}}</option>
-                    </select>
-                </div>
-            </div>
-            {{include "../partials/form_actions.html" map("form", "block-edit-form", "cancelHref", backURL, "cancelLabel", t("uiActionCancel", "取消"), "saveLabel", t("uiActSave", "保存"), "allowed", true)}}
-        </form>
-    </section>
+    {{yield formOpen(id="block-edit-form", action="/admin/blocks/edit", reload=true)}}
+        <input type="hidden" name="id" value="{{.ID}}">
+        <input type="hidden" name="expectedVersion" value="{{.Version}}">
+        <div class="form-grid">
+            {{yield fieldOpen(id="block-edit-name", label=t("blkColName", "名称"), required=true)}}
+            <input type="text" class="form-input" id="block-edit-name" name="name" value="{{.Name}}" maxlength="100" required>
+            {{yield fieldClose()}}
+            {{yield fieldOpen(id="block-edit-kind", label=t("blkColKind", "类型"))}}
+            <select name="kind" class="form-select" id="block-edit-kind">
+                <option value="block"{{if .Kind == "block"}} selected{{end}}>{{t("blkKindBlock", "区块")}}</option>
+                <option value="header"{{if .Kind == "header"}} selected{{end}}>{{t("blkKindHeader", "页眉")}}</option>
+                <option value="footer"{{if .Kind == "footer"}} selected{{end}}>{{t("blkKindFooter", "页脚")}}</option>
+                <option value="announcement"{{if .Kind == "announcement"}} selected{{end}}>{{t("blkKindAnn", "公告栏")}}</option>
+                <option value="sidebar"{{if .Kind == "sidebar"}} selected{{end}}>{{t("blkKindSidebar", "侧边栏")}}</option>
+                <option value="breadcrumb"{{if .Kind == "breadcrumb"}} selected{{end}}>{{t("blkKindCrumb", "面包屑")}}</option>
+                <option value="drawer"{{if .Kind == "drawer"}} selected{{end}}>{{t("blkKindDrawer", "抽屉导航")}}</option>
+                <option value="search"{{if .Kind == "search"}} selected{{end}}>{{t("blkKindSearch", "搜索框")}}</option>
+                <option value="cta"{{if .Kind == "cta"}} selected{{end}}>{{t("blkKindCta", "CTA 段")}}</option>
+                <option value="trust"{{if .Kind == "trust"}} selected{{end}}>{{t("blkKindTrust", "信任徽章")}}</option>
+                <option value="brands"{{if .Kind == "brands"}} selected{{end}}>{{t("blkKindBrands", "品牌墙")}}</option>
+                <option value="contact"{{if .Kind == "contact"}} selected{{end}}>{{t("blkKindContact", "联系方式")}}</option>
+                <option value="about"{{if .Kind == "about"}} selected{{end}}>{{t("blkKindAbout", "关于我们")}}</option>
+                <option value="banner"{{if .Kind == "banner"}} selected{{end}}>{{t("blkKindBanner", "横幅")}}</option>
+                <option value="grid"{{if .Kind == "grid"}} selected{{end}}>{{t("blkKindGrid", "多栏布局")}}</option>
+                <option value="snippet"{{if .Kind == "snippet"}} selected{{end}}>{{t("blkKindSnippet", "片段模板")}}</option>
+            </select>
+            {{yield fieldClose()}}
+            {{yield fieldOpen(id="block-edit-reuse", label=t("blkColReuse", "复用方式"))}}
+            <select name="reuseMode" class="form-select" id="block-edit-reuse">
+                <option value="global"{{if .ReuseMode == "global"}} selected{{end}}>{{t("blkReuseGlobal", "全局引用（改一处，引用页一起更新）")}}</option>
+                <option value="template"{{if .ReuseMode == "template"}} selected{{end}}>{{t("blkReuseTpl", "一次性复制（插入即独立，互不影响）")}}</option>
+            </select>
+            {{yield fieldClose()}}
+        </div>
+    {{yield formClose(cancelHref=backURL, cancelLabel=t("uiActionCancel", "取消"), saveLabel=t("uiActSave", "保存"), allowed=true)}}
 </div>
 {{end}}

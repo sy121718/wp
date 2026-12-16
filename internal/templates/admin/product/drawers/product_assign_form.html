@@ -1,18 +1,8 @@
-{* admin/product/drawers/product_assign_form.html — 商品可见分配抽屉：表单外壳 + 公共字段片段。
-   根节点必须同时是 drawer 片段根（data-drawer-fragment），否则前端会把正常 HTML 判成「无效抽屉片段」。 *}
-<div data-write-host data-drawer-fragment data-drawer-readonly>
-    <p class="form-hint" data-write-status role="status" hidden></p>
-    <form data-write data-dirty-guard hx-post="/admin/products/assign" hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-          data-write-close="[data-drawer]" data-write-reload class="form-stack">
-        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
-        <input type="hidden" name="projectId" value="{{.ProjectID}}">
-        <input type="hidden" name="recordId" value="{{.RecordID}}">
-        <div data-write-result role="status"></div>
-        {{include "../../partials/assign_fields.html" .}}
-        <div class="form-actions">
-            <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
-            <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("asnSave", "保存分配")}}</button>
-        </div>
-    </form>
-</div>
+{* admin/product/drawers/product_assign_form.html — 商品可见分配抽屉：drawer_shell + 公共字段片段。
+   抽屉根由 drawer_shell 产出并声明 data-drawer-fragment，否则前端会把正常 HTML 判成「无效抽屉片段」。 *}
+{{import "../../partials/drawer_shell.html"}}
+{{yield drawerOpen(id="product-assign-form", action="/admin/products/assign", dirtyGuard=true)}}
+    <input type="hidden" name="projectId" value="{{.ProjectID}}">
+    <input type="hidden" name="recordId" value="{{.RecordID}}">
+    {{include "../../partials/assign_fields.html" .}}
+{{yield drawerClose(saveLabel=t("asnSave", "保存分配"), cancelLabel=t("uiActionCancel", "取消"), allowed=true)}}

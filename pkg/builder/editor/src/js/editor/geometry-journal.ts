@@ -1,6 +1,7 @@
 import type { EditorDocument } from "./contracts.ts";
 import type { EditorInstance } from "./instance.ts";
 import { makeHistoryStep, historyChain, type HistoryStep } from "./history-patch.js";
+import { wbText } from "./i18n.js";
 export type GeometryOperation = (doc: EditorDocument) => EditorDocument | null;
 export interface JournalHooks {
   validate(
@@ -237,7 +238,7 @@ function run(self: EditorInstance, j: Journal): void {
               if (fresh()) {
                 j.error = true;
                 self.notice =
-                  failure instanceof Error ? failure.message : "初始稿校验失败";
+                  failure instanceof Error ? failure.message : wbText('wbGeo075', '初始稿校验失败');
                 self.renderUI();
               }
               return;
@@ -247,7 +248,7 @@ function run(self: EditorInstance, j: Journal): void {
           } else {
             j.error = true;
             self.notice =
-              error instanceof Error ? error.message : "初始稿校验失败";
+              error instanceof Error ? error.message : wbText('wbGeo075', '初始稿校验失败');
             self.renderUI();
             return;
           }
@@ -278,7 +279,7 @@ function run(self: EditorInstance, j: Journal): void {
               if (fresh()) {
                 j.error = true;
                 self.notice =
-                  error instanceof Error ? error.message : "文档校验失败";
+                  error instanceof Error ? error.message : wbText('wbGeo076', '文档校验失败');
                 self.renderUI();
               }
               return;
@@ -303,7 +304,7 @@ function run(self: EditorInstance, j: Journal): void {
               anchor = j.entries[i].after;
           if (!j.checkpoints!.has(keyOf(anchor, device))) {
             j.error = true;
-            self.notice = "缺少可靠校验基线，请恢复有效稿后重试。";
+            self.notice = wbText('wbGeo077', '缺少可靠校验基线，请恢复有效稿后重试。');
             self.renderUI();
             return;
           }
@@ -368,7 +369,7 @@ function run(self: EditorInstance, j: Journal): void {
             first.deferred = true;
             e.deferred = true;
             j.error = true;
-            self.notice = "当前稿尚未完整，请补齐内容后保存。";
+            self.notice = wbText('wbGeo078', '当前稿尚未完整，请补齐内容后保存。');
             self.renderUI();
             absorb(self, j);
             if (targetIndex < j.entries.length - 1) continue;
@@ -378,10 +379,10 @@ function run(self: EditorInstance, j: Journal): void {
             j.error = true;
             self.notice =
               recovering && error instanceof GeometryBoundaryError
-                ? "补全后的内容超出画布，请调整后保存；输入和撤销历史已保留。"
+                ? wbText('wbGeo079', '补全后的内容超出画布，请调整后保存；输入和撤销历史已保留。')
                 : error instanceof Error
                   ? error.message
-                  : "几何编译失败，请重试。";
+                  : wbText('wbGeo080', '几何编译失败，请重试。');
             self.renderUI();
             return;
           }

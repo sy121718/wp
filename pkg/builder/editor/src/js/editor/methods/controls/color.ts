@@ -1,6 +1,7 @@
 // editor/methods/controls/color.js — 颜色控件（从 methods/inspector.js 提取）。
 
 import { wbColorPicker } from '../../core.js';
+import { wbText, wbFormat } from '../../i18n.js';
 import type { ColorPickerOptions } from '../../core.ts';
 import { commit, get } from './base.js';
 import type { ControlContext } from './base.ts';
@@ -81,12 +82,12 @@ export function colorControl(ctx: ControlContext, label: string, path: string, c
         }
     };
     // 继承提示只在有继承色时出现；exactOptionalPropertyTypes 下不写 undefined。
-    if (inherited) { options.placeholder = '继承 ' + inherited; options.preview = inherited; }
+    if (inherited) { options.placeholder = wbFormat(wbText('wbCtl007', '继承 {value}'), {value: inherited}); options.preview = inherited; }
     var picker = wbColorPicker(options);
     wrap.appendChild(picker);
     if (inherited) {
         var hint = document.createElement('div'); hint.className = 'wb-field-hint';
-        hint.textContent = '当前继承自主题/页面：' + inherited + '（改动后只影响本组件）';
+        hint.textContent = wbFormat(wbText('wbCtl008', '当前继承自主题/页面：{value}（改动后只影响本组件）'), {value: inherited});
         wrap.appendChild(hint);
     }
     ctx.panel.appendChild(wrap);

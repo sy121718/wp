@@ -1,7 +1,7 @@
 // editor/methods/panels.js — 左侧面板切换与结构槽位面板（通用编辑器区域）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个编辑器实例。
 import { controlLabel, getHost, normalizeAssetURL } from '../core.js';
-import { wbText } from '../i18n.js';
+import { wbText, wbFormat } from '../i18n.js';
 import type { EditorInstance } from '../instance.ts';
 
 /** 槽位运行态：与 nodes.ts 的 SlotState 同形（选中槽位时面板据此渲染）。 */
@@ -84,7 +84,10 @@ export const panelsMethods = {
             var pending = this.pendingInsertTarget;
             if (pending) {
                 var node = this.findNode(pending.id);
-                hint.textContent = '点击组件，插入到「' + (node ? (node.name || node.id) : pending.id) + '」' + (pending.placement === 'inside' ? '内部' : '之后');
+                var hintName = node ? (node.name || node.id) : pending.id;
+                hint.textContent = pending.placement === 'inside'
+                    ? wbFormat(wbText('wbSys213', '点击组件，插入到「{name}」内部'), { name: hintName })
+                    : wbFormat(wbText('wbSys214', '点击组件，插入到「{name}」之后'), { name: hintName });
                 hint.style.display = 'block';
             } else {
                 hint.style.display = 'none';
@@ -98,7 +101,7 @@ export const panelsMethods = {
         if (this.selectedSlot) { this.renderSlotPanel(); return; }
         var node = this.findNode(this.selectedId);
         var title = document.getElementById('wb-edit-title');
-        if (title) title.textContent = node ? (node.name || controlLabel(String(node.type).replace('core.', ''))) : '组件';
+        if (title) title.textContent = node ? (node.name || controlLabel(String(node.type).replace('core.', ''))) : wbText('wbSys215', '组件');
         var subtitle = document.getElementById('wb-edit-subtitle');
         if (subtitle) subtitle.textContent = node ? node.type.replace('core.', '') + ' · ' + node.id : '';
         var selection = document.getElementById('wb-selection-label');
@@ -120,19 +123,19 @@ export const panelsMethods = {
             return;
         }
         var title = document.getElementById('wb-edit-title');
-        if (title) title.textContent = facts.label + ' · 站点结构';
+        if (title) title.textContent = wbFormat(wbText('wbSys216', '{label} · 站点结构'), { label: facts.label });
         var html = '<div class="wb-slot-card">' +
-            '<p class="wb-slot-note">' + facts.label + '来自<strong>站点结构</strong>，本页只是引用它：' +
-            '这一份不在页面文档里，删除 / 拖动 / 改文字都改不到它。</p>';
+            '<p class="wb-slot-note">' + wbFormat(wbText('wbSys217', '{label}来自'), { label: facts.label }) + '<strong>' + wbText('wbSys218', '站点结构') + '</strong>' + wbText('wbSys219', '，本页只是引用它：') +
+            wbText('wbSys220', '这一份不在页面文档里，删除 / 拖动 / 改文字都改不到它。') + '</p>';
         if (facts.ref) {
-            html += '<p class="wb-slot-ref">当前内容：<strong></strong></p>';
+            html += '<p class="wb-slot-ref">' + wbText('wbSys221', '当前内容：') + '<strong></strong></p>';
             html += facts.degradable
-                ? '<p class="wb-slot-warn">这份内容当前没能展开（引用可能已失效），页面上这个' + facts.label + '是空的。</p>'
-                : '<a class="wb-btn wb-btn-primary" href="' + facts.editURL + '">编辑' + facts.editLabel + '</a> ';
+                ? '<p class="wb-slot-warn">' + wbFormat(wbText('wbSys222', '这份内容当前没能展开（引用可能已失效），页面上这个{label}是空的。'), { label: facts.label }) + '</p>'
+                : '<a class="wb-btn wb-btn-primary" href="' + facts.editURL + '">' + wbText('wbSys205', '编辑') + facts.editLabel + '</a> ';
         } else {
-            html += '<p class="wb-slot-warn">本页还没有绑定' + facts.label + '，可在「页面设置 → 站点外壳与页眉」单页选择或到「主题设置」配置。</p>';
+            html += '<p class="wb-slot-warn">' + wbFormat(wbText('wbSys223', '本页还没有绑定{label}，可在「页面设置 → 站点外壳与页眉」单页选择或到「主题设置」配置。'), { label: facts.label }) + '</p>';
         }
-        html += '<button type="button" class="wb-btn wb-btn-secondary" data-wb-slot-configure="' + (slot ? slot.slot : '') + '">切换 / 本页隐藏</button>';
+        html += '<button type="button" class="wb-btn wb-btn-secondary" data-wb-slot-configure="' + (slot ? slot.slot : '') + '">' + wbText('wbSys224', '切换 / 本页隐藏') + '</button>';
         html += '</div>';
         panel.innerHTML = html;
         var cfgBtn = panel.querySelector('[data-wb-slot-configure]');

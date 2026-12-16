@@ -2,6 +2,7 @@
 // 通过居中模态框提供宽敞的多列网格编辑、行列增删与列顺序移动，保存统一走 commit。
 import { clone } from '../../core.js';
 import { commit } from './base.js';
+import { wbText, wbFormat } from '../../i18n.js';
 import type { ControlContext } from './base.ts';
 
 /** 与 structured.ts 中 tablePanel 保持完全一致的表格 props 结构。 */
@@ -40,7 +41,7 @@ function normalizeDraft(raw: TableModalProps): { hasHeaders: boolean; headers: s
     if (hasHeaders) {
         for (let c = 0; c < cols; c++) {
             const val = (srcHeaders[c] || '').slice(0, MAX_CELL_LEN);
-            headers.push(val || ('列' + (c + 1)));
+            headers.push(val || wbFormat(wbText('wbIns211', '列{num}'), { num: c + 1 }));
         }
     }
     const rows = srcRows.slice(0, MAX_TABLE_ROWS).map(row => {
@@ -87,7 +88,7 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
     const dialog = document.createElement('dialog');
     dialog.id = MODAL_ID;
     dialog.className = 'wb-modal';
-    dialog.setAttribute('aria-label', '宽屏编辑表格');
+    dialog.setAttribute('aria-label', wbText('wbIns313', '宽屏编辑表格'));
     dialog.style.cssText = 'width:min(92vw, 1080px);max-width:min(92vw, 1080px);max-height:min(88vh, 820px);';
 
     const inner = document.createElement('div');
@@ -97,11 +98,11 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
     const head = document.createElement('div');
     head.className = 'wb-modal-head';
     const title = document.createElement('span');
-    title.textContent = '宽屏表格编辑';
+    title.textContent = wbText('wbIns314', '宽屏表格编辑');
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'wb-modal-x';
-    closeBtn.setAttribute('aria-label', '关闭');
+    closeBtn.setAttribute('aria-label', wbText('wbIns315', '关闭'));
     closeBtn.textContent = '×';
     head.appendChild(title);
     head.appendChild(closeBtn);
@@ -121,7 +122,7 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
     const hint = document.createElement('p');
     hint.className = 'wb-hint';
     hint.style.margin = '0';
-    hint.textContent = '提示：单元格填 [check] 或 ✓ 可渲染绿色对勾，填 [cross] 或 ✗ 渲染叉号图标。';
+    hint.textContent = wbText('wbIns316', '提示：单元格填 [check] 或 ✓ 可渲染绿色对勾，填 [cross] 或 ✗ 渲染叉号图标。');
 
     const status = document.createElement('p');
     status.className = 'wb-hint';
@@ -144,13 +145,13 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
     function addRow(): void {
         const cols = currentColCount() || 1;
         if (draft.rows.length >= MAX_TABLE_ROWS) {
-            setError('数据行数已达上限（' + MAX_TABLE_ROWS + ' 行）');
+            setError(wbFormat(wbText('wbIns317', '数据行数已达上限（{max} 行）'), { max: MAX_TABLE_ROWS }));
             return;
         }
         setError('');
         if (!currentColCount()) {
             draft.hasHeaders = true;
-            draft.headers = ['列1'];
+            draft.headers = [wbFormat(wbText('wbIns211', '列{num}'), { num: 1 })];
         }
         draft.rows.push(Array(cols).fill(''));
         renderGrid();
@@ -159,16 +160,16 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
     function addColumn(): void {
         const cols = currentColCount();
         if (cols >= MAX_TABLE_COLS) {
-            setError('表格列数已达上限（' + MAX_TABLE_COLS + ' 列）');
+            setError(wbFormat(wbText('wbIns318', '表格列数已达上限（{max} 列）'), { max: MAX_TABLE_COLS }));
             return;
         }
         setError('');
         const nextIndex = cols + 1;
         if (draft.hasHeaders) {
-            draft.headers.push('列' + nextIndex);
+            draft.headers.push(wbFormat(wbText('wbIns211', '列{num}'), { num: nextIndex }));
         } else if (cols === 0) {
             draft.hasHeaders = true;
-            draft.headers = ['列1'];
+            draft.headers = [wbFormat(wbText('wbIns211', '列{num}'), { num: 1 })];
         }
         draft.rows = draft.rows.map(row => row.concat(''));
         renderGrid();
@@ -226,8 +227,8 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
         leftActions.textContent = '';
 
         const cols = currentColCount();
-        leftActions.appendChild(makeButton('+ 添加行', 'wb-btn wb-btn-secondary wb-btn-sm', addRow, draft.rows.length >= MAX_TABLE_ROWS));
-        leftActions.appendChild(makeButton('+ 添加列', 'wb-btn wb-btn-secondary wb-btn-sm', addColumn, cols >= MAX_TABLE_COLS));
+        leftActions.appendChild(makeButton(wbText('wbIns218', '+ 添加行'), 'wb-btn wb-btn-secondary wb-btn-sm', addRow, draft.rows.length >= MAX_TABLE_ROWS));
+        leftActions.appendChild(makeButton(wbText('wbIns219', '+ 添加列'), 'wb-btn wb-btn-secondary wb-btn-sm', addColumn, cols >= MAX_TABLE_COLS));
 
         const table = document.createElement('table');
         table.style.cssText = 'width:100%;min-width:max-content;';
@@ -235,7 +236,7 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
         const thead = document.createElement('thead');
         const headRow = document.createElement('tr');
         const corner = document.createElement('th');
-        corner.textContent = '行';
+        corner.textContent = wbText('wbIns212', '行');
         corner.style.cssText = 'min-width:96px;text-align:center;';
         headRow.appendChild(corner);
 
@@ -248,26 +249,26 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
                 input.type = 'text';
                 input.maxLength = MAX_CELL_LEN;
                 input.value = draft.headers[col] || '';
-                input.placeholder = '列' + (col + 1);
-                input.setAttribute('aria-label', '第' + (col + 1) + '列表头');
+                input.placeholder = wbFormat(wbText('wbIns211', '列{num}'), { num: col + 1 });
+                input.setAttribute('aria-label', wbFormat(wbText('wbIns214', '第{col}列表头'), { col: col + 1 }));
                 input.addEventListener('input', event => {
                     draft.headers[col] = (event.target as HTMLInputElement).value;
                 });
                 th.appendChild(input);
             } else {
                 const colTitle = document.createElement('span');
-                colTitle.textContent = '列' + (col + 1);
+                colTitle.textContent = wbFormat(wbText('wbIns211', '列{num}'), { num: col + 1 });
                 th.appendChild(colTitle);
             }
 
             const colTools = document.createElement('div');
             colTools.style.cssText = 'display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;';
-            const moveLeftBtn = makeButton('← 左移', 'wb-btn wb-btn-secondary wb-btn-sm', () => moveColumn(col, -1), col === 0);
-            moveLeftBtn.setAttribute('aria-label', '左移第' + (col + 1) + '列');
-            const moveRightBtn = makeButton('右移 →', 'wb-btn wb-btn-secondary wb-btn-sm', () => moveColumn(col, 1), col === cols - 1);
-            moveRightBtn.setAttribute('aria-label', '右移第' + (col + 1) + '列');
-            const delColBtn = makeButton('删列', 'wb-btn wb-btn-secondary wb-btn-sm', () => removeColumn(col), cols <= 1);
-            delColBtn.setAttribute('aria-label', '删除第' + (col + 1) + '列');
+            const moveLeftBtn = makeButton(wbText('wbIns319', '← 左移'), 'wb-btn wb-btn-secondary wb-btn-sm', () => moveColumn(col, -1), col === 0);
+            moveLeftBtn.setAttribute('aria-label', wbFormat(wbText('wbIns320', '左移第{col}列'), { col: col + 1 }));
+            const moveRightBtn = makeButton(wbText('wbIns321', '右移 →'), 'wb-btn wb-btn-secondary wb-btn-sm', () => moveColumn(col, 1), col === cols - 1);
+            moveRightBtn.setAttribute('aria-label', wbFormat(wbText('wbIns322', '右移第{col}列'), { col: col + 1 }));
+            const delColBtn = makeButton(wbText('wbIns323', '删列'), 'wb-btn wb-btn-secondary wb-btn-sm', () => removeColumn(col), cols <= 1);
+            delColBtn.setAttribute('aria-label', wbFormat(wbText('wbIns215', '删除第{col}列'), { col: col + 1 }));
             colTools.appendChild(moveLeftBtn);
             colTools.appendChild(moveRightBtn);
             colTools.appendChild(delColBtn);
@@ -292,11 +293,11 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
             const rowTools = document.createElement('div');
             rowTools.style.cssText = 'display:flex;gap:4px;justify-content:center;flex-wrap:wrap;';
             const upBtn = makeButton('↑', 'wb-btn wb-btn-secondary wb-btn-sm', () => moveRow(rowIndex, -1), rowIndex === 0);
-            upBtn.setAttribute('aria-label', '上移第' + (rowIndex + 1) + '行');
+            upBtn.setAttribute('aria-label', wbFormat(wbText('wbIns324', '上移第{row}行'), { row: rowIndex + 1 }));
             const downBtn = makeButton('↓', 'wb-btn wb-btn-secondary wb-btn-sm', () => moveRow(rowIndex, 1), rowIndex === draft.rows.length - 1);
-            downBtn.setAttribute('aria-label', '下移第' + (rowIndex + 1) + '行');
-            const delRowBtn = makeButton('删行', 'wb-btn wb-btn-secondary wb-btn-sm', () => removeRow(rowIndex));
-            delRowBtn.setAttribute('aria-label', '删除第' + (rowIndex + 1) + '行');
+            downBtn.setAttribute('aria-label', wbFormat(wbText('wbIns325', '下移第{row}行'), { row: rowIndex + 1 }));
+            const delRowBtn = makeButton(wbText('wbIns326', '删行'), 'wb-btn wb-btn-secondary wb-btn-sm', () => removeRow(rowIndex));
+            delRowBtn.setAttribute('aria-label', wbFormat(wbText('wbIns216', '删除第{row}行'), { row: rowIndex + 1 }));
             rowTools.appendChild(upBtn);
             rowTools.appendChild(downBtn);
             rowTools.appendChild(delRowBtn);
@@ -310,7 +311,7 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
                 input.type = 'text';
                 input.maxLength = MAX_CELL_LEN;
                 input.value = row[col] || '';
-                input.setAttribute('aria-label', '第' + (rowIndex + 1) + '行第' + (col + 1) + '列');
+                input.setAttribute('aria-label', wbFormat(wbText('wbIns217', '第{row}行第{col}列'), { row: rowIndex + 1, col: col + 1 }));
                 input.addEventListener('input', event => {
                     draft.rows[rowIndex][col] = (event.target as HTMLInputElement).value;
                 });
@@ -341,7 +342,7 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
             for (let c = 0; c < cols; c++) {
                 const trimmed = (draft.headers[c] || '').trim();
                 if (!trimmed) {
-                    setError('第 ' + (c + 1) + ' 个表头不能为空');
+                    setError(wbFormat(wbText('wbIns327', '第 {col} 个表头不能为空'), { col: c + 1 }));
                     return;
                 }
             }
@@ -377,8 +378,8 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
 
     const foot = document.createElement('div');
     foot.className = 'wb-modal-foot';
-    const cancelBtn = makeButton('取消', 'wb-btn wb-btn-secondary', closeModal);
-    const saveBtn = makeButton('保存修改', 'wb-btn wb-btn-primary', saveAndClose);
+    const cancelBtn = makeButton(wbText('wbIns328', '取消'), 'wb-btn wb-btn-secondary', closeModal);
+    const saveBtn = makeButton(wbText('wbIns329', '保存修改'), 'wb-btn wb-btn-primary', saveAndClose);
     foot.appendChild(cancelBtn);
     foot.appendChild(saveBtn);
 
@@ -412,7 +413,7 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
  */
 export function mountTableModalTrigger(ctx: ControlContext, parent?: Element): HTMLButtonElement {
     const target = parent || ctx.panel;
-    const btn = makeButton('在宽屏弹窗中编辑表格', 'wb-btn wb-btn-secondary wb-btn-sm', () => {
+    const btn = makeButton(wbText('wbIns330', '在宽屏弹窗中编辑表格'), 'wb-btn wb-btn-secondary wb-btn-sm', () => {
         openTableModalEditor(ctx);
     }, !!ctx.node.locked);
     target.appendChild(btn);

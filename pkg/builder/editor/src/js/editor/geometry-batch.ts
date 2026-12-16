@@ -142,7 +142,7 @@ export function batchAlignSelection(self: EditorInstance, mode: BatchAlign): voi
 export function batchDistributeSelection(self: EditorInstance, axis: "x" | "y"): void {
   const data = measured(self, batchSelectionContext(self)?.nodes || []);
   if (!data || data.items.length < 3) {
-    self.setNotice("等间距分布至少需要选择三个同父组件。");
+    self.setNotice(wbText('wbGeo001', '等间距分布至少需要选择三个同父组件。'));
     return;
   }
   const horizontal = axis === "x";
@@ -199,12 +199,12 @@ export function batchToggleSelectionLocked(self: EditorInstance): void {
 export function groupSelection(self: EditorInstance): void {
   const ctx = batchSelectionContext(self);
   if (!ctx) {
-    self.setNotice("请选择至少两个同父组件再成组。");
+    self.setNotice(wbText('wbGeo002', '请选择至少两个同父组件再成组。'));
     return;
   }
   const parentNode = ctx.parentId ? self.findNode(ctx.parentId) : null;
   if (parentNode && alignKeyOf(parentNode.type)) {
-    self.setNotice("结构型列表的子项不能直接成组。");
+    self.setNotice(wbText('wbGeo003', '结构型列表的子项不能直接成组。'));
     return;
   }
   const siblings = parentNode ? (parentNode.children || []) : self.doc.root;
@@ -219,7 +219,7 @@ export function groupSelection(self: EditorInstance): void {
   const group: ComponentNode = {
     id,
     type: "core.container",
-    name: "组合容器",
+    name: wbText('wbGeo004', '组合容器'),
     props: {
       tag: "div",
       layout: {
@@ -252,17 +252,17 @@ export function mountBatchToolbar(
   bar.style.cssText =
     "position:fixed;z-index:60;display:none;align-items:center;gap:2px;padding:4px;background:var(--wb-toolbar-bg,#202c40);color:#fff;border-radius:7px;box-shadow:0 4px 16px #0004;font:12px system-ui;white-space:nowrap;";
   const actions: Array<[string, string, () => void]> = [
-    ["左", "左对齐", () => batchAlignSelection(self, "left")],
-    ["中", "水平居中", () => batchAlignSelection(self, "center")],
-    ["右", "右对齐", () => batchAlignSelection(self, "right")],
-    ["顶", "顶对齐", () => batchAlignSelection(self, "top")],
-    ["底", "底对齐", () => batchAlignSelection(self, "bottom")],
-    ["横分布", "水平等间距分布", () => batchDistributeSelection(self, "x")],
-    ["纵分布", "垂直等间距分布", () => batchDistributeSelection(self, "y")],
-    ["显隐", "批量切换显示/隐藏", () => batchToggleSelectionHidden(self)],
-    ["锁定", "批量切换锁定/解锁", () => batchToggleSelectionLocked(self)],
-    ["成组", "包入容器成组", () => groupSelection(self)],
-    ["删除", "批量删除", () => self.deleteSelected()],
+    [wbText('wbGeo005', '左'), wbText('wbGeo006', '左对齐'), () => batchAlignSelection(self, "left")],
+    [wbText('wbGeo007', '中'), wbText('wbGeo008', '水平居中'), () => batchAlignSelection(self, "center")],
+    [wbText('wbGeo009', '右'), wbText('wbGeo010', '右对齐'), () => batchAlignSelection(self, "right")],
+    [wbText('wbGeo011', '顶'), wbText('wbGeo012', '顶对齐'), () => batchAlignSelection(self, "top")],
+    [wbText('wbGeo013', '底'), wbText('wbGeo014', '底对齐'), () => batchAlignSelection(self, "bottom")],
+    [wbText('wbGeo015', '横分布'), wbText('wbGeo016', '水平等间距分布'), () => batchDistributeSelection(self, "x")],
+    [wbText('wbGeo017', '纵分布'), wbText('wbGeo018', '垂直等间距分布'), () => batchDistributeSelection(self, "y")],
+    [wbText('wbGeo019', '显隐'), wbText('wbGeo020', '批量切换显示/隐藏'), () => batchToggleSelectionHidden(self)],
+    [wbText('wbGeo021', '锁定'), wbText('wbGeo022', '批量切换锁定/解锁'), () => batchToggleSelectionLocked(self)],
+    [wbText('wbGeo023', '成组'), wbText('wbGeo024', '包入容器成组'), () => groupSelection(self)],
+    [wbText('wbGeo025', '删除'), wbText('wbGeo026', '批量删除'), () => self.deleteSelected()],
   ];
   actions.forEach(([label, title, run]) => {
     const b = outer.createElement("button");

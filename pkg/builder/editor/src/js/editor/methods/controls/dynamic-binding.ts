@@ -2,6 +2,7 @@
 import { componentSchemas, getHost, meta } from '../../core.js';
 import type { ControlSchema, PropBinding } from '../../contracts.generated.d.ts';
 import type { ControlContext } from './base.ts';
+import { wbText, wbFormat } from '../../i18n.js';
 
 interface DynFieldChoice {
     value: string;
@@ -10,44 +11,44 @@ interface DynFieldChoice {
 
 const CHOICES_BY_KIND: Record<string, DynFieldChoice[]> = {
     text: [
-        { value: 'product.name', label: '商品 · 名称 (product.name)' },
-        { value: 'product.subtitle', label: '商品 · 副标题 (product.subtitle)' },
-        { value: 'product.price', label: '商品 · 售价 (product.price)' },
-        { value: 'product.comparePrice', label: '商品 · 划线价 (product.comparePrice)' },
-        { value: 'product.sku', label: '商品 · SKU (product.sku)' },
-        { value: 'product.brand', label: '商品 · 品牌 (product.brand)' },
-        { value: 'product.category', label: '商品 · 分类 (product.category)' },
-        { value: 'product.rating', label: '商品 · 评分 (product.rating)' },
-        { value: 'product.ratingCount', label: '商品 · 评价数 (product.ratingCount)' },
-        { value: 'article.title', label: '文章 · 标题 (article.title)' },
-        { value: 'article.excerpt', label: '文章 · 摘要 (article.excerpt)' },
-        { value: 'article.author', label: '文章 · 作者 (article.author)' },
-        { value: 'article.publishedAt', label: '文章 · 发布时间 (article.publishedAt)' },
-        { value: 'article.category', label: '文章 · 分类 (article.category)' },
-        { value: 'item.name', label: '列表项 · 名称 (item.name)' },
-        { value: 'item.title', label: '列表项 · 标题 (item.title)' },
-        { value: 'item.price', label: '列表项 · 价格 (item.price)' },
-        { value: 'item.excerpt', label: '列表项 · 摘要 (item.excerpt)' },
+        { value: 'product.name', label: wbText('wbWid001', '商品 · 名称 (product.name)') },
+        { value: 'product.subtitle', label: wbText('wbWid002', '商品 · 副标题 (product.subtitle)') },
+        { value: 'product.price', label: wbText('wbWid003', '商品 · 售价 (product.price)') },
+        { value: 'product.comparePrice', label: wbText('wbWid004', '商品 · 划线价 (product.comparePrice)') },
+        { value: 'product.sku', label: wbText('wbWid005', '商品 · SKU (product.sku)') },
+        { value: 'product.brand', label: wbText('wbWid006', '商品 · 品牌 (product.brand)') },
+        { value: 'product.category', label: wbText('wbWid007', '商品 · 分类 (product.category)') },
+        { value: 'product.rating', label: wbText('wbWid008', '商品 · 评分 (product.rating)') },
+        { value: 'product.ratingCount', label: wbText('wbWid009', '商品 · 评价数 (product.ratingCount)') },
+        { value: 'article.title', label: wbText('wbWid010', '文章 · 标题 (article.title)') },
+        { value: 'article.excerpt', label: wbText('wbWid011', '文章 · 摘要 (article.excerpt)') },
+        { value: 'article.author', label: wbText('wbWid012', '文章 · 作者 (article.author)') },
+        { value: 'article.publishedAt', label: wbText('wbWid013', '文章 · 发布时间 (article.publishedAt)') },
+        { value: 'article.category', label: wbText('wbWid014', '文章 · 分类 (article.category)') },
+        { value: 'item.name', label: wbText('wbWid015', '列表项 · 名称 (item.name)') },
+        { value: 'item.title', label: wbText('wbWid016', '列表项 · 标题 (item.title)') },
+        { value: 'item.price', label: wbText('wbWid017', '列表项 · 价格 (item.price)') },
+        { value: 'item.excerpt', label: wbText('wbWid018', '列表项 · 摘要 (item.excerpt)') },
     ],
     image: [
-        { value: 'product.defaultImage', label: '商品 · 主图 (product.defaultImage)' },
-        { value: 'article.cover', label: '文章 · 封面图 (article.cover)' },
-        { value: 'item.defaultImage', label: '列表项 · 主图 (item.defaultImage)' },
-        { value: 'item.image', label: '列表项 · 图片 (item.image)' },
-        { value: 'item.cover', label: '列表项 · 封面 (item.cover)' },
+        { value: 'product.defaultImage', label: wbText('wbWid019', '商品 · 主图 (product.defaultImage)') },
+        { value: 'article.cover', label: wbText('wbWid020', '文章 · 封面图 (article.cover)') },
+        { value: 'item.defaultImage', label: wbText('wbWid021', '列表项 · 主图 (item.defaultImage)') },
+        { value: 'item.image', label: wbText('wbWid022', '列表项 · 图片 (item.image)') },
+        { value: 'item.cover', label: wbText('wbWid023', '列表项 · 封面 (item.cover)') },
     ],
     url: [
-        { value: 'product.url', label: '商品 · 详情链接 (product.url)' },
-        { value: 'article.url', label: '文章 · 详情链接 (article.url)' },
-        { value: 'item.url', label: '列表项 · 链接 (item.url)' },
+        { value: 'product.url', label: wbText('wbWid024', '商品 · 详情链接 (product.url)') },
+        { value: 'article.url', label: wbText('wbWid025', '文章 · 详情链接 (article.url)') },
+        { value: 'item.url', label: wbText('wbWid026', '列表项 · 链接 (item.url)') },
     ],
     gallery: [
-        { value: 'product.images', label: '商品 · 图集 (product.images)' },
-        { value: 'product.gallery', label: '商品 · 相册 (product.gallery)' },
+        { value: 'product.images', label: wbText('wbWid027', '商品 · 图集 (product.images)') },
+        { value: 'product.gallery', label: wbText('wbWid028', '商品 · 相册 (product.gallery)') },
     ],
     kv: [
-        { value: 'product.attributes', label: '商品 · 参数键值对 (product.attributes)' },
-        { value: 'product.specs', label: '商品 · 规格表 (product.specs)' },
+        { value: 'product.attributes', label: wbText('wbWid029', '商品 · 参数键值对 (product.attributes)') },
+        { value: 'product.specs', label: wbText('wbWid030', '商品 · 规格表 (product.specs)') },
     ],
 };
 
@@ -124,13 +125,13 @@ function buildPopover(
     modeRow.className = 'wb-dyn-row';
     var modeLabel = document.createElement('span');
     modeLabel.className = 'wb-dyn-lbl';
-    modeLabel.textContent = '数据来源';
+    modeLabel.textContent = wbText('wbWid031', '数据来源');
     var modeSelect = document.createElement('select');
     modeSelect.className = 'wb-dyn-select';
     [
-        ['context', '当前页面 / 列表项'],
-        ['product', '指定商品'],
-        ['article', '指定文章'],
+        ['context', wbText('wbWid032', '当前页面 / 列表项')],
+        ['product', wbText('wbWid033', '指定商品')],
+        ['article', wbText('wbWid034', '指定文章')],
     ].forEach(function (opt) {
         var o = document.createElement('option');
         o.value = opt[0];
@@ -150,7 +151,7 @@ function buildPopover(
     var searchInput = document.createElement('input');
     searchInput.type = 'search';
     searchInput.className = 'wb-dyn-input';
-    searchInput.placeholder = '输入关键词搜索…';
+    searchInput.placeholder = wbText('wbWid035', '输入关键词搜索…');
     var entityStatus = document.createElement('div');
     entityStatus.className = 'wb-dyn-selected';
     var hitList = document.createElement('div');
@@ -160,7 +161,9 @@ function buildPopover(
     var pickedLabel = pickedEntityId ? pickedEntityType + ' · ' + pickedEntityId.slice(0, 8) : '';
 
     var syncEntityStatus = function () {
-        entityStatus.textContent = pickedEntityId ? '已选：' + (pickedLabel || pickedEntityId) : '未选择具体条目';
+        entityStatus.textContent = pickedEntityId
+            ? wbFormat(wbText('wbWid036', '已选：{name}'), { name: pickedLabel || pickedEntityId })
+            : wbText('wbWid037', '未选择具体条目');
     };
     syncEntityStatus();
 
@@ -240,7 +243,7 @@ function buildPopover(
     fieldRow.className = 'wb-dyn-row';
     var fieldLbl = document.createElement('span');
     fieldLbl.className = 'wb-dyn-lbl';
-    fieldLbl.textContent = '目标字段';
+    fieldLbl.textContent = wbText('wbWid038', '目标字段');
     var fieldSelect = document.createElement('select');
     fieldSelect.className = 'wb-dyn-select';
     var dynKind = ctl.dynamicKind || 'text';
@@ -253,14 +256,14 @@ function buildPopover(
         };
         fieldChoices = fieldChoices.slice().sort(function (a, b) { return rank(a.value) - rank(b.value); })
             .map(function (c) {
-                if (c.value.indexOf('item.') === 0) return { value: c.value, label: c.label + '（集合项）' };
-                if (c.value.indexOf(loopPrefix + '.') === 0) return { value: c.value, label: c.label + '（当前项）' };
+                if (c.value.indexOf('item.') === 0) return { value: c.value, label: wbFormat(wbText('wbWid039', '{label}（集合项）'), { label: c.label }) };
+                if (c.value.indexOf(loopPrefix + '.') === 0) return { value: c.value, label: wbFormat(wbText('wbWid040', '{label}（当前项）'), { label: c.label }) };
                 return c;
             });
     }
     var blank = document.createElement('option');
     blank.value = '';
-    blank.textContent = '请选择字段…';
+    blank.textContent = wbText('wbWid041', '请选择字段…');
     fieldSelect.appendChild(blank);
     fieldChoices.forEach(function (c) {
         var o = document.createElement('option');
@@ -282,15 +285,15 @@ function buildPopover(
     extraGrid.className = 'wb-dyn-grid';
     var beforeInput = document.createElement('input');
     beforeInput.type = 'text';
-    beforeInput.placeholder = '前缀 (如 ¥)';
+    beforeInput.placeholder = wbText('wbWid042', '前缀 (如 ¥)');
     beforeInput.value = current?.before || '';
     var afterInput = document.createElement('input');
     afterInput.type = 'text';
-    afterInput.placeholder = '后缀';
+    afterInput.placeholder = wbText('wbWid043', '后缀');
     afterInput.value = current?.after || '';
     var fallbackInput = document.createElement('input');
     fallbackInput.type = 'text';
-    fallbackInput.placeholder = '空值兜底文案';
+    fallbackInput.placeholder = wbText('wbWid044', '空值兜底文案');
     fallbackInput.value = current?.fallback || '';
     extraGrid.append(beforeInput, afterInput, fallbackInput);
     pop.appendChild(extraGrid);
@@ -300,7 +303,7 @@ function buildPopover(
     var hideCheck = document.createElement('input');
     hideCheck.type = 'checkbox';
     hideCheck.checked = !!current?.hideWhenEmpty;
-    hideCheckLabel.append(hideCheck, document.createTextNode(' 字段为空时自动隐藏该组件'));
+    hideCheckLabel.append(hideCheck, document.createTextNode(wbText('wbWid045', ' 字段为空时自动隐藏该组件')));
     pop.appendChild(hideCheckLabel);
 
     var updateModeVis = function () {
@@ -330,7 +333,7 @@ function buildPopover(
     var applyBtn = document.createElement('button');
     applyBtn.type = 'button';
     applyBtn.className = 'wb-btn wb-btn-sm wb-btn-primary';
-    applyBtn.textContent = '应用绑定';
+    applyBtn.textContent = wbText('wbWid046', '应用绑定');
     applyBtn.addEventListener('click', function () {
         var f = fieldSelect.value.trim();
         if (!f) {
@@ -353,7 +356,7 @@ function buildPopover(
     var clearBtn = document.createElement('button');
     clearBtn.type = 'button';
     clearBtn.className = 'wb-btn wb-btn-sm wb-btn-secondary';
-    clearBtn.textContent = '还原自由输入';
+    clearBtn.textContent = wbText('wbWid047', '还原自由输入');
     clearBtn.addEventListener('click', function () {
         writeNodeBinding(ctx, ctl.key, null);
         onDone();
@@ -389,8 +392,8 @@ export function attachDynamicBindings(ctx: ControlContext): void {
         btn.className = 'wb-dyn-btn';
         btn.setAttribute('data-wb-dyn-toggle', ctl.key);
         btn.setAttribute('data-wb-dyn-kind', ctl.dynamicKind);
-        btn.title = '切换动态字段绑定';
-        btn.setAttribute('aria-label', '切换动态字段绑定');
+        btn.title = wbText('wbWid048', '切换动态字段绑定');
+        btn.setAttribute('aria-label', wbText('wbWid048', '切换动态字段绑定'));
         btn.innerHTML = DYN_LINK_SVG;
         head.appendChild(btn);
 
@@ -402,11 +405,11 @@ export function attachDynamicBindings(ctx: ControlContext): void {
             chip.className = 'wb-dyn-chip';
             var tagText = document.createElement('span');
             tagText.innerHTML = DYN_LINK_SVG;
-            tagText.appendChild(document.createTextNode(current.field + (current.entityId ? ' (指定)' : '')));
+            tagText.appendChild(document.createTextNode(current.field + (current.entityId ? wbText('wbWid049', ' (指定)') : '')));
             var rm = document.createElement('button');
             rm.type = 'button';
             rm.className = 'wb-dyn-clear';
-            rm.title = '取消动态绑定';
+            rm.title = wbText('wbWid050', '取消动态绑定');
             rm.textContent = '×';
             rm.addEventListener('click', function () {
                 if (ctx.node.locked) return;

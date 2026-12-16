@@ -11,6 +11,7 @@
 import { commit, get, set, heading } from './base.js';
 import type { ControlContext } from './base.ts';
 import { normalizeAssetURL } from '../../core.js';
+import { wbText, wbFormat } from '../../i18n.js';
 
 /** 一个格子里要画的东西：主文字、可选次文字、可选缩略图、附加语义类。 */
 export interface ItemCellFace {
@@ -56,8 +57,8 @@ export interface CarouselItemOptions<T> {
 export function carouselItemPanel<T>(ctx: ControlContext, opts: CarouselItemOptions<T>): void {
     if (!Array.isArray(get(ctx, opts.itemsPath))) set(ctx, opts.itemsPath, []);
     var items = get(ctx, opts.itemsPath) as T[];
-    var unit = opts.unit || '张';
-    var emptyLabel = opts.emptyLabel || '从媒体库选择图片';
+    var unit = opts.unit || wbText('wbWid227', '张');
+    var emptyLabel = opts.emptyLabel || wbText('wbWid228', '从媒体库选择图片');
     var selected = -1;
     var dragFrom = -1;
 
@@ -117,13 +118,13 @@ export function carouselItemPanel<T>(ctx: ControlContext, opts: CarouselItemOpti
     function head(): HTMLElement {
         var box = document.createElement('div'); box.className = 'wb-gallery-head';
         var count = document.createElement('span'); count.className = 'wb-gallery-count';
-        count.textContent = items.length ? items.length + ' ' + unit : '还没有内容';
+        count.textContent = items.length ? wbFormat(wbText('wbWid229', '{count} {unit}'), { count: items.length, unit: unit }) : wbText('wbWid230', '还没有内容');
         box.appendChild(count);
         if (!items.length) { return box; }
         var trashIcon = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
         var clear = document.createElement('button');
         clear.type = 'button'; clear.className = 'wb-gallery-clear';
-        clear.title = '清空全部'; clear.setAttribute('aria-label', '清空全部条目');
+        clear.title = wbText('wbWid231', '清空全部'); clear.setAttribute('aria-label', wbText('wbWid232', '清空全部条目'));
         clear.innerHTML = trashIcon;
         var armed = false;
         var timer = 0;
@@ -131,7 +132,7 @@ export function carouselItemPanel<T>(ctx: ControlContext, opts: CarouselItemOpti
             if (!armed) {
                 armed = true;
                 clear.classList.add('is-armed');
-                clear.textContent = '确认清空';
+                clear.textContent = wbText('wbWid233', '确认清空');
                 timer = window.setTimeout(function () {
                     armed = false;
                     clear.classList.remove('is-armed');
@@ -160,7 +161,7 @@ export function carouselItemPanel<T>(ctx: ControlContext, opts: CarouselItemOpti
         box.setAttribute('data-wb-carousel-idx', String(idx));
         box.setAttribute('role', 'button');
         box.setAttribute('tabindex', '0');
-        box.setAttribute('aria-label', '第 ' + (idx + 1) + ' 项：' + face.text);
+        box.setAttribute('aria-label', wbFormat(wbText('wbWid234', '第 {idx} 项：{text}'), { idx: idx + 1, text: face.text }));
         if (idx === selected) { box.classList.add('is-selected'); }
 
         var url = face.img ? normalizeAssetURL(face.img) : '';
@@ -172,7 +173,7 @@ export function carouselItemPanel<T>(ctx: ControlContext, opts: CarouselItemOpti
             // 没有真图可画时用文字示意（信息框轮播的四档图标区靠这一层表达）。
             var body = document.createElement('span');
             body.className = 'wb-gallery-ph';
-            body.textContent = face.text || '未命名';
+            body.textContent = face.text || wbText('wbWid235', '未命名');
             box.appendChild(body);
             if (face.sub) {
                 var sub = document.createElement('span');
@@ -187,8 +188,8 @@ export function carouselItemPanel<T>(ctx: ControlContext, opts: CarouselItemOpti
         box.appendChild(badge);
 
         var del = document.createElement('button');
-        del.type = 'button'; del.className = 'wb-gallery-del'; del.textContent = '✕'; del.title = '删除这一项';
-        del.setAttribute('aria-label', '删除第 ' + (idx + 1) + ' 项');
+        del.type = 'button'; del.className = 'wb-gallery-del'; del.textContent = '✕'; del.title = wbText('wbWid082', '删除这一项');
+        del.setAttribute('aria-label', wbFormat(wbText('wbWid236', '删除第 {idx} 项'), { idx: idx + 1 }));
         del.addEventListener('click', function (ev) { ev.stopPropagation(); removeAt(idx); });
         box.appendChild(del);
 
@@ -389,7 +390,7 @@ export function pickImageButton(ctx: ControlContext, labelText: string, onPick: 
     var row = detailRow(labelText);
     var btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'wb-btn wb-btn-secondary wb-btn-sm';
-    btn.textContent = '选择图片';
+    btn.textContent = wbText('wbWid237', '选择图片');
     btn.addEventListener('click', function () { pickOneImage(ctx, onPick); });
     row.appendChild(btn);
     return row;
@@ -413,33 +414,33 @@ function blankImageItem(url: string): ImageCarouselItem {
 
 /** imagecarouselPanel 图片轮播条目：缩略图网格 + 7 个字段的详情区。 */
 export function imagecarouselPanel(ctx: ControlContext): void {
-    heading(ctx, '图片列表');
+    heading(ctx, wbText('wbWid238', '图片列表'));
     carouselItemPanel<ImageCarouselItem>(ctx, {
         itemsPath: 'props.items',
-        unit: '张',
-        emptyLabel: '从媒体库选择图片',
+        unit: wbText('wbWid227', '张'),
+        emptyLabel: wbText('wbWid228', '从媒体库选择图片'),
         blank: blankImageItem,
         face: function (item) {
             return {
-                text: item.title || item.alt || (item.url ? '已选图片' : '未选择'),
+                text: item.title || item.alt || (item.url ? wbText('wbWid239', '已选图片') : wbText('wbWid240', '未选择')),
                 img: item.url || '',
                 tone: item.url ? '' : 'is-empty',
             };
         },
         detail: function (item, idx, api) {
             var box = document.createElement('div'); box.className = 'wb-gallery-detail';
-            box.appendChild(detailInputWithButton('图片地址', 'url', item.url || '', 'https://', '选图',
+            box.appendChild(detailInputWithButton(wbText('wbWid241', '图片地址'), 'url', item.url || '', 'https://', wbText('wbWid242', '选图'),
                 function (v) { item.url = v; api.save(); api.reload(); },
                 function () { pickOneImage(ctx, function (url) { item.url = url; api.save(); api.reload(); }); }));
-            box.appendChild(detailInput('替代文字', 'text', item.alt || '', '给读屏与搜索用的一句话', function (v) { item.alt = v; api.save(); }));
-            box.appendChild(detailInput('标题', 'text', item.title || '', '图上的主标题', function (v) { item.title = v; api.save(); }));
-            box.appendChild(detailInput('副标题', 'text', item.subtitle || '', '标题下方的一行小字', function (v) { item.subtitle = v; api.save(); }));
-            box.appendChild(detailInput('链接', 'url', item.link || '', 'https://', function (v) { item.link = v; api.save(); }));
-            box.appendChild(detailSelect('打开方式', [['', '当前窗口'], ['_blank', '新窗口']], item.linkTarget || '', function (v) { item.linkTarget = v; api.save(); }));
-            box.appendChild(detailInput('按钮文字', 'text', item.buttonText || '', '留空则不显示按钮', function (v) { item.buttonText = v; api.save(); }));
+            box.appendChild(detailInput(wbText('wbWid243', '替代文字'), 'text', item.alt || '', wbText('wbWid244', '给读屏与搜索用的一句话'), function (v) { item.alt = v; api.save(); }));
+            box.appendChild(detailInput(wbText('wbWid245', '标题'), 'text', item.title || '', wbText('wbWid246', '图上的主标题'), function (v) { item.title = v; api.save(); }));
+            box.appendChild(detailInput(wbText('wbWid247', '副标题'), 'text', item.subtitle || '', wbText('wbWid248', '标题下方的一行小字'), function (v) { item.subtitle = v; api.save(); }));
+            box.appendChild(detailInput(wbText('wbWid249', '链接'), 'url', item.link || '', 'https://', function (v) { item.link = v; api.save(); }));
+            box.appendChild(detailSelect(wbText('wbWid250', '打开方式'), [['', wbText('wbWid251', '当前窗口')], ['_blank', wbText('wbWid088', '新窗口')]], item.linkTarget || '', function (v) { item.linkTarget = v; api.save(); }));
+            box.appendChild(detailInput(wbText('wbWid252', '按钮文字'), 'text', item.buttonText || '', wbText('wbWid253', '留空则不显示按钮'), function (v) { item.buttonText = v; api.save(); }));
             var rm = document.createElement('button');
             rm.type = 'button'; rm.className = 'wb-btn wb-btn-ghost wb-btn-sm wb-gallery-remove';
-            rm.textContent = '移除这一项';
+            rm.textContent = wbText('wbWid254', '移除这一项');
             rm.addEventListener('click', function () { api.remove(); });
             box.appendChild(rm);
             return box;

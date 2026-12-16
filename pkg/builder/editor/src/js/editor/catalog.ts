@@ -9,6 +9,7 @@
 
 import type { ComponentNode, DraftNode, EditorDocument, EditorMeta } from './contracts.ts';
 import type { AlignedRepeaterSpec, PaletteSpec } from './contracts.generated.d.ts';
+import { wbText } from './i18n.js';
 
 /** 组件目录启用后表本身非空，按未声明类型查找仍可能没有条目。 */
 export interface CatalogContracts {
@@ -41,15 +42,15 @@ function deepClone<T>(v: T): T {
 
 /** paletteGroupOrder 分组顺序与标题（人工：编辑体验决策）。 */
 export const paletteGroupOrder = [
-    { key: 'basic', title: '基础组件' },
-    { key: 'layout', title: '布局容器' },
-    { key: 'typography', title: '排版媒体' },
-    { key: 'media', title: '媒体' },
-    { key: 'navigation', title: '导航交互' },
-    { key: 'form', title: '表单转化' },
-    { key: 'commerce', title: '电商交易' },
-    { key: 'content', title: '内容列表' },
-    { key: 'marketing', title: '营销挂件' }
+    { key: 'basic', title: wbText('wbCat001', '基础组件') },
+    { key: 'layout', title: wbText('wbCat002', '布局容器') },
+    { key: 'typography', title: wbText('wbCat003', '排版媒体') },
+    { key: 'media', title: wbText('wbCat004', '媒体') },
+    { key: 'navigation', title: wbText('wbCat005', '导航交互') },
+    { key: 'form', title: wbText('wbCat006', '表单转化') },
+    { key: 'commerce', title: wbText('wbCat007', '电商交易') },
+    { key: 'content', title: wbText('wbCat008', '内容列表') },
+    { key: 'marketing', title: wbText('wbCat009', '营销挂件') }
 ];
 
 /** paletteTypeOrder 组内显示顺序（人工）；未列出的按类型名字典序追加。 */
@@ -129,7 +130,7 @@ export function paletteUnavailableReason(item: PaletteItem | null | undefined, c
     var target = (ctx.target && ctx.target.type) || ctx.saveBase;
     if ((target === 'template' || target === 'instance') && !ctx.noEntity && ctx.entityId &&
         required.every(function (type: string) { return type === ctx.entityType; })) return '';
-    return '需要对应内容模板的实体上下文';
+    return wbText('wbCat010', '需要对应内容模板的实体上下文');
 }
 
 /** DEFAULT_CONTENT 通用结构型组件的默认子树（不含应用扩展）。 */
@@ -137,38 +138,38 @@ export const DEFAULT_CONTENT: Record<string, { children: DraftNode[] }> = {
     'core.tabs': {
         children: [
             {
-                type: 'core.container', name: '产品概览面板',
+                type: 'core.container', name: wbText('wbCat011', '产品概览面板'),
                 props: { tag: 'div', layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '8px' } } }, box: {} },
-                children: [{ type: 'core.text', name: '面板文本', props: { mode: 'plaintext', plainTag: 'p', text: '第一个页签面板内容，可拖入图文、卡片或表单。' } }]
+                children: [{ type: 'core.text', name: wbText('wbCat012', '面板文本'), props: { mode: 'plaintext', plainTag: 'p', text: wbText('wbCat013', '第一个页签面板内容，可拖入图文、卡片或表单。') } }]
             },
             {
-                type: 'core.container', name: '核心优势面板',
+                type: 'core.container', name: wbText('wbCat014', '核心优势面板'),
                 props: { tag: 'div', layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '8px' } } }, box: {} },
-                children: [{ type: 'core.text', name: '面板文本', props: { mode: 'plaintext', plainTag: 'p', text: '第二个页签面板内容，点击上方标签即时切换预览。' } }]
+                children: [{ type: 'core.text', name: wbText('wbCat012', '面板文本'), props: { mode: 'plaintext', plainTag: 'p', text: wbText('wbCat015', '第二个页签面板内容，点击上方标签即时切换预览。') } }]
             },
             {
-                type: 'core.container', name: '技术规格面板',
+                type: 'core.container', name: wbText('wbCat016', '技术规格面板'),
                 props: { tag: 'div', layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '8px' } } }, box: {} },
-                children: [{ type: 'core.text', name: '面板文本', props: { mode: 'plaintext', plainTag: 'p', text: '第三个页签面板内容，支持自由嵌套任意组件。' } }]
+                children: [{ type: 'core.text', name: wbText('wbCat012', '面板文本'), props: { mode: 'plaintext', plainTag: 'p', text: wbText('wbCat017', '第三个页签面板内容，支持自由嵌套任意组件。') } }]
             }
         ]
     },
     'core.accordion': {
         children: [{
-            type: 'core.container', name: '折叠项内容',
+            type: 'core.container', name: wbText('wbCat018', '折叠项内容'),
             props: { tag: 'div', layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '8px' } } } },
-            children: [{ type: 'core.text', name: '折叠项文本', props: { mode: 'plaintext', plainTag: 'p', text: '折叠项内容，点击编辑。' } }]
+            children: [{ type: 'core.text', name: wbText('wbCat019', '折叠项文本'), props: { mode: 'plaintext', plainTag: 'p', text: wbText('wbCat020', '折叠项内容，点击编辑。') } }]
         }]
     },
     'core.slider': {
         children: [{
             type: 'core.container', name: 'Slide',
             props: { tag: 'div', layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '12px' } } }, box: { padding: { desktop: '24px' } } },
-            children: [{ type: 'core.text', name: 'Slide 文本', props: { mode: 'plaintext', plainTag: 'p', text: '第一屏内容，点击编辑。' } }]
+            children: [{ type: 'core.text', name: wbText('wbCat021', 'Slide 文本'), props: { mode: 'plaintext', plainTag: 'p', text: wbText('wbCat022', '第一屏内容，点击编辑。') } }]
         }]
     },
     'core.marquee': {
-        children: [{ type: 'core.text', name: '跑马灯内容', props: { mode: 'plaintext', plainTag: 'span', text: '跑马灯内容，点击编辑。' } }]
+        children: [{ type: 'core.text', name: wbText('wbCat023', '跑马灯内容'), props: { mode: 'plaintext', plainTag: 'span', text: wbText('wbCat024', '跑马灯内容，点击编辑。') } }]
     }
 };
 

@@ -1,21 +1,17 @@
-{* admin/partials/correction_drawer.html — 「更正单据」抽屉外壳。
+{* admin/partials/correction_drawer.html — 「更正单据」抽屉外壳（drawer_shell + form_field）。
    阶段 C/E 的冻结单详情页提供入口按钮：
      <button data-drawer-open="#tpl-corr-{{id}}" data-drawer-size="wide">
    端点固定为 /admin/corrections/apply（写门禁要求字面量）；字段用平行数组
    fieldKey / fieldValue 扁平提交，列名白名单由服务端按 DocSpec 校验。
    传入：DocType、DocID、ProjectID、Fields（[]map key/label/value）、csrf_token。 *}
+{{import "drawer_shell.html"}}
+{{import "form_field.html"}}
+{{corrFormID := sprintf("corr-form-%s", .DocID)}}
 <template id="tpl-corr-{{ .DocID }}">
-    <form data-write data-write-close="[data-drawer]" data-write-reload
-          method="post" action="/admin/corrections/apply"
-          hx-post="/admin/corrections/apply" hx-target="find [data-write-result]"
-          hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-          class="form-stack">
-        <input type="hidden" name="csrf_token" value="{{ .csrf_token }}">
+    {{yield drawerOpen(id=corrFormID, action="/admin/corrections/apply")}}
         <input type="hidden" name="projectId" value="{{ .ProjectID }}">
         <input type="hidden" name="docType" value="{{ .DocType }}">
         <input type="hidden" name="docId" value="{{ .DocID }}">
-        <div data-write-result></div>
-        <p class="form-hint" data-write-status role="status" hidden></p>
         <p class="hint">{{ t("corrHint", "更正会记录修改前后的完整快照与原因，历史不可删除；不会解冻或撤回单据。") }}</p>
         <div class="form-grid">
             {{range _, f := .Fields}}
@@ -25,14 +21,9 @@
                 <input class="form-input" type="text" name="fieldValue" value="{{ f.Value }}" autocomplete="off">
             </div>
             {{end}}
-            <div class="form-field form-field--wide">
-                <label class="form-label req" for="corr-reason">{{ t("corrReason", "原因") }}</label>
-                <textarea class="form-textarea" id="corr-reason" name="reason" rows="3" required maxlength="500"></textarea>
-            </div>
+            {{yield fieldOpen(id="corr-reason", label=t("corrReason", "原因"), required=true, wide=true)}}
+            <textarea class="form-textarea" id="corr-reason" name="reason" rows="3" required maxlength="500"></textarea>
+            {{yield fieldClose()}}
         </div>
-        <div class="form-actions">
-            <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("commonCancel", "取消") }}</button>
-            <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("corrSubmit", "提交更正") }}</button>
-        </div>
-    </form>
+    {{yield drawerClose(saveLabel=t("corrSubmit", "提交更正"), cancelLabel=t("commonCancel", "取消"), allowed=true)}}
 </template>

@@ -151,7 +151,7 @@ export function renderActionTargets(ctx: InspectorContext, meta: Pick<EditorMeta
     var fields = specs.map(function (spec: ActionSpec) {
         var field = document.createElement('div'); field.className = 'wb-field';
         var label = document.createElement('label');
-        label.textContent = editorLabel('action-' + spec.key, '跳转到');
+        label.textContent = editorLabel('action-' + spec.key, wbText('wbEditorDests', '跳转到'));
         var select = document.createElement('select'); select.id = 'wb-action-' + ctx.node.id + '-' + spec.key;
         select.setAttribute('aria-label', label.textContent); select.setAttribute('data-wb-action', spec.key); label.htmlFor = select.id;
         var fallback = document.createElement('option'); fallback.value = '';

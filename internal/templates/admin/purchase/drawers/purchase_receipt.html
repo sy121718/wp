@@ -1,17 +1,14 @@
 {* admin/purchase/drawers/purchase_receipt.html — 采购收货宽抽屉片段。
    单根元素 + data-drawer-fragment；逐行填本次数量与到货价，选出落仓并上传凭证。
    到岸成本（整单运费/税费/其他费）由服务端按本批件数分摊进库存行成本。 *}
+{{import "../../partials/drawer_shell.html"}}
 {{o := .Order}}
-<form data-drawer-fragment data-write data-write-close="[data-drawer]" data-write-reload
-      method="post" hx-post="/admin/inventory/purchases/receipt?{{ .ListQuery }}"
-      hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-      hx-disable="findAll button:not(:disabled)" class="form-stack">
-    <input type="hidden" name="csrf_token" value="{{ .csrf_token }}">
+{{receiptAction := sprintf("/admin/inventory/purchases/receipt?%s", .ListQuery)}}
+{{hasLines := len(o.Lines) > 0}}
+{{yield drawerOpen(id="purchase-receipt-form", action=receiptAction)}}
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="orderId" value="{{ o.ID }}">
     <input type="hidden" name="requestId" value="{{ .RequestID }}">
-    <div data-write-result></div>
-    <p class="form-hint" data-write-status role="status" hidden></p>
 
     <p class="perm-intro">
         <code>{{ o.Code }}</code>
@@ -90,9 +87,5 @@
 
     <p class="hint">{{ t("purRcptSendHint", "本次到货默认填满剩余量；留 0 的行本次不收。整单运费/税费/其他费按本批件数摊进单位成本。") }}</p>
 
-    <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
-        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("purRcptSendAll", "确认收货") }}</button>
-    </div>
     {{end}}
-</form>
+{{yield drawerClose(saveLabel=t("purRcptSendAll", "确认收货"), cancelLabel=t("uiActionCancel", "取消"), allowed=hasLines)}}

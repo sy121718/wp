@@ -29,6 +29,7 @@ import { tablePanel, formPanel, checkoutFormPanel } from './structured.js';
 import { slideRowsOf, slideRowIndexOf, duplicateInsertIndex } from '../../slide-list.js';
 import type { SlideRow } from '../../slide-list.ts';
 import type { ComponentNode } from '../../contracts.ts';
+import { wbText, wbFormat } from '../../i18n.js';
 
 /** 集合目录条目（/api/content/collections 返回的 data.collections 元素）。 */
 interface CollectionSchema {
@@ -67,19 +68,19 @@ function collectionFieldControl(ctx: ControlContext, label: string, path: string
     if (!source) {
         var hint = document.createElement('div');
         hint.className = 'wb-hint';
-        hint.textContent = '先选「内容集合」，再挑字段';
+        hint.textContent = wbText('wbIns001', '先选「内容集合」，再挑字段');
         wrap.appendChild(hint);
         return;
     }
     var holder = document.createElement('div');
     holder.className = 'wb-hint';
-    holder.textContent = '字段载入中…';
+    holder.textContent = wbText('wbIns002', '字段载入中…');
     wrap.appendChild(holder);
 
     loadCollections(function (list) {
         var schema: CollectionSchema | null = null;
         list.forEach(function (c) { if (c.Source === source) schema = c; });
-        var options: Array<[string, string]> = [['', '（不显示）'], ['slug', 'slug（链接用）']];
+        var options: Array<[string, string]> = [['', wbText('wbIns003', '（不显示）')], ['slug', wbText('wbIns004', 'slug（链接用）')]];
         // 回调内的赋值不在 TS 的收窄范围内，这里显式断言一次（运行期语义不变）。
         var matched = schema as CollectionSchema | null;
         if (matched) {
@@ -106,11 +107,11 @@ function bindingFieldControl(ctx: ControlContext, label: string, path: string): 
     ctx.panel.appendChild(wrap);
     var holder = document.createElement('div');
     holder.className = 'wb-hint';
-    holder.textContent = '字段载入中…';
+    holder.textContent = wbText('wbIns002', '字段载入中…');
     wrap.appendChild(holder);
 
     loadCollections(function (list) {
-        var options: Array<[string, string]> = [['', '（不使用）']];
+        var options: Array<[string, string]> = [['', wbText('wbIns005', '（不使用）')]];
         var seen: Record<string, boolean> = { '': true };
         function pushUnique(val: string, text: string) {
             if (seen[val]) return;
@@ -122,7 +123,7 @@ function bindingFieldControl(ctx: ControlContext, label: string, path: string): 
             var fields = (c.Fields || []).slice();
             if (fields.indexOf('slug') < 0) fields.push('slug');
             fields.forEach(function (f) {
-                pushUnique('item.' + f, '当前卡片项 · ' + f);
+                pushUnique('item.' + f, wbFormat(wbText('wbIns006', '当前卡片项 · {field}'), { field: f }));
             });
             fields.forEach(function (f) {
                 pushUnique(type + '.' + f, (c.Label || type) + ' · ' + f);
@@ -140,7 +141,7 @@ function bindingFieldControl(ctx: ControlContext, label: string, path: string): 
         var manual = document.createElement('input');
         manual.type = 'text';
         manual.className = 'wb-input';
-        manual.placeholder = '或手动输入字段路径';
+        manual.placeholder = wbText('wbIns007', '或手动输入字段路径');
         manual.value = String(get(ctx, path) || '');
         manual.addEventListener('change', function () { commit(ctx, path, manual.value.trim()); });
         wrap.appendChild(manual);
@@ -182,15 +183,21 @@ function ensureLayoutDefaults(ctx: ControlContext, engine: string): void {
 }
 
 // 图案选项与 Go 侧 patternOptions 保持一致。
-var PATTERN_CHOICES: Array<[string, string]> = [
-    ['', '无'], ['dots', '点阵'], ['grid', '网格'], ['overlay', '细网格'],
-    ['diagonal-stripes', '斜纹'], ['diagonal-lines', '细斜线'],
-    ['vertical-stripes', '竖纹'], ['horizontal-stripes', '横纹'],
-    ['zigzag', '锯齿'], ['checkerboard', '棋盘'], ['triangles', '三角'],
-    ['diamond', '菱形'], ['crosses', '十字'], ['plus', '加号'],
-    ['squares', '方块'], ['circles', '大圆点'], ['polka', '交错波点'],
-    ['ripple', '同心波纹'], ['bricks', '砖块'], ['rain', '雨丝'], ['honeycomb', '蜂窝'],
-];
+function patternChoices(): Array<[string, string]> {
+    return [
+        ['', wbText('wbIns008', '无')], ['dots', wbText('wbIns009', '点阵')],
+        ['grid', wbText('wbIns010', '网格')], ['overlay', wbText('wbIns011', '细网格')],
+        ['diagonal-stripes', wbText('wbIns012', '斜纹')], ['diagonal-lines', wbText('wbIns013', '细斜线')],
+        ['vertical-stripes', wbText('wbIns014', '竖纹')], ['horizontal-stripes', wbText('wbIns015', '横纹')],
+        ['zigzag', wbText('wbIns016', '锯齿')], ['checkerboard', wbText('wbIns017', '棋盘')],
+        ['triangles', wbText('wbIns018', '三角')], ['diamond', wbText('wbIns019', '菱形')],
+        ['crosses', wbText('wbIns020', '十字')], ['plus', wbText('wbIns021', '加号')],
+        ['squares', wbText('wbIns022', '方块')], ['circles', wbText('wbIns023', '大圆点')],
+        ['polka', wbText('wbIns024', '交错波点')], ['ripple', wbText('wbIns025', '同心波纹')],
+        ['bricks', wbText('wbIns026', '砖块')], ['rain', wbText('wbIns027', '雨丝')],
+        ['honeycomb', wbText('wbIns028', '蜂窝')],
+    ];
+}
 
 /** 某端显式写的背景类型（空 = 继承/未设）。 */
 function bgTypeRaw(ctx: ControlContext, device: Device): string {
@@ -248,16 +255,21 @@ function filterBackgroundSchemaFields(panel: Element, type: string): void {
  * 类型相关的 schema 字段（图案颜色/图片定位等）按类型显隐。
  */
 export function containerBackgroundPanel(ctx: ControlContext): void {
-    var group = sectionFor(ctx, 'background', '背景');
+    var group = sectionFor(ctx, 'background', wbText('wbIns029', '背景'));
     var panel = ctx.panel;
     var device = currentDevice(ctx);
     var type = effectiveBgType(ctx, device);
     var holder = document.createElement('div');
     into(ctx, holder, function () {
+        var baseChoices: Array<[string, string]> = [
+            ['gradient', wbText('wbIns030', '渐变')], ['pattern', wbText('wbIns031', '图案')],
+            ['image', wbText('wbIns032', '图片')], ['slides', wbText('wbIns033', '轮播')],
+            ['video', wbText('wbIns034', '视频')],
+        ];
         var choices: Array<[string, string]> = device === 'desktop'
-            ? [['', '无'], ['gradient', '渐变'], ['pattern', '图案'], ['image', '图片'], ['slides', '轮播'], ['video', '视频']]
-            : [['', '继承'], ['none', '无'], ['gradient', '渐变'], ['pattern', '图案'], ['image', '图片'], ['slides', '轮播'], ['video', '视频']];
-        responsiveSegmentField(ctx, '背景类型', 'props.visual.bgType', choices, function () {
+            ? ([['', wbText('wbIns008', '无')]] as [string, string][]).concat(baseChoices)
+            : ([['', wbText('wbIns035', '继承')], ['none', wbText('wbIns008', '无')]] as [string, string][]).concat(baseChoices);
+        responsiveSegmentField(ctx, wbText('wbIns036', '背景类型'), 'props.visual.bgType', choices, function () {
             // 桌面选「渐变」但还没设值时给一套默认渐变，画布不至于仍是空白；
             // 平板/手机留空表示继承桌面，不在这里覆盖成默认色。
             if (device === 'desktop' && effectiveBgType(ctx, device) === 'gradient' &&
@@ -267,16 +279,16 @@ export function containerBackgroundPanel(ctx: ControlContext): void {
             if (ctx.self.syncInspector) ctx.self.syncInspector();
         });
         if (type === 'gradient') {
-            responsiveGradientField(ctx, '背景渐变', 'props.visual.bgGradient');
+            responsiveGradientField(ctx, wbText('wbIns037', '背景渐变'), 'props.visual.bgGradient');
         } else if (type === 'pattern') {
-            responsiveSelectField(ctx, '图案背景', 'props.visual.pattern', PATTERN_CHOICES);
+            responsiveSelectField(ctx, wbText('wbIns038', '图案背景'), 'props.visual.pattern', patternChoices());
         } else if (type === 'image') {
-            responsiveMediaField(ctx, '背景图片', 'props.visual.bgImage');
+            responsiveMediaField(ctx, wbText('wbIns039', '背景图片'), 'props.visual.bgImage');
         } else if (type === 'slides') {
-            responsiveMediaListField(ctx, '背景轮播图', 'props.visual.bgSlides');
+            responsiveMediaListField(ctx, wbText('wbIns040', '背景轮播图'), 'props.visual.bgSlides');
         } else if (type === 'video') {
-            rtextControl(ctx, '视频地址', 'props.visual.bgVideo', { key: 'bgVideo', kind: 'rtext' }, 'mp4/webm 直链');
-            responsiveMediaField(ctx, '视频封面', 'props.visual.bgVideoPoster');
+            rtextControl(ctx, wbText('wbIns041', '视频地址'), 'props.visual.bgVideo', { key: 'bgVideo', kind: 'rtext' }, wbText('wbIns042', 'mp4/webm 直链'));
+            responsiveMediaField(ctx, wbText('wbIns043', '视频封面'), 'props.visual.bgVideoPoster');
         }
     });
     // 插到背景分组顶部（summary 之后），现有字段保持在下。
@@ -288,36 +300,36 @@ export function containerBackgroundPanel(ctx: ControlContext): void {
 
 // container 布局面板（嵌套结构未走 ct 声明，字段路径与编译端手写对齐）。
 export function containerLayout(ctx: ControlContext): void {
-    field(ctx, '排版方式', 'props.layout.engine', 'segment', [['flex', 'Flex'], ['grid', 'Grid']], function (c: ControlContext, value: unknown) {
+    field(ctx, wbText('wbIns044', '排版方式'), 'props.layout.engine', 'segment', [['flex', 'Flex'], ['grid', 'Grid']], function (c: ControlContext, value: unknown) {
         ensureLayoutDefaults(c, String(value || ''));
         c.self.syncInspector();
     });
     if (get(ctx, 'props.layout.engine') === 'grid') {
-        heading(ctx, '网格布局');
-        responsiveSelectField(ctx, '列宽比例预设', 'props.layout.grid.preset', [
-            ['', '等宽列数（按下方列数）'],
-            ['1.5-1', '左宽右窄 (1.5 : 1)'],
-            ['1-1.5', '左窄右宽 (1 : 1.5)'],
-            ['2-1', '主次分栏 (2 : 1)'],
-            ['1-2', '次主分栏 (1 : 2)'],
-            ['1-2-1', '三栏中主 (1 : 2 : 1)'],
-            ['sidebar-left', '左侧定宽栏 260px + 自适应'],
-            ['sidebar-right', '自适应 + 右侧定宽栏 280px'],
-            ['header-3col', '顶栏三段 (左中右自适应)'],
-            ['auto-fit', '自适应流式卡片网格'],
+        heading(ctx, wbText('wbIns045', '网格布局'));
+        responsiveSelectField(ctx, wbText('wbIns331', '列宽比例预设'), 'props.layout.grid.preset', [
+            ['', wbText('wbIns046', '等宽列数（按下方列数）')],
+            ['1.5-1', wbText('wbIns047', '左宽右窄 (1.5 : 1)')],
+            ['1-1.5', wbText('wbIns048', '左窄右宽 (1 : 1.5)')],
+            ['2-1', wbText('wbIns049', '主次分栏 (2 : 1)')],
+            ['1-2', wbText('wbIns050', '次主分栏 (1 : 2)')],
+            ['1-2-1', wbText('wbIns051', '三栏中主 (1 : 2 : 1)')],
+            ['sidebar-left', wbText('wbIns052', '左侧定宽栏 260px + 自适应')],
+            ['sidebar-right', wbText('wbIns053', '自适应 + 右侧定宽栏 280px')],
+            ['header-3col', wbText('wbIns054', '顶栏三段 (左中右自适应)')],
+            ['auto-fit', wbText('wbIns055', '自适应流式卡片网格')],
         ]);
-        responsiveNumberField(ctx, '列数', 'props.layout.grid.columns', { min: 1, max: 12, step: 1 });
-        responsiveSegmentField(ctx, '垂直对齐', 'props.layout.grid.align', [['stretch', '拉伸'], ['center', '居中'], ['flex-start', '顶部'], ['flex-end', '底部']]);
-        responsiveSegmentField(ctx, '水平对齐', 'props.layout.grid.justify', [['stretch', '拉伸'], ['start', '居左'], ['center', '居中'], ['end', '居右']]);
-        responsiveSizeControl(ctx, '列间距', 'props.layout.grid.columnGap', { key: 'columnGap', kind: 'rsize' });
-        responsiveSizeControl(ctx, '行间距', 'props.layout.grid.rowGap', { key: 'rowGap', kind: 'rsize' });
+        responsiveNumberField(ctx, wbText('wbIns056', '列数'), 'props.layout.grid.columns', { min: 1, max: 12, step: 1 });
+        responsiveSegmentField(ctx, wbText('wbIns057', '垂直对齐'), 'props.layout.grid.align', [['stretch', wbText('wbIns058', '拉伸')], ['center', wbText('wbIns059', '居中')], ['flex-start', wbText('wbIns060', '顶部')], ['flex-end', wbText('wbIns061', '底部')]]);
+        responsiveSegmentField(ctx, wbText('wbIns062', '水平对齐'), 'props.layout.grid.justify', [['stretch', wbText('wbIns058', '拉伸')], ['start', wbText('wbIns063', '居左')], ['center', wbText('wbIns059', '居中')], ['end', wbText('wbIns064', '居右')]]);
+        responsiveSizeControl(ctx, wbText('wbIns065', '列间距'), 'props.layout.grid.columnGap', { key: 'columnGap', kind: 'rsize' });
+        responsiveSizeControl(ctx, wbText('wbIns066', '行间距'), 'props.layout.grid.rowGap', { key: 'rowGap', kind: 'rsize' });
     } else {
-        heading(ctx, 'Flex 布局');
-        responsiveSegmentField(ctx, '排列方向', 'props.layout.flex.direction', [['column', '纵向'], ['row', '横向']]);
-        responsiveSegmentField(ctx, '主轴分布', 'props.layout.flex.justify', [['flex-start', '起始'], ['center', '居中'], ['flex-end', '末端'], ['space-between', '两端'], ['space-around', '环绕'], ['space-evenly', '均分']]);
-        responsiveSegmentField(ctx, '交叉对齐', 'props.layout.flex.align', [['stretch', '拉伸'], ['center', '居中'], ['flex-start', '起始'], ['flex-end', '末端']]);
-        responsiveSegmentField(ctx, '换行', 'props.layout.flex.wrap', [['wrap', '换行'], ['nowrap', '不换行']]);
-        responsiveSizeControl(ctx, '组件间距', 'props.layout.flex.gap', { key: 'gap', kind: 'rsize' });
+        heading(ctx, wbText('wbIns067', 'Flex 布局'));
+        responsiveSegmentField(ctx, wbText('wbIns068', '排列方向'), 'props.layout.flex.direction', [['column', wbText('wbIns069', '纵向')], ['row', wbText('wbIns070', '横向')]]);
+        responsiveSegmentField(ctx, wbText('wbIns071', '主轴分布'), 'props.layout.flex.justify', [['flex-start', wbText('wbIns072', '起始')], ['center', wbText('wbIns059', '居中')], ['flex-end', wbText('wbIns073', '末端')], ['space-between', wbText('wbIns074', '两端')], ['space-around', wbText('wbIns075', '环绕')], ['space-evenly', wbText('wbIns076', '均分')]]);
+        responsiveSegmentField(ctx, wbText('wbIns077', '交叉对齐'), 'props.layout.flex.align', [['stretch', wbText('wbIns058', '拉伸')], ['center', wbText('wbIns059', '居中')], ['flex-start', wbText('wbIns072', '起始')], ['flex-end', wbText('wbIns073', '末端')]]);
+        responsiveSegmentField(ctx, wbText('wbIns078', '换行'), 'props.layout.flex.wrap', [['wrap', wbText('wbIns078', '换行')], ['nowrap', wbText('wbIns079', '不换行')]]);
+        responsiveSizeControl(ctx, wbText('wbIns080', '组件间距'), 'props.layout.flex.gap', { key: 'gap', kind: 'rsize' });
     }
 }
 // container 视觉面板。
@@ -325,8 +337,8 @@ export function containerLayout(ctx: ControlContext): void {
 
 // slider 轮播面板：每屏显示数（三端）+ 开关组。
 export function sliderPanel(ctx: ControlContext): void {
-    heading(ctx, '每屏显示数');
-    [['desktop', '桌面'], ['tablet', '平板'], ['mobile', '手机']].forEach(function (d) {
+    heading(ctx, wbText('wbIns081', '每屏显示数'));
+    [['desktop', wbText('wbIns082', '桌面')], ['tablet', wbText('wbIns083', '平板')], ['mobile', wbText('wbIns084', '手机')]].forEach(function (d) {
         var seg = document.createElement('div'); seg.className = 'wb-field wb-field-seg';
         var cap = document.createElement('label'); cap.textContent = d[1]; seg.appendChild(cap);
         var inner = document.createElement('div'); inner.className = 'wb-seg';
@@ -387,11 +399,11 @@ function slideListPanel(ctx: ControlContext, group: Element, host: ComponentNode
     wrap.className = 'wb-field wb-slide-list';
 
     var head = document.createElement('div'); head.className = 'wb-slide-list-head';
-    var title = document.createElement('span'); title.className = 'wb-slide-list-title'; title.textContent = '轮播屏';
-    var count = document.createElement('span'); count.className = 'wb-slide-list-count'; count.textContent = slides.length + ' 屏';
+    var title = document.createElement('span'); title.className = 'wb-slide-list-title'; title.textContent = wbText('wbIns085', '轮播屏');
+    var count = document.createElement('span'); count.className = 'wb-slide-list-count'; count.textContent = wbFormat(wbText('wbIns086', '{count} 屏'), { count: slides.length });
     var add = document.createElement('button'); add.type = 'button';
     add.className = 'wb-btn wb-btn-secondary wb-btn-sm wb-slide-list-add';
-    add.textContent = '＋ 加一屏';
+    add.textContent = wbText('wbIns087', '＋ 加一屏');
     head.append(title, count, add);
 
     var list = document.createElement('div'); list.className = 'wb-slide-list-items';
@@ -404,8 +416,8 @@ function slideListPanel(ctx: ControlContext, group: Element, host: ComponentNode
         pick.className = 'wb-slide-list-pick' + (row.empty ? ' is-empty' : '') + (isCurrent ? ' is-current' : '');
         pick.setAttribute('aria-current', isCurrent ? 'true' : 'false');
         pick.title = row.empty
-            ? '第 ' + row.index + ' 屏是空的：选中后往里加组件'
-            : '在画布选中第 ' + row.index + ' 屏';
+            ? wbFormat(wbText('wbIns088', '第 {index} 屏是空的：选中后往里加组件'), { index: row.index })
+            : wbFormat(wbText('wbIns089', '在画布选中第 {index} 屏'), { index: row.index });
         var no = document.createElement('span'); no.className = 'wb-slide-list-no'; no.textContent = String(row.index);
         var nm = document.createElement('span'); nm.className = 'wb-slide-list-name'; nm.textContent = row.label;
         pick.append(no, nm);
@@ -413,7 +425,7 @@ function slideListPanel(ctx: ControlContext, group: Element, host: ComponentNode
         if (row.count > 1) {
             var more = document.createElement('span'); more.className = 'wb-slide-list-more';
             more.textContent = '+' + (row.count - 1);
-            more.title = '这一屏还有 ' + (row.count - 1) + ' 个组件';
+            more.title = wbFormat(wbText('wbIns090', '这一屏还有 {count} 个组件'), { count: row.count - 1 });
             pick.appendChild(more);
         }
         pick.addEventListener('click', function () { if (row.targetId) { ctx.self.select(row.targetId); } });
@@ -421,16 +433,16 @@ function slideListPanel(ctx: ControlContext, group: Element, host: ComponentNode
         var acts = document.createElement('div'); acts.className = 'wb-slide-list-acts';
         var dup = document.createElement('button'); dup.type = 'button';
         dup.className = 'wb-icon-btn wb-slide-list-act'; dup.textContent = '⧉';
-        dup.title = '复制第 ' + row.index + ' 屏';
-        dup.setAttribute('aria-label', '复制第 ' + row.index + ' 屏');
+        dup.title = wbFormat(wbText('wbIns091', '复制第 {index} 屏'), { index: row.index });
+        dup.setAttribute('aria-label', wbFormat(wbText('wbIns091', '复制第 {index} 屏'), { index: row.index }));
         dup.addEventListener('click', function () {
             var live = liveSlide(ctx, host.id, row.index);
             if (live) { duplicateSlide(ctx, host, live); }
         });
         var del = document.createElement('button'); del.type = 'button';
         del.className = 'wb-icon-btn wb-slide-list-act'; del.textContent = '✕';
-        del.title = '删除第 ' + row.index + ' 屏';
-        del.setAttribute('aria-label', '删除第 ' + row.index + ' 屏');
+        del.title = wbFormat(wbText('wbIns092', '删除第 {index} 屏'), { index: row.index });
+        del.setAttribute('aria-label', wbFormat(wbText('wbIns092', '删除第 {index} 屏'), { index: row.index }));
         del.addEventListener('click', function () {
             var live = liveSlide(ctx, host.id, row.index);
             if (live) { removeSlide(ctx, host, live); }
@@ -441,7 +453,7 @@ function slideListPanel(ctx: ControlContext, group: Element, host: ComponentNode
     });
     if (!slides.length) {
         var blank = document.createElement('p'); blank.className = 'wb-slide-list-blank';
-        blank.textContent = '还没有屏：点「＋ 加一屏」开始，或从组件库拖一个组件进轮播。';
+        blank.textContent = wbText('wbIns093', '还没有屏：点「＋ 加一屏」开始，或从组件库拖一个组件进轮播。');
         list.appendChild(blank);
     }
     wrap.append(head, list);
@@ -487,7 +499,7 @@ function addSlide(ctx: ControlContext, host: ComponentNode): void {
     // 选中新屏本身：面板不跳走（屏列表对 slider 的任意子孙都显示），
     // 配合桥接的 revealSelected 还能把这屏滚进视口 —— 加完就能直接往里拖。
     self.selectedId = node.id;
-    afterSlidesChanged(ctx, '已新增第 ' + (at + 1) + ' 屏：点这一行进入后往里拖组件');
+    afterSlidesChanged(ctx, wbFormat(wbText('wbIns094', '已新增第 {index} 屏：点这一行进入后往里拖组件'), { index: at + 1 }));
 }
 
 /** duplicateSlide 复制一屏，插在原屏之后（与画布右键「复制」同一套深拷贝 + 重写 id）。 */
@@ -501,7 +513,7 @@ function duplicateSlide(ctx: ControlContext, host: ComponentNode, slide: Compone
     var copy = self.deepCopyStripMeta(slide);
     self.prepareInsertedNodes([copy]);
     siblings.splice(duplicateInsertIndex(index), 0, copy);
-    afterSlidesChanged(ctx, '已复制第 ' + (index + 1) + ' 屏');
+    afterSlidesChanged(ctx, wbFormat(wbText('wbIns095', '已复制第 {index} 屏'), { index: index + 1 }));
 }
 
 /** removeSlide 删除一屏；删到 0 屏是合法形状（轮播自己走空态）。 */
@@ -516,20 +528,24 @@ function removeSlide(ctx: ControlContext, host: ComponentNode, slide: ComponentN
     var selectedInside = !!self.selectedId && self.containsNode(slide, self.selectedId);
     self.removeById(slide.id);
     if (selectedInside || self.selectedId === slide.id) { self.selectedId = host.id; }
-    afterSlidesChanged(ctx, '已删除第 ' + (index + 1) + ' 屏');
+    afterSlidesChanged(ctx, wbFormat(wbText('wbIns096', '已删除第 {index} 屏'), { index: index + 1 }));
 }
 
-var ENTRANCE_OPTIONS: [string, string][] = [
-    ['fade-in', '淡入'], ['fade-in-up', '淡入·上'], ['fade-in-down', '淡入·下'],
-    ['fade-in-left', '淡入·右移'], ['fade-in-right', '淡入·左移'],
-    ['zoom-in', '缩放进入'], ['zoom-in-out', '缩放退出'],
-    ['slide-in-up', '上滑'], ['slide-in-down', '下滑'],
-    ['slide-in-left', '右滑'], ['slide-in-right', '左滑'],
-    ['flip-in-x', '翻转 X'], ['flip-in-y', '翻转 Y'],
-    ['blur-in', '模糊入场'], ['bounce-in', '弹跳入场'], ['rotate-in', '旋转入场'],
-    ['mask-in', '遮罩揭示'], ['pop-in', '弹性弹入'],
-    ['anticipate-in', '预备动作'], ['glitch-in', '故障干扰']
-];
+function entranceOptions(): [string, string][] {
+    return [
+        ['fade-in', wbText('wbIns097', '淡入')], ['fade-in-up', wbText('wbIns098', '淡入·上')],
+        ['fade-in-down', wbText('wbIns099', '淡入·下')],
+        ['fade-in-left', wbText('wbIns100', '淡入·右移')], ['fade-in-right', wbText('wbIns101', '淡入·左移')],
+        ['zoom-in', wbText('wbIns102', '缩放进入')], ['zoom-in-out', wbText('wbIns103', '缩放退出')],
+        ['slide-in-up', wbText('wbIns104', '上滑')], ['slide-in-down', wbText('wbIns105', '下滑')],
+        ['slide-in-left', wbText('wbIns106', '右滑')], ['slide-in-right', wbText('wbIns107', '左滑')],
+        ['flip-in-x', wbText('wbIns108', '翻转 X')], ['flip-in-y', wbText('wbIns109', '翻转 Y')],
+        ['blur-in', wbText('wbIns110', '模糊入场')], ['bounce-in', wbText('wbIns111', '弹跳入场')],
+        ['rotate-in', wbText('wbIns112', '旋转入场')],
+        ['mask-in', wbText('wbIns113', '遮罩揭示')], ['pop-in', wbText('wbIns114', '弹性弹入')],
+        ['anticipate-in', wbText('wbIns115', '预备动作')], ['glitch-in', wbText('wbIns116', '故障干扰')]
+    ];
+}
 
 function themeSettingsObj(): Record<string, Record<string, unknown>> {
     var raw = meta && meta.themeSettings;
@@ -538,10 +554,11 @@ function themeSettingsObj(): Record<string, Record<string, unknown>> {
 }
 
 function entranceLabelOf(code: string): string {
-    for (var i = 0; i < ENTRANCE_OPTIONS.length; i++) {
-        if (ENTRANCE_OPTIONS[i][0] === code) return ENTRANCE_OPTIONS[i][1];
+    var options = entranceOptions();
+    for (var i = 0; i < options.length; i++) {
+        if (options[i][0] === code) return options[i][1];
     }
-    return code || '淡入·上';
+    return code || wbText('wbIns098', '淡入·上');
 }
 
 /**
@@ -554,7 +571,8 @@ export function hydrateThemeInheritOptions(panel: Element | null): void {
     var motion = ts.motion || {};
     var images = ts.images || {};
     var revealOn = !!motion.scrollRevealDefault;
-    var lazyVal = String(images.lazyLoad || 'on') === 'off' ? '关闭懒加载' : '开启懒加载';
+    var lazyVal = String(images.lazyLoad || 'on') === 'off'
+        ? wbText('wbIns117', '关闭懒加载') : wbText('wbIns118', '开启懒加载');
     var primary = themePrimary();
     var selects = panel.querySelectorAll('select');
     Array.prototype.forEach.call(selects, function (sel: HTMLSelectElement) {
@@ -563,11 +581,11 @@ export function hydrateThemeInheritOptions(panel: Element | null): void {
         var text = (opt.textContent || '').trim();
         var path = sel.getAttribute('data-wb-path') || sel.getAttribute('name') || '';
         if (text.indexOf('默认（继承主题）') === 0 || /(^|\.)loading$/.test(path)) {
-            opt.textContent = '跟随主题（当前：' + lazyVal + '）';
+            opt.textContent = wbFormat(wbText('wbIns119', '跟随主题（当前：{value}）'), { value: lazyVal });
         } else if (text.indexOf('跟随主题主色') === 0 || /(^|\.)palette$/.test(path)) {
-            opt.textContent = '跟随主题主色（当前：' + primary + '）';
+            opt.textContent = wbFormat(wbText('wbIns120', '跟随主题主色（当前：{value}）'), { value: primary });
         } else if (/(^|\.)reveal$/.test(path)) {
-            opt.textContent = '跟随主题（当前：' + (revealOn ? '开启' : '关闭') + '）';
+            opt.textContent = wbFormat(wbText('wbIns119', '跟随主题（当前：{value}）'), { value: revealOn ? wbText('wbIns121', '开启') : wbText('wbIns122', '关闭') });
         }
     });
 }
@@ -582,51 +600,55 @@ export function interactionPanel(ctx: ControlContext): void {
     var motion = ts.motion || {};
     var revealOn = !!motion.scrollRevealDefault;
     var defaultEnt = entranceLabelOf(String(motion.defaultEntrance || 'fade-in-up'));
-    var entranceFollow = revealOn ? ('跟随主题（当前：' + defaultEnt + '）') : '跟随主题（当前：无）';
-    var revealFollow = revealOn ? '跟随主题（当前：滚动到视口时）' : '跟随主题（当前：加载即播）';
-    field(ctx, '入场动画', IA + '.entrance', 'select', ([['', entranceFollow]] as [string, string][]).concat(ENTRANCE_OPTIONS));
-    field(ctx, '时长', IA + '.entranceDuration', 'select', [
-        ['', '标准 0.6s'], ['fast', '快 0.3s'], ['slow', '慢 1s']
+    var entranceFollow = revealOn
+        ? wbFormat(wbText('wbIns119', '跟随主题（当前：{value}）'), { value: defaultEnt })
+        : wbFormat(wbText('wbIns119', '跟随主题（当前：{value}）'), { value: wbText('wbIns008', '无') });
+    var revealFollow = wbFormat(wbText('wbIns119', '跟随主题（当前：{value}）'), {
+        value: revealOn ? wbText('wbIns130', '滚动到视口时') : wbText('wbIns131', '加载即播')
+    });
+    field(ctx, wbText('wbIns123', '入场动画'), IA + '.entrance', 'select', ([['', entranceFollow]] as [string, string][]).concat(entranceOptions()));
+    field(ctx, wbText('wbIns124', '时长'), IA + '.entranceDuration', 'select', [
+        ['', wbText('wbIns125', '标准 0.6s')], ['fast', wbText('wbIns126', '快 0.3s')], ['slow', wbText('wbIns127', '慢 1s')]
     ]);
-    field(ctx, '延迟(s)', IA + '.entranceDelay', 'number');
-    field(ctx, '滚动触发', IA + '.scrollReveal', 'select', [
-        ['', revealFollow], ['reveal', '滚动到视口时']
+    field(ctx, wbText('wbIns128', '延迟(s)'), IA + '.entranceDelay', 'number');
+    field(ctx, wbText('wbIns129', '滚动触发'), IA + '.scrollReveal', 'select', [
+        ['', revealFollow], ['reveal', wbText('wbIns130', '滚动到视口时')]
     ]);
     // 滚动叙事：随滚动进度连续的形态变化，与上面「进入视口才播放」的触发是两件事。
-    field(ctx, '滚动叙事', IA + '.scrollStory', 'select', [
-        ['', '无'], ['zoom', '随滚动缩放'], ['rise', '随滚动上浮'],
-        ['fade', '随滚动淡入'], ['parallax', '随滚动视差'], ['curtain', '随滚动扫开']
+    field(ctx, wbText('wbIns132', '滚动叙事'), IA + '.scrollStory', 'select', [
+        ['', wbText('wbIns008', '无')], ['zoom', wbText('wbIns133', '随滚动缩放')], ['rise', wbText('wbIns134', '随滚动上浮')],
+        ['fade', wbText('wbIns135', '随滚动淡入')], ['parallax', wbText('wbIns136', '随滚动视差')], ['curtain', wbText('wbIns137', '随滚动扫开')]
     ]);
-    field(ctx, '悬浮效果', IA + '.hoverEffect', 'select', [
-        ['', '无'], ['lift', '上浮'], ['scale', '放大'], ['glow', '发光'],
-        ['shadow', '阴影加深'], ['underline', '下划线生长'], ['shine', '扫光'],
-        ['wipe-up', '向上擦除填充'],
-        ['sink', '下沉'], ['grow', '放大加强'], ['border-glow', '边框发光'],
-        ['text-glow', '文字发光'], ['skew', '倾斜'],
-        ['img-zoom', '图片放大'], ['img-zoom-out', '图片缩小回位'],
-        ['img-gray', '图片去灰'], ['img-blur', '图片去模糊'],
-        ['img-bright', '图片提亮'], ['img-sepia', '图片去旧色'],
-        ['img-rotate', '图片轻旋'], ['img-flip', '图片翻转'], ['img-hue', '图片色相流动'],
-        ['tilt', '3D 倾斜']
+    field(ctx, wbText('wbIns138', '悬浮效果'), IA + '.hoverEffect', 'select', [
+        ['', wbText('wbIns008', '无')], ['lift', wbText('wbIns139', '上浮')], ['scale', wbText('wbIns140', '放大')], ['glow', wbText('wbIns141', '发光')],
+        ['shadow', wbText('wbIns142', '阴影加深')], ['underline', wbText('wbIns143', '下划线生长')], ['shine', wbText('wbIns144', '扫光')],
+        ['wipe-up', wbText('wbIns145', '向上擦除填充')],
+        ['sink', wbText('wbIns146', '下沉')], ['grow', wbText('wbIns147', '放大加强')], ['border-glow', wbText('wbIns148', '边框发光')],
+        ['text-glow', wbText('wbIns149', '文字发光')], ['skew', wbText('wbIns150', '倾斜')],
+        ['img-zoom', wbText('wbIns151', '图片放大')], ['img-zoom-out', wbText('wbIns152', '图片缩小回位')],
+        ['img-gray', wbText('wbIns153', '图片去灰')], ['img-blur', wbText('wbIns154', '图片去模糊')],
+        ['img-bright', wbText('wbIns155', '图片提亮')], ['img-sepia', wbText('wbIns156', '图片去旧色')],
+        ['img-rotate', wbText('wbIns157', '图片轻旋')], ['img-flip', wbText('wbIns158', '图片翻转')], ['img-hue', wbText('wbIns159', '图片色相流动')],
+        ['tilt', wbText('wbIns160', '3D 倾斜')]
     ]);
-    field(ctx, '循环动画', IA + '.loopEffect', 'select', [
-        ['', '无'], ['pulse', '脉冲'], ['float', '漂浮'], ['drift', '漂移'],
-        ['shake', '抖动'], ['jello', '果冻晃'], ['heartbeat', '心跳'],
-        ['blob', '形变'], ['flash', '闪烁'], ['rubber-band', '橡皮筋'],
-        ['swing', '摆动'], ['tada', '庆祝摆'], ['wobble', '摇摆'],
-        ['head-shake', '摇头'], ['bounce', '弹跳'], ['glow', '呼吸发光'], ['spin', '旋转'],
-        ['neon', '霓虹闪烁'], ['squash', '挤压回弹']
+    field(ctx, wbText('wbIns161', '循环动画'), IA + '.loopEffect', 'select', [
+        ['', wbText('wbIns008', '无')], ['pulse', wbText('wbIns162', '脉冲')], ['float', wbText('wbIns163', '漂浮')], ['drift', wbText('wbIns164', '漂移')],
+        ['shake', wbText('wbIns165', '抖动')], ['jello', wbText('wbIns166', '果冻晃')], ['heartbeat', wbText('wbIns167', '心跳')],
+        ['blob', wbText('wbIns168', '形变')], ['flash', wbText('wbIns169', '闪烁')], ['rubber-band', wbText('wbIns170', '橡皮筋')],
+        ['swing', wbText('wbIns171', '摆动')], ['tada', wbText('wbIns172', '庆祝摆')], ['wobble', wbText('wbIns173', '摇摆')],
+        ['head-shake', wbText('wbIns174', '摇头')], ['bounce', wbText('wbIns175', '弹跳')], ['glow', wbText('wbIns176', '呼吸发光')], ['spin', wbText('wbIns177', '旋转')],
+        ['neon', wbText('wbIns178', '霓虹闪烁')], ['squash', wbText('wbIns179', '挤压回弹')]
     ]);
-    field(ctx, '按压反馈', IA + '.activeEffect', 'select', [
-        ['', '无'], ['press', '按下缩小'], ['sink', '按下下沉'],
-        ['pop', '按下放大'], ['glow', '按下发光'], ['ring', '按下光环']
+    field(ctx, wbText('wbIns180', '按压反馈'), IA + '.activeEffect', 'select', [
+        ['', wbText('wbIns008', '无')], ['press', wbText('wbIns181', '按下缩小')], ['sink', wbText('wbIns182', '按下下沉')],
+        ['pop', wbText('wbIns183', '按下放大')], ['glow', wbText('wbIns184', '按下发光')], ['ring', wbText('wbIns185', '按下光环')]
     ]);
-    checkbox(ctx, '滚动吸顶（Sticky）', IA + '.sticky', function () { ctx.self.syncInspector(); });
+    checkbox(ctx, wbText('wbIns186', '滚动吸顶（Sticky）'), IA + '.sticky', function () { ctx.self.syncInspector(); });
     if (get(ctx, IA + '.sticky')) {
-        field(ctx, '吸顶偏移', IA + '.stickyTop', 'input', null, null, { placeholder: '如 96px（需大于吸顶页眉高度）' });
+        field(ctx, wbText('wbIns187', '吸顶偏移'), IA + '.stickyTop', 'input', null, null, { placeholder: wbText('wbIns188', '如 96px（需大于吸顶页眉高度）') });
     }
     if (ctx.node.type === 'core.container') {
-        field(ctx, '光标提示词', IA + '.cursorText', 'input', null, null, { maxLen: 20, placeholder: '如 Play / View / Drag' });
+        field(ctx, wbText('wbIns189', '光标提示词'), IA + '.cursorText', 'input', null, null, { maxLen: 20, placeholder: wbText('wbIns190', '如 Play / View / Drag') });
     }
     renderStickyGuard(ctx);
 }
@@ -653,10 +675,10 @@ export function fillInspectorSlots(ctx: ControlContext): void {
         try {
             if (/(^|\.)radiusTL$/.test(key)) {
                 cornersControl(ctx, label, ctl, 'props.' + key.replace(/TL$/, ''),
-                    [['TL', '左上'], ['TR', '右上'], ['BR', '右下'], ['BL', '左下']]);
+                    [['TL', wbText('wbIns191', '左上')], ['TR', wbText('wbIns192', '右上')], ['BR', wbText('wbIns193', '右下')], ['BL', wbText('wbIns194', '左下')]]);
             } else if (/(^|\.)radius\.desktop\.topLeft$/.test(key)) {
                 cornersControl(ctx, label, ctl, 'props.' + key.replace(/desktop\.topLeft$/, ''),
-                    [['topLeft', '左上'], ['topRight', '右上'], ['bottomRight', '右下'], ['bottomLeft', '左下']], true);
+                    [['topLeft', wbText('wbIns191', '左上')], ['topRight', wbText('wbIns192', '右上')], ['bottomRight', wbText('wbIns193', '右下')], ['bottomLeft', wbText('wbIns194', '左下')]], true);
             } else if (ctl.kind === 'color') {
                 colorControl(ctx, label, path, ctl);
             } else if (ctl.kind === 'spacing' || ctl.kind === 'margin') {
@@ -821,22 +843,22 @@ export function renderInspectorExtras(ctx: ControlContext): void {
     if (ctx.self.tab === 'style') {
         if (ctx.node.type === 'core.container') containerBackgroundPanel(ctx);
         if (ctx.node.type === 'core.heading' || ctx.node.type === 'core.text') {
-            into(ctx, sectionFor(ctx, 'style', '基础'), function () { typographyPanel(ctx, 'props.typography'); });
+            into(ctx, sectionFor(ctx, 'style', wbText('wbIns195', '基础')), function () { typographyPanel(ctx, 'props.typography'); });
         }
     } else if (ctx.self.tab === 'motion') {
-        into(ctx, sectionFor(ctx, 'motion', '动效与交互'), interactionPanel);
+        into(ctx, sectionFor(ctx, 'motion', wbText('wbIns196', '动效与交互')), interactionPanel);
     } else if (ctx.self.tab === 'layout') {
         if (ctx.node.type === 'core.container') {
-            var group = sectionFor(ctx, 'layout', '布局');
+            var group = sectionFor(ctx, 'layout', wbText('wbIns197', '布局'));
             var fields = Array.from(group.children).filter(function (child) { return child.tagName !== 'SUMMARY'; });
             into(ctx, group, containerLayout);
             fields.forEach(function (child) { group.appendChild(child); });
         }
         if (isNodeSticky(ctx.node, ctx.self.device || 'desktop')) {
-            into(ctx, sectionFor(ctx, 'layout', '布局'), renderStickyGuard);
+            into(ctx, sectionFor(ctx, 'layout', wbText('wbIns197', '布局')), renderStickyGuard);
         }
     } else if (ctx.self.tab === 'content') {
-        var contentGroup = sectionFor(ctx, 'content', '内容');
+        var contentGroup = sectionFor(ctx, 'content', wbText('wbIns198', '内容'));
         var sliderHost = findSliderHost(ctx);
         // 参数控件不是「内容数据」，不能跟着内容面板一起上移：
         // 每屏显示数属行为参数，留在 schema 字段区。
@@ -858,7 +880,7 @@ export function renderInspectorExtras(ctx: ControlContext): void {
             var extras = getHostExtras() as { inspectorExtras?: (ctx: ControlContext) => void };
             if (extras.inspectorExtras) extras.inspectorExtras(ctx);
             if (ctx.node.type === 'core.gallery' || ctx.node.type === 'core.arcgallery') {
-                heading(ctx, '图片列表');
+                heading(ctx, wbText('wbIns199', '图片列表'));
                 galleryItemsPanel(ctx, 'props.items');
             }
             // 两个轮播的 Items 是数组、后端 parseControls 不展开切片，schema 里没有这个
@@ -871,7 +893,7 @@ export function renderInspectorExtras(ctx: ControlContext): void {
         into(ctx, contentGroup, function () {
             if (perViewParams) sliderPanel(ctx);
             if (ctx.node.type === 'core.spacer') {
-                responsiveSizeControl(ctx, '留白高度', 'props.advanced.height', { key: 'height', kind: 'rsize' });
+                responsiveSizeControl(ctx, wbText('wbIns200', '留白高度'), 'props.advanced.height', { key: 'height', kind: 'rsize' });
             }
         });
         // 轮播屏列表压在所有内容面板之上（紧跟「元素名称」）：作者打开轮播或其中一屏，
@@ -885,10 +907,10 @@ export function renderInspectorExtras(ctx: ControlContext): void {
     var nameWrap = document.createElement('div');
     nameWrap.className = 'wb-field';
     var nameLabel = document.createElement('label');
-    nameLabel.textContent = '元素名称';
+    nameLabel.textContent = wbText('wbIns201', '元素名称');
     var nameInput = document.createElement('input');
     nameInput.value = ctx.node.name || '';
-    nameInput.setAttribute('aria-label', '元素名称');
+    nameInput.setAttribute('aria-label', wbText('wbIns201', '元素名称'));
     nameInput.addEventListener('change', function () { commit(ctx, 'name', nameInput.value); ctx.self.showEditPanel(); });
     nameWrap.append(nameLabel, nameInput);
     ctx.panel.prepend(nameWrap);
@@ -897,13 +919,13 @@ export function renderInspectorExtras(ctx: ControlContext): void {
     // 锁定后仍可从面板解锁；会改动这个节点的动作禁用，只读与解锁保持可点。
     var locked = !!ctx.node.locked;
     var actionPairs: Array<[string, () => void, boolean?]> = [
-        ['创建副本', ctx.self.duplicate.bind(ctx.self)],
-        ['复制样式', ctx.self.copyStyle.bind(ctx.self)],
-        ['粘贴样式', ctx.self.pasteStyle.bind(ctx.self)],
+        [wbText('wbIns202', '创建副本'), ctx.self.duplicate.bind(ctx.self)],
+        [wbText('wbIns203', '复制样式'), ctx.self.copyStyle.bind(ctx.self)],
+        [wbText('wbIns204', '粘贴样式'), ctx.self.pasteStyle.bind(ctx.self)],
         // 隐藏也在编辑期生效，锁定后允许切换（与解锁同属「标记」而非「内容」）。
-        [ctx.node.hidden ? '显示元素' : '隐藏元素', function () { ctx.self.toggleHidden(ctx.node.id); ctx.self.syncInspector(); }],
-        [locked ? '解锁元素' : '锁定元素', function () { ctx.self.toggleLocked(ctx.node.id); ctx.self.syncInspector(); }],
-        ['删除元素', ctx.self.deleteSelected.bind(ctx.self), locked],
+        [ctx.node.hidden ? wbText('wbIns205', '显示元素') : wbText('wbIns206', '隐藏元素'), function () { ctx.self.toggleHidden(ctx.node.id); ctx.self.syncInspector(); }],
+        [locked ? wbText('wbIns207', '解锁元素') : wbText('wbIns208', '锁定元素'), function () { ctx.self.toggleLocked(ctx.node.id); ctx.self.syncInspector(); }],
+        [wbText('wbIns209', '删除元素'), ctx.self.deleteSelected.bind(ctx.self), locked],
     ];
     actionPairs.forEach(function (pair) {
         var button = document.createElement('button');
@@ -911,7 +933,7 @@ export function renderInspectorExtras(ctx: ControlContext): void {
         button.className = 'wb-btn wb-btn-secondary wb-btn-sm';
         button.textContent = pair[0];
         button.disabled = !!pair[2];
-        if (pair[2]) button.title = '先解锁元素';
+        if (pair[2]) button.title = wbText('wbIns210', '先解锁元素');
         button.addEventListener('click', pair[1]);
         actions.appendChild(button);
     });

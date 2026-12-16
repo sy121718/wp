@@ -1,6 +1,7 @@
 // 检查器的原生字段和复杂字段都使用公共 UI Kit 下拉。
 // 本模块只把字段路径转成通用状态键，并将初始化错误交给面板显示。
 import { wbFieldHints } from '../../core.js';
+import { wbText } from '../../i18n.js';
 import type { ControlContext } from './base.ts';
 import { refreshConditionalFields } from './condition.js';
 
@@ -8,13 +9,13 @@ export function upgradeNativeSelects(ctx: ControlContext): void {
     var panel = ctx.panel;
     if (!panel) return;
     if (!window.WBUI || typeof window.WBUI.scan !== 'function') {
-        throw new Error('工作台缺少控件基座：请通过 partials/ui_scripts.html 加载');
+        throw new Error(wbText('wbCtl113', '工作台缺少控件基座：请通过 partials/ui_scripts.html 加载'));
     }
     panel.querySelectorAll<HTMLSelectElement>('select[data-wb-path]').forEach(function (sel) {
         sel.dataset.uiKey = sel.dataset.wbPath;
     });
     if (window.WBUI.scan(panel).length) {
-        throw new Error('工作台控件初始化失败，详情见 WBUI 错误日志');
+        throw new Error(wbText('wbCtl114', '工作台控件初始化失败，详情见 WBUI 错误日志'));
     }
 }
 

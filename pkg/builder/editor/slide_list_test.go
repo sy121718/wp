@@ -49,6 +49,10 @@ func TestSlideListRowRules(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "slide-list.cjs"), out.Code, 0o600); err != nil {
 		t.Fatalf("写转译产物失败: %v", err)
 	}
+	// 源文件通过 i18n.js 取词；临时目录只验证屏列表行规则，给出回落原文的桩。
+	if err := os.WriteFile(filepath.Join(dir, "i18n.js"), []byte("exports.wbText = function (_k, fallback) { return fallback; };\nexports.wbFormat = function (tpl, args) { return String(tpl).replace(/\\{(\\w+)\\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(args, k) ? String(args[k]) : m; }); };\n"), 0o600); err != nil {
+		t.Fatalf("写 i18n 桩失败: %v", err)
+	}
 	if err := os.WriteFile(filepath.Join(dir, "driver.cjs"), []byte(slideDriverScript), 0o600); err != nil {
 		t.Fatalf("写驱动脚本失败: %v", err)
 	}

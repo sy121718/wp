@@ -1,5 +1,6 @@
 import type { ComponentNode } from '../../contracts.ts';
 import type { ControlContext } from './base.ts';
+import { wbText, wbFormat } from '../../i18n.js';
 
 export interface StickyBlocker {
     node: ComponentNode;
@@ -110,11 +111,11 @@ export function renderStickyGuard(ctx: ControlContext): void {
         warn.setAttribute('data-wb-sticky-warn', '1');
 
         const names = blockers.map(function (b) {
-            return '「' + (b.node.name || '容器') + '」(' + b.overflow + ')';
+            return '「' + (b.node.name || wbText('wbWid298', '容器')) + '」(' + b.overflow + ')';
         }).join('、');
 
         const text = document.createElement('span');
-        text.textContent = '吸顶可能失效：上层容器 ' + names + ' 会阻断吸顶，请改用「裁剪(保留吸顶)」。';
+        text.textContent = wbFormat(wbText('wbWid299', '吸顶可能失效：上层容器 {names} 会阻断吸顶，请改用「裁剪(保留吸顶)」。'), { names: names });
         warn.appendChild(text);
 
         const hasLocked = blockers.some(function (b) { return !!b.node.locked; });
@@ -124,10 +125,10 @@ export function renderStickyGuard(ctx: ControlContext): void {
         btn.type = 'button';
         btn.className = 'wb-btn wb-btn-secondary wb-btn-sm';
         btn.setAttribute('data-wb-fix-sticky-overflow', '1');
-        btn.textContent = '一键改为裁剪（保留吸顶）';
+        btn.textContent = wbText('wbWid300', '一键改为裁剪（保留吸顶）');
         btn.disabled = hasLocked;
         if (hasLocked) {
-            btn.title = '请先解锁上层冲突容器';
+            btn.title = wbText('wbWid301', '请先解锁上层冲突容器');
         }
         btn.addEventListener('click', function () {
             if (hasLocked) return;
@@ -147,6 +148,6 @@ export function renderStickyGuard(ctx: ControlContext): void {
     const help = document.createElement('p');
     help.className = 'wb-field-hint is-help';
     help.setAttribute('data-wb-sticky-help', '1');
-    help.textContent = '提示：吸顶偏移需大于固定页眉高度（如 96px），且父容器交叉轴对齐建议设为「顶部」。';
+    help.textContent = wbText('wbWid302', '提示：吸顶偏移需大于固定页眉高度（如 96px），且父容器交叉轴对齐建议设为「顶部」。');
     ctx.panel.appendChild(help);
 }

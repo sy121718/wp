@@ -1,15 +1,7 @@
-{* admin/contenttemplate/drawers/content_template_assign_form.html — 内容模板可见分配抽屉：表单外壳 + 公共字段片段。 *}
-<form data-drawer-fragment data-write hx-post="/admin/content-templates/assign" hx-target="find [data-write-result]" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-      data-write-close="[data-drawer]" data-write-reload class="form-stack">
-    <p class="form-hint" data-write-status role="status" hidden></p>
-    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+{* admin/contenttemplate/drawers/content_template_assign_form.html — 内容模板可见分配抽屉：drawer_shell + 公共字段片段。 *}
+{{import "../../partials/drawer_shell.html"}}
+{{yield drawerOpen(id="content-template-assign-form", action="/admin/content-templates/assign")}}
     <input type="hidden" name="projectId" value="{{.ProjectID}}">
     <input type="hidden" name="recordId" value="{{.RecordID}}">
-    <div data-write-result role="status"></div>
     {{include "../../partials/assign_fields.html" .}}
-    <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
-        <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("asnSave", "保存分配")}}</button>
-    </div>
-</form>
+{{yield drawerClose(saveLabel=t("asnSave", "保存分配"), cancelLabel=t("uiActionCancel", "取消"), allowed=true)}}

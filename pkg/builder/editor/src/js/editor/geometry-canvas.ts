@@ -13,7 +13,7 @@ import {
   submitGeometryCommit,
   initializeGeometry,
 } from "./geometry-inspector.js";
-import { wbText } from "./i18n.js";
+import { wbText, wbFormat } from "./i18n.js";
 import type { EditorInstance, Device } from "./instance.ts";
 import type { EditorDocument, ComponentNode } from "./contracts.ts";
 import {
@@ -265,7 +265,7 @@ export function installGeometry(
   }
   const overlay = doc.createElement("div");
   overlay.dataset.wbGeometry = "";
-  overlay.setAttribute("aria-label", "组件几何编辑");
+  overlay.setAttribute("aria-label", wbText('wbGeo027', '组件几何编辑'));
   overlay.style.cssText =
     "position:fixed;z-index:30;pointer-events:none;border:1px solid var(--wb-accent,#3b82f6);box-sizing:border-box;display:none;";
   const helperHost = doc.createElement("div");
@@ -282,8 +282,8 @@ export function installGeometry(
   const moveBadge = outer.createElement("button");
   moveBadge.type = "button";
   moveBadge.dataset.wbGeometryMoveBadge = "";
-  moveBadge.setAttribute("aria-label", "拖动移动组件");
-  moveBadge.title = "拖动移动组件";
+  moveBadge.setAttribute("aria-label", wbText('wbGeo028', '拖动移动组件'));
+  moveBadge.title = wbText('wbGeo028', '拖动移动组件');
   moveBadge.innerHTML =
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg>';
   moveBadge.style.cssText =
@@ -331,22 +331,22 @@ export function installGeometry(
     buttonGroup.append(b);
     return b;
   }
-  const move = button("移动", "拖动自由移动；排序使用原拖放入口", () => {});
+  const move = button(wbText('wbGeo029', '移动'), wbText('wbGeo030', '拖动自由移动；排序使用原拖放入口'), () => {});
   move.dataset.wbGeometryMove = "";
   move.style.cursor = "move";
-  const modeButton = button("自由", "切换自由移动或原有排序", () => {
+  const modeButton = button(wbText('wbGeo031', '自由'), wbText('wbGeo032', '切换自由移动或原有排序'), () => {
     cancel();
     mode = !mode;
-    modeButton.textContent = mode ? "自由" : "排序";
+    modeButton.textContent = mode ? wbText('wbGeo031', '自由') : wbText('wbGeo033', '排序');
     refresh();
   });
   let widthUnit: "auto" | "%" | "px" = "auto";
-  const unitButton = button("宽自动", "切换宽度单位，保持当前视觉尺寸", () => {
+  const unitButton = button(wbText('wbGeo034', '宽自动'), wbText('wbGeo035', '切换宽度单位，保持当前视觉尺寸'), () => {
     widthUnit = widthUnit === "auto" ? "%" : widthUnit === "%" ? "px" : "auto";
-    unitButton.textContent = widthUnit === "auto" ? "宽自动" : "宽" + widthUnit;
+    unitButton.textContent = widthUnit === "auto" ? wbText('wbGeo034', '宽自动') : wbFormat(wbText('wbGeo036', '宽{u}'), { u: widthUnit });
   });
   unitButton.dataset.wbGeometryUnit = "";
-  const ratioButton = button("比例", "锁定本次缩放比例；Shift 临时锁定", () => {
+  const ratioButton = button(wbText('wbGeo037', '比例'), wbText('wbGeo038', '锁定本次缩放比例；Shift 临时锁定'), () => {
     ratio = !ratio;
     ratioButton.setAttribute("aria-pressed", String(ratio));
   });
@@ -359,16 +359,16 @@ export function installGeometry(
       if (detail.op === "geometry-mode") {
         cancel();
         mode = !mode;
-        modeButton.textContent = mode ? "自由" : "排序";
+        modeButton.textContent = mode ? wbText('wbGeo031', '自由') : wbText('wbGeo033', '排序');
         self.notice = mode
-          ? "自由移动模式：拖动只调整位置"
-          : "排序模式：拖动组件到目标前后调整结构";
+          ? wbText('wbGeo039', '自由移动模式：拖动只调整位置')
+          : wbText('wbGeo040', '排序模式：拖动组件到目标前后调整结构');
         self.renderUI();
         doc.documentElement.classList.toggle("wb-geometry-sort", !mode);
         refresh();
       } else if (detail.op === "geometry-unit") {
         widthUnit = widthUnit === "auto" ? "%" : widthUnit === "%" ? "px" : "auto";
-        unitButton.textContent = widthUnit === "auto" ? "宽自动" : "宽" + widthUnit;
+        unitButton.textContent = widthUnit === "auto" ? wbText('wbGeo034', '宽自动') : wbFormat(wbText('wbGeo036', '宽{u}'), { u: widthUnit });
       } else if (detail.op === "geometry-ratio") {
         ratio = !ratio;
         ratioButton.setAttribute("aria-pressed", String(ratio));
@@ -432,7 +432,7 @@ export function installGeometry(
         if (curMargin?.right === "auto") {
           changes["props.advanced.margin." + self.device + ".right"] = "";
         }
-        self.notice = "已切换为适应全宽（100%），可撤销。";
+        self.notice = wbText('wbGeo041', '已切换为适应全宽（100%），可撤销。');
         self.renderUI();
         void commitGeometryEdit(self, node, changes);
       } else if (
@@ -481,11 +481,11 @@ export function installGeometry(
         }
         const label =
           detail.op === "align-left"
-            ? "靠左"
+            ? wbText('wbGeo042', '靠左')
             : detail.op === "align-center"
-              ? "水平居中"
-              : "靠右";
-        self.notice = "已" + label + "对齐，可撤销。";
+              ? wbText('wbGeo008', '水平居中')
+              : wbText('wbGeo043', '靠右');
+        self.notice = wbFormat(wbText('wbGeo044', '已{label}对齐，可撤销。'), { label: label });
         self.renderUI();
         void commitGeometryEdit(self, node, changes);
       }
@@ -493,29 +493,29 @@ export function installGeometry(
     { signal },
   );
   group();
-  button("编辑", "编辑组件内容", () => {
+  button(wbText('wbGeo045', '编辑'), wbText('wbGeo046', '编辑组件内容'), () => {
     const el = findElement(self.selectedId);
     if (el) el.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
   });
-  button("样式", "编辑组件样式", () => {
+  button(wbText('wbGeo047', '样式'), wbText('wbGeo048', '编辑组件样式'), () => {
     self.tab = "style";
     self.showEditPanel();
   });
-  button("副本", "创建副本", () => self.duplicate());
-  button("删除", "删除组件", () => self.deleteSelected());
+  button(wbText('wbGeo049', '副本'), wbText('wbGeo050', '创建副本'), () => self.duplicate());
+  button(wbText('wbGeo025', '删除'), wbText('wbGeo051', '删除组件'), () => self.deleteSelected());
   group();
-  button("父级", "选择父容器", () => {
+  button(wbText('wbGeo052', '父级'), wbText('wbGeo053', '选择父容器'), () => {
     const p = self.findParent(self.selectedId);
     if (p) self.select(p.id);
     refresh();
   });
-  button("内部", "选择第一个内部组件", () => {
+  button(wbText('wbGeo054', '内部'), wbText('wbGeo055', '选择第一个内部组件'), () => {
     const n = self.findNode(self.selectedId);
     const child = n?.children?.find((c) => !c.locked);
     if (child) self.select(child.id);
     refresh();
   });
-  button("继承", "清除当前端几何覆盖", () => {
+  button(wbText('wbGeo056', '继承'), wbText('wbGeo057', '清除当前端几何覆盖'), () => {
     cancel();
     const n = self.findNode(self.selectedId);
     if (!n || !editable(self, n)) return;
@@ -566,7 +566,9 @@ export function installGeometry(
     r.style.cssText += "overflow:hidden;";
     r.setAttribute(
       "aria-label",
-      a === "x" ? "水平标尺，拖出水平参考线" : "垂直标尺，拖出垂直参考线",
+      a === "x"
+        ? wbText('wbGeo058', '水平标尺，拖出水平参考线')
+        : wbText('wbGeo059', '垂直标尺，拖出垂直参考线'),
     );
     r.addEventListener(
       "pointerdown",
@@ -619,9 +621,9 @@ export function installGeometry(
       rulerToggle.setAttribute("aria-pressed", String(visible));
       rulerToggle.setAttribute(
         "aria-label",
-        visible ? "隐藏刻度线" : "显示刻度线",
+        visible ? wbText('wbGeo060', '隐藏刻度线') : wbText('wbGeo061', '显示刻度线'),
       );
-      rulerToggle.title = visible ? "隐藏刻度线" : "显示刻度线";
+      rulerToggle.title = visible ? wbText('wbGeo060', '隐藏刻度线') : wbText('wbGeo061', '显示刻度线');
     }
     if (rulerStepWrap)
       rulerStepWrap.hidden = !visible || !!self.immersive;
@@ -991,7 +993,7 @@ export function installGeometry(
       .map((item) => item.id);
     const ast = siblings.map((sibling) => sibling.id);
     if (visuals.join("/") === ast.join("/")) return;
-    self.notice = "视觉顺序与结构顺序不一致，可右键「按视觉整理顺序」";
+    self.notice = wbText('wbGeo062', '视觉顺序与结构顺序不一致，可右键「按视觉整理顺序」');
     self.renderUI();
   }
   function refresh(): void {
@@ -1105,7 +1107,7 @@ export function installGeometry(
     // 黑色工具条已收进右键菜单，不再为它预留画布顶部空间。
     frame.parentElement!.style.marginTop = "";
     bar.dataset.node = n!.id;
-    bar.title = "组件：" + (n!.name || n!.type) + " · " + n!.id;
+    bar.title = wbFormat(wbText('wbGeo063', '组件：{name} · {id}'), { name: n!.name || n!.type, id: n!.id });
     bar.dataset.placement = placement.placement;
     bar.style.top = placement.y + "px";
     bar.style.left = placement.x + "px";

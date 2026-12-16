@@ -127,8 +127,8 @@ func TestBrandPageUsesHTMXHTMLWrites(t *testing.T) {
 	if err != nil {
 		t.Fatalf("读品牌编辑页失败: %v", err)
 	}
-	assertContainsAll(t, string(newForm), []string{`hx-post="/api/product/brand/create"`, "data-write-status"})
-	assertContainsAll(t, string(editForm), []string{`hx-post="/api/product/brand/update"`, "data-write-status"})
+	assertContainsAll(t, string(newForm), []string{`formOpen(`, `action="/api/product/brand/create"`})
+	assertContainsAll(t, string(editForm), []string{`formOpen(`, `action="/api/product/brand/update"`})
 	assertContainsNone(t, html, []string{
 		`action="/admin/product-brands/bulk-delete"`,
 		`action="/admin/product-brands/delete"`,

@@ -131,6 +131,8 @@ function loadModule(tsFile) {
         structuredClone,
         document: { createElement: (tag) => new El(tag), querySelector: () => null },
         window: {},
+        wbText: (_key, fallback) => fallback,
+        wbFormat: (tpl, args) => String(tpl).replace(/\{(\w+)\}/g, (m, k) => Object.prototype.hasOwnProperty.call(args, k) ? String(args[k]) : m),
     });
     vm.runInContext(js, context, { filename: tsFile });
     return context;

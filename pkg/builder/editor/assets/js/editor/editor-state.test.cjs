@@ -33,7 +33,10 @@ function loadCore() {
     // 产物由 esbuild 生成：import 与文末 `export { … };` 块要整体剥掉才能进 vm。
     const source = stripModuleSyntax(fs.readFileSync(__dirname + '/core.js', 'utf8'));
     const document = { getElementById() { return null; }, querySelector() { return null; } };
-    const ctx = vm.createContext({ document, console, JSON, URL, URLSearchParams, window: {}, sessionStorage: { getItem() { return null; } } });
+    const ctx = vm.createContext({ document, console, JSON, URL, URLSearchParams, window: {}, sessionStorage: { getItem() { return null; } },
+        wbText: (_key, fallback) => fallback,
+        wbFormat: (template, args) => String(template).replace(/\{(\w+)\}/g, (m, k) =>
+            Object.prototype.hasOwnProperty.call(args, k) ? String(args[k]) : m) });
     vm.runInContext(source, ctx, { filename: 'core.js' });
     return ctx;
 }

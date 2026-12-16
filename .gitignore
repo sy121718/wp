@@ -254,6 +254,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/editor/assets/js/editor/geometry-snap.js
 /pkg/builder/editor/assets/js/editor/geometry-transaction.js
 /pkg/builder/editor/assets/js/editor/geometry-viewport.js
+/pkg/builder/editor/assets/js/editor/geometry-viewport.js.gz
 /pkg/builder/editor/assets/js/editor/geometry-visibility.js
 /pkg/builder/editor/assets/js/editor/geometry.js
 /pkg/builder/editor/assets/js/editor/history-patch.js
@@ -280,6 +281,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/editor/assets/js/editor/methods/controls/imagecarousel.js
 /pkg/builder/editor/assets/js/editor/methods/controls/imagecarousel.js.gz
 /pkg/builder/editor/assets/js/editor/methods/controls/infoboxcarousel.js
+/pkg/builder/editor/assets/js/editor/methods/controls/infoboxcarousel.js.gz
 /pkg/builder/editor/assets/js/editor/methods/controls/media-field.js
 /pkg/builder/editor/assets/js/editor/methods/controls/media.js
 /pkg/builder/editor/assets/js/editor/methods/controls/media.js.gz

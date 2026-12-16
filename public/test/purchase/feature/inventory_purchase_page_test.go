@@ -283,10 +283,11 @@ func TestPurchasePageMultiDeviceContract(t *testing.T) {
 		}
 	}
 
-	// 写表单按页面分居：列表页仅保留批量取消写表单（1 处 csrf_token）；新建 1、收货 1、生产入库 1、详情动作 5。
+	// 写表单按页面分居：列表页仅保留批量取消写表单（1 处 csrf_token）；新建 1、详情动作 5。
+	// 收货抽屉与生产入库页已迁到公共抽屉/表单壳，csrf_token 由公共部件统一渲染，源码不再手写字面量。
 	for name, want := range map[string]int{
-		"purchases.html": 1, "purchase_new.html": 1, "drawers/purchase_receipt.html": 1,
-		"purchase_production.html": 1, "purchase_detail.html": 5,
+		"purchases.html": 1, "purchase_new.html": 1, "drawers/purchase_receipt.html": 0,
+		"purchase_production.html": 0, "purchase_detail.html": 5,
 	} {
 		raw, rerr := os.ReadFile(purchaseAdminTemplatePath(name))
 		if rerr != nil {
@@ -295,6 +296,16 @@ func TestPurchasePageMultiDeviceContract(t *testing.T) {
 		if got := strings.Count(string(raw), "name=\"csrf_token\""); got != want {
 			t.Fatalf("%s 的 csrf_token 隐藏域数 = %d，期望 %d", name, got, want)
 		}
+	}
+	if raw, rerr := os.ReadFile(purchaseAdminTemplatePath("drawers/purchase_receipt.html")); rerr != nil {
+		t.Fatalf("读收货抽屉模板失败: %v", rerr)
+	} else if !strings.Contains(string(raw), "drawerOpen(") {
+		t.Fatalf("收货抽屉应迁到公共 drawer_shell")
+	}
+	if raw, rerr := os.ReadFile(purchaseAdminTemplatePath("purchase_production.html")); rerr != nil {
+		t.Fatalf("读生产入库模板失败: %v", rerr)
+	} else if !strings.Contains(string(raw), "formOpen(") {
+		t.Fatalf("生产入库页应迁到公共 form_shell")
 	}
 	if got := strings.Count(string(tplRaw), "method=\"get\""); got != 2 {
 		t.Fatalf("工程切换 + 采购单筛选都用 GET，模板里有 %d 处", got)

@@ -123,7 +123,7 @@ export const stateMethods: EditorMethods<
             });
         }
         var label = document.getElementById('wb-device-label');
-        if (label) label.textContent = { desktop: '响应式', tablet: '平板 · 768 px', mobile: '手机 · 375 px' }[d] || '响应式';
+        if (label) label.textContent = { desktop: wbText('wbSys228', '响应式'), tablet: wbText('wbSys229', '平板 · 768 px'), mobile: wbText('wbSys230', '手机 · 375 px') }[d] || wbText('wbSys228', '响应式');
         // 顶栏切换设备时检查器就地重渲染，响应式控件按新端重读值。
         // 初始化阶段还没有选中节点，必须不触发（否则空面板也会去拉片段）。
         if (this.selectedId && document.getElementById('inspector-panel') && this.syncInspector) {
@@ -157,12 +157,12 @@ export const stateMethods: EditorMethods<
             select = document.createElement('select');
             select.id = 'wb-insert-placement';
             select.className = 'wb-insert-placement';
-            select.setAttribute('aria-label', '插入位置');
+            select.setAttribute('aria-label', wbText('wbSys231', '插入位置'));
             [
-                ['root', '插到根级'],
-                ['inside', '插到选中节点内部'],
-                ['before', '插到选中节点之前'],
-                ['after', '插到选中节点之后'],
+                ['root', wbText('wbSys232', '插到根级')],
+                ['inside', wbText('wbSys233', '插到选中节点内部')],
+                ['before', wbText('wbSys234', '插到选中节点之前')],
+                ['after', wbText('wbSys235', '插到选中节点之后')],
             ].forEach(function (pair) {
                 var option = document.createElement('option');
                 option.value = pair[0];
@@ -263,7 +263,7 @@ export const stateMethods: EditorMethods<
         if (plugins && plugins.length && paletteGroups.every(function (g) { return g.key !== 'plugins'; })) {
             var types = paletteItems.filter(function (item) { return String(item.type).indexOf('core.') !== 0; })
                 .map(function (item) { return item.type; });
-            if (types.length) paletteGroups.push({ key: 'plugins', title: '插件组件', types: types });
+            if (types.length) paletteGroups.push({ key: 'plugins', title: wbText('wbSys142', '插件组件'), types: types });
         }
     },
     // ---------------- 快照与提交 ----------------
@@ -358,7 +358,7 @@ export const stateMethods: EditorMethods<
         try { backup = JSON.parse(raw) as { doc?: EditorDocument; version?: number; savedAt?: number } | null; } catch (e) { return; }
         if (!backup || !backup.doc || !Array.isArray(backup.doc.root)) return;
         if (JSON.stringify(backup.doc) === JSON.stringify(this.doc)) return; // 保存后残留，无恢复价值
-        var savedAt = backup.savedAt ? new Date(backup.savedAt).toLocaleString() : '未知时间';
+        var savedAt = backup.savedAt ? new Date(backup.savedAt).toLocaleString() : wbText('wbSys236', '未知时间');
         var stale = typeof backup.version === 'number' && backup.version > 0 && backup.version < Number(this.draftVersion || 0);
         var banner = document.createElement('div');
         banner.className = 'wb-backup-banner';

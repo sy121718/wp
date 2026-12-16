@@ -50,6 +50,7 @@ func TestFieldContractError(t *testing.T) {
 		"geometry-inspector.cjs": `module.exports={geometryField:()=>false,commitGeometryEdit:()=>{}};`,
 		"core.cjs":               `module.exports={wbColorPicker:()=>document.createElement('div'),optionLabel:(v)=>String(v)};`,
 		"media-field.cjs":        `module.exports={createMediaField:()=>{}};`,
+		"i18n.cjs":               `module.exports={wbText:(_k,fb)=>fb,wbFormat:(tpl,args)=>String(tpl).replace(/\\{(\\w+)\\}/g,(m,k)=>Object.prototype.hasOwnProperty.call(args,k)?String(args[k]):m)};`,
 	}
 	for name, code := range stubs {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(code), 0o600); err != nil {
@@ -89,7 +90,7 @@ const path = require('path');
 const origResolve = Module._resolveFilename;
 Module._resolveFilename = function(request, parent, isMain, options) {
   const stubs = { '../../geometry-inspector.js': 'geometry-inspector.cjs',
-    '../../core.js': 'core.cjs', './media-field.js': 'media-field.cjs' };
+    '../../core.js': 'core.cjs', './media-field.js': 'media-field.cjs', '../../i18n.js': 'i18n.cjs' };
   if (stubs[request]) return path.join(__dirname, stubs[request]);
   return origResolve.apply(this, arguments);
 };

@@ -1,6 +1,7 @@
 // 几何手柄渲染：只负责创建、定位与触屏热区，不参与拖拽算法。
 import { handlePosition } from "./geometry-chrome.js";
 import type { Handle, Rect } from "./geometry.js";
+import { wbText, wbFormat } from "./i18n.js";
 
 export const RESIZE_HANDLES: Handle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
 
@@ -38,7 +39,7 @@ export function createHandleLayer(
     const handle = doc.createElement("button");
     handle.type = "button";
     handle.dataset.wbGeometryHandle = h;
-    handle.setAttribute("aria-label", "缩放 " + h);
+    handle.setAttribute("aria-label", wbFormat(wbText('wbGeo064', '缩放 {h}'), { h: h }));
     handle.style.cssText =
       "position:absolute;padding:0;border:1px solid #2384ff;border-radius:2px;background:white;pointer-events:auto;touch-action:none;box-sizing:border-box;";
     handle.style.cursor = h + "-resize";

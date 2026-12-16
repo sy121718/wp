@@ -16,6 +16,7 @@ import type { EditorInstance } from "./instance.ts";
 import type { ComponentNode, EditorDocument } from "./contracts.ts";
 import { presentGeometry } from "./geometry-canvas.js";
 import { effective, override, round } from "./geometry.js";
+import { wbText, wbFormat } from "./i18n.js";
 const fits = new WeakMap<object, Set<Promise<void>>>();
 const validationOwners = new WeakMap<HTMLIFrameElement, object>();
 function assign(node: ComponentNode, path: string, value: unknown): void {
@@ -82,7 +83,7 @@ async function measure(
   try {
     await new Promise<void>((resolve, reject) => {
       frame.onload = () => resolve();
-      frame.onerror = () => reject(Error("几何测量加载失败"));
+      frame.onerror = () => reject(Error(wbText('wbGeo065', '几何测量加载失败')));
       frame.srcdoc = parsed.documentElement.outerHTML;
     });
     const d = frame.contentDocument!;
@@ -342,7 +343,7 @@ async function fitContent(self: EditorInstance, id: string): Promise<void> {
   }
   clone.remove();
   if (!width || !height) {
-    self.notice = "内容尚未完成布局，请等待媒体或字体加载。";
+    self.notice = wbText('wbGeo066', '内容尚未完成布局，请等待媒体或字体加载。');
     self.renderUI();
     return;
   }
@@ -367,7 +368,7 @@ async function fitContent(self: EditorInstance, id: string): Promise<void> {
     (ratio.length === 2 &&
       Math.abs(width / height - ratio[0] / ratio[1]) > 0.02)
   ) {
-    self.notice = "内容尺寸与 min/max 或作者比例冲突，请先调整约束。";
+    self.notice = wbText('wbGeo067', '内容尺寸与 min/max 或作者比例冲突，请先调整约束。');
     self.renderUI();
     return;
   }
@@ -460,7 +461,7 @@ export async function validateGeometryCandidate(
             })),
           });
         throw new GeometryBoundaryError(
-          "内容将超出当前画布，请减小尺寸或调整定位。",
+          wbText('wbGeo068', '内容将超出当前画布，请减小尺寸或调整定位。'),
         );
       }
       for (const [id, v] of failures.sort(
@@ -490,19 +491,21 @@ export async function validateGeometryCandidate(
           node.props!.advanced = advanced;
           generated.add(id + ":" + device + ":" + key);
           adjustments.push(
-            (device === "mobile"
-              ? "手机端"
-              : device === "tablet"
-                ? "平板端"
-                : "桌面端") +
-              " " +
-              node.id +
-              "." +
-              key +
-              "：" +
-              (old || "自动") +
-              " → " +
-              next,
+            wbFormat(
+              wbText('wbGeo094', '{device} {id}.{key}：{old} → {next}'),
+              {
+                device:
+                  device === "mobile"
+                    ? wbText('wbGeo069', '手机端')
+                    : device === "tablet"
+                      ? wbText('wbGeo070', '平板端')
+                      : wbText('wbGeo071', '桌面端'),
+                id: node.id,
+                key: key,
+                old: old || wbText('wbGeo072', '自动'),
+                next: next,
+              },
+            ),
           );
           changed = true;
         };
@@ -569,17 +572,17 @@ export async function validateGeometryCandidate(
     if (!changed) {
       if (unresolved)
         throw new GeometryBoundaryError(
-          "继承布局仍超出画布，请调整对应端的尺寸或定位。",
+          wbText('wbGeo073', '继承布局仍超出画布，请调整对应端的尺寸或定位。'),
         );
       return adjustments.length
         ? {
             doc: normalized,
-            notice: "已自动调整继承值：" + adjustments.join("；"),
+            notice: wbText('wbSys148', '已自动调整继承值：') + adjustments.join(wbText('wbGeo095', '；')),
           }
         : undefined;
     }
   }
   throw new GeometryBoundaryError(
-    "继承布局仍超出画布，请调整对应端的尺寸或定位。",
+    wbText('wbGeo073', '继承布局仍超出画布，请调整对应端的尺寸或定位。'),
   );
 }

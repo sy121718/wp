@@ -1,14 +1,9 @@
-{* admin/inventory/drawers/inventory_return_inbound_receive.html — 退货验货宽抽屉：逐行选良品回库（选落仓）或报废。 *}
+{* admin/inventory/drawers/inventory_return_inbound_receive.html — 退货验货宽抽屉（drawer_shell）：逐行选良品回库（选落仓）或报废。 *}
+{{import "../../partials/drawer_shell.html"}}
 {{o := .Inbound}}
-<form data-drawer-fragment data-write method="post" action="/admin/inventory/return-inbound/receive"
-      hx-post="/admin/inventory/return-inbound/receive" hx-target="find [data-write-result]"
-      hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload
-      enctype="multipart/form-data" class="form-stack">
-    {{ csrfField() }}
+{{yield drawerOpen(id="return-inbound-receive-form", action="/admin/inventory/return-inbound/receive", attrs=`enctype=multipart/form-data`)}}
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="id" value="{{o.ID}}">
-    <div data-write-result></div>
-    <p class="form-hint" data-write-status role="status" hidden></p>
     <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table">
             <thead><tr>
@@ -53,8 +48,4 @@
                 <div data-attach-values data-attach-name="attachmentIds"></div>
             </div>
     </div>
-    <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("commonCancel", "取消") }}</button>
-        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("odRetSubmit", "确认验货") }}</button>
-    </div>
-</form>
+{{yield drawerClose(saveLabel=t("odRetSubmit", "确认验货"), cancelLabel=t("commonCancel", "取消"), allowed=true)}}

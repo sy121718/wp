@@ -183,6 +183,8 @@ const sandbox = vm.createContext({
     commits.push({ path, value: structuredClone(value) });
     c.node.props = structuredClone(value);
   },
+  wbText: (_key, fallback) => fallback,
+  wbFormat: (tpl, args) => String(tpl).replace(/\{(\w+)\}/g, (m, k) => Object.prototype.hasOwnProperty.call(args, k) ? String(args[k]) : m),
   console,
 });
 vm.runInContext(stripped + '\nglobalThis.openTableModalEditor = openTableModalEditor;\nglobalThis.mountTableModalTrigger = mountTableModalTrigger;', sandbox);

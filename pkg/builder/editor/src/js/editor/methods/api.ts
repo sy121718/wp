@@ -40,7 +40,7 @@ function errorDetail(error: unknown, doc?: EditorInstance['doc']): string {
         var index = Number((args as Record<string, unknown>).index);
         if (Number.isInteger(index) && index >= 0 && doc) {
             var node = doc.root[index];
-            if (node) pairs.push('节点=' + node.id);
+            if (node) pairs.push(wbFormat(wbText('wbSys147', '节点={id}'), { id: node.id }));
         }
         return pairs.join(' ');
     }).filter(Boolean);
@@ -109,7 +109,7 @@ export const apiMethods: EditorMethods<
         // 等候中的最新文档在下一轮提交，所以连续点只会写最后一次编辑。
         if (self._saveRunning) {
             self._saveQueued = true;
-            if (!this.notice.startsWith('已自动调整继承值：')) this.setNotice(wbText('wbSaving', '正在保存，已排队，稍后自动提交最新修改。'));
+            if (!this.notice.startsWith(wbText('wbSys148', '已自动调整继承值：'))) this.setNotice(wbText('wbSaving', '正在保存，已排队，稍后自动提交最新修改。'));
             return self._saveRunning.then(function () {
                 if (self._saveQueued) return self.saveDraft();
                 return true;
@@ -125,7 +125,7 @@ export const apiMethods: EditorMethods<
             }
             cancelGeometry(self);
             if (!self._saveQueued) {
-                if (!self.notice.startsWith('已自动调整继承值：')) self.notice = '';
+                if (!self.notice.startsWith(wbText('wbSys148', '已自动调整继承值：'))) self.notice = '';
                 self.renderUI();
             }
             var savedDocument = JSON.stringify(self.doc);

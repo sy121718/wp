@@ -1,36 +1,28 @@
 {* admin/purchase/drawers/purchase_bill_form.html — 记采购账单抽屉：记账即冻结，到期日 = 记账日 + 账期。 *}
-<form data-drawer-fragment data-write data-write-close="[data-drawer]" data-write-reload
-      method="post" action="/admin/inventory/purchases/bill"
-      hx-post="/admin/inventory/purchases/bill" hx-target="find [data-write-result]"
-      hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
-    <input type="hidden" name="csrf_token" value="{{ .csrf_token }}">
+{{import "../../partials/drawer_shell.html"}}
+{{import "../../partials/form_field.html"}}
+{{yield drawerOpen(id="purchase-bill-form", action="/admin/inventory/purchases/bill")}}
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="orderId" value="{{ .OrderID }}">
-    <div data-write-result></div>
-    <p class="form-hint" data-write-status role="status" hidden></p>
     <p class="hint">{{ t("billHint", "记账即冻结：按记账时刻的汇率折主币种，到期日 = 记账日 + 账期快照。") }}</p>
     <div class="form-grid">
-        <div class="form-field">
-            <label class="form-label" for="bill-source">{{ t("supplier", "供应商") }}</label>
-            <input class="form-input" id="bill-source" type="text" value="{{if .SourceName}}{{.SourceName}}{{else}}{{.SourceID}}{{end}}" readonly>
-            <input type="hidden" name="sourceId" value="{{ .SourceID }}">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="bill-no">{{ t("billNo", "账单号") }}</label>
-            <input class="form-input" id="bill-no" type="text" name="billNo" autocomplete="off">
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="bill-cur">{{ t("poSetCur", "币种") }}</label>
-            <select class="form-select" id="bill-cur" name="currency">
-                {{range _, cur := .Currencies}}
-                <option value="{{cur.Value}}" {{if cur.Value == "CNY"}}selected{{end}}>{{cur.Value}}</option>
-                {{end}}
-            </select>
-        </div>
-        <div class="form-field">
-            <label class="form-label req" for="bill-amt">{{ t("billAmount", "金额") }}</label>
-            <input class="form-input" id="bill-amt" type="text" name="amount" inputmode="decimal" required autocomplete="off">
-        </div>
+        {{yield fieldOpen(id="bill-source", label=t("supplier", "供应商"))}}
+        <input class="form-input" id="bill-source" type="text" value="{{if .SourceName}}{{.SourceName}}{{else}}{{.SourceID}}{{end}}" readonly>
+        <input type="hidden" name="sourceId" value="{{ .SourceID }}">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="bill-no", label=t("billNo", "账单号"))}}
+        <input class="form-input" id="bill-no" type="text" name="billNo" autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="bill-cur", label=t("poSetCur", "币种"))}}
+        <select class="form-select" id="bill-cur" name="currency">
+            {{range _, cur := .Currencies}}
+            <option value="{{cur.Value}}" {{if cur.Value == "CNY"}}selected{{end}}>{{cur.Value}}</option>
+            {{end}}
+        </select>
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="bill-amt", label=t("billAmount", "金额"), required=true)}}
+        <input class="form-input" id="bill-amt" type="text" name="amount" inputmode="decimal" required autocomplete="off">
+        {{yield fieldClose()}}
         <div class="form-field form-field--wide">
             <label class="form-label">{{ t("billVoucher", "凭证") }}</label>
             <div class="attach-pick" data-attach-pick>
@@ -41,8 +33,4 @@
             </div>
         </div>
     </div>
-    <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("commonCancel", "取消") }}</button>
-        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("poRecordBill", "记采购账单") }}</button>
-    </div>
-</form>
+{{yield drawerClose(saveLabel=t("poRecordBill", "记采购账单"), cancelLabel=t("commonCancel", "取消"), allowed=true)}}

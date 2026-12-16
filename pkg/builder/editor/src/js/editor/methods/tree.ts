@@ -1,6 +1,7 @@
 // editor/methods/tree.js — 结构树（含 HTMX 路径）（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 import { controlLabel, getHost } from '../core.js';
+import { wbText, wbFormat } from '../i18n.js';
 import type { EditorInstance, EditorMethods } from '../instance.ts';
 
 /** 宿主提供的大纲端点：工具只认请求/返回文本。 */
@@ -52,7 +53,7 @@ export const treeMethods: EditorMethods<
             self.renderThemeStructure(rootUl);
         }).catch(function () {
             if (sequence !== self._treeRequest) return;
-            rootUl.innerHTML = '<li class="wb-empty">结构树加载失败</li>';
+            rootUl.innerHTML = '<li class="wb-empty">' + wbText('wbSys237', '结构树加载失败') + '</li>';
         });
     },
     bindTreeHtmx(rootUl) {
@@ -262,14 +263,14 @@ export const treeMethods: EditorMethods<
         if (!slots.length) return;
         var head = document.createElement('li');
         head.className = 'wb-tree-section';
-        head.textContent = '主题结构';
+        head.textContent = wbText('wbSys238', '主题结构');
         rootUl.appendChild(head);
         var openBlockEditor = (getHost() as OutlineHost).openBlockEditor;
         slots.forEach(function (it) {
             var li = document.createElement('li');
             var row = document.createElement('div');
             row.className = 'wb-node wb-node-slot';
-            row.title = '在新标签页编辑「' + it.name + '」（' + it.label + '块）';
+            row.title = wbFormat(wbText('wbSys239', '在新标签页编辑「{name}」（{label}块）'), { name: it.name, label: it.label });
             var tag = document.createElement('span');
             tag.className = 'wb-slot-tag';
             tag.textContent = it.label;
@@ -338,7 +339,7 @@ export const treeMethods: EditorMethods<
         input.className = 'wb-node-rename';
         input.maxLength = 100;
         input.value = oldName;
-        input.setAttribute('aria-label', '节点显示名');
+        input.setAttribute('aria-label', wbText('wbSys240', '节点显示名'));
         input.style.cssText = 'width:100%;min-width:0;font:inherit;padding:1px 4px;border:1px solid var(--sky-c-primary);border-radius:3px;background:var(--sky-c-surface);color:inherit;';
         nameNode.replaceWith(input);
         input.focus();
