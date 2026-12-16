@@ -65,8 +65,8 @@
 | **Wave 4** | `W4-02` | 站点原生暗色模式（`colors.dark` + 切换器）与自托管流体排版字体 | M–L (2.5d) | `W4-01` | F | ✅ 已完成 (01794b078) |
 | **Wave 4** | `W4-03` | 8+ 精品主题预设、完整恢复默认、JSON 导入导出与主题面板去 Go 化 | M (2d) | `W4-01` | F | ✅ 已完成 (7b911b30c) |
 | **Wave 5** | `W5-01` | 后台 `Ctrl/⌘+K` 命令面板、导航 A11y、常驻脚本合并与 `form_shell`/`table_shell` 收敛 | M (2.5d) | 无 | G | ✅ 已完成 (a540a8c73) |
-| **Wave 5** | `W5-02` | 分层违规新门禁（`*PageResp`）、MCP 复用 DTO、上帝 Service 拆分与薄弱模块补测 | L (4d) | 无 | G | ⚠️ 待补齐 |
-| **Wave 5** | `W5-03` | 后台模板人体工学治理与「代码迁就测试」历史债清退（废 `Open/Close`、清 `isset`、补 `ByIDs`） | M–L (3d) | `W5-01` | G | ⚠️ 待补齐 |
+| **Wave 5** | `W5-02` | 分层违规新门禁（`*PageResp`）、MCP 复用 DTO、上帝 Service 拆分与薄弱模块补测 | L (4d) | 无 | G | ✅ 已收口 (c18306e23) |
+| **Wave 5** | `W5-03` | 后台模板人体工学治理与「代码迁就测试」历史债清退（废 `Open/Close`、清 `isset`、补 `ByIDs`） | M–L (3d) | `W5-01` | G | ✅ 已收口 (c18306e23) |
 
 > **Commit SHA 勘误**：W1-06、W1-07、W2-01、W2-03、W2-04 五个历史「标记完成」提交说明括号内误写了相邻标记提交 SHA；对应**代码提交**以总表登记为准：W1-06 `6124aafd6`、W1-07 `7a6cfcfc0`、W2-01 `f390fa734`、W2-03 `4c57b361d`、W2-04 `0bdddbbd7`。
 
@@ -427,4 +427,18 @@
      - 排查后台列表与筛选栏中仍直接显示管理员数字 ID（`#123`）的模块（如审计、日志、工单/变更记录等），统一经组合根注入已就绪的 `admincontract.AdminBasicReader`（`w.admin.Service`）批量回填管理员展示名。
 - **验收**：
   - 命令：`go run ./cmd/jetcheck && go test -race -count=1 ./pkg/view/... ./internal/templates/... ./public/test/viewtest/... && bash scripts/check-all.sh`
+
+---
+
+## 五、全轮 5-Wave 结项与后续演进归档
+
+Wave 1 ～ Wave 5 核心目标与高 ROI 收口项已全部验收落地：
+
+1. **Wave 5 收口补充（`588267b51` + `c18306e23`）**：
+   - 全仓后台模板声明式组件 `<x-...>` 落地 274+ 处；`listFilterOpen`、`multiFilterOpen`、`segmentedOpen`、`selectFilterOpen`、`searchField`、`filterReset` 均已清零；115 处 `>x</option>` 占位已全部替换为原生 `t="..."` / 标签体；16 处模板内联 `hasFilter :=` 全部迁入 Go DTO（清零）。
+   - `resolveProjectID`（6 处 → `projectcontract.Resolve`）与 `normalizePage`（3 处 → `pagination.NormalizePageParams`）完成去重收敛。
+   - [w5_architecture_gates_test.go](../public/test/architecture/w5_architecture_gates_test.go) 已新增 `TestServiceExportedMethodsMustNotReturnPageResp`、`TestDTOMustNotCarryRenderedErrStrings` 与 0 容忍的 `TestMCPInboundMustNotImportModelOrGorm` 架构门禁，并补齐 `purchase/service` 与 `seo/service` 核心纯单元测试。
+2. **存量冻结与转出项（本计划书不再继续扩张）**：
+   - **存量 MCP 双轨层（15 模块 47 个 `inbound/mcp/*.go`、146 个重复入参结构）**：已通过 `TestMCPInboundMustNotImportModelOrGorm` 锁死红线并**整体冻结**，不再在旧壳里合并 DTO，统一转入 [openapi-v1-and-ai-assistant-design.md](openapi-v1-and-ai-assistant-design.md) 规划的「Open API v1 + 独立 AI 助手」路线按阶段整体退役。
+   - **日常按需演进项**：存量 `isset(` 与 `map[string]any` 页面测试夹具强类型化、其余模块管理员 `#ID` → `AdminsByIDs`、存量 `drawerOpen`/`modalOpen` 迁 `<x-drawer>`/`<x-modal>`，以及 `order`/`page`/`product` 超大 Service 与多 Handle 收敛，归档为日常业务改造触达对应模块时顺手演进的长期重构债。
 
