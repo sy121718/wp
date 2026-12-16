@@ -44,7 +44,6 @@ var pendingControllerStatements = map[string]struct{ offenders, max int }{
 	"internal/module/masterdata/inbound/http/masterdata_handle.go":                  {offenders: 1, max: 39},
 	"internal/module/media/inbound/http/media_handle.go":                            {offenders: 2, max: 10},
 	"internal/module/membership/inbound/http/membership_handle.go":                  {offenders: 2, max: 14},
-	"internal/module/navigation/inbound/http/navigation_add_source_handle.go":       {offenders: 1, max: 8},
 	"internal/module/navigation/inbound/http/navigation_page_handle.go":             {offenders: 4, max: 20},
 	"internal/module/order/inbound/http/coupon_handle.go":                           {offenders: 4, max: 15},
 	"internal/module/order/inbound/http/order_create_handle.go":                     {offenders: 1, max: 10},

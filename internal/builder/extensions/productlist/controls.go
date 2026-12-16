@@ -289,10 +289,6 @@ const (
 	renderTree = "tree"
 
 	renderButtons = "buttons"
-
-	renderCheckbox    = "checkbox"
-	renderSelect      = "select"
-	renderMultiSelect = "multi-select"
 )
 
 const maxFilterTreeDepth = 5

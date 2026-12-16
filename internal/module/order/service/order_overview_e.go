@@ -634,16 +634,6 @@ func (s *Service) attributeDictionary(ctx context.Context, projectID string) (ma
 	return names, labels
 }
 
-// sumProfit 汇总已结算口径：订单数、收入（含客户运费）、冻结利润。
-func sumProfit(rows []*ordermodel.OrderOverviewRow) (count, revenue, profit int64) {
-	for _, r := range rows {
-		count++
-		revenue += r.Total + r.CustomerShipping
-		profit += r.ProfitAmount
-	}
-	return count, revenue, profit
-}
-
 // settlementWaterfall 展示同一份冻结结算数据的利润分解。
 func settlementWaterfall(total orderdto.SettlementPeriod) []*orderdto.OverviewRankRow {
 	items := []struct {

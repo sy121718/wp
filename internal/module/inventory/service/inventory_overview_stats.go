@@ -178,10 +178,3 @@ func parseRange(from, to string) (time.Time, time.Time, error) {
 	}
 	return fromAt, toAt, nil
 }
-
-func mathMax(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
-}

@@ -17,11 +17,6 @@ import (
 
 const inventorySKUsPath = "/admin/inventory/skus"
 
-const (
-	stockSKUPageSize    = 50
-	stockSKUMaxPageSize = 200
-)
-
 // InventoryStockSKUsPageTemplate 是仓库商品 SKU 列表页模板。
 const InventoryStockSKUsPageTemplate = "admin/inventory/inventory_stock_skus.html"
 

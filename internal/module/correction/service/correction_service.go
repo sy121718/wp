@@ -243,7 +243,3 @@ func ofStringMap(in map[string]any) map[string]string {
 	}
 	return out
 }
-
-func cloneMap(in map[string]any) map[string]string {
-	return ofStringMap(in)
-}

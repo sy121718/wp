@@ -393,15 +393,6 @@ func loadAndPrepareRuntime(configPath string) (config.ServerConfig, error) {
 	return snap.Server, nil
 }
 
-// buildHTTPRouter 装配路由但不启动后台循环；监听端口就绪后再 StartBackground()。
-func buildHTTPRouter(
-	bgCtx context.Context,
-	inflight *inflightTracker,
-	ready func() error,
-) (*web.Router, *routers.Assembly, error) {
-	return buildHTTPRouterWithOptions(bgCtx, inflight, ready, nil, nil)
-}
-
 func buildHTTPRouterWithOptions(
 	bgCtx context.Context,
 	inflight *inflightTracker,

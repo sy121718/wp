@@ -28,10 +28,6 @@ type memoryStore struct {
 	clockCtx context.Context
 }
 
-func newMemoryStore() *memoryStore {
-	return newMemoryStoreAt(context.Background())
-}
-
 func newMemoryStoreAt(ctx context.Context) *memoryStore {
 	if ctx == nil {
 		ctx = context.Background()

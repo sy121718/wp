@@ -13,7 +13,6 @@ import (
 	"gorm.io/gorm"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
-	inventoryenums "go_wp/internal/module/inventory/enums"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
@@ -533,91 +532,6 @@ func (s *Service) resolveOrderSnapshots(ctx context.Context, req *orderdto.Creat
 	projectID string) (list []*productcontract.VariantSnapshot, err error) {
 	// 阶段 E：订单域只看 SKU 构成，不再解析发货仓；仓库维度经出库单 source_ref 交互。
 	return s.product.VariantSnapshots(ctx, variantIDsOf(req), projectID)
-}
-
-func (s *Service) resolveOrderSnapshotsByWarehouse(ctx context.Context, req *orderdto.CreateOrderReq,
-	projectID string) (list []*productcontract.VariantSnapshot,
-	warehouseOf map[string]*string, err error) {
-	warehouseOf = make(map[string]*string, len(req.Items))
-	if s.inventory == nil {
-		list, err = s.product.VariantSnapshots(ctx, variantIDsOf(req), projectID)
-		return list, warehouseOf, err
-	}
-
-	// 先一次性拉取本工程仓库列表并在本地构建查找表，消除按订单行循环 N+1 调 ResolveWarehouse。
-	var cachedByID map[string]*inventorycontract.WarehouseResp
-	var cachedDefault *inventorycontract.WarehouseResp
-	hasWarehouseCatalog := false
-	if whList, lerr := s.inventory.ListWarehouses(ctx, &inventorycontract.ListWarehouseReq{ProjectID: projectID}); lerr == nil && len(whList) > 0 {
-		hasWarehouseCatalog = true
-		cachedByID = make(map[string]*inventorycontract.WarehouseResp, len(whList))
-		for _, wh := range whList {
-			if wh == nil {
-				continue
-			}
-			cachedByID[wh.ID] = wh
-			if wh.IsDefault && wh.Status == "active" {
-				cachedDefault = wh
-			}
-		}
-	}
-
-	resolvedCache := make(map[string]string, 4)
-	resolveOnce := func(requested string) (string, error) {
-		if id, ok := resolvedCache[requested]; ok {
-			return id, nil
-		}
-		if hasWarehouseCatalog {
-			if requested == "" {
-				if cachedDefault != nil {
-					resolvedCache[requested] = cachedDefault.ID
-					return cachedDefault.ID, nil
-				}
-			} else if wh, ok := cachedByID[requested]; ok && wh.Status == "active" {
-				resolvedCache[requested] = wh.ID
-				return wh.ID, nil
-			}
-		}
-		ref, rerr := s.inventory.ResolveWarehouse(ctx, projectID, requested)
-		if rerr != nil {
-			if rerr.Error() == inventoryenums.ErrWarehouseDefaultMissing {
-				resolvedCache[requested] = ""
-				return "", nil
-			}
-			return "", rerr
-		}
-		whID := ""
-		if ref != nil {
-			whID = ref.ID
-		}
-		resolvedCache[requested] = whID
-		return whID, nil
-	}
-
-	refs := make([]productcontract.VariantWarehouseRef, 0, len(req.Items))
-	for _, it := range req.Items {
-		vid := strings.TrimSpace(it.VariantID)
-		if vid == "" {
-			continue
-		}
-		whID, rerr := resolveOnce(strings.TrimSpace(it.WarehouseID))
-		if rerr != nil {
-			return nil, nil, rerr
-		}
-		if whID != "" {
-			id := whID
-			warehouseOf[vid] = &id
-		}
-		refs = append(refs, productcontract.VariantWarehouseRef{VariantID: vid, WarehouseID: whID})
-	}
-
-	byWarehouse, ok := s.product.(productcontract.VariantSnapshotByWarehousePort)
-	if !ok {
-		list, err = s.product.VariantSnapshots(ctx, variantIDsOf(req), projectID)
-		return list, warehouseOf, err
-	}
-	list, err = byWarehouse.VariantSnapshotsInWarehouse(ctx, refs, projectID)
-	return list, warehouseOf, err
 }
 
 func variantIDsOf(req *orderdto.CreateOrderReq) []string {

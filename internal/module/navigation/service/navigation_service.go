@@ -343,25 +343,6 @@ func (s *Service) resolveSourceTitles(ctx context.Context, projectID string, nod
 	apply(nodes)
 }
 
-func (s *Service) invalidateMenu(ctx context.Context, projectID, kind string) {
-	projectID = strings.TrimSpace(projectID)
-	kind = strings.TrimSpace(kind)
-	if projectID == "" || kind == "" {
-
-		return
-	}
-	if s.staleMenu == nil {
-		logger.Scene("navigation").With("project_id", projectID).With("kind", kind).
-			Error(errors.New("导航失效派发端口未注入"),
-				"导航变更未派发 stale，已发布页面/实例会停在旧导航上；请检查装配（wiring: navigation.Link）")
-		return
-	}
-	if err := s.staleMenu.InvalidateMenu(ctx, projectID, kind); err != nil {
-		logger.Scene("navigation").With("project_id", projectID).With("kind", kind).
-			Error(err, "导航变更后的失效派发失败（产物保持原状，需手动重建）")
-	}
-}
-
 func (s *Service) markMenuStaleInTx(ctx context.Context, tx *gorm.DB, projectID, kind string, at time.Time) error {
 
 	if _, perr := uuid.Parse(strings.TrimSpace(projectID)); perr != nil {

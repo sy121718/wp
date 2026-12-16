@@ -13,6 +13,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -91,8 +92,8 @@ func (h *Handle) CommentsPage(c *web.Ctx) {
 }
 
 func newCommentsPageData(req *commentdto.CommentsPageQueryReq) *commentsPageData {
-	statuses := mergeCommentStrings(req.Status, req.Statuses)
-	entityTypes := mergeCommentStrings(req.EntityType, req.EntityTypes)
+	statuses := utils.MergeTrimmedStrings(req.Status, req.Statuses)
+	entityTypes := utils.MergeTrimmedStrings(req.EntityType, req.EntityTypes)
 	entityID := strings.TrimSpace(req.EntityID)
 	entityKw := strings.TrimSpace(req.EntityKeyword)
 	keyword := strings.TrimSpace(req.Keyword)
@@ -356,10 +357,10 @@ func firstNonEmpty(values ...string) string {
 func paginationFacts(total int64, page int, f commentdto.CommentFilterValues) pagination.Page {
 	q := url.Values{}
 	q.Set("project", f.Project)
-	for _, s := range mergeCommentStrings(f.Status, f.Statuses) {
+	for _, s := range utils.MergeTrimmedStrings(f.Status, f.Statuses) {
 		q.Add("status", s)
 	}
-	for _, et := range mergeCommentStrings(f.EntityType, f.EntityTypes) {
+	for _, et := range utils.MergeTrimmedStrings(f.EntityType, f.EntityTypes) {
 		q.Add("entityType", et)
 	}
 	if f.EntityID != "" {
@@ -375,27 +376,6 @@ func paginationFacts(total int64, page int, f commentdto.CommentFilterValues) pa
 		Total: total, Page: page, Limit: commentsPageSize,
 		Base: commentsPath + "?" + q.Encode(),
 	}
-}
-
-func mergeCommentStrings(single string, many []string) []string {
-	seen := make(map[string]struct{}, len(many)+1)
-	out := make([]string, 0, len(many)+1)
-	appendVal := func(v string) {
-		v = strings.TrimSpace(v)
-		if v == "" {
-			return
-		}
-		if _, ok := seen[v]; ok {
-			return
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	appendVal(single)
-	for _, v := range many {
-		appendVal(v)
-	}
-	return out
 }
 
 func firstCommentString(vals []string) string {

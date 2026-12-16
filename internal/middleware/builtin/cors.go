@@ -10,8 +10,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-const corsAllowedOriginsKey = "server.cors_allowed_origins"
-
 type CORSConfig struct {
 	AllowedOrigins []string
 	AllowedMethods []string

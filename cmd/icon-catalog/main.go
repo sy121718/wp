@@ -39,7 +39,6 @@ const (
 	checkHint   = "文件已过期，请运行 go run ./cmd/icon-catalog"
 	filePerm    = 0o644
 	dirPerm     = 0o755
-	jsSingleQ   = '\''
 	jsEscQuote  = "\\'"
 	jsEscSlash  = "\\\\"
 	indentSpace = "    "

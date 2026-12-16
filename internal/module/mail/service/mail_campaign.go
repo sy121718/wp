@@ -107,7 +107,7 @@ func (s *Service) ListCampaigns(ctx context.Context, req *maildto.CampaignListRe
 	}
 	filter := mailmodel.CampaignListFilter{
 		Status:   req.Status,
-		Statuses: mergeMailFilterStrings(req.Status, req.Statuses),
+		Statuses: utils.MergeTrimmedStrings(req.Status, req.Statuses),
 		Keyword:  req.Keyword,
 		IDs:      req.IDs,
 	}
@@ -990,12 +990,4 @@ func (s *Service) snapshotAudience(ctx context.Context, campaignID uint64, cond 
 			return nil
 		}
 	}
-}
-
-// variantIDOf 返回收件人命中的 A/B 变体 ID（未启用或无命中返回 0）。
-func variantIDOf(contactID uint64, variants []*mailmodel.MailCampaignVariantEntity, samplePct int) uint64 {
-	if v := ABVariantFor(contactID, variants, samplePct); v != nil {
-		return v.ID
-	}
-	return 0
 }

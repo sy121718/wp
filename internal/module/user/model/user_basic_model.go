@@ -2,7 +2,6 @@ package model
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"strings"
 	"time"
@@ -144,10 +143,6 @@ func normalizeUserUintIDs(ids []uint64) []uint64 {
 		out = append(out, id)
 	}
 	return out
-}
-
-func isUserNotFound(err error) bool {
-	return errors.Is(err, gorm.ErrRecordNotFound)
 }
 
 // ListRolesByIDs 批量读用户角色标签（users.metadata.roles）。

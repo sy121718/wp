@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"go_wp/pkg/rls"
+	"go_wp/pkg/utils"
 )
 
 type TransferEntity struct {
@@ -222,7 +223,7 @@ func (m *Model) ListTransfers(ctx context.Context, f TransferListFilter, limit, 
 			Joins("LEFT JOIN (SELECT transfer_id, COUNT(*) AS item_count, SUM(quantity) AS total_quantity "+
 				"FROM inventory_transfer_items GROUP BY transfer_id) AS i ON i.transfer_id = t.id").
 			Where("t.project_id = ?", f.ProjectID)
-		if statuses := mergeNonEmptyStrings(f.Status, f.Statuses); len(statuses) == 1 {
+		if statuses := utils.MergeTrimmedStrings(f.Status, f.Statuses); len(statuses) == 1 {
 			q = q.Where("t.status = ?", statuses[0])
 		} else if len(statuses) > 1 {
 			q = q.Where("t.status IN ?", statuses)
@@ -243,7 +244,7 @@ func (m *Model) ListTransfers(ctx context.Context, f TransferListFilter, limit, 
 func (m *Model) CountTransfers(ctx context.Context, f TransferListFilter) (n int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
 		q := tx.WithContext(ctx).Model(&TransferEntity{}).Where("project_id = ?", f.ProjectID)
-		if statuses := mergeNonEmptyStrings(f.Status, f.Statuses); len(statuses) == 1 {
+		if statuses := utils.MergeTrimmedStrings(f.Status, f.Statuses); len(statuses) == 1 {
 			q = q.Where("status = ?", statuses[0])
 		} else if len(statuses) > 1 {
 			q = q.Where("status IN ?", statuses)

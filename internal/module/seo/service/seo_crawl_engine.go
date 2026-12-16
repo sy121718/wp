@@ -14,7 +14,6 @@ const (
 	crawlMaxRobots    = 512 << 10
 	crawlDelayCap     = 2 * time.Second
 	crawlDefaultPages = 20
-	crawlDefaultDepth = 1
 )
 
 type crawlTask struct {

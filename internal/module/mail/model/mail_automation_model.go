@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"go_wp/pkg/utils"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -275,11 +276,11 @@ type RunRow struct {
 }
 
 func (m *MailModel) ListRunRows(ctx context.Context, automationID uint64, status string, offset, limit int) (list []RunRow, total int64, err error) {
-	return m.ListRunRowsMulti(ctx, automationID, mergeNonEmptyStrings(status, nil), offset, limit)
+	return m.ListRunRowsMulti(ctx, automationID, utils.MergeTrimmedStrings(status, nil), offset, limit)
 }
 
 func (m *MailModel) ListRunRowsMulti(ctx context.Context, automationID uint64, statuses []string, offset, limit int) (list []RunRow, total int64, err error) {
-	clean := mergeNonEmptyStrings("", statuses)
+	clean := utils.MergeTrimmedStrings("", statuses)
 	applyFilter := func(q *gorm.DB) *gorm.DB {
 		if automationID > 0 {
 			q = q.Where("r.automation_id = ?", automationID)

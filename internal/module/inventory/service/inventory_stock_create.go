@@ -145,18 +145,6 @@ func (s *Service) recordInitialStockMovementTx(ctx context.Context, tx *gorm.DB,
 	return s.m.CreateMovementsTx(ctx, tx, []*inventorymodel.MovementEntity{movement})
 }
 
-func normalizeCostCurrencies(currency, base string) (out, baseOut string) {
-	out = strings.ToUpper(strings.TrimSpace(currency))
-	if out == "" {
-		out = defaultCostCurrency
-	}
-	baseOut = strings.ToUpper(strings.TrimSpace(base))
-	if baseOut == "" {
-		baseOut = out
-	}
-	return out, baseOut
-}
-
 func statusOf(status string) string {
 	if v := strings.TrimSpace(status); v != "" {
 		return v

@@ -54,18 +54,6 @@ func (s *Service) recordCartSnapshot(ctx context.Context, projectID, visitor str
 	}
 }
 
-// markCartSnapshot 把访客快照置为终态（completed / cleared）。
-func (s *Service) markCartSnapshot(ctx context.Context, projectID, visitor, status string) {
-	if s == nil || s.snapshots == nil {
-		return
-	}
-	key := snapshotVisitorKey(visitor)
-	if key == "" || projectID == "" {
-		return
-	}
-	_ = s.snapshots.MarkStatus(ctx, projectID, key, status, time.Now().UTC())
-}
-
 // markCartCompleted 在下单成功后把访客快照置为 completed；
 // 若此前该快照已进入「弃购」区间（active 且最后活跃早于判定阈值），同时回填 recovered_at。
 func (s *Service) markCartCompleted(ctx context.Context, projectID, visitor string) {

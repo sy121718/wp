@@ -3,8 +3,8 @@ package inventoryhttp
 import (
 	"context"
 	builtin "go_wp/internal/middleware/builtin"
-	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/binding"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	"net/http"
@@ -75,15 +75,6 @@ func (h *Handle) variantOptions(ctx context.Context, projectID string) (out []in
 		})
 	}
 	return out, nil
-}
-
-func skuOfVariant(options []inventorydto.VariantOptionResp, variantID string) string {
-	for _, o := range options {
-		if o.VariantID == variantID {
-			return o.SKUCode
-		}
-	}
-	return ""
 }
 
 // stockRespond 是库存写端点的公共出口：失败交共享失败出口，成功给统一提示。

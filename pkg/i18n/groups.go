@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
 )
 
 // KeyCell 是某个词条 key 在一种语言下的对照单元。
@@ -133,7 +134,7 @@ func keyFilterSQL(f KeyFilter) (string, []any) {
 		conds = append(conds, "(item_key LIKE ? OR item_value LIKE ?)")
 		args = append(args, like, like)
 	}
-	if scopes := mergeKeyFilterVals(f.Scope, f.Scopes); len(scopes) == 1 {
+	if scopes := utils.MergeTrimmedStrings(f.Scope, f.Scopes); len(scopes) == 1 {
 		conds = append(conds, "scope = ?")
 		args = append(args, scopes[0])
 	} else if len(scopes) > 1 {
@@ -142,7 +143,7 @@ func keyFilterSQL(f KeyFilter) (string, []any) {
 			args = append(args, s)
 		}
 	}
-	if cats := mergeKeyFilterVals(f.Category, f.Categories); len(cats) == 1 {
+	if cats := utils.MergeTrimmedStrings(f.Category, f.Categories); len(cats) == 1 {
 		conds = append(conds, "category = ?")
 		args = append(args, cats[0])
 	} else if len(cats) > 1 {
@@ -154,7 +155,7 @@ func keyFilterSQL(f KeyFilter) (string, []any) {
 	if f.Customized {
 		conds = append(conds, "customized = true")
 	}
-	if missingLangs := mergeKeyFilterVals(f.MissingLang, f.MissingLangs); len(missingLangs) == 1 {
+	if missingLangs := utils.MergeTrimmedStrings(f.MissingLang, f.MissingLangs); len(missingLangs) == 1 {
 		conds = append(conds, "NOT EXISTS (SELECT 1 FROM sys_i18n m WHERE m.item_key = sys_i18n.item_key AND m.lang = ?)")
 		args = append(args, missingLangs[0])
 	} else if len(missingLangs) > 1 {
@@ -169,27 +170,6 @@ func keyFilterSQL(f KeyFilter) (string, []any) {
 		return "", args
 	}
 	return "WHERE " + strings.Join(conds, " AND "), args
-}
-
-func mergeKeyFilterVals(single string, many []string) []string {
-	seen := make(map[string]struct{}, len(many)+1)
-	out := make([]string, 0, len(many)+1)
-	appendVal := func(v string) {
-		v = strings.TrimSpace(v)
-		if v == "" {
-			return
-		}
-		if _, ok := seen[v]; ok {
-			return
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	appendVal(single)
-	for _, v := range many {
-		appendVal(v)
-	}
-	return out
 }
 
 func sqlPlaceholders(n int) string {

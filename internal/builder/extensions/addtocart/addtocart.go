@@ -12,9 +12,8 @@ import (
 const Type = "core.addToCart"
 
 const (
-	defaultLabel       = "加入购物车"
-	defaultBuyNowLabel = "立即购买"
-	defaultBuyNowURL   = "/checkout"
+	defaultLabel     = "加入购物车"
+	defaultBuyNowURL = "/checkout"
 
 	defaultColor     = "var(--sky-c-primary, #171717)"
 	defaultTextColor = "var(--sky-c-surface, #fff)"

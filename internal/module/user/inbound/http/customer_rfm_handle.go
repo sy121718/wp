@@ -86,7 +86,7 @@ var membershipFilterTruncatedLabel = userLabel{
 }
 
 func (h *CustomerHandle) tierCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, facing.Msg) {
-	tierIDs := mergeCustomerTierIDs(f.TierID, f.TierIDs)
+	tierIDs := utils.MergePositiveInt64(f.TierID, f.TierIDs)
 	if len(tierIDs) == 0 {
 		return nil, facing.Msg{}
 	}
@@ -125,26 +125,6 @@ func (h *CustomerHandle) tierCustomerIDs(ctx context.Context, f userdto.Customer
 	}
 
 	return nil, membershipFilterTruncatedLabel.msg()
-}
-
-func mergeCustomerTierIDs(single int64, many []int64) []int64 {
-	seen := make(map[int64]struct{}, len(many)+1)
-	out := make([]int64, 0, len(many)+1)
-	appendID := func(id int64) {
-		if id <= 0 {
-			return
-		}
-		if _, ok := seen[id]; ok {
-			return
-		}
-		seen[id] = struct{}{}
-		out = append(out, id)
-	}
-	appendID(single)
-	for _, id := range many {
-		appendID(id)
-	}
-	return out
 }
 
 var membershipFilterUnavailableLabel = userLabel{

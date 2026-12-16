@@ -39,15 +39,15 @@ var staticRoots = []string{
 }
 
 const (
-	editorBundleRel = "internal/templates/static/js/editor-app/bundle.min.js"
+	editorBundleRel  = "internal/templates/static/js/editor-app/bundle.min.js"
 	adminUIBundleRel = "internal/templates/static/js/ui/admin-ui.bundle.min.js"
 	adminUIEntryRel  = "internal/templates/src/js/admin-ui-bundle.ts"
-	trixScriptRel   = "internal/templates/static/vendor/trix/trix.umd.js"
-	trixScriptOut   = "internal/templates/static/vendor/trix/trix.umd.min.js"
-	themeCSSRel     = "pkg/view/ui/assets/css/theme.css"
-	themeCSSOut     = "pkg/view/ui/assets/css/theme.min.css"
-	uiCSSRel        = "pkg/view/ui/assets/css/ui.css"
-	uiCSSOut        = "pkg/view/ui/assets/css/ui.min.css"
+	trixScriptRel    = "internal/templates/static/vendor/trix/trix.umd.js"
+	trixScriptOut    = "internal/templates/static/vendor/trix/trix.umd.min.js"
+	themeCSSRel      = "pkg/view/ui/assets/css/theme.css"
+	themeCSSOut      = "pkg/view/ui/assets/css/theme.min.css"
+	uiCSSRel         = "pkg/view/ui/assets/css/ui.css"
+	uiCSSOut         = "pkg/view/ui/assets/css/ui.min.css"
 
 	// 图标库是**多文件源 → 单文件产物**：icons.ts 静态 import 两个生成的数据模块，
 	// 浏览器只能加载一个经典脚本（icons-loader.js 按 /static/js/icons.js 拉取），
@@ -626,14 +626,6 @@ func stalePrecompressed(root string, keep map[string]bool) (stale []string, err 
 	}
 	sort.Strings(stale)
 	return stale, nil
-}
-
-func sizeOf(path string) int {
-	info, err := os.Stat(path)
-	if err != nil {
-		return 0
-	}
-	return int(info.Size())
 }
 
 // extractInlineSourcemap 拆出 esbuild inline map：返回去掉 sourceMappingURL 的 js 与 map 字节。

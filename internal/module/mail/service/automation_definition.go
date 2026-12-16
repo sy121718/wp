@@ -12,13 +12,12 @@ const automationSchemaV2 = 2
 const automationSchemaV1 = 1
 
 const (
-	outletNext        = "next"
-	outletYes         = "yes"
-	outletNo          = "no"
-	outletNotInList   = "not_in_list"
-	outletActive      = "active"
-	outletNonActive   = "non_active"
-	outletABVariantID = "v"
+	outletNext      = "next"
+	outletYes       = "yes"
+	outletNo        = "no"
+	outletNotInList = "not_in_list"
+	outletActive    = "active"
+	outletNonActive = "non_active"
 )
 
 var automationV1OnlyTypes = map[string]string{

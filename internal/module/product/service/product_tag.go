@@ -23,8 +23,6 @@ import (
 )
 
 const (
-	defaultTagProducts = 100
-
 	maxTagProducts = 500
 
 	tagProductsPageSize = 50

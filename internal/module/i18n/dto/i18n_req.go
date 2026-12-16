@@ -5,6 +5,7 @@ import (
 
 	i18nenums "go_wp/internal/module/i18n/enums"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/utils"
 )
 
 // I18nWriteReq 是词条页面的标准表单输入，批量动作必须显式声明。
@@ -63,9 +64,9 @@ func (r *I18nListReq) OnlyCustomized() bool { return r.Customized == "1" }
 
 // KeyFilter 把查询串转成词库层的聚合筛选条件。
 func (r *I18nListReq) KeyFilter(limit int) i18n.KeyFilter {
-	cats := mergeI18nFilterVals(r.Category, r.Categories)
-	scopes := mergeI18nFilterVals(r.Scope, r.Scopes)
-	missing := mergeI18nFilterVals(r.MissingLang, r.MissingLangs)
+	cats := utils.MergeTrimmedStrings(r.Category, r.Categories)
+	scopes := utils.MergeTrimmedStrings(r.Scope, r.Scopes)
+	missing := utils.MergeTrimmedStrings(r.MissingLang, r.MissingLangs)
 	return i18n.KeyFilter{
 		Keyword:      strings.TrimSpace(r.Keyword),
 		Scope:        firstI18nVal(scopes),
@@ -78,27 +79,6 @@ func (r *I18nListReq) KeyFilter(limit int) i18n.KeyFilter {
 		Page:         r.GetPage(),
 		Limit:        limit,
 	}
-}
-
-func mergeI18nFilterVals(single string, many []string) []string {
-	seen := make(map[string]struct{}, len(many)+1)
-	out := make([]string, 0, len(many)+1)
-	appendVal := func(v string) {
-		v = strings.TrimSpace(v)
-		if v == "" {
-			return
-		}
-		if _, ok := seen[v]; ok {
-			return
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	appendVal(single)
-	for _, v := range many {
-		appendVal(v)
-	}
-	return out
 }
 
 func firstI18nVal(vals []string) string {

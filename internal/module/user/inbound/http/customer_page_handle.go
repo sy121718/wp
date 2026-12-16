@@ -68,8 +68,7 @@ func customerMsgFirst(values ...facing.Msg) facing.Msg {
 }
 
 const (
-	customerListPath   = "/admin/customers"
-	customerDetailPath = "/admin/customers/detail"
+	customerListPath = "/admin/customers"
 )
 
 var (
@@ -81,11 +80,6 @@ var (
 
 	customerOrdersUnavailableLabel = userLabel{userenums.KeyCustomerOrdersUnavailable,
 		"订单摘要不可用：订单模块未装配（装配缺陷），客户资料本身不受影响。"}
-
-	customerBulkNothingSelectedLabel = userLabel{userenums.KeyCustomerBulkNoneSelected,
-		"批量操作：没有勾选任何账号，请先勾选左侧复选框再执行。"}
-
-	customerStatusInvalidLabel = userLabel{userenums.ErrCustomerStatusInvalid, "账号状态取值不合法"}
 )
 
 // CustomerPagePorts 是客户页需要的跨模块只读端口。
@@ -456,7 +450,7 @@ func customerListPageData(list *userdto.CustomerListResp, filter userdto.Custome
 		FilterActivity:    filter.Activity,
 		FilterChurn:       filter.Churn,
 		FilterTier:        customerTierQueryValue(filter.TierID),
-		FilterTiers:       customerTierQueryValues(mergeCustomerTierIDs(filter.TierID, filter.TierIDs)),
+		FilterTiers:       customerTierQueryValues(utils.MergePositiveInt64(filter.TierID, filter.TierIDs)),
 
 		TierOptions: []userdto.MembershipTierOptionResp{},
 		ErrKey:      pageErr.Key,
@@ -674,7 +668,7 @@ func customerFilterActive(filter userdto.CustomerFilter) bool {
 		strings.TrimSpace(filter.SegmentTo) != "" ||
 		filter.MinOrders > 0 ||
 		strings.TrimSpace(filter.RfmSegment) != "" ||
-		len(mergeCustomerTierIDs(filter.TierID, filter.TierIDs)) > 0 ||
+		len(utils.MergePositiveInt64(filter.TierID, filter.TierIDs)) > 0 ||
 		strings.TrimSpace(filter.RegisteredFrom) != "" ||
 		strings.TrimSpace(filter.RegisteredTo) != ""
 }
@@ -697,7 +691,7 @@ func customerFilterValues(filter userdto.CustomerFilter) url.Values {
 	setIf("rfm", filter.RfmSegment)
 	setIf("activity", filter.Activity)
 	setIf("churn", filter.Churn)
-	for _, id := range customerTierQueryValues(mergeCustomerTierIDs(filter.TierID, filter.TierIDs)) {
+	for _, id := range customerTierQueryValues(utils.MergePositiveInt64(filter.TierID, filter.TierIDs)) {
 		q.Add("tier", id)
 	}
 	setIf("segmentFrom", filter.SegmentFrom)

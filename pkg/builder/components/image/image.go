@@ -12,15 +12,6 @@ import (
 
 const Type = "core.image"
 
-var presetRatios = map[string]string{
-	"original": "",
-	"1:1":      "1 / 1",
-	"4:3":      "4 / 3",
-	"16:9":     "16 / 9",
-	"21:9":     "21 / 9",
-	"3:4":      "3 / 4",
-}
-
 type Responsive struct {
 	Desktop string `json:"desktop,omitempty"`
 	Tablet  string `json:"tablet,omitempty"`

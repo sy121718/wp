@@ -18,6 +18,7 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
 )
 
 func (s *Service) EnsureStock(ctx context.Context, req *inventorydto.EnsureStockReq) (res *inventorydto.StockResp, err error) {
@@ -824,28 +825,7 @@ func listWarehouseSKUWarehouseIDs(req *inventorydto.ListWarehouseSKUReq) []strin
 	if req == nil {
 		return nil
 	}
-	return mergeFilterStrings(req.WarehouseID, req.WarehouseIDs)
-}
-
-func mergeFilterStrings(single string, list []string) []string {
-	var out []string
-	seen := make(map[string]struct{}, len(list)+1)
-	if v := strings.TrimSpace(single); v != "" {
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	for _, raw := range list {
-		v := strings.TrimSpace(raw)
-		if v == "" {
-			continue
-		}
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
+	return utils.MergeTrimmedStrings(req.WarehouseID, req.WarehouseIDs)
 }
 
 func listWarehouseSKUKeyword(req *inventorydto.ListWarehouseSKUReq) string {

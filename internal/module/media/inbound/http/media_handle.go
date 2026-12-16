@@ -17,7 +17,6 @@ import (
 	mediaenums "go_wp/internal/module/media/enums"
 	mediarender "go_wp/internal/module/media/render"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	"go_wp/pkg/storage/upload"
 	pageview "go_wp/pkg/view"
@@ -477,13 +476,4 @@ func intMin(a, b int) int {
 		return a
 	}
 	return b
-}
-
-func paramBindFail(c *web.Ctx, err error) {
-	if err != nil {
-
-		logger.Scene("media").With("path", c.Request().URL.Path).
-			With("detail", err.Error()).Warn("media 接口请求绑定失败")
-	}
-	pageview.FailParam(c, "media")
 }

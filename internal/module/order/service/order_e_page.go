@@ -14,8 +14,6 @@ import (
 
 // 阶段 E：订单详情页的业务区块与设置页。
 
-const orderFeeKindPaymentFee = "payment_fee"
-
 // OrderDetailBlocks 组装订单详情页的阶段 E 区块：金额拆解、利润、包裹、费用、售后、
 // 完结后调整单与更正白名单（冻结态才下发）。
 func (s *Service) OrderDetailBlocks(ctx context.Context, projectID string, orderID uint64, finance bool) (*orderdto.OrderEBlockViews, error) {

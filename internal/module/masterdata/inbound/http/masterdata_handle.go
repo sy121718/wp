@@ -16,6 +16,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/reqparams"
@@ -104,30 +105,9 @@ func (h *Handle) EntityTimeline(c *web.Ctx) {
 	response.SuccessWithMessage(c, masterdataenums.MsgListSuccess, res)
 }
 
-func mergeMasterDataQueryStrings(single string, list []string) []string {
-	var out []string
-	seen := make(map[string]struct{}, len(list)+1)
-	if v := strings.TrimSpace(single); v != "" {
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	for _, raw := range list {
-		v := strings.TrimSpace(raw)
-		if v == "" {
-			continue
-		}
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
-}
-
 func masterDataFilterOf(query *masterdatadto.ChangesPageQuery) masterdatadto.ChangesFilter {
-	types := mergeMasterDataQueryStrings(query.EntityType, query.EntityTypes)
-	actions := mergeMasterDataQueryStrings(query.Action, query.Actions)
+	types := utils.MergeTrimmedStrings(query.EntityType, query.EntityTypes)
+	actions := utils.MergeTrimmedStrings(query.Action, query.Actions)
 	var singleType, singleAction string
 	if len(types) == 1 {
 		singleType = types[0]
@@ -318,13 +298,13 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) {
 		ViewMode:          viewMode,
 		RecordsViewURL:    base,
 		EntitiesViewURL:   pagination.QueryURL(base, "view", masterDataViewEntities),
-		Current:          current,
-		Rows:             rows,
-		Total:            total,
-		Entities:         entityRows,
-		EntityTotal:      entityTotal,
-		EntityShown:      len(entityRows),
-		EntityPageSize:   masterDataEntityPageSize,
+		Current:           current,
+		Rows:              rows,
+		Total:             total,
+		Entities:          entityRows,
+		EntityTotal:       entityTotal,
+		EntityShown:       len(entityRows),
+		EntityPageSize:    masterDataEntityPageSize,
 
 		EntityTruncated: entityTotal > int64(len(entityRows)),
 		Err:             pageErr,

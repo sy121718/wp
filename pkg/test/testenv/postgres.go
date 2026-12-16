@@ -124,7 +124,7 @@ func PostgresDatabase(t testing.TB, ep PGEndpoint, template, searchPath string, 
 	if template != "" {
 		create += " TEMPLATE " + template
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
 	defer cancel()
 	if err := admin.WithContext(ctx).Exec(create).Error; err != nil {
 		adminSQL.Close()
@@ -132,11 +132,23 @@ func PostgresDatabase(t testing.TB, ep PGEndpoint, template, searchPath string, 
 	}
 	t.Cleanup(func() {
 		defer adminSQL.Close()
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if err := admin.WithContext(ctx).Exec("DROP DATABASE " + name).Error; err != nil {
-			t.Errorf("清理测试库 %s 失败：%v", name, err)
+		// 全量测试并发创建/删除临时库时，PostgreSQL 的 DROP DATABASE 可能因为
+		// 模板克隆 I/O 与元数据锁竞争超过 10 秒；给足够时间并在失败前终止残留会话后重试。
+		var lastErr error
+		for attempt := 0; attempt < 3; attempt++ {
+			dctx, dcancel := context.WithTimeout(context.Background(), 30*time.Second)
+			lastErr = admin.WithContext(dctx).Exec("DROP DATABASE " + name).Error
+			dcancel()
+			if lastErr == nil {
+				return
+			}
+			kctx, kcancel := context.WithTimeout(context.Background(), 5*time.Second)
+			_ = admin.WithContext(kctx).Exec(
+				"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = ? AND pid <> pg_backend_pid()", name).Error
+			kcancel()
+			time.Sleep(time.Duration(attempt+1) * 200 * time.Millisecond)
 		}
+		t.Errorf("清理测试库 %s 失败：%v", name, lastErr)
 	})
 	dsn := AppendPostgresParams(PostgresDSN(ep.Host, ep.Port, ep.User, ep.Password, name), [2]string{"search_path", searchPath}, [2]string{"connect_timeout", "5"})
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{TranslateError: translateError})

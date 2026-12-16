@@ -11,8 +11,7 @@ import (
 )
 
 const (
-	sitemapModeDefault = "default"
-	sitemapModeSplit   = "split"
+	sitemapModeSplit = "split"
 
 	sitemapGroupPages    = "pages"
 	sitemapGroupArticles = "articles"

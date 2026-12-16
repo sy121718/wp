@@ -82,8 +82,6 @@ type Source = jet.Source
 // 测试与同包辅助需要的内部钩子：把 pkg 层实现按原名称暴露给 internal/templates 的测试。
 func injectGlobals(set *jetengine.Set) { jet.InjectGlobalsForTest(set) }
 
-func stringify(v any) string { return jet.Stringify(v) }
-
 func formatTime(raw any) string { return jet.FormatTime(raw) }
 
 func isNil(v any) bool { return jet.IsNil(v) }

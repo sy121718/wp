@@ -21,10 +21,7 @@ import (
 )
 
 const (
-	maxStockNameLen     = 200
-	maxStockBarcodeLen  = 64
-	maxStockRemarkLen   = 500
-	maxStockImageURLLen = 512
+	maxStockRemarkLen = 500
 )
 
 func (s *Service) UpdateStock(ctx context.Context, req *inventorydto.UpdateStockReq) (res *inventorydto.StockResp, err error) {
@@ -214,16 +211,6 @@ func normalizeFreight(p *float64) (*float64, error) {
 	}
 	if *p < 0 {
 		return nil, inventoryenums.Err(inventoryenums.ErrStockFreightInvalid)
-	}
-	return p, nil
-}
-
-func normalizeFXRate(p *float64) (*float64, error) {
-	if p == nil {
-		return nil, nil
-	}
-	if *p <= 0 {
-		return nil, inventoryenums.Err(inventoryenums.ErrStockFXRateInvalid)
 	}
 	return p, nil
 }

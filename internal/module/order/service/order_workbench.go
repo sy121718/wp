@@ -210,7 +210,7 @@ func (s *Service) AftersaleDrawerData(ctx context.Context, q *orderdto.Aftersale
 func (s *Service) AftersaleWorkbench(ctx context.Context, projectID string, query *orderdto.AftersaleWorkbenchQuery) (*orderdto.AftersaleWorkbenchView, error) {
 	const limit = 20
 	page := max(query.Page, 1)
-	serviceTypes := mergeOrderFilterStrings(query.ServiceType, query.ServiceTypes)
+	serviceTypes := utils.MergeTrimmedStrings(query.ServiceType, query.ServiceTypes)
 	var singleType string
 	if len(serviceTypes) == 1 {
 		singleType = serviceTypes[0]
@@ -249,27 +249,6 @@ func (s *Service) AftersaleWorkbench(ctx context.Context, projectID string, quer
 		})
 	}
 	return out, nil
-}
-
-func mergeOrderFilterStrings(single string, list []string) []string {
-	var out []string
-	seen := make(map[string]struct{}, len(list)+1)
-	if v := strings.TrimSpace(single); v != "" {
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	for _, raw := range list {
-		v := strings.TrimSpace(raw)
-		if v == "" {
-			continue
-		}
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
 }
 
 // SaveShippingAddress 在订单锁内改收货地址并记录操作人。

@@ -18,6 +18,7 @@ import (
 	"go_wp/pkg/binding"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web/reqparams"
 )
@@ -28,8 +29,6 @@ const (
 	purchaseMaxPageSize = 200
 
 	purchasesPath = "/admin/inventory/purchases"
-
-	purchaseDraftLineCount = 3
 
 	// PurchasesPageTemplate 是采购单列表整页模板。
 	PurchasesPageTemplate = "admin/purchase/purchases.html"
@@ -69,8 +68,8 @@ func (h *Handle) purchasesPage(c *web.Ctx, mineOnly bool) {
 		return
 	}
 	projects, selected, err := h.selectProject(c, q.ProjectID)
-	statuses := mergeTrimmedFilterValues(q.Status, q.Statuses)
-	sources := mergeTrimmedFilterValues(q.SourceID, q.SourceIDs)
+	statuses := utils.MergeTrimmedStrings(q.Status, q.Statuses)
+	sources := utils.MergeTrimmedStrings(q.SourceID, q.SourceIDs)
 	d := &purchasedto.PurchasesPageResp{
 		Title:           purchaseenums.MsgInventoryPurchasesTitle,
 		Projects:        projects,
@@ -504,27 +503,6 @@ func (h *Handle) PurchaseReturn(c *web.Ctx) {
 		return
 	}
 	pageview.Success(c)
-}
-
-func mergeTrimmedFilterValues(single string, many []string) []string {
-	seen := make(map[string]struct{}, len(many)+1)
-	out := make([]string, 0, len(many)+1)
-	appendVal := func(v string) {
-		v = strings.TrimSpace(v)
-		if v == "" {
-			return
-		}
-		if _, ok := seen[v]; ok {
-			return
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	appendVal(single)
-	for _, v := range many {
-		appendVal(v)
-	}
-	return out
 }
 
 func firstStringOrEmpty(vals []string) string {

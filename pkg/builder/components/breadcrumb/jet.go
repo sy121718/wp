@@ -45,8 +45,7 @@ const (
 )
 
 const (
-	textFallbackLabel = "面包屑导航"
-	textFallbackHome  = "首页"
+	textFallbackHome = "首页"
 )
 
 func BuildView(p *Props, ctx *core.RenderContext) View {

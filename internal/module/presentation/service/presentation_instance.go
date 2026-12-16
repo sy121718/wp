@@ -1027,19 +1027,6 @@ func compareRollbackLedger(from, own []ledgerIdentity) error {
 	return nil
 }
 
-func containsPath(paths []string, want string) bool {
-	w := strings.TrimSpace(want)
-	if w == "" {
-		return false
-	}
-	for _, p := range paths {
-		if strings.TrimSpace(p) == w {
-			return true
-		}
-	}
-	return false
-}
-
 func (s *Service) RollbackDocument(ctx context.Context, req *presentationdto.RollbackDocumentReq) (res *presentationdto.InstanceResp, err error) {
 	if req == nil || strings.TrimSpace(req.InstanceID) == "" || strings.TrimSpace(req.SnapshotID) == "" {
 		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)

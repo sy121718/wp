@@ -10,6 +10,7 @@ import (
 
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/utils"
 )
 
 type ReasonEntity struct {
@@ -235,7 +236,7 @@ func applyMovementFilter(q *gorm.DB, f MovementFilter) *gorm.DB {
 	if f.ProjectID != "" {
 		q = q.Where("mv.project_id = ?", f.ProjectID)
 	}
-	if whs := mergeNonEmptyStrings(f.WarehouseID, f.WarehouseIDs); len(whs) == 1 {
+	if whs := utils.MergeTrimmedStrings(f.WarehouseID, f.WarehouseIDs); len(whs) == 1 {
 		q = q.Where("mv.warehouse_id = ?", whs[0])
 	} else if len(whs) > 1 {
 		q = q.Where("mv.warehouse_id IN ?", whs)
@@ -252,7 +253,7 @@ func applyMovementFilter(q *gorm.DB, f MovementFilter) *gorm.DB {
 	if f.Direction != "" {
 		q = q.Where("mv.direction = ?", f.Direction)
 	}
-	if reasons := mergeNonEmptyStrings(f.ReasonCode, f.ReasonCodes); len(reasons) == 1 {
+	if reasons := utils.MergeTrimmedStrings(f.ReasonCode, f.ReasonCodes); len(reasons) == 1 {
 		q = q.Where("mv.reason_code = ?", reasons[0])
 	} else if len(reasons) > 1 {
 		q = q.Where("mv.reason_code IN ?", reasons)

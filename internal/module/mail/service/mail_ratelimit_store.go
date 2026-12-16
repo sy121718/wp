@@ -117,15 +117,6 @@ func (s *Service) acquireByMinIntervalDB(ctx context.Context, accountID uint64, 
 	return 0, nil
 }
 
-// rateRelease 在发送失败（未消耗额度）时归还一个名额；Redis 降级路径不需要归还。
-func (s *Service) rateRelease(ctx context.Context, accountID uint64, now time.Time) {
-	if accountID == 0 || !cache.IsInited() {
-		return
-	}
-	key := fmt.Sprintf("mail:rate:%d:%d", accountID, now.UTC().Truncate(rateSlotSeconds*time.Second).Unix())
-	s.decrRateSlot(ctx, key)
-}
-
 func (s *Service) incrRateSlot(ctx context.Context, key string) (int64, error) {
 	client, err := cache.GetRedis()
 	if err != nil {

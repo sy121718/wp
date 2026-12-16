@@ -4,7 +4,6 @@ import (
 	"context"
 	"slices"
 	"strings"
-	"time"
 
 	"go_wp/pkg/rls"
 	"gorm.io/gorm"
@@ -242,12 +241,4 @@ func normalizeBatchStrings(values []string) []string {
 		out = append(out, v)
 	}
 	return out
-}
-
-// touchUpdatedAtPatch 生成带时间戳的增量更新映射，供统一调用。
-func touchUpdatedAtPatch(now time.Time) map[string]any {
-	if now.IsZero() {
-		now = time.Now().UTC()
-	}
-	return map[string]any{"update_time": now}
 }

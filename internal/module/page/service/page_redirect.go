@@ -638,10 +638,6 @@ func (s *Service) redirectOwnerLabels(ctx context.Context, projectID string, rec
 	return labels, nil
 }
 
-func (s *Service) writeRedirectArtifact(sourcePath, targetPath string) (err error) {
-	return s.writeRedirectArtifactWithStatus(sourcePath, targetPath, 301)
-}
-
 func (s *Service) writeRedirectArtifactWithStatus(sourcePath, targetPath string, statusCode int) (err error) {
 	ra, err := publish.NewRedirectArtifact(targetPath, statusCode)
 	if err != nil {

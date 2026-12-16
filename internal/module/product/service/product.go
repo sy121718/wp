@@ -1187,25 +1187,6 @@ func variantChangeSnapshot(v *productmodel.VariantEntity, ref *productcontract.W
 	return snap
 }
 
-func (s *Service) variantProjectID(ctx context.Context, v *productmodel.VariantEntity, scopeID string) (projectID string, err error) {
-	if v == nil {
-		return "", nil
-	}
-
-	p, gerr := s.m.GetRefFacts(ctx, v.ProductID, scopeID)
-	if gerr != nil {
-		return "", mapNotFound(gerr)
-	}
-	return p.ProjectID, nil
-}
-
-func (s *Service) recordChanges(ctx context.Context, inputs ...*masterdatacontract.ChangeInput) (err error) {
-	if len(inputs) == 0 {
-		return nil
-	}
-	return s.changes.RecordChanges(ctx, inputs)
-}
-
 func (s *Service) recordChangesTx(ctx context.Context, tx *gorm.DB, inputs ...*masterdatacontract.ChangeInput) (err error) {
 	if len(inputs) == 0 {
 		return nil

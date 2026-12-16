@@ -311,14 +311,6 @@ func (s *Service) RebuildInstance(ctx context.Context, instanceID string) error 
 	return err
 }
 
-func (s *Service) projectOfInstance(ctx context.Context, instanceID string) string {
-	projectID, err := s.locateInstanceProjectID(ctx, instanceID)
-	if err != nil {
-		return ""
-	}
-	return projectID
-}
-
 func (s *Service) findOneInstanceAnyProject(ctx context.Context, instanceID string) (*presentationmodel.InstanceEntity, error) {
 	if ids := strings.TrimSpace(instanceID); ids == "" {
 		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)

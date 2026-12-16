@@ -191,10 +191,6 @@ func (s *Service) ReskinProjectForTheme(ctx context.Context, projectID, themeID 
 	})
 }
 
-func (s *Service) pageContextOf(ctx context.Context, pageID, lang string) (projectID, logicalPath string) {
-	return s.pageContextOfWithDefault(ctx, pageID, lang, "")
-}
-
 func (s *Service) pageContextOfWithDefault(ctx context.Context, pageID, lang, defaultLang string) (projectID, logicalPath string) {
 	if strings.TrimSpace(pageID) == "" {
 		return "", ""

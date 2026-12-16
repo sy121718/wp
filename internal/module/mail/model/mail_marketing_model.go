@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"go_wp/pkg/utils"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -202,27 +203,6 @@ type ContactFilter struct {
 	Tags   []string
 	Offset int
 	Limit  int
-}
-
-func mergeNonEmptyStrings(single string, list []string) []string {
-	var out []string
-	seen := make(map[string]struct{}, len(list)+1)
-	if v := strings.TrimSpace(single); v != "" {
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	for _, raw := range list {
-		v := strings.TrimSpace(raw)
-		if v == "" {
-			continue
-		}
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
 }
 
 func arrayLiteral(values []string) string {
@@ -438,7 +418,7 @@ func (m *MailModel) ListContacts(ctx context.Context, f ContactFilter) (list []*
 		like := "%" + kw + "%"
 		q = q.Where("email ILIKE ? OR name ILIKE ?", like, like)
 	}
-	if statuses := mergeNonEmptyStrings(f.Status, f.Statuses); len(statuses) == 1 {
+	if statuses := utils.MergeTrimmedStrings(f.Status, f.Statuses); len(statuses) == 1 {
 		q = q.Where("status = ?", statuses[0])
 	} else if len(statuses) > 1 {
 		q = q.Where("status IN ?", statuses)
@@ -587,7 +567,7 @@ func (m *MailModel) ListCampaigns(ctx context.Context, filter CampaignListFilter
 		}
 		q = q.Where("id IN ?", ids)
 	}
-	if statuses := mergeNonEmptyStrings(filter.Status, filter.Statuses); len(statuses) == 1 {
+	if statuses := utils.MergeTrimmedStrings(filter.Status, filter.Statuses); len(statuses) == 1 {
 		q = q.Where("status = ?", statuses[0])
 	} else if len(statuses) > 1 {
 		q = q.Where("status IN ?", statuses)

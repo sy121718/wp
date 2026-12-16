@@ -45,8 +45,7 @@ const (
 )
 
 const (
-	directionHorizontal = "horizontal"
-	directionVertical   = "vertical"
+	directionVertical = "vertical"
 )
 
 const (

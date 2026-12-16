@@ -166,11 +166,6 @@ func (s *Service) assignReserveWarehousesBySign(ctx context.Context, projectID s
 	return s.assignReserveWarehousesWith(ctx, projectID, lines, sign)
 }
 
-func (s *Service) assignReserveWarehouses(ctx context.Context, projectID string,
-	lines []inventorydto.ReserveStockLine) (out []inventorydto.ReserveStockLine, err error) {
-	return s.assignReserveWarehousesWith(ctx, projectID, lines, 1)
-}
-
 func (s *Service) assignReserveWarehousesWith(ctx context.Context, projectID string,
 	lines []inventorydto.ReserveStockLine, sign int) (out []inventorydto.ReserveStockLine, err error) {
 	hasPending := false

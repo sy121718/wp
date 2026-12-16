@@ -22,9 +22,6 @@ const (
 	OrderCarriersPageTemplate = "admin/order/order_carriers.html"
 	// OrderCarrierFormDrawerTemplate 是承运商新建 / 编辑右抽屉模板。
 	OrderCarrierFormDrawerTemplate = "admin/order/drawers/carrier_form.html"
-
-	shipFormPath      = "/admin/orders/ship-form"
-	orderCarriersPath = "/admin/order-carriers"
 )
 
 // ------------------------------------------------------------ 发货数据接口

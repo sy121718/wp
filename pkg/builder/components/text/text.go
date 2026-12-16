@@ -18,8 +18,6 @@ const (
 
 const (
 	maxPlainLen = 2000
-	maxExcerpt  = 400
-	maxClamp    = 10
 )
 
 type Binding struct {

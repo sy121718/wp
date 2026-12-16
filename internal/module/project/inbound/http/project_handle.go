@@ -187,15 +187,6 @@ func (h *ThemeHandle) Active(c *web.Ctx) {
 	response.Success(c, res)
 }
 
-func paramBindFail(c *web.Ctx, err error) {
-	if err != nil {
-
-		logger.Scene("project").With("path", c.Request().URL.Path).
-			With("detail", err.Error()).Warn("theme 接口请求绑定失败")
-	}
-	view.FailParam(c, projectErrScene)
-}
-
 func projectErrStatusText(err error, fallbackKey string) (status int, key string) {
 	switch {
 	case err == nil:

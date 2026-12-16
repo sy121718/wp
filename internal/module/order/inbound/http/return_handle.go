@@ -70,9 +70,9 @@ func (h *Handle) ReturnsPage(c *web.Ctx) {
 
 	page, limit := orderPageWindow(query.Page, query.Limit, query.Offset)
 	filter := orderdto.ReturnPageFilter{
-		Status:  strings.TrimSpace(query.Status),
-		Keyword: strings.TrimSpace(query.Keyword),
-		OrderID: orderQueryID(query.OrderID),
+		Status:    strings.TrimSpace(query.Status),
+		Keyword:   strings.TrimSpace(query.Keyword),
+		OrderID:   orderQueryID(query.OrderID),
 		ProductID: strings.TrimSpace(query.ProductID),
 	}
 
@@ -148,9 +148,9 @@ func (h *Handle) loadReturnsPageData(ctx context.Context, c *web.Ctx, selected s
 
 func returnFilterOf(query *orderdto.ReturnPageQuery) orderdto.ReturnPageFilter {
 	return orderdto.ReturnPageFilter{
-		Status:  strings.TrimSpace(query.Status),
-		Keyword: strings.TrimSpace(query.Keyword),
-		OrderID: orderQueryID(query.OrderID),
+		Status:    strings.TrimSpace(query.Status),
+		Keyword:   strings.TrimSpace(query.Keyword),
+		OrderID:   orderQueryID(query.OrderID),
 		ProductID: strings.TrimSpace(query.ProductID),
 	}
 }
@@ -176,11 +176,6 @@ func returnListQuery(projectID string, filter orderdto.ReturnPageFilter, page, l
 		set("limit", strconv.Itoa(limit))
 	}
 	return q.Encode()
-}
-
-func returnStatusText(tr translate, status string) string {
-	key, fallback := orderenums.ReturnStatusLabel(status)
-	return orderLabelOf(tr, orderLabel{key, fallback})
 }
 
 func returnStatusPageFacts(values []string, filterStatus string, returns []*orderdto.ReturnResp, detail *orderdto.ReturnDetailResp) map[string]orderdto.StatusLabelFact {

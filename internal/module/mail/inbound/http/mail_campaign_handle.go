@@ -28,8 +28,6 @@ const (
 	CampaignPlanDrawerTemplate = "admin/mail/drawers/mail_campaign_plan.html"
 
 	mailCampaignsPageSize = 50
-
-	mailCampaignsPath = "/admin/mail/campaigns"
 )
 
 // MailCampaignsPage 渲染群发活动列表页。
@@ -78,27 +76,6 @@ func mailCampaignFilterBase(base, keyword string, statuses []string) string {
 	return reqparams.FilterBaseURLValues(base, q)
 }
 
-func mergeMailQueryStrings(single string, list []string) []string {
-	var out []string
-	seen := make(map[string]struct{}, len(list)+1)
-	if v := strings.TrimSpace(single); v != "" {
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	for _, raw := range list {
-		v := strings.TrimSpace(raw)
-		if v == "" {
-			continue
-		}
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
-}
-
 // MyMailCampaignsPage 渲染分配给我的邮件活动。
 func (h *Handle) MyMailCampaignsPage(c *web.Ctx) {
 	h.mailCampaignsPage(c, true)
@@ -122,7 +99,7 @@ func (h *Handle) mailCampaignsPage(c *web.Ctx, mineOnly bool) {
 			return
 		}
 	}
-	statuses := mergeMailQueryStrings(cq.Status, cq.Statuses)
+	statuses := utils.MergeTrimmedStrings(cq.Status, cq.Statuses)
 	statusSingle := ""
 	if len(statuses) == 1 {
 		statusSingle = statuses[0]

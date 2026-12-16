@@ -7,6 +7,7 @@ import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
 	"go_wp/pkg/web/reqparams"
 )
 
@@ -53,9 +54,9 @@ func (v *I18nListView) ComputeHasFilter() bool {
 //
 // 分页 Base 带上全部筛选条件：翻页时不能丢掉 scope / 仅看已改 / 缺译语言。
 func BuildListView(req *I18nListReq, facts i18n.KeyPageFacts, langs []string, langOptions []sysconfigcontract.DictOption) *I18nListView {
-	cats := mergeI18nFilterVals(req.Category, req.Categories)
-	scopes := mergeI18nFilterVals(req.Scope, req.Scopes)
-	missing := mergeI18nFilterVals(req.MissingLang, req.MissingLangs)
+	cats := utils.MergeTrimmedStrings(req.Category, req.Categories)
+	scopes := utils.MergeTrimmedStrings(req.Scope, req.Scopes)
+	missing := utils.MergeTrimmedStrings(req.MissingLang, req.MissingLangs)
 	vals := url.Values{}
 	vals.Set("keyword", strings.TrimSpace(req.Keyword))
 	for _, cat := range cats {

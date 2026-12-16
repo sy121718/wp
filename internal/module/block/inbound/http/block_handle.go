@@ -188,12 +188,3 @@ func blockErrorMessage(err error) string {
 	}
 	return err.Error()
 }
-
-func paramBindFail(c *web.Ctx, err error) {
-	if err != nil {
-
-		logger.Scene("block").With("path", c.Request().URL.Path).
-			With("detail", err.Error()).Warn("block 接口请求绑定失败")
-	}
-	pageview.FailParam(c, "block")
-}

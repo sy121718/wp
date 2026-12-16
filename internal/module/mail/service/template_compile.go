@@ -71,8 +71,6 @@ var validChildren = map[string][]string{
 	tplProductCard: nil,
 }
 
-const tplContainerWidth = 600
-
 var attrOrder = []string{
 	"background-color",
 	"padding", "padding-top", "padding-right", "padding-bottom", "padding-left",

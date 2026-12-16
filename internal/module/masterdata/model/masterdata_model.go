@@ -2,12 +2,12 @@ package masterdatamodel
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"gorm.io/gorm"
 
 	"go_wp/pkg/rls"
+	"go_wp/pkg/utils"
 )
 
 const TableMasterDataChanges = "master_data_changes"
@@ -48,27 +48,6 @@ type ChangeFilter struct {
 
 	Since *time.Time
 	Until *time.Time
-}
-
-func mergeNonEmptyStrings(single string, list []string) []string {
-	var out []string
-	seen := make(map[string]struct{}, len(list)+1)
-	if v := strings.TrimSpace(single); v != "" {
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	for _, raw := range list {
-		v := strings.TrimSpace(raw)
-		if v == "" {
-			continue
-		}
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
 }
 
 type EntityHistoryRow struct {
@@ -115,7 +94,7 @@ func applyChangeFilter(q *gorm.DB, f ChangeFilter) *gorm.DB {
 	if f.ProjectID != "" {
 		q = q.Where("project_id = ?", f.ProjectID)
 	}
-	if types := mergeNonEmptyStrings(f.EntityType, f.EntityTypes); len(types) == 1 {
+	if types := utils.MergeTrimmedStrings(f.EntityType, f.EntityTypes); len(types) == 1 {
 		q = q.Where("entity_type = ?", types[0])
 	} else if len(types) > 1 {
 		q = q.Where("entity_type IN ?", types)
@@ -126,7 +105,7 @@ func applyChangeFilter(q *gorm.DB, f ChangeFilter) *gorm.DB {
 	if f.Field != "" {
 		q = q.Where("field = ?", f.Field)
 	}
-	if actions := mergeNonEmptyStrings(f.Action, f.Actions); len(actions) == 1 {
+	if actions := utils.MergeTrimmedStrings(f.Action, f.Actions); len(actions) == 1 {
 		q = q.Where("action = ?", actions[0])
 	} else if len(actions) > 1 {
 		q = q.Where("action IN ?", actions)

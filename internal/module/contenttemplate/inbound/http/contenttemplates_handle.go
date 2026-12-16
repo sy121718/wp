@@ -23,8 +23,6 @@ import (
 
 const contentTemplatesListPath = "/admin/content-templates"
 
-const contentTemplatesNotReadyText = "内容模板能力未装配，无法删除。"
-
 // ContentTemplatesPageTemplate 是内容模板管理整页模板。
 const ContentTemplatesPageTemplate = "admin/contenttemplate/content_templates.html"
 
@@ -37,8 +35,6 @@ const (
 	contentTemplateMissingIDText     = "缺少模板 id"
 	contentTemplateNotFoundText      = "模板不存在"
 	contentTemplateSampleMissingText = "缺少预览样例实体"
-
-	contentTemplateActivateDoneText = "已切换生效模板，引用它的页面与实例会重新构建。"
 )
 
 var contentTemplateErrInternalFallback = pageview.InternalMsg().Fallback

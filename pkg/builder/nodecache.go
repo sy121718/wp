@@ -11,7 +11,6 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/cache"
 	"go_wp/pkg/i18n"
-	jsonx "go_wp/pkg/jsonx"
 )
 
 // CompiledNodeArtifact 封存一个根节点的**全部**编译副作用。
@@ -190,19 +189,6 @@ func bindingDigest(node *core.Node) string {
 		sb.WriteByte(';')
 	}
 	return sb.String()
-}
-
-// themeDigestOf 把主题设置折成摘要：主题改一个色值也必须换键。
-func themeDigestOf(theme *ThemeSettings) string {
-	if theme == nil {
-		return ""
-	}
-	raw, err := jsonx.Marshal(theme)
-	if err != nil {
-		return ""
-	}
-	h := sha256.Sum256(raw)
-	return hex.EncodeToString(h[:])
 }
 
 // themeDigestOfNode 按节点实际消费的主题事实取摘要：模板覆盖主题 ID、图片默认值与

@@ -550,7 +550,7 @@ func (s *Service) ListPaged(ctx context.Context, req *pagedto.ListReq) (*paginat
 		if err != nil {
 			return nil, err
 		}
-		filtered := filterPageResps(all, req.Keyword, mergePageStatuses(req.Status, req.Statuses))
+		filtered := filterPageResps(all, req.Keyword, utils.MergeLowerTrimmedStrings(req.Status, req.Statuses))
 		pg, lim := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
 		paged, clamped := pagination.Slice(filtered, pg, lim)
 		return &pagination.Result[pagedto.PageResp]{
@@ -560,7 +560,7 @@ func (s *Service) ListPaged(ctx context.Context, req *pagedto.ListReq) (*paginat
 	if err := s.requireProject(ctx, req.ProjectID); err != nil {
 		return nil, err
 	}
-	statuses := mergePageStatuses(req.Status, req.Statuses)
+	statuses := utils.MergeLowerTrimmedStrings(req.Status, req.Statuses)
 	pg, lim := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
 	offset := (pg - 1) * lim
 	rows, total, err := s.model.ListPaged(ctx, req.ProjectID, req.ThemeID, req.Keyword, statuses, offset, lim)
@@ -589,27 +589,6 @@ func (s *Service) ListPaged(ctx context.Context, req *pagedto.ListReq) (*paginat
 	return &pagination.Result[pagedto.PageResp]{
 		Items: items, Total: total, Page: clamped, Limit: lim,
 	}, nil
-}
-
-func mergePageStatuses(single string, list []string) []string {
-	var out []string
-	seen := make(map[string]struct{}, len(list)+1)
-	if v := strings.ToLower(strings.TrimSpace(single)); v != "" {
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	for _, raw := range list {
-		v := strings.ToLower(strings.TrimSpace(raw))
-		if v == "" {
-			continue
-		}
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
 }
 
 func pageMatchesStatus(r pagedto.PageResp, st string) bool {

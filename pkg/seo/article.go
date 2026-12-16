@@ -85,15 +85,6 @@ func articleField(data map[string]any, key string) string {
 	return strings.TrimSpace(s)
 }
 
-func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if strings.TrimSpace(v) != "" {
-			return strings.TrimSpace(v)
-		}
-	}
-	return ""
-}
-
 func articlePlainText(body string) string {
 	if strings.TrimSpace(body) == "" {
 		return ""

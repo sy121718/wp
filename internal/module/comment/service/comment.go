@@ -99,13 +99,13 @@ func (s *Service) AdminList(ctx context.Context, req *commentdto.AdminListReq) (
 		return nil, err
 	}
 	q := commentmodel.ReviewQuery{ProjectID: strings.TrimSpace(req.ProjectID)}
-	for _, st := range mergeCommentFilterValues(req.Status, req.Statuses) {
+	for _, st := range utils.MergeTrimmedStrings(req.Status, req.Statuses) {
 		if !commentenums.IsValidStatus(st) {
 			return nil, errParam(commentenums.ErrInvalidParam)
 		}
 		q.Statuses = append(q.Statuses, st)
 	}
-	for _, et := range mergeCommentFilterValues(req.EntityType, req.EntityTypes) {
+	for _, et := range utils.MergeTrimmedStrings(req.EntityType, req.EntityTypes) {
 		if !s.IsRegisteredEntityType(et) {
 			return nil, errParam(commentenums.ErrEntityTypeUnknown)
 		}
@@ -412,27 +412,6 @@ func normalizeEntityFilter(entityID string, entityIDs []string) ([]string, error
 		out = append(out, id)
 	}
 	return out, nil
-}
-
-func mergeCommentFilterValues(single string, many []string) []string {
-	seen := make(map[string]struct{}, len(many)+1)
-	out := make([]string, 0, len(many)+1)
-	appendVal := func(v string) {
-		v = strings.TrimSpace(v)
-		if v == "" {
-			return
-		}
-		if _, ok := seen[v]; ok {
-			return
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	appendVal(single)
-	for _, v := range many {
-		appendVal(v)
-	}
-	return out
 }
 
 const (

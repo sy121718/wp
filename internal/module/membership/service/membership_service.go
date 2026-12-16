@@ -238,13 +238,6 @@ func uniqueViolationOn(err error, indexNames ...string) bool {
 	return false
 }
 
-func facingDetailSep(lang string) string {
-	if strings.HasPrefix(strings.ToLower(lang), "zh") {
-		return "："
-	}
-	return ": "
-}
-
 func (s *Service) projectExists(ctx context.Context, projectID string) error {
 	if s.projects == nil {
 		return nil

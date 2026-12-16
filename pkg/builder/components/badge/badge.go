@@ -16,8 +16,6 @@ const (
 	VariantSoft    = "soft"
 )
 
-const defaultColor = "var(--sky-c-primary, #2563eb)"
-
 type Props struct {
 	Text string `json:"text,omitempty" ct:"text,maxlen=50,sec=content,label=文字" l10n:"text"`
 

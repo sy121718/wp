@@ -111,54 +111,6 @@ func (h *Handle) TranslationsWrite(c *web.Ctx) {
 	h.writeSlot(c, *req)
 }
 
-// slotLabelOf 把槽位路径翻成人类可读名：常见槽位给专用词条，其余退回路径本身。
-func slotLabelOf(path string) (key, fallback string) {
-	switch path {
-	case "title":
-		return "slotTitle", "标题"
-	case "name":
-		return "slotName", "名称"
-	case "slug":
-		return "slotSlug", "路径片段"
-	case "excerpt":
-		return "slotExcerpt", "摘要"
-	case "body":
-		return "slotBody", "正文"
-	case "description":
-		return "slotDesc", "描述"
-	case "subtitle":
-		return "slotSubtitle", "副标题"
-	case "seo/title":
-		return "slotSeoTitle", "SEO 标题"
-	case "seo/description":
-		return "slotSeoDesc", "SEO 描述"
-	case "seo/ogImage":
-		return "slotSeoImg", "分享图"
-	default:
-		return "", path
-	}
-}
-
-// slotKindLabelOf 把字段类型翻成人类可读名。
-func slotKindLabelOf(kind string) (key, fallback string) {
-	switch kind {
-	case "plain":
-		return "slotKindPlain", "单行文本"
-	case "text":
-		return "slotKindText", "多行文本"
-	case "html":
-		return "slotKindHtml", "富文本"
-	case "media":
-		return "slotKindMedia", "媒体"
-	case "url":
-		return "slotKindUrl", "链接"
-	case "slug":
-		return "slotKindSlug", "路径"
-	default:
-		return "", kind
-	}
-}
-
 // TranslationsBatchWrite 是一整屏槽位的批量落定入口：mode=draft 只存草稿，
 // mode=approve 存草稿并生效；成功后重渲染整块槽位区。
 func (h *Handle) TranslationsBatchWrite(c *web.Ctx) {

@@ -440,10 +440,6 @@ func (h *Handle) editFactsOf(ctx context.Context, projectID, id, lang string) l1
 	return facts
 }
 
-func navListBack(c *web.Ctx) string {
-	return safepath.FromRequest(c.Request().URL.Query(), navigationListPath, "/admin", "navigation", "project", "kind")
-}
-
 func navListBackMenu(c *web.Ctx) string {
 	return safepath.FromRequest(c.Request().URL.Query(), navigationListPath, "/admin", "navigation", "project", "kind", "menu")
 }

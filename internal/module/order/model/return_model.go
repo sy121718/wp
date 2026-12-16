@@ -11,6 +11,7 @@ import (
 
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/utils"
 )
 
 const (
@@ -180,27 +181,6 @@ func (m *ReturnModel) GetByRequestID(ctx context.Context, projectID, requestID s
 	return e, nil
 }
 
-func mergeNonEmptyStrings(single string, list []string) []string {
-	var out []string
-	seen := make(map[string]struct{}, len(list)+1)
-	if v := strings.TrimSpace(single); v != "" {
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	for _, raw := range list {
-		v := strings.TrimSpace(raw)
-		if v == "" {
-			continue
-		}
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
-}
-
 func (m *ReturnModel) List(ctx context.Context, f ReturnFilter) (list []*ReturnEntity, total int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
 		return m.listLocked(tx, f, &list, &total)
@@ -213,7 +193,7 @@ func (m *ReturnModel) listLocked(tx *gorm.DB, f ReturnFilter, list *[]*ReturnEnt
 	if f.Status != "" {
 		q = q.Where("status = ?", f.Status)
 	}
-	if types := mergeNonEmptyStrings(f.ServiceType, f.ServiceTypes); len(types) == 1 {
+	if types := utils.MergeTrimmedStrings(f.ServiceType, f.ServiceTypes); len(types) == 1 {
 		q = q.Where("service_type = ?", types[0])
 	} else if len(types) > 1 {
 		q = q.Where("service_type IN ?", types)

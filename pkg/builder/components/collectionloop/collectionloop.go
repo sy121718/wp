@@ -44,12 +44,11 @@ const (
 )
 
 const (
-	defaultLimit     = 6
-	maxLimit         = 48
-	defaultColumns   = 3
-	maxColumns       = 6
-	maxPageSize      = 48
-	defaultEmptyText = "暂无内容"
+	defaultLimit   = 6
+	maxLimit       = 48
+	defaultColumns = 3
+	maxColumns     = 6
+	maxPageSize    = 48
 )
 
 func init() {

@@ -24,8 +24,7 @@ import (
 // 受保护页面（会员 / 密码）由 AccessGuard 自己写 `private, no-store`，
 // 本中间件看到它已经写过 Cache-Control 就不再覆盖。
 const (
-	siteCacheControl    = "public, max-age=60, stale-while-revalidate=300"
-	siteCacheCtxWritten = "site.cache.written"
+	siteCacheControl = "public, max-age=60, stale-while-revalidate=300"
 )
 
 // SiteCacheMiddleware 给未受保护的站点页面加短缓存与弱 ETag。

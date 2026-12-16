@@ -15,11 +15,8 @@ const (
 type uiCSSOwner int
 
 const (
-	ownerShared uiCSSOwner = iota
-
+	_ uiCSSOwner = iota
 	ownerBackend
-
-	ownerProduct
 )
 
 type uiCSSSection struct {

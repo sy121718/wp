@@ -7,12 +7,9 @@ import (
 	"strings"
 
 	seodto "go_wp/internal/module/seo/dto"
-	json "go_wp/pkg/jsonx"
 	seoenums "go_wp/internal/module/seo/enums"
+	json "go_wp/pkg/jsonx"
 )
-
-// connTestTimeout 是探活的整体上限：上游慢就直说「不通」，别让页面转圈。
-const connTestTimeout = 8
 
 // TestDataForSEO 用零成本接口（v3/appendix/user_data）验证凭据是否可用。
 //

@@ -709,23 +709,6 @@ const (
 	originalReadmeMissing     = "missing"
 )
 
-func zipDirVariantType(dir string) string {
-	switch dir {
-	case zipDirThumb:
-		return mediamodel.VariantTypeThumb
-	case zipDirSmall:
-		return mediamodel.VariantTypeSmall
-	case zipDirMedium:
-		return mediamodel.VariantTypeMedium
-	case zipDirFull:
-		return mediamodel.VariantTypeFull
-	case zipDirWebp:
-		return mediamodel.VariantTypeWebp
-	default:
-		return ""
-	}
-}
-
 func (s *Service) appendAttachmentEntries(ctx context.Context, plan *mediadto.DownloadPlan, att *mediamodel.AttachmentEntity, prefix, lang string, preloaded ...[]mediamodel.MediaVariantEntity) error {
 	if att.StorageType != "local" {
 		return mediaenums.Err(mediaenums.ErrDownloadStorageNotLocal)

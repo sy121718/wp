@@ -30,8 +30,6 @@ const (
 	maxDescLen     = 240
 	maxBadgesLen   = 120
 	maxLinkTextLen = 40
-	maxCueLen      = 60
-	maxSkipLen     = 30
 )
 
 func init() {

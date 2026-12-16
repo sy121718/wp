@@ -12,8 +12,6 @@ import (
 
 const Type = "core.heading"
 
-const maxTextLen = 500
-
 type DecorProps struct {
 	Decoration string `json:"decoration,omitempty" ct:"select,none=无,underline=下划线,line-through=删除线,sec=style,label=文字装饰" l10n:"-"`
 

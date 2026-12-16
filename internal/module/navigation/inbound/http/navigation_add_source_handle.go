@@ -1,14 +1,11 @@
 package navigationhttp
 
 import (
-	"io"
 	"net/http"
 
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	"go_wp/pkg/binding"
-	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -49,27 +46,3 @@ func (h *Handle) CreateFromSource(c *web.Ctx) {
 const (
 	navigationWriteMaxBodyBytes = 1 << 20
 )
-
-func navigationWriteBody(c *web.Ctx) ([]byte, map[string]json.RawMessage, bool) {
-	if c == nil || c.Request() == nil || c.Request().Body == nil {
-		return nil, nil, false
-	}
-	body, err := io.ReadAll(io.LimitReader(c.Request().Body, navigationWriteMaxBodyBytes+1))
-	if err != nil {
-		logger.Scene("navigation").Error(err, "读取导航写请求体失败")
-		pageview.FailParam(c, "navigation")
-		return nil, nil, false
-	}
-	if len(body) > navigationWriteMaxBodyBytes {
-
-		logger.Scene("navigation").With("bytes", len(body)).Warn("导航写请求体超过上限，已拒绝")
-		pageview.FailParam(c, "navigation")
-		return nil, nil, false
-	}
-	var raw map[string]json.RawMessage
-	if err := json.Unmarshal(body, &raw); err != nil || raw == nil {
-		pageview.FailParam(c, "navigation")
-		return nil, nil, false
-	}
-	return body, raw, true
-}

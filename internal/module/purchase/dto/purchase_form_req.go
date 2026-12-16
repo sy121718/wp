@@ -5,8 +5,6 @@ import (
 	"strings"
 )
 
-const purchaseLineSkuField = "lineSku"
-
 type PurchaseCreateFormReq struct {
 	ID          string `form:"id"`
 	ProjectID   string `form:"projectId"`

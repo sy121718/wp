@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"go_wp/pkg/rls"
+	"go_wp/pkg/utils"
 )
 
 type WarehouseEntity struct {
@@ -549,27 +550,6 @@ type WarehouseSKUFilter struct {
 	ProductID string
 }
 
-func mergeNonEmptyStrings(single string, list []string) []string {
-	var out []string
-	seen := make(map[string]struct{}, len(list)+1)
-	if v := strings.TrimSpace(single); v != "" {
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	for _, raw := range list {
-		v := strings.TrimSpace(raw)
-		if v == "" {
-			continue
-		}
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
-}
-
 func warehouseSKUsQuery(ctx context.Context, db *gorm.DB) *gorm.DB {
 	return db.WithContext(ctx).Table("inventory_stocks AS s").
 		Select("s.id, s.warehouse_id, s.product_id, s.variant_id, s.sku_code, s.external_sku, " +
@@ -590,7 +570,7 @@ func applyWarehouseSKUFilter(q *gorm.DB, f WarehouseSKUFilter) *gorm.DB {
 	if f.ProjectID != "" {
 		q = q.Where("s.project_id = ?", f.ProjectID)
 	}
-	if whs := mergeNonEmptyStrings(f.WarehouseID, f.WarehouseIDs); len(whs) == 1 {
+	if whs := utils.MergeTrimmedStrings(f.WarehouseID, f.WarehouseIDs); len(whs) == 1 {
 		q = q.Where("s.warehouse_id = ?", whs[0])
 	} else if len(whs) > 1 {
 		q = q.Where("s.warehouse_id IN ?", whs)

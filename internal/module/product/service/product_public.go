@@ -132,9 +132,8 @@ func (s *Service) PublicProductOptions(ctx context.Context, req *productdto.Publ
 }
 
 const (
-	publicCatalogMaxPage         = 100
-	publicCatalogMaxPageSize     = 60
-	publicCatalogDefaultPageSize = 12
+	publicCatalogMaxPage     = 100
+	publicCatalogMaxPageSize = 60
 )
 
 func (s *Service) PublicCatalog(ctx context.Context, req *productdto.PublicCatalogReq) (*productdto.PublicCatalogResp, error) {

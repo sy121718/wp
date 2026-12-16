@@ -795,27 +795,10 @@ func normalizePurchaseStatusFilters(single string, many []string) ([]string, err
 }
 
 func mergePurchaseFilterValues(single string, many []string, lower bool) []string {
-	seen := make(map[string]struct{}, len(many)+1)
-	out := make([]string, 0, len(many)+1)
-	appendVal := func(v string) {
-		v = strings.TrimSpace(v)
-		if lower {
-			v = strings.ToLower(v)
-		}
-		if v == "" {
-			return
-		}
-		if _, ok := seen[v]; ok {
-			return
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
+	if lower {
+		return utils.MergeLowerTrimmedStrings(single, many)
 	}
-	appendVal(single)
-	for _, v := range many {
-		appendVal(v)
-	}
-	return out
+	return utils.MergeTrimmedStrings(single, many)
 }
 
 func purchasePageArgs(page, size int) (outPage, outSize int) {

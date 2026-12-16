@@ -17,8 +17,6 @@ const (
 	GuardMetaFileName = "guard.json"
 )
 
-const guardMetaVersion = 1
-
 const GuardBackPlaceholder = "__GW_GUARD_PATH__"
 
 type GuardMeta struct {

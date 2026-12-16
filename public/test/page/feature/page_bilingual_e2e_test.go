@@ -222,11 +222,16 @@ func TestPageBilingualSiteOnline(t *testing.T) {
 	deadline := time.Now().Add(5 * time.Second)
 	for {
 		sitemap, err = os.ReadFile(filepath.Join(root, "public", "active", "sitemap.xml"))
-		if err == nil {
+		// 站点文件是发布后的异步刷新产物：必须等到本轮发布的双语条目都落盘，
+		// 不能只凭文件已存在（可能还是上一轮单语刷新写的中间态）。
+		if err == nil && strings.Contains(string(sitemap), "<loc>/about</loc>") && strings.Contains(string(sitemap), "<loc>/en/about</loc>") {
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("读取 sitemap 失败: %v", err)
+			if err != nil {
+				t.Fatalf("读取 sitemap 失败: %v", err)
+			}
+			t.Fatalf("sitemap 未在等待窗口内刷新出双语条目: %s", sitemap)
 		}
 		time.Sleep(25 * time.Millisecond)
 	}

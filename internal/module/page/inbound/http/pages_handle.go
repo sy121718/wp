@@ -60,28 +60,6 @@ func pageMsgText(c *web.Ctx, m pageMsg) string {
 	return response.MsgText(c, m)
 }
 
-// pageMsgErr 把消息事实转成错误事实，保留 key、兜底与位置参数。
-func pageMsgErr(m pageMsg) error {
-	key := strings.TrimSpace(m.Key)
-	fallback := strings.TrimSpace(m.Fallback)
-	if len(m.Args) > 0 {
-		if key == "" {
-			key = fallback
-		}
-		key += "|" + strings.Join(m.Args, "|")
-	}
-	if key == "" {
-		key = fallback
-	}
-	if key == "" {
-		return facing.New(response.InternalKey)
-	}
-	if fallback == "" {
-		return facing.New(key)
-	}
-	return facing.NewMessage(key, fallback)
-}
-
 const pageErrScene = "page"
 
 func pageErrMsg(c *web.Ctx, err error) pageMsg {
@@ -445,7 +423,7 @@ func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, e
 	filter, projectID, filteredProject, themeID := h.pageListScope(c, projects)
 	pg, limit := pagination.ParsePageParams(filter.Page, filter.Limit)
 
-	statuses := mergePageQueryStrings(filter.Status, filter.Statuses)
+	statuses := utils.MergeTrimmedStrings(filter.Status, filter.Statuses)
 	statusSingle := singlePageQueryString(statuses)
 	pages, paging, err := h.listPagesPaged(ctx, &pagecontract.ListReq{
 		ProjectID: projectID, ThemeID: themeID,
@@ -476,27 +454,6 @@ func singlePageQueryString(vals []string) string {
 		return vals[0]
 	}
 	return ""
-}
-
-func mergePageQueryStrings(single string, list []string) []string {
-	var out []string
-	seen := make(map[string]struct{}, len(list)+1)
-	if v := strings.TrimSpace(single); v != "" {
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	for _, raw := range list {
-		v := strings.TrimSpace(raw)
-		if v == "" {
-			continue
-		}
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
 }
 
 // emptyPagesData 是首次进入、尚无工程时的确定空态（含全站待重建空态）。

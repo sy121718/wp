@@ -24,7 +24,6 @@ var contentLengthBenchmarks = map[QueryIntent]lengthBench{
 }
 
 const (
-	densityFullMin    = 0.5
 	densityFullMax    = 2.0
 	densityWarnMax    = 3.0
 	densityMinAllowed = 0.5

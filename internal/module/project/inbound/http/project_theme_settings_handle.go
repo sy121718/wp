@@ -42,8 +42,6 @@ const ThemeSettingsPageTemplate = "admin/project/theme_settings"
 
 const themeSettingsSavedTextFallback = "主题设置已保存，该主题下页面已标记待重建 —— 重新构建后新样式才会出现在访问面。"
 
-const themeSettingsFieldInvalidFallback = "这个值不合法：只能填颜色（#3d444f）、尺寸（16px）这类 CSS 值。"
-
 // themeSettingsData 是主题设置页的渲染适配器：视图字段在 dto，
 // 这里只补 pkg/view.Result 要求的状态与 no-store 语义。
 type themeSettingsData struct {

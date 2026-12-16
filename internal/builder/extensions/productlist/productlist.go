@@ -616,9 +616,6 @@ func effectiveLayout(p *Props) string {
 	return LayoutGrid
 }
 
-// isPagedLayout 判断布局是否使用分页网格：分页是网格的一种，不是独立渲染路径。
-func isPagedLayout(p *Props) bool { return effectiveLayout(p) == LayoutPagedGrid }
-
 func effectiveColumns(p *Props) string {
 	switch {
 	case p == nil:

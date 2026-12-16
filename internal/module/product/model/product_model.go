@@ -545,11 +545,6 @@ func (m *Model) ListForCollection(ctx context.Context, f CollectionFilter, limit
 	return list, err
 }
 
-type collectionPageRow struct {
-	ProductEntity
-	TotalCount int64 `gorm:"column:total_count"`
-}
-
 func orderCollectionQuery(q *gorm.DB, order string) *gorm.DB {
 	switch order {
 	case "newest":

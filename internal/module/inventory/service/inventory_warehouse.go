@@ -96,8 +96,6 @@ func (s *Service) CreateWarehouse(ctx context.Context, req *inventorydto.CreateW
 	return toWarehouseResp(e), nil
 }
 
-const defaultDeductPriority = 100
-
 func normalizeDeductPriority(raw int) (int, error) {
 	if raw < 0 {
 		return 0, inventoryenums.Err(inventoryenums.ErrInvalidParam)

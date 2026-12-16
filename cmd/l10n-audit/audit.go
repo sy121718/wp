@@ -48,8 +48,6 @@ type langRow struct {
 	Count int64  `json:"count"`
 }
 
-const sampleLimit = 5
-
 func run(opts options) error {
 	db, cleanup, err := openDB(opts)
 	if err != nil {

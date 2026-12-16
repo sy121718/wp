@@ -122,10 +122,3 @@ func (o routeOwner) presentationIDPtr() *string {
 	}
 	return strPtr(o.presentationID)
 }
-
-func (o routeOwner) match() (string, []any) {
-	if o.presentationID != "" {
-		return "presentation_id = ?", []any{o.presentationID}
-	}
-	return "page_id = ?", []any{o.pageID}
-}

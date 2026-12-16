@@ -32,7 +32,6 @@ const (
 	mailAutomationPageSize     = 50
 	mailAutomationRunsPageSize = 50
 	mailAutomationRunsPath     = "/admin/mail/automation/runs"
-	automationEntryKeyDefault  = "n1"
 )
 
 // MailAutomationPage 渲染自动化流程列表页。
@@ -167,7 +166,7 @@ func (h *Handle) MailAutomationRunsPage(c *web.Ctx) {
 	}
 	page := mailPageNumber(rq.Page)
 	automationID := rq.AutomationID
-	runStatuses := mergeMailQueryStrings(rq.RunStatus, rq.RunStatuses)
+	runStatuses := utils.MergeTrimmedStrings(rq.RunStatus, rq.RunStatuses)
 	runStatusSingle := singleMailQueryString(runStatuses)
 
 	runs, err := h.svc.ListAutomationRuns(ctx, &maildto.AutomationRunListReq{

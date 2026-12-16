@@ -30,10 +30,7 @@ const (
 
 	mailContactsPageSize = 50
 
-	mailContactsPath      = "/admin/mail/contacts"
-	mailContactNewPath    = "/admin/mail/contacts/new"
-	mailContactEditPath   = "/admin/mail/contacts/edit"
-	mailContactImportPath = "/admin/mail/contacts/import"
+	mailContactsPath = "/admin/mail/contacts"
 )
 
 // MailContactsPage 渲染联系人列表页。
@@ -46,7 +43,7 @@ func (h *Handle) MailContactsPage(c *web.Ctx) {
 	}
 	page := mailPageNumber(lq.Page)
 	keyword, tags := lq.Keyword, lq.Tags
-	statuses := mergeMailQueryStrings(lq.Status, lq.Statuses)
+	statuses := utils.MergeTrimmedStrings(lq.Status, lq.Statuses)
 	statusSingle := ""
 	if len(statuses) == 1 {
 		statusSingle = statuses[0]

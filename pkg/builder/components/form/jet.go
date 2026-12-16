@@ -47,14 +47,6 @@ const TextKeyTagInput = "taginputlabel"
 
 const textFallbackSubmit = "提交"
 
-const textFallbackScriptHint = "请启用 JavaScript 后提交。"
-
-const textFallbackStepDecrease = "减少"
-
-const textFallbackStepIncrease = "增加"
-
-const textFallbackTagInput = "添加标签"
-
 // BuildView 将表单声明与本次构建的节点、来源页和工程交给模板。
 func BuildView(p *Props, nodeID, pagePath, projectID string) View {
 	return View{

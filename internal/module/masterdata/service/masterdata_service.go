@@ -13,6 +13,7 @@ import (
 	masterdatamodel "go_wp/internal/module/masterdata/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
 )
 
 const (
@@ -41,32 +42,11 @@ type queryArgs struct {
 	size   int
 }
 
-func mergeMasterDataStrings(single string, list []string) []string {
-	var out []string
-	seen := make(map[string]struct{}, len(list)+1)
-	if v := strings.TrimSpace(single); v != "" {
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	for _, raw := range list {
-		v := strings.TrimSpace(raw)
-		if v == "" {
-			continue
-		}
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
-}
-
 func (s *Service) resolveQuery(ctx context.Context, projectID, entityType string, entityTypes []string, entityID, field, action string, actions []string,
 	keyword, operatorID, since, until string, page, size int) (args queryArgs, err error) {
-	types := mergeMasterDataStrings(entityType, entityTypes)
+	types := utils.MergeTrimmedStrings(entityType, entityTypes)
 	entityID = strings.TrimSpace(entityID)
-	actList := mergeMasterDataStrings(action, actions)
+	actList := utils.MergeTrimmedStrings(action, actions)
 	for _, et := range types {
 		if !masterdataenums.IsValidEntityType(et) {
 			return args, masterdataenums.Err(masterdataenums.ErrEntityTypeInvalid)

@@ -38,7 +38,6 @@ const (
 
 // 步骤状态。
 const (
-	stepRunning   = "running"
 	stepWaiting   = "waiting"
 	stepCompleted = "completed"
 	stepFailed    = "failed"

@@ -245,18 +245,6 @@ func rawToThemeMap(raw json.RawMessage) map[string]any {
 	return m
 }
 
-func themeToMap(t *ThemeSettings) map[string]any {
-	raw, err := json.Marshal(t)
-	if err != nil {
-		return map[string]any{}
-	}
-	var m map[string]any
-	if err := json.Unmarshal(raw, &m); err != nil {
-		return map[string]any{}
-	}
-	return m
-}
-
 func mergeThemeMap(base, override map[string]any) map[string]any {
 	out := make(map[string]any, len(base)+len(override))
 	for k, v := range base {

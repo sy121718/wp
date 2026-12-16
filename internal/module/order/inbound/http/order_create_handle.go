@@ -364,11 +364,3 @@ func toOrderNewItemRows(in []orderdto.OrderNewItemRow) []orderdto.OrderNewItemRo
 	}
 	return out
 }
-
-func toCountryOptionResps(in []orderdto.CountryOptionResp) []orderdto.CountryOptionResp {
-	out := make([]orderdto.CountryOptionResp, 0, len(in))
-	for _, c := range in {
-		out = append(out, orderdto.CountryOptionResp{Code: c.Code, Label: c.Label, Selected: c.Selected})
-	}
-	return out
-}

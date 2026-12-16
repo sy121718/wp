@@ -6,6 +6,7 @@ import (
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/utils"
 	"gorm.io/gorm"
 	"strconv"
 	"strings"
@@ -306,7 +307,7 @@ func (s *Service) ListAutomationRuns(ctx context.Context, req *maildto.Automatio
 	if size <= 0 || size > 200 {
 		size = 20
 	}
-	rows, total, err := s.m.ListRunRowsMulti(ctx, req.AutomationID, mergeMailFilterStrings(req.Status, req.Statuses), (page-1)*size, size)
+	rows, total, err := s.m.ListRunRowsMulti(ctx, req.AutomationID, utils.MergeTrimmedStrings(req.Status, req.Statuses), (page-1)*size, size)
 	if err != nil {
 		return nil, err
 	}

@@ -8,7 +8,6 @@ import (
 	pageenums "go_wp/internal/module/page/enums"
 	pageservice "go_wp/internal/module/page/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"net/http"
@@ -81,31 +80,4 @@ func (h *pagesAdminHandle) applyPageLangChange(c *web.Ctx, restore bool) {
 		msg = errMsg
 	}
 	pageJump(c, errMsg.Empty(), msg)
-}
-
-func (h *pagesAdminHandle) pageLangStatesOf(ctx context.Context, pageID string) ([]pagedto.PageLangResp, pageMsg) {
-	if h.pages == nil {
-		return []pagedto.PageLangResp{}, pageMsg{}
-	}
-	states, err := h.pages.PageLangStates(ctx, pageID)
-	if err != nil {
-		logger.Scene("page").With("pageId", pageID).Error(err, "读取页面语言产出状态失败")
-		return []pagedto.PageLangResp{}, pageInternalMsg()
-	}
-	rows := make([]pagedto.PageLangResp, 0, len(states))
-	for _, st := range states {
-		row := pagedto.PageLangResp{
-			Lang: st.Lang, IsDefault: st.IsDefault, Excluded: st.Excluded, Published: st.Published,
-		}
-
-		row.StatusKey, row.StatusFallback = pageenums.LangStatusLabel(
-			pageenums.LangStatusOf(st.Excluded, st.Published))
-		if st.IsDefault {
-			row.NoteKey, row.NoteFallback = pageenums.LangNoteDefault, "站点默认语言，始终产出"
-		}
-
-		row.CanRepublish = !st.Excluded
-		rows = append(rows, row)
-	}
-	return rows, pageMsg{}
 }

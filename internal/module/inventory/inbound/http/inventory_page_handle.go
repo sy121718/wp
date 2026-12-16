@@ -28,9 +28,6 @@ const InventoryAdjustPageTemplate = "admin/inventory/drawers/inventory_adjust.ht
 const InventoryStockDetailPageTemplate = "admin/inventory/inventory_stock_detail.html"
 
 const (
-	inventoryWarehousesPath   = "/admin/inventory/warehouses"
-	inventoryReasonsPath      = "/admin/inventory/reasons"
-	inventorySourcesPath      = "/admin/inventory/sources"
 	inventoryMovementPageSize = 50
 
 	inventoryMovementMaxPageSize = 200
@@ -261,13 +258,7 @@ func inventoryErrDetailText(c *web.Ctx, tail string) string {
 	return strings.Join(out, "；")
 }
 
-const (
-	inventoryActionDoneKey      = inventoryenums.InventoryActionDone
-	inventoryActionDoneFallback = "操作已完成"
-)
-
 var (
-	inventoryBulkWarehousePartial   = facing.Msg{Key: inventoryenums.InventoryBulkWarehousePartial, Fallback: "已删除 %s 个，%s 个未能删除（默认仓或仓内仍有非零库存）"}
 	inventoryBulkWarehouseDone      = facing.Msg{Key: inventoryenums.InventoryBulkWarehouseDone, Fallback: "已删除 %s 个仓库"}
 	inventoryBulkReasonPartial      = facing.Msg{Key: inventoryenums.InventoryBulkReasonPartial, Fallback: "已更新 %s 个原因，%s 个未能更新"}
 	inventoryBulkReasonDone         = facing.Msg{Key: inventoryenums.InventoryBulkReasonDone, Fallback: "已更新 %s 个原因"}
@@ -302,14 +293,8 @@ type inventoryPageMeta struct {
 }
 
 var (
-	inventoryMetaWarehouses = inventoryPageMeta{
-		titleKey: inventoryenums.InventoryWarehousesTitle, titleFallback: "仓库管理",
-	}
 	inventoryMetaTransfers = inventoryPageMeta{
 		titleKey: inventoryenums.InventoryTransfersTitle, titleFallback: "调拨单",
-	}
-	inventoryMetaReasons = inventoryPageMeta{
-		titleKey: inventoryenums.InventoryReasonsTitle, titleFallback: "变动原因字典",
 	}
 	inventoryMetaMovements = inventoryPageMeta{
 		titleKey: inventoryenums.InventoryMovementsTitle, titleFallback: "库存流水",
@@ -343,7 +328,7 @@ func inventoryPageErrorData(c *web.Ctx, meta inventoryPageMeta, err error) inven
 		"Directions":       []inventorydto.OptionResp{},
 		"Movements":        []inventorydto.MovementRowResp{},
 
-		"Rows":            []inventorydto.StockSKURowResp{},
+		"Rows":             []inventorydto.StockSKURowResp{},
 		"FilterKeyword":    "",
 		"FilterStatus":     "",
 		"FilterStatuses":   []string{},

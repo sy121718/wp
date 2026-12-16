@@ -48,19 +48,6 @@ type recalcProbe interface {
 	RecalcReady() bool
 }
 
-// formInt / formInt64 解析查询串里的整数字串；缺失或非法值回落到给定默认。
-func formInt(raw string, fallback int) int {
-	value := strings.TrimSpace(raw)
-	if value == "" {
-		return fallback
-	}
-	parsed, err := strconv.Atoi(value)
-	if err != nil {
-		return fallback
-	}
-	return parsed
-}
-
 func formInt64(raw string, fallback int64) int64 {
 	value := strings.TrimSpace(raw)
 	if value == "" {
@@ -72,8 +59,6 @@ func formInt64(raw string, fallback int64) int64 {
 	}
 	return parsed
 }
-
-func trimSpace(raw string) string { return strings.TrimSpace(raw) }
 
 // membershipListQuery 按筛选参数重建页面链接的查询串，空值不落进链接。
 func membershipListQuery(params map[string]string) string {
@@ -94,7 +79,6 @@ const (
 	// MembershipRecalcResultTemplate 是等级重算结果片段。
 	MembershipRecalcResultTemplate = "admin/membership/components/membership_recalc_result.html"
 
-	membershipTiersPath       = "/admin/membership"
 	membershipAssignmentsPath = "/admin/membership/assignments"
 
 	assignmentsPageSize    = 20
@@ -433,20 +417,6 @@ func membershipTierOptions(tiers []*membershipdto.TierResp, selected []int64) []
 	return out
 }
 
-func itoa64(v int64) string {
-	if v == 0 {
-		return ""
-	}
-	return strconv.FormatInt(v, 10)
-}
-
-func itoaU64(v uint64) string {
-	if v == 0 {
-		return ""
-	}
-	return strconv.FormatUint(v, 10)
-}
-
 func membershipTierEditOf(list []*membershipdto.TierResp, tierID int64) *membershipdto.MembershipTierEdit {
 	if tierID <= 0 {
 		return nil
@@ -488,42 +458,6 @@ func membershipStatusErr(err error) error {
 		return err
 	}
 	return facing.WithStatus(err, membershipErrStatus(fact))
-}
-
-// membershipUint 把表单里的无符号整数字串转成数值；空串或非法值返回错误。
-func membershipUint(text, field string) (uint64, error) {
-	value, err := strconv.ParseUint(strings.TrimSpace(text), 10, 64)
-	if err != nil {
-		return 0, membershipenums.Err(membershipenums.ErrInvalidParam)
-	}
-	return value, nil
-}
-
-// membershipInt 是 DTO 解析的本地别名（控制器只做绑定，解析归 DTO）。
-func membershipInt(text string) (int64, error) { return membershipdto.ParseIntField(text) }
-
-// membershipYuan 是 DTO 金额解析的本地别名。
-func membershipYuan(text string) (int64, error) { return membershipdto.ParseYuan(text) }
-
-// membershipEntitlements 把「免运费勾选 + 折扣数字」映射成权益清单。
-// 空折扣表示该等级没有折扣权益；0 与非法值交给 service 的统一校验。
-func membershipEntitlements(freeShipping, discount string) []membershipdto.EntitlementReq {
-	items := make([]membershipdto.EntitlementReq, 0, 2)
-	if strings.TrimSpace(freeShipping) != "" {
-		items = append(items, membershipdto.EntitlementReq{
-			Kind: membershipenums.KindFreeShipping, ValueInt: 1,
-		})
-	}
-	if strings.TrimSpace(discount) != "" {
-		value, err := strconv.ParseInt(strings.TrimSpace(discount), 10, 64)
-		if err != nil {
-			value = -1
-		}
-		items = append(items, membershipdto.EntitlementReq{
-			Kind: membershipenums.KindDiscount, ValueInt: value,
-		})
-	}
-	return items
 }
 
 const membershipErrScene = "membership"

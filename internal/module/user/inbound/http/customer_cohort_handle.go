@@ -90,8 +90,6 @@ const customerOverviewPath = "/admin/customers/overview"
 
 const customerOverviewDefaultPreset = "month"
 
-var customerOverviewPresets = []string{"today", "yesterday", "week", "month", "lastMonth", "days7", "days30", "year"}
-
 const customerOverviewRangeMaxDays = 366
 
 var customerOverviewTitleLabel = userLabel{userenums.KeyCustomerOverviewTitle, "客户概览"}

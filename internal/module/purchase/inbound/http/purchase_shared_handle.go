@@ -4,21 +4,18 @@ import (
 	"errors"
 	"net/http"
 
-	"strconv"
-	"strings"
-	mw "go_wp/pkg/middleware"
-	projectcontract "go_wp/internal/module/project/contract"
-	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/bulkids"
-	"go_wp/pkg/web/reqparams"
+	"strconv"
+	"strings"
 )
 
 const purchaseErrScene = "purchase"
@@ -133,42 +130,6 @@ func purchaseBulkIDsMsg(c *web.Ctx, err error) facing.Msg {
 		Warn("批量操作被拒：提交的 id 数量超过上限")
 	return facing.Msg{Key: bulkids.MsgTooMany, Fallback: bulkids.TooManyTemplate}.
 		WithArgs(strconv.Itoa(tooMany.Max), strconv.Itoa(tooMany.Count))
-}
-
-var purchaseBulkSourcePartial = facing.Msg{
-	Key:      purchaseenums.KeyBulkSourcePartial,
-	Fallback: "已删除 %s 个，%s 个未能删除（仍被采购单或历史流水引用）",
-}
-
-func projectOptions(in []projectcontract.ProjectResp) []purchasedto.ProjectOptionResp {
-	out := make([]purchasedto.ProjectOptionResp, 0, len(in))
-	for _, p := range in {
-		out = append(out, purchasedto.ProjectOptionResp{ID: p.ID, Name: p.Name})
-	}
-	return out
-}
-
-func parseIntOr(raw string, fallback int) int {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return fallback
-	}
-	got, err := strconv.Atoi(raw)
-	if err != nil || got < 1 {
-		return fallback
-	}
-	return got
-}
-
-func statusLabel(tr func(key, fallback string) string, status string) string {
-	if status == purchaseenums.StatusDisabled {
-		return tr(purchaseenums.KeyStatusDisabled, "已停用")
-	}
-	return tr(purchaseenums.KeyStatusActive, "启用中")
-}
-
-func isHXRequest(c *web.Ctx) bool {
-	return reqparams.IsHXRequest(c)
 }
 
 func operatorFromContext(c *web.Ctx) (id string) {

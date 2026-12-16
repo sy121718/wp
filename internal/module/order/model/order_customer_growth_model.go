@@ -32,9 +32,8 @@ func orderCustomerScope(tx *gorm.DB, projectID string, from, to time.Time, statu
 }
 
 const (
-	customerSegmentWhereNew          = "f.first_at >= ?"
-	customerSegmentWhereReturning    = "f.first_at < ?"
-	customerSegmentWhereRepurchasing = "r.order_count >= 2"
+	customerSegmentWhereNew       = "f.first_at >= ?"
+	customerSegmentWhereReturning = "f.first_at < ?"
 )
 
 var orderCustomerGrowthSelect = "COUNT(*) AS ordering_customers, " +
@@ -111,8 +110,8 @@ func (m *OrderModel) CustomerGrowthTrendByRange(ctx context.Context, projectID, 
 			Group("o.user_id")
 		return tx.Table("(?) AS r", ranged).
 			Joins("JOIN (?) AS f ON f.user_id = r.user_id", firsts).
-			Select("r.bucket AS bucket, COUNT(*) AS ordering, "+
-				"COUNT(*) FILTER (WHERE f.first_at >= r.bucket) AS new, "+
+			Select("r.bucket AS bucket, COUNT(*) AS ordering, " +
+				"COUNT(*) FILTER (WHERE f.first_at >= r.bucket) AS new, " +
 				"COUNT(*) FILTER (WHERE f.first_at < r.bucket) AS returning").
 			Group("r.bucket").Order("r.bucket").Scan(&out).Error
 	})

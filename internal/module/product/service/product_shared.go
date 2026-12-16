@@ -148,8 +148,6 @@ const refGuardRefSamples = 2
 
 const refDetailBudget = 380
 
-const refDetailProjectIDs = 2
-
 func (s *Service) crossProjectRefScope(ctx context.Context) (projectIDs []string, err error) {
 	if s.project == nil {
 		return nil, errors.New("product: 跨工程引用检查需要工程清单，但 project 契约未注入")
