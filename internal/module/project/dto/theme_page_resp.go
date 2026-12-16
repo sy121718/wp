@@ -47,6 +47,13 @@ type StructureTemplateOptionResp struct {
 	Selected       bool
 }
 
+// ThemeContrastWarningResp 是一条低于 WCAG AA 的可读性告警事实。
+type ThemeContrastWarningResp struct {
+	Pair   string
+	Ratio  float64
+	Target float64
+}
+
 // ThemeSettingsPageResp 是主题设置页的渲染数据。
 type ThemeSettingsPageResp struct {
 	ThemeID   string
@@ -70,6 +77,8 @@ type ThemeSettingsPageResp struct {
 	Status int
 
 	Groups []ThemeFieldGroupResp
+
+	ContrastWarnings []ThemeContrastWarningResp
 
 	HeaderTemplateID       string
 	FooterTemplateID       string

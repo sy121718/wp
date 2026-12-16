@@ -119,7 +119,7 @@
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
-  transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+  transition: background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-article-list-page.is-active {
   background: var(--sky-c-primary, #2563eb);
@@ -153,8 +153,8 @@
 
 /* 悬停放大：卡片抬升 + 封面缩放。 */
 @if skinHover
-& .sky-article-list-card { transition: box-shadow .28s ease, transform .28s ease; }
-& .sky-article-list-media img { transition: transform .45s ease; }
+& .sky-article-list-card { transition: box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out); }
+& .sky-article-list-media img { transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out); }
 @hover & .sky-article-list-card:hover { box-shadow: 0 14px 34px rgb(15 23 42 / .12); transform: translateY(-2px); }
 @hover & .sky-article-list-card:hover .sky-article-list-media img { transform: scale(1.05); }
 @hovernone & .sky-article-list-card { box-shadow: none; transform: none; }
@@ -202,7 +202,7 @@
 }
 & .sky-article-list-body { padding: 1rem 0 0; gap: .625rem; }
 & .sky-article-list-title { font-size: 1.15rem; }
-& .sky-article-list-title a { transition: color .2s ease; }
+& .sky-article-list-title a { transition: color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out); }
 @hover & .sky-article-list-title a:hover { color: var(--sky-c-primary, #2563eb); }
 @hovernone & .sky-article-list-title a { color: inherit; }
 @endif
@@ -330,7 +330,7 @@
   text-decoration: none;
   /* 位置（left）不进过渡：屏在窗口里就该是就位状态，
      让位移跟着过渡会让淡入淡出变成横向滑动。 */
-  transition: opacity var(--sky-dur-slow, 400ms) ease, transform var(--sky-dur-slow, 400ms) ease, clip-path var(--sky-dur-slow, 400ms) ease;
+  transition: opacity var(--sky-dur-slow, var(--sky-tr-duration, 200ms)) var(--sky-easing, ease-out), transform var(--sky-dur-slow, var(--sky-tr-duration, 200ms)) var(--sky-easing, ease-out), clip-path var(--sky-dur-slow, var(--sky-tr-duration, 200ms)) var(--sky-easing, ease-out);
 }
 
 & .sky-ifc-slide.is-active {
@@ -377,12 +377,12 @@
 /* fade：非当前屏 opacity 0，当前屏 1，只做透明度交叉（默认行为，这里显式写一遍，
    让「效果清单 → 样式规则」一一对应，不靠默认值隐式成立）。 */
 &[data-effect="fade"] .sky-ifc-slide {
-  transition: opacity var(--sky-dur-slow, 400ms) ease;
+  transition: opacity var(--sky-dur-slow, var(--sky-tr-duration, 200ms)) var(--sky-easing, ease-out);
 }
 
 &[data-effect="zoom"] .sky-ifc-slide {
   transform: scale(1.06);
-  transition: opacity var(--sky-dur-slow, 400ms) ease, transform 600ms cubic-bezier(.2, .6, .2, 1);
+  transition: opacity var(--sky-dur-slow, var(--sky-tr-duration, 200ms)) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 &[data-effect="zoom"] .sky-ifc-slide.is-active {
@@ -399,7 +399,7 @@
   transform-origin: left center;
   transform: translateX(55%) rotateY(-90deg);
   opacity: 1;
-  transition: transform 600ms cubic-bezier(.2, .6, .2, 1), opacity 300ms ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 &[data-effect="cube"][data-dir="prev"] .sky-ifc-slide {
@@ -423,7 +423,7 @@
   opacity: 1;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  transition: transform 600ms cubic-bezier(.2, .6, .2, 1), opacity 220ms ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 &[data-effect="flip"][data-dir="prev"] .sky-ifc-slide {
@@ -447,7 +447,7 @@
   opacity: .35;
   transform: translateX(0) rotateY(30deg) scale(.55);
   transform-origin: center center;
-  transition: transform 600ms cubic-bezier(.2, .6, .2, 1), opacity var(--sky-dur-slow, 400ms) ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), opacity var(--sky-dur-slow, var(--sky-tr-duration, 200ms)) var(--sky-easing, ease-out);
 }
 
 &[data-effect="coverflow"] .sky-ifc-slide.is-prev {
@@ -473,7 +473,7 @@
 &[data-effect="stack"] .sky-ifc-slide {
   opacity: .5;
   transform: scale(.92) translateY(4%);
-  transition: transform 500ms cubic-bezier(.2, .6, .2, 1), opacity var(--sky-dur-slow, 400ms) ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), opacity var(--sky-dur-slow, var(--sky-tr-duration, 200ms)) var(--sky-easing, ease-out);
 }
 
 &[data-effect="stack"] .sky-ifc-slide.is-active {
@@ -494,7 +494,7 @@
   max-width: none;
   margin-left: -14%;
   transform: translateX(calc(var(--rel, 0) * -3%));
-  transition: transform 700ms cubic-bezier(.2, .6, .2, 1);
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 /* ---------- 效果：iris（圆形揭示，旧屏不动，新屏从中心展开） ---------- */

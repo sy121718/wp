@@ -145,14 +145,14 @@
   border-radius: var(--sky-radius-sm, 4px);
   background: {{input_bg}};
   cursor: pointer;
-  transition: background-color .16s ease, border-color .16s ease, transform .18s cubic-bezier(.34, 1.56, .64, 1);
+  transition: background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & input[type=checkbox]:not(.sky-form-switch-input)::before {
   content: "";
   width: 10px;
   height: 10px;
   transform: scale(0);
-  transition: transform .18s cubic-bezier(.34, 1.56, .64, 1);
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   box-shadow: inset 1em 1em var(--sky-c-on-primary, #fff);
   clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 82% 0, 43% 62%);
 }
@@ -180,7 +180,7 @@
   height: 22px;
   border-radius: var(--sky-radius-pill, 999px);
   background: var(--sky-c-border-strong, #d1d5db);
-  transition: background-color .2s cubic-bezier(.33, 1, .68, 1);
+  transition: background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-form-switch-knob {
   position: absolute;
@@ -191,7 +191,7 @@
   border-radius: 50%;
   background: var(--sky-c-surface, #fff);
   box-shadow: var(--sky-shadow-sm, 0 1px 3px rgba(0,0,0,0.12));
-  transition: transform .2s cubic-bezier(.33, 1, .68, 1);
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-form-switch-input:checked + .sky-form-switch-track {
   background: {{active_color}};
@@ -234,7 +234,7 @@
   font-weight: 500;
   color: var(--sky-c-text-muted, #6b7280);
   cursor: pointer;
-  transition: background-color .2s ease, color .2s ease, box-shadow .2s ease;
+  transition: background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-form-pill-opt input[type=radio] {
   position: absolute;
@@ -289,7 +289,7 @@
   font-size: var(--sky-fs-lg, 16px);
   font-weight: 600;
   cursor: pointer;
-  transition: background-color .15s ease, color .15s ease;
+  transition: background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-form-step-btn[data-step-dir="1"] {
   color: {{active_color}};
@@ -420,7 +420,7 @@
 }
 & .sky-form-floating > :is(input,textarea)::placeholder {
   color: transparent;
-  transition: color .15s ease;
+  transition: color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-form-floating > :is(input,textarea):focus::placeholder {
   color: var(--sky-c-text-muted, #6b7280);
@@ -434,7 +434,7 @@
   color: var(--sky-c-text-muted, #6b7280);
   pointer-events: none;
   transform-origin: left top;
-  transition: transform .18s cubic-bezier(.16, 1, .3, 1), color .18s ease, top .18s cubic-bezier(.16, 1, .3, 1);
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), top var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-form-floating > :is(input,textarea):focus + label.sky-form-fl-label, & .sky-form-floating > :is(input,textarea):not(:placeholder-shown) + label.sky-form-fl-label {
   top: 6px;
@@ -475,7 +475,7 @@
   border: none;
   border-radius: {{btn_radius}};
   cursor: pointer;
-  transition: background .15s, filter .15s;
+  transition: background var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 @hover & .sky-form-submit:hover {
   background: var(--sky-btn-hover-bg, var(--sky-c-primary-deep, #1d4ed8));

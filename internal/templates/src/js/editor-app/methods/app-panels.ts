@@ -21,6 +21,7 @@ interface AppPanelEditor extends EditorInstance {
     bindThemePresets(body: HTMLElement): void;
     commitGlobalSave(form: Element | null, requestBody: unknown): void;
     setThemePath(obj: object, path: string, value: unknown): void;
+    refreshThemeContrast(body: HTMLElement): void;
 }
 
 /** 一次性的挂载标记：元素只绑定一次监听，避免面板整块替换后监听器累积。 */
@@ -109,6 +110,67 @@ function controlValue(el: Element): string | undefined {
 function panelTrigger(id: string) {
     // 触发体是 body：布局里写成 `from:body`，在 document 上派发不会冒泡到子节点。
     (document.body || document).dispatchEvent(new CustomEvent(id, { bubbles: true }));
+}
+
+
+/** 解析主题颜色（#hex / rgb(a) / hsl(a)），用于面板实时 WCAG AA 提示。 */
+function parseThemeColor(raw: string): [number, number, number] | null {
+    const v = String(raw || '').trim().toLowerCase();
+    if (!v) return null;
+    let m = v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+    if (m) {
+        let h = m[1];
+        if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+        return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
+    m = v.match(/^rgba?\(([^)]+)\)$/);
+    if (m) {
+        const parts = m[1].split(',').map(x => x.trim());
+        if (parts.length < 3) return null;
+        const conv = (x: string, max: number) => {
+            const pct = x.endsWith('%');
+            const n = parseFloat(x);
+            if (!Number.isFinite(n)) return NaN;
+            return Math.max(0, Math.min(max, pct ? n * max / 100 : n));
+        };
+        const rgb: [number, number, number] = [conv(parts[0], 255), conv(parts[1], 255), conv(parts[2], 255)];
+        return rgb.some(Number.isNaN) ? null : rgb;
+    }
+    m = v.match(/^hsla?\(([^)]+)\)$/);
+    if (m) {
+        const parts = m[1].split(',').map(x => x.trim());
+        if (parts.length < 3) return null;
+        let h = parseFloat(parts[0]);
+        const sValue = parseFloat(parts[1]) / 100, lValue = parseFloat(parts[2]) / 100;
+        if (!Number.isFinite(h) || !Number.isFinite(sValue) || !Number.isFinite(lValue)) return null;
+        h = ((h % 360) + 360) % 360;
+        const c = (1 - Math.abs(2 * lValue - 1)) * sValue;
+        const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+        const mm = lValue - c / 2;
+        let rr = 0, gg = 0, bb = 0;
+        if (h < 60) { rr = c; gg = x; } else if (h < 120) { rr = x; gg = c; }
+        else if (h < 180) { gg = c; bb = x; } else if (h < 240) { gg = x; bb = c; }
+        else if (h < 300) { rr = x; bb = c; } else { rr = c; bb = x; }
+        return [(rr + mm) * 255, (gg + mm) * 255, (bb + mm) * 255];
+    }
+    return null;
+}
+
+function themeContrastRatio(fg: string, bg: string): number {
+    const a = parseThemeColor(fg), b = parseThemeColor(bg);
+    if (!a || !b) return 0;
+    const lum = (c: [number, number, number]) => {
+        const lin = (n: number) => { const s = n / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+        return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+    };
+    const la = lum(a), lb = lum(b);
+    const hi = Math.max(la, lb), lo = Math.min(la, lb);
+    return (hi + 0.05) / (lo + 0.05);
+}
+
+function wbThemeMsg(key: string, fallback: string): string {
+    const dict = (meta as unknown as { i18n?: Record<string, string> }).i18n;
+    return (dict && dict[key]) || fallback;
 }
 
 export const appPanelMethods = {
@@ -343,11 +405,12 @@ export const appPanelMethods = {
                         slot.appendChild(hidden);
                         slot.appendChild(wbColorPicker({
                             value: hidden.value,
-                            onInput: function (v) { hidden.value = v; }
+                            onInput: function (v) { hidden.value = v; self.refreshThemeContrast(body); }
                         }));
                     }
                 });
                 this.bindThemePresets(body);
+                this.refreshThemeContrast(body);
             },
             // 主题预设：按钮与多语言标签已由 Jet 渲染在 fragments/global_panel.html；
             // 这里读取 #wb-theme-presets 数值映射，点击后回填表单并实时刷新画布预览。
@@ -381,8 +444,43 @@ export const appPanelMethods = {
                         self.doc.settings.theme = clone(t);
                         self.saveState = 'dirty';
                         self.refreshCanvas();
+                        self.refreshThemeContrast(body);
                         self.setNotice('已套用预设「' + (btn.textContent || key) + '」，点击保存生效');
                     });
+                });
+            },
+            refreshThemeContrast(body: HTMLElement): void {
+                const form = body.querySelector('form#wb-global-save');
+                if (!(form instanceof HTMLFormElement)) return;
+                if (form.getAttribute('data-wb-contrast-bound') !== '1') {
+                    form.setAttribute('data-wb-contrast-bound', '1');
+                    var self = this;
+                    form.addEventListener('input', function () { self.refreshThemeContrast(body); });
+                    form.addEventListener('change', function () { self.refreshThemeContrast(body); });
+                }
+                var valueOf = function (name: string): string {
+                    var el = form.querySelector('[name="' + name + '"]');
+                    if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) return el.value || '';
+                    return '';
+                };
+                var checks: Array<[string, string, string, number]> = [
+                    ['text/background', valueOf('colors.text'), valueOf('colors.background'), 4.5],
+                    ['heading/background', valueOf('colors.heading'), valueOf('colors.background'), 3],
+                    ['button', valueOf('button.color'), valueOf('button.background'), 4.5],
+                    ['link/background', valueOf('typography.link.color'), valueOf('colors.background'), 4.5],
+                ];
+                const host = body.querySelector('[data-wb-theme-warnings]');
+                if (!(host instanceof HTMLElement)) return;
+                host.textContent = '';
+                checks.forEach(function (check) {
+                    if (!check[1].trim() || !check[2].trim()) return;
+                    var ratio = themeContrastRatio(check[1], check[2]);
+                    if (!(ratio > 0) || ratio >= check[3]) return;
+                    var row = document.createElement('p');
+                    row.className = 'badge badge-warning';
+                    row.textContent = wbThemeMsg('themeAAWarn', '可读性告警：对比度低于 WCAG AA') +
+                        ' · ' + check[0] + ' ' + ratio.toFixed(2) + ':1 < ' + check[3].toFixed(1) + ':1';
+                    host.appendChild(row);
                 });
             },
             // 保存成功：把刚提交的字段合回本地主题状态并刷新画布。
@@ -451,7 +549,7 @@ export const appPanelMethods = {
 } satisfies Pick<AppPanelEditor,
     | 'renderSettingsPanelHtmx' | 'applyAccessPassword' | 'refreshSeoScoreHtmx' | 'bindSettingsHtmx'
     | 'findNodeByTypeHtmx' | 'renderSettingsPanel'
-    | 'renderGlobalPanelHtmx' | 'bindGlobalHtmx' | 'bindThemePresets' | 'commitGlobalSave' | 'setThemePath' | 'renderGlobalPanel'
+    | 'renderGlobalPanelHtmx' | 'bindGlobalHtmx' | 'bindThemePresets' | 'commitGlobalSave' | 'setThemePath' | 'refreshThemeContrast' | 'renderGlobalPanel'
     | 'renderDiagnosticsPanel'
 > & ThisType<AppPanelEditor>;
 

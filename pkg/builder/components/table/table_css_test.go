@@ -34,7 +34,7 @@ func TestTableCSSSwitches(t *testing.T) {
 
 func TestTableCSSRowHover(t *testing.T) {
 	_, out := tableCSSFor(&Props{RowHover: true})
-	if !strings.Contains(out, "transition: background 0.15s ease;") {
+	if !strings.Contains(out, "transition: background var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);") {
 		t.Errorf("行的过渡声明缺失（丢了就成瞬变）:\n%s", out)
 	}
 	if !strings.Contains(out, "@media (hover: hover) {") || !strings.Contains(out, "background: rgba(0,0,0,0.05);") {

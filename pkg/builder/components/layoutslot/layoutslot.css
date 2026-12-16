@@ -2,14 +2,14 @@
   position: relative;
   z-index: calc(var(--sky-z-sticky, 30) + 10);
   margin-bottom: calc(-1 * var(--sky-hdr-height, 72px));
-  transition: background-color .2s ease, color .2s ease, box-shadow .2s ease;
+  transition: background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 &[data-header-sticky="stick"], &[data-header-sticky="smart"] {
   position: sticky;
   top: 0;
   z-index: calc(var(--sky-z-sticky, 30) + 10);
-  transition: transform .25s ease, background-color .2s ease, color .2s ease, box-shadow .2s ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 &[data-header-overlap="1"][data-header-sticky="stick"], &[data-header-overlap="1"][data-header-sticky="smart"] {

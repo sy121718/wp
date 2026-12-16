@@ -27,7 +27,7 @@
 &.sky-infobox {
   text-decoration: none;
   color: inherit;
-  transition: transform .18s, box-shadow .18s;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 /* 悬停微抬进 hover 桶（构建期包 @media (hover: hover)）：触屏上不输出。 */
@@ -174,7 +174,7 @@
   font-size: 0.9em;
   font-weight: 500;
   margin-top: 6px;
-  transition: opacity .15s;
+  transition: opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 @hover & .sky-infobox-btn:hover {

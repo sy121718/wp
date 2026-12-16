@@ -52,7 +52,7 @@ body {
   justify-content: flex-start;
 }
 
-.sky-s-aa0ae2 .sky-social-btn {
+.sky-s-3ecc06 .sky-social-btn {
   width: 40px;
   height: 40px;
   display: inline-flex;
@@ -61,7 +61,7 @@ body {
   font-size: calc(40px * 0.55);
   text-decoration: none;
   box-sizing: border-box;
-  transition: transform .15s, opacity .15s;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 .sky-s-0ffe8d .sky-social-btn {

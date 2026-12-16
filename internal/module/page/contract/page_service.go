@@ -201,10 +201,6 @@ type PageService interface {
 	// 都整批拒绝，不返回部分成功。
 	BulkDeleteRedirect(ctx context.Context, req *pagedto.RedirectBulkDeleteReq) (err error)
 
-	RefreshThemeForTheme(ctx context.Context, themeID string, theme json.RawMessage) error
-
-	RefreshStructureForTheme(ctx context.Context, themeID string, structure json.RawMessage) error
-
 	MarkStaleForTheme(ctx context.Context, themeID string) (ids []string, err error)
 
 	MarkStaleForBlock(ctx context.Context, blockID string) (ids []string, err error)

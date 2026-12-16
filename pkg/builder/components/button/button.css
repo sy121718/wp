@@ -89,7 +89,7 @@
 /* 悬浮 / 聚焦态：过渡与悬停声明只在确有悬停取值时产出。 */
 @if hoverState
 & {
-  transition: {{transition}};
+  transition: all var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 @hover &:hover, &:focus {
@@ -108,7 +108,7 @@
 /* 图标悬停位移：过渡必须与位移成对产出，缺一就是瞬变。 */
 @if iconShiftOn
 & .bt-icon-shift {
-  transition: transform 0.2s ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 @hover &:hover .bt-icon-shift {

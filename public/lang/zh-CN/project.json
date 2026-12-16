@@ -435,6 +435,14 @@
       "remark": "internal/templates/admin/project/settings.html"
     },
     {
+      "key": "themeAAWarn",
+      "value": "可读性告警：对比度低于 WCAG AA",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "theme contrast warning"
+    },
+    {
       "key": "themeAnnTpl",
       "value": "公告条模板",
       "scope": "admin_ui",

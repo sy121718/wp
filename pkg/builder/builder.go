@@ -633,10 +633,6 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		return nil, err
 	}
 	useNodeCache := cfg.nodeCache != nil && cfg.mode == CompileModePublish
-	themeDigest := ""
-	if useNodeCache {
-		themeDigest = themeDigestOf(cfg.theme)
-	}
 	roots := make([]rootView, 0, len(rootNodes))
 	renderedHTMLs := make([]string, 0, len(rootNodes))
 	var nodeStyles map[string]string
@@ -649,7 +645,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		var html string
 		var err error
 		if useNodeCache {
-			rv, html, _, _, err = renderRootCached(cfg, ctx, n, themeDigest, &b, features, cfg.lang)
+			rv, html, _, _, err = renderRootCached(cfg, ctx, n, themeDigestOfNode(cfg.theme, n), &b, features, cfg.lang)
 		} else {
 			v, verr := NodeViewOf(n, true, ctx)
 			if verr != nil {

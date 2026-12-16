@@ -104,7 +104,7 @@
 }
 
 .sky-c-t tbody tr {
-  transition: background 0.15s ease;
+  transition: background var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 .sky-c-t th, .sky-c-t td {

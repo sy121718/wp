@@ -37,7 +37,7 @@
   border-radius: {{radius}};
   background: {{cardBg}};
   color: var(--sky-c-text, #111827);
-  transition: border-color .15s ease, transform .15s ease;
+  transition: border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 & .sky-pcat-main {
@@ -126,7 +126,7 @@
   border-top: 0;
   opacity: 0;
   pointer-events: none;
-  transition: opacity .2s ease;
+  transition: opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 @hover &.is-mask-subcat .sky-pcat-item:hover .sky-pcat-submask, &.is-mask-subcat .sky-pcat-item:focus-within .sky-pcat-submask {

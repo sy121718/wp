@@ -10,7 +10,7 @@ import (
 
 func TestImageLoadingAllComponents(t *testing.T) {
 	set, _ := templates.NewEmbeddedComponentSet()
-	theme := &ThemeSettings{Images: ThemeImages{LazyLoad: "on", Skeleton: true}}
+	theme := &ThemeSettings{Images: ThemeImages{LazyLoad: "on", Skeleton: boolPtr(true)}}
 
 	cases := []struct {
 		name string
@@ -98,7 +98,7 @@ func TestImageSrcsetFromAssetProbe(t *testing.T) {
 
 func TestGalleryPerItemLoading(t *testing.T) {
 	set, _ := templates.NewEmbeddedComponentSet()
-	theme := &ThemeSettings{Images: ThemeImages{LazyLoad: "on", Skeleton: true}}
+	theme := &ThemeSettings{Images: ThemeImages{LazyLoad: "on", Skeleton: boolPtr(true)}}
 	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"g2","type":"core.gallery","props":{"loading":"on","items":[{"url":"https://media.example.test/storage/a.jpg","alt":"A"},{"url":"https://media.example.test/storage/b.jpg","alt":"B","loading":"off","fetchPriority":"high"}]}}]}`
 	page, err := ParsePage([]byte(doc))
 	if err != nil {

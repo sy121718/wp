@@ -119,7 +119,7 @@ body {
 }
 
 .sky-c-cta {
-  transition: all 0.2s ease;
+  transition: all var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 .sky-c-inner {
@@ -186,7 +186,7 @@ body {
 }
 
 .sky-c-ghost .bt-icon-shift {
-  transition: transform 0.2s ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 @media (max-width: 1024px) {

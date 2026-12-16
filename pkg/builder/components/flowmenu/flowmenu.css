@@ -40,7 +40,7 @@
   opacity: 0;
   pointer-events: none;
   z-index: 6;
-  transition: opacity 220ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 @hover & .sky-fm-item:hover .sky-fm-preview {
   opacity: 1;
@@ -82,7 +82,7 @@
   z-index: 0;
   background: {{accentColor}};
   transform: scaleX(0);
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 & .sky-fm-band-l {
@@ -118,7 +118,7 @@
   display: block;
   overflow: hidden;
   white-space: nowrap;
-  transition: color 0.25s ease;
+  transition: color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 & .sky-fm-track {

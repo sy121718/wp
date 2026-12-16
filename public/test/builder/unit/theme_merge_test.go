@@ -64,3 +64,16 @@ func TestMergeThemeRawJSONEmptyBothSides(t *testing.T) {
 		t.Errorf("无覆盖时应原样返回主题，got %s", string(got))
 	}
 }
+
+func TestMergeThemeSettingsPreservesExplicitFalse(t *testing.T) {
+	tVal, fVal := true, false
+	base := &builder.ThemeSettings{Images: builder.ThemeImages{Skeleton: &tVal}}
+	override := &builder.ThemeSettings{Images: builder.ThemeImages{Skeleton: &fVal}}
+	merged := builder.MergeThemeSettings(base, override)
+	if merged.Images.Skeleton == nil || *merged.Images.Skeleton {
+		t.Fatalf("显式 false 必须覆盖 base true，实际 %+v", merged.Images.Skeleton)
+	}
+	if (&builder.ThemeSettings{Images: merged.Images}).SkeletonEnabled() {
+		t.Fatal("SkeletonEnabled 应返回 false")
+	}
+}

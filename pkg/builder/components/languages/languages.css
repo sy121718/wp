@@ -23,7 +23,7 @@
   display: inline-flex;
   align-items: center;
   text-decoration: none;
-  transition: color .15s ease;
+  transition: color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   color: {{color}};
   font-size: {{font_size}};
   font-weight: {{font_weight}};
@@ -38,7 +38,7 @@
   align-items: center;
   cursor: default;
   text-decoration: none;
-  transition: color .15s ease;
+  transition: color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   color: {{color}};
   font-size: {{font_size}};
   font-weight: {{font_weight}};

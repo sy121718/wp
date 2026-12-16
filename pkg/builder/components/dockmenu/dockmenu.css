@@ -27,7 +27,7 @@
   align-items: center;
   /* 尺寸变化以底部为基准，图标从「桌面」长高，视觉上像 Dock 弹起。 */
   transform-origin: center bottom;
-  transition: transform var(--ui-motion-base, 200ms cubic-bezier(.16,1,.3,1));
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-dock-link {
   display: inline-flex;
@@ -39,11 +39,11 @@
   background: {{bg_color}};
   color: {{icon_color}};
   text-decoration: none;
-  transition: transform var(--ui-motion-base, 200ms cubic-bezier(.16,1,.3,1)), box-shadow var(--ui-motion-base, 200ms);
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-dock-icon { display: inline-flex; align-items: center; justify-content: center; width: 52%; height: 52%; font-size: 1rem; font-weight: 700; }
 & .sky-dock-icon svg { width: 100%; height: 100%; }
-& .sky-dock-label { margin-top: 6px; font-size: var(--sky-fs-xs, 11px); color: var(--sky-c-text-mute, #6b7280); opacity: 0; transform: translateY(-4px); transition: opacity var(--ui-motion-base, 200ms), transform var(--ui-motion-base, 200ms); }
+& .sky-dock-label { margin-top: 6px; font-size: var(--sky-fs-xs, 11px); color: var(--sky-c-text-mute, #6b7280); opacity: 0; transform: translateY(-4px); transition: opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out); }
 /* 悬停/聚焦项：主放大 + 阴影 + 显示名称。 */
 & .sky-dock-item:focus-within { transform: scale(var(--sky-dock-magnify)); z-index: 2; }
 & .sky-dock-item:focus-within .sky-dock-link { box-shadow: 0 10px 24px rgba(16,20,26,.18); }

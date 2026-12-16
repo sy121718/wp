@@ -41,7 +41,7 @@
 /* 悬浮微动的过渡：与下面的 :hover 形态成对出现（要么都有、要么都没有）。 */
 & {
   @if hover_on
-  transition: {{transition}};
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   @endif
 }
 

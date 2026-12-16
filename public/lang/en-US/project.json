@@ -467,6 +467,14 @@
       "remark": "internal/templates/admin/project/settings.html"
     },
     {
+      "key": "themeAAWarn",
+      "value": "Readability warning: contrast is below WCAG AA",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "theme contrast warning"
+    },
+    {
       "key": "themeAnnTpl",
       "value": "Announcement Template",
       "scope": "admin_ui",

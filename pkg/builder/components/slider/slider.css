@@ -252,7 +252,7 @@
   width: var(--sky-slider-progress, 25%);
   border-radius: inherit;
   background: var(--sky-slider-dot-active, var(--sky-c-primary, #2563eb));
-  transition: width .25s ease;
+  transition: width var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 @endif
 

@@ -27,7 +27,7 @@
   font-size: calc({{size}} * 0.55);
   text-decoration: none;
   box-sizing: border-box;
-  transition: transform .15s, opacity .15s;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 @hover & .sky-social-btn:hover {

@@ -32,6 +32,11 @@
     {{end}}
     <script type="application/json" id="wb-theme-presets">{{ .PresetsJSON | unsafe }}</script>
     <p class="form-hint" data-write-status role="status" hidden></p>
+    <div class="stack" data-wb-theme-warnings role="status" aria-live="polite">
+        {{if isset(.ContrastWarnings)}}{{range _, w := .ContrastWarnings}}
+        <p class="badge badge-warning">{{t("themeAAWarn", "可读性告警：对比度低于 WCAG AA")}} · {{w.Pair}} {{sprintf("%.2f", w.Ratio)}}:1 &lt; {{sprintf("%.1f", w.Target)}}:1</p>
+        {{end}}{{end}}
+    </div>
     {* 本面板不渲染的结构模板绑定原样带回：保存是整份主题设置，
        缺键等于「本页未编辑」会被零值覆盖，改个颜色就把页眉/页脚/公告条解绑了。
        不传 structureTemplateFields=1 哨兵（只保留非空项或平行数组，空值不主动解绑）。 *}

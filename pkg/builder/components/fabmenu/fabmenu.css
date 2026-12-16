@@ -25,10 +25,10 @@
   box-shadow: 0 6px 20px rgba(0,0,0,.25);
   cursor: pointer;
   list-style: none;
-  transition: transform 220ms cubic-bezier(.34,1.56,.64,1);
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-fab-main::-webkit-details-marker { display: none; }
-& .sky-fab-plus { font-size: 1.5rem; line-height: 1; transition: transform 220ms; }
+& .sky-fab-plus { font-size: 1.5rem; line-height: 1; transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out); }
 &[open] .sky-fab-plus { transform: rotate(45deg); }
 & .sky-fab-actions {
   position: absolute;

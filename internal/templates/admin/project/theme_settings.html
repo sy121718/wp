@@ -31,6 +31,13 @@
     <p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
     {{end}}{{end}}
 
+    {{if isset(.ContrastWarnings)}}{{if len(.ContrastWarnings) > 0}}
+    <div class="stack" data-theme-contrast-warnings role="status" aria-live="polite">
+        {{range _, w := .ContrastWarnings}}
+        <p class="badge badge-warning">{{t("themeAAWarn", "可读性告警：对比度低于 WCAG AA")}} · {{w.Pair}} {{sprintf("%.2f", w.Ratio)}}:1 &lt; {{sprintf("%.1f", w.Target)}}:1</p>
+        {{end}}
+    </div>
+    {{end}}{{end}}
     <section class="card card-body">
         {* 完整 ThemeSettings JSON 供前端按点分键回显（11 色 + typography + button + surface + motion）。
            用了 unsafe 输出真实 JSON 到 application/json 脚本块；服务端已由 ParseThemeSettings 校验过值安全。 *}

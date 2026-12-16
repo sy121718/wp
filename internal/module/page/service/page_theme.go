@@ -11,7 +11,6 @@ import (
 
 	"go_wp/internal/builder/publish"
 	blockcontract "go_wp/internal/module/block/contract"
-	"go_wp/pkg/builder"
 	"go_wp/pkg/logger"
 )
 
@@ -25,73 +24,6 @@ func (s *Service) ActiveThemeID(ctx context.Context, projectID string) string {
 		return ""
 	}
 	return theme.ID
-}
-
-func (s *Service) RefreshThemeForTheme(ctx context.Context, themeID string, theme json.RawMessage) error {
-	projectIDs, err := s.fanoutProjectIDs(ctx)
-	if err != nil {
-		return err
-	}
-	for _, projectID := range projectIDs {
-		if ctx.Err() != nil {
-			break
-		}
-		rows, err := s.model.ListThemePageSnapshots(ctx, projectID, themeID)
-		if err != nil {
-			return err
-		}
-		for _, row := range rows {
-			snapshot := json.RawMessage(`{}`)
-			if merged := builder.MergeThemeRawJSON(theme, row.Override); len(merged) > 0 {
-				snapshot = merged
-			}
-
-			snapshot = builder.InjectThemeID(snapshot, themeID)
-			if err := s.model.UpdateThemeSnapshot(ctx, projectID, row.ID, snapshot); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-func (s *Service) RefreshStructureForTheme(ctx context.Context, themeID string, structure json.RawMessage) error {
-	var themeBindings builder.StructureBindings
-	if len(structure) > 0 {
-		if err := json.Unmarshal(structure, &themeBindings); err != nil {
-			return err
-		}
-	}
-	projectIDs, err := s.fanoutProjectIDs(ctx)
-	if err != nil {
-		return err
-	}
-	for _, projectID := range projectIDs {
-		if ctx.Err() != nil {
-			break
-		}
-		rows, err := s.model.ListThemePageStructureSnapshots(ctx, projectID, themeID)
-		if err != nil {
-			return err
-		}
-		for _, row := range rows {
-			pageBindings := builder.StructureBindings{}
-			if len(row.Structure) > 0 {
-				if err := json.Unmarshal(row.Structure, &pageBindings); err != nil {
-					return err
-				}
-			}
-			merged := pipeline.MergeStructureBindings(pageBindings, themeBindings)
-			structureJSON, err := json.Marshal(merged)
-			if err != nil {
-				return err
-			}
-			if err := s.model.UpdateStructureSnapshot(ctx, projectID, row.ID, structureJSON); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
 }
 
 func (s *Service) MarkStaleForTheme(ctx context.Context, themeID string) (ids []string, err error) {
@@ -250,48 +182,12 @@ func (s *Service) AttachThemeToUnassigned(ctx context.Context, projectID, themeI
 	return s.model.AttachThemeToUnassigned(ctx, projectID, themeID)
 }
 
-func (s *Service) ReskinProjectForTheme(ctx context.Context, projectID, themeID string, theme, structure json.RawMessage) error {
-	var themeBindings builder.StructureBindings
-	if len(structure) > 0 {
-		if err := json.Unmarshal(structure, &themeBindings); err != nil {
-			return err
-		}
-	}
+func (s *Service) ReskinProjectForTheme(ctx context.Context, projectID, themeID string, _, _ json.RawMessage) error {
 	return s.model.Transaction(ctx, func(tx *gorm.DB) error {
 		if err := s.model.ReattachProjectPagesToThemeTx(ctx, tx, projectID, themeID); err != nil {
 			return err
 		}
-		rows, err := s.model.ListThemePageSnapshotsTx(ctx, tx, projectID, themeID)
-		if err != nil {
-			return err
-		}
-		now := time.Now().UTC()
-		for _, row := range rows {
-			snapshot := json.RawMessage(`{}`)
-			if merged := builder.MergeThemeRawJSON(theme, row.Override); len(merged) > 0 {
-				snapshot = merged
-			}
-
-			snapshot = builder.InjectThemeID(snapshot, themeID)
-			if err := s.model.UpdateThemeSnapshotTx(ctx, tx, projectID, row.ID, snapshot, now); err != nil {
-				return err
-			}
-		}
-		structRows, err := s.model.ListThemePageStructureSnapshotsTx(ctx, tx, projectID, themeID)
-		if err != nil {
-			return err
-		}
-
-		structureJSON, err := json.Marshal(themeBindings)
-		if err != nil {
-			return err
-		}
-		for _, row := range structRows {
-			if err := s.model.UpdateStructureSnapshotTx(ctx, tx, projectID, row.ID, structureJSON, now); err != nil {
-				return err
-			}
-		}
-		return s.model.MarkStaleForThemeTx(ctx, tx, projectID, themeID, now)
+		return s.model.MarkStaleForThemeTx(ctx, tx, projectID, themeID, time.Now().UTC())
 	})
 }
 

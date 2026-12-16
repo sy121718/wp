@@ -65,9 +65,6 @@ func (s *Service) Create(ctx context.Context, req *pagedto.CreateReq) (res *page
 		return nil, err
 	}
 
-	if doc, err = s.mergeActiveTheme(ctx, req.ProjectID, doc); err != nil {
-		return nil, err
-	}
 	now := time.Now().UTC()
 	page := &pagemodel.PageEntity{
 		ID: uuid.NewString(), ProjectID: req.ProjectID, Kind: req.Kind,
@@ -221,10 +218,6 @@ func (s *Service) SaveDraft(ctx context.Context, req *pagedto.SaveDraftReq) (res
 	}
 	if req.ExpectedVersion != page.DraftVersion {
 		return nil, ErrDraftVersionConflict
-	}
-
-	if doc, err = s.mergeActiveTheme(ctx, page.ProjectID, doc); err != nil {
-		return nil, err
 	}
 
 	nextVersion := page.DraftVersion + 1
@@ -833,13 +826,17 @@ func previewValidationProblem(page *builder.Page) error {
 }
 
 func (s *Service) assembleCompile(ctx context.Context, in publish.BuildInput) ([]byte, error) {
+	projectID, currentPath := s.pageContextOfWithDefault(ctx, in.PageID, in.Lang, planDefaultLang(in.Plan))
+	if projectID != "" {
+		if merged, merr := s.mergeActiveTheme(ctx, projectID, in.DocJSON); merr == nil && len(merged) > 0 {
+			in.DocJSON = merged
+		}
+	}
 	page, err := builder.ParsePage(in.DocJSON)
 	if err != nil {
 		logger.Scene("build").With("err", err).Warn("页面文档解析失败，回退默认编译")
 		return pipeline.DefaultCompile(ctx, in)
 	}
-
-	projectID, currentPath := s.pageContextOfWithDefault(ctx, in.PageID, in.Lang, planDefaultLang(in.Plan))
 
 	// 发布内核只收中立诊断；collector 是构建器侧的实现，在应用适配层持有。
 	diags := builder.NewDegradeCollector()

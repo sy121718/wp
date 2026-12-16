@@ -74,7 +74,7 @@ func FocusRingDecls() []string {
 }
 
 func FocusTransitionDecl() string {
-	return "transition: border-color .2s ease, box-shadow .2s ease"
+	return "transition: border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)"
 }
 
 func BackgroundFlowDecls() []string {

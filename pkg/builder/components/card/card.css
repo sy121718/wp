@@ -12,7 +12,7 @@
 
 @if hover_lift
 & {
-  transition: transform 200ms ease, box-shadow 200ms ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 @hover &:hover {
   transform: translateY(-4px);

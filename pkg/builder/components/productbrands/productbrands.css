@@ -39,7 +39,7 @@
   background: {{cardBg}};
   color: var(--sky-c-text, #111827);
   text-decoration: none;
-  transition: border-color .15s ease, transform .15s ease;
+  transition: border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 &.is-marquee .sky-pbrand-item {
@@ -52,7 +52,7 @@
   max-width: 100%;
   max-height: {{logoHeight}};
   object-fit: contain;
-  transition: filter .2s ease, opacity .2s ease;
+  transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 @if grayscale

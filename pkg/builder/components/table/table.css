@@ -106,7 +106,7 @@
    链接/按钮，它们自身有形），行高亮只是鼠标下的阅读辅助；触屏用户靠斑马纹
    （striped）区分行，信息不缺失。 */
 & tbody tr {
-  transition: background 0.15s ease;
+  transition: background var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 @hover & tbody tr:hover {

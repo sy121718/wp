@@ -6,7 +6,7 @@
   background: transparent;
   -webkit-backdrop-filter: blur(0px);
   backdrop-filter: blur(0px);
-  transition: background-color .18s ease-out, -webkit-backdrop-filter .18s ease-out, backdrop-filter .18s ease-out, display .18s, overlay .18s;
+  transition: background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), -webkit-backdrop-filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), backdrop-filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), display var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), overlay var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   transition-behavior: allow-discrete;
 }
 @if overlay
@@ -14,7 +14,7 @@
   background: {{overlay_color}};
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
-  transition: background-color .26s ease-out, -webkit-backdrop-filter .26s ease-out, backdrop-filter .26s ease-out, display .26s, overlay .26s;
+  transition: background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), -webkit-backdrop-filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), backdrop-filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), display var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), overlay var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   transition-behavior: allow-discrete;
 }
 @endif
@@ -37,14 +37,14 @@
   color: inherit;
   opacity: 0;
   transform: translateY(8px) scale(.96);
-  transition: opacity .17s ease-out, transform .17s ease-out, display .17s, overlay .17s;
+  transition: opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), display var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), overlay var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   transition-behavior: allow-discrete;
 }
 & .sky-dlg[open]:where(:not([data-closing])) {
   opacity: 1;
   transform: translateY(0) scale(1);
-  transition: opacity .18s ease-out, transform .28s cubic-bezier(.22,1,.36,1), display .28s, overlay .28s;
-  transition: opacity .18s ease-out, transform .28s linear(0, 0.0183 3.18%, 0.0704 6.66%, 0.2247 13.7%, 0.4064 21.4%, 0.5811 29.8%, 0.7642 39.8%, 0.8794 48.9%, 0.9591 58.3%, 1.0015 66.1%, 1.0173 76.1%, 1.0126 84.3%, 1.0017 92.9%, 0.9995 97.1%, 1), display .28s, overlay .28s;
+  transition: opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), display var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), overlay var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
+  transition: opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)(0, 0.0183 3.18%, 0.0704 6.66%, 0.2247 13.7%, 0.4064 21.4%, 0.5811 29.8%, 0.7642 39.8%, 0.8794 48.9%, 0.9591 58.3%, 1.0015 66.1%, 1.0173 76.1%, 1.0126 84.3%, 1.0017 92.9%, 0.9995 97.1%, 1), display var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), overlay var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   transition-behavior: allow-discrete;
 }
 @starting-style & .sky-dlg[open]:where(:not([data-closing])) {
@@ -63,7 +63,7 @@
   font-size: var(--sky-fs-sm, 12px);
   font-weight: 500;
   cursor: pointer;
-  transition: filter .15s ease-out, transform .15s cubic-bezier(.22,1,.36,1);
+  transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 @hover & .sky-dlg-trigger:hover { filter: brightness(.95); }
 @active & .sky-dlg-trigger:active { transform: scale(.97); }
@@ -81,7 +81,7 @@
   font-family: inherit;
   font-size: var(--sky-fs-sm, 12px);
   cursor: pointer;
-  transition: filter .15s ease-out, transform .15s cubic-bezier(.22,1,.36,1);
+  transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-dlg-close:focus-visible, & .sky-dlg-trigger:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
 @hover & .sky-dlg-close:hover { filter: brightness(.94); }

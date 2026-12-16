@@ -66,7 +66,7 @@
     background: var(--sky-c-surface-muted, #f3f4f6);
     border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
     border-radius: var(--sky-radius-lg, 8px);
-    transition: border-color .16s ease, background-color .16s ease;
+    transition: border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-user-check {
     display: flex;
@@ -85,7 +85,7 @@
     background: {{color}};
     border: 0;
     border-radius: var(--sky-radius-lg, 8px);
-    transition: opacity .16s ease;
+    transition: opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-user-submit-quiet {
     color: inherit;

@@ -104,7 +104,7 @@ body {
 }
 
 .sky-c-ga2 .gi {
-  transition: transform 300ms ease, box-shadow 300ms ease, filter 300ms ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 .sky-c-ga2 .gi {
@@ -116,7 +116,7 @@ body {
   position: absolute;
   inset: 0;
   background: transparent;
-  transition: background 300ms ease;
+  transition: background var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 .sky-c-ga2 figcaption {
@@ -128,7 +128,7 @@ body {
   background: rgba(0,0,0,0.55);
   color: var(--sky-c-surface, #fff);
   opacity: 0;
-  transition: opacity 300ms ease;
+  transition: opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 .sky-c-ga2 figure {

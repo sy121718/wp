@@ -10,7 +10,7 @@ import (
 func TestImageSkeletonAndLoading(t *testing.T) {
 	set, _ := templates.NewEmbeddedComponentSet()
 
-	theme := &ThemeSettings{Images: ThemeImages{LazyLoad: "on", Skeleton: true}}
+	theme := &ThemeSettings{Images: ThemeImages{LazyLoad: "on", Skeleton: boolPtr(true)}}
 
 	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"i1","type":"core.image","props":{"src":"/storage/a.jpg","alt":"A"}}]}`
 	page, _ := ParsePage([]byte(doc))

@@ -72,7 +72,7 @@
   border-radius: {{cardRadiusContent}};
   box-shadow: 0 15px 50px rgba(0,0,0,.12);
   overflow: hidden;
-  transition: transform .34s cubic-bezier(.34,1.56,.64,1), box-shadow .28s ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   cursor: zoom-in;
   -webkit-user-select: none;
   user-select: none;
@@ -89,7 +89,7 @@
   color: rgba(0,0,0,0);
   font-size: 8em;
   font-weight: 700;
-  transition: transform .34s cubic-bezier(.34,1.56,.64,1), box-shadow .28s ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   cursor: zoom-in;
   -webkit-user-select: none;
   user-select: none;
@@ -150,7 +150,7 @@
   align-self: center;
   width: min(100%, {{width}});
   {{card.transform}};
-  transition: transform .55s cubic-bezier(.22,1,.36,1), scale .32s cubic-bezier(.34,1.56,.64,1), box-shadow .28s ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), scale var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   @if dragCylinder
   /* 背对观察者的那半圈藏起来,否则背面的卡片会以镜像姿态透出来. */
   backface-visibility: hidden;
@@ -246,7 +246,7 @@
   background: rgba(255,255,255,.92);
   box-shadow: 0 6px 20px rgba(0,0,0,.16);
   cursor: pointer;
-  transition: background .2s;
+  transition: background var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 & .sky-cardstack-arrow--prev {
@@ -314,7 +314,7 @@
   z-index: calc(50 - var(--sky-deck-abs, 0));
   /* 越远越淡:卡片多时不至于在两侧无限堆远. */
   opacity: max(0, calc(1 - var(--sky-deck-abs, 0) * 0.28));
-  transition: transform {{deckDurationMs}}ms {{deckEasing}}, translate .32s cubic-bezier(.34,1.56,.64,1), scale .32s cubic-bezier(.34,1.56,.64,1), box-shadow .28s ease, opacity .3s ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), translate var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), scale var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   cursor: pointer;
   @if content
   min-height: {{height}};
@@ -458,7 +458,7 @@
 /* 堆叠翻页:页码只给当前屏显示,否则会叠成一片重影. */
 @if slideStack
 & .sky-cardstack-track .sky-cardstack-card .sky-cardstack-page {
-  transition: opacity .3s;
+  transition: opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 & .sky-cardstack-track:has(.sky-cardstack-card.is-current) .sky-cardstack-card:not(.is-current) .sky-cardstack-page {
@@ -505,7 +505,7 @@
   border-radius: {{cardRadiusContent}};
   box-shadow: 0 15px 50px rgba(0,0,0,.12);
   overflow: hidden;
-  transition: .5s;
+  transition: var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   cursor: zoom-in;
   -webkit-user-select: none;
   user-select: none;
@@ -523,7 +523,7 @@
   color: rgba(0,0,0,0);
   font-size: 8em;
   font-weight: 700;
-  transition: .5s;
+  transition: var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   cursor: zoom-in;
   -webkit-user-select: none;
   user-select: none;
@@ -608,7 +608,7 @@
   border-radius: {{cardRadiusContent}};
   box-shadow: 0 15px 50px rgba(0,0,0,.12);
   overflow: hidden;
-  transition: transform .65s cubic-bezier(.22,1,.36,1), translate .32s cubic-bezier(.34,1.56,.64,1), scale .32s cubic-bezier(.34,1.56,.64,1), box-shadow .28s ease, color .3s ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), translate var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), scale var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   cursor: zoom-in;
   -webkit-user-select: none;
   user-select: none;
@@ -626,7 +626,7 @@
   color: rgba(0,0,0,0);
   font-size: 8em;
   font-weight: 700;
-  transition: transform .65s cubic-bezier(.22,1,.36,1), translate .32s cubic-bezier(.34,1.56,.64,1), scale .32s cubic-bezier(.34,1.56,.64,1), box-shadow .28s ease, color .3s ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), translate var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), scale var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   cursor: zoom-in;
   -webkit-user-select: none;
   user-select: none;
@@ -793,7 +793,7 @@
   object-fit: cover;
   border-radius: 10px;
   flex: 0 0 auto;
-  transition: transform .42s cubic-bezier(.22,1,.36,1);
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 @hover & .sky-cardstack-card:not(:has(> .sky-cardstack-toggle:checked)):hover .sky-cardstack-img {

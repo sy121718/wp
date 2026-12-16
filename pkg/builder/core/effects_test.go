@@ -79,7 +79,7 @@ func TestHoverImgZoom(t *testing.T) {
 	b := &CSSBuckets{}
 	CompileInteraction(".t", InteractionProps{HoverEffect: "img-zoom"}, b)
 	css := b.String()
-	for _, want := range []string{".t img {", "transition: transform .3s ease", ".t:hover img {", "transform: scale(1.06)"} {
+	for _, want := range []string{".t img {", "transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)", ".t:hover img {", "transform: scale(1.06)"} {
 		if !strings.Contains(css, want) {
 			t.Errorf("CSS 缺少 %q\n%s", want, css)
 		}
@@ -268,7 +268,7 @@ func TestHoverTouchGovernance(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(css, "transition: transform 0.25s ease") {
+	if !strings.Contains(css, "transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)") {
 		t.Errorf("基础过渡声明缺失\n%s", css)
 	}
 }
@@ -362,7 +362,7 @@ func TestImgHueHover(t *testing.T) {
 	b := &CSSBuckets{}
 	CompileInteraction(".t", InteractionProps{HoverEffect: "img-hue"}, b)
 	css := b.String()
-	wants := []string{".t img", "transition: filter .5s ease", "@media (hover: hover)", "filter: hue-rotate(120deg)"}
+	wants := []string{".t img", "transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)", "@media (hover: hover)", "filter: hue-rotate(120deg)"}
 	for _, want := range wants {
 		if !strings.Contains(css, want) {
 			t.Errorf("img-hue 缺少 %q\n%s", want, css)
@@ -383,7 +383,7 @@ func TestActiveEffect(t *testing.T) {
 			if !strings.Contains(css, ".t:active") {
 				t.Errorf("%s 缺少 :active 规则\n%s", fx, css)
 			}
-			if !strings.Contains(css, "transition: transform 0.25s ease") {
+			if !strings.Contains(css, "transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)") {
 				t.Errorf("%s 缺少过渡声明（按下回弹需平滑）\n%s", fx, css)
 			}
 			if strings.Contains(css, "@media (hover: hover)") {

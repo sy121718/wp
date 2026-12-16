@@ -16,7 +16,7 @@ func TestLanguagesCSSCurrentMirrorsLink(t *testing.T) {
 	if link == "" || current == "" {
 		t.Fatalf("找不到两条规则:\n%s", out)
 	}
-	for _, decl := range []string{"display: inline-flex", "align-items: center", "text-decoration: none", "transition: color .15s ease", "color: #333", "font-size: 14px", "font-weight: 600", "padding: 4px 8px"} {
+	for _, decl := range []string{"display: inline-flex", "align-items: center", "text-decoration: none", "transition: color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)", "color: #333", "font-size: 14px", "font-weight: 600", "padding: 4px 8px"} {
 		if !strings.Contains(link, decl) || !strings.Contains(current, decl) {
 			t.Errorf("排版声明 %q 未同时出现在两条规则里\nlink:\n%s\ncurrent:\n%s", decl, link, current)
 		}

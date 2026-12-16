@@ -21,7 +21,7 @@ func TestFAQCSSRules(t *testing.T) {
 		"justify-content: space-between",
 		".sky-c-t > .sky-faq-item > summary::-webkit-details-marker {",
 		".sky-c-t > .sky-faq-item > summary > .sky-faq-chevron {",
-		"transition: transform .2s",
+		"transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)",
 		".sky-c-t > .sky-faq-item > summary > .sky-faq-question {\n  min-width: 0;\n  overflow-wrap: anywhere;",
 		"line-height: 1.6;\n  overflow-wrap: anywhere;",
 	} {

@@ -48,7 +48,7 @@
   line-height: 1;
   box-shadow: 0 4px 12px rgba(0, 0, 0, .24);
   cursor: pointer;
-  transition: transform .15s ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 @hover & .sky-ph-dot:hover {

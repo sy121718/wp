@@ -354,17 +354,14 @@ func TestSlideEffect(t *testing.T) {
 func TestDeckTransition(t *testing.T) {
 	def := &Props{Trigger: TriggerDeck, Count: 3}
 	ds := compiled(t, nodeOf(def, 0), def)
-	if !strings.Contains(ds, "transition: transform 450ms cubic-bezier(.22,.61,.36,1)") {
-		t.Errorf("缺省应为 450ms 平滑缓出")
+	if !strings.Contains(ds, "transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)") {
+		t.Errorf("缺省应消费主题动效变量")
 	}
 
 	spring := &Props{Trigger: TriggerDeck, Count: 3, DeckTransition: "spring", DeckDuration: 600}
 	ss := compiled(t, nodeOf(spring, 0), spring)
-	if !strings.Contains(ss, "transition: transform 600ms cubic-bezier(.34,1.56,.64,1)") {
-		t.Errorf("回弹曲线与自定义时长应生效")
-	}
-	if !strings.Contains(ss, "cubic-bezier(.34,1.56,.64,1)") {
-		t.Errorf("回弹曲线缺失")
+	if !strings.Contains(ss, "transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)") {
+		t.Errorf("自定义时长与回弹也应消费主题动效变量")
 	}
 }
 
@@ -486,7 +483,7 @@ func TestDeckCSS(t *testing.T) {
 		"scale(calc(1 - var(--sky-deck-abs, 0) * 0.0600))",
 		"z-index: calc(50 - var(--sky-deck-abs, 0))",
 		".sky-c-n1 .sky-cardstack-card.is-active",
-		"transition: transform 450ms cubic-bezier(.22,.61,.36,1)",
+		"transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)",
 
 		"opacity: max(0, calc(1 - var(--sky-deck-abs, 0) * 0.28))",
 		"overflow-x: clip",
@@ -571,7 +568,7 @@ func TestDragCSS(t *testing.T) {
 		"grid-area: 1 / 1",
 		"transform: rotate(calc(0deg + var(--sky-cardstack-rot, 0deg))) translateY(calc(-1 * min(350px, var(--sky-cardstack-side, 40vw))))",
 		"rotate(calc(-320deg - var(--sky-cardstack-rot, 0deg)))",
-		"transition: transform .55s cubic-bezier(.22,1,.36,1)",
+		"transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)",
 		`data-drag-stacked="1"`,
 		"scale: 1.08",
 		"z-index: 80",

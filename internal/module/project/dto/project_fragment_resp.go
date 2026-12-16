@@ -27,4 +27,7 @@ type GlobalPanelView struct {
 
 	// PresetsJSON 是预设值表（{preset: {path: value}}）的 JSON，供编辑器 JS 套用。
 	PresetsJSON string
+
+	// ContrastWarnings 是当前主题低于 WCAG AA 的可读性告警（不阻断保存）。
+	ContrastWarnings []ThemeContrastWarningResp
 }

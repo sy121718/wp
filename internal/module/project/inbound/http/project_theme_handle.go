@@ -24,8 +24,6 @@ const ThemeManagePageTemplate = "admin/project/theme"
 type PageThemePort interface {
 	AttachThemeToUnassigned(ctx context.Context, projectID, themeID string) error
 	ReskinProjectForTheme(ctx context.Context, projectID, themeID string, theme, structure json.RawMessage) error
-	RefreshThemeForTheme(ctx context.Context, themeID string, theme json.RawMessage) error
-	RefreshStructureForTheme(ctx context.Context, themeID string, structure json.RawMessage) error
 	MarkStaleForTheme(ctx context.Context, themeID string) (ids []string, err error)
 	RebuildStale(ctx context.Context, ids []string) error
 }
@@ -167,20 +165,8 @@ func (h *themeAdminHandle) triggerPresentationThemeRebuild(projectID string) {
 	}()
 }
 
-func (h *themeAdminHandle) refreshThemePages(c *web.Ctx, themeID string, settingsJSON json.RawMessage) int {
+func (h *themeAdminHandle) refreshThemePages(c *web.Ctx, themeID string, _ json.RawMessage) int {
 	ctx := c.Request().Context()
-	themeJSON, structureJSON, err := themeSnapshots(settingsJSON)
-	if err != nil {
-		logger.Scene("theme").With("theme_id", themeID).Error(err, "序列化主题快照失败")
-		return http.StatusInternalServerError
-	}
-
-	if err := h.pages.RefreshThemeForTheme(ctx, themeID, themeJSON); err != nil {
-		return http.StatusInternalServerError
-	}
-	if err := h.pages.RefreshStructureForTheme(ctx, themeID, structureJSON); err != nil {
-		return http.StatusInternalServerError
-	}
 	pageIDs, err := h.pages.MarkStaleForTheme(ctx, themeID)
 	if err != nil {
 		return http.StatusInternalServerError

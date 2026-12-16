@@ -69,14 +69,32 @@ func TestNodeCacheKeySeparatesTheme(t *testing.T) {
 
 	themeA := &ThemeSettings{}
 	themeB := &ThemeSettings{}
-	themeB.Colors.Primary = "#123456"
+	themeB.Images.LazyLoad = "off"
 
 	compileDoc(t, set, doc, WithNodeCache(cache), WithThemeSettings(themeA))
 	counters := cache.(NodeCacheCounters)
 	before := counters.Hits()
 	compileDoc(t, set, doc, WithNodeCache(cache), WithThemeSettings(themeB))
 	if counters.Hits() != before {
-		t.Fatalf("主题不同不应命中旧产物：hits %d → %d", before, counters.Hits())
+		t.Fatalf("影响节点产物的主题事实变化不应命中旧产物：hits %d → %d", before, counters.Hits())
+	}
+}
+
+// TestNodeCacheThemeDigestGranular 校验只影响全局 CSS 变量的主题字段变化不使节点产物失效。
+func TestNodeCacheThemeDigestGranular(t *testing.T) {
+	set := mustComponentSet(t)
+	cache := NewMemoryNodeCache(64)
+	doc := rootDoc(`[{"id":"h1","type":"core.heading","props":{"text":"主题粒度","tag":"h2"}}]`)
+
+	themeA := &ThemeSettings{}
+	themeB := &ThemeSettings{}
+	themeB.Colors.Primary = "#123456"
+
+	compileDoc(t, set, doc, WithNodeCache(cache), WithThemeSettings(themeA))
+	before := cache.(NodeCacheCounters).Hits()
+	compileDoc(t, set, doc, WithNodeCache(cache), WithThemeSettings(themeB))
+	if cache.(NodeCacheCounters).Hits() <= before {
+		t.Fatal("仅全局颜色变量变化不应让节点产物缓存失效")
 	}
 }
 

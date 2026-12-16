@@ -24,7 +24,6 @@ import (
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
-	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/schema"
@@ -114,7 +113,7 @@ func TestWorkbenchThemeSavePersistsInRealBrowser(t *testing.T) {
 		t.Fatalf("浏览器提交的主题主色没有落库：%s", raw)
 	}
 	if pages.refreshed != theme.ID {
-		t.Fatalf("保存后应刷新该主题页面，实际 %q", pages.refreshed)
+		t.Fatalf("保存后应批量标记该主题页面 stale，实际 %q", pages.refreshed)
 	}
 }
 
@@ -214,22 +213,14 @@ func newProjectHTTPTestDB(t *testing.T) *gorm.DB {
 	return db
 }
 
-// themeRefreshRecorder 记录保存后是否真的走了「刷新该主题页面」那一步。
+// themeRefreshRecorder 记录保存后是否批量标记了该主题页面 stale。
 type themeRefreshRecorder struct {
 	pagecontract.PageService
 	refreshed string
 }
 
-func (r *themeRefreshRecorder) RefreshThemeForTheme(_ context.Context, themeID string, _ json.RawMessage) error {
+func (r *themeRefreshRecorder) MarkStaleForTheme(_ context.Context, themeID string) ([]string, error) {
 	r.refreshed = themeID
-	return nil
-}
-
-func (r *themeRefreshRecorder) RefreshStructureForTheme(context.Context, string, json.RawMessage) error {
-	return nil
-}
-
-func (r *themeRefreshRecorder) MarkStaleForTheme(context.Context, string) ([]string, error) {
 	return nil, nil
 }
 

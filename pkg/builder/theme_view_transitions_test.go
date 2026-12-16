@@ -9,10 +9,10 @@ func TestThemeViewTransitionsCSSPresets(t *testing.T) {
 	if got := (&ThemeSettings{}).ViewTransitionsCSS(); got != "" {
 		t.Fatalf("默认未开启不应输出转场 CSS，实际: %q", got)
 	}
-	if got := (&ThemeSettings{Motion: ThemeMotion{ViewTransitions: true, ViewTransitionStyle: "off"}}).ViewTransitionsCSS(); got != "" {
+	if got := (&ThemeSettings{Motion: ThemeMotion{ViewTransitions: boolPtr(true), ViewTransitionStyle: "off"}}).ViewTransitionsCSS(); got != "" {
 		t.Fatalf("显式 off 不应输出转场 CSS，实际: %q", got)
 	}
-	if got := (&ThemeSettings{Motion: ThemeMotion{ViewTransitions: true}}).ViewTransitionsCSS(); !strings.Contains(got, "@view-transition") {
+	if got := (&ThemeSettings{Motion: ThemeMotion{ViewTransitions: boolPtr(true)}}).ViewTransitionsCSS(); !strings.Contains(got, "@view-transition") {
 		t.Fatalf("开启 ViewTransitions 应包含 @view-transition，实际: %q", got)
 	}
 	for _, tc := range []struct {

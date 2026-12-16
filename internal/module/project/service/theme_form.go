@@ -78,7 +78,7 @@ func themeSettingsFromForm(form *projectdto.ThemeSettingsFormReq, currentToolbar
 
 		Images: builder.ThemeImages{
 			LazyLoad: strings.TrimSpace(form.ImagesLazyLoad),
-			Skeleton: strings.TrimSpace(form.ImagesSkeleton) == "true",
+			Skeleton: boolPtrFromForm(form.ImagesSkeleton),
 		},
 		Colors: builder.ThemeColors{
 			Primary:    strings.TrimSpace(form.ColorPrimary),
@@ -125,7 +125,7 @@ func themeSettingsFromForm(form *projectdto.ThemeSettingsFormReq, currentToolbar
 			Easing:              strings.TrimSpace(form.MotionEasing),
 			DefaultEntrance:     strings.TrimSpace(form.MotionDefaultEntrance),
 			ViewTransitionStyle: strings.TrimSpace(form.MotionViewTransitionStyle),
-			ViewTransitions:     strings.TrimSpace(form.MotionViewTransitionStyle) != "" && strings.TrimSpace(form.MotionViewTransitionStyle) != "off",
+			ViewTransitions:     boolPtrOf(strings.TrimSpace(form.MotionViewTransitionStyle) != "" && strings.TrimSpace(form.MotionViewTransitionStyle) != "off"),
 		},
 		MobileToolbar: mt,
 	}, nil
@@ -296,4 +296,17 @@ func applyNamedSlotTemplate(current map[string]string, slot, sentinel, value, fa
 		return nil
 	}
 	return out
+}
+
+func boolPtrOf(v bool) *bool { return &v }
+
+func boolPtrFromForm(raw string) *bool {
+	switch strings.TrimSpace(raw) {
+	case "true":
+		return boolPtrOf(true)
+	case "false":
+		return boolPtrOf(false)
+	default:
+		return nil
+	}
 }

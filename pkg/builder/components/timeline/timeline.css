@@ -100,7 +100,7 @@
   background: {{card_bg}};
   border: var(--sky-border-width, 1px) solid {{line_color}};
   box-shadow: var(--sky-shadow-sm, 0 1px 3px rgba(0,0,0,0.12));
-  transition: transform .32s cubic-bezier(.22, 1, .36, 1), border-color .25s ease, box-shadow .25s ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 & .sky-tl-marker {
@@ -117,7 +117,7 @@
   font-weight: 700;
   flex-shrink: 0;
   z-index: 2;
-  transition: background-color .25s ease, color .25s ease, transform .25s ease;
+  transition: background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 & .sky-tl-marker svg {
@@ -241,7 +241,7 @@
   background-color: var(--sky-tl-active-color, {{accent_color}});
   filter: blur(56px);
   opacity: .28;
-  transition: background-color .55s ease;
+  transition: background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   pointer-events: none;
   z-index: 1;
 }
@@ -251,7 +251,7 @@
   width: min(100%, 560px);
   aspect-ratio: 1 / 1;
   transform: rotate(calc(-1 * var(--sky-tl-active, 0) * (360deg / var(--sky-tl-count, 4))));
-  transition: transform .65s cubic-bezier(.22, 1, .36, 1);
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   z-index: 2;
 }
 
@@ -283,12 +283,12 @@
   box-shadow: var(--sky-shadow-sm, 0 1px 3px rgba(0,0,0,0.12));
   cursor: pointer;
   transform: translate(-50%, -50%) rotate(var(--sky-tl-angle, 0deg)) translateY(calc(-1 * var(--sky-tl-radius))) rotate(calc(-1 * var(--sky-tl-angle, 0deg) + var(--sky-tl-active, 0) * (360deg / var(--sky-tl-count, 4))));
-  transition: transform .65s cubic-bezier(.22, 1, .36, 1), border-color .25s ease, box-shadow .28s ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 &[data-tl-spin="1"] .sky-tl-node {
   transform: translate(-50%, -50%) rotate(var(--sky-tl-angle, 0deg)) translateY(calc(-1 * var(--sky-tl-radius))) rotate(calc(-1 * var(--sky-tl-angle, 0deg) - var(--sky-tl-spin, 0deg)));
-  transition: border-color .25s ease, box-shadow .28s ease;
+  transition: border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 & .sky-tl-dot {
@@ -304,7 +304,7 @@
   font-size: var(--sky-fs-xs, 11px);
   font-weight: 700;
   letter-spacing: .04em;
-  transition: background-color .25s ease, border-color .25s ease, color .25s ease;
+  transition: background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 & .sky-tl-dot svg {
@@ -385,7 +385,7 @@
   background: {{card_bg}};
   color: {{card_fg}};
   cursor: pointer;
-  transition: border-color .2s ease, transform .2s ease;
+  transition: border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 @hover & .sky-tl-btn:hover {
@@ -488,7 +488,7 @@
   font-weight: 700;
   letter-spacing: .06em;
   color: var(--sky-tl-active-color, {{accent_color}});
-  transition: color .3s ease;
+  transition: color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 & .sky-tl-hud-step {
@@ -538,7 +538,7 @@
   width: min(76vw, 440px);
   padding: 18px 20px;
   text-align: center;
-  transition: opacity .3s ease;
+  transition: opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 & .sky-tl-ring-tag {
@@ -603,7 +603,7 @@
   font-weight: 600;
   letter-spacing: .05em;
   cursor: pointer;
-  transition: border-color .2s ease, background-color .2s ease;
+  transition: border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 @hover & .sky-tl-tunnel-skip:hover {
@@ -636,7 +636,7 @@
   border-radius: var(--sky-radius-pill, 999px);
   background: rgba(248,250,252,.28);
   cursor: pointer;
-  transition: background-color .25s ease, transform .25s ease;
+  transition: background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 & .sky-tl-tunnel-dot.is-active {

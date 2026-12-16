@@ -27,7 +27,7 @@
   align-items: center;
   text-decoration: none;
   white-space: nowrap;
-  transition: color .15s ease;
+  transition: color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   color: {{color}};
   font-size: {{fontSize}};
   font-weight: {{fontWeight}};
@@ -62,7 +62,7 @@
   box-shadow: 0 8px 24px rgba(0,0,0,.12);
   opacity: 0;
   visibility: hidden;
-  transition: opacity .15s ease, visibility .15s ease;
+  transition: opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), visibility var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   background: {{submenuBg}};
   /* 多端硬规则（审计 UI-015）：子菜单宽度是「设计宽度」而不是定值 ——
      窄视口下按容器收口（源扫描看不到 {{submenuWidth}} 的取值，只有产物级守卫能判定这一处）。 */
@@ -474,7 +474,7 @@
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
-  transition: transform .15s ease;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 /* 父项给箭头让位，否则文字压在箭头上。 */

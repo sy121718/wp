@@ -79,8 +79,7 @@ func TestActivateThemeReskinsWholeSite(t *testing.T) {
 		if p.ThemeID != themeA.ID {
 			t.Fatalf("页面应挂接主题 A: %+v", p)
 		}
-		assertThemeSnapshotX(t, p.DraftDocument, "#111111", "Arial")
-		assertStructureSnapshotX(t, p.DraftDocument, "", "")
+		assertNoThemeSnapshotX(t, p.DraftDocument)
 
 		db.Table("pages").Where("id = ?", p.ID).Update("stale", false)
 	}
@@ -97,8 +96,7 @@ func TestActivateThemeReskinsWholeSite(t *testing.T) {
 		if detail.ThemeID != themeB.ID {
 			t.Errorf("页面应转挂到新激活主题 B：got=%s want=%s", detail.ThemeID, themeB.ID)
 		}
-		assertThemeSnapshotX(t, detail.DraftDocument, "#2563eb", "Serif")
-		assertStructureSnapshotX(t, detail.DraftDocument, "new-hdr", "new-ftr")
+		assertNoThemeSnapshotX(t, detail.DraftDocument)
 		if !detail.Stale {
 			t.Errorf("激活后页面应标记待重建：id=%s", p.ID)
 		}
@@ -140,7 +138,7 @@ func TestActivateThemeThenSaveKeepsNewTheme(t *testing.T) {
 	if err != nil {
 		t.Fatalf("保存草稿失败: %v", err)
 	}
-	assertThemeSnapshotX(t, saved.DraftDocument, "#09de63", "")
+	assertNoThemeSnapshotX(t, saved.DraftDocument)
 }
 
 func activateThemeHTTP(t *testing.T, svc pagecontract.PageService, projects *projectservice.Service,
@@ -177,6 +175,22 @@ func createJsonbPage(t *testing.T, svc pagecontract.PageService, projectID, path
 }
 
 const reskinDoc = `{"settings":{"layout":{"mode":"full"}},"root":[]}`
+
+func assertNoThemeSnapshotX(t *testing.T, doc []byte) {
+	t.Helper()
+	var page struct {
+		Settings map[string]json.RawMessage `json:"settings"`
+	}
+	if err := json.Unmarshal(doc, &page); err != nil {
+		t.Fatalf("解析文档失败: %v", err)
+	}
+	if raw, ok := page.Settings["theme"]; ok && len(raw) > 0 && string(raw) != "null" {
+		t.Errorf("草稿不应再存 theme 快照: %s", raw)
+	}
+	if raw, ok := page.Settings["structure"]; ok && len(raw) > 0 && string(raw) != "null" && string(raw) != "{}" {
+		t.Errorf("草稿不应再存 structure 快照: %s", raw)
+	}
+}
 
 func assertThemeSnapshotX(t *testing.T, doc []byte, wantPrimary, wantFont string) {
 	t.Helper()

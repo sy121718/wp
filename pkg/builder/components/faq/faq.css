@@ -73,7 +73,7 @@
   height: 16px;
   margin-left: 12px;
   color: var(--sky-c-text-mute, #6b7280);
-  transition: transform .2s;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 & > .sky-faq-item[open] > summary > .sky-faq-chevron {

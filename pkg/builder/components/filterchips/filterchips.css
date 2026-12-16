@@ -15,13 +15,13 @@
   color: {{chip_text}};
   font-size: var(--sky-fs-sm, 12px);
   cursor: pointer;
-  transition: background-color 150ms, color 150ms, border-color 150ms;
+  transition: background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-chip-check {
   width: 0;
   overflow: hidden;
   opacity: 0;
-  transition: width 150ms, opacity 150ms, margin 150ms;
+  transition: width var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), margin var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-chip.is-active {
   border-color: {{active_color}};

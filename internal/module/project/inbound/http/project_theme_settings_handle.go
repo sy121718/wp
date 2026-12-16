@@ -44,31 +44,31 @@ type themeFieldGroup struct {
 
 var themeLabelKeys = map[string]string{
 
-	"颜色":      projectenums.ThemeSettingsLabelColors,
-	"排版 · 标题": projectenums.ThemeSettingsLabelTypographyHeading,
-	"排版 · 正文": projectenums.ThemeSettingsLabelTypographyBody,
-	"排版 · 链接": projectenums.ThemeSettingsLabelTypographyLink,
-	"按钮":      projectenums.ThemeSettingsLabelButton,
-	"表面":      projectenums.ThemeSettingsLabelSurface,
-	"图片":      projectenums.ThemeSettingsLabelImages,
-	"动效":      projectenums.ThemeSettingsLabelMotion,
-	"移动端底部栏":   projectenums.ThemeSettingsLabelMobileToolbar,
-	"显示断点":     projectenums.ThemeSettingsLabelMobBarBreak,
-	"下滑自动隐藏":   projectenums.ThemeSettingsLabelMobBarAutoHide,
-	"显示文字标签":   projectenums.ThemeSettingsLabelMobBarLabels,
-	"底栏配色":     projectenums.ThemeSettingsLabelMobBarScheme,
-	"关闭（不显示）":  projectenums.ThemeSettingsLabelOptMbOff,
-	"开启 · 仅手机 (≤767px)":     projectenums.ThemeSettingsLabelOptMbPhone,
+	"颜色":                   projectenums.ThemeSettingsLabelColors,
+	"排版 · 标题":              projectenums.ThemeSettingsLabelTypographyHeading,
+	"排版 · 正文":              projectenums.ThemeSettingsLabelTypographyBody,
+	"排版 · 链接":              projectenums.ThemeSettingsLabelTypographyLink,
+	"按钮":                   projectenums.ThemeSettingsLabelButton,
+	"表面":                   projectenums.ThemeSettingsLabelSurface,
+	"图片":                   projectenums.ThemeSettingsLabelImages,
+	"动效":                   projectenums.ThemeSettingsLabelMotion,
+	"移动端底部栏":               projectenums.ThemeSettingsLabelMobileToolbar,
+	"显示断点":                 projectenums.ThemeSettingsLabelMobBarBreak,
+	"下滑自动隐藏":               projectenums.ThemeSettingsLabelMobBarAutoHide,
+	"显示文字标签":               projectenums.ThemeSettingsLabelMobBarLabels,
+	"底栏配色":                 projectenums.ThemeSettingsLabelMobBarScheme,
+	"关闭（不显示）":              projectenums.ThemeSettingsLabelOptMbOff,
+	"开启 · 仅手机 (≤767px)":    projectenums.ThemeSettingsLabelOptMbPhone,
 	"开启 · 手机与平板 (≤1024px)": projectenums.ThemeSettingsLabelOptMbTablet,
-	"开启 · 下滑隐藏（默认）":         projectenums.ThemeSettingsLabelOptMbAhDef,
+	"开启 · 下滑隐藏（默认）":        projectenums.ThemeSettingsLabelOptMbAhDef,
 	"开启 · 下滑隐藏，上滑恢复":       projectenums.ThemeSettingsLabelOptMbAhOn,
-	"关闭 · 始终固定在底部":        projectenums.ThemeSettingsLabelOptMbAhOff,
-	"显示（默认）":   projectenums.ThemeSettingsLabelOptMbLblDef,
-	"显示标签":     projectenums.ThemeSettingsLabelOptMbLblOn,
-	"仅图标":      projectenums.ThemeSettingsLabelOptMbLblIcon,
-	"浅色（跟随表面）": projectenums.ThemeSettingsLabelOptMbColDef,
-	"浅色表面":     projectenums.ThemeSettingsLabelOptMbColLight,
-	"深色底栏":     projectenums.ThemeSettingsLabelOptMbColDark,
+	"关闭 · 始终固定在底部":         projectenums.ThemeSettingsLabelOptMbAhOff,
+	"显示（默认）":               projectenums.ThemeSettingsLabelOptMbLblDef,
+	"显示标签":                 projectenums.ThemeSettingsLabelOptMbLblOn,
+	"仅图标":                  projectenums.ThemeSettingsLabelOptMbLblIcon,
+	"浅色（跟随表面）":             projectenums.ThemeSettingsLabelOptMbColDef,
+	"浅色表面":                 projectenums.ThemeSettingsLabelOptMbColLight,
+	"深色底栏":                 projectenums.ThemeSettingsLabelOptMbColDark,
 
 	"主色":     projectenums.ThemeSettingsLabelPrimaryColor,
 	"次色":     projectenums.ThemeSettingsLabelSecondaryColor,
@@ -152,6 +152,18 @@ var themeLabelKeys = map[string]string{
 	"衬线体":           projectenums.ThemeSettingsLabelOptFontSerif,
 	"等宽体":           projectenums.ThemeSettingsLabelOptFontMono,
 	"中文无衬线":         projectenums.ThemeSettingsLabelOptFontChineseSans,
+}
+
+func themeContrastWarningsView(ts *builder.ThemeSettings) []projectdto.ThemeContrastWarningResp {
+	warnings := builder.ThemeContrastWarnings(ts)
+	if len(warnings) == 0 {
+		return nil
+	}
+	out := make([]projectdto.ThemeContrastWarningResp, 0, len(warnings))
+	for _, w := range warnings {
+		out = append(out, projectdto.ThemeContrastWarningResp{Pair: w.Pair, Ratio: w.Ratio, Target: w.Target})
+	}
+	return out
 }
 
 func themeLabelFact(label string) (key, fallback string) {
@@ -392,6 +404,7 @@ func (h *themeAdminHandle) loadThemeSettings(c *web.Ctx, themeID string) *themeS
 		data.SColor = ts.Colors.Surface
 		data.BdColor = ts.Colors.Border
 		data.FontFamily = ts.Typography.Body.FontFamily
+		data.ContrastWarnings = themeContrastWarningsView(ts)
 		if b, err := json.Marshal(ts); err == nil {
 			data.ThemeSettingsJSON = string(b)
 		}
@@ -618,6 +631,9 @@ func themeSettingsFailPage(c *web.Ctx, data *themeSettingsData, status int, msg 
 	data.Status = status
 	if len(echoSettings) > 0 {
 		data.ThemeSettingsJSON = string(echoSettings)
+		if ts, perr := builder.ParseThemeSettings(echoSettings); perr == nil {
+			data.ContrastWarnings = themeContrastWarningsView(ts)
+		}
 	}
 	themeSettingsEchoForm(c, data)
 	if name, _, _ := themeSettingsInvalidField(data.Groups, fieldErr); name != "" {

@@ -222,7 +222,7 @@ func TestContainerCSSInteractionSitsBetweenMainAndPosition(t *testing.T) {
 	if !(main < pos && pos < order) {
 		t.Errorf("base 层段落顺序错位（main=%d pos=%d order=%d）:\n%s", main, pos, order, basePart)
 	}
-	if !strings.Contains(layered[localAt:], "transition: transform 0.25s ease, box-shadow 0.25s ease;") {
+	if !strings.Contains(layered[localAt:], "transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);") {
 		t.Errorf("交互规则应落入更高优先级的 @layer sky-local:\n%s", layered[localAt:])
 	}
 }

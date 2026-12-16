@@ -26,7 +26,7 @@
   color: {{link_color}};
   @if link_color
   text-decoration: var(--sky-link-underline, underline);
-  transition: color .18s ease, opacity .18s ease;
+  transition: color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   @endif
 }
 

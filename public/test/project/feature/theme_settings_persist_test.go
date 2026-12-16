@@ -15,7 +15,6 @@ import (
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
-	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
@@ -28,19 +27,11 @@ import (
 // 「主题设置经生产处理器写进数据库并可回读」。
 type themePagesStub struct {
 	pagecontract.PageService
-	refreshedTheme string
+	markedTheme string
 }
 
-func (s *themePagesStub) RefreshThemeForTheme(_ context.Context, themeID string, _ json.RawMessage) error {
-	s.refreshedTheme = themeID
-	return nil
-}
-
-func (s *themePagesStub) RefreshStructureForTheme(context.Context, string, json.RawMessage) error {
-	return nil
-}
-
-func (s *themePagesStub) MarkStaleForTheme(context.Context, string) ([]string, error) {
+func (s *themePagesStub) MarkStaleForTheme(_ context.Context, themeID string) ([]string, error) {
+	s.markedTheme = themeID
 	return nil, nil
 }
 
@@ -100,7 +91,7 @@ func TestThemeSettingsSavePersistsThroughProductionHandler(t *testing.T) {
 	if !strings.Contains(raw, "#0f766e") || !strings.Contains(raw, "#111827") {
 		t.Fatalf("主题设置未落库: %s", raw)
 	}
-	if pages.refreshedTheme != theme.ID {
-		t.Fatalf("保存后应刷新该主题页面，实际 %q", pages.refreshedTheme)
+	if pages.markedTheme != theme.ID {
+		t.Fatalf("保存后应批量标记该主题页面 stale，实际 %q", pages.markedTheme)
 	}
 }

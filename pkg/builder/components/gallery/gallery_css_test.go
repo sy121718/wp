@@ -75,7 +75,7 @@ func TestGalleryCSSHoverBranches(t *testing.T) {
 	var b core.CSSBuckets
 	compileCSS("t", &Props{Hover: Hover{Overlay: "dark"}}, &b)
 	out := b.String()
-	if !strings.Contains(out, "transition: transform 300ms ease, box-shadow 300ms ease, filter 300ms ease;") {
+	if !strings.Contains(out, "transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);") {
 		t.Errorf("开遮罩后应有过渡声明（时长取默认 300ms）:\n%s", out)
 	}
 	if !strings.Contains(out, ".sky-c-t .gi::after {") || !strings.Contains(out, "background: rgba(0,0,0,0.35);") {

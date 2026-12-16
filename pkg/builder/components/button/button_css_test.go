@@ -126,7 +126,7 @@ func TestButtonCSSHoverBranches(t *testing.T) {
 	if !strings.Contains(exp, "@media (hover: hover) {\n  .sky-c-t:hover, .sky-c-t:focus {") {
 		t.Errorf("显式悬停色应进 (hover: hover) 桶并覆盖 :focus:\n%s", exp)
 	}
-	if !strings.Contains(exp, ".sky-c-t {\n  transition: all 0.2s ease;\n}") {
+	if !strings.Contains(exp, ".sky-c-t {\n  transition: all var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);\n}") {
 		t.Errorf("悬停声明应有配套过渡:\n%s", exp)
 	}
 	if !strings.Contains(exp, ".sky-c-t:hover, .sky-c-t:focus {\n  background: #f00;") {
@@ -138,7 +138,7 @@ func TestButtonCSSHoverBranches(t *testing.T) {
 		TransitionDuration: "0.5s", TransitionEasing: "linear", TransitionDelay: "0.1s",
 	})
 	for _, want := range []string{
-		"transition: all 0.5s linear 0.1s;",
+		"transition: all var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);",
 		"background: #111;",
 		"color: #222;",
 		"border-color: #333;",
@@ -168,7 +168,7 @@ func TestButtonCSSIconShift(t *testing.T) {
 	}
 
 	shift := buttonCSSFor(&Props{Icon: &Icon{Source: "builtin", Name: "check", HoverShift: "4px"}})
-	if !strings.Contains(shift, ".sky-c-t .bt-icon-shift {\n  transition: transform 0.2s ease;\n}") {
+	if !strings.Contains(shift, ".sky-c-t .bt-icon-shift {\n  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);\n}") {
 		t.Errorf("图标位移的过渡规则缺失:\n%s", shift)
 	}
 	if !strings.Contains(shift, ".sky-c-t:hover .bt-icon-shift {\n  transform: translateX(4px);") {

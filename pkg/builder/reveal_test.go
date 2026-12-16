@@ -39,7 +39,7 @@ func TestApplyScrollReveal(t *testing.T) {
 const revealDoc = `{"settings":{"layout":{"mode":"full"},"base":{}},"root":[	{"id":"sec","type":"core.container","props":{"tag":"section","layout":{"engine":"flex","flex":{"direction":"column","gap":"16px"}},"styleEx":{"reveal":"off"}},"children":[		{"id":"inner","type":"core.divider","props":{}}	]},	{"id":"out","type":"core.divider","props":{}}]}`
 
 func TestScrollRevealLayered(t *testing.T) {
-	theme := &ThemeSettings{Motion: ThemeMotion{ScrollRevealDefault: true, DefaultEntrance: "fade-in-up"}}
+	theme := &ThemeSettings{Motion: ThemeMotion{ScrollRevealDefault: boolPtr(true), DefaultEntrance: "fade-in-up"}}
 	page, err := ParsePage([]byte(revealDoc))
 	if err != nil {
 		t.Fatalf("ParsePage: %v", err)

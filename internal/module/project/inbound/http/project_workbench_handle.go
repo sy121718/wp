@@ -9,6 +9,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/module/project/service"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/builder"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
 	seoscore "go_wp/pkg/seo"
@@ -138,6 +139,9 @@ func globalPanelViewOf(req projectdto.GlobalPanelReq) *projectdto.GlobalPanelVie
 		Groups:      buildThemeGroups(settings),
 		Presets:     projectservice.ThemePresetOptions(),
 		PresetsJSON: projectservice.ThemePresetsJSON(),
+	}
+	if ts, perr := builder.ParseThemeSettings(req.Settings); perr == nil {
+		view.ContrastWarnings = themeContrastWarningsView(ts)
 	}
 	view.HeaderTemplateID = propString(settings, "headerTemplateId")
 	view.FooterTemplateID = propString(settings, "footerTemplateId")

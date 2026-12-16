@@ -35,7 +35,7 @@
   content: "▸";
   color: var(--sky-c-text-mute, #6b7280);
   font-size: .9em;
-  transition: transform 180ms;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-tm-branch[open] > .sky-tm-label::before { transform: rotate(90deg); }
 & .sky-tm-label.is-active { background: {{active}}; color: var(--sky-c-on-primary, #fff); font-weight: 600; }

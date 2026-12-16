@@ -61,7 +61,7 @@
   font-size: 12px;
   font-weight: 600;
   text-decoration: none;
-  transition: border-color .15s ease, color .15s ease;
+  transition: border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 @hover & .sky-pnv-peer:hover {

@@ -797,7 +797,7 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 
 	needTransition := (hover != "" && hover != "underline" && hover != "shine" && hover != "wipe-up" && !strings.HasPrefix(hover, "img-")) || p.ActiveEffect != ""
 	if needTransition {
-		decls = append(decls, "transition: transform 0.25s ease, box-shadow 0.25s ease")
+		decls = append(decls, "transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)")
 	}
 	if len(decls) > 0 {
 		b.AddLocal(BreakpointDesktop, sel, decls)
@@ -838,32 +838,32 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 
 		switch hover {
 		case "img-zoom":
-			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transition: transform .3s ease"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)"})
 			b.AddLocalHover(sel+":hover img", []string{"transform: scale(1.06)"})
 		case "img-gray":
-			b.AddLocal(BreakpointDesktop, sel+" img", []string{"filter: grayscale(1)", "transition: filter .4s ease"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"filter: grayscale(1)", "transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)"})
 			b.AddLocalHover(sel+":hover img", []string{"filter: grayscale(0)"})
 		case "img-zoom-out":
-			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transform: scale(1.1)", "transition: transform .35s ease"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transform: scale(1.1)", "transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)"})
 			b.AddLocalHover(sel+":hover img", []string{"transform: scale(1)"})
 		case "img-blur":
-			b.AddLocal(BreakpointDesktop, sel+" img", []string{"filter: blur(3px)", "transition: filter .35s ease"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"filter: blur(3px)", "transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)"})
 			b.AddLocalHover(sel+":hover img", []string{"filter: blur(0)"})
 		case "img-bright":
-			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transition: filter .35s ease"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)"})
 			b.AddLocalHover(sel+":hover img", []string{"filter: brightness(1.15) saturate(1.08)"})
 		case "img-sepia":
-			b.AddLocal(BreakpointDesktop, sel+" img", []string{"filter: sepia(.75)", "transition: filter .4s ease"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"filter: sepia(.75)", "transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)"})
 			b.AddLocalHover(sel+":hover img", []string{"filter: none"})
 		case "img-hue":
 
-			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transition: filter .5s ease"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)"})
 			b.AddLocalHover(sel+":hover img", []string{"filter: hue-rotate(120deg)"})
 		case "img-rotate":
-			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transition: transform .35s ease"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)"})
 			b.AddLocalHover(sel+":hover img", []string{"transform: scale(1.08) rotate(3deg)"})
 		case "img-flip":
-			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transition: transform .5s ease"})
+			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)"})
 			b.AddLocalHover(sel+":hover img", []string{"transform: perspective(600px) rotateY(180deg)"})
 		case "shine":
 
@@ -872,7 +872,7 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 				"content: ''", "position: absolute", "top: 0", "left: -75%",
 				"width: 50%", "height: 100%",
 				"background: linear-gradient(120deg, transparent, rgba(255,255,255,.55), transparent)",
-				"transform: skewX(-20deg)", "transition: left .6s ease",
+				"transform: skewX(-20deg)", "transition: left var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)",
 			})
 			b.AddLocalHover(sel+":hover::after", []string{"left: 125%"})
 		case "wipe-up":
@@ -881,7 +881,7 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 				"background-image: linear-gradient(to top, color-mix(in srgb, var(--sky-c-primary, #3b82f6) 22%, transparent) 50%, transparent 50%)",
 				"background-size: 100% 200%",
 				"background-position: 0 0%",
-				"transition: background-position .35s cubic-bezier(.22, 1, .36, 1), transform .25s ease",
+				"transition: background-position var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)",
 			})
 			b.AddLocalHover(sel+":hover", []string{
 				"background-position: 0 100%",
@@ -897,7 +897,7 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 			b.AddLocal(BreakpointDesktop, sel+"::after", []string{
 				"content: ''", "display: block", "height: 2px",
 				"width: 0", "background: currentColor",
-				"transition: width 0.3s ease",
+				"transition: width var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)",
 			})
 			b.AddLocalHover(sel+":hover::after", []string{"width: 100%"})
 		}

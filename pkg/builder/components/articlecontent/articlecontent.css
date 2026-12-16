@@ -24,7 +24,7 @@
   background: {{accentColor}};
   transform-origin: left center;
   transform: scaleX(0);
-  transition: transform .08s linear;
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 & .sky-ac-prose {

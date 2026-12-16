@@ -7,7 +7,7 @@
   border-radius: var(--sky-radius-md, 6px);
   background: var(--sky-c-surface, #fff);
   overflow: hidden;
-  transition: width 240ms cubic-bezier(.16,1,.3,1);
+  transition: width var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-sbc-head {
   display: flex;
@@ -20,7 +20,7 @@
 }
 & .sky-sbc-head::-webkit-details-marker { display: none; }
 & .sky-sbc-title { font-size: var(--sky-fs-sm, 12px); font-weight: 600; color: var(--sky-c-text, #111827); white-space: nowrap; }
-& .sky-sbc-toggle { color: var(--sky-c-text-mute, #6b7280); transition: transform 220ms; }
+& .sky-sbc-toggle { color: var(--sky-c-text-mute, #6b7280); transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out); }
 & .sky-sbc-nav { padding: 6px; }
 & .sky-sbc-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
 & .sky-sbc-item {

@@ -34,7 +34,7 @@
   color: {{color}};
   font-size: {{fontSize}};
   text-decoration: none;
-  transition: color .15s ease;
+  transition: color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 
 & .sky-breadcrumb-text {

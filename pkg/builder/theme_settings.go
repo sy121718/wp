@@ -50,7 +50,7 @@ type ThemeMobileToolbar struct {
 type ThemeImages struct {
 	LazyLoad string `json:"lazyLoad,omitempty"`
 
-	Skeleton bool `json:"skeleton,omitempty"`
+	Skeleton *bool `json:"skeleton,omitempty"`
 }
 
 func (t *ThemeSettings) LazyLoadEnabled() bool {
@@ -61,7 +61,7 @@ func (t *ThemeSettings) LazyLoadEnabled() bool {
 }
 
 func (t *ThemeSettings) SkeletonEnabled() bool {
-	return t != nil && t.Images.Skeleton
+	return t != nil && t.Images.Skeleton != nil && *t.Images.Skeleton
 }
 
 const reducedMotionCSS = `@media (prefers-reduced-motion: reduce) {
@@ -94,7 +94,7 @@ func (t *ThemeSettings) ViewTransitionsCSS() string {
 		return ""
 	}
 	style := strings.TrimSpace(t.Motion.ViewTransitionStyle)
-	if style == "off" || (style == "" && !t.Motion.ViewTransitions) {
+	if style == "off" || (style == "" && (t.Motion.ViewTransitions == nil || !*t.Motion.ViewTransitions)) {
 		return ""
 	}
 	switch style {
@@ -158,7 +158,7 @@ func (t *ThemeSettings) ViewTransitionsCSS() string {
 }
 
 func (t *ThemeSettings) RevealInheritOf() string {
-	if t != nil && t.Motion.ScrollRevealDefault {
+	if t != nil && t.Motion.ScrollRevealDefault != nil && *t.Motion.ScrollRevealDefault {
 		return "on"
 	}
 	return ""
@@ -263,11 +263,11 @@ type ThemeMotion struct {
 
 	DefaultEntrance string `json:"defaultEntrance,omitempty"`
 
-	ViewTransitions bool `json:"viewTransitions,omitempty"`
+	ViewTransitions *bool `json:"viewTransitions,omitempty"`
 
 	ViewTransitionStyle string `json:"viewTransitionStyle,omitempty"`
 
-	ScrollRevealDefault bool `json:"scrollRevealDefault,omitempty"`
+	ScrollRevealDefault *bool `json:"scrollRevealDefault,omitempty"`
 }
 
 // surfaceShade 把文字色按 (100-surfacePct)% 混进表面色，得到次级表面。

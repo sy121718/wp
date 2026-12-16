@@ -23,7 +23,7 @@
   block-size: 0;
   opacity: 0;
   overflow: clip;
-  transition: block-size .28s cubic-bezier(.22, 1, .36, 1), opacity .18s ease-out, content-visibility .28s;
+  transition: block-size var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), content-visibility var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
   transition-behavior: allow-discrete;
 }
 & > .sky-accordion-item[open]::details-content {
@@ -67,8 +67,8 @@
   height: 16px;
   margin-left: 12px;
   color: var(--sky-c-text-mute, #6b7280);
-  transition: transform .28s cubic-bezier(.22, 1, .36, 1);
-  transition: transform .28s linear(0, 0.0183 3.18%, 0.0704 6.66%, 0.2247 13.7%, 0.4064 21.4%, 0.5811 29.8%, 0.7642 39.8%, 0.8794 48.9%, 0.9591 58.3%, 1.0015 66.1%, 1.0173 76.1%, 1.0126 84.3%, 1.0017 92.9%, 0.9995 97.1%, 1);
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
+  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)(0, 0.0183 3.18%, 0.0704 6.66%, 0.2247 13.7%, 0.4064 21.4%, 0.5811 29.8%, 0.7642 39.8%, 0.8794 48.9%, 0.9591 58.3%, 1.0015 66.1%, 1.0173 76.1%, 1.0126 84.3%, 1.0017 92.9%, 0.9995 97.1%, 1);
 }
 
 /* 展开态由 [open] 属性驱动：箭头翻向。 */
@@ -77,7 +77,7 @@
 }
 
 & > .sky-accordion-item > .sky-accordion-head {
-  transition: background .18s cubic-bezier(.22, 1, .36, 1), transform .14s cubic-bezier(.22, 1, .36, 1);
+  transition: background var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 @active & > .sky-accordion-item > .sky-accordion-head:active {
   transform: scale(.99);

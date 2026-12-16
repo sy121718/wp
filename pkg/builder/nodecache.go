@@ -205,6 +205,27 @@ func themeDigestOf(theme *ThemeSettings) string {
 	return hex.EncodeToString(h[:])
 }
 
+// themeDigestOfNode 按节点实际消费的主题事实取摘要：模板覆盖主题 ID、图片默认值与
+// 滚动入场默认值；颜色/字体/按钮等经全局 CSS 变量输出，不导致节点产物失效。
+func themeDigestOfNode(theme *ThemeSettings, node *core.Node) string {
+	if theme == nil {
+		return ""
+	}
+	h := sha256.New()
+	write := func(parts ...string) {
+		for _, p := range parts {
+			h.Write([]byte(p))
+			h.Write([]byte{0})
+		}
+	}
+	write("theme-node-v1", theme.GetThemeID(), strconv.FormatBool(theme.LazyLoadEnabled()),
+		strconv.FormatBool(theme.SkeletonEnabled()), theme.RevealInheritOf(), theme.RevealDefaultEntranceOf())
+	if node != nil {
+		write(node.Type)
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
 // replayNodeArtifact 把缓存条目里的副作用回填到本次编译的累积器上。
 //
 // CSS 走 AddRule 而非直接拼接：这样去重表 seen 与真渲染保持同一套语义，
