@@ -166,6 +166,11 @@ func HTTPIdempotencyMiddleware(store IdempotencyStore, required bool) web.Middle
 	}
 }
 
+// IsDryRun 判断请求是否为 ?dryRun=true 预演（参数名与值均忽略大小写）。
+func IsDryRun(c *web.Ctx) bool {
+	return isDryRunQuery(c)
+}
+
 // isDryRunQuery 判断请求是否为 ?dryRun=true 预演（参数名与值均忽略大小写）。
 func isDryRunQuery(c *web.Ctx) bool {
 	req := c.Request()

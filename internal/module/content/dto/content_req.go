@@ -153,3 +153,23 @@ type DeleteReq struct {
 	ProjectID string `form:"projectId" binding:"required,uuid"`
 	ID        string `form:"id" binding:"required"`
 }
+
+// OpenAPIProjectQuery 是 Open API v1 按工程隔离查询或删除内容时的查询参数。
+type OpenAPIProjectQuery struct {
+	ProjectID string `form:"projectId" binding:"required,uuid"`
+}
+
+// OpenAPIArticleCreateReq 是 Open API v1 创建文章或内容实体的 JSON 入参。
+type OpenAPIArticleCreateReq struct {
+	ProjectID  string         `json:"projectId" binding:"required,uuid"`
+	EntityType string         `json:"entityType"`
+	Slug       string         `json:"slug" binding:"required"`
+	Data       map[string]any `json:"data"`
+}
+
+// OpenAPIArticlePatchReq 是 Open API v1 更新内容实体的 JSON 入参。
+type OpenAPIArticlePatchReq struct {
+	ProjectID string         `json:"projectId" binding:"required,uuid"`
+	Slug      string         `json:"slug"`
+	Data      map[string]any `json:"data"`
+}

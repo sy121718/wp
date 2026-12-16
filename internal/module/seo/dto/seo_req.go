@@ -83,8 +83,8 @@ type IndexURLsQuery struct {
 
 // SitemapSyncReq 是 Sitemap 同步表单。
 type SitemapSyncReq struct {
-	Project string `form:"project" binding:"required"`
-	URL     string `form:"url" binding:"required,max=2000"`
+	Project string `form:"project" json:"project" binding:"required"`
+	URL     string `form:"url" json:"url" binding:"required,max=2000"`
 }
 
 // CrawlStartReq 是发起受限抓取的表单。
@@ -99,4 +99,16 @@ type CrawlStartReq struct {
 type CrawlCancelReq struct {
 	Project string `form:"project" binding:"required"`
 	RunID   int64  `form:"run_id" binding:"required,gte=1"`
+}
+
+// OpenAPIAuditQuery 是 Open API v1 查询站点收录与 SEO 诊断总览的查询参数。
+type OpenAPIAuditQuery struct {
+	ProjectID string `form:"projectId" binding:"required"`
+	Run       int64  `form:"run" binding:"omitempty,gte=0"`
+}
+
+// OpenAPISitemapSyncReq 是 Open API v1 同步 Sitemap 的 JSON 入参。
+type OpenAPISitemapSyncReq struct {
+	ProjectID string `json:"projectId" binding:"required"`
+	URL       string `json:"url" binding:"required,max=2000"`
 }

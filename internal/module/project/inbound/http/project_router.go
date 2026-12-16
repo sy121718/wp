@@ -3,6 +3,7 @@ package projecthttp
 import (
 	blockcontract "go_wp/internal/module/block/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	projectdto "go_wp/internal/module/project/dto"
 	projecttasks "go_wp/internal/module/project/inbound/tasks"
 	projectservice "go_wp/internal/module/project/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
@@ -109,7 +110,26 @@ func (m *ProjectModule) Setup() {
 	}
 	p := m.platform
 	setupProjectAPI(p.API, m.Service)
+	setupProjectOpenAPI(p.OpenAPI, m.Service)
 	setupProjectPages(p.AdminPages, p.WorkbenchPages, m.Service, m.pages, m.presentations, m.blocks, m.dict)
+}
+
+func setupProjectOpenAPI(api *web.Router, svc *projectservice.Service) {
+	if api == nil || svc == nil {
+		return
+	}
+	h := &projectOpenAPIHandle{svc: svc}
+	pg := api.Group("/projects")
+	pg.GET("", h.ListProjects).OpenAPI(web.APIMeta{Domain: "projects", Summary: "列出当前有权限的站点工程", Resp: []projectdto.ProjectResp{}})
+	pg.GET("/{id}", h.GetProject).OpenAPI(web.APIMeta{Domain: "projects", Summary: "读取指定站点工程详情", Resp: projectdto.ProjectResp{}})
+
+	tg := api.Group("/themes")
+	tg.GET("/active", h.ActiveTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "读取工程当前激活主题", Query: projectdto.ThemeProjectQuery{}, Resp: projectdto.ThemeResp{}})
+	tg.POST("/preset", h.PresetTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "套用主题预设（支持 ?dryRun=true 预演）", Req: projectdto.ThemePresetReq{}, Resp: projectdto.ThemeResp{}, SupportsDryRun: true, RequiresIdem: true})
+	tg.POST("/update", h.UpdateTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "更新主题设置（支持 ?dryRun=true 校验与对比度预演）", Req: projectdto.ThemeUpdateReq{}, Resp: projectdto.ThemeResp{}, SupportsDryRun: true, RequiresIdem: true})
+	tg.POST("/activate", h.ActivateTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "激活指定主题", Req: projectdto.ThemeActivateReq{}, RequiresIdem: true})
+	tg.GET("/export", h.ExportTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "导出主题 JSON 设置", Query: projectdto.DetailReq{}})
+	tg.POST("/import", h.ImportTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "导入并覆盖主题 JSON 设置", Req: projectdto.ThemeImportReq{}, Resp: projectdto.ThemeResp{}, RequiresIdem: true})
 }
 
 // setupProjectPages 挂工程相关后台页与工作台面板；它只由 Setup 调用。

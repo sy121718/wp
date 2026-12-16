@@ -405,3 +405,11 @@ type CrawlPanelResp struct {
 	HasFindings bool
 	Running     bool
 }
+
+// OpenAPIAuditResp 是 Open API v1 站点 SEO 与收录诊断汇总响应。
+type OpenAPIAuditResp struct {
+	ProjectID string            `json:"projectId"`
+	Indexing  *IndexSummaryResp `json:"indexing"`
+	Sitemap   *SitemapPanelResp `json:"sitemap"`
+	Crawl     *CrawlPanelResp   `json:"crawl"`
+}

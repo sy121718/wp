@@ -9,6 +9,7 @@ import (
 	buildcontract "go_wp/internal/module/build/contract"
 	contentcontract "go_wp/internal/module/content/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
+	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationservice "go_wp/internal/module/navigation/service"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -79,7 +80,18 @@ func (m *NavigationModule) Setup() {
 	}
 	p := m.platform
 	setupNavigationAPI(p.API, m.Service)
+	setupNavigationOpenAPI(p.OpenAPI, m.Service)
 	setupNavigationPages(p.AdminPages, m.Service, m.projects, m.blocks, m.l10n)
+}
+
+func setupNavigationOpenAPI(api *web.Router, svc navigationcontract.NavigationService) {
+	if api == nil || svc == nil {
+		return
+	}
+	h := &navigationOpenAPIHandle{svc: svc}
+	g := api.Group("/navigations")
+	g.GET("", h.ListNavigations).OpenAPI(web.APIMeta{Domain: "navigation", Summary: "列出工程导航菜单树", Query: navigationdto.ListReq{}})
+	g.POST("", h.CreateNavigation).OpenAPI(web.APIMeta{Domain: "navigation", Summary: "新增导航菜单项（支持 ?dryRun=true）", Req: navigationdto.CreateReq{}, SupportsDryRun: true, RequiresIdem: true})
 }
 
 // setupNavigationAPI 挂导航 API 端点；它只由 Setup 调用。

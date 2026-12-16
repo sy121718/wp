@@ -159,16 +159,16 @@ func setThemePath(root map[string]any, path, value string) {
 	}
 }
 
-// ApplyThemePreset 将指定预设合入当前主题设置并持久化，返回更新后的主题。
-func (s *Service) ApplyThemePreset(ctx context.Context, themeID, presetKey string) (*projectdto.ThemeResp, error) {
+// buildThemePresetSettings 计算将指定预设合入当前主题后的配置 JSON（不落库，供实际应用与 dryRun 预演共用）。
+func (s *Service) buildThemePresetSettings(ctx context.Context, themeID, presetKey string) (*projectdto.ThemeResp, json.RawMessage, error) {
 	id := strings.TrimSpace(themeID)
 	preset := findThemePreset(presetKey)
 	if id == "" || preset == nil {
-		return nil, facing.WithStatus(facing.New(projectenums.MsgThemeSettingsInvalid), http.StatusBadRequest)
+		return nil, nil, facing.WithStatus(facing.New(projectenums.MsgThemeSettingsInvalid), http.StatusBadRequest)
 	}
 	theme, err := s.GetTheme(ctx, id)
 	if err != nil || theme == nil {
-		return nil, ErrThemeNotFound
+		return nil, nil, ErrThemeNotFound
 	}
 	settings := map[string]any{}
 	if len(theme.Settings) > 0 {
@@ -185,6 +185,20 @@ func (s *Service) ApplyThemePreset(ctx context.Context, themeID, presetKey strin
 	}
 	settings["schemaVersion"] = 1
 	raw, err := json.Marshal(settings)
+	if err != nil {
+		return nil, nil, err
+	}
+	return theme, raw, nil
+}
+
+// PreviewThemePreset 在不写库的前提下预演预设效果，返回对应主题与合并后的原始设置。
+func (s *Service) PreviewThemePreset(ctx context.Context, themeID, presetKey string) (*projectdto.ThemeResp, json.RawMessage, error) {
+	return s.buildThemePresetSettings(ctx, themeID, presetKey)
+}
+
+// ApplyThemePreset 将指定预设合入当前主题设置并持久化，返回更新后的主题。
+func (s *Service) ApplyThemePreset(ctx context.Context, themeID, presetKey string) (*projectdto.ThemeResp, error) {
+	theme, raw, err := s.buildThemePresetSettings(ctx, themeID, presetKey)
 	if err != nil {
 		return nil, err
 	}

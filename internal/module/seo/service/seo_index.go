@@ -336,3 +336,25 @@ func normalizeHTTPURL(raw string) (string, bool) {
 	}
 	return normalized, true
 }
+
+// OpenAPIAudit 聚合站点收录摘要、Sitemap 与抓取诊断面板数据供 Open API v1 返回。
+func (s *Service) OpenAPIAudit(ctx context.Context, projectID string, runID int64) (*seodto.OpenAPIAuditResp, error) {
+	indexing, err := s.IndexSummary(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	sitemap, err := s.SitemapPanel(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	crawl, err := s.CrawlPanel(ctx, projectID, runID)
+	if err != nil {
+		return nil, err
+	}
+	return &seodto.OpenAPIAuditResp{
+		ProjectID: projectID,
+		Indexing:  indexing,
+		Sitemap:   sitemap,
+		Crawl:     crawl,
+	}, nil
+}

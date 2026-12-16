@@ -3,6 +3,7 @@ package seohttp
 import (
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	seodto "go_wp/internal/module/seo/dto"
 	seotasks "go_wp/internal/module/seo/inbound/tasks"
 	seoservice "go_wp/internal/module/seo/service"
 	"go_wp/pkg/lifecycle"
@@ -39,6 +40,17 @@ func (m *SeoModule) Setup() {
 		return
 	}
 	setupSeoRoutes(m.platform.AdminPages, m.Service)
+	setupSeoOpenAPI(m.platform.OpenAPI, m.Service)
+}
+
+func setupSeoOpenAPI(api *web.Router, svc *seoservice.Service) {
+	if api == nil || svc == nil {
+		return
+	}
+	h := &seoOpenAPIHandle{svc: svc}
+	g := api.Group("/seo")
+	g.GET("/audit", h.Audit).OpenAPI(web.APIMeta{Domain: "seo", Summary: "获取工程索引收录、Sitemap 与抓取诊断", Query: seodto.OpenAPIAuditQuery{}})
+	g.POST("/sitemap/sync", h.SyncSitemap).OpenAPI(web.APIMeta{Domain: "seo", Summary: "提交同步 Sitemap URL（支持 ?dryRun=true）", Req: seodto.OpenAPISitemapSyncReq{}, SupportsDryRun: true, RequiresIdem: true})
 }
 
 // Tasks 交出流量同步的后台循环。

@@ -22,12 +22,22 @@ type FieldDetail struct {
 	Message string `json:"message"`
 }
 
-// OpenAPIErrorData 是 Open API v1 失败响应的 data 形状：
+// OpenAPIErrorData 是 Open API v1 的失败响应 data 形状：
 // {errorKey, hint, details:[{field, code, message}]}。非字段级错误 details 为空。
 type OpenAPIErrorData struct {
 	ErrorKey string        `json:"errorKey"`
 	Hint     string        `json:"hint,omitempty"`
 	Details  []FieldDetail `json:"details,omitempty"`
+}
+
+// DryRunResult 是 Open API v1 写操作预演（?dryRun=true）的标准返回事实。
+type DryRunResult struct {
+	DryRun           bool     `json:"dryRun"`
+	Summary          string   `json:"summary"`
+	WouldAffectCount int      `json:"wouldAffectCount"`
+	Warnings         []string `json:"warnings,omitempty"`
+	DiffPreview      any      `json:"diffPreview,omitempty"`
+	PreviewURL       string   `json:"previewUrl,omitempty"`
 }
 
 // FieldDetailsOf 把 validator 校验错误翻译成字段级明细；非校验错误返回 nil。
@@ -113,6 +123,30 @@ func OpenAPIInvalidParams(c *web.Ctx, hint string, details []FieldDetail) {
 	OpenAPIError(c, http.StatusBadRequest, enums.ErrInvalidParams, hint, details)
 }
 
+// OpenAPIBindError 是 Open API v1 请求绑定或基础校验失败的统一出口：请求体超限返回 413，
+// 自定义 Validate 业务错误保留真实状态码，其余一律返回 400 与字段级 details。
+func OpenAPIBindError(c *web.Ctx, err error) {
+	var bodyLimit *http.MaxBytesError
+	if errors.As(err, &bodyLimit) {
+		OpenAPIError(c, http.StatusRequestEntityTooLarge, enums.ErrInvalidParams, err.Error(), nil)
+		return
+	}
+	details := FieldDetailsOf(err)
+	if fact, ok := facing.FactOf(err); ok && fact.Business {
+		status := ErrorStatus(err)
+		if status == http.StatusInternalServerError {
+			status = http.StatusBadRequest
+		}
+		key := strings.TrimSpace(strings.SplitN(fact.Key, "|", 2)[0])
+		if key == "" {
+			key = enums.ErrInvalidParams
+		}
+		OpenAPIError(c, status, key, "", details)
+		return
+	}
+	OpenAPIInvalidParams(c, err.Error(), details)
+}
+
 // FieldDetailsFromType 按 DTO 类型生成「必填字段」的空 details 说明，供发现端点标注参数。
 // 只在文档侧使用，不参与请求判定。
 func FieldDetailsFromType(t reflect.Type) []FieldDetail {
@@ -167,6 +201,9 @@ func OpenAPIErrorAuto(c *web.Ctx, scene string, err error) {
 		if status == http.StatusInternalServerError {
 			status = http.StatusBadRequest
 		}
+	} else if len(details) > 0 {
+		OpenAPIInvalidParams(c, "", details)
+		return
 	} else {
 		if scene == "" {
 			scene = "http"

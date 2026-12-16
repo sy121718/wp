@@ -163,3 +163,19 @@ type BlockEditPageQueryReq struct {
 	ProjectID string `form:"project"`
 	ID        string `form:"id"`
 }
+
+// OpenAPIBlockProjectQuery 是 Open API v1 按工程读取单个区块的查询参数。
+type OpenAPIBlockProjectQuery struct {
+	ProjectID string `form:"projectId" binding:"required"`
+}
+
+// OpenAPIBlockUpdateReq 是 Open API v1 更新区块内容的 JSON 入参（需携带 expectedVersion 乐观锁）。
+type OpenAPIBlockUpdateReq struct {
+	ProjectID       string          `json:"projectId"`
+	Name            string          `json:"name" binding:"required,max=100"`
+	Kind            string          `json:"kind"`
+	Category        string          `json:"category"`
+	ReuseMode       string          `json:"reuseMode"`
+	Document        json.RawMessage `json:"document"`
+	ExpectedVersion uint64          `json:"expectedVersion" binding:"required,min=1,max=9223372036854775807"`
+}

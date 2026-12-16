@@ -2,6 +2,7 @@ package analyticshttp
 
 import (
 	analyticscontract "go_wp/internal/module/analytics/contract"
+	analyticsdto "go_wp/internal/module/analytics/dto"
 	analyticstasks "go_wp/internal/module/analytics/inbound/tasks"
 	analyticsservice "go_wp/internal/module/analytics/service"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -51,6 +52,15 @@ func (m *AnalyticsModule) Setup() {
 	}
 	p := m.platform
 	setupAnalyticsRoutes(p.Router, p.API, p.AdminPages, m.Service, m.projects)
+	setupAnalyticsOpenAPI(p.OpenAPI, m.Service)
+}
+
+func setupAnalyticsOpenAPI(api *web.Router, svc analyticscontract.AnalyticsService) {
+	if api == nil || svc == nil {
+		return
+	}
+	h := &analyticsOpenAPIHandle{svc: svc}
+	api.GET("/analytics/summary", h.Summary).OpenAPI(web.APIMeta{Domain: "analytics", Summary: "查询工程访问统计汇总（PV/UV 与排行）", Query: analyticsdto.SummaryReq{}})
 }
 
 // setupAnalyticsRoutes 只建 Handle 并注册路由：服务由模块入口构造后传入。

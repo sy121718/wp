@@ -573,7 +573,35 @@ INSERT INTO public.sys_casbin_rule VALUES
 ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_casbin_rule VALUES
 	(8455, 'p', '1', '/api/v1/capabilities.json', 'GET', 'openapi:read', NULL, NULL),
-	(8456, 'p', '1', '/api/v1/openapi/{file...}', 'GET', 'openapi:read', NULL, NULL)
+	(8456, 'p', '1', '/api/v1/openapi/{file...}', 'GET', 'openapi:read', NULL, NULL),
+	(8457, 'p', '1', '/api/v1/projects', 'GET', 'project:list', NULL, NULL),
+	(8458, 'p', '1', '/api/v1/projects/{id}', 'GET', 'project:detail', NULL, NULL),
+	(8459, 'p', '1', '/api/v1/themes/active', 'GET', 'project:theme_active', NULL, NULL),
+	(8460, 'p', '1', '/api/v1/themes/preset', 'POST', 'project:theme_preset', NULL, NULL),
+	(8461, 'p', '1', '/api/v1/themes/update', 'POST', 'project:theme_update', NULL, NULL),
+	(8462, 'p', '1', '/api/v1/themes/activate', 'POST', 'project:theme_activate', NULL, NULL),
+	(8463, 'p', '1', '/api/v1/themes/export', 'GET', 'project:theme_export', NULL, NULL),
+	(8464, 'p', '1', '/api/v1/themes/import', 'POST', 'project:theme_import', NULL, NULL),
+	(8465, 'p', '1', '/api/v1/articles', 'GET', 'content:list', NULL, NULL),
+	(8466, 'p', '1', '/api/v1/articles/{id}', 'GET', 'content:get', NULL, NULL),
+	(8467, 'p', '1', '/api/v1/articles', 'POST', 'content:create', NULL, NULL),
+	(8468, 'p', '1', '/api/v1/articles/{id}', 'PATCH', 'content:update', NULL, NULL),
+	(8469, 'p', '1', '/api/v1/articles/{id}', 'DELETE', 'content:delete', NULL, NULL),
+	(8470, 'p', '1', '/api/v1/article-categories', 'GET', 'content:list', NULL, NULL),
+	(8471, 'p', '1', '/api/v1/media', 'GET', 'media:list', NULL, NULL),
+	(8472, 'p', '1', '/api/v1/media/{id}', 'GET', 'media:detail', NULL, NULL),
+	(8473, 'p', '1', '/api/v1/media/upload', 'POST', 'media:upload', NULL, NULL),
+	(8474, 'p', '1', '/api/v1/media/{id}', 'PATCH', 'media:update', NULL, NULL),
+	(8475, 'p', '1', '/api/v1/media/{id}', 'DELETE', 'media:delete', NULL, NULL),
+	(8476, 'p', '1', '/api/v1/media/{id}/references', 'GET', 'media:references', NULL, NULL),
+	(8477, 'p', '1', '/api/v1/blocks', 'GET', 'block:list', NULL, NULL),
+	(8478, 'p', '1', '/api/v1/blocks/{id}', 'GET', 'block:detail', NULL, NULL),
+	(8479, 'p', '1', '/api/v1/blocks/{id}', 'PATCH', 'block:update', NULL, NULL),
+	(8480, 'p', '1', '/api/v1/navigations', 'GET', 'navigation:list', NULL, NULL),
+	(8481, 'p', '1', '/api/v1/navigations', 'POST', 'navigation:create', NULL, NULL),
+	(8482, 'p', '1', '/api/v1/analytics/summary', 'GET', 'analytics:view', NULL, NULL),
+	(8483, 'p', '1', '/api/v1/seo/audit', 'GET', 'seo:audit', NULL, NULL),
+	(8484, 'p', '1', '/api/v1/seo/sitemap/sync', 'POST', 'traffic:sitemap_sync', NULL, NULL)
 ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_casbin_rule VALUES
 	(8451, 'p', '1', '/api/theme/preset', 'POST', 'project:theme_preset', NULL, NULL),

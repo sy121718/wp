@@ -3,13 +3,14 @@ package mediahttp
 import (
 	"net/http"
 
-	"go_wp/pkg/web"
 	mediacontract "go_wp/internal/module/media/contract"
+	mediadto "go_wp/internal/module/media/dto"
 	mediatasks "go_wp/internal/module/media/inbound/tasks"
 	mediaservice "go_wp/internal/module/media/service"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/web"
 )
 
 // MediaDeps 是 media 模块构造自身所需的依赖。
@@ -47,7 +48,22 @@ func (m *MediaModule) Setup() {
 	}
 	p := m.platform
 	setupMediaRoutes(p.API, m.Service)
+	setupMediaOpenAPI(p.OpenAPI, m.Service)
 	setupMediaPages(p.AdminPages, m.Service)
+}
+
+func setupMediaOpenAPI(api *web.Router, svc mediacontract.MediaService) {
+	if api == nil || svc == nil {
+		return
+	}
+	h := &mediaOpenAPIHandle{svc: svc}
+	g := api.Group("/media")
+	g.GET("", h.ListMedia).OpenAPI(web.APIMeta{Domain: "media", Summary: "分页检索媒体库附件", Query: mediadto.ListReq{}})
+	g.GET("/{id}", h.GetMedia).OpenAPI(web.APIMeta{Domain: "media", Summary: "读取单个媒体附件详情"})
+	g.POST("/upload", mw.AllowUploadBody, h.UploadMedia).OpenAPI(web.APIMeta{Domain: "media", Summary: "上传媒体文件（multipart form）"})
+	g.PATCH("/{id}", h.UpdateMedia).OpenAPI(web.APIMeta{Domain: "media", Summary: "更新媒体文件名或 alt/title 元数据", Req: mediadto.OpenAPIMediaUpdateReq{}, RequiresIdem: true})
+	g.DELETE("/{id}", h.DeleteMedia).OpenAPI(web.APIMeta{Domain: "media", Summary: "删除媒体附件（支持 ?dryRun=true 返回引用数与告警）", SupportsDryRun: true, RequiresIdem: true})
+	g.GET("/{id}/references", h.MediaReferences).OpenAPI(web.APIMeta{Domain: "media", Summary: "查询媒体附件被页面/区块/商品/文章引用情况"})
 }
 
 // setupMediaRoutes 只挂数据端点：媒体服务由模块入口构造后传入。

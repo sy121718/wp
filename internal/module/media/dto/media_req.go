@@ -117,3 +117,12 @@ type ReplaceReq struct {
 	ID   uint64                `form:"id"`
 	File *multipart.FileHeader `form:"file"`
 }
+
+// OpenAPIMediaUpdateReq 是 Open API v1 更新媒体附件元数据的 JSON 入参。
+type OpenAPIMediaUpdateReq struct {
+	FileName    *string `json:"file_name" binding:"omitempty,max=255"`
+	CategoryID  *uint64 `json:"category_id"`
+	Alt         *string `json:"alt" binding:"omitempty,max=500"`
+	Title       *string `json:"title" binding:"omitempty,max=500"`
+	Description *string `json:"description" binding:"omitempty,max=2000"`
+}

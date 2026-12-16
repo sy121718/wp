@@ -6,6 +6,7 @@ import (
 
 	"go_wp/internal/builder/extensions/presets"
 	blockcontract "go_wp/internal/module/block/contract"
+	blockdto "go_wp/internal/module/block/dto"
 	blockservice "go_wp/internal/module/block/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	mw "go_wp/pkg/middleware"
@@ -115,5 +116,17 @@ func (m *BlockModule) Setup() {
 	}
 	p := m.platform
 	setupBlockRoutes(p.API, m.Service)
+	setupBlockOpenAPI(p.OpenAPI, m.Service)
 	setupBlockPages(p.AdminPages, m.Service, m.projects, m.pages)
+}
+
+func setupBlockOpenAPI(api *web.Router, svc blockcontract.BlockService) {
+	if api == nil || svc == nil {
+		return
+	}
+	h := &blockOpenAPIHandle{svc: svc}
+	g := api.Group("/blocks")
+	g.GET("", h.ListBlocks).OpenAPI(web.APIMeta{Domain: "blocks", Summary: "列出工程可复用区块", Query: blockdto.ListReq{}, Resp: []blockdto.BlockResp{}})
+	g.GET("/{id}", h.GetBlock).OpenAPI(web.APIMeta{Domain: "blocks", Summary: "读取区块详情与最新版本号", Query: blockdto.OpenAPIBlockProjectQuery{}, Resp: blockdto.BlockResp{}})
+	g.PATCH("/{id}", h.UpdateBlock).OpenAPI(web.APIMeta{Domain: "blocks", Summary: "更新区块元信息与文档（支持 ?dryRun=true）", Req: blockdto.OpenAPIBlockUpdateReq{}, Resp: blockdto.BlockResp{}, SupportsDryRun: true, RequiresIdem: true})
 }
