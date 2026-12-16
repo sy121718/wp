@@ -34,7 +34,7 @@
                 <option value="completed"{{if .Status == "completed"}} selected{{end}}>{{ t("crtAdvCompleted", "已下单") }}</option>
             </select>
         </div>
-        {{yield filterReset(href=sprintf("/admin/cart/abandoned?project=%s", selectedProject), active=(.Status != ""))}}
+        <x-filter-reset :href='sprintf("/admin/cart/abandoned?project=%s", selectedProject)' :active='(.Status != "")' />
     </form>
     </x-list-filter>
 

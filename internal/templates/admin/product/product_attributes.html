@@ -22,13 +22,13 @@
         <x-list-filter>
         <form method="get" action="/admin/product-attributes" class="filter-fields" data-auto-filter>
             <input type="hidden" name="project" value="{{selectedProject}}">
-            {{yield searchField(id="attributes-filter-keyword", name="keyword", value=fKeyword, placeholder=t("attrFltKw", "名称 / 标识"), label=t("uiFieldKw", "关键词"))}}
-            {{yield segmentedOpen(label=t("attrVar", "变体"), ariaLabel=t("attrVar", "变体"))}}
-                {{yield segmentedOpt(name="variation", value="", label=t("uiFltOptAll", "（全部）"), checked=(fVariation == ""))}}
-                {{yield segmentedOpt(name="variation", value="1", label=t("attrIsVar", "参与变体"), checked=(fVariation == "1"))}}
-                {{yield segmentedOpt(name="variation", value="0", label=t("attrNoVar", "不参与变体"), checked=(fVariation == "0"))}}
-            {{yield segmentedClose()}}
-            {{yield filterReset(href=baseHref, active=hasActiveFilter)}}
+            <x-search id="attributes-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("attrFltKw", "名称 / 标识")' :label='t("uiFieldKw", "关键词")' />
+            <x-segmented name="variation" :label='t("attrVar", "变体")' :ariaLabel='t("attrVar", "变体")'>
+                <option value="" :label='t("uiFltOptAll", "（全部）")' :checked='(fVariation == "")'>x</option>
+                <option value="1" :label='t("attrIsVar", "参与变体")' :checked='(fVariation == "1")'>x</option>
+                <option value="0" :label='t("attrNoVar", "不参与变体")' :checked='(fVariation == "0")'>x</option>
+            </x-segmented>
+            <x-filter-reset :href="baseHref" :active="hasActiveFilter" />
         </form>
         </x-list-filter>
 

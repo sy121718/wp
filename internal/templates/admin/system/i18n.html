@@ -33,24 +33,24 @@
 <div class="stack">
     <x-list-filter>
     <form method="get" action="/admin/i18n" class="filter-fields" data-auto-filter>
-        {{yield searchField(id="i18n-keyword", name="keyword", value=.Keyword, placeholder=t("lngPhKeyword", "key 或内容关键词"), ariaLabel=t("lngPhKeyword", "key 或内容关键词"))}}
-        {{yield multiFilterOpen(id="i18n-cat", label=t("lngLblCategory", "分类"), placeholder=t("lngOptAllCats", "全部分类"))}}
+        <x-search id="i18n-keyword" name="keyword" :value=".Keyword" :placeholder='t("lngPhKeyword", "key 或内容关键词")' :ariaLabel='t("lngPhKeyword", "key 或内容关键词")' />
+        <x-multiselect name="category" id="i18n-cat" :label='t("lngLblCategory", "分类")' :placeholder='t("lngOptAllCats", "全部分类")'>
             {{range _, cat := cats}}
-            {{yield multiFilterOpt(name="category", value=cat, label=cat, checked=((isset(.CatFilters) && has(.CatFilters, cat)) || cat == catFilter))}}
+            <option :value="cat" :label="cat" :checked="((isset(.CatFilters) && has(.CatFilters, cat)) || cat == catFilter)">x</option>
             {{end}}
-        {{yield multiFilterClose()}}
-        {{yield multiFilterOpen(id="i18n-scope", label=t("lngLblScope", "作用域"), placeholder=t("lngOptAllScopes", "全部作用域"))}}
+        </x-multiselect>
+        <x-multiselect name="scope" id="i18n-scope" :label='t("lngLblScope", "作用域")' :placeholder='t("lngOptAllScopes", "全部作用域")'>
             {{if isset(.Scopes)}}{{range _, s := .Scopes}}
-            {{yield multiFilterOpt(name="scope", value=s, label=s, checked=((isset(.ScopeFilters) && has(.ScopeFilters, s)) || s == scopeFilter))}}
+            <option :value="s" :label="s" :checked="((isset(.ScopeFilters) && has(.ScopeFilters, s)) || s == scopeFilter)">x</option>
             {{end}}{{end}}
-        {{yield multiFilterClose()}}
-        {{yield multiFilterOpen(id="i18n-missing", label=t("lngLblMissing", "缺译语言"), placeholder=t("lngOptNoMissing", "不限缺译"))}}
+        </x-multiselect>
+        <x-multiselect name="missing" id="i18n-missing" :label='t("lngLblMissing", "缺译语言")' :placeholder='t("lngOptNoMissing", "不限缺译")'>
             {{range _, l := langs}}
-            {{yield multiFilterOpt(name="missing", value=l, label=l, checked=((isset(.MissingLangs) && has(.MissingLangs, l)) || l == missingLang))}}
+            <option :value="l" :label="l" :checked="((isset(.MissingLangs) && has(.MissingLangs, l)) || l == missingLang)">x</option>
             {{end}}
-        {{yield multiFilterClose()}}
+        </x-multiselect>
         <label class="form-check"><input type="checkbox" name="customized" value="1"{{if onlyCustomized}} checked{{end}}> {{ t("lngOnlyEdited", "仅看已改") }}</label>
-        {{yield filterReset(href="/admin/i18n", active=hasFilter)}}
+        <x-filter-reset href="/admin/i18n" :active="hasFilter" />
     </form>
     </x-list-filter>
 

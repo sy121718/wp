@@ -26,14 +26,14 @@
     <form class="filter-fields" method="get" action="/admin/mail/contacts" data-auto-filter>
         {{kw := ""}}{{if isset(.Keyword)}}{{kw = .Keyword}}{{end}}
         {{tg := ""}}{{if isset(.Tags)}}{{tg = .Tags}}{{end}}
-        {{yield searchField(id="mk-keyword", name="keyword", value=kw, label=t("mlMktFilterKeyw", "关键词"), placeholder=t("mlMktPhKeyword", "邮箱或姓名"), ariaLabel=t("mlMktFilterKeyw", "关键词"))}}
-        {{yield multiFilterOpen(id="mk-status", label=t("mlMktFilterSt", "状态"), placeholder=t("mlMktStatusAll", "全部状态"))}}
-          {{yield multiFilterOpt(name="status", value="pending", label=t("mlMktStatusPend", "待确认"), checked=(isset(.Statuses) && has(.Statuses, "pending")))}}
-          {{yield multiFilterOpt(name="status", value="subscribed", label=t("mlMktStatusSub", "已订阅"), checked=(isset(.Statuses) && has(.Statuses, "subscribed")))}}
-          {{yield multiFilterOpt(name="status", value="unsubscribed", label=t("mlMktStUnsub", "已退订"), checked=(isset(.Statuses) && has(.Statuses, "unsubscribed")))}}
-          {{yield multiFilterOpt(name="status", value="bounced", label=t("mlMktStBounced", "硬退信"), checked=(isset(.Statuses) && has(.Statuses, "bounced")))}}
-          {{yield multiFilterOpt(name="status", value="complained", label=t("mlMktComplained", "投诉"), checked=(isset(.Statuses) && has(.Statuses, "complained")))}}
-        {{yield multiFilterClose()}}
+        <x-search id="mk-keyword" name="keyword" :value="kw" :label='t("mlMktFilterKeyw", "关键词")' :placeholder='t("mlMktPhKeyword", "邮箱或姓名")' :ariaLabel='t("mlMktFilterKeyw", "关键词")' />
+        <x-multiselect name="status" id="mk-status" :label='t("mlMktFilterSt", "状态")' :placeholder='t("mlMktStatusAll", "全部状态")'>
+          <option value="pending" :label='t("mlMktStatusPend", "待确认")' :checked='(isset(.Statuses) && has(.Statuses, "pending"))'>x</option>
+          <option value="subscribed" :label='t("mlMktStatusSub", "已订阅")' :checked='(isset(.Statuses) && has(.Statuses, "subscribed"))'>x</option>
+          <option value="unsubscribed" :label='t("mlMktStUnsub", "已退订")' :checked='(isset(.Statuses) && has(.Statuses, "unsubscribed"))'>x</option>
+          <option value="bounced" :label='t("mlMktStBounced", "硬退信")' :checked='(isset(.Statuses) && has(.Statuses, "bounced"))'>x</option>
+          <option value="complained" :label='t("mlMktComplained", "投诉")' :checked='(isset(.Statuses) && has(.Statuses, "complained"))'>x</option>
+        </x-multiselect>
         <div class="filter-field">
           <label for="mk-tags">{{ t("mlMktFilterTags", "标签") }}</label>
           <input class="form-input filter-search" id="mk-tags" type="text" name="tags" value="{{tg}}" list="mk-tag-options" placeholder="{{ t("mlMktPhTags", "例如 vip（多个用逗号分隔）") }}">
@@ -42,7 +42,7 @@
           {{end}}
         </div>
         {{hasFilter := kw != "" || (isset(.Statuses) && len(.Statuses) > 0) || tg != ""}}
-        {{yield filterReset(href=route("admin.mail.contacts"), active=hasFilter)}}
+        <x-filter-reset :href='route("admin.mail.contacts")' :active="hasFilter" />
     </form>
   </x-list-filter>
 

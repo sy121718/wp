@@ -60,8 +60,8 @@
                         {{end}}
                     </select>
                 </div>
-                {{yield searchField(id="coupons-filter-keyword", name="keyword", value=.FilterKeyword, placeholder=t("cpnPhKwShort", "券码 / 名称"), label=t("uiFieldKeyword", "关键词"))}}
-                {{yield filterReset(href=sprintf("%s?project=%s", (base), (selectedProject)), active=(.FilterStatus != "" || .FilterKeyword != ""))}}
+                <x-search id="coupons-filter-keyword" name="keyword" :value=".FilterKeyword" :placeholder='t("cpnPhKwShort", "券码 / 名称")' :label='t("uiFieldKeyword", "关键词")' />
+                <x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active='(.FilterStatus != "" || .FilterKeyword != "")' />
             </form>
     </x-list-filter>
     {{end}}

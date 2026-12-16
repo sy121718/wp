@@ -79,20 +79,20 @@
         {{else}}
         <input type="hidden" name="projectId" value="{{projectID}}">
         {{end}}
-        {{yield searchField(id="article-filter-keyword", name="keyword", value=keyword, placeholder=t("artsFilterHint", "文章标题 / 路径"), label=t("artsFilterLabel", "关键词"))}}
-        {{yield multiFilterOpen(id="article-filter-category", label=t("artsColCategory", "分类"), placeholder=t("artsCatAll", "全部分类"))}}
+        <x-search id="article-filter-keyword" name="keyword" :value="keyword" :placeholder='t("artsFilterHint", "文章标题 / 路径")' :label='t("artsFilterLabel", "关键词")' />
+        <x-multiselect name="categoryId" id="article-filter-category" :label='t("artsColCategory", "分类")' :placeholder='t("artsCatAll", "全部分类")'>
             {{if isset(.CategoryOptions)}}
             {{range _, c := catOptions}}
             {{isCatSel := has(catIDs, c.ID) || (catID != "" && c.ID == catID)}}
-            {{yield multiFilterOpt(name="categoryId", value=c.ID, label=c.Title, checked=isCatSel)}}
+            <option :value="c.ID" :label="c.Title" :checked="isCatSel">x</option>
             {{end}}
             {{end}}
-        {{yield multiFilterClose()}}
-        {{yield segmentedOpen(label=t("artsColState", "状态"), ariaLabel=t("artsColState", "状态"))}}
-            {{yield segmentedOpt(name="status", value="", label=t("artTabAll", "全部"), checked=(status == ""))}}
-            {{yield segmentedOpt(name="status", value="published", label=t("artTabPub", "已发布"), checked=(status == "published"))}}
-            {{yield segmentedOpt(name="status", value="unpublished", label=t("artTabUnpub", "未发布"), checked=(status == "unpublished"))}}
-        {{yield segmentedClose()}}
+        </x-multiselect>
+        <x-segmented name="status" :label='t("artsColState", "状态")' :ariaLabel='t("artsColState", "状态")'>
+            <option value="" :label='t("artTabAll", "全部")' :checked='(status == "")'>x</option>
+            <option value="published" :label='t("artTabPub", "已发布")' :checked='(status == "published")'>x</option>
+            <option value="unpublished" :label='t("artTabUnpub", "未发布")' :checked='(status == "unpublished")'>x</option>
+        </x-segmented>
         <div class="filter-field">
             <span class="filter-axis-label">{{ t("artsUpdatedAt", "更新时间") }}</span>
             {{include "../partials/date_filter.html" map(
@@ -105,7 +105,7 @@
                 "hint", "",
                 "showActions", "0")}}
         </div>
-        {{yield filterReset(href=clearFilterURL, active=hasActiveFilter)}}
+        <x-filter-reset :href="clearFilterURL" :active="hasActiveFilter" />
     </form>
     </x-list-filter>
 

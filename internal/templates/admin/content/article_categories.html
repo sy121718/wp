@@ -40,8 +40,8 @@
         {{else}}
         <input type="hidden" name="projectId" value="{{projectID}}">
         {{end}}
-        {{yield searchField(id="artcat-filter-keyword", name="keyword", value=keyword, placeholder=t("artCatColName", "分类名称"), label=t("uiFieldKw", "关键词"))}}
-        {{yield filterReset(href=clearFilterURL, active=(keyword != ""))}}
+        <x-search id="artcat-filter-keyword" name="keyword" :value="keyword" :placeholder='t("artCatColName", "分类名称")' :label='t("uiFieldKw", "关键词")' />
+        <x-filter-reset :href="clearFilterURL" :active='(keyword != "")' />
     </form>
     </x-list-filter>
 

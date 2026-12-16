@@ -31,14 +31,14 @@
     <x-list-filter>
             <form method="get" action="/admin/products/publish-records" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
-                {{yield searchField(id="pub-keyword", name="keyword", value=fKeyword, placeholder=t("pKw", "商品名称"), label=t("uiFieldKw", "关键词"))}}
-                {{yield segmentedOpen(label=t("pPubOnline", "状态"))}}
-                    {{yield segmentedOpt(name="status", value="", label=t("pPubStatusAll", "全部状态"), checked=(fStatus == ""))}}
-                    {{yield segmentedOpt(name="status", value="active", label=t("pPubActive", "已上线"), checked=(fStatus == "active"))}}
-                    {{yield segmentedOpt(name="status", value="draft", label=t("pPubStatusDraft", "有实例未上线"), checked=(fStatus == "draft"))}}
-                    {{yield segmentedOpt(name="status", value="none", label=t("pPubStatusNone", "未建实例"), checked=(fStatus == "none"))}}
-                {{yield segmentedClose()}}
-                {{yield filterReset(href=route("admin.product.publishRecords", "project", selectedProject), active=(fKeyword != "" || fStatus != ""))}}
+                <x-search id="pub-keyword" name="keyword" :value="fKeyword" :placeholder='t("pKw", "商品名称")' :label='t("uiFieldKw", "关键词")' />
+                <x-segmented name="status" :label='t("pPubOnline", "状态")'>
+                    <option value="" :label='t("pPubStatusAll", "全部状态")' :checked='(fStatus == "")'>x</option>
+                    <option value="active" :label='t("pPubActive", "已上线")' :checked='(fStatus == "active")'>x</option>
+                    <option value="draft" :label='t("pPubStatusDraft", "有实例未上线")' :checked='(fStatus == "draft")'>x</option>
+                    <option value="none" :label='t("pPubStatusNone", "未建实例")' :checked='(fStatus == "none")'>x</option>
+                </x-segmented>
+                <x-filter-reset :href='route("admin.product.publishRecords", "project", selectedProject)' :active='(fKeyword != "" || fStatus != "")' />
             </form>
     </x-list-filter>
 

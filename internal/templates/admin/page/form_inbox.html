@@ -40,14 +40,14 @@
             <input type="hidden" name="project" value="{{box.ProjectID}}">
             {{end}}
         {{end}}
-        {{yield segmentedOpen(label=t("formInboxSt", "状态"), ariaLabel=t("formInboxSt", "状态"))}}
-            {{yield segmentedOpt(name="status", value="", label=t("formStAll", "全部状态"), checked=curStatus == "")}}
-            {{yield segmentedOpt(name="status", value="unread", label=t("formStUnread", "未读"), checked=curStatus == "unread")}}
-            {{yield segmentedOpt(name="status", value="read", label=t("formStRead", "已读"), checked=curStatus == "read")}}
-            {{yield segmentedOpt(name="status", value="handled", label=t("formStHandled", "已处理"), checked=curStatus == "handled")}}
-        {{yield segmentedClose()}}
+        <x-segmented name="status" :label='t("formInboxSt", "状态")' :ariaLabel='t("formInboxSt", "状态")'>
+            <option value="" :label='t("formStAll", "全部状态")' :checked='curStatus == ""'>x</option>
+            <option value="unread" :label='t("formStUnread", "未读")' :checked='curStatus == "unread"'>x</option>
+            <option value="read" :label='t("formStRead", "已读")' :checked='curStatus == "read"'>x</option>
+            <option value="handled" :label='t("formStHandled", "已处理")' :checked='curStatus == "handled"'>x</option>
+        </x-segmented>
         {{resetHref := "/admin/pages/form-inbox"}}{{if box.PageID != ""}}{{resetHref = sprintf("/admin/pages/form-inbox?pageId=%s&locale=%s", (box.PageID), (box.Locale))}}{{end}}
-        {{yield filterReset(href=resetHref, active=curStatus != "")}}
+        <x-filter-reset :href="resetHref" :active='curStatus != ""' />
     </form>
     </x-list-filter>
     {{end}}

@@ -32,28 +32,28 @@
         <input type="hidden" name="attrKey" value="{{fAttrKey}}">
         <input type="hidden" name="attrValue" value="{{fAttrValue}}">
         {{end}}
-        {{yield searchField(id="products-filter-keyword", name="keyword", value=fKeyword, placeholder=t("pKw", "商品名称"), label=t("uiFieldKw", "关键词"))}}
-        {{yield multiFilterOpen(id="products-filter-status", label=t("pStatus", "状态"), placeholder=t("pStatusAll", "全部状态"))}}
-            {{yield multiFilterOpt(name="status", value="draft", label=t("pStatusDraft", "草稿"), checked=has(fStatuses, "draft"))}}
-            {{yield multiFilterOpt(name="status", value="published", label=t("pStatusLive", "已上架"), checked=has(fStatuses, "published"))}}
-            {{yield multiFilterOpt(name="status", value="archived", label=t("pStatusArchived", "已下架"), checked=has(fStatuses, "archived"))}}
-        {{yield multiFilterClose()}}
-        {{yield multiFilterOpen(id="products-filter-category", label=t("pCats", "分类"), placeholder=t("pCatAll", "全部分类"))}}
+        <x-search id="products-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("pKw", "商品名称")' :label='t("uiFieldKw", "关键词")' />
+        <x-multiselect name="status" id="products-filter-status" :label='t("pStatus", "状态")' :placeholder='t("pStatusAll", "全部状态")'>
+            <option value="draft" :label='t("pStatusDraft", "草稿")' :checked='has(fStatuses, "draft")'>x</option>
+            <option value="published" :label='t("pStatusLive", "已上架")' :checked='has(fStatuses, "published")'>x</option>
+            <option value="archived" :label='t("pStatusArchived", "已下架")' :checked='has(fStatuses, "archived")'>x</option>
+        </x-multiselect>
+        <x-multiselect name="categoryId" id="products-filter-category" :label='t("pCats", "分类")' :placeholder='t("pCatAll", "全部分类")'>
             {{range _, c := .Categories}}
-            {{yield multiFilterOpt(name="categoryId", value=c.ID, label=c.Name, checked=has(fCategories, c.ID))}}
+            <option :value="c.ID" :label="c.Name" :checked="has(fCategories, c.ID)">x</option>
             {{end}}
-        {{yield multiFilterClose()}}
-        {{yield multiFilterOpen(id="products-filter-brand", label=t("pBrand", "品牌"), placeholder=t("pBrandAll", "全部品牌"))}}
+        </x-multiselect>
+        <x-multiselect name="brandId" id="products-filter-brand" :label='t("pBrand", "品牌")' :placeholder='t("pBrandAll", "全部品牌")'>
             {{range _, b := .Brands}}
-            {{yield multiFilterOpt(name="brandId", value=b.ID, label=b.Name, checked=has(fBrands, b.ID))}}
+            <option :value="b.ID" :label="b.Name" :checked="has(fBrands, b.ID)">x</option>
             {{end}}
-        {{yield multiFilterClose()}}
-        {{yield multiFilterOpen(id="products-filter-tag", label=t("pTagsTitle", "标签"), placeholder=t("pTagAll", "全部标签"))}}
+        </x-multiselect>
+        <x-multiselect name="tagId" id="products-filter-tag" :label='t("pTagsTitle", "标签")' :placeholder='t("pTagAll", "全部标签")'>
             {{range _, g := .Tags}}
-            {{yield multiFilterOpt(name="tagId", value=g.ID, label=g.Name, checked=has(fTags, g.ID))}}
+            <option :value="g.ID" :label="g.Name" :checked="has(fTags, g.ID)">x</option>
             {{end}}
-        {{yield multiFilterClose()}}
-        {{yield filterReset(href=reset, active=hasActiveFilter)}}
+        </x-multiselect>
+        <x-filter-reset :href="reset" :active="hasActiveFilter" />
     </form>
     {{if hasAttrFilter}}
     <p class="hint">{{ t("pAttrFilterOn", "已按属性筛选") }}：<code>{{fAttrKey}}={{fAttrValue}}</code></p>

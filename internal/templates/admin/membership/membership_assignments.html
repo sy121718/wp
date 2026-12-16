@@ -28,17 +28,17 @@
     <x-list-filter>
         <form method="get" action="/admin/membership/assignments" class="filter-fields" data-auto-filter>
             <input type="hidden" name="project" value="{{selectedProject}}">
-            {{yield multiFilterOpen(id="ma-f-tier", label=t("mbrAsnFieldTier", "等级"), placeholder=t("uiFilterOptAll", "全部"))}}
+            <x-multiselect name="tierId" id="ma-f-tier" :label='t("mbrAsnFieldTier", "等级")' :placeholder='t("uiFilterOptAll", "全部")'>
                 {{range _, tier := .TierOptions}}
-                {{yield multiFilterOpt(name="tierId", value=sprintf("%v", tier.Value), label=tier.Label, checked=tier.Selected)}}
+                <option :value='sprintf("%v", tier.Value)' :label="tier.Label" :checked="tier.Selected">x</option>
                 {{end}}
-            {{yield multiFilterClose()}}
-            {{yield segmentedOpen(label=t("mbrAsnColSource", "来源"), ariaLabel=t("mbrAsnColSource", "来源"))}}
+            </x-multiselect>
+            <x-segmented name="source" :label='t("mbrAsnColSource", "来源")' :ariaLabel='t("mbrAsnColSource", "来源")'>
                 {{range _, s := .SourceOptions}}
                 {{srcLabel := t("uiFilterOptAll", "全部")}}{{if s.Value == sourceManual}}{{srcLabel = t("mbrAsnSrcManual", "手工指定")}}{{else if s.Value != ""}}{{srcLabel = t("mbrAsnSrcAuto", "自动重算")}}{{end}}
-                {{yield segmentedOpt(name="source", value=s.Value, label=srcLabel, checked=s.Selected)}}
+                <option :value="s.Value" :label="srcLabel" :checked="s.Selected">x</option>
                 {{end}}
-            {{yield segmentedClose()}}
+            </x-segmented>
             <div class="filter-field">
                 <label class="text-mute text-sm filter-axis-label" for="ma-f-user">{{ t("mbrAsnColUser", "访客账号") }}</label>
                 <div class="customer-pick" data-customer-pick data-customer-empty="{{ t("mbrAsnPickEmpty", "没有匹配的客户") }}">
@@ -51,7 +51,7 @@
                 </div>
             </div>
             {{hasFilter := (isset(.FilterTiers) && len(.FilterTiers) > 0) || .FilterSource != "" || .FilterUser > 0}}
-            {{yield filterReset(href=route("admin.membership.assignments", "project", selectedProject), active=hasFilter)}}
+            <x-filter-reset :href='route("admin.membership.assignments", "project", selectedProject)' :active="hasFilter" />
         </form>
     </x-list-filter>
 

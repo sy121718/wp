@@ -36,16 +36,16 @@
   <x-list-filter>
     <form method="get" action="{{ safeURL(.BasePath) }}" class="filter-fields" data-auto-filter>
       {{kw := ""}}{{if isset(.Keyword)}}{{kw = .Keyword}}{{end}}
-      {{yield searchField(id="camp-kw", name="keyword", value=kw, label=t("mlCampsKw", "关键词"), placeholder=t("mlCampsKwPh", "活动名称 / 邮件主题"), ariaLabel=t("mlCampsKw", "关键词"))}}
-      {{yield multiFilterOpen(id="camp-status", label=t("mlCampsColSt", "状态"), placeholder=t("mlFilterAll", "全部"))}}
-        {{yield multiFilterOpt(name="status", value="draft", label=t("mlCampStDraft", "草稿"), checked=(isset(.Statuses) && has(.Statuses, "draft")))}}
-        {{yield multiFilterOpt(name="status", value="scheduled", label=t("mailCampSch", "已定时"), checked=(isset(.Statuses) && has(.Statuses, "scheduled")))}}
-        {{yield multiFilterOpt(name="status", value="sending", label=t("mlCampStSending", "发送中"), checked=(isset(.Statuses) && has(.Statuses, "sending")))}}
-        {{yield multiFilterOpt(name="status", value="sent", label=t("mlCampStSent", "已完成"), checked=(isset(.Statuses) && has(.Statuses, "sent")))}}
-        {{yield multiFilterOpt(name="status", value="failed", label=t("mlCampStFailed", "失败"), checked=(isset(.Statuses) && has(.Statuses, "failed")))}}
-      {{yield multiFilterClose()}}
+      <x-search id="camp-kw" name="keyword" :value="kw" :label='t("mlCampsKw", "关键词")' :placeholder='t("mlCampsKwPh", "活动名称 / 邮件主题")' :ariaLabel='t("mlCampsKw", "关键词")' />
+      <x-multiselect name="status" id="camp-status" :label='t("mlCampsColSt", "状态")' :placeholder='t("mlFilterAll", "全部")'>
+        <option value="draft" :label='t("mlCampStDraft", "草稿")' :checked='(isset(.Statuses) && has(.Statuses, "draft"))'>x</option>
+        <option value="scheduled" :label='t("mailCampSch", "已定时")' :checked='(isset(.Statuses) && has(.Statuses, "scheduled"))'>x</option>
+        <option value="sending" :label='t("mlCampStSending", "发送中")' :checked='(isset(.Statuses) && has(.Statuses, "sending"))'>x</option>
+        <option value="sent" :label='t("mlCampStSent", "已完成")' :checked='(isset(.Statuses) && has(.Statuses, "sent"))'>x</option>
+        <option value="failed" :label='t("mlCampStFailed", "失败")' :checked='(isset(.Statuses) && has(.Statuses, "failed"))'>x</option>
+      </x-multiselect>
       {{hasFilter := kw != "" || (isset(.Statuses) && len(.Statuses) > 0)}}
-      {{yield filterReset(href=.BasePath, active=hasFilter)}}
+      <x-filter-reset :href=".BasePath" :active="hasFilter" />
     </form>
   </x-list-filter>
 

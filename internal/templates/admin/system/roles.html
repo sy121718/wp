@@ -23,8 +23,8 @@
     {* 新建 / 编辑各自是独立页面：列表只保留读与行内删除，不在这里展开实体表单。 *}
     <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/roles" data-auto-filter>
-        {{yield searchField(id="role-filter-keyword", name="keyword", value=fk, placeholder=t("rolePhKeyword", "关键词：编码 / 名称 / 备注"), ariaLabel=t("rolePhKeyword", "关键词：编码 / 名称 / 备注"))}}
-        {{yield filterReset(href=route("admin.system.roles"), active=(fk != ""))}}
+        <x-search id="role-filter-keyword" name="keyword" :value="fk" :placeholder='t("rolePhKeyword", "关键词：编码 / 名称 / 备注")' :ariaLabel='t("rolePhKeyword", "关键词：编码 / 名称 / 备注")' />
+        <x-filter-reset :href='route("admin.system.roles")' :active='(fk != "")' />
     </form>
     </x-list-filter>
 

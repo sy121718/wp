@@ -15,8 +15,8 @@
     {{else}}
     <input type="hidden" name="project" value="{{.Query.ProjectID}}">
     {{end}}
-    {{yield searchField(id="payment-tx-order", name="order", value=.Query.OrderNo, label=t("payOrder", "订单号"))}}
-    {{yield searchField(id="payment-tx-code", name="code", value=.Query.Code, label=t("payChannel", "通道"))}}
+    <x-search id="payment-tx-order" name="order" :value=".Query.OrderNo" :label='t("payOrder", "订单号")' />
+    <x-search id="payment-tx-code" name="code" :value=".Query.Code" :label='t("payChannel", "通道")' />
     <div class="filter-field">
         <label for="payment-tx-status">{{t("payStatus", "状态")}}</label>
         <select class="form-select" id="payment-tx-status" name="status">
@@ -28,7 +28,7 @@
             <option value="cancelled"{{if .Query.Status == "cancelled"}} selected{{end}}>{{t("payStCancel", "已取消")}}</option>
         </select>
     </div>
-    {{yield filterReset(href=queryURL("/admin/payments/transactions", "project", .Query.ProjectID), active=(.Query.OrderNo != "" || .Query.Code != "" || .Query.Status != ""))}}
+    <x-filter-reset :href='queryURL("/admin/payments/transactions", "project", .Query.ProjectID)' :active='(.Query.OrderNo != "" || .Query.Code != "" || .Query.Status != "")' />
 </form>
 </x-list-filter>
 

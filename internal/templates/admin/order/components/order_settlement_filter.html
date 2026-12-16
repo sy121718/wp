@@ -23,11 +23,11 @@
             "hint", "",
             "showActions", "0")}}
     </div>
-    {{yield segmentedOpen(label=t("owPeriod", "周期"), ariaLabel=t("owPeriod", "周期"))}}
-        {{yield segmentedOpt(name="grain", value="day", label=t("owByDay", "按日"), checked=.s.Grain == "day")}}
-        {{yield segmentedOpt(name="grain", value="week", label=t("owByWeek", "按周"), checked=.s.Grain == "week")}}
-        {{yield segmentedOpt(name="grain", value="month", label=t("owByMonth", "按月"), checked=.s.Grain == "month")}}
-    {{yield segmentedClose()}}
+    <x-segmented name="grain" :label='t("owPeriod", "周期")' :ariaLabel='t("owPeriod", "周期")'>
+        <option value="day" :label='t("owByDay", "按日")' :checked='.s.Grain == "day"'>x</option>
+        <option value="week" :label='t("owByWeek", "按周")' :checked='.s.Grain == "week"'>x</option>
+        <option value="month" :label='t("owByMonth", "按月")' :checked='.s.Grain == "month"'>x</option>
+    </x-segmented>
     {{if isset(.payments)}}
     <div class="filter-field">
         <label for="settlement-pay">{{t("oeOvPay", "支付方式")}}</label>

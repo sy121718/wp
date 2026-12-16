@@ -35,8 +35,8 @@
             {{else}}
             <input type="hidden" name="project" value="{{selectedProj}}">
             {{end}}
-            {{yield searchField(id="stale-keyword-filter", name="keyword", value=filterKW, placeholder=t("pgStaleKwPh", "路径 / 工程"), label=t("pgFilterKwLbl", "路径关键字"))}}
-            {{yield filterReset(href=route("admin.page.stale"), active=(selectedProj != "" || filterKW != ""))}}
+            <x-search id="stale-keyword-filter" name="keyword" :value="filterKW" :placeholder='t("pgStaleKwPh", "路径 / 工程")' :label='t("pgFilterKwLbl", "路径关键字")' />
+            <x-filter-reset :href='route("admin.page.stale")' :active='(selectedProj != "" || filterKW != "")' />
         </form>
     </x-list-filter>
     {{end}}

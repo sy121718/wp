@@ -33,11 +33,11 @@
                         {{end}}
                     </select>
                 </div>
-                {{yield segmentedOpen(label=t("srcRelated", "关联方"))}}
-                    {{yield segmentedOpt(name="relatedParty", value="", label=t("srcRelAllOpt", "（全部）"), checked=(filterRelated == ""))}}
-                    {{yield segmentedOpt(name="relatedParty", value="true", label=t("srcOnlyRelated", "仅关联方"), checked=(filterRelated == "true"))}}
-                    {{yield segmentedOpt(name="relatedParty", value="false", label=t("srcOnlyUnlinked", "仅非关联方"), checked=(filterRelated == "false"))}}
-                {{yield segmentedClose()}}
+                <x-segmented name="relatedParty" :label='t("srcRelated", "关联方")'>
+                    <option value="" :label='t("srcRelAllOpt", "（全部）")' :checked='(filterRelated == "")'>x</option>
+                    <option value="true" :label='t("srcOnlyRelated", "仅关联方")' :checked='(filterRelated == "true")'>x</option>
+                    <option value="false" :label='t("srcOnlyUnlinked", "仅非关联方")' :checked='(filterRelated == "false")'>x</option>
+                </x-segmented>
                 <div class="filter-field">
                     <label for="src-status">{{ t("srcFltLblStatus", "状态") }}</label>
                     <select class="form-select" id="src-status" name="status">
@@ -48,8 +48,8 @@
                         <option value="{{.FilterStatusAll}}" {{if filterStatus == .FilterStatusAll}}selected{{end}}>{{ t("srcAllWithOff", "全部（含停用）") }}</option>
                     </select>
                 </div>
-                {{yield searchField(id="src-keyword", name="keyword", value=filterKeyword, placeholder=t("srcFltPhKeyword", "名称 / 编码"), label=t("srcFilterLblKw", "关键词"))}}
-                {{yield filterReset(href=route("admin.purchase.sources", "project", selectedProject), active=(filterType != "" || filterRelated != "" || filterStatus != "" || filterKeyword != ""))}}
+                <x-search id="src-keyword" name="keyword" :value="filterKeyword" :placeholder='t("srcFltPhKeyword", "名称 / 编码")' :label='t("srcFilterLblKw", "关键词")' />
+                <x-filter-reset :href='route("admin.purchase.sources", "project", selectedProject)' :active='(filterType != "" || filterRelated != "" || filterStatus != "" || filterKeyword != "")' />
             </form>
     </x-list-filter>
 

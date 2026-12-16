@@ -32,7 +32,7 @@
 
   <x-list-filter>
     <form method="get" action="{{ route("admin.mail.templates") }}" class="filter-fields" data-auto-filter>
-      {{yield searchField(id="tpl-kw", name="keyword", value=.Keyword, label=t("mlTplFilterKw", "关键词"), placeholder=t("mlTplKwPh", "标识 / 名称 / 主题"), ariaLabel=t("mlTplFilterKw", "关键词"))}}
+      <x-search id="tpl-kw" name="keyword" :value=".Keyword" :label='t("mlTplFilterKw", "关键词")' :placeholder='t("mlTplKwPh", "标识 / 名称 / 主题")' :ariaLabel='t("mlTplFilterKw", "关键词")' />
       <div class="filter-field">
         <label class="form-label" for="tpl-locale">{{ t("mlTplColLocale", "语言") }}</label>
         <select class="form-select" id="tpl-locale" name="locale">
@@ -43,7 +43,7 @@
         </select>
       </div>
       {{hasFilter := .Keyword != "" || .Locale != ""}}
-      {{yield filterReset(href=route("admin.mail.templates"), active=hasFilter)}}
+      <x-filter-reset :href='route("admin.mail.templates")' :active="hasFilter" />
     </form>
   </x-list-filter>
 

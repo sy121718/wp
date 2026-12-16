@@ -27,21 +27,21 @@
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 {* 商品筛选来自商品概览页的带参跳转：保留在其它筛选条件里。 *}
                 {{if filterProduct != ""}}<input type="hidden" name="productId" value="{{filterProduct}}">{{end}}
-                {{yield multiFilterOpen(id="sk-warehouse", label=t("skuColWarehouse", "仓库"), placeholder=t("invAllWhs", "（全部）"))}}
+                <x-multiselect name="warehouseId" id="sk-warehouse" :label='t("skuColWarehouse", "仓库")' :placeholder='t("invAllWhs", "（全部）")'>
                     {{range _, w := .Warehouses}}
-                    {{yield multiFilterOpt(name="warehouseId", value=w.ID, label=sprintf("%v (%v)", w.Name, w.Code), checked=(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID)))}}
+                    <option :value="w.ID" :label='sprintf("%v (%v)", w.Name, w.Code)' :checked="(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID))">x</option>
                     {{end}}
-                {{yield multiFilterClose()}}
-                {{yield searchField(id="sk-keyword", name="keyword", value=filterKeyword, label=t("uiFieldKeyword", "关键词"), placeholder=t("skuKeywordPh", "SKU / 名称 / 条码 / 外部编码"), ariaLabel=t("uiFieldKeyword", "关键词"))}}
-                {{yield segmentedOpen(label=t("invColStatus", "状态"), ariaLabel=t("invColStatus", "状态"))}}
-                    {{yield segmentedOpt(name="status", value="", label=t("invFltAllStatus", "（全部）"), checked=filterStatus == "")}}
+                </x-multiselect>
+                <x-search id="sk-keyword" name="keyword" :value="filterKeyword" :label='t("uiFieldKeyword", "关键词")' :placeholder='t("skuKeywordPh", "SKU / 名称 / 条码 / 外部编码")' :ariaLabel='t("uiFieldKeyword", "关键词")' />
+                <x-segmented name="status" :label='t("invColStatus", "状态")' :ariaLabel='t("invColStatus", "状态")'>
+                    <option value="" :label='t("invFltAllStatus", "（全部）")' :checked='filterStatus == ""'>x</option>
                     {{range _, o := .StatusOptions}}
                     {{stLabel := o.Value}}{{if o.Value == "active"}}{{stLabel = t("invStatusActive", "启用中")}}{{else if o.Value == "disabled"}}{{stLabel = t("invStatusOff", "已停用")}}{{end}}
-                    {{yield segmentedOpt(name="status", value=o.Value, label=stLabel, checked=o.Value == filterStatus)}}
+                    <option :value="o.Value" :label="stLabel" :checked="o.Value == filterStatus">x</option>
                     {{end}}
-                {{yield segmentedClose()}}
+                </x-segmented>
                 {{hasFilter := (isset(.FilterWarehouses) && len(.FilterWarehouses) > 0) || filterKeyword != "" || filterStatus != "" || filterProduct != ""}}
-                {{yield filterReset(href=route("admin.inventory.skus", "project", selectedProject), active=hasFilter)}}
+                <x-filter-reset :href='route("admin.inventory.skus", "project", selectedProject)' :active="hasFilter" />
             </form>
             {{if filterProduct != ""}}
             <p class="hint">{{ t("invProdFilterOn", "已按商品筛选") }}：<code>{{filterProduct}}</code></p>

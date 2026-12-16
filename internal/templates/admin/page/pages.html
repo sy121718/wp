@@ -60,13 +60,13 @@
                 {{else}}
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 {{end}}
-                {{yield searchField(id="page-keyword-filter", name="keyword", value=filterKeyword, label=t("pgFilterKwLbl", "路径关键字"), placeholder=t("pgFilterKwPh", "路径 / 类型"), ariaLabel=t("pgFilterKwLbl", "路径关键字"))}}
-                {{yield multiFilterOpen(id="page-status-filter", label=t("pgListColStatus", "状态"), placeholder=t("pgFilterStAll", "全部状态"))}}
-                    {{yield multiFilterOpt(name="status", value="published", label=t("pgListStatusPub", "已发布"), checked=(isset(.FilterStatuses) && has(.FilterStatuses, "published")))}}
-                    {{yield multiFilterOpt(name="status", value="stale", label=t("pgListStale", "有更新未发布"), checked=(isset(.FilterStatuses) && has(.FilterStatuses, "stale")))}}
-                    {{yield multiFilterOpt(name="status", value="staged", label=t("pgListStaged", "已暂存待发布"), checked=(isset(.FilterStatuses) && has(.FilterStatuses, "staged")))}}
-                    {{yield multiFilterOpt(name="status", value="draft", label=t("pgListDraft", "草稿"), checked=(isset(.FilterStatuses) && has(.FilterStatuses, "draft")))}}
-                {{yield multiFilterClose()}}
+                <x-search id="page-keyword-filter" name="keyword" :value="filterKeyword" :label='t("pgFilterKwLbl", "路径关键字")' :placeholder='t("pgFilterKwPh", "路径 / 类型")' :ariaLabel='t("pgFilterKwLbl", "路径关键字")' />
+                <x-multiselect name="status" id="page-status-filter" :label='t("pgListColStatus", "状态")' :placeholder='t("pgFilterStAll", "全部状态")'>
+                    <option value="published" :label='t("pgListStatusPub", "已发布")' :checked='(isset(.FilterStatuses) && has(.FilterStatuses, "published"))'>x</option>
+                    <option value="stale" :label='t("pgListStale", "有更新未发布")' :checked='(isset(.FilterStatuses) && has(.FilterStatuses, "stale"))'>x</option>
+                    <option value="staged" :label='t("pgListStaged", "已暂存待发布")' :checked='(isset(.FilterStatuses) && has(.FilterStatuses, "staged"))'>x</option>
+                    <option value="draft" :label='t("pgListDraft", "草稿")' :checked='(isset(.FilterStatuses) && has(.FilterStatuses, "draft"))'>x</option>
+                </x-multiselect>
                 {{if langFilter}}
                 <div class="filter-field">
                     <label for="lang-filter">{{t("pgListFltLang", "语言")}}</label>
@@ -87,7 +87,7 @@
                 </div>
                 {{end}}
                 {{hasFilter := filterKeyword != "" || (isset(.FilterStatuses) && len(.FilterStatuses) > 0) || selectedLang != ""}}
-                {{yield filterReset(href=route("admin.page.index", "project", selectedProject), active=hasFilter)}}
+                <x-filter-reset :href='route("admin.page.index", "project", selectedProject)' :active="hasFilter" />
             </form>
         </x-list-filter>
         {{end}}

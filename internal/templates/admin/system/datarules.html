@@ -22,8 +22,8 @@
     <div data-write-status role="alert" hidden></div>
     <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/datarules" data-auto-filter>
-        {{yield searchField(id="rule-filter-domain", name="domain", value=fd, placeholder=t("rulePhDomain", "数据域"), ariaLabel=t("rulePhDomain", "数据域"))}}
-        {{yield filterReset(href=route("admin.system.datarules"), active=(fd != ""))}}
+        <x-search id="rule-filter-domain" name="domain" :value="fd" :placeholder='t("rulePhDomain", "数据域")' :ariaLabel='t("rulePhDomain", "数据域")' />
+        <x-filter-reset :href='route("admin.system.datarules")' :active='(fd != "")' />
     </form>
     </x-list-filter>
 

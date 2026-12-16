@@ -22,8 +22,8 @@
         <x-list-filter>
         <form method="get" action="/admin/product-brands" class="filter-fields" data-auto-filter>
             <input type="hidden" name="project" value="{{selectedProject}}">
-            {{yield searchField(id="brands-filter-keyword", name="keyword", value=fKeyword, placeholder=t("brandFltKw", "品牌名 / URL 段"), label=t("uiFieldKw", "关键词"))}}
-            {{yield filterReset(href=baseHref, active=(fKeyword != ""))}}
+            <x-search id="brands-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("brandFltKw", "品牌名 / URL 段")' :label='t("uiFieldKw", "关键词")' />
+            <x-filter-reset :href="baseHref" :active='(fKeyword != "")' />
         </form>
         </x-list-filter>
 

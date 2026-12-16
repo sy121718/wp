@@ -22,9 +22,9 @@
 <div class="stack">
     <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/permissions" data-auto-filter>
-        {{yield searchField(id="perm-filter-code", name="code", value=fc, placeholder=t("permPhCode", "权限编码"), ariaLabel=t("permPhCode", "权限编码"))}}
-        {{yield searchField(id="perm-filter-module", name="module", value=fm, placeholder=t("permPhModule", "所属模块"), ariaLabel=t("permPhModule", "所属模块"))}}
-        {{yield filterReset(href=route("admin.system.permissions"), active=(fc != "" || fm != ""))}}
+        <x-search id="perm-filter-code" name="code" :value="fc" :placeholder='t("permPhCode", "权限编码")' :ariaLabel='t("permPhCode", "权限编码")' />
+        <x-search id="perm-filter-module" name="module" :value="fm" :placeholder='t("permPhModule", "所属模块")' :ariaLabel='t("permPhModule", "所属模块")' />
+        <x-filter-reset :href='route("admin.system.permissions")' :active='(fc != "" || fm != "")' />
     </form>
     </x-list-filter>
 

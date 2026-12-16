@@ -63,7 +63,7 @@
                         "hint", "",
                         "showActions", "0")}}
                 </div>
-                {{yield searchField(id="orders-filter-keyword", name="keyword", value=.FilterKeyword, label=t("uiFieldKeyword", "关键词"), placeholder=t("oeListKeywordPh", "订单号 / 客户 / 运单号 / 承运商"), ariaLabel=t("uiFieldKeyword", "关键词"))}}
+                <x-search id="orders-filter-keyword" name="keyword" :value=".FilterKeyword" :label='t("uiFieldKeyword", "关键词")' :placeholder='t("oeListKeywordPh", "订单号 / 客户 / 运单号 / 承运商")' :ariaLabel='t("uiFieldKeyword", "关键词")' />
                 {* 来源维度（B7）：有对应事实的维度才落到筛选条上 —— orders.created_via 是真的列，
                    团队 / 站点 / 销售 / 同步站点在 go_wp 没有实体，故不在此处。 *}
                 <div class="filter-field">
@@ -80,7 +80,7 @@
                     <input type="text" class="form-input" id="orders-filter-payment" name="paymentMethod" value="{{.FilterPayment}}" placeholder="{{t("ordPhPayShort", "如 paypal")}}" autocomplete="off">
                 </div>
                 {{hasFilter := .FilterStatus != "" || .FilterKeyword != "" || .FilterPayment != "" || .FilterCreatedVia != "" || .FilterFrom != "" || .FilterTo != "" || .FilterProductID != ""}}
-                {{yield filterReset(href=sprintf("%s?project=%s", (base), (selectedProject)), active=hasFilter)}}
+                <x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active="hasFilter" />
             </form>
             {{if .FilterProductID != ""}}
             <p class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{.FilterProductID}}</code></p>

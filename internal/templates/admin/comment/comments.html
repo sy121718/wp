@@ -31,23 +31,23 @@
     <x-list-filter>
     <form method="get" action="/admin/comments" class="filter-fields" data-auto-filter>
         <input type="hidden" name="project" value="{{selectedProject}}">
-        {{yield multiFilterOpen(id="cm-f-status", label=t("cmtFilterStatus", "状态"), placeholder=t("cmtFilterAll", "全部"))}}
+        <x-multiselect name="status" id="cm-f-status" :label='t("cmtFilterStatus", "状态")' :placeholder='t("cmtFilterAll", "全部")'>
             {{range _, o := .StatusOptions}}
             {{if o.Value != ""}}
             {{optLbl := o.LabelFallb}}{{if o.LabelKey}}{{optLbl = t(o.LabelKey, o.LabelFallb)}}{{end}}
-            {{yield multiFilterOpt(name="status", value=o.Value, label=optLbl, checked=o.Selected)}}
+            <option :value="o.Value" :label="optLbl" :checked="o.Selected">x</option>
             {{end}}
             {{end}}
-        {{yield multiFilterClose()}}
-        {{yield multiFilterOpen(id="cm-f-entity", label=t("cmtEntityType", "实体类型"), placeholder=t("cmtFilterAll", "全部"))}}
+        </x-multiselect>
+        <x-multiselect name="entityType" id="cm-f-entity" :label='t("cmtEntityType", "实体类型")' :placeholder='t("cmtFilterAll", "全部")'>
             {{range _, o := .EntityOptions}}
             {{if o.Value != ""}}
             {{optLbl := o.LabelFallb}}{{if o.LabelKey}}{{optLbl = t(o.LabelKey, o.LabelFallb)}}{{end}}
-            {{yield multiFilterOpt(name="entityType", value=o.Value, label=optLbl, checked=o.Selected)}}
+            <option :value="o.Value" :label="optLbl" :checked="o.Selected">x</option>
             {{end}}
             {{end}}
-        {{yield multiFilterClose()}}
-        {{yield searchField(id="cm-f-keyword", name="keyword", value=.FilterKeyword, placeholder=t("cmtFilterKeyw", "关键词"), label=t("cmtFilterKeyw", "关键词"))}}
+        </x-multiselect>
+        <x-search id="cm-f-keyword" name="keyword" :value=".FilterKeyword" :placeholder='t("cmtFilterKeyw", "关键词")' :label='t("cmtFilterKeyw", "关键词")' />
         {{if .FilterEntityID != ""}}
         {* 从文章页深链进来时锁定单个对象：芯片给出当前筛选对象与一键清除。 *}
         <input type="hidden" name="entityId" value="{{.FilterEntityID}}">
@@ -57,7 +57,7 @@
         </div>
         {{end}}
         {{hasFilter := (isset(.HasFilter) && .HasFilter) || .FilterKeyword != "" || .FilterEntityID != "" || .FilterStatus != "" || .FilterEntity != ""}}
-        {{yield filterReset(href=route("admin.comment.comments", "project", selectedProject), active=hasFilter)}}
+        <x-filter-reset :href='route("admin.comment.comments", "project", selectedProject)' :active="hasFilter" />
     </form>
     </x-list-filter>
 

@@ -20,22 +20,22 @@
         <input type="hidden" name="status" value="{{q.Status}}">
         {* 商品筛选来自商品概览页的带参跳转：保留在其它筛选条件里。 *}
         {{if q.ProductID != ""}}<input type="hidden" name="productId" value="{{q.ProductID}}">{{end}}
-        {{yield multiFilterOpen(id="as-filter-type", label=t("owAsType", "售后类型"), placeholder=t("owAll", "全部"))}}
-            {{yield multiFilterOpt(name="serviceType", value="return_refund", label=t("owReturnRefund", "退货退款"), checked=(isset(q.ServiceTypes) && has(q.ServiceTypes, "return_refund")))}}
-            {{yield multiFilterOpt(name="serviceType", value="refund_only", label=t("owRefundOnly", "仅退款 / 补差价"), checked=(isset(q.ServiceTypes) && has(q.ServiceTypes, "refund_only")))}}
-            {{yield multiFilterOpt(name="serviceType", value="exchange", label=t("owExchange", "换货"), checked=(isset(q.ServiceTypes) && has(q.ServiceTypes, "exchange")))}}
-            {{yield multiFilterOpt(name="serviceType", value="reship", label=t("owReship", "补发"), checked=(isset(q.ServiceTypes) && has(q.ServiceTypes, "reship")))}}
-            {{yield multiFilterOpt(name="serviceType", value="gift", label=t("owGift", "赠送"), checked=(isset(q.ServiceTypes) && has(q.ServiceTypes, "gift")))}}
-        {{yield multiFilterClose()}}
-        {{yield segmentedOpen(label=t("owAsStage", "来源阶段"), ariaLabel=t("owAsStage", "来源阶段"))}}
-            {{yield segmentedOpt(name="stage", value="", label=t("owAll", "全部"), checked=q.Stage == "")}}
-            {{yield segmentedOpt(name="stage", value="pre_complete", label=t("owBeforeFinish", "完结前"), checked=q.Stage == "pre_complete")}}
-            {{yield segmentedOpt(name="stage", value="post_complete", label=t("owAfterFinish", "完结后"), checked=q.Stage == "post_complete")}}
-        {{yield segmentedClose()}}
-        {{yield searchField(id="as-keyword", name="keyword", value=q.Keyword, label=t("owKeyword", "关键词"), placeholder=t("owKeyword", "关键词"), ariaLabel=t("owKeyword", "关键词"))}}
+        <x-multiselect name="serviceType" id="as-filter-type" :label='t("owAsType", "售后类型")' :placeholder='t("owAll", "全部")'>
+            <option value="return_refund" :label='t("owReturnRefund", "退货退款")' :checked='(isset(q.ServiceTypes) && has(q.ServiceTypes, "return_refund"))'>x</option>
+            <option value="refund_only" :label='t("owRefundOnly", "仅退款 / 补差价")' :checked='(isset(q.ServiceTypes) && has(q.ServiceTypes, "refund_only"))'>x</option>
+            <option value="exchange" :label='t("owExchange", "换货")' :checked='(isset(q.ServiceTypes) && has(q.ServiceTypes, "exchange"))'>x</option>
+            <option value="reship" :label='t("owReship", "补发")' :checked='(isset(q.ServiceTypes) && has(q.ServiceTypes, "reship"))'>x</option>
+            <option value="gift" :label='t("owGift", "赠送")' :checked='(isset(q.ServiceTypes) && has(q.ServiceTypes, "gift"))'>x</option>
+        </x-multiselect>
+        <x-segmented name="stage" :label='t("owAsStage", "来源阶段")' :ariaLabel='t("owAsStage", "来源阶段")'>
+            <option value="" :label='t("owAll", "全部")' :checked='q.Stage == ""'>x</option>
+            <option value="pre_complete" :label='t("owBeforeFinish", "完结前")' :checked='q.Stage == "pre_complete"'>x</option>
+            <option value="post_complete" :label='t("owAfterFinish", "完结后")' :checked='q.Stage == "post_complete"'>x</option>
+        </x-segmented>
+        <x-search id="as-keyword" name="keyword" :value="q.Keyword" :label='t("owKeyword", "关键词")' :placeholder='t("owKeyword", "关键词")' :ariaLabel='t("owKeyword", "关键词")' />
         {{if q.OrderID}}<input type="hidden" name="orderId" value="{{q.OrderID}}">{{end}}
         {{hasFilter := q.Status != "" || (isset(q.ServiceTypes) && len(q.ServiceTypes) > 0) || q.Stage != "" || q.Keyword != "" || q.OrderID > 0 || q.ProductID != ""}}
-        {{yield filterReset(href=route("admin.order.returns", "project", p), active=hasFilter)}}
+        <x-filter-reset :href='route("admin.order.returns", "project", p)' :active="hasFilter" />
     </form>
     {{if q.ProductID != ""}}
     <p class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{q.ProductID}}</code></p>

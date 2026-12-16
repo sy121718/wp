@@ -32,18 +32,18 @@
             <option value="{{l}}"{{if l == lang}} selected{{end}}>{{l}}</option>
             {{end}}
         </select>
-        {{yield searchField(id="l10n-q", name="q", value=.Keyword, placeholder=t("l10nPhSearch", "按名称或路径搜索"), ariaLabel=t("l10nPhSearch", "按名称或路径搜索"))}}
-        {{yield multiFilterOpen(id="l10n-sync", label=t("l10nLblSync", "同步度"), placeholder=t("l10nOptAll", "全部"))}}
-            {{yield multiFilterOpt(name="sync", value="missing", label=t("l10nOptMissing", "缺译"), checked=((isset(.Syncs) && has(.Syncs, "missing")) || .Sync == "missing"))}}
-            {{yield multiFilterOpt(name="sync", value="stale", label=t("l10nOptStale", "原文已改"), checked=((isset(.Syncs) && has(.Syncs, "stale")) || .Sync == "stale"))}}
-            {{yield multiFilterOpt(name="sync", value="synced", label=t("l10nOptSynced", "已同步"), checked=((isset(.Syncs) && has(.Syncs, "synced")) || .Sync == "synced"))}}
-        {{yield multiFilterClose()}}
-        {{yield segmentedOpen(label=t("l10nLblDraft", "草稿"))}}
-            {{yield segmentedOpt(name="draft", value="", label=t("l10nOptAll", "全部"), checked=(.Draft == ""))}}
-            {{yield segmentedOpt(name="draft", value="draft_ready", label=t("l10nOptDraftRd", "待审草稿"), checked=(.Draft == "draft_ready"))}}
-            {{yield segmentedOpt(name="draft", value="draft_stale", label=t("l10nOptDraftSt", "草稿过期"), checked=(.Draft == "draft_stale"))}}
-        {{yield segmentedClose()}}
-        {{yield filterReset(href=route("admin.l10n.translations", "projectId", pid, "type", etype, "lang", lang), active=(.Keyword != "" || hasSync || .Draft != ""))}}
+        <x-search id="l10n-q" name="q" :value=".Keyword" :placeholder='t("l10nPhSearch", "按名称或路径搜索")' :ariaLabel='t("l10nPhSearch", "按名称或路径搜索")' />
+        <x-multiselect name="sync" id="l10n-sync" :label='t("l10nLblSync", "同步度")' :placeholder='t("l10nOptAll", "全部")'>
+            <option value="missing" :label='t("l10nOptMissing", "缺译")' :checked='((isset(.Syncs) && has(.Syncs, "missing")) || .Sync == "missing")'>x</option>
+            <option value="stale" :label='t("l10nOptStale", "原文已改")' :checked='((isset(.Syncs) && has(.Syncs, "stale")) || .Sync == "stale")'>x</option>
+            <option value="synced" :label='t("l10nOptSynced", "已同步")' :checked='((isset(.Syncs) && has(.Syncs, "synced")) || .Sync == "synced")'>x</option>
+        </x-multiselect>
+        <x-segmented name="draft" :label='t("l10nLblDraft", "草稿")'>
+            <option value="" :label='t("l10nOptAll", "全部")' :checked='(.Draft == "")'>x</option>
+            <option value="draft_ready" :label='t("l10nOptDraftRd", "待审草稿")' :checked='(.Draft == "draft_ready")'>x</option>
+            <option value="draft_stale" :label='t("l10nOptDraftSt", "草稿过期")' :checked='(.Draft == "draft_stale")'>x</option>
+        </x-segmented>
+        <x-filter-reset :href='route("admin.l10n.translations", "projectId", pid, "type", etype, "lang", lang)' :active='(.Keyword != "" || hasSync || .Draft != "")' />
     </form>
     </x-list-filter>
 

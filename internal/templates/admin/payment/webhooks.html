@@ -15,9 +15,9 @@
     {{else}}
     <input type="hidden" name="project" value="{{.Query.ProjectID}}">
     {{end}}
-    {{yield searchField(id="payment-wh-order", name="order", value=.Query.OrderNo, label=t("payOrder", "订单号"))}}
-    {{yield searchField(id="payment-wh-driver", name="driver", value=.Query.Driver, label=t("payChannel", "通道"))}}
-    {{yield filterReset(href=queryURL("/admin/payments/webhooks", "project", .Query.ProjectID), active=(.Query.OrderNo != "" || .Query.Driver != ""))}}
+    <x-search id="payment-wh-order" name="order" :value=".Query.OrderNo" :label='t("payOrder", "订单号")' />
+    <x-search id="payment-wh-driver" name="driver" :value=".Query.Driver" :label='t("payChannel", "通道")' />
+    <x-filter-reset :href='queryURL("/admin/payments/webhooks", "project", .Query.ProjectID)' :active='(.Query.OrderNo != "" || .Query.Driver != "")' />
 </form>
 </x-list-filter>
 

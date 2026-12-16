@@ -17,9 +17,9 @@
     <div data-write-status role="alert" hidden></div>
     <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/administrators" data-auto-filter>
-        {{yield searchField(id="adm-filter-name", name="name", value=fn, placeholder=t("admPhName", "姓名"), ariaLabel=t("admPhName", "姓名"))}}
-        {{yield searchField(id="adm-filter-email", name="email", value=fe, placeholder=t("admPhEmail", "邮箱"), ariaLabel=t("admPhEmail", "邮箱"))}}
-        {{yield filterReset(href=route("admin.system.administrators"), active=(fn != "" || fe != ""))}}
+        <x-search id="adm-filter-name" name="name" :value="fn" :placeholder='t("admPhName", "姓名")' :ariaLabel='t("admPhName", "姓名")' />
+        <x-search id="adm-filter-email" name="email" :value="fe" :placeholder='t("admPhEmail", "邮箱")' :ariaLabel='t("admPhEmail", "邮箱")' />
+        <x-filter-reset :href='route("admin.system.administrators")' :active='(fn != "" || fe != "")' />
     </form>
     </x-list-filter>
 

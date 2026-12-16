@@ -23,17 +23,17 @@
     <x-list-filter>
             <form method="get" action="/admin/inventory/transfers" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
-                {{yield multiFilterOpen(id="tr-status", label=t("invTrColStatus", "状态"), placeholder=t("invFilterAll", "（全部）"))}}
+                <x-multiselect name="status" id="tr-status" :label='t("invTrColStatus", "状态")' :placeholder='t("invFilterAll", "（全部）")'>
                     {{range _, o := .StatusOptions}}
                     {{if o.Value != ""}}
                     {{stLabel := o.Value}}{{if o.Value == "requested"}}{{stLabel = t("invTrRequested", "待审批")}}{{else if o.Value == "pending"}}{{stLabel = t("invTrStatusPend", "待出货")}}{{else if o.Value == "in_transit"}}{{stLabel = t("invTrInTransit", "在途")}}{{else if o.Value == "completed"}}{{stLabel = t("invTrCompleted", "已完成")}}{{else if o.Value == "rejected"}}{{stLabel = t("invTrRejected", "已驳回")}}{{else if o.Value == "cancelled"}}{{stLabel = t("invTrCancelled", "已取消")}}{{end}}
-                    {{yield multiFilterOpt(name="status", value=o.Value, label=stLabel, checked=(isset(.FilterStatuses) && has(.FilterStatuses, o.Value)))}}
+                    <option :value="o.Value" :label="stLabel" :checked="(isset(.FilterStatuses) && has(.FilterStatuses, o.Value))">x</option>
                     {{end}}
                     {{end}}
-                {{yield multiFilterClose()}}
-                {{yield searchField(id="tr-keyword", name="keyword", value=.Keyword, label=t("invFltKeyword", "关键词"), placeholder=t("invTrFilterKwPh", "单号或备注"), ariaLabel=t("invFltKeyword", "关键词"))}}
+                </x-multiselect>
+                <x-search id="tr-keyword" name="keyword" :value=".Keyword" :label='t("invFltKeyword", "关键词")' :placeholder='t("invTrFilterKwPh", "单号或备注")' :ariaLabel='t("invFltKeyword", "关键词")' />
                 {{hasFilter := (isset(.FilterStatuses) && len(.FilterStatuses) > 0) || .Keyword != ""}}
-                {{yield filterReset(href=route("admin.inventory.transfers", "project", selectedProject), active=hasFilter)}}
+                <x-filter-reset :href='route("admin.inventory.transfers", "project", selectedProject)' :active="hasFilter" />
             </form>
     </x-list-filter>
 

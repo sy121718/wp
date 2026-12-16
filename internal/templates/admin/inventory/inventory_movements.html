@@ -53,26 +53,26 @@
                         "hint", "",
                         "showActions", "0")}}
                 </div>
-                {{yield searchField(id="mv-sku", name="sku", value=filterSKU, label=t("invChangeLblSku", "SKU"), placeholder=t("invPhSku", "SKU 编码"), ariaLabel=t("invChangeLblSku", "SKU"))}}
-                {{yield multiFilterOpen(id="mv-warehouse", label=t("invChangeLblWh", "仓库"), placeholder=t("invAllWhs", "（全部）"))}}
+                <x-search id="mv-sku" name="sku" :value="filterSKU" :label='t("invChangeLblSku", "SKU")' :placeholder='t("invPhSku", "SKU 编码")' :ariaLabel='t("invChangeLblSku", "SKU")' />
+                <x-multiselect name="warehouseId" id="mv-warehouse" :label='t("invChangeLblWh", "仓库")' :placeholder='t("invAllWhs", "（全部）")'>
                     {{range _, w := .Warehouses}}
-                    {{yield multiFilterOpt(name="warehouseId", value=w.ID, label=sprintf("%v (%v)", w.Name, w.Code), checked=(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID)))}}
+                    <option :value="w.ID" :label='sprintf("%v (%v)", w.Name, w.Code)' :checked="(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID))">x</option>
                     {{end}}
-                {{yield multiFilterClose()}}
-                {{yield segmentedOpen(label=t("invMoveColDir", "方向"), ariaLabel=t("invMoveColDir", "方向"))}}
-                    {{yield segmentedOpt(name="direction", value="", label=t("invAllDirs", "（全部）"), checked=filterDirection == "")}}
+                </x-multiselect>
+                <x-segmented name="direction" :label='t("invMoveColDir", "方向")' :ariaLabel='t("invMoveColDir", "方向")'>
+                    <option value="" :label='t("invAllDirs", "（全部）")' :checked='filterDirection == ""'>x</option>
                     {{range _, d := .Directions}}
                     {{dirLabel := d.Value}}{{if d.Value == "in"}}{{dirLabel = t("invDirectionIn", "入库")}}{{else if d.Value == "out"}}{{dirLabel = t("invDirectionOut", "出库")}}{{else if d.Value == "adjust"}}{{dirLabel = t("invDirectionAdj", "调整")}}{{end}}
-                    {{yield segmentedOpt(name="direction", value=d.Value, label=dirLabel, checked=d.Value == filterDirection)}}
+                    <option :value="d.Value" :label="dirLabel" :checked="d.Value == filterDirection">x</option>
                     {{end}}
-                {{yield segmentedClose()}}
-                {{yield multiFilterOpen(id="mv-reason", label=t("invChangeLblWhy", "变动原因"), placeholder=t("invAllReasons", "（全部）"))}}
+                </x-segmented>
+                <x-multiselect name="reasonCode" id="mv-reason" :label='t("invChangeLblWhy", "变动原因")' :placeholder='t("invAllReasons", "（全部）")'>
                     {{range _, r := reasons}}
-                    {{yield multiFilterOpt(name="reasonCode", value=r.Code, label=t(r.Name, r.Code), checked=(isset(.FilterReasons) && has(.FilterReasons, r.Code)))}}
+                    <option :value="r.Code" :label="t(r.Name, r.Code)" :checked="(isset(.FilterReasons) && has(.FilterReasons, r.Code))">x</option>
                     {{end}}
-                {{yield multiFilterClose()}}
+                </x-multiselect>
                 {{hasFilter := filterTimeFrom != "" || filterTimeTo != "" || filterSKU != "" || (isset(.FilterWarehouses) && len(.FilterWarehouses) > 0) || filterDirection != "" || (isset(.FilterReasons) && len(.FilterReasons) > 0)}}
-                {{yield filterReset(href=("/admin/inventory/movements?project=" + selectedProject), active=hasFilter)}}
+                <x-filter-reset :href='("/admin/inventory/movements?project=" + selectedProject)' :active="hasFilter" />
             </form>
     </x-list-filter>
 
