@@ -23,7 +23,7 @@ func (h *navigationOpenAPIHandle) ListNavigations(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -41,7 +41,7 @@ func (h *navigationOpenAPIHandle) CreateNavigation(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}

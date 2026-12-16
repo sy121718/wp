@@ -96,12 +96,15 @@ func (p *localProvider) Upload(_ context.Context, _ RuntimeConfig, file File, re
 
 	targetPath := filepath.Join(rootDir, filepath.FromSlash(objectKey))
 	targetPath = filepath.Clean(targetPath)
-	if rel, err := filepath.Rel(rootDir, targetPath); err != nil || strings.HasPrefix(rel, "..") {
-		return Result{}, fmt.Errorf("上传路径越界")
+	if err := ensureInsideRoot(rootDir, targetPath); err != nil {
+		return Result{}, err
 	}
 
 	if err := os.MkdirAll(filepath.Dir(targetPath), 0o755); err != nil {
 		return Result{}, fmt.Errorf("创建上传目录失败: %w", err)
+	}
+	if err := ensureParentSymlinkInsideRoot(rootDir, filepath.Dir(targetPath)); err != nil {
+		return Result{}, err
 	}
 
 	fd, err := openExclusive(targetPath)
@@ -173,10 +176,17 @@ func collisionKey(rootDir, objectKey string) (string, string, error) {
 
 func buildObjectKey(filename string, req Request) (string, error) {
 	if key := strings.TrimSpace(req.ObjectKey); key != "" {
-		return sanitizeObjectKey(key), nil
+		clean := sanitizeObjectKey(key)
+		if clean == "" {
+			return "", fmt.Errorf("上传对象键非法")
+		}
+		return clean, nil
 	}
 
 	ext := strings.ToLower(filepath.Ext(filename))
+	if strings.ContainsAny(ext, "/\\\x00") || strings.Contains(ext, "..") {
+		return "", fmt.Errorf("上传扩展名非法")
+	}
 	route := sanitizeDir(req.Route)
 	dir := sanitizeDir(req.Directory)
 	if route != "" {
@@ -254,12 +264,42 @@ func sanitizeObjectKey(raw string) string {
 	return strings.Join(parts, "/")
 }
 
-func sanitizeFilename(raw string) string {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return ""
+func ensureInsideRoot(rootDir, targetPath string) error {
+	cleanRoot := filepath.Clean(rootDir)
+	cleanTarget := filepath.Clean(targetPath)
+	rel, err := filepath.Rel(cleanRoot, cleanTarget)
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
+		return fmt.Errorf("上传路径越界")
 	}
-	if raw == "." || raw == ".." {
+	return nil
+}
+
+func ensureParentSymlinkInsideRoot(rootDir, parentDir string) error {
+	rootReal, err := filepath.EvalSymlinks(filepath.Clean(rootDir))
+	if err != nil {
+		return nil
+	}
+	parentReal, err := filepath.EvalSymlinks(filepath.Clean(parentDir))
+	if err != nil {
+		return fmt.Errorf("上传路径越界")
+	}
+	rel, err := filepath.Rel(rootReal, parentReal)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
+		return fmt.Errorf("上传路径越界（符号链接逃逸）")
+	}
+	return nil
+}
+
+func sanitizeFilename(raw string) string {
+	// 先剥离 NUL 与 ASCII 控制字符，避免空字节或控制符截断/污染路径。
+	cleaned := strings.Map(func(r rune) rune {
+		if r == 0 || r < 0x20 || r == 0x7f {
+			return -1
+		}
+		return r
+	}, raw)
+	cleaned = strings.TrimSpace(cleaned)
+	if cleaned == "" || cleaned == "." || cleaned == ".." {
 		return ""
 	}
 	replacer := strings.NewReplacer(
@@ -273,9 +313,12 @@ func sanitizeFilename(raw string) string {
 		">", "_",
 		"|", "_",
 	)
-	name := replacer.Replace(raw)
+	name := replacer.Replace(cleaned)
 
 	name = strings.TrimRight(name, ". ")
+	if name == "" || name == "." || name == ".." {
+		return ""
+	}
 
 	if isWindowsReservedName(name) {
 		name = "_" + name

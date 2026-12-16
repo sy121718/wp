@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"go_wp/pkg/httpclient"
 	"go_wp/pkg/logger"
 )
 
@@ -55,7 +56,13 @@ func pingIndexNow(host, key, baseURL string, urls []string) {
 		return
 	}
 	req.Header.Set("Content-Type", "application/json; charset=utf-8")
-	client := &http.Client{Timeout: 10 * time.Second}
+	client := &http.Client{
+		Timeout:   10 * time.Second,
+		Transport: httpclient.NewSafeTransport(false, 10*time.Second),
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		logger.Scene("seo").With("count", len(urls)).Error(err, "IndexNow ping 失败")

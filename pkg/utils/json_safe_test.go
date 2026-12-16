@@ -13,11 +13,12 @@ func TestJsonSafe(t *testing.T) {
 		want  string
 	}{
 		{name: "ordinary", input: `{"name":"alpha"}`, want: `{"name":"alpha"}`},
-		{name: "script close", input: `{"html":"</script><script>"}`, want: `{"html":"\u003c/script>\u003cscript>"}`},
-		{name: "case preserved", input: `{"html":"</ScRiPt></SCRIPT>"}`, want: `{"html":"\u003c/ScRiPt>\u003c/SCRIPT>"}`},
-		{name: "html comment", input: `{"html":"<!-- x -->"}`, want: `{"html":"\u003c!-- x -->"}`},
+		{name: "script close", input: `{"html":"</script><script>"}`, want: `{"html":"\u003c/script\u003e\u003cscript\u003e"}`},
+		{name: "case preserved", input: `{"html":"</ScRiPt></SCRIPT>"}`, want: `{"html":"\u003c/ScRiPt\u003e\u003c/SCRIPT\u003e"}`},
+		{name: "html comment", input: `{"html":"<!-- x -->"}`, want: `{"html":"\u003c!-- x --\u003e"}`},
 		{name: "adjacent boundaries", input: `{"html":"</<!--</"}`, want: `{"html":"\u003c/\u003c!--\u003c/"}`},
-		{name: "existing escape also gets unicode lt", input: `{"html":"<\/script>"}`, want: `{"html":"\u003c\/script>"}`},
+		{name: "existing escape also gets unicode lt", input: `{"html":"<\/script>"}`, want: `{"html":"\u003c\/script\u003e"}`},
+		{name: "amp and line sep", input: "{\"k\":\"a&b\u2028\u2029\"}", want: `{"k":"a\u0026b\u2028\u2029"}`},
 		{name: "empty", input: "", want: ""},
 	}
 	for _, tc := range cases {

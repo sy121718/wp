@@ -114,6 +114,6 @@
   </div>
 </div>
 
-<script type="application/json" id="tplEditorMeta">{{.MetaJSON | unsafe}}</script>
+<script type="application/json" id="tplEditorMeta">{{.MetaJSON | jsonScript}}</script>
 <script type="module" src="{{ safeURL(sprintf("/static/js/template/index.js?v=%s", (.jsVer))) }}"></script>
 {{end}}

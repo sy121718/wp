@@ -25,7 +25,7 @@ func (h *contentOpenAPIHandle) ListArticles(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -51,7 +51,7 @@ func (h *contentOpenAPIHandle) GetArticle(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, q.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &q.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -87,7 +87,7 @@ func (h *contentOpenAPIHandle) CreateArticle(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -123,7 +123,7 @@ func (h *contentOpenAPIHandle) UpdateArticle(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -160,7 +160,7 @@ func (h *contentOpenAPIHandle) DeleteArticle(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, q.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &q.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -178,7 +178,7 @@ func (h *contentOpenAPIHandle) ListArticleCategories(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, q.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &q.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}

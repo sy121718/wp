@@ -17,6 +17,7 @@ import (
 	"time"
 
 	fxcontract "go_wp/internal/module/fx/contract"
+	"go_wp/pkg/httpclient"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -30,12 +31,24 @@ type Provider struct {
 var _ fxcontract.RateProvider = (*Provider)(nil)
 
 func New() *Provider {
-	return &Provider{client: &http.Client{Timeout: 15 * time.Second}, url: endpoint}
+	return &Provider{
+		client: &http.Client{
+			Timeout:   15 * time.Second,
+			Transport: httpclient.NewSafeTransport(false, 15*time.Second),
+		},
+		url: endpoint,
+	}
 }
 
 // NewWithURL 供测试注入桩地址。
 func NewWithURL(url string) *Provider {
-	return &Provider{client: &http.Client{Timeout: 15 * time.Second}, url: url}
+	return &Provider{
+		client: &http.Client{
+			Timeout:   15 * time.Second,
+			Transport: httpclient.NewSafeTransport(false, 15*time.Second),
+		},
+		url: url,
+	}
 }
 
 func (p *Provider) Name() string { return "ecb" }

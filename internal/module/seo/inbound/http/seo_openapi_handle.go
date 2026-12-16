@@ -23,7 +23,7 @@ func (h *seoOpenAPIHandle) Audit(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, q.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &q.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -41,7 +41,7 @@ func (h *seoOpenAPIHandle) SyncSitemap(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"go_wp/internal/module/payment/outbound"
+	"go_wp/pkg/httpclient"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -29,12 +30,21 @@ type oauthToken struct {
 
 // New 创建 PayPal 通道驱动。
 func New() *Driver {
-	return &Driver{client: &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, endpoint: func(mode string) string {
-		if mode == "live" {
-			return "https://api-m.paypal.com"
-		}
-		return "https://api-m.sandbox.paypal.com"
-	}}
+	return &Driver{
+		client: &http.Client{
+			Timeout:   12 * time.Second,
+			Transport: httpclient.NewSafeTransport(false, 12*time.Second),
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		},
+		endpoint: func(mode string) string {
+			if mode == "live" {
+				return "https://api-m.paypal.com"
+			}
+			return "https://api-m.sandbox.paypal.com"
+		},
+	}
 }
 func (*Driver) Driver() string { return "paypal" }
 func (*Driver) Spec() outbound.DriverSpec {

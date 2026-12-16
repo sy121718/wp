@@ -181,7 +181,14 @@ func TestMediaUploadOversizeRejected(t *testing.T) {
 
 func TestMediaUploadMimeFallbackClassify(t *testing.T) {
 	_, svc := newMediaUnitService(t)
-	initUploadForTest(t)
+	if err := upload.Init(upload.Config{
+		BaseURL:           "https://media.example.test",
+		DefaultProvider:   "local",
+		AllowedExtensions: []string{".xyz"},
+	}); err != nil {
+		t.Fatalf("初始化上传组件失败: %v", err)
+	}
+	t.Cleanup(func() { _ = upload.Close() })
 	ctx := context.Background()
 
 	fh := newMultipartFileHeader(t, "photo.xyz", "image/png", 0)

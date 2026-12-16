@@ -317,9 +317,9 @@
         </div>
     </div>
 
-    <script type="application/json" id="wb-bootstrap">{{ .document | unsafe }}</script>
-    <script type="application/json" id="wb-meta">{{ .meta | unsafe }}</script>
-    <script type="application/json" id="wb-schemas">{{ .schemas | unsafe }}</script>
+    <script type="application/json" id="wb-bootstrap">{{ .document | jsonScript }}</script>
+    <script type="application/json" id="wb-meta">{{ .meta | jsonScript }}</script>
+    <script type="application/json" id="wb-schemas">{{ .schemas | jsonScript }}</script>
     {* Trix 富文本编辑器（text 组件 richtext 模式）：本地 vendor 资源，不再走 CDN *}
     <script src="{{ safeURL(sprintf("/static/vendor/trix/trix.umd.min.js?v=%s", (.jsVer))) }}"></script>
     <script src="/static/js/media-lib.js"></script>

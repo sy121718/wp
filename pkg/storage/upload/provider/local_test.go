@@ -1,6 +1,12 @@
 package uploadprovider
 
-import "testing"
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
 
 func TestSanitizeFilenameWindowsReservedNames(t *testing.T) {
 	cases := []struct{ in, want string }{
@@ -58,10 +64,39 @@ func TestSanitizeFilenamePathCharsAndTraversal(t *testing.T) {
 		{".", ""},
 		{"", ""},
 		{"  ", ""},
+		{"a\x00b\nb", "abb"},
 	}
 	for _, tc := range cases {
 		if got := sanitizeFilename(tc.in); got != tc.want {
 			t.Fatalf("sanitizeFilename(%q) = %q, want %q", tc.in, got, tc.want)
 		}
+	}
+}
+
+func TestLocalProviderUpload_RejectsTraversalAndSymlinkEscape(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(root, "escape")); err != nil {
+		t.Skipf("当前环境不支持创建符号链接: %v", err)
+	}
+
+	p := NewLocalProvider()
+	if err := p.Init(Config{DefaultProvider: "local", LocalDir: root, BaseURL: "https://media.example.test"}); err != nil {
+		t.Fatalf("Init 失败: %v", err)
+	}
+	t.Cleanup(func() { _ = p.Close() })
+
+	if _, err := p.Upload(context.Background(), RuntimeConfig{}, File{
+		Filename: "a.png",
+		Reader:   strings.NewReader("png"),
+	}, Request{ObjectKey: "../../"}); err == nil {
+		t.Fatal("清洗后为空的 ObjectKey 应被拒绝")
+	}
+
+	if _, err := p.Upload(context.Background(), RuntimeConfig{}, File{
+		Filename: "a.png",
+		Reader:   strings.NewReader("png"),
+	}, Request{ObjectKey: "escape/pwn.png"}); err == nil {
+		t.Fatal("指向根目录外的符号链接目录应被拒绝")
 	}
 }

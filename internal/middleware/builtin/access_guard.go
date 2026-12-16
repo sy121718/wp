@@ -21,6 +21,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/sitehttps"
 )
 
 const AccessUnlockPath = "/access/unlock"
@@ -312,7 +313,7 @@ func writeAccessCookie(c *web.Ctx, p accessPayload) error {
 	if err != nil {
 		return err
 	}
-	secure := c.Request() != nil && c.Request().TLS != nil
+	secure := sitehttps.Enabled() || (c.Request() != nil && c.Request().TLS != nil)
 	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(accessCookieName, value, accessCookieMaxAgeSeconds, "/", "", secure, true)
 	return nil

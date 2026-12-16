@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"go_wp/internal/module/payment/outbound"
+	"go_wp/pkg/httpclient"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -218,7 +219,13 @@ func (d Driver) request(ctx context.Context, cfg outbound.ChannelRuntimeConfig, 
 	}
 	client := d.client
 	if client == nil {
-		client = &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		client = &http.Client{
+			Timeout:   15 * time.Second,
+			Transport: httpclient.NewSafeTransport(false, 15*time.Second),
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		}
 	}
 	res, err := client.Do(req)
 	if err != nil {

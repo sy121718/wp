@@ -188,7 +188,7 @@
         {{include "../partials/ai_fab.html"}}
 
         {{include "../partials/ui_scripts.html"}}
-<script type="application/json" id="admin-command-data">{{ if isset(.NavItemsJSON) }}{{ .NavItemsJSON | unsafe }}{{ else }}[]{{ end }}</script>
+<script type="application/json" id="admin-command-data">{{ if isset(.NavItemsJSON) }}{{ .NavItemsJSON | jsonScript }}{{ else }}[]{{ end }}</script>
 <dialog class="admin-command-dialog" id="admin-command-palette" aria-label="{{ t("cmdTitle", "命令面板") }}">
     <div class="admin-command-shell">
         <input type="search" class="admin-command-input" id="admin-command-input" autocomplete="off" spellcheck="false" placeholder="{{ t("cmdPlaceholder", "搜索页面、菜单或路径…") }}" aria-label="{{ t("cmdPlaceholder", "搜索页面、菜单或路径…") }}">

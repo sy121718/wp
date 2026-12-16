@@ -30,7 +30,7 @@
         </div>
     </div>
     {{end}}
-    <script type="application/json" id="wb-theme-presets">{{ .PresetsJSON | unsafe }}</script>
+    <script type="application/json" id="wb-theme-presets">{{ .PresetsJSON | jsonScript }}</script>
     <p class="form-hint" data-write-status role="status" hidden></p>
     <div class="wb-field" data-wb-theme-session="1">
         <button type="button" class="wb-btn" data-wb-theme-undo disabled>{{ t("wbThemeUndo", "撤销主题修改") }}</button>

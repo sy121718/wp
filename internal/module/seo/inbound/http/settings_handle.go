@@ -11,6 +11,7 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/sitehttps"
 )
 
 const (
@@ -138,7 +139,7 @@ func (h *SettingsHandle) GoogleConnect(c *web.Ctx) {
 		MaxAge:   begin.MaxAge,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Secure:   c.Request().TLS != nil,
+		Secure:   sitehttps.Enabled() || (c.Request() != nil && c.Request().TLS != nil),
 	})
 	c.Redirect(http.StatusFound, begin.AuthURL)
 }
@@ -225,7 +226,7 @@ func (h *SettingsHandle) clearGoogleStateCookie(c *web.Ctx) {
 		MaxAge:   -1,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Secure:   c.Request().TLS != nil,
+		Secure:   sitehttps.Enabled() || (c.Request() != nil && c.Request().TLS != nil),
 	})
 }
 

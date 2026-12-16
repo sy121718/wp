@@ -45,6 +45,7 @@ func TestOrdersWebhookCaptureAndRefund(t *testing.T) {
 	}))
 	defer server.Close()
 	d := New()
+	d.client = server.Client()
 	d.endpoint = func(string) string { return server.URL }
 	cfg := outbound.ChannelRuntimeConfig{Mode: "sandbox", ProjectID: "project-1", ChannelID: "channel-1", Public: map[string]any{"client_id": "client-1", "webhook_id": "hook-1"}, Secrets: map[string]string{"client_secret": "sandbox-test"}}
 	init, err := d.Initiate(t.Context(), cfg, &outbound.InitiateReq{OrderNo: "TEST-1", AmountMinor: 500, Currency: "USD", IdempotencyKey: "stable-init"})

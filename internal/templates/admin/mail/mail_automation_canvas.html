@@ -114,7 +114,7 @@
   </div>
 </div>
 
-<script type="application/json" id="autoNodes">{{.NodesJSON | unsafe}}</script>
-<script type="application/json" id="autoMeta">{{.MetaJSON | unsafe}}</script>
+<script type="application/json" id="autoNodes">{{.NodesJSON | jsonScript}}</script>
+<script type="application/json" id="autoMeta">{{.MetaJSON | jsonScript}}</script>
 <script type="module" src="{{ safeURL(sprintf("/static/js/automation/index.js?v=%s", (.jsVer))) }}"></script>
 {{end}}

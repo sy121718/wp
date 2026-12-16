@@ -10,6 +10,7 @@ import (
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"
 )
 
@@ -178,6 +179,89 @@ func TestOpenAPITools_SpecsGuideAndWriteConfirmationLifecycle(t *testing.T) {
 			t.Fatal("expected Confirm after Cancel to fail")
 		} else if status, ok := facing.StatusOf(err); !ok || status != http.StatusConflict {
 			t.Fatalf("expected 409 after Cancel, got %v (status=%d)", err, status)
+		}
+	})
+}
+
+func TestOpenAPITools_DryRunBypassAndPathSecurity(t *testing.T) {
+	_, db := newChatTestService(t)
+	issuer := &stubActingIssuer{token: "acting-sec-123"}
+	pendingSvc := aiservice.NewPendingActionService(db, issuer)
+	tools := aiservice.NewOpenAPIToolProvider(issuer, pendingSvc)
+
+	writeCount := 0
+	noDryPayloadWriteCount := 0
+	r := web.New(nil)
+	r.Use(func(c *web.Ctx) {
+		c.Set("user_id", int64(10))
+		c.Next()
+	})
+	g := r.Group("/api/v1", mw.HTTPIdempotencyMiddleware(nil, true)).JSON()
+	g.POST("/themes/activate", func(c *web.Ctx) {
+		writeCount++
+		c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{"active": true}})
+	}).OpenAPI(web.APIMeta{Domain: "projects", SupportsDryRun: false, RequiresIdem: true})
+	g.POST("/media/fake-nodry", func(c *web.Ctx) {
+		noDryPayloadWriteCount++
+		// 即使误设了 SupportsDryRun=true 但响应缺少 data.dryRun=true，AI 侧也不得生成确认卡。
+		c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{"uploaded": true}})
+	}).OpenAPI(web.APIMeta{Domain: "media", SupportsDryRun: true, RequiresIdem: true})
+	tools.SetRouter(r)
+
+	t.Run("non-dryRun write endpoint executes zero writes on call_api", func(t *testing.T) {
+		ctx := aiservice.WithToolSessionID(context.Background(), 201)
+		res, err := tools.Run(ctx, 10, "call_api", `{"method":"POST","path":"/api/v1/themes/activate","body":{"id":1}}`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.Status != aienums.ToolCallStatusFailed || res.ActionConfirm != nil {
+			t.Fatalf("expected failed status and no ActionConfirm, got status=%s card=%+v text=%s", res.Status, res.ActionConfirm, res.Text)
+		}
+		if writeCount != 0 {
+			t.Fatalf("expected 0 writes on non-dryRun endpoint, got %d", writeCount)
+		}
+	})
+
+	t.Run("response without dryRun=true does not create pending action", func(t *testing.T) {
+		ctx := aiservice.WithToolSessionID(context.Background(), 202)
+		res, err := tools.Run(ctx, 10, "call_api", `{"method":"POST","path":"/api/v1/media/fake-nodry","body":{}}`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.Status != aienums.ToolCallStatusFailed || res.ActionConfirm != nil {
+			t.Fatalf("expected missing dryRun=true to fail without card, got status=%s card=%+v", res.Status, res.ActionConfirm)
+		}
+		if noDryPayloadWriteCount != 1 {
+			t.Fatalf("unexpected hit count=%d", noDryPayloadWriteCount)
+		}
+	})
+
+	t.Run("rejects encoded traversal and sensitive domains", func(t *testing.T) {
+		blocked := []string{
+			`/api/v1/%2e%2e/admin/users`,
+			`/api/v1/pages%2f..%2fadmin`,
+			`/api/v1/pages/%2e%2e/secrets`,
+			`/api/v1/%252e%252e/admin`,
+			`/api/v1/pages/..\secret`,
+			`//evil.example/api/v1/pages`,
+			`/api/v1/permissions`,
+			`/api/v1/roles/1`,
+			`/api/v1/tokens`,
+			`/api/v1/sysconfig/smtp`,
+			`/api/v1/system/health`,
+			`/api/v1/payments/settings`,
+			`/api/v1/payments/keys`,
+			`/api/v1/auth/login`,
+		}
+		for _, p := range blocked {
+			args, _ := json.Marshal(map[string]any{"method": "GET", "path": p})
+			res, err := tools.Run(context.Background(), 10, "call_api", string(args))
+			if err != nil {
+				t.Fatalf("path %q returned unexpected err: %v", p, err)
+			}
+			if res.Status != aienums.ToolCallStatusArgsError {
+				t.Fatalf("path %q should be rejected with args_error, got %s (%s)", p, res.Status, res.Text)
+			}
 		}
 	})
 }

@@ -222,14 +222,20 @@ func TestOpenAPIDiscoveryFiltersByPermission(t *testing.T) {
 func TestHTTPIdempotencySkipsDryRun(t *testing.T) {
 	store := newMemIdemStore()
 	calls := 0
+	noDryCalls := 0
 	r := web.New(nil)
 	r.Use(withUserID(7))
 	g := r.Group("/api/v1", HTTPIdempotencyMiddleware(store, true)).JSON()
 	g.POST("/products/bulk-price", func(c *web.Ctx) {
 		calls++
 		c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{"dryRun": true}})
-	})
-	// 预演：即使 required=true 也不要求 Idempotency-Key，不写台账；大小写不敏感。
+	}).OpenAPI(web.APIMeta{Domain: "products", SupportsDryRun: true, RequiresIdem: true})
+	g.POST("/themes/activate", func(c *web.Ctx) {
+		noDryCalls++
+		c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{"active": true}})
+	}).OpenAPI(web.APIMeta{Domain: "projects", SupportsDryRun: false, RequiresIdem: true})
+
+	// 预演：支持 dryRun 的端点即使 required=true 也不要求 Idempotency-Key，不写台账；大小写不敏感。
 	for _, q := range []string{"?dryRun=true", "?DRYRUN=TRUE"} {
 		rq := httptest.NewRequest(http.MethodPost, "/api/v1/products/bulk-price"+q, strings.NewReader(`{}`))
 		rq.Header.Set("Content-Type", "application/json")
@@ -241,5 +247,63 @@ func TestHTTPIdempotencySkipsDryRun(t *testing.T) {
 	}
 	if calls != 2 || store.save != 0 {
 		t.Fatalf("预演应执行但不落幂等台账，calls=%d save=%d", calls, store.save)
+	}
+
+	// 不支持 dryRun 的写端点带 ?dryRun=true 必须在中间件层拦截返回 400，零写入。
+	for _, q := range []string{"?dryRun=true", "?DRYRUN=TRUE"} {
+		rq := httptest.NewRequest(http.MethodPost, "/api/v1/themes/activate"+q, strings.NewReader(`{"id":1}`))
+		rq.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, rq)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("不支持 dryRun 的写端点携带 %s 应返回 400，实际 %d: %s", q, rec.Code, rec.Body.String())
+		}
+	}
+	if noDryCalls != 0 {
+		t.Fatalf("不支持 dryRun 的写端点不应被执行，实际执行 %d 次", noDryCalls)
+	}
+}
+
+func TestOpenAPIProjectAllowedAndResolveProject(t *testing.T) {
+	verifier := stubVerifier{
+		tokens: map[string]*OpenAPIIdentity{
+			"scoped":   {TokenID: 1, UserID: 42, Scopes: []string{"*"}, ProjectID: "proj-1"},
+			"unscoped": {TokenID: 2, UserID: 42, Scopes: []string{"*"}},
+		},
+	}
+	r := web.New(nil)
+	r.Group("/api/v1", OpenAPIAuthMiddleware(verifier)).JSON().GET("/check", func(c *web.Ctx) {
+		pid := c.QueryValue("projectId")
+		resolved, ok := OpenAPIResolveProject(c, pid)
+		c.JSON(http.StatusOK, map[string]any{
+			"allowedRaw": OpenAPIProjectAllowed(c, pid),
+			"resolved":   resolved,
+			"resolveOK":  ok,
+		})
+	})
+
+	call := func(tok, q string) string {
+		rq := httptest.NewRequest(http.MethodGet, "/api/v1/check"+q, nil)
+		rq.Header.Set("Authorization", "Bearer "+tok)
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, rq)
+		return rec.Body.String()
+	}
+
+	// 已绑定工程的令牌：空 projectId 不得被 Allowed 放行，Resolve 应自动收窄为 proj-1。
+	if got := call("scoped", ""); !strings.Contains(got, `"allowedRaw":false`) || !strings.Contains(got, `"resolved":"proj-1"`) || !strings.Contains(got, `"resolveOK":true`) {
+		t.Fatalf("scoped 空 projectId 处理错误: %s", got)
+	}
+	// 跨工程必须双双拒绝。
+	if got := call("scoped", "?projectId=proj-2"); !strings.Contains(got, `"allowedRaw":false`) || !strings.Contains(got, `"resolveOK":false`) {
+		t.Fatalf("scoped 跨工程未拒绝: %s", got)
+	}
+	// 同工程通过。
+	if got := call("scoped", "?projectId=proj-1"); !strings.Contains(got, `"allowedRaw":true`) || !strings.Contains(got, `"resolveOK":true`) {
+		t.Fatalf("scoped 同工程应放行: %s", got)
+	}
+	// 未绑定工程的令牌：原样通过。
+	if got := call("unscoped", "?projectId=proj-2"); !strings.Contains(got, `"allowedRaw":true`) || !strings.Contains(got, `"resolved":"proj-2"`) {
+		t.Fatalf("unscoped 应按请求原样通过: %s", got)
 	}
 }

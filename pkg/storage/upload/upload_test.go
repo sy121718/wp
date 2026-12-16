@@ -141,3 +141,37 @@ func TestValidateFileRejectsMismatchedContent(t *testing.T) {
 		t.Fatalf("错误信息应带上实际判定出的类型，实际: %v", err)
 	}
 }
+
+func TestParseValidationRules_EmptyConfigUsesBuiltinSafeAllowlist(t *testing.T) {
+	rules, err := parseValidationRules(Config{})
+	if err != nil {
+		t.Fatalf("parseValidationRules(Config{}) 失败: %v", err)
+	}
+	if _, ok := rules.allowedExtensions[".png"]; !ok {
+		t.Fatal("内置安全白名单应包含 .png")
+	}
+	if _, ok := rules.allowedExtensions[".html"]; ok {
+		t.Fatal("内置安全白名单不得包含 .html")
+	}
+	if _, ok := rules.allowedExtensions[".svg"]; ok {
+		t.Fatal("内置安全白名单不得包含 .svg")
+	}
+	if _, ok := rules.allowedMIMETypes["image/png"]; !ok {
+		t.Fatal("内置安全白名单应包含 image/png")
+	}
+}
+
+func TestValidateFile_EmptyAllowlistFailClosed(t *testing.T) {
+	old := uploadRules
+	uploadRules = validationRules{
+		maxSize:           10 * 1024 * 1024,
+		allowedExtensions: map[string]struct{}{},
+		allowedMIMETypes:  map[string]struct{}{},
+	}
+	t.Cleanup(func() { uploadRules = old })
+
+	png := []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A}
+	if err := validateFile(File{Filename: "a.png", ContentType: "image/png"}, png); err == nil {
+		t.Fatal("白名单为空时应 fail-closed 拒绝上传")
+	}
+}

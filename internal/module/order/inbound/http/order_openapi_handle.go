@@ -36,7 +36,7 @@ func (h *orderOpenAPIHandle) ListOrders(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -244,7 +244,7 @@ func (h *orderOpenAPIHandle) ListAftersales(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}

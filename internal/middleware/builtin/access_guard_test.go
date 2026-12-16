@@ -17,6 +17,7 @@ import (
 	"go_wp/internal/builder/publish"
 	"go_wp/pkg/auth"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/web/sitehttps"
 )
 
 type guardTestEntry struct {
@@ -509,5 +510,27 @@ func TestAccessGuardCoversContentVariants(t *testing.T) {
 		if rec.Code == http.StatusOK || strings.Contains(rec.Body.String(), "SECRET-ABOUT") {
 			t.Errorf("%s 绕过了守卫（code=%d）—— 受限产物的任何访问变体都必须 403", path, rec.Code)
 		}
+	}
+}
+
+func TestWriteAccessCookie_RespectsSiteHTTPSEnabled(t *testing.T) {
+	if err := auth.Init(auth.Config{}); err != nil {
+		t.Fatalf("初始化会话密钥失败: %v", err)
+	}
+	sitehttps.Init(sitehttps.Config{Mode: "release"})
+	t.Cleanup(sitehttps.ResetForTest)
+
+	r := web.New(nil)
+	r.GET("/cookie", func(c *web.Ctx) {
+		if err := writeAccessCookie(c, accessPayload{F: "fp", T: time.Now().Unix()}); err != nil {
+			t.Fatalf("writeAccessCookie 失败: %v", err)
+		}
+		c.String(http.StatusOK, "ok")
+	})
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/cookie", nil))
+	setCookie := rec.Header().Get("Set-Cookie")
+	if !strings.Contains(setCookie, "HttpOnly") || !strings.Contains(setCookie, "Secure") || !strings.Contains(setCookie, "SameSite=Lax") {
+		t.Fatalf("访问守卫 Cookie 安全属性缺失: %q", setCookie)
 	}
 }

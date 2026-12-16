@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -18,8 +19,11 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
 	mediadto "go_wp/internal/module/media/dto"
+	"go_wp/pkg/httpclient"
 	i18n "go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/storage"
+	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/utils"
 )
 
@@ -53,15 +57,47 @@ func (s *Service) readMediaSheet(ctx context.Context, projectID string, attachme
 	if err != nil || att == nil || att.ID == 0 {
 		return "", nil, errors.New("sheet attachment not found")
 	}
-	url := strings.TrimSpace(att.URL)
-	if url == "" {
+	rawURL := strings.TrimSpace(att.URL)
+	if rawURL == "" {
 		return "", nil, errors.New("sheet attachment has no url")
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	// 本地存储附件优先通过磁盘契约直读，避免经过回环或外部 HTTP 请求造成 SSRF。
+	if key := upload.StorageKey(rawURL); key != "" && (att.StorageType == "" || strings.EqualFold(att.StorageType, "local")) {
+		disk, derr := storage.NewLocal(upload.LocalDir())
+		if derr != nil {
+			return "", nil, derr
+		}
+		defer func() { _ = disk.Close() }()
+		rc, gerr := disk.Get(ctx, key)
+		if gerr != nil {
+			return "", nil, errors.New("sheet attachment unreadable")
+		}
+		defer func() { _ = rc.Close() }()
+		body, rerr := io.ReadAll(io.LimitReader(rc, maxImportFileBytes+1))
+		if rerr != nil {
+			return "", nil, errors.New("sheet attachment unreadable")
+		}
+		if len(body) > maxImportFileBytes {
+			return "", nil, errors.New("sheet attachment too large")
+		}
+		return att.FileName, body, nil
+	}
+
+	parsed, err := url.Parse(rawURL)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" {
+		return "", nil, errors.New("sheet attachment url invalid")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, parsed.String(), nil)
 	if err != nil {
 		return "", nil, err
 	}
-	client := &http.Client{Timeout: 20 * time.Second}
+	client := &http.Client{
+		Timeout:   20 * time.Second,
+		Transport: httpclient.NewSafeTransport(false, 20*time.Second),
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", nil, err

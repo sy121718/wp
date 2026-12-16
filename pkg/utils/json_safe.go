@@ -2,9 +2,16 @@ package utils
 
 import "strings"
 
-// JsonSafe 把已序列化 JSON 里的 `<` 转成合法的 JSON Unicode 转义 \u003c，
-// 阻止 `</script>` 提前闭合宿主脚本块与 `<!--` 触发 HTML 注释解析，
-// 同时保持结果是合法 JSON（标准 json.Unmarshal 可 100% 还原原值）。
+var jsonSafeReplacer = strings.NewReplacer(
+	"<", `\u003c`,
+	">", `\u003e`,
+	"&", `\u0026`,
+	"\u2028", `\u2028`,
+	"\u2029", `\u2029`,
+)
+
+// JsonSafe 把已序列化 JSON 里可能闭合 `<script>` 或破坏 JS 字面量的字符
+//（`<`、`>`、`&`、U+2028、U+2029）转成合法 Unicode 转义，同时保持标准 json.Unmarshal 可无损还原。
 func JsonSafe(s string) string {
-	return strings.ReplaceAll(s, "<", `\u003c`)
+	return jsonSafeReplacer.Replace(s)
 }

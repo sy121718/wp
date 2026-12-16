@@ -25,7 +25,7 @@ func (h *pageOpenAPIHandle) ListPages(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -43,7 +43,7 @@ func (h *pageOpenAPIHandle) GetPage(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, q.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &q.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -73,7 +73,7 @@ func (h *pageOpenAPIHandle) CreatePage(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -86,7 +86,24 @@ func (h *pageOpenAPIHandle) CreatePage(c *web.Ctx) {
 }
 
 func (h *pageOpenAPIHandle) execUpdatePage(ctx context.Context, id string, req *pagedto.OpenAPIPagePatchReq, dryRun bool) (any, error) {
-	if dryRun {
+	if req.ProjectID != "" {
+		current, err := h.svc.Detail(ctx, &pagedto.DetailReq{ProjectID: req.ProjectID, ID: id})
+		if err != nil {
+			return nil, err
+		}
+		if dryRun {
+			if current.DraftVersion != req.ExpectedVersion {
+				return nil, pageservice.ErrDraftVersionConflict
+			}
+			return response.DryRunResult{
+				DryRun:           true,
+				Summary:          fmt.Sprintf("Would update page %s at v%d", req.DraftPath, current.DraftVersion),
+				WouldAffectCount: 1,
+				DiffPreview:      map[string]any{"id": id, "draftPath": req.DraftPath, "expectedVersion": req.ExpectedVersion},
+				PreviewURL:       fmt.Sprintf("/admin/workbench?projectId=%s&pageId=%s", req.ProjectID, id),
+			}, nil
+		}
+	} else if dryRun {
 		current, err := h.svc.Detail(ctx, &pagedto.DetailReq{ProjectID: req.ProjectID, ID: id})
 		if err != nil {
 			return nil, err
@@ -113,7 +130,7 @@ func (h *pageOpenAPIHandle) UpdatePage(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -126,17 +143,19 @@ func (h *pageOpenAPIHandle) UpdatePage(c *web.Ctx) {
 }
 
 func (h *pageOpenAPIHandle) execDeletePage(ctx context.Context, projectID, id string, dryRun bool) (any, error) {
-	if dryRun {
+	if projectID != "" || dryRun {
 		current, err := h.svc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: id})
 		if err != nil {
 			return nil, err
 		}
-		return response.DryRunResult{
-			DryRun:           true,
-			Summary:          fmt.Sprintf("Would delete page %s (%s)", current.DraftPath, current.ID),
-			WouldAffectCount: 1,
-			DiffPreview:      map[string]any{"id": current.ID, "draftPath": current.DraftPath},
-		}, nil
+		if dryRun {
+			return response.DryRunResult{
+				DryRun:           true,
+				Summary:          fmt.Sprintf("Would delete page %s (%s)", current.DraftPath, current.ID),
+				WouldAffectCount: 1,
+				DiffPreview:      map[string]any{"id": current.ID, "draftPath": current.DraftPath},
+			}, nil
+		}
 	}
 	if err := h.svc.Delete(ctx, &pagedto.DeleteReq{ID: id}); err != nil {
 		return nil, err
@@ -150,7 +169,7 @@ func (h *pageOpenAPIHandle) DeletePage(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, q.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &q.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -163,6 +182,11 @@ func (h *pageOpenAPIHandle) DeletePage(c *web.Ctx) {
 }
 
 func (h *pageOpenAPIHandle) execBuildPage(ctx context.Context, id string, req *pagedto.OpenAPIPageBuildReq, dryRun bool) (any, error) {
+	if h.svc != nil && req.ProjectID != "" {
+		if _, err := h.svc.Detail(ctx, &pagedto.DetailReq{ProjectID: req.ProjectID, ID: id}); err != nil {
+			return nil, err
+		}
+	}
 	if dryRun {
 		return response.DryRunResult{
 			DryRun:           true,
@@ -181,7 +205,7 @@ func (h *pageOpenAPIHandle) BuildPage(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -194,6 +218,11 @@ func (h *pageOpenAPIHandle) BuildPage(c *web.Ctx) {
 }
 
 func (h *pageOpenAPIHandle) execPublishPage(ctx context.Context, id string, req *pagedto.OpenAPIPagePublishReq, dryRun bool) (any, error) {
+	if h.svc != nil && req.ProjectID != "" {
+		if _, err := h.svc.Detail(ctx, &pagedto.DetailReq{ProjectID: req.ProjectID, ID: id}); err != nil {
+			return nil, err
+		}
+	}
 	if dryRun {
 		return response.DryRunResult{
 			DryRun:           true,
@@ -212,7 +241,7 @@ func (h *pageOpenAPIHandle) PublishPage(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -225,6 +254,11 @@ func (h *pageOpenAPIHandle) PublishPage(c *web.Ctx) {
 }
 
 func (h *pageOpenAPIHandle) execRollbackPage(ctx context.Context, id string, req *pagedto.OpenAPIPageRollbackReq, dryRun bool) (any, error) {
+	if h.svc != nil && req.ProjectID != "" {
+		if _, err := h.svc.Detail(ctx, &pagedto.DetailReq{ProjectID: req.ProjectID, ID: id}); err != nil {
+			return nil, err
+		}
+	}
 	if dryRun {
 		return response.DryRunResult{
 			DryRun:           true,
@@ -242,7 +276,7 @@ func (h *pageOpenAPIHandle) RollbackPage(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -260,7 +294,7 @@ func (h *pageOpenAPIHandle) SEOPatrol(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -278,7 +312,7 @@ func (h *pageOpenAPIHandle) InsertNode(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -296,7 +330,7 @@ func (h *pageOpenAPIHandle) PatchNode(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -314,7 +348,7 @@ func (h *pageOpenAPIHandle) MoveNode(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
@@ -332,7 +366,7 @@ func (h *pageOpenAPIHandle) DeleteNode(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}

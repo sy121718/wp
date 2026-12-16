@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path"
 	"strconv"
 	"strings"
 	"sync"
@@ -238,7 +239,13 @@ func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, argu
 		return ToolRunResult{Text: "pending action service unavailable", Status: aienums.ToolCallStatusFailed}, nil
 	}
 
-	dryInfo := extractDryRunInfo(respBody, method, cleanPath)
+	dryInfo, isDryRunResp := extractDryRunInfo(respBody, method, cleanPath)
+	if !isDryRunResp {
+		return ToolRunResult{
+			Text:   "dryRun rejected: endpoint did not return a valid dryRun=true preview payload",
+			Status: aienums.ToolCallStatusFailed,
+		}, nil
+	}
 	queryBytes, _ := json.Marshal(queryMap)
 	dryRaw, _ := json.Marshal(dryInfo)
 	saved, serr := p.pending.CreatePending(ctx, PendingCreateInput{
@@ -310,15 +317,85 @@ func (p *OpenAPIToolProvider) dispatchInProcess(ctx context.Context, userID int6
 	return rec.Code, rec.Body.Bytes(), nil
 }
 
+// aiForbiddenOpenAPIPrefixes 定义 AI 助手不可调用的敏感域路径前缀（黑名单）。
+// 仅做纯路径前缀校验，不引入业务模块依赖，保持 AI 助手零业务耦合边界。
+var aiForbiddenOpenAPIPrefixes = []string{
+	"/api/v1/permissions",
+	"/api/v1/roles",
+	"/api/v1/tokens",
+	"/api/v1/access-tokens",
+	"/api/v1/sysconfig",
+	"/api/v1/system",
+	"/api/v1/settings",
+	"/api/v1/auth",
+	"/api/v1/admin",
+	"/api/v1/payments/settings",
+	"/api/v1/payments/channels",
+	"/api/v1/payments/keys",
+	"/api/v1/payments/secrets",
+	"/api/v1/secrets",
+}
+
 func sanitizeOpenAPIPath(raw string) (string, error) {
 	p := strings.TrimSpace(raw)
-	if !strings.HasPrefix(p, "/api/v1/") {
-		return "", fmt.Errorf("only /api/v1/ paths are allowed")
+	if p == "" {
+		return "", fmt.Errorf("path is required")
 	}
-	if strings.Contains(p, "://") || strings.Contains(p, "..") || strings.HasPrefix(p, "//") {
+	for i := 0; i < len(p); i++ {
+		if p[i] < 0x20 || p[i] == 0x7f {
+			return "", fmt.Errorf("invalid path")
+		}
+	}
+	if strings.ContainsAny(p, "\\#") || strings.Contains(p, "://") || strings.HasPrefix(p, "//") {
 		return "", fmt.Errorf("invalid path")
 	}
-	return p, nil
+	rawPathPart, rawQuery, hasQuery := strings.Cut(p, "?")
+	lowerRaw := strings.ToLower(rawPathPart)
+	if strings.Contains(lowerRaw, "%2e") || strings.Contains(lowerRaw, "%2f") ||
+		strings.Contains(lowerRaw, "%5c") || strings.Contains(lowerRaw, "%00") ||
+		strings.Contains(rawPathPart, "//") {
+		return "", fmt.Errorf("invalid encoded path sequence")
+	}
+
+	// 二次解编码检查，防止双重编码（如 %252e%252e / %252f）绕过路径校验。
+	cur := rawPathPart
+	for pass := 0; pass < 2; pass++ {
+		unescaped, err := url.PathUnescape(cur)
+		if err != nil {
+			return "", fmt.Errorf("invalid path encoding")
+		}
+		lowerDec := strings.ToLower(unescaped)
+		if strings.Contains(lowerDec, "%2e") || strings.Contains(lowerDec, "%2f") ||
+			strings.Contains(lowerDec, "%5c") || strings.ContainsAny(unescaped, "\\\x00") {
+			return "", fmt.Errorf("invalid path traversal")
+		}
+		for _, seg := range strings.Split(unescaped, "/") {
+			if seg == "." || seg == ".." {
+				return "", fmt.Errorf("path traversal is not allowed")
+			}
+		}
+		cur = unescaped
+	}
+
+	u, err := url.Parse(p)
+	if err != nil || u.Scheme != "" || u.Host != "" || u.User != nil || u.Opaque != "" || u.Fragment != "" {
+		return "", fmt.Errorf("invalid path")
+	}
+	cleanPath := path.Clean(u.Path)
+	if !strings.HasPrefix(cleanPath, "/api/v1/") || cleanPath == "/api/v1/" {
+		return "", fmt.Errorf("only /api/v1/ paths are allowed")
+	}
+
+	lowerClean := strings.ToLower(cleanPath)
+	for _, prefix := range aiForbiddenOpenAPIPrefixes {
+		if lowerClean == prefix || strings.HasPrefix(lowerClean, prefix+"/") {
+			return "", fmt.Errorf("restricted domain %s is forbidden for AI", prefix)
+		}
+	}
+	if hasQuery && rawQuery != "" {
+		return cleanPath + "?" + rawQuery, nil
+	}
+	return cleanPath, nil
 }
 
 func mergeQueryMap(rawPath string, q map[string]any, projectID string) map[string]any {
@@ -360,6 +437,7 @@ func buildURLWithQuery(path string, q map[string]any, forceDryRun bool) string {
 }
 
 type parsedDryRunInfo struct {
+	DryRun           bool     `json:"dryRun"`
 	Summary          string   `json:"summary"`
 	WouldAffectCount int      `json:"wouldAffectCount"`
 	Warnings         []string `json:"warnings,omitempty"`
@@ -367,19 +445,24 @@ type parsedDryRunInfo struct {
 	PreviewURL       string   `json:"previewUrl,omitempty"`
 }
 
-func extractDryRunInfo(raw []byte, method, path string) parsedDryRunInfo {
+func extractDryRunInfo(raw []byte, method, path string) (parsedDryRunInfo, bool) {
 	var envelope struct {
 		Data parsedDryRunInfo `json:"data"`
 	}
-	_ = json.Unmarshal(raw, &envelope)
+	if err := json.Unmarshal(raw, &envelope); err != nil {
+		return parsedDryRunInfo{}, false
+	}
 	info := envelope.Data
+	if !info.DryRun {
+		return parsedDryRunInfo{}, false
+	}
 	if strings.TrimSpace(info.Summary) == "" {
 		info.Summary = fmt.Sprintf("%s %s", method, path)
 	}
 	if info.WouldAffectCount <= 0 {
 		info.WouldAffectCount = 1
 	}
-	return info
+	return info, true
 }
 
 func nonNilMap(m map[string]any) map[string]any {

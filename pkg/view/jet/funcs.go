@@ -42,6 +42,7 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("queryURL", queryURL)
 	set.AddGlobal("pageBase", pageBase)
 	set.AddGlobal("safeURL", safeURL)
+	set.AddGlobal("jsonScript", jsonScriptGlobal())
 	set.AddGlobal("route", route)
 	set.AddGlobal("formatTime", formatTime)
 	set.AddGlobal("truncateWidth", truncateWidth)

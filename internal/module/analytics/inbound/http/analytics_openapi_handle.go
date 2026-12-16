@@ -2,7 +2,6 @@ package analyticshttp
 
 import (
 	"net/http"
-	"strings"
 
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
@@ -23,13 +22,9 @@ func (h *analyticsOpenAPIHandle) Summary(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if scope := mw.OpenAPIProjectScope(c); scope != "" {
-		if strings.TrimSpace(req.ProjectID) == "" {
-			req.ProjectID = scope
-		} else if !mw.OpenAPIProjectAllowed(c, req.ProjectID) {
-			response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-			return
-		}
+	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
+		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
+		return
 	}
 	res, err := h.svc.Summary(c.Request().Context(), req)
 	if err != nil {

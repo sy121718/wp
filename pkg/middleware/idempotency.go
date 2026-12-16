@@ -80,14 +80,22 @@ func HTTPIdempotencyMiddleware(store IdempotencyStore, required bool) web.Middle
 			c.Next()
 			return
 		}
-		// 预演请求（?dryRun=true，忽略大小写）不要求幂等键、不查不写台账，
-		// 避免预演结果污染后续真实写提交的幂等记录。
+		// 预演请求（?dryRun=true，忽略大小写）：只允许声明了 SupportsDryRun=true 的端点放行，
+		// 避免未实现 dryRun 语义的写端点把预演请求当成真实写入执行。
+		// 合法预演不要求幂等键、不查不写台账，避免污染后续真实写提交的幂等记录。
+		meta, hasMeta := web.APIMetaOf(c)
 		if isDryRunQuery(c) {
+			if !hasMeta || !meta.SupportsDryRun {
+				response.OpenAPIInvalidParams(c, "该端点不支持 dryRun 预演", []response.FieldDetail{
+					{Field: "dryRun", Code: "unsupported", Message: "endpoint does not support dryRun"},
+				})
+				c.Abort()
+				return
+			}
 			c.Next()
 			return
 		}
 		key := strings.TrimSpace(c.GetHeader(IdempotencyKeyHeader))
-		meta, _ := web.APIMetaOf(c)
 		requireKey := required || meta.RequiresIdem
 		if key == "" {
 			if requireKey {

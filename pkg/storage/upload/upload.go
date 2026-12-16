@@ -1,7 +1,6 @@
 package upload
 
 import (
-	"sort"
 	"bytes"
 	"context"
 	"errors"
@@ -11,6 +10,7 @@ import (
 	"net/url"
 	"path"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 
@@ -21,6 +21,36 @@ const localProviderDefaultDir = "public/storage"
 
 type Config = uploadprovider.Config
 
+// 内置安全白名单：当配置未显式指定允许列表时兜底使用，避免空配置退化为任意文件放行（fail-closed）。
+var (
+	builtinAllowedExtensions = []string{
+		".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif",
+		".pdf", ".txt", ".csv", ".xlsx", ".woff2",
+	}
+	builtinAllowedMIMETypes = []string{
+		"image/jpeg", "image/png", "image/gif", "image/webp", "image/avif",
+		"application/pdf", "text/plain", "text/csv",
+		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+		"font/woff2",
+	}
+)
+
+func defaultValidationRules() validationRules {
+	exts := make(map[string]struct{}, len(builtinAllowedExtensions))
+	for _, e := range builtinAllowedExtensions {
+		exts[e] = struct{}{}
+	}
+	mimes := make(map[string]struct{}, len(builtinAllowedMIMETypes))
+	for _, m := range builtinAllowedMIMETypes {
+		mimes[m] = struct{}{}
+	}
+	return validationRules{
+		maxSize:           10 * 1024 * 1024,
+		allowedExtensions: exts,
+		allowedMIMETypes:  mimes,
+	}
+}
+
 var (
 	stateMu         sync.RWMutex
 	runtimeMu       sync.RWMutex
@@ -28,11 +58,7 @@ var (
 	configSource    *Config
 	defaultProvider = "local"
 	providers       = map[string]*providerEntry{}
-	uploadRules     = validationRules{
-		maxSize:           10 * 1024 * 1024,
-		allowedExtensions: map[string]struct{}{},
-		allowedMIMETypes:  map[string]struct{}{},
-	}
+	uploadRules     = defaultValidationRules()
 
 	mediaBaseURL string
 )
@@ -178,8 +204,7 @@ func DefaultMaxSize() int64 {
 	return uploadRules.maxSize
 }
 
-// DefaultAllowedExtensions 交配置允许的扩展名（含前导点、去重、升序）。
-// 空切片表示未配置白名单，即不按扩展名限制。
+// DefaultAllowedExtensions 交当前生效的允许扩展名列表（含前导点、去重、升序）。
 func DefaultAllowedExtensions() []string {
 	stateMu.RLock()
 	raw := make([]string, 0, len(uploadRules.allowedExtensions))
@@ -452,8 +477,9 @@ func normalizeProvider(name string) string {
 }
 
 func parseValidationRules(cfg Config) (validationRules, error) {
+	defaults := defaultValidationRules()
 	rules := validationRules{
-		maxSize:           10 * 1024 * 1024,
+		maxSize:           defaults.maxSize,
 		allowedExtensions: map[string]struct{}{},
 		allowedMIMETypes:  map[string]struct{}{},
 	}
@@ -476,6 +502,9 @@ func parseValidationRules(cfg Config) (validationRules, error) {
 		}
 		rules.allowedExtensions[normalized] = struct{}{}
 	}
+	if len(rules.allowedExtensions) == 0 {
+		rules.allowedExtensions = defaults.allowedExtensions
+	}
 
 	for _, mimeType := range cfg.AllowedMIMETypes {
 		normalized := strings.ToLower(strings.TrimSpace(mimeType))
@@ -484,29 +513,32 @@ func parseValidationRules(cfg Config) (validationRules, error) {
 		}
 		rules.allowedMIMETypes[normalized] = struct{}{}
 	}
+	if len(rules.allowedMIMETypes) == 0 {
+		rules.allowedMIMETypes = defaults.allowedMIMETypes
+	}
 
 	return rules, nil
 }
 
 func validateFile(file File, head []byte) error {
-
 	if file.Size > 0 && uploadRules.maxSize > 0 && file.Size > uploadRules.maxSize {
 		return fmt.Errorf("上传文件大小超限: max=%d current=%d", uploadRules.maxSize, file.Size)
 	}
 
-	if len(uploadRules.allowedExtensions) > 0 {
-		ext := strings.ToLower(filepath.Ext(strings.TrimSpace(file.Filename)))
-		if _, ok := uploadRules.allowedExtensions[ext]; !ok {
-			return fmt.Errorf("上传扩展名不允许: %s", ext)
-		}
+	// fail-closed：扩展名与 MIME 白名单任意一项为空时一律拒绝上传。
+	if len(uploadRules.allowedExtensions) == 0 || len(uploadRules.allowedMIMETypes) == 0 {
+		return fmt.Errorf("上传白名单未配置，拒绝上传")
 	}
 
-	if len(uploadRules.allowedMIMETypes) > 0 {
-		if mime := effectiveMIME(file, head); mime == "" {
-			return fmt.Errorf("上传 MIME 类型无法判定: %s", file.ContentType)
-		} else if _, ok := uploadRules.allowedMIMETypes[mime]; !ok {
-			return fmt.Errorf("上传 MIME 类型不允许: 声明=%s 实际=%s", file.ContentType, mime)
-		}
+	ext := strings.ToLower(filepath.Ext(strings.TrimSpace(file.Filename)))
+	if _, ok := uploadRules.allowedExtensions[ext]; !ok {
+		return fmt.Errorf("上传扩展名不允许: %s", ext)
+	}
+
+	if mime := effectiveMIME(file, head); mime == "" {
+		return fmt.Errorf("上传 MIME 类型无法判定: %s", file.ContentType)
+	} else if _, ok := uploadRules.allowedMIMETypes[mime]; !ok {
+		return fmt.Errorf("上传 MIME 类型不允许: 声明=%s 实际=%s", file.ContentType, mime)
 	}
 
 	return nil

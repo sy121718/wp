@@ -41,8 +41,8 @@
     {{end}}{{end}}
     <section class="card card-body">
         {* 完整 ThemeSettings JSON 供前端按点分键回显（11 色 + typography + button + surface + motion）。
-           用了 unsafe 输出真实 JSON 到 application/json 脚本块；服务端已由 ParseThemeSettings 校验过值安全。 *}
-        <script type="application/json" id="theme-settings-json">{{ .ThemeSettings | unsafe }}</script>
+           用 jsonScript 转义 < / > / & / U+2028 / U+2029，防止 script 块注入。 *}
+        <script type="application/json" id="theme-settings-json">{{ .ThemeSettings | jsonScript }}</script>
         {* action 上带 ?id=<主题>：保存成功 / 部分成功的回跳地址由 shell.BackPath 从本次请求的
            query 读回（服务端自己拼，不读隐藏域里的整串 URL）。 *}
         <form data-write method="post" hx-post="/admin/themes/settings/save?id={{.ThemeID}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" class="theme-form form-stack" id="theme-settings-form" data-project-id="{{.ProjectID}}">

@@ -66,7 +66,7 @@ func (h *projectOpenAPIHandle) ActiveTheme(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
-	if !mw.OpenAPIProjectAllowed(c, query.ProjectID) {
+	if !mw.OpenAPIApplyProject(c, &query.ProjectID) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}

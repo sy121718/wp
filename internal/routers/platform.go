@@ -7,6 +7,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"path"
 	"strings"
 
 	"go_wp/config"
@@ -80,10 +81,7 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 	).StaticFS("/", staticFS)
 
 	storage := router.Group("/storage",
-		func(c *web.Ctx) {
-			c.SetHeader("X-Content-Type-Options", "nosniff")
-			c.Next()
-		},
+		storageSecurityHeadersMiddleware(),
 		builtin.StorageCacheMiddleware(),
 	)
 	storage.StaticFS("/", builtin.NoDirListFS("public/storage"))
@@ -150,6 +148,27 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 	}
 
 	return true
+}
+
+// safeInlineStorageExts 仅放行静态图像、音视频与字体以 inline 方式预览；
+// 其余文档/表格/未知文件（含 .pdf/.csv/.xlsx/.txt）一律强制 attachment，降低主动内容同源风险。
+var safeInlineStorageExts = map[string]bool{
+	".jpg": true, ".jpeg": true, ".png": true, ".gif": true, ".webp": true, ".avif": true, ".ico": true,
+	".mp4": true, ".webm": true, ".ogg": true, ".mp3": true, ".wav": true, ".vtt": true,
+	".woff": true, ".woff2": true, ".ttf": true, ".otf": true,
+}
+
+func storageSecurityHeadersMiddleware() web.Middleware {
+	return func(c *web.Ctx) {
+		c.SetHeader("X-Content-Type-Options", "nosniff")
+		ext := strings.ToLower(path.Ext(c.Request().URL.Path))
+		if safeInlineStorageExts[ext] {
+			c.SetHeader("Content-Disposition", "inline")
+		} else {
+			c.SetHeader("Content-Disposition", "attachment")
+		}
+		c.Next()
+	}
 }
 
 var crossOriginBypassPatterns = []string{
