@@ -1,0 +1,276 @@
+package aiservice
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+
+	aidto "go_wp/internal/module/ai/dto"
+	aimodel "go_wp/internal/module/ai/model"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
+	"go_wp/pkg/logger"
+)
+
+const defaultPendingActionTTL = 15 * time.Minute
+
+// ActingAsIssuer 签发会话级短期代调 Open API 令牌。
+type ActingAsIssuer interface {
+	IssueActingAs(ctx context.Context, userID int64, projectID string, sessionID int64) (string, *TokenIdentity, error)
+}
+
+// PendingCreateInput 描述一次待人工确认写动作的持久化入参。
+type PendingCreateInput struct {
+	SessionID     int64
+	UserID        int64
+	Method        string
+	Path          string
+	QueryJSON     []byte
+	BodyJSON      []byte
+	DryRunSummary []byte
+	TTL           time.Duration
+}
+
+// PendingActionService 管理 AI 预演写动作的入库、确认执行与取消。
+type PendingActionService struct {
+	model  *aimodel.PendingActionModel
+	tokens ActingAsIssuer
+
+	mu     sync.RWMutex
+	router http.Handler
+}
+
+func NewPendingActionService(db *gorm.DB, tokens ActingAsIssuer) *PendingActionService {
+	var m *aimodel.PendingActionModel
+	if db != nil {
+		m = aimodel.NewPendingActionModel(db)
+	}
+	return &PendingActionService{model: m, tokens: tokens}
+}
+
+func (s *PendingActionService) SetRouter(h http.Handler) {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	s.router = h
+	s.mu.Unlock()
+}
+
+func (s *PendingActionService) getRouter() http.Handler {
+	if s == nil {
+		return nil
+	}
+	s.mu.RLock()
+	h := s.router
+	s.mu.RUnlock()
+	return h
+}
+
+func (s *PendingActionService) CreatePending(ctx context.Context, in PendingCreateInput) (*aimodel.AIPendingActionEntity, error) {
+	if s == nil || s.model == nil {
+		return nil, facing.WithStatus(errors.New("pending action store unavailable"), http.StatusServiceUnavailable)
+	}
+	if in.UserID <= 0 || strings.TrimSpace(in.Method) == "" || !strings.HasPrefix(in.Path, "/api/v1/") {
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+	}
+	ttl := in.TTL
+	if ttl <= 0 {
+		ttl = defaultPendingActionTTL
+	}
+	expires := time.Now().UTC().Add(ttl)
+	qStr := normalizeJSONObjectText(in.QueryJSON)
+	bStr := normalizeJSONObjectText(in.BodyJSON)
+	var summaryPtr *string
+	if len(in.DryRunSummary) > 0 {
+		trimmed := strings.TrimSpace(string(in.DryRunSummary))
+		if trimmed != "" {
+			summaryPtr = &trimmed
+		}
+	}
+	row := &aimodel.AIPendingActionEntity{
+		ActionUID:      uuid.NewString(),
+		SessionID:      in.SessionID,
+		UserID:         in.UserID,
+		Method:         strings.ToUpper(strings.TrimSpace(in.Method)),
+		Path:           strings.TrimSpace(in.Path),
+		QueryJSON:      qStr,
+		BodyJSON:       bStr,
+		DryRunSummary:  summaryPtr,
+		IdempotencyKey: "ai-" + uuid.NewString(),
+		Status:         "pending",
+		ExpiresAt:      &expires,
+	}
+	if err := s.model.Create(ctx, row); err != nil {
+		return nil, err
+	}
+	return row, nil
+}
+
+// Confirm 校验归属与状态并原子抢占后，经进程内路由以本人身份 + Idempotency-Key 执行原写请求。
+func (s *PendingActionService) Confirm(ctx context.Context, userID int64, actionUID string) (*aidto.PendingActionConfirmResp, error) {
+	if s == nil || s.model == nil {
+		return nil, facing.WithStatus(errors.New("pending action store unavailable"), http.StatusServiceUnavailable)
+	}
+	actionUID = strings.TrimSpace(actionUID)
+	if actionUID == "" {
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+	}
+	row, err := s.model.GetByUID(ctx, actionUID)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, facing.WithStatus(facing.New(enums.ErrNotFound), http.StatusNotFound)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if row.UserID != userID {
+		return nil, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+	}
+	now := time.Now().UTC()
+	if row.ExpiresAt != nil && !row.ExpiresAt.After(now) {
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusGone)
+	}
+	if row.Status != "pending" {
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusConflict)
+	}
+	router := s.getRouter()
+	if router == nil || s.tokens == nil {
+		return nil, facing.WithStatus(errors.New("openapi runtime not linked"), http.StatusServiceUnavailable)
+	}
+	claimed, err := s.model.ClaimExecuting(ctx, actionUID, userID, now)
+	if err != nil {
+		return nil, err
+	}
+	if claimed == 0 {
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusConflict)
+	}
+
+	projScope := extractProjectScopeFromAction(row)
+	tokenPlain, _, err := s.tokens.IssueActingAs(ctx, userID, projScope, row.SessionID)
+	if err != nil {
+		_ = s.model.MarkFinished(ctx, actionUID, "failed", jsonErrorString("token_issue_failed"), time.Now().UTC())
+		return nil, err
+	}
+
+	targetURL := buildTargetURLWithoutDryRun(row.Path, row.QueryJSON)
+	bodyBytes := []byte(strings.TrimSpace(row.BodyJSON))
+	if len(bodyBytes) == 0 {
+		bodyBytes = []byte("{}")
+	}
+	httpReq, err := http.NewRequestWithContext(ctx, row.Method, targetURL, bytes.NewReader(bodyBytes))
+	if err != nil {
+		_ = s.model.MarkFinished(ctx, actionUID, "failed", jsonErrorString("invalid_request"), time.Now().UTC())
+		return nil, err
+	}
+	httpReq.Header.Set("Authorization", "Bearer "+tokenPlain)
+	httpReq.Header.Set("Idempotency-Key", row.IdempotencyKey)
+	httpReq.Header.Set("Content-Type", "application/json")
+
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httpReq)
+
+	rawResp := normalizeJSONObjectText(rec.Body.Bytes())
+	finalStatus := "executed"
+	if rec.Code < 200 || rec.Code >= 300 {
+		finalStatus = "failed"
+	}
+	if merr := s.model.MarkFinished(ctx, actionUID, finalStatus, &rawResp, time.Now().UTC()); merr != nil {
+		logger.SceneCtx("ai", ctx).With("action_uid", actionUID).Error(merr, "记录 AI 待确认动作结果失败")
+	}
+	return &aidto.PendingActionConfirmResp{
+		ActionID:   actionUID,
+		Status:     finalStatus,
+		StatusCode: rec.Code,
+		Result:     json.RawMessage(rawResp),
+	}, nil
+}
+
+// Cancel 校验归属并取消一条尚处于 pending 的待确认动作。
+func (s *PendingActionService) Cancel(ctx context.Context, userID int64, actionUID string) (*aidto.PendingActionConfirmResp, error) {
+	if s == nil || s.model == nil {
+		return nil, facing.WithStatus(errors.New("pending action store unavailable"), http.StatusServiceUnavailable)
+	}
+	actionUID = strings.TrimSpace(actionUID)
+	if actionUID == "" {
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+	}
+	row, err := s.model.GetByUID(ctx, actionUID)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, facing.WithStatus(facing.New(enums.ErrNotFound), http.StatusNotFound)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if row.UserID != userID {
+		return nil, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+	}
+	if row.Status != "pending" {
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusConflict)
+	}
+	affected, err := s.model.CancelPending(ctx, actionUID, userID, time.Now().UTC())
+	if err != nil {
+		return nil, err
+	}
+	if affected == 0 {
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusConflict)
+	}
+	return &aidto.PendingActionConfirmResp{ActionID: actionUID, Status: "cancelled"}, nil
+}
+
+func normalizeJSONObjectText(raw []byte) string {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || !json.Valid([]byte(trimmed)) {
+		return "{}"
+	}
+	return trimmed
+}
+
+func jsonErrorString(code string) *string {
+	b, _ := json.Marshal(map[string]string{"error": code})
+	s := string(b)
+	return &s
+}
+
+func extractProjectScopeFromAction(row *aimodel.AIPendingActionEntity) string {
+	if row == nil {
+		return ""
+	}
+	for _, raw := range []string{row.QueryJSON, row.BodyJSON} {
+		var m map[string]any
+		if json.Unmarshal([]byte(raw), &m) == nil {
+			if p, ok := m["projectId"].(string); ok && strings.TrimSpace(p) != "" {
+				return strings.TrimSpace(p)
+			}
+		}
+	}
+	return ""
+}
+
+func buildTargetURLWithoutDryRun(path, queryJSON string) string {
+	vals := url.Values{}
+	if strings.TrimSpace(queryJSON) != "" {
+		var qm map[string]any
+		if json.Unmarshal([]byte(queryJSON), &qm) == nil {
+			for k, v := range qm {
+				if strings.EqualFold(k, "dryRun") {
+					continue
+				}
+				vals.Set(k, stringifyScalar(v))
+			}
+		}
+	}
+	if enc := vals.Encode(); enc != "" {
+		return path + "?" + enc
+	}
+	return path
+}

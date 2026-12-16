@@ -141,7 +141,12 @@ func (h *Handle) streamFabAnswer(c *web.Ctx, ask *fabAsk, providerKey, model str
 		ImageLabels: ask.labels,
 		UserID:      userID(c),
 	}, func(ev aiservice.StreamEvent) {
-		flush(aidto.FabStreamChunk{Kind: ev.Kind, Text: ev.Text})
+		flush(aidto.FabStreamChunk{
+			Kind:          ev.Kind,
+			Text:          ev.Text,
+			ActionConfirm: ev.ActionConfirm,
+			Preview:       ev.Preview,
+		})
 	})
 	if err != nil {
 		flush(aidto.FabStreamChunk{Kind: "error", Text: fabMsgText(c, aienums.MsgFabFailed)})

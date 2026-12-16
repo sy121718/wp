@@ -25,10 +25,12 @@ type AIDeps struct {
 
 // AIModule 是 ai 模块的装配结果；工具幂等存储供其他模块共享。
 type AIModule struct {
-	Service  *aiservice.Service
-	Sessions *aiservice.SessionService
-	Tokens   *aiservice.AccessTokenService
-	Recorder *aiservice.ToolCallRecorder
+	Service        *aiservice.Service
+	Sessions       *aiservice.SessionService
+	Tokens         *aiservice.AccessTokenService
+	Recorder       *aiservice.ToolCallRecorder
+	PendingActions *aiservice.PendingActionService
+	OpenAPITools   *aiservice.OpenAPIToolProvider
 
 	// OpenAPIIdem 是 /api/v1 写请求的幂等台账（表 api_idempotency 归本模块）。
 	OpenAPIIdem *aiservice.OpenAPIIdempotencyStore
@@ -42,30 +44,42 @@ func NewAIModule(d AIDeps) *AIModule {
 	calls := aiservice.NewCallLogPort(db)
 	ai := aiservice.NewService(db, d.Secret, calls)
 	toolCalls := aiservice.NewToolCallLogPort(db)
-	sessions := aiservice.NewSessionService(db, ai, nil, calls, toolCalls, toolCalls)
-	sessions.Link(aiservice.SessionLinkDeps{Admins: d.Admins})
 	tokens := aiservice.NewAccessTokenService(db, NewScopeValidator(d.PermDirectory), d.AdminStates)
+	pending := aiservice.NewPendingActionService(db, tokens)
+	tools := aiservice.NewOpenAPIToolProvider(tokens, pending)
+	sessions := aiservice.NewSessionService(db, ai, tools, calls, toolCalls, toolCalls)
+	sessions.Link(aiservice.SessionLinkDeps{Admins: d.Admins})
 	recorder := aiservice.NewToolCallRecorder(toolCalls)
 	return &AIModule{
 		Service: ai, Sessions: sessions, Tokens: tokens, Recorder: recorder,
-		OpenAPIIdem: aiservice.NewOpenAPIIdempotencyStore(db),
-		deps:        d,
+		PendingActions: pending,
+		OpenAPITools:   tools,
+		OpenAPIIdem:    aiservice.NewOpenAPIIdempotencyStore(db),
+		deps:           d,
 	}
 }
 
-// Setup 挂载 AI 的后台 API、页面与 MCP 根入口。
+// LinkOpenAPIRuntime 晚接完整 HTTP 路由器到 AI 三元工具运行时（在所有模块 Setup 之后调用）。
+func (m *AIModule) LinkOpenAPIRuntime(h http.Handler) {
+	if m == nil || m.OpenAPITools == nil {
+		return
+	}
+	m.OpenAPITools.SetRouter(h)
+}
+
+// Setup 挂载 AI 的后台 API、页面与待确认动作入口。
 func (m *AIModule) Setup() {
 	if m == nil || m.deps.Platform == nil {
 		return
 	}
-	setupAIRoutes(m.deps.Platform, m.Service, m.Sessions, m.Tokens,
+	setupAIRoutes(m.deps.Platform, m.Service, m.Sessions, m.Tokens, m.PendingActions,
 		m.deps.Settings, m.deps.PermDirectory, m.Recorder)
 }
 
 // setupAIRoutes 只建 Handle 并注册路由：服务、令牌与权限目录都由启动层传入。
 func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *aiservice.SessionService,
-	tokenSvc *aiservice.AccessTokenService, cfg sysconfigcontract.Service,
-	dir admincontract.AuthzContextService, recorder *aiservice.ToolCallRecorder) {
+	tokenSvc *aiservice.AccessTokenService, pendingSvc *aiservice.PendingActionService,
+	cfg sysconfigcontract.Service, dir admincontract.AuthzContextService, recorder *aiservice.ToolCallRecorder) {
 	if p == nil || p.API == nil {
 		return
 	}
@@ -120,13 +134,13 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	auditHandle := NewToolCallAuditHandle(sessionSvc)
 	g.GET("/toolcall/list", auditHandle.List)
 
-	setupAIPages(p.AdminPages, svc, sessionSvc, tokenSvc, cfg, dir)
+	setupAIPages(p.AdminPages, svc, sessionSvc, tokenSvc, pendingSvc, cfg, dir)
 }
 
 // setupAIPages 挂载 AI 的后台页面与页面级字节流端点。
 func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	sessionSvc *aiservice.SessionService, tokenSvc *aiservice.AccessTokenService,
-	aiConfig sysconfigcontract.Service, dir admincontract.AuthzContextService) {
+	pendingSvc *aiservice.PendingActionService, aiConfig sysconfigcontract.Service, dir admincontract.AuthzContextService) {
 	if adminPages == nil {
 		return
 	}
@@ -167,4 +181,11 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	adminPages.POST("/ai/ask/stream", mw.CasbinMiddlewareForPath("/api/ai/chat"), mw.NoWriteTimeout, h.FabAskStream).Name("admin.ai.aiAskStream")
 
 	adminPages.GET("/ai/fab/history", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), h.FabHistory).Name("admin.ai.aiFabHistory")
+
+	if pendingSvc != nil {
+		ah := &aiActionHandle{pending: pendingSvc}
+		actions := adminPages.Group("").JSON()
+		actions.POST("/ai/actions/{actionId}/confirm", mw.CasbinMiddlewareForPath("/api/ai/chat"), ah.ConfirmAction).Name("admin.ai.actionConfirm")
+		actions.POST("/ai/actions/{actionId}/cancel", mw.CasbinMiddlewareForPath("/api/ai/chat"), ah.CancelAction).Name("admin.ai.actionCancel")
+	}
 }

@@ -1,0 +1,407 @@
+package aiservice
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync"
+
+	aidto "go_wp/internal/module/ai/dto"
+	aienums "go_wp/internal/module/ai/enums"
+	aiprompt "go_wp/internal/module/ai/prompt"
+)
+
+type toolSessionIDKey struct{}
+
+// WithToolSessionID 将当前会话 ID 注入上下文，供三元工具签发会话级代调令牌与落盘待确认记录。
+func WithToolSessionID(ctx context.Context, sessionID int64) context.Context {
+	return context.WithValue(ctx, toolSessionIDKey{}, sessionID)
+}
+
+func toolSessionIDFromContext(ctx context.Context) int64 {
+	if ctx == nil {
+		return 0
+	}
+	id, _ := ctx.Value(toolSessionIDKey{}).(int64)
+	return id
+}
+
+// OpenAPIToolProvider 是 AI 助手的三元工具运行时（discover_capabilities / call_api / get_domain_guide）。
+type OpenAPIToolProvider struct {
+	tokens  ActingAsIssuer
+	pending *PendingActionService
+
+	mu     sync.RWMutex
+	router http.Handler
+}
+
+func NewOpenAPIToolProvider(tokens ActingAsIssuer, pending *PendingActionService) *OpenAPIToolProvider {
+	return &OpenAPIToolProvider{tokens: tokens, pending: pending}
+}
+
+func (p *OpenAPIToolProvider) SetRouter(h http.Handler) {
+	if p == nil {
+		return
+	}
+	p.mu.Lock()
+	p.router = h
+	p.mu.Unlock()
+	if p.pending != nil {
+		p.pending.SetRouter(h)
+	}
+}
+
+func (p *OpenAPIToolProvider) getRouter() http.Handler {
+	if p == nil {
+		return nil
+	}
+	p.mu.RLock()
+	h := p.router
+	p.mu.RUnlock()
+	return h
+}
+
+func mustRawJSON(v any) json.RawMessage {
+	b, _ := json.Marshal(v)
+	return json.RawMessage(b)
+}
+
+// Specs 只向模型暴露 3 个精简元工具，避免几十条业务工具定义污染上下文窗口。
+func (p *OpenAPIToolProvider) Specs() []aidto.ToolSpec {
+	return []aidto.ToolSpec{
+		{
+			Name:        "discover_capabilities",
+			Description: "Discover available Open API v1 domains (when domain is omitted) or detailed route schemas & parameters for a specific domain.",
+			Parameters: mustRawJSON(map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"domain": map[string]any{"type": "string", "description": "Optional domain name, e.g. projects, pages, products, orders, content, media, blocks, navigation, analytics, seo"},
+				},
+			}),
+		},
+		{
+			Name:        "call_api",
+			Description: "Call a platform /api/v1/* endpoint on behalf of the current admin user. GET executes immediately. POST/PATCH/PUT/DELETE strictly run a ?dryRun=true preview and create a human-confirmation card instead of writing immediately.",
+			Parameters: mustRawJSON(map[string]any{
+				"type":     "object",
+				"required": []string{"method", "path"},
+				"properties": map[string]any{
+					"method":    map[string]any{"type": "string", "enum": []string{"GET", "POST", "PATCH", "PUT", "DELETE"}},
+					"path":      map[string]any{"type": "string", "description": "Relative Open API path starting with /api/v1/"},
+					"projectId": map[string]any{"type": "string", "description": "Optional project UUID scope"},
+					"query":     map[string]any{"type": "object", "description": "Optional query parameters"},
+					"body":      map[string]any{"type": "object", "description": "Optional JSON request body"},
+				},
+			}),
+		},
+		{
+			Name:        "get_domain_guide",
+			Description: "Read concise operational guide for complex domains such as builder_nodes, theme_tokens, sales, customers, traffic.",
+			Parameters: mustRawJSON(map[string]any{
+				"type":     "object",
+				"required": []string{"topic"},
+				"properties": map[string]any{
+					"topic": map[string]any{"type": "string"},
+				},
+			}),
+		},
+	}
+}
+
+func (p *OpenAPIToolProvider) Run(ctx context.Context, userID int64, name, arguments string) (ToolRunResult, error) {
+	switch strings.TrimSpace(name) {
+	case "discover_capabilities":
+		return p.runDiscover(ctx, userID, arguments)
+	case "call_api":
+		return p.runCallAPI(ctx, userID, arguments)
+	case "get_domain_guide":
+		return p.runGuide(arguments)
+	default:
+		return ToolRunResult{
+			Text:   fmt.Sprintf("unknown tool: %s", name),
+			Status: aienums.ToolCallStatusFailed,
+		}, nil
+	}
+}
+
+func (p *OpenAPIToolProvider) runGuide(arguments string) (ToolRunResult, error) {
+	var args struct {
+		Topic  string `json:"topic"`
+		Domain string `json:"domain"`
+	}
+	if strings.TrimSpace(arguments) != "" {
+		_ = json.Unmarshal([]byte(arguments), &args)
+	}
+	topic := strings.TrimSpace(args.Topic)
+	if topic == "" {
+		topic = strings.TrimSpace(args.Domain)
+	}
+	if text, ok := aiprompt.Manual(topic); ok {
+		return ToolRunResult{Text: text, Status: aienums.ToolCallStatusOK}, nil
+	}
+	return ToolRunResult{
+		Text:   "Guide topic not found. Available topics:\n" + aiprompt.ManualCatalog(),
+		Status: aienums.ToolCallStatusOK,
+	}, nil
+}
+
+func (p *OpenAPIToolProvider) runDiscover(ctx context.Context, userID int64, arguments string) (ToolRunResult, error) {
+	var args struct {
+		Domain string `json:"domain"`
+	}
+	if strings.TrimSpace(arguments) != "" {
+		_ = json.Unmarshal([]byte(arguments), &args)
+	}
+	domain := strings.TrimSpace(args.Domain)
+	path := "/api/v1/capabilities.json"
+	if domain != "" {
+		if strings.ContainsAny(domain, "/\\.") {
+			return ToolRunResult{Text: "invalid domain name", Status: aienums.ToolCallStatusArgsError}, nil
+		}
+		path = "/api/v1/openapi/" + url.PathEscape(domain) + ".json"
+	}
+	code, body, err := p.dispatchInProcess(ctx, userID, "", http.MethodGet, path, nil)
+	if err != nil {
+		return ToolRunResult{Text: err.Error(), Status: aienums.ToolCallStatusFailed}, nil
+	}
+	status := aienums.ToolCallStatusOK
+	if code == http.StatusForbidden {
+		status = aienums.ToolCallStatusForbidden
+	} else if code >= 400 {
+		status = aienums.ToolCallStatusFailed
+	}
+	return ToolRunResult{Text: string(body), Status: status}, nil
+}
+
+type callAPIArgs struct {
+	Method    string         `json:"method"`
+	Path      string         `json:"path"`
+	ProjectID string         `json:"projectId"`
+	Query     map[string]any `json:"query"`
+	Body      map[string]any `json:"body"`
+}
+
+func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, arguments string) (ToolRunResult, error) {
+	var args callAPIArgs
+	if err := json.Unmarshal([]byte(arguments), &args); err != nil {
+		return ToolRunResult{Text: "invalid call_api JSON arguments: " + err.Error(), Status: aienums.ToolCallStatusArgsError}, nil
+	}
+	method := strings.ToUpper(strings.TrimSpace(args.Method))
+	rawPath, err := sanitizeOpenAPIPath(args.Path)
+	if err != nil {
+		return ToolRunResult{Text: err.Error(), Status: aienums.ToolCallStatusArgsError}, nil
+	}
+	queryMap := mergeQueryMap(rawPath, args.Query, args.ProjectID)
+	cleanPath, _, _ := strings.Cut(rawPath, "?")
+
+	if method == http.MethodGet {
+		reqURL := buildURLWithQuery(cleanPath, queryMap, false)
+		code, body, derr := p.dispatchInProcess(ctx, userID, args.ProjectID, http.MethodGet, reqURL, nil)
+		if derr != nil {
+			return ToolRunResult{Text: derr.Error(), Status: aienums.ToolCallStatusFailed}, nil
+		}
+		if code == http.StatusForbidden {
+			return ToolRunResult{Text: fmt.Sprintf("HTTP %d: %s", code, string(body)), Status: aienums.ToolCallStatusForbidden}, nil
+		}
+		if code >= 400 {
+			return ToolRunResult{Text: fmt.Sprintf("HTTP %d: %s", code, string(body)), Status: aienums.ToolCallStatusFailed}, nil
+		}
+		return ToolRunResult{Text: string(body), Status: aienums.ToolCallStatusOK}, nil
+	}
+
+	switch method {
+	case http.MethodPost, http.MethodPatch, http.MethodPut, http.MethodDelete:
+	default:
+		return ToolRunResult{Text: "unsupported HTTP method: " + method, Status: aienums.ToolCallStatusArgsError}, nil
+	}
+
+	// Write interception: NEVER commit without confirmation — always run dryRun=true first.
+	dryURL := buildURLWithQuery(cleanPath, queryMap, true)
+	bodyBytes, _ := json.Marshal(nonNilMap(args.Body))
+	code, respBody, derr := p.dispatchInProcess(ctx, userID, args.ProjectID, method, dryURL, bodyBytes)
+	if derr != nil {
+		return ToolRunResult{Text: derr.Error(), Status: aienums.ToolCallStatusFailed}, nil
+	}
+	if code == http.StatusForbidden {
+		return ToolRunResult{Text: fmt.Sprintf("dryRun forbidden (HTTP %d): %s", code, string(respBody)), Status: aienums.ToolCallStatusForbidden}, nil
+	}
+	if code < 200 || code >= 300 {
+		return ToolRunResult{Text: fmt.Sprintf("dryRun validation failed (HTTP %d): %s", code, string(respBody)), Status: aienums.ToolCallStatusFailed}, nil
+	}
+	if p.pending == nil {
+		return ToolRunResult{Text: "pending action service unavailable", Status: aienums.ToolCallStatusFailed}, nil
+	}
+
+	dryInfo := extractDryRunInfo(respBody, method, cleanPath)
+	queryBytes, _ := json.Marshal(queryMap)
+	dryRaw, _ := json.Marshal(dryInfo)
+	saved, serr := p.pending.CreatePending(ctx, PendingCreateInput{
+		SessionID:     toolSessionIDFromContext(ctx),
+		UserID:        userID,
+		Method:        method,
+		Path:          cleanPath,
+		QueryJSON:     queryBytes,
+		BodyJSON:      bodyBytes,
+		DryRunSummary: dryRaw,
+	})
+	if serr != nil {
+		return ToolRunResult{Text: "failed to store pending confirmation: " + serr.Error(), Status: aienums.ToolCallStatusFailed}, nil
+	}
+
+	expiresAt := ""
+	if saved.ExpiresAt != nil {
+		expiresAt = saved.ExpiresAt.UTC().Format("2006-01-02T15:04:05Z")
+	}
+	card := &aidto.ActionConfirmCardResp{
+		ActionID:         saved.ActionUID,
+		Method:           saved.Method,
+		Path:             saved.Path,
+		Summary:          dryInfo.Summary,
+		WouldAffectCount: dryInfo.WouldAffectCount,
+		Warnings:         dryInfo.Warnings,
+		DiffPreview:      dryInfo.DiffPreview,
+		PreviewURL:       dryInfo.PreviewURL,
+		ExpiresAt:        expiresAt,
+	}
+	var preview *aidto.PreviewCardResp
+	if strings.HasPrefix(dryInfo.PreviewURL, "/") && !strings.HasPrefix(dryInfo.PreviewURL, "//") {
+		preview = &aidto.PreviewCardResp{Title: "Preview", PreviewURL: dryInfo.PreviewURL, Summary: dryInfo.Summary}
+	}
+	summaryText, _ := json.Marshal(card)
+	return ToolRunResult{
+		Text:          "ACTION_PENDING_CONFIRM (do not re-call this write tool; tell the user to click Confirm or Cancel on the card): " + string(summaryText),
+		Status:        aienums.ToolCallStatusOK,
+		ActionConfirm: card,
+		Preview:       preview,
+	}, nil
+}
+
+func (p *OpenAPIToolProvider) dispatchInProcess(ctx context.Context, userID int64, projectID, method, reqURL string, body []byte) (int, []byte, error) {
+	router := p.getRouter()
+	if router == nil || p.tokens == nil {
+		return 0, nil, fmt.Errorf("openapi runtime not linked")
+	}
+	plain, _, err := p.tokens.IssueActingAs(ctx, userID, strings.TrimSpace(projectID), toolSessionIDFromContext(ctx))
+	if err != nil {
+		return 0, nil, err
+	}
+	var reader *bytes.Reader
+	if len(body) > 0 {
+		reader = bytes.NewReader(body)
+	} else {
+		reader = bytes.NewReader(nil)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, reqURL, reader)
+	if err != nil {
+		return 0, nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+plain)
+	if len(body) > 0 {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	return rec.Code, rec.Body.Bytes(), nil
+}
+
+func sanitizeOpenAPIPath(raw string) (string, error) {
+	p := strings.TrimSpace(raw)
+	if !strings.HasPrefix(p, "/api/v1/") {
+		return "", fmt.Errorf("only /api/v1/ paths are allowed")
+	}
+	if strings.Contains(p, "://") || strings.Contains(p, "..") || strings.HasPrefix(p, "//") {
+		return "", fmt.Errorf("invalid path")
+	}
+	return p, nil
+}
+
+func mergeQueryMap(rawPath string, q map[string]any, projectID string) map[string]any {
+	out := map[string]any{}
+	if _, rawQ, ok := strings.Cut(rawPath, "?"); ok {
+		if parsed, err := url.ParseQuery(rawQ); err == nil {
+			for k, vals := range parsed {
+				if len(vals) > 0 && !strings.EqualFold(k, "dryRun") {
+					out[k] = vals[0]
+				}
+			}
+		}
+	}
+	for k, v := range q {
+		if !strings.EqualFold(k, "dryRun") {
+			out[k] = v
+		}
+	}
+	if pid := strings.TrimSpace(projectID); pid != "" {
+		if _, exists := out["projectId"]; !exists {
+			out["projectId"] = pid
+		}
+	}
+	return out
+}
+
+func buildURLWithQuery(path string, q map[string]any, forceDryRun bool) string {
+	vals := url.Values{}
+	for k, v := range q {
+		vals.Set(k, stringifyScalar(v))
+	}
+	if forceDryRun {
+		vals.Set("dryRun", "true")
+	}
+	if enc := vals.Encode(); enc != "" {
+		return path + "?" + enc
+	}
+	return path
+}
+
+type parsedDryRunInfo struct {
+	Summary          string   `json:"summary"`
+	WouldAffectCount int      `json:"wouldAffectCount"`
+	Warnings         []string `json:"warnings,omitempty"`
+	DiffPreview      any      `json:"diffPreview,omitempty"`
+	PreviewURL       string   `json:"previewUrl,omitempty"`
+}
+
+func extractDryRunInfo(raw []byte, method, path string) parsedDryRunInfo {
+	var envelope struct {
+		Data parsedDryRunInfo `json:"data"`
+	}
+	_ = json.Unmarshal(raw, &envelope)
+	info := envelope.Data
+	if strings.TrimSpace(info.Summary) == "" {
+		info.Summary = fmt.Sprintf("%s %s", method, path)
+	}
+	if info.WouldAffectCount <= 0 {
+		info.WouldAffectCount = 1
+	}
+	return info
+}
+
+func nonNilMap(m map[string]any) map[string]any {
+	if m == nil {
+		return map[string]any{}
+	}
+	return m
+}
+
+func stringifyScalar(v any) string {
+	switch x := v.(type) {
+	case string:
+		return x
+	case float64:
+		return strconv.FormatFloat(x, 'f', -1, 64)
+	case int:
+		return strconv.Itoa(x)
+	case int64:
+		return strconv.FormatInt(x, 10)
+	case bool:
+		return strconv.FormatBool(x)
+	default:
+		return fmt.Sprintf("%v", v)
+	}
+}

@@ -34,6 +34,10 @@ type StreamEvent struct {
 	Kind string
 
 	Text string
+
+	ActionConfirm *aidto.ActionConfirmCardResp
+
+	Preview *aidto.PreviewCardResp
 }
 
 const (
@@ -42,6 +46,10 @@ const (
 	streamEventText = "text"
 
 	streamEventTool = "tool"
+
+	streamEventActionConfirm = "action_confirm"
+
+	streamEventPreview = "preview"
 )
 
 type ToolRunResult struct {
@@ -50,6 +58,10 @@ type ToolRunResult struct {
 	Status aienums.ToolCallStatus
 
 	Data any
+
+	ActionConfirm *aidto.ActionConfirmCardResp
+
+	Preview *aidto.PreviewCardResp
 }
 
 type ToolProvider interface {
@@ -198,6 +210,14 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 				return nil, err
 			}
 			runRes := s.runTool(ctx, sessionID, req.UserID, call)
+			if emit != nil {
+				if runRes.ActionConfirm != nil {
+					emit(StreamEvent{Kind: streamEventActionConfirm, ActionConfirm: runRes.ActionConfirm})
+				}
+				if runRes.Preview != nil {
+					emit(StreamEvent{Kind: streamEventPreview, Preview: runRes.Preview})
+				}
+			}
 			resultRes, err := s.appendToolEvent(ctx, sessionID, req, providerKey, model, call, toolPhaseResult, runRes.Text, runRes.Data)
 			if err != nil {
 				return nil, err
@@ -478,7 +498,7 @@ func (s *SessionService) runTool(ctx context.Context, sessionID, userID int64, c
 		return fail(aienums.ToolCallStatusFailed)
 	}
 
-	res, err := s.tools.Run(ctx, userID, call.Name, call.Arguments)
+	res, err := s.tools.Run(WithToolSessionID(ctx, sessionID), userID, call.Name, call.Arguments)
 	if err != nil {
 		logger.Scene("ai").With("tool", call.Name).Error(err, "工具执行失败")
 		return fail(aienums.ToolCallStatusFailed)
@@ -518,7 +538,13 @@ func (s *SessionService) runTool(ctx context.Context, sessionID, userID int64, c
 	e.ResultLen = int64(len([]rune(res.Text)))
 	e.Truncated = truncated
 	s.toolCalls.Record(ctx, e)
-	return ToolRunResult{Text: text, Status: status, Data: data}
+	return ToolRunResult{
+		Text:          text,
+		Status:        status,
+		Data:          data,
+		ActionConfirm: res.ActionConfirm,
+		Preview:       res.Preview,
+	}
 }
 
 func buildChatInput(items []aidto.SessionItem, input string) string {
