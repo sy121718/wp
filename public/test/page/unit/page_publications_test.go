@@ -137,19 +137,28 @@ func TestPagePublicationsLanguageScopedLifecycle(t *testing.T) {
 	if kind := routeKind(t, db, projectID, "/en/about"); kind != "" {
 		t.Fatalf("en-US 旧路径激活行应被取消，实际 %q", kind)
 	}
-	if kind := routeKind(t, db, projectID, "/about"); kind != pubmodel.RouteActive {
-		t.Fatalf("改 en-US URL 不应影响 /about，实际 %q", kind)
+	// 逻辑路径是页面级共享字段：改址同步迁移其它已发布语种的路由、账本与访问面。
+	if kind := routeKind(t, db, projectID, "/about-us"); kind != pubmodel.RouteActive {
+		t.Fatalf("/about-us 应随逻辑路径迁移为 active，实际 %q", kind)
 	}
-	if kind := activeKind(t, "/about"); kind != "page" {
-		t.Fatalf("改 en-US URL 不应影响 zh-CN 的 FS 激活，实际 %s", kind)
+	if kind := routeKind(t, db, projectID, "/about"); kind != "" {
+		t.Fatalf("zh-CN 旧路径激活行应随迁移取消，实际 %q", kind)
+	}
+	for _, path := range []string{"/about-us", "/en/about-us"} {
+		if kind := activeKind(t, path); kind != "page" {
+			t.Fatalf("%s 的 FS 访问面应为页面激活，实际 %s", path, kind)
+		}
+	}
+	if kind := activeKind(t, "/about"); kind != "none" {
+		t.Fatalf("zh-CN 旧 FS 访问面应随迁移移除，实际 %s", kind)
 	}
 	en := publicationOf(t, db, page.ID, "en-US")
 	if en.ActivePath != "/en/about-us" {
 		t.Fatalf("en-US 激活路径应迁移到 /en/about-us，实际 %q", en.ActivePath)
 	}
 	zh := publicationOf(t, db, page.ID, "zh-CN")
-	if zh.ActivePath != "/about" {
-		t.Fatalf("zh-CN 激活路径不应变化，实际 %q", zh.ActivePath)
+	if zh.ActivePath != "/about-us" {
+		t.Fatalf("zh-CN 激活路径应随逻辑路径迁移到 /about-us，实际 %q", zh.ActivePath)
 	}
 
 	detail, err := svc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: page.ID})

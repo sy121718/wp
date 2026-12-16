@@ -36,11 +36,23 @@ func newService(t *testing.T) (*contenttemplateservice.Service, *gorm.DB, string
 		t.Fatalf("执行生产迁移建表失败: %v", err)
 	}
 	projects := projectservice.NewService(db)
-	project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "模板测试工程"})
-	if err != nil {
-		t.Fatalf("创建测试工程失败: %v", err)
+	// schema.Apply 会预置默认站点工程；新服务按工程作用域解析时保持单工程，
+	// 直接沿用默认工程，避免夹具再造第二个工程让默认工程解析变歧义。
+	list, lerr := projects.List(context.Background())
+	if lerr != nil {
+		t.Fatalf("读取默认工程失败: %v", lerr)
 	}
-	return contenttemplateservice.NewService(db, projects, testRegistry(t)), db, project.ID
+	projectID := ""
+	if len(list) > 0 {
+		projectID = list[0].ID
+	} else {
+		project, err := projects.Create(context.Background(), &projectdto.CreateReq{Name: "模板测试工程"})
+		if err != nil {
+			t.Fatalf("创建测试工程失败: %v", err)
+		}
+		projectID = project.ID
+	}
+	return contenttemplateservice.NewService(db, projects, testRegistry(t)), db, projectID
 }
 
 type stubEntitySource struct{ entityType string }

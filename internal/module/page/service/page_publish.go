@@ -50,7 +50,13 @@ func (s *Service) Build(ctx context.Context, req *pagedto.BuildReq) (res *pagedt
 	if err != nil {
 		return nil, err
 	}
-	frozenRefs, err := s.freezeReferences(ctx, page.ProjectID, page.DraftDocument)
+	// 主题结构绑定在编译期合并；冻结输入必须基于合并后的文档，否则主题绑定的结构模板
+	// 会在发布编译时被误判为“不在本次冻结输入中”。
+	frozenDoc := page.DraftDocument
+	if merged, merr := s.mergeActiveTheme(ctx, page.ProjectID, frozenDoc); merr == nil && len(merged) > 0 {
+		frozenDoc = merged
+	}
+	frozenRefs, err := s.freezeReferences(ctx, page.ProjectID, frozenDoc)
 	if err != nil {
 		return nil, err
 	}

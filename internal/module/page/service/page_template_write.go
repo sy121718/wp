@@ -67,3 +67,19 @@ func (s *Service) lockAndCheckPageTemplateRefsTx(ctx context.Context, tx *gorm.D
 	}
 	return nil
 }
+
+// pageDocWithActiveThemeForCheck 把当前激活主题的结构绑定并进临时文档仅用于引用复核，
+// 不回写草稿：写入阶段仍 fail-closed，避免主题绑定了缺失/跨工程模板却先落库。
+func (s *Service) pageDocWithActiveThemeForCheck(ctx context.Context, projectID string, doc json.RawMessage) (json.RawMessage, error) {
+	if s == nil || s.project == nil {
+		return doc, nil
+	}
+	merged, err := s.mergeActiveTheme(ctx, projectID, doc)
+	if err != nil {
+		return nil, err
+	}
+	if len(merged) == 0 {
+		return doc, nil
+	}
+	return merged, nil
+}

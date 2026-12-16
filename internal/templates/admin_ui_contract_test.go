@@ -73,7 +73,8 @@ func TestListShellPagesUseShellBlocks(t *testing.T) {
 				t.Errorf("%s 缺少 %s / %s：列表卡没有走共享骨架", path, pair.old, pair.decl)
 			}
 		}
-		if !strings.Contains(html, "yield listCardTools()") && !strings.Contains(html, "data-list-custom-view") {
+		if !strings.Contains(html, "<x-list-card") &&
+			!strings.Contains(html, "yield listCardTools()") && !strings.Contains(html, "data-list-custom-view") {
 			t.Errorf("%s 缺少 listCardTools() 或 data-list-custom-view：工具栏入口没有归属", path)
 		}
 		return nil

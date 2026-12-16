@@ -106,6 +106,12 @@ func TestPageRedirectFailsClosedWithoutPathLock(t *testing.T) {
 	if !ok {
 		t.Fatalf("页面服务具体类型不是 *pageservice.Service，实际 %T", svc)
 	}
+	page := createPage(t, svc, projectID, "/lock/closed-page", publishContextDoc)
+	buildAndPublish(t, svc, page.ID)
+	if live := activeLinkExists(t, "/lock/closed-page"); !live {
+		t.Fatal("前置失败：页面应已上线")
+	}
+
 	concrete.Link(pageservice.PageLinkDeps{ClearPathLocker: true})
 	defer concrete.Link(pageservice.PageLinkDeps{PathLocker: publish.DefaultPathLocker()})
 
@@ -115,12 +121,6 @@ func TestPageRedirectFailsClosedWithoutPathLock(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("路径锁关闭时删除重定向仍返回成功：存在无互斥的 FS 处置")
-	}
-
-	page := createPage(t, svc, projectID, "/lock/closed-page", publishContextDoc)
-	buildAndPublish(t, svc, page.ID)
-	if live := activeLinkExists(t, "/lock/closed-page"); !live {
-		t.Fatal("前置失败：页面应已上线")
 	}
 
 	if derr := svc.Delete(ctx, &pagedto.DeleteReq{ID: page.ID}); derr != nil {

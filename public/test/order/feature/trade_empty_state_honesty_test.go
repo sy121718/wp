@@ -108,7 +108,7 @@ func emptyActionHrefs(body string) []string {
 }
 
 func pageActionHrefs(body string) []string {
-	i := strings.Index(body, `class="list-card-actions"`)
+	i := strings.Index(body, `class="card-header list-card-head"`)
 	if i < 0 {
 		return nil
 	}

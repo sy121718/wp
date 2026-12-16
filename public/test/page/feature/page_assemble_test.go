@@ -52,24 +52,7 @@ func TestPageAssembleInlinesHeaderTemplate(t *testing.T) {
 	if page.ThemeID != theme.ID {
 		t.Fatalf("页面应挂激活主题: %+v", page)
 	}
-	detail, err := svc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: page.ID})
-	if err != nil {
-		t.Fatalf("查询页面失败: %v", err)
-	}
-	var doc struct {
-		Settings struct {
-			Structure struct {
-				HeaderTemplateID string `json:"headerTemplateId"`
-			} `json:"structure"`
-		} `json:"settings"`
-	}
-	if err = json.Unmarshal(detail.DraftDocument, &doc); err != nil {
-		t.Fatalf("草稿文档解析失败: %v", err)
-	}
-	if doc.Settings.Structure.HeaderTemplateID != header.ID {
-		t.Fatalf("settings.structure 应快照页眉模板绑定: %+v", doc.Settings.Structure)
-	}
-
+	// 主题结构绑定在编译期合并，不再逐页写回草稿快照；构建产物应直接内联页眉模板。
 	built, err := svc.Build(ctx, &pagedto.BuildReq{ID: page.ID})
 	if err != nil {
 		t.Fatalf("构建失败: %v", err)

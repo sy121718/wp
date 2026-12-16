@@ -9,7 +9,7 @@ import (
 
 func svgImageDoc(t *testing.T, props string) *builder.Page {
 	t.Helper()
-	return mustParse(t, `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"sv1","type":"core.image","props":`+props+`}]}`)
+	return mustParse(t, `{"settings":{"layout":{"mode":"full","mainLandmark":false}},"root":[{"id":"sv1","type":"core.image","props":`+props+`}]}`)
 }
 
 func TestImagePhotoCompile(t *testing.T) {
@@ -34,7 +34,7 @@ func TestImagePhotoCompile(t *testing.T) {
 		"aspect-ratio: 16 / 9",
 		"width: 60%", "max-width: 480px",
 		"filter: grayscale(100%)",
-		"transition: transform 300ms ease, filter 300ms ease",
+		"transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)",
 		".sky-c-sv1:hover", "scale(1.05)",
 		"margin-bottom: 24px",
 	} {
@@ -114,7 +114,7 @@ func TestImagePictureTagsAreBalanced(t *testing.T) {
 			if action != "none" && !strings.Contains(c.HTML, "</picture></a>") {
 				t.Fatalf("picture 应在链接内闭合: %s", c.HTML)
 			}
-			if action == "lightbox" && !strings.Contains(c.HTML, `alt=""></picture></div>`) {
+			if action == "lightbox" && !strings.Contains(c.HTML, `alt="" loading="lazy" decoding="async"></picture></dialog>`) {
 				t.Fatalf("灯箱 picture 应在容器内闭合: %s", c.HTML)
 			}
 		})

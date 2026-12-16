@@ -88,7 +88,7 @@ func TestCardstackShowcase(t *testing.T) {
 		t.Errorf("拖拽旋转缺旋转变量")
 	}
 
-	if !strings.Contains(css, "--sky-deck-off") || !strings.Contains(css, "cubic-bezier(.34,1.56,.64,1)") {
+	if !strings.Contains(css, "--sky-deck-off") || !strings.Contains(css, "transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)") {
 		t.Errorf("堆叠轮播缺少偏移变量或回弹曲线")
 	}
 

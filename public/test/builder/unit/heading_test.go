@@ -15,7 +15,7 @@ func (m mapResolver) ResolveString(field string) (string, error) {
 
 func headingDoc(t *testing.T, props string) *builder.Page {
 	t.Helper()
-	return mustParse(t, `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"h1","type":"core.heading","props":`+props+`}]}`)
+	return mustParse(t, `{"settings":{"layout":{"mode":"full","mainLandmark":false}},"root":[{"id":"h1","type":"core.heading","props":`+props+`}]}`)
 }
 
 func TestHeadingStaticCompile(t *testing.T) {

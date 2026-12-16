@@ -124,7 +124,7 @@ func TestImageLightboxKeepsPerDeviceSource(t *testing.T) {
 	if strings.Count(html, "<picture") != 2 {
 		t.Fatalf("灯箱内外都应带 picture: %s", html)
 	}
-	if !strings.Contains(html, `<img src="`+testMediaBaseURL+`/d.jpg" alt="">`) {
+	if !strings.Contains(html, `<img src="`+testMediaBaseURL+`/d.jpg" alt="" loading="lazy"`) {
 		t.Errorf("灯箱浮层缺 img 兜底: %s", html)
 	}
 	if n := strings.Count(html, `(max-width: 767px)`); n != 2 {

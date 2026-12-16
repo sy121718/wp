@@ -22,7 +22,7 @@
     </button>
     {{else}}
     {* 直接链接：一级项直接导航（如仪表盘），不展开二级栏 *}
-    <a class="rail-btn{{if navBranchActive(g, navOwner(.["NavItems"], .["NavCurrentPath"]))}} is-active{{end}}" href="{{ safeURL((g.Path)) }}"{{if navActive(g.Path, .["NavCurrentPath"])}} aria-current="page"{{end}} title="{{if g.TitleKey}}{{t(g.TitleKey, g.Title)}}{{else}}{{g.Title}}{{end}}">
+    <a class="rail-btn{{if navBranchActive(g, navOwner(.["NavItems"], .["NavCurrentPath"]))}} is-active{{end}}" href="{{ safeURL((g.Path)) }}"{{if navActive(g, .["NavCurrentPath"])}} aria-current="page"{{end}} title="{{if g.TitleKey}}{{t(g.TitleKey, g.Title)}}{{else}}{{g.Title}}{{end}}">
         {* 图标名来自 sys_menus.icon（Lucide 名，与 static/js/icons.js 同源的表）。
            公共 icon() 只输出受控 SVG，未知名返回空，这里显式退回目录里的固定图标。 *}
         {{if g.Icon}}{{ icon(g.Icon) }}{{else}}{{ icon("settings") }}{{end}}

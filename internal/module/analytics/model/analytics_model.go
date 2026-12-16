@@ -129,6 +129,24 @@ func (m *Model) DeleteViewsBefore(ctx context.Context, projectID string, cutoff 
 	return res.RowsAffected, nil
 }
 
+// CountMaxPathViews 返回窗口内单路径最大 PV（分页时 SharePct 仍以全局峰值为分母）。
+func (m *Model) CountMaxPathViews(ctx context.Context, projectID string, from, to time.Time) (max int64, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		var row struct {
+			Views int64 `gorm:"column:views"`
+		}
+		if qerr := tx.Model(&PageViewEntity{}).
+			Select(colViews).
+			Where("project_id = ? AND viewed_at >= ? AND viewed_at < ?", projectID, from, to).
+			Group("path").Order("views DESC").Limit(1).Scan(&row).Error; qerr != nil {
+			return qerr
+		}
+		max = row.Views
+		return nil
+	})
+	return max, err
+}
+
 func (m *Model) CountByPath(ctx context.Context, projectID string, from, to time.Time, offset, limit int) (rows []PathRow, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Model(&PageViewEntity{}).

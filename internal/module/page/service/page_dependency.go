@@ -299,7 +299,12 @@ func (s *Service) pageDependencyKeys(ctx context.Context, page *pagemodel.PageEn
 		}
 	}
 
+	// 结构绑定现在只在编译期与主题合并，草稿里不带主题快照；
+	// 依赖登记必须按合并后的文档计算，否则主题绑定的结构模板不会被记账。
 	doc := page.DraftDocument
+	if merged, err := s.mergeActiveTheme(ctx, page.ProjectID, doc); err == nil && len(merged) > 0 {
+		doc = merged
+	}
 	if len(doc) > 0 {
 		if parsed, err := builder.ParsePage(doc); err == nil {
 			for _, id := range builder.ReferencedBlockIDs(parsed.Root) {

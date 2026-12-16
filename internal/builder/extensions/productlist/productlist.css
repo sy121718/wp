@@ -630,7 +630,7 @@
 & .sky-product-list-quick { position: absolute; right: 10px; bottom: 10px; z-index: 2; min-height: 32px; padding: 5px 12px; border: 0; border-radius: 999px; background: var(--sky-c-surface, #fff); color: var(--sky-c-text, #111827); font: inherit; font-size: 12px; font-weight: 600; box-shadow: 0 6px 18px rgba(0,0,0,.16); cursor: pointer; }
 & .sky-product-list-item { position: relative; }
 & .sky-product-list-quick-dialog { width: min(680px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 48px); padding: 0; border: 0; border-radius: var(--sky-radius-lg, 8px); background: var(--sky-c-surface, #fff); color: var(--sky-c-text, #111827); box-shadow: 0 24px 64px rgba(0,0,0,.28); overflow: auto; }
-& .sky-product-list-quick-dialog::backdrop { background: rgba(15,23,42,.46); }
+& .sky-product-list-quick-dialog::backdrop { background: var(--sky-c-overlay, rgba(15,23,42,.46)); }
 & .sky-product-list-quick-panel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding: 24px; }
 & .sky-product-list-quick-close { position: absolute; top: 10px; right: 10px; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 999px; background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); color: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
 & .sky-product-list-quick-image { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; border-radius: var(--sky-radius-md, 6px); background: var(--sky-c-surface-alt, rgba(0,0,0,0.05)); }

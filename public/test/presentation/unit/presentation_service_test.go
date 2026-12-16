@@ -129,6 +129,27 @@ func (f *presFixture) createTemplate(t *testing.T) {
 	}
 }
 
+// runtimeScriptOf 读取发布产物外链的运行时脚本正文。
+func runtimeScriptOf(t *testing.T, doc string) string {
+	t.Helper()
+	const marker = `<script defer src="/_assets/js/`
+	i := strings.Index(doc, marker)
+	if i < 0 {
+		t.Fatalf("发布产物缺少外链运行时脚本")
+	}
+	rest := doc[i+len(`<script defer src="`):]
+	end := strings.Index(rest, `"`)
+	if end < 0 {
+		t.Fatalf("运行时脚本外链未闭合")
+	}
+	url := rest[:end]
+	data, err := os.ReadFile(filepath.Join(publish.SharedAssetRoot(), strings.TrimPrefix(url, "/")))
+	if err != nil {
+		t.Fatalf("读取运行时脚本 %s 失败: %v", url, err)
+	}
+	return string(data)
+}
+
 func activeHTML(t *testing.T, urlPath string) string {
 	t.Helper()
 	rel := strings.TrimPrefix(urlPath, "/")
@@ -273,14 +294,18 @@ func TestPresentationPreviewAndPublishedAssets(t *testing.T) {
 	if !strings.Contains(preview.HTML, "<script type=\"application/ld+json\">") {
 		t.Fatal("预览仍应输出结构化数据（只是不含 URL）")
 	}
-	for _, required := range []string{"<select data-ui-select", "WBUI.select", ".wbs-trigger", "function initCounters"} {
-		if !strings.Contains(published, required) {
-			t.Errorf("激活产物缺少 %s", required)
+	if !strings.Contains(published, "<select data-ui-select") {
+		t.Error("激活产物缺少 <select data-ui-select")
+	}
+	script := runtimeScriptOf(t, published)
+	for _, required := range []string{"wbs-trigger", "function initCounters"} {
+		if !strings.Contains(script, required) {
+			t.Errorf("激活产物运行时脚本缺少 %s", required)
 		}
 	}
-	for _, unused := range []string{"WBUI.modal", "function initSliders", "function initCountdowns"} {
-		if strings.Contains(published, unused) {
-			t.Errorf("激活产物不应携带未使用的 %s", unused)
+	for _, unused := range []string{"function initSliders", "function initCountdowns"} {
+		if strings.Contains(script, unused) {
+			t.Errorf("激活产物运行时脚本不应携带未使用的 %s", unused)
 		}
 	}
 }

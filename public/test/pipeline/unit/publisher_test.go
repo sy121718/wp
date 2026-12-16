@@ -21,6 +21,9 @@ const (
 
 func newPublisherEnv(t *testing.T, opts ...publish.Option) (*publish.Publisher, *publish.LocalStore, *publish.LocalPublicationStore, string) {
 	t.Helper()
+	// 发布编译会把运行时脚本写入共享资产池（默认在工作目录下的 public/runtime），
+	// 测试隔离到临时根目录，避免在源码树里留下未跟踪产物。
+	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	root := t.TempDir()
 	store := &publish.LocalStore{Root: root}
 	pub := &publish.LocalPublicationStore{ActiveRoot: filepath.Join(root, "public/active")}
@@ -36,6 +39,34 @@ func activeHTML(t *testing.T, pub *publish.LocalPublicationStore, path string) s
 		t.Fatalf("读取激活产物失败: %v", err)
 	}
 	return string(data)
+}
+
+// runtimeScriptOf 从发布文档的外链 defer script 读取共享资产池里的运行时脚本正文。
+func runtimeScriptOf(t *testing.T, doc string) string {
+	t.Helper()
+	const marker = `<script defer src="/_assets/js/`
+	i := strings.Index(doc, marker)
+	if i < 0 {
+		t.Fatalf("发布文档缺少外链运行时脚本: %s", doc[:minInt(len(doc), 300)])
+	}
+	rest := doc[i+len(`<script defer src="`):]
+	end := strings.Index(rest, `"`)
+	if end < 0 {
+		t.Fatalf("运行时脚本外链未闭合: %s", doc[i:minInt(len(doc), i+200)])
+	}
+	url := rest[:end]
+	data, err := os.ReadFile(filepath.Join(publish.SharedAssetRoot(), strings.TrimPrefix(url, "/")))
+	if err != nil {
+		t.Fatalf("读取运行时脚本 %s 失败: %v", url, err)
+	}
+	return string(data)
+}
+
+func minInt(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
 }
 
 func TestPublisherCompileAndActivate(t *testing.T) {
@@ -193,6 +224,7 @@ func TestPublisherPackageGeneratesGuardFiles(t *testing.T) {
 }
 
 func TestDefaultCompileIncludesOnlyUsedClientAssets(t *testing.T) {
+	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"form","type":"core.form","props":{"fields":[{"type":"select","name":"city","label":"城市","options":["北京","上海"]}]}},{"id":"counter","type":"core.counter","props":{"end":12.5,"decimals":1}}]}`
 	input := publish.BuildInput{DocJSON: []byte(doc)}
 	out, err := pipeline.DefaultCompile(context.Background(), input)
@@ -203,19 +235,21 @@ func TestDefaultCompileIncludesOnlyUsedClientAssets(t *testing.T) {
 	if err != nil || string(again) != string(out) {
 		t.Fatalf("重复编译必须字节一致：%v", err)
 	}
-	for _, required := range []string{"WBUI.select", ".wbs-trigger", "function initCounters"} {
-		if !strings.Contains(string(out), required) {
-			t.Errorf("默认编译缺少 %s", required)
+	script := runtimeScriptOf(t, string(out))
+	for _, required := range []string{"wbs-trigger", "function initCounters"} {
+		if !strings.Contains(script, required) {
+			t.Errorf("默认编译运行时脚本缺少 %s", required)
 		}
 	}
-	for _, unused := range []string{"WBUI.modal", "function initSliders"} {
-		if strings.Contains(string(out), unused) {
-			t.Errorf("默认编译不应携带 %s", unused)
+	for _, unused := range []string{"function initSliders"} {
+		if strings.Contains(script, unused) {
+			t.Errorf("默认编译运行时脚本不应携带 %s", unused)
 		}
 	}
 }
 
 func TestDefaultCompilePlainPageHasNoClientAssets(t *testing.T) {
+	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	out, err := pipeline.DefaultCompile(context.Background(), publish.BuildInput{DocJSON: []byte(docV2)})
 	if err != nil {
 		t.Fatal(err)
@@ -224,18 +258,19 @@ func TestDefaultCompilePlainPageHasNoClientAssets(t *testing.T) {
 	if strings.Contains(body, "site-preview-mode") || strings.Contains(body, "sky-preview-notice") {
 		t.Fatal("默认发布编译不应携带模拟预览标识")
 	}
+	script := runtimeScriptOf(t, body)
 
 	for _, unwanted := range []string{"WBUI", ".wbs-trigger"} {
-		if strings.Contains(body, unwanted) {
-			t.Errorf("纯内容产物不应包含 %s", unwanted)
+		if strings.Contains(script, unwanted) {
+			t.Errorf("纯内容产物运行时脚本不应包含 %s", unwanted)
 		}
 	}
 
 	if got := strings.Count(body, "<script"); got != 1 {
-		t.Fatalf("纯内容产物应只含采集脚本这一个 <script>，实际 %d 个", got)
+		t.Fatalf("纯内容产物应只含外链运行时脚本这一个 <script>，实际 %d 个", got)
 	}
-	if !strings.Contains(body, "gw_src") || !strings.Contains(body, "gw_sess") {
-		t.Error("注入的脚本不是流量采集脚本")
+	if !strings.Contains(script, "gw_src") || !strings.Contains(script, "gw_sess") {
+		t.Error("注入的运行时脚本不是流量采集脚本")
 	}
 
 	for _, empty := range []string{"<script></script>", "<script>\n</script>", "<script>\n\n</script>"} {

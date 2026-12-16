@@ -39,10 +39,7 @@ func TestPageStructureSlotTemplateMissingFailsPublish(t *testing.T) {
 	tplSvc := injectStructureTemplatePort(t, db, svc)
 
 	missing := bindHeaderTemplateForSlotTest(t, db, tplSvc, projectID, structureTemplateDocument)
-	pageID, templateID := createPageAndReadStructure(t, svc, projectID, "/slot-template-missing")
-	if templateID != missing {
-		t.Fatalf("settings.structure 应保留模板绑定: %s", templateID)
-	}
+	pageID, _ := createPageAndReadStructure(t, svc, projectID, "/slot-template-missing")
 	// 页面写入时模板必须有效。删掉版本以模拟写入之后、构建之前引用失效。
 	if err := db.Exec(`DELETE FROM content_template_versions WHERE template_id = ?`, missing).Error; err != nil {
 		t.Fatalf("构造模板版本缺失失败: %v", err)
@@ -108,10 +105,7 @@ func TestPageStructureSlotEmptyTemplatePublishesWithManifestDiagnostic(t *testin
 	tplSvc := injectStructureTemplatePort(t, db, svc)
 
 	emptyID := bindHeaderTemplateForSlotTest(t, db, tplSvc, projectID, emptyHeaderTemplateDocument)
-	pageID, templateID := createPageAndReadStructure(t, svc, projectID, "/slot-empty-template")
-	if templateID != emptyID {
-		t.Fatalf("settings.structure 应保留模板绑定: %s", templateID)
-	}
+	pageID, _ := createPageAndReadStructure(t, svc, projectID, "/slot-empty-template")
 
 	built, err := svc.Build(ctx, &pagedto.BuildReq{ID: pageID})
 	if err != nil {

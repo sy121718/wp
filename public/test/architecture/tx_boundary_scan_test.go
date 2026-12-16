@@ -82,6 +82,8 @@ var txBoundaryAllow = map[string]string{
 	"internal/module/mail/service/mail_automation.go#RunAutomation":                       "误报：两处 UpdateRunFields 落在不同节点类型的分支里（delay 节点写完 waiting 即挂起返回 / email 节点发信失败写 error 后重试），同一次调用只落一支。发信与入队是跨系统边界（不可回滚），本函数按「一步一提交 + node_logs 幂等判重（NodeLogExists）+ 游标先推进」设计，包成一个大事务反而让行锁横跨 SMTP 往返",
 	"internal/module/presentation/service/presentation_instance.go#EnsureArchiveInstance": "可接受：**幂等可重跑** —— CreateInstance 对「同实体同角色」自身幂等（presentation_instance.go:51 已有实例即返回），第二处 UpdateURL 只在 slug 变化时把归档页迁到新路径；失败后重跑会走幂等分支再修正。且 CreateInstance 内部含编译 + 发布 + 文件系统激活（跨系统），包进一个 DB 事务不现实",
 
+	"internal/module/page/service/page_publish_url.go#syncOtherLangFS": "可接受：逻辑路径迁移提交后逐个已发布语种迁移**文件系统访问面**（Activate/Deactivate 或激活 301 重定向），跨文件系统不可与数据库同事务；任一语种失败即返回，调用方保持回执 pending 交收敛例程重放，各语种访问面按目标路径幂等迁移",
+
 	"internal/module/knowledge/service/knowledge_service.go#BuildSpace": "可接受：分批调用外部 embedding 接口（每批一次 HTTP 往返），状态与向量按批逐步落库；整段包进事务会让行锁横跨全部上游调用。MarkSpaceStatus 是进度/终态标记，ReplaceEmbeddings 先删后插且按整空间覆盖，失败时空间落到 inactive 并留 last_error，重跑即可收敛（幂等可重跑）",
 }
 

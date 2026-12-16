@@ -3,11 +3,15 @@ package unit
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 
 	"gorm.io/gorm"
+
+	publish "go_wp/pkg/publish"
 
 	contentdto "go_wp/internal/module/content/dto"
 	presentationdto "go_wp/internal/module/presentation/dto"
@@ -103,8 +107,9 @@ func TestPresentationRouteRegisterFailureIsRecoverable(t *testing.T) {
 		t.Fatalf("实例应已建行（发布失败不等于实例不存在）: instID=%q err=%v", instID, err)
 	}
 
-	if html := activeHTML(t, logicalPath); html == "" {
-		t.Fatal("默认语言产物应已在访问面上激活")
+	// 先账本后切链：路由登记失败时数据库事务整体回滚，磁盘访问面不应先切到未提交产物。
+	if _, err := os.Stat(filepath.Join(publish.ActiveRoot(), strings.TrimPrefix(logicalPath, "/"), "index.html")); !os.IsNotExist(err) {
+		t.Fatalf("路由登记失败时数据库账本已回滚，访问面不应出现激活产物: err=%v", err)
 	}
 
 	if n := countActiveRoutes(t, f, logicalPath); n != 0 {

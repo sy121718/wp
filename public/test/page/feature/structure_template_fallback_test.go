@@ -219,10 +219,7 @@ func TestPageStructureTemplateInvalidDocumentFailsPublish(t *testing.T) {
 	bindThemeStructure(t, db, projectID, map[string]any{
 		"headerTemplateId": tpl.ID,
 	})
-	pageID, templateID := createPageAndReadStructure(t, svc, projectID, "/structure-invalid")
-	if templateID != tpl.ID {
-		t.Fatalf("settings.structure 快照应保留模板绑定: template=%s", templateID)
-	}
+	pageID, _ := createPageAndReadStructure(t, svc, projectID, "/structure-invalid")
 
 	built, err := svc.Build(ctx, &pagedto.BuildReq{ID: pageID})
 	if err != nil {

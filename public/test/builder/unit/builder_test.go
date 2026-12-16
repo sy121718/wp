@@ -7,7 +7,7 @@ import (
 	"go_wp/pkg/builder"
 )
 
-const validPageJSON = `{"settings":{"layout":{"mode":"boxed","maxWidth":"1200px","safePadding":{"desktop":"16px","tablet":"12px","mobile":"8px"}},"base":{"backgroundColor":"#ffffff","backgroundImage":"/img/bg.jpg","backgroundFixed":true},"seo":{"title":"测试页","description":"页面描述"},"bodyClasses":["custom-theme"]},"root":[{"id":"hero","type":"core.container","props":{"tag":"section","layout":{"engine":"grid","grid":{"columns":{"desktop":4,"tablet":2,"mobile":1},"columnGap":"16px","rowGap":"8px"}},"box":{"overflow":"hidden"},"visual":{"bgGradient":"linear-gradient(to right, #fff, #000)","borderWidth":"1px","borderStyle":"solid","borderColor":"#ddd","radius":"8px","shadow":"md"},"advanced":{"interaction":{"hoverLift":true,"entrance":"fade-in"},"padding":{"desktop":{"top":"40px","right":"24px","bottom":"40px","left":"24px"},"tablet":{"top":"24px","right":"16px","bottom":"24px","left":"16px"},"mobile":{"top":"16px","right":"16px","bottom":"16px","left":"16px"}},"minHeight":{"desktop":"200px"}}},"children":[{"id":"nav-bar","type":"core.container","props":{"tag":"nav","layout":{"engine":"flex","flex":{"direction":"row","justify":"between","align":"center","wrap":true,"gap":"12px"}},"advanced":{"interaction":{"sticky":true,"stickyTop":"8px"}}}}]}]}`
+const validPageJSON = `{"settings":{"layout":{"mode":"boxed","mainLandmark":false,"maxWidth":"1200px","safePadding":{"desktop":"16px","tablet":"12px","mobile":"8px"}},"base":{"backgroundColor":"#ffffff","backgroundImage":"/img/bg.jpg","backgroundFixed":true},"seo":{"title":"测试页","description":"页面描述"},"bodyClasses":["custom-theme"]},"root":[{"id":"hero","type":"core.container","props":{"tag":"section","layout":{"engine":"grid","grid":{"columns":{"desktop":4,"tablet":2,"mobile":1},"columnGap":"16px","rowGap":"8px"}},"box":{"overflow":"hidden"},"visual":{"bgGradient":"linear-gradient(to right, #fff, #000)","borderWidth":"1px","borderStyle":"solid","borderColor":"#ddd","radius":"8px","shadow":"md"},"advanced":{"interaction":{"hoverLift":true,"entrance":"fade-in"},"padding":{"desktop":{"top":"40px","right":"24px","bottom":"40px","left":"24px"},"tablet":{"top":"24px","right":"16px","bottom":"24px","left":"16px"},"mobile":{"top":"16px","right":"16px","bottom":"16px","left":"16px"}},"minHeight":{"desktop":"200px"}}},"children":[{"id":"nav-bar","type":"core.container","props":{"tag":"nav","layout":{"engine":"flex","flex":{"direction":"row","justify":"between","align":"center","wrap":true,"gap":"12px"}},"advanced":{"interaction":{"sticky":true,"stickyTop":"8px"}}}}]}]}`
 
 func parse(t *testing.T, jsonStr string) *builder.Page {
 	t.Helper()
@@ -122,7 +122,7 @@ func TestContainerBoxVisualInteraction(t *testing.T) {
 		"position: sticky",
 		"top: 8px",
 
-		"transition: transform 0.25s ease, box-shadow 0.25s ease",
+		"transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)",
 		"translateY(-6px)",
 
 		"animation: sky-fade-in 0.6s ease backwards",

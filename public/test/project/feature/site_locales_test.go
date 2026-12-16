@@ -76,7 +76,7 @@ func TestSiteSettingsRendersLocaleGroup(t *testing.T) {
 
 	for _, want := range []string{
 		`<span class="fold-title">语言</span>`,
-		`action="/admin/settings/locales/save?project=`,
+		`hx-post="/admin/settings/locales/save?project=`,
 		`id="locale-rows"`,
 		`name="langs" value="zh-CN"`,
 		`name="langs" value="en-US"`,

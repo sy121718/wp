@@ -43,6 +43,14 @@
       "remark": "internal/module/order/enums"
     },
     {
+      "key": "ErrCarrierUsed",
+      "value": "This carrier is referenced by historical shipments and cannot be deleted; disable it instead",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
       "key": "ErrCouponInUse",
       "value": "This coupon has redemptions and cannot be deleted",
       "scope": "response",

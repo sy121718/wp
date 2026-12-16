@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	pagedto "go_wp/internal/module/page/dto"
 	"go_wp/pkg/i18n"
@@ -217,9 +218,17 @@ func TestPageBilingualSiteOnline(t *testing.T) {
 	}
 	t.Logf("en 产物 hreflang: %s", hreflangLinesOf(t, enHTML))
 
-	sitemap, err := os.ReadFile(filepath.Join(root, "public", "active", "sitemap.xml"))
-	if err != nil {
-		t.Fatalf("读取 sitemap 失败: %v", err)
+	var sitemap []byte
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		sitemap, err = os.ReadFile(filepath.Join(root, "public", "active", "sitemap.xml"))
+		if err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("读取 sitemap 失败: %v", err)
+		}
+		time.Sleep(25 * time.Millisecond)
 	}
 	for _, want := range []string{"<loc>/about</loc>", "<loc>/en/about</loc>", "xhtml:link", "hreflang=\"x-default\""} {
 		if !strings.Contains(string(sitemap), want) {

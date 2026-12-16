@@ -29,14 +29,23 @@ func TestMainLandmarkWrapsContent(t *testing.T) {
 	}
 }
 
-func TestMainLandmarkOffByDefault(t *testing.T) {
+func TestMainLandmarkDefaultsOn(t *testing.T) {
 	doc := `{"settings":{"layout":{"mode":"full"}},"root":[` +
 		`{"id":"bd","type":"core.container","props":{"tag":"section","layout":{"engine":"flex","flex":{"direction":"column","justify":"center","align":"center","wrap":false,"gap":"12px"}}}}]}`
 	c, err := compile(t, parse(t, doc))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
 	}
-	if strings.Contains(c.HTML, "<main") {
-		t.Errorf("默认不该输出 main 地标：%s", c.HTML)
+	if !strings.Contains(c.HTML, `<main id="main-content">`) {
+		t.Errorf("未显式关闭时默认应输出 main 地标：%s", c.HTML)
+	}
+	offDoc := `{"settings":{"layout":{"mode":"full","mainLandmark":false}},"root":[` +
+		`{"id":"bd","type":"core.container","props":{"tag":"section","layout":{"engine":"flex","flex":{"direction":"column","justify":"center","align":"center","wrap":false,"gap":"12px"}}}}]}`
+	off, err := compile(t, parse(t, offDoc))
+	if err != nil {
+		t.Fatalf("编译失败: %v", err)
+	}
+	if strings.Contains(off.HTML, "<main") {
+		t.Errorf("显式 mainLandmark=false 不应输出 main 地标：%s", off.HTML)
 	}
 }

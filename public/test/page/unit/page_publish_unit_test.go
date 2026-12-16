@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
@@ -355,5 +356,22 @@ func TestPageUpdateURLRejectsOccupiedPath(t *testing.T) {
 	detail, err := svc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: pageA.ID})
 	if err != nil || detail.DraftPath != "/occ-a" {
 		t.Errorf("被拒绝方草稿路径不应迁移: %+v err=%v", detail, err)
+	}
+}
+
+// waitActiveFile 等待异步站点文件刷新落盘（发布后的去抖调度在后台完成）。
+func waitActiveFile(t *testing.T, rel string) []byte {
+	t.Helper()
+	path := filepath.Join(activeDir(t), rel)
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		data, err := os.ReadFile(path)
+		if err == nil {
+			return data
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("等待激活文件 %s 超时: %v", path, err)
+		}
+		time.Sleep(25 * time.Millisecond)
 	}
 }

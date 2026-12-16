@@ -503,7 +503,7 @@ func TestTaxonomyAdminPages(t *testing.T) {
 		t.Fatalf("品牌页应 200，实际 %d", rec.Code)
 	}
 	brandBody := rec.Body.String()
-	for _, want := range []string{"商品品牌", "山野", "shanye", ">logo<", "新建品牌", ">删除</button>"} {
+	for _, want := range []string{"商品品牌", "山野", "shanye", "logo.svg", "新建品牌", ">删除</button>"} {
 		if !strings.Contains(brandBody, want) {
 			t.Fatalf("品牌页缺少 %q", want)
 		}

@@ -205,12 +205,18 @@ func TestBlockDeleteGuardCoversInstanceDocumentAndSnapshot(t *testing.T) {
 	})
 }
 
-func TestBlockDeleteGuardCoversPageStructureSlots(t *testing.T) {
+func TestBlockDeleteGuardCoversThemeSlotReferences(t *testing.T) {
 	e := newRefEnv(t)
-	blockID := e.createBlock("槽位绑定的块")
-	doc := fmt.Sprintf(`{"settings":{"structure":{"slots":{"announcement":"%s"}}},"root":[]}`, blockID)
-	e.insertPage("/slots-page", doc)
-	e.expectBlocked(blockID, string(blockcontract.UsageKindPageStructure), "/slots-page")
+	blockID := e.createBlock("主题槽位绑定的块")
+	// 页面结构已改用结构模板绑定；块引用仍可能出现在主题的旧槽位设置里，删除保护必须覆盖。
+	themeID := uuid.NewString()
+	if err := e.db.Exec(`INSERT INTO themes
+		(id, project_id, name, settings, is_active, create_time, update_time)
+		VALUES (?, ?, '旧版主题', ?::jsonb, true, now(), now())`,
+		themeID, e.projectID, fmt.Sprintf(`{"headerBlockId":%q}`, blockID)).Error; err != nil {
+		t.Fatalf("造主题行失败: %v", err)
+	}
+	e.expectBlocked(blockID, string(blockcontract.UsageKindThemeSlot), "旧版主题")
 }
 
 func TestBlockDeleteGuardCoversPageRevisionHistory(t *testing.T) {

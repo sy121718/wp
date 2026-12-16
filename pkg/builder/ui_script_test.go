@@ -351,6 +351,12 @@ func TestUIAssetExportsShareEmbeddedSources(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if strings.Count(string(entry), `/static/js/ui/admin-ui.bundle.min.js?v=`) != 1 {
+		t.Fatal("控制面入口必须且只能加载一次合并后的 admin-ui.bundle.min.js")
+	}
+	if bundle, err := templates.StaticJS("ui/admin-ui.bundle.min.js"); err != nil || strings.TrimSpace(bundle) == "" {
+		t.Fatalf("控制面入口引用的 admin-ui.bundle.min.js 缺少同源嵌入产物: %v", err)
+	}
 	for _, name := range UIAssetFiles() {
 		if strings.Contains(name, "form-json") || strings.Contains(name, "json_swap") {
 			t.Fatalf("构建出口仍登记旧 JSON UI 执行器：%s", name)
@@ -365,15 +371,16 @@ func TestUIAssetExportsShareEmbeddedSources(t *testing.T) {
 			}
 		}
 		count := strings.Count(string(entry), `/static/js/ui/`+name+`?v=`)
-		switch name {
-		case "site-user.js", "site-commerce.js", "site-orders.js", "site-preview.js":
-			if count != 0 {
-				t.Fatalf("访客或模拟预览专用脚本不得放进无条件执行的控制面入口：%s", name)
-			}
-		default:
+		if name == "htmx.min.js" {
 			if count != 1 {
-				t.Fatalf("双出口必须共享同一份源且运行时只加载一次：%s", name)
+				t.Fatalf("控制面入口必须且只能加载一次 HTMX：%s", name)
 			}
+			continue
+		}
+		// W5-01 起常见控件已并入 admin-ui.bundle.min.js，入口不再逐个外链；
+		// 发布侧仍以同源单文件拼装，两者共享同一份嵌入源。
+		if count != 0 {
+			t.Fatalf("已并入控制面 bundle 的脚本不得在入口重复外链：%s", name)
 		}
 	}
 }

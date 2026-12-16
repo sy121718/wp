@@ -9,7 +9,7 @@ import (
 
 func spacerDoc(t *testing.T, props string) *builder.Page {
 	t.Helper()
-	return mustParse(t, `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"sp1","type":"core.spacer","props":`+props+`}]}`)
+	return mustParse(t, `{"settings":{"layout":{"mode":"full","mainLandmark":false}},"root":[{"id":"sp1","type":"core.spacer","props":`+props+`}]}`)
 }
 
 func TestSpacerCompile(t *testing.T) {

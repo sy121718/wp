@@ -112,8 +112,8 @@ func TestProductAttributeVariationFilter(t *testing.T) {
 	for _, want := range []string{
 		`class="filter-actions"`,
 		`name="variation"`,
-		`<option value="1"`,
-		`<option value="0"`,
+		`name="variation" value="1"`,
+		`name="variation" value="0"`,
 		"参与变体",
 		"不参与变体",
 	} {
@@ -122,8 +122,8 @@ func TestProductAttributeVariationFilter(t *testing.T) {
 		}
 	}
 	noVar := getWholePage(t, engine, "/admin/product-attributes?project="+f.projectID+"&variation=0")
-	if !strings.Contains(noVar, `<option value="0" selected>`) {
-		t.Fatal("variation=0 时下拉未回显为选中态")
+	if !strings.Contains(noVar, `name="variation" value="0" checked`) {
+		t.Fatal("variation=0 时分段控件未回显为选中态")
 	}
 	if strings.Contains(noVar, "变体颜色") || !strings.Contains(noVar, "普通规格") {
 		t.Fatal("variation=0 应只列出「不参与变体」的属性组")

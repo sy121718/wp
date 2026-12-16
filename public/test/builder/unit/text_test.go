@@ -9,7 +9,7 @@ import (
 
 func textDoc(t *testing.T, props string) *builder.Page {
 	t.Helper()
-	return mustParse(t, `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"t1","type":"core.text","props":`+props+`}]}`)
+	return mustParse(t, `{"settings":{"layout":{"mode":"full","mainLandmark":false}},"root":[{"id":"t1","type":"core.text","props":`+props+`}]}`)
 }
 
 func TestTextPlainMode(t *testing.T) {
@@ -56,7 +56,7 @@ func TestTextRichMode(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(c.HTML, "<img>") {
+	if !strings.Contains(c.HTML, "<img loading=\"lazy\">") {
 		t.Errorf("合法 img 标签应保留（属性剥离后）: %s", c.HTML)
 	}
 	for _, bad := range []string{"<script", "onerror=", "<input", "javascript:"} {

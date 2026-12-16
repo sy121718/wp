@@ -221,6 +221,12 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 		}
 	}
 
+	if serr := s.syncOtherLangFS(ctx, page, lang, oldPath, newPath, req.WithRedirect); serr != nil {
+		s.keepPublishReceiptPending(receiptID, "其它语种访问面迁移失败")
+		logger.Scene("page").With("pageId", page.ID).With("lang", lang).
+			Error(serr, "改 URL 后其它语种访问面迁移失败（DB 已迁移，回执留 pending 交收敛）")
+	}
+
 	oldPathSettleFailed := false
 	if derr := s.settleOldPathLocked(ctx, page.ID, page.ProjectID, kernelNewPath, publishedPath, req.WithRedirect); derr != nil {
 		if errors.Is(derr, errOldPathTaken) {
@@ -769,4 +775,52 @@ func (s *Service) ensureUpdateURLArtifactRow(ctx context.Context, page *pagemode
 	}
 
 	return rowID, deps, nil
+}
+
+// syncOtherLangFS 在逻辑路径迁移提交后，把其它已发布语种的访问面软链从旧本地化路径迁到新路径。
+func (s *Service) syncOtherLangFS(ctx context.Context, page *pagemodel.PageEntity, targetLang, oldLogical, newLogical string, withRedirect bool) error {
+	if s == nil || s.publication == nil || page == nil {
+		return nil
+	}
+	pubs, err := s.model.ListPublications(ctx, page.ID)
+	if err != nil {
+		return err
+	}
+	rule := s.langURLRuleOf(ctx, page.ProjectID)
+	for _, pub := range pubs {
+		if strings.EqualFold(pub.Lang, targetLang) || strings.TrimSpace(pub.ArtifactHash) == "" {
+			continue
+		}
+		pubLang := buildLang(pub.Lang)
+		oldPath, oerr := sitePath(rule, pubLang, oldLogical)
+		newPath, nerr := sitePath(rule, pubLang, newLogical)
+		if oerr != nil || nerr != nil || oldPath == "" || oldPath == newPath {
+			continue
+		}
+		loc := publish.ArtifactLocator(pub.ArtifactHash)
+		if aerr := s.publication.Activate(newPath, loc); aerr != nil {
+			return fmt.Errorf("迁移 %s 新路径 %s 失败: %w", pub.Lang, newPath, aerr)
+		}
+		if !withRedirect {
+			if derr := s.publication.Deactivate(oldPath); derr != nil {
+				return fmt.Errorf("停用 %s 旧路径 %s 失败: %w", pub.Lang, oldPath, derr)
+			}
+			continue
+		}
+		if s.store == nil {
+			continue
+		}
+		ra, rerr := publish.NewRedirectArtifact(newPath, 301)
+		if rerr != nil {
+			return rerr
+		}
+		rl, perr := s.store.PutRedirect(ra)
+		if perr != nil {
+			return perr
+		}
+		if aerr := s.publication.Activate(oldPath, rl); aerr != nil {
+			return fmt.Errorf("激活 %s 旧路径重定向失败: %w", pub.Lang, aerr)
+		}
+	}
+	return nil
 }

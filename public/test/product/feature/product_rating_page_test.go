@@ -114,7 +114,7 @@ func TestProductRatingPageShowsDetailAndProjection(t *testing.T) {
 	}
 	assertRatingFormsInsideHost(t, ratingBody)
 
-	if !strings.Contains(body, `<td><span data-product-rating="4">4</span></td>`) || !strings.Contains(body, `<td><span data-product-rating="5">5</span></td>`) {
+	if !strings.Contains(body, `data-product-rating="4">4</span>`) || !strings.Contains(body, `data-product-rating="5">5</span>`) {
 		t.Fatalf("页面应列出每条评分的分值")
 	}
 

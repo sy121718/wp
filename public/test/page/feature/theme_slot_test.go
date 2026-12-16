@@ -59,24 +59,7 @@ func TestThemeAnnouncementSlotAppliesToAllPages(t *testing.T) {
 		if page.ThemeID != theme.ID {
 			t.Fatalf("页面 %s 应挂激活主题: %+v", p, page.ThemeID)
 		}
-		detail, derr := svc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: page.ID})
-		if derr != nil {
-			t.Fatalf("查询页面 %s 失败: %v", p, derr)
-		}
-		var doc struct {
-			Settings struct {
-				Structure struct {
-					SlotTemplates map[string]string `json:"slotTemplates"`
-				} `json:"structure"`
-			} `json:"settings"`
-		}
-		if uerr := json.Unmarshal(detail.DraftDocument, &doc); uerr != nil {
-			t.Fatalf("解析页面 %s 文档失败: %v", p, uerr)
-		}
-		if doc.Settings.Structure.SlotTemplates["announcement"] != announcement.ID {
-			t.Fatalf("页面 %s 应快照公告条模板绑定，实际 %+v", p, doc.Settings.Structure.SlotTemplates)
-		}
-
+		// 主题槽位绑定在编译期合并；产物中必须出现公告条模板内容。
 		built, berr := svc.Build(ctx, &pagedto.BuildReq{ID: page.ID})
 		if berr != nil {
 			t.Fatalf("构建页面 %s 失败: %v", p, berr)

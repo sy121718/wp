@@ -9,7 +9,7 @@ import (
 
 func galleryDoc(t *testing.T, props string) *builder.Page {
 	t.Helper()
-	return mustParse(t, `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"g1","type":"core.gallery","props":`+props+`}]}`)
+	return mustParse(t, `{"settings":{"layout":{"mode":"full","mainLandmark":false}},"root":[{"id":"g1","type":"core.gallery","props":`+props+`}]}`)
 }
 
 func TestGalleryGrid(t *testing.T) {
@@ -109,7 +109,7 @@ func TestGalleryHover(t *testing.T) {
 		"transform: scale(1.05)",
 		"box-shadow: 0 10px 28px rgba(0,0,0,0.16)",
 		"rgba(0,0,0,0.35)",
-		"transition: transform 400ms ease",
+		"transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)",
 	} {
 		if !strings.Contains(c.CSS, want) {
 			t.Errorf("CSS 缺少 %q\n%s", want, c.CSS)

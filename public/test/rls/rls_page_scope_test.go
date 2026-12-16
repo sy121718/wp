@@ -87,15 +87,34 @@ func TestRLS_PageFanout_MarkStaleForI18nAcrossProjects(t *testing.T) {
 	}
 }
 
+// seedBlockDependency 为已构建页面写入暂存产物与块依赖行，覆盖 page_dependencies 扇出标脏。
+func seedBlockDependency(t *testing.T, db *gorm.DB, projectID, pageID, blockID string) {
+	t.Helper()
+	artID := seedPageArtifact(t, db, pageID)
+	if err := rls.InProjectScope(context.Background(), db, projectID, func(tx *gorm.DB) error {
+		if err := tx.Exec("UPDATE pages SET staged_artifact_id = ? WHERE id = ?", artID, pageID).Error; err != nil {
+			return err
+		}
+		return tx.Exec(`INSERT INTO page_dependencies (page_id, artifact_id, dependency_kind,
+			dependency_key, last_checked) VALUES (?, ?, 'block', ?, NOW())`,
+			pageID, artID, "block:"+blockID).Error
+	}); err != nil {
+		t.Fatalf("写入块依赖失败: %v", err)
+	}
+}
+
 func TestRLS_PageFanout_MarkStaleForBlockAndCountAcrossProjects(t *testing.T) {
 	db, svc, pA, pB := pageFanoutFixture(t)
 	ctx := context.Background()
 	const blk = "blk-fanout-0001"
 	refDoc := `{"settings":{},"root":[{"id":"n1","type":"core.globalref","props":{"blockId":"` + blk + `"}}]}`
-	seedPage(t, db, pA, "/blk-a", refDoc)
-	seedPage(t, db, pB, "/blk-b1", refDoc)
-	seedPage(t, db, pB, "/blk-b2", refDoc)
+	pageA := seedPage(t, db, pA, "/blk-a", refDoc)
+	pageB1 := seedPage(t, db, pB, "/blk-b1", refDoc)
+	pageB2 := seedPage(t, db, pB, "/blk-b2", refDoc)
 	seedPage(t, db, pB, "/blk-none", `{"settings":{},"root":[]}`)
+	seedBlockDependency(t, db, pA, pageA, blk)
+	seedBlockDependency(t, db, pB, pageB1, blk)
+	seedBlockDependency(t, db, pB, pageB2, blk)
 
 	count, err := svc.CountBlockReference(ctx, blk)
 	if err != nil {

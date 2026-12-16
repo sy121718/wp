@@ -34,11 +34,15 @@ func TestPublishedActionDependencyImpactAndDeleteProtection(t *testing.T) {
 	}
 	publish := func(id string) {
 		t.Helper()
-		if _, err := api.Build(ctx, &pagedto.BuildReq{ID: id, Lang: "en-US"}); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := api.Publish(ctx, &pagedto.PublishReq{ID: id, Lang: "en-US"}); err != nil {
-			t.Fatal(err)
+		// 站点启用两种语言时，只有全部启用语言都发布过页面才会解除 stale，
+		// 这里同时发布两种语言，避免夹具自带的未发布语言把“未引用页面”误标为 stale。
+		for _, lang := range []string{"zh-CN", "en-US"} {
+			if _, err := api.Build(ctx, &pagedto.BuildReq{ID: id, Lang: lang}); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := api.Publish(ctx, &pagedto.PublishReq{ID: id, Lang: lang}); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 	target := create("/controlled-target", plainActionDocument)

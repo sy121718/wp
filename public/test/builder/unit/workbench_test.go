@@ -6,7 +6,7 @@ import (
 )
 
 func TestWorkbenchMetadata(t *testing.T) {
-	doc := `{"settings":{"layout":{"mode":"full"}},"root":[
+	doc := `{"settings":{"layout":{"mode":"full","mainLandmark":false}},"root":[
 		{"id":"sec1","type":"core.container","name":"首屏 Banner 容器","hidden":true,"locked":true,
 		 "props":{"tag":"section","layout":{"engine":"flex","flex":{}}}},
 		{"id":"head1","type":"core.heading","props":{"text":"标题"}}
@@ -32,7 +32,7 @@ func TestWorkbenchPosition(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"sec1","type":"core.container","props":` + tc.props + `}]}`
+			doc := `{"settings":{"layout":{"mode":"full","mainLandmark":false}},"root":[{"id":"sec1","type":"core.container","props":` + tc.props + `}]}`
 			c, err := compile(t, mustParse(t, doc))
 			if err != nil {
 				t.Fatalf("编译失败: %v", err)
@@ -43,7 +43,7 @@ func TestWorkbenchPosition(t *testing.T) {
 		})
 	}
 
-	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"open","type":"core.button","props":{"text":"打开","action":"anchor","value":"trig-1"}},{"id":"d1","type":"core.container","props":{"tag":"aside","layout":{"engine":"flex","flex":{}},"drawer":{"enabled":true,"side":"right","triggerId":"trig-1"}}}]}`
+	doc := `{"settings":{"layout":{"mode":"full","mainLandmark":false}},"root":[{"id":"open","type":"core.button","props":{"text":"打开","action":"anchor","value":"trig-1"}},{"id":"d1","type":"core.container","props":{"tag":"aside","layout":{"engine":"flex","flex":{}},"drawer":{"enabled":true,"side":"right","triggerId":"trig-1"}}}]}`
 	c, err := compile(t, mustParse(t, doc))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
@@ -64,7 +64,7 @@ func TestWorkbenchStyleEx(t *testing.T) {
 		"groupParent":true,
 		"attributes":[{"key":"data-track","value":"banner"},{"key":"aria-label","value":"首屏"}]
 	}}`
-	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"sec1","type":"core.container","props":` + props + `}]}`
+	doc := `{"settings":{"layout":{"mode":"full","mainLandmark":false}},"root":[{"id":"sec1","type":"core.container","props":` + props + `}]}`
 	c, err := compile(t, mustParse(t, doc))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
@@ -102,7 +102,7 @@ func TestWorkbenchValidate(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"sec1","type":"core.container","props":` + tc.props + `}]}`
+			doc := `{"settings":{"layout":{"mode":"full","mainLandmark":false}},"root":[{"id":"sec1","type":"core.container","props":` + tc.props + `}]}`
 			_, err := compile(t, mustParse(t, doc))
 			if tc.want == "" {
 				return
@@ -116,7 +116,7 @@ func TestWorkbenchValidate(t *testing.T) {
 
 func TestWorkbenchNodeName(t *testing.T) {
 	long := strings.Repeat("很", 101)
-	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"sec1","type":"core.container","name":"` + long + `","props":{"tag":"div","layout":{"engine":"flex","flex":{}}}}]}`
+	doc := `{"settings":{"layout":{"mode":"full","mainLandmark":false}},"root":[{"id":"sec1","type":"core.container","name":"` + long + `","props":{"tag":"div","layout":{"engine":"flex","flex":{}}}}]}`
 	_, err := compile(t, mustParse(t, doc))
 	if err == nil || !strings.Contains(err.Error(), "节点名称过长") {
 		t.Errorf("超长名称应拒绝: %v", err)

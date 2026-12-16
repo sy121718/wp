@@ -87,23 +87,23 @@
     </x-list-filter>
 
     <x-list-card>
-        {{if len(.Projects) > 1}}
-        <form class="page-context" method="get" action="{{ safeURL((base)) }}">
-            <label class="sr-only" for="orders-project">{{t("ordFieldProject", "站点工程")}}</label>
-            <select class="form-select" id="orders-project" name="project" data-auto-submit>
-                {{range _, p := .Projects}}
-                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                {{end}}
-            </select>
-        </form>
-        {{end}}
-        {{if isset(.Buttons["order.create"])}}
-        <a class="btn btn-sm btn-primary" href="{{ route("admin.order.new", "project", selectedProject) }}">＋ {{t("ordActionCreate", "代客建单")}}</a>
-        {{end}}
-        {* 销售概览入口带着当前工程过去：否则概览页会落回第一个工程。 *}
-        <a class="btn btn-sm btn-ghost" href="{{ route("admin.order.overview", "project", selectedProject) }}">{{t("ordDtlSalesTtl", "销售概览")}}</a>
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+        <x-slot:actions>
+            {{if len(.Projects) > 1}}
+            <form class="page-context" method="get" action="{{ safeURL((base)) }}">
+                <label class="sr-only" for="orders-project">{{t("ordFieldProject", "站点工程")}}</label>
+                <select class="form-select" id="orders-project" name="project" data-auto-submit>
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+            </form>
+            {{end}}
+            {{if isset(.Buttons["order.create"])}}
+            <a class="btn btn-sm btn-primary" href="{{ route("admin.order.new", "project", selectedProject) }}">＋ {{t("ordActionCreate", "代客建单")}}</a>
+            {{end}}
+            {* 销售概览入口带着当前工程过去：否则概览页会落回第一个工程。 *}
+            <a class="btn btn-sm btn-ghost" href="{{ route("admin.order.overview", "project", selectedProject) }}">{{t("ordDtlSalesTtl", "销售概览")}}</a>
+        </x-slot:actions>
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知。
            空态落在 tbody 的整行里（colspan = 8 列）。 *}

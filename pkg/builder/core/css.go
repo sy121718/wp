@@ -89,6 +89,12 @@ type CSSBuckets struct {
 
 	seen map[string]bool
 
+	// globalBaseX 记录写入 base 各断点桶哪些位置来自 @global：节点缓存回放必须
+	// 用与 AddGlobal 相同的去重桶键，不能把全局规则当成普通 base 规则重复追加。
+	globalBaseDesktop map[int]bool
+	globalBaseTablet  map[int]bool
+	globalBaseMobile  map[int]bool
+
 	customKeyframes map[string]string
 	customOrder     []string
 }
@@ -224,12 +230,22 @@ func (b *CSSBuckets) AddGlobal(breakpoint, selector string, decls []string) {
 	}
 	switch breakpoint {
 	case BreakpointTablet:
+		b.markGlobalBase(&b.globalBaseTablet, len(b.base.tablet))
 		b.base.tablet = append(b.base.tablet, rule)
 	case BreakpointMobile:
+		b.markGlobalBase(&b.globalBaseMobile, len(b.base.mobile))
 		b.base.mobile = append(b.base.mobile, rule)
 	default:
+		b.markGlobalBase(&b.globalBaseDesktop, len(b.base.desktop))
 		b.base.desktop = append(b.base.desktop, rule)
 	}
+}
+
+func (b *CSSBuckets) markGlobalBase(indexes *map[int]bool, idx int) {
+	if *indexes == nil {
+		*indexes = map[int]bool{}
+	}
+	(*indexes)[idx] = true
 }
 
 func filterNonEmpty(decls []string) []string {
@@ -605,6 +621,9 @@ const (
 	CSSKindDesktop        = "desktop"
 	CSSKindTablet         = "tablet"
 	CSSKindMobile         = "mobile"
+	CSSKindGlobalDesktop  = "global-desktop"
+	CSSKindGlobalTablet   = "global-tablet"
+	CSSKindGlobalMobile   = "global-mobile"
 	CSSKindHover          = "hover"
 	CSSKindActive         = "active"
 	CSSKindLocalDesktop   = "local-desktop"
@@ -655,9 +674,21 @@ func (b *CSSBuckets) RulesSince(mark CSSMark) []CSSRule {
 	appendRules(CSSKindResetDesktop, b.reset.desktop, mark.reset.desktop)
 	appendRules(CSSKindResetTablet, b.reset.tablet, mark.reset.tablet)
 	appendRules(CSSKindResetMobile, b.reset.mobile, mark.reset.mobile)
-	appendRules(CSSKindDesktop, b.base.desktop, mark.base.desktop)
-	appendRules(CSSKindTablet, b.base.tablet, mark.base.tablet)
-	appendRules(CSSKindMobile, b.base.mobile, mark.base.mobile)
+	appendBaseRules := func(items []string, from int, globals map[int]bool, normalKind, globalKind string) {
+		if from < 0 || from >= len(items) {
+			return
+		}
+		for i := from; i < len(items); i++ {
+			kind := normalKind
+			if globals[i] {
+				kind = globalKind
+			}
+			out = append(out, CSSRule{Kind: kind, Rule: items[i]})
+		}
+	}
+	appendBaseRules(b.base.desktop, mark.base.desktop, b.globalBaseDesktop, CSSKindDesktop, CSSKindGlobalDesktop)
+	appendBaseRules(b.base.tablet, mark.base.tablet, b.globalBaseTablet, CSSKindTablet, CSSKindGlobalTablet)
+	appendBaseRules(b.base.mobile, mark.base.mobile, b.globalBaseMobile, CSSKindMobile, CSSKindGlobalMobile)
 	appendRules(CSSKindHover, b.base.hover, mark.base.hover)
 	appendRules(CSSKindActive, b.base.active, mark.base.active)
 	appendRules(CSSKindLocalDesktop, b.local.desktop, mark.local.desktop)
@@ -744,6 +775,27 @@ func (b *CSSBuckets) AddRule(rule CSSRule) bool {
 		return appendUnique(&b.base.tablet, BreakpointTablet+"\x00"+rule.Rule)
 	case CSSKindMobile:
 		return appendUnique(&b.base.mobile, BreakpointMobile+"\x00"+rule.Rule)
+	case CSSKindGlobalDesktop:
+		if b.seenAny("global\x00" + BreakpointDesktop + "\x00" + rule.Rule) {
+			return false
+		}
+		b.markGlobalBase(&b.globalBaseDesktop, len(b.base.desktop))
+		b.base.desktop = append(b.base.desktop, rule.Rule)
+		return true
+	case CSSKindGlobalTablet:
+		if b.seenAny("global\x00" + BreakpointTablet + "\x00" + rule.Rule) {
+			return false
+		}
+		b.markGlobalBase(&b.globalBaseTablet, len(b.base.tablet))
+		b.base.tablet = append(b.base.tablet, rule.Rule)
+		return true
+	case CSSKindGlobalMobile:
+		if b.seenAny("global\x00" + BreakpointMobile + "\x00" + rule.Rule) {
+			return false
+		}
+		b.markGlobalBase(&b.globalBaseMobile, len(b.base.mobile))
+		b.base.mobile = append(b.base.mobile, rule.Rule)
+		return true
 	default:
 		return appendUnique(&b.base.desktop, BreakpointDesktop+"\x00"+rule.Rule)
 	}
@@ -808,6 +860,12 @@ func RenderRules(rules []CSSRule) string {
 		case CSSKindTablet:
 			base.tablet = append(base.tablet, rule.Rule)
 		case CSSKindMobile:
+			base.mobile = append(base.mobile, rule.Rule)
+		case CSSKindGlobalDesktop:
+			base.desktop = append(base.desktop, rule.Rule)
+		case CSSKindGlobalTablet:
+			base.tablet = append(base.tablet, rule.Rule)
+		case CSSKindGlobalMobile:
 			base.mobile = append(base.mobile, rule.Rule)
 		case CSSKindHover:
 			base.hover = append(base.hover, rule.Rule)

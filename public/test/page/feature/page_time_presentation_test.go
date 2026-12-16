@@ -106,7 +106,7 @@ func TestPagesUpdatedAtFromDB(t *testing.T) {
 			if rec.Code != http.StatusOK || !strings.HasSuffix(strings.TrimSpace(body), "</html>") {
 				t.Fatalf("list response incomplete: status=%d", rec.Code)
 			}
-			want := `<td class="text-mute text-sm">` + tc.want + `</td>`
+			want := `class="text-mute text-sm" data-label="更新时间">` + tc.want + `</td>`
 			if strings.Count(body, want) != 1 {
 				t.Fatalf("UpdatedAt cell must be exactly %q", want)
 			}

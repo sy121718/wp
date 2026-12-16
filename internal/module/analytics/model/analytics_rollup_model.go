@@ -238,6 +238,24 @@ func (m *Model) RollupPathViews(ctx context.Context, projectID string, from, to 
 	return rows, err
 }
 
+// RollupMaxPathViews 返回预聚合口径下单路径最大 PV（分页时 SharePct 仍以全局峰值为分母）。
+func (m *Model) RollupMaxPathViews(ctx context.Context, projectID string, from, to time.Time) (max int64, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		var row struct {
+			Views int64 `gorm:"column:views"`
+		}
+		if qerr := tx.Table(tableNameDailyStats).
+			Select("SUM(views) AS views").
+			Where("project_id = ? AND scope = ? AND day >= ?::date AND day < ?::date", projectID, ScopePath, from, to).
+			Group("path").Order("views DESC").Limit(1).Scan(&row).Error; qerr != nil {
+			return qerr
+		}
+		max = row.Views
+		return nil
+	})
+	return max, err
+}
+
 func (m *Model) RollupByPath(ctx context.Context, projectID string, from, to time.Time, offset, limit int) (rows []PathRow, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Table(tableNameDailyStats).

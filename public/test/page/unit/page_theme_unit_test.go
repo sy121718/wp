@@ -198,17 +198,20 @@ func TestPageRefreshThemeForTheme(t *testing.T) {
 }
 
 func TestPageThemeUpdateKeepsDraftStructureOverride(t *testing.T) {
-	_, svc, projects, projectID := newPageService(t)
+	_, svc, projects, templates, projectID := newPageServiceWithTemplates(t)
 	ctx := context.Background()
+	themeHeader := createHeaderTemplate(t, templates, projectID, "主题页眉", emptyStructureDocument)
+	themeHeader2 := createHeaderTemplate(t, templates, projectID, "主题页眉二", emptyStructureDocument)
+	pageHeader := createHeaderTemplate(t, templates, projectID, "页面页眉", emptyStructureDocument)
 	theme, err := projects.CreateTheme(ctx, &projectdto.ThemeCreateReq{
-		ProjectID: projectID, Name: "主题", Settings: json.RawMessage(`{"headerTemplateId":"theme-h"}`),
+		ProjectID: projectID, Name: "主题", Settings: json.RawMessage(`{"headerTemplateId":"` + themeHeader + `"}`),
 	})
 	if err != nil {
 		t.Fatalf("创建主题失败: %v", err)
 	}
-	doc := json.RawMessage(`{"settings":{"layout":{"mode":"full"},"structureOverride":{"headerTemplateId":"page-h"}},"root":[]}`)
+	doc := json.RawMessage(`{"settings":{"layout":{"mode":"full"},"structureOverride":{"headerTemplateId":"` + pageHeader + `"}},"root":[]}`)
 	page := createPage(t, svc, projectID, "/struct-override", string(doc))
-	if _, err := projects.UpdateTheme(ctx, &projectdto.ThemeUpdateReq{ID: theme.ID, Name: theme.Name, Settings: json.RawMessage(`{"headerTemplateId":"theme-h2"}`)}); err != nil {
+	if _, err := projects.UpdateTheme(ctx, &projectdto.ThemeUpdateReq{ID: theme.ID, Name: theme.Name, Settings: json.RawMessage(`{"headerTemplateId":"` + themeHeader2 + `"}`)}); err != nil {
 		t.Fatalf("更新主题失败: %v", err)
 	}
 	detail, err := svc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: page.ID})
@@ -217,7 +220,7 @@ func TestPageThemeUpdateKeepsDraftStructureOverride(t *testing.T) {
 	}
 	assertNoThemeSnapshot(t, detail.DraftDocument)
 	settings := docSettings(t, detail.DraftDocument)
-	if !strings.Contains(string(settings["structureOverride"]), "page-h") {
+	if !strings.Contains(string(settings["structureOverride"]), pageHeader) {
 		t.Errorf("页面自有结构覆盖不应被主题更新冲掉: %s", detail.DraftDocument)
 	}
 }

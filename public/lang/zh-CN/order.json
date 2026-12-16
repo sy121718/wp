@@ -43,6 +43,14 @@
       "remark": "internal/module/order/enums"
     },
     {
+      "key": "ErrCarrierUsed",
+      "value": "该承运商已被历史发货单引用，不能删除，请改为停用",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "admin",
+      "remark": "internal/module/order/enums"
+    },
+    {
       "key": "ErrCouponInUse",
       "value": "该优惠码已有核销记录，不能删除",
       "scope": "response",

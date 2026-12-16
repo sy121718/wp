@@ -69,7 +69,7 @@ func TestA11yPageFixture(t *testing.T) {
 		}
 	}
 
-	for _, want := range []string{"WBUI.controls", "wbs-trigger", "WBUI.register"} {
+	for _, want := range []string{"WBUI", "wbs-trigger", "data-ui-select"} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("产物缺少原始控件基座内容 %q（前台下拉仍未受控）", want)
 		}

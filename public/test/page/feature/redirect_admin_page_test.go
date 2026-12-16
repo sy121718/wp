@@ -52,7 +52,7 @@ func TestRedirectAdminPageRenders(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, want := range []string{
-		"重定向管理", "当前重定向", "新增重定向",
+		"重定向管理", "重定向列表", "新增重定向",
 		"/docs", "/handbook",
 		`hx-get="/admin/page-redirects/form?project=` + projectID + `"`, "api/page/redirect/delete",
 	} {

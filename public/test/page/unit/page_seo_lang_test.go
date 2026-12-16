@@ -111,11 +111,7 @@ func TestPageSitemapGroupedByLanguage(t *testing.T) {
 		t.Fatalf("en 发布失败: %v", err)
 	}
 
-	data, err := os.ReadFile(filepath.Join(activeDir(t), "sitemap.xml"))
-	if err != nil {
-		t.Fatalf("读取 sitemap 失败: %v", err)
-	}
-	sm := string(data)
+	sm := string(waitActiveFile(t, "sitemap.xml"))
 	for _, w := range []string{
 		"/about", "/en/about",
 		"xmlns:xhtml=\"http://www.w3.org/1999/xhtml\"",
