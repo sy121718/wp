@@ -19,7 +19,7 @@
                用 form="theme-settings-form" 把页头这个按钮挂到下方表单上（HTML 不允许 form 嵌套，
                而页头在 <form> 之外）：零 JS，点击即提交，csrf_token 与全部字段一并带上。
                样板：system/roles.html 的行内删除按钮用 form="role-del-<id>" 关联表外表单。 *}
-            <a class="btn" href="/admin/themes/export?id={{.ThemeID}}">{{ t("thmExport", "导出 JSON") }}</a>
+            <a class="btn" href="{{ safeURL(sprintf("/admin/themes/export?id=%s", (.ThemeID))) }}">{{ t("thmExport", "导出 JSON") }}</a>
             <button type="submit" class="btn btn-primary" form="theme-settings-form">{{ t("themeSave", "保存并应用到该主题页面") }}</button>
         </div>
     </header>
@@ -274,7 +274,7 @@
         <details class="section-fold" open>
             <summary><span class="fold-title">{{ t("thmExchange", "导入 / 复制主题") }}</span></summary>
             <div class="fold-body stack">
-                <form data-write method="post" hx-post="/admin/themes/import" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-result-host>
+                <form data-write method="post" hx-post="/admin/themes/import" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop">
                     <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
                     <input type="hidden" name="id" value="{{.ThemeID}}">
                     <label class="form-label" for="theme-import-json">{{ t("thmImport", "导入主题 JSON") }}</label>
@@ -283,7 +283,7 @@
                     <div data-write-result hidden></div>
                     <button type="submit" class="btn btn-secondary">{{ t("thmImportBtn", "导入覆盖") }}</button>
                 </form>
-                <form data-write method="post" hx-post="/admin/themes/copy" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-result-host>
+                <form data-write method="post" hx-post="/admin/themes/copy" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop">
                     <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
                     <input type="hidden" name="projectId" value="{{.ProjectID}}">
                     <label class="form-label" for="theme-copy-source">{{ t("thmCopy", "从其他工程复制主题") }}</label>

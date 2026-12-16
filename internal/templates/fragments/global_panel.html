@@ -83,7 +83,7 @@
 </div>
 </form>
 <div class="wb-field">
-    <a class="wb-btn" href="/admin/themes/export?id={{.ThemeID}}" target="_blank">{{ t("thmExport", "导出 JSON") }}</a>
+    <a class="wb-btn" href="{{ safeURL(sprintf("/admin/themes/export?id=%s", (.ThemeID))) }}" target="_blank">{{ t("thmExport", "导出 JSON") }}</a>
 </div>
 <details class="wb-palette-group">
     <summary>{{ t("thmExchange", "导入 / 复制主题") }}</summary>

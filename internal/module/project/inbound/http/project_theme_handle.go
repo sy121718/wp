@@ -267,14 +267,22 @@ var (
 func (h *themeAdminHandle) ExportTheme(c *web.Ctx) {
 	id := strings.TrimSpace(c.QueryValue("id"))
 	if id == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, facing.New(projectenums.ErrThemeIDRequired))
+		themeExportError(c, facing.New(projectenums.ErrThemeIDRequired))
 		return
 	}
 	name, settings, err := h.projects.ExportTheme(c.Request().Context(), id)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
+		themeExportError(c, err)
 		return
 	}
+	writeThemeExportFile(c, name, settings)
+}
+
+func themeExportError(c *web.Ctx, err error) {
+	pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
+}
+
+func writeThemeExportFile(c *web.Ctx, name string, settings json.RawMessage) {
 	filename := strings.TrimSpace(name)
 	if filename == "" {
 		filename = "theme"

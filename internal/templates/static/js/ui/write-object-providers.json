@@ -649,7 +649,7 @@
     "dto": "go_wp/internal/module/project/dto.SettingsPanelReq",
     "provider": "workbench-settings",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "97a5253f63664b39",
+    "sourceHash": "3d94484ae20bb73b",
     "fields": [
       "document",
       "accessPassword",
@@ -693,7 +693,7 @@
     "dto": "go_wp/internal/module/project/dto.SeoScorePanelReq",
     "provider": "workbench-seo",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "97a5253f63664b39",
+    "sourceHash": "3d94484ae20bb73b",
     "fields": [
       "document",
       "url"
@@ -721,7 +721,7 @@
     "dto": "go_wp/internal/module/workbench/dto.DiagnosticsReq",
     "provider": "workbench-diagnostics",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "97a5253f63664b39",
+    "sourceHash": "3d94484ae20bb73b",
     "fields": [
       "document"
     ],
@@ -746,26 +746,29 @@
     "dto": "go_wp/internal/module/project/dto.GlobalPanelReq",
     "provider": "workbench-global",
     "source": "internal/templates/static/js/editor-app/panel-requests.js",
-    "sourceHash": "97a5253f63664b39",
+    "sourceHash": "3d94484ae20bb73b",
     "fields": [
       "themeId",
+      "projectId",
       "settings"
     ],
-    "fieldsHash": "daa4c18dcbfffc11",
+    "fieldsHash": "4ab78c96f03a3a40",
     "cases": [
       {
         "name": "全局主题面板（主题设置对象）",
         "keys": [
           "themeId",
+          "projectId",
           "settings"
         ],
         "endpoint": "POST /workbench/global"
       }
     ],
-    "caseShape": "51c0ab8b3a3d575e",
+    "caseShape": "ad532334c82ddeb4",
     "driver": "scripts/write-object-keys.js",
     "driverHash": "d4d428fbdf23083f",
     "keys": [
+      "projectId",
       "settings",
       "themeId"
     ]

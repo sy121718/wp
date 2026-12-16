@@ -139,7 +139,6 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 		adminPages.Fragment().POST("/themes/import", mw.CasbinMiddlewareForPath("/api/theme/update"), themes.ImportTheme).Name("admin.project.themesImport")
 		adminPages.Fragment().POST("/themes/copy", mw.CasbinMiddlewareForPath("/api/theme/create"), themes.CopyTheme).Name("admin.project.themesCopy")
 		adminPages.Fragment().POST("/themes/preset", mw.CasbinMiddlewareForPath("/api/theme/update"), themes.PresetTheme).Name("admin.project.themesPreset")
-
 		adminPages.Page().GET("/theme", themes.ThemeRedirect).Name("admin.project.theme")
 
 		settings := &siteSettingsAdminHandle{projects: svc, pages: pages, dict: dict}

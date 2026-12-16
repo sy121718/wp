@@ -23,7 +23,7 @@ type ThemePresetReq struct {
 
 type ThemeImportReq struct {
 	ID       string          `json:"id" form:"id" binding:"required"`
-	Settings json.RawMessage `json:"settings"`
+	Settings json.RawMessage `json:"settings" form:"settings"`
 }
 
 type ThemeCopyReq struct {
