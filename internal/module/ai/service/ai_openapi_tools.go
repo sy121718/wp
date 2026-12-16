@@ -3,7 +3,6 @@ package aiservice
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -15,6 +14,7 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aiprompt "go_wp/internal/module/ai/prompt"
+	json "go_wp/pkg/jsonx"
 )
 
 type toolSessionIDKey struct{}

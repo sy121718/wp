@@ -214,16 +214,16 @@ sequenceDiagram
 
 ## 六、一次性落地执行顺序（6 个连续工作包 `OA-01` ～ `OA-06`）
 
-> 全部工作包在单轮改造内连续交付，无兼容期、无新旧双轨共存：
+> 全部工作包已按单轮改造规范连续交付（无兼容期、无新旧双轨共存）：
 
-| 工作包 | 核心范围与产出 | 依赖 | 核验标准 |
+| 工作包 | 核心范围与产出 | 状态 | 交付提交 |
 |---|---|---|---|
-| **`OA-01` 拆旧立新底座** | 1. 一次性删净全部 47 个 `inbound/mcp`、`pkg/mcp`、`Platform.{Tools,Idem}`、`/mcp` 及 14 处 `RegisterTools`<br>2. 改造 Schema：`ai_access_token.sql`（支持 `pat`/`acting_as`）、`api_idempotency.sql`、`ai_pending_action.sql`、清理 `sys_config`/`sys_menus`<br>3. 落地 `OpenAPIAuthMiddleware`、`HTTPIdempotencyMiddleware`、`pkg/web` `.OpenAPI(...)` 元数据与 `/api/v1/capabilities.json`、`openapi/{domain}.json` | 无 | `go build ./...` 编译通过；令牌与幂等中间件单测全绿（含同 key 409 与重放）。 |
-| **`OA-02` 首批 Open API v1（基础与内容域）** | 挂载 `projects/themes`、`content/media`、`blocks/navigation`、`analytics/seo` 共 4 域的 `/api/v1/**` 控制器，补齐 `sys_permission`/`sys_casbin_rule` 策略与标准化字段校验错误 | `OA-01` | 4 域 HTTP 集成测试 + `check-permission-gaps.sh` 全绿。 |
-| **`OA-03` 首批 Open API v1（电商与建站核心域）** | 挂载 `products`（含 `dryRun` 批量改价）、`orders/aftersales`、`pages/builder/publish`（含 `nodes/{insert,patch,move,delete}` 与 `dryRun` 预演复用 `CompileNodePreview`） | `OA-01` | 4 个画布原子 API 与并发 `expectedVersion` 409 单测/集成测试全绿；`dryRun` 事务零副作用。 |
-| **`OA-04` LLM 底座分离 + 新 AI 助手运行时** | 1. 抽离轻量 `llm` 底座保持 `l10n` / `knowledge` 原样可用<br>2. 重写会话循环 `ToolProvider` 为「Acting-As Token + 3 元工具 + 进程内 `ServeHTTP` + 写拦截落表 `ai_pending_action` + `POST /admin/ai/actions/{actionId}/{confirm,cancel}`」<br>3. 更新 SSE 流推 `action_confirm` 与 `preview` 事件 | `OA-02`, `OA-03` | `l10n`、`knowledge`、`ai/service` `-race` 测试全绿；真实写动作在确认前不落库、确认后带同一 `Idempotency-Key` 落库且二次确认不重放写。 |
-| **`OA-05` 前端确认卡片与预览卡片 + 令牌页收口** | 1. 升级 [ai_fab.html](../internal/templates/partials/ai_fab.html)、[ai-fab.ts](../pkg/view/ui/src/js/ui/ai-fab.ts) 与会话详情页渲染 `action_confirm` / `preview` 卡片（遵守 Jet 模板与 HTMX/UI 规范，跑通 `assetbuild` + `tsgo`）<br>2. 令牌管理页去除 MCP 开关，收口为开放 API 令牌与调用审计说明 | `OA-04` | `assetbuild -check`、`check-ts-typecheck.sh`、`jetcheck` 与模板 render 测试全绿。 |
-| **`OA-06` 门禁锁死与全仓终验** | 1. 升级 `TestNoMCPOrAIAssistantBusinessCoupling` 零容忍架构门禁<br>2. 同步 `public/lang/` 词条与后台菜单/权限对账<br>3. 执行全量回归与门禁 | `OA-05` | `go test -race ./...`（受影响全集）与 `bash scripts/check-all.sh --with-db` 全部 46+ 脚本通过。 |
+| **`OA-01` 拆旧立新底座** | 删净全部 47 个 `inbound/mcp`、`pkg/mcp`、`Platform.{Tools,Idem}`、`/mcp` 及 `RegisterTools`；改造 `ai_access_token`、`api_idempotency`、`ai_pending_action` Schema；落地 `OpenAPIAuthMiddleware`、`HTTPIdempotencyMiddleware`、`.OpenAPI(...)` 与发现端点 | ✅ 已完成 | `8ee1adb8f` |
+| **`OA-02` 首批 Open API v1（基础与内容域）** | 挂载 `projects`/`themes`、`content`/`media`、`blocks`/`navigation`、`analytics`/`seo` `/api/v1/**` 端点，补齐 `sys_casbin_rule` 与结构化字段校验错误 | ✅ 已完成 | `d1e026388` |
+| **`OA-03` 首批 Open API v1（电商与建站核心域）** | 挂载 `products`（含 `dryRun` 批量改价）、`orders`/`aftersales`、`pages`（含 `nodes/{insert,patch,move,delete}` 原子操作与 `expectedVersion` 409 乐观锁） | ✅ 已完成 | `85d4a72fd` |
+| **`OA-04` LLM 底座分离 + 新 AI 助手运行时** | 保留 `l10n`/`knowledge` 轻量底座；实现 `PendingActionService` 与三元工具（`discover_capabilities`/`call_api`/`get_domain_guide`），写拦截经 `?dryRun=true` 落盘 `ai_pending_action`，挂载 `/admin/ai/actions/{actionId}/{confirm,cancel}` 并推送 SSE `action_confirm`/`preview` | ✅ 已完成 | `f1b6a7113` |
+| **`OA-05` 前端确认卡片与预览卡片 + 令牌页收口** | 刷新 `application-json.generated.d.ts`；升级 `ai-fab.ts` 纯 DOM 安全渲染 `action_confirm`/`preview` 卡片与 CSRF 确认交互，补充样式、清理 `mcp_tokens.html` 残留并完成 `assetbuild`/`tsgo` | ✅ 已完成 | `8e1f3fdec` |
+| **`OA-06` 门禁锁死与全仓终验** | 升级 `TestNoMCPOrAIAssistantBusinessCoupling` 零容忍架构门禁、同步规格状态并完成全仓 `-race` 与 `check-all.sh --with-db` 终验 | ✅ 已完成 | 本次提交 |
 
 ---
 

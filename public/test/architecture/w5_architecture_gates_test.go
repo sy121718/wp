@@ -113,32 +113,61 @@ func TestDTOMustNotCarryRenderedErrStrings(t *testing.T) {
 	}
 }
 
-// W5 冻结红线：存量 inbound/mcp 已冻结待 Open API v1 整体退役，严禁再直引任何模块 model 或 gorm。
-func TestMCPInboundMustNotImportModelOrGorm(t *testing.T) {
+// 架构锁死红线（OA-06）：全仓彻底禁止残留旧 MCP 栈，且 AI 模块严禁导入白名单以外的任何业务模块。
+func TestNoMCPOrAIAssistantBusinessCoupling(t *testing.T) {
 	root := repoRoot(t)
-	matches, err := filepath.Glob(filepath.Join(root, "internal/module/*/inbound/mcp/*.go"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(matches) == 0 {
-		return
-	}
-	for _, path := range matches {
-		if strings.HasSuffix(path, "_test.go") {
-			continue
-		}
-		fset := token.NewFileSet()
-		file, perr := parser.ParseFile(fset, path, nil, parser.ImportsOnly)
-		if perr != nil {
-			t.Fatalf("解析 %s: %v", path, perr)
-		}
-		rel, _ := filepath.Rel(root, path)
-		rel = filepath.ToSlash(rel)
-		for _, imp := range file.Imports {
-			pkgPath := strings.Trim(imp.Path.Value, `"`)
-			if pkgPath == "gorm.io/gorm" || (strings.HasPrefix(pkgPath, "go_wp/internal/module/") && strings.HasSuffix(pkgPath, "/model")) {
-				t.Errorf("%s 禁止直接 import %q（inbound/mcp 已冻结并严禁直连数据库层）", rel, pkgPath)
+
+	for _, dir := range []string{"internal", "pkg"} {
+		err := filepath.Walk(filepath.Join(root, dir), func(path string, info os.FileInfo, werr error) error {
+			if werr != nil || info == nil {
+				return werr
 			}
+			if info.IsDir() {
+				relDir, _ := filepath.Rel(root, path)
+				relDir = filepath.ToSlash(relDir)
+				if strings.HasPrefix(relDir, "pkg/mcp") || strings.Contains(relDir, "/inbound/mcp") {
+					t.Errorf("%s 禁止保留旧 MCP 目录", relDir)
+				}
+				return nil
+			}
+			if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+				return nil
+			}
+			rel, _ := filepath.Rel(root, path)
+			rel = filepath.ToSlash(rel)
+			fset := token.NewFileSet()
+			file, perr := parser.ParseFile(fset, path, nil, parser.ImportsOnly)
+			if perr != nil {
+				return perr
+			}
+			for _, imp := range file.Imports {
+				pkgPath := strings.Trim(imp.Path.Value, `"`)
+				if pkgPath == "go_wp/pkg/mcp" || strings.HasPrefix(pkgPath, "go_wp/pkg/mcp/") || strings.Contains(pkgPath, "/inbound/mcp") {
+					t.Errorf("%s 禁止导入已退役的 MCP 包 %q", rel, pkgPath)
+				}
+				if strings.HasPrefix(rel, "internal/module/ai/") && strings.HasPrefix(pkgPath, "go_wp/internal/module/") {
+					if !aiAllowedModuleImport(pkgPath) {
+						t.Errorf("%s 禁止 AI 模块耦合业务包 %q（必须走 /api/v1 HTTP 网关）", rel, pkgPath)
+					}
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
 		}
 	}
+}
+
+func aiAllowedModuleImport(pkgPath string) bool {
+	if pkgPath == "go_wp/internal/module/ai" || strings.HasPrefix(pkgPath, "go_wp/internal/module/ai/") {
+		return true
+	}
+	switch pkgPath {
+	case "go_wp/internal/module/admin/contract",
+		"go_wp/internal/module/admin/dto",
+		"go_wp/internal/module/sysconfig/contract":
+		return true
+	}
+	return false
 }

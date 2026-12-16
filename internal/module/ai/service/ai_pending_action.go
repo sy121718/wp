@@ -3,7 +3,6 @@ package aiservice
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -19,6 +18,7 @@ import (
 	aimodel "go_wp/internal/module/ai/model"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 )
 
@@ -155,13 +155,31 @@ func (s *PendingActionService) Confirm(ctx context.Context, userID int64, action
 		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusConflict)
 	}
 
+	finalStatus, statusCode, rawResp, execErr := s.executeConfirmedHTTP(ctx, router, userID, row)
+	if execErr != nil {
+		finalStatus = "failed"
+		rawResp = *jsonErrorString(execErr.Error())
+	}
+	if merr := s.model.MarkFinished(ctx, actionUID, finalStatus, &rawResp, time.Now().UTC()); merr != nil {
+		logger.SceneCtx("ai", ctx).With("action_uid", actionUID).Error(merr, "记录 AI 待确认动作结果失败")
+	}
+	if execErr != nil {
+		return nil, execErr
+	}
+	return &aidto.PendingActionConfirmResp{
+		ActionID:   actionUID,
+		Status:     finalStatus,
+		StatusCode: statusCode,
+		Result:     json.RawMessage(rawResp),
+	}, nil
+}
+
+func (s *PendingActionService) executeConfirmedHTTP(ctx context.Context, router http.Handler, userID int64, row *aimodel.AIPendingActionEntity) (string, int, string, error) {
 	projScope := extractProjectScopeFromAction(row)
 	tokenPlain, _, err := s.tokens.IssueActingAs(ctx, userID, projScope, row.SessionID)
 	if err != nil {
-		_ = s.model.MarkFinished(ctx, actionUID, "failed", jsonErrorString("token_issue_failed"), time.Now().UTC())
-		return nil, err
+		return "failed", 0, "", err
 	}
-
 	targetURL := buildTargetURLWithoutDryRun(row.Path, row.QueryJSON)
 	bodyBytes := []byte(strings.TrimSpace(row.BodyJSON))
 	if len(bodyBytes) == 0 {
@@ -169,8 +187,7 @@ func (s *PendingActionService) Confirm(ctx context.Context, userID int64, action
 	}
 	httpReq, err := http.NewRequestWithContext(ctx, row.Method, targetURL, bytes.NewReader(bodyBytes))
 	if err != nil {
-		_ = s.model.MarkFinished(ctx, actionUID, "failed", jsonErrorString("invalid_request"), time.Now().UTC())
-		return nil, err
+		return "failed", 0, "", err
 	}
 	httpReq.Header.Set("Authorization", "Bearer "+tokenPlain)
 	httpReq.Header.Set("Idempotency-Key", row.IdempotencyKey)
@@ -184,15 +201,7 @@ func (s *PendingActionService) Confirm(ctx context.Context, userID int64, action
 	if rec.Code < 200 || rec.Code >= 300 {
 		finalStatus = "failed"
 	}
-	if merr := s.model.MarkFinished(ctx, actionUID, finalStatus, &rawResp, time.Now().UTC()); merr != nil {
-		logger.SceneCtx("ai", ctx).With("action_uid", actionUID).Error(merr, "记录 AI 待确认动作结果失败")
-	}
-	return &aidto.PendingActionConfirmResp{
-		ActionID:   actionUID,
-		Status:     finalStatus,
-		StatusCode: rec.Code,
-		Result:     json.RawMessage(rawResp),
-	}, nil
+	return finalStatus, rec.Code, rawResp, nil
 }
 
 // Cancel 校验归属并取消一条尚处于 pending 的待确认动作。
