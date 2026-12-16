@@ -1,6 +1,9 @@
 /* ==========================================================================
    go_wp Admin Theme — Stripe Design Language
    亮暗双主题 · CSS 变量驱动 · 零组件库依赖
+   职责边界：theme.css 只服务后台壳层（布局、侧栏、列表/表单页面骨架与后台配色令牌 --c-* /
+   --sky-c-* 转供）；公共控件外观与 --ui-* 令牌在 ui.css，两者由后台页面按 theme.css → ui.css
+   顺序共同加载，不在本文件重复定义控件外观。
    ========================================================================== */
 
 /* ===== 亮色主题（默认） ===== */
@@ -20,7 +23,7 @@
     --c-text:             #1a1d21;
     --c-text-secondary:   #4b5563;
     --c-text-mute:        #5f6670;    /* 4.09:1 → 4.91:1（配 --c-bg-hover #ececec）：浅色真值此前不达 AA，见 task-12 追加项 */
-    --c-text-faint:       #9ca3af;
+    --c-text-faint:       #68707a;
 
     --c-border:           #e5e7eb;
     --c-border-strong:    #d1d5db;
@@ -129,7 +132,7 @@
     --c-text:             #e8eaed;
     --c-text-secondary:   #c2c8cf;
     --c-text-mute:        #8a9199;
-    --c-text-faint:       #5d656e;
+    --c-text-faint:       #7d858f;
 
     --c-border:           #232830;
     --c-border-strong:    #343b45;
@@ -3705,3 +3708,35 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
 .admin-command-item-meta { font-size: 12px; color: var(--sky-c-text-mute, #64748b); }
 .admin-command-empty { padding: 16px; text-align: center; color: var(--sky-c-text-mute, #64748b); margin: 0; }
 .admin-command-foot { border-top: 1px solid var(--sky-c-border, #e5e7eb); padding: 8px 12px; font-size: 12px; color: var(--sky-c-text-mute, #64748b); }
+
+/* ===== 全局键盘焦点与减少动效 ===== */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--sky-c-primary);
+    outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ===== 后台页面工具类（替换零散静态内联样式） ===== */
+.word-break-all { word-break: break-all; }
+.hint-end { margin-left: auto; }
+.fieldset-reset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.product-new-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 16px; align-items: start; }
+.login-dev-note { margin-top: 14px; text-align: center; line-height: 1.7; }
+.media-detail-media { max-width: min(100%, 480px); }
+.article-cover-img { max-width: min(100%, 320px); border-radius: 6px; }
+.col-truncate-280 { max-width: min(100%, 280px); word-break: break-all; }
+.table-scroll-260 { max-height: 260px; overflow: auto; }
+.table-scroll-320 { max-height: 320px; overflow: auto; }
+.ui-error-panel { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border: 1px solid var(--sky-c-danger); border-radius: var(--r-sm); background: var(--sky-c-danger-bg); color: var(--sky-c-text); }
+.shortcut-list { display: grid; gap: 8px; }
+.shortcut-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.shortcut-list kbd { padding: 2px 6px; border: 1px solid var(--sky-c-border-strong); border-radius: 4px; background: var(--sky-c-bg-soft); font-family: var(--font-mono); font-size: 12px; }
+.ai-picker-dialog { width: min(94vw, 720px); }
+.admin-command-shortcuts { padding: 6px 12px; border-top: 1px solid var(--sky-c-border); font-size: 12px; color: var(--sky-c-text-mute); }

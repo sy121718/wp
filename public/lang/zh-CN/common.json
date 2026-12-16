@@ -1147,6 +1147,14 @@
       "remark": "W5 command palette"
     },
     {
+      "key": "cmdShortcuts",
+      "value": "快捷键：Ctrl/⌘+K 命令面板 · Ctrl/⌘+S 保存 · / 聚焦搜索 · ? 帮助",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "shortcut help"
+    },
+    {
       "key": "cmdTitle",
       "value": "命令面板",
       "scope": "admin_ui",
@@ -2259,6 +2267,14 @@
       "remark": "157 user/order fragments"
     },
     {
+      "key": "scHelpTitle",
+      "value": "键盘快捷键",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "shortcut help"
+    },
+    {
       "key": "schemaProduct",
       "value": "商品",
       "scope": "admin_ui",
@@ -2481,6 +2497,30 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "157 user/order fragments"
+    },
+    {
+      "key": "shortcutHelp",
+      "value": "打开快捷键帮助",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "shortcut help"
+    },
+    {
+      "key": "shortcutSave",
+      "value": "保存当前表单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "shortcut help"
+    },
+    {
+      "key": "shortcutSearch",
+      "value": "聚焦搜索框",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "shortcut help"
     },
     {
       "key": "sidePinnedHint",

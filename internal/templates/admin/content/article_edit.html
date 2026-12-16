@@ -63,7 +63,7 @@
           hx-disable="find button[type=submit]">
         <div class="form-hint" data-write-status role="status" hidden></div>
         <div data-write-result></div>
-        {{if .EditUnavailable}}<fieldset disabled style="border:0;padding:0;margin:0;min-width:0">{{end}}
+        {{if .EditUnavailable}}<fieldset disabled class="fieldset-reset">{{end}}
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="projectId" value="{{form.ProjectID}}">
         <input type="hidden" name="bodyMode" value="{{if isset(form.BodyMode)}}{{form.BodyMode}}{{else}}rich{{end}}">

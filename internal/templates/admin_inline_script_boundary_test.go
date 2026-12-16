@@ -14,9 +14,7 @@ var inlineScriptAllowance = map[string]struct {
 	Reason string
 }{
 	"admin/layout.html": {1, "首屏主题防闪烁：必须在 CSS 加载前从 localStorage 读主题并写 data-theme，外链脚本会晚一拍，页面先白后黑"},
-	"admin/login.html":  {2, "同上一条（登录页不 extends layout，自己带一份）；第二处是验证码图片的刷新逻辑，只操作本页一个 img 与一个按钮"},
-	"admin/project/theme_settings.html": {1, "把同页内嵌的 ThemeSettings JSON 按提交点分键回显到各表单字段：数据就在本页，" +
-		"拆成外链要先约定取数方式，反而多一层"},
+	"admin/login.html":  {1, "首屏主题防闪烁：登录页不 extends layout，需要自带同一份 CSS 前防闪烁脚本；验证码与登录逻辑已迁 static/js/login.js"},
 }
 
 var (

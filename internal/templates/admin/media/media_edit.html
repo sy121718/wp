@@ -23,11 +23,11 @@
     {{if .URL != ""}}
     <section class="card card-body">
         {{if fileType == "image"}}
-        <img class="media-detail-img" src="{{ safeURL((.URL)) }}" alt="{{.Alt}}" style="max-width:min(100%,480px)">
+        <img class="media-detail-img media-detail-media" src="{{ safeURL((.URL)) }}" alt="{{.Alt}}">
         {{else if fileType == "video"}}
-        <video class="media-detail-video" src="{{ safeURL((.URL)) }}" controls preload="metadata" style="max-width:min(100%,480px)"></video>
+        <video class="media-detail-video media-detail-media" src="{{ safeURL((.URL)) }}" controls preload="metadata"></video>
         {{else if fileType == "audio"}}
-        <audio class="media-detail-audio" src="{{ safeURL((.URL)) }}" controls preload="metadata" style="width:min(100%,480px)"></audio>
+        <audio class="media-detail-audio media-detail-media" src="{{ safeURL((.URL)) }}" controls preload="metadata"></audio>
         {{else}}
         <p class="text-mute">{{t("medNoPreview", "该类型不支持内嵌预览，可点右上「查看原文件」。")}}</p>
         {{end}}

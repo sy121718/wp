@@ -438,7 +438,7 @@
             <input type="hidden" name="productId" value="{{p.ID}}">
             <div class="form-field">
                 <label class="form-label">{{ t("pBulkPricePick", "勾选要改价的变量") }}</label>
-                <div class="table-wrap table-scroll" tabindex="0" style="max-height: 260px; overflow: auto;">
+                <div class="table-wrap table-scroll table-scroll-260" tabindex="0">
                     <table class="data-table">
                         <thead><tr><th class="col-check">{{ t("uiBulkSelect", "选择") }}</th><th>{{ t("skuColCode", "SKU 编码") }}</th><th>{{ t("pPrice", "价格") }}</th></tr></thead>
                         <tbody>
@@ -485,7 +485,7 @@
                 {{if len(.SKUCatalog) == 0}}
                 <p class="text-mute text-sm">{{ t("pSynthNoSKU", "SKU 目录为空，请先在库存 SKU 主档建档。") }}</p>
                 {{else}}
-                <div class="table-wrap table-scroll" tabindex="0" style="max-height: 320px; overflow: auto;">
+                <div class="table-wrap table-scroll table-scroll-320" tabindex="0">
                     <table class="data-table">
                         <thead><tr>
                             <th class="col-check">{{ t("uiBulkSelect", "选择") }}</th>

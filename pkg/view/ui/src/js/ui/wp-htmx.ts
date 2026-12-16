@@ -114,6 +114,12 @@
         if (typeof ui.toast === 'function') ui.toast(message, { type: 'error', duration: 6000 });
     }
 
+    function focusFirstInvalid(root: ParentNode | null | undefined): void {
+        if (!root || typeof (root as Element).querySelector !== 'function') return;
+        var invalid = (root as Element).querySelector('[aria-invalid="true"]:not(:disabled)') as HTMLElement | null;
+        if (invalid && typeof invalid.focus === 'function') invalid.focus();
+    }
+
     function fail(state: WriteState, message: string, fragment?: Element | DocumentFragment | null): void {
         if (state.done || stale(state)) return;
         state.done = true;
@@ -123,10 +129,14 @@
             else box.textContent = message;
             (box as HTMLElement).hidden = false;
             box.setAttribute('data-tone', 'error');
+            if (box.hasAttribute('data-write-status')) box.setAttribute('role', 'alert');
             if (typeof (box as HTMLElement).scrollIntoView === 'function') {
                 (box as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
         }
+        // 服务端已回填 aria-invalid 的字段优先获得焦点，键盘用户可直接修正。
+        focusFirstInvalid(state.owner);
+        if (fragment) focusFirstInvalid(fragment as unknown as ParentNode);
         // 业务错误已有 Jet 错误区；传输/协议异常或缺失错误区才使用通用提示。
         // 没有错误区但拿到了 Jet 错误片段时，片段里的文案才是真实业务错误
         // （如「该分类下还有子分类」），优先于通用的「请求失败，请重试」。
@@ -206,6 +216,7 @@
             state.errorBox.replaceChildren();
             (state.errorBox as HTMLElement).hidden = true;
             state.errorBox.removeAttribute('data-tone');
+            if (state.errorBox.hasAttribute('data-write-status')) state.errorBox.setAttribute('role', 'status');
         }
         if (!state.write) return;
         var eventTarget: Element | Document = state.owner.isConnected ? state.owner : document;
@@ -439,6 +450,49 @@
             opener.dispatchEvent(new CustomEvent('htmx:abort', { bubbles: false }));
         });
     }
+
+    // ── hx-get 局部刷新统一错误区与重试 ───────────────────────────────────
+    // 失败的局部请求在目标区渲染统一的 role=alert 错误块，提供「重试」按钮重新触发原请求。
+    function partialErrorPanel(e: Event, kind: string): void {
+        var detail = (e as CustomEvent<{ ctx?: Record<string, unknown> } | undefined>).detail;
+        var ctx = (detail && detail.ctx) || {};
+        if (ui.writeBase && typeof ui.writeBase.owns === 'function' && ui.writeBase.owns(ctx)) return;
+        var req = (ctx.request || {}) as { method?: string; elt?: Element };
+        var source = (ctx.sourceElement as Element | undefined) || req.elt;
+        if (!source || typeof source.hasAttribute !== 'function' || !source.hasAttribute('hx-get')) return;
+        if (req.method && !/^GET$/i.test(req.method)) return;
+        var target = ctx.target as Element | undefined;
+        if (!target || !(target instanceof Element)) return;
+        if (target.querySelector(':scope > [data-hx-partial-error]')) return;
+        var bar = document.querySelector('[data-hx-progress]');
+        var msg = kind === 'network'
+            ? (bar && bar.getAttribute('data-msg-network')) || '网络异常，请求未送达'
+            : (bar && bar.getAttribute('data-msg-error')) || '请求失败，请重试';
+        var retryLabel = (bar && bar.getAttribute('data-retry')) || '重试';
+        var box = document.createElement('div');
+        box.className = 'ui-error-panel';
+        box.setAttribute('data-ui-error', '');
+        box.setAttribute('data-hx-partial-error', '');
+        box.setAttribute('role', 'alert');
+        var text = document.createElement('span');
+        text.textContent = msg;
+        var retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'btn btn-sm';
+        retry.setAttribute('data-hx-retry', '');
+        retry.textContent = retryLabel;
+        var retrySource = source;
+        retry.addEventListener('click', function () {
+            if (retrySource.isConnected && typeof (retrySource as HTMLElement).click === 'function') {
+                (retrySource as HTMLElement).click();
+            }
+        });
+        box.appendChild(text);
+        box.appendChild(retry);
+        target.replaceChildren(box);
+    }
+    document.addEventListener('htmx:response:error', function (e) { partialErrorPanel(e, 'response'); });
+    document.addEventListener('htmx:error', function (e) { partialErrorPanel(e, 'network'); });
 
     bridgeTransport();
 })();

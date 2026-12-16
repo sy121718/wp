@@ -111,7 +111,7 @@
         <section class="card card-body">
             <div class="page-actions">
                 <h2 class="card-title">{{ t("custOvTabRfm", "RFM 分层") }}</h2>
-                <a class="hint" style="margin-left:auto" href="{{ route("admin.user.customersRfm") }}">{{ t("custSeeAll", "查看全部 →") }}</a>
+                <a class="hint hint-end" href="{{ route("admin.user.customersRfm") }}">{{ t("custSeeAll", "查看全部 →") }}</a>
             </div>
             {{if !isset(.RfmReady) || !.RfmReady}}
             <p class="hint">{{ t("custOvRfmEmpty", "这个区间没有可做 RFM 分层的客户。") }}</p>

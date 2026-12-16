@@ -48,6 +48,31 @@
         return target instanceof Element ? target : null;
     }
 
+    // 记录每个弹窗打开时置为 inert 的背景兄弟节点，关闭时逐一恢复。
+    var inertSiblings = new WeakMap<ModalDialog, HTMLElement[]>();
+
+    function setBackgroundInert(dlg: ModalDialog, on: boolean): void {
+        if (on) {
+            var inerted: HTMLElement[] = [];
+            var parent = dlg.parentElement;
+            if (parent) {
+                Array.prototype.forEach.call(parent.children, function (el: Element) {
+                    var node = el as HTMLElement;
+                    if (node === dlg || node.inert || node.matches('script, style, link, template')) return;
+                    // 只收主内容与侧栏/顶栏等可见应用区域；无障碍 live 区保持可读。
+                    if (!node.matches('#adminMainContent, .admin-main, .admin-topbar, #adminRail, .rail, .subnav, .admin-layout, .stack, .page-head, .card')) return;
+                    node.inert = true;
+                    inerted.push(node);
+                });
+            }
+            inertSiblings.set(dlg, inerted);
+            return;
+        }
+        var list = inertSiblings.get(dlg) || [];
+        list.forEach(function (node) { node.inert = false; });
+        inertSiblings.delete(dlg);
+    }
+
     // get 按 id 或按元素取弹窗。
     function get(ref: string | Element | null): ModalDialog | null {
         if (!ref) { return null; }
@@ -119,6 +144,7 @@
             if (!dlg.hasAttribute('data-modal-nokeyboard')) { close(dlg); }
         });
         dlg.addEventListener('close', function () {
+            setBackgroundInert(dlg, false);
             if (WBUI.motion) { WBUI.motion.cancel(dlg); }
             if (WBUI.layer) { WBUI.layer.pop('wb-modal:' + (dlg.id || 'dlg')); }
             dlg.classList.remove('is-open');
@@ -145,6 +171,7 @@
         if (typeof dlg.showModal === 'function') { dlg.showModal(); } else { dlg.setAttribute('open', ''); }
         dlg.classList.add('is-open');
         dlg.setAttribute('data-state', 'open');
+        setBackgroundInert(dlg, true);
         if (WBUI.layer) {
             WBUI.layer.push('wb-modal:' + (dlg.id || 'dlg'), {
                 element: dlg,

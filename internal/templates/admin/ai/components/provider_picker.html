@@ -9,11 +9,11 @@
 
    上下文：Provider / Candidates / Existing（键存在即表示「已在目录」）/ Buttons / t。 *}
 
-<dialog class="wb-modal" id="ai-picker-dialog" data-modal data-modal-auto-open
-        data-modal-autofocus="#ai-picker-search" style="width:min(94vw,720px)">
+<dialog class="wb-modal ai-picker-dialog" id="ai-picker-dialog" data-modal data-modal-auto-open aria-labelledby="ai-picker-title"
+        data-modal-autofocus="#ai-picker-search">
         <div class="wb-modal-inner">
             <header class="wb-modal-head">
-                <strong>{{t("aiPickTitle", "选择要添加的模型")}}</strong>
+                <strong id="ai-picker-title">{{t("aiPickTitle", "选择要添加的模型")}}</strong>
                 <button type="button" class="wb-modal-x" data-modal-close aria-label="{{t("aiPickClose", "关闭")}}">×</button>
             </header>
             {{canAppend := isset(.Buttons["ai.provider_models_append"])}}

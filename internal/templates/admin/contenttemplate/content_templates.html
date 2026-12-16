@@ -133,7 +133,7 @@
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{tpl.ID}}" form="ct-bulk-form" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
                     </td>
-                    <td style="max-width:min(100%,280px);word-break:break-all" data-label="{{t("tplColName", "名称")}}">
+                    <td class="col-truncate-280" data-label="{{t("tplColName", "名称")}}">
                         {{if tpl.EditURL != ""}}<a class="row-title-link" href="{{ safeURL((tpl.EditURL)) }}">{{tpl.Name}}</a>{{else}}{{tpl.Name}}{{end}}
                         {{if tpl.IsDefault}}{{badge("success", t("tplActiveBadge", "当前生效"))}}{{end}}
                     </td>

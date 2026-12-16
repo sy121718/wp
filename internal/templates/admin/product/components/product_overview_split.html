@@ -20,7 +20,7 @@
         <section class="card card-body">
             <div class="page-actions">
                 <h2 class="card-title">{{ t("poRank", "商品排行 Top 10") }}</h2>
-                <a class="hint" style="margin-left:auto" href="{{ route("admin.product.index", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
+                <a class="hint hint-end" href="{{ route("admin.product.index", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
             </div>
             {{if isset(.NewDays)}}{{if .NewDays > 0}}
             <p class="hint">{{ t("poNewLine", "新品（上架 {days} 天内）{count} 款 · 销量 {units} 件 · 占比 {share}%", map("days", .NewDays, "count", .NewCount, "units", .NewUnits, "share", fixed(.NewSharePct, 1))) }}{{if newKey == "1"}} · <a href="{{safeURL(uNewOff)}}" hx-get="{{hNewOff}}" hx-target="#po-split" hx-swap="outerHTML">{{ t("poShowAllRank", "看全部排行") }}</a>{{else}} · <a href="{{safeURL(uNewOn)}}" hx-get="{{hNewOn}}" hx-target="#po-split" hx-swap="outerHTML">{{ t("poNewOnly", "只看新品排行") }}</a>{{end}}</p>
@@ -63,13 +63,13 @@
                 <a class="{{ classList("btn", "btn-sm", "btn-ghost", dimKey != "brand") }}" href="{{safeURL(uDimBrand)}}" hx-get="{{hDimBrand}}" hx-target="#po-split" hx-swap="outerHTML">{{ t("poDimBrand", "品牌") }}</a>
                 <a class="{{ classList("btn", "btn-sm", "btn-ghost", dimKey != "tag") }}" href="{{safeURL(uDimTag)}}" hx-get="{{hDimTag}}" hx-target="#po-split" hx-swap="outerHTML">{{ t("poDimTag", "标签") }}</a>
                 {{if dimKey == "category"}}
-                <a class="hint" style="margin-left:auto" href="{{ route("admin.product.categories", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
+                <a class="hint hint-end" href="{{ route("admin.product.categories", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
                 {{else if dimKey == "brand"}}
-                <a class="hint" style="margin-left:auto" href="{{ route("admin.product.brands", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
+                <a class="hint hint-end" href="{{ route("admin.product.brands", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
                 {{else if dimKey == "tag"}}
-                <a class="hint" style="margin-left:auto" href="{{ route("admin.product.tags", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
+                <a class="hint hint-end" href="{{ route("admin.product.tags", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
                 {{else}}
-                <a class="hint" style="margin-left:auto" href="{{ route("admin.product.attributes", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
+                <a class="hint hint-end" href="{{ route("admin.product.attributes", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
                 {{end}}
             </div>
             {{if !isset(.DimGroups) || len(.DimGroups) == 0}}

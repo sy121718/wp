@@ -84,6 +84,8 @@ PLAIN_SCRIPTS=(
   # inventory 3），因为没人跑它。纳管时已把 gin.H 清零。
   check-page-view-dto.sh
   check-component-colors.sh
+  # 后台主题令牌 WCAG AA 对比度：自动读取 theme.css 的亮/暗色 --c-* 组合校验。
+  check-contrast.py
   # CSS 前缀门禁已由 check-static-scans.sh（public/test/architecture）承接：同一判据用 Go 写能直接跑例子自测，不再维护第二份实现。
   # 扫描器判据自己的测试：门禁误判是双向损失（多算 = 合法写法永久挂账，
   # 少算 = 真视图混过去），所以判据本休也得有判据。

@@ -73,3 +73,45 @@ func readFile(t *testing.T, path string) string {
 	}
 	return string(b)
 }
+
+// TestHxFormsDeclareWriteProtocol 扫描所有后台/片段模板：带 hx-post 的 <form> 必须
+// 声明 data-write（公共 form_shell/drawerOpen 部件已经内置），禁止再写裸 hx-post 表单。
+func TestHxFormsDeclareWriteProtocol(t *testing.T) {
+	root := repoRoot(t)
+	formTag := regexp.MustCompile(`(?s)<form\b[^>]*>`)
+	hxPost := regexp.MustCompile(`\bhx-post\s*=`)
+	roots := []string{
+		filepath.Join(root, "internal", "templates", "admin"),
+		filepath.Join(root, "internal", "templates", "fragments"),
+		filepath.Join(root, "pkg", "view", "ui", "templates"),
+	}
+	var offenders []string
+	for _, scanRoot := range roots {
+		err := filepath.Walk(scanRoot, func(path string, info os.FileInfo, err error) error {
+			if err != nil {
+				return err
+			}
+			if info.IsDir() || !strings.HasSuffix(path, ".html") {
+				return nil
+			}
+			b, rerr := os.ReadFile(path)
+			if rerr != nil {
+				return rerr
+			}
+			for _, tag := range formTag.FindAllString(string(b), -1) {
+				if hxPost.MatchString(tag) && !strings.Contains(tag, "data-write") {
+					rel, _ := filepath.Rel(root, path)
+					offenders = append(offenders, filepath.ToSlash(rel))
+					break
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatalf("遍历模板失败: %v", err)
+		}
+	}
+	if len(offenders) > 0 {
+		t.Fatalf("以下模板存在裸 hx-post 表单（未声明 data-write，也未走 form_shell/drawerOpen 公共部件）：%v", offenders)
+	}
+}

@@ -138,83 +138,13 @@
         {* 链式索引写法：Jet 对缺 key 会运行时报错（{{if .DevLogin}} 在测试 fixture 里就炸过），
            与 layout 里 {{ .["csrf_token"] }} 同一原因。 *}
         {{if .["DevLogin"]}}
-        <p class="text-sm text-mute" style="margin-top:14px;text-align:center;line-height:1.7">
+        <p class="text-sm text-mute login-dev-note">
           <a href="/admin/dev-login?to=/admin">{{ t("loginDevLogin", "开发环境一键登录") }}</a><br>
           <span class="text-xs">{{ t("loginDevHint", "免密码，仅本机可访问；release 模式不提供") }}</span>
         </p>
         {{end}}
     </div>
 
-    <script>
-        var captchaImg = document.getElementById('captcha-img');
-        var captchaIdInput = document.getElementById('captcha-id');
-        var msgEl = document.getElementById('login-msg');
-        var formEl = document.getElementById('login-form');
-        // 文案由服务端按请求语言渲染进 data-msg-* 属性；属性缺失时回退中文原文（兜底不报错）。
-        function msgOf(el, key, fallback) {
-            return (el && el.dataset && el.dataset[key]) || fallback;
-        }
-
-        // 拉取新验证码：接口只回 captcha_id 与图片，答案不下发
-        var refreshing = false;
-        function refreshCaptcha() {
-            if (refreshing) { return; } // 防连点：一次请求未完成时不重复发起
-            refreshing = true;
-            fetch('/api/captcha')
-                .then(function (resp) {
-                    if (resp.status === 429) {
-                        msgEl.textContent = msgOf(captchaImg, 'msgBusy', '验证码刷新过于频繁，请稍后再试');
-                        msgEl.focus();
-                        return null;
-                    }
-                    return resp.json();
-                })
-                .then(function (body) {
-                    if (!body) { return; }
-                    var data = body.data || {};
-                    if (data.captcha_image) { captchaImg.src = data.captcha_image; }
-                    if (data.captcha_id) { captchaIdInput.value = data.captcha_id; }
-                    if (data.expire_seconds) {
-                        var ttlTpl = msgOf(captchaImg, 'msgTtl', '点击刷新（%s 秒内有效）');
-                        captchaImg.title = ttlTpl.replace('%s', data.expire_seconds);
-                    }
-                })
-                .catch(function () { msgEl.textContent = msgOf(captchaImg, 'msgFailed', '验证码加载失败，请重试'); msgEl.focus(); })
-                .finally(function () { refreshing = false; });
-        }
-
-        if (!captchaImg.getAttribute('src')) { refreshCaptcha(); }
-        captchaImg.addEventListener('click', refreshCaptcha);
-
-        formEl.addEventListener('submit', function (e) {
-            e.preventDefault();
-            msgEl.textContent = '';
-            var payload = {
-                username: document.getElementById('username').value.trim(),
-                password: document.getElementById('password').value,
-                captcha_id: captchaIdInput.value,
-                captcha: document.getElementById('captcha').value.trim()
-            };
-            fetch('/api/admin/login', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            }).then(function (resp) { return resp.json().then(function (body) { return { ok: resp.ok, body: body }; }); })
-              .then(function (result) {
-                  if (!result.ok) {
-                      msgEl.textContent = (result.body && result.body.message) || msgOf(formEl, 'msgFailed', '登录失败');
-                      msgEl.focus();
-                      document.getElementById('captcha').value = '';
-                      refreshCaptcha();
-                      return;
-                  }
-                  // 登录成功：服务端已将 token 写入会话，此处留存供后续 POST 写操作复用
-                  var data = result.body.data || {};
-                  if (data.csrf_token) { sessionStorage.setItem('csrf_token', data.csrf_token); }
-                  window.location.href = '/admin';
-              })
-              .catch(function () { msgEl.textContent = msgOf(formEl, 'msgNetwork', '网络异常，请重试'); });
-        });
-    </script>
+    <script src="/static/js/ui/login.js" defer></script>
 </body>
 </html>

@@ -47,7 +47,7 @@ func TestUI022AdminLoginResponsiveContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"width: min(100%, 416px)", "padding: 16px", "box-sizing: border-box", "max-height: calc(100vh - 32px)", `role="alert"`, `aria-live="polite"`, "msgEl.focus()", "max-width: 42%",
+	for _, want := range []string{"width: min(100%, 416px)", "padding: 16px", "box-sizing: border-box", "max-height: calc(100vh - 32px)", `role="alert"`, `aria-live="polite"`, "/static/js/ui/login.js", "max-width: 42%",
 
 		"/static/css/ui.min.css", `class="form-input"`} {
 		if !strings.Contains(html, want) {

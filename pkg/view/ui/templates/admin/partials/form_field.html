@@ -25,7 +25,8 @@
 {{block fieldOpen(id, label, required=false, wide=false)}}<div class="form-field{{if wide}} form-field--wide{{end}}">
     <label class="form-label" for="{{id}}">{{label}}{{if required}} <span class="req" aria-hidden="true">*</span>{{end}}</label>{{end}}
 
-{* fieldClose：可选 help 提示 + 关闭字段容器。 *}
-{{block fieldClose(help="")}}{{if help != ""}}
-    <p class="hint">{{help}}</p>{{end}}
+{* fieldClose：可选 help 提示 + 错误区（唯一 id，供 aria-describedby 绑定）+ 关闭字段容器。 *}
+{{block fieldClose(help="", error="", id="")}}{{if help != ""}}
+    <p class="hint"{{if id != ""}} id="{{id}}-hint"{{end}}>{{help}}</p>{{end}}
+    <p class="form-error"{{if id != ""}} id="{{id}}-error"{{end}} role="alert"{{if error == ""}} hidden{{end}}>{{error}}</p>
 </div>{{end}}

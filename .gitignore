@@ -174,6 +174,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/ui/admin-ui.bundle.min.js.gz
 /internal/templates/static/js/ui/inventory_stock_import.js
 /internal/templates/static/js/ui/inventory_transfer.js
+/internal/templates/static/js/ui/login.js
 /internal/templates/static/js/ui/product-edit.js
 /internal/templates/static/js/ui/product_variant_write.js
 /internal/templates/static/js/ui/site-commerce.js
@@ -182,6 +183,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/ui/site-orders.js.gz
 /internal/templates/static/js/ui/site-user.js
 /internal/templates/static/js/ui/site-user.js.gz
+/internal/templates/static/js/ui/theme-settings.js
 /internal/templates/static/js/ui/write-contracts.json.gz
 /internal/templates/static/js/ui/write-object-providers.json.gz
 /internal/templates/static/vendor/idiomorph/idiomorph.min.js.gz
@@ -347,6 +349,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/drawer.js
 /pkg/view/ui/assets/js/ui/drawer.js.gz
 /pkg/view/ui/assets/js/ui/dropdown.js
+/pkg/view/ui/assets/js/ui/form-a11y.js
 /pkg/view/ui/assets/js/ui/hovercard.js
 /pkg/view/ui/assets/js/ui/htmx-progress.js
 /pkg/view/ui/assets/js/ui/htmx.min.js.gz
@@ -380,6 +383,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/segment_builder.js.gz
 /pkg/view/ui/assets/js/ui/select.js
 /pkg/view/ui/assets/js/ui/select.js.gz
+/pkg/view/ui/assets/js/ui/shortcuts.js
 /pkg/view/ui/assets/js/ui/showif.js
 /pkg/view/ui/assets/js/ui/site-actions.js
 /pkg/view/ui/assets/js/ui/site-catalog.js

@@ -229,6 +229,18 @@ func TestThemeGlobalBlockCustomizeScriptSyncsHref(t *testing.T) {
 
 func themePageScript(t *testing.T, out string) string {
 	t.Helper()
+	// 页面脚本已迁为模块资产：按渲染出的 script src 读取内嵌 JS；兼容旧内联形态。
+	const marker = `<script src="/static/`
+	if i := strings.Index(out, marker); i >= 0 {
+		rest := out[i+len(`<script src="/static/`):]
+		if j := strings.Index(rest, `"`); j > 0 {
+			data, err := AssetFile(rest[:j])
+			if err == nil {
+				return string(data)
+			}
+			t.Fatalf("读取页面脚本资产失败: %v", err)
+		}
+	}
 	const open = "<script>"
 	i := strings.LastIndex(out, open)
 	if i < 0 {

@@ -84,7 +84,7 @@
     <div class="hx-progress" data-hx-progress hidden aria-hidden="true"
          data-msg-error="{{ t("hxError", "请求失败，请重试") }}"
          data-msg-network="{{ t("hxNetwork", "网络异常，请求未送达") }}"
-         data-msg-timeout="{{ t("hxTimeout", "请求超时，请重试") }}"><span></span></div>
+         data-msg-timeout="{{ t("hxTimeout", "请求超时，请重试") }}" data-retry="{{ t("ufRetry", "重试") }}"><span></span></div>
     <a class="skip-link" href="#adminMainContent">{{ t("skipContent", "跳到主要内容") }}</a>
     <div class="admin-layout">
         {* ===== 侧栏 ===== *}
@@ -133,6 +133,9 @@
                 <button type="button" class="theme-toggle btn btn-ghost btn-icon" data-theme-toggle
                         aria-label="{{ t("navActFlipTheme", "切换主题") }}"
                         title="{{ t("navActFlipTheme", "切换主题") }}">◐</button>
+                <button type="button" class="btn btn-ghost btn-icon" data-shortcut="?"
+                        aria-label="{{ t("shortcutHelp", "打开快捷键帮助") }}"
+                        title="{{ t("scHelpTitle", "键盘快捷键") }}">?</button>
                 {* ===== 用户菜单：身份来自会话事实（.CurrentUser），个人入口固定三项 =====
                    个人资料 / 改密是页面链接；登出走 HTML 写出口，成功去向由本模板声明。
                    折叠交互在 admin.js 的 initUserMenu。 *}
@@ -175,10 +178,10 @@
 
         {* 全局抽屉：本地模板克隆或 HTMX 获取 Jet 片段；drawer 控件只负责开合与焦点。 *}
         <div class="drawer-mask" data-drawer-mask hidden></div>
-        <aside class="drawer" data-drawer data-write-host hidden aria-hidden="true">
+        <aside class="drawer" data-drawer data-write-host hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="admin-drawer-title">
             <header class="drawer-head">
-                <span class="drawer-title" data-drawer-title></span>
-                <button type="button" class="drawer-close" data-drawer-close title="{{ t("navActClose", "关闭") }}" aria-label="{{ t("navActClose", "关闭") }}">✕</button>
+                <span class="drawer-title" id="admin-drawer-title" data-drawer-title></span>
+                <button type="button" class="drawer-close" data-drawer-close title="{{ t("navActClose", "关闭") }}" aria-label="{{ t("navActClose", "关闭") }}"><span aria-hidden="true">✕</span></button>
             </header>
             <div data-write-status role="alert" hidden></div>
             <div id="admin-drawer-body" class="drawer-body" data-drawer-body></div>
@@ -195,6 +198,23 @@
         <div class="admin-command-list" id="admin-command-list" role="listbox" aria-label="{{ t("cmdTitle", "命令面板") }}"></div>
         <p class="admin-command-empty" id="admin-command-empty" hidden>{{ t("cmdEmpty", "没有匹配的页面") }}</p>
         <div class="admin-command-foot">{{ t("cmdHint", "↑↓ 选择 · Enter 打开 · Esc 关闭") }}</div>
+        <div class="admin-command-shortcuts" id="admin-command-shortcuts">{{ t("cmdShortcuts", "快捷键：Ctrl/⌘+K 命令面板 · Ctrl/⌘+S 保存 · / 聚焦搜索 · ? 帮助") }}</div>
+    </div>
+</dialog>
+<dialog class="wb-modal" id="admin-shortcuts-help" aria-labelledby="admin-shortcuts-help-title">
+    <div class="wb-modal-inner">
+        <header class="wb-modal-head">
+            <strong id="admin-shortcuts-help-title">{{ t("scHelpTitle", "键盘快捷键") }}</strong>
+            <button type="button" class="wb-modal-x" data-shortcut-close aria-label="{{ t("navActClose", "关闭") }}"><span aria-hidden="true">×</span></button>
+        </header>
+        <div class="wb-modal-body">
+            <ul class="shortcut-list">
+                <li><kbd>Ctrl/⌘ + K</kbd><span>{{ t("cmdTitle", "命令面板") }}</span></li>
+                <li><kbd>Ctrl/⌘ + S</kbd><span>{{ t("shortcutSave", "保存当前表单") }}</span></li>
+                <li><kbd>/</kbd><span>{{ t("shortcutSearch", "聚焦搜索框") }}</span></li>
+                <li><kbd>?</kbd><span>{{ t("shortcutHelp", "打开快捷键帮助") }}</span></li>
+            </ul>
+        </div>
     </div>
 </dialog>
     </div>

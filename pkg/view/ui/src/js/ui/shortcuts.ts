@@ -1,0 +1,83 @@
+/* ui/shortcuts.ts — 后台声明式快捷键：
+ *  · data-shortcut="ctrl+s"：Cmd/Ctrl+S 触发该元素（缺省提交当前表单的保存按钮）；
+ *  · data-shortcut="/"：/ 聚焦搜索框（页面声明的 data-shortcut="/" 或首个可见搜索框）；
+ *  · data-shortcut="?"：? 打开快捷键帮助弹窗；Esc 关闭。
+ */
+(function () {
+    'use strict';
+
+    function isTyping(target: EventTarget | null): boolean {
+        var el = target as HTMLElement | null;
+        if (!el || !el.tagName) return false;
+        if (el.isContentEditable) return true;
+        return /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+    }
+
+    function visible(el: Element | null): el is HTMLElement {
+        return !!el && (el as HTMLElement).getClientRects().length > 0 && !el.closest('[hidden], [inert]');
+    }
+
+    function helpDialog(): HTMLDialogElement | null {
+        return document.getElementById('admin-shortcuts-help') as HTMLDialogElement | null;
+    }
+
+    function openHelp(): void {
+        var dlg = helpDialog();
+        if (!dlg) return;
+        if (typeof (dlg as HTMLDialogElement & { showModal?: () => void }).showModal === 'function') {
+            if (!dlg.open) dlg.showModal();
+        } else {
+            dlg.setAttribute('open', '');
+        }
+    }
+
+    function closeHelp(): void {
+        var dlg = helpDialog();
+        if (!dlg || !dlg.hasAttribute('open')) return;
+        if (typeof dlg.close === 'function') dlg.close();
+        else dlg.removeAttribute('open');
+    }
+
+    document.addEventListener('click', function (ev) {
+        var target = ev.target as Element | null;
+        if (target && target.closest && target.closest('[data-shortcut-close]')) {
+            closeHelp();
+        }
+    });
+
+    document.addEventListener('keydown', function (ev) {
+        var key = ev.key;
+        if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && key.toLowerCase() === 's') {
+            var btn: HTMLElement | null = Array.from(document.querySelectorAll<HTMLElement>('[data-shortcut~="ctrl+s"]')).find(visible) || null;
+            if (!btn) {
+                var active = document.activeElement as HTMLElement | null;
+                var form = active && active.closest ? active.closest('form') : null;
+                btn = form ? form.querySelector<HTMLElement>('button[type="submit"]:not(:disabled), input[type="submit"]:not(:disabled)') : null;
+            }
+            if (btn && !(btn as HTMLButtonElement).disabled) {
+                ev.preventDefault();
+                btn.click();
+            }
+            return;
+        }
+        if (isTyping(ev.target)) {
+            if (key === 'Escape') closeHelp();
+            return;
+        }
+        if (key === '/') {
+            var search = Array.from(document.querySelectorAll<HTMLElement>('[data-shortcut~="/"]')).find(visible)
+                || Array.from(document.querySelectorAll<HTMLElement>('input[type="search"], [data-search-input]')).find(visible);
+            if (search && !(search as HTMLInputElement).disabled) {
+                ev.preventDefault();
+                search.focus();
+            }
+            return;
+        }
+        if (key === '?') {
+            ev.preventDefault();
+            openHelp();
+            return;
+        }
+        if (key === 'Escape') closeHelp();
+    });
+})();

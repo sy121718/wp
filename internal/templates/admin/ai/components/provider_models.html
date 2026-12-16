@@ -37,11 +37,12 @@
             {{if canCandidates}}
             {* 「获取可用模型」：标准表单提交候选事实，服务端回 Jet 弹窗片段，
                弹窗自己打开（data-modal-auto-open），不整页刷新。 *}
-            <form class="inline-form" hx-post="/api/ai/provider/models/candidates"
-                  hx-target="#ai-picker-host" hx-swap="innerHTML" hx-sync="this:drop">
+            <form class="inline-form" data-write hx-post="/api/ai/provider/models/candidates"
+                  hx-target="#ai-picker-host" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
                 <input type="hidden" name="providerId" value="{{p.ID}}">
                 <input type="hidden" name="version" value="{{p.Version}}">
+                <p class="form-hint" data-write-status role="status" hidden></p>
                 <button type="submit" class="btn btn-sm">{{t("aiModelsFetch", "获取可用模型")}}</button>
             </form>
             {{end}}

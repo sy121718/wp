@@ -91,9 +91,10 @@ func TestModalShellMatchesControlContract(t *testing.T) {
 		`<p>表单</p>{{yield modalFoot()}}<button type="submit">保存</button>{{yield modalClose()}}`
 	html := renderShell(t, "admin/partials/modal_shell.html", caller)
 	assertContainsAll(t, "modal_shell", html, []string{
-		`<dialog class="wb-modal" id="ml-cat" data-modal data-slot="dialog" data-modal-static>`,
+		`<dialog class="wb-modal" id="ml-cat" data-modal data-slot="dialog" aria-labelledby="ml-cat-title" data-modal-static>`,
 		`<div class="wb-modal-inner" data-slot="dialog-content">`,
 		`<header class="wb-modal-head" data-slot="dialog-header">`,
+		`<strong id="ml-cat-title">新建分类</strong>`,
 		`<button type="button" class="wb-modal-x" data-modal-close`,
 		`<div class="wb-modal-body" data-slot="dialog-body">`,
 		`<p>表单</p>`,
@@ -234,7 +235,7 @@ func TestModalShellSlotsComposeHeaderFooter(t *testing.T) {
 	html := renderShell(t, "admin/partials/modal_shell.html", caller)
 	assertContainsAll(t, "modal_shell 插槽", html, []string{
 		`<header class="wb-modal-head" data-slot="dialog-header">`,
-		`<strong>新建分类</strong>`,
+		`<strong id="ml-cat-title">新建分类</strong>`,
 		`<div class="action-row">分类说明</div>`,
 		`<footer class="wb-modal-foot" data-slot="dialog-footer">`,
 		`<span class="form-hint">页脚说明</span>`,
@@ -393,7 +394,7 @@ func TestUIKitPageRendersSlotDemos(t *testing.T) {
 		`<div class="action-row"><button type="button" class="list-tool-btn" data-toggle-target="#uikit-detail"`,
 		`<footer class="action-row"><span class="text-mute text-sm">开发环境专用`,
 		// modalShell：header 落在标题旁，footer 落在底栏按钮之前
-		`<strong>插槽部件</strong>`,
+		`<strong id="uikit-modal-title">插槽部件</strong>`,
 		`<div class="action-row">cardShell / tabsShell / modalShell</div>`,
 		`<div class="action-row">开发环境专用`,
 	})
