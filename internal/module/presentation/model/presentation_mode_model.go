@@ -34,8 +34,10 @@ func IsDocumentMode(mode string) bool {
 	return NormalizeRenderMode(mode) == RenderModeDocument
 }
 
+var ErrDraftVersionConflict = errors.New("presentation draft version conflict")
+
 func (m *Model) UpdateInstanceModeTx(tx *gorm.DB, projectID, id, renderMode string,
-	document json.RawMessage, at time.Time) error {
+	document json.RawMessage, at time.Time, expectedVersion int64) error {
 	if !IsValidRenderMode(renderMode) {
 		return errors.New("invalid render mode")
 	}
@@ -46,8 +48,9 @@ func (m *Model) UpdateInstanceModeTx(tx *gorm.DB, projectID, id, renderMode stri
 		return err
 	}
 	updates := map[string]any{
-		"render_mode": renderMode,
-		"update_time": at,
+		"render_mode":   renderMode,
+		"update_time":   at,
+		"draft_version": gorm.Expr("draft_version + 1"),
 	}
 	if renderMode == RenderModeDocument {
 		updates["override_document"] = document
@@ -55,8 +58,18 @@ func (m *Model) UpdateInstanceModeTx(tx *gorm.DB, projectID, id, renderMode stri
 
 		updates["override_document"] = nil
 	}
-	return tx.Model(&InstanceEntity{}).Where("id = ? AND project_id = ?", id, projectID).
-		Updates(updates).Error
+	res := tx.Model(&InstanceEntity{}).Where("id = ? AND project_id = ?", id, projectID)
+	if expectedVersion > 0 {
+		res = res.Where("draft_version = ?", expectedVersion)
+	}
+	res = res.Updates(updates)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return ErrDraftVersionConflict
+	}
+	return nil
 }
 
 func (m *Model) ClearInstanceModeTx(tx *gorm.DB, projectID, id string, at time.Time) error {

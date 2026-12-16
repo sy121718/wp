@@ -263,3 +263,29 @@ func TestContentTemplateRejectInvalidDocument(t *testing.T) {
 		t.Fatalf("非法文档应返回 ErrDataInvalid: %v", err)
 	}
 }
+
+func TestContentTemplateUpdateRejectsStaleExpectedVersion(t *testing.T) {
+	svc, _, projectID := newService(t)
+	if svc == nil {
+		return
+	}
+	ctx := context.Background()
+	res, err := svc.Create(ctx, &contenttemplatedto.CreateReq{
+		ProjectID: projectID, EntityType: "article", Name: "乐观锁模板", DraftDocument: json.RawMessage(pageDocument),
+	})
+	if err != nil {
+		t.Fatalf("创建失败: %v", err)
+	}
+	updated, err := svc.Update(ctx, &contenttemplatedto.UpdateReq{
+		ID: res.ID, ExpectedVersion: res.DraftVersion, DraftDocument: json.RawMessage(headingDocument),
+	})
+	if err != nil || updated.DraftVersion != 2 {
+		t.Fatalf("版本匹配时应成功并递增: res=%+v err=%v", updated, err)
+	}
+	_, err = svc.Update(ctx, &contenttemplatedto.UpdateReq{
+		ID: res.ID, ExpectedVersion: 1, DraftDocument: json.RawMessage(pageDocument),
+	})
+	if !errors.Is(err, contenttemplateenums.DraftVersionConflict()) {
+		t.Fatalf("过期 expectedVersion 应返回 409 冲突，实际 %v", err)
+	}
+}

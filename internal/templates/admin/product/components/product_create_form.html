@@ -3,7 +3,7 @@
 
 {{cfWarehouses := .["WarehouseOptions"]}}
 
-        <form data-write hx-post="/api/product/create" hx-target="find [data-write-result]" hx-swap="innerHTML"
+        <form data-write data-dirty-guard hx-post="/api/product/create" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
               id="product-create-form" class="form-stack" data-write-nav="[data-product-created-link]"
               data-product-create-form>

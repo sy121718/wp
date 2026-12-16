@@ -9,8 +9,9 @@ type CreateReq struct {
 }
 
 type UpdateReq struct {
-	ID            string          `json:"id" form:"id" binding:"required"`
-	DraftDocument json.RawMessage `json:"draftDocument" form:"draftDocument" binding:"required"`
+	ID              string          `json:"id" form:"id" binding:"required"`
+	DraftDocument   json.RawMessage `json:"draftDocument" form:"draftDocument" binding:"required"`
+	ExpectedVersion int64           `json:"expectedVersion" form:"expectedVersion"`
 }
 
 type PublishReq struct {

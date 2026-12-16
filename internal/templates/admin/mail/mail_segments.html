@@ -23,7 +23,7 @@
     {{yield listCardTools()}}
   {{yield listCardHeadClose()}}
     {{if canSegDelete}}
-    <form data-write method="post" action="/admin/mail/segments/bulk-delete"
+    <form data-write data-dirty-guard method="post" action="/admin/mail/segments/bulk-delete"
           hx-post="/admin/mail/segments/bulk-delete"
           hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
           hx-disable="findAll button:not(:disabled)"
@@ -71,7 +71,7 @@
        按钮用 form=<id> 关联到这里的隐藏表单。 *}
     {{if canSegDelete}}
     {{range _, sg := .Segments}}
-    <form id="seg-del-{{sg.ID}}" data-write hx-post="/admin/mail/segment/delete"
+    <form data-dirty-guard id="seg-del-{{sg.ID}}" data-write hx-post="/admin/mail/segment/delete"
           hx-target="#seg-write-result" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
           hx-confirm="{{ t("mailSegDelAsk", "删除这个分群？已发出与进行中的群发活动仍按发送时的名单走，不受影响。") }}">
       <input type="hidden" name="csrf_token" value="{{csrf}}">

@@ -66,7 +66,7 @@
 <div id="l10n-slots">{{include "../l10n/components/slot_list.html" .L10n}}</div>
 {{end}}
 
-    <form data-write id="product-edit-main" class="card card-body form-stack"{{if isset(.L10n) && .L10n.Localized}} inert{{end}}
+    <form data-write data-dirty-guard id="product-edit-main" class="card card-body form-stack"{{if isset(.L10n) && .L10n.Localized}} inert{{end}}
           hx-post="/api/product/update" hx-target="#product-edit-result" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="#product-edit-main button:not(:disabled), [form='product-edit-main']:not(:disabled)"
           data-write-builder="product-edit">
@@ -239,7 +239,7 @@
 
         <p class="form-hint badge" role="status" hidden></p>
 
-        <form data-write hx-post="/api/product/variant/save" hx-target="find [data-write-result]" hx-swap="innerHTML"
+        <form data-write data-dirty-guard hx-post="/api/product/variant/save" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
               data-write-builder="product-variant-rows" data-write-reload
               data-variant-form>
@@ -325,7 +325,7 @@
             </table>
         </div>
         {{end}}
-        <form data-write method="post" action="/admin/products/bundle/config"
+        <form data-write data-dirty-guard method="post" action="/admin/products/bundle/config"
               hx-post="/admin/products/bundle/config" hx-target="find [data-write-result]"
               hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-stack">
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
@@ -372,7 +372,7 @@
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
             </div>
         </form>
-        <form data-write method="post" action="/admin/products/bundle/save"
+        <form data-write data-dirty-guard method="post" action="/admin/products/bundle/save"
               hx-post="/admin/products/bundle/save" hx-target="find [data-write-result]"
               hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
@@ -416,7 +416,7 @@
     {{end}}
 
     <template id="tpl-variant-create-{{p.ID}}">
-        <form data-write hx-post="/api/product/variant/create" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" class="form-stack">
+        <form data-write data-dirty-guard hx-post="/api/product/variant/create" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" class="form-stack">
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -431,7 +431,7 @@
     </template>
 
     <template id="tpl-variant-bulkprice-{{p.ID}}">
-        <form data-write hx-post="/admin/products/variants/bulk-price" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload class="form-stack">
+        <form data-write data-dirty-guard hx-post="/admin/products/variants/bulk-price" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload class="form-stack">
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -471,7 +471,7 @@
     </template>
 
     <template id="tpl-variant-synth-{{p.ID}}">
-        <form data-write hx-post="/admin/products/variants/synthesize" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload class="form-stack">
+        <form data-write data-dirty-guard hx-post="/admin/products/variants/synthesize" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload class="form-stack">
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="projectId" value="{{selectedProject}}">

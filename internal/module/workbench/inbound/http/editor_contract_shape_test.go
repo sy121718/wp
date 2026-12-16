@@ -31,8 +31,8 @@ func TestEditTargetJSONShape(t *testing.T) {
 	}{
 		{EditTargetPage, map[string]any{"idKey": "id", "documentKey": "draftDocument", "versionKey": "expectedVersion", "pathKey": "draftPath"}, true},
 		{EditTargetBlock, map[string]any{"idKey": "id", "documentKey": "document", "versionKey": "expectedVersion", "extras": map[string]any{"name": "blockName"}}, false},
-		{EditTargetTemplate, map[string]any{"idKey": "id", "documentKey": "draftDocument"}, false},
-		{EditTargetInstance, map[string]any{"idKey": "id", "documentKey": "draftDocument", "extras": map[string]any{"projectId": "projectId"}}, false},
+		{EditTargetTemplate, map[string]any{"idKey": "id", "documentKey": "draftDocument", "versionKey": "expectedVersion"}, false},
+		{EditTargetInstance, map[string]any{"idKey": "id", "documentKey": "draftDocument", "versionKey": "expectedVersion", "extras": map[string]any{"projectId": "projectId"}}, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.kind, func(t *testing.T) {

@@ -24,7 +24,7 @@
     </header>
 
     <section class="card card-body">
-        <form data-write id="mail-account-form" hx-post="/admin/mail/account/save"
+        <form data-write data-dirty-guard id="mail-account-form" hx-post="/admin/mail/account/save"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
               hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
             <div data-write-result role="status"></div>

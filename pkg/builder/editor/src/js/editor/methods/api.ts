@@ -69,6 +69,9 @@ async function postJSON(url: string, body: unknown): Promise<Record<string, unkn
     return (result.data || {}) as Record<string, unknown>;
 }
 
+// 发布/构建统一排入串行队列：与进行中的保存写操作互斥，避免并发写同一草稿。
+let publishWriteQueue: Promise<boolean> = Promise.resolve(true);
+
 export const apiMethods: EditorMethods<
     'request' | 'persistDraft' | 'saveDraft' | 'afterSave' | 'publishFlow' | 'buildAndPublish'
 > &
@@ -147,12 +150,18 @@ export const apiMethods: EditorMethods<
         getHost().onSaved(this, data);
         this.renderUI();
     },
-    async publishFlow() {
-        // 与 saveDraft 一致：几何日志未收敛不再阻断发布，只说明回退原因。
-        if (!await flushGeometryEdits(this)) console.warn('几何日志未收敛，已按当前文档发布');
-        cancelGeometry(this);
-        if (this.busy) return false;
-        return getHost().publish(this);
+    publishFlow(): Promise<boolean> {
+        var self = this;
+        var run = async function (): Promise<boolean> {
+            // 与 saveDraft 一致：几何日志未收敛不再阻断发布，只说明回退原因。
+            if (!await flushGeometryEdits(self)) console.warn('几何日志未收敛，已按当前文档发布');
+            cancelGeometry(self);
+            if (self.busy) return false;
+            return getHost().publish(self);
+        };
+        var next = publishWriteQueue.then(run, run);
+        publishWriteQueue = next.catch(function (): boolean { return false; });
+        return next;
     },
     buildAndPublish() {
         var self = this;

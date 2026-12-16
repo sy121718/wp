@@ -250,9 +250,9 @@ func (m *Model) CreateWithVersion(ctx context.Context, e *TemplateEntity, v *Ver
 	})
 }
 
-func (m *Model) SaveWithVersion(ctx context.Context, projectID string, v *VersionEntity, e *TemplateEntity) error {
+func (m *Model) SaveWithVersion(ctx context.Context, projectID string, expectedVersion int64, v *VersionEntity, e *TemplateEntity) error {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return m.SaveWithVersionTx(ctx, tx, projectID, e.DraftVersion-1, v, e)
+		return m.SaveWithVersionTx(ctx, tx, projectID, expectedVersion, v, e)
 	})
 }
 

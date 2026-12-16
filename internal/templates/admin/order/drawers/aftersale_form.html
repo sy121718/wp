@@ -1,6 +1,6 @@
 {{if .Order}}
 {{o := .Order}}
-<form data-drawer-fragment data-write method="post" action="/admin/returns/create" hx-post="/admin/returns/create"
+<form data-dirty-guard data-drawer-fragment data-write method="post" action="/admin/returns/create" hx-post="/admin/returns/create"
       hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload class="form-stack">
     {{csrfField()}}
     <input type="hidden" name="projectId" value="{{.Project}}">

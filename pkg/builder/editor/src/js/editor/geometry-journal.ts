@@ -1,5 +1,6 @@
 import type { EditorDocument } from "./contracts.ts";
 import type { EditorInstance } from "./instance.ts";
+import { makeHistoryStep, historyChain, type HistoryStep } from "./history-patch.js";
 export type GeometryOperation = (doc: EditorDocument) => EditorDocument | null;
 export interface JournalHooks {
   validate(
@@ -30,7 +31,7 @@ interface Journal {
   proof?: { fingerprint: string; token: string };
   entries: Entry[];
   base: EditorDocument;
-  history: string[];
+  history: HistoryStep[];
   tail: Promise<void>;
   running: boolean;
   error: boolean;
@@ -48,13 +49,16 @@ function rebuildHistory(self: EditorInstance, j: Journal): void {
   while (j.entries.length > 100) {
     const old = j.entries.shift()!;
     j.base = clone(old.after);
-    j.history = [...j.history, JSON.stringify(old.before)].slice(-100);
   }
-  self.undoStack = [
-    ...j.history,
-    ...j.entries.map((e) => JSON.stringify(e.before)),
-  ].slice(-100);
+  const entrySteps: HistoryStep[] = [];
+  for (const e of j.entries) {
+    const step = makeHistoryStep(e.before, e.after);
+    if (step) entrySteps.push(step);
+  }
+  // 旧逻辑由 undoStack 记录每一步「变更前文档」；Patch 栈在同一位置保存逆操作步。
+  self.undoStack = [...j.history, ...entrySteps].slice(-100);
   self.redoStack = [];
+  (self as unknown as { _historyPending?: string | null })._historyPending = null;
 }
 function notify(self: EditorInstance): void {
   self.saveState = "dirty";
@@ -351,9 +355,10 @@ function run(self: EditorInstance, j: Journal): void {
             (j.entries[0].valid || j.entries[0].covered)
           ) {
             const item = j.entries.shift()!;
-            // 唯一可靠anchor不能被无效历史的容量淘汰覆盖。
+            // 唯一可靠anchor不能被无效历史的容量淘汰覆盖；压缩为增量 Patch 步。
             j.base = clone(item.after);
-            j.history = [...j.history, JSON.stringify(item.before)].slice(-100);
+            const dropped = makeHistoryStep(item.before, item.after);
+            if (dropped) j.history = [...j.history, dropped].slice(-100);
           }
         } catch (error) {
           if (!fresh()) return;
@@ -494,10 +499,7 @@ export function rebaseGeometryJournal(self: EditorInstance): void {
   if (!old) return;
   old.generation++;
   // 撤销/重做的真实快照是历史权威；截短的旧 entries 不再能描述 redo 分支。
-  const snapshots = self.undoStack
-    .slice(-100)
-    .map((value) => JSON.parse(value) as EditorDocument);
-  const chain = [...snapshots, clone(self.doc)];
+  const chain = historyChain(clone(self.doc), self.undoStack.slice(-100));
   const verified = new Set([
     ...Array.from(old.checkpoints?.values() || []).map(fingerprint),
     ...old.entries

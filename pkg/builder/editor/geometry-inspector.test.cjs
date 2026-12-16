@@ -299,9 +299,10 @@ test("初始非法稿以正式空根测量恢复，不写空根历史", async ()
   });
   assert.equal(await inspector.flushGeometryEdits(self), true);
   assert.equal(self.undoStack.length, 1);
-  assert.equal(JSON.parse(self.undoStack[0]).root.length, 1);
+  assert.ok(self.undoStack[0].nodeId && self.undoStack[0].beforePatch);
   assert.ok(requests.some((d) => d.root.length === 0));
-  self.doc = JSON.parse(self.undoStack.pop());
+  const hp = await import("./src/js/editor/history-patch.ts");
+  self.doc = hp.applyHistoryStep(self.doc, self.undoStack.pop(), -1);
   journal.rebaseGeometryJournal(self);
   assert.equal(await inspector.flushGeometryEdits(self), false);
 });

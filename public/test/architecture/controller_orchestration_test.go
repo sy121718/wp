@@ -61,7 +61,7 @@ var pendingControllerStatements = map[string]struct{ offenders, max int }{
 	"internal/module/user/inbound/http/user_customer_admin_handle.go":               {offenders: 2, max: 9},
 	"internal/module/workbench/inbound/http/canvas_bridge_handle.go":                {offenders: 1, max: 10},
 	"internal/module/workbench/inbound/http/canvas_handle.go":                       {offenders: 1, max: 22},
-	"internal/module/workbench/inbound/http/canvas_preview_handle.go":               {offenders: 3, max: 15},
+	"internal/module/workbench/inbound/http/canvas_preview_handle.go":               {offenders: 3, max: 13},
 	"internal/module/workbench/inbound/http/inspector_handle.go":                    {offenders: 1, max: 8},
 	"internal/module/workbench/inbound/http/workbench_handle.go":                    {offenders: 1, max: 8},
 	"internal/module/ai/inbound/http/ai_session_handle.go":                          {offenders: 2, max: 9},

@@ -54,6 +54,8 @@ function loadState() {
     // 画布未挂载，仍执行真实取消逻辑和 epoch 失效，而非跳过几何依赖。
     const canvas = stripModuleSyntax(fs.readFileSync(__dirname + '/geometry-canvas.js', 'utf8'));
     vm.runInContext(canvas, ctx, { filename: 'geometry-canvas.js' });
+    const historyPatch = stripModuleSyntax(fs.readFileSync(__dirname + '/history-patch.js', 'utf8'));
+    vm.runInContext(historyPatch, ctx, { filename: 'history-patch.js' });
     vm.runInContext(source, ctx, { filename: 'methods/state.js' });
     return ctx.stateMethods;
 }
@@ -132,15 +134,15 @@ test('入栈是字节快照，不是引用——快照不受后续原地修改�
 
     wb.snapshot();                       // 栈内定格 {原文}
     wb.doc.root[0].props.text = '改';
-    assert.equal(JSON.parse(wb.undoStack[0]).root[0].props.text, '原文',
-        '栈内快照不应随后续原地修改变化');
+    assert.equal(JSON.parse(wb.undoStack[0].beforePatch).root[0].props.text, '原文',
+        '占位步保存变更前文档，不应随后续原地修改变化');
 
     wb.undo();
     assert.equal(wb.doc.root[0].props.text, '原文');
     // undo 回来的 doc 是独立对象：再改不串 redo 栈。
     wb.doc.root[0].props.text = '又改';
-    assert.equal(JSON.parse(wb.redoStack[0]).root[0].props.text, '改',
-        'redo 栈内定格 undo 时的 {改}，不被 undo 后的新修改污染');
+    assert.equal(JSON.parse(wb.redoStack[0].changes[0].afterPatch).props.text, '改',
+        'redo 补丁内定格 undo 时的 {改}，不被 undo 后的新修改污染');
 });
 
 test('快照上限 100：第 101 次变更丢弃最旧而不是无限增长', () => {

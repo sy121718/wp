@@ -1,6 +1,7 @@
 package workbenchhttp
 
 import (
+	"errors"
 	mw "go_wp/pkg/middleware"
 	"net/http"
 	"strings"
@@ -221,10 +222,14 @@ func (h *Handle) workbenchInstance(c *web.Ctx, instanceID, projectID string) {
 	meta := h.canvasMeta(c, EditTargetInstance, inst.ID, inst.ProjectID)
 	meta.Lang = currentLang
 	meta.SaveBase = EditTargetInstance
+	meta.Version = new(inst.DraftVersion)
 	meta.EntityType = new(inst.EntityType)
 	meta.EntityID = new(inst.EntityID)
 	meta.InstanceMode = true
 	meta.RenderMode = renderMode
+	if dict := editorI18nDict(meta.Lang); len(dict) > 0 {
+		meta.I18n = dict
+	}
 	metaJSON, merr := json.Marshal(meta)
 	if merr != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("instanceId", instanceID).
@@ -284,20 +289,7 @@ func (h *Handle) InstanceSave(c *web.Ctx) {
 	req := body.Override()
 	res, err := h.instances.SaveOverrideDocument(c.Request().Context(), req)
 	if err != nil {
-
-		if strings.TrimSpace(err.Error()) == presentationenums.ErrDetachConfirmRequired {
-			pageview.FailStatus(c, http.StatusConflict, "workbench", workbenchShortError(workbenchenums.ErrDetachConfirmRequired))
-			return
-		}
-
-		logger.Scene("workbench").With("path", c.Request().URL.Path).Error(err, "实例文档保存失败")
-		message := workbenchCompileFallbackText(c)
-		if key, ok := workbenchservice.InstanceSaveFacingKey(err.Error()); ok {
-			if text := workbenchFacingText(c, key); text != "" {
-				message = text
-			}
-		}
-		pageview.FailStatus(c, http.StatusUnprocessableEntity, "workbench", facing.NewText(message))
+		h.failInstanceSave(c, err)
 		return
 	}
 	mode := presentationdto.RenderModeTemplate
@@ -322,4 +314,23 @@ func (h *Handle) InstanceReapply(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	return web.OK(map[string]any{"renderMode": res.RenderMode}), nil
+}
+
+func (h *Handle) failInstanceSave(c *web.Ctx, err error) {
+	if strings.TrimSpace(err.Error()) == presentationenums.ErrDetachConfirmRequired {
+		pageview.FailStatus(c, http.StatusConflict, "workbench", workbenchShortError(workbenchenums.ErrDetachConfirmRequired))
+		return
+	}
+	if errors.Is(err, presentationenums.DraftVersionConflict()) || strings.TrimSpace(err.Error()) == presentationenums.ErrDraftClash {
+		pageview.FailStatus(c, http.StatusConflict, workbenchErrScene, facing.New(presentationenums.ErrDraftClash))
+		return
+	}
+	logger.Scene("workbench").With("path", c.Request().URL.Path).Error(err, "实例文档保存失败")
+	message := workbenchCompileFallbackText(c)
+	if key, ok := workbenchservice.InstanceSaveFacingKey(err.Error()); ok {
+		if text := workbenchFacingText(c, key); text != "" {
+			message = text
+		}
+	}
+	pageview.FailStatus(c, http.StatusUnprocessableEntity, "workbench", facing.NewText(message))
 }

@@ -58,7 +58,7 @@
   {{yield listCardHeadClose()}}
     {* 活动表自己的批量 form：发送中的活动由服务端拒绝、只计入跳过
         （删掉发送中的活动，后台分批展开的收件人任务会在中途找不到活动，留下一批半截记录）。 *}
-    <form data-write hx-post="/admin/mail/campaigns/bulk-delete" hx-target="find [data-write-result]"
+    <form data-write data-dirty-guard hx-post="/admin/mail/campaigns/bulk-delete" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
       <div data-write-result></div>
       <p class="form-hint" data-write-status role="status" hidden></p>
@@ -130,7 +130,7 @@
   {* 行内表单放列表外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}
   {{range _, cp := .Campaigns}}
   {{if cp.Status == "scheduled"}}
-  <form id="campaign-cancel-{{cp.ID}}" class="hidden-form" data-write hx-post="/admin/mail/campaign/cancel-schedule"
+  <form data-dirty-guard id="campaign-cancel-{{cp.ID}}" class="hidden-form" data-write hx-post="/admin/mail/campaign/cancel-schedule"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
         hx-confirm="{{t("mailCancelOk", "取消该活动的定时？活动退回草稿，不会发送。")}}">
     <div data-write-result></div>
@@ -138,7 +138,7 @@
     <input type="hidden" name="id" value="{{cp.ID}}">
   </form>
   {{end}}
-  <form id="campaign-del-{{cp.ID}}" class="hidden-form" data-write hx-post="/admin/mail/campaign/delete"
+  <form data-dirty-guard id="campaign-del-{{cp.ID}}" class="hidden-form" data-write hx-post="/admin/mail/campaign/delete"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
         hx-confirm="{{t("mlCampsDelAsk", "删除该活动？投递记录与报表会一并消失。")}}">
     <div data-write-result></div>

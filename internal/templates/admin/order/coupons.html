@@ -213,7 +213,7 @@
     <div data-write-host>
     <div data-write-result role="status"></div>
     {{range _, cp := coupons}}
-    <form id="coupon-toggle-{{cp.ID}}" class="hidden-form" data-write
+    <form data-dirty-guard id="coupon-toggle-{{cp.ID}}" class="hidden-form" data-write
           hx-post="/api/order/coupon/update" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
           hx-confirm="{{if cp.Status == 1}}{{t("cpnOffAsk", "停用这张优惠码？停用后前台不再接受使用，已核销的记录保留。")}}{{else}}{{t("cpnOnAsk", "启用这张优惠码？启用后前台可以开始使用。")}}{{end}}">
@@ -231,7 +231,7 @@
         <input type="hidden" name="status" value="{{if cp.Status == 1}}0{{else}}1{{end}}">
         <div data-write-result></div>
     </form>
-    <form id="coupon-del-{{cp.ID}}" class="hidden-form" data-write
+    <form data-dirty-guard id="coupon-del-{{cp.ID}}" class="hidden-form" data-write
           hx-post="/api/order/coupon/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
           hx-confirm="{{t("cpnDelConfirm", "删除该优惠码？有核销记录的券会被拒绝，请改用停用。")}}">

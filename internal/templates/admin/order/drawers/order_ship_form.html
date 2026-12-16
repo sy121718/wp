@@ -10,7 +10,7 @@
 
 {{form := .Form}}
 {{csrf := .CSRFToken}}
-<form data-drawer-fragment data-write hx-post="/api/order/shipment/create"
+<form data-dirty-guard data-drawer-fragment data-write hx-post="/api/order/shipment/create"
       hx-target="find [data-write-result]" hx-swap="innerHTML"
       hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload>
     <div data-write-result role="status" class="form-error"></div>

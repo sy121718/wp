@@ -82,7 +82,7 @@
         <h2 class="card-title">{{ t("tplActionsTitle", "发布动作") }}</h2>
         {{if boundExists}}
         {{if canApply}}
-        <form data-write hx-post="/api/product/detail-template/apply" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
+        <form data-write data-dirty-guard hx-post="/api/product/detail-template/apply" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
             <div data-write-result></div>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="productId" value="{{.Product.ID}}">
@@ -99,7 +99,7 @@
         {{end}}
 
         {{if canUpdateURL}}
-        <form data-write hx-post="/api/product/detail-template/update-url" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
+        <form data-write data-dirty-guard hx-post="/api/product/detail-template/update-url" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
             <div data-write-result></div>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="productId" value="{{.Product.ID}}">
@@ -113,7 +113,7 @@
         {{end}}
         {{else}}
         {{if canPublish}}
-        <form data-write hx-post="/api/product/detail-template/publish" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-stack">
+        <form data-write data-dirty-guard hx-post="/api/product/detail-template/publish" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-stack">
             <div data-write-result></div>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="productId" value="{{.Product.ID}}">

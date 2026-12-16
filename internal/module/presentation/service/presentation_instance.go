@@ -316,6 +316,7 @@ func (s *Service) findByEntityID(ctx context.Context, projectID, entityID string
 func (s *Service) toResp(ctx context.Context, e *presentationmodel.InstanceEntity) (resp *presentationdto.InstanceResp, err error) {
 	resp = &presentationdto.InstanceResp{
 		InstanceRole: e.InstanceRole,
+		DraftVersion: e.DraftVersion,
 		ID:           e.ID, ProjectID: e.ProjectID, EntityType: e.EntityType, EntityID: e.EntityID,
 		URLPath: e.URLPath, TemplateID: e.TemplateID, Stale: e.Stale,
 		UpdatedAt: e.UpdatedAt.Format("2006-01-02 15:04"),
@@ -431,6 +432,9 @@ func (s *Service) SaveOverrideDocument(ctx context.Context, req *presentationdto
 	if err != nil {
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
+	if req.ExpectedVersion > 0 && req.ExpectedVersion != inst.DraftVersion {
+		return nil, presentationenums.DraftVersionConflict()
+	}
 
 	tpl, err := s.resolveBoundTemplate(ctx, inst, "")
 	if err != nil {
@@ -459,8 +463,9 @@ func (s *Service) SaveOverrideDocument(ctx context.Context, req *presentationdto
 	}
 
 	mode := &instanceModePending{
-		renderMode: presentationmodel.RenderModeDocument,
-		document:   json.RawMessage(document),
+		renderMode:      presentationmodel.RenderModeDocument,
+		document:        json.RawMessage(document),
+		expectedVersion: inst.DraftVersion,
 	}
 
 	if _, err = s.publishAllLangs(ctx, inst, publishIntent{
@@ -771,8 +776,9 @@ func (s *Service) ListBlockSourceRefs(ctx context.Context, blockID string) (out 
 }
 
 type instanceModePending struct {
-	renderMode string
-	document   json.RawMessage
+	renderMode      string
+	document        json.RawMessage
+	expectedVersion int64
 }
 
 // freezeDocumentBindings 用与渲染同一条解析链，把文档里的节点绑定固化成静态 props。

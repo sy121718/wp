@@ -46,7 +46,7 @@
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         {* 空数据也渲染 <table>/<thead>：表头是「这里能看什么」的说明。 *}
-        <form data-write id="carriers-bulk-form" method="post" hx-post="/admin/order-carriers/bulk-status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+        <form data-write data-dirty-guard id="carriers-bulk-form" method="post" hx-post="/admin/order-carriers/bulk-status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
         {{include "../partials/csrf_field.html" map("csrf", .["csrf_token"])}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div data-write-result hidden></div>
@@ -107,7 +107,7 @@
     {{yield listCardClose()}}
 
     {{if len(carriers) > 0}}
-    <form id="carriers-bulk-del" class="hidden-form" data-write method="post"
+    <form data-dirty-guard id="carriers-bulk-del" class="hidden-form" data-write method="post"
           hx-post="/admin/order-carriers/bulk-delete" hx-target="#carrier-write-result" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" hx-include="#carriers-bulk-form" data-write-reload
           hx-confirm="{{t("carBulkDelAsk", "删除选中的承运商？有历史发货单引用的会被保留。")}}">
@@ -122,7 +122,7 @@
 
     {* 停用 / 启用的隐藏表单（表格外，按钮用 form="<id>" 关联）。 *}
     {{range _, c := carriers}}
-    <form id="carrier-toggle-{{c.ID}}" class="hidden-form" data-write
+    <form data-dirty-guard id="carrier-toggle-{{c.ID}}" class="hidden-form" data-write
           hx-post="/api/order/carrier/update" hx-target="#carrier-write-result" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
           hx-confirm="{{if c.Status == "disabled"}}{{t("carrierOnAsk", "启用这家承运商？启用后发货表单里就能选到它。")}}{{else}}{{t("carrierOffAsk", "停用这家承运商？停用后发货表单里不再出现它，已发出的单不受影响。")}}{{end}}">
@@ -132,7 +132,7 @@
         <input type="hidden" name="id" value="{{c.ID}}">
         <input type="hidden" name="status" value="{{if c.Status == "disabled"}}active{{else}}disabled{{end}}">
     </form>
-    <form id="carrier-del-{{c.ID}}" class="hidden-form" data-write
+    <form data-dirty-guard id="carrier-del-{{c.ID}}" class="hidden-form" data-write
           hx-post="/admin/order-carriers/delete" hx-target="#carrier-write-result" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
           hx-confirm="{{t("carrierDelAsk", "删除这家承运商？有历史发货单引用时会被拒绝，请改用停用。")}}">

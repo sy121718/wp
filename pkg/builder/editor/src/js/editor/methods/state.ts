@@ -1,4 +1,5 @@
 import { observeGeometrySnapshot, rebaseGeometryJournal } from '../geometry-journal.js';
+import { makeHistoryStep, applyHistoryStep } from '../history-patch.js';
 import { invalidateGeometry } from '../geometry-epoch.js';
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 // editor/methods/state.js — 视图动作 / 组件库 / 快照与草稿备份（docs/09 §3 拆分）。
@@ -32,6 +33,25 @@ type MetaWithPlugins = typeof meta & { plugins?: PluginItem[] };
 
 /** 插入落点：实例接口未声明，由 state 模块与 canvas 模块各自收窄运行态。 */
 export type InsertPlacement = 'root' | 'inside' | 'before' | 'after';
+
+/** 把 snapshot() 留下的占位步用「变更前 → 当前」的浅节点增量 Patch 填充。 */
+function commitPendingHistory(self: EditorInstance): void {
+    var box = self as unknown as { _historyPending?: string | null };
+    if (!box._historyPending) return;
+    var before = JSON.parse(box._historyPending) as EditorDocument;
+    box._historyPending = null;
+    var step = makeHistoryStep(before, self.doc);
+    var top = self.undoStack[self.undoStack.length - 1];
+    if (top && top.nodeId === '$pending') {
+        if (step) self.undoStack[self.undoStack.length - 1] = step;
+        else self.undoStack.pop();
+        return;
+    }
+    if (step) {
+        self.undoStack.push(step);
+        if (self.undoStack.length > 100) self.undoStack.shift();
+    }
+}
 
 export const stateMethods: EditorMethods<
     | 'setDevice' | 'renderUI' | 'registerPluginPalette' | 'snapshot' | 'undo' | 'redo'
@@ -198,7 +218,9 @@ export const stateMethods: EditorMethods<
     snapshot() {
         observeGeometrySnapshot(this as unknown as EditorInstance);
         invalidateGeometry(this);
-        this.undoStack.push(JSON.stringify(this.doc));
+        commitPendingHistory(this as unknown as EditorInstance);
+        (this as unknown as { _historyPending?: string | null })._historyPending = JSON.stringify(this.doc);
+        this.undoStack.push({ nodeId: '$pending', beforePatch: JSON.stringify(this.doc), afterPatch: null, changes: [] });
         if (this.undoStack.length > 100) this.undoStack.shift();
         this.redoStack.length = 0;
         this.saveState = 'dirty';
@@ -206,14 +228,14 @@ export const stateMethods: EditorMethods<
         this.backupDoc();
     },
     undo() {
-
- cancelGeometry(this);
-        var prev = this.undoStack.pop();
-        if (!prev) return;
+        cancelGeometry(this);
+        commitPendingHistory(this as unknown as EditorInstance);
+        var step = this.undoStack.pop();
+        if (!step) return;
         this.invalidateInspector();
-        this.redoStack.push(JSON.stringify(this.doc));
-        this.doc = JSON.parse(prev) as EditorDocument;
- rebaseGeometryJournal(this as unknown as EditorInstance);
+        this.redoStack.push(step);
+        this.doc = applyHistoryStep(this.doc, step, -1);
+        rebaseGeometryJournal(this as unknown as EditorInstance);
         this.renderTree(); this.refreshCanvas(); this.syncInspector();
         this.saveState = 'dirty';
         this.notice = '';
@@ -221,14 +243,14 @@ export const stateMethods: EditorMethods<
         this.renderUI();
     },
     redo() {
-
- cancelGeometry(this);
-        var next = this.redoStack.pop();
-        if (!next) return;
+        cancelGeometry(this);
+        (this as unknown as { _historyPending?: string | null })._historyPending = null;
+        var step = this.redoStack.pop();
+        if (!step) return;
         this.invalidateInspector();
-        this.undoStack.push(JSON.stringify(this.doc));
-        this.doc = JSON.parse(next) as EditorDocument;
- rebaseGeometryJournal(this as unknown as EditorInstance);
+        this.undoStack.push(step);
+        this.doc = applyHistoryStep(this.doc, step, 1);
+        rebaseGeometryJournal(this as unknown as EditorInstance);
         this.renderTree(); this.refreshCanvas(); this.syncInspector();
         this.saveState = 'dirty';
         this.notice = '';
@@ -240,7 +262,10 @@ export const stateMethods: EditorMethods<
     // 每次 AST 变更（snapshot/undo/redo）后节流写入 localStorage：
     // 页面误关/崩溃/刷新丢失时可在下次打开时恢复。保存成功即清除。
     backupKey() {
-        return 'wb-backup-' + meta.pageId + '-' + (meta.saveBase || 'page');
+        var targetType = (meta.target && meta.target.type) || meta.saveBase || 'page';
+        var entityID = meta.entityId || meta.pageId || 'new';
+        var lang = meta.lang || 'default';
+        return 'wb:draft:' + targetType + ':' + entityID + ':' + lang;
     },
     backupDoc() {
         var self = this;

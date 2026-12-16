@@ -107,6 +107,9 @@ func (s *Service) Update(ctx context.Context, req *contenttemplatedto.UpdateReq)
 		}
 		return nil, err
 	}
+	if req.ExpectedVersion > 0 && req.ExpectedVersion != e.DraftVersion {
+		return nil, contenttemplateenums.DraftVersionConflict()
+	}
 	if !json.Valid(req.DraftDocument) {
 		return nil, contenttemplateenums.Err(contenttemplateenums.ErrDataInvalid)
 	}
@@ -118,13 +121,17 @@ func (s *Service) Update(ctx context.Context, req *contenttemplatedto.UpdateReq)
 	if err != nil {
 		return nil, err
 	}
+	expectedVersion := e.DraftVersion
+	if req.ExpectedVersion > 0 {
+		expectedVersion = req.ExpectedVersion
+	}
 	e.DraftDocument = doc
-	e.DraftVersion++
+	e.DraftVersion = expectedVersion + 1
 	e.UpdatedAt = time.Now().UTC()
 	verID := uuid.NewString()
 	e.CurrentVersionID = &verID
 
-	if err = s.m.SaveWithVersion(ctx, e.ProjectID, &contenttemplatemodel.VersionEntity{
+	if err = s.m.SaveWithVersion(ctx, e.ProjectID, expectedVersion, &contenttemplatemodel.VersionEntity{
 		ID: verID, TemplateID: e.ID, Version: e.DraftVersion, Document: doc,
 		SourceHash: hashDocument(doc), CreatedBy: systemCreator, CreatedAt: e.UpdatedAt,
 	}, e); err != nil {

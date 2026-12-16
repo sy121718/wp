@@ -285,7 +285,33 @@
     // 用户主动关闭（按钮/遮罩/Esc/写成功）与历史前进后退的落点分流。
     // opts.immediate：写成功这类随后可能 reload/navigate 的路径必须同步收尾，
     // 否则 reload 会带着尚未回退的抽屉参数重开抽屉。
+    function dirtyFormInsideDrawer(): HTMLFormElement | null {
+        if (!drawer || !WBUI.dirty) return null;
+        var forms = drawer.querySelectorAll<HTMLFormElement>('form[data-dirty-guard]');
+        for (var i = 0; i < forms.length; i++) {
+            if (WBUI.dirty.of(forms[i])) return forms[i];
+        }
+        return null;
+    }
+
     function closeDrawer(opts?: DrawerCloseOptions) {
+        if (!drawer || drawer.hidden) return;
+        var immediate = !!(opts && opts.immediate);
+        if (!immediate) {
+            var dirtyForm = dirtyFormInsideDrawer();
+            if (dirtyForm && WBUI.confirm) {
+                var message = dirtyForm.getAttribute('data-dirty-guard-message') || '有未保存的改动，确定关闭？';
+                WBUI.confirm(message, function () {
+                    if (WBUI.dirty) WBUI.dirty.clear(dirtyForm);
+                    closeDrawerNow(opts);
+                }, { title: '未保存的改动', ok: '放弃改动并关闭', danger: true });
+                return;
+            }
+        }
+        closeDrawerNow(opts);
+    }
+
+    function closeDrawerNow(opts?: DrawerCloseOptions) {
         if (!drawer || drawer.hidden) return;
         var immediate = !!(opts && opts.immediate);
         if (drawer.hasAttribute('data-closing') && !immediate) return;

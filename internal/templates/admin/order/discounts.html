@@ -87,7 +87,7 @@
                                     hx-get="{{ safeURL(sprintf("/admin/discounts/drawer?project=%s&id=%s", selectedProject, r.ID)) }}"
                                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
                                     data-drawer-title="{{ t("discEditTitle", "编辑规则") }}">{{ t("discEdit", "编辑") }}</button>
-                            <form data-write method="post" action="/admin/discounts/delete"
+                            <form data-write data-dirty-guard method="post" action="/admin/discounts/delete"
                                   hx-post="/admin/discounts/delete" hx-target="find [data-write-result]"
                                   hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
                                   hx-confirm="{{ t("discDelAsk", "确定删除这条折扣规则？删除后立即失效，不影响历史订单。") }}"

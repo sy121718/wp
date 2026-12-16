@@ -54,6 +54,8 @@ type InstanceEntity struct {
 
 	InputVersion int64 `gorm:"column:input_version;not null"`
 
+	DraftVersion int64 `gorm:"column:draft_version;not null"`
+
 	DeletedAt   *time.Time `gorm:"column:deleted_at"`
 	PublishedAt *time.Time `gorm:"column:published_at"`
 	CreatedAt   time.Time  `gorm:"column:create_time;not null"`

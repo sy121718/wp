@@ -1,5 +1,40 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const hp = require("./src/js/editor/history-patch.ts");
+
+// 测试侧文档视图：真实撤销栈保存浅节点 Patch，这里只还原断言关心的 before 文档。
+function manualStep(doc) {
+  return { nodeId: '$manual', beforePatch: JSON.stringify(doc), afterPatch: null, changes: [] };
+}
+function undoStep(self) {
+  const step = self.undoStack.pop();
+  if (!step) return self.doc;
+  self.doc = hp.applyHistoryStep(self.doc, step, -1);
+  return self.doc;
+}
+function docOf(step) {
+  if (!step) return { root: [], settings: {} };
+  if (typeof step === 'string') return JSON.parse(step);
+  if (step.nodeId === '$manual') return JSON.parse(step.beforePatch);
+  const out = step.docBefore ? JSON.parse(step.docBefore) : {};
+  const built = { ...out, root: [] };
+  const ch = step.changes && step.changes[0];
+  const raw = ch && (ch.beforePatch || ch.afterPatch);
+  if (raw) built.root = [JSON.parse(raw)];
+  return built;
+}
+const fs = require("node:fs");
+const { registerHooks } = require("node:module");
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier.endsWith(".js") && context.parentURL?.includes("/src/js/")) {
+      const url = new URL(specifier, context.parentURL);
+      const ts = url.pathname.slice(0, -3) + ".ts";
+      if (fs.existsSync(ts)) return next(new URL("file://" + ts).href, context);
+    }
+    return next(specifier, context);
+  },
+});
 async function setup() {
   const m = await import("./src/js/editor/geometry-journal.ts");
   const self = {
@@ -17,7 +52,7 @@ async function setup() {
     redoStack: [],
     snapshot() {
       m.observeGeometrySnapshot(this);
-      this.undoStack.push(JSON.stringify(this.doc));
+      this.undoStack.push(manualStep(this.doc));
       this.redoStack = [];
     },
     backupDoc() {},
@@ -52,7 +87,7 @@ test("迟到失败移除原操作，重放后继并重建一次撤销", async ()
   assert.equal(self.doc.root[0].props.bad, undefined);
   assert.equal(self.doc.root[0].props.good, 7);
   assert.equal(self.undoStack.length, 1);
-  assert.equal(JSON.parse(self.undoStack[0]).root[0].props.good, undefined);
+  assert.equal(docOf(self.undoStack[0]).root[0].props.good, undefined);
 });
 test("撤销或加载后旧失败无回写与提示", async () => {
   const { m, self } = await setup();
@@ -128,7 +163,7 @@ test("历史达到100条后仍准确移除失败操作", async () => {
   reject(new m.GeometryBoundaryError("越界"));
   assert.equal(await m.flushGeometryJournal(self), true);
   assert.equal(self.undoStack.length, 100);
-  assert.equal(JSON.parse(self.undoStack.at(-1)).root[0].props.bad, undefined);
+  assert.equal(docOf(self.undoStack.at(-1)).root[0].props.bad, undefined);
   assert.equal(self.doc.root[0].props.good, 2);
 });
 test("撤销后恢复的待验操作仍校验并移除", async () => {
@@ -146,7 +181,7 @@ test("撤销后恢复的待验操作仍校验并移除", async () => {
   };
   m.submitGeometry(self, op("bad", true), hooks);
   m.submitGeometry(self, op("good", 7), hooks);
-  self.doc = JSON.parse(self.undoStack.pop());
+  self.doc = undoStep(self);
   m.rebaseGeometryJournal(self);
   reject(new m.GeometryBoundaryError("旧失败"));
   assert.equal(await m.flushGeometryJournal(self), true);
@@ -207,7 +242,7 @@ test("规范化结果同条历史并重放后继字段", async () => {
   assert.equal(self.doc.root[0].props.text, "后继");
   assert.equal(self.undoStack.length, 2);
   assert.equal(
-    JSON.parse(self.undoStack[1]).root[0].props.advanced.width.mobile,
+    docOf(self.undoStack[1]).root[0].props.advanced.width.mobile,
     "300px",
   );
   assert.match(self.notice, /手机端/);
@@ -260,9 +295,9 @@ test("规范化后同叶子后继按新基线重放且每次撤销独立", async
     mobile: "35px",
   });
   assert.equal(self.undoStack.length, 2);
-  assert.equal(self.undoStack[0], initial);
+  assert.equal(docOf(self.undoStack[0]).root[0].props.advanced.offsetX, undefined);
   assert.deepEqual(
-    JSON.parse(self.undoStack[1]).root[0].props.advanced.offsetX,
+    docOf(self.undoStack[1]).root[0].props.advanced.offsetX,
     { desktop: "330px", mobile: "50px" },
   );
 });
@@ -274,7 +309,7 @@ test("结构跨父后撤销重做再操作保留每一份历史", async () => {
     redoStack: [],
     snapshot() {
       m.observeGeometrySnapshot(this);
-      this.undoStack.push(JSON.stringify(this.doc));
+      this.undoStack.push(manualStep(this.doc));
       this.redoStack = [];
     },
     backupDoc() {},
@@ -288,23 +323,25 @@ test("结构跨父后撤销重做再操作保留每一份历史", async () => {
     trace.push({
       label,
       current: self.doc.settings.step,
-      undo: self.undoStack.map((s) => JSON.parse(s).settings.step),
-      redo: self.redoStack.map((s) => JSON.parse(s).settings.step),
+      undo: self.undoStack.map((s) => docOf(s).settings.step),
+      redo: self.redoStack.map((s) => docOf(s).settings.step),
     });
   const apply = (step) => (doc) => ({
     ...structuredClone(doc),
     settings: { step },
   });
   const undo = () => {
-    const prev = self.undoStack.pop();
-    self.redoStack.push(JSON.stringify(self.doc));
-    self.doc = JSON.parse(prev);
+    const step = self.undoStack.pop();
+    if (!step) return;
+    self.redoStack.push(step);
+    self.doc = hp.applyHistoryStep(self.doc, step, -1);
     m.rebaseGeometryJournal(self);
   };
   const redo = () => {
-    const next = self.redoStack.pop();
-    self.undoStack.push(JSON.stringify(self.doc));
-    self.doc = JSON.parse(next);
+    const step = self.redoStack.pop();
+    if (!step) return;
+    self.undoStack.push(step);
+    self.doc = hp.applyHistoryStep(self.doc, step, 1);
     m.rebaseGeometryJournal(self);
   };
   m.initializeGeometryJournal(self, hooks);
@@ -323,7 +360,7 @@ test("结构跨父后撤销重做再操作保留每一份历史", async () => {
   assert.equal(await m.flushGeometryJournal(self), true);
   record("submit3");
   assert.deepEqual(
-    self.undoStack.map((s) => JSON.parse(s).settings.step),
+    self.undoStack.map((s) => docOf(s).settings.step),
     [0, 1, 2],
     JSON.stringify(trace),
   );
@@ -336,26 +373,32 @@ test("结构跨父后撤销重做再操作保留每一份历史", async () => {
 test("容量100的恢复历史再提交只淘汰最旧快照", async () => {
   const { m, self } = await setup();
   self.doc = { root: [], settings: { step: 100 } };
-  self.undoStack = Array.from({ length: 100 }, (_, step) =>
-    JSON.stringify({ root: [], settings: { step } }),
-  );
+  {
+    let prevDoc = { root: [], settings: { step: 0 } };
+    self.undoStack = Array.from({ length: 100 }, (_, step) => {
+      const nextDoc = { root: [], settings: { step: step + 1 } };
+      const st = hp.makeHistoryStep(prevDoc, nextDoc);
+      prevDoc = nextDoc;
+      return st;
+    });
+  }
   const hooks = { validate: async () => {}, present() {}, cancel() {} };
   m.initializeGeometryJournal(self, hooks);
   const prev = self.undoStack.pop();
-  self.redoStack.push(JSON.stringify(self.doc));
-  self.doc = JSON.parse(prev);
+  self.redoStack.push(prev);
+  self.doc = hp.applyHistoryStep(self.doc, prev, -1);
   m.rebaseGeometryJournal(self);
   await m.flushGeometryJournal(self);
   const next = self.redoStack.pop();
-  self.undoStack.push(JSON.stringify(self.doc));
-  self.doc = JSON.parse(next);
+  self.undoStack.push(next);
+  self.doc = hp.applyHistoryStep(self.doc, next, 1);
   m.rebaseGeometryJournal(self);
   await m.flushGeometryJournal(self);
   m.submitGeometry(self, (doc) => ({ ...doc, settings: { step: 101 } }), hooks);
   await m.flushGeometryJournal(self);
   assert.equal(self.undoStack.length, 100);
   assert.deepEqual(
-    self.undoStack.map((s) => JSON.parse(s).settings.step),
+    self.undoStack.map((s) => docOf(s).settings.step),
     Array.from({ length: 100 }, (_, i) => i + 1),
   );
 });
@@ -431,10 +474,10 @@ test("无效中间稿补全后从可靠anchor验证，逐笔撤销保留", async
   assert.equal(self.undoStack.length, 3);
   assert.equal(seen.at(-1)[0].root[0].props.answer, undefined);
   const complete = structuredClone(self.doc);
-  self.doc = JSON.parse(self.undoStack.pop());
+  self.doc = undoStep(self);
   m.rebaseGeometryJournal(self);
   assert.equal(await m.flushGeometryJournal(self), false);
-  self.undoStack.push(JSON.stringify(self.doc));
+  self.undoStack.push(manualStep(self.doc));
   self.doc = complete;
   m.rebaseGeometryJournal(self);
   assert.equal(await m.flushGeometryJournal(self), true);
@@ -491,7 +534,7 @@ test("多段无效到有效checkpoint保持完整逐步历史", async () => {
     assert.equal(await m.flushGeometryJournal(self), answer !== "");
   }
   for (let i = 3; i >= 0; i--) {
-    self.doc = JSON.parse(self.undoStack.pop());
+    self.doc = undoStep(self);
     m.rebaseGeometryJournal(self);
     assert.deepEqual(self.doc, states[i]);
     assert.equal(
@@ -500,7 +543,8 @@ test("多段无效到有效checkpoint保持完整逐步历史", async () => {
     );
   }
   for (let i = 1; i < states.length; i++) {
-    self.undoStack.push(JSON.stringify(self.doc));
+    const step = hp.makeHistoryStep(self.doc, states[i]);
+    if (step) self.undoStack.push(step);
     self.doc = structuredClone(states[i]);
     m.rebaseGeometryJournal(self);
     assert.equal(
@@ -525,7 +569,7 @@ test("99到101条跨无效历史保留唯一anchor及100条撤销", async () => 
     );
   assert.equal(await m.flushGeometryJournal(self), true);
   assert.equal(self.undoStack.length, 100);
-  self.doc = JSON.parse(self.undoStack.pop());
+  self.doc = undoStep(self);
   m.rebaseGeometryJournal(self);
   assert.equal(await m.flushGeometryJournal(self), false);
 });
@@ -570,7 +614,7 @@ test("容量淘汰的迟到Boundary不误删新历史", async () => {
   assert.equal(await m.flushGeometryJournal(self), true);
   assert.equal(self.doc.root[0].props.n, 101);
   assert.equal(self.undoStack.length, 100);
-  assert.equal(JSON.parse(self.undoStack[0]).root[0].props.n, 1);
+  assert.equal(docOf(self.undoStack[0]).root[0].props.n, 1);
 });
 test("消除跨无效区间后普通单步Boundary仍拒绝并重放", async () => {
   const { m, self } = await setup();
@@ -647,8 +691,8 @@ test("无效区间规范化仍只改原entry且不增加撤销步", async () => 
   assert.equal(await m.flushGeometryJournal(self), true);
   assert.equal(self.undoStack.length, 2);
   assert.equal(self.doc.root[0].props.normalized, true);
-  assert.equal(JSON.parse(self.undoStack.at(-1)).root[0].props.answer, "");
-  self.doc = JSON.parse(self.undoStack.pop());
+  assert.equal(docOf(self.undoStack.at(-1)).root[0].props.answer, "");
+  self.doc = undoStep(self);
   m.rebaseGeometryJournal(self);
   assert.equal(await m.flushGeometryJournal(self), false);
 });

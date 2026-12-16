@@ -21,6 +21,7 @@ CREATE TABLE public.presentation_instances (
     override_document jsonb,
     render_mode text DEFAULT 'template'::text NOT NULL,
     input_version bigint DEFAULT 0 NOT NULL,
+    draft_version bigint DEFAULT 0 NOT NULL,
     CONSTRAINT ck_presentation_instances_render_mode CHECK ((render_mode = ANY (ARRAY['template'::text, 'document'::text])))
 );
 
@@ -63,4 +64,5 @@ COMMENT ON COLUMN public.presentation_instances.override_document IS '实例级�
 
 COMMENT ON COLUMN public.presentation_instances.render_mode IS '渲染模式 template=跟随绑定模板 | document=该商品独立文档（override_document）';
 
+COMMENT ON COLUMN public.presentation_instances.draft_version IS '实例草稿覆写版本：每次原地保存覆写递增，用于 ExpectedVersion 乐观锁';
 COMMENT ON COLUMN public.presentation_instances.input_version IS '实例编译输入代次：输入变更同事务 +1，激活只验证不推进';

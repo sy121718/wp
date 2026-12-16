@@ -42,6 +42,8 @@ type SaveOverrideReq struct {
 
 	Document json.RawMessage `json:"document" form:"document" binding:"required"`
 
+	ExpectedVersion int64 `json:"expectedVersion" form:"expectedVersion"`
+
 	ConfirmDetach bool `json:"confirmDetach" form:"confirmDetach"`
 
 	// FreezeBindings 在固化转独立文档时把节点绑定落成静态 props：
@@ -50,21 +52,23 @@ type SaveOverrideReq struct {
 }
 
 type WorkbenchSaveReq struct {
-	ID            string          `json:"id" form:"id"`
-	ProjectID     string          `json:"projectId" form:"projectId"`
-	DraftDocument json.RawMessage `json:"draftDocument" form:"draftDocument"`
-	ConfirmDetach bool            `json:"confirmDetach" form:"confirmDetach"`
+	ID              string          `json:"id" form:"id"`
+	ProjectID       string          `json:"projectId" form:"projectId"`
+	DraftDocument   json.RawMessage `json:"draftDocument" form:"draftDocument"`
+	ExpectedVersion int64           `json:"expectedVersion" form:"expectedVersion"`
+	ConfirmDetach   bool            `json:"confirmDetach" form:"confirmDetach"`
 
 	FreezeBindings bool `json:"freezeBindings" form:"freezeBindings"`
 }
 
 func (r *WorkbenchSaveReq) Override() *SaveOverrideReq {
 	return &SaveOverrideReq{
-		InstanceID:     strings.TrimSpace(r.ID),
-		ProjectID:      r.ProjectID,
-		Document:       r.DraftDocument,
-		ConfirmDetach:  r.ConfirmDetach,
-		FreezeBindings: r.FreezeBindings,
+		InstanceID:      strings.TrimSpace(r.ID),
+		ProjectID:       r.ProjectID,
+		Document:        r.DraftDocument,
+		ExpectedVersion: r.ExpectedVersion,
+		ConfirmDetach:   r.ConfirmDetach,
+		FreezeBindings:  r.FreezeBindings,
 	}
 }
 

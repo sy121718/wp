@@ -2,7 +2,7 @@
    新增与编辑拆成两张表单：create 端点不接受 id，混在一张表单里会带出多余字段。 *}
 <div data-drawer-fragment data-write-host>
     {{if isset(.Brand) && .Brand != nil}}
-    <form data-write id="brand-drawer-update" hx-post="/api/product/brand/update"
+    <form data-write data-dirty-guard id="brand-drawer-update" hx-post="/api/product/brand/update"
           hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
           data-write-close="[data-drawer]" data-write-reload class="form-stack">
@@ -12,7 +12,7 @@
             "Project", .ProjectID, "Allowed", .FormAllowed)}}
     </form>
     {{else}}
-    <form data-write id="brand-drawer-create" hx-post="/api/product/brand/create"
+    <form data-write data-dirty-guard id="brand-drawer-create" hx-post="/api/product/brand/create"
           hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
           data-write-close="[data-drawer]" data-write-reload class="form-stack">

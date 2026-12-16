@@ -60,7 +60,7 @@
     {{end}}
     {{if .FormReady}}
 
-    <form class="stack" data-write
+    <form data-dirty-guard class="stack" data-write
           hx-post="/admin/orders/create" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
           data-write-nav="[data-order-next]">

@@ -37,7 +37,7 @@
         {{yield tabButton(panel="os-notify", label=t("oeNotifyTitle", "订单通知模板"))}}
         {{yield tabListClose()}}
 
-        <form id="order-settings-form" data-write method="post" action="/admin/orders/settings/save"
+        <form data-dirty-guard id="order-settings-form" data-write method="post" action="/admin/orders/settings/save"
               hx-post="/admin/orders/settings/save" hx-target="find [data-write-result]"
               hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
               class="stack">
@@ -113,7 +113,7 @@
         </form>
 
         {{yield tabPanelOpen(panel="os-notify")}}
-        <form id="order-notify-settings-form" data-write method="post" action="/admin/orders/settings/notify/save"
+        <form data-dirty-guard id="order-notify-settings-form" data-write method="post" action="/admin/orders/settings/notify/save"
               hx-post="/admin/orders/settings/notify/save" hx-target="find [data-write-result]"
               hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
             {{csrfField()}}

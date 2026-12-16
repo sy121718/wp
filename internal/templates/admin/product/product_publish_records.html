@@ -125,7 +125,7 @@
                     {{if r.HasInstance}}
                     {* 重新发布 = 按当前绑定再发一次（templateId 留空即沿用实例绑定）。
                        走写基座：结论就近显示，成功整页刷新（状态列由服务端重算）。 *}
-                    <form data-write hx-post="/api/product/detail-template/apply" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
+                    <form data-write data-dirty-guard hx-post="/api/product/detail-template/apply" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
                         <div data-write-result></div>
                         <input type="hidden" name="projectId" value="{{selectedProject}}">
                         <input type="hidden" name="productId" value="{{r.ProductID}}">

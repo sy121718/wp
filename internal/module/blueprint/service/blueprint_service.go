@@ -63,17 +63,24 @@ func (s *Service) Update(ctx context.Context, req *blueprintdto.UpdateReq) (res 
 		}
 		return nil, err
 	}
+	if req.ExpectedVersion > 0 && req.ExpectedVersion != e.DraftVersion {
+		return nil, blueprintenums.DraftVersionConflict()
+	}
 	doc, err := validateDocument(req.DraftDocument)
 	if err != nil {
 		return nil, err
 	}
+	expectedVersion := e.DraftVersion
 	e.DraftDocument = doc
-	e.DraftVersion++
+	e.DraftVersion = expectedVersion + 1
 	e.UpdatedAt = time.Now().UTC()
 
-	if err = s.m.SaveWithVersion(ctx, e, &blueprintmodel.VersionEntity{
+	if err = s.m.SaveWithVersion(ctx, expectedVersion, e, &blueprintmodel.VersionEntity{
 		ID: uuid.NewString(), BlueprintID: e.ID, Version: e.DraftVersion, Document: doc, CreatedAt: e.UpdatedAt,
 	}); err != nil {
+		if errors.Is(err, blueprintmodel.ErrDraftVersionConflict) {
+			return nil, blueprintenums.DraftVersionConflict()
+		}
 		return nil, err
 	}
 	return toResp(e), nil

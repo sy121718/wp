@@ -53,7 +53,7 @@
             {{yield listCardTools()}}
         {{yield listCardHeadClose()}}
 
-            <form data-write hx-post="/api/product/attribute/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload>
+            <form data-write data-dirty-guard hx-post="/api/product/attribute/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload>
                 <input type="hidden" name="projectId" value="{{selectedProject}}">
                 <div data-write-result></div>
                 <p class="form-hint" data-bulk-none="{{t("attrBulkNoneSel", "没有勾选任何属性组，列表未改动。")}}" role="status" hidden></p>
@@ -132,7 +132,7 @@
 
         {{range _, a := .Result.Items}}
         {{if canDelete}}
-        <form data-write hx-post="/api/product/attribute/delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload id="attr-del-{{a.ID}}" class="hidden-form"
+        <form data-write data-dirty-guard hx-post="/api/product/attribute/delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload id="attr-del-{{a.ID}}" class="hidden-form"
               data-msg-ok="{{ t("attrListDeleted", "属性组已删除。") }}"
               data-msg-failed="{{ t("uiInternalErr", "系统内部错误，请稍后重试") }}"
               hx-confirm="{{ t("attrDelConfirm", "删除该属性组及其全部属性值？被商品引用时会拒绝删除。") }}">

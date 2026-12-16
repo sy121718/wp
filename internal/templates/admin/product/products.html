@@ -280,7 +280,7 @@
         </form>
         {{end}}
         {{if canDelete}}
-        <form id="product-del-{{p.ID}}" data-write class="hidden-form" hx-post="/api/product/delete"
+        <form data-dirty-guard id="product-del-{{p.ID}}" data-write class="hidden-form" hx-post="/api/product/delete"
               hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload hx-sync="this:drop"
               hx-confirm="{{t("pRowDelConfirm", "删除该商品及其全部变体？")}}"
               hx-disable="[form='product-del-{{p.ID}}']:not(:disabled)">

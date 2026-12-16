@@ -15,7 +15,7 @@
         </div>
     </header>
 
-    <form data-write id="detail-template-create-form" class="card card-body form-stack"
+    <form data-write data-dirty-guard id="detail-template-create-form" class="card card-body form-stack"
           hx-post="/api/product/detail-template/create" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
         <div data-write-result></div>

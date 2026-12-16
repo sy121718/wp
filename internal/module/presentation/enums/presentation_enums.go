@@ -47,6 +47,7 @@ const (
 	ErrPathOccupied = "ErrPathOccupied"
 
 	ErrDetachConfirmRequired = "ErrPresDetachOK"
+	ErrDraftClash            = "ErrDraftClash"
 
 	ErrRollbackTargetMiss = "ErrUndoTgtMiss"
 
@@ -102,4 +103,9 @@ func SiteFormOptionInvalid(name string) error {
 
 func SiteFormValueTooLong(name string) error {
 	return ErrDetail(ErrSiteFormValueTooLong, name)
+}
+
+// DraftVersionConflict 表示实例覆写草稿版本已被其他编辑者推进。
+func DraftVersionConflict() error {
+	return facing.WithStatus(Err(ErrDraftClash), 409)
 }

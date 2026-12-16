@@ -56,6 +56,8 @@ type InstanceResp struct {
 
 	RenderMode string `json:"renderMode,omitempty"`
 
+	DraftVersion int64 `json:"draftVersion"`
+
 	SourceTemplateVersionID string          `json:"sourceTemplateVersionId,omitempty"`
 	Status                  string          `json:"status"`
 	Stale                   bool            `json:"stale"`

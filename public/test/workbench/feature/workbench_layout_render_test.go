@@ -248,7 +248,7 @@ func TestWorkbenchLayoutRendersFullyInAllModes(t *testing.T) {
 	})
 	t.Run("实例模式", func(t *testing.T) {
 		assert(t, "instance", env.instanceID, "/workbench?instance="+env.instanceID,
-			map[string]any{"draftPath": "", "saveBase": "instance", "entityType": "product", "entityId": "p-1", "instanceMode": true, "renderMode": presentationdto.RenderModeDocument},
+			map[string]any{"draftPath": "", "version": 0, "saveBase": "instance", "entityType": "product", "entityId": "p-1", "instanceMode": true, "renderMode": presentationdto.RenderModeDocument},
 			"id=\"wb-instance-mode\"", "instance=")
 	})
 }

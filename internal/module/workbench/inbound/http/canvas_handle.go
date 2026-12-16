@@ -19,6 +19,7 @@ import (
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/response"
 	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
@@ -279,6 +280,15 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID, rawEntityType, rawEnt
 
 // canvasMetaJSON 序列化画布元数据；失败走装配错误出口，控制器只判结果。
 func (h *Handle) canvasMetaJSON(c *web.Ctx, meta *workbenchdto.CanvasMeta) ([]byte, bool) {
+	if meta.I18n == nil {
+		lang := strings.TrimSpace(meta.Lang)
+		if lang == "" {
+			lang = response.RequestLanguage(c)
+		}
+		if dict := editorI18nDict(lang); len(dict) > 0 {
+			meta.I18n = dict
+		}
+	}
 	raw, err := json.Marshal(meta)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("pageId", meta.PageID).
@@ -381,7 +391,7 @@ var workbenchTargets = map[string]workbenchdto.EditTarget{
 	EditTargetTemplate: {
 		Type:     EditTargetTemplate,
 		Save:     workbenchdto.TargetEndpoint{Path: "/api/contenttemplate/update"},
-		SaveBody: workbenchdto.TargetSaveBody{IDKey: "id", DocumentKey: "draftDocument"},
+		SaveBody: workbenchdto.TargetSaveBody{IDKey: "id", DocumentKey: "draftDocument", VersionKey: "expectedVersion"},
 
 		Caps: workbenchdto.TargetCapabilities{},
 	},
@@ -390,7 +400,7 @@ var workbenchTargets = map[string]workbenchdto.EditTarget{
 		Type: EditTargetInstance,
 		Save: workbenchdto.TargetEndpoint{Path: "/workbench/instance/save"},
 		SaveBody: workbenchdto.TargetSaveBody{
-			IDKey: "id", DocumentKey: "draftDocument",
+			IDKey: "id", DocumentKey: "draftDocument", VersionKey: "expectedVersion",
 			Extras: map[string]string{"projectId": "projectId"},
 		},
 		Caps: workbenchdto.TargetCapabilities{},

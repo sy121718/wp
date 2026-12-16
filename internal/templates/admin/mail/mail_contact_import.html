@@ -14,7 +14,7 @@
   </header>
 
   <section class="card card-body">
-    <form data-write id="contact-import-form" hx-post="/admin/mail/contact/import"
+    <form data-write data-dirty-guard id="contact-import-form" hx-post="/admin/mail/contact/import"
           hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
           hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
       <div data-write-result role="status"></div>

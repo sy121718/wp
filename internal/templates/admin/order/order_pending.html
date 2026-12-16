@@ -34,7 +34,7 @@
     {{yield listCardOpen()}}
     {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
-    <form data-write method="post" action="/admin/orders/bulk-finish" hx-post="/admin/orders/bulk-finish"
+    <form data-write data-dirty-guard method="post" action="/admin/orders/bulk-finish" hx-post="/admin/orders/bulk-finish"
           hx-target="#pending-finish-result" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{project}}">

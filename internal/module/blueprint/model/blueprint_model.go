@@ -2,6 +2,7 @@ package blueprintmodel
 
 import (
 	"context"
+	"errors"
 	"go_wp/pkg/enums"
 	json "go_wp/pkg/jsonx"
 	"time"
@@ -100,14 +101,20 @@ func (m *Model) CreateVersion(ctx context.Context, v *VersionEntity) error {
 	return m.DBVersion(ctx).Create(v).Error
 }
 
-func (m *Model) SaveWithVersion(ctx context.Context, e *BlueprintEntity, v *VersionEntity) error {
+var ErrDraftVersionConflict = errors.New("blueprint draft version conflict")
+
+func (m *Model) SaveWithVersion(ctx context.Context, expectedVersion int64, e *BlueprintEntity, v *VersionEntity) error {
 	return m.Transaction(ctx, func(tx *gorm.DB) error {
-		if err := tx.Model(&BlueprintEntity{}).Where("id = ?", e.ID).Updates(map[string]any{
+		res := tx.Model(&BlueprintEntity{}).Where("id = ? AND draft_version = ?", e.ID, expectedVersion).Updates(map[string]any{
 			"draft_document": e.DraftDocument,
 			"draft_version":  e.DraftVersion,
 			"update_time":    e.UpdatedAt,
-		}).Error; err != nil {
-			return err
+		})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return ErrDraftVersionConflict
 		}
 		return tx.Create(v).Error
 	})

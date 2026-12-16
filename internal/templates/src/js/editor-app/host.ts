@@ -27,6 +27,41 @@ import type {
   PageResp,
 } from "../ui/browser-contracts.generated.d.ts";
 
+/** 冲突恢复对话框：重新加载服务器版本，或本地备份后强制覆盖。 */
+function showConflictDialog(onReload: () => void, onOverwrite: () => void): void {
+  var dlg = document.createElement("dialog");
+  dlg.className = "wb-conflict-dialog";
+  dlg.setAttribute("aria-label", "版本冲突");
+  dlg.innerHTML = '<h2 style="margin:0 0 8px">草稿版本冲突</h2>' +
+    '<p style="margin:0 0 16px">草稿已被其他编辑器更新。可重新加载最新服务器版本，或先另存本地备份再覆盖服务器版本。</p>';
+  var actions = document.createElement("div");
+  actions.style.cssText = "display:flex;gap:8px;justify-content:flex-end";
+  var reloadBtn = document.createElement("button");
+  reloadBtn.type = "button"; reloadBtn.textContent = "重新加载最新服务器版本";
+  var overwriteBtn = document.createElement("button");
+  overwriteBtn.type = "button"; overwriteBtn.textContent = "另存本地备份后覆盖";
+  overwriteBtn.className = "btn-danger";
+  var cancelBtn = document.createElement("button");
+  cancelBtn.type = "button"; cancelBtn.textContent = "取消";
+  actions.appendChild(cancelBtn); actions.appendChild(reloadBtn); actions.appendChild(overwriteBtn);
+  dlg.appendChild(actions);
+  document.body.appendChild(dlg);
+  function finish(fn?: () => void): void {
+    dlg.close();
+    if (dlg.parentNode) dlg.parentNode.removeChild(dlg);
+    if (fn) fn();
+  }
+  cancelBtn.addEventListener("click", function () { finish(); });
+  reloadBtn.addEventListener("click", function () { finish(onReload); });
+  overwriteBtn.addEventListener("click", function () { finish(onOverwrite); });
+  dlg.addEventListener("cancel", function (e) { e.preventDefault(); finish(); });
+  if (typeof dlg.showModal === "function") dlg.showModal(); else finish(onReload);
+}
+
+function isConflictError(error: { status?: number; message?: string } | null | undefined): boolean {
+  return !!error && error.status === 409;
+}
+
 /** 宿主依赖：应用在启动时显式传入，工具不猜。 */
 export interface EditorHostDeps {
   meta?: EditorMeta;
@@ -86,6 +121,42 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       return String(v == null ? "" : v);
     };
   var openBusinessPreset = deps.openBusinessPreset;
+
+  // 保存/发布串行队列：同一编辑页的 publish 不与进行中的保存并发写。
+  var publishQueue: Promise<unknown> = Promise.resolve();
+
+  // 同页多标签提醒：localStorage 备份键按 targetType:entityId:lang 隔离。
+  var backupKey = [
+    "wb:draft",
+    (meta.target && meta.target.type) || meta.saveBase || "page",
+    meta.entityId || meta.pageId || "new",
+    meta.lang || "default",
+  ].join(":");
+  var tabChannel: BroadcastChannel | null = null;
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      tabChannel = new BroadcastChannel("wb-editor:" + backupKey);
+      tabChannel.onmessage = function (event: MessageEvent) {
+        if (event.data !== "open" || !tabChannel) return;
+        var other = (window as unknown as { __wb?: { setNotice?: (text: string) => void } }).__wb;
+        if (other && typeof other.setNotice === "function") {
+          other.setNotice("检测到另一个标签页正在编辑同一文档，请注意避免相互覆盖。");
+        }
+      };
+      tabChannel.postMessage("open");
+      var unrefable = tabChannel as unknown as { unref?: () => void };
+      if (typeof unrefable.unref === "function") unrefable.unref();
+    }
+  } catch (_e) {
+    tabChannel = null;
+  }
+
+  function backupDraft(savedDocument: string): void {
+    try { localStorage.setItem(backupKey, savedDocument); } catch (_e) { /* 配额不足时忽略 */ }
+  }
+  function clearBackup(): void {
+    try { localStorage.removeItem(backupKey); } catch (_e) { /* ignore */ }
+  }
 
   function requestPreviewURL(
     path: string,
@@ -504,22 +575,53 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       if (target && target.type === "block") {
         return saveBlock(url, body);
       }
-      return request(url, body).catch(function (error: {
+      backupDraft(savedDocument);
+      return request(url, body).then(function (data) {
+        clearBackup();
+        return data;
+      }).catch(function (error: {
         status?: number;
         message?: string;
+        data?: unknown;
       }): Promise<Record<string, unknown>> {
         if (
-          error.status === 409 &&
+          isConflictError(error) &&
           target &&
           target.type === "instance" &&
-          window.confirm(
-            error.message || "这次改动会让本商品转为独立文档，继续？",
-          )
+          !String(error.message || "").includes("版本") &&
+          !String(JSON.stringify(error.data || "")).includes("ErrDraftClash")
         ) {
-          body["confirmDetach"] = true;
-          return request(url, body);
+          return new Promise<Record<string, unknown>>(function (resolve, reject) {
+            var message = error.message || "这次改动会让本商品转为独立文档，继续？";
+            var accept = function () {
+              body["confirmDetach"] = true;
+              request(url, body).then(function (data) { clearBackup(); resolve(data); }, reject);
+            };
+            var ui = (window as unknown as { WBUI?: { confirm?: (msg: string, ok: () => void, opts?: Record<string, string>) => void } }).WBUI;
+            if (ui && typeof ui.confirm === "function") {
+              ui.confirm(message, accept, { title: "转为独立文档", ok: "继续保存", cancel: "取消" });
+              return;
+            }
+            if (typeof window.confirm === "function" && window.confirm(message)) accept();
+            else reject(error);
+          });
         }
-        throw error;
+        if (!isConflictError(error)) throw error;
+        return new Promise<Record<string, unknown>>(function (resolve, reject) {
+          showConflictDialog(
+            function () { window.location.reload(); },
+            function () {
+              backupDraft(savedDocument);
+              var overwriteBody: SaveBody = Object.assign({}, body);
+              delete overwriteBody["expectedVersion"];
+              overwriteBody["expectedVersion"] = 0;
+              request(url, overwriteBody).then(function (data) {
+                clearBackup();
+                resolve(data);
+              }, reject);
+            },
+          );
+        });
       });
     },
     afterSave: function (wb: EditorInstance, savedDocument: string) {
@@ -566,42 +668,55 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       }
     },
     publish: function (wb: EditorInstance): Promise<boolean> {
-      var savedDocument = JSON.stringify(wb.doc);
-      wb.busy = true;
-      wb.notice = "";
-      wb.renderUI();
-      return wb
-        .persistDraft(savedDocument)
-        .then(function (data) {
-          wb.afterSave(data, savedDocument);
-          return request("/api/page/build", {
-            id: meta.pageId,
-            expectedVersion: wb.draftVersion,
-          } satisfies Pick<BuildReq, "id"> &
-            Partial<Pick<BuildReq, "expectedVersion">>);
-        })
-        .then(function () {
-          return request("/api/page/publish", {
-            id: meta.pageId,
-          } satisfies Pick<PublishReq, "id">);
-        })
-        .then(function () {
-          wb.setNotice(
-            wb.saveState === "dirty"
-              ? "已发布保存时的版本；后续修改尚未保存。"
-              : "页面已发布",
-          );
-          return true;
-        })
-        .catch(function (error) {
-          wb.saveState = "error";
-          wb.setNotice(error.message || "发布失败，请重试。");
-          return false;
-        })
-        .finally(function () {
-          wb.busy = false;
-          wb.renderUI();
-        });
+      var run = function (): Promise<boolean> {
+        var savedDocument = JSON.stringify(wb.doc);
+        wb.busy = true;
+        wb.notice = "";
+        wb.renderUI();
+        var savePromise: Promise<boolean>;
+        if (typeof (wb as unknown as { saveDraft?: () => Promise<boolean> }).saveDraft === "function") {
+          savePromise = wb.saveDraft();
+        } else {
+          savePromise = wb.persistDraft(savedDocument).then(function (data) {
+            wb.afterSave(data, savedDocument);
+            return true;
+          });
+        }
+        return savePromise
+          .then(function (saved) {
+            if (!saved) return false;
+            return request("/api/page/build", {
+              id: meta.pageId,
+              expectedVersion: wb.draftVersion,
+            } satisfies Pick<BuildReq, "id"> &
+              Partial<Pick<BuildReq, "expectedVersion">>)
+              .then(function () {
+                return request("/api/page/publish", {
+                  id: meta.pageId,
+                } satisfies Pick<PublishReq, "id">);
+              })
+              .then(function () {
+                wb.setNotice(
+                  wb.saveState === "dirty"
+                    ? "已发布保存时的版本；后续修改尚未保存。"
+                    : "页面已发布",
+                );
+                return true;
+              })
+              .catch(function (error) {
+                wb.saveState = "error";
+                wb.setNotice(error.message || "发布失败，请重试。");
+                return false;
+              })
+              .finally(function () {
+                wb.busy = false;
+                wb.renderUI();
+              });
+          });
+      };
+      var next = publishQueue.then(run, run);
+      publishQueue = next.catch(function () {});
+      return next;
     },
     confirmPublish: function (wb: EditorInstance, run: () => void) {
       if (meta.saveBase === "block" || meta.saveBase === "template")
@@ -667,6 +782,28 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       field("draftDocument").value = JSON.stringify(wb.doc);
       field("csrf_token").value = deps.csrfToken ? deps.csrfToken() : "";
       f.submit();
+    },
+    fetchNodePreview: function (wb: EditorInstance, nodeId: string): Promise<{ html: string; css: string }> {
+      var node = wb.findNode(nodeId);
+      if (!node) return Promise.reject(new Error("找不到待刷新节点"));
+      return fetch("/workbench/preview/node", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: csrfHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          node: node,
+          projectId: meta.projectId || "",
+          currentPath: meta.draftPath || "",
+          lang: meta.lang || "",
+        }),
+      }).then(function (res) {
+        return res.json().catch(function (): never { throw new Error("节点预览返回无法解析"); }).then(function (result: { code?: number; message?: string; data?: { html?: string; css?: string } } | null) {
+          if (!res.ok || !result || (result.code ?? 0) >= 400 || !result.data) {
+            throw new Error((result && result.message) || "节点片段编译失败");
+          }
+          return { html: String(result.data.html || ""), css: String(result.data.css || "") };
+        });
+      });
     },
     fetchPreview: function (wb: EditorInstance) {
       var body = new URLSearchParams();

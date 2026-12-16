@@ -14,6 +14,11 @@ const (
 	ErrNotFound     = "ErrNotFound"
 	ErrInvalidKind  = "ErrInvalidKind"
 	ErrDataInvalid  = "ErrDataInvalid"
+	ErrDraftClash   = "ErrDraftClash"
 )
 
 func Err(key string) error { return facing.New(key) }
+
+func DraftVersionConflict() error {
+	return facing.WithStatus(Err(ErrDraftClash), 409)
+}

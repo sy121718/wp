@@ -1,14 +1,14 @@
 <div data-drawer-fragment class="form-stack">
     <h2>{{.OrderNo}}</h2>
     {{if .Action == "pay"}}
-    <form data-write method="post" action="/api/order/status" hx-post="/api/order/status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload>
+    <form data-write data-dirty-guard method="post" action="/api/order/status" hx-post="/api/order/status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="orderId" value="{{.OrderID}}"><input type="hidden" name="toStatus" value="paid">
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p><button type="submit" class="btn btn-primary">{{t("owConfirmPay", "确认付款")}}</button>
     </form>
     {{else if .Action == "cancel"}}
-    <form data-write method="post" action="/api/order/cancel" hx-post="/api/order/cancel" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload>
+    <form data-write data-dirty-guard method="post" action="/api/order/cancel" hx-post="/api/order/cancel" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="orderId" value="{{.OrderID}}">
         <label for="ow-cancel-reason">{{t("owReason", "原因")}}</label><textarea class="form-textarea" id="ow-cancel-reason" name="reason" required></textarea>
@@ -16,7 +16,7 @@
         <p class="form-hint" data-write-status role="status" hidden></p><button type="submit" class="btn btn-danger">{{t("owCancelOrder", "取消订单")}}</button>
     </form>
     {{else if .Action == "address"}}
-    <form data-write method="post" action="/admin/orders/shipping-address" hx-post="/admin/orders/shipping-address" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload>
+    <form data-write data-dirty-guard method="post" action="/admin/orders/shipping-address" hx-post="/admin/orders/shipping-address" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="orderId" value="{{.OrderID}}"><input type="hidden" name="projectId" value="{{.ProjectID}}">
         <div data-write-result></div><p class="form-hint" data-write-status role="status" hidden></p>
@@ -33,7 +33,7 @@
         <button type="submit" class="btn btn-primary">{{t("commonSave", "保存")}}</button>
     </form>
     {{else}}
-    <form data-write method="post" action="/api/order/note" hx-post="/api/order/note" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload>
+    <form data-write data-dirty-guard method="post" action="/api/order/note" hx-post="/api/order/note" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-close="[data-drawer]" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="orderId" value="{{.OrderID}}">
         <label for="ow-order-note">{{t("owAdminNote", "后台备注")}}</label><textarea class="form-textarea" id="ow-order-note" name="adminNote">{{.AdminNote}}</textarea>

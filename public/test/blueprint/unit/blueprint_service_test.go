@@ -166,3 +166,28 @@ func TestBlueprintRejectInvalidKind(t *testing.T) {
 		t.Fatalf("非法 Kind 应拒绝")
 	}
 }
+
+func TestBlueprintUpdateRejectsStaleExpectedVersion(t *testing.T) {
+	svc, _ := newService(t)
+	if svc == nil {
+		return
+	}
+	ctx := context.Background()
+	res, err := svc.Create(ctx, &blueprintdto.CreateReq{
+		Name: "乐观锁蓝图", Kind: "article", DraftDocument: json.RawMessage(pageDocument),
+	})
+	if err != nil {
+		t.Fatalf("创建失败: %v", err)
+	}
+	updated, err := svc.Update(ctx, &blueprintdto.UpdateReq{
+		ID: res.ID, ExpectedVersion: res.DraftVersion, DraftDocument: json.RawMessage(nestedDocument),
+	})
+	if err != nil || updated.DraftVersion != 2 {
+		t.Fatalf("版本匹配时应成功并递增: %+v err=%v", updated, err)
+	}
+	if _, err = svc.Update(ctx, &blueprintdto.UpdateReq{
+		ID: res.ID, ExpectedVersion: 1, DraftDocument: json.RawMessage(pageDocument),
+	}); err == nil {
+		t.Fatal("过期 expectedVersion 应被拒绝")
+	}
+}
