@@ -154,6 +154,12 @@ func masterDataFilterSpecific(f masterdatadto.ChangesFilter) bool {
 	return len(f.EntityTypes) == 1 && f.EntityID != ""
 }
 
+func masterDataHasFilter(f masterdatadto.ChangesFilter) bool {
+	return f.Since != "" || f.Until != "" || len(f.EntityTypes) > 0 || f.EntityType != "" ||
+		f.EntityID != "" || f.Field != "" || len(f.Actions) > 0 || f.Action != "" ||
+		f.Keyword != "" || f.OperatorID != ""
+}
+
 // masterDataFilterValues 把筛选摊成页面链接的查询参数。
 func masterDataFilterValues(f masterdatadto.ChangesFilter, projectID string) url.Values {
 	q := url.Values{}
@@ -308,6 +314,7 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) {
 		FilterSince:       filter.Since,
 		FilterUntil:       filter.Until,
 		FilterSpecific:    masterDataFilterSpecific(filter),
+		HasFilter:         masterDataHasFilter(filter),
 		ViewMode:          viewMode,
 		RecordsViewURL:    base,
 		EntitiesViewURL:   pagination.QueryURL(base, "view", masterDataViewEntities),

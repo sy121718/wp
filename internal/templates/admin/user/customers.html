@@ -70,14 +70,14 @@
                 <input type="hidden" name="emailVerified" value="{{if fVerified > 0}}{{fVerified}}{{end}}">
                 <input type="hidden" name="locked" value="{{if .FilterLocked}}1{{end}}">
                 <x-segmented name="segment" :label='t("custFieldSeg", "消费分段")'>
-                    <option value="" :label='t("custSegmentAll", "全部客户")' :checked='(fSegment == "")'>x</option>
-                    <option value="new" :label='t("custSegmentNew", "新客")' :checked='(fSegment == "new")'>x</option>
-                    <option value="returning" :label='t("custSegReturn", "回头客")' :checked='(fSegment == "returning")'>x</option>
-                    <option value="repurchasing" :label='t("custSegRebuy", "复购客户")' :checked='(fSegment == "repurchasing")'>x</option>
+                    <option value="" t="custSegmentAll" :checked='(fSegment == "")'>全部客户</option>
+                    <option value="new" t="custSegmentNew" :checked='(fSegment == "new")'>新客</option>
+                    <option value="returning" t="custSegReturn" :checked='(fSegment == "returning")'>回头客</option>
+                    <option value="repurchasing" t="custSegRebuy" :checked='(fSegment == "repurchasing")'>复购客户</option>
                 </x-segmented>
                 <x-multiselect name="tier" id="customers-filter-tier" :label='t("custFieldTier", "会员等级")' :placeholder='t("custTierNone", "不限等级")'>
                     {{range _, tier := tiers}}
-                    <option :value="tier.ID" :label="tier.Name" :checked="((isset(.FilterTiers) && has(.FilterTiers, tier.ID)) || fTier == tier.ID)">x</option>
+                    <option :value="tier.ID" :checked="((isset(.FilterTiers) && has(.FilterTiers, tier.ID)) || fTier == tier.ID)">{{tier.Name}}</option>
                     {{end}}
                 </x-multiselect>
                 <x-filter-reset href="/admin/customers" :active=".FilterActive" />
@@ -99,23 +99,23 @@
                             </select>
                         </div>
                         <x-segmented name="rfm" :label='t("custFieldRfm", "RFM 分段")'>
-                            <option value="" :label='t("custRfmAll", "不限分段")' :checked='(fRfm == "")'>x</option>
-                            <option value="vip" :label='t("custRfmVip", "高价值")' :checked='(fRfm == "vip")'>x</option>
-                            <option value="potential" :label='t("custRfmPromis", "潜力")' :checked='(fRfm == "potential")'>x</option>
-                            <option value="low_value" :label='t("custRfmLow", "一般")' :checked='(fRfm == "low_value")'>x</option>
+                            <option value="" t="custRfmAll" :checked='(fRfm == "")'>不限分段</option>
+                            <option value="vip" t="custRfmVip" :checked='(fRfm == "vip")'>高价值</option>
+                            <option value="potential" t="custRfmPromis" :checked='(fRfm == "potential")'>潜力</option>
+                            <option value="low_value" t="custRfmLow" :checked='(fRfm == "low_value")'>一般</option>
                         </x-segmented>
                         <x-segmented name="activity" :label='t("custFieldAct", "活跃度")'>
-                            <option value="" :label='t("custActAll", "不限")' :checked='(fActivity == "")'>x</option>
-                            <option value="active" :label='t("custActActive", "活跃客户")' :checked='(fActivity == "active")'>x</option>
-                            <option value="inactive" :label='t("custActInactive", "非活跃客户")' :checked='(fActivity == "inactive")'>x</option>
-                            <option value="monthly" :label='t("custActMonthly", "月度活跃")' :checked='(fActivity == "monthly")'>x</option>
+                            <option value="" t="custActAll" :checked='(fActivity == "")'>不限</option>
+                            <option value="active" t="custActActive" :checked='(fActivity == "active")'>活跃客户</option>
+                            <option value="inactive" t="custActInactive" :checked='(fActivity == "inactive")'>非活跃客户</option>
+                            <option value="monthly" t="custActMonthly" :checked='(fActivity == "monthly")'>月度活跃</option>
                         </x-segmented>
                         <x-segmented name="churn" :label='t("custFieldChurn", "流失分层")'>
-                            <option value="" :label='t("custActAll", "不限")' :checked='(fChurn == "")'>x</option>
-                            <option value="yellow" :label='t("custChurnYellow", "60 天 ~ 3 个月")' :checked='(fChurn == "yellow")'>x</option>
-                            <option value="orange" :label='t("custChurnOrange", "3 ~ 6 个月")' :checked='(fChurn == "orange")'>x</option>
-                            <option value="red" :label='t("custChurnRed", "6 ~ 9 个月")' :checked='(fChurn == "red")'>x</option>
-                            <option value="black" :label='t("custChurnBlack", "9 个月以上")' :checked='(fChurn == "black")'>x</option>
+                            <option value="" t="custActAll" :checked='(fChurn == "")'>不限</option>
+                            <option value="yellow" t="custChurnYellow" :checked='(fChurn == "yellow")'>60 天 ~ 3 个月</option>
+                            <option value="orange" t="custChurnOrange" :checked='(fChurn == "orange")'>3 ~ 6 个月</option>
+                            <option value="red" t="custChurnRed" :checked='(fChurn == "red")'>6 ~ 9 个月</option>
+                            <option value="black" t="custChurnBlack" :checked='(fChurn == "black")'>9 个月以上</option>
                         </x-segmented>
                         <div class="filter-field">
                             <span class="filter-axis-label">{{ t("custOrderWindow", "下单时间") }}</span>

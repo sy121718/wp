@@ -68,10 +68,11 @@ func (s *Service) SetMedia(m mediacontract.MediaService) {
 }
 
 func (s *Service) resolveProjectID(ctx context.Context, projectID string) (id string, err error) {
-	if s == nil || s.project == nil {
-		return "", purchaseenums.Err(purchaseenums.ErrInvalidParam)
+	missingErr := purchaseenums.Err(purchaseenums.ErrInvalidParam)
+	if s == nil {
+		return "", missingErr
 	}
-	return s.project.ResolveProjectID(ctx, projectID)
+	return projectcontract.Resolve(ctx, s.project, projectID, missingErr)
 }
 
 func sourceChangeSnapshot(e *purchasemodel.SourceEntity) masterdatacontract.FieldSnapshot {

@@ -182,6 +182,7 @@ func (h *Handle) MailAutomationRunsPage(c *web.Ctx) {
 		FilterID:   automationID,
 		FilterRun:  runStatusSingle,
 		FilterRuns: runStatuses,
+		HasFilter:  automationID != "" || len(runStatuses) > 0 || runStatusSingle != "",
 
 		RunsQuery: mailAutomationRunsListQuery(automationID, runStatuses, page),
 

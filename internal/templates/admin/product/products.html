@@ -34,23 +34,23 @@
         {{end}}
         <x-search id="products-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("pKw", "商品名称")' :label='t("uiFieldKw", "关键词")' />
         <x-multiselect name="status" id="products-filter-status" :label='t("pStatus", "状态")' :placeholder='t("pStatusAll", "全部状态")'>
-            <option value="draft" :label='t("pStatusDraft", "草稿")' :checked='has(fStatuses, "draft")'>x</option>
-            <option value="published" :label='t("pStatusLive", "已上架")' :checked='has(fStatuses, "published")'>x</option>
-            <option value="archived" :label='t("pStatusArchived", "已下架")' :checked='has(fStatuses, "archived")'>x</option>
+            <option value="draft" t="pStatusDraft" :checked='has(fStatuses, "draft")'>草稿</option>
+            <option value="published" t="pStatusLive" :checked='has(fStatuses, "published")'>已上架</option>
+            <option value="archived" t="pStatusArchived" :checked='has(fStatuses, "archived")'>已下架</option>
         </x-multiselect>
         <x-multiselect name="categoryId" id="products-filter-category" :label='t("pCats", "分类")' :placeholder='t("pCatAll", "全部分类")'>
             {{range _, c := .Categories}}
-            <option :value="c.ID" :label="c.Name" :checked="has(fCategories, c.ID)">x</option>
+            <option :value="c.ID" :checked="has(fCategories, c.ID)">{{c.Name}}</option>
             {{end}}
         </x-multiselect>
         <x-multiselect name="brandId" id="products-filter-brand" :label='t("pBrand", "品牌")' :placeholder='t("pBrandAll", "全部品牌")'>
             {{range _, b := .Brands}}
-            <option :value="b.ID" :label="b.Name" :checked="has(fBrands, b.ID)">x</option>
+            <option :value="b.ID" :checked="has(fBrands, b.ID)">{{b.Name}}</option>
             {{end}}
         </x-multiselect>
         <x-multiselect name="tagId" id="products-filter-tag" :label='t("pTagsTitle", "标签")' :placeholder='t("pTagAll", "全部标签")'>
             {{range _, g := .Tags}}
-            <option :value="g.ID" :label="g.Name" :checked="has(fTags, g.ID)">x</option>
+            <option :value="g.ID" :checked="has(fTags, g.ID)">{{g.Name}}</option>
             {{end}}
         </x-multiselect>
         <x-filter-reset :href="reset" :active="hasActiveFilter" />

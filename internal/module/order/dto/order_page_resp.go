@@ -35,12 +35,13 @@ type OrderListPageResp struct {
 
 	CountryLabel func(string) string
 
-	FilterStatus  string
-	FilterKeyword string
-	FilterPayment string
-	FilterFrom    string
-	FilterTo      string
+	FilterStatus    string
+	FilterKeyword   string
+	FilterPayment   string
+	FilterFrom      string
+	FilterTo        string
 	FilterProductID string
+	HasFilter       bool
 
 	CreatedViaValues []string
 	FilterCreatedVia string
@@ -59,6 +60,15 @@ type OrderListPageResp struct {
 	Limit int
 
 	Pagination pagination.Page
+}
+
+// ComputeHasFilter 判断订单列表当前是否启用了除工程与页码外的筛选条件。
+func (r *OrderListPageResp) ComputeHasFilter() bool {
+	if r == nil {
+		return false
+	}
+	return r.FilterStatus != "" || r.FilterKeyword != "" || r.FilterPayment != "" ||
+		r.FilterCreatedVia != "" || r.FilterFrom != "" || r.FilterTo != "" || r.FilterProductID != ""
 }
 
 // OrderDetailPageResp 是订单详情页的渲染数据：只读事实 + 列表返回上下文。

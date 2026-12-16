@@ -2,20 +2,20 @@ package mailhttp
 
 import (
 	"errors"
-	"net/http"
-	"net/url"
-	"strconv"
-	"strings"
-	mw "go_wp/pkg/middleware"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/reqparams"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
 )
 
 const (
@@ -81,6 +81,7 @@ func (h *Handle) MailContactsPage(c *web.Ctx) {
 		Statuses:     statuses,
 		Tags:         tags,
 		TagOptions:   utils.AnySlice(tagOptions),
+		HasFilter:    keyword != "" || len(statuses) > 0 || statusSingle != "" || tags != "",
 
 		ListQuery: mailContactsListQuery(keyword, statuses, tags, page),
 	}

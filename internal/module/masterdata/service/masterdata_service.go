@@ -118,10 +118,11 @@ func (s *Service) resolveQuery(ctx context.Context, projectID, entityType string
 }
 
 func (s *Service) resolveProjectID(ctx context.Context, projectID string) (id string, err error) {
-	if s == nil || s.project == nil {
-		return "", masterdataenums.Err(masterdataenums.ErrProjectRequired)
+	missingErr := masterdataenums.Err(masterdataenums.ErrProjectRequired)
+	if s == nil {
+		return "", missingErr
 	}
-	return s.project.ResolveProjectID(ctx, projectID)
+	return projectcontract.Resolve(ctx, s.project, projectID, missingErr)
 }
 
 func normalizePage(page int) int {

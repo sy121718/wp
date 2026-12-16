@@ -24,9 +24,9 @@
             "showActions", "0")}}
     </div>
     <x-segmented name="grain" :label='t("owPeriod", "周期")' :ariaLabel='t("owPeriod", "周期")'>
-        <option value="day" :label='t("owByDay", "按日")' :checked='.s.Grain == "day"'>x</option>
-        <option value="week" :label='t("owByWeek", "按周")' :checked='.s.Grain == "week"'>x</option>
-        <option value="month" :label='t("owByMonth", "按月")' :checked='.s.Grain == "month"'>x</option>
+        <option value="day" t="owByDay" :checked='.s.Grain == "day"'>按日</option>
+        <option value="week" t="owByWeek" :checked='.s.Grain == "week"'>按周</option>
+        <option value="month" t="owByMonth" :checked='.s.Grain == "month"'>按月</option>
     </x-segmented>
     {{if isset(.payments)}}
     <div class="filter-field">

@@ -24,13 +24,13 @@
                 <x-multiselect name="status" id="po-status" :label='t("purColStatus", "单据状态")' :placeholder='t("purOptionAll", "（全部）")'>
                     {{range _, s := .StatusOptions}}
                     {{statusLabel := s.Value}}{{if s.Value == "draft"}}{{statusLabel = t("purStatDraft", "草稿")}}{{else if s.Value == "ordered"}}{{statusLabel = t("purStatOrdered", "已下单")}}{{else if s.Value == "partial"}}{{statusLabel = t("purStatPartial", "部分到货")}}{{else if s.Value == "received"}}{{statusLabel = t("purStatReceived", "已到货")}}{{else if s.Value == "exception"}}{{statusLabel = t("purHasException", "异常")}}{{else if s.Value == "finished"}}{{statusLabel = t("purStatFinished", "已完结")}}{{else if s.Value == "cancelled"}}{{statusLabel = t("purStatCanceled", "已取消")}}{{end}}
-                    <option :value="s.Value" :label="statusLabel" :checked="(isset(.FilterStatuses) && has(.FilterStatuses, s.Value))">x</option>
+                    <option :value="s.Value" :checked="(isset(.FilterStatuses) && has(.FilterStatuses, s.Value))">{{statusLabel}}</option>
                     {{end}}
                 </x-multiselect>
                 <x-multiselect name="sourceId" id="po-source" :label='t("purColSource", "货源")' :placeholder='t("purFltOptSrcAll", "（全部）")'>
                     {{range _, s := .Sources}}
                     {{srcTypeLabel := s.Type}}{{if s.Type == "internal"}}{{srcTypeLabel = t("srcTypeInternal", "内部（集团内 / 自家工厂）")}}{{else if s.Type == "external"}}{{srcTypeLabel = t("srcStatsExt", "外部供应商")}}{{end}}
-                    <option :value="s.ID" :label='sprintf("%s（%s）· %s", s.Name, s.Code, srcTypeLabel)' :checked="(isset(.FilterSources) && has(.FilterSources, s.ID))">x</option>
+                    <option :value="s.ID" :checked="(isset(.FilterSources) && has(.FilterSources, s.ID))">{{sprintf("%s（%s）· %s", s.Name, s.Code, srcTypeLabel)}}</option>
                     {{end}}
                 </x-multiselect>
                 <x-search id="po-keyword" name="keyword" :value="filterKeyword" :placeholder='t("purFltPhKeyword", "单号 / 备注")' :label='t("purFilterLblKw", "关键词")' />

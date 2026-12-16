@@ -41,10 +41,10 @@
             {{end}}
         {{end}}
         <x-segmented name="status" :label='t("formInboxSt", "状态")' :ariaLabel='t("formInboxSt", "状态")'>
-            <option value="" :label='t("formStAll", "全部状态")' :checked='curStatus == ""'>x</option>
-            <option value="unread" :label='t("formStUnread", "未读")' :checked='curStatus == "unread"'>x</option>
-            <option value="read" :label='t("formStRead", "已读")' :checked='curStatus == "read"'>x</option>
-            <option value="handled" :label='t("formStHandled", "已处理")' :checked='curStatus == "handled"'>x</option>
+            <option value="" t="formStAll" :checked='curStatus == ""'>全部状态</option>
+            <option value="unread" t="formStUnread" :checked='curStatus == "unread"'>未读</option>
+            <option value="read" t="formStRead" :checked='curStatus == "read"'>已读</option>
+            <option value="handled" t="formStHandled" :checked='curStatus == "handled"'>已处理</option>
         </x-segmented>
         {{resetHref := "/admin/pages/form-inbox"}}{{if box.PageID != ""}}{{resetHref = sprintf("/admin/pages/form-inbox?pageId=%s&locale=%s", (box.PageID), (box.Locale))}}{{end}}
         <x-filter-reset :href="resetHref" :active='curStatus != ""' />

@@ -8,6 +8,7 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
@@ -36,10 +37,11 @@ func (s *Service) productWriteScopeTx(ctx context.Context, tx *gorm.DB, projectI
 }
 
 func (s *Service) resolveProjectID(ctx context.Context, projectID string) (id string, err error) {
-	if s == nil || s.project == nil {
-		return "", productenums.Err(productenums.ErrInvalidParam)
+	missingErr := productenums.Err(productenums.ErrInvalidParam)
+	if s == nil {
+		return "", missingErr
 	}
-	return s.project.ResolveProjectID(ctx, projectID)
+	return projectcontract.Resolve(ctx, s.project, projectID, missingErr)
 }
 
 func pageArgs(req *productdto.ListReq) pagination.Paging {

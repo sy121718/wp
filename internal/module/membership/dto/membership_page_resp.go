@@ -89,6 +89,7 @@ type MembershipAssignmentsPageResp struct {
 	FilterTiers     []int64
 	FilterSource    string
 	FilterUser      uint64
+	HasFilter       bool
 	Rows            []MembershipAssignRow
 
 	Page  int
@@ -103,4 +104,12 @@ type MembershipAssignmentsPageResp struct {
 
 	RecalcAvailable bool
 	Pagination      pagination.Page
+}
+
+// ComputeHasFilter 判断会员归属列表当前是否启用了筛选条件。
+func (r *MembershipAssignmentsPageResp) ComputeHasFilter() bool {
+	if r == nil {
+		return false
+	}
+	return len(r.FilterTiers) > 0 || r.FilterTier > 0 || r.FilterSource != "" || r.FilterUser > 0
 }

@@ -492,10 +492,11 @@ func (s *Service) resolveLang(ctx context.Context, projectID string) string {
 }
 
 func (s *Service) resolveProjectID(ctx context.Context, explicit string) (string, error) {
-	if s == nil || s.project == nil {
-		return "", presentationenums.Err(presentationenums.ErrProjectRequired)
+	missingErr := presentationenums.Err(presentationenums.ErrProjectRequired)
+	if s == nil {
+		return "", missingErr
 	}
-	return s.project.ResolveProjectID(ctx, explicit)
+	return projectcontract.Resolve(ctx, s.project, explicit, missingErr)
 }
 
 func seoCanonicalPath(path string) string {

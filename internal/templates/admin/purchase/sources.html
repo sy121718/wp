@@ -34,9 +34,9 @@
                     </select>
                 </div>
                 <x-segmented name="relatedParty" :label='t("srcRelated", "关联方")'>
-                    <option value="" :label='t("srcRelAllOpt", "（全部）")' :checked='(filterRelated == "")'>x</option>
-                    <option value="true" :label='t("srcOnlyRelated", "仅关联方")' :checked='(filterRelated == "true")'>x</option>
-                    <option value="false" :label='t("srcOnlyUnlinked", "仅非关联方")' :checked='(filterRelated == "false")'>x</option>
+                    <option value="" t="srcRelAllOpt" :checked='(filterRelated == "")'>（全部）</option>
+                    <option value="true" t="srcOnlyRelated" :checked='(filterRelated == "true")'>仅关联方</option>
+                    <option value="false" t="srcOnlyUnlinked" :checked='(filterRelated == "false")'>仅非关联方</option>
                 </x-segmented>
                 <div class="filter-field">
                     <label for="src-status">{{ t("srcFltLblStatus", "状态") }}</label>

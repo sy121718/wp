@@ -35,7 +35,7 @@
             {{range _, o := .StatusOptions}}
             {{if o.Value != ""}}
             {{optLbl := o.LabelFallb}}{{if o.LabelKey}}{{optLbl = t(o.LabelKey, o.LabelFallb)}}{{end}}
-            <option :value="o.Value" :label="optLbl" :checked="o.Selected">x</option>
+            <option :value="o.Value" :checked="o.Selected">{{optLbl}}</option>
             {{end}}
             {{end}}
         </x-multiselect>
@@ -43,7 +43,7 @@
             {{range _, o := .EntityOptions}}
             {{if o.Value != ""}}
             {{optLbl := o.LabelFallb}}{{if o.LabelKey}}{{optLbl = t(o.LabelKey, o.LabelFallb)}}{{end}}
-            <option :value="o.Value" :label="optLbl" :checked="o.Selected">x</option>
+            <option :value="o.Value" :checked="o.Selected">{{optLbl}}</option>
             {{end}}
             {{end}}
         </x-multiselect>
@@ -56,8 +56,7 @@
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.comment.comments", "project", selectedProject) }}">{{ t("cmtChipClear", "清除对象筛选") }}</a>
         </div>
         {{end}}
-        {{hasFilter := (isset(.HasFilter) && .HasFilter) || .FilterKeyword != "" || .FilterEntityID != "" || .FilterStatus != "" || .FilterEntity != ""}}
-        <x-filter-reset :href='route("admin.comment.comments", "project", selectedProject)' :active="hasFilter" />
+        <x-filter-reset :href='route("admin.comment.comments", "project", selectedProject)' :active="(.HasFilter ?? false)" />
     </form>
     </x-list-filter>
 

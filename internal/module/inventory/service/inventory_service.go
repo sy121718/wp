@@ -85,10 +85,11 @@ var (
 )
 
 func (s *Service) resolveProjectID(ctx context.Context, projectID string) (id string, err error) {
-	if s == nil || s.project == nil {
-		return "", inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	missingErr := inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	if s == nil {
+		return "", missingErr
 	}
-	return s.project.ResolveProjectID(ctx, projectID)
+	return projectcontract.Resolve(ctx, s.project, projectID, missingErr)
 }
 
 func pageArgs(req *inventorydto.ListStockReq) (page, size int) {

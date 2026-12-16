@@ -75,11 +75,12 @@ type MasterDataChangesPageResp struct {
 	FilterField       string
 	FilterAction      string
 	FilterActions     []string
-	FilterKeyword     string
+	FilterKeyword    string
 	FilterOperatorID string
 	FilterSince      string
 	FilterUntil      string
 	FilterSpecific   bool
+	HasFilter        bool
 
 	ViewMode string
 
@@ -104,4 +105,16 @@ type MasterDataChangesPageResp struct {
 	LoadFailed bool
 
 	Pagination pagination.Page
+}
+
+// ComputeHasFilter 判断主数据变更列表当前是否启用了筛选条件。
+func (r *MasterDataChangesPageResp) ComputeHasFilter() bool {
+	if r == nil {
+		return false
+	}
+	return r.FilterSince != "" || r.FilterUntil != "" ||
+		len(r.FilterEntityTypes) > 0 || r.FilterEntityType != "" ||
+		r.FilterEntityID != "" || r.FilterField != "" ||
+		len(r.FilterActions) > 0 || r.FilterAction != "" ||
+		r.FilterKeyword != "" || r.FilterOperatorID != ""
 }

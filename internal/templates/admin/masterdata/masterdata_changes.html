@@ -51,7 +51,7 @@
                 <x-multiselect name="entityType" id="md-entity-type" :label='t("mdColEntity", "实体")' :placeholder='t("mdEntityAll", "（实体类型：全部）")'>
                     {{range _, opt := .EntityTypes}}
                     {{optLabel := opt.LabelFallb}}{{if opt.LabelKey}}{{optLabel = t(opt.LabelKey, opt.LabelFallb)}}{{end}}
-                    <option :value="opt.Value" :label="optLabel" :checked="(isset(.FilterEntityTypes) && has(.FilterEntityTypes, opt.Value))">x</option>
+                    <option :value="opt.Value" :checked="(isset(.FilterEntityTypes) && has(.FilterEntityTypes, opt.Value))">{{optLabel}}</option>
                     {{end}}
                 </x-multiselect>
                 <div class="filter-field">
@@ -65,7 +65,7 @@
                 <x-multiselect name="action" id="md-action" :label='t("mdColAction", "动作")' :placeholder='t("mdActionAll", "（动作：全部）")'>
                     {{range _, a := .Actions}}
                     {{actLabel := a.LabelFallb}}{{if a.LabelKey}}{{actLabel = t(a.LabelKey, a.LabelFallb)}}{{end}}
-                    <option :value="a.Value" :label="actLabel" :checked="(isset(.FilterActions) && has(.FilterActions, a.Value))">x</option>
+                    <option :value="a.Value" :checked="(isset(.FilterActions) && has(.FilterActions, a.Value))">{{actLabel}}</option>
                     {{end}}
                 </x-multiselect>
                 <x-search id="md-keyword" name="keyword" :value=".FilterKeyword" :label='t("mdLabelKeyword", "实体名")' :placeholder='t("mdPhKeyword", "关键词")' :ariaLabel='t("mdLabelKeyword", "实体名")' />
@@ -73,8 +73,7 @@
                     <label for="md-operator">{{ t("mdColOperator", "操作人") }}</label>
                     <input class="form-input" id="md-operator" type="text" name="operatorId" value="{{.FilterOperatorID}}" placeholder="{{ t("mdPhOperator", "用户名") }}" autocomplete="off">
                 </div>
-                {{hasFilter := .FilterSince != "" || .FilterUntil != "" || (isset(.FilterEntityTypes) && len(.FilterEntityTypes) > 0) || .FilterEntityID != "" || .FilterField != "" || (isset(.FilterActions) && len(.FilterActions) > 0) || .FilterKeyword != "" || .FilterOperatorID != ""}}
-                <x-filter-reset :href='("/admin/masterdata/changes?project=" + selectedProject)' :active="hasFilter" />
+                <x-filter-reset :href='("/admin/masterdata/changes?project=" + selectedProject)' :active="(.HasFilter ?? false)" />
         </form>
     </x-list-filter>
 

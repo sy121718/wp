@@ -17,6 +17,11 @@ type ToolCallQuery struct {
 	To       string
 }
 
+// HasFilter 判断工具调用审计当前是否启用了任意筛选条件。
+func (q ToolCallQuery) HasFilter() bool {
+	return q.From != "" || q.To != "" || q.Tool != "" || len(q.Statuses) > 0 || q.Status != "" || q.Session > 0
+}
+
 // ToolCallListReq 是列表接口与审计页共用的查询串绑定结构。
 type ToolCallListReq struct {
 	Page     int      `form:"page"`
@@ -74,8 +79,9 @@ type ToolCallAuditView struct {
 	// BasePath 是本页的规范路径：筛选表单、重置与分页链接都回到它。
 	BasePath string
 
-	Filter ToolCallQuery
-	Rows   []ToolCallRow
+	Filter    ToolCallQuery
+	HasFilter bool
+	Rows      []ToolCallRow
 	Total  int64
 	// TotalText 是 total 的展示文本：Jet 没有整型→字符串的全局函数。
 	TotalText string

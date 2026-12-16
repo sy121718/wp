@@ -212,6 +212,7 @@ func redirectPageDataWithFilter(c *web.Ctx, res *pagedto.RedirectListResp, filte
 		view.FilterStatus = strings.TrimSpace(filter.Status)
 		view.FilterEnabled = strings.TrimSpace(filter.Enabled)
 	}
+	view.HasFilter = view.ComputeHasFilter()
 	return view
 }
 

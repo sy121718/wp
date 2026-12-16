@@ -33,10 +33,10 @@
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <x-search id="pub-keyword" name="keyword" :value="fKeyword" :placeholder='t("pKw", "商品名称")' :label='t("uiFieldKw", "关键词")' />
                 <x-segmented name="status" :label='t("pPubOnline", "状态")'>
-                    <option value="" :label='t("pPubStatusAll", "全部状态")' :checked='(fStatus == "")'>x</option>
-                    <option value="active" :label='t("pPubActive", "已上线")' :checked='(fStatus == "active")'>x</option>
-                    <option value="draft" :label='t("pPubStatusDraft", "有实例未上线")' :checked='(fStatus == "draft")'>x</option>
-                    <option value="none" :label='t("pPubStatusNone", "未建实例")' :checked='(fStatus == "none")'>x</option>
+                    <option value="" t="pPubStatusAll" :checked='(fStatus == "")'>全部状态</option>
+                    <option value="active" t="pPubActive" :checked='(fStatus == "active")'>已上线</option>
+                    <option value="draft" t="pPubStatusDraft" :checked='(fStatus == "draft")'>有实例未上线</option>
+                    <option value="none" t="pPubStatusNone" :checked='(fStatus == "none")'>未建实例</option>
                 </x-segmented>
                 <x-filter-reset :href='route("admin.product.publishRecords", "project", selectedProject)' :active='(fKeyword != "" || fStatus != "")' />
             </form>

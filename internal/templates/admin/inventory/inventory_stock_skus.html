@@ -29,19 +29,18 @@
                 {{if filterProduct != ""}}<input type="hidden" name="productId" value="{{filterProduct}}">{{end}}
                 <x-multiselect name="warehouseId" id="sk-warehouse" :label='t("skuColWarehouse", "仓库")' :placeholder='t("invAllWhs", "（全部）")'>
                     {{range _, w := .Warehouses}}
-                    <option :value="w.ID" :label='sprintf("%v (%v)", w.Name, w.Code)' :checked="(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID))">x</option>
+                    <option :value="w.ID" :checked="(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID))">{{sprintf("%v (%v)", w.Name, w.Code)}}</option>
                     {{end}}
                 </x-multiselect>
                 <x-search id="sk-keyword" name="keyword" :value="filterKeyword" :label='t("uiFieldKeyword", "关键词")' :placeholder='t("skuKeywordPh", "SKU / 名称 / 条码 / 外部编码")' :ariaLabel='t("uiFieldKeyword", "关键词")' />
                 <x-segmented name="status" :label='t("invColStatus", "状态")' :ariaLabel='t("invColStatus", "状态")'>
-                    <option value="" :label='t("invFltAllStatus", "（全部）")' :checked='filterStatus == ""'>x</option>
+                    <option value="" t="invFltAllStatus" :checked='filterStatus == ""'>（全部）</option>
                     {{range _, o := .StatusOptions}}
                     {{stLabel := o.Value}}{{if o.Value == "active"}}{{stLabel = t("invStatusActive", "启用中")}}{{else if o.Value == "disabled"}}{{stLabel = t("invStatusOff", "已停用")}}{{end}}
-                    <option :value="o.Value" :label="stLabel" :checked="o.Value == filterStatus">x</option>
+                    <option :value="o.Value" :checked="o.Value == filterStatus">{{stLabel}}</option>
                     {{end}}
                 </x-segmented>
-                {{hasFilter := (isset(.FilterWarehouses) && len(.FilterWarehouses) > 0) || filterKeyword != "" || filterStatus != "" || filterProduct != ""}}
-                <x-filter-reset :href='route("admin.inventory.skus", "project", selectedProject)' :active="hasFilter" />
+                <x-filter-reset :href='route("admin.inventory.skus", "project", selectedProject)' :active="(.HasFilter ?? false)" />
             </form>
             {{if filterProduct != ""}}
             <p class="hint">{{ t("invProdFilterOn", "已按商品筛选") }}：<code>{{filterProduct}}</code></p>

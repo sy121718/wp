@@ -28,11 +28,11 @@
         {{tg := ""}}{{if isset(.Tags)}}{{tg = .Tags}}{{end}}
         <x-search id="mk-keyword" name="keyword" :value="kw" :label='t("mlMktFilterKeyw", "关键词")' :placeholder='t("mlMktPhKeyword", "邮箱或姓名")' :ariaLabel='t("mlMktFilterKeyw", "关键词")' />
         <x-multiselect name="status" id="mk-status" :label='t("mlMktFilterSt", "状态")' :placeholder='t("mlMktStatusAll", "全部状态")'>
-          <option value="pending" :label='t("mlMktStatusPend", "待确认")' :checked='(isset(.Statuses) && has(.Statuses, "pending"))'>x</option>
-          <option value="subscribed" :label='t("mlMktStatusSub", "已订阅")' :checked='(isset(.Statuses) && has(.Statuses, "subscribed"))'>x</option>
-          <option value="unsubscribed" :label='t("mlMktStUnsub", "已退订")' :checked='(isset(.Statuses) && has(.Statuses, "unsubscribed"))'>x</option>
-          <option value="bounced" :label='t("mlMktStBounced", "硬退信")' :checked='(isset(.Statuses) && has(.Statuses, "bounced"))'>x</option>
-          <option value="complained" :label='t("mlMktComplained", "投诉")' :checked='(isset(.Statuses) && has(.Statuses, "complained"))'>x</option>
+          <option value="pending" t="mlMktStatusPend" :checked='(isset(.Statuses) && has(.Statuses, "pending"))'>待确认</option>
+          <option value="subscribed" t="mlMktStatusSub" :checked='(isset(.Statuses) && has(.Statuses, "subscribed"))'>已订阅</option>
+          <option value="unsubscribed" t="mlMktStUnsub" :checked='(isset(.Statuses) && has(.Statuses, "unsubscribed"))'>已退订</option>
+          <option value="bounced" t="mlMktStBounced" :checked='(isset(.Statuses) && has(.Statuses, "bounced"))'>硬退信</option>
+          <option value="complained" t="mlMktComplained" :checked='(isset(.Statuses) && has(.Statuses, "complained"))'>投诉</option>
         </x-multiselect>
         <div class="filter-field">
           <label for="mk-tags">{{ t("mlMktFilterTags", "标签") }}</label>
@@ -41,8 +41,7 @@
           <datalist id="mk-tag-options">{{range _, tgOpt := tagOptions}}<option value="{{tgOpt}}"></option>{{end}}</datalist>
           {{end}}
         </div>
-        {{hasFilter := kw != "" || (isset(.Statuses) && len(.Statuses) > 0) || tg != ""}}
-        <x-filter-reset :href='route("admin.mail.contacts")' :active="hasFilter" />
+        <x-filter-reset :href='route("admin.mail.contacts")' :active="(.HasFilter ?? false)" />
     </form>
   </x-list-filter>
 

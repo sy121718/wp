@@ -34,6 +34,14 @@ type ProjectResolver interface {
 	ResolveProjectID(ctx context.Context, explicit string) (string, error)
 }
 
+// Resolve 通过 ProjectResolver 解析显式或默认工程 ID；resolver 缺失时返回 missingErr。
+func Resolve(ctx context.Context, r ProjectResolver, explicit string, missingErr error) (string, error) {
+	if r == nil {
+		return "", missingErr
+	}
+	return r.ResolveProjectID(ctx, explicit)
+}
+
 // ProjectLister 供后台页面工程选择器使用的窄接口。
 type ProjectLister interface {
 	List(ctx context.Context) (res []projectdto.ProjectResp, err error)

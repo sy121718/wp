@@ -229,7 +229,7 @@ func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) {
 		rows, total, page, limit, pg, loadErrText = h.loadAssignRowsPage(ctx, c, selected, filterTier, filterTiers, filterSource, filterUser, page, limit, loadErrText)
 	}
 
-	pageview.RenderPage(c, MembershipAssignmentsPageTemplate, &membershipdto.MembershipAssignmentsPageResp{
+	resp := &membershipdto.MembershipAssignmentsPageResp{
 		Title:           membershipenums.PageAssignmentsTitle,
 		Projects:        projects,
 		SelectedProject: selected,
@@ -247,7 +247,9 @@ func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) {
 		LoadFailed:      loadFailed,
 		RecalcAvailable: h.recalcAvailable(),
 		Pagination:      pg,
-	})
+	}
+	resp.HasFilter = resp.ComputeHasFilter()
+	pageview.RenderPage(c, MembershipAssignmentsPageTemplate, resp)
 }
 
 func parseAssignmentPageQuery(query *membershipdto.AssignmentsPageQuery) ([]int64, int64, string, uint64, int, int) {

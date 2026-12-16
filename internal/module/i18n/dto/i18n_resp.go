@@ -30,10 +30,23 @@ type I18nListView struct {
 	OnlyCustomized bool
 	MissingLang    string
 	MissingLangs   []string
+	HasFilter      bool
 	Categories     []string
 	Scopes         []string
 	LangOptions    []sysconfigcontract.DictOption
 	Pagination     pagination.Page
+}
+
+// ComputeHasFilter 判断词条列表当前是否启用了任意筛选条件。
+func (v *I18nListView) ComputeHasFilter() bool {
+	if v == nil {
+		return false
+	}
+	return v.Keyword != "" ||
+		len(v.CatFilters) > 0 || v.CatFilter != "" ||
+		len(v.ScopeFilters) > 0 || v.ScopeFilter != "" ||
+		len(v.MissingLangs) > 0 || v.MissingLang != "" ||
+		v.OnlyCustomized
 }
 
 // BuildListView 把同一次请求的查询事实与词库事实装配成渲染数据。
@@ -56,7 +69,7 @@ func BuildListView(req *I18nListReq, facts i18n.KeyPageFacts, langs []string, la
 		vals.Add("missing", ml)
 	}
 	base := reqparams.FilterBaseURLValues("/admin/i18n", vals)
-	return &I18nListView{
+	view := &I18nListView{
 		Rows:           facts.Result.Items,
 		Langs:          langs,
 		Keyword:        strings.TrimSpace(req.Keyword),
@@ -77,4 +90,6 @@ func BuildListView(req *I18nListReq, facts i18n.KeyPageFacts, langs []string, la
 			Base:  base,
 		},
 	}
+	view.HasFilter = view.ComputeHasFilter()
+	return view
 }

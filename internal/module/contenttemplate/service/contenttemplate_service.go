@@ -232,8 +232,9 @@ func (s *Service) locateTemplate(ctx context.Context, id string) (*contenttempla
 }
 
 func (s *Service) resolveProjectID(ctx context.Context, explicit string) (string, error) {
-	if s == nil || s.project == nil {
-		return "", contenttemplateenums.Err(contenttemplateenums.ErrProjectRequired)
+	missingErr := contenttemplateenums.Err(contenttemplateenums.ErrProjectRequired)
+	if s == nil {
+		return "", missingErr
 	}
-	return s.project.ResolveProjectID(ctx, explicit)
+	return projectcontract.Resolve(ctx, s.project, explicit, missingErr)
 }

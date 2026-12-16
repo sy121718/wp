@@ -27,13 +27,12 @@
                     {{range _, o := .StatusOptions}}
                     {{if o.Value != ""}}
                     {{stLabel := o.Value}}{{if o.Value == "requested"}}{{stLabel = t("invTrRequested", "待审批")}}{{else if o.Value == "pending"}}{{stLabel = t("invTrStatusPend", "待出货")}}{{else if o.Value == "in_transit"}}{{stLabel = t("invTrInTransit", "在途")}}{{else if o.Value == "completed"}}{{stLabel = t("invTrCompleted", "已完成")}}{{else if o.Value == "rejected"}}{{stLabel = t("invTrRejected", "已驳回")}}{{else if o.Value == "cancelled"}}{{stLabel = t("invTrCancelled", "已取消")}}{{end}}
-                    <option :value="o.Value" :label="stLabel" :checked="(isset(.FilterStatuses) && has(.FilterStatuses, o.Value))">x</option>
+                    <option :value="o.Value" :checked="(isset(.FilterStatuses) && has(.FilterStatuses, o.Value))">{{stLabel}}</option>
                     {{end}}
                     {{end}}
                 </x-multiselect>
                 <x-search id="tr-keyword" name="keyword" :value=".Keyword" :label='t("invFltKeyword", "关键词")' :placeholder='t("invTrFilterKwPh", "单号或备注")' :ariaLabel='t("invFltKeyword", "关键词")' />
-                {{hasFilter := (isset(.FilterStatuses) && len(.FilterStatuses) > 0) || .Keyword != ""}}
-                <x-filter-reset :href='route("admin.inventory.transfers", "project", selectedProject)' :active="hasFilter" />
+                <x-filter-reset :href='route("admin.inventory.transfers", "project", selectedProject)' :active="(.HasFilter ?? false)" />
             </form>
     </x-list-filter>
 

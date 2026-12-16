@@ -43,17 +43,16 @@
             {{end}}
             <x-search id="redir-keyword" name="keyword" :value="filterKW" :label='t("redirFltKw", "关键词")' :placeholder='t("redirFltKwPh", "源路径 / 目标路径")' :ariaLabel='t("redirFltKw", "关键词")' />
             <x-segmented name="status" :label='t("redirCodeLbl", "状态码")' :ariaLabel='t("redirCodeLbl", "状态码")'>
-                <option value="" :label='t("redirFltAll", "全部")' :checked='filterStatus == ""'>x</option>
-                <option value="301" label="301" :checked='filterStatus == "301"'>x</option>
-                <option value="302" label="302" :checked='filterStatus == "302"'>x</option>
+                <option value="" t="redirFltAll" :checked='filterStatus == ""'>全部</option>
+                <option value="301" :checked='filterStatus == "301"'>301</option>
+                <option value="302" :checked='filterStatus == "302"'>302</option>
             </x-segmented>
             <x-segmented name="enabled" :label='t("redirEnabledLbl", "状态")' :ariaLabel='t("redirEnabledLbl", "状态")'>
-                <option value="" :label='t("redirFltAll", "全部")' :checked='filterEnabled == ""'>x</option>
-                <option value="enabled" :label='t("redirStateOn", "启用")' :checked='filterEnabled == "enabled"'>x</option>
-                <option value="disabled" :label='t("redirStateOff", "停用")' :checked='filterEnabled == "disabled"'>x</option>
+                <option value="" t="redirFltAll" :checked='filterEnabled == ""'>全部</option>
+                <option value="enabled" t="redirStateOn" :checked='filterEnabled == "enabled"'>启用</option>
+                <option value="disabled" t="redirStateOff" :checked='filterEnabled == "disabled"'>停用</option>
             </x-segmented>
-            {{hasFilter := filterKW != "" || filterStatus != "" || filterEnabled != ""}}
-            <x-filter-reset :href='route("admin.page.redirects", "project", selectedProject)' :active="hasFilter" />
+            <x-filter-reset :href='route("admin.page.redirects", "project", selectedProject)' :active="(.HasFilter ?? false)" />
         </form>
     </x-list-filter>
 

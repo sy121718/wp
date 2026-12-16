@@ -458,7 +458,7 @@ func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, e
 	}
 	langOptions, langStates, selectedLang := pageListLangFilter(h.enabledLangsOf(ctx, projectID), filter.Lang, filter.State)
 	receiptPending, receiptOldest, receiptLast := h.receiptBacklog(ctx)
-	return &pagedto.PagesPageResp{
+	resp := &pagedto.PagesPageResp{
 		Title: pageenums.MsgPagesTitle, Projects: projects, Pages: h.pageRowsOf(pages),
 		SelectedProject: projectID, FilteredProject: filteredProject,
 		LangOptions: langOptions, LangStateOptions: langStates, SelectedLang: selectedLang, FilteredLang: selectedLang != "",
@@ -466,7 +466,9 @@ func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, e
 		Pagination: paging, Blueprints: h.blueprintOptions(ctx),
 		ReceiptPending: receiptPending, ReceiptOldest: receiptOldest, ReceiptLastConverge: receiptLast,
 		ReceiptAlert: receiptPending > 0, ReceiptKnown: true, StaleOverview: h.staleOverview(ctx),
-	}, nil
+	}
+	resp.HasFilter = resp.ComputeHasFilter()
+	return resp, nil
 }
 
 func singlePageQueryString(vals []string) string {

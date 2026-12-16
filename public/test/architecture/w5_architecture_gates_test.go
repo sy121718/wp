@@ -112,3 +112,33 @@ func TestDTOMustNotCarryRenderedErrStrings(t *testing.T) {
 		}
 	}
 }
+
+// W5 冻结红线：存量 inbound/mcp 已冻结待 Open API v1 整体退役，严禁再直引任何模块 model 或 gorm。
+func TestMCPInboundMustNotImportModelOrGorm(t *testing.T) {
+	root := repoRoot(t)
+	matches, err := filepath.Glob(filepath.Join(root, "internal/module/*/inbound/mcp/*.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(matches) == 0 {
+		return
+	}
+	for _, path := range matches {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		fset := token.NewFileSet()
+		file, perr := parser.ParseFile(fset, path, nil, parser.ImportsOnly)
+		if perr != nil {
+			t.Fatalf("解析 %s: %v", path, perr)
+		}
+		rel, _ := filepath.Rel(root, path)
+		rel = filepath.ToSlash(rel)
+		for _, imp := range file.Imports {
+			pkgPath := strings.Trim(imp.Path.Value, `"`)
+			if pkgPath == "gorm.io/gorm" || (strings.HasPrefix(pkgPath, "go_wp/internal/module/") && strings.HasSuffix(pkgPath, "/model")) {
+				t.Errorf("%s 禁止直接 import %q（inbound/mcp 已冻结并严禁直连数据库层）", rel, pkgPath)
+			}
+		}
+	}
+}

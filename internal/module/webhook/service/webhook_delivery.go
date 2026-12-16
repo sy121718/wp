@@ -19,6 +19,7 @@ import (
 	webhookmodel "go_wp/internal/module/webhook/model"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
@@ -102,18 +103,7 @@ func truncateRunes(s string, limit int) string {
 }
 
 func normalizePage(page, size int) (p, s int) {
-	p = page
-	if p < 1 {
-		p = 1
-	}
-	s = size
-	if s < 1 {
-		s = 20
-	}
-	if s > 200 {
-		s = 200
-	}
-	return p, s
+	return pagination.NormalizePageParams(page, size, 20, 200)
 }
 
 func (s *Service) DispatchEvent(ctx context.Context, eventType string, payload any) (n int, err error) {

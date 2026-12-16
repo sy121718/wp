@@ -175,6 +175,7 @@ func (h *orderWorkbenchHandle) aftersaleWorkbenchData(c *web.Ctx, q *orderdto.Af
 		}
 	}
 	data.Projects = projects
+	data.HasFilter = data.Query.HasFilter()
 	data.Page.Base = c.Request().URL.RequestURI()
 	return data, nil
 }

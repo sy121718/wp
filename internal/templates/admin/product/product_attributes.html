@@ -24,9 +24,9 @@
             <input type="hidden" name="project" value="{{selectedProject}}">
             <x-search id="attributes-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("attrFltKw", "名称 / 标识")' :label='t("uiFieldKw", "关键词")' />
             <x-segmented name="variation" :label='t("attrVar", "变体")' :ariaLabel='t("attrVar", "变体")'>
-                <option value="" :label='t("uiFltOptAll", "（全部）")' :checked='(fVariation == "")'>x</option>
-                <option value="1" :label='t("attrIsVar", "参与变体")' :checked='(fVariation == "1")'>x</option>
-                <option value="0" :label='t("attrNoVar", "不参与变体")' :checked='(fVariation == "0")'>x</option>
+                <option value="" t="uiFltOptAll" :checked='(fVariation == "")'>（全部）</option>
+                <option value="1" t="attrIsVar" :checked='(fVariation == "1")'>参与变体</option>
+                <option value="0" t="attrNoVar" :checked='(fVariation == "0")'>不参与变体</option>
             </x-segmented>
             <x-filter-reset :href="baseHref" :active="hasActiveFilter" />
         </form>

@@ -379,6 +379,7 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) {
 		Page:         page,
 		Limit:        limit,
 	}
+	view.HasFilter = view.ComputeHasFilter()
 
 	view.Pagination = pagination.Page{
 		Total: data.Total, Page: page, Limit: limit,

@@ -96,7 +96,7 @@ func (h *Handle) transfersData(c *web.Ctx,
 	if len(statuses) == 1 {
 		statusSingle = statuses[0]
 	}
-	return &inventorydto.TransferListPageResp{
+	resp := &inventorydto.TransferListPageResp{
 		Warehouses:      warehouses,
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
@@ -107,7 +107,9 @@ func (h *Handle) transfersData(c *web.Ctx,
 		StatusOptions:   transferStatusOptions(),
 		ListQuery:       binding.ListQuery(c, inventoryTransferBackKeys...),
 		Pagination:      pg,
-	}, nil
+	}
+	resp.HasFilter = resp.ComputeHasFilter()
+	return resp, nil
 }
 
 // InventoryTransferDetailPage 渲染调拨单详情页（只读事实 + 状态）。

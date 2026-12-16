@@ -38,14 +38,13 @@
       {{kw := ""}}{{if isset(.Keyword)}}{{kw = .Keyword}}{{end}}
       <x-search id="camp-kw" name="keyword" :value="kw" :label='t("mlCampsKw", "关键词")' :placeholder='t("mlCampsKwPh", "活动名称 / 邮件主题")' :ariaLabel='t("mlCampsKw", "关键词")' />
       <x-multiselect name="status" id="camp-status" :label='t("mlCampsColSt", "状态")' :placeholder='t("mlFilterAll", "全部")'>
-        <option value="draft" :label='t("mlCampStDraft", "草稿")' :checked='(isset(.Statuses) && has(.Statuses, "draft"))'>x</option>
-        <option value="scheduled" :label='t("mailCampSch", "已定时")' :checked='(isset(.Statuses) && has(.Statuses, "scheduled"))'>x</option>
-        <option value="sending" :label='t("mlCampStSending", "发送中")' :checked='(isset(.Statuses) && has(.Statuses, "sending"))'>x</option>
-        <option value="sent" :label='t("mlCampStSent", "已完成")' :checked='(isset(.Statuses) && has(.Statuses, "sent"))'>x</option>
-        <option value="failed" :label='t("mlCampStFailed", "失败")' :checked='(isset(.Statuses) && has(.Statuses, "failed"))'>x</option>
+        <option value="draft" t="mlCampStDraft" :checked='(isset(.Statuses) && has(.Statuses, "draft"))'>草稿</option>
+        <option value="scheduled" t="mailCampSch" :checked='(isset(.Statuses) && has(.Statuses, "scheduled"))'>已定时</option>
+        <option value="sending" t="mlCampStSending" :checked='(isset(.Statuses) && has(.Statuses, "sending"))'>发送中</option>
+        <option value="sent" t="mlCampStSent" :checked='(isset(.Statuses) && has(.Statuses, "sent"))'>已完成</option>
+        <option value="failed" t="mlCampStFailed" :checked='(isset(.Statuses) && has(.Statuses, "failed"))'>失败</option>
       </x-multiselect>
-      {{hasFilter := kw != "" || (isset(.Statuses) && len(.Statuses) > 0)}}
-      <x-filter-reset :href=".BasePath" :active="hasFilter" />
+      <x-filter-reset :href=".BasePath" :active="(.HasFilter ?? false)" />
     </form>
   </x-list-filter>
 

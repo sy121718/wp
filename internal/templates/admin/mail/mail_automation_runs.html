@@ -35,14 +35,13 @@
           <input class="form-input" id="au-filter-id" type="text" name="automationId" value="{{.FilterID}}" size="6" inputmode="numeric">
         </div>
         <x-multiselect name="runStatus" id="au-filter-status" :label='t("mlAutoByStatus", "状态")' :placeholder='t("mlAutoFilterAll", "全部")'>
-          <option value="running" :label='t("mlAutoNumRun", "运行中")' :checked='(isset(.FilterRuns) && has(.FilterRuns, "running"))'>x</option>
-          <option value="waiting" :label='t("mlAutoNumWait", "等待中")' :checked='(isset(.FilterRuns) && has(.FilterRuns, "waiting"))'>x</option>
-          <option value="completed" :label='t("mlAutoNumDone", "已完成")' :checked='(isset(.FilterRuns) && has(.FilterRuns, "completed"))'>x</option>
-          <option value="failed" :label='t("mlAutoNumFailed", "失败")' :checked='(isset(.FilterRuns) && has(.FilterRuns, "failed"))'>x</option>
-          <option value="stopped" :label='t("mlAutoNumStop", "已停止")' :checked='(isset(.FilterRuns) && has(.FilterRuns, "stopped"))'>x</option>
+          <option value="running" t="mlAutoNumRun" :checked='(isset(.FilterRuns) && has(.FilterRuns, "running"))'>运行中</option>
+          <option value="waiting" t="mlAutoNumWait" :checked='(isset(.FilterRuns) && has(.FilterRuns, "waiting"))'>等待中</option>
+          <option value="completed" t="mlAutoNumDone" :checked='(isset(.FilterRuns) && has(.FilterRuns, "completed"))'>已完成</option>
+          <option value="failed" t="mlAutoNumFailed" :checked='(isset(.FilterRuns) && has(.FilterRuns, "failed"))'>失败</option>
+          <option value="stopped" t="mlAutoNumStop" :checked='(isset(.FilterRuns) && has(.FilterRuns, "stopped"))'>已停止</option>
         </x-multiselect>
-        {{hasFilter := .FilterID != "" || (isset(.FilterRuns) && len(.FilterRuns) > 0)}}
-        <x-filter-reset :href='route("admin.mail.automationRuns")' :active="hasFilter" />
+        <x-filter-reset :href='route("admin.mail.automationRuns")' :active="(.HasFilter ?? false)" />
     </form>
   </x-list-filter>
 

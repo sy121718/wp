@@ -79,6 +79,7 @@ func (h *Handle) movementsData(c *web.Ctx, query *inventorydto.MovementPageReq) 
 		ListQuery:        binding.ListQuery(c, inventoryMovementsBackKeys...),
 		Pagination:       pg,
 	}
+	resp.HasFilter = resp.ComputeHasFilter()
 	// 汇总按同一筛选条件算；端口未装配（旧测试桩）时不显示汇总区。
 	if reader, ok := h.svc.(interface {
 		MovementTotals(context.Context, *inventorydto.ListMovementReq) (*inventorydto.MovementTotalsResp, error)

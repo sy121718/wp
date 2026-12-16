@@ -84,14 +84,14 @@
             {{if isset(.CategoryOptions)}}
             {{range _, c := catOptions}}
             {{isCatSel := has(catIDs, c.ID) || (catID != "" && c.ID == catID)}}
-            <option :value="c.ID" :label="c.Title" :checked="isCatSel">x</option>
+            <option :value="c.ID" :checked="isCatSel">{{c.Title}}</option>
             {{end}}
             {{end}}
         </x-multiselect>
         <x-segmented name="status" :label='t("artsColState", "状态")' :ariaLabel='t("artsColState", "状态")'>
-            <option value="" :label='t("artTabAll", "全部")' :checked='(status == "")'>x</option>
-            <option value="published" :label='t("artTabPub", "已发布")' :checked='(status == "published")'>x</option>
-            <option value="unpublished" :label='t("artTabUnpub", "未发布")' :checked='(status == "unpublished")'>x</option>
+            <option value="" t="artTabAll" :checked='(status == "")'>全部</option>
+            <option value="published" t="artTabPub" :checked='(status == "published")'>已发布</option>
+            <option value="unpublished" t="artTabUnpub" :checked='(status == "unpublished")'>未发布</option>
         </x-segmented>
         <div class="filter-field">
             <span class="filter-axis-label">{{ t("artsUpdatedAt", "更新时间") }}</span>

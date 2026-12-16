@@ -64,6 +64,7 @@ func (h *Handle) templatesPageView(c *web.Ctx, tq *maildto.MailTemplateQuery) (*
 		Locale:        filter.Locale,
 		LocaleOptions: locales,
 	}
+	view.HasFilter = view.ComputeHasFilter()
 	view.Pagination = mailListPaginationFacts(total, page, "page", "/admin/mail/templates")
 	view.Pagination.Base = mailTemplateFilterBase(*tq)
 	return view, nil

@@ -78,7 +78,7 @@ func (h *Handle) stockSKUsData(c *web.Ctx, query *inventorydto.StockSKUPageReq) 
 	}
 
 	pg := stockSKUsPagination(selected, query, warehouseIDs, total, page, limit)
-	return &inventorydto.StockSKUListPageResp{
+	resp := &inventorydto.StockSKUListPageResp{
 		Projects:         projectOptions(projects),
 		SelectedProject:  selected,
 		Warehouses:       warehouses,
@@ -91,7 +91,9 @@ func (h *Handle) stockSKUsData(c *web.Ctx, query *inventorydto.StockSKUPageReq) 
 		StatusOptions:    stockStatusOptions(),
 		ListQuery:        binding.ListQuery(c, inventorySKUBackKeys...),
 		Pagination:       pg,
-	}, nil
+	}
+	resp.HasFilter = resp.ComputeHasFilter()
+	return resp, nil
 }
 
 func stockSKUsPagination(selected string, query *inventorydto.StockSKUPageReq, warehouseIDs []string, total int64, page, limit int) pagination.Page {

@@ -154,6 +154,7 @@ func (h *Handle) mailCampaignsPage(c *web.Ctx, mineOnly bool) {
 		Status:    statusSingle,
 		Statuses:  statuses,
 	}
+	view.HasFilter = view.ComputeHasFilter()
 	view.Pagination = pagination.Page{
 		Total: campaigns.Total, Page: page, Limit: mailCampaignsPageSize,
 		Base: mailCampaignFilterBase(mailCampaignListPath(mineOnly), cq.Keyword, statuses),

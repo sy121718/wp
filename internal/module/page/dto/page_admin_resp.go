@@ -50,9 +50,18 @@ type PagesPageResp struct {
 	FilterKeyword  string
 	FilterStatus   string
 	FilterStatuses []string
+	HasFilter      bool
 	Pagination     pagination.Page
 
 	StaleOverview *StaleOverviewResp
+}
+
+// ComputeHasFilter 判断页面列表当前是否启用了除工程切换外的筛选条件。
+func (r *PagesPageResp) ComputeHasFilter() bool {
+	if r == nil {
+		return false
+	}
+	return r.FilterKeyword != "" || len(r.FilterStatuses) > 0 || r.FilterStatus != "" || r.SelectedLang != ""
 }
 
 // BlueprintOption 是新建页面表单里的蓝图选项。
@@ -220,12 +229,21 @@ type RedirectPageResp struct {
 	FilterKeyword   string
 	FilterStatus    string
 	FilterEnabled   string
+	HasFilter       bool
 	Items           []RedirectItemResp
 	Total           int
 	EffectiveCount  int
 
 	MultiHopCount int
 	LoopCount     int
+}
+
+// ComputeHasFilter 判断重定向列表当前是否启用了筛选条件。
+func (r *RedirectPageResp) ComputeHasFilter() bool {
+	if r == nil {
+		return false
+	}
+	return r.FilterKeyword != "" || r.FilterStatus != "" || r.FilterEnabled != ""
 }
 
 // RedirectFormDrawerResp 是重定向新建/编辑抽屉的渲染数据。

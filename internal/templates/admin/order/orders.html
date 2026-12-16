@@ -79,8 +79,7 @@
                     <label for="orders-filter-payment">{{t("ordColPayment", "支付方式")}}</label>
                     <input type="text" class="form-input" id="orders-filter-payment" name="paymentMethod" value="{{.FilterPayment}}" placeholder="{{t("ordPhPayShort", "如 paypal")}}" autocomplete="off">
                 </div>
-                {{hasFilter := .FilterStatus != "" || .FilterKeyword != "" || .FilterPayment != "" || .FilterCreatedVia != "" || .FilterFrom != "" || .FilterTo != "" || .FilterProductID != ""}}
-                <x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active="hasFilter" />
+                <x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active="(.HasFilter ?? false)" />
             </form>
             {{if .FilterProductID != ""}}
             <p class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{.FilterProductID}}</code></p>

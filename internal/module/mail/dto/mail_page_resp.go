@@ -59,6 +59,7 @@ type AutomationRunsPageResp struct {
 	FilterID   string
 	FilterRun  string
 	FilterRuns []string
+	HasFilter  bool
 
 	RunsQuery string
 	Err       facing.Msg
@@ -72,6 +73,14 @@ type AutomationRunsPageResp struct {
 	CountStopped   int64
 
 	Pagination pagination.Page
+}
+
+// ComputeHasFilter 判断自动化运行列表当前是否启用了筛选条件。
+func (r *AutomationRunsPageResp) ComputeHasFilter() bool {
+	if r == nil {
+		return false
+	}
+	return r.FilterID != "" || len(r.FilterRuns) > 0 || r.FilterRun != ""
 }
 
 // AutomationRunPageResp 是自动化运行详情页的渲染数据。
@@ -121,13 +130,22 @@ type CampaignsPageResp struct {
 	Pagination pagination.Page
 
 	// 筛选回填事实：Keyword 模糊词、Status/Statuses 选中的状态。
-	Keyword  string
-	Status   string
-	Statuses []string
+	Keyword   string
+	Status    string
+	Statuses  []string
+	HasFilter bool
 
 	// MineOnly 为真时按「分配给我」取词；BasePath 是筛选/重置的规范路径。
 	MineOnly bool
 	BasePath string
+}
+
+// ComputeHasFilter 判断群发活动列表当前是否启用了筛选条件。
+func (r *CampaignsPageResp) ComputeHasFilter() bool {
+	if r == nil {
+		return false
+	}
+	return r.Keyword != "" || len(r.Statuses) > 0 || r.Status != ""
 }
 
 // MailCampaignFormPageResp 是邮件活动新建页的数据：账号与模板候选随页交付。
@@ -160,11 +178,20 @@ type ContactsPageResp struct {
 	Statuses   []string
 	Tags       string
 	TagOptions []any
+	HasFilter  bool
 
 	ListQuery string
 	Err       facing.Msg
 
 	Pagination pagination.Page
+}
+
+// ComputeHasFilter 判断联系人列表当前是否启用了筛选条件。
+func (r *ContactsPageResp) ComputeHasFilter() bool {
+	if r == nil {
+		return false
+	}
+	return r.Keyword != "" || len(r.Statuses) > 0 || r.Status != "" || r.Tags != ""
 }
 
 // ContactFormPageResp 是联系人新建 / 编辑整页的渲染数据：编辑页带联系人事实与标签候选。
@@ -187,8 +214,17 @@ type TemplatesPageResp struct {
 	Keyword       string
 	Locale        string
 	LocaleOptions []string
+	HasFilter     bool
 
 	Pagination pagination.Page
+}
+
+// ComputeHasFilter 判断邮件模板列表当前是否启用了筛选条件。
+func (r *TemplatesPageResp) ComputeHasFilter() bool {
+	if r == nil {
+		return false
+	}
+	return r.Keyword != "" || r.Locale != ""
 }
 
 // TemplateEditorPageResp 是模板编辑器页的渲染数据。
@@ -303,9 +339,9 @@ type SubscribeResp struct {
 // SegmentsPageResp 是分群管理页的渲染数据。
 // CampaignPlanDrawerResp 是启动 / 定时抽屉的数据：只要活动 id 与现有排期回填。
 type CampaignPlanDrawerResp struct {
-	CampaignID uint64
+	CampaignID   uint64
 	CampaignName string
-	ScheduleAt string
+	ScheduleAt   string
 }
 
 // SegmentFormDrawerResp 是分群新建 / 编辑抽屉的数据：Segment 为 nil 表示新建。

@@ -42,8 +42,7 @@
           {{end}}
         </select>
       </div>
-      {{hasFilter := .Keyword != "" || .Locale != ""}}
-      <x-filter-reset :href='route("admin.mail.templates")' :active="hasFilter" />
+      <x-filter-reset :href='route("admin.mail.templates")' :active="(.HasFilter ?? false)" />
     </form>
   </x-list-filter>
 
