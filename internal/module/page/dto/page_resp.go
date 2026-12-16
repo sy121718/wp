@@ -20,6 +20,7 @@ type PageResp struct {
 	ActiveArtifactID *string         `json:"activeArtifactId,omitempty"`
 	DraftDocument    json.RawMessage `json:"draftDocument"`
 	DraftVersion     int64           `json:"draftVersion"`
+	DocumentDigest   string          `json:"documentDigest,omitempty"`
 	Stale            bool            `json:"stale"`
 	CreatedAt        utils.JSONTime  `json:"createdAt"`
 	UpdatedAt        utils.JSONTime  `json:"updatedAt"`

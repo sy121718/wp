@@ -7,7 +7,7 @@
 // 本文件保留自动化不了的通用部分：排序、默认子树实例化、内容数组 ↔ children 对齐。
 // 默认子树只放通用结构型组件；应用扩展通过 extendDefaultContent 追加。
 
-import type { ComponentNode, DraftNode, EditorMeta } from './contracts.ts';
+import type { ComponentNode, DraftNode, EditorDocument, EditorMeta } from './contracts.ts';
 import type { AlignedRepeaterSpec, PaletteSpec } from './contracts.generated.d.ts';
 
 /** 组件目录启用后表本身非空，按未声明类型查找仍可能没有条目。 */
@@ -440,4 +440,62 @@ export function alignFromChildren(
         return { key: key, list: moved };
     }
     return null;
+}
+
+/** 孤儿节点：结构型组件的 children 与 props 内容数组数量不一致，保存后多余内容会丢失。 */
+export interface OrphanRepairResult {
+    doc: EditorDocument;
+    repaired: string[];
+    skipped: string[];
+}
+
+/**
+ * repairOrphanNodes 一键修复孤儿节点（纯函数，无 DOM）：
+ *   · children 多于内容数组 → 按序号补齐默认条目（保留已有子节点内容）；
+ *   · 内容数组多于 children → 用默认子节点模板补齐 children（保留已有条目文字）；
+ * 只处理非 plain 的结构型组件；无法生成默认条目的节点记入 skipped 并保持原样。
+ */
+export function repairOrphanNodes(
+    doc: EditorDocument,
+    allocId: (base: string) => string,
+): OrphanRepairResult {
+    var next = deepClone(doc);
+    var repaired: string[] = [];
+    var skipped: string[] = [];
+    var visit = function (node: ComponentNode): void {
+        var key = alignKeyOf(node.type);
+        if (key && !alignIsPlain(node.type)) {
+            var props = node.props || (node.props = {});
+            var raw = props[key];
+            if (Array.isArray(raw)) {
+                var list = raw.slice();
+                var kids = node.children || (node.children = []);
+                if (list.length !== kids.length) {
+                    var ok = true;
+                    if (list.length < kids.length) {
+                        for (var i = list.length; i < kids.length; i++) {
+                            var entry = buildDefaultAlignEntry(node.type, i);
+                            if (!entry) { ok = false; break; }
+                            list.push(entry);
+                        }
+                    } else {
+                        for (var j = kids.length; j < list.length; j++) {
+                            var child = buildDefaultChild(node.type, j, allocId);
+                            if (!child) { ok = false; break; }
+                            kids.push(child);
+                        }
+                    }
+                    if (ok) {
+                        props[key] = list;
+                        repaired.push(node.id);
+                    } else {
+                        skipped.push(node.id);
+                    }
+                }
+            }
+        }
+        (node.children || []).forEach(visit);
+    };
+    (next.root || []).forEach(visit);
+    return { doc: next, repaired: repaired, skipped: skipped };
 }

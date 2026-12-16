@@ -12,6 +12,7 @@
 //
 // 工具不 import 应用模块、不内置应用端点；业务操作全部在注入的 host 上。
 import { meta, initialDoc, hostBlocks } from './core.js';
+import { wbText } from './i18n.js';
 import { stateMethods } from './methods/state.js';
 import { canvasMethods } from './methods/canvas.js';
 import { nodesMethods } from './methods/nodes.js';
@@ -86,12 +87,12 @@ export function workbench(extraMethods?: Record<string, unknown>): EditorInstanc
         get canUndo() { return this.undoStack.length > 0; },
         get canRedo() { return this.redoStack.length > 0; },
         statusText() {
-            if (this.busy) return '处理中…';
+            if (this.busy) return wbText('wbStBusy', '处理中…');
             if (this.notice) return this.notice;
-            if (this.saveState === 'saved') return '已保存';
-            if (this.saveState === 'dirty') return '有未保存修改';
-            if (this.saveState === 'error') return '操作失败';
-            return '就绪';
+            if (this.saveState === 'saved') return wbText('wbStSaved', '已保存');
+            if (this.saveState === 'dirty') return wbText('wbStDirty', '有未保存修改');
+            if (this.saveState === 'error') return wbText('wbStError', '操作失败');
+            return wbText('wbStReady', '就绪');
         },
         setNotice(text: string) {
             var self = this;

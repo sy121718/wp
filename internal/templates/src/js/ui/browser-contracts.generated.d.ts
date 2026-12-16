@@ -283,6 +283,7 @@ export interface PageResp {
     activeArtifactId?: string;
     draftDocument: unknown;
     draftVersion: number;
+    documentDigest?: string;
     stale: boolean;
     createdAt: number | null;
     updatedAt: number | null;

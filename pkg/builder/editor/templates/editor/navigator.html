@@ -1,5 +1,5 @@
 {* editor/navigator.html — 浮动大纲树（通用编辑器区域）。树内容由宿主大纲端点按文档渲染。 *}
-<aside class="wb-navigator is-hidden" id="wb-navigator">
+<aside class="wb-navigator is-hidden" id="wb-navigator" data-wb-keyscope>
     <div class="wb-navigator-head">
         <strong>{{ .["t"]("wbTreeHeading", "结构") }}</strong>
         <button type="button" class="wb-icon-btn" id="wb-navigator-collapse" aria-label="{{ .["t"]("wbTreeFold", "折叠结构树") }}">−</button>

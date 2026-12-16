@@ -243,6 +243,14 @@ function loadToolApi(getHost, flushGeometryEdits = async () => true) {
     cancelGeometry() {},
     console,
     JSON,
+    wbText(_key, fallback) { return fallback; },
+    wbFormat(template, args) {
+      return String(template).replace(/\{(\w+)\}/g, (m, k) =>
+        Object.prototype.hasOwnProperty.call(args, k) ? String(args[k]) : m,
+      );
+    },
+    setTimeout,
+    clearTimeout,
     fetch() {
       throw new Error("工具不得直接 fetch 应用端点");
     },

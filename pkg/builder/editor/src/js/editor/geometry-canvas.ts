@@ -13,6 +13,7 @@ import {
   submitGeometryCommit,
   initializeGeometry,
 } from "./geometry-inspector.js";
+import { wbText } from "./i18n.js";
 import type { EditorInstance, Device } from "./instance.ts";
 import type { EditorDocument, ComponentNode } from "./contracts.ts";
 import {
@@ -1724,7 +1725,7 @@ export function installGeometry(
       if (g.style === null) g.element.removeAttribute("style");
       else g.element.setAttribute("style", g.style);
       provisional.delete(g.element);
-      self.notice = "内容将超出画布，请减小尺寸或调整定位。";
+      self.notice = wbText('wbGeomReject', '内容将超出画布，请减小尺寸或调整定位。');
       self.renderUI();
     } else {
       submitGeometryCommit(self, commit, g.model, frame);

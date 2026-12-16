@@ -255,6 +255,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/editor/assets/js/editor/geometry-visibility.js
 /pkg/builder/editor/assets/js/editor/geometry.js
 /pkg/builder/editor/assets/js/editor/history-patch.js
+/pkg/builder/editor/assets/js/editor/history-patch.js.gz
 /pkg/builder/editor/assets/js/editor/i18n.js
 /pkg/builder/editor/assets/js/editor/index.js
 /pkg/builder/editor/assets/js/editor/instance.js

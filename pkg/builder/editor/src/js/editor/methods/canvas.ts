@@ -5,6 +5,7 @@ import { meta, getHost, getCSRFToken, csrfHeaders, controlLabel, optionLabel, cl
 import { MAX_NEST_DEPTH } from '../geometry.js';
 import { batchAlignSelection, batchDistributeSelection, batchToggleSelectionHidden, batchToggleSelectionLocked, groupSelection } from '../geometry-batch.js';
 import { previewRequestURL } from '../preview.js';
+import { wbText } from '../i18n.js';
 import { starterPresets } from '../starter-presets.js';
 import { paletteUnavailableReason } from '../catalog.js';
 
@@ -133,6 +134,8 @@ type CanvasThis = Omit<EditorInstance, keyof CanvasOverrides | keyof CanvasNodeH
     clipboard: CanvasClipboard | null;
     styleClipboard: CanvasStyleClipboard | null;
     _canvasTimer: ReturnType<typeof setTimeout> | null | undefined;
+    _pendingPatchIds?: Set<string> | null;
+    _canvasNeedsFull?: boolean;
     insertPlacement: 'root' | 'inside' | 'before' | 'after';
     getInsertPlacement(): 'root' | 'inside' | 'before' | 'after';
 };
@@ -146,6 +149,23 @@ function nodeStyleCSS(doc: Document, nodeId: string): string | null {
 
 function canvasHost(): CanvasHost {
     return getHost() as unknown as CanvasHost;
+}
+
+/** flushCanvasChanges 把历史提交记录的脏节点走局部回写；结构性变化或不可定位时整页重载。 */
+function flushCanvasChanges(self: EditorInstance): void {
+    // 先落定尚未提交的编辑快照，局部回写才能知道哪些节点是脏的。
+    if (self.commitPendingHistory) self.commitPendingHistory();
+    var box = self as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean };
+    var ids = box._pendingPatchIds ? Array.from(box._pendingPatchIds) : [];
+    box._pendingPatchIds = null;
+    var needsFull = !!box._canvasNeedsFull;
+    box._canvasNeedsFull = false;
+    var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
+    if (!needsFull && ids.length && frame && frame.contentWindow) {
+        ids.forEach(function (id) { self.patchCanvas(id); });
+        return;
+    }
+    self.submitCanvas();
 }
 
 export const canvasMethods = {
@@ -198,7 +218,7 @@ export const canvasMethods = {
                         var sortLocation = this.findLocation(id);
                         if (!sortLocation) break;
                         if (sortLocation.parent && sortLocation.parent.type !== 'core.container') {
-                            this.setNotice('结构型容器的顺序请用排序模式拖动调整。');
+                            this.setNotice(wbText('wbDelNote', '结构型容器的顺序请用排序模式拖动调整。'));
                             break;
                         }
                         var sortFrame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
@@ -735,14 +755,11 @@ export const canvasMethods = {
                     if (previousPosition === 'absolute' || previousPosition === 'fixed') {
                         var self = this;
                         var previousId = previous.id;
-                        var attempts = 0;
                         var align = function () {
-                            attempts++;
                             var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
                             var canvasDoc = frame && frame.contentDocument;
                             var el = canvasDoc && canvasDoc.querySelector('[data-sky-id="' + inserted.id + '"]') as HTMLElement | null;
                             var previousEl = canvasDoc && canvasDoc.querySelector('[data-sky-id="' + previousId + '"]') as HTMLElement | null;
-                            if ((!el || !previousEl) && attempts < 10) { window.setTimeout(align, 100); return; }
                             if (!frame || !el || !previousEl || !el.isConnected) return;
                             if (el.getBoundingClientRect().top >= previousEl.getBoundingClientRect().bottom - 1) return;
                             var top = previousEl.getBoundingClientRect().bottom + ((frame.contentWindow && frame.contentWindow.scrollY) || 0) + 16;
@@ -762,7 +779,43 @@ export const canvasMethods = {
                             self.refreshCanvas();
                             self.renderUI();
                         };
-                        window.setTimeout(align, 100);
+                        // 等新预览文档落进 iframe：优先 MutationObserver + load 事件，不轮询。
+                        var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
+                        var timer: ReturnType<typeof setTimeout> | undefined;
+                        var observer: MutationObserver | null = null;
+                        var settled = false;
+                        var cleanup = function () {
+                            settled = true;
+                            if (observer) { observer.disconnect(); observer = null; }
+                            if (frame) frame.removeEventListener('load', watchFrame);
+                            if (timer) { clearTimeout(timer); timer = undefined; }
+                        };
+                        var probe = function (): boolean {
+                            if (settled) return false;
+                            var doc = frame && frame.contentDocument;
+                            if (!doc) return false;
+                            if (doc.querySelector('[data-sky-id="' + inserted.id + '"]') && doc.querySelector('[data-sky-id="' + previousId + '"]')) {
+                                cleanup();
+                                align();
+                                return true;
+                            }
+                            return false;
+                        };
+                        var observe = function () {
+                            if (observer) observer.disconnect();
+                            var doc = frame && frame.contentDocument;
+                            if (doc && doc.body && typeof MutationObserver !== 'undefined') {
+                                observer = new MutationObserver(function () { probe(); });
+                                observer.observe(doc.body, { childList: true, subtree: true });
+                            }
+                        };
+                        var watchFrame = function () { if (probe()) return; observe(); };
+                        if (!probe()) {
+                            observe();
+                            if (frame) frame.addEventListener('load', watchFrame);
+                            // 单个超时兜底：迟迟没有预览文档时结束等待，不做定时轮询。
+                            timer = window.setTimeout(function () { cleanup(); align(); }, 2000);
+                        }
                     }
                 }
             },
@@ -807,7 +860,7 @@ export const canvasMethods = {
                 if (this._canvasTimer) return; // 已排程：等待合并，提交时使用最新 doc
                 this._canvasTimer = setTimeout(function () {
                     self._canvasTimer = null;
-                    self.submitCanvas();
+                    flushCanvasChanges(self as unknown as EditorInstance);
                 }, 250);
             },
             // flushCanvas 立即提交当前画布（清掉未决的防抖定时器）。
@@ -816,7 +869,7 @@ export const canvasMethods = {
                     clearTimeout(this._canvasTimer);
                     this._canvasTimer = null;
                 }
-                this.submitCanvas();
+                flushCanvasChanges(this as unknown as EditorInstance);
             },
             // submitCanvas 实际提交：整文档 JSON → /editor/preview 重载 iframe。
             submitCanvas(): void {
@@ -829,6 +882,8 @@ export const canvasMethods = {
                 this._geometryPendingPatch=undefined;
                 // flushCanvas 和直接提交也必须终止上一轮局部回写。
                 this._patchSeq = (this._patchSeq || 0) + 1;
+                (this as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean })._pendingPatchIds = null;
+                (this as unknown as { _canvasNeedsFull?: boolean })._canvasNeedsFull = false;
                 // 预览端点、字段与目标属于宿主；工具只交当前文档、版本与模拟状态。
                 canvasHost().submitPreview(this as unknown as EditorInstance, frame);
             },

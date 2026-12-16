@@ -1,6 +1,7 @@
 // editor/methods/panels.js — 左侧面板切换与结构槽位面板（通用编辑器区域）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个编辑器实例。
 import { controlLabel, getHost, normalizeAssetURL } from '../core.js';
+import { wbText } from '../i18n.js';
 import type { EditorInstance } from '../instance.ts';
 
 /** 槽位运行态：与 nodes.ts 的 SlotState 同形（选中槽位时面板据此渲染）。 */
@@ -57,9 +58,9 @@ export const panelsMethods = {
         this.view = view;
         this.setPreviewMode(false);
         this.setMobilePanel(true);
-        var titles: Record<string, string> = { library: '组件库', edit: '元素属性', settings: '页面设置', global: '全局设置', history: '修订历史', diagnostics: '检查' };
+        var titles: Record<string, string> = { library: wbText('wbPanLib', '组件库'), edit: wbText('wbPanEdit', '元素属性'), settings: wbText('wbPanSettings', '页面设置'), global: wbText('wbPanGlobal', '全局设置'), history: wbText('wbPanHistory', '修订历史'), diagnostics: wbText('wbPanDiag', '检查') };
         var heading = document.querySelector('.wb-sidebar-top > span');
-        if (heading) heading.textContent = titles[view] || '组件库';
+        if (heading) heading.textContent = titles[view] || wbText('wbPanLib', '组件库');
         var backLib = document.getElementById('wb-back-library');
         if (backLib) backLib.hidden = (view === 'library');
         document.querySelectorAll<HTMLDetailsElement>('.wb-document-menu[open]').forEach(function (menu) { menu.open = false; });
@@ -115,7 +116,7 @@ export const panelsMethods = {
         var host = getHost() as SlotHost;
         var facts = host.slotFacts ? host.slotFacts(this, slot) : null;
         if (!facts) {
-            panel.innerHTML = '<p class="wb-empty">当前槽位不可编辑。</p>';
+            panel.innerHTML = '<p class="wb-empty">' + wbText('wbSlotCannot', '当前槽位不可编辑。') + '</p>';
             return;
         }
         var title = document.getElementById('wb-edit-title');

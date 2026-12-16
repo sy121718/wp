@@ -18,6 +18,7 @@ import type {
   BuildReq,
   PublishReq,
 } from "../ui/application-json.generated.d.ts";
+import { captureDocument, replayStepOntoLatest } from "../editor/history-patch.js";
 import type {
   ArticleSearchItem,
   CloneResp,
@@ -27,35 +28,71 @@ import type {
   PageResp,
 } from "../ui/browser-contracts.generated.d.ts";
 
-/** 冲突恢复对话框：重新加载服务器版本，或本地备份后强制覆盖。 */
-function showConflictDialog(onReload: () => void, onOverwrite: () => void): void {
+/** 冲突事实：对方（服务器）当前草稿版本与更新时间。 */
+interface ConflictPeer {
+  version: number;
+  updatedAt: string;
+  document: EditorDocument | null;
+}
+
+function formatConflictTime(raw: unknown): string {
+  if (typeof raw === "number" && isFinite(raw) && raw > 0) {
+    try { return new Date(raw).toLocaleString(); } catch (_e) { /* fall back */ }
+  }
+  if (typeof raw === "string" && raw.trim()) {
+    var asNumber = Number(raw);
+    if (isFinite(asNumber) && asNumber > 100000000000) {
+      try { return new Date(asNumber).toLocaleString(); } catch (_e2) { /* fall through */ }
+    }
+    return raw;
+  }
+  return "未知";
+}
+
+/** 冲突恢复对话框：显示对方版本号与修改时间，提供「重放我的修改」与「另存副本」。 */
+function showConflictDialog(
+  peer: ConflictPeer,
+  onReplay: () => void,
+  onSaveCopy: () => void,
+  onReload?: () => void,
+): void {
   var dlg = document.createElement("dialog");
   dlg.className = "wb-conflict-dialog";
   dlg.setAttribute("aria-label", "版本冲突");
-  dlg.innerHTML = '<h2 style="margin:0 0 8px">草稿版本冲突</h2>' +
-    '<p style="margin:0 0 16px">草稿已被其他编辑器更新。可重新加载最新服务器版本，或先另存本地备份再覆盖服务器版本。</p>';
+  dlg.innerHTML =
+    '<h2 style="margin:0 0 8px">草稿版本冲突</h2>' +
+    '<p style="margin:0 0 8px">草稿已被其他编辑器更新：对方版本 v' + peer.version +
+    '，修改时间 ' + formatConflictTime(peer.updatedAt) + '。</p>' +
+    '<p style="margin:0 0 16px">可以将当前修改重放到最新版本后保存，或把当前文档另存为本地副本（不覆盖服务器版本）。</p>';
   var actions = document.createElement("div");
   actions.style.cssText = "display:flex;gap:8px;justify-content:flex-end";
-  var reloadBtn = document.createElement("button");
-  reloadBtn.type = "button"; reloadBtn.textContent = "重新加载最新服务器版本";
-  var overwriteBtn = document.createElement("button");
-  overwriteBtn.type = "button"; overwriteBtn.textContent = "另存本地备份后覆盖";
-  overwriteBtn.className = "btn-danger";
   var cancelBtn = document.createElement("button");
   cancelBtn.type = "button"; cancelBtn.textContent = "取消";
-  actions.appendChild(cancelBtn); actions.appendChild(reloadBtn); actions.appendChild(overwriteBtn);
+  var copyBtn = document.createElement("button");
+  copyBtn.type = "button"; copyBtn.textContent = "另存副本";
+  var replayBtn = document.createElement("button");
+  replayBtn.type = "button"; replayBtn.textContent = "基于最新版本重放我的修改";
+  replayBtn.className = "btn-primary";
+  actions.appendChild(cancelBtn);
+  if (onReload) {
+    var reloadBtn = document.createElement("button");
+    reloadBtn.type = "button"; reloadBtn.textContent = "加载服务器最新版本";
+    reloadBtn.addEventListener("click", function () { finish(); onReload(); });
+    actions.appendChild(reloadBtn);
+  }
+  actions.appendChild(copyBtn);
+  actions.appendChild(replayBtn);
   dlg.appendChild(actions);
   document.body.appendChild(dlg);
-  function finish(fn?: () => void): void {
-    dlg.close();
+  function finish(): void {
+    if (dlg.open && typeof dlg.close === "function") dlg.close();
     if (dlg.parentNode) dlg.parentNode.removeChild(dlg);
-    if (fn) fn();
   }
   cancelBtn.addEventListener("click", function () { finish(); });
-  reloadBtn.addEventListener("click", function () { finish(onReload); });
-  overwriteBtn.addEventListener("click", function () { finish(onOverwrite); });
+  copyBtn.addEventListener("click", function () { finish(); onSaveCopy(); });
+  replayBtn.addEventListener("click", function () { finish(); onReplay(); });
   dlg.addEventListener("cancel", function (e) { e.preventDefault(); finish(); });
-  if (typeof dlg.showModal === "function") dlg.showModal(); else finish(onReload);
+  if (typeof dlg.showModal === "function") dlg.showModal(); else finish();
 }
 
 function isConflictError(error: { status?: number; message?: string } | null | undefined): boolean {
@@ -168,6 +205,59 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
     else url.searchParams.delete("previewState");
     return url.pathname + url.search;
   }
+
+  // 读取对方最新草稿：页面与实例各有详情 JSON 端点，只用于冲突展示与重放基线。
+  function fetchConflictPeer(): Promise<ConflictPeer> {
+    var targetType = (meta.target && meta.target.type) || meta.saveBase || "page";
+    var url: string;
+    if (targetType === "instance") {
+      url = "/api/presentation/get?id=" + encodeURIComponent(meta.pageId) +
+        "&projectId=" + encodeURIComponent(meta.projectId || "");
+    } else {
+      url = "/api/page/detail?id=" + encodeURIComponent(meta.pageId) +
+        "&projectId=" + encodeURIComponent(meta.projectId || "");
+    }
+    return fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (res) { return res.json().catch(function () { return null; }); })
+      .then(function (body: WPHTTP<Record<string, unknown>> | null) {
+        var data = (body && body.data) || {};
+        var rawDoc = targetType === "instance" ? data["document"] : data["draftDocument"];
+        var doc = rawDoc && typeof rawDoc === "object" ? rawDoc as EditorDocument : null;
+        return {
+          version: Number(data["draftVersion"] || 0),
+          updatedAt: String(data["updatedAt"] || ""),
+          document: doc,
+        };
+      })
+      .catch(function () { return { version: 0, updatedAt: "", document: null }; });
+  }
+
+  // 另存副本：把当前文档写入 localStorage 副本键并触发 JSON 文件下载，不触碰服务器版本。
+  function saveLocalCopy(wb: EditorInstance): void {
+    var raw = JSON.stringify(wb.doc, null, 2);
+    try {
+      localStorage.setItem(backupKey + ":copy:" + Date.now(), JSON.stringify({ doc: wb.doc, version: wb.draftVersion, savedAt: Date.now() }));
+    } catch (_e) { /* 配额不足时仍继续下载 */ }
+    backupDraft(raw);
+    if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function" && typeof document !== "undefined") {
+      var blob = new Blob([raw], { type: "application/json" });
+      var href = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = href;
+      link.download = "draft-copy-" + (meta.pageId || "document") + "-v" + wb.draftVersion + ".json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function () { URL.revokeObjectURL(href); }, 1000);
+    }
+  }
+
+  // 打开编辑器时的初始文档基线（冲突重放以它为本地改动起点）。
+  var baseDoc = deps.currentDoc ? deps.currentDoc() : null;
+  var baseCapture = baseDoc ? captureDocument(baseDoc) : null;
+
+  // 最近一次保存返回的规范化文档摘要：构建/发布时随请求回传，校验发布的是刚保存的草稿。
+  var savedDocumentDigest = "";
 
   // saveBody 按后端声明的字段映射组装请求体。
   //
@@ -608,19 +698,43 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         }
         if (!isConflictError(error)) throw error;
         return new Promise<Record<string, unknown>>(function (resolve, reject) {
-          showConflictDialog(
-            function () { window.location.reload(); },
-            function () {
-              backupDraft(savedDocument);
-              var overwriteBody: SaveBody = Object.assign({}, body);
-              delete overwriteBody["expectedVersion"];
-              overwriteBody["expectedVersion"] = 0;
-              request(url, overwriteBody).then(function (data) {
-                clearBackup();
-                resolve(data);
-              }, reject);
-            },
-          );
+          var finishConflict = function (peer: ConflictPeer): void {
+            showConflictDialog(
+              peer,
+              function () {
+                // 基于最新版本重放我的修改：把本地相对基线的节点变更合并到最新文档后重存。
+                var replay = peer.document
+                  ? Promise.resolve(peer)
+                  : fetchConflictPeer();
+                replay.then(function (latest) {
+                  if (!latest.document) { reject(error); return; }
+                  var merged = baseCapture
+                    ? replayStepOntoLatest(latest.document, wb.doc, baseCapture)
+                    : latest.document;
+                  wb.doc = merged;
+                  wb.draftVersion = latest.version || wb.draftVersion;
+                  wb.saveState = "dirty";
+                  wb.renderTree();
+                  if (typeof wb.flushCanvas === "function") wb.flushCanvas();
+                  if (typeof wb.syncInspector === "function") wb.syncInspector();
+                  wb.renderUI();
+                  var replayBody = saveBody(wb, JSON.stringify(wb.doc));
+                  request(url, replayBody).then(function (data) {
+                    clearBackup();
+                    resolve(data);
+                  }, reject);
+                }, function () { reject(error); });
+              },
+              function () {
+                saveLocalCopy(wb);
+                reject(new Error("已另存副本到本地，未覆盖服务器版本。"));
+              },
+              function () { window.location.reload(); },
+            );
+          };
+          fetchConflictPeer().then(finishConflict, function () {
+            finishConflict({ version: 0, updatedAt: "", document: null });
+          });
         });
       });
     },
@@ -635,6 +749,9 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       if (href) window.location.assign(href);
     },
     onSaved: function (wb: EditorInstance, data: Record<string, unknown>) {
+      if (data && typeof data["documentDigest"] === "string" && data["documentDigest"]) {
+        savedDocumentDigest = String(data["documentDigest"]);
+      }
       if (
         data &&
         data["renderMode"] &&
@@ -688,12 +805,15 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
             return request("/api/page/build", {
               id: meta.pageId,
               expectedVersion: wb.draftVersion,
+              documentDigest: savedDocumentDigest,
             } satisfies Pick<BuildReq, "id"> &
-              Partial<Pick<BuildReq, "expectedVersion">>)
+              Partial<Pick<BuildReq, "expectedVersion" | "documentDigest">>)
               .then(function () {
                 return request("/api/page/publish", {
                   id: meta.pageId,
-                } satisfies Pick<PublishReq, "id">);
+                  documentDigest: savedDocumentDigest,
+                } satisfies Pick<PublishReq, "id"> &
+                  Partial<Pick<PublishReq, "documentDigest">>);
               })
               .then(function () {
                 wb.setNotice(

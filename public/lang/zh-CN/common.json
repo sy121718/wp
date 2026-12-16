@@ -3963,6 +3963,62 @@
       "remark": "canvas topbar action"
     },
     {
+      "key": "wbBackupConfirm",
+      "value": "服务端已有更新版本（版本 {version}），恢复备份版本 {backup} 会覆盖当前编辑内容，确定继续？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbBackupDiscard",
+      "value": "丢弃",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbBackupFound",
+      "value": "检测到未保存的草稿备份（{time}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbBackupRestore",
+      "value": "恢复备份",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbBackupStale",
+      "value": "检测到未保存的草稿备份（{time}）。服务端已有更新版本（版本 {version}），恢复将回退到备份版本。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbBackupTitle",
+      "value": "恢复草稿备份",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbBadResp",
+      "value": "服务返回了无法识别的结果，请重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbBlockPrefix",
       "value": "编辑块：",
       "scope": "admin_ui",
@@ -4411,6 +4467,14 @@
       "remark": "inspector select: default option"
     },
     {
+      "key": "wbDelNote",
+      "value": "结构型容器的顺序请用排序模式拖动调整。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbDiagCount",
       "value": "共 {count} 个问题",
       "scope": "admin_ui",
@@ -4635,6 +4699,14 @@
       "remark": "promote panel entity option"
     },
     {
+      "key": "wbExpandTree",
+      "value": "展开结构树",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbFlowNoStock",
       "value": "缺货",
       "scope": "admin_ui",
@@ -4665,6 +4737,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "settings panel: focus keyword label"
+    },
+    {
+      "key": "wbFoldTree",
+      "value": "折叠结构树",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbGeomReject",
+      "value": "内容将超出画布，请减小尺寸或调整定位。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbHistoryEmpty",
@@ -5075,6 +5163,62 @@
       "remark": "workbench rail/bottom: page settings"
     },
     {
+      "key": "wbNeedTwo",
+      "value": "请选择至少两个同父且可见的组件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNestLimit",
+      "value": "嵌套层级超出限制，已取消拖放",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOrphanDone",
+      "value": "已修复 {count} 个游离节点。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOrphanFix",
+      "value": "一键修复",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOrphanNoFix",
+      "value": "无法自动补齐默认条目，请在检查器中手动调整。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOrphanPart",
+      "value": "已修复 {done} 个节点；{skipped} 个需手动处理。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOrphanTip",
+      "value": "游离节点（children 与内容数组不一致，保存会丢失）：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbOutHiddenHint",
       "value": "编辑期隐藏",
       "scope": "admin_ui",
@@ -5153,6 +5297,54 @@
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "wbPanDiag",
+      "value": "检查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPanEdit",
+      "value": "元素属性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPanGlobal",
+      "value": "全局设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPanHistory",
+      "value": "修订历史",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPanLib",
+      "value": "组件库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPanSettings",
+      "value": "页面设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbPrevIncomp",
@@ -5403,6 +5595,38 @@
       "remark": "promote panel role option"
     },
     {
+      "key": "wbSaveFail",
+      "value": "操作失败，请重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSaveNet",
+      "value": "网络连接失败，请重试；当前修改仍保留。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSavedVer",
+      "value": "已保存 · 版本 {version}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSaving",
+      "value": "正在保存，已排队，稍后自动提交最新修改。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbSchemaArticle",
       "value": "文章",
       "scope": "admin_ui",
@@ -5529,6 +5753,102 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "settings panel: OG image label"
+    },
+    {
+      "key": "wbSlotCannot",
+      "value": "当前槽位不可编辑。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSlotEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSlotEmpty",
+      "value": "这份内容当前没能展开（引用可能已失效），页面上这个槽位是空的。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSlotFrom",
+      "value": "来自站点结构，本页只是引用它：这一份不在页面文档里，删除 / 拖动 / 改文字都改不到它。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSlotLeft",
+      "value": "当前内容：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSlotToggle",
+      "value": "切换 / 本页隐藏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSlotUnbound",
+      "value": "本页还没有绑定该槽位，可在「页面设置 → 站点外壳与页眉」单页选择或到「主题设置」配置。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbStBusy",
+      "value": "处理中…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbStDirty",
+      "value": "有未保存修改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbStError",
+      "value": "操作失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbStReady",
+      "value": "就绪",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbStSaved",
+      "value": "已保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbStateDefault",

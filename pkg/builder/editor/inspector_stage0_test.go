@@ -938,9 +938,17 @@ function createEditHarness(id, type, props) {
     const modalDiv = makeElement('DIV');
     modal.appendChild(modalDiv);
     const trix = makeElement('TRIX-EDITOR');
+    const treeScope = makeElement('DIV');
+    treeScope.setAttribute('data-wb-keyscope', '');
     const treeNode = makeElement('DIV');
     treeNode.className = 'wb-node';
-    body.append(sidebar, modal, trix, treeNode);
+    treeScope.appendChild(treeNode);
+    const canvasScope = makeElement('DIV');
+    canvasScope.setAttribute('data-wb-keyscope', '');
+    const canvasFrame = makeElement('IFRAME');
+    canvasFrame.id = 'wb-canvas';
+    canvasScope.appendChild(canvasFrame);
+    body.append(sidebar, modal, trix, treeScope, canvasScope);
 
     let deleteCount = 0;
     const wb = Object.assign({}, shortcutsMethods, panelsMethods, {
@@ -981,13 +989,18 @@ function createEditHarness(id, type, props) {
       assert.strictEqual(deleteCount, 0, '非画布受保护区域按退格/删除绝不能触发 deleteSelected');
     }
 
-    // 焦点在 body 或结构树节点行时，正常响应快捷键删除
+    // 焦点在 body（不在画布/结构树 keyscope 内）不响应删除
     global.document.activeElement = body;
-    assert.strictEqual(fireKey('Backspace'), true);
-    assert.strictEqual(deleteCount, 1);
+    assert.strictEqual(fireKey('Backspace'), false);
+    assert.strictEqual(deleteCount, 0, 'body 焦点不在 keyscope 内不得删节点');
 
+    // 焦点在声明 data-wb-keyscope 的结构树或画布区域时正常响应删除
     global.document.activeElement = treeNode;
     assert.strictEqual(fireKey('Delete'), true);
+    assert.strictEqual(deleteCount, 1);
+
+    global.document.activeElement = canvasFrame;
+    assert.strictEqual(fireKey('Backspace'), true);
     assert.strictEqual(deleteCount, 2);
 
     // 验证左侧栏「← 组件库」按钮随面板状态自动显隐

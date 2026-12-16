@@ -3,6 +3,7 @@ import type { EditorInstance, BatchAlign, Device } from "./instance.ts";
 import type { ComponentNode } from "./contracts.ts";
 import { override, round } from "./geometry.js";
 import { alignKeyOf } from "./catalog.js";
+import { wbText } from "./i18n.js";
 
 export interface BatchSelectionContext {
   nodes: ComponentNode[];
@@ -106,7 +107,7 @@ function measured(self: EditorInstance, nodes: ComponentNode[]): {
 export function batchAlignSelection(self: EditorInstance, mode: BatchAlign): void {
   const data = measured(self, batchSelectionContext(self)?.nodes || []);
   if (!data) {
-    self.setNotice("请选择至少两个同父且可见的组件。");
+    self.setNotice(wbText('wbNeedTwo', '请选择至少两个同父且可见的组件。'));
     return;
   }
   const left = Math.min(...data.items.map((it) => it.rect.x));

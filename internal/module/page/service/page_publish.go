@@ -36,6 +36,9 @@ func (s *Service) Build(ctx context.Context, req *pagedto.BuildReq) (res *pagedt
 	if req.ExpectedVersion > 0 && req.ExpectedVersion != page.DraftVersion {
 		return nil, ErrDraftVersionConflict
 	}
+	if err := verifyDraftDigest(page, req.DocumentDigest); err != nil {
+		return nil, err
+	}
 
 	lang := buildLang(req.Lang)
 
@@ -172,6 +175,9 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 	}
 	page, err := s.getExistingPage(ctx, req.ID)
 	if err != nil {
+		return nil, err
+	}
+	if err := verifyDraftDigest(page, req.DocumentDigest); err != nil {
 		return nil, err
 	}
 	lang := buildLang(req.Lang)
@@ -719,6 +725,22 @@ func (s *Service) compilePageArtifact(ctx context.Context, page *pagemodel.PageE
 		Usage: &publish.CompileUsage{}, Diagnostics: publish.NewDiagnosticSink(),
 	}
 	return s.publisher.CompileArtifact(ctx, in)
+}
+
+// verifyDraftDigest 用规范化文档摘要确认当前草稿就是调用方刚保存的那份；空摘要保持内部调用兼容。
+func verifyDraftDigest(page *pagemodel.PageEntity, expected string) error {
+	expected = strings.TrimSpace(expected)
+	if expected == "" || page == nil {
+		return nil
+	}
+	actual, err := builder.DocumentDigest(page.DraftDocument)
+	if err != nil {
+		return err
+	}
+	if actual != expected {
+		return ErrDraftVersionConflict
+	}
+	return nil
 }
 
 func mapPublishError(err error) error {

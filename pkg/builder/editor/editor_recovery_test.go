@@ -36,7 +36,7 @@ func runEditorRecoveryNode(t *testing.T, timeout time.Duration, files ...string)
 
 // 普通包测试自动守住几何日志和检查器的共享恢复链。
 func TestEditorRecoveryNode(t *testing.T) {
-	runEditorRecoveryNode(t, time.Minute, "geometry-journal.test.cjs", "geometry-inspector.test.cjs")
+	runEditorRecoveryNode(t, time.Minute, "geometry-journal.test.cjs", "geometry-inspector.test.cjs", "history-undo.test.cjs")
 }
 
 // W1-06：几何字段收窄与导航面板副本编辑。文本属性不再触发隐藏 iframe 测量，

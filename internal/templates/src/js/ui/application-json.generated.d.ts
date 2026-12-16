@@ -80,11 +80,13 @@ export interface CloneReq {
 export interface BuildReq {
     id: string;
     expectedVersion: number;
+    documentDigest: string;
     lang: string;
 }
 
 export interface PublishReq {
     id: string;
+    documentDigest: string;
     lang: string;
     allLangs: boolean;
 }

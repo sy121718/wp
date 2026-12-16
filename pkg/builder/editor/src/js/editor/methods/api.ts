@@ -2,6 +2,7 @@ import { flushGeometryEdits } from '../geometry-inspector.js';
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 // 编辑器写操作：保存与发布只经宿主适配器；工具不认识具体应用的端点或回执形状。
 import { getHost } from '../core.js';
+import { wbText, wbFormat } from '../i18n.js';
 import type { EditorInstance, EditorMethods } from '../instance.ts';
 
 /** 宿主回执：保存后拿到的版本号等事实。字段全部可缺省 —— 不同宿主回的东西不一样。 */
@@ -58,10 +59,10 @@ async function postJSON(url: string, body: unknown): Promise<Record<string, unkn
     try {
         result = await response.json();
     } catch {
-        throw new Error('服务返回了无法识别的结果，请重试。');
+        throw new Error(wbText('wbBadResp', '服务返回了无法识别的结果，请重试。'));
     }
     if (!response.ok || !result || (result.code ?? 0) >= 400) {
-        const error: EditorRequestError = new Error((result && result.message) || '操作失败，请重试。');
+        const error: EditorRequestError = new Error((result && result.message) || wbText('wbSaveFail', '操作失败，请重试。'));
         error.status = response.status;
         error.data = result && result.data;
         throw error;
@@ -72,12 +73,28 @@ async function postJSON(url: string, body: unknown): Promise<Record<string, unkn
 // 发布/构建统一排入串行队列：与进行中的保存写操作互斥，避免并发写同一草稿。
 let publishWriteQueue: Promise<boolean> = Promise.resolve(true);
 
+/** 空闲自动保存等待时间（毫秒）：最后一次编辑后 idle 无操作才提交草稿。 */
+export const AUTO_SAVE_IDLE_MS = 5000;
+
 export const apiMethods: EditorMethods<
-    'request' | 'persistDraft' | 'saveDraft' | 'afterSave' | 'publishFlow' | 'buildAndPublish'
+    'request' | 'persistDraft' | 'saveDraft' | 'afterSave' | 'publishFlow' | 'buildAndPublish' | 'scheduleAutoSave'
 > &
     ThisType<EditorInstance> = {
     async request(url, body) {
         return postJSON(url, body);
+    },
+    /** scheduleAutoSave 空闲自动保存：重置 idle 计时，到期后复用 saveDraft 的排队与一致性判断。 */
+    scheduleAutoSave() {
+        var self = this as EditorInstance & { _autoSaveTimer?: ReturnType<typeof setTimeout> };
+        if (self._autoSaveTimer) clearTimeout(self._autoSaveTimer);
+        self._autoSaveTimer = undefined;
+        if (this.saveState !== 'dirty') return;
+        self._autoSaveTimer = setTimeout(function () {
+            self._autoSaveTimer = undefined;
+            // 期间已保存或失败（error 不自动重试）都不触发；正在保存则交给排队流程。
+            if (self.saveState !== 'dirty') return;
+            void self.saveDraft();
+        }, AUTO_SAVE_IDLE_MS);
     },
     async persistDraft(savedDocument) {
         return getHost().save(this, savedDocument);
@@ -86,18 +103,20 @@ export const apiMethods: EditorMethods<
         var self = this as EditorInstance & {
             _saveRunning?: Promise<boolean>;
             _saveQueued?: boolean;
+            _autoSaveTimer?: ReturnType<typeof setTimeout>;
         };
         // 一次点击必有一次落库：已有请求在飞时只记「待保存」，不返回 false 吞点击。
         // 等候中的最新文档在下一轮提交，所以连续点只会写最后一次编辑。
         if (self._saveRunning) {
             self._saveQueued = true;
-            if (!this.notice.startsWith('已自动调整继承值：')) this.setNotice('正在保存，已排队，稍后自动提交最新修改。');
+            if (!this.notice.startsWith('已自动调整继承值：')) this.setNotice(wbText('wbSaving', '正在保存，已排队，稍后自动提交最新修改。'));
             return self._saveRunning.then(function () {
                 if (self._saveQueued) return self.saveDraft();
                 return true;
             });
         }
         self._saveQueued = false;
+        if (self._autoSaveTimer) { clearTimeout(self._autoSaveTimer); self._autoSaveTimer = undefined; }
         var run = (async function (): Promise<boolean> {
             // 几何日志未收敛时先等其收尾；收尾失败也不吞点击、不阻断保存，
             // 只说明回退原因，继续以当前文档落库。
@@ -121,7 +140,7 @@ export const apiMethods: EditorMethods<
             } catch (error) {
                 self.saveState = 'error';
                 var detail = errorDetail(error, self.doc);
-                var message = (error as Error).message || '网络连接失败，请重试；当前修改仍保留。';
+                var message = (error as Error).message || wbText('wbSaveNet', '网络连接失败，请重试；当前修改仍保留。');
                 self.setNotice(detail ? message + '：' + detail : message);
                 return false;
             } finally {
@@ -143,9 +162,10 @@ export const apiMethods: EditorMethods<
         this.saveState = unchanged ? 'saved' : 'dirty';
         if (unchanged) {
             this.clearBackup();
-            this.notice = '已保存 · 版本 ' + this.draftVersion;
+            this.notice = wbFormat(wbText('wbSavedVer', '已保存 · 版本 {version}'), { version: this.draftVersion });
         } else {
             this.backupDoc();
+            if (this.scheduleAutoSave) this.scheduleAutoSave();
         }
         getHost().onSaved(this, data);
         this.renderUI();

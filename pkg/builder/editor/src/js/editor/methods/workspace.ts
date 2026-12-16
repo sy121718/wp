@@ -1,4 +1,5 @@
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
+import { wbText } from '../i18n.js';
 // 工作区交互只控制面板与画布状态，文档仍由既有节点方法维护。
 import type { EditorInstance } from '../instance.ts';
 import type { ComponentNode } from '../contracts.ts';
@@ -61,7 +62,7 @@ export const workspaceMethods = {
         fold.addEventListener('click', function () {
             var folded = navigator.classList.toggle('is-folded');
             fold.textContent = folded ? '+' : '−';
-            fold.setAttribute('aria-label', folded ? '展开结构树' : '折叠结构树');
+            fold.setAttribute('aria-label', folded ? wbText('wbExpandTree', '展开结构树') : wbText('wbFoldTree', '折叠结构树'));
         });
         // 标题栏可拖动；按钮及搜索不参与拖动，触控也使用相同路径。
         var head = navigator.querySelector('.wb-navigator-head') as HTMLElement;

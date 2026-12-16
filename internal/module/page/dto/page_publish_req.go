@@ -3,6 +3,8 @@ package pagedto
 type BuildReq struct {
 	ID              string `json:"id" form:"id" binding:"required"`
 	ExpectedVersion int64  `json:"expectedVersion" form:"expectedVersion"`
+	// DocumentDigest 是保存草稿时返回的规范化文档摘要，用于确认发布/构建的是刚保存的草稿。
+	DocumentDigest string `json:"documentDigest" form:"documentDigest"`
 
 	Lang string `json:"lang" form:"lang"`
 }
@@ -18,6 +20,9 @@ type PageBuildJobReq struct {
 
 type PublishReq struct {
 	ID string `json:"id" form:"id" binding:"required"`
+
+	// DocumentDigest 与保存草稿返回的摘要比对，防止发布到未保存或被他人改写的草稿。
+	DocumentDigest string `json:"documentDigest" form:"documentDigest"`
 
 	Lang string `json:"lang" form:"lang"`
 

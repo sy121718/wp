@@ -106,6 +106,7 @@ export interface EditorInstance {
     _noticeTimer: ReturnType<typeof setTimeout> | undefined;
     _canvasTimer: ReturnType<typeof setTimeout> | undefined;
     _backupTimer: ReturnType<typeof setTimeout> | undefined;
+    _autoSaveTimer?: ReturnType<typeof setTimeout>;
     _patchSeq: number;
     _geometryPendingPatch?: number;
     _treeRequest: number;
@@ -130,6 +131,7 @@ export interface EditorInstance {
     renderUI(): void;
     registerPluginPalette(): void;
     snapshot(): void;
+    commitPendingHistory(): void;
     undo(): void;
     redo(): void;
     backupKey(): string;
@@ -244,6 +246,8 @@ export interface EditorInstance {
     request(url: string, body: unknown): Promise<Record<string, unknown>>;
     persistDraft(savedDocument: string): Promise<Record<string, unknown>>;
     saveDraft(): Promise<boolean>;
+    /** 空闲自动保存调度：重置计时，编辑停顿后走 saveDraft 同一排队链路。 */
+    scheduleAutoSave(): void;
     afterSave(data: Record<string, unknown>, savedDocument: string): void;
     publishFlow(): Promise<boolean>;
     buildAndPublish(): void;

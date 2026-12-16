@@ -55,14 +55,15 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                 if (inField) return;
                 if (!mod) {
                     if (e.key === 'Delete' || e.key === 'Backspace') {
-                        // 防误删保护：焦点在按钮、富文本、左侧检查器面板或弹层内时，退格/删除绝不删画布组件；
-                        // 仅焦点在画布、结构树节点行或 body 时响应快捷键删节点。
+                        // 防误删保护：删除键只在声明了 data-wb-keyscope 的画布或结构树区域持有焦点时响应；
+                        // 焦点在 body、按钮、输入控件或检查器/弹层内一律不删节点。
+                        var inKeyscope = !!(ae && ae.closest && ae.closest('[data-wb-keyscope]'));
                         var inNonCanvas = !!(ae && (
                             ae.tagName === 'BUTTON' || ae.tagName === 'TRIX-EDITOR' ||
                             ae.tagName === 'SUMMARY' || ae.tagName === 'A' ||
                             (ae.closest && ae.closest('#wb-inspector, .wb-modal, #wb-media-modal, dialog[open], [role="dialog"]'))
                         ));
-                        if (!inNonCanvas) { this.deleteSelected(); e.preventDefault(); }
+                        if (inKeyscope && !inNonCanvas) { this.deleteSelected(); e.preventDefault(); }
                     }
                     if (e.key === 'Escape') {
                         if (typeof this.exitMultiSelection === 'function' && this.exitMultiSelection()) {

@@ -1,11 +1,12 @@
 import { observeGeometrySnapshot, rebaseGeometryJournal } from '../geometry-journal.js';
-import { makeHistoryStep, applyHistoryStep } from '../history-patch.js';
+import { applyHistoryStep, captureDocument, makeHistoryStepFromCapture, mergeHistoryStep, type DocumentCapture } from '../history-patch.js';
 import { invalidateGeometry } from '../geometry-epoch.js';
+import { wbText, wbFormat } from '../i18n.js';
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 // editor/methods/state.js — 视图动作 / 组件库 / 快照与草稿备份（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 import { meta, paletteItems, paletteGroups } from '../core.js';
-import { alignKeyOf, alignIsPlain } from '../catalog.js';
+import { alignKeyOf, alignIsPlain, repairOrphanNodes } from '../catalog.js';
 import type { EditorInstance, EditorMethods, Device } from '../instance.ts';
 import type { EditorDocument, ComponentNode } from '../contracts.ts';
 
@@ -36,25 +37,51 @@ export type InsertPlacement = 'root' | 'inside' | 'before' | 'after';
 
 /** 把 snapshot() 留下的占位步用「变更前 → 当前」的浅节点增量 Patch 填充。 */
 function commitPendingHistory(self: EditorInstance): void {
-    var box = self as unknown as { _historyPending?: string | null };
-    if (!box._historyPending) return;
-    var before = JSON.parse(box._historyPending) as EditorDocument;
-    box._historyPending = null;
-    var step = makeHistoryStep(before, self.doc);
+    var box = self as unknown as { _historyCapture?: DocumentCapture | null; _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean };
+    if (!box._historyCapture) return;
+    var capture = box._historyCapture;
+    box._historyCapture = null;
+    var step = makeHistoryStepFromCapture(capture, self.doc);
     var top = self.undoStack[self.undoStack.length - 1];
+    var previous = self.undoStack.length >= 2 ? self.undoStack[self.undoStack.length - 2] : undefined;
     if (top && top.nodeId === '$pending') {
-        if (step) self.undoStack[self.undoStack.length - 1] = step;
-        else self.undoStack.pop();
+        if (!step) { self.undoStack.pop(); return; }
+        if (mergeHistoryStep(previous, step)) {
+            // 同节点、同字段、500ms 内连续编辑合并：当前占位步直接丢弃，前一歩已更新。
+            self.undoStack.pop();
+            recordDirtyPreview(box, previous!, true);
+            return;
+        }
+        self.undoStack[self.undoStack.length - 1] = step;
+        recordDirtyPreview(box, step, false);
         return;
     }
     if (step) {
+        const last = self.undoStack[self.undoStack.length - 1];
+        if (mergeHistoryStep(last, step)) {
+            recordDirtyPreview(box, last!, true);
+            return;
+        }
         self.undoStack.push(step);
         if (self.undoStack.length > 100) self.undoStack.shift();
+        recordDirtyPreview(box, step, false);
     }
 }
 
+/** 记录可达局部回写的脏节点；结构性变化强制整页兜底。 */
+function recordDirtyPreview(
+    box: { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean },
+    step: { structural?: boolean; changes: Array<{ nodeId: string }> },
+    merged: boolean,
+): void {
+    if (step.structural) { box._canvasNeedsFull = true; return; }
+    if (!box._pendingPatchIds) box._pendingPatchIds = new Set();
+    if (!merged) box._pendingPatchIds.clear();
+    step.changes.forEach(function (change) { box._pendingPatchIds!.add(change.nodeId); });
+}
+
 export const stateMethods: EditorMethods<
-    | 'setDevice' | 'renderUI' | 'registerPluginPalette' | 'snapshot' | 'undo' | 'redo'
+    | 'setDevice' | 'renderUI' | 'registerPluginPalette' | 'snapshot' | 'commitPendingHistory' | 'undo' | 'redo'
     | 'backupKey' | 'backupDoc' | 'clearBackup' | 'maybeOfferBackup'
 > &
     ThisType<StateThis> & {
@@ -184,7 +211,32 @@ export const stateMethods: EditorMethods<
             return;
         }
         box.hidden = false;
-        box.textContent = '游离节点（children 与内容数组不一致，保存会丢失）：' + orphans.join('、') + '。修复动作：选中该组件，在检查器中补齐/删除对应项后重新保存。';
+        box.textContent = '';
+        var text = document.createElement('span');
+        text.textContent = wbText('wbOrphanTip', '游离节点（children 与内容数组不一致，保存会丢失）：') + orphans.join('、') + '。';
+        box.appendChild(text);
+        var self = this;
+        var repair = document.createElement('button');
+        repair.type = 'button';
+        repair.className = 'wb-btn wb-btn-primary wb-btn-sm';
+        repair.setAttribute('data-wb-repair-orphans', '');
+        repair.textContent = wbText('wbOrphanFix', '一键修复');
+        repair.addEventListener('click', function () {
+            var result = repairOrphanNodes(self.doc, function (base: string) { return self.newId(base); });
+            if (!result.repaired.length) {
+                self.setNotice(wbText('wbOrphanNoFix', '无法自动补齐默认条目，请在检查器中手动调整。'));
+                return;
+            }
+            self.snapshot();
+            self.doc = result.doc;
+            self.saveState = 'dirty';
+            self.backupDoc();
+            self.renderTree(); self.refreshCanvas(); self.syncInspector(); self.renderUI();
+            self.setNotice(result.skipped.length
+                ? wbFormat(wbText('wbOrphanPart', '已修复 {done} 个节点；{skipped} 个需手动处理。'), { done: result.repaired.length, skipped: result.skipped.length })
+                : wbFormat(wbText('wbOrphanDone', '已修复 {count} 个游离节点。'), { count: result.repaired.length }));
+        });
+        box.appendChild(repair);
     },
 
     // ---------------- 组件库与插入 ----------------
@@ -219,13 +271,18 @@ export const stateMethods: EditorMethods<
         observeGeometrySnapshot(this as unknown as EditorInstance);
         invalidateGeometry(this);
         commitPendingHistory(this as unknown as EditorInstance);
-        (this as unknown as { _historyPending?: string | null })._historyPending = JSON.stringify(this.doc);
-        this.undoStack.push({ nodeId: '$pending', beforePatch: JSON.stringify(this.doc), afterPatch: null, changes: [] });
+        (this as unknown as { _historyCapture?: DocumentCapture | null })._historyCapture = captureDocument(this.doc);
+        this.undoStack.push({ nodeId: '$pending', beforePatch: null, afterPatch: null, changes: [] });
         if (this.undoStack.length > 100) this.undoStack.shift();
         this.redoStack.length = 0;
         this.saveState = 'dirty';
         this.notice = '';
         this.backupDoc();
+        if (this.scheduleAutoSave) this.scheduleAutoSave();
+    },
+    /** commitPendingHistory 将 snapshot() 留下的待提交快照落定为增量步骤（画布刷新前调用）。 */
+    commitPendingHistory() {
+        commitPendingHistory(this as unknown as EditorInstance);
     },
     undo() {
         cancelGeometry(this);
@@ -240,11 +297,13 @@ export const stateMethods: EditorMethods<
         this.saveState = 'dirty';
         this.notice = '';
         this.backupDoc();
+        if (this.scheduleAutoSave) this.scheduleAutoSave();
         this.renderUI();
     },
     redo() {
         cancelGeometry(this);
-        (this as unknown as { _historyPending?: string | null })._historyPending = null;
+        // 重做前先落定尚未提交的编辑快照，否则待提交的占位步会丢失或被重做覆盖。
+        commitPendingHistory(this as unknown as EditorInstance);
         var step = this.redoStack.pop();
         if (!step) return;
         this.invalidateInspector();
@@ -255,6 +314,7 @@ export const stateMethods: EditorMethods<
         this.saveState = 'dirty';
         this.notice = '';
         this.backupDoc();
+        if (this.scheduleAutoSave) this.scheduleAutoSave();
         this.renderUI();
     },
 
@@ -299,27 +359,37 @@ export const stateMethods: EditorMethods<
         if (!backup || !backup.doc || !Array.isArray(backup.doc.root)) return;
         if (JSON.stringify(backup.doc) === JSON.stringify(this.doc)) return; // 保存后残留，无恢复价值
         var savedAt = backup.savedAt ? new Date(backup.savedAt).toLocaleString() : '未知时间';
+        var stale = typeof backup.version === 'number' && backup.version > 0 && backup.version < Number(this.draftVersion || 0);
         var banner = document.createElement('div');
         banner.className = 'wb-backup-banner';
         var msg = document.createElement('span');
-        msg.textContent = '检测到未保存的草稿备份（' + savedAt + '）';
+        msg.textContent = stale
+            ? wbFormat(wbText('wbBackupStale', '检测到未保存的草稿备份（{time}）。服务端已有更新版本（版本 {version}），恢复将回退到备份版本。'), { time: savedAt, version: Number(this.draftVersion || 0) })
+            : wbFormat(wbText('wbBackupFound', '检测到未保存的草稿备份（{time}）'), { time: savedAt });
         banner.appendChild(msg);
         var restore = document.createElement('button');
         restore.type = 'button'; restore.className = 'wb-btn wb-btn-primary wb-btn-sm';
-        restore.textContent = '恢复备份';
-        restore.addEventListener('click', function () {
-
+        restore.textContent = wbText('wbBackupRestore', '恢复备份');
+        var applyBackup = function () {
             self.doc = backup!.doc!;
- rebaseGeometryJournal(self as unknown as EditorInstance);
+            rebaseGeometryJournal(self as unknown as EditorInstance);
             self.draftVersion = backup!.version || self.draftVersion;
             self.selectedId = null;
             self.saveState = 'dirty';
             self.renderTree(); self.flushCanvas(); self.syncInspector(); self.renderUI();
+            if (self.scheduleAutoSave) self.scheduleAutoSave();
             banner.remove();
+        };
+        restore.addEventListener('click', function () {
+            if (!stale) { applyBackup(); return; }
+            var ui = (window as unknown as { WBUI?: { confirm?: (msg: string, ok: () => void, opts?: Record<string, string>) => void } }).WBUI;
+            var prompt = wbFormat(wbText('wbBackupConfirm', '服务端已有更新版本（版本 {version}），恢复备份版本 {backup} 会覆盖当前编辑内容，确定继续？'), { version: Number(self.draftVersion || 0), backup: backup!.version || 0 });
+            if (ui && typeof ui.confirm === 'function') ui.confirm(prompt, applyBackup, { title: wbText('wbBackupTitle', '恢复草稿备份') });
+            else if (typeof window.confirm === 'function' && window.confirm(prompt)) applyBackup();
         });
         var discard = document.createElement('button');
         discard.type = 'button'; discard.className = 'wb-btn wb-btn-ghost wb-btn-sm';
-        discard.textContent = '丢弃';
+        discard.textContent = wbText('wbBackupDiscard', '丢弃');
         discard.addEventListener('click', function () { self.clearBackup(); banner.remove(); });
         banner.appendChild(restore);
         banner.appendChild(discard);

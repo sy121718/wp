@@ -257,7 +257,11 @@ func (s *Service) SaveDraft(ctx context.Context, req *pagedto.SaveDraftReq) (res
 
 	s.pruneRevisions(ctx, page.ProjectID, page.ID)
 	s.enqueueAutoL10n(ctx, page.ProjectID, page.ID)
-	return pageResp(page), nil
+	resp := pageResp(page)
+	if digest, derr := builder.DocumentDigest(doc); derr == nil {
+		resp.DocumentDigest = digest
+	}
+	return resp, nil
 }
 
 // enqueueAutoL10n 把主语言内容变更告知本地化预译（异步、受工程开关约束）。

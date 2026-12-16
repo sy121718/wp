@@ -58,7 +58,8 @@ function rebuildHistory(self: EditorInstance, j: Journal): void {
   // 旧逻辑由 undoStack 记录每一步「变更前文档」；Patch 栈在同一位置保存逆操作步。
   self.undoStack = [...j.history, ...entrySteps].slice(-100);
   self.redoStack = [];
-  (self as unknown as { _historyPending?: string | null })._historyPending = null;
+  (self as unknown as { _historyPending?: unknown; _historyCapture?: unknown })._historyPending = null;
+  (self as unknown as { _historyCapture?: unknown })._historyCapture = null;
 }
 function notify(self: EditorInstance): void {
   self.saveState = "dirty";

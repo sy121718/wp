@@ -3875,6 +3875,62 @@
       "remark": "canvas topbar action"
     },
     {
+      "key": "wbBackupConfirm",
+      "value": "The server has a newer version ({version}); restoring backup version {backup} will replace your current edits. Continue?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbBackupDiscard",
+      "value": "Discard",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbBackupFound",
+      "value": "Found an unsaved draft backup ({time})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbBackupRestore",
+      "value": "Restore backup",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbBackupStale",
+      "value": "Found an unsaved draft backup ({time}). The server has a newer version ({version}); restoring will roll back to the backup.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbBackupTitle",
+      "value": "Restore draft backup",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbBadResp",
+      "value": "The server returned an unrecognized response. Please try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbBlockPrefix",
       "value": "Edit block: ",
       "scope": "admin_ui",
@@ -4323,6 +4379,14 @@
       "remark": "inspector select: default option"
     },
     {
+      "key": "wbDelNote",
+      "value": "Reorder structured containers by dragging in sort mode.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbDiagCount",
       "value": "{count} issues found",
       "scope": "admin_ui",
@@ -4547,6 +4611,14 @@
       "remark": "promote panel entity option"
     },
     {
+      "key": "wbExpandTree",
+      "value": "Expand structure tree",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbFlowNoStock",
       "value": "Out of stock",
       "scope": "admin_ui",
@@ -4577,6 +4649,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "settings panel: focus keyword label"
+    },
+    {
+      "key": "wbFoldTree",
+      "value": "Collapse structure tree",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbGeomReject",
+      "value": "Content will overflow the canvas. Reduce the size or adjust the position.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbHistoryEmpty",
@@ -4987,6 +5075,62 @@
       "remark": "workbench rail/bottom: page settings"
     },
     {
+      "key": "wbNeedTwo",
+      "value": "Select at least two visible components with the same parent.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNestLimit",
+      "value": "Nesting limit exceeded; drop canceled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOrphanDone",
+      "value": "Fixed {count} orphan node(s).",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOrphanFix",
+      "value": "Fix all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOrphanNoFix",
+      "value": "Could not add default entries automatically. Adjust them in the inspector.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOrphanPart",
+      "value": "Fixed {done} node(s); {skipped} need manual attention.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOrphanTip",
+      "value": "Orphan nodes (children do not match the content array; saving will lose them): ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbOutHiddenHint",
       "value": "Hidden while editing",
       "scope": "admin_ui",
@@ -5065,6 +5209,54 @@
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "wbPanDiag",
+      "value": "Checks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPanEdit",
+      "value": "Element",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPanGlobal",
+      "value": "Global settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPanHistory",
+      "value": "Revision history",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPanLib",
+      "value": "Components",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPanSettings",
+      "value": "Page settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbPrevIncomp",
@@ -5315,6 +5507,38 @@
       "remark": "promote panel role option"
     },
     {
+      "key": "wbSaveFail",
+      "value": "Action failed. Please try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSaveNet",
+      "value": "Network error. Please retry; your changes are kept locally.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSavedVer",
+      "value": "Saved · version {version}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSaving",
+      "value": "Saving in progress. Your latest change is queued and will be saved automatically.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbSchemaArticle",
       "value": "Article",
       "scope": "admin_ui",
@@ -5441,6 +5665,102 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "settings panel: OG image label"
+    },
+    {
+      "key": "wbSlotCannot",
+      "value": "This slot is not editable.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSlotEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSlotEmpty",
+      "value": "This content could not be expanded (the reference may be invalid); the slot is empty on the page.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSlotFrom",
+      "value": " comes from the site structure and is only referenced by this page: it is not part of this page document and cannot be deleted, moved or edited here.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSlotLeft",
+      "value": "Current content: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSlotToggle",
+      "value": "Switch / hide on this page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbSlotUnbound",
+      "value": "This page has not bound this slot yet. Choose it per page in Page settings or configure it in Theme settings.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbStBusy",
+      "value": "Working…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbStDirty",
+      "value": "Unsaved changes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbStError",
+      "value": "Action failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbStReady",
+      "value": "Ready",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbStSaved",
+      "value": "Saved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbStateDefault",
