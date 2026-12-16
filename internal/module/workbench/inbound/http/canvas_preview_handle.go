@@ -14,6 +14,7 @@ import (
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
+	"go_wp/internal/templates"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
@@ -263,7 +264,7 @@ func (h *Handle) workbenchInstance(c *web.Ctx, instanceID, projectID string) {
 		Schemas:    utils.JsonSafe(string(schemasJSON)),
 		PreviewQS: "instance=" + inst.ID + "&entityType=" + inst.EntityType +
 			"&entityId=" + inst.EntityID + "&editor=1&projectId=" + inst.ProjectID,
-		JSVer:       workbenchservice.StaticJSVersion(),
+		JSVer:       templates.StaticJSVersion(),
 		EditorEntry: workbenchservice.EditorEntryURL(!mw.DevMode()),
 		PreviewURL: "/workbench/template/preview?" + "instance=" + inst.ID + "&entityType=" + inst.EntityType +
 			"&entityId=" + inst.EntityID + "&editor=1&projectId=" + inst.ProjectID,

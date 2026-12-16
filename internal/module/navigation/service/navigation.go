@@ -13,7 +13,7 @@ import (
 	"go_wp/internal/module/navigation/dto"
 	"go_wp/internal/module/navigation/enums"
 	"go_wp/internal/module/navigation/model"
-	"go_wp/internal/templates"
+	navigationrender "go_wp/internal/module/navigation/render"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/web/bulkids"
 )
@@ -622,7 +622,7 @@ func (s *Service) Render(ctx context.Context, projectID, kind string) (htmlStr s
 	for _, n := range nodes {
 		rootViews = append(rootViews, toNavNodeView(n))
 	}
-	return templates.RenderFragment("navigation", navigationdto.NavigationFragmentView{Roots: rootViews})
+	return navigationrender.Navigation(navigationdto.NavigationFragmentView{Roots: rootViews})
 }
 
 func buildTree(rows []*navigationmodel.NavigationEntity) []*navigationdto.NavigationNode {

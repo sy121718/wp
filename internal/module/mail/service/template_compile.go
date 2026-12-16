@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	maildto "go_wp/internal/module/mail/dto"
-	"go_wp/internal/templates"
+	mailrender "go_wp/internal/module/mail/render"
 )
 
 type TemplateTree struct {
@@ -97,7 +97,7 @@ func CompileTemplate(tree TemplateTree) (html, text string, err error) {
 	if err := writeNode(&body, tree.Root, 0); err != nil {
 		return "", "", err
 	}
-	html, rerr := templates.RenderFragment("mail_template_document", maildto.TemplateDocumentView{Body: body.String()})
+	html, rerr := mailrender.TemplateDocument(maildto.TemplateDocumentView{Body: body.String()})
 	if rerr != nil {
 		return "", "", &TemplateCompileError{Reason: "渲染文档骨架失败: " + rerr.Error()}
 	}
@@ -175,7 +175,7 @@ func writeNode(b *strings.Builder, n TemplateNode, depth int) error {
 
 			classAttr = "tpl-col"
 		}
-		html, rerr := templates.RenderFragment("mail_template_block", maildto.TemplateBlockView{
+		html, rerr := mailrender.TemplateBlock(maildto.TemplateBlockView{
 			ClassAttr: classAttr, Style: containerStyle(n), Inner: inner,
 		})
 		if rerr != nil {
@@ -227,7 +227,7 @@ func renderInner(n TemplateNode, depth int) (string, error) {
 	default:
 		return "", &TemplateCompileError{NodeKey: n.Key, Reason: "未知块类型: " + n.Type}
 	}
-	html, err := templates.RenderFragment("mail_template_node_inner", data)
+	html, err := mailrender.TemplateNodeInner(data)
 	if err != nil {
 		return "", &TemplateCompileError{NodeKey: n.Key, Reason: "渲染内层失败: " + err.Error()}
 	}

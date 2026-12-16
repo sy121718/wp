@@ -6,6 +6,7 @@ import (
 
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
+	workbenchrender "go_wp/internal/module/workbench/render"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
@@ -20,11 +21,7 @@ func (h *Handle) NodePreview(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, workbenchErrScene, facing.New(workbenchenums.ErrPreviewParamsIncomplete))
 		return
 	}
-	if h.svc == nil {
-		pageview.FailStatus(c, http.StatusServiceUnavailable, workbenchErrScene, facing.New(response.InternalKey))
-		return
-	}
-	html, css, cerr := h.svc.CompileNodePreview(c.Request().Context(), req.Node,
+	html, css, cerr := workbenchrender.CompileNodePreview(c.Request().Context(), req.Node,
 		strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.CurrentPath), strings.TrimSpace(req.Lang))
 	if cerr != nil {
 		pageview.FailStatus(c, http.StatusUnprocessableEntity, workbenchErrScene, workbenchShortError(workbenchenums.ErrPreviewDocumentInvalid))

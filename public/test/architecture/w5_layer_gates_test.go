@@ -7,18 +7,9 @@ import (
 	"testing"
 )
 
-// allowedTemplateImportServices 是 W5-02 门禁锁定的存量基线（只减不增）：
-// service 直接 import internal/templates 的 8 个模块，后续迁移经 pkg/view 窄端口收回。
-var allowedTemplateImportServices = map[string]bool{
-	"internal/module/mail/service/mail_tracking.go":              true,
-	"internal/module/mail/service/mail_send.go":                  true,
-	"internal/module/mail/service/template_compile.go":           true,
-	"internal/module/mail/service/mail_account.go":               true,
-	"internal/module/mail/service/mail_template_product_card.go": true,
-	"internal/module/media/service/media_export_text.go":         true,
-	"internal/module/navigation/service/navigation.go":           true,
-	"internal/module/workbench/service/workbench.go":             true,
-}
+// allowedTemplateImportServices 是存量放行基线：8 个 service 已全部迁出模板渲染到各模块 render 子包，
+// 现在为空；任何 service 再直接 import internal/templates 都会被门禁拦下。
+var allowedTemplateImportServices = map[string]bool{}
 
 func TestServiceMustNotNewlyImportTemplates(t *testing.T) {
 	root := repoRoot(t)

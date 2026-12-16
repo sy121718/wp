@@ -495,21 +495,15 @@ func (s *Service) RunAutomation(ctx context.Context, runID uint64) (err error) {
 				s.logNode(ctx, run.ID, node, mailmodel.NodeStatusOK, mailenums.EncodeRunText(mailenums.RunKeyTriggerEntered, nil))
 			}
 			current = node.outlet(outletNext)
-			if err = s.advance(ctx, run.ID, current); err != nil {
-				return err
-			}
-			if current == "" {
-				return s.completeRun(ctx, run.ID)
+			if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
+				return aerr
 			}
 
 		case NodeTypeDelay:
 			if done {
 				current = node.outlet(outletNext)
-				if err = s.advance(ctx, run.ID, current); err != nil {
-					return err
-				}
-				if current == "" {
-					return s.completeRun(ctx, run.ID)
+				if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
+					return aerr
 				}
 				continue
 			}
@@ -534,11 +528,8 @@ func (s *Service) RunAutomation(ctx context.Context, runID uint64) (err error) {
 		case NodeTypeEmail:
 			if done {
 				current = node.outlet(outletNext)
-				if err = s.advance(ctx, run.ID, current); err != nil {
-					return err
-				}
-				if current == "" {
-					return s.completeRun(ctx, run.ID)
+				if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
+					return aerr
 				}
 				continue
 			}
@@ -585,11 +576,8 @@ func (s *Service) RunAutomation(ctx context.Context, runID uint64) (err error) {
 			s.logNode(ctx, run.ID, node, mailmodel.NodeStatusOK, detail)
 			contact = refreshContact(ctx, s, contact)
 			current = node.outlet(outletNext)
-			if err = s.advance(ctx, run.ID, current); err != nil {
-				return err
-			}
-			if current == "" {
-				return s.completeRun(ctx, run.ID)
+			if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
+				return aerr
 			}
 
 		case NodeTypeFilter:
@@ -606,21 +594,15 @@ func (s *Service) RunAutomation(ctx context.Context, runID uint64) (err error) {
 			}
 			s.logNode(ctx, run.ID, node, mailmodel.NodeStatusOK, tag)
 			current = branch
-			if err = s.advance(ctx, run.ID, current); err != nil {
-				return err
-			}
-			if current == "" {
-				return s.completeRun(ctx, run.ID)
+			if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
+				return aerr
 			}
 
 		case NodeTypeTag:
 			if done {
 				current = node.outlet(outletNext)
-				if err = s.advance(ctx, run.ID, current); err != nil {
-					return err
-				}
-				if current == "" {
-					return s.completeRun(ctx, run.ID)
+				if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
+					return aerr
 				}
 				continue
 			}
@@ -635,11 +617,8 @@ func (s *Service) RunAutomation(ctx context.Context, runID uint64) (err error) {
 				}))
 			contact = refreshContact(ctx, s, contact)
 			current = node.outlet(outletNext)
-			if err = s.advance(ctx, run.ID, current); err != nil {
-				return err
-			}
-			if current == "" {
-				return s.completeRun(ctx, run.ID)
+			if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
+				return aerr
 			}
 
 		case NodeTypeListStatusBranch:
@@ -678,11 +657,8 @@ func (s *Service) RunAutomation(ctx context.Context, runID uint64) (err error) {
 		case NodeTypeWebhook:
 			if done {
 				current = node.outlet(outletNext)
-				if err = s.advance(ctx, run.ID, current); err != nil {
-					return err
-				}
-				if current == "" {
-					return s.completeRun(ctx, run.ID)
+				if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
+					return aerr
 				}
 				continue
 			}
@@ -700,11 +676,8 @@ func (s *Service) RunAutomation(ctx context.Context, runID uint64) (err error) {
 			}
 			s.logNode(ctx, run.ID, node, logStatus, detail)
 			current = node.outlet(outletNext)
-			if err = s.advance(ctx, run.ID, current); err != nil {
-				return err
-			}
-			if current == "" {
-				return s.completeRun(ctx, run.ID)
+			if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
+				return aerr
 			}
 
 		case NodeTypeEnd:
@@ -725,6 +698,17 @@ func (s *Service) advance(ctx context.Context, runID uint64, next string) error 
 		"status":       mailmodel.RunStatusRunning,
 		"update_time":  time.Now(),
 	})
+}
+
+// advanceOrComplete 推进当前节点：全部汇合路口都复用这一小段收尾语义。
+func (s *Service) advanceOrComplete(ctx context.Context, runID uint64, current string) (bool, error) {
+	if err := s.advance(ctx, runID, current); err != nil {
+		return false, err
+	}
+	if current == "" {
+		return true, s.completeRun(ctx, runID)
+	}
+	return false, nil
 }
 
 func (s *Service) completeRun(ctx context.Context, runID uint64) error {

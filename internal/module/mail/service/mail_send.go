@@ -12,7 +12,7 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
-	"go_wp/internal/templates"
+	mailrender "go_wp/internal/module/mail/render"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/mailer"
@@ -85,7 +85,7 @@ func (s *Service) PrepareOutbound(in OutboundInput, logID uint64) (OutboundInput
 	if err != nil {
 		return in, err
 	}
-	block, err := templates.RenderFragmentForLang("mail_template_unsubscribe", in.Locale, maildto.TemplateUnsubscribeView{
+	block, err := mailrender.Unsubscribe(in.Locale, maildto.TemplateUnsubscribeView{
 		UnsubscribeURL: unsubURL,
 		PreferenceURL:  prefURL,
 	})

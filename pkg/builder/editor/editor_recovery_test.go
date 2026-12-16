@@ -39,7 +39,7 @@ func TestEditorRecoveryNode(t *testing.T) {
 	runEditorRecoveryNode(t, time.Minute, "geometry-journal.test.cjs", "geometry-inspector.test.cjs", "history-undo.test.cjs")
 }
 
-// W1-06：几何字段收窄与导航面板副本编辑。文本属性不再触发隐藏 iframe 测量，
+// 几何字段收窄与导航面板副本编辑。文本属性不再触发隐藏 iframe 测量，
 // navPanel 改副本后提交必须标 dirty 并进入撤销栈。
 func TestGeometryFieldAndNavPanelNode(t *testing.T) {
 	runEditorRecoveryNode(t, time.Minute, "geometry-field.test.cjs", "nav-panel.test.cjs")

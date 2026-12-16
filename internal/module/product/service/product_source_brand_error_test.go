@@ -7,7 +7,7 @@ import (
 )
 
 func TestLocalizeRelatedDoesNotSwallowBrandErrors(t *testing.T) {
-	src := readServiceSource(t, "product_source.go")
+	src := readServiceSource(t, "product_entity_source.go")
 
 	if strings.Contains(src, "if row, berr := s.m.GetBrand(ctx, *e.BrandID, e.ProjectID); berr == nil {") {
 		t.Fatal("localizeRelated 仍在吞掉品牌查询的全部错误 —— " +

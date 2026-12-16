@@ -96,7 +96,7 @@ func TestCSSClassesDefinedButUnused(t *testing.T) {
 	}
 
 	if len(facts.goClasses) < 5 {
-		t.Fatalf("Go 侧只扫到 %d 个 class 字面量（预期 ≥5，W3-01 已把组件 HTML 迁回模板）：扫描口径或路径可能已失效", len(facts.goClasses))
+		t.Fatalf("Go 侧只扫到 %d 个 class 字面量：扫描口径或路径可能已失效", len(facts.goClasses))
 	}
 	var goUndefined []string
 	for cls := range facts.goClasses {

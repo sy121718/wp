@@ -1,55 +1,21 @@
 package mediaservice
 
-import (
-	"strings"
+import mediarender "go_wp/internal/module/media/render"
 
-	mediaenums "go_wp/internal/module/media/enums"
-	mediamodel "go_wp/internal/module/media/model"
-	"go_wp/internal/templates"
-	"go_wp/pkg/i18n"
-)
+// mediaReadmeFacts 保留为包内别名，供测试构造事实。
+type mediaReadmeFacts = mediarender.ReadmeFacts
 
-// mediaReadmeFacts 是 ZIP 说明文件的渲染输入。
-type mediaReadmeFacts struct {
-	Kind, Dir, VariantType, StatusKey, StatusFallback, Name string
-}
-
-func variantStatusFact(status string) (key, fallback string) {
-	switch status {
-	case mediamodel.VariantStatusPending:
-		return "medVarPending", "排队中（pending）"
-	case mediamodel.VariantStatusProcessing:
-		return "medVarProc", "生成中（processing）"
-	case mediamodel.VariantStatusFailed:
-		return "medVarFailed", "生成失败（failed）"
-	default:
-		return mediaenums.VariantStatusMissing, "无变体记录（missing）"
-	}
-}
-
-func renderMediaReadme(lang string, facts mediaReadmeFacts) (string, error) {
-	if strings.TrimSpace(lang) == "" {
-		lang = i18n.GetDefaultLang()
-	}
-	return templates.RenderFragmentForLang("media_export_readme", lang, facts)
-}
-
-// buildVariantReadme 生成不可用变体目录中的 README.txt。
 func buildVariantReadme(dirName, status, lang string) (string, error) {
-	key, fallback := variantStatusFact(status)
-	return renderMediaReadme(lang, mediaReadmeFacts{
-		Kind: "variant", Dir: dirName, VariantType: zipDirVariantType(dirName),
-		StatusKey: key, StatusFallback: fallback,
-	})
+	return mediarender.VariantReadme(dirName, status, lang)
 }
 
 func originalReadmeText(kind, lang string) (string, error) {
-	return renderMediaReadme(lang, mediaReadmeFacts{Kind: kind})
+	return mediarender.OriginalReadme(kind, lang)
 }
 
 // PackageReadFailedText 渲染 ZIP 中无法读取的文件的替代说明。
 func PackageReadFailedText(name, lang string) (string, error) {
-	return renderMediaReadme(lang, mediaReadmeFacts{Kind: "readFailed", Name: name})
+	return mediarender.PackageReadFailedText(name, lang)
 }
 
 const (

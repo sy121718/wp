@@ -17,7 +17,6 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
-	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/editor"
@@ -94,12 +93,6 @@ func TemplatePreviewQuery(templateID, entityType, entityID, projectID string) st
 
 func (s *Service) BlockByID(ctx context.Context, blockID string) (*blockdto.BlockResp, error) {
 	return s.blocks.Detail(ctx, &blockdto.DetailReq{ID: blockID})
-}
-
-// StaticJSVersion 返回最终复合资产（公共 UI + 编辑器工具 + 应用宿主适配）的内容哈希，
-// 由 templates 读取实际 embed 复合 FS，不写死私有磁盘目录。
-func StaticJSVersion() string {
-	return templates.StaticJSVersion()
 }
 
 // EditorEntryURL 返回工作台应加载的编辑器入口。
@@ -367,15 +360,4 @@ func NavigationKindLabel(kind string, tr Translate) string {
 		return tr(workbenchenums.InspectorNavKindFooterMobile)
 	}
 	return kind
-}
-
-// CompileNodePreview 编译单个目标节点片段（HTML + 该节点增量样式），供画布局部替换。
-func (s *Service) CompileNodePreview(ctx context.Context, nodeJSON []byte, projectID, currentPath, lang string) (html, css string, err error) {
-	set, err := templates.NewEmbeddedComponentSet()
-	if err != nil {
-		return "", "", err
-	}
-	return builder.CompileNodeFragment(nodeJSON,
-		builder.WithComponentSet(set), builder.WithProjectID(projectID),
-		builder.WithCurrentPath(currentPath), builder.WithLanguage(lang))
 }

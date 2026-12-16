@@ -17,7 +17,7 @@ func TestCatalogCoversGrowthTables(t *testing.T) {
 	}
 	for _, table := range want {
 		if _, ok := DeclarationOf(table); !ok {
-			t.Errorf("生命周期目录缺少 %s 的声明（审计 IDX-019）", table)
+			t.Errorf("生命周期目录缺少 %s 的声明", table)
 		}
 	}
 	if len(Declarations()) < len(want) {

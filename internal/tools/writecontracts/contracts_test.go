@@ -1,4 +1,4 @@
-package main
+package writecontracts
 
 import (
 	"os"
@@ -171,7 +171,7 @@ func TestMissingDTOCannotProduceAnEmptyVerifiedContract(t *testing.T) {
 }
 
 func TestProductionI18nContractUsesNativeFormPost(t *testing.T) {
-	t.Chdir("../..")
+	t.Chdir("../../..")
 	index, err := scanSources("internal", "go_wp/internal")
 	if err != nil {
 		t.Fatal(err)

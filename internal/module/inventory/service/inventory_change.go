@@ -708,23 +708,8 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 			}
 		}
 
-		// 成本回写：默认显式覆盖（最近一次写入为准，这是「显式改价」的语义）；
-		// 采购收货这类调用方要求加权时，按移动加权平均合并，避免高价进货把旧库存成本冲掉。
-		for _, k := range keys {
-			cost, ok := costs[k]
-			if !ok {
-				continue
-			}
-			prev := locked[k]
-			final := cost
-			if weighted {
-				inQty := inboundQuantityOf(items, k)
-				final = movingAverageUnitCost(qtyBeforeOf(prev, items, k), prev.CostPrice, inQty, cost)
-			}
-			if err := s.m.UpdateStockCostTx(ctx, tx, prev.ID, final, now); err != nil {
-				return err
-			}
-			prev.CostPrice = &final
+		if err := s.writeStockCostsTx(ctx, tx, items, keys, locked, costs, weighted, now); err != nil {
+			return err
 		}
 		return s.m.CreateMovementsTx(ctx, tx, out.movements)
 	}()
@@ -732,6 +717,29 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 		return nil, err
 	}
 	return out, nil
+}
+
+// writeStockCostsTx 回写库存成本：默认显式覆盖；加权调用按移动加权平均合并，避免高价进货冲掉旧成本。
+func (s *Service) writeStockCostsTx(ctx context.Context, tx *gorm.DB, items []changeItem,
+	keys []stockKey, locked map[stockKey]*inventorymodel.StockEntity,
+	costs map[stockKey]float64, weighted bool, now time.Time) error {
+	for _, k := range keys {
+		cost, ok := costs[k]
+		if !ok {
+			continue
+		}
+		prev := locked[k]
+		final := cost
+		if weighted {
+			inQty := inboundQuantityOf(items, k)
+			final = movingAverageUnitCost(qtyBeforeOf(prev, items, k), prev.CostPrice, inQty, cost)
+		}
+		if err := s.m.UpdateStockCostTx(ctx, tx, prev.ID, final, now); err != nil {
+			return err
+		}
+		prev.CostPrice = &final
+	}
+	return nil
 }
 
 func (s *Service) finishChange(ctx context.Context, projectID, direction string, out *changeOutcome) *inventorydto.StockChangeResp {

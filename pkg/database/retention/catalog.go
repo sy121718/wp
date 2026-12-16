@@ -82,14 +82,14 @@ var declarations = []Declaration{
 		Retain:   RetainArtifactDays * 24 * time.Hour,
 		Executor: "page 每日任务（PurgeRetention → GarbageCollectArtifacts）",
 		Kind:     CleanupDelete,
-		Note:     "保护集合（页面指针 / 每语言激活 / 路由指向）内的产物一律不回收；同 hash 仍被其他行引用时只标 gc_pending 不删文件；同一趟里清掉孤儿内容对象（IDX-016）",
+		Note:     "保护集合（页面指针 / 每语言激活 / 路由指向）内的产物一律不回收；同 hash 仍被其他行引用时只标 gc_pending 不删文件；同一趟里清掉孤儿内容对象",
 	},
 	{
 		Table: "artifacts 磁盘目录", TimeColumn: "（随产物行）",
 		Retain:   RetainArtifactDays * 24 * time.Hour,
 		Executor: "page 每日任务（与产物行同一趟）",
 		Kind:     CleanupDelete,
-		Note:     "内容寻址目录 artifacts/<hash>/；删除失败只记日志，孤儿目录由反向对账（IDX-015）暴露",
+		Note:     "内容寻址目录 artifacts/<hash>/；删除失败只记日志，孤儿目录由反向对账暴露",
 	},
 	{
 
@@ -142,7 +142,7 @@ var declarations = []Declaration{
 		Retain:   0,
 		Executor: "（不清理）",
 		Kind:     CleanupNone,
-		Note:     "按天预聚合（DB-005 / IDX-010）：历史窗口的统计读数来源，删了报表就没了；体量可控（天数 × 路径数）",
+		Note:     "按天预聚合：历史窗口的统计读数来源，删了报表就没了；体量可控（天数 × 路径数）",
 	},
 }
 

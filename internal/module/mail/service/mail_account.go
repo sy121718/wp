@@ -16,7 +16,7 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
-	"go_wp/internal/templates"
+	mailrender "go_wp/internal/module/mail/render"
 )
 
 func (s *Service) CreateAccount(ctx context.Context, req *maildto.SaveAccountReq) (res *maildto.AccountItem, err error) {
@@ -256,17 +256,17 @@ func renderTestMail(message *mailer.Message, lang string) error {
 	if strings.TrimSpace(lang) == "" {
 		lang = i18n.GetDefaultLang()
 	}
-	type mailPart struct{ Part, Key string }
 	parts := []struct {
-		data mailPart
+		part string
+		key  string
 		dest *string
 	}{
-		{mailPart{"subject", mailenums.TestMailSubject}, &message.Subject},
-		{mailPart{"text", mailenums.TestMailText}, &message.Text},
-		{mailPart{"html", mailenums.TestMailHTMLKey}, &message.HTML},
+		{"subject", mailenums.TestMailSubject, &message.Subject},
+		{"text", mailenums.TestMailText, &message.Text},
+		{"html", mailenums.TestMailHTMLKey, &message.HTML},
 	}
 	for _, part := range parts {
-		content, err := templates.RenderFragmentForLang("mail_test_message", lang, part.data)
+		content, err := mailrender.TestMessage(lang, part.part, part.key)
 		if err != nil {
 			return err
 		}

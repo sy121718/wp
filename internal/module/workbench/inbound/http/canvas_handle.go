@@ -13,6 +13,7 @@ import (
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
+	"go_wp/internal/templates"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
@@ -94,7 +95,7 @@ func (h *Handle) Workbench(c *web.Ctx) {
 		Document:    utils.JsonSafe(string(documentJSON)),
 		Meta:        utils.JsonSafe(string(metaJSON)),
 		Schemas:     utils.JsonSafe(string(schemasJSON)),
-		JSVer:       workbenchservice.StaticJSVersion(),
+		JSVer:       templates.StaticJSVersion(),
 		EditorEntry: workbenchservice.EditorEntryURL(!mw.DevMode()),
 		PreviewURL:  "/workbench/preview?id=" + page.ID + "&editor=1&lang=" + url.QueryEscape(currentLang),
 	})
@@ -172,7 +173,7 @@ func (h *Handle) workbenchBlock(c *web.Ctx, blockID, returnURL string) {
 		Document:    utils.JsonSafe(string(documentJSON)),
 		Meta:        utils.JsonSafe(string(metaJSON)),
 		Schemas:     utils.JsonSafe(string(schemasJSON)),
-		JSVer:       workbenchservice.StaticJSVersion(),
+		JSVer:       templates.StaticJSVersion(),
 		EditorEntry: workbenchservice.EditorEntryURL(!mw.DevMode()),
 		PreviewURL:  "/workbench/block/preview?id=" + block.ID + "&editor=1&lang=" + url.QueryEscape(currentLang),
 	})
@@ -272,7 +273,7 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID, rawEntityType, rawEnt
 		Meta:                utils.JsonSafe(string(metaJSON)),
 		Schemas:             utils.JsonSafe(string(schemasJSON)),
 		PreviewQS:           previewQS,
-		JSVer:               workbenchservice.StaticJSVersion(),
+		JSVer:               templates.StaticJSVersion(),
 		EditorEntry:         workbenchservice.EditorEntryURL(!mw.DevMode()),
 		PreviewURL:          "/workbench/template/preview?" + previewQS,
 	})
