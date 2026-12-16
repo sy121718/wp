@@ -19,7 +19,7 @@
     </header>
 
     {{if len(.Projects) > 1}}
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/discounts" data-auto-filter>
         <div class="filter-field">
             <label for="disc-project">{{ t("discProject", "站点工程") }}</label>
@@ -30,10 +30,10 @@
             </select>
         </div>
     </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
     {{end}}
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{if selectedProject}}
         <button type="button" class="btn btn-sm btn-primary"
                 data-drawer-open data-drawer-size="wide"
@@ -109,6 +109,6 @@
             </tbody>
         </table>
     </div>
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 {{end}}

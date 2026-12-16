@@ -19,15 +19,15 @@
 
 <div class="stack">
     <div class="stack">
-        {{yield listFilterOpen()}}
+        <x-list-filter>
         <form method="get" action="/admin/product-brands" class="filter-fields" data-auto-filter>
             <input type="hidden" name="project" value="{{selectedProject}}">
             {{yield searchField(id="brands-filter-keyword", name="keyword", value=fKeyword, placeholder=t("brandFltKw", "品牌名 / URL 段"), label=t("uiFieldKw", "关键词"))}}
             {{yield filterReset(href=baseHref, active=(fKeyword != ""))}}
         </form>
-        {{yield listFilterClose()}}
+        </x-list-filter>
 
-        {{yield listCardOpen()}}
+        <x-list-card>
             {{if len(.Scope.Projects) > 1}}
             <form class="page-context form-inline" method="get" action="/admin/product-brands">
                 <label class="sr-only" for="brands-project">{{ t("uiFieldProj", "站点工程") }}</label>
@@ -123,7 +123,7 @@
             </form>
 
             {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
-        {{yield listCardClose()}}
+        </x-list-card>
 
         <div data-write-host>
         {{range _, b := .Result.Items}}

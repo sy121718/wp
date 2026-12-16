@@ -20,7 +20,7 @@
         <p class="page-sub">{{t("uiLoadFailTitle", "这一页的数据没能读出来")}}</p>
     </section>
     {{else}}
-    {{yield listFilterOpen()}}
+    <x-list-filter>
             <form method="get" action="/admin/inventory/transfers" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 {{yield multiFilterOpen(id="tr-status", label=t("invTrColStatus", "状态"), placeholder=t("invFilterAll", "（全部）"))}}
@@ -35,9 +35,9 @@
                 {{hasFilter := (isset(.FilterStatuses) && len(.FilterStatuses) > 0) || .Keyword != ""}}
                 {{yield filterReset(href=route("admin.inventory.transfers", "project", selectedProject), active=hasFilter)}}
             </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-size="wide"
                         hx-get="/admin/inventory/transfers/new?project={{selectedProject}}"
@@ -147,7 +147,7 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
     {{end}}
 </div>
 {{end}}

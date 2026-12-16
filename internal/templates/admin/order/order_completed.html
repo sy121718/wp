@@ -7,9 +7,9 @@
 {{p := .SelectedProject}}
 {{cur := currencyPrefix(.Settlement.Currency)}}
 <div class="stack">
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     {{include "components/order_settlement_filter.html" map("path", "/admin/orders/completed", "project", p, "projects", .Projects, "s", .Settlement)}}
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
     {* 三块按用途切 Tab：周期趋势 / 商品销量 / 订单明细 —— 原来纵向平铺读到最后要翻三次屏。 *}
     {{yield tabsOpen()}}
@@ -28,7 +28,7 @@
 
     {{yield tabPanelOpen(panel="ow-products")}}
     <div class="stack">
-        {{yield listCardOpen(title=t("owSold", "卖了什么货"))}}
+        <x-list-card :title='t("owSold", "卖了什么货")'>
         <a href="{{ route("admin.order.productsOverview", "project", p) }}" class="btn btn-sm">{{t("owProductStats", "商品概览")}}</a>
         {{yield listCardTools()}}
         {{yield listCardHeadClose()}}
@@ -37,13 +37,13 @@
             <tbody>{{range _, item := .Products}}<tr><th scope="row">{{item.ProductName}}</th><td data-label="{{t("owUnits", "件数")}}">{{item.Units}}</td><td data-label="{{t("owSales", "销售额")}}">{{money(item.Sales, cur)}}</td></tr>
             {{else}}<tr><td colspan="3">{{emptyState(t("owNoProducts", "没有符合条件的商品"))}}</td></tr>{{end}}</tbody>
         </table></div>
-        {{yield listCardClose()}}
+        </x-list-card>
     </div>
     {{yield tabPanelClose()}}
 
     {{yield tabPanelOpen(panel="ow-orders")}}
     <div class="stack">
-        {{yield listCardOpen(title=t("owCompleted", "已完结订单"))}}
+        <x-list-card :title='t("owCompleted", "已完结订单")'>
         {{yield listCardTools()}}
         {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0"><table class="data-table data-table-wide">
@@ -58,7 +58,7 @@
             {{else}}<tr><td colspan="10">{{emptyState(t("owNoOrders", "没有符合条件的订单"))}}</td></tr>{{end}}</tbody>
         </table></div>
         {{pagerBar(.Pagination, "/admin/orders/completed")}}
-        {{yield listCardClose()}}
+        </x-list-card>
     </div>
     {{yield tabPanelClose()}}
     {{yield tabsClose()}}

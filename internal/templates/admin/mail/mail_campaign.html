@@ -54,7 +54,7 @@
     </div>
   </section>
 
-  {{yield listCardOpen(title=t("mlCampLinksHead", "链接点击排行"))}}
+  <x-list-card :title='t("mlCampLinksHead", "链接点击排行")'>
     {{yield listCardTools()}}
   {{yield listCardHeadClose()}}
     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlCampLinksHead", "链接点击排行") }}">
@@ -83,9 +83,9 @@
       </tbody>
       </table>
     </div>
-  {{yield listCardClose()}}
+  </x-list-card>
 
-  {{yield listCardOpen(title=sprintf("%s%s%s%s", t("mlCampRcptsHead", "收件人明细"), t("mlRcptNumLead", "（共 "), r.Total, t("mlRcptNumTail", " 条）")))}}
+  <x-list-card :title='sprintf("%s%s%s%s", t("mlCampRcptsHead", "收件人明细"), t("mlRcptNumLead", "（共 "), r.Total, t("mlRcptNumTail", " 条）"))'>
     {{yield listCardTools()}}
   {{yield listCardHeadClose()}}
     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlCampRcptsHead", "收件人明细") }}">
@@ -124,6 +124,6 @@
        超过 50 条之后第 2 页永远打不开（比「无分页」更差：页面看起来像有分页）。
        改用既有分页组件（handler 注入顶层事实键 "Pagination"，片段自己渲染信息行与链接）。 *}
     {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-  {{yield listCardClose()}}
+  </x-list-card>
 </div>
 {{end}}

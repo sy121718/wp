@@ -23,7 +23,7 @@
     {{if .LoadErr != ""}}<p class="badge badge-warning" role="alert">{{.LoadErr}}</p>{{end}}
 
     {* ===== 列表 ===== *}
-    {{yield listCardOpen()}}
+    <x-list-card>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.membership.assignments", "project", selectedProject) }}">{{ t("mbrAssignLink", "会员归属") }}</a>
         {{if isset(.Buttons["membership.tier_create"])}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
@@ -101,7 +101,7 @@
         {{end}}
         <div id="tier-del-result" data-write-result></div>
         {{end}}
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 
 {{end}}

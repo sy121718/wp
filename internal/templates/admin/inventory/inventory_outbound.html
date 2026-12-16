@@ -11,7 +11,7 @@
 {{filterKeyword := .Keyword}}
 {{filterWh := .WarehouseID}}
 <div class="stack">
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/inventory/outbound" data-auto-filter>
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         {{yield searchField(id="od-kw", name="keyword", value=filterKeyword, placeholder=t("odFilterKw", "单号 / 订单引用 / 收件人"), label=t("odFilterKw", "单号 / 订单引用 / 收件人"))}}
@@ -32,9 +32,9 @@
         </div>
         {{yield filterReset(href=queryURL("/admin/inventory/outbound", "projectId", selectedProject), active=(filterKeyword != "" || filterStatus != "" || filterWh != ""))}}
     </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
     {{yield listCardTools()}}
     {{if len(.List) == 0}}
     {{include "../partials/empty_state.html" map("title", t("odOutEmpty", "没有待出库单。"))}}
@@ -79,7 +79,7 @@
             </tbody>
         </table>
     </div>
-    {{yield listCardClose()}}
+    </x-list-card>
     {{end}}
     {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
 </div>

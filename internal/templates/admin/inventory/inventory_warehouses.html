@@ -17,7 +17,7 @@
     </section>
     {{else}}
 
-    {{yield listCardOpen()}}
+    <x-list-card>
                 {{if isset(.Buttons["inventory.warehouse_create"])}}
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-size="wide"
@@ -121,7 +121,7 @@
         </form>
         {{end}}
         {{end}}
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 {{end}}
 {{end}}

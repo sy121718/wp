@@ -34,7 +34,7 @@
     {{end}}
 
     {* ===== 状态计数 + 条件筛选（工具行） ===== *}
-    {{yield listFilterOpen()}}
+    <x-list-filter>
             {* 状态维度只有这一种入口：徽章本身就是筛选链接（信息与操作合一）。
                选中项用 ✓ 前缀 + is-active 做形态区分（不只靠颜色深浅），并对读屏标注 aria-current；
                计数为 0 的徽章照样可点（点进去看到空态是合理预期），不禁用。 *}
@@ -61,9 +61,9 @@
             {{if .FilterProductID != ""}}
             <p class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{.FilterProductID}}</code></p>
             {{end}}
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/returns">
             <label class="sr-only" for="returns-project">{{t("uiFieldProject", "站点工程")}}</label>
@@ -167,6 +167,6 @@
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 {{end}}

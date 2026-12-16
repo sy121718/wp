@@ -25,7 +25,7 @@
     {{if !.RecalcAvailable}}<p class="badge" role="status">{{ t("mbrAsnRecalcNA", "自动升级尚未启用：消费额数据源（订单侧的批量聚合）还没接入，日结不会运行；这里的归属只能手工维护。") }}</p>{{end}}
 
     {* ===== 筛选 ===== *}
-    {{yield listFilterOpen()}}
+    <x-list-filter>
         <form method="get" action="/admin/membership/assignments" class="filter-fields" data-auto-filter>
             <input type="hidden" name="project" value="{{selectedProject}}">
             {{yield multiFilterOpen(id="ma-f-tier", label=t("mbrAsnFieldTier", "等级"), placeholder=t("uiFilterOptAll", "全部"))}}
@@ -53,10 +53,10 @@
             {{hasFilter := (isset(.FilterTiers) && len(.FilterTiers) > 0) || .FilterSource != "" || .FilterUser > 0}}
             {{yield filterReset(href=route("admin.membership.assignments", "project", selectedProject), active=hasFilter)}}
         </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
     {* ===== 列表 ===== *}
-    {{yield listCardOpen()}}
+    <x-list-card>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.membership.index", "project", selectedProject) }}">{{ t("mbrLinkTiers", "等级与权益") }}</a>
         {{if isset(.Buttons["membership.assign_set"])}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-assign-set" data-drawer-title="{{ t("mbrAsnSetTitle", "手工指定等级") }}">＋ {{ t("mbrAsnSetTitle", "手工指定等级") }}</button>
@@ -127,7 +127,7 @@
         {* 分页条：handler 只交事实（.Pagination = pagination.Page）—— 单页 / 装载失败时
            HasPagination() 为假，片段自然不渲染；信息行与链接由 partial 用模板函数现算。 *}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 
 {{if isset(.Buttons["membership.assign_set"])}}

@@ -30,7 +30,7 @@
   <p class="badge badge-warning" role="alert">{{ t("mlErrPrefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}
 
-  {{yield listFilterOpen()}}
+  <x-list-filter>
     <form method="get" action="{{ route("admin.mail.templates") }}" class="filter-fields" data-auto-filter>
       {{yield searchField(id="tpl-kw", name="keyword", value=.Keyword, label=t("mlTplFilterKw", "关键词"), placeholder=t("mlTplKwPh", "标识 / 名称 / 主题"), ariaLabel=t("mlTplFilterKw", "关键词"))}}
       <div class="filter-field">
@@ -45,9 +45,9 @@
       {{hasFilter := .Keyword != "" || .Locale != ""}}
       {{yield filterReset(href=route("admin.mail.templates"), active=hasFilter)}}
     </form>
-  {{yield listFilterClose()}}
+  </x-list-filter>
 
-  {{yield listCardOpen()}}
+  <x-list-card>
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.index") }}">{{ t("mlAccHeading", "发信账号") }}</a>
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}">{{ t("mlCampsHeading", "群发活动") }}</a>
       {{if canSaveTemplate}}
@@ -111,7 +111,7 @@
     </form>
     {* 邮件模板表的分页条（每页 20 条；单页时不渲染）。 *}
     {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
-  {{yield listCardClose()}}
+  </x-list-card>
 
   {* 行内表单与抽屉模板放表格外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}
   {{range _, tp := .Templates}}

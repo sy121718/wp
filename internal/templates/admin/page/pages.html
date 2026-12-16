@@ -46,7 +46,7 @@
     {{end}}{{end}}{{end}}
 
         {{if len(.Projects) > 0}}
-        {{yield listFilterOpen()}}
+        <x-list-filter>
             <form class="filter-fields" method="get" action="/admin/pages" data-auto-filter>
                 {{if len(.Projects) > 1}}
                 <div class="filter-field">
@@ -89,10 +89,10 @@
                 {{hasFilter := filterKeyword != "" || (isset(.FilterStatuses) && len(.FilterStatuses) > 0) || selectedLang != ""}}
                 {{yield filterReset(href=route("admin.page.index", "project", selectedProject), active=hasFilter)}}
             </form>
-        {{yield listFilterClose()}}
+        </x-list-filter>
         {{end}}
 
-        {{yield listCardOpen()}}
+        <x-list-card>
             {{if len(.Projects) > 0}}
             {{if canCreatePage}}
             <button type="button" class="btn btn-sm btn-primary" data-drawer-open hx-get="/admin/pages/new-drawer?project={{selectedProject}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("pgCreateHeading", "新建页面")}}">＋ {{t("pgCreateHeading", "新建页面")}}</button>
@@ -190,7 +190,7 @@
         {{if isset(.Pagination)}}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
         {{end}}
-    {{yield listCardClose()}}
+    </x-list-card>
 
     {{range _, p := .Pages}}
     {{if canDelete}}

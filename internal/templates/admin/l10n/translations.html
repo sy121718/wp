@@ -15,7 +15,7 @@
 {{lang := .Lang}}
 {{hasSync := (isset(.Syncs) && len(.Syncs) > 0) || .Sync != ""}}
 <div class="stack">
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form method="get" action="/admin/translations" class="filter-fields" data-auto-filter>
         <select name="projectId" class="form-select" aria-label="{{ t("l10nLblProject", "工程") }}">
             {{range _, p := projects}}
@@ -45,7 +45,7 @@
         {{yield segmentedClose()}}
         {{yield filterReset(href=route("admin.l10n.translations", "projectId", pid, "type", etype, "lang", lang), active=(.Keyword != "" || hasSync || .Draft != ""))}}
     </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
     {{if .AIAvailable}}
     {* 实时进度：SSE 只更新进度条（帧体 percent），计数事实由 2 秒轮询补；
@@ -88,7 +88,7 @@
     </section>
     {{end}}
 
-    {{yield listCardOpen(title=t("l10nTitle", "多语言内容"))}}
+    <x-list-card :title='t("l10nTitle", "多语言内容")'>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0">
@@ -126,6 +126,6 @@
                 </tbody>
             </table>
         </div>
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 {{end}}

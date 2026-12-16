@@ -21,14 +21,14 @@
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
     {* 新建 / 编辑各自是独立页面：列表只保留读与行内删除，不在这里展开实体表单。 *}
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/roles" data-auto-filter>
         {{yield searchField(id="role-filter-keyword", name="keyword", value=fk, placeholder=t("rolePhKeyword", "关键词：编码 / 名称 / 备注"), ariaLabel=t("rolePhKeyword", "关键词：编码 / 名称 / 备注"))}}
         {{yield filterReset(href=route("admin.system.roles"), active=(fk != ""))}}
     </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{if isset(.Buttons["role.create"])}}<button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{ t("roleActCreate", "新建角色") }}"
                     hx-get="{{ route("admin.system.rolesNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     hx-sync="this:drop">＋ {{ t("roleActCreate", "新建角色") }}</button>{{end}}
@@ -96,7 +96,7 @@
         </div>
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
 
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, r := .Rows}}

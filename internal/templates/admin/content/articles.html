@@ -64,7 +64,7 @@
     {{end}}
 
     {* 关键词由服务端先筛选再分页；清除只移除筛选，保留每页条数与工程上下文。 *}
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/articles" data-auto-filter>
         <input type="hidden" name="limit" value="{{limit}}">
         {{if len(projects) > 1}}
@@ -107,9 +107,9 @@
         </div>
         {{yield filterReset(href=clearFilterURL, active=hasActiveFilter)}}
     </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {* 待重建影响面（02-L P1-10）：有 stale 时只留可点的徽章，清单在抽屉里。 *}
         {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
         <button type="button" class="badge badge-warning badge-btn"
@@ -225,7 +225,7 @@
            放进 .table-scroll 会跟着表格横向滚走，放进 <form> 会被批量勾选一起提交。 *}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
 
-    {{yield listCardClose()}}
+    </x-list-card>
 
     {{if !.Empty && canUpdate}}
     <form data-write id="articles-bulk-cat" class="hidden-form" method="post"

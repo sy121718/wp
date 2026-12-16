@@ -28,15 +28,15 @@
 
     <div class="stack">
     <div class="stack">
-            {{yield listFilterOpen()}}
+            <x-list-filter>
             <form method="get" action="/admin/product-tags" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 {{yield searchField(id="tags-filter-keyword", name="keyword", value=fKeyword, placeholder=t("tagFltKw", "标签名 / URL 段"), label=t("uiFieldKw", "关键词"))}}
                 {{yield filterReset(href=baseHref, active=(fKeyword != ""))}}
             </form>
-            {{yield listFilterClose()}}
+            </x-list-filter>
 
-            {{yield listCardOpen()}}
+            <x-list-card>
                 {{if len(.Scope.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/product-tags">
                     <label class="sr-only" for="tags-project">{{ t("tagProjAria", "站点工程") }}</label>
@@ -140,7 +140,7 @@
                 </form>
 
                 {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
-            {{yield listCardClose()}}
+            </x-list-card>
 
             {{include "components/product_tag_hits.html"}}
 

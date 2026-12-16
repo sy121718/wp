@@ -21,7 +21,7 @@
     <p class="badge badge-warning" role="alert">{{ t("srcLastError", "上一次操作未完成：") }}{{.Err}}</p>
     {{end}}
 
-    {{yield listFilterOpen()}}
+    <x-list-filter>
             <form method="get" action="/admin/inventory/sources" class="filter-fields form-inline" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
@@ -51,9 +51,9 @@
                 {{yield searchField(id="src-keyword", name="keyword", value=filterKeyword, placeholder=t("srcFltPhKeyword", "名称 / 编码"), label=t("srcFilterLblKw", "关键词"))}}
                 {{yield filterReset(href=route("admin.purchase.sources", "project", selectedProject), active=(filterType != "" || filterRelated != "" || filterStatus != "" || filterKeyword != ""))}}
             </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{if isset(.Buttons["inventory.source_create"])}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                 data-drawer-title="{{ t("srcNewTitle", "新建货源") }}"
@@ -170,7 +170,7 @@
         {{end}}
         {{end}}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
 
     {{if .HasSummary}}
     <details class="section-fold card">

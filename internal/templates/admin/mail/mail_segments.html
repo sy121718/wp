@@ -13,7 +13,7 @@
   {{end}}{{end}}
   {{canSegSave := isset(.Buttons["mail.segment_save"])}}
   {{canSegDelete := isset(.Buttons["mail.segment_delete"])}}
-  {{yield listCardOpen()}}
+  <x-list-card>
     {{if canSegSave}}
     <button type="button" class="btn btn-sm btn-primary" data-drawer-open
             data-drawer-title="{{ t("mailSegNew", "新建分群") }}"
@@ -81,6 +81,6 @@
     {{end}}
     <p class="form-hint" id="seg-write-result" data-write-status role="status" hidden></p>
     {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
-  {{yield listCardClose()}}
+  </x-list-card>
 </div>
 {{end}}

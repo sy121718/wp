@@ -50,7 +50,7 @@
     </div>
   </section>
 
-  {{yield listCardOpen(title=t("mlRunTimeHead", "节点时间线"))}}
+  <x-list-card :title='t("mlRunTimeHead", "节点时间线")'>
     {{yield listCardTools()}}
   {{yield listCardHeadClose()}}
     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlRunTimeHead", "节点时间线") }}">
@@ -89,6 +89,6 @@
       </tbody>
       </table>
     </div>
-  {{yield listCardClose()}}
+  </x-list-card>
 </div>
 {{end}}

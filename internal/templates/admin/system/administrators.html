@@ -15,15 +15,15 @@
 {{fe := ""}}{{if isset(.["FilterEmail"])}}{{fe = .["FilterEmail"]}}{{end}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/administrators" data-auto-filter>
         {{yield searchField(id="adm-filter-name", name="name", value=fn, placeholder=t("admPhName", "姓名"), ariaLabel=t("admPhName", "姓名"))}}
         {{yield searchField(id="adm-filter-email", name="email", value=fe, placeholder=t("admPhEmail", "邮箱"), ariaLabel=t("admPhEmail", "邮箱"))}}
         {{yield filterReset(href=route("admin.system.administrators"), active=(fn != "" || fe != ""))}}
     </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{if canCreate}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{ t("admActionCreate", "新建管理员") }}"
                 hx-get="{{ route("admin.system.administratorsNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
@@ -92,7 +92,7 @@
         </div>
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
 
     {{range _, a := .Rows}}
     {{if canDelete}}

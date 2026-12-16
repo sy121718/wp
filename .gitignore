@@ -170,6 +170,8 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/template/tree.js
 /internal/templates/static/js/track.js
 /internal/templates/static/js/track.js.gz
+/internal/templates/static/js/ui/admin-ui.bundle.min.js
+/internal/templates/static/js/ui/admin-ui.bundle.min.js.gz
 /internal/templates/static/js/ui/inventory_stock_import.js
 /internal/templates/static/js/ui/inventory_transfer.js
 /internal/templates/static/js/ui/product-edit.js

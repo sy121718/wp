@@ -5,7 +5,7 @@
 {{block topbarTitle()}}{{t("payTx", "支付流水")}}{{end}}
 {{block body()}}
 <div class="stack">
-{{yield listFilterOpen()}}
+<x-list-filter>
 <form method="get" action="/admin/payments/transactions" class="filter-fields" id="payment-filters" data-auto-filter>
     {{if len(.Projects) > 1}}
     <div class="filter-field">
@@ -30,9 +30,9 @@
     </div>
     {{yield filterReset(href=queryURL("/admin/payments/transactions", "project", .Query.ProjectID), active=(.Query.OrderNo != "" || .Query.Code != "" || .Query.Status != ""))}}
 </form>
-{{yield listFilterClose()}}
+</x-list-filter>
 
-{{yield listCardOpen(title=t("payTx", "支付流水"))}}
+<x-list-card :title='t("payTx", "支付流水")'>
 {{yield listCardTools()}}
 {{yield listCardHeadClose()}}
 <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("payTx", "支付流水")}}">
@@ -70,6 +70,6 @@
     </table>
 </div>
 {{pagerBar(.Pagination, queryURL("/admin/payments/transactions", "project", .Query.ProjectID, "order", .Query.OrderNo, "code", .Query.Code, "status", .Query.Status))}}
-{{yield listCardClose()}}
+</x-list-card>
 </div>
 {{end}}

@@ -32,7 +32,7 @@
     {{end}}
 
     {* ===== 筛选工具行 ===== *}
-    {{yield listFilterOpen()}}
+    <x-list-filter>
             {* 快捷筛选：点状态即筛（再点「全部」清掉）。计数不受下面的条件筛选影响。
                状态维度只有这一种入口：徽章本身就是筛选链接（信息与操作合一）。
                选中项用 ✓ 前缀 + is-active 做形态区分（不只靠颜色深浅），并对读屏标注 aria-current。 *}
@@ -85,9 +85,9 @@
             {{if .FilterProductID != ""}}
             <p class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{.FilterProductID}}</code></p>
             {{end}}
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="{{ safeURL((base)) }}">
             <label class="sr-only" for="orders-project">{{t("ordFieldProject", "站点工程")}}</label>
@@ -220,7 +220,7 @@
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
 
 </div>
 {{end}}

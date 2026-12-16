@@ -19,7 +19,7 @@
 {{block body()}}
 
 <div class="stack">
-    {{yield listCardOpen(title=t("aiTokSection", "访问令牌"))}}
+    <x-list-card :title='t("aiTokSection", "访问令牌")'>
         {{if !isset(.MineOnly) || !.MineOnly}}
         <button type="button" class="btn btn-sm" data-drawer-open="#tpl-mcp-endpoint"
                 data-drawer-title="{{t("mcpAccessSet", "接入设置")}}">{{t("mcpAccessSet", "接入设置")}}</button>
@@ -35,7 +35,7 @@
     {{include "components/mcp_tokens.html" map(
         "Tokens", .Tokens, "csrf_token", .["csrf_token"], "oob", false,
         "MineOnly", .MineOnly)}}
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 
 {{if !isset(.MineOnly) || !.MineOnly}}

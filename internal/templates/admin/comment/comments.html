@@ -28,7 +28,7 @@
     {{if .NoProject}}<p class="badge badge-warning" role="alert">{{ t("cmtNoProject", "还没有站点工程：评论按工程隔离，先建一个工程再看这一页。") }}</p>{{end}}
 
     {* ===== 筛选 ===== *}
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form method="get" action="/admin/comments" class="filter-fields" data-auto-filter>
         <input type="hidden" name="project" value="{{selectedProject}}">
         {{yield multiFilterOpen(id="cm-f-status", label=t("cmtFilterStatus", "状态"), placeholder=t("cmtFilterAll", "全部"))}}
@@ -59,10 +59,10 @@
         {{hasFilter := (isset(.HasFilter) && .HasFilter) || .FilterKeyword != "" || .FilterEntityID != "" || .FilterStatus != "" || .FilterEntity != ""}}
         {{yield filterReset(href=route("admin.comment.comments", "project", selectedProject), active=hasFilter)}}
     </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
     {* ===== 列表 ===== *}
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/comments">
             <label for="cm-project">{{ t("uiFieldProject", "站点工程") }}</label>
@@ -139,6 +139,6 @@
         </form>
         {* 分页条：单页 / 装载失败时 handler 不注入那两个键，片段自然不渲染。 *}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 {{end}}

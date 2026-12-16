@@ -12,7 +12,7 @@
     {{if .Err.Key != "" || .Err.Fallback != ""}}<p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>{{end}}
 
     {{if len(.Projects) > 1}}
-    {{yield listFilterOpen()}}
+    <x-list-filter>
         <form class="filter-fields" method="get" action="/admin/page-translation-misses" data-auto-filter>
             <div class="filter-field">
                 <label for="miss-project">{{t("pgMissFilterPrj", "站点工程")}}</label>
@@ -26,10 +26,10 @@
                 <button type="submit" class="btn btn-sm btn-primary">{{t("pgMissFltSubmit", "查询")}}</button>
             </div></noscript>
         </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
     {{end}}
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", projectID) }}">{{t("pgMissBack", "返回页面列表")}}</a>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -69,6 +69,6 @@
                 </tbody>
             </table>
         </div>
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 {{end}}

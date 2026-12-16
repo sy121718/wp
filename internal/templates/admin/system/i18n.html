@@ -31,7 +31,7 @@
 {{firstLang := ""}}
 {{if len(langs) > 0}}{{firstLang = langs[0]}}{{end}}
 <div class="stack">
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form method="get" action="/admin/i18n" class="filter-fields" data-auto-filter>
         {{yield searchField(id="i18n-keyword", name="keyword", value=.Keyword, placeholder=t("lngPhKeyword", "key 或内容关键词"), ariaLabel=t("lngPhKeyword", "key 或内容关键词"))}}
         {{yield multiFilterOpen(id="i18n-cat", label=t("lngLblCategory", "分类"), placeholder=t("lngOptAllCats", "全部分类"))}}
@@ -52,9 +52,9 @@
         <label class="form-check"><input type="checkbox" name="customized" value="1"{{if onlyCustomized}} checked{{end}}> {{ t("lngOnlyEdited", "仅看已改") }}</label>
         {{yield filterReset(href="/admin/i18n", active=hasFilter)}}
     </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{if canManage}}<a class="btn btn-sm btn-primary" href="/admin/i18n/new">{{ t("uiActionCreate", "新建") }}</a>{{end}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -141,7 +141,7 @@
         {{end}}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
         {{end}}
-    {{yield listCardClose()}}
+    </x-list-card>
 
 </div>
 {{end}}

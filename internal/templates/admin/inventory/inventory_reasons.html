@@ -21,7 +21,7 @@
     </section>
     {{else}}
 
-    {{yield listCardOpen()}}
+    <x-list-card>
                 {{if isset(.Buttons["inventory.reason_create"])}}
                 <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                         data-drawer-title="{{ t("invWhyCreate", "新建自定义原因") }}"
@@ -129,7 +129,7 @@
         </form>
         {{end}}
         {{end}}
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 {{end}}
 {{end}}

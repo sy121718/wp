@@ -26,7 +26,7 @@
     <p class="badge badge-warning" role="alert">{{ t("artsLastError", "上一次操作未完成：") }}{{ t(.Err.Key, .Err.Fallback) }}</p>
     {{end}}
 
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/article-categories" data-auto-filter>
         {{if len(projects) > 1}}
         <div class="filter-field">
@@ -43,9 +43,9 @@
         {{yield searchField(id="artcat-filter-keyword", name="keyword", value=keyword, placeholder=t("artCatColName", "分类名称"), label=t("uiFieldKw", "关键词"))}}
         {{yield filterReset(href=clearFilterURL, active=(keyword != ""))}}
     </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         <a class="btn btn-sm" href="{{ queryURL(route("admin.content.index"), "projectId", projectID) }}">{{ t("artBackToList", "← 返回列表") }}</a>
         {{if canCreate}}
         <button type="button" class="btn btn-sm btn-ghost"
@@ -124,7 +124,7 @@
         {{if canDelete}}
         </form>
         {{end}}
-    {{yield listCardClose()}}
+    </x-list-card>
 
     {{if !.Empty}}
     {{if canDelete}}

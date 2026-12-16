@@ -7,7 +7,7 @@
 {{p := .SelectedProject}}
 {{q := .Query}}
 <div class="stack">
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form id="as-filters" method="get" action="/admin/returns" class="filter-fields" data-auto-filter>
         {{if len(.Projects) > 1}}
         <div class="filter-field">
@@ -50,8 +50,8 @@
         <button form="as-filters" type="submit" name="status" value="requested" class="{{ classList("btn btn-sm", "btn-primary", q.Status == "requested") }}" aria-pressed="{{q.Status == "requested"}}">{{t("owAwaitReview", "待确认")}}</button>
         {{end}}
     </div>
-    {{yield listFilterClose()}}
-    {{yield listCardOpen()}}
+    </x-list-filter>
+    <x-list-card>
     {{if p}}<button type="button" class="btn btn-primary" data-drawer-open data-drawer-size="wide" hx-get="/admin/returns/new?project={{p}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("owCreateAs", "新建售后单")}}">{{t("owCreateAs", "新建售后单")}}</button>{{end}}
     {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -69,6 +69,6 @@
         {{else}}<tr><td colspan="7">{{emptyState(t("owNoAftersales", "没有符合条件的售后单"))}}</td></tr>{{end}}</tbody></table>
     </div>
     {{pagerBar(.Page, "/admin/returns")}}
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 {{end}}

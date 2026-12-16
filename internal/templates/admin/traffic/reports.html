@@ -75,7 +75,7 @@
         </div>
     </details>
 
-    {{yield listCardOpen(title=t("rptRecent", "最近运行"))}}
+    <x-list-card :title='t("rptRecent", "最近运行")'>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("rptRecent", "最近运行")}}">
@@ -120,7 +120,7 @@
                 </tbody>
             </table>
         </div>
-    {{yield listCardClose()}}
+    </x-list-card>
 
     <div id="report-run" class="stack" aria-live="polite">
         {{include "../partials/empty_state.html" map("title", t("rptNoReport", "还没有选择报告"))}}

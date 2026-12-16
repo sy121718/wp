@@ -70,7 +70,7 @@
     <p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
     {{end}}{{end}}
 
-    {{yield listCardOpen(title=t("themeHeading", "主题管理"))}}
+    <x-list-card :title='t("themeHeading", "主题管理")'>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("themeTableAria", "主题列表") }}">
@@ -121,7 +121,7 @@
                 </tbody>
             </table>
         </div>
-    {{yield listCardClose()}}
+    </x-list-card>
 
     {* 行内表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套在 <td> 里）。 *}
     {{range _, theme := .Themes}}

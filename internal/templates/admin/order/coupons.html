@@ -42,7 +42,7 @@
     {{end}}
 
     {{if selectedProject}}
-    {{yield listFilterOpen()}}
+    <x-list-filter>
             <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 <div class="filter-field">
@@ -63,10 +63,10 @@
                 {{yield searchField(id="coupons-filter-keyword", name="keyword", value=.FilterKeyword, placeholder=t("cpnPhKwShort", "券码 / 名称"), label=t("uiFieldKeyword", "关键词"))}}
                 {{yield filterReset(href=sprintf("%s?project=%s", (base), (selectedProject)), active=(.FilterStatus != "" || .FilterKeyword != ""))}}
             </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
     {{end}}
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="{{ safeURL((base)) }}">
             <label class="sr-only" for="coupons-project">{{t("uiFieldProject", "站点工程")}}</label>
@@ -202,7 +202,7 @@
             <input type="hidden" name="csrf_token" value="{{csrf}}">
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
 
     {* 行内写操作表单必须放在表格外：HTML 不允许 form 嵌套，
        按钮用 form="<id>" 关联到这里的隐藏表单（.hidden-form 见 theme.css）。

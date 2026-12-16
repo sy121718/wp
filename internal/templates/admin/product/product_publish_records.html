@@ -28,7 +28,7 @@
 {{fKeyword := .Query.Keyword}}
 {{fStatus := .Query.Status}}
 <div class="stack">
-    {{yield listFilterOpen()}}
+    <x-list-filter>
             <form method="get" action="/admin/products/publish-records" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 {{yield searchField(id="pub-keyword", name="keyword", value=fKeyword, placeholder=t("pKw", "商品名称"), label=t("uiFieldKw", "关键词"))}}
@@ -40,9 +40,9 @@
                 {{yield segmentedClose()}}
                 {{yield filterReset(href=route("admin.product.publishRecords", "project", selectedProject), active=(fKeyword != "" || fStatus != ""))}}
             </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{badge("mute", sprintf(t("pPubTotalNote", "共 %s 个商品"), total))}}
         {{if len(.Scope.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/products/publish-records">
@@ -154,7 +154,7 @@
         </div>
         {* 分页条基址带当前筛选（工程 / 关键词 / 状态）：翻页不丢条件。 *}
         {{include "../partials/pagination.html" catalogPaginationProps(.Records.Total, .Records.Page, .Records.Limit, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
 
 </div>
 {{end}}

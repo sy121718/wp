@@ -19,7 +19,7 @@
 {{canDelete := isset(.Buttons["menu.delete"])}}
 {{fKeyword := ""}}{{if isset(.FilterKeyword)}}{{fKeyword = .FilterKeyword}}{{end}}
 <div class="stack">
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/menus" data-auto-filter>
         {{yield searchField(id="menu-filter-keyword", name="keyword", value=fKeyword, placeholder=t("menuFilterHint", "筛选：标题 / 路径 / 备注 / 权限点…"), ariaLabel=t("menuFilterHint", "筛选：标题 / 路径 / 备注 / 权限点…"))}}
         {{yield filterReset(href=route("admin.system.menus"), active=(fKeyword != ""))}}
@@ -33,9 +33,9 @@
         </span>
         {{end}}
     </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {* 标题行右侧的「新建菜单」：与空态里那颗是同一份抽屉按钮。
            动作区在 listCardOpen 之后仍未闭合，所以按钮就写在这里；不再为插槽拼 HTML 字符串。 *}
         {{if isset(.Buttons["menu.create"])}}
@@ -127,7 +127,7 @@
         </div>
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
 
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, m := .Rows}}

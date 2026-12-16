@@ -18,7 +18,7 @@
     <p class="badge badge-warning" role="alert">{{ t("purLastError", "上一次操作未完成：") }}{{.Err}}</p>
     {{end}}
 
-    {{yield listFilterOpen()}}
+    <x-list-filter>
             <form method="get" action="{{ safeURL((base)) }}" class="filter-fields form-inline" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 {{yield multiFilterOpen(id="po-status", label=t("purColStatus", "单据状态"), placeholder=t("purOptionAll", "（全部）"))}}
@@ -36,9 +36,9 @@
                 {{yield searchField(id="po-keyword", name="keyword", value=filterKeyword, placeholder=t("purFltPhKeyword", "单号 / 备注"), label=t("purFilterLblKw", "关键词"))}}
                 {{yield filterReset(href=sprintf("%s?project=%s", (base), (selectedProject)), active=(isset(.FilterStatuses) && len(.FilterStatuses) > 0) || (isset(.FilterSources) && len(.FilterSources) > 0) || filterKeyword != "")}}
             </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{if isset(.Buttons["inventory.purchase_create"])}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.purchase.purchasesNew", "project", selectedProject) }}">＋ {{ t("purCreateTitle", "新建采购单") }}</a>
         {{end}}
@@ -139,6 +139,6 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 {{end}}

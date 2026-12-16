@@ -33,7 +33,7 @@
   <p class="badge badge-warning" role="alert">{{ t("mlMktErrPrefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}
 
-  {{yield listFilterOpen()}}
+  <x-list-filter>
     <form method="get" action="{{ safeURL(.BasePath) }}" class="filter-fields" data-auto-filter>
       {{kw := ""}}{{if isset(.Keyword)}}{{kw = .Keyword}}{{end}}
       {{yield searchField(id="camp-kw", name="keyword", value=kw, label=t("mlCampsKw", "关键词"), placeholder=t("mlCampsKwPh", "活动名称 / 邮件主题"), ariaLabel=t("mlCampsKw", "关键词"))}}
@@ -47,9 +47,9 @@
       {{hasFilter := kw != "" || (isset(.Statuses) && len(.Statuses) > 0)}}
       {{yield filterReset(href=.BasePath, active=hasFilter)}}
     </form>
-  {{yield listFilterClose()}}
+  </x-list-filter>
 
-  {{yield listCardOpen()}}
+  <x-list-card>
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.contacts") }}">{{ t("mlMktCtHeading", "联系人") }}</a>
       {{if canSaveCampaign}}
       <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.campaignsNew") }}">＋ {{ t("mlCampNewHead", "新建活动") }}</a>
@@ -125,7 +125,7 @@
     </form>
     {* 分页条：活动列表此前硬编码 Page:1（永远只看得到前 50 个活动）。 *}
     {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
-  {{yield listCardClose()}}
+  </x-list-card>
 
   {* 行内表单放列表外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}
   {{range _, cp := .Campaigns}}

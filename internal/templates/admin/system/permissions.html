@@ -20,15 +20,15 @@
 {{fc := ""}}{{if isset(.["FilterCode"])}}{{fc = .["FilterCode"]}}{{end}}
 {{fm := ""}}{{if isset(.["FilterModule"])}}{{fm = .["FilterModule"]}}{{end}}
 <div class="stack">
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/permissions" data-auto-filter>
         {{yield searchField(id="perm-filter-code", name="code", value=fc, placeholder=t("permPhCode", "权限编码"), ariaLabel=t("permPhCode", "权限编码"))}}
         {{yield searchField(id="perm-filter-module", name="module", value=fm, placeholder=t("permPhModule", "所属模块"), ariaLabel=t("permPhModule", "所属模块"))}}
         {{yield filterReset(href=route("admin.system.permissions"), active=(fc != "" || fm != ""))}}
     </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{if isset(.Buttons["permission.create"])}}<button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{ t("permActCreate", "新建权限点") }}"
                     hx-get="{{ route("admin.system.permissionsNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     hx-sync="this:drop">＋ {{ t("permActCreate", "新建权限点") }}</button>{{end}}
@@ -99,7 +99,7 @@
         </div>
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
 
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, p := .Rows}}

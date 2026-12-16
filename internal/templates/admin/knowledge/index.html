@@ -26,7 +26,7 @@
 
     {{if sel}}
     {{include "components/nav.html" map("active", "docs", "project", sel)}}
-    {{yield listCardOpen(title=t("kbDocuments", "文档库"))}}
+    <x-list-card :title='t("kbDocuments", "文档库")'>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kbDocuments", "文档库")}}">
@@ -68,7 +68,7 @@
                 </tbody>
             </table>
         </div>
-    {{yield listCardClose()}}
+    </x-list-card>
 
     <template id="tpl-kb-import">
         <form data-write hx-post="/admin/knowledge/documents/save"

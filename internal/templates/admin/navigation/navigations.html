@@ -29,7 +29,7 @@
         {{yield emptyStateClose()}}
     </section>
     {{else}}
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <div class="filter-fields">
         <div class="filter-field">
             <label for="nav-filter-keyword">{{t("navFltKeyword", "关键词")}}</label>
@@ -37,9 +37,9 @@
                    placeholder="{{t("navFilterHint", "菜单项 / 链接 / 打开方式")}}" autocomplete="off">
         </div>
     </div>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{if canUpdate}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.navigation.navigationsNew", "project", selectedProject, "kind", kind) }}">＋ {{t("navAddHeading", "添加菜单项")}}</a>
         {{end}}
@@ -111,7 +111,7 @@
         </div>
         </form>
         <p class="form-hint" data-filter-empty hidden>{{ t("navFilterEmpty", "没有匹配的菜单项。") }}</p>
-    {{yield listCardClose()}}
+    </x-list-card>
 
     {{range _, r := .Rows}}
     <div data-write-host>

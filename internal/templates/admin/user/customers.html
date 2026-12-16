@@ -48,7 +48,7 @@
     {{end}}
 
     {* ===== 状态计数 + 组合筛选（工具行） ===== *}
-    {{yield listFilterOpen()}}
+    <x-list-filter>
             <div class="filter-row">
                 {* 计数徽章**就是**筛选控件：一个徽章一个链接（URL 由服务端生成，模板不拼查询串），
                    点一下 = 按那个口径筛一遍，条件之间可以叠加（叠加时两个徽章同时高亮）。
@@ -142,9 +142,9 @@
                     </div>
                 </details>
             </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
  <p data-write-status role="status" aria-live="polite"></p>
         <button class="btn btn-sm btn-primary" type="button" data-drawer-open data-drawer-size="wide"
                 hx-target="#admin-drawer-body" hx-swap="innerHTML"
@@ -290,6 +290,6 @@
         {{end}}
         {{end}}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 {{end}}

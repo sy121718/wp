@@ -30,7 +30,7 @@
   <p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}
 
-  {{yield listCardOpen()}}
+  <x-list-card>
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automationRuns") }}">{{ t("mlAutoRunsHead", "运行实例（排障）") }}</a>
       <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.automationCanvas") }}">＋ {{ t("mlAutoNewLink", "新建流程") }}</a>
       {{yield listCardTools()}}
@@ -94,7 +94,7 @@
         </table>
       </div>
     </form>
-  {{yield listCardClose()}}
+  </x-list-card>
 
   {* 行内表单放列表外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。
      「补投到点实例」的表单随实例表一起搬到了 /admin/mail/automation/runs。 *}

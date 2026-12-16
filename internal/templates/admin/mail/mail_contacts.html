@@ -22,7 +22,7 @@
   <p class="badge badge-warning" role="alert">{{ t("mlMktErrPrefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}
 
-  {{yield listFilterOpen()}}
+  <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/mail/contacts" data-auto-filter>
         {{kw := ""}}{{if isset(.Keyword)}}{{kw = .Keyword}}{{end}}
         {{tg := ""}}{{if isset(.Tags)}}{{tg = .Tags}}{{end}}
@@ -44,9 +44,9 @@
         {{hasFilter := kw != "" || (isset(.Statuses) && len(.Statuses) > 0) || tg != ""}}
         {{yield filterReset(href=route("admin.mail.contacts"), active=hasFilter)}}
     </form>
-  {{yield listFilterClose()}}
+  </x-list-filter>
 
-  {{yield listCardOpen()}}
+  <x-list-card>
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}">{{ t("mlCampsHeading", "群发活动") }}</a>
       {{if canSaveContact}}
       <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.contactsNew") }}">＋ {{ t("mlCtFormNew", "新建联系人") }}</a>
@@ -146,7 +146,7 @@
       </div>
     </form>
     {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
-  {{yield listCardClose()}}
+  </x-list-card>
 
   {{range _, c := .Contacts}}
   {{if canDeleteContact}}

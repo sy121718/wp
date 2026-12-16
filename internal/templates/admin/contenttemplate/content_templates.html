@@ -38,7 +38,7 @@
         <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/mail/templates%s", (selectedProject ? sprintf("?project=%s", (selectedProject)) : ""))) }}">{{t("tplMailTab", "邮件模板 ↗")}}</a>
         {{end}}
     </div>
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
         <input type="hidden" name="project" value="{{selectedProject}}">
         {{if cat != ""}}<input type="hidden" name="category" value="{{cat}}">{{end}}
@@ -79,9 +79,9 @@
                    placeholder="{{t("tplFltKwPh", "模板名称 / 实体类型")}}" autocomplete="off">
         </div>
     </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{if .Ready}}{{if selectedProject}}{{if isset(.Buttons["contenttemplate.create"])}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.contenttemplate.contentTemplatesNew", "project", selectedProject) }}">＋ {{t("tplNewBtn", "新建模板")}}</a>
         {{end}}{{end}}{{end}}
@@ -206,7 +206,7 @@
             </table>
         </div>
         <p class="form-hint" data-filter-empty hidden>{{t("tplFilterEmpty", "没有匹配的内容模板。")}}</p>
-    {{yield listCardClose()}}
+    </x-list-card>
     {{end}}
 
 </div>

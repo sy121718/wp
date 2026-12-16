@@ -5,7 +5,7 @@
 {{block body()}}
 <div class="stack">
 
-    {{yield listCardOpen(title=t("seoDbExt", "数据库扩展"))}}
+    <x-list-card :title='t("seoDbExt", "数据库扩展")'>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="card-body">
@@ -32,6 +32,6 @@
             </div>
             <p class="form-hint">{{t("seoExtCmd", "初始化命令")}}：<code>{{.InstallCmd}}</code></p>
         </div>
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 {{end}}

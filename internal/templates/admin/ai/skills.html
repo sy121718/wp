@@ -23,7 +23,7 @@
     {{end}}
 
     {{if sel}}
-    {{yield listCardOpen(title=t("skCatalog", "技能目录"))}}
+    <x-list-card :title='t("skCatalog", "技能目录")'>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("skCatalog", "技能目录")}}">
@@ -60,7 +60,7 @@
                 </tbody>
             </table>
         </div>
-    {{yield listCardClose()}}
+    </x-list-card>
 
     <details class="card section-fold">
         <summary class="card-header"><span class="card-title">{{t("skRun", "运行技能")}}</span></summary>
@@ -94,7 +94,7 @@
         </div>
     </details>
 
-    {{yield listCardOpen(title=t("skRecent", "最近运行"))}}
+    <x-list-card :title='t("skRecent", "最近运行")'>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("skRecent", "最近运行")}}">
@@ -123,7 +123,7 @@
                 </tbody>
             </table>
         </div>
-    {{yield listCardClose()}}
+    </x-list-card>
     {{else}}
     {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
     {{end}}

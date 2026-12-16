@@ -5,7 +5,7 @@
 {{block topbarTitle()}}{{t("payLogs", "回调日志")}}{{end}}
 {{block body()}}
 <div class="stack">
-{{yield listFilterOpen()}}
+<x-list-filter>
 <form method="get" action="/admin/payments/webhooks" class="filter-fields" id="payment-filters" data-auto-filter>
     {{if len(.Projects) > 1}}
     <div class="filter-field">
@@ -19,9 +19,9 @@
     {{yield searchField(id="payment-wh-driver", name="driver", value=.Query.Driver, label=t("payChannel", "通道"))}}
     {{yield filterReset(href=queryURL("/admin/payments/webhooks", "project", .Query.ProjectID), active=(.Query.OrderNo != "" || .Query.Driver != ""))}}
 </form>
-{{yield listFilterClose()}}
+</x-list-filter>
 
-{{yield listCardOpen(title=t("payLogs", "回调日志"))}}
+<x-list-card :title='t("payLogs", "回调日志")'>
 {{yield listCardTools()}}
 {{yield listCardHeadClose()}}
 <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("payLogs", "回调日志")}}">
@@ -69,6 +69,6 @@
     </table>
 </div>
 {{pagerBar(.Pagination, queryURL("/admin/payments/webhooks", "project", .Query.ProjectID, "order", .Query.OrderNo, "driver", .Query.Driver))}}
-{{yield listCardClose()}}
+</x-list-card>
 </div>
 {{end}}

@@ -20,14 +20,14 @@
 {{fd := ""}}{{if isset(.["FilterDomain"])}}{{fd = .["FilterDomain"]}}{{end}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/datarules" data-auto-filter>
         {{yield searchField(id="rule-filter-domain", name="domain", value=fd, placeholder=t("rulePhDomain", "数据域"), ariaLabel=t("rulePhDomain", "数据域"))}}
         {{yield filterReset(href=route("admin.system.datarules"), active=(fd != ""))}}
     </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{if isset(.Buttons["datarule.create"])}}<button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{ t("ruleActCreate", "新建数据规则") }}"
                     hx-get="{{ route("admin.system.datarulesNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     hx-sync="this:drop">＋ {{ t("ruleCreateShort", "新建规则") }}</button>{{end}}
@@ -94,7 +94,7 @@
         </div>
         </form>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
 
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, r := .Rows}}

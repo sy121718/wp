@@ -13,7 +13,7 @@
 {{baseHref := isset(.BasePath) ? (.BasePath) : "/admin/ai/audit"}}
 {{listTitle := t("auditTitle", "工具调用审计")}}{{if isset(.MineOnly) && .MineOnly}}{{listTitle = t("myAiAudit", "我的工具调用")}}{{end}}
 <div class="stack">
-    {{yield listFilterOpen()}}
+    <x-list-filter>
             <form class="filter-fields" method="get" action="{{ safeURL((baseHref)) }}" data-auto-filter>
                 {* 区间走后台统一组件；formAction 传空串、showActions="0"，提交与重置统一落在筛选末尾。 *}
                 <div class="filter-field">
@@ -43,9 +43,9 @@
                 {{hasFilter := f.From != "" || f.To != "" || f.Tool != "" || (isset(f.Statuses) && len(f.Statuses) > 0) || f.Session > 0}}
                 {{yield filterReset(href=baseHref, active=hasFilter)}}
             </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{badge("mute", t("auditTotal", "共") + " " + .TotalText)}}
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
@@ -96,6 +96,6 @@
             </table>
         </div>
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 {{end}}

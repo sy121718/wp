@@ -11,7 +11,7 @@
 {{selectedProject := .SelectedProject}}
 {{st := .Settings}}
 <div class="stack">
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/cart/abandoned" data-auto-filter>
         {{if len(.Projects) > 1}}
         <div class="filter-field">
@@ -36,9 +36,9 @@
         </div>
         {{yield filterReset(href=sprintf("/admin/cart/abandoned?project=%s", selectedProject), active=(.Status != ""))}}
     </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         <span class="hint">{{ t("crtStatActive", "进行中") }} {{ .Stats["active"] }} · {{ t("crtStatAband", "已弃购") }} {{ .Stats["abandoned"] }} · {{ t("crtStatDone", "已下单") }} {{ .Stats["completed"] }}</span>
         <button type="button" class="btn btn-sm btn-ghost"
                 data-drawer-open="#tpl-cart-settings" data-drawer-size="wide"
@@ -113,7 +113,7 @@
         </table>
     </div>
     {{pagerBar(.Pagination, "/admin/cart/abandoned")}}
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 
 <template id="tpl-cart-settings">

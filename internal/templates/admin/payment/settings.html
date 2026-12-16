@@ -16,7 +16,7 @@
 {{selectedProject := .Query.ProjectID}}
 <div class="stack" data-list-custom-view>
     {{if len(.Projects) > 1}}
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form method="get" action="/admin/payments/settings" class="filter-fields" data-auto-filter>
         <div class="filter-field">
             <label for="payment-settings-project">{{t("payProject", "工程")}}</label>
@@ -28,11 +28,11 @@
             <button class="btn btn-sm" type="submit">{{t("payFilter", "筛选")}}</button>
         </div></noscript>
     </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
     {{end}}
 
     {{if selectedProject}}
-    {{yield listCardOpen(title=t("paySet", "支付设置"))}}
+    <x-list-card :title='t("paySet", "支付设置")'>
     {{yield listCardHeadClose()}}
     {{if len(.Channels) == 0}}
     <div class="stat-grid payment-channel-grid">
@@ -78,7 +78,7 @@
         {{end}}
     </div>
     {{end}}
-    {{yield listCardClose()}}
+    </x-list-card>
 
     {{if len(.Drivers) > 0}}
     <section class="card card-body">

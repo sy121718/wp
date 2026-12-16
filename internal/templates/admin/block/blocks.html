@@ -34,7 +34,7 @@
     {{end}}
     {{end}}
 
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <div class="filter-fields">
         <div class="filter-field">
             <label for="block-filter-keyword">{{t("blkFltKeyword", "关键词")}}</label>
@@ -42,9 +42,9 @@
                    placeholder="{{t("blkFilterHint", "名称 / 类型 / 复用方式")}}" autocomplete="off">
         </div>
     </div>
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
         <a class="badge badge-warning" href="{{ route("admin.page.stale") }}">{{.StaleImpact.Total}}{{t("blkImpactTail", " 个页面有更新未发布")}}</a>
         {{end}}{{end}}{{end}}
@@ -105,7 +105,7 @@
         </div>
         <p class="form-hint" data-filter-empty hidden>{{ t("blkFilterEmpty", "没有匹配的块。") }}</p>
     </form>
-    {{yield listCardClose()}}
+    </x-list-card>
 
     <div data-write-host>
     <p class="form-hint" data-write-status role="status" hidden></p>

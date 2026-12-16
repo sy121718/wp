@@ -15,7 +15,7 @@
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
     {{if hasProjects || hasForms || box.PageID != ""}}
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form class="filter-fields" action="/admin/pages/form-inbox" method="get" data-auto-filter>
         {{if box.PageID != ""}}
             <input type="hidden" name="pageId" value="{{box.PageID}}">
@@ -49,10 +49,10 @@
         {{resetHref := "/admin/pages/form-inbox"}}{{if box.PageID != ""}}{{resetHref = sprintf("/admin/pages/form-inbox?pageId=%s&locale=%s", (box.PageID), (box.Locale))}}{{end}}
         {{yield filterReset(href=resetHref, active=curStatus != "")}}
     </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
     {{end}}
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         <span class="text-mute text-sm">{{box.ProjectName}}{{if box.PageID != ""}} · <code>{{box.Path}}</code> · {{box.Locale}}{{end}}</span>
         <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/pages/form-inbox/export", "project", box.ProjectID, "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance, "status", curStatus) }}">{{t("formExportCsv", "导出 CSV")}}</a>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", box.ProjectID) }}">{{t("pgListListHead", "页面列表")}}</a>
@@ -111,7 +111,7 @@
         {{yield tableClose()}}
         </form>
         {{include "../partials/pagination.html" paginationProps(box.Pagination, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
 
     {{if len(box.Rows) > 0}}
     <form id="inbox-bulk-del" class="hidden-form" data-write method="post" hx-post="/admin/pages/form-inbox/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" hx-include="#inbox-bulk-form" data-write-reload

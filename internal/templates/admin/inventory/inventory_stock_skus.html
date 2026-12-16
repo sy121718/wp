@@ -22,7 +22,7 @@
         <p class="page-sub">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
     </section>
     {{else}}
-    {{yield listFilterOpen()}}
+    <x-list-filter>
             <form method="get" action="/admin/inventory/skus" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" value="{{selectedProject}}">
                 {* 商品筛选来自商品概览页的带参跳转：保留在其它筛选条件里。 *}
@@ -46,9 +46,9 @@
             {{if filterProduct != ""}}
             <p class="hint">{{ t("invProdFilterOn", "已按商品筛选") }}：<code>{{filterProduct}}</code></p>
             {{end}}
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
                 {{if isset(.Buttons["inventory.stock_create"])}}
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-size="wide"
@@ -212,7 +212,7 @@
         </form>
         {{end}}
         {{end}}
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 {{end}}
 {{end}}

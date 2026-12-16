@@ -20,7 +20,7 @@
     {{end}}
 
     {{if isset(.Projects) && len(.Projects) > 0}}
-    {{yield listFilterOpen()}}
+    <x-list-filter>
         <form class="filter-fields" method="get" action="/admin/pages/stale" data-auto-filter>
             {{if len(.Projects) > 1}}
             <div class="filter-field">
@@ -38,12 +38,12 @@
             {{yield searchField(id="stale-keyword-filter", name="keyword", value=filterKW, placeholder=t("pgStaleKwPh", "路径 / 工程"), label=t("pgFilterKwLbl", "路径关键字"))}}
             {{yield filterReset(href=route("admin.page.stale"), active=(selectedProj != "" || filterKW != ""))}}
         </form>
-    {{yield listFilterClose()}}
+    </x-list-filter>
     {{end}}
 
     {* actions 插槽：标题行右侧的「页面列表」入口。 *}
     {{slotRaw("actions", sprintf(`<a class="btn btn-sm btn-ghost" href="%s">%s</a>`, route("admin.page.index"), html(t("pgListListHead", "页面列表"))))}}
-    {{yield listCardOpen(title=sprintf("%s（%s）", t("pgImpactHeading", "全站待重建"), .Total))}}
+    <x-list-card :title='sprintf("%s（%s）", t("pgImpactHeading", "全站待重建"), .Total)'>
         {{if canPublish && .Available && .Total > 0}}
         <button type="submit" form="stale-rebuild-all" class="btn btn-sm btn-primary" data-requires-js hidden
                 hx-confirm="{{t("pgStaleAllAsk", "立即重建当前筛选范围内全部待重建页面？")}}">{{t("pgStaleAllBtn", "全部重建")}}</button>
@@ -101,7 +101,7 @@
         {{if .Truncated}}
         <p class="stat-note">{{t("pgImpactLead", "（清单只列了前 ")}}{{.Limit}}{{t("pgImpactTail", " 条，其余只有计数；重新构建这些页面后新内容才会出现在访问面。）")}}</p>
         {{end}}
-    {{yield listCardClose()}}
+    </x-list-card>
 
     {{if canPublish && .Available && .Total > 0}}
     <form data-write id="stale-rebuild-all" class="hidden-form" method="post" hx-post="/admin/pages/stale/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>

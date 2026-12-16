@@ -24,7 +24,7 @@
 {{canDelete := isset(.Buttons["product.delete"])}}
 {{canUpdate := isset(.Buttons["product.update"])}}
 <div class="stack">
-    {{yield listFilterOpen()}}
+    <x-list-filter>
     <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
         <input type="hidden" name="project" value="{{selectedProject}}">
         {* 属性筛选来自概览页的带参跳转：保留在其它筛选条件里，清除走筛选条的重置。 *}
@@ -58,9 +58,9 @@
     {{if hasAttrFilter}}
     <p class="hint">{{ t("pAttrFilterOn", "已按属性筛选") }}：<code>{{fAttrKey}}={{fAttrValue}}</code></p>
     {{end}}
-    {{yield listFilterClose()}}
+    </x-list-filter>
 
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{if len(.Scope.Projects) > 1}}
         <form class="page-context" method="get" action="{{ safeURL((base)) }}">
             <label class="sr-only" for="products-project">{{ t("uiFieldProj", "站点工程") }}</label>
@@ -260,7 +260,7 @@
         <form id="products-bulk-cat" hidden>{{csrfField()}}<input type="hidden" name="projectId" value="{{selectedProject}}"></form>
         <form id="products-bulk-del" hidden>{{csrfField()}}<input type="hidden" name="projectId" value="{{selectedProject}}"></form>
         {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
-    {{yield listCardClose()}}
+    </x-list-card>
 
     {{range _, p := .Result.Items}}
     {* 行内动作表单放表格外（表单不能嵌套），按钮用 form="<id>" 关联；

@@ -65,9 +65,12 @@ func TestListShellPagesUseShellBlocks(t *testing.T) {
 		if strings.Contains(html, `class="card-header list-card-head"`) || strings.Contains(html, `class="card filter-card"`) {
 			t.Errorf("%s 手写了列表卡头部或筛选卡：应改用 list_shell 的 block", path)
 		}
-		for _, need := range []string{"yield listCardOpen(", "yield listCardClose()"} {
-			if !strings.Contains(html, need) {
-				t.Errorf("%s 缺少 %s：列表卡没有走共享骨架", path, need)
+		for _, pair := range []struct{ old, decl string }{
+			{"yield listCardOpen(", "<x-list-card"},
+			{"yield listCardClose()", "</x-list-card>"},
+		} {
+			if !strings.Contains(html, pair.old) && !strings.Contains(html, pair.decl) {
+				t.Errorf("%s 缺少 %s / %s：列表卡没有走共享骨架", path, pair.old, pair.decl)
 			}
 		}
 		if !strings.Contains(html, "yield listCardTools()") && !strings.Contains(html, "data-list-custom-view") {

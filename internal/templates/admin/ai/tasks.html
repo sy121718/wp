@@ -51,7 +51,7 @@
         </div>
     </details>
 
-    {{yield listCardOpen(title=t("aiJobsTitle", "任务工作流"))}}
+    <x-list-card :title='t("aiJobsTitle", "任务工作流")'>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiJobsTitle", "任务工作流")}}">
@@ -106,7 +106,7 @@
                 </tbody>
             </table>
         </div>
-    {{yield listCardClose()}}
+    </x-list-card>
 
     <section class="card card-body">
         <h2>{{t("aiBudgetTitle", "预算")}}</h2>
@@ -151,7 +151,7 @@
         </div>
     </section>
 
-    {{yield listCardOpen(title=t("aiReportTasks", "报告任务"))}}
+    <x-list-card :title='t("aiReportTasks", "报告任务")'>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiReportTasks", "报告任务")}}">
@@ -201,7 +201,7 @@
                 </tbody>
             </table>
         </div>
-    {{yield listCardClose()}}
+    </x-list-card>
     {{else}}
     {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
     {{end}}

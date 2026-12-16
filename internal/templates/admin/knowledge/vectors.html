@@ -62,7 +62,7 @@
         </div>
     </details>
     {{end}}
-    {{yield listCardOpen(title=t("kbVector", "向量空间"))}}
+    <x-list-card :title='t("kbVector", "向量空间")'>
         {{yield listCardTools()}}
     {{yield listCardHeadClose()}}
         {{if .VectorAvailable}}
@@ -105,7 +105,7 @@
         {{else}}
         {{include "../partials/empty_state.html" map("title", t("kbNoVector", "pgvector 未启用"))}}
         {{end}}
-    {{yield listCardClose()}}
+    </x-list-card>
     {{else}}
     {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
     {{end}}

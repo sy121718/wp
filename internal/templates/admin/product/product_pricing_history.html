@@ -9,7 +9,7 @@
 {{selectedProject := .Scope.ProjectID}}
 {{history := .History}}
 <div class="stack">
-    {{yield listCardOpen()}}
+    <x-list-card>
         {{badge("mute", t("prHistoryCount", "共 {count} 批（逐变体「原价 → 新价」）", map("count", len(history))))}}
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.pricing", "project", selectedProject) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         {{if len(.Scope.Projects) > 1}}
@@ -62,6 +62,6 @@
         </details>
         {{end}}
         {{end}}
-    {{yield listCardClose()}}
+    </x-list-card>
 </div>
 {{end}}

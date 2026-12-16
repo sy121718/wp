@@ -28,7 +28,7 @@
         <p class="page-sub">{{t("uiLoadFailTitle", "这一页的数据没能读出来")}}</p>
     </section>
     {{else}}
-    {{yield listCardOpen()}}
+    <x-list-card>
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                 hx-get="{{ safeURL(sprintf("/admin/order-carriers/new?project=%s", selectedProject)) }}"
                 hx-target="#admin-drawer-body" hx-swap="innerHTML"
@@ -104,7 +104,7 @@
             {{end}}
         {{yield tableClose()}}
         </form>
-    {{yield listCardClose()}}
+    </x-list-card>
 
     {{if len(carriers) > 0}}
     <form data-dirty-guard id="carriers-bulk-del" class="hidden-form" data-write method="post"
