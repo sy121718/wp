@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"go_wp/internal/builder/commerceport"
 	"go_wp/internal/builder/productkit"
 	"go_wp/pkg/builder/core"
 
@@ -110,10 +111,6 @@ type View struct {
 
 	HasPager bool
 
-	Labels ListLabels
-
-	PageText string
-
 	PrevLink ControlOption
 	NextLink ControlOption
 
@@ -149,14 +146,18 @@ type View struct {
 	ListPageLinkText  string
 	ListPageNewTab    bool
 	ShowDiscountBadge bool
+
+	// QuickView 开启卡片快速预览弹窗；QuickViewLabel 为空时模板取词兜底。
+	QuickView      bool
+	QuickViewLabel string
 }
 
 func collectionFilterOptionsProvider(ctx *core.RenderContext) (core.CollectionFilterOptionsProvider, bool) {
 	if ctx == nil {
 		return nil, false
 	}
-	if ctx.Product != nil {
-		if provider, ok := ctx.Product.(core.CollectionFilterOptionsProvider); ok {
+	if productDS, ok := commerceport.ProductOf(ctx); ok && productDS != nil {
+		if provider, ok := productDS.(core.CollectionFilterOptionsProvider); ok {
 			return provider, true
 		}
 	}
@@ -376,11 +377,11 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		List:              effectiveLayout(p) == LayoutList,
 		Carousel:          effectiveLayout(p) == LayoutCarousel,
 		ShowDiscountBadge: p != nil && p.ShowDiscountBadge,
+		QuickView:         p != nil && p.QuickView,
+		QuickViewLabel:    strings.TrimSpace(p.QuickViewLabel),
 		Page:              page,
 		PageSize:          pageSize,
 		FetchedTotal:      fetched,
-
-		Labels: defaultListLabels(),
 	}
 
 	if pageSize > 0 {
@@ -414,7 +415,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	view.DataURL = catalogPath + "?" + lc.instanceQuery
 	view.Currency, view.TitleTag = effectiveCurrency(p), effectiveTitleTag(p)
 	view.CategorySingle = p.CategoryMulti == "off"
-	view.CatalogMode = ctx.Commerce.CatalogMode
+	view.CatalogMode = commerceport.CommerceOf(ctx).CatalogMode
 	view.ImageField, view.ImageAltField, view.TitleField = p.ImageField, p.ImageAltField, p.TitleField
 	view.PriceField, view.ComparePriceField, view.TagsField = p.PriceField, p.ComparePriceField, p.TagsField
 	view.LinkField, view.LinkPrefix = p.LinkField, productkit.LocalizePrefix(p.LinkPrefix, ctx.ResolveSiteLink)
@@ -458,11 +459,12 @@ func buildStaticView(node *core.Node, p *Props, ctx *core.RenderContext) (View, 
 	view := View{
 		EmptyText:         effectiveEmptyText(p),
 		List:              effectiveLayout(p) == LayoutList,
-		Labels:            defaultListLabels(),
 		Currency:          effectiveCurrency(p),
 		TitleTag:          effectiveTitleTag(p),
 		Carousel:          effectiveLayout(p) == LayoutCarousel,
 		ShowDiscountBadge: p != nil && p.ShowDiscountBadge,
+		QuickView:         p != nil && p.QuickView,
+		QuickViewLabel:    strings.TrimSpace(p.QuickViewLabel),
 		DataMode:          DataModeStatic,
 	}
 	var siteLink func(string) string
@@ -516,7 +518,7 @@ func buildStaticView(node *core.Node, p *Props, ctx *core.RenderContext) (View, 
 	}
 	view.LinkPrefix = productkit.LocalizePrefix(p.LinkPrefix, siteLink)
 	if ctx != nil {
-		view.CatalogMode = ctx.Commerce.CatalogMode
+		view.CatalogMode = commerceport.CommerceOf(ctx).CatalogMode
 	}
 	if node != nil {
 		if _, configured := node.Actions["list"]; configured && ctx != nil {
@@ -732,16 +734,16 @@ func sortItems(items []map[string]any, order string) {
 }
 
 func resolveProducts(ctx *core.RenderContext, source string, filter map[string]string) ([]map[string]any, error) {
-	if ctx.Product != nil {
-		return ctx.Product.ResolveCollection(ctx.Context, source, filter)
+	if productDS, ok := commerceport.ProductOf(ctx); ok && productDS != nil {
+		return productDS.ResolveCollection(ctx.Context, source, filter)
 	}
 	return ctx.Collection.ResolveCollection(ctx.Context, source, filter)
 }
 
 func resolveProductsPage(ctx *core.RenderContext, source string, filter map[string]string, offset, limit int) ([]map[string]any, int, error) {
 	q := core.CollectionQuery{Filter: filter, Offset: offset, Limit: limit}
-	if ctx.Product != nil {
-		if pager, ok := ctx.Product.(core.CollectionPager); ok {
+	if productDS, ok := commerceport.ProductOf(ctx); ok && productDS != nil {
+		if pager, ok := productDS.(core.CollectionPager); ok {
 			page, err := pager.ResolveCollectionPage(ctx.Context, source, q)
 			if err != nil {
 				return nil, 0, err
@@ -752,7 +754,7 @@ func resolveProductsPage(ctx *core.RenderContext, source string, filter map[stri
 			}
 			return page.Items, total, nil
 		}
-		items, err := ctx.Product.ResolveCollection(ctx.Context, source, filter)
+		items, err := productDS.ResolveCollection(ctx.Context, source, filter)
 		return items, 0, err
 	}
 	if pager, ok := ctx.Collection.(core.CollectionPager); ok {
@@ -778,11 +780,9 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
-	var p Props
-	if len(node.Props) > 0 {
-		if err := json.Unmarshal(node.Props, &p); err != nil {
-			return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, err := core.DecodeProps[Props](node.Props)
+	if err != nil {
+		return nil, fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
 	}
 	view, err := BuildView(node, &p, ctx)
 	if err != nil {
@@ -790,7 +790,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	}
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 
-	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(&view, ctx)
 	return &core.NodeView{
 		Type:     Type,

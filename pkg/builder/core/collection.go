@@ -1,9 +1,7 @@
 package core
 
 import (
-	"fmt"
 	"go_wp/pkg/builder/source"
-	"strconv"
 	"strings"
 )
 
@@ -36,6 +34,11 @@ func (s ItemScope) ResolveString(field string) (string, error) {
 	}
 	if prefix := strings.TrimSpace(s.Prefix); prefix != "" {
 		if name, ok := strings.CutPrefix(field, prefix+"."); ok {
+			// 集合项既可能是扁平字段（product.name），也可能是嵌套对象
+			// （product.title 落在 item["product"]["title"]）；后者优先，再回退扁平。
+			if text := ItemFieldText(s.Item, prefix+"."+name); text != "" {
+				return text, nil
+			}
 			return ItemFieldText(s.Item, name), nil
 		}
 	}
@@ -49,31 +52,13 @@ func ItemFieldText(item map[string]any, field string) string {
 	if field == "" || item == nil {
 		return ""
 	}
-	v, ok := item[field]
+	// 嵌套路径（item.product.title）与切片下标（item.images.0 / item.images[0]）
+	// 统一交给分路径解析；字段名本身保持点分兼容，不再把整段当单个 map 键。
+	v, ok := ResolvePathValue(item, field)
 	if !ok || v == nil {
 		return ""
 	}
-	switch t := v.(type) {
-	case string:
-		return t
-	case []any:
-		if len(t) == 0 {
-			return ""
-		}
-		return ItemFieldText(map[string]any{"v": t[0]}, "v")
-	case float64:
-		if t == float64(int64(t)) {
-			return strconv.FormatInt(int64(t), 10)
-		}
-		return strconv.FormatFloat(t, 'f', -1, 64)
-	case bool:
-		if t {
-			return "是"
-		}
-		return "否"
-	default:
-		return fmt.Sprint(t)
-	}
+	return FieldValueText(v)
 }
 
 type CollectionSource struct {

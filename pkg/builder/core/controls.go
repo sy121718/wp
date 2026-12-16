@@ -360,17 +360,35 @@ func jsonFieldName(f reflect.StructField) string {
 }
 
 func fieldByPath(v reflect.Value, path string) (reflect.Value, bool) {
-	for _, part := range strings.Split(path, ".") {
+	// 嵌套路径按 '.'（以及方括号/点分下标）拆段；结构体字段、map 键与切片下标
+	// 都能解析，重复项切片里的字段校验（如 items.0.title）因此共享同一条路径规则。
+	for _, part := range SplitBindingPath(path) {
 		for v.Kind() == reflect.Ptr {
 			if v.IsNil() {
 				return reflect.Value{}, false
 			}
 			v = v.Elem()
 		}
-		if v.Kind() != reflect.Struct {
+		if !v.IsValid() {
 			return reflect.Value{}, false
 		}
-		v = v.FieldByName(part)
+		switch v.Kind() {
+		case reflect.Struct:
+			v = v.FieldByName(part)
+		case reflect.Slice, reflect.Array:
+			idx, err := strconv.Atoi(part)
+			if err != nil || idx < 0 || idx >= v.Len() {
+				return reflect.Value{}, false
+			}
+			v = v.Index(idx)
+		case reflect.Map:
+			if v.Type().Key().Kind() != reflect.String {
+				return reflect.Value{}, false
+			}
+			v = v.MapIndex(reflect.ValueOf(part).Convert(v.Type().Key()))
+		default:
+			return reflect.Value{}, false
+		}
 		if !v.IsValid() {
 			return reflect.Value{}, false
 		}

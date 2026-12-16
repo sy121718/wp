@@ -115,6 +115,30 @@
       "remark": "internal/builder/extensions/articleheader/article_header.jet"
     },
     {
+      "key": "alall",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
+      "key": "alempty",
+      "value": "No articles yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
+      "key": "alreadmore",
+      "value": "Read more",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
       "key": "announcement",
       "value": "Announcement",
       "scope": "site_ui",
@@ -699,6 +723,14 @@
       "remark": "pkg/builder/components/collectionloop/collectionloop.jet"
     },
     {
+      "key": "loopempty",
+      "value": "No content",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
       "key": "lqslidervalue",
       "value": "Value",
       "scope": "site_ui",
@@ -769,6 +801,30 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "navclose",
+      "value": "Close menu",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
+      "key": "navsubmenu",
+      "value": "Submenu",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
+      "key": "navtoggle",
+      "value": "Menu",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
     },
     {
       "key": "nextslide",
@@ -1171,6 +1227,14 @@
       "remark": "internal/builder/extensions/orderlist/i18n.go"
     },
     {
+      "key": "olTitle",
+      "value": "My orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
       "key": "olTotalPaid",
       "value": "Total paid",
       "scope": "admin_ui",
@@ -1289,6 +1353,22 @@
       "httpCode": 200,
       "category": "site",
       "remark": "internal/builder/extensions/producthotspot/product_hotspot.jet"
+    },
+    {
+      "key": "plAll",
+      "value": "All products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
+      "key": "plEmpty",
+      "value": "No products yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
     },
     {
       "key": "pnaria",
@@ -1473,6 +1553,22 @@
       "httpCode": 200,
       "category": "site",
       "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "quickview",
+      "value": "Quick view",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "productlist quickview"
+    },
+    {
+      "key": "quickviewdetail",
+      "value": "View details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "productlist quickview"
     },
     {
       "key": "rangehigh",
@@ -1691,12 +1787,36 @@
       "remark": "pkg/builder/components/timeline/timeline.jet"
     },
     {
+      "key": "skyLbPreview",
+      "value": "Image preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "image lightbox"
+    },
+    {
       "key": "slideLabel",
       "value": "Slide %d",
       "scope": "site_ui",
       "httpCode": 200,
       "category": "builder",
       "remark": "pkg/builder/components/gallery/jet.go"
+    },
+    {
+      "key": "srchnotice",
+      "value": "Site search is temporarily unavailable (site project not found)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
+      "key": "srchplaceholder",
+      "value": "Search this site",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
     },
     {
       "key": "stackCardZoom",
@@ -1763,6 +1883,22 @@
       "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
     },
     {
+      "key": "stackZoomTitle",
+      "value": "Zoom: %s",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
+      "key": "stackempty",
+      "value": "No content",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
       "key": "tablelabel",
       "value": "Table",
       "scope": "site_ui",
@@ -1809,6 +1945,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "pkg/builder/components/treemenu/treemenu.jet"
+    },
+    {
+      "key": "ufPrevEmpty",
+      "value": "No profile to show yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
     },
     {
       "key": "ufTitleAccount",

@@ -119,7 +119,6 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		compileCSS(node.ID, props, b)
 	})
 
-	core.ApplyI18n(&view, ctx)
 	core.DeclareViewFeatures(&view, ctx)
 
 	return &core.NodeView{
@@ -162,6 +161,8 @@ func splitPages(nodeID string, itemNodes [][]*core.NodeView, pageSize int, filte
 }
 
 // resolveItems 先看数组字段，再看集合源：两者都空表示还没配置，渲染空态。
+// 商品集合优先走 ProductDataSource（商品模块的标准列表上下文），
+// 文章等其余集合走 CollectionResolver；两条都在 core 窄端口内，不引入业务模块 import。
 func resolveItems(p *Props, ctx *core.RenderContext) ([]map[string]any, error) {
 	if field := strings.TrimSpace(p.Field); field != "" {
 		if ctx.Content == nil {
@@ -175,19 +176,117 @@ func resolveItems(p *Props, ctx *core.RenderContext) ([]map[string]any, error) {
 	}
 
 	sourceID := strings.TrimSpace(p.Source)
-	if sourceID == "" || ctx.Collection == nil {
+	if sourceID == "" {
+		return nil, nil
+	}
+	// CollectionResolver 已由编译装配合并商品/文章等全部来源。
+	resolver := ctx.Collection
+	if resolver == nil {
 		return nil, nil
 	}
 	filter, currentID := filterOf(p, ctx, sourceID)
-	items, err := ctx.Collection.ResolveCollection(ctx.Context, sourceID, filter)
+	items, err := resolver.ResolveCollection(ctx.Context, sourceID, filter)
 	if err != nil {
 		return nil, err
 	}
+	items = normalizeCollectionItems(SourceName(sourceID), items)
 	items = excludeItemByID(items, currentID)
 	if limit := effectiveLimit(p.Limit); len(items) > limit {
 		items = items[:limit]
 	}
 	return sortItems(items, p), nil
+}
+
+// SourceName 去掉集合源前缀（content:product → product）。
+func SourceName(sourceID string) string {
+	_, name, ok := strings.Cut(strings.TrimSpace(sourceID), ":")
+	if !ok {
+		return strings.TrimSpace(sourceID)
+	}
+	return strings.TrimSpace(name)
+}
+
+// normalizeCollectionItems 补齐标准列表上下文的常用字段别名：
+//   - 文章：title / url / excerpt / image（featuredImage 或缺省取首图）/ date（publishedAt/updatedAt）；
+//   - 商品：title / url / image（defaultImage 或 images[0]）/ price（priceRange/minPrice）/ comparePrice / date。
+//
+// 原始字段全部保留，别名只在缺失或为空时补齐，集合服务端返回的数据形状不变。
+func normalizeCollectionItems(sourceName string, items []map[string]any) []map[string]any {
+	if len(items) == 0 {
+		return items
+	}
+	out := make([]map[string]any, 0, len(items))
+	for _, item := range items {
+		if item == nil {
+			continue
+		}
+		copied := make(map[string]any, len(item)+6)
+		for k, v := range item {
+			copied[k] = v
+		}
+		switch sourceName {
+		case "article":
+			setAliasIfEmpty(copied, "title", "name")
+			setAliasIfEmpty(copied, "image", "featuredImage")
+			if text := core.ItemFieldText(copied, "image"); text == "" {
+				if img := firstSliceValue(copied["images"]); img != "" {
+					copied["image"] = img
+				}
+			}
+			setAliasIfEmpty(copied, "date", "publishedAt")
+			if text := core.ItemFieldText(copied, "date"); text == "" {
+				setAliasIfEmpty(copied, "date", "updatedAt")
+			}
+			if text := core.ItemFieldText(copied, "date"); text == "" {
+				setAliasIfEmpty(copied, "date", "createdAt")
+			}
+		case "product", "category":
+			setAliasIfEmpty(copied, "title", "name")
+			setAliasIfEmpty(copied, "name", "title")
+			setAliasIfEmpty(copied, "image", "defaultImage")
+			if text := core.ItemFieldText(copied, "image"); text == "" {
+				if img := firstSliceValue(copied["images"]); img != "" {
+					copied["image"] = img
+				}
+			}
+			setAliasIfEmpty(copied, "price", "priceRange")
+			if text := core.ItemFieldText(copied, "price"); text == "" {
+				setAliasIfEmpty(copied, "price", "minPrice")
+			}
+			setAliasIfEmpty(copied, "date", "createdAt")
+		}
+		out = append(out, copied)
+	}
+	return out
+}
+
+func setAliasIfEmpty(target map[string]any, alias, source string) {
+	if strings.TrimSpace(core.ItemFieldText(target, alias)) != "" {
+		return
+	}
+	if v, ok := target[source]; ok && v != nil {
+		if strings.TrimSpace(core.FieldValueText(v)) != "" {
+			target[alias] = v
+		}
+	}
+}
+
+func firstSliceValue(v any) string {
+	switch list := v.(type) {
+	case []any:
+		for _, one := range list {
+			if text := strings.TrimSpace(core.FieldValueText(one)); text != "" {
+				return text
+			}
+		}
+	case []string:
+		for _, one := range list {
+			if text := strings.TrimSpace(one); text != "" {
+				return text
+			}
+		}
+	}
+	return core.FieldValueText(v)
 }
 
 // excludeItemByID 去掉当前实体自身：上下文筛选（关联推荐 / 同分类延伸）都不该把它自己算进结果。
@@ -301,8 +400,10 @@ func sortItems(items []map[string]any, p *Props) []map[string]any {
 		return items
 	}
 	less := func(a, b map[string]any) bool {
-		av, aok := numberValue(a[field])
-		bv, bok := numberValue(b[field])
+		avRaw, _ := core.ResolvePathValue(a, field)
+		bvRaw, _ := core.ResolvePathValue(b, field)
+		av, aok := numberValue(avRaw)
+		bv, bok := numberValue(bvRaw)
 		if aok && bok {
 			return av < bv
 		}

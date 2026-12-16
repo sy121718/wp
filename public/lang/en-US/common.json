@@ -4547,6 +4547,14 @@
       "remark": "inspector corners control default label"
     },
     {
+      "key": "wbInsCssDecls",
+      "value": "Properties only (no selectors), semicolon separated, e.g. padding:20px; color:#333",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
       "key": "wbInsDirBottom",
       "value": "Bottom",
       "scope": "admin_ui",
@@ -4577,6 +4585,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "inspector spacing direction label"
+    },
+    {
+      "key": "wbInsGridMid",
+      "value": "Center",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
+      "key": "wbInsHideOn",
+      "value": "Hide by device",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
     },
     {
       "key": "wbInsNavAny",
@@ -4611,6 +4635,22 @@
       "remark": "inspector media pick button"
     },
     {
+      "key": "wbInsRangeAdd",
+      "value": "Add range",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
+      "key": "wbInsRangeDel",
+      "value": "Remove range",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
       "key": "wbInsRangeHint",
       "value": "One tier per line; an empty upper bound means \"and above\" (e.g. 799+)",
       "scope": "admin_ui",
@@ -4633,6 +4673,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "inspector range list: lower bound placeholder"
+    },
+    {
+      "key": "wbInsRatioH",
+      "value": "Height",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
+      "key": "wbInsRatioW",
+      "value": "Width",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
     },
     {
       "key": "wbInsSectionCnt",
@@ -5043,6 +5099,38 @@
       "remark": "promote panel submit"
     },
     {
+      "key": "wbRepBatchAria",
+      "value": "Batch JSON import",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
+      "key": "wbRepBatchClr",
+      "value": "Clear all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
+      "key": "wbRepBatchImp",
+      "value": "Batch import",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
+      "key": "wbRepBatchPh",
+      "value": "Paste a JSON array (e.g. [{\"{field}\":\"Text\"}]) or one item per line",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
       "key": "wbRepDown",
       "value": "Move down (moves the panel too)",
       "scope": "admin_ui",
@@ -5059,6 +5147,14 @@
       "remark": "repeater count matched hint"
     },
     {
+      "key": "wbRepMediaLib",
+      "value": "Media library",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
       "key": "wbRepMismatch",
       "value": "Count mismatch ({noun} {rows} / panels {panels}). Saving will be rejected by validation: click \"+ Add\" to fill the gap, or delete the extra labels.",
       "scope": "admin_ui",
@@ -5067,12 +5163,28 @@
       "remark": "repeater count mismatch warning"
     },
     {
+      "key": "wbRepPickIcon",
+      "value": "Choose from icon library",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
       "key": "wbRepRemove",
       "value": "Delete this {noun} (removes the matching panel too)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
       "remark": "repeater row action: remove, {noun} placeholder"
+    },
+    {
+      "key": "wbRepTotal",
+      "value": "{count} items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
     },
     {
       "key": "wbRepUp",
@@ -5139,6 +5251,14 @@
       "remark": "settings panel: schema type option"
     },
     {
+      "key": "wbSecArrow",
+      "value": "Arrows",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
       "key": "wbSecBackground",
       "value": "Background",
       "scope": "admin_ui",
@@ -5155,12 +5275,36 @@
       "remark": "inspector section title"
     },
     {
+      "key": "wbSecCustom",
+      "value": "Custom CSS",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
+      "key": "wbSecDot",
+      "value": "Dots",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
       "key": "wbSecHover",
       "value": "Hover",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
       "remark": "inspector section title"
+    },
+    {
+      "key": "wbSecLogic",
+      "value": "Logic",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
     },
     {
       "key": "wbSecMotion",

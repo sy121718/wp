@@ -26,7 +26,8 @@ func TestBuildViewInjectsDefaultAndNamedSlotChildren(t *testing.T) {
 	if len(out) != 1 || len(out[0].Children) != 2 {
 		t.Fatalf("展开后应保留容器并替换两个插槽: %#v", out)
 	}
-	if out[0].Children[0].ID != "page-default" || out[0].Children[1].ID != "page-title" {
+	// 注入副本按引用节点 ID 换新 ID（防止与页面原节点在展开文档里重复）。
+	if out[0].Children[0].ID != "ref1-s0-page-default" || out[0].Children[1].ID != "ref1-s1-page-title" {
 		t.Fatalf("插槽子节点注入不符: %s, %s", out[0].Children[0].ID, out[0].Children[1].ID)
 	}
 }

@@ -115,6 +115,30 @@
       "remark": "internal/builder/extensions/articleheader/article_header.jet"
     },
     {
+      "key": "alall",
+      "value": "全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
+      "key": "alempty",
+      "value": "暂无文章",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
+      "key": "alreadmore",
+      "value": "阅读更多",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
       "key": "announcement",
       "value": "公告",
       "scope": "site_ui",
@@ -699,6 +723,14 @@
       "remark": "pkg/builder/components/collectionloop/collectionloop.jet"
     },
     {
+      "key": "loopempty",
+      "value": "暂无内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
       "key": "lqslidervalue",
       "value": "数值",
       "scope": "site_ui",
@@ -769,6 +801,30 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "navclose",
+      "value": "关闭菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
+      "key": "navsubmenu",
+      "value": "子菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
+      "key": "navtoggle",
+      "value": "菜单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
     },
     {
       "key": "nextslide",
@@ -1171,6 +1227,14 @@
       "remark": "internal/builder/extensions/orderlist/i18n.go"
     },
     {
+      "key": "olTitle",
+      "value": "我的订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
       "key": "olTotalPaid",
       "value": "实付金额",
       "scope": "admin_ui",
@@ -1289,6 +1353,22 @@
       "httpCode": 200,
       "category": "site",
       "remark": "internal/builder/extensions/producthotspot/product_hotspot.jet"
+    },
+    {
+      "key": "plAll",
+      "value": "全部商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
+      "key": "plEmpty",
+      "value": "暂无商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
     },
     {
       "key": "pnaria",
@@ -1473,6 +1553,22 @@
       "httpCode": 200,
       "category": "site",
       "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+    },
+    {
+      "key": "quickview",
+      "value": "快速预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "productlist quickview"
+    },
+    {
+      "key": "quickviewdetail",
+      "value": "查看详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "productlist quickview"
     },
     {
       "key": "rangehigh",
@@ -1691,12 +1787,36 @@
       "remark": "pkg/builder/components/timeline/timeline.jet"
     },
     {
+      "key": "skyLbPreview",
+      "value": "图片预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "image lightbox"
+    },
+    {
       "key": "slideLabel",
       "value": "第 %d 张",
       "scope": "site_ui",
       "httpCode": 200,
       "category": "builder",
       "remark": "pkg/builder/components/gallery/jet.go"
+    },
+    {
+      "key": "srchnotice",
+      "value": "站内搜索暂不可用（未取到站点工程）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
+      "key": "srchplaceholder",
+      "value": "搜索站内内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
     },
     {
       "key": "stackCardZoom",
@@ -1763,6 +1883,22 @@
       "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
     },
     {
+      "key": "stackZoomTitle",
+      "value": "放大：%s",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
+      "key": "stackempty",
+      "value": "暂无内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
+    },
+    {
       "key": "tablelabel",
       "value": "表格",
       "scope": "site_ui",
@@ -1809,6 +1945,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "pkg/builder/components/treemenu/treemenu.jet"
+    },
+    {
+      "key": "ufPrevEmpty",
+      "value": "还没有可显示的资料。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "W3-01 component template"
     },
     {
       "key": "ufTitleAccount",

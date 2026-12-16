@@ -14,8 +14,6 @@ import (
 	"strconv"
 	"strings"
 
-	json "go_wp/pkg/jsonx"
-
 	"go_wp/pkg/builder/core"
 )
 
@@ -75,7 +73,6 @@ func (c *Component) Palette() core.PaletteMeta {
 			"columns":   defaultColumns,
 			"limit":     defaultLimit,
 			"emptyMode": EmptyModeText,
-			"emptyText": defaultEmptyText,
 		},
 		DisplayName: "集合循环",
 		Hint:        "按数据集合逐项复刻子节点（商品列表 / 文章列表 / 图片墙）",
@@ -129,11 +126,9 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
 		return err
 	}
-	var p Props
-	if len(node.Props) > 0 {
-		if err = json.Unmarshal(node.Props, &p); err != nil {
-			return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
-		}
+	p, derr := core.DecodeProps[Props](node.Props)
+	if derr != nil {
+		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, derr)
 	}
 	switch p.EmptyMode {
 	case "", EmptyModeText, EmptyModeHide, EmptyModeNode:
@@ -206,10 +201,7 @@ func effectiveColumns(v int) int {
 }
 
 func emptyTextOf(p *Props) string {
-	if text := strings.TrimSpace(p.EmptyText); text != "" {
-		return text
-	}
-	return defaultEmptyText
+	return strings.TrimSpace(p.EmptyText)
 }
 
 // itemPrefixOf 让循环内沿用实体前缀写法：content:product → product，数组字段取首段。

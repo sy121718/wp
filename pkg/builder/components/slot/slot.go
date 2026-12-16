@@ -18,6 +18,10 @@ func init() {
 type Props struct {
 	Name string `json:"name,omitempty" ct:"string,maxlen=64,sec=content,label=插槽名称" l10n:"-"`
 
+	// Interface 仅用于在块文档 root 内承载 ComponentInterface（保留插槽节点），
+	// 普通插槽占位不携带；编辑态接口定义由块服务校验。
+	Interface *core.ComponentInterface `json:"interface,omitempty" l10n:"-"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -41,10 +45,21 @@ type Component struct{}
 
 func (c *Component) Type() string              { return Type }
 func (c *Component) PropsSpec() any            { return &Props{} }
-func (c *Component) Translatable() []string    { return nil }
 func (c *Component) Palette() core.PaletteMeta { return Widget.Palette() }
 func (c *Component) Validate(node *core.Node, ids map[string]bool) error {
-	return Widget.Validate(node, ids)
+	if err := Widget.Validate(node, ids); err != nil {
+		return err
+	}
+	p, err := core.DecodeProps[Props](node.Props)
+	if err != nil {
+		return fmt.Errorf("节点 %s props 反序列化失败: %w", node.ID, err)
+	}
+	if p.Interface != nil {
+		if err := core.ValidateComponentInterface(p.Interface); err != nil {
+			return fmt.Errorf("节点 %s: %w", node.ID, err)
+		}
+	}
+	return nil
 }
 func (c *Component) CollectionProp() string                                 { return "" }
 func (c *Component) FieldBindings(node *core.Node) ([]core.FieldRef, error) { return nil, nil }

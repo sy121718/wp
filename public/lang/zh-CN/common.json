@@ -4635,6 +4635,14 @@
       "remark": "inspector corners control default label"
     },
     {
+      "key": "wbInsCssDecls",
+      "value": "只写属性、不写选择器，分号分隔，如 padding:20px; color:#333",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
       "key": "wbInsDirBottom",
       "value": "下",
       "scope": "admin_ui",
@@ -4665,6 +4673,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "inspector spacing direction label"
+    },
+    {
+      "key": "wbInsGridMid",
+      "value": "中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
+      "key": "wbInsHideOn",
+      "value": "按设备隐藏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
     },
     {
       "key": "wbInsNavAny",
@@ -4699,6 +4723,22 @@
       "remark": "inspector media pick button"
     },
     {
+      "key": "wbInsRangeAdd",
+      "value": "添加档位",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
+      "key": "wbInsRangeDel",
+      "value": "删除档位",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
       "key": "wbInsRangeHint",
       "value": "每行一个档位；上限留空表示「以上」（如 799+）",
       "scope": "admin_ui",
@@ -4721,6 +4761,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "inspector range list: lower bound placeholder"
+    },
+    {
+      "key": "wbInsRatioH",
+      "value": "高",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
+      "key": "wbInsRatioW",
+      "value": "宽",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
     },
     {
       "key": "wbInsSectionCnt",
@@ -5131,6 +5187,38 @@
       "remark": "promote panel submit"
     },
     {
+      "key": "wbRepBatchAria",
+      "value": "批量 JSON 导入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
+      "key": "wbRepBatchClr",
+      "value": "清空全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
+      "key": "wbRepBatchImp",
+      "value": "批量导入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
+      "key": "wbRepBatchPh",
+      "value": "粘贴 JSON 数组（如 [{\"{field}\":\"文案\"}]）或每行一个文本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
       "key": "wbRepDown",
       "value": "下移（面板一起移动）",
       "scope": "admin_ui",
@@ -5147,6 +5235,14 @@
       "remark": "repeater count matched hint"
     },
     {
+      "key": "wbRepMediaLib",
+      "value": "媒体库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
       "key": "wbRepMismatch",
       "value": "数量不一致（{noun} {rows} 个 / 面板 {panels} 个），保存会被校验拦下：点「+ 添加」补齐，或删除多余标签。",
       "scope": "admin_ui",
@@ -5155,12 +5251,28 @@
       "remark": "repeater count mismatch warning"
     },
     {
+      "key": "wbRepPickIcon",
+      "value": "从图标库选择",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
       "key": "wbRepRemove",
       "value": "删除该{noun}（同时删除对应面板）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
       "remark": "repeater row action: remove, {noun} placeholder"
+    },
+    {
+      "key": "wbRepTotal",
+      "value": "共 {count} 项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
     },
     {
       "key": "wbRepUp",
@@ -5227,6 +5339,14 @@
       "remark": "settings panel: schema type option"
     },
     {
+      "key": "wbSecArrow",
+      "value": "箭头",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
       "key": "wbSecBackground",
       "value": "背景",
       "scope": "admin_ui",
@@ -5243,12 +5363,36 @@
       "remark": "inspector section title"
     },
     {
+      "key": "wbSecCustom",
+      "value": "自定义 CSS",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
+      "key": "wbSecDot",
+      "value": "圆点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
+    },
+    {
       "key": "wbSecHover",
       "value": "悬停",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
       "remark": "inspector section title"
+    },
+    {
+      "key": "wbSecLogic",
+      "value": "逻辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor inspector"
     },
     {
       "key": "wbSecMotion",

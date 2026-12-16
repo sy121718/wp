@@ -3,7 +3,6 @@ package productlist
 import (
 	_ "embed"
 	"fmt"
-	json "go_wp/pkg/jsonx"
 	"regexp"
 	"strconv"
 	"strings"
@@ -126,11 +125,10 @@ const (
 )
 
 const (
-	defaultLimit     = 12
-	maxLimit         = 100
-	defaultCurrency  = "¥"
-	defaultTitleTag  = "h3"
-	defaultEmptyText = "暂无商品"
+	defaultLimit    = 12
+	maxLimit        = 100
+	defaultCurrency = "¥"
+	defaultTitleTag = "h3"
 
 	MaxPageSize = 60
 	MaxPage     = 100
@@ -264,6 +262,11 @@ type Props struct {
 	TagsField         string `json:"tagsField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=标签字段" l10n:"-"`
 	LinkField         string `json:"linkField,omitempty" ct:"bindingfield,prefixes=item|product,maxlen=60,sec=content,label=链接字段" l10n:"-"`
 	LinkPrefix        string `json:"linkPrefix,omitempty" ct:"text,maxlen=200,sec=content,label=链接前缀" l10n:"-"`
+
+	// QuickView 开启商品卡片快速预览弹窗（可选的营销转化模式）。
+	QuickView bool `json:"quickView,omitempty" ct:"bool,sec=content,label=快速预览弹窗"`
+
+	QuickViewLabel string `json:"quickViewLabel,omitempty" ct:"text,maxlen=20,sec=content,label=快速预览按钮文字" l10n:"text"`
 
 	ListPageLink string `json:"listPageLink,omitempty" ct:"text,maxlen=30,sec=content,label=列表页链接文案" l10n:"-"`
 	Currency     string `json:"currency,omitempty" ct:"string,maxlen=8,sec=content,label=货币符号" l10n:"-"`
@@ -551,11 +554,9 @@ func (c *Component) FieldBindings(node *core.Node) (refs []core.FieldRef, err er
 	if node == nil {
 		return nil, nil
 	}
-	var p Props
-	if len(node.Props) > 0 {
-		if uerr := json.Unmarshal(node.Props, &p); uerr != nil {
-			return nil, fmt.Errorf("props 反序列化失败: %w", uerr)
-		}
+	p, uerr := core.DecodeProps[Props](node.Props)
+	if uerr != nil {
+		return nil, fmt.Errorf("props 反序列化失败: %w", uerr)
 	}
 	// 静态录入模式下字段槽位指向手工条目，不是实体字段绑定，不能自报为 FieldRef：
 	// 普通页面没有内容解析器，自报会让页面保存/预览触发 422。
@@ -679,18 +680,16 @@ func EffectivePage(p *Props) int {
 	return p.Page
 }
 
-const defaultListPageLinkText = "全部商品"
-
 func effectiveListPageLinkText(p *Props) string {
-	if p == nil || strings.TrimSpace(p.ListPageLink) == "" {
-		return defaultListPageLinkText
+	if p == nil {
+		return ""
 	}
 	return strings.TrimSpace(p.ListPageLink)
 }
 
 func effectiveEmptyText(p *Props) string {
-	if p == nil || strings.TrimSpace(p.EmptyText) == "" {
-		return defaultEmptyText
+	if p == nil {
+		return ""
 	}
 	return strings.TrimSpace(p.EmptyText)
 }
@@ -858,7 +857,15 @@ func columnsDecl(layout, cols string) string {
 func init() {
 	core.Register(Widget, nodeViewOf)
 	core.RegisterTemplate("product_list", productlistTemplate)
+	core.RegisterEnhanceBlock(core.EnhanceBlock{
+		Fns:    []string{"initProductQuickView"},
+		Feats:  []string{"data-quick-view"},
+		Source: productListEnhanceJS,
+	})
 }
+
+//go:embed assets/enhance.js
+var productListEnhanceJS string
 
 //go:embed product_list.jet
 var productlistTemplate string

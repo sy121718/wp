@@ -1,0 +1,33 @@
+{* Mini-Cart 侧滑抽屉：复用站点购物车接口契约（data-site-cart / data-site-view="cart"）。 *}
+<div class="{{ .Classes }}" data-mini-cart{{ if .V.DisableAutoOpen }} data-mini-cart-auto-open="false"{{ end }} data-component-instance="{{ .NodeID }}">
+{{ if .V.Unavailable }}
+<p class="sky-minicart-notice" role="status">{{ t("cartnotice", "购物车暂不可用（未取到站点工程）") }}</p>
+{{ else }}
+<details class="sky-minicart-details" data-mini-cart-panel>
+<summary class="sky-minicart-trigger" aria-label="{{ if .V.Label }}{{ .V.Label }}{{ else }}{{ t("cartlabel", "购物车") }}{{ end }}"><span class="sky-minicart-glyph" aria-hidden="true">{{ unsafe(.V.IconSVG) }}</span>{{ if .V.ShowLabel }}<span class="sky-minicart-label">{{ if .V.Label }}{{ .V.Label }}{{ else }}{{ t("cartlabel", "购物车") }}{{ end }}</span>{{ end }}{{ if .V.ShowCount }}<span class="sky-minicart-count" data-site-read="{{ .V.SummaryURL }}" data-site-view="cartCount" data-site-cart data-project-id="{{ .V.ProjectID }}" aria-live="polite">0</span>{{ end }}</summary>
+<div class="sky-minicart-panel">
+<div class="sky-minicart-head"><h2 class="sky-minicart-title">{{ if .V.Label }}{{ .V.Label }}{{ else }}{{ t("cartlabel", "购物车") }}{{ end }}</h2><button type="button" class="sky-minicart-close" data-cart-close aria-label="{{ t("navActClose", "关闭") }}">&times;</button></div>
+<section class="sky-minicart-cart" data-component-part="cart" tabindex="-1" data-site-cart data-site-read="{{ .V.CartViewURL }}" data-site-view="cart" data-project-id="{{ .V.ProjectID }}" data-label-off-shelf="{{ t("stockoffshelf", "商品已下架，请移除") }}" data-label-out="{{ t("stockout", "暂时缺货") }}" data-label-low="{{ t("stocklow", "仅剩 %d 件") }}" data-label-in="{{ t("stockin", "库存充足") }}" data-label-unknown="{{ t("stockcheckout", "以结算时库存为准") }}">
+<p data-site-status role="status">{{ t("cartloading", "正在加载购物车…") }}</p>
+<p class="sky-minicart-empty" data-cart-empty hidden>{{ t("cartempty", "购物车是空的") }}</p>
+<ul class="sky-minicart-items" data-cart-items></ul>
+<template data-cart-row><li class="sky-minicart-item"><span class="sky-minicart-name"><span data-cart-name></span><span class="sky-minicart-variant" data-cart-variant></span></span><span class="sky-minicart-unit" data-cart-unit></span>
+<form class="sky-minicart-qty" method="post" action="/api/site/cart/ui/quantity" data-cart-operation="quantity" data-cart-update data-write data-write-session="visitor" hx-post="/api/site/cart/ui/quantity" hx-target="find [data-cart-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+<input type="hidden" name="projectId" value="{{ .V.ProjectID }}"><input type="hidden" name="variantId"><input class="sky-cart-qty-input" type="number" name="quantity" min="0" required inputmode="numeric" aria-label="{{ t("cartqtyaria", "数量") }}"><button class="sky-minicart-qty-submit" type="submit" data-cart-submit disabled>{{ t("cartupdate", "更新") }}</button>
+<div data-cart-result></div><div data-write-status role="status" hidden></div></form>
+<form class="sky-minicart-qty" method="post" action="/api/site/cart/ui/quantity" data-cart-operation="quantity" data-write data-write-session="visitor" hx-post="/api/site/cart/ui/quantity" hx-target="find [data-cart-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+<input type="hidden" name="projectId" value="{{ .V.ProjectID }}"><input type="hidden" name="variantId"><input type="hidden" name="quantity" value="0"><button class="sky-minicart-qty-submit" type="submit" data-cart-submit data-cart-remove disabled>{{ t("cartremove", "移除") }}</button>
+<div data-cart-result></div><div data-write-status role="status" hidden></div></form>
+<span class="sky-minicart-line" data-cart-line></span><span class="sky-minicart-note" data-cart-stock></span></li></template>
+<div class="sky-minicart-footer">
+<p class="sky-minicart-discount" data-cart-discount-wrap hidden><span>{{ t("cartdiscount", "活动优惠") }}</span><strong data-cart-discount></strong></p>
+<p class="sky-minicart-freeship" data-cart-freeship hidden>{{ t("cartfreeship", "已享免运费") }}</p>
+<p class="sky-minicart-total" data-cart-total-wrap hidden><span>{{ t("carttotalprefix", "合计") }}</span><strong data-cart-total></strong></p>
+{{ if .V.HasCheckoutAction }}{{ if .V.CheckoutAction.URL }}<a class="sky-minicart-checkout" href="{{ safeURL((.V.CheckoutAction.URL)) }}" data-cart-checkout hidden>{{ t("cartcheckout", "去结算") }}</a>{{ else }}<button class="sky-minicart-checkout" type="button" data-component-action="checkout" data-action-kind="{{ .V.CheckoutAction.Kind }}" data-action-instance="{{ .V.CheckoutAction.InstanceID }}" data-action-part="{{ .V.CheckoutAction.PartKey }}" data-cart-checkout hidden>{{ t("cartcheckout", "去结算") }}</button>{{ end }}{{ else }}<a class="sky-minicart-checkout" href="{{ safeURL((.V.CheckoutHref)) }}" data-cart-checkout hidden>{{ t("cartcheckout", "去结算") }}</a>{{ end }}
+</div>
+<noscript>{{ t("cartnoscript", "请启用 JavaScript 后使用购物车。") }}</noscript>
+</section>
+</div>
+</details>
+{{ end }}
+</div>

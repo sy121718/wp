@@ -1,59 +1,46 @@
 package productlist
 
 import (
-	"fmt"
 	"strings"
 	"testing"
 )
 
-func TestApplyI18nNilKeepsChineseFallback(t *testing.T) {
-	v := &View{Page: 3}
-	v.ApplyI18n(nil)
-	if v.Labels.Filters != "筛选" || v.Labels.Price != "价格" || v.Labels.Prev != "上一页" {
-		t.Fatalf("text 为 nil 时应落中文兜底，实际 %+v", v.Labels)
-	}
-	if v.PageText != "第 3 页" {
-		t.Fatalf("分页文案应含实际页码，实际 %q", v.PageText)
-	}
-}
-
-func TestApplyI18nFillsEveryField(t *testing.T) {
-	seen := map[string]bool{}
-	text := func(key, fallback string) string {
-		seen[key] = true
-		return "[" + fallback + "]"
-	}
-	v := &View{Page: 7}
-	v.ApplyI18n(text)
-
-	wantKeys := []string{
-		TextKeyFilters, TextKeyRating, TextKeyPrice, TextKeyPriceMin, TextKeyPriceMinAria,
-		TextKeyPriceMax, TextKeyPriceMaxAria, TextKeyPriceApply, TextKeySort, TextKeyPageSize,
-		TextKeyView, TextKeyOnSale, TextKeyPager, TextKeyPrev, TextKeyNext, TextKeyPageCurrent,
-	}
-	for _, k := range wantKeys {
-		if !seen[k] {
-			t.Errorf("取词未覆盖 %s", k)
-		}
-	}
-
-	if v.Labels.Sort != "[排序]" || v.Labels.OnSale != "[在售]" {
-		t.Fatalf("字段应使用取词返回值，实际 %+v", v.Labels)
-	}
-
-	if v.PageText != fmt.Sprintf("[第 %s 页]", "7") {
-		t.Fatalf("分页文案应按译文格式串渲染，实际 %q", v.PageText)
-	}
-}
-
-func TestListLabelsCoverTemplate(t *testing.T) {
+// 模板取词契约：内置界面文案写在模板的 t("key", "中文兜底") 里，Go 侧不再持有成品句。
+func TestProductListTemplateLabelsUseT(t *testing.T) {
 	tpl := productlistTemplate
-	for _, zh := range []string{"筛选", "评分", "应用价格", "上一页", "下一页", "每页", "视图"} {
-		if strings.Contains(tpl, ">"+zh) || strings.Contains(tpl, ">"+zh+"<") {
-			t.Errorf("模板里仍有硬编码文案 %q（应改为 .V.Labels 取值）", zh)
+	for _, want := range []string{
+		`t("sitePrdsFilters", "筛选")`,
+		`t("sitePrdsRating", "评分")`,
+		`t("sitePrdsPrice", "价格")`,
+		`t("sitePrdsApply", "应用价格")`,
+		`t("sitePrdsSort", "排序")`,
+		`t("sitePrdsPgSize", "每页")`,
+		`t("sitePrdsView", "视图")`,
+		`t("sitePrdsOnSale", "在售")`,
+		`t("sitePrdsPager", "分页")`,
+		`t("sitePrdsPrev", "上一页")`,
+		`t("sitePrdsNext", "下一页")`,
+		`t("sitePrdsNew", "新品")`,
+		`t("sitePrdsCurPage", "第 %s 页")`,
+		`t("plEmpty", "暂无商品")`,
+		`t("plAll", "全部商品")`,
+	} {
+		if !strings.Contains(tpl, want) {
+			t.Errorf("模板缺少取词 %s", want)
 		}
 	}
-	if !strings.Contains(tpl, ".V.Labels.") {
-		t.Fatalf("模板应通过 .V.Labels 取文案")
+	for _, stale := range []string{".V.Labels.", ".V.PageText"} {
+		if strings.Contains(tpl, stale) {
+			t.Errorf("模板不应再输出 Go 侧文案字段 %s", stale)
+		}
+	}
+}
+
+func TestProductListDefaultsAreAuthorValuesOnly(t *testing.T) {
+	if got := effectiveEmptyText(&Props{}); got != "" {
+		t.Fatalf("空态默认文案应由模板兜底，Go 应返回空，实际 %q", got)
+	}
+	if got := effectiveListPageLinkText(&Props{}); got != "" {
+		t.Fatalf("列表页链接默认文案应由模板兜底，Go 应返回空，实际 %q", got)
 	}
 }

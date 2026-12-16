@@ -221,8 +221,11 @@ func TestBuildViewEmpty(t *testing.T) {
 
 	p2 := decodePropsOf(t, withFields(nil))
 	view2, _ := BuildView(nodeOf(t, nil), &p2, &core.RenderContext{Collection: coll})
-	if view2.EmptyText != defaultEmptyText {
-		t.Fatalf("空态缺省文案应生效，实际 %q", view2.EmptyText)
+	if view2.EmptyText != "" {
+		t.Fatalf("空态缺省文案应由模板兜底，Go 视图不应持有，实际 %q", view2.EmptyText)
+	}
+	if html := renderProductList(t, view2); !strings.Contains(html, "暂无商品") {
+		t.Fatalf("空态模板应渲染兜底文案: %s", html)
 	}
 }
 
@@ -232,8 +235,8 @@ func TestBuildViewUnselectedSource(t *testing.T) {
 	if err != nil {
 		t.Fatalf("未选数据源不该报错: %v", err)
 	}
-	if !view.Empty || view.EmptyText != defaultEmptyText {
-		t.Fatalf("未选数据源应渲染空态: %+v", view)
+	if !view.Empty || view.EmptyText != "" {
+		t.Fatalf("未选数据源应标记空态并由模板兜底文案: %+v", view)
 	}
 }
 

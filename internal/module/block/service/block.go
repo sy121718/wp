@@ -293,7 +293,15 @@ func (s *Service) CloneAST(ctx context.Context, req *blockdto.CloneReq) (res *bl
 	if err != nil {
 		return nil, blockcontract.ErrInvalidDoc
 	}
-	out, err := json.Marshal(builder.ClonePageWithNewIDs(page))
+	iface, err := normalizeBlockComponentInterface(page, entity.Document)
+	if err != nil {
+		return nil, blockcontract.ErrInvalidDoc
+	}
+	cloned := builder.ClonePageWithNewIDs(page)
+	if iface != nil {
+		remapClonedInterface(page, cloned)
+	}
+	out, err := json.Marshal(cloned)
 	if err != nil {
 		return nil, blockcontract.ErrInvalidDoc
 	}
@@ -308,6 +316,11 @@ func validateDocument(raw json.RawMessage) (json.RawMessage, error) {
 	if err != nil {
 		return nil, blockcontract.ErrInvalidDoc
 	}
+	// 组件接口：接受顶层 componentInterface 或 root 内承载节点，校验后统一落成承载节点。
+	iface, err := normalizeBlockComponentInterface(page, raw)
+	if err != nil {
+		return nil, blockcontract.ErrInvalidDoc
+	}
 	if err = builder.ValidatePage(page); err != nil {
 		return nil, blockcontract.ErrInvalidDoc
 	}
@@ -317,7 +330,7 @@ func validateDocument(raw json.RawMessage) (json.RawMessage, error) {
 	if err != nil {
 		return nil, blockcontract.ErrInvalidDoc
 	}
-	return out, nil
+	return attachDocumentInterface(out, iface)
 }
 
 var categoryPattern = regexp.MustCompile(`^[a-z0-9_-]{1,50}$`)

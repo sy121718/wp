@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"go_wp/pkg/builder/core"
+	jet "go_wp/pkg/view/engine"
 )
 
 type fakeOptionsCollection struct {
@@ -103,8 +104,10 @@ func renderProductList(t *testing.T, view View) string {
 	if err != nil {
 		t.Fatalf("GetTemplate(product_list): %v", err)
 	}
+	vars := jet.VarMap{}
+	vars.Set("t", func(_, fallback string) string { return fallback })
 	var buf strings.Builder
-	if err := tpl.Execute(&buf, nil, core.NodeView{Classes: "sky-c-list1", V: view}); err != nil {
+	if err := tpl.Execute(&buf, vars, core.NodeView{Classes: "sky-c-list1", V: view}); err != nil {
 		t.Fatalf("渲染模板失败: %v", err)
 	}
 	return buf.String()
