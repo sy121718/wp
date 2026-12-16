@@ -229,7 +229,7 @@ func RememberStaleJSON[T any](
      - `cache.LocalCache[K, V]`（SIEVE + 分片锁 + 独立负缓存 + SWR + CopyOnRead/Write + `GetMany`）
      - `cache.RememberJSONWithMissing` / `cache.RememberStaleJSON`
      - 三档缓存选型速查表（跨实例共享态 → Redis `pkg/cache`；单机高频可变热点 → `cache.LocalCache`；全量常驻只读快照 → `atomic.Pointer`）。
-   - 在 [docs/tasks/README.md](file:///home/sky/project/go/wp/docs/tasks/README.md) 登记 T46 并标注完成状态。
+   - 在 [docs/archive/tasks/README.md](file:///home/sky/project/go/wp/docs/archive/tasks/README.md) 登记 T46 并标注完成状态。
 
 2. **必跑验收命令（全部退出码为 0）**：
    ```bash
@@ -254,7 +254,7 @@ func RememberStaleJSON[T any](
 ## 三、纯执行提示词模板（直接复制派发给第三方执行方）
 
 ```text
-严格按任务书 docs/tasks/T46-吸收samber-hot缓存精华与进程内热缓存原语.md 执行本轮任务：完成全部 4 项任务并独立提交。
+严格按任务书 docs/archive/tasks/T46-吸收samber-hot缓存精华与进程内热缓存原语.md 执行本轮任务：完成全部 4 项任务并独立提交。
 
 执行纪律：
 1. 禁止自行重新规划、新增第三方依赖（go.mod / go.sum 必须零改动）或发散重构，逐条对照任务书「铁律与红线」与「具体实施清单」落地。

@@ -1,4 +1,4 @@
-# TASK-seo-traffic.md — 「流量」SEO 与流量数据工作计划
+# docs/archive/root-tasks/TASK-seo-traffic.md — 「流量」SEO 与流量数据工作计划
 
 > 状态：计划稿（2026-11-23），未开始实施。本文是这一域的唯一实施清单；
 > 架构判据仍以 [AGENTS.md](AGENTS.md) 为准，本文只写本任务的范围、分层、数据与验收。

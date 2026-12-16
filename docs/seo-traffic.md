@@ -179,4 +179,4 @@ bash scripts/restore.sh --drill <备份目录>
 | DataForSEO 真实只读拉取 | 缺真实账号与付费凭据 |
 | 真实站点抓取（公网目标） | 本地开发环境未配置公网验收目标 |
 
-上线前按 `TASK-seo-traffic.md` 第 P8 节补真实账号记录；这些项目不得用测试替身结果冒充验收。
+上线前按 `docs/archive/root-tasks/TASK-seo-traffic.md` 第 P8 节补真实账号记录；这些项目不得用测试替身结果冒充验收。

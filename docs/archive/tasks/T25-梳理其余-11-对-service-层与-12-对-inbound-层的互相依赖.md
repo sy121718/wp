@@ -27,7 +27,7 @@ inbound 层另有 **12 对**（含 `order↔user`、`block↔project`、`content
 
 ## 验收（全部满足才算完成）
 
-- 提交 1（评审表）：`docs/tasks/` 下新增 `T25-评审表.md`，覆盖全部 11+12 对。
+- 提交 1（评审表）：`docs/archive/tasks/` 下新增 `T25-评审表.md`，覆盖全部 11+12 对。
 - 动手后：`mutual_pairs.service` 对数 **≤5**。
 
 ## 注意

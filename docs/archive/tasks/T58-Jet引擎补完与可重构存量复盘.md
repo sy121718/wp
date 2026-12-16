@@ -59,7 +59,7 @@ go build ./...
 1. 约定模板头注释：`{* @data orderdto.OrderFulfilDrawerResp *}`（写全 import 路径后缀，jetcheck 用 `go/types` 解析本仓包）；
 2. `cmd/jetcheck` 新增 `checkPageDTO`：对带 `@data` 的模板，抽取顶层 `.Field` 访问点（跳过 `range`/`if` 局部变量、跳过 `.V.*` 已覆盖的组件模板），与 DTO 字段集比对；字段缺失给出「模板第 N 行访问 `.X`，`pkg/.../dto.Y` 无此字段」的可定位报错；
 3. 覆盖顺序（按修复收益）：抽屉/表单（`internal/templates/admin/*/drawers/`）→ 列表页 → 站点模板；每批点亮一个模块，模板头注释与检查同步加，**不改模板内容**；
-4. 判据先落地：新检查器先以「仅 warn 不 fail」跑一轮，输出存量清单到 `docs/tasks/T58-B-存量清单.md`，再逐模块切 fail。
+4. 判据先落地：新检查器先以「仅 warn 不 fail」跑一轮，输出存量清单到 `docs/archive/tasks/T58-B-存量清单.md`，再逐模块切 fail。
 
 **58B-2（二期，需请示依赖）A2 控制器反推**：
 从 365 个渲染调用点 AST 拿 data 表达式类型，跨包解析需 `golang.org/x/tools/go/packages`；**只有在 58B-1 显示注释契约覆盖不足时才启动**，启动前单独请示。
@@ -106,7 +106,7 @@ go build ./...
    - Go 侧组件 `Render` 里手拼 `href` → 可换 `safeURL`；
    - 控制器侧 `Prepare*View` 里为渲染拼 map/临时 struct → 可换 `@data` 契约 + DTO 直传；
    - 导航空态/侧栏节点等手写片段 → 可换块直出或 `once`；
-3. **产物**：`docs/tasks/T58-D-可重构存量清单.md`，每条含「位置（文件:行）→ 现状 → 新写法 → 收益（行数/分支数）→ 风险」，按收益排序；
+3. **产物**：`docs/archive/tasks/T58-D-可重构存量清单.md`，每条含「位置（文件:行）→ 现状 → 新写法 → 收益（行数/分支数）→ 风险」，按收益排序；
 4. **收尾**：清单里收益最大的 3 条直接开成 T59 子任务，其余进 `TODO.md` 标注「待核实」。
 
 **验收**：清单落盘 + 每条有文件:行证据 + 至少 1 条已实测（抽样改写 3 处并跑通用例）。

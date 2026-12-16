@@ -2,7 +2,7 @@
 
 当前状态（2026-11-15 第二十七轮）：**迁移整合完成并已全量验收 —— `public/schema` 成为数据库结构的唯一来源（一表一文件，按段装载并写 `sys_baseline` 水位）；`public/migrations`、`schema/baseline`、`schema/CURRENT.sql` 与 baseline-*/schema-snapshot 脚本全部删除；测试模板库改由 `schema.Apply` 建，不再重放迁移链**。第二十六轮完成目录归拢：架构门禁与视图集成测试迁入 `public/test`，分区薄接线并入 `public/schema`，pipeline 定位为发布适配层。空库建库实测与旧链终态等价：表清单一致、逐表行数与内容指纹一致，仅 9 处 pg_dump deparse 文本差异（语义等价）。契约 362 条（**239 form / 106 json / 8 query / 4 multipart / 3 nobody / 2 raw，unknown 0**）；请求入口统一为 `ParseForm` / `ParseJSON` / `ParseQuery`，文件上传是 `ginbinding.FormMultipart` 显式例外。第二十七轮清掉 `internal/pipeline` 的纯转发别名，后台任务统一为 `lifecycle.BackgroundTask` + 装配级 `bgCtx`/逆序 stop：8 个 Setup 只登记不启动，`Assembly.Stop` 先取消再等待。历轮记录保留为历史，不据其旧缺口重复实施。
 
-本任务书是本次重构的唯一实施清单，不是第二份架构规范；规范仍以 [AGENTS.md](AGENTS.md) 为准。原 [商品后台通用写反馈任务书](TASK-html-feedback.md) 保留为背景和原始用例索引，其实施安排由本文接替：不再由 `internal/adminui` 承担成功渲染，不分开交付第二套反馈，不按旧任务书默认运行全量门禁。
+本任务书是本次重构的唯一实施清单，不是第二份架构规范；规范仍以 [AGENTS.md](AGENTS.md) 为准。原 [商品后台通用写反馈任务书](docs/archive/root-tasks/TASK-html-feedback.md) 保留为背景和原始用例索引，其实施安排由本文接替：不再由 `internal/adminui` 承担成功渲染，不分开交付第二套反馈，不按旧任务书默认运行全量门禁。
 
 ## Context
 
@@ -1025,7 +1025,7 @@ pkg/database/{retention,partition}
 - `internal/viewtest` → `public/test/viewtest`（10 个文件、25 个 Test）；Jet 模板路径改为 `../../../internal/templates`，浏览器 cjs 同步；新增 `scripts/check-viewtest.sh` 并登记 `check-all.sh` 的 plain 组。
 - 删除 `internal/partition` 的包装（`partition.go`、`reconcile_rls.go`），内核仍在 `pkg/database/partition`；新增 `public/schema/partition.go` 提供 `PartitionOptions()`（3 张分区表与 RLS SQL，SQL 不参与 `schema.Digest`），`cmd/main.go` 与 `internal/routers/assembly_publish.go` 改调 `pkgpartition.EnsureAhead` / `StartScheduler`，测试同步改用 `schema.PartitionOptions()`。
 - `internal/pipeline` 删除零调用别名 `CompileFn` / `DependencyProvider`；`SPEC.md` 改写为“发布适配层”，明确状态机、产物存储、发布存储与路径规则在 `pkg/publish`，本包只注入 `DefaultCompile` / `PageGuardFunc` / `NewPublisher`。
-- 文档同步：AGENTS.md 平台表与门禁路径、architecture.md、TASK-html-feedback.md、`internal/module/presentation/SPEC.md`、`public/test/CLAUDE.md`；scripts/README.md 补 `check-static-scans.sh` 与 `check-viewtest.sh`。
+- 文档同步：AGENTS.md 平台表与门禁路径、architecture.md、docs/archive/root-tasks/TASK-html-feedback.md、`internal/module/presentation/SPEC.md`、`public/test/CLAUDE.md`；scripts/README.md 补 `check-static-scans.sh` 与 `check-viewtest.sh`。
 
 **验证**
 - `go build ./...` 干净；`go test ./internal/pipeline/` ok。

@@ -64,7 +64,7 @@
 | T58-A | DONE | `2818d1098` | `?.` 覆盖其后下标：`ChainNode.SafeRoot` + `IndexExprNode.Safe`，`isSafeChainRoot` 把安全语义粘到后续下标与普通字段跳（覆盖 ChainNode / IndexExprNode / 括号 PipeNode）；`{{ .Order?.Items[0].Title }}` 在 nil 切片/空切片/Order 为 nil 时短路成空，普通下标（无 `?`）仍报错有断言兜住；`resolveIndex` 通用行为未改 |
 | T58-C | DONE | `02f90375c` | `safeURL` 白名单：放行 http/https/mailto/tel + `/ ./ ../ + # + ?`，其余 scheme 降级 `#`；判断前剥离控制字符（防 `\tjavascript:`），`//evil.com` 按外站拦截；接入 queryURL / pageBase / createdLink / pagerBar / emptyState 五处 |
 | T58-B | DONE | `944a0a792` | 走 A2（用户拍板）：go/types 从 5 类渲染调用点反推「模板 → DTO 类型」，实测 322 调用点 / 217 模板 / 1631 处顶层字段 / 46 未校验 / 告警 0。判据按 `view` tag 覆盖后的真实键名（不是字段名）；抓到并修掉真缺陷 `mail/preference_center.html:3` 写 `.Lang`（DTO 无此字段，注入键是小写 `lang`）导致访客偏好中心 `<html lang>` 永久 zh-CN。新增 `golang.org/x/tools v0.51.0`（不用 v0.53 是为避免 4 个依赖漂移） |
-| T58-D | DONE | 见文档 | `docs/tasks/T58-D-可重构存量清单.md`：6 条带证据的条目。**P0 一条**：`pkg/notify/channel.go:116` webhook 出站裸 `&http.Client{}`，`rg "ssrf\.|httpclient\." pkg/notify pkg/mailer pkg/upload` 零命中 → 内网/云元数据可达；P2 三条（mailer/qiniu 出站未统一、jetcheck range 字段 46 处未校验、casbin 裸 `Begin()`）；P3 两条（i18n 手写 ticker、testkit 零推广 vs 139 处存量夹具） |
+| T58-D | DONE | 见文档 | `docs/archive/tasks/T58-D-可重构存量清单.md`：6 条带证据的条目。**P0 一条**：`pkg/notify/channel.go:116` webhook 出站裸 `&http.Client{}`，`rg "ssrf\.|httpclient\." pkg/notify pkg/mailer pkg/upload` 零命中 → 内网/云元数据可达；P2 三条（mailer/qiniu 出站未统一、jetcheck range 字段 46 处未校验、casbin 裸 `Begin()`）；P3 两条（i18n 手写 ticker、testkit 零推广 vs 139 处存量夹具） |
 
 
 本轮验收：`go test -race ./pkg/web/`（11）、`go test ./pkg/testkit/`、`go test ./internal/templates/`、`node --test`（14 新用例）、`check-assets-fresh`（295 资产一致）、`check-htmx-api`（485 模板 / 96 JS）、`check-js-controls`（49 文件 / 285 用例）、`check-write-attributes`（485 模板）、`check-empty-state-table-head`（296 模板）、`go build ./...`、`go vet ./...`、`architecture`（61.3s）全绿。
@@ -165,7 +165,7 @@ T55-B 验收：`go build ./...`、`architecture` 64.4s、`check-jetcheck`/`check
 | T58-A | DONE | `2818d1098` | `?.` 覆盖其后下标访问；`ChainNode.SafeRoot` 与 `IndexExprNode.Safe` 分离，不影响 `String()` 与错误文案。 |
 | T58-B | DONE | `944a0a792` | jetcheck 页面字段 × 控制器 DTO 对账（x/tools v0.51.0；322 调用点 / 217 模板映射）。首跑抓出 `internal/templates/mail/preference_center.html:3` 的 `.Lang`（注入键是小写 `lang`）并修复。 |
 | T58-C | DONE | `02f90375c` `72ed61798` | `safeURL` 白名单 + 6 处接入（queryURL / pageBase / createdLink / pagerBar / emptyState / 全局函数）；`72ed61798` 补反斜杠归一，堵住 `/\evil.com` 这类外跳。 |
-| T58-D | DONE | `281d2b82a` | `docs/tasks/T58-D-可重构存量清单.md`：7 条带证据条目 + 明确不做清单。 |
+| T58-D | DONE | `281d2b82a` | `docs/archive/tasks/T58-D-可重构存量清单.md`：7 条带证据条目 + 明确不做清单。 |
 | T59-1 | DONE | `e671799d6` | webhook 出站接安全拨号（P0）；`ErrWebhookBlocked` 哨兵 + 三例（默认拒私网 / 公网投递 / 重定向跳内网被拒）。 |
 | T59-2 | DONE | `288702bbd` | SES / SNS 两处 / 七牛默认客户端接 `NewSafeTransport`；casbin `SavePolicy` 改 `database.WithTx`。SES 与七牛 endpoint 运营可配，内网端点场景登记为 58D 条目 7。 |
 | T59-3 | DONE | `ca18c6497` | jetcheck 覆盖 range 块内部：字段校验 1631→2847，未校验 46→5（剩 5 处是 `admin/ai/mcp.html` 的 `Tools []any` / `ScopeOptions []any`，动态数据正确降级）。 |
@@ -185,7 +185,7 @@ T55-B 验收：`go build ./...`、`architecture` 64.4s、`check-jetcheck`/`check
 
 ## 第七轮（T60-1 / T60-2，2026-12-05）
 
-全量回归清点出 24 红包后，用户批准 T60 三批顺序：T60-1（P0 安全 + 底座统一止血）→ T60-2（消除靠未跟踪文件才能编译）→ T60-3（零散包逐条定性清零）。任务书见 `docs/tasks/T60-全量回归遗留清零.md`。
+全量回归清点出 24 红包后，用户批准 T60 三批顺序：T60-1（P0 安全 + 底座统一止血）→ T60-2（消除靠未跟踪文件才能编译）→ T60-3（零散包逐条定性清零）。任务书见 `docs/archive/tasks/T60-全量回归遗留清零.md`。
 
 | 项 | 状态 | 提交 | 说明 |
 |---|---|---|---|

@@ -1020,21 +1020,6 @@ func (s *Service) SyncReferencesBatch(ctx context.Context, reqs []*mediacontract
 	return nil
 }
 
-func (s *Service) attachmentIDByURL(ctx context.Context, mediaURL string) (uint64, bool) {
-	raw := localMediaStorageKey(mediaURL)
-	if raw == "" {
-		return 0, false
-	}
-	if att, err := s.am.GetByFilePath(ctx, raw); err == nil && att != nil {
-		return att.ID, true
-	}
-	v, err := s.vm.GetByFilePath(ctx, raw)
-	if err != nil || v == nil {
-		return 0, false
-	}
-	return v.AttachmentID, true
-}
-
 func localMediaStorageKey(raw string) string {
 	raw = strings.TrimSpace(raw)
 	base := upload.BaseURL()

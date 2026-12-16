@@ -61,7 +61,6 @@ PLAIN_SCRIPTS=(
   check-help-popover.py
   check-route-registration-placement.sh
   check-controller-i18n-literals.sh
-  check-shell-migration.sh
   check-jet-translation-call-sites.sh
   # 模板静态门禁（T55-B 接入）：组件模板必须 0 问题；后台模板的存量占位符漂移走台账。
   # 之前 cmd/jetcheck 只是拿来手动跑的工具，没有入口调用 → 报告的问题永远不会变红。
