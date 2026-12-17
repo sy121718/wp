@@ -23,6 +23,7 @@ import {
   cancelBridgeGeometry,
   refreshBridgeGeometry,
   applyBridgeGeometryPreview,
+  syncBridgeGeometryDocument,
 } from "../../../../../../pkg/builder/editor/src/js/editor/bridge-geometry.js";
 import type { EditorDocument } from "../../../../../../pkg/builder/editor/src/js/editor/contracts";
 
@@ -917,6 +918,9 @@ function eventElement(target: EventTarget | null): Element | null {
           try { scan.scan(fresh); } catch (_) { /* 画布里的控件扫描失败不影响替换结果 */ }
         }
         fresh.dispatchEvent(new CustomEvent('wb:node-ready', { bubbles: true }));
+        if (d.model && typeof d.model === 'object') {
+          syncBridgeGeometryDocument(d.model as unknown as EditorDocument);
+        }
         // 作者刚在面板里改了动效，局部刷新后当场重播一次，改完就能看到。
       }
     }

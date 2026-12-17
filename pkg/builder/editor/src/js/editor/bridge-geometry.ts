@@ -220,11 +220,15 @@ export function refreshBridgeGeometry(): void {
     if (installed) refreshGeometry(adapter());
 }
 
-export function applyBridgeGeometryPreview(html: string, model: EditorDocument): void {
-    applyGeometryPreview(document, html, model);
+export function syncBridgeGeometryDocument(model: EditorDocument): void {
     // 诊断数据集（与旧父页 dataset 对齐）：经代理同步回父页 #wb-canvas.dataset。
     try { (canvasFrameVirtual().dataset as Record<string, string>).geometryDocument = JSON.stringify(model); } catch (_) { /* 忽略 */ }
     refreshGeometry(adapter());
+}
+
+export function applyBridgeGeometryPreview(html: string, model: EditorDocument): void {
+    applyGeometryPreview(document, html, model);
+    syncBridgeGeometryDocument(model);
 }
 
 export function bridgeGeometryDocRev(): number {

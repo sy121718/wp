@@ -1214,6 +1214,13 @@ export function installGeometry(
     if (typeof remoteGesture === "function") remoteGesture("begin");
     e.preventDefault();
     e.stopImmediatePropagation();
+    // 阻止了 pointerdown 默认行为后，浏览器不会把键盘焦点切进沙箱 iframe；
+    // 显式聚焦画布窗口，确保手势中按 Escape 能同步命中画布内的 keydown 取消手势。
+    try {
+      if (typeof win.focus === "function") win.focus();
+    } catch {
+      /* 忽略 */
+    }
     const capture =
       e.currentTarget === doc ? el : (e.currentTarget as HTMLElement);
     capture.setPointerCapture(e.pointerId);

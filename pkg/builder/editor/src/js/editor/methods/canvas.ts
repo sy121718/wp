@@ -871,6 +871,7 @@ export const canvasMethods = {
                 this._geometryPendingPatch=undefined;
                 this._gestureHadPending = false;
                 this._gestureActive = false;
+                (this as unknown as { _activePatchCount?: number })._activePatchCount = 0;
                 // flushCanvas 和直接提交也必须终止上一轮局部回写。
                 this._patchSeq = (this._patchSeq || 0) + 1;
                 (this as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean })._pendingPatchIds = null;
@@ -904,20 +905,33 @@ export const canvasMethods = {
                 if (!nodeId || !frameEl || !frameEl.contentWindow) { this.refreshCanvas(); return; }
                 var revision = this.bumpCanvasRevision(nodeId);
                 self._geometryPendingPatch = revision;
+                var patchBox = self as unknown as { _activePatchCount?: number };
+                patchBox._activePatchCount = (patchBox._activePatchCount || 0) + 1;
+                var counted = true;
+                var finishPatch = function (): number {
+                    if (!counted) return patchBox._activePatchCount || 0;
+                    counted = false;
+                    patchBox._activePatchCount = Math.max(0, (patchBox._activePatchCount || 1) - 1);
+                    return patchBox._activePatchCount;
+                };
                 var host = canvasHost();
                 var applyPreview = function (piece: { html: string; css: string }): void {
+                    var remaining = finishPatch();
                     if (self.latestCanvasRevision(nodeId) !== revision) return;
                     if (self._geometryPendingPatch === revision) self._geometryPendingPatch = undefined;
-                    postToCanvas('wb-patch', {
+                    var payload: Record<string, unknown> = {
                         id: nodeId,
                         html: piece.html,
                         css: piece.css,
                         styles: [{ id: nodeId, css: piece.css }],
                         revision: revision,
-                    });
+                    };
+                    if (remaining === 0) payload.model = self.doc;
+                    postToCanvas('wb-patch', payload);
                 };
                 var fallbackToFull = function (): void {
                     self.fetchCanvasHTML().then(function (html) {
+                        var remaining = finishPatch();
                         if (self.latestCanvasRevision(nodeId) !== revision) return;
                         if (self._geometryPendingPatch === revision) self._geometryPendingPatch = undefined;
                         var doc = new DOMParser().parseFromString(html, 'text/html');
@@ -931,14 +945,17 @@ export const canvasMethods = {
                             postToCanvas('wb-patch', { id: nodeId, removed: true, styles: styles, revision: revision });
                             return;
                         }
-                        postToCanvas('wb-patch', {
+                        var payload: Record<string, unknown> = {
                             id: nodeId,
                             html: fresh.outerHTML,
                             css: nodeStyleCSS(doc, nodeId),
                             styles: styles,
                             revision: revision,
-                        });
+                        };
+                        if (remaining === 0) payload.model = self.doc;
+                        postToCanvas('wb-patch', payload);
                     }).catch(function () {
+                        finishPatch();
                         if (self._geometryPendingPatch === revision) self._geometryPendingPatch = undefined;
                         if (self.latestCanvasRevision(nodeId) === revision) self.refreshCanvas();
                     });
@@ -948,7 +965,7 @@ export const canvasMethods = {
                         if (piece && piece.html) { applyPreview(piece); return; }
                         fallbackToFull();
                     }).catch(function () {
-                        if (self.latestCanvasRevision(nodeId) !== revision) return;
+                        if (self.latestCanvasRevision(nodeId) !== revision) { finishPatch(); return; }
                         fallbackToFull();
                     });
                     return;
