@@ -67,6 +67,7 @@ func (m *Model) List(ctx context.Context, projectID string, limit, offset int) (
 - 只有 id 的入口必须先**逐工程探测归属**再进事务，不得退化成「不限工程」。
 - `rls.ScopeTx(tx, projectID)` 给已在事务内的写入补作用域（`…Tx` 方法）。
 - RLS 顺序：先 `InProjectScope` → 再把连接角色换成非超级 → 最后 `require_rls_role=true`。
+- `server.mode=release` 下未开启 `require_rls_role` 会直接拒绝启动（连接身份是超级用户 / BYPASSRLS 同样由探针拒绝）；迁移与运维的管理连接必须显式设置 `database.allow_rls_bypass_in_release=true`（配 `require_rls_role=false`），启动期写 WARN 记录风险。非 release 保持原样。
 
 ## 泛型事务
 
