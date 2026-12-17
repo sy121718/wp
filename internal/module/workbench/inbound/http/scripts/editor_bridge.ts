@@ -99,6 +99,8 @@ function eventElement(target: EventTarget | null): Element | null {
     postRaw(type, payload);
   }
   configureBridgeGeometry(function (op: string, payload?: Record<string, unknown>) {
+    if (op === 'geometry-commit') { send('wb-geometry-commit', payload); return; }
+    if (op === 'batch-op') { send('wb-batch-op', payload); return; }
     send('wb-editor-op', Object.assign({ op: op }, payload || {}));
   });
   function bridgeMessage(ev: MessageEvent): Record<string, unknown> | null {
