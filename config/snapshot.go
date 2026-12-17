@@ -179,6 +179,15 @@ func LoadBytes(data []byte) (*Config, error) {
 
 	diagCfg := parseDiagnosticsFromRaw(&raw, &problems)
 
+	// release 模式下 RLS 身份校验必须闭环：未要求 require_rls_role 直接拒绝启动，
+	// 只有显式声明管理连接（allow_rls_bypass_in_release）才放行；非 release 行为不变。
+	if strings.EqualFold(strings.TrimSpace(srv.Mode), "release") &&
+		!raw.Database.RequireRLSRole && !raw.Database.AllowRLSBypassInRelease {
+		problems = append(problems, fmt.Errorf(
+			"生产环境（server.mode=release）要求 database.require_rls_role=true：连接角色必须不可绕过 RLS，否则工程隔离不生效；"+
+				"运维 / 迁移的管理连接请显式设置 database.allow_rls_bypass_in_release=true（并保持 require_rls_role=false），启动期会写 WARN 记录风险"))
+	}
+
 	var captchaExpire time.Duration
 	if s := strings.TrimSpace(raw.Captcha.ExpireTime); s != "" {
 		d, err := time.ParseDuration(s)

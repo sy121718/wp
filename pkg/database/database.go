@@ -47,8 +47,11 @@ type Config struct {
 	SkipDefaultTransaction bool   `yaml:"skip_default_transaction"`
 	SlowThreshold          string `yaml:"slow_threshold"`
 
-	RequireRLSRole bool           `yaml:"require_rls_role"`
-	Resolver       ResolverConfig `yaml:"resolver"`
+	RequireRLSRole bool `yaml:"require_rls_role"`
+	// AllowRLSBypassInRelease 显式声明本进程在 server.mode=release 下使用管理连接
+	// （迁移 / 运维通道），允许未开启 require_rls_role 启动；默认 false 即拒绝启动。
+	AllowRLSBypassInRelease bool           `yaml:"allow_rls_bypass_in_release"`
+	Resolver                ResolverConfig `yaml:"resolver"`
 
 	// 运行上下文字段（由装配层注入，不直接从 database 段反序列化）
 	ServerMode string `yaml:"-"`
@@ -94,6 +97,11 @@ func Init(cfg Config) error {
 	strict := strings.EqualFold(strings.TrimSpace(cfg.ServerMode), "release")
 	if err := ValidateConfig(cfg, strict); err != nil {
 		return err
+	}
+	if strict && cfg.AllowRLSBypassInRelease && !cfg.RequireRLSRole {
+		logger.Scene("init").With("user", cfg.User).
+			Warn("server.mode=release 下已显式放行管理连接（database.allow_rls_bypass_in_release=true，require_rls_role=false）：" +
+				"连接角色可绕过 RLS，工程隔离不生效；仅限迁移 / 运维通道")
 	}
 
 	instance, err := initDB(cfg)
@@ -346,6 +354,10 @@ func ValidateConfig(in Config, strict bool) error {
 	}
 	if cfg.Password == "" {
 		return fmt.Errorf("database.password 不能为空")
+	}
+	if !cfg.RequireRLSRole && !cfg.AllowRLSBypassInRelease {
+		return fmt.Errorf("生产环境（server.mode=release）要求 database.require_rls_role=true：连接角色必须不可绕过 RLS，否则工程隔离不生效；" +
+			"若本次是运维 / 迁移管理连接，请显式设置 database.allow_rls_bypass_in_release=true（并保持 require_rls_role=false），启动期会写 WARN 记录风险")
 	}
 	return nil
 }

@@ -59,7 +59,9 @@ database:
   # 跳过时的推荐流程（两步）：
   #   ① 用管理连接载入结构（同一份配置 + 环境变量覆盖；-migrate-only 是显式命令，
   #      **不受本开关约束**，所以不会因为它写成 false 而什么都不做）：
-  #        GOWP_DATABASE_USER=root GOWP_DATABASE_PASSWORD=root go run ./cmd -migrate-only
+  #        GOWP_DATABASE_USER=root GOWP_DATABASE_PASSWORD=root \
+  #          GOWP_DATABASE_REQUIRE_RLS_ROLE=false GOWP_DATABASE_ALLOW_RLS_BYPASS_IN_RELEASE=true \
+  #          go run ./cmd -migrate-only
   #   ② 再用业务角色起服务：database.user=go_wp_app、GOWP_DATABASE_PASSWORD=口令、
   #      run_migrations=false、require_rls_role=true。
   # 不跳过的范围：permission.SyncToDB（权限点幂等 upsert）**不是系统数据装载**，每次启动照跑。
@@ -73,14 +75,18 @@ database:
   prepare_stmt: false
   skip_default_transaction: false
   slow_threshold: 200ms
-  # require_rls_role 要求连接角色不能绕过 RLS（默认 false）。
+  # require_rls_role 要求连接角色不能绕过 RLS（默认 false，仅非 release 可省略）。
   #   · false：启动期只以 INFO 打印 session_user / current_user / rolsuper /
   #     rolbypassrls / 策略覆盖数；角色能绕过 RLS 时补一条 WARN。
   #   · true：同一探针发现连接角色是超级用户或带 BYPASSRLS 时**直接拒绝启动**。
-  # 为什么默认 false：迁移与运维脚本复用同一个 database 组件、走管理连接（超级用户），
-  # 默认 fail fast 会把正常运维挡在门外。**换成应用角色之后应置 true**，这道门禁才算闭环。
+  # server.mode=release 下两者必须至少满足一个，否则配置加载即失败：
+  #   · require_rls_role=true —— 推荐；业务连接必须是非超级应用角色（无 BYPASSRLS）。
+  #   · allow_rls_bypass_in_release=true —— 仅限迁移 / 运维的管理连接；启动期写 WARN 记录风险。
+  # 示例配置默认用 root 管理连接（本地开箱与测试夹具都以它为准），因此显式放行；
+  # 生产部署请换成应用角色并把 require_rls_role 置 true（此时本放行开关不再生效）。
   # 非 PostgreSQL 驱动（mysql）整体跳过探针，不会因此报错。
   require_rls_role: false
+  allow_rls_bypass_in_release: true
   resolver:
     enabled: false
     policy: ""        # round_robin / random / weight

@@ -153,6 +153,8 @@ func TestEnvOverrideAppliesToRedisSection(t *testing.T) {
 const envReflectYAML = `server:
   mode: release
   port: 8080
+database:
+  require_rls_role: true
 log:
   level: info
 upload:

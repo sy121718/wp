@@ -42,6 +42,8 @@ database:
   max_connections: 512
 app:
   secret: sec-123
+database:
+  require_rls_role: true
 cart:
   cookie_secret: cart-sec
 `
@@ -96,6 +98,8 @@ func TestCurrentAndGetServerConcurrentLockFree(t *testing.T) {
   port: 9090
   mode: release
   app_name: ConcurrentApp
+database:
+  require_rls_role: true
 `
 	if err := os.WriteFile(path, []byte(yamlText), 0o600); err != nil {
 		t.Fatalf("写入临时配置失败: %v", err)
