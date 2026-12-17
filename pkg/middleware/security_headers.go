@@ -18,7 +18,7 @@ var securityHeaders = secure.New(secure.Options{
 	ReferrerPolicy: "strict-origin-when-cross-origin",
 
 	ContentSecurityPolicy: "default-src 'self'; " +
-		"script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
+		"script-src 'self' 'unsafe-inline'; " +
 		"style-src 'self' 'unsafe-inline'; " +
 		"img-src 'self' data: blob: https:; " +
 		"media-src 'self' blob: https:; " +

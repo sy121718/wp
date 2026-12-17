@@ -32,13 +32,23 @@ func TestPaymentSDKPolicyOnlyAppliesToVisitorResponse(t *testing.T) {
 			}
 			policy := r.Header().Get("Content-Security-Policy")
 			for _, rule := range []string{
-				"script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://widget.cartadicreditopay.com https://stg-gateway.wintopay.com https://js.cartadicreditopay.com;",
+				"script-src 'self' 'unsafe-inline' https://widget.cartadicreditopay.com https://stg-gateway.wintopay.com https://js.cartadicreditopay.com;",
 				"frame-src 'self' https://widget.cartadicreditopay.com https://stg-gateway.wintopay.com",
 				"connect-src 'self' https://widget.cartadicreditopay.com https://stg-gateway.wintopay.com https://js.cartadicreditopay.com https://api.cartadicreditopay.com",
 			} {
 				if strings.Contains(policy, rule) != tc.visitor {
 					t.Errorf("%s 的 CSP 未按访问面限制 %q：%s", tc.path, rule, policy)
 				}
+			}
+			if strings.Contains(policy, "cdn.jsdelivr.net") {
+				t.Errorf("%s 的 CSP 不应出现 cdn.jsdelivr.net：%s", tc.path, policy)
+			}
+			if tc.visitor {
+				if !strings.Contains(policy, "script-src 'self' 'unsafe-inline' https://widget.cartadicreditopay.com https://stg-gateway.wintopay.com https://js.cartadicreditopay.com;") {
+					t.Errorf("访客面 script-src 应追加支付 SDK 来源：%s", policy)
+				}
+			} else if !strings.Contains(policy, "script-src 'self' 'unsafe-inline';") {
+				t.Errorf("非支付路由 script-src 应保持全局基线：%s", policy)
 			}
 		})
 	}

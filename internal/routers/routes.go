@@ -112,7 +112,7 @@ func allowVisitorPaymentSDK(c *web.Ctx) {
 	const shield = " https://js.cartadicreditopay.com"
 	headers := c.Writer().Header()
 	if policy := headers.Get("Content-Security-Policy"); policy != "" {
-		policy = strings.Replace(policy, "https://cdn.jsdelivr.net;", "https://cdn.jsdelivr.net"+widget+shield+";", 1)
+		policy = strings.Replace(policy, "script-src 'self' 'unsafe-inline';", "script-src 'self' 'unsafe-inline'"+widget+shield+";", 1)
 		headers.Set("Content-Security-Policy", policy+"; frame-src 'self'"+widget+"; connect-src 'self'"+widget+shield+" https://api.cartadicreditopay.com")
 	}
 	c.Next()
