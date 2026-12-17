@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -466,50 +467,74 @@ func stripContentEncodingSuffix(clean string) string {
 	return clean
 }
 
-type activeEntryCache struct {
-	root    string
-	at      time.Time
-	entries []os.DirEntry
+// activeEntryCacheTTL 是 active 目录项索引快照的有效期：目录变更在此窗口内允许短暂陈旧。
+const activeEntryCacheTTL = 750 * time.Millisecond
+
+// activeEntrySnapshot 是 active 目录项的一次性不可变索引。
+// folded 把小写名称映射到原始目录项名，用于 O(1) 定位大小写折叠匹配的候选。
+type activeEntrySnapshot struct {
+	root   string
+	at     time.Time
+	folded map[string][]string
 }
 
-var activeEntryIndex struct {
-	sync.Mutex
-	cache activeEntryCache
+func newActiveEntrySnapshot(root string, at time.Time, entries []os.DirEntry) *activeEntrySnapshot {
+	folded := make(map[string][]string, len(entries))
+	for _, e := range entries {
+		key := strings.ToLower(e.Name())
+		folded[key] = append(folded[key], e.Name())
+	}
+	return &activeEntrySnapshot{root: root, at: at, folded: folded}
 }
 
-func cachedActiveEntries(root string) ([]os.DirEntry, error) {
-	activeEntryIndex.Lock()
-	defer activeEntryIndex.Unlock()
+var (
+	activeEntryIndex     atomic.Pointer[activeEntrySnapshot]
+	activeEntryRebuildMu sync.Mutex
+)
+
+// cachedActiveEntrySnapshot 返回 root 当前的目录项索引快照。
+// 命中时只做一次原子读，不取锁；只有过期或换 root 时才在重建互斥下重读目录。
+func cachedActiveEntrySnapshot(root string) (*activeEntrySnapshot, error) {
 	now := time.Now()
-	if activeEntryIndex.cache.root == root && now.Sub(activeEntryIndex.cache.at) < 750*time.Millisecond {
-		return activeEntryIndex.cache.entries, nil
+	if snap := activeEntryIndex.Load(); snap != nil && snap.root == root && now.Sub(snap.at) < activeEntryCacheTTL {
+		return snap, nil
+	}
+	activeEntryRebuildMu.Lock()
+	defer activeEntryRebuildMu.Unlock()
+	now = time.Now()
+	if snap := activeEntryIndex.Load(); snap != nil && snap.root == root && now.Sub(snap.at) < activeEntryCacheTTL {
+		return snap, nil
 	}
 	entries, err := os.ReadDir(root)
 	if err != nil {
 		return nil, err
 	}
-	activeEntryIndex.cache = activeEntryCache{root: root, at: now, entries: entries}
-	return entries, nil
+	snap := newActiveEntrySnapshot(root, now, entries)
+	activeEntryIndex.Store(snap)
+	return snap, nil
+}
+
+// foldedCandidates 返回大小写折叠后能命中 clean 的原始目录项名。
+// 匹配条件与旧全遍历相同：lowered == name || strings.HasPrefix(lowered, name+"/")。
+// 目录项名不含 "/"，所以候选只能来自 lowered 的首个路径段。
+func (s *activeEntrySnapshot) foldedCandidates(clean string) []string {
+	lowered := strings.ToLower(clean)
+	key := lowered
+	if i := strings.IndexByte(lowered, '/'); i >= 0 {
+		key = lowered[:i]
+	}
+	return s.folded[key]
 }
 
 func resolveEntryFolded(root, clean string) (string, bool) {
-	defer func() {}()
-	entries, err := cachedActiveEntries(root)
+	snap, err := cachedActiveEntrySnapshot(root)
 	if err != nil {
 		return "", false
 	}
-	lowered := strings.ToLower(clean)
 	var hit string
 	matches := 0
-	for _, e := range entries {
-		name := strings.ToLower(e.Name())
-
-		if lowered != name && !strings.HasPrefix(lowered, name+"/") {
-			continue
-		}
-
-		candidate := e.Name() + clean[len(e.Name()):]
-
+	for _, name := range snap.foldedCandidates(clean) {
+		candidate := name + clean[len(name):]
 		if resolved, ok := publish.ResolveActiveEntry(root, candidate); ok {
 			hit = resolved
 			matches++
