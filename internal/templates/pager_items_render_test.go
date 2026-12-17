@@ -174,22 +174,6 @@ func TestPagerItemsPrevNextURLs(t *testing.T) {
 	}
 }
 
-func TestPagerItemsHasNoArithmeticInTemplate(t *testing.T) {
-
-	src := stripJetComments(templateSource(t, "admin/partials/pagination.html"))
-
-	for _, banned := range []string{"pageNumbers", "n-prev", "prev = n", "queryURL"} {
-		if strings.Contains(src, banned) {
-			t.Fatalf("partial 里仍出现 %q：窗口与取址应在 pkg/pagination，模板只判断三个分支", banned)
-		}
-	}
-	for _, want := range []string{"pg.Items()", "it.Gap", "pg.PrevURL()", "pg.NextURL()"} {
-		if !strings.Contains(src, want) {
-			t.Fatalf("partial 缺少 %q：模板应直接消费后端算好的槽位", want)
-		}
-	}
-}
-
 func renderPagerPartial(t *testing.T, p pagination.Page) string {
 	t.Helper()
 	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))

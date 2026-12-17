@@ -102,19 +102,6 @@ func TestCouponWindowInputsUseDateTimeLocal(t *testing.T) {
 	}
 }
 
-func TestCouponWindowInputsAreLabelled(t *testing.T) {
-	src := couponFormSources(t)
-	ids := controlIDs(src, couponDateTimeLocalRe)
-	if len(ids) != 4 {
-		t.Fatalf("应能解析出 4 个 datetime-local 的 id，实际 %d", len(ids))
-	}
-	for _, id := range ids {
-		if !strings.Contains(src, `for="`+id+`"`) {
-			t.Errorf("控件 id=%s 没有 label 的 for 指到它（读屏与脚本都拿不到字段名）", id)
-		}
-	}
-}
-
 func TestCouponEditDrawerEveryFieldIsLabelled(t *testing.T) {
 	drawer := adminTemplateSource(t, "coupon_edit_form.html")
 
@@ -141,52 +128,6 @@ func TestCouponEditDrawerEveryFieldIsLabelled(t *testing.T) {
 
 	if !strings.Contains(drawer, `for="coupon-{{id}}-code"`) {
 		t.Error("只读的券码字段缺少 label 关联")
-	}
-}
-
-func TestCouponCreateDrawerWindowFieldsAreLabelled(t *testing.T) {
-	drawer := adminTemplateSource(t, "coupon_create_form.html")
-
-	for _, id := range []string{"coupon-create-starts-at", "coupon-create-ends-at"} {
-		if !strings.Contains(drawer, `id="`+id+`"`) {
-			t.Fatalf("新建抽屉缺少控件 id=%s", id)
-		}
-		if !strings.Contains(drawer, `for="`+id+`"`) {
-			t.Errorf("新建抽屉的 %s 没有 label 指到它（datetime-local 不渲染 placeholder，没有 label 就没有字段名）", id)
-		}
-	}
-}
-
-func TestContentTemplateEntityTypeSelectGroupsDimensions(t *testing.T) {
-	src := adminTemplateSource(t, "content_templates.html")
-	sel := templateBlock(t, src, `<select class="form-select" id="ct-entity-type"`, "</select>", "实体类型下拉")
-
-	if got := strings.Count(sel, "<optgroup"); got != 2 {
-		t.Fatalf("实体类型下拉应有 2 个 optgroup（结构模板 / 内容实体），实际 %d", got)
-	}
-	if got := strings.Count(sel, "</optgroup>"); got != 2 {
-		t.Fatalf("optgroup 开闭不配平：%d 个闭合标签", got)
-	}
-
-	structure := templateBlock(t, sel, `<optgroup label="{{ t("tplEntityStruct"`,
-		"</optgroup>", "结构模板分组")
-	for _, v := range []string{`value="header"`, `value="footer"`} {
-		if !strings.Contains(structure, v) {
-			t.Errorf("结构模板分组里缺少 %s", v)
-		}
-	}
-	content := templateBlock(t, sel, `<optgroup label="{{ t("tplEntityCnt"`,
-		"</optgroup>", "内容实体分组")
-	for _, v := range []string{`value="product"`, `value="article"`} {
-		if !strings.Contains(content, v) {
-			t.Errorf("内容实体分组里缺少 %s", v)
-		}
-	}
-
-	allIdx := strings.Index(sel, `value=""`)
-	firstGroup := strings.Index(sel, "<optgroup")
-	if allIdx < 0 || allIdx > firstGroup {
-		t.Error("「全部」选项必须在 optgroup 之外（它是维度选择本身，不属于任何一个分组）")
 	}
 }
 

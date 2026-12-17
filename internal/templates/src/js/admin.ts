@@ -1879,3 +1879,19 @@ document.addEventListener('change', function (event: Event) {
   const form = target.closest('form') as HTMLFormElement | null;
   if (form) form.requestSubmit ? form.requestSubmit() : form.submit();
 });
+
+// 声明式字段门控：data-gate-field="字段名" 的 checkbox 控制同表单该字段的 disabled 与清空。
+// 勾选时解除 disabled；取消勾选时禁用并清空值（带 data-gate-clear 的字段）。
+document.addEventListener('change', function (event: Event) {
+  const target = event.target as HTMLElement | null;
+  if (!target || !target.matches || !target.matches('[data-gate-field]')) return;
+  const form = target.closest('form') as HTMLFormElement | null;
+  if (!form) return;
+  const name = target.getAttribute('data-gate-field') || '';
+  if (!name) return;
+  const field = form.elements.namedItem(name) as HTMLInputElement | null;
+  if (!field) return;
+  const checked = (target as HTMLInputElement).checked;
+  field.disabled = !checked;
+  if (!checked && target.hasAttribute('data-gate-clear')) field.value = '';
+});

@@ -172,17 +172,8 @@
         </div>
     </header>
 
-    <script>
-        (function () {
-            var select = document.getElementById('wb-lang');
-            if (!select) { return; }
-            select.addEventListener('change', function () {
-                var url = new URL(window.location.href);
-                url.searchParams.set('lang', select.value);
-                window.location.assign(url.toString());
-            });
-        })();
-    </script>
+    {* 顶栏语种切换：选完带 lang 查询参数整页重新进入（源在 src/js/ui/workbench_lang.ts） *}
+    <script src="{{ safeURL(sprintf("/static/js/ui/workbench_lang.js?v=%s", (.jsVer))) }}"></script>
 
 
     <div class="wb-main" id="wb-main">

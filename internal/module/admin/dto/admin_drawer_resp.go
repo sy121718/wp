@@ -97,6 +97,8 @@ type LoginPageResp struct {
 	Title        string `view:"title"`
 	CaptchaID    string `view:"captcha_id"`
 	CaptchaImage string `view:"captcha_image"`
+	// JSVer 是静态脚本版本号，模板拼 ?v= 查询串做缓存失效。
+	JSVer string `view:"jsVer"`
 
 	DevLogin bool `view:"DevLogin"`
 }

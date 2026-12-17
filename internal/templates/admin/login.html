@@ -10,13 +10,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ t("loginTitle", "登录") }} — go_wp {{ t("navBrand", "管理后台") }}</title>
-    <script>
-        {* 防止主题闪烁：在 CSS 加载前就从 localStorage 读取主题 *}
-        (function() {
-            var t = localStorage.getItem('theme') || 'light';
-            document.documentElement.setAttribute('data-theme', t);
-        })();
-    </script>
+    {* 防止主题闪烁：在 CSS 加载前就从 localStorage 读取主题（同步外链，源在 src/js/ui/theme-boot.ts） *}
+    <script src="{{ safeURL(sprintf("/static/js/ui/theme-boot.js?v=%s", (.["jsVer"]))) }}"></script>
     <link rel="stylesheet" href="/static/css/theme.min.css">
     {* ui.css：输入框基座（.form-input）。登录页此前是唯一不引它、且把输入框视觉整份内联写死的页面
        —— 基座清洗后「输入框长什么样」只有一处真源，本页只保留自己的尺寸差异（见下面的 .login-field input）。 *}

@@ -9,13 +9,13 @@ import (
 	"testing"
 )
 
+// 后台与工作台模板已无内联脚本白名单：所有页面脚本都在
+// internal/templates/src/js/**（assetbuild 转译产物）。新增脚本请写到
+// src/js/ui/ 并在模板中用 <script src> 引入；必须内联时在此登记处数与理由。
 var inlineScriptAllowance = map[string]struct {
 	Count  int
 	Reason string
-}{
-	"admin/layout.html": {1, "首屏主题防闪烁：必须在 CSS 加载前从 localStorage 读主题并写 data-theme，外链脚本会晚一拍，页面先白后黑"},
-	"admin/login.html":  {1, "首屏主题防闪烁：登录页不 extends layout，需要自带同一份 CSS 前防闪烁脚本；验证码与登录逻辑已迁 static/js/login.js"},
-}
+}{}
 
 var (
 	scriptTagRe  = regexp.MustCompile(`(?is)<script\b([^>]*)>`)
@@ -53,41 +53,42 @@ func inlineScripts(t *testing.T, path string) int {
 }
 
 func TestAdminTemplatesHaveNoNewInlineScripts(t *testing.T) {
-	root := "admin"
 	seen := map[string]int{}
 	var unexpected []string
 
-	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+	for _, root := range []string{"admin", "workbench"} {
+		err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() || !strings.HasSuffix(path, ".html") {
+				return nil
+			}
+			rel := filepath.ToSlash(path)
+			n := inlineScripts(t, path)
+			if n == 0 {
+				return nil
+			}
+			seen[rel] = n
+			allowance, ok := inlineScriptAllowance[rel]
+			if !ok {
+				unexpected = append(unexpected, rel)
+				return nil
+			}
+			if allowance.Count != n {
+				t.Errorf("%s 的内联脚本处数变了：登记 %d 处，实际 %d 处 —— 新增的那一处请抽到 internal/templates/src/js/ui/ 下（并在模板里用 <script src> 引入）",
+					rel, allowance.Count, n)
+			}
+			return nil
+		})
 		if err != nil {
-			return err
+			t.Fatalf("遍历模板目录 %s 失败: %v", root, err)
 		}
-		if d.IsDir() || !strings.HasSuffix(path, ".html") {
-			return nil
-		}
-		rel := filepath.ToSlash(path)
-		n := inlineScripts(t, path)
-		if n == 0 {
-			return nil
-		}
-		seen[rel] = n
-		allowance, ok := inlineScriptAllowance[rel]
-		if !ok {
-			unexpected = append(unexpected, rel)
-			return nil
-		}
-		if allowance.Count != n {
-			t.Errorf("%s 的内联脚本处数变了：登记 %d 处，实际 %d 处 —— 新增的那一处请抽到 internal/templates/static/js/ui/ 下（并在模板里用 <script src> 引入）",
-				rel, allowance.Count, n)
-		}
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("遍历后台模板失败: %v", err)
 	}
 
 	sort.Strings(unexpected)
 	for _, rel := range unexpected {
-		t.Errorf("%s 出现未登记的内联业务脚本：抽到 internal/templates/static/js/ui/ 下（形态见 bundle_members.js），"+
+		t.Errorf("%s 出现未登记的内联业务脚本：抽到 internal/templates/src/js/ui/ 下（形态见 src/js/ui/login.ts），"+
 			"确实必须内联时在 inlineScriptAllowance 里登记处数与理由", rel)
 	}
 

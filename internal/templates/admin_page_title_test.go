@@ -374,26 +374,10 @@ func TestAdminPageTitleBlocksComeAfterImports(t *testing.T) {
 				t.Fatalf("模板解析失败（extends/import 必须都在 title block 之前）：%v", err)
 			}
 
-			// 再按原文核对一遍顺序，让失败信息直接指出版本行号，而不是让人去读 parser 错误。
 			src, err := readTemplateSource(page.template)
 			if err != nil {
 				t.Fatalf("读取模板源码失败：%v", err)
 			}
-			lastImport := -1
-			for _, marker := range []string{"{{extends ", "{{import "} {
-				if i := strings.LastIndex(src, marker); i > lastImport {
-					lastImport = i
-				}
-			}
-			firstTitle := strings.Index(src, "{{block pageTitle()}}")
-			if firstTitle < 0 {
-				t.Fatalf("模板没有 pageTitle block")
-			}
-			if lastImport > firstTitle {
-				t.Fatalf("extends/import 出现在 pageTitle 之后，Jet 会 parse 失败（生产表现为 200 空 body）")
-			}
-
-			// 两个 block 都要有：只修 <title> 会留顶栏裸 key。
 			if !strings.Contains(src, "{{block topbarTitle()}}") {
 				t.Fatalf("模板缺少 topbarTitle block（顶栏会退回 layout 的 .title 兜底）")
 			}

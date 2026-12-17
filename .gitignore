@@ -183,7 +183,9 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/ui/site-orders.js.gz
 /internal/templates/static/js/ui/site-user.js
 /internal/templates/static/js/ui/site-user.js.gz
+/internal/templates/static/js/ui/theme-boot.js
 /internal/templates/static/js/ui/theme-settings.js
+/internal/templates/static/js/ui/workbench_lang.js
 /internal/templates/static/js/ui/write-contracts.json.gz
 /internal/templates/static/js/ui/write-object-providers.json.gz
 /internal/templates/static/vendor/idiomorph/idiomorph.min.js.gz

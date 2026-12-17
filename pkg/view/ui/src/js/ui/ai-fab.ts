@@ -836,6 +836,12 @@
             // 会把「刷新概览页」误当成「从别页跳回来」。
             if (continued && !root.hasAttribute('data-ai-fab-dock')) { open(root); }
 
+            // 表单只由按钮点击与 Enter 键触发流式提问；拦截原生 submit，避免浏览器刷新页面。
+            var form = root.querySelector<HTMLFormElement>('[data-ai-fab-form]');
+            if (form) {
+                form.addEventListener('submit', function (e) { e.preventDefault(); });
+            }
+
             var btn = buttonOf(root);
             if (btn) {
                 btn.addEventListener('click', function () {

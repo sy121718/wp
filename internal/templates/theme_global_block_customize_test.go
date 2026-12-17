@@ -230,11 +230,13 @@ func TestThemeGlobalBlockCustomizeScriptSyncsHref(t *testing.T) {
 func themePageScript(t *testing.T, out string) string {
 	t.Helper()
 	// 页面脚本已迁为模块资产：按渲染出的 script src 读取内嵌 JS；兼容旧内联形态。
-	const marker = `<script src="/static/`
+	// 页面还从 layout 继承了同步的 theme-boot.js，这里只取主题设置页自己的脚本（theme-settings.js）。
+	const marker = `<script src="/static/js/ui/theme-settings.js`
 	if i := strings.Index(out, marker); i >= 0 {
-		rest := out[i+len(`<script src="/static/`):]
+		rest := out[i+len(`<script src="/static/js/ui/`):]
 		if j := strings.Index(rest, `"`); j > 0 {
-			data, err := AssetFile(rest[:j])
+			name := strings.SplitN(rest[:j], "?", 2)[0]
+			data, err := AssetFile("js/ui/" + name)
 			if err == nil {
 				return string(data)
 			}

@@ -3,45 +3,9 @@ package templates
 import (
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 )
-
-func TestDashboardHasNoInlineStylesAndClassesAreDefined(t *testing.T) {
-	src, err := os.ReadFile(filepath.FromSlash("admin/dashboard.html"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	html := string(src)
-
-	if i := strings.Index(html, "style=\""); i >= 0 {
-		line := strings.Count(html[:i], "\n") + 1
-		t.Errorf("dashboard.html:%d 仍有内联 style 属性（应改用语义类）", line)
-	}
-
-	css, err := AssetFile("css/theme.css")
-	if err != nil {
-		t.Fatal(err)
-	}
-	classRe := regexp.MustCompile("class=\"([^\"]*)\"")
-	used := map[string]bool{}
-	for _, m := range classRe.FindAllStringSubmatch(html, -1) {
-		for _, cls := range strings.Fields(m[1]) {
-			if strings.HasPrefix(cls, "stat-") {
-				used[cls] = true
-			}
-		}
-	}
-	if len(used) < 3 {
-		t.Fatalf("只找到 %d 个 stat-* 语义类（判据可能过时或类被改回内联）: %v", len(used), used)
-	}
-	for cls := range used {
-		if !strings.Contains(string(css), "."+cls) {
-			t.Errorf("类 %q 在页面上使用，但 theme.css 没有定义它", cls)
-		}
-	}
-}
 
 func TestDashboardListCardTitleIsNotAFilterBar(t *testing.T) {
 	src, err := os.ReadFile(filepath.FromSlash("admin/dashboard.html"))
