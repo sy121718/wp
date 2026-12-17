@@ -687,11 +687,12 @@ export function installGeometry(
     const f = box(frame),
       sx = f.width / frameNumber(win, 'innerWidth', window.innerWidth) || 1,
       sy = f.height / frameNumber(win, 'innerHeight', window.innerHeight) || 1;
+    const inFrameHost = outer.body === doc.body;
     rulerX.style.left = f.x + "px";
-    rulerX.style.top = f.y - 18 + "px";
+    rulerX.style.top = (inFrameHost ? f.y : f.y - 18) + "px";
     rulerX.style.width = f.width + "px";
     rulerX.style.height = "18px";
-    rulerY.style.left = f.x - 18 + "px";
+    rulerY.style.left = (inFrameHost ? f.x : f.x - 18) + "px";
     rulerY.style.top = f.y + "px";
     rulerY.style.height = f.height + "px";
     rulerY.style.width = "18px";
