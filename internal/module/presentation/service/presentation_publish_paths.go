@@ -36,26 +36,6 @@ func receiptOldPaths(item pubcontract.PendingReceiptResp) []string {
 	return out
 }
 
-func normalizePathList(in []string) []string {
-	if len(in) == 0 {
-		return nil
-	}
-	seen := make(map[string]bool, len(in))
-	out := make([]string, 0, len(in))
-	for _, raw := range in {
-		v := strings.TrimSpace(raw)
-		if v == "" || seen[v] {
-			continue
-		}
-		seen[v] = true
-		out = append(out, v)
-	}
-	if len(out) == 0 {
-		return nil
-	}
-	return out
-}
-
 func firstOldPath(plan []oldPathIntent) string {
 	if len(plan) == 0 {
 		return ""
@@ -414,11 +394,11 @@ func firstPath(paths []string) string {
 
 func deactivationPathsUnchanged(registered []string, current []string) error {
 	want := make(map[string]struct{}, len(registered))
-	for _, p := range normalizePathList(registered) {
+	for _, p := range publish.NormalizePathList(registered) {
 		want[p] = struct{}{}
 	}
 	got := make(map[string]struct{}, len(current))
-	for _, p := range normalizePathList(current) {
+	for _, p := range publish.NormalizePathList(current) {
 		got[p] = struct{}{}
 	}
 	if len(want) != len(got) {
@@ -662,7 +642,7 @@ func deactivationReceiptPaths(raw json.RawMessage) []string {
 	}
 	main := strings.TrimSpace(probe.Path)
 	out := make([]string, 0, len(probe.OldPaths)+1)
-	for _, p := range normalizePathList(probe.OldPaths) {
+	for _, p := range publish.NormalizePathList(probe.OldPaths) {
 		if p != main {
 			out = append(out, p)
 		}

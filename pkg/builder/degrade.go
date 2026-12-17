@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/publish"
 )
 
 type CompileMode string
@@ -108,4 +109,19 @@ func refFailureHandler(cfg *compileConfig) func(core.RefFailure) error {
 		return fmt.Errorf("节点 %s 引用的全局块 %s 不可用（%s）：发布被拒绝，避免上线缺内容的不完整页面",
 			f.NodeID, f.BlockID, f.Reason)
 	}
+}
+
+// DiagnosticsOf 把构建器的降级诊断转成发布内核的中立事实。
+func DiagnosticsOf(items []Degrade) []publish.Diagnostic {
+	if len(items) == 0 {
+		return nil
+	}
+	out := make([]publish.Diagnostic, 0, len(items))
+	for _, d := range items {
+		out = append(out, publish.Diagnostic{
+			Slot: d.Slot, NodeID: d.NodeID, NodeType: d.NodeType,
+			Kind: string(d.Kind), RefID: d.RefID, Reason: d.Reason,
+		})
+	}
+	return out
 }

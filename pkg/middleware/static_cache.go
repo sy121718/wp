@@ -97,7 +97,7 @@ func StaticCacheMiddleware(assets ...fs.FS) web.Middleware {
 			return
 		}
 		h.Set("ETag", etag)
-		if inm := c.Request().Header.Get("If-None-Match"); inm != "" && etagListContains(inm, etag) {
+		if inm := c.Request().Header.Get("If-None-Match"); inm != "" && ETagListContains(inm, etag) {
 			c.AbortWithStatus(http.StatusNotModified)
 			return
 		}
@@ -144,7 +144,8 @@ func staticAssetETag(assets fs.FS, cache *localcache.LocalCache[string, staticAs
 	return `"` + meta.digest + suffix + `"`
 }
 
-func etagListContains(header, etag string) bool {
+// ETagListContains 判断 If-None-Match 头是否命中给定 ETag。
+func ETagListContains(header, etag string) bool {
 	for _, part := range strings.Split(header, ",") {
 		candidate := strings.TrimSpace(part)
 		if candidate == "*" {

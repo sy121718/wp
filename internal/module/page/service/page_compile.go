@@ -46,7 +46,7 @@ func (s *Service) assembleCompile(ctx context.Context, in publish.BuildInput) ([
 		}
 		return nil, err
 	}
-	in.Diagnostics.Replace(diagnosticsOf(diags.Items()))
+	in.Diagnostics.Replace(builder.DiagnosticsOf(diags.Items()))
 	s.syncMediaRefs(ctx, in.PageID, currentPath, html)
 	return html, nil
 }

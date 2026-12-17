@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 
+	"go_wp/pkg/middleware"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/web"
 )
@@ -94,23 +94,9 @@ func serveSharedAssetCache(c *web.Ctx, target siteTarget) {
 	h.Set("ETag", etag)
 	h.Set("Cache-Control", "public, max-age=31536000, immutable")
 	addVaryAcceptEncoding(h)
-	if inm := c.Request().Header.Get("If-None-Match"); inm != "" && etagListContains(inm, etag) {
+	if inm := c.Request().Header.Get("If-None-Match"); inm != "" && middleware.ETagListContains(inm, etag) {
 		c.AbortWithStatus(http.StatusNotModified)
 		return
 	}
 	c.Next()
-}
-
-func etagListContains(header, etag string) bool {
-	for _, part := range strings.Split(header, ",") {
-		candidate := strings.TrimSpace(part)
-		if candidate == "*" {
-			return true
-		}
-		candidate = strings.TrimPrefix(candidate, "W/")
-		if candidate == etag {
-			return true
-		}
-	}
-	return false
 }

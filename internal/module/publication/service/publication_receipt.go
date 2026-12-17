@@ -5,6 +5,8 @@ import (
 	json "go_wp/pkg/jsonx"
 	"strconv"
 	"strings"
+
+	publish "go_wp/pkg/publish"
 	"time"
 
 	pubdto "go_wp/internal/module/publication/dto"
@@ -52,26 +54,6 @@ type publishReceiptData struct {
 	PathArtifacts map[string]pubdto.ReceiptPathIdentity `json:"pathArtifacts,omitempty"`
 
 	BusinessCommitted bool `json:"businessCommitted,omitempty"`
-}
-
-func normalizePathList(in []string) []string {
-	if len(in) == 0 {
-		return nil
-	}
-	seen := make(map[string]bool, len(in))
-	out := make([]string, 0, len(in))
-	for _, raw := range in {
-		v := strings.TrimSpace(raw)
-		if v == "" || seen[v] {
-			continue
-		}
-		seen[v] = true
-		out = append(out, v)
-	}
-	if len(out) == 0 {
-		return nil
-	}
-	return out
 }
 
 func normalizeReceiptLinks(in map[string]string) map[string]string {
@@ -206,7 +188,7 @@ func (s *Service) beginReceipt(ctx context.Context, tx *gorm.DB, req *pubdto.Beg
 		ProjectID:            strings.TrimSpace(req.ProjectID),
 		Lang:                 strings.TrimSpace(req.Lang),
 		OldPath:              strings.TrimSpace(req.OldPath),
-		OldPaths:             normalizePathList(req.OldPaths),
+		OldPaths:             publish.NormalizePathList(req.OldPaths),
 		Redirect:             req.Redirect,
 		CapturedInputVersion: captured,
 		SuccessfulReceipts:   normalizeReceiptLinks(req.SuccessfulReceipts),

@@ -14,7 +14,6 @@ import (
 	mediacontract "go_wp/internal/module/media/contract"
 	pagemodel "go_wp/internal/module/page/model"
 	pubcontract "go_wp/internal/module/publication/contract"
-	"go_wp/pkg/builder"
 	"go_wp/pkg/logger"
 )
 
@@ -319,19 +318,4 @@ func deactivationOldPathsFromData(raw []byte) []string {
 		return []string{probe.OldPath}
 	}
 	return probe.OldPaths
-}
-
-// diagnosticsOf 把构建器的降级诊断转成发布内核的中立事实。
-func diagnosticsOf(items []builder.Degrade) []publish.Diagnostic {
-	if len(items) == 0 {
-		return nil
-	}
-	out := make([]publish.Diagnostic, 0, len(items))
-	for _, d := range items {
-		out = append(out, publish.Diagnostic{
-			Slot: d.Slot, NodeID: d.NodeID, NodeType: d.NodeType,
-			Kind: string(d.Kind), RefID: d.RefID, Reason: d.Reason,
-		})
-	}
-	return out
 }

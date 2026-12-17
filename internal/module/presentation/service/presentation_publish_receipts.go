@@ -301,7 +301,7 @@ func (s *Service) beginPublishReceipt(ctx context.Context, in beginReceiptInput)
 		Lang:           in.lang,
 		Action:         in.action,
 		OldPath:        strings.TrimSpace(in.oldPath),
-		OldPaths:       normalizePathList(in.oldPaths),
+		OldPaths:       publish.NormalizePathList(in.oldPaths),
 		Redirect:       in.redirect,
 
 		CapturedInputVersion: in.capturedInputVersion,

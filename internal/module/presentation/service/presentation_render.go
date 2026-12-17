@@ -211,7 +211,7 @@ func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.Ins
 		deps = append(deps, publish.Dependency{Kind: key.Kind, Key: key.Key})
 	}
 	manifest.Dependencies = append(deps, slotDeps...)
-	manifest.Diagnostics = diagnosticsOf(diags.Items())
+	manifest.Diagnostics = builder.DiagnosticsOf(diags.Items())
 	artifact, loc, err := publish.PackageArtifact(s.store, pipeline.PageGuardFunc, publish.PackageInput{
 		HTML: html, Manifest: manifest, GuardDocJSON: docBytes, GuardLang: lang,
 	})
@@ -927,21 +927,6 @@ func (s *Service) persistMultiLangArtifactsTx(ctx context.Context, tx *gorm.DB, 
 		}
 	}
 	return primaryArtifactID, snapID, nil
-}
-
-// diagnosticsOf 把构建器的降级诊断转成发布内核的中立事实。
-func diagnosticsOf(items []builder.Degrade) []publish.Diagnostic {
-	if len(items) == 0 {
-		return nil
-	}
-	out := make([]publish.Diagnostic, 0, len(items))
-	for _, d := range items {
-		out = append(out, publish.Diagnostic{
-			Slot: d.Slot, NodeID: d.NodeID, NodeType: d.NodeType,
-			Kind: string(d.Kind), RefID: d.RefID, Reason: d.Reason,
-		})
-	}
-	return out
 }
 
 // activeRouteEntries 把本工程全部激活路由转成冻结条目。

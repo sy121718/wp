@@ -2,13 +2,12 @@ package model
 
 import (
 	"context"
-	"database/sql/driver"
-	"fmt"
 	json "go_wp/pkg/jsonx"
 	"sort"
 	"strings"
 	"time"
 
+	"go_wp/pkg/database"
 	"go_wp/pkg/utils"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -48,89 +47,7 @@ const (
 	EventTypeReply = "reply"
 )
 
-type StringArray []string
-
-func (a StringArray) Value() (driver.Value, error) {
-	if a == nil {
-		return "{}", nil
-	}
-	return encodePGTextArray(a), nil
-}
-
-func (a *StringArray) Scan(src any) error {
-	if src == nil {
-		*a = StringArray{}
-		return nil
-	}
-	var raw string
-	switch v := src.(type) {
-	case string:
-		raw = v
-	case []byte:
-		raw = string(v)
-	default:
-		return fmt.Errorf("StringArray: 不支持的来源类型 %T", src)
-	}
-	parsed, err := decodePGTextArray(raw)
-	if err != nil {
-		return err
-	}
-	*a = parsed
-	return nil
-}
-
-func encodePGTextArray(values []string) string {
-	if len(values) == 0 {
-		return "{}"
-	}
-	parts := make([]string, 0, len(values))
-	for _, v := range values {
-		esc := strings.ReplaceAll(v, "\\", "\\\\")
-		esc = strings.ReplaceAll(esc, "\"", "\\\"")
-		parts = append(parts, "\""+esc+"\"")
-	}
-	return "{" + strings.Join(parts, ",") + "}"
-}
-
-func decodePGTextArray(raw string) (StringArray, error) {
-	s := strings.TrimSpace(raw)
-	if s == "" || s == "{}" {
-		return StringArray{}, nil
-	}
-	if !strings.HasPrefix(s, "{") || !strings.HasSuffix(s, "}") {
-		return nil, fmt.Errorf("StringArray: 非法数组字面量 %q", raw)
-	}
-	body := s[1 : len(s)-1]
-	out := StringArray{}
-	var cur strings.Builder
-	inQuote, escaped, started := false, false, false
-	for _, r := range body {
-		switch {
-		case escaped:
-			cur.WriteRune(r)
-			escaped = false
-		case r == '\\':
-			escaped = true
-		case r == '"':
-			inQuote = !inQuote
-			started = true
-		case r == ',' && !inQuote:
-			out = append(out, cur.String())
-			cur.Reset()
-			started = false
-		default:
-			cur.WriteRune(r)
-			started = true
-		}
-	}
-	if inQuote {
-		return nil, fmt.Errorf("StringArray: 数组字面量引号未闭合: %q", raw)
-	}
-	if started || cur.Len() > 0 {
-		out = append(out, cur.String())
-	}
-	return out, nil
-}
+type StringArray = database.TextArray
 
 type MailContactEntity struct {
 	ID            uint64     `gorm:"column:id;primaryKey"`
@@ -203,19 +120,6 @@ type ContactFilter struct {
 	Tags   []string
 	Offset int
 	Limit  int
-}
-
-func arrayLiteral(values []string) string {
-	if len(values) == 0 {
-		return "{}"
-	}
-	parts := make([]string, 0, len(values))
-	for _, v := range values {
-		escaped := strings.ReplaceAll(v, "\\", "\\\\")
-		escaped = strings.ReplaceAll(escaped, "\"", "\\\"")
-		parts = append(parts, "\""+escaped+"\"")
-	}
-	return "{" + strings.Join(parts, ",") + "}"
 }
 
 func (m *MailModel) CreateContact(ctx context.Context, e *MailContactEntity) (err error) {
@@ -424,7 +328,7 @@ func (m *MailModel) ListContacts(ctx context.Context, f ContactFilter) (list []*
 		q = q.Where("status IN ?", statuses)
 	}
 	if len(f.Tags) > 0 {
-		q = q.Where("tags @> ?::text[]", arrayLiteral(f.Tags))
+		q = q.Where("tags @> ?::text[]", database.EncodeTextArray(f.Tags))
 	}
 	if err = q.Count(&total).Error; err != nil {
 		return nil, 0, err
