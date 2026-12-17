@@ -60,6 +60,11 @@ func componentDirs(t *testing.T) []string {
 			if !e.IsDir() || e.Name() == "views" || e.Name() == "presets" {
 				continue
 			}
+			// 与 cmd/gen-components 同一判据：只有含非测试 Go 源码且调用了
+			// core.Register( 的目录才是组件目录；空残留目录不算组件。
+			if !hasComponentGo(filepath.Join(root, e.Name())) {
+				continue
+			}
 			dirs = append(dirs, e.Name())
 		}
 	}
@@ -67,6 +72,31 @@ func componentDirs(t *testing.T) []string {
 		t.Fatal("组件目录为空（扫描根写错了？）")
 	}
 	return dirs
+}
+
+// hasComponentGo 判断目录里是否存在调用 core.Register( 的非测试 Go 源码。
+func hasComponentGo(dir string) bool {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return false
+	}
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		name := e.Name()
+		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		data, rerr := os.ReadFile(filepath.Join(dir, name))
+		if rerr != nil {
+			continue
+		}
+		if strings.Contains(string(data), "core.Register(") {
+			return true
+		}
+	}
+	return false
 }
 
 func TestComponentRegistryComplete(t *testing.T) {
