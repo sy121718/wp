@@ -160,6 +160,8 @@ export function presentGeometry(
         return;
       postToCanvas("wb-present-geometry", { html: html, model: model });
       self._geometryPendingPatch = undefined;
+      (self as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean })._pendingPatchIds = null;
+      (self as unknown as { _canvasNeedsFull?: boolean })._canvasNeedsFull = false;
     })
     .catch((error) => {
       if (self._patchSeq === seq) {

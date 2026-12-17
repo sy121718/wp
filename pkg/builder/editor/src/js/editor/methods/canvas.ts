@@ -945,10 +945,15 @@ export const canvasMethods = {
                             postToCanvas('wb-patch', { id: nodeId, removed: true, styles: styles, revision: revision });
                             return;
                         }
+                        var cssText = nodeStyleCSS(doc, nodeId);
+                        if (cssText === null) {
+                            var pageStyle = doc.querySelector('style');
+                            if (pageStyle) cssText = pageStyle.textContent || '';
+                        }
                         var payload: Record<string, unknown> = {
                             id: nodeId,
                             html: fresh.outerHTML,
-                            css: nodeStyleCSS(doc, nodeId),
+                            css: cssText,
                             styles: styles,
                             revision: revision,
                         };

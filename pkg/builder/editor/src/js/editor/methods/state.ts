@@ -293,6 +293,7 @@ export const stateMethods: EditorMethods<
         this.redoStack.push(step);
         this.doc = applyHistoryStep(this.doc, step, -1);
         rebaseGeometryJournal(this as unknown as EditorInstance);
+        recordDirtyPreview(this as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean }, step, false);
         this.renderTree(); this.refreshCanvas(); this.syncInspector();
         this.saveState = 'dirty';
         this.notice = '';
@@ -310,6 +311,7 @@ export const stateMethods: EditorMethods<
         this.undoStack.push(step);
         this.doc = applyHistoryStep(this.doc, step, 1);
         rebaseGeometryJournal(this as unknown as EditorInstance);
+        recordDirtyPreview(this as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean }, step, false);
         this.renderTree(); this.refreshCanvas(); this.syncInspector();
         this.saveState = 'dirty';
         this.notice = '';
