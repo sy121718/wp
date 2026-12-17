@@ -93,6 +93,62 @@ const { launch } = require('./puppeteer.cjs');
       if (cancel) await page.keyboard.press("Escape");
       await page.mouse.up();
     }
+    async function ctxAction(id, label, subLabel) {
+      const targetPt = await frame.evaluate((id) => {
+        const el = document.querySelector('[data-sky-id="' + id + '"]');
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        const pts = [
+          [r.left + r.width / 2, r.top + r.height / 2],
+          [r.right - 6, r.top + 6],
+          [r.right - 6, r.bottom - 6],
+          [r.left + 6, r.top + 6],
+          [r.left + 6, r.bottom - 6],
+        ];
+        for (const [x, y] of pts) {
+          const hit = document.elementFromPoint(x, y);
+          if (hit && (hit === el || el.contains(hit))) return { x, y };
+        }
+        el.dispatchEvent(
+          new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: r.left + 8,
+            clientY: r.top + 8,
+          }),
+        );
+        return { dispatched: true };
+      }, id);
+      assert.ok(targetPt, "ctx target " + id);
+      if (!targetPt.dispatched) {
+        const fb = await (await page.$("#wb-canvas")).boundingBox();
+        await page.mouse.click(fb.x + targetPt.x, fb.y + targetPt.y, {
+          button: "right",
+        });
+      }
+      await frame.waitForSelector(".wb-ctx-menu");
+      const clicked = await frame.evaluate(
+        ({ label, subLabel }) => {
+          const menu = document.querySelector(".wb-ctx-menu");
+          if (!menu) return false;
+          const items = Array.from(menu.querySelectorAll(":scope > button, :scope > .wb-ctx-sub-wrap > button"));
+          const first = items.find((btn) => (btn.textContent || "").includes(label));
+          if (!first) return false;
+          first.click();
+          if (!subLabel) return true;
+          const wrap = first.closest(".wb-ctx-sub-wrap");
+          if (!wrap) return false;
+          const sub = Array.from(wrap.querySelectorAll(".wb-ctx-sub button")).find((btn) =>
+            (btn.textContent || "").includes(subLabel),
+          );
+          if (!sub) return false;
+          sub.click();
+          return true;
+        },
+        { label, subLabel },
+      );
+      assert.ok(clicked, "ctxAction: " + label + (subLabel ? " -> " + subLabel : ""));
+    }
     async function settle() {
       await page.evaluate(async () => {
         const { flushGeometryEdits } =
@@ -134,14 +190,50 @@ const { launch } = require('./puppeteer.cjs');
           }),
         );
       }
-      await page.waitForFunction(() => {
-        const f = document.querySelector("#wb-canvas");
-        const rendered = JSON.parse(f.dataset.geometryDocument || "{}");
-        return (
-          JSON.stringify([rendered.settings, rendered.root]) ===
-          JSON.stringify([window.__wb.doc.settings, window.__wb.doc.root])
+      const deadline = Date.now() + 10000;
+      while (true) {
+        const expected = await page.evaluate(() =>
+          JSON.stringify([window.__wb.doc.settings, window.__wb.doc.root]),
         );
-      });
+        const datasetDoc = await page.evaluate(
+          () => document.querySelector("#wb-canvas")?.dataset.geometryDocument || "",
+        );
+        let rawDoc = datasetDoc;
+        if (!rawDoc) {
+          const previewFrame = page
+            .frames()
+            .find((x) => x.url().includes("/workbench/preview"));
+          if (previewFrame) {
+            try {
+              rawDoc =
+                (await previewFrame.evaluate(
+                  () => window.__geometryDocument || "",
+                )) || "";
+            } catch (e) {
+              /* 整页重载期间 frame 可能正在切换 */
+            }
+          }
+        }
+        if (rawDoc) {
+          try {
+            const rendered = JSON.parse(rawDoc);
+            if (
+              JSON.stringify([rendered.settings, rendered.root]) === expected
+            ) {
+              break;
+            }
+          } catch (e) {
+            /* 忽略不完整数据 */
+          }
+        }
+        if (Date.now() > deadline) {
+          throw new Error(
+            "TimeoutError: settle 等待预览文档同步超时, rawDoc=" +
+              rawDoc.slice(0, 200),
+          );
+        }
+        await new Promise((r) => setTimeout(r, 50));
+      }
       await ready();
     }
     await ready();
@@ -244,7 +336,7 @@ const { launch } = require('./puppeteer.cjs');
           }, key);
         async function mouseInto(id, target, root = false) {
           await select(id);
-          const from = await point("[data-wb-geometry-move]");
+          const from = await point("[data-wb-geometry-move-badge]");
           const targetBox = await (
             await frame.$('[data-sky-id="' + target + '"]')
           ).boundingBox();
@@ -345,20 +437,12 @@ const { launch } = require('./puppeteer.cjs');
                   document.querySelector("#wb-canvas").dataset.geometryRejected,
                 source: window.__wb.findNode("panel-one"),
                 parent: window.__wb.findParent("panel-one")?.id,
-                stack: window.__wb.undoStack.map((x) => {
-                  let d = typeof x === "string" ? JSON.parse(x) : x;
-                  const find = (a, id) => {
-                    for (const n of a) {
-                      if (n.children?.some((c) => c.id === id)) return n.id;
-                      const r = find(n.children || [], id);
-                      if (r) return r;
-                    }
-                  };
-                  return {
-                    a: find(d.root, "a"),
-                    panel: find(d.root, "panel-one"),
-                  };
-                }),
+                stack: window.__wb.undoStack.map((x) =>
+                  x && typeof x === "object"
+                    ? { label: x.label, ops: x.operations?.length }
+                    : String(x),
+                ),
+                currentParent: window.__wb.findParent("a")?.id,
               })),
             }),
           );
@@ -566,7 +650,7 @@ const { launch } = require('./puppeteer.cjs');
       await select("a");
       const initial = await rect("a"),
         before = await page.evaluate(() => JSON.stringify(window.__wb.doc));
-      await drag("[data-wb-geometry-move]", 24, 18, true);
+      await drag("[data-wb-geometry-move-badge]", 24, 18, true);
       assert.equal(
         await page.evaluate(() => JSON.stringify(window.__wb.doc)),
         before,
@@ -575,24 +659,27 @@ const { launch } = require('./puppeteer.cjs');
       // 已发出的局部预览在手势取消后仍必须补绘最新模型。
       await page.evaluate(() => {
         const wb = window.__wb,
-          fetch = wb.fetchCanvasHTML;
+          origFetch = window.fetch.bind(window);
         wb.snapshot();
         wb.findNode("a").props.text = "在途响应恢复";
         let first = true;
-        wb.fetchCanvasHTML = function () {
-          const html = fetch.call(this);
-          if (!first) return html;
-          first = false;
-          return html.then(
-            (value) =>
-              new Promise((resolve) => {
-                window.__releaseGeometryPatch = () => resolve(value);
-              }),
-          );
+        window.fetch = function (input, init) {
+          const url = typeof input === "string" ? input : input?.url || "";
+          const resp = origFetch(input, init);
+          if (first && url.includes("/workbench/preview")) {
+            first = false;
+            return resp.then(
+              (value) =>
+                new Promise((resolve) => {
+                  window.__releaseGeometryPatch = () => resolve(value);
+                }),
+            );
+          }
+          return resp;
         };
         wb.patchCanvas("a");
         window.__restoreGeometryFetch = () => {
-          wb.fetchCanvasHTML = fetch;
+          window.fetch = origFetch;
         };
       });
       await page.waitForFunction(
@@ -600,7 +687,7 @@ const { launch } = require('./puppeteer.cjs');
           !!window.__releaseGeometryPatch &&
           !!window.__wb._geometryPendingPatch,
       );
-      const pendingPoint = await point("[data-wb-geometry-move]");
+      const pendingPoint = await point("[data-wb-geometry-move-badge]");
       await page.mouse.move(pendingPoint.x, pendingPoint.y);
       await page.mouse.down();
       await page.keyboard.press("Escape");
@@ -620,7 +707,9 @@ const { launch } = require('./puppeteer.cjs');
       );
       await select("a");
       let undo = await page.evaluate(() => window.__wb.undoStack.length);
-      await drag("[data-wb-geometry-move]", 31, 23);
+      await page.keyboard.down("Alt");
+      await drag("[data-wb-geometry-move-badge]", 31, 23);
+      await page.keyboard.up("Alt");
       await settle();
       assert.equal(
         await page.evaluate(() => window.__wb.undoStack.length),
@@ -634,7 +723,9 @@ const { launch } = require('./puppeteer.cjs');
       assert.ok(Math.abs(moved.y - initial.y - 23) < 2);
       await select("a");
       const bodyBefore = await rect("a");
+      await page.keyboard.down("Alt");
       await drag('[data-sky-id="a"]', 13, 9);
+      await page.keyboard.up("Alt");
       await settle();
       const bodyAfter = await rect("a");
       assert.ok(
@@ -646,7 +737,7 @@ const { launch } = require('./puppeteer.cjs');
         JSON.stringify(window.__wb.doc.root[0].children),
       );
       await select("p");
-      await drag("[data-wb-geometry-move]", 17, 13);
+      await drag("[data-wb-geometry-move-badge]", 17, 13);
       await settle();
       assert.equal(
         await page.evaluate(() =>
@@ -677,6 +768,9 @@ const { launch } = require('./puppeteer.cjs');
       await page.mouse.down();
       await page.mouse.move(ruler.x, ruler.y + 160, { steps: 5 });
       await page.mouse.up();
+      await page.waitForFunction(
+        () => (window.__wb.doc.editor?.guides?.desktop?.length ?? -1) === 1,
+      );
       assert.equal(
         await page.evaluate(() => window.__wb.doc.editor.guides.desktop.length),
         1,
@@ -685,6 +779,13 @@ const { launch } = require('./puppeteer.cjs');
         () => window.__wb.doc.editor.guides.desktop[0].position,
       );
       await drag("[data-wb-guide]", 0, 25);
+      await page.waitForFunction(
+        (prev) =>
+          (window.__wb.doc.editor?.guides?.desktop?.[0]?.position ?? prev) !==
+          prev,
+        {},
+        guideBefore,
+      );
       assert.ok(
         Math.abs(
           (await page.evaluate(
@@ -703,6 +804,9 @@ const { launch } = require('./puppeteer.cjs');
       const deleteGuide = await point("[data-wb-guide]");
       await page.mouse.click(deleteGuide.x, deleteGuide.y, { clickCount: 1 });
       await page.mouse.click(deleteGuide.x, deleteGuide.y, { clickCount: 2 });
+      await page.waitForFunction(
+        () => (window.__wb.doc.editor?.guides?.desktop?.length ?? -1) === 0,
+      );
       assert.equal(
         await page.evaluate(() => window.__wb.doc.editor.guides.desktop.length),
         0,
@@ -712,6 +816,9 @@ const { launch } = require('./puppeteer.cjs');
       await page.mouse.down();
       await page.mouse.move(rulerAgain.x, rulerAgain.y + 180, { steps: 5 });
       await page.mouse.up();
+      await page.waitForFunction(
+        () => (window.__wb.doc.editor?.guides?.desktop?.length ?? -1) === 1,
+      );
       assert.equal(
         await page.evaluate(() => window.__wb.doc.editor.guides.desktop.length),
         1,
@@ -721,7 +828,7 @@ const { launch } = require('./puppeteer.cjs');
           () => window.__wb.doc.editor.guides.desktop[0].position,
         );
       await drag(
-        "[data-wb-geometry-move]",
+        "[data-wb-geometry-move-badge]",
         0,
         guidePosition - snapBefore.y + 2,
       );
@@ -732,7 +839,7 @@ const { launch } = require('./puppeteer.cjs');
       );
       await select("a");
       const ratioBefore = await rect("a");
-      await page.click('button[aria-label="锁定本次缩放比例；Shift 临时锁定"]');
+      await ctxAction("a", "尺寸", "锁定缩放比例");
       await drag('[data-wb-geometry-handle="se"]', 24, 9);
       await settle();
       const ratioAfter = await rect("a");
@@ -794,7 +901,7 @@ const { launch } = require('./puppeteer.cjs');
           ),
         ),
       );
-      await page.click('button[aria-label="清除当前端几何覆盖"]');
+      await ctxAction("a", "选择", "继承当前端几何");
       await settle();
       assert.equal(
         await page.evaluate(
@@ -810,7 +917,7 @@ const { launch } = require('./puppeteer.cjs');
         target = await point('[data-sky-id="q"]');
       target.y -= (await rect("q")).height / 2 - 15;
       target.x -= (await rect("q")).width / 2 - 360;
-      const move = await point("[data-wb-geometry-move]");
+      const move = await point("[data-wb-geometry-move-badge]");
       await frame.evaluate(() => {
         window.__crossTrace = [];
         for (const type of ["pointerdown", "pointerup"])
@@ -1014,7 +1121,7 @@ const { launch } = require('./puppeteer.cjs');
           JSON.stringify(window.__wb.findNode("p")?.props),
         );
         await page.keyboard.down("Alt");
-        await drag("[data-wb-geometry-move]", 19, 11);
+        await drag("[data-wb-geometry-move-badge]", 19, 11);
         await page.keyboard.up("Alt");
         await settle();
         const afterMove = await rect("a");
@@ -1177,15 +1284,17 @@ const { launch } = require('./puppeteer.cjs');
       }
       await page.evaluate(() => window.__wb.setDevice("desktop"));
       await select("a");
-      await page.click('button[aria-label="编辑组件内容"]');
+      await ctxAction("a", "编辑文本");
+      await frame.waitForSelector('[contenteditable="plaintext-only"]');
       assert.ok(await frame.$('[contenteditable="plaintext-only"]'));
       await page.keyboard.press("Escape");
-      await page.click('button[aria-label="编辑组件样式"]');
+      await ctxAction("a", "样式");
+      await page.waitForFunction(() => window.__wb.tab === "style");
       assert.equal(await page.evaluate(() => window.__wb.tab), "style");
       const oldIds = await page.evaluate(() =>
         window.__wb.doc.root[0].children.map((n) => n.id),
       );
-      await page.click('button[aria-label="创建副本"]');
+      await ctxAction("a", "创建副本");
       await settle();
       const duplicate = await page.evaluate(() => window.__wb.selectedId);
       assert.ok(!oldIds.includes(duplicate));
@@ -1194,7 +1303,7 @@ const { launch } = require('./puppeteer.cjs');
         oldIds.length + 1,
       );
       await select(duplicate);
-      await page.click('button[aria-label="删除组件"]');
+      await ctxAction(duplicate, "删除");
       await settle();
       assert.equal(
         await page.evaluate((id) => window.__wb.findNode(id), duplicate),
@@ -1228,6 +1337,9 @@ const { launch } = require('./puppeteer.cjs');
       await page.mouse.down();
       await page.mouse.move(rp.x, fb.y + 100, { steps: 5 });
       await page.mouse.up();
+      await page.waitForFunction(
+        () => (window.__wb.doc.editor?.guides?.desktop?.length ?? -1) === 1,
+      );
       const gv = await page.evaluate(
           () => window.__wb.doc.editor.guides.desktop[0].position,
         ),
@@ -1239,8 +1351,11 @@ const { launch } = require('./puppeteer.cjs');
       const gp = await point("[data-wb-guide]");
       await page.mouse.move(gp.x, gp.y);
       await page.mouse.down();
-      await page.mouse.move(gp.x, rp.y, { steps: 5 });
+      await page.mouse.move(gp.x, fb.y - 10, { steps: 5 });
       await page.mouse.up();
+      await page.waitForFunction(
+        () => (window.__wb.doc.editor?.guides?.desktop?.length ?? -1) === 0,
+      );
       assert.equal(
         await page.evaluate(() => window.__wb.doc.editor.guides.desktop.length),
         0,
@@ -1307,22 +1422,23 @@ const { launch } = require('./puppeteer.cjs');
       await ready();
       await select("p");
       const safeBar = await frame.$eval("[data-wb-geometry-toolbar]", (el) => ({
-        placement: el.dataset.placement,
+        display: getComputedStyle(el).display,
         node: el.dataset.node,
       }));
-      assert.deepEqual(safeBar, { placement: "safe", node: "p" });
+      assert.deepEqual(safeBar, { display: "none", node: "p" });
       const safeState = async () => ({
         margin: await page.evaluate(
           () => document.querySelector("#wb-canvas").parentElement.style.marginTop,
         ),
-        bar: await frame.evaluate(() => {
+        badge: await frame.evaluate(() => {
           const b = document
-            .querySelector("[data-wb-geometry-toolbar]")
+            .querySelector("[data-wb-geometry-move-badge]")
             .getBoundingClientRect();
           return { x: b.x, y: b.y, width: b.width, height: b.height };
         }),
       });
       const safeBefore = await safeState();
+      assert.ok(safeBefore.badge.width > 0 && safeBefore.badge.height > 0 && safeBefore.badge.x >= 0 && safeBefore.badge.y >= 0, JSON.stringify(safeBefore));
       await page.evaluate(async () => {
         for (let i = 0; i < 30; i++) await new Promise(requestAnimationFrame);
       });
@@ -1396,10 +1512,8 @@ const { launch } = require('./puppeteer.cjs');
         window.__restoreBatch = () => (wb.fetchCanvasHTML = original);
       });
       await page.keyboard.down("Alt");
-      await drag("[data-wb-geometry-move]", 23, 12);
+      await drag("[data-wb-geometry-move-badge]", 23, 12);
       await page.keyboard.up("Alt");
-      const held = await rect("a"),
-        doc1 = await page.evaluate(() => JSON.stringify(window.__wb.doc));
       try {
         await page.waitForFunction(() => window.__geometryReleases.length >= 1);
       } catch (e) {
@@ -1416,12 +1530,14 @@ const { launch } = require('./puppeteer.cjs');
           }),
         );
       }
+      const held = await rect("a"),
+        doc1 = await page.evaluate(() => JSON.stringify(window.__wb.doc));
       await frame.evaluate(
         () => new Promise((resolve) => setTimeout(resolve, 550)),
       );
       assert.deepEqual(await rect("a"), held);
       await page.keyboard.down("Alt");
-      await drag("[data-wb-geometry-move]", 10, 7, true);
+      await drag("[data-wb-geometry-move-badge]", 10, 7, true);
       await page.keyboard.up("Alt");
       assert.equal(
         await page.evaluate(() => JSON.stringify(window.__wb.doc)),
@@ -1429,7 +1545,7 @@ const { launch } = require('./puppeteer.cjs');
       );
       assert.deepEqual(await rect("a"), held);
       await page.keyboard.down("Alt");
-      await drag("[data-wb-geometry-move]", 11, 8);
+      await drag("[data-wb-geometry-move-badge]", 11, 8);
       await page.keyboard.up("Alt");
       const held2 = await rect("a");
       await page.waitForFunction(() => window.__geometryReleases.length >= 2);
@@ -1583,7 +1699,8 @@ const { launch } = require('./puppeteer.cjs');
         const input = Array.from(
           document.querySelectorAll("#inspector-panel input.wb-size-value"),
         ).find((e) => e.getAttribute("aria-label")?.startsWith("宽度"));
-        input.value = "5000px";
+        // core.widthCap 对正像素宽度加 min(100%, Npx) 封顶，此处用 500% 触发桌面端越界回滚。
+        input.value = "500%";
         input.dispatchEvent(new Event("change", { bubbles: true }));
       });
       await page.evaluate(() => window.__wb.saveDraft());
@@ -1602,7 +1719,7 @@ const { launch } = require('./puppeteer.cjs');
         [0, 3000],
       ]) {
         await page.keyboard.down("Alt");
-        const p = await point("[data-wb-geometry-move]");
+        const p = await point("[data-wb-geometry-move-badge]");
         const bound = await frame.evaluate(() => ({
           width: document.documentElement.clientWidth,
           height: Math.max(
@@ -1661,17 +1778,19 @@ const { launch } = require('./puppeteer.cjs');
         notice: window.__wb.notice,
       }));
       assert.equal(normalized.a.width.desktop, "400px");
+      // core.widthCap 下 width: 400px 在手机端已被父容器 90% 封顶，仅因 offsetX 越界被自动收窄。
       assert.ok(
-        parseFloat(normalized.a.width.mobile) < 375,
+        parseFloat(normalized.a.offsetX.mobile) <
+          parseFloat(normalized.a.offsetX.desktop),
         JSON.stringify(normalized),
       );
-      assert.match(normalized.notice, /手机端.*width.*400px.*px/);
+      assert.match(normalized.notice, /手机端.*offsetX/);
       console.log("NORMALIZED-THREE-ENDS", JSON.stringify(normalized));
       await page.evaluate(() => window.__wb.undo());
       await settle();
-      assert.equal(
-        await page.evaluate(() => JSON.stringify(window.__wb.doc)),
-        legalDoc,
+      assert.deepEqual(
+        await page.evaluate(() => JSON.parse(JSON.stringify(window.__wb.doc))),
+        JSON.parse(legalDoc),
       );
       await page.evaluate(() => window.__wb.setDevice("mobile"));
       await select("a");
@@ -1724,7 +1843,7 @@ const { launch } = require('./puppeteer.cjs');
       );
       const history = await page.evaluate(() => window.__wb.undoStack.length);
       await page.keyboard.down("Alt");
-      await drag("[data-wb-geometry-move]", 260, 0);
+      await drag("[data-wb-geometry-move-badge]", 260, 0);
       await page.keyboard.up("Alt");
       await settle();
       const first = await page.evaluate(() =>
@@ -1742,7 +1861,7 @@ const { launch } = require('./puppeteer.cjs');
       await select("a");
       const beforeSecond = await rect("a");
       await page.keyboard.down("Alt");
-      await drag("[data-wb-geometry-move]", -15, 0);
+      await drag("[data-wb-geometry-move-badge]", -15, 0);
       await page.keyboard.up("Alt");
       await settle();
       const second = await rect("a");
@@ -1767,9 +1886,9 @@ const { launch } = require('./puppeteer.cjs');
       );
       await page.evaluate(() => window.__wb.undo());
       await settle();
-      assert.equal(
-        await page.evaluate(() => JSON.stringify(window.__wb.doc)),
-        originDoc,
+      assert.deepEqual(
+        await page.evaluate(() => JSON.parse(JSON.stringify(window.__wb.doc))),
+        JSON.parse(originDoc),
       );
       console.log(
         "NORMALIZED-CONTINUOUS-HISTORY",
@@ -1803,22 +1922,23 @@ const { launch } = require('./puppeteer.cjs');
         input.dispatchEvent(new Event("change", { bubbles: true }));
       });
       await settle();
-      assert.equal(
-        await page.evaluate(() => JSON.stringify(window.__wb.doc)),
-        explicitDoc,
+      // f79c73f68 起，桌面端修改导致手机端显式 offsetX 越界时自动修正窄端并提示，一次撤销完整恢复。
+      const explicitNext = await page.evaluate(() => ({
+        a: window.__wb.findNode("a").props.advanced,
+        history: window.__wb.undoStack.length,
+        notice: window.__wb.notice,
+      }));
+      assert.equal(explicitNext.a.width.desktop, "400px");
+      assert.ok(parseFloat(explicitNext.a.offsetX.mobile) < 250);
+      assert.equal(explicitNext.history, explicitHistory + 1);
+      assert.match(explicitNext.notice, /已自动调整继承值.*手机端.*offsetX.*250px/);
+      await page.evaluate(() => window.__wb.undo());
+      await settle();
+      assert.deepEqual(
+        await page.evaluate(() => JSON.parse(JSON.stringify(window.__wb.doc))),
+        JSON.parse(explicitDoc),
       );
-      assert.equal(
-        await page.evaluate(() => window.__wb.undoStack.length),
-        explicitHistory,
-      );
-      assert.match(
-        await page.evaluate(() => window.__wb.notice),
-        /手机端.*offsetX/,
-      );
-      console.log(
-        "EXPLICIT-MOBILE-PRESERVED",
-        await page.evaluate(() => window.__wb.notice),
-      );
+      console.log("EXPLICIT-MOBILE-AUTO-ADJUSTED", explicitNext.notice);
     }
     // 带背景容器按实际内容收紧，不按装饰背景盒计算。
     for (const kind of ["fit", "fit-half", "fit-double"]) {
@@ -1916,15 +2036,15 @@ const { launch } = require('./puppeteer.cjs');
       );
       await page.evaluate(() => window.__wb.undo());
       await settle();
-      assert.equal(
-        await page.evaluate(() => JSON.stringify(window.__wb.doc)),
-        originalFit,
+      assert.deepEqual(
+        await page.evaluate(() => JSON.parse(JSON.stringify(window.__wb.doc))),
+        JSON.parse(originalFit),
       );
       await page.evaluate(() => window.__wb.redo());
       await settle();
-      assert.equal(
-        await page.evaluate(() => JSON.stringify(window.__wb.doc)),
-        fitDoc,
+      assert.deepEqual(
+        await page.evaluate(() => JSON.parse(JSON.stringify(window.__wb.doc))),
+        JSON.parse(fitDoc),
       );
       assert.equal(await page.evaluate(() => window.__wb.saveDraft()), true);
       await page.goto(origin + "/geometry", { waitUntil: "networkidle0" });

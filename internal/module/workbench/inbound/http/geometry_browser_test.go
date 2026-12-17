@@ -42,6 +42,10 @@ func TestEditorGeometryBrowser(t *testing.T) {
 	})
 	router.GET("/media.mp4", func(c *web.Ctx) { c.WriteHeader(204) })
 	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(204) })
+	router.GET("/api/content/collections", func(c *web.Ctx) {
+		c.SetHeader("Content-Type", "application/json")
+		c.String(200, `{"code":0,"data":{"collections":[]}}`)
+	})
 	router.GET("/api/media/list", func(c *web.Ctx) {
 		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{}, "total": 0}})
 	})
@@ -64,7 +68,11 @@ func TestEditorGeometryBrowser(t *testing.T) {
 		if e != nil {
 			return "", e
 		}
-		cp, e := builder.Compile(p, builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance), builder.WithBlockResolver(geometryGapBlocks{base: mediaBase}), builder.WithCanvasSlotFrames())
+		opts := []builder.CompileOption{builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance), builder.WithBlockResolver(geometryGapBlocks{base: mediaBase}), builder.WithCanvasSlotFrames()}
+		if mode == builder.CompileModePreview {
+			opts = append(opts, builder.WithNodeStyles())
+		}
+		cp, e := builder.Compile(p, opts...)
 		if e != nil {
 			return "", e
 		}
@@ -215,6 +223,28 @@ func TestEditorGeometryBrowser(t *testing.T) {
 	}
 	router.GET("/workbench/preview", preview)
 	router.POST("/workbench/preview", preview)
+	router.POST("/workbench/preview/node", func(c *web.Ctx) {
+		raw, _ := c.GetRawData()
+		var req struct {
+			Node json.RawMessage `json:"node"`
+		}
+		if err := json.Unmarshal(raw, &req); err != nil || len(req.Node) == 0 {
+			c.SetHeader("Content-Type", "application/json")
+			c.String(400, `{"code":400,"message":"bad node"}`)
+			return
+		}
+		nodeHTML, nodeCSS, err := builder.CompileNodeFragment(req.Node,
+			builder.WithComponentSet(set), builder.WithEnhanceSource(enhance),
+			builder.WithBlockResolver(geometryGapBlocks{base: mediaBase}), builder.WithCanvasSlotFrames())
+		if err != nil {
+			c.SetHeader("Content-Type", "application/json")
+			c.String(422, `{"code":422,"message":"invalid node"}`)
+			return
+		}
+		payload, _ := json.Marshal(map[string]any{"code": 0, "data": map[string]any{"html": nodeHTML, "css": nodeCSS}})
+		c.SetHeader("Content-Type", "application/json")
+		c.Bytes(200, "application/json", payload)
+	})
 	router.POST("/api/page/draft/save", func(c *web.Ctx) {
 		type request struct {
 			DraftDocument json.RawMessage `json:"draftDocument"`

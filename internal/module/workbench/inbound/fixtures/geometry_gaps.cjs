@@ -298,7 +298,7 @@ module.exports = async function gaps(h) {
     await select(id);
     const before = await model(),
       count = await history(),
-      from = await point("[data-wb-geometry-move]"),
+      from = await point("[data-wb-geometry-move-badge]"),
       start = await rect(id),
       destination = await rect(target);
     const to = root
@@ -445,7 +445,7 @@ module.exports = async function gaps(h) {
       before = await model(),
       start = await rect(id);
     await page.keyboard.down("Alt");
-    await drag("[data-wb-geometry-move]", 11, 7);
+    await drag("[data-wb-geometry-move-badge]", 11, 7);
     await page.keyboard.up("Alt");
     await settle();
     const moved = await rect(id);
