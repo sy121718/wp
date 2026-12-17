@@ -1179,6 +1179,21 @@ export function installGeometry(
         else g.element.style.cssText = g.style;
         if (g.parentStyle === null) g.parent.removeAttribute("style");
         else g.parent.style.cssText = g.parentStyle;
+        if (
+          (frameScroll(win, "scrollX") !== g.startScroll.x ||
+            frameScroll(win, "scrollY") !== g.startScroll.y) &&
+          typeof win.scrollTo === "function"
+        ) {
+          try {
+            win.scrollTo({
+              left: g.startScroll.x,
+              top: g.startScroll.y,
+              behavior: "instant" as ScrollBehavior,
+            });
+          } catch {
+            /* 忽略 */
+          }
+        }
       }
       g.target.removeAttribute("data-wb-geometry-drop");
       const remoteGesture = (self as unknown as { __wbRemoteGesture?: (phase: "begin" | "cancel", keep?: boolean) => void }).__wbRemoteGesture;
