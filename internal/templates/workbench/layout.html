@@ -14,6 +14,8 @@
     {* CSRF token 注入：workbench.js 的所有 POST fetch 与画布预览表单从此读取。
        渲染数据由 shell.Prepare 注入，缺 key 时输出空串（chain 索引安全），JS 兜底 sessionStorage。 *}
     <meta name="csrf-token" content="{{ .["csrf_token"] }}">
+    {* 静态资产版本暴露给前端：按需脚本（如 icons-loader）动态注入时用它拼 ?v=，与页面模板同源。 *}
+    <meta name="asset-version" content="{{ .jsVer }}">
     <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/theme.min.css?v=%s", (.jsVer))) }}">
     {* Trix 富文本编辑器基础样式（本地 vendor）；放在 editor.css 之前，便于编辑器覆盖 *}
     {* 原始控件基座：按钮/卡片/表格/下拉等与后台共用一份（颜色走 --sky-* 优先、--c-* 回退，
@@ -61,20 +63,20 @@
             <a href="/admin/pages" class="wb-brand" aria-label="{{t("wbNavBack", "返回后台")}}"><span class="wb-brand-mark">w</span><strong>go_wp</strong><span class="wb-brand-caption">CANVAS</span></a>
             <span class="wb-topbar-divider"></span>
             <details class="wb-document-menu">
-                <summary aria-label="{{t("wbNavPageMenu", "页面菜单")}}"><span class="wb-document-name">{{.title}}</span><span data-wb-icon="chevron-down" aria-hidden="true"></span></summary>
+                <summary aria-label="{{t("wbNavPageMenu", "页面菜单")}}"><span class="wb-document-name">{{.title}}</span><span data-wb-icon="chevron-down" aria-hidden="true">{{ icon("chevron-down") }}</span></summary>
                 <div class="wb-document-options">
-                    <button type="button" data-wb-view="settings"><span data-wb-icon="settings-2" aria-hidden="true"></span>{{t("wbNavPgSettings", "页面设置")}}</button>
-                    <button type="button" data-wb-view="global"><span data-wb-icon="palette" aria-hidden="true"></span>{{t("wbNavGlobal", "全局设置（主题）")}}</button>
-                    <button type="button" data-wb-view="history"><span data-wb-icon="history" aria-hidden="true"></span>{{t("wbNavHistory", "修订历史")}}</button>
-                    <button type="button" data-wb-view="diagnostics" id="wb-nav-diagnostics"><span data-wb-icon="list-checks" aria-hidden="true"></span>{{t("wbNavDiag", "检查")}}</button>
-                    <a href="/admin/pages"><span data-wb-icon="arrow-left" aria-hidden="true"></span>{{t("wbNavBack", "返回后台")}}</a>
+                    <button type="button" data-wb-view="settings"><span data-wb-icon="settings-2" aria-hidden="true">{{ icon("settings-2") }}</span>{{t("wbNavPgSettings", "页面设置")}}</button>
+                    <button type="button" data-wb-view="global"><span data-wb-icon="palette" aria-hidden="true">{{ icon("palette") }}</span>{{t("wbNavGlobal", "全局设置（主题）")}}</button>
+                    <button type="button" data-wb-view="history"><span data-wb-icon="rotate-ccw" aria-hidden="true">{{ icon("rotate-ccw") }}</span>{{t("wbNavHistory", "修订历史")}}</button>
+                    <button type="button" data-wb-view="diagnostics" id="wb-nav-diagnostics"><span data-wb-icon="list-checks" aria-hidden="true">{{ icon("list-checks") }}</span>{{t("wbNavDiag", "检查")}}</button>
+                    <a href="/admin/pages"><span data-wb-icon="arrow-left" aria-hidden="true">{{ icon("arrow-left") }}</span>{{t("wbNavBack", "返回后台")}}</a>
                 </div>
             </details>
         </div>
         <div class="wb-topbar-center" role="group" aria-label="{{t("wbA11YBps", "响应式断点")}}">
-            <button type="button" class="wb-device is-active" id="wb-device-desktop" aria-pressed="true" aria-label="{{t("wbBpDesktopMini", "桌面")}}" title="{{t("wbBpDesktop", "桌面（自适应宽度）")}}"><span data-wb-icon="monitor" aria-hidden="true"></span></button>
-            <button type="button" class="wb-device" id="wb-device-tablet" aria-pressed="false" aria-label="{{t("wbBpTablet", "平板 768px")}}" title="768 px"><span data-wb-icon="tablet" aria-hidden="true"></span></button>
-            <button type="button" class="wb-device" id="wb-device-mobile" aria-pressed="false" aria-label="{{t("wbBpMobile", "手机竖屏 375px")}}" title="375 px"><span data-wb-icon="smartphone" aria-hidden="true"></span></button>
+            <button type="button" class="wb-device is-active" id="wb-device-desktop" aria-pressed="true" aria-label="{{t("wbBpDesktopMini", "桌面")}}" title="{{t("wbBpDesktop", "桌面（自适应宽度）")}}"><span data-wb-icon="monitor" aria-hidden="true">{{ icon("monitor") }}</span></button>
+            <button type="button" class="wb-device" id="wb-device-tablet" aria-pressed="false" aria-label="{{t("wbBpTablet", "平板 768px")}}" title="768 px"><span data-wb-icon="tablet" aria-hidden="true">{{ icon("tablet") }}</span></button>
+            <button type="button" class="wb-device" id="wb-device-mobile" aria-pressed="false" aria-label="{{t("wbBpMobile", "手机竖屏 375px")}}" title="375 px"><span data-wb-icon="smartphone" aria-hidden="true">{{ icon("smartphone") }}</span></button>
         </div>
 
         {* 语种切换器：列当前工程启用语种，切语种后整页按 lang 重新进入，
@@ -90,9 +92,9 @@
         {{end}}
 
         <div class="wb-topbar-right">
-            <button type="button" class="wb-icon-btn" id="wb-undo" disabled aria-label="{{t("wbBottomUndo", "撤销")}}" title="Ctrl / ⌘ Z"><span data-wb-icon="undo-2" aria-hidden="true"></span></button>
-            <button type="button" class="wb-icon-btn" id="wb-redo" disabled aria-label="{{t("wbBottomRedo", "重做")}}" title="Ctrl / ⌘ Shift Z"><span data-wb-icon="redo-2" aria-hidden="true"></span></button>
-            <button type="button" class="wb-icon-btn" id="wb-ruler-toggle" aria-pressed="true" aria-label="刻度线" title="隐藏刻度线"><span data-wb-icon="ruler" aria-hidden="true"></span></button>
+            <button type="button" class="wb-icon-btn" id="wb-undo" disabled aria-label="{{t("wbBottomUndo", "撤销")}}" title="Ctrl / ⌘ Z"><span data-wb-icon="undo-2" aria-hidden="true">{{ icon("undo-2") }}</span></button>
+            <button type="button" class="wb-icon-btn" id="wb-redo" disabled aria-label="{{t("wbBottomRedo", "重做")}}" title="Ctrl / ⌘ Shift Z"><span data-wb-icon="redo-2" aria-hidden="true">{{ icon("redo-2") }}</span></button>
+            <button type="button" class="wb-icon-btn" id="wb-ruler-toggle" aria-pressed="true" aria-label="刻度线" title="隐藏刻度线"><span data-wb-icon="ruler" aria-hidden="true">{{ icon("ruler") }}</span></button>
             <label class="wb-grid-step" id="wb-ruler-step-wrap" title="网格吸附步长（px）">网格 <input id="wb-ruler-step" type="number" min="1" max="200" step="1" value="10" inputmode="numeric" aria-label="网格吸附步长"></label>
             {{if isset(.instanceMode) && .instanceMode}}
             {* 双轨状态条（迁移 282）：编辑者必须随时知道改的是共享模板还是这一个商品。
@@ -311,6 +313,23 @@
     <script type="application/json" id="wb-bootstrap">{{ .document | jsonScript }}</script>
     <script type="application/json" id="wb-meta">{{ .meta | jsonScript }}</script>
     <script type="application/json" id="wb-schemas">{{ .schemas | jsonScript }}</script>
+    {* 组件库调色板图标：服务端内联这十来个固定图标，首屏不必为它们拉取整包 icons.js。 *}
+    <div id="wb-icon-sprite" hidden aria-hidden="true">
+        <span data-wb-icon-sprite="square-dashed">{{ icon("square-dashed") }}</span>
+        <span data-wb-icon-sprite="heading">{{ icon("heading") }}</span>
+        <span data-wb-icon-sprite="pilcrow">{{ icon("pilcrow") }}</span>
+        <span data-wb-icon-sprite="mouse-pointer-2">{{ icon("mouse-pointer-2") }}</span>
+        <span data-wb-icon-sprite="image">{{ icon("image") }}</span>
+        <span data-wb-icon-sprite="video">{{ icon("video") }}</span>
+        <span data-wb-icon-sprite="list">{{ icon("list") }}</span>
+        <span data-wb-icon-sprite="quote">{{ icon("quote") }}</span>
+        <span data-wb-icon-sprite="minus">{{ icon("minus") }}</span>
+        <span data-wb-icon-sprite="space">{{ icon("space") }}</span>
+        <span data-wb-icon-sprite="shapes">{{ icon("shapes") }}</span>
+        <span data-wb-icon-sprite="table-2">{{ icon("table-2") }}</span>
+        <span data-wb-icon-sprite="component">{{ icon("component") }}</span>
+        <span data-wb-icon-sprite="blocks">{{ icon("blocks") }}</span>
+    </div>
     {* Trix 富文本编辑器（text 组件 richtext 模式）：本地 vendor 资源，不再走 CDN *}
     <script src="{{ safeURL(sprintf("/static/vendor/trix/trix.umd.min.js?v=%s", (.jsVer))) }}" defer></script>
     <script src="{{ safeURL(sprintf("/static/js/media-lib.js?v=%s", (.jsVer))) }}"></script>

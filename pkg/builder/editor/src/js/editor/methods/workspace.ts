@@ -33,6 +33,8 @@ export const workspaceMethods = {
     initWorkspace() {
         var self = this;
         document.querySelectorAll<HTMLElement>('[data-wb-icon]').forEach(function (el) {
+            // 模板已服务端内联 SVG 时不再为它触发整包图标库下载。
+            if (el.querySelector('svg')) { return; }
             function drawIcon() {
                 if (!el.isConnected || !window.WPIcons) { return; }
                 el.innerHTML = window.WPIcons.svg(el.dataset.wbIcon as string);

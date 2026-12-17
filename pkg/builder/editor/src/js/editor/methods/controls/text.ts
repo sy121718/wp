@@ -518,7 +518,7 @@ export function renderIcon(el: HTMLElement | null, name: string | null | undefin
 // iconFilterBar 图标选择器工具栏：搜索框 + 分类标签。
 // names 为可用图标名全集（可能是 opts.names 子集）；onchange 在筛选状态变化时回调。
 // 返回 { el, filtered() }：el 为工具栏 DOM，filtered() 返回按当前分类+关键词筛选后的图标名。
-export function iconFilterBar(names: string[], onchange: () => void): { el: HTMLElement; filtered(): string[] } {
+export function iconFilterBar(names: string[], onchange: () => void): { el: HTMLElement; filtered(): string[]; fillCategories(): void } {
     var state = { category: '', style: '', keyword: '' };
     var bar = document.createElement('div');
     bar.className = 'wb-icon-toolbar';
@@ -570,15 +570,13 @@ export function iconFilterBar(names: string[], onchange: () => void): { el: HTML
             catBtn(c, window.WPIcons.categoryLabel(c));
         });
     }
-    if (window.WPIcons) {
-        fillCategories();
-    } else {
-        var ensure = window.WBUI && window.WBUI.ensureIcons;
-        if (ensure) { ensure().then(fillCategories, function () { /* 失败保持「全部」分类 */ }); }
-    }
+    // 不在工具栏创建时按需加载图标库：首屏检查器渲染不因分类标签触发整包下载；
+    // 由弹层打开时（图标库就绪后）显式调用 fillCategories()。
+    if (window.WPIcons) { fillCategories(); }
     bar.appendChild(cats);
     return {
         el: bar,
+        fillCategories: fillCategories,
         filtered: function () {
             if (!window.WPIcons || !window.WPIcons.filter) return names;
             var out = window.WPIcons.filter(state.category, state.style, state.keyword);
@@ -602,15 +600,12 @@ export function iconPopupPicker(
     const options = opts || {};
     var names = options.names || (window.WPIcons ? window.WPIcons.names : []);
     var ensure = window.WBUI && window.WBUI.ensureIcons;
-    if (!options.names && !window.WPIcons && ensure) {
-        ensure().then(function () {
-            names = window.WPIcons ? window.WPIcons.names : names;
-        }, function () { /* 失败保留空列表，下次打开重试 */ });
-    }
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'wb-icon-pop';
-    renderIcon(btn, current, '＋');
+    // 检查器渲染图标字段时不加载整包：库未就绪先用 ＋ 占位，打开弹层时再加载并重画。
+    btn.textContent = '＋';
+    if (window.WPIcons) { renderIcon(btn, current, '＋'); }
     btn.title = wbText('wbCtl107', '选择图标');
     btn.setAttribute('aria-label', triggerLabel || wbText('wbCtl107', '选择图标'));
     btn.setAttribute('aria-expanded', 'false');
@@ -754,13 +749,18 @@ export function iconPopupPicker(
         window.addEventListener('resize', onViewportChange);
         btn.setAttribute('aria-expanded', 'true');
         document.addEventListener('click', onDocClick);
-        if (!names.length && ensure) {
+        function paintLoaded(): void {
+            renderIcon(btn, current, '＋');
+            names = options.names || (window.WPIcons ? window.WPIcons.names : names);
+            toolbar.fillCategories();
+            grid.textContent = '';
+            buildGrid();
+        }
+        if (!window.WPIcons && ensure) {
             grid.textContent = wbText('wbCtl111', '图标加载中…');
             ensure().then(function () {
                 if (pop.style.display !== 'block') { return; }
-                names = options.names || (window.WPIcons ? window.WPIcons.names : []);
-                grid.textContent = '';
-                buildGrid();
+                paintLoaded();
             }, function () {
                 if (pop.style.display === 'block') {
                     grid.textContent = wbText('wbCtl112', '图标库加载失败，关闭后重试');
@@ -768,8 +768,8 @@ export function iconPopupPicker(
             });
             return;
         }
+        toolbar.fillCategories();
         buildGrid();
     });
     return { btn: btn, pop: pop, refresh: function(v){ current=v; renderIcon(btn, v, '＋'); } };
 }
-

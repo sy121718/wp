@@ -17,6 +17,8 @@
    所有写请求（上传/分类增删改）全部 403 CSRF 校验失败。
    withCSRF() 已把 token 注入渲染数据，这里补一个 meta 就让两条通道对上了。 *}
 <meta name="csrf-token" content="{{ .["csrf_token"] }}">
+{* 静态资产版本暴露给前端：按需脚本（如 icons-loader）动态注入时用它拼 ?v=，与页面模板同源。 *}
+<meta name="asset-version" content="{{ .["jsVer"] }}">
     {* 标题：页面模板用 {{block pageTitle()}} 覆盖（新形态，标题文案在模板里）；
        未迁移的页面仍由数据键 title 提供，都没有时回落品牌名。 *}
     <title>{{block pageTitle()}}{{if isset(.title)}}{{.title}}{{else}}{{ t("navBrand", "管理后台") }}{{end}}{{end}} — go_wp {{ t("navBrand", "管理后台") }}</title>

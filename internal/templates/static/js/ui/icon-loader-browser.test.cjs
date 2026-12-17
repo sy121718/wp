@@ -289,6 +289,137 @@ test('图标按需加载的真实浏览器 Network 契约', { skip: skipReason }
                 await server.close();
             }
         });
+
+        await t.test('加载 URL 带当前资产版本：meta 注入优先', async () => {
+            const { server, page, errors } = await openPage(browser, {
+                head: '<meta name="asset-version" content="ver-meta-7">'
+                    + '<script src="/static/js/ui/icons-loader.js"></script>',
+            });
+            try {
+                const requested = page.waitForRequest(
+                    req => req.url().startsWith(`${server.origin}/static/js/icons.js`), { timeout: 5000 });
+                const result = await page.evaluate(async () => {
+                    const icons = await window.WBUI.ensureIcons();
+                    return { picker: typeof (icons && icons.picker), names: icons && icons.names ? icons.names.length : 0 };
+                });
+                const req = await requested;
+                assert.equal(req.url(), `${server.origin}/static/js/icons.js?v=ver-meta-7`,
+                    'icons.js 必须带页面注入的资产版本');
+                assert.equal(result.picker, 'function');
+                assert.ok(result.names > 1000);
+                assert.deepEqual(errors, []);
+            } finally {
+                await page.close();
+                await server.close();
+            }
+        });
+
+        await t.test('加载 URL 带当前资产版本：无 meta 时取已有静态资源标签的 ?v=', async () => {
+            const { server, page, errors } = await openPage(browser, {
+                head: '<script src="/static/js/ui/_util.js?v=asset-tag-3"></script>'
+                    + '<script src="/static/js/ui/icons-loader.js"></script>',
+            });
+            try {
+                const requested = page.waitForRequest(
+                    req => req.url().startsWith(`${server.origin}/static/js/icons.js`), { timeout: 5000 });
+                await page.evaluate(() => window.WBUI.ensureIcons());
+                const req = await requested;
+                assert.equal(req.url(), `${server.origin}/static/js/icons.js?v=asset-tag-3`);
+                assert.deepEqual(errors, []);
+            } finally {
+                await page.close();
+                await server.close();
+            }
+        });
+
+        await t.test('图标字段首次扫描不请求整包，点击后才加载并展开 picker', async () => {
+            const { server, page, network, errors } = await openPage(browser, {
+                head: '<script src="/static/js/ui/_util.js"></script>'
+                    + '<script src="/static/js/ui/icons-loader.js"></script>'
+                    + '<script src="/static/js/ui/iconfield.js"></script>',
+            });
+            try {
+                await page.evaluate(() => {
+                    document.body.insertAdjacentHTML('beforeend',
+                        '<div class="form-group"><div id="icon-host" data-icon-field></div>'
+                        + '<input type="hidden" name="icon" value=""></div>');
+                    window.WBUI.scan(document);
+                });
+                await page.waitForNetworkIdle({ idleTime: 100, timeout: 3000 });
+                assert.equal(server.state.iconRequests, 0, '图标字段扫描/渲染不得请求 icons.js');
+                assert.equal(network.length, 0);
+                const stub = await page.evaluate(() => {
+                    const host = document.querySelector('#icon-host');
+                    return {
+                        hasTrigger: !!host.querySelector('.wb-icon-field-trigger'),
+                        ready: host.dataset.iconReady || '',
+                        iconsState: window.WBUI.iconsState,
+                    };
+                });
+                assert.equal(stub.hasTrigger, true, '未加载图标库时先渲染轻量触发按钮');
+                assert.equal(stub.ready, '');
+                assert.equal(stub.iconsState, 0, '字段出现不改变图标库状态');
+
+                const requested = page.waitForRequest(
+                    req => req.url().startsWith(`${server.origin}/static/js/icons.js`), { timeout: 5000 });
+                await page.click('#icon-host .wb-icon-field-trigger');
+                await requested;
+                await page.waitForFunction(() => document.querySelector('#icon-host').dataset.iconReady === '1');
+                const opened = await page.evaluate(() => {
+                    const host = document.querySelector('#icon-host');
+                    const pop = host.querySelector('.sky-ip-pop');
+                    return {
+                        picker: !!host.querySelector('.sky-ip'),
+                        open: !!pop && !pop.hidden,
+                        gridCells: host.querySelectorAll('.sky-ip-cell').length,
+                    };
+                });
+                assert.equal(opened.picker, true, '点击后应挂上真实 WPIcons.picker');
+                assert.equal(opened.open, true, '点击后应直接展开图标选择器');
+                assert.ok(opened.gridCells > 0, '选择器网格应渲染图标');
+                assert.equal(server.state.iconRequests, 1);
+                assert.deepEqual(errors, []);
+            } finally {
+                await page.close();
+                await server.close();
+            }
+        });
+
+        await t.test('服务端已内联的 data-icon-static 单元格不触发整包下载', async () => {
+            const { server, page, errors } = await openPage(browser, {
+                head: '<script src="/static/js/ui/_util.js"></script>'
+                    + '<script src="/static/js/ui/icons-loader.js"></script>'
+                    + '<script src="/static/js/ui/iconfield.js"></script>',
+            });
+            try {
+                await page.evaluate(() => {
+                    document.body.insertAdjacentHTML('beforeend',
+                        '<span id="static-ok" data-icon-name="star" data-icon-static="1"><svg></svg></span>'
+                        + '<span id="static-unknown" data-icon-name="no-such-icon" data-icon-static="1"></span>');
+                    window.WBUI.scan(document);
+                });
+                await page.waitForNetworkIdle({ idleTime: 100, timeout: 3000 });
+                assert.equal(server.state.iconRequests, 0, '静态内联图标不得触发 icons.js 请求');
+                const result = await page.evaluate(() => {
+                    const ok = document.querySelector('#static-ok');
+                    const unknown = document.querySelector('#static-unknown');
+                    return {
+                        okDone: ok.dataset.iconDone,
+                        okHasIcon: ok.classList.contains('has-icon'),
+                        unknownDone: unknown.dataset.iconDone,
+                        unknownClass: unknown.classList.contains('is-unknown'),
+                    };
+                });
+                assert.equal(result.okDone, '1');
+                assert.equal(result.okHasIcon, true);
+                assert.equal(result.unknownDone, '1');
+                assert.equal(result.unknownClass, true);
+                assert.deepEqual(errors, []);
+            } finally {
+                await page.close();
+                await server.close();
+            }
+        });
     } finally {
         await browser.close();
     }

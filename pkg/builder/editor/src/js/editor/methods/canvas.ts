@@ -35,6 +35,17 @@ interface PendingInsertTarget {
     placement: DropPlacement;
 }
 
+// paletteIconSvg 组件库调色板图标：服务端内联的 sprite（#wb-icon-sprite）优先，
+// 其次用已加载的图标库；两者都没有时留空，不在首屏为装饰图标拉取整包 icons.js。
+function paletteIconSvg(name: string): string {
+    if (window.WPIcons && typeof window.WPIcons.svg === 'function') {
+        var fromLib = window.WPIcons.svg(name);
+        if (fromLib) { return fromLib; }
+    }
+    var node = document.querySelector<HTMLElement>('#wb-icon-sprite [data-wb-icon-sprite="' + name + '"]');
+    return node ? node.innerHTML : '';
+}
+
 /** 节点位置的运行态形状：比实例接口多带 node / siblings（插入与粘贴要用）。 */
 interface CanvasLocated {
     node: ComponentNode;
@@ -424,13 +435,21 @@ export const canvasMethods = {
                     var compact = categoryOf(item.type) === 'basic';
                     button.innerHTML = '<span class="wb-palette-icon" aria-hidden="true"></span>';
                     var paletteIcon = button.querySelector('.wb-palette-icon') as HTMLElement;
-                    if (window.WPIcons) {
-                        paletteIcon.innerHTML = window.WPIcons.svg(appearance[0]);
-                    } else if (window.WBUI && window.WBUI.ensureIcons) {
-                        window.WBUI.ensureIcons().then(function () {
-                            if (!button.isConnected || !paletteIcon.isConnected) { return; }
-                            paletteIcon.innerHTML = window.WPIcons.svg(appearance[0]);
-                        }, function () { /* 图标库不可用时保留空占位 */ });
+                    var paletteSvg = paletteIconSvg(appearance[0]);
+                    if (paletteSvg) {
+                        paletteIcon.innerHTML = paletteSvg;
+                    } else if (!window.WPIcons && window.WBUI && window.WBUI.ensureIcons) {
+                        // 服务端 sprite 未覆盖的图标名：用户指向该项时才加载整包。
+                        var loadPaletteIcon = function () {
+                            button.removeEventListener('pointerenter', loadPaletteIcon);
+                            button.removeEventListener('focus', loadPaletteIcon);
+                            window.WBUI!.ensureIcons!().then(function () {
+                                if (!button.isConnected || !paletteIcon.isConnected) { return; }
+                                paletteIcon.innerHTML = window.WPIcons ? window.WPIcons.svg(appearance[0]) : '';
+                            }, function () { /* 图标库不可用时保留空占位 */ });
+                        };
+                        button.addEventListener('pointerenter', loadPaletteIcon);
+                        button.addEventListener('focus', loadPaletteIcon);
                     }
                     var host: HTMLElement = button;
                     var name = document.createElement('strong');
