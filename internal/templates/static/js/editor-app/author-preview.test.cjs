@@ -46,7 +46,7 @@ function env(responses = {}) {
     const frame = { name: 'wb-canvas', contentDocument: { documentElement: { lang: 'zh-CN' } } };
     body.appendChild(panel);
     const elements = { 'wb-canvas': frame };
-    const document = { body, createElement: tag => new Element(tag), getElementById: id => elements[id] || walk(body).find(node => node.id === id) || null };
+    const document = { body, documentElement: { lang: 'zh-CN' }, createElement: tag => new Element(tag), getElementById: id => elements[id] || walk(body).find(node => node.id === id) || null };
     const requests = [];
     const meta = { projectId: 'project-A', pageId: 'block-A', saveBase: 'block' };
     function active(lang, row) {
@@ -79,8 +79,21 @@ function env(responses = {}) {
             if (data instanceof Error) reject(data); else resolve(data || []);
         });
     }
+    // 画布查询走 bridge-channel：这里按假 frame 的站点对象回应，避免真起 postMessage。
+    const requestCanvas = (op) => {
+        if (op === 'preview-states') {
+            const w = frame.contentWindow || {};
+            const list = w.WPSitePreview && w.WPSitePreview.active && w.WPSiteData && typeof w.WPSiteData.supportedPreviewStates === 'function'
+                ? w.WPSiteData.supportedPreviewStates() : [];
+            return Promise.resolve(list);
+        }
+        if (op === 'computed-color') return Promise.resolve('');
+        if (op === 'heading-targets') return Promise.resolve([]);
+        if (op === 'has-id') return Promise.resolve(false);
+        return Promise.resolve(null);
+    };
     const ctx = vm.createContext({ window: { location: { href: 'https://editor.test/workbench', origin: 'https://editor.test' } }, document, URL, URLSearchParams, Promise, JSON, meta,
-        getHost: () => host, csrfHeaders: x => x, wbText: (_key, fallback) => fallback || _key });
+        getHost: () => host, csrfHeaders: x => x, requestCanvas, wbText: (_key, fallback) => fallback || _key });
     vm.runInContext(source('actions') + '\n' + source('preview') + '\n' + source('methods/canvas') + '\nthis.previewMethods=previewMethods;this.canvasMethods=canvasMethods;', ctx);
     return { ctx, document, body, panel, frame, elements, requests, host, meta, Element };
 }
@@ -134,7 +147,7 @@ test('工具预览请求只经宿主 fetchPreview/fetchCanvasHTML，不自行拼
     assert.equal(e.requests[0].preview, true);
 });
 
-test('下拉只显示实际支持的状态，切换不触碰草稿和撤销栈', () => {
+test('下拉只显示实际支持的状态，切换不触碰草稿和撤销栈', async () => {
     const e = env(), select = new e.Element('select'), wrapper = new e.Element('label');
     select.children = [{ value: 'default' }, { value: 'empty' }, { value: 'success' }];
     e.elements['wb-preview-state'] = select; e.elements['wb-preview-states'] = wrapper;
@@ -142,6 +155,7 @@ test('下拉只显示实际支持的状态，切换不触碰草稿和撤销栈',
     let reloads = 0;
     const self = { previewState: 'default', doc: { root: [] }, undoStack: ['original'], flushCanvas: () => reloads++ };
     e.ctx.previewMethods.syncPreviewControls.call(self);
+    await settle();
     assert.equal(wrapper.hidden, false);
     assert.equal(select.options[2].hidden, true);
     e.ctx.previewMethods.setPreviewState.call(self, 'success');

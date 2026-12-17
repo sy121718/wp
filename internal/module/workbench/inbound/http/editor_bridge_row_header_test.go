@@ -14,7 +14,13 @@ import (
 
 // rowHeaderDriver 双击左侧表头的行标题（th[scope=row]）并保存，把结果与消息写进 out。
 const rowHeaderDriver = `window.__msgs = [];
-window.addEventListener("message", function (e) { if (e.data && e.data.type) window.__msgs.push(e.data); });
+window.addEventListener("message", function (e) {
+  var d = e.data;
+  if (!d) return;
+  if (d.type === "wb-bridge-hello") { window.postMessage({wb: "editor-bridge", v: 1, token: "test-token", type: "wb-bridge-init"}, "*"); return; }
+  if (d.type === "wb-bridge-ready" || d.type === "wb-bridge-init") return;
+  if (d.wb === "editor-bridge" && d.type) window.__msgs.push(d);
+});
 function fire(el, type) { el.dispatchEvent(new MouseEvent(type, {bubbles: true, cancelable: true})); }
 try {
   var rowHeader = document.querySelector("th[scope=\"row\"]");

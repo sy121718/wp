@@ -22,25 +22,39 @@ const { launch } = require('./puppeteer.cjs');
     await page.goto(origin + "/geometry", { waitUntil: "networkidle0" });
     await page.waitForFunction(() => window.__wb?.doc.root.length === 2);
     let frame;
+    async function findFrame() {
+      for (let i = 0; i < 150; i++) {
+        const f = page
+          .frames()
+          .find((x) => x.url().includes("/workbench/preview"));
+        if (f) {
+          try {
+            const ok = await f.evaluate(
+              () =>
+                !!document.querySelector("[data-wb-geometry]") &&
+                !!document.querySelector('[data-sky-id="a"]'),
+            );
+            if (ok) return f;
+          } catch (e) {
+            /* 文档仍在加载 */
+          }
+        }
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      throw new Error("预览帧未就绪或几何层未在画布桥内安装");
+    }
     async function ready() {
-      await page.waitForFunction(() => {
-        const d = document.querySelector("#wb-canvas")?.contentDocument;
-        return (
-          !!d?.querySelector("[data-wb-geometry]") &&
-          !!d?.querySelector('[data-sky-id="a"]')
-        );
-      });
-      frame = page.frames().find((f) => f.url().includes("/workbench/preview"));
+      frame = await findFrame();
     }
     async function select(id) {
       await page.evaluate((id) => window.__wb.select(id), id);
-      await page.waitForFunction(
+      await frame.waitForFunction(
         (id) => {
-          const overlay = document
-            .querySelector("#wb-canvas")
-            .contentDocument.querySelector("[data-wb-geometry]");
+          const overlay = document.querySelector("[data-wb-geometry]");
           return (
-            overlay.style.display === "block" && overlay.dataset.node === id
+            overlay &&
+            overlay.style.display === "block" &&
+            overlay.dataset.node === id
           );
         },
         {},
@@ -58,13 +72,8 @@ const { launch } = require('./puppeteer.cjs');
         }
         return now - old.time > 180;
       });
-      const scope =
-        /wb-ruler|wb-guide|wb-geometry-move|wb-geometry-unit|wb-geometry-toolbar/.test(
-          selector,
-        )
-          ? page
-          : frame;
-      const el = await scope.$(selector);
+      // 几何层（工具条/标尺/参考线/叠层）都在沙箱画布 iframe 内，一律从 frame 取点。
+      const el = await frame.$(selector);
       assert.ok(el, selector);
       const b = await el.boundingBox();
       assert.ok(b, selector);
@@ -108,35 +117,26 @@ const { launch } = require('./puppeteer.cjs');
         );
       } catch (e) {
         throw Error(
-          JSON.stringify(
-            await page.evaluate(() => ({
+          JSON.stringify({
+            parent: await page.evaluate(() => ({
               timer: !!window.__wb._canvasTimer,
               pending: window.__wb._geometryPendingPatch,
               seq: window.__wb._patchSeq,
               frame: { ...document.querySelector("#wb-canvas").dataset },
-              markerLength:
-                document.querySelector("#wb-canvas").contentWindow
-                  .__geometryDocument?.length,
               notice: window.__wb.notice,
-              roots: Array.from(
-                document
-                  .querySelector("#wb-canvas")
-                  .contentDocument.querySelectorAll("[data-sky-id]"),
-              ).map((e) => ({
+            })),
+            roots: await frame.evaluate(() =>
+              Array.from(document.querySelectorAll("[data-sky-id]")).map((e) => ({
                 id: e.dataset.skyId,
                 rect: JSON.stringify(e.getBoundingClientRect()),
               })),
-            })),
-          ),
+            ),
+          }),
         );
       }
       await page.waitForFunction(() => {
         const f = document.querySelector("#wb-canvas");
-        const rendered = JSON.parse(
-          f.dataset.geometryDocument ||
-            f.contentWindow.__geometryDocument ||
-            "{}",
-        );
+        const rendered = JSON.parse(f.dataset.geometryDocument || "{}");
         return (
           JSON.stringify([rendered.settings, rendered.root]) ===
           JSON.stringify([window.__wb.doc.settings, window.__wb.doc.root])
@@ -245,18 +245,13 @@ const { launch } = require('./puppeteer.cjs');
         async function mouseInto(id, target, root = false) {
           await select(id);
           const from = await point("[data-wb-geometry-move]");
-          const to = await frame.$eval(
-            '[data-sky-id="' + target + '"]',
-            (el, root) => {
-              const r = el.getBoundingClientRect();
-              const f = frameElement.getBoundingClientRect();
-              return {
-                x: f.x + r.x + (root ? 250 : 100),
-                y: f.y + r.y + (root ? 20 : 125),
-              };
-            },
-            root,
-          );
+          const targetBox = await (
+            await frame.$('[data-sky-id="' + target + '"]')
+          ).boundingBox();
+          const to = {
+            x: targetBox.x + (root ? 250 : 100),
+            y: targetBox.y + (root ? 20 : 125),
+          };
           const start = await rect(id),
             destination = await rect(target),
             scale = await page.evaluate(() => {
@@ -302,20 +297,27 @@ const { launch } = require('./puppeteer.cjs');
               to,
               start,
               destination,
-              hit: await page.evaluate(({ x, y }) => {
-                const f = document.querySelector("#wb-canvas"),
-                  r = f.getBoundingClientRect();
+              hit: await (async () => {
+                const box = await (await page.$("#wb-canvas")).boundingBox();
+                const scale = await page.evaluate(() => {
+                  const el = document.querySelector("#wb-canvas");
+                  return el ? el.getBoundingClientRect().width / el.clientWidth : 1;
+                });
                 return {
-                  f: { x: r.x, y: r.y, width: r.width, height: r.height },
-                  hits: f.contentDocument
-                    .elementsFromPoint(x - r.x, y - r.y)
-                    .map(
-                      (e) =>
-                        e.tagName + ":" + e.className + ":" + e.dataset.skyId,
-                    )
-                    .slice(0, 8),
+                  f: box,
+                  hits: await frame.evaluate(
+                    ({ x, y }) =>
+                      document
+                        .elementsFromPoint(x, y)
+                        .map(
+                          (e) =>
+                            e.tagName + ":" + e.className + ":" + (e.dataset ? e.dataset.skyId : ""),
+                        )
+                        .slice(0, 8),
+                    { x: (to.x - box.x) / scale, y: (to.y - box.y) / scale },
+                  ),
                 };
-              }, to),
+              })(),
             }),
           );
           await page.mouse.up();
@@ -540,18 +542,18 @@ const { launch } = require('./puppeteer.cjs');
     if (!process.env.GOWP_GEOMETRY_BATCH_ONLY) {
       for (const axis of ["x", "y"])
         assert.match(
-          await page.$eval(
+          await frame.$eval(
             '[data-wb-ruler="' + axis + '"]',
             (el) => el.textContent,
           ),
           /[0-9]+/,
         );
-      const rulerOrigin = await page.$eval(
+      const rulerOrigin = await frame.$eval(
         '[data-wb-ruler="y"]',
         (el) => el.dataset.origin,
       );
       await frame.evaluate(() => scrollTo({ top: 60, behavior: "instant" }));
-      await page.waitForFunction(
+      await frame.waitForFunction(
         (origin) =>
           document.querySelector('[data-wb-ruler="y"]').dataset.origin !==
           origin,
@@ -1111,7 +1113,7 @@ const { launch } = require('./puppeteer.cjs');
         1,
       );
       assert.equal(
-        await page.$$eval("[data-wb-geometry-toolbar]", (v) => v.length),
+        await frame.$$eval("[data-wb-geometry-toolbar]", (v) => v.length),
         1,
       );
       assert.equal(
@@ -1122,30 +1124,31 @@ const { launch } = require('./puppeteer.cjs');
         0,
       );
       // 第三批：父文档唯一宿主、真实动作与零断点影响。
-      const chromeMetrics = () =>
-        page.evaluate(() => {
-          const f = document.querySelector("#wb-canvas"),
-            d = f.contentDocument,
-            w = f.contentWindow,
+      const chromeMetrics = async () => {
+        const parentInfo = await page.evaluate(() => {
+          const f = document.querySelector("#wb-canvas");
+          return { clientWidth: f.clientWidth, clientHeight: f.clientHeight };
+        });
+        const docInfo = await frame.evaluate(() => {
+          const d = document,
+            w = window,
             r = d.querySelector('[data-sky-id="a"]').getBoundingClientRect();
           return {
-            clientWidth: f.clientWidth,
-            clientHeight: f.clientHeight,
             innerWidth: w.innerWidth,
             innerHeight: w.innerHeight,
             padding: w.getComputedStyle(d.body).padding,
             rect: { x: r.x, y: r.y, width: r.width, height: r.height },
           };
         });
+        return Object.assign({}, parentInfo, docInfo);
+      };
       for (const device of ["desktop", "tablet", "mobile"]) {
         await page.evaluate((d) => window.__wb.setDevice(d), device);
         await select("a");
         const before = await chromeMetrics();
         const html = await page.evaluate(() => window.__wb.fetchCanvasHTML());
-        await page.evaluate(async () => {
-          const m = await import("/static/js/editor/geometry-canvas.js");
-          m.installGeometry(window.__wb, document.querySelector("#wb-canvas"));
-        });
+        // 几何控制器在桥内安装；这里重发状态触发一次几何刷新，验证刷新不改 chrome 度量。
+        await page.evaluate(() => window.__wb.syncCanvasState());
         assert.deepEqual(await chromeMetrics(), before);
         assert.equal(
           await page.evaluate(() => window.__wb.fetchCanvasHTML()),
@@ -1157,12 +1160,16 @@ const { launch } = require('./puppeteer.cjs');
         }
         assert.equal(before.padding, "0px");
         assert.equal(
-          await page.$$eval("[data-wb-geometry-toolbar]", (v) => v.length),
+          await frame.$$eval("[data-wb-geometry-toolbar]", (v) => v.length),
           1,
         );
-        assert.equal(await page.$$eval("[data-wb-ruler]", (v) => v.length), 2);
+        assert.equal(await frame.$$eval("[data-wb-ruler]", (v) => v.length), 2);
         assert.equal(
-          await frame.$$eval("[data-wb-ruler],.wb-quick-bar", (v) => v.length),
+          await frame.$$eval(".wb-quick-bar", (v) => v.length),
+          0,
+        );
+        assert.equal(
+          await page.$$eval("[data-wb-geometry-toolbar]", (v) => v.length),
           0,
         );
         if (device === "mobile")
@@ -1200,14 +1207,14 @@ const { launch } = require('./puppeteer.cjs');
       await select("a");
       await page.evaluate(() => window.__wb.setPreviewMode(true));
       assert.equal(
-        await page.$eval(
+        await frame.$eval(
           "[data-wb-geometry-toolbar]",
           (el) => getComputedStyle(el).display,
         ),
         "none",
       );
       assert.equal(
-        await page.$$eval("[data-wb-ruler]", (v) => v.every((el) => el.hidden)),
+        await frame.$$eval("[data-wb-ruler]", (v) => v.every((el) => el.hidden)),
         true,
       );
       await page.evaluate(() => window.__wb.setPreviewMode(false));
@@ -1299,37 +1306,27 @@ const { launch } = require('./puppeteer.cjs');
       });
       await ready();
       await select("p");
-      const safeBar = await page.$eval("[data-wb-geometry-toolbar]", (el) => ({
+      const safeBar = await frame.$eval("[data-wb-geometry-toolbar]", (el) => ({
         placement: el.dataset.placement,
         node: el.dataset.node,
       }));
       assert.deepEqual(safeBar, { placement: "safe", node: "p" });
-      const safeState = await page.evaluate(() => {
-        const f = document.querySelector("#wb-canvas"),
-          b = document
+      const safeState = async () => ({
+        margin: await page.evaluate(
+          () => document.querySelector("#wb-canvas").parentElement.style.marginTop,
+        ),
+        bar: await frame.evaluate(() => {
+          const b = document
             .querySelector("[data-wb-geometry-toolbar]")
             .getBoundingClientRect();
-        return {
-          margin: f.parentElement.style.marginTop,
-          bar: { x: b.x, y: b.y, width: b.width, height: b.height },
-        };
+          return { x: b.x, y: b.y, width: b.width, height: b.height };
+        }),
       });
+      const safeBefore = await safeState();
       await page.evaluate(async () => {
         for (let i = 0; i < 30; i++) await new Promise(requestAnimationFrame);
       });
-      assert.deepEqual(
-        await page.evaluate(() => {
-          const f = document.querySelector("#wb-canvas"),
-            b = document
-              .querySelector("[data-wb-geometry-toolbar]")
-              .getBoundingClientRect();
-          return {
-            margin: f.parentElement.style.marginTop,
-            bar: { x: b.x, y: b.y, width: b.width, height: b.height },
-          };
-        }),
-        safeState,
-      );
+      assert.deepEqual(await safeState(), safeBefore);
       assert.equal(
         await page.evaluate(() => {
           const f = document.querySelector("#wb-canvas"),
@@ -1407,16 +1404,16 @@ const { launch } = require('./puppeteer.cjs');
         await page.waitForFunction(() => window.__geometryReleases.length >= 1);
       } catch (e) {
         throw Error(
-          JSON.stringify(
-            await page.evaluate(() => ({
+          JSON.stringify({
+            parent: await page.evaluate(() => ({
               notice: window.__wb.notice,
               doc: window.__wb.doc,
-              debug: document.querySelector("#wb-canvas").dataset,
-              held: document
-                .querySelector("#wb-canvas")
-                .contentDocument.querySelector("[data-sky-id=a]").outerHTML,
+              debug: { ...document.querySelector("#wb-canvas").dataset },
             })),
-          ),
+            held: await frame.evaluate(
+              () => document.querySelector("[data-sky-id=a]").outerHTML,
+            ),
+          }),
         );
       }
       await frame.evaluate(

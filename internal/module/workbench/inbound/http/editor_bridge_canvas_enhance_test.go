@@ -18,7 +18,13 @@ import (
 
 // canvasEnhanceDriver 在画布文档里点一次图片轮播的右箭头，并观察自动播放是否被静默。
 const canvasEnhanceDriver = `window.__msgs = [];
-window.addEventListener("message", function (e) { if (e.data && e.data.type === "wb-select") window.__msgs.push(e.data.id); });
+window.addEventListener("message", function (e) {
+  var d = e.data;
+  if (!d) return;
+  if (d.type === "wb-bridge-hello") { window.postMessage({wb: "editor-bridge", v: 1, token: "test-token", type: "wb-bridge-init"}, "*"); return; }
+  if (d.type === "wb-bridge-ready" || d.type === "wb-bridge-init") return;
+  if (d.wb === "editor-bridge" && d.type === "wb-select") window.__msgs.push(d.id);
+});
 window.addEventListener("load", function () {
 try {
   var root = document.querySelector("[data-imgcarousel]");

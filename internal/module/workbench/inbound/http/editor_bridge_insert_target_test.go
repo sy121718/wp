@@ -67,9 +67,17 @@ html,body{margin:0;padding:0;font:14px system-ui;}
     var vp = document.querySelector("[data-viewport]");
     return { target: btn ? btn.getAttribute("data-target-id") : null, scrollLeft: vp ? vp.scrollLeft : -1 };
   }
+  var token = "test-token";
+  window.addEventListener("message", function (e) {
+    var d = e.data;
+    if (d && d.type === "wb-bridge-hello") {
+      window.postMessage({ wb: "editor-bridge", v: 1, token: token, type: "wb-bridge-init" }, "*");
+    }
+  });
+  function mark(id) { window.postMessage({ wb: "editor-bridge", v: 1, token: token, type: "wb-mark-selected", id: id }, "*"); }
   function step(n) {
-    if (n === 0) { window.postMessage({ type: "wb-mark-selected", id: "slider" }, location.origin); }
-    if (n === 1) { out.push(pick()); window.postMessage({ type: "wb-mark-selected", id: "slide-b" }, location.origin); }
+    if (n === 0) { mark("slider"); }
+    if (n === 1) { out.push(pick()); mark("slide-b"); }
     if (n === 2) {
       out.push(pick());
       document.getElementById("out").textContent = JSON.stringify(out);
@@ -77,7 +85,7 @@ html,body{margin:0;padding:0;font:14px system-ui;}
     }
     setTimeout(function () { step(n + 1); }, 250);
   }
-  step(0);
+  setTimeout(function () { step(0); }, 300);
 })();
 </script></body></html>`
 

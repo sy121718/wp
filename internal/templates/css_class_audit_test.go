@@ -270,9 +270,9 @@ var dynamicClassEvidence = map[string]dynPrefixEvidence{
 		note:   "placement 取值见同文件 111/120 行的 remove 列表",
 	},
 	"wb-drop-": {
-		site:   "editor/methods/canvas.js:563 `target.classList.add('wb-drop-' + placement)`",
+		site:   "internal/module/workbench/inbound/http/scripts/editor_bridge.ts `target.classList.add('wb-drop-' + placement)`（产物 js/workbench/editor_bridge.js）",
 		values: []string{"before", "after", "inside"},
-		note:   "取值见 canvas.js:544-545 的 remove 列表",
+		note:   "落点由画布桥脚本计算（sandbox 后父页不直接访问画布文档）；取值见同文件 clearDropMarks 的 remove 列表",
 	},
 	"auto-palette-btn--": {
 		site:   "admin/mail/mail_automation_canvas.html:58 `auto-palette-btn--{{nodeType.Value}}`",
@@ -857,6 +857,8 @@ var cssUndefinedAllowed = map[string]string{
 	"trix-button-group--file-tools":  "Trix 原生类（vendor trix.js 的默认工具栏）：controls/text.ts 只是用它作为插入点定位（把对齐分组插到它前面），外观由 vendor 的 .trix-button-group 提供，本身不需要本仓样式",
 	"wb-field-cond":                  "纯结构钩子：检查器「条件显示」包裹层（inspector_panel.html 的 data-wb-showif），显隐由 hidden 属性控制，本身不需要样式，**勿删**",
 	"wb-confirm-ok":                  "功能钩子（**不能只看类名有没有样式**）：static/js/ui/confirm.js:45 用 `dlg.querySelector('.wb-confirm-ok')` 查询它来接管确认按钮的提交；同元素另有 btn / btn-primary 基座类给外观，但真正让确认框能用的是这个查询 —— 属「无样式但有人在查」的类，**勿删**",
+	"wb-empty-container":             "画布编辑期辅助类：外观由画布桥脚本（js/workbench/editor_bridge.js 的 stateStyle 动态 <style>）就地注入：`html:not([data-wb-preview]) .wb-empty-container::after{...}`；类本身由桥脚本按节点类型 toggle，静态 CSS 不含它，**勿删**",
+	"wb-empty-placeholder":           "画布编辑期辅助类：外观由画布桥脚本的 stateStyle 动态 <style> 注入（`:where(... .wb-empty-placeholder){min-height:96px}`），类由桥脚本按空容器 + 高度 auto 判定 toggle，静态 CSS 不含它，**勿删**",
 }
 
 var cssUnusedAllowed = map[string]string{

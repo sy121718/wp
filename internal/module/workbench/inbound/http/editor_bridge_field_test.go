@@ -28,7 +28,7 @@ func TestEditorBridgeFieldEditIsWired(t *testing.T) {
 	for _, want := range []string{
 		"var fieldEl = dblEl.closest('[data-wb-field]')",
 		"startFieldEdit(fieldEl, found)",
-		"type: 'wb-edit-field'",
+		"send('wb-edit-field'",
 		"field: field",
 		"value: next",
 		"target.setAttribute('contenteditable', 'plaintext-only')",
@@ -78,7 +78,11 @@ func TestEditorBridgeFieldEditIsWired(t *testing.T) {
 const fieldBrowserDriver = `
 window.__msgs = [];
 window.addEventListener('message', function (e) {
-  if (e.data && e.data.type) window.__msgs.push(e.data);
+  var d = e.data;
+  if (!d) return;
+  if (d.type === 'wb-bridge-hello') { window.postMessage({wb: 'editor-bridge', v: 1, token: 'test-token', type: 'wb-bridge-init'}, '*'); return; }
+  if (d.type === 'wb-bridge-ready' || d.type === 'wb-bridge-init') return;
+  if (d.wb === 'editor-bridge' && d.type) window.__msgs.push(d);
 });
 function fire(el, type, init) { el.dispatchEvent(new (type === 'keydown' ? KeyboardEvent : MouseEvent)(type, Object.assign({bubbles: true, cancelable: true}, init))); }
 try {

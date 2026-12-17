@@ -33,7 +33,7 @@ func TestEditorBridgeCarriesNodePatchLifecycle(t *testing.T) {
 	}
 
 	// 删除节点时只同步样式、不换 DOM：随后的整页刷新负责收敛结构。
-	if !strings.Contains(src, "ev.data.removed") {
+	if !strings.Contains(src, "d.removed") {
 		t.Error("桥接脚本缺少 removed 分支：节点已删除时会去替换一个不存在的元素")
 	}
 }

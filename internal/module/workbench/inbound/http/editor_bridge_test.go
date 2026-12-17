@@ -67,10 +67,15 @@ func TestEditorBridgePassesSemanticControls(t *testing.T) {
 	}
 }
 
-func TestEditorBridgePlaceholdersAreClosed(t *testing.T) {
+func TestEditorBridgeTextKeysAreClosed(t *testing.T) {
+	// 桥脚本用 bridgeText('key', fallback) 读 JSON 文案；TS 里出现的每个 key
+	// 必须在 editorBridgeTexts 登记，登记项也必须被脚本用到。
 	inScript := map[string]bool{}
-	for _, m := range regexp.MustCompile(`\{\{(bridge\.[A-Za-z0-9_.]+)\}\}`).FindAllStringSubmatch(editorBridgeJSSource, -1) {
+	for _, m := range regexp.MustCompile(`bridgeText\(\s*['"](bridge\.[A-Za-z0-9_.]+)['"]`).FindAllStringSubmatch(editorBridgeJSSource, -1) {
 		inScript[m[1]] = true
+	}
+	if len(inScript) == 0 {
+		t.Fatal("产物里一个 bridgeText 文案键都没有：判据已退化为空转")
 	}
 	registered := map[string]bool{}
 	shortKey := regexp.MustCompile(`^wbBr[A-Z][A-Za-z0-9]{0,10}$`)
@@ -85,26 +90,24 @@ func TestEditorBridgePlaceholdersAreClosed(t *testing.T) {
 	}
 	for name := range registered {
 		if !inScript[name] {
-			t.Errorf("登记了 %q 但脚本里没有这个占位符（多余条目）", name)
+			t.Errorf("登记了 %q 但脚本里没有对应的 bridgeText 调用（多余条目）", name)
 		}
 	}
 	for name := range inScript {
 		if !registered[name] {
-			t.Errorf("脚本里的占位符 %q 没登记：注入后按钮上会原样显示花括号", name)
+			t.Errorf("脚本里的文案键 %q 没登记：运行期会退回中文兜底", name)
 		}
 	}
-
-	if len(inScript) == 0 {
-		t.Fatal("脚本里一个 bridge 占位符都没有：判据已退化为空转")
+	data := editorBridgeData(func(_, fallback string) string { return fallback })
+	if !strings.Contains(data.I18nJSON, "插入组件") {
+		t.Errorf("注入的 JSON 数据块缺少中文兜底文案：%s", data.I18nJSON)
 	}
-
-	if zh := editorBridgeScriptFor(func(_, fallback string) string { return fallback }); strings.Contains(zh, "{{bridge.") {
-		t.Error("中文兜底路径下仍有未替换的占位符")
+	en := editorBridgeData(func(_, _ string) string { return "EN-TEXT" })
+	if !strings.Contains(en.I18nJSON, "EN-TEXT") {
+		t.Errorf("注入的 JSON 数据块未使用传入译文：%s", en.I18nJSON)
 	}
-	occurrences := len(regexp.MustCompile(`\{\{bridge\.[A-Za-z0-9_.]+\}\}`).FindAllString(editorBridgeJSSource, -1))
-	en := editorBridgeScriptFor(func(_, _ string) string { return "EN-TEXT" })
-	if got := strings.Count(en, "EN-TEXT"); got != occurrences {
-		t.Errorf("译文替换次数 %d，脚本里占位符出现 %d 次：有占位符没被替换", got, occurrences)
+	if strings.Contains(data.ScriptURL, "editor_bridge.js") == false {
+		t.Errorf("桥脚本外链 URL 缺失：%q", data.ScriptURL)
 	}
 }
 
@@ -129,7 +132,7 @@ func TestEditorBridgeIsValidJavaScript(t *testing.T) {
 		t.Skip("没有 node：跳过桥接脚本语法检查")
 	}
 
-	src := regexp.MustCompile(`\{\{bridge\.[A-Za-z0-9_.]+\}\}`).ReplaceAllString(editorBridgeJSSource, "PLACEHOLDER")
+	src := editorBridgeJSSource
 	dir := t.TempDir()
 	file := filepath.Join(dir, "editor_bridge.js")
 	if err := os.WriteFile(file, []byte(src), 0o644); err != nil {
@@ -142,7 +145,7 @@ func TestEditorBridgeIsValidJavaScript(t *testing.T) {
 }
 
 func TestEditorBridgeSourceFileExists(t *testing.T) {
-	info, err := os.Stat(filepath.Join("scripts", "assets", "editor_bridge.js"))
+	info, err := os.Stat(editorBridgeStaticRel)
 	if err != nil {
 		t.Fatalf("桥接脚本源文件缺失: %v", err)
 	}
@@ -264,7 +267,7 @@ func TestCanvasReplaysEntranceAnimation(t *testing.T) {
 	}
 
 	// 切换「动效」页签时父窗口发 wb-replay-anim：不接这条消息，改完设置还得重新点一次元素才看得到。
-	if !strings.Contains(src, "ev.data.type === 'wb-replay-anim'") {
+	if !strings.Contains(src, "d.type === 'wb-replay-anim'") {
 		t.Fatal("桥接没有处理 wb-replay-anim：切换动效页签时无法重播")
 	}
 
