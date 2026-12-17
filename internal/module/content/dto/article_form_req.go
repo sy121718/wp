@@ -7,6 +7,7 @@ import (
 	contentenums "go_wp/internal/module/content/enums"
 	"go_wp/pkg/richtext"
 	"go_wp/pkg/seo"
+	"go_wp/pkg/utils"
 	"go_wp/pkg/web/bulkids"
 )
 
@@ -18,23 +19,23 @@ import (
 type ArticleFormReq struct {
 	// ProjectID 决定文章归属的工程：contents 是工程隔离表，
 	// 写入口必须显式给出，不从会话或全局当前工程推断。
-	ProjectID        string `form:"projectId"`
-	ID               string `form:"id"`
-	Slug             string `form:"slug"`
-	Title            string `form:"title"`
+	ProjectID        string   `form:"projectId"`
+	ID               string   `form:"id"`
+	Slug             string   `form:"slug"`
+	Title            string   `form:"title"`
 	Category         string   `form:"category" binding:"max=100"`
 	CategoryID       string   `form:"categoryId"`
 	CategoryIDs      []string `form:"categoryIds"`
 	CategorySlug     string   `form:"categorySlug"`
 	Categories       []string `form:"-"`
 	CategorySlugs    []string `form:"-"`
-	Body             string `form:"body"`
-	BodyMode         string `form:"bodyMode"`
-	BodyBlockID      string `form:"bodyBlockId"`
-	OpenVisual       string `form:"openVisual"`
-	Excerpt          string `form:"excerpt"`
-	FeaturedImage    string `form:"featuredImage"`
-	FeaturedImageAlt string `form:"featuredImageAlt" binding:"max=500"`
+	Body             string   `form:"body"`
+	BodyMode         string   `form:"bodyMode"`
+	BodyBlockID      string   `form:"bodyBlockId"`
+	OpenVisual       string   `form:"openVisual"`
+	Excerpt          string   `form:"excerpt"`
+	FeaturedImage    string   `form:"featuredImage"`
+	FeaturedImageAlt string   `form:"featuredImageAlt" binding:"max=500"`
 
 	// SEO 三项是编辑者显式填写的搜索展示字段：留空才回退标题 / 摘要 / 自动关键词，
 	// 不再把标题与摘要当作「SEO 字段」重复写死。
@@ -90,7 +91,7 @@ func (r *ArticleFormReq) Normalize() {
 	r.Category = strings.TrimSpace(r.Category)
 	r.CategoryID = strings.TrimSpace(r.CategoryID)
 	r.CategorySlug = strings.TrimSpace(r.CategorySlug)
-	r.CategoryIDs = uniqueTrimmedIDs(r.CategoryIDs)
+	r.CategoryIDs = utils.MergeTrimmed("", r.CategoryIDs)
 	if len(r.CategoryIDs) == 0 && r.CategoryID != "" {
 		r.CategoryIDs = []string{r.CategoryID}
 	}
@@ -119,26 +120,6 @@ func firstNonEmpty(values ...string) string {
 		}
 	}
 	return ""
-}
-
-func uniqueTrimmedIDs(raw []string) []string {
-	if len(raw) == 0 {
-		return nil
-	}
-	seen := make(map[string]struct{}, len(raw))
-	out := make([]string, 0, len(raw))
-	for _, s := range raw {
-		s = strings.TrimSpace(s)
-		if s == "" {
-			continue
-		}
-		if _, ok := seen[s]; ok {
-			continue
-		}
-		seen[s] = struct{}{}
-		out = append(out, s)
-	}
-	return out
 }
 
 // Data 把表单投影成内容实体的数据字段。

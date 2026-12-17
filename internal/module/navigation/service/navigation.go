@@ -509,6 +509,8 @@ func (s *Service) deleteNavigationTx(ctx context.Context, tx *gorm.DB, projectID
 }
 
 // uniqueStrings 去重并保持首次出现顺序。
+// 这里只对已校验的 id/kind 去重，不裁剪空白也不丢弃空串；与 utils.MergeTrimmed 的
+// 去空白去空语义不同，保留本地实现。
 func uniqueStrings(values []string) []string {
 	seen := make(map[string]struct{}, len(values))
 	out := make([]string, 0, len(values))

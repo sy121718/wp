@@ -72,7 +72,7 @@ func (f ToolCallLogFilter) apply(q *gorm.DB) *gorm.DB {
 	if f.Tool != "" {
 		q = q.Where("tool_name = ?", f.Tool)
 	}
-	if statuses := utils.MergeTrimmedStrings(f.Status, f.Statuses); len(statuses) == 1 {
+	if statuses := utils.MergeTrimmed(f.Status, f.Statuses); len(statuses) == 1 {
 		q = q.Where("status = ?", statuses[0])
 	} else if len(statuses) > 1 {
 		q = q.Where("status IN ?", statuses)

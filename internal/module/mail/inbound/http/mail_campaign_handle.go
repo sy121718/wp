@@ -99,7 +99,7 @@ func (h *Handle) mailCampaignsPage(c *web.Ctx, mineOnly bool) {
 			return
 		}
 	}
-	statuses := utils.MergeTrimmedStrings(cq.Status, cq.Statuses)
+	statuses := utils.MergeTrimmed(cq.Status, cq.Statuses)
 	statusSingle := ""
 	if len(statuses) == 1 {
 		statusSingle = statuses[0]

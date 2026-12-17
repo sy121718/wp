@@ -418,7 +418,7 @@ func (m *MailModel) ListContacts(ctx context.Context, f ContactFilter) (list []*
 		like := "%" + kw + "%"
 		q = q.Where("email ILIKE ? OR name ILIKE ?", like, like)
 	}
-	if statuses := utils.MergeTrimmedStrings(f.Status, f.Statuses); len(statuses) == 1 {
+	if statuses := utils.MergeTrimmed(f.Status, f.Statuses); len(statuses) == 1 {
 		q = q.Where("status = ?", statuses[0])
 	} else if len(statuses) > 1 {
 		q = q.Where("status IN ?", statuses)
@@ -567,7 +567,7 @@ func (m *MailModel) ListCampaigns(ctx context.Context, filter CampaignListFilter
 		}
 		q = q.Where("id IN ?", ids)
 	}
-	if statuses := utils.MergeTrimmedStrings(filter.Status, filter.Statuses); len(statuses) == 1 {
+	if statuses := utils.MergeTrimmed(filter.Status, filter.Statuses); len(statuses) == 1 {
 		q = q.Where("status = ?", statuses[0])
 	} else if len(statuses) > 1 {
 		q = q.Where("status IN ?", statuses)

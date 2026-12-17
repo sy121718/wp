@@ -362,6 +362,8 @@ func matchAnySync(item l10ndto.EntityRowView, wants []string) bool {
 	return false
 }
 
+// normalizeSyncFilters 按逗号拆分 CSV 多值筛选（单个参数可含多个值），
+// 与 utils.MergeTrimmed 的单位/多值切片语义不同，保留独立实现。
 func normalizeSyncFilters(single string, many []string) []string {
 	seen := make(map[string]struct{}, len(many)+1)
 	out := make([]string, 0, len(many)+1)

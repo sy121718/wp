@@ -86,7 +86,7 @@ var membershipFilterTruncatedLabel = userLabel{
 }
 
 func (h *CustomerHandle) tierCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, facing.Msg) {
-	tierIDs := utils.MergePositiveInt64(f.TierID, f.TierIDs)
+	tierIDs := utils.MergePositive(f.TierID, f.TierIDs)
 	if len(tierIDs) == 0 {
 		return nil, facing.Msg{}
 	}

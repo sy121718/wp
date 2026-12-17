@@ -166,7 +166,7 @@ func (h *Handle) MailAutomationRunsPage(c *web.Ctx) {
 	}
 	page := mailPageNumber(rq.Page)
 	automationID := rq.AutomationID
-	runStatuses := utils.MergeTrimmedStrings(rq.RunStatus, rq.RunStatuses)
+	runStatuses := utils.MergeTrimmed(rq.RunStatus, rq.RunStatuses)
 	runStatusSingle := singleMailQueryString(runStatuses)
 
 	runs, err := h.svc.ListAutomationRuns(ctx, &maildto.AutomationRunListReq{

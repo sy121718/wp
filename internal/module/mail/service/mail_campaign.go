@@ -107,7 +107,7 @@ func (s *Service) ListCampaigns(ctx context.Context, req *maildto.CampaignListRe
 	}
 	filter := mailmodel.CampaignListFilter{
 		Status:   req.Status,
-		Statuses: utils.MergeTrimmedStrings(req.Status, req.Statuses),
+		Statuses: utils.MergeTrimmed(req.Status, req.Statuses),
 		Keyword:  req.Keyword,
 		IDs:      req.IDs,
 	}

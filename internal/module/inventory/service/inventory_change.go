@@ -296,12 +296,12 @@ func (s *Service) movementFilter(ctx context.Context, req *inventorydto.ListMove
 	}
 	filter = inventorymodel.MovementFilter{
 		WarehouseID:  strings.TrimSpace(req.WarehouseID),
-		WarehouseIDs: utils.MergeTrimmedStrings(req.WarehouseID, req.WarehouseIDs),
+		WarehouseIDs: utils.MergeTrimmed(req.WarehouseID, req.WarehouseIDs),
 		ProductID:    strings.TrimSpace(req.ProductID),
 		VariantID:    strings.TrimSpace(req.VariantID),
 		SKUCode:      strings.TrimSpace(req.SKUCode),
 		ReasonCode:   strings.TrimSpace(req.ReasonCode),
-		ReasonCodes:  utils.MergeTrimmedStrings(req.ReasonCode, req.ReasonCodes),
+		ReasonCodes:  utils.MergeTrimmed(req.ReasonCode, req.ReasonCodes),
 		SourceType:   strings.TrimSpace(req.SourceType),
 		SourceRef:    strings.TrimSpace(req.SourceRef),
 		BatchID:      strings.TrimSpace(req.BatchID),

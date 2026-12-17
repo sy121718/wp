@@ -210,7 +210,7 @@ func (s *Service) AftersaleDrawerData(ctx context.Context, q *orderdto.Aftersale
 func (s *Service) AftersaleWorkbench(ctx context.Context, projectID string, query *orderdto.AftersaleWorkbenchQuery) (*orderdto.AftersaleWorkbenchView, error) {
 	const limit = 20
 	page := max(query.Page, 1)
-	serviceTypes := utils.MergeTrimmedStrings(query.ServiceType, query.ServiceTypes)
+	serviceTypes := utils.MergeTrimmed(query.ServiceType, query.ServiceTypes)
 	var singleType string
 	if len(serviceTypes) == 1 {
 		singleType = serviceTypes[0]

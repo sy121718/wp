@@ -14,6 +14,7 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/utils"
 	"gorm.io/gorm"
 	"math"
 	"slices"
@@ -354,7 +355,7 @@ func sortedOptionPairs(pairs []optionPair, groupOrder map[string]int) []optionPa
 var _ productcontract.VariantSnapshotPort = (*Service)(nil)
 
 func (s *Service) VariantSnapshots(ctx context.Context, variantIDs []string, projectID string) (list []*productcontract.VariantSnapshot, err error) {
-	ids := dedupeNonEmpty(variantIDs)
+	ids := utils.MergeTrimmed("", variantIDs)
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -498,20 +499,6 @@ func (s *Service) variantWarehouseCosts(ctx context.Context, projectID string, r
 	return out
 }
 
-func dedupeNonEmpty(in []string) []string {
-	out := make([]string, 0, len(in))
-	seen := make(map[string]bool, len(in))
-	for _, v := range in {
-		v = strings.TrimSpace(v)
-		if v == "" || seen[v] {
-			continue
-		}
-		seen[v] = true
-		out = append(out, v)
-	}
-	return out
-}
-
 var _ productcontract.VariantAvailabilityLookupPort = (*Service)(nil)
 
 const VariantAvailabilityLookupMaxIDs = 100
@@ -574,7 +561,7 @@ func (s *Service) VariantSnapshotsInWarehouse(ctx context.Context, refs []produc
 
 		warehouseOf[v] = strings.TrimSpace(r.WarehouseID)
 	}
-	ids := dedupeNonEmpty(variantIDs)
+	ids := utils.MergeTrimmed("", variantIDs)
 	if len(ids) == 0 {
 		return nil, nil
 	}

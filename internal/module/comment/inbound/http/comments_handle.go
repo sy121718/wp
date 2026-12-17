@@ -92,8 +92,8 @@ func (h *Handle) CommentsPage(c *web.Ctx) {
 }
 
 func newCommentsPageData(req *commentdto.CommentsPageQueryReq) *commentsPageData {
-	statuses := utils.MergeTrimmedStrings(req.Status, req.Statuses)
-	entityTypes := utils.MergeTrimmedStrings(req.EntityType, req.EntityTypes)
+	statuses := utils.MergeTrimmed(req.Status, req.Statuses)
+	entityTypes := utils.MergeTrimmed(req.EntityType, req.EntityTypes)
 	entityID := strings.TrimSpace(req.EntityID)
 	entityKw := strings.TrimSpace(req.EntityKeyword)
 	keyword := strings.TrimSpace(req.Keyword)
@@ -357,10 +357,10 @@ func firstNonEmpty(values ...string) string {
 func paginationFacts(total int64, page int, f commentdto.CommentFilterValues) pagination.Page {
 	q := url.Values{}
 	q.Set("project", f.Project)
-	for _, s := range utils.MergeTrimmedStrings(f.Status, f.Statuses) {
+	for _, s := range utils.MergeTrimmed(f.Status, f.Statuses) {
 		q.Add("status", s)
 	}
-	for _, et := range utils.MergeTrimmedStrings(f.EntityType, f.EntityTypes) {
+	for _, et := range utils.MergeTrimmed(f.EntityType, f.EntityTypes) {
 		q.Add("entityType", et)
 	}
 	if f.EntityID != "" {

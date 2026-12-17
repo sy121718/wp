@@ -106,8 +106,8 @@ func (h *Handle) EntityTimeline(c *web.Ctx) {
 }
 
 func masterDataFilterOf(query *masterdatadto.ChangesPageQuery) masterdatadto.ChangesFilter {
-	types := utils.MergeTrimmedStrings(query.EntityType, query.EntityTypes)
-	actions := utils.MergeTrimmedStrings(query.Action, query.Actions)
+	types := utils.MergeTrimmed(query.EntityType, query.EntityTypes)
+	actions := utils.MergeTrimmed(query.Action, query.Actions)
 	var singleType, singleAction string
 	if len(types) == 1 {
 		singleType = types[0]

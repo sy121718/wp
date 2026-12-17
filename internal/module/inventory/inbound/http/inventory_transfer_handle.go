@@ -13,6 +13,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/reqparams"
@@ -62,7 +63,7 @@ func (h *Handle) transfersData(c *web.Ctx,
 		return nil, err
 	}
 	selected := projectcontract.PickSelected(query.ProjectID, projects)
-	statuses := uniqueInventoryStrings(query.Status, query.Statuses)
+	statuses := utils.MergeTrimmed(query.Status, query.Statuses)
 	list := []*inventorydto.TransferRowResp{}
 	var total int64
 	page, size := 1, 0

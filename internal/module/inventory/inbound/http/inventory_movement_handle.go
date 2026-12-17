@@ -9,6 +9,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
 	"go_wp/pkg/utils/money"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -51,8 +52,8 @@ func (h *Handle) movementsData(c *web.Ctx, query *inventorydto.MovementPageReq) 
 		return nil, err
 	}
 	page, limit := inventoryPageWindow(query.Page, query.Limit)
-	warehouseIDs := uniqueInventoryStrings(query.WarehouseID, query.WarehouseIDs)
-	reasonCodes := uniqueInventoryStrings(query.ReasonCode, query.ReasonCodes)
+	warehouseIDs := utils.MergeTrimmed(query.WarehouseID, query.WarehouseIDs)
+	reasonCodes := utils.MergeTrimmed(query.ReasonCode, query.ReasonCodes)
 	rows, total, page, err := h.listMovements(c, selected, strings.TrimSpace(query.SKUCode),
 		warehouseIDs, strings.TrimSpace(query.Direction),
 		reasonCodes, strings.TrimSpace(query.TimeFrom),
@@ -129,27 +130,6 @@ func singleInventoryString(vals []string) string {
 		return vals[0]
 	}
 	return ""
-}
-
-func uniqueInventoryStrings(single string, list []string) []string {
-	var out []string
-	seen := make(map[string]struct{}, len(list)+1)
-	if v := strings.TrimSpace(single); v != "" {
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	for _, raw := range list {
-		v := strings.TrimSpace(raw)
-		if v == "" {
-			continue
-		}
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
 }
 
 func movementRowResp(m *inventorydto.MovementResp) inventorydto.MovementRowResp {

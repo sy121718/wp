@@ -4,9 +4,9 @@ import (
 	"net/http"
 
 	"go_wp/internal/middleware/builtin"
-	mw "go_wp/pkg/middleware"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	"go_wp/pkg/binding"
+	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )

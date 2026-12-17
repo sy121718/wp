@@ -44,9 +44,9 @@ type queryArgs struct {
 
 func (s *Service) resolveQuery(ctx context.Context, projectID, entityType string, entityTypes []string, entityID, field, action string, actions []string,
 	keyword, operatorID, since, until string, page, size int) (args queryArgs, err error) {
-	types := utils.MergeTrimmedStrings(entityType, entityTypes)
+	types := utils.MergeTrimmed(entityType, entityTypes)
 	entityID = strings.TrimSpace(entityID)
-	actList := utils.MergeTrimmedStrings(action, actions)
+	actList := utils.MergeTrimmed(action, actions)
 	for _, et := range types {
 		if !masterdataenums.IsValidEntityType(et) {
 			return args, masterdataenums.Err(masterdataenums.ErrEntityTypeInvalid)

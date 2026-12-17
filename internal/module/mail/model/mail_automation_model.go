@@ -276,11 +276,11 @@ type RunRow struct {
 }
 
 func (m *MailModel) ListRunRows(ctx context.Context, automationID uint64, status string, offset, limit int) (list []RunRow, total int64, err error) {
-	return m.ListRunRowsMulti(ctx, automationID, utils.MergeTrimmedStrings(status, nil), offset, limit)
+	return m.ListRunRowsMulti(ctx, automationID, utils.MergeTrimmed(status, nil), offset, limit)
 }
 
 func (m *MailModel) ListRunRowsMulti(ctx context.Context, automationID uint64, statuses []string, offset, limit int) (list []RunRow, total int64, err error) {
-	clean := utils.MergeTrimmedStrings("", statuses)
+	clean := utils.MergeTrimmed("", statuses)
 	applyFilter := func(q *gorm.DB) *gorm.DB {
 		if automationID > 0 {
 			q = q.Where("r.automation_id = ?", automationID)

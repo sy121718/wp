@@ -193,7 +193,7 @@ func (m *ReturnModel) listLocked(tx *gorm.DB, f ReturnFilter, list *[]*ReturnEnt
 	if f.Status != "" {
 		q = q.Where("status = ?", f.Status)
 	}
-	if types := utils.MergeTrimmedStrings(f.ServiceType, f.ServiceTypes); len(types) == 1 {
+	if types := utils.MergeTrimmed(f.ServiceType, f.ServiceTypes); len(types) == 1 {
 		q = q.Where("service_type = ?", types[0])
 	} else if len(types) > 1 {
 		q = q.Where("service_type IN ?", types)

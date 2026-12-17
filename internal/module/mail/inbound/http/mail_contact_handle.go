@@ -43,7 +43,7 @@ func (h *Handle) MailContactsPage(c *web.Ctx) {
 	}
 	page := mailPageNumber(lq.Page)
 	keyword, tags := lq.Keyword, lq.Tags
-	statuses := utils.MergeTrimmedStrings(lq.Status, lq.Statuses)
+	statuses := utils.MergeTrimmed(lq.Status, lq.Statuses)
 	statusSingle := ""
 	if len(statuses) == 1 {
 		statusSingle = statuses[0]

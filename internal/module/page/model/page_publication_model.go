@@ -8,6 +8,7 @@ import (
 
 	"go_wp/pkg/rls"
 
+	"go_wp/pkg/utils"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -62,7 +63,7 @@ func (m *Model) ListStalePageIDs(ctx context.Context, projectID string) (ids []s
 		Find(&rows).Error; err != nil {
 		return nil, err
 	}
-	return dedupeStrings(artifactIDsOf(rows)), nil
+	return utils.MergeTrimmed("", artifactIDsOf(rows)), nil
 }
 
 func (m *Model) PublicationDB(ctx context.Context) *gorm.DB {
@@ -190,7 +191,7 @@ func (m *Model) ListCurrentArtifactIDs(ctx context.Context) (ids []string, err e
 		Find(&stagings).Error; err != nil {
 		return nil, err
 	}
-	return dedupeStrings(artifactIDsOf(pubs, stagings)), nil
+	return utils.MergeTrimmed("", artifactIDsOf(pubs, stagings)), nil
 }
 
 func (m *Model) ListProtectedArtifactIDs(ctx context.Context, projectIDs []string) (ids []string, err error) {
@@ -226,7 +227,7 @@ func (m *Model) ListProtectedArtifactIDs(ctx context.Context, projectIDs []strin
 		return nil, err
 	}
 	allRows = append(allRows, pubs, stagings)
-	return dedupeStrings(artifactIDsOf(allRows...)), nil
+	return utils.MergeTrimmed("", artifactIDsOf(allRows...)), nil
 }
 
 type artifactIDRow struct {
@@ -241,19 +242,6 @@ func artifactIDsOf(lists ...[]artifactIDRow) []string {
 				out = append(out, *r.ID)
 			}
 		}
-	}
-	return out
-}
-
-func dedupeStrings(in []string) []string {
-	seen := make(map[string]struct{}, len(in))
-	out := make([]string, 0, len(in))
-	for _, v := range in {
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
 	}
 	return out
 }

@@ -54,9 +54,9 @@ func (v *I18nListView) ComputeHasFilter() bool {
 //
 // 分页 Base 带上全部筛选条件：翻页时不能丢掉 scope / 仅看已改 / 缺译语言。
 func BuildListView(req *I18nListReq, facts i18n.KeyPageFacts, langs []string, langOptions []sysconfigcontract.DictOption) *I18nListView {
-	cats := utils.MergeTrimmedStrings(req.Category, req.Categories)
-	scopes := utils.MergeTrimmedStrings(req.Scope, req.Scopes)
-	missing := utils.MergeTrimmedStrings(req.MissingLang, req.MissingLangs)
+	cats := utils.MergeTrimmed(req.Category, req.Categories)
+	scopes := utils.MergeTrimmed(req.Scope, req.Scopes)
+	missing := utils.MergeTrimmed(req.MissingLang, req.MissingLangs)
 	vals := url.Values{}
 	vals.Set("keyword", strings.TrimSpace(req.Keyword))
 	for _, cat := range cats {

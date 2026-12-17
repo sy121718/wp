@@ -38,7 +38,7 @@ func (s *Service) ListContacts(ctx context.Context, req *maildto.ContactFilterRe
 	filter := mailmodel.ContactFilter{
 		Keyword:  req.Keyword,
 		Status:   req.Status,
-		Statuses: utils.MergeTrimmedStrings(req.Status, req.Statuses),
+		Statuses: utils.MergeTrimmed(req.Status, req.Statuses),
 		Tags:     req.Tags,
 		Offset:   pagination.PageOffset(page, size),
 		Limit:    size,

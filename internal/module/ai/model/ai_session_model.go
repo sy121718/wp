@@ -328,17 +328,17 @@ func applySessionQuery(q *gorm.DB, f SessionQuery) *gorm.DB {
 	if f.Status >= 0 {
 		q = q.Where("status = ?", f.Status)
 	}
-	if providers := utils.MergeTrimmedStrings(f.ProviderKey, f.ProviderKeys); len(providers) == 1 {
+	if providers := utils.MergeTrimmed(f.ProviderKey, f.ProviderKeys); len(providers) == 1 {
 		q = q.Where("provider_key = ?", providers[0])
 	} else if len(providers) > 1 {
 		q = q.Where("provider_key IN ?", providers)
 	}
-	if models := utils.MergeTrimmedStrings(f.ModelID, f.ModelIDs); len(models) == 1 {
+	if models := utils.MergeTrimmed(f.ModelID, f.ModelIDs); len(models) == 1 {
 		q = q.Where("model_id = ?", models[0])
 	} else if len(models) > 1 {
 		q = q.Where("model_id IN ?", models)
 	}
-	if creators := utils.MergePositiveInt64(f.CreateBy, f.CreateBys); len(creators) == 1 {
+	if creators := utils.MergePositive(f.CreateBy, f.CreateBys); len(creators) == 1 {
 		q = q.Where("create_by = ?", creators[0])
 	} else if len(creators) > 1 {
 		q = q.Where("create_by IN ?", creators)

@@ -64,9 +64,9 @@ func (r *I18nListReq) OnlyCustomized() bool { return r.Customized == "1" }
 
 // KeyFilter 把查询串转成词库层的聚合筛选条件。
 func (r *I18nListReq) KeyFilter(limit int) i18n.KeyFilter {
-	cats := utils.MergeTrimmedStrings(r.Category, r.Categories)
-	scopes := utils.MergeTrimmedStrings(r.Scope, r.Scopes)
-	missing := utils.MergeTrimmedStrings(r.MissingLang, r.MissingLangs)
+	cats := utils.MergeTrimmed(r.Category, r.Categories)
+	scopes := utils.MergeTrimmed(r.Scope, r.Scopes)
+	missing := utils.MergeTrimmed(r.MissingLang, r.MissingLangs)
 	return i18n.KeyFilter{
 		Keyword:      strings.TrimSpace(r.Keyword),
 		Scope:        firstI18nVal(scopes),

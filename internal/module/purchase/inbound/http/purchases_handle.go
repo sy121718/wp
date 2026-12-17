@@ -68,8 +68,8 @@ func (h *Handle) purchasesPage(c *web.Ctx, mineOnly bool) {
 		return
 	}
 	projects, selected, err := h.selectProject(c, q.ProjectID)
-	statuses := utils.MergeTrimmedStrings(q.Status, q.Statuses)
-	sources := utils.MergeTrimmedStrings(q.SourceID, q.SourceIDs)
+	statuses := utils.MergeTrimmed(q.Status, q.Statuses)
+	sources := utils.MergeTrimmed(q.SourceID, q.SourceIDs)
 	d := &purchasedto.PurchasesPageResp{
 		Title:           purchaseenums.MsgInventoryPurchasesTitle,
 		Projects:        projects,

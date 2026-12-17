@@ -94,7 +94,7 @@ func applyChangeFilter(q *gorm.DB, f ChangeFilter) *gorm.DB {
 	if f.ProjectID != "" {
 		q = q.Where("project_id = ?", f.ProjectID)
 	}
-	if types := utils.MergeTrimmedStrings(f.EntityType, f.EntityTypes); len(types) == 1 {
+	if types := utils.MergeTrimmed(f.EntityType, f.EntityTypes); len(types) == 1 {
 		q = q.Where("entity_type = ?", types[0])
 	} else if len(types) > 1 {
 		q = q.Where("entity_type IN ?", types)
@@ -105,7 +105,7 @@ func applyChangeFilter(q *gorm.DB, f ChangeFilter) *gorm.DB {
 	if f.Field != "" {
 		q = q.Where("field = ?", f.Field)
 	}
-	if actions := utils.MergeTrimmedStrings(f.Action, f.Actions); len(actions) == 1 {
+	if actions := utils.MergeTrimmed(f.Action, f.Actions); len(actions) == 1 {
 		q = q.Where("action = ?", actions[0])
 	} else if len(actions) > 1 {
 		q = q.Where("action IN ?", actions)

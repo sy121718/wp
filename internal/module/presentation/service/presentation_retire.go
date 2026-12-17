@@ -10,6 +10,7 @@ import (
 	presentationenums "go_wp/internal/module/presentation/enums"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/utils"
 	"gorm.io/gorm"
 )
 
@@ -46,7 +47,7 @@ func (s *Service) RetireInstance(ctx context.Context, projectID, instanceID stri
 	if lerr != nil {
 		return lerr
 	}
-	allPaths := dedupePaths(append(paths, extra...))
+	allPaths := utils.MergeTrimmed("", append(paths, extra...))
 
 	intent, ierr := s.registerDeactivationIntent(ctx, instance, allPaths)
 	if ierr != nil {

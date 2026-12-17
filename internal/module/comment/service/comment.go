@@ -99,13 +99,13 @@ func (s *Service) AdminList(ctx context.Context, req *commentdto.AdminListReq) (
 		return nil, err
 	}
 	q := commentmodel.ReviewQuery{ProjectID: strings.TrimSpace(req.ProjectID)}
-	for _, st := range utils.MergeTrimmedStrings(req.Status, req.Statuses) {
+	for _, st := range utils.MergeTrimmed(req.Status, req.Statuses) {
 		if !commentenums.IsValidStatus(st) {
 			return nil, errParam(commentenums.ErrInvalidParam)
 		}
 		q.Statuses = append(q.Statuses, st)
 	}
-	for _, et := range utils.MergeTrimmedStrings(req.EntityType, req.EntityTypes) {
+	for _, et := range utils.MergeTrimmed(req.EntityType, req.EntityTypes) {
 		if !s.IsRegisteredEntityType(et) {
 			return nil, errParam(commentenums.ErrEntityTypeUnknown)
 		}

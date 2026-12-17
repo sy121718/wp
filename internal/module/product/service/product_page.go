@@ -22,6 +22,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/seo"
+	"go_wp/pkg/utils"
 	"gorm.io/gorm"
 )
 
@@ -445,7 +446,7 @@ func (s *Service) NewProductBadge(ctx context.Context, projectID string) (produc
 // 分页读取商品 tag_ids，再按标签 ID 批量取名字，避免逐商品回查。
 func (s *Service) ProductTagRefs(ctx context.Context, projectID string, productIDs []string) (map[string][]productcontract.ProductTagRef, error) {
 	out := map[string][]productcontract.ProductTagRef{}
-	ids := dedupeNonEmpty(productIDs)
+	ids := utils.MergeTrimmed("", productIDs)
 	if len(ids) == 0 {
 		return out, nil
 	}
@@ -461,7 +462,7 @@ func (s *Service) ProductTagRefs(ctx context.Context, projectID string, productI
 			if p == nil {
 				continue
 			}
-			tags := dedupeNonEmpty(decodeStrings(p.TagIDs))
+			tags := utils.MergeTrimmed("", decodeStrings(p.TagIDs))
 			if len(tags) == 0 {
 				continue
 			}

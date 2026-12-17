@@ -550,7 +550,7 @@ func (s *Service) ListPaged(ctx context.Context, req *pagedto.ListReq) (*paginat
 		if err != nil {
 			return nil, err
 		}
-		filtered := filterPageResps(all, req.Keyword, utils.MergeLowerTrimmedStrings(req.Status, req.Statuses))
+		filtered := filterPageResps(all, req.Keyword, utils.MergeTrimmed(req.Status, req.Statuses, utils.Lower()))
 		pg, lim := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
 		paged, clamped := pagination.Slice(filtered, pg, lim)
 		return &pagination.Result[pagedto.PageResp]{
@@ -560,7 +560,7 @@ func (s *Service) ListPaged(ctx context.Context, req *pagedto.ListReq) (*paginat
 	if err := s.requireProject(ctx, req.ProjectID); err != nil {
 		return nil, err
 	}
-	statuses := utils.MergeLowerTrimmedStrings(req.Status, req.Statuses)
+	statuses := utils.MergeTrimmed(req.Status, req.Statuses, utils.Lower())
 	pg, lim := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
 	offset := (pg - 1) * lim
 	rows, total, err := s.model.ListPaged(ctx, req.ProjectID, req.ThemeID, req.Keyword, statuses, offset, lim)

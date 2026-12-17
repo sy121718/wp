@@ -10,6 +10,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/reqparams"
@@ -53,7 +54,7 @@ func (h *Handle) stockSKUsData(c *web.Ctx, query *inventorydto.StockSKUPageReq) 
 		return nil, err
 	}
 	page, limit := inventoryPageWindow(query.Page, query.Limit)
-	warehouseIDs := uniqueInventoryStrings(query.WarehouseID, query.WarehouseIDs)
+	warehouseIDs := utils.MergeTrimmed(query.WarehouseID, query.WarehouseIDs)
 	rows := []inventorydto.StockSKURowResp{}
 	var total int64
 	if selected != "" {
@@ -133,7 +134,7 @@ func (h *Handle) stockSKUFormPage(c *web.Ctx) (*inventorydto.StockSKUFormPageRes
 		return nil, "", "", "", ""
 	}
 	whSingle := ""
-	if whs := uniqueInventoryStrings(query.WarehouseID, query.WarehouseIDs); len(whs) > 0 {
+	if whs := utils.MergeTrimmed(query.WarehouseID, query.WarehouseIDs); len(whs) > 0 {
 		whSingle = whs[0]
 	}
 	return &inventorydto.StockSKUFormPageResp{

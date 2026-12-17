@@ -542,6 +542,8 @@ func derefString(v *string) string {
 	return *v
 }
 
+// mergeL10nSyncValues 按逗号拆分 CSV 多值筛选（与 service 的 normalizeSyncFilters 同协议），
+// 不属于 utils.MergeTrimmed 的单位/多值切片语义，保留独立实现。
 func mergeL10nSyncValues(single string, many []string) []string {
 	seen := make(map[string]struct{}, len(many)+1)
 	out := make([]string, 0, len(many)+1)

@@ -21,6 +21,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/utils"
 )
 
 // 与先切换再补账的 switch_active 不同，这种回执只在整批账本提交后才可见。
@@ -308,7 +309,7 @@ func (s *Service) unpublishInstances(ctx context.Context, projectID string, rows
 			for _, p := range pubs {
 				paths = append(paths, p.ActivePath)
 			}
-			paths = dedupePaths(paths)
+			paths = utils.MergeTrimmed("", paths)
 			owners := make(map[string]pubcontract.ReceiptPathIdentity, len(paths))
 			for _, path := range paths {
 				st, err := s.inspectOwnedPath(projectID, row.ID, path)

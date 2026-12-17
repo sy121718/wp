@@ -8,6 +8,7 @@ import (
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/pkg/binding"
 	r "go_wp/pkg/response"
+	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 )
 
@@ -40,7 +41,7 @@ func (h *ToolCallAuditHandle) List(c *web.Ctx) {
 
 // toolCallQueryOf 把绑定结构转成服务层筛选事实；身份不在其中。
 func toolCallQueryOf(req *aidto.ToolCallListReq) aidto.ToolCallQuery {
-	statuses := uniqueSessionStrings(req.Status, req.Statuses)
+	statuses := utils.MergeTrimmed(req.Status, req.Statuses)
 	single := ""
 	if len(statuses) == 1 {
 		single = statuses[0]

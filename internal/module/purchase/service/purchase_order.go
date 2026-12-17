@@ -551,7 +551,7 @@ func (s *Service) purchaseOrderFilter(ctx context.Context, req *purchasedto.List
 	if perr != nil {
 		return filter, page, size, perr
 	}
-	sourceIDs := mergePurchaseFilterValues(req.SourceID, req.SourceIDs, false)
+	sourceIDs := utils.MergeTrimmed(req.SourceID, req.SourceIDs)
 	filter = purchasemodel.PurchaseOrderFilter{
 		ProjectID: projectID, Statuses: statuses,
 		SourceIDs: sourceIDs, Keyword: strings.TrimSpace(req.Keyword),
@@ -777,7 +777,7 @@ func normalizePurchaseStatusFilter(status string) (out string, err error) {
 }
 
 func normalizePurchaseStatusFilters(single string, many []string) ([]string, error) {
-	raw := mergePurchaseFilterValues(single, many, true)
+	raw := utils.MergeTrimmed(single, many, utils.Lower())
 	if len(raw) == 0 {
 		return nil, nil
 	}
@@ -792,13 +792,6 @@ func normalizePurchaseStatusFilters(single string, many []string) ([]string, err
 		}
 	}
 	return out, nil
-}
-
-func mergePurchaseFilterValues(single string, many []string, lower bool) []string {
-	if lower {
-		return utils.MergeLowerTrimmedStrings(single, many)
-	}
-	return utils.MergeTrimmedStrings(single, many)
 }
 
 func purchasePageArgs(page, size int) (outPage, outSize int) {

@@ -9,6 +9,7 @@ import (
 	aienums "go_wp/internal/module/ai/enums"
 	aimodel "go_wp/internal/module/ai/model"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/utils"
 	"gorm.io/gorm"
 	"slices"
 	"strconv"
@@ -221,9 +222,9 @@ func (s *SessionService) SessionTrend(ctx context.Context, f aidto.SessionQuery,
 }
 
 func sessionQueryOf(f aidto.SessionQuery) aimodel.SessionQuery {
-	providers := uniqueTrimmed(f.ProviderKey, f.ProviderKeys)
-	models := uniqueTrimmed(f.ModelID, f.ModelIDs)
-	creators := uniquePositiveInt64(f.CreateBy, f.CreateBys)
+	providers := utils.MergeTrimmed(f.ProviderKey, f.ProviderKeys)
+	models := utils.MergeTrimmed(f.ModelID, f.ModelIDs)
+	creators := utils.MergePositive(f.CreateBy, f.CreateBys)
 	var pSingle, mSingle string
 	var cSingle int64
 	if len(providers) == 1 {
@@ -247,47 +248,6 @@ func sessionQueryOf(f aidto.SessionQuery) aimodel.SessionQuery {
 		From:         parseDayStart(f.From),
 		To:           parseDayStart(f.To),
 	}
-}
-
-func uniqueTrimmed(single string, list []string) []string {
-	var out []string
-	seen := make(map[string]struct{}, len(list)+1)
-	if v := strings.TrimSpace(single); v != "" {
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	for _, raw := range list {
-		v := strings.TrimSpace(raw)
-		if v == "" {
-			continue
-		}
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
-}
-
-func uniquePositiveInt64(single int64, list []int64) []int64 {
-	var out []int64
-	seen := make(map[int64]struct{}, len(list)+1)
-	if single > 0 {
-		seen[single] = struct{}{}
-		out = append(out, single)
-	}
-	for _, v := range list {
-		if v <= 0 {
-			continue
-		}
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
 }
 
 func parseDayStart(s string) *time.Time {

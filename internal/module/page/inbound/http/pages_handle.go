@@ -423,7 +423,7 @@ func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, e
 	filter, projectID, filteredProject, themeID := h.pageListScope(c, projects)
 	pg, limit := pagination.ParsePageParams(filter.Page, filter.Limit)
 
-	statuses := utils.MergeTrimmedStrings(filter.Status, filter.Statuses)
+	statuses := utils.MergeTrimmed(filter.Status, filter.Statuses)
 	statusSingle := singlePageQueryString(statuses)
 	pages, paging, err := h.listPagesPaged(ctx, &pagecontract.ListReq{
 		ProjectID: projectID, ThemeID: themeID,
@@ -508,7 +508,7 @@ func (h *pagesAdminHandle) pageRowsOf(pages []pagedto.PageResp) []pagedto.PageRo
 }
 
 func pageListLangFilter(langs []string, wantLang, wantState string) (options []pagedto.PageListLangOptionResp, states []pagedto.PageListStateOptionResp, selected string) {
-	langs = dedupeLangs(langs)
+	langs = utils.MergeTrimmed("", langs)
 	if len(langs) <= 1 {
 		return nil, nil, ""
 	}
@@ -541,20 +541,6 @@ func pageListStateOptions(want string) []pagedto.PageListStateOptionResp {
 		out = append(out, pagedto.PageListStateOptionResp{
 			Value: status, Key: key, Fallback: fallback, Active: status == active,
 		})
-	}
-	return out
-}
-
-func dedupeLangs(langs []string) []string {
-	seen := make(map[string]bool, len(langs))
-	out := make([]string, 0, len(langs))
-	for _, lang := range langs {
-		lang = strings.TrimSpace(lang)
-		if lang == "" || seen[lang] {
-			continue
-		}
-		seen[lang] = true
-		out = append(out, lang)
 	}
 	return out
 }

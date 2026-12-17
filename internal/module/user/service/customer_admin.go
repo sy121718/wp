@@ -30,9 +30,10 @@ const (
 )
 
 // CreateCustomer 由运营在后台直接建站内客户账号：
-//   · 邮箱必填且唯一，用户名缺省从邮箱本地部分派生（重名自动追加序号）；
-//   · 密码留空则由服务端生成一次性口令，明文只出现在本次回执里；
-//   · 后台建的账号直接置为已激活（不发激活邮件 —— 运营当场要把口令转交给客户）。
+//
+//	· 邮箱必填且唯一，用户名缺省从邮箱本地部分派生（重名自动追加序号）；
+//	· 密码留空则由服务端生成一次性口令，明文只出现在本次回执里；
+//	· 后台建的账号直接置为已激活（不发激活邮件 —— 运营当场要把口令转交给客户）。
 func (s *Service) CreateCustomer(ctx context.Context, req *userdto.CustomerCreateReq) (*userdto.CustomerCreateResp, error) {
 	if req == nil {
 		return nil, userenums.Err(userenums.ErrInvalidParam)
@@ -381,7 +382,7 @@ func (s *Service) BulkSetCustomerStatus(ctx context.Context, req *userdto.Custom
 	default:
 		return userenums.Err(userenums.ErrCustomerStatusInvalid)
 	}
-	ids := customerUniqueIDs(req.IDs)
+	ids := utils.MergePositive(uint64(0), req.IDs)
 	disabled := make([]uint64, 0)
 	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		locked, missing, lerr := s.lockCustomersTx(ctx, tx, ids)
@@ -420,7 +421,7 @@ func (s *Service) BulkUnlockCustomers(ctx context.Context, req *userdto.Customer
 	if req == nil || len(req.IDs) == 0 {
 		return userenums.Err(userenums.ErrInvalidParam)
 	}
-	ids := customerUniqueIDs(req.IDs)
+	ids := utils.MergePositive(uint64(0), req.IDs)
 	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		locked, missing, lerr := s.lockCustomersTx(ctx, tx, ids)
 		if lerr != nil {
@@ -440,20 +441,6 @@ func (s *Service) BulkUnlockCustomers(ctx context.Context, req *userdto.Customer
 		}
 		return nil
 	})
-}
-
-// customerUniqueIDs 去重并保持提交顺序；批量错误明细按这个顺序列出。
-func customerUniqueIDs(raw []uint64) []uint64 {
-	out := make([]uint64, 0, len(raw))
-	seen := make(map[uint64]bool, len(raw))
-	for _, id := range raw {
-		if id == 0 || seen[id] {
-			continue
-		}
-		seen[id] = true
-		out = append(out, id)
-	}
-	return out
 }
 
 // lockCustomersTx 在调用方事务内按 id 升序锁定这批账号，返回锁定行与缺失 id。

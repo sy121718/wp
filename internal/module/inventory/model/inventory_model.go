@@ -570,7 +570,7 @@ func applyWarehouseSKUFilter(q *gorm.DB, f WarehouseSKUFilter) *gorm.DB {
 	if f.ProjectID != "" {
 		q = q.Where("s.project_id = ?", f.ProjectID)
 	}
-	if whs := utils.MergeTrimmedStrings(f.WarehouseID, f.WarehouseIDs); len(whs) == 1 {
+	if whs := utils.MergeTrimmed(f.WarehouseID, f.WarehouseIDs); len(whs) == 1 {
 		q = q.Where("s.warehouse_id = ?", whs[0])
 	} else if len(whs) > 1 {
 		q = q.Where("s.warehouse_id IN ?", whs)

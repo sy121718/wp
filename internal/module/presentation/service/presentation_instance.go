@@ -26,6 +26,7 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/utils"
 )
 
 func (s *Service) CreateInstance(ctx context.Context, req *presentationdto.CreateInstanceReq) (res *presentationdto.InstanceResp, err error) {
@@ -274,7 +275,7 @@ func (s *Service) instanceActivePaths(ctx context.Context, inst *presentationmod
 		paths = append(paths, inst.URLPath)
 	}
 	if s.routes == nil {
-		return dedupePaths(paths)
+		return utils.MergeTrimmed("", paths)
 	}
 	extra, err := s.routes.ListActivePathsByPresentation(ctx, &pubcontract.ListActivePathsByPresentationReq{
 		ProjectID: inst.ProjectID, PresentationID: inst.ID,
@@ -282,22 +283,9 @@ func (s *Service) instanceActivePaths(ctx context.Context, inst *presentationmod
 	if err != nil {
 		logger.Scene("build").With("instanceId", inst.ID).
 			Warn("读取实例已激活路径失败，仅清理已登记路径: " + err.Error())
-		return dedupePaths(paths)
+		return utils.MergeTrimmed("", paths)
 	}
-	return dedupePaths(append(paths, extra...))
-}
-
-func dedupePaths(in []string) []string {
-	seen := map[string]bool{}
-	out := make([]string, 0, len(in))
-	for _, p := range in {
-		if p == "" || seen[p] {
-			continue
-		}
-		seen[p] = true
-		out = append(out, p)
-	}
-	return out
+	return utils.MergeTrimmed("", append(paths, extra...))
 }
 
 func (s *Service) findByEntityID(ctx context.Context, projectID, entityID string) (*presentationmodel.InstanceEntity, error) {

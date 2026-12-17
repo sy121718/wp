@@ -120,9 +120,9 @@ func outboundPagination(c *web.Ctx, tpl string, res *inventorydto.OutboundOrderP
 	}
 	pg := pagination.Page{Total: res.Total, Page: page, Limit: limit}
 	pg.Base = reqparams.FilterBaseURL(base, map[string]string{
-		"projectId": res.SelectedProject,
-		"status":    res.Status,
-		"keyword":   res.Keyword,
+		"projectId":   res.SelectedProject,
+		"status":      res.Status,
+		"keyword":     res.Keyword,
 		"warehouseId": res.WarehouseID,
 	})
 	return pg

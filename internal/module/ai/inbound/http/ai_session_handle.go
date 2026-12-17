@@ -242,9 +242,9 @@ func sessionPageQueryOf(req *aidto.SessionListReq) (int, aidto.SessionQuery) {
 	if page < 1 {
 		page = 1
 	}
-	providers := uniqueSessionStrings(req.Provider, req.Providers)
-	models := uniqueSessionStrings(req.Model, req.Models)
-	creators := uniqueSessionCreators(req.User, req.Users)
+	providers := utils.MergeTrimmed(req.Provider, req.Providers)
+	models := utils.MergeTrimmed(req.Model, req.Models)
+	creators := utils.MergePositive(req.User, req.Users)
 	var pSingle, mSingle string
 	var cSingle int64
 	if len(providers) == 1 {
@@ -268,47 +268,6 @@ func sessionPageQueryOf(req *aidto.SessionListReq) (int, aidto.SessionQuery) {
 		From:         strings.TrimSpace(req.From),
 		To:           strings.TrimSpace(req.To),
 	}
-}
-
-func uniqueSessionStrings(single string, list []string) []string {
-	var out []string
-	seen := make(map[string]struct{}, len(list)+1)
-	if v := strings.TrimSpace(single); v != "" {
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	for _, raw := range list {
-		v := strings.TrimSpace(raw)
-		if v == "" {
-			continue
-		}
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
-}
-
-func uniqueSessionCreators(single int64, list []int64) []int64 {
-	var out []int64
-	seen := make(map[int64]struct{}, len(list)+1)
-	if single > 0 {
-		seen[single] = struct{}{}
-		out = append(out, single)
-	}
-	for _, v := range list {
-		if v <= 0 {
-			continue
-		}
-		if _, ok := seen[v]; ok {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
 }
 
 // sessionDetailIDOf 解析会话详情区块的 id：空串表示不展示详情，非正数按参数错。

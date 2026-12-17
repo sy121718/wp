@@ -12,6 +12,7 @@ import (
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/seo"
+	"go_wp/pkg/utils"
 	"strings"
 	"time"
 )
@@ -31,7 +32,7 @@ func (s *Service) PublicVariants(ctx context.Context, req *productdto.PublicVari
 		productIDs = append(productIDs, v.ProductID)
 	}
 
-	products, err := s.m.ListStatusFactsByIDs(ctx, dedupeNonEmpty(productIDs), req.ProjectID)
+	products, err := s.m.ListStatusFactsByIDs(ctx, utils.MergeTrimmed("", productIDs), req.ProjectID)
 	if err != nil {
 		return nil, err
 	}

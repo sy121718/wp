@@ -1,6 +1,10 @@
 package contentdto
 
-import "strings"
+import (
+	"strings"
+
+	"go_wp/pkg/utils"
+)
 
 // ArticleListQuery 是文章列表页的查询串参数。
 type ArticleListQuery struct {
@@ -25,7 +29,7 @@ type ArticleListQuery struct {
 func (q *ArticleListQuery) Normalize() {
 	q.ProjectID = strings.TrimSpace(q.ProjectID)
 	q.Keyword = strings.TrimSpace(q.Keyword)
-	q.CategoryIDs = uniqueTrimmedIDs(q.CategoryIDs)
+	q.CategoryIDs = utils.MergeTrimmed("", q.CategoryIDs)
 	q.Status = NormalizeArticleStatus(q.Status)
 	q.DateFrom = strings.TrimSpace(q.DateFrom)
 	q.DateTo = strings.TrimSpace(q.DateTo)

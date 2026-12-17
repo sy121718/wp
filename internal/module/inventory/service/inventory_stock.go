@@ -825,7 +825,7 @@ func listWarehouseSKUWarehouseIDs(req *inventorydto.ListWarehouseSKUReq) []strin
 	if req == nil {
 		return nil
 	}
-	return utils.MergeTrimmedStrings(req.WarehouseID, req.WarehouseIDs)
+	return utils.MergeTrimmed(req.WarehouseID, req.WarehouseIDs)
 }
 
 func listWarehouseSKUKeyword(req *inventorydto.ListWarehouseSKUReq) string {

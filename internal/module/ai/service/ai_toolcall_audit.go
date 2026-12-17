@@ -69,7 +69,7 @@ func toolCallFilterOf(userID int64, q aidto.ToolCallQuery) (aimodel.ToolCallLogF
 		f.Tool = tool
 	}
 
-	statuses := uniqueTrimmed(q.Status, q.Statuses)
+	statuses := utils.MergeTrimmed(q.Status, q.Statuses)
 	for _, st := range statuses {
 		if !aienums.IsValidToolCallStatus(aienums.ToolCallStatus(st)) {
 			return aimodel.ToolCallLogFilter{}, aienums.Err(aienums.ErrInvalidParam)
