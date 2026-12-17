@@ -75,6 +75,7 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 		panic("静态资产源装配失败: " + err.Error())
 	}
 	router.Group("/static",
+		fontCORSHeadersMiddleware(),
 		// 缓存与条件请求必须先于预压缩：预压缩命中会直接写出并 Abort，放在后面永远执行不到。
 		mw.StaticCacheMiddleware(staticAssets),
 		mw.PrecompressedStaticMiddleware(staticAssets),
@@ -83,6 +84,7 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 
 	storage := router.Group("/storage",
 		storageSecurityHeadersMiddleware(),
+		fontCORSHeadersMiddleware(),
 		builtin.StorageCacheMiddleware(),
 	)
 	storage.StaticFS("/", builtin.NoDirListFS("public/storage"))
@@ -137,6 +139,20 @@ func storageSecurityHeadersMiddleware() web.Middleware {
 			c.SetHeader("Content-Disposition", "inline")
 		} else {
 			c.SetHeader("Content-Disposition", "attachment")
+		}
+		c.Next()
+	}
+}
+
+// fontAssetExts 是字体资产扩展名。编辑器预览 iframe 是 sandbox 不透明源：
+// 浏览器对 @font-face 的字体请求按 CORS 模式处理（opaque origin 下同源 URL 也是跨源），
+// 没有 Access-Control-Allow-Origin 就会回退字体。只对字体响应加该头，不扩散到其他媒体。
+var fontAssetExts = map[string]bool{".woff": true, ".woff2": true, ".ttf": true, ".otf": true}
+
+func fontCORSHeadersMiddleware() web.Middleware {
+	return func(c *web.Ctx) {
+		if fontAssetExts[strings.ToLower(path.Ext(c.Request().URL.Path))] {
+			c.SetHeader("Access-Control-Allow-Origin", "*")
 		}
 		c.Next()
 	}
