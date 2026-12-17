@@ -80,7 +80,7 @@ func TestEditorSandboxSmokeBrowser(t *testing.T) {
 	}
 	router.StaticFS("/static", assets)
 
-	docJSON := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"n1","type":"core.text","props":{"text":"你好"}}]}`
+	docJSON := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"n1","type":"core.text","props":{"text":"你好","advanced":{"margin":{"desktop":{"top":"40px","left":"40px"}}}}}]}`
 	compilePreview := func(c *web.Ctx) {
 		draft := docJSON
 		if c.Request().Method == http.MethodPost {
