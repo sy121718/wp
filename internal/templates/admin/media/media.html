@@ -106,7 +106,7 @@
     </div>
 </dialog>
 
-<link rel="stylesheet" href="/static/css/media-lib.css">
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/media-lib.css?v=%s", (.["jsVer"]))) }}">
 <script src="{{ safeURL(sprintf("/static/js/media-lib.js?v=%s", (.jsVer))) }}"></script>
 <script src="{{ safeURL(sprintf("/static/js/media-admin.js?v=%s", (.jsVer))) }}"></script>
 {{end}}

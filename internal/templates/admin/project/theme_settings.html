@@ -300,6 +300,6 @@
         </details>
     </section>
 </div>
-<script src="/static/js/ui/theme-settings.js" defer></script>
+<script src="{{ safeURL(sprintf("/static/js/ui/theme-settings.js?v=%s", (.["jsVer"]))) }}" defer></script>
 
 {{end}}

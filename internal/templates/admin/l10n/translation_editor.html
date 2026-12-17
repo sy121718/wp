@@ -47,8 +47,8 @@
         <div id="l10n-import-result"></div>
     </section>
 </div>
-<link rel="stylesheet" href="/static/vendor/trix/trix.css">
-<link rel="stylesheet" href="/static/css/rich-editor.css">
-<script src="/static/vendor/trix/trix.umd.min.js"></script>
-<script src="/static/js/rich-editor/index.js"></script>
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">
+<script src="{{ safeURL(sprintf("/static/vendor/trix/trix.umd.min.js?v=%s", (.["jsVer"]))) }}" defer></script>
+<script src="{{ safeURL(sprintf("/static/js/rich-editor/index.js?v=%s", (.["jsVer"]))) }}" defer></script>
 {{end}}

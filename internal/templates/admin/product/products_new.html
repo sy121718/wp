@@ -44,5 +44,5 @@
         </section>
     </div>
 </div>
-<script src="/static/js/product-create-form.js" defer></script>
+<script src="{{ safeURL(sprintf("/static/js/product-create-form.js?v=%s", (.["jsVer"]))) }}" defer></script>
 {{end}}

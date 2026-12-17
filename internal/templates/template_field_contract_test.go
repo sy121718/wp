@@ -35,6 +35,10 @@ type ReleaseFieldViewForTest struct {
 // CheckReleaseTemplateFieldsForKnownViews 只供本包外部测试引用；服务视图不会形成生产导入环。
 func CheckReleaseTemplateFieldsForKnownViews(t *testing.T, releaseViews []ReleaseFieldViewForTest) {
 	t.Helper()
+	// 生产装配由 internal/routers/view_ports.go 注入 AssetVersion，PreparePage 才补 jsVer；
+	// 夹具照同一接线登记端口，否则页面模板引用 jsVer 会被误判成「视图没有渲染键」。
+	view.SetAdminPort(view.AdminPort{AssetVersion: func() string { return "test" }})
+	t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
 	loader, err := newAdminTemplateLoader()
 	if err != nil {
 		t.Fatal(err)
