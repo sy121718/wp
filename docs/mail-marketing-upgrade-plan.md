@@ -324,7 +324,7 @@ bash scripts/check-all.sh --with-db
 ### M4-T4 偏好中心与 double opt-in
 **做法**：
 1. 访客页 `GET /_t/p/:token`：展示该联系人所属公共列表，可勾选订阅/退订；POST 保存（HTMX 局部更新，Jet 取词，token 验签 + 限流 + CSRF 视路由声明）。
-2. 公共订阅表单接口（站点前台可嵌入）：`POST /api/site/mail/subscribe`（访客面，走访客会话、CSRF、限流，Cloudflare/验证码按现有 `pkg/captcha`）。
+2. 公共订阅表单接口（站点前台可嵌入）：`POST /api/site/mail/subscribe`（访客面，无会话依赖；服务层强制验证码 + IP 限流 + 请求体上限，Cloudflare/验证码按现有 `pkg/captcha`）。
 3. double opt-in：列表开启时订阅状态为 `pending`，发送确认邮件（事务类、带签名确认链接 `/_t/v/:token`），点击后变 `active`。token 24 小时过期。
 4. 记录同意来源（`consent_source`）、IP、时间。
 
