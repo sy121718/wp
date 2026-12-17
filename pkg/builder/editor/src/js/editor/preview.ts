@@ -1,6 +1,7 @@
 // 模拟状态只活在编辑器内存与预览 query，保存/发布载荷不携带它。
 import type { EditorMethods } from './instance.ts';
 import type { EditorInstance, PreviewState } from './instance.ts';
+import { requestCanvas } from './bridge-channel.js';
 
 /** 预览 query 拼装：默认态不写参数，其余态写 previewState。 */
 export function previewRequestURL(path: string, state: PreviewState | null | undefined): string {
@@ -29,23 +30,26 @@ type SiteWindow = Window & {
 export const previewMethods: EditorMethods<'syncPreviewControls' | 'setPreviewState' | 'initPreviewControls'> &
     ThisType<EditorInstance> = {
     syncPreviewControls() {
-        var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
-        var wrapper = document.getElementById('wb-preview-states');
-        var select = document.getElementById('wb-preview-state') as HTMLSelectElement | null;
-        if (!frame || !wrapper || !select) return;
-        var site = frame.contentWindow as SiteWindow | null;
-        var helper = site && site.WPSitePreview;
-        var data = site && site.WPSiteData;
-        var states: PreviewState[] = helper && helper.active && data && data.supportedPreviewStates ? data.supportedPreviewStates() : [];
-        this._previewStates = states;
-        wrapper.hidden = states.length < 2;
-        Array.from(select.options).forEach(function (option: HTMLOptionElement) {
-            option.hidden = states.indexOf(option.value) === -1;
-            option.disabled = option.hidden;
-        });
-        select.value = this.previewState || 'default';
-        var link = document.getElementById('wb-preview-link');
-        if (link) link.setAttribute('href', previewRequestURL(link.getAttribute('href') || '', this.previewState));
+        var self = this;
+        const wrapperEl = document.getElementById('wb-preview-states');
+        const selectEl = document.getElementById('wb-preview-state') as HTMLSelectElement | null;
+        if (!wrapperEl || !selectEl) return;
+        const wrapper = wrapperEl;
+        const select = selectEl;
+        var apply = function (rawStates: unknown) {
+            var states: PreviewState[] = Array.isArray(rawStates) ? (rawStates as PreviewState[]) : [];
+            self._previewStates = states;
+            wrapper.hidden = states.length < 2;
+            Array.from(select.options).forEach(function (option: HTMLOptionElement) {
+                option.hidden = states.indexOf(option.value as PreviewState) === -1;
+                option.disabled = option.hidden;
+            });
+            select.value = self.previewState || 'default';
+            var link = document.getElementById('wb-preview-link');
+            if (link) link.setAttribute('href', previewRequestURL(link.getAttribute('href') || '', self.previewState));
+        };
+        // 模拟预览态来自画布文档内的站点脚本；sandbox 后只能经桥脚本查询。
+        requestCanvas<unknown>('preview-states').then(apply).catch(function () { apply([]); });
     },
     setPreviewState(state) {
         if ((this._previewStates || []).indexOf(state) === -1 || state === this.previewState) return;

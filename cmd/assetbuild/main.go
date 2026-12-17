@@ -55,6 +55,10 @@ const (
 	iconsEntryRel = "internal/templates/src/js/icons.ts"
 	iconsOutRel   = "internal/templates/static/js/icons.js"
 
+	// 画布桥脚本：预览 iframe（sandbox 不透明源）里的外链经典脚本，import 编辑器几何模块。
+	bridgeEntryRel = "internal/module/workbench/inbound/http/scripts/editor_bridge.ts"
+	bridgeOutRel   = "internal/templates/static/js/workbench/editor_bridge.js"
+
 	markerJS  = "// 由 go run ./cmd/assetbuild 生成；请修改源文件后重新生成。\n"
 	markerCSS = "/* 由 go run ./cmd/assetbuild 生成；请修改源文件后重新生成。 */\n"
 
@@ -276,6 +280,12 @@ func buildAll(root string) ([]generated, error) {
 	}
 	out = append(out, generated{rel: iconsOutRel, data: append([]byte(markerTS), iconsJS...)})
 
+	bridgeJS, err := buildBridgeBundle(root)
+	if err != nil {
+		return nil, err
+	}
+	out = append(out, generated{rel: bridgeOutRel, data: append([]byte(markerJS), bridgeJS...)})
+
 	m := minify.New()
 	m.AddFunc("text/css", css.Minify)
 	m.AddFunc("application/javascript", js.Minify)
@@ -405,8 +415,12 @@ func buildTranspiledTS(root string) ([]generated, map[string][]byte, error) {
 			}
 			// 经典全局脚本（enhance.ts 的 runSiteEnhancements 被生成代码按名调用）与
 			// 内联增强脚本（按 block.Fns 原名拼进 runSiteEnhancements）不能改标识符名。
+			// 画布桥脚本（js/workbench）保留标识符：它是预览 iframe 的外链脚本，
+			// 桥接契约的符号名（bridgeText / WB_SKY_PREFIX / syncNodeStyles）同时被
+			// 源码级门禁与浏览器夹具按名断言。
 			preserveGlobals := strings.HasPrefix(tree.Key, "inline/") ||
-				(tree.Key == "js" && filepath.ToSlash(rel) == "enhance.ts")
+				(tree.Key == "js" && filepath.ToSlash(rel) == "enhance.ts") ||
+				tree.Key == "js/workbench"
 			res := api.Transform(string(raw), api.TransformOptions{
 				Loader:            api.LoaderTS,
 				Format:            api.FormatESModule,
@@ -659,6 +673,59 @@ func buildEditorBundle(root string, overlay map[string][]byte) ([]byte, error) {
 	}
 	if len(res.OutputFiles) != 1 {
 		return nil, fmt.Errorf("编辑器打包应只有 1 个产物，实际 %d", len(res.OutputFiles))
+	}
+	return res.OutputFiles[0].Contents, nil
+}
+
+// buildBridgeBundle 打包画布桥脚本（含几何模块）。桥脚本 import 编辑器 TS 源时写
+// 的是 `.js` 扩展（与编辑器 bundle 的转译产物一致），这里用 resolve 插件把
+// 不存在的 `.js` 映射到同名 `.ts` 源；不压缩标识符，保留桥接契约与门禁断言的符号名。
+func buildBridgeBundle(root string) ([]byte, error) {
+	tsImports := api.Plugin{
+		Name: "ts-js-imports",
+		Setup: func(build api.PluginBuild) {
+			build.OnResolve(api.OnResolveOptions{Filter: `\.js$`}, func(args api.OnResolveArgs) (api.OnResolveResult, error) {
+				if args.Path == "" {
+					return api.OnResolveResult{}, nil
+				}
+				base := args.Path
+				if !filepath.IsAbs(base) {
+					base = filepath.Join(args.ResolveDir, base)
+				}
+				if _, err := os.Stat(base); err == nil {
+					return api.OnResolveResult{}, nil
+				}
+				ts := strings.TrimSuffix(base, ".js") + ".ts"
+				if _, err := os.Stat(ts); err == nil {
+					return api.OnResolveResult{Path: ts}, nil
+				}
+				return api.OnResolveResult{}, nil
+			})
+		},
+	}
+	res := api.Build(api.BuildOptions{
+		EntryPoints:      []string{filepath.Join(root, bridgeEntryRel)},
+		AbsWorkingDir:    root,
+		Bundle:           true,
+		Format:           api.FormatIIFE,
+		Platform:         api.PlatformBrowser,
+		Target:           api.ES2022,
+		Charset:          api.CharsetUTF8,
+		LegalComments:    api.LegalCommentsNone,
+		Write:            false,
+		LogLevel:         api.LogLevelWarning,
+		MinifyWhitespace: true,
+		MinifySyntax:     true,
+		Plugins:          []api.Plugin{tsImports},
+	})
+	if len(res.Errors) > 0 {
+		for _, e := range res.Errors {
+			fmt.Fprintf(os.Stderr, "esbuild: %s\n", e.Text)
+		}
+		return nil, fmt.Errorf("打包画布桥脚本失败")
+	}
+	if len(res.OutputFiles) != 1 {
+		return nil, fmt.Errorf("画布桥脚本应只有 1 个产物，实际 %d", len(res.OutputFiles))
 	}
 	return res.OutputFiles[0].Contents, nil
 }

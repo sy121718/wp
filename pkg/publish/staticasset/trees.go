@@ -92,10 +92,16 @@ var Trees = []Tree{
 	{Src: "pkg/builder/components", Out: "pkg/builder/components", Key: "inline/components", ProductSubdir: "assets"},
 	{Src: "pkg/builder/workflow", Out: "pkg/builder/workflow", Key: "inline/workflow", ProductSubdir: "assets"},
 	{Src: "internal/builder/extensions", Out: "internal/builder/extensions", Key: "inline/extensions", ProductSubdir: "assets"},
+	// 编辑器画布桥脚本是预览 iframe（sandbox 不透明源）里的外链脚本：
+	// 它必须是 /static 下的同源公开静态资产，不能靠父页内联注入。
+	// 桥脚本 import 编辑器几何模块，必须整包打包（不能逐文件转译）：
+	// BundleFiles 让它跳过逐文件转译，由 assetbuild 的 buildBridgeBundle 用
+	// TS 解析插件打成经典 IIFE 脚本。
 	{
-		Src: "internal/module/workbench/inbound/http/scripts",
-		Out: "internal/module/workbench/inbound/http/scripts",
-		Key: "inline/workbench-scripts", ProductSubdir: "assets",
+		Src:         "internal/module/workbench/inbound/http/scripts",
+		Out:         "internal/templates/static/js/workbench",
+		Key:         "js/workbench",
+		BundleFiles: []string{"editor_bridge.ts"},
 	},
 }
 

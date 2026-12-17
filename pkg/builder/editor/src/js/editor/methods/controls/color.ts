@@ -4,6 +4,7 @@ import { wbColorPicker } from '../../core.js';
 import { wbText, wbFormat } from '../../i18n.js';
 import type { ColorPickerOptions } from '../../core.ts';
 import { commit, get } from './base.js';
+import { requestCanvas } from '../../bridge-channel.js';
 import type { ControlContext } from './base.ts';
 import type { ComponentNode, Control } from '../../contracts.ts';
 
@@ -25,39 +26,11 @@ function cssPropOf(path: string | null | undefined): string {
 // getComputedStyle 拿到的是已经算完的最终值 —— 主题、页面级覆盖、组件自身 CSS 全都算进去了，
 // 而令牌映射表既不完备（各组件字段名不同）也会随主题结构变化而失真。
 // 背景色要沿祖先上溯到第一个不透明的元素，否则组件外层没有底色时只会显示 transparent。
-function effectiveColorOf(node: ComponentNode | null | undefined, path: string): string {
-    if (!node || !node.id) return '';
-    var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
-    var win = frame && frame.contentWindow;
-    var doc = win && (win as Window & { contentDocument?: Document | null }).contentDocument;
-    if (!win || !doc) return '';
-    var el = doc.querySelector('.sky-c-' + node.id);
-    if (!el) return '';
-    var kind = cssPropOf(path);
-    if (!kind) return '';
-    if (kind === 'color') {
-        var c = win.getComputedStyle(el).color;
-        return c || '';
-    }
-    // border-color：沿自身向上找第一条可见边框。
-    if (kind === 'border-color') {
-        var cur: Element | null = el;
-        while (cur) {
-            var s = win.getComputedStyle(cur);
-            if (s.borderTopWidth && parseFloat(s.borderTopWidth) > 0) {
-                if (s.borderTopColor && s.borderTopColor !== 'rgba(0, 0, 0, 0)') return s.borderTopColor;
-            }
-            cur = cur.parentElement;
-        }
-        return '';
-    }
-    var node2: Element | null = el;
-    while (node2) {
-        var bg = win.getComputedStyle(node2).backgroundColor;
-        if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') return bg;
-        node2 = node2.parentElement;
-    }
-    return '';
+function effectiveColorOf(node: ComponentNode | null | undefined, path: string): Promise<string> {
+    if (!node || !node.id) return Promise.resolve('');
+    return requestCanvas<string>('computed-color', { id: node.id, path: path })
+        .then(function (c) { return typeof c === 'string' ? c : ''; })
+        .catch(function () { return ''; });
 }
 
 // colorControl 颜色控件：色板 + 文本（支持 var(--token)）。
@@ -66,29 +39,37 @@ function effectiveColorOf(node: ComponentNode | null | undefined, path: string):
 // 只作展示不写模型 —— 用户改一下才落到组件属性上。
 // 否则从组件面板拖出来的组件颜色字段是空框，看起来像"没应用主题"。
 export function colorControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
-    var wrap = document.createElement('div'); wrap.className = 'wb-field';
-    var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
     var raw = get(ctx, path);
     var empty = raw == null || String(raw).trim() === '';
-    var inherited = empty ? effectiveColorOf(ctx.node, path) : '';
-    // 内联取色器：拖动时 150ms 防抖提交（实时预览），松手/输入结束立即提交。
-    var cpTimer: ReturnType<typeof setTimeout> | null = null;
-    var options: ColorPickerOptions = {
-        value: empty ? '' : String(raw),
-        onInput: function (v, final) {
-            if (cpTimer) { clearTimeout(cpTimer); cpTimer = null; }
-            if (final) { commit(ctx, path, v); return; }
-            cpTimer = setTimeout(function () { cpTimer = null; commit(ctx, path, v); }, 150);
+    var render = function (inherited: string) {
+        var wrap = document.createElement('div'); wrap.className = 'wb-field';
+        var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
+        // 内联取色器：拖动时 150ms 防抖提交（实时预览），松手/输入结束立即提交。
+        var cpTimer: ReturnType<typeof setTimeout> | null = null;
+        var options: ColorPickerOptions = {
+            value: empty ? '' : String(raw),
+            onInput: function (v, final) {
+                if (cpTimer) { clearTimeout(cpTimer); cpTimer = null; }
+                if (final) { commit(ctx, path, v); return; }
+                cpTimer = setTimeout(function () { cpTimer = null; commit(ctx, path, v); }, 150);
+            }
+        };
+        // 继承提示只在有继承色时出现；exactOptionalPropertyTypes 下不写 undefined。
+        if (inherited) { options.placeholder = wbFormat(wbText('wbCtl007', '继承 {value}'), {value: inherited}); options.preview = inherited; }
+        var picker = wbColorPicker(options);
+        wrap.appendChild(picker);
+        if (inherited) {
+            var hint = document.createElement('div'); hint.className = 'wb-field-hint';
+            hint.textContent = wbFormat(wbText('wbCtl008', '当前继承自主题/页面：{value}（改动后只影响本组件）'), {value: inherited});
+            wrap.appendChild(hint);
         }
+        ctx.panel.appendChild(wrap);
     };
-    // 继承提示只在有继承色时出现；exactOptionalPropertyTypes 下不写 undefined。
-    if (inherited) { options.placeholder = wbFormat(wbText('wbCtl007', '继承 {value}'), {value: inherited}); options.preview = inherited; }
-    var picker = wbColorPicker(options);
-    wrap.appendChild(picker);
-    if (inherited) {
-        var hint = document.createElement('div'); hint.className = 'wb-field-hint';
-        hint.textContent = wbFormat(wbText('wbCtl008', '当前继承自主题/页面：{value}（改动后只影响本组件）'), {value: inherited});
-        wrap.appendChild(hint);
-    }
-    ctx.panel.appendChild(wrap);
+    if (!empty) { render(''); return; }
+    // 继承色来自画布计算样式（sandbox 后经桥脚本查询）；回来时面板若已换新就不追加。
+    var panel = ctx.panel;
+    effectiveColorOf(ctx.node, path).then(function (inherited) {
+        if (!panel.isConnected) return;
+        render(inherited);
+    }).catch(function () { if (panel.isConnected) render(''); });
 }

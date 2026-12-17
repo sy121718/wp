@@ -4,6 +4,7 @@ import type { ComponentNode } from "./contracts.ts";
 import { override, round } from "./geometry.js";
 import { alignKeyOf } from "./catalog.js";
 import { wbText } from "./i18n.js";
+import { requestCanvas } from "./bridge-channel.js";
 
 export interface BatchSelectionContext {
   nodes: ComponentNode[];
@@ -26,21 +27,6 @@ export function batchSelectionContext(self: EditorInstance): BatchSelectionConte
   const parents = new Set(nodes.map((n) => self.findParent(n.id)?.id || ""));
   if (parents.size !== 1) return null;
   return { nodes, parentId: Array.from(parents)[0] || "" };
-}
-
-function frameDoc(self: EditorInstance): { doc: Document; win: Window; frame: HTMLIFrameElement } | null {
-  const frame = document.getElementById("wb-canvas") as HTMLIFrameElement | null;
-  const doc = frame?.contentDocument || null;
-  const win = frame?.contentWindow || null;
-  return frame && doc && win ? { frame, doc, win } : null;
-}
-
-function findElement(doc: Document, id: string): HTMLElement | null {
-  return (
-    doc.querySelector<HTMLElement>('[data-sky-id="' + id.replace(/"/g, "") + '"]') ||
-    doc.querySelector<HTMLElement>(".sky-c-" + id) ||
-    null
-  );
 }
 
 function advance(node: ComponentNode, device: Device, key: string, value: string): void {
@@ -66,122 +52,144 @@ function commitBatch(self: EditorInstance, mutate: () => void): void {
   finish(self);
 }
 
-function measured(self: EditorInstance, nodes: ComponentNode[]): {
-  doc: Document;
-  win: Window;
+interface BatchMeasureResult {
+  items: Array<{ id: string; rect: Box }>;
+  origin: { x: number; y: number };
+  parentStatic: boolean;
+}
+
+function remoteBatch(self: EditorInstance, op: string, payload: Record<string, unknown>): boolean {
+  const remote = (self as unknown as { __wbRemoteBatch?: (op: string, payload: Record<string, unknown>) => void }).__wbRemoteBatch;
+  if (typeof remote === "function") {
+    remote(op, payload);
+    return true;
+  }
+  return false;
+}
+
+function findElement(doc: Document, id: string): HTMLElement | null {
+  return (
+    doc.querySelector<HTMLElement>('[data-sky-id="' + id.replace(/"/g, "") + '"]') ||
+    doc.querySelector(".sky-c-" + id) ||
+    null
+  );
+}
+
+interface MeasuredData {
   device: Device;
   parentId: string;
-  parent: HTMLElement | null;
+  parentStatic: boolean;
   origin: { x: number; y: number };
-  items: Array<{ node: ComponentNode; el: HTMLElement; rect: Box }>;
-} | null {
-  const ctx = frameDoc(self);
+  items: Array<{ node: ComponentNode; rect: Box }>;
+}
+
+/** measured 取批量几何测量：画布在 sandbox iframe 内，rect/父原点经桥查询拿回。 */
+function measured(self: EditorInstance): Promise<MeasuredData | null> {
   const parent = batchSelectionContext(self);
-  if (!ctx || !parent) return null;
-  const parentEl = parent.parentId ? findElement(ctx.doc, parent.parentId) : null;
-  const items: Array<{ node: ComponentNode; el: HTMLElement; rect: Box }> = [];
-  for (const node of parent.nodes) {
-    const el = findElement(ctx.doc, node.id);
-    if (!el || !el.isConnected) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width <= 0 || r.height <= 0) continue;
-    items.push({
-      node,
-      el,
-      rect: { x: r.left + ctx.win.scrollX, y: r.top + ctx.win.scrollY, width: r.width, height: r.height },
-    });
-  }
-  if (items.length < 2) return null;
-  let origin = { x: 0, y: 0 };
-  if (parentEl) {
-    const pr = parentEl.getBoundingClientRect();
-    origin = {
-      x: pr.left + ctx.win.scrollX + parentEl.clientLeft - parentEl.scrollLeft,
-      y: pr.top + ctx.win.scrollY + parentEl.clientTop - parentEl.scrollTop,
-    };
-  }
-  return { ...ctx, device: self.device, parentId: parent.parentId, parent: parentEl, origin, items };
+  if (!parent) return Promise.resolve(null);
+  const ids = parent.nodes.map((node) => node.id);
+  return requestCanvas<BatchMeasureResult>("batch-measure", { ids: ids, parentId: parent.parentId })
+    .then(function (res) {
+      if (!res || !Array.isArray(res.items) || res.items.length < 2) return null;
+      const byId: Record<string, ComponentNode> = {};
+      parent.nodes.forEach(function (node) { byId[node.id] = node; });
+      const items: Array<{ node: ComponentNode; rect: Box }> = [];
+      res.items.forEach(function (it) {
+        const node = byId[it.id];
+        if (node && it.rect && it.rect.width > 0 && it.rect.height > 0) items.push({ node: node, rect: it.rect });
+      });
+      if (items.length < 2) return null;
+      return {
+        device: self.device,
+        parentId: parent.parentId,
+        parentStatic: !!res.parentStatic,
+        origin: res.origin || { x: 0, y: 0 },
+        items: items,
+      };
+    })
+    .catch(function () { return null; });
 }
 
 /** 批量对齐：以多选节点并集为基准，一次 snapshot 写回所有选中节点的当前端几何。 */
 export function batchAlignSelection(self: EditorInstance, mode: BatchAlign): void {
-  const data = measured(self, batchSelectionContext(self)?.nodes || []);
-  if (!data) {
-    self.setNotice(wbText('wbNeedTwo', '请选择至少两个同父且可见的组件。'));
-    return;
-  }
-  const left = Math.min(...data.items.map((it) => it.rect.x));
-  const top = Math.min(...data.items.map((it) => it.rect.y));
-  const right = Math.max(...data.items.map((it) => it.rect.x + it.rect.width));
-  const bottom = Math.max(...data.items.map((it) => it.rect.y + it.rect.height));
-  commitBatch(self, () => {
-    if (data.parent && data.parentId) {
-      const parentNode = self.findNode(data.parentId);
-      if (parentNode && data.win.getComputedStyle(data.parent).position === "static") {
-        advance(parentNode, data.device, "position", "relative");
-      }
+  if (remoteBatch(self, "align", { mode: mode })) return;
+  void measured(self).then(function (data) {
+    if (!data) {
+      self.setNotice(wbText('wbNeedTwo', '请选择至少两个同父且可见的组件。'));
+      return;
     }
-    data.items.forEach(({ node, rect }) => {
-      let x = rect.x;
-      let y = rect.y;
-      if (mode === "left") x = left;
-      else if (mode === "center") x = (left + right) / 2 - rect.width / 2;
-      else if (mode === "right") x = right - rect.width;
-      else if (mode === "top") y = top;
-      else if (mode === "bottom") y = bottom - rect.height;
-      advance(node, data.device, "position", "absolute");
-      advance(node, data.device, "offsetXDir", "left");
-      advance(node, data.device, "offsetYDir", "top");
-      advance(node, data.device, "offsetX", round(x - data.origin.x) + "px");
-      advance(node, data.device, "offsetY", round(y - data.origin.y) + "px");
+    const left = Math.min(...data.items.map((it) => it.rect.x));
+    const top = Math.min(...data.items.map((it) => it.rect.y));
+    const right = Math.max(...data.items.map((it) => it.rect.x + it.rect.width));
+    const bottom = Math.max(...data.items.map((it) => it.rect.y + it.rect.height));
+    commitBatch(self, () => {
+      if (data.parentStatic && data.parentId) {
+        const parentNode = self.findNode(data.parentId);
+        if (parentNode) advance(parentNode, data.device, "position", "relative");
+      }
+      data.items.forEach(({ node, rect }) => {
+        let x = rect.x;
+        let y = rect.y;
+        if (mode === "left") x = left;
+        else if (mode === "center") x = (left + right) / 2 - rect.width / 2;
+        else if (mode === "right") x = right - rect.width;
+        else if (mode === "top") y = top;
+        else if (mode === "bottom") y = bottom - rect.height;
+        advance(node, data.device, "position", "absolute");
+        advance(node, data.device, "offsetXDir", "left");
+        advance(node, data.device, "offsetYDir", "top");
+        advance(node, data.device, "offsetX", round(x - data.origin.x) + "px");
+        advance(node, data.device, "offsetY", round(y - data.origin.y) + "px");
+      });
     });
   });
 }
 
 /** 等间距分布：保留首尾位置，按边距相等重排中间节点。 */
 export function batchDistributeSelection(self: EditorInstance, axis: "x" | "y"): void {
-  const data = measured(self, batchSelectionContext(self)?.nodes || []);
-  if (!data || data.items.length < 3) {
-    self.setNotice(wbText('wbGeo001', '等间距分布至少需要选择三个同父组件。'));
-    return;
-  }
-  const horizontal = axis === "x";
-  const sorted = data.items.slice().sort((a, b) =>
-    horizontal ? a.rect.x - b.rect.x : a.rect.y - b.rect.y,
-  );
-  const total = sorted.reduce((sum, it) => sum + (horizontal ? it.rect.width : it.rect.height), 0);
-  const start = horizontal ? sorted[0].rect.x : sorted[0].rect.y;
-  const end = horizontal
-    ? sorted[sorted.length - 1].rect.x + sorted[sorted.length - 1].rect.width
-    : sorted[sorted.length - 1].rect.y + sorted[sorted.length - 1].rect.height;
-  const gap = Math.max(0, (end - start - total) / (sorted.length - 1));
-  const positions = new Map<string, number>();
-  let cursor = start;
-  sorted.forEach((it) => {
-    positions.set(it.node.id, cursor);
-    cursor += (horizontal ? it.rect.width : it.rect.height) + gap;
-  });
-  commitBatch(self, () => {
-    if (data.parent && data.parentId) {
-      const parentNode = self.findNode(data.parentId);
-      if (parentNode && data.win.getComputedStyle(data.parent).position === "static") {
-        advance(parentNode, data.device, "position", "relative");
-      }
+  if (remoteBatch(self, "distribute", { axis: axis })) return;
+  void measured(self).then(function (data) {
+    if (!data || data.items.length < 3) {
+      self.setNotice(wbText('wbGeo001', '等间距分布至少需要选择三个同父组件。'));
+      return;
     }
-    data.items.forEach(({ node, rect }) => {
-      const pos = positions.get(node.id) ?? (horizontal ? rect.x : rect.y);
-      const x = horizontal ? pos : rect.x;
-      const y = horizontal ? rect.y : pos;
-      advance(node, data.device, "position", "absolute");
-      advance(node, data.device, "offsetXDir", "left");
-      advance(node, data.device, "offsetYDir", "top");
-      advance(node, data.device, "offsetX", round(x - data.origin.x) + "px");
-      advance(node, data.device, "offsetY", round(y - data.origin.y) + "px");
+    const horizontal = axis === "x";
+    const sorted = data.items.slice().sort((a, b) =>
+      horizontal ? a.rect.x - b.rect.x : a.rect.y - b.rect.y,
+    );
+    const total = sorted.reduce((sum, it) => sum + (horizontal ? it.rect.width : it.rect.height), 0);
+    const start = horizontal ? sorted[0].rect.x : sorted[0].rect.y;
+    const end = horizontal
+      ? sorted[sorted.length - 1].rect.x + sorted[sorted.length - 1].rect.width
+      : sorted[sorted.length - 1].rect.y + sorted[sorted.length - 1].rect.height;
+    const gap = Math.max(0, (end - start - total) / (sorted.length - 1));
+    const positions = new Map<string, number>();
+    let cursor = start;
+    sorted.forEach((it) => {
+      positions.set(it.node.id, cursor);
+      cursor += (horizontal ? it.rect.width : it.rect.height) + gap;
+    });
+    commitBatch(self, () => {
+      if (data.parentStatic && data.parentId) {
+        const parentNode = self.findNode(data.parentId);
+        if (parentNode) advance(parentNode, data.device, "position", "relative");
+      }
+      data.items.forEach(({ node, rect }) => {
+        const pos = positions.get(node.id) ?? (horizontal ? rect.x : rect.y);
+        const x = horizontal ? pos : rect.x;
+        const y = horizontal ? rect.y : pos;
+        advance(node, data.device, "position", "absolute");
+        advance(node, data.device, "offsetXDir", "left");
+        advance(node, data.device, "offsetYDir", "top");
+        advance(node, data.device, "offsetX", round(x - data.origin.x) + "px");
+        advance(node, data.device, "offsetY", round(y - data.origin.y) + "px");
+      });
     });
   });
 }
 
 export function batchToggleSelectionHidden(self: EditorInstance): void {
+  if (remoteBatch(self, "toggle-hidden", {})) return;
   const ctx = batchSelectionContext(self);
   if (!ctx) return;
   const next = !ctx.nodes.every((n) => !!n.hidden);
@@ -189,6 +197,7 @@ export function batchToggleSelectionHidden(self: EditorInstance): void {
 }
 
 export function batchToggleSelectionLocked(self: EditorInstance): void {
+  if (remoteBatch(self, "toggle-locked", {})) return;
   const ctx = batchSelectionContext(self);
   if (!ctx) return;
   const next = !ctx.nodes.every((n) => !!n.locked);
@@ -197,6 +206,7 @@ export function batchToggleSelectionLocked(self: EditorInstance): void {
 
 /** 把同父多选节点按原顺序包入一个新 core.container，并插回原父级的首个选中位置。 */
 export function groupSelection(self: EditorInstance): void {
+  if (remoteBatch(self, "group", {})) return;
   const ctx = batchSelectionContext(self);
   if (!ctx) {
     self.setNotice(wbText('wbGeo002', '请选择至少两个同父组件再成组。'));

@@ -100,7 +100,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/builder/extensions/productlist/assets/enhance.js
 /internal/builder/extensions/producttabs/assets/enhance.js
 /internal/builder/extensions/searchresults/assets/enhance.js
-/internal/module/workbench/inbound/http/scripts/assets/editor_bridge.js
 /internal/templates/static/css/automation.css.gz
 /internal/templates/static/css/media-lib.css.gz
 /internal/templates/static/css/rich-editor.css.gz
@@ -188,6 +187,8 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/ui/workbench_lang.js
 /internal/templates/static/js/ui/write-contracts.json.gz
 /internal/templates/static/js/ui/write-object-providers.json.gz
+/internal/templates/static/js/workbench/editor_bridge.js
+/internal/templates/static/js/workbench/editor_bridge.js.gz
 /internal/templates/static/vendor/idiomorph/idiomorph.min.js.gz
 /internal/templates/static/vendor/trix/trix.css.gz
 /internal/templates/static/vendor/trix/trix.umd.js.gz
@@ -231,7 +232,10 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/editor/assets/css/editor.css.gz
 /pkg/builder/editor/assets/js/editor/actions.js
 /pkg/builder/editor/assets/js/editor/actions.js.gz
+/pkg/builder/editor/assets/js/editor/bridge-channel.js
+/pkg/builder/editor/assets/js/editor/bridge-geometry.js
 /pkg/builder/editor/assets/js/editor/canvas-field.js
+/pkg/builder/editor/assets/js/editor/canvas-frame.js
 /pkg/builder/editor/assets/js/editor/catalog.js
 /pkg/builder/editor/assets/js/editor/catalog.js.gz
 /pkg/builder/editor/assets/js/editor/contracts.js

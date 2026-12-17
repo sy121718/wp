@@ -1,4 +1,5 @@
 import { getHost, wbAnchorIDOf } from './core.js';
+import { requestCanvas } from './bridge-channel.js';
 import { wbText } from './i18n.js';
 import type { ComponentNode, EditorMeta } from './contracts.ts';
 import type { EditorActionSpec } from './contracts.generated.d.ts';
@@ -35,75 +36,89 @@ export function editorLabel(key: string, fallback: string): string {
 }
 
 // 只列当前文档的标题节点；绑定文本优先使用真实画布渲染的标题，不让作者选择 CSS 选择器。
-function headingTargets(self: EditorInstance): { headings: HeadingTarget[]; used: Set<string> } {
-    var canvas = (document.getElementById('wb-canvas') as HTMLIFrameElement | null)?.contentDocument;
-    var headings: HeadingTarget[] = [], used = new Set<string>();
-    function walk(nodes: ComponentNode[] | null | undefined, hidden: boolean, locked: boolean) {
+function headingTargets(self: EditorInstance): Promise<{ headings: HeadingTarget[]; used: Set<string> }> {
+    var used = new Set<string>();
+    function walk(nodes: ComponentNode[] | null | undefined) {
         (nodes || []).forEach(function (node) {
             var p = (node.props || {}) as Record<string, any>, id = p.anchorId;
             used.add(node.id);
             if (id) used.add(id);
-            var hide = hidden || !!node.hidden, lock = locked || !!node.locked;
-            if (node.type === 'core.heading' && !hide && (!lock || id)) {
-                var el = canvas?.getElementsByClassName('sky-c-' + node.id)[0];
-                var title = String((p.binding?.field && (el?.textContent || p.binding.fallback)) || p.text || '').trim();
-                if (title && (!el || el.getClientRects().length) && (!id || wbAnchorIDOf(id) === id)) {
-                    headings.push({node:node, title:title});
-                }
-            }
-            walk(node.children, hide, lock);
+            walk(node.children);
         });
     }
-    walk(self.doc.root, false, false);
-    return {headings:headings, used:used};
+    walk(self.doc.root);
+    // 标题可见性与绑定文本取自画布渲染结果（沙箱后由桥脚本查询返回）。
+    return requestCanvas<Array<{ id: string; title: string }>>('heading-targets').then(function (rows) {
+        var headings: HeadingTarget[] = [];
+        (rows || []).forEach(function (row) {
+            var node = self.findNode(row.id);
+            if (node) headings.push({ node: node, title: row.title });
+        });
+        return { headings: headings, used: used };
+    });
 }
 
 // 只在作者明确选择时生成锚点；同一份撤销快照同时包含按钮和目标标题。
 export function renderHeadingLink(ctx: InspectorContext): void {
     if (ctx.self.tab !== 'content' || ctx.node.type !== 'core.button') return;
-    var valueField = ctx.panel.querySelector('[data-wb-path="value"]')?.closest('.wb-field');
+    const valueField = ctx.panel.querySelector('[data-wb-path="value"]')?.closest('.wb-field');
     if (!valueField) return;
-    var {headings} = headingTargets(ctx.self);
-    if (!headings.length) return;
-    var field = document.createElement('div'), label = document.createElement('label'), select = document.createElement('select');
-    field.className = 'wb-field'; label.textContent = wbText('pageHeadingLink', '选择本页标题');
-    select.dataset.wbHeadingLink = ''; select.setAttribute('data-wb-native', '');
-    var placeholder = new Option(label.textContent, ''); placeholder.disabled = true; select.add(placeholder);
-    var current = (ctx.node.props as any).action === 'anchor' ? String((ctx.node.props as any).value || '') : '';
-    var counts = new Map(), chosen = '';
-    headings.forEach(h => counts.set(h.title, (counts.get(h.title) || 0) + 1));
-    headings.forEach(function (h, i) {
-        // 同文案按页面顺序和作者元素名区分，真正的选项值仍是节点 ID。
-        var extra = (counts.get(h.title) || 0) > 1 ? ' · ' + (i + 1) + (h.node.name ? ' · ' + h.node.name : '') : '';
-        select.add(new Option(h.title + extra, h.node.id));
-        if (current && (h.node.props as any).anchorId === current) chosen = h.node.id;
-    });
-    select.value = chosen;
-    field.append(label, select); valueField.before(field);
-    select.addEventListener('change', function () {
-        var self = ctx.self;
-        if (self.immersive || ctx.node.locked || self.findNode(self.selectedId) !== ctx.node || !ctx.panel.contains(select)) return;
-        var targets = headingTargets(self), target = targets.headings.find(h => h.node.id === select.value)?.node;
-        if (!target) return;
-        var anchor = (target.props as any).anchorId;
-        if (!anchor) {
-            var base = ('heading-' + target.id).slice(0, 64);
-            anchor = base;
-            for (var n = 2; targets.used.has(anchor) || (document.getElementById('wb-canvas') as HTMLIFrameElement | null)?.contentDocument?.getElementById(anchor); n++) {
-                var suffix = '-' + n;
-                anchor = base.slice(0, 64 - suffix.length) + suffix;
-            }
-            if (wbAnchorIDOf(anchor) !== anchor) return;
-        }
-        if ((ctx.node.props as any).action === 'anchor' && (ctx.node.props as any).value === anchor && (target.props as any).anchorId === anchor) return;
-        self.snapshot();
-        var targetProps = target.props as any;
-        if (!targetProps.anchorId) targetProps.anchorId = anchor;
-        var nodeProps = ctx.node.props as any;
-        nodeProps.action = 'anchor'; nodeProps.value = anchor;
-        delete nodeProps.binding;
-        self.renderTree(); self.refreshCanvas(); self.renderUI(); self.syncInspector();
-    });
+    const valueFieldEl = valueField;
+    headingTargets(ctx.self).then(function (targets) {
+        if (ctx.self.tab !== 'content' || ctx.node.type !== 'core.button' || !ctx.panel.contains(valueFieldEl)) return;
+        var headings = targets.headings;
+        if (!headings.length) return;
+        var field = document.createElement('div'), label = document.createElement('label'), select = document.createElement('select');
+        field.className = 'wb-field'; label.textContent = wbText('pageHeadingLink', '选择本页标题');
+        select.dataset.wbHeadingLink = ''; select.setAttribute('data-wb-native', '');
+        var placeholder = new Option(label.textContent, ''); placeholder.disabled = true; select.add(placeholder);
+        var current = (ctx.node.props as any).action === 'anchor' ? String((ctx.node.props as any).value || '') : '';
+        var counts = new Map(), chosen = '';
+        headings.forEach(h => counts.set(h.title, (counts.get(h.title) || 0) + 1));
+        headings.forEach(function (h, i) {
+            // 同文案按页面顺序和作者元素名区分，真正的选项值仍是节点 ID。
+            var extra = (counts.get(h.title) || 0) > 1 ? ' · ' + (i + 1) + (h.node.name ? ' · ' + h.node.name : '') : '';
+            select.add(new Option(h.title + extra, h.node.id));
+            if (current && (h.node.props as any).anchorId === current) chosen = h.node.id;
+        });
+        select.value = chosen;
+        field.append(label, select); valueFieldEl.before(field);
+        select.addEventListener('change', function () {
+            var self = ctx.self;
+            if (self.immersive || ctx.node.locked || self.findNode(self.selectedId) !== ctx.node || !ctx.panel.contains(select)) return;
+            headingTargets(self).then(async function (nextTargets) {
+                var target = nextTargets.headings.find(h => h.node.id === select.value)?.node;
+                if (!target) return;
+                var anchor = (target.props as any).anchorId;
+                if (!anchor) {
+                    var base = ('heading-' + target.id).slice(0, 64);
+                    anchor = base;
+                    for (var n = 2; nextTargets.used.has(anchor); n++) {
+                        var suffix = '-' + n;
+                        anchor = base.slice(0, 64 - suffix.length) + suffix;
+                    }
+                    if (!anchor) return;
+                    if (await requestCanvas<boolean>('has-id', { id: anchor }).catch(function () { return false; })) {
+                        // 与画布现有元素 id 冲突时换下一个后缀。
+                        for (var k = 2; k < 100; k++) {
+                            var nextSuffix = '-' + k;
+                            var candidate = base.slice(0, 64 - nextSuffix.length) + nextSuffix;
+                            if (!nextTargets.used.has(candidate) && !(await requestCanvas<boolean>('has-id', { id: candidate }).catch(function () { return false; }))) { anchor = candidate; break; }
+                        }
+                    }
+                    if (wbAnchorIDOf(anchor) !== anchor) return;
+                }
+                if ((ctx.node.props as any).action === 'anchor' && (ctx.node.props as any).value === anchor && (target.props as any).anchorId === anchor) return;
+                self.snapshot();
+                var targetProps = target.props as any;
+                if (!targetProps.anchorId) targetProps.anchorId = anchor;
+                var nodeProps = ctx.node.props as any;
+                nodeProps.action = 'anchor'; nodeProps.value = anchor;
+                delete nodeProps.binding;
+                self.renderTree(); self.refreshCanvas(); self.renderUI(); self.syncInspector();
+            }).catch(function () { /* 画布未就绪：不生成锚点 */ });
+        });
+    }).catch(function () { /* 画布未就绪：不渲染标题链接 */ });
 }
 
 export function actionSpecs(node: ComponentNode, declarations: ActionDeclarations): ActionSpec[] {
@@ -141,8 +156,8 @@ export function renderActionTargets(ctx: InspectorContext, meta: Pick<EditorMeta
     if (ctx.self.tab !== 'content') return;
     var specs = actionSpecs(ctx.node, meta.componentActions);
     if (!specs.length || !meta.projectId) return;
-    var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
-    var lang = frame && frame.contentDocument && frame.contentDocument.documentElement.lang;
+    // sandbox 后父页不能读画布文档：面板语言取父页当前文档语言（预览文档由同一请求语言编译）。
+    var lang = (document.documentElement && document.documentElement.lang) || '';
     var group = document.createElement('details');
     group.className = 'wb-control-group'; group.open = true;
     var summary = document.createElement('summary');

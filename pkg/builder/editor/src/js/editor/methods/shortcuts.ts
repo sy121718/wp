@@ -6,6 +6,7 @@ import {
 import { requestTextPanelFocus } from './inspector.js';
 import { wbText } from '../i18n.js';
 import { installStageViewport } from '../geometry-viewport.js';
+import { installBridgeChannel, onCanvasMessage, postToCanvas, sendBridgeInit } from '../bridge-channel.js';
 import { unbindBoundProp } from './controls/base.js';
 import type { EditorInstance, EditorMethods } from '../instance.ts';
 
@@ -111,6 +112,7 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
 
             init() {
                 var self = this;
+                installBridgeChannel();
                 // 不再强制包裹「页面主体」容器：骨架由 settings 层稳定
                 //（structure/版心/主题），正文顶级 Section 平铺是一等形态，
                 // 容器按需添加；空文档/多根文档打开即干净（不再误标 dirty）。
@@ -130,18 +132,26 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                 // 宿主媒体能力（媒体库列表/选择器/缩略图解析）由应用提供；工具不内置端点。
                 if (this.loadMediaList) this.loadMediaList();
                 document.addEventListener('keydown', function (e) { self.onKeydown(e); });
-                // iframe 内点击经 postMessage 上报选中（editor=1 注入桥接脚本）。
-                window.addEventListener('message', function (ev) {
-                    // 画布是 iframe：contentWindow 只在 HTMLIFrameElement 上。
-                    var canvas = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
-                    if (ev.origin !== window.location.origin || !canvas || ev.source !== canvas.contentWindow || !ev.data || self.immersive) return;
-                    if (ev.data.type === 'wb-select' && ev.data.id) { self.select(ev.data.id, { scroll: false, additive: !!(ev.data.shiftKey || ev.data.ctrlKey || ev.data.metaKey) }); return; }
+                // 画布消息只经 bridge-channel 校验（event.source === 画布窗口、信封、令牌）。
+                onCanvasMessage(function (d) {
+                    if (d.type === 'wb-bridge-ready') {
+                        // 桥脚本已就绪：清 loading 并同步当前状态（首次加载与重载都走这里）。
+                        var bridgeFrame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
+                        if (bridgeFrame) delete bridgeFrame.dataset.canvasLoading;
+                        self.bindCanvasDrop();
+                        self.syncPreviewControls();
+                        self.markTreeSelection();
+                        self.syncCanvasState();
+                        return;
+                    }
+                    if (self.immersive) return;
+                    if (d.type === 'wb-select' && d.id) { self.select(String(d.id), { scroll: false, additive: !!(d.shiftKey || d.ctrlKey || d.metaKey) }); return; }
                     // 结构槽位（页眉 / 页脚）：桥接层把「点到了槽位区域」单独上报，
                     // 它没有对应的 AST 节点，走 select() 只会得到一次查不到的静默失败。
-                    if (ev.data.type === 'wb-slot-select') { self.selectSlotFrame(ev.data); return; }
-                    if (ev.data.type === 'wb-slot-edit') {
+                    if (d.type === 'wb-slot-select') { self.selectSlotFrame(d); return; }
+                    if (d.type === 'wb-slot-edit') {
                         var host = getHost() as { slotFacts?: (wb: unknown, slot: unknown) => { editURL?: string } | null };
-                        var facts = host.slotFacts ? host.slotFacts(self, ev.data) : null;
+                        var facts = host.slotFacts ? host.slotFacts(self, d) : null;
                         if (facts && facts.editURL) {
                             var targetURL = facts.editURL;
                             if (self.saveState === 'dirty' && window.WBUI && typeof window.WBUI.confirm === 'function') {
@@ -154,32 +164,62 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                         }
                         return;
                     }
-                    if (ev.data.type === 'wb-slot-configure') {
-                        (window as unknown as { __wbPendingSlotFocus?: string }).__wbPendingSlotFocus = String(ev.data.slot || '');
+                    if (d.type === 'wb-slot-configure') {
+                        (window as unknown as { __wbPendingSlotFocus?: string }).__wbPendingSlotFocus = String(d.slot || '');
                         (self as unknown as { showPanel(v: string): void }).showPanel('settings');
                         return;
                     }
-                    if (ev.data.type === 'wb-insert-here' && ev.data.id) {
+                    if (d.type === 'wb-insert-here' && d.id) {
                         // 画布「+ 插入组件」浮标：目标是容器则插入其内部，否则插到其后。
-                        var node = self.findNode(ev.data.id);
+                        var node = self.findNode(String(d.id));
                         self.pendingInsertTarget = {
-                            id: ev.data.id,
+                            id: String(d.id),
                             placement: node && self.isInsideTarget(node) ? 'inside' : 'after'
                         };
                         self.showLibrary();
                         return;
                     }
-                    if (ev.data.type === 'wb-canvas-drop' && ev.data.nodeID) {
+                    if (d.type === 'wb-canvas-drop' && d.nodeID) {
                         // 画布内元素拖动重排：桥接已算好落点，容器中带按内部插入。
-                        var t = ev.data.targetID ? self.findNode(ev.data.targetID) : null;
-                        var placement = ev.data.placement;
-                        if (t && self.isInsideTarget(t) && ev.data.inMiddle) placement = 'inside';
+                        var t = d.targetID ? self.findNode(String(d.targetID)) : null;
+                        var placement = String(d.placement || 'after') as 'before' | 'after' | 'inside';
+                        if (t && self.isInsideTarget(t) && d.inMiddle) placement = 'inside';
                         if (!t) return;
-                        self.moveNode(ev.data.nodeID, ev.data.targetID, placement);
+                        self.moveNode(String(d.nodeID), String(d.targetID || ''), placement);
+                        return;
+                    }
+                    if (d.type === 'wb-drop-component') {
+                        // 组件库 / 预设拖入画布（sandbox 后由桥脚本在 iframe 内算出落点）。
+                        var presetID = typeof d.presetID === 'string' ? d.presetID : '';
+                        if (presetID) {
+                            var preset = self.presetList().filter(function (x) { return self.presetIdentity(x) === presetID; })[0];
+                            if (preset) self.insertPreset(preset);
+                            return;
+                        }
+                        var itemType = typeof d.itemType === 'string' ? d.itemType : '';
+                        if (!itemType) return;
+                        var transfer = { getData: function (k: string) { return k === 'application/x-wb-block' ? String(d.blockID || '') : ''; } } as unknown as DataTransfer;
+                        var item = self.resolveDropItem(itemType, transfer);
+                        if (!item) return;
+                        var targetID = typeof d.targetID === 'string' ? d.targetID : '';
+                        if (targetID) {
+                            var targetNode = self.findNode(targetID);
+                            var isContainer = !!targetNode && self.isInsideTarget(targetNode);
+                            var dropPlacement: 'before' | 'after' | 'inside' = isContainer && d.inMiddle ? 'inside' : (d.placement === 'before' ? 'before' : 'after');
+                            self.insertComponent(item, targetID, dropPlacement);
+                        } else {
+                            self.insertComponent(item);
+                        }
+                        return;
+                    }
+                    if (d.type === 'wb-patch-miss' && d.id) {
+                        // 局部回写目标已不在画布文档中：整页刷新收敛。
+                        self.refreshCanvas();
+                        return;
                     }
                     // 正文只定位内容面板，禁止把富 HTML 压成画布纯文本。
-                    if (ev.data.type === 'wb-open-text-panel' && typeof ev.data.id === 'string') {
-                        var textNode = self.findNode(ev.data.id);
+                    if (d.type === 'wb-open-text-panel' && typeof d.id === 'string') {
+                        var textNode = self.findNode(d.id);
                         if (!textNode || textNode.type !== 'core.text' || textNode.locked || self.selectedSlot) return;
                         self.tab = 'content';
                         requestTextPanelFocus(self, textNode);
@@ -187,35 +227,41 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                         return;
                     }
                     // ===== 画布直改：双击编辑文本回写 =====
-                    if (ev.data.type === 'wb-edit-text' && ev.data.id) {
-                        var node = self.findNode(ev.data.id);
-                        if (!node || node.type === 'core.text' || typeof ev.data.text !== 'string') return;
+                    if (d.type === 'wb-edit-text' && d.id) {
+                        var textTarget = self.findNode(String(d.id));
+                        if (!textTarget || textTarget.type === 'core.text' || typeof d.text !== 'string') return;
                         // 文本字段映射：按组件类型回写对应文本 prop。
-                        var textField = self.textFieldOf(node.type);
+                        var textField = self.textFieldOf(textTarget.type);
                         if (textField) {
                             self.snapshot();
-                            node.props = node.props || {};
-                            node.props[textField] = ev.data.text.slice(0, 2000);
-                            unbindBoundProp(node, textField);
+                            textTarget.props = textTarget.props || {};
+                            textTarget.props[textField] = d.text.slice(0, 2000);
+                            unbindBoundProp(textTarget, textField);
                             self.saveState = 'dirty';
                             self.backupDoc();
                             self.invalidateInspector();
                             self.showEditPanel();
                             self.renderTree(); self.refreshCanvas(); self.renderUI();
                         }
+                        return;
                     }
                     // ===== 画布直改：表格字段回写（标题 / 表头 / 单元格） =====
                     // 字段路径由组件模板的 data-wb-field 给出，桥接层只负责手势，
                     // 落属性的判据（空表头/越界/长度上限）在 applyCanvasField 一处。
-                    if (ev.data.type === 'wb-edit-field' && ev.data.id && typeof ev.data.field === 'string') {
-                        if (typeof ev.data.value !== 'string') return;
-                        self.applyCanvasField(ev.data.id, ev.data.field, ev.data.value);
+                    if (d.type === 'wb-edit-field' && d.id && typeof d.field === 'string') {
+                        if (typeof d.value !== 'string') return;
+                        self.applyCanvasField(String(d.id), d.field, d.value);
                         return;
                     }
                     // ===== 画布直改：右键菜单/快捷条操作 =====
-                    if (ev.data.type === 'wb-ctx' && ev.data.id) {
-                        self.handleCanvasCtx(ev.data.id, ev.data.op, ev.data.value);
+                    if (d.type === 'wb-ctx' && d.id) {
+                        self.handleCanvasCtx(String(d.id), String(d.op || ''), String(d.value || ''));
+                        return;
                     }
+                    // 几何控制器在画布桥内运行，模型操作/提交/批量命令经消息回父页。
+                    if (d.type === 'wb-editor-op') { self.applyBridgeEditorOp(d); return; }
+                    if (d.type === 'wb-geometry-commit') { self.applyBridgeGeometryCommit(d); return; }
+                    if (d.type === 'wb-batch-op') { self.applyBridgeBatchOp(d); return; }
                 });
                 var search = document.querySelector<HTMLInputElement>('#wb-navigator .wb-search');
                 if (search) search.addEventListener('input', function () {
@@ -271,6 +317,14 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                         if (self.tab === 'motion') self.replayCanvasMotion();
                     });
                 });
+                // 标尺与网格步长控件在父页工具栏，几何控制器在画布桥内：经消息转发命令。
+                var rulerToggleBtn = document.getElementById('wb-ruler-toggle');
+                if (rulerToggleBtn) rulerToggleBtn.addEventListener('click', function () { postToCanvas('wb-geometry-command', { op: 'ruler-toggle' }); });
+                var rulerStepEl = document.getElementById('wb-ruler-step') as HTMLInputElement | null;
+                if (rulerStepEl) {
+                    const stepInput = rulerStepEl;
+                    stepInput.addEventListener('change', function () { postToCanvas('wb-geometry-command', { op: 'ruler-step', value: stepInput.value }); });
+                }
                 var back = document.getElementById('wb-back-library');
                 if (back) back.addEventListener('click', function () { self.showLibrary(); });
                 var libSearch = document.getElementById('wb-library-search') as HTMLInputElement | null;
@@ -314,10 +368,11 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                         }
                     });
                 });
-                // 画布加载后重新绑定拖放，并同步大纲树高亮。
+                // 画布加载后下发新令牌并同步状态（sandbox 后不读取 contentDocument）。
                 var frame = document.getElementById('wb-canvas');
                 if (frame instanceof HTMLIFrameElement) {
                     const loaded = () => {
+                        sendBridgeInit();
                         delete (frame as HTMLIFrameElement).dataset.canvasLoading;
                         self.bindCanvasDrop();
                         self.syncPreviewControls();
@@ -325,8 +380,8 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                         self.syncCanvasState();
                     };
                     frame.addEventListener('load', loaded);
-                    if (frame.contentDocument?.readyState === 'complete') loaded();
                 }
+                sendBridgeInit();
                 this.syncCanvasState();
             },
             toggleImmersive() { this.setPreviewMode(!this.immersive); }

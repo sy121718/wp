@@ -202,7 +202,7 @@ export interface EditorInstance {
     select(id: string, options?: SelectOptions): void;
     selectMany(ids: string[], primaryId?: string): void;
     exitMultiSelection(): boolean;
-    selectSlotFrame(frame: Element): void;
+    selectSlotFrame(frame: unknown): void;
 
     // ---------------- 结构树（methods/tree） ----------------
     renderTreeHtmx(rootUl: Element): void;
@@ -236,6 +236,9 @@ export interface EditorInstance {
     toggleNavigator(): void;
     setPreviewMode(mode: string): void;
     syncCanvasState(): void;
+    applyBridgeEditorOp(msg: Record<string, unknown>): void;
+    applyBridgeGeometryCommit(msg: Record<string, unknown>): void;
+    applyBridgeBatchOp(msg: Record<string, unknown>): void;
 
     // ---------------- 快捷键 ----------------
     onKeydown(e: KeyboardEvent): void;

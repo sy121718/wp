@@ -1,5 +1,6 @@
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 import { wbText } from '../i18n.js';
+import { postToCanvas } from '../bridge-channel.js';
 // 工作区交互只控制面板与画布状态，文档仍由既有节点方法维护。
 import type { EditorInstance } from '../instance.ts';
 import type { ComponentNode } from '../contracts.ts';
@@ -11,6 +12,10 @@ interface CanvasNodeState {
     type: string;
     hidden: boolean;
     locked: boolean;
+    anchorId?: string;
+    text?: string;
+    bindingField?: string;
+    bindingFallback?: string;
 }
 
 /**
@@ -103,20 +108,40 @@ export const workspaceMethods = {
         this.syncCanvasState();
     },
     syncCanvasState() {
-        // 画布是 iframe：contentWindow 只在 HTMLIFrameElement 上。
-        var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
-        if (!frame || !frame.contentWindow) return;
+        // 画布是 sandbox 不透明源 iframe：父页不能读它的文档，状态统一走消息。
         var nodes: CanvasNodeState[] = [];
         // 顶层调用 collect(this.doc.root) 不传 hidden/locked，缺省按假值处理。
         function collect(list: ComponentNode[] | null | undefined, hidden?: boolean, locked?: boolean) {
             (list || []).forEach(function (node) {
                 var hide = hidden || !!node.hidden;
                 var lock = locked || !!node.locked;
-                nodes.push({ id: node.id, name: node.name || node.type.replace('core.', ''), type: node.type, hidden: hide, locked: lock });
+                var entry: CanvasNodeState = { id: node.id, name: node.name || node.type.replace('core.', ''), type: node.type, hidden: hide, locked: lock };
+                if (node.type === 'core.heading') {
+                    var p = (node.props || {}) as Record<string, any>;
+                    if (p.anchorId) entry.anchorId = String(p.anchorId);
+                    if (p.text != null) entry.text = String(p.text);
+                    if (p.binding && p.binding.field) {
+                        entry.bindingField = String(p.binding.field);
+                        if (p.binding.fallback != null) entry.bindingFallback = String(p.binding.fallback);
+                    }
+                }
+                nodes.push(entry);
                 collect(node.children, hide, lock);
             });
         }
         collect(this.doc.root);
-        frame.contentWindow.postMessage({ type: 'wb-editor-state', nodes: nodes, selectedId: this.selectedId, preview: this.immersive }, window.location.origin);
+        var box = this as unknown as { _bridgeDocRev?: number };
+        box._bridgeDocRev = (box._bridgeDocRev || 0) + 1;
+        postToCanvas('wb-editor-state', {
+            nodes: nodes,
+            selectedId: this.selectedId,
+            selectedIds: this.selectedIds || [],
+            preview: this.immersive,
+            immersive: this.immersive,
+            busy: !!this.busy,
+            device: this.device,
+            doc: this.doc,
+            docRev: box._bridgeDocRev
+        });
     }
 } as Pick<EditorInstance, never> & WorkspaceOverrides & ThisType<WorkspaceThis>;

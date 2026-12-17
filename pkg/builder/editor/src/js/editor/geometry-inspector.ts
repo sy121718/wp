@@ -17,6 +17,8 @@ import type { ComponentNode, EditorDocument } from "./contracts.ts";
 import { presentGeometry } from "./geometry-canvas.js";
 import { effective, override, round } from "./geometry.js";
 import { wbText, wbFormat } from "./i18n.js";
+import { canvasFrameElement } from "./canvas-frame.js";
+import { requestCanvas } from "./bridge-channel.js";
 const fits = new WeakMap<object, Set<Promise<void>>>();
 const validationOwners = new WeakMap<HTMLIFrameElement, object>();
 function assign(node: ComponentNode, path: string, value: unknown): void {
@@ -67,6 +69,8 @@ async function measure(
   };
   stage("load");
   const frame = document.createElement("iframe");
+  // 离屏测量 iframe：只保留同源读取文档的能力，不授予脚本执行（srcdoc 已剥离 script）。
+  frame.setAttribute("sandbox", "allow-same-origin");
   frame.setAttribute("aria-hidden", "true");
   frame.style.cssText =
     "position:fixed;left:-100000px;top:0;visibility:hidden;pointer-events:none;border:0;width:" +
@@ -174,6 +178,8 @@ function hooks(self: EditorInstance, present: () => void) {
   };
 }
 export function initializeGeometry(self: EditorInstance): void {
+  // 画布桥内不建几何日志：提交经 __wbRemoteCommit 回父页，由父页的日志/校验/落地执行。
+  if (typeof (self as unknown as { __wbRemoteCommit?: unknown }).__wbRemoteCommit === "function") return;
   initializeGeometryJournal(
     self,
     hooks(self, () => self.flushCanvas()),
@@ -185,6 +191,11 @@ export function submitGeometryCommit(
   expected: EditorDocument,
   frame: HTMLIFrameElement,
 ): boolean {
+  const remoteCommit = (self as unknown as { __wbRemoteCommit?: (kind: string, payload: Record<string, unknown>) => void }).__wbRemoteCommit;
+  if (typeof remoteCommit === "function") {
+    remoteCommit("commit-geometry", { commit: commit });
+    return true;
+  }
   if (self.doc !== expected || self.device !== commit.device) return false;
   return submitGeometry(
     self,
@@ -198,6 +209,11 @@ export function commitGeometryEdit(
   changes: Record<string, unknown>,
   prepare?: (node: ComponentNode, proxy: EditorInstance) => void,
 ): Promise<void> {
+  const remoteCommit = (self as unknown as { __wbRemoteCommit?: (kind: string, payload: Record<string, unknown>) => void }).__wbRemoteCommit;
+  if (typeof remoteCommit === "function") {
+    remoteCommit("commit-edit", { id: node.id, changes: changes });
+    return Promise.resolve();
+  }
   const current = self.findNode(node.id);
   if (!current) return Promise.resolve();
   const metadata = Object.keys(changes).every((p) =>
@@ -221,7 +237,7 @@ export function commitGeometryEdit(
   }) as EditorInstance;
   prepare?.(target, proxy);
   const apply = difference(before, next),
-    frame = document.getElementById("wb-canvas") as HTMLIFrameElement | null;
+    frame = canvasFrameElement();
   submitGeometry(
     self,
     apply,
@@ -276,7 +292,7 @@ async function fitContent(self: EditorInstance, id: string): Promise<void> {
     fingerprint = JSON.stringify(self.doc),
     epoch = invalidateGeometry(self);
   const node = self.findNode(id),
-    frame = document.getElementById("wb-canvas") as HTMLIFrameElement | null;
+    frame = canvasFrameElement();
   const doc = frame?.contentDocument,
     el = doc?.querySelector<HTMLElement>(".sky-c-" + id);
   if (!node || !el || !frame || !doc) return;
@@ -395,12 +411,16 @@ export async function validateGeometryCandidate(
   self: EditorInstance,
   next: EditorDocument,
 ): Promise<void | { doc: EditorDocument; notice: string }> {
-  const frame = document.getElementById(
-    "wb-canvas",
-  ) as HTMLIFrameElement | null;
+  const frame = canvasFrameElement();
   const desktop = Math.max(1025, frame?.clientWidth || 1280),
     height = frame?.clientHeight || 700;
-  const actual = frame?.contentDocument?.documentElement.clientWidth || desktop;
+  let actual = desktop;
+  try {
+    const measuredWidth = await requestCanvas<number>("viewport-width", {}, 800);
+    if (typeof measuredWidth === "number" && measuredWidth > 0) actual = measuredWidth;
+  } catch (_) {
+    actual = frame?.clientWidth || desktop;
+  }
   const widthOf = (device: string) =>
     device === "mobile" ? 375 : device === "tablet" ? 768 : desktop;
   const widths = [

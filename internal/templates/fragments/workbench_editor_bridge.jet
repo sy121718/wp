@@ -1,1 +1,5 @@
-<script>{{. | unsafe}}</script>
+{* workbench_editor_bridge.jet — 画布桥脚本注入片段（预览文档末尾）。
+   桥脚本是 /static 下的同源外链脚本；文案经非执行的 JSON 数据块传入，
+   不依赖内联脚本执行，也不受 sandbox 不透明源的 origin 匹配影响。 *}
+<script type="application/json" id="wb-bridge-i18n">{{ .I18nJSON | unsafe }}</script>
+<script src="{{ safeURL(.ScriptURL) }}"></script>

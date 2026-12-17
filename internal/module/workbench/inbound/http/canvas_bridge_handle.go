@@ -1,7 +1,6 @@
 package workbenchhttp
 
 import (
-	_ "embed"
 	"net/http"
 	"strconv"
 	"strings"
@@ -159,17 +158,30 @@ func canvasBridgeTr(c *web.Ctx) func(key, fallback string) string {
 	}
 }
 
-//go:embed scripts/assets/editor_bridge.js
-var editorBridgeJSSource string
+// editorBridgePage 是桥片段模板的数据：外链脚本 URL 与运行期文案 JSON。
+//
+// 桥脚本运行在 sandbox 不透明源的画布 iframe 里，只注入一份静态脚本链接与
+// 非执行的 JSON 数据块；脚本文案不再经服务端字符串替换写进内联脚本。
+type editorBridgePage struct {
+	ScriptURL string
+	I18nJSON  string
+}
 
-func editorBridgeScriptFor(tr func(key, fallback string) string) string {
-	pairs := make([]string, 0, len(editorBridgeTexts)*2)
+func editorBridgeData(tr func(key, fallback string) string) editorBridgePage {
+	texts := make(map[string]string, len(editorBridgeTexts))
 	for _, it := range editorBridgeTexts {
-		pairs = append(pairs, "{{"+it.Name+"}}", jsSingleQuoted(tr(it.Key, it.Fallback)))
+		texts[it.Name] = tr(it.Key, it.Fallback)
 	}
-	body := strings.NewReplacer(pairs...).Replace(editorBridgeJSSource)
-
-	return body
+	raw, err := json.Marshal(texts)
+	if err != nil {
+		raw = []byte("{}")
+	}
+	// JSON 数据块嵌在 <script type="application/json"> 里：转义 < > & 防止提前闭合标签。
+	safe := strings.NewReplacer("<", `\u003c`, ">", `\u003e`, "&", `\u0026`).Replace(string(raw))
+	return editorBridgePage{
+		ScriptURL: "/static/js/workbench/editor_bridge.js?v=" + templates.StaticJSVersion(),
+		I18nJSON:  safe,
+	}
 }
 
 var editorBridgeTexts = []struct{ Name, Key, Fallback string }{
@@ -199,7 +211,7 @@ func renderEditorBridge(html string, tr func(key, fallback string) string) (stri
 	if idx < 0 {
 		return html, nil
 	}
-	script, err := templates.RenderFragment("workbench_editor_bridge", editorBridgeScriptFor(tr))
+	script, err := templates.RenderFragment("workbench_editor_bridge", editorBridgeData(tr))
 	if err != nil {
 		return "", err
 	}

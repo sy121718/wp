@@ -14,6 +14,8 @@ import {
   initializeGeometry,
 } from "./geometry-inspector.js";
 import { wbText, wbFormat } from "./i18n.js";
+import { canvasFrameElement } from "./canvas-frame.js";
+import { postToCanvas } from "./bridge-channel.js";
 import type { EditorInstance, Device } from "./instance.ts";
 import type { EditorDocument, ComponentNode } from "./contracts.ts";
 import {
@@ -112,16 +114,21 @@ function frameStyle(view: Window, el: Element): CSSStyleDeclaration {
   }
 }
 function currentController(self: object): Controller | undefined {
-  const frame = document.getElementById("wb-canvas") as
+  const frame = canvasFrameElement() as
     (HTMLIFrameElement & { __wbGeometryController?: Controller }) | null;
   return frame?.__wbGeometryController || controllers.get(self);
 }
 export function cancelGeometry(self: object): void {
   invalidateGeometry(self);
-  currentController(self)?.cancel();
+  const ctrl = currentController(self);
+  if (ctrl) { ctrl.cancel(); return; }
+  // 父页没有安装控制器（控制器在沙箱画布桥内）：经消息通知桥侧取消当前手势。
+  if (typeof document !== "undefined" && document.getElementById("wb-canvas")) postToCanvas("wb-geometry-cancel");
 }
 export function refreshGeometry(self: object): void {
-  currentController(self)?.refresh();
+  const ctrl = currentController(self);
+  if (ctrl) { ctrl.refresh(); return; }
+  if (typeof document !== "undefined" && document.getElementById("wb-canvas")) postToCanvas("wb-geometry-refresh");
 }
 function editable(self: EditorInstance, node: ComponentNode): boolean {
   let n: ComponentNode | null = node;
@@ -372,6 +379,15 @@ export function installGeometry(
       } else if (detail.op === "geometry-ratio") {
         ratio = !ratio;
         ratioButton.setAttribute("aria-pressed", String(ratio));
+      } else if (detail.op === "ruler-toggle") {
+        rulerHost.rulerVisible = rulerHost.rulerVisible === false;
+        try { localStorage.setItem("go_wp:ruler-visible", String(rulerHost.rulerVisible)); } catch (_) { /* 隐私模式忽略 */ }
+        syncRulers();
+      } else if (detail.op === "ruler-step") {
+        var step = Math.max(1, Math.min(200, Math.round(Number((detail as { value?: unknown }).value) || 10)));
+        gridStep = step;
+        try { localStorage.setItem("go_wp:ruler-step", String(step)); } catch (_) { /* 隐私模式忽略 */ }
+        renderRulers();
       } else if (detail.op === "reset-geometry") {
         const node = self.findNode(detail.id || self.selectedId);
         if (!node || !editable(self, node)) return;

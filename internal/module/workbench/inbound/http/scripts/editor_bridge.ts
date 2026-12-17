@@ -8,13 +8,23 @@
  * 反引号常量，没有语法高亮、没有 lint、没有任何行为测试（只有 4 处 strings.Contains
  * 守着几个字符串）。挪出来之后它可以被 node 解析检查、可以写独立测试。
  *
- * 与 Go 侧的契约（两处都必须成立）：
- *   1. 脚本体里用 {{name}} 作为译文的占位符，由 editorBridgeScriptFor 替换；
- *      词条登记在 workbench_page.go 的 editorBridgeTexts。新增占位符忘记登记 →
- *      注入时原样留在产物里（{{...}} 会被浏览器当普通文本，脚本语法仍合法但文案错）。
- *   2. 译文按**单引号 JS 字面量**转义（jsSingleQuoted）—— 词条是运营可改的数据，
- *      一个撇号就能打断整个脚本，而断掉的后果是画布上「点了没反应」。
+ * 运行环境：预览文档 iframe 带 sandbox="allow-scripts"（不透明源），父页无法直接
+ * 访问本脚本所在文档。与父窗口的全部交互走 postMessage，契约见
+ * docs/editor-preview-isolation.md：信封 {wb, v, token, type}，两端口令
+ * targetOrigin="*"，身份只按 event.source 判定。
+ *
+ * 文案由服务端写入 <script type="application/json" id="wb-bridge-i18n">，
+ * 本脚本只读这份 JSON；缺项时用调用处的中文兜底。
  */
+
+import {
+  configureBridgeGeometry,
+  installBridgeGeometry,
+  cancelBridgeGeometry,
+  refreshBridgeGeometry,
+  applyBridgeGeometryPreview,
+} from "../../../../../../pkg/builder/editor/src/js/editor/bridge-geometry.js";
+import type { EditorDocument } from "../../../../../../pkg/builder/editor/src/js/editor/contracts";
 
 /** 画布节点事实：由父窗口在每次文档变更后推下来。 */
 interface BridgeNode {
@@ -23,6 +33,10 @@ interface BridgeNode {
     locked: boolean;
     hidden: boolean;
     type: string;
+    anchorId?: string;
+    text?: string;
+    bindingField?: string;
+    bindingFallback?: string;
 }
 
 /** 桥接内维护的画布状态：节点清单与是否处于预览模式（预览模式下一律不拦截交互）。 */
@@ -59,6 +73,51 @@ function eventElement(target: EventTarget | null): Element | null {
 
 (function(){
 
+  var WB_BRIDGE_W = 'editor-bridge', WB_BRIDGE_V = 1, bridgeToken = '';
+  var bridgeOutbox: Array<{ type: string; payload?: Record<string, unknown> }> = [];
+  var WB_BRIDGE_TEXT: Record<string, string> = {};
+  try {
+    var i18nEl = document.getElementById('wb-bridge-i18n');
+    if (i18nEl && i18nEl.textContent) WB_BRIDGE_TEXT = JSON.parse(i18nEl.textContent) as Record<string, string>;
+  } catch (_) { WB_BRIDGE_TEXT = {}; }
+  function bridgeText(key: string, fallback: string): string {
+    var v = WB_BRIDGE_TEXT[key];
+    return typeof v === 'string' && v ? v : fallback;
+  }
+  function bridgeEnvelope(type: string, payload?: Record<string, unknown>): Record<string, unknown> {
+    var msg: Record<string, unknown> = { wb: WB_BRIDGE_W, v: WB_BRIDGE_V, type: type };
+    if (bridgeToken) msg.token = bridgeToken;
+    if (payload) Object.keys(payload).forEach(function (k) { msg[k] = payload[k]; });
+    return msg;
+  }
+  function postRaw(type: string, payload?: Record<string, unknown>): void {
+    parent.postMessage(bridgeEnvelope(type, payload), '*');
+  }
+  function send(type: string, payload?: Record<string, unknown>): void {
+    if (!bridgeToken) { bridgeOutbox.push({ type: type, payload: payload }); return; }
+    postRaw(type, payload);
+  }
+  configureBridgeGeometry(function (op: string, payload?: Record<string, unknown>) {
+    send('wb-editor-op', Object.assign({ op: op }, payload || {}));
+  });
+  function bridgeMessage(ev: MessageEvent): Record<string, unknown> | null {
+    if (ev.source !== parent) return null;
+    var d = ev.data as Record<string, unknown> | null;
+    if (!d || d.wb !== WB_BRIDGE_W || d.v !== WB_BRIDGE_V || typeof d.type !== 'string') return null;
+    if (d.type === 'wb-bridge-init') {
+      var tok = typeof d.token === 'string' ? d.token : '';
+      if (!tok) return null;
+      if (bridgeToken !== tok) {
+        bridgeToken = tok;
+        postRaw('wb-bridge-ready', { token: tok });
+        while (bridgeOutbox.length) { var item = bridgeOutbox.shift()!; postRaw(item.type, item.payload); }
+      }
+      return null;
+    }
+    if (d.type === 'wb-bridge-ready' || d.type === 'wb-bridge-hello') return null;
+    if (!bridgeToken || d.token !== bridgeToken) return null;
+    return d;
+  }
 
   // 编译器把节点 ID 编入 sky-c-* CSS 类；编辑器桥接层将其还原为选择标记。
   //
@@ -167,7 +226,7 @@ function eventElement(target: EventTarget | null): Element | null {
     var inMiddle = offset > rect.height * .3 && offset < rect.height * .7;
     var placement = inMiddle ? 'inside' : (offset < rect.height / 2 ? 'before' : 'after');
     // 容器判定由父窗口按 AST 进行；桥接按「有子元素且中带」粗略显示内部虚线。
-    target.classList.add(placement === 'inside' ? 'wb-drop-inside' : (placement === 'before' ? 'wb-drop-before' : 'wb-drop-after'));
+    target.classList.add('wb-drop-' + placement);
     dropCtx = { targetID: target.getAttribute('data-sky-id'), placement: placement, inMiddle: inMiddle, hasChildren: target.children.length > 0 };
   });
   document.addEventListener('dragleave', function(ev: DragEvent){
@@ -178,23 +237,32 @@ function eventElement(target: EventTarget | null): Element | null {
     ev.preventDefault();
     clearDropMarks();
     if (!ev.dataTransfer) return;
+    var ctx: DropContext = dropCtx || { targetID: null, placement: '', inMiddle: false, hasChildren: false };
+    dropCtx = null;
     var componentType = ev.dataTransfer.getData('application/x-wb-component');
-    if (componentType) {
-      // 组件库拖入：DataTransfer 归父窗口所有，交父窗口 bindCanvasDrop 处理。
+    var presetID = ev.dataTransfer.getData('application/x-wb-preset');
+    if (componentType || presetID) {
+      // 组件库 / 预设拖入：落点已在本桥接的 dragover 里算好，交父窗口执行 AST 插入。
+      send('wb-drop-component', {
+        itemType: componentType,
+        presetID: presetID,
+        blockID: ev.dataTransfer.getData('application/x-wb-block') || '',
+        targetID: ctx.targetID || '',
+        placement: ctx.placement || 'after',
+        inMiddle: !!ctx.inMiddle,
+        hasChildren: !!ctx.hasChildren
+      });
       return;
     }
     var nodeID = ev.dataTransfer.getData('application/x-wb-node');
     if (!nodeID) return;
-    var ctx: DropContext = dropCtx || { targetID: null, placement: '', inMiddle: false, hasChildren: false };
-    dropCtx = null;
-    parent.postMessage({
-      type: 'wb-canvas-drop',
+    send('wb-canvas-drop', {
       nodeID: nodeID,
       targetID: ctx.targetID || '',
       placement: ctx.placement || 'after',
       inMiddle: !!ctx.inMiddle,
       hasChildren: !!ctx.hasChildren
-    }, location.origin);
+    });
   });
 
   // 画布编辑器状态的视觉契约：组件 border 贴着盒模型边缘、由作者的颜色与粗细决定；
@@ -285,12 +353,12 @@ function eventElement(target: EventTarget | null): Element | null {
   slotEditBtn.addEventListener('click', function (ev: MouseEvent) {
     ev.preventDefault(); ev.stopPropagation();
     if (!activeBarSlot) return;
-    parent.postMessage(slotPayloadOf('wb-slot-edit', activeBarSlot), location.origin);
+    send('wb-slot-edit', slotPayloadOf('wb-slot-edit', activeBarSlot));
   });
   slotCfgBtn.addEventListener('click', function (ev: MouseEvent) {
     ev.preventDefault(); ev.stopPropagation();
     if (!activeBarSlot) return;
-    parent.postMessage(slotPayloadOf('wb-slot-configure', activeBarSlot), location.origin);
+    send('wb-slot-configure', slotPayloadOf('wb-slot-configure', activeBarSlot));
   });
 
   // 悬停只描最内层节点：见上面 .wb-hover 的说明。
@@ -370,27 +438,26 @@ function eventElement(target: EventTarget | null): Element | null {
     // 仍然上报选中，作者点箭头时面板照常切到该轮播。
     if (clickEl && clickEl.closest(CANVAS_INTERACTIVE)) {
       var owner = clickEl.closest('[data-sky-id]');
-      if (owner) parent.postMessage({ type: 'wb-select', id: owner.getAttribute('data-sky-id'), shiftKey: ev.shiftKey, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey }, location.origin);
+      if (owner) send('wb-select', { id: owner.getAttribute('data-sky-id'), shiftKey: ev.shiftKey, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey });
       return;
     }
     var slotEl = clickEl ? clickEl.closest('[data-sky-slot]') : null;
     if (slotEl) {
       ev.preventDefault(); ev.stopPropagation();
-      parent.postMessage({
-        type: 'wb-slot-select',
+      send('wb-slot-select', {
         slot: slotEl.getAttribute('data-sky-slot') || '',
         ref: slotEl.getAttribute('data-sky-slot-ref') || slotEl.getAttribute('data-sky-ref') || '',
         refKind: slotEl.getAttribute('data-sky-slot-ref-kind') || '',
         degrade: slotEl.getAttribute('data-sky-degrade') || '',
         id: slotEl.getAttribute('data-sky-id') || ''
-      }, location.origin);
+      });
       return;
     }
     var target = clickEl ? clickEl.closest('[data-sky-id]') : null;
     if(!target) return;
     ev.preventDefault(); ev.stopPropagation();
     if (target.closest('[data-wb-locked="true"]')) return;
-    parent.postMessage({type:'wb-select', id: target.getAttribute('data-sky-id'), shiftKey: ev.shiftKey, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey}, location.origin);
+    send('wb-select', { id: target.getAttribute('data-sky-id'), shiftKey: ev.shiftKey, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey });
   }, true);
 
   // 画布是编辑现场：表单控件现在能获得焦点与点击，但提交必须拦下 ——
@@ -406,13 +473,13 @@ function eventElement(target: EventTarget | null): Element | null {
   var insertBtn = document.createElement('button');
   insertBtn.type = 'button';
   insertBtn.className = 'wb-bridge-insert';
-  insertBtn.textContent = '+ {{bridge.insert}}';
+  insertBtn.textContent = '+ ' + bridgeText('bridge.insert', '插入组件');
   insertBtn.style.display = 'none';
   document.body.appendChild(insertBtn);
   insertBtn.addEventListener('click', function(ev: MouseEvent){
     ev.preventDefault(); ev.stopPropagation();
     var id = insertBtn.getAttribute('data-target-id') || '';
-    if (id) parent.postMessage({type:'wb-insert-here', id: id}, location.origin);
+    if (id) send('wb-insert-here', { id: id });
   });
 
   // 轮播类容器的「+ 插入组件」目标：取当前可见那一屏里的节点，而不是整个容器。
@@ -437,23 +504,24 @@ function eventElement(target: EventTarget | null): Element | null {
   }
 
   window.addEventListener('message', function(ev: MessageEvent){
-    if (ev.origin !== location.origin || ev.source !== parent || !ev.data) return;
-    if(ev.data.type==='wb-editor-refresh'){applyEditorState();return;}
-    if (ev.data.type === 'wb-mark-selected' && !editorState.preview) {
+    var d = bridgeMessage(ev);
+    if (!d) return;
+    if(d.type==='wb-editor-refresh'){applyEditorState();return;}
+    if (d.type === 'wb-mark-selected' && !editorState.preview) {
       document.querySelectorAll('[data-sky-id].wb-selected').forEach(function (old) {
         old.classList.remove('wb-selected');
       });
-      var markedIds: string[] = Array.isArray(ev.data.selectedIds)
-        ? ev.data.selectedIds.slice()
-        : (ev.data.id ? [ev.data.id] : []);
-      if (ev.data.id && markedIds.indexOf(ev.data.id) < 0) markedIds.push(ev.data.id);
-      editorState.selectedId = ev.data.id || '';
+      var markedIds: string[] = Array.isArray(d.selectedIds)
+        ? (d.selectedIds as string[]).slice()
+        : (d.id ? [String(d.id)] : []);
+      if (d.id && markedIds.indexOf(String(d.id)) < 0) markedIds.push(String(d.id));
+      editorState.selectedId = String(d.id || '');
       editorState.selectedIds = markedIds;
       markedIds.forEach(function (markedId: string) {
         var marked = document.querySelector('[data-sky-id="' + markedId + '"]');
         if (marked) marked.classList.add('wb-selected');
       });
-      var el = ev.data.id ? document.querySelector('[data-sky-id="' + ev.data.id + '"]') : null;
+      var el = d.id ? document.querySelector('[data-sky-id="' + String(d.id) + '"]') : null;
       if (el) {
         setHover(null);
         // 字体 / 图片可能在这一两帧内才落位：补一次同步，别让角标停在旧位置。
@@ -464,7 +532,7 @@ function eventElement(target: EventTarget | null): Element | null {
         } else {
           insertBtn.style.display = 'block';
           var slideOwner = visibleSlideOwner(el);
-          insertBtn.setAttribute('data-target-id', slideOwner ? (slideOwner.getAttribute('data-sky-id') || ev.data.id) : ev.data.id);
+          insertBtn.setAttribute('data-target-id', String(slideOwner ? (slideOwner.getAttribute('data-sky-id') || d.id) : d.id));
           insertBtn.style.top = (rect.bottom + window.scrollY + 4) + 'px';
           insertBtn.style.left = (rect.left + rect.width / 2 + window.scrollX) + 'px';
         }
@@ -473,7 +541,7 @@ function eventElement(target: EventTarget | null): Element | null {
       }
     }
     // 父窗口切换「动效」页签时请求重播：见 replayAnimations 的说明。
-    if (ev.data.type === 'wb-replay-anim' && !editorState.preview) {
+    if (d.type === 'wb-replay-anim' && !editorState.preview) {
       var replayTarget = document.querySelector('[data-sky-id].wb-selected');
       if (replayTarget) replayAnimations(replayTarget as HTMLElement);
     }
@@ -518,12 +586,7 @@ function eventElement(target: EventTarget | null): Element | null {
       target.setAttribute('draggable', 'true');
       var next = normalizeFieldText(target.textContent);
       if (save && next !== originalText) {
-        parent.postMessage({
-          type: 'wb-edit-field',
-          id: ownerId,
-          field: field,
-          value: next
-        }, location.origin);
+        send('wb-edit-field', { id: ownerId, field: field, value: next });
       } else {
         target.innerHTML = originalHTML;
         if (originalRange && selection) { try { selection.removeAllRanges(); selection.addRange(originalRange); } catch (_) {} }
@@ -559,7 +622,7 @@ function eventElement(target: EventTarget | null): Element | null {
     var dblSlot = dblEl.closest('[data-sky-slot]');
     if (dblSlot) {
       ev.preventDefault(); ev.stopPropagation();
-      parent.postMessage(slotPayloadOf('wb-slot-edit', dblSlot), location.origin);
+      send('wb-slot-edit', slotPayloadOf('wb-slot-edit', dblSlot));
       return;
     }
     var found = dblEl.closest('[data-sky-id]') as HTMLElement | null;
@@ -567,7 +630,7 @@ function eventElement(target: EventTarget | null): Element | null {
     var nodeFact = editorState.nodes.find(function (node) { return node.id === found!.dataset.skyId; });
     if (nodeFact && nodeFact.type === 'core.text' && !nodeFact.locked) {
       ev.preventDefault(); ev.stopPropagation();
-      window.parent.postMessage({type: 'wb-open-text-panel', id: nodeFact.id}, window.location.origin);
+      send('wb-open-text-panel', { id: nodeFact.id });
       return;
     }
     // 表格里的标题/表头/单元格带 data-wb-field：它们不是「一段 text prop」，
@@ -611,11 +674,7 @@ function eventElement(target: EventTarget | null): Element | null {
       target.removeEventListener('keydown', onKey);
       target.setAttribute('draggable', 'true');
       if (save && target.textContent !== originalText) {
-        parent.postMessage({
-          type: 'wb-edit-text',
-          id: found!.getAttribute('data-sky-id'),
-          text: target.textContent
-        }, location.origin);
+        send('wb-edit-text', { id: found!.getAttribute('data-sky-id'), text: target.textContent });
       } else {
         target.innerHTML = originalHTML;
         if (originalRange && selection) { try { selection.removeAllRanges(); selection.addRange(originalRange); } catch (_) {} }
@@ -644,21 +703,20 @@ function eventElement(target: EventTarget | null): Element | null {
     if (slotHit) {
       // 槽位没有「复制 / 删除 / 上下移」这类本页操作：它只有「去改那个块」。
       ev.preventDefault(); ev.stopPropagation();
-      parent.postMessage({
-        type: 'wb-slot-select',
+      send('wb-slot-select', {
         slot: slotHit.getAttribute('data-sky-slot') || '',
         ref: slotHit.getAttribute('data-sky-slot-ref') || slotHit.getAttribute('data-sky-ref') || '',
         refKind: slotHit.getAttribute('data-sky-slot-ref-kind') || '',
         degrade: slotHit.getAttribute('data-sky-degrade') || '',
         id: slotHit.getAttribute('data-sky-id') || ''
-      }, location.origin);
+      });
       return;
     }
     var target = ctxEl.closest('[data-sky-id]');
     if(!target) return; // 画布空白处不拦截（浏览器原生菜单）。
     ev.preventDefault(); ev.stopPropagation();
     var id = target.getAttribute('data-sky-id');
-    parent.postMessage({type:'wb-select', id: id}, location.origin);
+    send('wb-select', { id: id });
     ctxMenu = document.createElement('div');
     ctxMenu.className = 'wb-ctx-menu';
     function item(icon: string, label: string, action: () => void){
@@ -674,7 +732,7 @@ function eventElement(target: EventTarget | null): Element | null {
       ctxMenu!.appendChild(b);
     }
     function separator(){ var s = document.createElement('div'); s.className='wb-ctx-sep'; ctxMenu!.appendChild(s); }
-    function send(msg: Record<string, unknown>){ parent.postMessage(msg, location.origin); }
+    function sendCtx(msg: Record<string, unknown>){ send(typeof msg.type === 'string' ? msg.type : 'wb-ctx', msg); }
     function submenu(
       icon: string,
       label: string,
@@ -709,49 +767,49 @@ function eventElement(target: EventTarget | null): Element | null {
       });
       wrap.appendChild(b); wrap.appendChild(sub); ctxMenu!.appendChild(wrap);
     }
-    item('pencil', '{{bridge.editText}}', function(){ // 触发双击编辑（表格落在字段标记上）。
+    item('pencil', bridgeText('bridge.editText', '编辑文本'), function(){ // 触发双击编辑（表格落在字段标记上）。
       enterTextEdit(id || '');
     });
     item('maximize', '适应内容大小', function(){document.dispatchEvent(new CustomEvent('wb-fit-content',{detail:{id:id}}));});
-    item('expand', '适应全宽', function(){ send({type:'wb-ctx', id:id, op:'fit-full-width'}); });
-    item('palette', '样式', function(){ send({type:'wb-ctx', id:id, op:'style'}); });
-    item('move', '切换自由 / 排序模式', function(){ send({type:'wb-ctx', id:id, op:'geometry-mode'}); });
-    item('arrow-up', '按视觉整理顺序', function(){ send({type:'wb-ctx', id:id, op:'sort-visual'}); });
-    item('box', '包裹为容器', function(){ send({type:'wb-ctx', id:id, op:'wrap-container'}); });
+    item('expand', '适应全宽', function(){ sendCtx({type:'wb-ctx', id:id, op:'fit-full-width'}); });
+    item('palette', '样式', function(){ sendCtx({type:'wb-ctx', id:id, op:'style'}); });
+    item('move', '切换自由 / 排序模式', function(){ sendCtx({type:'wb-ctx', id:id, op:'geometry-mode'}); });
+    item('arrow-up', '按视觉整理顺序', function(){ sendCtx({type:'wb-ctx', id:id, op:'sort-visual'}); });
+    item('box', '包裹为容器', function(){ sendCtx({type:'wb-ctx', id:id, op:'wrap-container'}); });
     separator();
-    item('copy', '{{bridge.copy}}', function(){ send({type:'wb-ctx', id:id, op:'copy'}); });
+    item('copy', bridgeText('bridge.copy', '复制'), function(){ sendCtx({type:'wb-ctx', id:id, op:'copy'}); });
     // 快捷条被挤掉（组件贴着视口边缘）时，「创建副本」必须仍有入口：
     // 快捷条发的就是这个 op，父窗口 canvas.ts 的 case 'duplicate' 已就绪。
-    item('copy-plus', DUPLICATE_LABEL, function(){ send({type:'wb-ctx', id:id, op:'duplicate'}); });
-    item('scissors', '{{bridge.cut}}', function(){ send({type:'wb-ctx', id:id, op:'cut'}); });
-    item('clipboard', '{{bridge.pasteInside}}', function(){ send({type:'wb-ctx', id:id, op:'paste-inside'}); });
+    item('copy-plus', DUPLICATE_LABEL, function(){ sendCtx({type:'wb-ctx', id:id, op:'duplicate'}); });
+    item('scissors', bridgeText('bridge.cut', '剪切'), function(){ sendCtx({type:'wb-ctx', id:id, op:'cut'}); });
+    item('clipboard', bridgeText('bridge.pasteInside', '粘贴到内部'), function(){ sendCtx({type:'wb-ctx', id:id, op:'paste-inside'}); });
     separator();
     submenu('arrow-up', '排列', function(add){
-      add('arrow-up', '{{bridge.moveUp}}', function(){ send({type:'wb-ctx', id:id, op:'move-up'}); });
-      add('arrow-down', '{{bridge.moveDown}}', function(){ send({type:'wb-ctx', id:id, op:'move-down'}); });
+      add('arrow-up', bridgeText('bridge.moveUp', '上移'), function(){ sendCtx({type:'wb-ctx', id:id, op:'move-up'}); });
+      add('arrow-down', bridgeText('bridge.moveDown', '下移'), function(){ sendCtx({type:'wb-ctx', id:id, op:'move-down'}); });
     });
     submenu('align-center', '对齐', function(add){
-      add('align-left', '靠左', function(){ send({type:'wb-ctx', id:id, op:'align-left'}); });
-      add('align-center', '水平居中', function(){ send({type:'wb-ctx', id:id, op:'align-center'}); });
-      add('align-right', '靠右', function(){ send({type:'wb-ctx', id:id, op:'align-right'}); });
+      add('align-left', '靠左', function(){ sendCtx({type:'wb-ctx', id:id, op:'align-left'}); });
+      add('align-center', '水平居中', function(){ sendCtx({type:'wb-ctx', id:id, op:'align-center'}); });
+      add('align-right', '靠右', function(){ sendCtx({type:'wb-ctx', id:id, op:'align-right'}); });
     });
     submenu('layers', '选择', function(add){
-      add('', '选择父级', function(){ send({type:'wb-ctx', id:id, op:'select-parent'}); });
-      add('', '选择内部组件', function(){ send({type:'wb-ctx', id:id, op:'select-inside'}); });
-      add('', '继承当前端几何', function(){ send({type:'wb-ctx', id:id, op:'reset-geometry'}); });
+      add('', '选择父级', function(){ sendCtx({type:'wb-ctx', id:id, op:'select-parent'}); });
+      add('', '选择内部组件', function(){ sendCtx({type:'wb-ctx', id:id, op:'select-inside'}); });
+      add('', '继承当前端几何', function(){ sendCtx({type:'wb-ctx', id:id, op:'reset-geometry'}); });
     });
     submenu('move', '尺寸', function(add){
-      add('ruler', '切换宽度单位', function(){ send({type:'wb-ctx', id:id, op:'geometry-unit'}); });
-      add('maximize', '锁定缩放比例', function(){ send({type:'wb-ctx', id:id, op:'geometry-ratio'}); });
+      add('ruler', '切换宽度单位', function(){ sendCtx({type:'wb-ctx', id:id, op:'geometry-unit'}); });
+      add('maximize', '锁定缩放比例', function(){ sendCtx({type:'wb-ctx', id:id, op:'geometry-ratio'}); });
     });
     submenu('sparkles', '入场动画', function(add){
       (['fade-in-up','zoom-in','slide-in-up','blur-in'] as string[]).forEach(function(eff: string){
-        add('', eff, function(){ send({type:'wb-ctx', id:id, op:'entrance', value:eff}); });
+        add('', eff, function(){ sendCtx({type:'wb-ctx', id:id, op:'entrance', value:eff}); });
       });
     });
-    item('pointer', '{{bridge.hoverLift}}', function(){ send({type:'wb-ctx', id:id, op:'hover', value:'lift'}); });
+    item('pointer', bridgeText('bridge.hoverLift', '悬浮上浮'), function(){ sendCtx({type:'wb-ctx', id:id, op:'hover', value:'lift'}); });
     separator();
-    item('trash', '{{bridge.delete}}', function(){ send({type:'wb-ctx', id:id, op:'delete'}); });
+    item('trash', bridgeText('bridge.delete', '删除'), function(){ sendCtx({type:'wb-ctx', id:id, op:'delete'}); });
     document.body.appendChild(ctxMenu);
     // 定位（不越界）。
     var x = Math.min(ev.pageX, window.innerWidth - 180);
@@ -817,26 +875,29 @@ function eventElement(target: EventTarget | null): Element | null {
 
   // 局部刷新（父窗口 wb-patch）：只替换目标节点的 DOM 与它的节点样式，不重载 iframe。
   window.addEventListener('message', function (ev: MessageEvent) {
-    if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'wb-patch') return;
+    var d = bridgeMessage(ev);
+    if (!d || d.type !== 'wb-patch') return;
+    cancelBridgeGeometry();
     // 整页样式先落盘：紧接着的局部替换要按新动画定义重播，顺序反了会读到旧关键帧。
-    if (typeof ev.data.css === 'string') {
+    if (typeof d.css === 'string') {
       var st = document.getElementById('wb-live-css');
       if (!st) { st = document.createElement('style'); st.id = 'wb-live-css'; document.head.appendChild(st); }
-      st.textContent = ev.data.css;
+      st.textContent = d.css;
     }
-    var nodeId = typeof ev.data.id === 'string' ? ev.data.id : '';
+    var nodeId = typeof d.id === 'string' ? d.id : '';
     var el = nodeId ? document.querySelector('[data-sky-id="' + nodeId + '"]') : null;
     // 节点已被删除：只清样式，不动 DOM（DOM 由随后的整页刷新收敛）。
-    if (ev.data.removed || !el) {
-      syncNodeStyles(ev.data.styles, nodeId);
+    if (d.removed || !el) {
+      syncNodeStyles(d.styles, nodeId);
+      if (!d.removed && nodeId) send('wb-patch-miss', { id: nodeId });
       return;
     }
-    if (ev.data.html) {
+    if (typeof d.html === 'string' && d.html) {
       var tmp = document.createElement('div');
-      tmp.innerHTML = ev.data.html;
+      tmp.innerHTML = d.html;
       var fresh = tmp.firstElementChild;
       if (fresh) {
-        syncNodeStyles(ev.data.styles, '');
+        syncNodeStyles(d.styles, '');
         // 旧节点上的控件实例先显式销毁：增强用 data-*-bound 幂等守卫，但定时器、
         // 观察者、事件监听不跟着 DOM 一起消失，替换前必须给它们一个收尾机会。
         el.dispatchEvent(new CustomEvent('wb:node-dispose', { bubbles: true }));
@@ -899,28 +960,232 @@ function eventElement(target: EventTarget | null): Element | null {
     // 空容器占位：同样画在外侧；选中时让位给 .wb-selected 的实线轮廓（这条选择器权重更高）。
     'html:not([data-wb-preview]) .wb-empty-container:not(.wb-selected){outline:1px dashed rgba(59,130,246,.4);outline-offset:2px;}',
     ':where(html:not([data-wb-preview]) .wb-empty-placeholder){min-height:96px;}',
-    'html:not([data-wb-preview]) .wb-empty-container::after{content:"+ {{bridge.insert}}";position:absolute;inset:0;display:grid;place-items:center;font:12px system-ui;color:#888;pointer-events:none;}',
+    'html:not([data-wb-preview]) .wb-empty-container::after{content:"+ ' + bridgeText('bridge.insert', '插入组件') + '";position:absolute;inset:0;display:grid;place-items:center;font:12px system-ui;color:#888;pointer-events:none;}',
     '[data-wb-preview] [data-sky-id],[data-wb-preview] [data-sky-slot]{outline:none!important;cursor:revert!important;}',
     '[data-wb-preview] .wb-bridge-insert,[data-wb-preview] .wb-ctx-menu,[data-wb-preview] .wb-slot-bar{display:none!important;}'
   ].join('');
   document.head.appendChild(stateStyle);
   window.addEventListener('message', function (event) {
-    if (event.origin !== location.origin || event.source !== parent || !event.data || event.data.type !== 'wb-editor-state') return;
+    var d = bridgeMessage(event);
+    if (!d || d.type !== 'wb-editor-state') return;
+    var state = d as unknown as BridgeState;
     // 父窗口同步只带主选；主选仍在当前多选集合内则保留多选，否则退回单选。
-    if (!Array.isArray(event.data.selectedIds)) {
+    if (!Array.isArray(state.selectedIds)) {
       var previousIds = Array.isArray(editorState.selectedIds) ? editorState.selectedIds : [];
-      event.data.selectedIds = event.data.selectedId && previousIds.indexOf(event.data.selectedId) >= 0
+      state.selectedIds = state.selectedId && previousIds.indexOf(state.selectedId) >= 0
         ? previousIds.slice()
-        : (event.data.selectedId ? [event.data.selectedId] : []);
+        : (state.selectedId ? [state.selectedId] : []);
     }
-    editorState = event.data;
+    editorState = state;
     applyEditorState();
+    var model = (d.doc && typeof d.doc === 'object') ? d.doc as unknown as EditorDocument : null;
+    installBridgeGeometry({
+      doc: model,
+      device: (d.device === 'tablet' || d.device === 'mobile' ? d.device : 'desktop') as 'desktop' | 'tablet' | 'mobile',
+      selectedId: String(d.selectedId || ''),
+      selectedIds: Array.isArray(d.selectedIds) ? (d.selectedIds as unknown[]).map(String) : [],
+      immersive: !!(d.immersive || d.preview),
+      busy: !!d.busy,
+      docRev: typeof d.docRev === 'number' ? d.docRev : 0,
+    });
   });
   document.addEventListener('scroll', function () {
     var selected = document.querySelector('[data-sky-id].wb-selected');
     if (!selected || editorState.preview) return;
   }, { capture: true, passive: true });
   window.addEventListener('resize', applyEditorState);
+
+  // ===== 画布查询协议：父页不再直接访问本文档 =====
+  function queryElement(id: string): HTMLElement | null {
+    if (!id) return null;
+    return (document.querySelector('.sky-c-' + id) || document.querySelector('[data-sky-id="' + id.replace(/"/g, '') + '"]')) as HTMLElement | null;
+  }
+  function queryRect(el: HTMLElement): Record<string, number> {
+    var r = el.getBoundingClientRect();
+    return { x: r.left, y: r.top, width: r.width, height: r.height, top: r.top, left: r.left, right: r.right, bottom: r.bottom };
+  }
+  function scrollNodeIntoView(id: string): boolean {
+    var el = queryElement(id);
+    if (!el || typeof el.getBoundingClientRect !== 'function') return false;
+    if (getComputedStyle(el).position === 'fixed') return false;
+    var rect = el.getBoundingClientRect();
+    if (rect.width <= 0 && rect.height <= 0) return false;
+    var docEl = document.documentElement;
+    var viewportH = (docEl && docEl.clientHeight) || window.innerHeight || 0;
+    var viewportW = (docEl && docEl.clientWidth) || window.innerWidth || 0;
+    if (viewportH <= 0) return false;
+    var scrollY = Number.isFinite(window.scrollY) ? window.scrollY : ((docEl && docEl.scrollTop) || 0);
+    var scrollX = Number.isFinite(window.scrollX) ? window.scrollX : ((docEl && docEl.scrollLeft) || 0);
+    var marginY = Math.min(24, Math.floor(viewportH * 0.1));
+    var nextTop = scrollY;
+    if (rect.height >= viewportH - marginY * 2) {
+      if (rect.bottom <= marginY || rect.top >= viewportH - marginY) nextTop = Math.max(0, Math.round(scrollY + rect.top - marginY));
+    } else if (rect.top < 0 || rect.bottom > viewportH) {
+      nextTop = Math.max(0, Math.round(scrollY + rect.top - (viewportH - rect.height) / 2));
+    }
+    var nextLeft = scrollX;
+    if (viewportW > 0) {
+      var marginX = Math.min(24, Math.floor(viewportW * 0.1));
+      if (rect.width >= viewportW - marginX * 2) {
+        if (rect.right <= marginX || rect.left >= viewportW - marginX) nextLeft = Math.max(0, Math.round(scrollX + rect.left - marginX));
+      } else if (rect.left < 0 || rect.right > viewportW) {
+        nextLeft = Math.max(0, Math.round(scrollX + rect.left - (viewportW - rect.width) / 2));
+      }
+    }
+    if (nextTop === scrollY && nextLeft === scrollX) return false;
+    var reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: nextTop, left: nextLeft, behavior: reduced ? 'auto' : 'smooth' });
+    return true;
+  }
+  function computedColorOf(id: string, path: string): string {
+    var el = queryElement(id);
+    if (!el) return '';
+    var key = String(path || '').split('.').pop() || '';
+    key = key.toLowerCase();
+    var kind = '';
+    if (key.indexOf('background') === 0 || key === 'bg' || key === 'bgcolor') kind = 'bg';
+    else if (key.indexOf('border') === 0) kind = 'border-color';
+    else if (key === 'color' || key === 'textcolor' || key === 'fill' || key === 'stroke') kind = 'color';
+    if (!kind) return '';
+    if (kind === 'color') { try { return getComputedStyle(el).color || ''; } catch (_) { return ''; } }
+    if (kind === 'border-color') {
+      var cur: Element | null = el;
+      while (cur) {
+        var s = getComputedStyle(cur);
+        if (s.borderTopWidth && parseFloat(s.borderTopWidth) > 0) {
+          if (s.borderTopColor && s.borderTopColor !== 'rgba(0, 0, 0, 0)') return s.borderTopColor;
+        }
+        cur = cur.parentElement;
+      }
+      return '';
+    }
+    var n: Element | null = el;
+    while (n) {
+      var bg = getComputedStyle(n).backgroundColor;
+      if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') return bg;
+      n = n.parentElement;
+    }
+    return '';
+  }
+  function bridgeAnchorIDOf(raw: unknown): string {
+    var s = String(raw == null ? '' : raw).trim().replace(/^#/, '');
+    if (/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(s)) return s;
+    var seg = s.replace(/[?#].*$/, '').split('/').filter(function (t) { return !!t; }).pop() || '';
+    seg = seg.replace(/[^A-Za-z0-9_-]/g, '');
+    if (/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(seg)) return seg;
+    return '';
+  }
+  function headingTargetsFromState(): Array<{ id: string; title: string }> {
+    var out: Array<{ id: string; title: string }> = [];
+    (editorState.nodes || []).forEach(function (node) {
+      if (node.type !== 'core.heading' || node.hidden) return;
+      if (node.locked && !node.anchorId) return;
+      var el = document.getElementsByClassName('sky-c-' + node.id)[0] as HTMLElement | undefined;
+      var raw = node.bindingField ? ((el && el.textContent) || node.bindingFallback || '') : (node.text || '');
+      var title = String(raw || '').trim();
+      if (!title || (el && el.getClientRects().length === 0)) return;
+      if (node.anchorId && bridgeAnchorIDOf(node.anchorId) !== node.anchorId) return;
+      out.push({ id: node.id, title: title });
+    });
+    return out;
+  }
+  function runCanvasQuery(op: string, args: Record<string, unknown>): unknown {
+    if (op === 'exists') return !!queryElement(String(args.id || ''));
+    if (op === 'node-rect') {
+      var el = queryElement(String(args.id || ''));
+      if (!el) return { exists: false };
+      return {
+        exists: true,
+        rect: queryRect(el),
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+        scroll: { x: window.scrollX, y: window.scrollY },
+        position: getComputedStyle(el).position
+      };
+    }
+    if (op === 'visual-order') {
+      var ids = Array.isArray(args.ids) ? (args.ids as unknown[]).map(String) : [];
+      return ids.slice().sort(function (a, b) {
+        var ea = queryElement(a), eb = queryElement(b);
+        var ra = ea ? ea.getBoundingClientRect() : null, rb = eb ? eb.getBoundingClientRect() : null;
+        var ta = ra ? ra.top : Number.POSITIVE_INFINITY, tb = rb ? rb.top : Number.POSITIVE_INFINITY;
+        if (ta !== tb) return ta - tb;
+        var la = ra ? ra.left : Number.POSITIVE_INFINITY, lb = rb ? rb.left : Number.POSITIVE_INFINITY;
+        return la - lb;
+      });
+    }
+    if (op === 'scroll-to-node') return { scrolled: scrollNodeIntoView(String(args.id || '')) };
+    if (op === 'heading-targets') return headingTargetsFromState();
+    if (op === 'has-id') return !!document.getElementById(String(args.id || ''));
+    if (op === 'computed-color') return computedColorOf(String(args.id || ''), String(args.path || ''));
+    if (op === 'preview-states') {
+      var site = window as unknown as {
+        WPSitePreview?: { active?: boolean };
+        WPSiteData?: { supportedPreviewStates?: () => string[] };
+      };
+      var helper = site.WPSitePreview, data = site.WPSiteData;
+      return helper && helper.active && data && typeof data.supportedPreviewStates === 'function' ? data.supportedPreviewStates() : [];
+    }
+    if (op === 'ready-state') return document.readyState;
+    if (op === 'viewport-width') return document.documentElement.clientWidth;
+    if (op === 'batch-measure') {
+      var ids = Array.isArray(args.ids) ? (args.ids as unknown[]).map(String) : [];
+      var items: Array<{ id: string; rect: { x: number; y: number; width: number; height: number } }> = [];
+      ids.forEach(function (id) {
+        var el = queryElement(id);
+        if (!el || !el.isConnected) return;
+        var r = el.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return;
+        items.push({ id: id, rect: { x: r.left + window.scrollX, y: r.top + window.scrollY, width: r.width, height: r.height } });
+      });
+      var parentEl = args.parentId ? queryElement(String(args.parentId)) : null;
+      var origin = { x: 0, y: 0 };
+      var parentStatic = false;
+      if (parentEl) {
+        var pr = parentEl.getBoundingClientRect();
+        origin = {
+          x: pr.left + window.scrollX + parentEl.clientLeft - parentEl.scrollLeft,
+          y: pr.top + window.scrollY + parentEl.clientTop - parentEl.scrollTop
+        };
+        parentStatic = getComputedStyle(parentEl).position === 'static';
+      }
+      return { items: items, origin: origin, parentStatic: parentStatic };
+    }
+    throw new Error('unknown canvas query: ' + op);
+  }
+
+  window.addEventListener('message', function (ev: MessageEvent) {
+    var d = bridgeMessage(ev);
+    if (!d) return;
+    if (d.type === 'wb-geometry-command') {
+      window.dispatchEvent(new CustomEvent('wb-geometry-command', { detail: { op: d.op, id: d.id, value: d.value } }));
+      return;
+    }
+    if (d.type === 'wb-geometry-cancel') { cancelBridgeGeometry(); return; }
+    if (d.type === 'wb-geometry-refresh') { refreshBridgeGeometry(); return; }
+    if (d.type === 'wb-present-geometry') {
+      try {
+        var html = typeof d.html === 'string' ? d.html : '';
+        var parsedModel = (d.model && typeof d.model === 'object') ? d.model as unknown as EditorDocument : null;
+        if (!html || !parsedModel) throw new Error('缺少几何预览数据');
+        applyBridgeGeometryPreview(html, parsedModel);
+      } catch (e) {
+        // 局部呈现失败退回整页刷新（父页按 node 重新提交预览）。
+        send('wb-editor-op', { op: 'refresh-canvas' });
+      }
+      return;
+    }
+    if (d.type !== 'wb-query') return;
+    var reqId = d.reqId;
+    var op = typeof d.op === 'string' ? d.op : '';
+    var args = (d.args && typeof d.args === 'object') ? d.args as Record<string, unknown> : {};
+    try {
+      send('wb-query-result', { reqId: reqId, ok: true, value: runCanvasQuery(op, args) });
+    } catch (e) {
+      send('wb-query-result', { reqId: reqId, ok: false, error: e instanceof Error ? e.message : String(e) });
+    }
+  });
+
+  postRaw('wb-bridge-hello');
 
   // 拖放落点指示：父窗口 bindCanvasDrop 在 dragover 时给目标加类，
   // 这里只负责样式；drop/dragleave 时父窗口负责移除。

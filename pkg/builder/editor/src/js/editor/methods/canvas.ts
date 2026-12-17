@@ -1,4 +1,6 @@
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
+import { commitGeometryEdit, submitGeometryCommit } from '../geometry-inspector.js';
+import { postToCanvas, requestCanvas, waitCanvasNode } from '../bridge-channel.js';
 // editor/methods/canvas.js — 画布直改 / 画布联动 / 剪贴板（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 import { meta, getHost, getCSRFToken, csrfHeaders, controlLabel, optionLabel, clone, componentSchemas, paletteItems, buildInsertNode } from '../core.js';
@@ -129,6 +131,9 @@ interface CanvasOverrides {
     batchToggleSelectionHidden(): void;
     batchToggleSelectionLocked(): void;
     groupSelection(): void;
+    applyBridgeEditorOp(msg: Record<string, unknown>): void;
+    applyBridgeGeometryCommit(msg: Record<string, unknown>): void;
+    applyBridgeBatchOp(msg: Record<string, unknown>): void;
 }
 
 /** 本模块调用的节点/选择方法：按运行态放宽（接受 null、结构化对齐动作）。 */
@@ -232,33 +237,28 @@ export const canvasMethods = {
                             this.setNotice(wbText('wbDelNote', '结构型容器的顺序请用排序模式拖动调整。'));
                             break;
                         }
-                        var sortFrame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
-                        var sortDoc = sortFrame && sortFrame.contentDocument;
-                        if (!sortDoc) break;
                         var sortSiblings = sortLocation.siblings;
-                        var sortItems = sortSiblings.map(function (node, index) {
-                            var el = sortDoc!.querySelector('[data-sky-id="' + node.id + '"]') as HTMLElement | null;
-                            var rect = el ? el.getBoundingClientRect() : null;
-                            return {
-                                node: node,
-                                index: index,
-                                top: rect ? rect.top : Number.POSITIVE_INFINITY,
-                                left: rect ? rect.left : Number.POSITIVE_INFINITY,
-                            };
-                        });
-                        sortItems.sort(function (a, b) { return a.top - b.top || a.left - b.left; });
-                        var sortChanged = sortItems.some(function (item, index) { return item.node !== sortSiblings[index]; });
-                        if (!sortChanged) {
-                            this.setNotice(wbText('wbSys149', '当前已经是视觉顺序，无需整理。'));
-                            break;
-                        }
-                        this.snapshot();
-                        sortSiblings.splice(0, sortSiblings.length, ...sortItems.map(function (item) { return item.node; }));
-                        this.saveState = 'dirty';
-                        this.renderTree();
-                        this.refreshCanvas();
-                        this.renderUI();
-                        this.setNotice(wbFormat(wbText('wbSys150', '已按当前端视觉顺序整理 {count} 个组件，可撤销。'), { count: sortItems.length }));
+                        var sortIds = sortSiblings.map(function (node) { return node.id; });
+                        var self = this;
+                        requestCanvas<string[]>('visual-order', { ids: sortIds }).then(function (ordered) {
+                            if (!Array.isArray(ordered) || ordered.length !== sortSiblings.length) return;
+                            var byId: Record<string, ComponentNode> = {};
+                            sortSiblings.forEach(function (node) { byId[node.id] = node; });
+                            var sortItems = ordered.map(function (nid) { return byId[nid]; }).filter(function (n) { return !!n; });
+                            if (sortItems.length !== sortSiblings.length) return;
+                            var sortChanged = sortItems.some(function (node, index) { return node !== sortSiblings[index]; });
+                            if (!sortChanged) {
+                                self.setNotice(wbText('wbSys149', '当前已经是视觉顺序，无需整理。'));
+                                return;
+                            }
+                            self.snapshot();
+                            sortSiblings.splice(0, sortSiblings.length, ...sortItems);
+                            self.saveState = 'dirty';
+                            self.renderTree();
+                            self.refreshCanvas();
+                            self.renderUI();
+                            self.setNotice(wbFormat(wbText('wbSys150', '已按当前端视觉顺序整理 {count} 个组件，可撤销。'), { count: sortItems.length }));
+                        }).catch(function () { /* 画布未就绪 / 已重载：放弃本次排序 */ });
                         break;
                     }
                     case 'wrap-container': {
@@ -324,9 +324,8 @@ export const canvasMethods = {
                     case 'align-left':
                     case 'align-center':
                     case 'align-right':
-                        window.dispatchEvent(new CustomEvent('wb-geometry-command', {
-                            detail: { op: op, id: id, value: value },
-                        }));
+                        // 几何控制器在沙箱画布桥内运行：命令经消息转发，由桥侧派发 CustomEvent。
+                        postToCanvas('wb-geometry-command', { op: op, id: id, value: value });
                         break;
                     case 'delete': this.deleteSelected(); break;
                     case 'move-up': this.moveNodeOrder(id, -1); break;
@@ -773,66 +772,39 @@ export const canvasMethods = {
                         var self = this;
                         var previousId = previous.id;
                         var align = function () {
-                            var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
-                            var canvasDoc = frame && frame.contentDocument;
-                            var el = canvasDoc && canvasDoc.querySelector('[data-sky-id="' + inserted.id + '"]') as HTMLElement | null;
-                            var previousEl = canvasDoc && canvasDoc.querySelector('[data-sky-id="' + previousId + '"]') as HTMLElement | null;
-                            if (!frame || !el || !previousEl || !el.isConnected) return;
-                            if (el.getBoundingClientRect().top >= previousEl.getBoundingClientRect().bottom - 1) return;
-                            var top = previousEl.getBoundingClientRect().bottom + ((frame.contentWindow && frame.contentWindow.scrollY) || 0) + 16;
-                            inserted.props = inserted.props || {};
-                            var advanced = ((inserted.props.advanced || {}) as Record<string, unknown>);
-                            inserted.props.advanced = advanced;
-                            var position = (typeof advanced.position === 'object' && advanced.position ? advanced.position : {}) as Record<string, string>;
-                            position[self.device] = 'absolute';
-                            advanced.position = position;
-                            var offsetYDir = (typeof advanced.offsetYDir === 'object' && advanced.offsetYDir ? advanced.offsetYDir : {}) as Record<string, string>;
-                            offsetYDir[self.device] = 'top';
-                            advanced.offsetYDir = offsetYDir;
-                            var offsetY = (typeof advanced.offsetY === 'object' && advanced.offsetY ? advanced.offsetY : {}) as Record<string, string>;
-                            offsetY[self.device] = Math.round(top) + 'px';
-                            advanced.offsetY = offsetY;
-                            self.saveState = 'dirty';
-                            self.refreshCanvas();
-                            self.renderUI();
+                            Promise.all([
+                                requestCanvas<Record<string, unknown>>('node-rect', { id: inserted.id }),
+                                requestCanvas<Record<string, unknown>>('node-rect', { id: previousId }),
+                            ]).then(function (res) {
+                                var el = res[0] && res[0].exists ? res[0] : null;
+                                var prev = res[1] && res[1].exists ? res[1] : null;
+                                if (!el || !prev) return;
+                                var elRect = el.rect as Record<string, number>;
+                                var prevRect = prev.rect as Record<string, number>;
+                                var scroll = (el.scroll || {}) as Record<string, number>;
+                                if (elRect.top >= prevRect.bottom - 1) return;
+                                var top = prevRect.bottom + (scroll.y || 0) + 16;
+                                inserted.props = inserted.props || {};
+                                var advanced = ((inserted.props.advanced || {}) as Record<string, unknown>);
+                                inserted.props.advanced = advanced;
+                                var position = (typeof advanced.position === 'object' && advanced.position ? advanced.position : {}) as Record<string, string>;
+                                position[self.device] = 'absolute';
+                                advanced.position = position;
+                                var offsetYDir = (typeof advanced.offsetYDir === 'object' && advanced.offsetYDir ? advanced.offsetYDir : {}) as Record<string, string>;
+                                offsetYDir[self.device] = 'top';
+                                advanced.offsetYDir = offsetYDir;
+                                var offsetY = (typeof advanced.offsetY === 'object' && advanced.offsetY ? advanced.offsetY : {}) as Record<string, string>;
+                                offsetY[self.device] = Math.round(top) + 'px';
+                                advanced.offsetY = offsetY;
+                                self.saveState = 'dirty';
+                                self.refreshCanvas();
+                                self.renderUI();
+                            }).catch(function () { /* 画布未就绪：不做对齐 */ });
                         };
-                        // 等新预览文档落进 iframe：优先 MutationObserver + load 事件，不轮询。
-                        var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
-                        var timer: ReturnType<typeof setTimeout> | undefined;
-                        var observer: MutationObserver | null = null;
-                        var settled = false;
-                        var cleanup = function () {
-                            settled = true;
-                            if (observer) { observer.disconnect(); observer = null; }
-                            if (frame) frame.removeEventListener('load', watchFrame);
-                            if (timer) { clearTimeout(timer); timer = undefined; }
-                        };
-                        var probe = function (): boolean {
-                            if (settled) return false;
-                            var doc = frame && frame.contentDocument;
-                            if (!doc) return false;
-                            if (doc.querySelector('[data-sky-id="' + inserted.id + '"]') && doc.querySelector('[data-sky-id="' + previousId + '"]')) {
-                                cleanup();
-                                align();
-                                return true;
-                            }
-                            return false;
-                        };
-                        var observe = function () {
-                            if (observer) observer.disconnect();
-                            var doc = frame && frame.contentDocument;
-                            if (doc && doc.body && typeof MutationObserver !== 'undefined') {
-                                observer = new MutationObserver(function () { probe(); });
-                                observer.observe(doc.body, { childList: true, subtree: true });
-                            }
-                        };
-                        var watchFrame = function () { if (probe()) return; observe(); };
-                        if (!probe()) {
-                            observe();
-                            if (frame) frame.addEventListener('load', watchFrame);
-                            // 单个超时兜底：迟迟没有预览文档时结束等待，不做定时轮询。
-                            timer = window.setTimeout(function () { cleanup(); align(); }, 2000);
-                        }
+                        // 等新预览文档落进 iframe：用画布查询轮询节点存在，不直接观察 iframe 文档。
+                        waitCanvasNode(inserted.id, 2000).then(function (exists) {
+                            if (exists) align();
+                        });
                     }
                 }
             },
@@ -928,26 +900,21 @@ export const canvasMethods = {
                 var self = this;
                 var frameEl = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
                 if (!nodeId || !frameEl || !frameEl.contentWindow) { this.refreshCanvas(); return; }
-                var frame = frameEl!;
                 var revision = this.bumpCanvasRevision(nodeId);
                 self._geometryPendingPatch = revision;
                 var host = canvasHost();
                 var applyPreview = function (piece: { html: string; css: string }): void {
                     if (self.latestCanvasRevision(nodeId) !== revision) return;
                     if (self._geometryPendingPatch === revision) self._geometryPendingPatch = undefined;
-                    var currentDoc = frame.contentDocument;
-                    if (!currentDoc || !currentDoc.querySelector('.sky-c-' + nodeId)) { self.refreshCanvas(); return; }
-                    frame.contentWindow!.postMessage({
-                        type: 'wb-patch',
+                    postToCanvas('wb-patch', {
                         id: nodeId,
                         html: piece.html,
                         css: piece.css,
                         styles: [{ id: nodeId, css: piece.css }],
                         revision: revision,
-                    }, location.origin);
+                    });
                 };
                 var fallbackToFull = function (): void {
-                    var frameWindow = frame.contentWindow!;
                     self.fetchCanvasHTML().then(function (html) {
                         if (self.latestCanvasRevision(nodeId) !== revision) return;
                         if (self._geometryPendingPatch === revision) self._geometryPendingPatch = undefined;
@@ -959,19 +926,16 @@ export const canvasMethods = {
                         });
                         var fresh = doc.querySelector('.sky-c-' + nodeId);
                         if (!fresh) {
-                            frameWindow.postMessage({ type: 'wb-patch', id: nodeId, removed: true, styles: styles, revision: revision }, location.origin);
+                            postToCanvas('wb-patch', { id: nodeId, removed: true, styles: styles, revision: revision });
                             return;
                         }
-                        var currentDoc = frame.contentDocument;
-                        if (!currentDoc || !currentDoc.querySelector('.sky-c-' + nodeId)) { self.refreshCanvas(); return; }
-                        frameWindow.postMessage({
-                            type: 'wb-patch',
+                        postToCanvas('wb-patch', {
                             id: nodeId,
                             html: fresh.outerHTML,
                             css: nodeStyleCSS(doc, nodeId),
                             styles: styles,
                             revision: revision,
-                        }, location.origin);
+                        });
                     }).catch(function () {
                         if (self._geometryPendingPatch === revision) self._geometryPendingPatch = undefined;
                         if (self.latestCanvasRevision(nodeId) === revision) self.refreshCanvas();
@@ -990,83 +954,14 @@ export const canvasMethods = {
                 fallbackToFull();
             },
             bindCanvasDrop(): void {
-                var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
-                var doc = (frame && frame.contentDocument) as CanvasFrameDocument | null;
-                if (!doc || doc.__wbDropBound) return;
-                doc.__wbDropBound = true;
- installGeometry(this as unknown as EditorInstance, frame!);
-                var frameDoc = doc;
-                var self = this;
-                function clearDropMarks(scope?: ParentNode | null): void {
-                    (scope || frameDoc).querySelectorAll('.wb-drop-before,.wb-drop-after,.wb-drop-inside').forEach(function (el) {
-                        el.classList.remove('wb-drop-before', 'wb-drop-after', 'wb-drop-inside');
-                    });
-                }
-                doc.addEventListener('dragover', function (event: DragEvent) {
-                    if (self.immersive) return;
-                    event.preventDefault();
-                    // 槽位子树不接收落点：往页眉里插组件等于往「站点结构那份块」插，
-                    // 而这里改的是本页文档 —— 落点必须落在本页节点上。
-                    var overTarget = event.target as Element | null;
-                    if (overTarget && overTarget.closest && overTarget.closest('[data-sky-slot]')) {
-                        clearDropMarks();
-                        return;
-                    }
-                    var target = overTarget && overTarget.closest && overTarget.closest('[data-sky-id]') as HTMLElement | null;
-                    clearDropMarks();
-                    if (!target) return;
-                    var bounds = target.getBoundingClientRect();
-                    var offset = event.clientY - bounds.top;
-                    var dragNode = target.getAttribute('data-sky-id') ? self.findNode(target.getAttribute('data-sky-id') || '') : null;
-                    var isContainer = !!dragNode && self.isInsideTarget(dragNode);
-                    var placement: DropPlacement = isContainer && offset > bounds.height * .25 && offset < bounds.height * .75 ? 'inside' : (offset < bounds.height / 2 ? 'before' : 'after');
-                    target.classList.add('wb-drop-' + placement);
-                });
-                doc.addEventListener('dragleave', function (event: DragEvent) {
-                    if (!event.relatedTarget) clearDropMarks();
-                });
-                doc.addEventListener('drop', function (event: DragEvent) {
-                    if (self.immersive) return;
-                    event.preventDefault();
-                    clearDropMarks();
-                    // 槽位子树不作为落点：目标置空 → 组件插到文档末尾（顶级平铺），
-                    // 而不是插进页眉 / 页脚内部。
-                    var dropTarget = event.target as Element | null;
-                    var inSlot = dropTarget && dropTarget.closest && dropTarget.closest('[data-sky-slot]');
-                    var target = inSlot ? null : (dropTarget && dropTarget.closest && dropTarget.closest('[data-sky-id]') as HTMLElement | null);
-                    var targetID = target && target.getAttribute('data-sky-id');
-                    // 预设拖入：按 id 找回预设并整段插入（与点击一致的顶级平铺）。
-                    var presetID = event.dataTransfer!.getData('application/x-wb-preset');
-                    if (presetID) {
-                        var preset = self.presetList().filter(function (x) { return self.presetIdentity(x) === presetID; })[0];
-                        if (preset) self.insertPreset(preset);
-                        return;
-                    }
-                    var type = event.dataTransfer!.getData('application/x-wb-component');
-                    // 树/画布内元素拖动(x-wb-node)由 iframe 桥接统一处理,此处只接组件库拖入。
-                    if (!type) return;
-                    var item = self.resolveDropItem(type, event.dataTransfer);
-                    if (!item) return;
-                    if (targetID) {
-                        var targetNode = self.findNode(targetID);
-                        var isContainer = !!targetNode && self.isInsideTarget(targetNode);
-                        var bounds = target!.getBoundingClientRect();
-                        var offset = event.clientY - bounds.top;
-                        var placement: DropPlacement = isContainer && offset > bounds.height * .25 && offset < bounds.height * .75 ? 'inside' : (offset < bounds.height / 2 ? 'before' : 'after');
-                        self.insertComponent(item, targetID, placement);
-                    } else {
-                        self.insertComponent(item);
-                    }
-                });
+                // 落点事件与几何控制器都在画布桥脚本内安装（sandbox 后父页不可访问画布文档）；
+                // 组件库/预设拖入经 wb-drop-component 回父页，几何控制器随 wb-editor-state 安装。
             },
             highlightInCanvas(id: string): void {
-                var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
-                var win = frame && frame.contentWindow;
-                if (!win || !win.document) return;
                 // 选择只标记，不滚动作者画布；显式导航由调用入口决定。
-                // 通知 iframe 桥接层更新选中描边与「+ 插入组件」浮标位置。
+                // 通知画布桥接层更新选中描边与「+ 插入组件」浮标位置（sandbox 后只走消息）。
                 var ids = typeof this.normalizeSelection === 'function' ? this.normalizeSelection() : [id];
-                win.postMessage({ type: 'wb-mark-selected', id: id, selectedIds: ids }, window.location.origin);
+                postToCanvas('wb-mark-selected', { id: id, selectedIds: ids });
             },
             // scrollCanvasToNode 把不在当前画布视口内的目标节点滚入可见区域。
             //
@@ -1078,67 +973,99 @@ export const canvasMethods = {
             //   3. 超高容器完全/几乎在屏外 → 对齐容器顶部并留呼吸边距。
             scrollCanvasToNode(id: string): void {
                 if (!id) return;
-                var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
-                if (!frame || (frame.dataset && frame.dataset.canvasLoading === 'true')) return;
-                try {
-                    var win = frame.contentWindow;
-                    var doc = frame.contentDocument || (win && win.document);
-                    if (!win || !doc) return;
-                    var el = (doc.querySelector('[data-sky-id="' + id + '"]') || doc.querySelector('.sky-c-' + id)) as HTMLElement | null;
-                    if (!el || typeof el.getBoundingClientRect !== 'function') return;
-                    if (typeof win.getComputedStyle === 'function' && win.getComputedStyle(el).position === 'fixed') return;
-                    var rect = el.getBoundingClientRect();
-                    if (rect.width <= 0 && rect.height <= 0) return;
-                    var docEl = doc.documentElement;
-                    var viewportH = (docEl && docEl.clientHeight) || win.innerHeight || 0;
-                    var viewportW = (docEl && docEl.clientWidth) || win.innerWidth || 0;
-                    if (viewportH <= 0) return;
-                    var scrollY = Number.isFinite(win.scrollY) ? win.scrollY : ((docEl && docEl.scrollTop) || 0);
-                    var scrollX = Number.isFinite(win.scrollX) ? win.scrollX : ((docEl && docEl.scrollLeft) || 0);
-                    var marginY = Math.min(24, Math.floor(viewportH * 0.1));
-                    var nextTop = scrollY;
-                    if (rect.height >= viewportH - marginY * 2) {
-                        if (rect.bottom <= marginY || rect.top >= viewportH - marginY) {
-                            nextTop = Math.max(0, Math.round(scrollY + rect.top - marginY));
-                        }
-                    } else if (rect.top < 0 || rect.bottom > viewportH) {
-                        nextTop = Math.max(0, Math.round(scrollY + rect.top - (viewportH - rect.height) / 2));
-                    }
-                    var nextLeft = scrollX;
-                    if (viewportW > 0) {
-                        var marginX = Math.min(24, Math.floor(viewportW * 0.1));
-                        if (rect.width >= viewportW - marginX * 2) {
-                            if (rect.right <= marginX || rect.left >= viewportW - marginX) {
-                                nextLeft = Math.max(0, Math.round(scrollX + rect.left - marginX));
-                            }
-                        } else if (rect.left < 0 || rect.right > viewportW) {
-                            nextLeft = Math.max(0, Math.round(scrollX + rect.left - (viewportW - rect.width) / 2));
-                        }
-                    }
-                    if (nextTop === scrollY && nextLeft === scrollX) return;
-                    var reduced = (typeof win.matchMedia === 'function' && win.matchMedia('(prefers-reduced-motion: reduce)').matches)
-                        || (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-                    var behavior: ScrollBehavior = reduced ? 'auto' : 'smooth';
-                    if (typeof win.scrollTo === 'function') {
-                        win.scrollTo({ top: nextTop, left: nextLeft, behavior: behavior });
-                    } else if (docEl) {
-                        docEl.scrollTop = nextTop;
-                        docEl.scrollLeft = nextLeft;
-                    }
-                } catch {
-                    // iframe 重载或卸载瞬间的跨上下文读取失败静默跳过，不阻断选中面板切换。
-                }
+                // 视口与元素 rect 只存在于画布文档内：交给桥脚本计算并调用 win.scrollTo。
+                requestCanvas('scroll-to-node', { id: id }).catch(function () { /* 画布重载瞬间静默跳过 */ });
             },
             // 让画布把选中元素的动效重播一遍。
             // 入场动画绑了 animation-timeline: view() 之后进度只由滚动位置决定：元素在画布里
             // 一进视口就落在末帧，作者切换「动效」页签时看到的永远是播完的静态结果。
             replayCanvasMotion(): void {
-                var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
-                var win = frame && frame.contentWindow;
-                if (!win) return;
-                win.postMessage({ type: 'wb-replay-anim' }, window.location.origin);
+                postToCanvas('wb-replay-anim');
             },
 
+            // ---------------- 画布桥回传的模型操作（几何层在画布 iframe 内运行） ----------------
+            applyBridgeEditorOp(msg: Record<string, unknown>): void {
+                var op = String(msg.op || '');
+                switch (op) {
+                    case 'snapshot': this.snapshot(); break;
+                    case 'backup-doc': {
+                        if (msg.editor && typeof msg.editor === 'object') {
+                            this.doc = Object.assign({}, this.doc, { editor: msg.editor as Record<string, unknown> });
+                        }
+                        this.backupDoc();
+                        this.renderUI();
+                        break;
+                    }
+                    case 'render-ui': this.renderUI(); break;
+                    case 'render-tree': this.renderTree(); break;
+                    case 'sync-inspector': this.syncInspector(); break;
+                    case 'select': this.select(String(msg.id || ''), { scroll: !!msg.scroll }); break;
+                    case 'select-many': {
+                        var ids = Array.isArray(msg.ids) ? (msg.ids as unknown[]).map(String) : [];
+                        if (typeof this.selectMany === 'function') this.selectMany(ids, String(msg.primary || ''));
+                        break;
+                    }
+                    case 'duplicate': this.duplicate(); break;
+                    case 'delete-selected': this.deleteSelected(); break;
+                    case 'show-edit-panel': this.showEditPanel(); break;
+                    case 'show-edit': this.showEdit(); break;
+                    case 'refresh-canvas': this.refreshCanvas(); break;
+                    case 'patch-canvas': this.patchCanvas(String(msg.id || '')); break;
+                    case 'flush-canvas': this.flushCanvas(); break;
+                    case 'invalidate-inspector': this.invalidateInspector(); break;
+                    case 'notice': this.setNotice(String(msg.text || '')); break;
+                    case 'canvas-dataset': {
+                        var dsFrame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
+                        if (dsFrame && msg.key) dsFrame.dataset[String(msg.key)] = String(msg.value == null ? '' : msg.value);
+                        break;
+                    }
+                    case 'canvas-dataset-delete': {
+                        var dsFrameDel = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
+                        if (dsFrameDel && msg.key) delete dsFrameDel.dataset[String(msg.key)];
+                        break;
+                    }
+                    case 'tab': this.tab = String(msg.tab || 'style'); break;
+                    case 'save-state': {
+                        var sv = String(msg.value || 'dirty');
+                        this.saveState = (sv === 'saved' || sv === 'dirty' || sv === 'error' || sv === '') ? sv : 'dirty';
+                        break;
+                    }
+                    case 'keydown': {
+                        var keyEvent = {
+                            key: String(msg.key || ''),
+                            shiftKey: !!msg.shiftKey, ctrlKey: !!msg.ctrlKey,
+                            metaKey: !!msg.metaKey, altKey: !!msg.altKey,
+                            preventDefault: function () {}, stopPropagation: function () {},
+                        } as unknown as KeyboardEvent;
+                        this.onKeydown(keyEvent);
+                        break;
+                    }
+                }
+            },
+            applyBridgeGeometryCommit(msg: Record<string, unknown>): void {
+                var kind = String(msg.kind || '');
+                if (kind === 'commit-edit') {
+                    var node = this.findNode(String(msg.id || ''));
+                    if (!node) return;
+                    var changes = (msg.changes && typeof msg.changes === 'object') ? msg.changes as Record<string, unknown> : {};
+                    void commitGeometryEdit(this as unknown as EditorInstance, node, changes);
+                    return;
+                }
+                if (kind === 'commit-geometry') {
+                    var commit = msg.commit as Parameters<typeof submitGeometryCommit>[1];
+                    var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
+                    if (!commit || !frame) return;
+                    submitGeometryCommit(this as unknown as EditorInstance, commit, this.doc, frame);
+                }
+            },
+            applyBridgeBatchOp(msg: Record<string, unknown>): void {
+                var op = String(msg.op || '');
+                if (op === 'align') this.batchAlignSelection(String(msg.mode || 'left') as BatchAlign);
+                else if (op === 'distribute') this.batchDistributeSelection(msg.axis === 'y' ? 'y' : 'x');
+                else if (op === 'toggle-hidden') this.batchToggleSelectionHidden();
+                else if (op === 'toggle-locked') this.batchToggleSelectionLocked();
+                else if (op === 'group') this.groupSelection();
+            },
             // ---------------- 剪贴板 ----------------
             newId(base: string): string {
                 var prefix = (base.split('-')[0] || 'node');
