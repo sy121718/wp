@@ -2,15 +2,16 @@ package viewtest
 
 import (
 	jet "go_wp/pkg/view/engine"
-	"go_wp/pkg/view/engine/loaders/httpfs"
 	"go_wp/pkg/view/engine/loaders/multi"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/webtest"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
+	"io"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"path"
 	"slices"
 	"strings"
 	"testing"
@@ -105,16 +106,25 @@ func TestNavigationAndCoreFormUseSharedSelect(t *testing.T) {
 		}
 		overlay := jet.NewInMemLoader()
 		overlay.Set(ui.SelectTemplate, strings.NewReplacer("<select", "<select "+selectOrigin, "<option", "<option "+selectOrigin).Replace(string(src)))
-		controls, err := httpfs.NewLoader(http.FS(shared))
-		if err != nil {
-			t.Fatal(err)
-		}
+		controls := fsTemplateLoader{fs: shared}
 		const dir = "../../../internal/templates"
 		loader := multi.NewLoader(overlay, controls, jet.NewOSFileSystemLoader("../../../pkg/builder/components/form"),
 			jet.NewOSFileSystemLoader(dir), jet.NewOSFileSystemLoader(dir+"/components"))
 		set := viewjet.NewJetSetFromLoader(loader, false, []string{"", ".html", ".jet"})
 		check(t, templates.NewJetHTMLRenderWithSet(set), set, true)
 	})
+}
+
+// fsTemplateLoader 把 fs.FS 包成 Jet Loader：测试里只服务公共 UI 模板源。
+type fsTemplateLoader struct{ fs fs.FS }
+
+func (l fsTemplateLoader) Open(name string) (io.ReadCloser, error) {
+	return l.fs.Open(strings.TrimPrefix(path.Clean("/"+name), "/"))
+}
+
+func (l fsTemplateLoader) Exists(name string) bool {
+	st, err := fs.Stat(l.fs, strings.TrimPrefix(path.Clean("/"+name), "/"))
+	return err == nil && !st.IsDir()
 }
 
 func assertSelectDOM(t *testing.T, markup string, want form.FormField, admin, marked bool) {

@@ -1,12 +1,10 @@
 package multi
 
 import (
-	"net/http"
 	"testing"
 
 	jet "go_wp/pkg/view/engine"
 	"go_wp/pkg/view/engine/jettest"
-	"go_wp/pkg/view/engine/loaders/httpfs"
 )
 
 func TestZeroLoaders(t *testing.T) {
@@ -23,11 +21,8 @@ func TestZeroLoaders(t *testing.T) {
 
 func TestTwoLoaders(t *testing.T) {
 	osFSLoader := jet.NewOSFileSystemLoader("./testData")
-	httpFSLoader, err := httpfs.NewLoader(http.Dir("../../testData"))
-	if err != nil {
-		t.Fatalf("unexpected error from httpfs.NewLoader: %v", err)
-	}
-	l := NewLoader(osFSLoader, httpFSLoader)
+	fallbackLoader := jet.NewOSFileSystemLoader("../../testData")
+	l := NewLoader(osFSLoader, fallbackLoader)
 	set := jet.NewSet(l)
 	jettest.RunWithSet(t, set, nil, nil, "resolve/simple.jet", "simple.jet")
 	jettest.RunWithSet(t, set, nil, nil, "base.jet", "")

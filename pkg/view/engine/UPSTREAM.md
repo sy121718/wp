@@ -6,9 +6,13 @@
 
 - 根包全部 `*.go` 与 `*_test.go`（包名由 `jet` 改为 `engine`）；
 - `testData/` 上游夹具（上游测试按相对路径读取）；
-- 子包 `jettest/`、`utils/`、`loaders/{embedfs,httpfs,multi}`（其测试依赖主包与夹具）。
+- 子包 `jettest/`、`loaders/multi`（其测试依赖主包与夹具）。
 
 未迁入：`docs/`、`examples/`、`profile.sh`、`stress.bash`、`appveyor.yml`、上游 `go.mod`/`go.sum`。
+
+有意裁掉的上游目录（本仓无调用方，不再内化）：
+- `utils/`（AST Visitor 工具，仅被自身测试引用）；
+- `loaders/embedfs/`、`loaders/httpfs/`（嵌入与 http.FS 装载器，本仓模板装载走 `pkg/view/ui` / 应用侧复合 FS，仅 `loaders/multi` 被使用）。
 上游模块自身的 `go.mod` 只服务于该模块发布，本仓以根 `go.mod` 统一管理依赖。
 
 ## 内化约定
