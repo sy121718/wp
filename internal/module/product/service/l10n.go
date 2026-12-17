@@ -3,12 +3,12 @@ package productservice
 import (
 	"context"
 	"errors"
+
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	productmodel "go_wp/internal/module/product/model"
 	"go_wp/pkg/l10n"
-	"go_wp/pkg/pagination"
+
 	"gorm.io/gorm"
-	"strings"
 )
 
 // ProductSlugSlot 是商品本地化 slug 的槽位路径（虚拟槽位，不进渲染文档）。
@@ -150,68 +150,12 @@ func (p *CategoryL10nProvider) Slots(ctx context.Context, tx *gorm.DB, projectID
 // SlugSlotPath 声明分类 slug 槽位路径，供 URLResolver 组装本地化路径。
 func (p *CategoryL10nProvider) SlugSlotPath() string { return CategorySlugSlot }
 
-// L10nDirectory 是本模块的翻译目录实现（AGENTS.md 不变量 9：由组合根注册给 l10n）。
-type L10nDirectory struct{ model *productmodel.Model }
-
-// L10nDirectory 暴露实体目录实现；Service 只做装配，不缓存状态。
-func (s *Service) L10nDirectory() *L10nDirectory { return &L10nDirectory{model: s.m} }
-
-// ListL10nEntities 分页列举可翻译实体。
-func (d *L10nDirectory) ListL10nEntities(ctx context.Context, projectID string, q l10ncontract.EntityQuery) (pagination.Result[l10ncontract.EntitySummary], error) {
-	out := pagination.Result[l10ncontract.EntitySummary]{}
-	page, limit := normalizeL10nPage(q)
-	rows, total, err := d.model.ListL10nEntities(ctx, projectID, strings.TrimSpace(q.Keyword), limit, (page-1)*limit)
-	if err != nil {
-		return out, err
-	}
-	items := make([]l10ncontract.EntitySummary, 0, len(rows))
-	for _, r := range rows {
-		items = append(items, l10ncontract.EntitySummary{ID: r.ID, Title: r.Title, Path: r.Path, UpdatedAt: r.UpdatedAt})
-	}
-	out.Items = items
-	out.Total = total
-	out.Page = pagination.ClampPage(page, limit, total)
-	out.Limit = limit
-	return out, nil
+// L10nDirectory 暴露商品翻译目录实现；组合根注册给 l10n（AGENTS.md 不变量 9）。
+func (s *Service) L10nDirectory() l10ncontract.EntityLister {
+	return l10ncontract.NewEntityDirectory(s.m.ListL10nEntities)
 }
 
-func normalizeL10nPage(q l10ncontract.EntityQuery) (int, int) {
-	page, limit := q.Page, q.Limit
-	if page < 1 {
-		page = 1
-	}
-	if limit <= 0 {
-		limit = 20
-	}
-	if limit > 100 {
-		limit = 100
-	}
-	return page, limit
-}
-
-// L10nCategoryDirectory 是商品分类的翻译目录实现。
-type L10nCategoryDirectory struct{ model *productmodel.Model }
-
-// L10nCategoryDirectory 暴露分类目录实现；由组合根注册给 l10n。
-func (s *Service) L10nCategoryDirectory() *L10nCategoryDirectory {
-	return &L10nCategoryDirectory{model: s.m}
-}
-
-// ListL10nEntities 分页列举可翻译商品分类。
-func (d *L10nCategoryDirectory) ListL10nEntities(ctx context.Context, projectID string, q l10ncontract.EntityQuery) (pagination.Result[l10ncontract.EntitySummary], error) {
-	out := pagination.Result[l10ncontract.EntitySummary]{}
-	page, limit := normalizeL10nPage(q)
-	rows, total, err := d.model.ListL10nCategoryEntities(ctx, projectID, strings.TrimSpace(q.Keyword), limit, (page-1)*limit)
-	if err != nil {
-		return out, err
-	}
-	items := make([]l10ncontract.EntitySummary, 0, len(rows))
-	for _, r := range rows {
-		items = append(items, l10ncontract.EntitySummary{ID: r.ID, Title: r.Title, Path: r.Path, UpdatedAt: r.UpdatedAt})
-	}
-	out.Items = items
-	out.Total = total
-	out.Page = pagination.ClampPage(page, limit, total)
-	out.Limit = limit
-	return out, nil
+// L10nCategoryDirectory 暴露商品分类翻译目录实现；组合根注册给 l10n。
+func (s *Service) L10nCategoryDirectory() l10ncontract.EntityLister {
+	return l10ncontract.NewEntityDirectory(s.m.ListL10nCategoryEntities)
 }

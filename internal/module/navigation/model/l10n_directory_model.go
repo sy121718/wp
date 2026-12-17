@@ -17,6 +17,18 @@ type L10nEntityRow struct {
 	UpdatedAt time.Time `gorm:"column:update_time"`
 }
 
+// EntityID 实现 l10ncontract.EntityRow。
+func (r L10nEntityRow) EntityID() string { return r.ID }
+
+// EntityTitle 实现 l10ncontract.EntityRow。
+func (r L10nEntityRow) EntityTitle() string { return r.Title }
+
+// EntityPath 实现 l10ncontract.EntityRow。
+func (r L10nEntityRow) EntityPath() string { return r.Path }
+
+// EntityUpdatedAt 实现 l10ncontract.EntityRow。
+func (r L10nEntityRow) EntityUpdatedAt() time.Time { return r.UpdatedAt }
+
 // ListL10nEntities 分页列举本模块可翻译实体。
 func (m *Model) ListL10nEntities(ctx context.Context, projectID, keyword string, limit, offset int) (rows []L10nEntityRow, total int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {

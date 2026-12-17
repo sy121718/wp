@@ -3,6 +3,7 @@ package feature
 import (
 	"gorm.io/gorm"
 
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	pageservice "go_wp/internal/module/page/service"
 	presentationservice "go_wp/internal/module/presentation/service"
 	"go_wp/pkg/l10n"
@@ -14,7 +15,7 @@ func pageL10nProviderForTest(db *gorm.DB) l10n.Provider {
 	return pageservice.NewService(db, nil, nil, nil, nil, nil, nil, nil).L10nProvider()
 }
 
-func pageL10nDirectoryForTest(db *gorm.DB) *pageservice.L10nDirectory {
+func pageL10nDirectoryForTest(db *gorm.DB) l10ncontract.EntityLister {
 	return pageservice.NewService(db, nil, nil, nil, nil, nil, nil, nil).L10nDirectory()
 }
 
