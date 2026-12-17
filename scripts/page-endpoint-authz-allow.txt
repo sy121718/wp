@@ -1,21 +1,23 @@
 # 页面写端点鉴权的豁免清单（scripts/check-page-endpoint-authz.py 的输入）
 #
-# 格式：<go 相对路径> <路由串> TAB <理由>
-# 规则：只登记**确实不需要 Casbin 权限点**的端点；条目一旦不再命中，门禁就会失败
-# （清单只增不减等于没有门禁）。
+# 格式：<METHOD> <go 相对路径> <路由串> TAB <理由>
+# 规则：只登记**确实不需要 Casbin 权限点 / 访客 CSRF 中间件**的端点；条目按
+# (method, file, route) 索引，一旦不再命中，门禁就会失败（清单只增不减等于没有门禁）。
 #
 # 三类合法豁免：
 #   1. 公开面 —— 无会话依赖，鉴权靠别的手段（验签 / 限流 / 逐能力白名单）；
 #   2. 自助面 —— 组级 requireUser() 已强制登录，改的是调用者自己的东西，无跨用户面；
 #   3. 只读/纯计算 —— 用 POST 传参但不写库不写产物，与所在页面同权。
+#   4. 访客面 /api/site/ 写端点：靠验签（webhook / token / 确认签名）或公开表单的
+#      强制验证码 + 限流保护，不依赖后台会话或访客双提交 CSRF。
 #
 # 与 check-permission-gaps.sh 的分工：那条门禁比「路由 ↔ 权限点」的缺口（只覆盖 /api），
 # 这条覆盖页面组 —— 两者都不红，才说明写面鉴权完整。
 
 # ---- 公开面 ----
-internal/routers/routes.go accessUnlockPath	站点守卫解锁页：未登录访客唯一的自救入口，带 IP 限流（10 次/分钟）压 bcrypt 爆破成本
-internal/module/analytics/inbound/http/analytics_router.go /analytics/collect	访客采集端点：控制面/访问面分离的明文例外
-cmd/builder/main.go /builder/generate	测试构建工具进程：cmd/builder 是独立于主服务的开发/测试辅助进程，不参与主路由装配
+POST internal/routers/routes.go accessUnlockPath	站点守卫解锁页：未登录访客唯一的自救入口，带 IP 限流（10 次/分钟）压 bcrypt 爆破成本
+POST internal/module/analytics/inbound/http/analytics_router.go /analytics/collect	访客采集端点：控制面/访问面分离的明文例外
+POST cmd/builder/main.go /builder/generate	测试构建工具进程：cmd/builder 是独立于主服务的开发/测试辅助进程，不参与主路由装配
 
 # ---- 自助面（登录即授权） ----
 
@@ -23,7 +25,13 @@ cmd/builder/main.go /builder/generate	测试构建工具进程：cmd/builder 是
 # 原有 12 条工作台预览/检查器/大纲/评分与文章评分、内链建议、导入预览已随路由改造
 # 挂上显式 Casbin 鉴权（CasbinMiddlewareForPath / DeclarePageWrite），不再需要豁免。
 
-internal/module/mail/inbound/http/mail_router.go /_t/u/:token	公开面：RFC 8058 One-Click 退订。调用方是收件人的邮件客户端，没有后台会话；鉴权靠签名 token 验签（失败 4xx 且不写库）+ 请求体上限，根级访客端点不进 Casbin
-internal/module/mail/inbound/http/mail_router.go /_t/p/:token	公开面：访客偏好中心保存。鉴权靠签名 token 验签，无后台会话，根级访客端点不进 Casbin
-internal/module/mail/inbound/http/mail_router.go /_t/p	公开面：访客偏好中心保存（token 走表单字段），同上
-internal/module/mail/inbound/http/mail_router.go /webhooks/mail/:accountToken	公开面：投递商入站回调。调用方是 SES/SNS，鉴权靠 HMAC 验签（失败 401 且不写库）+ accountToken 随机不可猜 + 请求体上限，不进 Casbin
+POST internal/module/mail/inbound/http/mail_router.go /_t/u/:token	公开面：RFC 8058 One-Click 退订。调用方是收件人的邮件客户端，没有后台会话；鉴权靠签名 token 验签（失败 4xx 且不写库）+ 请求体上限，根级访客端点不进 Casbin
+POST internal/module/mail/inbound/http/mail_router.go /_t/p/:token	公开面：访客偏好中心保存。鉴权靠签名 token 验签，无后台会话，根级访客端点不进 Casbin
+POST internal/module/mail/inbound/http/mail_router.go /_t/p	公开面：访客偏好中心保存（token 走表单字段），同上
+POST internal/module/mail/inbound/http/mail_router.go /webhooks/mail/:accountToken	公开面：投递商入站回调。调用方是 SES/SNS，鉴权靠 HMAC 验签（失败 401 且不写库）+ accountToken 随机不可猜 + 请求体上限，不进 Casbin
+
+# ---- 访客面 /api/site/ 写端点（靠验签 / 验证码 + 限流，不走访客 CSRF 双提交） ----
+POST internal/module/mail/inbound/http/mail_router.go /api/site/mail/subscribe	公开订阅表单：无会话依赖，服务层强制验证码 + IP 限流 + 请求体上限（全局 CrossOriginProtection 兜底）
+POST internal/module/payment/inbound/http/payment_router.go /payments/webhook/:projectId/:channelCode	第三方支付异步回调：通道驱动签名验签（HandleWebhook 内）+ IP 限流，无后台会话
+POST internal/module/payment/inbound/http/payment_router.go /payments/external/report	外部支付状态上报：通道驱动签名验签（HandleWebhook 内）+ IP 限流，无后台会话
+POST internal/module/payment/inbound/http/payment_router.go /payments/mock/complete	站内模拟收银台确认：服务端签发 ConfirmSig 的 HMAC 验签（CompleteMockPayment）+ 仅非 release 模式可用 + IP 限流

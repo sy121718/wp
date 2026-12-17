@@ -228,7 +228,6 @@ jobs:
           name: business-quality
           path: ${{ runner.temp }}/business-report.json
       - name: Test sensitivity (isolated compile overlays)
-        if: github.event_name == 'push'
         run: python3 scripts/check-test-mutations.py
       - name: Full suite (real PostgreSQL + Redis)
         # -p 4：runner 核数少，保守取值。本地 16 核实测 -p 16 约 65s。

@@ -15,11 +15,13 @@
 #      权限码来自数据库策略，不在代码里声明 → 免检；
 #   2. 否则是原生 gin 组 → 实参里必须出现 CasbinMiddleware*，或该文件在组级
 #      `.Use(...)` 里挂了它；
-#   3. gin.Engine/Group 路径可解析为 /api/site/** → 独立访客 JSON 面，由访客认证/CSRF链处理；
+#   3. 组路径可解析为 /api/site/** 的写端点 → 独立访客面：实参链（路由实参、组创建
+#      实参、`.Use(...)` 或组合根注入的 PublicMiddleware / SiteMiddleware 字段）里必须
+#      出现访客 CSRF 中间件，否则违规，除非命中豁免清单；
 #   4. 都不满足 → 违规，除非命中豁免清单（scripts/page-endpoint-authz-allow.txt）。
 #
-# 只查 POST：本仓库路由只用 GET/POST，且 GET 不构成越权写面（既有未挂 Casbin 的页面
-# 端点全是只读的）。豁免清单条目**不再命中即失败** —— 只增不减的清单等于没有门禁。
+# 查 POST/PUT/PATCH/DELETE 四种写方法（GET 不构成越权写面）。豁免清单按
+# (method, file, route) 索引，条目**不再命中即失败** —— 只增不减的清单等于没有门禁。
 #
 # 纯文本扫描（自己遍历，不依赖 rg / grep 的可用性与版本），无外部服务依赖。
 
@@ -32,7 +34,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALLOW_FILE = os.path.join(ROOT, "scripts", "page-endpoint-authz-allow.txt")
 SCAN_ROOTS = ("internal", "cmd")
-NEEDLE = ".POST("
+WRITE_METHODS = ("POST", "PUT", "PATCH", "DELETE")
 
 # 接收者是 RouteGroup 的调用点：鉴权链由装配层统一挂，代码里不写权限码。
 ROUTE_GROUP_PARAM_RE = re.compile(r"(\w+)\s+\*mw\.RouteGroup")
@@ -271,20 +273,120 @@ def has_group_casbin(clean, mask):
     return False
 
 
-def site_api_route(clean, mask, start, route):
-    """解析当前函数内的 gin.Engine → Group 路径，识别独立访客 JSON 面。
+IDENT_RE = re.compile(r"[A-Za-z_]\w*")
+FUNC_SIG_RE = re.compile(r"^\s*func\s+(?:\([^)]*\)\s+)?([A-Za-z_]\w*)\s*\(", re.M)
+ASSIGN_LINE_RE = re.compile(r"^[ \t]*([A-Za-z_]\w*)\s*(?::=|=|:)\s*", re.M)
+MW_PARAM_RE = re.compile(r"([A-Za-z_]\w*)\s+(?:\.\.\.\s*)?(?:\[\]\s*)?(?:[A-Za-z_]\w*\.)?Middleware\b")
+
+
+def identifiers(text):
+    return set(IDENT_RE.findall(text))
+
+
+def mentions_csrf(text, csrf_names):
+    return bool(identifiers(text) & csrf_names)
+
+
+def balanced_body(text, open_index):
+    """从 `text[open_index]`（左括号）配平到对应右括号，返回括号内文本。"""
+    depth = 0
+    i = open_index
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return text[open_index + 1:i]
+        i += 1
+    return ""
+
+
+def read_expr(clean, pos):
+    """从 pos 读一个顶层表达式片段（括号配平，遇顶层 , / ; / 换行 / 右括号结束）。"""
+    depth = 0
+    i = pos
+    n = len(clean)
+    while i < n:
+        ch = clean[i]
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            if depth == 0:
+                break
+            depth -= 1
+        elif depth == 0 and ch in ",\n;":
+            break
+        i += 1
+    return clean[pos:i]
+
+
+def _carries_csrf_rhs(rhs, names):
+    """右侧整体是不是携带访客 CSRF 的中间件值（切片字面量或标识符链）。"""
+    s = rhs.strip()
+    if not s:
+        return False
+    if re.match(r"^\[\]\s*(?:[A-Za-z_]\w*\.)?Middleware\s*\{", s):
+        return mentions_csrf(s, names)
+    if re.fullmatch(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*", s):
+        return s.split(".")[-1] in names
+    return False
+
+
+def visitor_csrf_names(sources):
+    """识别「携带访客 CSRF 中间件」的标识符名：字段/变量赋值与中间件参数调用点的不动点。
+
+    只从中间件切片字面量与标识符链传播；不从任意调用表达式实参传播，否则
+    `g := router.Group(..., m.Deps.PublicMiddleware...)` 会把 g 误当成访客 CSRF 名。
+    """
+    names = {"VisitorCSRFMiddleware"}
+    all_text = "\n".join(clean for _, clean in sources)
+    changed = True
+    while changed:
+        changed = False
+        for _, clean in sources:
+            for m in ASSIGN_LINE_RE.finditer(clean):
+                name = m.group(1)
+                if name in names or not _carries_csrf_rhs(read_expr(clean, m.end()), names):
+                    continue
+                names.add(name)
+                changed = True
+        for _, clean in sources:
+            for m in FUNC_SIG_RE.finditer(clean):
+                params = {p for p in MW_PARAM_RE.findall(balanced_body(clean, m.end() - 1)) if p not in names}
+                if not params:
+                    continue
+                fname = m.group(1)
+                for call in re.finditer(r"\b" + re.escape(fname) + r"\s*\(", all_text):
+                    before = all_text[max(0, call.start() - 200):call.start()]
+                    if re.search(r"\bfunc\s+(?:\([^)]*\)\s+)?$", before):
+                        continue
+                    if mentions_csrf(balanced_body(all_text, call.end() - 1), names):
+                        names |= params
+                        changed = True
+                        break
+    return names
+
+
+def site_chain(clean, mask, start, route, csrf_names):
+    """解析当前函数内的 gin.Engine → Group 路径，返回 (是否 /api/site 写端点, 是否挂访客 CSRF)。
 
     /api/site/** 属访客认证/CSRF 链，不是后台页面权限面；只按已解析完整路径
-    分类，不能因文件名、相同变量名或任意 /api 前缀放行。
+    分类，不能因文件名、相同变量名或任意 /api 前缀放行。访客 CSRF 可来自组创建
+    实参、派生子组的继承、`.Use(...)` 或组合根注入的访客中间件字段。
     """
     functions = list(re.finditer(r"^func\s+(?:\([^\n]*?\)\s+)?\w+\s*\([^\n]*", clean[:start], re.M))
     if not functions:
-        return False
+        return False, False
     fn = functions[-1]
     signature = fn.group(0)
     paths = {name: "" for name in re.findall(r"(\w+)\s+\*(?:gin\.Engine|web\.Router)", signature)}
+    carries = {name: False for name in paths}
     scope = clean[fn.end():start]
     scope_mask = mask[fn.end():start]
+    derived = []
     for offset, args_text in iter_calls(scope, scope_mask, ".Group("):
         args = split_args(args_text)
         if not args or not args[0].startswith(('"', '`')):
@@ -293,7 +395,7 @@ def site_api_route(clean, mask, start, route):
         assignment = re.search(r"(\w+)\s*(?::=|=)\s*([\w.]+)$", before)
         if not assignment:
             continue
-        rhs = assignment[2]
+        lhs, rhs = assignment[1], assignment[2]
         if rhs in paths:
             base = paths[rhs]
         elif rhs.endswith(".Router"):
@@ -301,18 +403,41 @@ def site_api_route(clean, mask, start, route):
         else:
             continue
         part = first_string_literal(args[0])
-        paths[assignment[1]] = base.rstrip("/") + "/" + part.lstrip("/") if part else base
+        paths[lhs] = base.rstrip("/") + "/" + part.lstrip("/") if part else base
+        carries[lhs] = carries.get(rhs, False) or mentions_csrf(" ".join(args[1:]), csrf_names)
+        derived.append((lhs, rhs))
+    for offset, args_text in iter_calls(scope, scope_mask, ".Use("):
+        if mentions_csrf(args_text, csrf_names):
+            owner = receiver_of(scope, offset)
+            if owner in carries:
+                carries[owner] = True
     for lhs, rhs in re.findall(r"(\w+)\s*(?::=|=)\s*(\w+)\.(?:Scene|Page|Fragment|JSON|Stream)\(", scope):
         if rhs in paths:
             paths[lhs] = paths[rhs]
+            carries[lhs] = carries.get(rhs, False)
+            derived.append((lhs, rhs))
+    changed = True
+    while changed:
+        changed = False
+        for child, parent in derived:
+            if carries.get(parent) and not carries.get(child):
+                carries[child] = True
+                changed = True
     before = clean[max(0, clean.rfind("\n", 0, start) + 1):start]
     recv = re.search(r"(\w+)$", before)
     # 链式协议声明（`g.Fragment().POST(...)`）的接收者是派生组的来源变量。
     owner = recv[1] if recv else chained_group_receiver(clean, start)
     if not owner or owner not in paths:
-        return False
+        return False, False
     full = paths[owner].rstrip("/") + "/" + route.lstrip("/")
-    return full.startswith("/api/site/")
+    if not full.startswith("/api/site/"):
+        return False, False
+    return True, carries.get(owner, False)
+
+
+def site_api_route(clean, mask, start, route):
+    """只判完整路径是否落在 /api/site/ 访客面（不含 CSRF 链判定）。"""
+    return site_chain(clean, mask, start, route, set())[0]
 
 
 def load_allow():
@@ -325,10 +450,65 @@ def load_allow():
             if not line or line.startswith("#"):
                 continue
             target, _, reason = line.partition("\t")
-            path, _, route = target.strip().partition(" ")
-            entries.setdefault((path.strip(), route.strip()), "").__str__()
-            entries[(path.strip(), route.strip())] = reason.strip()
+            parts = target.split(None, 2)
+            if len(parts) != 3:
+                continue
+            method, path, route = parts
+            entries[(method.upper(), path.strip(), route.strip())] = reason.strip()
     return entries
+
+
+def iter_write_calls(clean, mask):
+    """产出 (method, 调用起点下标, 参数文本)：POST/PUT/PATCH/DELETE 四种写方法注册点。"""
+    for method in WRITE_METHODS:
+        for start, args_text in iter_calls(clean, mask, f".{method}("):
+            yield method, start, args_text
+
+
+def scan_source(rel, clean, mask, allow, csrf_names):
+    """扫一个已去注释的源文件，返回 (hits, used, stats)。
+
+    hits 项：(rel, line, method, route, kind)，kind ∈ {"casbin", "site-csrf"}。
+    """
+    hits = []
+    used = set()
+    stats = {"total": 0, "route_group": 0, "guarded": 0, "allowed": 0, "site_api": 0}
+    group_ok = has_group_casbin(clean, mask)
+    rg_vars = route_group_vars(clean)
+    for method, start, args_text in iter_write_calls(clean, mask):
+        args = split_args(args_text)
+        if len(args) < 2:
+            continue
+        stats["total"] += 1
+        route = first_string_literal(args[0])
+        # 访客面先于后台组链判定：/api/site 写端点即使挂在已鉴权 Router 变量上，
+        # 也必须由访客 CSRF 中间件或豁免清单保护。
+        is_site, csrf_ok = site_chain(clean, mask, start, route, csrf_names)
+        if is_site:
+            if csrf_ok or mentions_csrf(" ".join(args[1:]), csrf_names):
+                stats["site_api"] += 1
+                continue
+            key = (method, rel, route)
+            if key in allow:
+                used.add(key)
+                stats["allowed"] += 1
+                continue
+            hits.append((rel, line_of(clean, start), method, route, "site-csrf"))
+            continue
+        owner = receiver_of(clean, start) or chained_group_receiver(clean, start)
+        if owner in rg_vars:
+            stats["route_group"] += 1
+            continue
+        if group_ok or any("CasbinMiddleware" in a for a in args[1:]):
+            stats["guarded"] += 1
+            continue
+        key = (method, rel, route)
+        if key in allow:
+            used.add(key)
+            stats["allowed"] += 1
+            continue
+        hits.append((rel, line_of(clean, start), method, route, "casbin"))
+    return hits, used, stats
 
 
 def main():
@@ -337,66 +517,51 @@ def main():
     hits = []
     stats = {"total": 0, "route_group": 0, "guarded": 0, "allowed": 0, "site_api": 0}
 
+    sources = []
     for rel in iter_go_files():
         with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
             src = fh.read()
         clean, mask = strip_comments(src)
-        group_ok = has_group_casbin(clean, mask)
-        rg_vars = route_group_vars(clean)
-        for start, args_text in iter_calls(clean, mask, NEEDLE):
-            args = split_args(args_text)
-            if len(args) < 2:
-                continue
-            stats["total"] += 1
-            owner = receiver_of(clean, start) or chained_group_receiver(clean, start)
-            if owner in rg_vars:
-                stats["route_group"] += 1
-                continue
-            if group_ok or any("CasbinMiddleware" in a for a in args[1:]):
-                stats["guarded"] += 1
-                continue
-            route = first_string_literal(args[0])
-            if site_api_route(clean, mask, start, route):
-                stats["site_api"] += 1
-                continue
-            key = (rel, route)
-            if key in allow:
-                used.add(key)
-                stats["allowed"] += 1
-                continue
-            hits.append((rel, line_of(clean, start), route))
+        sources.append((rel, clean, mask))
+    csrf_names = visitor_csrf_names([(rel, clean) for rel, clean, _ in sources])
+
+    for rel, clean, mask in sources:
+        file_hits, file_used, file_stats = scan_source(rel, clean, mask, allow, csrf_names)
+        hits.extend(file_hits)
+        used |= file_used
+        for key, value in file_stats.items():
+            stats[key] += value
 
     stale = sorted(k for k in allow if k not in used)
 
     if hits:
-        print("✗ 页面写端点没有鉴权（POST 未挂 Casbin，且未在豁免清单里登记理由）：", file=sys.stderr)
-        for rel, line, route in hits:
-            print(f"    {rel}:{line}  POST {route}", file=sys.stderr)
+        print("✗ 写端点没有鉴权（后台未挂 Casbin / 访客面未挂访客 CSRF 中间件，且未在豁免清单里登记理由）：", file=sys.stderr)
+        for rel, line, method, route, kind in hits:
+            mark = "  [访客面 /api/site/ 缺访客 CSRF 中间件]" if kind == "site-csrf" else ""
+            print(f"    {rel}:{line}  {method} {route}{mark}", file=sys.stderr)
         print(
-            "  修法：与相邻端点同形，显式挂 CasbinMiddlewareForPath(\"<对应 API 路径>\") —— "
-            "页面写端点复用 API 权限点是全仓库口径（11 个模块都这么做）；"
-            "确认不需要鉴权（公开端点 / 只读端点）就登记到 scripts/page-endpoint-authz-allow.txt。",
+            "  修法：后台写端点与相邻端点同形，显式挂 CasbinMiddlewareForPath(\"<对应 API 路径>\")；"
+            "/api/site/ 访客写端点挂 VisitorCSRFMiddleware（或由组合根 PublicMiddleware / SiteMiddleware 注入）；"
+            "确认不需要鉴权（公开端点 / 验签回调 / 只读端点）就登记到 scripts/page-endpoint-authz-allow.txt。",
             file=sys.stderr,
         )
 
     if stale:
         print("✗ 豁免清单有过期条目（已不再命中，别留下只增不减的清单）：", file=sys.stderr)
-        for rel, route in stale:
-            print(f"    {rel}  POST {route}", file=sys.stderr)
+        for method, rel, route in stale:
+            print(f"    {method} {rel}  {route}", file=sys.stderr)
+
+    summary = (
+        f"写端点注册点 {stats['total']} 个（POST/PUT/PATCH/DELETE）："
+        f"RouteGroup（装配层挂链）{stats['route_group']}、显式 Casbin {stats['guarded']}、"
+        f"访客面（挂访客 CSRF）{stats['site_api']}、豁免 {stats['allowed']}"
+    )
 
     if hits or stale:
-        print(
-            f"扫描 POST 注册点 {stats['total']} 个：RouteGroup（装配层挂链）{stats['route_group']}、"
-            f"显式 Casbin {stats['guarded']}、访客 JSON {stats['site_api']}、豁免 {stats['allowed']}、违规 {len(hits)}、"
-            f"过期豁免 {len(stale)}",
-            file=sys.stderr,
-        )
+        print(f"扫描 {summary}、违规 {len(hits)}、过期豁免 {len(stale)}", file=sys.stderr)
         return 1
 
-    print(
-        f"✓ 页面写端点鉴权齐备（POST 注册点 {stats['total']} 个：RouteGroup（装配层挂链）{stats['route_group']}、"
-        f"显式 Casbin {stats['guarded']}、访客 JSON {stats['site_api']}、豁免 {stats['allowed']}）"
-    )
+    print(f"✓ 页面写端点鉴权齐备（{summary}）")
     return 0
 
 

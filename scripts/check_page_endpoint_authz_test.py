@@ -78,5 +78,148 @@ class RouteGroupShapeTest(unittest.TestCase):
 }'''), [True, True])
 
 
+class WriteMethodScanTest(unittest.TestCase):
+    """POST/PUT/PATCH/DELETE 四种写方法都进扫描：漏挂鉴权必须失败，挂了必须通过。"""
+
+    REL = 'internal/module/demo/inbound/http/demo_router.go'
+
+    def scan(self, source, allow=None):
+        clean, mask = authz.strip_comments(source)
+        return authz.scan_source(self.REL, clean, mask, allow or {}, {'VisitorCSRFMiddleware'})
+
+    def test_patch_and_delete_without_casbin_fail(self):
+        hits, used, stats = self.scan('''func setup(router *gin.Engine) {
+ group := router.Group("/admin")
+ group.PATCH("/save", h.Save)
+ group.DELETE("/remove", h.Remove)
+}''')
+        self.assertEqual([h[2:4] for h in hits], [('PATCH', '/save'), ('DELETE', '/remove')])
+        self.assertEqual({h[4] for h in hits}, {'casbin'})
+        self.assertEqual(stats['total'], 2)
+        self.assertEqual(used, set())
+
+    def test_patch_and_delete_with_casbin_pass(self):
+        hits, _, stats = self.scan('''func setup(router *gin.Engine) {
+ group := router.Group("/admin")
+ group.PATCH("/save", CasbinMiddlewareForPath("/api/x/save"), h.Save)
+ group.DELETE("/remove", CasbinMiddlewareForPath("/api/x/remove"), h.Remove)
+}''')
+        self.assertEqual(hits, [])
+        self.assertEqual(stats['guarded'], 2)
+        self.assertEqual(stats['total'], 2)
+
+    def test_put_is_scanned_and_requires_guard(self):
+        hits, _, stats = self.scan('''func setup(router *gin.Engine) {
+ group := router.Group("/admin")
+ group.PUT("/replace", h.Replace)
+}''')
+        self.assertEqual([h[2] for h in hits], ['PUT'])
+        self.assertEqual(stats['total'], 1)
+
+    def test_allow_entry_is_indexed_by_method(self):
+        source = '''func setup(router *gin.Engine) {
+ group := router.Group("/admin")
+ group.POST("/save", h.Save)
+}'''
+        wrong_method = {(('DELETE', self.REL, '/save')): '只登记了 DELETE'}
+        hits, used, stats = self.scan(source, wrong_method)
+        self.assertEqual([h[2] for h in hits], ['POST'])
+        self.assertEqual(used, set())
+        self.assertEqual(stats['allowed'], 0)
+
+        right_method = {(('POST', self.REL, '/save')): '登记为 POST'}
+        hits, used, stats = self.scan(source, right_method)
+        self.assertEqual(hits, [])
+        self.assertEqual(used, set(right_method))
+        self.assertEqual(stats['allowed'], 1)
+
+
+class VisitorSiteWriteTest(unittest.TestCase):
+    """/api/site/ 写方法必须挂访客 CSRF（可直接、经组实参或经组合根中间件字段注入）或显式豁免。"""
+
+    REL = 'internal/module/demo/inbound/http/demo_router.go'
+
+    def scan(self, source, allow=None, csrf_names=None):
+        clean, mask = authz.strip_comments(source)
+        return authz.scan_source(self.REL, clean, mask, allow or {}, csrf_names or {'VisitorCSRFMiddleware'})
+
+    def test_site_write_without_visitor_csrf_fails(self):
+        hits, _, stats = self.scan('''func setup(router *web.Router) {
+ group := router.Group("/api/site/cart")
+ group.POST("/add", h.Add)
+ group.PATCH("/quantity", h.Quantity)
+ group.DELETE("/clear", h.Clear)
+}''')
+        self.assertEqual([h[2:4] for h in hits], [
+            ('POST', '/add'), ('PATCH', '/quantity'), ('DELETE', '/clear'),
+        ])
+        self.assertEqual({h[4] for h in hits}, {'site-csrf'})
+        self.assertEqual(stats['total'], 3)
+
+    def test_site_write_with_visitor_csrf_on_group_passes(self):
+        hits, _, stats = self.scan('''func setup(router *web.Router) {
+ group := router.Group("/api/site/cart", VisitorCSRFMiddleware())
+ group.POST("/add", h.Add)
+ sub := group.Group("/ui")
+ sub.PATCH("/quantity", h.Quantity)
+}''')
+        self.assertEqual(hits, [])
+        self.assertEqual(stats['site_api'], 2)
+
+    def test_site_write_with_visitor_csrf_on_route_passes(self):
+        hits, _, stats = self.scan('''func setup(router *web.Router) {
+ group := router.Group("/api/site/cart")
+ group.POST("/add", VisitorCSRFMiddleware(), h.Add)
+}''')
+        self.assertEqual(hits, [])
+        self.assertEqual(stats['site_api'], 1)
+
+    def test_site_write_allow_entry_satisfies_and_is_tracked(self):
+        source = '''func setup(router *web.Router) {
+ group := router.Group("/api/site/payments")
+ group.POST("/webhook/:id", h.Webhook)
+}'''
+        allow = {('POST', self.REL, '/webhook/:id'): '验签回调'}
+        hits, used, stats = self.scan(source, allow)
+        self.assertEqual(hits, [])
+        self.assertEqual(used, set(allow))
+        self.assertEqual(stats['allowed'], 1)
+
+        stale_allow = {('POST', self.REL, '/not-registered'): '过期'}
+        hits, used, stats = self.scan(source, stale_allow)
+        self.assertEqual([h[4] for h in hits], ['site-csrf'])
+        self.assertEqual(used, set())
+        self.assertEqual(stats['allowed'], 0)
+
+    def test_visitor_csrf_names_follow_composition_root_field(self):
+        root = '''func install(w *moduleWiring) {
+ m := NewModule(ModuleDeps{
+  PublicMiddleware: []web.Middleware{
+   userhttp.VisitorIdentityMiddleware(users),
+   userhttp.VisitorCSRFMiddleware(),
+  },
+ })
+}'''
+        module = '''func (m *Module) Setup() {
+ g := p.Router.Group("/api/site/cart", m.Deps.PublicMiddleware...)
+ g.POST("/add", h.Add)
+}'''
+        clean_root, _ = authz.strip_comments(root)
+        names = authz.visitor_csrf_names([('internal/routers/install.go', clean_root)])
+        self.assertIn('PublicMiddleware', names)
+        hits, _, stats = self.scan(module, csrf_names=names)
+        self.assertEqual(hits, [])
+        self.assertEqual(stats['site_api'], 1)
+
+    def test_visitor_csrf_names_does_not_taint_group_variable(self):
+        source = '''func setup(router *web.Router) {
+ g := router.Group("/api/site/cart", m.Deps.PublicMiddleware...)
+ g.POST("/add", h.Add)
+}'''
+        clean, _ = authz.strip_comments(source)
+        names = authz.visitor_csrf_names([('internal/module/x/router.go', clean)])
+        self.assertNotIn('g', names)
+
+
 if __name__ == '__main__':
     unittest.main()
