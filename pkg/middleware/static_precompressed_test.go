@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"go_wp/pkg/web"
 )
@@ -106,5 +107,55 @@ func TestPrecompressedStaticHeadHasNoBody(t *testing.T) {
 	}
 	if rec.Body.Len() != 0 {
 		t.Errorf("HEAD 不应有响应体，实际 %d 字节", rec.Body.Len())
+	}
+}
+
+func TestPrecompressedStaticCachesGzipBytes(t *testing.T) {
+	gz1 := gzipBytes(t, "plain-css")
+	mod := time.Unix(1700000000, 0)
+	assets := fstest.MapFS{
+		"css/ui.css":    {Data: []byte("plain-css"), ModTime: mod},
+		"css/ui.css.gz": {Data: gz1, ModTime: mod},
+	}
+	counted := newCountingOpenFS(assets)
+	router := web.New(nil)
+	router.Use(PrecompressedStaticMiddleware(counted))
+	fellThrough := false
+	router.GET("/static/*filepath", func(c *web.Ctx) {
+		fellThrough = true
+		c.String(http.StatusOK, "plain")
+	})
+	request := func() *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, "/static/css/ui.css", nil)
+		req.Header.Set("Accept-Encoding", "gzip")
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		return rec
+	}
+
+	rec1 := request()
+	if fellThrough || rec1.Body.String() != string(gz1) {
+		t.Fatalf("首次应命中预压缩，fellThrough=%v body=%q", fellThrough, rec1.Body.String())
+	}
+	if got := counted.openCount("css/ui.css.gz"); got != 1 {
+		t.Fatalf("首次应读取 .gz 一次，实际 %d", got)
+	}
+
+	rec2 := request()
+	if fellThrough || rec2.Body.String() != string(gz1) {
+		t.Fatalf("二次应命中缓存，fellThrough=%v", fellThrough)
+	}
+	if got := counted.openCount("css/ui.css.gz"); got != 1 {
+		t.Fatalf("二次请求不应重复 ReadFile(.gz)，实际 %d", got)
+	}
+
+	gz2 := gzipBytes(t, "plain-css-v2-longer")
+	assets["css/ui.css.gz"] = &fstest.MapFile{Data: gz2, ModTime: mod.Add(time.Minute)}
+	rec3 := request()
+	if fellThrough || rec3.Body.String() != string(gz2) {
+		t.Fatalf("文件变化后应返回新的 .gz 字节，fellThrough=%v", fellThrough)
+	}
+	if got := counted.openCount("css/ui.css.gz"); got != 2 {
+		t.Fatalf("文件变化后应重新读取 .gz，实际 %d", got)
 	}
 }
