@@ -23,6 +23,7 @@ import (
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/actor"
+	"go_wp/pkg/web/readyz"
 	"go_wp/pkg/web/reqscope"
 )
 
@@ -96,37 +97,7 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 		})
 	})
 
-	router.GET("/readyz", func(c *web.Ctx) {
-		data := map[string]any{
-			"status":          "ready",
-			"pendingReceipts": a.backlog.Snapshot(c.Request().Context()),
-		}
-		if !a.dbReady {
-			data["status"] = "not_ready"
-			c.JSON(http.StatusServiceUnavailable, response.Response{
-				Code:    http.StatusServiceUnavailable,
-				Message: "数据库未就绪",
-				Data:    data,
-			})
-			return
-		}
-		if ready != nil {
-			if err := ready(); err != nil {
-				data["status"] = "not_ready"
-				c.JSON(http.StatusServiceUnavailable, response.Response{
-					Code:    http.StatusServiceUnavailable,
-					Message: err.Error(),
-					Data:    data,
-				})
-				return
-			}
-		}
-		c.JSON(http.StatusOK, response.Response{
-			Code:    http.StatusOK,
-			Message: "ok",
-			Data:    data,
-		})
-	})
+	router.GET("/readyz", readyz.Handler(func() bool { return a.dbReady }, ready, a.backlog))
 
 	db, err := database.GetDB()
 	if err != nil {

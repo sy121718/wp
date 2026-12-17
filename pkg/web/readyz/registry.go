@@ -36,10 +36,11 @@ func (r *Registry) Register(name string, src Backlog) {
 	r.sources[name] = src
 }
 
-// Snapshot 汇总当前观测结果；单个来源失败只标记该来源不可观测。
-func (r *Registry) Snapshot(ctx context.Context) map[string]any {
+// Observe 采样各来源的待收敛回执观测；模块名、积压计数与错误原文只写日志，
+// 不进入匿名响应。单个来源失败不影响就绪判定。
+func (r *Registry) Observe(ctx context.Context) {
 	if r == nil {
-		return map[string]any{}
+		return
 	}
 	r.mu.Lock()
 	sources := make(map[string]Backlog, len(r.sources))
@@ -48,25 +49,18 @@ func (r *Registry) Snapshot(ctx context.Context) map[string]any {
 	}
 	r.mu.Unlock()
 
-	out := make(map[string]any, len(sources))
 	for name, src := range sources {
-		entry := map[string]any{"observed": false}
 		pending, oldestAge, lastConvergeAt, err := src.PendingReceiptBacklog(ctx)
 		if err != nil {
 			logger.Scene("readyz").With("source", name).With("err", err).
-				Warn("待收敛回执观测失败（/readyz 只标记该来源不可观测，不影响就绪判定）")
-			out[name] = entry
+				Warn("待收敛回执观测失败（只写日志，不影响就绪判定）")
 			continue
 		}
-		entry["observed"] = true
-		entry["pending"] = pending
-		entry["oldestAgeSeconds"] = int64(oldestAge / time.Second)
-		if lastConvergeAt.IsZero() {
-			entry["lastConvergeAt"] = nil
-		} else {
-			entry["lastConvergeAt"] = lastConvergeAt.Format(time.RFC3339)
+		entry := logger.Scene("readyz").With("source", name).With("pending", pending).
+			With("oldestAgeSeconds", int64(oldestAge/time.Second))
+		if !lastConvergeAt.IsZero() {
+			entry = entry.With("lastConvergeAt", lastConvergeAt.Format(time.RFC3339))
 		}
-		out[name] = entry
+		entry.Debug("待收敛回执观测")
 	}
-	return out
 }

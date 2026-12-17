@@ -18,8 +18,9 @@ import (
 
 // 后台 handler 直出内部错误门禁（原 scripts/check-no-internal-error-leak.sh，审计 CQ-009）。
 //
-// 判据：各模块 inbound/http 非测试 Go 文件中，err.Error() 被送进以下三种出口即失败：
-//   ① 响应写入：`*.ErrorWithMessage(` / `*.ParamError(` / `c.String(` 的实参里带 `.Error()`；
+// 判据：各模块 inbound/http 与平台组合根 internal/routers 的非测试 Go 文件中，
+// err.Error() 被送进以下三种出口即失败：
+//   ① 响应写入：`*.ErrorWithMessage(` / `*.ParamError(` / `c.String(` / `c.JSON(` 的实参里带 `.Error()`；
 //   ② 重定向 / 查询串：`url.QueryEscape(...)` / `Redirect(...)` / `RedirectWith*(...)`
 //      或拼出含 `?err=` 的字符串时带 `.Error()`；
 //   ③ 模板数据：赋值给 `Errors` 字段 / `Errors:` 键时带 `.Error()`。
@@ -207,7 +208,7 @@ func isResponseWriteCall(call *ast.CallExpr) bool {
 	switch sel.Sel.Name {
 	case "ErrorWithMessage", "ParamError":
 		return true
-	case "String":
+	case "String", "JSON":
 		id, ok := sel.X.(*ast.Ident)
 		return ok && id.Name == "c"
 	}
@@ -344,7 +345,7 @@ func internalErrorFindingMessage(f internalErrorLeakFinding) string {
 		labels = append(labels, fmt.Sprintf("形态 %s（%s）", s, internalErrorShapeLabels[s]))
 	}
 	return fmt.Sprintf(
-		"后台 handler 直出了内部错误：%s:%d 命中 %s —— 改用 adminui.PageErrorBadRequest(c, scene, err)（页面）、模块归口助手（JSON，如 internal/module/admin/inbound/http/admin_err.go）或 pkg/response.ErrorAuto（JSON）；详情记日志，对外只给模块 enums 文案。若确属移交范围外的存量泄漏，在 internalErrorExemptions 按「文件+形态」登记并写明理由与移交对象",
+		"后台 handler 或平台路由直出了内部错误：%s:%d 命中 %s —— 改用 adminui.PageErrorBadRequest(c, scene, err)（页面）、模块归口助手（JSON，如 internal/module/admin/inbound/http/admin_err.go）或 pkg/response.ErrorAuto（JSON）；详情记日志，对外只给模块 enums 文案或固定对外文案。若确属移交范围外的存量泄漏，在 internalErrorExemptions 按「文件+形态」登记并写明理由与移交对象",
 		f.File, f.Line, strings.Join(labels, "、"),
 	)
 }
@@ -373,9 +374,14 @@ func TestInternalErrorLeakGate(t *testing.T) {
 	if walkErr != nil {
 		t.Fatalf("枚举后台 handler 目录失败：%v", walkErr)
 	}
+	routersRoot := filepath.Join(root, "internal", "routers")
+	if info, statErr := os.Stat(routersRoot); statErr != nil || !info.IsDir() {
+		t.Fatalf("枚举平台组合根目录失败（internal/routers）：%v", statErr)
+	}
+	targets = append(targets, routersRoot)
 	sort.Strings(targets)
 	if len(targets) == 0 {
-		t.Fatalf("没有枚举到任何后台 handler 目录（internal/module/*/inbound/http）：目录结构变了？")
+		t.Fatalf("没有枚举到任何后台 handler 或平台组合根目录（internal/module/*/inbound/http、internal/routers）：目录结构变了？")
 	}
 
 	exempt := buildInternalErrorExemptMap(t, internalErrorExemptions)
@@ -430,13 +436,14 @@ func broken(c *web.Ctx, data map[string]any, err error) {
 	c.Redirect(302, "/list?err="+url.QueryEscape(err.Error()))
 	data.Errors = []string{"失败：" + err.Error()}
 	_ = map[string]any{"Errors": err.Error()}
+	c.JSON(503, response.Response{Code: 503, Message: err.Error()})
 }
 `
 	findings, _, err := scanInternalErrorSource("internal/module/demo/inbound/http/leak.go", []byte(leakSource), nil)
 	if err != nil {
 		t.Fatalf("解析探针失败：%v", err)
 	}
-	want := map[int]string{4: "1", 5: "1", 6: "2", 7: "3", 8: "3"}
+	want := map[int]string{4: "1", 5: "1", 6: "2", 7: "3", 8: "3", 9: "1"}
 	if len(findings) != len(want) {
 		t.Fatalf("命中数量应为 %d，实际 %d：%+v", len(want), len(findings), findings)
 	}
@@ -454,6 +461,8 @@ func clean(c *web.Ctx, err error) {
 	adminui.PageErrorBadRequest(c, scene, err)
 	response.ErrorAuto(c, err)
 	logger.Error(err, "failed")
+	logger.Scene("readyz").With("err", err).Warn("failed")
+	c.JSON(200, response.Response{Code: 200, Message: "ok", Data: map[string]any{"status": "ready"}})
 	if err.Error() == "x" {
 		_ = fmt.Errorf("wrap: %w", err)
 	}
