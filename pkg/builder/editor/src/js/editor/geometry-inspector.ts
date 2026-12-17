@@ -316,6 +316,29 @@ async function fitContent(self: EditorInstance, id: string): Promise<void> {
       el.parentElement!.clientWidth,
     ) +
     "px!important";
+  // core.widthCap 把正像素宽编译为 min(100%, Npx)，在临时 clone 的 width: max-content
+  // 非确定包含块下会回落为文本固有宽；测量阶段在克隆节点上还原设计像素宽，避免容器收紧时压扁定宽子元素。
+  const restoreClonePixelWidths = (children: typeof node.children) => {
+    for (const child of children || []) {
+      const advanced = child.props?.advanced as
+        | Record<string, unknown>
+        | undefined;
+      const childEl = clone.querySelector<HTMLElement>(".sky-c-" + child.id);
+      if (childEl && advanced) {
+        for (const [key, cssProp] of [
+          ["width", "width"],
+          ["minWidth", "min-width"],
+        ] as const) {
+          const v = effective(advanced[key], self.device).trim();
+          if (/^\d+(?:\.\d+)?px$/i.test(v) && parseFloat(v) > 0) {
+            childEl.style.setProperty(cssProp, v, "important");
+          }
+        }
+      }
+      if (child.children?.length) restoreClonePixelWidths(child.children);
+    }
+  };
+  restoreClonePixelWidths(node.children);
   clone.querySelectorAll("img").forEach((img) => {
     img.loading = "eager";
   });
