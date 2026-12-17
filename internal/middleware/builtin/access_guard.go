@@ -20,6 +20,7 @@ import (
 	"go_wp/pkg/auth"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
+	localcache "go_wp/pkg/cache"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/sitehttps"
 )
@@ -110,7 +111,55 @@ func isInternalArtifactRequest(clean string) bool {
 	}
 }
 
+// guardMetaCacheCapacity 是守卫元数据缓存的条目上限（键为解析后的产物真实目录）。
+const guardMetaCacheCapacity = 1024
+
+// guardMetaEntry 区分「缓存未命中」与「目录内没有 guard.json」（公开页面）。
+type guardMetaEntry struct {
+	meta *publish.GuardMeta
+}
+
+// guardMetaCache 按产物真实目录缓存只读守卫元数据。
+//
+// 产物目录内容寻址且不可变（guard.json 计入产物 hash，激活软链换代即换目录），
+// 因此不设 TTL 或 mtime 校验；错误不写缓存，保持 fail closed。
+// 命中返回的 *publish.GuardMeta 是只读共享值，调用方不得修改其字段。
+type guardMetaCache struct {
+	entries *localcache.LocalCache[string, guardMetaEntry]
+	load    func(string) (*publish.GuardMeta, error)
+}
+
+func newGuardMetaCache(capacity int, load func(string) (*publish.GuardMeta, error)) *guardMetaCache {
+	if capacity < 1 {
+		capacity = 1
+	}
+	if load == nil {
+		load = publish.ReadGuardMeta
+	}
+	return &guardMetaCache{
+		entries: localcache.NewLocalCache[string, guardMetaEntry](localcache.LocalOptions[string, guardMetaEntry]{
+			Capacity: capacity,
+			Shards:   16,
+		}),
+		load: load,
+	}
+}
+
+func (g *guardMetaCache) read(dir string) (*publish.GuardMeta, error) {
+	key := filepath.Clean(dir)
+	if entry, ok := g.entries.Get(key); ok {
+		return entry.meta, nil
+	}
+	meta, err := g.load(key)
+	if err != nil {
+		return nil, err
+	}
+	g.entries.Set(key, guardMetaEntry{meta: meta})
+	return meta, nil
+}
+
 func AccessGuardMiddleware(prefix string) web.Middleware {
+	guards := newGuardMetaCache(guardMetaCacheCapacity, publish.ReadGuardMeta)
 	return func(c *web.Ctx) {
 		if c.Request().Method != http.MethodGet && c.Request().Method != http.MethodHead {
 			c.Next()
@@ -146,7 +195,7 @@ func AccessGuardMiddleware(prefix string) web.Middleware {
 			return
 		}
 		sitePath := sitePathOf(entry)
-		guard, gerr := publish.ReadGuardMeta(dir)
+		guard, gerr := guards.read(dir)
 		if gerr != nil {
 
 			serveGuardDenied(c, nil, dir, sitePath, accessWrongPasswordStatus)
