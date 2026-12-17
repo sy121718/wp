@@ -27,6 +27,30 @@
 
     var SRE = (window.SkyRichEditor = window.SkyRichEditor || {});
     var BASE = '/static/js/rich-editor/';
+
+    // 子模块 URL 沿用页面现有 /static/ 资源上的资产版本（模板注入的 jsVer，以 ?v= 暴露），
+    // 不写死版本；读不到时退回无查询串 URL。
+    function assetVersion(): string {
+        var selectors = ['script[src]', 'link[href]'];
+        for (var s = 0; s < selectors.length; s++) {
+            var nodes = document.querySelectorAll(selectors[s]);
+            for (var i = 0; i < nodes.length; i++) {
+                var raw = nodes[i].getAttribute('src') || nodes[i].getAttribute('href') || '';
+                if (raw.indexOf('/static/') < 0) { continue; }
+                try {
+                    var v = new URL(raw, location.href).searchParams.get('v');
+                    if (v) { return v; }
+                } catch (e) { /* 非法 URL 忽略 */ }
+            }
+        }
+        return '';
+    }
+
+    function versioned(path: string): string {
+        var v = assetVersion();
+        return v ? path + '?v=' + encodeURIComponent(v) : path;
+    }
+
     var initialValues = new WeakMap<Element, string>();
     var originalValues = new WeakMap<Element, string>();
     var hydratedValues = new WeakMap<Element, string>();
@@ -62,7 +86,7 @@
     function loadOne(name: string): Promise<void> {
         return new Promise<void>(function (resolve) {
             var script = document.createElement('script');
-            script.src = BASE + name;
+            script.src = versioned(BASE + name);
             script.async = false; // 动态脚本默认 async，关掉才能保证按插入顺序执行
             script.onload = function () { resolve(); };
             script.onerror = function () {

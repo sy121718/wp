@@ -17,6 +17,48 @@
     var VENDOR = '/static/vendor/trix/trix.umd.min.js';
     var EXT = '/static/js/rich-editor/index.js';
 
+    // 资产版本从页面现有带 ?v= 的 /static/ 资源读取（模板把 jsVer 注入到静态资源查询串，
+    // 见 workbench/layout.html / admin/layout.html），不新增后端接口或模板变量。
+    // 读不到时退回无查询串 URL，保持独立运行可用。
+    function assetVersion(): string {
+        var selectors = ['script[src]', 'link[href]'];
+        for (var s = 0; s < selectors.length; s++) {
+            var nodes = document.querySelectorAll(selectors[s]);
+            for (var i = 0; i < nodes.length; i++) {
+                var raw = nodes[i].getAttribute('src') || nodes[i].getAttribute('href') || '';
+                if (raw.indexOf('/static/') < 0) { continue; }
+                try {
+                    var v = new URL(raw, location.href).searchParams.get('v');
+                    if (v) { return v; }
+                } catch (e) { /* 非法 URL 忽略 */ }
+            }
+        }
+        return '';
+    }
+
+    function versioned(path: string): string {
+        var v = assetVersion();
+        return v ? path + '?v=' + encodeURIComponent(v) : path;
+    }
+
+    // 模板给静态资源加了 ?v=，精确 href/src 比较会把已加载资源误判为未加载；
+    // 按同源 pathname 比较，忽略查询串与哈希。
+    function sameAsset(raw: string, path: string): boolean {
+        if (!raw) { return false; }
+        try {
+            var u = new URL(raw, location.href);
+            return u.origin === location.origin && u.pathname === path;
+        } catch (e) { return false; }
+    }
+
+    function findAsset(tag: 'link' | 'script', attr: 'href' | 'src', path: string): Element | null {
+        var nodes = document.querySelectorAll(tag + '[' + attr + ']');
+        for (var i = 0; i < nodes.length; i++) {
+            if (sameAsset(nodes[i].getAttribute(attr) || '', path)) { return nodes[i]; }
+        }
+        return null;
+    }
+
     type RichBootGlobal = typeof global & {
         Trix?: unknown;
         SkyRichEditor?: { __booting?: boolean; boot?: () => void; rescan?: () => void };
@@ -24,16 +66,16 @@
     var g = global as RichBootGlobal;
 
     function ensureCss(href: string): void {
-        if (document.querySelector('link[href="' + href + '"]')) { return; }
+        if (findAsset('link', 'href', href)) { return; }
         var link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = href;
+        link.href = versioned(href);
         document.head.appendChild(link);
     }
 
     function whenVendorReady(done: () => void): void {
         if (g.Trix) { done(); return; }
-        var existing = document.querySelector<HTMLScriptElement>('script[src="' + VENDOR + '"]');
+        var existing = findAsset('script', 'src', VENDOR) as HTMLScriptElement | null;
         if (existing) {
             // 页面自己引了 vendor（多数是文末）：等它加载完再装配扩展。
             existing.addEventListener('load', done, { once: true });
@@ -41,7 +83,7 @@
             return;
         }
         var tag = document.createElement('script');
-        tag.src = VENDOR;
+        tag.src = versioned(VENDOR);
         tag.addEventListener('load', done, { once: true });
         tag.addEventListener('error', done, { once: true });
         document.head.appendChild(tag);
@@ -55,9 +97,9 @@
             if (sre.rescan) { sre.rescan(); }
             return;
         }
-        if (document.querySelector('script[src="' + EXT + '"]')) { return; }
+        if (findAsset('script', 'src', EXT)) { return; }
         var tag = document.createElement('script');
-        tag.src = EXT;
+        tag.src = versioned(EXT);
         document.head.appendChild(tag);
     }
 
