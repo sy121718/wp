@@ -25,7 +25,8 @@ var (
 )
 
 type Service struct {
-	m *analyticsmodel.Model
+	db *gorm.DB
+	m  *analyticsmodel.Model
 
 	pepper string
 
@@ -70,7 +71,7 @@ func (s *Service) projectIDs(ctx context.Context) ([]string, error) {
 }
 
 func NewService(db *gorm.DB, projects projectcontract.ProjectLister, pepper string) *Service {
-	s := &Service{m: analyticsmodel.NewModel(db), pepper: pepper, now: func() time.Time { return time.Now().UTC() }}
+	s := &Service{db: db, m: analyticsmodel.NewModel(db), pepper: pepper, now: func() time.Time { return time.Now().UTC() }}
 	s.setProjects(projects)
 	return s
 }

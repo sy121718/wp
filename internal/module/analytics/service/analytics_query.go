@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	analyticsenums "go_wp/internal/module/analytics/enums"
@@ -14,6 +15,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/rls"
 	"go_wp/pkg/utils"
 )
 
@@ -57,6 +59,14 @@ func (s *Service) Summary(ctx context.Context, req *analyticsdto.SummaryReq) (re
 	page, limit := normalizePathPaging(req.PathPage, req.PathLimit)
 	rankLimit := normalizeRankLimit(req.RankLimit)
 
+	return rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (*analyticsdto.SummaryResp, error) {
+		return s.summaryInScope(tx.Statement.Context, req, projectID, from, to, page, limit, rankLimit)
+	})
+}
+
+// summaryInScope 在调用方已开的工程作用域事务内完成总览查询：
+// 内部 model 方法经 rls.InProjectScope → txctx.Active 复用同一个事务连接。
+func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryReq, projectID string, from, to time.Time, page, limit, rankLimit int) (res *analyticsdto.SummaryResp, err error) {
 	var (
 		views, visitors int64
 		dayRows         []analyticsmodel.DayRow
