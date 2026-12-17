@@ -283,12 +283,12 @@ cd tools/audit-ifaceusage && go build -o /tmp/ifaceusage . \
 - **整改**：把数量断言改成"每个类型都有 Palette/Validate/默认 props"这类性质断言。
 - **验收**：新增组件目录后这两处**不改数字**就通过。
 
-#### C3 生成物移出 git · ✅ 方案已拍板（见 [T22](docs/archive/root-tasks/T22-生成物移出-git.md)）
+#### C3 生成物移出 git · ✅ 方案已拍板（见 [T22](docs/archive/tasks/T22-生成物移出-git.md)）
 **精确事实**（干净检出实验：用 `git worktree` 检出 HEAD，删除全部生成物，再重生成）：
 - 带生成标记的入库产物 **177 个**，另有预压缩 `.gz` **100 个**，共 **277 个、3.8MB**（上一版的"约 310 个"是启发式高估）。分布：`pkg/builder/editor/assets` 82、`internal/templates/static/js` 75、`pkg/view/ui/assets` 74、vendor/css 9、组件与扩展的 `assets/enhance*.js` 若干。
 - 没有生成物时 `go build ./...` **失败**（`go:embed` 找不到 `assets/enhance.js` 等），这正是 `scripts/check-assets-fresh.sh` 注释里说"提交进仓库是因为 go:embed 需要编译期存在"的原因。
-- `cmd/assetbuild` 只依赖 `pkg/jsonx、logger、pathkit、publish、staticasset`，**不依赖被嵌入的产物**，所以没有鸡生蛋问题。**连续运行两次 `go run ./cmd/assetbuild` 后，277 个文件全部与 HEAD 字节一致**，`-check` 通过，`go build ./...` 通过。第一次运行不会生成 `.gz`（它枚举磁盘文件，此时 `.js` 还不存在），所以需要跑两遍——由 [T09](docs/archive/root-tasks/T09-assetbuild-一次运行应完成两遍生成.md) 改为单次运行完成两遍。
-- **已拍板方案**（负责人已接受「干净克隆必须先 `go run ./cmd/assetbuild` 才能 `go build`」）：由 `assetbuild` 自动维护 `.gitignore` 受管区块 + 单次完成两遍生成 + CI/dev/deploy 构建前统一先跑 `assetbuild`（详见 [T22](docs/archive/root-tasks/T22-生成物移出-git.md)）。
+- `cmd/assetbuild` 只依赖 `pkg/jsonx、logger、pathkit、publish、staticasset`，**不依赖被嵌入的产物**，所以没有鸡生蛋问题。**连续运行两次 `go run ./cmd/assetbuild` 后，277 个文件全部与 HEAD 字节一致**，`-check` 通过，`go build ./...` 通过。第一次运行不会生成 `.gz`（它枚举磁盘文件，此时 `.js` 还不存在），所以需要跑两遍——由 [T09](docs/archive/tasks/T09-assetbuild-一次运行应完成两遍生成.md) 改为单次运行完成两遍。
+- **已拍板方案**（负责人已接受「干净克隆必须先 `go run ./cmd/assetbuild` 才能 `go build`」）：由 `assetbuild` 自动维护 `.gitignore` 受管区块 + 单次完成两遍生成 + CI/dev/deploy 构建前统一先跑 `assetbuild`（详见 [T22](docs/archive/tasks/T22-生成物移出-git.md)）。
 
 #### C4 组件脚手架 · P1 · M
 - `go run ./cmd make component <name>`（或 `scripts/new-component.sh`）一次生成 7 个自有文件的骨架。

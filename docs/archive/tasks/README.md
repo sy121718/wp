@@ -1,6 +1,6 @@
 # 整改任务书索引（2026-12-01）
 
-这是[架构审计报告](../architecture-audit-20261201.md)拆出来的**可执行任务**，可直接分派给不同的人。每个任务一份文件，含背景与证据、步骤、涉及文件、验收命令、注意事项、需要负责人决定的事项。
+这是[架构审计报告](../../architecture-audit-20261201.md)拆出来的**可执行任务**，可直接分派给不同的人。每个任务一份文件，含背景与证据、步骤、涉及文件、验收命令、注意事项、需要负责人决定的事项。
 
 ## 使用方法
 
@@ -8,7 +8,7 @@
 2. 同一批内标「可并行」的任务互不冲突；有「前置依赖」的按依赖顺序。
 3. 标有「**待负责人决定**」的任务，实现者先把问题抛回负责人，**不要自行决定**。
 4. 每个任务一个（或一组独立的）提交，提交信息写任务编号（例：`refactor(order): T15 合并依赖结构体`）。
-5. 完成后重跑审计工具，把指标变化贴进提交说明（命令见[审计报告第 1 节](../architecture-audit-20261201.md)）。
+5. 完成后重跑审计工具，把指标变化贴进提交说明（命令见[审计报告第 1 节](../../architecture-audit-20261201.md)）。
 
 ## 通用要求（每个任务都适用）
 
@@ -91,7 +91,7 @@
 
 | 编号 | 任务 | 优先级 | 工作量 | 前置依赖 | 需决策 |
 |---|---|---|---|---|---|
-| [T37](T37-后台-UI-部件库收官与部件手册.md) | ✅ 已完成（`2c907606e`–`e48c40d72`）：后台 UI 部件库收官与 [ui-components.md](../ui-components.md) | P1 | M–L | T35 |  |
+| [T37](T37-后台-UI-部件库收官与部件手册.md) | ✅ 已完成（`2c907606e`–`e48c40d72`）：后台 UI 部件库收官与 [ui-components.md](../../ui-components.md) | P1 | M–L | T35 |  |
 | [T38](T38-框架化演进-模块脚手架与自包含协议.md) | ✅ 已完成（阶段 1–3，单仓方案）：`cmd/make-module`、`pkg/modulekit` 自包含协议、套件 `Plan` 与 `cmd/module-info` 裁剪 | P2 | L | T25、T36、T37、T39 | 双仓拆分时机（未做，单仓先跑通） |
 | [T39](T39-基础设施泛型底座收敛-控制器写骨架与分页及事务包装.md) | ✅ 已完成（`c051190b1`–`cbc3059c7`）：`pkg/view.OnScene`、`pagination.Result[T]` 与 `InProjectScopeTx[R]` | P1 | M | T34 |  |
 | [T40](T40-对标-laravel-rust-建立分主题框架手册与-AI-Skills.md) | ✅ 已完成（自 `69f2c6b1e` 起）：分主题框架手册 `docs/guide/` 与仓库 `.agents/skills` | P1 | M | T37、T39 |  |
@@ -113,7 +113,7 @@
 - **已完成并提交**：T01–T29、T31–T36、T37（`2c907606e`–`e48c40d72`：标准表单/字段/抽屉/新建链接壳 + 全局短标签 + `masterdata`/`inventory` 黄金样板 + 部件手册）、T38（`7cf3939d0`–`a8f7b91a5`：`cmd/make-module`、`pkg/modulekit` 自包含协议、套件 `Plan` 与 `cmd/module-info` 裁剪，单仓方案）、T39（`c051190b1`–`cbc3059c7`：`pkg/pagination.Result[T]`、`utils.AnySlice[T]`、`rls.InProjectScopeTx[R]`/`database.WithTx[R]`、`pkg/view.OnScene` Go 1.27 泛型写骨架与扫描器识别）、T40（`69f2c6b1e` 起：`docs/guide/` 6 份主题手册 + 目录导读、`.agents/skills` 7 个情景化技能包）、T45（吸收 `laravel/go` 四大设计落地 `pkg/clock`、`pkg/reqscope`、`pkg/validate.Check`、缓存/队列/邮件内存替身，并完成缓存取消隔离、上传限流显式标记、CSRF 防提前解析及会话单次 `MGet` 提速）、T46（吸收 `samber/hot`：`cache.LocalCache`、`RememberJSONWithMissing`/`RememberStaleJSON`、`pkg/i18n` 无锁快照）、T47（`pkg/task` 结构化并发与提交后异步排空、ctx 事务传播与 `database.Query[T]`、GORM 防呆门禁）。
 - **待做（按优先级推进）**：[T41](T41-修复红灯门禁-T36至T39扫描器与构建编译收尾.md)（P0 可立即执行）→ [T42](T42-清理控制器ginH回潮与超限回归及前端组件红灯.md)（待并发前端提交后）→ [T43](T43-全仓i18n旧点分与超长Key分批扁平化收官.md)（B0–B5 分批收官）→ [T44](T44-后台存量空态徽标与低量架构债务台账清零.md)（清零存量台账）。
 - **已取消**：T30（不做）。
-- **规则更新**：T37/T39 新底座约定、模块 5k–20k 行黄金粒度与 `type Xxx = dto.Xxx` 单向契约已写入根目录 [AGENTS.md](../../AGENTS.md)。
+- **规则更新**：T37/T39 新底座约定、模块 5k–20k 行黄金粒度与 `type Xxx = dto.Xxx` 单向契约已写入根目录 [AGENTS.md](../../../AGENTS.md)。
 
 ## 依赖关系
 

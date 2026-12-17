@@ -2,7 +2,7 @@
 
 ## 背景
 
-`go_wp` 已完成模块单一 `Deps` 装配（T36）、`sys_i18n` 分片（T28）、引擎与业务单向解耦（T25）、后台 UI 部件库收官（T37）与基础设施泛型底座收敛（T39），相关规范已写入 [AGENTS.md](../../AGENTS.md)。
+`go_wp` 已完成模块单一 `Deps` 装配（T36）、`sys_i18n` 分片（T28）、引擎与业务单向解耦（T25）、后台 UI 部件库收官（T37）与基础设施泛型底座收敛（T39），相关规范已写入 [AGENTS.md](../../../AGENTS.md)。
 
 但目前二开开发者与新会话 AI 仍需要通读 230+ 行的 `AGENTS.md` 并翻找分散的源码才能写出合规的模块与页面。对标 `laravel/rust` 的工程做法（`docs/*.md` 分主题框架手册 + `.agents/skills/*/SKILL.md` 情景化技能包），本任务为 `go_wp` 补齐按主题切分的落地参考文档与项目级 AI 技能库。
 
@@ -10,8 +10,8 @@
 
 ## 核心原则（严禁违背）
 
-1. **[AGENTS.md](../../AGENTS.md) 是全仓唯一规则源**：架构判据、层边界与红线**只引用、不复制、不派生第二份判据**；手册与 Skill 只写「怎么正确用、真实签名与最小可复制示例、该跑什么验收命令」。
-2. **100% 对齐真实源码**：每个示例里的包路径、函数签名、结构体字段、HTML/Jet 短标签名必须核对当前仓库源码（如 [pkg/view/write_action.go](../../pkg/view/write_action.go)、[pkg/pagination/pagination.go](../../pkg/pagination/pagination.go)、[pkg/rls/rls.go](../../pkg/rls/rls.go)、[pkg/database/tx.go](../../pkg/database/tx.go)、[docs/ui-components.md](../ui-components.md)），禁止凭记忆编造签名。
+1. **[AGENTS.md](../../../AGENTS.md) 是全仓唯一规则源**：架构判据、层边界与红线**只引用、不复制、不派生第二份判据**；手册与 Skill 只写「怎么正确用、真实签名与最小可复制示例、该跑什么验收命令」。
+2. **100% 对齐真实源码**：每个示例里的包路径、函数签名、结构体字段、HTML/Jet 短标签名必须核对当前仓库源码（如 [pkg/view/write_action.go](../../pkg/view/write_action.go)、[pkg/pagination/pagination.go](../../pkg/pagination/pagination.go)、[pkg/rls/rls.go](../../pkg/rls/rls.go)、[pkg/database/tx.go](../../pkg/database/tx.go)、[docs/ui-components.md](../../ui-components.md)），禁止凭记忆编造签名。
 3. **不触发 `TestNoDanglingDocsPointers`**：任务书和文档中不写不存在的占位文件路径；文档之间互链只在目标文件已创建之后添加。
 
 ---
@@ -21,7 +21,7 @@
 ### 批 1：分主题框架开发手册（`docs/guide/` 目录）
 在 `docs/guide/` 子目录下按核心开发主题编写 7 份高密度参考文档（每份控制在 120–250 行，重代码模板、轻空话）：
 
-1. **`README.md`（目录导读）**：说明适用角色，索引下列 6 份主题手册以及现有的 [docs/ui-components.md](../ui-components.md)、[docs/quickstart.md](../quickstart.md)、[docs/framework-contracts.md](../framework-contracts.md)。
+1. **`README.md`（目录导读）**：说明适用角色，索引下列 6 份主题手册以及现有的 [docs/ui-components.md](../../ui-components.md)、[docs/quickstart.md](../../quickstart.md)、[docs/framework-contracts.md](../../framework-contracts.md)。
 2. **`modules.md`（模块结构与契约装配）**：
    - `internal/module/<mod>/` 各目录边界、`contract` 使用 `type Xxx = dto.Xxx` 类型别名、单一 `<Mod>Deps` 结构体与 `New`/`Link`/`Setup`/`Tasks`、`internal/routers` 接线、5k–20k 行黄金粒度与新建独立重域（如 `payment`/`shipping`）的单向依赖约定。
 3. **`database.md`（Schema、RLS、泛型事务与分页）**：
@@ -42,7 +42,7 @@
    - 模块内无库 unit 测试 vs `public/test/<mod>/feature`（`support.NewMigratedPGTestDB`）；
    - 常用定范围验收命令与高频门禁（DTO 命名、Controller 语句数、写属性、i18n key、裸 SQL、事务边界）报错定位指南。
 
-同步在 [docs/quickstart.md](../quickstart.md) 与 [README.md](../../README.md) 挂上 `docs/guide/` 入口指针（仅在批 1 文件均落盘后添加）。
+同步在 [docs/quickstart.md](../../quickstart.md) 与 [README.md](../../../README.md) 挂上 `docs/guide/` 入口指针（仅在批 1 文件均落盘后添加）。
 
 ### 批 2：仓库专属 AI 技能包（`.agents/skills/`）
 在仓库根目录新建 `.agents/skills/`（同时检查根目录 `.gitignore` 确保不忽略 `.agents/`），对标 `laravel/rust` 产出 7 个面向高频任务的紧凑型 `SKILL.md`（每个带 YAML `name` + `description` frontmatter，正文 60–140 行，含「何时触发 / 操作清单 / 必查参考文档 / 验收命令」）：

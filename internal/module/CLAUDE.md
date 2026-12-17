@@ -30,6 +30,6 @@
 - 模块内 unit 只测纯逻辑与装配；接口链路走 `public/test/<mod>/feature`（真实 PG）。
 - **反向端口是正常接线**，不算反向依赖：调用方持接口、被调方实现——`inventory/outbound/orderstock` 实现 `order` 的 `StockOperator`；`inventory/outbound/purchasestock` 实现 `purchase` 的 `StockPort` 与 `VariantCatalog`；`page` 与 `presentation` 各自实现 `media` 的 `StaleMarker`。
 - 带 FORCE 策略的表在缺工程作用域时表现为「不存在」：只有 id 的入口必须**逐工程探测归属**再进事务，不得退化成「不限工程」。
-- 存量重构债（控制器侧取词、展示分档在后端、手工读参、旧转发层等）是**待实施清单，不是许可**，见 [TODO.md](../../TODO.md)。
+- 存量重构债（控制器侧取词、展示分档在后端、手工读参、旧转发层等）是**待实施清单，不是许可**。
 
 渲染写法、取词出口、分页归属、错误声明位置、测试判据等一律见 [AGENTS.md](../../AGENTS.md)。

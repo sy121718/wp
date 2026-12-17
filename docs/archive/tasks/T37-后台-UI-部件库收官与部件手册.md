@@ -2,7 +2,7 @@
 
 ## 背景与现状证据（2026-12-02 实测）
 
-全仓共有 **267 个** `internal/templates/admin/**/*.html` 模板文件，`pkg/view/ui` 已完成约 65% 的公共 UI 底座，但仍停留在「列表有壳、表单与抽屉无壳、零散控件无人用、缺少统一部件字典」的半成品状态（见 [internal/templates/CLAUDE.md](../../internal/templates/CLAUDE.md) 末尾「待实施」）：
+全仓共有 **267 个** `internal/templates/admin/**/*.html` 模板文件，`pkg/view/ui` 已完成约 65% 的公共 UI 底座，但仍停留在「列表有壳、表单与抽屉无壳、零散控件无人用、缺少统一部件字典」的半成品状态（见 [internal/templates/CLAUDE.md](../../../internal/templates/CLAUDE.md) 末尾「待实施」）：
 
 | 部件 / 能力 | 所在位置 | 全仓后台采用次数 | 现状诊断 |
 |---|---|---|---|
@@ -46,8 +46,8 @@
    - 参数列表
    - 10–15 行复制即用的 Jet 模板代码
    - 配套 Controller `pageview.RenderPage` / `RenderFragment` / `FailScene` 写法
-2. 在 [docs/quickstart.md](../quickstart.md)「配方 3：新增一个后台管理页面」挂载该 `ui-components.md` 手册链接。
-3. 同步更新 [internal/templates/CLAUDE.md](../../internal/templates/CLAUDE.md) 末尾「待实施」章节为已落地契约。
+2. 在 [docs/quickstart.md](../../quickstart.md)「配方 3：新增一个后台管理页面」挂载该 `ui-components.md` 手册链接。
+3. 同步更新 [internal/templates/CLAUDE.md](../../../internal/templates/CLAUDE.md) 末尾「待实施」章节为已落地契约。
 
 ## 验收命令
 
@@ -62,5 +62,5 @@ bash scripts/check-i18n-keys-seeded.sh
 
 ## 约束与注意事项
 
-- 严格遵守 [AGENTS.md](../../AGENTS.md)：「Jet 定义界面，Go 不写界面」，任何新短标签底层必须是真实 Jet 模板执行，不得在 Go 里拼 HTML 字符串或 DOM 选择器。
+- 严格遵守 [AGENTS.md](../../../AGENTS.md)：「Jet 定义界面，Go 不写界面」，任何新短标签底层必须是真实 Jet 模板执行，不得在 Go 里拼 HTML 字符串或 DOM 选择器。
 - 不做全仓存量 200+ 页面一次性大爆炸重写：先立好部件库、黄金样板与手册，新模块一律按手册写，存量页面按业务迭代分批迁移。
