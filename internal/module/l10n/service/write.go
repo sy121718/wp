@@ -4,14 +4,46 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"gorm.io/gorm"
 
 	l10ndto "go_wp/internal/module/l10n/dto"
+	l10nenums "go_wp/internal/module/l10n/enums"
+	"go_wp/pkg/facing"
+	"go_wp/pkg/i18n"
 	"go_wp/pkg/l10n"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
 )
+
+// batchRowDetail 生成批量写入失败的受控定位明细（第几条 / 槽位 / 语种）。
+func batchRowDetail(index int, path, lang string) string {
+	return i18n.ErrorDetail(l10nenums.DetailBatchRow,
+		"index", strconv.Itoa(index), "slot", path, "lang", lang)
+}
+
+// mapWriteError 把存储层哨兵与未预期写错误收敛为词库错误；业务错误原样透传。
+// 500 写失败只把内部细节记日志，不交给前端。
+func mapWriteError(err error) error {
+	if err == nil {
+		return nil
+	}
+	if facing.IsBusinessError(err) {
+		return err
+	}
+	switch {
+	case errors.Is(err, l10n.ErrConflict):
+		return l10nenums.Err(l10nenums.ErrConflict)
+	case errors.Is(err, l10n.ErrNotFound):
+		return l10nenums.Err(l10nenums.ErrNotFound)
+	case errors.Is(err, l10n.ErrInvalidKey):
+		return l10nenums.Err(l10nenums.ErrInvalidParam)
+	}
+	logger.Scene("l10n").Error(err, "localization write failed")
+	return l10nenums.Err(l10nenums.ErrWriteFail)
+}
 
 // DraftInput 是一次草稿写入（人工、AI、导入共用）。
 type DraftInput struct {
@@ -50,9 +82,13 @@ const (
 // SaveDraft 在同一 RLS 事务内校验实体归属与槽位白名单后写入草稿。
 // 主语言原文永远取自 Provider，不采信调用方传入的源文本。
 func (s *Service) SaveDraft(ctx context.Context, in DraftInput) (l10n.Row, error) {
-	return rls.InProjectScopeTx(ctx, s.db, in.ProjectID, func(tx *gorm.DB) (l10n.Row, error) {
+	row, err := rls.InProjectScopeTx(ctx, s.db, in.ProjectID, func(tx *gorm.DB) (l10n.Row, error) {
 		return s.saveDraftTx(ctx, tx, in)
 	})
+	if err != nil {
+		return l10n.Row{}, mapWriteError(err)
+	}
+	return row, nil
 }
 
 // SaveDrafts 在一个 RLS 事务内批量写草稿：全成或全败，不返回逐条回执。
@@ -68,16 +104,17 @@ func (s *Service) SaveDrafts(ctx context.Context, ins []DraftInput) (int, error)
 	written, err := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (int, error) {
 		for i, in := range ins {
 			if in.ProjectID != projectID {
-				return 0, fmt.Errorf("第 %d 条（%s/%s）: 批量写入必须属于同一工程", i+1, in.SlotPath, in.Lang)
+				return 0, fmt.Errorf("%w: %s", l10nenums.Err(l10nenums.ErrBatchScope),
+					batchRowDetail(i+1, in.SlotPath, in.Lang))
 			}
 			if _, err := s.saveDraftTx(ctx, tx, in); err != nil {
-				return 0, fmt.Errorf("第 %d 条（%s/%s）: %w", i+1, in.SlotPath, in.Lang, err)
+				return 0, fmt.Errorf("%w: %s", err, batchRowDetail(i+1, in.SlotPath, in.Lang))
 			}
 		}
 		return len(ins), nil
 	})
 	if err != nil {
-		return 0, err
+		return 0, mapWriteError(err)
 	}
 	return written, nil
 }
@@ -110,14 +147,14 @@ func (s *Service) SaveBatch(ctx context.Context, in *l10ndto.BatchSaveReq) (int,
 				SlotPath: path, Lang: in.Lang, Text: text, ExpectedVersion: version,
 			})
 			if derr != nil {
-				return 0, fmt.Errorf("第 %d 条（%s/%s）: %w", i+1, path, in.Lang, derr)
+				return 0, fmt.Errorf("%w: %s", derr, batchRowDetail(i+1, path, in.Lang))
 			}
 			if in.Mode == BatchModeApprove {
 				if _, aerr := s.approveDraftTx(ctx, tx, ApproveInput{
 					ProjectID: in.ProjectID, EntityType: in.EntityType, EntityID: in.EntityID,
 					SlotPath: path, Lang: in.Lang, ExpectedVersion: draft.Version,
 				}); aerr != nil {
-					return 0, fmt.Errorf("第 %d 条（%s/%s）: %w", i+1, path, in.Lang, aerr)
+					return 0, fmt.Errorf("%w: %s", aerr, batchRowDetail(i+1, path, in.Lang))
 				}
 			}
 			done++
@@ -125,7 +162,7 @@ func (s *Service) SaveBatch(ctx context.Context, in *l10ndto.BatchSaveReq) (int,
 		return done, nil
 	})
 	if err != nil {
-		return 0, err
+		return 0, mapWriteError(err)
 	}
 	if in.Mode == BatchModeApprove {
 		s.invalidateEntity(ctx, in.EntityType, in.EntityID)
@@ -138,7 +175,7 @@ func (s *Service) SaveBatch(ctx context.Context, in *l10ndto.BatchSaveReq) (int,
 func (s *Service) saveDraftTx(ctx context.Context, tx *gorm.DB, in DraftInput) (l10n.Row, error) {
 	slot, sourceText, err := s.resolveSlotTx(ctx, tx, in.ProjectID, in.EntityType, in.EntityID, in.SlotPath, in.Lang)
 	if err != nil {
-		return l10n.Row{}, err
+		return l10n.Row{}, mapWriteError(err)
 	}
 	engine := in.Engine
 	if engine == "" {
@@ -154,28 +191,28 @@ func (s *Service) saveDraftTx(ctx context.Context, tx *gorm.DB, in DraftInput) (
 	switch {
 	case errors.Is(gerr, l10n.ErrNotFound):
 		if in.ExpectedVersion != 0 {
-			return l10n.Row{}, l10n.ErrConflict
+			return l10n.Row{}, l10nenums.Err(l10nenums.ErrConflict)
 		}
 		row, err = s.model.Store().InsertDraftTx(ctx, tx, in.ProjectID, slot, draft)
 	case gerr != nil:
-		return l10n.Row{}, gerr
+		return l10n.Row{}, mapWriteError(gerr)
 	default:
 		if in.ExpectedVersion == 0 || existing.Version != in.ExpectedVersion {
-			return l10n.Row{}, l10n.ErrConflict
+			return l10n.Row{}, l10nenums.Err(l10nenums.ErrConflict)
 		}
 		if in.ExpectedSourceHash != "" && existing.DraftSourceHash != nil && *existing.DraftSourceHash != in.ExpectedSourceHash {
-			return l10n.Row{}, l10n.ErrConflict
+			return l10n.Row{}, l10nenums.Err(l10nenums.ErrConflict)
 		}
 		// 人工草稿不被 AI 覆盖。
 		if engine == l10n.EngineAI && existing.DraftEngine != nil && *existing.DraftEngine != l10n.EngineAI {
-			return l10n.Row{}, l10n.ErrConflict
+			return l10n.Row{}, l10nenums.Err(l10nenums.ErrConflict)
 		}
 		row, err = s.model.Store().WriteDraftTx(ctx, tx, in.ProjectID, slot, l10n.Seq{
 			RowToken: existing.RowToken, Version: existing.Version,
 		}, draft)
 	}
 	if err != nil {
-		return l10n.Row{}, err
+		return l10n.Row{}, mapWriteError(err)
 	}
 	// 提交后失效该槽位的读缓存：保存后立刻读必须看到库里的最新状态。
 	s.invalidateSourceCacheAfterCommit(txCtxOf(tx, ctx), in.ProjectID, slot.Lang, in.SlotPath, sourceText)
@@ -185,10 +222,11 @@ func (s *Service) saveDraftTx(ctx context.Context, tx *gorm.DB, in DraftInput) (
 // ApproveDraft 把草稿提升为生效值；版本或源哈希不匹配即冲突（迟到回调被丢弃）。
 func (s *Service) ApproveDraft(ctx context.Context, in ApproveInput) (l10n.Row, error) {
 	row, err := s.approveDraft(ctx, in)
-	if err == nil {
-		s.invalidateEntity(ctx, in.EntityType, in.EntityID)
+	if err != nil {
+		return l10n.Row{}, mapWriteError(err)
 	}
-	return row, err
+	s.invalidateEntity(ctx, in.EntityType, in.EntityID)
+	return row, nil
 }
 
 func (s *Service) approveDraft(ctx context.Context, in ApproveInput) (l10n.Row, error) {
@@ -202,42 +240,36 @@ func (s *Service) approveDraftTx(ctx context.Context, tx *gorm.DB, in ApproveInp
 	{
 		slot, sourceText, err := s.resolveSlotTx(ctx, tx, in.ProjectID, in.EntityType, in.EntityID, in.SlotPath, in.Lang)
 		if err != nil {
-			return l10n.Row{}, err
+			return l10n.Row{}, mapWriteError(err)
 		}
 		existing, gerr := s.model.Store().GetTx(ctx, tx, in.ProjectID, slot)
 		if gerr != nil {
-			return l10n.Row{}, gerr
+			return l10n.Row{}, mapWriteError(gerr)
 		}
 		if existing.DraftText == nil {
-			return l10n.Row{}, l10n.ErrConflict
+			return l10n.Row{}, l10nenums.Err(l10nenums.ErrConflict)
 		}
 		if in.ExpectedVersion != 0 && existing.Version != in.ExpectedVersion {
-			return l10n.Row{}, l10n.ErrConflict
+			return l10n.Row{}, l10nenums.Err(l10nenums.ErrConflict)
 		}
 		if in.ExpectedSourceHash != "" && existing.DraftSourceHash != nil && *existing.DraftSourceHash != in.ExpectedSourceHash {
-			return l10n.Row{}, l10n.ErrConflict
+			return l10n.Row{}, l10nenums.Err(l10nenums.ErrConflict)
 		}
 		sourceHash, herr := l10n.SourceHash(sourceText, slot.FieldKind)
 		if herr != nil {
-			return l10n.Row{}, herr
+			return l10n.Row{}, mapWriteError(herr)
 		}
 		row, aerr := s.model.Store().ApproveDraftTx(ctx, tx, in.ProjectID, slot, l10n.Seq{
 			RowToken: existing.RowToken, Version: existing.Version, SourceHash: sourceHash,
 		}, sourceText, l10n.EngineManual, existing.UpdateTime)
 		if aerr != nil {
-			return l10n.Row{}, aerr
+			return l10n.Row{}, mapWriteError(aerr)
 		}
 		// 生效值变了：提交后失效该槽位的读缓存（读路径只看 approved 侧）。
 		s.invalidateSourceCacheAfterCommit(txCtxOf(tx, ctx), in.ProjectID, slot.Lang, in.SlotPath, sourceText)
 		return row, nil
 	}
 }
-
-// ErrInvalidSlug 表示本地化 slug 不合规（保留前缀、语言短码、非法字符等）。
-var ErrInvalidSlug = errors.New("本地化 slug 不合规")
-
-// ErrSlugDefaultLang 表示试图用译文覆写主语言 slug；主语言 slug 归实体自身字段。
-var ErrSlugDefaultLang = errors.New("主语言 slug 请在实体自身的 slug 字段上修改")
 
 // normalizeSlotValue 对 slug 槽位做归一化与保留前缀校验，其余槽位只去空白。
 //
@@ -253,11 +285,11 @@ func (s *Service) normalizeSlotValue(ctx context.Context, projectID, entityType,
 		return "", err
 	}
 	if def := strings.TrimSpace(policy.Rule.DefaultLang); def != "" && strings.EqualFold(def, strings.TrimSpace(lang)) {
-		return "", ErrSlugDefaultLang
+		return "", l10nenums.Err(l10nenums.ErrSlugDefLang)
 	}
 	normalized, err := policy.Validate(value)
 	if err != nil {
-		return "", fmt.Errorf("%w: %v", ErrInvalidSlug, err)
+		return "", l10nenums.Err(l10nenums.ErrBadSlug)
 	}
 	return normalized, nil
 }
@@ -265,7 +297,7 @@ func (s *Service) normalizeSlotValue(ctx context.Context, projectID, entityType,
 // RestoreDefault 删除该槽位的译文，构建期回读主语言原文。
 func (s *Service) RestoreDefault(ctx context.Context, projectID, entityType, entityID, slotPath, lang string) error {
 	if err := s.restoreDefault(ctx, projectID, entityType, entityID, slotPath, lang); err != nil {
-		return err
+		return mapWriteError(err)
 	}
 	s.invalidateEntity(ctx, entityType, entityID)
 	return nil
@@ -275,7 +307,7 @@ func (s *Service) restoreDefault(ctx context.Context, projectID, entityType, ent
 	return rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
 		slot, sourceText, err := s.resolveSlotTx(ctx, tx, projectID, entityType, entityID, slotPath, lang)
 		if err != nil {
-			return err
+			return mapWriteError(err)
 		}
 		txCtx := txCtxOf(tx, ctx)
 		existing, gerr := s.model.Store().GetTx(ctx, tx, projectID, slot)
@@ -285,12 +317,12 @@ func (s *Service) restoreDefault(ctx context.Context, projectID, entityType, ent
 			return nil
 		}
 		if gerr != nil {
-			return gerr
+			return mapWriteError(gerr)
 		}
 		if derr := s.model.Store().DeleteTx(ctx, tx, projectID, slot, l10n.Seq{
 			RowToken: existing.RowToken, Version: existing.Version,
 		}); derr != nil {
-			return derr
+			return mapWriteError(derr)
 		}
 		// 恢复默认删掉了生效译文，构建期该回到主语言原文：提交后失效读缓存。
 		s.invalidateSourceCacheAfterCommit(txCtx, projectID, slot.Lang, slotPath, sourceText)
@@ -330,26 +362,26 @@ func (s *Service) PurgeSlotPrefix(ctx context.Context, projectID, entityType, en
 func (s *Service) resolveSlotTx(ctx context.Context, tx *gorm.DB, projectID, entityType, entityID, slotPath, lang string) (l10n.Slot, string, error) {
 	provider, ok := s.registry.ProviderOf(entityType)
 	if !ok {
-		return l10n.Slot{}, "", fmt.Errorf("%w: 未知实体类型 %s", l10n.ErrInvalidKey, entityType)
+		return l10n.Slot{}, "", l10nenums.Err(l10nenums.ErrBadEntity)
 	}
 	if err := provider.VerifyOwner(ctx, tx, projectID, entityID); err != nil {
-		return l10n.Slot{}, "", err
+		return l10n.Slot{}, "", facingL10nErr(err)
 	}
 	slots, err := provider.Slots(ctx, tx, projectID, entityID)
 	if err != nil {
-		return l10n.Slot{}, "", err
+		return l10n.Slot{}, "", facingL10nErr(err)
 	}
 	for _, slot := range slots {
 		if slot.Path != slotPath {
 			continue
 		}
 		if strings.TrimSpace(lang) == "" {
-			return l10n.Slot{}, "", fmt.Errorf("%w: 缺少语言", l10n.ErrInvalidKey)
+			return l10n.Slot{}, "", l10nenums.Err(l10nenums.ErrInvalidParam)
 		}
 		return l10n.Slot{
 			EntityType: entityType, EntityID: entityID,
 			SlotPath: slotPath, Lang: lang, FieldKind: slot.Kind,
 		}, slot.Text, nil
 	}
-	return l10n.Slot{}, "", fmt.Errorf("%w: 槽位 %s 不在 %s 的白名单内", l10n.ErrInvalidKey, slotPath, entityType)
+	return l10n.Slot{}, "", l10nenums.Err(l10nenums.ErrInvalidParam)
 }

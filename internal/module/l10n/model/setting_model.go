@@ -11,7 +11,7 @@ import (
 )
 
 // ErrSettingConflict 表示设置版本已变化。
-var ErrSettingConflict = errors.New("本地化设置已被更新")
+var ErrSettingConflict = errors.New("l10n setting version conflict")
 
 // Setting 是 sys_l10n_setting 的一行；无行即默认值。
 type Setting struct {

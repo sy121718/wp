@@ -15,9 +15,9 @@ import (
 
 // 存储层错误：调用方按错误类型转 409 / 404，不把内部原文交给前端。
 var (
-	ErrNotFound   = errors.New("本地化槽位不存在")
-	ErrConflict   = errors.New("本地化槽位已被更新")
-	ErrInvalidKey = errors.New("本地化槽位参数非法")
+	ErrNotFound   = errors.New("l10n slot not found")
+	ErrConflict   = errors.New("l10n slot conflict")
+	ErrInvalidKey = errors.New("l10n invalid slot key")
 )
 
 // TableName 对齐 public/schema/tables/sys_localization.sql。
@@ -79,10 +79,10 @@ type Slot struct {
 func (s Slot) validate() error {
 	if strings.TrimSpace(s.EntityType) == "" || strings.TrimSpace(s.EntityID) == "" ||
 		strings.TrimSpace(s.SlotPath) == "" || strings.TrimSpace(s.Lang) == "" {
-		return fmt.Errorf("%w: 实体类型、实体标识、槽位路径与语言都必须非空", ErrInvalidKey)
+		return fmt.Errorf("%w: entity type, entity id, slot path and lang are required", ErrInvalidKey)
 	}
 	if !s.FieldKind.Valid() {
-		return fmt.Errorf("%w: 未知字段类型 %q", ErrInvalidKey, s.FieldKind)
+		return fmt.Errorf("%w: unknown field kind %q", ErrInvalidKey, s.FieldKind)
 	}
 	return nil
 }
@@ -211,7 +211,7 @@ func (s *Store) WriteApprovedTx(ctx context.Context, tx *gorm.DB, projectID stri
 		return Row{}, err
 	}
 	if !seq.any() {
-		return Row{}, fmt.Errorf("%w: 覆盖已有行必须携带 row_token 与 version", ErrConflict)
+		return Row{}, fmt.Errorf("%w: overwriting an existing row requires row_token and version", ErrConflict)
 	}
 	hash, err := SourceHash(in.SourceText, slot.FieldKind)
 	if err != nil {
@@ -256,7 +256,7 @@ func (s *Store) ApproveDraftTx(ctx context.Context, tx *gorm.DB, projectID strin
 		return Row{}, err
 	}
 	if !seq.any() || strings.TrimSpace(seq.SourceHash) == "" {
-		return Row{}, fmt.Errorf("%w: 审核草稿必须携带 row_token、version 与草稿源哈希", ErrConflict)
+		return Row{}, fmt.Errorf("%w: approving a draft requires row_token, version and draft source hash", ErrConflict)
 	}
 	hash, err := SourceHash(sourceText, slot.FieldKind)
 	if err != nil {
@@ -316,10 +316,10 @@ func (s *Store) InsertDraftTx(ctx context.Context, tx *gorm.DB, projectID string
 		return Row{}, err
 	}
 	if engine == EngineAI && strings.TrimSpace(in.JobID) == "" {
-		return Row{}, errors.New("AI 草稿必须携带任务标识")
+		return Row{}, errors.New("l10n: AI draft requires a job id")
 	}
 	if engine != EngineAI && strings.TrimSpace(in.JobID) != "" {
-		return Row{}, errors.New("非 AI 草稿不得携带任务标识")
+		return Row{}, errors.New("l10n: non-AI draft must not carry a job id")
 	}
 	now := nonZero(in.At)
 	row := Row{
@@ -346,7 +346,7 @@ func (s *Store) WriteDraftTx(ctx context.Context, tx *gorm.DB, projectID string,
 		return Row{}, err
 	}
 	if !seq.any() {
-		return Row{}, fmt.Errorf("%w: 覆盖已有草稿必须携带 row_token 与 version", ErrConflict)
+		return Row{}, fmt.Errorf("%w: overwriting an existing draft requires row_token and version", ErrConflict)
 	}
 	hash, err := SourceHash(in.SourceText, slot.FieldKind)
 	if err != nil {
@@ -362,7 +362,7 @@ func (s *Store) WriteDraftTx(ctx context.Context, tx *gorm.DB, projectID string,
 	var job any
 	if engine == EngineAI {
 		if strings.TrimSpace(in.JobID) == "" {
-			return Row{}, errors.New("AI 草稿必须携带任务标识")
+			return Row{}, errors.New("l10n: AI draft requires a job id")
 		}
 		job = in.JobID
 	}
@@ -400,7 +400,7 @@ func (s *Store) ClearTx(ctx context.Context, tx *gorm.DB, projectID string, slot
 		return err
 	}
 	if !seq.any() {
-		return fmt.Errorf("%w: 清空必须携带 row_token 与 version", ErrConflict)
+		return fmt.Errorf("%w: clearing requires row_token and version", ErrConflict)
 	}
 	current, err := s.GetTx(ctx, tx, projectID, slot)
 	if err != nil {
@@ -425,7 +425,7 @@ func (s *Store) ClearTx(ctx context.Context, tx *gorm.DB, projectID string, slot
 			"draft_job_id": nil, "draft_updated_at": nil,
 		}
 	default:
-		return fmt.Errorf("%w: 未知的清理侧 %q", ErrInvalidKey, side)
+		return fmt.Errorf("%w: unknown side %q", ErrInvalidKey, side)
 	}
 	now := time.Now()
 	if other == nil {
@@ -450,7 +450,7 @@ func (s *Store) DeleteTx(ctx context.Context, tx *gorm.DB, projectID string, slo
 		return err
 	}
 	if !seq.any() {
-		return fmt.Errorf("%w: 删除必须携带 row_token 与 version", ErrConflict)
+		return fmt.Errorf("%w: deleting requires row_token and version", ErrConflict)
 	}
 	cond := Seq{RowToken: seq.RowToken, Version: seq.Version}
 	res := s.conditional(tx.WithContext(ctx), projectID, slot, cond).Delete(&Row{})
@@ -476,7 +476,7 @@ type TMHit struct {
 // TranslationMemoryTx 按已审源哈希取同语言历史译文，按最近审核时间优先。
 func (s *Store) TranslationMemoryTx(ctx context.Context, tx *gorm.DB, projectID, sourceHash, lang string, limit int) ([]TMHit, error) {
 	if strings.TrimSpace(sourceHash) == "" || strings.TrimSpace(lang) == "" {
-		return nil, fmt.Errorf("%w: 翻译记忆需要源哈希与语言", ErrInvalidKey)
+		return nil, fmt.Errorf("%w: translation memory requires source hash and lang", ErrInvalidKey)
 	}
 	if limit <= 0 || limit > 20 {
 		limit = 5
@@ -534,7 +534,7 @@ func normalizeEngine(engine string) (string, error) {
 	case "":
 		return EngineManual, nil
 	}
-	return "", fmt.Errorf("不支持的译文来源 %q", engine)
+	return "", fmt.Errorf("l10n: unsupported translation engine %q", engine)
 }
 
 func strPtr(v string) *string { return &v }

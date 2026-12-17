@@ -2,11 +2,13 @@ package l10nservice
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"sync"
 
 	"gorm.io/gorm"
 
+	l10nenums "go_wp/internal/module/l10n/enums"
 	l10nmodel "go_wp/internal/module/l10n/model"
 	"go_wp/pkg/cache"
 	"go_wp/pkg/l10n"
@@ -106,6 +108,23 @@ func New(d Deps) *Service {
 		sourceCache: newSourceCache(),
 		projects:    make(map[string]struct{}), wake: make(chan struct{}, 1),
 	}
+}
+
+// facingL10nErr 把 Provider 返回的内部哨兵错误收敛成带 key 的业务错误；
+// 其余错误保持原样，由出口按内部错误归口成 500。
+func facingL10nErr(err error) error {
+	if err == nil {
+		return nil
+	}
+	switch {
+	case errors.Is(err, l10n.ErrNotFound):
+		return l10nenums.Err(l10nenums.ErrNoEntity)
+	case errors.Is(err, l10n.ErrInvalidKey):
+		return l10nenums.Err(l10nenums.ErrInvalidParam)
+	case errors.Is(err, l10n.ErrConflict):
+		return l10nenums.Err(l10nenums.ErrConflict)
+	}
+	return err
 }
 
 // invalidateEntity 标记读过该实体槽位的产物待重建。

@@ -2,7 +2,6 @@ package l10nservice
 
 import (
 	"context"
-	"errors"
 	"sort"
 	"strings"
 
@@ -10,6 +9,7 @@ import (
 
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	l10ndto "go_wp/internal/module/l10n/dto"
+	l10nenums "go_wp/internal/module/l10n/enums"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
@@ -53,7 +53,7 @@ type EntityDetail struct {
 func (s *Service) ListEntities(ctx context.Context, in l10ndto.ListReq) (pagination.Result[l10ndto.EntityRowView], error) {
 	out := pagination.Result[l10ndto.EntityRowView]{}
 	if s.directory == nil {
-		return out, ErrUnknownEntityType
+		return out, l10nenums.Err(l10nenums.ErrBadEntity)
 	}
 	page, limit := normalizePage(in.Page, in.Limit)
 	syncFilters := normalizeSyncFilters(in.Sync, in.Syncs)
@@ -98,11 +98,11 @@ func (s *Service) EntityDetailOf(ctx context.Context, projectID, entityType, ent
 	}
 	_, err = rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (EntityDetail, error) {
 		if verr := provider.VerifyOwner(ctx, tx, projectID, entityID); verr != nil {
-			return detail, verr
+			return detail, facingL10nErr(verr)
 		}
 		slots, serr := provider.Slots(ctx, tx, projectID, entityID)
 		if serr != nil {
-			return detail, serr
+			return detail, facingL10nErr(serr)
 		}
 		rows, rerr := s.model.Rows(ctx, tx, projectID, l10n.Query{
 			EntityType: entityType, EntityIDs: []string{entityID}, Lang: lang,
@@ -185,11 +185,11 @@ func (s *Service) MemoryFor(ctx context.Context, projectID, entityType, entityID
 	var out []l10ndto.Suggestion
 	out, err = rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) ([]l10ndto.Suggestion, error) {
 		if verr := provider.VerifyOwner(ctx, tx, projectID, entityID); verr != nil {
-			return nil, verr
+			return nil, facingL10nErr(verr)
 		}
 		slots, serr := provider.Slots(ctx, tx, projectID, entityID)
 		if serr != nil {
-			return nil, serr
+			return nil, facingL10nErr(serr)
 		}
 		var target *l10n.SourceSlot
 		for i := range slots {
@@ -199,7 +199,7 @@ func (s *Service) MemoryFor(ctx context.Context, projectID, entityType, entityID
 			}
 		}
 		if target == nil {
-			return nil, l10n.ErrInvalidKey
+			return nil, l10nenums.Err(l10nenums.ErrInvalidParam)
 		}
 		hash, herr := l10n.SourceHash(target.Text, target.Kind)
 		if herr != nil {
@@ -223,18 +223,18 @@ func (s *Service) bestMemory(ctx context.Context, projectID, entityType, entityI
 		return l10ndto.Suggestion{}, err
 	}
 	if len(hits) == 0 {
-		return l10ndto.Suggestion{}, errors.New("没有可套用的翻译记忆")
+		return l10ndto.Suggestion{}, l10nenums.Err(l10nenums.ErrNoMemory)
 	}
 	return hits[0], nil
 }
 
 func (s *Service) providerOf(entityType string) (l10n.Provider, error) {
 	if s.registry == nil {
-		return nil, ErrUnknownEntityType
+		return nil, l10nenums.Err(l10nenums.ErrBadEntity)
 	}
 	provider, ok := s.registry.ProviderOf(entityType)
 	if !ok {
-		return nil, ErrUnknownEntityType
+		return nil, l10nenums.Err(l10nenums.ErrBadEntity)
 	}
 	return provider, nil
 }
@@ -269,7 +269,7 @@ func (s *Service) fillCompletion(ctx context.Context, projectID, entityType, lan
 		if batch, ok := provider.(l10n.BatchSlotProvider); ok {
 			got, serr := batch.SlotsBatch(ctx, tx, projectID, ids)
 			if serr != nil {
-				return nil, serr
+				return nil, facingL10nErr(serr)
 			}
 			for _, id := range ids {
 				slotsByEntity[id] = got[id]
@@ -278,7 +278,7 @@ func (s *Service) fillCompletion(ctx context.Context, projectID, entityType, lan
 			for _, id := range ids {
 				slots, serr := provider.Slots(ctx, tx, projectID, id)
 				if serr != nil {
-					return nil, serr
+					return nil, facingL10nErr(serr)
 				}
 				slotsByEntity[id] = slots
 			}

@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	l10nenums "go_wp/internal/module/l10n/enums"
 	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"
@@ -67,7 +68,7 @@ func TestPresentationL10nPublishChain(t *testing.T) {
 	if _, err := svc.SaveDraft(ctx, l10nservice.DraftInput{
 		ProjectID: otherProjectID, EntityType: ref.Type, EntityID: instanceID,
 		SlotPath: "node/hd1/text", Lang: "en-US", Text: "x",
-	}); !errors.Is(err, l10n.ErrNotFound) {
+	}); !errors.Is(err, l10nenums.Err(l10nenums.ErrNoEntity)) {
 		t.Fatalf("跨工程写入应判不存在，实际 %v", err)
 	}
 
@@ -83,7 +84,7 @@ func TestPresentationL10nPublishChain(t *testing.T) {
 	if _, err := svc.SaveDraft(ctx, l10nservice.DraftInput{
 		ProjectID: projectID, EntityType: ref.Type, EntityID: instanceID,
 		SlotPath: "node/hd1/text", Lang: "en-US", Text: "Again", ExpectedVersion: 0,
-	}); !errors.Is(err, l10n.ErrConflict) {
+	}); !errors.Is(err, l10nenums.Err(l10nenums.ErrConflict)) {
 		t.Fatalf("同一版本二次写入应冲突，实际 %v", err)
 	}
 

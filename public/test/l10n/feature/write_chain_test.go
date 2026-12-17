@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	l10nenums "go_wp/internal/module/l10n/enums"
 	l10nservice "go_wp/internal/module/l10n/service"
 	pagemodel "go_wp/internal/module/page/model"
 	"go_wp/pkg/l10n"
@@ -42,7 +43,7 @@ func TestPageL10nWriteChain(t *testing.T) {
 		ProjectID: projectID, EntityType: l10n.EntityPage, EntityID: pageID,
 		SlotPath: "node/hd1/missing", Lang: "en-US", Text: "x",
 	})
-	if !errors.Is(err, l10n.ErrInvalidKey) {
+	if !errors.Is(err, l10nenums.Err(l10nenums.ErrInvalidParam)) {
 		t.Fatalf("白名单外槽位应被拒，实际 %v", err)
 	}
 
@@ -51,7 +52,7 @@ func TestPageL10nWriteChain(t *testing.T) {
 		ProjectID: otherProjectID, EntityType: l10n.EntityPage, EntityID: pageID,
 		SlotPath: "node/hd1/text", Lang: "en-US", Text: "x",
 	})
-	if !errors.Is(err, l10n.ErrNotFound) {
+	if !errors.Is(err, l10nenums.Err(l10nenums.ErrNoEntity)) {
 		t.Fatalf("跨工程写入应判不存在，实际 %v", err)
 	}
 
@@ -87,7 +88,7 @@ func TestPageL10nWriteChain(t *testing.T) {
 		ProjectID: projectID, EntityType: l10n.EntityPage, EntityID: pageID,
 		SlotPath: "node/hd1/text", Lang: "en-US", ExpectedVersion: row.Version,
 	})
-	if !errors.Is(err, l10n.ErrConflict) {
+	if !errors.Is(err, l10nenums.Err(l10nenums.ErrConflict)) {
 		t.Fatalf("旧版本审核应冲突，实际 %v", err)
 	}
 
@@ -119,7 +120,7 @@ func TestPageL10nWriteChain(t *testing.T) {
 		SlotPath: "settings/seo/title", Lang: "en-US", Text: "AI title",
 		Engine: l10n.EngineAI, JobID: "job-1", ExpectedVersion: aiRow.Version,
 	})
-	if !errors.Is(err, l10n.ErrConflict) {
+	if !errors.Is(err, l10nenums.Err(l10nenums.ErrConflict)) {
 		t.Fatalf("AI 不得覆盖人工草稿，实际 %v", err)
 	}
 

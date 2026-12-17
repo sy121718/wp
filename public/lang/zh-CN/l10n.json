@@ -131,8 +131,32 @@
       "remark": "admin/l10n"
     },
     {
+      "key": "l10nBadEntity",
+      "value": "实体类型未登记翻译目录",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
       "key": "l10nBadParam",
       "value": "请求参数有误",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nBadRow",
+      "value": "第 {index} 条（{slot}/{lang}）",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nBadSlug",
+      "value": "本地化 slug 不合规",
       "scope": "response",
       "httpCode": 400,
       "category": "admin",
@@ -143,6 +167,14 @@
       "value": "单批上限",
       "scope": "admin_ui",
       "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nBatchScope",
+      "value": "批量写入必须属于同一工程",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
     },
     {
       "key": "l10nCenter",
@@ -235,6 +267,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.l10n.copySource"
+    },
+    {
+      "key": "l10nCsvQuote",
+      "value": "CSV 引号未闭合",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nCsvRow",
+      "value": "CSV 行格式错误：需要 slot_path,text",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nCsvSlot",
+      "value": "CSV 行格式错误：槽位为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
     },
     {
       "key": "l10nDraftAI",
@@ -336,6 +392,22 @@
       "key": "l10nGoTranslate",
       "value": "去翻译",
       "scope": "admin_ui"
+    },
+    {
+      "key": "l10nImpEmpty",
+      "value": "导入内容为空",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nImpNoSlot",
+      "value": "导入内容没有可写槽位",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
     },
     {
       "key": "l10nImportDone",
@@ -498,8 +570,24 @@
       "remark": "admin/l10n"
     },
     {
+      "key": "l10nNoAI",
+      "value": "AI 翻译器未装配",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
       "key": "l10nNoEntity",
       "value": "内容实体不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nNoMemory",
+      "value": "没有可套用的翻译记忆",
       "scope": "response",
       "httpCode": 404,
       "category": "admin",
@@ -636,6 +724,30 @@
       "httpCode": 500,
       "category": "admin",
       "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nSetConflict",
+      "value": "本地化设置已被更新，请刷新后重试",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nSlotEmpty",
+      "value": "导入内容存在空槽位",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nSlugDefLang",
+      "value": "主语言 slug 请在实体自身的 slug 字段上修改",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
     },
     {
       "key": "l10nSlugHint",

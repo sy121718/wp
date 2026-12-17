@@ -6,7 +6,7 @@ import (
 )
 
 // ErrTranslatorUnavailable 表示组合根没有装配槽位翻译器。
-var ErrTranslatorUnavailable = errors.New("AI 翻译器未装配")
+var ErrTranslatorUnavailable = errors.New("l10n: translator is not configured")
 
 // TranslateInput 是单个槽位的结构化翻译上下文。
 //

@@ -8,7 +8,7 @@ import (
 )
 
 // ErrMediaNotTranslatable 表示 media 槽位不参与文本翻译。
-var ErrMediaNotTranslatable = errors.New("媒体槽位不参与 AI 文本翻译")
+var ErrMediaNotTranslatable = errors.New("l10n: media slot is not translated by AI")
 
 // htmlAllowedTags 是译文允许保留的标签集合。
 //

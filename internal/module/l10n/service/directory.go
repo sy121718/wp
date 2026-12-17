@@ -8,11 +8,9 @@ import (
 	"sync"
 
 	l10ncontract "go_wp/internal/module/l10n/contract"
+	l10nenums "go_wp/internal/module/l10n/enums"
 	"go_wp/pkg/pagination"
 )
-
-// ErrUnknownEntityType 表示实体类型没有登记目录实现。
-var ErrUnknownEntityType = errors.New("实体类型未登记翻译目录")
 
 // Directory 是按实体类型索引的只读实体目录。
 //
@@ -31,19 +29,19 @@ func NewDirectory() *Directory {
 // Register 登记某实体类型的列举实现；重复登记直接拒绝。
 func (d *Directory) Register(entityType string, lister l10ncontract.EntityLister) error {
 	if d == nil {
-		return errors.New("翻译目录未构造")
+		return errors.New("l10n directory: not initialized")
 	}
 	entityType = strings.TrimSpace(entityType)
 	if entityType == "" {
-		return errors.New("实体类型不能为空")
+		return errors.New("l10n directory: entity type is required")
 	}
 	if lister == nil {
-		return errors.New("实体目录实现不能为空")
+		return errors.New("l10n directory: entity lister is required")
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if _, ok := d.listers[entityType]; ok {
-		return errors.New("实体类型已登记翻译目录: " + entityType)
+		return errors.New("l10n directory: entity type already registered: " + entityType)
 	}
 	d.listers[entityType] = lister
 	return nil
@@ -75,16 +73,16 @@ func (d *Directory) Has(entityType string) bool {
 	return ok
 }
 
-// List 分页列举实体；未登记的类型返回 ErrUnknownEntityType。
+// List 分页列举实体；未登记的类型返回 ErrBadEntity。
 func (d *Directory) List(ctx context.Context, projectID, entityType string, q l10ncontract.EntityQuery) (pagination.Result[l10ncontract.EntitySummary], error) {
 	if d == nil {
-		return pagination.Result[l10ncontract.EntitySummary]{}, ErrUnknownEntityType
+		return pagination.Result[l10ncontract.EntitySummary]{}, l10nenums.Err(l10nenums.ErrBadEntity)
 	}
 	d.mu.RLock()
 	lister, ok := d.listers[entityType]
 	d.mu.RUnlock()
 	if !ok {
-		return pagination.Result[l10ncontract.EntitySummary]{}, ErrUnknownEntityType
+		return pagination.Result[l10ncontract.EntitySummary]{}, l10nenums.Err(l10nenums.ErrBadEntity)
 	}
 	return lister.ListL10nEntities(ctx, projectID, q)
 }

@@ -14,6 +14,24 @@ const (
 	ErrConflict     = "l10nConflict"
 	ErrWriteFail    = "l10nWriteFail"
 	ErrImportFail   = "l10nImportFail"
+
+	ErrBadEntity   = "l10nBadEntity"
+	ErrBadSlug     = "l10nBadSlug"
+	ErrSlugDefLang = "l10nSlugDefLang"
+	ErrNoMemory    = "l10nNoMemory"
+	ErrNoAI        = "l10nNoAI"
+	ErrBatchScope  = "l10nBatchScope"
+	ErrSetConflict = "l10nSetConflict"
+
+	ErrImpEmpty  = "l10nImpEmpty"
+	ErrImpNoSlot = "l10nImpNoSlot"
+	ErrSlotEmpty = "l10nSlotEmpty"
+	ErrCsvRow    = "l10nCsvRow"
+	ErrCsvSlot   = "l10nCsvSlot"
+	ErrCsvQuote  = "l10nCsvQuote"
+
+	// DetailBatchRow 是批量写入定位明细的 key（第几条 / 槽位 / 语种）。
+	DetailBatchRow = "l10nBadRow"
 )
 
 // Err 只声明 key 与状态码；文案由词库在出口统一取词。
@@ -24,11 +42,12 @@ func Err(key string) error {
 // StatusFor 给错误 key 的真实语义状态码。
 func StatusFor(key string) int {
 	switch key {
-	case ErrInvalidParam, ErrImportFail:
+	case ErrInvalidParam, ErrImportFail, ErrBadEntity, ErrBadSlug, ErrSlugDefLang, ErrBatchScope,
+		ErrImpEmpty, ErrImpNoSlot, ErrSlotEmpty, ErrCsvRow, ErrCsvSlot, ErrCsvQuote:
 		return http.StatusBadRequest
-	case ErrNoEntity, ErrNotFound:
+	case ErrNoEntity, ErrNotFound, ErrNoMemory:
 		return http.StatusNotFound
-	case ErrConflict:
+	case ErrConflict, ErrSetConflict:
 		return http.StatusConflict
 	}
 	return http.StatusInternalServerError

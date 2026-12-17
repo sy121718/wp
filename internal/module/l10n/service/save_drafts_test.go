@@ -9,7 +9,9 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	l10nenums "go_wp/internal/module/l10n/enums"
 	l10nservice "go_wp/internal/module/l10n/service"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/rls"
 	"go_wp/public/test/support"
@@ -83,11 +85,18 @@ func TestSaveDraftsAllOrNothing(t *testing.T) {
 	if written != 0 {
 		t.Fatalf("整批回滚时 written 必须为 0，实际 %d", written)
 	}
-	if !errors.Is(err, l10n.ErrInvalidKey) {
-		t.Fatalf("第 2 条非法槽位应判 ErrInvalidKey，实际 %v", err)
+	if !errors.Is(err, l10nenums.Err(l10nenums.ErrInvalidParam)) {
+		t.Fatalf("第 2 条非法槽位应判 ErrInvalidParam，实际 %v", err)
 	}
-	if !strings.Contains(err.Error(), "第 2 条（missing/slot/en-US）") {
-		t.Fatalf("错误必须定位到具体槽位，实际 %q", err.Error())
+	fact, ok := facing.FactOf(err)
+	if !ok || fact.Key != l10nenums.ErrInvalidParam {
+		t.Fatalf("错误事实必须携带业务 key，实际 %+v ok=%v", fact, ok)
+	}
+	if !strings.Contains(err.Error(), l10nenums.DetailBatchRow) ||
+		!strings.Contains(err.Error(), "index=2") ||
+		!strings.Contains(err.Error(), "slot=missing/slot") ||
+		!strings.Contains(err.Error(), "lang=en-US") {
+		t.Fatalf("错误必须带受控定位明细（第 2 条 / 槽位 / 语种），实际 %q", err.Error())
 	}
 
 	if _, gerr := draftRowOf(t, svc, db, projectID, entityID, "title"); !errors.Is(gerr, l10n.ErrNotFound) {

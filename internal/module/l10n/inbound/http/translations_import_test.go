@@ -1,10 +1,13 @@
 package l10nhttp
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
 	l10ndto "go_wp/internal/module/l10n/dto"
+	l10nenums "go_wp/internal/module/l10n/enums"
+	"go_wp/pkg/facing"
 )
 
 // JSON 与 CSV 两种导入格式必须解出同一批 (槽位, 译文) 对。
@@ -47,16 +50,31 @@ func TestParseImportCSVHandlesQuoting(t *testing.T) {
 	}
 }
 
-// 空槽位与缺列必须报错，不能静默写入空译文。
+// 空槽位、缺列与非法格式必须报错，且都是带 key + 400 状态的业务错误。
 func TestParseImportRejectsBadRows(t *testing.T) {
-	if _, err := parseImport("json", `{"slots":[{"path":"","text":"x"}]}`); err == nil {
-		t.Fatal("空槽位应当报错")
+	cases := []struct {
+		name, format, payload string
+		wantKey               string
+	}{
+		{"空槽位", "json", `{"slots":[{"path":"","text":"x"}]}`, l10nenums.ErrSlotEmpty},
+		{"缺列", "csv", "only-one-column\n", l10nenums.ErrCsvRow},
+		{"未知格式", "yaml", "a,b", l10nenums.ErrImportFail},
+		{"空内容", "json", "  ", l10nenums.ErrImpEmpty},
+		{"引号未闭合", "csv", "slot_path,text\n\"unclosed,text\n", l10nenums.ErrCsvQuote},
 	}
-	if _, err := parseImport("csv", "only-one-column\n"); err == nil {
-		t.Fatal("缺列应当报错")
-	}
-	if _, err := parseImport("yaml", "a,b"); err == nil {
-		t.Fatal("未知格式应当报错")
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := parseImport(tc.format, tc.payload)
+			if err == nil {
+				t.Fatalf("%s 应当报错", tc.name)
+			}
+			if !errors.Is(err, l10nenums.Err(tc.wantKey)) {
+				t.Fatalf("错误 key 应为 %q，实际 %v", tc.wantKey, err)
+			}
+			if status, ok := facing.StatusOf(err); !ok || status != 400 {
+				t.Fatalf("错误状态应为 400，实际 %d (%v)", status, ok)
+			}
+		})
 	}
 }
 

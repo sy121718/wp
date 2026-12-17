@@ -2,22 +2,18 @@ package l10nservice
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"strings"
 	"time"
 
 	"gorm.io/gorm"
 
 	l10ncontract "go_wp/internal/module/l10n/contract"
+	l10nenums "go_wp/internal/module/l10n/enums"
 	l10nmodel "go_wp/internal/module/l10n/model"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
 )
-
-// ErrTranslatorMissing 表示没有装配 AI 翻译器就请求了手动翻译。
-var ErrTranslatorMissing = errors.New("AI 翻译器未装配")
 
 // EnqueueOptions 控制一次派发范围。
 type EnqueueOptions struct {
@@ -53,7 +49,7 @@ func (s *Service) EnqueueEntity(ctx context.Context, projectID, entityType, enti
 		return 0, nil
 	}
 	if s.translator == nil && mode == l10nmodel.JobModeManual {
-		return 0, ErrTranslatorMissing
+		return 0, l10nenums.Err(l10nenums.ErrNoAI)
 	}
 	langs := opt.Langs
 	if len(langs) == 0 {
@@ -70,14 +66,14 @@ func (s *Service) EnqueueEntity(ctx context.Context, projectID, entityType, enti
 	queued, err := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (int, error) {
 		provider, ok := s.registry.ProviderOf(entityType)
 		if !ok {
-			return 0, fmt.Errorf("%w: %s", ErrUnknownEntityType, entityType)
+			return 0, l10nenums.Err(l10nenums.ErrBadEntity)
 		}
 		if err := provider.VerifyOwner(ctx, tx, projectID, entityID); err != nil {
-			return 0, err
+			return 0, facingL10nErr(err)
 		}
 		slots, err := provider.Slots(ctx, tx, projectID, entityID)
 		if err != nil {
-			return 0, err
+			return 0, facingL10nErr(err)
 		}
 		rows, err := s.model.Rows(ctx, tx, projectID, l10n.Query{
 			EntityType: entityType, EntityIDs: []string{entityID},
@@ -187,7 +183,7 @@ func (s *Service) translationLangs(ctx context.Context, projectID string) []stri
 // EnqueueBatch 按翻译中心当前筛选批量派发：sync 取 missing / stale / synced，draft 取 ready / stale。
 func (s *Service) EnqueueBatch(ctx context.Context, projectID, entityType, lang, syncState, draftState string, limit int) (int, error) {
 	if s.translator == nil {
-		return 0, ErrTranslatorMissing
+		return 0, l10nenums.Err(l10nenums.ErrNoAI)
 	}
 	setting, err := s.settings.Get(ctx, projectID)
 	if err != nil {

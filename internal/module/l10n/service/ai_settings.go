@@ -3,10 +3,10 @@ package l10nservice
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"gorm.io/gorm"
 
+	l10nenums "go_wp/internal/module/l10n/enums"
 	l10nmodel "go_wp/internal/module/l10n/model"
 	"go_wp/pkg/rls"
 )
@@ -28,7 +28,7 @@ func (s *Service) Settings(ctx context.Context, projectID string) (l10nmodel.Set
 	return s.settings.Get(ctx, projectID)
 }
 
-// SaveSettings 保存工程设置；版本不匹配返回 l10nmodel.ErrSettingConflict。
+// SaveSettings 保存工程设置；版本不匹配返回 l10nConflict（409）。
 func (s *Service) SaveSettings(ctx context.Context, in SettingsInput) (l10nmodel.Setting, error) {
 	setting := l10nmodel.Setting{
 		ProjectID: in.ProjectID, AutoTranslate: in.AutoTranslate,
@@ -43,14 +43,14 @@ func (s *Service) SaveSettings(ctx context.Context, in SettingsInput) (l10nmodel
 		setting.BatchLimit = 20
 	}
 	if setting.AutoTranslate && s.translator == nil {
-		return setting, ErrTranslatorMissing
+		return setting, l10nenums.Err(l10nenums.ErrNoAI)
 	}
 	err := rls.InProjectScope(ctx, s.db, in.ProjectID, func(tx *gorm.DB) error {
 		return s.settings.SaveTx(ctx, tx, setting)
 	})
 	if err != nil {
 		if errors.Is(err, l10nmodel.ErrSettingConflict) {
-			return setting, fmt.Errorf("%w", l10nmodel.ErrSettingConflict)
+			return setting, l10nenums.Err(l10nenums.ErrSetConflict)
 		}
 		return setting, err
 	}

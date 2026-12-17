@@ -2,7 +2,6 @@ package l10nhttp
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"sort"
 	"strings"
@@ -494,17 +493,7 @@ func (h *Handle) availableTypes() []string {
 }
 
 func (h *Handle) fail(c *web.Ctx, err error) {
-	status := http.StatusInternalServerError
-	switch {
-	case errors.Is(err, l10n.ErrInvalidKey), errors.Is(err, l10nservice.ErrInvalidSlug),
-		errors.Is(err, l10nservice.ErrSlugDefaultLang):
-		status = http.StatusBadRequest
-	case errors.Is(err, l10n.ErrNotFound), errors.Is(err, l10nservice.ErrUnknownEntityType):
-		status = http.StatusNotFound
-	case errors.Is(err, l10n.ErrConflict):
-		status = http.StatusConflict
-	}
-	view.FailStatus(c, status, translationErrScene, err)
+	view.FailStatus(c, response.ErrorStatus(err), translationErrScene, err)
 }
 
 func (h *Handle) failJSON(c *web.Ctx, err error) {

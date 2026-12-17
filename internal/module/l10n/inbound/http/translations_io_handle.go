@@ -1,9 +1,9 @@
 package l10nhttp
 
 import (
-	"errors"
 	"strings"
 
+	l10nenums "go_wp/internal/module/l10n/enums"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -22,25 +22,25 @@ type importPayload struct {
 // parseImport 解析导入载荷：json 走结构，csv 只认两列 slot_path,text。
 func parseImport(format, payload string) ([]importPair, error) {
 	if strings.TrimSpace(payload) == "" {
-		return nil, errors.New("导入内容为空")
+		return nil, l10nenums.Err(l10nenums.ErrImpEmpty)
 	}
 	if strings.EqualFold(format, "csv") {
 		return parseImportCSV(payload)
 	}
 	var decoded importPayload
 	if err := json.Unmarshal([]byte(payload), &decoded); err != nil {
-		return nil, err
+		return nil, l10nenums.Err(l10nenums.ErrImportFail)
 	}
 	out := make([]importPair, 0, len(decoded.Slots))
 	for _, slot := range decoded.Slots {
 		path := strings.TrimSpace(slot.Path)
 		if path == "" {
-			return nil, errors.New("导入内容存在空槽位")
+			return nil, l10nenums.Err(l10nenums.ErrSlotEmpty)
 		}
 		out = append(out, importPair{Path: path, Text: slot.Text})
 	}
 	if len(out) == 0 {
-		return nil, errors.New("导入内容没有可写槽位")
+		return nil, l10nenums.Err(l10nenums.ErrImpNoSlot)
 	}
 	return out, nil
 }
@@ -59,12 +59,12 @@ func parseImportCSV(payload string) ([]importPair, error) {
 		}
 		path := strings.TrimSpace(rec[0])
 		if path == "" {
-			return nil, errors.New("CSV 行格式错误：槽位为空")
+			return nil, l10nenums.Err(l10nenums.ErrCsvSlot)
 		}
 		out = append(out, importPair{Path: path, Text: rec[1]})
 	}
 	if len(out) == 0 {
-		return nil, errors.New("导入内容没有可写槽位")
+		return nil, l10nenums.Err(l10nenums.ErrImpNoSlot)
 	}
 	return out, nil
 }
@@ -81,7 +81,7 @@ func readCSVRecords(payload string) ([][2]string, error) {
 	endRecord := func() error {
 		endField()
 		if len(fields) != 2 {
-			return errors.New("CSV 行格式错误：需要 slot_path,text")
+			return l10nenums.Err(l10nenums.ErrCsvRow)
 		}
 		if strings.TrimSpace(fields[0]) != "" || strings.TrimSpace(fields[1]) != "" {
 			records = append(records, [2]string{fields[0], fields[1]})
@@ -113,7 +113,7 @@ func readCSVRecords(payload string) ([][2]string, error) {
 		}
 	}
 	if inQuote {
-		return nil, errors.New("CSV 引号未闭合")
+		return nil, l10nenums.Err(l10nenums.ErrCsvQuote)
 	}
 	if buf.Len() > 0 || len(fields) > 0 {
 		if err := endRecord(); err != nil {

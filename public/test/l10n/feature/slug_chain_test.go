@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	l10nenums "go_wp/internal/module/l10n/enums"
 	l10nservice "go_wp/internal/module/l10n/service"
 	pagemodel "go_wp/internal/module/page/model"
 	"go_wp/pkg/builder"
@@ -59,14 +60,14 @@ func TestPageSlugSlotValidationAndRoutes(t *testing.T) {
 	if _, err := svc.SaveDraft(ctx, l10nservice.DraftInput{
 		ProjectID: projectID, EntityType: l10n.EntityPage, EntityID: pageID,
 		SlotPath: builder.PageSlugSlot, Lang: "zh-CN", Text: "about-2",
-	}); !errors.Is(err, l10nservice.ErrSlugDefaultLang) {
+	}); !errors.Is(err, l10nenums.Err(l10nenums.ErrSlugDefLang)) {
 		t.Fatalf("主语言 slug 覆写应被拒绝，实际 err=%v", err)
 	}
 
 	if _, err := svc.SaveDraft(ctx, l10nservice.DraftInput{
 		ProjectID: projectID, EntityType: l10n.EntityPage, EntityID: pageID,
 		SlotPath: builder.PageSlugSlot, Lang: "en-US", Text: "admin",
-	}); !errors.Is(err, l10nservice.ErrInvalidSlug) {
+	}); !errors.Is(err, l10nenums.Err(l10nenums.ErrBadSlug)) {
 		t.Fatalf("保留前缀应被拒绝，实际 err=%v", err)
 	}
 

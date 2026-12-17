@@ -9,6 +9,7 @@ import (
 
 	"gorm.io/gorm"
 
+	l10nenums "go_wp/internal/module/l10n/enums"
 	l10nmodel "go_wp/internal/module/l10n/model"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/rls"
@@ -217,7 +218,7 @@ func (s *Service) executeJob(ctx context.Context, projectID string, job l10nmode
 	return status, werr
 }
 
-var errJobSkipped = errors.New("作业前提已失效")
+var errJobSkipped = errors.New("l10n job precondition no longer holds")
 
 // readJobFacts 校验实体、槽位、原文哈希与既有草稿，返回调用模型所需事实。
 func (s *Service) readJobFacts(ctx context.Context, projectID string, job l10nmodel.Job) (jobFacts, error) {
@@ -397,9 +398,9 @@ func errorKeyOf(err error) string {
 		return ""
 	case errors.Is(err, l10n.ErrMediaNotTranslatable):
 		return "l10nJobMedia"
-	case errors.Is(err, ErrInvalidSlug):
+	case errors.Is(err, l10nenums.Err(l10nenums.ErrBadSlug)):
 		return "l10nJobSlug"
-	case errors.Is(err, l10n.ErrTranslatorUnavailable), errors.Is(err, ErrTranslatorMissing):
+	case errors.Is(err, l10n.ErrTranslatorUnavailable), errors.Is(err, l10nenums.Err(l10nenums.ErrNoAI)):
 		return "l10nJobNoAI"
 	case errors.Is(err, l10n.ErrInvalidKey):
 		return "l10nJobBadOut"

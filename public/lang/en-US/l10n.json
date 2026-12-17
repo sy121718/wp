@@ -131,8 +131,32 @@
       "remark": "admin/l10n"
     },
     {
+      "key": "l10nBadEntity",
+      "value": "Entity type is not registered for translation",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
       "key": "l10nBadParam",
       "value": "Invalid request",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nBadRow",
+      "value": "Item {index} ({slot}/{lang})",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nBadSlug",
+      "value": "Localized slug is invalid",
       "scope": "response",
       "httpCode": 400,
       "category": "admin",
@@ -143,6 +167,14 @@
       "value": "Batch limit",
       "scope": "admin_ui",
       "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nBatchScope",
+      "value": "Batch writes must belong to the same project",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
     },
     {
       "key": "l10nCenter",
@@ -235,6 +267,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.l10n.copySource"
+    },
+    {
+      "key": "l10nCsvQuote",
+      "value": "CSV quote is not closed",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nCsvRow",
+      "value": "CSV row format error: expected slot_path,text",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nCsvSlot",
+      "value": "CSV row format error: empty slot path",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
     },
     {
       "key": "l10nDraftAI",
@@ -336,6 +392,22 @@
       "key": "l10nGoTranslate",
       "value": "Translate now",
       "scope": "admin_ui"
+    },
+    {
+      "key": "l10nImpEmpty",
+      "value": "Import payload is empty",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nImpNoSlot",
+      "value": "Import payload has no writable slot",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
     },
     {
       "key": "l10nImportDone",
@@ -498,8 +570,24 @@
       "remark": "admin/l10n"
     },
     {
+      "key": "l10nNoAI",
+      "value": "AI translator is not configured",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
       "key": "l10nNoEntity",
       "value": "Content entity not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nNoMemory",
+      "value": "No translation memory match available",
       "scope": "response",
       "httpCode": 404,
       "category": "admin",
@@ -636,6 +724,30 @@
       "httpCode": 500,
       "category": "admin",
       "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nSetConflict",
+      "value": "Localization settings were updated; reload and retry",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nSlotEmpty",
+      "value": "Import payload contains an empty slot path",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nSlugDefLang",
+      "value": "Edit the default-language slug on the entity itself",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "admin",
+      "remark": "l10n/enums"
     },
     {
       "key": "l10nSlugHint",
