@@ -1375,8 +1375,16 @@ export function installGeometry(
       changed: false,
       id: e.pointerId,
       guides: targets,
-      basisWidth: viewport ? frameNumber(win, 'innerWidth', window.innerWidth) : parent.clientWidth,
-      basisHeight: viewport ? frameNumber(win, 'innerHeight', window.innerHeight) : parent.clientHeight,
+      basisWidth: viewport
+        ? (position === "fixed"
+            ? frameNumber(win, 'innerWidth', window.innerWidth)
+            : doc.documentElement.clientWidth || frameNumber(win, 'innerWidth', window.innerWidth))
+        : parent.clientWidth,
+      basisHeight: viewport
+        ? (position === "fixed"
+            ? frameNumber(win, 'innerHeight', window.innerHeight)
+            : doc.documentElement.clientHeight || frameNumber(win, 'innerHeight', window.innerHeight))
+        : parent.clientHeight,
       definite: viewport || definiteHeight(parent, win!),
     };
   }
