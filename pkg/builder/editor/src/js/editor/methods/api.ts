@@ -162,7 +162,9 @@ export const apiMethods: EditorMethods<
         this.saveState = unchanged ? 'saved' : 'dirty';
         if (unchanged) {
             this.clearBackup();
-            this.notice = wbFormat(wbText('wbSavedVer', '已保存 · 版本 {version}'), { version: this.draftVersion });
+            if (!this.notice.startsWith(wbText('wbSys148', '已自动调整继承值：'))) {
+                this.notice = wbFormat(wbText('wbSavedVer', '已保存 · 版本 {version}'), { version: this.draftVersion });
+            }
         } else {
             this.backupDoc();
             if (this.scheduleAutoSave) this.scheduleAutoSave();
