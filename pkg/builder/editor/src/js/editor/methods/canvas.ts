@@ -870,6 +870,7 @@ export const canvasMethods = {
                 delete frame.dataset.geometryDocument;
                 this._geometryPendingPatch=undefined;
                 this._gestureHadPending = false;
+                this._gestureActive = false;
                 // flushCanvas 和直接提交也必须终止上一轮局部回写。
                 this._patchSeq = (this._patchSeq || 0) + 1;
                 (this as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean })._pendingPatchIds = null;
@@ -1014,6 +1015,7 @@ export const canvasMethods = {
                     case 'patch-canvas': this.patchCanvas(String(msg.id || '')); break;
                     case 'flush-canvas': this.flushCanvas(); break;
                     case 'geometry-gesture-begin': {
+                        this._gestureActive = true;
                         this._gestureHadPending = !!this._canvasTimer || !!this._geometryPendingPatch;
                         if (this._canvasTimer) {
                             clearTimeout(this._canvasTimer);
@@ -1024,6 +1026,7 @@ export const canvasMethods = {
                         break;
                     }
                     case 'geometry-gesture-cancel': {
+                        this._gestureActive = false;
                         var hadPending = !!this._gestureHadPending;
                         this._gestureHadPending = false;
                         if (!msg.keep && hadPending) this.refreshCanvas();
@@ -1060,6 +1063,7 @@ export const canvasMethods = {
                 }
             },
             applyBridgeGeometryCommit(msg: Record<string, unknown>): void {
+                this._gestureActive = false;
                 var kind = String(msg.kind || '');
                 if (kind === 'commit-edit') {
                     var node = this.findNode(String(msg.id || ''));

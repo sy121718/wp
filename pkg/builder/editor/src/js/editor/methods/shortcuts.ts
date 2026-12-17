@@ -6,6 +6,7 @@ import {
 import { requestTextPanelFocus } from './inspector.js';
 import { wbText } from '../i18n.js';
 import { installStageViewport } from '../geometry-viewport.js';
+import { cancelGeometry } from '../geometry-canvas.js';
 import { installBridgeChannel, onCanvasMessage, postToCanvas, sendBridgeInit } from '../bridge-channel.js';
 import { unbindBoundProp } from './controls/base.js';
 import type { EditorInstance, EditorMethods } from '../instance.ts';
@@ -42,6 +43,12 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                     var popover = document.querySelector('.wb-dyn-pop, .wb-context-menu, #wb-context-menu, .wb-ctx-menu');
                     if (popover) {
                         popover.remove();
+                        e.preventDefault();
+                        return;
+                    }
+                    if (this._gestureActive) {
+                        this._gestureActive = false;
+                        cancelGeometry(this);
                         e.preventDefault();
                         return;
                     }

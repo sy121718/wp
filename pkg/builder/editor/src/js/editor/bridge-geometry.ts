@@ -210,7 +210,10 @@ export function installBridgeGeometry(next: BridgeGeometryState): void {
 }
 
 export function cancelBridgeGeometry(): void {
-    if (installed) cancelGeometry(adapter());
+    if (installed) {
+        cancelGeometry(adapter());
+        refreshGeometry(adapter());
+    }
 }
 
 export function refreshBridgeGeometry(): void {

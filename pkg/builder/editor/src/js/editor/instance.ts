@@ -110,6 +110,7 @@ export interface EditorInstance {
     _patchSeq: number;
     _geometryPendingPatch?: number;
     _gestureHadPending?: boolean;
+    _gestureActive?: boolean;
     _treeRequest: number;
     _inspectorReq: number;
     _inspectorNode: ComponentNode | null;
