@@ -1378,7 +1378,9 @@ export function installGeometry(
       basisWidth: viewport
         ? (position === "fixed"
             ? frameNumber(win, 'innerWidth', window.innerWidth)
-            : doc.documentElement.clientWidth || frameNumber(win, 'innerWidth', window.innerWidth))
+            : ((el.offsetParent as HTMLElement | null)?.clientWidth ||
+               doc.documentElement.clientWidth ||
+               frameNumber(win, 'innerWidth', window.innerWidth)))
         : parent.clientWidth,
       basisHeight: viewport
         ? (position === "fixed"
