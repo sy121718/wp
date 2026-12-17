@@ -193,7 +193,11 @@ export function canvasFrameVirtual(): HTMLIFrameElement {
 
 /** installBridgeGeometry 每次 wb-editor-state 到达时调用：首次安装几何控制器，之后刷新。 */
 export function installBridgeGeometry(next: BridgeGeometryState): void {
-    state.doc = next.doc;
+    // postMessage 每次都会反序列化出新对象；文档内容未变时保留原引用，
+    // 避免非文档更新（如 notice/选中同步）导致进行中的手势因 doc !== g.model 被取消。
+    if (!state.doc || !next.doc || JSON.stringify(state.doc) !== JSON.stringify(next.doc)) {
+        state.doc = next.doc;
+    }
     state.device = next.device;
     state.selectedId = next.selectedId;
     state.selectedIds = next.selectedIds;
