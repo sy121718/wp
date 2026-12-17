@@ -114,15 +114,39 @@ export function applyGeometryPreview(oldDoc: Document, html: string, model: Edit
       if (target && el.parentElement !== target) target.append(el);
     }
   }
+  const nextNodeStyles = compiled.querySelectorAll("style[data-node-style]");
+  if (nextNodeStyles.length) {
+    const keepIds = new Set<string>();
+    nextNodeStyles.forEach((nextStyle) => {
+      const id = nextStyle.getAttribute("data-node-style") || "";
+      if (!id) return;
+      keepIds.add(id);
+      let existing = oldDoc.querySelector<HTMLStyleElement>(
+        'style[data-node-style="' + id + '"]',
+      );
+      if (!existing) {
+        existing = oldDoc.createElement("style");
+        existing.setAttribute("data-node-style", id);
+        oldDoc.head.append(existing);
+      }
+      if (existing.textContent !== nextStyle.textContent) {
+        existing.textContent = nextStyle.textContent;
+      }
+    });
+    oldDoc.querySelectorAll("style[data-node-style]").forEach((stale) => {
+      const id = stale.getAttribute("data-node-style") || "";
+      if (id && !keepIds.has(id)) stale.remove();
+    });
+  }
   const style = compiled.querySelector("style");
   if (style) {
     let css = oldDoc.getElementById("wb-live-css");
     if (!css) {
       css = oldDoc.createElement("style");
       css.id = "wb-live-css";
-      oldDoc.head.append(css);
     }
     css.textContent = style.textContent;
+    oldDoc.head.append(css);
   }
   for (const el of live.values()) {
     if (provisional.has(el)) {

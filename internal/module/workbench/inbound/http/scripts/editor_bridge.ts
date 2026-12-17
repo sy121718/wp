@@ -857,6 +857,7 @@ function eventElement(target: EventTarget | null): Element | null {
   // 节点样式的生命周期：每个节点一个 <style data-node-style="<id>">。
   // 节点删除时把它一起删掉，否则残留规则会继续命中后来新建的同名节点。
   function syncNodeStyles(styles: unknown, removedId: string): void {
+    var live = document.getElementById('wb-live-css');
     if (Array.isArray(styles)) {
       styles.forEach(function (entry) {
         if (!entry || typeof entry.id !== 'string' || typeof entry.css !== 'string') return;
@@ -865,7 +866,11 @@ function eventElement(target: EventTarget | null): Element | null {
         if (!st) {
           st = document.createElement('style');
           st.setAttribute('data-node-style', entry.id);
-          document.head.appendChild(st);
+          if (live && live.parentNode === document.head) {
+            document.head.insertBefore(st, live);
+          } else {
+            document.head.appendChild(st);
+          }
         }
         if (st.textContent !== entry.css) st.textContent = entry.css;
       });
@@ -884,8 +889,10 @@ function eventElement(target: EventTarget | null): Element | null {
     // 整页样式先落盘：紧接着的局部替换要按新动画定义重播，顺序反了会读到旧关键帧。
     if (typeof d.css === 'string') {
       var st = document.getElementById('wb-live-css');
-      if (!st) { st = document.createElement('style'); st.id = 'wb-live-css'; document.head.appendChild(st); }
+      if (!st) { st = document.createElement('style'); st.id = 'wb-live-css'; }
       st.textContent = d.css;
+      // 始终置于 <head> 末尾，确保后续单节点或全量样式补丁不被早先创建的 data-node-style 压制。
+      document.head.appendChild(st);
     }
     var nodeId = typeof d.id === 'string' ? d.id : '';
     var el = nodeId ? document.querySelector('[data-sky-id="' + nodeId + '"]') : null;
