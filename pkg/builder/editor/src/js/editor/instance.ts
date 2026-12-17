@@ -109,6 +109,7 @@ export interface EditorInstance {
     _autoSaveTimer?: ReturnType<typeof setTimeout>;
     _patchSeq: number;
     _geometryPendingPatch?: number;
+    _gestureHadPending?: boolean;
     _treeRequest: number;
     _inspectorReq: number;
     _inspectorNode: ComponentNode | null;

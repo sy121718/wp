@@ -79,6 +79,9 @@ function adapter(): EditorInstance {
         __wbRemoteBatch(op: string, payload: Record<string, unknown>) {
             dispatch("batch-op", { op: op, ...payload });
         },
+        __wbRemoteGesture(phase: "begin" | "cancel", keep?: boolean) {
+            dispatch(phase === "begin" ? "geometry-gesture-begin" : "geometry-gesture-cancel", { keep: !!keep });
+        },
         get doc() { return state.doc; },
         get device() { return state.device; },
         get selectedId() { return state.selectedId; },

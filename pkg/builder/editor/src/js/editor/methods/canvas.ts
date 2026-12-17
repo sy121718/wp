@@ -869,6 +869,7 @@ export const canvasMethods = {
                 frame.dataset.canvasLoading = "true";
                 delete frame.dataset.geometryDocument;
                 this._geometryPendingPatch=undefined;
+                this._gestureHadPending = false;
                 // flushCanvas 和直接提交也必须终止上一轮局部回写。
                 this._patchSeq = (this._patchSeq || 0) + 1;
                 (this as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean })._pendingPatchIds = null;
@@ -1012,6 +1013,22 @@ export const canvasMethods = {
                     case 'refresh-canvas': this.refreshCanvas(); break;
                     case 'patch-canvas': this.patchCanvas(String(msg.id || '')); break;
                     case 'flush-canvas': this.flushCanvas(); break;
+                    case 'geometry-gesture-begin': {
+                        this._gestureHadPending = !!this._canvasTimer || !!this._geometryPendingPatch;
+                        if (this._canvasTimer) {
+                            clearTimeout(this._canvasTimer);
+                            this._canvasTimer = null;
+                        }
+                        this._geometryPendingPatch = undefined;
+                        this._patchSeq = (this._patchSeq || 0) + 1;
+                        break;
+                    }
+                    case 'geometry-gesture-cancel': {
+                        var hadPending = !!this._gestureHadPending;
+                        this._gestureHadPending = false;
+                        if (!msg.keep && hadPending) this.refreshCanvas();
+                        break;
+                    }
                     case 'invalidate-inspector': this.invalidateInspector(); break;
                     case 'notice': this.setNotice(String(msg.text || '')); break;
                     case 'canvas-dataset': {

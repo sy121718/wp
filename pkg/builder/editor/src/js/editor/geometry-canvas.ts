@@ -1180,7 +1180,9 @@ export function installGeometry(
         else g.parent.style.cssText = g.parentStyle;
       }
       g.target.removeAttribute("data-wb-geometry-drop");
-      if (!keep && g.pending && self.doc === g.model) self.refreshCanvas();
+      const remoteGesture = (self as unknown as { __wbRemoteGesture?: (phase: "begin" | "cancel", keep?: boolean) => void }).__wbRemoteGesture;
+      if (typeof remoteGesture === "function") remoteGesture("cancel", keep);
+      else if (!keep && g.pending && self.doc === g.model) self.refreshCanvas();
     }
     readout.style.display = "none";
     renderGuides();
@@ -1208,6 +1210,8 @@ export function installGeometry(
       clearTimeout(self._canvasTimer);
       self._canvasTimer = undefined;
     }
+    const remoteGesture = (self as unknown as { __wbRemoteGesture?: (phase: "begin" | "cancel", keep?: boolean) => void }).__wbRemoteGesture;
+    if (typeof remoteGesture === "function") remoteGesture("begin");
     e.preventDefault();
     e.stopImmediatePropagation();
     const capture =
