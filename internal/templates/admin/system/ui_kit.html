@@ -97,7 +97,7 @@
     {{yield cardOpen(title=t("uiKitStream", "SSE 实时区"))}}
     <div class="stack" data-sse-zone="{{.StreamURL}}" data-sse-event="progress" data-sse-state="connecting">
         <div class="progress" data-sse-progress role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div class="progress-bar" data-sse-progress-fill style="width:0%"></div>
+            <div class="progress-bar" data-sse-progress-fill></div>
         </div>
         <p class="muted" data-sse-progress-label>{{ t("uiKitStreamHint", "收到进度帧时更新百分比与标签。") }}</p>
     </div>

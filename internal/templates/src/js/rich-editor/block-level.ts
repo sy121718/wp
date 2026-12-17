@@ -54,12 +54,14 @@
         { name: 'heading5', tag: 'h5', label: '标题 5' }
     ];
 
-    // 2. 为块级元素放行 style 属性承载 text-align（后端白名单仅放行 text-align: left|center|right）。
-    function allowStyleAttr(cfg: RichTrixBlockAttribute | undefined): void {
+    // 2. 为块级元素放行 class 属性承载段落对齐（sre-align-left|center|right）。
+    // CSP 禁止 style 属性写入；Trix 的 htmlAttributes 只支持属性名透传，
+    // 因此用 align class 驱动编辑器内渲染，提交时再转回 style 供服务端白名单保存。
+    function allowAlignClass(cfg: RichTrixBlockAttribute | undefined): void {
         if (!cfg) return;
         var list = Array.isArray(cfg.htmlAttributes) ? cfg.htmlAttributes.slice() : [];
-        if (list.indexOf('style') < 0) {
-            list.push('style');
+        if (list.indexOf('class') < 0) {
+            list.push('class');
         }
         cfg.htmlAttributes = list;
     }
@@ -69,7 +71,7 @@
             tagName: LEVELS[i].tag,
             terminal: true,
             breakOnReturn: true,
-            htmlAttributes: ['style']
+            htmlAttributes: ['class']
         };
     }
 
@@ -77,17 +79,17 @@
         tagName: 'p',
         terminal: true,
         breakOnReturn: true,
-        htmlAttributes: ['style']
+        htmlAttributes: ['class']
     };
     Trix.config.blockAttributes['default'].tagName = 'p';
-    allowStyleAttr(Trix.config.blockAttributes['default']);
-    allowStyleAttr(Trix.config.blockAttributes.quote);
-    allowStyleAttr(Trix.config.blockAttributes.bullet);
-    allowStyleAttr(Trix.config.blockAttributes.number);
+    allowAlignClass(Trix.config.blockAttributes['default']);
+    allowAlignClass(Trix.config.blockAttributes.quote);
+    allowAlignClass(Trix.config.blockAttributes.bullet);
+    allowAlignClass(Trix.config.blockAttributes.number);
 
-    function parseAlign(style: string | undefined): 'left' | 'center' | 'right' {
-        if (!style) return 'left';
-        var m = /(?:^|;)\s*text-align\s*:\s*(left|center|right)\s*(?:;|$)/i.exec(style);
+    function parseAlign(value: string | undefined): 'left' | 'center' | 'right' {
+        if (!value) return 'left';
+        var m = /(?:^|\s)sre-align-(left|center|right)(?:\s|$)/.exec(value);
         if (!m) return 'left';
         var v = m[1].toLowerCase();
         if (v === 'center' || v === 'right') return v;
@@ -101,7 +103,7 @@
         if (!range || !doc || !doc.getBlockAtPosition) return 'left';
         var block = doc.getBlockAtPosition(range[0]);
         if (!block || !block.htmlAttributes) return 'left';
-        return parseAlign(block.htmlAttributes.style);
+        return parseAlign(block.htmlAttributes.class);
     }
 
     function setAlign(editor: RichTrixEditorController | null | undefined, align: 'left' | 'center' | 'right'): void {
@@ -128,7 +130,7 @@
                 editor.setSelectedRange([pos, pos]);
                 editor.activateAttribute('paragraph');
             }
-            editor.setHTMLAtributeAtPosition(pos, 'style', align === 'left' ? '' : 'text-align: ' + align);
+            editor.setHTMLAtributeAtPosition(pos, 'class', align === 'left' ? '' : 'sre-align-' + align);
         }
         editor.setSelectedRange(range);
     }

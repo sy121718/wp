@@ -1159,9 +1159,9 @@ export function installGeometry(
         if (!provisional.has(g.element)) provisional.set(g.element, g.style);
       } else {
         if (g.style === null) g.element.removeAttribute("style");
-        else g.element.setAttribute("style", g.style);
+        else g.element.style.cssText = g.style;
         if (g.parentStyle === null) g.parent.removeAttribute("style");
-        else g.parent.setAttribute("style", g.parentStyle);
+        else g.parent.style.cssText = g.parentStyle;
       }
       g.target.removeAttribute("data-wb-geometry-drop");
       if (!keep && g.pending && self.doc === g.model) self.refreshCanvas();
@@ -1296,7 +1296,7 @@ export function installGeometry(
     )
       parentValues.minHeight =
         round(parent.getBoundingClientRect().height / sy) + "px";
-    const originalStyle = el.getAttribute("style"),
+    const originalStyle = el.style.cssText,
       baseTransform = cs.transform === "none" ? "" : cs.transform;
     if (baseTransform) el.style.transform = baseTransform;
     el.style.transition = "none";
@@ -1336,7 +1336,7 @@ export function installGeometry(
         y: frameScroll(win, "scrollY"),
       },
       style: originalStyle,
-      parentStyle: parent.getAttribute("style"),
+      parentStyle: parent.style.cssText,
       limits: {
         minWidth: Math.max(8, cssPixels(cs.minWidth, parent.clientWidth, 8)),
         minHeight: Math.max(8, cssPixels(cs.minHeight, parent.clientHeight, 8)),
@@ -1725,7 +1725,7 @@ export function installGeometry(
         width: g.canvasWidth,
       });
       if (g.style === null) g.element.removeAttribute("style");
-      else g.element.setAttribute("style", g.style);
+      else g.element.style.cssText = g.style;
       provisional.delete(g.element);
       self.notice = wbText('wbGeomReject', '内容将超出画布，请减小尺寸或调整定位。');
       self.renderUI();

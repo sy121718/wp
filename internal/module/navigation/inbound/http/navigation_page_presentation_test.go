@@ -91,7 +91,7 @@ func TestNavigationsPageRowPresentationComesFromTemplate(t *testing.T) {
 	}
 
 	child := rowHTML(t, body, "row-child")
-	if !strings.Contains(child, `class="tree-cell" style="--tree-depth:1"`) {
+	if !strings.Contains(child, `class="tree-cell" data-tree-depth="1"`) {
 		t.Errorf("子行未把层级放进 CSS 变量：%s", child)
 	}
 	if !strings.Contains(child, "↳ 子项") {
@@ -100,7 +100,7 @@ func TestNavigationsPageRowPresentationComesFromTemplate(t *testing.T) {
 	if strings.Contains(child, "padding-left") {
 		t.Errorf("行内不再产出缩进像素（间距归 theme.css 的 .tree-cell）：%s", child)
 	}
-	if !strings.Contains(rowHTML(t, body, "row-self"), `class="tree-cell" style="--tree-depth:0"`) {
+	if !strings.Contains(rowHTML(t, body, "row-self"), `class="tree-cell" data-tree-depth="0"`) {
 		t.Errorf("顶级行层级应为 0：%s", rowHTML(t, body, "row-self"))
 	}
 

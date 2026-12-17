@@ -88,9 +88,9 @@ export const panelsMethods = {
                 hint.textContent = pending.placement === 'inside'
                     ? wbFormat(wbText('wbSys213', '点击组件，插入到「{name}」内部'), { name: hintName })
                     : wbFormat(wbText('wbSys214', '点击组件，插入到「{name}」之后'), { name: hintName });
-                hint.style.display = 'block';
+                hint.hidden = false;
             } else {
-                hint.style.display = 'none';
+                hint.hidden = true;
             }
         }
         var search = document.getElementById('wb-library-search') as HTMLElement | null;

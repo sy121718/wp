@@ -27,7 +27,7 @@ func Setup(engine *web.Router) {
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
 	engine.Use(mw.Recovery())
 	engine.Use(builtin.CORS())
-	engine.Use(mw.SecurityHeadersMiddleware())
+	engine.Use(mw.SecurityHeadersMiddleware(mw.WithCSPReportOnly(snap != nil && snap.Server.CSPReportOnly)))
 	engine.Use(buildBodyLimit(snap))
 	if writeTimeout := resolveWriteTimeout(snap); writeTimeout > 0 {
 		engine.Use(mw.RouteWriteDeadlineMiddleware(writeTimeout))

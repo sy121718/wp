@@ -148,7 +148,7 @@ export function presentGeometry(
         if (provisional.has(el)) {
           const original = provisional.get(el);
           if (original === null) el.removeAttribute("style");
-          else el.setAttribute("style", original!);
+          else if (original !== undefined) el.style.cssText = original;
           provisional.delete(el);
         }
       }

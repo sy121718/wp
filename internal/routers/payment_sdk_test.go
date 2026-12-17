@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/pkg/csp"
 	"go_wp/pkg/middleware"
 	"go_wp/pkg/web"
 )
@@ -47,8 +48,16 @@ func TestPaymentSDKPolicyOnlyAppliesToVisitorResponse(t *testing.T) {
 				if !strings.Contains(policy, "script-src 'self' 'unsafe-inline' https://widget.cartadicreditopay.com https://stg-gateway.wintopay.com https://js.cartadicreditopay.com;") {
 					t.Errorf("访客面 script-src 应追加支付 SDK 来源：%s", policy)
 				}
-			} else if !strings.Contains(policy, "script-src 'self' 'unsafe-inline';") {
-				t.Errorf("非支付路由 script-src 应保持全局基线：%s", policy)
+				want := strings.Replace(csp.VisitorPolicy,
+					"script-src 'self' 'unsafe-inline';",
+					"script-src 'self' 'unsafe-inline' https://widget.cartadicreditopay.com https://stg-gateway.wintopay.com https://js.cartadicreditopay.com;", 1) +
+					"; frame-src 'self' https://widget.cartadicreditopay.com https://stg-gateway.wintopay.com" +
+					"; connect-src 'self' https://widget.cartadicreditopay.com https://stg-gateway.wintopay.com https://js.cartadicreditopay.com https://api.cartadicreditopay.com"
+				if policy != want {
+					t.Errorf("支付路由追加后的完整策略不符:\nwant: %s\ngot:  %s", want, policy)
+				}
+			} else if strings.Contains(policy, "unsafe-inline") {
+				t.Errorf("非访客控制面路由 script-src 不应再含 unsafe-inline：%s", policy)
 			}
 		})
 	}

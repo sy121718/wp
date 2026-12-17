@@ -620,3 +620,8 @@ dialog.sre-dialog::backdrop {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* ===== 段落对齐：块类承载（CSP 禁止 style 属性写入，序列化时再转回 style） ===== */
+trix-editor .sre-align-left { text-align: left; }
+trix-editor .sre-align-center { text-align: center; }
+trix-editor .sre-align-right { text-align: right; }

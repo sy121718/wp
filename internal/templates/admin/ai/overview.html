@@ -80,7 +80,7 @@
             <li class="chart-trend-legend-item" data-trend-series="{{i}}"
                 data-values="{{range j, v := s.Values}}{{if j}} {{end}}{{v}}{{end}}">
                 <a class="chart-trend-legend-link" href="{{ safeURL((s.ProviderKey != "" ? (queryURL(sessionsHref, "provider", s.ProviderKey, "model", s.ModelID)) : (sessionsHref))) }}">
-                    <span class="chart-trend-swatch" style="background: var(--chart-c{{tone(i)}})"></span>
+                    <span class="chart-trend-swatch" data-tone="{{tone(i)}}"></span>
                     <span class="chart-trend-legend-label">
                         {{if s.OtherCount > 0}}{{t("aiTrendOther", "其他")}}（{{s.OtherCount}}）
                         {{else if s.ProviderKey == ""}}{{t("aiUsageNotSaved", "未记录")}}

@@ -1,0 +1,9 @@
+/* preview_notice.css — 预览 iframe 替代页样式（原 admin/preview_notice.html 内联 <style>）。 */
+body {
+    margin: 0;
+    padding: 24px;
+    font: 14px/1.7 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #57606a;
+    background: #fff;
+}
+p { margin: 0; }

@@ -136,7 +136,7 @@
 
     <section class="card card-body">
         <h2 class="card-title">{{t("artPrevRealHead", "详情页预览")}}</h2>
-        <div class="preview-thumb" data-preview-thumb data-preview-height="1600" style="--preview-aspect: 1440 / 1600" data-preview-zoom="{{t("artPrevRealHead", "详情页预览")}}" role="button" tabindex="0">
+        <div class="preview-thumb" data-preview-thumb data-preview-height="1600" data-preview-zoom="{{t("artPrevRealHead", "详情页预览")}}" role="button" tabindex="0">
             <iframe id="article-preview-frame" name="article-preview-frame" sandbox="allow-same-origin"
                     src="{{ route("admin.content.previewFrame", "id", form.ID, "projectId", .ProjectID) }}"
                     title="{{t("artPrevRealHead", "详情页预览")}}"></iframe>

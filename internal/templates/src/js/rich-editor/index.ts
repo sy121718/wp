@@ -135,23 +135,30 @@
                 var classLanguage = (el.getAttribute('class') || '').split(/\s+/).find(function (part) { return /^language-[A-Za-z0-9+#-]{1,32}$/.test(part); });
                 if (classLanguage) language = classLanguage.slice(9);
             }
+            var alignClass = '';
             Array.from(el.attributes).forEach(function (attr) {
                 var name = attr.name.toLowerCase(), value = attr.value;
                 var keep = false;
                 if (name === 'style') {
+                    // 存量内容里的 style="text-align: …" 转成编辑器对齐类，避免写 style 属性。
                     var align = (el as HTMLElement).style.textAlign;
-                    keep = ['left', 'center', 'right'].includes(align);
-                    if (keep) el.setAttribute('style', 'text-align:' + align);
+                    if (align === 'center' || align === 'right' || align === 'left') alignClass = align === 'left' ? '' : 'sre-align-' + align;
+                    keep = false;
+                } else if (name === 'class') {
+                    var m = /(?:^|\s)(sre-align-(?:left|center|right))(?:\s|$)/.exec(value);
+                    if (m) alignClass = m[1];
+                    keep = false;
                 } else if (tag === 'a' && name === 'href') {
                     keep = safeHref(value);
                 } else if (tag === 'a' && name === 'target') keep = value === '_blank';
                 else if (tag === 'a' && name === 'rel') keep = /^(noopener|noreferrer|nofollow)( (noopener|noreferrer|nofollow))*$/.test(value);
                 else if (tag === 'img' && name === 'src') keep = safeHref(value);
                 else if (tag === 'img' && name === 'alt') keep = true;
-                else if (tag === 'img' && (name === 'width' || name === 'height')) keep = /^[0-9]+(%|px|em|rem|vw|vh)?$/.test(value);
+                else if (tag === 'img' && (name === 'width' || name === 'height')) keep = value === '' || /^[0-9]+(%|px|em|rem|vw|vh)?$/.test(value);
                 else if (tag === 'img' && name === 'loading') keep = value === 'lazy' || value === 'eager';
                 if (!keep) el.removeAttribute(name);
             });
+            if (alignClass) el.setAttribute('class', alignClass);
             if (language) el.setAttribute('class', 'language-' + language);
         });
         return doc.body.innerHTML;
@@ -260,6 +267,14 @@
             var lang = pre.getAttribute('language') || '';
             if (/^[A-Za-z0-9+#-]{1,32}$/.test(lang)) pre.setAttribute('class', 'language-' + lang);
             pre.removeAttribute('language');
+        });
+        // 编辑器对齐类 → 服务端白名单认识的 style text-align（CSSOM 赋值，不写 style 属性）。
+        root.querySelectorAll('.sre-align-left, .sre-align-center, .sre-align-right').forEach(function (block) {
+            var m = /(?:^|\s)sre-align-(left|center|right)(?:\s|$)/.exec(block.getAttribute('class') || '');
+            if (!m) return;
+            (block as HTMLElement).style.textAlign = m[1];
+            var rest = (block.getAttribute('class') || '').split(/\s+/).filter(function (c) { return c && !/^sre-align-/.test(c); }).join(' ');
+            if (rest) block.setAttribute('class', rest); else block.removeAttribute('class');
         });
         return root.innerHTML;
     }

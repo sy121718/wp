@@ -18,7 +18,7 @@
 {{end}}
 </select>
 {{else if ex.Kind == "color"}}
-<div class="wb-rep-inline"><input type="color" class="wb-rep-color" style="width:32px;height:28px;padding:0;border:1px solid var(--sky-c-border,#e5e7eb);border-radius:5px;flex:0 0 auto" value="{{ex.ColorValue}}" aria-label="{{ex.Label}}"><input type="text" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="color" value="{{ex.Value}}" placeholder="#rrggbb / var(--sky-c-…)"></div>
+<div class="wb-rep-inline"><input type="color" class="wb-rep-color" value="{{ex.ColorValue}}" aria-label="{{ex.Label}}"><input type="text" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="color" value="{{ex.Value}}" placeholder="#rrggbb / var(--sky-c-…)"></div>
 {{else if ex.Kind == "number"}}
 <input type="number" data-wb-rep-extra="{{ex.Key}}" data-wb-rep-index="{{ex.Index}}" data-wb-rep-kind="number" value="{{ex.Value}}" placeholder="{{ex.Label}}">
 {{else if ex.Kind == "richtext"}}
@@ -43,14 +43,14 @@
 <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm wb-repeater-add" data-wb-rep-op="add">{{.AddText}}</button>
 {* 批量导入 / 清空预设：用 data-wb-rep-op 的既有委托，客户端按 spec.field 把 JSON
    归一成对象数组后一次 commit；结构化组件同时补齐/裁剪 children，保持双写一致。 *}
-<div class="wb-rep-batch" style="margin-top:8px;border-top:1px dashed var(--sky-c-border,#e5e7eb);padding-top:8px">
-<textarea rows="3" class="wb-rep-batch-input" data-wb-rep-batch aria-label="{{t("wbRepBatchAria", "批量 JSON 导入")}}" placeholder="{{t("wbRepBatchPh", "粘贴 JSON 数组（如 [{\"{field}\":\"文案\"}]）或每行一个文本", map("field", fieldName))}}" style="width:100%;box-sizing:border-box;font-size:12px;border:1px solid var(--sky-c-border,#e5e7eb);border-radius:5px;padding:6px"></textarea>
-<div class="wb-rep-batch-acts" style="display:flex;gap:6px;margin-top:6px">
+<div class="wb-rep-batch">
+<textarea rows="3" class="wb-rep-batch-input" data-wb-rep-batch aria-label="{{t("wbRepBatchAria", "批量 JSON 导入")}}" placeholder="{{t("wbRepBatchPh", "粘贴 JSON 数组（如 [{\"{field}\":\"文案\"}]）或每行一个文本", map("field", fieldName))}}"></textarea>
+<div class="wb-rep-batch-acts">
 <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" data-wb-rep-op="import">{{t("wbRepBatchImp", "批量导入")}}</button>
 <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-wb-rep-op="clear">{{t("wbRepBatchClr", "清空全部")}}</button>
 </div></div>
 {{if .Plain}}
 <p class="wb-empty">{{t("wbRepTotal", "共 {count} 项", map("count", .Total))}}</p></div>
 {{else}}
-<p class="wb-empty"{{if !.Matched}} style="color: var(--c-danger, #d93425)"{{end}}>{{if .Matched}}{{t("wbRepMatch", "{noun}与面板数量一致（{count}）：↑ ↓ 可整体调序，面板内容在画布中编辑。", map("noun", noun, "count", .Total))}}{{else}}{{t("wbRepMismatch", "数量不一致（{noun} {rows} 个 / 面板 {panels} 个），保存会被校验拦下：点「+ 添加」补齐，或删除多余标签。", map("noun", noun, "rows", .Total, "panels", .PanelCount))}}{{end}}</p></div>
+<p class="wb-empty{{if !.Matched}} wb-rep-mismatch{{end}}">{{if .Matched}}{{t("wbRepMatch", "{noun}与面板数量一致（{count}）：↑ ↓ 可整体调序，面板内容在画布中编辑。", map("noun", noun, "count", .Total))}}{{else}}{{t("wbRepMismatch", "数量不一致（{noun} {rows} 个 / 面板 {panels} 个），保存会被校验拦下：点「+ 添加」补齐，或删除多余标签。", map("noun", noun, "rows", .Total, "panels", .PanelCount))}}{{end}}</p></div>
 {{end}}

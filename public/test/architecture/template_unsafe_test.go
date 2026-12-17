@@ -24,7 +24,6 @@ func TestTemplateNoUnapprovedUnsafe(t *testing.T) {
 	// 已审计通过的 | unsafe 最大允许次数（均为邮件 HTML/纯文本模板、受控 CSS Keyframes、工作台预览桥或纯文本说明）：
 	// 新增模板或新增 | unsafe 一律禁止。
 	allowedCounts := map[string]int{
-		"internal/templates/admin/layout.html":                      1,  // KeyframesCSS
 		"internal/templates/fragments/inventory_reason_name.jet":    1,  // 纯文本/CSV 导出标签
 		"internal/templates/fragments/mail_template_block.jet":      4,  // 受控邮件块组装 HTML
 		"internal/templates/fragments/mail_template_document.jet":   1,  // 受控邮件外框 HTML

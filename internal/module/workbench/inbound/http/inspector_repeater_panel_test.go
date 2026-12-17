@@ -58,8 +58,8 @@ func TestInspectorPanelRepeaterCountMismatch(t *testing.T) {
 	if !strings.Contains(body, "数量不一致（折叠项 1 个 / 面板 2 个）") {
 		t.Errorf("应有数量不一致提示：\n%s", body)
 	}
-	if !strings.Contains(body, "var(--c-danger") {
-		t.Error("不一致时应标红")
+	if !strings.Contains(body, "wb-rep-mismatch") {
+		t.Error("不一致时应挂上 wb-rep-mismatch 类（颜色由 editor.css 负责）")
 	}
 }
 

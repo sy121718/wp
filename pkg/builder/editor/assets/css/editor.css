@@ -1569,3 +1569,32 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-node-rename { width: 100%; min-height: 24px; padding: 2px 6px; font-size: 12px; border: 1px solid var(--sky-c-primary, #3d444f); border-radius: 4px; background: var(--sky-c-surface, #fff); color: var(--sky-c-text, #1f2937); }
 .wb-range-del { flex: none; width: 26px; height: 26px; padding: 0; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 6px; background: var(--sky-c-surface, #fff); color: var(--sky-c-danger, #c0392b); cursor: pointer; line-height: 1; }
 .wb-range-del:hover { border-color: var(--sky-c-danger, #c0392b); }
+
+/* ===== 工作台布局内联样式迁入（原 workbench/layout.html <style>） ===== */
+.wb-grid-step { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--sky-c-text-mute); white-space: nowrap; }
+.wb-grid-step[hidden] { display: none; }
+.wb-grid-step input { width: 44px; height: 24px; padding: 0 4px; border: 1px solid var(--sky-c-border); border-radius: 5px; background: var(--sky-c-surface); color: var(--sky-c-text); font: inherit; text-align: right; }
+.wb-promote { position: absolute; top: 52px; right: 16px; z-index: 60; width: min(100%, 340px); padding: var(--ui-sp-md, 12px); display: grid; gap: var(--ui-sp-sm, 8px); border: 1px solid var(--sky-c-border); border-radius: var(--ui-r-md, 8px); background: var(--sky-c-surface); box-shadow: var(--ui-shadow-lg, 0 12px 32px rgba(0, 0, 0, .18)); }
+.wb-promote[hidden] { display: none; }
+.wb-promote-field { display: grid; gap: 4px; font-size: var(--ui-fs-2xs, 11px); color: var(--sky-c-text-mute); }
+.wb-promote-field input, .wb-promote-field select { height: 30px; padding: 0 8px; border: 1px solid var(--sky-c-border); border-radius: 5px; background: var(--sky-c-surface); color: var(--sky-c-text); font: inherit; }
+.wb-promote-hint { margin: 0; font-size: var(--ui-fs-2xs, 11px); line-height: 1.5; color: var(--sky-c-text-mute); }
+.wb-promote-msg { margin: 0; min-height: 1em; font-size: var(--ui-fs-2xs, 11px); color: var(--sky-c-text); }
+.wb-promote-actions { display: flex; gap: var(--ui-sp-sm, 8px); justify-content: flex-end; }
+.wb-instance-more { position: relative; }
+.wb-instance-more > summary { list-style: none; cursor: pointer; }
+.wb-instance-more > summary::-webkit-details-marker { display: none; }
+.wb-instance-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; min-width: 176px; padding: 6px; display: grid; gap: 4px; border: 1px solid var(--sky-c-border); border-radius: var(--ui-r-md, 8px); background: var(--sky-c-surface); box-shadow: var(--ui-shadow-lg, 0 12px 32px rgba(0, 0, 0, .18)); }
+.wb-instance-menu .wb-btn { justify-content: flex-start; width: 100%; }
+
+/* ===== 重复项面板：颜色输入、批量导入与数量不一致提示（原 repeater_panel.html 内联样式） ===== */
+.wb-rep-color { width: 32px; height: 28px; padding: 0; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 5px; flex: 0 0 auto; }
+.wb-rep-batch { margin-top: 8px; border-top: 1px dashed var(--sky-c-border, #e5e7eb); padding-top: 8px; }
+.wb-rep-batch-input { width: 100%; box-sizing: border-box; font-size: 12px; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 5px; padding: 6px; }
+.wb-rep-batch-acts { display: flex; gap: 6px; margin-top: 6px; }
+.wb-rep-mismatch { color: var(--sky-c-danger, #d93425); }
+
+/* ===== 富文本对齐（Trix 块类，CSP 下不写内联 style 属性） ===== */
+.wb-field-richtext .sre-align-left, .wb-field-richtext trix-editor .sre-align-left { text-align: left; }
+.wb-field-richtext .sre-align-center, .wb-field-richtext trix-editor .sre-align-center { text-align: center; }
+.wb-field-richtext .sre-align-right, .wb-field-richtext trix-editor .sre-align-right { text-align: right; }

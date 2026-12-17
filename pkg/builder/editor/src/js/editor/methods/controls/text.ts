@@ -315,7 +315,7 @@ function serializeEditorHTML(editor: HTMLElement): string {
         var to = copies[i] as HTMLElement;
         var align = from.style ? from.style.textAlign : '';
         if (align === 'left' || align === 'center' || align === 'right') {
-            to.setAttribute('style', 'text-align: ' + align);
+            to.style.textAlign = align;
         }
     }
     // 去掉 Trix 的内部块注释（<!--block-->）：它只是编辑器里的定位标记，

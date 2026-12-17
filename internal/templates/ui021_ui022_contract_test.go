@@ -47,9 +47,19 @@ func TestUI022AdminLoginResponsiveContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"width: min(100%, 416px)", "padding: 16px", "box-sizing: border-box", "max-height: calc(100vh - 32px)", `role="alert"`, `aria-live="polite"`, "/static/js/ui/login.js", "max-width: 42%",
+	css, err := AssetFile("css/theme.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	themeCSS := string(css)
+	for _, want := range []string{"width: min(100%, 416px)", "padding: 16px", "box-sizing: border-box", "max-height: calc(100vh - 32px)", "max-width: 42%"} {
+		if !strings.Contains(themeCSS, want) {
+			t.Errorf("登录页样式契约（theme.css）缺少 %q", want)
+		}
+	}
+	for _, want := range []string{`role="alert"`, `aria-live="polite"`, "/static/js/ui/login.js",
 
-		"/static/css/ui.min.css", `class="form-input"`} {
+		"/static/css/ui.min.css", "form-input", "login-input"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("登录页契约缺少 %q", want)
 		}

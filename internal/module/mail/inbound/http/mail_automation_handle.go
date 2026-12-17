@@ -10,7 +10,6 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
@@ -287,14 +286,13 @@ func (h *Handle) automationCanvasView(c *web.Ctx, item *maildto.AutomationItem) 
 	metaJSON, _ := json.Marshal(meta)
 	everyTime, once := h.svc.AutomationFrequencyFacts(item.TriggerFrequency)
 	return &maildto.AutomationCanvasPageResp{
-		A:            item,
-		NodesJSON:    utils.JsonSafe(string(nodesJSON)),
-		MetaJSON:     utils.JsonSafe(string(metaJSON)),
-		JSVer:        automationJsVer(),
-		KeyframesCSS: core.KeyframeCSS([]string{"sky-fade-in-up"}),
-		Triggers:     triggerOptions(item.TriggerType),
-		NodeTypes:    paletteFromMeta(meta.NodeTypes),
-		IsNew:        item.ID == 0,
+		A:         item,
+		NodesJSON: utils.JsonSafe(string(nodesJSON)),
+		MetaJSON:  utils.JsonSafe(string(metaJSON)),
+		JSVer:     automationJsVer(),
+		Triggers:  triggerOptions(item.TriggerType),
+		NodeTypes: paletteFromMeta(meta.NodeTypes),
+		IsNew:     item.ID == 0,
 
 		FrequencyEveryTime: everyTime,
 		FrequencyOnce:      once,

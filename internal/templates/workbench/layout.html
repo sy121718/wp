@@ -14,6 +14,7 @@
     {* CSRF token 注入：workbench.js 的所有 POST fetch 与画布预览表单从此读取。
        渲染数据由 shell.Prepare 注入，缺 key 时输出空串（chain 索引安全），JS 兜底 sessionStorage。 *}
     <meta name="csrf-token" content="{{ .["csrf_token"] }}">
+    <meta name="trix-csp-nonce" content="{{ .["csp_nonce"] }}">
     {* 静态资产版本暴露给前端：按需脚本（如 icons-loader）动态注入时用它拼 ?v=，与页面模板同源。 *}
     <meta name="asset-version" content="{{ .jsVer }}">
     <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/theme.min.css?v=%s", (.jsVer))) }}">
@@ -28,24 +29,6 @@
     <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/editor.css?v=%s", (.jsVer))) }}">
     {* 无障碍 P1 增量层：动效降级 + 键盘焦点轮廓（必须最后加载以覆盖焦点态） *}
     <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/editor-a11y.css?v=%s", (.jsVer))) }}">
-    <style>
-        .wb-grid-step { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--sky-c-text-mute); white-space: nowrap; }
-        .wb-grid-step[hidden] { display: none; }
-        .wb-grid-step input { width: 44px; height: 24px; padding: 0 4px; border: 1px solid var(--sky-c-border); border-radius: 5px; background: var(--sky-c-surface); color: var(--sky-c-text); font: inherit; text-align: right; }
-        {* 另存为云模板面板：顶栏按钮下方的浮层，宽度按视口封顶（多端硬规则） *}
-        .wb-promote { position: absolute; top: 52px; right: 16px; z-index: 60; width: min(100%, 340px); padding: var(--ui-sp-md, 12px); display: grid; gap: var(--ui-sp-sm, 8px); border: 1px solid var(--sky-c-border); border-radius: var(--ui-r-md, 8px); background: var(--sky-c-surface); box-shadow: var(--ui-shadow-lg, 0 12px 32px rgba(0, 0, 0, .18)); }
-        .wb-promote[hidden] { display: none; }
-        .wb-promote-field { display: grid; gap: 4px; font-size: var(--ui-fs-2xs, 11px); color: var(--sky-c-text-mute); }
-        .wb-promote-field input, .wb-promote-field select { height: 30px; padding: 0 8px; border: 1px solid var(--sky-c-border); border-radius: 5px; background: var(--sky-c-surface); color: var(--sky-c-text); font: inherit; }
-        .wb-promote-hint { margin: 0; font-size: var(--ui-fs-2xs, 11px); line-height: 1.5; color: var(--sky-c-text-mute); }
-        .wb-promote-msg { margin: 0; min-height: 1em; font-size: var(--ui-fs-2xs, 11px); color: var(--sky-c-text); }
-        .wb-promote-actions { display: flex; gap: var(--ui-sp-sm, 8px); justify-content: flex-end; }
-        .wb-instance-more { position: relative; }
-        .wb-instance-more > summary { list-style: none; cursor: pointer; }
-        .wb-instance-more > summary::-webkit-details-marker { display: none; }
-        .wb-instance-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; min-width: 176px; padding: 6px; display: grid; gap: 4px; border: 1px solid var(--sky-c-border); border-radius: var(--ui-r-md, 8px); background: var(--sky-c-surface); box-shadow: var(--ui-shadow-lg, 0 12px 32px rgba(0, 0, 0, .18)); }
-        .wb-instance-menu .wb-btn { justify-content: flex-start; width: 100%; }
-    </style>
 </head>
 <body class="wb-body">
 

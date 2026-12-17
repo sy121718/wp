@@ -106,6 +106,7 @@ type rawConfigFile struct {
 		MaxConnections     int      `yaml:"max_connections"`
 		SiteHTTPS          *bool    `yaml:"site_https"`
 		TrustedProxies     []string `yaml:"trusted_proxies"`
+		CSPReportOnly      bool     `yaml:"csp_report_only"`
 	} `yaml:"server"`
 
 	App      AppConfig       `yaml:"app"`
@@ -584,6 +585,7 @@ func parseServerFromRaw(raw *rawConfigFile, problems *[]error) ServerConfig {
 		CORSAllowedOrigins: append([]string(nil), s.CORSAllowedOrigins...),
 		MaxConnections:     s.MaxConnections,
 		SiteHTTPS:          s.SiteHTTPS,
+		CSPReportOnly:      s.CSPReportOnly,
 		RateLimitEnabled:   def.RateLimitEnabled,
 	}
 

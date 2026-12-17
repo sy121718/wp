@@ -110,8 +110,6 @@ type AutomationCanvasPageResp struct {
 	NodeDisabled       bool
 	NodeDisabledReason string
 	JSVer              string `view:"jsVer"`
-
-	KeyframesCSS string
 }
 
 // CampaignsPageResp 是群发活动列表页的渲染数据。

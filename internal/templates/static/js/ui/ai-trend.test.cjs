@@ -35,6 +35,14 @@ function makeNode(tag, ns) {
             if (i >= 0) { this.children.splice(i, 1); c.parentNode = null; }
             return c;
         },
+        style: {
+            setProperty(name, value) {
+                const el = this._owner;
+                const prev = el.attrs.style ? el.attrs.style.trim().replace(/;$/, '') : '';
+                const next = prev ? prev + '; ' + name + ': ' + value : name + ': ' + value;
+                el.attrs.style = next + ';';
+            }
+        },
         setAttribute(k, v) { this.attrs[k] = String(v); },
         getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
         hasAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k); },
@@ -62,6 +70,7 @@ function makeNode(tag, ns) {
         },
         get firstChild() { return this.children[0] || null; }
     };
+    el.style._owner = el;
     return el;
 }
 

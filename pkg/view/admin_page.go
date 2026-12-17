@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"strings"
 
+	"go_wp/pkg/csp"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/jsonx"
@@ -129,6 +130,7 @@ func PreparePage(c *web.Ctx, data map[string]any) map[string]any {
 	}
 	data = InjectScope(c, data)
 	data["csrf_token"] = CSRF(c)
+	data["csp_nonce"] = requestCSPNonce(c)
 	if v, ok := data["jsVer"]; !ok || v == "" || v == nil {
 		if ver := AssetVersion(); ver != "" {
 			data["jsVer"] = ver
@@ -187,7 +189,24 @@ func contextString(c *web.Ctx, key string) string {
 
 // PrepareBare 只注入取词作用域（不带权限、菜单与侧栏事实），供独立片段使用。
 func PrepareBare(c *web.Ctx, data map[string]any) map[string]any {
-	return InjectScope(c, data)
+	out := InjectScope(c, data)
+	if out != nil {
+		out["csp_nonce"] = requestCSPNonce(c)
+		if v, ok := out["jsVer"]; !ok || v == "" || v == nil {
+			if ver := AssetVersion(); ver != "" {
+				out["jsVer"] = ver
+			}
+		}
+	}
+	return out
+}
+
+// requestCSPNonce 读取安全头中间件写入请求 context 的 CSP nonce。
+func requestCSPNonce(c *web.Ctx) string {
+	if c == nil {
+		return ""
+	}
+	return csp.Nonce(c.Request().Context())
 }
 
 // ViewMap 把视图对象投影成渲染数据。

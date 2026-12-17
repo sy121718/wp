@@ -20,7 +20,7 @@
 
    候选超过 8 套时，第 9 套起不再给 iframe（只给名称卡）：预览按需编译，卡片再多也不该把请求数堆到后端。
 
-   预览缩略的宽高比在服务端就写进 style="--preview-aspect: 视口宽 / 内容高"：preview-thumb.js
+   预览缩略的宽高比由 theme.css 的 [data-preview-height="1600"] 档位与 preview-thumb.js 的 CSSOM 写入：preview-thumb.js
    在首绘之后才接管，只靠它设置会让缩略图从 CSS 兜底比例跳到真实比例，把下方内容推走
    （商品设置页实测 CLS 0.013）。JS 仍负责按容器宽算 --preview-scale（resize 时重算）。
 
@@ -38,7 +38,7 @@
             <div class="form-field">
                 <span class="form-label">{{ t("tplBindPreview", "当前生效模板预览") }}</span>
                 {{if detailDefault}}
-                <div class="preview-thumb" data-preview-thumb data-preview-height="1600" style="--preview-aspect: 1440 / 1600"
+                <div class="preview-thumb" data-preview-thumb data-preview-height="1600"
                      data-preview-zoom="{{detailLabel}}" role="button" tabindex="0">
                     <iframe src="{{ safeURL(sprintf("%s?project=%s&role=detail&template=%s", previewURL, projectID, detailDefault.ID)) }}"
                             title="{{detailLabel}}" loading="lazy" sandbox="allow-same-origin"></iframe>
@@ -71,7 +71,7 @@
                         </label>
                         {{if previewURL}}
                             {{if i < 8}}
-                            <div class="preview-thumb template-bind-thumb" data-preview-thumb data-preview-height="1600" style="--preview-aspect: 1440 / 1600"
+                            <div class="preview-thumb template-bind-thumb" data-preview-thumb data-preview-height="1600"
                                  data-preview-zoom="{{opt.Name}}" role="button" tabindex="0">
                                 <iframe src="{{ safeURL(sprintf("%s?project=%s&role=detail&template=%s", previewURL, projectID, opt.ID)) }}"
                                         title="{{opt.Name}}" loading="lazy" sandbox="allow-same-origin"></iframe>
@@ -100,7 +100,7 @@
             <div class="form-field">
                 <span class="form-label">{{ t("tplBindPreview", "当前生效模板预览") }}</span>
                 {{if archiveDefault}}
-                <div class="preview-thumb" data-preview-thumb data-preview-height="1600" style="--preview-aspect: 1440 / 1600"
+                <div class="preview-thumb" data-preview-thumb data-preview-height="1600"
                      data-preview-zoom="{{archiveLabel}}" role="button" tabindex="0">
                     <iframe src="{{ safeURL(sprintf("%s?project=%s&role=archive&template=%s", previewURL, projectID, archiveDefault.ID)) }}"
                             title="{{archiveLabel}}" loading="lazy" sandbox="allow-same-origin"></iframe>
@@ -133,7 +133,7 @@
                         </label>
                         {{if previewURL}}
                             {{if i < 8}}
-                            <div class="preview-thumb template-bind-thumb" data-preview-thumb data-preview-height="1600" style="--preview-aspect: 1440 / 1600"
+                            <div class="preview-thumb template-bind-thumb" data-preview-thumb data-preview-height="1600"
                                  data-preview-zoom="{{opt.Name}}" role="button" tabindex="0">
                                 <iframe src="{{ safeURL(sprintf("%s?project=%s&role=archive&template=%s", previewURL, projectID, opt.ID)) }}"
                                         title="{{opt.Name}}" loading="lazy" sandbox="allow-same-origin"></iframe>

@@ -38,6 +38,8 @@ type ServerConfig struct {
 	SiteHTTPS          *bool
 	DebugAllowPublic   bool
 	TrustedProxies     []string
+	// CSPReportOnly 为 true 时，控制面下发既有宽松策略，收紧策略只走 Report-Only 响应头。
+	CSPReportOnly bool `yaml:"csp_report_only"`
 }
 
 // envBindableKeys 返回全部可被 GOWP_* 环境变量覆盖的键名（大写下划线形式，不含 GOWP_ 前缀）。

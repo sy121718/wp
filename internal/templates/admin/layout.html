@@ -5,18 +5,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    {* 跨文档换页过渡：@view-transition 的 opt-in 必须内联，而且必须排在任何内联脚本
-       之前 —— Chrome 在 pagereveal 时刻读 opt-in，若首帧早于规则解析就会整次跳过
-       （chromium 573866980：外链样式表 0/N 生效；实测规则放在主题脚本之后也不稳定）。
-       时长/缓动伪元素样式在 theme.css。 *}
-    <style>@view-transition { navigation: auto; }</style>
-{* CSRF token 暴露给页面 JS：与 workbench/layout 对齐。
+    {* CSRF token 暴露给页面 JS：与 workbench/layout 对齐。
    后台页面此前只把 token 放在 body[hx-headers]（HTMX 用）与登录页写入的 sessionStorage 里，
    而 media-lib.js / media-admin.js 这类脚本找的是 <meta name="csrf-token">（workbench 有、
    admin 没有）—— 于是「同一会话下另开一个标签页打开后台页」时 sessionStorage 为空，
    所有写请求（上传/分类增删改）全部 403 CSRF 校验失败。
    withCSRF() 已把 token 注入渲染数据，这里补一个 meta 就让两条通道对上了。 *}
 <meta name="csrf-token" content="{{ .["csrf_token"] }}">
+    <meta name="trix-csp-nonce" content="{{ .["csp_nonce"] }}">
 {* 静态资产版本暴露给前端：按需脚本（如 icons-loader）动态注入时用它拼 ?v=，与页面模板同源。 *}
 <meta name="asset-version" content="{{ .["jsVer"] }}">
     {* 标题：页面模板用 {{block pageTitle()}} 覆盖（新形态，标题文案在模板里）；
@@ -30,9 +26,6 @@
     <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/theme.min.css?v=%s", (.["jsVer"]))) }}">
 {* 原始控件基座样式（下拉/输入等）：与 theme.css 分开，前台产物也引同一份。 *}
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/ui.min.css?v=%s", (.["jsVer"]))) }}">
-{* 页面按需内联的动效关键帧：页面 handler 用 core.KeyframeCSS([]string{"sky-fade-in-up"}) 声明，
-   未声明时为缺 key（链式索引安全）→ 不输出任何字节。后台不常驻加载那 63 条营销动效。 *}
-{{if .["KeyframesCSS"]}}<style>{{ .["KeyframesCSS"] | unsafe }}</style>{{end}}
 {* 全局 HTMX 请求指示（审计 UI-011）：后台所有 hx- 请求共用这一条，页面无需再逐个写
    hx-indicator —— 显隐由公共控件 ui/htmx-progress.js 在 before:request / finally:request
    上统一控制（引用计数，并发请求只显示一条）。外观在公共 ui.css 的进度段，

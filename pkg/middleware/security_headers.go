@@ -6,9 +6,12 @@ import (
 	"strings"
 
 	"github.com/unrolled/secure"
+	"go_wp/pkg/csp"
 	"go_wp/pkg/web"
 )
 
+// securityHeaders 只负责与 CSP 无关的固定安全响应头。
+// CSP 按访问面与请求 nonce 动态生成：控制面排除 unsafe-inline，访客面保持既有策略。
 var securityHeaders = secure.New(secure.Options{
 
 	CustomFrameOptionsValue: "SAMEORIGIN",
@@ -16,17 +19,20 @@ var securityHeaders = secure.New(secure.Options{
 	ContentTypeNosniff: true,
 
 	ReferrerPolicy: "strict-origin-when-cross-origin",
-
-	ContentSecurityPolicy: "default-src 'self'; " +
-		"script-src 'self' 'unsafe-inline'; " +
-		"style-src 'self' 'unsafe-inline'; " +
-		"img-src 'self' data: blob: https:; " +
-		"media-src 'self' blob: https:; " +
-		"font-src 'self' data:; " +
-		"object-src 'none'; " +
-		"frame-ancestors 'self'; " +
-		"base-uri 'self'",
 })
+
+// SecurityHeaderOption 是安全头中间件的可选配置。
+type SecurityHeaderOption func(*securityHeaderOptions)
+
+type securityHeaderOptions struct {
+	cspReportOnly bool
+}
+
+// WithCSPReportOnly 开启 Report-Only 灰度：控制面仍下发既有宽松策略，
+// 新收紧策略只出现在 Content-Security-Policy-Report-Only 响应头。
+func WithCSPReportOnly(enabled bool) SecurityHeaderOption {
+	return func(o *securityHeaderOptions) { o.cspReportOnly = enabled }
+}
 
 // DebugHeadersEnabled 报告是否输出调试响应头。
 //
@@ -36,7 +42,47 @@ func DebugHeadersEnabled() bool {
 	return strings.EqualFold(os.Getenv("GOWP_DEBUG_HEADERS"), "1")
 }
 
-func SecurityHeadersMiddleware() web.Middleware {
+// IsControlPlanePath 判断请求是否属于后台/工作台控制面页面与片段。
+//
+// 访客静态页、访客业务端点（/api/site/**、/payments/mock、/_t/p 等）走访客策略；
+// 控制面含编辑器预览文档（路径同样位于 /admin 或 /workbench 下）。
+func IsControlPlanePath(path string) bool {
+	for _, prefix := range []string{"/admin", "/workbench"} {
+		if path == prefix || strings.HasPrefix(path, prefix+"/") {
+			return true
+		}
+	}
+	return false
+}
+
+// IsPreviewDocumentPath 判断请求是否返回构建器编译的预览文档（iframe / 新标签打开）。
+// 这些文档不是控制面界面，直接渲染页面文档与组件模板。
+func IsPreviewDocumentPath(path string) bool {
+	switch path {
+	case "/workbench/preview", "/workbench/block/preview", "/workbench/template/preview":
+		return true
+	}
+	for _, prefix := range []string{
+		"/admin/articles/preview-frame",
+		"/admin/products/preview-frame",
+		"/admin/products/settings/template-preview",
+		"/admin/product-taxonomy/preview",
+		"/admin/article-categories/preview",
+	} {
+		if strings.HasPrefix(path, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+func SecurityHeadersMiddleware(opts ...SecurityHeaderOption) web.Middleware {
+	var cfg securityHeaderOptions
+	for _, opt := range opts {
+		if opt != nil {
+			opt(&cfg)
+		}
+	}
 	return func(c *web.Ctx) {
 
 		c.Writer().Header().Del("X-Powered-By")
@@ -49,6 +95,34 @@ func SecurityHeadersMiddleware() web.Middleware {
 		if err := securityHeaders.Process(c.Writer(), c.Request()); err != nil {
 			c.AbortWith(web.Err(http.StatusForbidden, "请求被安全策略拒绝"))
 			return
+		}
+
+		req := c.Request()
+		path := req.URL.Path
+		switch {
+		case IsPreviewDocumentPath(path):
+			// 编辑器/后台预览文档与发布产物共用 document.jet 与组件模板（内联 style 属性、
+			// <style> 与增强脚本内联），改动会破坏确定性产物字节，沿用访客策略。
+			c.SetHeader("Content-Security-Policy", csp.VisitorPolicy)
+		case path == "/admin/mail/templates/editor":
+			// 邮件模板编辑器通过 srcdoc 嵌入编译后的邮件 HTML（内联样式为主），
+			// 父页样式策略需放宽；脚本仍保持 'self'。
+			c.SetHeader("Content-Security-Policy", csp.PreviewParentPolicy)
+		case IsControlPlanePath(path):
+			nonce := csp.NewNonce()
+			if nonce != "" {
+				req = req.WithContext(csp.WithNonce(req.Context(), nonce))
+				c.SetRequest(req)
+			}
+			strict := csp.ControlPolicy(nonce)
+			if cfg.cspReportOnly {
+				c.SetHeader("Content-Security-Policy", csp.VisitorPolicy)
+				c.SetHeader("Content-Security-Policy-Report-Only", strict)
+			} else {
+				c.SetHeader("Content-Security-Policy", strict)
+			}
+		default:
+			c.SetHeader("Content-Security-Policy", csp.VisitorPolicy)
 		}
 
 		c.Next()

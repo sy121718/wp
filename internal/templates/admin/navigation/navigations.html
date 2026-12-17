@@ -90,7 +90,7 @@
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
                     </td>
-                    <td data-label="{{t("navColItem", "菜单项")}}"><div class="tree-cell" style="--tree-depth:{{r.Depth}}">{{if canUpdate}}<a class="row-title-link" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "kind", kind) }}">{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</a>{{else}}{{if r.Depth > 0}}↳ {{end}}{{r.Title}}{{end}}</div></td>
+                    <td data-label="{{t("navColItem", "菜单项")}}"><div class="tree-cell" data-tree-depth="{{r.Depth}}">{{if canUpdate}}<a class="row-title-link" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "kind", kind) }}">{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</a>{{else}}{{if r.Depth > 0}}↳ {{end}}{{r.Title}}{{end}}</div></td>
                     <td data-label="{{t("navColLink", "链接")}}"><code>{{r.Path}}</code></td>
                     <td data-label="{{t("navColTarget", "打开方式")}}">{{targetLabel}}</td>
                     <td data-label="{{t("navColSort", "排序")}}">

@@ -19,8 +19,7 @@
   var DEBOUNCE_MS = 200;
 
   /* 预览文档骨架：白底 + 正文字号/行高 + h1~h5/p/ul/ol/img/blockquote/pre/code/table 的基础排版。 */
-  var BASE_HEAD =
-    '<!doctype html><html><head><meta charset="utf-8"><style>' +
+  var BASE_CSS =
     'body{background:#fff;color:#1f2328;margin:0;padding:24px;' +
     'font:16px/1.75 -apple-system,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;}' +
     'h1,h2,h3,h4,h5{line-height:1.3;margin:1.2em 0 .5em;}' +
@@ -30,8 +29,16 @@
     'pre{background:#f6f8fa;padding:12px;border-radius:6px;overflow:auto;}' +
     'code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;}' +
     'table{border-collapse:collapse;width:100%;}td,th{border:1px solid #d0d7de;padding:6px 10px;}' +
-    '</style></head><body>';
+    '';
   var BASE_TAIL = "</body></html>";
+
+  // srcdoc 继承父页面 CSP：内联 <style> 必须带与父页面策略一致的 nonce。
+  function baseHead(): string {
+    var meta = document.querySelector('meta[name="trix-csp-nonce"]');
+    var nonce = meta ? (meta.getAttribute("content") || "") : "";
+    var nonceAttr = nonce ? ' nonce="' + nonce.replace(/"/g, "&quot;") + '"' : "";
+    return '<!doctype html><html><head><meta charset="utf-8"><style' + nonceAttr + '>' + BASE_CSS + '</style></head><body>';
+  }
 
   function editorHTML(el: RichTrixEditorElement): string {
     // Trix 就绪后 editor 可用，getDocument().toString() 是权威序列化；
@@ -50,7 +57,7 @@
     for (var i = 0; i < editors.length; i++) {
       html += editorHTML(editors[i]);
     }
-    frame.srcdoc = BASE_HEAD + html + BASE_TAIL;
+    frame.srcdoc = baseHead() + html + BASE_TAIL;
   }
 
   function init(): void {

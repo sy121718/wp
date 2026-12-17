@@ -91,7 +91,7 @@
                 rect.setAttribute('height', '14');
                 rect.setAttribute('rx', '3');
                 rect.setAttribute('transform', 'translate(-7,-7)');
-                rect.setAttribute('style', 'fill: ' + color);
+                rect.style.setProperty('fill', color);
                 svg.appendChild(rect);
                 continue;
             }
@@ -99,7 +99,7 @@
             var line = el('polyline');
             line.setAttribute('class', 'chart-trend-line');
             line.setAttribute('points', pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' '));
-            line.setAttribute('style', 'stroke: ' + color);
+            line.style.setProperty('stroke', color);
             svg.appendChild(line);
         }
         return true;

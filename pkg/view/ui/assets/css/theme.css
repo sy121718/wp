@@ -308,9 +308,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* 跨文档视图过渡：后台菜单是普通 <a href> 整页导航，新文档首帧直接画最终布局，
    换页时内容区（以及有无二级栏造成的宽度差）是硬切。View Transition 让浏览器把
    旧页/新页快照交叉淡入，观感上只在内容区变化；不支持的浏览器保持原来的直切。
-   这里只放时长/缓动：@view-transition 的 opt-in 必须内联在 admin/layout.html 的
-   <head> 里 —— 放外链样式表时 Chrome 在 pagereveal 时刻还看不到规则，会跳过过渡
-   （chromium 573866980）。
+   这里同时放时长/缓动与 @view-transition opt-in（见文件末尾）：已在本机 Chrome 158
+   实测外链样式表下 pagereveal 的 viewTransition 仍为 active（不再内联到 admin/layout.html）。
    减少动效偏好由侧栏段的 prefers-reduced-motion 分支把时长归零。 */
 ::view-transition-old(root),
 ::view-transition-new(root),
@@ -759,7 +758,7 @@ body.sidebar-collapsed .subnav { flex-basis: 0; width: 0; padding-inline: 0; bor
     transition: background var(--tr-fast), color var(--tr-fast);
     /* 缩进：模板只给层级（--tree-depth），间距在这里算 —— 模板不产出外观
        （AGENTS.md）。min() 保留旧的封顶口径：层级 > 3 后不再加宽。 */
-    padding-left: calc(8px + min(var(--tree-depth, 0), 3) * 12px);
+    padding-left: calc(8px + min(attr(data-tree-depth type(<number>), 0), 3) * 12px);
 }
 @media (hover: hover) {
 .tree-link:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-text); }
@@ -1264,7 +1263,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
    （AGENTS.md：模板不给外观；改间距/换皮只动这一行）；
    这里同时管这一格内部的横向排布：折叠三角 / 折角 / 名称依次贴左 ——
    表格单元格默认居中，那样缩进出来的层级会被居中抹平，一眼看不出从属关系。 */
-.tree-cell { padding-inline-start: calc(var(--tree-depth, 0) * 1.5rem); }
+.tree-cell { padding-inline-start: calc(attr(data-tree-depth type(<number>), 0) * 1.5rem); }
 .data-table td .tree-cell { display: flex; align-items: center; gap: 4px; text-align: start; }
 .data-table td .tree-cell .row-title-link { min-width: 0; }
 /* 权限树的三角旋转挂在父容器 .perm-node.is-collapsed 上；树表的父级是 <tr>，
@@ -2053,7 +2052,7 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
     padding: 3px 12px 3px 0; border-radius: 6px;
     /* 层级缩进：模板只交层级（--perm-depth），间距在这里算 —— 模板不产出外观数值。
        与 .tree-link 的 --tree-depth 同一手法（见本文件「层级缩进」一节）。 */
-    padding-left: calc(10px + (var(--perm-depth, 1) - 1) * 20px);
+    padding-left: calc(10px + (attr(data-depth type(<number>), 1) - 1) * 20px);
 }
 @media (hover: hover) {
     .perm-node:hover { background: var(--sky-c-bg-hover, #ececec); }
@@ -2262,6 +2261,7 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
 /* 高度用 aspect-ratio 从预览视口（1440×900，页面可给更高的 data-preview-height）推出来：
    占位由比例决定，不靠 JS 写死高度，资源加载前后尺寸一致。 */
 .preview-thumb { position: relative; overflow: hidden; border: 1px solid var(--border, #d0d7de); border-radius: 6px; background: #fff; aspect-ratio: var(--preview-aspect, 1440 / 900); }
+.preview-thumb[data-preview-height="1600"] { --preview-aspect: 1440 / 1600; }
 .preview-thumb > iframe { width: var(--preview-viewport-width, 1440px); height: var(--preview-viewport-height, 900px); border: 0; display: block; transform-origin: 0 0; transform: scale(var(--preview-scale, 1)); }
 /* 预览放大覆盖层（ui/preview-zoom.js）：大但仍在后台页面上，Esc 回到编辑。
    原生 <dialog> + showModal()：遮罩走 ::backdrop，模态与焦点陷阱由浏览器负责。
@@ -2386,6 +2386,14 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
     font-size: 13px; min-width: 0;
 }
 .chart-trend-swatch { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.chart-trend-swatch[data-tone="1"] { background: var(--chart-c1); }
+.chart-trend-swatch[data-tone="2"] { background: var(--chart-c2); }
+.chart-trend-swatch[data-tone="3"] { background: var(--chart-c3); }
+.chart-trend-swatch[data-tone="4"] { background: var(--chart-c4); }
+.chart-trend-swatch[data-tone="5"] { background: var(--chart-c5); }
+.chart-trend-swatch[data-tone="6"] { background: var(--chart-c6); }
+.chart-trend-swatch[data-tone="7"] { background: var(--chart-c7); }
+.chart-trend-swatch[data-tone="8"] { background: var(--chart-c8); }
 .chart-trend-legend-label {
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     max-width: min(48vw, 260px);
@@ -3740,3 +3748,64 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
 .shortcut-list kbd { padding: 2px 6px; border: 1px solid var(--sky-c-border-strong); border-radius: 4px; background: var(--sky-c-bg-soft); font-family: var(--font-mono); font-size: 12px; }
 .ai-picker-dialog { width: min(94vw, 720px); }
 .admin-command-shortcuts { padding: 6px 12px; border-top: 1px solid var(--sky-c-border); font-size: 12px; color: var(--sky-c-text-mute); }
+
+/* ===== 跨文档换页过渡 opt-in（原 admin/layout.html 内联 <style>） =====
+   外链样式表在真实浏览器中同样使 pagereveal 的 viewTransition 生效（已实测）。 */
+@view-transition { navigation: auto; }
+
+/* ===== 后台登录页（admin/login.html，原页内 <style> 迁入） ===== */
+.login-page, .login-page body { height: 100%; }
+body.login-page {
+    margin: 0;
+    min-height: 100vh;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--sky-c-bg-soft, #f4f5f6);
+    color: var(--sky-c-text, #1a1d21);
+    font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.login-card {
+    width: min(100%, 416px);
+    padding: 32px 28px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    background: var(--sky-c-bg, #fff);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .06);
+}
+.login-brand { text-align: center; font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+.login-brand span { color: var(--sky-c-primary-soft, #5b6572); }
+.login-sub { text-align: center; color: var(--sky-c-text-mute, #6b7280); font-size: 13px; margin-bottom: 24px; }
+.login-field { margin-bottom: 16px; }
+.login-field label { display: block; font-size: 13px; color: var(--sky-c-text-secondary, #4b5563); margin-bottom: 6px; }
+.login-page .login-input { padding: 9px 12px; font-size: 14px; }
+.captcha-row { display: flex; gap: 8px; align-items: stretch; }
+.captcha-row input { flex: 1; min-width: 0; }
+.captcha-img {
+    width: auto;
+    max-width: 42%;
+    height: 40px;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: 8px;
+    cursor: pointer;
+    display: block;
+}
+.login-btn {
+    width: 100%;
+    padding: 10px 0;
+    font-size: 15px;
+    color: #fff;
+    background: var(--sky-c-primary, #3d444f);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.login-btn:hover { background: var(--sky-c-primary-deep, #2f353d); }
+.login-msg { min-height: 18px; margin-top: 12px; font-size: 13px; color: var(--sky-c-danger, #b42318); text-align: center; overflow-wrap: anywhere; }
+
+/* ===== SSE 进度条（admin/system/ui_kit.html，原内联 width:0%） ===== */
+.progress { height: 8px; border-radius: 4px; overflow: hidden; background: var(--sky-c-border, #e5e7eb); }
+.progress-bar { width: 0; height: 100%; background: var(--sky-c-primary, #3d444f); }

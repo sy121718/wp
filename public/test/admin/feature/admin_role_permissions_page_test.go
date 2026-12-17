@@ -108,9 +108,8 @@ func TestAdminRolePermissionsDrawerRendersCheckedNodes(t *testing.T) {
 			t.Fatalf("节点 %d 勾选错误: %v", id, got)
 		}
 	}
-	// 缩进不再写内联 padding，改为 --perm-depth 变量（由 CSS 按深度取值）：
-	// 断言变量存在与赋值，而不是钉住某个像素值。
-	for _, want := range []string{`data-id="3" data-parent="2" data-depth="3"`, "content:delete", `--perm-depth:3`} {
+	// 缩进不再写内联 padding，由 CSS 按 data-depth 取值（data-* + attr()，无 style 属性）：
+	for _, want := range []string{`data-id="3" data-parent="2" data-depth="3"`, "content:delete"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("权限树缺少父级、权限或缩进 %q: %s", want, body)
 		}
