@@ -1,5 +1,5 @@
-// editor/i18n.ts — 编辑器界面文案词典：优先读 Jet 模板渲染的 #wb-editor-texts 模板标签，
-// 缺项回落到工作台经 meta.i18n 下发的词典，最后回落调用处 fallback。
+// editor/i18n.ts — 编辑器界面文案词典：合并 Jet 模板渲染的 #wb-editor-texts 模板标签
+// 与工作台经 meta.i18n 下发的词典，最后回落调用处 fallback。
 interface I18nMetaShape {
     i18n?: Record<string, string> | null;
 }
@@ -19,24 +19,43 @@ function readTemplateDict(): Record<string, string> | null {
     return Object.keys(out).length ? out : null;
 }
 
-function readDict(): Record<string, string> | null {
-    if (cachedDict !== undefined) return cachedDict;
-    cachedDict = readTemplateDict();
-    if (cachedDict) return cachedDict;
-    cachedDict = null;
-    if (typeof document === 'undefined') return cachedDict;
+function readMetaDict(): Record<string, string> | null {
+    if (typeof document === 'undefined') return null;
     var island = document.getElementById('wb-meta');
-    if (!island || !island.textContent) return cachedDict;
+    if (!island || !island.textContent) return null;
     try {
         var parsed = JSON.parse(island.textContent) as I18nMetaShape;
-        if (parsed && parsed.i18n) cachedDict = parsed.i18n;
+        if (parsed && parsed.i18n) return parsed.i18n;
     } catch (_err) {
-        cachedDict = null;
+        return null;
     }
+    return null;
+}
+
+function readDict(): Record<string, string> | null {
+    if (cachedDict !== undefined) return cachedDict;
+    const meta = readMetaDict();
+    const tpl = readTemplateDict();
+    if (!meta && !tpl) {
+        cachedDict = null;
+        return cachedDict;
+    }
+    var merged: Record<string, string> = {};
+    if (meta) {
+        Object.keys(meta).forEach(function (key) {
+            merged[key] = meta[key];
+        });
+    }
+    if (tpl) {
+        Object.keys(tpl).forEach(function (key) {
+            merged[key] = tpl[key];
+        });
+    }
+    cachedDict = merged;
     return cachedDict;
 }
 
-/** wbText 按 key 读取当前请求语言词典；模板缺项时回落 meta.i18n，再回落 fallback。 */
+/** wbText 按 key 读取合并后的界面词典（meta.i18n 与模板词典），缺失时回落 fallback。 */
 export function wbText(key: string, fallback: string): string {
     var dict = readDict();
     if (dict && typeof dict[key] === 'string' && dict[key] !== '') return dict[key];
