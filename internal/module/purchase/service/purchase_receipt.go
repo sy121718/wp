@@ -578,8 +578,11 @@ func (s *Service) resolveReceiptAttachments(ctx context.Context, projectID strin
 		seen[id] = true
 		out = append(out, id)
 	}
-	if s.media == nil || len(out) == 0 {
+	if len(out) == 0 {
 		return out, nil
+	}
+	if s.media == nil {
+		return nil, missingDependencyError()
 	}
 	uids := make([]uint64, 0, len(out))
 	for _, id := range out {

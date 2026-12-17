@@ -28,12 +28,14 @@ func (s *Service) PurchaseDetailPage(ctx context.Context, req *purchasedto.GetPu
 	}
 	d.Bills, d.Payments = s.orderFinanceRecords(ctx, projectID, req.ID)
 	d.Returns = s.orderReturnViews(ctx, projectID, req.ID)
-	s.fillCorrectionView(ctx, d, order)
+	if cerr := s.fillCorrectionView(ctx, d, order); cerr != nil {
+		return nil, cerr
+	}
 	return d, nil
 }
 
 func (s *Service) computeOrderBase(ctx context.Context, projectID, currency string,
-	shippingFee, taxFee, otherFee float64, lines []*purchasemodel.PurchaseLineEntity) (*float64, *int64, float64) {
+	shippingFee, taxFee, otherFee float64, lines []*purchasemodel.PurchaseLineEntity) (*float64, *int64, float64, error) {
 	total := shippingFee + taxFee + otherFee
 	for _, l := range lines {
 		if l != nil {
@@ -41,12 +43,13 @@ func (s *Service) computeOrderBase(ctx context.Context, projectID, currency stri
 		}
 	}
 	if total <= 0 {
-		return nil, nil, 0
+		return nil, nil, 0, nil
 	}
-	if fxRate, fxID, base, err := s.freezeFX(ctx, projectID, currency, total); err == nil {
-		return fxRate, fxID, base
+	fxRate, fxID, base, err := s.freezeFX(ctx, projectID, currency, total)
+	if err != nil {
+		return nil, nil, 0, err
 	}
-	return nil, nil, total
+	return fxRate, fxID, base, nil
 }
 
 func (s *Service) orderBaseTotalOf(ctx context.Context, projectID string, o *purchasemodel.PurchaseOrderEntity) float64 {
@@ -128,10 +131,13 @@ func (s *Service) orderReturnViews(ctx context.Context, projectID, orderID strin
 
 // fillCorrectionView 在冻结态下补更正字段白名单与版本历史；未冻结不下发（走常规编辑）。
 func (s *Service) fillCorrectionView(ctx context.Context, d *purchasedto.PurchaseDetailPageResp,
-	order *purchasedto.PurchaseOrderResp) {
+	order *purchasedto.PurchaseOrderResp) error {
 	d.Frozen = order.Frozen
-	if !order.Frozen || s.corrections == nil {
-		return
+	if !order.Frozen {
+		return nil
+	}
+	if s.corrections == nil {
+		return missingDependencyError()
 	}
 	d.CorrectionFields = []purchasedto.CorrectionFieldView{
 		{Key: "remark", Label: "corrRemark", Value: order.Remark},
@@ -139,14 +145,17 @@ func (s *Service) fillCorrectionView(ctx context.Context, d *purchasedto.Purchas
 		{Key: "tax_fee", Label: "corrTax", Value: purchasedto.FormatMoney(order.TaxFee)},
 		{Key: "other_fee", Label: "corrOther", Value: purchasedto.FormatMoney(order.OtherFee)},
 	}
-	if versions, herr := s.corrections.History(ctx, "purchase_order", order.ID); herr == nil {
-		for _, v := range versions {
-			d.Versions = append(d.Versions, purchasedto.CorrectionVersionView{
-				Version: v.Version, CreateTime: v.CreateTime, OperatorName: v.OperatorName,
-				Reason: v.Reason, Diff: v.Diff,
-			})
-		}
+	versions, herr := s.corrections.History(ctx, "purchase_order", order.ID)
+	if herr != nil {
+		return herr
 	}
+	for _, v := range versions {
+		d.Versions = append(d.Versions, purchasedto.CorrectionVersionView{
+			Version: v.Version, CreateTime: v.CreateTime, OperatorName: v.OperatorName,
+			Reason: v.Reason, Diff: v.Diff,
+		})
+	}
+	return nil
 }
 
 // PurchaseReceiptPage 聚合登记入库抽屉所需的业务事实：可收货校验、落仓候选。

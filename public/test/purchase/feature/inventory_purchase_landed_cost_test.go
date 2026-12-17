@@ -118,16 +118,17 @@ func TestReceiptStoresVoucher(t *testing.T) {
 	v := f.firstVariant(t, p.ID)
 	order := mustPurchaseOrder(t, f, "PO-VOUCHER-1", source.ID, wh.ID,
 		[]purchasedto.PurchaseLineReq{purchaseLine(p, v, 2, 10)})
+	att1, att2 := mustAttachmentID(t, f.db), mustAttachmentID(t, f.db)
 
 	res, err := f.purchase.RegisterReceipt(ctx, &purchasedto.RegisterReceiptReq{
 		ProjectID: f.projectID, OrderID: order.ID, RequestID: "PO-VOUCHER-1-R1",
-		AttachmentIDs: []int64{42, 43},
+		AttachmentIDs: []int64{att1, att2},
 		Lines:         []purchasedto.ReceiptLineReq{{LineID: order.Lines[0].ID, Quantity: 2}},
 	})
 	if err != nil {
 		t.Fatalf("带凭证的收货失败: %v", err)
 	}
-	if len(res.AttachmentIDs) != 2 || res.AttachmentIDs[0] != 42 || res.AttachmentIDs[1] != 43 {
-		t.Fatalf("回执应带回两张凭证 [42 43]，实际 %v", res.AttachmentIDs)
+	if len(res.AttachmentIDs) != 2 || res.AttachmentIDs[0] != att1 || res.AttachmentIDs[1] != att2 {
+		t.Fatalf("回执应带回两张凭证 [%d %d]，实际 %v", att1, att2, res.AttachmentIDs)
 	}
 }

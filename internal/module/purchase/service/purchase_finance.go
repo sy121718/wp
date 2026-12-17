@@ -214,8 +214,11 @@ func (s *Service) SavePurchaseSettings(ctx context.Context, projectID string, in
 // 汇率缺失必须报错，绝不按 1 静默处理；同币种直接返回 1。
 func (s *Service) freezeFX(ctx context.Context, projectID, currency string, amount float64) (
 	rate *float64, rateID *int64, base float64, err error) {
+	if s.fx == nil {
+		return nil, nil, 0, missingDependencyError()
+	}
 	cur := strings.ToUpper(strings.TrimSpace(currency))
-	if cur == "" || s.fx == nil {
+	if cur == "" {
 		one := 1.0
 		return &one, nil, amount, nil
 	}

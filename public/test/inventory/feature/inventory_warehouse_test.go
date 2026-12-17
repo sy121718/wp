@@ -18,6 +18,7 @@ import (
 	"gorm.io/gorm"
 
 	"go_wp/internal/middleware/adminctx"
+	fxservice "go_wp/internal/module/fx/service"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
@@ -88,6 +89,9 @@ func newInvFixture(t *testing.T) *invFixture {
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
 	purchase := purchaseservice.NewService(db, projects, inv, nil)
+	purchase.Link(purchaseservice.PurchaseLinkDeps{
+		FX: fxservice.NewService(fxservice.Deps{DB: db, Projects: projects}),
+	})
 	return &invFixture{
 		inventory: inv, purchase: purchase, products: products, db: db,
 		projects: projects, projectID: project.ID,

@@ -3,6 +3,8 @@ package purchasehttp
 import (
 	"net/http"
 
+	correctioncontract "go_wp/internal/module/correction/contract"
+	fxcontract "go_wp/internal/module/fx/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	mediacontract "go_wp/internal/module/media/contract"
@@ -277,6 +279,10 @@ type PurchaseDeps struct {
 
 	// Media 校验收货凭证存在性；由启动层把媒体库端口注入。
 	Media mediacontract.MediaService
+	// FX 冻结采购单/账单/付款汇率。
+	FX fxcontract.Service
+	// Corrections 提供冻结单据的字段白名单与版本历史。
+	Corrections correctioncontract.Service
 }
 
 // PurchaseModule 是 purchase 模块的装配结果。
@@ -285,14 +291,40 @@ type PurchaseModule struct {
 	Deps    PurchaseDeps
 }
 
-// NewPurchaseModule 构造 purchase 服务。
+// NewPurchaseModule 构造 purchase 服务；晚接端口由 Link 统一接入。
 func NewPurchaseModule(d PurchaseDeps) *PurchaseModule {
-	svc := purchaseservice.NewService(d.Platform.DB, d.Projects, d.Inventory, d.MasterData)
-	svc.SetMedia(d.Media)
-	return &PurchaseModule{
-		Service: svc,
+	m := &PurchaseModule{
+		Service: purchaseservice.NewService(d.Platform.DB, d.Projects, d.Inventory, d.MasterData),
 		Deps:    d,
 	}
+	if d.Media != nil {
+		m.Service.Link(purchaseservice.PurchaseLinkDeps{Media: d.Media})
+	}
+	return m
+}
+
+// Link 接齐 purchase 的晚接端口；必需端口缺一即 panic（组合根装配缺陷）。
+func (m *PurchaseModule) Link(d PurchaseDeps) {
+	if m == nil {
+		return
+	}
+	if d.FX != nil {
+		m.Deps.FX = d.FX
+	}
+	if d.Corrections != nil {
+		m.Deps.Corrections = d.Corrections
+	}
+	if d.Media != nil {
+		m.Deps.Media = d.Media
+	}
+	if m.Deps.FX == nil || m.Deps.Corrections == nil || m.Deps.Media == nil {
+		panic("purchase.Link 缺少必需依赖：FX / Corrections / Media 必须由组合根显式接线")
+	}
+	m.Service.Link(purchaseservice.PurchaseLinkDeps{
+		FX:          m.Deps.FX,
+		Corrections: m.Deps.Corrections,
+		Media:       m.Deps.Media,
+	})
 }
 
 // setupPurchasePages 挂采购后台页面组；变体下拉目录由应用启动层直连 product 与 inventory 读口。

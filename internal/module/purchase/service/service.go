@@ -2,6 +2,7 @@ package purchaseservice
 
 import (
 	"context"
+	"net/http"
 	"strings"
 
 	"gorm.io/gorm"
@@ -16,6 +17,8 @@ import (
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchasemodel "go_wp/internal/module/purchase/model"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
 )
 
 type Service struct {
@@ -36,8 +39,28 @@ type Service struct {
 	corrections correctioncontract.Service
 }
 
-// SetCorrections 注入更正框架（组合根在更正模块构造后调用）。
-func (s *Service) SetCorrections(c correctioncontract.Service) { s.corrections = c }
+// PurchaseLinkDeps 是采购域的晚接依赖：汇率只读契约、更正框架与媒体库。
+type PurchaseLinkDeps struct {
+	FX          fxcontract.Service
+	Corrections correctioncontract.Service
+	Media       mediacontract.MediaService
+}
+
+// Link 接齐采购域的晚接端口；组合根一次传入，缺依赖时业务调用 fail-closed 报错。
+func (s *Service) Link(d PurchaseLinkDeps) {
+	if s == nil {
+		return
+	}
+	if d.FX != nil {
+		s.fx = d.FX
+	}
+	if d.Corrections != nil {
+		s.corrections = d.Corrections
+	}
+	if d.Media != nil {
+		s.media = d.Media
+	}
+}
 
 // NewService 交出采购服务：库表、工程、库存服务、主数据变更都在这里给齐。
 func NewService(db *gorm.DB, project projectcontract.ProjectResolver,
@@ -53,18 +76,9 @@ func NewService(db *gorm.DB, project projectcontract.ProjectResolver,
 
 var _ purchasecontract.PurchaseService = (*Service)(nil)
 
-// SetFX 接上汇率只读契约（阶段 C 起账单/付款需要冻结汇率）。
-func (s *Service) SetFX(f fxcontract.Service) {
-	if s != nil {
-		s.fx = f
-	}
-}
-
-// SetMedia 接上媒体库服务端口；缺省时收货按「凭证未校验」处理。
-func (s *Service) SetMedia(m mediacontract.MediaService) {
-	if s != nil {
-		s.media = m
-	}
+// missingDependencyError 是装配缺陷的 fail-closed 错误：缺必需端口时不放行校验或汇率冻结。
+func missingDependencyError() error {
+	return facing.WithStatus(facing.New(enums.ErrSystemError), http.StatusInternalServerError)
 }
 
 func (s *Service) resolveProjectID(ctx context.Context, projectID string) (id string, err error) {

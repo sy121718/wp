@@ -100,7 +100,6 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Projects:    w.projects.Service,
 	})
 	// 采购在途流入库存预警：采购实现 inventory 的只读端口，禁止反向 import。
-	w.purchases.Service.SetFX(w.fx.Service)
 	inventories.Link(inventoryservice.InventoryLinkDeps{
 		InTransit: w.purchases.Service,
 		// 仓库发包回执：库存实现订单域 OutboundShippedListener（反向端口），发包即通知订单推进履约。
@@ -108,7 +107,10 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	})
 	// 采购可冻结单据（采购单/收货单/账单/付款）注册进更正框架：录错只走白名单更正。
 	purchasehttp.RegisterPurchaseCorrections(w.corrections.Service)
-	w.purchases.Service.SetCorrections(w.corrections.Service)
+	w.purchases.Link(purchasehttp.PurchaseDeps{
+		FX:          w.fx.Service,
+		Corrections: w.corrections.Service,
+	})
 
 	// overview 只读模块：消费库存与采购两域 contract（在两者就位后构造）。
 	w.overviews = overviewhttp.NewOverviewModule(overviewhttp.OverviewDeps{

@@ -92,7 +92,10 @@ func (s *Service) CreatePurchaseOrder(ctx context.Context, req *purchasedto.Crea
 	if orderCurrency == "" {
 		orderCurrency = "CNY"
 	}
-	fxRate, fxID, baseTotal := s.computeOrderBase(ctx, projectID, orderCurrency, shippingFee, taxFee, otherFee, lines)
+	fxRate, fxID, baseTotal, ferr := s.computeOrderBase(ctx, projectID, orderCurrency, shippingFee, taxFee, otherFee, lines)
+	if ferr != nil {
+		return nil, ferr
+	}
 	order := &purchasemodel.PurchaseOrderEntity{
 		ID: orderID, ProjectID: projectID, Code: code,
 		SourceID: source.ID, WarehouseID: wh.ID,
@@ -217,8 +220,12 @@ func (s *Service) UpdatePurchaseOrder(ctx context.Context, req *purchasedto.Upda
 		}
 
 		order.Status = statusAfterDerive(order.Status, derivePurchaseStatus(lines))
-		order.FXRate, order.FXRateID, order.BaseTotal = s.computeOrderBase(
+		fxRate, fxID, baseTotal, ferr := s.computeOrderBase(
 			ctx, projectID, order.Currency, order.ShippingFee, order.TaxFee, order.OtherFee, lines)
+		if ferr != nil {
+			return ferr
+		}
+		order.FXRate, order.FXRateID, order.BaseTotal = fxRate, fxID, baseTotal
 		order.UpdatedAt = now
 		return s.m.UpdatePurchaseOrderTx(ctx, tx, order)
 	}); err != nil {

@@ -15,9 +15,13 @@ import (
 
 	"go_wp/pkg/i18n"
 
+	correctionservice "go_wp/internal/module/correction/service"
+	fxservice "go_wp/internal/module/fx/service"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryservice "go_wp/internal/module/inventory/service"
+	mediarender "go_wp/internal/module/media/render"
+	mediaservice "go_wp/internal/module/media/service"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
@@ -74,6 +78,11 @@ func newPurchaseFixture(t *testing.T) *purchaseFixture {
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
 	purchase := purchaseservice.NewService(db, projects, inv, nil)
+	purchase.Link(purchaseservice.PurchaseLinkDeps{
+		FX:          fxservice.NewService(fxservice.Deps{DB: db, Projects: projects}),
+		Corrections: correctionservice.NewService(db),
+		Media:       mediaservice.NewService(db, mediarender.Renderer{}),
+	})
 	return &purchaseFixture{
 		purchase: purchase, inventory: inv, products: products,
 		db: db, projects: projects, projectID: project.ID,
@@ -167,6 +176,16 @@ func (f *purchaseFixture) createWarehouse(t *testing.T, code, name string, isDef
 		t.Fatalf("建仓 %s 失败: %v", code, err)
 	}
 	return w
+}
+
+func mustAttachmentID(t *testing.T, db *gorm.DB) int64 {
+	t.Helper()
+	var id int64
+	if err := db.Raw("INSERT INTO sys_attachment (file_name, file_path, file_size, file_type, mime_type) " +
+		"VALUES ('v.jpg', '/storage/v.jpg', 1, 'image', 'image/jpeg') RETURNING id").Scan(&id).Error; err != nil {
+		t.Fatalf("建收货凭证失败: %v", err)
+	}
+	return id
 }
 
 func (f *purchaseFixture) stockQty(t *testing.T, variantID, warehouseID string) int {
