@@ -17,6 +17,11 @@ ALTER TABLE ONLY public.document_snapshots
 ALTER TABLE ONLY public.document_snapshots
     ADD CONSTRAINT document_snapshots_pkey PRIMARY KEY (id);
 
+-- @phase idx
+CREATE INDEX idx_document_snapshots_source_version ON public.document_snapshots USING btree (source_template_version_id);
+
+CREATE INDEX idx_document_snapshots_instance ON public.document_snapshots USING btree (presentation_instance_id);
+
 -- @phase fk
 ALTER TABLE ONLY public.document_snapshots
     ADD CONSTRAINT document_snapshots_presentation_instance_id_fkey FOREIGN KEY (presentation_instance_id) REFERENCES public.presentation_instances(id);

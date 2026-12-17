@@ -32,6 +32,9 @@ ALTER TABLE ONLY public.presentation_artifacts
 ALTER TABLE ONLY public.presentation_artifacts
     ADD CONSTRAINT presentation_artifacts_pkey PRIMARY KEY (id);
 
+-- @phase idx
+CREATE INDEX idx_presentation_artifacts_snapshot ON public.presentation_artifacts USING btree (snapshot_id);
+
 -- @phase fk
 ALTER TABLE ONLY public.presentation_artifacts
     ADD CONSTRAINT presentation_artifacts_presentation_instance_id_fkey FOREIGN KEY (presentation_instance_id) REFERENCES public.presentation_instances(id);
