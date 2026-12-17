@@ -26,12 +26,13 @@ export function createHandleLayer(
     for (const h of RESIZE_HANDLES) {
       const button = buttons.get(h);
       if (!button) continue;
-      const size = Math.max(6, Math.min(base, rect.width / 3, rect.height / 3));
-      const p = handlePosition(h, rect.width, rect.height, size);
-      button.style.left = p.x + "px";
-      button.style.top = p.y + "px";
-      button.style.width = size + "px";
-      button.style.height = size + "px";
+      const p = handlePosition(h, rect.width, rect.height, Math.min(base, rect.width / 4, rect.height / 4));
+      const hit = coarse ? 22 : Math.max(8, p.size);
+      const extra = Math.max(0, hit - p.size);
+      button.style.left = p.x - (h.includes("w") ? extra : h.includes("e") ? 0 : extra / 2) + "px";
+      button.style.top = p.y - (h.includes("n") ? extra : h.includes("s") ? 0 : extra / 2) + "px";
+      button.style.width = hit + "px";
+      button.style.height = hit + "px";
     }
   };
 
