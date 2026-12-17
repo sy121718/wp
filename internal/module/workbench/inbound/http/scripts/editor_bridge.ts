@@ -536,7 +536,7 @@ function eventElement(target: EventTarget | null): Element | null {
           insertBtn.style.display = 'block';
           var slideOwner = visibleSlideOwner(el);
           insertBtn.setAttribute('data-target-id', String(slideOwner ? (slideOwner.getAttribute('data-sky-id') || d.id) : d.id));
-          insertBtn.style.top = (rect.bottom + window.scrollY + 4) + 'px';
+          insertBtn.style.top = (rect.bottom + window.scrollY + (rect.height < 32 ? 12 : 4)) + 'px';
           insertBtn.style.left = (rect.left + rect.width / 2 + window.scrollX) + 'px';
         }
       } else {
