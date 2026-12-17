@@ -10,7 +10,7 @@ import (
 	mw "go_wp/pkg/middleware"
 )
 
-// installOpenAPIGateway 建立 /api/v1 网关组：Bearer 令牌鉴权 + Casbin + 幂等中间件。
+// installOpenAPIGateway 建立 /api/v1 网关组：Bearer 令牌鉴权 + 令牌维度限流 + Casbin + 幂等中间件。
 //
 // 在所有业务模块 Setup 之前调用：模块 Setup 把 /api/v1 端点挂到 p.OpenAPI 上，
 // 所有模块注册完成后由 installOpenAPIDiscovery 挂只读发现端点。
@@ -20,7 +20,10 @@ func (a *assembly) installOpenAPIGateway(w *moduleWiring) {
 	}
 	p := w.platform
 	auth := mw.OpenAPIAuthMiddleware(aihttp.NewOpenAPITokenVerifier(w.ai.Tokens))
-	root := a.router.Group("/api/v1", auth)
+	// 限流紧跟鉴权、覆盖全部 /api/v1（含发现端点）：401 仍先由鉴权返回且不消耗桶；
+	// 桶按已认证令牌区分，不看 ClientIP；/api/site/** 是独立访客路由组，不受这里影响。
+	root := a.router.Group("/api/v1", auth,
+		mw.OpenAPITokenRateLimitMiddleware(mw.OpenAPIRateLimit, mw.OpenAPIRateLimitWindow))
 	p.OpenAPIRoot = root
 	p.OpenAPI = root.Group("",
 		mw.CasbinMiddleware(),
