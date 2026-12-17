@@ -142,10 +142,8 @@ var allowedPkgDirs = map[string]struct{}{
 	"task":       {}, // T47 结构化并发与提交后异步排空
 	"schedule":   {}, // T48-B 声明式定时调度器（平台基础设施，无业务语义）
 	"event":      {}, // T49-A 强类型事务感知事件总线（平台基础设施，无业务语义）
-	"notify":     {}, // T49-B 多通道通知中心（平台基础设施，无业务语义）
 	"realtime":   {}, // T50 多工程隔离频道广播与 SSE/WebSocket 传输层
 	"httpclient": {}, // T51-A 统一安全出站 HTTP 客户端
-	"workflow":   {}, // T51-B 持久化长周期工作流引擎
 	"feature":    {}, // T52-A 工程与用户级特性开关
 	"storage":    {}, // T52-B 多磁盘文件存储抽象
 	"openapi":    {}, // T52-C 契约即文档：Go 类型驱动的 OpenAPI 生成
