@@ -6,7 +6,8 @@ const vm = require('node:vm');
 
 const UI_DIR = __dirname;
 
-function createEnv(importImpl) {
+function createEnv(importImpl, opts) {
+    opts = opts || {};
     const docListeners = new Map();
     const elements = new Map();
     class FakeElement {
@@ -45,11 +46,22 @@ function createEnv(importImpl) {
         querySelector(sel) {
             for (const part of sel.split(',')) {
                 const key = part.trim();
+                if (key === 'meta[name="asset-version"]') {
+                    if (opts.meta != null) {
+                        return { getAttribute: (name) => name === 'content' ? opts.meta : null };
+                    }
+                    continue;
+                }
                 if (elements.has(key)) return elements.get(key);
             }
             return null;
         },
-        querySelectorAll() { return []; },
+        querySelectorAll(sel) {
+            if (sel === 'script[src],link[href]' && opts.tags) {
+                return opts.tags.map(tag => ({ getAttribute: (name) => tag[name] || null }));
+            }
+            return [];
+        },
     };
     const window = {
         __wbuiImport: importImpl,
@@ -137,4 +149,70 @@ test('WBUI.openMediaPicker 懒代理桩：首次调用按需加载 mediafield.js
 
     assert.deepEqual(loaded, ['/static/js/ui/mediafield.js']);
     assert.deepEqual(forwarded, { cb, opts: { fileType: 'image' } });
+});
+
+test('WBUI.loadModule：优先按 meta[name="asset-version"] 给动态模块 URL 加版本', async () => {
+    const loaded = [];
+    const env = createEnv(async (url) => {
+        loaded.push(url);
+    }, {
+        meta: 'ver-meta-7',
+        tags: [{ href: '/static/css/ui.min.css?v=ver-tag-1' }],
+    });
+
+    env.elements.set('[data-media-gallery]', new env.FakeElement(['[data-media-gallery]']));
+    env.WBUI.scan(env.document);
+    await new Promise(setImmediate);
+
+    assert.deepEqual(loaded, ['/static/js/ui/media-gallery.js?v=ver-meta-7'], 'meta 版本优先于资源标签');
+});
+
+test('WBUI.loadModule：无 meta 时回退到已有 /static 资源标签的 ?v=', async () => {
+    const loaded = [];
+    const env = createEnv(async (url) => {
+        loaded.push(url);
+    }, {
+        tags: [{ href: '/static/css/ui.min.css?v=ver-tag-3' }],
+    });
+
+    env.WBUI.loadModule('/static/js/ui/ai-fab.js');
+    await new Promise(setImmediate);
+
+    assert.deepEqual(loaded, ['/static/js/ui/ai-fab.js?v=ver-tag-3']);
+});
+
+test('WBUI.loadModule：无版本来源时退回原 URL', async () => {
+    const loaded = [];
+    const env = createEnv(async (url) => {
+        loaded.push(url);
+    });
+
+    env.WBUI.loadModule('/static/js/ui/ai-fab.js');
+    await new Promise(setImmediate);
+
+    assert.deepEqual(loaded, ['/static/js/ui/ai-fab.js']);
+});
+
+test('WBUI.loadModule：已加载与并发去重兼容带版本 URL', async () => {
+    const loaded = [];
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    const env = createEnv(async (url) => {
+        loaded.push(url);
+        await gate;
+    }, { meta: 'ver-9' });
+
+    const a = env.WBUI.loadModule('/static/js/ui/mediafield.js');
+    const b = env.WBUI.loadModule('/static/js/ui/mediafield.js?v=ver-9');
+    const c = env.WBUI.loadModule('/static/js/ui/mediafield.js');
+    assert.equal(b, a, '带版本与不带版本应共享同一个加载 Promise');
+    assert.equal(c, a);
+    release();
+    await a;
+
+    assert.deepEqual(loaded, ['/static/js/ui/mediafield.js?v=ver-9'], '并发只加载一次');
+
+    await env.WBUI.loadModule('/static/js/ui/mediafield.js?v=other');
+    await env.WBUI.loadModule('/static/js/ui/mediafield.js');
+    assert.equal(loaded.length, 1, '已加载判断应忽略 URL 上的版本差异');
 });

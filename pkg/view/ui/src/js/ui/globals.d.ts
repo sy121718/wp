@@ -403,6 +403,8 @@ interface WBUIRuntime {
     controls: Array<WBControlInit>;
     /** 对给定范围跑一遍全部控件，返回发生的错误。 */
     scan(scope?: ParentNode | null): unknown[];
+    /** 当前页面的资产版本（meta[name="asset-version"] 优先，其次已加载 /static 资源的 ?v=）。 */
+    assetVersion(): string;
     /** 按需动态加载 JS 模块（并发共享同一 Promise，失败清除缓存允许重试，完成后自动重扫）。 */
     loadModule(url: string): Promise<void>;
     /** 登记懒加载控件：按 DOM 出现或交互事件动态加载模块。 */

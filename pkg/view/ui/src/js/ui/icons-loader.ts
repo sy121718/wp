@@ -27,6 +27,7 @@
     // assetVersion 取当前页面注入的资产版本：优先 <meta name="asset-version">，
     // 其次从页面已加载的 /static 资源标签的 ?v= 读取（与模板 jsVer 同源）。
     function assetVersion(): string {
+        if (typeof WBUI.assetVersion === 'function') { return WBUI.assetVersion(); }
         if (typeof document.querySelector === 'function') {
             var meta = document.querySelector('meta[name="asset-version"]');
             var content = meta ? (meta.getAttribute('content') || '') : '';

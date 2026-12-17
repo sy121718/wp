@@ -113,3 +113,26 @@ test('跨源但同 pathname 的脚本不视为已加载', () => {
     assert.ok(vendor, '跨源同路径脚本不能命中本地 vendor');
     assert.equal(vendor.src, '/static/vendor/trix/trix.umd.min.js?v=' + version);
 });
+
+test('资产版本优先取 meta[name="asset-version"]', () => {
+    const env = createEnv([
+        createNode('meta', { name: 'asset-version', content: 'meta-v9' }),
+        createNode('link', { href: '/static/css/ui.min.css?v=tag-v1' }),
+    ]);
+
+    assert.deepEqual(env.created.filter(el => el.tagName === 'LINK').map(el => el.href), [
+        '/static/vendor/trix/trix.css?v=meta-v9',
+        '/static/css/rich-editor.css?v=meta-v9',
+    ]);
+    const vendor = env.created.find(el => el.tagName === 'SCRIPT');
+    assert.equal(vendor.src, '/static/vendor/trix/trix.umd.min.js?v=meta-v9');
+});
+
+test('共享的 WBUI.assetVersion 存在时直接复用', () => {
+    const env = createEnv([
+        createNode('link', { href: '/static/css/ui.min.css?v=tag-v1' }),
+    ], { WBUI: { assetVersion: () => 'shared-v2' } });
+
+    const vendor = env.created.find(el => el.tagName === 'SCRIPT');
+    assert.equal(vendor.src, '/static/vendor/trix/trix.umd.min.js?v=shared-v2');
+});

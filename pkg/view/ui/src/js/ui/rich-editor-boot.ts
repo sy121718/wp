@@ -17,10 +17,17 @@
     var VENDOR = '/static/vendor/trix/trix.umd.min.js';
     var EXT = '/static/js/rich-editor/index.js';
 
-    // 资产版本从页面现有带 ?v= 的 /static/ 资源读取（模板把 jsVer 注入到静态资源查询串，
-    // 见 workbench/layout.html / admin/layout.html），不新增后端接口或模板变量。
+    // 资产版本优先复用 _util 的统一来源（meta[name="asset-version"] 优先，其次页面已有
+    // 带 ?v= 的 /static/ 资源）；独立加载（无 _util）时按同一规则就地读取。
     // 读不到时退回无查询串 URL，保持独立运行可用。
     function assetVersion(): string {
+        var shared = global.WBUI as WBUIRuntime | undefined;
+        if (shared && typeof shared.assetVersion === 'function') { return shared.assetVersion(); }
+        if (typeof document.querySelector === 'function') {
+            var meta = document.querySelector('meta[name="asset-version"]');
+            var content = meta ? (meta.getAttribute('content') || '') : '';
+            if (content) { return content; }
+        }
         var selectors = ['script[src]', 'link[href]'];
         for (var s = 0; s < selectors.length; s++) {
             var nodes = document.querySelectorAll(selectors[s]);

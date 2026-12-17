@@ -75,6 +75,30 @@
         return Math.max.apply(null, durations.map(function (time, i) { return time + delays[i % delays.length]; }));
     };
 
+    // assetVersion 取当前页面注入的资产版本：优先 <meta name="asset-version">，
+    // 其次页面已有带 ?v= 的 /static/ 资源标签（与模板 jsVer 同源）；读不到返回空串。
+    WBUI.assetVersion = function (): string {
+        if (typeof document.querySelector === 'function') {
+            var meta = document.querySelector('meta[name="asset-version"]');
+            var content = meta ? (meta.getAttribute('content') || '') : '';
+            if (content) { return content; }
+        }
+        if (typeof document.querySelectorAll !== 'function') { return ''; }
+        var nodes = document.querySelectorAll('script[src],link[href]');
+        for (var i = 0; i < nodes.length; i++) {
+            var raw = nodes[i].getAttribute('src') || nodes[i].getAttribute('href') || '';
+            if (raw.indexOf('/static/') < 0) { continue; }
+            var matched = /[?&]v=([^&]+)/.exec(raw);
+            if (!matched || !matched[1]) { continue; }
+            try {
+                return decodeURIComponent(matched[1]);
+            } catch (e) {
+                return matched[1];
+            }
+        }
+        return '';
+    };
+
     // ── 通用懒加载（WBUI.loadModule + WBUI.lazy）─────────────────────────────
     //
     // 通过原生动态 import(url) 按需拉取重型控件，避免每个页面首屏全量加载：
@@ -85,6 +109,27 @@
     var loadedModules: Record<string, boolean> = {};
     var lazyDomSpecs: WBUILazySpec[] = [];
 
+    // moduleKey 去掉 ?v= 版本参数，其余查询串保留：带版本与不带版本的同一模块
+    // 共享已加载状态与并发 Promise。
+    function moduleKey(url: string): string {
+        var q = url.indexOf('?');
+        if (q < 0) { return url; }
+        var query = url.slice(q + 1).split('&').filter(function (part) {
+            return part !== '' && part.indexOf('v=') !== 0;
+        }).join('&');
+        return query ? url.slice(0, q) + '?' + query : url.slice(0, q);
+    }
+
+    // versionedUrl 给 /static/ 模块 URL 补当前资产版本；已有 ?v=、非静态路径
+    // 或读不到版本时原样返回（兼容无版本的夹具页面）。
+    function versionedUrl(url: string): string {
+        if (url.indexOf('/static/') !== 0) { return url; }
+        if (/(^|[?&])v=/.test(url)) { return url; }
+        var version = WBUI.assetVersion();
+        if (!version) { return url; }
+        return url + (url.indexOf('?') < 0 ? '?' : '&') + 'v=' + encodeURIComponent(version);
+    }
+
     function dynamicImport(url: string): Promise<unknown> {
         var custom = (global as unknown as Record<string, unknown>).__wbuiImport;
         if (typeof custom === 'function') {
@@ -94,18 +139,20 @@
     }
 
     WBUI.loadModule = function (url) {
-        if (loadedModules[url]) { return Promise.resolve(); }
-        var existing = modulePromises[url];
+        var key = moduleKey(url);
+        if (loadedModules[key]) { return Promise.resolve(); }
+        var existing = modulePromises[key];
         if (existing) { return existing; }
-        var pending = dynamicImport(url).then(function () {
-            loadedModules[url] = true;
+        var target = versionedUrl(url);
+        var pending = dynamicImport(target).then(function () {
+            loadedModules[key] = true;
             WBUI.scan(document);
         }, function (err) {
-            delete modulePromises[url];
-            console.error('[WBUI] 懒加载模块失败：' + url, err);
+            delete modulePromises[key];
+            console.error('[WBUI] 懒加载模块失败：' + target, err);
             throw err;
         });
-        modulePromises[url] = pending;
+        modulePromises[key] = pending;
         return pending;
     };
 
@@ -121,7 +168,8 @@
         if (!lazyDomSpecs.length) { return; }
         for (var i = 0; i < lazyDomSpecs.length; i++) {
             var spec = lazyDomSpecs[i];
-            if (loadedModules[spec.url] || modulePromises[spec.url]) { continue; }
+            var key = moduleKey(spec.url);
+            if (loadedModules[key] || modulePromises[key]) { continue; }
             if (matchesInScope(scope, spec.selector)) {
                 WBUI.loadModule(spec.url).then(function (s: WBUILazySpec) {
                     return function () {
