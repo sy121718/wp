@@ -2,6 +2,7 @@ package templates
 
 import (
 	"bytes"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -638,7 +639,7 @@ func TestWidgetShellAndXWidgetRenderContract(t *testing.T) {
 	}
 
 	page := `<x-widget id="orders-w" :src=".URL" trigger="intersect once" lines="4" include="#flt" class="span-2" />`
-	allowAll := func(string) bool { return true }
+	allowAll := func(string, ...string) bool { return true }
 	html := renderPage(page, map[string]any{
 		"t":         func(_ string, fb string, _ ...any) string { return fb },
 		"URL":       "/admin/orders/widgets/recent",
@@ -672,7 +673,7 @@ func TestWidgetShellAndXWidgetRenderContract(t *testing.T) {
 	// 危险协议即使放行也应被拦截（生产 CanAccess 会直接拒掉，且 safeURL 兜底）。
 	badURL := renderPage(`<x-widget src="javascript:alert(1)" />`, map[string]any{
 		"t":         func(_ string, fb string, _ ...any) string { return fb },
-		"canAccess": func(raw string) bool { return !strings.HasPrefix(raw, "javascript:") },
+		"canAccess": func(raw string, _ ...string) bool { return !strings.HasPrefix(raw, "javascript:") },
 	})
 	if strings.TrimSpace(badURL) != "" {
 		t.Fatalf("非法 src 不应渲染出 widget，实际：%s", badURL)
@@ -682,7 +683,7 @@ func TestWidgetShellAndXWidgetRenderContract(t *testing.T) {
 	defaultPage := `<x-widget src="/admin/orders/widgets/recent?range=7d" />`
 	denied := renderPage(defaultPage, map[string]any{
 		"t":         func(_ string, fb string, _ ...any) string { return fb },
-		"canAccess": func(raw string) bool { return false },
+		"canAccess": func(string, ...string) bool { return false },
 	})
 	if strings.TrimSpace(denied) != "" {
 		t.Fatalf("无权限时不应对用户渲染 <x-widget>，实际：%s", denied)
@@ -692,12 +693,57 @@ func TestWidgetShellAndXWidgetRenderContract(t *testing.T) {
 	authzPage := `<x-widget src="/admin/orders/widgets/recent?range=7d" authz="/api/order/overview" />`
 	allowed := renderPage(authzPage, map[string]any{
 		"t": func(_ string, fb string, _ ...any) string { return fb },
-		"canAccess": func(raw string) bool {
+		"canAccess": func(raw string, _ ...string) bool {
 			checkedPath = raw
 			return raw == "/api/order/overview"
 		},
 	})
 	if checkedPath != "/api/order/overview" || !strings.Contains(allowed, `hx-get="/admin/orders/widgets/recent?range=7d"`) {
 		t.Fatalf("显式 authz 路径校验失败（checked=%q）：%s", checkedPath, allowed)
+	}
+}
+
+// TestCanAccessSupportsOptionalMethodInJet 用真实 Jet 渲染验证 canAccess 的一参（默认 GET）
+// 与二参（显式方法）调用形态，以及只读权限与读写权限的区分。
+func TestCanAccessSupportsOptionalMethodInJet(t *testing.T) {
+	// 虚构测试路径：只验证方法透传与渲染分支，不代表任何生产授权路径。
+	const testPath = "/__test__/permission"
+	const probe = `{{if canAccess(.Path)}}READ{{end}}` +
+		`{{if canAccess(.Path, "POST")}}WRITE{{end}}`
+	set := memSet(t, map[string]string{"admin/probe_page.html": probe})
+	InjectGlobalsForTest(set)
+
+	var calls []string
+	renderProbe := func(allowWrite bool) string {
+		t.Helper()
+		calls = nil
+		out, err := render(t, set, "admin/probe_page.html", map[string]any{
+			"Path": testPath,
+			"canAccess": func(raw string, method ...string) bool {
+				m := http.MethodGet
+				if len(method) > 0 {
+					m = method[0]
+				}
+				calls = append(calls, raw+" "+m)
+				return raw == testPath && (m == http.MethodGet || (allowWrite && m == http.MethodPost))
+			},
+		})
+		if err != nil {
+			t.Fatalf("渲染 canAccess 探针失败：%v", err)
+		}
+		return out
+	}
+
+	readOnly := renderProbe(false)
+	if readOnly != "READ" {
+		t.Fatalf("只读权限应只渲染 READ，实际：%q", readOnly)
+	}
+	if len(calls) != 2 || calls[0] != testPath+" GET" || calls[1] != testPath+" POST" {
+		t.Fatalf("一参/二参方法透传不符，实际：%#v", calls)
+	}
+
+	readWrite := renderProbe(true)
+	if readWrite != "READWRITE" {
+		t.Fatalf("读写权限应渲染 READWRITE，实际：%q", readWrite)
 	}
 }

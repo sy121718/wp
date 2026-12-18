@@ -706,7 +706,7 @@ func (s *Service) CreateContact(ctx context.Context, req *maildto.SaveContactReq
 		if status == mailmodel.ContactStatusSubscribed && strings.TrimSpace(req.ConsentSource) == "" {
 			return mailenums.Err(mailenums.ErrConsentSourceRequired)
 		}
-		if cerr := s.m.CreateContact(ctx, e); cerr != nil {
+		if cerr := s.m.CreateContactTx(ctx, tx, e); cerr != nil {
 			if isContactEmailConflict(cerr) {
 				return mailenums.Err(mailenums.ErrContactEmailExists)
 			}

@@ -147,6 +147,22 @@
       "remark": "pkg/builder/components/announcementbar/announcementbar.jet"
     },
     {
+      "key": "aoNext",
+      "value": "Next",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/acrylicorbit/acrylicorbit.jet"
+    },
+    {
+      "key": "aoPrev",
+      "value": "Previous",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/acrylicorbit/acrylicorbit.jet"
+    },
+    {
       "key": "ataria",
       "value": "Article tags & share",
       "scope": "site_ui",
@@ -203,12 +219,28 @@
       "remark": "internal/builder/extensions/articletags/article_tags.jet"
     },
     {
+      "key": "avMore",
+      "value": "More members",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/avatarstack/avatarstack.jet"
+    },
+    {
       "key": "beforeimage",
       "value": "Before",
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
       "remark": "pkg/builder/components/compareimage/compareimage.jet"
+    },
+    {
+      "key": "bpVoteOpt",
+      "value": "Balance poll options",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/balancepoll/balancepoll.jet"
     },
     {
       "key": "buynowbtn",
@@ -675,6 +707,30 @@
       "remark": "pkg/builder/components/form/jet.go"
     },
     {
+      "key": "gpDots",
+      "value": "Select page",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/genevapager/genevapager.jet"
+    },
+    {
+      "key": "gpNext",
+      "value": "Next page",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/genevapager/genevapager.jet"
+    },
+    {
+      "key": "gpPrev",
+      "value": "Previous page",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/genevapager/genevapager.jet"
+    },
+    {
       "key": "grpbilling",
       "value": "Billing address",
       "scope": "admin_ui",
@@ -697,6 +753,70 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "ipClockAria",
+      "value": "Mechanical sweep clock",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+    },
+    {
+      "key": "ipMagnetArea",
+      "value": "Magnetic dot grid interactive area",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+    },
+    {
+      "key": "ipRippleAria",
+      "value": "Click to trigger physical ripple",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+    },
+    {
+      "key": "ipRippleCore",
+      "value": "Click to trigger ripple",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+    },
+    {
+      "key": "ipSnapCell",
+      "value": "Grid point",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+    },
+    {
+      "key": "ipSnapGridAria",
+      "value": "Magnetic 3x3 snap grid",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+    },
+    {
+      "key": "ipStringAria",
+      "value": "Pluck or drag the strings",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+    },
+    {
+      "key": "ipVinylAria",
+      "value": "Vinyl turntable: click to play or stop, drag to scratch",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
     },
     {
       "key": "keepscrolling",
@@ -801,6 +921,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "mdSwitch",
+      "value": "Switch reading",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/matrixdigits/matrixdigits.jet"
     },
     {
       "key": "navclose",
@@ -1585,6 +1713,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "pkg/builder/components/rangeslider/rangeslider.jet"
+    },
+    {
+      "key": "reactGroup",
+      "value": "Reactions",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/reaction/reaction.jet"
     },
     {
       "key": "siteFormSubmit",

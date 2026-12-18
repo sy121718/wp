@@ -52,7 +52,7 @@ func (s *Service) CreateSKU(ctx context.Context, req *inventorydto.CreateSKUReq)
 		} else if !errors.Is(gerr, gorm.ErrRecordNotFound) {
 			return gerr
 		}
-		return s.m.CreateSKU(ctx, e)
+		return s.m.CreateSKUTx(ctx, tx, e)
 	}); uerr != nil {
 		return nil, uerr
 	}

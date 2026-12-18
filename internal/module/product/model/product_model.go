@@ -642,6 +642,13 @@ func (m *Model) ListVariants(ctx context.Context, productID string) (list []*Var
 	return list, err
 }
 
+// ListVariantsTx 在调用方事务内读商品变量，供同事务的校验看到未提交变更。
+func (m *Model) ListVariantsTx(ctx context.Context, tx *gorm.DB, productID string) (list []*VariantEntity, err error) {
+	err = tx.WithContext(ctx).Model(&VariantEntity{}).Where("product_id = ?", productID).
+		Order("sort ASC, create_time ASC, id ASC").Find(&list).Error
+	return list, err
+}
+
 func (m *Model) ListVariantsByProducts(ctx context.Context, productIDs []string) (list []*VariantEntity, err error) {
 	if len(productIDs) == 0 {
 		return nil, nil

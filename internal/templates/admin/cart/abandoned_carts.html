@@ -10,6 +10,12 @@
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{st := .Settings}}
+{{canCheck := isset(canAccess)}}
+{{canSettings := canCheck && canAccess("/admin/cart/abandoned/settings/save", "POST")}}
+{{canCoupon := canCheck && canAccess("/admin/cart/abandoned/coupon", "POST")}}
+{{canEmail := canCheck && canAccess("/admin/cart/abandoned/email", "POST")}}
+{{hasActions := canCoupon || canEmail}}
+{{emptyCols := 6 + (hasActions ? 1 : 0)}}
 <div class="stack">
     <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/cart/abandoned" data-auto-filter>
@@ -41,9 +47,11 @@
     <x-list-card>
     <x-slot:actions>
         <span class="hint">{{ t("crtStatActive", "进行中") }} {{ .Stats["active"] }} · {{ t("crtStatAband", "已弃购") }} {{ .Stats["abandoned"] }} · {{ t("crtStatDone", "已下单") }} {{ .Stats["completed"] }}</span>
+        {{if canSettings}}
         <button type="button" class="btn btn-sm btn-ghost"
                 data-drawer-open="#tpl-cart-settings" data-drawer-size="wide"
                 data-drawer-title="{{ t("crtSetTitle", "弃购设置") }}">{{ t("crtSetTitle", "弃购设置") }}</button>
+        {{end}}
     </x-slot:actions>
 
     <div class="table-wrap table-scroll" tabindex="0">
@@ -56,7 +64,7 @@
                 <th>{{ t("crtAdvItems", "商品") }}</th>
                 <th>{{ t("crtAdvTotal", "金额") }}</th>
                 <th>{{ t("crtAdvLast", "最后活跃") }}</th>
-                <th class="col-actions">{{ t("crtRcvCol", "挽回") }}</th>
+                {{if hasActions}}<th class="col-actions">{{ t("crtRcvCol", "挽回") }}</th>{{end}}
             </tr>
             </thead>
             <tbody>
@@ -70,9 +78,10 @@
                 <td data-label="{{ t("crtAdvItems", "商品") }}">{{r.LineCount}} {{ t("crtAdvKinds", "种") }} · {{r.ItemCount}} {{ t("crtAdvPieces", "件") }}</td>
                 <td data-label="{{ t("crtAdvTotal", "金额") }}">{{money(r.Total, currencyPrefix(r.Currency))}}</td>
                 <td data-label="{{ t("crtAdvLast", "最后活跃") }}">{{dateTime(r.LastActiveAt)}}</td>
+                {{if hasActions}}
                 <td data-label="{{ t("crtRcvCol", "挽回") }}" class="col-actions">
                     <div class="action-row">
-                        {{if r.RecoveryCouponCode}}<code>{{r.RecoveryCouponCode}}</code>{{else if recoverable && st.RecoveryEnabled && st.RecoveryCouponEnabled}}
+                        {{if r.RecoveryCouponCode}}<code>{{r.RecoveryCouponCode}}</code>{{else if canCoupon && recoverable && st.RecoveryEnabled && st.RecoveryCouponEnabled}}
                         <form data-write method="post" action="/admin/cart/abandoned/coupon"
                               hx-post="/admin/cart/abandoned/coupon" hx-target="find [data-write-result]"
                               hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
@@ -87,7 +96,7 @@
                         {{if recoverable && st.RecoveryEnabled && st.RecoveryEmailEnabled}}
                         {{if r.RecoveryEmailSentAt}}
                         <span class="hint">{{ t("crtRcvSent", "已发邮件") }} {{dateTime(r.RecoveryEmailSentAt)}}</span>
-                        {{else if r.Email}}
+                        {{else if canEmail && r.Email}}
                         <form data-write method="post" action="/admin/cart/abandoned/email"
                               hx-post="/admin/cart/abandoned/email" hx-target="find [data-write-result]"
                               hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
@@ -98,16 +107,17 @@
                             <div data-write-result role="status"></div>
                             <p class="form-hint" data-write-status role="status" hidden></p>
                         </form>
-                        {{else}}
+                        {{else if !r.Email}}
                         <span class="hint">{{ t("crtNoEmail", "未留邮箱") }}</span>
                         {{end}}
                         {{else if !r.RecoveryCouponCode}}—{{end}}
                     </div>
                 </td>
+                {{end}}
             </tr>
             {{end}}
             {{else}}
-            <tr><td colspan="7">{{emptyState(t("crtAdvEmpty", "还没有购物车快照。"))}}</td></tr>
+            <tr><td colspan="{{emptyCols}}">{{emptyState(t("crtAdvEmpty", "还没有购物车快照。"))}}</td></tr>
             {{end}}
             </tbody>
         </table>
@@ -116,6 +126,7 @@
     </x-list-card>
 </div>
 
+{{if canSettings}}
 <template id="tpl-cart-settings">
     {{yield drawerOpen(id="cart-settings-form", action="/admin/cart/abandoned/settings/save")}}
     <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -165,4 +176,5 @@
     </div>
     {{yield drawerClose(saveLabel=t("commonSave", "保存"), cancelLabel=t("uiActionCancel", "取消"))}}
 </template>
+{{end}}
 {{end}}

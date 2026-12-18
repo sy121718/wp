@@ -9,3 +9,11 @@ type PendingActionConfirmResp struct {
 	StatusCode int             `json:"statusCode,omitempty"`
 	Result     json.RawMessage `json:"result,omitempty"`
 }
+
+// AssistantReplyResp 是供外部通道（如 IM 机器人）调用 AI 助手后的聚合应答。
+type AssistantReplyResp struct {
+	SessionID      int64                   `json:"sessionId"`
+	Answer         string                  `json:"answer"`
+	PendingActions []ActionConfirmCardResp `json:"pendingActions,omitempty"`
+	ToolCallCount  int                     `json:"toolCallCount"`
+}

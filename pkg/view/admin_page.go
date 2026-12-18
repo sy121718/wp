@@ -67,8 +67,8 @@ type AdminPort struct {
 	NavTree func(c *web.Ctx) []AdminNavNode
 	// AssetVersion 返回静态资产构建版本号（模板拼接 ?v= 查询串）。
 	AssetVersion func() string
-	// CanAccess 返回当前请求用户是否对指定路径具备 GET 权限；未装配时 fail-closed 返回 false。
-	CanAccess func(c *web.Ctx, path string) bool
+	// CanAccess 返回当前请求用户是否对指定 (path, method) 具备权限；未装配时 fail-closed 返回 false。
+	CanAccess func(c *web.Ctx, path, method string) bool
 }
 
 var adminPort AdminPort
@@ -76,8 +76,8 @@ var adminPort AdminPort
 // SetAdminPort 在路由装配处登记页面的请求事实来源。只允许装配一次。
 func SetAdminPort(p AdminPort) { adminPort = p }
 
-// CanAccess 判定当前请求用户是否可访问站内指定路径（自动剥离查询串与片段；未装配或非法路径严格返回 false）。
-func CanAccess(c *web.Ctx, rawURL string) bool {
+// CanAccess 判定当前请求用户是否可访问站内指定路径；method 可省略（默认 GET），支持 GET/POST/PUT/PATCH/DELETE。
+func CanAccess(c *web.Ctx, rawURL string, method ...string) bool {
 	raw := strings.Trim(rawURL, " ")
 	if raw == "" {
 		return false
@@ -91,10 +91,19 @@ func CanAccess(c *web.Ctx, rawURL string) bool {
 	if err != nil || u.Scheme != "" || u.Host != "" || !strings.HasPrefix(u.Path, "/") || strings.HasPrefix(u.Path, "//") {
 		return false
 	}
+	act := http.MethodGet
+	if len(method) > 0 && strings.TrimSpace(method[0]) != "" {
+		act = strings.ToUpper(strings.TrimSpace(method[0]))
+	}
+	switch act {
+	case http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
+	default:
+		return false
+	}
 	if c == nil || adminPort.CanAccess == nil {
 		return false
 	}
-	return adminPort.CanAccess(c, u.Path)
+	return adminPort.CanAccess(c, u.Path, act)
 }
 
 // AssetVersion 返回静态资产构建版本号；未装配端口时返回空串。
@@ -177,7 +186,7 @@ func PrepareFragment(c *web.Ctx, data map[string]any) map[string]any {
 	}
 	data["Buttons"] = buttons
 	if _, ok := data["canAccess"]; !ok {
-		data["canAccess"] = func(rawURL string) bool { return CanAccess(c, rawURL) }
+		data["canAccess"] = func(rawURL string, method ...string) bool { return CanAccess(c, rawURL, method...) }
 	}
 	return data
 }

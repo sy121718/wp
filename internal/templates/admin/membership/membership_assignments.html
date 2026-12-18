@@ -14,6 +14,11 @@
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{listQuery := .ListQuery}}
+{{canCheck := isset(canAccess)}}
+{{canSet := (isset(.Buttons) && isset(.Buttons["membership.assign_set"]) && .Buttons["membership.assign_set"]) || (canCheck && canAccess("/api/membership/assign/set", "POST"))}}
+{{canUnlock := (isset(.Buttons) && isset(.Buttons["membership.assign_unlock"]) && .Buttons["membership.assign_unlock"]) || (canCheck && canAccess("/api/membership/assign/unlock", "POST"))}}
+{{hasActions := canUnlock}}
+{{emptyCols := 4 + (hasActions ? 1 : 0)}}
 {* 来源的**原始取值**：行上的显示名与「这一行能不能解除锁定」都按它判
    （与筛选栏同一份 tr key —— 同一个来源在列表列与下拉里显示成两个词是这类页面的常见不一致）。 *}
 {{sourceManual := .SourceManual}}
@@ -58,7 +63,7 @@
     <x-list-card>
     <x-slot:actions>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.membership.index", "project", selectedProject) }}">{{ t("mbrLinkTiers", "等级与权益") }}</a>
-        {{if isset(.Buttons["membership.assign_set"])}}
+        {{if canSet}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-assign-set" data-drawer-title="{{ t("mbrAsnSetTitle", "手工指定等级") }}">＋ {{ t("mbrAsnSetTitle", "手工指定等级") }}</button>
         {{end}}
         {{if len(.Projects) > 1}}
@@ -79,11 +84,11 @@
                 <th>{{ t("mbrAsnColTier", "等级") }}</th>
                 <th>{{ t("mbrAsnColSource", "来源") }}</th>
                 <th>{{ t("mbrAsnColAsnAt", "生效时间") }}</th>
-                <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
+                {{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}
             </tr></thead>
             <tbody>
             {{if len(.Rows) == 0}}
-            <tr><td colspan="5" class="cell-wrap">
+            <tr><td colspan="{{emptyCols}}" class="cell-wrap">
                 {{include "../partials/empty_state.html" map("title", t("mbrAsnEmptyHead", "还没有会员归属"))}}
             </td></tr>
             {{end}}
@@ -101,9 +106,10 @@
                 <td data-label="{{ t("mbrAsnColTier", "等级") }}">{{r.TierName}}</td>
                 <td data-label="{{ t("mbrAsnColSource", "来源") }}">{{if r.Source == sourceManual}}{{ t("mbrAsnSrcManual", "手工指定") }}{{else}}{{ t("mbrAsnSrcAuto", "自动重算") }}{{end}}</td>
                 <td data-label="{{ t("mbrAsnColAsnAt", "生效时间") }}">{{dateTime(r.AssignedAt)}}</td>
+                {{if hasActions}}
                 <td class="col-actions">
                     {{if r.Source == sourceManual}}
-                    {{if isset(.Buttons["membership.assign_unlock"])}}
+                    {{if canUnlock}}
                     <form data-write hx-post="/api/membership/assign/unlock" hx-target="find [data-write-result]"
                           hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
                         <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -118,6 +124,7 @@
                     <span class="form-hint">{{ t("mbrAsnAutoHint", "随日结自动变化") }}</span>
                     {{end}}
                 </td>
+                {{end}}
             </tr>
             {{end}}
             </tbody>
@@ -129,7 +136,7 @@
     </x-list-card>
 </div>
 
-{{if isset(.Buttons["membership.assign_set"])}}
+{{if canSet}}
 <template id="tpl-assign-set">
     <form data-write hx-post="/api/membership/assign/set" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload

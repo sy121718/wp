@@ -23,9 +23,13 @@ func publishRecordRequest(t *testing.T, h *ProductHandle, target string) *httpte
 	t.Helper()
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
-	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/products/publish-records",
-		pageview.UseRenderer(pageview.RenderPage), h.ProductPublishRecordPage)
+	pageview.InstallOnRouter(engine)
+	engine.Use(func(c *web.Ctx) {
+		text.AttachScope(c)
+		c.Set(pageview.ButtonsKey, map[string]bool{"product.detail_template_apply": true})
+		c.Next()
+	})
+	engine.Group("").Scene("product").Page().GET("/admin/products/publish-records", h.ProductPublishRecordPage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
 	return rec

@@ -22,6 +22,11 @@
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
+{{canCheck := isset(canAccess)}}
+{{canReview := (isset(.Buttons) && isset(.Buttons["comment.review"]) && .Buttons["comment.review"]) || (canCheck && canAccess("/api/comment/review", "POST"))}}
+{{canBulk := canReview}}
+{{hasActions := canReview}}
+{{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack">
     {* 审核结论显示在 JSON 写表单的结果槽，此处仅显示读取失败。 *}
     {{if .LoadErr != ""}}<p class="badge badge-warning" role="alert">{{ t("cmtLoadFailed", "评论列表暂时读不出来 —— 稍后重试。") }}{{.LoadErr}}</p>{{end}}
@@ -74,12 +79,13 @@
         </form>
         {{end}}
     </x-slot:actions>
+        {{if canBulk}}
         <form data-write hx-post="/api/comment/review" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            {{if isset(.Buttons["comment.review"])}}
+            {{if len(.Rows) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
                 <button type="submit" class="btn btn-sm" name="status" value="approved" data-requires-js hidden>{{t("cmtApprove", "通过")}}</button>
                 <button type="submit" class="btn btn-sm" name="status" value="rejected" data-requires-js hidden
@@ -87,28 +93,29 @@
                 <button type="submit" class="btn btn-sm btn-danger" name="status" value="spam" data-requires-js hidden
                         hx-confirm="{{t("cmtAskSpam", "把选中的评论标记为垃圾？")}}">{{t("cmtActionSpam", "标记垃圾")}}</button>
             {{yield bulkBarClose()}}
-            <noscript><p class="form-hint">{{t("cmtWriteNoJs", "评论审核需要 JavaScript，请开启后重试。")}}</p></noscript>
             {{end}}
+            <noscript><p class="form-hint">{{t("cmtWriteNoJs", "评论审核需要 JavaScript，请开启后重试。")}}</p></noscript>
+        {{end}}
             <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table data-table-wide">
+            <table class="data-table data-table-wide"{{if canBulk}} data-selectable{{end}}>
                 <thead><tr>
-                    {{if isset(.Buttons["comment.review"])}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}
+                    {{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}
                     <th>{{ t("cmtColBody", "内容") }}</th>
                     <th>{{ t("cmtColEntity", "评论对象") }}</th>
                     <th>{{ t("cmtColAuthor", "评论人") }}</th>
                     <th>{{ t("cmtColStatus", "状态") }}</th>
                     <th>{{ t("cmtColTime", "提交时间") }}</th>
-                    <th class="col-actions">{{ t("cmtColActions", "操作") }}</th>
+                    {{if hasActions}}<th class="col-actions">{{ t("cmtColActions", "操作") }}</th>{{end}}
                 </tr></thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
-                <tr><td colspan="{{if isset(.Buttons["comment.review"])}}7{{else}}6{{end}}" class="cell-wrap">
+                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
                     {{include "../partials/empty_state.html" map("title", t("cmtNoComments", "没有符合条件的评论。"))}}
                 </td></tr>
                 {{end}}
                 {{range _, r := .Rows}}
                 <tr>
-                    {{if isset(.Buttons["comment.review"])}}
+                    {{if canBulk}}
                     <td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
                     {{end}}
                     <td class="cell-wrap" data-label="{{ t("cmtColBody", "内容") }}">
@@ -120,22 +127,24 @@
                         <div class="form-hint">{{r.EntityID}}</div>
                     </td>
                     <td data-label="{{ t("cmtColAuthor", "评论人") }}">#{{r.UserID}}</td>
-                    <td data-label="{{ t("cmtColStatus", "状态") }}"><span class="badge {{r.StatusClass}}">{{if r.StatusKey}}{{t(r.StatusKey, r.StatusFallb)}}{{else}}{{r.StatusFallb}}{{end}}</span></td>
+                    <td data-label="{{ t("cmtColStatus", "状态") }}"><span class="badge {{r.StatusClass}}">{{if r.StatusKey}}{{t(r.StatusKey, r.StatusFallb)}}{{else}}{{r.StatusFallb}}{{end}}</span>{{if !hasActions && r.Reviewed != ""}}<div class="form-hint">{{r.Reviewed}}</div>{{end}}</td>
                     <td data-label="{{ t("cmtColTime", "提交时间") }}">{{r.CreateTime}}</td>
+                    {{if hasActions}}
                     <td class="col-actions">
-                        {{if isset(.Buttons["comment.review"])}}
                         {{if r.Status != "approved"}}<button type="submit" class="btn btn-sm" name="rows" value="{{r.ID}}:approved" data-requires-js hidden>{{t("cmtApprove", "通过")}}</button>{{end}}
                         {{if r.Status != "rejected"}}<button type="submit" class="btn btn-sm" name="rows" value="{{r.ID}}:rejected" data-requires-js hidden>{{t("cmtActionReject", "驳回")}}</button>{{end}}
                         {{if r.Status != "spam"}}<button type="submit" class="btn btn-sm btn-danger" name="rows" value="{{r.ID}}:spam" data-requires-js hidden>{{t("cmtActionSpam", "垃圾")}}</button>{{end}}
-                        {{end}}
                         {{if r.Reviewed != ""}}<span class="form-hint">{{r.Reviewed}}</span>{{end}}
                     </td>
+                    {{end}}
                 </tr>
                 {{end}}
                 </tbody>
             </table>
             </div>
+        {{if canBulk}}
         </form>
+        {{end}}
         {* 分页条：单页 / 装载失败时 handler 不注入那两个键，片段自然不渲染。 *}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     </x-list-card>

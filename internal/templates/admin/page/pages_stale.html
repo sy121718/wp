@@ -7,7 +7,13 @@
 {{block topbarTitle()}}{{t("pgImpactHeading", "全站待重建")}}{{end}}
 {{block body()}}
 {{csrf := ""}}{{if isset(.["csrf_token"])}}{{csrf = .["csrf_token"]}}{{end}}
-{{canPublish := isset(.Buttons) && isset(.Buttons["page.publish"])}}
+{{canCheck := isset(canAccess)}}
+{{canPublish := (isset(.Buttons) && isset(.Buttons["page.publish"])) || (canCheck && canAccess("/api/page/publish", "POST"))}}
+{{canEdit := (isset(.Buttons) && isset(.Buttons["page.draft_save"])) || (canCheck && canAccess("/api/page/draft/save", "POST"))}}
+{{canViewDetail := (isset(.Buttons) && isset(.Buttons["page.detail"])) || (canCheck && canAccess("/api/page/detail"))}}
+{{canBulk := canPublish && .Available && .Total > 0}}
+{{hasActions := canPublish || canEdit}}
+{{emptyCols := 3 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{selectedProj := ""}}{{if isset(.SelectedProject)}}{{selectedProj = .SelectedProject}}{{end}}
 {{filterKW := ""}}{{if isset(.FilterKeyword)}}{{filterKW = .FilterKeyword}}{{end}}
 <div class="stack" data-write-host>
@@ -52,19 +58,19 @@
         <form data-write method="post" hx-post="/admin/pages/stale/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <div data-write-result hidden></div>
-            {{if canPublish && .Available && .Total > 0}}
+            {{if canBulk}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
                 {{yield bulkBtn(label=t("pgStaleBulkBtn", "重建选中"), confirm=t("pgStaleBulkAsk", "重建选中的待重建页面？"))}}
             {{yield bulkBarClose()}}
             {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("pgImpactHeading", "全站待重建")}}">
-            <table class="data-table">
+            <table class="data-table"{{if canBulk}} data-selectable{{end}}>
                 <thead>
-                <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th><th>{{t("pgListColPath", "路径")}}</th><th>{{t("dashColProject", "所属工程")}}</th><th>{{t("pgListColStatus", "状态")}}</th><th class="col-actions">{{t("pgListActions", "操作")}}</th></tr>
+                <tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th>{{end}}<th>{{t("pgListColPath", "路径")}}</th><th>{{t("dashColProject", "所属工程")}}</th><th>{{t("pgListColStatus", "状态")}}</th>{{if hasActions}}<th class="col-actions">{{t("pgListActions", "操作")}}</th>{{end}}</tr>
                 </thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
-                <tr><td colspan="5" class="cell-wrap">
+                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
                     {{if .Available}}
                     {{emptyState(t("pgImpactNone", "当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。"))}}
                     {{else}}
@@ -74,19 +80,23 @@
                 {{else}}
                 {{range _, p := .Rows}}
                 <tr>
-                    <td class="col-check"><input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
-                    <td data-label="{{t("pgListColPath", "路径")}}"><code>{{p.Path}}</code></td>
+                    {{if canBulk}}<td class="col-check"><input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>{{end}}
+                    <td data-label="{{t("pgListColPath", "路径")}}">{{if canViewDetail && isset(p.ProjectID) && p.ProjectID != ""}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}"><code>{{p.Path}}</code></a>{{else}}<code>{{p.Path}}</code>{{end}}</td>
                     <td class="text-mute" data-label="{{t("dashColProject", "所属工程")}}">{{p.ProjectName}}</td>
                     <td data-label="{{t("pgListColStatus", "状态")}}">
                         {{if p.Published}}{{badge("warning", t("pgListStale", "有更新未发布"))}}{{else}}{{badge("mute", t("pgImpactUnpub", "未上线"))}}{{end}}
                         {{if p.FailedStageKey != "" || p.FailedStageFallback != ""}}<div class="stat-note" role="status">{{t("pgImpactRegFail", "最近一次自动重建失败：")}}{{t(p.FailedStageKey, p.FailedStageFallback)}}{{if isset(p.FailedAt)}}（{{siteDateTime(p.FailedAt)}}）{{end}}</div>{{end}}
                     </td>
+                    {{if hasActions}}
                     <td class="col-actions">
                         {{if canPublish}}
                         <button type="submit" form="stale-rebuild-{{p.ID}}" class="btn btn-sm btn-primary">{{t("pgStaleRowBtn", "重新构建")}}</button>
                         {{end}}
+                        {{if canEdit}}
                         <a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}">{{t("pgListActEdit", "编辑")}}</a>
+                        {{end}}
                     </td>
+                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}

@@ -1,0 +1,110 @@
+{* admin/livechat/conversations.html — 营销→在线客服工作台（后台回复与 IM 销售池双端实时同步）。 *}
+{{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
+{{import "../partials/table_shell.html"}}
+{{import "../partials/csrf_field.html"}}
+{{block pageTitle()}}{{ t("lcTitle", "在线客服工作台") }}{{end}}
+{{block topbarTitle()}}{{ t("lcTitle", "在线客服工作台") }}{{end}}
+{{block body()}}
+{{pid := .ProjectID}}
+<div class="stack" id="livechat-workbench" data-project-id="{{pid}}">
+    <section class="card card-body stack">
+        <header class="card-header">
+            <div>
+                <h2 class="card-title">{{ t("lcTitle", "在线客服工作台") }}</h2>
+                <p class="form-hint">{{ t("lcTitleSub", "集中查看访客咨询，支持在后台直接回复或通过飞书 / 钉钉 / 企业微信双端同步接待") }}</p>
+            </div>
+            <div class="action-row">
+                {{if .CanPresence}}
+                <span class="form-hint">{{ t("lcMyStatus", "我的客服状态") }}：</span>
+                <form data-write method="post" action="/api/livechat/presence" class="form-inline"
+                      hx-post="/api/livechat/presence" hx-target="find [data-write-result]" hx-swap="innerHTML"
+                      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                    {{yield csrfField()}}
+                    <input type="hidden" name="presence" value="online">
+                    <button type="submit" class="btn btn-sm {{if .AgentPresence == "online"}}btn-primary{{end}}">{{ t("lcAgentOn", "在线") }}</button>
+                    <div data-write-result hidden></div>
+                    <p class="form-hint" data-write-status role="status" hidden></p>
+                </form>
+                <form data-write method="post" action="/api/livechat/presence" class="form-inline"
+                      hx-post="/api/livechat/presence" hx-target="find [data-write-result]" hx-swap="innerHTML"
+                      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                    {{yield csrfField()}}
+                    <input type="hidden" name="presence" value="busy">
+                    <button type="submit" class="btn btn-sm {{if .AgentPresence == "busy"}}btn-primary{{end}}">{{ t("lcAgentBusy", "忙碌") }}</button>
+                    <div data-write-result hidden></div>
+                    <p class="form-hint" data-write-status role="status" hidden></p>
+                </form>
+                <form data-write method="post" action="/api/livechat/presence" class="form-inline"
+                      hx-post="/api/livechat/presence" hx-target="find [data-write-result]" hx-swap="innerHTML"
+                      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                    {{yield csrfField()}}
+                    <input type="hidden" name="presence" value="offline">
+                    <button type="submit" class="btn btn-sm {{if .AgentPresence == "offline"}}btn-danger{{end}}">{{ t("lcAgentOff", "下线") }}</button>
+                    <div data-write-result hidden></div>
+                    <p class="form-hint" data-write-status role="status" hidden></p>
+                </form>
+                {{end}}
+                {{if len(.Projects) > 1}}
+                <form class="form-inline" method="get" action="/admin/livechat/conversations">
+                    <select class="form-select" name="projectId" data-auto-submit>
+                        {{range _, p := .Projects}}
+                        <option value="{{p.ID}}" {{if p.ID == pid}}selected{{end}}>{{p.Name}}</option>
+                        {{end}}
+                    </select>
+                </form>
+                {{end}}
+            </div>
+        </header>
+        <div class="action-row">
+            <a class="btn btn-sm {{if .StatusFilter == "" || .StatusFilter == "all"}}btn-primary{{end}}" href="{{ safeURL(sprintf("/admin/livechat/conversations?projectId=%s&status=all", pid)) }}">{{ t("lcAll", "全部") }}</a>
+            <a class="btn btn-sm {{if .StatusFilter == "human_handoff"}}btn-primary{{end}}" href="{{ safeURL(sprintf("/admin/livechat/conversations?projectId=%s&status=human_handoff", pid)) }}">{{ t("lcHuman", "人工接待中") }}</a>
+            <a class="btn btn-sm {{if .StatusFilter == "pending_agent"}}btn-primary{{end}}" href="{{ safeURL(sprintf("/admin/livechat/conversations?projectId=%s&status=pending_agent", pid)) }}">{{ t("lcPending", "待客服接单") }}</a>
+            <a class="btn btn-sm {{if .StatusFilter == "bot_auto"}}btn-primary{{end}}" href="{{ safeURL(sprintf("/admin/livechat/conversations?projectId=%s&status=bot_auto", pid)) }}">{{ t("lcBotAuto", "AI 托管中") }}</a>
+            <a class="btn btn-sm {{if .StatusFilter == "closed"}}btn-primary{{end}}" href="{{ safeURL(sprintf("/admin/livechat/conversations?projectId=%s&status=closed", pid)) }}">{{ t("lcCloseBtn", "结束会话") }}</a>
+        </div>
+    </section>
+
+    <div class="livechat-grid">
+        <x-list-card :title='t("lcConvList", "客户咨询列表")'>
+            {{yield tableOpen(cls="data-table", selectable=false)}}
+                <th>{{ t("lcVisitor", "访客") }}</th>
+                <th>{{ t("lcAssignTo", "负责客服") }}</th>
+            {{yield tableHeadClose()}}
+                {{if len(.Conversations.Items) == 0}}
+                {{yield tableEmptyRow(cols=2, title=t("lcEmptyList", "暂无客户咨询记录"), selectable=false)}}
+                {{else}}
+                {{range _, c := .Conversations.Items}}
+                <tr>
+                    <td data-label="{{ t("lcVisitor", "访客") }}">
+                        <a href="{{ safeURL(sprintf("/admin/livechat/conversations?projectId=%s&status=%s&id=%s", pid, .StatusFilter, c.ID)) }}"
+                           hx-get="/api/livechat/conversations/detail?projectId={{pid}}&id={{c.ID}}"
+                           hx-target="#livechat-detail" hx-swap="innerHTML">
+                            <strong>#{{c.ShortCode}} {{c.VisitorName}}</strong>
+                        </a>
+                        <div class="form-hint">{{c.LastMessagePreview}}</div>
+                    </td>
+                    <td data-label="{{ t("lcAssignTo", "负责客服") }}">
+                        {{if c.Status == "human_handoff"}}{{badge("success", t("lcHuman", "人工接待中"))}}
+                        {{else if c.Status == "pending_agent"}}{{badge("warn", t("lcPending", "待客服接单"))}}
+                        {{else if c.Status == "closed"}}{{badge("mute", t("lcCloseBtn", "结束会话"))}}
+                        {{else}}{{badge("info", t("lcBotAuto", "AI 托管中"))}}{{end}}
+                        {{if c.AssignedAdminName != ""}}<div class="form-hint">{{c.AssignedAdminName}}</div>{{end}}
+                    </td>
+                </tr>
+                {{end}}
+                {{end}}
+            {{yield tableClose()}}
+        </x-list-card>
+
+        <div id="livechat-detail">
+            {{if .Selected}}
+            {{include "./components/conversation_detail.html" .Selected}}
+            {{else}}
+            <section class="card card-body"><p class="form-hint">{{ t("lcPickConv", "请从左侧选择一个客户会话查看对话详情并回复") }}</p></section>
+            {{end}}
+        </div>
+    </div>
+</div>
+<script src="{{ safeURL(sprintf("/static/js/ui/livechat_inbox.js?v=%s", (.["jsVer"]))) }}" defer></script>
+{{end}}

@@ -59,6 +59,7 @@
     </section>
     {{end}}
     {{if .FormReady}}
+    {{canCreate := .FormReady}}
 
     <form data-dirty-guard class="stack" data-write
           hx-post="/admin/orders/create" hx-target="find [data-write-result]" hx-swap="innerHTML"
@@ -100,7 +101,7 @@
                             <tr>
                                 <th>{{ t("ordNewColVar", "变体（商品 · SKU）") }}</th>
                                 <th>{{ t("ordNewColQty", "数量") }}</th>
-                                <th class="col-actions">{{ t("commonActions", "操作") }}</th>
+                                {{if canCreate}}<th class="col-actions">{{ t("commonActions", "操作") }}</th>{{end}}
                             </tr>
                             </thead>
                             <tbody data-order-lines>
@@ -117,9 +118,11 @@
                                 <td data-label="{{t("ordNewColQty", "数量")}}">
                                     <input type="number" class="form-input" name="quantity" min="1" max="100000" value="{{row.Quantity}}" placeholder="1" aria-label="{{ t("ordNewColQty", "数量") }}">
                                 </td>
+                                {{if canCreate}}
                                 <td class="col-actions">
                                     <button type="button" class="btn btn-sm btn-ghost" data-order-line-remove aria-label="{{ t("ordLineRemove", "删除这一行") }}">－</button>
                                 </td>
+                                {{end}}
                             </tr>
                             {{end}}
                             </tbody>
@@ -128,6 +131,7 @@
                     {{if len(candidates) == 0}}
                     <p class="hint">{{ t("ordNoPickItems", "当前关键词下没有可选的变体。") }}</p>
                     {{end}}
+                    {{if canCreate}}
                     <div class="action-row">
                         <button type="button" class="btn btn-sm" data-order-line-add>＋ {{ t("ordLinesAddRow", "添加明细行") }}</button>
                         <span class="hint">{{ t("ordLineMaxLead", "一次最多 ") }}{{.MaxRows}}{{ t("ordLineMaxTail", " 行明细，需要更多请分单建立。") }}</span>
@@ -151,6 +155,7 @@
                             </td>
                         </tr>
                     </template>
+                    {{end}}
                 </section>
 
                 <section class="card card-body">

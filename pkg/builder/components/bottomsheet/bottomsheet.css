@@ -89,6 +89,7 @@
   margin: -2px auto 0;
   touch-action: none;
   cursor: grab;
+  -webkit-user-select: none;
   user-select: none;
 }
 & .sky-bs-handle span {

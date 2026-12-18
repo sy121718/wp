@@ -12,6 +12,7 @@ func TestPurchaseOverviewRendersUnpaidBillsTab(t *testing.T) {
 		"Projects":        []any{map[string]any{"ID": "proj-1", "Name": "工程A"}},
 		"From":            "2026-01-01",
 		"To":              "2026-01-31",
+		"canAccess":       func(string, ...string) bool { return true },
 		"Stats": map[string]any{
 			"PeriodPurchaseBase": 1000.0, "PayableTotal": 800.0, "DueSoon": 200.0,
 			"Overdue": 300.0, "PayableOver30": 100.0, "PayableOver60": 100.0,

@@ -24,7 +24,12 @@
 {{siteName := ""}}{{range _, p := .Scope.Projects}}{{if p.ID == selectedProject}}{{siteName = p.Name}}{{end}}{{end}}
 {{records := .Records.Records}}
 {{total := .Records.Total}}
-{{canHistory := isset(.Buttons["product.publish_attempts"])}}
+{{canCheck := isset(canAccess)}}
+{{canApply := isset(.Buttons["product.detail_template_apply"]) || (canCheck && canAccess("/api/product/detail-template/apply", "POST"))}}
+{{canHistory := isset(.Buttons["product.publish_attempts"]) || (canCheck && canAccess("/api/product/publish-attempts", "GET"))}}
+{{canUpdate := isset(.Buttons["product.update"]) || (canCheck && canAccess("/api/product/update", "POST"))}}
+{{hasActions := canApply || canHistory || canUpdate}}
+{{emptyCols := 6 + (hasActions ? 1 : 0)}}
 {{fKeyword := .Query.Keyword}}
 {{fStatus := .Query.Status}}
 <div class="stack">
@@ -68,12 +73,12 @@
                 <th>{{t("pPubLang", "语言与线上路径")}}</th>
                 <th>{{t("pPubLiveAt", "发布时间")}}</th>
                 <th>{{t("pPubArtifact", "产物版本")}}</th>
-                <th class="col-actions">{{t("uiActions", "操作")}}</th>
+                {{if hasActions}}<th class="col-actions">{{t("uiActions", "操作")}}</th>{{end}}
             </tr>
             </thead>
             <tbody>
             {{if len(records) == 0}}
-            <tr><td colspan="7" class="cell-wrap">
+            <tr><td colspan="{{emptyCols}}" class="cell-wrap">
                 {{include "../partials/empty_state.html" map("title", t("pPubEmptyHead", "没有符合条件的商品"))}}
             </td></tr>
             {{else}}
@@ -81,7 +86,11 @@
             <tr>
                 <td data-label="{{t("pPubProd", "商品")}}">
                     <div class="cell-stack">
+                        {{if canUpdate}}
                         <a class="cell-title" href="{{ route("admin.product.edit", "project", selectedProject, "product", r.ProductID) }}">{{r.ProductName}}</a>
+                        {{else}}
+                        <a class="cell-title" href="{{ route("admin.product.detail", "project", selectedProject, "product", r.ProductID) }}">{{r.ProductName}}</a>
+                        {{end}}
                         <code>{{r.ProductSlug}}</code>
                     </div>
                 </td>
@@ -121,8 +130,9 @@
                     <button type="button" class="btn btn-sm btn-ghost" data-copy="{{r.ArtifactHash}}" aria-label="{{t("pPubCopyHash", "复制完整哈希")}}">{{t("pPubCopy", "复制")}}</button>{{end}}
                     </div>
                 </td>
+                {{if hasActions}}
                 <td class="col-actions" data-label="{{t("uiActions", "操作")}}">
-                    {{if r.HasInstance}}
+                    {{if canApply && r.HasInstance}}
                     {* 重新发布 = 按当前绑定再发一次（templateId 留空即沿用实例绑定）。
                        走写基座：结论就近显示，成功整页刷新（状态列由服务端重算）。 *}
                     <form data-write data-dirty-guard hx-post="/api/product/detail-template/apply" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
@@ -144,8 +154,11 @@
                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
                             hx-sync="this:drop">{{t("pPubHistTitle", "发布历史")}}</button>
                     {{end}}
+                    {{if canUpdate}}
                     <a class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "product", r.ProductID) }}">{{t("pRowEdit", "编辑")}}</a>
+                    {{end}}
                 </td>
+                {{end}}
             </tr>
             {{end}}
             {{end}}

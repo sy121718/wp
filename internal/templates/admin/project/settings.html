@@ -288,11 +288,9 @@
     {{end}}
     {{end}}
 
-    {{if .Selected}}
-    <section class="card card-body" hx-get="/admin/system/traffic-bindings?project={{.Selected}}"
-             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
-        <p class="form-hint">{{ t("seoBindings", "流量绑定") }}</p>
-    </section>
-    {{end}}
+    <x-widget x-if='.Selected != ""'
+              :src='queryURL("/admin/system/traffic-bindings", "project", .Selected)'
+              authz="/api/sysconfig/get"
+              class="card card-body" swap="innerHTML" />
 </div>
 {{end}}

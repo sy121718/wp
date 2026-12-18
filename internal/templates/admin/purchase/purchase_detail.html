@@ -7,6 +7,7 @@
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{o := .Order}}
+{{canFinanceWrite := (isset(.Buttons["inventory.purchase_update"]) && .Buttons["inventory.purchase_update"]) || (isset(canAccess) && canAccess("/api/inventory/purchase/update", "POST"))}}
 <div class="stack purchase-page">
     <header class="page-head">
         <div class="page-head-nav">
@@ -159,6 +160,7 @@
     {{yield tabPanelOpen(panel="pd-finance", active=false)}}
     <section class="card card-body">
         <h2 class="card-title">{{ t("poFinance", "账单与付款") }}</h2>
+        {{if canFinanceWrite}}
         <div class="form-actions">
             <button type="button" class="btn btn-sm btn-ghost"
                     data-drawer-open data-drawer-size="wide"
@@ -176,6 +178,7 @@
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     data-drawer-title="{{ t("poRecordPay", "登记付款") }}">{{ t("poRecordPay", "登记付款") }}</button>
         </div>
+        {{end}}
         {{if len(.Bills) > 0}}
         <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table">

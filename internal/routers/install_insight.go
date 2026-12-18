@@ -7,6 +7,8 @@ import (
 	commentcontract "go_wp/internal/module/comment/contract"
 	commenthttp "go_wp/internal/module/comment/inbound/http"
 	contenthttp "go_wp/internal/module/content/inbound/http"
+	imbothttp "go_wp/internal/module/imbot/inbound/http"
+	livechathttp "go_wp/internal/module/livechat/inbound/http"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	seohttp "go_wp/internal/module/seo/inbound/http"
 	userhttp "go_wp/internal/module/user/inbound/http"
@@ -48,6 +50,35 @@ func (a *assembly) installInsight(w *moduleWiring) {
 		Admins:        w.admin.Service,
 		AdminStates:   w.admin.Service,
 	})
+	w.imbot = imbothttp.NewImbotModule(imbothttp.ImbotDeps{
+		Platform:      w.platform,
+		Secret:        w.secret,
+		Projects:      w.projects.Service,
+		AI:            w.ai.Service,
+		Assistant:     w.ai.Assistant,
+		Admins:        w.admin.Service,
+		AdminStates:   w.admin.Service,
+		Traffic:       analyticsMod.Service,
+		Orders:        w.orders.Service,
+		Inventory:     w.inventories.Service,
+		PermDirectory: w.admin.Service,
+	})
+	w.livechat = livechathttp.NewLivechatModule(livechathttp.LivechatDeps{
+		Platform:       w.platform,
+		Secret:         w.secret,
+		Projects:       w.projects.Service,
+		ModuleSettings: w.projects.Service,
+		AI:             w.ai.Service,
+		Knowledge:      w.knowledge.Service,
+		Admins:           w.admin.Service,
+		RoleMembers:      w.admin.Service,
+		PermDirectory:    w.admin.Service,
+		IMBridge:         w.imbot.Service,
+		Hub:              w.hub,
+		PublicMiddleware: []web.Middleware{userhttp.VisitorCSRFMiddleware()},
+	})
+	// 将 IM 机器人未命中管理员命令前的入站消息先交由在线客服匹配访客会话与坐席上下线指令。
+	w.imbot.Service.SetSecondaryInboundHandler(w.livechat.Service.HandleIMInbound)
 	// l10n 是基础层，不能 import ai；由组合根把 AI 侧实现的槽位翻译端口接上。
 	w.l10n.SetTranslator(l10ntranslator.New(w.ai.Service))
 	w.workbench = workbenchhttp.NewWorkbenchModule(workbenchhttp.WorkbenchDeps{

@@ -216,7 +216,7 @@ func refGuardRefs(ref *productmodel.CrossProjectRef) string {
 // validatePublishableTx 是上架强校验：至少 1 条启用变量，且每条启用变量至少 1 条 SKU 构成，
 // 所引用 SKU 均存在于主档且为启用状态。草稿不校验。
 func (s *Service) validatePublishableTx(ctx context.Context, tx *gorm.DB, projectID, productID string) error {
-	variants, err := s.m.ListVariants(ctx, productID)
+	variants, err := s.m.ListVariantsTx(ctx, tx, productID)
 	if err != nil {
 		return err
 	}

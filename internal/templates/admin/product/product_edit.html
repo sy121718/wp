@@ -15,10 +15,16 @@
 {{else if p.Status == "archived"}}{{statusTone = "danger"}}{{statusLabel = t("pStatusArchived", "已下架")}}{{end}}
 {{selectedProject := .Scope.ProjectID}}
 {{warehouseOptions := .WarehouseOptions}}
-{{canVariantCreate := isset(.Buttons["product.variant_create"])}}
-{{canVariantGenerate := isset(.Buttons["product.variant_generate"])}}
-{{canSEO := isset(.Buttons["product.seo_score"]) && .Buttons["product.seo_score"]}}
-{{canRating := isset(.Buttons["product.rating_add"]) || isset(.Buttons["product.rating_delete"])}}
+{{canCheck := isset(canAccess)}}
+{{canUpdate := isset(.Buttons["product.update"]) || (canCheck && canAccess("/api/product/update", "POST"))}}
+{{canVariantCreate := isset(.Buttons["product.variant_create"]) || (canCheck && canAccess("/api/product/variant/create", "POST"))}}
+{{canVariantGenerate := isset(.Buttons["product.variant_generate"]) || (canCheck && canAccess("/api/product/variant/generate", "POST"))}}
+{{canVariantSave := isset(.Buttons["product.variant_save"]) || (canCheck && canAccess("/api/product/variant/save", "POST")) || canUpdate}}
+{{canViewStock := isset(.Buttons["inventory.stock_change"]) || (canCheck && canAccess("/api/inventory/stock/change", "POST"))}}
+{{canSEO := (isset(.Buttons["product.seo_score"]) && .Buttons["product.seo_score"]) || (canCheck && canAccess("/api/product/seo-score", "POST"))}}
+{{canRating := isset(.Buttons["product.rating_add"]) || isset(.Buttons["product.rating_delete"]) || (canCheck && (canAccess("/api/product/rating/add", "POST") || canAccess("/api/product/rating/delete", "POST")))}}
+{{hasVariantActions := canViewStock || canVariantSave}}
+{{variantCols := 7 + (hasVariantActions ? 1 : 0)}}
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">
 {{typeKey := p.ProductType}}
@@ -228,7 +234,7 @@
         </fieldset>
         {{end}}
 
-        {{include "../partials/form_actions.html" map("form", "product-edit-main", "cancelHref", queryURL("/admin/products", "project", selectedProject), "cancelLabel", t("uiActCancel", "取消"), "saveLabel", t("uiActSave", "保存"), "allowed", true)}}
+        {{include "../partials/form_actions.html" map("form", "product-edit-main", "cancelHref", queryURL("/admin/products", "project", selectedProject), "cancelLabel", t("uiActCancel", "取消"), "saveLabel", t("uiActSave", "保存"), "allowed", canUpdate)}}
     </form>
 
     <section class="card list-card" id="pd-variants">
@@ -238,8 +244,10 @@
             {{if canVariantGenerate}}{{if len(p.Attributes) > 0}}
             <button type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-generate-{{p.ID}}" data-drawer-title="{{ t("pComboGen", "生成组合") }}">{{ t("pComboGen", "生成组合") }}</button>
             {{end}}{{end}}
+            {{if canUpdate}}
             <button type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-synth-{{p.ID}}" data-drawer-title="{{ t("pSynthTitle", "从 SKU 合成变量") }}">{{ t("pSynthTitle", "从 SKU 合成变量") }}</button>
             <button type="button" class="btn btn-sm" data-drawer-open="#tpl-variant-bulkprice-{{p.ID}}" data-drawer-title="{{ t("pBulkPrice", "批量设价") }}">{{ t("pBulkPrice", "批量设价") }}</button>
+            {{end}}
             {{if canVariantCreate}}
             <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-variant-create-{{p.ID}}" data-drawer-title="{{ t("pVarNew", "新建变体") }}">＋ {{ t("pVarNew", "新建变体") }}</button>
             {{end}}
@@ -257,10 +265,10 @@
             <input type="hidden" name="productId" value="{{p.ID}}">
             <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pVarsAria", "商品变体") }}">
                 <table class="data-table data-table-wide">
-                    <thead><tr><th>SKU</th><th>{{ t("pSpec", "规格") }}</th><th>{{ t("pPrice", "价格") }}</th><th>{{ t("pComparePrice", "对比价") }}</th><th>{{ t("pSkuBasis", "SKU 构成") }}</th><th>{{ t("pOn", "启用") }}</th><th>{{ t("pStock", "库存") }}</th><th class="col-actions">{{ t("pActions", "操作") }}</th></tr></thead>
+                    <thead><tr><th>SKU</th><th>{{ t("pSpec", "规格") }}</th><th>{{ t("pPrice", "价格") }}</th><th>{{ t("pComparePrice", "对比价") }}</th><th>{{ t("pSkuBasis", "SKU 构成") }}</th><th>{{ t("pOn", "启用") }}</th><th>{{ t("pStock", "库存") }}</th>{{if hasVariantActions}}<th class="col-actions">{{ t("pActions", "操作") }}</th>{{end}}</tr></thead>
                     <tbody data-variant-list>
                     {{if len(p.Variants) == 0}}
-                    <tr data-variant-empty><td colspan="8" class="text-mute text-sm">{{ t("pVarsEmpty", "这个商品还没有变体。") }}</td></tr>
+                    <tr data-variant-empty><td colspan="{{variantCols}}" class="text-mute text-sm">{{ t("pVarsEmpty", "这个商品还没有变体。") }}</td></tr>
                     {{end}}
                     {{range _, v := p.Variants}}
                     <tr data-variant-row data-variant-id="{{v.ID}}" data-option-values="{{if len(v.OptionValues) > 0}}{{"" + v.OptionValues}}{{else}}{}{{end}}">
@@ -273,18 +281,22 @@
                         </td>
                         <td data-label="{{ t("pOn", "启用") }}">{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
                         <td data-label="{{ t("pStock", "库存") }}">{{v.Available}}</td>
+                        {{if hasVariantActions}}
                         <td class="col-actions">
-                            <a class="btn btn-sm" href="{{ route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode) }}">{{ t("pVarStockLink", "各仓库存") }}</a>
-                            <button type="button" class="btn btn-sm btn-danger" data-variant-remove>{{ t("pVarRemove", "移除") }}</button>
+                            {{if canViewStock}}<a class="btn btn-sm" href="{{ route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode) }}">{{ t("pVarStockLink", "各仓库存") }}</a>{{end}}
+                            {{if canVariantSave}}<button type="button" class="btn btn-sm btn-danger" data-variant-remove>{{ t("pVarRemove", "移除") }}</button>{{end}}
                         </td>
+                        {{end}}
                     </tr>
                     {{end}}
                     </tbody>
                 </table>
             </div>
+            {{if canVariantSave}}
             <div class="action-row">
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("pVarSaveList", "保存变体清单") }}</button>
             </div>
+            {{end}}
         </form>
 
         
@@ -297,9 +309,11 @@
                 <td>—</td>
                 <td>{{badge("mute", t("pVarPendingSave", "保存后生效"))}}</td>
                 <td>—</td>
+                {{if hasVariantActions}}
                 <td class="col-actions">
-                    <button type="button" class="btn btn-sm btn-danger" data-variant-remove>{{ t("pVarRemove", "移除") }}</button>
+                    {{if canVariantSave}}<button type="button" class="btn btn-sm btn-danger" data-variant-remove>{{ t("pVarRemove", "移除") }}</button>{{end}}
                 </td>
+                {{end}}
             </tr>
         </template>
     </section>
@@ -333,6 +347,7 @@
             </table>
         </div>
         {{end}}
+        {{if canUpdate}}
         <form data-write data-dirty-guard method="post" action="/admin/products/bundle/config"
               hx-post="/admin/products/bundle/config" hx-target="find [data-write-result]"
               hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-stack">
@@ -420,18 +435,22 @@
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
             </div>
         </form>
+        {{end}}
     </section>
     {{end}}
 
+    {{if canVariantCreate}}
     <template id="tpl-variant-create-{{p.ID}}">
         {{yield drawerOpen(id="variant-create-form", action="/api/product/variant/create", reload=false, close="[data-drawer]", dirtyGuard=true)}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="productId" value="{{p.ID}}">
             <input type="text" class="form-input" name="skuCode" placeholder="{{ t("pVarSkuPh", "SKU 编码（留空自动生成）") }}">
             <input type="text" class="form-input" name="price" placeholder="{{ t("pVarPrice", "价格（留空继承商品默认值）") }}">
-        {{yield drawerClose(saveLabel=t("pVarAdd", "新增变体"), cancelLabel=t("uiActCancel", "取消"), allowed=true)}}
+        {{yield drawerClose(saveLabel=t("pVarAdd", "新增变体"), cancelLabel=t("uiActCancel", "取消"), allowed=canVariantCreate)}}
     </template>
+    {{end}}
 
+    {{if canUpdate}}
     <template id="tpl-variant-bulkprice-{{p.ID}}">
         {{yield drawerOpen(id="variant-bulkprice-form", action="/admin/products/variants/bulk-price", reload=true, close="[data-drawer]", dirtyGuard=true)}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -461,7 +480,7 @@
                 <input class="form-input" id="bulk-compare" type="number" name="comparePrice" step="0.01" min="0">
                 {{yield fieldClose()}}
             </div>
-        {{yield drawerClose(saveLabel=t("commonSave", "保存"), cancelLabel=t("uiActCancel", "取消"), allowed=true)}}
+        {{yield drawerClose(saveLabel=t("commonSave", "保存"), cancelLabel=t("uiActCancel", "取消"), allowed=canUpdate)}}
     </template>
 
     <template id="tpl-variant-synth-{{p.ID}}">
@@ -500,10 +519,11 @@
                 </div>
                 {{end}}
             </div>
-        {{yield drawerClose(saveLabel=t("pSynthSubmit", "合成变量"), cancelLabel=t("uiActCancel", "取消"), allowed=true)}}
+        {{yield drawerClose(saveLabel=t("pSynthSubmit", "合成变量"), cancelLabel=t("uiActCancel", "取消"), allowed=canUpdate)}}
     </template>
+    {{end}}
 
-    {{if len(p.Attributes) > 0}}
+    {{if canVariantGenerate}}{{if len(p.Attributes) > 0}}
     <template id="tpl-variant-generate-{{p.ID}}">
         <div class="form-stack" data-variant-generate
              data-product="{{p.ID}}" data-project="{{selectedProject}}" data-csrf="{{ .["csrf_token"] }}"
@@ -532,7 +552,7 @@
             </div>
         </div>
     </template>
-    {{end}}
+    {{end}}{{end}}
 </div>
 <script type="application/json" id="product-display-data">{{writeJson(p)}}</script>
 <script src="{{ safeURL(sprintf("/static/vendor/trix/trix.umd.min.js?v=%s", (.["jsVer"]))) }}" defer></script>

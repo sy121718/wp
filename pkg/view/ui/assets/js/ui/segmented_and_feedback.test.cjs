@@ -136,7 +136,7 @@ function createFeedbackHarness() {
             return null;
         },
         querySelectorAll(sel) {
-            if (sel === '.wb-seg[role="radiogroup"]') return segGroups;
+            if (sel === '.wb-seg[role="radiogroup"]' || sel === '.wb-seg, [data-wb-seg="1"]') return segGroups;
             if (sel === '[data-copy]') return copyButtons;
             return [];
         }

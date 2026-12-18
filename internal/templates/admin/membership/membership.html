@@ -16,6 +16,12 @@
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{listQuery := .ListQuery}}
+{{canCheck := isset(canAccess)}}
+{{canCreate := (isset(.Buttons) && isset(.Buttons["membership.tier_create"]) && .Buttons["membership.tier_create"]) || (canCheck && canAccess("/api/membership/tier/create", "POST"))}}
+{{canUpdate := (isset(.Buttons) && isset(.Buttons["membership.tier_update"]) && .Buttons["membership.tier_update"]) || (canCheck && canAccess("/api/membership/tier/update", "POST"))}}
+{{canDelete := (isset(.Buttons) && isset(.Buttons["membership.tier_delete"]) && .Buttons["membership.tier_delete"]) || (canCheck && canAccess("/api/membership/tier/delete", "POST"))}}
+{{hasActions := canUpdate || canDelete}}
+{{emptyCols := 5 + (hasActions ? 1 : 0)}}
 <div class="stack">
     <noscript><p class="form-hint">{{t("mbrWriteNoJs", "本页的写操作需要 JavaScript，请开启 JavaScript 后重试。")}}</p></noscript>
 
@@ -26,7 +32,7 @@
     <x-list-card>
     <x-slot:actions>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.membership.assignments", "project", selectedProject) }}">{{ t("mbrAssignLink", "会员归属") }}</a>
-        {{if isset(.Buttons["membership.tier_create"])}}
+        {{if canCreate}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                 hx-get="{{ route("admin.membership.tiersNew", "project", selectedProject, "drawer", "1") }}"
                 hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop"
@@ -51,11 +57,11 @@
                 <th>{{ t("tierColSort", "高低") }}</th>
                 <th>{{ t("tierColDefault", "默认") }}</th>
                 <th>{{ t("tierEntitleCol", "权益") }}</th>
-                <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
+                {{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}
             </tr></thead>
             <tbody>
             {{if !.HasTiers}}
-            <tr><td colspan="6" class="cell-wrap">
+            <tr><td colspan="{{emptyCols}}" class="cell-wrap">
                 {{include "../partials/empty_state.html" map("title", t("tierNilHeading", "这个工程还没有等级"))}}
             </td></tr>
             {{end}}
@@ -70,24 +76,28 @@
                     {{if r.FreeShipping}}{{ t("mbrEntShipFree", "免运费") }} {{end}}
                     {{if r.HasDiscount}}{{ t("mbrEntPctOff", "折扣") }} {{percent(r.DiscountPercent, 0)}}{{end}}
                 </td>
+                {{if hasActions}}
                 <td class="col-actions">
+                    {{if canUpdate}}
                     <button type="button" class="btn btn-sm" data-drawer-open
                             hx-get="{{ route("admin.membership.tiersEdit", "project", selectedProject, "edit", r.ID, "drawer", "1") }}"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop"
                             data-drawer-title="{{ t("tierEditTitle", "编辑等级") }}">{{ t("uiActionEdit", "编辑") }}</button>
+                    {{end}}
                     {{if !r.IsDefault}}
-                    {{if isset(.Buttons["membership.tier_delete"])}}
+                    {{if canDelete}}
                     {* 删除是独立端点：按钮挂 form 属性投递，表单本身藏在行外（HTML 不允许 form 嵌套）。 *}
                     <button type="submit" class="btn btn-sm btn-danger" form="tier-del-{{r.ID}}">{{ t("uiActionDelete", "删除") }}</button>
                     {{end}}
                     {{end}}
                 </td>
+                {{end}}
             </tr>
             {{end}}
             </tbody>
         </table>
         </div>
-        {{if isset(.Buttons["membership.tier_delete"])}}
+        {{if canDelete}}
         {{range _, r := .Tiers}}
         {{if !r.IsDefault}}
         <form id="tier-del-{{r.ID}}" data-write hx-post="/api/membership/tier/delete"

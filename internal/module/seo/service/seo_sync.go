@@ -84,7 +84,7 @@ func (s *Service) SyncProject(ctx context.Context, projectID string, days int) e
 	start, end, prevStart, _ := s.googleReportPeriods(days)
 	var firstErr error
 	if props[seoenums.ProviderGSC] != "" {
-		if _, err := s.syncGSC(ctx, token, resolved, props[seoenums.ProviderGSC], prevStart, start, end); err != nil && firstErr == nil {
+		if _, err := s.syncGSC(ctx, token, resolved, props[seoenums.ProviderGSC], prevStart, start, end); err != nil {
 			firstErr = err
 		}
 	}

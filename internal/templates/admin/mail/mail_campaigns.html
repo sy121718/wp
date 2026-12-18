@@ -20,9 +20,14 @@
 
 {* 分页事实由 handler 注入在顶层键 "Pagination"（pkg/pagination.Page）；单页或空数据时该键
    不存在 —— 缺键不中断渲染，片段里的 isset 守卫自然跳过。 *}
-{{canSaveCampaign := isset(.Buttons["mail.campaign_save"])}}
+{{canCheck := isset(canAccess)}}
+{{canSaveCampaign := (isset(.Buttons["mail.campaign_save"]) && .Buttons["mail.campaign_save"]) || (canCheck && canAccess("/api/mail/campaign/save", "POST"))}}
+{{canStartCampaign := (isset(.Buttons["mail.campaign_start"]) && .Buttons["mail.campaign_start"]) || (canCheck && canAccess("/api/mail/campaign/start", "POST"))}}
 {* 批量动作复用对应单条动作的权限点（路由层用同一个 CasbinMiddlewareForPath），不新增权限点。 *}
-{{canDeleteCampaign := isset(.Buttons["mail.campaign_delete"])}}
+{{canDeleteCampaign := (isset(.Buttons["mail.campaign_delete"]) && .Buttons["mail.campaign_delete"]) || (canCheck && canAccess("/api/mail/campaign/delete", "POST"))}}
+{{canBulk := canDeleteCampaign}}
+{{hasActions := canStartCampaign || canDeleteCampaign}}
+{{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {* 批量删除表单 action 的筛选上下文（服务端拼、回跳由 shell.BackPath 读回）：
     批量删完不会被弹回第 1 页。可选键用 isset 兜底成空串（Jet 无 ??）。 *}
 {{listQuery := ""}}{{if isset(.ListQuery)}}{{listQuery = .ListQuery}}{{end}}
@@ -63,20 +68,19 @@
       <p class="form-hint" data-write-status role="status" hidden></p>
       <input type="hidden" name="csrf_token" value="{{csrf}}">
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
-      {{if canDeleteCampaign}}{{if len(.Campaigns) > 0}}
+      {{if canBulk}}{{if len(.Campaigns) > 0}}
       {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
                 hx-confirm="{{t("mlCampsBulkDelQ", "删除选中的活动？投递记录与报表会一并消失；正在发送的不会被删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
       {{yield bulkBarClose()}}
       {{end}}{{end}}
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlCampsHeading", "群发活动") }}">
-      <table class="data-table">
-      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>{{ t("mlCampsColName", "名称") }}</th><th>{{ t("mlCampsColSt", "状态") }}</th><th>{{ t("mailCampSegCol", "目标分群") }}</th><th>{{ t("mlCampsColProg", "进度") }}</th><th>{{t("mailCampAt", "定时发送（留空立即发送）")}}</th><th class="col-actions">{{ t("mlCampsColActs", "操作") }}</th></tr></thead>
+      <table class="data-table"{{if canBulk}} data-selectable{{end}}>
+      <thead><tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th>{{ t("mlCampsColName", "名称") }}</th><th>{{ t("mlCampsColSt", "状态") }}</th><th>{{ t("mailCampSegCol", "目标分群") }}</th><th>{{ t("mlCampsColProg", "进度") }}</th><th>{{t("mailCampAt", "定时发送（留空立即发送）")}}</th>{{if hasActions}}<th class="col-actions">{{ t("mlCampsColActs", "操作") }}</th>{{end}}</tr></thead>
       <tbody>
-      {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 6：
-         勾选 / 名称 / 状态 / 目标标签 / 进度 / 定时 / 操作）。 *}
+      {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 按权限列动态计算）。 *}
       {{if len(.Campaigns) == 0}}
-      <tr><td colspan="7" class="cell-wrap">
+      <tr><td colspan="{{emptyCols}}" class="cell-wrap">
     {{yield emptyStateOpen()}}
       <p class="empty-title">{{ t("mlCampsEmpty", "还没有活动") }}</p>
       {{if canSaveCampaign}}
@@ -89,7 +93,7 @@
       {{else}}
       {{range _, cp := .Campaigns}}
       <tr>
-        <td class="col-check"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
+        {{if canBulk}}<td class="col-check"><input type="checkbox" name="ids" value="{{cp.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
         <td data-label="{{ t("mlCampsColName", "名称") }}"><a class="row-title-link" href="{{ route("admin.mail.campaign", "id", cp.ID) }}">{{cp.Name}}</a></td>
         <td data-label="{{ t("mlCampsColSt", "状态") }}">
           {{if cp.Status == "draft"}}{{badge("mute", t("mlCampStDraft", "草稿"))}}
@@ -102,19 +106,23 @@
         </td>
         <td data-label="{{ t("mailCampSegCol", "目标分群") }}">{{if cp.SegmentID == 0}}{{t("mlCampsAllSub", "全部已订阅")}}{{else if cp.SegmentName != ""}}{{cp.SegmentName}}{{else}}#{{cp.SegmentID}}{{end}}</td>
         <td class="text-sm" data-label="{{ t("mlCampsColProg", "进度") }}">{{t("mlMktProgSent", "成功 ")}}{{cp.SentCount}}{{t("mlMktProgFailed", " / 失败 ")}}{{cp.FailedCount}}{{t("mlMktProgTarget", " / 目标 ")}}{{cp.TotalCount}}</td>
-        <td class="text-sm" data-label="{{t("mailCampAt", "定时发送（留空立即发送）")}}">{{if cp.Status == "scheduled"}}<span class="text-mute">{{t("mailCampSchDone", "已排期")}}</span>{{else if cp.Status == "draft"}}
+        <td class="text-sm" data-label="{{t("mailCampAt", "定时发送（留空立即发送）")}}">{{if cp.Status == "scheduled"}}<span class="text-mute">{{t("mailCampSchDone", "已排期")}}</span>{{else if cp.Status == "draft" && canStartCampaign}}
           <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                   data-drawer-title="{{ t("mlCampPlanTtl", "启动活动：") }}{{cp.Name}}"
                   hx-get="{{ route("admin.mail.campaignPlanForm", "id", cp.ID) }}" hx-target="#admin-drawer-body"
                   hx-swap="innerHTML" hx-sync="this:drop">{{ t("mailCampPlanSet", "设定时间 / 立即发送") }}</button>
           {{else}}<span class="text-mute">—</span>{{end}}</td>
+        {{if hasActions}}
         <td class="col-actions">
           <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaign", "id", cp.ID) }}">{{t("mlCampsReport", "报表")}}</a>
-          {{if cp.Status == "scheduled"}}
+          {{if canStartCampaign && cp.Status == "scheduled"}}
           <button data-requires-js hidden type="submit" form="campaign-cancel-{{cp.ID}}" class="btn btn-sm">{{t("mailCampCancel", "取消定时")}}</button>
           {{end}}
+          {{if canDeleteCampaign}}
           <button data-requires-js hidden type="submit" form="campaign-del-{{cp.ID}}" class="btn btn-sm btn-danger">{{t("mlActionDelete", "删除")}}</button>
+          {{end}}
         </td>
+        {{end}}
       </tr>
       {{end}}
       {{end}}
@@ -127,8 +135,9 @@
   </x-list-card>
 
   {* 行内表单放列表外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}
+  {{if hasActions}}
   {{range _, cp := .Campaigns}}
-  {{if cp.Status == "scheduled"}}
+  {{if canStartCampaign && cp.Status == "scheduled"}}
   <form data-dirty-guard id="campaign-cancel-{{cp.ID}}" class="hidden-form" data-write hx-post="/admin/mail/campaign/cancel-schedule"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
         hx-confirm="{{t("mailCancelOk", "取消该活动的定时？活动退回草稿，不会发送。")}}">
@@ -137,6 +146,7 @@
     <input type="hidden" name="id" value="{{cp.ID}}">
   </form>
   {{end}}
+  {{if canDeleteCampaign}}
   <form data-dirty-guard id="campaign-del-{{cp.ID}}" class="hidden-form" data-write hx-post="/admin/mail/campaign/delete"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
         hx-confirm="{{t("mlCampsDelAsk", "删除该活动？投递记录与报表会一并消失。")}}">
@@ -144,6 +154,8 @@
     <input type="hidden" name="csrf_token" value="{{csrf}}">
     <input type="hidden" name="id" value="{{cp.ID}}">
   </form>
+  {{end}}
+  {{end}}
   {{end}}
 
 </div>

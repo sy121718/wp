@@ -1,0 +1,23 @@
+{* admin/imbot/drawers/bot_test.html — IM 机器人测试发送抽屉。 *}
+{{import "../../partials/drawer_shell.html"}}
+{{import "../../partials/form_field.html"}}
+{{b := .Bot}}
+{{yield drawerOpen(id="imbot-test-form", action="/api/imbot/bot/test", reload=true)}}
+    <input type="hidden" name="id" value="{{b.ID}}">
+    <div class="form-grid">
+        {{yield fieldOpen(id="imbot-test-tgt-type", label=t("imTgtType", "目标类型"), required=true)}}
+        <select class="form-select" id="imbot-test-tgt-type" name="targetType" required>
+            <option value="user">{{ t("imTgtUser", "私聊（User ID）") }}</option>
+            <option value="chat">{{ t("imTgtChat", "群聊（Chat ID）") }}</option>
+        </select>
+        {{yield fieldClose()}}
+
+        {{yield fieldOpen(id="imbot-test-tgt-id", label=t("imTgtId", "目标 ID"), required=true)}}
+        <input class="form-input" id="imbot-test-tgt-id" type="text" name="targetId" required maxlength="256" autocomplete="off">
+        {{yield fieldClose()}}
+
+        {{yield fieldOpen(id="imbot-test-content", label=t("imTestBody", "消息内容"), required=true, full=true)}}
+        <textarea class="form-textarea" id="imbot-test-content" name="content" rows="4" required>{{ t("imTestDefMsg", "这是一条来自 go_wp 的测试消息。") }}</textarea>
+        {{yield fieldClose()}}
+    </div>
+{{yield drawerClose(saveLabel=t("imActTest", "测试发送"), cancelLabel=t("uiActionCancel", "取消"), allowed=isset(.Buttons["imbot.bot_test"]))}}

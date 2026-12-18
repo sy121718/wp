@@ -4,6 +4,8 @@
 {{block pageTitle()}}{{t("payTx", "支付流水")}}{{end}}
 {{block topbarTitle()}}{{t("payTx", "支付流水")}}{{end}}
 {{block body()}}
+{{canViewDetail := isset(canAccess) && canAccess("/admin/payments/transactions")}}
+{{hasActions := canViewDetail}}
 <div class="stack">
 <x-list-filter>
 <form method="get" action="/admin/payments/transactions" class="filter-fields" id="payment-filters" data-auto-filter>
@@ -42,11 +44,15 @@
             <th>{{t("payKind", "类型")}}</th>
             <th>{{t("payStatus", "状态")}}</th>
             <th>{{t("payAmount", "金额")}}</th>
-            <th class="col-actions">{{t("payDetail", "详情")}}</th>
+            {{if hasActions}}<th class="col-actions">{{t("payDetail", "详情")}}</th>{{end}}
         </tr></thead>
         <tbody>
             {{if len(.Transactions) == 0}}
+            {{if hasActions}}
             <tr><td colspan="7" class="cell-wrap">{{include "../partials/empty_state.html" map("title", t("payNoTx", "这个工程还没有支付流水"))}}</td></tr>
+            {{else}}
+            <tr><td colspan="6" class="cell-wrap">{{include "../partials/empty_state.html" map("title", t("payNoTx", "这个工程还没有支付流水"))}}</td></tr>
+            {{end}}
             {{end}}
             {{range _, row := .Transactions}}
             <tr>
@@ -56,12 +62,14 @@
                 <td data-label="{{t("payKind", "类型")}}">{{if row.Kind == "charge"}}{{t("payKindCharge", "支付")}}{{else if row.Kind == "refund"}}{{t("payKindRefund", "退款")}}{{else}}{{row.Kind}}{{end}}</td>
                 <td data-label="{{t("payStatus", "状态")}}">{{if row.Status == "succeeded"}}{{badge("success", t("payStOk", "成功"))}}{{else if row.Status == "pending"}}{{badge("info", t("payStPending", "处理中"))}}{{else if row.Status == "requires_action"}}{{badge("warning", t("payStAction", "待操作"))}}{{else if row.Status == "failed"}}{{badge("danger", t("payStFail", "失败"))}}{{else if row.Status == "cancelled"}}{{badge("mute", t("payStCancel", "已取消"))}}{{else}}{{row.Status}}{{end}}{{if row.ErrorCode}} <span class="hint">{{row.ErrorCode}}</span>{{end}}</td>
                 <td data-label="{{t("payAmount", "金额")}}">{{money(row.AmountMinor, row.Currency)}}</td>
+                {{if hasActions}}
                 <td class="col-actions">
                     <button class="btn btn-sm btn-ghost" type="button" data-drawer-open data-drawer-size="wide"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
                             hx-get="{{ safeURL(sprintf("/admin/payments/transactions/detail?project=%s&id=%s", .Query.ProjectID, row.ID)) }}"
                             data-drawer-title="{{t("payDetail", "详情")}}">{{t("payDetail", "详情")}}</button>
                 </td>
+                {{end}}
             </tr>
             {{end}}
         </tbody>

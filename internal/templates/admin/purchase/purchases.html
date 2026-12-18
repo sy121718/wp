@@ -38,12 +38,22 @@
             </form>
     </x-list-filter>
 
+    {{canCheck := isset(canAccess)}}
+    {{canCreate := isset(.Buttons["inventory.purchase_create"]) || (canCheck && canAccess("/api/inventory/purchase/create", "POST"))}}
+    {{canProduction := isset(.Buttons["inventory.purchase_production"]) || (canCheck && canAccess("/api/inventory/purchase/production", "POST"))}}
+    {{canReceipt := isset(.Buttons["inventory.purchase_receipt"]) || (canCheck && canAccess("/api/inventory/purchase/receipt", "POST"))}}
+    {{canUpdate := isset(.Buttons["inventory.purchase_update"]) || (canCheck && canAccess("/api/inventory/purchase/update", "POST"))}}
+    {{canViewDetail := canCheck && canAccess("/api/inventory/purchase/get")}}
+    {{canSources := canCheck && canAccess("/api/inventory/source/list")}}
+    {{canBulk := canUpdate}}
+    {{hasActions := canReceipt}}
+    {{dataCols := 7 + (hasActions ? 1 : 0)}}
     <x-list-card>
     <x-slot:actions>
-        {{if isset(.Buttons["inventory.purchase_create"])}}
+        {{if canCreate}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.purchase.purchasesNew", "project", selectedProject) }}">＋ {{ t("purCreateTitle", "新建采购单") }}</a>
         {{end}}
-        {{if isset(.Buttons["inventory.purchase_production"])}}
+        {{if canProduction}}
         <a class="btn btn-sm" href="{{ route("admin.purchase.purchasesProduction", "project", selectedProject) }}">＋ {{ t("purProdOpen", "生产入库") }}</a>
         {{end}}
         {{if len(.Projects) > 1}}
@@ -58,6 +68,7 @@
         {{end}}
     </x-slot:actions>
 
+        {{if canBulk}}
         <form data-write method="post" action="/admin/inventory/purchases/bulk-cancel"
               hx-post="/admin/inventory/purchases/bulk-cancel"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
@@ -71,8 +82,9 @@
             <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger">{{ t("purBulkCan", "批量取消") }}</button>
         {{yield bulkBarClose()}}
         {{end}}
+        {{end}}
 
-        {{yield tableOpen(cls="data-table data-table-wide purchase-page-table", selectable=true)}}
+        {{yield tableOpen(cls="data-table data-table-wide purchase-page-table", selectable=canBulk)}}
                 <th>{{ t("purColCode", "采购单号") }}</th>
                 <th>{{ t("purColSource", "货源") }}</th>
                 <th>{{ t("srcStatsColType", "类型") }}</th>
@@ -80,24 +92,26 @@
                 <th>{{ t("purColStatus", "单据状态") }}</th>
                 <th>{{ t("purColProgress", "收货进度") }}</th>
                 <th>{{ t("purColOrderedAt", "下单时间") }}</th>
-                <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
+                {{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}
         {{yield tableHeadClose()}}
             {{if len(.Sources) == 0}}
-            {{yield tableEmptyOpen(cols=8, selectable=true)}}
+            {{yield tableEmptyOpen(cols=dataCols, selectable=canBulk)}}
                 {{yield emptyStateOpen()}}
                     {{if isset(.LoadFailed) && .LoadFailed}}
                     <p class="empty-title">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
                     {{else}}
                     <p class="empty-title">{{ t("purNoSrcsHead", "还没有启用中的货源") }}</p>
+                    {{if canSources}}
                     <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.purchase.sources", "project", selectedProject) }}">{{ t("purNoSrcsLink", "货源管理") }}</a></div>
+                    {{end}}
                     {{end}}
                 {{yield emptyStateClose()}}
             {{yield tableEmptyClose()}}
             {{else if len(orders) == 0}}
-            {{yield tableEmptyOpen(cols=8, selectable=true)}}
+            {{yield tableEmptyOpen(cols=dataCols, selectable=canBulk)}}
                 {{yield emptyStateOpen()}}
                     <p class="empty-title">{{ t("purEmptyHeading", "没有符合条件的采购单") }}</p>
-                    {{if isset(.Buttons["inventory.purchase_create"])}}
+                    {{if canCreate}}
                     <div class="empty-actions">
                         <a class="btn btn-primary" href="{{ route("admin.purchase.purchasesNew", "project", selectedProject) }}">＋ {{ t("purCreateTitle", "新建采购单") }}</a>
                     </div>
@@ -107,8 +121,8 @@
             {{else}}
             {{range _, o := .Orders}}
             <tr>
-                {{yield tableRowCheck(value=o.ID, selectable=true)}}
-                <td data-label="{{ t("purColCode", "采购单号") }}"><code>{{o.Code}}</code></td>
+                {{yield tableRowCheck(value=o.ID, selectable=canBulk)}}
+                <td data-label="{{ t("purColCode", "采购单号") }}">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.purchase.purchasesDetail", "project", selectedProject, "id", o.ID) }}"><code>{{o.Code}}</code></a>{{else}}<code>{{o.Code}}</code>{{end}}</td>
                 <td data-label="{{ t("purColSource", "货源") }}">{{o.SourceName}}</td>
                 <td data-label="{{ t("srcStatsColType", "类型") }}">{{if o.SourceType == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if o.SourceType == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{o.SourceType}}{{end}}</td>
                 <td data-label="{{ t("purColWarehouse", "收货仓") }}">{{o.WarehouseName}}</td>
@@ -125,19 +139,25 @@
                     {{badge("mute", o.ProgressLabel)}}
                 </td>
                 <td data-label="{{ t("purColOrderedAt", "下单时间") }}">{{o.OrderedAt}}</td>
+                {{if hasActions}}
                 <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
+                    {{if canViewDetail}}
                     <a class="btn btn-sm" href="{{ route("admin.purchase.purchasesDetail", "project", selectedProject, "id", o.ID) }}">{{ t("ordActionView", "查看详情") }}</a>
-                    {{if o.Status == "ordered" || o.Status == "partial"}}
+                    {{end}}
+                    {{if canReceipt && (o.Status == "ordered" || o.Status == "partial")}}
                     <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-size="wide" hx-get="/admin/inventory/purchases/receipt?project={{selectedProject}}&amp;id={{o.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{ t("purReceiptOpen", "登记入库") }}">{{ t("purReceiptOpen", "登记入库") }}</button>
                     {{end}}
                 </td>
+                {{end}}
             </tr>
             {{end}}
             {{end}}
         {{yield tableClose()}}
+        {{if canBulk}}
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
+        {{end}}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     </x-list-card>
 </div>

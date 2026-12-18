@@ -206,8 +206,15 @@ func TestPagesListEmptyStateTwoTiers(t *testing.T) {
 	if !strings.Contains(filtered, "这个站点工程还没有页面") {
 		t.Error("指定了工程却没有页面时，应给「这个站点工程还没有页面」这一档")
 	}
-	if !strings.Contains(filtered, `colspan="7"`) || !strings.Contains(filtered, "<thead") {
-		t.Error("筛选空态把表头一起吃掉了")
+	if !strings.Contains(filtered, `colspan="5"`) || !strings.Contains(filtered, "<thead") {
+		t.Error("只读筛选空态把表头一起吃掉了或 colspan 未同步为 5")
+	}
+
+	withWrite := data(true)
+	withWrite["canAccess"] = func(string, ...string) bool { return true }
+	withWriteOut := renderAdminEmptyProbe(t, "admin/page/pages", withWrite)
+	if !strings.Contains(withWriteOut, `colspan="7"`) || !strings.Contains(withWriteOut, "<thead") {
+		t.Error("有写权限时筛选空态应保留 7 列 colspan=\"7\" 与表头")
 	}
 
 	plain := renderAdminEmptyProbe(t, "admin/page/pages", data(false))

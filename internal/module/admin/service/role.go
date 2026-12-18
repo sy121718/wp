@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -755,4 +756,43 @@ func (s *Service) listEnabledRolesCached(ctx context.Context) ([]adminmodel.Role
 		}
 		return rows, nil
 	})
+}
+
+// ActiveAdminIDsByRoleCode 按角色码查询当前处于启用状态的管理员 ID 列表（升序去重）。
+func (s *Service) ActiveAdminIDsByRoleCode(ctx context.Context, roleCode string) ([]uint64, error) {
+	roleCode = strings.TrimSpace(roleCode)
+	if roleCode == "" || s == nil || s.rm == nil || s.am == nil {
+		return nil, nil
+	}
+	role, err := s.rm.GetByCode(ctx, roleCode)
+	if err != nil {
+		return nil, err
+	}
+	if role == nil || role.Status != adminmodel.RoleStatusEnabled {
+		return nil, nil
+	}
+	rawIDs, err := casbin.GetUserIDsByRoleCode(role.RoleCode)
+	if err != nil {
+		return nil, err
+	}
+	if len(rawIDs) == 0 {
+		return nil, nil
+	}
+	seen := make(map[uint64]struct{}, len(rawIDs))
+	ids := make([]uint64, 0, len(rawIDs))
+	for _, raw := range rawIDs {
+		id, perr := strconv.ParseUint(strings.TrimSpace(raw), 10, 64)
+		if perr != nil || id == 0 {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		ids = append(ids, id)
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	return s.am.FilterActiveIDs(ctx, ids)
 }

@@ -107,7 +107,7 @@ func (h *Handle) OverviewPage(c *web.Ctx) {
 	view := &aidto.SessionListPageResp{Filter: filter, Keyword: filter.Keyword, Status: filter.Status}
 	facts := pageview.PageFacts(c)
 	view.CSRFToken, view.PermSet, view.Buttons = facts.CSRFToken, facts.PermSet, facts.Buttons
-	if err := h.attachSessionUsage(c, c.Request().Context(), view, filter); err != nil {
+	if err := h.attachSessionUsage(c.Request().Context(), view, filter); err != nil {
 		aiPageFail(c, err)
 		return
 	}
@@ -122,7 +122,7 @@ func (h *Handle) ProvidersPage(c *web.Ctx) {
 	view.CSRFToken, view.PermSet, view.Buttons = facts.CSRFToken, facts.PermSet, facts.Buttons
 	view.CanViewModels = sessionCan(c, permProviderList)
 	view.CanViewSessions = sessionCan(c, permSessionList)
-	if err := h.attachProviderCards(c, ctx, view); err != nil {
+	if err := h.attachProviderCards(ctx, view); err != nil {
 		aiPageFail(c, err)
 		return
 	}
@@ -336,10 +336,10 @@ func (h *Handle) attachSessionsBlocks(c *web.Ctx, ctx context.Context,
 	facts := pageview.PageFacts(c)
 	v.CSRFToken, v.PermSet, v.Buttons = facts.CSRFToken, facts.PermSet, facts.Buttons
 
-	if err := h.attachSessionUsage(c, ctx, v, filter); err != nil {
+	if err := h.attachSessionUsage(ctx, v, filter); err != nil {
 		return err
 	}
-	if err := h.attachProviderCards(c, ctx, v); err != nil {
+	if err := h.attachProviderCards(ctx, v); err != nil {
 		return err
 	}
 	// 只交分页事实：按钮窗口与链接由模板的共享分页能力算。
@@ -402,7 +402,7 @@ func (h *Handle) sessionRows(ctx context.Context, rows []aidto.Session) []aidto.
 	return out
 }
 
-func (h *Handle) attachSessionUsage(c *web.Ctx, ctx context.Context, v *aidto.SessionListPageResp, filter aidto.SessionQuery) error {
+func (h *Handle) attachSessionUsage(ctx context.Context, v *aidto.SessionListPageResp, filter aidto.SessionQuery) error {
 	usage, err := h.sessionPort.SessionUsageOf(ctx, filter)
 	if err != nil {
 		return err
@@ -423,15 +423,15 @@ func (h *Handle) attachSessionUsage(c *web.Ctx, ctx context.Context, v *aidto.Se
 	return nil
 }
 
-func (h *Handle) attachProviderCards(c *web.Ctx, ctx context.Context, v *aidto.SessionListPageResp) error {
+func (h *Handle) attachProviderCards(ctx context.Context, v *aidto.SessionListPageResp) error {
 	v.Presets = aiservice.BuiltinPresets()
 	v.BuiltinKeys = aiservice.BuiltinProviderKeys()
 	v.ProtocolOptions = aienums.ProtocolOptions
 	v.ProviderCards = []any{}
-	return h.attachProviders(c, ctx, v, true)
+	return h.attachProviders(ctx, v, true)
 }
 
-func (h *Handle) attachProviders(c *web.Ctx, ctx context.Context, v *aidto.SessionListPageResp, withCards bool) error {
+func (h *Handle) attachProviders(ctx context.Context, v *aidto.SessionListPageResp, withCards bool) error {
 	v.Providers = []aidto.Provider{}
 	if h.providers == nil {
 		return nil

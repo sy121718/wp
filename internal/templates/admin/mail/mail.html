@@ -23,9 +23,15 @@
 {* 分页事实由 handler 注入在顶层键 "Pagination"（pkg/pagination.Page）：信息行、翻页按钮与
    链接都由 partials/pagination.html 按请求语言渲染，本页不再自己算。单页或空数据时该键
    不存在 —— 缺键不中断渲染，片段里的 isset 守卫自然跳过（旧的两键形态已被事实层取代）。 *}
-{{canSaveAccount := isset(.Buttons["mail.account_save"])}}
+{{canCheck := isset(canAccess)}}
+{{canSaveAccount := (isset(.Buttons["mail.account_save"]) && .Buttons["mail.account_save"]) || (canCheck && canAccess("/api/mail/account/save", "POST"))}}
 {* 批量动作复用对应单条动作的权限点（路由层用同一个 CasbinMiddlewareForPath），不新增权限点。 *}
-{{canDeleteAccount := isset(.Buttons["mail.account_delete"])}}
+{{canDeleteAccount := (isset(.Buttons["mail.account_delete"]) && .Buttons["mail.account_delete"]) || (canCheck && canAccess("/api/mail/account/delete", "POST"))}}
+{{canDefaultAccount := (isset(.Buttons["mail.account_default"]) && .Buttons["mail.account_default"]) || (canCheck && canAccess("/api/mail/account/default", "POST"))}}
+{{canTestAccount := (isset(.Buttons["mail.account_test"]) && .Buttons["mail.account_test"]) || (canCheck && canAccess("/api/mail/account/test", "POST"))}}
+{{canBulk := canDeleteAccount}}
+{{hasActions := canSaveAccount || canTestAccount || canDefaultAccount || canDeleteAccount}}
+{{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack">
   {* Err 只来自**取数失败**分支（写动作的结论由表单自己的 data-write 结果区承担）——
      可选键一律 isset 包裹：直接比较会让整页在那一行中断（HTTP 仍是 200，之后的列表整块消失）。 *}
@@ -56,20 +62,19 @@
       <div data-write-result></div>
       <input type="hidden" name="csrf_token" value="{{csrf}}">
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
-      {{if canDeleteAccount}}{{if len(.Accounts) > 0}}
+      {{if canBulk}}{{if len(.Accounts) > 0}}
       {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
                 hx-confirm="{{t("mlAccBulkDelAsk", "删除选中的发信账号？此操作不可撤销。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
       {{yield bulkBarClose()}}
       {{end}}{{end}}
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlAccHeading", "发信账号") }}">
-      <table class="data-table">
-      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>{{ t("mlAccColName", "名称") }}</th><th>{{ t("mlAccColPurpose", "用途") }}</th><th>{{ t("mlAccColFrom", "发件人") }}</th><th>{{ t("mlAccColHost", "服务器") }}</th><th>{{ t("mlAccColPwd", "密码") }}</th><th>{{ t("mlAccLastCheck", "上次检测") }}</th><th class="col-actions">{{ t("mlAccColActions", "操作") }}</th></tr></thead>
+      <table class="data-table"{{if canBulk}} data-selectable{{end}}>
+      <thead><tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th>{{ t("mlAccColName", "名称") }}</th><th>{{ t("mlAccColPurpose", "用途") }}</th><th>{{ t("mlAccColFrom", "发件人") }}</th><th>{{ t("mlAccColHost", "服务器") }}</th><th>{{ t("mlAccColPwd", "密码") }}</th><th>{{ t("mlAccLastCheck", "上次检测") }}</th>{{if hasActions}}<th class="col-actions">{{ t("mlAccColActions", "操作") }}</th>{{end}}</tr></thead>
       <tbody>
-      {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 8：
-         勾选 / 名称 / 用途 / 发件人 / 服务器 / 密码 / 上次检测 / 操作）。 *}
+      {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 按权限列动态计算）。 *}
       {{if len(.Accounts) == 0}}
-      <tr><td colspan="8" class="cell-wrap">
+      <tr><td colspan="{{emptyCols}}" class="cell-wrap">
     {{yield emptyStateOpen()}}
       <p class="empty-title">{{ t("mlAccEmptyTitle", "还没有发信账号") }}</p>
       {{if canSaveAccount}}
@@ -82,7 +87,7 @@
       {{else}}
       {{range _, a := .Accounts}}
       <tr>
-        <td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
+        {{if canBulk}}<td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
         <td data-label="{{ t("mlAccColName", "名称") }}">{{if canSaveAccount}}<a class="row-title-link" href="{{ route("admin.mail.accountsEdit", "id", a.ID) }}">{{a.Name}}</a>{{else}}{{a.Name}}{{end}}{{if a.IsDefault}} {{badge("mute", t("mlAccDefBadge", "默认"))}}{{end}}</td>
         <td data-label="{{ t("mlAccColPurpose", "用途") }}">{{a.Purpose}}</td>
         <td data-label="{{ t("mlAccColFrom", "发件人") }}">{{a.FromEmail}}</td>
@@ -92,19 +97,25 @@
           {{if a.LastCheckError != ""}}{{badge("warning", a.LastCheckError)}}
           {{else if a.LastCheckAt != ""}}<span class="text-mute text-sm">{{a.LastCheckAt}}</span>{{else}}<span class="text-mute">—</span>{{end}}
         </td>
+        {{if hasActions}}
         <td class="col-actions">
           {{if canSaveAccount}}
           <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.accountsEdit", "id", a.ID) }}">{{t("mlAccActionEdit", "编辑")}}</a>
           {{end}}
+          {{if canTestAccount}}
           <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-account-test-{{a.ID}}" data-drawer-title="{{t("mlAccActionTest", "测试发送")}} · {{a.Name}}">{{t("mlAccActionTest", "测试发送")}}</button>
-          {{if not a.IsDefault}}
+          {{end}}
+          {{if canDefaultAccount && !a.IsDefault}}
           <button data-requires-js hidden type="submit" form="account-default-{{a.ID}}" class="btn btn-sm">{{t("mlAccSetDefault", "设为默认")}}</button>
           {{end}}
-          {{if a.PauseReason != ""}}
+          {{if canSaveAccount && a.PauseReason != ""}}
           <button data-requires-js hidden type="submit" form="account-resume-{{a.ID}}" class="btn btn-sm">{{t("mailAccResume", "恢复发送")}}</button>
           {{end}}
+          {{if canDeleteAccount}}
           <button data-requires-js hidden type="submit" form="account-del-{{a.ID}}" class="btn btn-sm btn-danger">{{t("mlActionDelete", "删除")}}</button>
+          {{end}}
         </td>
+        {{end}}
       </tr>
       {{end}}
       {{end}}
@@ -117,8 +128,9 @@
   </x-list-card>
 
   {* 行内表单与测试抽屉放表格外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}
+  {{if hasActions}}
   {{range _, a := .Accounts}}
-  {{if not a.IsDefault}}
+  {{if canDefaultAccount && !a.IsDefault}}
   <form data-dirty-guard id="account-default-{{a.ID}}" class="hidden-form" data-write hx-post="/admin/mail/account/default"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
     <div data-write-result></div>
@@ -126,6 +138,7 @@
     <input type="hidden" name="id" value="{{a.ID}}">
   </form>
   {{end}}
+  {{if canSaveAccount && a.PauseReason != ""}}
   <form data-dirty-guard id="account-resume-{{a.ID}}" class="hidden-form" data-write hx-post="/admin/mail/account/resume"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
         hx-confirm="{{t("mailAccResumeOk", "恢复该账号的发送？请确认退信率已回落。")}}">
@@ -133,6 +146,8 @@
     <input type="hidden" name="csrf_token" value="{{csrf}}">
     <input type="hidden" name="id" value="{{a.ID}}">
   </form>
+  {{end}}
+  {{if canDeleteAccount}}
   <form data-dirty-guard id="account-del-{{a.ID}}" class="hidden-form" data-write hx-post="/admin/mail/account/delete"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
         hx-confirm="{{t("mlAccAskDelete", "删除该发信账号？正在用它发信的邮件会失败。")}}">
@@ -140,6 +155,8 @@
     <input type="hidden" name="csrf_token" value="{{csrf}}">
     <input type="hidden" name="id" value="{{a.ID}}">
   </form>
+  {{end}}
+  {{if canTestAccount}}
   <template id="tpl-account-test-{{a.ID}}">
     <form data-write data-dirty-guard hx-post="/admin/mail/account/test" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" class="form-stack">
@@ -157,6 +174,8 @@
       </div>
     </form>
   </template>
+  {{end}}
+  {{end}}
   {{end}}
 
 </div>

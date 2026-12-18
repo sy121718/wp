@@ -98,6 +98,7 @@ func TestPurchaseListColumnsAlign(t *testing.T) {
 				"Sources": tc.sources, "Orders": tc.orders, "StatusOptions": []map[string]any{},
 				"Warehouses": []map[string]any{}, "DraftLines": []map[string]any{},
 				"InternalSources": []map[string]any{}, "VariantOptions": []map[string]any{},
+				"canAccess": func(string, ...string) bool { return true },
 			})
 			tables := peAll(root, func(n *html.Node) bool { return peEl(n, "table") && peClass(n, "purchase-page-table") })
 			if len(tables) != 1 {

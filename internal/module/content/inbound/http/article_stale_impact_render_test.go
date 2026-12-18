@@ -43,6 +43,7 @@ func TestArticleStaleDrawerRendersRows(t *testing.T) {
 			{"ID": "pg2", "Path": "/never-live", "ProjectName": "站点", "Published": false, "RebuildFailure": map[string]any{}},
 		},
 		"Total": 2, "Truncated": false, "Limit": 8, "MultiProject": false,
+		"canAccess": func(string, ...string) bool { return true },
 	}
 	body := renderAdminTemplate(t, "admin/partials/stale_pages_drawer.html", data)
 

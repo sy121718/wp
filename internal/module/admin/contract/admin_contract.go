@@ -13,11 +13,17 @@ type AdminBasic = admindto.AdminBasic
 // AdminBasicReader 为上层模块提供按主键批量读取管理员展示名的只读窄契约。
 type AdminBasicReader interface {
 	AdminsByIDs(ctx context.Context, ids []uint64) (map[uint64]AdminBasic, error)
+	ListActiveAdminsBasic(ctx context.Context) ([]AdminBasic, error)
 }
 
 // AdminStatusReader 为鉴权入口（如 MCP 外部令牌）提供管理员账号是否仍可用的只读判定。
 type AdminStatusReader interface {
 	AdminActive(ctx context.Context, id uint64) (bool, error)
+}
+
+// RoleMemberReader 供业务模块按角色码查询当前启用中的管理员 ID 列表。
+type RoleMemberReader interface {
+	ActiveAdminIDsByRoleCode(ctx context.Context, roleCode string) ([]uint64, error)
 }
 
 type AdminService interface {

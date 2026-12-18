@@ -27,9 +27,9 @@
     <header class="page-head l10n-page-head">
         <div class="page-head-nav l10n-head-identity">
             {{if backEditURL != ""}}
-            <a class="btn btn-sm btn-ghost" href="{{backEditURL}}">← {{ t("l10nBackEdit", "返回编辑") }}</a>
+            <a class="btn btn-sm btn-ghost" href="{{safeURL(backEditURL)}}">← {{ t("l10nBackEdit", "返回编辑") }}</a>
             {{end}}
-            <span class="badge badge-mute">{{ t(.TypeKey, .TypeFallb) }}</span>
+            {{badge("mute", t(.TypeKey, .TypeFallb))}}
             <h2 class="l10n-head-title">{{.Title}}</h2>
             {{if .Path}}<code class="l10n-head-path">{{.Path}}</code>{{end}}
         </div>

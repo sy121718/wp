@@ -1,0 +1,155 @@
+{* admin/imbot/reports.html — 定时数据汇报与投递日志页。 *}
+{{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
+{{import "../partials/table_shell.html"}}
+{{block pageTitle()}}{{ t("imRptTitle", "数据汇报") }}{{end}}
+{{block topbarTitle()}}{{ t("imRptTitle", "数据汇报") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{selectedProject := .SelectedProject}}
+{{canSave := isset(.Buttons["imbot.report_save"])}}
+{{canDel := isset(.Buttons["imbot.report_delete"])}}
+{{canRun := isset(.Buttons["imbot.report_run"])}}
+<div class="stack">
+    <x-list-card :title='t("imRptListTit", "定时汇报任务")'>
+        <x-slot:actions>
+            {{if canSave && selectedProject != ""}}
+            <button type="button" class="btn btn-sm btn-primary" data-drawer-open
+                    data-drawer-title="{{ t("imRptNew", "新建汇报任务") }}"
+                    hx-get="{{ route("admin.imbot.reportNew", "project", selectedProject) }}"
+                    hx-target="#admin-drawer-body" hx-swap="innerHTML">＋ {{ t("imRptNew", "新建汇报任务") }}</button>
+            {{end}}
+            {{if len(.Projects) > 1}}
+            <form class="page-context form-inline" method="get" action="/admin/imbot/reports">
+                <label class="sr-only" for="imbot-report-project">{{ t("imRptProject", "所属站点") }}</label>
+                <select class="form-select" id="imbot-report-project" name="project" data-auto-submit>
+                    {{range _, p := .Projects}}
+                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                    {{end}}
+                </select>
+            </form>
+            {{end}}
+        </x-slot:actions>
+
+        {{yield tableOpen(cls="data-table data-table-wide", selectable=false)}}
+            <th>{{ t("imRptName", "任务名称") }}</th>
+            <th>{{ t("imRptBot", "发送机器人") }}</th>
+            <th>{{ t("imRptTarget", "接收目标") }}</th>
+            <th>{{ t("imRptCron", "Cron 表达式") }}</th>
+            <th>{{ t("imAiSummary", "AI 经营简评") }}</th>
+            <th>{{ t("imRptLastRun", "最近执行") }}</th>
+            <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
+        {{yield tableHeadClose()}}
+            {{if len(.Jobs) == 0}}
+            {{yield tableEmptyRow(cols=7, title=t("imRptEmpty", "还没有配置任何数据汇报任务。"), selectable=false)}}
+            {{else}}
+            {{range _, j := .Jobs}}
+            <tr>
+                <td data-label="{{ t("imRptName", "任务名称") }}">
+                    <strong>{{j.Name}}</strong>
+                    <div>{{if j.Status == 1}}{{badge("success", t("imStatOn", "已启用"))}}{{else}}{{badge("mute", t("imStatOff", "已停用"))}}{{end}}</div>
+                </td>
+                <td data-label="{{ t("imRptBot", "发送机器人") }}">{{j.BotName}}</td>
+                <td data-label="{{ t("imRptTarget", "接收目标") }}">
+                    <span>{{if j.TargetType == "chat"}}{{ t("imTgtChat", "群聊（Chat ID）") }}{{else}}{{ t("imTgtUser", "私聊（User ID）") }}{{end}}</span>
+                    <div class="form-hint"><code>{{j.TargetID}}</code></div>
+                </td>
+                <td data-label="{{ t("imRptCron", "Cron 表达式") }}"><code>{{j.CronExpr}}</code></td>
+                <td data-label="{{ t("imAiSummary", "AI 经营简评") }}">
+                    {{if j.AISummary}}{{badge("info", t("imStatOn", "已启用"))}}{{else}}{{badge("mute", t("imStatOff", "已停用"))}}{{end}}
+                </td>
+                <td data-label="{{ t("imRptLastRun", "最近执行") }}">
+                    {{if j.LastStatus == "ok"}}{{badge("success", t("imLogOk", "成功"))}}
+                    {{else if j.LastStatus == "failed"}}{{badge("danger", t("imLogFail", "失败"))}}
+                    {{else}}—{{end}}
+                    {{if !j.LastRunTime.IsZero()}}<div class="form-hint">{{dateTime(j.LastRunTime)}}</div>{{end}}
+                    {{if j.LastError != ""}}<div class="form-hint">{{j.LastError}}</div>{{end}}
+                </td>
+                <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
+                    {{if canRun}}
+                    <button data-requires-js hidden type="submit" form="report-run-{{j.ID}}" class="btn btn-sm">{{ t("imActRunNow", "立即发送") }}</button>
+                    {{end}}
+                    {{if canSave}}
+                    <button type="button" class="btn btn-sm" data-drawer-open
+                            data-drawer-title="{{ t("imRptEdit", "编辑汇报任务") }}"
+                            hx-get="{{ route("admin.imbot.reportEdit", "project", selectedProject, "id", j.ID) }}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML">{{ t("imActEdit", "编辑") }}</button>
+                    {{end}}
+                    {{if canDel}}
+                    <button data-requires-js hidden type="submit" form="report-del-{{j.ID}}" class="btn btn-sm btn-danger">{{ t("imActDel", "删除") }}</button>
+                    {{end}}
+                </td>
+            </tr>
+            {{end}}
+            {{end}}
+        {{yield tableClose()}}
+
+        {{if canRun}}
+        {{range _, j := .Jobs}}
+        <form data-write id="report-run-{{j.ID}}" method="post" action="/api/imbot/report/run" class="hidden-form"
+              hx-post="/api/imbot/report/run" hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="id" value="{{j.ID}}">
+            <div data-write-result hidden></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+        </form>
+        {{end}}
+        {{end}}
+
+        {{if canDel}}
+        {{range _, j := .Jobs}}
+        <form data-write id="report-del-{{j.ID}}" method="post" action="/api/imbot/report/delete" class="hidden-form"
+              hx-post="/api/imbot/report/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="id" value="{{j.ID}}">
+            <div data-write-result hidden></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+        </form>
+        {{end}}
+        {{end}}
+    </x-list-card>
+
+    <x-list-card :title='t("imLogListTit", "最近投递日志")'>
+        {{yield tableOpen(cls="data-table data-table-wide", selectable=false)}}
+            <th>{{ t("imLogColTime", "发送时间") }}</th>
+            <th>{{ t("imLogColType", "业务类型") }}</th>
+            <th>{{ t("imLogColBot", "机器人") }}</th>
+            <th>{{ t("imRptTarget", "接收目标") }}</th>
+            <th>{{ t("imLogColTit", "标题") }}</th>
+            <th>{{ t("imLogColStat", "投递结果") }}</th>
+            <th>{{ t("imLogColErr", "失败原因") }}</th>
+        {{yield tableHeadClose()}}
+            {{if len(.Logs) == 0}}
+            {{yield tableEmptyRow(cols=7, title=t("imLogEmpty", "暂无投递记录。"), selectable=false)}}
+            {{else}}
+            {{range _, l := .Logs}}
+            <tr>
+                <td class="text-mute text-sm" data-label="{{ t("imLogColTime", "发送时间") }}">{{dateTime(l.CreatedAt)}}</td>
+                <td data-label="{{ t("imLogColType", "业务类型") }}">
+                    {{if l.BizType == "report"}}{{ t("imTypeReport", "定时日报") }}
+                    {{else if l.BizType == "alert"}}{{ t("imTypeAlert", "实时告警") }}
+                    {{else}}{{ t("imTypeTest", "测试发送") }}{{end}}
+                </td>
+                <td data-label="{{ t("imLogColBot", "机器人") }}">{{l.BotName}}</td>
+                <td data-label="{{ t("imRptTarget", "接收目标") }}"><code>{{l.TargetID}}</code></td>
+                <td data-label="{{ t("imLogColTit", "标题") }}">{{l.Title}}</td>
+                <td data-label="{{ t("imLogColStat", "投递结果") }}">
+                    {{if l.Status == "ok"}}{{badge("success", t("imLogOk", "成功"))}}{{else}}{{badge("danger", t("imLogFail", "失败"))}}{{end}}
+                </td>
+                <td class="text-mute text-sm" data-label="{{ t("imLogColErr", "失败原因") }}">{{if l.ErrorMsg != ""}}{{l.ErrorMsg}}{{else}}—{{end}}</td>
+            </tr>
+            {{end}}
+            {{end}}
+        {{yield tableClose()}}
+        {{if .Total > 0}}
+        <x-slot:footer>
+            {{pagerBar(.Pagination, queryURL("/admin/imbot/reports", "project", selectedProject))}}
+        </x-slot:footer>
+        {{end}}
+    </x-list-card>
+</div>
+{{end}}

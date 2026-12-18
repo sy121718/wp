@@ -41,7 +41,11 @@ func renderAdminTemplate(t *testing.T, name string, data map[string]any) string 
 
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
-	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) {
+		text.AttachScope(c)
+		c.Set(pageview.ButtonsKey, map[string]bool{"content.update": true, "content.delete": true})
+		c.Next()
+	})
 	engine.GET("/page", func(c *web.Ctx) { c.HTML(http.StatusOK, name, data) })
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/page", nil))
@@ -114,7 +118,11 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
-	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) {
+		text.AttachScope(c)
+		c.Set(pageview.ButtonsKey, map[string]bool{"content.update": true, "content.delete": true})
+		c.Next()
+	})
 	contents := &articleSearchContentStub{total: 2}
 	h := &Handle{svc: contents}
 	engine.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), h.ArticlesPage)
@@ -146,7 +154,11 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 func TestArticlesPageKeywordNoMatches(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
-	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) {
+		text.AttachScope(c)
+		c.Set(pageview.ButtonsKey, map[string]bool{"content.update": true, "content.delete": true})
+		c.Next()
+	})
 	contents := &articleSearchContentStub{total: 0}
 	engine.GET("/admin/articles", pageview.Slot(ArticlesPageTemplate, pageview.RenderPage), (&Handle{svc: contents}).ArticlesPage)
 
@@ -326,7 +338,11 @@ func firstArticleBody(data *contentdto.ArticleEditPageResp) string {
 func TestArticleScorePanelRendersFragment(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
-	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) {
+		text.AttachScope(c)
+		c.Set(pageview.ButtonsKey, map[string]bool{"content.update": true, "content.delete": true})
+		c.Next()
+	})
 
 	h := &Handle{}
 	engine.POST("/admin/articles/score", pageview.Slot(SeoScoreFragmentTemplate, pageview.RenderBare), h.ArticleScorePanel)
@@ -441,7 +457,11 @@ func TestArticleEditRendersCopyListBlock(t *testing.T) {
 func TestArticlesPageStatusFilterInForm(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
-	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) {
+		text.AttachScope(c)
+		c.Set(pageview.ButtonsKey, map[string]bool{"content.update": true, "content.delete": true})
+		c.Next()
+	})
 	contents := &articleStatusFilterStub{
 		published: 45,
 		categories: []*contentdto.ContentResp{

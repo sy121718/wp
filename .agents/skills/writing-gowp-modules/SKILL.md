@@ -38,13 +38,13 @@ description: 新增或扩展 go_wp 业务模块时使用：目录六件套、单
    跨模块只声明对方 `contract` 的窄接口；不 import 别人的 model/service。
 4. 入口四件套：
    - `New<Mod>Module(d)` 构造本模块 service；
-   - `Link(d)` 接后构造模块/真环；
+   - `Link(d)` 接后构造模块/真环（晚接关键依赖缺失时须 fail-closed 报错拒绝，不静默降级）；
    - `Setup()` 挂路由、MCP、任务、页面；
    - `Tasks() []lifecycle.BackgroundTask` 返回后台循环。
 5. 组合根 `internal/routers` 显式 `New`/`Link`/`Setup`，按依赖顺序；不反射、不全局单例。
-6. 路由：API 如需覆盖鉴权对象用 `builtin.CasbinMiddlewareForPath`（也可经 `mw.CasbinMiddlewareForPath`）；页面用 `mw.PageAuthz` / `PageAuthzAs`；协议由路由链式声明：`.Page()` / `.Fragment()` / `.JSON()` / `.Stream()`（鉴权中间件照旧挂在注册链上）。
-7. 数据库：`public/schema/tables/<mod>.sql`；词条分片 `public/schema/tables/sys_i18n/<mod>.sql`（zh-CN + en-US 成对）。
-   并在 router 里声明 `Manifest() modulekit.Manifest`（表/词条分片文件名；共享表不声明）与 `ModuleManifest()` 方法。
+6. 路由：API 如需覆盖鉴权对象用 `builtin.CasbinMiddlewareForPath`（也可经 `mw.CasbinMiddlewareForPath`）；页面用 `mw.PageAuthz` / `PageAuthzAs`；协议由路由链式声明：`.Page()` / `.Fragment()` / `.JSON()` / `.Stream()`（鉴权中间件照旧挂在注册链上）。跨页面复用的独立后台区块优先注册 `.Fragment()` 端点并用 `<x-widget>` 按需加载。
+7. 数据库：`public/schema/tables/<mod>.sql`；系统词条唯一默认源放在 `public/lang/{zh-CN,en-US}/<module>.json`（`public/schema` 不承载 `sys_i18n` 数据，改动后执行 `go run ./cmd/lang-seed --accept --write`）。
+   在 router 里声明 `Manifest() modulekit.Manifest`（表与 `I18nShards` 分组名；共享表不声明）与 `ModuleManifest()` 方法。
 8. 权限：`sys_permission.sql` 与 `sys_casbin_rule.sql` 各补入口行；需要菜单补 `sys_menus.sql`。
 9. 页面按 [docs/ui-components.md](../../../docs/ui-components.md) 标准部件写；写端点用 `binding.Form/JSON` + `func(c *web.Ctx) (web.Result, error)` 出口；同一模块只留一个主 Handle。
 

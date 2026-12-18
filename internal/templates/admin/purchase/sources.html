@@ -53,9 +53,16 @@
             </form>
     </x-list-filter>
 
+    {{canCheck := isset(canAccess)}}
+    {{canCreate := isset(.Buttons["inventory.source_create"]) || (canCheck && canAccess("/api/inventory/source/create", "POST"))}}
+    {{canUpdate := isset(.Buttons["inventory.source_update"]) || (canCheck && canAccess("/api/inventory/source/update", "POST"))}}
+    {{canDelete := isset(.Buttons["inventory.source_delete"]) || (canCheck && canAccess("/api/inventory/source/delete", "POST"))}}
+    {{canBulk := canDelete}}
+    {{hasActions := canUpdate || canDelete}}
+    {{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
     <x-list-card>
     <x-slot:actions>
-        {{if isset(.Buttons["inventory.source_create"])}}
+        {{if canCreate}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                 data-drawer-title="{{ t("srcNewTitle", "新建货源") }}"
                 hx-get="{{ route("admin.purchase.sourcesNew", "project", selectedProject, "drawer", "1") }}"
@@ -73,34 +80,38 @@
         {{end}}
     </x-slot:actions>
 
+        {{if canBulk}}
         <form data-write method="post" hx-target="find [data-write-result]" hx-post="/admin/inventory/sources/bulk-delete?{{ .ListQuery }}" hx-swap="innerHTML" data-write-reload hx-sync="this:drop">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div data-write-result></div>
-            {{if isset(.Buttons["inventory.source_delete"])}}{{if len(.Sources) > 0}}
+            {{if len(.Sources) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
                 {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("srcBulkDelAsk", "删除选中的货源？此操作不可撤销；仍被采购单或历史流水引用的会被跳过。"), danger=true)}}
             {{yield bulkBarClose()}}
-            {{end}}{{end}}
+            {{end}}
+        {{end}}
             <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table data-table-wide source-page-table">
+            <table class="data-table data-table-wide source-page-table"{{if canBulk}} data-selectable{{end}}>
             <thead>
             <tr>
+                {{if canBulk}}
                 <th class="col-check">
                     <input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}">
                 </th>
+                {{end}}
                 <th>{{ t("srcColName", "名称") }}</th>
                 <th>{{ t("srcColCode", "编码") }}</th>
                 <th>{{ t("srcStatsColType", "类型") }}</th>
                 <th>{{ t("srcStatsRelated", "关联方") }}</th>
                 <th>{{ t("srcColStatus", "状态") }}</th>
                 <th>{{ t("srcSettlePrice", "结算价") }}</th>
-                <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
+                {{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}
             </tr>
             </thead>
             <tbody>
             {{if len(.Sources) == 0}}
-            <tr><td colspan="8" class="cell-wrap">
+            <tr><td colspan="{{emptyCols}}" class="cell-wrap">
                 {{yield emptyStateOpen()}}
                     {{if isset(.LoadFailed) && .LoadFailed}}
                     <p class="empty-title">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
@@ -111,7 +122,7 @@
                     </div>
                     {{else}}
                     <p class="empty-title">{{ t("srcListEmptyTtl", "还没有货源") }}</p>
-                    {{if isset(.Buttons["inventory.source_create"])}}
+                    {{if canCreate}}
                     <div class="empty-actions">
                         <button type="button" class="btn btn-primary" data-drawer-open
                                 data-drawer-title="{{ t("srcNewTitle", "新建货源") }}"
@@ -125,9 +136,11 @@
             {{else}}
             {{range _, s := .Sources}}
             <tr>
+                {{if canBulk}}
                 <td class="col-check">
                     <input type="checkbox" name="ids" value="{{s.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
                 </td>
+                {{end}}
                 <td data-label="{{ t("srcColName", "名称") }}"><strong>{{s.Name}}</strong></td>
                 <td data-label="{{ t("srcColCode", "编码") }}"><code>{{s.Code}}</code></td>
                 <td data-label="{{ t("srcStatsColType", "类型") }}">{{yield badgeOpen(tone="mute")}}{{if s.Type == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if s.Type == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{s.Type}}{{end}}{{yield badgeClose()}}</td>
@@ -140,27 +153,31 @@
                     {{else}}{{badge("success", t("srcStatusActive", "启用中"))}}{{end}}
                 </td>
                 <td data-label="{{ t("srcSettlePrice", "结算价") }}">{{if s.HasSettlePrice}}{{s.SettlePrice}}{{else}}—{{end}}</td>
+                {{if hasActions}}
                 <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
-                    {{if isset(.Buttons["inventory.source_update"])}}
+                    {{if canUpdate}}
                     <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                             data-drawer-title="{{s.Name}}"
                             hx-get="{{ route("admin.purchase.sourcesEdit", "project", selectedProject, "id", s.ID, "drawer", "1") }}"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML">{{ t("uiActionEdit", "编辑") }}</button>
                     {{end}}
-                    {{if isset(.Buttons["inventory.source_delete"])}}
+                    {{if canDelete}}
                     <button data-requires-js hidden type="submit" form="src-del-{{s.ID}}" class="btn btn-sm btn-danger"
                             data-confirm="{{ t("srcDelConfirm", "删除该货源？此操作不可撤销。") }}" data-confirm-danger>{{ t("invActionDelete", "删除") }}</button>
                     {{end}}
                 </td>
+                {{end}}
             </tr>
             {{end}}
             {{end}}
             </tbody>
             </table>
             </div>
+        {{if canBulk}}
         </form>
+        {{end}}
         {{range _, s := .Sources}}
-        {{if isset(.Buttons["inventory.source_delete"])}}
+        {{if canDelete}}
         <form data-write id="src-del-{{s.ID}}" method="post" class="hidden-form" hx-target="find [data-write-result]" hx-post="/admin/inventory/sources/delete?{{ .ListQuery }}" hx-swap="innerHTML" data-write-reload hx-sync="this:drop">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">

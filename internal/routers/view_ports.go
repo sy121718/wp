@@ -1,8 +1,6 @@
 package routers
 
 import (
-	"net/http"
-
 	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
 	admincontract "go_wp/internal/module/admin/contract"
@@ -41,12 +39,12 @@ func wireViewPorts(router *web.Router, debug bool) {
 			}
 			return adminNavNodes(tree)
 		},
-		CanAccess: func(c *web.Ctx, path string) bool {
+		CanAccess: func(c *web.Ctx, path, method string) bool {
 			uid := mw.GetUserID(c)
 			if uid <= 0 {
 				return false
 			}
-			ok, err := mw.EnforceForUser(uid, path, http.MethodGet)
+			ok, err := mw.EnforceForUser(uid, path, method)
 			return err == nil && ok
 		},
 	})

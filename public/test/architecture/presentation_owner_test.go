@@ -151,6 +151,7 @@ var allowedPkgDirs = map[string]struct{}{
 	"web":        {}, // T56 HTTP 底座（标准库 net/http，见 web_base_test.go）
 	"ratelimit":  {}, // T70 限流桶存储（无业务语义、无页面语义，从 pkg/middleware 下沉）
 	"csp":        {}, // CSP 策略拼装与请求级 nonce 传递（安全头与视图渲染共享，无业务语义）
+	"im":         {}, // IM 长连接与开放平台消息协议驱动（飞书/钉钉/企微智能机器人，无业务语义）
 }
 
 var pendingPkgDirs = map[string]int{}

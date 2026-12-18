@@ -34,8 +34,11 @@ test('仅接受当前宿主唯一的共享错误区，不借用嵌套宿主或�
         const e = env();
         e.form.querySelector = selector => selector.includes('csrf_token') ? { value: 'csrf-token' } : null;
         const host = e.node(), nested = e.node(), box = e.node(), second = e.node();
-        box.closest = selector => selector === 'form' ? null : kind === 'nested' ? nested : host;
-        second.closest = selector => selector === 'form' ? null : host;
+        box.closest = selector => selector === 'form' ? null
+            : selector === '[data-widget]' ? (kind === 'nested' ? nested : null)
+                : selector === '[data-write-host]' ? (kind === 'nested' ? nested : host) : host;
+        second.closest = selector => selector === 'form' || selector === '[data-widget]' ? null
+            : selector === '[data-write-host]' ? host : host;
         host.querySelectorAll = () => kind === 'ambiguous' ? [box, second] : [box];
         e.form.closest = () => host;
         e.error(e.start());

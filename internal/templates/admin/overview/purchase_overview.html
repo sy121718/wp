@@ -122,6 +122,10 @@
     {{yield tabPanelClose()}}
 
     {{yield tabPanelOpen(panel="po-ov-bills", active=false)}}
+    {{canCheck := isset(canAccess)}}
+    {{canRecordPayment := canCheck && canAccess("/api/inventory/purchase/update", "POST")}}
+    {{hasActions := canRecordPayment}}
+    {{emptyCols := 10 + (hasActions ? 1 : 0)}}
     <section class="card card-body">
         <h2 class="card-title">{{ t("poOvTabBills", "未结与逾期账单") }}</h2>
         <div class="table-wrap table-scroll" tabindex="0">
@@ -137,11 +141,11 @@
                     <th>{{ t("poBillDue", "到期日") }}</th>
                     <th>{{ t("poBillOverdue", "逾期天数") }}</th>
                     <th>{{ t("poBillState", "状态") }}</th>
-                    <th class="col-actions">{{ t("commonActions", "操作") }}</th>
+                    {{if hasActions}}<th class="col-actions">{{ t("commonActions", "操作") }}</th>{{end}}
                 </tr></thead>
                 <tbody>
                 {{if len(st.UnpaidBills) == 0}}
-                <tr><td colspan="11" class="cell-wrap">{{ t("poBillEmpty", "没有未结账单。") }}</td></tr>
+                <tr><td colspan="{{emptyCols}}" class="cell-wrap">{{ t("poBillEmpty", "没有未结账单。") }}</td></tr>
                 {{else}}
                 {{range _, b := st.UnpaidBills}}
                 <tr>
@@ -157,6 +161,7 @@
                     <td data-label="{{ t("poBillState", "状态") }}">
                         {{if b.Status == "overdue"}}{{badge("danger", t("poBillOdTag", "逾期"))}}{{else if b.Status == "partial"}}{{badge("warning", t("poBillPartial", "部分已付"))}}{{else}}{{badge("mute", t("poBillUnpaidTg", "未付"))}}{{end}}
                     </td>
+                    {{if hasActions}}
                     <td class="col-actions">
                         <button type="button" class="btn btn-sm btn-primary"
                                 data-drawer-open
@@ -164,6 +169,7 @@
                                 hx-target="#admin-drawer-body" hx-swap="innerHTML"
                                 data-drawer-title="{{ t("poPayDrawer", "登记付款") }}">{{ t("poPayDrawer", "登记付款") }}</button>
                     </td>
+                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}

@@ -26,6 +26,7 @@
   height: 126px;
   margin: 4px auto 0;
   width: min(100%, 300px);
+  -webkit-user-select: none;
   user-select: none;
 }
 & .sky-bp-base {
@@ -139,6 +140,7 @@
   gap: 10px;
 }
 & .sky-bp-btn {
+  -webkit-appearance: none;
   appearance: none;
   display: flex;
   align-items: center;

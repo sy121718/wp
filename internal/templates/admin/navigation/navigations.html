@@ -10,8 +10,15 @@
 
 {{selectedProject := .SelectedProject}}
 {{kind := .Kind}}
-{{canUpdate := isset(.Buttons["navigation.update"])}}
-{{canDelete := isset(.Buttons["navigation.delete"])}}
+{{canCheck := isset(canAccess)}}
+{{canUpdate := isset(.Buttons["navigation.update"]) || (canCheck && canAccess("/api/navigation/update", "POST"))}}
+{{canCreate := isset(.Buttons["navigation.create"]) || (canCheck && canAccess("/api/navigation/create", "POST")) || isset(.Buttons["navigation.update"])}}
+{{canMove := isset(.Buttons["navigation.update"]) || (canCheck && canAccess("/api/navigation/move", "POST"))}}
+{{canDelete := isset(.Buttons["navigation.delete"]) || (canCheck && canAccess("/api/navigation/delete", "POST"))}}
+{{canBulkDelete := canDelete || (canCheck && canAccess("/api/navigation/delete-bulk", "POST"))}}
+{{canBulk := canBulkDelete}}
+{{hasActions := canUpdate || canDelete}}
+{{emptyCols := 4 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{loadError := .["LoadError"]}}
 <div class="stack">
     {{if loadError}}
@@ -41,7 +48,7 @@
 
     <x-list-card>
     <x-slot:actions>
-        {{if canUpdate}}
+        {{if canCreate}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.navigation.navigationsNew", "project", selectedProject, "kind", kind) }}">＋ {{t("navAddHeading", "添加菜单项")}}</a>
         {{end}}
         <form class="page-context" method="get" action="/admin/navigations">
@@ -67,19 +74,19 @@
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            {{if canDelete}}{{if len(.Rows) > 0}}
+            {{if canBulk && len(.Rows) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
                 {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("navBulkDelAsk", "删除选中的菜单项？它们的子菜单项会一并删除，其余照常删除。"), danger=true)}}
             {{yield bulkBarClose()}}
-            {{end}}{{end}}
+            {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("navStructHead", "菜单结构")}}">
-            <table class="data-table data-table-wide">
+            <table class="data-table data-table-wide"{{if canBulk}} data-selectable{{end}}>
                 <thead>
-                <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th><th>{{t("navColItem", "菜单项")}}</th><th>{{t("navColLink", "链接")}}</th><th>{{t("navColTarget", "打开方式")}}</th><th>{{t("navColSort", "排序")}}</th><th class="col-actions">{{t("navColActions", "操作")}}</th></tr>
+                <tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th>{{end}}<th>{{t("navColItem", "菜单项")}}</th><th>{{t("navColLink", "链接")}}</th><th>{{t("navColTarget", "打开方式")}}</th><th>{{t("navColSort", "排序")}}</th>{{if hasActions}}<th class="col-actions">{{t("navColActions", "操作")}}</th>{{end}}</tr>
                 </thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
-                <tr><td colspan="6" class="cell-wrap">
+                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
                     {{emptyState(t("navEmpty", "这个位置还没有菜单项。"))}}
                 </td></tr>
                 {{else}}
@@ -87,22 +94,32 @@
                 {{targetLabel := t("navTargetSelf", "当前窗口")}}
                 {{if r.Target == "blank"}}{{targetLabel = t("navTargetBlank", "新标签页")}}{{end}}
                 <tr data-filter-text="{{r.Title}} {{r.Path}} {{targetLabel}}">
+                    {{if canBulk}}
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
                     </td>
+                    {{end}}
                     <td data-label="{{t("navColItem", "菜单项")}}"><div class="tree-cell" data-tree-depth="{{r.Depth}}">{{if canUpdate}}<a class="row-title-link" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "kind", kind) }}">{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</a>{{else}}{{if r.Depth > 0}}↳ {{end}}{{r.Title}}{{end}}</div></td>
                     <td data-label="{{t("navColLink", "链接")}}"><code>{{r.Path}}</code></td>
                     <td data-label="{{t("navColTarget", "打开方式")}}">{{targetLabel}}</td>
                     <td data-label="{{t("navColSort", "排序")}}">
+                        {{if canMove}}
                         <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" form="nav-up-{{r.ID}}" class="btn btn-sm btn-icon" {{if r.First}}disabled{{end}} title="{{t("navTitleUp", "上移")}}" aria-label="{{t("navTitleUp", "上移")}}">↑</button></span>
                         <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" form="nav-down-{{r.ID}}" class="btn btn-sm btn-icon" {{if r.Last}}disabled{{end}} title="{{t("navTitleDown", "下移")}}" aria-label="{{t("navTitleDown", "下移")}}">↓</button></span>
+                        {{else}}
+                        <span class="text-mute">—</span>
+                        {{end}}
                     </td>
+                    {{if hasActions}}
                     <td class="col-actions">
                         {{if canUpdate}}
                         <a class="btn btn-sm" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "kind", kind) }}">{{t("uiActionEdit", "编辑")}}</a>
                         {{end}}
+                        {{if canDelete}}
                         <button type="submit" form="nav-del-{{r.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden>{{t("navActionDelete", "删除")}}</button>
+                        {{end}}
                     </td>
+                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}
@@ -114,6 +131,7 @@
     </x-list-card>
 
     {{range _, r := .Rows}}
+    {{if canMove}}
     <div data-write-host>
         <p class="form-hint" data-write-status role="status" hidden></p>
         <form id="nav-up-{{r.ID}}" class="hidden-form" data-write
@@ -133,6 +151,8 @@
             <input type="hidden" name="dir" value="down">
         </form>
     </div>
+    {{end}}
+    {{if canDelete}}
     <form id="nav-del-{{r.ID}}" class="hidden-form" data-write
           hx-post="/api/navigation/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" data-write-reload
@@ -140,6 +160,7 @@
         <div data-write-result></div>
         <input type="hidden" name="id" value="{{r.ID}}">
     </form>
+    {{end}}
     {{end}}
     {{end}}
 </div>

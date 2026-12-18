@@ -54,9 +54,10 @@ func (a *assembly) installContentCore(w *moduleWiring) {
 }
 
 func (a *assembly) installPublishing(w *moduleWiring) {
-	// 实时广播中心：AI 预译进度的 worker 写点推送与后台进度条共用同一个 Hub。
+	// 实时广播中心：AI 预译进度的 worker 写点推送与在线客服/后台进度条共用同一个 Hub。
 	// 工程命名空间由 realtime.Scope.ProjectID 承担，不按模块各建一个 Hub。
 	hub := realtime.New(realtime.Config{})
+	w.hub = hub
 	settings := w.sysconfig.Service
 	registry := l10n.NewRegistry()
 	// slug 槽位的归一化与保留前缀校验依赖工程的语言清单与 URL 方案：

@@ -12,10 +12,15 @@
 {{selectedProject := .Scope.ProjectID}}
 {{ruleTypes := .RuleTypes}}
 {{fKeyword := .Query.Keyword}}
-{{canCreate := isset(.Buttons["product.tag_create"])}}
-{{canUpdate := isset(.Buttons["product.tag_update"])}}
-{{canDelete := isset(.Buttons["product.tag_delete"])}}
-{{canRecalc := isset(.Buttons["product.tag_recalc"])}}
+{{canCheck := isset(canAccess)}}
+{{canCreate := isset(.Buttons["product.tag_create"]) || (canCheck && canAccess("/api/product/tag/create", "POST"))}}
+{{canUpdate := isset(.Buttons["product.tag_update"]) || (canCheck && canAccess("/api/product/tag/update", "POST"))}}
+{{canDelete := isset(.Buttons["product.tag_delete"]) || (canCheck && canAccess("/api/product/tag/delete", "POST"))}}
+{{canBulkDelete := isset(.Buttons["product.tag_bulk_delete"]) || canDelete || (canCheck && canAccess("/api/product/tag/bulk-delete", "POST"))}}
+{{canRecalc := isset(.Buttons["product.tag_recalc"]) || (canCheck && canAccess("/api/product/tag/recalc", "POST"))}}
+{{canBulk := canBulkDelete}}
+{{hasActions := canUpdate || canDelete || canRecalc}}
+{{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{baseHref := route("admin.product.tags", "project", selectedProject)}}
 
 <div class="stack">
@@ -66,32 +71,34 @@
                     <p class="form-hint" data-bulk-none="{{t("tagBulkNoneSel", "没有勾选任何标签，列表未改动。")}}" role="status" hidden></p>
                     <p class="form-hint" data-write-status role="status" hidden></p>
 
-                    {{if canDelete}}{{if len(.Result.Items) > 0}}
+                    {{if canBulk && len(.Result.Items) > 0}}
                     {{yield bulkBarOpen(count=t("uiBulkSel", "已选 {n} 项"))}}
                         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
                                 hx-confirm="{{t("tagBulkConfirm", "删除选中的标签？商品上的这些标签会被一并解绑。")}}">{{t("uiBulkDel", "批量删除")}}</button>
                     {{yield bulkBarClose()}}
-                    {{end}}{{end}}
+                    {{end}}
 
                     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("tagListTitle", "标签列表") }}">
-                        <table class="data-table">
+                        <table class="data-table"{{if canBulk}} data-selectable{{end}}>
                             <thead>
                             <tr>
+                                {{if canBulk}}
                                 <th class="col-check">
                                     <input type="checkbox" data-check-all aria-label="{{ t("uiBulkSelectAll", "全选") }}">
                                 </th>
+                                {{end}}
                                 <th>{{ t("tagNameCol", "标签") }}</th>
                                 <th>{{ t("tagSlugCol", "URL 段") }}</th>
                                 <th>{{ t("tagKindCol", "类型") }}</th>
                                 <th>{{ t("tagRuleCol", "规则") }}</th>
                                 <th>{{ t("tagHits", "命中") }}</th>
                                 <th>{{ t("tagRecalcAt", "重算时间") }}</th>
-                                <th class="col-actions">{{ t("tagActions", "操作") }}</th>
+                                {{if hasActions}}<th class="col-actions">{{ t("tagActions", "操作") }}</th>{{end}}
                             </tr>
                             </thead>
                             <tbody>
                             {{if len(.Result.Items) == 0}}
-                            <tr><td colspan="8" class="cell-wrap">
+                            <tr><td colspan="{{emptyCols}}" class="cell-wrap">
                                 {{yield emptyStateOpen()}}
                                     {{if .Query.Keyword != ""}}
                                     <p class="empty-title">{{ t("tagNoMatches", "没有匹配的标签") }}</p>
@@ -106,9 +113,11 @@
                             {{else}}
                             {{range _, tag := .Result.Items}}
                             <tr>
+                                {{if canBulk}}
                                 <td class="col-check">
                                     <input type="checkbox" name="ids" value="{{tag.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
                                 </td>
+                                {{end}}
                                 <td data-label="{{ t("tagNameCol", "标签") }}">{{if canUpdate}}<a class="row-title-link" href="{{ queryURL("/admin/product-tags", "project", selectedProject, "edit", tag.ID) }}"><strong>{{tag.Name}}</strong></a>{{else}}<strong>{{tag.Name}}</strong>{{end}}</td>
                                 <td data-label="{{ t("tagSlugCol", "URL 段") }}">{{if tag.Slug != ""}}<code>{{tag.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
                                 <td data-label="{{ t("tagKindCol", "类型") }}">{{yield badgeOpen(tone=(tag.Kind == "rule") ? "info" : "mute")}}{{if tag.Kind == "rule"}}{{t("tagRuleKind", "自动")}}{{else if tag.Kind == "manual"}}{{t("tagManualKind", "手工")}}{{else}}{{tag.Kind}}{{end}}{{yield badgeClose()}}</td>
@@ -120,17 +129,19 @@
                                     {{else}}<span class="text-mute">{{t("tagHitCount", "{count} 个商品", map("count", 0))}}</span>{{end}}
                                 </td>
                                 <td data-label="{{ t("tagRecalcAt", "重算时间") }}">{{if tag.RecalcAt.TimeOrZero()}}{{formatTime(tag.RecalcAt)}}{{else}}{{t("tagRecalcNone", "未按规则重算过")}}{{end}}</td>
+                                {{if hasActions}}
                                 <td class="col-actions">
                                     {{if canUpdate}}
                                     <a class="btn btn-sm" href="{{ route("admin.product.tagsEdit", "project", selectedProject, "id", tag.ID) }}">{{ t("uiActEdit", "编辑") }}</a>
                                     {{end}}
-                                    {{if tag.Kind == "rule"}}
+                                    {{if (canRecalc || canUpdate) && tag.Kind == "rule"}}
                                     <button data-requires-js hidden type="submit" form="tag-recalc-{{tag.ID}}" class="btn btn-sm">{{ t("tagListRecalc", "重算") }}</button>
                                     {{end}}
                                     {{if canDelete}}
                                     <button data-requires-js hidden type="submit" form="tag-del-{{tag.ID}}" class="btn btn-sm btn-danger">{{ t("uiActDel", "删除") }}</button>
                                     {{end}}
                                 </td>
+                                {{end}}
                             </tr>
                             {{end}}
                             {{end}}
@@ -169,8 +180,9 @@
         </div>
     </div>
 
+    {{if hasActions}}
     {{range _, tag := .Result.Items}}
-    {{if tag.Kind == "rule"}}
+    {{if (canRecalc || canUpdate) && tag.Kind == "rule"}}
     <form data-write data-dirty-guard hx-post="/api/product/tag/recalc" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload id="tag-recalc-{{tag.ID}}" class="hidden-form">
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="tagId" value="{{tag.ID}}">
@@ -184,6 +196,7 @@
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="id" value="{{tag.ID}}">
     </form>
+    {{end}}
     {{end}}
     {{end}}
 </div>

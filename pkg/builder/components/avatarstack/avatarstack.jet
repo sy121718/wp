@@ -4,7 +4,7 @@
     <div class="sky-av-item sky-av-tone-{{ .ToneIdx }}" tabindex="0" role="listitem">
       <div class="sky-av-circle">
         {{ if .ImageURL }}
-        <img class="sky-av-img" src="{{ .ImageURL }}" alt="{{ .Name }}" loading="lazy" decoding="async">
+        <img class="sky-av-img" src="{{ safeURL((.ImageURL)) }}" alt="{{ .Name }}" loading="lazy" decoding="async">
         {{ else }}
         <span class="sky-av-init">{{ .Initials }}</span>
         {{ end }}

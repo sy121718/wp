@@ -172,9 +172,12 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/ui/admin-ui.bundle.min.js.gz
 /internal/templates/static/js/ui/inventory_stock_import.js
 /internal/templates/static/js/ui/inventory_transfer.js
+/internal/templates/static/js/ui/livechat_inbox.js
 /internal/templates/static/js/ui/login.js
 /internal/templates/static/js/ui/product-edit.js
 /internal/templates/static/js/ui/product_variant_write.js
+/internal/templates/static/js/ui/site-chat-widget.js
+/internal/templates/static/js/ui/site-chat-widget.js.gz
 /internal/templates/static/js/ui/site-commerce.js
 /internal/templates/static/js/ui/site-commerce.js.gz
 /internal/templates/static/js/ui/site-orders.js
@@ -443,3 +446,6 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/wp-htmx.js
 /pkg/view/ui/assets/js/ui/wp-htmx.js.gz
 # END assetbuild
+
+# IDE
+.idea/

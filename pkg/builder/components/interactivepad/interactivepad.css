@@ -10,6 +10,7 @@
   background: var(--sky-c-surface, #fff);
   border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   color: var(--sky-c-text, #111827);
+  -webkit-user-select: none;
   user-select: none;
 }
 & .sky-ip-head {

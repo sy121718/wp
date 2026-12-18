@@ -194,9 +194,15 @@ func (s *Service) UpdatePurchaseOrder(ctx context.Context, req *purchasedto.Upda
 	now := time.Now().UTC()
 	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 
-		if _, lerr := s.m.LockPurchaseOrderTx(ctx, tx, order.ID, projectID); lerr != nil {
+		locked, lerr := s.m.LockPurchaseOrderTx(ctx, tx, order.ID, projectID)
+		if lerr != nil {
 			return mapPurchaseOrderNotFound(lerr)
 		}
+		// 加锁后以最新状态复查可编辑性，并以锁内状态为推导基准（外层读取可能已过期）。
+		if prr := assertPurchaseEditable(locked.Status); prr != nil {
+			return prr
+		}
+		order.Status = locked.Status
 		current, lerr := s.m.ListPurchaseLinesTx(ctx, tx, order.ID, projectID)
 		if lerr != nil {
 			return lerr
@@ -227,7 +233,7 @@ func (s *Service) UpdatePurchaseOrder(ctx context.Context, req *purchasedto.Upda
 		}
 		order.FXRate, order.FXRateID, order.BaseTotal = fxRate, fxID, baseTotal
 		order.UpdatedAt = now
-		return s.m.UpdatePurchaseOrderTx(ctx, tx, order)
+		return s.m.UpdatePurchaseOrderEditTx(ctx, tx, order)
 	}); err != nil {
 		return nil, err
 	}

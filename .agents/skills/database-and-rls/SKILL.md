@@ -26,17 +26,18 @@ description: 改 go_wp 数据库结构、RLS 工程作用域、事务与分页�
    ```go
    ID string `gorm:"column:id;primaryKey"`
    ```
-4. 工程内读写一律包 RLS：
+5. 工程内读写一律包 RLS：
    ```go
    err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
        return tx.Model(&Row{}).Limit(limit).Offset(offset).Find(&rows).Error
    })
    ```
    事务内补作用域用 `rls.ScopeTx(tx, projectID)`。
-5. 多写同事务：`database.WithTx[R]` 或 `rls.InProjectScopeTx[R]`；传 tx 的方法以 `Tx` 结尾。
-6. 读-改-写用行锁或原子 SQL；批量要么全成要么全败，拒绝时把可定位数据放 `data.items`。
-7. 后端分页：`ParsePageParams` → `ClampPage` → `PageOffset`（或 `pagination.Slice`）。
-8. 列表返回统一容器：
+   - **生产模式强制 RLS 身份校验**：`server.mode=release` 下未开启 `require_rls_role` 会直接拒绝启动，连接身份是超级用户 / `BYPASSRLS` 同样由启动探针拒绝；运维/迁移连接须显式设置 `database.allow_rls_bypass_in_release=true`（配 `require_rls_role=false`）。
+6. 多写同事务：`database.WithTx[R]` 或 `rls.InProjectScopeTx[R]`；传 tx 的方法以 `Tx` 结尾。
+7. 读-改-写用行锁或原子 SQL；批量要么全成要么全败，拒绝时把可定位数据放 `data.items`。
+8. 后端分页：`ParsePageParams` → `ClampPage` → `PageOffset`（或 `pagination.Slice`）。
+9. 列表返回统一容器：
    ```go
    type PageResp struct {
        Rows []*RowResp
@@ -44,7 +45,7 @@ description: 改 go_wp 数据库结构、RLS 工程作用域、事务与分页�
    }
    ```
    它满足 `pkg/view.PageList`，渲染时自动注入 `Pagination`。
-9. 时间列 `create_time/update_time`、业务时刻 `*_at`、软删除 `deleted_at`，统一 `timestamptz`。
+10. 时间列 `create_time/update_time`、业务时刻 `*_at`、软删除 `deleted_at`，统一 `timestamptz`。
 
 ## 边界红线
 

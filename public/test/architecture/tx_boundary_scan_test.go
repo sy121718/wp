@@ -72,6 +72,8 @@ var txBoundaryAllow = map[string]string{
 	"internal/module/mail/service/mail_send.go#SendTemplate":         "可接受：SendTemplate 是「落一条 pending 日志 → 准备（注入追踪/退订）→ 入队」的单封流程；入队失败由 MarkLogEnqueueFailed 在**自身事务**内把该日志置 failed（不留在 pending），准备失败写 failed 同理。日志与队列消息跨 Redis，无法与本次写同事务回滚；失败分支各自把状态收敛到 failed，不存在半截可发状态",
 	"internal/module/mail/service/mail_campaign.go#SaveCampaign":     "误报：CreateCampaign 与 UpdateCampaignFields 是**新建 / 更新二选一的互斥分支**（req.ID > 0 走更新、否则走新建），同一次调用只执行一支，不存在半截状态 —— 与 build_worker.go#execute 同形",
 	"internal/module/mail/service/mail_campaign.go#StartCampaign":    "可接受：两处 UpdateCampaignFields 是「置为发送中」与「降级也失败时退回草稿」的**补偿**，成功路径只写一次；补偿原先被 `_ =` 吞掉，本轮已改为结构化日志留痕（带 campaign_id）。队列是跨系统（Redis/asynq），按 AGENTS.md 的跨库条款处理：补偿幂等（写固定状态值）+ 留痕 + 可在后台重新保存收敛",
+	"internal/module/livechat/service/settings_service.go#SaveSettings": "可接受：先 Upsert 本模块设置行，再经 sysconfig 契约端口同步 enabled 到模块设置；两处都写绝对值（幂等），跨模块端口目前不暴露 Tx 形态。第二步失败会向调用方返回错误，重新提交即收敛，不存在被误读的半截状态（模块开关仅影响入口显示）",
+	"internal/module/livechat/service/livechat_service.go#publishConvEvent": "误报：两处 Publish 是向 realtime.Hub 推送实时事件（SSE/跨进程通知），不写数据库、没有可回滚状态；门禁按方法名把它当写调用",
 	"internal/module/admin/service/admin.go#AdminLogin":              "可接受：同一行上的两个**互相独立**的属性 —— 失败计数清零（ResetLoginFailure，原子 UPDATE）与最近登录时间 / IP 戳（Updates）。各自单独成立、没有跨行不变量，中间失败不会被误读（下次登录自然收敛）；失败分支在写之前就 return，两条路径不会同时发生。可以合并成一条 UPDATE，但收益只是少一次往返，不值得为此改动登录代码",
 
 

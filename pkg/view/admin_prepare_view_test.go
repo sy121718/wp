@@ -192,10 +192,14 @@ func TestCanAccessAndPrepareFragmentClosure(t *testing.T) {
 	}
 
 	// 2. 装配端口后：剥离查询串与锚点，拦截外链/伪协议/控制字符，按请求上下文绑定闭包。
-	var gotPaths []string
+	type portCall struct {
+		path   string
+		method string
+	}
+	var calls []portCall
 	SetAdminPort(AdminPort{
-		CanAccess: func(c *web.Ctx, path string) bool {
-			gotPaths = append(gotPaths, path)
+		CanAccess: func(c *web.Ctx, path, method string) bool {
+			calls = append(calls, portCall{path: path, method: method})
 			return c.GetBool("allow_orders") && path == "/admin/orders/widgets/recent"
 		},
 	})
@@ -220,32 +224,85 @@ func TestCanAccessAndPrepareFragmentClosure(t *testing.T) {
 			t.Fatalf("非法路径 %q 必须被拒绝", bad)
 		}
 	}
-	if len(gotPaths) != 0 {
-		t.Fatalf("非法路径不应进入端口回调，实际记录 %#v", gotPaths)
+	if len(calls) != 0 {
+		t.Fatalf("非法路径不应进入端口回调，实际记录 %#v", calls)
+	}
+
+	// 默认方法为 GET；空白方法同样按默认 GET；合法方法统一大写并透传。
+	const allowedPath = "/admin/orders/widgets/recent"
+	validMethods := []struct {
+		name   string
+		method []string
+		want   string
+	}{
+		{"省略方法默认 GET", nil, http.MethodGet},
+		{"空白方法默认 GET", []string{"   "}, http.MethodGet},
+		{"小写带空白 POST 规范化", []string{" post "}, http.MethodPost},
+		{"混合大小写 PUT 规范化", []string{"PuT"}, http.MethodPut},
+		{"小写 PATCH 规范化", []string{"patch"}, http.MethodPatch},
+		{"DELETE 透传", []string{http.MethodDelete}, http.MethodDelete},
+	}
+	for _, tc := range validMethods {
+		calls = nil
+		if !CanAccess(cAllowed, allowedPath, tc.method...) {
+			t.Fatalf("%s：应放行授权路径", tc.name)
+		}
+		if len(calls) != 1 || calls[0].path != allowedPath || calls[0].method != tc.want {
+			t.Fatalf("%s：期望端口恰好收到 (%s, %s)，实际 %#v", tc.name, allowedPath, tc.want, calls)
+		}
+	}
+
+	// 非法方法在进入端口前拒绝，且不记录调用。
+	calls = nil
+	for _, badMethod := range []string{"HEAD", "OPTIONS", "TRACE", "CONNECT", "FOO", "GET POST"} {
+		if CanAccess(cAllowed, allowedPath, badMethod) {
+			t.Fatalf("非法方法 %q 必须被拒绝", badMethod)
+		}
+	}
+	if len(calls) != 0 {
+		t.Fatalf("非法方法不应进入端口回调，实际记录 %#v", calls)
 	}
 
 	fragAllowed := PrepareFragment(cAllowed, nil)
-	fnAllowed, ok := fragAllowed["canAccess"].(func(string) bool)
+	fnAllowed, ok := fragAllowed["canAccess"].(func(string, ...string) bool)
 	if !ok {
 		t.Fatalf("PrepareFragment 应注入 canAccess 闭包，实际 %T", fragAllowed["canAccess"])
 	}
+	calls = nil
 	if !fnAllowed("/admin/orders/widgets/recent?range=7d#top") {
 		t.Fatal("带查询串的授权路径应剥离查询串后放行")
 	}
-	if len(gotPaths) != 1 || gotPaths[0] != "/admin/orders/widgets/recent" {
-		t.Fatalf("期望剥离查询串后传给端口的路径为 /admin/orders/widgets/recent，实际 %#v", gotPaths)
+	if len(calls) != 1 || calls[0].path != allowedPath || calls[0].method != http.MethodGet {
+		t.Fatalf("期望剥离查询串后传给端口为 (%s, GET)，实际 %#v", allowedPath, calls)
+	}
+	calls = nil
+	if !fnAllowed("/admin/orders/widgets/recent?range=7d", "post") {
+		t.Fatal("二参闭包应按 POST 放行授权路径")
+	}
+	if len(calls) != 1 || calls[0].path != allowedPath || calls[0].method != http.MethodPost {
+		t.Fatalf("闭包应透传 POST，实际 %#v", calls)
+	}
+	calls = nil
+	if fnAllowed(allowedPath, "HEAD") {
+		t.Fatal("闭包应拒绝非法方法 HEAD")
+	}
+	if len(calls) != 0 {
+		t.Fatalf("闭包的非法方法不应进入端口回调，实际 %#v", calls)
 	}
 	if fnAllowed("/admin/products/widgets/dimensions") {
 		t.Fatal("未授权路径应返回 false")
 	}
 
 	fragDenied := PrepareFragment(cDenied, nil)
-	fnDenied := fragDenied["canAccess"].(func(string) bool)
-	if fnDenied("/admin/orders/widgets/recent") {
+	fnDenied, ok := fragDenied["canAccess"].(func(string, ...string) bool)
+	if !ok {
+		t.Fatalf("PrepareFragment 应注入 canAccess 闭包，实际 %T", fragDenied["canAccess"])
+	}
+	if fnDenied(allowedPath) {
 		t.Fatal("无权请求的独立闭包应返回 false")
 	}
 	// 确认两个请求的闭包互不串线。
-	if !fnAllowed("/admin/orders/widgets/recent") {
+	if !fnAllowed(allowedPath) {
 		t.Fatal("已授权请求闭包不应受后续无权请求影响")
 	}
 }

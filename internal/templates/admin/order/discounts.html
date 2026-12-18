@@ -9,6 +9,11 @@
 {{selectedProject := .SelectedProject}}
 {{condLabels := .CondLabels}}
 {{actLabels := .ActLabels}}
+{{canCheck := isset(canAccess)}}
+{{canSave := canCheck && canAccess("/admin/discounts/save", "POST")}}
+{{canDelete := canCheck && canAccess("/admin/discounts/delete", "POST")}}
+{{hasActions := canSave || canDelete}}
+{{emptyCols := 7 + (hasActions ? 1 : 0)}}
 <div class="stack">
     <header class="page-head">
         <p class="page-sub">{{ t("discScopeTip", "按优先级升序评估（数字越小越优先）；与优惠码、会员折扣各自独立扣减。") }}</p>
@@ -35,13 +40,13 @@
 
     <x-list-card>
     <x-slot:actions>
-        {{if selectedProject}}
+        {{if selectedProject}}{{if canSave}}
         <button type="button" class="btn btn-sm btn-primary"
                 data-drawer-open data-drawer-size="wide"
                 hx-get="{{ safeURL(sprintf("/admin/discounts/drawer?project=%s", selectedProject)) }}"
                 hx-target="#admin-drawer-body" hx-swap="innerHTML"
                 data-drawer-title="{{ t("discNew", "新建规则") }}">＋ {{ t("discNew", "新建规则") }}</button>
-        {{end}}
+        {{end}}{{end}}
     </x-slot:actions>
 
     <div class="table-wrap table-scroll" tabindex="0">
@@ -55,7 +60,7 @@
                     <th>{{ t("discCond", "条件") }}</th>
                     <th>{{ t("discAct", "动作") }}</th>
                     <th>{{ t("discStatus", "状态") }}</th>
-                    <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
+                    {{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}
                 </tr>
             </thead>
             <tbody>
@@ -80,13 +85,17 @@
                         {{range i, a := r.Actions}}{{if i > 0}}<br>{{end}}{{opt := actLabels[a.Kind]}}{{if opt.LabelKey}}{{ t(opt.LabelKey, opt.LabelFallback) }}{{else}}{{a.Kind}}{{end}}{{if a.Kind == "fixed" || a.Kind == "set_price"}}：{{money(a.Value, "¥")}}{{else if a.Kind == "percent" || a.Kind == "cheapest"}}：{{a.Value}}%{{else if a.Kind == "bogo"}}：{{a.BuyQty}}→{{a.GetQty}}（{{a.GetPct}}%）{{end}}{{end}}
                     </td>
                     <td data-label="{{ t("discStatus", "状态") }}">{{if r.Status == 1}}{{badge("success", t("discOn", "启用"))}}{{else}}{{badge("mute", t("discOff", "停用"))}}{{end}}</td>
+                    {{if hasActions}}
                     <td data-label="{{ t("uiColActions", "操作") }}" class="col-actions">
                         <div class="action-row">
+                            {{if canSave}}
                             <button type="button" class="btn btn-sm btn-ghost"
                                     data-drawer-open data-drawer-size="wide"
                                     hx-get="{{ safeURL(sprintf("/admin/discounts/drawer?project=%s&id=%s", selectedProject, r.ID)) }}"
                                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
                                     data-drawer-title="{{ t("discEditTitle", "编辑规则") }}">{{ t("discEdit", "编辑") }}</button>
+                            {{end}}
+                            {{if canDelete}}
                             <form data-write data-dirty-guard method="post" action="/admin/discounts/delete"
                                   hx-post="/admin/discounts/delete" hx-target="find [data-write-result]"
                                   hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
@@ -99,12 +108,14 @@
                                 <div data-write-result role="status"></div>
                                 <p class="form-hint" data-write-status role="status" hidden></p>
                             </form>
+                            {{end}}
                         </div>
                     </td>
+                    {{end}}
                 </tr>
                 {{end}}
                 {{else}}
-                <tr><td colspan="8">{{emptyState(t("discEmpty", "还没有折扣规则"))}}</td></tr>
+                <tr><td colspan="{{emptyCols}}">{{emptyState(t("discEmpty", "还没有折扣规则"))}}</td></tr>
                 {{end}}
             </tbody>
         </table>

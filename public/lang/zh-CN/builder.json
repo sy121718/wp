@@ -147,6 +147,22 @@
       "remark": "pkg/builder/components/announcementbar/announcementbar.jet"
     },
     {
+      "key": "aoNext",
+      "value": "下一张",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/acrylicorbit/acrylicorbit.jet"
+    },
+    {
+      "key": "aoPrev",
+      "value": "上一张",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/acrylicorbit/acrylicorbit.jet"
+    },
+    {
       "key": "ataria",
       "value": "文章标签与分享",
       "scope": "site_ui",
@@ -203,12 +219,28 @@
       "remark": "internal/builder/extensions/articletags/article_tags.jet"
     },
     {
+      "key": "avMore",
+      "value": "更多成员",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/avatarstack/avatarstack.jet"
+    },
+    {
       "key": "beforeimage",
       "value": "处理前",
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
       "remark": "pkg/builder/components/compareimage/compareimage.jet"
+    },
+    {
+      "key": "bpVoteOpt",
+      "value": "天平投票选项",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/balancepoll/balancepoll.jet"
     },
     {
       "key": "buynowbtn",
@@ -675,6 +707,30 @@
       "remark": "pkg/builder/components/form/jet.go"
     },
     {
+      "key": "gpDots",
+      "value": "选择页卡",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/genevapager/genevapager.jet"
+    },
+    {
+      "key": "gpNext",
+      "value": "下一页",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/genevapager/genevapager.jet"
+    },
+    {
+      "key": "gpPrev",
+      "value": "上一页",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/genevapager/genevapager.jet"
+    },
+    {
       "key": "grpbilling",
       "value": "账单地址",
       "scope": "admin_ui",
@@ -697,6 +753,70 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+    },
+    {
+      "key": "ipClockAria",
+      "value": "机械扫秒时钟",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+    },
+    {
+      "key": "ipMagnetArea",
+      "value": "磁吸点阵互动区",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+    },
+    {
+      "key": "ipRippleAria",
+      "value": "点击触发物理涟漪",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+    },
+    {
+      "key": "ipRippleCore",
+      "value": "点击激发波纹",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+    },
+    {
+      "key": "ipSnapCell",
+      "value": "网格点",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+    },
+    {
+      "key": "ipSnapGridAria",
+      "value": "磁吸九宫格定位器",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+    },
+    {
+      "key": "ipStringAria",
+      "value": "拨动或拖拽琴弦",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+    },
+    {
+      "key": "ipVinylAria",
+      "value": "黑胶搓盘，点击启停，拖拽搓碟",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
     },
     {
       "key": "keepscrolling",
@@ -801,6 +921,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "pkg/builder/mobile_toolbar.go"
+    },
+    {
+      "key": "mdSwitch",
+      "value": "切换读数",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/matrixdigits/matrixdigits.jet"
     },
     {
       "key": "navclose",
@@ -1585,6 +1713,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "pkg/builder/components/rangeslider/rangeslider.jet"
+    },
+    {
+      "key": "reactGroup",
+      "value": "表情回应",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/reaction/reaction.jet"
     },
     {
       "key": "siteFormSubmit",

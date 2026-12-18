@@ -8,7 +8,7 @@
    （两处 key 集逐一相等 + 这里用到的每个 key 都在迁移里中英成对）。
    RefCount 为 -1 表示引用数读不到，必须与 0 引用区分：把「读不到」显示成「没人用」
    会让人以为这个块可以放心删。 *}
-{{block blockRow(b, tr)}}
+{{block blockRow(b, tr, canBulk=false, canUpdate=false, canDelete=false, hasActions=false, canViewMeta=false)}}
 {{kind := t("blkKindBlock", "区块")}}
 {{if b.Kind == "header"}}{{kind = t("blkKindHeader", "页眉")}}
 {{else if b.Kind == "footer"}}{{kind = t("blkKindFooter", "页脚")}}
@@ -34,17 +34,23 @@
     {{else}}{{ref = fill(t("blkRefCountPgs", "{count} 个页面引用"), "count", b.RefCount)}}{{end}}
 {{end}}
 <tr data-filter-text="{{b.Name}} {{kind}} {{reuse}} {{ref}}">
-    <td class="col-check"><input type="checkbox" name="ids" value="{{b.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>
-    <td>{{b.Name}}</td>
+    {{if canBulk}}<td class="col-check"><input type="checkbox" name="ids" value="{{b.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>{{end}}
+    <td>{{if canViewMeta}}<a class="row-title-link" href="{{route("admin.block.blocksEdit", "project", b.ProjectID, "id", b.ID)}}">{{b.Name}}</a>{{else}}{{b.Name}}{{end}}</td>
     <td>{{badge("mute", kind)}}</td>
     <td>{{reuse}}</td>
     <td class="text-mute text-sm">{{dateTime(b.UpdatedAt)}}</td>
     <td class="text-mute text-sm">{{ref}}</td>
+    {{if hasActions}}
     <td class="col-actions">
+        {{if canUpdate}}
         <a class="btn btn-sm" href="{{route("admin.block.blocksEdit", "project", b.ProjectID, "id", b.ID)}}">{{t("blkActMeta", "属性")}}</a>
         <a class="btn btn-sm btn-ghost" href="{{safeURL(sprintf("/workbench?block=%s", b.ID))}}">{{t("blkActVisual", "可视化编辑")}}</a>
+        {{end}}
+        {{if canDelete}}
         {* 删除表单在表格外（HTML 不允许 form 嵌套），按钮用 form 属性挂过去。 *}
         <button type="submit" form="block-del-{{b.ID}}" class="btn btn-sm btn-danger">{{t("blkActionDelete", "删除")}}</button>
+        {{end}}
     </td>
+    {{end}}
 </tr>
 {{end}}

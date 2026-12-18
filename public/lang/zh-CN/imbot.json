@@ -1,0 +1,918 @@
+{
+  "module": "imbot",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "ErrImBadParam",
+      "value": "参数错误",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImBindBad",
+      "value": "绑定码无效或已过期",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImBindDeny",
+      "value": "无权解绑他人账号",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImBotOff",
+      "value": "机器人未启用",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImCipherNA",
+      "value": "加密密钥未配置，无法加解密机器人凭证",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImCronBad",
+      "value": "Cron 表达式格式错误",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImDupName",
+      "value": "机器人名称已存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImNotFound",
+      "value": "记录不存在",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImProjReq",
+      "value": "请选择站点工程",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImSendFail",
+      "value": "消息发送失败",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImBindDel",
+      "value": "已解除 IM 绑定",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImBindOk",
+      "value": "已完成 IM 绑定",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImBotDel",
+      "value": "机器人已删除",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImBotSaved",
+      "value": "机器人已保存",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImRptDel",
+      "value": "汇报任务已删除",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImRptSaved",
+      "value": "汇报任务已保存",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImRptSent",
+      "value": "汇报已发送",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImStatusOk",
+      "value": "状态已更新",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImTestSent",
+      "value": "测试消息已发送",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imActCaps",
+      "value": "能力体检",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imActDel",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imActDisable",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imActEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imActEnable",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imActRunNow",
+      "value": "立即发送",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imActSyncBind",
+      "value": "通讯录绑定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imActTest",
+      "value": "测试发送",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imAiSummary",
+      "value": "AI 经营简评",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindAdd",
+      "value": "绑定我的 IM",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindAdmSel",
+      "value": "选择后台管理员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindCmd",
+      "value": "发送指令",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindCode",
+      "value": "一次性绑定码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindColAdm",
+      "value": "后台管理员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindColBot",
+      "value": "绑定机器人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindColExt",
+      "value": "IM 账号 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindColTim",
+      "value": "绑定时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindEmpty",
+      "value": "还没有任何管理员绑定 IM 账号。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindExp",
+      "value": "5 分钟内有效，请在已启用机器人私聊发送以下指令完成绑定：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindPickTit",
+      "value": "从通讯录直接绑定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindTit",
+      "value": "管理员 IM 绑定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindUnbind",
+      "value": "解绑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindUsrSel",
+      "value": "选择平台员工",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotAppId",
+      "value": "App ID / Client ID / Bot ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotBaseUrl",
+      "value": "接口域名（可选）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotColConn",
+      "value": "长连接状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotColName",
+      "value": "机器人名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotColPlat",
+      "value": "平台",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotColStat",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotColUpd",
+      "value": "更新时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotEdit",
+      "value": "编辑机器人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotEmpty",
+      "value": "还没有配置任何 IM 机器人。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotListTit",
+      "value": "机器人列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotNew",
+      "value": "新建机器人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotSecHint",
+      "value": "编辑时留空表示保留原密钥",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotSecret",
+      "value": "密钥 / Secret",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotTestTit",
+      "value": "测试发送消息",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotTitle",
+      "value": "IM 机器人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imCapsContacts",
+      "value": "通讯录可见成员数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imCapsMiss",
+      "value": "缺失权限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imCapsOk",
+      "value": "已就绪",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imCapsScope",
+      "value": "已开通权限数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imCapsTit",
+      "value": "机器人能力体检",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imCapsTodo",
+      "value": "待补全",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imConnBad",
+      "value": "连接异常",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imConnIng",
+      "value": "连接中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imConnOff",
+      "value": "未连接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imConnOk",
+      "value": "已连接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imDirAct",
+      "value": "已激活",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imDirEmpty",
+      "value": "暂无可见成员，请先在平台放开通讯录数据范围",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imDirUnact",
+      "value": "未激活",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogColBot",
+      "value": "机器人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogColErr",
+      "value": "失败原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogColStat",
+      "value": "投递结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogColTime",
+      "value": "发送时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogColTit",
+      "value": "标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogColType",
+      "value": "业务类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogEmpty",
+      "value": "暂无投递记录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogFail",
+      "value": "失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogListTit",
+      "value": "最近投递日志",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogOk",
+      "value": "成功",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imMetInv",
+      "value": "库存风险",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imMetOrd",
+      "value": "订单销售",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imMetTraf",
+      "value": "流量访问",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imPlatDt",
+      "value": "钉钉",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imPlatFs",
+      "value": "飞书",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imPlatLk",
+      "value": "Lark（海外版）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imPlatWc",
+      "value": "企业微信智能机器人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptBot",
+      "value": "发送机器人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptCron",
+      "value": "Cron 表达式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptCronH",
+      "value": "5 段标准 Cron，例如 0 9 * * *（每天 9 点）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptEdit",
+      "value": "编辑汇报任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptEmpty",
+      "value": "还没有配置任何数据汇报任务。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptLastRun",
+      "value": "最近执行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptListTit",
+      "value": "定时汇报任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptMetrics",
+      "value": "汇报指标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptName",
+      "value": "任务名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptNew",
+      "value": "新建汇报任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptProject",
+      "value": "所属站点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptTarget",
+      "value": "接收目标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptTitle",
+      "value": "数据汇报",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imStatOff",
+      "value": "已停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imStatOn",
+      "value": "已启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTestBody",
+      "value": "消息内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTestDefMsg",
+      "value": "这是一条来自 go_wp 的测试消息。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTgtChat",
+      "value": "群聊（Chat ID）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTgtId",
+      "value": "目标 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTgtType",
+      "value": "目标类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTgtUser",
+      "value": "私聊（User ID）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTypeAlert",
+      "value": "实时告警",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTypeReport",
+      "value": "定时日报",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTypeTest",
+      "value": "测试发送",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "navImBots",
+      "value": "IM 机器人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "navImReports",
+      "value": "数据汇报",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    }
+  ]
+}

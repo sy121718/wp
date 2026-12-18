@@ -100,6 +100,23 @@ func TestCustomerDetailTemplatePendingHasNoStatusAction(t *testing.T) {
 	}
 }
 
+func TestCustomerDetailTemplateHidesActionsForReadonlyUser(t *testing.T) {
+	data := customerDetailPageData(customerListPath, customerSample(), detailProjects(), "p1", detailSummary(),
+		false, false, facing.Msg{})
+	layout := customerTestLayoutData(data)
+	layout["canAccess"] = func(string, ...string) bool { return false }
+	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", layout)
+
+	for _, forbidden := range []string{"/api/customer/status", "/api/customer/unlock", `class="card card-body"><h2>操作`} {
+		if strings.Contains(body, forbidden) {
+			t.Errorf("只读用户不应看到客户写操作表单或卡片（%q）", forbidden)
+		}
+	}
+	if !strings.Contains(body, "alice@example.com") {
+		t.Errorf("只读用户应仍可查看客户基础资料与订单摘要")
+	}
+}
+
 func TestCustomerDetailPageHandlerRendersOrderSummary(t *testing.T) {
 	h := NewCustomerHandle(
 		&fakeCustomerAdmin{detail: customerSample()}, CustomerPageWiring{Orders: fakeOrderSummaryReader{res: detailSummary()}, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{}})

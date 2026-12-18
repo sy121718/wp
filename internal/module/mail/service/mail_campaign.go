@@ -694,7 +694,9 @@ func (s *Service) handleMailSend(ctx context.Context, raw []byte) error {
 			}
 			if errors.Is(rerr, errRiskBlocked) {
 				if campaignID > 0 {
-					_ = svc.m.IncrCampaignCountsTx(ctx, nil, campaignID, 0, 1)
+					if cerr := svc.m.IncrCampaignCountsTx(ctx, nil, campaignID, 0, 1); cerr != nil {
+						logger.Scene("mail").With("campaign_id", campaignID).Error(cerr, "风控拦截的活动失败计数写入失败")
+					}
 				}
 				return nil
 			}

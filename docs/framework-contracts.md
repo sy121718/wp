@@ -1,6 +1,6 @@
 # 框架现行契约摘要
 
-> 完整架构判据以根目录 [`AGENTS.md`](../AGENTS.md) 为唯一规则源；本文提炼自已归档的 [`docs/archive/TASK-framework-foundation.md`](archive/TASK-framework-foundation.md) 中当前仍生效的框架契约，方便二开速查。
+> 完整架构判据以根目录 [`AGENTS.md`](../AGENTS.md) 为唯一规则源；本文汇总当前仍生效的核心框架契约，方便二开速查。
 
 ## 1. 包与资产归属
 

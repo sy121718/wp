@@ -4,6 +4,10 @@
 {{block topbarTitle()}}{{t("skTitle", "Skills")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
+{{canCheck := isset(canAccess)}}
+{{canToggle := canCheck && canAccess("/admin/ai/skills/toggle", "POST")}}
+{{canRun := canCheck && canAccess("/admin/ai/skills/run", "POST")}}
+{{skillCols := 4 + (canToggle ? 1 : 0)}}
 {{sel := .Selected}}
 <div class="stack">
     {{if len(.Projects) > 1}}
@@ -31,7 +35,7 @@
                     <th>{{t("skColDesc", "说明")}}</th>
                     <th>{{t("skColVersion", "版本")}}</th>
                     <th>{{t("skColStatus", "启用")}}</th>
-                    <th class="col-actions">{{t("uiColActions", "操作")}}</th>
+                    {{if canToggle}}<th class="col-actions">{{t("uiColActions", "操作")}}</th>{{end}}
                 </tr></thead>
                 <tbody>
                     {{range _, s := .Skills}}
@@ -40,6 +44,7 @@
                         <td data-label="{{t("skColDesc", "说明")}}">{{s.Description}}</td>
                         <td data-label="{{t("skColVersion", "版本")}}">{{s.Version}}</td>
                         <td data-label="{{t("skColStatus", "启用")}}">{{if s.Enabled}}{{badge("success", t("skEnabled", "已启用"))}}{{else}}{{badge("mute", t("skDisabled", "未启用"))}}{{end}}</td>
+                        {{if canToggle}}
                         <td class="col-actions">
                             <form data-write hx-post="/admin/ai/skills/toggle" hx-target="find [data-write-result]"
                                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
@@ -51,15 +56,17 @@
                                 <button type="submit" class="btn btn-ghost">{{if s.Enabled}}{{t("skDisable", "停用")}}{{else}}{{t("skEnable", "启用")}}{{end}}</button>
                             </form>
                         </td>
+                        {{end}}
                     </tr>
                     {{else}}
-                    <tr><td colspan="5">{{include "../partials/empty_state.html" map("title", t("skNoSkills", "还没有技能"))}}</td></tr>
+                    <tr><td colspan="{{skillCols}}">{{include "../partials/empty_state.html" map("title", t("skNoSkills", "还没有技能"))}}</td></tr>
                     {{end}}
                 </tbody>
             </table>
         </div>
     </x-list-card>
 
+    {{if canRun}}
     <details class="card section-fold">
         <summary class="card-header"><span class="card-title">{{t("skRun", "运行技能")}}</span></summary>
         <div class="card-body">
@@ -91,6 +98,7 @@
             </form>
         </div>
     </details>
+    {{end}}
 
     <x-list-card :title='t("skRecent", "最近运行")'>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("skRecent", "最近运行")}}">

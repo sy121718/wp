@@ -1,0 +1,110 @@
+{* admin/livechat/components/conversation_detail.html — 在线客服会话详情与回复面板片段。 *}
+{{import "../../partials/csrf_field.html"}}
+{{if .Conversation}}
+{{conv := .Conversation}}
+<section class="card card-body stack" data-livechat-conv-id="{{conv.ID}}">
+    <header class="card-header">
+        <div>
+            <h3 class="card-title">#{{conv.ShortCode}} · {{conv.VisitorName}}</h3>
+            <div class="form-hint">
+                {{if conv.SourceURL != ""}}{{ t("lcSourceUrl", "来源页面") }}：{{conv.SourceURL}} · {{end}}
+                {{ t("lcAssignTo", "负责客服") }}：
+                {{if conv.AssignedAdminName != ""}}{{conv.AssignedAdminName}}{{else}}{{ t("lcUnassigned", "未分配") }}{{end}}
+            </div>
+        </div>
+        <div class="action-row">
+            {{if conv.Status == "human_handoff"}}{{badge("success", t("lcHuman", "人工接待中"))}}
+            {{else if conv.Status == "pending_agent"}}{{badge("warn", t("lcPending", "待客服接单"))}}
+            {{else if conv.Status == "closed"}}{{badge("mute", t("lcCloseBtn", "结束会话"))}}
+            {{else}}{{badge("info", t("lcBotAuto", "AI 托管中"))}}{{end}}
+
+            {{if .CanTakeover}}
+            <form data-write method="post" action="/api/livechat/takeover" class="form-inline"
+                  hx-post="/api/livechat/takeover" hx-target="#livechat-detail" hx-swap="innerHTML"
+                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+                {{yield csrfField()}}
+                <input type="hidden" name="projectId" value="{{.ProjectID}}">
+                <input type="hidden" name="conversationId" value="{{conv.ID}}">
+                <button type="submit" class="btn btn-sm btn-primary">{{ t("lcTakeover", "人工接管") }}</button>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+            </form>
+            {{end}}
+
+            {{if .CanRelease}}
+            <form data-write method="post" action="/api/livechat/release" class="form-inline"
+                  hx-post="/api/livechat/release" hx-target="#livechat-detail" hx-swap="innerHTML"
+                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+                {{yield csrfField()}}
+                <input type="hidden" name="projectId" value="{{.ProjectID}}">
+                <input type="hidden" name="conversationId" value="{{conv.ID}}">
+                <button type="submit" class="btn btn-sm">{{ t("lcAgentAi", "交回 AI") }}</button>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+            </form>
+            {{end}}
+
+            {{if .CanClose}}
+            <form data-write method="post" action="/api/livechat/close" class="form-inline"
+                  hx-post="/api/livechat/close" hx-target="#livechat-detail" hx-swap="innerHTML"
+                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+                {{yield csrfField()}}
+                <input type="hidden" name="projectId" value="{{.ProjectID}}">
+                <input type="hidden" name="conversationId" value="{{conv.ID}}">
+                <button type="submit" class="btn btn-sm btn-danger">{{ t("lcCloseBtn", "结束会话") }}</button>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+            </form>
+            {{end}}
+
+            {{if .CanDissolveRoom}}
+            <form data-write method="post" action="/api/livechat/dissolve-room" class="form-inline"
+                  hx-post="/api/livechat/dissolve-room" hx-target="#livechat-detail" hx-swap="innerHTML"
+                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+                {{yield csrfField()}}
+                <input type="hidden" name="projectId" value="{{.ProjectID}}">
+                <input type="hidden" name="conversationId" value="{{conv.ID}}">
+                <button type="submit" class="btn btn-sm">{{ t("lcDissolveBtn", "解散专属群") }}</button>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+            </form>
+            {{end}}
+        </div>
+    </header>
+
+    <div class="stack livechat-messages">
+        {{range _, m := .Messages}}
+        {{if m.SenderType == "system"}}
+        <div class="form-hint livechat-sysmsg">{{m.Content}} · {{dateTime(m.CreateTime)}}</div>
+        {{else}}
+        <div class="card card-body livechat-msg">
+            <div class="form-hint livechat-msg-meta">
+                <strong>
+                    {{if m.SenderName != ""}}{{m.SenderName}}
+                    {{else if m.SenderType == "visitor"}}{{ t("lcSenderVis", "访客") }}
+                    {{else if m.SenderType == "ai"}}{{ t("lcSenderAi", "智能客服") }}
+                    {{else}}{{ t("lcSenderMe", "人工客服") }}{{end}}
+                </strong>
+                · {{dateTime(m.CreateTime)}}
+            </div>
+            <div class="livechat-msg-content">{{m.Content}}</div>
+        </div>
+        {{end}}
+        {{end}}
+    </div>
+
+    {{if .CanReply}}
+    <form data-write method="post" action="/api/livechat/reply" class="form-stack"
+          hx-post="/api/livechat/reply" hx-target="#livechat-detail" hx-swap="innerHTML"
+          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+        {{yield csrfField()}}
+        <input type="hidden" name="projectId" value="{{.ProjectID}}">
+        <input type="hidden" name="conversationId" value="{{conv.ID}}">
+        <textarea class="form-textarea" name="content" rows="2" required maxlength="4000"
+                  placeholder="{{ t("lcMsgPh", "输入回复内容并发送给访客...") }}"></textarea>
+        <div class="action-row">
+            <button type="submit" class="btn btn-sm btn-primary">{{ t("lcSendBtn", "发送回复") }}</button>
+        </div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+    </form>
+    {{end}}
+</section>
+{{else}}
+<section class="card card-body"><p class="form-hint">{{ t("lcPickConv", "请从左侧选择一个客户会话查看对话详情并回复") }}</p></section>
+{{end}}

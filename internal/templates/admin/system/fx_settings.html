@@ -5,6 +5,12 @@
 {{block topbarTitle()}}{{ t("fxTitle", "币种与汇率") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
+{{canCheck := isset(canAccess)}}
+{{canSaveSettings := canCheck && canAccess("/api/fx/settings/save", "POST")}}
+{{canAddRate := canCheck && canAccess("/api/fx/rate/add", "POST")}}
+{{canResolvePending := canCheck && canAccess("/api/fx/pending/resolve", "POST")}}
+{{hasLogActions := canResolvePending}}
+{{logCols := 5 + (hasLogActions ? 1 : 0)}}
 {{selectedProject := .SelectedProject}}
 {{base := .BaseCurrency}}
 {{quote := .QuoteCurrency}}
@@ -85,9 +91,11 @@
                     <p class="hint">{{ t("fxBlockHint", "开启后，汇率过期时下单/结算直接拒绝，而不是按过期汇率计算。") }}</p>
                 </div>
             </div>
+            {{if canSaveSettings}}
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
             </div>
+            {{end}}
         </form>
     </section>
 
@@ -97,10 +105,12 @@
     <section class="card card-body">
         <div class="list-card-head">
             <h2 class="card-title">{{ t("fxHistory", "汇率历史") }} · {{base}} → {{quote}}</h2>
+            {{if canAddRate}}
             <button type="button" class="btn btn-sm btn-primary"
                     data-drawer-open hx-get="/admin/system/fx/rate-form?project={{selectedProject}}&amp;base={{base}}&amp;quote={{quote}}"
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     data-drawer-title="{{ t("fxAddRate", "手工新增汇率") }}">＋ {{ t("fxAddRate", "手工新增汇率") }}</button>
+            {{end}}
         </div>
         <p class="page-sub">{{ t("fxHistoryHint", "只读：汇率不可编辑或删除，新值只能追加。") }}</p>
         <div class="table-wrap table-scroll" tabindex="0">
@@ -143,12 +153,12 @@
                     <th>{{ t("fxColRate", "汇率") }}</th>
                     <th>{{ t("fxColDev", "偏离") }}</th>
                     <th>{{ t("fxColStatus", "状态") }}</th>
-                    <th class="col-actions">{{ t("commonActions", "操作") }}</th>
+                    {{if hasLogActions}}<th class="col-actions">{{ t("commonActions", "操作") }}</th>{{end}}
                 </tr>
                 </thead>
                 <tbody>
                 {{if len(.SyncLogs) == 0}}
-                <tr><td colspan="6" class="cell-wrap">{{ t("fxNoLogs", "还没有同步记录") }}</td></tr>
+                <tr><td colspan="{{logCols}}" class="cell-wrap">{{ t("fxNoLogs", "还没有同步记录") }}</td></tr>
                 {{else}}
                 {{range _, l := .SyncLogs}}
                 <tr>
@@ -163,18 +173,21 @@
                         {{else if l.Status == "approved"}}{{badge("info", t("fxStApproved", "已确认"))}}
                         {{else}}{{badge("mute", t("fxStIgnored", "已忽略"))}}{{end}}
                     </td>
+                    {{if hasLogActions}}
                     <td class="col-actions" data-label="{{ t("commonActions", "操作") }}">
                         {{if l.Status == "pending_review"}}
                         <button type="submit" form="fx-approve-{{ l.ID }}" class="btn btn-sm btn-primary">{{ t("fxApprove", "确认入表") }}</button>
                         <button type="submit" form="fx-ignore-{{ l.ID }}" class="btn btn-sm btn-ghost">{{ t("fxIgnore", "忽略") }}</button>
                         {{else}}—{{end}}
                     </td>
+                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}
                 </tbody>
             </table>
         </div>
+        {{if hasLogActions}}
         {{range _, l := .SyncLogs}}
         {{if l.Status == "pending_review"}}
         <form data-write id="fx-approve-{{ l.ID }}" method="post" action="/admin/system/fx/pending" class="hidden-form"
@@ -193,6 +206,7 @@
             <input type="hidden" name="approve" value="0">
             <div data-write-result></div>
         </form>
+        {{end}}
         {{end}}
         {{end}}
     </section>

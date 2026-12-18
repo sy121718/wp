@@ -36,6 +36,7 @@ func customerTestLayoutData(anyView any) map[string]any {
 	base["t"] = templates.TranslateFunc(lang)
 	base["langs"] = templates.LanguageOptions(lang)
 	base["lang_redirect"] = "/admin/customers"
+	base["canAccess"] = func(string, ...string) bool { return true }
 	return base
 }
 

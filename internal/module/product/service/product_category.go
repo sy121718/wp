@@ -130,7 +130,7 @@ func (s *Service) UpdateCategory(ctx context.Context, req *productdto.UpdateCate
 		}
 		scoped := *s
 		scoped.m = productmodel.NewModel(tx)
-		locked, gerr := scoped.m.GetCategory(ctx, req.ID, projectID)
+		locked, gerr := scoped.m.GetCategoryTx(ctx, tx, req.ID, projectID)
 		if gerr != nil {
 			return mapNotFound(gerr)
 		}
@@ -150,7 +150,7 @@ func (s *Service) UpdateCategory(ctx context.Context, req *productdto.UpdateCate
 			if slug == "" {
 				return productenums.Err(productenums.ErrInvalidParam)
 			}
-			if taken, serr := scoped.m.CategorySlugExists(ctx, e.ProjectID, slug, e.ID); serr != nil {
+			if taken, serr := scoped.m.CategorySlugExistsTx(ctx, tx, e.ProjectID, slug, e.ID); serr != nil {
 				return serr
 			} else if taken {
 				return productenums.Err(productenums.ErrCategorySlugTaken)
@@ -280,14 +280,14 @@ func (s *Service) DeleteCategory(ctx context.Context, req *productdto.DeleteCate
 		}
 		scoped := *s
 		scoped.m = productmodel.NewModel(tx)
-		row, err := scoped.m.GetCategory(ctx, req.ID, projectID)
+		row, err := scoped.m.GetCategoryTx(ctx, tx, req.ID, projectID)
 		if err != nil {
 			return mapNotFound(err)
 		}
 		if !strings.EqualFold(row.ProjectID, projectID) {
 			return productenums.Err(productenums.ErrNotFound)
 		}
-		if n, err := scoped.m.CountCategoryChildren(ctx, req.ID, projectID); err != nil {
+		if n, err := scoped.m.CountCategoryChildrenTx(ctx, tx, req.ID, projectID); err != nil {
 			return err
 		} else if n > 0 {
 			return productenums.Err(productenums.ErrCategoryHasChildren)

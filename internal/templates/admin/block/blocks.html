@@ -10,8 +10,16 @@
 {{block body()}}
 
 {{selectedProject := .["SelectedProject"]}}
-{{canCreate := isset(.Buttons["block.create"])}}
-{{canDelete := isset(.Buttons["block.delete"])}}
+{{canCheck := isset(canAccess)}}
+{{canCreate := isset(.Buttons["block.create"]) || (canCheck && canAccess("/api/block/create", "POST"))}}
+{{canUpdate := isset(.Buttons["block.update"]) || (canCheck && canAccess("/api/block/update", "POST"))}}
+{{canDelete := isset(.Buttons["block.delete"]) || (canCheck && canAccess("/api/block/delete", "POST"))}}
+{{canBulkDelete := canDelete || (canCheck && canAccess("/api/block/bulk-delete", "POST"))}}
+{{canViewMeta := isset(.Buttons["block.detail"]) || canUpdate || (canCheck && canAccess("/api/block/list"))}}
+{{hasData := len(.Headers) > 0 || len(.Footers) > 0 || len(.Blocks) > 0}}
+{{canBulk := canBulkDelete}}
+{{hasActions := canUpdate || canDelete}}
+{{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack">
     {{if len(.Projects) == 0}}
     <section class="card list-card">
@@ -66,7 +74,7 @@
 
     <form data-write hx-post="/api/block/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-        {{if canDelete}}
+        {{if canBulk && hasData}}
         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
             <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger"
                     hx-confirm="{{t("blkBulkDelAsk", "删除选中的块？被页面引用的全局块需先解除引用，其余照常删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
@@ -75,19 +83,19 @@
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("blkHeading", "全局块")}}">
-            <table class="data-table">
+            <table class="data-table"{{if canBulk}} data-selectable{{end}}>
                 <thead><tr>
-                    <th class="col-check">{{if len(.Headers) > 0 || len(.Footers) > 0 || len(.Blocks) > 0}}<input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}">{{end}}</th>
+                    {{if canBulk}}<th class="col-check">{{if hasData}}<input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}">{{end}}</th>{{end}}
                     <th>{{t("blkColName", "名称")}}</th>
                     <th>{{t("blkColKind", "类型")}}</th>
                     <th>{{t("blkColReuse", "复用方式")}}</th>
                     <th>{{t("blkColUpdatedAt", "更新时间")}}</th>
                     <th>{{t("blkColImpact", "影响面")}}</th>
-                    <th class="col-actions">{{t("blkColActions", "操作")}}</th>
+                    {{if hasActions}}<th class="col-actions">{{t("blkColActions", "操作")}}</th>{{end}}
                 </tr></thead>
                 <tbody>
-                {{if len(.Headers) == 0 && len(.Footers) == 0 && len(.Blocks) == 0}}
-                <tr><td colspan="7" class="cell-wrap">
+                {{if !hasData}}
+                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
                     {{yield emptyStateOpen()}}
                         <p class="empty-title">{{ t("blkListEmpty", "还没有全局块。") }}</p>
                         {{if canCreate}}
@@ -96,9 +104,9 @@
                     {{yield emptyStateClose()}}
                 </td></tr>
                 {{else}}
-                {{range _, b := .Headers}}{{yield blockRow(b=b)}}{{end}}
-                {{range _, b := .Footers}}{{yield blockRow(b=b)}}{{end}}
-                {{range _, b := .Blocks}}{{yield blockRow(b=b)}}{{end}}
+                {{range _, b := .Headers}}{{yield blockRow(b=b, canBulk=canBulk, canUpdate=canUpdate, canDelete=canDelete, hasActions=hasActions, canViewMeta=canViewMeta)}}{{end}}
+                {{range _, b := .Footers}}{{yield blockRow(b=b, canBulk=canBulk, canUpdate=canUpdate, canDelete=canDelete, hasActions=hasActions, canViewMeta=canViewMeta)}}{{end}}
+                {{range _, b := .Blocks}}{{yield blockRow(b=b, canBulk=canBulk, canUpdate=canUpdate, canDelete=canDelete, hasActions=hasActions, canViewMeta=canViewMeta)}}{{end}}
                 {{end}}
                 </tbody>
             </table>
@@ -107,6 +115,7 @@
     </form>
     </x-list-card>
 
+    {{if canDelete}}
     <div data-write-host>
     <p class="form-hint" data-write-status role="status" hidden></p>
     {{range _, b := .Headers}}
@@ -134,6 +143,7 @@
     </form>
     {{end}}
     </div>
+    {{end}}
     {{end}}
 </div>
 {{end}}

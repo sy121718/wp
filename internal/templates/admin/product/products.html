@@ -20,9 +20,14 @@
 {{fAttrValue := .Query.AttrValue}}
 {{hasAttrFilter := (fAttrKey != "" && fAttrValue != "")}}
 {{hasActiveFilter := (fKeyword != "" || len(fStatuses) > 0 || len(fCategories) > 0 || len(fBrands) > 0 || len(fTags) > 0 || hasAttrFilter)}}
-{{canCreate := isset(.Buttons["product.create"])}}
-{{canDelete := isset(.Buttons["product.delete"])}}
-{{canUpdate := isset(.Buttons["product.update"])}}
+{{canCheck := isset(canAccess)}}
+{{canCreate := isset(.Buttons["product.create"]) || (canCheck && canAccess("/api/product/create", "POST"))}}
+{{canDelete := isset(.Buttons["product.delete"]) || (canCheck && canAccess("/api/product/delete", "POST"))}}
+{{canBulkDelete := isset(.Buttons["product.bulk_delete"]) || canDelete || (canCheck && canAccess("/api/product/bulk-delete", "POST"))}}
+{{canUpdate := isset(.Buttons["product.update"]) || (canCheck && canAccess("/api/product/update", "POST"))}}
+{{canBulk := canUpdate || canBulkDelete}}
+{{hasActions := canUpdate || canDelete}}
+{{emptyCols := 12 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack">
     <x-list-filter>
     <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
@@ -82,7 +87,7 @@
         <form method="post" id="products-ids" data-list-bulk>
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
-            {{if len(.Result.Items) > 0}}
+            {{if canBulk && len(.Result.Items) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSel", "已选 {n} 项"))}}
                 {{if canUpdate}}
                 <select class="form-select" name="categoryIds" form="products-bulk-cat" aria-label="{{ t("pBulkCatTarget", "目标分类") }}">
@@ -110,7 +115,7 @@
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
                         hx-confirm="{{ t("pBulkCatAsk", "把选中的商品改成上面选中的分类？") }}">{{ t("pBulkCat", "批量改分类") }}</button>
                 {{end}}
-                {{if canDelete}}
+                {{if canBulkDelete}}
                 <button type="button" class="btn btn-sm btn-danger" data-requires-js hidden data-write
                         form="products-bulk-del"
                         hx-post="/api/product/bulk-delete" hx-include="#products-ids, #products-bulk-del"
@@ -122,12 +127,14 @@
             {{end}}
             <div id="products-bulk-result" role="status"></div>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pListTitle", "商品列表") }}">
-            <table class="data-table data-table-wide">
+            <table class="data-table data-table-wide"{{if canBulk}} data-selectable{{end}}>
                 <thead>
                 <tr>
+                    {{if canBulk}}
                     <th class="col-check">
                         <input type="checkbox" data-check-all aria-label="{{ t("uiBulkSelectAll", "全选") }}">
                     </th>
+                    {{end}}
                     <th>{{ t("pNameCol", "商品") }}</th>
                     <th>{{ t("pStatus", "状态") }}</th>
                     <th>{{ t("pVars", "变体数") }}</th>
@@ -140,12 +147,12 @@
                     <th>{{ t("pRating", "评分") }}</th>
                     <th>{{ t("pRatingHeader", "评分数") }}</th>
                     <th>{{ t("pViewsCol", "浏览（30 天）") }}</th>
-                    <th class="col-actions">{{ t("pActions", "操作") }}</th>
+                    {{if hasActions}}<th class="col-actions">{{ t("pActions", "操作") }}</th>{{end}}
                 </tr>
                 </thead>
                 <tbody>
                 {{if len(.Result.Items) == 0}}
-                <tr><td colspan="14" class="cell-wrap">
+                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
                     {{yield emptyStateOpen()}}
                         {{if hasActiveFilter}}
                         <p class="empty-title">{{ t("pNoMatchesTitle", "没有符合条件的商品") }}</p>
@@ -162,9 +169,11 @@
                 {{else}}
                 {{range _, p := .Result.Items}}
                 <tr>
+                    {{if canBulk}}
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
                     </td>
+                    {{end}}
                     {{pThumb := p.DefaultImage}}{{if pThumb == "" && len(p.Images) > 0}}{{pThumb = p.Images[0]}}{{end}}
                     <td data-label="{{ t("pNameCol", "商品") }}">
                         <div class="list-row-media">
@@ -220,6 +229,7 @@
                     <td data-label="{{ t("pRatingHeader", "评分数") }}">{{p.Rating.RatingCount}}</td>
                     <td data-label="{{ t("pViewsCol", "浏览（30 天）") }}">{{p.PageViews}}{{if p.Visitors}}<span class="hint"> · {{p.Visitors}} {{ t("pVisitorsSuffix", "人") }}</span>{{end}}</td>
 
+                    {{if hasActions}}
                     <td class="col-actions">
                         <a class="btn btn-sm" href="{{ route("admin.product.detail", "project", selectedProject, "product", p.ID) }}">{{ t("pRowView", "查看") }}</a>
                         {{if canUpdate}}
@@ -247,6 +257,7 @@
                             </div>
                         </details>
                     </td>
+                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}
@@ -255,13 +266,18 @@
         </div>
         </form>
         {* 批量动作的字段承载表单：隐藏，靠 form 属性被按钮驱动、靠 hx-include 带上勾选行。 *}
+        {{if canUpdate}}
         <form id="products-bulk-up" hidden>{{csrfField()}}<input type="hidden" name="status" value="published"></form>
         <form id="products-bulk-down" hidden>{{csrfField()}}<input type="hidden" name="status" value="archived"></form>
         <form id="products-bulk-cat" hidden>{{csrfField()}}<input type="hidden" name="projectId" value="{{selectedProject}}"></form>
+        {{end}}
+        {{if canBulkDelete}}
         <form id="products-bulk-del" hidden>{{csrfField()}}<input type="hidden" name="projectId" value="{{selectedProject}}"></form>
+        {{end}}
         {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
     </x-list-card>
 
+    {{if hasActions}}
     {{range _, p := .Result.Items}}
     {* 行内动作表单放表格外（表单不能嵌套），按钮用 form="<id>" 关联；
        hx-confirm 挂在表单本体上 —— 挂在按钮上时表单提交不经过按钮，确认框不会出现。 *}
@@ -291,6 +307,7 @@
         </form>
         {{end}}
     </div>
+    {{end}}
     {{end}}
 </div>
 {{end}}

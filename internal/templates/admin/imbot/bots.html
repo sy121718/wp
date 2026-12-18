@@ -1,0 +1,198 @@
+{* admin/imbot/bots.html — IM 机器人列表与长连接状态监控页。 *}
+{{extends "../layout.html"}}
+{{import "../partials/list_shell.html"}}
+{{import "../partials/table_shell.html"}}
+{{block pageTitle()}}{{ t("imBotTitle", "IM 机器人") }}{{end}}
+{{block topbarTitle()}}{{ t("imBotTitle", "IM 机器人") }}{{end}}
+{{block body()}}
+{{csrf := .["csrf_token"]}}
+{{canSave := isset(.Buttons["imbot.bot_save"])}}
+{{canDel := isset(.Buttons["imbot.bot_delete"])}}
+{{canTest := isset(.Buttons["imbot.bot_test"])}}
+{{canStatus := isset(.Buttons["imbot.bot_status"])}}
+{{canBindCode := isset(.Buttons["imbot.bind_code"])}}
+{{canBindDirect := isset(.Buttons["imbot.bind_direct"])}}
+{{canBindDel := isset(.Buttons["imbot.bind_delete"])}}
+<div class="stack">
+    <x-list-card :title='t("imBotListTit", "机器人列表")'>
+        <x-slot:actions>
+            {{if canSave}}
+            <button type="button" class="btn btn-sm btn-primary" data-drawer-open
+                    data-drawer-title="{{ t("imBotNew", "新建机器人") }}"
+                    hx-get="{{ route("admin.imbot.botNew") }}"
+                    hx-target="#admin-drawer-body" hx-swap="innerHTML">＋ {{ t("imBotNew", "新建机器人") }}</button>
+            {{end}}
+        </x-slot:actions>
+
+        {{yield tableOpen(cls="data-table data-table-wide", selectable=false)}}
+            <th>{{ t("imBotColName", "机器人名称") }}</th>
+            <th>{{ t("imBotColPlat", "平台") }}</th>
+            <th>{{ t("imBotAppId", "App ID / Client ID / Bot ID") }}</th>
+            <th>{{ t("imBotColConn", "长连接状态") }}</th>
+            <th>{{ t("imBotColStat", "状态") }}</th>
+            <th>{{ t("imBotColUpd", "更新时间") }}</th>
+            <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
+        {{yield tableHeadClose()}}
+            {{if len(.Bots) == 0}}
+            {{yield tableEmptyRow(cols=7, title=t("imBotEmpty", "还没有配置任何 IM 机器人。"), selectable=false)}}
+            {{else}}
+            {{range _, b := .Bots}}
+            <tr>
+                <td data-label="{{ t("imBotColName", "机器人名称") }}">
+                    <strong>{{b.Name}}</strong>
+                    {{if b.Remark != ""}}<div class="form-hint">{{b.Remark}}</div>{{end}}
+                </td>
+                <td data-label="{{ t("imBotColPlat", "平台") }}">
+                    {{if b.Platform == "feishu"}}{{ t("imPlatFs", "飞书") }}
+                    {{else if b.Platform == "lark"}}{{ t("imPlatLk", "Lark（海外版）") }}
+                    {{else if b.Platform == "dingtalk"}}{{ t("imPlatDt", "钉钉") }}
+                    {{else if b.Platform == "wecombot"}}{{ t("imPlatWc", "企业微信智能机器人") }}
+                    {{else}}{{b.Platform}}{{end}}
+                </td>
+                <td data-label="{{ t("imBotAppId", "App ID / Client ID / Bot ID") }}"><code>{{b.AppID}}</code></td>
+                <td data-label="{{ t("imBotColConn", "长连接状态") }}">
+                    {{if b.ConnState == "connected"}}{{badge("success", t("imConnOk", "已连接"))}}
+                    {{else if b.ConnState == "connecting"}}{{badge("info", t("imConnIng", "连接中"))}}
+                    {{else if b.ConnState == "error"}}{{badge("danger", t("imConnBad", "连接异常"))}}
+                    {{else}}{{badge("mute", t("imConnOff", "未连接"))}}{{end}}
+                    {{if b.ConnError != ""}}<div class="form-hint">{{b.ConnError}}</div>{{end}}
+                </td>
+                <td data-label="{{ t("imBotColStat", "状态") }}">
+                    {{if b.Status == 1}}{{badge("success", t("imStatOn", "已启用"))}}{{else}}{{badge("mute", t("imStatOff", "已停用"))}}{{end}}
+                </td>
+                <td class="text-mute text-sm" data-label="{{ t("imBotColUpd", "更新时间") }}">{{dateTime(b.UpdatedAt)}}</td>
+                <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
+                    {{if canSave}}
+                    <button type="button" class="btn btn-sm" data-drawer-open
+                            data-drawer-title="{{ t("imBotEdit", "编辑机器人") }}"
+                            hx-get="{{ route("admin.imbot.botEdit", "id", b.ID) }}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML">{{ t("imActEdit", "编辑") }}</button>
+                    {{end}}
+                    {{if canTest && b.Status == 1}}
+                    <button type="button" class="btn btn-sm" data-drawer-open
+                            data-drawer-title="{{ t("imBotTestTit", "测试发送消息") }}"
+                            hx-get="{{ route("admin.imbot.botTest", "id", b.ID) }}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML">{{ t("imActTest", "测试发送") }}</button>
+                    {{end}}
+                    {{if b.Status == 1 && (b.Platform == "feishu" || b.Platform == "lark")}}
+                    <button type="button" class="btn btn-sm" data-drawer-open
+                            data-drawer-title="{{ t("imCapsTit", "机器人能力体检") }}"
+                            hx-get="{{ route("admin.imbot.botCaps", "id", b.ID) }}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML">{{ t("imActCaps", "能力体检") }}</button>
+                    {{end}}
+                    {{if canBindDirect && b.Status == 1 && (b.Platform == "feishu" || b.Platform == "lark")}}
+                    <button type="button" class="btn btn-sm btn-primary" data-drawer-open
+                            data-drawer-title="{{ t("imBindPickTit", "从通讯录直接绑定") }}"
+                            hx-get="{{ route("admin.imbot.bindPicker", "id", b.ID) }}"
+                            hx-target="#admin-drawer-body" hx-swap="innerHTML">{{ t("imActSyncBind", "通讯录绑定") }}</button>
+                    {{end}}
+                    {{if canStatus}}
+                    <button data-requires-js hidden type="submit" form="bot-status-{{b.ID}}" class="btn btn-sm">
+                        {{if b.Status == 1}}{{ t("imActDisable", "停用") }}{{else}}{{ t("imActEnable", "启用") }}{{end}}
+                    </button>
+                    {{end}}
+                    {{if canDel}}
+                    <button data-requires-js hidden type="submit" form="bot-del-{{b.ID}}" class="btn btn-sm btn-danger">{{ t("imActDel", "删除") }}</button>
+                    {{end}}
+                </td>
+            </tr>
+            {{end}}
+            {{end}}
+        {{yield tableClose()}}
+
+        {{if canStatus}}
+        {{range _, b := .Bots}}
+        <form data-write id="bot-status-{{b.ID}}" method="post" action="/api/imbot/bot/status" class="hidden-form"
+              hx-post="/api/imbot/bot/status" hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="id" value="{{b.ID}}">
+            <input type="hidden" name="status" value="{{if b.Status == 1}}0{{else}}1{{end}}">
+            <div data-write-result hidden></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+        </form>
+        {{end}}
+        {{end}}
+
+        {{if canDel}}
+        {{range _, b := .Bots}}
+        <form data-write id="bot-del-{{b.ID}}" method="post" action="/api/imbot/bot/delete" class="hidden-form"
+              hx-post="/api/imbot/bot/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="id" value="{{b.ID}}">
+            <div data-write-result hidden></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+        </form>
+        {{end}}
+        {{end}}
+    </x-list-card>
+
+    <x-list-card :title='t("imBindTit", "管理员 IM 绑定")'>
+        <x-slot:actions>
+            {{if canBindCode}}
+            <form data-write method="post" action="/api/imbot/binding/code"
+                  hx-post="/api/imbot/binding/code" hx-target="#imbot-bind-code-box" hx-swap="innerHTML"
+                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                <button data-requires-js hidden type="submit" class="btn btn-sm btn-primary">＋ {{ t("imBindAdd", "绑定我的 IM") }}</button>
+                <div data-write-result hidden></div>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+            </form>
+            {{end}}
+        </x-slot:actions>
+
+        <div id="imbot-bind-code-box"></div>
+
+        {{yield tableOpen(cls="data-table data-table-wide", selectable=false)}}
+            <th>{{ t("imBindColAdm", "后台管理员") }}</th>
+            <th>{{ t("imBindColBot", "绑定机器人") }}</th>
+            <th>{{ t("imBotColPlat", "平台") }}</th>
+            <th>{{ t("imBindColExt", "IM 账号 ID") }}</th>
+            <th>{{ t("imBindColTim", "绑定时间") }}</th>
+            <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
+        {{yield tableHeadClose()}}
+            {{if len(.Bindings) == 0}}
+            {{yield tableEmptyRow(cols=6, title=t("imBindEmpty", "还没有任何管理员绑定 IM 账号。"), selectable=false)}}
+            {{else}}
+            {{range _, bd := .Bindings}}
+            <tr>
+                <td data-label="{{ t("imBindColAdm", "后台管理员") }}"><strong>{{bd.AdminName}}</strong></td>
+                <td data-label="{{ t("imBindColBot", "绑定机器人") }}">{{bd.BotName}}</td>
+                <td data-label="{{ t("imBotColPlat", "平台") }}">
+                    {{if bd.BotPlatform == "feishu"}}{{ t("imPlatFs", "飞书") }}
+                    {{else if bd.BotPlatform == "lark"}}{{ t("imPlatLk", "Lark（海外版）") }}
+                    {{else if bd.BotPlatform == "dingtalk"}}{{ t("imPlatDt", "钉钉") }}
+                    {{else if bd.BotPlatform == "wecombot"}}{{ t("imPlatWc", "企业微信智能机器人") }}
+                    {{else}}{{bd.BotPlatform}}{{end}}
+                </td>
+                <td data-label="{{ t("imBindColExt", "IM 账号 ID") }}">
+                    <code>{{bd.ExternalUserID}}</code>
+                    {{if bd.ExternalName != ""}}<span class="form-hint">（{{bd.ExternalName}}）</span>{{end}}
+                </td>
+                <td class="text-mute text-sm" data-label="{{ t("imBindColTim", "绑定时间") }}">{{dateTime(bd.CreatedAt)}}</td>
+                <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
+                    {{if canBindDel && (.IsSuperAdmin || bd.AdminUserID == .CurrentUserID)}}
+                    <button data-requires-js hidden type="submit" form="bind-del-{{bd.ID}}" class="btn btn-sm btn-danger">{{ t("imBindUnbind", "解绑") }}</button>
+                    {{end}}
+                </td>
+            </tr>
+            {{end}}
+            {{end}}
+        {{yield tableClose()}}
+
+        {{if canBindDel}}
+        {{range _, bd := .Bindings}}
+        <form data-write id="bind-del-{{bd.ID}}" method="post" action="/api/imbot/binding/delete" class="hidden-form"
+              hx-post="/api/imbot/binding/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            <input type="hidden" name="id" value="{{bd.ID}}">
+            <div data-write-result hidden></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+        </form>
+        {{end}}
+        {{end}}
+    </x-list-card>
+</div>
+{{end}}

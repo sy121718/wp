@@ -15,9 +15,13 @@
 {{projects := .Projects}}
 {{keyword := .Keyword}}
 {{clearFilterURL := .ClearFilterURL}}
-{{canCreate := isset(.Buttons["content.create"])}}
-{{canUpdate := isset(.Buttons["content.update"])}}
-{{canDelete := isset(.Buttons["content.delete"])}}
+{{canCheck := isset(canAccess)}}
+{{canCreate := isset(.Buttons["content.create"]) || (canCheck && canAccess("/api/content/create", "POST"))}}
+{{canUpdate := isset(.Buttons["content.update"]) || (canCheck && canAccess("/api/content/update", "POST"))}}
+{{canDelete := isset(.Buttons["content.delete"]) || (canCheck && canAccess("/api/content/delete", "POST"))}}
+{{canBulk := canDelete}}
+{{hasActions := canUpdate || canDelete}}
+{{dataCols := 6 + (hasActions ? 1 : 0)}}
 {{baseHref := clearFilterURL}}
 {{newDrawerURL := queryURL("/admin/article-categories/new", "projectId", projectID)}}
 
@@ -69,17 +73,17 @@
         {{yield bulkBarClose()}}
         {{end}}
         {{end}}
-        {{yield tableOpen(cls="data-table", selectable=canDelete, ariaLabel=t("artCatHeading", "文章分类"))}}
+        {{yield tableOpen(cls="data-table", selectable=canBulk, ariaLabel=t("artCatHeading", "文章分类"))}}
                     <th>{{ t("artCatColName", "分类名称") }}</th>
                     <th>{{ t("artCatColParent", "上级分类") }}</th>
                     <th>{{ t("artCatColPath", "归档路径") }}</th>
                     <th>{{ t("artCatColCount", "文章数") }}</th>
                     <th>{{ t("artCatColMode", "落地页形态") }}</th>
                     <th>{{ t("artsColState", "状态") }}</th>
-                    <th class="col-actions">{{ t("artsColActions", "操作") }}</th>
+                    {{if hasActions}}<th class="col-actions">{{ t("artsColActions", "操作") }}</th>{{end}}
         {{yield tableHeadClose()}}
                 {{if .Empty}}
-                {{yield tableEmptyOpen(cols=7, selectable=canDelete)}}
+                {{yield tableEmptyOpen(cols=dataCols, selectable=canBulk)}}
                     {{yield emptyStateOpen()}}
                         <p class="empty-title">{{ t("artCatEmpty", "还没有文章分类，点右上角新建分类。") }}</p>
                     {{yield emptyStateClose()}}
@@ -87,7 +91,7 @@
                 {{else}}
                 {{range _, r := rows}}
                 <tr>
-                    {{yield tableRowCheck(value=r.ID, selectable=canDelete)}}
+                    {{yield tableRowCheck(value=r.ID, selectable=canBulk)}}
                     <td>
                         <span class="tree-cell-label" data-depth="{{r.Depth}}"><strong>{{r.Title}}</strong></span>
                         {{if r.Description != ""}}<div class="text-mute text-sm">{{r.Description}}</div>{{end}}
@@ -109,6 +113,7 @@
                         {{badge("mute", t("artStateUnpub", "未发布"))}}
                         {{end}}
                     </td>
+                    {{if hasActions}}
                     <td class="col-actions">
                         {{if canUpdate}}
                         <a class="btn btn-sm" href="{{ queryURL("/admin/article-categories/detail", "projectId", r.ProjectID, "id", r.ID) }}">{{ t("artsEdit", "编辑") }}</a>
@@ -117,6 +122,7 @@
                         <button type="submit" form="artcat-del-{{r.ID}}" class="btn btn-sm btn-danger">{{ t("artsDelete", "删除") }}</button>
                         {{end}}
                     </td>
+                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}

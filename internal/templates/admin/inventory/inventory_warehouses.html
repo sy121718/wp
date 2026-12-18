@@ -9,6 +9,14 @@
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{loadError := .["LoadError"]}}
+{{canCheck := isset(canAccess)}}
+{{canCreate := isset(.Buttons["inventory.warehouse_create"]) || (canCheck && canAccess("/api/inventory/warehouse/create", "POST"))}}
+{{canUpdate := isset(.Buttons["inventory.warehouse_update"]) || (canCheck && canAccess("/api/inventory/warehouse/update", "POST"))}}
+{{canDelete := isset(.Buttons["inventory.warehouse_delete"]) || (canCheck && canAccess("/api/inventory/warehouse/delete", "POST"))}}
+{{canEnterSkus := canCheck && canAccess("/api/inventory/stock/list")}}
+{{canBulk := canDelete}}
+{{hasActions := canEnterSkus || canUpdate || canDelete}}
+{{emptyCols := 2 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -19,7 +27,7 @@
 
     <x-list-card>
             <x-slot:actions>
-                {{if isset(.Buttons["inventory.warehouse_create"])}}
+                {{if canCreate}}
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-size="wide"
                         hx-get="/admin/inventory/warehouses/new?project={{selectedProject}}"
@@ -37,39 +45,45 @@
                 </form>
                 {{end}}
             </x-slot:actions>
+        {{if canBulk}}
         <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouses/bulk-delete?%s", (.ListQuery))) }}" hx-post="/admin/inventory/warehouses/bulk-delete?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             <div data-write-result role="status"></div>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
-            {{if isset(.Buttons["inventory.warehouse_delete"])}}{{if len(.Warehouses) > 0}}
+            {{if len(.Warehouses) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
                 <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger"
                         hx-confirm="{{t("whBulkDelAsk", "删除选中的仓库？默认仓或仓内仍有非零库存的会被跳过，其余照常删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
             {{yield bulkBarClose()}}
-            {{end}}{{end}}
+            {{end}}
+        {{end}}
             <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table data-table-wide">
+            <table class="data-table data-table-wide"{{if canBulk}} data-selectable{{end}}>
             <thead>
             <tr>
+                {{if canBulk}}
                 <th class="col-check">
                     <input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}">
                 </th>
+                {{end}}
                 <th>{{ t("invLabelName", "仓库名称") }}</th>
                 <th>{{ t("invLabelCode", "短码") }}</th>
-                <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
+                {{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}
             </tr>
             </thead>
             <tbody>
             {{if len(.Warehouses) == 0}}
-            <tr><td colspan="4" class="cell-wrap">
+            <tr><td colspan="{{emptyCols}}" class="cell-wrap">
                 {{emptyState(t("invEmptyHeading", "还没有仓库"))}}
             </td></tr>
             {{else}}
             {{range _, w := .Warehouses}}
             <tr>
+                {{if canBulk}}
                 <td class="col-check">
                     <input type="checkbox" name="ids" value="{{w.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
                 </td>
+                {{end}}
                 {* 名称 + 短码 + 默认徽标排一行；类型 / 状态 / 优先级排第二行的紧凑单元格。 *}
                 <td data-label="{{ t("invLabelName", "仓库名称") }}">
                     <div class="cell-stack">
@@ -80,31 +94,38 @@
                     </div>
                 </td>
                 <td data-label="{{ t("invLabelCode", "短码") }}"><code>{{w.Code}}</code></td>
+                {{if hasActions}}
                 <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
+                    {{if canEnterSkus}}
                     <a class="btn btn-sm btn-ghost" href="{{ route("admin.inventory.skus", "project", selectedProject, "warehouseId", w.ID) }}">{{ t("invEnterSkus", "进入该仓 SKU") }}</a>
-                    {{if isset(.Buttons["inventory.warehouse_update"])}}
+                    {{end}}
+                    {{if canUpdate}}
                     <button type="button" class="btn btn-sm btn-ghost"
                             data-drawer-open data-drawer-size="wide"
                             hx-get="/admin/inventory/warehouses/edit?project={{selectedProject}}&amp;id={{w.ID}}"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
                             data-drawer-title="{{ t("uiActionEdit", "编辑") }}">{{ t("uiActionEdit", "编辑") }}</button>
-                    {{end}}
                     {{if not w.IsDefault}}
                     <button data-requires-js hidden type="submit" form="wh-default-{{w.ID}}" class="btn btn-sm">{{ t("invSetDefault", "设为默认仓") }}</button>
                     {{end}}
-                    {{if isset(.Buttons["inventory.warehouse_delete"])}}
+                    {{end}}
+                    {{if canDelete}}
                     <button data-requires-js hidden type="submit" form="wh-del-{{w.ID}}" class="btn btn-sm btn-danger"
                             data-confirm="{{ t("invDelConfirm", "删除该仓库？默认仓或仓内仍有非零库存时会被拒绝。") }}" data-confirm-danger>{{ t("invActionDelete", "删除") }}</button>
                     {{end}}
                 </td>
+                {{end}}
             </tr>
             {{end}}
             {{end}}
             </tbody>
             </table>
             </div>
+        {{if canBulk}}
         </form>
+        {{end}}
         {{range _, w := .Warehouses}}
+        {{if canUpdate}}
         {{if not w.IsDefault}}
         <form data-write id="wh-default-{{w.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouse/default?%s", (.ListQuery))) }}" class="hidden-form" hx-post="/admin/inventory/warehouse/default?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -112,7 +133,8 @@
             <div data-write-result></div>
         </form>
         {{end}}
-        {{if isset(.Buttons["inventory.warehouse_delete"])}}
+        {{end}}
+        {{if canDelete}}
         <form data-write id="wh-del-{{w.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouse/delete?%s", (.ListQuery))) }}" class="hidden-form" hx-post="/admin/inventory/warehouse/delete?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">

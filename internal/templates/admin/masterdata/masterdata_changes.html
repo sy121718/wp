@@ -160,14 +160,13 @@
                             <th>{{ t("mdCol2LastField", "最后变更字段") }}</th>
                             <th>{{ t("mdCol2LastTime", "最后变更时间") }}</th>
                             <th>{{ t("md2LastOperator", "最后操作人") }}</th>
-                            <th class="col-actions">{{ t("mdColActions", "操作") }}</th>
                         </tr>
                         </thead>
                         <tbody>
-                        {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 7：
-                           实体 / 变更条数 / 最后一次动作 / 最后变更字段 / 最后变更时间 / 最后操作人 / 操作）。 *}
+                        {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 6：
+                           实体 / 变更条数 / 最后一次动作 / 最后变更字段 / 最后变更时间 / 最后操作人）。 *}
                         {{if len(.Entities) == 0}}
-                        <tr><td colspan="7" class="cell-wrap">
+                        <tr><td colspan="6" class="cell-wrap">
                 {{if isset(.LoadFailed) && .LoadFailed}}
                 {{emptyState(t("mdLoadFailTitle", "列表没读出来"))}}
                 {{else}}
@@ -177,15 +176,12 @@
                         {{else}}
                         {{range _, e := .Entities}}
                         <tr>
-                            <td data-label="{{ t("mdColEntity", "实体") }}">{{if e.EntityTypeKey}}{{ t(e.EntityTypeKey, e.EntityTypeFallback) }}{{else}}{{e.EntityTypeFallback}}{{end}} · <strong>{{e.EntityLabel}}</strong> <code class="masterdata-meta" title="{{e.EntityID}}">{{truncateWidth(e.EntityID, 8)}}</code></td>
+                            <td data-label="{{ t("mdColEntity", "实体") }}">{{if e.EntityTypeKey}}{{ t(e.EntityTypeKey, e.EntityTypeFallback) }}{{else}}{{e.EntityTypeFallback}}{{end}} · <a class="row-title-link" href="{{ safeURL((e.URL)) }}" title="{{t("mdActionHistory", "查看历史")}}"><strong>{{e.EntityLabel}}</strong></a> <code class="masterdata-meta" title="{{e.EntityID}}">{{truncateWidth(e.EntityID, 8)}}</code></td>
                             <td data-label="{{ t("mdCol2Changes", "变更条数") }}">{{e.ChangeCount}}</td>
                             <td data-label="{{ t("md2LastAction", "最后一次动作") }}">{{if e.LastActionKey}}{{ t(e.LastActionKey, e.LastActionFallback) }}{{else}}{{e.LastActionFallback}}{{end}}</td>
                             <td data-label="{{ t("mdCol2LastField", "最后变更字段") }}">{{if e.LastFieldKey}}{{ t(e.LastFieldKey, e.LastFieldFallback) }}{{else}}{{e.LastFieldFallback}}{{end}} <span class="masterdata-meta">{{e.LastField}}</span></td>
                             <td data-label="{{ t("mdCol2LastTime", "最后变更时间") }}">{{e.LastAt}}</td>
                             <td data-label="{{ t("md2LastOperator", "最后操作人") }}">{{e.LastOperatorID}}</td>
-                            <td class="col-actions">
-                                <a class="btn btn-sm" href="{{ safeURL((e.URL)) }}">{{t("mdActionHistory", "查看历史")}}</a>
-                            </td>
                         </tr>
                         {{end}}
                         {{end}}

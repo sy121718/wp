@@ -8,6 +8,11 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 )
 
+type (
+	OrderRangeSummaryReq  = orderdto.OrderRangeSummaryReq
+	OrderRangeSummaryResp = orderdto.OrderRangeSummaryResp
+)
+
 type OrderService interface {
 	BasicOrderReader
 

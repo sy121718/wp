@@ -16,7 +16,13 @@
 {* 写动作表单的 action 上带的筛选上下文（服务端渲染时拼、POST 回来由 shell.BackPath 读回）。
    可选键一律 isset 包裹：直接渲染模板的单测不带它，缺失键会让整页在此中断。 *}
 {* 首列勾选与批量删除：权限点复用单条删除的 /api/datarule/delete（页面侧不新增权限点）。 *}
-{{canDelete := isset(.Buttons["datarule.delete"])}}
+{{canCheck := isset(canAccess)}}
+{{canCreate := isset(.Buttons["datarule.create"]) || (canCheck && canAccess("/api/datarule/create", "POST"))}}
+{{canUpdate := isset(.Buttons["datarule.update"]) || (canCheck && canAccess("/api/datarule/update", "POST"))}}
+{{canDelete := isset(.Buttons["datarule.delete"]) || (canCheck && canAccess("/api/datarule/delete", "POST"))}}
+{{canBulk := canDelete}}
+{{hasActions := canUpdate || canDelete}}
+{{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{fd := ""}}{{if isset(.["FilterDomain"])}}{{fd = .["FilterDomain"]}}{{end}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
@@ -29,37 +35,37 @@
 
     <x-list-card>
     <x-slot:actions>
-        {{if isset(.Buttons["datarule.create"])}}<button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{ t("ruleActCreate", "新建数据规则") }}"
+        {{if canCreate}}<button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{ t("ruleActCreate", "新建数据规则") }}"
                     hx-get="{{ route("admin.system.datarulesNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     hx-sync="this:drop">＋ {{ t("ruleCreateShort", "新建规则") }}</button>{{end}}
     </x-slot:actions>
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，
-           也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canDelete ±1），
+           也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canBulk/hasActions 动态计算），
            <form> 依旧包住 <table>（批量动作与勾选框必须同属一个 form：提交时浏览器直接带上
            所有勾中的 ids，不需要在提交前注入隐藏域；admin.js 与 theme.css 也依赖这个结构）。 *}
         <form data-write method="post" hx-post="/admin/datarules/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <div data-write-result hidden></div>
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
-        {{if canDelete}}{{if len(.Rows) > 0}}
+        {{if canBulk}}{{if len(.Rows) > 0}}
         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
             {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("ruleConfirmDel", "确认删除？"), danger=true)}}
         {{yield bulkBarClose()}}
         {{end}}{{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region">
-            <table class="data-table">
+            <table class="data-table"{{if canBulk}} data-selectable{{end}}>
                 <thead>
-                <tr>{{if canDelete}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th>{{ t("ruleColName", "规则名称") }}</th><th>{{ t("ruleColDomain", "数据域") }}</th><th>{{ t("ruleColStatus", "状态") }}</th><th>{{ t("ruleColAssigned", "已分配") }}</th><th>{{ t("ruleColRemark", "备注") }}</th><th>{{ t("ruleUpdatedAt", "更新时间") }}</th><th class="col-actions">{{ t("ruleColActions", "操作") }}</th></tr>
+                <tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th>{{ t("ruleColName", "规则名称") }}</th><th>{{ t("ruleColDomain", "数据域") }}</th><th>{{ t("ruleColStatus", "状态") }}</th><th>{{ t("ruleColAssigned", "已分配") }}</th><th>{{ t("ruleColRemark", "备注") }}</th><th>{{ t("ruleUpdatedAt", "更新时间") }}</th>{{if hasActions}}<th class="col-actions">{{ t("ruleColActions", "操作") }}</th>{{end}}</tr>
                 </thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
-                {* 空态整行：colspan = 7 个业务列（规则名称 / 数据域 / 状态 / 已分配 / 备注 / 更新时间 / 操作）
-                   + 有删除权限时多出来的勾选框列。 *}
-                <tr><td colspan="{{if canDelete}}8{{else}}7{{end}}" class="cell-wrap">
+                {* 空态整行：colspan = 6 个业务列（规则名称 / 数据域 / 状态 / 已分配 / 备注 / 更新时间）
+                   + 操作列（有编辑/删除权限时）+ 勾选框列（有删除权限时）。 *}
+                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
                     {{yield emptyStateOpen()}}
                         <p class="empty-title">{{ t("ruleEmptyTitle", "还没有数据规则") }}</p>
-                        {{if isset(.Buttons["datarule.create"])}}
+                        {{if canCreate}}
                         <div class="empty-actions">
                             <button type="button" class="btn btn-primary" data-drawer-open data-drawer-title="{{ t("ruleActCreate", "新建数据规则") }}"
                                     hx-get="{{ route("admin.system.datarulesNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
@@ -71,8 +77,8 @@
                 {{else}}
                 {{range _, r := .Rows}}
                 <tr data-filter-text="{{r.RuleName}} {{r.Domain}} {{r.Remark}}">
-                {{if canDelete}}<td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
-                <td data-label="{{ t("ruleColName", "规则名称") }}">{{if isset(.Buttons["datarule.update"])}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("ruleEditPageTtl", "编辑数据规则 #") }}{{r.ID}}"
+                {{if canBulk}}<td class="col-check"><input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
+                <td data-label="{{ t("ruleColName", "规则名称") }}">{{if canUpdate}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("ruleEditPageTtl", "编辑数据规则 #") }}{{r.ID}}"
                         hx-get="{{ route("admin.system.datarulesEdit", "id", r.ID) }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                         hx-sync="this:drop">{{r.RuleName}}</button>{{else}}{{r.RuleName}}{{end}}</td>
                 <td class="text-mute" data-label="{{ t("ruleColDomain", "数据域") }}">{{r.Domain}}</td>
@@ -80,12 +86,14 @@
                 <td data-label="{{ t("ruleColAssigned", "已分配") }}">{{r.Assigned}}</td>
                 <td data-label="{{ t("ruleColRemark", "备注") }}">{{if r.Remark}}{{r.Remark}}{{end}}</td>
                 <td class="text-mute" data-label="{{ t("ruleUpdatedAt", "更新时间") }}">{{if r.UpdateTime}}{{dateTime(r.UpdateTime)}}{{else}}{{dateTime(r.CreateTime)}}{{end}}</td>
+                {{if hasActions}}
                 <td class="col-actions">
-                    {{if isset(.Buttons["datarule.update"])}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-title="{{ t("ruleEditPageTtl", "编辑数据规则 #") }}{{r.ID}}"
+                    {{if canUpdate}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-title="{{ t("ruleEditPageTtl", "编辑数据规则 #") }}{{r.ID}}"
                             hx-get="{{ route("admin.system.datarulesEdit", "id", r.ID) }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                             hx-sync="this:drop">{{t("ruleActionEdit", "编辑")}}</button>{{end}}
-                    {{if isset(.Buttons["datarule.delete"])}}<button type="submit" form="rule-del-{{r.ID}}" class="btn btn-sm btn-danger">{{t("ruleActDelete", "删除")}}</button>{{end}}
+                    {{if canDelete}}<button type="submit" form="rule-del-{{r.ID}}" class="btn btn-sm btn-danger">{{t("ruleActDelete", "删除")}}</button>{{end}}
                 </td>
+                {{end}}
                 </tr>
                 {{end}}
                 {{end}}
@@ -98,7 +106,7 @@
 
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, r := .Rows}}
-    {{if isset(.Buttons["datarule.delete"])}}
+    {{if canDelete}}
     <form data-write id="rule-del-{{r.ID}}" method="post" hx-post="/admin/datarules/delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="hidden-form"
           hx-confirm="{{t("ruleConfirmDel", "确认删除？")}}">
         <input type="hidden" name="csrf_token" value="{{csrf}}">

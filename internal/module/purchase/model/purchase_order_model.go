@@ -157,6 +157,18 @@ func (m *Model) UpdatePurchaseOrderTx(ctx context.Context, tx *gorm.DB, e *Purch
 	return tx.WithContext(ctx).Model(&PurchaseOrderEntity{}).Where("id = ?", e.ID).Save(e).Error
 }
 
+// UpdatePurchaseOrderEditTx 只写「编辑表单」涉及的列，不整行覆盖：
+// 并发的收货/冻结/付款流转写的 status 之外的列（payment_status、frozen_at 等）不会被旧快照冲回。
+func (m *Model) UpdatePurchaseOrderEditTx(ctx context.Context, tx *gorm.DB, e *PurchaseOrderEntity) (err error) {
+	if serr := rls.ScopeTx(tx, e.ProjectID); serr != nil {
+		return serr
+	}
+	return tx.WithContext(ctx).Model(&PurchaseOrderEntity{}).Where("id = ? AND project_id = ?", e.ID, e.ProjectID).
+		Select("SourceID", "WarehouseID", "ExpectedAt", "Remark", "OperatorID", "Metadata",
+			"ShippingFee", "TaxFee", "OtherFee", "Status", "FXRate", "FXRateID", "BaseTotal", "UpdatedAt").
+		Updates(e).Error
+}
+
 func (m *Model) UpdatePurchaseOrderStatusTx(ctx context.Context, tx *gorm.DB, id, status string, projectID string, at time.Time) (err error) {
 	if serr := rls.ScopeTx(tx, projectID); serr != nil {
 		return serr

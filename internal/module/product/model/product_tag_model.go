@@ -48,6 +48,14 @@ func (m *Model) GetTag(ctx context.Context, id, projectID string) (e *ProductTag
 	return e, err
 }
 
+// GetTagTx 在调用方事务内读标签，供事务闭包显式复用同一事务句柄。
+func (m *Model) GetTagTx(ctx context.Context, tx *gorm.DB, id, projectID string) (e *ProductTagEntity, err error) {
+	e = &ProductTagEntity{}
+	err = tx.WithContext(ctx).Model(&ProductTagEntity{}).
+		Where("id = ? AND project_id = ?", id, projectID).First(e).Error
+	return e, err
+}
+
 func (m *Model) GetTagWithoutScope(ctx context.Context, id string) (e *ProductTagEntity, err error) {
 	e = &ProductTagEntity{}
 	err = m.TagDB(ctx).Where("id = ?", id).First(e).Error
@@ -72,6 +80,20 @@ func (m *Model) TagSlugExists(ctx context.Context, projectID, slug, excludeID st
 	return exists, err
 }
 
+// TagSlugExistsTx 在调用方事务内查 slug 占用，供事务闭包显式复用同一事务句柄。
+func (m *Model) TagSlugExistsTx(ctx context.Context, tx *gorm.DB, projectID, slug, excludeID string) (exists bool, err error) {
+	q := tx.WithContext(ctx).Model(&ProductTagEntity{}).
+		Where("project_id = ? AND slug = ?", projectID, slug)
+	if excludeID != "" {
+		q = q.Where("id <> ?", excludeID)
+	}
+	var n int64
+	if err = q.Count(&n).Error; err != nil {
+		return false, err
+	}
+	return n > 0, nil
+}
+
 func (m *Model) ListTags(ctx context.Context, projectID, kind, keyword string, limit, offset int) (list []*ProductTagEntity, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.WithContext(ctx).Model(&ProductTagEntity{})
@@ -88,6 +110,24 @@ func (m *Model) ListTags(ctx context.Context, projectID, kind, keyword string, l
 		}
 		return q.Find(&list).Error
 	})
+	return list, err
+}
+
+// ListTagsTx 在调用方事务内读标签列表，供事务闭包显式复用同一事务句柄。
+func (m *Model) ListTagsTx(ctx context.Context, tx *gorm.DB, projectID, kind, keyword string, limit, offset int) (list []*ProductTagEntity, err error) {
+	q := tx.WithContext(ctx).Model(&ProductTagEntity{}).
+		Where("project_id = ?", projectID)
+	if kind != "" {
+		q = q.Where("kind = ?", kind)
+	}
+	if keyword != "" {
+		q = q.Where(`name ILIKE ? ESCAPE '\'`, literalKeywordPattern(keyword))
+	}
+	q = q.Order("sort ASC, create_time ASC, id ASC")
+	if limit > 0 {
+		q = q.Limit(limit).Offset(offset)
+	}
+	err = q.Find(&list).Error
 	return list, err
 }
 

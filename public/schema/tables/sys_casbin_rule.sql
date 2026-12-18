@@ -639,5 +639,33 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8454, 'p', '1', '/api/theme/copy', 'POST', 'project:theme_copy', NULL, NULL)
 ON CONFLICT DO NOTHING;
 
+INSERT INTO public.sys_casbin_rule VALUES
+	(8514, 'p', '1', '/api/imbot/bot/list', 'GET', 'imbot:bot_list', NULL, NULL),
+	(8515, 'p', '1', '/api/imbot/bot/save', 'POST', 'imbot:bot_save', NULL, NULL),
+	(8516, 'p', '1', '/api/imbot/bot/delete', 'POST', 'imbot:bot_delete', NULL, NULL),
+	(8517, 'p', '1', '/api/imbot/bot/status', 'POST', 'imbot:bot_status', NULL, NULL),
+	(8518, 'p', '1', '/api/imbot/bot/test', 'POST', 'imbot:bot_test', NULL, NULL),
+	(8519, 'p', '1', '/api/imbot/report/list', 'GET', 'imbot:report_list', NULL, NULL),
+	(8520, 'p', '1', '/api/imbot/report/save', 'POST', 'imbot:report_save', NULL, NULL),
+	(8521, 'p', '1', '/api/imbot/report/delete', 'POST', 'imbot:report_delete', NULL, NULL),
+	(8522, 'p', '1', '/api/imbot/report/run', 'POST', 'imbot:report_run', NULL, NULL),
+	(8523, 'p', '1', '/api/imbot/delivery/list', 'GET', 'imbot:delivery_list', NULL, NULL),
+	(8524, 'p', '1', '/api/imbot/binding/list', 'GET', 'imbot:bind_list', NULL, NULL),
+	(8525, 'p', '1', '/api/imbot/binding/code', 'POST', 'imbot:bind_code', NULL, NULL),
+	(8526, 'p', '1', '/api/imbot/binding/delete', 'POST', 'imbot:bind_delete', NULL, NULL),
+	(8527, 'p', '1', '/api/livechat/conversations', 'GET', 'livechat:conv_list', NULL, NULL),
+	(8528, 'p', '1', '/api/livechat/reply', 'POST', 'livechat:reply', NULL, NULL),
+	(8529, 'p', '1', '/api/livechat/takeover', 'POST', 'livechat:takeover', NULL, NULL),
+	(8530, 'p', '1', '/api/livechat/release', 'POST', 'livechat:release', NULL, NULL),
+	(8531, 'p', '1', '/api/livechat/close', 'POST', 'livechat:close', NULL, NULL),
+	(8532, 'p', '1', '/api/livechat/presence', 'POST', 'livechat:presence', NULL, NULL),
+	(8533, 'p', '1', '/api/livechat/settings', 'GET', 'livechat:settings_view', NULL, NULL),
+	(8534, 'p', '1', '/api/livechat/settings', 'POST', 'livechat:settings_save', NULL, NULL),
+	(8535, 'p', '1', '/api/livechat/conversations/detail', 'GET', 'livechat:conv_detail', NULL, NULL),
+	(8536, 'p', '1', '/api/livechat/stream', 'GET', 'livechat:stream', NULL, NULL),
+	(8537, 'p', '1', '/api/imbot/binding/direct', 'POST', 'imbot:bind_direct', NULL, NULL),
+	(8538, 'p', '1', '/api/livechat/dissolve-room', 'POST', 'livechat:dissolve_room', NULL, NULL)
+ON CONFLICT DO NOTHING;
+
 
 SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', (SELECT MAX(id) FROM public.sys_casbin_rule), true);

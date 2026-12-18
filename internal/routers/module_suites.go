@@ -15,9 +15,11 @@ import (
 	correctionhttp "go_wp/internal/module/correction/inbound/http"
 	fxhttp "go_wp/internal/module/fx/inbound/http"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
+	imbothttp "go_wp/internal/module/imbot/inbound/http"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	knowledgehttp "go_wp/internal/module/knowledge/inbound/http"
 	l10nhttp "go_wp/internal/module/l10n/inbound/http"
+	livechathttp "go_wp/internal/module/livechat/inbound/http"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
 	mediahttp "go_wp/internal/module/media/inbound/http"
@@ -61,9 +63,11 @@ func ModuleManifests() []modulekit.Manifest {
 		correctionhttp.Manifest(),
 		fxhttp.Manifest(),
 		i18nhttp.Manifest(),
+		imbothttp.Manifest(),
 		inventoryhttp.Manifest(),
 		knowledgehttp.Manifest(),
 		l10nhttp.Manifest(),
+		livechathttp.Manifest(),
 		mailhttp.Manifest(),
 		masterdatahttp.Manifest(),
 		mediahttp.Manifest(),
@@ -95,7 +99,7 @@ func ModuleSuites() []modulekit.Suite {
 	return []modulekit.Suite{
 		{Name: "commerce", Modules: []string{"product", "inventory", "order", "payment", "cart", "membership", "purchase"}},
 		{Name: "mail", Modules: []string{"mail"}},
-		{Name: "insight", Modules: []string{"analytics", "seo", "knowledge", "skill", "ai"}},
+		{Name: "insight", Modules: []string{"analytics", "seo", "knowledge", "skill", "ai", "imbot", "livechat"}},
 	}
 }
 

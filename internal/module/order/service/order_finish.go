@@ -284,7 +284,7 @@ func (s *Service) recomputeFrozenProfitTx(ctx context.Context, tx *gorm.DB, pid 
 	if e.FrozenAt == nil {
 		return nil
 	}
-	profit, costTotal, shipCost, feeTotal, refundTotal := s.computeOrderProfitTx(ctx, tx, pid, e)
+	profit, costTotal, shipCost, feeTotal, refundTotal := s.computeOrderProfit(e)
 	return s.orders.UpdateFieldsTx(ctx, tx, pid, e.ID, map[string]any{
 		"profit_amount": profit, "cost_total": costTotal, "ship_cost_total": shipCost,
 		"fee_total": feeTotal, "refund_total": refundTotal, "profit_is_estimated": false,
@@ -308,11 +308,10 @@ func (s *Service) AfterCorrect(ctx context.Context, tx gorm.DB, req *correctionc
 	return s.recomputeFrozenProfitTx(ctx, &tx, pid, orderID)
 }
 
-// computeOrderProfitTx 事务内的利润核算（更正重算用；与完结同口径）。
+// computeOrderProfit 按已冻结的主币列核算利润（更正重算用；与完结同口径）。
 // 退款/费用直接用本单已冻结的主币列：更正可能改的就是这两列，重读 order_fees 会把
 // 更正结果覆盖回旧值。成本与运费使用完结时冻结的主币金额。
-func (s *Service) computeOrderProfitTx(ctx context.Context, tx *gorm.DB, projectID string,
-	e *ordermodel.OrderEntity) (profit, costTotal, shipCost, feeTotal, refundTotal int64) {
+func (s *Service) computeOrderProfit(e *ordermodel.OrderEntity) (profit, costTotal, shipCost, feeTotal, refundTotal int64) {
 	rate := s.orderBaseRate(e)
 	costTotal = e.CostTotal
 	shipCost = e.ShipCostTotal

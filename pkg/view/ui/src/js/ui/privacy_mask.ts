@@ -66,7 +66,7 @@
                 }, 500);
 
                 var files = e.dataTransfer ? e.dataTransfer.files : null;
-                var fileInput = zone.querySelector<HTMLInputElement>('input[type="file"]');
+                var fileInput = zone.querySelector<HTMLInputElement>('input[type=file]');
                 if (fileInput && files && files.length > 0) {
                     try {
                         fileInput.files = files;

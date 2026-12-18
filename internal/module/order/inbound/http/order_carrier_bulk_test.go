@@ -71,7 +71,11 @@ func TestOrderCarriersBulkHandlersAndTemplate(t *testing.T) {
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(e)
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	e.Use(func(c *web.Ctx) {
+		text.AttachScope(c)
+		c.Set(pageview.ButtonsKey, map[string]bool{"order.carrier_create": true, "order.carrier_manage": true})
+		c.Next()
+	})
 
 	h := NewHandle(stub, OrderPagePorts{Projects: orderCarrierProjectStub{id: proj}})
 	e.GET("/admin/order-carriers", h.OrderCarriersPage)

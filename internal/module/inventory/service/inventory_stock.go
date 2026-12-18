@@ -518,7 +518,6 @@ func (s *Service) EnsureVariantStockTx(ctx context.Context, tx *gorm.DB, ref *pr
 	if err != nil {
 		return "", err
 	}
-	s.attachStockRef(ctx, tx, ref, variantID, e)
 	return e.ID, nil
 }
 
@@ -537,12 +536,7 @@ func (s *Service) EnsureVariantStockWithExternalTx(ctx context.Context, tx *gorm
 	if err != nil {
 		return "", err
 	}
-	s.attachStockRef(ctx, tx, ref, variantID, e)
 	return e.ID, nil
-}
-
-// attachStockRef 阶段 D 起为空操作：库存行自带 variant_id 线索列，变体不再持有库存行引用。
-func (s *Service) attachStockRef(ctx context.Context, tx *gorm.DB, ref *productcontract.WarehouseRef, variantID string, e *inventorymodel.StockEntity) {
 }
 
 func (s *Service) AvailableQuantities(ctx context.Context, projectID string, variantIDs []string) (out map[string]int, err error) {

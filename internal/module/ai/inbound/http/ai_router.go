@@ -31,6 +31,7 @@ type AIModule struct {
 	Recorder       *aiservice.ToolCallRecorder
 	PendingActions *aiservice.PendingActionService
 	OpenAPITools   *aiservice.OpenAPIToolProvider
+	Assistant      aicontract.AssistantPort
 
 	// OpenAPIIdem 是 /api/v1 写请求的幂等台账（表 api_idempotency 归本模块）。
 	OpenAPIIdem *aiservice.OpenAPIIdempotencyStore
@@ -50,10 +51,12 @@ func NewAIModule(d AIDeps) *AIModule {
 	sessions := aiservice.NewSessionService(db, ai, tools, calls, toolCalls, toolCalls)
 	sessions.Link(aiservice.SessionLinkDeps{Admins: d.Admins})
 	recorder := aiservice.NewToolCallRecorder(toolCalls)
+	assistant := aiservice.NewAssistantPort(ai, sessions, pending)
 	return &AIModule{
 		Service: ai, Sessions: sessions, Tokens: tokens, Recorder: recorder,
 		PendingActions: pending,
 		OpenAPITools:   tools,
+		Assistant:      assistant,
 		OpenAPIIdem:    aiservice.NewOpenAPIIdempotencyStore(db),
 		deps:           d,
 	}

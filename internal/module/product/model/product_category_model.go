@@ -75,6 +75,20 @@ func (m *Model) CategorySlugExists(ctx context.Context, projectID, slug, exclude
 	return exists, err
 }
 
+// CategorySlugExistsTx 在调用方事务内查 slug 占用，供事务闭包显式复用同一事务句柄。
+func (m *Model) CategorySlugExistsTx(ctx context.Context, tx *gorm.DB, projectID, slug, excludeID string) (exists bool, err error) {
+	q := tx.WithContext(ctx).Model(&ProductCategoryEntity{}).
+		Where("project_id = ? AND slug = ?", projectID, slug)
+	if excludeID != "" {
+		q = q.Where("id <> ?", excludeID)
+	}
+	var n int64
+	if err = q.Count(&n).Error; err != nil {
+		return false, err
+	}
+	return n > 0, nil
+}
+
 func (m *Model) ListCategories(ctx context.Context, projectID, keyword string) (list []*ProductCategoryEntity, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.WithContext(ctx).Model(&ProductCategoryEntity{})
@@ -305,6 +319,13 @@ func (m *Model) CountCategoryChildren(ctx context.Context, parentID, projectID s
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Model(&ProductCategoryEntity{}).Where("parent_id = ?", parentID).Count(&n).Error
 	})
+	return n, err
+}
+
+// CountCategoryChildrenTx 在调用方事务内统计子分类数，供删除前校验复用同一事务句柄。
+func (m *Model) CountCategoryChildrenTx(ctx context.Context, tx *gorm.DB, parentID, projectID string) (n int64, err error) {
+	err = tx.WithContext(ctx).Model(&ProductCategoryEntity{}).
+		Where("project_id = ? AND parent_id = ?", projectID, parentID).Count(&n).Error
 	return n, err
 }
 

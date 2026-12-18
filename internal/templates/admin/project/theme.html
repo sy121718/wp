@@ -14,6 +14,13 @@
 
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
+{{canCheck := isset(canAccess)}}
+{{canCreate := (isset(.Buttons) && isset(.Buttons["project.theme_create"]) && .Buttons["project.theme_create"]) || (canCheck && canAccess("/api/theme/create", "POST"))}}
+{{canUpdate := canCheck && canAccess("/api/theme/update", "POST")}}
+{{canActivate := canCheck && canAccess("/api/theme/activate", "POST")}}
+{{canDelete := canCheck && canAccess("/api/theme/delete", "POST")}}
+{{hasActions := canUpdate || canActivate || canDelete}}
+{{emptyCols := 4 + (hasActions ? 1 : 0)}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
     {* 页头恒渲染（含「还没有工程」时）——「没有工程」是主区的一种状态，不是另一张页面：
@@ -21,7 +28,7 @@
        页头依赖的 Projects / SelectedProject 由 handler 的 struct 视图恒定给齐；
        SelectedProject 这个键名由 themeManageData.SelectedProjectID 的 view tag 对齐
        （adminui.ViewMap 默认取字段名，只有带 view tag 才换名）。 *}
-    {{if len(.Projects) > 1 || (len(.Projects) > 0 && isset(.Buttons["project.theme_create"]))}}
+    {{if len(.Projects) > 1 || (len(.Projects) > 0 && canCreate)}}
     <header class="page-head">
         <div class="page-actions">
             {{if len(.Projects) > 1}}
@@ -38,7 +45,7 @@
                注意 hx-headers 只对 htmx 请求生效，原生表单必须自带 csrf_token 隐藏域。 *}
             {* 新建入口只在有工程时给：主题必须挂在工程下，抽屉表单的 projectId 取的是当前选中工程，
                 无工程时会提交一个空归属；那种情况下空态里的「去页面管理」才是正确的下一步。 *}
-            {{if len(.Projects) > 0}}{{if isset(.Buttons["project.theme_create"])}}
+            {{if len(.Projects) > 0}}{{if canCreate}}
             <button type="button" class="btn btn-primary" data-drawer-open="#tpl-theme-create" data-drawer-title="{{ t("themeCreate", "新建主题") }}">＋ {{ t("themeCreate", "新建主题") }}</button>
             {{end}}{{end}}
         </div>
@@ -74,13 +81,12 @@
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("themeTableAria", "主题列表") }}">
             <table class="data-table">
                 <thead>
-                <tr><th>{{ t("themeColName", "名称") }}</th><th>{{ t("themeColStatus", "状态") }}</th><th>{{ t("themeCreatedAt", "创建时间") }}</th><th>{{ t("themeUpdatedAt", "更新时间") }}</th><th class="col-actions">{{ t("themeColActions", "操作") }}</th></tr>
+                <tr><th>{{ t("themeColName", "名称") }}</th><th>{{ t("themeColStatus", "状态") }}</th><th>{{ t("themeCreatedAt", "创建时间") }}</th><th>{{ t("themeUpdatedAt", "更新时间") }}</th>{{if hasActions}}<th class="col-actions">{{ t("themeColActions", "操作") }}</th>{{end}}</tr>
                 </thead>
                 <tbody>
-                {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan = 5：
-                   名称 / 状态 / 创建时间 / 更新时间 / 操作）。 *}
+                {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 随 hasActions 动态计算）。 *}
                 {{if len(.Themes) == 0}}
-                <tr><td colspan="5" class="cell-wrap">
+                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
         {{yield emptyStateOpen()}}
             {* 空态三段（02-O theme 任务 3）：title 只说「缺什么」，desc 说「主题是什么、首个主题会怎样」，
                 入口由下面的 .empty-actions 给。
@@ -88,7 +94,7 @@
                 （旧值是「还没有主题，用上方表单创建第一个」），改兜底不会生效，而「上方表单」指向的控件
                 并不存在 —— 新建入口是页头 .page-actions 的抽屉按钮（G2：文案指向的控件必须存在）。 *}
             <p class="empty-title">{{ t("thmEmptyTitle", "还没有主题") }}</p>
-            {{if isset(.Buttons["project.theme_create"])}}
+            {{if canCreate}}
             <div class="empty-actions">
                 <button type="button" class="btn btn-primary" data-drawer-open="#tpl-theme-create" data-drawer-title="{{ t("themeCreate", "新建主题") }}">＋ {{ t("themeCreate", "新建主题") }}</button>
             </div>
@@ -98,7 +104,7 @@
                 {{else}}
                 {{range _, theme := .Themes}}
                 <tr>
-                    <td data-label="{{ t("themeColName", "名称") }}"><strong>{{theme.Name}}</strong></td>
+                    <td data-label="{{ t("themeColName", "名称") }}"><a class="row-title-link" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}"><strong>{{theme.Name}}</strong></a></td>
                     <td data-label="{{ t("themeColStatus", "状态") }}">
                         {{if theme.IsActive}}
                         {{badge("success", t("themeActive", "激活中"))}}
@@ -106,13 +112,15 @@
                     </td>
                     <td class="text-mute text-sm" data-label="{{ t("themeCreatedAt", "创建时间") }}">{{theme.CreatedAt}}</td>
                     <td class="text-mute text-sm" data-label="{{ t("themeUpdatedAt", "更新时间") }}">{{theme.UpdatedAt}}</td>
+                    {{if hasActions}}
                     <td class="col-actions">
-                        <a class="btn btn-sm" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}">{{t("themeActionCfg", "设置") }}</a>
+                        {{if canUpdate}}<a class="btn btn-sm" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}">{{t("themeActionCfg", "设置") }}</a>{{end}}
                         {{if !theme.IsActive}}
-                        <button type="submit" form="theme-act-{{theme.ID}}" class="btn btn-sm">{{t("themeActivate", "激活") }}</button>
-                        <button type="submit" form="theme-del-{{theme.ID}}" class="btn btn-sm btn-danger">{{t("themeActDelete", "删除") }}</button>
+                        {{if canActivate}}<button type="submit" form="theme-act-{{theme.ID}}" class="btn btn-sm">{{t("themeActivate", "激活") }}</button>{{end}}
+                        {{if canDelete}}<button type="submit" form="theme-del-{{theme.ID}}" class="btn btn-sm btn-danger">{{t("themeActDelete", "删除") }}</button>{{end}}
                         {{end}}
                     </td>
+                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}
@@ -122,14 +130,18 @@
     </x-list-card>
 
     {* 行内表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套在 <td> 里）。 *}
+    {{if canActivate || canDelete}}
     {{range _, theme := .Themes}}
     {{if !theme.IsActive}}
+    {{if canActivate}}
     <form data-write id="theme-act-{{theme.ID}}" method="post" hx-post="/admin/themes/activate?project={{theme.ProjectID}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="hidden-form">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{theme.ID}}">
         <input type="hidden" name="projectId" value="{{theme.ProjectID}}">
         <div data-write-result hidden></div>
     </form>
+    {{end}}
+    {{if canDelete}}
     {* 确认文案说清后果（02-O theme 任务 1）—— 后果按服务端**真实行为**写，不写推断：
        ① service.DeleteTheme 对激活态直接拒绝（ErrThemeIsLive）→ 替代动作是「先切换到其它主题」；
        ② 删除的是 themes 那一行，它的颜色 / 字体 / 页眉页脚设置随之消失，没有回收站；
@@ -146,7 +158,9 @@
     {{end}}
     {{end}}
     {{end}}
-    {{if len(.Projects) > 0}}{{if isset(.Buttons["project.theme_create"])}}
+    {{end}}
+    {{end}}
+    {{if len(.Projects) > 0}}{{if canCreate}}
     {* 抽屉表单：字段容器用通用的 .form-row（等宽自动列数 + 窄屏堆叠），不写页面级 CSS。
         无工程时不渲染：表单的 projectId 会是空值，提交必然失败（入口条件同上）。 *}
     <template id="tpl-theme-create">

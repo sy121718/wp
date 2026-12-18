@@ -129,6 +129,14 @@ func (m *MailModel) CreateContact(ctx context.Context, e *MailContactEntity) (er
 	return m.tx(ctx).Create(e).Error
 }
 
+// CreateContactTx 在调用方事务内新建联系人。
+func (m *MailModel) CreateContactTx(ctx context.Context, tx *gorm.DB, e *MailContactEntity) (err error) {
+	if e.Tags == nil {
+		e.Tags = StringArray{}
+	}
+	return tx.WithContext(ctx).Create(e).Error
+}
+
 func (m *MailModel) GetContact(ctx context.Context, id uint64) (e *MailContactEntity, err error) {
 	e = &MailContactEntity{}
 	err = m.tx(ctx).Where("id = ?", id).First(e).Error

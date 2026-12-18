@@ -117,11 +117,13 @@ func (s *Service) Correct(ctx context.Context, req *correctioncontract.CorrectRe
 
 	var out *correctioncontract.Version
 	pid := strings.TrimSpace(req.ProjectID)
+	if pid == "" {
+		// 项目隔离靠 RLS 作用域 + project_id 比对；缺工程号时不得放行跨工程改单。
+		return nil, correctionenums.Err(correctionenums.ErrDocNotFound)
+	}
 	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		if pid != "" {
-			if serr := rls.ScopeTx(tx, pid); serr != nil {
-				return serr
-			}
+		if serr := rls.ScopeTx(tx, pid); serr != nil {
+			return serr
 		}
 		before, frozen, lerr := s.m.LoadRowTx(ctx, tx, spec.Table, spec.IDColumn, spec.FrozenColumn, req.DocID, true)
 		if errors.Is(lerr, gorm.ErrRecordNotFound) {

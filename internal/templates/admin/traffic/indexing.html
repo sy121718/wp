@@ -46,20 +46,18 @@
       {{if isset(.Summary)}}{{if .Summary}}<section class="card card-body">{{include "components/index_summary.html" .Summary}}</section>{{end}}{{end}}
       {{if isset(.Reasons)}}{{if .Reasons}}<section class="card card-body">{{include "components/index_reasons.html" .Reasons}}</section>{{end}}{{end}}
 
-      <section class="card card-body" hx-get="/admin/traffic/index/sitemap?project={{sel}}"
-               hx-trigger="load" hx-target="this" hx-swap="innerHTML">
-          <p class="form-hint">…</p>
-      </section>
+      <x-widget :src='queryURL("/admin/traffic/index/sitemap", "project", sel)'
+                authz="/api/analytics/summary"
+                class="card card-body" swap="innerHTML" />
     </div>
     {{yield tabPanelClose()}}
 
     {{yield tabPanelOpen(panel="ix-crawl")}}
     <div class="stack">
-    <section class="card card-body" id="crawl-panel"
-             hx-get="/admin/traffic/index/crawl?project={{sel}}{{if .Run}}&run={{.Run}}{{end}}"
-             hx-trigger="load" hx-target="this" hx-swap="outerHTML">
-        <p class="form-hint">…</p>
-    </section>
+    <x-widget id="crawl-panel"
+              :src='(.Run != 0 ? queryURL("/admin/traffic/index/crawl", "project", sel, "run", .Run) : queryURL("/admin/traffic/index/crawl", "project", sel))'
+              authz="/api/analytics/summary"
+              class="card card-body" />
     </div>
     {{yield tabPanelClose()}}
     {{yield tabsClose()}}

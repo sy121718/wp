@@ -18,6 +18,7 @@
   border: 1px solid color-mix(in srgb, var(--md-dot) 22%, transparent);
   box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.14);
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
 }
 & .sky-md-grid {

@@ -5,6 +5,11 @@
 {{block topbarTitle()}}{{t("kbVector", "向量空间")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
+{{canCheck := isset(canAccess)}}
+{{canSaveSpace := canCheck && canAccess("/admin/knowledge/spaces/save", "POST")}}
+{{canBuildSpace := canCheck && canAccess("/admin/knowledge/spaces/build", "POST")}}
+{{hasActions := canBuildSpace}}
+{{emptyCols := 4 + (hasActions ? 1 : 0)}}
 {{sel := .Selected}}
 <div class="stack">
     {{if len(.Projects) > 1}}
@@ -24,7 +29,7 @@
 
     {{if sel}}
     {{include "components/nav.html" map("active", "vectors", "project", sel)}}
-    {{if .VectorAvailable && .Providers}}
+    {{if canSaveSpace && .VectorAvailable && .Providers}}
     <details class="card section-fold">
         <summary class="card-header"><span class="card-title">＋ {{t("kbSave", "保存")}} · {{t("kbVector", "向量空间")}}</span></summary>
         <div class="card-body">
@@ -52,7 +57,7 @@
                         <input class="form-input" id="kb-model" name="model" maxlength="200" required placeholder="text-embedding-3-small">
                     </div>
                 </div>
-                {{yield formClose(saveLabel=t("kbSave", "保存"), allowed=true, bare=true)}}
+                {{yield formClose(saveLabel=t("kbSave", "保存"), allowed=canSaveSpace, bare=true)}}
         </div>
     </details>
     {{end}}
@@ -65,7 +70,7 @@
                     <th>{{t("kbModel", "Embedding 模型")}}</th>
                     <th>{{t("kbEmbeddings", "向量数")}}</th>
                     <th>{{t("kbSpaceStatus", "状态")}}</th>
-                    <th class="col-actions">{{t("uiColActions", "操作")}}</th>
+                    {{if hasActions}}<th class="col-actions">{{t("uiColActions", "操作")}}</th>{{end}}
                 </tr></thead>
                 <tbody>
                     {{range _, sp := .Spaces}}
@@ -74,6 +79,7 @@
                         <td data-label="{{t("kbModel", "Embedding 模型")}}">{{sp.ProviderKey}} / {{sp.Model}}<br>{{sp.Dimensions}}</td>
                         <td data-label="{{t("kbEmbeddings", "向量数")}}">{{sp.Embeddings}}</td>
                         <td data-label="{{t("kbSpaceStatus", "状态")}}">{{if sp.Status == "active"}}{{badge("success", t("trfDone", "已完成"))}}{{else if sp.Status == "building"}}{{badge("info", t("trfRunning", "运行中"))}}{{else}}{{badge("mute", t("trfFailed", "未启用"))}}{{end}}{{if sp.LastError}}<div class="form-hint">{{sp.LastError}}</div>{{end}}</td>
+                        {{if hasActions}}
                         <td class="col-actions">
                             {{if sp.CanBuild}}
                             <form data-write hx-post="/admin/knowledge/spaces/build"
@@ -87,9 +93,10 @@
                             </form>
                             {{end}}
                         </td>
+                        {{end}}
                     </tr>
                     {{else}}
-                    <tr><td colspan="5">{{include "../partials/empty_state.html" map("title", t("kbNoSpaces", "还没有向量空间"))}}</td></tr>
+                    <tr><td colspan="{{emptyCols}}">{{include "../partials/empty_state.html" map("title", t("kbNoSpaces", "还没有向量空间"))}}</td></tr>
                     {{end}}
                 </tbody>
             </table>

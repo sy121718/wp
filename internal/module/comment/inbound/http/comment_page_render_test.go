@@ -175,11 +175,14 @@ func TestCommentsPageKeepsTableHeadWithoutReviewPerm(t *testing.T) {
 	if !strings.Contains(body, "<thead>") {
 		t.Fatalf("无审核权限时表头同样常驻：%s", body)
 	}
-	if !strings.Contains(body, `colspan="6"`) {
-		t.Fatalf("无审核权限时 colspan 应为 6（与表头列数一致）：%s", body)
+	if strings.Contains(body, `class="col-actions"`) || strings.Contains(body, `class="col-check"`) {
+		t.Fatalf("无审核权限时不应渲染操作列与多选列：%s", body)
 	}
-	if got := thCount(body); got != 6 {
-		t.Fatalf("无审核权限时表头列数应为 6，实际 %d", got)
+	if !strings.Contains(body, `colspan="5"`) {
+		t.Fatalf("无审核权限时 colspan 应为 5（与表头列数一致）：%s", body)
+	}
+	if got := thCount(body); got != 5 {
+		t.Fatalf("无审核权限时表头列数应为 5，实际 %d", got)
 	}
 }
 

@@ -32,6 +32,7 @@ description: 新增 go_wp 后台接口权限或访客面端点时使用：Casbin
    - `public/schema/tables/sys_casbin_rule.sql`：p 策略 `(sub, obj, act, code)`。
    需要后台菜单再补 `sys_menus.sql`。
 3. 代码里不写权限码；新入口的鉴权结果只由数据库策略决定。
+   - **模板侧统一探针**：整页渲染与 `PrepareFragment` 都会向 Jet 注入 `canAccess(rawURL, method...)`（底层走 Casbin 策略口径，默认 `GET`），配合 `.Buttons` 隐藏只读账号无权操作的操作列、多选列、写表单与按需 `<x-widget>`；前端隐藏仅优化交互体验，后端 Casbin 中间件依然独立硬拦截（改前端无法越权）。
 4. 访客面 `/api/site/**`：
    - 与后台管理员会话隔离；不挂后台 Casbin；
    - 写请求由共享基座声明 `data-write-session="visitor"`，CSRF 从访客会话取并消费轮换；
@@ -41,8 +42,9 @@ description: 新增 go_wp 后台接口权限或访客面端点时使用：Casbin
    `scripts/check-permission-gaps.sh` 并写明理由。
 6. 访问守卫：页面 `Access`（public/members/password）→ `internal/builder/publish` 的
    `BuildGuardEntries` 写 `guard.json` / `guard.html`；运行时
-   `access_guard.go` 校验解锁、`gw_access` cookie、fingerprint 与 fail-closed。
+   `access_guard.go` 校验解锁、`gw_access` cookie、fingerprint 与 fail-closed；守卫元数据按产物真实目录缓存，路径大小写折叠查找使用原子快照与小写索引。
    受保护页面响应 `private, no-store`，站点缓存让开。
+7. 控制面 CSP 与静态资源响应头：控制面 CSP 已去掉 `unsafe-inline` 并移除 jsdelivr 外链（支付回调等特例路由复用既有 per-route 追加）；字体静态与存储响应保留 CORS 头以支持沙箱 `iframe` 不透明源预览。
 
 ## 边界红线
 
@@ -54,7 +56,8 @@ description: 新增 go_wp 后台接口权限或访客面端点时使用：Casbin
 
 ```bash
 go test ./internal/middleware/builtin -run 'TestAccessGuard|TestAccessCookie|TestAccessUnlock'
+go test ./pkg/view/... ./internal/middleware/adminctx/...
 go test ./public/test/<mod>/feature -run <Case>
 bash scripts/check-permission-gaps.sh
-go test ./public/test/architecture -run 'TestRouter|TestPublication'
+go test ./public/test/architecture -run 'TestRouter|TestPublication|TestHTTPClientSafetyRejectsUnlistedCustomTransport'
 ```

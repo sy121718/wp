@@ -14,6 +14,15 @@
 {{block topbarTitle()}}{{ t("custHeading", "客户管理") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
+{{canCheck := isset(canAccess)}}
+{{canCreate := (isset(.Buttons) && ((isset(.Buttons["custCreate"]) && .Buttons["custCreate"]) || (isset(.Buttons["customer.create"]) && .Buttons["customer.create"]))) || (canCheck && canAccess("/api/customer/create", "POST"))}}
+{{canStatus := canCheck && canAccess("/api/customer/status", "POST")}}
+{{canUnlock := canCheck && canAccess("/api/customer/unlock", "POST")}}
+{{canBulkStatus := canCheck && canAccess("/api/customer/bulk-status", "POST")}}
+{{canBulkUnlock := canCheck && canAccess("/api/customer/bulk-unlock", "POST")}}
+{{canBulk := canBulkStatus || canBulkUnlock}}
+{{hasActions := canStatus || canUnlock}}
+{{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 
 {{rows := .Rows}}
 {* 写动作表单的 action：上下文（筛选 / 翻页）随 query 一起提交，服务端经 shell.BackPath 读回。 *}
@@ -147,16 +156,19 @@
     <x-list-card>
  <x-slot:actions>
  <p data-write-status role="status" aria-live="polite"></p>
+        {{if canCreate}}
         <button class="btn btn-sm btn-primary" type="button" data-drawer-open data-drawer-size="wide"
                 hx-target="#admin-drawer-body" hx-swap="innerHTML"
                 hx-get="/admin/customers/new" data-drawer-title="{{t("custCreate", "新建客户")}}">＋ {{t("custCreate", "新建客户")}}</button>
+        {{end}}
  </x-slot:actions>
 
         {* 空数据也渲染 <table>/<thead>：先让用户看见这个列表有哪些列，才谈得上判断「是不是筛错了」。
-           空态整行落在 tbody 里（colspan = 7：勾选 / 客户 / 邮箱 / 状态 / 最近登录 / 注册时间 / 操作）。 *}
+           空态整行落在 tbody 里（colspan 随 canBulk/hasActions 动态计算）。 *}
         {* 批量动作与勾选框同属一个 form：<form> 包 <table> 是合法的，
            提交时浏览器直接带上所有勾中的 ids（admin.js 只做计数与显隐，不注入字段）。
            行内写操作表单必须留在 </form> 之后 —— HTML 不允许 form 嵌套。 *}
+        {{if canBulk}}
         <form data-write hx-post="/api/customer/bulk-status" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
  <div data-write-result></div>
@@ -169,33 +181,38 @@
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
                 {* 目标状态靠按钮的 name/value 带（requestSubmit(submitter) 会保留它）；
                     解除锁定用 formaction 改投另一个端点，勾选状态与筛选字段照旧带上。 *}
+                {{if canBulkStatus}}
                 <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="1"
                         hx-confirm="{{t("custBulkOnAsk", "批量启用选中的客户？")}}">{{t("custBulkEnable", "批量启用")}}</button>
                 <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="0"
                         hx-confirm="{{t("custBulkOffAsk", "批量停用选中的客户？")}}">{{t("custBulkDisable", "批量停用")}}</button>
+                {{end}}
+                {{if canBulkUnlock}}
                 <button data-requires-js hidden type="submit" class="btn btn-sm"
                         hx-post="/api/customer/bulk-unlock"
                         hx-confirm="{{t("custBulkUnlAsk", "批量解除锁定选中的客户？")}}">{{t("custBulkUnl", "批量解除锁定")}}</button>
+                {{end}}
             {{yield bulkBarClose()}}
             {{end}}
+        {{end}}
             <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("custListAria", "客户列表") }}">
             {* 状态列的三种解释（待激活 / 已锁定 / 失败次数未清零）挂在**表头**的 .help 里，
                不再逐行插一整行 colspan 说明行：那样同一句话会随行数重复，把表格切成一段段正文
                （说明进 .help，见 02-J §2.1）。挂表头而不是行内角标的原因见 .help-pop 定位 ——
                .table-scroll 是 overflow 容器，会裁掉 td 内绝对定位的悬浮，表头在容器顶部不会。
                文案与 admin.customers.status.help.* 词条成对，词条缺失时回落这里的兜底。 *}
-            <table class="data-table data-table-wide customers-page-table">
+            <table class="data-table data-table-wide customers-page-table"{{if canBulk}} data-selectable{{end}}>
                 <thead>
                 <tr>
-                    <th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>
-                    <th>{{ t("custColCustomer", "客户") }}</th><th>{{ t("custColEmail", "邮箱") }}</th><th>{{ t("custColStatus", "状态") }}</th><th>{{ t("custLastLogin", "最近登录") }}</th><th>{{ t("custColRegAt", "注册时间") }}</th><th class="col-actions">{{ t("custColActions", "操作") }}</th>
+                    {{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}
+                    <th>{{ t("custColCustomer", "客户") }}</th><th>{{ t("custColEmail", "邮箱") }}</th><th>{{ t("custColStatus", "状态") }}</th><th>{{ t("custLastLogin", "最近登录") }}</th><th>{{ t("custColRegAt", "注册时间") }}</th>{{if hasActions}}<th class="col-actions">{{ t("custColActions", "操作") }}</th>{{end}}
                 </tr>
                 </thead>
                 <tbody>
                 {{if len(rows) == 0}}
                 {* 空态分两种：筛出来的空（这个口径下暂时没有账号）与真的一个都没有。
                    两者下一步完全不同 —— 用一句话兜住，运营会以为站点里没人注册过。 *}
-                <tr><td colspan="7" class="cell-wrap">
+                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
         {{yield emptyStateOpen()}}
             {{if .FilterActive}}
             <p class="empty-title">{{ t("custFilterNone", "该筛选条件下暂时没有账号") }}</p>
@@ -213,9 +230,11 @@
                 {{else}}
                 {{range _, r := rows}}
                 <tr>
+                    {{if canBulk}}
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{r.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
                     </td>
+                    {{end}}
                     <td data-label="{{t("custColCustomer", "客户")}}">
                     {* 展示名三级回退（展示名 → 昵称 → 登录名）在模板里做：三个原值都由服务端给，挑哪一个、
                        都空时显示什么属于展示判断（都空落「—」）。判空走 trimSpace —— "   " 也算没填，
@@ -253,25 +272,30 @@
                     {{registeredAt := dateTime(r.RegisteredAt)}}{{if registeredAt == ""}}{{registeredAt = "—"}}{{end}}{{registeredAt}}
                     <div class="hint">{{r.RegisterIP}}{{if r.RegisterLocation}} · {{r.RegisterLocation}}{{end}}</div>
                 </td>
+                {{if hasActions}}
                 <td class="col-actions" data-label="{{t("custColActions", "操作")}}">
-                    {{if r.Actionable}}
+                    {{if canStatus && r.Actionable}}
                     <button data-requires-js hidden type="submit" form="customer-status-{{r.ID}}" class="btn btn-sm">{{t(r.StatusActionKey, r.StatusActionLabel)}}</button>
                     {{end}}
-                    {{if r.Locked}}
+                    {{if canUnlock && r.Locked}}
                     <button data-requires-js hidden type="submit" form="customer-unlock-{{r.ID}}" class="btn btn-sm">{{t("custUnlock", "解除锁定")}}</button>
                     {{end}}
                 </td>
+                {{end}}
             </tr>
             {{end}}
             {{end}}
             </tbody>
             </table>
             </div>
+        {{if canBulk}}
         </form>
+        {{end}}
         {* 行内写操作表单放表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器提前闭合表格。
            按钮用 form="<id>" 关联；失败显示在可见卡片回执区，成功刷新当前 URL。 *}
+        {{if hasActions}}
         {{range _, r := rows}}
-        {{if r.Actionable}}
+        {{if canStatus && r.Actionable}}
         <form id="customer-status-{{r.ID}}" class="hidden-form" data-write hx-post="/api/customer/status"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
             <div data-write-result></div>
@@ -280,13 +304,14 @@
             <input type="hidden" name="status" value="{{r.NextStatus}}">
         </form>
         {{end}}
-        {{if r.Locked}}
+        {{if canUnlock && r.Locked}}
         <form id="customer-unlock-{{r.ID}}" class="hidden-form" data-write hx-post="/api/customer/unlock"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
             <div data-write-result></div>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="customerId" value="{{r.ID}}">
         </form>
+        {{end}}
         {{end}}
         {{end}}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}

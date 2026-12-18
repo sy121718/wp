@@ -85,11 +85,9 @@
         {{end}}
     </x-list-card>
 
-    {{if selectedProject}}
-    <section class="card card-body" hx-get="/admin/traffic/index/crawl/evidence?project={{selectedProject}}"
-             hx-trigger="load" hx-target="this" hx-swap="innerHTML">
-        <p class="form-hint">…</p>
-    </section>
-    {{end}}
+    <x-widget x-if='selectedProject != ""'
+              :src='queryURL("/admin/traffic/index/crawl/evidence", "project", selectedProject)'
+              authz="/api/analytics/summary"
+              class="card card-body" swap="innerHTML" />
 </div>
 {{end}}

@@ -15,6 +15,7 @@ import (
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	pageservice "go_wp/internal/module/page/service"
 	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
 )
@@ -109,6 +110,10 @@ func insertMissArtifact(t *testing.T, db *gorm.DB, pageID, lang string, version 
 
 func renderMissPage(t *testing.T, svc *pageservice.Service, query string) *httptest.ResponseRecorder {
 	t.Helper()
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(*web.Ctx, string, string) bool { return true },
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

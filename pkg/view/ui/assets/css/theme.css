@@ -4217,6 +4217,7 @@ body.login-page {
     align-items: center;
     gap: 8px;
     cursor: pointer;
+    -webkit-user-select: none;
     user-select: none;
     font-size: 13px;
     color: var(--sky-c-text-secondary, #4b5563);
@@ -4372,6 +4373,7 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack.l10n-workbench:not(.d
     border: 1px solid var(--sky-c-border, #e5e7eb);
 }
 .l10n-filter-tab {
+    -webkit-appearance: none;
     appearance: none;
     border: 0;
     background: transparent;
@@ -4534,6 +4536,7 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack.l10n-workbench:not(.d
 .l10n-inline-form > [data-write-result]:empty { display: none; }
 
 .l10n-micro-btn {
+    -webkit-appearance: none;
     appearance: none;
     border: 0;
     background: transparent;

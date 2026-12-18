@@ -331,7 +331,7 @@ func (m *Model) EnsureStockTx(ctx context.Context, tx *gorm.DB, e *StockEntity) 
 	if err = rls.ScopeTx(tx, e.ProjectID); err != nil {
 		return nil, err
 	}
-	existing, gerr := m.getStockByWarehouseSKUTx(ctx, tx, e.ProjectID, e.WarehouseID, e.SKUCode)
+	existing, gerr := m.GetStockByWarehouseSKUTx(ctx, tx, e.ProjectID, e.WarehouseID, e.SKUCode)
 	if gerr == nil {
 
 		return existing, nil
@@ -349,7 +349,7 @@ func (m *Model) EnsureStockTx(ctx context.Context, tx *gorm.DB, e *StockEntity) 
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return m.getStockByWarehouseSKUTx(ctx, tx, e.ProjectID, e.WarehouseID, e.SKUCode)
+		return m.GetStockByWarehouseSKUTx(ctx, tx, e.ProjectID, e.WarehouseID, e.SKUCode)
 	}
 	return e, nil
 }
@@ -360,12 +360,37 @@ func normalizeStockTracking(e *StockEntity) {
 	}
 }
 
-func (m *Model) getStockByWarehouseSKUTx(ctx context.Context, tx *gorm.DB, projectID, warehouseID, skuCode string) (e *StockEntity, err error) {
+// GetStockByWarehouseSKUTx 在指定事务内按仓库与 SKU 读取库存行并校验 RLS 作用域。
+func (m *Model) GetStockByWarehouseSKUTx(ctx context.Context, tx *gorm.DB, projectID, warehouseID, skuCode string) (e *StockEntity, err error) {
 	e = &StockEntity{}
 	if serr := rls.ScopeTx(tx, projectID); serr != nil {
 		return nil, serr
 	}
 	err = tx.WithContext(ctx).Model(&StockEntity{}).
+		Where("warehouse_id = ? AND sku_code = ?", warehouseID, skuCode).First(e).Error
+	return e, err
+}
+
+// LockStockScopedTx 在事务内按主键锁读库存行（FOR UPDATE），供「读-改-写」绝对值覆盖使用。
+func (m *Model) LockStockScopedTx(ctx context.Context, tx *gorm.DB, id, projectID string) (e *StockEntity, err error) {
+	if serr := rls.ScopeTx(tx, projectID); serr != nil {
+		return nil, serr
+	}
+	e = &StockEntity{}
+	if gerr := tx.WithContext(ctx).Model(&StockEntity{}).Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("id = ?", id).First(e).Error; gerr != nil {
+		return nil, gerr
+	}
+	return e, nil
+}
+
+// LockStockByWarehouseSKUTx 在事务内按仓库与 SKU 锁读库存行（FOR UPDATE）。
+func (m *Model) LockStockByWarehouseSKUTx(ctx context.Context, tx *gorm.DB, projectID, warehouseID, skuCode string) (e *StockEntity, err error) {
+	if serr := rls.ScopeTx(tx, projectID); serr != nil {
+		return nil, serr
+	}
+	e = &StockEntity{}
+	err = tx.WithContext(ctx).Model(&StockEntity{}).Clauses(clause.Locking{Strength: "UPDATE"}).
 		Where("warehouse_id = ? AND sku_code = ?", warehouseID, skuCode).First(e).Error
 	return e, err
 }

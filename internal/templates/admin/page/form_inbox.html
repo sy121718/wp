@@ -8,6 +8,10 @@
 {{block topbarTitle()}}{{t("formInbox", "表单收件")}}{{end}}
 {{block body()}}
 {{csrf := ""}}{{if isset(.["csrf_token"])}}{{csrf = .["csrf_token"]}}{{end}}
+{{canCheck := isset(canAccess)}}
+{{canManage := (isset(.Buttons) && isset(.Buttons["formInbox"])) || (canCheck && canAccess("/admin/pages/form-inbox"))}}
+{{canBulk := canManage}}
+{{hasActions := canManage}}
 {{box := .Inbox}}
 {{hasProjects := isset(box.Projects) && len(box.Projects) > 0}}
 {{hasForms := isset(box.Forms) && len(box.Forms) > 0}}
@@ -55,7 +59,9 @@
     <x-list-card>
     <x-slot:actions>
         <span class="text-mute text-sm">{{box.ProjectName}}{{if box.PageID != ""}} · <code>{{box.Path}}</code> · {{box.Locale}}{{end}}</span>
+        {{if canManage}}
         <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/pages/form-inbox/export", "project", box.ProjectID, "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance, "status", curStatus) }}">{{t("formExportCsv", "导出 CSV")}}</a>
+        {{end}}
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", box.ProjectID) }}">{{t("pgListListHead", "页面列表")}}</a>
     </x-slot:actions>
         <form data-write id="inbox-bulk-form" method="post" hx-post="/admin/pages/form-inbox/bulk-status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
@@ -63,7 +69,7 @@
         <input type="hidden" name="projectId" value="{{box.ProjectID}}">
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        {{if len(box.Rows) > 0}}
+        {{if canBulk && len(box.Rows) > 0}}
         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
             <button type="submit" name="status" value="handled" class="btn btn-sm btn-primary" data-requires-js hidden
                     hx-confirm="{{t("formBulkDoneAsk", "把选中的表单收件标记为已处理？")}}">{{t("formBulkDone", "标记已处理")}}</button>
@@ -72,18 +78,18 @@
             <button type="submit" form="inbox-bulk-del" class="btn btn-sm btn-danger" data-requires-js hidden>{{t("uiBulkDelete", "批量删除")}}</button>
         {{yield bulkBarClose()}}
         {{end}}
-        {{yield tableOpen(cls="data-table", selectable=true, ariaLabel=t("formInbox", "表单收件"))}}
+        {{yield tableOpen(cls="data-table", selectable=canBulk, ariaLabel=t("formInbox", "表单收件"))}}
                     {{if box.PageID == ""}}<th>{{t("formSourceCol", "来源页面")}}</th>{{end}}
                     <th>{{t("formReceivedAt", "收件时间")}}</th>
                     <th>{{t("formAnswers", "提交内容")}}</th>
                     <th>{{t("formInboxSt", "状态")}}</th>
-                    <th class="col-actions">{{t("formColAct", "操作")}}</th>
+                    {{if hasActions}}<th class="col-actions">{{t("formColAct", "操作")}}</th>{{end}}
         {{yield tableHeadClose()}}
-                {{dataCols := 4}}{{if box.PageID == ""}}{{dataCols = 5}}{{end}}
+                {{dataCols := (box.PageID == "" ? 4 : 3) + (hasActions ? 1 : 0)}}
                 {{range _, row := box.Rows}}
                     {{st := "unread"}}{{if isset(row.Status) && row.Status != ""}}{{st = row.Status}}{{end}}
                     <tr>
-                        {{yield tableRowCheck(value=row.ID, selectable=true)}}
+                        {{yield tableRowCheck(value=row.ID, selectable=canBulk)}}
                         {{if box.PageID == ""}}
                         <td><code>{{row.PagePath}}</code><div class="text-mute text-sm">{{row.Instance}}</div></td>
                         {{end}}
@@ -94,6 +100,7 @@
                             {{else if st == "read"}}{{badge("info", t("formStRead", "已读"))}}
                             {{else}}{{badge("warning", t("formStUnread", "未读"))}}{{end}}
                         </td>
+                        {{if hasActions}}
                         <td class="col-actions">
                             {{if st != "read" && st != "handled"}}
                             <button type="submit" form="inbox-st-{{row.ID}}-read" class="btn btn-sm">{{t("formMarkRead", "标为已读")}}</button>
@@ -104,16 +111,17 @@
                             <button type="submit" form="inbox-st-{{row.ID}}-unread" class="btn btn-sm btn-ghost">{{t("formMarkNew", "重标未读")}}</button>
                             {{end}}
                         </td>
+                        {{end}}
                     </tr>
                 {{else}}
-                    {{yield tableEmptyOpen(cols=dataCols, selectable=true)}}<p class="empty-title">{{if box.PageID != "" && len(box.Forms) == 0}}{{t("formNoneOnPage", "此发布页面没有表单")}}{{else}}{{t("formInboxEmpty", "此表单尚未收到提交")}}{{end}}</p>{{yield tableEmptyClose()}}
+                    {{yield tableEmptyOpen(cols=dataCols, selectable=canBulk)}}<p class="empty-title">{{if box.PageID != "" && len(box.Forms) == 0}}{{t("formNoneOnPage", "此发布页面没有表单")}}{{else}}{{t("formInboxEmpty", "此表单尚未收到提交")}}{{end}}</p>{{yield tableEmptyClose()}}
                 {{end}}
         {{yield tableClose()}}
         </form>
         {{include "../partials/pagination.html" paginationProps(box.Pagination, .["req_path"])}}
     </x-list-card>
 
-    {{if len(box.Rows) > 0}}
+    {{if canBulk && len(box.Rows) > 0}}
     <form id="inbox-bulk-del" class="hidden-form" data-write method="post" hx-post="/admin/pages/form-inbox/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" hx-include="#inbox-bulk-form" data-write-reload
           hx-confirm="{{t("formBulkDelAsk", "删除选中的表单提交记录？此操作不可恢复。")}}">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
@@ -122,6 +130,7 @@
     </form>
     {{end}}
 
+    {{if hasActions}}
     {{range _, row := box.Rows}}
         {{st := "unread"}}{{if isset(row.Status) && row.Status != ""}}{{st = row.Status}}{{end}}
         {{if st != "read" && st != "handled"}}
@@ -150,6 +159,7 @@
             <div data-write-result hidden></div>
         </form>
         {{end}}
+    {{end}}
     {{end}}
 </div>
 {{end}}

@@ -4,8 +4,14 @@
 {{block topbarTitle()}}{{t("kbTitle", "知识库")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
+{{canCheck := isset(canAccess)}}
+{{canSaveDoc := canCheck && canAccess("/admin/knowledge/documents/save", "POST")}}
+{{canDeleteDoc := canCheck && canAccess("/admin/knowledge/documents/delete", "POST")}}
+{{hasActions := canDeleteDoc}}
+{{emptyCols := 6 + (hasActions ? 1 : 0)}}
 {{sel := .Selected}}
 <div class="stack">
+    {{if len(.Projects) > 1 || (sel && canSaveDoc)}}
     <header class="page-head">
         <div class="page-actions">
             {{if len(.Projects) > 1}}
@@ -18,11 +24,12 @@
                 </select>
             </form>
             {{end}}
-            {{if sel}}
+            {{if sel && canSaveDoc}}
             <button type="button" class="btn btn-primary" data-drawer-open="#tpl-kb-import" data-drawer-title="{{t("kbImport", "导入文档")}}">{{t("kbImport", "导入文档")}}</button>
             {{end}}
         </div>
     </header>
+    {{end}}
 
     {{if sel}}
     {{include "components/nav.html" map("active", "docs", "project", sel)}}
@@ -36,7 +43,7 @@
                     <th>{{t("kbVersion", "版本")}}</th>
                     <th>{{t("kbChunks", "分块")}}</th>
                     <th>{{t("kbUpdated", "更新")}}</th>
-                    <th class="col-actions">{{t("uiColActions", "操作")}}</th>
+                    {{if hasActions}}<th class="col-actions">{{t("uiColActions", "操作")}}</th>{{end}}
                 </tr></thead>
                 <tbody>
                     {{range _, d := .Documents}}
@@ -47,6 +54,7 @@
                         <td data-label="{{t("kbVersion", "版本")}}">{{d.VersionNo}}</td>
                         <td data-label="{{t("kbChunks", "分块")}}">{{d.ChunkCount}}</td>
                         <td data-label="{{t("kbUpdated", "更新")}}">{{d.UpdatedAt}}</td>
+                        {{if hasActions}}
                         <td class="col-actions">
                             <form data-write hx-post="/admin/knowledge/documents/delete"
                                   hx-target="find [data-write-result]" hx-swap="innerHTML"
@@ -59,15 +67,17 @@
                                 <button type="submit" class="btn btn-ghost">{{t("kbDelete", "删除")}}</button>
                             </form>
                         </td>
+                        {{end}}
                     </tr>
                     {{else}}
-                    <tr><td colspan="7">{{include "../partials/empty_state.html" map("title", t("kbNoDocs", "还没有文档"))}}</td></tr>
+                    <tr><td colspan="{{emptyCols}}">{{include "../partials/empty_state.html" map("title", t("kbNoDocs", "还没有文档"))}}</td></tr>
                     {{end}}
                 </tbody>
             </table>
         </div>
     </x-list-card>
 
+    {{if canSaveDoc}}
     <template id="tpl-kb-import">
         <form data-write hx-post="/admin/knowledge/documents/save"
               hx-target="find [data-write-result]" hx-swap="innerHTML"
@@ -101,6 +111,7 @@
             </div>
         </form>
     </template>
+    {{end}}
     {{else}}
     {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
     {{end}}

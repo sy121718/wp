@@ -4,6 +4,8 @@
 {{block pageTitle()}}{{t("payLogs", "回调日志")}}{{end}}
 {{block topbarTitle()}}{{t("payLogs", "回调日志")}}{{end}}
 {{block body()}}
+{{canViewDetail := isset(canAccess) && canAccess("/admin/payments/webhooks")}}
+{{hasActions := canViewDetail}}
 <div class="stack">
 <x-list-filter>
 <form method="get" action="/admin/payments/webhooks" class="filter-fields" id="payment-filters" data-auto-filter>
@@ -31,11 +33,15 @@
             <th>{{t("payDirection", "方向")}}</th>
             <th>{{t("payStatus", "状态")}}</th>
             <th>{{t("payLatency", "耗时（毫秒）")}}</th>
-            <th class="col-actions">{{t("payDetail", "详情")}}</th>
+            {{if hasActions}}<th class="col-actions">{{t("payDetail", "详情")}}</th>{{end}}
         </tr></thead>
         <tbody>
             {{if len(.Logs) == 0}}
+            {{if hasActions}}
             <tr><td colspan="7" class="cell-wrap">{{include "../partials/empty_state.html" map("title", t("payNoLogs", "这个工程还没有回调日志"))}}</td></tr>
+            {{else}}
+            <tr><td colspan="6" class="cell-wrap">{{include "../partials/empty_state.html" map("title", t("payNoLogs", "这个工程还没有回调日志"))}}</td></tr>
+            {{end}}
             {{end}}
             {{range _, row := .Logs}}
             <tr>
@@ -55,12 +61,14 @@
                     <span class="hint">HTTP {{row.HTTPStatus}}</span>
                 </td>
                 <td data-label="{{t("payLatency", "耗时（毫秒）")}}">{{row.LatencyMS}}</td>
+                {{if hasActions}}
                 <td class="col-actions">
                     <button class="btn btn-sm btn-ghost" type="button" data-drawer-open data-drawer-size="wide"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
                             hx-get="{{ safeURL(sprintf("/admin/payments/webhooks/detail?project=%s&id=%s", .Query.ProjectID, row.ID)) }}"
                             data-drawer-title="{{t("payDetail", "详情")}}">{{t("payDetail", "详情")}}</button>
                 </td>
+                {{end}}
             </tr>
             {{end}}
         </tbody>

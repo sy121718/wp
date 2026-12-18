@@ -1,6 +1,5 @@
 # 邮件分群条件树设计（M4-T1）
 
-- 对应计划书：`docs/mail-marketing-upgrade-plan.md` §6 M4-T1
 - 规则源：`AGENTS.md`（分层、裸 SQL 边界、JSON 入口、RLS）
 - 状态：设计定稿，按本文编码
 

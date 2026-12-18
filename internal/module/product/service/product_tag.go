@@ -114,7 +114,7 @@ func (s *Service) UpdateTag(ctx context.Context, req *productdto.UpdateTagReq) (
 		scoped := *s
 		scoped.m = productmodel.NewModel(tx)
 		var err error
-		e, err = scoped.m.GetTag(ctx, req.ID, projectID)
+		e, err = scoped.m.GetTagTx(ctx, tx, req.ID, projectID)
 		if err != nil {
 			return mapTagNotFound(err)
 		}
@@ -130,7 +130,7 @@ func (s *Service) UpdateTag(ctx context.Context, req *productdto.UpdateTagReq) (
 			if slug == "" {
 				return productenums.Err(productenums.ErrInvalidParam)
 			}
-			if taken, serr := scoped.m.TagSlugExists(ctx, e.ProjectID, slug, e.ID); serr != nil {
+			if taken, serr := scoped.m.TagSlugExistsTx(ctx, tx, e.ProjectID, slug, e.ID); serr != nil {
 				return serr
 			} else if taken {
 				return productenums.Err(productenums.ErrTagSlugTaken)
@@ -418,14 +418,14 @@ func (s *Service) RecalcTags(ctx context.Context, req *productdto.RecalcTagsReq)
 		scoped := *s
 		scoped.m = productmodel.NewModel(tx)
 		if req.TagID != "" {
-			current, err := scoped.m.GetTag(ctx, strings.TrimSpace(req.TagID), projectID)
+			current, err := scoped.m.GetTagTx(ctx, tx, strings.TrimSpace(req.TagID), projectID)
 			if err != nil {
 				return mapTagNotFound(err)
 			}
 			tags = []*productmodel.ProductTagEntity{current}
 		} else {
 			var err error
-			tags, err = scoped.m.ListTags(ctx, projectID, productenums.TagKindRule, "", 0, 0)
+			tags, err = scoped.m.ListTagsTx(ctx, tx, projectID, productenums.TagKindRule, "", 0, 0)
 			if err != nil {
 				return err
 			}
@@ -531,7 +531,7 @@ func (s *Service) recalcTagTx(ctx context.Context, tx *gorm.DB, tag *productmode
 func (s *Service) recalcAutoTagsTx(ctx context.Context, tx *gorm.DB, projectID string) (int, error) {
 	scoped := *s
 	scoped.m = productmodel.NewModel(tx)
-	tags, err := scoped.m.ListTags(ctx, projectID, productenums.TagKindRule, "", 0, 0)
+	tags, err := scoped.m.ListTagsTx(ctx, tx, projectID, productenums.TagKindRule, "", 0, 0)
 	if err != nil {
 		return 0, err
 	}

@@ -10,11 +10,15 @@
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 
-{{canImportContact := isset(.Buttons["mail.contact_import"])}}
-{{canUpdateContact := isset(.Buttons["mail.contact_status"])}}
-{{canSaveContact := isset(.Buttons["mail.contact_save"])}}
-{{canDeleteContact := isset(.Buttons["mail.contact_delete"])}}
-{{canTagContact := isset(.Buttons["mail.contact_tag"])}}
+{{canCheck := isset(canAccess)}}
+{{canImportContact := (isset(.Buttons["mail.contact_import"]) && .Buttons["mail.contact_import"]) || (canCheck && canAccess("/api/mail/contact/import", "POST"))}}
+{{canUpdateContact := (isset(.Buttons["mail.contact_status"]) && .Buttons["mail.contact_status"]) || (canCheck && canAccess("/api/mail/contact/status", "POST"))}}
+{{canSaveContact := (isset(.Buttons["mail.contact_save"]) && .Buttons["mail.contact_save"]) || (canCheck && canAccess("/api/mail/contact/save", "POST"))}}
+{{canDeleteContact := (isset(.Buttons["mail.contact_delete"]) && .Buttons["mail.contact_delete"]) || (canCheck && canAccess("/api/mail/contact/delete", "POST"))}}
+{{canTagContact := (isset(.Buttons["mail.contact_tag"]) && .Buttons["mail.contact_tag"]) || (canCheck && canAccess("/api/mail/contact/tag", "POST"))}}
+{{canBulk := canUpdateContact || canDeleteContact || canTagContact}}
+{{hasActions := canSaveContact || canDeleteContact}}
+{{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{tagOptions := .["TagOptions"]}}
 <div class="stack" data-write-host>
 
@@ -60,7 +64,7 @@
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
       <div data-write-result></div>
       <input type="hidden" name="csrf_token" value="{{csrf}}">
-      {{if canUpdateContact || canDeleteContact || canTagContact}}{{if len(.Contacts) > 0}}
+      {{if canBulk}}{{if len(.Contacts) > 0}}
       {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
         {{if canUpdateContact}}
         <select class="form-select" name="status" aria-label="{{ t("mlCtStTarget", "目标状态") }}" required>
@@ -88,11 +92,11 @@
       {{end}}{{end}}
       <p class="form-hint" data-write-status role="status" hidden></p>
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlMktCtHeading", "联系人") }}">
-      <table class="data-table">
-      <thead><tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th><th>{{ t("mlMktCtColEmail", "邮箱") }}</th><th>{{ t("mlMktCtColName", "姓名") }}</th><th>{{ t("mlMktCtColSt", "状态") }}</th><th>{{ t("mlMktCtColTags", "标签") }}</th><th>{{ t("mlMktCtColSrc", "来源") }}</th><th>{{ t("mlMktCtConsSrc", "同意来源") }}</th><th class="col-actions">{{ t("mlMktCtColActs", "操作") }}</th></tr></thead>
+      <table class="data-table"{{if canBulk}} data-selectable{{end}}>
+      <thead><tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th>{{ t("mlMktCtColEmail", "邮箱") }}</th><th>{{ t("mlMktCtColName", "姓名") }}</th><th>{{ t("mlMktCtColSt", "状态") }}</th><th>{{ t("mlMktCtColTags", "标签") }}</th><th>{{ t("mlMktCtColSrc", "来源") }}</th><th>{{ t("mlMktCtConsSrc", "同意来源") }}</th>{{if hasActions}}<th class="col-actions">{{ t("mlMktCtColActs", "操作") }}</th>{{end}}</tr></thead>
       <tbody>
       {{if len(.Contacts) == 0}}
-      <tr><td colspan="8" class="cell-wrap">
+      <tr><td colspan="{{emptyCols}}" class="cell-wrap">
     {{yield emptyStateOpen()}}
       {{if .Keyword != "" || .Status != ""}}
       <p class="empty-title">{{ t("mlCtsNoMatch", "没有匹配的联系人") }}</p>
@@ -117,7 +121,7 @@
       {{else}}
       {{range _, c := .Contacts}}
       <tr>
-        <td class="col-check"><input type="checkbox" name="ids" value="{{c.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>
+        {{if canBulk}}<td class="col-check"><input type="checkbox" name="ids" value="{{c.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
         <td data-label="{{ t("mlMktCtColEmail", "邮箱") }}">{{c.Email}}</td>
         <td data-label="{{ t("mlMktCtColName", "姓名") }}">{{if c.Name == ""}}<span class="text-mute">—</span>{{else}}{{c.Name}}{{end}}</td>
         <td data-label="{{ t("mlMktCtColSt", "状态") }}">
@@ -129,6 +133,7 @@
         <td data-label="{{ t("mlMktCtColTags", "标签") }}">{{if len(c.Tags) == 0}}<span class="text-mute">—</span>{{else}}{{range _, tg := c.Tags}}{{badge("mute", tg)}} {{end}}{{end}}</td>
         <td class="text-mute text-sm" data-label="{{ t("mlMktCtColSrc", "来源") }}">{{if c.Source == ""}}—{{else}}{{c.Source}}{{end}}</td>
         <td class="text-sm" data-label="{{ t("mlMktCtConsSrc", "同意来源") }}">{{if c.ConsentSource == ""}}<span class="text-mute">—</span>{{else}}{{c.ConsentSource}}{{end}}</td>
+        {{if hasActions}}
         <td class="col-actions">
           {{if canSaveContact}}
           <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.contactsEdit", "id", c.ID) }}">{{t("mlCtFormEdit", "编辑")}}</a>
@@ -137,6 +142,7 @@
           <button type="submit" form="contact-del-{{c.ID}}" class="btn btn-sm btn-ghost" data-requires-js hidden>{{t("mlActionDelete", "删除")}}</button>
           {{end}}
         </td>
+        {{end}}
       </tr>
       {{end}}
       {{end}}

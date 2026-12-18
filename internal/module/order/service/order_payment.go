@@ -75,8 +75,8 @@ func (s *Service) payOrderTx(ctx context.Context, tx *gorm.DB, projectID string,
 		res.TransactionID = e.TransactionID
 		res.AlreadyPaid = true
 		return nil
-	case ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded:
-
+	case ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded, ordermodel.OrderStatusFailed:
+		// 终态订单收到成功回调：不回滚 webhook（否则网关无限重试），记录待人工核对。
 		remark := defaultString(remark, "支付成功但订单已终态，待人工核对")
 		if txnID != "" {
 			remark += "（流水号 " + txnID + "）"

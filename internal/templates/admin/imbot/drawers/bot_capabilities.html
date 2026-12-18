@@ -1,0 +1,35 @@
+{* admin/imbot/drawers/bot_capabilities.html — 飞书机器人权限体检与能力矩阵抽屉。 *}
+<div class="stack" data-drawer-fragment>
+    <section class="card card-body stack">
+        <header class="card-header">
+            <h3 class="card-title">{{.Bot.Name}}</h3>
+            <code>{{.Bot.AppID}}</code>
+        </header>
+        {{if .ProbeError != ""}}
+        <p class="form-hint" role="alert">{{.ProbeError}}</p>
+        {{else if .Report}}
+        <div class="action-row">
+            <span>{{ t("imCapsScope", "已开通权限数") }}：<strong>{{.Report.ScopeCount}}</strong></span>
+            <span>·</span>
+            <span>{{ t("imCapsContacts", "通讯录可见成员数") }}：<strong>{{.Report.ContactScopeCount}}</strong></span>
+        </div>
+        {{end}}
+    </section>
+
+    {{if .Report}}
+    {{range _, item := .Report.Items}}
+    <section class="card card-body stack">
+        <div class="action-row">
+            <strong>{{item.Label}}</strong>
+            {{if item.Ready}}{{badge("success", t("imCapsOk", "已就绪"))}}{{else}}{{badge("warn", t("imCapsTodo", "待补全"))}}{{end}}
+        </div>
+        <p class="form-hint">{{item.Detail}}</p>
+        {{if !item.Ready && len(item.Missing) > 0}}
+        <div class="form-hint">{{ t("imCapsMiss", "缺失权限") }}：
+            {{range i, m := item.Missing}}{{if i > 0}}、{{end}}<code>{{m}}</code>{{end}}
+        </div>
+        {{end}}
+    </section>
+    {{end}}
+    {{end}}
+</div>

@@ -1,0 +1,44 @@
+{* admin/imbot/drawers/bot_form.html — 新建/编辑 IM 机器人抽屉。 *}
+{{import "../../partials/drawer_shell.html"}}
+{{import "../../partials/form_field.html"}}
+{{b := .Bot}}
+{{yield drawerOpen(id="imbot-form", action="/api/imbot/bot/save", reload=true)}}
+    <input type="hidden" name="id" value="{{b.ID}}">
+    <div class="form-grid">
+        {{yield fieldOpen(id="imbot-name", label=t("imBotColName", "机器人名称"), required=true)}}
+        <input class="form-input" id="imbot-name" type="text" name="name" value="{{b.Name}}" required maxlength="120" autocomplete="off">
+        {{yield fieldClose()}}
+
+        {{yield fieldOpen(id="imbot-platform", label=t("imBotColPlat", "平台"), required=true)}}
+        <select class="form-select" id="imbot-platform" name="platform" required>
+            <option value="feishu" {{if b.Platform == "feishu"}}selected{{end}}>{{ t("imPlatFs", "飞书") }}</option>
+            <option value="lark" {{if b.Platform == "lark"}}selected{{end}}>{{ t("imPlatLk", "Lark（海外版）") }}</option>
+            <option value="dingtalk" {{if b.Platform == "dingtalk"}}selected{{end}}>{{ t("imPlatDt", "钉钉") }}</option>
+            <option value="wecombot" {{if b.Platform == "wecombot"}}selected{{end}}>{{ t("imPlatWc", "企业微信智能机器人") }}</option>
+        </select>
+        {{yield fieldClose()}}
+
+        {{yield fieldOpen(id="imbot-appid", label=t("imBotAppId", "App ID / Client ID / Bot ID"), required=true)}}
+        <input class="form-input" id="imbot-appid" type="text" name="appId" value="{{b.AppID}}" required maxlength="200" autocomplete="off">
+        {{yield fieldClose()}}
+
+        {{yield fieldOpen(id="imbot-secret", label=t("imBotSecret", "密钥 / Secret"), required=!(.IsEdit), hint=t("imBotSecHint", "编辑时留空表示保留原密钥"))}}
+        <input class="form-input" id="imbot-secret" type="password" name="appSecret" value="" {{if !(.IsEdit)}}required{{end}} autocomplete="new-password">
+        {{yield fieldClose()}}
+
+        {{yield fieldOpen(id="imbot-baseurl", label=t("imBotBaseUrl", "接口域名（可选）"))}}
+        <input class="form-input" id="imbot-baseurl" type="url" name="baseUrl" value="{{b.BaseURL}}" maxlength="512" autocomplete="off">
+        {{yield fieldClose()}}
+
+        {{yield fieldOpen(id="imbot-status", label=t("imBotColStat", "状态"))}}
+        <select class="form-select" id="imbot-status" name="status">
+            <option value="1" {{if b.Status == 1}}selected{{end}}>{{ t("imStatOn", "已启用") }}</option>
+            <option value="0" {{if b.Status == 0}}selected{{end}}>{{ t("imStatOff", "已停用") }}</option>
+        </select>
+        {{yield fieldClose()}}
+
+        {{yield fieldOpen(id="imbot-remark", label=t("imBotRemark", "备注"), full=true)}}
+        <input class="form-input" id="imbot-remark" type="text" name="remark" value="{{b.Remark}}" maxlength="500">
+        {{yield fieldClose()}}
+    </div>
+{{yield drawerClose(saveLabel=t("uiActionSave", "保存"), cancelLabel=t("uiActionCancel", "取消"), allowed=isset(.Buttons["imbot.bot_save"]))}}

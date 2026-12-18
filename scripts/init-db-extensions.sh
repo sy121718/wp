@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/init-db-extensions.sh — 数据库扩展初始化管理。
 #
-# 设计口径（见 docs/archive/root-tasks/TASK-seo-traffic.md §4.7）：
+# 设计口径：
 #   · 标准档只要求 pg_trgm（contrib），保证零额外依赖也能启动。
 #   · pgvector / zhparser / pg_jieba 是增强档，必须显式 --with-* 才安装；
 #     找不到发行版包时只打印源码编译提示，不自动联网下载/编译。

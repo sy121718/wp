@@ -11,9 +11,14 @@
 
 {{selectedProject := .Scope.ProjectID}}
 {{fKeyword := .Query.Keyword}}
-{{canCreate := isset(.Buttons["product.category_create"])}}
-{{canUpdate := isset(.Buttons["product.category_update"])}}
-{{canDelete := isset(.Buttons["product.category_delete"])}}
+{{canCheck := isset(canAccess)}}
+{{canCreate := isset(.Buttons["product.category_create"]) || (canCheck && canAccess("/api/product/category/create", "POST"))}}
+{{canUpdate := isset(.Buttons["product.category_update"]) || (canCheck && canAccess("/api/product/category/update", "POST"))}}
+{{canDelete := isset(.Buttons["product.category_delete"]) || (canCheck && canAccess("/api/product/category/delete", "POST"))}}
+{{canBulkDelete := isset(.Buttons["product.category_bulk_delete"]) || canDelete || (canCheck && canAccess("/api/product/category/bulk-delete", "POST"))}}
+{{canBulk := canBulkDelete}}
+{{hasActions := canUpdate || canDelete}}
+{{emptyCols := 3 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{baseHref := route("admin.product.categories", "project", selectedProject)}}
 
 <div class="stack">
@@ -55,29 +60,31 @@
                 <p class="form-hint" data-bulk-none="{{t("catBulkNoneSel", "没有勾选任何分类，列表未改动。")}}" role="status" hidden></p>
                 <p class="form-hint" data-write-status role="status" hidden></p>
 
-                {{if canDelete}}{{if len(.Result.Items) > 0}}
+                {{if canBulk && len(.Result.Items) > 0}}
                 {{yield bulkBarOpen(count=t("uiBulkSel", "已选 {n} 项"))}}
                     <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
                             hx-confirm="{{t("catBulkConfirm", "删除选中的分类？有子分类或被商品引用的会被拒绝，其余照常删除。")}}">{{t("uiBulkDel", "批量删除")}}</button>
                 {{yield bulkBarClose()}}
-                {{end}}{{end}}
+                {{end}}
 
                 <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("catListTitle", "分类树") }}">
-                    <table class="data-table">
+                    <table class="data-table"{{if canBulk}} data-selectable{{end}}>
                         <thead>
                         <tr>
+                            {{if canBulk}}
                             <th class="col-check">
                                 <input type="checkbox" data-check-all aria-label="{{ t("uiBulkSelectAll", "全选") }}">
                             </th>
+                            {{end}}
                             <th>{{ t("catNameCol", "分类") }}</th>
                             <th>{{ t("catSlugCol", "URL 段") }}</th>
                             <th>{{ t("catSortCol", "排序") }}</th>
-                            <th class="col-actions">{{ t("catActions", "操作") }}</th>
+                            {{if hasActions}}<th class="col-actions">{{ t("catActions", "操作") }}</th>{{end}}
                         </tr>
                         </thead>
                         <tbody>
                         {{if len(.Result.Items) == 0}}
-                        <tr><td colspan="5" class="cell-wrap">
+                        <tr><td colspan="{{emptyCols}}" class="cell-wrap">
                             {{yield emptyStateOpen()}}
                                 {{if .Query.Keyword != ""}}
                                 <p class="empty-title">{{ t("catNoMatches", "没有匹配的分类") }}</p>
@@ -93,14 +100,17 @@
                         {{range _, row := .Result.Items}}
                         {{rowDepth := 0}}{{if isset(row.Depth)}}{{rowDepth = row.Depth}}{{end}}
                         <tr data-category-row data-category-id="{{row.ID}}" data-category-parent="{{row.ParentID}}" aria-level="{{rowDepth + 1}}" {{if .Query.Keyword != ""}}{{if row.Matched}}data-category-match{{else}}data-category-ancestor{{end}}{{end}}>
+                            {{if canBulk}}
                             <td class="col-check">
                                 <input type="checkbox" name="ids" value="{{row.ID}}" data-check-item aria-label="{{ t("uiBulkSelectRow", "选择该行") }}">
                             </td>
+                            {{end}}
                             <td class="tree-cell" data-tree-depth="{{rowDepth}}" data-label="{{ t("catNameCol", "分类") }}">{{if rowDepth > 0}}<span class="tree-elbow" aria-hidden="true">└</span>{{end}}{{if rowDepth == 0}}<strong>{{row.Name}}</strong>{{else}}{{row.Name}}{{end}}
                             {{parentPresent := row.ParentID == ""}}{{range _, candidate := .Categories}}{{if candidate.ID == row.ParentID}}{{parentPresent = true}}{{end}}{{end}}{{if !parentPresent}}{{badge("warning", t("catParentScope", "（不属于本工程）"))}}{{end}}
                             {{if .Query.Keyword != ""}}{{if row.Matched}}{{badge("info", t("catFindMatched", "匹配"))}}{{else}}<span class="text-mute">{{t("catFindAncestor", "上级路径")}}</span>{{end}}{{end}}</td>
                             <td data-label="{{ t("catSlugCol", "URL 段") }}">{{if row.Slug != ""}}<code>{{row.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
                             <td data-label="{{ t("catSortCol", "排序") }}">{{row.Sort}}</td>
+                            {{if hasActions}}
                             <td class="col-actions">
                                 {{if canUpdate}}
                                 <a class="btn btn-sm" href="{{ route("admin.product.categoriesEdit", "project", selectedProject, "id", row.ID) }}">{{ t("uiActEdit", "编辑") }}</a>
@@ -109,6 +119,7 @@
                                 <button data-requires-js hidden type="submit" form="category-del-{{row.ID}}" class="btn btn-sm btn-danger">{{ t("uiActDel", "删除") }}</button>
                                 {{end}}
                             </td>
+                            {{end}}
                         </tr>
                         {{end}}
                         {{end}}

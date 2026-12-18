@@ -11,8 +11,12 @@
   {{if isset(.Err)}}{{if .Err.Key != ""}}
   <p class="badge badge-warning" role="alert">{{t("mlMktErrPrefix", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}{{end}}
-  {{canSegSave := isset(.Buttons["mail.segment_save"])}}
-  {{canSegDelete := isset(.Buttons["mail.segment_delete"])}}
+  {{canCheck := isset(canAccess)}}
+  {{canSegSave := (isset(.Buttons["mail.segment_save"]) && .Buttons["mail.segment_save"]) || (canCheck && canAccess("/api/mail/segment/save", "POST"))}}
+  {{canSegDelete := (isset(.Buttons["mail.segment_delete"]) && .Buttons["mail.segment_delete"]) || (canCheck && canAccess("/api/mail/segment/delete", "POST"))}}
+  {{canBulk := canSegDelete}}
+  {{hasActions := canSegSave || canSegDelete}}
+  {{dataCols := 2 + (hasActions ? 1 : 0)}}
   <x-list-card>
 <x-slot:actions>
     {{if canSegSave}}
@@ -22,7 +26,7 @@
             hx-swap="innerHTML" hx-sync="this:drop">＋ {{ t("mailSegNew", "新建分群") }}</button>
     {{end}}
 </x-slot:actions>
-    {{if canSegDelete}}
+    {{if canBulk}}
     <form data-write data-dirty-guard method="post" action="/admin/mail/segments/bulk-delete"
           hx-post="/admin/mail/segments/bulk-delete"
           hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
@@ -36,19 +40,20 @@
       {{yield bulkBarClose()}}
       {{end}}
     {{end}}
-    {{yield tableOpen(cls="data-table", selectable=canSegDelete, ariaLabel=t("mailSegHead", "联系人分群"))}}
-      <th>{{ t("mailSegName", "名称") }}</th><th>{{ t("mailSegCount", "人数") }}</th><th class="col-actions">{{ t("mlCampsColActs", "操作") }}</th>
+    {{yield tableOpen(cls="data-table", selectable=canBulk, ariaLabel=t("mailSegHead", "联系人分群"))}}
+      <th>{{ t("mailSegName", "名称") }}</th><th>{{ t("mailSegCount", "人数") }}</th>{{if hasActions}}<th class="col-actions">{{ t("mlCampsColActs", "操作") }}</th>{{end}}
     {{yield tableHeadClose()}}
       {{if len(.Segments) == 0}}
-      {{yield tableEmptyRow(cols=3, title=t("mailSegEmpty", "还没有分群"), selectable=canSegDelete)}}
+      {{yield tableEmptyRow(cols=dataCols, title=t("mailSegEmpty", "还没有分群"), selectable=canBulk)}}
       {{else}}
       {{range _, sg := .Segments}}
       <tr>
-        {{yield tableRowCheck(value=sg.ID, selectable=canSegDelete)}}
+        {{yield tableRowCheck(value=sg.ID, selectable=canBulk)}}
         <td>{{sg.Name}}</td>
         <td>{{sg.MemberCount}}</td>
+        {{if hasActions}}
         <td class="col-actions">
-          {{if isset(.Buttons["mail.segment_save"])}}
+          {{if canSegSave}}
           <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                   data-drawer-title="{{ t("mailSegEdit", "编辑分群：") }}{{sg.Name}}"
                   hx-get="{{ route("admin.mail.segmentsForm", "id", sg.ID) }}" hx-target="#admin-drawer-body"
@@ -58,11 +63,12 @@
           <button type="submit" form="seg-del-{{sg.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden>{{ t("mlActionDelete", "删除") }}</button>
           {{end}}
         </td>
+        {{end}}
       </tr>
       {{end}}
       {{end}}
     {{yield tableClose()}}
-    {{if canSegDelete}}
+    {{if canBulk}}
       <div data-write-result hidden></div>
       <p class="form-hint" data-write-status role="status" hidden></p>
     </form>

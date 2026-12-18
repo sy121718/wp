@@ -8,6 +8,12 @@
 {{block body()}}
 {{csrfToken := .["csrf_token"]}}
 {{projectID := .SelectedProject}}
+{{canCheck := isset(canAccess)}}
+{{canTranslate := canCheck && canAccess("/api/translations/save", "POST")}}
+{{canCancel := (isset(.Buttons) && isset(.Buttons["page.publish"])) || (canCheck && canAccess("/api/page/publish", "POST"))}}
+{{canViewDetail := (isset(.Buttons) && isset(.Buttons["page.detail"])) || (canCheck && canAccess("/api/page/detail"))}}
+{{hasActions := canTranslate || canCancel}}
+{{emptyCols := 3 + (hasActions ? 1 : 0)}}
 <div class="stack">
     {{if .Err.Key != "" || .Err.Fallback != ""}}<p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>{{end}}
 
@@ -40,29 +46,35 @@
                     <th>{{t("pgMissColPage", "页面")}}</th>
                     <th>{{t("pgMissColLang", "语言")}}</th>
                     <th>{{t("pgMissColMisses", "缺失情况")}}</th>
-                    <th class="col-actions">{{t("pgMissActions", "操作")}}</th>
+                    {{if hasActions}}<th class="col-actions">{{t("pgMissActions", "操作")}}</th>{{end}}
                 </tr>
                 </thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
                 <tr>
-                    <td colspan="4" class="text-mute">{{t("pgMissEmpty", "没有缺译的页面：所有已产出的语言都取到了译文。")}}</td>
+                    <td colspan="{{emptyCols}}" class="text-mute">{{t("pgMissEmpty", "没有缺译的页面：所有已产出的语言都取到了译文。")}}</td>
                 </tr>
                 {{else}}
                 {{range _, r := .Rows}}
                 <tr>
-                    <td class="text-mono" data-label="{{t("pgMissColPage", "页面")}}">{{r.DraftPath}}</td>
+                    <td class="text-mono" data-label="{{t("pgMissColPage", "页面")}}">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", projectID, "id", r.PageID) }}">{{r.DraftPath}}</a>{{else}}{{r.DraftPath}}{{end}}</td>
                     <td data-label="{{t("pgMissColLang", "语言")}}">{{r.Lang}}</td>
                     <td data-label="{{t("pgMissColMisses", "缺失情况")}}"><strong>{{r.Misses}}</strong> {{t("pgMissUnit", "处取词未命中")}} <span class="text-mute">（{{t("pgMissPicks", "候选字段")}} {{r.Candidates}}）</span></td>
+                    {{if hasActions}}
                     <td class="col-actions">
+                        {{if canTranslate}}
                         <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/translations/edit?projectId=%s&type=page&entityId=%s&lang=%s", (projectID), (r.PageID), (r.Lang))) }}">{{t("l10nGoTranslate", "去翻译")}}</a>
+                        {{end}}
+                        {{if canCancel}}
                         <form method="post" action="{{ route("admin.page.translationMissCancel", "project", projectID) }}">
                             <input type="hidden" name="csrf_token" value="{{csrfToken}}">
                             <input type="hidden" name="pageId" value="{{r.PageID}}">
                             <input type="hidden" name="lang" value="{{r.Lang}}">
                             <button type="submit" class="btn btn-sm btn-danger">{{t("pgMissActCancel", "取消该语言")}}</button>
                         </form>
+                        {{end}}
                     </td>
+                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}

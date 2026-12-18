@@ -21,6 +21,12 @@
 {{selectedProject := .SelectedProject}}
 {{carriers := .Carriers}}
 {{loadError := .LoadError}}
+{{canCheck := isset(canAccess)}}
+{{canCreate := (isset(.Buttons["order.carrier_create"]) && .Buttons["order.carrier_create"]) || (canCheck && canAccess("/api/order/carrier/create", "POST"))}}
+{{canManage := (isset(.Buttons["order.carrier_manage"]) && .Buttons["order.carrier_manage"]) || (canCheck && canAccess("/api/order/carrier/update", "POST"))}}
+{{canBulk := canManage}}
+{{hasActions := canManage}}
+{{dataCols := 5 + (hasActions ? 1 : 0)}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">
@@ -30,10 +36,12 @@
     {{else}}
     <x-list-card>
     <x-slot:actions>
+        {{if canCreate}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                 hx-get="{{ safeURL(sprintf("/admin/order-carriers/new?project=%s", selectedProject)) }}"
                 hx-target="#admin-drawer-body" hx-swap="innerHTML"
                 data-drawer-title="{{t("carrierCreate", "新建承运商")}}">＋ {{t("carrierCreate", "新建承运商")}}</button>
+        {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/order-carriers">
             <label class="sr-only" for="carrier-project">{{t("uiFieldProject", "站点工程")}}</label>
@@ -46,7 +54,8 @@
         {{end}}
     </x-slot:actions>
         {* 空数据也渲染 <table>/<thead>：表头是「这里能看什么」的说明。 *}
-        <form data-write data-dirty-guard id="carriers-bulk-form" method="post" hx-post="/admin/order-carriers/bulk-status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+        <form{{if canBulk}} data-write data-dirty-guard id="carriers-bulk-form" method="post" hx-post="/admin/order-carriers/bulk-status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload{{else}} id="carriers-bulk-form"{{end}}>
+        {{if canBulk}}
         {{include "../partials/csrf_field.html" map("csrf", .["csrf_token"])}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div data-write-result hidden></div>
@@ -60,25 +69,30 @@
             <button type="submit" form="carriers-bulk-del" class="btn btn-sm btn-danger" data-requires-js hidden>{{t("uiBulkDelete", "批量删除")}}</button>
         {{yield bulkBarClose()}}
         {{end}}
-        {{yield tableOpen(cls="data-table data-table-wide", selectable=true)}}
+        {{end}}
+        {{yield tableOpen(cls="data-table data-table-wide", selectable=canBulk)}}
                 <th>{{t("carrierColName", "名称")}}</th>
                 <th>{{t("carrierColCode", "代码")}}</th>
                 <th>{{t("carrierStatus", "状态")}}</th>
                 <th>{{t("carrierTrackUrl", "跟踪页模板")}}</th>
                 <th>{{t("carrierColSort", "排序")}}</th>
-                <th class="col-actions">{{t("uiColActions", "操作")}}</th>
+                {{if hasActions}}<th class="col-actions">{{t("uiColActions", "操作")}}</th>{{end}}
         {{yield tableHeadClose()}}
             {{if len(carriers) == 0}}
-            {{yield tableEmptyRow(cols=6, title=t("carrierNilHead", "还没有承运商"), selectable=true)}}
+            {{yield tableEmptyRow(cols=dataCols, title=t("carrierNilHead", "还没有承运商"), selectable=canBulk)}}
             {{else}}
             {{range _, c := carriers}}
             <tr>
-                {{yield tableRowCheck(value=c.ID, selectable=true)}}
+                {{yield tableRowCheck(value=c.ID, selectable=canBulk)}}
                 <td data-label="{{t("carrierColName", "名称")}}">
+                    {{if canManage}}
                     <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                             hx-get="{{ safeURL(sprintf("/admin/order-carriers/form?project=%s&id=%s", selectedProject, c.ID)) }}"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
                             data-drawer-title="{{c.Name}}">{{c.Name}}</button>
+                    {{else}}
+                    {{c.Name}}
+                    {{end}}
                 </td>
                 <td data-label="{{t("carrierColCode", "代码")}}"><code>{{c.Code}}</code></td>
                 <td data-label="{{t("carrierStatus", "状态")}}">
@@ -87,6 +101,7 @@
                 </td>
                 <td data-label="{{t("carrierTrackUrl", "跟踪页模板")}}">{{if c.TrackingURLTemplate != ""}}<code>{{c.TrackingURLTemplate}}</code>{{else}}—{{end}}</td>
                 <td data-label="{{t("carrierColSort", "排序")}}">{{c.Sort}}</td>
+                {{if hasActions}}
                 <td class="col-actions" data-label="{{t("uiColActions", "操作")}}">
                     <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                             hx-get="{{ safeURL(sprintf("/admin/order-carriers/form?project=%s&id=%s", selectedProject, c.ID)) }}"
@@ -99,6 +114,7 @@
                     {* 删除只对没人用过的承运商可行：有历史发货单引用时 service 会拒绝并提示「改停用」。 *}
                     <button type="submit" form="carrier-del-{{c.ID}}" class="btn btn-sm btn-danger">{{t("uiActionDelete", "删除")}}</button>
                 </td>
+                {{end}}
             </tr>
             {{end}}
             {{end}}
@@ -106,7 +122,7 @@
         </form>
     </x-list-card>
 
-    {{if len(carriers) > 0}}
+    {{if canBulk}}{{if len(carriers) > 0}}
     <form data-dirty-guard id="carriers-bulk-del" class="hidden-form" data-write method="post"
           hx-post="/admin/order-carriers/bulk-delete" hx-target="#carrier-write-result" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" hx-include="#carriers-bulk-form" data-write-reload
@@ -115,8 +131,9 @@
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div data-write-result hidden></div>
     </form>
-    {{end}}
+    {{end}}{{end}}
 
+    {{if canManage}}
     {* 列表内停用 / 启用 / 删除的结果区（隐藏表单不可见，结果必须落在这里）。 *}
     <div id="carrier-write-result" role="status"></div>
 
@@ -140,6 +157,7 @@
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="id" value="{{c.ID}}">
     </form>
+    {{end}}
     {{end}}
     {{end}}
 </div>

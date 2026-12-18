@@ -3,6 +3,9 @@ package mediahttp
 import (
 	"net/http"
 
+	"go_wp/pkg/enums"
+	"go_wp/pkg/response"
+
 	mediacontract "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
 	mediatasks "go_wp/internal/module/media/inbound/tasks"
@@ -58,7 +61,7 @@ func setupMediaOpenAPI(api *web.Router, svc mediacontract.MediaService) {
 		return
 	}
 	h := &mediaOpenAPIHandle{svc: svc}
-	g := api.Group("/media")
+	g := api.Group("/media", denyProjectBoundToken)
 	g.GET("", h.ListMedia).OpenAPI(web.APIMeta{Domain: "media", Summary: "分页检索媒体库附件", Query: mediadto.ListReq{}})
 	g.GET("/{id}", h.GetMedia).OpenAPI(web.APIMeta{Domain: "media", Summary: "读取单个媒体附件详情"})
 	g.POST("/upload", mw.AllowUploadBody, h.UploadMedia).OpenAPI(web.APIMeta{Domain: "media", Summary: "上传媒体文件（multipart form）"})
@@ -127,4 +130,15 @@ func (m *MediaModule) RegisterTaskHandlers() {
 // Tasks 交出 media 的后台循环。
 func (m *MediaModule) Tasks() []lifecycle.BackgroundTask {
 	return m.tasks
+}
+
+// denyProjectBoundToken：媒体库是跨工程共享资源（附件表无工程归属），
+// 绑定了单个工程的令牌不得读写，否则工程级令牌隔离在 media 域失效。
+func denyProjectBoundToken(c *web.Ctx) {
+	if mw.OpenAPIProjectScope(c) != "" {
+		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
+		c.Abort()
+		return
+	}
+	c.Next()
 }

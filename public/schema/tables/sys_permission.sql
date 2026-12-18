@@ -595,5 +595,33 @@ INSERT INTO public.sys_permission VALUES
 	(771, 'openapi:read', '开放 API 发现', 'openapi', '/api/v1/capabilities.json', 'GET', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00')
 ON CONFLICT DO NOTHING;
 
+INSERT INTO public.sys_permission VALUES
+	(772, 'imbot:bot_list', 'IM 机器人列表', 'imbot', '/api/imbot/bot/list', 'GET', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(773, 'imbot:bot_save', '保存 IM 机器人', 'imbot', '/api/imbot/bot/save', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(774, 'imbot:bot_delete', '删除 IM 机器人', 'imbot', '/api/imbot/bot/delete', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(775, 'imbot:bot_status', '启停 IM 机器人', 'imbot', '/api/imbot/bot/status', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(776, 'imbot:bot_test', '测试 IM 机器人发送', 'imbot', '/api/imbot/bot/test', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(777, 'imbot:report_list', 'IM 汇报任务列表', 'imbot', '/api/imbot/report/list', 'GET', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(778, 'imbot:report_save', '保存 IM 汇报任务', 'imbot', '/api/imbot/report/save', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(779, 'imbot:report_delete', '删除 IM 汇报任务', 'imbot', '/api/imbot/report/delete', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(780, 'imbot:report_run', '立即发送 IM 汇报', 'imbot', '/api/imbot/report/run', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(781, 'imbot:delivery_list', 'IM 投递日志列表', 'imbot', '/api/imbot/delivery/list', 'GET', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(782, 'imbot:bind_list', 'IM 绑定列表', 'imbot', '/api/imbot/binding/list', 'GET', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(783, 'imbot:bind_code', '生成 IM 绑定码', 'imbot', '/api/imbot/binding/code', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(784, 'imbot:bind_delete', '解除 IM 绑定', 'imbot', '/api/imbot/binding/delete', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(785, 'livechat:conv_list', '在线客服会话列表', 'livechat', '/api/livechat/conversations', 'GET', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(786, 'livechat:reply', '在线客服回复', 'livechat', '/api/livechat/reply', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(787, 'livechat:takeover', '在线客服人工接管', 'livechat', '/api/livechat/takeover', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(788, 'livechat:release', '在线客服交回AI', 'livechat', '/api/livechat/release', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(789, 'livechat:close', '结束在线客服会话', 'livechat', '/api/livechat/close', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(790, 'livechat:presence', '切换客服在线状态', 'livechat', '/api/livechat/presence', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(791, 'livechat:settings_view', '查看客服设置', 'livechat', '/api/livechat/settings', 'GET', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(792, 'livechat:settings_save', '保存客服设置', 'livechat', '/api/livechat/settings', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(793, 'livechat:conv_detail', '在线客服会话详情', 'livechat', '/api/livechat/conversations/detail', 'GET', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(794, 'livechat:stream', '在线客服实时事件流', 'livechat', '/api/livechat/stream', 'GET', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(795, 'imbot:bind_direct', '从通讯录直接绑定 IM', 'imbot', '/api/imbot/binding/direct', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
+	(796, 'livechat:dissolve_room', '解散客服专属群', 'livechat', '/api/livechat/dissolve-room', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00')
+ON CONFLICT DO NOTHING;
+
 
 SELECT pg_catalog.setval('public.sys_permission_id_seq', (SELECT MAX(id) FROM public.sys_permission), true);

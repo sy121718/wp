@@ -59,7 +59,7 @@ func (s *Service) CreateTransfer(ctx context.Context, req *inventorydto.CreateTr
 	if existing, ferr := s.m.FindTransferByRequestID(ctx, projectID, requestID); ferr != nil {
 		return nil, ferr
 	} else if existing != nil {
-		return s.transferRespTx(ctx, nil, projectID, existing.ID)
+		return s.transferResp(ctx, projectID, existing.ID)
 	}
 	fromWh, err := s.resolveWarehouse(ctx, projectID, req.FromWarehouseID)
 	if err != nil {
@@ -116,7 +116,7 @@ func (s *Service) CreateTransfer(ctx context.Context, req *inventorydto.CreateTr
 	if err != nil {
 		return nil, err
 	}
-	return s.transferRespTx(ctx, nil, projectID, transferID)
+	return s.transferResp(ctx, projectID, transferID)
 }
 
 func (s *Service) transferItemsTx(ctx context.Context, tx *gorm.DB, projectID string,
@@ -246,7 +246,7 @@ func (s *Service) ShipTransfer(ctx context.Context, req *inventorydto.TransferSh
 	if err != nil {
 		return nil, err
 	}
-	return s.transferRespTx(ctx, nil, projectID, req.ID)
+	return s.transferResp(ctx, projectID, req.ID)
 }
 
 func (s *Service) transferOutTx(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity,
@@ -380,7 +380,7 @@ func (s *Service) ReceiveTransfer(ctx context.Context, req *inventorydto.Transfe
 	if err != nil {
 		return nil, err
 	}
-	return s.transferRespTx(ctx, nil, projectID, req.ID)
+	return s.transferResp(ctx, projectID, req.ID)
 }
 
 func (s *Service) transferInTx(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity,
@@ -554,7 +554,7 @@ func (s *Service) ApproveTransfer(ctx context.Context, req *inventorydto.Transfe
 	if err != nil {
 		return nil, err
 	}
-	return s.transferRespTx(ctx, nil, projectID, req.ID)
+	return s.transferResp(ctx, projectID, req.ID)
 }
 
 func (s *Service) approveTransferTx(ctx context.Context, tx *gorm.DB, projectID, id string, req *inventorydto.TransferApproveReq, now time.Time) error {
@@ -634,7 +634,7 @@ func (s *Service) RejectTransfer(ctx context.Context, req *inventorydto.Transfer
 	if err != nil {
 		return nil, err
 	}
-	return s.transferRespTx(ctx, nil, projectID, req.ID)
+	return s.transferResp(ctx, projectID, req.ID)
 }
 
 func (s *Service) assertTransferAvailableTx(ctx context.Context, tx *gorm.DB,
@@ -675,7 +675,7 @@ func (s *Service) CancelTransfer(ctx context.Context, req *inventorydto.Transfer
 	if err != nil {
 		return nil, err
 	}
-	return s.transferRespTx(ctx, nil, projectID, req.ID)
+	return s.transferResp(ctx, projectID, req.ID)
 }
 
 func (s *Service) cancelTransferTx(ctx context.Context, tx *gorm.DB, projectID, id string, req *inventorydto.TransferCancelReq, now time.Time) error {
@@ -898,7 +898,7 @@ func (s *Service) GetTransfer(ctx context.Context, req *inventorydto.GetTransfer
 	if gerr != nil {
 		return nil, mapTransferNotFound(gerr)
 	}
-	base, err := s.transferRespTx(ctx, nil, projectID, e.ID)
+	base, err := s.transferResp(ctx, projectID, e.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -916,7 +916,7 @@ func (s *Service) GetTransfer(ctx context.Context, req *inventorydto.GetTransfer
 	return detail, nil
 }
 
-func (s *Service) transferRespTx(ctx context.Context, tx *gorm.DB, projectID, id string) (
+func (s *Service) transferResp(ctx context.Context, projectID, id string) (
 	res *inventorydto.TransferResp, err error) {
 	e, gerr := s.m.GetTransfer(ctx, id, projectID)
 	if gerr != nil {

@@ -400,7 +400,7 @@ func (s *Service) importCommitStockRow(ctx context.Context, tx *gorm.DB, project
 	wh *inventorymodel.WarehouseEntity, row inventorydto.StockImportCommitRow, now time.Time) (
 	e *inventorymodel.StockEntity, err error) {
 	if id := strings.TrimSpace(row.StockID); id != "" {
-		e, err = s.m.GetStockScopedTx(ctx, tx, id, projectID)
+		e, err = s.m.LockStockScopedTx(ctx, tx, id, projectID)
 		if err != nil {
 			return nil, mapStockNotFound(err)
 		}
@@ -410,7 +410,7 @@ func (s *Service) importCommitStockRow(ctx context.Context, tx *gorm.DB, project
 	if berr != nil {
 		return nil, berr
 	}
-	existing, gerr := s.m.GetStockByWarehouseSKU(ctx, wh.ID, bare, projectID)
+	existing, gerr := s.m.LockStockByWarehouseSKUTx(ctx, tx, projectID, wh.ID, bare)
 	if gerr == nil && existing != nil {
 		return existing, nil
 	}

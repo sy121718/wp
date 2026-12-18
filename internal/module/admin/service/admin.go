@@ -64,6 +64,27 @@ func (s *Service) AdminsByIDs(ctx context.Context, ids []uint64) (map[uint64]adm
 	return out, nil
 }
 
+// ListActiveAdminsBasic 返回全部启用中的管理员轻量投影列表（按 ID 升序，供 IM 绑定选择器使用）。
+func (s *Service) ListActiveAdminsBasic(ctx context.Context) ([]admindto.AdminBasic, error) {
+	rows, err := s.am.ListAllActiveBasic(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]admindto.AdminBasic, 0, len(rows))
+	for _, r := range rows {
+		display := strings.TrimSpace(r.Username)
+		if r.Name != nil && strings.TrimSpace(*r.Name) != "" {
+			display = strings.TrimSpace(*r.Name)
+		}
+		out = append(out, admindto.AdminBasic{
+			ID:          r.ID,
+			Username:    r.Username,
+			DisplayName: display,
+		})
+	}
+	return out, nil
+}
+
 func (s *Service) AdminList(ctx context.Context, req *admindto.AdminListReq) (res *admindto.AdminListResp, err error) {
 	// 排序白名单是业务判断：不合法的字段/方向必须给出业务错误，不能悄悄退回默认排序。
 	sortField, sortOrder, err := normalizeAdminSort(req.SortField, req.SortOrder)

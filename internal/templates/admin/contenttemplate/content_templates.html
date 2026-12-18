@@ -12,6 +12,15 @@
 {{selectedProject := .SelectedProject}}
 {{base := "/admin/content-templates"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
 {{csrf := .["csrf_token"]}}
+{{canCheck := isset(canAccess)}}
+{{canCreate := isset(.Buttons["contenttemplate.create"]) || (canCheck && canAccess("/api/contenttemplate/create", "POST"))}}
+{{canUpdate := isset(.Buttons["contenttemplate.update"]) || (canCheck && canAccess("/api/contenttemplate/update", "POST"))}}
+{{canActivate := (canCheck && canAccess("/api/contenttemplate/activate", "POST")) || (!canCheck && canUpdate)}}
+{{canDelete := isset(.Buttons["contenttemplate.delete"]) || (canCheck && canAccess("/api/contenttemplate/delete", "POST"))}}
+{{canAssign := isset(.Buttons["contenttemplate.assign"]) || (canCheck && canAccess("/admin/content-templates/assign", "POST"))}}
+{{canBulk := canDelete}}
+{{hasActions := canUpdate || canAssign}}
+{{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack">
     {{if isset(.Err)}}{{if !.Err.Empty()}}
     <p class="badge badge-warning" role="alert">{{t("tplErrorLead", "提示：")}}{{if len(.Err.Args) > 0}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}{{else}}{{t(.Err.Key, .Err.Fallback)}}{{end}}</p>
@@ -83,10 +92,11 @@
 
     <x-list-card>
     <x-slot:actions>
-        {{if .Ready}}{{if selectedProject}}{{if isset(.Buttons["contenttemplate.create"])}}
+        {{if .Ready}}{{if selectedProject}}{{if canCreate}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.contenttemplate.contentTemplatesNew", "project", selectedProject) }}">＋ {{t("tplNewBtn", "新建模板")}}</a>
         {{end}}{{end}}{{end}}
     </x-slot:actions>
+        {{if canBulk}}
         <form id="ct-bulk-form" data-write hx-post="/api/contenttemplate/delete"
               hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload>
@@ -100,25 +110,28 @@
         {{yield bulkBarClose()}}
         {{end}}
         </form>
+        {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("tplTableAria", "内容模板列表")}}">
-            <table class="data-table data-table-wide">
+            <table class="data-table data-table-wide"{{if canBulk}} data-selectable{{end}}>
                 <thead>
                 <tr>
+                    {{if canBulk}}
                     <th class="col-check">
                         <input type="checkbox" data-check-all form="ct-bulk-form" aria-label="{{t("uiSelectAllRows", "全选")}}">
                     </th>
+                    {{end}}
                     <th>{{t("tplColName", "名称")}}</th>
                     <th>{{t("tplColType", "类型")}}</th>
                     <th>{{t("tplColRevision", "版本")}}</th>
                     <th>{{t("tplColStatus", "状态")}}</th>
                     <th>{{t("tplColRefs", "引用")}}</th>
                     <th>{{t("tplColUpdatedAt", "更新时间")}}</th>
-                    <th class="col-actions">{{t("tplColActions", "操作")}}</th>
+                    {{if hasActions}}<th class="col-actions">{{t("tplColActions", "操作")}}</th>{{end}}
                 </tr>
                 </thead>
                 <tbody>
                 {{if .TemplateCount == 0}}
-                <tr><td colspan="8" class="cell-wrap">
+                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
                     {{yield emptyStateOpen()}}
                         {{if isset(.Err) && !.Err.Empty()}}
                         <p class="empty-title">{{t("tplLoadFailTtl", "列表没读出来")}}</p>
@@ -130,11 +143,13 @@
                 {{else}}
                 {{range _, tpl := .Templates}}
                 <tr data-filter-text="{{tpl.Name}} {{tpl.EntityType}}">
+                    {{if canBulk}}
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{tpl.ID}}" form="ct-bulk-form" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
                     </td>
+                    {{end}}
                     <td class="col-truncate-280" data-label="{{t("tplColName", "名称")}}">
-                        {{if tpl.EditURL != ""}}<a class="row-title-link" href="{{ safeURL((tpl.EditURL)) }}">{{tpl.Name}}</a>{{else}}{{tpl.Name}}{{end}}
+                        {{if tpl.EditURL != ""}}<a class="row-title-link" href="{{if canUpdate}}{{ safeURL((tpl.EditURL)) }}{{else}}{{ route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", selectedProject) }}{{end}}">{{tpl.Name}}</a>{{else}}{{tpl.Name}}{{end}}
                         {{if tpl.IsDefault}}{{badge("success", t("tplActiveBadge", "当前生效"))}}{{end}}
                     </td>
                     <td data-label="{{t("tplColType", "类型")}}">
@@ -148,13 +163,15 @@
                     <td data-label="{{t("tplColStatus", "状态")}}">
                         {{if tpl.IsDefault}}
                         {{badge("success", t("tplActiveBadge", "当前生效"))}}
-                        {{else}}
+                        {{else if canActivate}}
                         <button type="button" data-requires-js hidden class="btn btn-sm"
                                 data-write hx-post="/api/contenttemplate/activate"
                                 hx-target="next .ct-activate-result" hx-swap="innerHTML"
                                 hx-sync="closest form:drop" data-write-reload
                                 hx-vals='{"id":"{{tpl.ID}}"}'>{{t("tplActivate", "设为生效")}}</button>
                         <p class="ct-activate-result form-hint" data-write-status role="status" aria-live="polite" hidden></p>
+                        {{else}}
+                        <span class="text-mute text-sm">—</span>
                         {{end}}
                     </td>
                     <td data-label="{{t("tplColRefs", "引用")}}">
@@ -179,26 +196,30 @@
                         {{end}}
                     </td>
                     <td class="text-mute text-sm" data-label="{{t("tplColUpdatedAt", "更新时间")}}">{{tpl.UpdatedAt}}</td>
+                    {{if hasActions}}
                     <td class="col-actions">
                         {{if tpl.EditURL != ""}}
+                        {{if canUpdate}}
                         <a class="btn btn-sm" href="{{ safeURL((tpl.EditURL)) }}">{{t("tplVisualOpen", "可视化编辑")}}</a>
                         <a class="btn btn-sm btn-ghost" href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", selectedProject) }}">{{t("tplEditEntry", "编辑入口")}}</a>
-                        {{if isset(.Buttons["contenttemplate.assign"])}}
+                        {{end}}
+                        {{if canAssign}}
                         <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                                 hx-get="/admin/content-templates/assign-form?projectId={{selectedProject}}&amp;recordId={{tpl.ID}}"
                                 hx-target="#admin-drawer-body" hx-swap="innerHTML"
                                 data-drawer-title="{{t("asnTitle", "分配")}}">{{t("asnAction", "分配")}}</button>
                         {{end}}
-                        {{else}}
+                        {{else if canUpdate}}
                         <span class="text-mute text-sm" title="{{if tpl.SampleNote.Key}}{{t(tpl.SampleNote.Key, tpl.SampleNote.Fallback)}}{{end}}">{{t("tplNoVisualEdit", "无可视化编辑入口")}}</span>
                         {{end}}
-                        {{if !tpl.IsStructure}}
+                        {{if canUpdate && !tpl.IsStructure}}
                         <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                                 hx-get="/admin/content-templates/conditions-form?projectId={{selectedProject}}&amp;id={{tpl.ID}}"
                                 hx-target="#admin-drawer-body" hx-swap="innerHTML"
                                 data-drawer-title="{{t("tplCondEdit", "分发条件")}}">{{t("tplCondEdit", "分发条件")}}</button>
                         {{end}}
                     </td>
+                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}

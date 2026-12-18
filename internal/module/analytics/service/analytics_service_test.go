@@ -141,10 +141,11 @@ func TestHashAnon(t *testing.T) {
 
 func TestCollectIsSilent(t *testing.T) {
 	s := newTestService()
-	if err := s.Collect(nil, nil); err != nil {
+	ctx := context.Background()
+	if err := s.Collect(ctx, nil); err != nil {
 		t.Errorf("nil 请求应静默返回 nil，实际 %v", err)
 	}
-	if err := s.Collect(nil, &analyticsdto.CollectReq{ProjectID: "bad"}); err != nil {
+	if err := s.Collect(ctx, &analyticsdto.CollectReq{ProjectID: "bad"}); err != nil {
 		t.Errorf("坏请求应静默返回 nil，实际 %v", err)
 	}
 }

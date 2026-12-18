@@ -405,6 +405,10 @@ func ctTestLogHasRawError(t *testing.T, rawErr error) bool {
 // new FormData(最近的表单)，混在批量删除表单里会把勾选行的 ids 带进激活请求，
 // 而 ActivateReq 只认 id。这里在渲染结果上钉住结构，防止重构悄悄退化。
 func TestContentTemplatesActivateButtonIsNotInsideDeleteForm(t *testing.T) {
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(*web.Ctx, string, string) bool { return true },
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	rec := renderContentTemplatesPage(t, ctTemplatesStub{list: []*contenttemplatedto.TemplateResp{
 		{ID: "tpl-1", Name: "站点页眉模板", EntityType: "header", DraftVersion: 3},
 		{ID: "tpl-2", Name: "当前生效模板", EntityType: "header", DraftVersion: 1, IsDefault: true},

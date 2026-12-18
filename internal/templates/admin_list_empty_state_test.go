@@ -47,9 +47,9 @@ func assertEmptyKeepsTableHead(t *testing.T, label, out, colspan string, wants [
 }
 
 func TestAdminEmptyStateKeepsTableHead(t *testing.T) {
-	t.Run("menus/无删除权限→colspan8", func(t *testing.T) {
+	t.Run("menus/无删除与编辑权限→colspan7", func(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/system/menus", map[string]any{"Rows": []any{}, "Parents": []any{}})
-		assertEmptyKeepsTableHead(t, "menus", out, "8", []string{"还没有菜单"})
+		assertEmptyKeepsTableHead(t, "menus", out, "7", []string{"还没有菜单"})
 	})
 
 	t.Run("menus/有删除权限→colspan9", func(t *testing.T) {
@@ -68,13 +68,13 @@ func TestAdminEmptyStateKeepsTableHead(t *testing.T) {
 		assertEmptyKeepsTableHead(t, "i18n", out, "6", []string{"没有匹配的词条"})
 	})
 
-	t.Run("navigations→colspan6", func(t *testing.T) {
+	t.Run("navigations/只读无写权限→colspan4", func(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/navigation/navigations", map[string]any{
 			"Rows": []any{}, "Parents": []any{},
 			"Projects":        []any{map[string]any{"ID": "pr1", "Name": "官网"}},
 			"SelectedProject": "pr1", "Kind": "header",
 		})
-		assertEmptyKeepsTableHead(t, "navigations", out, "6", []string{"这个位置还没有菜单项"})
+		assertEmptyKeepsTableHead(t, "navigations", out, "4", []string{"这个位置还没有菜单项"})
 	})
 
 }

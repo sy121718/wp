@@ -11,8 +11,13 @@
 {{else if p.Status == "published"}}{{statusTone = "success"}}{{statusLabel = t("pStatusLive", "已上架")}}
 {{else if p.Status == "archived"}}{{statusTone = "danger"}}{{statusLabel = t("pStatusArchived", "已下架")}}{{end}}
 {{selectedProject := .Scope.ProjectID}}
-{{canUpdate := isset(.Buttons["product.update"])}}
-{{canSEO := isset(.Buttons["product.seo_score"]) && .Buttons["product.seo_score"]}}
+{{canCheck := isset(canAccess)}}
+{{canUpdate := isset(.Buttons["product.update"]) || (canCheck && canAccess("/api/product/update", "POST"))}}
+{{canAssign := isset(.Buttons["product.assign"]) || (canCheck && canAccess("/admin/products/assign", "POST"))}}
+{{canSEO := (isset(.Buttons["product.seo_score"]) && .Buttons["product.seo_score"]) || (canCheck && canAccess("/api/product/seo-score", "POST"))}}
+{{canViewStock := isset(.Buttons["inventory.stock_change"]) || (canCheck && canAccess("/api/inventory/stock/change", "POST"))}}
+{{hasVariantActions := canViewStock}}
+{{variantCols := 7 + (hasVariantActions ? 1 : 0)}}
 {{boundID := ""}}{{boundStatus := ""}}{{boundURL := ""}}{{boundMode := ""}}{{boundExists := false}}
 {{if isset(.TplPanel)}}{{if isset(.TplPanel.Bound)}}
     {{if isset(.TplPanel.Bound.Exists)}}{{if .TplPanel.Bound.Exists}}{{boundExists = true}}{{end}}{{end}}
@@ -36,7 +41,7 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
-            {{if isset(.Buttons["product.assign"])}}
+            {{if canAssign}}
             <button type="button" class="btn btn-ghost" data-drawer-open
                     hx-get="/admin/products/assign-form?projectId={{selectedProject}}&amp;recordId={{p.ID}}"
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
@@ -126,10 +131,10 @@
         </div>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pVarsAria", "商品变体") }}">
             <table class="data-table data-table-wide">
-                <thead><tr><th>SKU</th><th>{{ t("pSpec", "规格") }}</th><th>{{ t("pPrice", "价格") }}</th><th>{{ t("pComparePrice", "对比价") }}</th><th>{{ t("pCostPrice", "成本价") }}</th><th>{{ t("pOn", "启用") }}</th><th>{{ t("pStock", "库存") }}</th><th class="col-actions">{{ t("pStockLink", "库存明细") }}</th></tr></thead>
+                <thead><tr><th>SKU</th><th>{{ t("pSpec", "规格") }}</th><th>{{ t("pPrice", "价格") }}</th><th>{{ t("pComparePrice", "对比价") }}</th><th>{{ t("pCostPrice", "成本价") }}</th><th>{{ t("pOn", "启用") }}</th><th>{{ t("pStock", "库存") }}</th>{{if hasVariantActions}}<th class="col-actions">{{ t("pStockLink", "库存明细") }}</th>{{end}}</tr></thead>
                 <tbody>
                 {{if len(p.Variants) == 0}}
-                <tr><td colspan="8" class="text-mute text-sm">{{ t("pVarsEmpty", "这个商品还没有变体。") }}</td></tr>
+                <tr><td colspan="{{variantCols}}" class="text-mute text-sm">{{ t("pVarsEmpty", "这个商品还没有变体。") }}</td></tr>
                 {{end}}
                 {{range _, v := p.Variants}}
                 <tr>
@@ -140,9 +145,13 @@
                     <td data-label="{{ t("pCostPrice", "成本价") }}">{{amountDash(v.CostPrice)}}</td>
                     <td data-label="{{ t("pOn", "启用") }}">{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
                     <td data-label="{{ t("pStock", "库存") }}">{{v.StockTotal}}</td>
+                    {{if hasVariantActions}}
                     <td class="col-actions">
+                        {{if canViewStock}}
                         <a class="btn btn-sm" href="{{ route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode) }}">{{ t("pVarStockLink", "各仓库存") }}</a>
+                        {{end}}
                     </td>
+                    {{end}}
                 </tr>
                 {{end}}
                 </tbody>
@@ -222,7 +231,7 @@
         <div class="list-toolbar">
             <span class="card-title">{{ t("pSeoTitle", "SEO 检查") }}</span>
             <span class="toolbar-spacer"></span>
-            <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}">{{ t("pdSeoEdit", "在编辑页修改 SEO 元信息") }}</a>
+            {{if canUpdate}}<a class="btn btn-sm btn-ghost" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}">{{ t("pdSeoEdit", "在编辑页修改 SEO 元信息") }}</a>{{end}}
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.seo", "project", selectedProject, "product", p.ID) }}">{{ t("pdOpenSeo", "打开 SEO 检查") }}</a>
         </div>
         <dl class="kv">

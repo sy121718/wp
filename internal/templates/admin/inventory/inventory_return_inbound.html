@@ -34,19 +34,26 @@
     </form>
     </x-list-filter>
 
+    {{canCheck := isset(canAccess)}}
+    {{canReceive := canCheck && canAccess("/api/inventory/return-inbound/receive", "POST")}}
+    {{canDetail := canCheck && canAccess("/admin/inventory/return-inbound")}}
+    {{hasActions := canReceive || canDetail}}
+    {{emptyCols := 3 + (hasActions ? 1 : 0)}}
     <x-list-card>
-    {{if len(.List) == 0}}
-    {{include "../partials/empty_state.html" map("title", t("odRetEmpty", "没有待退货入库单。"))}}
-    {{else}}
     <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table">
             <thead><tr>
                 <th>{{ t("odColCode", "入库单号") }}</th>
                 <th>{{ t("odColRef", "订单引用") }}</th>
                 <th>{{ t("odColStatus", "状态") }}</th>
-                <th class="col-actions">{{ t("commonActions", "操作") }}</th>
+                {{if hasActions}}<th class="col-actions">{{ t("commonActions", "操作") }}</th>{{end}}
             </tr></thead>
             <tbody>
+            {{if len(.List) == 0}}
+            <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+                {{include "../partials/empty_state.html" map("title", t("odRetEmpty", "没有待退货入库单。"))}}
+            </td></tr>
+            {{else}}
             {{range _, e := .List}}
             <tr>
                 <td data-label="{{ t("odColCode", "入库单号") }}"><code>{{e.Code}}</code></td>
@@ -54,28 +61,34 @@
                 <td data-label="{{ t("odColStatus", "状态") }}">
                     {{if e.Status == "received"}}{{badge("success", t("odStReceived", "已验收"))}}{{else}}{{badge("warning", t("odStatusPending", "待处理"))}}{{end}}
                 </td>
+                {{if hasActions}}
                 <td class="col-actions">
                     {{if e.Status == "pending"}}
+                    {{if canReceive}}
                     <button type="button" class="btn btn-sm btn-primary"
                             data-drawer-open data-drawer-size="wide"
                             hx-get="/admin/inventory/return-inbound/receive-form?projectId={{selectedProject}}&amp;id={{e.ID}}"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
                             data-drawer-title="{{ t("odRetReceive", "退货验货") }}">{{ t("odRetReceive", "退货验货") }}</button>
+                    {{end}}
                     {{else}}
+                    {{if canDetail}}
                     <button type="button" class="btn btn-sm btn-ghost"
                             data-drawer-open data-drawer-size="wide"
                             hx-get="/admin/inventory/return-inbound/detail?projectId={{selectedProject}}&amp;id={{e.ID}}"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
                             data-drawer-title="{{ t("odDetTitle", "出库单详情") }}">{{ t("commonDetail", "详情") }}</button>
                     {{end}}
+                    {{end}}
                 </td>
+                {{end}}
             </tr>
+            {{end}}
             {{end}}
             </tbody>
         </table>
     </div>
     </x-list-card>
-    {{end}}
     {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
 </div>
 {{end}}

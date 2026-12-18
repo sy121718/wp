@@ -2,6 +2,7 @@ package inventoryservice
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -207,20 +208,16 @@ func outboundShipLines(req *inventorydto.ShipOutboundReq, byID map[string]*inven
 	return lines, nil
 }
 
-// applyOutboundStockTx 扣减在库（出货扣预占）+ 回读实发单位成本。
+// applyOutboundStockTx 扣减在库（出货扣预占）+ 在同事务锁行后读取实发单位成本。
 func (s *Service) applyOutboundStockTx(ctx context.Context, tx *gorm.DB, projectID string,
 	e *inventorymodel.OutboundOrderEntity, lines []inventorydto.StockChangeLineReq) (map[string]float64, error) {
-	costs, rerr := s.outboundCostLookup(ctx, tx, projectID, lines)
-	if rerr != nil {
-		return nil, rerr
-	}
 	if _, _, cerr := s.deductStockTx(ctx, tx, &inventorydto.DeductStockReq{
 		ProjectID: projectID, ReasonCode: reasonCodeOutboundShip, SourceType: "outbound_order",
 		SourceRef: e.SourceRef, Remark: "仓库出库单 " + e.Code, Lines: lines,
 	}); cerr != nil {
 		return nil, cerr
 	}
-	return costs, nil
+	return s.outboundCostLookupTx(ctx, tx, projectID, lines)
 }
 
 // ReceiveReturnInbound 退货入库验货：good 按原出库成本回库，scrap 记损耗不回库；完成后冻结。
@@ -397,8 +394,8 @@ func parseMoney(raw string) *float64 {
 	return &out
 }
 
-// outboundCostLookup 交货仓 × SKU 读当前单位成本（主币种），出货时冻结到明细快照。
-func (s *Service) outboundCostLookup(ctx context.Context, tx *gorm.DB, projectID string,
+// outboundCostLookupTx 在事务内按交货仓 × SKU 读当前单位成本（主币种），出货时冻结到明细快照。
+func (s *Service) outboundCostLookupTx(ctx context.Context, tx *gorm.DB, projectID string,
 	lines []inventorydto.StockChangeLineReq) (map[string]float64, error) {
 	out := make(map[string]float64, len(lines))
 	for _, l := range lines {
@@ -406,8 +403,23 @@ func (s *Service) outboundCostLookup(ctx context.Context, tx *gorm.DB, projectID
 		if werr != nil {
 			return nil, werr
 		}
-		row, gerr := s.m.GetStockByWarehouseSKU(ctx, wh.ID, strings.TrimSpace(l.SKUCode), projectID)
-		if gerr != nil || row == nil || row.CostPrice == nil {
+		sku := strings.TrimSpace(l.SKUCode)
+		var (
+			row  *inventorymodel.StockEntity
+			gerr error
+		)
+		if tx != nil {
+			row, gerr = s.m.GetStockByWarehouseSKUTx(ctx, tx, projectID, wh.ID, sku)
+		} else {
+			row, gerr = s.m.GetStockByWarehouseSKU(ctx, wh.ID, sku, projectID)
+		}
+		if errors.Is(gerr, gorm.ErrRecordNotFound) {
+			continue
+		}
+		if gerr != nil {
+			return nil, gerr
+		}
+		if row == nil || row.CostPrice == nil {
 			continue
 		}
 		out[strings.ToUpper(l.SKUCode)+"|"+wh.ID] = *row.CostPrice

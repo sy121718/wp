@@ -1,5 +1,8 @@
 {{csrf := .["csrf_token"]}}
 {{pid := .ProjectID}}
+{{canCheck := isset(canAccess)}}
+{{canCancel := canCheck && canAccess("/admin/traffic/index/crawl/cancel", "POST")}}
+{{hasActions := canCancel}}
 <section class="card card-body" id="crawl-panel"{{if .Running}}
          hx-get="/admin/traffic/index/crawl?project={{.ProjectID}}{{if .HasRun}}&run={{.SelectedRun.ID}}{{end}}"
          hx-trigger="every 2s" hx-target="this" hx-swap="outerHTML"{{end}}>
@@ -13,20 +16,20 @@
                 <th>URL</th>
                 <th>{{t("trfCrawlPages", "页面")}}</th>
                 <th>{{t("trfCrawlFind", "规则命中")}}</th>
-                <th class="col-actions">{{t("uiColActions", "操作")}}</th>
+                {{if hasActions}}<th class="col-actions">{{t("uiColActions", "操作")}}</th>{{end}}
             </tr></thead>
             <tbody>
                 {{range _, r := .Runs}}
                 <tr>
                     <td data-label="{{t("trfCrawlStarted", "开始")}}">{{r.StartedAt}}</td>
                     <td data-label="{{t("trfCrawlStatus", "状态")}}">{{taskBadge(r.Status)}}</td>
-                    <td data-label="URL"><code>{{r.StartURL}}</code></td>
+                    <td data-label="URL"><a class="row-title-link" href="{{ route("admin.seo.trafficIndexing", "project", pid, "run", r.ID) }}"
+                           hx-get="/admin/traffic/index/crawl?project={{pid}}&run={{r.ID}}"
+                           hx-target="#crawl-panel" hx-swap="outerHTML"><code>{{r.StartURL}}</code></a></td>
                     <td data-label="{{t("trfCrawlPages", "页面")}}">{{r.PagesFetched}}</td>
                     <td data-label="{{t("trfCrawlFind", "规则命中")}}">{{r.FindingsCount}}</td>
+                    {{if hasActions}}
                     <td class="col-actions">
-                        <a class="btn btn-ghost" href="{{ route("admin.seo.trafficIndexing", "project", pid, "run", r.ID) }}"
-                           hx-get="/admin/traffic/index/crawl?project={{pid}}&run={{r.ID}}"
-                           hx-target="#crawl-panel" hx-swap="outerHTML">{{t("trfCrawlView", "查看")}}</a>
                         {{if r.Status == "queued" || r.Status == "running"}}
                         <form data-write hx-post="/admin/traffic/index/crawl/cancel"
                               hx-target="find [data-write-result]" hx-swap="innerHTML"
@@ -40,6 +43,7 @@
                         </form>
                         {{end}}
                     </td>
+                    {{end}}
                 </tr>
                 {{end}}
             </tbody>

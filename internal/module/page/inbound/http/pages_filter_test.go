@@ -11,6 +11,7 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	projectcontract "go_wp/internal/module/project/contract"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -203,8 +204,8 @@ func TestPagesListEmptyStateDistinguishesFiltered(t *testing.T) {
 			t.Error("该档必须给出清掉工程筛选的下一步动作")
 		}
 
-		if !strings.Contains(body, "<thead") || !strings.Contains(body, `colspan="7"`) {
-			t.Error("筛选空态把表头一起吃掉了：用户看不到这一页有哪些列")
+		if !strings.Contains(body, "<thead") || !strings.Contains(body, `colspan="5"`) {
+			t.Error("只读筛选空态把表头一起吃掉了或 colspan 未同步为 5")
 		}
 		if strings.Contains(body, "还没有页面，先用上方表单创建一个") {
 			t.Error("同一屏出现了两档空态文案：区分失效（用户不知道该按哪句做）")
@@ -341,6 +342,11 @@ func TestPagesListLangEmptyState(t *testing.T) {
 }
 
 func TestPagesListActionsOneOpenEntry(t *testing.T) {
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(*web.Ctx, string, string) bool { return true },
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+
 	published := pageRowForOpen(true)
 	draft := pageRowForOpen(false)
 

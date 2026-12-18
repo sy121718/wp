@@ -10,6 +10,7 @@ import (
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	"go_wp/pkg/pagination"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -65,6 +66,10 @@ func warehouseRowLister(_ *web.Ctx, projectID string) ([]inventorydto.WarehouseR
 
 func newTransferPageRenderRouter(t *testing.T, stub *transferPageRenderStub) *web.Router {
 	t.Helper()
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(*web.Ctx, string, string) bool { return true },
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	router := newInventoryPageTestRouter(t, stub, &inventoryPageRenderProjects{})
 	handle := NewHandle(nil, InventoryPagePorts{Projects: &inventoryPageRenderProjects{}, Transfers: stub, Warehouses: warehouseRowLister})
 	router.GET("/admin/inventory/transfers",

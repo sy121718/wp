@@ -451,7 +451,29 @@ INSERT INTO public.sys_menus VALUES
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(329, 'project:script_update', '修改站点脚本', 110, 3, '', '', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-12-15 00:00:00+00', 0, '2026-12-15 00:00:00+00', NULL, 'project.script_update') ON CONFLICT DO NOTHING;
+	(329, 'project:script_update', '修改站点脚本', 110, 3, '', '', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-12-15 00:00:00+00', 0, '2026-12-15 00:00:00+00', NULL, 'project.script_update'),
+	(330, 'imbot:bot_list', 'IM 机器人', 120, 2, '/admin/imbot/bots', '', '', 'message-square', 1, 0, 0, 1, 8, '飞书 / 钉钉 / 企业微信智能机器人接入与长连接状态', 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'navImBots'),
+	(331, 'imbot:bot_save', '保存机器人', 330, 3, '', '', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'imbot.bot_save'),
+	(332, 'imbot:bot_delete', '删除机器人', 330, 3, '', '', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'imbot.bot_delete'),
+	(333, 'imbot:bot_test', '测试发送', 330, 3, '', '', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'imbot.bot_test'),
+	(334, 'imbot:bot_status', '启停机器人', 330, 3, '', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'imbot.bot_status'),
+	(335, 'imbot:report_list', '数据汇报', 120, 2, '/admin/imbot/reports', '', '', 'bell', 1, 0, 0, 1, 9, '定时数据汇报与投递记录', 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'navImReports'),
+	(336, 'imbot:report_save', '保存汇报任务', 335, 3, '', '', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'imbot.report_save'),
+	(337, 'imbot:report_delete', '删除汇报任务', 335, 3, '', '', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'imbot.report_delete'),
+	(338, 'imbot:report_run', '立即发送汇报', 335, 3, '', '', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'imbot.report_run'),
+	(339, 'imbot:bind_code', '绑定我的 IM', 330, 3, '', '', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'imbot.bind_code'),
+	(340, 'imbot:bind_delete', '解除 IM 绑定', 330, 3, '', '', '', '', 1, 0, 0, 1, 6, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'imbot.bind_delete'),
+	(341, 'livechat:conv_list', '在线客服', 122, 2, '/admin/livechat/conversations', '', '', 'message-circle', 1, 0, 0, 1, 10, '站点悬浮球咨询工作台与 IM 客服双端协同', 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'navLivechat'),
+	(342, 'livechat:reply', '回复访客消息', 341, 3, '', '', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'livechat.reply'),
+	(343, 'livechat:takeover', '人工接管会话', 341, 3, '', '', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'livechat.takeover'),
+	(344, 'livechat:release', '交回 AI 托管', 341, 3, '', '', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'livechat.release'),
+	(345, 'livechat:close', '结束客服会话', 341, 3, '', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'livechat.close'),
+	(346, 'livechat:presence', '切换客服状态', 341, 3, '', '', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'livechat.presence'),
+	(347, 'livechat:settings_view', '客服设置', 122, 2, '/admin/livechat/settings', '', '', 'sliders', 1, 0, 0, 1, 11, '站点悬浮球开关、销售角色池与超时自动兜底设置', 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'navLcSettings'),
+	(348, 'livechat:settings_save', '保存客服设置', 347, 3, '', '', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'livechat.settings_save'),
+	(349, 'imbot:bind_direct', '通讯录直接绑定', 330, 3, '', '', '', '', 1, 0, 0, 1, 7, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'imbot.bind_direct'),
+	(350, 'livechat:dissolve_room', '解散专属群', 341, 3, '', '', '', '', 1, 0, 0, 1, 6, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'livechat.dissolve_room')
+ON CONFLICT DO NOTHING;
 
 
 SELECT pg_catalog.setval('public.sys_menus_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_menus), true);

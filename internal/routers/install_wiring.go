@@ -22,11 +22,13 @@ import (
 	correctionhttp "go_wp/internal/module/correction/inbound/http"
 	fxhttp "go_wp/internal/module/fx/inbound/http"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
+	imbothttp "go_wp/internal/module/imbot/inbound/http"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	knowledgehttp "go_wp/internal/module/knowledge/inbound/http"
 	l10nhttp "go_wp/internal/module/l10n/inbound/http"
 	l10ntasks "go_wp/internal/module/l10n/inbound/tasks"
 	l10nservice "go_wp/internal/module/l10n/service"
+	livechathttp "go_wp/internal/module/livechat/inbound/http"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
 	mediahttp "go_wp/internal/module/media/inbound/http"
@@ -55,6 +57,7 @@ import (
 	"go_wp/pkg/captcha"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/realtime"
 )
 
 // moduleWiring 仅在 installModules 期间临时持有各模块句柄与共享适配器，装配完成后即丢弃。
@@ -91,6 +94,7 @@ type moduleWiring struct {
 	presentations *presentationhttp.PresentationModule
 	l10n          *l10nservice.Service
 	l10nCenter    *l10nhttp.Module
+	hub           *realtime.Hub
 
 	products    *producthttp.ProductModule
 	inventories *inventoryhttp.InventoryModule
@@ -107,6 +111,8 @@ type moduleWiring struct {
 	analytics *analyticshttp.AnalyticsModule
 	seo       *seohttp.SeoModule
 	ai        *aihttp.AIModule
+	imbot     *imbothttp.ImbotModule
+	livechat  *livechathttp.LivechatModule
 	workbench *workbenchhttp.WorkbenchModule
 }
 
@@ -222,6 +228,8 @@ func (a *assembly) setupModules(w *moduleWiring) error {
 	w.knowledge.SetAI(w.ai.Service)
 	w.seo.Service.Link(seoservice.SeoLinkDeps{SkillRunner: w.skill.Service})
 	w.ai.Setup()
+	w.imbot.Setup()
+	w.livechat.Setup()
 	w.admin.Setup()
 	w.sysconfig.Setup()
 	w.fx.Setup()
@@ -297,4 +305,6 @@ func (a *assembly) registerTasks(w *moduleWiring) {
 	a.tasks = append(a.tasks, w.products.Tasks()...)
 	// AI 预译在业务任务之后启动：作业只写草稿，不阻塞发布与失效。
 	a.tasks = append(a.tasks, l10ntasks.Tasks(w.l10n)...)
+	a.tasks = append(a.tasks, w.imbot.Tasks()...)
+	a.tasks = append(a.tasks, w.livechat.Tasks()...)
 }

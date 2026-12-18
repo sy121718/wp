@@ -46,6 +46,7 @@ func TestStalePagesDrawerSingleProject(t *testing.T) {
 			{"ID": "p2", "Path": "/draft-page", "ProjectName": "站点", "Published": false, "RebuildFailure": map[string]any{}},
 		},
 		"Total": 2, "Truncated": false, "Limit": 8, "MultiProject": false,
+		"canAccess": func(string, ...string) bool { return true },
 	})
 
 	assertDrawerShell(t, out)
@@ -66,6 +67,18 @@ func TestStalePagesDrawerSingleProject(t *testing.T) {
 	if strings.Contains(out, "清单只列了前") {
 		t.Error("未截断时不该出现截断说明")
 	}
+
+	readonlyOut := renderAdminEmptyProbe(t, "admin/partials/stale_pages_drawer.html", map[string]any{
+		"Rows": []map[string]any{
+			{"ID": "p1", "Path": "/zh/index", "ProjectName": "站点", "Published": true, "RebuildFailure": map[string]any{}},
+		},
+		"Total": 1, "Truncated": false, "Limit": 8, "MultiProject": false,
+	})
+	assertDrawerShell(t, readonlyOut)
+	assertRowCellsMatchHead(t, readonlyOut, 2)
+	if strings.Contains(readonlyOut, "col-actions") {
+		t.Error("只读无编辑权限时不该渲染 col-actions 操作列")
+	}
 }
 
 func TestStalePagesDrawerMultiProjectKeepsColumnsAligned(t *testing.T) {
@@ -75,6 +88,7 @@ func TestStalePagesDrawerMultiProjectKeepsColumnsAligned(t *testing.T) {
 			{"ID": "p2", "Path": "/about", "ProjectName": "站点乙", "Published": true, "RebuildFailure": map[string]any{}},
 		},
 		"Total": 2, "Truncated": true, "Limit": 8, "MultiProject": true,
+		"canAccess": func(string, ...string) bool { return true },
 	})
 
 	assertDrawerShell(t, out)
@@ -102,6 +116,7 @@ func TestStalePagesDrawerShowsRebuildFailure(t *testing.T) {
 			{"ID": "p2", "Path": "/zh/shop", "ProjectName": "站点", "Published": true, "RebuildFailure": map[string]any{}},
 		},
 		"Total": 2, "Truncated": false, "Limit": 8, "MultiProject": false,
+		"canAccess": func(string, ...string) bool { return true },
 	})
 
 	assertDrawerShell(t, out)

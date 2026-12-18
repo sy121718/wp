@@ -1,0 +1,918 @@
+{
+  "module": "imbot",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "ErrImBadParam",
+      "value": "Invalid parameter",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImBindBad",
+      "value": "Invalid or expired bind code",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImBindDeny",
+      "value": "Forbidden to unbind other admin",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImBotOff",
+      "value": "Bot is disabled",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImCipherNA",
+      "value": "Cipher key is not configured",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImCronBad",
+      "value": "Invalid cron expression",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImDupName",
+      "value": "Bot name already exists",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImNotFound",
+      "value": "Record not found",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImProjReq",
+      "value": "Project is required",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImSendFail",
+      "value": "Failed to send message",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImBindDel",
+      "value": "IM binding removed",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImBindOk",
+      "value": "IM binding saved",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImBotDel",
+      "value": "Bot deleted",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImBotSaved",
+      "value": "Bot saved",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImRptDel",
+      "value": "Report job deleted",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImRptSaved",
+      "value": "Report job saved",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImRptSent",
+      "value": "Report sent",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImStatusOk",
+      "value": "Status updated",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "MsgImTestSent",
+      "value": "Test message sent",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imActCaps",
+      "value": "Capabilities",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imActDel",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imActDisable",
+      "value": "Disable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imActEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imActEnable",
+      "value": "Enable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imActRunNow",
+      "value": "Run Now",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imActSyncBind",
+      "value": "Bind User",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imActTest",
+      "value": "Test",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imAiSummary",
+      "value": "AI Summary",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindAdd",
+      "value": "Bind My IM",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindAdmSel",
+      "value": "Select Admin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindCmd",
+      "value": "Command",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindCode",
+      "value": "One-time Bind Code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindColAdm",
+      "value": "Admin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindColBot",
+      "value": "Bot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindColExt",
+      "value": "External User ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindColTim",
+      "value": "Bound At",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindEmpty",
+      "value": "No admin IM bindings yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindExp",
+      "value": "Valid for 5 minutes. Send the command below in a direct message to any enabled bot:",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindPickTit",
+      "value": "Bind From Directory",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindTit",
+      "value": "Admin IM Bindings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindUnbind",
+      "value": "Unbind",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBindUsrSel",
+      "value": "Select IM User",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotAppId",
+      "value": "App ID / Client ID / Bot ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotBaseUrl",
+      "value": "Base URL (Optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotColConn",
+      "value": "Connection",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotColName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotColPlat",
+      "value": "Platform",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotColStat",
+      "value": "Status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotColUpd",
+      "value": "Updated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotEdit",
+      "value": "Edit Bot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotEmpty",
+      "value": "No IM bots configured yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotListTit",
+      "value": "Bot List",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotNew",
+      "value": "New Bot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotRemark",
+      "value": "Remark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotSecHint",
+      "value": "Leave blank when editing to keep existing secret",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotSecret",
+      "value": "App Secret",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotTestTit",
+      "value": "Test Send Message",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imBotTitle",
+      "value": "IM Bots",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imCapsContacts",
+      "value": "Visible contacts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imCapsMiss",
+      "value": "Missing Scopes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imCapsOk",
+      "value": "Ready",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imCapsScope",
+      "value": "Granted Scopes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imCapsTit",
+      "value": "Bot Capabilities",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imCapsTodo",
+      "value": "Incomplete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imConnBad",
+      "value": "Error",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imConnIng",
+      "value": "Connecting",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imConnOff",
+      "value": "Disconnected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imConnOk",
+      "value": "Connected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imDirAct",
+      "value": "Activated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imDirEmpty",
+      "value": "No visible members found",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imDirUnact",
+      "value": "Unactivated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogColBot",
+      "value": "Bot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogColErr",
+      "value": "Error",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogColStat",
+      "value": "Result",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogColTime",
+      "value": "Time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogColTit",
+      "value": "Title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogColType",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogEmpty",
+      "value": "No delivery logs yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogFail",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogListTit",
+      "value": "Recent Delivery Logs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imLogOk",
+      "value": "Success",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imMetInv",
+      "value": "Inventory",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imMetOrd",
+      "value": "Orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imMetTraf",
+      "value": "Traffic",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imPlatDt",
+      "value": "DingTalk",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imPlatFs",
+      "value": "Feishu",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imPlatLk",
+      "value": "Lark (Global)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imPlatWc",
+      "value": "WeCom AI Bot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptBot",
+      "value": "Bot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptCron",
+      "value": "Cron Expression",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptCronH",
+      "value": "5-field cron, e.g. 0 9 * * *",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptEdit",
+      "value": "Edit Report Job",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptEmpty",
+      "value": "No report jobs configured yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptLastRun",
+      "value": "Last Run",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptListTit",
+      "value": "Scheduled Reports",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptMetrics",
+      "value": "Metrics",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptName",
+      "value": "Job Name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptNew",
+      "value": "New Report Job",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptProject",
+      "value": "Project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptTarget",
+      "value": "Target",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imRptTitle",
+      "value": "Data Reports",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imStatOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imStatOn",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTestBody",
+      "value": "Message",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTestDefMsg",
+      "value": "This is a test message from go_wp.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTgtChat",
+      "value": "Group Chat",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTgtId",
+      "value": "Target ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTgtType",
+      "value": "Target Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTgtUser",
+      "value": "Direct User",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTypeAlert",
+      "value": "Alert",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTypeReport",
+      "value": "Report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "imTypeTest",
+      "value": "Test",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "navImBots",
+      "value": "IM Bots",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "navImReports",
+      "value": "Data Reports",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    }
+  ]
+}

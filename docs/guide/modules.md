@@ -165,8 +165,8 @@ func Manifest() modulekit.Manifest {
 func (m *InventoryModule) ModuleManifest() modulekit.Manifest { return Manifest() }
 ```
 
-- `Tables` / `I18nShards` 都是**文件名**（不含 `.sql`），分别对应
-  `public/schema/tables/<name>.sql` 与 `tables/sys_i18n/<name>.sql`；
+- `Tables` 与 `I18nShards` 分别是**表文件名**与**词条分组名**（不含扩展名），分别对应
+  `public/schema/tables/<name>.sql` 与 `public/lang/{zh-CN,en-US}/<name>.json`；
 - 一张表 / 一个词条分片只能有一个属主模块；**共享表**（如 `setting_audit_logs`）不进入 Manifest；
 - `EntityTypes` / `BuilderSources` 声明模块向 builder、评论与引用反查登记的扩展键；
 - 一致性校验：`modulekit.Validate(manifests)`；架构门禁 `TestModuleManifestsAreValid`；
@@ -237,7 +237,7 @@ Redis 侧的两个补强原语：
 
 1. 运行 `go run ./cmd/make-module <name>` 生成六件套、后台列表/表单模板桩与 schema/词条分片；再按命令打印的接线与权限提示补齐组合根与 `sys_*` 数据。
 2. `internal/routers` 显式 `New`/`Link`/`Setup` 接线（不反射、不全局单例）。
-3. `public/schema/tables/<mod>.sql` 建表；`public/schema/tables/sys_i18n/<mod>.sql` 词条分片。
+3. `public/schema/tables/<mod>.sql` 建表；`public/lang/{zh-CN,en-US}/<mod>.json` 维护系统词条默认源（改动后执行 `go run ./cmd/lang-seed --accept --write`）。
 4. 权限：`sys_permission.sql` + `sys_casbin_rule.sql` 各补入口行；必要时补 `sys_menus.sql`。
 5. 后台页面按 [docs/ui-components.md](../ui-components.md) 写；写端点用 `binding.Form/JSON` + `(web.Result, error)` 出口。
 6. 验收：

@@ -4,6 +4,11 @@
 {{block topbarTitle()}}{{t("aiReviewTitle", "审核")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
+{{canCheck := isset(canAccess)}}
+{{canDecideApproval := canCheck && canAccess("/admin/ai/review/approval", "POST")}}
+{{approvalCols := 3 + (canDecideApproval ? 1 : 0)}}
+{{canVerdict := canCheck && canAccess("/admin/ai/review/verdict", "POST")}}
+{{taskCols := 3 + (canVerdict ? 1 : 0)}}
 {{sel := .Selected}}
 <div class="stack">
     {{if len(.Projects) > 1}}
@@ -30,7 +35,7 @@
                     <th>{{t("aiOperation", "操作")}}</th>
                     <th>{{t("aiReviewTarget", "对象")}}</th>
                     <th>{{t("aiReviewExpires", "有效期")}}</th>
-                    <th class="col-actions">{{t("aiTaskAction", "处理")}}</th>
+                    {{if canDecideApproval}}<th class="col-actions">{{t("aiTaskAction", "处理")}}</th>{{end}}
                 </tr></thead>
                 <tbody>
                     {{range _, approval := .Approvals}}
@@ -38,6 +43,7 @@
                         <td data-label="{{t("aiOperation", "操作")}}"><code>{{approval.Operation}}</code></td>
                         <td data-label="{{t("aiReviewTarget", "对象")}}">{{approval.Target}}</td>
                         <td data-label="{{t("aiReviewExpires", "有效期")}}">{{approval.ExpiresAt}}</td>
+                        {{if canDecideApproval}}
                         <td class="col-actions">
                             {{if approval.CanDecide}}
                             <form data-write hx-post="/admin/ai/review/approval" hx-target="find [data-write-result]"
@@ -55,9 +61,10 @@
                             </form>
                             {{else}}—{{end}}
                         </td>
+                        {{end}}
                     </tr>
                     {{else}}
-                    <tr><td colspan="4">{{include "../partials/empty_state.html" map("title", t("aiApprovalsNone", "没有待审批写动作"))}}</td></tr>
+                    <tr><td colspan="{{approvalCols}}">{{include "../partials/empty_state.html" map("title", t("aiApprovalsNone", "没有待审批写动作"))}}</td></tr>
                     {{end}}
                 </tbody>
             </table>
@@ -98,7 +105,7 @@
                     <th>{{t("aiTasksColTitle", "任务")}}</th>
                     <th>{{t("aiTaskEvidence", "证据")}}</th>
                     <th>{{t("aiTaskCreatedAt", "创建")}}</th>
-                    <th class="col-actions">{{t("aiTaskAction", "处理")}}</th>
+                    {{if canVerdict}}<th class="col-actions">{{t("aiTaskAction", "处理")}}</th>{{end}}
                 </tr></thead>
                 <tbody>
                     {{range _, task := .Tasks}}
@@ -110,6 +117,7 @@
                         </td>
                         <td data-label="{{t("aiTaskEvidence", "证据")}}">{{task.Evidence}}</td>
                         <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{task.CreatedAt}}</td>
+                        {{if canVerdict}}
                         <td class="col-actions">
                             <form data-write hx-post="/admin/ai/review/verdict" hx-target="find [data-write-result]"
                                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-stack">
@@ -125,9 +133,10 @@
                                 </div>
                             </form>
                         </td>
+                        {{end}}
                     </tr>
                     {{else}}
-                    <tr><td colspan="4">{{include "../partials/empty_state.html" map("title", t("aiReviewEmpty", "没有待审核任务"))}}</td></tr>
+                    <tr><td colspan="{{taskCols}}">{{include "../partials/empty_state.html" map("title", t("aiReviewEmpty", "没有待审核任务"))}}</td></tr>
                     {{end}}
                 </tbody>
             </table>

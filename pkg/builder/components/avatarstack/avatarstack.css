@@ -74,6 +74,7 @@
 }
 & .sky-av-init {
   line-height: 1;
+  -webkit-user-select: none;
   user-select: none;
 }
 & .sky-av-tip {

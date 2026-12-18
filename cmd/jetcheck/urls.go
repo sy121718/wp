@@ -205,14 +205,17 @@ func protectedURLNodes(list *jet.ListNode) bool {
 	return outputs <= 1
 }
 
-// selfSafeURLFuncs 是「返回值一定经过 safeURL」的链接生成函数。
+// selfSafeURLFuncs 是「返回值已经过安全校验」的链接与图片地址生成函数。
 //
 // queryURL / pageBase 在 pkg/view/jet/funcs.go 里已包一层 safeURL；
 // route 在 route_port.go 里同样强制过 safeURL。模板里直接调用它们不算裸动态 URL。
+// safeImgSrc 在 pkg/view/jet/safeurl.go 里除 safeURL 放行的地址外，只额外放行
+// 严格校验过的光栅 base64 图片（供验证码 <img> 使用）。
 var selfSafeURLFuncs = map[string]bool{
-	"queryURL": true,
-	"pageBase": true,
-	"route":    true,
+	"queryURL":   true,
+	"pageBase":   true,
+	"route":      true,
+	"safeImgSrc": true,
 }
 
 func protectedURLPipe(pipe *jet.PipeNode) bool {

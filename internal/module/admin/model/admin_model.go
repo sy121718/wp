@@ -397,3 +397,27 @@ func (m *AdminModel) ByIDsBasic(ctx context.Context, ids []uint64) ([]AdminBasic
 		Scan(&rows).Error
 	return rows, err
 }
+
+// FilterActiveIDs 从给定主键集合中筛选处于启用状态的管理员 ID（升序去重）。
+func (m *AdminModel) FilterActiveIDs(ctx context.Context, ids []uint64) ([]uint64, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	var out []uint64
+	err := m.DB(ctx).
+		Where("id IN ? AND status = ?", ids, AdminStatusActive).
+		Order("id ASC").
+		Pluck("id", &out).Error
+	return out, err
+}
+
+// ListAllActiveBasic 读取全部处于启用状态的管理员轻量投影（含超管，按 ID 升序）。
+func (m *AdminModel) ListAllActiveBasic(ctx context.Context) ([]AdminBasicRow, error) {
+	var rows []AdminBasicRow
+	err := m.DB(ctx).
+		Select("id", "username", "name").
+		Where("status = ?", AdminStatusActive).
+		Order("id ASC").
+		Scan(&rows).Error
+	return rows, err
+}

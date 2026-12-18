@@ -19,7 +19,7 @@ func TestTableShellSelectableToggle(t *testing.T) {
 		wantSelect bool
 		wantSpan   string
 	}{
-		{"disabled without delete permission", map[string]bool{}, false, `colspan="3"`},
+		{"disabled without delete permission", map[string]bool{}, false, `colspan="2"`},
 		{"enabled with delete permission", map[string]bool{"mail.segment_delete": true}, true, `colspan="4"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

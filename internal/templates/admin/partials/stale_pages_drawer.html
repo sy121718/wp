@@ -20,6 +20,9 @@
    在两个页面上有两种说法。 *}
 
 {{multi := .MultiProject}}
+{{canCheck := isset(canAccess)}}
+{{canEdit := canCheck && canAccess("/api/page/draft/save", "POST")}}
+{{hasActions := canEdit}}
 <div data-drawer-fragment data-drawer-readonly class="perm-drawer">
     <p class="perm-intro">{{t("blkImpactHelp", "块、内容、主题或导航改动过，产物的字节还停在旧版本。重新构建这些页面后新内容才会出现在访问面。")}}</p>
     {* 列数必须与数据行的 td 数一致（含 multi 开关的两列）：不一致时浏览器不报错，
@@ -31,7 +34,7 @@
                 <th>{{t("pgListColPath", "路径")}}</th>
                 {{if multi}}<th>{{t("dashColProject", "所属工程")}}</th>{{end}}
                 <th>{{t("pgListColStatus", "状态")}}</th>
-                <th class="col-actions">{{t("pgListActions", "操作")}}</th>
+                {{if hasActions}}<th class="col-actions">{{t("pgListActions", "操作")}}</th>{{end}}
             </tr>
             </thead>
             <tbody>
@@ -47,7 +50,7 @@
                        文字交的是**事实**（阶段 key + 已格式化时刻），整句在这里按
                        前缀 + 阶段 + 时刻的顺序拼回 —— 与改造前逐字一致。 *}
                     {{if p.RebuildFailure.Has}}<div class="stat-note" role="status">{{t("pgImpactRegFail", "最近一次自动重建失败：")}}{{t(p.RebuildFailure.StageKey, p.RebuildFailure.StageFallback)}}{{if p.RebuildFailure.At}}（{{p.RebuildFailure.At}}）{{end}}</div>{{end}}</td>
-                <td class="col-actions"><a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}">{{t("pgListActEdit", "编辑")}}</a></td>
+                {{if hasActions}}<td class="col-actions"><a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}">{{t("pgListActEdit", "编辑")}}</a></td>{{end}}
             </tr>
             {{end}}
             </tbody>

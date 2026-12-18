@@ -1,7 +1,6 @@
 package orderservice
 
 import (
-	"context"
 	"math"
 	"math/big"
 	"testing"
@@ -26,7 +25,7 @@ func TestOrderProfitDoesNotDoubleCountShippingAndHonorsCorrections(t *testing.T)
 		FeeTotal:            300,
 		RefundTotal:         0,
 	}
-	profit, costTotal, shipCost, feeTotal, refundTotal := svc.computeOrderProfitTx(context.Background(), nil, "p1", e)
+	profit, costTotal, shipCost, feeTotal, refundTotal := svc.computeOrderProfit(e)
 	if costTotal != 4000 || shipCost != 1200 || feeTotal != 300 || refundTotal != 0 {
 		t.Fatalf("unexpected frozen cost/fee components: %d %d %d %d", costTotal, shipCost, feeTotal, refundTotal)
 	}
@@ -37,7 +36,7 @@ func TestOrderProfitDoesNotDoubleCountShippingAndHonorsCorrections(t *testing.T)
 
 	// 场景 2：更正框架修改了 base_total 后重算，应使用新的 BaseTotal。
 	e.BaseTotal = 12000
-	profitCorrectedBase, _, _, _, _ := svc.computeOrderProfitTx(context.Background(), nil, "p1", e)
+	profitCorrectedBase, _, _, _, _ := svc.computeOrderProfit(e)
 	if profitCorrectedBase != 12000-4000-1200-300 {
 		t.Fatalf("corrected base_total profit = %d, want %d", profitCorrectedBase, 12000-4000-1200-300)
 	}
@@ -45,7 +44,7 @@ func TestOrderProfitDoesNotDoubleCountShippingAndHonorsCorrections(t *testing.T)
 	// 场景 3：更正框架单独调整了 customer_shipping_fee（1500 -> 2500，差额 +1000），利润应同步反映差额。
 	e.BaseTotal = 11500
 	e.CustomerShippingFee = 2500
-	profitCorrectedShip, _, _, _, _ := svc.computeOrderProfitTx(context.Background(), nil, "p1", e)
+	profitCorrectedShip, _, _, _, _ := svc.computeOrderProfit(e)
 	if profitCorrectedShip != wantProfit+1000 {
 		t.Fatalf("corrected shipping profit = %d, want %d", profitCorrectedShip, wantProfit+1000)
 	}

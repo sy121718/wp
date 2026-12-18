@@ -11,11 +11,18 @@
 {{block body()}}
 
 {{csrf := .["csrf_token"]}}
-{{canCreatePage := isset(.Buttons["page.create"])}}
-{{canCreateProject := isset(.Buttons["project.create"])}}
-{{canDelete := isset(.Buttons["page.delete"])}}
-{{canPublish := isset(.Buttons["page.publish"])}}
-{{canReadInbox := isset(.Buttons["formInbox"])}}
+{{canCheck := isset(canAccess)}}
+{{canCreatePage := isset(.Buttons["page.create"]) || (canCheck && canAccess("/api/page/create", "POST"))}}
+{{canCreateProject := isset(.Buttons["project.create"]) || (canCheck && canAccess("/api/project/create", "POST"))}}
+{{canDelete := isset(.Buttons["page.delete"]) || (canCheck && canAccess("/api/page/delete", "POST"))}}
+{{canPublish := isset(.Buttons["page.publish"]) || (canCheck && canAccess("/api/page/publish", "POST"))}}
+{{canEdit := isset(.Buttons["page.draft_save"]) || (canCheck && canAccess("/api/page/draft/save", "POST"))}}
+{{canViewDetail := isset(.Buttons["page.detail"]) || (canCheck && canAccess("/api/page/detail"))}}
+{{canReadInbox := isset(.Buttons["formInbox"]) || (canCheck && canAccess("/admin/pages/form-inbox"))}}
+{{canTranslate := canCheck && canAccess("/api/translations/save", "POST")}}
+{{canBulk := canDelete || canPublish}}
+{{hasActions := canEdit || canReadInbox || canTranslate || canDelete}}
+{{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{selectedProject := .["SelectedProject"]}}
 {{selectedLang := ""}}{{if isset(.SelectedLang)}}{{selectedLang = .SelectedLang}}{{end}}
 {{filterKeyword := ""}}{{if isset(.FilterKeyword)}}{{filterKeyword = .FilterKeyword}}{{end}}
@@ -103,7 +110,7 @@
         <form data-write method="post" hx-post="/admin/pages/bulk-delete?project={{selectedProject}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <div data-write-result hidden></div>
-            {{if canDelete || canPublish}}
+            {{if canBulk && len(.Pages) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
                 {{if canPublish}}
                 <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden
@@ -116,13 +123,13 @@
             {{yield bulkBarClose()}}
             {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("pgListTableAria", "页面列表")}}">
-            <table class="data-table">
+            <table class="data-table"{{if canBulk}} data-selectable{{end}}>
                 <thead>
-                <tr><th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th><th>{{t("pgListColPath", "路径")}}</th><th>{{t("pgListColKind", "类型")}}</th><th>{{t("pgListColStatus", "状态")}}</th><th>{{t("pgListColVer", "草稿版本")}}</th><th>{{t("pgListUpdatedAt", "更新时间")}}</th><th class="col-actions">{{t("pgListActions", "操作")}}</th></tr>
+                <tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th>{{end}}<th>{{t("pgListColPath", "路径")}}</th><th>{{t("pgListColKind", "类型")}}</th><th>{{t("pgListColStatus", "状态")}}</th><th>{{t("pgListColVer", "草稿版本")}}</th><th>{{t("pgListUpdatedAt", "更新时间")}}</th>{{if hasActions}}<th class="col-actions">{{t("pgListActions", "操作")}}</th>{{end}}</tr>
                 </thead>
                 <tbody>
                 {{if len(.Pages) == 0}}
-                <tr><td colspan="7" class="cell-wrap">
+                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
                     {{yield emptyStateOpen()}}
                         {{if isset(.FilteredLang) && .FilteredLang}}
                         <p class="empty-title">{{t("pgNoLangTitle", "这个语言下没有符合状态的页面")}}</p>
@@ -148,10 +155,12 @@
                 {{else}}
                 {{range _, p := .Pages}}
                 <tr>
+                    {{if canBulk}}
                     <td class="col-check">
                         <input type="checkbox" name="ids" value="{{p.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
                     </td>
-                    <td class="text-mono" data-label="{{t("pgListColPath", "路径")}}"><a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}">{{p.DraftPath}}</a></td>
+                    {{end}}
+                    <td class="text-mono" data-label="{{t("pgListColPath", "路径")}}">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}">{{p.DraftPath}}</a>{{else}}{{p.DraftPath}}{{end}}</td>
                     <td data-label="{{t("pgListColKind", "类型")}}">{{if p.Kind == "home"}}{{t("pgKindHome", "首页")}}{{else if p.Kind == "page"}}{{t("pgKindPage", "页面")}}{{else if p.Kind == "article"}}{{t("pgKindArticle", "文章页")}}{{else if p.Kind == "tag"}}{{t("pgKindTag", "标签页")}}{{else if p.Kind == "archive"}}{{t("pgKindArchive", "归档页")}}{{else if p.Kind == "search"}}{{t("pgKindSearch", "搜索页")}}{{else if p.Kind == "notFound"}}{{t("pgKindNotFound", "404 页")}}{{else}}{{p.Kind}}{{end}}</td>
                     <td data-label="{{t("pgListColStatus", "状态")}}">
                         {{if p.Active}}
@@ -166,19 +175,27 @@
                     </td>
                     <td data-label="{{t("pgListColVer", "草稿版本")}}">v{{p.Version}}</td>
                     <td class="text-mute text-sm" data-label="{{t("pgListUpdatedAt", "更新时间")}}">{{dateTime(p.UpdatedAt)}}</td>
+                    {{if hasActions}}
                     <td class="col-actions">
+                        {{if canEdit}}
                         <a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}">{{t("pgListActEdit", "编辑")}}</a>
+                        {{end}}
                         {{openPath := ""}}{{if p.Active && p.ActivePath != ""}}{{openPath = p.ActivePath}}{{end}}
                         {{if selectedLang != ""}}{{openPath = ""}}{{if isset(p.Publications)}}{{range _, pub := p.Publications}}{{if pub.Lang == selectedLang && pub.ActivePath != ""}}{{openPath = pub.ActivePath}}{{end}}{{end}}{{end}}{{end}}
+                        {{if openPath != "" || canEdit}}
                         <a class="btn btn-sm btn-ghost" href="{{ safeURL((openPath != "" ? (openPath) : sprintf("/workbench/preview?id=%s", (p.ID)))) }}" target="_blank">{{t("pgListActOpen", "打开页面")}}</a>
+                        {{end}}
                         {{if openPath != "" && canReadInbox}}
                         <a class="btn btn-sm btn-ghost" href="{{ safeURL(sprintf("/admin/pages/form-inbox?pageId=%s&locale=%s", (p.ID), (selectedLang))) }}">{{t("formInbox", "表单收件")}}</a>
                         {{end}}
+                        {{if canTranslate}}
                         <a class="btn btn-sm btn-ghost" href="{{ route("admin.l10n.translationsEdit", "projectId", p.ProjectID, "type", "page", "entityId", p.ID) }}">{{t("pgListActionTrs", "多语言")}}</a>
+                        {{end}}
                         {{if canDelete}}
                         <button type="submit" form="page-del-{{p.ID}}" class="btn btn-sm btn-danger">{{t("uiActionDelete", "删除")}}</button>
                         {{end}}
                     </td>
+                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}

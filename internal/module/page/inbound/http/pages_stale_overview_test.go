@@ -10,6 +10,7 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
 	projectcontract "go_wp/internal/module/project/contract"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -38,6 +39,11 @@ func renderStalePage(t *testing.T, h *pagesAdminHandle) *httptest.ResponseRecord
 }
 
 func TestPagesStaleOverviewRendersWholeSiteList(t *testing.T) {
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(*web.Ctx, string, string) bool { return true },
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+
 	res := &pagedto.StalePageListResp{
 		Total: 12, Limit: 8, Truncated: true,
 		Pages: []pagedto.StalePageResp{

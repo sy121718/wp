@@ -318,7 +318,7 @@ func (s *Service) DeliverSync(ctx context.Context, in OutboundInput, logID uint6
 	sender, acc, err := s.senderFor(ctx, in.AccountID)
 	if err != nil {
 		outcome := DeliveredOutcome{Kind: string(mailer.KindConfiguration), Message: err.Error()}
-		_ = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		s.persistAfterSend(ctx, logID, "配置错误落库", func(tx *gorm.DB) error {
 			if uerr := s.m.UpdateLogResultTx(ctx, tx, logID, map[string]any{
 				"status":        mailmodel.LogStatusFailed,
 				"error_kind":    outcome.Kind,
@@ -350,7 +350,8 @@ func (s *Service) DeliverSync(ctx context.Context, in OutboundInput, logID uint6
 		if res != nil {
 			msgID = res.MessageID
 		}
-		_ = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		// 信已发出：落库失败不能返回错误（会触发队列重投、重复发信），改为有限重试并留痕。
+		s.persistAfterSend(ctx, logID, "发送成功落库", func(tx *gorm.DB) error {
 			return s.applySendSuccess(ctx, tx, logID, in.CampaignID, sender.Name(), msgID, now)
 		})
 		return DeliveredOutcome{Delivered: true}, nil
@@ -364,7 +365,7 @@ func (s *Service) DeliverSync(ctx context.Context, in OutboundInput, logID uint6
 	if outcome.Kind == string(mailer.KindTemporary) {
 		// 重试耗尽（已达队列 MaxRetry）后必须落 failed，不能停在 pending。
 		if exhausted, _ := s.m.RetryExhausted(ctx, logID, 3); exhausted {
-			_ = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+			s.persistAfterSend(ctx, logID, "重试耗尽落库", func(tx *gorm.DB) error {
 				if uerr := s.m.UpdateLogResultTx(ctx, tx, logID, map[string]any{
 					"status": mailmodel.LogStatusFailed, "error_kind": outcome.Kind, "error_message": outcome.Message,
 				}); uerr != nil {
@@ -380,6 +381,23 @@ func (s *Service) DeliverSync(ctx context.Context, in OutboundInput, logID uint6
 		return outcome, &temporarySendError{msg: outcome.Message}
 	}
 	return outcome, nil
+}
+
+// persistAfterSend 在事务里写发送结果：失败时短间隔重试 3 次，仍失败则记 error 日志（带 log_id）。
+// 供「外部副作用已发生、不能回头重发」的收尾写入使用，不向队列返回错误。
+func (s *Service) persistAfterSend(ctx context.Context, logID uint64, what string, fn func(tx *gorm.DB) error) {
+	var err error
+	for i := 0; i < 3; i++ {
+		if err = s.m.Transaction(ctx, fn); err == nil {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			i = 3
+		case <-time.After(time.Duration(i+1) * 200 * time.Millisecond):
+		}
+	}
+	logger.Scene("mail").With("log_id", logID).Error(err, what+"失败，日志可能停留在 pending")
 }
 
 // applySendSuccess 写发送成功：日志置 sent、记 provider 与消息 ID，并累计活动发送计数。

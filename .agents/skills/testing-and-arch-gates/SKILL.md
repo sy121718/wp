@@ -66,7 +66,12 @@ bash scripts/check-all.sh --with-db
 | `TestTxBoundary` | 两次以上写入是否同一事务 |
 | `TestModelGormTags` | model tag 是否写了列型 |
 | `TestTemplatesDoNotComputeMoney/Accumulate` | 模板里是否做金额/求和 |
-| `TestNoDanglingDocsPointers` | 是否引用不存在的 `docs/*.md` |
+| `TestAdminReadonlyTablesHideActionsAndChecksAcrossDomains` | 后台列表在无写权限时是否隐藏 `col-actions` / `col-check` / 批量条并动态对齐空态 `colspan` |
+| `TestControlPlaneHasNoInlineStyle` | 控制面模板是否出现 `style=` / `<style>` 内联样式（CSP 禁用 `unsafe-inline`） |
+| `TestNoDanglingDocsPointers` / `TestDocsPointerGateCatchesRelativeMarkdown` | `docs/*.md` 及 Markdown 相对链接是否存在死指针 |
+| `TestHTTPClientSafetyRejectsUnlistedCustomTransport` | 出站 HTTP 客户端自定义 Transport 是否在白名单内 |
+| `TestIframeSandboxGate` | 编辑器画布 `iframe` 沙箱边界与白名单是否被破坏 |
+| `TestCrossModuleOutboundAllowlist` / `TestServiceDownstreamContractFieldCap` | 是否偷建假 `outbound` 二传手，或单 Service 持有超 2 个下游 contract 字段 |
 | `check-contract-deps.sh` | contract 是否反向依赖 builder/core |
 | `TestContractStructsAliasDTO` | contract 是否复制 dto 结构体 |
 | `check-empty-state-table-head.sh` | 空态是否吃掉表头（空态整行进 tbody） |
@@ -74,6 +79,7 @@ bash scripts/check-all.sh --with-db
 | `check-write-fields.sh <mod>` | 先 `go run ./cmd/write-contracts`，再对字段名 |
 | `check-ts-typecheck.sh` | 前端 TS 严格类型检查（`tsgo`/`tsc` 零诊断，禁止 `as any` / `@ts-ignore`） |
 | `check-automation-canvas-js.sh` | 营销自动化画布 6 模块、无 `location.reload`、保存/布局端点各 1 处、自上而下树状纯函数布局 |
+| `go run ./cmd/jetcheck -dir pkg/view/ui/templates -lang-dir=` | Jet 模板渲染字段类型与绑定静态检查 |
 | `go run ./cmd/assetbuild -check` | TS/CSS 源文件与 `.js`/`.min.css`/`.gz` 嵌入产物是否一致 |
 | `TestSidebarFocusVisibleAndReducedMotion` | `theme.css` 首个 `@media (prefers-reduced-motion: reduce)` 块须包含 `.subnav`/`.rail`/`.tree-toggle .caret` |
 | `scripts/build-pgo.sh --check` | PGO 生产构建脚本自检与基准覆盖 |
