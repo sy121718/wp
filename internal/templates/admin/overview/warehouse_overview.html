@@ -39,21 +39,30 @@
 
     <section class="stat-grid">
         <div class="card stat-card">
-            <div class="stat-label">{{ t("ovWhCount", "启用仓") }}</div>
-            <div class="stat-value">{{ st.EnabledWarehouses }}</div>
+            <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("warehouse") }}</span>{{ t("ovWhCount", "启用仓") }}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{ st.EnabledWarehouses }}</div>
+            </div>
         </div>
         <div class="card stat-card">
-            <div class="stat-label">{{ t("ovStockValue", "库存总货值") }}</div>
-            <div class="stat-value">¥{{ fixed(st.StockValue, 2) }}</div>
+            <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("wallet") }}</span>{{ t("ovStockValue", "库存总货值") }}</div>
+            <div class="stat-main">
+                <div class="stat-value">¥{{ fixed(st.StockValue, 2) }}</div>
+            </div>
         </div>
         <div class="card stat-card">
-            <div class="stat-label">{{ t("ovOnHand", "总在库 / 可售") }}</div>
-            <div class="stat-value">{{ st.TotalOnHand }} / {{ st.TotalAvailable }}</div>
+            <div class="stat-label"><span class="stat-icon" data-tone="c5" aria-hidden="true">{{ icon("boxes") }}</span>{{ t("ovOnHand", "总在库 / 可售") }}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{ st.TotalOnHand }} / {{ st.TotalAvailable }}</div>
+            </div>
             <div class="stat-note">{{ t("ovReserved", "预留") }} {{ st.TotalReserved }} · {{ t("ovInTransit", "在途") }} {{ st.InTransit }}</div>
         </div>
         <div class="card stat-card">
-            <div class="stat-label">{{ t("ovPeriodOut", "周期出库件数") }}</div>
-            <div class="stat-value">{{ st.PeriodOutQty }}</div>
+            <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("truck") }}</span>{{ t("ovPeriodOut", "周期出库件数") }}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{ st.PeriodOutQty }}</div>
+                {{if isset(st.Trend)}}{{ statSpark(st.Trend, "Out", "c2") }}{{end}}
+            </div>
             <div class="stat-note">{{ .From }} ~ {{ .To }}</div>
         </div>
     </section>

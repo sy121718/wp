@@ -29,11 +29,11 @@
     </x-list-filter>
 
     <x-list-card>
+    <x-slot:actions>
         {{if isset(.Buttons["role.create"])}}<button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{ t("roleActCreate", "新建角色") }}"
                     hx-get="{{ route("admin.system.rolesNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     hx-sync="this:drop">＋ {{ t("roleActCreate", "新建角色") }}</button>{{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，
            也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canDelete ±1），

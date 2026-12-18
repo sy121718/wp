@@ -217,6 +217,15 @@ func adminSafeLangRedirect(raw string) string {
 
 // AdminLoginPage 渲染后台登录页；模板由控制器选择，路由只声明 HTML 协议。
 func AdminLoginPage(c *web.Ctx) {
+	// 登录前点击语言链接带 ?lang= 进来时先同步 Cookie 并重定向到无参路径，
+	// 避免已存在的 lang Cookie（优先级高于 query）把语言切回旧值。
+	if rawLang := strings.TrimSpace(c.QueryValue("lang")); rawLang != "" {
+		if lang, ok := response.NormalizeLang(rawLang); ok {
+			response.SetLangCookie(c, lang)
+			c.Redirect(http.StatusFound, "/admin/login")
+			return
+		}
+	}
 	id, image := captcha.Get().GenerateImage()
 
 	view.RenderPage(c, LoginPageTemplate, &admindto.LoginPageResp{

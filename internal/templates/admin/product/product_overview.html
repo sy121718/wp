@@ -63,10 +63,13 @@
     <section class="stat-grid">
         <div class="card stat-card">
             <div class="stat-head">
-                <div class="stat-label">{{ t("poKpiUnits", "销量（件）") }}</div>
+                <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("shopping-bag") }}</span>{{ t("poKpiUnits", "销量（件）") }}</div>
                 <a class="hint" href="{{ queryURL(route("admin.order.index", "project", selectedProject), "from", .From, "to", .To) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
             </div>
-            <div class="stat-value">{{ .Units }}{{ if .UnitsChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .UnitsChg.Pct >= 0, "is-down", .UnitsChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">{{ if .UnitsChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.UnitsChg.Pct, 1) }}%</span>{{ end }}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{ .Units }}{{ if .UnitsChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .UnitsChg.Pct >= 0, "is-down", .UnitsChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">{{ if .UnitsChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.UnitsChg.Pct, 1) }}%</span>{{ end }}</div>
+                {{if isset(.TrendPoints)}}{{ statSpark(.TrendPoints, "Units", "c1") }}{{end}}
+            </div>
             <div class="stat-inline-row">
                 <div class="stat-card-inline"><div class="stat-label">{{ t("poAvgDaily", "日均销量") }}</div><div class="stat-value-sm">{{ fixed(.AvgDailyUnits, 1) }}</div></div>
                 <div class="stat-card-inline"><div class="stat-label">{{ t("poOvReturned", "退货") }}</div><div class="stat-value-sm">{{ .ReturnedUnits }}</div></div>
@@ -74,10 +77,12 @@
         </div>
         <div class="card stat-card">
             <div class="stat-head">
-                <div class="stat-label">{{ t("poKpiSold", "动销商品") }}</div>
+                <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("trending-up") }}</span>{{ t("poKpiSold", "动销商品") }}</div>
                 <a class="hint" href="{{ route("admin.product.index", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
             </div>
-            <div class="stat-value">{{ .SoldProducts }}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{ .SoldProducts }}</div>
+            </div>
             <div class="stat-inline-row">
                 <div class="stat-card-inline"><div class="stat-label">{{ t("poKpiSoldRate", "动销率") }}</div><div class="stat-value-sm">{{ fixed(.SoldRatePct, 1) }}%</div></div>
                 <div class="stat-card-inline"><div class="stat-label">{{ t("poKpiOnSale", "在售商品") }}</div><div class="stat-value-sm">{{ .ActiveProducts }}</div></div>
@@ -85,10 +90,12 @@
         </div>
         <div class="card stat-card">
             <div class="stat-head">
-                <div class="stat-label">{{ t("poKpiStock", "商品与库存") }}</div>
+                <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("boxes") }}</span>{{ t("poKpiStock", "商品与库存") }}</div>
                 <a class="hint" href="{{ route("admin.inventory.skus", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
             </div>
-            <div class="stat-value">{{ .ActiveProducts }} / {{ .TotalProducts }}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{ .ActiveProducts }} / {{ .TotalProducts }}</div>
+            </div>
             <div class="stat-inline-row">
                 <div class="stat-card-inline"><div class="stat-label">{{ t("poStockTotal", "可售库存") }}</div><div class="stat-value-sm">{{ .StockTotal }}</div></div>
                 <div class="stat-card-inline"><div class="stat-label">{{ t("poOutOfStock", "缺货商品") }}</div><div class="stat-value-sm">{{ .OutOfStockCount }}</div></div>
@@ -96,10 +103,12 @@
         </div>
         <div class="card stat-card">
             <div class="stat-head">
-                <div class="stat-label">{{ t("poKpiReturn", "退货") }}</div>
+                <div class="stat-label"><span class="stat-icon" data-tone="c4" aria-hidden="true">{{ icon("rotate-ccw") }}</span>{{ t("poKpiReturn", "退货") }}</div>
                 <a class="hint" href="{{ route("admin.order.returns", "project", selectedProject) }}">{{ t("poSeeAll", "查看全部 →") }}</a>
             </div>
-            <div class="stat-value">{{ .ReturnedUnits }}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{ .ReturnedUnits }}</div>
+            </div>
             <div class="stat-inline-row">
                 <div class="stat-card-inline"><div class="stat-label">{{ t("poOvReturnRate", "退货率") }}</div><div class="stat-value-sm">{{ fixed(.ReturnRatePct, 1) }}%{{ if .ReturnRateChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .ReturnRateChg.Pct >= 0, "is-down", .ReturnRateChg.Pct < 0) }}" title="{{ t("poVsPrev", "较上一周期") }}">{{ if .ReturnRateChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.ReturnRateChg.Pct, 1) }}pp</span>{{ end }}</div></div>
             </div>
@@ -122,7 +131,7 @@
             <div class="compare-chart-bar">
                 <div class="compare-chart-legend" role="group" aria-label="{{ t("poUnitTrend", "销量趋势") }}">
                     <button type="button" class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
-                        <span class="compare-chart-swatch compare-chart-swatch--units compare-chart-swatch--dash" aria-hidden="true"></span>
+                        <span class="compare-chart-swatch compare-chart-swatch--units" aria-hidden="true"></span>
                         <span>{{ t("poOvUnits", "销量") }}</span>
                     </button>
                 </div>

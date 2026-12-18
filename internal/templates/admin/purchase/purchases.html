@@ -39,6 +39,7 @@
     </x-list-filter>
 
     <x-list-card>
+    <x-slot:actions>
         {{if isset(.Buttons["inventory.purchase_create"])}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.purchase.purchasesNew", "project", selectedProject) }}">＋ {{ t("purCreateTitle", "新建采购单") }}</a>
         {{end}}
@@ -55,8 +56,7 @@
             </select>
         </form>
         {{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
 
         <form data-write method="post" action="/admin/inventory/purchases/bulk-cancel"
               hx-post="/admin/inventory/purchases/bulk-cancel"

@@ -2,25 +2,36 @@
 <section class="card card-body">
     <h2 class="card-title">{{t("owSettledBy", "完结周期汇总")}}</h2>
     {{if isset(.PeriodBars) && len(.PeriodBars) > 0}}
-    <svg class="trend-chart" viewBox="0 0 900 180" preserveAspectRatio="none" role="img"
-         aria-label="{{t("owSettledBy", "完结周期汇总")}}">
-        {{range _, b := .PeriodBars}}
-        <rect class="{{ classList("trend-bar", "is-zero", b.HeightPct == 0) }}"
-              x="{{b.X}}" y="{{b.BarY}}" width="{{b.BarWidth}}" height="{{b.BarHeight}}" rx="3">
-            <title>{{b.Label}} · {{t("owNetSales", "净销售额")}} {{b.ValueText}}</title>
-        </rect>
-        {{if b.SecWidth > 0}}
-        <rect class="{{ classList("trend-bar-secondary", "is-zero", b.SecondaryPct == 0) }}"
-              x="{{b.SecX}}" y="{{b.SecY}}" width="{{b.SecWidth}}" height="{{b.SecHeight}}" rx="3">
-            <title>{{b.Label}} · {{t("owNetProfit", "真实净利")}} {{b.SecondaryText}}</title>
-        </rect>
-        {{end}}
-        {{if b.ShowLabel}}
-        <text class="trend-day" x="{{b.LabelX}}" y="157" text-anchor="{{b.LabelAnchor}}">{{b.AxisLabel}}</text>
-        {{end}}
-        {{end}}
-        <line class="trend-axis" x1="0" y1="135" x2="900" y2="135"></line>
-    </svg>
+    <div class="trend-stage">
+        <svg class="trend-chart trend-plot" viewBox="0 0 900 136" preserveAspectRatio="none" role="img"
+             aria-label="{{t("owSettledBy", "完结周期汇总")}}">
+            <line class="trend-grid-line" x1="0" y1="34" x2="900" y2="34" vector-effect="non-scaling-stroke"></line>
+            <line class="trend-grid-line" x1="0" y1="68" x2="900" y2="68" vector-effect="non-scaling-stroke"></line>
+            <line class="trend-grid-line" x1="0" y1="102" x2="900" y2="102" vector-effect="non-scaling-stroke"></line>
+            {{range _, b := .PeriodBars}}
+            <rect class="{{ classList("trend-bar", "is-zero", b.HeightPct == 0) }}"
+                  x="{{b.X}}" y="{{b.BarY}}" width="{{b.BarWidth}}" height="{{b.BarHeight}}" rx="3" ry="1.5">
+                <title>{{b.Label}} · {{t("owNetSales", "净销售额")}} {{b.ValueText}}</title>
+            </rect>
+            {{if b.SecWidth > 0}}
+            <rect class="{{ classList("trend-bar-secondary", "is-zero", b.SecondaryPct == 0) }}"
+                  x="{{b.SecX}}" y="{{b.SecY}}" width="{{b.SecWidth}}" height="{{b.SecHeight}}" rx="3" ry="1.5">
+                <title>{{b.Label}} · {{t("owNetProfit", "真实净利")}} {{b.SecondaryText}}</title>
+            </rect>
+            {{end}}
+            {{end}}
+            <line class="trend-axis" x1="0" y1="135" x2="900" y2="135" vector-effect="non-scaling-stroke"></line>
+        </svg>
+        <div class="trend-ticks" aria-hidden="true">
+            {{range _, b := .PeriodBars}}
+            <div class="trend-tick">
+                {{if b.ShowLabel}}
+                <span class="trend-tick-day">{{b.AxisLabel}}</span>
+                {{end}}
+            </div>
+            {{end}}
+        </div>
+    </div>
     <div class="trend-legend">
         <span class="trend-legend-item"><span class="trend-swatch"></span>{{t("owNetSales", "净销售额")}}</span>
         <span class="trend-legend-item"><span class="trend-swatch trend-swatch--sec"></span>{{t("owNetProfit", "真实净利")}}</span>

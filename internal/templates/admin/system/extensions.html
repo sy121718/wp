@@ -6,8 +6,6 @@
 <div class="stack">
 
     <x-list-card :title='t("seoDbExt", "数据库扩展")'>
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
         <div class="card-body">
             <p class="form-hint">{{t("seoExtProfile", "检索档位")}}：{{if .Enhanced}}{{t("seoExtEnhanced", "增强档")}}{{else}}{{t("seoExtStandard", "标准档")}}{{end}}</p>
             <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("seoDbExt", "数据库扩展")}}">

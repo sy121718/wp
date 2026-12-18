@@ -43,6 +43,7 @@
     </x-list-filter>
 
     <x-list-card>
+    <x-slot:actions>
         {{badge("mute", sprintf(t("pPubTotalNote", "共 %s 个商品"), total))}}
         {{if len(.Scope.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/products/publish-records">
@@ -54,8 +55,7 @@
             </select>
         </form>
         {{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
 
         {* 空数据也渲染表头：表头是「这里能看什么」的说明（check-empty-state-table-head.sh 守）。 *}
         <div class="table-wrap table-scroll" tabindex="0">

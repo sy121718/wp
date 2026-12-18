@@ -30,23 +30,34 @@
     {{if .GrowthReady}}
     <section class="stat-grid">
         <div class="card stat-card">
-            <div class="stat-label">{{ t("custOvOrdering", "区间下单客户") }}</div>
-            <div class="stat-value">{{.OrderingCustomers}}{{ if .OrderingChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .OrderingChg.Pct >= 0, "is-down", .OrderingChg.Pct < 0) }}" title="{{ t("custVsPrev", "较上一周期") }}">{{ if .OrderingChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.OrderingChg.Pct, 1) }}%</span>{{ end }}</div>
+            <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("users") }}</span>{{ t("custOvOrdering", "区间下单客户") }}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{.OrderingCustomers}}{{ if .OrderingChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .OrderingChg.Pct >= 0, "is-down", .OrderingChg.Pct < 0) }}" title="{{ t("custVsPrev", "较上一周期") }}">{{ if .OrderingChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.OrderingChg.Pct, 1) }}%</span>{{ end }}</div>
+                {{if isset(.TrendPoints)}}{{ statSpark(.TrendPoints, "OrderingCustomers", "c1") }}{{end}}
+            </div>
             <div class="stat-note">{{ t("custBuyersNote", "这段时间里有已付款订单的人数") }}</div>
         </div>
         <div class="card stat-card">
-            <div class="stat-label">{{ t("custOvNew", "新客") }}</div>
-            <div class="stat-value">{{.NewCustomers}}{{ if .NewChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .NewChg.Pct >= 0, "is-down", .NewChg.Pct < 0) }}" title="{{ t("custVsPrev", "较上一周期") }}">{{ if .NewChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.NewChg.Pct, 1) }}%</span>{{ end }}</div>
+            <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("user-plus") }}</span>{{ t("custOvNew", "新客") }}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{.NewCustomers}}{{ if .NewChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .NewChg.Pct >= 0, "is-down", .NewChg.Pct < 0) }}" title="{{ t("custVsPrev", "较上一周期") }}">{{ if .NewChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.NewChg.Pct, 1) }}%</span>{{ end }}</div>
+                {{if isset(.TrendPoints)}}{{ statSpark(.TrendPoints, "NewCustomers", "c3") }}{{end}}
+            </div>
             <div class="stat-note">{{ t("custOvNewNote", "首次下单落在这段时间") }} · {{ fixed(.NewSharePct, 1) }}%</div>
         </div>
         <div class="card stat-card">
-            <div class="stat-label">{{ t("custOvReturning", "回头客") }}</div>
-            <div class="stat-value">{{.ReturningCustomers}}{{ if .ReturningChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .ReturningChg.Pct >= 0, "is-down", .ReturningChg.Pct < 0) }}" title="{{ t("custVsPrev", "较上一周期") }}">{{ if .ReturningChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.ReturningChg.Pct, 1) }}%</span>{{ end }}</div>
+            <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("user-check") }}</span>{{ t("custOvReturning", "回头客") }}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{.ReturningCustomers}}{{ if .ReturningChg.HasPrev }}<span class="{{ classList("stat-delta", "is-up", .ReturningChg.Pct >= 0, "is-down", .ReturningChg.Pct < 0) }}" title="{{ t("custVsPrev", "较上一周期") }}">{{ if .ReturningChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.ReturningChg.Pct, 1) }}%</span>{{ end }}</div>
+                {{if isset(.TrendPoints)}}{{ statSpark(.TrendPoints, "ReturningCustomers", "c2") }}{{end}}
+            </div>
             <div class="stat-note">{{ t("custReturnNote", "首单在这段时间之前") }} · {{ fixed(.ReturningSharePct, 1) }}%</div>
         </div>
         <div class="card stat-card">
-            <div class="stat-label">{{ t("custOvRebuyers", "复购客户") }}</div>
-            <div class="stat-value">{{.Repurchasers}}</div>
+            <div class="stat-label"><span class="stat-icon" data-tone="c5" aria-hidden="true">{{ icon("repeat") }}</span>{{ t("custOvRebuyers", "复购客户") }}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{.Repurchasers}}</div>
+            </div>
             <div class="stat-note">{{ t("custRebuyersTip", "其中新客：") }}{{.NewRepurchasers}} · {{ t("custOvRebuyRate", "复购率") }} {{.RepurchaseRateLabel}}</div>
         </div>
     </section>
@@ -82,7 +93,7 @@
                             <span>{{ t("custOvNew", "新客") }}</span>
                         </button>
                         <button type="button" class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
-                            <span class="compare-chart-swatch compare-chart-swatch--units compare-chart-swatch--dash" aria-hidden="true"></span>
+                            <span class="compare-chart-swatch compare-chart-swatch--units" aria-hidden="true"></span>
                             <span>{{ t("custOvReturning", "回头客") }}</span>
                         </button>
                     </div>
@@ -151,7 +162,7 @@
                             <span>{{ t("custRfmColFreq", "区间单数") }}（F）</span>
                         </button>
                         <button type="button" class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
-                            <span class="compare-chart-swatch compare-chart-swatch--units compare-chart-swatch--dash" aria-hidden="true"></span>
+                            <span class="compare-chart-swatch compare-chart-swatch--units" aria-hidden="true"></span>
                             <span>{{ t("custRfmMon", "消费金额") }}（M）</span>
                         </button>
                     </div>

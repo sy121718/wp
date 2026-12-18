@@ -195,11 +195,21 @@ func TestTrafficDualSourceFragmentsRender(t *testing.T) {
 			ClickVisitorShare: 49.2,
 		},
 		GoogleConnected: true,
+		Spark: seodto.TrafficKPISparks{
+			SiteViews:      []int64{300, 420, 480},
+			SiteVisitors:   []int64{180, 220, 250},
+			GSCClicks:      []float64{80, 110, 130},
+			GSCImpressions: []float64{2400, 2800, 3200},
+			GA4Sessions:    []float64{140, 170, 180},
+			GA4Users:       []float64{110, 130, 140},
+		},
 	})
 	for _, want := range []string{
 		"本站检测访问", "1200", "+15.4%", "24",
 		"Google 搜索与统计", "320", "+12.0%", "27",
 		"健康分 95", "1.33x", "49.2%",
+		"stat-icon", "data-wb-sparkline",
+		`data-points="300,420,480"`, `data-points="80,110,130"`, `data-points="140,170,180"`,
 	} {
 		if !strings.Contains(kpiBody, want) {
 			t.Errorf("KPI 片段缺少 %q：%s", want, kpiBody)

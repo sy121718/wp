@@ -62,6 +62,7 @@
 
     {* ===== 列表 ===== *}
     <x-list-card>
+    <x-slot:actions>
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/comments">
             <label for="cm-project">{{ t("uiFieldProject", "站点工程") }}</label>
@@ -72,8 +73,7 @@
             </select>
         </form>
         {{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
         <form data-write hx-post="/api/comment/review" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload>
             <input type="hidden" name="projectId" value="{{selectedProject}}">

@@ -16,6 +16,32 @@ export const alignedRepeaters = {
         ],
         "plain": false
     },
+    "core.acrylicorbit": {
+        "type": "core.acrylicorbit",
+        "alignKey": "items",
+        "field": "title",
+        "noun": "卡片",
+        "label": "标题",
+        "addText": "+ 添加卡片",
+        "extra": [
+            {
+                "key": "tag",
+                "label": "角标标签",
+                "kind": "text"
+            },
+            {
+                "key": "metric",
+                "label": "突出指标",
+                "kind": "text"
+            },
+            {
+                "key": "desc",
+                "label": "简介说明",
+                "kind": "text"
+            }
+        ],
+        "plain": true
+    },
     "core.articleList": {
         "type": "core.articleList",
         "alignKey": "staticItems",
@@ -53,6 +79,32 @@ export const alignedRepeaters = {
                 "key": "author",
                 "label": "作者",
                 "kind": "text"
+            }
+        ],
+        "plain": true
+    },
+    "core.avatarstack": {
+        "type": "core.avatarstack",
+        "alignKey": "items",
+        "field": "name",
+        "noun": "成员",
+        "label": "姓名",
+        "addText": "+ 添加成员",
+        "extra": [
+            {
+                "key": "initials",
+                "label": "缩写",
+                "kind": "text"
+            },
+            {
+                "key": "role",
+                "label": "角色/头衔",
+                "kind": "text"
+            },
+            {
+                "key": "imageUrl",
+                "label": "头像图片",
+                "kind": "media"
             }
         ],
         "plain": true
@@ -217,6 +269,77 @@ export const alignedRepeaters = {
             {
                 "key": "previewImage",
                 "label": "悬停预览图（可选）",
+                "kind": "text"
+            }
+        ],
+        "plain": true
+    },
+    "core.genevapager": {
+        "type": "core.genevapager",
+        "alignKey": "items",
+        "field": "title",
+        "noun": "页卡",
+        "label": "标题",
+        "addText": "+ 添加页卡",
+        "extra": [
+            {
+                "key": "subtitle",
+                "label": "副标题",
+                "kind": "text"
+            },
+            {
+                "key": "metric",
+                "label": "右上角标值",
+                "kind": "text"
+            },
+            {
+                "key": "desc",
+                "label": "说明正文",
+                "kind": "text"
+            }
+        ],
+        "plain": true
+    },
+    "core.glassmetrics": {
+        "type": "core.glassmetrics",
+        "alignKey": "items",
+        "field": "title",
+        "noun": "指标卡",
+        "label": "标题",
+        "addText": "+ 添加指标卡",
+        "extra": [
+            {
+                "key": "value",
+                "label": "数值",
+                "kind": "text"
+            },
+            {
+                "key": "delta",
+                "label": "变化量",
+                "kind": "text"
+            },
+            {
+                "key": "tone",
+                "label": "趋势色",
+                "kind": "select",
+                "options": [
+                    {
+                        "value": "up",
+                        "label": "上升"
+                    },
+                    {
+                        "value": "down",
+                        "label": "下降"
+                    },
+                    {
+                        "value": "neutral",
+                        "label": "中性"
+                    }
+                ]
+            },
+            {
+                "key": "caption",
+                "label": "补充说明",
                 "kind": "text"
             }
         ],
@@ -539,6 +662,27 @@ export const alignedRepeaters = {
         ],
         "plain": true
     },
+    "core.reaction": {
+        "type": "core.reaction",
+        "alignKey": "items",
+        "field": "label",
+        "noun": "表情项",
+        "label": "名称",
+        "addText": "+ 添加表情",
+        "extra": [
+            {
+                "key": "emoji",
+                "label": "表情符号",
+                "kind": "text"
+            },
+            {
+                "key": "count",
+                "label": "初始计数",
+                "kind": "number"
+            }
+        ],
+        "plain": true
+    },
     "core.sidebarcollapse": {
         "type": "core.sidebarcollapse",
         "alignKey": "items",
@@ -661,6 +805,51 @@ export const paletteSpec = {
                     {
                         "open": true,
                         "title": "折叠项一"
+                    }
+                ]
+            }
+        },
+        "core.acrylicorbit": {
+            "type": "core.acrylicorbit",
+            "displayName": "亚克力环形卡",
+            "hint": "半透明 3D 环形轨道聚焦卡",
+            "category": "marketing",
+            "icon": "component",
+            "keywords": [
+                "亚克力",
+                "环形",
+                "轨道",
+                "3D",
+                "卡片",
+                "acrylic",
+                "orbit"
+            ],
+            "defaultProps": {
+                "blur": 14,
+                "items": [
+                    {
+                        "desc": "本地状态即时响应，后台失败自动带弹簧回弹重试。",
+                        "metric": "0ms",
+                        "tag": "01",
+                        "title": "全链路实时状态"
+                    },
+                    {
+                        "desc": "磨砂折射与景深层次自动排列，点击侧卡平滑旋入正前焦点。",
+                        "metric": "3D Orbit",
+                        "tag": "02",
+                        "title": "亚克力景深层级"
+                    },
+                    {
+                        "desc": "全令牌化变量叠加双重渐变描边，静态发布亦维持高对比可读。",
+                        "metric": "100%",
+                        "tag": "03",
+                        "title": "无主题安全兜底"
+                    },
+                    {
+                        "desc": "支持方向键漫游切换及减弱动效直达切换，键盘路径全程可感。",
+                        "metric": "Keyboard",
+                        "tag": "04",
+                        "title": "完整无障碍焦点"
                     }
                 ]
             }
@@ -790,6 +979,46 @@ export const paletteSpec = {
                 "sticky": true
             }
         },
+        "core.avatarstack": {
+            "type": "core.avatarstack",
+            "displayName": "头像堆叠",
+            "hint": "悬停展开波浪头像组",
+            "category": "content",
+            "icon": "component",
+            "keywords": [
+                "头像",
+                "堆叠",
+                "团队",
+                "成员",
+                "avatar",
+                "stack",
+                "team"
+            ],
+            "defaultProps": {
+                "align": "center",
+                "caption": "8 人正在查看",
+                "extraCount": 5,
+                "items": [
+                    {
+                        "initials": "L",
+                        "name": "林晓",
+                        "role": "交互设计"
+                    },
+                    {
+                        "initials": "C",
+                        "name": "陈默",
+                        "role": "架构前端"
+                    },
+                    {
+                        "initials": "Z",
+                        "name": "周然",
+                        "role": "动效工程"
+                    }
+                ],
+                "showLiveDot": true,
+                "size": "md"
+            }
+        },
         "core.badge": {
             "type": "core.badge",
             "displayName": "徽章 / 角标",
@@ -798,6 +1027,29 @@ export const paletteSpec = {
             "defaultProps": {
                 "text": "新品",
                 "variant": "solid"
+            }
+        },
+        "core.balancepoll": {
+            "type": "core.balancepoll",
+            "displayName": "天平投票",
+            "hint": "双选项动态天平投票",
+            "category": "marketing",
+            "icon": "component",
+            "keywords": [
+                "天平",
+                "投票",
+                "PK",
+                "对比",
+                "balance",
+                "poll",
+                "vote"
+            ],
+            "defaultProps": {
+                "leftLabel": "极简克制",
+                "leftVotes": 58,
+                "question": "你更偏爱哪一种交互节奏？",
+                "rightLabel": "灵动弹性",
+                "rightVotes": 42
             }
         },
         "core.barlist": {
@@ -1326,6 +1578,93 @@ export const paletteSpec = {
                 "radius": "8px"
             }
         },
+        "core.genevapager": {
+            "type": "core.genevapager",
+            "displayName": "槽轮翻页",
+            "hint": "马耳他十字机构创意翻页卡",
+            "category": "marketing",
+            "icon": "component",
+            "keywords": [
+                "槽轮",
+                "翻页",
+                "分页",
+                "轮播",
+                "geneva",
+                "pager"
+            ],
+            "defaultProps": {
+                "autoplayMs": 0,
+                "items": [
+                    {
+                        "desc": "打断继承速度、帧率无关子步进与异常 dt 钳制，告别机械线性缓动。",
+                        "metric": "240Hz",
+                        "subtitle": "机制 01",
+                        "title": "阻尼物理内核"
+                    },
+                    {
+                        "desc": "编译器识别页面特征，仅内联实际用到的行为与样式片段，拒绝全量打包。",
+                        "metric": "0ms JS",
+                        "subtitle": "机制 02",
+                        "title": "确定性静产构建"
+                    },
+                    {
+                        "desc": "亮暗模式与自定义品牌色全链路联动，无主题静态导出也保有完备兜底。",
+                        "metric": "Tokens",
+                        "subtitle": "机制 03",
+                        "title": "主题令牌穿透"
+                    },
+                    {
+                        "desc": "所有交互组件均支持方向键切换、语义聚焦环及 prefers-reduced-motion 直达终态。",
+                        "metric": "A11y",
+                        "subtitle": "机制 04",
+                        "title": "键盘与减动效"
+                    }
+                ]
+            }
+        },
+        "core.glassmetrics": {
+            "type": "core.glassmetrics",
+            "displayName": "流体玻璃指标卡",
+            "hint": "指针光影与磨砂玻璃数据卡",
+            "category": "marketing",
+            "icon": "component",
+            "keywords": [
+                "玻璃",
+                "磨砂",
+                "指标",
+                "数据卡",
+                "glass",
+                "metrics",
+                "kpi"
+            ],
+            "defaultProps": {
+                "blur": 16,
+                "columns": 3,
+                "items": [
+                    {
+                        "caption": "较上季度显著优化",
+                        "delta": "-34%",
+                        "title": "首屏交互响应",
+                        "tone": "up",
+                        "value": "18ms"
+                    },
+                    {
+                        "caption": "边缘节点直接返回",
+                        "delta": "+1.8%",
+                        "title": "静态产物命中",
+                        "tone": "up",
+                        "value": "99.94%"
+                    },
+                    {
+                        "caption": "仅合成层变换",
+                        "delta": "零抖动",
+                        "title": "动效稳定帧率",
+                        "tone": "neutral",
+                        "value": "60 fps"
+                    }
+                ]
+            }
+        },
         "core.hamburger": {
             "type": "core.hamburger",
             "displayName": "汉堡菜单",
@@ -1484,6 +1823,30 @@ export const paletteSpec = {
                 "showDots": true
             }
         },
+        "core.interactivepad": {
+            "type": "core.interactivepad",
+            "displayName": "物理互动画板",
+            "hint": "6 种指针与触控物理微互动装置",
+            "category": "marketing",
+            "icon": "component",
+            "keywords": [
+                "物理",
+                "互动",
+                "磁吸",
+                "涟漪",
+                "琴弦",
+                "时钟",
+                "黑胶",
+                "interactive",
+                "physics",
+                "vinyl"
+            ],
+            "defaultProps": {
+                "hint": "移动鼠标或点击触碰画板体验反馈",
+                "title": "物理微互动实验台",
+                "variant": "magnet"
+            }
+        },
         "core.languages": {
             "type": "core.languages",
             "displayName": "语言切换",
@@ -1520,6 +1883,28 @@ export const paletteSpec = {
                 "speed": 12
             }
         },
+        "core.matrixdigits": {
+            "type": "core.matrixdigits",
+            "displayName": "点阵数字屏",
+            "hint": "5×7 LED 点阵读数切换",
+            "category": "typography",
+            "icon": "component",
+            "keywords": [
+                "点阵",
+                "LED",
+                "数字",
+                "仪表",
+                "matrix",
+                "digits"
+            ],
+            "defaultProps": {
+                "autoPlay": true,
+                "caption": "实时边缘节点指标",
+                "dotSize": "md",
+                "intervalMs": 2800,
+                "readings": "99.9%\n18MS\n60FPS"
+            }
+        },
         "core.miniCart": {
             "type": "core.miniCart",
             "displayName": "Mini-Cart 侧滑抽屉",
@@ -1532,6 +1917,36 @@ export const paletteSpec = {
                 "icon": "shopping-cart",
                 "label": "购物车",
                 "showCount": true
+            }
+        },
+        "core.motionart": {
+            "type": "core.motionart",
+            "displayName": "灵动几何摆件",
+            "hint": "10 种纯 CSS 几何与加载动效艺术",
+            "category": "media",
+            "icon": "component",
+            "keywords": [
+                "动效",
+                "几何",
+                "摆件",
+                "无限",
+                "牛顿摆",
+                "轨道",
+                "立方体",
+                "沙漏",
+                "日食",
+                "骨牌",
+                "硬币",
+                "motion",
+                "art",
+                "loader"
+            ],
+            "defaultProps": {
+                "caption": "",
+                "showCard": false,
+                "size": "md",
+                "speed": "normal",
+                "variant": "infinity"
             }
         },
         "core.multicard": {
@@ -1951,6 +2366,74 @@ export const paletteSpec = {
                 "value": 4.5
             }
         },
+        "core.reaction": {
+            "type": "core.reaction",
+            "displayName": "连击表情回应",
+            "hint": "连击倍率与粒子表情胶囊",
+            "category": "marketing",
+            "icon": "component",
+            "keywords": [
+                "表情",
+                "点赞",
+                "连击",
+                "鼓掌",
+                "reaction",
+                "emoji",
+                "clap"
+            ],
+            "defaultProps": {
+                "align": "center",
+                "items": [
+                    {
+                        "count": 42,
+                        "emoji": "👏",
+                        "label": "赞赏"
+                    },
+                    {
+                        "count": 28,
+                        "emoji": "🔥",
+                        "label": "惊艳"
+                    },
+                    {
+                        "count": 19,
+                        "emoji": "✨",
+                        "label": "灵感"
+                    },
+                    {
+                        "count": 35,
+                        "emoji": "❤️",
+                        "label": "喜欢"
+                    }
+                ],
+                "maxCombo": 20,
+                "showLabel": true,
+                "showTotal": true
+            }
+        },
+        "core.scramble": {
+            "type": "core.scramble",
+            "displayName": "文字解码",
+            "hint": "视口触发字符解码标题",
+            "category": "typography",
+            "icon": "component",
+            "keywords": [
+                "文字",
+                "解码",
+                "标题",
+                "scramble",
+                "decode",
+                "typing"
+            ],
+            "defaultProps": {
+                "align": "center",
+                "intervalMs": 2800,
+                "loop": true,
+                "phrases": "灵动交互\n克制秩序\n即时响应",
+                "showCursor": true,
+                "speedMs": 700,
+                "tag": "h2"
+            }
+        },
         "core.searchResults": {
             "type": "core.searchResults",
             "displayName": "站内搜索",
@@ -2081,6 +2564,32 @@ export const paletteSpec = {
                 "sparkline": "14,18,16,22,25,24,31",
                 "value": "24,800",
                 "variant": "card"
+            }
+        },
+        "core.statusbadgefx": {
+            "type": "core.statusbadgefx",
+            "displayName": "动态状态微件",
+            "hint": "6 种齿轮/生物识别/充能状态动效",
+            "category": "marketing",
+            "icon": "component",
+            "keywords": [
+                "状态",
+                "微件",
+                "齿轮",
+                "FaceID",
+                "指纹",
+                "电池",
+                "信号",
+                "连击",
+                "status",
+                "badge",
+                "biometric"
+            ],
+            "defaultProps": {
+                "active": true,
+                "label": "蓝牙耳机已配对",
+                "subLabel": "点击切换工作状态",
+                "variant": "gears"
             }
         },
         "core.stepper": {
@@ -2240,6 +2749,29 @@ export const paletteSpec = {
             "defaultProps": {
                 "controls": true,
                 "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+            }
+        },
+        "core.voicepulse": {
+            "type": "core.voicepulse",
+            "displayName": "语音脉冲波",
+            "hint": "扩散波纹与均衡器音量条",
+            "category": "media",
+            "icon": "component",
+            "keywords": [
+                "语音",
+                "声波",
+                "音频",
+                "均衡器",
+                "脉冲",
+                "voice",
+                "pulse",
+                "equalizer"
+            ],
+            "defaultProps": {
+                "activeText": "正在拾音 · 点击暂停",
+                "autoActive": true,
+                "pausedText": "已暂停 · 点击继续",
+                "title": "AI 实时语音监听"
             }
         }
     }

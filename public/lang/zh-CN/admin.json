@@ -1519,6 +1519,54 @@
       "remark": "admin/dashboard.html: 页面类型标签（标签页）"
     },
     {
+      "key": "dashKpiAov",
+      "value": "客单价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashKpiArtViews",
+      "value": "文章浏览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashKpiConv",
+      "value": "访客转化",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashKpiCusts",
+      "value": "下单客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashKpiFulfill",
+      "value": "履约待办",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashKpiItems",
+      "value": "售出件数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "dashKpiNewCusts",
       "value": "新客户",
       "scope": "admin_ui",
@@ -1535,12 +1583,44 @@
       "remark": "admin/dashboard.html: 区间订单数 KPI"
     },
     {
+      "key": "dashKpiPaid",
+      "value": "已付款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashKpiPayPend",
+      "value": "待付款",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "dashKpiPgViews",
       "value": "页面浏览",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/dashboard.html: 区间全站页面浏览总量 KPI（PV）"
+    },
+    {
+      "key": "dashKpiRepRate",
+      "value": "复购率",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashKpiReturn",
+      "value": "回头客",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "dashKpiSales",
@@ -1557,6 +1637,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/dashboard.html: 待发货 KPI"
+    },
+    {
+      "key": "dashKpiTotalOrd",
+      "value": "历史总单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashKpiTraffic",
+      "value": "流量与内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "dashKpiUv",
+      "value": "独立访客",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "dashOrdersUnit",
@@ -1589,6 +1693,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/dashboard.html: 页面排行表头（浏览量）"
+    },
+    {
+      "key": "dashPrevHint",
+      "value": "虚线为上一等长周期同位置的值。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "dashRangeCustom",
@@ -1661,6 +1773,14 @@
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "dashSeeAll",
+      "value": "查看全部 →",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "dashTabSales",
@@ -1797,6 +1917,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/dashboard.html: 浏览量柱子提示里的单位"
+    },
+    {
+      "key": "dashVsPrev",
+      "value": "较上一周期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "dashYesterday",
@@ -2247,6 +2375,14 @@
       "remark": "internal/templates/admin/login.html"
     },
     {
+      "key": "loginHidePwd",
+      "value": "隐藏密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
       "key": "loginNetworkErr",
       "value": "网络异常，请重试",
       "scope": "admin_ui",
@@ -2263,8 +2399,32 @@
       "remark": "internal/templates/admin/login.html"
     },
     {
+      "key": "loginRemember",
+      "value": "记住我（30 天）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginShowPwd",
+      "value": "显示密码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
       "key": "loginSubmit",
       "value": "登 录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginSubmitting",
+      "value": "登录中…",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",

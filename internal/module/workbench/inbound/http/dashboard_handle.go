@@ -47,6 +47,7 @@ type OverviewOrderPort interface {
 	SoldQuantityByRange(ctx context.Context, req *orderdto.OrderSoldQuantityReq) (res *orderdto.OrderSoldQuantityResp, err error)
 
 	CustomerGrowthByRange(ctx context.Context, req *orderdto.CustomerGrowthReq) (res *orderdto.CustomerGrowthResp, err error)
+	CustomerGrowthTrendByRange(ctx context.Context, req *orderdto.CustomerGrowthTrendReq) (res *orderdto.CustomerGrowthTrendResp, err error)
 }
 
 type OverviewAnalyticsPort interface {
@@ -128,15 +129,128 @@ func (h *Handle) currencySymbol(ctx context.Context) string {
 
 func (h *Handle) collectOverview(ctx context.Context, projectIDs []string, rng workbenchdto.OverviewRange) workbenchdto.OverviewSnapshot {
 	snap := workbenchdto.OverviewSnapshot{Range: rng}
+	prevRng := prevOverviewRange(rng)
+
+	// 先查上期、再查本期：既避免上期查询异常污染失败标记，也确保同周期入参聚焦在当前窗口。
+	prevOrderKPI, prevByDay := h.collectPrevOrderOverview(ctx, projectIDs, prevRng)
+	prevViewsTotal, prevViewsByDay := h.collectPrevViews(ctx, projectIDs, prevRng)
+
 	byDay := h.collectOrderOverview(ctx, projectIDs, rng, &snap)
 	viewsByDay := make(map[string]int64)
 	viewsByPath := make(map[string]int64)
 	h.collectViews(ctx, projectIDs, rng, &snap, viewsByDay, viewsByPath)
 
-	snap.Trend = buildTrend(byDay, viewsByDay, rng.Granularity, h.currencySymbol(ctx))
-	snap.KPI.RangeSalesLabel = moneyLabel(snap.KPI.RangeSalesCents, h.currencySymbol(ctx))
+	symbol := h.currencySymbol(ctx)
+	snap.CurrencySymbol = symbol
+	snap.Trend = buildTrend(byDay, viewsByDay, prevByDay, prevViewsByDay, rng.Days, rng.Granularity, symbol)
+	snap.KPI.RangeSalesLabel = moneyLabel(snap.KPI.RangeSalesCents, symbol)
+	if snap.KPI.RangeOrders > 0 {
+		snap.KPI.AOVLabel = moneyLabel(snap.KPI.RangeSalesCents/snap.KPI.RangeOrders, symbol)
+	} else {
+		snap.KPI.AOVLabel = "—"
+	}
+	if snap.KPI.UniqueVisitors > 0 {
+		snap.KPI.ConversionRateLabel = fmt.Sprintf("%.1f%%", float64(snap.KPI.RangeOrders)*100/float64(snap.KPI.UniqueVisitors))
+	} else {
+		snap.KPI.ConversionRateLabel = "—"
+	}
+	snap.KPI.SalesChg = overviewChange(snap.KPI.RangeSalesCents, prevOrderKPI.salesCents)
+	snap.KPI.OrdersChg = overviewChange(snap.KPI.RangeOrders, prevOrderKPI.orders)
+	snap.KPI.CustomersChg = overviewChange(snap.KPI.OrderingCustomers, prevOrderKPI.orderingCustomers)
+	snap.KPI.ViewsChg = overviewChange(snap.KPI.PageViews, prevViewsTotal)
 	snap.PortsReady = snap.OrdersReady && snap.AnalyticsReady
 	return snap
+}
+
+type prevOrderTotals struct {
+	orders            int64
+	salesCents        int64
+	orderingCustomers int64
+}
+
+func prevOverviewRange(rng workbenchdto.OverviewRange) workbenchdto.OverviewRange {
+	days := rng.Days
+	if days < 1 {
+		days = 1
+	}
+	from, err := time.Parse(utils.LayoutDay, rng.From)
+	if err != nil {
+		return rng
+	}
+	prevTo := from.AddDate(0, 0, -1)
+	prevFrom := prevTo.AddDate(0, 0, -(days - 1))
+	return workbenchdto.OverviewRange{
+		Key:         rng.Key,
+		From:        prevFrom.Format(utils.LayoutDay),
+		To:          prevTo.Format(utils.LayoutDay),
+		Days:        days,
+		Granularity: rng.Granularity,
+	}
+}
+
+func overviewChange(cur, prev int64) workbenchdto.OverviewChange {
+	if prev <= 0 {
+		return workbenchdto.OverviewChange{}
+	}
+	return workbenchdto.OverviewChange{
+		HasPrev: true,
+		Pct:     float64(cur-prev) * 100 / float64(prev),
+	}
+}
+
+func (h *Handle) collectPrevOrderOverview(ctx context.Context, projectIDs []string, rng workbenchdto.OverviewRange) (prevOrderTotals, map[string]*workbenchdto.OverviewTrendPoint) {
+	if h.overviewOrders == nil {
+		return prevOrderTotals{}, nil
+	}
+	var totals prevOrderTotals
+	byDay := make(map[string]*workbenchdto.OverviewTrendPoint, rng.Days)
+	for _, pid := range projectIDs {
+		if res, err := h.overviewOrders.SummaryByRange(ctx, &orderdto.OrderRangeSummaryReq{
+			ProjectID: pid, From: rng.From, To: rng.To,
+		}); err == nil && res != nil {
+			totals.orders += res.OrderCount
+			totals.salesCents += res.NetSales
+		}
+		if res, err := h.overviewOrders.CustomerGrowthByRange(ctx, &orderdto.CustomerGrowthReq{
+			ProjectID: pid, From: rng.From, To: rng.To,
+		}); err == nil && res != nil {
+			totals.orderingCustomers += res.OrderingCustomers
+		}
+		if res, err := h.trendSeries(ctx, pid, rng); err == nil && res != nil {
+			for _, p := range res.Points {
+				pt := byDay[p.Day]
+				if pt == nil {
+					pt = &workbenchdto.OverviewTrendPoint{Day: p.Day}
+					byDay[p.Day] = pt
+				}
+				pt.Orders += p.OrderCount
+				pt.NetSales += p.NetSales
+			}
+		}
+	}
+	return totals, byDay
+}
+
+func (h *Handle) collectPrevViews(ctx context.Context, projectIDs []string, rng workbenchdto.OverviewRange) (int64, map[string]int64) {
+	if h.overviewAnalytics == nil {
+		return 0, nil
+	}
+	var total int64
+	viewsByDay := make(map[string]int64, rng.Days)
+	for _, pid := range projectIDs {
+		res, err := h.overviewAnalytics.Summary(ctx, &analyticsdto.SummaryReq{
+			ProjectID: pid, From: rng.From, To: rng.To, PathLimit: 1,
+			Granularity: rng.Granularity,
+		})
+		if err != nil || res == nil {
+			continue
+		}
+		total += res.Total
+		for _, d := range res.Daily {
+			viewsByDay[d.Day] += d.Views
+		}
+	}
+	return total, viewsByDay
 }
 
 func (h *Handle) collectOrderOverview(ctx context.Context, projectIDs []string, rng workbenchdto.OverviewRange, snap *workbenchdto.OverviewSnapshot) map[string]*workbenchdto.OverviewTrendPoint {
@@ -146,6 +260,9 @@ func (h *Handle) collectOrderOverview(ctx context.Context, projectIDs []string, 
 	snap.OrdersReady = true
 	byDay := make(map[string]*workbenchdto.OverviewTrendPoint, rng.Days)
 	var products []workbenchdto.OverviewTopProduct
+	var repurchasers int64
+	var custOrder []string
+	custByBucket := make(map[string]int64, rng.Days)
 
 	for _, pid := range projectIDs {
 
@@ -156,6 +273,7 @@ func (h *Handle) collectOrderOverview(ctx context.Context, projectIDs []string, 
 		} else {
 			snap.KPI.RangeOrders += res.OrderCount
 			snap.KPI.RangeSalesCents += res.NetSales
+			snap.KPI.PaidOrders += res.PaidOrderCount
 		}
 
 		if res, err := h.overviewOrders.SoldQuantityByRange(ctx, &orderdto.OrderSoldQuantityReq{
@@ -171,7 +289,26 @@ func (h *Handle) collectOrderOverview(ctx context.Context, projectIDs []string, 
 		}); err != nil {
 			failOverviewBlock(snap, "order", pid, err)
 		} else {
+			snap.KPI.OrderingCustomers += res.OrderingCustomers
 			snap.KPI.NewCustomers += res.NewCustomers
+			snap.KPI.ReturningCustomers += res.ReturningCustomers
+			repurchasers += res.Repurchasers
+		}
+
+		if res, err := h.overviewOrders.CustomerGrowthTrendByRange(ctx, &orderdto.CustomerGrowthTrendReq{
+			ProjectID: pid, From: rng.From, To: rng.To, Grain: customerTrendGrain(rng.Granularity),
+		}); err != nil {
+			failOverviewBlock(snap, "order", pid, err)
+		} else if res != nil {
+			for _, p := range res.Points {
+				if p == nil {
+					continue
+				}
+				if _, seen := custByBucket[p.Label]; !seen {
+					custOrder = append(custOrder, p.Label)
+				}
+				custByBucket[p.Label] += p.OrderingCustomers
+			}
 		}
 
 		if res, err := h.overviewOrders.StatusCounts(ctx, &orderdto.OrderStatusCountsReq{ProjectID: pid}); err != nil {
@@ -179,6 +316,7 @@ func (h *Handle) collectOrderOverview(ctx context.Context, projectIDs []string, 
 		} else {
 			snap.KPI.ShipPendingCount += res.ShipPendingCount
 			snap.KPI.PendingCount += res.PendingCount
+			snap.KPI.TotalOrders += res.TotalCount
 		}
 
 		if res, err := h.trendSeries(ctx, pid, rng); err != nil {
@@ -208,8 +346,28 @@ func (h *Handle) collectOrderOverview(ctx context.Context, projectIDs []string, 
 			}
 		}
 	}
+	if snap.KPI.OrderingCustomers > 0 {
+		snap.KPI.RepurchaseRateLabel = fmt.Sprintf("%.1f%%", float64(repurchasers)*100/float64(snap.KPI.OrderingCustomers))
+	} else {
+		snap.KPI.RepurchaseRateLabel = "0.0%"
+	}
+	if len(custOrder) > 0 {
+		snap.CustomerTrend = make([]int64, 0, len(custOrder))
+		for _, lbl := range custOrder {
+			snap.CustomerTrend = append(snap.CustomerTrend, custByBucket[lbl])
+		}
+	}
 	snap.Top = buildTop(products)
 	return byDay
+}
+
+func customerTrendGrain(granularity string) string {
+	switch granularity {
+	case trendGranularityDay, trendGranularityWeek, trendGranularityMonth:
+		return granularity
+	default:
+		return trendGranularityDay
+	}
 }
 
 func (h *Handle) trendSeries(ctx context.Context, projectID string, rng workbenchdto.OverviewRange) (*orderdto.OrderDailySeriesResp, error) {
@@ -238,6 +396,7 @@ func (h *Handle) collectViews(ctx context.Context, projectIDs []string, rng work
 			continue
 		}
 		snap.KPI.PageViews += res.Total
+		snap.KPI.UniqueVisitors += res.Visitors
 
 		for _, d := range res.Daily {
 			viewsByDay[d.Day] += d.Views
@@ -288,12 +447,31 @@ const (
 
 	trendBarGap = 4
 
-	trendBarMaxWidth = 88
+	trendBarMaxWidth = 56
 
 	trendLabelMax = 12
 )
 
-func buildTrend(byDay map[string]*workbenchdto.OverviewTrendPoint, viewsByDay map[string]int64, granularity string, symbol string) []workbenchdto.OverviewTrendPoint {
+func shiftTrendBucketKey(bucket string, shiftDays int, granularity string) string {
+	if shiftDays == 0 {
+		return trendBucketKey(bucket, granularity)
+	}
+	if granularity == trendGranularityHour && len(bucket) >= 16 {
+		if t, err := time.Parse("2006-01-02 15:04", bucket[:16]); err == nil {
+			return t.AddDate(0, 0, shiftDays).Format("2006-01-02 15:04")
+		}
+	}
+	dayPart := bucket
+	if len(dayPart) > 10 {
+		dayPart = dayPart[:10]
+	}
+	if t, err := time.Parse(utils.LayoutDay, dayPart); err == nil {
+		return trendBucketKey(t.AddDate(0, 0, shiftDays).Format(utils.LayoutDay), granularity)
+	}
+	return trendBucketKey(bucket, granularity)
+}
+
+func buildTrend(byDay map[string]*workbenchdto.OverviewTrendPoint, viewsByDay map[string]int64, prevByDay map[string]*workbenchdto.OverviewTrendPoint, prevViewsByDay map[string]int64, shiftDays int, granularity string, symbol string) []workbenchdto.OverviewTrendPoint {
 	buckets := make(map[string]*workbenchdto.OverviewTrendPoint, len(byDay)+len(viewsByDay))
 	bucketKey := func(day string) string { return trendBucketKey(day, granularity) }
 
@@ -313,6 +491,20 @@ func buildTrend(byDay map[string]*workbenchdto.OverviewTrendPoint, viewsByDay ma
 	}
 	for day, v := range viewsByDay {
 		at(day).Views += v
+	}
+	// 上期序列正向平移后只回填当期已有的时间桶，避免稀疏区间凭空多出当期外点位。
+	for day, p := range prevByDay {
+		key := shiftTrendBucketKey(day, shiftDays, granularity)
+		if pt := buckets[key]; pt != nil {
+			pt.PrevOrders += p.Orders
+			pt.PrevNetSales += p.NetSales
+		}
+	}
+	for day, v := range prevViewsByDay {
+		key := shiftTrendBucketKey(day, shiftDays, granularity)
+		if pt := buckets[key]; pt != nil {
+			pt.PrevViews += v
+		}
 	}
 	points := make([]workbenchdto.OverviewTrendPoint, 0, len(buckets))
 	for _, p := range buckets {

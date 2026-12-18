@@ -67,6 +67,7 @@
     {{end}}
 
     <x-list-card>
+    <x-slot:actions>
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="{{ safeURL((base)) }}">
             <label class="sr-only" for="coupons-project">{{t("uiFieldProject", "站点工程")}}</label>
@@ -83,8 +84,7 @@
                 hx-target="#admin-drawer-body" hx-swap="innerHTML"
                 data-drawer-title="{{t("cpnCreateSubmit", "新建优惠码")}}">＋ {{t("cpnCreateSubmit", "新建优惠码")}}</button>
         {{end}}{{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
 
         {* 空数据也渲染 <table>/<thead>：先让用户看见这个列表有哪些列，才谈得上判断「是不是筛错了」。
            空态整行落在 tbody 里（colspan = 11：勾选 / 券码 / 名称 / 折扣 / 门槛 / 已用上限 /

@@ -19,7 +19,11 @@
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="seo-dfs-password">{{t("seoApiPassword", "API 密码")}}</label>
-                    <input type="password" class="form-input" id="seo-dfs-password" name="password" maxlength="400" autocomplete="new-password"{{if .HasSecret}} placeholder="{{t("seoSecretKeep", "已配置，留空不改")}}"{{end}}>
+                    <div class="input-with-action">
+                        <input type="password" class="form-input" id="seo-dfs-password" name="password" maxlength="400" autocomplete="new-password"{{if .HasSecret}} placeholder="{{t("seoSecretKeep", "已配置，留空不改")}}"{{end}} data-password-toggle="seo-dfs-password">
+                        <button type="button" class="btn btn-sm btn-ghost" data-password-show
+                                data-show-label="{{t("myPwdShow", "显示")}}" data-hide-label="{{t("myPwdHide", "隐藏")}}">{{t("myPwdShow", "显示")}}</button>
+                    </div>
                 </div>
             </div>
 

@@ -97,6 +97,7 @@
     {{end}}{{end}}
 
     <x-list-card>
+            <x-slot:actions>
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/movements">
                     <label class="sr-only" for="mv-project">{{t("invFieldProject", "站点工程")}}</label>
@@ -107,8 +108,7 @@
                     </select>
                 </form>
                 {{end}}
-                {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+            </x-slot:actions>
 
         {* 空数据也渲染 <table>/<thead>：表头是「这里能看什么」的说明，空数据不该连它一起藏掉
            （check-empty-state-table-head.sh 守）。空态落在 tbody 的整行里，colspan = 8 个实际列。 *}

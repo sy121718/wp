@@ -1,8 +1,7 @@
-{* admin/l10n/translation_editor.html — 某实体某语种的槽位对照工作台。 *}
-{* 左原文右译文；保存/审核/清空/套用记忆都走同一份 l10n 写入服务。 *}
+{* admin/l10n/translation_editor.html — 极简译文编辑工作台：轻页头 + 一张统一对照编辑表 + 底部紧凑导入导出。 *}
 {{extends "../layout.html"}}
 {{import "../partials/rich_editor.html"}}
-{{block pageTitle()}}{{ t("l10nEditorTitle", "译文编辑") }}{{end}}
+{{block pageTitle()}}{{ t("l10nEditorTitle", "译文编辑") }}{{if .Title}} · {{.Title}}{{end}}{{end}}
 {{block topbarTitle()}}{{ t("l10nEditorTitle", "译文编辑") }}{{end}}
 {{block body()}}
 {{pid := .ProjectID}}
@@ -10,42 +9,91 @@
 {{eid := .EntityID}}
 {{lang := .Lang}}
 {{langs := .Langs}}
-<div class="stack">
-    <section class="card">
-        <header class="card-header">
-            <h2 class="card-title">{{ t(.TypeKey, .TypeFallb) }} · {{.Title}}{{if .Path}} <span class="form-hint">{{.Path}}</span>{{end}}</h2>
-            <div class="list-card-actions">
-                <a class="btn btn-ghost btn-sm" href="{{ route("admin.l10n.translations", "projectId", pid, "type", etype, "lang", lang) }}">{{ t("l10nBackList", "返回列表") }}</a>
-            </div>
-        </header>
-        <div class="filter-bar">
-            {{range _, l := langs}}
-            <a class="btn btn-sm{{if l == lang}} btn-primary{{end}}" href="{{ route("admin.l10n.translationsEdit", "projectId", pid, "type", etype, "entityId", eid, "lang", l) }}">{{l}}</a>
+{{srcLang := ""}}
+{{if isset(.DefaultLang) && .DefaultLang != ""}}{{srcLang = .DefaultLang}}{{else if len(langs) > 0}}{{srcLang = langs[0]}}{{end}}
+{{backEditURL := ""}}
+{{if eid != ""}}
+    {{if etype == "product"}}{{backEditURL = route("admin.product.edit", "project", pid, "product", eid)}}
+    {{else if etype == "article"}}{{backEditURL = route("admin.content.edit", "projectId", pid, "id", eid)}}
+    {{else if etype == "page"}}{{backEditURL = route("admin.page.detail", "project", pid, "id", eid)}}
+    {{else if etype == "navigation"}}{{backEditURL = route("admin.navigation.navigationsEdit", "project", pid, "id", eid)}}
+    {{else if etype == "block"}}{{backEditURL = route("admin.block.blocksEdit", "project", pid, "id", eid)}}
+    {{else if etype == "category"}}{{backEditURL = route("admin.product.categoriesEdit", "project", pid, "id", eid)}}{{end}}
+{{end}}
+{{targetCount := 0}}
+{{range _, l := langs}}{{if l != srcLang}}{{targetCount = targetCount + 1}}{{end}}{{end}}
+
+<div class="stack l10n-workbench">
+    <header class="page-head l10n-page-head">
+        <div class="page-head-nav l10n-head-identity">
+            {{if backEditURL != ""}}
+            <a class="btn btn-sm btn-ghost" href="{{backEditURL}}">← {{ t("l10nBackEdit", "返回编辑") }}</a>
             {{end}}
+            <span class="badge badge-mute">{{ t(.TypeKey, .TypeFallb) }}</span>
+            <h2 class="l10n-head-title">{{.Title}}</h2>
+            {{if .Path}}<code class="l10n-head-path">{{.Path}}</code>{{end}}
         </div>
-    </section>
+        <div class="page-actions l10n-head-actions">
+            <div class="l10n-lang-flow">
+                {{if srcLang != ""}}
+                <span class="l10n-lang-kicker">{{srcLang}}</span>
+                <span class="l10n-lang-arrow" aria-hidden="true">→</span>
+                {{end}}
+                <nav class="l10n-lang-tabs" aria-label="{{ t("l10nTargetLang", "目标语种") }}">
+                    {{range _, l := langs}}
+                    {{if targetCount == 0 || l != srcLang}}
+                    <a class="btn btn-sm{{if l == lang}} btn-primary{{end}}" href="{{ route("admin.l10n.translationsEdit", "projectId", pid, "type", etype, "entityId", eid, "lang", l) }}">{{l}}</a>
+                    {{end}}
+                    {{end}}
+                </nav>
+            </div>
+            <a class="btn btn-sm btn-ghost" href="{{ route("admin.l10n.translations", "projectId", pid, "type", etype, "lang", lang) }}">{{ t("l10nBackList", "返回列表") }}</a>
+        </div>
+    </header>
+
+    {{if srcLang != "" && lang == srcLang && targetCount > 0}}
+    <p class="l10n-src-notice" role="status">{{ t("l10nSrcNotice", "当前选中的是源语言，请切换到目标语种进行翻译。") }}</p>
+    {{end}}
+
     <div id="l10n-slots">
         {{include "components/slot_list.html" .}}
     </div>
-    <section class="card">
-        <header class="card-header"><h2 class="card-title">{{ t("l10nActImport", "导入") }}</h2></header>
-        <form hx-post="/api/translations/import" hx-target="#l10n-import-result" hx-swap="innerHTML"
-              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write="form">
-            {{csrfField()}}
-            <input type="hidden" name="projectId" value="{{pid}}">
-            <input type="hidden" name="entityType" value="{{etype}}">
-            <input type="hidden" name="entityId" value="{{eid}}">
-            <input type="hidden" name="lang" value="{{lang}}">
-            <select name="format" class="form-select" aria-label="format">
-                <option value="json">JSON</option>
-                <option value="csv">CSV</option>
-            </select>
-            <textarea class="form-input" name="payload" rows="6" placeholder="{{ t("l10nImportHint", "粘贴 JSON 或两列 CSV") }}"></textarea>
-            <div class="form-hint" data-write-status role="status"></div>
-            <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t("l10nActImport", "导入") }}</button></div>
-        </form>
-        <div id="l10n-import-result"></div>
-    </section>
+
+    <details class="card section-fold l10n-io-fold">
+        <summary>
+            <span class="fold-title">{{ t("l10nImpExp", "导入与导出") }}</span>
+            <span class="fold-note">{{ t("l10nImpExpNote", "导出译文包，或粘贴 JSON / CSV 写入草稿") }}</span>
+        </summary>
+        <div class="fold-body l10n-io-body">
+            <div class="l10n-export-bar">
+                <a class="btn btn-sm" href="{{ queryURL("/api/translations/export", "projectId", pid, "type", etype, "entityId", eid, "lang", lang, "format", "json") }}" download>{{ t("l10nExpJson", "导出 JSON") }}</a>
+                <a class="btn btn-sm" href="{{ queryURL("/api/translations/export", "projectId", pid, "type", etype, "entityId", eid, "lang", lang, "format", "csv") }}" download>{{ t("l10nExpCsv", "导出 CSV") }}</a>
+            </div>
+            <form class="form-stack l10n-import-form" hx-post="/api/translations/import" hx-target="#l10n-import-result" hx-swap="innerHTML"
+                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write="form">
+                {{csrfField()}}
+                <input type="hidden" name="projectId" value="{{pid}}">
+                <input type="hidden" name="entityType" value="{{etype}}">
+                <input type="hidden" name="entityId" value="{{eid}}">
+                <input type="hidden" name="lang" value="{{lang}}">
+                <div class="form-field">
+                    <label class="form-label" for="l10n-import-format">{{ t("l10nActImport", "导入") }}</label>
+                    <select id="l10n-import-format" name="format" class="form-select" aria-label="format">
+                        <option value="json">JSON</option>
+                        <option value="csv">CSV</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <textarea class="form-textarea" name="payload" rows="5" placeholder="{{ t("l10nImportHint", "粘贴 JSON 或两列 CSV") }}"></textarea>
+                </div>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                <div class="action-row">
+                    <button type="submit" class="btn btn-primary">{{ t("l10nActImport", "导入") }}</button>
+                </div>
+            </form>
+            <div id="l10n-import-result"></div>
+        </div>
+    </details>
 </div>
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">

@@ -265,3 +265,39 @@ func TestMiddlewarePartialFailuresKeepTheOtherHalves(t *testing.T) {
 		}
 	})
 }
+
+func TestMiddlewareSkipsNavTreeOnFragmentRoute(t *testing.T) {
+	tree := []admindto.MenuTreeNode{{ID: 1, Type: 1, Title: "内容"}}
+	st := &authzStub{codes: []string{"page:view"}, buttonList: []string{"page.edit"}, tree: tree}
+
+	snapshot := web.NewContext(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin/widget", nil))
+	var reached bool
+	r := web.New(nil)
+	r.Use(withUser(int64(7)), PermContextMiddleware(st))
+	r.GET("/admin/widget", func(c *web.Ctx) {
+		reached = true
+		for _, k := range []string{PermSetKey, ButtonsKey, NavTreeKey} {
+			if v, ok := c.Get(k); ok {
+				snapshot.Set(k, v)
+			}
+		}
+		c.WriteHeader(http.StatusNoContent)
+	}).Fragment()
+	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin/widget", nil))
+
+	if !reached {
+		t.Fatal("handler 未被到达")
+	}
+	if set := permSetOf(t, snapshot); !set["page:view"] {
+		t.Fatalf("片段路由仍需注入权限集，实际 %#v", set)
+	}
+	if buttons := buttonsOf(t, snapshot); !buttons["page.edit"] {
+		t.Fatalf("片段路由仍需注入按钮集，实际 %#v", buttons)
+	}
+	if st.treeCalls != 0 {
+		t.Fatalf("片段路由不应构建侧栏菜单树，实际 BuildAuthorizedTree 调用 %d 次", st.treeCalls)
+	}
+	if v, ok := snapshot.Get(NavTreeKey); ok {
+		t.Fatalf("片段路由不应注入 NavTreeKey，实际 %#v", v)
+	}
+}

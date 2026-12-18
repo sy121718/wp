@@ -52,8 +52,12 @@
     </details>
 
     <x-list-card :title='t("aiJobsTitle", "任务工作流")'>
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+        <div class="stack" data-wb-live-tasks>
+        <div class="action-row">
+            <span class="badge badge-info">{{t("aiJobRunCnt", "运行")}} <strong data-run-count="running">0</strong></span>
+            <span class="badge badge-success">{{t("aiTaskDone", "已完成")}} <strong data-run-count="done">0</strong></span>
+            <span class="badge badge-danger">{{t("aiJobFailCnt", "失败")}} <strong data-run-count="failed">0</strong></span>
+        </div>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiJobsTitle", "任务工作流")}}">
             <table class="data-table">
                 <thead><tr>
@@ -67,7 +71,7 @@
                 </tr></thead>
                 <tbody>
                     {{range _, job := .Jobs}}
-                    <tr>
+                    <tr data-task-state='{{if job.Running > 0}}running{{else if job.Failed > 0}}failed{{else if job.State == "succeeded" || job.State == "done"}}done{{else}}queued{{end}}'>
                         <td data-label="{{t("aiJobGoal", "任务目标")}}"><a href="{{ route("admin.seo.aiTasksDetail", "project", sel, "job_id", job.ID) }}">{{job.Goal}}</a><div class="form-hint">{{job.SkillKey}}</div></td>
                         <td data-label="{{t("aiTaskStatus", "状态")}}">{{aiJobBadge(job.State)}}</td>
                         <td data-label="{{t("aiJobProgress", "进度")}}">{{job.Succeeded}}/{{job.Total}}{{if job.Running}} · {{t("aiJobRunCnt", "运行")}} {{job.Running}}{{end}}{{if job.Failed}} · {{t("aiJobFailCnt", "失败")}} {{job.Failed}}{{end}}</td>
@@ -105,6 +109,7 @@
                     {{end}}
                 </tbody>
             </table>
+        </div>
         </div>
     </x-list-card>
 
@@ -152,8 +157,6 @@
     </section>
 
     <x-list-card :title='t("aiReportTasks", "报告任务")'>
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiReportTasks", "报告任务")}}">
             <table class="data-table">
                 <thead><tr>
@@ -200,6 +203,7 @@
                     {{end}}
                 </tbody>
             </table>
+        </div>
         </div>
     </x-list-card>
     {{else}}

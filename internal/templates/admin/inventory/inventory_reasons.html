@@ -22,6 +22,7 @@
     {{else}}
 
     <x-list-card>
+            <x-slot:actions>
                 {{if isset(.Buttons["inventory.reason_create"])}}
                 <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                         data-drawer-title="{{ t("invWhyCreate", "新建自定义原因") }}"
@@ -38,8 +39,7 @@
                     </select>
                 </form>
                 {{end}}
-                {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+            </x-slot:actions>
         {{canReasonBulk := isset(.Buttons["inventory.reason_update"]) || isset(.Buttons["inventory.reason_delete"])}}
         {{if canReasonBulk}}
         <form id="reasons-bulk-form" data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/reasons/bulk-status?%s", (.ListQuery))) }}" hx-post="/admin/inventory/reasons/bulk-status?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>

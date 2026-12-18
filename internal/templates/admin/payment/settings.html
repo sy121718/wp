@@ -33,7 +33,6 @@
 
     {{if selectedProject}}
     <x-list-card :title='t("paySet", "支付设置")'>
-    {{yield listCardHeadClose()}}
     {{if len(.Channels) == 0}}
     <div class="stat-grid payment-channel-grid">
         {{include "../partials/empty_state.html" map("title", t("payNilChannels", "这个工程还没有启用任何支付渠道"))}}
@@ -46,7 +45,7 @@
                 <span class="payment-channel-icon" aria-hidden="true">
                     {{if ch.IconURL}}<img src="{{ safeURL(ch.IconURL) }}" alt="" width="28" height="28">{{else}}{{t("payIconFallback", "卡")}}{{end}}
                 </span>
-                <span class="payment-channel-name">{{t(ch.LabelKey, ch.Title)}}</span>
+                <span class="payment-channel-name"><span class="diag-dot {{if ch.Enabled}}is-ok{{else}}is-off{{end}}" aria-hidden="true"></span>{{t(ch.LabelKey, ch.Title)}}</span>
                 {{if ch.Enabled}}{{badge("success", t("payEnabled", "已启用"))}}{{else}}{{badge("mute", t("payDisabled", "未启用"))}}{{end}}
             </header>
             <p class="payment-channel-code"><code>{{ch.Code}}</code> · {{if ch.Mode == "live"}}{{t("payModeLive", "生产")}}{{else}}{{t("payModeSandbox", "沙箱")}}{{end}}</p>

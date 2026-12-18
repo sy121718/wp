@@ -12,7 +12,7 @@
     </header>
 
     <section class="card card-body">
-        <div class="wb-media-drop" id="ml-drop" role="button" tabindex="0">{{t("medUplDropHint", "拖拽文件到此处，或点击选择")}}</div>
+        <div class="wb-media-drop" id="ml-drop" data-wb-dropzone role="button" tabindex="0">{{t("medUplDropHint", "拖拽文件到此处，或点击选择")}}</div>
         <input type="file" id="ml-file-input" multiple hidden accept="{{ .acceptAttr }}">
         <div class="media-upload-list" id="ml-upload-list"></div>
         <div class="media-upload-actions">

@@ -92,14 +92,14 @@
         {{end}}
 
         <x-list-card>
+        <x-slot:actions>
             {{if len(.Projects) > 0}}
             {{if canCreatePage}}
             <button type="button" class="btn btn-sm btn-primary" data-drawer-open hx-get="/admin/pages/new-drawer?project={{selectedProject}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("pgCreateHeading", "新建页面")}}">＋ {{t("pgCreateHeading", "新建页面")}}</button>
             {{end}}
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.translationMisses", "project", selectedProject) }}">{{t("pgListTrMisses", "缺译报告")}}</a>
             {{end}}
-            {{yield listCardTools()}}
-        {{yield listCardHeadClose()}}
+        </x-slot:actions>
         <form data-write method="post" hx-post="/admin/pages/bulk-delete?project={{selectedProject}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <div data-write-result hidden></div>

@@ -7,7 +7,13 @@
     <p class="badge badge-warning" role="alert">{{t("aiTokOnceTitle", "令牌只显示这一次")}}</p>
     <p class="form-hint">{{t("aiTokOnceHint", "请现在复制保存。刷新或离开本页后无法再查看，只能吊销后重新生成。")}}</p>
     <p class="token-plain-row">
-        <code id="mcp-token-plain">{{.Token}}</code>
+        <span class="wb-private" data-wb-private data-revealed="1" data-private-timeout="15000">
+            <code class="wb-private-val" id="mcp-token-plain">{{.Token}}</code>
+            <button type="button" class="wb-private-eye" data-private-toggle aria-pressed="true"
+                    aria-label="{{t("loginHidePwd", "隐藏密码")}}">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.5 10s3-5.5 7.5-5.5S17.5 10 17.5 10s-3 5.5-7.5 5.5S2.5 10 2.5 10z"/><circle cx="10" cy="10" r="2.2"/></svg>
+            </button>
+        </span>
         <button type="button" class="btn btn-sm" data-copy="#mcp-token-plain"
                 data-copy-done="{{t("aiTokCopied", "已复制")}}">{{t("aiTokCopy", "复制令牌")}}</button>
     </p>

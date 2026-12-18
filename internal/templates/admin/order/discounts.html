@@ -34,6 +34,7 @@
     {{end}}
 
     <x-list-card>
+    <x-slot:actions>
         {{if selectedProject}}
         <button type="button" class="btn btn-sm btn-primary"
                 data-drawer-open data-drawer-size="wide"
@@ -41,8 +42,7 @@
                 hx-target="#admin-drawer-body" hx-swap="innerHTML"
                 data-drawer-title="{{ t("discNew", "新建规则") }}">＋ {{ t("discNew", "新建规则") }}</button>
         {{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
 
     <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table">

@@ -24,8 +24,6 @@
 
     {{if sel}}
     <x-list-card :title='t("skCatalog", "技能目录")'>
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("skCatalog", "技能目录")}}">
             <table class="data-table">
                 <thead><tr>
@@ -95,8 +93,6 @@
     </details>
 
     <x-list-card :title='t("skRecent", "最近运行")'>
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("skRecent", "最近运行")}}">
             <table class="data-table">
                 <thead><tr>

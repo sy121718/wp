@@ -55,8 +55,6 @@
   </section>
 
   <x-list-card :title='t("mlCampLinksHead", "链接点击排行")'>
-    {{yield listCardTools()}}
-  {{yield listCardHeadClose()}}
     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlCampLinksHead", "链接点击排行") }}">
       <table class="data-table">
       <thead><tr><th>{{ t("mlCampColLink", "链接") }}</th><th>{{ t("mlCampColCts", "点击人数") }}</th><th>{{ t("mlCampAllClicks", "点击次数") }}</th></tr></thead>
@@ -86,8 +84,6 @@
   </x-list-card>
 
   <x-list-card :title='sprintf("%s%s%s%s", t("mlCampRcptsHead", "收件人明细"), t("mlRcptNumLead", "（共 "), r.Total, t("mlRcptNumTail", " 条）"))'>
-    {{yield listCardTools()}}
-  {{yield listCardHeadClose()}}
     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlCampRcptsHead", "收件人明细") }}">
       <table class="data-table">
       <thead><tr><th>{{ t("mlCampColEmail", "邮箱") }}</th><th>{{ t("mlCampColName", "姓名") }}</th><th>{{ t("mlCampColStatus", "状态") }}</th><th>{{ t("mlCampColSentAt", "发送时间") }}</th><th>{{ t("mlCampColOpened", "打开") }}</th><th>{{ t("mlCampColClick", "点击") }}</th><th>{{ t("mlCampColError", "错误") }}</th></tr></thead>

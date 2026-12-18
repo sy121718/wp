@@ -1,5 +1,5 @@
 {* admin/l10n/components/ai_settings.html — 工程级 AI 预译开关与限额。 *}
-<form id="l10n-ai-settings" data-write class="filter-fields" hx-post="/api/translations/settings" hx-target="#l10n-ai-settings" hx-swap="outerHTML" hx-sync="this:drop">
+<form id="l10n-ai-settings" data-write class="form-stack l10n-ai-settings-form" hx-post="/api/translations/settings" hx-target="#l10n-ai-settings" hx-swap="outerHTML" hx-sync="this:drop">
     {{csrfField()}}
     <p class="form-hint" data-write-status role="status" hidden></p>
     <input type="hidden" name="projectId" value="{{.ProjectID}}">
@@ -8,9 +8,25 @@
         <input type="checkbox" name="autoTranslate" value="1"{{if .AutoTranslate}} checked{{end}}>
         {{ t("l10nAutoAI", "保存或发布时自动预译缺译/过期槽位") }}
     </label>
-    <input type="text" class="form-input" name="providerKey" value="{{.ProviderKey}}" placeholder="{{ t("l10nPhProvider", "AI 供应商（留空自动选择）") }}" autocomplete="off">
-    <input type="text" class="form-input" name="model" value="{{.Model}}" placeholder="{{ t("l10nPhModel", "模型（留空自动选择）") }}" autocomplete="off">
-    <label class="form-check">{{ t("l10nConcurrency", "并发") }}<input type="number" class="form-input" name="maxConcurrency" min="1" max="8" value="{{.MaxConcurrency}}"></label>
-    <label class="form-check">{{ t("l10nBatchLimit", "单批上限") }}<input type="number" class="form-input" name="batchLimit" min="1" max="100" value="{{.BatchLimit}}"></label>
-    <button type="submit" class="btn">{{ t("l10nSaveAI", "保存设置") }}</button>
+    <div class="form-grid">
+        <div class="form-field">
+            <label class="form-label" for="l10n-ai-provider">{{ t("l10nPhProvider", "AI 供应商（留空自动选择）") }}</label>
+            <input id="l10n-ai-provider" type="text" class="form-input" name="providerKey" value="{{.ProviderKey}}" placeholder="{{ t("l10nPhProvider", "AI 供应商（留空自动选择）") }}" autocomplete="off">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="l10n-ai-model">{{ t("l10nPhModel", "模型（留空自动选择）") }}</label>
+            <input id="l10n-ai-model" type="text" class="form-input" name="model" value="{{.Model}}" placeholder="{{ t("l10nPhModel", "模型（留空自动选择）") }}" autocomplete="off">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="l10n-ai-concurrency">{{ t("l10nConcurrency", "并发") }}</label>
+            <input id="l10n-ai-concurrency" type="number" class="form-input" name="maxConcurrency" min="1" max="8" value="{{.MaxConcurrency}}">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="l10n-ai-batchlimit">{{ t("l10nBatchLimit", "单批上限") }}</label>
+            <input id="l10n-ai-batchlimit" type="number" class="form-input" name="batchLimit" min="1" max="100" value="{{.BatchLimit}}">
+        </div>
+    </div>
+    <div class="action-row">
+        <button type="submit" class="btn btn-sm">{{ t("l10nSaveAI", "保存设置") }}</button>
+    </div>
 </form>

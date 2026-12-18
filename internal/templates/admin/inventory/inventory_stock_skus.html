@@ -48,6 +48,7 @@
     </x-list-filter>
 
     <x-list-card>
+            <x-slot:actions>
                 {{if isset(.Buttons["inventory.stock_create"])}}
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-size="wide"
@@ -96,8 +97,7 @@
                     </select>
                 </form>
                 {{end}}
-                {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+            </x-slot:actions>
         {{canStockUpdate := isset(.Buttons["inventory.stock_update"])}}
         {{if canStockUpdate}}
         <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/skus/bulk-alert-threshold?%s", (.ListQuery))) }}"

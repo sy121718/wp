@@ -29,9 +29,9 @@
     {{yield tabPanelOpen(panel="ow-products")}}
     <div class="stack">
         <x-list-card :title='t("owSold", "卖了什么货")'>
+    <x-slot:actions>
         <a href="{{ route("admin.order.productsOverview", "project", p) }}" class="btn btn-sm">{{t("owProductStats", "商品概览")}}</a>
-        {{yield listCardTools()}}
-        {{yield listCardHeadClose()}}
+    </x-slot:actions>
         <div class="table-wrap table-scroll" tabindex="0"><table class="data-table">
             <thead><tr><th>{{t("owProducts", "商品")}}</th><th>{{t("owUnits", "件数")}}</th><th>{{t("owSales", "销售额")}}</th></tr></thead>
             <tbody>{{range _, item := .Products}}<tr><th scope="row">{{item.ProductName}}</th><td data-label="{{t("owUnits", "件数")}}">{{item.Units}}</td><td data-label="{{t("owSales", "销售额")}}">{{money(item.Sales, cur)}}</td></tr>
@@ -44,8 +44,6 @@
     {{yield tabPanelOpen(panel="ow-orders")}}
     <div class="stack">
         <x-list-card :title='t("owCompleted", "已完结订单")'>
-        {{yield listCardTools()}}
-        {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0"><table class="data-table data-table-wide">
             <thead><tr><th>{{t("owOrderNo", "订单号")}}</th><th>{{t("owCompletedAt", "完结时间")}}</th><th>{{t("owCustomer", "客户 / 收件人")}}</th><th>{{t("owProducts", "商品")}}</th><th>{{t("owNetSales", "净销售额")}}</th><th>{{t("owNetCost", "净出库成本")}}</th><th>{{t("owShipCost", "实际运费")}}</th><th>{{t("owProfit", "订单利润")}}</th><th>{{t("owMargin", "毛利率")}}</th><th>{{t("owActions", "当前操作")}}</th></tr></thead>
             <tbody>{{range _, row := .Orders}}

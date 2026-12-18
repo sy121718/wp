@@ -57,13 +57,13 @@
     </x-list-filter>
 
     <x-list-card>
+    <x-slot:actions>
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                 hx-get="/admin/page-redirects/form?project={{selectedProject}}"
                 hx-target="#admin-drawer-body" hx-swap="innerHTML"
                 data-drawer-title="{{t("redirCreateSend", "新增重定向")}}">＋ {{t("redirCreateSend", "新增重定向")}}</button>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index") }}">{{t("redirBack", "返回后台")}}</a>
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
         <div class="card-body action-row">
             {{badge("mute", sprintf("%v %v", t("redirStatTotal", "重定向"), .Total))}}
             {{badge("mute", sprintf("%v %v", t("redirStatLive", "已生效"), .EffectiveCount))}}

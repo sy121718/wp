@@ -1,5 +1,4 @@
-{* admin/l10n/translations.html — 统一翻译中心：按实体列出槽位完成度。 *}
-{* 筛选卡 + 列表卡；完成度计数全部由后端算，模板只做显示与筛选表单。 *}
+{* admin/l10n/translations.html — 统一翻译中心：首屏直出内容实体列表，AI 预译设置与进度收起至列表下方。 *}
 {{extends "../layout.html"}}
 {{import "../partials/filter_controls.html"}}
 {{import "../partials/list_shell.html"}}
@@ -47,50 +46,7 @@
     </form>
     </x-list-filter>
 
-    {{if .AIAvailable}}
-    {* 实时进度：SSE 只更新进度条（帧体 percent），计数事实由 2 秒轮询补；
-       断线时基座 sse_zone 自动退避重连，轮询通道始终可用。 *}
-    <section class="card" data-sse-zone="/api/translations/ai/progress/stream?projectId={{pid}}" data-sse-event="progress">
-        <header class="card-header"><h2 class="card-title">{{ t("l10nAiProgress", "AI 预译进度") }}</h2></header>
-        <div class="card-body">
-            <div class="l10n-progress-track" data-sse-progress role="progressbar"
-                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <span data-sse-progress-fill></span>
-            </div>
-            <div class="l10n-progress-facts" id="l10n-ai-progress"
-                 hx-get="/api/translations/ai/progress?projectId={{pid}}" hx-trigger="load, every 2s" hx-swap="innerHTML"></div>
-        </div>
-    </section>
-    <section class="card">
-        <header class="card-header"><h2 class="card-title">{{ t("l10nAISettings", "AI 预译") }}</h2></header>
-        <div class="card-body">
-            {{include "components/ai_settings.html" .Setting}}
-            <form data-write class="filter-fields" hx-post="/api/translations/ai" hx-target="#l10n-op-result" hx-swap="innerHTML" hx-sync="this:drop">
-                {{csrfField()}}
-                <p class="form-hint" data-write-status role="status" hidden></p>
-                <input type="hidden" name="projectId" value="{{pid}}">
-                <input type="hidden" name="entityType" value="{{etype}}">
-                <input type="hidden" name="lang" value="{{lang}}">
-                {{if isset(.Syncs) && len(.Syncs) > 0}}
-                    {{range _, sv := .Syncs}}
-                    <input type="hidden" name="sync" value="{{sv}}">
-                    {{end}}
-                {{else}}
-                    <input type="hidden" name="sync" value="{{.Sync}}">
-                {{end}}
-                <input type="hidden" name="draft" value="{{.Draft}}">
-                <input type="hidden" name="mode" value="batch">
-                <button type="submit" class="btn" name="action" value="enqueue">{{ t("l10nAIBatch", "批量 AI 预译") }}</button>
-                <button type="submit" class="btn" name="action" value="approve">{{ t("l10nAIApprove", "批量审核通过") }}</button>
-            </form>
-            <div id="l10n-op-result"></div>
-        </div>
-    </section>
-    {{end}}
-
     <x-list-card :title='t("l10nTitle", "多语言内容")'>
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table">
                 <thead>
@@ -112,11 +68,20 @@
                         <td class="cell-wrap" data-label="{{ t("l10nColPath", "路径") }}">{{r.Path}}</td>
                         <td data-label="{{ t("l10nColSlots", "槽位") }}">{{r.Slots}}</td>
                         <td data-label="{{ t("l10nColState", "完成度") }}">
-                            {{if r.Missing > 0}}{{badge("warning", t("l10nOptMissing", "缺译"))}} {{r.Missing}}{{end}}
-                            {{if r.Stale > 0}}{{badge("danger", t("l10nOptStale", "原文已改"))}} {{r.Stale}}{{end}}
-                            {{if r.Synced > 0}}{{badge("success", t("l10nOptSynced", "已同步"))}} {{r.Synced}}{{end}}
-                            {{if r.DraftReady > 0}}{{badge("info", t("l10nOptDraftRd", "待审草稿"))}} {{r.DraftReady}}{{end}}
-                            {{if r.DraftStale > 0}}{{badge("warning", t("l10nOptDraftSt", "草稿过期"))}} {{r.DraftStale}}{{end}}
+                            {{rowMax := r.Slots}}{{if rowMax < 1}}{{rowMax = 1}}{{end}}
+                            <div class="l10n-list-state">
+                                <div class="l10n-list-progress">
+                                    <progress class="l10n-list-meter" value="{{r.Synced}}" max="{{rowMax}}"></progress>
+                                    <span class="l10n-list-ratio">{{r.Synced}}/{{r.Slots}}</span>
+                                </div>
+                                <div class="l10n-list-badges">
+                                    {{if r.Missing > 0}}{{badge("warning", t("l10nOptMissing", "缺译"))}} {{r.Missing}}{{end}}
+                                    {{if r.Stale > 0}}{{badge("danger", t("l10nOptStale", "原文已改"))}} {{r.Stale}}{{end}}
+                                    {{if r.Synced > 0}}{{badge("success", t("l10nOptSynced", "已同步"))}} {{r.Synced}}{{end}}
+                                    {{if r.DraftReady > 0}}{{badge("info", t("l10nOptDraftRd", "待审草稿"))}} {{r.DraftReady}}{{end}}
+                                    {{if r.DraftStale > 0}}{{badge("warning", t("l10nOptDraftSt", "草稿过期"))}} {{r.DraftStale}}{{end}}
+                                </div>
+                            </div>
                         </td>
                         <td class="cell-actions">
                             <a class="btn btn-sm" href="{{ route("admin.l10n.translationsEdit", "projectId", pid, "type", etype, "entityId", r.ID, "lang", lang) }}">{{ t("l10nActionEdit", "去翻译") }}</a>
@@ -127,5 +92,48 @@
             </table>
         </div>
     </x-list-card>
+
+    {{if .AIAvailable}}
+    <details class="card section-fold l10n-ai-fold">
+        <summary>
+            <span class="fold-title">{{ t("l10nAISettings", "AI 预译") }}</span>
+            <span class="fold-note">{{ t("l10nAiProgress", "AI 预译进度") }} · {{ t("l10nAIBatch", "批量 AI 预译") }}</span>
+        </summary>
+        <div class="fold-body l10n-ai-panel">
+            <section class="l10n-ai-box" data-sse-zone="/api/translations/ai/progress/stream?projectId={{pid}}" data-sse-event="progress">
+                <h3 class="l10n-ai-box-title">{{ t("l10nAiProgress", "AI 预译进度") }}</h3>
+                <div class="l10n-progress-track" data-sse-progress role="progressbar"
+                     aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <span data-sse-progress-fill></span>
+                </div>
+                <div class="l10n-progress-facts" id="l10n-ai-progress"
+                     hx-get="/api/translations/ai/progress?projectId={{pid}}" hx-trigger="load, every 2s" hx-swap="innerHTML"></div>
+            </section>
+            <section class="l10n-ai-box">
+                <h3 class="l10n-ai-box-title">{{ t("l10nAISettings", "AI 预译") }}</h3>
+                {{include "components/ai_settings.html" .Setting}}
+                <form data-write class="action-row l10n-ai-batch-actions" hx-post="/api/translations/ai" hx-target="#l10n-op-result" hx-swap="innerHTML" hx-sync="this:drop">
+                    {{csrfField()}}
+                    <p class="form-hint" data-write-status role="status" hidden></p>
+                    <input type="hidden" name="projectId" value="{{pid}}">
+                    <input type="hidden" name="entityType" value="{{etype}}">
+                    <input type="hidden" name="lang" value="{{lang}}">
+                    {{if isset(.Syncs) && len(.Syncs) > 0}}
+                        {{range _, sv := .Syncs}}
+                        <input type="hidden" name="sync" value="{{sv}}">
+                        {{end}}
+                    {{else}}
+                        <input type="hidden" name="sync" value="{{.Sync}}">
+                    {{end}}
+                    <input type="hidden" name="draft" value="{{.Draft}}">
+                    <input type="hidden" name="mode" value="batch">
+                    <button type="submit" class="btn btn-sm" name="action" value="enqueue">{{ t("l10nAIBatch", "批量 AI 预译") }}</button>
+                    <button type="submit" class="btn btn-sm" name="action" value="approve">{{ t("l10nAIApprove", "批量审核通过") }}</button>
+                </form>
+                <div id="l10n-op-result"></div>
+            </section>
+        </div>
+    </details>
+    {{end}}
 </div>
 {{end}}

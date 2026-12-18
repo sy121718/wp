@@ -45,6 +45,7 @@
     </x-list-filter>
 
     <x-list-card>
+    <x-slot:actions>
         {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
         <a class="badge badge-warning" href="{{ route("admin.page.stale") }}">{{.StaleImpact.Total}}{{t("blkImpactTail", " 个页面有更新未发布")}}</a>
         {{end}}{{end}}{{end}}
@@ -61,8 +62,7 @@
         {{if canCreate}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.block.blocksNew", "project", selectedProject) }}">＋ {{t("blkCreate", "新建并编辑")}}</a>
         {{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
 
     <form data-write hx-post="/api/block/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>

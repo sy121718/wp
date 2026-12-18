@@ -14,14 +14,14 @@
   {{canSegSave := isset(.Buttons["mail.segment_save"])}}
   {{canSegDelete := isset(.Buttons["mail.segment_delete"])}}
   <x-list-card>
+<x-slot:actions>
     {{if canSegSave}}
     <button type="button" class="btn btn-sm btn-primary" data-drawer-open
             data-drawer-title="{{ t("mailSegNew", "新建分群") }}"
             hx-get="{{ route("admin.mail.segmentsNew") }}" hx-target="#admin-drawer-body"
             hx-swap="innerHTML" hx-sync="this:drop">＋ {{ t("mailSegNew", "新建分群") }}</button>
     {{end}}
-    {{yield listCardTools()}}
-  {{yield listCardHeadClose()}}
+</x-slot:actions>
     {{if canSegDelete}}
     <form data-write data-dirty-guard method="post" action="/admin/mail/segments/bulk-delete"
           hx-post="/admin/mail/segments/bulk-delete"

@@ -49,12 +49,12 @@
   </x-list-filter>
 
   <x-list-card>
+  <x-slot:actions>
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.contacts") }}">{{ t("mlMktCtHeading", "联系人") }}</a>
       {{if canSaveCampaign}}
       <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.campaignsNew") }}">＋ {{ t("mlCampNewHead", "新建活动") }}</a>
       {{end}}
-      {{yield listCardTools()}}
-  {{yield listCardHeadClose()}}
+  </x-slot:actions>
     {* 活动表自己的批量 form：发送中的活动由服务端拒绝、只计入跳过
         （删掉发送中的活动，后台分批展开的收件人任务会在中途找不到活动，留下一批半截记录）。 *}
     <form data-write data-dirty-guard hx-post="/admin/mail/campaigns/bulk-delete" hx-target="find [data-write-result]"

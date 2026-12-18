@@ -31,10 +31,10 @@
   {{end}}
 
   <x-list-card>
+  <x-slot:actions>
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automationRuns") }}">{{ t("mlAutoRunsHead", "运行实例（排障）") }}</a>
       <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.automationCanvas") }}">＋ {{ t("mlAutoNewLink", "新建流程") }}</a>
-      {{yield listCardTools()}}
-  {{yield listCardHeadClose()}}
+  </x-slot:actions>
     {* 批量删除 form：勾选框提交流程主键 id，handler 逐条走单条删除路径
        （单条失败不中断整批，结论按「成功 N / 跳过 M」回带）。 *}
     <form data-write data-dirty-guard hx-post="/admin/mail/automations/bulk-delete" hx-target="find [data-write-result]"

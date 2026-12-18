@@ -46,6 +46,7 @@
     </x-list-filter>
 
     <x-list-card>
+    <x-slot:actions>
         <a class="btn btn-sm" href="{{ queryURL(route("admin.content.index"), "projectId", projectID) }}">{{ t("artBackToList", "← 返回列表") }}</a>
         {{if canCreate}}
         <button type="button" class="btn btn-sm btn-ghost"
@@ -54,8 +55,7 @@
                 hx-target="#admin-drawer-body" hx-swap="innerHTML"
                 data-drawer-title="{{ t("artCatNewBtn", "新建分类") }}">＋ {{ t("artCatNewBtn", "新建分类") }}</button>
         {{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
         {{if canDelete}}
         <form data-write method="post" hx-post="/admin/article-categories/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
         <input type="hidden" name="csrf_token" value="{{csrf}}">

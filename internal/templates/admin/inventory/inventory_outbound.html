@@ -35,7 +35,6 @@
     </x-list-filter>
 
     <x-list-card>
-    {{yield listCardTools()}}
     {{if len(.List) == 0}}
     {{include "../partials/empty_state.html" map("title", t("odOutEmpty", "没有待出库单。"))}}
     {{else}}

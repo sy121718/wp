@@ -40,6 +40,14 @@ function element(attrs = {}) {
     closest(sel) { return (this._closest && this._closest[sel]) || null; },
     contains(el) { return (this._owns || []).indexOf(el) >= 0; },
     focus() { this.focused = true; },
+    children: [],
+    get firstChild() { return this.children[0] || null; },
+    appendChild(child) { this.children.push(child); return child; },
+    removeChild(child) {
+      const idx = this.children.indexOf(child);
+      if (idx >= 0) this.children.splice(idx, 1);
+      return child;
+    },
   };
   node._attrs = attrs;
   return node;
@@ -66,6 +74,7 @@ function sandbox(control, registry = {}, opts = {}) {
     querySelector(sel) { return registry[sel] || null; },
     querySelectorAll(sel) { return registry[sel + ':all'] || []; },
     createElement(tag) { return element({ tag }); },
+    createElementNS(ns, tag) { return element({ tag, ns }); },
     body: { appendChild() {}, removeChild() {} },
     execCommand() { return true; },
     addEventListener() {},
@@ -273,4 +282,53 @@ test('tabs 方向键在组内循环切换并移动焦点', () => {
 
   group._keydown({ target: { closest: () => second }, key: 'ArrowRight', preventDefault() {} });
   assert.equal(first.getAttribute('aria-selected'), 'true', '方向键应循环回第一项');
+});
+
+test('micro_charts sparkline 渲染渐变面积、折线与末点且不足 2 点时隐藏', () => {
+  const makeSpark = points => {
+    const svg = element({ class: 'stat-spark-svg' });
+    const host = element({ 'data-wb-sparkline': '', 'data-points': points });
+    host._queries = { '.stat-spark-svg': svg };
+    return { host, svg };
+  };
+
+  const few = makeSpark('10');
+  const multi = makeSpark('100,250,180,320');
+  const zeros = makeSpark('0,0,0');
+  const consts = makeSpark('42,42,42');
+
+  const root = {
+    querySelectorAll(sel) {
+      return sel === '[data-wb-sparkline]' ? [few.host, multi.host, zeros.host, consts.host] : [];
+    },
+  };
+  const s = sandbox('micro_charts', { root });
+  s.run(root);
+
+  assert.equal(few.host.hidden, true, '不足 2 个点应隐藏');
+  assert.equal(few.svg.children.length, 0);
+
+  assert.equal(multi.host.hidden, false);
+  assert.equal(multi.svg.children.length, 4, '应包含 defs / path / polyline / circle');
+  const defs = multi.svg.children[0];
+  const grad = defs.children[0];
+  const area = multi.svg.children[1];
+  const line = multi.svg.children[2];
+  const dot = multi.svg.children[3];
+  assert.equal(grad._attrs.tag, 'linearGradient');
+  assert.ok(grad.getAttribute('id').startsWith('wb-spark-grad-'));
+  assert.equal(area.getAttribute('class'), 'stat-spark-area');
+  assert.equal(area.getAttribute('fill'), `url(#${grad.getAttribute('id')})`);
+  assert.equal(line.getAttribute('class'), 'stat-spark-line');
+  assert.ok(!line.getAttribute('points').includes('NaN'));
+  assert.equal(dot.getAttribute('class'), 'stat-spark-dot');
+
+  // 常数与全 0 序列不得产生 NaN 且渐变 id 唯一。
+  for (const item of [zeros, consts]) {
+    assert.equal(item.svg.children.length, 4);
+    assert.ok(!item.svg.children[2].getAttribute('points').includes('NaN'));
+    assert.ok(!item.svg.children[3].getAttribute('cy').includes('NaN'));
+  }
+  const gradIds = [multi, zeros, consts].map(it => it.svg.children[0].children[0].getAttribute('id'));
+  assert.equal(new Set(gradIds).size, 3, '同页多实例渐变 id 应互不冲突');
 });

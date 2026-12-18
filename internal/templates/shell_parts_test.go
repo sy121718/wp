@@ -619,3 +619,85 @@ func TestSkeletonRendersAriaHiddenBlocks(t *testing.T) {
 		`ui-skeleton-line--sm`,
 	})
 }
+
+func TestWidgetShellAndXWidgetRenderContract(t *testing.T) {
+	renderPage := func(page string, ctx map[string]any) string {
+		t.Helper()
+		files := map[string]string{
+			"/admin/partials/widget_shell.html": layeredTemplateSource(t, "admin/partials/widget_shell.html"),
+			"/admin/partials/skeleton.html":     layeredTemplateSource(t, "admin/partials/skeleton.html"),
+			"/admin/probe_page.html":            page,
+		}
+		set := memSet(t, files)
+		InjectGlobalsForTest(set)
+		out, err := render(t, set, "/admin/probe_page.html", ctx)
+		if err != nil {
+			t.Fatalf("渲染 <x-widget> 失败: %v", err)
+		}
+		return out
+	}
+
+	page := `<x-widget id="orders-w" :src=".URL" trigger="intersect once" lines="4" include="#flt" class="span-2" />`
+	allowAll := func(string) bool { return true }
+	html := renderPage(page, map[string]any{
+		"t":         func(_ string, fb string, _ ...any) string { return fb },
+		"URL":       "/admin/orders/widgets/recent",
+		"canAccess": allowAll,
+	})
+	assertContainsAll(t, "x-widget 渲染", html, []string{
+		`class="ui-widget span-2"`,
+		`id="orders-w"`,
+		`data-widget`,
+		`data-widget-state="loading"`,
+		`hx-get="/admin/orders/widgets/recent"`,
+		`hx-trigger="intersect once, wb:widget-retry"`,
+		`hx-target="this"`,
+		`hx-swap="outerHTML"`,
+		`hx-include="#flt"`,
+		`class="ui-skeleton-card"`,
+		`ui-skeleton-line--sm`,
+		`<div class="ui-widget-error" data-widget-error hidden>`,
+		`<div class="ui-widget-error-msg" data-write-status role="status" hidden></div>`,
+		`<button type="button" class="btn btn-sm ui-widget-retry" data-widget-retry>重试</button>`,
+	})
+
+	// 未注入 canAccess 时必须 fail-closed 不渲染，防止权限 port 缺位时误暴露。
+	missingPort := renderPage(`<x-widget src="/admin/orders/widgets/recent" />`, map[string]any{
+		"t": func(_ string, fb string, _ ...any) string { return fb },
+	})
+	if strings.TrimSpace(missingPort) != "" {
+		t.Fatalf("未注入 canAccess 时应 fail-closed 输出空串，实际：%s", missingPort)
+	}
+
+	// 危险协议即使放行也应被拦截（生产 CanAccess 会直接拒掉，且 safeURL 兜底）。
+	badURL := renderPage(`<x-widget src="javascript:alert(1)" />`, map[string]any{
+		"t":         func(_ string, fb string, _ ...any) string { return fb },
+		"canAccess": func(raw string) bool { return !strings.HasPrefix(raw, "javascript:") },
+	})
+	if strings.TrimSpace(badURL) != "" {
+		t.Fatalf("非法 src 不应渲染出 widget，实际：%s", badURL)
+	}
+
+	// 默认按 src 路径鉴权；指定 authz 时改为校验 authz 路径（与权限 code 修改解耦）。
+	defaultPage := `<x-widget src="/admin/orders/widgets/recent?range=7d" />`
+	denied := renderPage(defaultPage, map[string]any{
+		"t":         func(_ string, fb string, _ ...any) string { return fb },
+		"canAccess": func(raw string) bool { return false },
+	})
+	if strings.TrimSpace(denied) != "" {
+		t.Fatalf("无权限时不应对用户渲染 <x-widget>，实际：%s", denied)
+	}
+
+	var checkedPath string
+	authzPage := `<x-widget src="/admin/orders/widgets/recent?range=7d" authz="/api/order/overview" />`
+	allowed := renderPage(authzPage, map[string]any{
+		"t": func(_ string, fb string, _ ...any) string { return fb },
+		"canAccess": func(raw string) bool {
+			checkedPath = raw
+			return raw == "/api/order/overview"
+		},
+	})
+	if checkedPath != "/api/order/overview" || !strings.Contains(allowed, `hx-get="/admin/orders/widgets/recent?range=7d"`) {
+		t.Fatalf("显式 authz 路径校验失败（checked=%q）：%s", checkedPath, allowed)
+	}
+}

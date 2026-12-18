@@ -64,6 +64,7 @@
     </x-list-filter>
 
     <x-list-card>
+    <x-slot:actions>
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/returns">
             <label class="sr-only" for="returns-project">{{t("uiFieldProject", "站点工程")}}</label>
@@ -74,8 +75,7 @@
             </select>
         </form>
         {{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
 
         {{if .FilterOrderID > 0}}
         <p class="hint">

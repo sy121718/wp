@@ -9,35 +9,44 @@ import (
 	"go_wp/pkg/i18n"
 )
 
-type tmplOverviewKPI struct {
-	RangeOrders      int64
-	RangeSalesLabel  string
-	RangeItems       int64
-	PageViews        int64
-	ArticleViews     int64
-	NewCustomers     int64
-	ShipPendingCount int64
-	PendingCount     int64
+type tmplOverviewChange struct {
+	HasPrev bool
+	Pct     float64
 }
 
-type tmplTrendBar struct{ Y, Height float64 }
+type tmplOverviewKPI struct {
+	RangeOrders         int64
+	RangeSalesLabel     string
+	AOVLabel            string
+	SalesChg            tmplOverviewChange
+	OrdersChg           tmplOverviewChange
+	RangeItems          int64
+	PageViews           int64
+	UniqueVisitors      int64
+	ArticleViews        int64
+	ConversionRateLabel string
+	ViewsChg            tmplOverviewChange
+	OrderingCustomers   int64
+	NewCustomers        int64
+	ReturningCustomers  int64
+	RepurchaseRateLabel string
+	CustomersChg        tmplOverviewChange
+	ShipPendingCount    int64
+	PendingCount        int64
+	PaidOrders          int64
+	TotalOrders         int64
+}
 
 type tmplTrendPoint struct {
-	Day            string
-	DayLabel       string
-	Orders         int64
-	SalesLabel     string
-	Views          int64
-	SalesHeightPct int
-	ViewsHeightPct int
-	SalesBar       tmplTrendBar
-	ViewsBar       tmplTrendBar
-	X              int
-	BarWidth       int
-	ShowLabel      bool
-
-	LabelX      int
-	LabelAnchor string
+	Day          string
+	DayLabel     string
+	Orders       int64
+	NetSales     int64
+	SalesLabel   string
+	Views        int64
+	PrevOrders   int64
+	PrevNetSales int64
+	PrevViews    int64
 }
 
 type tmplTopProduct struct {
@@ -86,11 +95,13 @@ type tmplTopPage struct {
 
 type tmplOverview struct {
 	PortsReady         bool
+	CurrencySymbol     string
 	Range              tmplRange
 	Presets            []tmplRangePreset
 	GranularityPresets []tmplGranularityPreset
 	KPI                tmplOverviewKPI
 	Trend              []tmplTrendPoint
+	CustomerTrend      []int64
 	Top                []tmplTopProduct
 	TopPages           []tmplTopPage
 }
@@ -115,7 +126,8 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 	data["PageStale"] = 1
 	data["RecentPages"] = []map[string]any{}
 	data["Overview"] = tmplOverview{
-		PortsReady: true,
+		PortsReady:     true,
+		CurrencySymbol: "¥",
 		Range: tmplRange{
 			Key: "week", From: "2026-09-29", To: "2026-10-05", Days: 7,
 			Granularity:         "day",
@@ -133,15 +145,26 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 			{Key: "month", LabelKey: "dashGranMonth", Label: "月", URL: "/admin?range=week&granularity=month"},
 		},
 		KPI: tmplOverviewKPI{
-			RangeOrders: 12, RangeSalesLabel: "¥1,234.50",
-			RangeItems: 23, PageViews: 456,
-			ArticleViews: 88, NewCustomers: 7, ShipPendingCount: 3, PendingCount: 2,
+			RangeOrders: 12, RangeSalesLabel: "¥1,234.50", AOVLabel: "¥102.88",
+			SalesChg: tmplOverviewChange{HasPrev: true, Pct: 12.5},
+			RangeItems: 23, PageViews: 456, UniqueVisitors: 120,
+			ArticleViews: 88, ConversionRateLabel: "10.0%",
+			ViewsChg:            tmplOverviewChange{HasPrev: true, Pct: -5.2},
+			OrderingCustomers:   10,
+			NewCustomers:        7,
+			ReturningCustomers:  3,
+			RepurchaseRateLabel: "30.0%",
+			CustomersChg:        tmplOverviewChange{HasPrev: true, Pct: 25.0},
+			ShipPendingCount:    3,
+			PendingCount:        2,
+			PaidOrders:          12,
+			TotalOrders:         99,
 		},
 		Trend: []tmplTrendPoint{
-
-			{Day: "2026-09-29", DayLabel: "09-29", Orders: 1, SalesLabel: "CNY 0.00", Views: 40, SalesHeightPct: 4, ViewsHeightPct: 66, SalesBar: tmplTrendBar{Y: 129.6, Height: 5.4}, ViewsBar: tmplTrendBar{Y: 45.9, Height: 89.1}, X: 1, BarWidth: 68, ShowLabel: true},
-			{Day: "2026-10-05", DayLabel: "10-05", Orders: 12, SalesLabel: "¥1,234.50", Views: 60, SalesHeightPct: 100, ViewsHeightPct: 100, SalesBar: tmplTrendBar{Height: 135}, ViewsBar: tmplTrendBar{Height: 135}, X: 71, BarWidth: 68, ShowLabel: true},
+			{Day: "2026-09-29", DayLabel: "09-29", Orders: 1, NetSales: 10000, SalesLabel: "¥100.00", Views: 40, PrevOrders: 2, PrevNetSales: 8000, PrevViews: 30},
+			{Day: "2026-10-05", DayLabel: "10-05", Orders: 12, NetSales: 123450, SalesLabel: "¥1,234.50", Views: 60, PrevOrders: 8, PrevNetSales: 90000, PrevViews: 50},
 		},
+		CustomerTrend: []int64{4, 9},
 		Top: []tmplTopProduct{
 			{Rank: 1, ProductName: "TEO 香水 50ml", SKU: "TEO-50-01", Quantity: 5, AmountLabel: "CNY 400.00"},
 		},
@@ -157,10 +180,14 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 
 	for _, want := range []string{
 
-		"订单数", "销售额", "¥1,234.50",
-		"页面浏览", "456", "待发货",
-
-		"销售数据", "stat-grid-three", "stat-inline-row",
+		"订单数", "销售额", "¥1,234.50", "¥102.88", "售出件数",
+		"履约待办", "待发货", "待付款", "已付款", "历史总单", "99",
+		"下单客户", "新客户", "7", "回头客", "30.0%",
+		"流量与内容", "页面浏览", "456", "独立访客", "120", "文章浏览", "88", "10.0%",
+		"stat-delta", "12.5%", "5.2%", "25.0%", "查看全部 →",
+		"stat-inline-row",
+		"stat-icon", "data-wb-sparkline",
+		`data-points="10000,123450"`, `data-points="1,12"`, `data-points="4,9"`, `data-points="40,60"`,
 
 		"dash-ai", "data-ai-fab-dock", "data-ai-fab-input", "问 AI（经营数据）",
 		"趋势（按天）", "排行榜（当前区间）", "热销商品", "热门页面", "TEO 香水 50ml", "TEO-50-01", "09-29",
@@ -179,26 +206,31 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 		`name="from"`, `value="2026-09-29"`, `name="to"`, `value="2026-10-05"`,
 		`action="/admin"`,
 
-		"stat-card-link", `href="/admin/orders"`,
-
-		"新客户", "7", `href="/admin/customers/overview?range=week"`,
+		`/admin/orders?from=2026-09-29`, `/admin/orders?status=paid`,
+		`/admin/customers/overview?range=week`, `/admin/traffic`,
 
 		`data-tabs`, `role="tablist"`, "dash-tab-sales", "dash-tab-views",
 		`id="dash-panel-sales"`, `id="dash-panel-views"`,
 		"销售额与订单", "页面浏览", "排行维度", "热销商品", "热门页面",
 
-		"<svg", "trend-bar", "height=\"135\"",
+		`data-compare-chart`, `data-compare-prev="1"`, `data-currency="¥"`,
+		`data-compare-chart-items`, `data-sales="123450"`, `data-prev-sales="90000"`, `data-units="40"`,
+		"虚线为上一等长周期同位置的值。",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("渲染结果应含 %q", want)
 		}
 	}
 
+	if strings.Contains(out, "compare-chart-swatch--dash") {
+		t.Error("当前周期折线图图例不应再带虚线类 compare-chart-swatch--dash")
+	}
+
 	if strings.Contains(out, "（区间已按上限截取）") {
 		t.Error("未发生收敛时不该显示截取提示")
 	}
 
-	for _, gone := range []string{"商品销售总量", "站点工程", "页面总数", "最近更新的页面"} {
+	for _, gone := range []string{"站点工程", "页面总数", "最近更新的页面"} {
 		if strings.Contains(out, gone) {
 			t.Errorf("已下线的区块 %q 又出现在概览页上", gone)
 		}
@@ -226,13 +258,6 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 	}
 	if strings.Contains(out, `class="badge badge-mute">`+"/about") {
 		t.Error("KindKey 为空的行不该渲染类型标签")
-	}
-
-	if !strings.Contains(out, `height="89.1"`) {
-		t.Error("浏览量图应出现 ViewsHeightPct 折算出的柱高（66% -> 89.1px），说明它没借用销售额的归一化")
-	}
-	if !strings.Contains(out, `height="5.4"`) {
-		t.Error("销售额图应出现 SalesHeightPct 折算出的柱高（4% -> 5.4px）")
 	}
 	if strings.Contains(out, "暂不可用") {
 		t.Error("端口已就绪时不该显示「暂不可用」提示")

@@ -61,6 +61,7 @@
     </x-list-filter>
 
     <x-list-card>
+    <x-slot:actions>
         {{if len(.Scope.Projects) > 1}}
         <form class="page-context" method="get" action="{{ safeURL((base)) }}">
             <label class="sr-only" for="products-project">{{ t("uiFieldProj", "站点工程") }}</label>
@@ -74,8 +75,7 @@
         {{if canCreate}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.product.new", "project", selectedProject) }}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
         {{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
 
         {* 勾选框与批量条在同一个列表表单里；各批量动作另有字段承载表单，按钮用 hx-include
            把勾选行一起带上（与优惠码批量启停同一套做法）。 *}

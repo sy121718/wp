@@ -305,7 +305,7 @@ func TestT61AdminTemplatesUseClassList(t *testing.T) {
 			`class="gran-btn{{if`,
 			[]string{
 				`class="{{ classList("gran-btn", "is-active", g.Active) }}"`,
-				`class="{{ classList("trend-bar", "is-zero", p.SalesHeightPct == 0) }}"`,
+				`class="{{ classList("stat-delta", "is-up", .Overview.KPI.SalesChg.Pct >= 0, "is-down", .Overview.KPI.SalesChg.Pct < 0) }}"`,
 			},
 		},
 		{

@@ -51,8 +51,6 @@
   </section>
 
   <x-list-card :title='t("mlRunTimeHead", "节点时间线")'>
-    {{yield listCardTools()}}
-  {{yield listCardHeadClose()}}
     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlRunTimeHead", "节点时间线") }}">
       <table class="data-table">
       <thead><tr><th>{{ t("mlRunUIColTime", "时间") }}</th><th>{{ t("mlRunUIColNode", "节点") }}</th><th>{{ t("mlRunUIColType", "类型") }}</th><th>{{ t("mlRunUIResult", "结果") }}</th><th>{{ t("mlRunUIDetail", "详情") }}</th></tr></thead>

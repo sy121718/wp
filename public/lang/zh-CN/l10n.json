@@ -123,6 +123,12 @@
       "remark": "admin/l10n"
     },
     {
+      "key": "l10nBackEdit",
+      "value": "返回编辑",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
       "key": "l10nBackList",
       "value": "返回列表",
       "scope": "admin_ui",
@@ -293,6 +299,12 @@
       "remark": "l10n/enums"
     },
     {
+      "key": "l10nDirtyHint",
+      "value": "有未保存修改",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
       "key": "l10nDraftAI",
       "value": "AI 草稿",
       "scope": "admin_ui",
@@ -389,6 +401,12 @@
       "remark": "admin/l10n"
     },
     {
+      "key": "l10nFilterTodo",
+      "value": "待处理",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
       "key": "l10nGoTranslate",
       "value": "去翻译",
       "scope": "admin_ui"
@@ -400,6 +418,18 @@
       "httpCode": 400,
       "category": "admin",
       "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nImpExp",
+      "value": "导入与导出",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nImpExpNote",
+      "value": "导出译文包，或粘贴 JSON / CSV 写入草稿",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
     },
     {
       "key": "l10nImpNoSlot",
@@ -742,6 +772,18 @@
       "remark": "l10n/enums"
     },
     {
+      "key": "l10nSlotPh",
+      "value": "输入目标语言译文…",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nSlotTip",
+      "value": "仅列出主语言已填写的字段，修改后点击右侧保存",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
       "key": "l10nSlugDefLang",
       "value": "主语言 slug 请在实体自身的 slug 字段上修改",
       "scope": "response",
@@ -755,6 +797,18 @@
       "scope": "admin_ui",
       "httpCode": 500,
       "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nSrcLang",
+      "value": "源语言",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nSrcNotice",
+      "value": "当前选中的是源语言，请切换到目标语种进行翻译。",
+      "scope": "admin_ui",
       "remark": "admin/l10n"
     },
     {
@@ -787,6 +841,12 @@
       "scope": "admin_ui",
       "httpCode": 500,
       "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTargetLang",
+      "value": "目标语种",
+      "scope": "admin_ui",
       "remark": "admin/l10n"
     },
     {

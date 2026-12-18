@@ -28,7 +28,7 @@ const (
 
 	defaultSessionTTL = 24 * time.Hour
 
-	defaultRememberMeTTL = 7 * 24 * time.Hour
+	defaultRememberMeTTL = 30 * 24 * time.Hour
 	defaultOnlineTTL     = 5 * time.Minute
 
 	onlineRefreshMaxTrack = 10000

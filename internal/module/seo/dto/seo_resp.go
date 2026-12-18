@@ -201,9 +201,20 @@ type TrafficSyncFact struct {
 	SyncError  string
 }
 
+// TrafficKPISparks 是流量总览 KPI 卡片的每日迷你趋势序列（与当前统计区间同源）。
+type TrafficKPISparks struct {
+	SiteViews      []int64
+	SiteVisitors   []int64
+	GSCClicks      []float64
+	GSCImpressions []float64
+	GA4Sessions    []float64
+	GA4Users       []float64
+}
+
 // TrafficKPIResp 是 KPI 与双源对比区块数据。
 type TrafficKPIResp struct {
 	Metrics         TrafficKPI
+	Spark           TrafficKPISparks
 	Health          TrafficHealthFact
 	Compare         TrafficCompareFact
 	GoogleConnected bool

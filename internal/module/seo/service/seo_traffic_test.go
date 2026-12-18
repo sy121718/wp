@@ -4,7 +4,9 @@ import (
 	"math"
 	"slices"
 	"testing"
+	"time"
 
+	analyticscontract "go_wp/internal/module/analytics/contract"
 	seodto "go_wp/internal/module/seo/dto"
 	seoenums "go_wp/internal/module/seo/enums"
 )
@@ -113,5 +115,36 @@ func TestBuildTrafficCompareAndDelta(t *testing.T) {
 	}
 	if !cmp.HasSearchShare || math.Abs(cmp.ClickVisitorShare-25.0) > 1e-6 {
 		t.Fatalf("搜索点击占访客比计算错误: %+v", cmp)
+	}
+}
+
+func TestBuildTrafficKPISparks(t *testing.T) {
+	start := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	end := time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)
+	daily := map[string]map[string]map[string]float64{
+		seoenums.ProviderGSC: {
+			"2026-11-01": {"clicks": 10, "impressions": 100},
+			"2026-11-03": {"clicks": 25, "impressions": 260},
+		},
+		seoenums.ProviderGA4: {
+			"2026-11-01": {"sessions": 40, "totalUsers": 30},
+			"2026-11-02": {"sessions": 55, "totalUsers": 44},
+		},
+	}
+	site := &analyticscontract.SummaryResp{
+		Daily: []analyticscontract.DailyCount{
+			{Day: "2026-11-01", Views: 80, Visitors: 50},
+			{Day: "2026-11-03", Views: 120, Visitors: 75},
+		},
+	}
+	got := buildTrafficKPISparks(start, end, true, true, daily, site)
+	if !slices.Equal(got.SiteViews, []int64{80, 0, 120}) || !slices.Equal(got.SiteVisitors, []int64{50, 0, 75}) {
+		t.Fatalf("本站迷你趋势序列不符：%+v", got)
+	}
+	if !slices.Equal(got.GSCClicks, []float64{10, 0, 25}) || !slices.Equal(got.GSCImpressions, []float64{100, 0, 260}) {
+		t.Fatalf("GSC 迷你趋势序列不符：%+v", got)
+	}
+	if !slices.Equal(got.GA4Sessions, []float64{40, 55, 0}) || !slices.Equal(got.GA4Users, []float64{30, 44, 0}) {
+		t.Fatalf("GA4 迷你趋势序列不符：%+v", got)
 	}
 }

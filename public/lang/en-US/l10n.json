@@ -123,6 +123,12 @@
       "remark": "admin/l10n"
     },
     {
+      "key": "l10nBackEdit",
+      "value": "Back to Edit",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
       "key": "l10nBackList",
       "value": "Back to list",
       "scope": "admin_ui",
@@ -293,6 +299,12 @@
       "remark": "l10n/enums"
     },
     {
+      "key": "l10nDirtyHint",
+      "value": "Unsaved changes",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
       "key": "l10nDraftAI",
       "value": "AI draft",
       "scope": "admin_ui",
@@ -389,6 +401,12 @@
       "remark": "admin/l10n"
     },
     {
+      "key": "l10nFilterTodo",
+      "value": "Needs Work",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
       "key": "l10nGoTranslate",
       "value": "Translate now",
       "scope": "admin_ui"
@@ -400,6 +418,18 @@
       "httpCode": 400,
       "category": "admin",
       "remark": "l10n/enums"
+    },
+    {
+      "key": "l10nImpExp",
+      "value": "Import & Export",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nImpExpNote",
+      "value": "Export translations or paste JSON/CSV as drafts",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
     },
     {
       "key": "l10nImpNoSlot",
@@ -742,6 +772,18 @@
       "remark": "l10n/enums"
     },
     {
+      "key": "l10nSlotPh",
+      "value": "Enter translation...",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nSlotTip",
+      "value": "Only populated source fields are listed; save changes on the right",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
       "key": "l10nSlugDefLang",
       "value": "Edit the default-language slug on the entity itself",
       "scope": "response",
@@ -755,6 +797,18 @@
       "scope": "admin_ui",
       "httpCode": 500,
       "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nSrcLang",
+      "value": "Source",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nSrcNotice",
+      "value": "Currently viewing the source language; switch to a target language to translate.",
+      "scope": "admin_ui",
       "remark": "admin/l10n"
     },
     {
@@ -787,6 +841,12 @@
       "scope": "admin_ui",
       "httpCode": 500,
       "category": "admin",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "l10nTargetLang",
+      "value": "Target",
+      "scope": "admin_ui",
       "remark": "admin/l10n"
     },
     {

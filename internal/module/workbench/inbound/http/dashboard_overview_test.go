@@ -18,10 +18,11 @@ type stubOrderPort struct {
 	status   map[string]*orderdto.OrderStatusCountsResp
 	daily    map[string]*orderdto.OrderDailySeriesResp
 	top      map[string]*orderdto.OrderTopProductsResp
-	items    map[string]*orderdto.OrderSoldQuantityResp
-	growth   map[string]*orderdto.CustomerGrowthResp
-	failWith error
-	calls    int
+	items         map[string]*orderdto.OrderSoldQuantityResp
+	growth        map[string]*orderdto.CustomerGrowthResp
+	customerTrend map[string]*orderdto.CustomerGrowthTrendResp
+	failWith      error
+	calls         int
 
 	growthReq *orderdto.CustomerGrowthReq
 }
@@ -35,6 +36,16 @@ func (s *stubOrderPort) CustomerGrowthByRange(_ context.Context, req *orderdto.C
 		return res, nil
 	}
 	return &orderdto.CustomerGrowthResp{ProjectID: req.ProjectID}, nil
+}
+
+func (s *stubOrderPort) CustomerGrowthTrendByRange(_ context.Context, req *orderdto.CustomerGrowthTrendReq) (*orderdto.CustomerGrowthTrendResp, error) {
+	if s.failWith != nil {
+		return nil, s.failWith
+	}
+	if res, ok := s.customerTrend[req.ProjectID]; ok {
+		return res, nil
+	}
+	return &orderdto.CustomerGrowthTrendResp{ProjectID: req.ProjectID}, nil
 }
 
 func (s *stubOrderPort) SummaryByRange(_ context.Context, req *orderdto.OrderRangeSummaryReq) (*orderdto.OrderRangeSummaryResp, error) {
@@ -125,12 +136,12 @@ func (s *stubPageKindPort) KindsOfPaths(_ context.Context, projectID string, _ [
 func TestCollectOverviewAggregatesAcrossProjects(t *testing.T) {
 	orders := &stubOrderPort{
 		summary: map[string]*orderdto.OrderRangeSummaryResp{
-			"p1": {OrderCount: 3, NetSales: 10000, NetSalesLabel: "100.00"},
-			"p2": {OrderCount: 4, NetSales: 20050, NetSalesLabel: "200.50"},
+			"p1": {OrderCount: 3, PaidOrderCount: 3, NetSales: 10000, NetSalesLabel: "100.00"},
+			"p2": {OrderCount: 4, PaidOrderCount: 4, NetSales: 20050, NetSalesLabel: "200.50"},
 		},
 		status: map[string]*orderdto.OrderStatusCountsResp{
-			"p1": {ShipPendingCount: 2, PendingCount: 1},
-			"p2": {ShipPendingCount: 3, PendingCount: 0},
+			"p1": {ShipPendingCount: 2, PendingCount: 1, TotalCount: 10},
+			"p2": {ShipPendingCount: 3, PendingCount: 0, TotalCount: 20},
 		},
 		daily: map[string]*orderdto.OrderDailySeriesResp{
 			"p1": {Points: []orderdto.OrderDailyPointDTO{
@@ -188,6 +199,12 @@ func TestCollectOverviewAggregatesAcrossProjects(t *testing.T) {
 	}
 	if snap.KPI.ShipPendingCount != 5 || snap.KPI.PendingCount != 1 {
 		t.Errorf("待发货/待付款 = %d/%d，期望 5/1", snap.KPI.ShipPendingCount, snap.KPI.PendingCount)
+	}
+	if snap.KPI.PaidOrders != 7 || snap.KPI.TotalOrders != 30 {
+		t.Errorf("已付款/历史总单 = %d/%d，期望 7/30", snap.KPI.PaidOrders, snap.KPI.TotalOrders)
+	}
+	if snap.KPI.AOVLabel == "" || snap.KPI.AOVLabel == "—" {
+		t.Errorf("有单时应算出客单价，实得 %q", snap.KPI.AOVLabel)
 	}
 	if snap.KPI.RangeItems != 14 {
 		t.Errorf("商品销售总量应跨工程累加 = 14，实得 %d", snap.KPI.RangeItems)
@@ -405,5 +422,26 @@ func TestOverviewSalesLabelSurvivesDictFailure(t *testing.T) {
 	}
 	if !strings.Contains(snap.KPI.RangeSalesLabel, "123.45") {
 		t.Errorf("金额本身要照常显示，实得 %q", snap.KPI.RangeSalesLabel)
+	}
+}
+
+func TestOverviewAggregatesCustomerTrendAcrossProjects(t *testing.T) {
+	orders := &stubOrderPort{
+		customerTrend: map[string]*orderdto.CustomerGrowthTrendResp{
+			"p1": {Points: []*orderdto.CustomerGrowthTrendPoint{
+				{Label: "01-01", OrderingCustomers: 2},
+				{Label: "01-02", OrderingCustomers: 5},
+			}},
+			"p2": {Points: []*orderdto.CustomerGrowthTrendPoint{
+				{Label: "01-01", OrderingCustomers: 3},
+				{Label: "01-02", OrderingCustomers: 1},
+			}},
+		},
+	}
+	h := &Handle{}
+	h.SetOverviewPorts(orders, nil, nil, nil)
+	snap := h.collectOverview(context.Background(), []string{"p1", "p2"}, testRange())
+	if len(snap.CustomerTrend) != 2 || snap.CustomerTrend[0] != 5 || snap.CustomerTrend[1] != 6 {
+		t.Fatalf("多工程客户趋势累加失败：got %v，期望 [5 6]", snap.CustomerTrend)
 	}
 }

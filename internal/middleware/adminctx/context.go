@@ -42,12 +42,15 @@ func PermContextMiddleware(authz admincontract.AuthzContextService) web.Middlewa
 							}
 						}
 
-						tree, terr := authz.BuildAuthorizedTree(c.Request().Context(), codes)
-						if terr != nil {
-							logger.Scene("dashboard").With("userId", uid).
-								Error(terr, "导航菜单树构建失败，本页侧栏为空")
-						} else {
-							c.Set(NavTreeKey, tree)
+						// 局部片段不需要整页侧栏菜单树；仅保留权限集与按钮集供片段内部鉴权控制。
+						if !(c.ProtocolDeclared() && c.Protocol == web.ProtocolHTMLFragment) {
+							tree, terr := authz.BuildAuthorizedTree(c.Request().Context(), codes)
+							if terr != nil {
+								logger.Scene("dashboard").With("userId", uid).
+									Error(terr, "导航菜单树构建失败，本页侧栏为空")
+							} else {
+								c.Set(NavTreeKey, tree)
+							}
 						}
 					}
 				}

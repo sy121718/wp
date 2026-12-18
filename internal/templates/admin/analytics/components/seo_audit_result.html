@@ -3,10 +3,16 @@
 {{if result.Scanned == 0}}
 <div data-seo-audit-state="empty">{{emptyState(t("seoNoArtifacts", "当前站点还没有可检查的产物。"))}}</div>
 {{else if result.Count == 0}}
-<div data-seo-audit-state="clean">{{emptyState(t("seoClean", "未发现 SEO 问题。"))}}</div>
+<div class="stack" data-seo-audit-state="clean">
+    <div class="action-row"><x-scan-ring progress="100" state="done" :label='t("seoClean", "未发现 SEO 问题。")' /></div>
+    {{emptyState(t("seoClean", "未发现 SEO 问题。"))}}
+</div>
 {{else}}
-<div data-seo-audit-state="issues">
-    <p role="status">{{t("seoIssues", "已扫描 {scanned} 个产物，发现 {count} 个问题。", map("scanned", result.Scanned, "count", result.Count))}}</p>
+<div class="stack" data-seo-audit-state="issues">
+    <div class="action-row">
+        <x-scan-ring progress="100" state="warn" :label='t("seoAuditTitle", "产物 SEO 体检")' />
+        <p role="status">{{t("seoIssues", "已扫描 {scanned} 个产物，发现 {count} 个问题。", map("scanned", result.Scanned, "count", result.Count))}}</p>
+    </div>
     <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide">
             <thead><tr><th>{{t("seoColLevel", "级别")}}</th><th>{{t("seoColPath", "路径")}}</th><th>{{t("seoColIssue", "问题")}}</th></tr></thead>

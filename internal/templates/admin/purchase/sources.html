@@ -54,6 +54,7 @@
     </x-list-filter>
 
     <x-list-card>
+    <x-slot:actions>
         {{if isset(.Buttons["inventory.source_create"])}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                 data-drawer-title="{{ t("srcNewTitle", "新建货源") }}"
@@ -70,8 +71,7 @@
             </select>
         </form>
         {{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
 
         <form data-write method="post" hx-target="find [data-write-result]" hx-post="/admin/inventory/sources/bulk-delete?{{ .ListQuery }}" hx-swap="innerHTML" data-write-reload hx-sync="this:drop">
             <input type="hidden" name="csrf_token" value="{{csrf}}">

@@ -33,6 +33,7 @@
         </x-list-filter>
 
         <x-list-card>
+        <x-slot:actions>
             {{if len(.Scope.Projects) > 1}}
             <form class="page-context form-inline" method="get" action="/admin/product-attributes">
                 <label class="sr-only" for="attributes-project">{{ t("uiFieldProj", "站点工程") }}</label>
@@ -50,8 +51,7 @@
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     hx-sync="this:drop">＋ {{ t("attrNewSubmit", "新建属性组") }}</button>
             {{end}}
-            {{yield listCardTools()}}
-        {{yield listCardHeadClose()}}
+        </x-slot:actions>
 
             <form data-write data-dirty-guard hx-post="/api/product/attribute/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-list-bulk data-write-reload>
                 <input type="hidden" name="projectId" value="{{selectedProject}}">

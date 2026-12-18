@@ -118,11 +118,12 @@ type EditorPageView struct {
 	// TypeKey / TypeFallb 是实体类型的中文名（key + 中文兜底），模板取词即可。
 	TypeKey    string
 	TypeFallb  string
-	Title      string
-	Path       string
-	Lang       string
-	Langs      []string
-	Rows       []EditorRow
+	Title       string
+	Path        string
+	DefaultLang string
+	Lang        string
+	Langs       []string
+	Rows        []EditorRow
 }
 
 // ImportResult 是导入回执：写入的槽位数。

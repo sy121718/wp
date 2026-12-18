@@ -78,3 +78,145 @@ test('对象提供器拒绝空值、标量、数组和异步对象', () => {
         assert.throws(() => e.start(), /必须返回对象/);
     }
 });
+
+function createWidgetHarness(e) {
+    const widgetEvents = [];
+    const skeleton = Object.assign(e.node({ 'data-slot': 'skeleton' }), { hidden: false });
+    const statusBox = Object.assign(e.node({ 'data-write-status': '', role: 'status' }), { hidden: true });
+    statusBox.replaceChildren = child => { statusBox.textContent = child?.textContent ?? ''; };
+    const errWrap = Object.assign(e.node({ 'data-widget-error': '' }), { hidden: true });
+    const retryBtn = Object.assign(e.node({ 'data-widget-retry': '' }), { nodeType: 1 });
+    const widget = e.node({ 'data-widget': '', 'data-widget-state': 'loading' });
+    widget.matches = sel => sel === '[data-widget]';
+    widget.closest = sel => sel === '[data-widget]' ? widget : null;
+    widget.querySelector = sel => {
+        if (sel === '[data-write-status]') return statusBox;
+        if (sel === '[data-widget-error]') return errWrap;
+        return null;
+    };
+    widget.querySelectorAll = sel => sel === '[data-slot="skeleton"]' ? [skeleton] : [];
+    widget.dispatchEvent = ev => { widgetEvents.push(ev); };
+    retryBtn.closest = sel => {
+        if (sel === '[data-widget-retry]') return retryBtn;
+        if (sel === '[data-widget]') return widget;
+        return null;
+    };
+    return { widget, skeleton, statusBox, errWrap, retryBtn, widgetEvents };
+}
+
+test('懒加载组件 GET 失败（含 403/500 错误片段）时隐藏骨架、展示内联错误区且不弹全局 toast', () => {
+    const e = env();
+    const { widget, skeleton, statusBox, errWrap } = createWidgetHarness(e);
+    const ctx = {
+        request: { method: 'GET', action: '/admin/orders/widgets/recent', headers: {}, body: null },
+        target: widget,
+    };
+    e.hooks.htmx_config_request(widget, { ctx });
+    e.hooks.htmx_before_request(widget, { ctx });
+    assert.equal(widget.getAttribute('data-widget-state'), 'loading');
+    assert.equal(skeleton.hidden, false);
+    assert.equal(errWrap.hidden, true);
+
+    const errFrag = Object.assign(e.node(), {
+        tagName: 'DIV',
+        textContent: '没有权限查看该组件',
+        matches: sel => sel === '[data-ui-error][role="alert"]',
+        attributes: [],
+        querySelectorAll: () => [],
+    });
+    const fakeFrag = { firstElementChild: errFrag, children: [errFrag] };
+    e.document.createElement = tag => tag === 'template' ? { content: fakeFrag } : null;
+    ctx.text = '<div data-ui-error role="alert">没有权限查看该组件</div>';
+    ctx.response = { headers: new Headers({ 'Content-Type': 'text/html' }), raw: { ok: false, status: 403, redirected: false } };
+
+    e.hooks.htmx_before_response(widget, { ctx });
+    assert.equal(e.hooks.htmx_after_request(widget, { ctx }), false);
+    e.finish(ctx);
+
+    assert.equal(widget.getAttribute('data-widget-state'), 'error');
+    assert.equal(skeleton.hidden, true);
+    assert.equal(errWrap.hidden, false);
+    assert.equal(statusBox.hidden, false);
+    assert.equal(statusBox.getAttribute('role'), 'alert');
+    assert.equal(statusBox.textContent, '没有权限查看该组件');
+    assert.equal(e.toasts.length, 0);
+});
+
+test('懒加载组件 GET 网络异常时展示兜底错误文案与重试入口且不弹全局 toast', () => {
+    const e = env();
+    const { widget, skeleton, statusBox, errWrap } = createWidgetHarness(e);
+    const ctx = {
+        request: { method: 'GET', action: '/admin/orders/widgets/recent', headers: {}, body: null },
+        target: widget,
+    };
+    e.hooks.htmx_config_request(widget, { ctx });
+    e.hooks.htmx_before_request(widget, { ctx });
+    e.hooks.htmx_error(widget, { ctx, error: new Error('network-down') });
+    e.finish(ctx);
+
+    assert.equal(widget.getAttribute('data-widget-state'), 'error');
+    assert.equal(skeleton.hidden, true);
+    assert.equal(errWrap.hidden, false);
+    assert.equal(statusBox.hidden, false);
+    assert.equal(statusBox.textContent, '请求失败，请重试');
+    assert.equal(e.toasts.length, 0);
+});
+
+test('点击组件重试按钮派发 wb:widget-retry，并在下次请求前恢复骨架隐藏错误区', () => {
+    const e = env();
+    const { widget, skeleton, statusBox, errWrap, retryBtn, widgetEvents } = createWidgetHarness(e);
+
+    // 忙碌中忽略重复点击。
+    widget.setAttribute('aria-busy', 'true');
+    e.listeners.click({ target: retryBtn });
+    assert.equal(widgetEvents.length, 0);
+
+    // 非忙碌状态点击后派发 wb:widget-retry。
+    widget.removeAttribute('aria-busy');
+    e.listeners.click({ target: retryBtn });
+    assert.equal(widgetEvents.length, 1);
+    assert.equal(widgetEvents[0].type, 'wb:widget-retry');
+
+    // 模拟先进入错误态，再发起一次新的请求。
+    skeleton.hidden = true;
+    errWrap.hidden = false;
+    statusBox.hidden = false;
+    statusBox.textContent = '旧错误';
+    statusBox.setAttribute('data-tone', 'error');
+
+    const ctx = {
+        request: { method: 'GET', action: '/admin/orders/widgets/recent', headers: {}, body: null },
+        target: widget,
+    };
+    e.hooks.htmx_config_request(widget, { ctx });
+    e.hooks.htmx_before_request(widget, { ctx });
+
+    assert.equal(widget.getAttribute('data-widget-state'), 'loading');
+    assert.equal(skeleton.hidden, false);
+    assert.equal(errWrap.hidden, true);
+    assert.equal(statusBox.hidden, true);
+    assert.equal(statusBox.textContent, '');
+    assert.equal(statusBox.getAttribute('role'), 'status');
+});
+
+test('htmx:after:swap 在 outerHTML 替换后回退 sourceElement 或 parentElement 广播 wb:content-ready', () => {
+    const e = env();
+    e.window.htmx = { config: {}, process: () => {}, registerExtension: () => {} };
+    delete e.window.WBUI.writeBase;
+    e.reload();
+    const docEvents = [];
+    e.document.dispatchEvent = ev => { docEvents.push(ev); };
+
+    const oldTarget = Object.assign(e.node(), { isConnected: false, nodeType: 1 });
+    const newCard = Object.assign(e.node(), { isConnected: true, nodeType: 1 });
+    e.listeners['htmx:after:swap']({ detail: { ctx: { target: oldTarget, sourceElement: newCard } } });
+    assert.equal(docEvents.length, 1);
+    assert.equal(docEvents[0].type, 'wb:content-ready');
+    assert.equal(docEvents[0].detail.el, newCard);
+
+    // 若回退节点是前导文本节点（nodeType === 3），则取 parentElement。
+    const textNode = { isConnected: true, nodeType: 3, parentElement: newCard };
+    e.listeners['htmx:after:swap']({ detail: { ctx: { target: oldTarget, sourceElement: textNode } } });
+    assert.equal(docEvents.length, 2);
+    assert.equal(docEvents[1].detail.el, newCard);
+});

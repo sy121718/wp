@@ -53,11 +53,11 @@
     {{end}}
 
     <x-list-card>
+    <x-slot:actions>
         <span class="text-mute text-sm">{{box.ProjectName}}{{if box.PageID != ""}} · <code>{{box.Path}}</code> · {{box.Locale}}{{end}}</span>
         <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/pages/form-inbox/export", "project", box.ProjectID, "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance, "status", curStatus) }}">{{t("formExportCsv", "导出 CSV")}}</a>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", box.ProjectID) }}">{{t("pgListListHead", "页面列表")}}</a>
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
         <form data-write id="inbox-bulk-form" method="post" hx-post="/admin/pages/form-inbox/bulk-status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="projectId" value="{{box.ProjectID}}">

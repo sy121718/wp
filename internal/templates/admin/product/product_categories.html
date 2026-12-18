@@ -27,6 +27,7 @@
         </x-list-filter>
 
         <x-list-card>
+        <x-slot:actions>
             {{if len(.Scope.Projects) > 1}}
             <form class="page-context form-inline" method="get" action="/admin/product-categories">
                 <label class="sr-only" for="categories-project">{{ t("uiFieldProj", "站点工程") }}</label>
@@ -44,8 +45,7 @@
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     hx-sync="this:drop">＋ {{ t("catNewTitle", "新建分类") }}</button>
             {{end}}
-            {{yield listCardTools()}}
-        {{yield listCardHeadClose()}}
+        </x-slot:actions>
 
             {{if .Query.Keyword != ""}}<p role="status">{{t("catMatchInfo", "匹配 {count} 条；上级路径仅供定位", map("count", .Result.MatchTotal))}}</p>{{end}}
 

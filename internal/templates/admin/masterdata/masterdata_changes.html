@@ -78,6 +78,7 @@
     </x-list-filter>
 
     <x-list-card>
+    <x-slot:actions>
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/masterdata/changes">
             <label class="sr-only" for="md-project">{{ t("uiFieldProject", "站点工程") }}</label>
@@ -88,8 +89,7 @@
             </select>
         </form>
         {{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
 
         <div class="tabs" data-tabs>
             <div class="tab-list" role="tablist" aria-label="{{ t("mdViewLabel", "视图") }}">

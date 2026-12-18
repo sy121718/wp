@@ -39,7 +39,7 @@
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
             <a class="btn" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRowDetail", "详情") }}</a>
-            <a class="btn" href="{{ safeURL(sprintf("/admin/products/translations?project=%s&product=%s", (selectedProject), (.Product.ID))) }}">{{ t("pRowTrans", "多语言") }}</a>
+            <a class="btn" href="{{ route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "product", "entityId", .Product.ID) }}">{{ t("pRowTrans", "多语言") }}</a>
             <a class="btn" href="{{ route("admin.product.template", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRowDetailTpl", "详情页模板") }}</a>
             {{if canRating}}
             <a class="btn" href="{{ route("admin.product.rating", "project", selectedProject, "product", .Product.ID) }}">{{ t("pRating", "评分") }}</a>
@@ -122,11 +122,17 @@
                        inputmode="decimal" placeholder="{{ t("pEditWeight", "留空即不设置") }}" autocomplete="off">
             </div>
             <div class="form-field">
-                <label class="form-label" for="product-edit-seo-title">{{ t("pSEOTitleF", "SEO 标题") }}</label>
+                <div class="wb-field-label-row">
+                    <label class="form-label" for="product-edit-seo-title">{{ t("pSEOTitleF", "SEO 标题") }}</label>
+                    <x-count-ring forId="product-edit-seo-title" max="200" />
+                </div>
                 <input type="text" class="form-input" id="product-edit-seo-title" name="seoTitle" value="{{p.SEOTitle}}" maxlength="200" autocomplete="off">
             </div>
             <div class="form-field form-field--wide">
-                <label class="form-label" for="product-edit-seo-desc">{{ t("pSEODescF", "SEO 描述") }}</label>
+                <div class="wb-field-label-row">
+                    <label class="form-label" for="product-edit-seo-desc">{{ t("pSEODescF", "SEO 描述") }}</label>
+                    <x-count-ring forId="product-edit-seo-desc" max="400" />
+                </div>
                 <textarea class="form-input" id="product-edit-seo-desc" name="seoDescription" rows="3" maxlength="400">{{p.SEODescription}}</textarea>
             </div>
             <div class="form-field form-field--wide">

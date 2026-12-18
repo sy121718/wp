@@ -47,13 +47,13 @@
   </x-list-filter>
 
   <x-list-card>
+  <x-slot:actions>
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.index") }}">{{ t("mlAccHeading", "发信账号") }}</a>
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}">{{ t("mlCampsHeading", "群发活动") }}</a>
       {{if canSaveTemplate}}
       <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.templatesEditor") }}">＋ {{ t("mlTplFormNew", "新建模板") }}</a>
       {{end}}
-      {{yield listCardTools()}}
-  {{yield listCardHeadClose()}}
+  </x-slot:actions>
     {* 批量删除 form：勾选框提交模板行的主键 id，handler 再映射回 key + locale
        走同一条单条删除路径（模板的唯一键是 key+locale，不是主键）。 *}
     <form data-write data-dirty-guard hx-post="/admin/mail/templates/bulk-delete" hx-target="find [data-write-result]"

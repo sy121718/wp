@@ -46,6 +46,7 @@
   </x-list-filter>
 
   <x-list-card>
+  <x-slot:actions>
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}">{{ t("mlCampsHeading", "群发活动") }}</a>
       {{if canSaveContact}}
       <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.contactsNew") }}">＋ {{ t("mlCtFormNew", "新建联系人") }}</a>
@@ -53,8 +54,7 @@
       {{if canImportContact}}
       <a class="btn btn-sm" href="{{ route("admin.mail.contactsImport") }}">＋ {{ t("mlImportHeading", "导入联系人") }}</a>
       {{end}}
-      {{yield listCardTools()}}
-  {{yield listCardHeadClose()}}
+  </x-slot:actions>
 
     <form data-write data-dirty-guard hx-post="/admin/mail/contacts/bulk-status" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>

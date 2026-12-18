@@ -33,7 +33,7 @@ const (
 	defaultSessionSecret = "gosky-dev-session-secret-change-me-in-production"
 
 	defaultSessionMaxAge    = 24 * 60 * 60
-	rememberMeSessionMaxAge = 7 * 24 * 60 * 60
+	rememberMeSessionMaxAge = 30 * 24 * 60 * 60
 )
 
 type sessionRuntime struct {

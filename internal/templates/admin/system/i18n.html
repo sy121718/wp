@@ -51,9 +51,9 @@
     </x-list-filter>
 
     <x-list-card>
+    <x-slot:actions>
         {{if canManage}}<a class="btn btn-sm btn-primary" href="/admin/i18n/new">{{ t("uiActionCreate", "新建") }}</a>{{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
 
         {* 批量删除表单放表格外，单元格里的 checkbox 用 form 属性关联，避免与行内保存表单嵌套。 *}
         {* 失败区宿主：单元格里的保存表单共享本页唯一的 status 与结果区，避免每格塞一份提示。 *}

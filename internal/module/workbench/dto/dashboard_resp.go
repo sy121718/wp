@@ -7,21 +7,39 @@ type DashboardPageResp struct {
 	Overview any
 }
 
+// OverviewChange 是指标相对于上一等长周期的变化幅度。
+type OverviewChange struct {
+	HasPrev bool
+	Pct     float64
+}
+
 // OverviewKPI 是概览页顶部指标卡的业务事实。
 type OverviewKPI struct {
 	RangeOrders     int64
 	RangeSalesCents int64
 	RangeSalesLabel string
+	AOVLabel        string
+	SalesChg        OverviewChange
+	OrdersChg       OverviewChange
 
 	RangeItems int64
 
-	PageViews int64
+	PageViews           int64
+	UniqueVisitors      int64
+	ArticleViews        int64
+	ConversionRateLabel string
+	ViewsChg            OverviewChange
 
-	ArticleViews int64
+	OrderingCustomers   int64
+	NewCustomers        int64
+	ReturningCustomers  int64
+	RepurchaseRateLabel string
+	CustomersChg        OverviewChange
 
-	NewCustomers     int64
 	ShipPendingCount int64
 	PendingCount     int64
+	PaidOrders       int64
+	TotalOrders      int64
 }
 
 // OverviewTrendBar 是趋势图柱子的纵坐标和高度。
@@ -40,6 +58,10 @@ type OverviewTrendPoint struct {
 	SalesLabel string
 
 	Views int64
+
+	PrevOrders   int64
+	PrevNetSales int64
+	PrevViews    int64
 
 	SalesHeightPct int
 	ViewsHeightPct int
@@ -86,11 +108,13 @@ type OverviewSnapshot struct {
 	GranularityPresets []GranularityPreset
 	KPI                OverviewKPI
 	Trend              []OverviewTrendPoint
+	CustomerTrend      []int64
 	Top                []OverviewTopProduct
 
 	TopPages []OverviewTopPage
 
-	PortsReady bool
+	PortsReady     bool
+	CurrencySymbol string
 
 	FailedBlocks []string
 }

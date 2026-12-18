@@ -42,13 +42,13 @@
   {{end}}
 
   <x-list-card>
+  <x-slot:actions>
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.templates") }}">{{ t("mlTplHeading", "邮件模板") }}</a>
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automation") }}">{{ t("mlRelAutomation", "自动化流程") }}</a>
       {{if canSaveAccount}}
       <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.accountsNew") }}">＋ {{ t("mlAccFormNew", "新建发信账号") }}</a>
       {{end}}
-      {{yield listCardTools()}}
-  {{yield listCardHeadClose()}}
+  </x-slot:actions>
     {* 批量动作与勾选框同属一个 form（<form> 包 <table> 合法，别把 form 塞进 <td>）：
        提交时浏览器直接带上所有勾中的 ids，不需要在提交前注入隐藏域。 *}
     <form data-write data-dirty-guard hx-post="/admin/mail/accounts/bulk-delete" hx-target="find [data-write-result]"

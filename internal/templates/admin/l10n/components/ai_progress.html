@@ -17,7 +17,7 @@
     {{if len(.Failed) > 0}}
     <div class="form-hint">{{ t("l10nAiFailures", "失败原因") }}</div>
     <ul class="l10n-progress-status">
-        {{range _, f := .Failed}}<li><code>{{f.ErrorKey}}</code> <strong>{{f.Count}}</strong></li>{{end}}
+        {{range _, f := .Failed}}<li><span>{{ t(f.ErrorKey, f.ErrorKey) }}</span> <strong>{{f.Count}}</strong></li>{{end}}
     </ul>
     {{end}}
 </div>

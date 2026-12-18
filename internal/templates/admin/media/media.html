@@ -44,6 +44,7 @@
         </div>
     </x-list-filter>
     <x-list-card>
+    <x-slot:actions>
         <a class="btn btn-sm btn-primary" href="{{ route("admin.media.mediaUpload") }}">{{ t("medActionUpload", "上传文件") }}</a>
         {* 媒体库的网格 / 列表切换就是本页唯一的视图开关：标记 data-list-custom-view，
            admin.js 不再补一份通用「卡片」切换，只补字段显示与刷新。 *}
@@ -51,7 +52,7 @@
             <button type="button" class="is-active" id="ml-view-grid" title="{{ t("medViewGrid", "网格视图") }}" aria-label="{{ t("medViewGrid", "网格视图") }}" aria-pressed="true">▦</button>
             <button type="button" id="ml-view-list" title="{{ t("medViewList", "列表视图") }}" aria-label="{{ t("medViewList", "列表视图") }}" aria-pressed="false">☰</button>
         </div>
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
         <div class="bulk-bar" id="ml-bulk-bar" hidden>
             <span class="bulk-count" id="ml-bulk-count" role="status">{{ t("medBulkSelected", "已选 0 项") }}</span>
             <button type="button" class="btn btn-secondary btn-sm" id="ml-batch-download" title="{{ t("medDlScope", "下载选中附件的资源包") }}">{{ t("medBatchDl", "批量下载") }}</button>

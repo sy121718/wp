@@ -4,25 +4,36 @@
 {{if showGSC && showGA4}}{{cols = 7}}{{else if showGSC || showGA4}}{{cols = 5}}{{end}}
 <h2>{{t("trfTrend", "每日趋势")}}</h2>
 {{if isset(.TrendBars) && len(.TrendBars) > 0}}
-<svg class="trend-chart" viewBox="0 0 900 180" preserveAspectRatio="none" role="img"
-     aria-label="{{t("trfTrend", "每日趋势")}}">
-    {{range _, b := .TrendBars}}
-    <rect class="{{ classList("trend-bar", "is-zero", b.HeightPct == 0) }}"
-          x="{{b.X}}" y="{{b.BarY}}" width="{{b.BarWidth}}" height="{{b.BarHeight}}" rx="3">
-        <title>{{b.Label}} · {{t("trfSitePV", "总浏览数")}} {{b.ValueText}}</title>
-    </rect>
-    {{if b.SecWidth > 0}}
-    <rect class="{{ classList("trend-bar-secondary", "is-zero", b.SecondaryPct == 0) }}"
-          x="{{b.SecX}}" y="{{b.SecY}}" width="{{b.SecWidth}}" height="{{b.SecHeight}}" rx="3">
-        <title>{{b.Label}} · {{t("trfSiteUV", "独立访客")}} {{b.SecondaryText}}</title>
-    </rect>
-    {{end}}
-    {{if b.ShowLabel}}
-    <text class="trend-day" x="{{b.LabelX}}" y="157" text-anchor="{{b.LabelAnchor}}">{{b.AxisLabel}}</text>
-    {{end}}
-    {{end}}
-    <line class="trend-axis" x1="0" y1="135" x2="900" y2="135"></line>
-</svg>
+<div class="trend-stage">
+    <svg class="trend-chart trend-plot" viewBox="0 0 900 136" preserveAspectRatio="none" role="img"
+         aria-label="{{t("trfTrend", "每日趋势")}}">
+        <line class="trend-grid-line" x1="0" y1="34" x2="900" y2="34" vector-effect="non-scaling-stroke"></line>
+        <line class="trend-grid-line" x1="0" y1="68" x2="900" y2="68" vector-effect="non-scaling-stroke"></line>
+        <line class="trend-grid-line" x1="0" y1="102" x2="900" y2="102" vector-effect="non-scaling-stroke"></line>
+        {{range _, b := .TrendBars}}
+        <rect class="{{ classList("trend-bar", "is-zero", b.HeightPct == 0) }}"
+              x="{{b.X}}" y="{{b.BarY}}" width="{{b.BarWidth}}" height="{{b.BarHeight}}" rx="3" ry="1.5">
+            <title>{{b.Label}} · {{t("trfSitePV", "总浏览数")}} {{b.ValueText}}</title>
+        </rect>
+        {{if b.SecWidth > 0}}
+        <rect class="{{ classList("trend-bar-secondary", "is-zero", b.SecondaryPct == 0) }}"
+              x="{{b.SecX}}" y="{{b.SecY}}" width="{{b.SecWidth}}" height="{{b.SecHeight}}" rx="3" ry="1.5">
+            <title>{{b.Label}} · {{t("trfSiteUV", "独立访客")}} {{b.SecondaryText}}</title>
+        </rect>
+        {{end}}
+        {{end}}
+        <line class="trend-axis" x1="0" y1="135" x2="900" y2="135" vector-effect="non-scaling-stroke"></line>
+    </svg>
+    <div class="trend-ticks" aria-hidden="true">
+        {{range _, b := .TrendBars}}
+        <div class="trend-tick">
+            {{if b.ShowLabel}}
+            <span class="trend-tick-day">{{b.AxisLabel}}</span>
+            {{end}}
+        </div>
+        {{end}}
+    </div>
+</div>
 <div class="trend-legend">
     <span class="trend-legend-item"><span class="trend-swatch"></span>{{t("trfSitePV", "总浏览数")}}</span>
     <span class="trend-legend-item"><span class="trend-swatch trend-swatch--sec"></span>{{t("trfSiteUV", "独立访客")}}</span>

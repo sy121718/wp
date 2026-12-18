@@ -136,6 +136,7 @@
 }
 .media-upload-list { font-size: 13px; color: var(--sky-c-text-mute, #6b7280); }
 .media-upload-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.media-upload-actions label { white-space: nowrap; flex-shrink: 0; }
 .media-upload-actions .media-select { width: auto; flex: 1; }
 .media-cat-modal { width: min(360px, 92vw); }
 

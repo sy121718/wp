@@ -1768,14 +1768,43 @@
             { editor?: { loadHTML: (html: string) => void } } | null;
     }
 
+    function markDirty(from: Element | null) {
+        var root = (from && from.closest('#l10n-slots')) || document.getElementById('l10n-slots');
+        if (!root) return;
+        var hint = root.querySelector<HTMLElement>('[data-l10n-dirty-hint]');
+        if (hint) hint.hidden = false;
+        var bar = root.querySelector<HTMLElement>('.l10n-sheet-foot');
+        if (bar) bar.classList.add('is-dirty');
+    }
+
+    function applyFilter(btn: HTMLElement) {
+        var filter = btn.getAttribute('data-l10n-filter') || 'all';
+        var root = btn.closest('#l10n-slots') || document;
+        Array.prototype.forEach.call(root.querySelectorAll<HTMLElement>('[data-l10n-filter]'), function (b: HTMLElement) {
+            var active = b === btn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        Array.prototype.forEach.call(root.querySelectorAll<HTMLElement>('.l10n-row[data-l10n-state]'), function (row: HTMLElement) {
+            var state = row.getAttribute('data-l10n-state') || '';
+            if (filter === 'all') row.hidden = false;
+            else if (filter === 'synced') row.hidden = state !== 'synced';
+            else row.hidden = state === 'synced';
+        });
+    }
+
     function fillSlot(index: string, text: string) {
         var target = targetOf(index);
         var trix = trixOf(target);
         if (trix && trix.editor) {
             trix.editor.loadHTML(text);
+            markDirty(target);
             return;
         }
-        if (target) target.value = text;
+        if (target) {
+            target.value = text;
+            markDirty(target);
+        }
     }
 
     function sourceTextOf(index: string): string {
@@ -1783,8 +1812,23 @@
         return source ? (source.textContent || '') : '';
     }
 
+    document.addEventListener('input', function (e) {
+        var el = e.target as Element | null;
+        if (el && el.matches('[data-l10n-target]')) markDirty(el);
+    });
+
+    document.addEventListener('trix-change', function (e) {
+        var el = e.target as Element | null;
+        if (el && el.closest('.l10n-row')) markDirty(el);
+    });
+
     document.addEventListener('click', function (e) {
         var el = e.target as HTMLElement;
+        var filterBtn = el.closest<HTMLElement>('[data-l10n-filter]');
+        if (filterBtn) {
+            applyFilter(filterBtn);
+            return;
+        }
         var one = el.closest<HTMLElement>('[data-l10n-copy-slot]');
         if (one) {
             var idx = one.getAttribute('data-l10n-copy-slot') || '';
@@ -1895,3 +1939,49 @@ document.addEventListener('change', function (event: Event) {
   field.disabled = !checked;
   if (!checked && target.hasAttribute('data-gate-clear')) field.value = '';
 });
+
+/* 仪表盘 KPI 数值平滑滚入：仅增强已渲染的数字，结束后精确还原原始文本，零精度误差。 */
+(function initDashCounters() {
+    var nodes = document.querySelectorAll<HTMLElement>('[data-dash-count]');
+    if (!nodes.length) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    function formatValue(num: number, decimals: number, useGrouping: boolean): string {
+        var fixed = decimals > 0 ? num.toFixed(decimals) : String(Math.round(num));
+        if (!useGrouping) return fixed;
+        var parts = fixed.split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        return parts.join('.');
+    }
+
+    Array.prototype.forEach.call(nodes, function (el: HTMLElement) {
+        if (el.dataset.dashCounted === '1') return;
+        el.dataset.dashCounted = '1';
+        var raw = (el.textContent || '').trim();
+        var m = raw.match(/^([^0-9\-]*)(-?\d[\d,]*(?:\.\d+)?)(.*)$/);
+        if (!m) return;
+        var prefix = m[1];
+        var numStr = m[2];
+        var suffix = m[3];
+        var target = parseFloat(numStr.replace(/,/g, ''));
+        if (!isFinite(target) || target === 0) return;
+
+        var dotIdx = numStr.indexOf('.');
+        var decimals = dotIdx >= 0 ? numStr.length - dotIdx - 1 : 0;
+        var useGrouping = numStr.indexOf(',') >= 0;
+        var duration = 460;
+        var start = performance.now();
+
+        function tick(now: number): void {
+            var p = Math.min(1, (now - start) / duration);
+            var eased = 1 - Math.pow(1 - p, 3);
+            if (p >= 1) {
+                el.textContent = raw;
+                return;
+            }
+            el.textContent = prefix + formatValue(target * eased, decimals, useGrouping) + suffix;
+            requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    });
+})();

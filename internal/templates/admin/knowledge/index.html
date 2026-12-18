@@ -27,8 +27,6 @@
     {{if sel}}
     {{include "components/nav.html" map("active", "docs", "project", sel)}}
     <x-list-card :title='t("kbDocuments", "文档库")'>
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kbDocuments", "文档库")}}">
             <table class="data-table">
                 <thead><tr>

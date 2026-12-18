@@ -41,15 +41,14 @@
     </x-list-filter>
     {{end}}
 
-    {* actions 插槽：标题行右侧的「页面列表」入口。 *}
-    {{slotRaw("actions", sprintf(`<a class="btn btn-sm btn-ghost" href="%s">%s</a>`, route("admin.page.index"), html(t("pgListListHead", "页面列表"))))}}
     <x-list-card :title='sprintf("%s（%s）", t("pgImpactHeading", "全站待重建"), .Total)'>
+    <x-slot:actions>
+        <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index") }}">{{ t("pgListListHead", "页面列表") }}</a>
         {{if canPublish && .Available && .Total > 0}}
         <button type="submit" form="stale-rebuild-all" class="btn btn-sm btn-primary" data-requires-js hidden
                 hx-confirm="{{t("pgStaleAllAsk", "立即重建当前筛选范围内全部待重建页面？")}}">{{t("pgStaleAllBtn", "全部重建")}}</button>
         {{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
         <form data-write method="post" hx-post="/admin/pages/stale/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <div data-write-result hidden></div>

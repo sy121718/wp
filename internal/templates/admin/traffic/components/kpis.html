@@ -47,22 +47,33 @@
 
     <h2>{{t("trfSecSite", "本站检测访问")}}</h2>
     <div class="stat-grid">
-        <div class="card card-body">
-            <p class="form-hint">{{t("trfSitePV", "总浏览数")}}</p>
-            <p><strong>{{m.SiteViews}}</strong>{{if m.SiteViewsDelta.Valid}} <span class="form-hint">({{percentChange(m.SiteViewsDelta.Value, 1)}})</span>{{end}}</p>
+        <div class="card stat-card">
+            <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("eye") }}</span>{{t("trfSitePV", "总浏览数")}}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{m.SiteViews}}{{if m.SiteViewsDelta.Valid}}<span class="{{ classList("stat-delta", "is-up", m.SiteViewsDelta.Value >= 0, "is-down", m.SiteViewsDelta.Value < 0) }}">{{percentChange(m.SiteViewsDelta.Value, 1)}}</span>{{end}}</div>
+                {{if isset(.Spark)}}{{ statSpark(.Spark.SiteViews, "", "c1") }}{{end}}
+            </div>
         </div>
-        <div class="card card-body">
-            <p class="form-hint">{{t("trfSiteUV", "独立访客")}}</p>
-            <p><strong>{{m.SiteVisitors}}</strong>{{if m.SiteVisitorsDelta.Valid}} <span class="form-hint">({{percentChange(m.SiteVisitorsDelta.Value, 1)}})</span>{{end}}</p>
+        <div class="card stat-card">
+            <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("users") }}</span>{{t("trfSiteUV", "独立访客")}}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{m.SiteVisitors}}{{if m.SiteVisitorsDelta.Valid}}<span class="{{ classList("stat-delta", "is-up", m.SiteVisitorsDelta.Value >= 0, "is-down", m.SiteVisitorsDelta.Value < 0) }}">{{percentChange(m.SiteVisitorsDelta.Value, 1)}}</span>{{end}}</div>
+                {{if isset(.Spark)}}{{ statSpark(.Spark.SiteVisitors, "", "c3") }}{{end}}
+            </div>
         </div>
-        <div class="card card-body">
-            <p class="form-hint">{{t("trfSitePaths", "受访路径数")}}</p>
-            <p><strong>{{m.SitePathTotal}}</strong></p>
+        <div class="card stat-card">
+            <div class="stat-label"><span class="stat-icon" data-tone="c5" aria-hidden="true">{{ icon("layers") }}</span>{{t("trfSitePaths", "受访路径数")}}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{m.SitePathTotal}}</div>
+            </div>
         </div>
         {{if m.HasRecent}}
-        <div class="card card-body">
-            <p class="form-hint">{{t("trfSiteRecent", "最新实时增量")}} ({{m.RecentStart}} — {{m.RecentEnd}})</p>
-            <p><strong>{{m.RecentViews}}</strong> PV / <strong>{{m.RecentUV}}</strong> UV</p>
+        <div class="card stat-card">
+            <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("activity") }}</span>{{t("trfSiteRecent", "最新实时增量")}}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{m.RecentViews}} <span class="stat-note">PV / {{m.RecentUV}} UV</span></div>
+            </div>
+            <div class="stat-note">{{m.RecentStart}} — {{m.RecentEnd}}</div>
         </div>
         {{end}}
     </div>
@@ -72,44 +83,66 @@
     {{if m.HasGSC || m.HasGA4}}
     <div class="stat-grid">
         {{if m.HasGSC}}
-        <div class="card card-body">
-            <p class="form-hint">GSC {{t("trfClicks", "点击")}}</p>
-            <p><strong>{{fixed(m.GSCClicks, 0)}}</strong>{{if m.GSCClicksDelta.Valid}} <span class="form-hint">({{percentChange(m.GSCClicksDelta.Value, 1)}})</span>{{end}}</p>
+        <div class="card stat-card">
+            <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("mouse-pointer-click") }}</span>GSC {{t("trfClicks", "点击")}}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{fixed(m.GSCClicks, 0)}}{{if m.GSCClicksDelta.Valid}}<span class="{{ classList("stat-delta", "is-up", m.GSCClicksDelta.Value >= 0, "is-down", m.GSCClicksDelta.Value < 0) }}">{{percentChange(m.GSCClicksDelta.Value, 1)}}</span>{{end}}</div>
+                {{if isset(.Spark)}}{{ statSpark(.Spark.GSCClicks, "", "c1") }}{{end}}
+            </div>
         </div>
-        <div class="card card-body">
-            <p class="form-hint">GSC {{t("trfImpr", "曝光")}}</p>
-            <p><strong>{{fixed(m.GSCImpressions, 0)}}</strong>{{if m.GSCImprDelta.Valid}} <span class="form-hint">({{percentChange(m.GSCImprDelta.Value, 1)}})</span>{{end}}</p>
+        <div class="card stat-card">
+            <div class="stat-label"><span class="stat-icon" data-tone="c5" aria-hidden="true">{{ icon("search") }}</span>GSC {{t("trfImpr", "曝光")}}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{fixed(m.GSCImpressions, 0)}}{{if m.GSCImprDelta.Valid}}<span class="{{ classList("stat-delta", "is-up", m.GSCImprDelta.Value >= 0, "is-down", m.GSCImprDelta.Value < 0) }}">{{percentChange(m.GSCImprDelta.Value, 1)}}</span>{{end}}</div>
+                {{if isset(.Spark)}}{{ statSpark(.Spark.GSCImpressions, "", "c5") }}{{end}}
+            </div>
         </div>
-        <div class="card card-body">
-            <p class="form-hint">GSC {{t("trfCtr", "点击率")}}</p>
-            <p><strong>{{percent(m.GSCCTR * 100, 1)}}</strong>{{if m.GSCCTRDelta.Valid}} <span class="form-hint">({{percentChange(m.GSCCTRDelta.Value, 1)}})</span>{{end}}</p>
+        <div class="card stat-card">
+            <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("trending-up") }}</span>GSC {{t("trfCtr", "点击率")}}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{percent(m.GSCCTR * 100, 1)}}{{if m.GSCCTRDelta.Valid}}<span class="{{ classList("stat-delta", "is-up", m.GSCCTRDelta.Value >= 0, "is-down", m.GSCCTRDelta.Value < 0) }}">{{percentChange(m.GSCCTRDelta.Value, 1)}}</span>{{end}}</div>
+            </div>
         </div>
-        <div class="card card-body">
-            <p class="form-hint">GSC {{t("trfPos", "平均排名")}}</p>
-            <p><strong>{{fixed(m.GSCPosition, 1)}}</strong>{{if m.GSCPositionDelta.Valid}} <span class="form-hint">({{if m.GSCPositionDelta.Value > 0}}+{{end}}{{fixed(m.GSCPositionDelta.Value, 1)}})</span>{{end}}</p>
+        <div class="card stat-card">
+            <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("chart-column") }}</span>GSC {{t("trfPos", "平均排名")}}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{fixed(m.GSCPosition, 1)}}{{if m.GSCPositionDelta.Valid}}<span class="{{ classList("stat-delta", "is-up", m.GSCPositionDelta.Value >= 0, "is-down", m.GSCPositionDelta.Value < 0) }}">{{if m.GSCPositionDelta.Value > 0}}+{{end}}{{fixed(m.GSCPositionDelta.Value, 1)}}</span>{{end}}</div>
+            </div>
         </div>
         {{end}}
 
         {{if m.HasGA4}}
-        <div class="card card-body">
-            <p class="form-hint">GA4 {{t("trfSessions", "会话")}}</p>
-            <p><strong>{{fixed(m.GA4Sessions, 0)}}</strong>{{if m.GA4SessionsDelta.Valid}} <span class="form-hint">({{percentChange(m.GA4SessionsDelta.Value, 1)}})</span>{{end}}</p>
+        <div class="card stat-card">
+            <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("globe") }}</span>GA4 {{t("trfSessions", "会话")}}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{fixed(m.GA4Sessions, 0)}}{{if m.GA4SessionsDelta.Valid}}<span class="{{ classList("stat-delta", "is-up", m.GA4SessionsDelta.Value >= 0, "is-down", m.GA4SessionsDelta.Value < 0) }}">{{percentChange(m.GA4SessionsDelta.Value, 1)}}</span>{{end}}</div>
+                {{if isset(.Spark)}}{{ statSpark(.Spark.GA4Sessions, "", "c1") }}{{end}}
+            </div>
         </div>
-        <div class="card card-body">
-            <p class="form-hint">GA4 {{t("trfUsers", "日均用户")}}</p>
-            <p><strong>{{fixed(m.GA4Users, 0)}}</strong>{{if m.GA4UsersDelta.Valid}} <span class="form-hint">({{percentChange(m.GA4UsersDelta.Value, 1)}})</span>{{end}}</p>
+        <div class="card stat-card">
+            <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("users") }}</span>GA4 {{t("trfUsers", "日均用户")}}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{fixed(m.GA4Users, 0)}}{{if m.GA4UsersDelta.Valid}}<span class="{{ classList("stat-delta", "is-up", m.GA4UsersDelta.Value >= 0, "is-down", m.GA4UsersDelta.Value < 0) }}">{{percentChange(m.GA4UsersDelta.Value, 1)}}</span>{{end}}</div>
+                {{if isset(.Spark)}}{{ statSpark(.Spark.GA4Users, "", "c3") }}{{end}}
+            </div>
         </div>
-        <div class="card card-body">
-            <p class="form-hint">GA4 {{t("trfViews", "浏览量")}}</p>
-            <p><strong>{{fixed(m.GA4Views, 0)}}</strong></p>
+        <div class="card stat-card">
+            <div class="stat-label"><span class="stat-icon" data-tone="c5" aria-hidden="true">{{ icon("eye") }}</span>GA4 {{t("trfViews", "浏览量")}}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{fixed(m.GA4Views, 0)}}</div>
+            </div>
         </div>
-        <div class="card card-body">
-            <p class="form-hint">GA4 {{t("trfEngaged", "互动会话")}}</p>
-            <p><strong>{{fixed(m.GA4Engaged, 0)}}</strong></p>
+        <div class="card stat-card">
+            <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("activity") }}</span>GA4 {{t("trfEngaged", "互动会话")}}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{fixed(m.GA4Engaged, 0)}}</div>
+            </div>
         </div>
-        <div class="card card-body">
-            <p class="form-hint">GA4 {{t("trfKeyEvents", "关键事件")}}</p>
-            <p><strong>{{fixed(m.GA4KeyEvents, 0)}}</strong></p>
+        <div class="card stat-card">
+            <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("circle-check") }}</span>GA4 {{t("trfKeyEvents", "关键事件")}}</div>
+            <div class="stat-main">
+                <div class="stat-value">{{fixed(m.GA4KeyEvents, 0)}}</div>
+            </div>
         </div>
         {{end}}
     </div>

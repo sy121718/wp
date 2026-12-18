@@ -36,6 +36,7 @@
     </x-list-filter>
 
     <x-list-card>
+    <x-slot:actions>
         {* 标题行右侧的「新建菜单」：与空态里那颗是同一份抽屉按钮。
            动作区在 listCardOpen 之后仍未闭合，所以按钮就写在这里；不再为插槽拼 HTML 字符串。 *}
         {{if isset(.Buttons["menu.create"])}}
@@ -43,8 +44,7 @@
                 hx-get="{{ route("admin.system.menusNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                 hx-sync="this:drop">＋ {{t("menuCreate", "新建菜单")}}</button>
         {{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，也才能判断
            「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canDelete ±1）。

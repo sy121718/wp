@@ -37,6 +37,7 @@
     </x-list-filter>
 
     <x-list-card>
+            <x-slot:actions>
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-size="wide"
                         hx-get="/admin/inventory/transfers/new?project={{selectedProject}}"
@@ -52,8 +53,7 @@
                     </select>
                 </form>
                 {{end}}
-                {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+            </x-slot:actions>
         <form id="transfers-bulk-form" data-write method="post" action="/admin/inventory/transfers/bulk-approve"
               hx-post="/admin/inventory/transfers/bulk-approve"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"

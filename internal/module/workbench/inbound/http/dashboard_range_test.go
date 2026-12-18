@@ -255,7 +255,7 @@ func TestBuildTrendWeeklyMergesViews(t *testing.T) {
 	}
 	views := map[string]int64{"2026-09-29": 10, "2026-10-01": 5}
 
-	got := buildTrend(byDay, views, trendGranularityWeek, "¥")
+	got := buildTrend(byDay, views, nil, nil, 0, trendGranularityWeek, "¥")
 	if len(got) != 1 {
 		t.Fatalf("同一 ISO 周的三天应合并成 1 根柱子，实得 %d：%+v", len(got), got)
 	}
@@ -271,7 +271,7 @@ func TestBuildTrendWeeklyMergesViews(t *testing.T) {
 		t.Errorf("浏览量应合并为 15（10 + 5，含只有浏览没有订单的那天），实得 %d", p.Views)
 	}
 
-	daily := buildTrend(byDay, views, trendGranularityDay, "¥")
+	daily := buildTrend(byDay, views, nil, nil, 0, trendGranularityDay, "¥")
 	if len(daily) != 3 {
 		t.Errorf("按天应得到 3 根柱子（订单两天 + 只有浏览的一天），实得 %d", len(daily))
 	}

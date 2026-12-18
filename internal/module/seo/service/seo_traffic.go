@@ -263,8 +263,10 @@ func (s *Service) TrafficKPI(ctx context.Context, projectID string, days int) (*
 		GA4Bound:   ga4Bound,
 	}
 
+	var daily map[string]map[string]map[string]float64
 	if googleBound {
-		daily, derr := s.dailySeriesRange(ctx, resolved, prevStart, end)
+		var derr error
+		daily, derr = s.dailySeriesRange(ctx, resolved, prevStart, end)
 		if derr != nil {
 			return nil, derr
 		}
@@ -300,9 +302,11 @@ func (s *Service) TrafficKPI(ctx context.Context, projectID string, days int) (*
 		kpi.GA4KeyEvents = currGA4.keyEvents
 	}
 
+	var currSite *analyticscontract.SummaryResp
 	if s.analytics != nil {
 		kpi.HasSite = true
-		currSite, serr := s.analytics.Summary(ctx, &analyticscontract.SummaryReq{
+		var serr error
+		currSite, serr = s.analytics.Summary(ctx, &analyticscontract.SummaryReq{
 			ProjectID: resolved,
 			From:      kpi.RangeStart,
 			To:        kpi.RangeEnd,
@@ -361,13 +365,45 @@ func (s *Service) TrafficKPI(ctx context.Context, projectID string, days int) (*
 
 	compare := buildTrafficCompare(kpi)
 	health := computeTrafficHealth(kpi, syncFacts)
+	spark := buildTrafficKPISparks(start, end, kpi.HasGSC, kpi.HasGA4, daily, currSite)
 	return &seodto.TrafficKPIResp{
 		Metrics:         kpi,
+		Spark:           spark,
 		Health:          health,
 		Compare:         compare,
 		GoogleConnected: googleConnected,
 		Sync:            syncFacts,
 	}, nil
+}
+
+func buildTrafficKPISparks(start, end time.Time, hasGSC, hasGA4 bool, daily map[string]map[string]map[string]float64, currSite *analyticscontract.SummaryResp) seodto.TrafficKPISparks {
+	var spark seodto.TrafficKPISparks
+	var siteByDay map[string]analyticscontract.DailyCount
+	if currSite != nil && len(currSite.Daily) > 0 {
+		siteByDay = make(map[string]analyticscontract.DailyCount, len(currSite.Daily))
+		for _, d := range currSite.Daily {
+			siteByDay[d.Day] = d
+		}
+	}
+	for cursor := start; !cursor.After(end); cursor = cursor.AddDate(0, 0, 1) {
+		day := cursor.Format("2006-01-02")
+		if siteByDay != nil {
+			d := siteByDay[day]
+			spark.SiteViews = append(spark.SiteViews, d.Views)
+			spark.SiteVisitors = append(spark.SiteVisitors, d.Visitors)
+		}
+		if hasGSC && daily != nil {
+			m := daily[seoenums.ProviderGSC][day]
+			spark.GSCClicks = append(spark.GSCClicks, m["clicks"])
+			spark.GSCImpressions = append(spark.GSCImpressions, m["impressions"])
+		}
+		if hasGA4 && daily != nil {
+			m := daily[seoenums.ProviderGA4][day]
+			spark.GA4Sessions = append(spark.GA4Sessions, m["sessions"])
+			spark.GA4Users = append(spark.GA4Users, m["totalUsers"])
+		}
+	}
+	return spark
 }
 
 // TrafficTrend 返回同轴按天的「本站访问 vs GSC vs GA4」序列；

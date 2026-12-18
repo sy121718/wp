@@ -40,6 +40,7 @@
     </x-list-filter>
 
     <x-list-card>
+    <x-slot:actions>
         {{if canUpdate}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.navigation.navigationsNew", "project", selectedProject, "kind", kind) }}">＋ {{t("navAddHeading", "添加菜单项")}}</a>
         {{end}}
@@ -60,8 +61,7 @@
                 <option value="footer_mobile" {{if kind == "footer_mobile"}}selected{{end}}>{{t("navMobFooter", "页脚导航（移动端）")}}</option>
             </select>
         </form>
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
         <noscript><p class="form-hint">{{t("navWriteNoJs", "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。")}}</p></noscript>
         <form data-write hx-post="/api/navigation/delete-bulk" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>

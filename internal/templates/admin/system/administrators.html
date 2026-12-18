@@ -24,13 +24,13 @@
     </x-list-filter>
 
     <x-list-card>
+    <x-slot:actions>
         {{if canCreate}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{ t("admActionCreate", "新建管理员") }}"
                 hx-get="{{ route("admin.system.administratorsNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                 hx-sync="this:drop">＋ {{ t("admActionCreate", "新建管理员") }}</button>
         {{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
 
         <form data-write method="post" hx-post="/admin/administrators/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
         <input type="hidden" name="csrf_token" value="{{csrf}}">

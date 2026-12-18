@@ -212,7 +212,7 @@ func TestGroupDProductEditPageRenders(t *testing.T) {
 		`name="attributeIds"`, `name="categoryIds"`, `name="primaryCategoryId"`,
 		`name="brandId"`, `name="tagIds"`,
 
-		"/admin/products/translations?project=pr1&amp;product=p1",
+		"/admin/translations/edit?entityId=p1&amp;projectId=pr1&amp;type=product",
 
 		"/admin/products/detail?product=p1&amp;project=pr1",
 

@@ -356,13 +356,19 @@ func (h *Handle) settingView(ctx context.Context, projectID string) l10ndto.Sett
 
 func (h *Handle) editorData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.EditorPageView, error) {
 	ctx := c.Request().Context()
-	out := l10ndto.EditorPageView{ProjectID: req.ProjectID, EntityType: req.EntityType, Lang: req.Lang}
+	out := l10ndto.EditorPageView{
+		ProjectID: req.ProjectID, EntityType: req.EntityType,
+		DefaultLang: i18n.GetDefaultLang(), Lang: req.Lang,
+	}
 	langs, err := h.langOptions(ctx, req.ProjectID)
 	if err != nil {
 		return out, err
 	}
 	out.Langs = langs
-	if out.Lang == "" && len(langs) > 0 {
+	if out.Lang == "" && len(langs) > 1 {
+		out.Lang = langs[1]
+	}
+	if out.Lang == "" && len(langs) == 1 {
 		out.Lang = langs[0]
 	}
 	if req.EntityType == "" {
@@ -407,12 +413,16 @@ func entityTypeLabelOf(entityType string) (key, fallback string) {
 		return "l10nEntArtCat", "文章分类"
 	case "product":
 		return "l10nEntProduct", "商品"
+	case "category":
+		return "l10nTypeCat", "商品分类"
 	case "page":
 		return "l10nEntPage", "页面"
 	case "block":
 		return "l10nEntBlock", "区块"
 	case "collection":
 		return "l10nEntCollect", "集合"
+	case "navigation":
+		return "l10nTypeNav", "导航"
 	default:
 		return "", entityType
 	}

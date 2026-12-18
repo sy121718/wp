@@ -70,6 +70,9 @@ func render(t *testing.T, set *jet.Set, name string, data any, scopes ...RenderS
 		}
 	}
 	vars := scope.VarMap()
+	if fn := dataField(data, "canAccess"); fn != nil {
+		vars.Set("canAccess", fn)
+	}
 	var buf bytes.Buffer
 	err = tmpl.Execute(&buf, vars, data)
 	return buf.String(), err
@@ -178,7 +181,7 @@ func TestAdminShellTemplatesRender(t *testing.T) {
 		t.Fatalf("登录页渲染失败: %v", err)
 	}
 
-	for _, want := range []string{"用户名", "密码", "登 录", "href=\"/admin/login?lang=zh-CN\""} {
+	for _, want := range []string{"用户名", "密码", "登 录", `action="/admin/login"`, `<option value="zh-CN">`} {
 		if !strings.Contains(loginOut, want) {
 			t.Fatalf("登录页兜底渲染缺少 %q", want)
 		}

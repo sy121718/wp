@@ -50,6 +50,7 @@
             <div class="stack" data-seo-audit-result role="region" aria-live="polite">
                 {{placeholderTitle := t("seoAuditPh", "运行体检后，此处显示当前产物中的 SEO 问题。")}}
                 {{placeholderDesc := t("seoAuditIntro", "体检读取已激活的 HTML 产物，检查标题、描述、canonical、图片替代文本、内部链接与 hreflang。")}}
+                <div class="action-row"><x-scan-ring progress="0" state="scanning" :label='t("seoAuditTitle", "产物 SEO 体检")' /></div>
                 {{include "../partials/empty_state.html" map("title", placeholderTitle)}}
             </div>
         </form>
@@ -60,8 +61,6 @@
 
     {* ===== 热门路径：有数据才成表，没数据就是一个空状态 ===== *}
     <x-list-card :title='t("seoPathsTitle", "热门路径")'>
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
         {* 热门路径读不出来时整个页面走 JSON 早退（真实状态码），页面不会出现在半残状态，
            所以这里没有「读取失败」提示条，也没有 AnalyticsError 这个失败态字段。 *}
         {{if .HasPaths}}

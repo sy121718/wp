@@ -56,6 +56,7 @@
 
     {* ===== 列表 ===== *}
     <x-list-card>
+    <x-slot:actions>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.membership.index", "project", selectedProject) }}">{{ t("mbrLinkTiers", "等级与权益") }}</a>
         {{if isset(.Buttons["membership.assign_set"])}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-assign-set" data-drawer-title="{{ t("mbrAsnSetTitle", "手工指定等级") }}">＋ {{ t("mbrAsnSetTitle", "手工指定等级") }}</button>
@@ -70,8 +71,7 @@
             </select>
         </form>
         {{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide">
             <thead><tr>

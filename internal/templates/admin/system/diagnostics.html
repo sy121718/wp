@@ -15,7 +15,7 @@
     <div class="stat-grid">
         {{range _, s := .Sections}}
         <section class="card card-body">
-            <h2>{{ s.Title }}</h2>
+            <h2 class="diag-card-title"><span class="diag-dot {{if s.Status == "ok"}}is-ok{{else}}is-off{{end}}" aria-hidden="true"></span><span>{{ s.Title }}</span></h2>
             <p>{{if s.Status == "ok"}}{{ badge("success", t("diagOk", "正常")) }}{{else}}{{ badge("mute", t("diagOff", "未启用")) }}{{end}}</p>
             {{if len(s.Metrics) > 0}}
             <dl class="kv">

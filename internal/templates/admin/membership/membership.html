@@ -24,6 +24,7 @@
 
     {* ===== 列表 ===== *}
     <x-list-card>
+    <x-slot:actions>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.membership.assignments", "project", selectedProject) }}">{{ t("mbrAssignLink", "会员归属") }}</a>
         {{if isset(.Buttons["membership.tier_create"])}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open
@@ -41,8 +42,7 @@
             </select>
         </form>
         {{end}}
-        {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    </x-slot:actions>
         <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table data-table-wide">
             <thead><tr>

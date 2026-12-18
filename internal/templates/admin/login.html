@@ -18,23 +18,20 @@
     <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/ui.min.css?v=%s", (.["jsVer"]))) }}">
 </head>
 <body class="login-page">
+    <button type="button" class="login-theme-btn" data-login-theme-toggle
+            aria-pressed="false"
+            aria-label="{{ t("navActFlipTheme", "切换主题") }}"
+            title="{{ t("navActFlipTheme", "切换主题") }}">◐</button>
     <div class="login-card">
+        <div class="login-emblem" aria-hidden="true">
+            <svg viewBox="0 0 44 44" width="44" height="44" fill="none">
+                <circle class="login-emblem-ring" cx="22" cy="22" r="18" stroke="currentColor" stroke-width="1.5" stroke-dasharray="28 10"/>
+                <circle class="login-emblem-core" cx="22" cy="22" r="10.5" stroke="currentColor" stroke-width="1.5" stroke-dasharray="14 8"/>
+                <circle cx="22" cy="22" r="3" fill="currentColor"/>
+            </svg>
+        </div>
         <div class="login-brand">go<span>_wp</span></div>
         <div class="login-sub">{{ t("navBrand", "管理后台") }}</div>
-        {* ===== 语言切换（登录前）：/admin/lang 走会话鉴权（未登录 401），
-               故登录页用 ?lang= 查询参数切换（requestLanguage 第 2 优先级），链接即刷新。
-               登录后由后台外壳的语言下拉写 Cookie 持久化。 *}
-        {{if .["langs"]}}
-        <div class="login-lang" role="group" aria-label="{{ t("navLangLabel", "语言") }}">
-            {{range _, l := .["langs"]}}
-            {{if l.Active}}
-            <span class="lang-link is-active" aria-current="true">{{l.Label}}</span>
-            {{else}}
-            <a class="lang-link" href="{{ safeURL(sprintf("/admin/login?lang=%s", (l.Code))) }}">{{l.Label}}</a>
-            {{end}}
-            {{end}}
-        </div>
-        {{end}}
         <form id="login-form"
               data-msg-failed="{{ t("loginFailed", "登录失败") }}"
               data-msg-network="{{ t("loginNetworkErr", "网络异常，请重试") }}">
@@ -44,7 +41,20 @@
             </div>
             <div class="login-field">
                 <label for="password">{{ t("loginPassword", "密码") }}</label>
-                <input class="form-input login-input" id="password" name="password" type="password" autocomplete="current-password" required>
+                <div class="login-pwd-wrap">
+                    <input class="form-input login-input" id="password" name="password" type="password" autocomplete="current-password" required>
+                    <button type="button" class="login-pwd-toggle" data-login-pwd-toggle
+                            aria-pressed="false"
+                            aria-label="{{ t("loginShowPwd", "显示密码") }}"
+                            title="{{ t("loginShowPwd", "显示密码") }}"
+                            data-label-show="{{ t("loginShowPwd", "显示密码") }}"
+                            data-label-hide="{{ t("loginHidePwd", "隐藏密码") }}">
+                        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.5 10s3-5.2 7.5-5.2S17.5 10 17.5 10s-3 5.2-7.5 5.2S2.5 10 2.5 10z"/>
+                            <circle cx="10" cy="10" r="2.2"/>
+                        </svg>
+                    </button>
+                </div>
             </div>
             <div class="login-field">
                 <label for="captcha">{{ t("loginCaptcha", "验证码") }}</label>
@@ -53,7 +63,7 @@
                     {* 服务端渲染了验证码图则直接展示；点击图片或图缺失时经 /api/captcha 刷新 *}
                     {* JS 文案经 data-msg-* 下发（属性转义安全，避免在 script 内拼接被 HTML 转义的字符串）；
                        占位符 %s 由 JS 用 replace 填充。 *}
-                    <img id="captcha-img" class="captcha-img" src="{{ safeURL((.["captcha_image"])) }}"
+                    <img id="captcha-img" class="captcha-img" src="{{ safeImgSrc((.["captcha_image"])) }}"
                          alt="{{ t("loginCaptcha", "验证码") }}"
                          title="{{ t("loginCaptRetry", "点击刷新") }}"
                          data-msg-busy="{{ t("loginCaptBusy", "验证码刷新过于频繁，请稍后再试") }}"
@@ -65,7 +75,9 @@
                否则首屏图片对应的 id 丢失，用户不点一次图片刷新就必然带着空 captcha_id 提交。
                链式索引写法对 map 缺 key 安全（JS 侧仍会在刷新时覆盖）。 *}
             <input type="hidden" name="captcha_id" id="captcha-id" value="{{ .["captcha_id"] }}">
-            <button class="login-btn" type="submit">{{ t("loginSubmit", "登 录") }}</button>
+            <button class="login-btn" id="login-submit" type="submit"
+                    data-label-idle="{{ t("loginSubmit", "登 录") }}"
+                    data-label-busy="{{ t("loginSubmitting", "登录中…") }}">{{ t("loginSubmit", "登 录") }}</button>
             <div class="login-msg" id="login-msg" role="alert" aria-live="polite" tabindex="-1"></div>
         </form>
 
@@ -79,6 +91,26 @@
           <span class="text-xs">{{ t("loginDevHint", "免密码，仅本机可访问；release 模式不提供") }}</span>
         </p>
         {{end}}
+        {* ===== 页脚行：左下 30 天记住我，右下登录前语言切换 ===== *}
+        <div class="login-foot">
+            <label class="login-remember" for="remember-me">
+                <input type="checkbox" id="remember-me" name="remember_me" class="login-remember-input">
+                <span class="login-remember-box" aria-hidden="true"></span>
+                <span class="login-remember-text">{{ t("loginRemember", "记住我（30 天）") }}</span>
+            </label>
+            {{if .["langs"]}}
+            <form class="login-lang" method="get" action="/admin/login">
+                <label class="sr-only" for="login-lang-select">{{ t("navLangLabel", "语言") }}</label>
+                <select class="form-select form-select--sm" id="login-lang-select" name="lang"
+                        title="{{ t("navLangLabel", "语言") }}">
+                    {{range _, l := .["langs"]}}
+                    <option value="{{l.Code}}"{{if l.Active}} selected{{end}}>{{l.Label}}</option>
+                    {{end}}
+                </select>
+                <noscript><button class="lang-submit" type="submit">{{ t("navLangLabel", "语言") }}</button></noscript>
+            </form>
+            {{end}}
+        </div>
     </div>
 
     <script src="{{ safeURL(sprintf("/static/js/ui/login.js?v=%s", (.["jsVer"]))) }}" defer></script>

@@ -2,7 +2,12 @@ package adminhttp
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"testing"
+
+	"go_wp/internal/templates"
+	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 func TestAdminDevLoginRequiresEnvGate(t *testing.T) {
@@ -26,5 +31,45 @@ func TestHasProxyForwardingHeaders(t *testing.T) {
 	}
 	if hasProxyForwardingHeaders(http.Header{}) {
 		t.Fatal("干净请求不应被误判为代理转发")
+	}
+}
+
+func TestAdminLoginPageLangQueryUpdatesCookieAndRedirects(t *testing.T) {
+	router := web.New(nil)
+	router.GET("/admin/login", AdminLoginPage)
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/admin/login?lang=en-US", nil)
+	req.AddCookie(&http.Cookie{Name: "lang", Value: "zh-CN"})
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusFound {
+		t.Fatalf("带合法 ?lang= 应 302 写入 cookie 并回到登录页，实际状态码 %d", rec.Code)
+	}
+	if loc := rec.Header().Get("Location"); loc != "/admin/login" {
+		t.Fatalf("重定向目标应为 /admin/login，实际 %q", loc)
+	}
+	var gotCookie string
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == "lang" {
+			gotCookie = c.Value
+		}
+	}
+	if gotCookie != "en-US" {
+		t.Fatalf("应写入 lang=en-US cookie，实际 %q", gotCookie)
+	}
+}
+
+func TestAdminLoginPageInvalidLangQueryDoesNotRedirectLoop(t *testing.T) {
+	router := web.New(nil)
+	router.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	router.GET("/admin/login", AdminLoginPage)
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/admin/login?lang=xx-NOPE", nil)
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("非法 ?lang= 不应重定向，期望 200，实际状态码 = %d", rec.Code)
 	}
 }

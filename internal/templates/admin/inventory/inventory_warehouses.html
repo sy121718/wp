@@ -18,6 +18,7 @@
     {{else}}
 
     <x-list-card>
+            <x-slot:actions>
                 {{if isset(.Buttons["inventory.warehouse_create"])}}
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-size="wide"
@@ -35,8 +36,7 @@
                     </select>
                 </form>
                 {{end}}
-                {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+            </x-slot:actions>
         <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouses/bulk-delete?%s", (.ListQuery))) }}" hx-post="/admin/inventory/warehouses/bulk-delete?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             <div data-write-result role="status"></div>
             <input type="hidden" name="csrf_token" value="{{csrf}}">
