@@ -1,0 +1,20 @@
+<div class="{{ .Classes }} sky-voicepulse" data-voicepulse data-active="{{ if .V.AutoActive }}1{{ else }}0{{ end }}" data-active-text="{{ .V.ActiveText }}" data-paused-text="{{ .V.PausedText }}">
+  {{ if .V.Title }}<div class="sky-vp-title">{{ .V.Title }}</div>{{ end }}
+  <div class="sky-vp-orb-wrap">
+    <span class="sky-vp-ring sky-vp-ring-1" aria-hidden="true"></span>
+    <span class="sky-vp-ring sky-vp-ring-2" aria-hidden="true"></span>
+    <span class="sky-vp-ring sky-vp-ring-3" aria-hidden="true"></span>
+    <button type="button" class="sky-vp-orb" data-vp-toggle aria-pressed="{{ if .V.AutoActive }}true{{ else }}false{{ end }}" aria-label="{{ if .V.AutoActive }}{{ .V.ActiveText }}{{ else }}{{ .V.PausedText }}{{ end }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="2" width="6" height="11" rx="3"/>
+        <path d="M5 10a7 7 0 0 0 14 0"/>
+        <line x1="12" y1="17" x2="12" y2="22"/>
+        <line x1="8" y1="22" x2="16" y2="22"/>
+      </svg>
+    </button>
+  </div>
+  <div class="sky-vp-eq" aria-hidden="true">
+    {{ range .V.Bars }}<span class="sky-vp-bar"></span>{{ end }}
+  </div>
+  <div class="sky-vp-status" data-vp-status>{{ if .V.AutoActive }}{{ .V.ActiveText }}{{ else }}{{ .V.PausedText }}{{ end }}</div>
+</div>

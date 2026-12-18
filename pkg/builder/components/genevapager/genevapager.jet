@@ -1,0 +1,33 @@
+<div class="{{ .Classes }} sky-genevapager" data-genevapager data-autoplay="{{ .V.AutoplayMs }}" tabindex="0">
+  <div class="sky-gp-viewport">
+    {{ range .V.Items }}
+    <article class="sky-gp-card{{ if .Index == 0 }} is-active{{ end }}" data-gp-card="{{ .Index }}">
+      <div class="sky-gp-top">
+        {{ if .Subtitle }}<span class="sky-gp-sub">{{ .Subtitle }}</span>{{ end }}
+        {{ if .Metric }}<span class="sky-gp-metric">{{ .Metric }}</span>{{ end }}
+      </div>
+      <h3 class="sky-gp-title">{{ .Title }}</h3>
+      {{ if .Desc }}<p class="sky-gp-desc">{{ .Desc }}</p>{{ end }}
+    </article>
+    {{ end }}
+  </div>
+  <div class="sky-gp-mech">
+    <div class="sky-gp-gear" aria-hidden="true">
+      <svg class="sky-gp-wheel" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" stroke-width="2.2" opacity="0.22"/>
+        <path d="M27 7h10v16l16 0v10H37v16H27V33H11V23h16z" fill="currentColor" opacity="0.16" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="32" cy="32" r="5" fill="currentColor"/>
+      </svg>
+      <span class="sky-gp-readout"><strong data-gp-cur>01</strong> / {{ .V.TotalText }}</span>
+    </div>
+    <div class="sky-gp-dots" role="tablist" aria-label="{{ t("gpDots", "选择页卡") }}">
+      {{ range .V.Items }}
+      <button type="button" class="sky-gp-dot{{ if .Index == 0 }} is-active{{ end }}" data-gp-dot="{{ .Index }}" aria-pressed="{{ if .Index == 0 }}true{{ else }}false{{ end }}"></button>
+      {{ end }}
+    </div>
+    <div class="sky-gp-nav">
+      <button type="button" class="sky-gp-btn" data-gp-prev aria-label="{{ t("gpPrev", "上一页") }}">‹</button>
+      <button type="button" class="sky-gp-btn" data-gp-next aria-label="{{ t("gpNext", "下一页") }}">›</button>
+    </div>
+  </div>
+</div>

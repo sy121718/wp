@@ -1,0 +1,49 @@
+<div class="{{ .Classes }} sky-balancepoll" data-balancepoll data-left-votes="{{ .V.LeftVotes }}" data-right-votes="{{ .V.RightVotes }}">
+  {{ if .V.Question }}<div class="sky-bp-question">{{ .V.Question }}</div>{{ end }}
+  <div class="sky-bp-stage" aria-hidden="true">
+    <div class="sky-bp-base"></div>
+    <div class="sky-bp-pillar"></div>
+    <div class="sky-bp-pivot"></div>
+    <div class="sky-bp-beam">
+      <div class="sky-bp-hang sky-bp-hang-left">
+        <div class="sky-bp-rod"></div>
+        <div class="sky-bp-weights" data-side-weights="left">
+          {{ range .V.LeftWeights }}<span class="sky-bp-weight sky-bp-weight-left"></span>{{ end }}
+        </div>
+        <div class="sky-bp-pan sky-bp-pan-left"></div>
+      </div>
+      <div class="sky-bp-hang sky-bp-hang-right">
+        <div class="sky-bp-rod"></div>
+        <div class="sky-bp-weights" data-side-weights="right">
+          {{ range .V.RightWeights }}<span class="sky-bp-weight sky-bp-weight-right"></span>{{ end }}
+        </div>
+        <div class="sky-bp-pan sky-bp-pan-right"></div>
+      </div>
+    </div>
+  </div>
+  <div class="sky-bp-bar" aria-hidden="true">
+    <div class="sky-bp-bar-fill"></div>
+  </div>
+  <div class="sky-bp-actions" role="group" aria-label="{{ t("bpVoteOpt", "天平投票选项") }}">
+    <button type="button" class="sky-bp-btn sky-bp-btn-left" data-side="left" aria-pressed="false">
+      <span class="sky-bp-btn-head">
+        <span class="sky-bp-dot sky-bp-dot-left"></span>
+        <span class="sky-bp-name">{{ .V.LeftLabel }}</span>
+      </span>
+      <span class="sky-bp-meta">
+        <strong class="sky-bp-pct" data-pct="left">{{ .V.LeftPct }}%</strong>
+        <span class="sky-bp-votes" data-votes="left">{{ .V.LeftVotes }}</span>
+      </span>
+    </button>
+    <button type="button" class="sky-bp-btn sky-bp-btn-right" data-side="right" aria-pressed="false">
+      <span class="sky-bp-btn-head">
+        <span class="sky-bp-dot sky-bp-dot-right"></span>
+        <span class="sky-bp-name">{{ .V.RightLabel }}</span>
+      </span>
+      <span class="sky-bp-meta">
+        <strong class="sky-bp-pct" data-pct="right">{{ .V.RightPct }}%</strong>
+        <span class="sky-bp-votes" data-votes="right">{{ .V.RightVotes }}</span>
+      </span>
+    </button>
+  </div>
+</div>

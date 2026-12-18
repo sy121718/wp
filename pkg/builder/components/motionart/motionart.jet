@@ -1,0 +1,85 @@
+<div class="{{ .Classes }} sky-motionart" data-motionart data-variant="{{ .V.Variant }}"{{ if .V.ShowCard }} data-card="1"{{ end }}>
+  <div class="sky-ma-stage" role="img" aria-label="{{ if .V.Caption }}{{ .V.Caption }}{{ else }}{{ .V.Variant }} motion art{{ end }}">
+    {{ if .V.Variant == "infinity" }}
+    <svg class="sky-ma-infinity" viewBox="0 0 120 60" fill="none" aria-hidden="true">
+      <path class="sky-ma-inf-track" d="M30,30 C30,13 12,13 12,30 C12,47 30,47 45,30 C60,13 78,13 78,30 C78,47 60,47 45,30 Z" transform="translate(15 0)" />
+      <path class="sky-ma-inf-comet" d="M30,30 C30,13 12,13 12,30 C12,47 30,47 45,30 C60,13 78,13 78,30 C78,47 60,47 45,30 Z" transform="translate(15 0)" />
+    </svg>
+    {{ else if .V.Variant == "newton" }}
+    <div class="sky-ma-newton" aria-hidden="true">
+      <div class="sky-ma-newton-bar"></div>
+      <div class="sky-ma-newton-row">
+        {{ range _, idx := .V.NewtonIdx }}
+        <span class="sky-ma-pendulum sky-ma-pendulum-{{ idx }}">
+          <i class="sky-ma-wire"></i>
+          <b class="sky-ma-ball"></b>
+        </span>
+        {{ end }}
+      </div>
+    </div>
+    {{ else if .V.Variant == "orbit" }}
+    <div class="sky-ma-orbit" aria-hidden="true">
+      <span class="sky-ma-ring sky-ma-ring-1"></span>
+      <span class="sky-ma-ring sky-ma-ring-2"></span>
+      <span class="sky-ma-ring sky-ma-ring-3"></span>
+      <span class="sky-ma-core"></span>
+    </div>
+    {{ else if .V.Variant == "cube" }}
+    <div class="sky-ma-cube-scene" aria-hidden="true">
+      <div class="sky-ma-cube">
+        <span class="sky-ma-face sky-ma-face-f"></span>
+        <span class="sky-ma-face sky-ma-face-b"></span>
+        <span class="sky-ma-face sky-ma-face-r"></span>
+        <span class="sky-ma-face sky-ma-face-l"></span>
+        <span class="sky-ma-face sky-ma-face-t"></span>
+        <span class="sky-ma-face sky-ma-face-d"></span>
+      </div>
+    </div>
+    {{ else if .V.Variant == "hourglass" }}
+    <div class="sky-ma-hourglass" aria-hidden="true">
+      <span class="sky-ma-hg-cap sky-ma-hg-cap-top"></span>
+      <div class="sky-ma-hg-glass">
+        <span class="sky-ma-hg-sand-top"></span>
+        <span class="sky-ma-hg-stream"></span>
+        <span class="sky-ma-hg-sand-btm"></span>
+      </div>
+      <span class="sky-ma-hg-cap sky-ma-hg-cap-btm"></span>
+    </div>
+    {{ else if .V.Variant == "eclipse" }}
+    <div class="sky-ma-eclipse" aria-hidden="true">
+      <span class="sky-ma-corona"></span>
+      <span class="sky-ma-sun"></span>
+      <span class="sky-ma-moon"></span>
+    </div>
+    {{ else if .V.Variant == "blocks" }}
+    <div class="sky-ma-blocks" aria-hidden="true">
+      {{ range _, idx := .V.BlockIdx }}
+      <span class="sky-ma-blk sky-ma-blk-{{ idx }}"></span>
+      {{ end }}
+    </div>
+    {{ else if .V.Variant == "twinarcs" }}
+    <div class="sky-ma-twinarcs" aria-hidden="true">
+      <span class="sky-ma-arc sky-ma-arc-outer"></span>
+      <span class="sky-ma-arc sky-ma-arc-inner"></span>
+      <span class="sky-ma-arc-dot"></span>
+    </div>
+    {{ else if .V.Variant == "domino" }}
+    <div class="sky-ma-domino" aria-hidden="true">
+      {{ range _, idx := .V.DominoIdx }}
+      <span class="sky-ma-dom sky-ma-dom-{{ idx }}"></span>
+      {{ end }}
+    </div>
+    {{ else }}
+    <div class="sky-ma-coin-wrap" aria-hidden="true">
+      <div class="sky-ma-coin">
+        <span class="sky-ma-coin-face sky-ma-coin-front"></span>
+        <span class="sky-ma-coin-face sky-ma-coin-back"></span>
+      </div>
+      <span class="sky-ma-coin-shadow"></span>
+    </div>
+    {{ end }}
+  </div>
+  {{ if .V.Caption }}
+  <div class="sky-ma-caption">{{ .V.Caption }}</div>
+  {{ end }}
+</div>

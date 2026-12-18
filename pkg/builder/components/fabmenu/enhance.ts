@@ -6,6 +6,24 @@ function initFabMenus() {
     roots.forEach(function (el) {
         if (el.dataset.fabBound === '1') return;
         el.dataset.fabBound = '1';
+        if (el.dataset.scrollRing === '1') {
+            var ringRaf = 0;
+            function syncScrollRing(): void {
+                ringRaf = 0;
+                var doc = document.documentElement;
+                var maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+                var y = window.scrollY || doc.scrollTop || 0;
+                var ratio = Math.max(0, Math.min(1, y / maxScroll));
+                el.style.setProperty('--fab-scroll', ratio.toFixed(4));
+            }
+            syncScrollRing();
+            window.addEventListener('scroll', function () {
+                if (!ringRaf) ringRaf = window.requestAnimationFrame(syncScrollRing);
+            }, { passive: true });
+            window.addEventListener('resize', function () {
+                if (!ringRaf) ringRaf = window.requestAnimationFrame(syncScrollRing);
+            }, { passive: true });
+        }
         function closeQR() {
             el.querySelectorAll<HTMLElement>('[data-fab-qr-panel]').forEach(function (p) {
                 p.setAttribute('hidden', '');

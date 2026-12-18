@@ -41,6 +41,7 @@ const (
 const (
 	DotShapeRound = "dot"
 	DotShapeBar   = "bar"
+	DotShapeWorm  = "worm"
 )
 
 // 切换效果。slide 之外全部是「第几张」的状态切换，位移交给 CSS。
@@ -230,7 +231,7 @@ type Props struct {
 
 	ArrowNextIcon string `json:"arrowNextIcon,omitempty" ct:"icon,sec=arrow,label=下一张图标" l10n:"-"`
 
-	DotStyle string `json:"dotStyle,omitempty" ct:"select,dot=圆点,bar=短横线,default=dot,sec=dot,label=圆点样式" l10n:"-"`
+	DotStyle string `json:"dotStyle,omitempty" ct:"select,dot=圆点,bar=短横线,worm=蠕虫伸缩点,default=dot,sec=dot,label=圆点样式" l10n:"-"`
 
 	DotSize int `json:"dotSize,omitempty" ct:"slider,min=4,max=16,default=8,sec=dot,label=圆点尺寸(px)"`
 
@@ -409,9 +410,9 @@ func validateExtra(p *Props, nodeID string) error {
 		return fmt.Errorf("箭头圆角需在 0~50 之间: %d", p.ArrowRadius)
 	}
 	switch p.DotStyle {
-	case "", DotShapeRound, DotShapeBar:
+	case "", DotShapeRound, DotShapeBar, DotShapeWorm:
 	default:
-		return fmt.Errorf("圆点样式只支持 dot / bar: %q", p.DotStyle)
+		return fmt.Errorf("圆点样式只支持 dot / bar / worm: %q", p.DotStyle)
 	}
 	if p.DotSize != 0 && (p.DotSize < 4 || p.DotSize > 16) {
 		return fmt.Errorf("圆点尺寸需在 4~16 之间: %d", p.DotSize)

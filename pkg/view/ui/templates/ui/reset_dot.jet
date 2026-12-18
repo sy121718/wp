@@ -1,0 +1,2 @@
+{* 改动提示复位蓝点（ui/reset_dot.js 的 [data-wb-reset-dot]）。 *}
+{{block resetDot(label="恢复默认", dirty=true, className="", ariaLabel="")}}<button type="button" class="wb-reset-dot{{if className != ""}} {{className}}{{end}}" data-wb-reset-dot="1" data-dirty="{{if dirty}}1{{else}}0{{end}}"{{if !dirty}} hidden{{end}} aria-label="{{if ariaLabel != ""}}{{ariaLabel}}{{else}}{{label}}{{end}}" title="{{if ariaLabel != ""}}{{ariaLabel}}{{else}}{{label}}{{end}}">{{label}}</button>{{end}}

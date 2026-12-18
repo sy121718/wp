@@ -28,6 +28,8 @@
   font-variant-numeric: tabular-nums;
   color: var(--sky-c-text, #111827);
   white-space: nowrap;
+  transform-origin: right center;
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), color 180ms ease;
 }
 
 & .sky-barlist-pct {
@@ -50,6 +52,20 @@
   align-items: center;
   gap: var(--sky-space-5, 10px);
   min-width: 0;
+  transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@hover & .sky-barlist-list:hover .sky-barlist-row:not(:hover) {
+  opacity: 0.48;
+}
+@hover & .sky-barlist-row:hover .sky-barlist-fill {
+  background: color-mix(in srgb, {{accent}} 28%, transparent);
+  border-inline-start-width: 4px;
+}
+@hover & .sky-barlist-row:hover .sky-barlist-val {
+  transform: scale(1.06);
+}
+@active & .sky-barlist-row:active {
+  opacity: 0.88;
 }
 
 & .sky-barlist-bar {
@@ -74,6 +90,7 @@
   border-inline-start: 3px solid {{accent}};
   border-radius: var(--sky-radius-md, 6px);
   pointer-events: none;
+  transition: background-color 200ms ease, border-inline-start-width 180ms ease;
 }
 
 & .sky-barlist-name {
@@ -107,6 +124,13 @@
   display: block;
   height: 100%;
   min-width: 0;
+  transition: opacity 180ms ease, filter 180ms ease;
+}
+@hover & .sky-barlist-track:hover .sky-barlist-seg:not(:hover) {
+  opacity: 0.45;
+}
+@hover & .sky-barlist-seg:hover {
+  filter: brightness(1.08);
 }
 
 & .sky-barlist-legend {

@@ -1,0 +1,12 @@
+<div class="{{ .Classes }} sky-glassmetrics" data-glassmetrics>
+  {{ range .V.Items }}
+  <article class="sky-gm-card">
+    <div class="sky-gm-head">
+      {{ if .Title }}<h3 class="sky-gm-title">{{ .Title }}</h3>{{ end }}
+      {{ if .Delta }}<span class="sky-gm-delta {{ .ToneClass }}">{{ .Delta }}</span>{{ end }}
+    </div>
+    {{ if .Value }}<div class="sky-gm-value">{{ .Value }}</div>{{ end }}
+    {{ if .Caption }}<p class="sky-gm-caption">{{ .Caption }}</p>{{ end }}
+  </article>
+  {{ end }}
+</div>

@@ -66,6 +66,8 @@ type Props struct {
 
 	Duration float64 `json:"duration,omitempty" ct:"number,sec=content,label=动画时长(s)"`
 
+	Odometer bool `json:"odometer,omitempty" ct:"bool,sec=style,label=滚轮里程表动效"`
+
 	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=数字颜色" l10n:"-"`
 
 	LabelColor string `json:"labelColor,omitempty" ct:"color,maxlen=200,sec=style,label=标签颜色" l10n:"-"`
@@ -203,7 +205,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"align":       align,
 		"fontSize":    fontSize,
 		"color":       color,
-		"cssCounter":  core.BoolVar(p.Decimals == 0 && !p.ThousandsSep),
+		"cssCounter":  core.BoolVar(!p.Odometer && p.Decimals == 0 && !p.ThousandsSep),
 		"from":        formatInt(p.Start),
 		"to":          formatInt(p.End),
 		"duration":    strconv.FormatFloat(dur, 'f', -1, 64) + "s",

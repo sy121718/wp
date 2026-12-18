@@ -1,0 +1,8 @@
+{* 保险翻盖开关（ui/guarded_switch.js 的 [data-wb-guarded-switch]）。 *}
+{{block guardedSwitch(name="", id="", label="", checked=false, value="1", lidLabel="掀开保护盖", className="", disabled=false)}}<div class="wb-guarded-switch{{if className != ""}} {{className}}{{end}}" data-wb-guarded-switch="1" data-lid="closed">
+    <div class="wb-guarded-housing">
+        <button type="button" class="wb-guarded-lid" data-switch-lid aria-expanded="false" aria-label="{{lidLabel}}" title="{{lidLabel}}"{{if disabled}} disabled{{end}}></button>
+        <input type="checkbox" class="wb-guarded-input"{{if id != ""}} id="{{id}}"{{end}}{{if name != ""}} name="{{name}}"{{end}}{{if value != ""}} value="{{value}}"{{end}}{{if checked}} checked{{end}}{{if disabled}} disabled{{end}}>
+    </div>{{if label != ""}}
+    <span class="wb-guarded-label">{{label}}</span>{{end}}
+</div>{{end}}

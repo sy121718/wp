@@ -15,8 +15,28 @@ import (
 type View struct {
 	Empty          bool
 	ShowReadingBar bool
+	Collapsible    bool
+	ExpandLabel    string
+	CollapseLabel  string
 	BodyHTML       string
 	IsVisualBlock  bool
+}
+
+func fillCollapsible(v *View, p *Props) {
+	if p == nil || !p.Collapsible {
+		return
+	}
+	v.Collapsible = true
+	exp := strings.TrimSpace(p.ExpandLabel)
+	if exp == "" {
+		exp = "展开全文"
+	}
+	col := strings.TrimSpace(p.CollapseLabel)
+	if col == "" {
+		col = "收起正文"
+	}
+	v.ExpandLabel = exp
+	v.CollapseLabel = col
 }
 
 func BuildView(p *Props, content core.ContentResolver) (View, error) {
@@ -26,6 +46,7 @@ func BuildView(p *Props, content core.ContentResolver) (View, error) {
 	view := View{
 		ShowReadingBar: p.ShowReadingBar,
 	}
+	fillCollapsible(&view, p)
 	var raw string
 	if effectiveMode(p) == ModeCurrent {
 		if content == nil {
@@ -105,11 +126,13 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 			gv, _ := frame.V.(globalref.View)
 			if !gv.IsPlaceholder {
 				frame.Classes = strings.Join(core.AdvancedClasses[Props](node, &p, ctx, CompileCSS), " ")
-				frame.V = View{
+				v := View{
 					Empty:          false,
 					ShowReadingBar: p.ShowReadingBar,
 					IsVisualBlock:  true,
 				}
+				fillCollapsible(&v, &p)
+				frame.V = v
 				return frame, nil
 			}
 		}

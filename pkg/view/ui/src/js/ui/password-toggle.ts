@@ -24,7 +24,7 @@
             var host = box.parentElement;
             var btn = host ? host.querySelector<HTMLElement>('[data-password-show]') : null;
             if (!btn) { return; }
-            var trigger: HTMLElement = btn;
+            const trigger: HTMLElement = btn;
             var showLabel = trigger.getAttribute('data-show-label') || 'Show';
             var hideLabel = trigger.getAttribute('data-hide-label') || 'Hide';
             // 无障碍：按钮要说明它作用在哪个输入框上，而不是光写「显示」。
@@ -32,11 +32,19 @@
             var name = label ? label.querySelector('.form-label') : null;
             if (name) { trigger.setAttribute('aria-label', (name.textContent || '').trim()); }
             trigger.setAttribute('aria-pressed', 'false');
+            trigger.setAttribute('data-revealed', '0');
             trigger.addEventListener('click', function () {
                 var toText = box.type === 'password';
                 box.type = toText ? 'text' : 'password';
                 trigger.textContent = toText ? hideLabel : showLabel;
                 trigger.setAttribute('aria-pressed', toText ? 'true' : 'false');
+                trigger.setAttribute('data-revealed', toText ? '1' : '0');
+                trigger.classList.remove('is-blinking');
+                void trigger.offsetWidth;
+                trigger.classList.add('is-blinking');
+                global.setTimeout(function () {
+                    trigger.classList.remove('is-blinking');
+                }, 240);
                 box.focus();
             });
         });

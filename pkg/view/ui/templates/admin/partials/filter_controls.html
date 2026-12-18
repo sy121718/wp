@@ -21,7 +21,7 @@
 
 {{block segmentedOpen(label="", ariaLabel="")}}<div class="filter-field">
     {{if label != ""}}<span class="filter-axis-label">{{label}}</span>{{end}}
-    <div class="wb-seg" role="radiogroup"{{if ariaLabel != ""}} aria-label="{{ariaLabel}}"{{else if label != ""}} aria-label="{{label}}"{{end}}>{{end}}
+    <div class="wb-seg" role="radiogroup" data-wb-seg="1"{{if ariaLabel != ""}} aria-label="{{ariaLabel}}"{{else if label != ""}} aria-label="{{label}}"{{end}}>{{end}}
 
 {{block segmentedOpt(name, value, label, checked=false)}}<label class="wb-seg-item"><input type="radio" class="sr-only" name="{{name}}" value="{{value}}"{{if checked}} checked{{end}}><span>{{label}}</span></label>{{end}}
 

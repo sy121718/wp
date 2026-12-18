@@ -67,12 +67,35 @@ type AdminPort struct {
 	NavTree func(c *web.Ctx) []AdminNavNode
 	// AssetVersion 返回静态资产构建版本号（模板拼接 ?v= 查询串）。
 	AssetVersion func() string
+	// CanAccess 返回当前请求用户是否对指定路径具备 GET 权限；未装配时 fail-closed 返回 false。
+	CanAccess func(c *web.Ctx, path string) bool
 }
 
 var adminPort AdminPort
 
 // SetAdminPort 在路由装配处登记页面的请求事实来源。只允许装配一次。
 func SetAdminPort(p AdminPort) { adminPort = p }
+
+// CanAccess 判定当前请求用户是否可访问站内指定路径（自动剥离查询串与片段；未装配或非法路径严格返回 false）。
+func CanAccess(c *web.Ctx, rawURL string) bool {
+	raw := strings.Trim(rawURL, " ")
+	if raw == "" {
+		return false
+	}
+	for _, r := range raw {
+		if r < 0x20 || r == 0x7f || r == '\\' {
+			return false
+		}
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "" || u.Host != "" || !strings.HasPrefix(u.Path, "/") || strings.HasPrefix(u.Path, "//") {
+		return false
+	}
+	if c == nil || adminPort.CanAccess == nil {
+		return false
+	}
+	return adminPort.CanAccess(c, u.Path)
+}
 
 // AssetVersion 返回静态资产构建版本号；未装配端口时返回空串。
 func AssetVersion() string {
@@ -123,8 +146,9 @@ func PageFacts(c *web.Ctx) Facts {
 	return f
 }
 
-// PreparePage 把请求级公共事实注入渲染数据（整页与片段共用同一份事实）。
-func PreparePage(c *web.Ctx, data map[string]any) map[string]any {
+// PrepareFragment 只注入片段渲染所需的请求事实（取词、CSRF、CSP nonce、资产版本与权限集），
+// 跳过整页壳才会用到的侧栏导航树、命令面板 JSON 与顶栏当前用户事实。
+func PrepareFragment(c *web.Ctx, data map[string]any) map[string]any {
 	if data == nil {
 		data = map[string]any{}
 	}
@@ -152,6 +176,15 @@ func PreparePage(c *web.Ctx, data map[string]any) map[string]any {
 		}
 	}
 	data["Buttons"] = buttons
+	if _, ok := data["canAccess"]; !ok {
+		data["canAccess"] = func(rawURL string) bool { return CanAccess(c, rawURL) }
+	}
+	return data
+}
+
+// PreparePage 把请求级公共事实注入整页渲染数据（在片段公共事实基础上追加侧栏与用户信息）。
+func PreparePage(c *web.Ctx, data map[string]any) map[string]any {
+	data = PrepareFragment(c, data)
 
 	// 导航事实的类型属于引擎适配层：根包只把投影结果原样交给模板。
 	tree := adminNavTree(c)
@@ -233,19 +266,16 @@ func RenderBare(c *web.Ctx, tpl string, data any) {
 	c.HTML(http.StatusOK, tpl, PrepareBare(c, ViewMap(data)))
 }
 
-// RenderFragment 是 HTML 片段的唯一渲染入口：取词、CSRF 与权限事实统一注入。
-//
-// 片段与整页共用同一份请求事实：模板里的 .csrf_token / .PermSet / .Buttons
-// 在两种出口下都必须存在，否则片段会静默渲染成空。
+// RenderFragment 是 HTML 片段的唯一渲染入口：取词、CSRF 与权限事实统一注入，跳过整页导航与用户信息。
 func RenderFragment(c *web.Ctx, tpl string, data any) {
-	c.HTML(http.StatusOK, tpl, prepareView(c, data))
+	c.HTML(http.StatusOK, tpl, prepareFragmentView(c, data))
 }
 
 // RenderFragmentStatus 是明确失败片段的渲染入口：状态码由调用方给出（4xx），
-// 数据仍是业务事实、由模板取词。它与 RenderFragment 共用同一份请求事实注入，
+// 数据仍是业务事实、由模板取词。它与 RenderFragment 共用同一份片段请求事实注入，
 // 区别只在状态码 —— c.Status 会被随后的 c.HTML(200) 覆盖，必须在这里给。
 func RenderFragmentStatus(c *web.Ctx, status int, tpl string, data any) {
-	c.HTML(status, tpl, prepareView(c, data))
+	c.HTML(status, tpl, prepareFragmentView(c, data))
 }
 
 // RenderFailure 只传失败事实给 Jet；错误模板不依赖登录态、菜单或业务查询。
@@ -270,6 +300,12 @@ func RenderFailure(c *web.Ctx, status int, scene string, err error) {
 
 func prepareView(c *web.Ctx, data any) map[string]any {
 	out := PreparePage(c, ViewMap(data))
+	AttachPagination(out, data)
+	return out
+}
+
+func prepareFragmentView(c *web.Ctx, data any) map[string]any {
+	out := PrepareFragment(c, ViewMap(data))
 	AttachPagination(out, data)
 	return out
 }
@@ -300,7 +336,12 @@ func PrepareResult(c *web.Ctx, bare bool, assigned web.Data, data any) (int, any
 	if bare {
 		return status, PrepareBare(c, merged)
 	}
-	out := PreparePage(c, merged)
+	var out map[string]any
+	if IsFragment(c) {
+		out = PrepareFragment(c, merged)
+	} else {
+		out = PreparePage(c, merged)
+	}
 	AttachPagination(out, data)
 	return status, out
 }

@@ -103,9 +103,17 @@ body {
   user-select: none;
 }
 
+.sky-c-tb1 > .sky-tabs-nav[data-seg-ready="1"]::before {
+  background: #2563eb;
+}
+
 .sky-c-tb1 > .sky-tabs-nav > input:checked + label {
   background: #2563eb;
   color: #fff;
+}
+
+.sky-c-tb1 > .sky-tabs-nav[data-seg-ready="1"] > input:checked + label {
+  background: transparent;
 }
 
 .sky-c-tb1 > .sky-tab-panel {

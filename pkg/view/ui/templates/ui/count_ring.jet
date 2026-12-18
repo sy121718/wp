@@ -1,0 +1,2 @@
+{* 字数环（ui/count_ring.js 的 [data-wb-count-ring]）。 *}
+{{block countRing(forId="", max="160", className="", ariaLabel="剩余字数")}}<span class="wb-count-ring{{if className != ""}} {{className}}{{end}}" data-wb-count-ring="1"{{if forId != ""}} data-for="{{forId}}"{{end}} data-max-chars="{{max}}" aria-label="{{ariaLabel}}"></span>{{end}}

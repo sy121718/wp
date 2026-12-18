@@ -30,6 +30,10 @@ type View struct {
 	Vertical bool
 }
 
+func (v View) DeclareFeatures() (attrs, classes []string) {
+	return []string{"data-wb-seg"}, nil
+}
+
 // BuildView 将单次渲染的 DOM 身份用于原生标签关联与单选分组。
 func BuildView(instanceID string, p *Props) View {
 	tabs := make([]TabView, 0, len(p.Tabs))
@@ -64,6 +68,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 
 	classes := core.AdvancedClasses(node, &p, ctx, CompileCSS)
 	view := BuildView(ctx.DOMID(node.ID), &p)
+	core.DeclareViewFeatures(&view, ctx)
 
 	return &core.NodeView{
 		Type:     Type,

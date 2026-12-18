@@ -1,0 +1,11 @@
+{{ if .V.Tag == "h1" }}
+<h1 class="{{ .Classes }} sky-scramble" data-scramble data-phrases="{{ .V.PhrasesJSON }}" data-speed="{{ .V.SpeedMs }}" data-interval="{{ .V.IntervalMs }}" data-loop="{{ if .V.Loop }}1{{ else }}0{{ end }}"><span class="sky-scr-text">{{ .V.Initial }}</span>{{ if .V.ShowCursor }}<span class="sky-scr-cursor" aria-hidden="true"></span>{{ end }}</h1>
+{{ else if .V.Tag == "h3" }}
+<h3 class="{{ .Classes }} sky-scramble" data-scramble data-phrases="{{ .V.PhrasesJSON }}" data-speed="{{ .V.SpeedMs }}" data-interval="{{ .V.IntervalMs }}" data-loop="{{ if .V.Loop }}1{{ else }}0{{ end }}"><span class="sky-scr-text">{{ .V.Initial }}</span>{{ if .V.ShowCursor }}<span class="sky-scr-cursor" aria-hidden="true"></span>{{ end }}</h3>
+{{ else if .V.Tag == "p" }}
+<p class="{{ .Classes }} sky-scramble" data-scramble data-phrases="{{ .V.PhrasesJSON }}" data-speed="{{ .V.SpeedMs }}" data-interval="{{ .V.IntervalMs }}" data-loop="{{ if .V.Loop }}1{{ else }}0{{ end }}"><span class="sky-scr-text">{{ .V.Initial }}</span>{{ if .V.ShowCursor }}<span class="sky-scr-cursor" aria-hidden="true"></span>{{ end }}</p>
+{{ else if .V.Tag == "span" }}
+<span class="{{ .Classes }} sky-scramble" data-scramble data-phrases="{{ .V.PhrasesJSON }}" data-speed="{{ .V.SpeedMs }}" data-interval="{{ .V.IntervalMs }}" data-loop="{{ if .V.Loop }}1{{ else }}0{{ end }}"><span class="sky-scr-text">{{ .V.Initial }}</span>{{ if .V.ShowCursor }}<span class="sky-scr-cursor" aria-hidden="true"></span>{{ end }}</span>
+{{ else }}
+<h2 class="{{ .Classes }} sky-scramble" data-scramble data-phrases="{{ .V.PhrasesJSON }}" data-speed="{{ .V.SpeedMs }}" data-interval="{{ .V.IntervalMs }}" data-loop="{{ if .V.Loop }}1{{ else }}0{{ end }}"><span class="sky-scr-text">{{ .V.Initial }}</span>{{ if .V.ShowCursor }}<span class="sky-scr-cursor" aria-hidden="true"></span>{{ end }}</h2>
+{{ end }}

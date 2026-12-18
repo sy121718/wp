@@ -51,10 +51,16 @@ func BuildView(p *Props, content core.ContentResolver, siteLink func(string) str
 	if err != nil {
 		return View{}, err
 	}
+	if p.HoldMs > 0 {
+		attrs += fmt.Sprintf(` data-hold-confirm="%d"`, p.HoldMs)
+	}
 	v := View{Tag: tag, Attrs: attrs, Text: p.Text, Loading: p.Loading, FetchPriority: p.FetchPriority}
 
 	if p.Action == ActionModal {
 		v.FeatureAttrs = append(v.FeatureAttrs, "data-modal-open")
+	}
+	if p.HoldMs > 0 {
+		v.FeatureAttrs = append(v.FeatureAttrs, "data-hold-confirm")
 	}
 	if p.Icon != nil {
 		v.IconMedia = p.Icon.iconSource() == "media"

@@ -1,0 +1,116 @@
+/* voicepulse.css — 语音脉冲波与均衡器音量条组件样式。 */
+& {
+  --vp-accent: {{accent}};
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 20px;
+  border-radius: var(--sky-radius-lg, 8px);
+  color: var(--sky-c-text, #111827);
+  background: var(--sky-c-surface, #fff);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+}
+& .sky-vp-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sky-c-text, #111827);
+}
+& .sky-vp-orb-wrap {
+  position: relative;
+  width: min(100%, 92px);
+  height: 92px;
+  display: grid;
+  place-items: center;
+}
+& .sky-vp-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--vp-accent) 42%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+&[data-active="1"] .sky-vp-ring {
+  animation: sky-vp-ripple 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+&[data-active="1"] .sky-vp-ring-2 { animation-delay: 0.8s; }
+&[data-active="1"] .sky-vp-ring-3 { animation-delay: 1.6s; }
+@keyframes sky-vp-ripple {
+  0% { opacity: 0.72; transform: scale(0.92); }
+  100% { opacity: 0; transform: scale(1.72); }
+}
+& .sky-vp-orb {
+  position: relative;
+  z-index: 1;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  background: var(--vp-accent);
+  color: var(--sky-c-on-primary, #fff);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--vp-accent) 34%, transparent);
+  cursor: pointer;
+  transition: transform .22s cubic-bezier(0.34, 1.56, 0.64, 1), filter .18s ease;
+}
+& .sky-vp-orb svg {
+  width: 24px;
+  height: 24px;
+}
+@hover & .sky-vp-orb:hover { transform: scale(1.06); }
+@active & .sky-vp-orb:active { transform: scale(0.93); }
+& .sky-vp-orb:focus-visible { outline: 2px solid var(--vp-accent); outline-offset: 4px; }
+&[data-active="0"] .sky-vp-orb {
+  background: var(--sky-c-surface-alt, rgba(0,0,0,0.03));
+  color: var(--sky-c-muted, #6b7280);
+  box-shadow: none;
+}
+& .sky-vp-eq {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 36px;
+}
+& .sky-vp-bar {
+  display: block;
+  width: 3.5px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--vp-accent);
+  transform-origin: center center;
+  transform: scaleY(0.22);
+  opacity: 0.45;
+  transition: transform .28s ease, opacity .24s ease;
+}
+&[data-active="1"] .sky-vp-bar {
+  opacity: 0.92;
+  animation: sky-vp-eq var(--eq-dur, 720ms) ease-in-out var(--eq-delay, 0ms) infinite alternate;
+}
+& .sky-vp-bar:nth-child(1) { --eq-dur: 680ms; --eq-delay: -110ms; }
+& .sky-vp-bar:nth-child(2) { --eq-dur: 540ms; --eq-delay: -260ms; }
+& .sky-vp-bar:nth-child(3) { --eq-dur: 610ms; --eq-delay: -90ms; }
+& .sky-vp-bar:nth-child(4) { --eq-dur: 470ms; --eq-delay: -340ms; }
+& .sky-vp-bar:nth-child(5) { --eq-dur: 580ms; --eq-delay: -180ms; }
+& .sky-vp-bar:nth-child(6) { --eq-dur: 430ms; --eq-delay: -410ms; }
+& .sky-vp-bar:nth-child(7) { --eq-dur: 520ms; --eq-delay: -220ms; }
+& .sky-vp-bar:nth-child(8) { --eq-dur: 390ms; --eq-delay: -60ms; }
+& .sky-vp-bar:nth-child(9) { --eq-dur: 510ms; --eq-delay: -290ms; }
+& .sky-vp-bar:nth-child(10) { --eq-dur: 440ms; --eq-delay: -150ms; }
+& .sky-vp-bar:nth-child(11) { --eq-dur: 600ms; --eq-delay: -370ms; }
+& .sky-vp-bar:nth-child(12) { --eq-dur: 480ms; --eq-delay: -130ms; }
+& .sky-vp-bar:nth-child(13) { --eq-dur: 630ms; --eq-delay: -240ms; }
+& .sky-vp-bar:nth-child(14) { --eq-dur: 550ms; --eq-delay: -80ms; }
+& .sky-vp-bar:nth-child(15) { --eq-dur: 700ms; --eq-delay: -310ms; }
+@keyframes sky-vp-eq {
+  0% { transform: scaleY(0.24); }
+  100% { transform: scaleY(1); }
+}
+& .sky-vp-status {
+  font-size: 12.5px;
+  color: var(--sky-c-muted, #6b7280);
+}

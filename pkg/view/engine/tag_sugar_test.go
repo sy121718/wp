@@ -228,3 +228,67 @@ func TestTagSugarCompileErrorsAndLineAccuracy(t *testing.T) {
 		}
 	})
 }
+
+func TestXWidgetSugarExpansionAndErrors(t *testing.T) {
+	t.Run("minimal self-closing x-widget", func(t *testing.T) {
+		got, err := ExpandSugar("/admin/dashboard.html", `<x-widget src="/admin/orders/widgets/recent" />`)
+		if err != nil {
+			t.Fatalf("ExpandSugar: %v", err)
+		}
+		for _, want := range []string{
+			`{{import "/admin/partials/widget_shell.html"}}`,
+			`{{yield widgetSlot(src="/admin/orders/widgets/recent", retryLabel=t("wbEditorRetry", "重试"))}}`,
+		} {
+			if !strings.Contains(got, want) {
+				t.Fatalf("missing %q in:\n%s", want, got)
+			}
+		}
+	})
+
+	t.Run("full options with dynamic :src, lines integer, authz and x-if preserve newlines", func(t *testing.T) {
+		src := strings.Join([]string{
+			`<x-widget`,
+			`  :src=".RecentOrdersURL"`,
+			`  trigger="intersect once"`,
+			`  lines="4"`,
+			`  include="#date-filter"`,
+			`  class="span-2"`,
+			`  authz="/api/order/overview"`,
+			`  x-if=".ShowOrders"`,
+			`/>`,
+		}, "\n")
+		got, err := ExpandSugar("/admin/dashboard.html", src)
+		if err != nil {
+			t.Fatalf("ExpandSugar: %v", err)
+		}
+		if strings.Count(got, "\n") != strings.Count(src, "\n") {
+			t.Fatalf("newline mismatch: want %d, got %d\n%s", strings.Count(src, "\n"), strings.Count(got, "\n"), got)
+		}
+		for _, want := range []string{
+			`{{import "/admin/partials/widget_shell.html"}}`,
+			`.ShowOrders)}}{{yield widgetSlot(`,
+			`src=(.RecentOrdersURL)`,
+			`trigger="intersect once"`,
+			`lines=4`,
+			`includeSel="#date-filter"`,
+			`className="span-2"`,
+			`authz="/api/order/overview"`,
+		} {
+			if !strings.Contains(got, want) {
+				t.Fatalf("missing %q in:\n%s", want, got)
+			}
+		}
+	})
+
+	t.Run("missing src, non-empty body, or deprecated perm attribute fails at compile time", func(t *testing.T) {
+		if _, err := ExpandSugar("probe.html", `<x-widget trigger="load" />`); err == nil {
+			t.Fatal("expected error when src is missing")
+		}
+		if _, err := ExpandSugar("probe.html", `<x-widget src="/x">inner</x-widget>`); err == nil {
+			t.Fatal("expected error when body is non-empty")
+		}
+		if _, err := ExpandSugar("probe.html", `<x-widget src="/x" perm="order.view" />`); err == nil {
+			t.Fatal("expected error when perm attribute is used on x-widget")
+		}
+	})
+}

@@ -1,0 +1,134 @@
+/* reaction.css — 连击表情回应组件样式。 */
+& {
+  isolation: isolate;
+  --react-accent: {{accent}};
+  --react-align: {{align}};
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: var(--react-align);
+  gap: 10px;
+  padding: var(--sky-space-2, 4px) 0;
+}
+& .sky-react-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: var(--react-align);
+  gap: 8px;
+}
+& .sky-react-pill {
+  position: relative;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--sky-c-text, #111827);
+  background: var(--sky-c-surface, #fff);
+  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border-radius: 999px;
+  cursor: pointer;
+  user-select: none;
+  transition: transform .22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+@hover & .sky-react-pill:hover {
+  transform: translateY(-2px);
+  border-color: var(--sky-c-border-strong, #d1d5db);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+}
+@hover & .sky-react-pill:hover .sky-react-emoji {
+  transform: scale(1.18) rotate(-6deg);
+}
+@active & .sky-react-pill:active {
+  transform: scale(0.93);
+}
+& .sky-react-pill:focus-visible {
+  outline: 2px solid var(--react-accent);
+  outline-offset: 2px;
+}
+& .sky-react-pill.is-active {
+  border-color: var(--react-accent);
+  background: color-mix(in srgb, var(--react-accent) 10%, var(--sky-c-surface, #fff));
+  color: var(--react-accent);
+}
+& .sky-react-pill.is-pop {
+  animation: sky-react-pop .28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+& .sky-react-emoji {
+  display: inline-block;
+  font-size: 16px;
+  line-height: 1;
+  transition: transform .24s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+& .sky-react-label {
+  font-weight: 500;
+}
+& .sky-react-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 13px;
+}
+& .sky-react-combo {
+  position: absolute;
+  top: -10px;
+  right: -6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  color: var(--sky-c-on-primary, #fff);
+  background: var(--react-accent);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.6) translateY(4px);
+  transition: opacity .16s ease, transform .22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+& .sky-react-combo.is-show {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+& .sky-react-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-size: 15px;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+  z-index: 15;
+  animation: sky-react-float .65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+& .sky-react-total {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--sky-c-muted, #6b7280);
+  background: var(--sky-c-surface-alt, rgba(0,0,0,0.03));
+}
+@keyframes sky-react-pop {
+  0% { transform: scale(0.92); }
+  55% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes sky-react-float {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--rx, 0px)), calc(-50% + var(--ry, -40px))) scale(1.25) rotate(var(--rr, 12deg));
+  }
+}

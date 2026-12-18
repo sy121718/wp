@@ -1,0 +1,29 @@
+<div class="{{ .Classes }} sky-avatarstack">
+  <div class="sky-av-row" role="list">
+    {{ range .V.Items }}
+    <div class="sky-av-item sky-av-tone-{{ .ToneIdx }}" tabindex="0" role="listitem">
+      <div class="sky-av-circle">
+        {{ if .ImageURL }}
+        <img class="sky-av-img" src="{{ .ImageURL }}" alt="{{ .Name }}" loading="lazy" decoding="async">
+        {{ else }}
+        <span class="sky-av-init">{{ .Initials }}</span>
+        {{ end }}
+      </div>
+      <div class="sky-av-tip" role="tooltip">
+        <span class="sky-av-tip-name">{{ .Name }}</span>{{ if .Role }}<span class="sky-av-tip-role"> · {{ .Role }}</span>{{ end }}
+      </div>
+    </div>
+    {{ end }}
+    {{ if .V.ExtraCount > 0 }}
+    <div class="sky-av-item sky-av-more" role="listitem" aria-label="{{ t("avMore", "更多成员") }}">
+      <div class="sky-av-circle">+{{ .V.ExtraCount }}</div>
+    </div>
+    {{ end }}
+  </div>
+  {{ if .V.Caption || .V.ShowLiveDot }}
+  <div class="sky-av-caption">
+    {{ if .V.ShowLiveDot }}<span class="sky-av-live" aria-hidden="true"></span>{{ end }}
+    {{ if .V.Caption }}<span class="sky-av-text">{{ .V.Caption }}</span>{{ end }}
+  </div>
+  {{ end }}
+</div>

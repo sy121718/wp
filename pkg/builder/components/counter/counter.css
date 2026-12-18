@@ -20,6 +20,25 @@
 & .sky-counter-value {
   font-variant-numeric: tabular-nums;
 }
+& .sky-odo-col {
+  display: inline-flex;
+  overflow: hidden;
+  height: 1.2em;
+  line-height: 1.2em;
+  vertical-align: bottom;
+}
+& .sky-odo-track {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(var(--odo-y, 0));
+  transition: transform var(--odo-dur, 900ms) cubic-bezier(0.22, 1.12, 0.36, 1) var(--odo-delay, 0ms);
+}
+& .sky-odo-track > span {
+  display: block;
+  height: 1.2em;
+  line-height: 1.2em;
+  text-align: center;
+}
 
 /* 整数模式零 JS 计数：@property 注册 <integer> 自定义属性 + counter() 显示。
    进度交给 animation-duration（作者填的「动画时长」），走默认的文档时间线：

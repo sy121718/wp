@@ -267,8 +267,8 @@ func TestImageCarouselStyleControlsExposed(t *testing.T) {
 	if c := byKey["arrowPosition"]; c.Kind != core.ControlSelect || len(c.Options) != 2 {
 		t.Errorf("箭头位置应是两选一：%+v", c)
 	}
-	if c := byKey["dotStyle"]; c.Kind != core.ControlSelect || len(c.Options) != 2 {
-		t.Errorf("圆点样式应是两选一：%+v", c)
+	if c := byKey["dotStyle"]; c.Kind != core.ControlSelect || len(c.Options) != 3 {
+		t.Errorf("圆点样式应是三选一：%+v", c)
 	}
 	for _, key := range []string{"arrowBg", "arrowColor", "dotColor", "dotActiveColor"} {
 		if c := byKey[key]; c.Kind != core.ControlColor {

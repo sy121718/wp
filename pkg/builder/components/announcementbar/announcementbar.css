@@ -13,7 +13,65 @@
 }
 @if static
 & { justify-content: center; text-align: center; }
+& .sky-ab-inner { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; max-width: 100%; }
 & .sky-ab-text { padding: 0 16px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+@endif
+@if has_coupon
+& .sky-ab-peel {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: min(100%, 84px);
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px dashed currentColor;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  overflow: hidden;
+  flex: none;
+}
+& .sky-ab-peel-toggle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+& .sky-ab-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  user-select: all;
+}
+& .sky-ab-sticker {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: {{bg}};
+  background: {{text_color}};
+  cursor: pointer;
+  transform-origin: left center;
+  transition: transform 320ms cubic-bezier(0.34, 1.45, 0.64, 1), opacity 220ms ease;
+}
+@hover & .sky-ab-sticker:hover {
+  transform: translateX(4px) rotate(-2deg);
+}
+& .sky-ab-peel-toggle:checked ~ .sky-ab-sticker {
+  transform: translateX(106%) rotate(8deg);
+  opacity: 0;
+  pointer-events: none;
+}
+& .sky-ab-peel-toggle:focus-visible ~ .sky-ab-sticker {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
 @endif
 @if marquee
 & .sky-ab-track {

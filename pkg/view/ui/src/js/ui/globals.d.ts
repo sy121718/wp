@@ -174,6 +174,11 @@ interface WBAiTrendApi {
     pointsOf(values: number[], peak: unknown): Array<[number, number]>;
 }
 
+/** 微图表刷新对外接口。 */
+interface WBChartsApi {
+    refresh(scope?: ParentNode): void;
+}
+
 /** 分析视图同步对外接口。 */
 interface WBAnalyticsViewApi {
     viewOf(tab: Element | null): string;
@@ -298,6 +303,8 @@ interface HTMXRequestContext {
     request?: { action?: unknown; [key: string]: unknown };
     /** 本次交换的目标元素。 */
     target?: Element;
+    /** 交换后的来源或新插入节点（outerHTML 场景旧目标会脱离文档）。 */
+    sourceElement?: Node | null;
     [key: string]: unknown;
 }
 
@@ -364,6 +371,215 @@ interface WBUIMotionCloseOptions {
     timeout?: number;
 }
 
+/** 拖拽数值调节配置（WBUI.scrub）。 */
+interface WBScrubOptions {
+    /** 附加拖拽手柄（例如字段 <label>）；未传时直接作用于输入框本身。 */
+    handle?: HTMLElement | null;
+    min?: number;
+    max?: number;
+    step?: number;
+    /** 水平拖拽多少像素对应 1 个 step（默认 6）。 */
+    pixelsPerStep?: number;
+    /** 允许非数字（如 auto / calc() / var()）；拖拽时从 fallback 起步。 */
+    allowNonNumeric?: boolean;
+    fallback?: number;
+    signal?: AbortSignal;
+}
+
+/** 拖拽数值调节 API（WBUI.scrub）。 */
+interface WBScrubApi {
+    attach(input: HTMLInputElement, opts?: WBScrubOptions): () => void;
+    evalExpr(raw: string): number | null;
+}
+
+/** 游标精细滑块配置（WBUI.vernier）。 */
+interface WBVernierOptions {
+    /** 可选单位后缀或动态读取函数（如 () => unitSel.value）。 */
+    unit?: string | (() => string);
+    signal?: AbortSignal;
+}
+
+/** 游标精细滑块 API（WBUI.vernier）。 */
+interface WBVernierApi {
+    attach(slider: HTMLInputElement, opts?: WBVernierOptions): () => void;
+}
+
+/** 改动提示复位点配置（WBUI.resetDot）。 */
+interface WBResetDotOptions {
+    label?: string;
+    dirty?: boolean;
+    onReset?: () => void;
+}
+
+/** 改动提示复位点实例。 */
+interface WBResetDotHandle {
+    el: HTMLButtonElement;
+    setDirty(dirty: boolean): void;
+    pulse(): void;
+}
+
+/** 改动提示复位点 API（WBUI.resetDot）。 */
+interface WBResetDotApi {
+    create(opts?: WBResetDotOptions): WBResetDotHandle;
+    attach(btn: HTMLButtonElement, opts?: { dirty?: boolean }): void;
+}
+
+/** 物理动效与跨浏览器退场原语（WBUI.motion）。 */
+interface WBSpringOptions {
+    /** 响应周期（秒，默认 0.34），越小越干脆。 */
+    response?: number;
+    /** 阻尼比（默认 0.82），<1 带柔和回弹，>=1 过阻尼无回弹。 */
+    damping?: number;
+    /** 收敛阈值（默认 0.001）。 */
+    precision?: number;
+    /** 可选减动效判定覆盖（默认走 WBUI.motion.prefersReduced）。 */
+    reducedMotion?: () => boolean;
+}
+
+/** 单维阻尼弹簧求解器实例。 */
+interface WBSpringInstance {
+    value: number;
+    target: number;
+    velocity: number;
+    tune(response: number, damping: number): WBSpringInstance;
+    to(target: number, velocity?: number): WBSpringInstance;
+    jump(value: number): WBSpringInstance;
+    step(dt: number): number;
+    settled(): boolean;
+}
+
+/** 基于 requestAnimationFrame 的弹簧动画参数。 */
+interface WBSpringAnimateOptions extends WBSpringOptions {
+    from?: number;
+    to?: number;
+    velocity?: number;
+    signal?: AbortSignal;
+    onUpdate: (value: number, velocity: number) => void;
+    onComplete?: () => void;
+}
+
+/** rAF 弹簧动画控制器。 */
+interface WBSpringHandle {
+    to(target: number, velocity?: number): void;
+    jump(value: number): void;
+    stop(): void;
+    value(): number;
+    target(): number;
+    running(): boolean;
+}
+
+/** 阻尼弹簧对外 API（WBUI.spring / WBUI.motion.spring）。 */
+interface WBSpringApi {
+    create(initial?: number, opts?: WBSpringOptions): WBSpringInstance;
+    animate(opts: WBSpringAnimateOptions): WBSpringHandle;
+}
+
+/** 二维点坐标（安全三角几何判断）。 */
+interface WBPoint2D {
+    x: number;
+    y: number;
+}
+
+/** 意图延时控制器选项。 */
+interface WBIntentOptions {
+    enterDelay?: number;
+    leaveDelay?: number;
+    signal?: AbortSignal;
+    onEnter?: () => void;
+    onLeave?: () => void;
+}
+
+/** 意图延时控制器实例。 */
+interface WBIntentController {
+    enter(): void;
+    leave(): void;
+    cancel(): void;
+    active(): boolean;
+}
+
+/** 领跑/拖尾指示器配置。 */
+interface WBStretchOptions {
+    x: number;
+    width: number;
+    y?: number;
+    height?: number;
+    fromX?: number;
+    fromWidth?: number;
+    animate?: boolean;
+    varPrefix?: string;
+}
+
+/** 按住确认 + 松手回卷选项。 */
+interface WBHoldConfirmOptions {
+    /** 需按住毫秒数（默认 900）。 */
+    duration?: number;
+    /** 绑定销毁信号。 */
+    signal?: AbortSignal;
+    onProgress?: (progress: number) => void;
+    onConfirm?: () => void;
+    onCancel?: () => void;
+}
+
+/** 按住确认控制器。 */
+interface WBHoldConfirmHandle {
+    progress(): number;
+    cancel(): void;
+    destroy(): void;
+}
+
+/** 拖拽数值调节配置（WBUI.scrub）。 */
+interface WBScrubOptions {
+    /** 附加拖拽手柄（例如字段 <label>）；未传时直接作用于输入框本身。 */
+    handle?: HTMLElement | null;
+    min?: number;
+    max?: number;
+    step?: number;
+    /** 水平拖拽多少像素对应 1 个 step（默认 6）。 */
+    pixelsPerStep?: number;
+    /** 允许非数字（如 auto / calc() / var()）；拖拽时从 fallback 起步。 */
+    allowNonNumeric?: boolean;
+    fallback?: number;
+    signal?: AbortSignal;
+}
+
+/** 拖拽数值调节 API（WBUI.scrub）。 */
+interface WBScrubApi {
+    attach(input: HTMLInputElement, opts?: WBScrubOptions): () => void;
+    evalExpr(raw: string): number | null;
+}
+
+/** 游标精细滑块配置（WBUI.vernier）。 */
+interface WBVernierOptions {
+    /** 可选单位后缀或动态读取函数（如 () => unitSel.value）。 */
+    unit?: string | (() => string);
+    signal?: AbortSignal;
+}
+
+/** 游标精细滑块 API（WBUI.vernier）。 */
+interface WBVernierApi {
+    attach(slider: HTMLInputElement, opts?: WBVernierOptions): () => void;
+}
+
+/** 改动提示复位点配置（WBUI.resetDot）。 */
+interface WBResetDotOptions {
+    label?: string;
+    dirty?: boolean;
+    onReset?: () => void;
+}
+
+/** 改动提示复位点实例。 */
+interface WBResetDotHandle {
+    el: HTMLButtonElement;
+    setDirty(dirty: boolean): void;
+    pulse(): void;
+}
+
+/** 改动提示复位点 API（WBUI.resetDot）。 */
+interface WBResetDotApi {
+    create(opts?: WBResetDotOptions): WBResetDotHandle;
+    attach(btn: HTMLButtonElement, opts?: { dirty?: boolean }): void;
+}
+
 /** 物理动效与跨浏览器退场原语（WBUI.motion）。 */
 interface WBUIMotionApi {
     prefersReduced(): boolean;
@@ -371,6 +587,11 @@ interface WBUIMotionApi {
     supportsTopLayerExit(): boolean;
     cancel(el: Element | null | undefined): void;
     close(el: HTMLElement | null | undefined, finish: () => void, opts?: WBUIMotionCloseOptions): void;
+    spring?: WBSpringApi;
+    stretch?: (host: HTMLElement, opts: WBStretchOptions) => void;
+    inTriangle?: (p: WBPoint2D, a: WBPoint2D, b: WBPoint2D, c: WBPoint2D) => boolean;
+    createIntent?: (opts?: WBIntentOptions) => WBIntentController;
+    holdConfirm?: (el: HTMLElement, opts?: WBHoldConfirmOptions) => WBHoldConfirmHandle;
 }
 
 /** 控件懒加载条目：按 DOM 出现或交互事件按需动态 import 模块。 */
@@ -421,6 +642,14 @@ interface WBUIRuntime {
     roving?(items: ArrayLike<HTMLElement>, current: Element | null, key: string, opts?: WBUIRovingOptions): HTMLElement | null;
     /** 跨浏览器退场过渡协调与减动效探测。 */
     motion?: WBUIMotionApi;
+    /** 阻尼弹簧求解器与 rAF 驱动器（spring.ts 注册）。 */
+    spring?: WBSpringApi;
+    /** 拖拽数值调节与安全算式求值（scrub.ts 注册）。 */
+    scrub?: WBScrubApi;
+    /** 游标精细滑块与速度倾斜读数气泡（vernier.ts 注册）。 */
+    vernier?: WBVernierApi;
+    /** 改动提示复位蓝点（reset_dot.ts 注册）。 */
+    resetDot?: WBResetDotApi;
     /** 读取实际 CSS 过渡时长（毫秒）。 */
     transitionTime(el: Element): number;
     /** 按钮忙碌态包装；返回收尾函数。 */
@@ -474,6 +703,8 @@ interface WBUIRuntime {
     aiModels?: WBAiModelsApi;
     /** 趋势图。 */
     aiTrend?: WBAiTrendApi;
+    /** 微图表集合。 */
+    charts?: WBChartsApi;
     /** 分析视图同步。 */
     analyticsView?: WBAnalyticsViewApi;
 }
@@ -514,6 +745,14 @@ interface WBUIGlobalHost {
     setTimeout(handler: TimerHandler, timeout?: number): number;
     /** 清除定时器。 */
     clearTimeout(id?: number): void;
+    /** 动画帧调度。 */
+    requestAnimationFrame?(callback: FrameRequestCallback): number;
+    /** 取消动画帧调度。 */
+    cancelAnimationFrame?(handle: number): void;
+    /** 高精度时间源。 */
+    performance?: {
+        now(): number;
+    };
     /** 计算样式。 */
     getComputedStyle(el: Element): CSSStyleDeclaration;
     /** 媒体查询。 */

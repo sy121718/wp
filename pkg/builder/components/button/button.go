@@ -145,8 +145,10 @@ type Props struct {
 
 	LineHeight string `json:"lineHeight,omitempty" ct:"dimension,maxlen=20,sec=style,label=行高" l10n:"-"`
 	Block      Block  `json:"block,omitempty" ct:"group"`
-	Variant    string `json:"variant,omitempty" ct:"select,solid=实心填充,outline=线框描边,soft=浅底柔和,ghost=透明幽灵,default=solid,sec=style,label=按钮形态" l10n:"-"`
-	Palette    string `json:"palette,omitempty" ct:"select,=跟随主题主色,primary=主色,secondary=辅色,accent=强调色,success=成功,warning=警告,danger=危险,neutral=中性,sec=style,label=语义色板" l10n:"-"`
+	Variant     string `json:"variant,omitempty" ct:"select,solid=实心填充,outline=线框描边,soft=浅底柔和,ghost=透明幽灵,default=solid,sec=style,label=按钮形态" l10n:"-"`
+	PressEffect string `json:"pressEffect,omitempty" ct:"select,=标准按压,jelly=果冻弹跳,sec=style,label=按压手感" l10n:"-"`
+	HoldMs      int    `json:"holdMs,omitempty" ct:"int,min=0,max=5000,sec=content,label=按住确认时长(ms)" l10n:"-"`
+	Palette     string `json:"palette,omitempty" ct:"select,=跟随主题主色,primary=主色,secondary=辅色,accent=强调色,success=成功,warning=警告,danger=危险,neutral=中性,sec=style,label=语义色板" l10n:"-"`
 
 	Normal State `json:"normal,omitempty" ct:"group"`
 	Hover  State `json:"hover,omitempty" ct:"group"`
@@ -215,6 +217,14 @@ var (
 func validateExtra(p *Props, nodeID string) (err error) {
 	if err := core.ValidateColorPalette(p.Palette); err != nil {
 		return err
+	}
+	switch p.PressEffect {
+	case "", "jelly":
+	default:
+		return fmt.Errorf("无效的按压手感: %q", p.PressEffect)
+	}
+	if p.HoldMs < 0 || p.HoldMs > 5000 {
+		return fmt.Errorf("按住确认时长须在 0~5000ms 之间: %d", p.HoldMs)
 	}
 	if p.Text == "" && (p.Binding == nil || p.Binding.Field == "") {
 		return fmt.Errorf("%w: 必须提供按钮文本或动态链接绑定", core.ErrIncompleteNode)
@@ -474,7 +484,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"transform":      transformValue(p, false),
 
 		"hoverState":       core.BoolVar(hoverState),
-		"transition":       transitionValue(p),
 		"hoverStateBg":     hoverBg,
 		"hoverStateColor":  hoverColor,
 		"hoverStateBorder": hoverBorder,
@@ -482,6 +491,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"hoverTransform":   hoverTransform,
 		"iconShiftOn":      core.BoolVar(iconShiftOn),
 		"iconShift":        iconShift,
+		"pressJelly":       core.BoolVar(p.PressEffect == "jelly"),
 		"blockDesktop":     core.BoolVar(p.Block.Desktop),
 		"blockTablet":      core.BoolVar(p.Block.Tablet),
 		"blockMobile":      core.BoolVar(p.Block.Mobile),
@@ -571,22 +581,6 @@ func transformValue(p *Props, hover bool) string {
 	}
 	if flipY {
 		parts = append(parts, "scaleY(-1)")
-	}
-	return strings.Join(parts, " ")
-}
-
-func transitionValue(p *Props) string {
-	d := p.TransitionDuration
-	if d == "" {
-		d = "0.2s"
-	}
-	e := p.TransitionEasing
-	if e == "" {
-		e = "ease"
-	}
-	parts := []string{"all", d, e}
-	if p.TransitionDelay != "" {
-		parts = append(parts, p.TransitionDelay)
 	}
 	return strings.Join(parts, " ")
 }

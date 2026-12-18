@@ -30,6 +30,8 @@ type Props struct {
 
 	Size string `json:"size,omitempty" ct:"dimension,maxlen=20,sec=style,label=星星大小" l10n:"-"`
 
+	Style string `json:"style,omitempty" ct:"select,stars=经典星标,pebble=卵石弹亮,satisfaction=五级笑脸,default=stars,sec=style,label=展示形态" l10n:"-"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -60,6 +62,11 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	}
 	if p.Value > float64(max) {
 		return fmt.Errorf("评分值 %v 超过上限 %d", p.Value, max)
+	}
+	switch strings.TrimSpace(p.Style) {
+	case "", "stars", "pebble", "satisfaction":
+	default:
+		return fmt.Errorf("无效的评分形态: %q", p.Style)
 	}
 	return nil
 }
@@ -106,11 +113,14 @@ func orDefault(v, fallback string) string {
 
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
+	style := strings.TrimSpace(p.Style)
 	vars := map[string]string{
 		"star":        orDefault(p.StarColor, "var(--sky-c-warning, #f59e0b)"),
 		"empty_color": strings.TrimSpace(p.EmptyColor),
 		"size":        orDefault(p.Size, "1rem"),
 		"has_caption": core.BoolVar(strings.TrimSpace(p.Caption) != ""),
+		"is_pebble":   core.BoolVar(style == "pebble"),
+		"is_face":     core.BoolVar(style == "satisfaction"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, ratingCSS, vars); err != nil {
 

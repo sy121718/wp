@@ -75,8 +75,16 @@
             };
             form.addEventListener('input', mark);
             form.addEventListener('change', mark);
-            // 原生提交或 htmx 写请求发出时视为「正在保存」，成功后由 write-base 再清一次。
-            form.addEventListener('submit', function () { clear(form); });
+            // 原生提交或写请求发出时视为「正在保存」，成功后由 write-base 再清一次。
+            form.addEventListener('submit', function () {
+                clear(form);
+                form.setAttribute('data-save-state', 'saved');
+                global.setTimeout(function () {
+                    if (form.isConnected) {
+                        form.removeAttribute('data-save-state');
+                    }
+                }, 1400);
+            });
 
             var message = form.getAttribute('data-dirty-guard-message') || '有未保存的改动，确定离开？';
             var exits = form.querySelectorAll<HTMLElement>('[data-dirty-guard-exit]');

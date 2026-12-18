@@ -63,11 +63,11 @@ body {
   interpolate-size: allow-keywords;
 }
 
-.sky-s-f0fb10 > .sky-accordion-item::details-content {
+.sky-s-ea4d12 > .sky-accordion-item::details-content {
   block-size: 0;
   opacity: 0;
   overflow: clip;
-  transition: block-size var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), content-visibility var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
+  transition: block-size 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease-out, content-visibility 260ms cubic-bezier(0.22, 1, 0.36, 1);
   transition-behavior: allow-discrete;
 }
 
@@ -103,8 +103,7 @@ body {
   height: 16px;
   margin-left: 12px;
   color: var(--sky-c-text-mute, #6b7280);
-  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
-  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)(0, 0.0183 3.18%, 0.0704 6.66%, 0.2247 13.7%, 0.4064 21.4%, 0.5811 29.8%, 0.7642 39.8%, 0.8794 48.9%, 0.9591 58.3%, 1.0015 66.1%, 1.0173 76.1%, 1.0126 84.3%, 1.0017 92.9%, 0.9995 97.1%, 1);
+  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .sky-c-ac1 > .sky-accordion-item[open] > .sky-accordion-head > .sky-accordion-chevron {
@@ -149,8 +148,7 @@ body {
   height: 16px;
   margin-left: 12px;
   color: var(--sky-c-text-mute, #6b7280);
-  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
-  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)(0, 0.0183 3.18%, 0.0704 6.66%, 0.2247 13.7%, 0.4064 21.4%, 0.5811 29.8%, 0.7642 39.8%, 0.8794 48.9%, 0.9591 58.3%, 1.0015 66.1%, 1.0173 76.1%, 1.0126 84.3%, 1.0017 92.9%, 0.9995 97.1%, 1);
+  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .sky-c-ac2 > .sky-accordion-item[open] > .sky-accordion-head > .sky-accordion-chevron {

@@ -138,7 +138,14 @@ func TestUIAssetVariantScriptOnlyWhenMarked(t *testing.T) {
 }
 
 func TestUIAssetRegistryAndSelection(t *testing.T) {
-	want := []string{"_util.js", "htmx.min.js", "site-preview.js", "site-actions.js", "site-data.js", "site-catalog.js", "site-product.js", "site-variant.js", "wp-htmx.js", "site-user.js", "site-commerce.js", "site-orders.js", "requires_js.js", "select.js", "showif.js", "modal.js", "drawer.js", "confirm.js", "colorfield.js", "iconfield.js", "themetoggle.js", "index.js"}
+	want := []string{
+		"_util.js", "htmx.min.js", "site-preview.js", "site-actions.js", "site-data.js", "site-catalog.js",
+		"site-product.js", "site-variant.js", "wp-htmx.js", "site-user.js", "site-commerce.js", "site-orders.js",
+		"requires_js.js", "spring.js", "scrub.js", "vernier.js", "segmented.js", "reset_dot.js", "swipe_check.js",
+		"guarded_switch.js", "count_ring.js", "inline_edit.js", "split_button.js", "push_range.js", "aspect_lock.js",
+		"priority_toolbar.js", "token_search.js", "privacy_mask.js", "micro_charts.js", "select.js", "showif.js",
+		"modal.js", "drawer.js", "confirm.js", "colorfield.js", "iconfield.js", "themetoggle.js", "index.js",
+	}
 	got := UIAssetFiles()
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("资源清单 = %v", got)

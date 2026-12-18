@@ -26,6 +26,8 @@ type View struct {
 
 	ShowDaysData string
 
+	FlipCard bool
+
 	ExpiredText string
 	HasExpired  bool
 	CustomUnits bool
@@ -41,7 +43,7 @@ var customUnitLabels = map[string][4]string{
 
 func BuildView(p *Props) View {
 	expired := strings.TrimSpace(p.ExpiredText)
-	v := View{ShowDaysData: "0", ExpiredText: expired, HasExpired: expired != ""}
+	v := View{ShowDaysData: "0", FlipCard: p.FlipCard, ExpiredText: expired, HasExpired: expired != ""}
 	if p.ShowDays {
 		v.ShowDaysData = "1"
 	}
@@ -82,6 +84,9 @@ const (
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
 	attrs = append(attrs, "data-countdown", "data-target", "data-show-days")
+	if v.FlipCard {
+		attrs = append(attrs, "data-flip")
+	}
 	if len(v.Units) > 0 {
 		attrs = append(attrs, "data-unit")
 	}

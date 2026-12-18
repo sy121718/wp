@@ -44,11 +44,11 @@ func uiCSSSections() []uiCSSSection {
 
 		{id: "base-doc", anchor: "/* ===== 原始控件基座（js/ui/*.js）=====", trigger: sectionTriggerPublic},
 		{id: "tokens", anchor: "/* ===== 尺寸与动效的基础量（theme.css 缺失时的兜底）=====", trigger: sectionTriggerPublic},
-		{id: "buttons", anchor: "按钮", trigger: sectionTriggerClasses},
+		{id: "buttons", anchor: "按钮", trigger: sectionTriggerClasses, files: []string{"spring.js", "split_button.js"}},
 		{id: "cards", anchor: "卡片", trigger: sectionTriggerClasses},
 		{id: "tables", anchor: "表格", trigger: sectionTriggerClasses},
 
-		{id: "forms", anchor: "表单", trigger: sectionTriggerClasses, files: []string{"select.js"}},
+		{id: "forms", anchor: "表单", trigger: sectionTriggerClasses, files: []string{"select.js", "scrub.js", "vernier.js", "segmented.js", "reset_dot.js", "swipe_check.js", "guarded_switch.js", "count_ring.js", "inline_edit.js", "push_range.js", "aspect_lock.js", "priority_toolbar.js", "token_search.js", "privacy_mask.js", "micro_charts.js"}},
 
 		{id: "badges", anchor: "徽章 / 标签 / 状态", trigger: sectionTriggerClasses},
 		{id: "pagination", anchor: "分页", trigger: sectionTriggerClasses},

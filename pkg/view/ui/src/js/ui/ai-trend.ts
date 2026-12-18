@@ -101,6 +101,15 @@
             line.setAttribute('points', pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' '));
             line.style.setProperty('stroke', color);
             svg.appendChild(line);
+
+            var last = pts[pts.length - 1];
+            var latest = el('circle');
+            latest.setAttribute('class', 'chart-trend-latest');
+            latest.setAttribute('cx', String(last[0]));
+            latest.setAttribute('cy', String(last[1]));
+            latest.setAttribute('r', '5');
+            latest.style.setProperty('fill', color);
+            svg.appendChild(latest);
         }
         return true;
     }

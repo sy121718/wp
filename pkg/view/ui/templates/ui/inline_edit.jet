@@ -1,0 +1,5 @@
+{* 行内就地编辑（ui/inline_edit.js 的 [data-wb-inline-edit]）。 *}
+{{block inlineEdit(name="", value="", placeholder="", type="text", className="", ariaLabel="就地编辑")}}<span class="wb-inline-edit{{if className != ""}} {{className}}{{end}}" data-wb-inline-edit="1">
+    <button type="button" class="wb-inline-display" data-inline-display aria-label="{{ariaLabel}}">{{if value != ""}}{{value}}{{else}}{{placeholder}}{{end}}</button>
+    <input type="{{type}}" class="form-input wb-inline-input" data-inline-input{{if name != ""}} name="{{name}}"{{end}} value="{{value}}"{{if placeholder != ""}} placeholder="{{placeholder}}"{{end}} aria-label="{{ariaLabel}}" hidden>
+</span>{{end}}

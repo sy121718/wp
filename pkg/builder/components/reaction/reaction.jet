@@ -1,0 +1,18 @@
+<div class="{{ .Classes }} sky-reaction" data-reaction data-max-combo="{{ .V.MaxCombo }}" role="group" aria-label="{{ t("reactGroup", "表情回应") }}">
+  {{ showLabel := .V.ShowLabel }}
+  <div class="sky-react-list">
+    {{ range .V.Items }}
+    <button type="button" class="sky-react-pill" data-emoji="{{ .Emoji }}" data-count="{{ .Count }}" aria-pressed="false">
+      <span class="sky-react-emoji" aria-hidden="true">{{ .Emoji }}</span>
+      {{ if showLabel && .Label }}<span class="sky-react-label">{{ .Label }}</span>{{ end }}
+      <span class="sky-react-count">{{ .Count }}</span>
+      <span class="sky-react-combo" aria-hidden="true"></span>
+    </button>
+    {{ end }}
+  </div>
+  {{ if .V.ShowTotal }}
+  <div class="sky-react-total">
+    <span class="sky-react-total-num">{{ .V.TotalCount }}</span>
+  </div>
+  {{ end }}
+</div>

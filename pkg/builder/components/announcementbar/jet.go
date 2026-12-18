@@ -13,6 +13,9 @@ type View struct {
 	LinkURL     string
 	LinkText    string
 	HasLink     bool
+	CouponCode  string
+	CouponHint  string
+	HasCoupon   bool
 	Dismissible bool
 }
 
@@ -27,12 +30,20 @@ func buildViewWithLink(p *Props, siteLink func(string) string) View {
 	if linkURL != "" {
 		linkURL = core.SiteLinkOrSame(siteLink, linkURL)
 	}
+	couponCode := strings.TrimSpace(p.CouponCode)
+	couponHint := strings.TrimSpace(p.CouponHint)
+	if couponHint == "" {
+		couponHint = "揭开领码"
+	}
 	return View{
 		Text:        strings.TrimSpace(p.Text),
 		Marquee:     p.Marquee,
 		LinkURL:     linkURL,
 		LinkText:    strings.TrimSpace(p.LinkText),
 		HasLink:     linkURL != "",
+		CouponCode:  couponCode,
+		CouponHint:  couponHint,
+		HasCoupon:   couponCode != "",
 		Dismissible: p.Dismissible,
 	}
 }

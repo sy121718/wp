@@ -22,11 +22,54 @@
 
 /* 填充：宽度由 value/max 百分比算出（Go 侧），颜色可为色值或主题 Token。 */
 & .sky-progress-bar {
+  position: relative;
+  overflow: hidden;
   width: {{width}};
   background: {{color}};
   height: 100%;
   border-radius: inherit;
+  transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+@if is_tide
+& .sky-progress-wave {
+  position: absolute;
+  inset: 0 -40% 0 0;
+  background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--sky-c-on-primary, #fff) 32%, transparent) 50%, transparent 100%);
+  animation: sky-prog-wave 1.8s ease-in-out infinite;
+}
+@keyframes sky-prog-wave {
+  0% { transform: translateX(-55%); }
+  100% { transform: translateX(55%); }
+}
+@endif
+@if is_segments
+& .sky-progress-ring {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+}
+& .sky-progress-ring svg {
+  width: 100%;
+  height: 100%;
+}
+& .sky-prog-seg {
+  stroke: {{track}};
+  transition: stroke 240ms ease;
+}
+& .sky-prog-seg.is-lit {
+  stroke: {{color}};
+}
+& .sky-progress-ring-pct {
+  position: absolute;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: {{label_color}};
+}
+@endif
 
 /* 标签：贴右的说明文字；超长串允许任意位置折行，不再横向撑破容器。 */
 & .sky-progress-label {

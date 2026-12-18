@@ -1,0 +1,6 @@
+{* 通用分段开关（ui/segmented.js 的 .wb-seg[data-wb-seg]）：无后台表单壳，供画布组件或独立面板复用。 *}
+{{block uiSegmentedOpen(className="wb-seg", ariaLabel="")}}<div class="{{className}}" role="radiogroup" data-wb-seg="1"{{if ariaLabel != ""}} aria-label="{{ariaLabel}}"{{end}}>{{end}}
+
+{{block uiSegmentedOpt(name, value, label, checked=false, disabled=false)}}<label class="wb-seg-item"><input type="radio" class="sr-only" name="{{name}}" value="{{value}}"{{if checked}} checked{{end}}{{if disabled}} disabled{{end}}><span>{{label}}</span></label>{{end}}
+
+{{block uiSegmentedClose()}}</div>{{end}}

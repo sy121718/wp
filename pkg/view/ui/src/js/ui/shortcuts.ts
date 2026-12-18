@@ -80,4 +80,33 @@
         }
         if (key === 'Escape') closeHelp();
     });
+
+    // 长按 Meta/Control 420ms 浮现快捷键键帽角标，松开、按下任意键或失焦即收回。
+    var hintTimer = 0;
+    function hideShortcutHints(): void {
+        if (hintTimer) {
+            window.clearTimeout(hintTimer);
+            hintTimer = 0;
+        }
+        document.documentElement.removeAttribute('data-shortcut-hints');
+    }
+
+    document.addEventListener('keydown', function (ev) {
+        if ((ev.key === 'Meta' || ev.key === 'Control') && !ev.repeat) {
+            if (!hintTimer) {
+                hintTimer = window.setTimeout(function () {
+                    hintTimer = 0;
+                    document.documentElement.setAttribute('data-shortcut-hints', '1');
+                }, 420);
+            }
+            return;
+        }
+        hideShortcutHints();
+    });
+    document.addEventListener('keyup', function (ev) {
+        if (ev.key === 'Meta' || ev.key === 'Control') {
+            hideShortcutHints();
+        }
+    });
+    window.addEventListener('blur', hideShortcutHints);
 })();

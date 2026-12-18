@@ -1,0 +1,6 @@
+{* 档位步进 + 拖拽数值 + 安全四则算式数字控件（ui/scrub.js 的 [data-wb-stepper]）。 *}
+{{block numberStepper(name="", id="", value="", min="", max="", step="1", className="wb-stepper", inputClass="form-input wb-stepper-input", placeholder="", ariaLabel="", decLabel="-", incLabel="+", disabled=false, required=false)}}<div class="{{className}}" data-wb-stepper>
+    <button type="button" class="wb-stepper-btn" data-stepper-dec aria-label="{{decLabel}}"{{if disabled}} disabled{{end}}>−</button>
+    <input type="number" class="{{inputClass}}" data-wb-scrub{{if id != ""}} id="{{id}}"{{end}}{{if name != ""}} name="{{name}}"{{end}}{{if value != ""}} value="{{value}}"{{end}}{{if min != ""}} min="{{min}}"{{end}}{{if max != ""}} max="{{max}}"{{end}}{{if step != ""}} step="{{step}}"{{end}}{{if placeholder != ""}} placeholder="{{placeholder}}"{{end}}{{if ariaLabel != ""}} aria-label="{{ariaLabel}}"{{end}}{{if disabled}} disabled{{end}}{{if required}} required{{end}}>
+    <button type="button" class="wb-stepper-btn" data-stepper-inc aria-label="{{incLabel}}"{{if disabled}} disabled{{end}}>+</button>
+</div>{{end}}

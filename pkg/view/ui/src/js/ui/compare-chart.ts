@@ -411,8 +411,8 @@
             svgElRef.appendChild(guideLine);
 
             // 绘制折线 + 节点圆点
-            var seriesOrder: Array<{ key: SeriesKey; yOf: (p: { salesY: number; profitY: number; unitsY: number }) => number; dashed?: boolean }> = [
-                { key: 'units', yOf: function (p) { return p.unitsY; }, dashed: true },
+            var seriesOrder: Array<{ key: SeriesKey; yOf: (p: { salesY: number; profitY: number; unitsY: number }) => number }> = [
+                { key: 'units', yOf: function (p) { return p.unitsY; } },
                 { key: 'profit', yOf: function (p) { return p.profitY; } },
                 { key: 'sales', yOf: function (p) { return p.salesY; } }
             ];
@@ -422,7 +422,6 @@
                 if (currentPoints.length > 1) {
                     var poly = svgEl('polyline');
                     poly.setAttribute('class', LINE_CLASSES[spec.key]);
-                    if (spec.dashed) { poly.setAttribute('stroke-dasharray', '5 4'); }
                     poly.setAttribute('points', currentPoints.map(function (p) {
                         return p.x + ',' + spec.yOf(p);
                     }).join(' '));

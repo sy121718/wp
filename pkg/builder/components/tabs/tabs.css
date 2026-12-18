@@ -78,8 +78,24 @@
 
 @if styleUnderline
 & > .sky-tabs-nav {
+  position: relative;
   padding: 0;
   gap: 20px;
+}
+& > .sky-tabs-nav[data-seg-ready="1"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: calc(var(--seg-y, 0px) + var(--seg-h, 0px) - 2px);
+  width: var(--seg-w, 0px);
+  height: 2px;
+  border-radius: 999px;
+  background: var(--sky-c-primary, #2563eb);
+  transform: translateX(var(--seg-x, 0px));
+  pointer-events: none;
+}
+& > .sky-tabs-nav[data-seg-animated="1"]::before {
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), width 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 & > .sky-tabs-nav > label {
   padding: 10px 4px;
@@ -94,17 +110,27 @@
   border-bottom-color: var(--sky-c-primary, #2563eb);
   font-weight: 600;
 }
+& > .sky-tabs-nav[data-seg-ready="1"] > input:checked + label {
+  border-bottom-color: transparent;
+}
 @if activeColor
+& > .sky-tabs-nav[data-seg-ready="1"]::before {
+  background: {{activeColor}};
+}
 & > .sky-tabs-nav > input:checked + label {
   background: transparent;
   color: {{activeColor}};
   border-bottom-color: {{activeColor}};
+}
+& > .sky-tabs-nav[data-seg-ready="1"] > input:checked + label {
+  border-bottom-color: transparent;
 }
 @endif
 @endif
 
 @if styleSegmented
 & > .sky-tabs-nav {
+  position: relative;
   align-self: flex-start;
   width: fit-content;
   max-width: 100%;
@@ -115,7 +141,26 @@
   background: var(--sky-c-surface-muted, #f3f4f6);
   border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
 }
+& > .sky-tabs-nav[data-seg-ready="1"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--seg-w, 0px);
+  height: var(--seg-h, 32px);
+  border-radius: var(--sky-radius-md, 6px);
+  background: var(--sky-c-surface, #fff);
+  box-shadow: var(--sky-shadow-sm, 0 1px 3px rgba(0,0,0,0.12));
+  transform: translate3d(var(--seg-x, 0px), var(--seg-y, 4px), 0);
+  pointer-events: none;
+  z-index: 0;
+}
+& > .sky-tabs-nav[data-seg-animated="1"]::before {
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), width 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
 & > .sky-tabs-nav > label {
+  position: relative;
+  z-index: 1;
   padding: 7px 18px;
   border-radius: var(--sky-radius-md, 6px);
   font-weight: 500;
@@ -126,13 +171,23 @@
   font-weight: 600;
   box-shadow: var(--sky-shadow-sm, 0 1px 3px rgba(0,0,0,0.12));
 }
+& > .sky-tabs-nav[data-seg-ready="1"] > input:checked + label {
+  background: transparent;
+  box-shadow: none;
+}
 @endif
 
 /* 经典、分段和胶囊使用实色底；下划线和舞台使用自己的前景或边框。 */
 @if filledActiveColor
+& > .sky-tabs-nav[data-seg-ready="1"]::before {
+  background: {{activeColor}};
+}
 & > .sky-tabs-nav > input:checked + label {
   background: {{activeColor}};
   color: {{activeTextColor}};
+}
+& > .sky-tabs-nav[data-seg-ready="1"] > input:checked + label {
+  background: transparent;
 }
 @endif
 

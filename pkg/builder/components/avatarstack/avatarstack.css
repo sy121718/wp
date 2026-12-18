@@ -1,0 +1,153 @@
+/* avatarstack.css — 头像堆叠组件样式（纯 CSS 波浪错峰展开）。 */
+& {
+  isolation: isolate;
+  --av-size: {{size}};
+  --av-overlap: {{overlap}};
+  --av-font: {{font}};
+  --av-align: {{align}};
+  --av-accent: {{accent}};
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: var(--av-align);
+  gap: var(--sky-space-3, 6px);
+  padding: var(--sky-space-4, 8px) var(--sky-space-5, 10px);
+}
+& .sky-av-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: var(--av-align);
+  padding: 6px 4px 2px;
+}
+& .sky-av-item {
+  position: relative;
+  width: var(--av-size);
+  height: var(--av-size);
+  flex-shrink: 0;
+  outline: none;
+  cursor: pointer;
+  transition: margin-inline-start .38s cubic-bezier(0.34, 1.56, 0.64, 1), transform .32s cubic-bezier(0.34, 1.56, 0.64, 1), z-index .01s linear;
+}
+& .sky-av-item + .sky-av-item {
+  margin-inline-start: var(--av-overlap);
+}
+& .sky-av-item:nth-child(2) { transition-delay: 25ms; }
+& .sky-av-item:nth-child(3) { transition-delay: 50ms; }
+& .sky-av-item:nth-child(4) { transition-delay: 75ms; }
+& .sky-av-item:nth-child(5) { transition-delay: 100ms; }
+& .sky-av-item:nth-child(6) { transition-delay: 125ms; }
+& .sky-av-item:nth-child(7) { transition-delay: 150ms; }
+& .sky-av-item:nth-child(8) { transition-delay: 175ms; }
+& .sky-av-circle {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 2.5px solid var(--sky-c-surface, #fff);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  font-size: var(--av-font);
+  font-weight: 700;
+  color: var(--sky-c-on-primary, #fff);
+  background: var(--sky-c-primary, #2563eb);
+  transition: box-shadow .24s ease, transform .3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+& .sky-av-tone-0 .sky-av-circle { background: var(--sky-c-primary, #2563eb); }
+& .sky-av-tone-1 .sky-av-circle { background: var(--sky-c-accent, #38bdf8); }
+& .sky-av-tone-2 .sky-av-circle { background: var(--sky-c-success, #16a34a); }
+& .sky-av-tone-3 .sky-av-circle { background: var(--sky-c-warning, #f59e0b); }
+& .sky-av-tone-4 .sky-av-circle { background: var(--sky-c-accent, #38bdf8); }
+& .sky-av-more {
+  cursor: default;
+}
+& .sky-av-more .sky-av-circle {
+  background: var(--sky-c-surface-alt, rgba(0,0,0,0.03));
+  color: var(--sky-c-text, #111827);
+  font-size: calc(var(--av-font) * 0.85);
+}
+& .sky-av-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+& .sky-av-init {
+  line-height: 1;
+  user-select: none;
+}
+& .sky-av-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translate(-50%, 6px) scale(0.92);
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--sky-c-on-primary, #fff);
+  background: var(--sky-c-text, #111827);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+  transition: opacity .2s ease, transform .24s cubic-bezier(0.34, 1.56, 0.64, 1);
+  z-index: 20;
+}
+& .sky-av-tip-role {
+  opacity: 0.78;
+}
+/* 整行悬停或键盘聚焦时，堆叠头像依次平滑展开并波浪上浮。 */
+@hover & .sky-av-row:hover .sky-av-item + .sky-av-item {
+  margin-inline-start: 6px;
+}
+& .sky-av-row:focus-within .sky-av-item + .sky-av-item {
+  margin-inline-start: 6px;
+}
+@hover & .sky-av-row:hover .sky-av-item:not(.sky-av-more) {
+  transform: translateY(-2px);
+}
+@hover & .sky-av-item:hover {
+  z-index: 12;
+  transform: translateY(-7px) scale(1.1) !important;
+}
+@hover & .sky-av-item:hover .sky-av-circle {
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.2);
+}
+@hover & .sky-av-item:hover .sky-av-tip {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+& .sky-av-item:focus-visible {
+  z-index: 12;
+  transform: translateY(-7px) scale(1.1);
+}
+& .sky-av-item:focus-visible .sky-av-circle {
+  box-shadow: 0 0 0 3px var(--av-accent), 0 10px 22px rgba(0, 0, 0, 0.2);
+}
+& .sky-av-item:focus-visible .sky-av-tip {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+@active & .sky-av-item:active {
+  transform: translateY(-2px) scale(0.96) !important;
+}
+& .sky-av-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--sky-c-muted, #6b7280);
+}
+& .sky-av-live {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--av-accent);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--av-accent) 45%, transparent);
+  animation: sky-av-pulse 2.2s ease-in-out infinite;
+}
+@keyframes sky-av-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--av-accent) 45%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--av-accent) 0%, transparent); }
+}

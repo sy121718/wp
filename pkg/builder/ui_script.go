@@ -40,6 +40,11 @@ var uiBaseClasses = []string{
 
 	"badge", "badge-success", "badge-warning", "badge-danger", "badge-info", "badge-mute",
 	"dot",
+
+	"wb-stepper", "wb-seg", "wb-reset-dot",
+	"wb-guarded-switch", "wb-count-ring", "wb-inline-edit", "wb-chip", "wb-split-btn",
+	"wb-push-range", "wb-aspect-lock", "wb-tok-search", "wb-private",
+	"wb-gauge", "wb-donut", "wb-dotbars", "wb-forecast", "wb-scan-ring",
 }
 
 var uiBlocks = []uiBlock{
@@ -56,6 +61,22 @@ var uiBlocks = []uiBlock{
 	{file: "site-commerce.js", attrs: []string{"data-site-cart"}, noStyle: true},
 	{file: "site-orders.js", attrs: []string{"data-site-orders"}, noStyle: true},
 	{file: "requires_js.js", attrs: []string{"data-requires-js"}, noStyle: true},
+	{file: "spring.js", attrs: []string{"data-hold-confirm", "data-wb-vernier", "data-wb-seg"}, scanControl: true},
+	{file: "scrub.js", attrs: []string{"data-wb-scrub", "data-wb-scrub-for", "data-wb-stepper"}, scanControl: true},
+	{file: "vernier.js", attrs: []string{"data-wb-vernier"}, scanControl: true},
+	{file: "segmented.js", attrs: []string{"data-wb-seg"}, scanControl: true},
+	{file: "reset_dot.js", attrs: []string{"data-wb-reset-dot"}, scanControl: true},
+	{file: "swipe_check.js", attrs: []string{"data-selectable", "data-swipe-check"}, scanControl: true},
+	{file: "guarded_switch.js", attrs: []string{"data-wb-guarded-switch", "data-wb-opt-switch"}, scanControl: true},
+	{file: "count_ring.js", attrs: []string{"data-wb-count-ring"}, scanControl: true},
+	{file: "inline_edit.js", attrs: []string{"data-wb-inline-edit", "data-wb-dismiss-chip"}, scanControl: true},
+	{file: "split_button.js", attrs: []string{"data-wb-split-btn"}, scanControl: true},
+	{file: "push_range.js", attrs: []string{"data-wb-push-range"}, scanControl: true},
+	{file: "aspect_lock.js", attrs: []string{"data-wb-aspect-lock"}, scanControl: true},
+	{file: "priority_toolbar.js", attrs: []string{"data-wb-priority-bar"}, scanControl: true},
+	{file: "token_search.js", attrs: []string{"data-wb-token-search", "data-wb-ghost-complete"}, scanControl: true},
+	{file: "privacy_mask.js", attrs: []string{"data-wb-private", "data-wb-dropzone"}, scanControl: true},
+	{file: "micro_charts.js", attrs: []string{"data-wb-gauge", "data-wb-donut", "data-wb-dot-bars", "data-wb-forecast", "data-wb-scan-ring", "data-wb-live-tasks"}, scanControl: true},
 	{file: "select.js", attrs: []string{"data-ui-select"}},
 	{file: "showif.js", attrs: []string{"data-show-if-field"}, noStyle: true, scanControl: true},
 	{file: "modal.js", attrs: []string{"data-modal", "data-modal-open", "data-modal-close"}},

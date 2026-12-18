@@ -1,0 +1,141 @@
+/* genevapager.css — 槽轮翻页组件样式。 */
+& {
+  --gp-accent: {{accent}};
+  --gp-step: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px;
+  border-radius: var(--sky-radius-lg, 8px);
+  color: var(--sky-c-text, #111827);
+  background: var(--sky-c-surface, #fff);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+}
+&:focus-visible {
+  outline: 2px solid var(--gp-accent);
+  outline-offset: 2px;
+}
+& .sky-gp-viewport {
+  position: relative;
+  min-height: 112px;
+  overflow: hidden;
+}
+& .sky-gp-card {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+& .sky-gp-card.is-active {
+  display: flex;
+  animation: sky-gp-enter .34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes sky-gp-enter {
+  from { opacity: 0; transform: translateX(calc(var(--gp-dir, 1) * 18px)); }
+  to { opacity: 1; transform: translateX(0); }
+}
+& .sky-gp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+& .sky-gp-sub {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gp-accent);
+}
+& .sky-gp-metric {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--gp-accent);
+  background: color-mix(in srgb, var(--gp-accent) 12%, transparent);
+}
+& .sky-gp-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--sky-c-text, #111827);
+}
+& .sky-gp-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--sky-c-muted, #6b7280);
+}
+& .sky-gp-mech {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sky-c-border, #e5e7eb);
+}
+& .sky-gp-gear {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gp-accent);
+}
+& .sky-gp-wheel {
+  width: 28px;
+  height: 28px;
+  transform: rotate(calc(var(--gp-step) * 90deg));
+  transition: transform .42s cubic-bezier(0.65, 0, 0.35, 1);
+}
+& .sky-gp-readout {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--sky-c-muted, #6b7280);
+}
+& .sky-gp-readout strong {
+  color: var(--sky-c-text, #111827);
+}
+& .sky-gp-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+& .sky-gp-dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sky-c-border-strong, #d1d5db);
+  cursor: pointer;
+  transition: width .28s cubic-bezier(0.34, 1.56, 0.64, 1), background-color .18s ease;
+}
+& .sky-gp-dot.is-active {
+  width: 20px;
+  background: var(--gp-accent);
+}
+& .sky-gp-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+& .sky-gp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--sky-c-border, #e5e7eb);
+  background: var(--sky-c-surface-alt, rgba(0,0,0,0.03));
+  color: var(--sky-c-text, #111827);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color .18s ease, transform .18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@hover & .sky-gp-btn:hover { border-color: var(--gp-accent); color: var(--gp-accent); }
+@active & .sky-gp-btn:active { transform: scale(0.9); }

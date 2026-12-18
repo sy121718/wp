@@ -34,6 +34,7 @@ func shortTagSet(t *testing.T, page string) *jet.Set {
 		csrfFieldPartialPath:                    realPartialSource(t, csrfFieldPartialPath),
 		paginationPartialPath:                   realPartialSource(t, paginationPartialPath),
 		createdLinkPartialPath:                  realPartialSource(t, createdLinkPartialPath),
+		statSparkPartialPath:                    realPartialSource(t, statSparkPartialPath),
 		"probe/page.html":                       page,
 	})
 	set.AddGlobal("t", TranslateFunc("zh-CN"))
@@ -174,5 +175,47 @@ func TestCreatedLinkShortTag(t *testing.T) {
 	}
 	if !strings.Contains(out, "标题 &lt;x&gt;") || !strings.Contains(out, "/x?a=1&amp;b=2") {
 		t.Fatalf("createdLink 转义产物不符：%q", out)
+	}
+}
+
+func TestStatSparkShortTag(t *testing.T) {
+	type pt struct {
+		NetSales int64
+		Orders   int
+	}
+	out := executeShortTag(t, shortTagSet(t, `{{statSpark(.Series, "NetSales", "c2")}}`), map[string]any{
+		"Series": []pt{{NetSales: 100}, {NetSales: 250}, {NetSales: 180}},
+	})
+	for _, want := range []string{`class="stat-spark"`, `data-wb-sparkline`, `data-tone="c2"`, `data-points="100,250,180"`} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("statSpark 结构体切片产物缺少 %q：%q", want, out)
+		}
+	}
+
+	// 指针切片（含 nil）与非法 tone 回退 c1。
+	out = executeShortTag(t, shortTagSet(t, `{{statSpark(.Series, "Orders", "red")}}`), map[string]any{
+		"Series": []*pt{{Orders: 3}, nil, {Orders: 7}},
+	})
+	if !strings.Contains(out, `data-tone="c1"`) || !strings.Contains(out, `data-points="3,7"`) {
+		t.Fatalf("statSpark 指针切片/非法 tone 回退异常：%q", out)
+	}
+
+	// 数值切片（int64 / float64）。
+	out = executeShortTag(t, shortTagSet(t, `{{statSpark(.Nums, "", "c5")}}`), map[string]any{
+		"Nums": []float64{12.5, 18.25, 15},
+	})
+	if !strings.Contains(out, `data-tone="c5"`) || !strings.Contains(out, `data-points="12.5,18.25,15"`) {
+		t.Fatalf("statSpark 数值切片产物异常：%q", out)
+	}
+
+	// 不足 2 点与缺键安静返回空输出。
+	for _, tc := range []map[string]any{
+		{},
+		{"Series": []pt{{NetSales: 10}}},
+	} {
+		out = executeShortTag(t, shortTagSet(t, `{{statSpark(.Series, "NetSales", "c1")}}`), tc)
+		if strings.TrimSpace(out) != "" {
+			t.Fatalf("statSpark 点数不足或缺键应输出空，实际：%q", out)
+		}
 	}
 }

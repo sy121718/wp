@@ -19,13 +19,22 @@ const (
 )
 
 type StarView struct {
-	Form string
-
+	Index  int
+	Form   string
 	Points string
 }
 
+type FaceView struct {
+	Level   int
+	Current bool
+	Mouth   string
+}
+
 type View struct {
-	Stars []StarView
+	Style     string
+	Stars     []StarView
+	Faces     []FaceView
+	FaceLevel int
 
 	Caption    string
 	HasCaption bool
@@ -54,11 +63,40 @@ func BuildView(p *Props) View {
 		default:
 			form = starFormEmpty
 		}
-		stars = append(stars, StarView{Form: form, Points: starPoints})
+		stars = append(stars, StarView{Index: i, Form: form, Points: starPoints})
+	}
+	style := strings.TrimSpace(p.Style)
+	if style == "" {
+		style = "stars"
+	}
+	faceLevel := 0
+	if p.Value > 0 && max > 0 {
+		faceLevel = int(p.Value/float64(max)*5 + 0.5)
+		if faceLevel < 1 {
+			faceLevel = 1
+		} else if faceLevel > 5 {
+			faceLevel = 5
+		}
+	}
+	mouths := [5]string{
+		"M8 16.5c1.2-1.8 6.8-1.8 8 0",
+		"M8.5 15.5c1.4-.9 5.6-.9 7 0",
+		"M8 15h8",
+		"M8.5 14.2c1.4 1.4 5.6 1.4 7 0",
+		"M7.8 13.8c1.5 2.6 6.9 2.6 8.4 0",
+	}
+	faces := make([]FaceView, 5)
+	for i := range 5 {
+		lvl := i + 1
+		faces[i] = FaceView{
+			Level:   lvl,
+			Current: lvl == faceLevel,
+			Mouth:   mouths[i],
+		}
 	}
 	caption := strings.TrimSpace(p.Caption)
 	v := View{
-		Stars: stars, Caption: caption, HasCaption: caption != "",
+		Style: style, Stars: stars, Faces: faces, FaceLevel: faceLevel, Caption: caption, HasCaption: caption != "",
 		ValueText: strconv.FormatFloat(p.Value, 'f', -1, 64),
 		MaxText:   strconv.Itoa(effectiveMax(p)),
 	}

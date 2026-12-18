@@ -8,6 +8,7 @@
   box-sizing: border-box;
 }
 & .sky-pt-switch {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -16,8 +17,26 @@
   background: var(--sky-c-surface-alt, rgba(0,0,0,0.05));
   border: 1px solid var(--sky-c-border, #e5e7eb);
 }
+& .sky-pt-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: var(--pt-w, 0px);
+  border-radius: 999px;
+  background: {{active}};
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  transform: translateX(var(--pt-x, 0px));
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 340ms cubic-bezier(0.34, 1.45, 0.64, 1), width 320ms cubic-bezier(0.34, 1.45, 0.64, 1), opacity 160ms ease;
+}
+& .sky-pt-switch[data-thumb-ready="1"] .sky-pt-thumb {
+  opacity: 1;
+}
 & .sky-pt-btn {
   position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -37,6 +56,18 @@
   color: var(--sky-c-on-primary, #fff);
   font-weight: 600;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+& .sky-pt-switch[data-thumb-ready="1"] .sky-pt-btn.is-active {
+  background: transparent;
+  box-shadow: none;
+}
+& .sky-pt-amount.is-bump {
+  display: inline-block;
+  animation: sky-pt-bump .28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes sky-pt-bump {
+  0% { opacity: 0.45; transform: translateY(6px) scale(0.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 & .sky-pt-badge {
   padding: 2px 7px;

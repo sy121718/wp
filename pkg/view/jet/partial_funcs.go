@@ -2,8 +2,11 @@ package jet
 
 import (
 	"fmt"
+	"math"
 	"reflect"
 	"regexp"
+	"strconv"
+	"strings"
 
 	jet "go_wp/pkg/view/engine"
 
@@ -24,6 +27,7 @@ const (
 	csrfFieldPartialPath       = "admin/partials/csrf_field.html"
 	paginationPartialPath      = "admin/partials/pagination.html"
 	createdLinkPartialPath     = "admin/partials/created_link.html"
+	statSparkPartialPath       = "admin/partials/stat_spark.html"
 )
 
 // partialVars 把请求级取词上下文透传给片段：t / lang 来自执行期 VarMap。
@@ -37,6 +41,9 @@ func partialVars(r *jet.Runtime) jet.VarMap {
 	}
 	if cv := r.Resolve("csrf_token"); cv.IsValid() && cv.CanInterface() {
 		vars.Set("csrf_token", cv.Interface())
+	}
+	if av := r.Resolve("canAccess"); av.IsValid() && av.CanInterface() {
+		vars.Set("canAccess", av.Interface())
 	}
 	return vars
 }
@@ -200,5 +207,129 @@ func enumBadgeGlobal(set *jet.Set) func(kind, value, label any) jet.Renderer {
 func severityBadgeGlobal(set *jet.Set) func(severity any) jet.Renderer {
 	return func(severity any) jet.Renderer {
 		return renderPartial(set, severityBadgePartialPath, stringify(severity))
+	}
+}
+
+// statSparkGlobal 是 {{ statSpark(series, field, tone) }} 的入口：
+// 从业务切片提取序列并委托 admin/partials/stat_spark.html 渲染，点数不足 2 时输出空。
+func statSparkGlobal(set *jet.Set) jet.Func {
+	return func(a jet.Arguments) reflect.Value {
+		var series any
+		if a.IsSet(0) {
+			series = a.Get(0).Interface()
+		}
+		var field string
+		if a.IsSet(1) {
+			field = strings.TrimSpace(stringify(a.Get(1).Interface()))
+		}
+		tone := "c1"
+		if a.IsSet(2) {
+			switch strings.TrimSpace(stringify(a.Get(2).Interface())) {
+			case "c1", "c2", "c3", "c4", "c5":
+				tone = strings.TrimSpace(stringify(a.Get(2).Interface()))
+			}
+		}
+		pts := extractSparkPoints(series, field)
+		return reflect.ValueOf(renderPartial(set, statSparkPartialPath, map[string]string{
+			"Points": pts,
+			"Tone":   tone,
+		}))
+	}
+}
+
+// extractSparkPoints 从结构体切片或数值切片提取逗号分隔的趋势点序列；不足 2 点返回空串。
+func extractSparkPoints(series any, field string) string {
+	if series == nil {
+		return ""
+	}
+	if raw, ok := series.(string); ok {
+		parts := strings.Split(raw, ",")
+		pts := make([]string, 0, len(parts))
+		for _, p := range parts {
+			s := strings.TrimSpace(p)
+			if s == "" {
+				continue
+			}
+			if f, err := strconv.ParseFloat(s, 64); err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) {
+				pts = append(pts, strconv.FormatFloat(f, 'f', -1, 64))
+			}
+		}
+		if len(pts) < 2 {
+			return ""
+		}
+		return strings.Join(pts, ",")
+	}
+
+	rv := reflect.ValueOf(series)
+	for rv.Kind() == reflect.Interface || rv.Kind() == reflect.Pointer {
+		if rv.IsNil() {
+			return ""
+		}
+		rv = rv.Elem()
+	}
+	if rv.Kind() != reflect.Slice && rv.Kind() != reflect.Array {
+		return ""
+	}
+	n := rv.Len()
+	if n < 2 {
+		return ""
+	}
+
+	pts := make([]string, 0, n)
+	for i := 0; i < n; i++ {
+		elem := rv.Index(i)
+		for elem.Kind() == reflect.Interface || elem.Kind() == reflect.Pointer {
+			if elem.IsNil() {
+				elem = reflect.Value{}
+				break
+			}
+			elem = elem.Elem()
+		}
+		if !elem.IsValid() {
+			continue
+		}
+		val := elem
+		if field != "" {
+			if elem.Kind() == reflect.Struct {
+				val = elem.FieldByName(field)
+			} else if elem.Kind() == reflect.Map && elem.Type().Key().Kind() == reflect.String {
+				val = elem.MapIndex(reflect.ValueOf(field))
+			} else {
+				continue
+			}
+		}
+		if formatted, ok := formatSparkNumber(val); ok {
+			pts = append(pts, formatted)
+		}
+	}
+	if len(pts) < 2 {
+		return ""
+	}
+	return strings.Join(pts, ",")
+}
+
+func formatSparkNumber(v reflect.Value) (string, bool) {
+	if !v.IsValid() {
+		return "", false
+	}
+	for v.Kind() == reflect.Interface || v.Kind() == reflect.Pointer {
+		if v.IsNil() {
+			return "", false
+		}
+		v = v.Elem()
+	}
+	switch v.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return strconv.FormatInt(v.Int(), 10), true
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return strconv.FormatUint(v.Uint(), 10), true
+	case reflect.Float32, reflect.Float64:
+		f := v.Float()
+		if math.IsNaN(f) || math.IsInf(f, 0) {
+			return "", false
+		}
+		return strconv.FormatFloat(f, 'f', -1, 64), true
+	default:
+		return "", false
 	}
 }

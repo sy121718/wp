@@ -1,0 +1,3 @@
+{* admin/partials/stat_spark.html — KPI 卡片迷你趋势折线（由 micro_charts.ts 绘制 SVG 折线、渐变填充与末点）。
+   由全局短标签 {{ statSpark(series, field, tone) }} 委托渲染，点数不足 2 时不输出任何内容。 *}{{- "" -}}
+{{if .Points != ""}}<span class="stat-spark" data-wb-sparkline data-tone="{{.Tone}}" data-points="{{.Points}}" aria-hidden="true"><svg class="stat-spark-svg" viewBox="0 0 88 30" preserveAspectRatio="xMidYMid meet"></svg></span>{{end}}{{- "" -}}

@@ -10,6 +10,20 @@
             var prefix = el.dataset.prefix || '';
             var suffix = el.dataset.suffix || '';
             var btns = el.querySelectorAll<HTMLElement>('.sky-pt-btn');
+            const switchRaw = el.querySelector<HTMLElement>('.sky-pt-switch');
+            function syncThumb(): void {
+                if (!switchRaw) return;
+                var active = switchRaw.querySelector<HTMLElement>('.sky-pt-btn.is-active');
+                if (!active || active.offsetWidth === 0) return;
+                switchRaw.style.setProperty('--pt-x', active.offsetLeft + 'px');
+                switchRaw.style.setProperty('--pt-w', active.offsetWidth + 'px');
+                switchRaw.setAttribute('data-thumb-ready', '1');
+            }
+            syncThumb();
+            if (switchRaw && typeof ResizeObserver === 'function') {
+                var ro = new ResizeObserver(function () { syncThumb(); });
+                ro.observe(switchRaw);
+            }
             btns.forEach(function (btn) {
                 btn.addEventListener('click', function () {
                     var period = btn.dataset.period || 'monthly';
@@ -20,6 +34,7 @@
                         b.classList.toggle('is-active', on);
                         b.setAttribute('aria-pressed', on ? 'true' : 'false');
                     });
+                    syncThumb();
                     amounts.forEach(function (amount) {
                         var hasOwn = amount.dataset.monthly !== undefined || amount.dataset.yearly !== undefined;
                         if (hasOwn) {

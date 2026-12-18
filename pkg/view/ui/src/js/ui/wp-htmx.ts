@@ -98,11 +98,28 @@
         if (own) return own;
         var host = owner.closest('[data-write-host]');
         if (!host) return null;
-        // 宿主错误区不能借用其他表单或嵌套宿主的区域；不猜测多个候选的归属。
+        // 宿主错误区不能借用其他表单、嵌套宿主或懒加载业务组件内的区域；不猜测多个候选的归属。
         var boxes = Array.from(host.querySelectorAll('[data-write-status]')).filter(function (box) {
-            return !box.closest('form') && box.closest('[data-write-host]') === host;
+            return !box.closest('form') && !box.closest('[data-widget]') && box.closest('[data-write-host]') === host;
         });
         return boxes.length === 1 ? boxes[0] : null;
+    }
+
+    function widgetOf(state: WriteState): Element | null {
+        if (state.write) return null;
+        if (state.owner.matches?.('[data-widget]')) return state.owner;
+        if (state.target?.matches?.('[data-widget]')) return state.target;
+        return null;
+    }
+
+    function setWidgetState(widget: Element, mode: 'loading' | 'error'): void {
+        widget.setAttribute('data-widget-state', mode);
+        var skeletons = widget.querySelectorAll ? widget.querySelectorAll('[data-slot="skeleton"]') : [];
+        for (var i = 0; i < skeletons.length; i++) {
+            (skeletons[i] as HTMLElement).hidden = mode === 'error';
+        }
+        var errWrap = widget.querySelector ? widget.querySelector('[data-widget-error]') as HTMLElement | null : null;
+        if (errWrap) errWrap.hidden = mode !== 'error';
     }
 
     function stale(state: WriteState): boolean {
@@ -123,6 +140,8 @@
     function fail(state: WriteState, message: string, fragment?: Element | DocumentFragment | null): void {
         if (state.done || stale(state)) return;
         state.done = true;
+        var widget = widgetOf(state);
+        if (widget) setWidgetState(widget, 'error');
         var box = state.errorBox;
         if (box) {
             if (fragment) box.replaceChildren(fragment);
@@ -130,7 +149,7 @@
             (box as HTMLElement).hidden = false;
             box.setAttribute('data-tone', 'error');
             if (box.hasAttribute('data-write-status')) box.setAttribute('role', 'alert');
-            if (typeof (box as HTMLElement).scrollIntoView === 'function') {
+            if (!widget && typeof (box as HTMLElement).scrollIntoView === 'function') {
                 (box as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
         }
@@ -140,7 +159,8 @@
         // 业务错误已有 Jet 错误区；传输/协议异常或缺失错误区才使用通用提示。
         // 没有错误区但拿到了 Jet 错误片段时，片段里的文案才是真实业务错误
         // （如「该分类下还有子分类」），优先于通用的「请求失败，请重试」。
-        if (!fragment || !box) {
+        // 独立懒加载组件（[data-widget]）已有内联错误区与重试按钮时不再弹出重复全局 toast。
+        if ((!fragment || !box) && !(widget && box)) {
             var detail = fragment ? ((fragment as Element).textContent || '').trim() : '';
             toast(detail || message);
         }
@@ -306,6 +326,16 @@
             state.started = true;
             active.set(state.owner, (active.get(state.owner) || 0) + 1);
             state.owner.setAttribute('aria-busy', 'true');
+            var widget = widgetOf(state);
+            if (widget) {
+                setWidgetState(widget, 'loading');
+                if (state.errorBox) {
+                    state.errorBox.replaceChildren();
+                    (state.errorBox as HTMLElement).hidden = true;
+                    state.errorBox.removeAttribute('data-tone');
+                    if (state.errorBox.hasAttribute('data-write-status')) state.errorBox.setAttribute('role', 'status');
+                }
+            }
         },
         htmx_before_response: function (_elt: Element, detail: WriteDetail) {
             var ctx = detail.ctx;
@@ -423,10 +453,20 @@
         }
 
         // 传输层交换结束后广播内容就绪，控件无需订阅 HTMX 或调用其 API。
+        // outerHTML 替换时旧目标可能已脱离文档或首节点为文本空白，回退取已连接的元素节点或父元素。
         document.addEventListener('htmx:after:swap', function (ev) {
             var detail = (ev as CustomEvent<HTMXAfterSwapDetail>).detail;
-            var el = detail?.ctx?.target;
-            if (el?.isConnected) { document.dispatchEvent(new CustomEvent('wb:content-ready', { detail: { el: el } })); }
+            var rawTarget = detail?.ctx?.target;
+            var candidate: Node | null | undefined = (rawTarget && rawTarget.isConnected)
+                ? rawTarget
+                : (detail?.ctx?.sourceElement || (ev.target as Node | null));
+            if (candidate && candidate.isConnected && candidate.nodeType !== undefined && candidate.nodeType !== 1) {
+                candidate = (candidate as ChildNode).parentElement;
+            }
+            var el = candidate as Element | null;
+            if (el && el.isConnected && (el.nodeType === undefined || el.nodeType === 1)) {
+                document.dispatchEvent(new CustomEvent('wb:content-ready', { detail: { el: el } }));
+            }
         });
 
         document.addEventListener('wb:rescan', function (ev) {
@@ -527,6 +567,17 @@
     }
     document.addEventListener('htmx:response:error', function (e) { partialErrorPanel(e, 'response'); });
     document.addEventListener('htmx:error', function (e) { partialErrorPanel(e, 'network'); });
+
+    // 懒加载业务组件内的重试按钮点击后通过原生 CustomEvent 触发 HTMX 重新加载。
+    document.addEventListener('click', function (event) {
+        var raw = event.target as Node | null;
+        var el = raw && (raw.nodeType === undefined || raw.nodeType === 1 ? raw as Element : (raw as ChildNode).parentElement);
+        var retryBtn = el?.closest?.('[data-widget-retry]');
+        if (!retryBtn) return;
+        var widget = retryBtn.closest?.('[data-widget]');
+        if (!widget || widget.getAttribute('aria-busy') === 'true') return;
+        widget.dispatchEvent(new CustomEvent('wb:widget-retry', { bubbles: false }));
+    });
 
     bridgeTransport();
 })();

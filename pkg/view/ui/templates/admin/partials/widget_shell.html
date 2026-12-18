@@ -1,0 +1,27 @@
+{* admin/partials/widget_shell.html — 独立懒加载业务组件声明式外壳（`<x-widget>` 目标块）。
+
+   搭配 `<x-widget ... />` 语法糖使用（或直接 import 后 yield）：
+     - 占位态：内置 skeletonCard(lines) 与 data-widget-state="loading"；
+     - 成功态：HTMX 4 hx-get + hx-swap="outerHTML" 整块替换为真实业务组件；
+     - 失败态：write-base 隐藏骨架，显示内联错误条与重试按钮（[data-widget-retry] 触发 wb:widget-retry）。
+
+   约束（AGENTS.md / check-write-attributes.sh）：
+     - data-write-status 必须写成裸属性；
+     - 零内联 style；URL 经 safeURL 过滤。 *}
+{{import "skeleton.html"}}
+{{block widgetSlot(src="", id="", trigger="load", swap="outerHTML", lines=3, includeSel="", className="", retryLabel="", authz="")}}
+{{- authzPath := authz -}}
+{{- if authzPath == "" }}{{ authzPath = src }}{{- end -}}
+{{- if isset(canAccess) && canAccess(authzPath) -}}
+{{- if trigger == "" }}{{ trigger = "load" }}{{- end -}}
+{{- if swap == "" }}{{ swap = "outerHTML" }}{{- end -}}
+{{- if retryLabel == "" }}{{ retryLabel = t("wbEditorRetry", "重试") }}{{- end -}}
+<div class="ui-widget{{if className}} {{className}}{{end}}"{{if id}} id="{{id}}"{{end}} data-widget data-widget-state="loading" hx-get="{{safeURL(src)}}" hx-trigger="{{trigger}}, wb:widget-retry" hx-target="this" hx-swap="{{swap}}"{{if includeSel}} hx-include="{{includeSel}}"{{end}}>
+    {{yield skeletonCard(lines=lines)}}
+    <div class="ui-widget-error" data-widget-error hidden>
+        <div class="ui-widget-error-msg" data-write-status role="status" hidden></div>
+        <button type="button" class="btn btn-sm ui-widget-retry" data-widget-retry>{{retryLabel}}</button>
+    </div>
+</div>
+{{- end -}}
+{{end}}

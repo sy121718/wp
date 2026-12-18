@@ -553,6 +553,14 @@
   height: calc(var(--sky-slider-dot-size, 8px) / 2);
 }
 @endif
+@if dotWorm
+& .sky-ifc-dot {
+  transition: width 320ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 200ms ease, transform 200ms ease;
+}
+& .sky-ifc-dot.is-active {
+  width: calc(var(--sky-slider-dot-size, 8px) * 3);
+}
+@endif
 
 @if dotBarProgress
 @keyframes sky-ifc-bar-fill {

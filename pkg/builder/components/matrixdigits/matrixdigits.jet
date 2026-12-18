@@ -1,0 +1,23 @@
+<div class="{{ .Classes }} sky-matrixdigits" data-matrixdigits data-readings="{{ .V.ReadingsJSON }}" data-interval="{{ .V.IntervalMs }}" data-autoplay="{{ if .V.AutoPlay }}1{{ else }}0{{ end }}">
+  <div class="sky-md-screen" role="img" aria-label="{{ .V.Initial }}">
+    <div class="sky-md-grid">
+      {{ range .V.Glyphs }}
+      <span class="sky-md-char">
+        {{ range .Dots }}<span class="sky-md-dot{{ if . }} is-on{{ end }}"></span>{{ end }}
+      </span>
+      {{ end }}
+    </div>
+  </div>
+  {{ if .V.Caption || .V.HasMulti }}
+  <div class="sky-md-footer">
+    {{ if .V.Caption }}<span class="sky-md-caption">{{ .V.Caption }}</span>{{ end }}
+    {{ if .V.HasMulti }}
+    <div class="sky-md-dots" role="tablist" aria-label="{{ t("mdSwitch", "切换读数") }}">
+      {{ range i, _ := .V.Readings }}
+      <button type="button" class="sky-md-pager{{ if i == 0 }} is-active{{ end }}" data-md-idx="{{ i }}" aria-pressed="{{ if i == 0 }}true{{ else }}false{{ end }}"></button>
+      {{ end }}
+    </div>
+    {{ end }}
+  </div>
+  {{ end }}
+</div>

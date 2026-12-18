@@ -18,6 +18,7 @@ type View struct {
 
 	CSSMode      bool
 	ThousandsSep bool
+	Odometer     bool
 
 	Value string
 
@@ -32,7 +33,7 @@ func BuildView(p *Props) View {
 	if duration <= 0 {
 		duration = 2
 	}
-	cssMode := p.Decimals == 0 && !p.ThousandsSep
+	cssMode := !p.Odometer && p.Decimals == 0 && !p.ThousandsSep
 	value := formatNumSep(p.End, p.Decimals, p.ThousandsSep)
 	if cssMode {
 		value = ""
@@ -40,6 +41,7 @@ func BuildView(p *Props) View {
 	return View{
 		CSSMode:      cssMode,
 		ThousandsSep: p.ThousandsSep,
+		Odometer:     p.Odometer,
 		StartData:    strconv.FormatFloat(p.Start, 'f', -1, 64),
 		EndData:      strconv.FormatFloat(p.End, 'f', -1, 64),
 		DecimalsData: strconv.Itoa(p.Decimals),
@@ -59,6 +61,9 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	attrs = []string{"data-counter", "data-start", "data-end", "data-decimals", "data-duration"}
 	if v.ThousandsSep {
 		attrs = append(attrs, "data-thousands")
+	}
+	if v.Odometer {
+		attrs = append(attrs, "data-odometer")
 	}
 	return attrs, nil
 }

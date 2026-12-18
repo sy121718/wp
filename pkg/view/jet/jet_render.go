@@ -207,11 +207,6 @@ func InjectGlobalsForTest(set *jet.Set) {
 }
 
 func attachCSRFVar(vars jet.VarMap, data any) jet.VarMap {
-	if vars != nil {
-		if _, ok := vars["csrf_token"]; ok {
-			return vars
-		}
-	}
 	rv := reflect.ValueOf(data)
 	for rv.IsValid() && (rv.Kind() == reflect.Interface || rv.Kind() == reflect.Pointer) {
 		if rv.IsNil() {
@@ -222,14 +217,21 @@ func attachCSRFVar(vars jet.VarMap, data any) jet.VarMap {
 	if !rv.IsValid() || rv.Kind() != reflect.Map || rv.Type().Key().Kind() != reflect.String {
 		return vars
 	}
-	tok := rv.MapIndex(reflect.ValueOf("csrf_token"))
-	if !tok.IsValid() || !tok.CanInterface() {
-		return vars
+	for _, key := range []string{"csrf_token", "canAccess"} {
+		if vars != nil {
+			if _, ok := vars[key]; ok {
+				continue
+			}
+		}
+		val := rv.MapIndex(reflect.ValueOf(key))
+		if !val.IsValid() || !val.CanInterface() {
+			continue
+		}
+		if vars == nil {
+			vars = make(jet.VarMap)
+		}
+		vars.Set(key, val.Interface())
 	}
-	if vars == nil {
-		vars = make(jet.VarMap)
-	}
-	vars.Set("csrf_token", tok.Interface())
 	return vars
 }
 

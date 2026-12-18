@@ -121,6 +121,7 @@ type Props struct {
 
 	Filters Filters `json:"filters,omitempty" ct:"group"`
 	Hover   Hover   `json:"hover,omitempty" ct:"group"`
+	BlurUp  bool    `json:"blurUp,omitempty" ct:"bool,sec=style,label=模糊渐显过渡"`
 
 	Loading       string `json:"loading,omitempty" ct:"select,=默认（继承主题）,on=开启懒加载,off=关闭懒加载,lazy=懒加载（旧）,eager=立即加载（旧）,default=,sec=content,label=图片加载" l10n:"-"`
 	FetchPriority string `json:"fetchPriority,omitempty" ct:"select,=自动,high=高优先,low=低优先,default=,sec=content,label=加载优先级" l10n:"-"`
@@ -224,16 +225,11 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		objectFit = "cover"
 	}
 	hoverOn := p.Hover.Scale != "" || p.Hover.RestoreColor
-	var transition, hoverScale, hoverFilter string
+	var hoverScale, hoverFilter string
 	if p.Hover.Scale != "" {
-		transition = "transform " + p.Hover.DurationOr("300ms") + " ease"
 		hoverScale = "scale(" + p.Hover.Scale + ")"
 	}
 	if p.Hover.RestoreColor {
-		if transition != "" {
-			transition += ", "
-		}
-		transition += "filter " + p.Hover.DurationOr("300ms") + " ease"
 		hoverFilter = "none"
 	}
 
@@ -255,9 +251,9 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"border_radius":   safeVal(p.BorderRadius),
 		"filter":          filterDecls(p.Filters),
 		"hover_on":        core.BoolVar(hoverOn),
-		"transition":      transition,
 		"hover_scale":     hoverScale,
 		"hover_filter":    hoverFilter,
+		"blur_up":         core.BoolVar(p.BlurUp),
 		"has_lightbox":    core.BoolVar(p.ClickAction == "lightbox"),
 		"has_figure":      core.BoolVar(strings.TrimSpace(p.Caption) != ""),
 	}

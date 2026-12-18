@@ -59,8 +59,29 @@
         return ok;
     }
 
+    var COPY_FEEDBACK_MS = 1400;
+    var feedbackTimers = new WeakMap<HTMLElement, number>();
+
+    function flashCopiedState(el: HTMLElement): void {
+        var prev = feedbackTimers.get(el);
+        if (prev !== undefined && typeof global.clearTimeout === 'function') {
+            global.clearTimeout(prev);
+        }
+        el.classList.add('is-copied');
+        el.setAttribute('data-wb-copy-state', 'copied');
+        if (typeof global.setTimeout === 'function') {
+            var id = global.setTimeout(function () {
+                feedbackTimers.delete(el);
+                el.classList.remove('is-copied');
+                el.removeAttribute('data-wb-copy-state');
+            }, COPY_FEEDBACK_MS);
+            feedbackTimers.set(el, id);
+        }
+    }
+
     function done(el: HTMLElement, ok: boolean): void {
         if (ok) {
+            flashCopiedState(el);
             var msg = el.getAttribute('data-copy-done') || '已复制';
             if (WBUI.toast) { WBUI.toast(msg); }
             return;

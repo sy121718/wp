@@ -24,8 +24,9 @@ type ActionView struct {
 }
 
 type View struct {
-	Actions   []ActionView
-	MainLabel string
+	Actions    []ActionView
+	MainLabel  string
+	ScrollRing bool
 }
 
 // DeclareFeatures 把增强脚本要读的属性登记进编译期特征表。
@@ -68,7 +69,7 @@ func BuildView(p *Props) View {
 	if ml == "" {
 		ml = "快捷入口"
 	}
-	return View{Actions: actions, MainLabel: ml}
+	return View{Actions: actions, MainLabel: ml, ScrollRing: p.ScrollRing}
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

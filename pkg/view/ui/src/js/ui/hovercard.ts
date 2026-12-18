@@ -31,6 +31,8 @@
     var GAP = 6;   // 触发器与卡片之间的间距
     var EDGE = 8;  // 距视口边缘的安全距离
     var CLOSE_DELAY = 120; // 鼠标从触发器移到面板途中的宽限时间
+    var INTENT_DELAY = 90; // 冷态鼠标悬停意图等待，快速掠过不闪烁
+    var WARM_WINDOW = 400; // 刚关掉不久的连续查看窗口：免等待直接切换
 
     // 当前打开的卡片：宿主触发器 + 克隆出的面板。
     interface HoverState {
@@ -42,7 +44,11 @@
     var layer: HTMLElement | null = null;
     var current: HoverState | null = null;
     var hideTimer = 0;
+    var openTimer = 0;
     var lastTouchAt = 0;
+    var lastClosedAt = 0;
+    var lastMouse: WBPoint2D | null = null;
+    var leaveOrigin: WBPoint2D | null = null;
 
     var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     var HOVER_LAYER_ID = 'wb-hovercard';
@@ -112,7 +118,11 @@
 
     function close() {
         clearTimeout(hideTimer);
+        clearTimeout(openTimer);
+        openTimer = 0;
+        leaveOrigin = null;
         if (!current) { return; }
+        lastClosedAt = Date.now();
         if (WBUI.layer) { WBUI.layer.pop(HOVER_LAYER_ID); }
         current.host.removeAttribute('data-open');
         current.host.setAttribute('data-state', 'closed');
@@ -169,12 +179,58 @@
         }
     }
 
-    function scheduleClose() {
-        clearTimeout(hideTimer);
-        hideTimer = setTimeout(close, CLOSE_DELAY);
+    function movingTowardPanel(pt: WBPoint2D | null): boolean {
+        if (!current || !pt || !leaveOrigin || !WBUI.motion || typeof WBUI.motion.inTriangle !== 'function') {
+            return false;
+        }
+        var pr = current.panel.getBoundingClientRect();
+        if (!pr.width || !pr.height) { return false; }
+        var side = current.panel.getAttribute('data-side') || 'bottom';
+        var a: WBPoint2D;
+        var b: WBPoint2D;
+        if (side === 'left') {
+            a = { x: pr.right, y: pr.top - 10 };
+            b = { x: pr.right, y: pr.bottom + 10 };
+        } else if (side === 'right') {
+            a = { x: pr.left, y: pr.top - 10 };
+            b = { x: pr.left, y: pr.bottom + 10 };
+        } else if (side === 'top') {
+            a = { x: pr.left - 10, y: pr.bottom };
+            b = { x: pr.right + 10, y: pr.bottom };
+        } else {
+            a = { x: pr.left - 10, y: pr.top };
+            b = { x: pr.right + 10, y: pr.top };
+        }
+        return WBUI.motion.inTriangle(pt, leaveOrigin, a, b);
     }
 
-    function cancelClose() { clearTimeout(hideTimer); }
+    function scheduleClose() {
+        clearTimeout(hideTimer);
+        if (!leaveOrigin && lastMouse) {
+            leaveOrigin = { x: lastMouse.x, y: lastMouse.y };
+        }
+        var delay = movingTowardPanel(lastMouse) ? 240 : CLOSE_DELAY;
+        hideTimer = setTimeout(close, delay);
+    }
+
+    function cancelClose() {
+        clearTimeout(hideTimer);
+        leaveOrigin = null;
+    }
+
+    function scheduleOpen(host: Element) {
+        clearTimeout(openTimer);
+        openTimer = 0;
+        var warm = current !== null || (Date.now() - lastClosedAt < WARM_WINDOW) || host.getAttribute('data-wb-hover') === 'hint';
+        if (warm) {
+            open(host);
+            return;
+        }
+        openTimer = setTimeout(function () {
+            openTimer = 0;
+            open(host);
+        }, INTENT_DELAY);
+    }
 
     // elementOf 事件目标收窄：只有 Element 才有 closest / contains。
     function elementOf(target: EventTarget | null): Element | null {
@@ -195,19 +251,31 @@
         if (pt && pt !== 'mouse') { lastTouchAt = Date.now(); }
     }, true);
 
+    document.addEventListener('pointermove', function (e) {
+        var pe = e as PointerEvent;
+        if (pe.pointerType && pe.pointerType !== 'mouse') { return; }
+        lastMouse = { x: pe.clientX, y: pe.clientY };
+    }, true);
+
     function recentTouch(): boolean {
         return Date.now() - lastTouchAt < 700;
     }
 
     document.addEventListener('mouseover', function (e) {
         if (recentTouch()) { return; }
+        var me = e as MouseEvent;
+        if (typeof me.clientX === 'number' && typeof me.clientY === 'number') {
+            lastMouse = { x: me.clientX, y: me.clientY };
+        }
         var target = elementOf(e.target);
         var host = hostOf(target);
         if (host) {
             cancelClose();
-            if (!current || current.host !== host) { open(host); }
+            if (!current || current.host !== host) { scheduleOpen(host); }
             return;
         }
+        clearTimeout(openTimer);
+        openTimer = 0;
         if (insidePanel(e.target)) { cancelClose(); return; }
         if (current) { scheduleClose(); }
     });

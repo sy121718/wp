@@ -1,0 +1,214 @@
+/* balancepoll.css — 天平投票组件样式。 */
+& {
+  --bp-left: {{accent}};
+  --bp-right: {{secondary}};
+  --bp-angle: {{initAngle}};
+  --bp-left-pct: {{leftPct}};
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sky-space-4, 8px);
+  padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
+  color: var(--sky-c-text, #111827);
+  background: var(--sky-c-surface, #fff);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+  border-radius: var(--sky-radius-lg, 8px);
+}
+& .sky-bp-question {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--sky-c-text, #111827);
+}
+& .sky-bp-stage {
+  position: relative;
+  height: 126px;
+  margin: 4px auto 0;
+  width: min(100%, 300px);
+  user-select: none;
+}
+& .sky-bp-base {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: min(100%, 88px);
+  height: 8px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--sky-c-border-strong, #d1d5db);
+}
+& .sky-bp-pillar {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  width: 6px;
+  height: 82px;
+  transform: translateX(-50%);
+  border-radius: 3px;
+  background: var(--sky-c-border-strong, #d1d5db);
+}
+& .sky-bp-pivot {
+  position: absolute;
+  left: 50%;
+  top: 25px;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--sky-c-surface, #fff);
+  border: 3px solid var(--sky-c-text, #111827);
+  z-index: 2;
+}
+& .sky-bp-beam {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 23px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--sky-c-text, #111827);
+  transform-origin: 50% 50%;
+  transform: rotate(var(--bp-angle));
+  will-change: transform;
+}
+& .sky-bp-hang {
+  position: absolute;
+  top: 2px;
+  width: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 0;
+  transform: translateX(-50%) rotate(calc(var(--bp-angle) * -1));
+  will-change: transform;
+}
+& .sky-bp-hang-left { left: 10px; }
+& .sky-bp-hang-right { left: calc(100% - 10px); }
+& .sky-bp-rod {
+  width: 2px;
+  height: 36px;
+  background: var(--sky-c-border-strong, #d1d5db);
+}
+& .sky-bp-weights {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+  min-height: 22px;
+  margin-bottom: 2px;
+}
+& .sky-bp-weight {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  animation: sky-bp-drop .24s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+& .sky-bp-weight:nth-child(1) { width: 32px; }
+& .sky-bp-weight:nth-child(2) { width: 27px; }
+& .sky-bp-weight:nth-child(3) { width: 22px; }
+& .sky-bp-weight:nth-child(4) { width: 17px; }
+& .sky-bp-weight:nth-child(5) { width: 12px; }
+& .sky-bp-weight-left { background: var(--bp-left); }
+& .sky-bp-weight-right { background: var(--bp-right); }
+@keyframes sky-bp-drop {
+  from { opacity: 0; transform: translateY(-6px) scaleX(0.8); }
+  to { opacity: 1; transform: translateY(0) scaleX(1); }
+}
+& .sky-bp-pan {
+  width: 54px;
+  height: 8px;
+  border-radius: 2px 2px 12px 12px;
+  background: var(--sky-c-border-strong, #d1d5db);
+}
+& .sky-bp-bar {
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bp-right);
+}
+& .sky-bp-bar-fill {
+  width: var(--bp-left-pct);
+  height: 100%;
+  background: var(--bp-left);
+  transition: width .35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+& .sky-bp-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+& .sky-bp-btn {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  font: inherit;
+  color: inherit;
+  background: var(--sky-c-surface-alt, rgba(0,0,0,0.03));
+  border: 1px solid var(--sky-c-border, #e5e7eb);
+  border-radius: var(--sky-radius-md, 6px);
+  cursor: pointer;
+  transition: transform .18s cubic-bezier(0.22, 1, 0.36, 1), border-color .18s ease, background-color .18s ease;
+}
+@hover & .sky-bp-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--sky-c-border-strong, #d1d5db);
+}
+@active & .sky-bp-btn:active {
+  transform: scale(0.97);
+}
+& .sky-bp-btn:focus-visible {
+  outline: 2px solid var(--bp-left);
+  outline-offset: 2px;
+}
+& .sky-bp-btn-left.is-voted {
+  border-color: var(--bp-left);
+  background: color-mix(in srgb, var(--bp-left) 10%, var(--sky-c-surface, #fff));
+}
+& .sky-bp-btn-right.is-voted {
+  border-color: var(--bp-right);
+  background: color-mix(in srgb, var(--bp-right) 10%, var(--sky-c-surface, #fff));
+}
+& .sky-bp-btn-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+& .sky-bp-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+& .sky-bp-dot-left { background: var(--bp-left); }
+& .sky-bp-dot-right { background: var(--bp-right); }
+& .sky-bp-name {
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+& .sky-bp-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+& .sky-bp-pct {
+  font-size: 14px;
+  font-weight: 700;
+}
+& .sky-bp-votes {
+  font-size: 12px;
+  color: var(--sky-c-muted, #6b7280);
+}
+@media (max-width: 767px) {
+  & .sky-bp-actions { grid-template-columns: 1fr; }
+}

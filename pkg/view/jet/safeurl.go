@@ -1,6 +1,9 @@
 package jet
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+)
 
 // safeURL 把任意输入归一成可以安全放进 href / src 的字符串（模板全局函数 safeURL）。
 //
@@ -55,6 +58,34 @@ var allowedURLSchemes = []string{"http://", "https://", "mailto:", "tel:"}
 
 // allowedURLPrefixes 是站内相对路径、锚点与纯查询串的允许前缀。
 var allowedURLPrefixes = []string{"/", "./", "../", "#", "?"}
+
+var allowedRasterDataURL = regexp.MustCompile(`^data:image/(?:png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$`)
+
+// safeImgSrc 把任意输入归一成仅用于 <img src> 的安全地址（模板全局函数 safeImgSrc）。
+//
+// 除 safeURL 放行的站内路径与 http/https 外，只额外放行严格校验后的光栅 base64
+// 图片（png / jpeg / gif / webp），显式拒绝 SVG 与任意 data: 载荷；
+// 若校验未通过（包括被 safeURL 拦截成 "#" 的危险协议），返回空串以免图片发往 "#"。
+func safeImgSrc(raw any) string {
+	cleaned := stripURLControlChars(strings.TrimSpace(stringify(raw)))
+	if cleaned == "" {
+		return ""
+	}
+	lower := strings.ToLower(cleaned)
+	if strings.HasPrefix(lower, "data:") {
+		if comma := strings.IndexByte(cleaned, ','); comma > 0 {
+			candidate := lower[:comma+1] + cleaned[comma+1:]
+			if allowedRasterDataURL.MatchString(candidate) {
+				return candidate
+			}
+		}
+		return ""
+	}
+	if out := safeURL(raw); out != "#" {
+		return out
+	}
+	return ""
+}
 
 // stripURLControlChars 去掉 \x00-\x20 与 \x7f：它们不是 URL 的合法内容，
 // 也是黑名单绕过的经典载体（"\tjavascript:" 摘自常见 XSS 载荷变形）。

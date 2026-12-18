@@ -126,3 +126,12 @@
 & > figure > a { display: block; min-height: 0; height: 100%; }
 & > figure > figcaption { grid-row: 2; }
 @endif
+@if blur_up
+& .sky-image-media {
+  animation: sky-img-unblur 460ms ease-out both;
+}
+@keyframes sky-img-unblur {
+  from { filter: blur(8px); transform: scale(1.03); opacity: 0.72; }
+  to { filter: blur(0); transform: scale(1); opacity: 1; }
+}
+@endif

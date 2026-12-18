@@ -1,0 +1,10 @@
+{* 拆分按钮（ui/split_button.js 的 [data-wb-split-btn]）。 *}
+{{block splitButtonOpen(label, type="button", className="btn btn-primary", name="", value="", disabled=false, toggleLabel="更多操作")}}<div class="wb-split-btn" data-wb-split-btn="1" data-state="closed">
+    <button type="{{type}}" class="{{className}} wb-split-primary" data-split-primary{{if name != ""}} name="{{name}}"{{end}}{{if value != ""}} value="{{value}}"{{end}}{{if disabled}} disabled{{end}}>{{label}}</button>
+    <button type="button" class="{{className}} wb-split-toggle" data-split-toggle aria-haspopup="menu" aria-expanded="false" aria-label="{{toggleLabel}}"{{if disabled}} disabled{{end}}><span class="wbs-caret" aria-hidden="true"></span></button>
+    <div class="wb-menu-panel wb-split-menu" data-split-menu role="menu" hidden>{{end}}
+
+{{block splitButtonItem(label, value="", promote=false, danger=false)}}<button type="button" class="wb-menu-item{{if danger}} is-danger{{end}}" role="menuitem" data-split-value="{{value}}" data-split-label="{{label}}"{{if promote}} data-split-promote="1"{{end}}>{{label}}</button>{{end}}
+
+{{block splitButtonClose()}}</div>
+</div>{{end}}

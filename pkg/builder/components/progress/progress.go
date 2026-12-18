@@ -33,6 +33,8 @@ type Props struct {
 
 	LabelColor string `json:"labelColor,omitempty" ct:"color,maxlen=200,sec=style,label=标签颜色" l10n:"-"`
 
+	Variant string `json:"variant,omitempty" ct:"select,bar=线性条,tide=潮汐液面,segments=十二段圆环,default=bar,sec=style,label=展示形态" l10n:"-"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -72,6 +74,11 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	if p.Radius != "" && !core.IsSafeCSSValue(p.Radius) {
 		return fmt.Errorf("无效的轨道圆角: %q", p.Radius)
 	}
+	switch strings.TrimSpace(p.Variant) {
+	case "", "bar", "tide", "segments":
+	default:
+		return fmt.Errorf("无效的进度条形态: %q", p.Variant)
+	}
 	return nil
 }
 
@@ -110,6 +117,7 @@ func orDefault(v, fallback string) string {
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	color := core.ResolvePaletteColor(p.Palette, p.Color)
+	variant := strings.TrimSpace(p.Variant)
 	vars := map[string]string{
 		"width":        fmt.Sprintf("%d%%", percent(p)),
 		"color":        color,
@@ -118,6 +126,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"radius":       orDefault(p.Radius, "var(--sky-radius-pill, 9999px)"),
 		"label_color":  orDefault(p.LabelColor, "var(--sky-c-text-mute, #6b7280)"),
 		"show_percent": core.BoolVar(p.ShowPercent),
+		"is_tide":      core.BoolVar(variant == "tide"),
+		"is_segments":  core.BoolVar(variant == "segments"),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, progressCSS, vars); err != nil {
 

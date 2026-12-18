@@ -130,3 +130,36 @@ func TestSafeURLWholeValueRendering(t *testing.T) {
 		})
 	}
 }
+
+func TestSafeImgSrc(t *testing.T) {
+	pngDataURL := "data:image/png;base64,iVBORw0KGgo="
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{"光栅 png base64 放行", pngDataURL, pngDataURL},
+		{"大写 scheme 归一放行", "Data:Image/PNG;base64,iVBORw0KGgo=", pngDataURL},
+		{"控制字符剥离后光栅图放行", "data:image/jpeg;base64,\tABCD1234==", "data:image/jpeg;base64,ABCD1234=="},
+		{"站内相对路径放行", "/static/img/logo.png", "/static/img/logo.png"},
+		{"https 地址放行", "https://example.com/a.webp", "https://example.com/a.webp"},
+		{"拒绝 SVG data URL", "data:image/svg+xml;base64,PHN2Zz4=", ""},
+		{"拒绝 HTML data URL", "data:text/html,<script>alert(1)</script>", ""},
+		{"拒绝非 base64 data 图片", "data:image/png,rawbytes", ""},
+		{"拒绝 payload 带非法字符", "data:image/png;base64,abc!def", ""},
+		{"拒绝 javascript 协议", "javascript:alert(1)", ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := safeImgSrc(tc.in); got != tc.want {
+				t.Fatalf("safeImgSrc(%q) = %q，期望 %q", tc.in, got, tc.want)
+			}
+		})
+	}
+
+	out := executeShortTag(t, shortTagSet(t, `<img src="{{ safeImgSrc(.Src) }}">`), map[string]any{"Src": pngDataURL})
+	want := `<img src="` + pngDataURL + `">`
+	if out != want {
+		t.Fatalf("模板 safeImgSrc 渲染不符：got=%q want=%q", out, want)
+	}
+}

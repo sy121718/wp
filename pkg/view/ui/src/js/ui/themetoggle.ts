@@ -26,14 +26,24 @@
         try { global.localStorage.setItem(KEY, theme); } catch (e) { /* 隐私模式下写不了，忽略 */ }
         WBUI.each(document.querySelectorAll<HTMLElement>('[data-theme-toggle]'), function (btn) {
             btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+            btn.setAttribute('data-theme-state', theme);
         });
     }
 
     WBUI.register(function (scope) {
         WBUI.each(WBUI.$$('[data-theme-toggle]', scope), function (btn) {
             if (!WBUI.markOnce(btn, 'ThemeToggle')) { return; }
-            btn.setAttribute('aria-pressed', current() === 'dark' ? 'true' : 'false');
-            btn.addEventListener('click', function () {
+            const toggleBtn: HTMLElement = btn;
+            var cur = current();
+            toggleBtn.setAttribute('aria-pressed', cur === 'dark' ? 'true' : 'false');
+            toggleBtn.setAttribute('data-theme-state', cur);
+            toggleBtn.addEventListener('click', function () {
+                toggleBtn.classList.remove('is-theme-switching');
+                void toggleBtn.offsetWidth;
+                toggleBtn.classList.add('is-theme-switching');
+                global.setTimeout(function () {
+                    toggleBtn.classList.remove('is-theme-switching');
+                }, 300);
                 apply(current() === 'dark' ? 'light' : 'dark');
             });
         });

@@ -105,6 +105,10 @@ type Props struct {
 
 	Position string `json:"position,omitempty" ct:"select,br=右下,bl=左下,tr=右上,tl=左上,default=br,sec=style,label=停靠位置" l10n:"-"`
 
+	Layout string `json:"layout,omitempty" ct:"select,stack=竖排胶囊,radial=径向扇形,default=stack,sec=style,label=展开形态" l10n:"-"`
+
+	ScrollRing bool `json:"scrollRing,omitempty" ct:"bool,sec=style,label=主按钮滚动进度环"`
+
 	AccentColor string `json:"accentColor,omitempty" ct:"color,maxlen=200,sec=style,label=主按钮颜色" l10n:"-"`
 
 	ActionBg string `json:"actionBg,omitempty" ct:"color,maxlen=200,sec=style,label=操作按钮底色" l10n:"-"`
@@ -138,6 +142,11 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	}
 	if len(p.Actions) > maxActions {
 		return fmt.Errorf("节点 %s: 操作最多 %d 个", node.ID, maxActions)
+	}
+	switch strings.TrimSpace(p.Layout) {
+	case "", "stack", "radial":
+	default:
+		return fmt.Errorf("节点 %s: 无效的展开形态 %q", node.ID, p.Layout)
 	}
 	for i, a := range p.Actions {
 		if strings.TrimSpace(a.Label) == "" {
@@ -234,6 +243,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"tl":          core.BoolVar(p.Position == "tl"),
 		"action_bg":   orDefault(p.ActionBg, "var(--sky-c-surface, #fff)"),
 		"action_text": orDefault(p.ActionText, "var(--sky-c-text, #111827)"),
+		"radial":      core.BoolVar(strings.TrimSpace(p.Layout) == "radial"),
+		"scroll_ring": core.BoolVar(p.ScrollRing),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, fabmenuCSS, vars); err != nil {
 		core.ReportCSSCompileFailure("fabmenu", err)

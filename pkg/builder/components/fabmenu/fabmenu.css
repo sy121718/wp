@@ -14,6 +14,7 @@
 & { left: 24px; top: 24px; }
 @endif
 & .sky-fab-main {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -27,6 +28,25 @@
   list-style: none;
   transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
+@if scroll_ring
+& .sky-fab-ring {
+  position: absolute;
+  inset: -5px;
+  width: calc(100% + 10px);
+  height: calc(100% + 10px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+& .sky-fab-ring-track {
+  stroke: var(--sky-c-border, #e5e7eb);
+}
+& .sky-fab-ring-fill {
+  stroke: {{accent}};
+  stroke-dasharray: 169.65;
+  stroke-dashoffset: calc(169.65 * (1 - var(--fab-scroll, 0)));
+  transition: stroke-dashoffset 80ms linear;
+}
+@endif
 & .sky-fab-main::-webkit-details-marker { display: none; }
 & .sky-fab-plus { font-size: 1.5rem; line-height: 1; transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out); }
 &[open] .sky-fab-plus { transform: rotate(45deg); }
@@ -82,6 +102,64 @@
   from { opacity: 0; transform: translateY(8px) scale(.9); }
   to { opacity: 1; transform: none; }
 }
+@if radial
+& .sky-fab-actions {
+  inset: 0;
+  width: 52px;
+  height: 52px;
+  display: block;
+  pointer-events: none;
+}
+&[open] .sky-fab-actions {
+  pointer-events: auto;
+}
+& .sky-fab-act {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  animation: sky-fab-radial-in 300ms cubic-bezier(.34,1.56,.64,1) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+  transform: translate(var(--fab-x, 0px), var(--fab-y, 0px));
+}
+@if br
+& .sky-fab-act { left: auto; right: 6px; }
+& .sky-fab-act:nth-child(1) { --fab-x: -74px; --fab-y: 0px; }
+& .sky-fab-act:nth-child(2) { --fab-x: -64px; --fab-y: -52px; }
+& .sky-fab-act:nth-child(3) { --fab-x: -24px; --fab-y: -92px; }
+& .sky-fab-act:nth-child(4) { --fab-x: -116px; --fab-y: -28px; }
+& .sky-fab-act:nth-child(5) { --fab-x: -96px; --fab-y: -78px; }
+& .sky-fab-act:nth-child(6) { --fab-x: -56px; --fab-y: -120px; }
+@endif
+@if bl
+& .sky-fab-act:nth-child(1) { --fab-x: 74px; --fab-y: 0px; }
+& .sky-fab-act:nth-child(2) { --fab-x: 64px; --fab-y: -52px; }
+& .sky-fab-act:nth-child(3) { --fab-x: 24px; --fab-y: -92px; }
+& .sky-fab-act:nth-child(4) { --fab-x: 116px; --fab-y: -28px; }
+& .sky-fab-act:nth-child(5) { --fab-x: 96px; --fab-y: -78px; }
+& .sky-fab-act:nth-child(6) { --fab-x: 56px; --fab-y: -120px; }
+@endif
+@if tr
+& .sky-fab-act { left: auto; right: 6px; }
+& .sky-fab-act:nth-child(1) { --fab-x: -74px; --fab-y: 0px; }
+& .sky-fab-act:nth-child(2) { --fab-x: -64px; --fab-y: 52px; }
+& .sky-fab-act:nth-child(3) { --fab-x: -24px; --fab-y: 92px; }
+& .sky-fab-act:nth-child(4) { --fab-x: -116px; --fab-y: 28px; }
+& .sky-fab-act:nth-child(5) { --fab-x: -96px; --fab-y: 78px; }
+& .sky-fab-act:nth-child(6) { --fab-x: -56px; --fab-y: 120px; }
+@endif
+@if tl
+& .sky-fab-act:nth-child(1) { --fab-x: 74px; --fab-y: 0px; }
+& .sky-fab-act:nth-child(2) { --fab-x: 64px; --fab-y: 52px; }
+& .sky-fab-act:nth-child(3) { --fab-x: 24px; --fab-y: 92px; }
+& .sky-fab-act:nth-child(4) { --fab-x: 116px; --fab-y: 28px; }
+& .sky-fab-act:nth-child(5) { --fab-x: 96px; --fab-y: 78px; }
+& .sky-fab-act:nth-child(6) { --fab-x: 56px; --fab-y: 120px; }
+@endif
+@keyframes sky-fab-radial-in {
+  from { opacity: 0; transform: translate(0, 0) scale(0.5); }
+  to { opacity: 1; transform: translate(var(--fab-x, 0px), var(--fab-y, 0px)) scale(1); }
+}
+@endif
 
 /* 二维码弹层：遮罩 + 表面卡片。宽度按视口封顶，按钮类动作与链接共用 .sky-fab-act 外观。 */
 & .sky-fab-qr {

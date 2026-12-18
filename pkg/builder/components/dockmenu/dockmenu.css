@@ -27,7 +27,7 @@
   align-items: center;
   /* 尺寸变化以底部为基准，图标从「桌面」长高，视觉上像 Dock 弹起。 */
   transform-origin: center bottom;
-  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
+  transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-dock-link {
   display: inline-flex;
@@ -39,25 +39,26 @@
   background: {{bg_color}};
   color: {{icon_color}};
   text-decoration: none;
-  transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 & .sky-dock-icon { display: inline-flex; align-items: center; justify-content: center; width: 52%; height: 52%; font-size: 1rem; font-weight: 700; }
 & .sky-dock-icon svg { width: 100%; height: 100%; }
-& .sky-dock-label { margin-top: 6px; font-size: var(--sky-fs-xs, 11px); color: var(--sky-c-text-mute, #6b7280); opacity: 0; transform: translateY(-4px); transition: opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out); }
-/* 悬停/聚焦项：主放大 + 阴影 + 显示名称。 */
-& .sky-dock-item:focus-within { transform: scale(var(--sky-dock-magnify)); z-index: 2; }
+& .sky-dock-label { margin-top: 6px; font-size: var(--sky-fs-xs, 11px); color: var(--sky-c-text-mute, #6b7280); opacity: 0; transform: translateY(-4px); transition: opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+/* 悬停/聚焦项：主放大 + 上浮 + 阴影 + 显示名称。 */
+& .sky-dock-item:focus-within { transform: translateY(-6px) scale(var(--sky-dock-magnify)); z-index: 2; }
 & .sky-dock-item:focus-within .sky-dock-link { box-shadow: 0 10px 24px rgba(16,20,26,.18); }
 & .sky-dock-item:focus-within .sky-dock-label { opacity: 1; transform: none; }
 /* 相邻项：只有真正支持悬停的设备才启用，触屏不产生粘滞放大。 */
-@hover & .sky-dock-item:hover { transform: scale(var(--sky-dock-magnify)); z-index: 2; }
+@hover & .sky-dock-item:hover { transform: translateY(-6px) scale(var(--sky-dock-magnify)); z-index: 2; }
 @hover & .sky-dock-item:hover .sky-dock-link { box-shadow: 0 10px 24px rgba(16,20,26,.18); }
 @hover & .sky-dock-item:hover .sky-dock-label { opacity: 1; transform: none; }
-@hover & .sky-dock-item:hover + .sky-dock-item { transform: scale(var(--sky-dock-neighbor)); z-index: 1; }
-@hover & .sky-dock-item:hover + .sky-dock-item + .sky-dock-item { transform: scale(var(--sky-dock-neighbor)); opacity: .94; }
+@hover & .sky-dock-item:hover + .sky-dock-item { transform: translateY(-2px) scale(var(--sky-dock-neighbor)); z-index: 1; }
+@hover & .sky-dock-item:hover + .sky-dock-item + .sky-dock-item { transform: translateY(-1px) scale(var(--sky-dock-neighbor)); opacity: .94; }
 /* 前一个兄弟节点无法用 + 选到，改用 :has 反向：被悬停项的前一项次级放大。 */
-@hover & .sky-dock-list:has(.sky-dock-item:hover) .sky-dock-item:has(+ .sky-dock-item:hover) { transform: scale(var(--sky-dock-neighbor)); z-index: 1; }
-/* 触屏：没有悬停，改成按下即放大，反馈明确。 */
-@active & .sky-dock-item:active { transform: scale(var(--sky-dock-magnify)); }
+@hover & .sky-dock-list:has(.sky-dock-item:hover) .sky-dock-item:has(+ .sky-dock-item:hover) { transform: translateY(-2px) scale(var(--sky-dock-neighbor)); z-index: 1; }
+/* 触屏：没有悬停，改成按下即放大与轻微按压反馈。 */
+@active & .sky-dock-item:active { transform: translateY(-4px) scale(var(--sky-dock-magnify)); }
+@active & .sky-dock-item:active .sky-dock-link { transform: scale(0.94); }
 & .sky-dock-link:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
 @if showLabels
 & .sky-dock-label { opacity: 1; transform: none; }

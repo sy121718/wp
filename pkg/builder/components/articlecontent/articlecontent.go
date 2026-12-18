@@ -19,6 +19,9 @@ type Props struct {
 	DataMode       string `json:"dataMode,omitempty" ct:"select,static=示例/静态,current=当前文章/档案页,default=static,sec=content,label=数据来源" l10n:"-"`
 	DropCap        bool   `json:"dropCap,omitempty" ct:"bool,default=false,sec=content,label=首字下沉"`
 	ShowReadingBar bool   `json:"showReadingBar,omitempty" ct:"bool,default=true,sec=content,label=顶部阅读进度条"`
+	Collapsible    bool   `json:"collapsible,omitempty" ct:"bool,default=false,sec=content,label=长文折叠(展开全文)"`
+	ExpandLabel    string `json:"expandLabel,omitempty" ct:"text,maxlen=24,sec=content,label=展开按钮文案,showif=collapsible:true" l10n:"plain"`
+	CollapseLabel  string `json:"collapseLabel,omitempty" ct:"text,maxlen=24,sec=content,label=收起按钮文案,showif=collapsible:true" l10n:"plain"`
 	DemoBody       string `json:"demoBody,omitempty" ct:"richtext,showif=dataMode:static,sec=content,label=示例文章正文" l10n:"html"`
 
 	MaxWidth    string             `json:"maxWidth,omitempty" ct:"dimension,maxlen=20,sec=style,label=阅读栏最大宽度" l10n:"-"`
@@ -95,6 +98,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"lineHeight":  lineHeight,
 		"accentColor": accent,
 		"dropCap":     core.BoolVar(dropCap),
+		"collapsible": core.BoolVar(p != nil && p.Collapsible),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, contentCSS, vars); err != nil {
 		core.ReportCSSCompileFailure("articlecontent", err)

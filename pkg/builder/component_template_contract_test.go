@@ -514,6 +514,18 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "catalogexplorer", typ: "core.catalogExplorer", props: `{"dataMode":"static","heading":"精选目录"}`, want: []string{"data-catalog-explorer", "精选目录", "Studio Pro"}},
 	{name: "productnav", typ: "core.productNav", props: `{"dataMode":"static","demoTitle":"旗舰耳机"}`, want: []string{"sky-pnv", "旗舰耳机", "上一件"}},
 	{name: "articletags", typ: "core.articleTags", props: `{"dataMode":"static","demoTags":"设计,性能"}`, want: []string{"data-article-tags", "#设计", "#性能"}},
+	{name: "acrylicorbit", typ: "core.acrylicorbit", props: `{"items":[{"title":"卡片一","tag":"01","metric":"0ms","desc":"说明一"},{"title":"卡片二","tag":"02","metric":"99%","desc":"说明二"},{"title":"卡片三","tag":"03","metric":"100%","desc":"说明三"}]}`, want: []string{"sky-acrylicorbit", "卡片一"}},
+	{name: "avatarstack", typ: "core.avatarstack", props: `{"items":[{"name":"林晓","initials":"L","role":"设计"},{"name":"陈默","initials":"C","role":"前端"}],"extraCount":3,"caption":"5 人在线"}`, want: []string{"sky-avatarstack", "林晓", "+3"}},
+	{name: "balancepoll", typ: "core.balancepoll", props: `{"question":"偏爱哪种节奏？","leftLabel":"克制","rightLabel":"弹性","leftVotes":60,"rightVotes":40}`, want: []string{"sky-balancepoll", "克制", "60%"}},
+	{name: "genevapager", typ: "core.genevapager", props: `{"items":[{"title":"页卡一","subtitle":"01","metric":"240Hz","desc":"说明一"},{"title":"页卡二","subtitle":"02","metric":"0ms","desc":"说明二"},{"title":"页卡三","subtitle":"03","metric":"100%","desc":"说明三"}]}`, want: []string{"sky-genevapager", "页卡一"}},
+	{name: "glassmetrics", typ: "core.glassmetrics", props: `{"items":[{"title":"响应速度","value":"18ms","delta":"+12%","tone":"up","caption":"更快"}]}`, want: []string{"sky-glassmetrics", "响应速度", "18ms"}},
+	{name: "interactivepad", typ: "core.interactivepad", props: `{"variant":"magnet","title":"磁吸实验","hint":"移动鼠标"}`, want: []string{"sky-interactivepad", "data-interactivepad", "磁吸实验"}},
+	{name: "matrixdigits", typ: "core.matrixdigits", props: `{"readings":"99%\n60FPS","caption":"实时节点"}`, want: []string{"sky-matrixdigits", "data-matrixdigits", "实时节点"}},
+	{name: "motionart", typ: "core.motionart", props: `{"variant":"infinity","caption":"无限轨迹","showCard":true}`, want: []string{"sky-motionart", "data-motionart", "无限轨迹"}},
+	{name: "reaction", typ: "core.reaction", props: `{"items":[{"emoji":"👍","label":"赞赏","count":10}],"showLabel":true,"showTotal":true}`, want: []string{"sky-reaction", "赞赏", "10"}},
+	{name: "scramble", typ: "core.scramble", props: `{"phrases":"灵动\n克制","tag":"h2"}`, want: []string{"data-scramble", "灵动"}},
+	{name: "statusbadgefx", typ: "core.statusbadgefx", props: `{"variant":"faceid","label":"已识别","subLabel":"点击切换","active":true}`, want: []string{"sky-statusbadgefx", "data-statusbadgefx", "已识别"}},
+	{name: "voicepulse", typ: "core.voicepulse", props: `{"title":"实时语音","activeText":"拾音中","pausedText":"已暂停","autoActive":true}`, want: []string{"sky-voicepulse", "data-voicepulse", "实时语音"}},
 }
 
 func TestComponentTemplateFieldContract(t *testing.T) {

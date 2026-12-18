@@ -42,6 +42,10 @@ type Props struct {
 
 	Dismissible bool `json:"dismissible,omitempty" ct:"bool,sec=content,label=允许访客关闭"`
 
+	CouponCode string `json:"couponCode,omitempty" ct:"safe,maxlen=32,sec=content,label=揭开优惠码(留空不显示)" l10n:"-"`
+
+	CouponHint string `json:"couponHint,omitempty" ct:"text,maxlen=24,sec=content,label=贴纸提示文案,showif=couponCode:*" l10n:"plain"`
+
 	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=style,label=背景色" l10n:"-"`
 
 	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文字色" l10n:"-"`
@@ -140,6 +144,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"static":      core.BoolVar(!p.Marquee),
 		"speed":       strconv.Itoa(speedOf(p.Speed)),
 		"has_link":    core.BoolVar(strings.TrimSpace(p.LinkURL) != ""),
+		"has_coupon":  core.BoolVar(strings.TrimSpace(p.CouponCode) != ""),
 		"dismissible": core.BoolVar(p.Dismissible),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, "."+core.NodeClass(id), announcementbarCSS, vars); err != nil {

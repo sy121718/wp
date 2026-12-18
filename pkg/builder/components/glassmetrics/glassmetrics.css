@@ -1,0 +1,111 @@
+/* glassmetrics.css — 流体玻璃指标卡组件样式（光影追踪 + 磨砂层）。 */
+& {
+  --gm-cols: {{cols}};
+  --gm-blur: {{blur}};
+  --gm-accent: {{accent}};
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(var(--gm-cols), minmax(0, 1fr));
+  gap: var(--sky-space-4, 8px);
+}
+& .sky-gm-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 22px;
+  border-radius: var(--sky-radius-lg, 8px);
+  color: var(--sky-c-text, #111827);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--sky-c-surface, #fff) 82%, var(--gm-accent) 6%), color-mix(in srgb, var(--sky-c-surface, #fff) 68%, transparent));
+  backdrop-filter: blur(var(--gm-blur)) saturate(1.35);
+  -webkit-backdrop-filter: blur(var(--gm-blur)) saturate(1.35);
+  border: 1px solid color-mix(in srgb, var(--sky-c-border, #e5e7eb) 72%, var(--sky-c-surface, #fff));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sky-c-surface, #fff) 75%, transparent), 0 10px 28px rgba(0, 0, 0, 0.08);
+  transform: perspective(900px) rotateX(var(--gm-rx, 0deg)) rotateY(var(--gm-ry, 0deg));
+  transition: transform .26s cubic-bezier(0.22, 1, 0.36, 1), border-color .2s ease, box-shadow .2s ease;
+  will-change: transform;
+}
+& .sky-gm-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(240px circle at var(--gm-x, 50%) var(--gm-y, 50%), color-mix(in srgb, var(--gm-accent) 22%, transparent), transparent 65%);
+  transition: opacity .24s ease;
+}
+& .sky-gm-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  border-top: 1px solid color-mix(in srgb, var(--gm-accent) 35%, transparent);
+  opacity: 0.45;
+}
+& .sky-gm-card.is-lit::before {
+  opacity: 1;
+}
+@hover & .sky-gm-card:hover {
+  border-color: color-mix(in srgb, var(--gm-accent) 42%, var(--sky-c-border, #e5e7eb));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sky-c-surface, #fff) 85%, transparent), 0 16px 36px rgba(0, 0, 0, 0.12);
+}
+@active & .sky-gm-card:active {
+  transform: scale(0.985);
+}
+& .sky-gm-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+& .sky-gm-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sky-c-muted, #6b7280);
+}
+& .sky-gm-delta {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+& .sky-gm-delta.is-up {
+  color: var(--sky-c-success, #16a34a);
+  background: color-mix(in srgb, var(--sky-c-success, #16a34a) 14%, transparent);
+}
+& .sky-gm-delta.is-down {
+  color: var(--sky-c-danger, #dc2626);
+  background: color-mix(in srgb, var(--sky-c-danger, #dc2626) 14%, transparent);
+}
+& .sky-gm-delta.is-neutral {
+  color: var(--sky-c-primary, #2563eb);
+  background: color-mix(in srgb, var(--sky-c-primary, #2563eb) 12%, transparent);
+}
+& .sky-gm-value {
+  position: relative;
+  z-index: 1;
+  font-size: clamp(1.6rem, 2.6vw, 2.15rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--sky-c-text, #111827);
+}
+& .sky-gm-caption {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--sky-c-muted, #6b7280);
+}
+@media (max-width: 768px) {
+  & { grid-template-columns: 1fr; }
+}

@@ -3,6 +3,7 @@ package engine
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -456,7 +457,7 @@ func (p *sugarParser) extractComponentProps(tagStart int, attrs []parsedAttr) (p
 
 // expandComponentElement 展开 `<x-...>` 内置 UI 标签组件及其直接子 `<x-slot:...>`。
 func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagName string, attrs []parsedAttr, selfClosing bool) (string, int, error) {
-	props, xIfExpr, _, err := p.extractComponentProps(tagStart, attrs)
+	props, xIfExpr, innerTKey, err := p.extractComponentProps(tagStart, attrs)
 	if err != nil {
 		return "", 0, err
 	}
@@ -709,6 +710,257 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		openCall := alignJetActionNewlines(slots["header"]+buildYieldCall("modalOpen", props, []string{"id", "title", "static", "nokeyboard"}), openNL+countNewlinesInMap(slots, "header"))
 		closeCall := alignJetActionNewlines(slots["footer"]+"{{yield modalFoot()}}"+footContent+"{{yield modalClose()}}", closeNL+countNewlinesInMap(slots, "footer", "foot"))
 		return wrapXIf(openCall + bodyStr + closeCall), closeEnd, nil
+
+	case "x-hold-btn":
+		p.requireImport("/ui/hold_button.jet")
+		if !selfClosing && innerTKey != "" {
+			fallback := strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd])
+			if fallback == "" {
+				return "", 0, p.syntaxErr(tagStart, `<x-hold-btn t=%q> 标签体必须提供默认文案`, innerTKey)
+			}
+			props["label"] = fmt.Sprintf("t(%q, %q)", innerTKey, fallback)
+			call := buildYieldCall("holdButton", props, []string{"label", "type", "className", "duration", "name", "value", "disabled", "ariaLabel"})
+			totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
+			return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+		}
+		if selfClosing || strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) == "" {
+			if _, ok := props["label"]; !ok {
+				props["label"] = `""`
+			}
+			call := buildYieldCall("holdButton", props, []string{"label", "type", "className", "duration", "name", "value", "disabled", "ariaLabel"})
+			totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
+			return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+		}
+		inner, err := p.transformRange(bodyRawStart, bodyRawEnd, tagName, nil)
+		if err != nil {
+			return "", 0, err
+		}
+		openCall := alignJetActionNewlines(buildYieldCall("holdButtonOpen", props, []string{"type", "className", "duration", "name", "value", "disabled", "ariaLabel"}), openNL)
+		closeCall := alignJetActionNewlines("{{yield holdButtonClose()}}", closeNL)
+		return wrapXIf(openCall + inner + closeCall), closeEnd, nil
+
+	case "x-stepper":
+		p.requireImport("/ui/stepper.jet")
+		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
+			return "", 0, p.syntaxErr(tagStart, "<x-stepper> 是叶子控件，不支持内部子内容")
+		}
+		call := buildYieldCall("numberStepper", props, []string{"name", "id", "value", "min", "max", "step", "className", "inputClass", "placeholder", "ariaLabel", "decLabel", "incLabel", "disabled", "required"})
+		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
+		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+
+	case "x-vernier":
+		p.requireImport("/ui/vernier_range.jet")
+		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
+			return "", 0, p.syntaxErr(tagStart, "<x-vernier> 是叶子控件，不支持内部子内容")
+		}
+		call := buildYieldCall("vernierRange", props, []string{"name", "id", "value", "min", "max", "step", "unit", "className", "ariaLabel", "disabled"})
+		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
+		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+
+	case "x-reset-dot":
+		p.requireImport("/ui/reset_dot.jet")
+		if !selfClosing && innerTKey != "" {
+			fallback := strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd])
+			if fallback == "" {
+				return "", 0, p.syntaxErr(tagStart, `<x-reset-dot t=%q> 标签体必须提供默认文案`, innerTKey)
+			}
+			props["label"] = fmt.Sprintf("t(%q, %q)", innerTKey, fallback)
+		} else if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
+			return "", 0, p.syntaxErr(tagStart, "<x-reset-dot> 不支持非 t= 的内部子内容")
+		}
+		call := buildYieldCall("resetDot", props, []string{"label", "dirty", "className", "ariaLabel"})
+		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
+		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+
+	case "x-guarded-switch":
+		p.requireImport("/ui/guarded_switch.jet")
+		if !selfClosing && innerTKey != "" {
+			fallback := strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd])
+			if fallback == "" {
+				return "", 0, p.syntaxErr(tagStart, `<x-guarded-switch t=%q> 标签体必须提供默认文案`, innerTKey)
+			}
+			props["label"] = fmt.Sprintf("t(%q, %q)", innerTKey, fallback)
+		} else if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
+			return "", 0, p.syntaxErr(tagStart, "<x-guarded-switch> 不支持非 t= 的内部子内容")
+		}
+		call := buildYieldCall("guardedSwitch", props, []string{"name", "id", "label", "checked", "value", "lidLabel", "className", "disabled"})
+		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
+		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+
+	case "x-count-ring":
+		p.requireImport("/ui/count_ring.jet")
+		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
+			return "", 0, p.syntaxErr(tagStart, "<x-count-ring> 是叶子控件，不支持内部子内容")
+		}
+		call := buildYieldCall("countRing", props, []string{"forId", "max", "className", "ariaLabel"})
+		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
+		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+
+	case "x-inline-edit":
+		p.requireImport("/ui/inline_edit.jet")
+		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
+			return "", 0, p.syntaxErr(tagStart, "<x-inline-edit> 是叶子控件，不支持内部子内容")
+		}
+		call := buildYieldCall("inlineEdit", props, []string{"name", "value", "placeholder", "type", "className", "ariaLabel"})
+		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
+		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+
+	case "x-dismiss-chip":
+		p.requireImport("/ui/dismiss_chip.jet")
+		if !selfClosing && innerTKey != "" {
+			fallback := strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd])
+			if fallback == "" {
+				return "", 0, p.syntaxErr(tagStart, `<x-dismiss-chip t=%q> 标签体必须提供默认文案`, innerTKey)
+			}
+			props["label"] = fmt.Sprintf("t(%q, %q)", innerTKey, fallback)
+		} else if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
+			return "", 0, p.syntaxErr(tagStart, "<x-dismiss-chip> 不支持非 t= 的内部子内容")
+		}
+		if _, ok := props["label"]; !ok {
+			return "", 0, p.syntaxErr(tagStart, "<x-dismiss-chip> 必须提供 label、t:label 或 t=\"key\"")
+		}
+		call := buildYieldCall("dismissChip", props, []string{"label", "value", "undoLabel", "removeLabel", "className"})
+		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
+		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+
+	case "x-split-btn":
+		p.requireImport("/ui/split_button.jet")
+		if _, ok := props["label"]; !ok {
+			props["label"] = `""`
+		}
+		var inner string
+		if !selfClosing {
+			inner, err = p.transformRange(bodyRawStart, bodyRawEnd, tagName, nil)
+			if err != nil {
+				return "", 0, err
+			}
+		}
+		openCall := alignJetActionNewlines(buildYieldCall("splitButtonOpen", props, []string{"label", "type", "className", "name", "value", "disabled", "toggleLabel"}), openNL)
+		closeCall := alignJetActionNewlines("{{yield splitButtonClose()}}", closeNL)
+		return wrapXIf(openCall + inner + closeCall), closeEnd, nil
+
+	case "x-push-range":
+		p.requireImport("/ui/push_range.jet")
+		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
+			return "", 0, p.syntaxErr(tagStart, "<x-push-range> 是叶子控件，不支持内部子内容")
+		}
+		call := buildYieldCall("pushRange", props, []string{"nameLow", "nameHigh", "min", "max", "step", "gap", "low", "high", "unit", "className"})
+		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
+		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+
+	case "x-aspect-lock":
+		p.requireImport("/ui/aspect_lock.jet")
+		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
+			return "", 0, p.syntaxErr(tagStart, "<x-aspect-lock> 是叶子控件，不支持内部子内容")
+		}
+		call := buildYieldCall("aspectLock", props, []string{"nameW", "nameH", "width", "height", "locked", "presets", "className"})
+		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
+		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+
+	case "x-token-search":
+		p.requireImport("/ui/token_search.jet")
+		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
+			return "", 0, p.syntaxErr(tagStart, "<x-token-search> 是叶子控件，不支持内部子内容")
+		}
+		call := buildYieldCall("tokenSearch", props, []string{"name", "value", "placeholder", "suggestions", "className"})
+		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
+		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+
+	case "x-private-val":
+		p.requireImport("/ui/private_value.jet")
+		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
+			return "", 0, p.syntaxErr(tagStart, "<x-private-val> 是叶子控件，不支持内部子内容")
+		}
+		call := buildYieldCall("privateValue", props, []string{"value", "timeout", "toggleLabel", "className"})
+		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
+		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+
+	case "x-budget-gauge":
+		p.requireImport("/ui/budget_gauge.jet")
+		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
+			return "", 0, p.syntaxErr(tagStart, "<x-budget-gauge> 是叶子控件，不支持内部子内容")
+		}
+		call := buildYieldCall("budgetGauge", props, []string{"value", "warn", "danger", "segments", "label", "sub", "className"})
+		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
+		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+
+	case "x-spending-donut":
+		p.requireImport("/ui/spending_donut.jet")
+		var inner string
+		if !selfClosing {
+			inner, err = p.transformRange(bodyRawStart, bodyRawEnd, tagName, nil)
+			if err != nil {
+				return "", 0, err
+			}
+		}
+		openCall := alignJetActionNewlines(buildYieldCall("spendingDonutOpen", props, []string{"title", "total", "className"}), openNL)
+		closeCall := alignJetActionNewlines("{{yield spendingDonutClose()}}", closeNL)
+		return wrapXIf(openCall + inner + closeCall), closeEnd, nil
+
+	case "x-dot-bars":
+		p.requireImport("/ui/dot_bars.jet")
+		var inner string
+		if !selfClosing {
+			inner, err = p.transformRange(bodyRawStart, bodyRawEnd, tagName, nil)
+			if err != nil {
+				return "", 0, err
+			}
+		}
+		openCall := alignJetActionNewlines(buildYieldCall("dotBarsOpen", props, []string{"title", "unit", "className"}), openNL)
+		closeCall := alignJetActionNewlines("{{yield dotBarsClose()}}", closeNL)
+		return wrapXIf(openCall + inner + closeCall), closeEnd, nil
+
+	case "x-forecast-band":
+		p.requireImport("/ui/forecast_band.jet")
+		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
+			return "", 0, p.syntaxErr(tagStart, "<x-forecast-band> 是叶子控件，不支持内部子内容")
+		}
+		call := buildYieldCall("forecastBand", props, []string{"actual", "forecast", "low", "high", "label", "unit", "className"})
+		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
+		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+
+	case "x-scan-ring":
+		p.requireImport("/ui/scan_ring.jet")
+		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
+			return "", 0, p.syntaxErr(tagStart, "<x-scan-ring> 是叶子控件，不支持内部子内容")
+		}
+		call := buildYieldCall("scanRing", props, []string{"progress", "state", "label", "className"})
+		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
+		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+
+	case "x-widget":
+		p.requireImport("/admin/partials/widget_shell.html")
+		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
+			return "", 0, p.syntaxErr(tagStart, "<x-widget> 是叶子组件，不支持内部子内容")
+		}
+		if _, ok := props["perm"]; ok {
+			return "", 0, p.syntaxErr(tagStart, `<x-widget> 不按权限码鉴权，请省略（默认校验 src 路径）或使用 authz="/api/..." 指定权限路径`)
+		}
+		if _, ok := props["src"]; !ok {
+			return "", 0, p.syntaxErr(tagStart, "<x-widget> 必须提供 src 或 :src 属性")
+		}
+		if cls, ok := props["class"]; ok && props["className"] == "" {
+			props["className"] = cls
+		}
+		// "include" 是 Jet 保留字，widgetSlot 参数使用 includeSel。
+		if inc, ok := props["include"]; ok && props["includeSel"] == "" {
+			props["includeSel"] = inc
+		}
+		if rawLines, ok := props["lines"]; ok {
+			nlCount := countLeadingNewlines(rawLines)
+			trimmed := strings.TrimLeft(rawLines, "\n")
+			if unquoted, uerr := strconv.Unquote(trimmed); uerr == nil {
+				if n, nerr := strconv.Atoi(strings.TrimSpace(unquoted)); nerr == nil {
+					props["lines"] = strings.Repeat("\n", nlCount) + strconv.Itoa(n)
+				}
+			}
+		}
+		if _, ok := props["retryLabel"]; !ok {
+			props["retryLabel"] = `t("wbEditorRetry", "重试")`
+		}
+		call := buildYieldCall("widgetSlot", props, []string{"src", "id", "trigger", "swap", "lines", "includeSel", "className", "retryLabel", "authz"})
+		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
+		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
 
 	default:
 		return "", 0, p.syntaxErr(tagStart, "未知的内置组件标签 <%s>", tagName)

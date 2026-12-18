@@ -20,6 +20,7 @@
 | `<x-list-filter>...</x-list-filter>` | 自动引入 `list_shell.html` 并展开为筛选卡外壳 |
 | `<x-list-card>` + `<x-slot:actions>...</x-slot:actions>` | 自动展开 `listCardOpen/Tools/HeadClose/Close`；支持 `actions` / `toolbar` / `footer` 块级 HTML 插槽（插槽内动态变量自动 HTML 转义，无需 `sprintf`） |
 | `<x-card>` / `<x-drawer>` / `<x-form>` / `<x-field>` / `<x-table>` / `<x-modal>` / `<x-bulk-bar>` / `<x-bulk-btn>` | 自动引入对应 partial 并配平开闭标签（`<x-form>` 与 `<x-drawer>` 自动内嵌 CSRF 与默认「取消/保存」词条，漏闭合编译期直接报行号） |
+| `<x-widget>` | 懒加载独立业务组件占位壳：`<x-widget :src=".WidgetURL" trigger="intersect once" authz="/api/order/overview" lines="4" include="#filter" />`（自动引入 `widget_shell.html`；默认按 `src` 纯路径——或显式 `authz` 路径——实时走内存 Casbin 鉴权决定是否渲染，不绑定易变的权限 `code`，内置骨架屏、局部错误态与点击重试，成功由 `hx-swap="outerHTML"` 替换为独立 Fragment） |
 | `<x-search>` / `<x-segmented>` / `<x-multiselect>` / `<x-select>` / `<x-filter-reset>` | 筛选控件单标签声明：`<x-multiselect name="provider" :options=".FilterOptions.Providers" :value="f.ProviderKeys" t:label="aiSessColProv\|供应商" t:placeholder="aiSessAllProv\|全部供应商" />`（兼容 `[]string` 与 `{ID, Name}` 结构体切片，自动派生 `id` 与 `aria-label`） |
 | `:attr="expr"` | 动态属性绑定：`:href` / `:src` / `:action` / `:formaction` 自动包裹 `safeURL((expr))`；`:checked` / `:selected` / `:disabled` / `:hidden` / `:required` 按布尔真假输出属性；其余输出 `attr="{{ expr }}"` |
 | `t="key"` 与 `t:attr="key\|中文兜底"` | `<th t="aiSessColTitle">标题</th>` → `<th>{{ t("aiSessColTitle", "标题") }}</th>`；`t:placeholder="k\|兜底"` → `placeholder="{{ t("k", "兜底") }}"` |

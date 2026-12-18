@@ -24,32 +24,34 @@ func init() {
 		"flex", "flex-direction", "flex-wrap", "flex-grow", "flex-shrink", "flex-basis",
 		"align-items", "align-content", "align-self", "justify-content", "justify-items",
 		"justify-self", "order", "gap", "row-gap", "column-gap",
-		"grid-template-columns", "grid-template-rows", "grid-auto-flow",
+		"grid-template-columns", "grid-template-rows", "grid-auto-rows", "grid-auto-flow",
 		"grid-column", "grid-row", "grid-area", "place-items", "place-content", "place-self",
 		"width", "height", "min-width", "min-height", "max-width", "max-height",
 		"margin", "margin-top", "margin-right", "margin-bottom", "margin-left",
-		"margin-block", "margin-inline",
+		"margin-block", "margin-inline", "margin-inline-start", "margin-inline-end",
 		"padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
 		"padding-inline-start",
 		"box-sizing", "aspect-ratio", "object-fit", "object-position",
 		"overflow", "overflow-x", "overflow-y", "overflow-wrap",
 		"contain", "contain-intrinsic-size", "container-name", "container-type", "content-visibility",
+		"vertical-align",
 
 		// 边框与阴影
 		"border", "border-width", "border-style", "border-color", "border-radius",
 		"border-top", "border-right", "border-bottom", "border-left",
-		"border-inline-start", "border-collapse",
+		"border-inline-start", "border-inline-start-width", "border-collapse",
 		"border-top-width", "border-top-style", "border-top-color",
 		"border-right-width", "border-right-style", "border-right-color",
 		"border-bottom-width", "border-bottom-style", "border-bottom-color",
 		"border-left-width", "border-left-style", "border-left-color",
 		"box-shadow", "outline", "outline-width", "outline-style", "outline-color", "outline-offset",
 
-		// 颜色与背景
+		// 颜色、背景与 SVG 绘制
 		"color", "background", "background-color", "background-image",
 		"background-position", "background-repeat", "background-size", "background-attachment", "background-clip",
+		"fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "stroke-dashoffset",
 		"opacity", "clip", "clip-path", "filter", "backdrop-filter",
-		"accent-color", "appearance", "backface-visibility", "perspective", "perspective-origin",
+		"accent-color", "appearance", "backface-visibility", "perspective", "perspective-origin", "transform-style",
 
 		// 文字
 		"font", "font-size", "font-weight", "font-family", "font-style",
@@ -61,7 +63,7 @@ func init() {
 		"list-style", "caption-side", "content", "counter-increment", "counter-reset",
 
 		// 动效、变换与交互
-		"transform", "transform-origin", "translate", "scale",
+		"transform", "transform-origin", "translate", "scale", "will-change",
 		"transition", "transition-property", "transition-duration",
 		"transition-timing-function", "transition-delay", "transition-behavior",
 		"overlay",

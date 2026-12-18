@@ -13,9 +13,13 @@
             // 这里原判 === 'true' 永不成立，ShowDays 一直等价于关闭。
             var showDaysAttr = el.getAttribute('data-show-days');
             var showDays = showDaysAttr === '1' || showDaysAttr === 'true';
+            var flipMode = el.getAttribute('data-flip') === '1';
+            var reduced = typeof window.matchMedia === 'function' &&
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             var nums = el.querySelectorAll<HTMLElement>('.cd-num');
             if (!nums.length) return;
             var hasExpiredEl = !!el.querySelector('.cd-expired');
+            var firstPaint = true;
             function pad(n: number) { return n < 10 ? '0' + n : '' + n; }
             function units(ms: number): number[] {
                 var s = Math.max(0, Math.floor(ms / 1000));
@@ -35,8 +39,17 @@
                 var diff = target - Date.now();
                 var u = units(diff);
                 for (var i = 0; i < nums.length && i < u.length; i++) {
-                    nums[i].textContent = pad(u[i]);
+                    var nextText = pad(u[i]);
+                    if (nums[i].textContent !== nextText) {
+                        nums[i].textContent = nextText;
+                        if (flipMode && !firstPaint && !reduced) {
+                            nums[i].classList.remove('is-flipping');
+                            void nums[i].offsetWidth;
+                            nums[i].classList.add('is-flipping');
+                        }
+                    }
                 }
+                firstPaint = false;
                 if (hasExpiredEl) {
                     if (diff <= 0) el.setAttribute('data-cd-expired', '1');
                     else el.removeAttribute('data-cd-expired');

@@ -1,0 +1,6 @@
+{* 可撤销移除标签（ui/inline_edit.js 的 [data-wb-dismiss-chip]）。 *}
+{{block dismissChip(label, value="", undoLabel="撤销", removeLabel="移除", className="")}}<span class="wb-chip{{if className != ""}} {{className}}{{end}}" data-wb-dismiss-chip="1"{{if value != ""}} data-chip-value="{{value}}"{{end}}>
+    <span class="wb-chip-label">{{label}}</span>
+    <button type="button" class="wb-chip-remove" data-chip-remove aria-label="{{removeLabel}} {{label}}">×</button>
+    <button type="button" class="wb-chip-undo" data-chip-undo hidden>{{undoLabel}}</button>
+</span>{{end}}

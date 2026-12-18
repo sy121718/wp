@@ -1,0 +1,7 @@
+{* 按住确认 + 松手弹簧回卷按钮（ui/spring.js 的 [data-hold-confirm]）。
+   自闭合传 label 用 holdButton；需包自定义图标或 HTML 子内容用 holdButtonOpen/Close。 *}
+{{block holdButton(label, type="button", className="btn btn-danger", duration="850", name="", value="", disabled=false, ariaLabel="")}}<button type="{{type}}" class="{{className}}" data-hold-confirm="{{duration}}"{{if name != ""}} name="{{name}}"{{end}}{{if value != ""}} value="{{value}}"{{end}}{{if disabled}} disabled{{end}}{{if ariaLabel != ""}} aria-label="{{ariaLabel}}"{{end}}>{{label}}</button>{{end}}
+
+{{block holdButtonOpen(type="button", className="btn btn-danger", duration="850", name="", value="", disabled=false, ariaLabel="")}}<button type="{{type}}" class="{{className}}" data-hold-confirm="{{duration}}"{{if name != ""}} name="{{name}}"{{end}}{{if value != ""}} value="{{value}}"{{end}}{{if disabled}} disabled{{end}}{{if ariaLabel != ""}} aria-label="{{ariaLabel}}"{{end}}>{{end}}
+
+{{block holdButtonClose()}}</button>{{end}}

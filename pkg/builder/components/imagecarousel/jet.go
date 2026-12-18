@@ -93,6 +93,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"dotColor":       p.DotColor,
 		"dotActiveColor": p.DotActiveColor,
 		"dotBar":         core.BoolVar(dotBar),
+		"dotWorm":        core.BoolVar(dotStyleOf(p.DotStyle) == DotShapeWorm),
 		"dotBarProgress": dotBarProgress,
 		"autoplayDur":    autoplayDur,
 	}

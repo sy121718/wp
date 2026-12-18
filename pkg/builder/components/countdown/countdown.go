@@ -44,6 +44,8 @@ type Props struct {
 
 	LabelColor string `json:"labelColor,omitempty" ct:"color,maxlen=200,sec=style,label=单位文字色" l10n:"-"`
 
+	FlipCard bool `json:"flipCard,omitempty" ct:"bool,sec=style,label=3D 翻页卡片动效"`
+
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
 
@@ -120,6 +122,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"box_radius":  orDefault(p.BoxRadius, "var(--sky-radius-md, 6px)"),
 		"label":       orDefault(p.LabelColor, "var(--sky-c-text-mute, #6b7280)"),
 		"has_expired": core.BoolVar(strings.TrimSpace(p.ExpiredText) != ""),
+		"flip_card":   core.BoolVar(p.FlipCard),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, countdownCSS, vars); err != nil {
 		core.ReportCSSCompileFailure("countdown", err)

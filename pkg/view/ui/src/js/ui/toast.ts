@@ -33,6 +33,19 @@
     var MAX = 4;          // 同屏最多几条，超了先挤掉最早的
     var FLASH_KEY = 'wbui:toast-flash';
     var FLASH_TTL = 15000;
+    var RESUME_MIN_MS = 400;
+
+    function syncStackIndices(box: ParentNode | null): void {
+        if (!box || typeof box.querySelectorAll !== 'function') { return; }
+        var items = box.querySelectorAll<HTMLElement>('.wb-toast:not(.is-leaving)');
+        var total = items.length;
+        for (var i = 0; i < total; i++) {
+            var depth = total - 1 - i;
+            if (items[i].style && typeof items[i].style.setProperty === 'function') {
+                items[i].style.setProperty('--toast-idx', String(depth));
+            }
+        }
+    }
 
     function host(): HTMLElement {
         var el = document.querySelector<HTMLElement>('.' + HOST_CLASS);
@@ -49,8 +62,13 @@
         if (!el || el.dataset['wbToastLeaving'] === '1') { return; }
         el.dataset['wbToastLeaving'] = '1';
         el.classList.add('is-leaving');
+        syncStackIndices(el.parentNode);
         global.setTimeout(function () {
-            if (el.parentNode) { el.parentNode.removeChild(el); }
+            if (el.parentNode) {
+                var parent = el.parentNode;
+                parent.removeChild(el);
+                syncStackIndices(parent);
+            }
         }, WBUI.transitionTime(el));
     }
 
@@ -82,10 +100,51 @@
         var live = box.querySelectorAll<HTMLElement>('.wb-toast');
         if (live.length >= MAX) { dismiss(live[0]); }
         box.appendChild(el);
+        syncStackIndices(box);
 
         var ms = opts.duration != null ? opts.duration : (type === 'error' ? 5000 : 3000);
         if (ms > 0) {
-            global.setTimeout(function () { dismiss(el); }, ms);
+            var remaining = ms;
+            var startedAt = Date.now();
+            var timerId = 0;
+            var paused = false;
+
+            var schedule = function (waitMs: number) {
+                if (timerId && typeof global.clearTimeout === 'function') {
+                    global.clearTimeout(timerId);
+                }
+                startedAt = Date.now();
+                timerId = global.setTimeout(function () {
+                    timerId = 0;
+                    dismiss(el);
+                }, waitMs);
+            };
+
+            var pause = function () {
+                if (paused || el.dataset['wbToastLeaving'] === '1') { return; }
+                paused = true;
+                if (timerId && typeof global.clearTimeout === 'function') {
+                    global.clearTimeout(timerId);
+                    timerId = 0;
+                }
+                remaining = Math.max(RESUME_MIN_MS, remaining - Math.max(0, Date.now() - startedAt));
+                el.setAttribute('data-toast-paused', '1');
+            };
+
+            var resume = function () {
+                if (!paused || el.dataset['wbToastLeaving'] === '1') { return; }
+                paused = false;
+                el.removeAttribute('data-toast-paused');
+                schedule(remaining);
+            };
+
+            if (typeof el.addEventListener === 'function') {
+                el.addEventListener('pointerenter', pause);
+                el.addEventListener('focusin', pause);
+                el.addEventListener('pointerleave', resume);
+                el.addEventListener('focusout', resume);
+            }
+            schedule(remaining);
         }
         return el;
     }

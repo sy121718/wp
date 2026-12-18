@@ -3,7 +3,12 @@
 {{ if .V.Empty }}<p class="sky-ac-empty">{{ t("acempty", "暂无文章正文") }}</p>
 {{ else }}
 {{ if .V.ShowReadingBar }}<div class="sky-ac-bar" aria-hidden="true"><span class="sky-ac-bar-fill" data-ac-bar-fill></span></div>{{ end }}
+{{ if .V.Collapsible }}<input type="checkbox" class="sky-ac-toggle" id="sky-ac-more-{{ .NodeID }}">{{ end }}
+<div class="sky-ac-clip">
 {{ if .V.IsVisualBlock }}<div class="sky-ac-prose" data-ac-prose>{{ range _, child := .Children }}{{ include "_nodewrap" child }}{{ end }}</div>
 {{ else }}<div class="sky-ac-prose" data-ac-prose>{{ unsafe(.V.BodyHTML) }}</div>{{ end }}
+{{ if .V.Collapsible }}<div class="sky-ac-fade" aria-hidden="true"></div>{{ end }}
+</div>
+{{ if .V.Collapsible }}<label class="sky-ac-more" for="sky-ac-more-{{ .NodeID }}"><span class="sky-ac-more-exp">{{ .V.ExpandLabel }}</span><span class="sky-ac-more-col">{{ .V.CollapseLabel }}</span><svg class="sky-ac-more-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8l5 5 5-5"/></svg></label>{{ end }}
 {{ end }}
 </div>

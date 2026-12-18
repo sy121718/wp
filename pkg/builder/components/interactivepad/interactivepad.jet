@@ -1,0 +1,65 @@
+<div class="{{ .Classes }} sky-interactivepad" data-interactivepad data-variant="{{ .V.Variant }}">
+  {{ if .V.Title || .V.Hint }}
+  <div class="sky-ip-head">
+    {{ if .V.Title }}<div class="sky-ip-title">{{ .V.Title }}</div>{{ end }}
+    {{ if .V.Hint }}<div class="sky-ip-hint">{{ .V.Hint }}</div>{{ end }}
+  </div>
+  {{ end }}
+
+  <div class="sky-ip-stage">
+    {{ if .V.Variant == "magnet" }}
+    <div class="sky-ip-magnet" data-ip-magnet aria-label="{{ t("ipMagnetArea", "磁吸点阵互动区") }}">
+      {{ range _, i := .V.MagnetDots }}
+      <span class="sky-ip-dot" data-ip-dot="{{ i }}"></span>
+      {{ end }}
+    </div>
+    {{ else if .V.Variant == "ripple" }}
+    <button type="button" class="sky-ip-ripple-pad" data-ip-ripple aria-label="{{ t("ipRippleAria", "点击触发物理涟漪") }}">
+      <span class="sky-ip-ripple-core">{{ t("ipRippleCore", "点击激发波纹") }}</span>
+    </button>
+    {{ else if .V.Variant == "string" }}
+    <div class="sky-ip-string-wrap" data-ip-string aria-label="{{ t("ipStringAria", "拨动或拖拽琴弦") }}">
+      <svg class="sky-ip-string-svg" viewBox="0 0 240 96" preserveAspectRatio="none" aria-hidden="true">
+        <circle class="sky-ip-pin" cx="16" cy="48" r="4"></circle>
+        <circle class="sky-ip-pin" cx="224" cy="48" r="4"></circle>
+        <path class="sky-ip-chord" data-ip-chord d="M 16 48 Q 120 48 224 48" fill="none"></path>
+      </svg>
+    </div>
+    {{ else if .V.Variant == "snapgrid" }}
+    <div class="sky-ip-snap-grid" data-ip-snapgrid aria-label="{{ t("ipSnapGridAria", "磁吸九宫格定位器") }}">
+      <span class="sky-ip-snap-thumb" data-ip-thumb aria-hidden="true"></span>
+      {{ range _, i := .V.SnapCells }}
+      <button type="button" class="sky-ip-snap-cell{{ if i == 4 }} is-active{{ end }}" data-ip-cell="{{ i }}" aria-label="{{ t("ipSnapCell", "网格点") }} {{ i + 1 }}">
+        <span class="sky-ip-cell-dot"></span>
+      </button>
+      {{ end }}
+    </div>
+    {{ else if .V.Variant == "clock" }}
+    <div class="sky-ip-clock" data-ip-clock aria-label="{{ t("ipClockAria", "机械扫秒时钟") }}">
+      <svg class="sky-ip-clock-svg" viewBox="0 0 140 140" aria-hidden="true">
+        <circle class="sky-ip-clock-rim" cx="70" cy="70" r="62"></circle>
+        {{ range _, tick := .V.ClockTicks }}
+        <line class="sky-ip-tick{{ if tick.Major }} is-major{{ end }}" x1="70" y1="14" x2="70" y2="{{ if tick.Major }}23{{ else }}19{{ end }}" transform="{{ tick.Transform }}"></line>
+        {{ end }}
+        <line class="sky-ip-hand sky-ip-hand-hour" data-ip-hand="hour" x1="70" y1="74" x2="70" y2="39"></line>
+        <line class="sky-ip-hand sky-ip-hand-min" data-ip-hand="min" x1="70" y1="76" x2="70" y2="27"></line>
+        <line class="sky-ip-hand sky-ip-hand-sec" data-ip-hand="sec" x1="70" y1="80" x2="70" y2="22"></line>
+        <circle class="sky-ip-clock-cap" cx="70" cy="70" r="4"></circle>
+      </svg>
+    </div>
+    {{ else }}
+    <div class="sky-ip-vinyl-wrap" data-ip-vinyl data-playing="1">
+      <button type="button" class="sky-ip-disc-btn" data-ip-disc aria-label="{{ t("ipVinylAria", "黑胶搓盘，点击启停，拖拽搓碟") }}">
+        <span class="sky-ip-disc" data-ip-platter>
+          <span class="sky-ip-grooves"></span>
+          <span class="sky-ip-sheen"></span>
+          <span class="sky-ip-label-ring">
+            <span class="sky-ip-spindle"></span>
+          </span>
+        </span>
+      </button>
+      <span class="sky-ip-arm" aria-hidden="true"></span>
+    </div>
+    {{ end }}
+  </div>
+</div>
