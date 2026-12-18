@@ -349,6 +349,14 @@ export function field(
         if (extra.step !== undefined) numeric.step = String(extra.step);
         if (extra.maxLen !== undefined && extra.maxLen > 0) input.maxLength = extra.maxLen;
     }
+    if (kind === 'number' && window.WBUI && window.WBUI.scrub) {
+        window.WBUI.scrub.attach(numeric, {
+            handle: caption,
+            min: extra ? extra.min : undefined,
+            max: extra ? extra.max : undefined,
+            step: extra ? extra.step : undefined
+        });
+    }
     if (extra && extra.placeholder) input.placeholder = extra.placeholder;
     input.value = get(ctx, path) == null ? '' : String(get(ctx, path));
     // 数值字段的提交时机：输入过程中只改本地显示（input 只同步滑条），
@@ -410,6 +418,9 @@ export function field(
         rangeRow.appendChild(slider);
         rangeRow.appendChild(input);
         wrap.appendChild(rangeRow);
+        if (window.WBUI && window.WBUI.vernier) {
+            window.WBUI.vernier.attach(slider);
+        }
     } else {
         wrap.appendChild(input);
     }

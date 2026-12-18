@@ -955,6 +955,7 @@ export const canvasMethods = {
                             html: fresh.outerHTML,
                             css: cssText,
                             styles: styles,
+                            fullStyles: true,
                             revision: revision,
                         };
                         if (remaining === 0) payload.model = self.doc;
@@ -1077,6 +1078,7 @@ export const canvasMethods = {
                             key: String(msg.key || ''),
                             shiftKey: !!msg.shiftKey, ctrlKey: !!msg.ctrlKey,
                             metaKey: !!msg.metaKey, altKey: !!msg.altKey,
+                            fromCanvas: !!msg.fromCanvas,
                             preventDefault: function () {}, stopPropagation: function () {},
                         } as unknown as KeyboardEvent;
                         this.onKeydown(keyEvent);

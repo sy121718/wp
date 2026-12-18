@@ -291,17 +291,44 @@
 .wb-field-seg label, .wb-field-unit label, .wb-field-dims label {
     display: block; font-size: 12px; color: var(--sky-c-text-mute, #6b7280); margin-bottom: 4px;
 }
-.wb-seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.wb-seg { position: relative; display: flex; flex-wrap: wrap; gap: 4px; }
+.wb-seg[data-seg-ready="1"]::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--seg-w, 0px);
+    height: var(--seg-h, 28px);
+    border-radius: 6px;
+    background: var(--sky-c-primary, #3d444f);
+    transform: translate3d(var(--seg-x, 0px), var(--seg-y, 0px), 0);
+    pointer-events: none;
+    z-index: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .wb-seg[data-seg-animated="1"]::before {
+        transition: transform var(--ui-duration-enter, 220ms) var(--ui-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1)),
+            width var(--ui-duration-enter, 220ms) var(--ui-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1)),
+            height var(--ui-duration-enter, 220ms) var(--ui-spring-snappy, cubic-bezier(0.34, 1.56, 0.64, 1));
+    }
+}
 .wb-seg-btn {
+    position: relative;
+    z-index: 1;
     border: 1px solid var(--sky-c-border, #e5e7eb); background: var(--sky-c-surface, #fff);
     border-radius: 6px; cursor: pointer; font-size: 12px; padding: 5px 10px;
     color: inherit;
+    transition: color .15s ease, border-color .15s ease, background-color .15s ease;
 }
 @media (hover: hover) {
 .wb-seg-btn:hover { border-color: var(--sky-c-primary, #3d444f); color: var(--sky-c-primary, #3d444f); }
 }
 .wb-seg-btn.is-active {
     background: var(--sky-c-primary, #3d444f); color: #fff; border-color: var(--sky-c-primary, #3d444f);
+}
+.wb-seg[data-seg-ready="1"] .wb-seg-btn.is-active {
+    background: transparent;
+    border-color: transparent;
 }
 /* 锁定节点：分段按钮随只读字段一起置灰，不再响应 hover。 */
 .wb-seg-btn:disabled { opacity: .7; cursor: not-allowed; }
@@ -1195,6 +1222,17 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-device-btn.is-active.has-val::after { background: var(--sky-c-surface, #fff); }
 .wb-device-btn svg { width: 15px; height: 15px; }
 .wb-device-reset { width: auto; opacity: 1; font-size: 11px; color: var(--sky-c-text-mute); padding: 0 4px; border: 0; background: transparent; cursor: pointer; }
+.wb-device-reset.wb-reset-dot { color: var(--sky-c-primary, #2563eb); }
+.wb-size-value.is-unit-switched {
+    animation: wb-unit-flash 280ms ease-out;
+}
+@keyframes wb-unit-flash {
+    0% { color: var(--sky-c-primary, #2563eb); transform: translateY(-2px); }
+    100% { color: inherit; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .wb-size-value.is-unit-switched { animation: none; }
+}
 .wb-device-icon { display: inline-flex; align-items: center; justify-content: center; font-size: 11px; line-height: 1; }
 @media (prefers-reduced-motion: reduce) {
     .wb-device-btn, .wb-dev-pill { transition: none; }
@@ -1598,3 +1636,19 @@ button.wb-color-swatch:hover { border-color: var(--sky-c-primary, #3d444f); }
 .wb-field-richtext .sre-align-left, .wb-field-richtext trix-editor .sre-align-left { text-align: left; }
 .wb-field-richtext .sre-align-center, .wb-field-richtext trix-editor .sre-align-center { text-align: center; }
 .wb-field-richtext .sre-align-right, .wb-field-richtext trix-editor .sre-align-right { text-align: right; }
+
+/* ===== 检查器尺寸比例锁按钮 ===== */
+.wb-editor-aspect-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 22px; padding: 0; border-radius: 5px;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    background: var(--sky-c-surface, #fff); color: var(--sky-c-text-mute, #6b7280);
+    cursor: pointer; flex: none;
+    transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+.wb-editor-aspect-btn svg { width: 13px; height: 13px; }
+.wb-editor-aspect-btn.is-locked {
+    color: var(--sky-c-primary, #18181b);
+    border-color: var(--sky-c-primary, #18181b);
+    background: var(--sky-c-primary-bg, #f0f0f2);
+}

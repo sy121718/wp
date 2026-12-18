@@ -435,7 +435,8 @@ export async function validateGeometryCandidate(
   next: EditorDocument,
 ): Promise<void | { doc: EditorDocument; notice: string }> {
   const frame = canvasFrameElement();
-  const desktop = Math.max(1025, frame?.clientWidth || 1280),
+  const frameW = frame?.clientWidth || 1280,
+    desktop = frameW > 1024 ? frameW : 1280,
     height = frame?.clientHeight || 700;
   let actual = desktop;
   try {
@@ -446,9 +447,10 @@ export async function validateGeometryCandidate(
   }
   const widthOf = (device: string) =>
     device === "mobile" ? 375 : device === "tablet" ? 768 : desktop;
+  const currentWidth = self.device === "desktop" ? actual : widthOf(self.device);
   const widths = [
     ...new Set([
-      self.device === "desktop" ? actual : widthOf(self.device),
+      currentWidth,
       desktop,
       768,
       375,
@@ -492,7 +494,7 @@ export async function validateGeometryCandidate(
       });
       if (!failures.length) continue;
       unresolved = true;
-      if (device === self.device) {
+      if (width === currentWidth) {
         if (frame)
           frame.dataset.geometryBoundary = JSON.stringify({
             width,
@@ -554,17 +556,33 @@ export async function validateGeometryCandidate(
         };
         let w = b.width;
         const sourceWidth = effective(advanced.width, device);
+        const freeOffsetX =
+          b.position === "absolute" || b.position === "fixed";
+        const avail = freeOffsetX
+          ? Math.max(
+              1,
+              Math.min(
+                (width - Math.max(0, b.parentX)) / b.scaleX,
+                b.basisWidth,
+              ),
+            )
+          : Math.max(
+              1,
+              Math.min(
+                (width - Math.max(0, b.x)) / b.scaleX,
+                b.basisWidth,
+              ),
+            );
         if (
           horizontal &&
           /^-?\d+(?:\.\d+)?px$/.test(sourceWidth) &&
-          w > Math.min(width, b.basisWidth * b.scaleX) + 1
+          (w > avail * b.scaleX + 1 || (!freeOffsetX && b.x + w > width + 1))
         ) {
-          const cap = Math.max(
-            1,
-            Math.min((width - Math.max(0, b.parentX)) / b.scaleX, b.basisWidth),
-          );
-          put("width", cap);
-          w = cap * b.scaleX;
+          const cap = avail;
+          if (cap < parseFloat(sourceWidth) - 0.5) {
+            put("width", cap);
+            w = cap * b.scaleX;
+          }
         }
         if (
           (b.position === "absolute" ||

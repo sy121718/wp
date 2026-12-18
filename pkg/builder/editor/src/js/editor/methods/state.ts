@@ -49,22 +49,22 @@ function commitPendingHistory(self: EditorInstance): void {
         if (mergeHistoryStep(previous, step)) {
             // 同节点、同字段、500ms 内连续编辑合并：当前占位步直接丢弃，前一歩已更新。
             self.undoStack.pop();
-            recordDirtyPreview(box, previous!, true);
+            recordDirtyPreview(box, previous!);
             return;
         }
         self.undoStack[self.undoStack.length - 1] = step;
-        recordDirtyPreview(box, step, false);
+        recordDirtyPreview(box, step);
         return;
     }
     if (step) {
         const last = self.undoStack[self.undoStack.length - 1];
         if (mergeHistoryStep(last, step)) {
-            recordDirtyPreview(box, last!, true);
+            recordDirtyPreview(box, last!);
             return;
         }
         self.undoStack.push(step);
         if (self.undoStack.length > 100) self.undoStack.shift();
-        recordDirtyPreview(box, step, false);
+        recordDirtyPreview(box, step);
     }
 }
 
@@ -72,11 +72,9 @@ function commitPendingHistory(self: EditorInstance): void {
 function recordDirtyPreview(
     box: { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean },
     step: { structural?: boolean; changes: Array<{ nodeId: string }> },
-    merged: boolean,
 ): void {
     if (step.structural) { box._canvasNeedsFull = true; return; }
     if (!box._pendingPatchIds) box._pendingPatchIds = new Set();
-    if (!merged) box._pendingPatchIds.clear();
     step.changes.forEach(function (change) { box._pendingPatchIds!.add(change.nodeId); });
 }
 
@@ -292,8 +290,15 @@ export const stateMethods: EditorMethods<
         this.invalidateInspector();
         this.redoStack.push(step);
         this.doc = applyHistoryStep(this.doc, step, -1);
+        if (this.selectedId && typeof this.findNode === 'function' && !this.findNode(this.selectedId)) {
+            this.selectedId = '';
+            this.selectedIds = [];
+        }
         rebaseGeometryJournal(this as unknown as EditorInstance);
-        recordDirtyPreview(this as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean }, step, false);
+        recordDirtyPreview(this as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean }, step);
+        // 撤销强制走整页收敛：确保之前拖拽产生的 <style data-node-style> 与绝对定位样式彻底清除，
+        // 250ms 防抖会合并连续 Ctrl+Z 的整页刷新。
+        (this as unknown as { _canvasNeedsFull?: boolean })._canvasNeedsFull = true;
         this.renderTree(); this.refreshCanvas(); this.syncInspector();
         this.saveState = 'dirty';
         this.notice = '';
@@ -310,8 +315,13 @@ export const stateMethods: EditorMethods<
         this.invalidateInspector();
         this.undoStack.push(step);
         this.doc = applyHistoryStep(this.doc, step, 1);
+        if (this.selectedId && typeof this.findNode === 'function' && !this.findNode(this.selectedId)) {
+            this.selectedId = '';
+            this.selectedIds = [];
+        }
         rebaseGeometryJournal(this as unknown as EditorInstance);
-        recordDirtyPreview(this as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean }, step, false);
+        recordDirtyPreview(this as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean }, step);
+        (this as unknown as { _canvasNeedsFull?: boolean })._canvasNeedsFull = true;
         this.renderTree(); this.refreshCanvas(); this.syncInspector();
         this.saveState = 'dirty';
         this.notice = '';

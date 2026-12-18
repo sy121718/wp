@@ -305,6 +305,11 @@ export function containerLayout(ctx: ControlContext): void {
         c.self.syncInspector();
     });
     if (get(ctx, 'props.layout.engine') === 'grid') {
+        var clearGridTracks = function (dev: Device) {
+            if (readResponsive(ctx, 'props.layout.grid.tracks', dev) !== '') {
+                writeResponsive(ctx, 'props.layout.grid.tracks', dev, '');
+            }
+        };
         heading(ctx, wbText('wbIns045', '网格布局'));
         responsiveSelectField(ctx, wbText('wbIns331', '列宽比例预设'), 'props.layout.grid.preset', [
             ['', wbText('wbIns046', '等宽列数（按下方列数）')],
@@ -317,8 +322,8 @@ export function containerLayout(ctx: ControlContext): void {
             ['sidebar-right', wbText('wbIns053', '自适应 + 右侧定宽栏 280px')],
             ['header-3col', wbText('wbIns054', '顶栏三段 (左中右自适应)')],
             ['auto-fit', wbText('wbIns055', '自适应流式卡片网格')],
-        ]);
-        responsiveNumberField(ctx, wbText('wbIns056', '列数'), 'props.layout.grid.columns', { min: 1, max: 12, step: 1 });
+        ], clearGridTracks);
+        responsiveNumberField(ctx, wbText('wbIns056', '列数'), 'props.layout.grid.columns', { min: 1, max: 12, step: 1, onChange: clearGridTracks });
         responsiveSegmentField(ctx, wbText('wbIns057', '垂直对齐'), 'props.layout.grid.align', [['stretch', wbText('wbIns058', '拉伸')], ['center', wbText('wbIns059', '居中')], ['flex-start', wbText('wbIns060', '顶部')], ['flex-end', wbText('wbIns061', '底部')]]);
         responsiveSegmentField(ctx, wbText('wbIns062', '水平对齐'), 'props.layout.grid.justify', [['stretch', wbText('wbIns058', '拉伸')], ['start', wbText('wbIns063', '居左')], ['center', wbText('wbIns059', '居中')], ['end', wbText('wbIns064', '居右')]]);
         responsiveSizeControl(ctx, wbText('wbIns065', '列间距'), 'props.layout.grid.columnGap', { key: 'columnGap', kind: 'rsize' });
@@ -740,6 +745,70 @@ export function fillInspectorSlots(ctx: ControlContext): void {
             ctx.panel = prev;
         }
     });
+    attachAspectLockIfPresent(ctx);
+}
+
+function attachAspectLockIfPresent(ctx: ControlContext): void {
+    var wSlot = ctx.panel.querySelector<HTMLElement>('[data-wb-slot="advanced.width"]');
+    var hSlot = ctx.panel.querySelector<HTMLElement>('[data-wb-slot="advanced.height"]');
+    if (!wSlot || !hSlot || hSlot.dataset.aspectWired === '1') return;
+
+    const wInput = wSlot.querySelector<HTMLInputElement>('.wb-size-value, input[type="number"]');
+    const hInput = hSlot.querySelector<HTMLInputElement>('.wb-size-value, input[type="number"]');
+    if (!wInput || !hInput) return;
+
+    var head = hSlot.querySelector<HTMLElement>('.wb-field-head') || hSlot.querySelector<HTMLElement>('label');
+    if (!head) return;
+    hSlot.dataset.aspectWired = '1';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'wb-editor-aspect-btn';
+    btn.setAttribute('aria-pressed', 'false');
+    btn.title = wbText('wbCtlAspectLock', '锁定宽高比');
+    btn.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 11.5l3-3M7 13a3 3 0 0 1 0-4.2l1.8-1.8a3 3 0 0 1 4.2 4.2l-.7.7M13 7a3 3 0 0 1 0 4.2l-1.8 1.8a3 3 0 0 1-4.2-4.2l.7-.7"/></svg>';
+    head.appendChild(btn);
+
+    var locked = false;
+    var ratio = 16 / 9;
+    var syncing = false;
+
+    function posNum(el: HTMLInputElement): number | null {
+        var n = parseFloat(el.value.trim());
+        return Number.isFinite(n) && n > 0 ? n : null;
+    }
+
+    function fmtLike(val: number, peer: HTMLInputElement): string {
+        if (peer.value.indexOf('.') >= 0) return String(Number(val.toFixed(1)));
+        return String(Math.max(1, Math.round(val)));
+    }
+
+    btn.addEventListener('click', function () {
+        locked = !locked;
+        btn.classList.toggle('is-locked', locked);
+        btn.setAttribute('aria-pressed', locked ? 'true' : 'false');
+        if (locked) {
+            var w = posNum(wInput);
+            var h = posNum(hInput);
+            if (w && h) ratio = w / h;
+        }
+    });
+
+    function syncPeer(source: HTMLInputElement, target: HTMLInputElement, targetSlot: HTMLElement, mul: number): void {
+        if (!locked || syncing) return;
+        var v = posNum(source);
+        if (!v) return;
+        syncing = true;
+        var next = fmtLike(v * mul, target);
+        target.value = next;
+        var range = targetSlot.querySelector<HTMLInputElement>('input[type="range"]');
+        if (range) range.value = next;
+        target.dispatchEvent(new Event('change', { bubbles: true }));
+        syncing = false;
+    }
+
+    wInput.addEventListener('change', function () { syncPeer(wInput, hInput, hSlot as HTMLElement, 1 / ratio); });
+    hInput.addEventListener('change', function () { syncPeer(hInput, wInput, wSlot as HTMLElement, ratio); });
 }
 
 // ---- 组件手写面板（repeater 等）+ 操作按钮：服务端片段不含这部分 ----

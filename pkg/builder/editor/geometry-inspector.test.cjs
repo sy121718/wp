@@ -395,3 +395,138 @@ test("并发save与publish等待新输入证明，宿主JSON和证明完全一�
   assert.equal(await self.publishFlow(), true);
   assert.equal(published.at(-1), JSON.stringify(self.doc));
 });
+
+test("静态带内边距容器内固定宽度在手机端按 b.x 自动收窄，窄窗口桌面模式不误回滚", async () => {
+  dom();
+  canvas.clientWidth = 914;
+  const journal = await import("./src/js/editor/geometry-journal.ts");
+  const inspector = await import("./src/js/editor/geometry-inspector.ts");
+  document.createElement = function () {
+    const f = {
+      style: {},
+      setAttribute() {},
+      remove() {},
+      contentDocument: {
+        fonts: { ready: Promise.resolve() },
+        images: [],
+        querySelectorAll() { return []; },
+        body: {
+          children: [],
+          querySelectorAll() { return []; },
+          getBoundingClientRect() { return { bottom: 700 }; },
+        },
+        documentElement: { clientHeight: 700 },
+      },
+    };
+    Object.defineProperty(f, "srcdoc", {
+      set(html) {
+        const w = parseInt((f.style.cssText.match(/width:(\d+)px/) || [])[1] || "1280", 10);
+        if (!html.includes("CANDIDATE")) {
+          queueMicrotask(() => f.onload());
+          return;
+        }
+        const match = html.match(/W:(\d+)/);
+        const curWidth = match ? parseInt(match[1], 10) : 510;
+        const paddingLeft = 32;
+        const d = f.contentDocument;
+        const isOverflow = paddingLeft + curWidth > w;
+        const root = {
+          classList: ["sky-c-a"],
+          ownerDocument: d,
+          parentElement: null,
+          offsetWidth: curWidth,
+          offsetHeight: 200,
+          offsetParent: null,
+          childNodes: [],
+          querySelectorAll() { return []; },
+          closest() { return null; },
+          getBoundingClientRect() {
+            return {
+              x: paddingLeft,
+              y: 20,
+              left: paddingLeft,
+              top: 20,
+              right: paddingLeft + curWidth,
+              bottom: 220,
+              width: curWidth,
+              height: 200,
+            };
+          },
+        };
+        d.defaultView = {
+          getComputedStyle() {
+            return {
+              visibility: "visible",
+              display: "block",
+              opacity: "1",
+              overflowX: "visible",
+              overflowY: "visible",
+              position: "static",
+              left: "0px",
+              top: "0px",
+            };
+          },
+        };
+        d.querySelectorAll = () => [root];
+        Object.assign(d.documentElement, {
+          clientWidth: Math.max(0, w - paddingLeft),
+          getBoundingClientRect() { return { left: paddingLeft, top: 0 }; },
+          clientLeft: 0,
+          clientTop: 0,
+        });
+        if (!isOverflow) {
+          root.getBoundingClientRect = () => ({
+            x: paddingLeft, y: 20, left: paddingLeft, top: 20,
+            right: paddingLeft + Math.min(curWidth, w - paddingLeft),
+            bottom: 220, width: Math.min(curWidth, w - paddingLeft), height: 200,
+          });
+        }
+        queueMicrotask(() => f.onload());
+      },
+    });
+    return f;
+  };
+  const self = {
+    doc: {
+      root: [{ id: "a", type: "core.container", props: { advanced: { width: { desktop: "200px" } } } }],
+      settings: {},
+    },
+    device: "desktop",
+    selectedId: "a",
+    undoStack: [],
+    redoStack: [],
+    notice: "",
+    busy: false,
+    draftVersion: 1,
+    renderTree() {},
+    syncInspector() {},
+    renderUI() {},
+    backupDoc() {},
+    clearBackup() {},
+    flushCanvas() {},
+    patchCanvas() {},
+    setNotice(t) { this.notice = t; },
+    findNode(id) { return this.doc.root.find((n) => n.id === id); },
+    findParent() { return null; },
+    snapshot() {
+      journal.observeGeometrySnapshot(this);
+      this.undoStack.push(JSON.stringify(this.doc));
+    },
+    async fetchCanvasHTML() {
+      const advW = this.doc.root[0]?.props?.advanced?.width || {};
+      const w = advW.mobile || advW.tablet || advW.desktop || "200px";
+      const px = parseInt(w, 10);
+      return "CANDIDATE W:" + px;
+    },
+  };
+  inspector.initializeGeometry(self);
+  // 让 510px 只在 <= 768 视口触发越界，914 视口（当前工作区）不越界（例如 510 + 32 = 542 <= 914）。
+  const validated = await inspector.validateGeometryCandidate(self, {
+    root: [{ id: "a", type: "core.container", props: { advanced: { width: { desktop: "510px" } } } }],
+    settings: {},
+  });
+  // validateGeometryCandidate 里会为 375px 自动收窄到 343px（375 - 32），而不应报错回滚。
+  assert.ok(validated && validated.doc, "应在子断点自动收敛而非抛 GeometryBoundaryError");
+  assert.equal(validated.doc.root[0].props.advanced.width.mobile, "343px");
+  canvas.clientWidth = 1280;
+});

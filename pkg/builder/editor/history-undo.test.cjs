@@ -216,3 +216,112 @@ test("空闲自动保存复用 saveDraft 并在 5 秒后触发", async () => {
     globalThis.clearTimeout = origClear;
   }
 });
+
+test("未提交 snapshot 后立即 submitGeometry 不丢失前一次撤销步", async () => {
+  installDomStubs();
+  const { stateMethods } = await import("./src/js/editor/methods/state.ts");
+  const { submitGeometry } = await import("./src/js/editor/geometry-journal.ts");
+  const doc = sampleDoc();
+  const self = {
+    doc: structuredClone(doc),
+    undoStack: [],
+    redoStack: [],
+    saveState: "",
+    notice: "",
+    selectedId: "",
+    selectedIds: [],
+    busy: false,
+    draftVersion: 1,
+    findNode(id) { return this.doc.root.find((n) => n.id === id) || null; },
+    backupDoc() {},
+    renderTree() {},
+    refreshCanvas() {},
+    syncInspector() {},
+    renderUI() {},
+    invalidateInspector() {},
+    scheduleAutoSave() {},
+    statusText() { return ""; },
+    saveDraft() { return Promise.resolve(true); },
+  };
+  self.snapshot = stateMethods.snapshot;
+  self.commitPendingHistory = stateMethods.commitPendingHistory;
+  self.undo = stateMethods.undo;
+
+  // 第一步：普通编辑留待提交快照（未落定）
+  stateMethods.snapshot.call(self);
+  self.doc.root[0].props.text = "A-edited";
+
+  // 第二步：立刻提交几何修改（触发首次创建 Journal）
+  const hooks = {
+    validate: async () => {},
+    present() {},
+    cancel() {},
+    deviceOf: () => "desktop",
+    tokenOf: () => "desktop:0",
+  };
+  submitGeometry(
+    self,
+    (d) => {
+      const next = structuredClone(d);
+      next.root[1].props.text = "B-dragged";
+      return next;
+    },
+    hooks,
+  );
+
+  assert.equal(self.undoStack.length, 2);
+  assert.equal(self.undoStack.some((s) => s.nodeId === "$pending"), false);
+
+  stateMethods.undo.call(self);
+  assert.equal(self.doc.root[1].props.text, "B");
+  assert.equal(self.doc.root[0].props.text, "A-edited");
+
+  stateMethods.undo.call(self);
+  assert.equal(self.doc.root[0].props.text, "A");
+});
+
+test("连续编辑累加脏节点不清空且 undo 标记整页收敛", async () => {
+  installDomStubs();
+  const { stateMethods } = await import("./src/js/editor/methods/state.ts");
+  const doc = sampleDoc();
+  const self = {
+    doc: structuredClone(doc),
+    undoStack: [],
+    redoStack: [],
+    saveState: "",
+    notice: "",
+    selectedId: "",
+    selectedIds: [],
+    busy: false,
+    draftVersion: 1,
+    findNode(id) { return this.doc.root.find((n) => n.id === id) || null; },
+    backupDoc() {},
+    renderTree() {},
+    refreshCanvas() {},
+    syncInspector() {},
+    renderUI() {},
+    invalidateInspector() {},
+    scheduleAutoSave() {},
+    statusText() { return ""; },
+    saveDraft() { return Promise.resolve(true); },
+  };
+  stateMethods.snapshot.call(self);
+  self.doc.root[0].props.text = "A2";
+  stateMethods.snapshot.call(self);
+  self.doc.root[1].props.text = "B2";
+  stateMethods.commitPendingHistory.call(self);
+
+  assert.ok(self._pendingPatchIds instanceof Set);
+  assert.equal(self._pendingPatchIds.has("a"), true);
+  assert.equal(self._pendingPatchIds.has("b"), true);
+
+  self._canvasNeedsFull = false;
+  stateMethods.undo.call(self);
+  assert.equal(self._canvasNeedsFull, true);
+  assert.equal(self.doc.root[1].props.text, "B");
+
+  self._canvasNeedsFull = false;
+  stateMethods.undo.call(self);
+  assert.equal(self._canvasNeedsFull, true);
+  assert.equal(self.doc.root[0].props.text, "A");
+});

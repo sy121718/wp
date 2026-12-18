@@ -127,7 +127,7 @@ function adapter(): EditorInstance {
         flushCanvas() { dispatch("flush-canvas", {}); },
         invalidateInspector() { dispatch("invalidate-inspector", {}); },
         onKeydown(e: KeyboardEvent) {
-            dispatch("keydown", { key: e.key, shiftKey: !!e.shiftKey, ctrlKey: !!e.ctrlKey, metaKey: !!e.metaKey, altKey: !!e.altKey });
+            dispatch("keydown", { key: e.key, shiftKey: !!e.shiftKey, ctrlKey: !!e.ctrlKey, metaKey: !!e.metaKey, altKey: !!e.altKey, fromCanvas: true });
         },
     };
     const typed = self as unknown as EditorInstance;

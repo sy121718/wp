@@ -8,6 +8,7 @@ export interface GeometryCommit {
   parentId: string;
   values: Record<string, string>;
   containers?: Array<{ id: string; values: Record<string, string> }>;
+  gridTracks?: { id: string; device: Device; value: string };
 }
 interface Located {
   node: ComponentNode;
@@ -128,6 +129,26 @@ export function prepareGeometry(
       geometry[key] = override(geometry[key], commit.device, value);
     }
     props.advanced = geometry;
+  }
+  if (commit.gridTracks) {
+    const gt = commit.gridTracks;
+    const container = locate(next.root, gt.id);
+    if (
+      !container ||
+      container.locked ||
+      container.node.type !== "core.container" ||
+      gt.id !== (commit.parentId || currentParent) ||
+      typeof gt.value !== "string" ||
+      gt.value.length === 0 ||
+      gt.value.length > 240
+    )
+      return null;
+    const props = container.node.props || (container.node.props = {});
+    const layout = { ...((props.layout as Record<string, unknown>) || {}) };
+    const grid = { ...((layout.grid as Record<string, unknown>) || {}) };
+    grid.tracks = override(grid.tracks, gt.device, gt.value);
+    layout.grid = grid;
+    props.layout = layout;
   }
   return next;
 }

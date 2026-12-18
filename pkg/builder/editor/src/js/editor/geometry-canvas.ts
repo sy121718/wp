@@ -26,6 +26,7 @@ import {
 } from "./geometry.js";
 import type { Rect, Point, Handle, Guide, Limits } from "./geometry.ts";
 import { commitGeometry, prepareGeometry } from "./geometry-transaction.js";
+import type { GeometryCommit } from "./geometry-transaction.js";
 import { createHandleLayer } from "./geometry-handles.js";
 import { buildSnapTargets } from "./geometry-snap.js";
 import { solveDragRect, geometryCommitValues } from "./geometry-resize.js";
@@ -205,6 +206,11 @@ export function installGeometry(
   const outer = frame.ownerDocument;
   const doc: Document = frameDoc,
     win: Window = frameWin;
+  // sandbox 模式下 outer.body === doc.body（outer 为桥脚本虚拟宿主），HUD 必须压过站点组件层级，
+  // 避免吸顶导航栏盖到刻度尺/参考线/选框之上穿模；父页宿主模式下保持 0+ 不压过工作台弹层。
+  const inFrame = outer.body === doc.body,
+    docZBase = 100000,
+    outerZBase = inFrame ? docZBase : 0;
   // 画布扩展时始终保留滚动条槽位，避免「有无滚动条」切换导致宽度/高度计算振荡。
   doc.documentElement.style.scrollbarGutter = "stable";
   const abort = new AbortController(),
@@ -269,6 +275,75 @@ export function installGeometry(
     overflow: number[];
     canvasWidth: number;
     canvasHeight: number;
+    gridResize?: {
+      device: Device;
+      tracks: number[];
+      currentTracks: number[];
+      col: number;
+      neighbor: number;
+      gap: number;
+      total: number;
+      minTrack: number;
+    };
+  }
+  function detectGridResize(
+    parent: HTMLElement,
+    el: HTMLElement,
+    handle: Handle,
+    cs: CSSStyleDeclaration,
+    ps: CSSStyleDeclaration,
+    win: Window,
+    parentNode: ComponentNode | null | undefined,
+    canvasWidth: number,
+  ): Gesture["gridResize"] {
+    if (handle === "move" || (!handle.includes("e") && !handle.includes("w"))) return undefined;
+    if (cs.position !== "static" && cs.position !== "relative") return undefined;
+    if (ps.display !== "grid") return undefined;
+    const layout = parentNode?.props?.layout as { engine?: string } | undefined;
+    if (parentNode?.type !== "core.container" || layout?.engine !== "grid") return undefined;
+    const colEnd = (cs.gridColumnEnd || "").trim();
+    if (colEnd === "-1" || /^span\s+([2-9]|\d{2,})$/i.test(colEnd)) return undefined;
+    const tracks = (ps.gridTemplateColumns || "")
+      .trim()
+      .split(/\s+/)
+      .map((s) => parseFloat(s))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    if (tracks.length < 2) return undefined;
+    const gap = numeric(ps.columnGap, 0);
+    const parentRect = parent.getBoundingClientRect();
+    const contentLeft = parentRect.left + parent.clientLeft + numeric(ps.paddingLeft, 0);
+    const relLeft = el.getBoundingClientRect().left - contentLeft;
+    let col = 0;
+    let acc = 0;
+    let bestDist = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < tracks.length; i++) {
+      const dist = Math.abs(relLeft - acc);
+      if (dist < bestDist) {
+        bestDist = dist;
+        col = i;
+      }
+      acc += tracks[i] + gap;
+    }
+    const neighbor = handle.includes("e")
+      ? (col + 1 < tracks.length ? col + 1 : col - 1)
+      : (col - 1 >= 0 ? col - 1 : col + 1);
+    if (neighbor < 0 || neighbor >= tracks.length || neighbor === col) return undefined;
+    const device: Device = self.device !== "desktop"
+      ? self.device
+      : (canvasWidth > 1024 ? "desktop" : canvasWidth > 767 ? "tablet" : "mobile");
+    const total = tracks.reduce((s, n) => s + n, 0);
+    if (total <= 0) return undefined;
+    const minTrack = Math.max(80, Math.min(120, total * 0.12));
+    return {
+      device,
+      tracks,
+      currentTracks: tracks.slice(),
+      col,
+      neighbor,
+      gap,
+      total,
+      minTrack,
+    };
   }
   const overlay = doc.createElement("div");
   overlay.dataset.wbGeometry = "";
@@ -278,12 +353,12 @@ export function installGeometry(
   const helperHost = doc.createElement("div");
   helperHost.dataset.wbGeometryLayer = "";
   helperHost.style.cssText =
-    "position:fixed;inset:0;overflow:clip;pointer-events:none;z-index:20;transform:translateZ(0)";
+    `position:fixed;inset:0;overflow:clip;pointer-events:none;z-index:${docZBase + 20};transform:translateZ(0)`;
   doc.body.append(helperHost);
   helperHost.append(overlay);
   const bar = outer.createElement("div");
   bar.style.cssText =
-    "position:fixed;z-index:40;display:flex;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 36px);gap:2px;pointer-events:auto;white-space:nowrap;background:var(--wb-toolbar-bg,#202c40);color:white;font:12px system-ui;box-shadow:0 2px 8px #0003;border-radius:5px;padding:2px;box-sizing:border-box;";
+    `position:fixed;z-index:${outerZBase + 40};display:flex;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 36px);gap:2px;pointer-events:auto;white-space:nowrap;background:var(--wb-toolbar-bg,#202c40);color:white;font:12px system-ui;box-shadow:0 2px 8px #0003;border-radius:5px;padding:2px;box-sizing:border-box;`;
   bar.dataset.wbGeometryToolbar = "";
   outer.body.append(bar);
   const moveBadge = outer.createElement("button");
@@ -294,7 +369,7 @@ export function installGeometry(
   moveBadge.innerHTML =
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg>';
   moveBadge.style.cssText =
-    "position:fixed;z-index:40;display:none;width:26px;height:26px;padding:0;border:1px solid var(--wb-accent,#3b82f6);border-radius:50%;background:#fff;color:var(--wb-accent,#3b82f6);box-shadow:0 2px 8px #0003;cursor:move;touch-action:none;place-items:center;";
+    `position:fixed;z-index:${outerZBase + 40};display:none;width:26px;height:26px;padding:0;border:1px solid var(--wb-accent,#3b82f6);border-radius:50%;background:#fff;color:var(--wb-accent,#3b82f6);box-shadow:0 2px 8px #0003;cursor:move;touch-action:none;place-items:center;`;
   moveBadge.addEventListener("pointerdown", (e) => begin(e, "move"), { signal });
   outer.body.append(moveBadge);
   const owner = outer.createElement("span");
@@ -305,7 +380,7 @@ export function installGeometry(
   const readout = doc.createElement("output");
   readout.dataset.wbGeometryReadout = "";
   readout.style.cssText =
-    "position:fixed;z-index:40;pointer-events:none;background:var(--wb-toolbar-bg,#202c40);color:white;font:12px system-ui;padding:6px;white-space:pre-wrap;max-width:calc(100vw - 36px);box-sizing:border-box;display:none";
+    `position:fixed;z-index:${docZBase + 40};pointer-events:none;background:var(--wb-toolbar-bg,#202c40);color:white;font:12px system-ui;padding:6px;white-space:pre-wrap;max-width:calc(100vw - 36px);box-sizing:border-box;display:none`;
   doc.body.append(readout);
   let buttonGroup = outer.createElement("div");
   function group(): void {
@@ -570,16 +645,20 @@ export function installGeometry(
   }
   move.addEventListener("pointerdown", (e) => begin(e, "move"), { signal });
   const rulerX = outer.createElement("div"),
-    rulerY = outer.createElement("div");
+    rulerY = outer.createElement("div"),
+    rulerCorner = outer.createElement("div");
   rulerX.dataset.wbRuler = "x";
   rulerY.dataset.wbRuler = "y";
+  rulerCorner.dataset.wbRulerCorner = "";
   for (const [r, a] of [
     [rulerX, "x"],
     [rulerY, "y"],
   ] as const) {
     r.style.cssText =
-      "position:fixed;z-index:15;background:#e7edf6;color:#42526b;touch-action:none;font:9px monospace;";
-    r.style.cssText += "overflow:hidden;";
+      `position:fixed;z-index:${outerZBase + 25};background:#e7edf6;color:#42526b;touch-action:none;font:9px monospace;box-sizing:border-box;overflow:hidden;` +
+      (a === "x"
+        ? "border-bottom:1px solid #cbd5e1;"
+        : "border-right:1px solid #cbd5e1;");
     r.setAttribute(
       "aria-label",
       a === "x"
@@ -593,6 +672,9 @@ export function installGeometry(
     );
     outer.body.append(r);
   }
+  rulerCorner.style.cssText =
+    `position:fixed;z-index:${outerZBase + 26};width:18px;height:18px;background:#e7edf6;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;box-sizing:border-box;pointer-events:none;`;
+  outer.body.append(rulerCorner);
   const rulerHost = self as EditorInstance & { rulerVisible?: boolean };
   const rulerToggle = outer.querySelector<HTMLButtonElement>(
     "#wb-ruler-toggle",
@@ -643,7 +725,7 @@ export function installGeometry(
     }
     if (rulerStepWrap)
       rulerStepWrap.hidden = !visible || !!self.immersive;
-    rulerX.hidden = rulerY.hidden = !visible || !!self.immersive;
+    rulerX.hidden = rulerY.hidden = rulerCorner.hidden = !visible || !!self.immersive;
     // 标尺隐藏时不再为它留画布边距；显示时回到 CSS 的 24px。
     const canvasWrap = outer.querySelector<HTMLElement>(".wb-canvas-wrap");
     if (canvasWrap)
@@ -696,6 +778,8 @@ export function installGeometry(
     rulerY.style.top = f.y + "px";
     rulerY.style.height = f.height + "px";
     rulerY.style.width = "18px";
+    rulerCorner.style.left = (inFrameHost ? f.x : f.x - 18) + "px";
+    rulerCorner.style.top = (inFrameHost ? f.y : f.y - 18) + "px";
     for (const [r, axis] of [
       [rulerX, "x"],
       [rulerY, "y"],
@@ -755,7 +839,7 @@ export function installGeometry(
   const guideLayer = outer.createElement("div");
   guideLayer.dataset.wbGuides = "";
   guideLayer.style.cssText =
-    "position:fixed;inset:0;pointer-events:none;z-index:18;";
+    `position:fixed;inset:0;pointer-events:none;z-index:${outerZBase + 18};`;
   outer.body.append(guideLayer);
   function guides(): Guide[] {
     return ((self.doc.editor?.guides?.[self.device] || []) as Guide[]).filter(
@@ -1174,6 +1258,8 @@ export function installGeometry(
         g.capture.releasePointerCapture(g.id);
       if (keep) {
         if (!provisional.has(g.element)) provisional.set(g.element, g.style);
+        if (g.gridResize && !provisional.has(g.parent))
+          provisional.set(g.parent, g.parentStyle);
       } else {
         if (g.style === null) g.element.removeAttribute("style");
         else g.element.style.cssText = g.style;
@@ -1327,10 +1413,22 @@ export function installGeometry(
       { id: "canvas-top", axis: "y", position: bounds.y },
       { id: "canvas-bottom", axis: "y", position: bounds.y + bounds.height },
     );
+    const canvasW = doc.documentElement.clientWidth;
+    const gridResize = detectGridResize(
+      parent,
+      el,
+      handle,
+      cs,
+      ps,
+      win,
+      parentId ? self.findNode(parentId) : null,
+      canvasW,
+    );
     const parentValues: Record<string, string> = {};
-    if (position !== "fixed" && parentId && ps.position === "static")
+    if (!gridResize && position !== "fixed" && parentId && ps.position === "static")
       parentValues.position = "relative";
     if (
+      !gridResize &&
       position !== "fixed" &&
       parentId &&
       cs.position !== "absolute" &&
@@ -1345,14 +1443,15 @@ export function installGeometry(
     el.style.transition = "none";
     el.style.animation = "none";
     active = {
+      gridResize,
       parentValues,
       bounds,
       overflow: contentOverflow(
         el,
-        doc.documentElement.clientWidth,
+        canvasW,
         canvasHeight,
       ),
-      canvasWidth: doc.documentElement.clientWidth,
+      canvasWidth: canvasW,
       canvasHeight,
       capture,
       viewport,
@@ -1565,7 +1664,7 @@ export function installGeometry(
     }
     const scaleX = g.start.width ? g.screenStart.width / g.start.width : 1;
     const scaleY = g.start.height ? g.screenStart.height / g.start.height : 1;
-    const b = {
+    let b = {
       x: g.screenStart.x + (current.x - g.start.x) * scaleX,
       y: g.screenStart.y + (current.y - g.start.y) * scaleY,
       width: g.handle === "move" ? g.screenStart.width : current.width * scaleX,
@@ -1575,17 +1674,46 @@ export function installGeometry(
     g.target = nextTarget;
     if (g.target !== g.parent)
       g.target.setAttribute("data-wb-geometry-drop", "true");
-    g.element.style.transform =
-      "translate(" +
-      (current.x - g.start.x) +
-      "px," +
-      (current.y - g.start.y) +
-      "px) " +
-      g.baseTransform;
-    if (g.handle !== "move") {
-      g.element.style.boxSizing = "border-box";
-      g.element.style.width = current.width + "px";
-      g.element.style.height = current.height + "px";
+    if (g.gridResize) {
+      const gr = g.gridResize;
+      const pairSum = gr.tracks[gr.col] + gr.tracks[gr.neighbor];
+      const grow = g.handle.includes("e") ? delta.x : -delta.x;
+      const nextCol = Math.max(
+        gr.minTrack,
+        Math.min(pairSum - gr.minTrack, gr.tracks[gr.col] + grow),
+      );
+      const nextNeighbor = pairSum - nextCol;
+      gr.currentTracks = gr.tracks.slice();
+      gr.currentTracks[gr.col] = nextCol;
+      gr.currentTracks[gr.neighbor] = nextNeighbor;
+      const avg = gr.total / gr.tracks.length;
+      g.parent.style.gridTemplateColumns = gr.currentTracks
+        .map((px) => "minmax(0, " + round(px / avg) + "fr)")
+        .join(" ");
+      g.element.style.width = "auto";
+      if (g.handle.includes("n") || g.handle.includes("s")) {
+        g.element.style.boxSizing = "border-box";
+        g.element.style.height = current.height + "px";
+      }
+      b = box(g.element);
+      handleLayer.update(b);
+      current.x = b.x;
+      current.y = b.y;
+      current.width = b.width / scaleX;
+      current.height = b.height / scaleY;
+    } else {
+      g.element.style.transform =
+        "translate(" +
+        (current.x - g.start.x) +
+        "px," +
+        (current.y - g.start.y) +
+        "px) " +
+        g.baseTransform;
+      if (g.handle !== "move") {
+        g.element.style.boxSizing = "border-box";
+        g.element.style.width = current.width + "px";
+        g.element.style.height = current.height + "px";
+      }
     }
     const percent = (v: number, basis: number) =>
       basis > 0 ? " / " + round((v / basis) * 100) + "%" : "";
@@ -1696,11 +1824,14 @@ export function installGeometry(
       const ts = frameStyle(win, g.element);
       const scaleX = box(target).width / target.offsetWidth || 1,
         scaleY = box(target).height / target.offsetHeight || 1;
+      const targetInnerW = target.clientWidth;
+      const nextWidth = finalBox.width / scaleX;
+      const maxX = Math.max(0, targetInnerW - nextWidth);
       r = {
         ...r,
-        x: q.x - numeric(ts.marginLeft, 0),
-        y: q.y - numeric(ts.marginTop, 0),
-        width: finalBox.width / scaleX,
+        x: Math.max(0, Math.min(maxX, q.x - numeric(ts.marginLeft, 0))),
+        y: Math.max(0, q.y - numeric(ts.marginTop, 0)),
+        width: nextWidth,
         height: finalBox.height / scaleY,
       };
     }
@@ -1746,13 +1877,37 @@ export function installGeometry(
       frameStyle(win, target).position === "static"
     )
       containers.push({ id: parentId, values: { position: "relative" } });
-    const commit = {
+    const commit: GeometryCommit = {
       id: g.node.id,
       parentId,
       device: g.device,
       values,
       containers,
     };
+    if (g.gridResize) {
+      const gr = g.gridResize;
+      const avg = gr.total / gr.tracks.length;
+      const tracksCSS = gr.currentTracks
+        .map((px) => "minmax(0, " + round(px / avg) + "fr)")
+        .join(" ");
+      delete values.width;
+      const curWidth = effective(adv.width, g.device);
+      if (curWidth && curWidth !== "auto" && curWidth !== "100%") {
+        const ownDeviceW =
+          adv.width && typeof adv.width === "object"
+            ? (adv.width as Record<string, string>)[g.device]
+            : undefined;
+        values.width = g.device === "desktop" || ownDeviceW ? "" : "auto";
+      }
+      if (!g.handle.includes("n") && !g.handle.includes("s")) {
+        delete values.height;
+      }
+      commit.gridTracks = {
+        id: g.parentId,
+        device: gr.device,
+        value: tracksCSS,
+      };
+    }
     const overflow = contentOverflow(g.element, g.canvasWidth, g.canvasHeight);
     // 向下移动允许画布扩展；左右与顶部越界仍拒绝，避免把内容拖出可视区域。
     const rejected =
@@ -1780,6 +1935,11 @@ export function installGeometry(
       if (g.style === null) g.element.removeAttribute("style");
       else g.element.style.cssText = g.style;
       provisional.delete(g.element);
+      if (g.gridResize) {
+        if (g.parentStyle === null) g.parent.removeAttribute("style");
+        else g.parent.style.cssText = g.parentStyle;
+        provisional.delete(g.parent);
+      }
       self.notice = wbText('wbGeomReject', '内容将超出画布，请减小尺寸或调整定位。');
       self.renderUI();
     } else {
@@ -1843,7 +2003,7 @@ export function installGeometry(
         !target?.closest ||
         ("isContentEditable" in target && target.isContentEditable === true) ||
         target.closest(
-          "button,a,input,select,textarea,.sky-tabs > .sky-tabs-nav > label,.sky-accordion > .sky-accordion-item > summary,[data-wb-field],[data-wb-geometry],[data-wb-ruler],[data-wb-guides]",
+          'button,a,input,select,textarea,label,summary,[role="switch"],[role="tab"],[role="radio"],[role="checkbox"],[role="slider"],[role="button"],[data-prev],[data-next],[data-goto],[data-slide-to],.gallery-prev,.gallery-next,.gallery-dot,.sky-slider-dot,.sky-ifc-dot,[data-wb-field],[data-wb-geometry],[data-wb-ruler],[data-wb-guides]',
         )
       )
         return;
@@ -1907,14 +2067,52 @@ export function installGeometry(
     "keydown",
     (e) => {
       const target = e.target as Element | null;
-      if (target?.closest && target.closest("input,textarea,select,[contenteditable='true'],trix-editor")) return;
+      const inEditable = !!(
+        target?.closest &&
+        target.closest(
+          "input,textarea,select,[contenteditable='true'],[contenteditable='plaintext-only'],trix-editor",
+        )
+      );
+      const mod = e.ctrlKey || e.metaKey;
+      const key = (e.key || "").toLowerCase();
+      if (mod && key === "s" && typeof self.onKeydown === "function") {
+        e.preventDefault();
+        self.onKeydown(e as unknown as KeyboardEvent);
+        return;
+      }
+      if (inEditable) return;
       if (e.key === "Escape" && (active || marqueeCtl?.active())) {
         cancel();
         refresh();
         return;
       }
-      if ((e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "Escape") && typeof self.onKeydown === "function")
+      if (typeof self.onKeydown !== "function") return;
+      if (mod && (key === "z" || key === "y" || key === "d" || key === "p")) {
+        if ((key === "z" || key === "y") && (active || marqueeCtl?.active())) {
+          cancel();
+          refresh();
+        }
+        e.preventDefault();
         self.onKeydown(e as unknown as KeyboardEvent);
+        return;
+      }
+      if (mod && (key === "c" || key === "x" || key === "v")) {
+        if (!win.getSelection()?.toString()) {
+          self.onKeydown(e as unknown as KeyboardEvent);
+        }
+        return;
+      }
+      if (
+        !mod &&
+        (e.key === "ArrowUp" ||
+          e.key === "ArrowDown" ||
+          e.key === "Escape" ||
+          e.key === "Delete" ||
+          e.key === "Backspace")
+      ) {
+        if (e.key === "Delete" || e.key === "Backspace") e.preventDefault();
+        self.onKeydown(e as unknown as KeyboardEvent);
+      }
     },
     { capture: true, signal },
   );
@@ -2021,6 +2219,7 @@ export function installGeometry(
       moveBadge.remove();
       rulerX.remove();
       rulerY.remove();
+      rulerCorner.remove();
       guideLayer.remove();
       readout.remove();
       frame.parentElement!.style.marginTop = "";

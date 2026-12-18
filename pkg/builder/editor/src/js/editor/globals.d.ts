@@ -28,6 +28,33 @@ interface WBUIGlobal {
             opts?: { key?: string; label?: string; searchable?: boolean; onChange?: (value: string) => void },
         ): { root: HTMLElement };
     };
+    /** 拖拽数值调节与四则算式求值（ui/scrub.js 提供）。 */
+    scrub?: {
+        attach(
+            input: HTMLInputElement,
+            opts?: {
+                handle?: HTMLElement | null;
+                min?: number;
+                max?: number;
+                step?: number;
+                pixelsPerStep?: number;
+                allowNonNumeric?: boolean;
+                fallback?: number;
+            },
+        ): () => void;
+        evalExpr(raw: string): number | null;
+    };
+    /** 游标精细滑块与速度倾斜读数气泡（ui/vernier.js 提供）。 */
+    vernier?: {
+        attach(
+            slider: HTMLInputElement,
+            opts?: { unit?: string | (() => string) },
+        ): () => void;
+    };
+    /** 改动提示复位蓝点（ui/reset_dot.js 提供）。 */
+    resetDot?: {
+        attach(btn: HTMLButtonElement, opts?: { dirty?: boolean }): void;
+    };
     [key: string]: unknown;
 }
 

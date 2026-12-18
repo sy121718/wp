@@ -182,3 +182,46 @@ test("一次提交仅一份撤销，过期文档设备及无变化不写", async
   );
   assert.equal(snapshots, 1);
 });
+
+test("网格子项横向缩放写入父容器 layout.grid.tracks 且非法容器被拒绝", async () => {
+  const { prepareGeometry } = await modules();
+  const doc = document();
+  doc.root[0].props = { layout: { engine: "grid", grid: { columns: { desktop: 2 } } } };
+  const next = prepareGeometry(doc, {
+    id: "a",
+    parentId: "p",
+    device: "desktop",
+    values: { width: "" },
+    gridTracks: {
+      id: "p",
+      device: "tablet",
+      value: "minmax(0, 1.3fr) minmax(0, 0.7fr)",
+    },
+  });
+  assert.ok(next);
+  assert.equal(
+    next.root[0].props.layout.grid.tracks.tablet,
+    "minmax(0, 1.3fr) minmax(0, 0.7fr)",
+  );
+  assert.equal(
+    next.root[0].children[0].props.advanced.width.desktop,
+    undefined,
+    "桌面宽清为空串时应移除旧固定宽",
+  );
+
+  // 非父容器或非 container 类型必须拒绝
+  assert.equal(
+    prepareGeometry(doc, {
+      id: "a",
+      parentId: "p",
+      device: "desktop",
+      values: {},
+      gridTracks: {
+        id: "tabs",
+        device: "desktop",
+        value: "minmax(0, 1fr) minmax(0, 1fr)",
+      },
+    }),
+    null,
+  );
+});

@@ -57,7 +57,10 @@ function rebuildHistory(self: EditorInstance, j: Journal): void {
     if (step) entrySteps.push(step);
   }
   // 旧逻辑由 undoStack 记录每一步「变更前文档」；Patch 栈在同一位置保存逆操作步。
-  self.undoStack = [...j.history, ...entrySteps].slice(-100);
+  self.undoStack = [
+    ...j.history.filter((s) => s.nodeId !== "$pending"),
+    ...entrySteps,
+  ].slice(-100);
   self.redoStack = [];
   (self as unknown as { _historyPending?: unknown; _historyCapture?: unknown })._historyPending = null;
   (self as unknown as { _historyCapture?: unknown })._historyCapture = null;
@@ -429,18 +432,21 @@ export function initializeGeometryJournal(
   self: EditorInstance,
   hooks: JournalHooks,
 ): void {
-  if (!journals.has(self))
+  if (!journals.has(self)) {
+    if (typeof self.commitPendingHistory === "function")
+      self.commitPendingHistory();
     journals.set(self, {
       generation: 0,
       entries: [],
       base: clone(self.doc),
-      history: [...self.undoStack],
+      history: [...self.undoStack.filter((s) => s.nodeId !== "$pending")],
       tail: Promise.resolve(),
       running: false,
       error: false,
       own: false,
       hooks,
     });
+  }
 }
 export function submitGeometry(
   self: EditorInstance,
@@ -449,11 +455,13 @@ export function submitGeometry(
 ): boolean {
   let j = journals.get(self);
   if (!j) {
+    if (typeof self.commitPendingHistory === "function")
+      self.commitPendingHistory();
     j = {
       generation: 0,
       entries: [],
       base: clone(self.doc),
-      history: [...self.undoStack],
+      history: [...self.undoStack.filter((s) => s.nodeId !== "$pending")],
       tail: Promise.resolve(),
       running: false,
       error: false,

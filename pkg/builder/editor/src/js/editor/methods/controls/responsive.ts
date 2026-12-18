@@ -107,6 +107,10 @@ export function deviceSwitcher(
         reset.className = 'wb-device-reset';
         reset.textContent = wbText('wbCtl035', '继承');
         reset.setAttribute('aria-label', wbText('wbCtl041', '恢复继承值'));
+        reset.title = wbText('wbCtl041', '恢复继承值');
+        if (window.WBUI && window.WBUI.resetDot) {
+            window.WBUI.resetDot.attach(reset, { dirty: true });
+        }
         reset.addEventListener('click', function () { options.onReset!(); });
         box.appendChild(reset);
     }
@@ -207,6 +211,7 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
         unitSel.appendChild(o);
     });
     unitSel.value = parsed.unit && units.indexOf(parsed.unit) >= 0 ? parsed.unit : (parsed.numeric && parsed.num !== '' ? units[0] : 'px');
+    var prevUnit = unitSel.value;
 
     var head = fieldHead(ctx, label, switcher);
     head.appendChild(unitSel);
@@ -310,13 +315,62 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
         setFilled(true);
     });
 
+    var convertUnitValue = function (val: number, fromUnit: string, toUnit: string): number {
+        if (!Number.isFinite(val) || fromUnit === toUnit) { return val; }
+        var isRootScale = function (u: string): boolean { return u === 'rem' || u === 'em'; };
+        if (fromUnit === 'px' && isRootScale(toUnit)) {
+            return Number((val / 16).toFixed(2));
+        }
+        if (isRootScale(fromUnit) && toUnit === 'px') {
+            return Number((val * 16).toFixed(1));
+        }
+        return val;
+    };
+
     unitSel.addEventListener('change', function () {
+        var nextUnit = unitSel.value;
         var v = input.value.trim();
-        if (v !== '' && /^-?[0-9.]+$/.test(v)) {
-            write(v + unitSel.value);
+        var num = Number(v);
+        if (v !== '' && /^-?[0-9.]+$/.test(v) && Number.isFinite(num)) {
+            var converted = convertUnitValue(num, prevUnit, nextUnit);
+            input.value = String(converted);
+            input.classList.remove('is-unit-switched');
+            void input.offsetWidth;
+            input.classList.add('is-unit-switched');
+            window.setTimeout(function () { input.classList.remove('is-unit-switched'); }, 320);
+        }
+        prevUnit = nextUnit;
+        range = sizeRange(ctl.key, nextUnit, ctl);
+        slider.min = String(range.min);
+        slider.max = String(range.max);
+        slider.step = String(range.step);
+        slider.value = String(safePos());
+        input.dataset.scrubMin = String(range.min);
+        input.dataset.scrubMax = String(range.max);
+        input.dataset.scrubStep = String(range.step);
+        var cur = input.value.trim();
+        if (cur !== '' && /^-?[0-9.]+$/.test(cur)) {
+            write(cur + nextUnit);
             setFilled(true);
         }
     });
+
+    var headCaption = head.querySelector('label');
+    if (window.WBUI && window.WBUI.scrub) {
+        window.WBUI.scrub.attach(input, {
+            handle: headCaption,
+            min: range.min,
+            max: range.max,
+            step: range.step,
+            allowNonNumeric: true,
+            fallback: safePos()
+        });
+    }
+    if (window.WBUI && window.WBUI.vernier) {
+        window.WBUI.vernier.attach(slider, {
+            unit: function () { return unitSel.value; }
+        });
+    }
 
     var row = document.createElement('div');
     row.className = 'wb-size-row';
@@ -353,7 +407,7 @@ export function responsiveSizeControl(
 /** 三端数值控件（网格列数等）：滑块 + 数字输入，写数字。 */
 export function responsiveNumberField(
     ctx: ControlContext, label: string, path: string,
-    opts: { min?: number; max?: number; step?: number },
+    opts: { min?: number; max?: number; step?: number; onChange?: (device: Device, value: number | null) => void },
 ): void {
     var min = opts.min == null ? 1 : opts.min;
     var max = opts.max == null ? 12 : opts.max;
@@ -367,7 +421,11 @@ export function responsiveNumberField(
     wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
         hasValue: function (d) { return readResponsive(ctx, path, d) !== ''; },
         // 整数三端不能写空串：清除即删掉该端键。
-        onReset: function () { writeResponsiveNumber(ctx, path, device, null); if (ctx.self.syncInspector) ctx.self.syncInspector(); },
+        onReset: function () {
+            writeResponsiveNumber(ctx, path, device, null);
+            if (opts.onChange) opts.onChange(device, null);
+            if (ctx.self.syncInspector) ctx.self.syncInspector();
+        },
     })));
 
     var slider = document.createElement('input');
@@ -389,7 +447,10 @@ export function responsiveNumberField(
     input.setAttribute('aria-label', label);
 
     var timer: ReturnType<typeof setTimeout> | null = null;
-    function write(v: number): void { writeResponsiveNumber(ctx, path, device, v); }
+    function write(v: number | null): void {
+        writeResponsiveNumber(ctx, path, device, v);
+        if (opts.onChange) opts.onChange(device, v);
+    }
     function flush(v: number, delay: number): void {
         if (timer) { clearTimeout(timer); timer = null; }
         timer = setTimeout(function () { timer = null; write(v); }, delay);
@@ -404,7 +465,7 @@ export function responsiveNumberField(
         write(Number(slider.value));
     });
     input.addEventListener('change', function () {
-        if (input.value === '') { writeResponsiveNumber(ctx, path, device, null); return; }
+        if (input.value === '') { write(null); return; }
         var n = Number(input.value);
         if (!isFinite(n)) return;
         var clamped = Math.min(max, Math.max(min, n));
@@ -468,17 +529,25 @@ export function responsiveSegmentField(
 /** 三端下拉：按当前设备读写对象形状。 */
 export function responsiveSelectField(
     ctx: ControlContext, label: string, path: string, options: Array<[string, string]>,
+    onChange?: (device: Device, value: string) => void,
 ): void {
     var device = currentDevice(ctx);
     var wrap = document.createElement('div');
     wrap.className = 'wb-field';
     wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
         hasValue: function (d) { return readResponsive(ctx, path, d) !== ''; },
-        onReset: function () { writeResponsive(ctx, path, device, ''); if (ctx.self.syncInspector) ctx.self.syncInspector(); },
+        onReset: function () {
+            writeResponsive(ctx, path, device, '');
+            if (onChange) onChange(device, '');
+            if (ctx.self.syncInspector) ctx.self.syncInspector();
+        },
     })));
     wrap.appendChild(window.WBUI.select.create(options, path.startsWith("props.advanced.")?effective(get(ctx,path),device):readResponsive(ctx, path, device), {
         key: path, label: label,
-        onChange: function (v) { writeResponsive(ctx, path, device, v); },
+        onChange: function (v) {
+            writeResponsive(ctx, path, device, v);
+            if (onChange) onChange(device, v);
+        },
     }).root);
     ctx.panel.appendChild(wrap);
 }

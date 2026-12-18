@@ -856,11 +856,13 @@ function eventElement(target: EventTarget | null): Element | null {
 
   // 节点样式的生命周期：每个节点一个 <style data-node-style="<id>">。
   // 节点删除时把它一起删掉，否则残留规则会继续命中后来新建的同名节点。
-  function syncNodeStyles(styles: unknown, removedId: string): void {
+  function syncNodeStyles(styles: unknown, removedId: string, pruneMissing?: boolean): void {
     var live = document.getElementById('wb-live-css');
+    var keepIds: Record<string, boolean> = {};
     if (Array.isArray(styles)) {
       styles.forEach(function (entry) {
         if (!entry || typeof entry.id !== 'string' || typeof entry.css !== 'string') return;
+        keepIds[entry.id] = true;
         var sel = 'style[data-node-style="' + entry.id + '"]';
         var st = document.querySelector(sel) as HTMLStyleElement | null;
         if (!st) {
@@ -873,6 +875,12 @@ function eventElement(target: EventTarget | null): Element | null {
           }
         }
         if (st.textContent !== entry.css) st.textContent = entry.css;
+      });
+    }
+    if (pruneMissing && Array.isArray(styles)) {
+      document.querySelectorAll('style[data-node-style]').forEach(function (st) {
+        var sid = st.getAttribute('data-node-style') || '';
+        if (sid && !keepIds[sid]) st.remove();
       });
     }
     if (removedId) {
@@ -898,7 +906,7 @@ function eventElement(target: EventTarget | null): Element | null {
     var el = nodeId ? document.querySelector('[data-sky-id="' + nodeId + '"]') : null;
     // 节点已被删除：只清样式，不动 DOM（DOM 由随后的整页刷新收敛）。
     if (d.removed || !el) {
-      syncNodeStyles(d.styles, nodeId);
+      syncNodeStyles(d.styles, nodeId, !!d.fullStyles);
       if (!d.removed && nodeId) send('wb-patch-miss', { id: nodeId });
       return;
     }
@@ -907,7 +915,7 @@ function eventElement(target: EventTarget | null): Element | null {
       tmp.innerHTML = d.html;
       var fresh = tmp.firstElementChild;
       if (fresh) {
-        syncNodeStyles(d.styles, '');
+        syncNodeStyles(d.styles, '', !!d.fullStyles);
         // 旧节点上的控件实例先显式销毁：增强用 data-*-bound 幂等守卫，但定时器、
         // 观察者、事件监听不跟着 DOM 一起消失，替换前必须给它们一个收尾机会。
         el.dispatchEvent(new CustomEvent('wb:node-dispose', { bubbles: true }));

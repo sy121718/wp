@@ -257,10 +257,13 @@ export function mountBatchToolbar(
   frame: HTMLIFrameElement,
   signal: AbortSignal,
 ): { update(): void; destroy(): void } {
+  const inFrame = outer.body === frame.contentDocument?.body;
   const bar = outer.createElement("div");
   bar.dataset.wbBatchToolbar = "";
   bar.style.cssText =
-    "position:fixed;z-index:60;display:none;align-items:center;gap:2px;padding:4px;background:var(--wb-toolbar-bg,#202c40);color:#fff;border-radius:7px;box-shadow:0 4px 16px #0004;font:12px system-ui;white-space:nowrap;";
+    "position:fixed;z-index:" +
+    (inFrame ? 100060 : 60) +
+    ";display:none;align-items:center;gap:2px;padding:4px;background:var(--wb-toolbar-bg,#202c40);color:#fff;border-radius:7px;box-shadow:0 4px 16px #0004;font:12px system-ui;white-space:nowrap;";
   const actions: Array<[string, string, () => void]> = [
     [wbText('wbGeo005', '左'), wbText('wbGeo006', '左对齐'), () => batchAlignSelection(self, "left")],
     [wbText('wbGeo007', '中'), wbText('wbGeo008', '水平居中'), () => batchAlignSelection(self, "center")],

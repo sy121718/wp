@@ -577,3 +577,69 @@ func TestContainerCursorText(t *testing.T) {
 		t.Fatal("含尖括号的 CursorText 应校验失败")
 	}
 }
+
+func TestContainerGridTracksPriorityAndValidation(t *testing.T) {
+	p := &Props{
+		Tag: "div",
+		Layout: LayoutProps{
+			Engine: EngineGrid,
+			Grid: &GridProps{
+				Columns: ResponsiveInt{Desktop: 4, Tablet: 2, Mobile: 1},
+				Preset:  Responsive{Desktop: "2-1"},
+				Tracks: Responsive{
+					Desktop: "minmax(0, 1.3fr) minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1fr)",
+					Tablet:  "minmax(0, 1.25fr) minmax(0, 0.75fr)",
+				},
+			},
+		},
+	}
+	if err := validateProps(p); err != nil {
+		t.Fatalf("合法 Grid.Tracks 校验应通过: %v", err)
+	}
+	out := containerCSSFor(p)
+	if !strings.Contains(out, "grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1fr);") {
+		t.Errorf("桌面端 Tracks 应优先于 Preset 与 Columns:\n%s", out)
+	}
+	if !strings.Contains(out, "@media (max-width: 1024px) {\n.sky-c-t {\n  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);") {
+		t.Errorf("平板端 Tracks 应写入 1024px 媒体查询:\n%s", out)
+	}
+	if !strings.Contains(out, "@media (max-width: 767px) {\n.sky-c-t {\n  grid-template-columns: repeat(1, minmax(0, 1fr));") {
+		t.Errorf("手机端未设 Tracks 时应自动兜底单列:\n%s", out)
+	}
+
+	// Tracks 已在桌面设置时，Columns.Desktop=0 也应允许通过校验。
+	tracksOnly := &Props{
+		Tag: "div",
+		Layout: LayoutProps{
+			Engine: EngineGrid,
+			Grid: &GridProps{
+				Tracks: Responsive{Desktop: "minmax(0, 1.2fr) minmax(0, 0.8fr)"},
+			},
+		},
+	}
+	if err := validateProps(tracksOnly); err != nil {
+		t.Fatalf("仅设置 Desktop Tracks 时应允许 Columns 为 0: %v", err)
+	}
+
+	// 非法轨道字符串应被拒绝。
+	for _, bad := range []string{
+		"1fr; color: red",
+		"url(https://evil.test)",
+		"minmax(0, 0fr) 1fr",
+		"1fr 2fr 3fr 4fr 5fr 6fr 7fr 8fr 9fr 10fr 11fr 12fr 13fr",
+	} {
+		invalid := &Props{
+			Tag: "div",
+			Layout: LayoutProps{
+				Engine: EngineGrid,
+				Grid: &GridProps{
+					Columns: ResponsiveInt{Desktop: 2},
+					Tracks:  Responsive{Desktop: bad},
+				},
+			},
+		}
+		if err := validateProps(invalid); err == nil {
+			t.Errorf("非法栅格轨道 %q 应校验失败", bad)
+		}
+	}
+}

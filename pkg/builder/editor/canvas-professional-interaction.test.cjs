@@ -169,4 +169,37 @@ test("拖拽求解保留比例与画布约束，提交值按现有单位规则�
   assert.equal(values.position, undefined, "正常流仅缩放保持原定位");
   assert.equal(values.width.endsWith("px"), true);
   assert.equal(values.width, "130px");
+
+  const crossCardImageMove = geometryCommitValues({
+    handle: "move",
+    originalPosition: "static",
+    position: "absolute",
+    device: "desktop",
+    rect: { x: 10, y: 12, width: 390, height: 200 },
+    advanced: {
+      width: { desktop: "100%" },
+      height: { desktop: "200px" },
+    },
+    widthUnit: "auto",
+    gridSnapped: true,
+    targetChanged: true,
+    basisWidth: 450,
+    basisHeight: 400,
+    targetWidth: 410,
+    targetHeight: 400,
+    definite: false,
+    targetDefinite: false,
+    marginX: 0,
+    marginY: 0,
+  });
+  assert.equal(
+    crossCardImageMove.width,
+    "100%",
+    "跨容器拖放吸附标尺时仍保留原有百分比宽度，不强转 px",
+  );
+  assert.equal(
+    crossCardImageMove.height,
+    "200px",
+    "跨容器拖放不因 gridSnapped 覆盖原高度单位",
+  );
 });

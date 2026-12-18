@@ -113,14 +113,16 @@ export function geometryCommitValues(input: CommitValueInput): Record<string, st
       input.targetChanged ? input.targetDefinite : input.definite,
     );
   }
-  if (handle !== "move" || input.targetChanged) {
+  const originalWidth = effective(adv.width, device);
+  const originalHeight = effective(adv.height, device);
+  if (handle !== "move") {
     if (growsX)
       values.width = length(
         r.width,
         input.gridSnapped
           ? "px"
           : input.widthUnit === "auto"
-            ? effective(adv.width, device) || "%"
+            ? originalWidth || "%"
             : input.widthUnit === "%"
               ? "%"
               : "px",
@@ -129,11 +131,29 @@ export function geometryCommitValues(input: CommitValueInput): Record<string, st
     if (growsY)
       values.height = length(
         r.height,
-        input.gridSnapped ? "px" : effective(adv.height, device),
+        input.gridSnapped ? "px" : originalHeight,
         h,
         input.targetChanged ? input.targetDefinite : input.definite,
       );
-  } else if (!effective(adv.width, device))
+  } else if (input.targetChanged) {
+    if (originalWidth.endsWith("%")) {
+      values.width = originalWidth;
+    } else if (growsX) {
+      values.width = length(
+        r.width,
+        input.widthUnit === "auto" ? originalWidth || "%" : input.widthUnit,
+        w,
+      );
+    }
+    if (originalHeight) {
+      values.height = length(
+        r.height,
+        originalHeight,
+        h,
+        input.targetDefinite,
+      );
+    }
+  } else if (!originalWidth)
     values.width = length(r.width, input.widthUnit === "px" ? "px" : "%", w);
   return values;
 }

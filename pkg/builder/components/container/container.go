@@ -432,6 +432,8 @@ type GridProps struct {
 
 	Preset Responsive `json:"preset,omitempty"`
 
+	Tracks Responsive `json:"tracks,omitempty"`
+
 	Align Responsive `json:"align,omitempty"`
 
 	Justify Responsive `json:"justify,omitempty"`
@@ -680,7 +682,10 @@ func cssVarsHead(p *Props) map[string]string {
 	}
 
 	if g := p.Layout.Grid; g != nil {
-		gridTrack := func(preset string, cols int) string {
+		gridTrack := func(tracks, preset string, cols int) string {
+			if tracks != "" {
+				return tracks
+			}
 			if t, ok := gridPresetTracks[preset]; ok {
 				return t
 			}
@@ -689,10 +694,10 @@ func cssVarsHead(p *Props) map[string]string {
 			}
 			return ""
 		}
-		vars["gridTrackDesktop"] = gridTrack(g.Preset.Desktop, g.Columns.Desktop)
-		vars["gridTrackTablet"] = gridTrack(g.Preset.Tablet, g.Columns.Tablet)
-		vars["gridTrackMobile"] = gridTrack(g.Preset.Mobile, g.Columns.Mobile)
-		if vars["gridTrackMobile"] == "" && (g.Preset.Desktop != "" || g.Preset.Tablet != "") && g.Preset.Desktop != "auto-fit" && g.Preset.Desktop != "header-3col" {
+		vars["gridTrackDesktop"] = gridTrack(g.Tracks.Desktop, g.Preset.Desktop, g.Columns.Desktop)
+		vars["gridTrackTablet"] = gridTrack(g.Tracks.Tablet, g.Preset.Tablet, g.Columns.Tablet)
+		vars["gridTrackMobile"] = gridTrack(g.Tracks.Mobile, g.Preset.Mobile, g.Columns.Mobile)
+		if vars["gridTrackMobile"] == "" && (g.Tracks.Desktop != "" || g.Tracks.Tablet != "" || g.Preset.Desktop != "" || g.Preset.Tablet != "") && g.Preset.Desktop != "auto-fit" && g.Preset.Desktop != "header-3col" {
 			vars["gridTrackMobile"] = "repeat(1, minmax(0, 1fr))"
 		}
 		setRespMapped(vars, "gridAlign", g.Align, alignMap)
@@ -955,6 +960,38 @@ func validateResponsiveCSS(r Responsive, name string) error {
 	})
 }
 
+var gridTrackTokenRe = regexp.MustCompile(`^(?:minmax\(0,([0-9]+(?:\.[0-9]+)?)fr\)|auto|([0-9]+(?:\.[0-9]+)?)(fr|px|%))$`)
+
+func isSafeGridTracks(v string) bool {
+	if len(v) == 0 || len(v) > 240 || !IsSafeCSSValue(v) {
+		return false
+	}
+	normalized := strings.ReplaceAll(strings.TrimSpace(v), "minmax(0, ", "minmax(0,")
+	fields := strings.Fields(normalized)
+	if len(fields) < 1 || len(fields) > 12 {
+		return false
+	}
+	for _, token := range fields {
+		m := gridTrackTokenRe.FindStringSubmatch(token)
+		if m == nil {
+			return false
+		}
+		if num := m[1]; num != "" {
+			n, err := strconv.ParseFloat(num, 64)
+			if err != nil || n <= 0 {
+				return false
+			}
+		}
+		if num := m[2]; num != "" {
+			n, err := strconv.ParseFloat(num, 64)
+			if err != nil || n <= 0 {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 // setResp 把三端值写进对应变量（<name>Desktop / Tablet / Mobile）。
 func setResp(vars map[string]string, name string, r Responsive) {
 	vars[name+"Desktop"] = r.Desktop
@@ -1082,13 +1119,21 @@ func validateProps(p *Props) (err error) {
 			return errors.New("grid 引擎必须提供 grid 参数")
 		}
 		g := p.Layout.Grid
-		if g.Preset.Desktop == "" && (g.Columns.Desktop < 1 || g.Columns.Desktop > 12) {
+		if g.Preset.Desktop == "" && g.Tracks.Desktop == "" && (g.Columns.Desktop < 1 || g.Columns.Desktop > 12) {
 			return fmt.Errorf("桌面端栅格列数必须在 1~12 之间: %d", g.Columns.Desktop)
 		}
 		for bp, n := range map[string]int{"tablet": g.Columns.Tablet, "mobile": g.Columns.Mobile} {
 			if n != 0 && (n < 1 || n > 12) {
 				return fmt.Errorf("%s 端栅格列数必须在 1~12 之间: %d", bp, n)
 			}
+		}
+		if err = validateResponsive(g.Tracks, func(v string) error {
+			if !isSafeGridTracks(v) {
+				return fmt.Errorf("无效的栅格列宽轨道: %q", v)
+			}
+			return nil
+		}); err != nil {
+			return err
 		}
 		if err = validateResponsive(g.Preset, func(v string) error {
 			if _, ok := gridPresetTracks[v]; !ok {

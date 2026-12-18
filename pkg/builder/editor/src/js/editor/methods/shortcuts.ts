@@ -58,62 +58,84 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                 // 选中选项后焦点停在按钮上，此时按 Delete 会误删整个组件。
                 // activeElement 的静态类型是 Element；isContentEditable 定义在 HTMLElement 上。
                 var ae = document.activeElement as HTMLElement | null;
-                var inField = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT'
+                var fromCanvas = !!(e as KeyboardEvent & { fromCanvas?: boolean }).fromCanvas;
+                var inField = !fromCanvas && !!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT'
                     || ae.tagName === 'TRIX-EDITOR' || ae.isContentEditable
-                    || (ae.closest && ae.closest('.wbs, trix-editor')));
-                if (inField) return;
-                if (!mod) {
-                    if (e.key === 'Delete' || e.key === 'Backspace') {
-                        // 防误删保护：删除键只在声明了 data-wb-keyscope 的画布或结构树区域持有焦点时响应；
-                        // 焦点在 body、按钮、输入控件或检查器/弹层内一律不删节点。
-                        var inKeyscope = !!(ae && ae.closest && ae.closest('[data-wb-keyscope]'));
-                        var inNonCanvas = !!(ae && (
-                            ae.tagName === 'BUTTON' || ae.tagName === 'TRIX-EDITOR' ||
-                            ae.tagName === 'SUMMARY' || ae.tagName === 'A' ||
-                            (ae.closest && ae.closest('#wb-inspector, .wb-modal, #wb-media-modal, dialog[open], [role="dialog"]'))
-                        ));
-                        if (inKeyscope && !inNonCanvas) { this.deleteSelected(); e.preventDefault(); }
+                    || (ae.closest && ae.closest('.wbs, trix-editor'))));
+                var isTextInput = function (el: HTMLElement | null): boolean {
+                    if (!el) return false;
+                    if (el.tagName === 'TEXTAREA' || el.tagName === 'TRIX-EDITOR' || el.isContentEditable) return true;
+                    if (el.closest && el.closest('trix-editor')) return true;
+                    if (el.tagName === 'INPUT') {
+                        var tp = String((el as HTMLInputElement).type || 'text').toLowerCase();
+                        return !['checkbox', 'radio', 'range', 'color', 'button', 'submit', 'reset', 'file'].includes(tp);
                     }
-                    if (e.key === 'Escape') {
-                        if (typeof this.exitMultiSelection === 'function' && this.exitMultiSelection()) {
-                            e.preventDefault();
-                            return;
-                        }
-                        var parent = this.findParent(this.selectedId);
-                        if (parent) this.select(parent.id);
+                    return false;
+                };
+                var lowerKey = (e.key || '').toLowerCase();
+                if (mod) {
+                    if (lowerKey === 's') {
+                        this.saveDraft();
+                        e.preventDefault();
                         return;
                     }
-                    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-                        if (!this.selectedId) return;
-                        var direction = e.key === 'ArrowUp' ? -1 : 1;
-                        if (e.altKey) {
-                            this.moveNodeOrder(this.selectedId, direction);
-                            e.preventDefault();
-                            return;
+                    if (lowerKey === 'z' || lowerKey === 'y') {
+                        if (!fromCanvas && isTextInput(ae)) return;
+                        if (lowerKey === 'z') {
+                            e.shiftKey ? this.redo() : this.undo();
+                        } else {
+                            this.redo();
                         }
-                        var current = this.findLocation(this.selectedId);
-                        if (current) {
-                            var nextIndex = current.index + direction;
-                            var siblings = (current.parent ? current.parent.children : this.doc.root) || [];
-                            if (nextIndex >= 0 && nextIndex < siblings.length) {
-                                this.select(siblings[nextIndex].id, { scroll: false });
-                                e.preventDefault();
-                            }
-                        }
+                        e.preventDefault();
                         return;
                     }
+                    if (inField) return;
+                    switch (lowerKey) {
+                        case 'p': this.toggleImmersive(); e.preventDefault(); break;  // 聚焦模式
+                        case 'd': this.duplicate(); e.preventDefault(); break;
+                        case 'c': this.copyNode(); break;
+                        case 'x': this.cutNode(); break;
+                        case 'v':
+                            if (e.shiftKey) this.pasteStyle(); else this.pasteInto('');
+                            break;
+                    }
+                    return;
                 }
-                switch (e.key.toLowerCase()) {
-                    case 's': this.saveDraft(); e.preventDefault(); break;                 // 存草稿
-                    case 'p': this.toggleImmersive(); e.preventDefault(); break;  // 聚焦模式
-                    case 'z': e.shiftKey ? this.redo() : this.undo(); e.preventDefault(); break;
-                    case 'y': this.redo(); e.preventDefault(); break;
-                    case 'd': this.duplicate(); e.preventDefault(); break;
-                    case 'c': this.copyNode(); break;
-                    case 'x': this.cutNode(); break;
-                    case 'v':
-                        if (e.shiftKey) this.pasteStyle(); else this.pasteInto('');
-                        break;
+                if (inField) return;
+                if (e.key === 'Delete' || e.key === 'Backspace') {
+                    // 防误删保护：删除键只在画布转发或声明了 data-wb-keyscope 的区域持有焦点时响应；
+                    // 焦点在 body、按钮、输入控件或检查器/弹层内一律不删节点。
+                    var inKeyscope = fromCanvas || !!(ae && ae.closest && ae.closest('[data-wb-keyscope]'));
+                    var inNonCanvas = !fromCanvas && !!(ae && (
+                        ae.tagName === 'BUTTON' || ae.tagName === 'TRIX-EDITOR' ||
+                        ae.tagName === 'SUMMARY' || ae.tagName === 'A' ||
+                        (ae.closest && ae.closest('#wb-inspector, .wb-modal, #wb-media-modal, dialog[open], [role="dialog"]'))
+                    ));
+                    if (inKeyscope && !inNonCanvas) { this.deleteSelected(); e.preventDefault(); }
+                } else if (e.key === 'Escape') {
+                    if (typeof this.exitMultiSelection === 'function' && this.exitMultiSelection()) {
+                        e.preventDefault();
+                        return;
+                    }
+                    var parent = this.findParent(this.selectedId);
+                    if (parent) this.select(parent.id);
+                } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                    if (!this.selectedId) return;
+                    var direction = e.key === 'ArrowUp' ? -1 : 1;
+                    if (e.altKey) {
+                        this.moveNodeOrder(this.selectedId, direction);
+                        e.preventDefault();
+                        return;
+                    }
+                    var current = this.findLocation(this.selectedId);
+                    if (current) {
+                        var nextIndex = current.index + direction;
+                        var siblings = (current.parent ? current.parent.children : this.doc.root) || [];
+                        if (nextIndex >= 0 && nextIndex < siblings.length) {
+                            this.select(siblings[nextIndex].id, { scroll: false });
+                            e.preventDefault();
+                        }
+                    }
                 }
             },
 
