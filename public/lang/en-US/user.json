@@ -1387,14 +1387,6 @@
       "remark": "internal/module/user/inbound/http/customer_membership.go"
     },
     {
-      "key": "custProjBad",
-      "value": "Project does not exist or is not accessible.",
-      "scope": "admin_ui",
-      "httpCode": 403,
-      "category": "admin",
-      "remark": "internal/module/user/inbound/http/customer_cohort_handle.go"
-    },
-    {
       "key": "custMbrTier",
       "value": "Current tier",
       "scope": "admin_ui",
@@ -1681,6 +1673,14 @@
       "httpCode": 200,
       "category": "user",
       "remark": "customer overview"
+    },
+    {
+      "key": "custProjBad",
+      "value": "Project does not exist or is not accessible.",
+      "scope": "admin_ui",
+      "httpCode": 403,
+      "category": "admin",
+      "remark": "internal/module/user/inbound/http/customer_cohort_handle.go"
     },
     {
       "key": "custPwdHint",
