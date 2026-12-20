@@ -1,6 +1,6 @@
 {* 属性组表单：新建页与编辑页共用。新建时连同属性值一起提交（服务端按 JSON 对象接收），
    编辑时只改组字段，属性值由独立的保存表单维护。 *}
-{{gfCreate := !isset(.Entity)}}
+{{gfCreate := !isset(.Entity) || .Entity == nil}}
 {{entity := map("ID", "", "Name", "", "Key", "", "Sort", 0, "IsVariation", true)}}{{if !gfCreate}}{{entity = .Entity}}{{end}}
 
 {{gfNamePh := t("attrGroupName", "属性组名称")}}

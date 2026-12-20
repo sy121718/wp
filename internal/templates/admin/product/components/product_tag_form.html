@@ -1,5 +1,5 @@
 {* 标签表单：新建页与编辑页共用。规则与参数只在类型为「自动」时由对象提供器读取。 *}
-{{tfCreate := !isset(.Entity)}}
+{{tfCreate := !isset(.Entity) || .Entity == nil}}
 {{entity := map("ID", "", "Name", "", "Slug", "", "Kind", "manual", "Sort", 0, "RuleType", "")}}{{if !tfCreate}}{{entity = .Entity}}{{end}}
 {{kind := entity.Kind}}
 <form data-write data-dirty-guard id="tag-form" hx-post="/api/product/tag/{{if tfCreate}}create{{else}}update{{end}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"{{if isset(.Drawer)}} data-write-close="[data-drawer]" data-write-reload {{end}} data-write-builder="product-tag" class="form-stack">

@@ -54,8 +54,8 @@ func TestPaymentPagesRender(t *testing.T) {
 			`class="stat-grid payment-channel-grid"`,
 			`data-channel="cod"`,
 		}, false, data},
-		{"admin/payment/transactions.html", []string{"<th>订单号</th>"}, false, data},
-		{"admin/payment/webhooks.html", []string{"<th>订单号</th>"}, false, data},
+		{"admin/payment/transactions.html", []string{"<th>订单号</th>", `<th class="col-actions">`, `colspan="7"`}, false, data},
+		{"admin/payment/webhooks.html", []string{"<th>订单号</th>", `<th class="col-actions">`, `colspan="7"`}, false, data},
 		{"admin/payment/drawers/channel_config_form.html", []string{
 			`class="form-grid"`,
 			`name="fieldKey"`,

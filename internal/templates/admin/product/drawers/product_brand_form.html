@@ -1,24 +1,17 @@
 {* admin/product/drawers/product_brand_form.html — 品牌新增/编辑右抽屉：字段复用品牌字段组件。
-   新增与编辑拆成两张表单：create 端点不接受 id，混在一张表单里会带出多余字段。 *}
+   create 端点不接受 id，因此仅在编辑态输出隐藏 id 字段。 *}
+{{isEdit := isset(.Brand) && .Brand != nil}}
 <div data-drawer-fragment data-write-host>
-    {{if isset(.Brand) && .Brand != nil}}
-    <form data-write data-dirty-guard id="brand-drawer-update" hx-post="/api/product/brand/update"
+    <form data-write data-dirty-guard id="brand-drawer-{{if isEdit}}update{{else}}create{{end}}"
+          hx-post="/api/product/brand/{{if isEdit}}update{{else}}create{{end}}"
           hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
           data-write-close="[data-drawer]" data-write-reload class="form-stack">
-        <input type="hidden" name="id" value="{{.Brand.ID}}">
+        {{if isEdit}}<input type="hidden" name="id" value="{{.Brand.ID}}">{{end}}
         {{include "../components/product_brand_quick_fields.html" map(
-            "IsEdit", true, "Item", .Brand, "CSRF", .["csrf_token"],
-            "Project", .ProjectID, "Allowed", .FormAllowed)}}
+            "IsEdit", isEdit,
+            "Item", (.Brand ?? nil),
+            "Project", .ProjectID,
+            "Allowed", .FormAllowed)}}
     </form>
-    {{else}}
-    <form data-write data-dirty-guard id="brand-drawer-create" hx-post="/api/product/brand/create"
-          hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-          data-write-close="[data-drawer]" data-write-reload class="form-stack">
-        {{include "../components/product_brand_quick_fields.html" map(
-            "IsEdit", false, "CSRF", .["csrf_token"],
-            "Project", .ProjectID, "Allowed", .FormAllowed)}}
-    </form>
-    {{end}}
 </div>

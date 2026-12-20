@@ -1,17 +1,11 @@
 {* admin/product/drawers/product_tag_form.html — 标签新增/编辑右抽屉：字段复用标签表单组件。
-   新建分支的 handler 不带 Tag 键：只有它真的存在时才往 include 参数里放 Entity，
-   否则 isset(.Entity) 在组件里为真，会把新建当成编辑去读空实体。
    规则候选 RuleTypes 两个分支都要带，否则类型选「自动」时规则下拉是空的。 *}
+{{isEdit := isset(.Tag) && .Tag != nil}}
 <div data-drawer-fragment data-write-host>
-    {{if isset(.Tag) && .Tag != nil}}
     {{include "../components/product_tag_form.html" map(
-        "Entity", .Tag, "CSRF", .["csrf_token"], "Project", .ProjectID,
-        "RuleTypes", .RuleTypes, "Drawer", true,
-        "Allowed", isset(.Buttons["product.tag_update"]))}}
-    {{else}}
-    {{include "../components/product_tag_form.html" map(
-        "CSRF", .["csrf_token"], "Project", .ProjectID,
-        "RuleTypes", .RuleTypes, "Drawer", true,
-        "Allowed", isset(.Buttons["product.tag_create"]))}}
-    {{end}}
+        "Entity", (.Tag ?? nil),
+        "Project", .ProjectID,
+        "RuleTypes", .RuleTypes,
+        "Drawer", true,
+        "Allowed", isset(.Buttons[isEdit ? "product.tag_update" : "product.tag_create"]))}}
 </div>

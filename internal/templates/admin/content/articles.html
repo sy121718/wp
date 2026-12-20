@@ -202,11 +202,7 @@
                     <td>{{if r.CategoryName}}{{r.CategoryName}}{{else}}—{{end}}</td>
                     <td>{{if r.Excerpt}}{{r.Excerpt}}{{else}}—{{end}}</td>
                     <td>
-                        {{if r.Published}}
-                        {{badge("success", t(r.StateKey, r.StateFallback))}}
-                        {{else}}
-                        {{badge("mute", t(r.StateKey, r.StateFallback))}}
-                        {{end}}
+                        {{badge(r.Published ? "success" : "mute", t(r.StateKey, r.StateFallback))}}
                     </td>
                     <td>v{{r.Revision}}</td>
                     <td class="text-mute text-sm">{{r.UpdatedAt}}</td>

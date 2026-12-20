@@ -1,16 +1,11 @@
 {* admin/product/drawers/product_attribute_form.html — 属性组新增/编辑右抽屉。
    字段与校验复用 components/product_attribute_group_form.html，不在抽屉里另写一份。
-   新建分支的 handler 不带 Attribute 键：只有它真的存在时才往 include 参数里放 Entity，
-   否则 isset(.Entity) 在组件里为真，会把新建当成编辑去读空实体。
    根节点必须带 data-drawer-fragment，否则前端判成「无效抽屉片段」。 *}
+{{isEdit := isset(.Attribute) && .Attribute != nil}}
 <div data-drawer-fragment data-write-host>
-    {{if isset(.Attribute) && .Attribute != nil}}
     {{include "../components/product_attribute_group_form.html" map(
-        "Entity", .Attribute, "CSRF", .["csrf_token"], "Project", .ProjectID,
-        "Drawer", true, "Allowed", isset(.Buttons["product.attribute_update"]))}}
-    {{else}}
-    {{include "../components/product_attribute_group_form.html" map(
-        "CSRF", .["csrf_token"], "Project", .ProjectID,
-        "Drawer", true, "Allowed", isset(.Buttons["product.attribute_create"]))}}
-    {{end}}
+        "Entity", (.Attribute ?? nil),
+        "Project", .ProjectID,
+        "Drawer", true,
+        "Allowed", isset(.Buttons[isEdit ? "product.attribute_update" : "product.attribute_create"]))}}
 </div>
