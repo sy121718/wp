@@ -16,6 +16,8 @@ CREATE TABLE public.product_variants (
     create_time timestamp with time zone DEFAULT now() CONSTRAINT product_variants_created_at_not_null NOT NULL,
     update_time timestamp with time zone DEFAULT now() CONSTRAINT product_variants_updated_at_not_null NOT NULL,
     sku_lines jsonb DEFAULT '[]'::jsonb NOT NULL,
+    stock_limit integer,
+    CONSTRAINT product_variants_stock_limit_check CHECK (((stock_limit IS NULL) OR (stock_limit >= 0))),
     CONSTRAINT product_variants_sku_lines_shape_check CHECK (((jsonb_typeof(sku_lines) = 'array'::text) AND (NOT jsonb_path_exists(sku_lines, '$[*]? (@.sku_code == "" || @.qty < 1)'::jsonpath))))
 );
 

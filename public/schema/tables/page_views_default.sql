@@ -4,6 +4,7 @@
 CREATE TABLE public.page_views_default (
     id bigint DEFAULT nextval('public.page_views_id_seq1'::regclass) CONSTRAINT page_views_id_not_null1 NOT NULL,
     project_id uuid CONSTRAINT page_views_project_id_not_null1 NOT NULL,
+    site_id uuid,
     path text CONSTRAINT page_views_path_not_null1 NOT NULL,
     lang text DEFAULT ''::text CONSTRAINT page_views_lang_not_null1 NOT NULL,
     session_id text DEFAULT ''::text CONSTRAINT page_views_session_id_not_null1 NOT NULL,
@@ -39,8 +40,16 @@ CREATE INDEX page_views_default_project_id_path_viewed_at_idx ON public.page_vie
 
 CREATE INDEX page_views_default_project_id_viewed_at_idx ON public.page_views_default USING btree (project_id, viewed_at DESC);
 
+CREATE INDEX page_views_default_site_id_viewed_at_idx ON public.page_views_default USING btree (site_id, viewed_at DESC);
+
+CREATE INDEX page_views_default_site_id_path_viewed_at_idx ON public.page_views_default USING btree (site_id, path, viewed_at DESC);
+
 ALTER INDEX public.page_views_pkey1 ATTACH PARTITION public.page_views_default_pkey;
 
 ALTER INDEX public.idx_page_views_project_path_time ATTACH PARTITION public.page_views_default_project_id_path_viewed_at_idx;
 
 ALTER INDEX public.idx_page_views_project_time ATTACH PARTITION public.page_views_default_project_id_viewed_at_idx;
+
+ALTER INDEX public.idx_page_views_site_time ATTACH PARTITION public.page_views_default_site_id_viewed_at_idx;
+
+ALTER INDEX public.idx_page_views_site_path_time ATTACH PARTITION public.page_views_default_site_id_path_viewed_at_idx;

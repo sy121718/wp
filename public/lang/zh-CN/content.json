@@ -1523,6 +1523,22 @@
       "remark": "admin/article_edit.html"
     },
     {
+      "key": "artTgtAddFail",
+      "value": "文章已创建，但同步投放站点失败，请打开文章编辑页重新保存",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/content/inbound/http/article_handle.go"
+    },
+    {
+      "key": "artTgtSyncFail",
+      "value": "文章内容已保存，但同步投放站点失败，请重试保存",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/content/inbound/http/article_handle.go"
+    },
+    {
       "key": "artTitleHint",
       "value": "文章标题",
       "scope": "admin_ui",

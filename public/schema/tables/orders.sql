@@ -13,6 +13,8 @@ CREATE TABLE public.orders (
     original_refund_ref character varying(100) DEFAULT '' NOT NULL,
     id bigint NOT NULL,
     project_id uuid NOT NULL,
+    source_site_id uuid,
+    source_domain text DEFAULT ''::text NOT NULL,
     order_no character varying(40) NOT NULL,
     status character varying(20) DEFAULT 'pending'::character varying NOT NULL,
     user_id bigint,
@@ -116,6 +118,8 @@ CREATE INDEX idx_orders_project_status ON public.orders USING btree (project_id,
 
 CREATE INDEX idx_orders_project_status_time ON public.orders USING btree (project_id, status, create_time DESC);
 
+CREATE INDEX idx_orders_project_source_site_time ON public.orders USING btree (project_id, source_site_id, create_time DESC);
+
 CREATE INDEX idx_orders_transaction ON public.orders USING btree (transaction_id) WHERE ((transaction_id)::text <> ''::text);
 
 CREATE INDEX idx_orders_user ON public.orders USING btree (user_id) WHERE (user_id IS NOT NULL);
@@ -146,6 +150,9 @@ COMMENT ON COLUMN public.orders.fx_rate IS '下单时刻汇率（1 订单币 = f
 COMMENT ON COLUMN public.orders.fx_base_code IS '汇率快照的基准币种（fx_rate 的分母）；空串 = 未固化';
 
 -- @phase fk
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_source_site_project_fkey FOREIGN KEY (source_site_id, project_id) REFERENCES public.sites(id, project_id);
+
 CREATE TRIGGER trg_orders_freeze_guard
     BEFORE UPDATE OR DELETE ON public.orders
     FOR EACH ROW EXECUTE FUNCTION public.doc_freeze_guard('order');

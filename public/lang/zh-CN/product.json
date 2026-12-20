@@ -1780,7 +1780,7 @@
     },
     {
       "key": "pComparePrice",
-      "value": "对比价",
+      "value": "售价",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2028,7 +2028,7 @@
     },
     {
       "key": "pPrice",
-      "value": "价格",
+      "value": "折扣价",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -3348,7 +3348,7 @@
     },
     {
       "key": "pSynthSubmit",
-      "value": "合成变量",
+      "value": "导入为变体",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "product",
@@ -3356,7 +3356,7 @@
     },
     {
       "key": "pSynthTitle",
-      "value": "从 SKU 合成变量",
+      "value": "从仓库 SKU 导入",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "product",

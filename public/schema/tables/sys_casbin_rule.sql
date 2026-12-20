@@ -76,10 +76,8 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(47, 'p', '1', '/api/presentation/list', 'GET', 'presentation:list', NULL, NULL),
 	(48, 'p', '1', '/api/presentation/delete', 'POST', 'presentation:delete', NULL, NULL),
 	(49, 'p', '1', '/api/theme/list', 'GET', 'project:theme_list', NULL, NULL),
-	(50, 'p', '1', '/api/theme/active', 'GET', 'project:theme_active', NULL, NULL),
 	(51, 'p', '1', '/api/theme/create', 'POST', 'project:theme_create', NULL, NULL),
 	(52, 'p', '1', '/api/theme/update', 'POST', 'project:theme_update', NULL, NULL),
-	(53, 'p', '1', '/api/theme/activate', 'POST', 'project:theme_activate', NULL, NULL),
 	(54, 'p', '1', '/api/theme/delete', 'POST', 'project:theme_delete', NULL, NULL),
 	(55, 'p', '1', '/api/blueprint/create', 'POST', 'blueprint:create', NULL, NULL),
 	(56, 'p', '1', '/api/blueprint/update', 'POST', 'blueprint:update', NULL, NULL),
@@ -569,17 +567,15 @@ INSERT INTO public.sys_casbin_rule VALUES
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_casbin_rule VALUES
-	(8439, 'p', '1', '/admin/settings/scripts/save', 'POST', 'project:script_update', NULL, NULL)
+	(8558, 'p', '1', '/admin/settings/scripts/save', 'POST', 'project:script_update', NULL, NULL)
 ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_casbin_rule VALUES
 	(8455, 'p', '1', '/api/v1/capabilities.json', 'GET', 'openapi:read', NULL, NULL),
 	(8456, 'p', '1', '/api/v1/openapi/{file...}', 'GET', 'openapi:read', NULL, NULL),
 	(8457, 'p', '1', '/api/v1/projects', 'GET', 'project:list', NULL, NULL),
 	(8458, 'p', '1', '/api/v1/projects/{id}', 'GET', 'project:detail', NULL, NULL),
-	(8459, 'p', '1', '/api/v1/themes/active', 'GET', 'project:theme_active', NULL, NULL),
 	(8460, 'p', '1', '/api/v1/themes/preset', 'POST', 'project:theme_preset', NULL, NULL),
 	(8461, 'p', '1', '/api/v1/themes/update', 'POST', 'project:theme_update', NULL, NULL),
-	(8462, 'p', '1', '/api/v1/themes/activate', 'POST', 'project:theme_activate', NULL, NULL),
 	(8463, 'p', '1', '/api/v1/themes/export', 'GET', 'project:theme_export', NULL, NULL),
 	(8464, 'p', '1', '/api/v1/themes/import', 'POST', 'project:theme_import', NULL, NULL),
 	(8465, 'p', '1', '/api/v1/articles', 'GET', 'content:list', NULL, NULL),
@@ -636,7 +632,7 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8451, 'p', '1', '/api/theme/preset', 'POST', 'project:theme_preset', NULL, NULL),
 	(8452, 'p', '1', '/api/theme/export', 'GET', 'project:theme_export', NULL, NULL),
 	(8453, 'p', '1', '/api/theme/import', 'POST', 'project:theme_import', NULL, NULL),
-	(8454, 'p', '1', '/api/theme/copy', 'POST', 'project:theme_copy', NULL, NULL)
+	(8559, 'p', '1', '/api/theme/copy', 'POST', 'project:theme_copy', NULL, NULL)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_casbin_rule VALUES
@@ -665,6 +661,29 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8536, 'p', '1', '/api/livechat/stream', 'GET', 'livechat:stream', NULL, NULL),
 	(8537, 'p', '1', '/api/imbot/binding/direct', 'POST', 'imbot:bind_direct', NULL, NULL),
 	(8538, 'p', '1', '/api/livechat/dissolve-room', 'POST', 'livechat:dissolve_room', NULL, NULL)
+ON CONFLICT DO NOTHING;
+
+-- 多前台站点、发布目标、站点默认内容模板与蓝图可见性 API 策略（与 sys_permission 797..815 对齐）
+INSERT INTO public.sys_casbin_rule VALUES
+	(8539, 'p', '1', '/api/sites/list', 'GET', 'project:site_list', NULL, NULL),
+	(8540, 'p', '1', '/api/sites/{id}', 'GET', 'project:site_get', NULL, NULL),
+	(8541, 'p', '1', '/api/sites/create', 'POST', 'project:site_create', NULL, NULL),
+	(8542, 'p', '1', '/api/sites/appearance', 'POST', 'project:site_appearance', NULL, NULL),
+	(8543, 'p', '1', '/api/sites/{id}/activate', 'POST', 'project:site_activate', NULL, NULL),
+	(8544, 'p', '1', '/api/sites/{id}/disable', 'POST', 'project:site_disable', NULL, NULL),
+	(8545, 'p', '1', '/api/sites/{id}/default', 'POST', 'project:site_default', NULL, NULL),
+	(8546, 'p', '1', '/api/sites/{id}', 'DELETE', 'project:site_delete', NULL, NULL),
+	(8547, 'p', '1', '/api/sites/domains', 'POST', 'project:site_domain_bind', NULL, NULL),
+	(8548, 'p', '1', '/api/sites/{id}/domains/{domain}/verify', 'POST', 'project:site_domain_verify', NULL, NULL),
+	(8549, 'p', '1', '/api/sites/{id}/domains/{domain}', 'DELETE', 'project:site_domain_unbind', NULL, NULL),
+	(8550, 'p', '1', '/api/presentation/targets/set', 'POST', 'presentation:target_set', NULL, NULL),
+	(8551, 'p', '1', '/api/presentation/targets/replace', 'POST', 'presentation:target_replace', NULL, NULL),
+	(8552, 'p', '1', '/api/presentation/targets/list', 'GET', 'presentation:target_list', NULL, NULL),
+	(8553, 'p', '1', '/api/content-template/site-bindings/list', 'GET', 'contenttemplate:site_binding_list', NULL, NULL),
+	(8554, 'p', '1', '/api/content-template/site-bindings/set', 'POST', 'contenttemplate:site_binding_set', NULL, NULL),
+	(8555, 'p', '1', '/api/blueprint/visible', 'GET', 'blueprint:visible', NULL, NULL),
+	(8556, 'p', '1', '/api/blueprint/save-from-page', 'POST', 'blueprint:save_from_page', NULL, NULL),
+	(8557, 'p', '1', '/api/blueprint/init-for-project', 'GET', 'blueprint:init_for_project', NULL, NULL)
 ON CONFLICT DO NOTHING;
 
 

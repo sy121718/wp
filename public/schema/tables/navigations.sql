@@ -4,6 +4,7 @@
 CREATE TABLE public.navigations (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     project_id uuid NOT NULL,
+    site_id uuid NOT NULL,
     title text NOT NULL,
     path text NOT NULL,
     kind text DEFAULT 'header'::text NOT NULL,
@@ -24,7 +25,7 @@ CREATE TABLE public.navigations (
 
 ALTER TABLE ONLY public.navigations FORCE ROW LEVEL SECURITY;
 
-CREATE UNIQUE INDEX uq_navigation_project_kind_path ON public.navigations USING btree (project_id, kind, path);
+CREATE UNIQUE INDEX uq_navigation_site_kind_path ON public.navigations USING btree (site_id, kind, path);
 
 ALTER TABLE public.navigations ENABLE ROW LEVEL SECURITY;
 
@@ -35,6 +36,8 @@ ALTER TABLE ONLY public.navigations
     ADD CONSTRAINT navigations_pkey PRIMARY KEY (id);
 
 -- @phase idx
+CREATE INDEX idx_navigations_site ON public.navigations USING btree (site_id, kind, sort_order);
+
 CREATE INDEX idx_navigations_project ON public.navigations USING btree (project_id, kind, sort_order);
 
 CREATE INDEX idx_navigations_source ON public.navigations USING btree (source_type, source_id);
@@ -45,6 +48,9 @@ ALTER TABLE ONLY public.navigations
 
 ALTER TABLE ONLY public.navigations
     ADD CONSTRAINT navigations_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES public.navigations(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.navigations
+    ADD CONSTRAINT navigations_site_project_fkey FOREIGN KEY (site_id, project_id) REFERENCES public.sites(id, project_id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.navigations
     ADD CONSTRAINT navigations_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;

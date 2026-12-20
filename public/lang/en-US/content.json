@@ -1523,6 +1523,22 @@
       "remark": "admin/article_edit.html"
     },
     {
+      "key": "artTgtAddFail",
+      "value": "Article created, but syncing target sites failed. Please open it and save again.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/content/inbound/http/article_handle.go"
+    },
+    {
+      "key": "artTgtSyncFail",
+      "value": "Article saved, but syncing target sites failed. Please retry saving.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/content/inbound/http/article_handle.go"
+    },
+    {
       "key": "artTitleHint",
       "value": "Article title",
       "scope": "admin_ui",

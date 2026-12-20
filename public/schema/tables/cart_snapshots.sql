@@ -4,6 +4,7 @@
 CREATE TABLE public.cart_snapshots (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     project_id uuid NOT NULL,
+    site_id uuid NOT NULL,
     visitor_key text NOT NULL,
     items jsonb DEFAULT '[]'::jsonb NOT NULL,
     line_count integer DEFAULT 0 NOT NULL,
@@ -35,14 +36,19 @@ ALTER TABLE ONLY public.cart_snapshots
     ADD CONSTRAINT cart_snapshots_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.cart_snapshots
-    ADD CONSTRAINT uq_cart_snapshots_project_visitor UNIQUE (project_id, visitor_key);
+    ADD CONSTRAINT uq_cart_snapshots_project_site_visitor UNIQUE (project_id, site_id, visitor_key);
 
 -- @phase idx
 CREATE INDEX idx_cart_snapshots_project_status ON public.cart_snapshots USING btree (project_id, status, last_active_at DESC);
 
+CREATE INDEX idx_cart_snapshots_site_status ON public.cart_snapshots USING btree (project_id, site_id, status, last_active_at DESC);
+
 -- @phase fk
 ALTER TABLE ONLY public.cart_snapshots
     ADD CONSTRAINT cart_snapshots_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.cart_snapshots
+    ADD CONSTRAINT cart_snapshots_site_project_fkey FOREIGN KEY (site_id, project_id) REFERENCES public.sites(id, project_id) ON DELETE CASCADE;
 
 -- @phase comment
 COMMENT ON TABLE public.cart_snapshots IS '购物车快照（弃购追踪）：每工程每个访客一行；超过判定分钟仍为 active 即视为弃购';

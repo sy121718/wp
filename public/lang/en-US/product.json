@@ -1780,7 +1780,7 @@
     },
     {
       "key": "pComparePrice",
-      "value": "Compare-at price",
+      "value": "List price",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2028,7 +2028,7 @@
     },
     {
       "key": "pPrice",
-      "value": "Price",
+      "value": "Sale price",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -3348,7 +3348,7 @@
     },
     {
       "key": "pSynthSubmit",
-      "value": "Synthesize variants",
+      "value": "Import as variants",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "product",
@@ -3356,7 +3356,7 @@
     },
     {
       "key": "pSynthTitle",
-      "value": "Synthesize variants from SKUs",
+      "value": "Import from warehouse SKUs",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "product",

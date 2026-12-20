@@ -109,10 +109,8 @@ INSERT INTO public.sys_permission VALUES
 	(53, 'presentation:list', '实例列表', 'presentation', '/api/presentation/list', 'GET', 1, NULL, 0, '2026-11-15 20:36:55.165872+08', 0, '2026-11-15 20:36:55.165872+08'),
 	(54, 'presentation:delete', '实例删除', 'presentation', '/api/presentation/delete', 'POST', 1, NULL, 0, '2026-11-15 20:36:55.165872+08', 0, '2026-11-15 20:36:55.165872+08'),
 	(55, 'project:theme_list', '主题列表', 'project', '/api/theme/list', 'GET', 1, NULL, 0, '2026-11-15 20:36:55.167179+08', 0, '2026-11-15 20:36:55.167179+08'),
-	(56, 'project:theme_active', '当前主题', 'project', '/api/theme/active', 'GET', 1, NULL, 0, '2026-11-15 20:36:55.167179+08', 0, '2026-11-15 20:36:55.167179+08'),
 	(57, 'project:theme_create', '新建主题', 'project', '/api/theme/create', 'POST', 1, NULL, 0, '2026-11-15 20:36:55.167179+08', 0, '2026-11-15 20:36:55.167179+08'),
 	(58, 'project:theme_update', '更新主题', 'project', '/api/theme/update', 'POST', 1, NULL, 0, '2026-11-15 20:36:55.167179+08', 0, '2026-11-15 20:36:55.167179+08'),
-	(59, 'project:theme_activate', '激活主题', 'project', '/api/theme/activate', 'POST', 1, NULL, 0, '2026-11-15 20:36:55.167179+08', 0, '2026-11-15 20:36:55.167179+08'),
 	(60, 'project:theme_delete', '删除主题', 'project', '/api/theme/delete', 'POST', 1, NULL, 0, '2026-11-15 20:36:55.167179+08', 0, '2026-11-15 20:36:55.167179+08'),
 	(61, 'blueprint:create', '模板创建', 'blueprint', '/api/blueprint/create', 'POST', 1, NULL, 0, '2026-11-15 20:36:55.168859+08', 0, '2026-11-15 20:36:55.168859+08'),
 	(62, 'blueprint:update', '模板更新', 'blueprint', '/api/blueprint/update', 'POST', 1, NULL, 0, '2026-11-15 20:36:55.168859+08', 0, '2026-11-15 20:36:55.168859+08'),
@@ -585,13 +583,13 @@ INSERT INTO public.sys_permission VALUES
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_permission VALUES
-	(759, 'project:script_update', '修改站点脚本', 'project', '/admin/settings/scripts/save', 'POST', 1, '站点自定义脚本会在访客页执行，独立于普通项目更新权限', 0, '2026-12-15 00:00:00+00', 0, '2026-12-15 00:00:00+00')
+	(816, 'project:script_update', '修改站点脚本', 'project', '/admin/settings/scripts/save', 'POST', 1, '站点自定义脚本会在访客页执行，独立于普通项目更新权限', 0, '2026-12-15 00:00:00+00', 0, '2026-12-15 00:00:00+00')
 ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_permission VALUES
-	(767, 'project:theme_preset', '套用主题预设', 'project', '/api/theme/preset', 'POST', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00'),
-	(768, 'project:theme_export', '导出主题设置', 'project', '/api/theme/export', 'GET', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00'),
-	(769, 'project:theme_import', '导入主题设置', 'project', '/api/theme/import', 'POST', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00'),
-	(770, 'project:theme_copy', '复制主题设置', 'project', '/api/theme/copy', 'POST', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00'),
+	(817, 'project:theme_preset', '套用主题预设', 'project', '/api/theme/preset', 'POST', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00'),
+	(818, 'project:theme_export', '导出主题设置', 'project', '/api/theme/export', 'GET', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00'),
+	(819, 'project:theme_import', '导入主题设置', 'project', '/api/theme/import', 'POST', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00'),
+	(820, 'project:theme_copy', '复制主题设置', 'project', '/api/theme/copy', 'POST', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00'),
 	(771, 'openapi:read', '开放 API 发现', 'openapi', '/api/v1/capabilities.json', 'GET', 1, NULL, 0, '2026-12-16 00:00:00+00', 0, '2026-12-16 00:00:00+00')
 ON CONFLICT DO NOTHING;
 
@@ -621,6 +619,29 @@ INSERT INTO public.sys_permission VALUES
 	(794, 'livechat:stream', '在线客服实时事件流', 'livechat', '/api/livechat/stream', 'GET', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
 	(795, 'imbot:bind_direct', '从通讯录直接绑定 IM', 'imbot', '/api/imbot/binding/direct', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00'),
 	(796, 'livechat:dissolve_room', '解散客服专属群', 'livechat', '/api/livechat/dissolve-room', 'POST', 1, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00')
+ON CONFLICT DO NOTHING;
+
+-- 多前台站点、发布目标、站点默认内容模板与蓝图可见性 API 权限点
+INSERT INTO public.sys_permission VALUES
+	(797, 'project:site_list', '站点列表', 'project', '/api/sites/list', 'GET', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(798, 'project:site_get', '站点详情', 'project', '/api/sites/{id}', 'GET', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(799, 'project:site_create', '新建站点', 'project', '/api/sites/create', 'POST', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(800, 'project:site_appearance', '应用站点外观', 'project', '/api/sites/appearance', 'POST', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(801, 'project:site_activate', '启用站点', 'project', '/api/sites/{id}/activate', 'POST', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(802, 'project:site_disable', '停用站点', 'project', '/api/sites/{id}/disable', 'POST', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(803, 'project:site_default', '设默认站点', 'project', '/api/sites/{id}/default', 'POST', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(804, 'project:site_delete', '删除草稿站点', 'project', '/api/sites/{id}', 'DELETE', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(805, 'project:site_domain_bind', '绑定站点域名', 'project', '/api/sites/domains', 'POST', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(806, 'project:site_domain_verify', '验证站点域名', 'project', '/api/sites/{id}/domains/{domain}/verify', 'POST', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(807, 'project:site_domain_unbind', '解绑站点域名', 'project', '/api/sites/{id}/domains/{domain}', 'DELETE', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(808, 'presentation:target_set', '设置发布目标', 'presentation', '/api/presentation/targets/set', 'POST', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(809, 'presentation:target_replace', '替换发布目标', 'presentation', '/api/presentation/targets/replace', 'POST', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(810, 'presentation:target_list', '发布目标列表', 'presentation', '/api/presentation/targets/list', 'GET', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(811, 'contenttemplate:site_binding_list', '站点默认模板列表', 'contenttemplate', '/api/content-template/site-bindings/list', 'GET', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(812, 'contenttemplate:site_binding_set', '设置站点默认模板', 'contenttemplate', '/api/content-template/site-bindings/set', 'POST', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(813, 'blueprint:visible', '可见蓝图列表', 'blueprint', '/api/blueprint/visible', 'GET', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(814, 'blueprint:save_from_page', '从页面保存蓝图', 'blueprint', '/api/blueprint/save-from-page', 'POST', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00'),
+	(815, 'blueprint:init_for_project', '按工程初始化蓝图', 'blueprint', '/api/blueprint/init-for-project', 'GET', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00')
 ON CONFLICT DO NOTHING;
 
 

@@ -10,7 +10,6 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	projectdto "go_wp/internal/module/project/dto"
 	projectmodel "go_wp/internal/module/project/model"
 	projectservice "go_wp/internal/module/project/service"
 )
@@ -72,11 +71,11 @@ func TestRLS_ProjectTheme_LocateAcrossProjects(t *testing.T) {
 		t.Fatalf("多工程下按 id 取 B 的主题应成功且归属 B，实际 %+v err=%v", gotB, err)
 	}
 
-	if err := svc.ActivateTheme(ctx, &projectdto.ThemeActivateReq{ID: tB2}); err != nil {
-		t.Fatalf("多工程下激活 B 的主题应成功: %v", err)
-	}
 	if err := svc.DeleteTheme(ctx, tB); err != nil {
-		t.Fatalf("多工程下删除 B 的非激活主题应成功: %v", err)
+		t.Fatalf("多工程下删除 B 的皮肤应成功: %v", err)
+	}
+	if _, err := svc.GetTheme(ctx, tB2); err != nil {
+		t.Fatalf("删除 tB 不应影响 tB2: %v", err)
 	}
 }
 
@@ -108,11 +107,11 @@ func TestRLS_ProjectTheme_SingleProjectUnchanged(t *testing.T) {
 	if err != nil || got.ID != t1 {
 		t.Fatalf("单工程下 GetTheme 应成功，实际 %+v err=%v", got, err)
 	}
-	if err := svc.ActivateTheme(ctx, &projectdto.ThemeActivateReq{ID: t2}); err != nil {
-		t.Fatalf("单工程下 ActivateTheme 应成功: %v", err)
-	}
 	if err := svc.DeleteTheme(ctx, t1); err != nil {
-		t.Fatalf("单工程下删除非激活主题应成功: %v", err)
+		t.Fatalf("单工程下删除皮肤应成功: %v", err)
+	}
+	if _, err := svc.GetTheme(ctx, t2); err != nil {
+		t.Fatalf("删除 t1 不应影响 t2: %v", err)
 	}
 	if _, err := svc.GetTheme(ctx, t1); !errors.Is(err, projectservice.ErrThemeNotFound) {
 		t.Fatalf("删除后应查不到，实际: %v", err)

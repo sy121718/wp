@@ -8,12 +8,33 @@ CREATE TABLE public.blueprints (
     draft_document jsonb NOT NULL,
     draft_version bigint DEFAULT 1 NOT NULL,
     create_time timestamp with time zone CONSTRAINT blueprints_created_at_not_null NOT NULL,
-    update_time timestamp with time zone CONSTRAINT blueprints_updated_at_not_null NOT NULL
+    update_time timestamp with time zone CONSTRAINT blueprints_updated_at_not_null NOT NULL,
+    project_id uuid,
+    visibility text DEFAULT 'public'::text NOT NULL,
+    status text DEFAULT 'active'::text NOT NULL,
+    CONSTRAINT blueprints_visibility_check CHECK ((visibility = ANY (ARRAY['public'::text, 'private'::text]))),
+    CONSTRAINT blueprints_scope_check CHECK ((((visibility = 'public'::text) AND (project_id IS NULL)) OR ((visibility = 'private'::text) AND (project_id IS NOT NULL)))),
+    CONSTRAINT blueprints_status_check CHECK ((status = ANY (ARRAY['active'::text, 'archived'::text])))
 );
+
+ALTER TABLE ONLY public.blueprints FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE public.blueprints ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY blueprints_read_scope ON public.blueprints FOR SELECT USING (((visibility = 'public'::text) OR (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)));
+
+CREATE POLICY blueprints_write_private ON public.blueprints FOR ALL USING (((visibility = 'private'::text) AND (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid))) WITH CHECK (((visibility = 'private'::text) AND (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)));
 
 -- @phase constr
 ALTER TABLE ONLY public.blueprints
     ADD CONSTRAINT blueprints_pkey PRIMARY KEY (id);
+
+-- @phase idx
+CREATE INDEX idx_blueprints_project_visibility ON public.blueprints USING btree (project_id, visibility, status);
+
+-- @phase fk
+ALTER TABLE ONLY public.blueprints
+    ADD CONSTRAINT blueprints_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
 
 -- @phase data
 INSERT INTO public.blueprints VALUES

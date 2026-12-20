@@ -357,5 +357,27 @@ INSERT INTO public.sys_menu_permission VALUES
 	(295, 329, 'project:script_update', '2026-12-15 00:00:00+00', '2026-12-15 00:00:00+00')
 ON CONFLICT DO NOTHING;
 
+INSERT INTO public.sys_menu_permission VALUES
+	(303, 351, 'project:site_list', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(304, 351, 'project:site_get', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(305, 351, 'project:site_create', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(306, 351, 'project:site_appearance', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(307, 351, 'project:site_activate', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(308, 351, 'project:site_disable', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(309, 351, 'project:site_default', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(310, 351, 'project:site_delete', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(311, 351, 'project:site_domain_bind', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(312, 351, 'project:site_domain_verify', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(313, 351, 'project:site_domain_unbind', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(314, 7, 'presentation:target_set', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(315, 7, 'presentation:target_replace', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(316, 7, 'presentation:target_list', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(317, 105, 'contenttemplate:site_binding_list', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(318, 105, 'contenttemplate:site_binding_set', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(319, 7, 'blueprint:visible', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(320, 7, 'blueprint:save_from_page', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00'),
+	(321, 7, 'blueprint:init_for_project', '2026-12-20 00:00:00+00', '2026-12-20 00:00:00+00')
+ON CONFLICT DO NOTHING;
+
 
 SELECT pg_catalog.setval('public.sys_menu_permission_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_menu_permission), true);

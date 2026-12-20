@@ -419,6 +419,26 @@
       "remark": "internal/templates/admin/project/settings.html"
     },
     {
+      "key": "navSites",
+      "value": "站点管理",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "nav",
+      "remark": "sys_menus.sql 站点管理菜单"
+    },
+    {
+      "key": "ordSrcSite",
+      "value": "来源站点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "ordSrcSiteNone",
+      "value": "后台手工（无来源）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "projCreated",
       "value": "站点工程创建成功",
       "scope": "enum",
@@ -427,12 +447,216 @@
       "remark": "internal/module/project/enums/project_enums.go"
     },
     {
+      "key": "pubTargets",
+      "value": "投放站点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "seoBindings",
       "value": "流量绑定",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "siteFilterAll",
+      "value": "全部站点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "siteFilterLabel",
+      "value": "站点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesAddBtn",
+      "value": "创建站点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesBaseApp",
+      "value": "空白外观",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesBind",
+      "value": "绑定域名",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesBindPh",
+      "value": "输入域名",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCaddyOff",
+      "value": "证书由外部管理",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCaddyOn",
+      "value": "内嵌 Caddy",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCode",
+      "value": "站点代号",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesColAct",
+      "value": "操作",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesColDom",
+      "value": "绑定域名",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesColLang",
+      "value": "语言",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesColSite",
+      "value": "站点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesColStat",
+      "value": "状态",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesColVer",
+      "value": "版本",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCreate",
+      "value": "新增站点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesDefLang",
+      "value": "默认语言",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesDefMark",
+      "value": "默认站",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesDel",
+      "value": "删除",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesDisable",
+      "value": "停用",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesDomain",
+      "value": "主域名",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesEnable",
+      "value": "启用",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesHeading",
+      "value": "站点管理",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesLangs",
+      "value": "启用语言",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesName",
+      "value": "站点名称",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesNoDom",
+      "value": "未绑定域名",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesNoProj",
+      "value": "请先创建或选择工程",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesPri",
+      "value": "主",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesPriDom",
+      "value": "设为主域名",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesSetDef",
+      "value": "设为默认站",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesSkin",
+      "value": "初始皮肤",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesUnbind",
+      "value": "解绑",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesVerifyDns",
+      "value": "验证 DNS",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "themeAAWarn",
@@ -547,6 +771,14 @@
       "remark": "admin/theme_settings.html"
     },
     {
+      "key": "themeSkinPreset",
+      "value": "皮肤样板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "multi-storefront"
+    },
+    {
       "key": "themeStruct",
       "value": "结构模板（页眉 / 页脚 / 公告条）",
       "scope": "admin_ui",
@@ -577,6 +809,14 @@
       "httpCode": 200,
       "category": "project",
       "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "themeUseForSite",
+      "value": "用作本站外观",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "multi-storefront"
     },
     {
       "key": "thmAccentColor",
@@ -793,6 +1033,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/project/theme.html: 删除主题确认说明"
+    },
+    {
+      "key": "thmDelSkinNote",
+      "value": "删除皮肤样板不会影响已经拷贝该外观的站点。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "multi-storefront"
     },
     {
       "key": "thmEasing",

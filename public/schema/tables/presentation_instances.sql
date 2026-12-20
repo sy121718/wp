@@ -4,6 +4,7 @@
 CREATE TABLE public.presentation_instances (
     id uuid NOT NULL,
     project_id uuid NOT NULL,
+    site_id uuid NOT NULL,
     entity_type text NOT NULL,
     entity_id uuid NOT NULL,
     url_path text NOT NULL,
@@ -27,7 +28,7 @@ CREATE TABLE public.presentation_instances (
 
 ALTER TABLE ONLY public.presentation_instances FORCE ROW LEVEL SECURITY;
 
-CREATE UNIQUE INDEX uq_presentation_instances_entity_role ON public.presentation_instances USING btree (entity_type, entity_id, instance_role);
+CREATE UNIQUE INDEX uq_presentation_instances_site_entity_role ON public.presentation_instances USING btree (site_id, entity_type, entity_id, instance_role);
 
 ALTER TABLE public.presentation_instances ENABLE ROW LEVEL SECURITY;
 
@@ -38,9 +39,14 @@ ALTER TABLE ONLY public.presentation_instances
     ADD CONSTRAINT presentation_instances_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.presentation_instances
-    ADD CONSTRAINT presentation_instances_project_id_url_path_key UNIQUE (project_id, url_path);
+    ADD CONSTRAINT presentation_instances_id_site_id_key UNIQUE (id, site_id);
+
+ALTER TABLE ONLY public.presentation_instances
+    ADD CONSTRAINT presentation_instances_site_id_url_path_key UNIQUE (site_id, url_path);
 
 -- @phase idx
+CREATE INDEX idx_presentation_instances_site_role ON public.presentation_instances USING btree (site_id, instance_role);
+
 CREATE INDEX idx_presentation_instances_project_role ON public.presentation_instances USING btree (project_id, instance_role);
 
 -- @phase fk
@@ -49,6 +55,9 @@ ALTER TABLE ONLY public.presentation_instances
 
 ALTER TABLE ONLY public.presentation_instances
     ADD CONSTRAINT presentation_instances_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id);
+
+ALTER TABLE ONLY public.presentation_instances
+    ADD CONSTRAINT presentation_instances_site_project_fkey FOREIGN KEY (site_id, project_id) REFERENCES public.sites(id, project_id);
 
 ALTER TABLE ONLY public.presentation_instances
     ADD CONSTRAINT presentation_instances_snapshot_fk FOREIGN KEY (current_snapshot_id, id) REFERENCES public.document_snapshots(id, presentation_instance_id);

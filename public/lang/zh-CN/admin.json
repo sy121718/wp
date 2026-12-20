@@ -3635,7 +3635,7 @@
     },
     {
       "key": "pComboGen",
-      "value": "生成组合",
+      "value": "按属性生成变体",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

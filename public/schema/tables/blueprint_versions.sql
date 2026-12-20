@@ -6,8 +6,20 @@ CREATE TABLE public.blueprint_versions (
     blueprint_id uuid NOT NULL,
     version bigint NOT NULL,
     document jsonb NOT NULL,
-    create_time timestamp with time zone CONSTRAINT blueprint_versions_created_at_not_null NOT NULL
+    create_time timestamp with time zone CONSTRAINT blueprint_versions_created_at_not_null NOT NULL,
+    project_id uuid,
+    visibility text DEFAULT 'public'::text NOT NULL,
+    CONSTRAINT blueprint_versions_visibility_check CHECK ((visibility = ANY (ARRAY['public'::text, 'private'::text]))),
+    CONSTRAINT blueprint_versions_scope_check CHECK ((((visibility = 'public'::text) AND (project_id IS NULL)) OR ((visibility = 'private'::text) AND (project_id IS NOT NULL))))
 );
+
+ALTER TABLE ONLY public.blueprint_versions FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE public.blueprint_versions ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY blueprint_versions_read_scope ON public.blueprint_versions FOR SELECT USING (((visibility = 'public'::text) OR (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)));
+
+CREATE POLICY blueprint_versions_write_private ON public.blueprint_versions FOR ALL USING (((visibility = 'private'::text) AND (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid))) WITH CHECK (((visibility = 'private'::text) AND (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)));
 
 -- @phase constr
 ALTER TABLE ONLY public.blueprint_versions

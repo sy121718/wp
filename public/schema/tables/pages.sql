@@ -4,6 +4,7 @@
 CREATE TABLE public.pages (
     id uuid NOT NULL,
     project_id uuid NOT NULL,
+    site_id uuid NOT NULL,
     kind text NOT NULL,
     content_target_type text NOT NULL,
     content_target_id uuid,
@@ -39,6 +40,9 @@ ALTER TABLE ONLY public.pages
     ADD CONSTRAINT pages_id_project_id_key UNIQUE (id, project_id);
 
 ALTER TABLE ONLY public.pages
+    ADD CONSTRAINT pages_id_site_id_key UNIQUE (id, site_id);
+
+ALTER TABLE ONLY public.pages
     ADD CONSTRAINT pages_pkey PRIMARY KEY (id);
 
 -- @phase idx
@@ -50,7 +54,11 @@ CREATE INDEX idx_pages_source_article ON public.pages USING btree (project_id, s
 
 CREATE INDEX idx_pages_project_updated ON public.pages USING btree (project_id, update_time DESC, id DESC) WHERE (deleted_at IS NULL);
 
+CREATE INDEX idx_pages_site_updated ON public.pages USING btree (site_id, update_time DESC, id DESC) WHERE (deleted_at IS NULL);
+
 CREATE INDEX idx_pages_project_stale ON public.pages USING btree (project_id) WHERE ((stale = true) AND (deleted_at IS NULL));
+
+CREATE INDEX idx_pages_site_stale ON public.pages USING btree (site_id) WHERE ((stale = true) AND (deleted_at IS NULL));
 
 CREATE INDEX idx_pages_theme_alive ON public.pages USING btree (theme_id, update_time DESC) WHERE (deleted_at IS NULL);
 
@@ -60,6 +68,9 @@ ALTER TABLE ONLY public.pages
 
 ALTER TABLE ONLY public.pages
     ADD CONSTRAINT pages_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id);
+
+ALTER TABLE ONLY public.pages
+    ADD CONSTRAINT pages_site_project_fkey FOREIGN KEY (site_id, project_id) REFERENCES public.sites(id, project_id);
 
 ALTER TABLE ONLY public.pages
     ADD CONSTRAINT pages_source_blueprint_version_id_fkey FOREIGN KEY (source_blueprint_version_id) REFERENCES public.blueprint_versions(id);

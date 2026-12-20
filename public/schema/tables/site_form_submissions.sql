@@ -12,6 +12,8 @@ CREATE SEQUENCE public.site_form_submissions_id_seq
 CREATE TABLE public.site_form_submissions (
     id bigint NOT NULL,
     project_id uuid NOT NULL,
+    source_site_id uuid,
+    source_domain text DEFAULT ''::text NOT NULL,
     source_type text NOT NULL CHECK (source_type IN ('page', 'presentation')),
     source_id uuid NOT NULL,
     page_path character varying(500) DEFAULT ''::character varying NOT NULL,
@@ -44,9 +46,15 @@ ALTER TABLE ONLY public.site_form_submissions
 -- @phase idx
 CREATE INDEX idx_site_form_submissions_recent ON public.site_form_submissions USING btree (project_id, create_time DESC);
 
+CREATE INDEX idx_site_form_submissions_site_recent ON public.site_form_submissions USING btree (project_id, source_site_id, create_time DESC);
+
 CREATE INDEX idx_site_form_submissions_page ON public.site_form_submissions USING btree (project_id, source_type, source_id, locale, form_node_id, create_time DESC, id DESC);
 
 CREATE INDEX idx_site_form_submissions_status ON public.site_form_submissions USING btree (project_id, status, create_time DESC, id DESC);
+
+-- @phase fk
+ALTER TABLE ONLY public.site_form_submissions
+    ADD CONSTRAINT site_form_submissions_source_site_project_fkey FOREIGN KEY (source_site_id, project_id) REFERENCES public.sites(id, project_id);
 
 -- @phase comment
 COMMENT ON TABLE public.site_form_submissions IS '站点表单提交（core.form 收件箱）：可视化表单的访客提交统一落这里，后台按工程/页面查看；project_id 受 RLS 隔离';

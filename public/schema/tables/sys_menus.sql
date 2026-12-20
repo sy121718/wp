@@ -475,5 +475,9 @@ INSERT INTO public.sys_menus VALUES
 	(350, 'livechat:dissolve_room', '解散专属群', 341, 3, '', '', '', '', 1, 0, 0, 1, 6, NULL, 0, '2026-12-18 00:00:00+00', 0, '2026-12-18 00:00:00+00', NULL, 'livechat.dissolve_room')
 ON CONFLICT DO NOTHING;
 
+INSERT INTO public.sys_menus VALUES
+	(351, 'project:site_list', '站点管理', 97, 2, '/admin/sites', '', '', 'globe', 1, 0, 0, 1, 0, '多前台站点管理、域名绑定与外观分配', 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00', NULL, 'navSites')
+ON CONFLICT DO NOTHING;
+
 
 SELECT pg_catalog.setval('public.sys_menus_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_menus), true);

@@ -451,6 +451,26 @@
       "remark": "internal/templates/admin/project/settings.html"
     },
     {
+      "key": "navSites",
+      "value": "Sites",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "nav",
+      "remark": "sys_menus.sql sites menu"
+    },
+    {
+      "key": "ordSrcSite",
+      "value": "Source Site",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "ordSrcSiteNone",
+      "value": "Manual (No Site)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "projCreated",
       "value": "Project created.",
       "scope": "enum",
@@ -459,12 +479,216 @@
       "remark": "internal/module/project/enums/project_enums.go: 原 MsgProjectCreated 缺 en-US 后补齐"
     },
     {
+      "key": "pubTargets",
+      "value": "Publish Targets",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "seoBindings",
       "value": "Traffic bindings",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "siteFilterAll",
+      "value": "All Sites",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "siteFilterLabel",
+      "value": "Site",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesAddBtn",
+      "value": "Create Site",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesBaseApp",
+      "value": "Blank Appearance",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesBind",
+      "value": "Bind Domain",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesBindPh",
+      "value": "Enter domain",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCaddyOff",
+      "value": "External TLS",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCaddyOn",
+      "value": "Embedded Caddy",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCode",
+      "value": "Site Code",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesColAct",
+      "value": "Actions",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesColDom",
+      "value": "Domains",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesColLang",
+      "value": "Languages",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesColSite",
+      "value": "Site",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesColStat",
+      "value": "Status",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesColVer",
+      "value": "Version",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesCreate",
+      "value": "New Site",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesDefLang",
+      "value": "Default Language",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesDefMark",
+      "value": "Default",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesDel",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesDisable",
+      "value": "Disable",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesDomain",
+      "value": "Primary Domain",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesEnable",
+      "value": "Enable",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesHeading",
+      "value": "Sites",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesLangs",
+      "value": "Enabled Languages",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesName",
+      "value": "Site Name",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesNoDom",
+      "value": "No domain",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesNoProj",
+      "value": "Select or create a project first",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesPri",
+      "value": "Primary",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesPriDom",
+      "value": "Primary",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesSetDef",
+      "value": "Set Default",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesSkin",
+      "value": "Initial Skin",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesUnbind",
+      "value": "Unbind",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "sitesVerifyDns",
+      "value": "Verify DNS",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "themeAAWarn",
@@ -579,6 +803,14 @@
       "remark": "admin/theme_settings.html"
     },
     {
+      "key": "themeSkinPreset",
+      "value": "Skin preset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "multi-storefront"
+    },
+    {
       "key": "themeStruct",
       "value": "Structure Templates (Header / Footer / Announcement)",
       "scope": "admin_ui",
@@ -609,6 +841,14 @@
       "httpCode": 200,
       "category": "project",
       "remark": "internal/templates/admin/project/theme_settings.html"
+    },
+    {
+      "key": "themeUseForSite",
+      "value": "Use as site appearance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "multi-storefront"
     },
     {
       "key": "thmAccentColor",
@@ -825,6 +1065,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/project/theme.html: 删除主题确认说明"
+    },
+    {
+      "key": "thmDelSkinNote",
+      "value": "Deleting a skin preset does not affect sites that copied it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "multi-storefront"
     },
     {
       "key": "thmEasing",

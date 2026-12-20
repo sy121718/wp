@@ -3651,7 +3651,7 @@
     },
     {
       "key": "pComboGen",
-      "value": "Generate combinations",
+      "value": "Generate from attributes",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

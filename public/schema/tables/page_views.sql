@@ -12,6 +12,7 @@ CREATE SEQUENCE public.page_views_id_seq1
 CREATE TABLE public.page_views (
     id bigint CONSTRAINT page_views_id_not_null1 NOT NULL,
     project_id uuid CONSTRAINT page_views_project_id_not_null1 NOT NULL,
+    site_id uuid,
     path text CONSTRAINT page_views_path_not_null1 NOT NULL,
     lang text DEFAULT ''::text CONSTRAINT page_views_lang_not_null1 NOT NULL,
     session_id text DEFAULT ''::text CONSTRAINT page_views_session_id_not_null1 NOT NULL,
@@ -49,6 +50,10 @@ ALTER TABLE ONLY public.page_views
 CREATE INDEX idx_page_views_project_path_time ON ONLY public.page_views USING btree (project_id, path, viewed_at DESC);
 
 CREATE INDEX idx_page_views_project_time ON ONLY public.page_views USING btree (project_id, viewed_at DESC);
+
+CREATE INDEX idx_page_views_site_time ON ONLY public.page_views USING btree (site_id, viewed_at DESC);
+
+CREATE INDEX idx_page_views_site_path_time ON ONLY public.page_views USING btree (site_id, path, viewed_at DESC);
 
 -- @phase comment
 COMMENT ON TABLE public.page_views IS '页面浏览明细（BIZ-8；按月分区，审计 DB-004）：分区按 viewed_at，DEFAULT 分区兜底缺窗口';

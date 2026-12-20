@@ -6,14 +6,11 @@ CREATE TABLE public.themes (
     project_id uuid NOT NULL,
     name text NOT NULL,
     settings jsonb DEFAULT '{}'::jsonb NOT NULL,
-    is_active boolean DEFAULT false NOT NULL,
     create_time timestamp with time zone DEFAULT now() CONSTRAINT themes_created_at_not_null NOT NULL,
     update_time timestamp with time zone DEFAULT now() CONSTRAINT themes_updated_at_not_null NOT NULL
 );
 
 ALTER TABLE ONLY public.themes FORCE ROW LEVEL SECURITY;
-
-CREATE UNIQUE INDEX uq_themes_project_active ON public.themes USING btree (project_id) WHERE (is_active = true);
 
 CREATE UNIQUE INDEX uq_themes_project_name ON public.themes USING btree (project_id, name);
 

@@ -3,6 +3,7 @@
 -- @phase ddl
 CREATE TABLE public.page_routes (
     project_id uuid NOT NULL,
+    site_id uuid NOT NULL,
     path text NOT NULL,
     page_id uuid,
     presentation_id uuid,
@@ -25,14 +26,22 @@ CREATE POLICY project_isolation ON public.page_routes USING ((project_id = (NULL
 
 -- @phase constr
 ALTER TABLE ONLY public.page_routes
-    ADD CONSTRAINT page_routes_pkey PRIMARY KEY (project_id, path);
+    ADD CONSTRAINT page_routes_pkey PRIMARY KEY (site_id, path);
 
 -- @phase idx
+CREATE INDEX idx_page_routes_site_kind_path ON public.page_routes USING btree (site_id, route_kind, path);
+
 CREATE INDEX idx_page_routes_project_kind_path ON public.page_routes USING btree (project_id, route_kind, path);
 
 -- @phase fk
 ALTER TABLE ONLY public.page_routes
-    ADD CONSTRAINT page_routes_presentation_id_fkey FOREIGN KEY (presentation_id) REFERENCES public.presentation_instances(id);
+    ADD CONSTRAINT page_routes_site_project_fkey FOREIGN KEY (site_id, project_id) REFERENCES public.sites(id, project_id);
+
+ALTER TABLE ONLY public.page_routes
+    ADD CONSTRAINT page_routes_page_site_fkey FOREIGN KEY (page_id, site_id) REFERENCES public.pages(id, site_id);
+
+ALTER TABLE ONLY public.page_routes
+    ADD CONSTRAINT page_routes_presentation_site_fkey FOREIGN KEY (presentation_id, site_id) REFERENCES public.presentation_instances(id, site_id);
 
 ALTER TABLE ONLY public.page_routes
     ADD CONSTRAINT page_routes_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id);
