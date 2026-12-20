@@ -12,7 +12,27 @@
     <header class="page-head">
         {{if .Order}}
         <div class="page-head-nav">
-            {{h := .Order.Head}}{{enumBadge("orderStatus", h.Status, statusLabel(h.Status))}}{{if h.PackageCount > 0 && (h.Status == "ready_to_ship" || h.Status == "partial_shipped" || h.Status == "reshipping" || (h.Status == "shipped" && h.PackageCount > 1))}} <span class="hint">{{h.ShippedPackageCount}}/{{h.PackageCount}}{{t("ordUnitPkg", "包")}}{{if h.Status == "partial_shipped" && h.ItemQty > 0}} · {{h.ShippedQty}}/{{h.ItemQty}}{{t("ordUnitItem", "件")}}{{end}}</span>{{else if h.Status == "partial_shipped" && h.ItemQty > 0}} <span class="hint">{{h.ShippedQty}}/{{h.ItemQty}}{{t("ordUnitItem", "件")}}</span>{{end}}{{if h.ReturnedQty > 0}} {{if h.ItemQty > 0 && h.ReturnedQty < h.ItemQty}}{{badge("info", t("ordPartReturn", "部分退货"))}} <span class="hint">{{h.ReturnedQty}}/{{h.ItemQty}}{{t("ordUnitItem", "件")}}</span>{{else}}{{badge("info", t("ordReturned", "退货"))}}{{if h.ItemQty > 0}} <span class="hint">{{h.ReturnedQty}}/{{h.ItemQty}}{{t("ordUnitItem", "件")}}</span>{{end}}{{end}}{{end}}{{if h.Status == "refunded" && h.RefundedAmount > 0}} <span class="hint">{{money(h.RefundedAmount, currencyPrefix(h.Currency))}}</span>{{else if h.RefundedAmount > 0}} {{if h.Total > 0 && h.RefundedAmount < h.Total}}{{badge("warn", t("ordPartRefund", "部分退款"))}} <span class="hint">{{money(h.RefundedAmount, currencyPrefix(h.Currency))}}</span>{{else}}{{badge("danger", t("ordFullRefund", "全额退款"))}} <span class="hint">{{money(h.RefundedAmount, currencyPrefix(h.Currency))}}</span>{{end}}{{end}}
+            {{h := .Order.Head}}
+            {{enumBadge("orderStatus", h.Status, statusLabel(h.Status))}}
+            {{if h.PackageCount > 0 && (h.Status == "ready_to_ship" || h.Status == "partial_shipped" || h.Status == "reshipping" || (h.Status == "shipped" && h.PackageCount > 1))}}
+            <span class="hint">{{h.ShippedPackageCount}}/{{h.PackageCount}}{{t("ordUnitPkg", "包")}}{{if h.Status == "partial_shipped" && h.ItemQty > 0}} · {{h.ShippedQty}}/{{h.ItemQty}}{{t("ordUnitItem", "件")}}{{end}}</span>
+            {{else if h.Status == "partial_shipped" && h.ItemQty > 0}}
+            <span class="hint">{{h.ShippedQty}}/{{h.ItemQty}}{{t("ordUnitItem", "件")}}</span>
+            {{end}}
+            {{if h.ReturnedQty > 0}}
+            {{if h.ItemQty > 0 && h.ReturnedQty < h.ItemQty}}
+            {{badge("info", t("ordPartReturn", "部分退货"))}}
+            {{else}}
+            {{badge("info", t("ordReturned", "退货"))}}
+            {{end}}
+            {{if h.ItemQty > 0}}<span class="hint">{{h.ReturnedQty}}/{{h.ItemQty}}{{t("ordUnitItem", "件")}}</span>{{end}}
+            {{end}}
+            {{if h.RefundedAmount > 0}}
+            {{if h.Status != "refunded"}}
+            {{if h.Total > 0 && h.RefundedAmount < h.Total}}{{badge("warn", t("ordPartRefund", "部分退款"))}}{{else}}{{badge("danger", t("ordFullRefund", "全额退款"))}}{{end}}
+            {{end}}
+            <span class="hint">{{money(h.RefundedAmount, currencyPrefix(h.Currency))}}</span>
+            {{end}}
         </div>
         {{end}}
         <div class="page-actions">
@@ -50,19 +70,34 @@
     <section class="card card-body">
         <dl class="kv">
             <div class="kv-item"><dt>{{t("ordDtlCustomer", "客户")}}</dt><dd>{{joinNonEmpty(" · ", head.CustomerName, head.CustomerEmail, head.CustomerPhone)}}</dd></div>
-            <div class="kv-item"><dt>{{t("ordDtlAmount", "金额")}}</dt><dd><strong>{{money(head.Total, cur)}}</strong>{{t("ordDtlTotal", " 合计 ")}}<span class="hint">{{t("ordAmtSubtotal", "（小计 ")}}{{money(head.Subtotal, cur)}}{{t("ordAmtDiscount", " · 优惠 ")}}{{money(head.DiscountTotal, cur)}}{{t("ordAmtShipping", " · 运费 ")}}{{money(head.ShippingTotal, cur)}}{{t("ordAmtTax", " · 税 ")}}{{money(head.TaxTotal, cur)}}{{t("ordAmtClose", "）")}}</span></dd></div>
+            <div class="kv-item"><dt>{{t("ordDtlAmount", "金额")}}</dt><dd>
+                <strong>{{money(head.Total, cur)}}</strong>{{t("ordDtlTotal", " 合计 ")}}
+                <span class="hint">
+                    {{t("ordAmtSubtotal", "（小计 ")}}{{money(head.Subtotal, cur)}}
+                    {{t("ordAmtDiscount", " · 优惠 ")}}{{money(head.DiscountTotal, cur)}}
+                    {{t("ordAmtShipping", " · 运费 ")}}{{money(head.ShippingTotal, cur)}}
+                    {{t("ordAmtTax", " · 税 ")}}{{money(head.TaxTotal, cur)}}{{t("ordAmtClose", "）")}}
+                </span>
+            </dd></div>
             <div class="kv-item"><dt>{{t("ordDtlPay", "支付")}}</dt><dd>{{if head.PaymentMethodTitle}}{{head.PaymentMethodTitle}}{{else}}{{head.PaymentMethod}}{{end}}{{t("ordDtlPayTxn", " · 通道流水号 ")}}{{head.TransactionID}}</dd></div>
             <div class="kv-item"><dt>{{t("ordDtlCreatedAt", "下单时间")}}</dt><dd>{{dateTime(head.CreateTime)}}</dd></div>
             <div class="kv-item"><dt>{{t("ordDtlPaidAt", "付款时间")}}</dt><dd>{{dateTime(head.PaidAt)}}</dd></div>
             <div class="kv-item"><dt>{{t("ordDtlDoneAt", "完成时间")}}</dt><dd>{{dateTime(head.CompletedAt)}}</dd></div>
-            <div class="kv-item"><dt>{{t("ordDtlVia", "入口")}}</dt><dd>{{if head.CreatedVia == "checkout"}}{{t("ordViaCheckout", "访客结算")}}{{else if head.CreatedVia == "admin"}}{{t("ordViaAdmin", "后台自建")}}{{else if head.CreatedVia == "api"}}{{t("ordViaApi", "接口")}}{{else}}{{head.CreatedVia}}{{end}} · IP {{head.IPAddress}}</dd></div>
+            <div class="kv-item"><dt>{{t("ordDtlVia", "入口")}}</dt><dd>
+                {{if head.CreatedVia == "checkout"}}{{t("ordViaCheckout", "访客结算")}}
+                {{else if head.CreatedVia == "admin"}}{{t("ordViaAdmin", "后台自建")}}
+                {{else if head.CreatedVia == "api"}}{{t("ordViaApi", "接口")}}
+                {{else}}{{head.CreatedVia}}{{end}} · IP {{head.IPAddress}}
+            </dd></div>
             <div class="kv-item"><dt>{{t("ordDtlCustNote", "客户备注")}}</dt><dd>{{head.Remark}}</dd></div>
             <div class="kv-item"><dt>{{t("ordDtlAdminNote", "后台备注")}}</dt><dd>{{head.AdminNote}}</dd></div>
             {{if head.CancelReason}}
             <div class="kv-item"><dt>{{t("ordDtlCancelWhy", "取消原因")}}</dt><dd>{{head.CancelReason}}</dd></div>
             {{end}}
-            <div class="kv-item kv-item--wide"><dt>{{t("ordShippingAddr", "收货地址")}}</dt><dd>{{if joinNonEmpty(" ", .CountryLabel(head.ShipCountry), head.ShipProvince, head.ShipCity, head.ShipDistrict, head.ShipAddress, head.ShipZip)}}{{joinNonEmpty(" ", .CountryLabel(head.ShipCountry), head.ShipProvince, head.ShipCity, head.ShipDistrict, head.ShipAddress, head.ShipZip)}}{{else}}{{t("ordDtlNotFilled", "（未填写）")}}{{end}}</dd></div>
-            <div class="kv-item kv-item--wide"><dt>{{t("ordBillingAddr", "账单地址")}}</dt><dd>{{if joinNonEmpty(" ", .CountryLabel(head.BillCountry), head.BillProvince, head.BillCity, head.BillDistrict, head.BillAddress, head.BillZip)}}{{joinNonEmpty(" ", .CountryLabel(head.BillCountry), head.BillProvince, head.BillCity, head.BillDistrict, head.BillAddress, head.BillZip)}}{{else}}{{t("ordDtlNotFilled", "（未填写）")}}{{end}}</dd></div>
+            {{shipAddr := joinNonEmpty(" ", .CountryLabel(head.ShipCountry), head.ShipProvince, head.ShipCity, head.ShipDistrict, head.ShipAddress, head.ShipZip)}}
+            {{billAddr := joinNonEmpty(" ", .CountryLabel(head.BillCountry), head.BillProvince, head.BillCity, head.BillDistrict, head.BillAddress, head.BillZip)}}
+            <div class="kv-item kv-item--wide"><dt>{{t("ordShippingAddr", "收货地址")}}</dt><dd>{{if shipAddr}}{{shipAddr}}{{else}}{{t("ordDtlNotFilled", "（未填写）")}}{{end}}</dd></div>
+            <div class="kv-item kv-item--wide"><dt>{{t("ordBillingAddr", "账单地址")}}</dt><dd>{{if billAddr}}{{billAddr}}{{else}}{{t("ordDtlNotFilled", "（未填写）")}}{{end}}</dd></div>
         </dl>
     </section>
 
@@ -116,7 +151,15 @@
                     {{range _, dd := .DiscountDetails}}
                     <tr>
                         <td data-label="{{ t("odDiscRule", "规则") }}">{{dd.RuleName}}</td>
-                        <td data-label="{{ t("odDiscKind", "类型") }}">{{if dd.Kind == "percent"}}{{t("drActPct", "百分比减免（%）")}}{{else if dd.Kind == "fixed"}}{{t("drActFixed", "固定立减（元）")}}{{else if dd.Kind == "free_shipping"}}{{t("drActFreeShip", "免运费")}}{{else if dd.Kind == "bogo"}}{{t("drActBogo", "买赠 / 第N件折")}}{{else if dd.Kind == "cheapest"}}{{t("drActCheap", "最低价商品折扣（%）")}}{{else if dd.Kind == "set_price"}}{{t("drActPrice", "一口价（元）")}}{{else}}{{dd.Kind}}{{end}}</td>
+                        <td data-label="{{ t("odDiscKind", "类型") }}">
+                            {{if dd.Kind == "percent"}}{{t("drActPct", "百分比减免（%）")}}
+                            {{else if dd.Kind == "fixed"}}{{t("drActFixed", "固定立减（元）")}}
+                            {{else if dd.Kind == "free_shipping"}}{{t("drActFreeShip", "免运费")}}
+                            {{else if dd.Kind == "bogo"}}{{t("drActBogo", "买赠 / 第N件折")}}
+                            {{else if dd.Kind == "cheapest"}}{{t("drActCheap", "最低价商品折扣（%）")}}
+                            {{else if dd.Kind == "set_price"}}{{t("drActPrice", "一口价（元）")}}
+                            {{else}}{{dd.Kind}}{{end}}
+                        </td>
                         <td data-label="{{ t("odDiscAmount", "金额") }}">{{money(dd.Amount, cur)}}</td>
                     </tr>
                     {{end}}
@@ -299,7 +342,7 @@
     {* ===== 完结冻结：更正（白名单）+ 完结后调整单 ===== *}
     {{if b.Frozen && b.Profit}}
     {{if .CorrectionAllowed}}
-    {{include "../partials/correction_drawer.html" map("DocType", "order", "DocID", head.ID, "ProjectID", .SelectedProject, "Fields", b.CorrectionFields, "csrf_token", .["csrf_token"])}}
+    {{include "../partials/correction_drawer.html" map("DocType", "order", "DocID", head.ID, "ProjectID", .SelectedProject, "Fields", b.CorrectionFields)}}
     {{end}}
     {{include "../partials/correction_history.html" map("Versions", b.CorrectionVers, "DocType", "order", "DocID", head.ID)}}
 

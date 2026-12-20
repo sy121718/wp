@@ -86,7 +86,15 @@
                     <div class="cell-stack">
                         <span class="cell-title">{{w.Name}} <code>{{w.Code}}</code>{{if w.IsDefault}} {{badge("info", t("invDefWarehouse", "默认仓"))}}{{end}}</span>
                         <span class="move-meta">
-                            {{if w.Type == "self"}}{{ t("whTypeSelf", "自营仓") }}{{else if w.Type == "third_party"}}{{ t("whThirdParty", "第三方仓") }}{{else if w.Type == "virtual"}}{{ t("whTypeVirtual", "虚拟仓") }}{{else}}{{w.Type}}{{end}}{{if isset(w.ThirdParty)}}{{if w.ThirdParty.Provider}} · {{w.ThirdParty.Provider}}{{end}}{{end}} · {{if w.Status == "active"}}{{ t("invStatusActive", "启用中") }}{{else if w.Status == "disabled"}}{{ t("invStatusOff", "已停用") }}{{else}}{{w.Status}}{{end}} · {{ t("whDeductOrder", "扣减优先级") }} {{w.DeductPriority}}
+                            {{if w.Type == "self"}}{{ t("whTypeSelf", "自营仓") }}
+                            {{else if w.Type == "third_party"}}{{ t("whThirdParty", "第三方仓") }}
+                            {{else if w.Type == "virtual"}}{{ t("whTypeVirtual", "虚拟仓") }}
+                            {{else}}{{w.Type}}{{end}}
+                            {{if isset(w.ThirdParty)}}{{if w.ThirdParty.Provider}} · {{w.ThirdParty.Provider}}{{end}}{{end}}
+                            · {{if w.Status == "active"}}{{ t("invStatusActive", "启用中") }}
+                            {{else if w.Status == "disabled"}}{{ t("invStatusOff", "已停用") }}
+                            {{else}}{{w.Status}}{{end}}
+                            · {{ t("whDeductOrder", "扣减优先级") }} {{w.DeductPriority}}
                         </span>
                     </div>
                 </td>

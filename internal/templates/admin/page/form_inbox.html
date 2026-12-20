@@ -11,7 +11,7 @@
 {{box := .Inbox}}
 {{hasProjects := isset(box.Projects) && len(box.Projects) > 0}}
 {{hasForms := isset(box.Forms) && len(box.Forms) > 0}}
-{{curStatus := ""}}{{if isset(box.Status)}}{{curStatus = box.Status}}{{end}}
+{{curStatus := box.Status ?? ""}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
     {{if hasProjects || hasForms || box.PageID != ""}}

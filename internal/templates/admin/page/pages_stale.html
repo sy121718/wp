@@ -10,7 +10,7 @@
 {{canBulk := canPublish && .Available && .Total > 0}}
 {{hasActions := canPublish || canEdit}}
 {{emptyCols := 3 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
-{{selectedProj := ""}}{{if isset(.SelectedProject)}}{{selectedProj = .SelectedProject}}{{end}}
+{{selectedProj := .SelectedProject ?? ""}}
 {{filterKW := .FilterKeyword ?? ""}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
