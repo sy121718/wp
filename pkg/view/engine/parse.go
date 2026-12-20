@@ -214,8 +214,12 @@ func (s *Set) parse(name, text string, cacheAfterParsing bool) (t *Template, err
 
 	expanded := text
 	if s.leftDelim == "" && s.rightDelim == "" {
+		var exists func(string) bool
+		if s.loader != nil {
+			exists = s.loader.Exists
+		}
 		var sugarErr error
-		expanded, sugarErr = expandSugarWith(name, text, s.sugar, s.extensions)
+		expanded, sugarErr = expandSugarWith(name, text, s.sugar, s.extensions, exists)
 		if sugarErr != nil {
 			return nil, sugarErr
 		}

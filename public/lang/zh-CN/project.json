@@ -473,6 +473,12 @@
       "category": "ui"
     },
     {
+      "key": "siteSelectReq",
+      "value": "请选择站点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "sitesAddBtn",
       "value": "创建站点",
       "scope": "admin_ui",

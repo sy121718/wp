@@ -651,6 +651,12 @@
       "remark": "internal/templates/admin/inventory/inventory_adjust.html"
     },
     {
+      "key": "invBackList",
+      "value": "Inventory list",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "invBulkDeleted",
       "value": "Deleted %d warehouses",
       "scope": "admin_ui",

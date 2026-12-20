@@ -135,7 +135,7 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
             box.textContent = text || '';
         });
         if (text && ui && typeof ui.toast === 'function') {
-            ui.toast(text, tone || 'info');
+            ui.toast(text, { type: tone || 'info' });
         }
     }
 

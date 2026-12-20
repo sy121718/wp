@@ -1123,12 +1123,24 @@
       "remark": "商品界面完整句"
     },
     {
+      "key": "pAttrManageVals",
+      "value": "Values",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pAttrNameReq",
       "value": "Attribute group name is required.",
       "scope": "enum",
       "httpCode": 400,
       "category": "product",
       "remark": "internal/module/product/enums/product_enums.go: ErrAttrNameRequired had no i18n entry in any language"
+    },
+    {
+      "key": "pAttrNoVals",
+      "value": "No option values yet. Click \"Values\" on the right to add.",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pAttrNotFound",
@@ -1169,6 +1181,12 @@
       "httpCode": 0,
       "category": "product",
       "remark": "商品界面完整句"
+    },
+    {
+      "key": "pAttrVarsTitle",
+      "value": "Attributes & Variants",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pAvailCol",
@@ -1291,12 +1309,30 @@
       "remark": "stage-d5"
     },
     {
+      "key": "pBelowCost",
+      "value": "Below cost",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pBelowCostBadge",
       "value": "Below cost",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "product",
       "remark": "product-settings-preview"
+    },
+    {
+      "key": "pBindSkuBtn",
+      "value": "Bind SKU",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pBindSkuTitle",
+      "value": "Bind warehouse SKU",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pBoxSkuInvalid",
@@ -1715,6 +1751,42 @@
       "remark": "stage-d2"
     },
     {
+      "key": "pClickDisable",
+      "value": "Click to disable",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pClickEnable",
+      "value": "Click to enable",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pCmbAppend",
+      "value": "Keep existing, add missing only",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pCmbAppendSub",
+      "value": "Keeps all existing variants and appends only newly selected combinations.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pCmbResetSub",
+      "value": "Removes all current rows and regenerates from selected options (reload before saving to discard).",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pCmbSyncSub",
+      "value": "Keeps matching variants with their prices, SKUs, and images; removes unselected rows and adds missing ones.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pCollFilterBad",
       "value": "This filter dimension is not allowed for the collection source.",
       "scope": "enum",
@@ -1763,6 +1835,36 @@
       "remark": "admin/products.html"
     },
     {
+      "key": "pComboModeDesc",
+      "value": "Choose how to update the current variant list. Changes apply locally until you click \"Save Variants\".",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pComboModeRec",
+      "value": "Recommended",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pComboModeReset",
+      "value": "Clear all and regenerate",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pComboModeSync",
+      "value": "Sync with current selection (Recommended)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pComboModeTitle",
+      "value": "Existing variants found. How should we generate?",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pComboNone",
       "value": "No combinations to append: the list and the database already have them all",
       "scope": "admin_ui",
@@ -1777,6 +1879,24 @@
       "httpCode": 200,
       "category": "product",
       "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pComboReset",
+      "value": "Cleared and regenerated %d rows (unsaved)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pComboSynced",
+      "value": "Added %d rows, removed %d rows (unsaved)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pCompareHint",
+      "value": "Original price; leave blank to display the sale price",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pComparePrice",
@@ -1811,6 +1931,30 @@
       "remark": "商品界面完整句"
     },
     {
+      "key": "pCustomSpecAdd",
+      "value": "Add specification",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pCustomSpecName",
+      "value": "Name (e.g., Size, Packaging)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pCustomSpecVal",
+      "value": "Value (e.g., 110×24mm, Box)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pCustomSpecs",
+      "value": "Custom specifications",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pDefPrice",
       "value": "Default price (inherited by the first variant)",
       "scope": "admin_ui",
@@ -1833,6 +1977,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/product/products_new.html: 「详情页模板」区标题"
+    },
+    {
+      "key": "pEditNav",
+      "value": "Page sections",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pEditNoCat",
@@ -2025,6 +2175,24 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/products.html"
+    },
+    {
+      "key": "pPickSkuPh",
+      "value": "Select a warehouse SKU",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pPickSkuSearch",
+      "value": "Search warehouse SKUs",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pPickSkuSrchPh",
+      "value": "Filter by SKU code or name…",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pPrice",
@@ -3131,6 +3299,12 @@
       "remark": "internal/module/product/enums"
     },
     {
+      "key": "pSkuDeductQty",
+      "value": "Deduct qty per unit",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pSkuLabel",
       "value": "SKU code",
       "scope": "admin_ui",
@@ -3187,6 +3361,18 @@
       "remark": "admin/products.html"
     },
     {
+      "key": "pSpecHint",
+      "value": "Add optional specs such as dimensions, packaging, case pack, material, or origin; saved with the main form.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pSpecOnlyTitle",
+      "value": "Specifications",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pStock",
       "value": "Stock",
       "scope": "admin_ui",
@@ -3235,6 +3421,30 @@
       "remark": "internal/templates/admin/products.html"
     },
     {
+      "key": "pStockLimit",
+      "value": "Sales cap (blank uses warehouse stock)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pStockLimitPh",
+      "value": "Cannot exceed available warehouse stock",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pStockModeOff",
+      "value": "Untracked stock (unlimited)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pStockModeOn",
+      "value": "Track stock (linked warehouse SKU)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pStockNone",
       "value": "Not stocked yet",
       "scope": "admin_ui",
@@ -3257,6 +3467,12 @@
       "httpCode": 200,
       "category": "product",
       "remark": "internal/templates/admin/product/products.html"
+    },
+    {
+      "key": "pStockUnlim",
+      "value": "Unlimited",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pStocksAddPh",
@@ -3643,6 +3859,12 @@
       "remark": "admin/products.html"
     },
     {
+      "key": "pTaxMediaTitle",
+      "value": "Taxonomy & Media",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pTaxTitle",
       "value": "Categories and brands",
       "scope": "admin_ui",
@@ -3755,6 +3977,12 @@
       "remark": "internal/module/product/enums/product_enums.go: ErrVariationNoDimension had no i18n entry in any language"
     },
     {
+      "key": "pVarEditTitle",
+      "value": "Edit variant",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pVarGenSuccess",
       "value": "Variant combinations generated.",
       "scope": "enum",
@@ -3771,12 +3999,24 @@
       "remark": "internal/module/product/enums/product_enums.go: ErrVariantHasStock had no i18n entry in any language"
     },
     {
+      "key": "pVarImage",
+      "value": "Variant image",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pVarListDup",
       "value": "The variant list contains duplicate specifications. Remove the duplicate rows and save again.",
       "scope": "admin_ui",
       "httpCode": 409,
       "category": "product",
       "remark": "product atomic writes"
+    },
+    {
+      "key": "pVarNameCol",
+      "value": "Variant",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pVarNoChange",
@@ -3907,6 +4147,12 @@
       "remark": "admin/products.html"
     },
     {
+      "key": "pVarStockMgmt",
+      "value": "Inventory tracking",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pVarValueBad",
       "value": "A selected attribute value does not belong to its attribute group, or has been disabled.",
       "scope": "enum",
@@ -3953,6 +4199,12 @@
       "httpCode": 200,
       "category": "product",
       "remark": "product-list-views"
+    },
+    {
+      "key": "pWarehouseSku",
+      "value": "Linked warehouse SKU",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pWh",

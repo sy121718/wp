@@ -21,10 +21,10 @@ import (
 // reg 可为 nil：此时仍处理通用 HTML 属性语法糖，任何 `<x-*>` 组件标签都会报错。
 // 展开严格保持与原模板 1:1 的换行数（`\n`），保证后续词法/语法报错与 `Diagnose` 源码定位行号完全精准。
 func ExpandSugar(templateName, src string, reg *SugarRegistry) (string, error) {
-	return expandSugarWith(templateName, src, reg, nil)
+	return expandSugarWith(templateName, src, reg, nil, nil)
 }
 
-func expandSugarWith(templateName, src string, reg *SugarRegistry, exts []string) (string, error) {
+func expandSugarWith(templateName, src string, reg *SugarRegistry, exts []string, exists func(string) bool) (string, error) {
 	if !mightContainSugar(src) {
 		return src, nil
 	}
@@ -42,7 +42,7 @@ func expandSugarWith(templateName, src string, reg *SugarRegistry, exts []string
 	if len(p.imports) == 0 {
 		return body, nil
 	}
-	return injectAutoImports(templateName, body, p.imports, exts), nil
+	return injectAutoImports(templateName, body, p.imports, exts, exists), nil
 }
 
 // mightContainSugar 快速短路不含任何语法糖特征的存量模板，保持零额外分配。
@@ -680,13 +680,21 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 	}
 
 	for _, req := range cc.required {
-		if _, exists := props[req]; !exists {
+		rawVal, exists := props[req]
+		if !exists {
 			return "", 0, p.syntaxErr(tagStart, "%s 缺少必填属性 %s（或 :%s）", tagLabel, req, req)
+		}
+		if isStaticEmptyString(rawVal) {
+			return "", 0, p.syntaxErr(tagStart, "%s 必填属性 %s 不能为空", tagLabel, req)
 		}
 	}
 	if spec.RequireLabel {
-		if _, exists := props["label"]; !exists {
+		rawVal, exists := props["label"]
+		if !exists {
 			return "", 0, p.syntaxErr(tagStart, `%s 必须提供 label、:label、t:label 或 t="key"`, tagLabel)
+		}
+		if isStaticEmptyString(rawVal) {
+			return "", 0, p.syntaxErr(tagStart, "%s 必填属性 label 不能为空", tagLabel)
 		}
 	}
 	for k, defExpr := range spec.Defaults {
@@ -709,7 +717,12 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 	// 双态组件（如 x-hold-btn）：自闭合、纯 t= 或空白正文走叶子 Block，否则走 OpenBlock/CloseBlock
 	if spec.DualMode {
 		if innerTKey != "" || selfClosing || strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) == "" {
-			if _, ok := props["label"]; !ok {
+			if spec.RequireLabelIfLeaf {
+				rawVal, hasLbl := props["label"]
+				if !hasLbl || isStaticEmptyString(rawVal) {
+					return "", 0, p.syntaxErr(tagStart, `%s 叶子态必须提供非空 label、:label、t:label 或 t="key"`, tagLabel)
+				}
+			} else if _, ok := props["label"]; !ok {
 				props["label"] = `""`
 			}
 			call := buildYieldCall(spec.Block, props, spec.Props)
@@ -790,10 +803,21 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		bodyStr = body
 		for _, slName := range cc.slotOrder {
 			slSpec := cc.slotMap[slName]
-			raw := slots[slName]
-			content := raw
+			entry, exists := slots[slName]
+			var content string
 			if slSpec.Unwrap {
-				content = slSpec.Prefix + unwrapSlotCapture(raw)
+				// 先剥离 slotOpen/slotClose 再包裹条件：避免 x-if 挡在 slotOpen 前面导致解包失败、内容被吞入 pendingSlots。
+				var bodyPart string
+				if exists && entry.inner != "" {
+					if entry.xIf != "" {
+						bodyPart = fmt.Sprintf("{{if (%s)}}%s{{end}}", entry.xIf, entry.inner)
+					} else {
+						bodyPart = entry.inner
+					}
+				}
+				content = slSpec.Prefix + bodyPart
+			} else if exists {
+				content = entry.captured
 			}
 			nl := strings.Count(content, "\n")
 			switch slSpec.Placement {
@@ -810,17 +834,31 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		}
 	}
 
-	openSeq := beforeOpen.String() + buildYieldCall(spec.Block, props, spec.Props) + afterOpen.String() + spec.OpenSuffix
+	openProps := spec.Props
+	if len(spec.SharedProps) > 0 {
+		openProps = append(append([]string(nil), spec.Props...), spec.SharedProps...)
+	}
+	closeProps := spec.CloseProps
+	if len(spec.SharedProps) > 0 {
+		closeProps = append(append([]string(nil), spec.CloseProps...), spec.SharedProps...)
+	}
+	openSeq := beforeOpen.String() + buildYieldCall(spec.Block, props, openProps) + afterOpen.String() + spec.OpenSuffix
 	openCall := alignJetActionNewlines(openSeq, openNL+beforeOpenNL+afterOpenNL)
-	closeSeq := beforeClose.String() + buildYieldCall(spec.CloseBlock, props, spec.CloseProps)
+	closeSeq := beforeClose.String() + buildYieldCall(spec.CloseBlock, props, closeProps)
 	closeCall := alignJetActionNewlines(closeSeq, closeNL+beforeCloseNL)
 	return wrapXIf(openCall + bodyStr + closeCall), closeEnd, nil
 }
 
+type extractedSlot struct {
+	inner    string
+	xIf      string
+	captured string
+}
+
 // extractChildSlots 提取 `<x-...>` 直接子级的 `<x-slot:name>...</x-slot:name>`，其余内容按正文递归转换。
 // 严格禁止未知插槽、重复插槽以及插槽上的非法属性。
-func (p *sugarParser) extractChildSlots(start, end int, selfClosing bool, parentTag string, cc *compiledSugarComponent) (map[string]string, string, error) {
-	slots := make(map[string]string, len(cc.slotOrder))
+func (p *sugarParser) extractChildSlots(start, end int, selfClosing bool, parentTag string, cc *compiledSugarComponent) (map[string]extractedSlot, string, error) {
+	slots := make(map[string]extractedSlot, len(cc.slotOrder))
 	if selfClosing || start >= end {
 		return slots, "", nil
 	}
@@ -896,11 +934,16 @@ func (p *sugarParser) extractChildSlots(start, end int, selfClosing bool, parent
 				}
 				openNL := strings.Repeat("\n", strings.Count(p.src[i:slotOpenEnd], "\n"))
 				closeNL := strings.Repeat("\n", strings.Count(p.src[slotBodyEnd:slotCloseEnd], "\n"))
-				captured := fmt.Sprintf("{{slotOpen(%q)}}%s%s%s{{slotClose()}}", slotName, openNL, slotInner, closeNL)
+				alignedInner := openNL + slotInner + closeNL
+				captured := fmt.Sprintf("{{slotOpen(%q)}}%s{{slotClose()}}", slotName, alignedInner)
 				if slotXIf != "" {
 					captured = fmt.Sprintf("{{if (%s)}}%s{{end}}", slotXIf, captured)
 				}
-				slots[slotName] = captured
+				slots[slotName] = extractedSlot{
+					inner:    alignedInner,
+					xIf:      slotXIf,
+					captured: captured,
+				}
 				i = slotCloseEnd
 				continue
 			}
@@ -954,16 +997,12 @@ func (p *sugarParser) extractChildSlots(start, end int, selfClosing bool, parent
 	return slots, body.String(), nil
 }
 
-func unwrapSlotCapture(captured string) string {
-	if captured == "" {
-		return ""
+func isStaticEmptyString(expr string) bool {
+	trimmed := strings.TrimLeft(expr, "\n")
+	if unquoted, err := strconv.Unquote(trimmed); err == nil {
+		return strings.TrimSpace(unquoted) == ""
 	}
-	start := strings.Index(captured, "}}")
-	end := strings.LastIndex(captured, "{{slotClose()}}")
-	if start >= 0 && end >= start+2 && strings.HasPrefix(captured, "{{slotOpen(") {
-		return captured[start+2 : end]
-	}
-	return captured
+	return false
 }
 
 func buildYieldCall(blockName string, props map[string]string, allowedOrder []string) string {
@@ -1071,7 +1110,7 @@ func parseTopLevelImports(templateName, src string) (existing map[string]struct{
 			}
 			break
 		}
-		inner := strings.TrimSpace(src[i+2 : actEnd-2])
+		inner := strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(src[i+2:actEnd-2], "-"), "-"))
 		if kw, rest, ok := cutDirective(inner); ok {
 			switch kw {
 			case "extends":
@@ -1152,20 +1191,33 @@ func parseDirectiveString(s string) (string, error) {
 	return unquote(s[:end+1])
 }
 
-// importMatches 检查目标路径（或其去扩展名形式）是否已存在于真实 import 集合中。
-func importMatches(existing map[string]struct{}, canonical string, exts []string) bool {
+// resolveLoaderPath 用真实 loader.Exists 与扩展名优先级解析目标模板路径；无 loader 时返回规范路径。
+func resolveLoaderPath(canonical string, exts []string, exists func(string) bool) string {
+	if exists == nil {
+		return canonical
+	}
+	for _, ext := range exts {
+		cand := canonical + ext
+		if exists(cand) {
+			return cand
+		}
+	}
+	return canonical
+}
+
+// importMatches 按真实加载器语义判断目标是否已被现有顶部 import 声明覆盖，
+// 避免仅凭文件名或盲目去扩展名误判同目录不同扩展名文件为等价。
+func importMatches(existing map[string]struct{}, canonical string, exts []string, exists func(string) bool) bool {
 	if _, ok := existing[canonical]; ok {
 		return true
 	}
-	for _, ext := range exts {
-		if ext == "" {
-			continue
-		}
-		if strings.HasSuffix(canonical, ext) {
-			stem := strings.TrimSuffix(canonical, ext)
-			if _, ok := existing[stem]; ok {
-				return true
-			}
+	if exists == nil {
+		return false
+	}
+	targetResolved := resolveLoaderPath(canonical, exts, exists)
+	for ex := range existing {
+		if resolveLoaderPath(ex, exts, exists) == targetResolved {
+			return true
 		}
 	}
 	return false
@@ -1173,12 +1225,12 @@ func importMatches(existing map[string]struct{}, canonical string, exts []string
 
 // injectAutoImports 将自动收集到的 partial 路径（按字典序确定性排列）无换行注入到
 // 现有顶部 {{extends}}/{{import}} 紧后方，确保整份文件的物理行号零偏移、继承与手工导入顺序不变。
-func injectAutoImports(templateName, src string, needed map[string]struct{}, exts []string) string {
+func injectAutoImports(templateName, src string, needed map[string]struct{}, exts []string, exists func(string) bool) string {
 	existing, insertAt := parseTopLevelImports(templateName, src)
 	paths := make([]string, 0, len(needed))
 	for p := range needed {
 		canonical := resolveImportCanonical(templateName, p)
-		if importMatches(existing, canonical, exts) {
+		if importMatches(existing, canonical, exts, exists) {
 			continue
 		}
 		paths = append(paths, p)

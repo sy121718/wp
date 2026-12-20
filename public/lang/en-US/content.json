@@ -1243,6 +1243,12 @@
       "remark": "admin/article_edit.html"
     },
     {
+      "key": "artSeoAutoHint",
+      "value": "Leave blank to use title, excerpt, and keywords automatically",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "artSeoBaseTail",
       "value": " (title / description / URL), ",
       "scope": "admin_ui",

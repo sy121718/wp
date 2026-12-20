@@ -61,7 +61,9 @@ type SugarComponent struct {
 	Props []string
 	// CloseProps 为 Close 块允许的规范属性名列表（按输出顺序）。
 	CloseProps []string
-	// Required 为必填的规范属性名列表。
+	// SharedProps 为同时传递给 Open 块与 Close 块的规范属性名列表（如 x-form 的 bare）。
+	SharedProps []string
+	// Required 为必填的规范属性名列表（缺失或静态空白字符串字面量均报错）。
 	Required []string
 	// Aliases 将受支持的属性别名（归一化为 camelCase 后）映射到规范属性名；
 	// 别名与规范名同时出现或同一别名重复出现时在编译期报错。
@@ -91,6 +93,8 @@ type SugarComponent struct {
 	OptionProps []string
 	// DualMode 为 true 时：自闭合/空白正文/带 t= 走 Block（叶子），否则走 OpenBlock + 正文 + CloseBlock。
 	DualMode bool
+	// RequireLabelIfLeaf 为 true 时，DualMode 处于叶子态必须提供 label（含 t:label 或标签体 t=）。
+	RequireLabelIfLeaf bool
 	// DefaultEmptyLabel 为 true 时，DualMode 或 SugarPair 未传 label 时默认补 ""。
 	DefaultEmptyLabel bool
 }
@@ -172,6 +176,14 @@ func NewSugarRegistry(defs []SugarComponent) (*SugarRegistry, error) {
 			if _, dup := cc.openProps[p]; dup {
 				return nil, fmt.Errorf("sugar: 组件 <%s> 属性 %q 同时出现在 Props 与 CloseProps 中", d.Tag, p)
 			}
+			cc.closeProps[p] = struct{}{}
+			cc.allowed[p] = struct{}{}
+		}
+		for _, p := range d.SharedProps {
+			if p == "" {
+				return nil, fmt.Errorf("sugar: 组件 <%s> SharedProps 包含空名称", d.Tag)
+			}
+			cc.openProps[p] = struct{}{}
 			cc.closeProps[p] = struct{}{}
 			cc.allowed[p] = struct{}{}
 		}
@@ -279,6 +291,7 @@ func sortStrings(ss []string) {
 func cloneSugarComponent(d SugarComponent) SugarComponent {
 	d.Props = append([]string(nil), d.Props...)
 	d.CloseProps = append([]string(nil), d.CloseProps...)
+	d.SharedProps = append([]string(nil), d.SharedProps...)
 	d.Required = append([]string(nil), d.Required...)
 	d.IntProps = append([]string(nil), d.IntProps...)
 	d.OptionProps = append([]string(nil), d.OptionProps...)

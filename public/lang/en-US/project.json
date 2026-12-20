@@ -505,6 +505,12 @@
       "category": "ui"
     },
     {
+      "key": "siteSelectReq",
+      "value": "Please select a site",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "sitesAddBtn",
       "value": "Create Site",
       "scope": "admin_ui",

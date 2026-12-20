@@ -7431,6 +7431,12 @@
       "remark": "internal/module/admin/enums"
     },
     {
+      "key": "uiActClose",
+      "value": "关闭",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "uiActDel",
       "value": "删除",
       "scope": "admin_ui",
@@ -7533,6 +7539,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "通用：操作列表头"
+    },
+    {
+      "key": "uiBackPrev",
+      "value": "返回上一页",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "uiBulkDel",

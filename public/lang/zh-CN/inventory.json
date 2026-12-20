@@ -651,6 +651,12 @@
       "remark": "internal/templates/admin/inventory/inventory_adjust.html"
     },
     {
+      "key": "invBackList",
+      "value": "库存列表",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "invBulkDeleted",
       "value": "已删除 %d 个仓库",
       "scope": "admin_ui",

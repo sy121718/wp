@@ -30,4 +30,41 @@ func TestAdminSugarRegistryBuiltins(t *testing.T) {
 	if _, err := ExpandAdminSugar("/admin/product/products.html", `<x-search placehoder="oops" />`); err == nil {
 		t.Fatal("expected typo placehoder to fail strict validation")
 	}
+
+	// 审计确认的必填属性契约：缺失与静态空串均报错且定位到组件与属性。
+	badCalls := []struct {
+		src  string
+		want string
+	}{
+		{`<x-field></x-field>`, "id"},
+		{`<x-field id="f1"></x-field>`, "label"},
+		{`<x-field id="" label="名称"></x-field>`, "id"},
+		{`<x-modal></x-modal>`, "id"},
+		{`<x-modal id="   "></x-modal>`, "id"},
+		{`<x-form></x-form>`, "id"},
+		{`<x-form id="f1"></x-form>`, "action"},
+		{`<x-form id="f1" action=""></x-form>`, "action"},
+		{`<x-drawer id="d1"></x-drawer>`, "action"},
+		{`<x-bulk-btn />`, "label"},
+		{`<x-select />`, "name"},
+		{`<x-multiselect />`, "name"},
+		{`<x-hold-btn />`, "label"},
+	}
+	for _, tc := range badCalls {
+		if _, err := ExpandAdminSugar("admin/probe.html", tc.src); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s 应因必填属性 %q 报错，实际 err=%v", tc.src, tc.want, err)
+		}
+	}
+	// 容器态 <x-hold-btn> 允许不传 label
+	if _, err := ExpandAdminSugar("admin/probe.html", `<x-hold-btn><span>按住删除</span></x-hold-btn>`); err != nil {
+		t.Errorf("容器态 <x-hold-btn> 不应要求 label，实际 err=%v", err)
+	}
+	// 动态表达式与 bare 共享属性应通过
+	gotForm, err := ExpandAdminSugar("admin/probe.html", `<x-form id="f1" :action=".SaveURL" bare></x-form>`)
+	if err != nil {
+		t.Fatalf("合法 <x-form> 失败: %v", err)
+	}
+	if strings.Count(gotForm, "bare=true") != 2 {
+		t.Errorf("bare 应同时传给 formOpen 与 formClose，实际:\n%s", gotForm)
+	}
 }

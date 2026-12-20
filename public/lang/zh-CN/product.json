@@ -1123,12 +1123,24 @@
       "remark": "商品界面完整句"
     },
     {
+      "key": "pAttrManageVals",
+      "value": "选项值",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pAttrNameReq",
       "value": "属性组名称必填",
       "scope": "enum",
       "httpCode": 400,
       "category": "product",
       "remark": "internal/module/product/enums/product_enums.go: ErrAttrNameRequired 此前无 zh-CN / en-US 词条"
+    },
+    {
+      "key": "pAttrNoVals",
+      "value": "暂无选项值，点右侧「选项值」添加。",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pAttrNotFound",
@@ -1169,6 +1181,12 @@
       "httpCode": 0,
       "category": "product",
       "remark": "商品界面完整句"
+    },
+    {
+      "key": "pAttrVarsTitle",
+      "value": "属性与变体",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pAvailCol",
@@ -1291,12 +1309,30 @@
       "remark": "stage-d5"
     },
     {
+      "key": "pBelowCost",
+      "value": "低于成本",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pBelowCostBadge",
       "value": "低于成本",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "product",
       "remark": "product-settings-preview"
+    },
+    {
+      "key": "pBindSkuBtn",
+      "value": "绑定 SKU",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pBindSkuTitle",
+      "value": "绑定仓库 SKU",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pBoxSkuInvalid",
@@ -1715,6 +1751,42 @@
       "remark": "stage-d2"
     },
     {
+      "key": "pClickDisable",
+      "value": "点击停用",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pClickEnable",
+      "value": "点击启用",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pCmbAppend",
+      "value": "保留全部已有，仅补全缺失",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pCmbAppendSub",
+      "value": "不删除任何现有变体，只把当前勾选里还没有的新组合追加到列表末尾。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pCmbResetSub",
+      "value": "移除当前清单里的全部旧行，按当前勾选重新生成（保存前刷新页面可放弃）。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pCmbSyncSub",
+      "value": "保留已匹配的变体及价格、SKU、图片，移除不在勾选范围的旧行，并补全缺失组合。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pCollFilterBad",
       "value": "过滤维度不在该集合源允许的范围内",
       "scope": "enum",
@@ -1763,6 +1835,36 @@
       "remark": "admin/products.html"
     },
     {
+      "key": "pComboModeDesc",
+      "value": "选择本次生成对当前变体清单的处理方式。修改仅在页面内生效，点击「保存变体清单」后才会写入数据库。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pComboModeRec",
+      "value": "推荐",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pComboModeReset",
+      "value": "清空全部并重新生成",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pComboModeSync",
+      "value": "同步当前勾选（推荐）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pComboModeTitle",
+      "value": "已有变体数据，如何生成？",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pComboNone",
       "value": "没有需要追加的组合：清单与库里都已有",
       "scope": "admin_ui",
@@ -1777,6 +1879,24 @@
       "httpCode": 200,
       "category": "product",
       "remark": "internal/templates/admin/product_detail.html"
+    },
+    {
+      "key": "pComboReset",
+      "value": "已清空并重新生成 %d 行（未保存）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pComboSynced",
+      "value": "已补全 %d 行、移除 %d 行（未保存）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pCompareHint",
+      "value": "原售价，留空按折扣价展示",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pComparePrice",
@@ -1811,6 +1931,30 @@
       "remark": "商品界面完整句"
     },
     {
+      "key": "pCustomSpecAdd",
+      "value": "添加规格",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pCustomSpecName",
+      "value": "参数名（如：尺寸、包装材质）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pCustomSpecVal",
+      "value": "参数值（如：110×24mm、纸盒）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pCustomSpecs",
+      "value": "自定义规格参数",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pDefPrice",
       "value": "默认价格（首个变体继承）",
       "scope": "admin_ui",
@@ -1833,6 +1977,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/product/products_new.html: 「详情页模板」区标题"
+    },
+    {
+      "key": "pEditNav",
+      "value": "页面导航",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pEditNoCat",
@@ -2025,6 +2175,24 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/products.html"
+    },
+    {
+      "key": "pPickSkuPh",
+      "value": "请选择仓库 SKU",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pPickSkuSearch",
+      "value": "搜索仓库 SKU",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pPickSkuSrchPh",
+      "value": "输入 SKU 编码或名称筛选…",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pPrice",
@@ -3131,6 +3299,12 @@
       "remark": "internal/module/product/enums"
     },
     {
+      "key": "pSkuDeductQty",
+      "value": "每件扣减数量",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pSkuLabel",
       "value": "SKU 编码",
       "scope": "admin_ui",
@@ -3187,6 +3361,18 @@
       "remark": "admin/products.html"
     },
     {
+      "key": "pSpecHint",
+      "value": "可按需添加尺寸、包装方式、装箱规格、包装材质、产地等参数，随主表单保存。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pSpecOnlyTitle",
+      "value": "规格参数",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pStock",
       "value": "库存",
       "scope": "admin_ui",
@@ -3235,6 +3421,30 @@
       "remark": "internal/templates/admin/products.html"
     },
     {
+      "key": "pStockLimit",
+      "value": "可售上限（留空按仓库库存）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pStockLimitPh",
+      "value": "不能超过所选仓库可用库存",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pStockModeOff",
+      "value": "不管理库存（无上限）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "pStockModeOn",
+      "value": "管理库存（关联仓库 SKU）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pStockNone",
       "value": "未入库",
       "scope": "admin_ui",
@@ -3257,6 +3467,12 @@
       "httpCode": 200,
       "category": "product",
       "remark": "internal/templates/admin/product/products.html"
+    },
+    {
+      "key": "pStockUnlim",
+      "value": "不限",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pStocksAddPh",
@@ -3643,6 +3859,12 @@
       "remark": "admin/products.html"
     },
     {
+      "key": "pTaxMediaTitle",
+      "value": "分类与媒体",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pTaxTitle",
       "value": "分类与品牌",
       "scope": "admin_ui",
@@ -3755,6 +3977,12 @@
       "remark": "internal/module/product/enums/product_enums.go: ErrVariationNoDimension 此前无 zh-CN / en-US 词条"
     },
     {
+      "key": "pVarEditTitle",
+      "value": "编辑变体",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pVarGenSuccess",
       "value": "变体组合生成成功",
       "scope": "enum",
@@ -3771,12 +3999,24 @@
       "remark": "internal/module/product/enums/product_enums.go: ErrVariantHasStock 此前无 zh-CN / en-US 词条"
     },
     {
+      "key": "pVarImage",
+      "value": "变体图片",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pVarListDup",
       "value": "变体清单包含重复规格，请移除重复行后重新保存",
       "scope": "admin_ui",
       "httpCode": 409,
       "category": "product",
       "remark": "product atomic writes"
+    },
+    {
+      "key": "pVarNameCol",
+      "value": "变体",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pVarNoChange",
@@ -3907,6 +4147,12 @@
       "remark": "admin/products.html"
     },
     {
+      "key": "pVarStockMgmt",
+      "value": "库存管理",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pVarValueBad",
       "value": "勾选的属性值不属于该属性组，或已被停用",
       "scope": "enum",
@@ -3953,6 +4199,12 @@
       "httpCode": 200,
       "category": "product",
       "remark": "product-list-views"
+    },
+    {
+      "key": "pWarehouseSku",
+      "value": "对应仓库 SKU",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pWh",

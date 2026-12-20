@@ -700,3 +700,115 @@ func TestXWidgetSugarExpansionAndErrors(t *testing.T) {
 		}
 	})
 }
+
+func TestConditionalUnwrappedSlotsRenderActualHTML(t *testing.T) {
+	reg, err := NewSugarRegistry([]SugarComponent{
+		{
+			Tag:        "x-table",
+			Import:     "/parts/table.html",
+			Kind:       SugarPair,
+			Block:      "tableOpen",
+			CloseBlock: "tableClose",
+			OpenSuffix: "{{yield tableHeadClose()}}",
+			Props:      []string{"id"},
+			Slots: []SugarSlotSpec{
+				{Name: "head", Placement: SlotAfterOpen, Unwrap: true},
+			},
+		},
+		{
+			Tag:        "x-modal",
+			Import:     "/parts/modal.html",
+			Kind:       SugarPair,
+			Block:      "modalOpen",
+			CloseBlock: "modalClose",
+			Props:      []string{"id"},
+			Required:   []string{"id"},
+			Slots: []SugarSlotSpec{
+				{Name: "header", Placement: SlotBeforeOpen},
+				{Name: "footer", Placement: SlotBeforeClose},
+				{Name: "foot", Placement: SlotBeforeClose, Unwrap: true, Prefix: "{{yield modalFoot()}}"},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("NewSugarRegistry: %v", err)
+	}
+	loader := NewInMemLoader()
+	loader.Set("/parts/table.html", `{{block tableOpen(id="")}}<table id="{{id}}"><thead>{{end}}{{block tableHeadClose()}}</thead><tbody>{{end}}{{block tableClose()}}</tbody></table>{{end}}`)
+	loader.Set("/parts/modal.html", `{{block modalOpen(id)}}<dialog id="{{id}}"><header>{{if hasSlot("header")}}{{yieldSlot("header")}}{{end}}</header><main>{{end}}{{block modalFoot()}}</main><footer>{{if hasSlot("footer")}}{{yieldSlot("footer")}}{{end}}{{end}}{{block modalClose()}}</footer></dialog>{{end}}`)
+	loader.Set("/page.html", `<x-table id="t1"><x-slot:head x-if="true"><th>HEAD1</th></x-slot:head><tr><td>R1</td></tr></x-table>
+<x-table id="t2"><x-slot:head x-if="false"><th>HEAD2</th></x-slot:head><tr><td>R2</td></tr></x-table>
+<x-table id="t3"><x-slot:head x-if=".ShowHead"><th>HEAD3</th></x-slot:head><tr><td>R3</td></tr></x-table>
+<x-modal id="m1"><x-slot:header>H1</x-slot:header><p>BODY</p><x-slot:footer>FNOTE</x-slot:footer><x-slot:foot x-if=".ShowFoot"><button>OK</button></x-slot:foot></x-modal>`)
+
+	set := NewSet(loader, WithSugarRegistry(reg))
+	tpl, err := set.GetTemplate("/page.html")
+	if err != nil {
+		t.Fatalf("GetTemplate: %v", err)
+	}
+
+	var wg sync.WaitGroup
+	errCh := make(chan error, 12)
+	for i := 0; i < 12; i++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			show := idx%2 == 0
+			var out strings.Builder
+			if err := tpl.Execute(&out, nil, map[string]any{"ShowHead": show, "ShowFoot": show}); err != nil {
+				errCh <- err
+				return
+			}
+			got := out.String()
+			if !strings.Contains(got, `<th>HEAD1</th>`) {
+				errCh <- fmt.Errorf("idx=%d missing HEAD1: %s", idx, got)
+			}
+			if strings.Contains(got, `HEAD2`) {
+				errCh <- fmt.Errorf("idx=%d unexpected HEAD2: %s", idx, got)
+			}
+			if strings.Contains(got, `HEAD3`) != show {
+				errCh <- fmt.Errorf("idx=%d HEAD3 mismatch (show=%v): %s", idx, show, got)
+			}
+			if strings.Contains(got, `<button>OK</button>`) != show {
+				errCh <- fmt.Errorf("idx=%d modal foot mismatch (show=%v): %s", idx, show, got)
+			}
+			if !strings.Contains(got, `<header>H1</header><main><p>BODY</p></main><footer>FNOTE`) {
+				errCh <- fmt.Errorf("idx=%d modal body/slots broken: %s", idx, got)
+			}
+		}(i)
+	}
+	wg.Wait()
+	close(errCh)
+	for err := range errCh {
+		t.Fatal(err)
+	}
+}
+
+func TestAutoImportRespectsLoaderExtensionsAndTrimDelims(t *testing.T) {
+	reg := testSugarRegistry(t)
+	loader := NewInMemLoader()
+	loader.Set("/admin/partials/list_shell.html", `{{block listCardOpen(title="")}}{{end}}{{block listCardTools()}}{{end}}{{block listCardHeadClose()}}{{end}}{{block listCardClose()}}{{end}}`)
+	loader.Set("/admin/partials/list_shell.jet", `{{block listCardOpen(title="")}}WRONG{{end}}`)
+	loader.Set("/admin/layout.html", `{{block body()}}{{end}}`)
+
+	// 手工 import 无扩展名时，若扩展名优先级首先命中 .jet，则不应错误去重 .html！
+	loader.Set("/admin/conflict.html", "{{- extends \"layout.html\" -}}\n{{- import \"partials/list_shell\" -}}\n<x-list-card></x-list-card>")
+	set := NewSet(loader, WithTemplateNameExtensions([]string{"", ".jet", ".html"}), WithSugarRegistry(reg))
+	expanded, err := expandSugarWith("/admin/conflict.html", "{{- extends \"layout.html\" -}}\n{{- import \"partials/list_shell\" -}}\n<x-list-card></x-list-card>", reg, set.extensions, loader.Exists)
+	if err != nil {
+		t.Fatalf("expandSugarWith: %v", err)
+	}
+	if !strings.Contains(expanded, `{{import "/admin/partials/list_shell.html"}}`) {
+		t.Fatalf("expected auto-import when extensionless import resolves to .jet instead of .html:\n%s", expanded)
+	}
+
+	// 同扩展名（.html 优先）则正确去重，不重复注入！
+	setHTML := NewSet(loader, WithTemplateNameExtensions([]string{"", ".html", ".jet"}), WithSugarRegistry(reg))
+	deduped, err := expandSugarWith("/admin/same.html", "{{- extends \"layout.html\" -}}\n{{- import \"partials/list_shell\" -}}\n<x-list-card></x-list-card>", reg, setHTML.extensions, loader.Exists)
+	if err != nil {
+		t.Fatalf("expandSugarWith html-first: %v", err)
+	}
+	if strings.Count(deduped, "list_shell") != 1 {
+		t.Fatalf("expected dedup when extensionless import resolves to exact same .html:\n%s", deduped)
+	}
+}

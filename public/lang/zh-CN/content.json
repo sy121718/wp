@@ -1243,6 +1243,12 @@
       "remark": "admin/article_edit.html"
     },
     {
+      "key": "artSeoAutoHint",
+      "value": "留空自动沿用标题、摘要与关键词",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "artSeoBaseTail",
       "value": "（标题/描述/URL）、",
       "scope": "admin_ui",
