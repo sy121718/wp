@@ -127,7 +127,7 @@ func TestGroupDProductsPageRenders(t *testing.T) {
 	})
 
 	out := assertGroupDPage(t, "products", data,
-		"商品列表", "价格区间", "分类", "品牌", "标签", "查看", "编辑", "更多")
+		"商品列表", "价格区间", "分类", "品牌", "标签", "编辑")
 
 	for _, want := range []string{"products-filter-keyword", "products-filter-status", "重置"} {
 		if !strings.Contains(out, want) {
@@ -152,7 +152,7 @@ func TestGroupDProductsPageRenders(t *testing.T) {
 		t.Fatalf("列表页缺少「编辑」链接")
 	}
 
-	for _, want := range []string{"查看", "编辑", "更多"} {
+	for _, want := range []string{"编辑"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("range 体内取词失效，缺少 %q", want)
 		}
@@ -196,9 +196,9 @@ func TestGroupDProductEditPageRenders(t *testing.T) {
 		},
 	})
 	out := assertGroupDPage(t, "product_edit", data,
-		"基本信息", "属性引用", "分类与品牌", "标签", "保存",
+		"基本信息", "属性与变体", "分类与品牌", "标签", "保存",
 
-		"变体", "保存变体清单", "生成组合", "SEO 评分", "评分")
+		"变体", "保存变体清单", "按属性生成变体", "SEO 评分", "评分")
 
 	for _, want := range []string{
 		`hx-post="/api/product/update"`,
@@ -222,7 +222,6 @@ func TestGroupDProductEditPageRenders(t *testing.T) {
 		`hx-post="/api/product/variant/create"`,
 		`href="/admin/products/rating?product=p1&amp;project=pr1"`,
 		`href="/admin/products/seo?product=p1&amp;project=pr1"`,
-		`href="/admin/inventory/stock?project=pr1&amp;sku=SZ_TEE_001"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("商品编辑页缺少 %q", want)
@@ -254,7 +253,7 @@ func TestGroupDProductDetailPageRenders(t *testing.T) {
 		`href="/admin/products/template?product=p1&amp;project=pr1"`,
 		`href="/admin/content-templates?project=pr1&amp;entityType=product"`,
 		`href="/admin/products/rating?product=p1&amp;project=pr1"`,
-		`href="/admin/inventory/stock?project=pr1&amp;sku=SZ_TEE_001"`,
+		`href="/admin/inventory/stock?project=pr1&amp;sku=SZ_TEE_001&amp;returnUrl=`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("详情页缺少独立入口 %q", want)

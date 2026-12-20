@@ -82,7 +82,7 @@ func TestProductEditListCardTitlesUseCardTitle(t *testing.T) {
 	if len(toolbars) != 1 {
 		t.Fatalf("变体应有一个 .list-toolbar，实际 %d 个", len(toolbars))
 	}
-	wantTitles := []string{"变体"}
+	wantTitles := []string{"属性与变体"}
 	for i, tb := range toolbars {
 		var titles []*html.Node
 		for _, kid := range peKids(tb) {

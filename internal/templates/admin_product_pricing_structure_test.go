@@ -72,8 +72,8 @@ func TestPricingApplyUsesHTMXButton(t *testing.T) {
 			t.Fatalf("应用按钮缺 %s：无 JS 时必须不可点，而不是点了没反应", key)
 		}
 	}
-	if peAttr(apply, "hx-confirm") == "" {
-		t.Fatalf("应用调价会立刻写库，按钮必须带 hx-confirm")
+	if peAttr(apply, "data-confirm") == "" {
+		t.Fatalf("应用调价会立刻写库，按钮必须带 data-confirm")
 	}
 
 	preview := firstNode(root, func(n *html.Node) bool {

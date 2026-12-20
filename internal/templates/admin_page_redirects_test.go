@@ -10,7 +10,7 @@ func TestRedirectCreateEntryPointsToPage(t *testing.T) {
 	for _, want := range []string{
 		`hx-get="/admin/page-redirects/form?project=pr1"`,
 		`hx-post="/admin/page-redirects/bulk-delete?project=pr1"`,
-		`hx-confirm=`,
+		`data-confirm=`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("重定向页缺少 %q", want)
