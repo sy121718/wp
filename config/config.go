@@ -40,6 +40,17 @@ type ServerConfig struct {
 	TrustedProxies     []string
 	// CSPReportOnly 为 true 时，控制面下发既有宽松策略，收紧策略只走 Report-Only 响应头。
 	CSPReportOnly bool `yaml:"csp_report_only"`
+	// Caddy 控制内嵌 Caddy Web 入口配置（标准构建默认启用，nocaddy 构建默认关闭且禁止开启）。
+	Caddy CaddyConfig
+}
+
+// CaddyConfig 描述 server.caddy 强类型配置。
+type CaddyConfig struct {
+	Enabled   bool
+	Explicit  bool // 区分配置文件/环境变量是否显式设置了 enabled
+	HTTPPort  int
+	HTTPSPort int
+	DataDir   string
 }
 
 // envBindableKeys 返回全部可被 GOWP_* 环境变量覆盖的键名（大写下划线形式，不含 GOWP_ 前缀）。

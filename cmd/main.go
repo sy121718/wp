@@ -30,7 +30,6 @@ import (
 	"time"
 
 	"go_wp/pkg/web"
-	"golang.org/x/net/netutil"
 	"gorm.io/gorm"
 )
 
@@ -39,11 +38,32 @@ var errServerShutdown = errors.New("服务正在优雅关闭")
 func main() {
 	configPath := flag.String("config", "config.yaml", "配置文件路径")
 	migrateOnly := flag.Bool("migrate-only", false, "只执行数据库结构迁移与业务 seed，然后退出（不启动 HTTP 服务）")
+	adminDomain := flag.String("admin-domain", "", "登记独立管理域名到 domain_claims 并输出 TXT 验证值（不启动监听）")
+	adminDomainStatus := flag.Bool("admin-domain-status", false, "查询已登记管理域名的验证与证书状态（不启动监听）")
 	flag.Parse()
 
+	if *migrateOnly || *adminDomain != "" || *adminDomainStatus {
+		config.SuppressWorkers()
+	}
 	if *migrateOnly {
 		config.ForceMigrations()
-		config.SuppressWorkers()
+	}
+
+	if *adminDomain != "" || *adminDomainStatus {
+		if _, err := loadAndPrepareRuntime(*configPath); err != nil {
+			log.Fatalf("初始化失败: %v", err)
+		}
+		var cmdErr error
+		if *adminDomain != "" {
+			cmdErr = registerAdminDomain(*adminDomain)
+		} else {
+			cmdErr = showAdminDomainStatus()
+		}
+		closeErr := config.CloseComponents()
+		if err := errors.Join(cmdErr, closeErr); err != nil {
+			log.Fatalf("管理域名命令失败: %v", err)
+		}
+		return
 	}
 
 	if err := run(*configPath, *migrateOnly); err != nil {
@@ -107,21 +127,43 @@ func run(configPath string, migrateOnly bool) error {
 	}
 	defer shutdown.run()
 
+	// 首次加载不可变 HostRegistry 快照（逐工程进入 RLS 作用域）；失败不开放访客入口。
+	siteHTTPS := serverCfg.SiteHTTPS != nil && *serverCfg.SiteHTTPS
+	if serverCfg.SiteHTTPS == nil && strings.EqualFold(serverCfg.Mode, "release") {
+		siteHTTPS = true
+	}
+	managedDomains, err := assembly.ReloadHosts(bgCtx, siteHTTPS)
+	if err != nil {
+		shutdown.run()
+		return fmt.Errorf("首次加载站点域名快照失败: %w", err)
+	}
+	assembly.SetHostReloadHook(func(ctx context.Context) error {
+		domains, rerr := assembly.ReloadHosts(ctx, siteHTTPS)
+		if rerr != nil {
+			return rerr
+		}
+		if serverCfg.Caddy.Enabled {
+			return reloadCaddyDomains(serverCfg, domains)
+		}
+		return nil
+	})
+
 	// 先准备并真正监听端口，拿稳端口后再启动后台任务，避免端口冲突时后台空跑一轮。
-	if err := utils.EnsurePortReadyWithStrategy(serverCfg.PortStrategy, serverCfg.Mode, serverCfg.Port); err != nil {
+	// 内嵌 Caddy 生产模式不占用 server.port，因此跳过对它的检查/释放。
+	isReleaseCaddy := serverCfg.Caddy.Enabled && strings.EqualFold(strings.TrimSpace(serverCfg.Mode), "release")
+	if !isReleaseCaddy {
+		if err := utils.EnsurePortReadyWithStrategy(serverCfg.PortStrategy, serverCfg.Mode, serverCfg.Port); err != nil {
+			shutdown.run()
+			return err
+		}
+	}
+
+	entry, err := startWebEntry(serverCfg, router, reqCtx, managedDomains)
+	if err != nil {
 		shutdown.run()
 		return err
 	}
-
-	addr := listenAddr(serverCfg)
-	ln, err := net.Listen("tcp", addr)
-	if err != nil {
-		shutdown.run()
-		return fmt.Errorf("监听端口 %s 失败: %w", addr, err)
-	}
-	if serverCfg.MaxConnections > 0 {
-		ln = netutil.LimitListener(ln, serverCfg.MaxConnections)
-	}
+	shutdown.shutdownHTTP = entry.shutdown
 
 	assembly.StartBackground()
 	if err := queue.StartConfiguredWorker(); err != nil {
@@ -129,12 +171,9 @@ func run(configPath string, migrateOnly bool) error {
 		return fmt.Errorf("启动队列工作器失败: %w", err)
 	}
 	startInfraScheduler(bgCtx, sched)
-	logger.Scene("init").With("addr", ln.Addr().String()).Info("服务启动")
+	logger.Scene("init").With("entry", entry.name).With("addr", entry.addr).Info("服务启动")
 
-	srv := buildHTTPServer(serverCfg, router, reqCtx)
-	shutdown.shutdownHTTP = func(ctx context.Context) error { return srv.Shutdown(ctx) }
-
-	serverErrCh := serveHTTPServer(srv, ln)
+	serverErrCh := entry.errCh
 
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)

@@ -107,6 +107,12 @@ type rawConfigFile struct {
 		SiteHTTPS          *bool    `yaml:"site_https"`
 		TrustedProxies     []string `yaml:"trusted_proxies"`
 		CSPReportOnly      bool     `yaml:"csp_report_only"`
+		Caddy              struct {
+			Enabled   *bool  `yaml:"enabled"`
+			HTTPPort  *int   `yaml:"http_port"`
+			HTTPSPort *int   `yaml:"https_port"`
+			DataDir   string `yaml:"data_dir"`
+		} `yaml:"caddy"`
 	} `yaml:"server"`
 
 	App      AppConfig       `yaml:"app"`
@@ -570,6 +576,12 @@ func defaultServerConfig() ServerConfig {
 		RateLimitEnabled:  true,
 		RateLimitLimit:    120,
 		RateLimitWindow:   time.Minute,
+		Caddy: CaddyConfig{
+			Enabled:   CaddyBuiltIn,
+			HTTPPort:  80,
+			HTTPSPort: 443,
+			DataDir:   "data/caddy",
+		},
 	}
 }
 
@@ -634,6 +646,47 @@ func parseServerFromRaw(raw *rawConfigFile, problems *[]error) ServerConfig {
 	if s.MaxConnections < 0 {
 		*problems = append(*problems, fmt.Errorf("解析 server.max_connections 失败: 不能为负数"))
 	}
+
+	caddyCfg := def.Caddy
+	if s.Caddy.Enabled != nil {
+		caddyCfg.Enabled = *s.Caddy.Enabled
+		caddyCfg.Explicit = true
+	}
+	if s.Caddy.HTTPPort != nil {
+		caddyCfg.HTTPPort = *s.Caddy.HTTPPort
+	}
+	if s.Caddy.HTTPSPort != nil {
+		caddyCfg.HTTPSPort = *s.Caddy.HTTPSPort
+	}
+	if dir := strings.TrimSpace(s.Caddy.DataDir); dir != "" {
+		caddyCfg.DataDir = dir
+	}
+
+	if !CaddyBuiltIn && caddyCfg.Enabled {
+		*problems = append(*problems, fmt.Errorf(
+			"当前为精简构建（nocaddy），不包含内嵌 Caddy，不能设置 server.caddy.enabled=true"))
+	}
+
+	isRelease := strings.EqualFold(out.Mode, "release")
+	if caddyCfg.Enabled && isRelease {
+		if out.SiteHTTPS != nil && !*out.SiteHTTPS {
+			*problems = append(*problems, fmt.Errorf(
+				"生产环境启用内嵌 Caddy 时 server.site_https 必须为 true（显式 false 与自动 HTTPS 冲突）"))
+		}
+		if caddyCfg.HTTPPort < 1 || caddyCfg.HTTPPort > 65535 {
+			*problems = append(*problems, fmt.Errorf(
+				"解析 server.caddy.http_port 失败: 端口必须在 1-65535 之间（当前 %d）", caddyCfg.HTTPPort))
+		}
+		if caddyCfg.HTTPSPort < 1 || caddyCfg.HTTPSPort > 65535 {
+			*problems = append(*problems, fmt.Errorf(
+				"解析 server.caddy.https_port 失败: 端口必须在 1-65535 之间（当前 %d）", caddyCfg.HTTPSPort))
+		}
+		if caddyCfg.HTTPPort == caddyCfg.HTTPSPort {
+			*problems = append(*problems, fmt.Errorf(
+				"解析 server.caddy 失败: http_port (%d) 与 https_port (%d) 不能相同", caddyCfg.HTTPPort, caddyCfg.HTTPSPort))
+		}
+	}
+	out.Caddy = caddyCfg
 
 	return out
 }
