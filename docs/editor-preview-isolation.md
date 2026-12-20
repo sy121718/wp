@@ -113,7 +113,7 @@ interface WbBridgeMessage {
 
 ## 几何层在画布内的行为差异（已知）
 
-- 几何工具条/标尺/参考线/批量浮条现在挂在画布 iframe 文档内（原挂父页文档）；靠近画布边缘时可能被 iframe 视口裁剪。
+- 几何工具条、参考线和批量浮条挂在画布 iframe 文档内，靠近画布边缘时可能被 iframe 视口裁剪。标尺由父页绘制在画布外侧留白中，通过现有桥接通道同步画布滚动和尺寸，并转发拖出参考线的手势。
 - 标尺开关/步长控件仍在父页工具栏，经 `wb-geometry-command`（`ruler-toggle` / `ruler-step`）驱动画布内标尺。
 - 几何诊断数据集（`geometryDocument` / `geometryRejected`）由桥内虚拟帧 `dataset` 代理经 `canvas-dataset` 消息回写父页 `#wb-canvas.dataset`；
   `geometryValidating` 仍由父页校验期直接写。

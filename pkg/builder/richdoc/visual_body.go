@@ -30,8 +30,13 @@ func BuildVisualBodyDocument(bodyHTML string) (json.RawMessage, error) {
 		}}
 	}
 	doc := struct {
-		Version int          `json:"version"`
-		Root    []*core.Node `json:"root"`
-	}{Version: 1, Root: nodes}
+		Settings struct {
+			Layout struct {
+				Mode string `json:"mode"`
+			} `json:"layout"`
+		} `json:"settings"`
+		Root []*core.Node `json:"root"`
+	}{Root: nodes}
+	doc.Settings.Layout.Mode = "full"
 	return json.Marshal(doc)
 }

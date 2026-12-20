@@ -2,6 +2,261 @@
 // 缩放只作用于外层预览容器，不改 iframe 内部坐标系与几何换算。
 import type { EditorInstance } from "./instance.ts";
 import { wbText, wbFormat } from "./i18n.js";
+import { onCanvasMessage, postToCanvas } from "./bridge-channel.js";
+
+// 父页画布外侧留白里的 18px 标尺与角块。几何控制器运行在沙箱画布 iframe（不透明源）内，
+// 不能操作父页 DOM：父页订阅桥的 wb-ruler-state（已过来源 / 信封 / 令牌校验）渲染刻度，
+// 拖参考线经既有 wb-geometry-command 回传，不进入页面文档、不覆盖画布内容。
+interface RulerState {
+    visible: boolean;
+    enabled: boolean;
+    step: number;
+    scrollX: number;
+    scrollY: number;
+    width: number;
+    height: number;
+}
+
+let installed = false;
+
+function readState(raw: Record<string, unknown>): RulerState | null {
+    const num = (value: unknown, fallback: number): number => {
+        const n = Number(value);
+        return Number.isFinite(n) ? n : fallback;
+    };
+    const width = num(raw.width, 0);
+    const height = num(raw.height, 0);
+    if (width <= 0 || height <= 0) return null;
+    return {
+        visible: raw.visible === true,
+        enabled: raw.enabled !== false,
+        step: Math.max(1, Math.min(200, Math.round(num(raw.step, 10)))),
+        scrollX: num(raw.scrollX, 0),
+        scrollY: num(raw.scrollY, 0),
+        width,
+        height,
+    };
+}
+
+function drawTicks(
+    r: HTMLElement,
+    axis: "x" | "y",
+    step: number,
+    scroll: number,
+    size: number,
+    scale: number,
+): void {
+    const safeStep = Math.max(1, Math.round(step));
+    const majorEvery = safeStep * 10;
+    const mediumEvery = safeStep * 5;
+    const key = scroll + ":" + size + ":" + scale + ":" + safeStep;
+    if (r.dataset.origin === key) return;
+    r.dataset.origin = key;
+    const fragment = document.createDocumentFragment();
+    const first = Math.floor(scroll / safeStep) * safeStep;
+    for (let value = first, count = 0; value <= scroll + size && count < 1200; value += safeStep, count++) {
+        const tick = document.createElement("span");
+        const major = value % majorEvery === 0;
+        const medium = value % mediumEvery === 0;
+        const position = (value - scroll) * scale;
+        tick.dataset.wbRulerTick = String(value);
+        tick.style.cssText = "position:absolute;pointer-events:none;box-sizing:border-box;";
+        if (axis === "x") {
+            tick.style.cssText +=
+                "left:" + position + "px;bottom:0;height:" +
+                (major ? 10 : medium ? 7 : 4) +
+                "px;border-left:1px solid #738197;";
+        } else {
+            tick.style.cssText +=
+                "top:" + position + "px;right:0;width:" +
+                (major ? 10 : medium ? 7 : 4) +
+                "px;border-top:1px solid #738197;";
+        }
+        if (major) {
+            const label = document.createElement("span");
+            label.textContent = String(value);
+            label.style.cssText =
+                "position:absolute;pointer-events:none;" +
+                (axis === "x"
+                    ? "left:2px;top:-8px;"
+                    : "left:-7px;top:2px;writing-mode:vertical-rl;");
+            tick.append(label);
+        }
+        fragment.append(tick);
+    }
+    r.replaceChildren(fragment);
+}
+
+export function installGeometryRuler(): void {
+    if (installed || typeof document === "undefined") return;
+    const wrap = document.querySelector<HTMLElement>(".wb-canvas-wrap");
+    const canvas = document.getElementById("wb-canvas") as HTMLIFrameElement | null;
+    if (!wrap || !canvas) return;
+    installed = true;
+    if (window.getComputedStyle(wrap).position === "static") wrap.style.position = "relative";
+
+    const host = document.createElement("div");
+    host.dataset.wbRulerHost = "";
+    host.style.cssText =
+        "position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4;";
+    const makeRuler = (axis: "x" | "y"): HTMLDivElement => {
+        const r = document.createElement("div");
+        r.dataset.wbRuler = axis;
+        r.hidden = true;
+        r.style.cssText =
+            "position:absolute;pointer-events:auto;background:#e7edf6;color:#42526b;touch-action:none;font:9px monospace;box-sizing:border-box;overflow:hidden;" +
+            (axis === "x" ? "border-bottom:1px solid #cbd5e1;" : "border-right:1px solid #cbd5e1;");
+        r.setAttribute(
+            "aria-label",
+            axis === "x"
+                ? wbText("wbGeo058", "水平标尺，拖出水平参考线")
+                : wbText("wbGeo059", "垂直标尺，拖出垂直参考线"),
+        );
+        return r;
+    };
+    const rulerX = makeRuler("x");
+    const rulerY = makeRuler("y");
+    const rulerCorner = document.createElement("div");
+    rulerCorner.dataset.wbRulerCorner = "";
+    rulerCorner.hidden = true;
+    rulerCorner.style.cssText =
+        "position:absolute;width:18px;height:18px;background:#e7edf6;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;box-sizing:border-box;pointer-events:none;";
+    host.append(rulerX, rulerY, rulerCorner);
+    wrap.append(host);
+
+    let state: RulerState | null = null;
+
+    const localPoint = (ev: { clientX: number; clientY: number }): { x: number; y: number } => {
+        const rect = canvas.getBoundingClientRect();
+        const width = state && state.width > 0 ? state.width : canvas.clientWidth || 1;
+        const height = state && state.height > 0 ? state.height : canvas.clientHeight || 1;
+        return {
+            x: (ev.clientX - rect.left) / (rect.width / width || 1),
+            y: (ev.clientY - rect.top) / (rect.height / height || 1),
+        };
+    };
+    const sendDrag = (
+        phase: "start" | "move" | "end" | "cancel",
+        axis: "x" | "y",
+        ev: { clientX: number; clientY: number },
+    ): void => {
+        const point = localPoint(ev);
+        postToCanvas("wb-geometry-command", {
+            op: "ruler-drag",
+            value: { phase, axis, x: point.x, y: point.y },
+        });
+    };
+    const bindRuler = (r: HTMLElement, axis: "x" | "y"): void => {
+        r.addEventListener("pointerdown", (ev: PointerEvent) => {
+            if (ev.button !== 0 || !state || !state.visible) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            const pointerId = ev.pointerId;
+            try {
+                r.setPointerCapture(pointerId);
+            } catch {
+                /* 无指针捕获环境按普通移动 */
+            }
+            sendDrag("start", axis, ev);
+            const finish = (phase: "end" | "cancel", e?: PointerEvent): void => {
+                window.removeEventListener("pointermove", move, true);
+                window.removeEventListener("pointerup", up, true);
+                window.removeEventListener("pointercancel", cancel, true);
+                window.removeEventListener("keydown", key, true);
+                if (r.hasPointerCapture(pointerId)) {
+                    try {
+                        r.releasePointerCapture(pointerId);
+                    } catch {
+                        /* 已释放 */
+                    }
+                }
+                sendDrag(phase, axis, e || ev);
+            };
+            const move = (e: PointerEvent): void => {
+                if (e.pointerId === pointerId) sendDrag("move", axis, e);
+            };
+            const up = (e: PointerEvent): void => {
+                if (e.pointerId === pointerId) finish("end", e);
+            };
+            const cancel = (e: PointerEvent): void => {
+                if (e.pointerId === pointerId) finish("cancel", e);
+            };
+            const key = (e: KeyboardEvent): void => {
+                if (e.key === "Escape") {
+                    e.preventDefault();
+                    finish("cancel", ev);
+                }
+            };
+            window.addEventListener("pointermove", move, true);
+            window.addEventListener("pointerup", up, true);
+            window.addEventListener("pointercancel", cancel, true);
+            window.addEventListener("keydown", key, true);
+        });
+    };
+    bindRuler(rulerX, "y");
+    bindRuler(rulerY, "x");
+
+    const render = (): void => {
+        if (!state) return;
+        const visible = state.visible && !document.querySelector(".wb-main.is-immersive");
+        rulerX.hidden = rulerY.hidden = rulerCorner.hidden = !visible;
+        wrap.classList.toggle("is-ruler-hidden", !visible);
+        const toggle = document.getElementById("wb-ruler-toggle");
+        if (toggle) {
+            toggle.setAttribute("aria-pressed", String(state.enabled));
+            const label = state.enabled
+                ? wbText("wbGeo060", "隐藏刻度线")
+                : wbText("wbGeo061", "显示刻度线");
+            toggle.setAttribute("aria-label", label);
+            toggle.title = label;
+        }
+        const stepWrap = document.getElementById("wb-ruler-step-wrap");
+        if (stepWrap) stepWrap.hidden = !state.enabled || !state.visible;
+        const wrapRect = wrap.getBoundingClientRect();
+        const rect = canvas.getBoundingClientRect();
+        const originX = rect.left - wrapRect.left - wrap.clientLeft + wrap.scrollLeft;
+        const originY = rect.top - wrapRect.top - wrap.clientTop + wrap.scrollTop;
+        rulerX.style.left = originX + "px";
+        rulerX.style.top = originY - 18 + "px";
+        rulerX.style.width = rect.width + "px";
+        rulerX.style.height = "18px";
+        rulerY.style.left = originX - 18 + "px";
+        rulerY.style.top = originY + "px";
+        rulerY.style.height = rect.height + "px";
+        rulerY.style.width = "18px";
+        rulerCorner.style.left = originX - 18 + "px";
+        rulerCorner.style.top = originY - 18 + "px";
+        if (!visible) return;
+        const scaleX = rect.width / (state.width || 1) || 1;
+        const scaleY = rect.height / (state.height || 1) || 1;
+        drawTicks(rulerX, "x", state.step, state.scrollX, state.width, scaleX);
+        drawTicks(rulerY, "y", state.step, state.scrollY, state.height, scaleY);
+    };
+
+    onCanvasMessage((d) => {
+        if (d.type !== "wb-ruler-state") return;
+        const next = readState(d as unknown as Record<string, unknown>);
+        if (!next) return;
+        state = next;
+        render();
+    });
+    window.addEventListener("resize", render);
+    window.addEventListener("wb-canvas-zoom", render);
+    wrap.addEventListener("scroll", render, { passive: true });
+    canvas.addEventListener("load", render);
+    if (typeof ResizeObserver !== "undefined") {
+        const observer = new ResizeObserver(() => render());
+        observer.observe(canvas);
+        observer.observe(wrap);
+    }
+    const main = wrap.closest(".wb-main");
+    if (main && typeof MutationObserver !== "undefined") {
+        new MutationObserver(() => render()).observe(main, {
+            attributes: true,
+            attributeFilter: ["class"],
+        });
+    }
+}
 
 export function installStageViewport(self: EditorInstance): void {
   const wrap = document.querySelector<HTMLElement>(".wb-canvas-wrap");
@@ -86,6 +341,8 @@ export function installStageViewport(self: EditorInstance): void {
     zoomLabel.textContent = Math.round(zoom * 100) + "%";
     frame.style.transformOrigin = "top center";
     frame.style.transform = zoom === 1 ? "" : "scale(" + zoom + ")";
+    // 标尺在父页外侧留白渲染，缩放后需要重新贴合 iframe 的可见矩形。
+    window.dispatchEvent(new CustomEvent("wb-canvas-zoom"));
   };
   const setZoom = (next: number): void => {
     zoom = Math.max(0.5, Math.min(1.5, Math.round(next * 100) / 100));

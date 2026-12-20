@@ -5,7 +5,7 @@ import {
 } from '../core.js';
 import { requestTextPanelFocus } from './inspector.js';
 import { wbText } from '../i18n.js';
-import { installStageViewport } from '../geometry-viewport.js';
+import { installGeometryRuler, installStageViewport } from '../geometry-viewport.js';
 import { cancelGeometry } from '../geometry-canvas.js';
 import { installBridgeChannel, onCanvasMessage, postToCanvas, sendBridgeInit } from '../bridge-channel.js';
 import { unbindBoundProp } from './controls/base.js';
@@ -142,6 +142,7 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
             init() {
                 var self = this;
                 installBridgeChannel();
+                installGeometryRuler();
                 // 不再强制包裹「页面主体」容器：骨架由 settings 层稳定
                 //（structure/版心/主题），正文顶级 Section 平铺是一等形态，
                 // 容器按需添加；空文档/多根文档打开即干净（不再误标 dirty）。

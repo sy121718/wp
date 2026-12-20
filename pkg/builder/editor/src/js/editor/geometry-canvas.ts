@@ -238,6 +238,13 @@ export function installGeometry(
   let safeLocked = false;
   let lastGuideTap: { id: string; time: number } | null = null;
   let cancelGuide: (() => void) | null = null;
+  let rulerGuide: {
+    id: string;
+    axis: "x" | "y";
+    model: EditorDocument;
+    device: Device;
+    value: number;
+  } | null = null;
   interface Gesture {
     node: ComponentNode;
     model: EditorDocument;
@@ -463,6 +470,8 @@ export function installGeometry(
         gridStep = step;
         try { localStorage.setItem("go_wp:ruler-step", String(step)); } catch (_) { /* 隐私模式忽略 */ }
         renderRulers();
+      } else if (detail.op === "ruler-drag") {
+        rulerGuideCommand((detail as { value?: unknown }).value);
       } else if (detail.op === "reset-geometry") {
         const node = self.findNode(detail.id || self.selectedId);
         if (!node || !editable(self, node)) return;
@@ -644,47 +653,9 @@ export function installGeometry(
     /* 无媒体查询环境按鼠标热区 */
   }
   move.addEventListener("pointerdown", (e) => begin(e, "move"), { signal });
-  const rulerX = outer.createElement("div"),
-    rulerY = outer.createElement("div"),
-    rulerCorner = outer.createElement("div");
-  rulerX.dataset.wbRuler = "x";
-  rulerY.dataset.wbRuler = "y";
-  rulerCorner.dataset.wbRulerCorner = "";
-  for (const [r, a] of [
-    [rulerX, "x"],
-    [rulerY, "y"],
-  ] as const) {
-    r.style.cssText =
-      `position:fixed;z-index:${outerZBase + 25};background:#e7edf6;color:#42526b;touch-action:none;font:9px monospace;box-sizing:border-box;overflow:hidden;` +
-      (a === "x"
-        ? "border-bottom:1px solid #cbd5e1;"
-        : "border-right:1px solid #cbd5e1;");
-    r.setAttribute(
-      "aria-label",
-      a === "x"
-        ? wbText('wbGeo058', '水平标尺，拖出水平参考线')
-        : wbText('wbGeo059', '垂直标尺，拖出垂直参考线'),
-    );
-    r.addEventListener(
-      "pointerdown",
-      (e) => guideDrag(e, a === "x" ? "y" : "x"),
-      { signal },
-    );
-    outer.body.append(r);
-  }
-  rulerCorner.style.cssText =
-    `position:fixed;z-index:${outerZBase + 26};width:18px;height:18px;background:#e7edf6;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;box-sizing:border-box;pointer-events:none;`;
-  outer.body.append(rulerCorner);
+  // 标尺与角块由父页画布外侧的留白承载（沙箱桥内不能操作父页 DOM）：
+  // 这里只计算刻度状态经 wb-ruler-state 交给父页，并从父页接收拖参考线坐标。
   const rulerHost = self as EditorInstance & { rulerVisible?: boolean };
-  const rulerToggle = outer.querySelector<HTMLButtonElement>(
-    "#wb-ruler-toggle",
-  );
-  const rulerStepWrap = outer.querySelector<HTMLElement>(
-    "#wb-ruler-step-wrap",
-  );
-  const rulerStepInput = outer.querySelector<HTMLInputElement>(
-    "#wb-ruler-step",
-  );
   try {
     const savedStep = Number(localStorage.getItem("go_wp:ruler-step"));
     if (Number.isFinite(savedStep) && savedStep >= 1 && savedStep <= 200)
@@ -692,67 +663,43 @@ export function installGeometry(
   } catch {
     /* 隐私模式忽略 */
   }
-  if (rulerStepInput) {
-    rulerStepInput.value = String(gridStep);
-    rulerStepInput.addEventListener(
-      "change",
-      () => {
-        const next = Math.max(
-          1,
-          Math.min(200, Math.round(Number(rulerStepInput.value) || 10)),
-        );
-        gridStep = next;
-        rulerStepInput.value = String(next);
-        try {
-          localStorage.setItem("go_wp:ruler-step", String(next));
-        } catch {
-          /* 隐私模式忽略 */
-        }
-        renderRulers();
-      },
-      { signal },
-    );
-  }
-  const syncRulers = (): void => {
-    const visible = rulerHost.rulerVisible !== false;
-    if (rulerToggle) {
-      rulerToggle.setAttribute("aria-pressed", String(visible));
-      rulerToggle.setAttribute(
-        "aria-label",
-        visible ? wbText('wbGeo060', '隐藏刻度线') : wbText('wbGeo061', '显示刻度线'),
-      );
-      rulerToggle.title = visible ? wbText('wbGeo060', '隐藏刻度线') : wbText('wbGeo061', '显示刻度线');
-    }
-    if (rulerStepWrap)
-      rulerStepWrap.hidden = !visible || !!self.immersive;
-    rulerX.hidden = rulerY.hidden = rulerCorner.hidden = !visible || !!self.immersive;
-    // 标尺隐藏时不再为它留画布边距；显示时回到 CSS 的 24px。
-    const canvasWrap = outer.querySelector<HTMLElement>(".wb-canvas-wrap");
-    if (canvasWrap)
-      canvasWrap.classList.toggle(
-        "is-ruler-hidden",
-        !visible || !!self.immersive,
-      );
-  };
   try {
     const saved = localStorage.getItem("go_wp:ruler-visible");
     if (saved !== null) rulerHost.rulerVisible = saved !== "false";
   } catch {
     /* 隐私模式忽略 */
   }
-  if (rulerToggle) {
-    rulerToggle.onclick = () => {
-      rulerHost.rulerVisible = rulerHost.rulerVisible === false;
-      try {
-        localStorage.setItem(
-          "go_wp:ruler-visible",
-          String(rulerHost.rulerVisible),
-        );
-      } catch {
-        /* 隐私模式忽略 */
-      }
-      syncRulers();
-    };
+  let lastRulerState = "";
+  function publishRulerState(force = false): void {
+    const enabled = rulerHost.rulerVisible !== false;
+    const visible = enabled && !self.immersive;
+    const step = Math.max(1, Math.round(gridStep));
+    const scrollX = frameScroll(win, "scrollX");
+    const scrollY = frameScroll(win, "scrollY");
+    const width = frameNumber(win, "innerWidth", window.innerWidth);
+    const height = frameNumber(win, "innerHeight", window.innerHeight);
+    const key = [
+      visible ? 1 : 0,
+      enabled ? 1 : 0,
+      step,
+      scrollX,
+      scrollY,
+      width,
+      height,
+    ].join(":");
+    if (!force && key === lastRulerState) return;
+    lastRulerState = key;
+    window.dispatchEvent(
+      new CustomEvent("wb-ruler-state", {
+        detail: { visible, enabled, step, scrollX, scrollY, width, height },
+      }),
+    );
+  }
+  const syncRulers = (): void => {
+    publishRulerState();
+  };
+  function renderRulers(): void {
+    publishRulerState();
   }
   syncRulers();
   function eventPoint(e: MouseEvent): Point {
@@ -764,77 +711,6 @@ export function installGeometry(
       frameNumber(win, 'innerWidth', window.innerWidth),
       frameNumber(win, 'innerHeight', window.innerHeight),
     );
-  }
-  function renderRulers(): void {
-    const f = box(frame),
-      sx = f.width / frameNumber(win, 'innerWidth', window.innerWidth) || 1,
-      sy = f.height / frameNumber(win, 'innerHeight', window.innerHeight) || 1;
-    const inFrameHost = outer.body === doc.body;
-    rulerX.style.left = f.x + "px";
-    rulerX.style.top = (inFrameHost ? f.y : f.y - 18) + "px";
-    rulerX.style.width = f.width + "px";
-    rulerX.style.height = "18px";
-    rulerY.style.left = (inFrameHost ? f.x : f.x - 18) + "px";
-    rulerY.style.top = f.y + "px";
-    rulerY.style.height = f.height + "px";
-    rulerY.style.width = "18px";
-    rulerCorner.style.left = (inFrameHost ? f.x : f.x - 18) + "px";
-    rulerCorner.style.top = (inFrameHost ? f.y : f.y - 18) + "px";
-    for (const [r, axis] of [
-      [rulerX, "x"],
-      [rulerY, "y"],
-    ] as const) {
-      const scroll = axis === "x" ? frameScroll(win, 'scrollX') : frameScroll(win, 'scrollY'),
-        size = axis === "x" ? frameNumber(win, 'innerWidth', window.innerWidth) : frameNumber(win, 'innerHeight', window.innerHeight);
-      const scale = axis === "x" ? sx : sy;
-      const step = Math.max(1, Math.round(gridStep));
-      const majorEvery = step * 10;
-      const mediumEvery = step * 5;
-      const key = scroll + ":" + size + ":" + scale + ":" + step;
-      if (r.dataset.origin === key) continue;
-      r.dataset.origin = key;
-      const fragment = doc.createDocumentFragment();
-      const first = Math.floor(scroll / step) * step;
-      for (
-        let value = first, count = 0;
-        value <= scroll + size && count < 1200;
-        value += step, count++
-      ) {
-        const tick = doc.createElement("span"),
-          major = value % majorEvery === 0,
-          medium = value % mediumEvery === 0,
-          position = (value - scroll) * scale;
-        tick.dataset.wbRulerTick = String(value);
-        tick.style.cssText =
-          "position:absolute;pointer-events:none;box-sizing:border-box;";
-        if (axis === "x")
-          tick.style.cssText +=
-            "left:" +
-            position +
-            "px;bottom:0;height:" +
-            (major ? 10 : medium ? 7 : 4) +
-            "px;border-left:1px solid #738197;";
-        else
-          tick.style.cssText +=
-            "top:" +
-            position +
-            "px;right:0;width:" +
-            (major ? 10 : medium ? 7 : 4) +
-            "px;border-top:1px solid #738197;";
-        if (major) {
-          const label = doc.createElement("span");
-          label.textContent = String(value);
-          label.style.cssText =
-            "position:absolute;pointer-events:none;" +
-            (axis === "x"
-              ? "left:2px;top:-8px;"
-              : "left:-7px;top:2px;writing-mode:vertical-rl;");
-          tick.append(label);
-        }
-        fragment.append(tick);
-      }
-      r.replaceChildren(fragment);
-    }
   }
   const guideLayer = outer.createElement("div");
   guideLayer.dataset.wbGuides = "";
@@ -930,6 +806,76 @@ export function installGeometry(
     self.backupDoc();
     self.renderUI();
     renderGuides();
+  }
+  function rulerGuidePoint(raw: unknown): {
+    phase: string;
+    axis: "x" | "y";
+    x: number;
+    y: number;
+  } | null {
+    if (!raw || typeof raw !== "object") return null;
+    const value = raw as Record<string, unknown>;
+    const phase = typeof value.phase === "string" ? value.phase : "";
+    const axis = value.axis === "x" || value.axis === "y" ? value.axis : null;
+    const x = Number(value.x),
+      y = Number(value.y);
+    if (!phase || !axis || !Number.isFinite(x) || !Number.isFinite(y))
+      return null;
+    return { phase, axis, x, y };
+  }
+  function rulerGuideCommand(raw: unknown): void {
+    const cmd = rulerGuidePoint(raw);
+    if (!cmd) return;
+    if (cmd.phase === "start") {
+      if (self.immersive || self.busy) return;
+      cancel();
+      const value =
+        cmd.axis === "x"
+          ? cmd.x + frameScroll(win, "scrollX")
+          : cmd.y + frameScroll(win, "scrollY");
+      rulerGuide = {
+        id: "guide-" + crypto.randomUUID(),
+        axis: cmd.axis,
+        model: self.doc,
+        device: self.device,
+        value,
+      };
+      renderGuides([{ id: rulerGuide.id, axis: cmd.axis, position: value }]);
+      return;
+    }
+    const drag = rulerGuide;
+    if (!drag) return;
+    if (
+      cmd.phase === "cancel" ||
+      self.doc !== drag.model ||
+      self.device !== drag.device
+    ) {
+      rulerGuide = null;
+      renderGuides();
+      return;
+    }
+    if (cmd.phase === "move") {
+      drag.value =
+        drag.axis === "x"
+          ? cmd.x + frameScroll(win, "scrollX")
+          : cmd.y + frameScroll(win, "scrollY");
+      renderGuides([{ id: drag.id, axis: drag.axis, position: drag.value }]);
+      return;
+    }
+    if (cmd.phase === "end") {
+      rulerGuide = null;
+      const screen = drag.axis === "x" ? cmd.x : cmd.y;
+      const limit =
+        drag.axis === "x"
+          ? frameNumber(win, "innerWidth", window.innerWidth)
+          : frameNumber(win, "innerHeight", window.innerHeight);
+      if (screen >= 0 && screen < limit) {
+        const next = guides().filter((g) => g.id !== drag.id);
+        next.push({ id: drag.id, axis: drag.axis, position: round(drag.value) });
+        saveGuides(next);
+      }
+      renderGuides();
+    }
   }
   function guideDrag(e: PointerEvent, axis: "x" | "y", original?: Guide): void {
     if (e.button !== 0 || self.immersive || self.busy) return;
@@ -1245,6 +1191,7 @@ export function installGeometry(
     lastMoveEvent = null;
     lastPointer = null;
     if (marqueeCtl) marqueeCtl.cancel();
+    rulerGuide = null;
     if (cancelGuide) {
       const stop = cancelGuide;
       cancelGuide = null;
@@ -2169,9 +2116,7 @@ export function installGeometry(
           target.nodeType === 1 &&
           !helperHost.contains(target) &&
           !guideLayer.contains(target) &&
-          !readout.contains(target) &&
-          !rulerX.contains(target) &&
-          !rulerY.contains(target)
+          !readout.contains(target)
         );
       })
     )
@@ -2217,9 +2162,6 @@ export function installGeometry(
       helperHost.remove();
       bar.remove();
       moveBadge.remove();
-      rulerX.remove();
-      rulerY.remove();
-      rulerCorner.remove();
       guideLayer.remove();
       readout.remove();
       frame.parentElement!.style.marginTop = "";

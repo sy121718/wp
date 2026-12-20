@@ -1006,6 +1006,10 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         );
         field("id").value = meta.pageId;
         field("expectedVersion").value = String(wb.draftVersion);
+        if (meta.saveBase === "block" && meta.entityType && meta.entityId) {
+          field("entityType").value = meta.entityType;
+          field("entityId").value = meta.entityId;
+        }
       }
       field("projectId").value = meta.projectId || "";
       field("lang").value = meta.lang || "";
@@ -1055,6 +1059,10 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         body.set("id", meta.pageId);
         body.set("expectedVersion", String(wb.draftVersion));
         body.set("projectId", meta.projectId || "");
+        if (meta.saveBase === "block" && meta.entityType && meta.entityId) {
+          body.set("entityType", meta.entityType);
+          body.set("entityId", meta.entityId);
+        }
       }
       if (meta.lang) body.set("lang", meta.lang);
       var documentFingerprint = JSON.stringify(wb.doc);
