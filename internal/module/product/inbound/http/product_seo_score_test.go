@@ -31,16 +31,39 @@ func TestProductSEOIndependentPermissions(t *testing.T) {
 			{"评分与编辑权限", map[string]bool{permission: true}, true, true},
 		} {
 			t.Run(kind+"/"+tc.name, func(t *testing.T) {
-				buttons := map[string]any{}
-				for code, allowed := range tc.perms {
-					if allowed {
-						buttons[strings.Replace(code, ":", ".", 1)] = true
+				allowed := map[string]bool{}
+				for code, allow := range tc.perms {
+					if allow {
+						switch code {
+						case "product:seo_score":
+							allowed["POST /api/product/seo-score"] = true
+						case "product:category_seo_score":
+							allowed["POST /api/product/category/seo-score"] = true
+						case "product:brand_seo_score":
+							allowed["POST /api/product/brand/seo-score"] = true
+						}
+					}
+				}
+				if tc.update {
+					switch kind {
+					case "product":
+						allowed["POST /api/product/update"] = true
+					case "category":
+						allowed["POST /api/product/category/update"] = true
+					case "brand":
+						allowed["POST /api/product/brand/update"] = true
 					}
 				}
 				data := productPageLayoutData(map[string]any{
 					"title": "SEO 权限", "menu": "products", "Err": "",
-					"Scope":   &productcontract.CatalogScope{ProjectID: "proj-1"},
-					"Buttons": buttons,
+					"Scope": &productcontract.CatalogScope{ProjectID: "proj-1"},
+					"canAccess": func(path string, method ...string) bool {
+						m := "GET"
+						if len(method) > 0 && method[0] != "" {
+							m = method[0]
+						}
+						return allowed[m+" "+path]
+					},
 				})
 				template := "admin/product/product_detail.html"
 				switch kind {
@@ -54,9 +77,6 @@ func TestProductSEOIndependentPermissions(t *testing.T) {
 					template = "admin/product/product_brand_edit.html"
 					data["Brand"] = &productdto.BrandResp{ID: "brand1", Name: "品牌"}
 					data["CancelHref"] = "/admin/product-brands"
-				}
-				if tc.update {
-					data["Buttons"].(map[string]any)["product."+kind+"_update"] = true
 				}
 				out := renderAdminTemplate(t, template, data)
 				if kind == "product" {

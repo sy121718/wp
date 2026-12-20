@@ -24,6 +24,12 @@ func publishRecordRequest(t *testing.T, h *ProductHandle, target string) *httpte
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(engine)
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return method == http.MethodPost && path == "/api/product/detail-template/apply"
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Set(pageview.ButtonsKey, map[string]bool{"product.detail_template_apply": true})

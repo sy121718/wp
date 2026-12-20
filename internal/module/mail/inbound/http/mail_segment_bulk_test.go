@@ -55,6 +55,12 @@ func TestMailSegmentsBulkDeleteHandlerAndTemplate(t *testing.T) {
 		c.Set("button_set", map[string]bool{"mail.segment_delete": true, "mail.segment_save": true})
 		c.Next()
 	})
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return method == http.MethodPost && (path == "/api/mail/segment/save" || path == "/api/mail/segment/delete")
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	h := NewHandle(stub, nil, nil)
 	r.GET("/admin/mail/segments", h.MailSegmentsPage)
 	r.Group("").Fragment().POST("/admin/mail/segments/bulk-delete", h.MailSegmentsBulkDelete)

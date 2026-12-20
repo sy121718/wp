@@ -62,6 +62,12 @@ func purchaseTestRouter(t *testing.T, svc purchasecontract.PurchaseService) *web
 		c.Set(pageview.ButtonsKey, map[string]bool{"inventory.purchase_update": true, "inventory.purchase_receipt": true})
 		c.Next()
 	})
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return method == http.MethodPost && (path == "/api/inventory/purchase/update" || path == "/api/inventory/purchase/receipt")
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	h := NewHandle(svc, PurchasePagePorts{Projects: purchaseProjectsStub{}})
 	r.GET("/admin/inventory/purchases", h.PurchasesPage)
 	r.Group("").Fragment().POST("/admin/inventory/purchases/bulk-cancel", h.PurchaseBulkCancel)

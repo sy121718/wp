@@ -81,6 +81,18 @@ func taxonomyDrawerEngine(t *testing.T, stub *taxonomyDrawerStub) (*web.Router, 
 	probe := &drawerRenderProbe{delegate: templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true)}
 	engine.SetRenderer(probe)
 	pageview.InstallOnRouter(engine)
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			switch method + " " + path {
+			case "POST /api/product/attribute/create", "POST /api/product/attribute/update",
+				"POST /api/product/category/create", "POST /api/product/category/update",
+				"POST /api/product/tag/create", "POST /api/product/tag/update":
+				return true
+			}
+			return false
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Set("button_set", map[string]bool{

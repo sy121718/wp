@@ -70,6 +70,12 @@ func TestOrderCarriersBulkHandlersAndTemplate(t *testing.T) {
 	e := web.New(nil)
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(e)
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return method == http.MethodPost && (path == "/api/order/carrier/create" || path == "/api/order/carrier/update")
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) {
 		text.AttachScope(c)

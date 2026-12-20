@@ -31,7 +31,17 @@ func articleLayoutData(anyView any) map[string]any {
 	base["langs"] = templates.LanguageOptions(lang)
 	base["lang_redirect"] = "/admin/articles"
 
-	base["Buttons"] = map[string]any{"content.create": true, "content.update": true, "content.delete": true}
+	base["canAccess"] = func(path string, method ...string) bool {
+		m := "GET"
+		if len(method) > 0 && method[0] != "" {
+			m = method[0]
+		}
+		switch m + " " + path {
+		case "POST /api/content/create", "POST /api/content/update", "POST /api/content/delete":
+			return true
+		}
+		return false
+	}
 	return base
 }
 
@@ -41,9 +51,14 @@ func renderAdminTemplate(t *testing.T, name string, data map[string]any) string 
 
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return method == http.MethodPost && (path == "/api/content/create" || path == "/api/content/update" || path == "/api/content/delete")
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
-		c.Set(pageview.ButtonsKey, map[string]bool{"content.update": true, "content.delete": true})
 		c.Next()
 	})
 	engine.GET("/page", func(c *web.Ctx) { c.HTML(http.StatusOK, name, data) })
@@ -118,9 +133,14 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return method == http.MethodPost && (path == "/api/content/create" || path == "/api/content/update" || path == "/api/content/delete")
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
-		c.Set(pageview.ButtonsKey, map[string]bool{"content.update": true, "content.delete": true})
 		c.Next()
 	})
 	contents := &articleSearchContentStub{total: 2}
@@ -154,9 +174,14 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 func TestArticlesPageKeywordNoMatches(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return method == http.MethodPost && (path == "/api/content/create" || path == "/api/content/update" || path == "/api/content/delete")
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
-		c.Set(pageview.ButtonsKey, map[string]bool{"content.update": true, "content.delete": true})
 		c.Next()
 	})
 	contents := &articleSearchContentStub{total: 0}
@@ -338,9 +363,14 @@ func firstArticleBody(data *contentdto.ArticleEditPageResp) string {
 func TestArticleScorePanelRendersFragment(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return method == http.MethodPost && (path == "/api/content/create" || path == "/api/content/update" || path == "/api/content/delete")
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
-		c.Set(pageview.ButtonsKey, map[string]bool{"content.update": true, "content.delete": true})
 		c.Next()
 	})
 
@@ -457,9 +487,14 @@ func TestArticleEditRendersCopyListBlock(t *testing.T) {
 func TestArticlesPageStatusFilterInForm(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return method == http.MethodPost && (path == "/api/content/create" || path == "/api/content/update" || path == "/api/content/delete")
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
-		c.Set(pageview.ButtonsKey, map[string]bool{"content.update": true, "content.delete": true})
 		c.Next()
 	})
 	contents := &articleStatusFilterStub{

@@ -45,7 +45,12 @@ func TestReturnApprovalRendersWarehouseCodeAndDefault(t *testing.T) {
 	cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
 	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/returns/action?action=approve&returnId=1&project=p1", nil))
 	c.SetRenderer(cap)
-	c.Set(view.ButtonsKey, map[string]bool{"order.return_approve": true})
+	view.SetAdminPort(view.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return method == http.MethodPost && path == "/api/order/return/approve"
+		},
+	})
+	t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
 	text.AttachScope(c)
 	svc := &returnLabelsService{detail: returnStatusSampleDetail("requested", "paid")}
 	warehouses := returnWarehouseFixture{rows: []*inventorycontract.WarehouseResp{{ID: "wh-1", Name: "主仓", Code: "HQ", IsDefault: true}}}

@@ -12,7 +12,7 @@
 {{base := "/admin/content-templates"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
 {{canCreate := canAccess("/api/contenttemplate/create", "POST")}}
 {{canUpdate := canAccess("/api/contenttemplate/update", "POST")}}
-{{canActivate := (canAccess("/api/contenttemplate/activate", "POST")) || (!canUpdate)}}
+{{canActivate := canAccess("/api/contenttemplate/activate", "POST")}}
 {{canDelete := canAccess("/api/contenttemplate/delete", "POST")}}
 {{canAssign := canAccess("/admin/content-templates/assign", "POST")}}
 {{canBulk := canDelete}}

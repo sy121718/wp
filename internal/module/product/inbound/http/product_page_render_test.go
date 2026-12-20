@@ -283,12 +283,20 @@ func newProductPageEngine(t *testing.T) *web.Router {
 func productPageRequest(t *testing.T, h *ProductHandle, target string) *httptest.ResponseRecorder {
 	t.Helper()
 	engine := newProductPageEngine(t)
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			switch method + " " + path {
+			case "POST /api/product/create", "POST /api/product/update",
+				"POST /api/product/delete", "POST /api/product/bulk-delete",
+				"POST /api/product/seo-score":
+				return true
+			}
+			return false
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
-		c.Set("button_set", map[string]bool{
-			"product.create": true, "product.update": true, "product.delete": true,
-			"product.bulk_delete": true, "product.seo_score": true,
-		})
 		c.Next()
 		for _, entry := range c.Errors() {
 			if _, ok := templates.AsTemplateRenderError(entry); ok {
@@ -319,6 +327,18 @@ func productPageRequestWith(t *testing.T, h *ProductHandle, target string, mw ..
 func productPageRequestFor(t *testing.T, h *ProductHandle, route, target string) *httptest.ResponseRecorder {
 	t.Helper()
 	engine := newProductPageEngine(t)
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			switch method + " " + path {
+			case "POST /api/product/create", "POST /api/product/update",
+				"POST /api/product/delete", "POST /api/product/bulk-delete",
+				"POST /api/product/seo-score":
+				return true
+			}
+			return false
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	switch route {

@@ -23,7 +23,17 @@ func blocksLayoutData(base map[string]any) map[string]any {
 	base["t"] = templates.TranslateFunc(lang)
 	base["langs"] = templates.LanguageOptions(lang)
 	base["lang_redirect"] = "/admin/blocks"
-	base["Buttons"] = map[string]any{"block.create": true, "block.delete": true}
+	base["canAccess"] = func(path string, method ...string) bool {
+		m := "GET"
+		if len(method) > 0 && method[0] != "" {
+			m = method[0]
+		}
+		switch m + " " + path {
+		case "POST /api/block/create", "POST /api/block/delete", "POST /api/block/bulk-delete":
+			return true
+		}
+		return false
+	}
 	return base
 }
 
@@ -245,7 +255,7 @@ func TestBlocksWriteFormsAreHTMXWired(t *testing.T) {
 
 	for _, stale := range []string{
 		`action="/admin/blocks/create`, `action="/admin/blocks/delete`,
-		`action="/admin/blocks/bulk-delete`, `data-write-url`, `data-confirm=`,
+		`action="/admin/blocks/bulk-delete`, `data-write-url`, `hx-confirm=`,
 	} {
 		if strings.Contains(body, stale) {
 			t.Errorf("仍残留旧协议属性 %q", stale)

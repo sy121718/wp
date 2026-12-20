@@ -19,6 +19,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -139,6 +140,12 @@ func newNavigationsPageTestRouter(t *testing.T,
 		c.Set(adminctx.ButtonsKey, map[string]bool{"navigation.update": true, "navigation.delete": true})
 		c.Next()
 	})
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return method == http.MethodPost && (path == "/api/navigation/update" || path == "/api/navigation/delete" || path == "/api/navigation/delete-bulk")
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	h := NewHandle(nav, projects, nil)
 	router.Group("").Page().GET("/admin/navigations", h.NavigationsPage)
 	return router

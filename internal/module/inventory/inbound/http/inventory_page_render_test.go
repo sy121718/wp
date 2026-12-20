@@ -21,6 +21,7 @@ import (
 	"go_wp/pkg/auth"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
 	gsessions "github.com/gorilla/sessions"
@@ -141,6 +142,18 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 	if err := auth.Init(auth.Config{}); err != nil {
 		t.Fatal(err)
 	}
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			switch method + " " + path {
+			case "POST /api/inventory/warehouse/create", "POST /api/inventory/warehouse/update",
+				"POST /api/inventory/warehouse/delete", "GET /api/inventory/stock/list",
+				"POST /api/inventory/reason/create", "POST /api/inventory/reason/update":
+				return true
+			}
+			return false
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	store := gsessions.NewCookieStore([]byte("inventory-page-render-test-secret-32b"))
 	router.Use(func(c *web.Ctx) {
 		sess, err := store.Get(c.Request(), "inv-test")

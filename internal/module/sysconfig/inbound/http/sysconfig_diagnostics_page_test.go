@@ -74,8 +74,8 @@ func TestDiagnosticsPageRendersSections(t *testing.T) {
 
 	body := rec.Body.String()
 	for _, want := range []string{
-		"<h2>Runtime</h2>",
-		"<h2>Cache</h2>",
+		"<span>Runtime</span>",
+		"<span>Cache</span>",
 		"go1.27.4",
 		"Goroutines",
 		"badge-success",
@@ -119,7 +119,7 @@ func TestDiagnosticsFlightRecorderSectionAndCapture(t *testing.T) {
 		t.Fatalf("状态码应为 200，实际 %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"<h2>FlightRecorder</h2>", "public/logs/traces", "trace-20261206T150000.000Z-slow-http.trace"} {
+	for _, want := range []string{"<span>FlightRecorder</span>", "public/logs/traces", "trace-20261206T150000.000Z-slow-http.trace"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("诊断页缺少 FlightRecorder 状态 %q：\n%s", want, body)
 		}

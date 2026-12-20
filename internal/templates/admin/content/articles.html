@@ -29,8 +29,8 @@
 {{canCreate := canAccess("/api/content/create", "POST")}}
 {{canUpdate := canAccess("/api/content/update", "POST")}}
 {{canDelete := canAccess("/api/content/delete", "POST")}}
-{{canBulkPublish := (canAccess("/api/presentation/create", "POST")) || (!canUpdate)}}
-{{canBulkUnpublish := (canAccess("/api/presentation/delete", "POST")) || (!canUpdate)}}
+{{canBulkPublish := canAccess("/api/presentation/create", "POST")}}
+{{canBulkUnpublish := canAccess("/api/presentation/delete", "POST")}}
 {{canComments := canAccess("/api/comment/list")}}
 {{canBulk := canUpdate || canDelete || canBulkPublish || canBulkUnpublish}}
 {{hasActions := canUpdate || canDelete || canComments}}

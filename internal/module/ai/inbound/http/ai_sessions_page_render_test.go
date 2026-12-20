@@ -163,14 +163,36 @@ func newAISessionsPageTestRouterWithButtons(t *testing.T, svc sessionServicePort
 		t.Fatal(err)
 	}
 
-	// 页面渲染的请求事实由应用装配注入：测试按 routers 的同一方式接 CSRF 端口。
-	pageview.SetAdminPort(pageview.AdminPort{CSRFToken: func(c *web.Ctx) string {
-		tok, err := builtin.EnsureCSRFToken(c)
-		if err != nil {
-			return ""
-		}
-		return tok
-	}})
+	// 页面渲染的请求事实由应用装配注入：测试按 routers 的同一方式接 CSRF 与 CanAccess 端口。
+	allowed := map[string]bool{}
+	if buttons["ai.provider_save"] {
+		allowed["POST /api/ai/provider/save"] = true
+	}
+	if buttons["ai.provider_status"] {
+		allowed["POST /api/ai/provider/status"] = true
+	}
+	if buttons["ai.provider_delete"] {
+		allowed["POST /api/ai/provider/delete"] = true
+	}
+	if buttons["ai.provider_models_save"] {
+		allowed["POST /api/ai/provider/models/save"] = true
+	}
+	if buttons["ai.provider_models_candidates"] {
+		allowed["POST /api/ai/provider/models/candidates"] = true
+	}
+	pageview.SetAdminPort(pageview.AdminPort{
+		CSRFToken: func(c *web.Ctx) string {
+			tok, err := builtin.EnsureCSRFToken(c)
+			if err != nil {
+				return ""
+			}
+			return tok
+		},
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return allowed[method+" "+path]
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 
 	router := web.New(nil)
 	router.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { t.Errorf("模板失败：%v", err) }))

@@ -20,6 +20,17 @@ func attributesPageRequest(t *testing.T, h *ProductHandle, target string) *httpt
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(engine)
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			switch method + " " + path {
+			case "POST /api/product/attribute/create", "POST /api/product/attribute/update",
+				"POST /api/product/attribute/delete", "POST /api/product/attribute/bulk-delete":
+				return true
+			}
+			return false
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Set("button_set", map[string]bool{

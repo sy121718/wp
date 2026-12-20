@@ -20,7 +20,7 @@
 {{canVariantSave := canAccess("/api/product/variant/save", "POST")}}
 {{canViewStock := canAccess("/api/inventory/stock/change", "POST")}}
 {{canSEO := canAccess("/api/product/seo-score", "POST")}}
-{{canRating := canAccess("/api/product/rating/add", "POST") || canAccess("/api/product/rating/delete", "POST") || ((canAccess("/api/product/rating/add", "POST") || canAccess("/api/product/rating/delete", "POST")))}}
+{{canRating := canAccess("/api/product/rating/add", "POST") || canAccess("/api/product/rating/delete", "POST")}}
 {{hasVariantActions := canViewStock || canVariantSave}}
 {{variantCols := 7 + (hasVariantActions ? 1 : 0)}}
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">
@@ -316,6 +316,7 @@
             {{end}}
         </div>
 
+        {{if canVariantSave}}
         <form id="product-variants-form" data-write data-dirty-guard hx-post="/api/product/variant/save" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
               data-write-builder="product-variant-rows" data-write-reload
@@ -324,6 +325,9 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="productId" value="{{p.ID}}">
+        {{else}}
+        <div data-variant-readonly>
+        {{end}}
             <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pVarsAria", "商品变体") }}">
                 <table class="data-table data-table-wide">
                     <thead><tr><th>{{ t("pVarNameCol", "变体") }}</th><th>SKU</th><th>{{ t("pPrice", "折扣价") }}</th><th>{{ t("pComparePrice", "售价") }}</th><th>{{ t("pCostPrice", "成本价") }}</th><th>{{ t("ovColAvail", "可用库存") }}</th><th>{{ t("pOn", "启用") }}</th>{{if hasVariantActions}}<th class="col-actions">{{ t("pActions", "操作") }}</th>{{end}}</tr></thead>
@@ -339,13 +343,13 @@
                                 <span class="variant-cell-name" data-product-spec="{{v.ID}}"></span>
                             </div>
                         </td>
-                        <td data-label="SKU"><input type="text" class="form-input" data-variant-sku value="{{v.SKUCode}}" aria-label="{{ t("pVarSkuLabel", "SKU 编码（可编辑）") }}"></td>
+                        <td data-label="SKU"><input type="text" class="form-input" data-variant-sku value="{{v.SKUCode}}" aria-label="{{ t("pVarSkuLabel", "SKU 编码（可编辑）") }}"{{if !canVariantSave}} disabled{{end}}></td>
                         <td data-label="{{ t("pPrice", "折扣价") }}">
-                            <input type="number" class="form-input variant-num-input" data-variant-price step="0.01" min="0" value="{{v.Price}}" aria-label="{{ t("pPrice", "折扣价") }}">
+                            <input type="number" class="form-input variant-num-input" data-variant-price step="0.01" min="0" value="{{v.Price}}" aria-label="{{ t("pPrice", "折扣价") }}"{{if !canVariantSave}} disabled{{end}}>
                             {{if v.BelowCost}} {{badge("danger", t("pBelowCost", "低于成本"))}}{{end}}
                         </td>
                         <td data-label="{{ t("pComparePrice", "售价") }}">
-                            <input type="number" class="form-input variant-num-input" data-variant-compare step="0.01" min="0" value="{{if isset(v.ComparePrice)}}{{v.ComparePrice}}{{end}}" placeholder="—" aria-label="{{ t("pComparePrice", "售价") }}">
+                            <input type="number" class="form-input variant-num-input" data-variant-compare step="0.01" min="0" value="{{if isset(v.ComparePrice)}}{{v.ComparePrice}}{{end}}" placeholder="—" aria-label="{{ t("pComparePrice", "售价") }}"{{if !canVariantSave}} disabled{{end}}>
                         </td>
                         <td data-label="{{ t("pCostPrice", "成本价") }}">{{amountDash(v.CostPrice)}}</td>
                         <td data-label="{{ t("ovColAvail", "可用库存") }}">
@@ -375,7 +379,7 @@
                     </tbody>
                 </table>
             </div>
-        </form>
+        {{if canVariantSave}}</form>{{else}}</div>{{end}}
 
         
         <template data-variant-row-tpl>

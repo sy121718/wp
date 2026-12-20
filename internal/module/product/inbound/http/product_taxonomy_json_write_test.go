@@ -26,6 +26,45 @@ func taxonomyJSONWriteRequest(t *testing.T, h *ProductHandle, route, target stri
 	if mw != nil {
 		engine.Use(mw)
 	}
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(c *web.Ctx, path, method string) bool {
+			raw, ok := c.Get(adminctx.ButtonsKey)
+			if !ok {
+				return false
+			}
+			btns, _ := raw.(map[string]bool)
+			switch method + " " + path {
+			case "POST /api/product/category/create":
+				return btns["product.category_create"]
+			case "POST /api/product/category/update":
+				return btns["product.category_update"]
+			case "POST /api/product/category/delete":
+				return btns["product.category_delete"]
+			case "POST /api/product/category/bulk-delete":
+				return btns["product.category_delete"]
+			case "POST /api/product/brand/create":
+				return btns["product.brand_create"]
+			case "POST /api/product/brand/update":
+				return btns["product.brand_update"]
+			case "POST /api/product/brand/delete":
+				return btns["product.brand_delete"]
+			case "POST /api/product/brand/bulk-delete":
+				return btns["product.brand_delete"]
+			case "POST /api/product/tag/create":
+				return btns["product.tag_create"]
+			case "POST /api/product/tag/update":
+				return btns["product.tag_update"]
+			case "POST /api/product/tag/delete":
+				return btns["product.tag_delete"]
+			case "POST /api/product/tag/bulk-delete":
+				return btns["product.tag_delete"]
+			case "POST /api/product/tag/recalc":
+				return btns["product.tag_recalc"]
+			}
+			return false
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	switch route {
 	case "/admin/product-categories":
 		engine.Group("").Scene("product").Page().GET(route, h.ProductCategoriesPage)

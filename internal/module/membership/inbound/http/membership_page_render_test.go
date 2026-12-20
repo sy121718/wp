@@ -28,10 +28,18 @@ func membershipRenderData(lang string) map[string]any {
 		"lang": lang, "t": templates.TranslateFunc(lang),
 		"langs": templates.LanguageOptions(lang), "lang_redirect": "/admin/membership",
 		"csrf_token": "test-token",
-		"Buttons": map[string]bool{
-			"membership.tier_create": true, "membership.tier_update": true,
-			"membership.tier_delete": true, "membership.assign_set": true,
-			"membership.assign_unlock": true,
+		"canAccess": func(path string, method ...string) bool {
+			m := "GET"
+			if len(method) > 0 && method[0] != "" {
+				m = method[0]
+			}
+			switch m + " " + path {
+			case "POST /api/membership/tier/create", "POST /api/membership/tier/update",
+				"POST /api/membership/tier/delete", "POST /api/membership/assign/set",
+				"POST /api/membership/assign/unlock":
+				return true
+			}
+			return false
 		},
 		"NavGroups": []any{}, "SidebarPinned": false, "HasSubnav": false,
 	}

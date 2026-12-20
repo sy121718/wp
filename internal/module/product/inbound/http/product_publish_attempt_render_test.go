@@ -10,6 +10,7 @@ import (
 	"go_wp/internal/middleware/adminctx"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -27,6 +28,12 @@ func publishRecordBodyWithButtons(t *testing.T, buttons map[string]bool) string 
 	handle := &ProductHandle{svc: reader, reader: reader}
 
 	engine := newProductPageEngine(t)
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return buttons["product.publish_attempts"] && method == http.MethodGet && path == "/api/product/publish-attempts"
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Set(adminctx.ButtonsKey, buttons); c.Next() })
 	engine.Group("").Scene("product").Page().GET("/admin/products/publish-records", handle.ProductPublishRecordPage)
 	rec := httptest.NewRecorder()

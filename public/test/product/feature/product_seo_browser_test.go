@@ -30,13 +30,28 @@ func TestProductSEORealBrowser(t *testing.T) {
 	t.Cleanup(func() { _ = auth.Close() })
 	// 与商品浏览器夹具同源：不走 routers 装配时，页面事实端口要接同一个会话令牌签发，
 	// 否则抽屉表单里的 csrf_token 为空，评分 POST 一律 403。
-	pageview.SetAdminPort(pageview.AdminPort{CSRFToken: func(c *web.Ctx) string {
-		token, err := builtin.EnsureCSRFToken(c)
-		if err != nil {
-			t.Errorf("签发浏览器 CSRF 令牌失败：%v", err)
-		}
-		return token
-	}})
+	pageview.SetAdminPort(pageview.AdminPort{
+		CSRFToken: func(c *web.Ctx) string {
+			token, err := builtin.EnsureCSRFToken(c)
+			if err != nil {
+				t.Errorf("签发浏览器 CSRF 令牌失败：%v", err)
+			}
+			return token
+		},
+		CanAccess: func(c *web.Ctx, path, method string) bool {
+			if method != "POST" {
+				return false
+			}
+			switch path {
+			case "/api/product/update", "/api/product/seo-score",
+				"/api/product/category/seo-score", "/api/product/brand/seo-score":
+				return true
+			case "/api/product/category/update", "/api/product/brand/update":
+				return c.QueryValue("readonly") != "1"
+			}
+			return false
+		},
+	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine, f := newCreateFlowEngine(t, builtin.CSRFMiddleware(), func(c *web.Ctx) {
 		if c.Request().Method == "POST" {

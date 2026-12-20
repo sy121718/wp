@@ -66,11 +66,11 @@ func warehouseRowLister(_ *web.Ctx, projectID string) ([]inventorydto.WarehouseR
 
 func newTransferPageRenderRouter(t *testing.T, stub *transferPageRenderStub) *web.Router {
 	t.Helper()
+	router := newInventoryPageTestRouter(t, stub, &inventoryPageRenderProjects{})
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(*web.Ctx, string, string) bool { return true },
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-	router := newInventoryPageTestRouter(t, stub, &inventoryPageRenderProjects{})
 	handle := NewHandle(nil, InventoryPagePorts{Projects: &inventoryPageRenderProjects{}, Transfers: stub, Warehouses: warehouseRowLister})
 	router.GET("/admin/inventory/transfers",
 		handle.InventoryTransfersPage)
