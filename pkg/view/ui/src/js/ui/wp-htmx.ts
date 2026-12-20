@@ -63,6 +63,11 @@
         generation?: number;
         successDetail?: Record<string, unknown>;
         successMessage?: string;
+        widgetID?: string;
+        widgetSwap?: string;
+        widgetParent?: Element | null;
+        widgetNext?: Node | null;
+        widgetAttrs?: Record<string, string>;
         next?: string;
         started?: boolean;
         accepted?: boolean;
@@ -355,6 +360,20 @@
             state.owner.setAttribute('aria-busy', 'true');
             var widget = widgetOf(state);
             if (widget) {
+                state.widgetSwap = (widget.getAttribute('hx-swap') || '').trim();
+                if (state.widgetSwap.startsWith('outerHTML')) {
+                    state.widgetID = widget.id || '';
+                    state.widgetParent = widget.parentElement;
+                    state.widgetNext = widget.nextSibling;
+                    var keep: Record<string, string> = {};
+                    var attrNames = ['hx-get', 'hx-include', 'hx-trigger', 'hx-sync', 'hx-target', 'hx-swap', 'data-widget-trigger'];
+                    for (var ai = 0; ai < attrNames.length; ai++) {
+                        var k = attrNames[ai];
+                        var v = widget.getAttribute(k);
+                        if (v !== null && v !== '') keep[k] = v;
+                    }
+                    state.widgetAttrs = keep;
+                }
                 setWidgetState(widget, 'loading');
                 if (state.errorBox) {
                     state.errorBox.replaceChildren();
@@ -417,9 +436,32 @@
             if (!state?.accepted) return;
             var widget = widgetOf(state);
             if (widget) {
-                var host = widget.isConnected ? widget : (state.target && state.target.isConnected ? state.target : null);
+                var host: Element | null = null;
+                if (widget.isConnected) {
+                    host = widget;
+                } else if (state.target && state.target.isConnected) {
+                    host = state.target;
+                } else if (state.widgetID) {
+                    host = document.getElementById(state.widgetID);
+                } else if (state.widgetParent && state.widgetParent.isConnected) {
+                    var cand = state.widgetNext ? state.widgetNext.previousSibling : state.widgetParent.lastChild;
+                    while (cand && cand.nodeType !== 1) cand = cand.previousSibling;
+                    if (cand && (cand as Element).matches?.('[data-widget]')) host = cand as Element;
+                }
                 if (host && host.matches('[data-widget]')) {
+                    var inherited = false;
+                    if (state.widgetAttrs) {
+                        for (var ak in state.widgetAttrs) {
+                            if (!host.hasAttribute(ak)) {
+                                host.setAttribute(ak, state.widgetAttrs[ak]);
+                                inherited = true;
+                            }
+                        }
+                    }
                     setWidgetState(host, 'ready');
+                    if (inherited) {
+                        document.dispatchEvent(new CustomEvent('wb:rescan', { detail: { el: host } }));
+                    }
                 }
             }
             succeed(state, detail.ctx);

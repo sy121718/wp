@@ -68,8 +68,18 @@
             }
             var panel = panelOf(group, item);
             if (panel) {
+                var wasHidden = panel.hidden;
                 panel.hidden = !active;
                 panel.setAttribute('data-state', active ? 'active' : 'inactive');
+                if (active && wasHidden) {
+                    var widgets = panel.querySelectorAll('[data-widget]');
+                    for (var wi = 0; wi < widgets.length; wi++) {
+                        var w = widgets[wi];
+                        if (!w.hasAttribute('data-widget-loaded') && w.getAttribute('aria-busy') !== 'true') {
+                            w.dispatchEvent(new CustomEvent('wb:widget-load', { bubbles: false }));
+                        }
+                    }
+                }
             }
         }
         syncIndicator(group, tab as HTMLElement, !!animate);
@@ -103,7 +113,19 @@
                 // 首次增强时校准一次：模板可能只标了 aria-selected，没有 tabindex/hidden。
                 var tabs = ownTabs(group);
                 var current = activeTab(group) || tabs[0] || null;
-                if (current) { select(group, current, false); }
+                if (current) {
+                    select(group, current, false);
+                    var activePanel = panelOf(group, current);
+                    if (activePanel && !activePanel.hidden) {
+                        var initWidgets = activePanel.querySelectorAll('[data-widget][data-widget-trigger="tab"]');
+                        for (var iw = 0; iw < initWidgets.length; iw++) {
+                            var iwEl = initWidgets[iw];
+                            if (!iwEl.hasAttribute('data-widget-loaded') && iwEl.getAttribute('aria-busy') !== 'true') {
+                                iwEl.dispatchEvent(new CustomEvent('wb:widget-load', { bubbles: false }));
+                            }
+                        }
+                    }
+                }
 
                 var onClick = function (ev: Event) {
                     var tab = (ev.target as Element | null)?.closest('[role="tab"]');
