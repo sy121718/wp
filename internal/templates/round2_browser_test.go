@@ -363,3 +363,234 @@ func TestRound2MultiInstanceFilterLinkageAndLateResponseBrowser(t *testing.T) {
 	}
 	assertNoRuntimeIssues(t, s)
 }
+
+func TestRound3Section72FullLinkageBrowser(t *testing.T) {
+	var aReqs, bReqs, cReqs atomic.Int32
+	var bMu sync.Mutex
+	var bFirstQ string
+	var aErrOnce atomic.Bool
+
+	mux := http.NewServeMux()
+	mountStaticAssets(mux)
+	mux.HandleFunc("/host72", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		// 纯原生 HTMX 联动（测试脚本不实现任何联动逻辑）：
+		// - 表单仅作共享参数源（hx-include="#shared-filter"）；
+		// - A 已加载，B 隐藏未激活（仅首次 intersect once 或已加载后响应 submit）；
+		// - C 独立无 hx-include。
+		_, _ = w.Write([]byte(`<!doctype html><html><head><meta charset="utf-8">
+<script src="/static/js/ui/htmx.min.js"></script>
+<script src="/static/js/ui/wp-htmx.js"></script>
+</head><body>
+<div data-hx-progress data-msg-error="加载失败" data-msg-network="网络异常" data-retry="重试"></div>
+<form id="shared-filter">
+  <input id="q-input" name="q" value="init">
+  <button id="go-btn" type="submit">Apply</button>
+</form>
+<section id="panel-a">
+  <div id="inst-a" data-widget hx-get="/frag72/a" hx-include="#shared-filter" hx-sync="this:replace"
+       hx-trigger="load, submit from:#shared-filter, wb:widget-retry" hx-target="this" hx-swap="innerHTML"></div>
+  <button id="page-a-2" type="button" hx-get="/frag72/a?page=2" hx-include="#shared-filter" hx-target="#inst-a" hx-swap="innerHTML">A 第2页</button>
+</section>
+<section id="panel-b" hidden>
+  <div id="inst-b" data-widget hx-get="/frag72/b" hx-include="#shared-filter" hx-sync="this:replace"
+       hx-trigger="intersect once, submit[document.getElementById('inst-b').dataset.loaded] from:#shared-filter, wb:widget-retry" hx-target="this" hx-swap="innerHTML"></div>
+</section>
+<section id="panel-c">
+  <div id="inst-c" data-widget hx-get="/frag72/c?p=1" hx-trigger="load, wb:widget-retry" hx-target="this" hx-swap="innerHTML"></div>
+</section>
+</body></html>`))
+	})
+	mux.HandleFunc("/frag72/a", func(w http.ResponseWriter, r *http.Request) {
+		aReqs.Add(1)
+		q := r.URL.Query().Get("q")
+		pg := r.URL.Query().Get("page")
+		if pg == "" {
+			pg = "1"
+		}
+		if q == "slow-ok" || q == "slow-fail" {
+			select {
+			case <-time.After(300 * time.Millisecond):
+			case <-r.Context().Done():
+				return
+			}
+		}
+		if q == "slow-fail" {
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte(`<div data-ui-error role="alert">late fail</div>`))
+			return
+		}
+		if q == "err-once" && aErrOnce.CompareAndSwap(true, false) {
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte(`<div data-ui-error role="alert">temp error</div>`))
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = fmt.Fprintf(w, `<span class="a-val">%s#%s</span>`, q, pg)
+	})
+	mux.HandleFunc("/frag72/b", func(w http.ResponseWriter, r *http.Request) {
+		n := bReqs.Add(1)
+		q := r.URL.Query().Get("q")
+		bMu.Lock()
+		if n == 1 {
+			bFirstQ = q
+		}
+		bMu.Unlock()
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = fmt.Fprintf(w, `<span class="b-val">%s</span>`, q)
+	})
+	mux.HandleFunc("/frag72/c", func(w http.ResponseWriter, r *http.Request) {
+		cReqs.Add(1)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(`<span class="c-val">c-p1</span>`))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	s := openRound2Browser(t, srv.URL)
+	if err := s.Navigate(srv.URL + "/host72"); err != nil {
+		t.Fatal(err)
+	}
+	// 防止原生表单提交导致整页跳转；在真实后台中由表单 hx-get 阻止默认提交。
+	// 这里给 B 标记 data-loaded 模拟真实片段返回后的已加载标记，并只调用原生 submit 事件。
+	if _, err := browser.Eval[bool](s, `(function(){
+		document.getElementById('shared-filter').addEventListener('submit', function(e){ e.preventDefault(); });
+		document.body.addEventListener('htmx:after:swap', function(e){
+			var t = (e.detail && e.detail.ctx && e.detail.ctx.target) || (e.detail && e.detail.target);
+			if (t && t.id === 'inst-b') t.setAttribute('data-loaded', '1');
+		});
+		return true;
+	})()`); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WaitFor(`!!document.querySelector('.a-val') && !!document.querySelector('.c-val')`, 5*time.Second); err != nil {
+		t.Fatalf("等待初始加载超时: %v", err)
+	}
+	_ = s.Sleep(150 * time.Millisecond)
+	if aReqs.Load() != 1 || bReqs.Load() != 0 || cReqs.Load() != 1 {
+		t.Fatalf("步骤0 首载计数不符: A=%d B=%d C=%d (期望 1/0/1)", aReqs.Load(), bReqs.Load(), cReqs.Load())
+	}
+
+	submitFilter := func(val string) {
+		t.Helper()
+		if _, err := browser.Eval[bool](s, fmt.Sprintf(`(function(){
+			document.getElementById('q-input').value = %q;
+			document.getElementById('shared-filter').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+			return true;
+		})()`, val)); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// 1. 提交 q=v1：仅 A 刷新一次，B 仍隐藏 0 请求，C 不变。
+	submitFilter("v1")
+	if err := s.WaitFor(`document.getElementById('inst-a').textContent.trim() === 'v1#1'`, 4*time.Second); err != nil {
+		t.Fatalf("步骤1 A 未更新到 v1#1: %v", err)
+	}
+	_ = s.Sleep(150 * time.Millisecond)
+	if aReqs.Load() != 2 || bReqs.Load() != 0 || cReqs.Load() != 1 {
+		t.Fatalf("步骤1 计数不符: A=%d B=%d C=%d (期望 2/0/1)", aReqs.Load(), bReqs.Load(), cReqs.Load())
+	}
+
+	// 2. 激活 B：B 的首次请求必须携带最新值 v1（不是 init），且重复显隐不重复首载。
+	if _, err := browser.Eval[bool](s, `document.getElementById('panel-b').hidden = false; true`); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WaitFor(`document.getElementById('inst-b').textContent.trim() === 'v1'`, 4*time.Second); err != nil {
+		t.Fatalf("步骤2 B 未拿到最新条件 v1: %v", err)
+	}
+	_ = s.Sleep(150 * time.Millisecond)
+	bMu.Lock()
+	gotBFirst := bFirstQ
+	bMu.Unlock()
+	if gotBFirst != "v1" || bReqs.Load() != 1 {
+		t.Fatalf("步骤2 B 首次请求参数=%q reqs=%d (期望 v1 / 1)", gotBFirst, bReqs.Load())
+	}
+	if _, err := browser.Eval[bool](s, `document.getElementById('panel-b').hidden = true; document.getElementById('panel-b').hidden = false; true`); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.Sleep(150 * time.Millisecond)
+	if bReqs.Load() != 1 {
+		t.Fatalf("步骤2 重复显隐不应重拉 B: reqs=%d", bReqs.Load())
+	}
+
+	// 3. 提交 q=v2：已加载的 A 和 B 各刷新一次，C 不动。
+	submitFilter("v2")
+	if err := s.WaitFor(`document.getElementById('inst-a').textContent.trim() === 'v2#1' && document.getElementById('inst-b').textContent.trim() === 'v2'`, 4*time.Second); err != nil {
+		aT, _ := browser.Eval[string](s, `document.getElementById('inst-a').textContent.trim()`)
+		bT, _ := browser.Eval[string](s, `document.getElementById('inst-b').textContent.trim()`)
+		bLoaded, _ := browser.Eval[string](s, `document.getElementById('inst-b').getAttribute('data-loaded') || ''`)
+		t.Fatalf("步骤3 A/B 未共同刷新到 v2: A=%q(%d) B=%q(%d,loaded=%q) C=%d err=%v", aT, aReqs.Load(), bT, bReqs.Load(), bLoaded, cReqs.Load(), err)
+	}
+	_ = s.Sleep(150 * time.Millisecond)
+	if aReqs.Load() != 3 || bReqs.Load() != 2 || cReqs.Load() != 1 {
+		t.Fatalf("步骤3 计数不符: A=%d B=%d C=%d (期望 3/2/1)", aReqs.Load(), bReqs.Load(), cReqs.Load())
+	}
+
+	// 4. A 翻页不改变 B、C。
+	if err := s.Click(`#page-a-2`, 3*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WaitFor(`document.getElementById('inst-a').textContent.trim() === 'v2#2'`, 4*time.Second); err != nil {
+		t.Fatalf("步骤4 A 翻页失败: %v", err)
+	}
+	if bReqs.Load() != 2 || cReqs.Load() != 1 {
+		t.Fatalf("步骤4 A 翻页污染了 B/C: B=%d C=%d", bReqs.Load(), cReqs.Load())
+	}
+
+	// 5. 快速连续提交：迟到成功（slow-ok -> fast-1）与迟到失败（slow-fail -> fast-2）均不得污染新结果。
+	submitFilter("slow-ok")
+	_ = s.Sleep(50 * time.Millisecond)
+	submitFilter("fast-1")
+	_ = s.Sleep(450 * time.Millisecond)
+	aText, _ := browser.Eval[string](s, `document.getElementById('inst-a').textContent.trim()`)
+	if aText != "fast-1#1" {
+		t.Fatalf("步骤5 迟到成功污染了 A: got %q, want fast-1#1", aText)
+	}
+	submitFilter("slow-fail")
+	_ = s.Sleep(50 * time.Millisecond)
+	submitFilter("fast-2")
+	_ = s.Sleep(450 * time.Millisecond)
+	aText, _ = browser.Eval[string](s, `document.getElementById('inst-a').textContent.trim()`)
+	hasErrAfterLateFail, _ := browser.Eval[bool](s, `!!document.querySelector('#inst-a [data-hx-partial-error]')`)
+	if aText != "fast-2#1" || hasErrAfterLateFail {
+		t.Fatalf("步骤5 迟到失败污染了 A: text=%q hasErr=%v", aText, hasErrAfterLateFail)
+	}
+
+	// 6. A 可恢复读取失败：仅 A 显示可重试错误区，单次重试只发 1 请求并恢复。
+	aErrOnce.Store(true)
+	submitFilter("err-once")
+	if err := s.WaitFor(`!!document.querySelector('#inst-a [data-hx-retry]')`, 4*time.Second); err != nil {
+		inner, _ := browser.Eval[string](s, `document.getElementById('inst-a').innerHTML`)
+		t.Fatalf("步骤6 A 失败后未显示重试按钮: inner=%q issues=%+v err=%v", inner, s.Issues(), err)
+	}
+	bText, _ := browser.Eval[string](s, `document.getElementById('inst-b').textContent.trim()`)
+	if bText != "err-once" {
+		t.Fatalf("步骤6 B 应正常加载 err-once，实际 %q", bText)
+	}
+	beforeRetry := aReqs.Load()
+	if err := s.Click(`#inst-a [data-hx-retry]`, 3*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WaitFor(`document.getElementById('inst-a').textContent.trim() === 'err-once#1'`, 4*time.Second); err != nil {
+		t.Fatalf("步骤6 A 重试未恢复: %v", err)
+	}
+	if delta := aReqs.Load() - beforeRetry; delta != 1 {
+		t.Fatalf("步骤6 单次重试请求数=%d，期望 1", delta)
+	}
+
+	// 7. 移除 A 后再次筛选：A 不再发请求，B 正常更新。
+	beforeRmA := aReqs.Load()
+	if _, err := browser.Eval[bool](s, `document.getElementById('inst-a').remove(); true`); err != nil {
+		t.Fatal(err)
+	}
+	submitFilter("after-rm")
+	if err := s.WaitFor(`document.getElementById('inst-b').textContent.trim() === 'after-rm'`, 4*time.Second); err != nil {
+		t.Fatalf("步骤7 B 未更新到 after-rm: %v", err)
+	}
+	_ = s.Sleep(150 * time.Millisecond)
+	if aReqs.Load() != beforeRmA {
+		t.Fatalf("步骤7 已移除的 A 仍发出 %d 次请求", aReqs.Load()-beforeRmA)
+	}
+	assertNoRuntimeIssues(t, s)
+}

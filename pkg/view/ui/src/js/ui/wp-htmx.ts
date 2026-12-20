@@ -143,6 +143,30 @@
         var widget = widgetOf(state);
         if (widget) setWidgetState(widget, 'error');
         var box = state.errorBox;
+        if (!box && widget && state.target) {
+            // 后续刷新失败时，若 innerHTML 已替换掉初始骨架与 [data-widget-error]，
+            // 在目标区内渲染可重试错误块，避免旧数据滞留且无重试入口。
+            var bar = document.querySelector('[data-hx-progress]');
+            var retryLabel = (bar && bar.getAttribute('data-retry')) || '重试';
+            var errPanel = document.createElement('div');
+            errPanel.className = 'ui-error-panel';
+            errPanel.setAttribute('data-ui-error', '');
+            errPanel.setAttribute('data-hx-partial-error', '');
+            errPanel.setAttribute('role', 'alert');
+            var msgNode = document.createElement('span');
+            if (fragment) msgNode.appendChild(fragment);
+            else msgNode.textContent = message;
+            var retryBtn = document.createElement('button');
+            retryBtn.type = 'button';
+            retryBtn.className = 'btn btn-sm';
+            retryBtn.setAttribute('data-hx-retry', '');
+            retryBtn.setAttribute('data-widget-retry', '');
+            retryBtn.textContent = retryLabel;
+            errPanel.appendChild(msgNode);
+            errPanel.appendChild(retryBtn);
+            state.target.replaceChildren(errPanel);
+            return;
+        }
         if (box) {
             if (fragment) box.replaceChildren(fragment);
             else box.textContent = message;
