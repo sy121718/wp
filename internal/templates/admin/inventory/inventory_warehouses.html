@@ -6,11 +6,10 @@
 
 {{selectedProject := .SelectedProject}}
 {{loadError := .["LoadError"]}}
-{{canCheck := isset(canAccess)}}
-{{canCreate := isset(.Buttons["inventory.warehouse_create"]) || (canCheck && canAccess("/api/inventory/warehouse/create", "POST"))}}
-{{canUpdate := isset(.Buttons["inventory.warehouse_update"]) || (canCheck && canAccess("/api/inventory/warehouse/update", "POST"))}}
-{{canDelete := isset(.Buttons["inventory.warehouse_delete"]) || (canCheck && canAccess("/api/inventory/warehouse/delete", "POST"))}}
-{{canEnterSkus := canCheck && canAccess("/api/inventory/stock/list")}}
+{{canCreate := canAccess("/api/inventory/warehouse/create", "POST")}}
+{{canUpdate := canAccess("/api/inventory/warehouse/update", "POST")}}
+{{canDelete := canAccess("/api/inventory/warehouse/delete", "POST")}}
+{{canEnterSkus := canAccess("/api/inventory/stock/list")}}
 {{canBulk := canDelete}}
 {{hasActions := canEnterSkus || canUpdate || canDelete}}
 {{emptyCols := 2 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

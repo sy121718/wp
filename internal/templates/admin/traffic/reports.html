@@ -7,9 +7,8 @@
 {{selectedSiteID := ""}}
 {{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
 {{hasSites := isset(.Sites) && len(.Sites) > 0}}
-{{canCheck := isset(canAccess)}}
-{{canRun := canCheck && canAccess("/admin/traffic/reports/run", "POST")}}
-{{canCancel := canCheck && canAccess("/admin/traffic/report-runs/cancel", "POST")}}
+{{canRun := canAccess("/admin/traffic/reports/run", "POST")}}
+{{canCancel := canAccess("/admin/traffic/report-runs/cancel", "POST")}}
 {{hasActions := canCancel}}
 {{emptyCols := 5 + (hasActions ? 1 : 0)}}
 <div class="stack">

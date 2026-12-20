@@ -10,9 +10,8 @@
 {{import "components/customer_badges.html"}}
 {{block pageTitle()}}{{ t("custDtlHeading", "客户详情") }}{{end}}
 {{block body()}}
-{{canCheck := isset(canAccess)}}
-{{canStatus := canCheck && canAccess("/api/customer/status", "POST")}}
-{{canUnlock := canCheck && canAccess("/api/customer/unlock", "POST")}}
+{{canStatus := canAccess("/api/customer/status", "POST")}}
+{{canUnlock := canAccess("/api/customer/unlock", "POST")}}
 <div class="stack customer-detail-page">
     <header class="page-head">
         <div class="page-actions">

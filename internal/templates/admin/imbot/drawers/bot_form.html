@@ -41,4 +41,4 @@
         <input class="form-input" id="imbot-remark" type="text" name="remark" value="{{b.Remark}}" maxlength="500">
         {{yield fieldClose()}}
     </div>
-{{yield drawerClose(saveLabel=t("uiActionSave", "保存"), cancelLabel=t("uiActionCancel", "取消"), allowed=isset(.Buttons["imbot.bot_save"]))}}
+{{yield drawerClose(saveLabel=t("uiActionSave", "保存"), cancelLabel=t("uiActionCancel", "取消"), allowed=canAccess("/api/imbot/bot/save", "POST"))}}

@@ -1,9 +1,8 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("kbTitle", "知识库")}}{{end}}
 {{block body()}}
-{{canCheck := isset(canAccess)}}
-{{canSaveDoc := canCheck && canAccess("/admin/knowledge/documents/save", "POST")}}
-{{canDeleteDoc := canCheck && canAccess("/admin/knowledge/documents/delete", "POST")}}
+{{canSaveDoc := canAccess("/admin/knowledge/documents/save", "POST")}}
+{{canDeleteDoc := canAccess("/admin/knowledge/documents/delete", "POST")}}
 {{hasActions := canDeleteDoc}}
 {{emptyCols := 6 + (hasActions ? 1 : 0)}}
 {{sel := .Selected}}

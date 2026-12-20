@@ -29,4 +29,4 @@
         {{end}}
         {{yield fieldClose()}}
     </div>
-{{yield drawerClose(saveLabel=t("uiActionSave", "保存"), cancelLabel=t("uiActionCancel", "取消"), allowed=isset(.Buttons["imbot.bind_direct"]) && len(.Members) > 0)}}
+{{yield drawerClose(saveLabel=t("uiActionSave", "保存"), cancelLabel=t("uiActionCancel", "取消"), allowed=canAccess("/api/imbot/binding/direct", "POST") && len(.Members) > 0)}}

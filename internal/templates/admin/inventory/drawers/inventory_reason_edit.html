@@ -18,4 +18,4 @@
         <input class="form-input" id="rs-edit-sort" type="number" name="sort" value="{{r.Sort}}" step="1">
         {{yield fieldClose()}}
     </div>
-{{yield drawerClose(saveLabel=t("uiActionSave", "保存"), cancelLabel=t("uiActionCancel", "取消"), allowed=isset(.Buttons["inventory.reason_update"]))}}
+{{yield drawerClose(saveLabel=t("uiActionSave", "保存"), cancelLabel=t("uiActionCancel", "取消"), allowed=canAccess("/api/inventory/reason/update", "POST"))}}

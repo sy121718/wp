@@ -24,7 +24,9 @@ func TestTableShellSelectableToggle(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			data := adminTitleData(func(_, fb string) string { return fb }, "zh-CN")
-			data["Buttons"] = tc.buttons
+			data["canAccess"] = func(path string, method ...string) bool {
+				return tc.buttons["mail.segment_delete"] && path == "/api/mail/segment/delete"
+			}
 			data["Segments"] = []map[string]any{}
 			out, err := render(t, set, "admin/mail/mail_segments", data)
 			if err != nil {

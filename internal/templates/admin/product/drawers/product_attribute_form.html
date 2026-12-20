@@ -7,5 +7,5 @@
         "Entity", (.Attribute ?? nil),
         "Project", .ProjectID,
         "Drawer", true,
-        "Allowed", isset(.Buttons[isEdit ? "product.attribute_update" : "product.attribute_create"]))}}
+        "Allowed", canAccess(isEdit ? "/api/product/attribute/update" : "/api/product/attribute/create", "POST"))}}
 </div>

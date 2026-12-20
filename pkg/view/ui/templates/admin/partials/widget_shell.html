@@ -12,7 +12,7 @@
 {{block widgetSlot(src="", id="", trigger="load", swap="outerHTML", lines=3, includeSel="", className="", retryLabel="", authz="")}}
 {{- authzPath := authz -}}
 {{- if authzPath == "" }}{{ authzPath = src }}{{- end -}}
-{{- if isset(canAccess) && canAccess(authzPath) -}}
+{{- if canAccess(authzPath) -}}
 {{- if trigger == "" }}{{ trigger = "load" }}{{- end -}}
 {{- if swap == "" }}{{ swap = "outerHTML" }}{{- end -}}
 {{- if retryLabel == "" }}{{ retryLabel = t("wbEditorRetry", "重试") }}{{- end -}}

@@ -49,10 +49,9 @@
             </form>
     </x-list-filter>
 
-    {{canCheck := isset(canAccess)}}
-    {{canCreate := isset(.Buttons["inventory.source_create"]) || (canCheck && canAccess("/api/inventory/source/create", "POST"))}}
-    {{canUpdate := isset(.Buttons["inventory.source_update"]) || (canCheck && canAccess("/api/inventory/source/update", "POST"))}}
-    {{canDelete := isset(.Buttons["inventory.source_delete"]) || (canCheck && canAccess("/api/inventory/source/delete", "POST"))}}
+        {{canCreate := canAccess("/api/inventory/source/create", "POST")}}
+    {{canUpdate := canAccess("/api/inventory/source/update", "POST")}}
+    {{canDelete := canAccess("/api/inventory/source/delete", "POST")}}
     {{canBulk := canDelete}}
     {{hasActions := canUpdate || canDelete}}
     {{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

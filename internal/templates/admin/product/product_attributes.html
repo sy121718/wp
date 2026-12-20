@@ -9,11 +9,10 @@
 {{fKeyword := .Query.Keyword}}
 {{fVariation := .Query.Variation}}
 {{hasActiveFilter := (fKeyword != "" || fVariation != "")}}
-{{canCheck := isset(canAccess)}}
-{{canCreate := isset(.Buttons["product.attribute_create"]) || (canCheck && canAccess("/api/product/attribute/create", "POST"))}}
-{{canUpdate := isset(.Buttons["product.attribute_update"]) || (canCheck && canAccess("/api/product/attribute/update", "POST"))}}
-{{canDelete := isset(.Buttons["product.attribute_delete"]) || (canCheck && canAccess("/api/product/attribute/delete", "POST"))}}
-{{canBulkDelete := isset(.Buttons["product.attribute_bulk_delete"]) || canDelete || (canCheck && canAccess("/api/product/attribute/bulk-delete", "POST"))}}
+{{canCreate := canAccess("/api/product/attribute/create", "POST")}}
+{{canUpdate := canAccess("/api/product/attribute/update", "POST")}}
+{{canDelete := canAccess("/api/product/attribute/delete", "POST")}}
+{{canBulkDelete := canAccess("/api/product/attribute/bulk-delete", "POST")}}
 {{canBulk := canBulkDelete}}
 {{hasActions := canUpdate || canDelete}}
 {{emptyCols := 4 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

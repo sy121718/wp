@@ -9,12 +9,11 @@
 {{selectedProject := .Scope.ProjectID}}
 {{ruleTypes := .RuleTypes}}
 {{fKeyword := .Query.Keyword}}
-{{canCheck := isset(canAccess)}}
-{{canCreate := isset(.Buttons["product.tag_create"]) || (canCheck && canAccess("/api/product/tag/create", "POST"))}}
-{{canUpdate := isset(.Buttons["product.tag_update"]) || (canCheck && canAccess("/api/product/tag/update", "POST"))}}
-{{canDelete := isset(.Buttons["product.tag_delete"]) || (canCheck && canAccess("/api/product/tag/delete", "POST"))}}
-{{canBulkDelete := isset(.Buttons["product.tag_bulk_delete"]) || canDelete || (canCheck && canAccess("/api/product/tag/bulk-delete", "POST"))}}
-{{canRecalc := isset(.Buttons["product.tag_recalc"]) || (canCheck && canAccess("/api/product/tag/recalc", "POST"))}}
+{{canCreate := canAccess("/api/product/tag/create", "POST")}}
+{{canUpdate := canAccess("/api/product/tag/update", "POST")}}
+{{canDelete := canAccess("/api/product/tag/delete", "POST")}}
+{{canBulkDelete := canAccess("/api/product/tag/bulk-delete", "POST")}}
+{{canRecalc := canAccess("/api/product/tag/recalc", "POST")}}
 {{canBulk := canBulkDelete}}
 {{hasActions := canUpdate || canDelete || canRecalc}}
 {{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

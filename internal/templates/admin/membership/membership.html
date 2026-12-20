@@ -12,10 +12,9 @@
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
-{{canCheck := isset(canAccess)}}
-{{canCreate := (isset(.Buttons) && isset(.Buttons["membership.tier_create"]) && .Buttons["membership.tier_create"]) || (canCheck && canAccess("/api/membership/tier/create", "POST"))}}
-{{canUpdate := (isset(.Buttons) && isset(.Buttons["membership.tier_update"]) && .Buttons["membership.tier_update"]) || (canCheck && canAccess("/api/membership/tier/update", "POST"))}}
-{{canDelete := (isset(.Buttons) && isset(.Buttons["membership.tier_delete"]) && .Buttons["membership.tier_delete"]) || (canCheck && canAccess("/api/membership/tier/delete", "POST"))}}
+{{canCreate := canAccess("/api/membership/tier/create", "POST")}}
+{{canUpdate := canAccess("/api/membership/tier/update", "POST")}}
+{{canDelete := canAccess("/api/membership/tier/delete", "POST")}}
 {{hasActions := canUpdate || canDelete}}
 {{emptyCols := 5 + (hasActions ? 1 : 0)}}
 <div class="stack">

@@ -53,4 +53,4 @@
         <label><input type="checkbox" id="rpt-ai" name="aiSummary" value="1" {{if j.AISummary}}checked{{end}}> {{ t("imAiSummary", "AI 经营简评") }}</label>
         {{yield fieldClose()}}
     </div>
-{{yield drawerClose(saveLabel=t("uiActionSave", "保存"), cancelLabel=t("uiActionCancel", "取消"), allowed=isset(.Buttons["imbot.report_save"]))}}
+{{yield drawerClose(saveLabel=t("uiActionSave", "保存"), cancelLabel=t("uiActionCancel", "取消"), allowed=canAccess("/api/imbot/report/save", "POST"))}}

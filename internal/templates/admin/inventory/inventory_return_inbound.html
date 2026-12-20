@@ -31,9 +31,8 @@
     </form>
     </x-list-filter>
 
-    {{canCheck := isset(canAccess)}}
-    {{canReceive := canCheck && canAccess("/api/inventory/return-inbound/receive", "POST")}}
-    {{canDetail := canCheck && canAccess("/admin/inventory/return-inbound")}}
+        {{canReceive := canAccess("/api/inventory/return-inbound/receive", "POST")}}
+    {{canDetail := canAccess("/admin/inventory/return-inbound")}}
     {{hasActions := canReceive || canDetail}}
     {{emptyCols := 3 + (hasActions ? 1 : 0)}}
     <x-list-card>

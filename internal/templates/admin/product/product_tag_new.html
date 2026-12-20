@@ -16,7 +16,7 @@
             "Project", selectedProject,
             "RuleTypes", .RuleTypes,
             "CancelHref", (cancel),
-            "Allowed", isset(.Buttons["product.tag_create"]))}}
+            "Allowed", canAccess("/api/product/tag/create", "POST"))}}
     </section>
 </div>
 {{end}}

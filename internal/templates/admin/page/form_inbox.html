@@ -4,8 +4,7 @@
 {{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{t("formInbox", "表单收件")}}{{end}}
 {{block body()}}
-{{canCheck := isset(canAccess)}}
-{{canManage := (isset(.Buttons) && isset(.Buttons["formInbox"])) || (canCheck && canAccess("/admin/pages/form-inbox"))}}
+{{canManage := canAccess("/admin/pages/form-inbox")}}
 {{canBulk := canManage}}
 {{hasActions := canManage}}
 {{box := .Inbox}}

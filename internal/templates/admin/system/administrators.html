@@ -5,12 +5,11 @@
 {{import "../partials/bulk_bar.html"}}
 {{block pageTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
 {{block body()}}
-{{canCheck := isset(canAccess)}}
-{{canCreate := isset(.Buttons["admin.create"]) || (canCheck && canAccess("/api/admin/create", "POST"))}}
-{{canEdit := isset(.Buttons["admin.edit"]) || (canCheck && canAccess("/api/admin/edit", "POST"))}}
-{{canDelete := isset(.Buttons["admin.delete"]) || (canCheck && canAccess("/api/admin/delete", "POST"))}}
-{{canRoleList := isset(.Buttons["admin.role_list"]) || (canCheck && canAccess("/api/admin/role/list"))}}
-{{canMenuList := isset(.Buttons["admin.menu_list"]) || (canCheck && canAccess("/api/admin/menu/list"))}}
+{{canCreate := canAccess("/api/admin/create", "POST")}}
+{{canEdit := canAccess("/api/admin/edit", "POST")}}
+{{canDelete := canAccess("/api/admin/delete", "POST")}}
+{{canRoleList := canAccess("/api/admin/role/list")}}
+{{canMenuList := canAccess("/api/admin/menu/list")}}
 {{canBulk := canDelete}}
 {{hasActions := canRoleList || canMenuList || canEdit || canDelete}}
 {{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

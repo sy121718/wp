@@ -7,9 +7,8 @@
 {{selectedProject := .SelectedProject}}
 {{condLabels := .CondLabels}}
 {{actLabels := .ActLabels}}
-{{canCheck := isset(canAccess)}}
-{{canSave := canCheck && canAccess("/admin/discounts/save", "POST")}}
-{{canDelete := canCheck && canAccess("/admin/discounts/delete", "POST")}}
+{{canSave := canAccess("/admin/discounts/save", "POST")}}
+{{canDelete := canAccess("/admin/discounts/delete", "POST")}}
 {{hasActions := canSave || canDelete}}
 {{emptyCols := 7 + (hasActions ? 1 : 0)}}
 <div class="stack">

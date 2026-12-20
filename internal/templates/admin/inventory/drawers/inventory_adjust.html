@@ -58,4 +58,4 @@
         <input class="form-input" id="adj-remark" type="text" name="remark" placeholder="{{ t("adjPhRemark", "必填：说明这次调整的依据") }}" required autocomplete="off">
         {{yield fieldClose()}}
     </div>
-{{yield drawerClose(saveLabel=t("invChangeSubmit", "提交变动"), cancelLabel=t("uiActionCancel", "取消"), allowed=isset(.Buttons["inventory.stock_change"]))}}
+{{yield drawerClose(saveLabel=t("invChangeSubmit", "提交变动"), cancelLabel=t("uiActionCancel", "取消"), allowed=canAccess("/api/inventory/stock/change", "POST"))}}

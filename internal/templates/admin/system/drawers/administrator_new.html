@@ -50,4 +50,4 @@
         </fieldset>
         {{end}}
 {{yield drawerClose(saveLabel=t("admCreateSubmit", "创建管理员"), cancelLabel=t("uiActionCancel", "取消"),
-    allowed=isset(.Buttons["admin.create"]))}}
+    allowed=canAccess("/api/admin/create", "POST"))}}

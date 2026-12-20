@@ -6,12 +6,11 @@
 {{block pageTitle()}}{{ t("mlMktCtHeading", "联系人") }}{{end}}
 {{block body()}}
 
-{{canCheck := isset(canAccess)}}
-{{canImportContact := (isset(.Buttons["mail.contact_import"]) && .Buttons["mail.contact_import"]) || (canCheck && canAccess("/api/mail/contact/import", "POST"))}}
-{{canUpdateContact := (isset(.Buttons["mail.contact_status"]) && .Buttons["mail.contact_status"]) || (canCheck && canAccess("/api/mail/contact/status", "POST"))}}
-{{canSaveContact := (isset(.Buttons["mail.contact_save"]) && .Buttons["mail.contact_save"]) || (canCheck && canAccess("/api/mail/contact/save", "POST"))}}
-{{canDeleteContact := (isset(.Buttons["mail.contact_delete"]) && .Buttons["mail.contact_delete"]) || (canCheck && canAccess("/api/mail/contact/delete", "POST"))}}
-{{canTagContact := (isset(.Buttons["mail.contact_tag"]) && .Buttons["mail.contact_tag"]) || (canCheck && canAccess("/api/mail/contact/tag", "POST"))}}
+{{canImportContact := canAccess("/api/mail/contact/import", "POST")}}
+{{canUpdateContact := canAccess("/api/mail/contact/status", "POST")}}
+{{canSaveContact := canAccess("/api/mail/contact/save", "POST")}}
+{{canDeleteContact := canAccess("/api/mail/contact/delete", "POST")}}
+{{canTagContact := canAccess("/api/mail/contact/tag", "POST")}}
 {{canBulk := canUpdateContact || canDeleteContact || canTagContact}}
 {{hasActions := canSaveContact || canDeleteContact}}
 {{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

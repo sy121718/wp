@@ -81,7 +81,9 @@ func TestProductP2ListStatusAndMetrics(t *testing.T) {
 }
 
 func TestProductP2AttributeValueCountIsNumber(t *testing.T) {
-	root := productP2Render(t, "product_attributes", taxonomyAttributes(&productdto.AttributeResp{ID: "a1", Name: "颜色", Key: "color", IsVariation: true, ValueCount: 4, Values: []productdto.AttributeValueResp{{Label: "红"}, {Label: "蓝"}, {Label: "绿"}, {Label: "黄"}}}))
+	data := taxonomyAttributes(&productdto.AttributeResp{ID: "a1", Name: "颜色", Key: "color", IsVariation: true, ValueCount: 4, Values: []productdto.AttributeValueResp{{Label: "红"}, {Label: "蓝"}, {Label: "绿"}, {Label: "黄"}}})
+	data["canAccess"] = func(string, ...string) bool { return true }
+	root := productP2Render(t, "product_attributes", data)
 	_, _, cells := productP2Table(t, root)
 	if got := productP2Text(cells[4]); got != "4" {
 		t.Fatalf("属性值列须为纯数值，实际 %q", got)

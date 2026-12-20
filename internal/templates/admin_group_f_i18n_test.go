@@ -194,7 +194,9 @@ func TestGroupFRangeTranslatePath(t *testing.T) {
 	}
 	admins["title"] = "管理员列表"
 	admins["Total"] = 2
-	admins["Buttons"] = map[string]any{"admin.create": true, "admin.edit": true, "admin.delete": true}
+	admins["canAccess"] = func(path string, method ...string) bool {
+		return path == "/api/admin/create" || path == "/api/admin/update" || path == "/api/admin/delete"
+	}
 	admins["Rows"] = []adminRow{
 		{ID: 1, Username: "admin", Name: "甲", Email: "a@example.com", Phone: "138", Status: 1},
 		{ID: 2, Username: "editor01", Status: 3},
@@ -235,7 +237,9 @@ func TestGroupFRangeTranslatePath(t *testing.T) {
 		i18nData[k] = v
 	}
 	i18nData["title"] = "文案词条"
-	i18nData["Buttons"] = map[string]any{"i18n.manage": true}
+	i18nData["canAccess"] = func(path string, method ...string) bool {
+		return path == "/api/i18n/save"
+	}
 	i18nData["Keyword"] = ""
 	i18nData["LangFilter"] = ""
 	i18nData["CatFilter"] = ""

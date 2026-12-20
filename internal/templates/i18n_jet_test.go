@@ -364,13 +364,19 @@ func TestI18nEntriesPageRenders(t *testing.T) {
 	}
 	renderPage := func(data any) (string, error) {
 		var out bytes.Buffer
-		err := page.Execute(&out, (RenderScope{Lang: "zh-CN", Translate: TranslateFunc("zh-CN")}).VarMap(), data)
+		vars := (RenderScope{Lang: "zh-CN", Translate: TranslateFunc("zh-CN")}).VarMap()
+		if m, ok := data.(map[string]any); ok {
+			if fn, has := m["canAccess"]; has {
+				vars.Set("canAccess", fn)
+			}
+		}
+		err := page.Execute(&out, vars, data)
 		return out.String(), err
 	}
 	base := map[string]any{
 		"lang": "zh-CN", "langs": LanguageOptions("zh-CN"), "title": "文案词条",
 		"t": TranslateFunc("zh-CN"), "csrf_token": "tok",
-		"Buttons": map[string]bool{"i18n.manage": true},
+		"canAccess": func(path string, method ...string) bool { return path == "/api/i18n/save" },
 		"Keyword": "", "CatFilter": "", "ScopeFilter": "", "MissingLang": "", "OnlyCustomized": false,
 		"Langs": []string{"zh-CN", "en-US"},
 		"Rows": []i18n.KeyRow{{
@@ -430,7 +436,7 @@ func TestI18nEntriesPageRenders(t *testing.T) {
 	for k, v := range base {
 		readonly[k] = v
 	}
-	readonly["Buttons"] = map[string]bool{}
+	readonly["canAccess"] = func(string, ...string) bool { return false }
 	out, err = renderPage(readonly)
 	if err != nil {
 		t.Fatalf("无管理权限渲染失败: %v", err)

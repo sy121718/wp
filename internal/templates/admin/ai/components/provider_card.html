@@ -8,9 +8,9 @@
    删除直接把这张卡从页面删掉；失败由写基座放进卡片里的 data-write-status 区。 *}
 
 {{p := .Provider}}
-{{canSave := isset(.Buttons["ai.provider_save"])}}
-{{canToggle := isset(.Buttons["ai.provider_status"])}}
-{{canDelete := isset(.Buttons["ai.provider_delete"])}}
+{{canSave := canAccess("/api/ai/provider/save", "POST")}}
+{{canToggle := canAccess("/api/ai/provider/status", "POST")}}
+{{canDelete := canAccess("/api/ai/provider/delete", "POST")}}
 <div id="ai-provider-{{p.ID}}" data-ai-provider="{{p.ID}}">
 <details class="card ai-provider">
     <summary class="card-header ai-provider-head">

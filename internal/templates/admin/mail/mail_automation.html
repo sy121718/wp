@@ -14,11 +14,10 @@
 {{block pageTitle()}}{{ t("mlAutoHeading", "自动化流程") }}{{end}}
 {{block body()}}
 
-{{canCheck := isset(canAccess)}}
-{{canSaveAutomation := (isset(.Buttons["mail.automation_save"]) && .Buttons["mail.automation_save"]) || (canCheck && canAccess("/api/mail/automation/save", "POST"))}}
-{{canStatusAutomation := (isset(.Buttons["mail.automation_status"]) && .Buttons["mail.automation_status"]) || (canCheck && canAccess("/api/mail/automation/status", "POST"))}}
+{{canSaveAutomation := canAccess("/api/mail/automation/save", "POST")}}
+{{canStatusAutomation := canAccess("/api/mail/automation/status", "POST")}}
 {* 批量删除复用单条删除的权限点（路由层用同一个 CasbinMiddlewareForPath），不新增权限点。 *}
-{{canDeleteAutomation := (isset(.Buttons["mail.automation_delete"]) && .Buttons["mail.automation_delete"]) || (canCheck && canAccess("/api/mail/automation/delete", "POST"))}}
+{{canDeleteAutomation := canAccess("/api/mail/automation/delete", "POST")}}
 {{canBulk := canDeleteAutomation}}
 {{hasActions := canSaveAutomation || canStatusAutomation || canDeleteAutomation}}
 {{emptyCols := 4 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

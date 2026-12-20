@@ -31,14 +31,13 @@
             </form>
     </x-list-filter>
 
-    {{canCheck := isset(canAccess)}}
-    {{canCreate := isset(.Buttons["inventory.transfer_create"]) || (canCheck && canAccess("/api/inventory/transfer/create", "POST"))}}
-    {{canViewDetail := canCheck && canAccess("/api/inventory/transfer/get")}}
-    {{canApprove := canCheck && canAccess("/api/inventory/transfer/approve", "POST")}}
-    {{canReject := canCheck && canAccess("/api/inventory/transfer/reject", "POST")}}
-    {{canShip := canCheck && canAccess("/api/inventory/transfer/ship", "POST")}}
-    {{canReceive := canCheck && canAccess("/api/inventory/transfer/receive", "POST")}}
-    {{canCancel := canCheck && canAccess("/api/inventory/transfer/cancel", "POST")}}
+        {{canCreate := canAccess("/api/inventory/transfer/create", "POST")}}
+    {{canViewDetail := canAccess("/api/inventory/transfer/get")}}
+    {{canApprove := canAccess("/api/inventory/transfer/approve", "POST")}}
+    {{canReject := canAccess("/api/inventory/transfer/reject", "POST")}}
+    {{canShip := canAccess("/api/inventory/transfer/ship", "POST")}}
+    {{canReceive := canAccess("/api/inventory/transfer/receive", "POST")}}
+    {{canCancel := canAccess("/api/inventory/transfer/cancel", "POST")}}
     {{canBulk := canApprove || canCancel}}
     {{hasActions := canApprove || canReject || canShip || canReceive}}
     {{dataCols := 7 + (hasActions ? 1 : 0)}}

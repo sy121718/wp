@@ -7,5 +7,5 @@
         "Project", .ProjectID,
         "RuleTypes", .RuleTypes,
         "Drawer", true,
-        "Allowed", isset(.Buttons[isEdit ? "product.tag_update" : "product.tag_create"]))}}
+        "Allowed", canAccess(isEdit ? "/api/product/tag/update" : "/api/product/tag/create", "POST"))}}
 </div>

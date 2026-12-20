@@ -1,6 +1,5 @@
 {{pid := .ProjectID}}
-{{canCheck := isset(canAccess)}}
-{{canCancel := canCheck && canAccess("/admin/traffic/index/crawl/cancel", "POST")}}
+{{canCancel := canAccess("/admin/traffic/index/crawl/cancel", "POST")}}
 {{hasActions := canCancel}}
 <section class="card card-body" id="crawl-panel"{{if .Running}}
          hx-get="/admin/traffic/index/crawl?project={{.ProjectID}}{{if .HasRun}}&run={{.SelectedRun.ID}}{{end}}"

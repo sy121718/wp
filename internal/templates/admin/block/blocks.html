@@ -8,12 +8,11 @@
 {{block body()}}
 
 {{selectedProject := .["SelectedProject"]}}
-{{canCheck := isset(canAccess)}}
-{{canCreate := isset(.Buttons["block.create"]) || (canCheck && canAccess("/api/block/create", "POST"))}}
-{{canUpdate := isset(.Buttons["block.update"]) || (canCheck && canAccess("/api/block/update", "POST"))}}
-{{canDelete := isset(.Buttons["block.delete"]) || (canCheck && canAccess("/api/block/delete", "POST"))}}
-{{canBulkDelete := canDelete || (canCheck && canAccess("/api/block/bulk-delete", "POST"))}}
-{{canViewMeta := isset(.Buttons["block.detail"]) || canUpdate || (canCheck && canAccess("/api/block/list"))}}
+{{canCreate := canAccess("/api/block/create", "POST")}}
+{{canUpdate := canAccess("/api/block/update", "POST")}}
+{{canDelete := canAccess("/api/block/delete", "POST")}}
+{{canBulkDelete := canAccess("/api/block/bulk-delete", "POST")}}
+{{canViewMeta := canAccess("/api/block/list")}}
 {{hasData := len(.Headers) > 0 || len(.Footers) > 0 || len(.Blocks) > 0}}
 {{canBulk := canBulkDelete}}
 {{hasActions := canUpdate || canDelete}}

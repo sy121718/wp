@@ -12,11 +12,11 @@
       与「已保存」两种事实搅在一起。ai-models.js 直接增删 DOM，行序号与勾选状态也由它自己算。 *}
 
 {{p := .Provider}}
-{{canManage := isset(.Buttons["ai.provider_models_save"])}}
-{{canRestore := isset(.Buttons["ai.provider_models_restore"])}}
+{{canManage := canAccess("/api/ai/provider/models/save", "POST")}}
+{{canRestore := canAccess("/api/ai/provider/models/restore", "POST")}}
 {* 候选按钮打的是独立权限点 ai:provider_models_candidates（会解密密钥打远端 /models），
    不是「拉取并保存」的 ai.provider_models_fetch —— 借用后者会让只有保存权的人拿到候选读取。 *}
-{{canCandidates := isset(.Buttons["ai.provider_models_candidates"])}}
+{{canCandidates := canAccess("/api/ai/provider/models/candidates", "POST")}}
 <div class="ai-models" data-ai-models-host id="ai-models-{{p.ID}}">
     <div class="card-header ai-models-head">
         <span class="card-title">{{t("aiModelsTitle", "模型目录")}}</span>

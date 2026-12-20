@@ -10,12 +10,11 @@
 {{import "components/customer_badges.html"}}
 {{block pageTitle()}}{{ t("custHeading", "客户管理") }}{{end}}
 {{block body()}}
-{{canCheck := isset(canAccess)}}
-{{canCreate := (isset(.Buttons) && ((isset(.Buttons["custCreate"]) && .Buttons["custCreate"]) || (isset(.Buttons["customer.create"]) && .Buttons["customer.create"]))) || (canCheck && canAccess("/api/customer/create", "POST"))}}
-{{canStatus := canCheck && canAccess("/api/customer/status", "POST")}}
-{{canUnlock := canCheck && canAccess("/api/customer/unlock", "POST")}}
-{{canBulkStatus := canCheck && canAccess("/api/customer/bulk-status", "POST")}}
-{{canBulkUnlock := canCheck && canAccess("/api/customer/bulk-unlock", "POST")}}
+{{canCreate := canAccess("/api/customer/create", "POST")}}
+{{canStatus := canAccess("/api/customer/status", "POST")}}
+{{canUnlock := canAccess("/api/customer/unlock", "POST")}}
+{{canBulkStatus := canAccess("/api/customer/bulk-status", "POST")}}
+{{canBulkUnlock := canAccess("/api/customer/bulk-unlock", "POST")}}
 {{canBulk := canBulkStatus || canBulkUnlock}}
 {{hasActions := canStatus || canUnlock}}
 {{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

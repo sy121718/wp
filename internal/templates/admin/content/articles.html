@@ -26,13 +26,12 @@
 {{catOptions := .["CategoryOptions"]}}
 {{clearFilterURL := route("admin.content.index")}}{{if isset(.ClearFilterURL)}}{{clearFilterURL = .ClearFilterURL}}{{end}}
 {{hasActiveFilter := (keyword != "" || hasCats || status != "" || dateFrom != "" || dateTo != "")}}
-{{canCheck := isset(canAccess)}}
-{{canCreate := isset(.Buttons["content.create"]) || (canCheck && canAccess("/api/content/create", "POST"))}}
-{{canUpdate := isset(.Buttons["content.update"]) || (canCheck && canAccess("/api/content/update", "POST"))}}
-{{canDelete := isset(.Buttons["content.delete"]) || (canCheck && canAccess("/api/content/delete", "POST"))}}
-{{canBulkPublish := (canCheck && canAccess("/api/presentation/create", "POST")) || (!canCheck && canUpdate)}}
-{{canBulkUnpublish := (canCheck && canAccess("/api/presentation/delete", "POST")) || (!canCheck && canUpdate)}}
-{{canComments := canCheck && canAccess("/api/comment/list")}}
+{{canCreate := canAccess("/api/content/create", "POST")}}
+{{canUpdate := canAccess("/api/content/update", "POST")}}
+{{canDelete := canAccess("/api/content/delete", "POST")}}
+{{canBulkPublish := (canAccess("/api/presentation/create", "POST")) || (!canUpdate)}}
+{{canBulkUnpublish := (canAccess("/api/presentation/delete", "POST")) || (!canUpdate)}}
+{{canComments := canAccess("/api/comment/list")}}
 {{canBulk := canUpdate || canDelete || canBulkPublish || canBulkUnpublish}}
 {{hasActions := canUpdate || canDelete || canComments}}
 {{dataCols := 7 + (hasActions ? 1 : 0)}}

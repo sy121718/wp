@@ -35,13 +35,12 @@
             </form>
     </x-list-filter>
 
-    {{canCheck := isset(canAccess)}}
-    {{canCreate := isset(.Buttons["inventory.purchase_create"]) || (canCheck && canAccess("/api/inventory/purchase/create", "POST"))}}
-    {{canProduction := isset(.Buttons["inventory.purchase_production"]) || (canCheck && canAccess("/api/inventory/purchase/production", "POST"))}}
-    {{canReceipt := isset(.Buttons["inventory.purchase_receipt"]) || (canCheck && canAccess("/api/inventory/purchase/receipt", "POST"))}}
-    {{canUpdate := isset(.Buttons["inventory.purchase_update"]) || (canCheck && canAccess("/api/inventory/purchase/update", "POST"))}}
-    {{canViewDetail := canCheck && canAccess("/api/inventory/purchase/get")}}
-    {{canSources := canCheck && canAccess("/api/inventory/source/list")}}
+        {{canCreate := canAccess("/api/inventory/purchase/create", "POST")}}
+    {{canProduction := canAccess("/api/inventory/purchase/production", "POST")}}
+    {{canReceipt := canAccess("/api/inventory/purchase/receipt", "POST")}}
+    {{canUpdate := canAccess("/api/inventory/purchase/update", "POST")}}
+    {{canViewDetail := canAccess("/api/inventory/purchase/get")}}
+    {{canSources := canAccess("/api/inventory/source/list")}}
     {{canBulk := canUpdate}}
     {{hasActions := canReceipt}}
     {{dataCols := 7 + (hasActions ? 1 : 0)}}

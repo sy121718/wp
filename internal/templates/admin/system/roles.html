@@ -12,11 +12,10 @@
 {* 写动作表单的 action 上带的筛选上下文（服务端渲染时拼、POST 回来由 shell.BackPath 读回）。
    可选键一律 isset 包裹：直接渲染模板的单测不带它，缺失键会让整页在此中断。 *}
 {* 首列勾选与批量删除：权限点复用单条删除的 /api/role/delete（页面侧不新增权限点）。 *}
-{{canCheck := isset(canAccess)}}
-{{canCreate := isset(.Buttons["role.create"]) || (canCheck && canAccess("/api/role/create", "POST"))}}
-{{canUpdate := isset(.Buttons["role.update"]) || (canCheck && canAccess("/api/role/update", "POST"))}}
-{{canDelete := isset(.Buttons["role.delete"]) || (canCheck && canAccess("/api/role/delete", "POST"))}}
-{{canMenuList := isset(.Buttons["role.menu_list"]) || (canCheck && canAccess("/api/role/menu/list"))}}
+{{canCreate := canAccess("/api/role/create", "POST")}}
+{{canUpdate := canAccess("/api/role/update", "POST")}}
+{{canDelete := canAccess("/api/role/delete", "POST")}}
+{{canMenuList := canAccess("/api/role/menu/list")}}
 {{canBulk := canDelete}}
 {{hasActions := canMenuList || canUpdate || canDelete}}
 {{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

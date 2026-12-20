@@ -9,12 +9,11 @@
 {{selectedProject := .SelectedProject}}
 {{selectedSiteID := .SelectedSiteID ?? ""}}
 {{kind := .Kind}}
-{{canCheck := isset(canAccess)}}
-{{canUpdate := isset(.Buttons["navigation.update"]) || (canCheck && canAccess("/api/navigation/update", "POST"))}}
-{{canCreate := isset(.Buttons["navigation.create"]) || (canCheck && canAccess("/api/navigation/create", "POST")) || isset(.Buttons["navigation.update"])}}
-{{canMove := isset(.Buttons["navigation.update"]) || (canCheck && canAccess("/api/navigation/move", "POST"))}}
-{{canDelete := isset(.Buttons["navigation.delete"]) || (canCheck && canAccess("/api/navigation/delete", "POST"))}}
-{{canBulkDelete := canDelete || (canCheck && canAccess("/api/navigation/delete-bulk", "POST"))}}
+{{canUpdate := canAccess("/api/navigation/update", "POST")}}
+{{canCreate := canAccess("/api/navigation/create", "POST")}}
+{{canMove := canAccess("/api/navigation/move", "POST")}}
+{{canDelete := canAccess("/api/navigation/delete", "POST")}}
+{{canBulkDelete := canAccess("/api/navigation/delete-bulk", "POST")}}
 {{canBulk := canBulkDelete}}
 {{hasActions := canUpdate || canDelete}}
 {{emptyCols := 4 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

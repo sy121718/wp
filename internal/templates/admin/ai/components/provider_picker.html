@@ -16,7 +16,7 @@
                 <strong id="ai-picker-title">{{t("aiPickTitle", "选择要添加的模型")}}</strong>
                 <button type="button" class="wb-modal-x" data-modal-close aria-label="{{t("aiPickClose", "关闭")}}">×</button>
             </header>
-            {{canAppend := isset(.Buttons["ai.provider_models_append"])}}
+            {{canAppend := canAccess("/api/ai/provider/models/append", "POST")}}
             {{if canAppend}}
             <form data-write hx-post="/api/ai/provider/models/append"
                   hx-target="#ai-models-{{.Provider.ID}}" hx-swap="outerHTML"

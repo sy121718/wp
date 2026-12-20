@@ -11,10 +11,9 @@
 {{projects := .Projects}}
 {{keyword := .Keyword}}
 {{clearFilterURL := .ClearFilterURL}}
-{{canCheck := isset(canAccess)}}
-{{canCreate := isset(.Buttons["content.create"]) || (canCheck && canAccess("/api/content/create", "POST"))}}
-{{canUpdate := isset(.Buttons["content.update"]) || (canCheck && canAccess("/api/content/update", "POST"))}}
-{{canDelete := isset(.Buttons["content.delete"]) || (canCheck && canAccess("/api/content/delete", "POST"))}}
+{{canCreate := canAccess("/api/content/create", "POST")}}
+{{canUpdate := canAccess("/api/content/update", "POST")}}
+{{canDelete := canAccess("/api/content/delete", "POST")}}
 {{canBulk := canDelete}}
 {{hasActions := canUpdate || canDelete}}
 {{dataCols := 6 + (hasActions ? 1 : 0)}}

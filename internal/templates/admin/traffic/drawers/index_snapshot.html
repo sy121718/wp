@@ -33,4 +33,4 @@
               placeholder='[{"url":"https://example.com/a","state":"not_indexed","reason":"Crawled - currently not indexed","last_crawled":"2026-11-01"}]'></textarea>
     {{yield fieldClose(help=t("trfIdxUrlHint", "可选：给几条具体 URL 作为下钻证据。"))}}
 {{yield drawerClose(saveLabel=t("uiActSave", "保存"), cancelLabel=t("uiActionCancel", "取消"),
-    allowed=isset(.Buttons["traffic.index_import"]))}}
+    allowed=canAccess("/admin/traffic/index/snapshots", "POST"))}}

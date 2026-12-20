@@ -57,4 +57,4 @@
         <textarea class="form-textarea" id="src-edit-config" name="config" rows="3">{{s.Config}}</textarea>
         {{yield fieldClose()}}
     </div>
-{{yield drawerClose(saveLabel=t("srcListSave", "保存货源"), cancelLabel=t("uiActionCancel", "取消"), allowed=isset(.Buttons["inventory.source_update"]))}}
+{{yield drawerClose(saveLabel=t("srcListSave", "保存货源"), cancelLabel=t("uiActionCancel", "取消"), allowed=canAccess("/api/inventory/source/update", "POST"))}}

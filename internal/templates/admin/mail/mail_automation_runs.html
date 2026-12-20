@@ -13,9 +13,8 @@
 {{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("mlAutoRunsHead", "运行实例（排障）") }}{{end}}
 {{block body()}}
-{{canCheck := isset(canAccess)}}
-{{canTick := (isset(.Buttons["mail.automation_tick"]) && .Buttons["mail.automation_tick"]) || (canCheck && canAccess("/api/mail/automation/tick", "POST"))}}
-{{canViewRun := canCheck && canAccess("/api/mail/automation/list")}}
+{{canTick := canAccess("/api/mail/automation/tick", "POST")}}
+{{canViewRun := canAccess("/api/mail/automation/list")}}
 {{emptyCols := 6}}
 
 {* 分页事实由 handler 注入在顶层键 "Pagination"（pkg/pagination.Page）；单页或空数据时该键

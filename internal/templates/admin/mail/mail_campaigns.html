@@ -16,11 +16,10 @@
 
 {* 分页事实由 handler 注入在顶层键 "Pagination"（pkg/pagination.Page）；单页或空数据时该键
    不存在 —— 缺键不中断渲染，片段里的 isset 守卫自然跳过。 *}
-{{canCheck := isset(canAccess)}}
-{{canSaveCampaign := (isset(.Buttons["mail.campaign_save"]) && .Buttons["mail.campaign_save"]) || (canCheck && canAccess("/api/mail/campaign/save", "POST"))}}
-{{canStartCampaign := (isset(.Buttons["mail.campaign_start"]) && .Buttons["mail.campaign_start"]) || (canCheck && canAccess("/api/mail/campaign/start", "POST"))}}
+{{canSaveCampaign := canAccess("/api/mail/campaign/save", "POST")}}
+{{canStartCampaign := canAccess("/api/mail/campaign/start", "POST")}}
 {* 批量动作复用对应单条动作的权限点（路由层用同一个 CasbinMiddlewareForPath），不新增权限点。 *}
-{{canDeleteCampaign := (isset(.Buttons["mail.campaign_delete"]) && .Buttons["mail.campaign_delete"]) || (canCheck && canAccess("/api/mail/campaign/delete", "POST"))}}
+{{canDeleteCampaign := canAccess("/api/mail/campaign/delete", "POST")}}
 {{canBulk := canDeleteCampaign}}
 {{hasActions := canStartCampaign || canDeleteCampaign}}
 {{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

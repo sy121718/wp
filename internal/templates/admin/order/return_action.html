@@ -27,7 +27,7 @@
     <section class="card card-body">
         {{if action == "approve"}}
             {{if r.Status == "requested"}}
-                {{if isset(.Buttons["order.return_approve"])}}
+                {{if canAccess("/api/order/return/approve", "POST")}}
                 <form data-write data-dirty-guard hx-post="/api/order/return/approve" hx-target="find [data-write-result]" hx-swap="innerHTML"
                       hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
                     <input type="hidden" name="returnId" value="{{r.ID}}">
@@ -68,7 +68,7 @@
             {{end}}
         {{else if action == "reject"}}
             {{if r.Status == "requested"}}
-                {{if isset(.Buttons["order.return_reject"])}}
+                {{if canAccess("/api/order/return/reject", "POST")}}
                 <form data-write data-dirty-guard hx-post="/api/order/return/reject" hx-target="find [data-write-result]" hx-swap="innerHTML"
                       hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
                     <input type="hidden" name="returnId" value="{{r.ID}}">
@@ -93,7 +93,7 @@
             {{end}}
         {{else if action == "receive"}}
             {{if r.Status == "approved"}}
-                {{if isset(.Buttons["order.return_receive"])}}
+                {{if canAccess("/api/order/return/receive", "POST")}}
                 <form data-write data-dirty-guard hx-post="/api/order/return/receive" hx-target="find [data-write-result]" hx-swap="innerHTML"
                       hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
                     <input type="hidden" name="returnId" value="{{r.ID}}">
@@ -132,7 +132,7 @@
             {{end}}
         {{else}}
             {{if r.Status == "received"}}
-                {{if isset(.Buttons["order.return_receive"])}}
+                {{if canAccess("/api/order/return/receive", "POST")}}
                 <form data-write data-dirty-guard hx-post="/api/order/return/receive" hx-target="find [data-write-result]" hx-swap="innerHTML"
                       hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
                     <input type="hidden" name="returnId" value="{{r.ID}}">

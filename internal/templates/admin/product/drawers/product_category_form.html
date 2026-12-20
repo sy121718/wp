@@ -7,5 +7,5 @@
         "Project", .ProjectID,
         "Categories", .Categories,
         "Drawer", true,
-        "Allowed", isset(.Buttons[isEdit ? "product.category_update" : "product.category_create"]))}}
+        "Allowed", canAccess(isEdit ? "/api/product/category/update" : "/api/product/category/create", "POST"))}}
 </div>

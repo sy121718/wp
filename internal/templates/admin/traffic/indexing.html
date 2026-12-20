@@ -5,10 +5,9 @@
 {{sel := .Selected}}
 {{selectedSiteID := .SelectedSiteID ?? ""}}
 {{hasSites := isset(.Sites) && len(.Sites) > 0}}
-{{canCheck := isset(canAccess)}}
-{{canSnapshotWrite := canCheck && canAccess("/admin/traffic/index/snapshots", "POST")}}
-{{canCrawlWrite := canCheck && canAccess("/admin/traffic/index/crawl", "POST")}}
-{{canCrawlRead := canCheck && canAccess("/admin/traffic/index/crawl")}}
+{{canSnapshotWrite := canAccess("/admin/traffic/index/snapshots", "POST")}}
+{{canCrawlWrite := canAccess("/admin/traffic/index/crawl", "POST")}}
+{{canCrawlRead := canAccess("/admin/traffic/index/crawl")}}
 <div class="stack">
     {{if sel}}
     {* 页头常驻：手上有工程时，切换器与两个写入口不该随数据块一起消失。 *}

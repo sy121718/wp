@@ -10,12 +10,11 @@
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{base := "/admin/content-templates"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
-{{canCheck := isset(canAccess)}}
-{{canCreate := isset(.Buttons["contenttemplate.create"]) || (canCheck && canAccess("/api/contenttemplate/create", "POST"))}}
-{{canUpdate := isset(.Buttons["contenttemplate.update"]) || (canCheck && canAccess("/api/contenttemplate/update", "POST"))}}
-{{canActivate := (canCheck && canAccess("/api/contenttemplate/activate", "POST")) || (!canCheck && canUpdate)}}
-{{canDelete := isset(.Buttons["contenttemplate.delete"]) || (canCheck && canAccess("/api/contenttemplate/delete", "POST"))}}
-{{canAssign := isset(.Buttons["contenttemplate.assign"]) || (canCheck && canAccess("/admin/content-templates/assign", "POST"))}}
+{{canCreate := canAccess("/api/contenttemplate/create", "POST")}}
+{{canUpdate := canAccess("/api/contenttemplate/update", "POST")}}
+{{canActivate := (canAccess("/api/contenttemplate/activate", "POST")) || (!canUpdate)}}
+{{canDelete := canAccess("/api/contenttemplate/delete", "POST")}}
+{{canAssign := canAccess("/admin/content-templates/assign", "POST")}}
 {{canBulk := canDelete}}
 {{hasActions := canUpdate || canAssign}}
 {{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

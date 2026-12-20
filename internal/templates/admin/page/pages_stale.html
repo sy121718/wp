@@ -3,10 +3,9 @@
 {{import "../partials/bulk_bar.html"}}
 {{block pageTitle()}}{{t("pgImpactHeading", "全站待重建")}}{{end}}
 {{block body()}}
-{{canCheck := isset(canAccess)}}
-{{canPublish := (isset(.Buttons) && isset(.Buttons["page.publish"])) || (canCheck && canAccess("/api/page/publish", "POST"))}}
-{{canEdit := (isset(.Buttons) && isset(.Buttons["page.draft_save"])) || (canCheck && canAccess("/api/page/draft/save", "POST"))}}
-{{canViewDetail := (isset(.Buttons) && isset(.Buttons["page.detail"])) || (canCheck && canAccess("/api/page/detail"))}}
+{{canPublish := canAccess("/api/page/publish", "POST")}}
+{{canEdit := canAccess("/api/page/draft/save", "POST")}}
+{{canViewDetail := canAccess("/api/page/detail")}}
 {{canBulk := canPublish && .Available && .Total > 0}}
 {{hasActions := canPublish || canEdit}}
 {{emptyCols := 3 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

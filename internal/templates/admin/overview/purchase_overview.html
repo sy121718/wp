@@ -121,8 +121,7 @@
     {{yield tabPanelClose()}}
 
     {{yield tabPanelOpen(panel="po-ov-bills", active=false)}}
-    {{canCheck := isset(canAccess)}}
-    {{canRecordPayment := canCheck && canAccess("/api/inventory/purchase/update", "POST")}}
+        {{canRecordPayment := canAccess("/api/inventory/purchase/update", "POST")}}
     {{hasActions := canRecordPayment}}
     {{emptyCols := 10 + (hasActions ? 1 : 0)}}
     <section class="card card-body">

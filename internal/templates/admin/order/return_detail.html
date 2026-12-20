@@ -22,16 +22,16 @@
             {{end}}{{end}}
             {{if .CanRefund}}{{include "components/aftersale_action.html" map("project", .SelectedProject, "id", .Detail.Return.ID, "refund", true, "csrf_token", .["csrf_token"])}}{{end}}
             {{if .CanCancel}}{{include "components/aftersale_action.html" map("project", .SelectedProject, "id", .Detail.Return.ID, "refund", false, "csrf_token", .["csrf_token"])}}{{end}}
-            {{if .CanApprove}}{{if isset(.Buttons["order.return_approve"])}}
+            {{if .CanApprove}}{{if canAccess("/api/order/return/approve", "POST")}}
             <a class="btn btn-primary" href="{{ safeURL((.ApproveURL)) }}">{{t("retActApprove", "同意退货")}}</a>
             {{end}}{{end}}
-            {{if .CanReject}}{{if isset(.Buttons["order.return_reject"])}}
+            {{if .CanReject}}{{if canAccess("/api/order/return/reject", "POST")}}
             <a class="btn btn-danger" href="{{ safeURL((.RejectURL)) }}">{{t("retActionReject", "拒绝申请")}}</a>
             {{end}}{{end}}
-            {{if .CanReceive}}{{if isset(.Buttons["order.return_receive"])}}
+            {{if .CanReceive}}{{if canAccess("/api/order/return/receive", "POST")}}
             <a class="btn btn-primary" href="{{ safeURL((.ReceiveURL)) }}">{{t("retActReceive", "确认收货并退货（先入库、后退款）")}}</a>
             {{end}}{{end}}
-            {{if .CanRetryRefund}}{{if isset(.Buttons["order.return_receive"])}}
+            {{if .CanRetryRefund}}{{if canAccess("/api/order/return/receive", "POST")}}
             <a class="btn btn-primary" href="{{ safeURL((.RetryRefundURL)) }}">{{t("retActRetryRfd", "补退款")}}</a>
             {{end}}{{end}}
         </div>

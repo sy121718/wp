@@ -52,7 +52,6 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				"SelectedProject": "p1",
 				"Projects":        []map[string]any{{"ID": "p1", "Name": "官网"}},
 
-				"Buttons":   map[string]any{"theme.create": true},
 				"canAccess": func(string, ...string) bool { return true },
 
 				"Err": map[string]any{"Key": "", "Fallback": ""},
@@ -94,7 +93,6 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				"Projects":   []map[string]any{{"ID": "p1", "Name": "官网"}},
 				"Blueprints": []map[string]any{{"ID": "b1", "Name": "落地页"}},
 
-				"Buttons":   map[string]any{"project.create": true, "page.create": true},
 				"canAccess": func(string, ...string) bool { return true },
 				"Pages": []map[string]any{{
 					"ID": "pg1", "DraftPath": "/about", "Kind": "page", "Active": true, "ActivePath": "/site/about/",
@@ -110,7 +108,6 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 			data: map[string]any{
 				"SelectedProject": "p1",
 				"Projects":        []map[string]any{{"ID": "p1", "Name": "官网"}},
-				"Buttons":         map[string]any{"block.create": true},
 				"canAccess":       func(string, ...string) bool { return true },
 
 				"Headers": []map[string]any{{
@@ -147,7 +144,6 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 			name: "admin/navigation/navigations",
 			data: map[string]any{
 				"SelectedProject": "p1", "Kind": "header",
-				"Buttons":       map[string]any{"navigation.update": true, "navigation.create": true},
 				"canAccess":     func(string, ...string) bool { return true },
 				"Projects":      []map[string]any{{"ID": "p1", "Name": "官网"}},
 				"ParentOptions": []map[string]any{{"ID": "n1", "Title": "商品"}},
@@ -182,7 +178,9 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 					},
 				},
 				"Parents": []map[string]any{{"ID": "m0", "Title": "根", "Type": 1, "Indent": ""}},
-				"Buttons": map[string]any{"menu.create": true, "menu.update": true, "menu.delete": true},
+				"canAccess": func(path string, method ...string) bool {
+					return path == "/api/menu/create" || path == "/api/menu/update" || path == "/api/menu/delete"
+				},
 			},
 
 			wants: []string{"菜单管理", "新建菜单", "筛选：", "图标", "标题", "类型", "权限点", "路径", "状态", "排序", "备注", "操作", "目录", "启用", "确认删除？", "hx-get=\"/admin/menus/edit?id=", "page:list"},
@@ -192,7 +190,7 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 			data: map[string]any{
 				"Projects":                  []map[string]any{{"ID": "p1", "Name": "官网"}},
 				"Selected":                  "p1",
-				"Buttons":                   map[string]any{"project.create": true},
+				"canAccess":                 func(path string, method ...string) bool { return path == "/api/project/create" },
 				"Name":                      "官网",
 				"SiteName":                  "官网",
 				"SiteDesc":                  "",

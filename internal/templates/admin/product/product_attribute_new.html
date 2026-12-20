@@ -15,7 +15,7 @@
         {{include "components/product_attribute_group_form.html" map(
             "Project", selectedProject,
             "CancelHref", (cancel),
-            "Allowed", isset(.Buttons["product.attribute_create"]))}}
+            "Allowed", canAccess("/api/product/attribute/create", "POST"))}}
     </section>
 </div>
 {{end}}

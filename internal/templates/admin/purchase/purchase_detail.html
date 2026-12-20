@@ -6,7 +6,7 @@
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{o := .Order}}
-{{canFinanceWrite := (isset(.Buttons["inventory.purchase_update"]) && .Buttons["inventory.purchase_update"]) || (isset(canAccess) && canAccess("/api/inventory/purchase/update", "POST"))}}
+{{canFinanceWrite := canAccess("/api/inventory/purchase/update", "POST")}}
 <div class="stack purchase-page">
     <header class="page-head">
         <div class="page-head-nav">
@@ -15,7 +15,7 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.purchase.purchases", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
-            {{if isset(.Buttons["inventory.purchase_assign"])}}
+            {{if canAccess("/admin/inventory/purchases/assign", "POST")}}
             <button type="button" class="btn btn-ghost" data-drawer-open
                     hx-get="/admin/inventory/purchases/assign-form?projectId={{selectedProject}}&amp;recordId={{o.ID}}"
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"

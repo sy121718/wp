@@ -14,10 +14,8 @@
 {{catFilter := .CatFilter}}
 {{missingLang := .MissingLang}}
 {{onlyCustomized := .OnlyCustomized}}
-{{scopeFilter := ""}}
-{{if isset(.ScopeFilter)}}{{scopeFilter = .ScopeFilter}}{{end}}
-{{canManage := false}}
-{{if isset(.Buttons["i18n.manage"])}}{{canManage = true}}{{end}}
+{{scopeFilter := .ScopeFilter ?? ""}}
+{{canManage := canAccess("/api/i18n/save", "POST")}}
 {* 列数 = key / 作用域 / 分类 / 更新时间 + 每语言一列。 *}
 {{colCount := len(langs) + 4}}
 {* 编辑页按 (key, lang) 精确进入：列表里用首列语言作为默认入口。 *}

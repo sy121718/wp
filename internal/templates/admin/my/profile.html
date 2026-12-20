@@ -5,7 +5,7 @@
 {{block pageTitle()}}{{t("myProfile", "我的资料")}}{{end}}
 {{block body()}}
 {{p := .Profile}}
-{{canSave := isset(.Buttons["myProfileSave"])}}
+{{canSave := canAccess("/admin/my/profile/update", "POST")}}
 <div class="stack">
 
     {{yield formOpen(id="my-profile-form", action="/admin/my/profile/update")}}

@@ -27,7 +27,7 @@
             "Project", selectedProject,
             "RuleTypes", .RuleTypes,
             "CancelHref", (cancel),
-            "Allowed", isset(.Buttons["product.tag_update"]))}}
+            "Allowed", canAccess("/api/product/tag/update", "POST"))}}
     </section>
 
     {{if isset(.Landing)}}

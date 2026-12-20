@@ -7,10 +7,9 @@
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{st := .Settings}}
-{{canCheck := isset(canAccess)}}
-{{canSettings := canCheck && canAccess("/admin/cart/abandoned/settings/save", "POST")}}
-{{canCoupon := canCheck && canAccess("/admin/cart/abandoned/coupon", "POST")}}
-{{canEmail := canCheck && canAccess("/admin/cart/abandoned/email", "POST")}}
+{{canSettings := canAccess("/admin/cart/abandoned/settings/save", "POST")}}
+{{canCoupon := canAccess("/admin/cart/abandoned/coupon", "POST")}}
+{{canEmail := canAccess("/admin/cart/abandoned/email", "POST")}}
 {{hasActions := canCoupon || canEmail}}
 {{emptyCols := 6 + (hasActions ? 1 : 0)}}
 <div class="stack">

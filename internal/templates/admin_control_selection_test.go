@@ -244,7 +244,9 @@ func couponPageData() map[string]any {
 		}},
 		"RedemptionTotal": int64(1), "RedemptionLimit": 50,
 
-		"Buttons": map[string]any{"order.coupon_create": true, "order.coupon_update": true},
+		"canAccess": func(path string, method ...string) bool {
+			return path == "/api/order/coupon/create" || path == "/api/order/coupon/update"
+		},
 	})
 }
 

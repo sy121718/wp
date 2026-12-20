@@ -8,7 +8,7 @@
 {{f := .Form}}
 {{pid := .ProjectID}}
 {{cancel := .CancelHref}}
-{{canUpdate := isset(.Buttons["content.update"])}}
+{{canUpdate := canAccess("/api/content/update", "POST")}}
 <div class="stack">
     <header class="page-head">
         {{if f.Slug != ""}}

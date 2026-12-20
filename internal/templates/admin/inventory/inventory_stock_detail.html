@@ -13,7 +13,7 @@
             <a class="btn btn-ghost" href="{{ safeURL((.ReturnURL)) }}">← {{ t("uiBackPrev", "返回上一页") }}</a>
             {{end}}
             <a class="btn btn-ghost" href="{{ safeURL((cancelHref)) }}">{{if isset(.ReturnURL) && .ReturnURL != ""}}{{ t("invBackList", "库存列表") }}{{else}}← {{ t("pdBack", "返回列表") }}{{end}}</a>
-            {{if sku != ""}}{{if isset(.Buttons["inventory.stock_change"])}}
+            {{if sku != ""}}{{if canAccess("/api/inventory/stock/change", "POST")}}
             <button type="button" class="btn btn-primary"
                     data-drawer-open data-drawer-size="wide"
                     hx-get="/admin/inventory/adjust?project={{selectedProject}}&amp;sku={{sku}}"

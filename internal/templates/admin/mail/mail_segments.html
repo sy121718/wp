@@ -8,9 +8,8 @@
   {{if isset(.Err)}}{{if .Err.Key != ""}}
   <p class="badge badge-warning" role="alert">{{t("mlMktErrPrefix", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback)}}</p>
   {{end}}{{end}}
-  {{canCheck := isset(canAccess)}}
-  {{canSegSave := (isset(.Buttons["mail.segment_save"]) && .Buttons["mail.segment_save"]) || (canCheck && canAccess("/api/mail/segment/save", "POST"))}}
-  {{canSegDelete := (isset(.Buttons["mail.segment_delete"]) && .Buttons["mail.segment_delete"]) || (canCheck && canAccess("/api/mail/segment/delete", "POST"))}}
+    {{canSegSave := canAccess("/api/mail/segment/save", "POST")}}
+  {{canSegDelete := canAccess("/api/mail/segment/delete", "POST")}}
   {{canBulk := canSegDelete}}
   {{hasActions := canSegSave || canSegDelete}}
   {{dataCols := 2 + (hasActions ? 1 : 0)}}

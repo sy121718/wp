@@ -1,5 +1,5 @@
 <section class="stack">
     <p role="status">{{ t("projCreated", "站点工程创建成功") }}：<strong>{{ .Project.Name }}</strong></p>
-    {{if isset(.Buttons["page.create"])}}<a class="btn btn-primary" href="{{ route("admin.page.new", "project", .Project.ID) }}">{{ t("firstPage", "创建第一页") }}</a>{{end}}
+    {{if canAccess("/api/page/create", "POST")}}<a class="btn btn-primary" href="{{ route("admin.page.new", "project", .Project.ID) }}">{{ t("firstPage", "创建第一页") }}</a>{{end}}
     <a class="btn btn-ghost" href="{{ route("admin.page.index", "project", .Project.ID) }}">{{ t("pgListListHead", "页面列表") }}</a>
 </section>

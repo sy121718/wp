@@ -17,7 +17,7 @@
     </div>
     <div class="page-actions">
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.campaigns") }}">← {{ t("mlCampBack", "返回群发活动") }}</a>
-      {{if isset(.Buttons["mail.campaign_assign"])}}
+      {{if canAccess("/admin/mail-campaigns/assign", "POST")}}
       <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
               hx-get="/admin/mail-campaigns/assign-form?recordId={{c.ID}}"
               hx-target="#admin-drawer-body" hx-swap="innerHTML"

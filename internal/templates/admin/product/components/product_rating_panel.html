@@ -1,7 +1,7 @@
 {{import "../../partials/badge_shell.html"}}
 {{rating := .Rating}}
-{{canAdd := isset(.Buttons["product.rating_add"]) && .Buttons["product.rating_add"]}}
-{{canDelete := isset(.Buttons["product.rating_delete"]) && .Buttons["product.rating_delete"]}}
+{{canAdd := canAccess("/api/product/rating/add", "POST")}}
+{{canDelete := canAccess("/api/product/rating/delete", "POST")}}
 <section id="product-ratings-{{rating.ProductID}}" class="card list-card" data-write-host>
     <div class="list-toolbar">
         <span class="card-title">{{t("pRating", "评分")}}</span>

@@ -51,7 +51,7 @@
           "cancelHref", cancel,
           "cancelLabel", t("uiActionCancel", "取消"),
           "saveLabel", t("mlCtFormSave", "保存"),
-          "allowed", isset(.Buttons["mail.contact_save"]))}}
+          "allowed", canAccess("/api/mail/contact/save", "POST"))}}
     </form>
   </section>
 </div>

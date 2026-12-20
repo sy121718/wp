@@ -6,10 +6,9 @@
 {{block body()}}
 {{csrfToken := .["csrf_token"]}}
 {{projectID := .SelectedProject}}
-{{canCheck := isset(canAccess)}}
-{{canTranslate := canCheck && canAccess("/api/translations/save", "POST")}}
-{{canCancel := (isset(.Buttons) && isset(.Buttons["page.publish"])) || (canCheck && canAccess("/api/page/publish", "POST"))}}
-{{canViewDetail := (isset(.Buttons) && isset(.Buttons["page.detail"])) || (canCheck && canAccess("/api/page/detail"))}}
+{{canTranslate := canAccess("/api/translations/save", "POST")}}
+{{canCancel := canAccess("/api/page/publish", "POST")}}
+{{canViewDetail := canAccess("/api/page/detail")}}
 {{hasActions := canTranslate || canCancel}}
 {{emptyCols := 3 + (hasActions ? 1 : 0)}}
 <div class="stack">

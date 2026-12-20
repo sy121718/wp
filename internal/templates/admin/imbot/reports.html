@@ -4,9 +4,9 @@
 {{block pageTitle()}}{{ t("imRptTitle", "数据汇报") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
-{{canSave := isset(.Buttons["imbot.report_save"])}}
-{{canDel := isset(.Buttons["imbot.report_delete"])}}
-{{canRun := isset(.Buttons["imbot.report_run"])}}
+{{canSave := canAccess("/api/imbot/report/save", "POST")}}
+{{canDel := canAccess("/api/imbot/report/delete", "POST")}}
+{{canRun := canAccess("/api/imbot/report/run", "POST")}}
 <div class="stack">
     <x-list-card :title='t("imRptListTit", "定时汇报任务")'>
         <x-slot:actions>

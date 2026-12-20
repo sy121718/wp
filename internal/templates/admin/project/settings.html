@@ -11,7 +11,7 @@
 {{block body()}}
 
 <div class="stack">
-    {{canCreateProject := isset(.Buttons) && isset(.Buttons["project.create"])}}
+    {{canCreateProject := canAccess("/api/project/create", "POST")}}
     {{canEditScripts := .CanEditScripts ?? false}}
     {{if len(.Projects) == 0}}
     <section class="card card-body">

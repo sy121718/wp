@@ -4,7 +4,7 @@
 {{block pageTitle()}}{{t("aiProviderTitle", "模型供应商")}}{{end}}
 {{block body()}}
 
-{{canManage := isset(.Buttons["ai.provider_save"])}}
+{{canManage := canAccess("/api/ai/provider/save", "POST")}}
 <div class="stack">
 
     <div class="stack">

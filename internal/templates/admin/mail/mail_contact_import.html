@@ -43,7 +43,7 @@
           "cancelHref", cancel,
           "cancelLabel", t("uiActionCancel", "取消"),
           "saveLabel", t("mlImportSubmit", "导入"),
-          "allowed", isset(.Buttons["mail.contact_import"]))}}
+          "allowed", canAccess("/api/mail/contact/import", "POST"))}}
     </form>
   </section>
 </div>

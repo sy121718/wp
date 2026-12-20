@@ -2,12 +2,11 @@
 {{import "../partials/badge_shell.html"}}
 {{block pageTitle()}}{{t("aiTasksTitle", "任务")}}{{end}}
 {{block body()}}
-{{canCheck := isset(canAccess)}}
-{{canReview := canCheck && canAccess("/admin/ai/review")}}
-{{canCreateJob := canCheck && canAccess("/admin/ai/tasks/create", "POST")}}
-{{canControlJob := canCheck && canAccess("/admin/ai/tasks/control", "POST")}}
-{{canSaveBudget := canCheck && canAccess("/admin/ai/tasks/budget", "POST")}}
-{{canDoneTask := canCheck && canAccess("/admin/ai/tasks/done", "POST")}}
+{{canReview := canAccess("/admin/ai/review")}}
+{{canCreateJob := canAccess("/admin/ai/tasks/create", "POST")}}
+{{canControlJob := canAccess("/admin/ai/tasks/control", "POST")}}
+{{canSaveBudget := canAccess("/admin/ai/tasks/budget", "POST")}}
+{{canDoneTask := canAccess("/admin/ai/tasks/done", "POST")}}
 {{hasJobActions := canControlJob}}
 {{jobCols := 6 + (hasJobActions ? 1 : 0)}}
 {{hasTaskActions := canDoneTask}}

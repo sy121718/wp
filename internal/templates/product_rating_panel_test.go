@@ -19,12 +19,11 @@ func TestProductRatingPanelUsesIndependentPermissions(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			data := groupDData(map[string]any{
-				"Rating":  groupDProductRow().Rating,
-				"PermSet": map[string]bool{},
-				"Buttons": map[string]bool{
-					"product.update":        true,
-					"product.rating_add":    tc.add,
-					"product.rating_delete": tc.delete,
+				"Rating": groupDProductRow().Rating,
+				"canAccess": func(path string, method ...string) bool {
+					return (tc.add && path == "/api/product/rating/add") ||
+						(tc.delete && path == "/api/product/rating/delete") ||
+						path == "/api/product/update"
 				},
 			})
 			out, err := render(t, groupDSet(t), "admin/product/components/product_rating_panel.html", data, groupDRenderScope())

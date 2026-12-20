@@ -7,7 +7,7 @@
 {{b := .Brand}}
 {{selectedProject := .Scope.ProjectID}}
 {{cancel := route("admin.product.brands", "project", selectedProject)}}
-{{canSEO := isset(.Buttons["product.brand_seo_score"]) && .Buttons["product.brand_seo_score"]}}
+{{canSEO := canAccess("/api/product/brand/seo-score", "POST")}}
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">
 <div class="stack">
@@ -29,7 +29,7 @@
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="id" value="{{b.ID}}">
         {{include "components/product_brand_form.html" map("Entity", b, "Create", false)}}
-    {{yield formClose(cancelHref=cancel, cancelLabel=t("uiActCancel", "取消"), saveLabel=t("brandListSave", "保存品牌"), allowed=isset(.Buttons["product.brand_update"]))}}
+    {{yield formClose(cancelHref=cancel, cancelLabel=t("uiActCancel", "取消"), saveLabel=t("brandListSave", "保存品牌"), allowed=canAccess("/api/product/brand/update", "POST"))}}
 
     {{if canSEO}}
     <section class="card card-body">

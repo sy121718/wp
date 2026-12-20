@@ -154,10 +154,23 @@ func TestMediaPagePermissionMatrixOmitsUnauthorizedControls(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			mediaPaths := map[string]string{
+				"media.category_create": "/api/media/category/create",
+				"media.category_update": "/api/media/category/update",
+				"media.category_delete": "/api/media/category/delete",
+				"media.download_batch":  "/api/media/download/batch",
+				"media.delete":          "/api/media/delete",
+			}
 			data := map[string]any{
-				"Buttons":   tc.buttons,
-				"canAccess": func(string, ...string) bool { return false },
-				"jsVer":     "1",
+				"canAccess": func(path string, method ...string) bool {
+					for code, p := range mediaPaths {
+						if tc.buttons[code] && p == path {
+							return true
+						}
+					}
+					return false
+				},
+				"jsVer": "1",
 			}
 			out, err := render(t, groupDSet(t), "admin/media/media.html", data, groupDRenderScope())
 			if err != nil {

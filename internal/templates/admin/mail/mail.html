@@ -20,12 +20,11 @@
 {* 分页事实由 handler 注入在顶层键 "Pagination"（pkg/pagination.Page）：信息行、翻页按钮与
    链接都由 partials/pagination.html 按请求语言渲染，本页不再自己算。单页或空数据时该键
    不存在 —— 缺键不中断渲染，片段里的 isset 守卫自然跳过（旧的两键形态已被事实层取代）。 *}
-{{canCheck := isset(canAccess)}}
-{{canSaveAccount := (isset(.Buttons["mail.account_save"]) && .Buttons["mail.account_save"]) || (canCheck && canAccess("/api/mail/account/save", "POST"))}}
+{{canSaveAccount := canAccess("/api/mail/account/save", "POST")}}
 {* 批量动作复用对应单条动作的权限点（路由层用同一个 CasbinMiddlewareForPath），不新增权限点。 *}
-{{canDeleteAccount := (isset(.Buttons["mail.account_delete"]) && .Buttons["mail.account_delete"]) || (canCheck && canAccess("/api/mail/account/delete", "POST"))}}
-{{canDefaultAccount := (isset(.Buttons["mail.account_default"]) && .Buttons["mail.account_default"]) || (canCheck && canAccess("/api/mail/account/default", "POST"))}}
-{{canTestAccount := (isset(.Buttons["mail.account_test"]) && .Buttons["mail.account_test"]) || (canCheck && canAccess("/api/mail/account/test", "POST"))}}
+{{canDeleteAccount := canAccess("/api/mail/account/delete", "POST")}}
+{{canDefaultAccount := canAccess("/api/mail/account/default", "POST")}}
+{{canTestAccount := canAccess("/api/mail/account/test", "POST")}}
 {{canBulk := canDeleteAccount}}
 {{hasActions := canSaveAccount || canTestAccount || canDefaultAccount || canDeleteAccount}}
 {{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

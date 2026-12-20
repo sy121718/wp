@@ -11,11 +11,10 @@
 {{else if p.Status == "published"}}{{statusTone = "success"}}{{statusLabel = t("pStatusLive", "已上架")}}
 {{else if p.Status == "archived"}}{{statusTone = "danger"}}{{statusLabel = t("pStatusArchived", "已下架")}}{{end}}
 {{selectedProject := .Scope.ProjectID}}
-{{canCheck := isset(canAccess)}}
-{{canUpdate := isset(.Buttons["product.update"]) || (canCheck && canAccess("/api/product/update", "POST"))}}
-{{canAssign := isset(.Buttons["product.assign"]) || (canCheck && canAccess("/admin/products/assign", "POST"))}}
-{{canSEO := (isset(.Buttons["product.seo_score"]) && .Buttons["product.seo_score"]) || (canCheck && canAccess("/api/product/seo-score", "POST"))}}
-{{canViewStock := isset(.Buttons["inventory.stock_change"]) || (canCheck && canAccess("/api/inventory/stock/change", "POST"))}}
+{{canUpdate := canAccess("/api/product/update", "POST")}}
+{{canAssign := canAccess("/admin/products/assign", "POST")}}
+{{canSEO := canAccess("/api/product/seo-score", "POST")}}
+{{canViewStock := canAccess("/api/inventory/stock/change", "POST")}}
 {{hasVariantActions := canViewStock}}
 {{variantCols := 7 + (hasVariantActions ? 1 : 0)}}
 {{boundExists := .TplPanel?.Bound?.Exists ?? false}}

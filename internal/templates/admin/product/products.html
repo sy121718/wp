@@ -17,11 +17,10 @@
 {{fAttrValue := .Query.AttrValue}}
 {{hasAttrFilter := (fAttrKey != "" && fAttrValue != "")}}
 {{hasActiveFilter := (fKeyword != "" || len(fStatuses) > 0 || len(fCategories) > 0 || len(fBrands) > 0 || len(fTags) > 0 || hasAttrFilter)}}
-{{canCheck := isset(canAccess)}}
-{{canCreate := isset(.Buttons["product.create"]) || (canCheck && canAccess("/api/product/create", "POST"))}}
-{{canDelete := isset(.Buttons["product.delete"]) || (canCheck && canAccess("/api/product/delete", "POST"))}}
-{{canBulkDelete := isset(.Buttons["product.bulk_delete"]) || canDelete || (canCheck && canAccess("/api/product/bulk-delete", "POST"))}}
-{{canUpdate := isset(.Buttons["product.update"]) || (canCheck && canAccess("/api/product/update", "POST"))}}
+{{canCreate := canAccess("/api/product/create", "POST")}}
+{{canDelete := canAccess("/api/product/delete", "POST")}}
+{{canBulkDelete := canAccess("/api/product/bulk-delete", "POST")}}
+{{canUpdate := canAccess("/api/product/update", "POST")}}
 {{canBulk := canUpdate || canBulkDelete}}
 {{hasActions := canUpdate || canDelete}}
 {{emptyCols := 12 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

@@ -105,14 +105,16 @@ func marketingProbeData(over map[string]any) map[string]any {
 		// 活动 / 模板列表新增了筛选与抽屉入口，页面会读这两个路径与语言清单。
 		"BasePath": "/admin/mail/campaigns", "Locale": "", "LocaleOptions": []any{},
 
-		"Buttons": map[string]any{"mail.campaign_save": true},
+		"canAccess": func(path string, method ...string) bool {
+			return path == "/api/mail/campaign/save"
+		},
 	}, over)
 }
 
 func TestAdminEmptyStateHasActions(t *testing.T) {
 	t.Run("menus/有新建权限→空态抽屉新建入口", func(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/system/menus", map[string]any{
-			"Rows": []any{}, "Parents": []any{}, "Buttons": map[string]any{"menu.create": true},
+			"Rows": []any{}, "Parents": []any{}, "canAccess": func(path string, method ...string) bool { return path == "/api/menu/create" },
 		})
 		assertEmptyKeepsTableHead(t, "menus", out, "7", []string{"还没有菜单"})
 		assertEmptyActions(t, "menus", out, 1, "")

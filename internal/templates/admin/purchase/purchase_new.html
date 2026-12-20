@@ -63,7 +63,7 @@
 
             <div class="form-inline">
                 <p class="hint">{{ t("purNewLinesHint", "采购行（每行一个 SKU；空行会被忽略；同一张单里同一个 SKU 只能出现一次）：") }}</p>
-                {{if isset(.Buttons["inventory.stock_create"])}}
+                {{if canAccess("/api/inventory/stock/ensure", "POST")}}
                 <button type="button" class="btn btn-sm btn-ghost"
                         data-drawer-open data-drawer-size="wide"
                         hx-get="/admin/inventory/skus/new?project={{selectedProject}}"
@@ -110,7 +110,7 @@
                 "cancelHref", cancel,
                 "cancelLabel", t("uiActionCancel", "取消"),
                 "saveLabel", t("purCreateSubmit", "新建采购单"),
-                "allowed", isset(.Buttons["inventory.purchase_create"]))}}
+                "allowed", canAccess("/api/inventory/purchase/create", "POST"))}}
         </form>
     </section>
 </div>

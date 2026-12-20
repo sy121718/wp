@@ -7,15 +7,14 @@
 {{block pageTitle()}}{{t("pgListListHead", "页面列表")}}{{end}}
 {{block body()}}
 
-{{canCheck := isset(canAccess)}}
-{{canCreatePage := isset(.Buttons["page.create"]) || (canCheck && canAccess("/api/page/create", "POST"))}}
-{{canCreateProject := isset(.Buttons["project.create"]) || (canCheck && canAccess("/api/project/create", "POST"))}}
-{{canDelete := isset(.Buttons["page.delete"]) || (canCheck && canAccess("/api/page/delete", "POST"))}}
-{{canPublish := isset(.Buttons["page.publish"]) || (canCheck && canAccess("/api/page/publish", "POST"))}}
-{{canEdit := isset(.Buttons["page.draft_save"]) || (canCheck && canAccess("/api/page/draft/save", "POST"))}}
-{{canViewDetail := isset(.Buttons["page.detail"]) || (canCheck && canAccess("/api/page/detail"))}}
-{{canReadInbox := isset(.Buttons["formInbox"]) || (canCheck && canAccess("/admin/pages/form-inbox"))}}
-{{canTranslate := canCheck && canAccess("/api/translations/save", "POST")}}
+{{canCreatePage := canAccess("/api/page/create", "POST")}}
+{{canCreateProject := canAccess("/api/project/create", "POST")}}
+{{canDelete := canAccess("/api/page/delete", "POST")}}
+{{canPublish := canAccess("/api/page/publish", "POST")}}
+{{canEdit := canAccess("/api/page/draft/save", "POST")}}
+{{canViewDetail := canAccess("/api/page/detail")}}
+{{canReadInbox := canAccess("/admin/pages/form-inbox")}}
+{{canTranslate := canAccess("/api/translations/save", "POST")}}
 {{canBulk := canDelete || canPublish}}
 {{hasActions := canEdit || canReadInbox || canTranslate || canDelete}}
 {{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

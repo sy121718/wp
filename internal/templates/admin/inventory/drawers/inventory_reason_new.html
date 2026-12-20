@@ -22,4 +22,4 @@
         <input class="form-input" id="rs-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1">
         {{yield fieldClose()}}
     </div>
-{{yield drawerClose(saveLabel=t("invWhyCreate", "新建自定义原因"), cancelLabel=t("uiActionCancel", "取消"), allowed=isset(.Buttons["inventory.reason_create"]))}}
+{{yield drawerClose(saveLabel=t("invWhyCreate", "新建自定义原因"), cancelLabel=t("uiActionCancel", "取消"), allowed=canAccess("/api/inventory/reason/create", "POST"))}}

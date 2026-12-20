@@ -1,10 +1,9 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("aiReviewTitle", "审核")}}{{end}}
 {{block body()}}
-{{canCheck := isset(canAccess)}}
-{{canDecideApproval := canCheck && canAccess("/admin/ai/review/approval", "POST")}}
+{{canDecideApproval := canAccess("/admin/ai/review/approval", "POST")}}
 {{approvalCols := 3 + (canDecideApproval ? 1 : 0)}}
-{{canVerdict := canCheck && canAccess("/admin/ai/review/verdict", "POST")}}
+{{canVerdict := canAccess("/admin/ai/review/verdict", "POST")}}
 {{taskCols := 3 + (canVerdict ? 1 : 0)}}
 {{sel := .Selected}}
 <div class="stack">

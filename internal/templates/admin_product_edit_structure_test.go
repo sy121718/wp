@@ -20,6 +20,7 @@ var productEditProtocolFields = []string{
 func productEditPageData() map[string]any {
 	return productCatalogData(map[string]any{
 		"SelectedProject": "pr1", "Err": "", "Done": "",
+		"canAccess": func(string, ...string) bool { return true },
 		"Projects":  groupDProjects(),
 		"ProductID": "p1", "HasProduct": true, "Product": groupDProductRow(),
 		"BackURL":          "/admin/products?project=pr1",

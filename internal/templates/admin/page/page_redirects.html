@@ -6,11 +6,10 @@
 {{block pageTitle()}}{{t("redirTitle", "重定向管理")}}{{end}}
 {{block body()}}
 {{csrfToken := .["csrf_token"]}}
-{{canCheck := isset(canAccess)}}
-{{canCreate := canCheck && canAccess("/api/page/redirect/create", "POST")}}
+{{canCreate := canAccess("/api/page/redirect/create", "POST")}}
 {{canUpdate := canCreate}}
-{{canMerge := canCheck && canAccess("/api/page/redirect/merge", "POST")}}
-{{canDelete := canCheck && canAccess("/api/page/redirect/delete", "POST")}}
+{{canMerge := canAccess("/api/page/redirect/merge", "POST")}}
+{{canDelete := canAccess("/api/page/redirect/delete", "POST")}}
 {{canBulk := canDelete}}
 {{hasActions := canUpdate || canMerge || canDelete}}
 {{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

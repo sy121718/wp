@@ -20,4 +20,4 @@
         <textarea class="form-textarea" id="imbot-test-content" name="content" rows="4" required>{{ t("imTestDefMsg", "这是一条来自 go_wp 的测试消息。") }}</textarea>
         {{yield fieldClose()}}
     </div>
-{{yield drawerClose(saveLabel=t("imActTest", "测试发送"), cancelLabel=t("uiActionCancel", "取消"), allowed=isset(.Buttons["imbot.bot_test"]))}}
+{{yield drawerClose(saveLabel=t("imActTest", "测试发送"), cancelLabel=t("uiActionCancel", "取消"), allowed=canAccess("/api/imbot/bot/test", "POST"))}}

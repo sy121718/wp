@@ -1,4 +1,4 @@
-{{canSync := isset(canAccess) && canAccess("/admin/traffic/index/sitemap/sync", "POST")}}
+{{canSync := canAccess("/admin/traffic/index/sitemap/sync", "POST")}}
 <h2>{{t("trfIdxSitemap", "Sitemap")}}</h2>
 {{if canSync}}
 <form id="sitemap-sync-form" data-write hx-post="/admin/traffic/index/sitemap/sync"

@@ -1,10 +1,9 @@
 {* 库存预警表片段：Rows + EmptyText + SelectedProject。 *}
 {{rows := .Rows}}
 {{selectedProject := isset(.SelectedProject) ? .SelectedProject : ""}}
-{{canCheck := isset(canAccess)}}
-{{canPurchase := canCheck && canAccess("/api/inventory/purchase/create", "POST")}}
-{{canTransfer := canCheck && canAccess("/api/inventory/transfer/create", "POST")}}
-{{canAdjust := canCheck && canAccess("/api/inventory/stock/change", "POST")}}
+{{canPurchase := canAccess("/api/inventory/purchase/create", "POST")}}
+{{canTransfer := canAccess("/api/inventory/transfer/create", "POST")}}
+{{canAdjust := canAccess("/api/inventory/stock/change", "POST")}}
 {{hasActions := canPurchase || canTransfer || canAdjust}}
 {{emptyCols := 10 + (hasActions ? 1 : 0)}}
 <div class="table-wrap table-scroll" tabindex="0">

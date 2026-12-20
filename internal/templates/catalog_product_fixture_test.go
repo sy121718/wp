@@ -27,7 +27,8 @@ func groupDProductRow() *productdto.ProductResp {
 func productCatalogData(extra map[string]any) map[string]any {
 	p := groupDProductRow()
 	data := groupDData(map[string]any{
-		"Scope": &productcontract.CatalogScope{ProjectID: "pr1", Projects: []projectdto.ProjectResp{{ID: "pr1", Name: "站点"}}},
+		"canAccess": func(string, ...string) bool { return true },
+		"Scope":     &productcontract.CatalogScope{ProjectID: "pr1", Projects: []projectdto.ProjectResp{{ID: "pr1", Name: "站点"}}},
 		"Query": &productdto.ProductListPageReq{}, "req_path": "/admin/products?project=pr1",
 		"Result":  &productdto.ProductListResp{Items: []*productdto.ProductResp{p}, Total: 1, Page: 1, Size: 20},
 		"Product": p, "Categories": p.Categories, "Brands": []*productdto.BrandResp{p.Brand}, "Tags": p.Tags, "Attributes": p.Attributes,

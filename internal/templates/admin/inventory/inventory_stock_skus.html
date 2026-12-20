@@ -43,11 +43,10 @@
             {{end}}
     </x-list-filter>
 
-    {{canCheck := isset(canAccess)}}
-    {{canStockCreate := isset(.Buttons["inventory.stock_create"]) || (canCheck && canAccess("/api/inventory/stock/ensure", "POST"))}}
-    {{canStockChange := isset(.Buttons["inventory.stock_change"]) || (canCheck && canAccess("/api/inventory/stock/change", "POST"))}}
-    {{canTransferCreate := isset(.Buttons["inventory.transfer_create"]) || (canCheck && canAccess("/api/inventory/transfer/create", "POST"))}}
-    {{canStockUpdate := isset(.Buttons["inventory.stock_update"]) || (canCheck && canAccess("/api/inventory/stock/change", "POST"))}}
+        {{canStockCreate := canAccess("/api/inventory/stock/ensure", "POST")}}
+    {{canStockChange := canAccess("/api/inventory/stock/change", "POST")}}
+    {{canTransferCreate := canAccess("/api/inventory/transfer/create", "POST")}}
+    {{canStockUpdate := canAccess("/api/inventory/stock/change", "POST")}}
     {{canBulk := canStockUpdate}}
     {{hasActions := canStockUpdate}}
     {{dataCols := 7 + (hasActions ? 1 : 0)}}

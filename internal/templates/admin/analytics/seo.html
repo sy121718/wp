@@ -32,7 +32,7 @@
         <header class="card-header">
             <h2 class="card-title">{{ t("seoAuditTitle", "产物 SEO 体检") }}</h2>
         </header>
-        {{if isset(.Buttons["seo.audit"])}}
+        {{if canAccess("/api/seo/audit", "POST")}}
         {* 只读检查：HTMX 提交，结论区由 Jet 片段整块换掉。 *}
         <form data-write hx-post="/api/publication/seo-audit" hx-target="find [data-seo-audit-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-seo-audit-action>

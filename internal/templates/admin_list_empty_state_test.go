@@ -54,7 +54,7 @@ func TestAdminEmptyStateKeepsTableHead(t *testing.T) {
 
 	t.Run("menus/有删除权限→colspan9", func(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/system/menus", map[string]any{
-			"Rows": []any{}, "Parents": []any{}, "Buttons": map[string]any{"menu.delete": true},
+			"Rows": []any{}, "Parents": []any{}, "canAccess": func(path string, method ...string) bool { return path == "/api/menu/delete" },
 		})
 		assertEmptyKeepsTableHead(t, "menus+delete", out, "9", []string{"还没有菜单", "data-check-all"})
 	})

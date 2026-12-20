@@ -2,9 +2,8 @@
 {{import "../partials/form_shell.html"}}
 {{block pageTitle()}}{{t("kbVector", "向量空间")}}{{end}}
 {{block body()}}
-{{canCheck := isset(canAccess)}}
-{{canSaveSpace := canCheck && canAccess("/admin/knowledge/spaces/save", "POST")}}
-{{canBuildSpace := canCheck && canAccess("/admin/knowledge/spaces/build", "POST")}}
+{{canSaveSpace := canAccess("/admin/knowledge/spaces/save", "POST")}}
+{{canBuildSpace := canAccess("/admin/knowledge/spaces/build", "POST")}}
 {{hasActions := canBuildSpace}}
 {{emptyCols := 4 + (hasActions ? 1 : 0)}}
 {{sel := .Selected}}

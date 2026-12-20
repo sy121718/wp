@@ -60,7 +60,7 @@
             <input class="form-input" id="prod-remark" type="text" name="remark" autocomplete="off">
             {{yield fieldClose()}}
         </div>
-    {{yield formClose(cancelHref=cancel, cancelLabel=t("uiActionCancel", "取消"), saveLabel=t("purProdSubmit", "登记生产入库"), allowed=isset(.Buttons["inventory.purchase_production"]))}}
+    {{yield formClose(cancelHref=cancel, cancelLabel=t("uiActionCancel", "取消"), saveLabel=t("purProdSubmit", "登记生产入库"), allowed=canAccess("/api/inventory/purchase/production", "POST"))}}
     {{end}}
 </div>
 {{end}}

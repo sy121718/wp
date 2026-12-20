@@ -54,29 +54,8 @@ func groupDData(extra map[string]any) map[string]any {
 	d := map[string]any{
 		"lang": "zh-CN", "langs": LanguageOptions("zh-CN"),
 		"title": "组D", "t": scope.Translate, "csrf_token": "tok",
-		"PermSet": map[string]bool{},
-
-		"Buttons": map[string]any{
-			"product.seo_score": true, "product.category_seo_score": true,
-			"product.brand_seo_score": true, "product.rating_add": true, "product.rating_delete": true,
-			"contenttemplate.create": true, "contenttemplate.update": true,
-			"product.create": true, "product.update": true,
-			"product.detail_template_create": true, "product.detail_template_publish": true,
-			"product.detail_template_apply": true, "product.detail_template_update_url": true,
-
-			"product.variant_create": true, "product.variant_generate": true,
-			"product.brand_create": true, "product.category_create": true,
-			"product.tag_create": true, "product.tag_recalc": true, "product.attribute_create": true,
-			"product.brand_update": true, "product.category_update": true,
-			"product.tag_update": true, "product.attribute_update": true,
-			"product.brand_delete": true, "product.category_delete": true,
-			"product.tag_delete": true, "product.attribute_delete": true,
-			"inventory.warehouse_create": true, "inventory.source_create": true,
-			"inventory.warehouse_update": true, "inventory.source_update": true,
-			"inventory.warehouse_delete": true, "inventory.source_delete": true,
-			"inventory.purchase_create": true, "inventory.reason_create": true,
-			"inventory.stock_change": true, "inventory.purchase_receipt": true,
-			"order.coupon_create": true,
+		"canAccess": func(path string, method ...string) bool {
+			return true
 		},
 
 		"FilterKeyword": "", "FilterStatus": "", "Page": 1, "Limit": 20, "Total": 0,

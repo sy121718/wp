@@ -52,6 +52,6 @@
     </div>
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
-        {{if isset(.Buttons["inventory.stock_update"])}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("uiActionSave", "保存") }}</button>{{end}}
+        {{if canAccess("/api/inventory/stock/change", "POST")}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("uiActionSave", "保存") }}</button>{{end}}
     </div>
 </form>

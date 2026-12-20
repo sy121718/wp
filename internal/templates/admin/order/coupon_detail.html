@@ -16,7 +16,7 @@
         {{end}}
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL((listHref)) }}">{{t("cpnActionBack", "返回列表")}}</a>
-            {{if .Coupon}}{{if isset(.Buttons["order.coupon_assign"])}}
+            {{if .Coupon}}{{if canAccess("/admin/coupons/assign", "POST")}}
             <button type="button" class="btn btn-ghost" data-drawer-open
                     hx-get="/admin/coupons/assign-form?projectId={{.SelectedProject}}&amp;recordId={{.Coupon.ID}}"
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"

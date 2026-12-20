@@ -9,11 +9,10 @@
 
 {{selectedProject := .Scope.ProjectID}}
 {{fKeyword := .Query.Keyword}}
-{{canCheck := isset(canAccess)}}
-{{canCreate := isset(.Buttons["product.brand_create"]) || (canCheck && canAccess("/api/product/brand/create", "POST"))}}
-{{canUpdate := isset(.Buttons["product.brand_update"]) || (canCheck && canAccess("/api/product/brand/update", "POST"))}}
-{{canDelete := isset(.Buttons["product.brand_delete"]) || (canCheck && canAccess("/api/product/brand/delete", "POST"))}}
-{{canBulkDelete := isset(.Buttons["product.brand_bulk_delete"]) || canDelete || (canCheck && canAccess("/api/product/brand/bulk-delete", "POST"))}}
+{{canCreate := canAccess("/api/product/brand/create", "POST")}}
+{{canUpdate := canAccess("/api/product/brand/update", "POST")}}
+{{canDelete := canAccess("/api/product/brand/delete", "POST")}}
+{{canBulkDelete := canAccess("/api/product/brand/bulk-delete", "POST")}}
 {{canBulk := canBulkDelete}}
 {{hasActions := canUpdate || canDelete}}
 {{emptyCols := 4 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

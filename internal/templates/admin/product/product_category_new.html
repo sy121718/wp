@@ -18,7 +18,7 @@
             "Project", selectedProject,
             "Categories", .Categories,
             "CancelHref", (cancel),
-            "Allowed", isset(.Buttons["product.category_create"]))}}
+            "Allowed", canAccess("/api/product/category/create", "POST"))}}
     </section>
 </div>
 <script src="{{ safeURL(sprintf("/static/vendor/trix/trix.umd.min.js?v=%s", (.["jsVer"]))) }}" defer></script>

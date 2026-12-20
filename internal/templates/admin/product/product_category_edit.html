@@ -6,7 +6,7 @@
 {{cat := .Category}}
 {{selectedProject := .Scope.ProjectID}}
 {{cancel := route("admin.product.categories", "project", selectedProject)}}
-{{canSEO := isset(.Buttons["product.category_seo_score"]) && .Buttons["product.category_seo_score"]}}
+{{canSEO := canAccess("/api/product/category/seo-score", "POST")}}
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">
 <div class="stack">
@@ -30,7 +30,7 @@
             "Project", selectedProject,
             "Categories", .Categories,
             "CancelHref", (cancel),
-            "Allowed", isset(.Buttons["product.category_update"]))}}
+            "Allowed", canAccess("/api/product/category/update", "POST"))}}
     </section>
 
     {{if canSEO}}

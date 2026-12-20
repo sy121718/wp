@@ -14,14 +14,13 @@
 {{else if p.Status == "published"}}{{statusTone = "success"}}{{statusLabel = t("pStatusLive", "已上架")}}
 {{else if p.Status == "archived"}}{{statusTone = "danger"}}{{statusLabel = t("pStatusArchived", "已下架")}}{{end}}
 {{selectedProject := .Scope.ProjectID}}
-{{canCheck := isset(canAccess)}}
-{{canUpdate := isset(.Buttons["product.update"]) || (canCheck && canAccess("/api/product/update", "POST"))}}
-{{canVariantCreate := isset(.Buttons["product.variant_create"]) || (canCheck && canAccess("/api/product/variant/create", "POST"))}}
-{{canVariantGenerate := isset(.Buttons["product.variant_generate"]) || (canCheck && canAccess("/api/product/variant/generate", "POST"))}}
-{{canVariantSave := isset(.Buttons["product.variant_save"]) || (canCheck && canAccess("/api/product/variant/save", "POST")) || canUpdate}}
-{{canViewStock := isset(.Buttons["inventory.stock_change"]) || (canCheck && canAccess("/api/inventory/stock/change", "POST"))}}
-{{canSEO := (isset(.Buttons["product.seo_score"]) && .Buttons["product.seo_score"]) || (canCheck && canAccess("/api/product/seo-score", "POST"))}}
-{{canRating := isset(.Buttons["product.rating_add"]) || isset(.Buttons["product.rating_delete"]) || (canCheck && (canAccess("/api/product/rating/add", "POST") || canAccess("/api/product/rating/delete", "POST")))}}
+{{canUpdate := canAccess("/api/product/update", "POST")}}
+{{canVariantCreate := canAccess("/api/product/variant/create", "POST")}}
+{{canVariantGenerate := canAccess("/api/product/variant/generate", "POST")}}
+{{canVariantSave := canAccess("/api/product/variant/save", "POST")}}
+{{canViewStock := canAccess("/api/inventory/stock/change", "POST")}}
+{{canSEO := canAccess("/api/product/seo-score", "POST")}}
+{{canRating := canAccess("/api/product/rating/add", "POST") || canAccess("/api/product/rating/delete", "POST") || ((canAccess("/api/product/rating/add", "POST") || canAccess("/api/product/rating/delete", "POST")))}}
 {{hasVariantActions := canViewStock || canVariantSave}}
 {{variantCols := 7 + (hasVariantActions ? 1 : 0)}}
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">

@@ -18,10 +18,9 @@
 {{listQuery := .ListQuery}}
 {{statusTabs := .StatusTabs}}
 {{returnLabels := .ReturnStatusLabels}}
-{{canCheck := isset(canAccess)}}
-{{canApprove := (isset(.Buttons["order.return_approve"]) && .Buttons["order.return_approve"]) || (canCheck && canAccess("/api/order/return/approve", "POST"))}}
-{{canReject := (isset(.Buttons["order.return_reject"]) && .Buttons["order.return_reject"]) || (canCheck && canAccess("/api/order/return/reject", "POST"))}}
-{{canReceive := (isset(.Buttons["order.return_receive"]) && .Buttons["order.return_receive"]) || (canCheck && canAccess("/api/order/return/receive", "POST"))}}
+{{canApprove := canAccess("/api/order/return/approve", "POST")}}
+{{canReject := canAccess("/api/order/return/reject", "POST")}}
+{{canReceive := canAccess("/api/order/return/receive", "POST")}}
 {{canBulk := canApprove || canReject}}
 {{hasActions := canBulk || canReceive}}
 {{emptyCols := 8 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

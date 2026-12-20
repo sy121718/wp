@@ -19,9 +19,8 @@
 {{selectedProject := .SelectedProject}}
 {{carriers := .Carriers}}
 {{loadError := .LoadError}}
-{{canCheck := isset(canAccess)}}
-{{canCreate := (isset(.Buttons["order.carrier_create"]) && .Buttons["order.carrier_create"]) || (canCheck && canAccess("/api/order/carrier/create", "POST"))}}
-{{canManage := (isset(.Buttons["order.carrier_manage"]) && .Buttons["order.carrier_manage"]) || (canCheck && canAccess("/api/order/carrier/update", "POST"))}}
+{{canCreate := canAccess("/api/order/carrier/create", "POST")}}
+{{canManage := canAccess("/api/order/carrier/update", "POST")}}
 {{canBulk := canManage}}
 {{hasActions := canManage}}
 {{dataCols := 5 + (hasActions ? 1 : 0)}}

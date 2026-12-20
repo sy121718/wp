@@ -9,9 +9,8 @@
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
-{{canCheck := isset(canAccess)}}
-{{canSet := (isset(.Buttons) && isset(.Buttons["membership.assign_set"]) && .Buttons["membership.assign_set"]) || (canCheck && canAccess("/api/membership/assign/set", "POST"))}}
-{{canUnlock := (isset(.Buttons) && isset(.Buttons["membership.assign_unlock"]) && .Buttons["membership.assign_unlock"]) || (canCheck && canAccess("/api/membership/assign/unlock", "POST"))}}
+{{canSet := canAccess("/api/membership/assign/set", "POST")}}
+{{canUnlock := canAccess("/api/membership/assign/unlock", "POST")}}
 {{hasActions := canUnlock}}
 {{emptyCols := 4 + (hasActions ? 1 : 0)}}
 {* 来源的**原始取值**：行上的显示名与「这一行能不能解除锁定」都按它判

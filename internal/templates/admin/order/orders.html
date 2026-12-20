@@ -25,11 +25,10 @@
 {{orders := .Orders}}
 {{listQuery := .ListQuery}}
 {{statusLabel := .OrderStatusLabel}}
-{{canCheck := isset(canAccess)}}
-{{canCreate := (isset(.Buttons["order.create"]) && .Buttons["order.create"]) || (canCheck && canAccess("/api/order/create", "POST"))}}
-{{canBulkStatus := (isset(.Buttons["order.status"]) && .Buttons["order.status"]) || (canCheck && canAccess("/api/order/status", "POST"))}}
-{{canBulkCancel := (isset(.Buttons["order.cancel"]) && .Buttons["order.cancel"]) || (canCheck && canAccess("/api/order/cancel", "POST"))}}
-{{canDetailWrite := canBulkStatus || canBulkCancel || canCreate || (isset(.Buttons["order.refund"]) && .Buttons["order.refund"]) || (isset(.Buttons["order.note"]) && .Buttons["order.note"]) || (canCheck && (canAccess("/api/order/refund", "POST") || canAccess("/api/order/note", "POST")))}}
+{{canCreate := canAccess("/api/order/create", "POST")}}
+{{canBulkStatus := canAccess("/api/order/status", "POST")}}
+{{canBulkCancel := canAccess("/api/order/cancel", "POST")}}
+{{canDetailWrite := canBulkStatus || canBulkCancel || canCreate || canAccess("/api/order/refund", "POST") || canAccess("/api/order/note", "POST") || ((canAccess("/api/order/refund", "POST") || canAccess("/api/order/note", "POST")))}}
 {{canBulk := canBulkStatus || canBulkCancel}}
 {{hasActions := canDetailWrite}}
 {{emptyCols := 7 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

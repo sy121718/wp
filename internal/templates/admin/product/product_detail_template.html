@@ -8,10 +8,10 @@
 {{selectedSiteID := .SelectedSiteID ?? ""}}
 {{if selectedSiteID == ""}}{{selectedSiteID = .SiteID ?? ""}}{{end}}
 {{hasSites := isset(.Sites) && len(.Sites) > 0}}
-{{canCreateTemplate := isset(.Buttons["product.detail_template_create"])}}
-{{canPublish := isset(.Buttons["product.detail_template_publish"])}}
-{{canApply := isset(.Buttons["product.detail_template_apply"])}}
-{{canUpdateURL := isset(.Buttons["product.detail_template_update_url"])}}
+{{canCreateTemplate := canAccess("/api/product/detail-template/create", "POST")}}
+{{canPublish := canAccess("/api/product/detail-template/publish", "POST")}}
+{{canApply := canAccess("/api/product/detail-template/apply", "POST")}}
+{{canUpdateURL := canAccess("/api/product/detail-template/update-url", "POST")}}
 {{boundExists := .Bound?.Exists ?? false}}
 {{boundID := .Bound?.TemplateID ?? ""}}
 {{boundStatus := .Bound?.Status ?? ""}}

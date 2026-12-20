@@ -6,14 +6,16 @@
 {{block topbarTitle()}}{{if .Name != ""}}{{.Name}}{{else}}{{t("blkHeading", "全局块")}}{{end}}{{end}}
 {{block body()}}
 {{backURL := "/admin/blocks?project=" + .ProjectID}}
+{{canUpdate := canAccess("/api/block/update", "POST")}}
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ safeURL((backURL)) }}">{{t("blkHeading", "全局块")}}</a>
-            <a class="btn" href="{{ safeURL(sprintf("/workbench?block=%s", (.ID))) }}">{{t("blkActionEdit", "编辑")}}</a>
+            {{if canUpdate}}<a class="btn" href="{{ safeURL(sprintf("/workbench?block=%s", (.ID))) }}">{{t("blkActionEdit", "编辑")}}</a>{{end}}
         </div>
     </header>
 
+    {{if canUpdate}}
     {{yield formOpen(id="block-edit-form", action="/admin/blocks/edit", reload=true)}}
         <input type="hidden" name="id" value="{{.ID}}">
         <input type="hidden" name="expectedVersion" value="{{.Version}}">
@@ -49,5 +51,14 @@
             {{yield fieldClose()}}
         </div>
     {{yield formClose(cancelHref=backURL, cancelLabel=t("uiActionCancel", "取消"), saveLabel=t("uiActSave", "保存"), allowed=true)}}
+    {{else}}
+    <section class="card card-body">
+        <dl class="detail-grid">
+            <div><dt>{{t("blkColName", "名称")}}</dt><dd>{{.Name}}</dd></div>
+            <div><dt>{{t("blkColKind", "类型")}}</dt><dd>{{.Kind}}</dd></div>
+            <div><dt>{{t("blkColReuse", "复用方式")}}</dt><dd>{{if .ReuseMode == "global"}}{{t("blkReuseGlobal", "全局引用（改一处，引用页一起更新）")}}{{else}}{{t("blkReuseTpl", "一次性复制（插入即独立，互不影响）")}}{{end}}</dd></div>
+        </dl>
+    </section>
+    {{end}}
 </div>
 {{end}}

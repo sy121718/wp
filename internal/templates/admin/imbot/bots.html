@@ -3,13 +3,13 @@
 {{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{ t("imBotTitle", "IM 机器人") }}{{end}}
 {{block body()}}
-{{canSave := isset(.Buttons["imbot.bot_save"])}}
-{{canDel := isset(.Buttons["imbot.bot_delete"])}}
-{{canTest := isset(.Buttons["imbot.bot_test"])}}
-{{canStatus := isset(.Buttons["imbot.bot_status"])}}
-{{canBindCode := isset(.Buttons["imbot.bind_code"])}}
-{{canBindDirect := isset(.Buttons["imbot.bind_direct"])}}
-{{canBindDel := isset(.Buttons["imbot.bind_delete"])}}
+{{canSave := canAccess("/api/imbot/bot/save", "POST")}}
+{{canDel := canAccess("/api/imbot/bot/delete", "POST")}}
+{{canTest := canAccess("/api/imbot/bot/test", "POST")}}
+{{canStatus := canAccess("/api/imbot/bot/status", "POST")}}
+{{canBindCode := canAccess("/api/imbot/binding/code", "POST")}}
+{{canBindDirect := canAccess("/api/imbot/binding/direct", "POST")}}
+{{canBindDel := canAccess("/api/imbot/binding/delete", "POST")}}
 <div class="stack">
     <x-list-card :title='t("imBotListTit", "机器人列表")'>
         <x-slot:actions>

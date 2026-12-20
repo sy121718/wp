@@ -6,8 +6,8 @@
 {{a := .Attribute}}
 {{selectedProject := .Scope.ProjectID}}
 {{cancel := route("admin.product.attributes", "project", selectedProject)}}
-{{canUpdate := isset(.Buttons["product.attribute_update"])}}
-{{canValues := isset(.Buttons["product.attribute_set_values"])}}
+{{canUpdate := canAccess("/api/product/attribute/update", "POST")}}
+{{canValues := canAccess("/api/product/attribute/set-values", "POST")}}
 <div class="stack">
     <header class="page-head">
         <div class="page-head-nav">

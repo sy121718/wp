@@ -19,8 +19,7 @@
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
-{{canCheck := isset(canAccess)}}
-{{canReview := (isset(.Buttons) && isset(.Buttons["comment.review"]) && .Buttons["comment.review"]) || (canCheck && canAccess("/api/comment/review", "POST"))}}
+{{canReview := canAccess("/api/comment/review", "POST")}}
 {{canBulk := canReview}}
 {{hasActions := canReview}}
 {{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

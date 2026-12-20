@@ -20,8 +20,7 @@
    在两个页面上有两种说法。 *}
 
 {{multi := .MultiProject}}
-{{canCheck := isset(canAccess)}}
-{{canEdit := canCheck && canAccess("/api/page/draft/save", "POST")}}
+{{canEdit := canAccess("/api/page/draft/save", "POST")}}
 {{hasActions := canEdit}}
 <div data-drawer-fragment data-drawer-readonly class="perm-drawer">
     <p class="perm-intro">{{t("blkImpactHelp", "块、内容、主题或导航改动过，产物的字节还停在旧版本。重新构建这些页面后新内容才会出现在访问面。")}}</p>

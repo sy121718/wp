@@ -3,10 +3,9 @@
 {{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("fxTitle", "币种与汇率") }}{{end}}
 {{block body()}}
-{{canCheck := isset(canAccess)}}
-{{canSaveSettings := canCheck && canAccess("/api/fx/settings/save", "POST")}}
-{{canAddRate := canCheck && canAccess("/api/fx/rate/add", "POST")}}
-{{canResolvePending := canCheck && canAccess("/api/fx/pending/resolve", "POST")}}
+{{canSaveSettings := canAccess("/api/fx/settings/save", "POST")}}
+{{canAddRate := canAccess("/api/fx/rate/add", "POST")}}
+{{canResolvePending := canAccess("/api/fx/pending/resolve", "POST")}}
 {{hasLogActions := canResolvePending}}
 {{logCols := 5 + (hasLogActions ? 1 : 0)}}
 {{selectedProject := .SelectedProject}}

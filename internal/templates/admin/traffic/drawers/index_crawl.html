@@ -17,4 +17,4 @@
         {{yield fieldClose()}}
     </div>
 {{yield drawerClose(saveLabel=t("trfCrawlStart", "开始抓取"), cancelLabel=t("uiActionCancel", "取消"),
-    allowed=isset(.Buttons["traffic.crawl"]))}}
+    allowed=canAccess("/admin/traffic/index/crawl", "POST"))}}

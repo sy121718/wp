@@ -78,4 +78,4 @@
         </div>
     </div>
 {{yield drawerClose(saveLabel=t("mailSegSave", "保存分群"), cancelLabel=t("uiActionCancel", "取消"),
-    allowed=isset(.Buttons["mail.segment_save"]))}}
+    allowed=canAccess("/api/mail/segment/save", "POST"))}}

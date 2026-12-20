@@ -12,10 +12,9 @@
 {* 写动作表单的 action 上带的筛选上下文（服务端渲染时拼、POST 回来由 shell.BackPath 读回）。
    可选键一律 isset 包裹：直接渲染模板的单测不带它，缺失键会让整页在此中断。 *}
 {* 首列勾选与批量删除：权限点复用单条删除的 /api/datarule/delete（页面侧不新增权限点）。 *}
-{{canCheck := isset(canAccess)}}
-{{canCreate := isset(.Buttons["datarule.create"]) || (canCheck && canAccess("/api/datarule/create", "POST"))}}
-{{canUpdate := isset(.Buttons["datarule.update"]) || (canCheck && canAccess("/api/datarule/update", "POST"))}}
-{{canDelete := isset(.Buttons["datarule.delete"]) || (canCheck && canAccess("/api/datarule/delete", "POST"))}}
+{{canCreate := canAccess("/api/datarule/create", "POST")}}
+{{canUpdate := canAccess("/api/datarule/update", "POST")}}
+{{canDelete := canAccess("/api/datarule/delete", "POST")}}
 {{canBulk := canDelete}}
 {{hasActions := canUpdate || canDelete}}
 {{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

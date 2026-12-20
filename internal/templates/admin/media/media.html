@@ -3,14 +3,13 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("medHeading", "媒体库")}}{{end}}
 {{block body()}}
-{{canCheck := isset(canAccess)}}
-{{canUpload := isset(.Buttons) && isset(.Buttons["media.upload"]) && .Buttons["media.upload"]}}
-{{canCatCreate := (isset(.Buttons) && isset(.Buttons["media.category_create"]) && .Buttons["media.category_create"]) || (canCheck && canAccess("/api/media/category/create", "POST"))}}
-{{canCatUpdate := (isset(.Buttons) && isset(.Buttons["media.category_update"]) && .Buttons["media.category_update"]) || (canCheck && canAccess("/api/media/category/update", "POST"))}}
-{{canCatDelete := (isset(.Buttons) && isset(.Buttons["media.category_delete"]) && .Buttons["media.category_delete"]) || (canCheck && canAccess("/api/media/category/delete", "POST"))}}
+{{canUpload := canAccess("/api/media/upload", "POST")}}
+{{canCatCreate := canAccess("/api/media/category/create", "POST")}}
+{{canCatUpdate := canAccess("/api/media/category/update", "POST")}}
+{{canCatDelete := canAccess("/api/media/category/delete", "POST")}}
 {{canCatModal := canCatCreate || canCatUpdate}}
-{{canBatchDl := (isset(.Buttons) && isset(.Buttons["media.download_batch"]) && .Buttons["media.download_batch"]) || (canCheck && canAccess("/api/media/download/batch", "GET"))}}
-{{canDelete := (isset(.Buttons) && isset(.Buttons["media.delete"]) && .Buttons["media.delete"]) || (canCheck && canAccess("/api/media/delete", "POST"))}}
+{{canBatchDl := canAccess("/api/media/download/batch")}}
+{{canDelete := canAccess("/api/media/delete", "POST")}}
 {{canBulk := canBatchDl || canDelete}}
 <div class="stack">
 <div class="media-lib" id="media-lib" data-page="1" data-type="all" data-category="0"{{if canBulk}} data-can-bulk="1"{{end}}{{if canDelete}} data-can-delete="1"{{end}}{{if canCatCreate}} data-can-cat-create="1"{{end}}{{if canCatUpdate}} data-can-cat-update="1"{{end}}{{if canCatDelete}} data-can-cat-delete="1"{{end}}>

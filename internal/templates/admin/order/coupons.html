@@ -28,10 +28,9 @@
 {{coupons := .Coupons}}
 {{listQuery := .ListQuery}}
 {{unlimited := t("cpnNoLimitBold", "不限")}}
-{{canCheck := isset(canAccess)}}
-{{canCreate := (isset(.Buttons["order.coupon_create"]) && .Buttons["order.coupon_create"]) || (canCheck && canAccess("/api/order/coupon/create", "POST"))}}
-{{canUpdate := (isset(.Buttons["order.coupon_update"]) && .Buttons["order.coupon_update"]) || (canCheck && canAccess("/api/order/coupon/update", "POST"))}}
-{{canDelete := (isset(.Buttons["order.coupon_delete"]) && .Buttons["order.coupon_delete"]) || (canCheck && canAccess("/api/order/coupon/delete", "POST"))}}
+{{canCreate := canAccess("/api/order/coupon/create", "POST")}}
+{{canUpdate := canAccess("/api/order/coupon/update", "POST")}}
+{{canDelete := canAccess("/api/order/coupon/delete", "POST")}}
 {{canBulk := canUpdate || canDelete}}
 {{hasActions := canUpdate || canDelete}}
 {{emptyCols := 9 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}

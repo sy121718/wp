@@ -21,10 +21,9 @@
 {{siteName := ""}}{{range _, p := .Scope.Projects}}{{if p.ID == selectedProject}}{{siteName = p.Name}}{{end}}{{end}}
 {{records := .Records.Records}}
 {{total := .Records.Total}}
-{{canCheck := isset(canAccess)}}
-{{canApply := isset(.Buttons["product.detail_template_apply"]) || (canCheck && canAccess("/api/product/detail-template/apply", "POST"))}}
-{{canHistory := isset(.Buttons["product.publish_attempts"]) || (canCheck && canAccess("/api/product/publish-attempts", "GET"))}}
-{{canUpdate := isset(.Buttons["product.update"]) || (canCheck && canAccess("/api/product/update", "POST"))}}
+{{canApply := canAccess("/api/product/detail-template/apply", "POST")}}
+{{canHistory := canAccess("/api/product/publish-attempts")}}
+{{canUpdate := canAccess("/api/product/update", "POST")}}
 {{hasActions := canApply || canHistory || canUpdate}}
 {{emptyCols := 6 + (hasActions ? 1 : 0)}}
 {{fKeyword := .Query.Keyword}}

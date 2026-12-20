@@ -14,6 +14,7 @@ func detailTemplatePageData(published bool) map[string]any {
 	return groupDData(map[string]any{
 		"Scope":     map[string]any{"ProjectID": "pr1", "Projects": groupDProjects()},
 		"Available": true, "Product": p, "DetailPath": "/products/p-one",
+		"canAccess": func(string, ...string) bool { return true },
 		"Templates": []map[string]any{
 			{"ID": "tpl1", "Name": "活动版式详情页", "DraftVersion": 1, "UpdatedAt": time.Time{}},
 			{"ID": "tpl2", "Name": "极简详情页", "DraftVersion": 3, "UpdatedAt": time.Time{}},

@@ -29,7 +29,9 @@ func myProfileTestData(buttons map[string]bool) (map[string]any, func(string, st
 		Phone:    "13800000000",
 		Avatar:   "/static/avatar.png",
 	}
-	data["Buttons"] = buttons
+	data["canAccess"] = func(path string, method ...string) bool {
+		return buttons["myProfileSave"] && path == "/admin/my/profile/update"
+	}
 	return data, tr
 }
 

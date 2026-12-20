@@ -11,10 +11,9 @@
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
-{{canCheck := isset(canAccess)}}
-{{canCreate := (isset(.Buttons) && isset(.Buttons["project.theme_create"]) && .Buttons["project.theme_create"]) || (canCheck && canAccess("/api/theme/create", "POST"))}}
-{{canUpdate := canCheck && canAccess("/api/theme/update", "POST")}}
-{{canDelete := canCheck && canAccess("/api/theme/delete", "POST")}}
+{{canCreate := canAccess("/api/theme/create", "POST")}}
+{{canUpdate := canAccess("/api/theme/update", "POST")}}
+{{canDelete := canAccess("/api/theme/delete", "POST")}}
 {{hasActions := canUpdate || canDelete}}
 {{emptyCols := 4 + (hasActions ? 1 : 0)}}
 <div class="stack" data-write-host>

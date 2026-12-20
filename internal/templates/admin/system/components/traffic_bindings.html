@@ -1,4 +1,4 @@
-{{canSave := isset(canAccess) && canAccess("/admin/system/traffic-bindings/save", "POST")}}
+{{canSave := canAccess("/admin/system/traffic-bindings/save", "POST")}}
 {{gscProp := .GSCProperty}}
 {{ga4Prop := .GA4Property}}
 {{tbFormID := (.ProjectID != "" ? ("seo-traffic-bindings-" + .ProjectID) : "seo-traffic-bindings")}}

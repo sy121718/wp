@@ -3,7 +3,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateReq",
     "provider": "product-edit",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "f251809499b55fed",
+    "sourceHash": "60426b6d20414fd5",
     "fields": [
       "id",
       "projectId",
@@ -32,9 +32,11 @@
       "customAttributes",
       "bundleConfig",
       "clearDefaultPrice",
-      "clearWeight"
+      "clearWeight",
+      "targetSiteIds",
+      "targetSitesPresent"
     ],
-    "fieldsHash": "8de5ef351abfcb87",
+    "fieldsHash": "22d7df7e75a40815",
     "cases": [
       {
         "name": "空数值与空 SKU（清空语义）",
@@ -57,6 +59,7 @@
           "tagIds",
           "images",
           "imageAlts",
+          "customAttributes",
           "clearDefaultPrice",
           "clearWeight"
         ],
@@ -83,6 +86,7 @@
           "tagIds",
           "images",
           "imageAlts",
+          "customAttributes",
           "sku",
           "slug",
           "defaultPrice",
@@ -111,13 +115,14 @@
           "tagIds",
           "images",
           "imageAlts",
+          "customAttributes",
           "defaultPrice",
           "weight"
         ],
         "endpoint": "POST /api/product/update"
       }
     ],
-    "caseShape": "8e7500247eb79e0c",
+    "caseShape": "09923b45ceefc877",
     "driver": "scripts/write-object-keys.js",
     "driverHash": "d4d428fbdf23083f",
     "keys": [
@@ -126,6 +131,7 @@
       "categoryIds",
       "clearDefaultPrice",
       "clearWeight",
+      "customAttributes",
       "defaultImage",
       "defaultPrice",
       "description",
@@ -151,7 +157,7 @@
     "dto": "go_wp/internal/module/product/dto.CreateTagReq",
     "provider": "product-tag",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "f251809499b55fed",
+    "sourceHash": "60426b6d20414fd5",
     "fields": [
       "projectId",
       "name",
@@ -194,7 +200,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateTagReq",
     "provider": "product-tag",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "f251809499b55fed",
+    "sourceHash": "60426b6d20414fd5",
     "fields": [
       "id",
       "projectId",
@@ -240,7 +246,7 @@
     "dto": "go_wp/internal/module/product/dto.CreateCategoryReq",
     "provider": "product-category",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "f251809499b55fed",
+    "sourceHash": "60426b6d20414fd5",
     "fields": [
       "projectId",
       "parentId",
@@ -285,7 +291,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateCategoryReq",
     "provider": "product-category",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "f251809499b55fed",
+    "sourceHash": "60426b6d20414fd5",
     "fields": [
       "id",
       "projectId",
@@ -333,7 +339,7 @@
     "dto": "go_wp/internal/module/product/dto.BulkPricingJSONReq",
     "provider": "product-bulk-pricing",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "f251809499b55fed",
+    "sourceHash": "60426b6d20414fd5",
     "fields": [
       "ids",
       "projectId",
@@ -777,7 +783,7 @@
     "dto": "go_wp/internal/module/product/dto.SaveVariantListReq",
     "provider": "product-variant-rows",
     "source": "internal/templates/static/js/ui/product_variant_write.js",
-    "sourceHash": "385bc2a222c72678",
+    "sourceHash": "038ce3e63c0a8d9b",
     "fields": [
       "productId",
       "projectId",
