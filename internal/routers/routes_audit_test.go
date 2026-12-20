@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"go_wp/config"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"
 )
 
@@ -64,6 +65,11 @@ func assembleRouteDump() ([]string, []string, error) {
 	for _, r := range router.Routes() {
 		lines = append(lines, r.Method+" "+r.Path)
 		handlers = append(handlers, fmt.Sprintf("HANDLER %s %s %v", r.Method, r.Path, r.Handler))
+		if rawMeta, ok := router.RouteMeta(r.Method, r.Path, mw.RouteAuthzMetaKey); ok {
+			if target, ok := rawMeta.(mw.AuthzTarget); ok && target.Obj != "" {
+				handlers = append(handlers, fmt.Sprintf("AUTHZ %s %s %s %s", r.Method, r.Path, target.Obj, target.Act))
+			}
+		}
 	}
 	return lines, handlers, nil
 }

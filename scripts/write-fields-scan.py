@@ -769,17 +769,54 @@ def published_field_names(source):
 # 端点分别对账，而不是降级成「动态端点未检查」；含变量拼接、三支以上或非 / 开头的
 # 仍保持未检查。
 BINARY_FULL = re.compile(
-    r'\{\{\s*if\s+[^}]+\}\}\s*(/[^\s"\'<>{}]*)\s*\{\{\s*else\s*\}\}\s*(/[^\s"\'<>{}]*)\s*\{\{\s*end\s*\}\}',
+    r'\{\{\s*if\s+([^}]+?)\s*\}\}\s*(/[^\s"\'<>{}]*)\s*\{\{\s*else\s*\}\}\s*(/[^\s"\'<>{}]*)\s*\{\{\s*end\s*\}\}',
     re.S)
 BINARY_SEG = re.compile(
-    r'(/[^\s"\'<>{}]*?)\{\{\s*if\s+[^}]+\}\}\s*([^\s"\'{}]*?)\s*\{\{\s*else\s*\}\}\s*([^\s"\'{}]*?)\s*\{\{\s*end\s*\}\}',
+    r'(/[^\s"\'<>{}]*?)\{\{\s*if\s+([^}]+?)\s*\}\}\s*([^\s"\'{}]*?)\s*\{\{\s*else\s*\}\}\s*([^\s"\'{}]*?)\s*\{\{\s*end\s*\}\}',
     re.S)
+
+
+def _prune_simple_if(src, cond_name, truthy):
+    """按布尔条件标识符裁剪同形单层 {{if cond}}...{{end}}（及取反 !cond），
+    让合并后的单一 create/update 表单分别按真实可达分支做字段对账。"""
+    ident = re.escape(cond_name)
+    pos_pat = re.compile(r'\{\{\s*if\s+' + ident + r'\s*\}\}((?:(?!\{\{\s*(?:if|else|end)\b).)*?)\{\{\s*end\s*\}\}', re.S)
+    neg_pat = re.compile(r'\{\{\s*if\s+!\s*' + ident + r'\s*\}\}((?:(?!\{\{\s*(?:if|else|end)\b).)*?)\{\{\s*end\s*\}\}', re.S)
+    out = pos_pat.sub(lambda m: m.group(1) if truthy else '', src)
+    out = neg_pat.sub(lambda m: '' if truthy else m.group(1), out)
+    return out
 
 
 def expand_binary_endpoints(src):
-    src = BINARY_FULL.sub(lambda m: m.group(1) + '" data-alt-endpoint="' + m.group(2), src)
+    # 若表单使用单个简单标识符条件（如 {{if isEdit}}update{{else}}create{{end}}），
+    # 为真/假两支分别生成仅含对应分支字段的独立 <form> 副本进行严格对账，
+    # 避免把只在编辑态出现的 hidden id 误算进 create 端点，同时保留真实泄漏检测。
+    form_pat = re.compile(r'<form\b[^>]*>.*?</form>', re.S | re.I)
+
+    def _split_form(fm):
+        block = fm.group(0)
+        for pat, is_seg in ((BINARY_FULL, False), (BINARY_SEG, True)):
+            m = pat.search(block)
+            if not m:
+                continue
+            cond = (m.group(2) if is_seg else m.group(1)).strip()
+            if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', cond):
+                continue
+            if is_seg:
+                true_url = m.group(1) + m.group(3)
+                false_url = m.group(1) + m.group(4)
+            else:
+                true_url = m.group(2)
+                false_url = m.group(3)
+            b_true = block[:m.start()] + true_url + block[m.end():]
+            b_false = block[:m.start()] + false_url + block[m.end():]
+            return _prune_simple_if(b_true, cond, True) + '\n' + _prune_simple_if(b_false, cond, False)
+        return block
+
+    src = form_pat.sub(_split_form, src)
+    src = BINARY_FULL.sub(lambda m: m.group(2) + '" data-alt-endpoint="' + m.group(3), src)
     return BINARY_SEG.sub(
-        lambda m: m.group(1) + m.group(2) + '" data-alt-endpoint="' + m.group(1) + m.group(3), src)
+        lambda m: m.group(1) + m.group(3) + '" data-alt-endpoint="' + m.group(1) + m.group(4), src)
 
 
 

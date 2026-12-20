@@ -80,3 +80,21 @@ func (r *Router) MatchRouteMeta(method, rawPath, key string) (pattern string, va
 	}
 	return rt.pattern, val, true
 }
+
+// RouteMeta 按注册的 (method, pattern) 读取元数据，供运行时审计导出结构化授权声明使用。
+func (r *Router) RouteMeta(method, pattern, key string) (any, bool) {
+	if r == nil || r.routes == nil {
+		return nil, false
+	}
+	m := strings.ToUpper(strings.TrimSpace(method))
+	for _, rt := range *r.routes {
+		if rt.method == m && rt.pattern == pattern {
+			if rt.meta == nil {
+				return nil, false
+			}
+			val, ok := rt.meta[key]
+			return val, ok
+		}
+	}
+	return nil, false
+}
