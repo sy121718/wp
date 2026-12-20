@@ -305,6 +305,8 @@ func setupCustomerPages(pages *web.Router,
 	pages.GET("/customers/overview",
 		mw.PageAuthz("/api/customer/list"),
 		h.CustomerOverviewPage).Name("admin.user.customersOverview")
+	mw.GuardFragment(pages.Group("").Fragment().GET("/customers/overview/rfm",
+		h.CustomerRfmPanelFragment).Name("admin.user.customersOverviewRfm"), "/api/customer/list")
 
 	pages.GET("/customers/rfm",
 		mw.PageAuthz("/api/customer/list"),

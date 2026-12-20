@@ -3,6 +3,7 @@
 {* Jet 方言：range 用 `range _, x := .List` 形式时 `.` 仍指向根作用域，元素走绑定变量。 *}
 {{extends "../layout.html"}}
 {{import "../partials/tabs_shell.html"}}
+{{import "../partials/widget_shell.html"}}
 {{block pageTitle()}}{{ t("custOvTitle", "客户概览") }}{{end}}
 {{block body()}}
 <div class="stack fill-page customers-page">
@@ -117,70 +118,7 @@
     {{yield tabPanelClose()}}
 
     {{yield tabPanelOpen(panel="co-rfm")}}
-    <div class="stack">
-        <section class="card card-body">
-            <div class="page-actions">
-                <h2 class="card-title">{{ t("custOvTabRfm", "RFM 分层") }}</h2>
-                <a class="hint hint-end" href="{{ route("admin.user.customersRfm") }}">{{ t("custSeeAll", "查看全部 →") }}</a>
-            </div>
-            {{if !isset(.RfmReady) || !.RfmReady}}
-            <p class="hint">{{ t("custOvRfmEmpty", "这个区间没有可做 RFM 分层的客户。") }}</p>
-            {{else}}
-            <svg class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" aria-label="{{ t("custOvTabRfm", "RFM 分层") }}">
-                {{if .RfmVipW > 0}}<rect class="stacked-seg-2" x="0" y="0" width="{{ fixed(.RfmVipW, 1) }}" height="14" rx="2"/>{{end}}
-                {{if .RfmPotW > 0}}<rect class="stacked-seg-1" x="{{ fixed(.RfmPotX, 1) }}" y="0" width="{{ fixed(.RfmPotW, 1) }}" height="14" rx="2"/>{{end}}
-                {{if .RfmLowW > 0}}<rect class="stacked-seg-0" x="{{ fixed(.RfmLowX, 1) }}" y="0" width="{{ fixed(.RfmLowW, 1) }}" height="14" rx="2"/>{{end}}
-            </svg>
-            <div class="stacked-legend">
-                {{range _, r := .RfmRows}}
-                <span><span class="stacked-dot"></span><a class="row-title-link" href="{{ queryURL(route("admin.user.customers"), "rfm", r.Key) }}">{{ t(r.Label, r.Label) }}</a>：{{ r.Count }}（{{ fixed(r.SharePct, 1) }}%）</span>
-                {{end}}
-            </div>
-            {{end}}
-        </section>
-
-        {{if isset(.RfmScoreSeries) && len(.RfmScoreSeries) > 0}}
-        <section class="card card-body">
-            <div class="page-actions">
-                <h2 class="card-title">{{ t("custRfmDist", "R / F / M 分段分布") }}</h2>
-                <span class="hint">{{ t("custRfmDistAxis", "横轴是分值（1 低 → 5 高），三条线分别是最近下单 / 区间单数 / 消费金额的客户数。") }}</span>
-            </div>
-            <div class="compare-chart" data-compare-chart data-compare-order="time" data-max-items="5"
-                 data-label-sales="{{ t("custRfmLastOrd", "最近下单") }}"
-                 data-label-profit="{{ t("custRfmColFreq", "区间单数") }}"
-                 data-label-units="{{ t("custRfmMon", "消费金额") }}"
-                 data-label-margin="">
-                <div class="compare-chart-bar">
-                    <div class="compare-chart-legend" role="group" aria-label="{{ t("custRfmDist", "R / F / M 分段分布") }}">
-                        <button type="button" class="compare-chart-legend-btn" data-compare-toggle="sales" aria-pressed="true">
-                            <span class="compare-chart-swatch compare-chart-swatch--sales" aria-hidden="true"></span>
-                            <span>{{ t("custRfmLastOrd", "最近下单") }}（R）</span>
-                        </button>
-                        <button type="button" class="compare-chart-legend-btn" data-compare-toggle="profit" aria-pressed="true">
-                            <span class="compare-chart-swatch compare-chart-swatch--profit" aria-hidden="true"></span>
-                            <span>{{ t("custRfmColFreq", "区间单数") }}（F）</span>
-                        </button>
-                        <button type="button" class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
-                            <span class="compare-chart-swatch compare-chart-swatch--units" aria-hidden="true"></span>
-                            <span>{{ t("custRfmMon", "消费金额") }}（M）</span>
-                        </button>
-                    </div>
-                </div>
-                <div class="compare-chart-stage">
-                    <svg class="compare-chart-svg" role="img" aria-label="{{ t("custRfmDist", "R / F / M 分段分布") }}"></svg>
-                    <div class="compare-chart-tooltip" hidden></div>
-                </div>
-                <ul class="sr-only" data-compare-chart-items>
-                    {{range _, p := .RfmScoreSeries}}
-                    <li data-label="{{p.Score}}" data-sales="{{p.Recency}}" data-profit="{{p.Frequency}}" data-units="{{p.Monetary}}"
-                        data-sales-text="{{p.Recency}}" data-profit-text="{{p.Frequency}}">{{p.Score}}</li>
-                    {{end}}
-                </ul>
-            </div>
-            <p class="form-hint">{{ t("custOvRfmNote", "RFM 按当期数据的五分位给 R / F / M 各打 1-5 分（5 最高）；总分 ≥12 高价值、≥8 潜力，其余一般。") }}</p>
-        </section>
-        {{end}}
-    </div>
+    {{yield widgetSlot(id="co-rfm-widget", src=queryURL("/admin/customers/overview/rfm", "from", .Range.From, "to", .Range.To), trigger="tab", swap="innerHTML", lines=4)}}
     {{yield tabPanelClose()}}
 
     {{yield tabsClose()}}

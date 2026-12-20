@@ -186,6 +186,11 @@ func customerRfmPageData(title string, rng userdto.CustomerOverviewRangeResp,
 	rw, rx := utils.StackedSegmentLayout([]float64{float64(res.Vip), float64(res.Potential), float64(res.LowValue)})
 	view.VipWidth, view.PotentialWidth, view.LowValueWidth = rw[0], rw[1], rw[2]
 	view.PotentialX, view.LowValueX = rx[1], rx[2]
+	view.RfmRows = []*userdto.CustomerRfmSegRow{
+		{Key: "vip", Label: "custRfmSegVip", Count: res.Vip, SharePct: rw[0]},
+		{Key: "potential", Label: "custRfmPossible", Count: res.Potential, SharePct: rw[1]},
+		{Key: "low_value", Label: "custRfmLowValue", Count: res.LowValue, SharePct: rw[2]},
+	}
 	view.SegmentTabs = customerRfmSegmentTabs(res, segment, rng)
 	view.ScoreRows = customerRfmScoreRows(res)
 	return view

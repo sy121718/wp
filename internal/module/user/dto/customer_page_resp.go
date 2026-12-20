@@ -160,6 +160,7 @@ type CustomerRfmPageResp struct {
 	LowValueWidth  float64
 	PotentialX     float64
 	LowValueX      float64
+	RfmRows        []*CustomerRfmSegRow
 
 	Pagination pagination.Page
 

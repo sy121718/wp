@@ -1,0 +1,62 @@
+{* 客户 RFM 分层与 R/F/M 分段分布复用组件：
+   - 客户概览页（co-rfm 非默认页签）：经 GET /admin/customers/overview/rfm 按需懒加载；
+   - 独立 RFM 页：复用 customer_badges.html 中的 rfmStackedBar 块（零重复 SVG）。 *}
+{{import "customer_badges.html"}}
+{{showSeeAll := isset(.ShowSeeAll) && .ShowSeeAll}}
+<div class="stack">
+    <section class="card card-body">
+        <div class="page-actions">
+            <h2 class="card-title">{{ t("custOvTabRfm", "RFM 分层") }}</h2>
+            {{if showSeeAll}}
+            <a class="hint hint-end" href="{{ route("admin.user.customersRfm") }}">{{ t("custSeeAll", "查看全部 →") }}</a>
+            {{end}}
+        </div>
+        {{if !isset(.RfmReady) || !.RfmReady}}
+        <p class="hint">{{ t("custOvRfmEmpty", "这个区间没有可做 RFM 分层的客户。") }}</p>
+        {{else}}
+        {{yield rfmStackedBar(vipW=.RfmVipW, potW=.RfmPotW, lowW=.RfmLowW, potX=.RfmPotX, lowX=.RfmLowX, rows=.RfmRows, linked=showSeeAll)}}
+        {{end}}
+    </section>
+
+    {{if isset(.RfmScoreSeries) && len(.RfmScoreSeries) > 0}}
+    <section class="card card-body">
+        <div class="page-actions">
+            <h2 class="card-title">{{ t("custRfmDist", "R / F / M 分段分布") }}</h2>
+            <span class="hint">{{ t("custRfmDistAxis", "横轴是分值（1 低 → 5 高），三条线分别是最近下单 / 区间单数 / 消费金额的客户数。") }}</span>
+        </div>
+        <div class="compare-chart" data-compare-chart data-compare-order="time" data-max-items="5"
+             data-label-sales="{{ t("custRfmLastOrd", "最近下单") }}"
+             data-label-profit="{{ t("custRfmColFreq", "区间单数") }}"
+             data-label-units="{{ t("custRfmMon", "消费金额") }}"
+             data-label-margin="">
+            <div class="compare-chart-bar">
+                <div class="compare-chart-legend" role="group" aria-label="{{ t("custRfmDist", "R / F / M 分段分布") }}">
+                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="sales" aria-pressed="true">
+                        <span class="compare-chart-swatch compare-chart-swatch--sales" aria-hidden="true"></span>
+                        <span>{{ t("custRfmLastOrd", "最近下单") }}（R）</span>
+                    </button>
+                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="profit" aria-pressed="true">
+                        <span class="compare-chart-swatch compare-chart-swatch--profit" aria-hidden="true"></span>
+                        <span>{{ t("custRfmColFreq", "区间单数") }}（F）</span>
+                    </button>
+                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
+                        <span class="compare-chart-swatch compare-chart-swatch--units" aria-hidden="true"></span>
+                        <span>{{ t("custRfmMon", "消费金额") }}（M）</span>
+                    </button>
+                </div>
+            </div>
+            <div class="compare-chart-stage">
+                <svg class="compare-chart-svg" role="img" aria-label="{{ t("custRfmDist", "R / F / M 分段分布") }}"></svg>
+                <div class="compare-chart-tooltip" hidden></div>
+            </div>
+            <ul class="sr-only" data-compare-chart-items>
+                {{range _, p := .RfmScoreSeries}}
+                <li data-label="{{p.Score}}" data-sales="{{p.Recency}}" data-profit="{{p.Frequency}}" data-units="{{p.Monetary}}"
+                    data-sales-text="{{p.Recency}}" data-profit-text="{{p.Frequency}}">{{p.Score}}</li>
+                {{end}}
+            </ul>
+        </div>
+        <p class="form-hint">{{ t("custOvRfmNote", "RFM 按当期数据的五分位给 R / F / M 各打 1-5 分（5 最高）；总分 ≥12 高价值、≥8 潜力，其余一般。") }}</p>
+    </section>
+    {{end}}
+</div>

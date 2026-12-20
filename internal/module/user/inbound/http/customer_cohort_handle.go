@@ -86,7 +86,10 @@ func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) {
 	pageview.RenderPage(c, CustomerCohortPageTemplate, view)
 }
 
-const customerOverviewPath = "/admin/customers/overview"
+const (
+	customerOverviewPath        = "/admin/customers/overview"
+	CustomerRfmFragmentTemplate = "admin/user/components/customer_rfm_panel.html"
+)
 
 const customerOverviewDefaultPreset = "month"
 
@@ -289,9 +292,56 @@ func (h *CustomerHandle) CustomerOverviewPage(c *web.Ctx) {
 		return
 	}
 	rng, selected := h.customerOverviewScope(c, query)
-	growth, prev, trend, rfm, errMsg := h.customerOverviewFacts(c, selected, rng)
+	// RFM 分层已迁入 co-rfm 非默认页签按需加载（CustomerRfmPanelFragment），
+	// 主概览页不再同步调用 CustomerRfmByRange。
+	growth, prev, trend, errMsg := h.customerOverviewFacts(c, selected, rng)
 	pageview.RenderPage(c, CustomerOverviewPageTemplate,
-		customerOverviewPageData(customerLabelText(c, customerOverviewTitleLabel), rng, growth, prev, trend, rfm, errMsg))
+		customerOverviewPageData(customerLabelText(c, customerOverviewTitleLabel), rng, growth, prev, trend, nil, errMsg))
+}
+
+// CustomerRfmPanelFragment 渲染客户概览「RFM 分层」按需片段（非默认页签首次激活时请求）。
+// 明确区分无数据与查询失败：失败返回真实状态码供组件内联错误与重试。
+func (h *CustomerHandle) CustomerRfmPanelFragment(c *web.Ctx) {
+	query, err := binding.ParseQuery[userdto.CustomerRangePageQuery](c)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
+		return
+	}
+	if h.rfm == nil {
+		pageview.RenderFragment(c, CustomerRfmFragmentTemplate, map[string]any{
+			"RfmReady":   false,
+			"ShowSeeAll": true,
+		})
+		return
+	}
+	rng, selected := h.customerOverviewScope(c, query)
+	if selected == "" {
+		pageview.RenderFragment(c, CustomerRfmFragmentTemplate, map[string]any{
+			"RfmReady":   false,
+			"ShowSeeAll": true,
+		})
+		return
+	}
+	res, rerr := h.rfm.CustomerRfmByRange(c.Request().Context(), &orderdto.CustomerRfmReq{
+		ProjectID: selected, From: rng.From, To: rng.To, Limit: 1,
+	})
+	if rerr != nil {
+		pageview.FailScene(c, userErrScene, rerr)
+		return
+	}
+	tmp := &userdto.CustomerCohortPageResp{}
+	customerOverviewFillRfm(tmp, res)
+	pageview.RenderFragment(c, CustomerRfmFragmentTemplate, map[string]any{
+		"RfmReady":       tmp.RfmReady,
+		"RfmVipW":        tmp.RfmVipW,
+		"RfmPotW":        tmp.RfmPotW,
+		"RfmLowW":        tmp.RfmLowW,
+		"RfmPotX":        tmp.RfmPotX,
+		"RfmLowX":        tmp.RfmLowX,
+		"RfmRows":        tmp.RfmRows,
+		"RfmScoreSeries": tmp.RfmScoreSeries,
+		"ShowSeeAll":     true,
+	})
 }
 
 // customerOverviewScope 取区间与选中工程。
@@ -307,23 +357,22 @@ func (h *CustomerHandle) customerOverviewScope(c *web.Ctx, query *userdto.Custom
 	return rng, projectcontract.PickSelected(query.Project, projects)
 }
 
-// customerOverviewFacts 取当期的客户增长、上期对比、趋势与 RFM 事实。
+// customerOverviewFacts 取当期的客户增长、上期对比与趋势事实（RFM 已迁入按需页签）。
 func (h *CustomerHandle) customerOverviewFacts(c *web.Ctx, selected string,
 	rng userdto.CustomerOverviewRangeResp) (
-	growth, prev *orderdto.CustomerGrowthResp, trend *orderdto.CustomerGrowthTrendResp,
-	rfm *orderdto.CustomerRfmResp, errMsg facing.Msg) {
+	growth, prev *orderdto.CustomerGrowthResp, trend *orderdto.CustomerGrowthTrendResp, errMsg facing.Msg) {
 	ctx := c.Request().Context()
 	if h.growth == nil {
-		return nil, nil, nil, nil, customerUnavailableLabel.msg()
+		return nil, nil, nil, customerUnavailableLabel.msg()
 	}
 	if selected == "" {
-		return nil, nil, nil, nil, facing.Msg{}
+		return nil, nil, nil, facing.Msg{}
 	}
 	res, err := h.growth.CustomerGrowthByRange(ctx, &orderdto.CustomerGrowthReq{
 		ProjectID: selected, From: rng.From, To: rng.To,
 	})
 	if err != nil {
-		return nil, nil, nil, nil, customerErrMsg(c, err)
+		return nil, nil, nil, customerErrMsg(c, err)
 	}
 	growth = res
 	// 环比：等长且紧邻的上一周期。
@@ -339,14 +388,7 @@ func (h *CustomerHandle) customerOverviewFacts(c *web.Ctx, selected string,
 	}); terr == nil {
 		trend = t
 	}
-	if h.rfm != nil {
-		if r, rerr := h.rfm.CustomerRfmByRange(ctx, &orderdto.CustomerRfmReq{
-			ProjectID: selected, From: rng.From, To: rng.To, Limit: 1,
-		}); rerr == nil {
-			rfm = r
-		}
-	}
-	return growth, prev, trend, rfm, facing.Msg{}
+	return growth, prev, trend, facing.Msg{}
 }
 
 // customerPrevRange 返回与当前区间等长、紧邻的上一周期（YYYY-MM-DD，含两端）。
