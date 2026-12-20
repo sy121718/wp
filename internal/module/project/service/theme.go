@@ -73,15 +73,10 @@ func (s *Service) CreateTheme(ctx context.Context, req *projectdto.ThemeCreateRe
 		return nil, ErrThemeDuplicateName
 	}
 
-	count, err := s.model.CountThemes(ctx, req.ProjectID)
-	if err != nil {
-		return nil, err
-	}
-	isFirst := count == 0
 	now := time.Now().UTC()
 	entity := &projectmodel.ThemeEntity{
 		ID: uuid.NewString(), ProjectID: req.ProjectID, Name: name,
-		Settings: settings, IsActive: isFirst, CreatedAt: now, UpdatedAt: now,
+		Settings: settings, CreatedAt: now, UpdatedAt: now,
 	}
 	if err = s.model.CreateTheme(ctx, entity); err != nil {
 		return nil, err
@@ -140,28 +135,6 @@ func (s *Service) UpdateTheme(ctx context.Context, req *projectdto.ThemeUpdateRe
 	return toThemeRespPtr(entity), nil
 }
 
-func (s *Service) ActivateTheme(ctx context.Context, req *projectdto.ThemeActivateReq) (err error) {
-	if req == nil || strings.TrimSpace(req.ID) == "" {
-		return ErrThemeNotFound
-	}
-
-	entity, err := s.findThemeForLocate(ctx, req.ID, "")
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return ErrThemeNotFound
-		}
-		return err
-	}
-
-	if err = s.model.ActivateTheme(ctx, entity.ProjectID, entity.ID, time.Now().UTC()); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return ErrThemeNotFound
-		}
-		return err
-	}
-	return nil
-}
-
 func (s *Service) DeleteTheme(ctx context.Context, id string) (err error) {
 	if strings.TrimSpace(id) == "" {
 		return ErrThemeNotFound
@@ -173,17 +146,13 @@ func (s *Service) DeleteTheme(ctx context.Context, id string) (err error) {
 		}
 		return err
 	}
-	if entity.IsActive {
-		return ErrThemeIsActive
-	}
 
 	rows, err := s.model.DeleteTheme(ctx, entity.ProjectID, id)
 	if err != nil {
 		return err
 	}
 	if rows == 0 {
-
-		return ErrThemeIsActive
+		return ErrThemeNotFound
 	}
 	return nil
 }
@@ -274,21 +243,9 @@ func (s *Service) ListThemesByBlockID(ctx context.Context, blockID string) (res 
 	return res, nil
 }
 
-func (s *Service) GetActiveTheme(ctx context.Context, projectID string) (res *projectdto.ThemeResp, err error) {
-	entity, err := s.model.GetActiveTheme(ctx, projectID)
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return toThemeRespPtr(entity), nil
-}
-
 var (
 	ErrThemeNameRequired    = projectenums.Err(projectenums.ErrThemeNameRequired)
 	ErrThemeNotFound        = projectenums.Err(projectenums.ErrThemeNotFound)
-	ErrThemeIsActive        = projectenums.Err(projectenums.ErrThemeIsActive)
 	ErrThemeDuplicateName   = projectenums.Err(projectenums.ErrThemeDuplicateName)
 	ErrThemeProjectIDEmpty  = projectenums.Err(projectenums.ErrThemeProjectIDEmpty)
 	ErrInvalidThemeSettings = projectenums.Err(projectenums.ErrInvalidThemeSettings)
@@ -299,7 +256,7 @@ var (
 func toThemeResp(e *projectmodel.ThemeEntity) projectdto.ThemeResp {
 	return projectdto.ThemeResp{
 		ID: e.ID, ProjectID: e.ProjectID, Name: e.Name, Settings: e.Settings,
-		IsActive: e.IsActive, CreatedAt: utils.NewJSONTime(e.CreatedAt), UpdatedAt: utils.NewJSONTime(e.UpdatedAt),
+		CreatedAt: utils.NewJSONTime(e.CreatedAt), UpdatedAt: utils.NewJSONTime(e.UpdatedAt),
 	}
 }
 

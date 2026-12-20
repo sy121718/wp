@@ -69,10 +69,11 @@ func TestApplyThemePresetMergesAndResets(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	theme, err := svc.GetActiveTheme(ctx, created.ID)
-	if err != nil || theme == nil {
+	themes, err := svc.ListThemes(ctx, created.ID)
+	if err != nil || len(themes) == 0 {
 		t.Fatalf("读取默认主题失败: %v", err)
 	}
+	theme := &themes[0]
 
 	updated, err := svc.ApplyThemePreset(ctx, theme.ID, "minimal")
 	if err != nil {

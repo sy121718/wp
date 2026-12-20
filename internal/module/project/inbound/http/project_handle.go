@@ -147,19 +147,6 @@ func (h *ThemeHandle) Update(c *web.Ctx) {
 	response.Success(c, res)
 }
 
-func (h *ThemeHandle) Activate(c *web.Ctx) {
-	req, err := binding.ParseJSON[projectdto.ThemeActivateReq](c)
-	if err != nil {
-		view.FailParam(c, projectErrScene)
-		return
-	}
-	if err := h.svc.ActivateTheme(c.Request().Context(), req); err != nil {
-		themeError(c, err)
-		return
-	}
-	response.Success(c, nil)
-}
-
 func (h *ThemeHandle) Delete(c *web.Ctx) {
 	req, err := binding.ParseJSON[projectdto.ThemeActivateReq](c)
 	if err != nil {
@@ -173,20 +160,6 @@ func (h *ThemeHandle) Delete(c *web.Ctx) {
 	response.Success(c, nil)
 }
 
-func (h *ThemeHandle) Active(c *web.Ctx) {
-	query, err := binding.ParseQuery[projectdto.ThemeProjectQuery](c)
-	if err != nil {
-		view.FailMessage(c, projectErrScene, projectenums.ErrThemeProjectIDEmpty, "")
-		return
-	}
-	res, err := h.svc.GetActiveTheme(c.Request().Context(), query.ProjectID)
-	if err != nil {
-		themeError(c, err)
-		return
-	}
-	response.Success(c, res)
-}
-
 func projectErrStatusText(err error, fallbackKey string) (status int, key string) {
 	switch {
 	case err == nil:
@@ -194,8 +167,6 @@ func projectErrStatusText(err error, fallbackKey string) (status int, key string
 
 	case errors.Is(err, projectservice.ErrThemeNotFound):
 		return http.StatusNotFound, projectenums.ErrThemeNotFound
-	case errors.Is(err, projectservice.ErrThemeIsActive):
-		return http.StatusBadRequest, projectenums.ErrThemeIsActive
 	case errors.Is(err, projectservice.ErrThemeNameRequired):
 		return http.StatusBadRequest, projectenums.ErrThemeNameRequired
 	case errors.Is(err, projectservice.ErrThemeDuplicateName):

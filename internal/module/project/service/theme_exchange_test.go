@@ -26,10 +26,11 @@ func TestThemeExportImportAndCopy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	theme, err := svc.GetActiveTheme(ctx, src.ID)
-	if err != nil || theme == nil {
+	themes, err := svc.ListThemes(ctx, src.ID)
+	if err != nil || len(themes) == 0 {
 		t.Fatalf("默认主题缺失: %v", err)
 	}
+	theme := &themes[0]
 	if _, err := svc.ImportTheme(ctx, theme.ID, json.RawMessage(`{"colors":{"primary":"#0f766e"},"typography":{"customFonts":[{"family":"Inter","url":"/storage/fonts/inter.woff2","weight":"400"}]}}`)); err != nil {
 		t.Fatalf("合法主题导入失败: %v", err)
 	}

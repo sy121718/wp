@@ -119,3 +119,37 @@ func (h *Handle) Init(c *web.Ctx) {
 	}
 	response.Success(c, doc)
 }
+
+func (h *Handle) ListVisible(c *web.Ctx) {
+	q := c.Request().URL.Query()
+	list, err := h.svc.ListVisibleForProject(c.Request().Context(), q.Get("projectId"), q.Get("kind"))
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, "blueprint", err)
+		return
+	}
+	response.SuccessWithMessage(c, blueprintenums.MsgListSuccess, list)
+}
+
+func (h *Handle) SaveFromPage(c *web.Ctx) {
+	req, err := binding.ParseJSON[blueprintdto.SaveFromPageReq](c)
+	if err != nil {
+		pageview.FailParam(c, "blueprint")
+		return
+	}
+	res, err := h.svc.CreatePrivateFromPage(c.Request().Context(), req.ProjectID, req.Name, req.Kind, req.Document)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusBadRequest, "blueprint", err)
+		return
+	}
+	response.SuccessWithMessage(c, blueprintenums.MsgCreateSuccess, res)
+}
+
+func (h *Handle) InitForProject(c *web.Ctx) {
+	q := c.Request().URL.Query()
+	doc, err := h.svc.InitPageDocumentForProject(c.Request().Context(), q.Get("projectId"), q.Get("versionId"))
+	if err != nil {
+		pageview.FailStatus(c, http.StatusNotFound, "blueprint", err)
+		return
+	}
+	response.Success(c, doc)
+}

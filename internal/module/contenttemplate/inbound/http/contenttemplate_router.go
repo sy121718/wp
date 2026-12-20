@@ -35,6 +35,17 @@ func setupContentTemplateRoutes(api *web.Router, svc contenttemplatecontract.Con
 	g.GET("/list", handle.List)
 }
 
+// setupSiteTemplateBindingRoutes 挂站点级默认内容模板绑定 API。
+func setupSiteTemplateBindingRoutes(api *web.Router, svc *contenttemplateservice.SiteTemplateBindingService) {
+	if api == nil || svc == nil {
+		return
+	}
+	handle := NewSiteTemplateBindingHandle(svc)
+	g := api.Group("/content-template/site-bindings", mw.SessionAuthMiddleware())
+	g.JSON().GET("/list", handle.List)
+	g.JSON().POST("/set", handle.Set)
+}
+
 // setupContentTemplatePages 挂内容模板后台页面；它只由 ContentTemplateModule.Setup 调用。
 func setupContentTemplatePages(adminPages *web.Router,
 	templates contenttemplatecontract.ContentTemplateService,
@@ -101,7 +112,8 @@ type ContentTemplateDeps struct {
 
 // ContentTemplateModule 是 contenttemplate 模块的装配结果。
 type ContentTemplateModule struct {
-	Service *contenttemplateservice.Service
+	Service      *contenttemplateservice.Service
+	SiteBindings *contenttemplateservice.SiteTemplateBindingService
 
 	platform    *platform.Platform
 	projects    projectcontract.ProjectReader
@@ -113,8 +125,9 @@ type ContentTemplateModule struct {
 // NewContentTemplateModule 构造 contenttemplate 服务。
 func NewContentTemplateModule(d ContentTemplateDeps) *ContentTemplateModule {
 	return &ContentTemplateModule{
-		Service:  contenttemplateservice.NewService(d.Platform.DB, d.Projects, d.Entities),
-		platform: d.Platform, projects: d.Projects,
+		Service:      contenttemplateservice.NewService(d.Platform.DB, d.Projects, d.Entities),
+		SiteBindings: contenttemplateservice.NewSiteTemplateBindingService(d.Platform.DB),
+		platform:     d.Platform, projects: d.Projects,
 		products:    d.Products,
 		contents:    d.Contents,
 		assignables: d.Assignables,
@@ -145,5 +158,6 @@ func (m *ContentTemplateModule) Setup() {
 	}
 	p := m.platform
 	setupContentTemplateRoutes(p.API, m.Service)
+	setupSiteTemplateBindingRoutes(p.API, m.SiteBindings)
 	setupContentTemplatePages(p.AdminPages, m.Service, m.projects, m.products, m.contents, m.assignables, assignment.NewStore(p.DB))
 }

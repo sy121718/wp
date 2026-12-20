@@ -2,13 +2,11 @@ package projecthttp
 
 import (
 	"context"
-	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
@@ -35,7 +33,6 @@ func TestProjectOpenAPI_ValidationAndScope(t *testing.T) {
 		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: "11111111-1111-1111-1111-111111111111", Scopes: []string{"*"}},
 	}))
 	g.GET("/projects/{id}", h.GetProject)
-	g.GET("/themes/active", h.ActiveTheme)
 
 	t.Run("cross project blocked with 403", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/projects/22222222-2222-2222-2222-222222222222", nil)
@@ -44,25 +41,6 @@ func TestProjectOpenAPI_ValidationAndScope(t *testing.T) {
 		r.ServeHTTP(rec, req)
 		if rec.Code != http.StatusForbidden {
 			t.Fatalf("want 403, got %d body=%s", rec.Code, rec.Body.String())
-		}
-	})
-
-	t.Run("missing projectId yields field details", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/api/v1/themes/active", nil)
-		req.Header.Set("Authorization", "Bearer tok")
-		rec := httptest.NewRecorder()
-		r.ServeHTTP(rec, req)
-		if rec.Code != http.StatusBadRequest {
-			t.Fatalf("want 400, got %d body=%s", rec.Code, rec.Body.String())
-		}
-		var env struct {
-			Data response.OpenAPIErrorData `json:"data"`
-		}
-		if err := json.Unmarshal(rec.Body.Bytes(), &env); err != nil {
-			t.Fatal(err)
-		}
-		if len(env.Data.Details) == 0 {
-			t.Fatalf("expected structured field details, got %+v", env.Data)
 		}
 	})
 }

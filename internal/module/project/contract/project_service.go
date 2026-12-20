@@ -16,7 +16,6 @@ type (
 	RetentionPolicyResp = projectdto.RetentionPolicyResp
 	ThemeCreateReq      = projectdto.ThemeCreateReq
 	ThemeUpdateReq      = projectdto.ThemeUpdateReq
-	ThemeActivateReq    = projectdto.ThemeActivateReq
 	ThemeResp           = projectdto.ThemeResp
 	LocaleItem          = projectdto.LocaleItem
 	LocalesSaveReq      = projectdto.LocalesSaveReq
@@ -63,7 +62,6 @@ type ProjectReader interface {
 	EnabledLangs(ctx context.Context, projectID string) (langs []string, err error)
 	SiteLangURLMode(ctx context.Context, projectID string) (raw string, err error)
 	GetTheme(ctx context.Context, id string) (res *projectdto.ThemeResp, err error)
-	GetActiveTheme(ctx context.Context, projectID string) (res *projectdto.ThemeResp, err error)
 	ListThemesByBlockID(ctx context.Context, blockID string) (res []projectdto.ThemeResp, err error)
 }
 
@@ -118,11 +116,7 @@ type ProjectService interface {
 	CopyTheme(ctx context.Context, req *projectdto.ThemeCopyReq) (*projectdto.ThemeResp, error)
 	ListThemeCopySources(ctx context.Context, targetProjectID string) ([]projectdto.ThemeCopySourceResp, error)
 
-	ActivateTheme(ctx context.Context, req *projectdto.ThemeActivateReq) (err error)
-
 	DeleteTheme(ctx context.Context, id string) (err error)
-
-	GetActiveTheme(ctx context.Context, projectID string) (res *projectdto.ThemeResp, err error)
 
 	EnsureDefaultThemes(ctx context.Context) (fixed int, err error)
 

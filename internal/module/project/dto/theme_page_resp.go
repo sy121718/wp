@@ -142,7 +142,6 @@ type ThemeRowResp struct {
 	ID        string
 	ProjectID string
 	Name      string
-	IsActive  bool
 	CreatedAt string
 	UpdatedAt string
 }

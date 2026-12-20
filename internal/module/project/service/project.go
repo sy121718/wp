@@ -100,10 +100,17 @@ func (s *Service) Create(ctx context.Context, req *projectdto.CreateReq) (res *p
 		if cerr := s.model.CreateTx(ctx, tx, e); cerr != nil {
 			return cerr
 		}
+		// 创建工程时同事务建立一个默认草稿站（允许域名、语言与外观留空）。
+		siteSvc := NewSiteService(tx, nil)
+		if _, serr := siteSvc.CreateInitialDraftSiteTx(ctx, tx, e.ID, e.Name); serr != nil {
+			return serr
+		}
 		if initLang != "" {
-			return s.model.ReplaceLocalesTx(ctx, tx, e.ID, []projectmodel.LocaleEntity{{
+			if lerr := s.model.ReplaceLocalesTx(ctx, tx, e.ID, []projectmodel.LocaleEntity{{
 				ProjectID: e.ID, Lang: initLang, SortOrder: 0, IsDefault: true, Enabled: true, CreatedAt: now, UpdatedAt: now,
-			}})
+			}}); lerr != nil {
+				return lerr
+			}
 		}
 		return nil
 	}); err != nil {

@@ -2,7 +2,6 @@ package projecthttp
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 	"testing"
 
@@ -20,7 +19,6 @@ func TestProjectErrStatusTextMapsSentinels(t *testing.T) {
 	}{
 		{"主题不存在→404", service.ErrThemeNotFound, projectenums.ErrThemeInternal, http.StatusNotFound, projectenums.ErrThemeNotFound},
 		{"工程不存在→404", service.ErrProjectNotFound, projectenums.ErrProjectInternal, http.StatusNotFound, projectenums.ErrProjectNotFound},
-		{"激活主题不可删→400", service.ErrThemeIsActive, projectenums.ErrThemeInternal, http.StatusBadRequest, projectenums.ErrThemeIsActive},
 		{"主题名为空→400", service.ErrThemeNameRequired, projectenums.ErrThemeInternal, http.StatusBadRequest, projectenums.ErrThemeNameRequired},
 		{"主题重名→400", service.ErrThemeDuplicateName, projectenums.ErrThemeInternal, http.StatusBadRequest, projectenums.ErrThemeDuplicateName},
 		{"缺工程 ID→400", service.ErrThemeProjectIDEmpty, projectenums.ErrThemeInternal, http.StatusBadRequest, projectenums.ErrThemeProjectIDEmpty},
@@ -34,8 +32,6 @@ func TestProjectErrStatusTextMapsSentinels(t *testing.T) {
 		{"驱动原文→主题归口", errors.New("pq: connection refused"), projectenums.ErrThemeInternal, http.StatusInternalServerError, projectenums.ErrThemeInternal},
 		{"驱动原文→设置归口", errors.New("pq: connection refused"), projectenums.ErrProjectInternal, http.StatusInternalServerError, projectenums.ErrProjectInternal},
 		{"nil→归口", nil, projectenums.ErrThemeInternal, http.StatusInternalServerError, projectenums.ErrThemeInternal},
-
-		{"包装哨兵仍命中", fmt.Errorf("激活主题 %s 失败: %w", "t1", service.ErrThemeIsActive), projectenums.ErrThemeInternal, http.StatusBadRequest, projectenums.ErrThemeIsActive},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -53,7 +49,7 @@ func TestProjectErrStatusTextMapsSentinels(t *testing.T) {
 func TestProjectWriteTextKeysCoverStatusTextOutputs(t *testing.T) {
 	sentinels := []error{
 		service.ErrThemeNotFound, service.ErrProjectNotFound,
-		service.ErrThemeIsActive, service.ErrThemeNameRequired,
+		service.ErrThemeNameRequired,
 		service.ErrThemeDuplicateName, service.ErrThemeProjectIDEmpty,
 		service.ErrInvalidThemeSettings, service.ErrThemeProjectRequired,
 		service.ErrInvalidName, service.ErrInvalidSettings, service.ErrInvalidParam,

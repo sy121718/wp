@@ -60,24 +60,6 @@ func (h *projectOpenAPIHandle) GetProject(c *web.Ctx) {
 	response.Success(c, res)
 }
 
-func (h *projectOpenAPIHandle) ActiveTheme(c *web.Ctx) {
-	query, err := binding.ParseQuery[projectdto.ThemeProjectQuery](c)
-	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
-	}
-	if !mw.OpenAPIApplyProject(c, &query.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
-	}
-	res, err := h.svc.GetActiveTheme(c.Request().Context(), query.ProjectID)
-	if err != nil {
-		response.OpenAPIErrorAuto(c, projectErrScene, err)
-		return
-	}
-	response.Success(c, res)
-}
-
 func (h *projectOpenAPIHandle) execPresetTheme(ctx context.Context, req *projectdto.ThemePresetReq, scope string, dryRun bool) (any, bool, error) {
 	theme, raw, err := h.svc.PreviewThemePreset(ctx, req.ID, req.Preset)
 	if err != nil {
@@ -157,28 +139,6 @@ func (h *projectOpenAPIHandle) UpdateTheme(c *web.Ctx) {
 		return
 	}
 	response.Success(c, res)
-}
-
-func (h *projectOpenAPIHandle) ActivateTheme(c *web.Ctx) {
-	req, err := binding.ParseJSON[projectdto.ThemeActivateReq](c)
-	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
-	}
-	theme, err := h.svc.GetTheme(c.Request().Context(), req.ID)
-	if err != nil {
-		response.OpenAPIErrorAuto(c, projectErrScene, err)
-		return
-	}
-	if !mw.OpenAPIProjectAllowed(c, theme.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
-	}
-	if err := h.svc.ActivateTheme(c.Request().Context(), req); err != nil {
-		response.OpenAPIErrorAuto(c, projectErrScene, err)
-		return
-	}
-	response.Success(c, map[string]any{"id": req.ID, "active": true})
 }
 
 func (h *projectOpenAPIHandle) ExportTheme(c *web.Ctx) {

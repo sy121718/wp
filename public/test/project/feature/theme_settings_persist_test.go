@@ -55,10 +55,11 @@ func TestThemeSettingsSavePersistsThroughProductionHandler(t *testing.T) {
 	if err != nil {
 		t.Fatalf("创建工程失败: %v", err)
 	}
-	theme, err := svc.GetActiveTheme(ctx, project.ID)
-	if err != nil || theme == nil {
-		t.Fatalf("新工程应有激活主题: %v", err)
+	themes, err := svc.ListThemes(ctx, project.ID)
+	if err != nil || len(themes) == 0 {
+		t.Fatalf("新工程应有初始皮肤: %v", err)
 	}
+	theme := &themes[0]
 
 	pages := &themePagesStub{}
 	h := projecthttp.NewThemeAdminHandle(svc, pages, themeBlocksStub{})

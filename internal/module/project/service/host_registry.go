@@ -1,0 +1,189 @@
+package projectservice
+
+import (
+	"context"
+	"sync"
+	"sync/atomic"
+
+	projectdto "go_wp/internal/module/project/dto"
+)
+
+type hostSnapshot struct {
+	gen      uint64
+	bindings map[string]projectdto.HostBinding
+}
+
+// HostRegistry 是访客入口的无锁只读域名映射快照。
+//
+// 不变量：
+//   - 仅存放已启用、已验证且就绪的访客域名；未知/停用/未验证 Host 一律返回 false，绝不回落默认站。
+//   - 撤销、停用与域名转移先调用 Revoke 建立实时拒绝屏障，再执行 DB/网关变更；旧代次快照禁止覆盖新代次。
+type HostRegistry struct {
+	snap atomic.Pointer[hostSnapshot]
+
+	mu         sync.Mutex
+	gen        uint64
+	revokedSet map[string]struct{}
+	revokedVer atomic.Uint64
+	// revokedSnapshot 用 atomic.Pointer 存储只读集合，保证 ResolveHost 无锁热路径零竞态。
+	revokedSnapshot atomic.Pointer[map[string]struct{}]
+}
+
+func NewHostRegistry() *HostRegistry {
+	r := &HostRegistry{
+		revokedSet: make(map[string]struct{}),
+	}
+	emptyMap := make(map[string]projectdto.HostBinding)
+	r.snap.Store(&hostSnapshot{gen: 0, bindings: emptyMap})
+	emptyRevoked := make(map[string]struct{})
+	r.revokedSnapshot.Store(&emptyRevoked)
+	return r
+}
+
+// ResolveHost 无锁解析请求 Host：先规范化、再查实时撤销屏障、最后查不可变快照。
+func (r *HostRegistry) ResolveHost(rawHost string) (projectdto.HostBinding, bool) {
+	if r == nil {
+		return projectdto.HostBinding{}, false
+	}
+	host, err := projectdto.NormalizeDomain(rawHost)
+	if err != nil {
+		return projectdto.HostBinding{}, false
+	}
+	if rev := r.revokedSnapshot.Load(); rev != nil {
+		if _, blocked := (*rev)[host]; blocked {
+			return projectdto.HostBinding{}, false
+		}
+	}
+	s := r.snap.Load()
+	if s == nil {
+		return projectdto.HostBinding{}, false
+	}
+	b, ok := s.bindings[host]
+	return b, ok
+}
+
+// Revoke 立即封禁指定域名，防止在 DB/Caddy 刷新完成前继续服务旧站。
+func (r *HostRegistry) Revoke(rawHosts ...string) {
+	if r == nil || len(rawHosts) == 0 {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	changed := false
+	for _, raw := range rawHosts {
+		h, err := projectdto.NormalizeDomain(raw)
+		if err != nil {
+			continue
+		}
+		if _, exists := r.revokedSet[h]; !exists {
+			r.revokedSet[h] = struct{}{}
+			changed = true
+		}
+	}
+	if !changed {
+		return
+	}
+	r.storeRevokedSnapshotLocked()
+}
+
+// Unrevoke 仅在确认新映射就绪后解除指定域名的封禁屏障。
+func (r *HostRegistry) Unrevoke(rawHosts ...string) {
+	if r == nil || len(rawHosts) == 0 {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	changed := false
+	for _, raw := range rawHosts {
+		h, err := projectdto.NormalizeDomain(raw)
+		if err != nil {
+			continue
+		}
+		if _, exists := r.revokedSet[h]; exists {
+			delete(r.revokedSet, h)
+			changed = true
+		}
+	}
+	if !changed {
+		return
+	}
+	r.storeRevokedSnapshotLocked()
+}
+
+func (r *HostRegistry) storeRevokedSnapshotLocked() {
+	cp := make(map[string]struct{}, len(r.revokedSet))
+	for k := range r.revokedSet {
+		cp[k] = struct{}{}
+	}
+	r.revokedSnapshot.Store(&cp)
+	r.revokedVer.Add(1)
+}
+
+// Replace 原子替换完整快照；拒绝旧代次（gen <= current）覆盖新代次。
+func (r *HostRegistry) Replace(gen uint64, bindings map[string]projectdto.HostBinding) bool {
+	if r == nil {
+		return false
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if gen > 0 && gen < r.gen {
+		return false
+	}
+	if gen == 0 {
+		r.gen++
+		gen = r.gen
+	} else {
+		r.gen = gen
+	}
+	cp := make(map[string]projectdto.HostBinding, len(bindings))
+	for rawHost, b := range bindings {
+		h, err := projectdto.NormalizeDomain(rawHost)
+		if err != nil {
+			continue
+		}
+		cp[h] = b
+	}
+	r.snap.Store(&hostSnapshot{gen: gen, bindings: cp})
+	return true
+}
+
+// Reload 通过专用装载函数重建完整快照；失败时保留上一份已验证快照并原样返回错误。
+func (r *HostRegistry) Reload(ctx context.Context, loader func(ctx context.Context) (map[string]projectdto.HostBinding, error)) error {
+	if r == nil || loader == nil {
+		return nil
+	}
+	bindings, err := loader(ctx)
+	if err != nil {
+		return err
+	}
+	r.Replace(0, bindings)
+	return nil
+}
+
+// Generation 返回当前生效快照代次。
+func (r *HostRegistry) Generation() uint64 {
+	if r == nil {
+		return 0
+	}
+	s := r.snap.Load()
+	if s == nil {
+		return 0
+	}
+	return s.gen
+}
+
+// ManagedDomains 返回当前快照中全部规范化域名（用于内嵌 Caddy 证书授权集合同步）。
+func (r *HostRegistry) ManagedDomains() []string {
+	if r == nil {
+		return nil
+	}
+	s := r.snap.Load()
+	if s == nil || len(s.bindings) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(s.bindings))
+	for host := range s.bindings {
+		out = append(out, host)
+	}
+	return out
+}

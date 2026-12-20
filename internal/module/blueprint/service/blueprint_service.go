@@ -182,6 +182,118 @@ func (s *Service) InitPageDocument(ctx context.Context, blueprintID string) (doc
 	return out, nil
 }
 
+// ListVisibleForProject 仅返回公共蓝图与当前工程私有蓝图。
+func (s *Service) ListVisibleForProject(ctx context.Context, projectID, kind string) ([]*blueprintdto.BlueprintResp, error) {
+	if kind != "" && !blueprintmodel.IsValidKind(kind) {
+		return nil, blueprintenums.Err(blueprintenums.ErrInvalidKind)
+	}
+	rows, err := s.m.ListVisible(ctx, strings.TrimSpace(projectID), kind)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*blueprintdto.BlueprintResp, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, toResp(r))
+	}
+	return out, nil
+}
+
+// CreatePrivateFromPage 将源页指定草稿快照另存为当前工程私有蓝图（清除源页身份、脚本与主题固化）。
+func (s *Service) CreatePrivateFromPage(ctx context.Context, projectID, name, kind string, doc json.RawMessage) (*blueprintdto.BlueprintResp, error) {
+	projectID = strings.TrimSpace(projectID)
+	name = strings.TrimSpace(name)
+	if projectID == "" || name == "" {
+		return nil, blueprintenums.Err(blueprintenums.ErrInvalidParam)
+	}
+	if !blueprintmodel.IsValidKind(kind) {
+		return nil, blueprintenums.Err(blueprintenums.ErrInvalidKind)
+	}
+	sanitized, err := stripPageSiteBindings(doc)
+	if err != nil {
+		return nil, err
+	}
+	cleaned, err := validateDocument(sanitized)
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now().UTC()
+	pid := projectID
+	e := &blueprintmodel.BlueprintEntity{
+		ID:            uuid.NewString(),
+		Name:          name,
+		Kind:          kind,
+		DraftDocument: cleaned,
+		DraftVersion:  1,
+		CreatedAt:     now,
+		UpdatedAt:     now,
+		ProjectID:     &pid,
+		Visibility:    "private",
+		Status:        "active",
+	}
+	v := &blueprintmodel.VersionEntity{
+		ID:          uuid.NewString(),
+		BlueprintID: e.ID,
+		Version:     1,
+		Document:    cleaned,
+		CreatedAt:   now,
+		ProjectID:   &pid,
+		Visibility:  "private",
+	}
+	if err := s.m.CreateWithVersion(ctx, e, v); err != nil {
+		return nil, err
+	}
+	return toResp(e), nil
+}
+
+// InitPageDocumentForProject 按工程可见性初始化新页面草稿（公共或本工程私有蓝图），重建独立节点 ID。
+func (s *Service) InitPageDocumentForProject(ctx context.Context, projectID, versionID string) (json.RawMessage, error) {
+	if strings.TrimSpace(projectID) == "" || strings.TrimSpace(versionID) == "" {
+		return nil, blueprintenums.Err(blueprintenums.ErrInvalidParam)
+	}
+	ver, err := s.m.GetVisibleVersion(ctx, strings.TrimSpace(projectID), strings.TrimSpace(versionID))
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, blueprintenums.Err(blueprintenums.ErrNotFound)
+		}
+		return nil, err
+	}
+	page, err := builder.ParsePage(ver.Document)
+	if err != nil {
+		return nil, blueprintenums.Err(blueprintenums.ErrDataInvalid)
+	}
+	cloned := builder.ClonePageWithNewIDs(page)
+	out, err := json.Marshal(cloned)
+	if err != nil {
+		return nil, blueprintenums.Err(blueprintenums.ErrDataInvalid)
+	}
+	return out, nil
+}
+
+// stripPageSiteBindings 清除源页的合并外观、站点脚本和统计设置，避免跨站复制泄漏源站配置。
+func stripPageSiteBindings(raw json.RawMessage) (json.RawMessage, error) {
+	if len(raw) == 0 {
+		return raw, nil
+	}
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return nil, blueprintenums.Err(blueprintenums.ErrDataInvalid)
+	}
+	if settings, ok := m["settings"].(map[string]any); ok {
+		delete(settings, "theme")
+		delete(settings, "structure")
+		delete(settings, "scripts")
+		delete(settings, "analytics")
+		delete(settings, "canonical")
+		delete(settings, "sourcePageId")
+		m["settings"] = settings
+	}
+	out, err := json.Marshal(m)
+	if err != nil {
+		return nil, blueprintenums.Err(blueprintenums.ErrDataInvalid)
+	}
+	return json.RawMessage(out), nil
+}
+
 func validateDocument(raw json.RawMessage) (json.RawMessage, error) {
 	page, err := builder.ParsePage(raw)
 	if err != nil {

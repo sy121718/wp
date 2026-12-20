@@ -80,7 +80,7 @@ func (h *themeAdminHandle) ThemeManage(c *web.Ctx) {
 		data.Themes = make([]projectdto.ThemeRowResp, 0, len(themes))
 		for _, t := range themes {
 			data.Themes = append(data.Themes, projectdto.ThemeRowResp{
-				ID: t.ID, ProjectID: t.ProjectID, Name: t.Name, IsActive: t.IsActive,
+				ID: t.ID, ProjectID: t.ProjectID, Name: t.Name,
 				CreatedAt: t.CreatedAt.Time().Format("2006-01-02 15:04"),
 				UpdatedAt: t.UpdatedAt.Time().Format("2006-01-02 15:04"),
 			})
@@ -117,42 +117,6 @@ func (h *themeAdminHandle) CreateTheme(c *web.Ctx) {
 		logger.Scene("page").With("project", projectID).With("theme", theme.ID).Warn("回填未挂主题页面失败")
 	}
 	projectJump(c, true, themeCreatedMsg)
-}
-
-func (h *themeAdminHandle) ActivateTheme(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.ThemeActivateReq](c)
-	if err != nil {
-		projectJump(c, false, projectMsgOf(projectenums.ErrThemeIDRequired, "缺少主题 id"))
-		return
-	}
-	if form.ID == "" {
-		projectJump(c, false, projectMsgOf(projectenums.ErrThemeIDRequired, "缺少主题 id"))
-		return
-	}
-	id := form.ID
-	if err := h.projects.ActivateTheme(c.Request().Context(), &projectcontract.ThemeActivateReq{ID: id}); err != nil {
-		projectJump(c, false, projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err))
-		return
-	}
-
-	theme, err := h.projects.GetTheme(c.Request().Context(), id)
-	if err != nil || theme == nil {
-		logger.Scene("theme").With("theme_id", id).Error(err, "激活后取主题失败，整站换皮未执行")
-		projectJump(c, false, projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err))
-		return
-	}
-	themeJSON, structureJSON, err := themeSnapshots(theme.Settings)
-	if err != nil {
-		logger.Scene("theme").With("theme_id", theme.ID).Error(err, "序列化主题快照失败")
-		projectJump(c, false, projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err))
-		return
-	}
-	if err := h.pages.ReskinProjectForTheme(c.Request().Context(), theme.ProjectID, theme.ID, themeJSON, structureJSON); err != nil {
-		projectJump(c, false, projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err))
-		return
-	}
-	h.triggerPresentationThemeRebuild(theme.ProjectID)
-	projectJump(c, true, themeActivatedMsg)
 }
 
 func (h *themeAdminHandle) triggerPresentationThemeRebuild(projectID string) {
@@ -198,11 +162,6 @@ func (h *themeAdminHandle) refreshThemePages(c *web.Ctx, themeID string, _ json.
 					Error(err, "主题变更后的自动重建失败（页面保持待重建，等下次触发）")
 			}
 		}()
-	}
-	if h.presentations != nil {
-		if theme, gerr := h.projects.GetTheme(ctx, themeID); gerr == nil && theme != nil && theme.IsActive {
-			h.triggerPresentationThemeRebuild(theme.ProjectID)
-		}
 	}
 	return 0
 }
@@ -252,20 +211,9 @@ func (h *themeAdminHandle) DeleteTheme(c *web.Ctx) {
 		return
 	}
 	id := form.ID
-	projectID := ""
-	if theme, err := h.projects.GetTheme(c.Request().Context(), id); err == nil && theme != nil {
-		projectID = theme.ProjectID
-	}
 	if err := h.projects.DeleteTheme(c.Request().Context(), id); err != nil {
 		projectJump(c, false, projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err))
 		return
-	}
-	if projectID != "" {
-		if active, err := h.projects.GetActiveTheme(c.Request().Context(), projectID); err == nil && active != nil {
-			if err := h.pages.AttachThemeToUnassigned(c.Request().Context(), projectID, active.ID); err != nil {
-				logger.Scene("page").With("project", projectID).With("theme", active.ID).Warn("删除主题后转挂页面失败")
-			}
-		}
 	}
 	projectJump(c, true, themeDeletedMsg)
 }

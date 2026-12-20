@@ -15,7 +15,6 @@ import (
 )
 
 type workbenchSettingsReader interface {
-	GetActiveTheme(context.Context, string) (*projectdto.ThemeResp, error)
 	StructureTemplateOptions(context.Context, string) ([]projectcontract.StructureTemplateOption, error)
 }
 
@@ -176,19 +175,6 @@ func hydrateSettingsStructureOptions(ctx context.Context, projects workbenchSett
 		return
 	}
 	themeSlotIDs := map[string]string{}
-	if theme, err := projects.GetActiveTheme(ctx, projectID); err == nil && theme != nil && len(theme.Settings) > 0 {
-		var s struct {
-			HeaderTemplateID string            `json:"headerTemplateId"`
-			FooterTemplateID string            `json:"footerTemplateId"`
-			SlotTemplates    map[string]string `json:"slotTemplates"`
-		}
-		if json.Unmarshal(theme.Settings, &s) == nil {
-			themeSlotIDs["header"] = strings.TrimSpace(s.HeaderTemplateID)
-			themeSlotIDs["footer"] = strings.TrimSpace(s.FooterTemplateID)
-			themeSlotIDs["announcement"] = strings.TrimSpace(s.SlotTemplates["announcement"])
-			themeSlotIDs["popup"] = strings.TrimSpace(s.SlotTemplates["popup"])
-		}
-	}
 	opts, err := projects.StructureTemplateOptions(ctx, projectID)
 	if err != nil {
 		return

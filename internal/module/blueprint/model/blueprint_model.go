@@ -27,6 +27,9 @@ type BlueprintEntity struct {
 	DraftVersion  int64           `gorm:"column:draft_version;not null"`
 	CreatedAt     time.Time       `gorm:"column:create_time;not null"`
 	UpdatedAt     time.Time       `gorm:"column:update_time;not null"`
+	ProjectID     *string         `gorm:"column:project_id"`
+	Visibility    string          `gorm:"column:visibility;not null;default:public"`
+	Status        string          `gorm:"column:status;not null;default:active"`
 }
 
 func (BlueprintEntity) TableName() string { return tableNameBlueprints }
@@ -37,6 +40,8 @@ type VersionEntity struct {
 	Version     int64           `gorm:"column:version;not null"`
 	Document    json.RawMessage `gorm:"column:document;type:jsonb;not null"`
 	CreatedAt   time.Time       `gorm:"column:create_time;not null"`
+	ProjectID   *string         `gorm:"column:project_id"`
+	Visibility  string          `gorm:"column:visibility;not null;default:public"`
 }
 
 func (VersionEntity) TableName() string { return tableNameBlueprintVersions }
@@ -143,4 +148,30 @@ func (m *Model) GetVersion(ctx context.Context, blueprintID string, version int6
 
 func (m *Model) Delete(ctx context.Context, id string) error {
 	return m.db.WithContext(ctx).Where("id = ?", id).Delete(&BlueprintEntity{}).Error
+}
+
+// ListVisible 按工程作用域列出可见蓝图（公共蓝图 + 当前工程私有蓝图），禁止越工程读取。
+func (m *Model) ListVisible(ctx context.Context, projectID, kind string) (list []*BlueprintEntity, err error) {
+	q := m.db.WithContext(ctx).
+		Where("status = 'active'").
+		Where("visibility = 'public' OR (visibility = 'private' AND project_id = ?)", projectID).
+		Order("update_time DESC, id DESC")
+	if kind != "" {
+		q = q.Where("kind = ?", kind)
+	}
+	err = q.Find(&list).Error
+	return list, err
+}
+
+// GetVisibleVersion 按工程作用域读取指定蓝图版本，防止知道版本 ID 跨工程读取私有蓝图。
+func (m *Model) GetVisibleVersion(ctx context.Context, projectID, versionID string) (*VersionEntity, error) {
+	var row VersionEntity
+	err := m.db.WithContext(ctx).
+		Where("id = ?", versionID).
+		Where("visibility = 'public' OR (visibility = 'private' AND project_id = ?)", projectID).
+		First(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
 }

@@ -19,7 +19,6 @@ type ThemeEntity struct {
 	ProjectID string          `gorm:"column:project_id;not null"`
 	Name      string          `gorm:"column:name;not null"`
 	Settings  json.RawMessage `gorm:"column:settings;type:jsonb;not null"`
-	IsActive  bool            `gorm:"column:is_active;not null"`
 	CreatedAt time.Time       `gorm:"column:create_time;not null"`
 	UpdatedAt time.Time       `gorm:"column:update_time;not null"`
 }
@@ -35,7 +34,7 @@ func (m *Model) CreateTheme(ctx context.Context, e *ThemeEntity) (err error) {
 func (m *Model) ListThemes(ctx context.Context, projectID string) (list []ThemeEntity, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Model(&ThemeEntity{}).Where("project_id = ?", projectID).
-			Order("is_active DESC, create_time ASC").Find(&list).Error
+			Order("create_time ASC").Find(&list).Error
 	})
 	return list, err
 }
@@ -74,18 +73,6 @@ func (m *Model) GetTheme(ctx context.Context, projectID, id string) (e *ThemeEnt
 	return e, nil
 }
 
-func (m *Model) GetActiveTheme(ctx context.Context, projectID string) (e *ThemeEntity, err error) {
-	e = &ThemeEntity{}
-	if err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&ThemeEntity{}).
-			Where("project_id = ?", projectID).
-			Order("is_active DESC, create_time ASC").First(e).Error
-	}); err != nil {
-		return nil, err
-	}
-	return e, nil
-}
-
 func (m *Model) UpdateTheme(ctx context.Context, projectID, id, name string, settings json.RawMessage, updatedAt time.Time) (err error) {
 	if strings.TrimSpace(projectID) == "" {
 		return m.ThemeDB(ctx).Where("id = ?", id).Updates(map[string]any{
@@ -99,33 +86,14 @@ func (m *Model) UpdateTheme(ctx context.Context, projectID, id, name string, set
 	})
 }
 
-func (m *Model) ActivateTheme(ctx context.Context, projectID, themeID string, updatedAt time.Time) (err error) {
-
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		if err = tx.Model(&ThemeEntity{}).Where("project_id = ?", projectID).
-			Update("is_active", false).Error; err != nil {
-			return err
-		}
-		res := tx.Model(&ThemeEntity{}).Where("id = ? AND project_id = ?", themeID, projectID).
-			Updates(map[string]any{"is_active": true, "update_time": updatedAt})
-		if res.Error != nil {
-			return res.Error
-		}
-		if res.RowsAffected == 0 {
-			return gorm.ErrRecordNotFound
-		}
-		return nil
-	})
-}
-
 func (m *Model) DeleteTheme(ctx context.Context, projectID, id string) (rows int64, err error) {
 	if strings.TrimSpace(projectID) == "" {
-		res := m.ThemeDB(ctx).Where("id = ? AND is_active = false", id).Delete(&ThemeEntity{})
+		res := m.ThemeDB(ctx).Where("id = ?", id).Delete(&ThemeEntity{})
 		return res.RowsAffected, res.Error
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		res := tx.Model(&ThemeEntity{}).
-			Where("id = ? AND project_id = ? AND is_active = false", id, projectID).Delete(&ThemeEntity{})
+			Where("id = ? AND project_id = ?", id, projectID).Delete(&ThemeEntity{})
 		rows = res.RowsAffected
 		return res.Error
 	})

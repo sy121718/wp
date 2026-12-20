@@ -10,7 +10,6 @@ type ThemeResp struct {
 	ProjectID string          `json:"projectId"`
 	Name      string          `json:"name"`
 	Settings  json.RawMessage `json:"settings"`
-	IsActive  bool            `json:"isActive"`
 	CreatedAt utils.JSONTime  `json:"createdAt"`
 	UpdatedAt utils.JSONTime  `json:"updatedAt"`
 }

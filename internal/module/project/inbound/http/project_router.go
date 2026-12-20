@@ -13,8 +13,8 @@ import (
 	"go_wp/pkg/web"
 )
 
-// setupProjectAPI 挂工程与主题端点；它只由 Setup 调用。
-func setupProjectAPI(g *web.Router, svc *projectservice.Service) {
+// setupProjectAPI 挂工程、站点与主题端点；它只由 Setup 调用。
+func setupProjectAPI(g *web.Router, svc *projectservice.Service, sites *projectservice.SiteService) {
 	if g == nil || svc == nil {
 		return
 	}
@@ -25,9 +25,7 @@ func setupProjectAPI(g *web.Router, svc *projectservice.Service) {
 	themeGroup.JSON().GET("/list", theme.List)
 	themeGroup.JSON().POST("/create", theme.Create)
 	themeGroup.JSON().POST("/update", theme.Update)
-	themeGroup.JSON().POST("/activate", theme.Activate)
 	themeGroup.JSON().POST("/delete", theme.Delete)
-	themeGroup.JSON().GET("/active", theme.Active)
 	themeGroup.JSON().POST("/preset", theme.Preset)
 	themeGroup.JSON().GET("/export", theme.Export)
 	themeGroup.JSON().POST("/import", theme.Import)
@@ -38,6 +36,22 @@ func setupProjectAPI(g *web.Router, svc *projectservice.Service) {
 	group.JSON().GET("/list", handle.List)
 	group.JSON().GET("/detail", handle.Detail)
 	group.JSON().POST("/update", handle.Update)
+
+	if sites != nil {
+		sh := NewSiteHandle(sites)
+		sg := g.Group("/sites", mw.SessionAuthMiddleware())
+		sg.JSON().GET("/list", sh.List)
+		sg.JSON().GET("/{id}", sh.Get)
+		sg.JSON().POST("/create", sh.Create)
+		sg.JSON().POST("/appearance", sh.ApplyAppearance)
+		sg.JSON().POST("/{id}/activate", sh.Activate)
+		sg.JSON().POST("/{id}/disable", sh.Disable)
+		sg.JSON().POST("/{id}/default", sh.SetDefault)
+		sg.JSON().DELETE("/{id}", sh.DeleteDraft)
+		sg.JSON().POST("/domains", sh.BindDomain)
+		sg.JSON().POST("/{id}/domains/{domain}/verify", sh.VerifyDomain)
+		sg.JSON().DELETE("/{id}/domains/{domain}", sh.UnbindDomain)
+	}
 }
 
 // ProjectDeps 是 project 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。
@@ -55,7 +69,9 @@ type ProjectDeps struct {
 
 // ProjectModule 是 project 模块的装配结果。
 type ProjectModule struct {
-	Service *projectservice.Service
+	Service      *projectservice.Service
+	Sites        *projectservice.SiteService
+	HostRegistry *projectservice.HostRegistry
 
 	platform      *platform.Platform
 	pages         ProjectPagePort
@@ -64,10 +80,13 @@ type ProjectModule struct {
 	dict          sysconfigcontract.DictReader
 }
 
-// NewProjectModule 构造 project 服务。
+// NewProjectModule 构造 project 服务与多前台站点/HostRegistry 服务。
 func NewProjectModule(d ProjectDeps) *ProjectModule {
+	registry := projectservice.NewHostRegistry()
 	return &ProjectModule{
 		Service:       projectservice.NewService(d.Platform.DB),
+		Sites:         projectservice.NewSiteService(d.Platform.DB, registry),
+		HostRegistry:  registry,
 		platform:      d.Platform,
 		pages:         d.Pages,
 		presentations: d.Presentations,
@@ -109,9 +128,9 @@ func (m *ProjectModule) Setup() {
 		return
 	}
 	p := m.platform
-	setupProjectAPI(p.API, m.Service)
+	setupProjectAPI(p.API, m.Service, m.Sites)
 	setupProjectOpenAPI(p.OpenAPI, m.Service)
-	setupProjectPages(p.AdminPages, p.WorkbenchPages, m.Service, m.pages, m.presentations, m.blocks, m.dict)
+	setupProjectPages(p.AdminPages, p.WorkbenchPages, m.Service, m.Sites, m.pages, m.presentations, m.blocks, m.dict)
 }
 
 func setupProjectOpenAPI(api *web.Router, svc *projectservice.Service) {
@@ -124,27 +143,41 @@ func setupProjectOpenAPI(api *web.Router, svc *projectservice.Service) {
 	pg.GET("/{id}", h.GetProject).OpenAPI(web.APIMeta{Domain: "projects", Summary: "读取指定站点工程详情", Resp: projectdto.ProjectResp{}})
 
 	tg := api.Group("/themes")
-	tg.GET("/active", h.ActiveTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "读取工程当前激活主题", Query: projectdto.ThemeProjectQuery{}, Resp: projectdto.ThemeResp{}})
 	tg.POST("/preset", h.PresetTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "套用主题预设（支持 ?dryRun=true 预演）", Req: projectdto.ThemePresetReq{}, Resp: projectdto.ThemeResp{}, SupportsDryRun: true, RequiresIdem: true})
 	tg.POST("/update", h.UpdateTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "更新主题设置（支持 ?dryRun=true 校验与对比度预演）", Req: projectdto.ThemeUpdateReq{}, Resp: projectdto.ThemeResp{}, SupportsDryRun: true, RequiresIdem: true})
-	tg.POST("/activate", h.ActivateTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "激活指定主题", Req: projectdto.ThemeActivateReq{}, RequiresIdem: true})
 	tg.GET("/export", h.ExportTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "导出主题 JSON 设置", Query: projectdto.DetailReq{}})
 	tg.POST("/import", h.ImportTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "导入并覆盖主题 JSON 设置", Req: projectdto.ThemeImportReq{}, Resp: projectdto.ThemeResp{}, RequiresIdem: true})
 }
 
+func setupSitePages(adminPages *web.Router, svc projectcontract.ProjectService, sites *projectservice.SiteService) {
+	if adminPages == nil || sites == nil {
+		return
+	}
+	sa := &siteAdminHandle{projects: svc, sites: sites}
+	adminPages.Page().GET("/sites", mw.PageAuthz("/api/project/list"), sa.SiteListPage).Name("admin.project.sites")
+	adminPages.Fragment().POST("/sites/create", mw.CasbinMiddlewareForPath("/api/project/update"), sa.CreateSite).Name("admin.project.sitesCreate")
+	adminPages.Fragment().POST("/sites/activate", mw.CasbinMiddlewareForPath("/api/project/update"), sa.ActivateSite).Name("admin.project.sitesActivate")
+	adminPages.Fragment().POST("/sites/disable", mw.CasbinMiddlewareForPath("/api/project/update"), sa.DisableSite).Name("admin.project.sitesDisable")
+	adminPages.Fragment().POST("/sites/default", mw.CasbinMiddlewareForPath("/api/project/update"), sa.SetDefaultSite).Name("admin.project.sitesDefault")
+	adminPages.Fragment().POST("/sites/delete", mw.CasbinMiddlewareForPath("/api/project/update"), sa.DeleteDraftSite).Name("admin.project.sitesDelete")
+	adminPages.Fragment().POST("/sites/domains/bind", mw.CasbinMiddlewareForPath("/api/project/update"), sa.BindDomain).Name("admin.project.sitesDomainBind")
+	adminPages.Fragment().POST("/sites/domains/verify", mw.CasbinMiddlewareForPath("/api/project/update"), sa.VerifyDomain).Name("admin.project.sitesDomainVerify")
+	adminPages.Fragment().POST("/sites/domains/unbind", mw.CasbinMiddlewareForPath("/api/project/update"), sa.UnbindDomain).Name("admin.project.sitesDomainUnbind")
+	adminPages.Fragment().POST("/sites/appearance", mw.CasbinMiddlewareForPath("/api/project/update"), sa.ApplyAppearance).Name("admin.project.sitesAppearance")
+}
+
 // setupProjectPages 挂工程相关后台页与工作台面板；它只由 Setup 调用。
 func setupProjectPages(adminPages, workbenchPages *web.Router,
-	svc projectcontract.ProjectService, pages ProjectPagePort, presentations PresentationThemePort, blocks blockcontract.BlockService,
+	svc projectcontract.ProjectService, sites *projectservice.SiteService, pages ProjectPagePort, presentations PresentationThemePort, blocks blockcontract.BlockService,
 	dict sysconfigcontract.DictReader) {
 	if adminPages != nil {
+		setupSitePages(adminPages, svc, sites)
 		themes := &themeAdminHandle{projects: svc, pages: pages, presentations: presentations, blocks: blocks}
 		adminPages.Page().GET("/themes",
 			mw.PageAuthz("/api/theme/list"),
 			themes.ThemeManage).Name("admin.project.themes")
 
 		adminPages.Fragment().POST("/themes/create", mw.CasbinMiddlewareForPath("/api/theme/create"), themes.CreateTheme).Name("admin.project.themesCreate")
-
-		adminPages.Fragment().POST("/themes/activate", mw.CasbinMiddlewareForPath("/api/theme/activate"), themes.ActivateTheme).Name("admin.project.themesActivate")
 
 		adminPages.Fragment().POST("/themes/delete", mw.CasbinMiddlewareForPath("/api/theme/delete"), themes.DeleteTheme).Name("admin.project.themesDelete")
 

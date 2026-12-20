@@ -36,4 +36,7 @@ func (m *BlueprintModule) Setup() {
 	group.GET("/list", handle.List)
 	group.POST("/delete", handle.Delete)
 	group.GET("/init", handle.Init)
+	group.GET("/visible", handle.ListVisible)
+	group.POST("/save-from-page", handle.SaveFromPage)
+	group.GET("/init-for-project", handle.InitForProject)
 }
