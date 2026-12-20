@@ -2,6 +2,7 @@ package productdto
 
 type PublicCatalogReq struct {
 	ProjectID string `form:"projectId" binding:"required,uuid"`
+	SiteID    string `form:"siteId" json:"siteId" binding:"omitempty,uuid"`
 	Query     string `form:"q" binding:"max=64"`
 	Lang      string `form:"lang" binding:"max=35"`
 	Filter    string `form:"filter" binding:"max=4000"`

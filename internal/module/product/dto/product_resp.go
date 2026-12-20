@@ -101,8 +101,10 @@ type VariantResp struct {
 	SKULines     []VariantSKULineResp `json:"skuLines"`
 	Enabled      bool                 `json:"enabled"`
 	Sort         int                  `json:"sort"`
-	Available    int                  `json:"available"`
-	StockTotal   int                  `json:"stockTotal"`
+	Available          int                  `json:"available"`
+	WarehouseAvailable int                  `json:"warehouseAvailable"`
+	StockLimit         *int                 `json:"stockLimit"`
+	StockTotal         int                  `json:"stockTotal"`
 	CreatedAt    utils.JSONTime       `json:"createdAt"`
 	UpdatedAt    utils.JSONTime       `json:"updatedAt"`
 

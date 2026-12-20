@@ -11,6 +11,7 @@ import (
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/facing"
@@ -36,6 +37,10 @@ type Handle struct {
 	// publishedEntities 是「本工程某类型的全部已发布实体」索引：列表页的发布态
 	// 与 Tab 计数一次取全，不再逐行问一次发布实例。
 	publishedEntities presentationcontract.PublishedEntityIndex
+
+	// sites / targets 是可选的多站投放读口与写口；未装配时编辑页不显示投放勾选且保存不动投放表。
+	sites   projectcontract.SiteReader
+	targets ArticlePublishTargetPort
 }
 
 // ArticlePagePorts 是文章后台页面所需的读口；只在装配页面路由时传。
@@ -48,6 +53,8 @@ type ArticlePagePorts struct {
 	LinkLocator       presentationcontract.PublishedEntityLocator
 	L10n              l10ncontract.EditReader
 	PublishedEntities presentationcontract.PublishedEntityIndex
+	Sites             projectcontract.SiteReader
+	Targets           ArticlePublishTargetPort
 }
 
 // NewHandle 构造内容 Handle：集合 schema 提供方是构造型依赖（collections 接口要用它出选项）。
@@ -59,6 +66,7 @@ func NewHandle(svc contentcontract.ContentService, collections core.CollectionSc
 		h.projects, h.tpl, h.publishInstances = d.Projects, d.Templates, d.PublishInstances
 		h.pages, h.blocks, h.linkLocator, h.l10n = d.Pages, d.Blocks, d.LinkLocator, d.L10n
 		h.publishedEntities = d.PublishedEntities
+		h.sites, h.targets = d.Sites, d.Targets
 	}
 	return h
 }

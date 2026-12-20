@@ -43,6 +43,10 @@ type CreateReq struct {
 	DefaultImage string          `json:"defaultImage" form:"defaultImage"`
 	Metadata     json.RawMessage `json:"metadata" form:"-"`
 
+	// TargetSiteIDs / TargetSitesPresent 用于区分「请求未带投放区」与「用户主动取消全部投放」。
+	TargetSiteIDs      []string `json:"targetSiteIds" form:"targetSiteIds"`
+	TargetSitesPresent string   `json:"targetSitesPresent" form:"targetSitesPresent"`
+
 	OperatorID string `json:"-" form:"-"`
 }
 
@@ -83,6 +87,10 @@ type UpdateReq struct {
 	// 数值缺失表示不修改；清空与对应数值不能同时提交。
 	ClearDefaultPrice bool `json:"clearDefaultPrice" form:"-"`
 	ClearWeight       bool `json:"clearWeight" form:"-"`
+
+	// TargetSiteIDs / TargetSitesPresent 用于区分「请求未带投放区」与「用户主动取消全部投放」。
+	TargetSiteIDs      []string `json:"targetSiteIds" form:"targetSiteIds"`
+	TargetSitesPresent string   `json:"targetSitesPresent" form:"targetSitesPresent"`
 
 	OperatorID string `json:"-" form:"-"`
 }
@@ -158,8 +166,10 @@ type UpdateVariantReq struct {
 	Image        *string  `json:"image" form:"image"`
 
 	OptionValues json.RawMessage `json:"optionValues" form:"-"`
-	SKULines     []SKULineReq    `json:"skuLines" form:"skuLines"`
-	Enabled      *bool           `json:"enabled" form:"enabled"`
+	SKULines        []SKULineReq `json:"skuLines" form:"skuLines"`
+	StockLimit      *int         `json:"stockLimit" form:"stockLimit"`
+	ClearStockLimit bool         `json:"clearStockLimit" form:"clearStockLimit"`
+	Enabled         *bool        `json:"enabled" form:"enabled"`
 	Sort         *int            `json:"sort" form:"sort"`
 
 	OperatorID string `json:"-" form:"-"`

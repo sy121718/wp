@@ -2,6 +2,7 @@ package contentdto
 
 import (
 	l10ncontract "go_wp/internal/module/l10n/contract"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/pagination"
 )
 
@@ -195,6 +196,10 @@ type ArticleDetailPageResp struct {
 
 	TemplateEditURL string
 
+	// SelectedSiteID / SiteID 供文章详情页发布、重建、切换模板与改 URL 表单透传当前站点。
+	SelectedSiteID string
+	SiteID         string
+
 	ArticlePublishBlockResp
 }
 
@@ -220,6 +225,11 @@ type ArticleEditPageResp struct {
 
 	// L10n 是编辑页的语种与槽位事实：非主语言时模板锁定非本地化字段，只渲染可翻译槽位。
 	L10n l10ncontract.EditFacts
+
+	// Sites / TargetSiteIDs / TargetSites 供编辑页多站点投放部件（publish_targets.html）渲染可投放站点列表与当前勾选状态。
+	Sites         []projectcontract.SiteResp
+	TargetSiteIDs []string
+	TargetSites   map[string]bool
 
 	ArticlePublishBlockResp
 	ArticleImportBlockResp

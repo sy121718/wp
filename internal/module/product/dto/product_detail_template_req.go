@@ -25,6 +25,7 @@ type DetailTemplateCreateReq struct {
 
 type DetailTemplatePublishReq struct {
 	ProjectID  string `json:"projectId" form:"projectId"`
+	SiteID     string `json:"siteId" form:"siteId"`
 	ProductID  string `json:"productId" form:"productId" binding:"required"`
 	TemplateID string `json:"templateId" form:"templateId"`
 	URLPath    string `json:"urlPath" form:"urlPath"`
@@ -32,12 +33,14 @@ type DetailTemplatePublishReq struct {
 
 type DetailTemplateApplyReq struct {
 	ProjectID  string `json:"projectId" form:"projectId"`
+	SiteID     string `json:"siteId" form:"siteId"`
 	ProductID  string `json:"productId" form:"productId" binding:"required"`
 	TemplateID string `json:"templateId" form:"templateId"`
 }
 
 type DetailTemplateUpdateURLReq struct {
 	ProjectID string `json:"projectId" form:"projectId"`
+	SiteID    string `json:"siteId" form:"siteId"`
 	ProductID string `json:"productId" form:"productId" binding:"required"`
 	NewPath   string `json:"newPath" form:"newPath" binding:"required"`
 

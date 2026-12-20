@@ -2,13 +2,17 @@ package producthttp
 
 import (
 	"context"
+	"strings"
 
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/l10n"
+	"go_wp/pkg/logger"
+	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 )
 
@@ -77,6 +81,21 @@ func (h *ProductHandle) productsPage(c *web.Ctx, mineOnly bool) (web.Result, err
 		"MineOnly":  mineOnly}), nil
 }
 
+func attachProductSites(ctx context.Context, h *ProductHandle, projectID, productID string, data web.Data) web.Data {
+	sites, targetSiteIDs, targetSites := productSitesAndTargets(ctx, h, projectID, productID)
+	data["Sites"] = sites
+	data["TargetSiteIDs"] = targetSiteIDs
+	data["TargetSites"] = targetSites
+	return data
+}
+
+func targetProductIDOf(fallback string, p *productdto.ProductResp) string {
+	if p != nil && strings.TrimSpace(p.ID) != "" {
+		return p.ID
+	}
+	return fallback
+}
+
 // ProductNewPage 渲染新建商品页。
 func (h *ProductHandle) ProductNewPage(c *web.Ctx) (web.Result, error) {
 	ctx := c.Request().Context()
@@ -104,8 +123,8 @@ func (h *ProductHandle) ProductNewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.View(ProductNewPageTemplate, web.Data{"Scope": scope, "WarehouseOptions": warehouses,
-		"Attributes": attributes, "WarehouseSKUOptions": skus, "TemplateCatalog": templates}), nil
+	return c.View(ProductNewPageTemplate, attachProductSites(ctx, h, scope.ProjectID, "", web.Data{"Scope": scope, "WarehouseOptions": warehouses,
+		"Attributes": attributes, "WarehouseSKUOptions": skus, "TemplateCatalog": templates})), nil
 }
 
 // ProductEditPage 渲染商品编辑页。
@@ -123,14 +142,55 @@ func (h *ProductHandle) ProductEditPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	markBelowCostVariants(h.svc.BelowCostWarning(ctx, scope.ProjectID, facts.Product.Variants), facts.Product)
 	editFacts := h.editFactsOf(ctx, scope.ProjectID, req.ProductID, req.Lang)
-	return c.View(ProductEditPageTemplate, web.Data{"Scope": scope, "Product": facts.Product,
+	return c.View(ProductEditPageTemplate, attachProductSites(ctx, h, scope.ProjectID, targetProductIDOf(req.ProductID, facts.Product), web.Data{"Scope": scope, "Product": facts.Product,
 		"L10n": editFacts, "Categories": facts.Categories,
 		"Brands": facts.Brands, "Tags": facts.Tags, "Attributes": facts.Attributes,
 		"WarehouseOptions": facts.WarehouseOptions, "WarehouseSKUOptions": facts.WarehouseSKUOptions, "TplPanel": facts.TplPanel,
 		"BundleItems": facts.BundleItems, "BundleCandidates": facts.BundleCandidates,
 		"SKUCatalog": facts.SKUCatalog, "BundleRows": facts.BundleRows,
-		"BundleLayout": facts.BundleLayout}), nil
+		"BundleLayout": facts.BundleLayout})), nil
+}
+
+// productSitesAndTargets 读取当前工程可投放站点与商品已投放站点；新建商品默认勾选 IsDefault 站点。
+func productSitesAndTargets(ctx context.Context, h *ProductHandle, projectID, productID string) ([]projectcontract.SiteResp, []string, map[string]bool) {
+	if h == nil || h.sites == nil || strings.TrimSpace(projectID) == "" {
+		return nil, nil, nil
+	}
+	sites, err := h.sites.ListSites(ctx, projectID)
+	if err != nil {
+		logger.Scene(productScene).Error(err, "读取工程站点列表失败")
+		return nil, nil, nil
+	}
+	if len(sites) == 0 {
+		return sites, nil, nil
+	}
+	var targetIDs []string
+	if strings.TrimSpace(productID) != "" {
+		if h.targets != nil {
+			ids, terr := h.targets.ListTargetSiteIDs(ctx, projectID, productcontract.EntityTypeProduct, productID)
+			if terr != nil {
+				logger.Scene(productScene).Error(terr, "读取商品投放站点失败")
+			} else {
+				targetIDs = utils.MergeTrimmed("", ids)
+			}
+		}
+	} else {
+		for _, s := range sites {
+			if s.IsDefault && strings.TrimSpace(s.ID) != "" {
+				targetIDs = append(targetIDs, strings.TrimSpace(s.ID))
+			}
+		}
+	}
+	if len(targetIDs) == 0 {
+		return sites, nil, nil
+	}
+	targetMap := make(map[string]bool, len(targetIDs))
+	for _, tid := range targetIDs {
+		targetMap[tid] = true
+	}
+	return sites, targetIDs, targetMap
 }
 
 // editFactsOf 取该商品在当前语种下的本地化槽位事实；未装配或读取失败时给空事实。
@@ -320,6 +380,18 @@ func (h *ProductHandle) BulkVariantPrice(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if err := h.svc.BulkUpdateVariantPrices(c.Request().Context(), form.ToReq()); err != nil {
+		return nil, err
+	}
+	return web.Success(), nil
+}
+
+// QuickUpdateVariant 保存单个变体的 SKU、价格、对比价与启用状态。
+func (h *ProductHandle) QuickUpdateVariant(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[productdto.VariantQuickEditFormReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := h.svc.UpdateVariant(c.Request().Context(), form.ToReq()); err != nil {
 		return nil, err
 	}
 	return web.Success(), nil

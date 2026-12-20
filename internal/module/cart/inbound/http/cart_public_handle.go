@@ -1,11 +1,14 @@
 package carthttp
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
+	"go_wp/internal/middleware/builtin"
 	cartcontract "go_wp/internal/module/cart/contract"
 	cartdto "go_wp/internal/module/cart/dto"
+	cartservice "go_wp/internal/module/cart/service"
 	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
@@ -20,6 +23,24 @@ func NewCartPublicHandle(svc cartcontract.CartService) *CartPublicHandle {
 	return &CartPublicHandle{svc: svc}
 }
 
+func checkoutCtxWithMeta(c *web.Ctx, req *cartdto.CartCheckoutReq) context.Context {
+	checkoutRequestMetadata(c, req)
+	return cartCtx(c)
+}
+
+func cartCtx(c *web.Ctx) context.Context {
+	ctx := c.Request().Context()
+	if _, siteID, domain, _, ok := builtin.SiteScopeFromCtx(c); ok {
+		return cartservice.WithSiteScope(ctx, siteID, domain)
+	}
+	return ctx
+}
+
+func isShowcaseOnly(c *web.Ctx) bool {
+	_, _, _, salesMode, ok := builtin.SiteScopeFromCtx(c)
+	return ok && salesMode == "showcase"
+}
+
 func (h *CartPublicHandle) View(c *web.Ctx) {
 	req, err := binding.ParseQuery[cartdto.CartViewReq](c)
 	if err != nil {
@@ -27,7 +48,7 @@ func (h *CartPublicHandle) View(c *web.Ctx) {
 		return
 	}
 	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
-	data, err := h.svc.View(c.Request().Context(), req)
+	data, err := h.svc.View(cartCtx(c), req)
 	if err != nil {
 		pageview.FailScene(c, "cart", err)
 		return
@@ -36,13 +57,17 @@ func (h *CartPublicHandle) View(c *web.Ctx) {
 }
 
 func (h *CartPublicHandle) Add(c *web.Ctx) {
+	if isShowcaseOnly(c) {
+		c.AbortWithStatus(http.StatusForbidden)
+		return
+	}
 	req, err := binding.ParseForm[cartdto.CartAddReq](c)
 	if err != nil {
 		pageview.FailParam(c, "cart")
 		return
 	}
 	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
-	data, err := h.svc.Add(c.Request().Context(), req)
+	data, err := h.svc.Add(cartCtx(c), req)
 	if err != nil {
 		pageview.FailScene(c, "cart", err)
 		return
@@ -51,13 +76,17 @@ func (h *CartPublicHandle) Add(c *web.Ctx) {
 }
 
 func (h *CartPublicHandle) SetQuantity(c *web.Ctx) {
+	if isShowcaseOnly(c) {
+		c.AbortWithStatus(http.StatusForbidden)
+		return
+	}
 	req, err := binding.ParseForm[cartdto.CartSetQuantityReq](c)
 	if err != nil {
 		pageview.FailParam(c, "cart")
 		return
 	}
 	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
-	data, err := h.svc.SetQuantity(c.Request().Context(), req)
+	data, err := h.svc.SetQuantity(cartCtx(c), req)
 	if err != nil {
 		pageview.FailScene(c, "cart", err)
 		return
@@ -72,7 +101,7 @@ func (h *CartPublicHandle) Clear(c *web.Ctx) {
 		return
 	}
 	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
-	data, err := h.svc.Clear(c.Request().Context(), req)
+	data, err := h.svc.Clear(cartCtx(c), req)
 	if err != nil {
 		pageview.FailScene(c, "cart", err)
 		return
@@ -81,13 +110,16 @@ func (h *CartPublicHandle) Clear(c *web.Ctx) {
 }
 
 func (h *CartPublicHandle) Checkout(c *web.Ctx) {
+	if isShowcaseOnly(c) {
+		c.AbortWithStatus(http.StatusForbidden)
+		return
+	}
 	req, err := binding.ParseForm[cartdto.CartCheckoutReq](c)
 	if err != nil {
 		pageview.FailParam(c, "cart")
 		return
 	}
-	checkoutRequestMetadata(c, req)
-	data, err := h.svc.Checkout(c.Request().Context(), req)
+	data, err := h.svc.Checkout(checkoutCtxWithMeta(c, req), req)
 	if err != nil {
 		pageview.FailScene(c, "cart", err)
 		return

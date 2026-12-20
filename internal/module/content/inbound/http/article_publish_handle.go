@@ -25,19 +25,19 @@ func (h *Handle) ArticlePublish(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
 		return
 	}
-	id, projectID, urlPath, templateID := form.ID, form.ProjectID, articleURLPath(form.URLPath), form.TemplateID
+	id, projectID, siteID, urlPath, templateID := form.ID, form.ProjectID, strings.TrimSpace(form.SiteID), articleURLPath(form.URLPath), form.TemplateID
 
 	if h.publishInstances == nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.PublishErrUnavailable))
 		return
 	}
-	if key, missing := articlePublishMissing(projectID, urlPath); missing {
+	if key, missing := articlePublishMissing(projectID, siteID, urlPath); missing {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(key))
 		return
 	}
 	inst, err := h.publishInstances.CreateInstance(c.Request().Context(), &presentationdto.CreateInstanceReq{
 		EntityType: articleEntityType, EntityID: id,
-		URLPath: urlPath, ProjectID: projectID, TemplateID: templateID,
+		URLPath: urlPath, ProjectID: projectID, SiteID: siteID, TemplateID: templateID,
 	})
 	if err != nil {
 		pageview.FailScene(c, articleErrScene, err)
@@ -117,10 +117,13 @@ func articleURLPath(p string) string {
 	return p
 }
 
-// articlePublishMissing 按发布表单的必填顺序给第一条缺项 key；两者都不缺时 missing=false。
-func articlePublishMissing(projectID, urlPath string) (key string, missing bool) {
+// articlePublishMissing 按发布表单的必填顺序给第一条缺项 key；都不缺时 missing=false。
+func articlePublishMissing(projectID, siteID, urlPath string) (key string, missing bool) {
 	if projectID == "" {
 		return contentenums.PublishErrNoProject, true
+	}
+	if siteID == "" {
+		return contentenums.ErrInvalidParam, true
 	}
 	if urlPath == "" {
 		return contentenums.PublishErrNoURLPath, true
@@ -166,7 +169,7 @@ func (h *Handle) ArticleSwitchTemplate(c *web.Ctx) {
 // articleSwitchTemplate 找到文章详情实例并按所选模板重新发布。
 func articleSwitchTemplate(ctx context.Context, h *Handle, form *contentdto.ArticleSwitchTemplateReq) error {
 	inst, err := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
-		EntityType: articleEntityType, EntityID: form.ID, ProjectID: form.ProjectID,
+		EntityType: articleEntityType, EntityID: form.ID, ProjectID: form.ProjectID, SiteID: strings.TrimSpace(form.SiteID),
 	})
 	if err != nil || inst == nil {
 		return presentationenums.Err(presentationenums.ErrNotFound)

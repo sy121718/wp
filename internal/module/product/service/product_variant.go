@@ -129,6 +129,35 @@ func (s *Service) UpdateVariant(ctx context.Context, req *productdto.UpdateVaria
 		if req.SKULines != nil {
 			v.SKULines = encodeSKULinesReq(req.SKULines)
 		}
+		if req.ClearStockLimit {
+			v.StockLimit = nil
+		} else if req.StockLimit != nil {
+			if *req.StockLimit < 0 {
+				return productenums.Err(productenums.ErrInvalidParam)
+			}
+			lines := productmodel.DecodeSKULines(v.SKULines)
+			if len(lines) > 0 && s.invSvc != nil {
+				codes := make([]string, 0, len(lines))
+				for _, l := range lines {
+					codes = append(codes, l.SKUCode)
+				}
+				facts, ferr := s.invSvc.AvailableBySKU(ctx, projectID, codes)
+				if ferr != nil {
+					return ferr
+				}
+				avail := map[string]int{}
+				for _, f := range facts {
+					if f != nil {
+						avail[strings.ToUpper(f.SKUCode)] = f.Available
+					}
+				}
+				if *req.StockLimit > variantAvailable(lines, avail) {
+					return productenums.Err(productenums.ErrInvalidParam)
+				}
+			}
+			limit := *req.StockLimit
+			v.StockLimit = &limit
+		}
 		if req.Image != nil {
 			v.Image = mediaURL(*req.Image)
 		}
@@ -595,7 +624,12 @@ func (s *Service) fillVariantAvailability(ctx context.Context, projectID string,
 		if row == nil {
 			continue
 		}
-		row.Available = variantAvailable(linesByVariant[row.ID], avail)
+		whAvail := variantAvailable(linesByVariant[row.ID], avail)
+		row.WarehouseAvailable = whAvail
+		row.Available = whAvail
+		if row.StockLimit != nil && *row.StockLimit < row.Available {
+			row.Available = *row.StockLimit
+		}
 		row.StockTotal = row.Available
 	}
 	return nil

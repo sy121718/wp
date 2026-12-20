@@ -1,11 +1,36 @@
 package producthttp
 
 import (
+	"strings"
+
+	"github.com/google/uuid"
+	"go_wp/internal/middleware/builtin"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
+	productenums "go_wp/internal/module/product/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
 )
+
+func applyPublicProjectScope(c *web.Ctx, projectID *string) {
+	if trustedProjectID, _, _, _, ok := builtin.SiteScopeFromCtx(c); ok && trustedProjectID != "" {
+		*projectID = trustedProjectID
+	}
+}
+
+func applyCatalogScope(c *web.Ctx, req *productdto.PublicCatalogReq) error {
+	if trustedProjectID, trustedSiteID, _, _, ok := builtin.SiteScopeFromCtx(c); ok {
+		if trustedProjectID != "" {
+			req.ProjectID = trustedProjectID
+		}
+		req.SiteID = trustedSiteID
+	}
+	req.SiteID = strings.TrimSpace(req.SiteID)
+	if req.SiteID == "" || uuid.Validate(req.SiteID) != nil {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
+	return nil
+}
 
 // ProductPublicHandle 是访客面商品数据接口控制器（变体、目录、选项）。
 //
@@ -29,6 +54,7 @@ func (h *ProductPublicHandle) Variants(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	applyPublicProjectScope(c, &req.ProjectID)
 	data, err := h.variants.PublicVariants(c.Request().Context(), req)
 	if err != nil {
 		return nil, err
@@ -40,6 +66,9 @@ func (h *ProductPublicHandle) Variants(c *web.Ctx) (web.Result, error) {
 func (h *ProductPublicHandle) List(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Query[productdto.PublicCatalogReq](c)
 	if err != nil {
+		return nil, err
+	}
+	if err := applyCatalogScope(c, req); err != nil {
 		return nil, err
 	}
 	data, err := h.catalog.PublicCatalog(c.Request().Context(), req)
@@ -55,6 +84,7 @@ func (h *ProductPublicHandle) Get(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	applyPublicProjectScope(c, &req.ProjectID)
 	data, err := h.options.PublicProductOptions(c.Request().Context(), req)
 	if err != nil {
 		return nil, err

@@ -2,6 +2,8 @@ package producthttp
 
 import (
 	"context"
+	"strings"
+
 	"go_wp/internal/middleware/builtin"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
@@ -532,11 +534,13 @@ func (h *ProductHandle) ProductCategoryEditPage(c *web.Ctx) (web.Result, error) 
 			"Scope": scope, "ProjectID": scope.ProjectID,
 			"Category": category, "Categories": categories}), nil
 	}
+	landing := h.taxonomyLandingView(ctx, scope.ProjectID, "category", category.ID, category.Slug)
+	landing.SelectedSiteID = strings.TrimSpace(c.QueryValue("siteId"))
 	return c.View(ProductCategoryEditPageTemplate, web.Data{
 		"Scope":      scope,
 		"Category":   category,
 		"Categories": categories,
-		"Landing":    h.taxonomyLandingView(ctx, scope.ProjectID, "category", category.ID, category.Slug)}), nil
+		"Landing":    landing}), nil
 }
 
 // ---- 品牌页面 ----
@@ -600,10 +604,12 @@ func (h *ProductHandle) ProductBrandEditPage(c *web.Ctx) (web.Result, error) {
 			"Scope": scope, "ProjectID": scope.ProjectID,
 			"Brand": brand, "FormAllowed": true}), nil
 	}
+	landing := h.taxonomyLandingView(ctx, scope.ProjectID, "brand", brand.ID, brand.Slug)
+	landing.SelectedSiteID = strings.TrimSpace(c.QueryValue("siteId"))
 	return c.View(ProductBrandEditPageTemplate, web.Data{
 		"Scope":   scope,
 		"Brand":   brand,
-		"Landing": h.taxonomyLandingView(ctx, scope.ProjectID, "brand", brand.ID, brand.Slug)}), nil
+		"Landing": landing}), nil
 }
 
 // ---- 属性页面 ----
@@ -739,11 +745,13 @@ func (h *ProductHandle) ProductTagEditPage(c *web.Ctx) (web.Result, error) {
 			"Scope": scope, "ProjectID": scope.ProjectID,
 			"Tag": tag, "RuleTypes": h.svc.ListTagRuleTypes(ctx)}), nil
 	}
+	landing := h.taxonomyLandingView(ctx, scope.ProjectID, "tag", tag.ID, tag.Slug)
+	landing.SelectedSiteID = strings.TrimSpace(c.QueryValue("siteId"))
 	return c.View(ProductTagEditPageTemplate, web.Data{
 		"Scope":     scope,
 		"Tag":       tag,
 		"RuleTypes": h.svc.ListTagRuleTypes(ctx),
-		"Landing":   h.taxonomyLandingView(ctx, scope.ProjectID, "tag", tag.ID, tag.Slug)}), nil
+		"Landing":   landing}), nil
 }
 
 // ---- 定价页面 ----

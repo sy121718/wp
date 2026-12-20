@@ -494,17 +494,19 @@ func (s *Service) PreviewVariantCombinations(ctx context.Context, req *productdt
 
 	taken := make(map[string]bool, len(existing))
 	seen := map[string]bool{}
-	for _, v := range existing {
-		if code := strings.TrimSpace(v.SKUCode); code != "" {
-			taken[code] = true
+	if !req.IgnoreExisting {
+		for _, v := range existing {
+			if code := strings.TrimSpace(v.SKUCode); code != "" {
+				taken[code] = true
+			}
+			seen[optionKey(decodeOptionPairs(v.OptionValues))] = true
 		}
-		seen[optionKey(decodeOptionPairs(v.OptionValues))] = true
-	}
-	for _, raw := range req.ExistingOptionValues {
-		if len(raw) == 0 {
-			continue
+		for _, raw := range req.ExistingOptionValues {
+			if len(raw) == 0 {
+				continue
+			}
+			seen[optionKey(decodeOptionPairs(raw))] = true
 		}
-		seen[optionKey(decodeOptionPairs(raw))] = true
 	}
 	res = &productdto.PreviewVariantResp{ProductID: p.ID, Total: total, Rows: []*productdto.VariantPreviewResp{}}
 	for _, pairs := range expandCombinations(dims) {

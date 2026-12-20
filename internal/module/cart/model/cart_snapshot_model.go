@@ -15,6 +15,7 @@ import (
 type SnapshotEntity struct {
 	ID           string    `gorm:"column:id;primaryKey"`
 	ProjectID    string    `gorm:"column:project_id;not null"`
+	SiteID       string    `gorm:"column:site_id;not null"`
 	VisitorKey   string    `gorm:"column:visitor_key;not null"`
 	Items        []byte    `gorm:"column:items;not null"`
 	LineCount    int       `gorm:"column:line_count;not null"`
@@ -39,21 +40,21 @@ type Model struct{ db *gorm.DB }
 
 func NewModel(db *gorm.DB) *Model { return &Model{db: db} }
 
-// UpsertSnapshot 写入/更新一个访客的购物车快照。
+// UpsertSnapshot 写入/更新一个访客在指定站点的购物车快照。
 func (m *Model) UpsertSnapshot(ctx context.Context, e *SnapshotEntity) error {
 	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Clauses(clause.OnConflict{
-			Columns:   []clause.Column{{Name: "project_id"}, {Name: "visitor_key"}},
+			Columns:   []clause.Column{{Name: "project_id"}, {Name: "site_id"}, {Name: "visitor_key"}},
 			DoUpdates: clause.AssignmentColumns([]string{"items", "line_count", "item_count", "total", "currency", "status", "last_active_at", "update_time"}),
 		}).Create(e).Error
 	})
 }
 
-// MarkStatus 把某访客的快照置为终态（completed / cleared）。
-func (m *Model) MarkStatus(ctx context.Context, projectID, visitorKey, status string, at time.Time) error {
+// MarkStatus 把某访客在指定站点的快照置为终态（completed / cleared）。
+func (m *Model) MarkStatus(ctx context.Context, projectID, siteID, visitorKey, status string, at time.Time) error {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Model(&SnapshotEntity{}).
-			Where("project_id = ? AND visitor_key = ?", projectID, visitorKey).
+			Where("project_id = ? AND site_id = ? AND visitor_key = ?", projectID, siteID, visitorKey).
 			Updates(map[string]any{"status": status, "update_time": at, "last_active_at": at}).Error
 	})
 }
@@ -157,34 +158,34 @@ func (m *Model) MarkRecoveryEmail(ctx context.Context, projectID, id string, at 
 	})
 }
 
-// GetSnapshotByVisitor 按访客键读当前工程的快照（无行返回 gorm.ErrRecordNotFound）。
-func (m *Model) GetSnapshotByVisitor(ctx context.Context, projectID, visitorKey string) (*SnapshotEntity, error) {
+// GetSnapshotByVisitor 按访客键读当前工程与站点的快照（无行返回 gorm.ErrRecordNotFound）。
+func (m *Model) GetSnapshotByVisitor(ctx context.Context, projectID, siteID, visitorKey string) (*SnapshotEntity, error) {
 	e := &SnapshotEntity{}
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Model(&SnapshotEntity{}).
-			Where("project_id = ? AND visitor_key = ?", projectID, visitorKey).First(e).Error
+			Where("project_id = ? AND site_id = ? AND visitor_key = ?", projectID, siteID, visitorKey).First(e).Error
 	})
 	return e, err
 }
 
-// MarkCompleted 把快照置为 completed；recoveredAt 非空时同时记下弃购后回来下单的时间。
-func (m *Model) MarkCompleted(ctx context.Context, projectID, visitorKey string, at time.Time, recoveredAt *time.Time) error {
+// MarkCompleted 把指定站点访客快照置为 completed；recoveredAt 非空时同时记下弃购后回来下单的时间。
+func (m *Model) MarkCompleted(ctx context.Context, projectID, siteID, visitorKey string, at time.Time, recoveredAt *time.Time) error {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		updates := map[string]any{"status": "completed", "update_time": at, "last_active_at": at}
 		if recoveredAt != nil {
 			updates["recovered_at"] = *recoveredAt
 		}
 		return tx.WithContext(ctx).Model(&SnapshotEntity{}).
-			Where("project_id = ? AND visitor_key = ?", projectID, visitorKey).
+			Where("project_id = ? AND site_id = ? AND visitor_key = ?", projectID, siteID, visitorKey).
 			Updates(updates).Error
 	})
 }
 
-// SetEmail 记下访客在结算流程里填写的邮箱（已有值会被新值覆盖）。
-func (m *Model) SetEmail(ctx context.Context, projectID, visitorKey, email string, at time.Time) error {
+// SetEmail 记下访客在指定站点结算流程里填写的邮箱（已有值会被新值覆盖）。
+func (m *Model) SetEmail(ctx context.Context, projectID, siteID, visitorKey, email string, at time.Time) error {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Model(&SnapshotEntity{}).
-			Where("project_id = ? AND visitor_key = ?", projectID, visitorKey).
+			Where("project_id = ? AND site_id = ? AND visitor_key = ?", projectID, siteID, visitorKey).
 			Updates(map[string]any{"email": email, "update_time": at}).Error
 	})
 }

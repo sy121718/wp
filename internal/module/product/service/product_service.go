@@ -43,6 +43,7 @@ type Service struct {
 	purchases productcontract.PurchaseChecker
 
 	presentations presentationcontract.PresentationService
+	targets       presentationcontract.PublishTargetService
 	fx            fxcontract.Service
 
 	// settingsTemplates 是设置页「前端模板绑定」读写的模板服务端口（晚接）。
@@ -60,6 +61,7 @@ type ProductLinkDeps struct {
 	DependencyInvalidator productcontract.DependencyInvalidator
 	I18nStaleMarker       I18nStaleMarker
 	Presentations         presentationcontract.PresentationService
+	Targets               presentationcontract.PublishTargetService
 	Templates             contenttemplatecontract.ContentTemplateService
 	FX                    fxcontract.Service
 	Translator            l10n.SourceTranslator
@@ -89,6 +91,9 @@ func (s *Service) Link(d ProductLinkDeps) {
 	}
 	if d.Presentations != nil {
 		s.presentations = d.Presentations
+	}
+	if d.Targets != nil {
+		s.targets = d.Targets
 	}
 	if d.FX != nil {
 		s.fx = d.FX

@@ -47,8 +47,13 @@ func (m *Model) scoped(ctx context.Context, projectID string, fn func(tx *gorm.D
 // Create 插入一行：工程由实体自身携带。
 func (m *Model) Create(ctx context.Context, e *Entity) error {
 	return m.scoped(ctx, e.ProjectID, func(tx *gorm.DB) error {
-		return tx.Create(e).Error
+		return m.CreateTx(ctx, tx, e)
 	})
+}
+
+// CreateTx 在调用方工程作用域事务内写入内容实体。
+func (m *Model) CreateTx(ctx context.Context, tx *gorm.DB, e *Entity) error {
+	return tx.WithContext(ctx).Create(e).Error
 }
 
 // ListAllByType 返回工程内某类型的全部内容行。

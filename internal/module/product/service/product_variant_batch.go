@@ -105,19 +105,40 @@ func (s *Service) saveVariantListTx(ctx context.Context, tx *gorm.DB, projectID 
 			if code == "" {
 				return nil, productenums.Err(productenums.ErrVariantSKUEmpty)
 			}
-			if code == v.SKUCode {
-
+			changed := false
+			before := variantChangeSnapshot(v, nil)
+			if code != v.SKUCode {
+				if id, taken := owner[code]; taken && id != v.ID {
+					return nil, variantListRejected(v.ID, code, productenums.ErrSkuTaken)
+				}
+				if old := strings.TrimSpace(v.SKUCode); old != "" {
+					delete(owner, old)
+				}
+				owner[code] = v.ID
+				v.SKUCode = code
+				changed = true
+			}
+			if row.Price != nil && *row.Price >= 0 && *row.Price != v.Price {
+				v.Price = *row.Price
+				changed = true
+			}
+			if row.ClearCompare && v.ComparePrice != nil {
+				v.ComparePrice = nil
+				changed = true
+			} else if row.ComparePrice != nil && *row.ComparePrice >= 0 {
+				if v.ComparePrice == nil || *v.ComparePrice != *row.ComparePrice {
+					cp := *row.ComparePrice
+					v.ComparePrice = &cp
+					changed = true
+				}
+			}
+			if row.Enabled != nil && *row.Enabled != v.Enabled {
+				v.Enabled = *row.Enabled
+				changed = true
+			}
+			if !changed {
 				continue
 			}
-			if id, taken := owner[code]; taken && id != v.ID {
-				return nil, variantListRejected(v.ID, code, productenums.ErrSkuTaken)
-			}
-			if old := strings.TrimSpace(v.SKUCode); old != "" {
-				delete(owner, old)
-			}
-			owner[code] = v.ID
-			before := variantChangeSnapshot(v, nil)
-			v.SKUCode = code
 			v.UpdatedAt = now
 			updated = append(updated, v)
 			changes = append(changes, variantChangeInput(p.ProjectID, v, masterdataenums.ActionUpdate,
@@ -154,6 +175,18 @@ func (s *Service) saveVariantListTx(ctx context.Context, tx *gorm.DB, projectID 
 		}
 		v.SKUCode = code
 		v.Sort = i
+		if row.Price != nil && *row.Price >= 0 {
+			v.Price = *row.Price
+		}
+		if row.ClearCompare {
+			v.ComparePrice = nil
+		} else if row.ComparePrice != nil && *row.ComparePrice >= 0 {
+			cp := *row.ComparePrice
+			v.ComparePrice = &cp
+		}
+		if row.Enabled != nil {
+			v.Enabled = *row.Enabled
+		}
 		owner[code] = v.ID
 		created = append(created, v)
 		changes = append(changes, variantChangeInput(p.ProjectID, v, masterdataenums.ActionCreate,

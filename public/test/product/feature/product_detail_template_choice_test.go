@@ -28,6 +28,7 @@ import (
 	presentationenums "go_wp/internal/module/presentation/enums"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	productservice "go_wp/internal/module/product/service"
+	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
@@ -57,7 +58,7 @@ func createNamedTemplate(t *testing.T, f *detailFixture, name, marker string) *c
 func (f *detailFixture) publishWithTemplate(t *testing.T, productID, urlPath, templateID string) *presentationdto.InstanceResp {
 	t.Helper()
 	inst, err := f.pres.CreateInstance(context.Background(), &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "product", EntityID: productID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "product", EntityID: productID,
 		URLPath: urlPath, TemplateID: templateID,
 	})
 	if err != nil {
@@ -121,6 +122,30 @@ func countRows(t *testing.T, db *gorm.DB, table, where string, args ...any) int 
 func activeFileExists(urlPath string) bool {
 	_, err := os.Stat(filepath.Join(publish.ActiveRoot(), strings.TrimPrefix(urlPath, "/"), "index.html"))
 	return err == nil
+}
+
+func activeSiteFileExists(t *testing.T, siteID, urlPath string) bool {
+	t.Helper()
+	spaceRoot, err := publish.SpaceRoot(publish.ActiveRoot(), siteID)
+	if err != nil {
+		t.Fatalf("计算站点 %s 产物空间失败: %v", siteID, err)
+	}
+	_, err = os.Stat(filepath.Join(spaceRoot, strings.TrimPrefix(urlPath, "/"), "index.html"))
+	return err == nil
+}
+
+func activeSiteHTML(t *testing.T, siteID, urlPath string) string {
+	t.Helper()
+	spaceRoot, err := publish.SpaceRoot(publish.ActiveRoot(), siteID)
+	if err != nil {
+		t.Fatalf("计算站点 %s 产物空间失败: %v", siteID, err)
+	}
+	rel := strings.TrimPrefix(urlPath, "/")
+	b, err := os.ReadFile(filepath.Join(spaceRoot, rel, "index.html"))
+	if err != nil {
+		t.Fatalf("读取激活产物 %s (site=%s) 失败: %v", urlPath, siteID, err)
+	}
+	return string(b)
 }
 
 func instanceTemplateID(t *testing.T, f *detailFixture, instanceID string) string {
@@ -212,7 +237,7 @@ func TestProductPublishWithChosenTemplate(t *testing.T) {
 	if got := instanceTemplateID(t, f, inst.ID); got != chosen.ID {
 		t.Fatalf("落库的模板绑定应为指定模板，实际 %s", got)
 	}
-	html := activeHTML(t, "/products/summer-shirt")
+	html := activeSiteHTML(t, f.siteID, "/products/summer-shirt")
 	if !strings.Contains(html, "极简版式") {
 		t.Fatalf("产物应使用指定模板渲染: %s", html)
 	}
@@ -254,12 +279,12 @@ func TestProductPreviewBeforePublish(t *testing.T) {
 	if n := countRows(t, f.db, "document_snapshots", ""); n != 0 {
 		t.Fatalf("预览不应写快照，实际 %d 条", n)
 	}
-	if activeFileExists("/products/summer-shirt") {
+	if activeSiteFileExists(t, f.siteID, "/products/summer-shirt") {
 		t.Fatalf("预览不应激活访问面产物")
 	}
 
 	f.publishWithTemplate(t, productID, "/products/summer-shirt", chosen.ID)
-	published := activeHTML(t, "/products/summer-shirt")
+	published := activeSiteHTML(t, f.siteID, "/products/summer-shirt")
 	if !strings.Contains(res.HTML, `name="site-preview-mode" content="readonly"`) || strings.Contains(published, `name="site-preview-mode"`) {
 		t.Fatal("预览必须声明只读，正式产物不能携带模拟上下文")
 	}
@@ -327,11 +352,14 @@ func TestProductPreviewRejectsForeignTemplateType(t *testing.T) {
 		t.Fatalf("错误应说明模板与内容类型不匹配: %v", err)
 	}
 	_, err = f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "product", EntityID: productID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "product", EntityID: productID,
 		URLPath: "/products/summer-shirt", TemplateID: tplID,
 	})
 	if err == nil {
 		t.Fatalf("跨类型模板发布应被拒绝")
+	}
+	if !strings.Contains(err.Error(), presentationenums.ErrTemplateTypeMismatch) {
+		t.Fatalf("错误应说明模板与内容类型不匹配: %v", err)
 	}
 }
 
@@ -346,7 +374,7 @@ func TestProductSwitchTemplateChangesArtifact(t *testing.T) {
 	productID := f.createProduct(t, "夏季衬衫", "summer-shirt", "纯棉", 99, 99)
 
 	inst := f.publishWithTemplate(t, productID, "/products/summer-shirt", first.ID)
-	if html := activeHTML(t, "/products/summer-shirt"); !strings.Contains(html, "活动版式") {
+	if html := activeSiteHTML(t, f.siteID, "/products/summer-shirt"); !strings.Contains(html, "活动版式") {
 		t.Fatalf("首个产物应使用第一套模板: %s", html)
 	}
 
@@ -360,7 +388,7 @@ func TestProductSwitchTemplateChangesArtifact(t *testing.T) {
 	if got := instanceTemplateID(t, f, inst.ID); got != second.ID {
 		t.Fatalf("切换应落库到实例绑定，实际 %s", got)
 	}
-	html := activeHTML(t, "/products/summer-shirt")
+	html := activeSiteHTML(t, f.siteID, "/products/summer-shirt")
 	if !strings.Contains(html, "极简版式") {
 		t.Fatalf("切换后产物应使用第二套模板渲染: %s", html)
 	}
@@ -371,7 +399,7 @@ func TestProductSwitchTemplateChangesArtifact(t *testing.T) {
 	if _, err = f.pres.Rebuild(ctx, &presentationdto.RebuildReq{EntityID: productID}); err != nil {
 		t.Fatalf("内容更新重建失败: %v", err)
 	}
-	html = activeHTML(t, "/products/summer-shirt")
+	html = activeSiteHTML(t, f.siteID, "/products/summer-shirt")
 	if !strings.Contains(html, "极简版式") || strings.Contains(html, "活动版式") {
 		t.Fatalf("未显式切换模板的重建应沿用实例绑定模板: %s", html)
 	}
@@ -404,7 +432,7 @@ func TestProductPublishFallsBackToTypeDefault(t *testing.T) {
 	productID := f.createProduct(t, "夏季衬衫", "summer-shirt", "纯棉", 99, 99)
 
 	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "product", EntityID: productID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "product", EntityID: productID,
 		URLPath: "/products/summer-shirt",
 	})
 	if err != nil {
@@ -413,7 +441,7 @@ func TestProductPublishFallsBackToTypeDefault(t *testing.T) {
 	if inst.TemplateID != seeded.TemplateID {
 		t.Fatalf("不指定模板应落到类型默认模板 %s，实际 %s", seeded.TemplateID, inst.TemplateID)
 	}
-	if !strings.Contains(activeHTML(t, "/products/summer-shirt"), "夏季衬衫") {
+	if !strings.Contains(activeSiteHTML(t, f.siteID, "/products/summer-shirt"), "夏季衬衫") {
 		t.Fatalf("默认模板产物应含商品数据")
 	}
 
@@ -449,7 +477,7 @@ func newDetailTemplatePageEngine(t *testing.T) (*web.Router, *detailFixture) {
 	api := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, DetailDeps: productservice.DetailTemplateDeps{
 		Templates: f.templates, Instances: f.pres, Products: f.products, Projects: f.projects,
 	}})
-	engine.GET("/admin/products/template", handle.ProductDetailTemplatePage)
+	engine.GET("/admin/products/template", handle.ProductDetailTemplatePageWithSites(projectservice.NewSiteService(f.db, nil)))
 	engine.POST("/admin/products/template/preview", handle.ProductDetailTemplatePreview)
 	engine.GET("/admin/products/preview-frame", handle.ProductPreviewFrame)
 	engine.Group("").Scene("product").Fragment().POST("/api/product/detail-template/create", api.CreateDetailTemplate)
@@ -479,10 +507,33 @@ func TestProductDetailTemplatePageFlow(t *testing.T) {
 		"商品详情页模板", "夏季衬衫",
 		"活动版式详情页", "极简详情页", "商品详情页",
 		"v1", "新建命名模板", "发布详情页",
+		`name="siteId"`, "required", f.siteID, "请选择站点",
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("详情模板页缺少 %q；body=%s", want, headOfBody(body))
 		}
+	}
+
+	// 传入合法 ?siteId= 时应直接选中目标站点；传入不属于当前工程的 siteId 时不得回显或选中。
+	rec = httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
+		"/admin/products/template?project="+f.projectID+"&product="+productID+"&siteId="+f.siteID, nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("带 siteId 的详情模板页应 200，实际 %d", rec.Code)
+	}
+	if b := rec.Body.String(); !strings.Contains(b, `value="`+f.siteID+`" selected`) {
+		t.Fatalf("带合法 siteId 时下拉框应选中 %s", f.siteID)
+	}
+
+	foreignSiteID := "00000000-0000-0000-0000-000000000099"
+	rec = httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
+		"/admin/products/template?project="+f.projectID+"&product="+productID+"&siteId="+foreignSiteID, nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("带跨工程 siteId 的详情模板页应 200，实际 %d", rec.Code)
+	}
+	if b := rec.Body.String(); strings.Contains(b, `value="`+foreignSiteID+`"`) || strings.Contains(b, `value="`+f.siteID+`" selected`) || !strings.Contains(b, "请选择站点") {
+		t.Fatalf("跨工程 siteId 不得被填入或预选进 siteId 表单域")
 	}
 
 	rec = postForm(engine, "/api/product/detail-template/create", url.Values{
@@ -498,9 +549,9 @@ func TestProductDetailTemplatePageFlow(t *testing.T) {
 		t.Fatalf("新建后应有 4 套命名详情模板，实际 %d（列表 %d）", n, len(list))
 	}
 
-	rec = postForm(engine, "/api/product/detail-template/publish", url.Values{"projectId": {f.projectID}, "productId": {productID}, "templateId": {first.ID}})
+	rec = postForm(engine, "/api/product/detail-template/publish", url.Values{"projectId": {f.projectID}, "siteId": {f.siteID}, "productId": {productID}, "templateId": {first.ID}})
 	assertHTMLSuccess(t, rec, "首次发布")
-	if !strings.Contains(activeHTML(t, "/products/summer-shirt"), "活动版式") {
+	if !strings.Contains(activeSiteHTML(t, f.siteID, "/products/summer-shirt"), "活动版式") {
 		t.Fatalf("页面发布应使用选中模板")
 	}
 	inst, err := f.pres.GetByEntity(ctx, &presentationdto.GetByEntityReq{EntityType: "product", EntityID: productID})
@@ -513,14 +564,14 @@ func TestProductDetailTemplatePageFlow(t *testing.T) {
 
 	rec = httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
-		"/admin/products/template?project="+f.projectID+"&product="+productID, nil))
+		"/admin/products/template?project="+f.projectID+"&product="+productID+"&siteId="+f.siteID, nil))
 	if body = rec.Body.String(); !strings.Contains(body, "切换模板并重新发布") || strings.Contains(body, "发布详情页") {
 		t.Fatalf("实例已存在时应展示切换入口")
 	}
 
-	rec = postForm(engine, "/api/product/detail-template/apply", url.Values{"projectId": {f.projectID}, "productId": {productID}, "templateId": {second.ID}})
+	rec = postForm(engine, "/api/product/detail-template/apply", url.Values{"projectId": {f.projectID}, "siteId": {f.siteID}, "productId": {productID}, "templateId": {second.ID}})
 	assertHTMLSuccess(t, rec, "切换模板")
-	html := activeHTML(t, "/products/summer-shirt")
+	html := activeSiteHTML(t, f.siteID, "/products/summer-shirt")
 	if !strings.Contains(html, "极简版式") || strings.Contains(html, "活动版式") {
 		t.Fatalf("切换后产物应换成第二套模板: %s", html)
 	}

@@ -390,7 +390,7 @@ func TestOrderCouponTemplatesDeclareHTMXWriteForms(t *testing.T) {
 		`hx-post="/api/order/coupon/update"`,
 		`hx-post="/api/order/coupon/delete"`,
 		`hx-include="#cp-list-form`,
-		`hx-confirm=`,
+		`data-confirm=`,
 		`data-requires-js hidden`,
 	} {
 		if !strings.Contains(string(bulk), want) {

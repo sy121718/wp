@@ -76,17 +76,18 @@ func (s *Service) CreateCategory(ctx context.Context, req *productdto.CreateCate
 		return nil, err
 	}
 
-	s.syncCategoryArchive(ctx, e.ProjectID, e.ID, e.Slug)
+	s.syncCategoryArchive(ctx, e.ProjectID, "", e.ID, e.Slug)
 	s.enqueueAutoCategory(ctx, e.ProjectID, e.ID)
 	return toCategoryResp(e), nil
 }
 
-func (s *Service) syncCategoryArchive(ctx context.Context, projectID, categoryID, slug string) {
-	if s.presentations == nil {
+func (s *Service) syncCategoryArchive(ctx context.Context, projectID, siteID, categoryID, slug string) {
+	siteID = strings.TrimSpace(siteID)
+	if s.presentations == nil || siteID == "" {
 		return
 	}
 	resp, err := s.presentations.EnsureArchiveInstance(ctx, &presentationcontract.EnsureArchiveReq{
-		ProjectID: projectID, EntityType: productcontract.EntityTypeCategory, EntityID: categoryID, Slug: slug,
+		ProjectID: projectID, SiteID: siteID, EntityType: productcontract.EntityTypeCategory, EntityID: categoryID, Slug: slug,
 	})
 	if err != nil {
 
@@ -193,7 +194,7 @@ func (s *Service) UpdateCategory(ctx context.Context, req *productdto.UpdateCate
 		return nil, err
 	}
 
-	s.syncCategoryArchive(ctx, e.ProjectID, e.ID, e.Slug)
+	s.syncCategoryArchive(ctx, e.ProjectID, "", e.ID, e.Slug)
 	s.enqueueAutoCategory(ctx, e.ProjectID, e.ID)
 	return toCategoryResp(e), nil
 }

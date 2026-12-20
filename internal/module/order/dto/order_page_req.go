@@ -1,5 +1,8 @@
 package orderdto
 
+// OrderSourceSiteNone 表示按无来源站点（后台手工建单等 source_site_id IS NULL）筛选。
+const OrderSourceSiteNone = "none"
+
 // OrderListPageQuery 是订单列表页的筛选与分页：键名与页面链接一致。
 type OrderListPageQuery struct {
 	Project       string `form:"project"`
@@ -7,6 +10,7 @@ type OrderListPageQuery struct {
 	Keyword       string `form:"keyword"`
 	PaymentMethod string `form:"paymentMethod"`
 	CreatedVia    string `form:"createdVia"`
+	SourceSiteID  string `form:"sourceSiteId"`
 	// ProductID 按商品筛选订单（来自商品概览页的带参跳转）。
 	ProductID string `form:"productId"`
 	// From / To 是下单日区间（ISO 日期，含首尾）；与销售概览的筛选同口径。
@@ -149,8 +153,9 @@ type OrderPageFilter struct {
 
 	PaymentMethod string
 
-	CreatedVia string
-	ProductID  string
+	CreatedVia   string
+	SourceSiteID string
+	ProductID    string
 
 	// From / To 是生效后的下单日区间（含首尾，ISO 日期）。
 	From string

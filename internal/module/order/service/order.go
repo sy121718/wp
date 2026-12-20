@@ -355,8 +355,15 @@ func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrder
 		returnWindowDays = st.ReturnWindowDays
 	}
 
+	var sourceSiteID *string
+	if sid := strings.TrimSpace(req.SourceSiteID); sid != "" {
+		sourceSiteID = &sid
+	}
+	sourceDomain := strings.ToLower(strings.TrimSpace(req.SourceDomain))
 	head := &ordermodel.OrderEntity{
 		ProjectID:                projectID,
+		SourceSiteID:             sourceSiteID,
+		SourceDomain:             sourceDomain,
 		OrderNo:                  orderNo,
 		Status:                   ordermodel.OrderStatusPending,
 		ReturnWindowDaysSnapshot: returnWindowDays,

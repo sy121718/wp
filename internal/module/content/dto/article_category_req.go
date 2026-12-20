@@ -24,6 +24,7 @@ func (q *ArticleCategoryListQuery) Normalize() {
 // ArticleCategoryIDQuery 是打开分类编辑抽屉时的定位查询。
 type ArticleCategoryIDQuery struct {
 	ProjectID string `form:"projectId"`
+	SiteID    string `form:"siteId"`
 	ID        string `form:"id"`
 	Mode      string `form:"mode"`
 }
@@ -33,6 +34,7 @@ func (q *ArticleCategoryIDQuery) Normalize() {
 		return
 	}
 	q.ProjectID = strings.TrimSpace(q.ProjectID)
+	q.SiteID = strings.TrimSpace(q.SiteID)
 	q.ID = strings.TrimSpace(q.ID)
 	q.Mode = strings.TrimSpace(q.Mode)
 }
@@ -40,6 +42,7 @@ func (q *ArticleCategoryIDQuery) Normalize() {
 // ArticleCategoryFormReq 是文章分类新建 / 更新表单。
 type ArticleCategoryFormReq struct {
 	ProjectID        string `form:"projectId"`
+	SiteID           string `form:"siteId"`
 	ID               string `form:"id"`
 	Mode             string `form:"mode"`
 	Title            string `form:"title" binding:"max=100"`
@@ -59,6 +62,7 @@ type ArticleCategoryFormReq struct {
 
 func (r *ArticleCategoryFormReq) Normalize() {
 	r.ProjectID = strings.TrimSpace(r.ProjectID)
+	r.SiteID = strings.TrimSpace(r.SiteID)
 	r.ID = strings.TrimSpace(r.ID)
 	r.Mode = strings.TrimSpace(r.Mode)
 	r.Title = strings.TrimSpace(r.Title)
@@ -107,6 +111,7 @@ func (r *ArticleCategoryFormReq) Data() map[string]any {
 // ArticleCategoryActionReq 是文章分类单条动作表单（删除 / 发布归档 / 可视化设计 / 应用模板 / 重置）。
 type ArticleCategoryActionReq struct {
 	ProjectID  string `form:"projectId"`
+	SiteID     string `form:"siteId"`
 	ID         string `form:"id"`
 	TemplateID string `form:"templateId"`
 }
@@ -114,6 +119,7 @@ type ArticleCategoryActionReq struct {
 // Validate 修剪必填标识字段。
 func (r *ArticleCategoryActionReq) Validate() error {
 	r.ProjectID = strings.TrimSpace(r.ProjectID)
+	r.SiteID = strings.TrimSpace(r.SiteID)
 	r.ID = strings.TrimSpace(r.ID)
 	r.TemplateID = strings.TrimSpace(r.TemplateID)
 	if r.ProjectID == "" || r.ID == "" {

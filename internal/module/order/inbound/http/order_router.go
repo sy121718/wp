@@ -124,6 +124,8 @@ type OrderProjectPort interface {
 type OrderDeps struct {
 	Platform *platform.Platform
 	Projects projectcontract.ProjectReader
+	// Sites 供订单列表页下拉筛选来源站点（未注入时仍支持「全部站点 / 无来源」筛选）。
+	Sites projectcontract.SiteReader
 
 	Product    productcontract.CheckoutSnapshotPort
 	Inventory  inventorycontract.InventoryService
@@ -192,7 +194,7 @@ func (m *OrderModule) Setup() {
 	p := m.Deps.Platform
 	setupOrderRoutes(p.API, m.Service)
 	setupOrderOpenAPI(p.OpenAPI, m.Service)
-	setupOrderPages(p.AdminPages, m.Service, m.Deps.Projects, m.Deps.Products,
+	setupOrderPages(p.AdminPages, m.Service, m.Deps.Projects, m.Deps.Sites, m.Deps.Products,
 		m.Deps.Inventory, m.Deps.Dict, m.Deps.Assignables, assignment.NewStore(p.DB), m.Deps.StockAlerts)
 	setupOrderPublicRoutes(p.Router, m.Service, m.Deps.PublicMiddleware...)
 	RegisterOrderCorrections(m.Deps.Corrections, m.Service)
@@ -200,7 +202,7 @@ func (m *OrderModule) Setup() {
 
 // setupOrderPages 挂订单后台页面组；它只由 Setup 调用。
 func setupOrderPages(pages *web.Router, svc *orderservice.Service,
-	projects OrderProjectPort, product productcontract.ProductService,
+	projects OrderProjectPort, sites projectcontract.SiteReader, product productcontract.ProductService,
 	inventory inventorycontract.InventoryService, dict sysconfigcontract.DictReader,
 	assignables assignment.Directory, store *assignment.Store,
 	stockAlerts func(ctx context.Context, projectID string) (int, error)) {
@@ -208,7 +210,7 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 		return
 	}
 
-	orderPages := NewHandle(svc, OrderPagePorts{Projects: projects, Dict: dict,
+	orderPages := NewHandle(svc, OrderPagePorts{Projects: projects, Sites: sites, Dict: dict,
 		Assignments: store, Assignables: assignables})
 	pages.Page().GET("/orders",
 		mw.PageAuthz("/admin/orders"),

@@ -102,10 +102,12 @@ func (q *ArticleTranslationsQuery) Normalize() {
 }
 
 type CreateReq struct {
-	ProjectID  string         `json:"projectId" form:"projectId" binding:"required,uuid"`
-	EntityType string         `json:"entityType" form:"entityType" binding:"required"`
-	Slug       string         `json:"slug" form:"slug" binding:"required"`
-	Data       map[string]any `json:"data" form:"data"`
+	ProjectID          string         `json:"projectId" form:"projectId" binding:"required,uuid"`
+	EntityType         string         `json:"entityType" form:"entityType" binding:"required"`
+	Slug               string         `json:"slug" form:"slug" binding:"required"`
+	Data               map[string]any `json:"data" form:"data"`
+	TargetSitesPresent string         `json:"targetSitesPresent" form:"targetSitesPresent"`
+	TargetSiteIDs      []string       `json:"targetSiteIds" form:"targetSiteIds"`
 }
 
 type UpdateReq struct {
@@ -114,7 +116,9 @@ type UpdateReq struct {
 	// Data 只由服务端按表单事实重建，JSON 出口才需要它，表单入口不绑定。
 	Data map[string]any `json:"data" form:"-"`
 	// Slug 非空且与旧值不同时改路径；空串表示「只改 data」，既有调用方不受影响。
-	Slug string `json:"slug" form:"slug"`
+	Slug               string   `json:"slug" form:"slug"`
+	TargetSitesPresent string   `json:"targetSitesPresent" form:"targetSitesPresent"`
+	TargetSiteIDs      []string `json:"targetSiteIds" form:"targetSiteIds"`
 }
 
 type GetReq struct {

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -45,6 +46,8 @@ type OrderEntity struct {
 	OriginalRefundRef string  `gorm:"column:original_refund_ref"`
 	ID                uint64  `gorm:"column:id;primaryKey"`
 	ProjectID         string  `gorm:"column:project_id"`
+	SourceSiteID      *string `gorm:"column:source_site_id"`
+	SourceDomain      string  `gorm:"column:source_domain"`
 	OrderNo           string  `gorm:"column:order_no"`
 	Status            string  `gorm:"column:status"`
 	UserID            *uint64 `gorm:"column:user_id"`
@@ -123,6 +126,9 @@ type OrderEntity struct {
 
 func (OrderEntity) TableName() string { return "orders" }
 
+// OrderSourceSiteNone 表示按无来源站点（source_site_id IS NULL，如后台手工建单）筛选。
+const OrderSourceSiteNone = "none"
+
 type OrderFilter struct {
 	ProjectID     string
 	Status        string
@@ -132,6 +138,8 @@ type OrderFilter struct {
 	PaymentMethod string
 
 	CreatedVia string
+	// SourceSiteID 非空时按来源站点筛选："none" 匹配 source_site_id IS NULL，其余按合法 UUID 精确匹配。
+	SourceSiteID string
 	// ProductID 非空时只取含该商品订单行的订单。
 	ProductID string
 	// Statuses 非空时按多状态筛选（如已成交口径）；与单值 Status 互斥，优先。
@@ -314,6 +322,16 @@ func (m *OrderModel) listLocked(tx *gorm.DB, f OrderFilter, list *[]*OrderEntity
 	}
 	if f.CreatedVia != "" {
 		q = q.Where("created_via = ?", f.CreatedVia)
+	}
+	if sid := strings.TrimSpace(f.SourceSiteID); sid != "" {
+		if strings.EqualFold(sid, OrderSourceSiteNone) {
+			q = q.Where("source_site_id IS NULL")
+		} else if parsed, err := uuid.Parse(sid); err == nil {
+			q = q.Where("source_site_id = ?", parsed.String())
+		} else {
+			// 非法 UUID 不可能命中任何合法 source_site_id，避免 PostgreSQL 报 uuid 语法错误。
+			q = q.Where("1 = 0")
+		}
 	}
 	if pid := strings.TrimSpace(f.ProductID); pid != "" {
 		q = q.Where("EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = orders.id AND i.product_id = ?)", pid)

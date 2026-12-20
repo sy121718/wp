@@ -61,6 +61,12 @@ func TestProductEditFormFieldsMatchUpdateReq(t *testing.T) {
 	for _, m := range regexp.MustCompile(`name="([^"]+)"`).FindAllStringSubmatch(form, -1) {
 		names[m[1]] = true
 	}
+	// 同时识别通过 HTML5 form="product-edit-main" 关联到主表单的外部控件（如 #pd-variants 里的属性组复选框）。
+	for _, m := range regexp.MustCompile(`<[^>]*\bform="product-edit-main"[^>]*>`).FindAllString(page, -1) {
+		if nm := regexp.MustCompile(`name="([^"]+)"`).FindStringSubmatch(m); len(nm) == 2 {
+			names[nm[1]] = true
+		}
+	}
 	delete(names, "csrf_token")
 
 	for name := range names {

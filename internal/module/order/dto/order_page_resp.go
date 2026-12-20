@@ -23,6 +23,8 @@ type OrderListPageResp struct {
 
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
+	Sites           []projectcontract.SiteResp
+	SelectedSiteID  string
 
 	Orders []*OrderResp
 	Counts map[string]int64
@@ -68,7 +70,8 @@ func (r *OrderListPageResp) ComputeHasFilter() bool {
 		return false
 	}
 	return r.FilterStatus != "" || r.FilterKeyword != "" || r.FilterPayment != "" ||
-		r.FilterCreatedVia != "" || r.FilterFrom != "" || r.FilterTo != "" || r.FilterProductID != ""
+		r.FilterCreatedVia != "" || r.SelectedSiteID != "" ||
+		r.FilterFrom != "" || r.FilterTo != "" || r.FilterProductID != ""
 }
 
 // OrderDetailPageResp 是订单详情页的渲染数据：只读事实 + 列表返回上下文。

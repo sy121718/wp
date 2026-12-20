@@ -81,6 +81,12 @@ type ArticlePagePort interface {
 // ArticleProjectPort 是文章页与发布路径派生共用的工程读口，直接复用契约里的 ProjectReader。
 type ArticleProjectPort = projectcontract.ProjectReader
 
+// ArticlePublishTargetPort 是文章编辑页多站投放的最小读写端口，由组合根注入以避免引入依赖环。
+type ArticlePublishTargetPort interface {
+	ListTargetSiteIDs(ctx context.Context, projectID, entityType, entityID string) ([]string, error)
+	ReplaceTargets(ctx context.Context, projectID, entityType, entityID string, siteIDs []string) ([]string, error)
+}
+
 func (h *Handle) ArticlesPage(c *web.Ctx) {
 	q, err := binding.ParseQuery[contentdto.ArticleListQuery](c)
 	if err != nil {
@@ -252,7 +258,12 @@ func (h *Handle) ArticleDetailPage(c *web.Ctx) {
 	} else {
 		item = got
 	}
-	pageview.RenderPage(c, ArticleDetailPageTemplate, articleDetailPageData(ctx, h, item, id, pageErr, q.ProjectID))
+	detailData := articleDetailPageData(ctx, h, item, id, pageErr, q.ProjectID)
+	if siteID := strings.TrimSpace(c.QueryValue("siteId")); siteID != "" {
+		detailData.SelectedSiteID = siteID
+		detailData.SiteID = siteID
+	}
+	pageview.RenderPage(c, ArticleDetailPageTemplate, detailData)
 }
 
 func articleApplyCategorySelection(ctx context.Context, h *Handle, form *contentdto.ArticleFormReq) {
@@ -304,6 +315,7 @@ func (h *Handle) createArticleWithOptionalVisual(ctx context.Context, form *cont
 	articleApplyCategorySelection(ctx, h, form)
 	res, err := h.svc.Create(ctx, &contentdto.CreateReq{
 		ProjectID: form.ProjectID, EntityType: articleEntityType, Slug: form.Slug, Data: form.Data(),
+		TargetSitesPresent: form.TargetSitesPresent, TargetSiteIDs: form.TargetSiteIDs,
 	})
 	if err != nil {
 		return nil, "", err
@@ -359,6 +371,7 @@ func (h *Handle) ArticleUpdate(c *web.Ctx) {
 	articleApplyCategorySelection(ctx, h, form)
 	if _, err := h.svc.Update(ctx, &contentdto.UpdateReq{
 		ProjectID: form.ProjectID, ID: form.ID, Slug: form.Slug, Data: form.Data(),
+		TargetSitesPresent: form.TargetSitesPresent, TargetSiteIDs: form.TargetSiteIDs,
 	}); err != nil {
 		pageview.FailScene(c, articleErrScene, err)
 		return
@@ -701,9 +714,50 @@ func articleEditPageData(ctx context.Context, h *Handle, item *contentdto.Conten
 		L10n:                l10nFacts,
 	}
 	projects := articleProjectOptions(ctx, h)
+	out.Sites, out.TargetSiteIDs, out.TargetSites = articleSitesAndTargets(ctx, h, projectID, id)
 	out.ArticleImportBlockResp = articleImportBlockView(h, item, id, projects)
 	out.ArticleCopyListBlockResp = articleCopyListView(ctx, h, id, projects)
 	return out
+}
+
+// articleSitesAndTargets 读取当前工程可投放站点与文章已投放站点；新建文章默认勾选 IsDefault 站点。
+func articleSitesAndTargets(ctx context.Context, h *Handle, projectID, id string) ([]projectcontract.SiteResp, []string, map[string]bool) {
+	if h == nil || h.sites == nil || strings.TrimSpace(projectID) == "" {
+		return nil, nil, nil
+	}
+	sites, err := h.sites.ListSites(ctx, projectID)
+	if err != nil {
+		logger.Scene("content").Error(err, "读取工程站点列表失败")
+		return nil, nil, nil
+	}
+	if len(sites) == 0 {
+		return sites, nil, nil
+	}
+	var targetIDs []string
+	if strings.TrimSpace(id) != "" {
+		if h.targets != nil {
+			ids, terr := h.targets.ListTargetSiteIDs(ctx, projectID, articleEntityType, id)
+			if terr != nil {
+				logger.Scene("content").Error(terr, "读取文章投放站点失败")
+			} else {
+				targetIDs = utils.MergeTrimmed("", ids)
+			}
+		}
+	} else {
+		for _, s := range sites {
+			if s.IsDefault && strings.TrimSpace(s.ID) != "" {
+				targetIDs = append(targetIDs, strings.TrimSpace(s.ID))
+			}
+		}
+	}
+	if len(targetIDs) == 0 {
+		return sites, nil, nil
+	}
+	targetMap := make(map[string]bool, len(targetIDs))
+	for _, tid := range targetIDs {
+		targetMap[tid] = true
+	}
+	return sites, targetIDs, targetMap
 }
 
 // articleDetailPageData 组装文章详情页：只读事实、发布状态与预览。
@@ -886,6 +940,25 @@ func rebuildFailureViewOf(stage string, at *utils.JSONTime) contentdto.RebuildFa
 }
 
 const articleErrScene = "content"
+
+// articleTargetsSyncErr 把投放站点同步失败收敛为受控错误事实：
+// 保留上游 4xx/5xx 状态码，不泄出底层原文，并明确告知文章主体已写入、重试保存可幂等修复。
+func articleTargetsSyncErr(created bool, err error) error {
+	status := http.StatusInternalServerError
+	if s, ok := facing.StatusOf(err); ok && s >= http.StatusBadRequest && s <= http.StatusNetworkAuthenticationRequired {
+		status = s
+	}
+	if created {
+		return facing.WithStatus(
+			facing.NewMessage("artTgtAddFail", "文章已创建，但投放站点同步失败；请前往文章列表打开该文章编辑页重试保存投放站点。"),
+			status,
+		)
+	}
+	return facing.WithStatus(
+		facing.NewMessage("artTgtSyncFail", "文章主体已保存，但投放站点同步失败；当前表单内容未丢失，请稍后重试保存。"),
+		status,
+	)
+}
 
 func articleStr(data map[string]any, key string) string {
 	if data == nil {

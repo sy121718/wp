@@ -15,6 +15,7 @@ import (
 	"go_wp/pkg/l10n"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 	"net/http"
 	"time"
@@ -39,6 +40,12 @@ type ContentDeps struct {
 
 	// PublishedLocator 取实体真实发布路径，集合与相邻文章链接据此生成。
 	PublishedLocator presentationcontract.PublishedEntityLocator
+
+	// Sites / Targets 是文章编辑页多站投放的可选端口；TargetService 供 content service 同事务同步投放。
+	Sites            projectcontract.SiteReader
+	Targets          ArticlePublishTargetPort
+	TargetService    presentationcontract.PublishTargetService
+	PublicMiddleware []web.Middleware
 }
 
 // ContentModule 是 content 模块的装配结果；集合源与实体源注册表由模块持有。
@@ -56,6 +63,9 @@ type ContentModule struct {
 	instances         presentationcontract.PresentationService
 	searchEntities    contentcontract.EntitySearchSource
 	publishedEntities presentationcontract.PublishedEntityIndex
+	sites             projectcontract.SiteReader
+	targets           ArticlePublishTargetPort
+	publicMiddleware  []web.Middleware
 
 	// l10n 是编辑页的本地化读口（组合根注入，nil 时编辑页只显示主语言）。
 	l10n l10ncontract.EditReader
@@ -91,6 +101,9 @@ func NewContentModule(d ContentDeps) (*ContentModule, error) {
 		instances:         d.Instances,
 		searchEntities:    d.SearchEntities,
 		publishedEntities: d.PublishedEntities,
+		sites:             d.Sites,
+		targets:           d.Targets,
+		publicMiddleware:  d.PublicMiddleware,
 	}, nil
 }
 
@@ -117,8 +130,20 @@ func (m *ContentModule) Link(d ContentDeps) {
 	if d.PublishedLocator != nil {
 		m.Service.Link(contentservice.ContentLinkDeps{PublishedLocator: d.PublishedLocator})
 	}
+	if d.TargetService != nil {
+		m.Service.Link(contentservice.ContentLinkDeps{Targets: d.TargetService})
+	}
 	if d.PublishedEntities != nil {
 		m.publishedEntities = d.PublishedEntities
+	}
+	if d.Sites != nil {
+		m.sites = d.Sites
+	}
+	if d.Targets != nil {
+		m.targets = d.Targets
+	}
+	if len(d.PublicMiddleware) > 0 {
+		m.publicMiddleware = d.PublicMiddleware
 	}
 }
 
@@ -131,9 +156,10 @@ func (m *ContentModule) Setup() {
 	registerContentAPI(p.API, m.Service, m.Collections)
 	setupContentOpenAPI(p.OpenAPI, m.Service)
 	registerContentPages(p.AdminPages, m.Service, m.projects, m.templates, m.pages, m.blocks,
-		m.instances, m.l10n, m.publishedEntities)
+		m.instances, m.l10n, m.publishedEntities, m.sites, m.targets)
 	setupContentPublicRoutes(p.Router,
-		contentservice.NewPublicSearchService(m.Service, m.searchEntities, m.publishedEntities))
+		contentservice.NewPublicSearchService(m.Service, m.searchEntities, m.publishedEntities),
+		m.publicMiddleware...)
 }
 
 // registerContentAPI 挂内容 API；它只由 Setup 调用。
@@ -173,7 +199,9 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 	pageSvc ArticlePagePort, blocks blockcontract.BlockService,
 	instances presentationcontract.PresentationService,
 	l10nEditor l10ncontract.EditReader,
-	publishedEntities presentationcontract.PublishedEntityIndex) {
+	publishedEntities presentationcontract.PublishedEntityIndex,
+	sites projectcontract.SiteReader,
+	targets ArticlePublishTargetPort) {
 	if pages == nil {
 		return
 	}
@@ -182,6 +210,7 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 		Projects: projects, Templates: templates, PublishInstances: instances,
 		Pages: pageSvc, Blocks: blocks, L10n: l10nEditor,
 		PublishedEntities: publishedEntities,
+		Sites:             sites, Targets: targets,
 	})
 
 	pages.GET("/articles",
@@ -278,13 +307,16 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 }
 
 // setupContentPublicRoutes 挂访客检索入口；只由 Setup 调用。
-func setupContentPublicRoutes(engine *web.Router, reader contentcontract.PublicSearchReader) {
+func setupContentPublicRoutes(engine *web.Router, reader contentcontract.PublicSearchReader, publicMW ...web.Middleware) {
 	if engine == nil || reader == nil {
 		return
 	}
-	engine.Page().GET("/api/site/search",
+	handlers := make([]any, 0, len(publicMW)+2)
+	handlers = append(handlers, utils.AnySlice(publicMW)...)
+	handlers = append(handlers,
 		mw.RequestRateLimitMiddleware(contentSearchRateLimit, time.Minute),
 		NewContentPublicHandle(reader).Search)
+	engine.Page().GET("/api/site/search", handlers...)
 }
 
 // CommentEntityType 声明内容模块可挂载评论的实体类型，由组合根登记给 comment 模块（AGENTS.md 不变量 9）。

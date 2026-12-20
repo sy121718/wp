@@ -41,9 +41,10 @@ type CommentDeps struct {
 	Projects projectcontract.ProjectReader
 	Platform *platform.Platform
 
-	EntityTypes      []commentcontract.EntityType
-	Policy           commentcontract.EntityPolicy
-	PublicMiddleware []web.Middleware
+	EntityTypes          []commentcontract.EntityType
+	Policy               commentcontract.EntityPolicy
+	PublicReadMiddleware []web.Middleware
+	PublicMiddleware     []web.Middleware
 
 	// EntityLookup 把评论对象关键词解析成实体 id；组合根用内容 / 商品的只读检索接。
 	EntityLookup commentcontract.EntityLookup
@@ -56,21 +57,24 @@ type CommentDeps struct {
 type CommentModule struct {
 	Service *commentservice.Service
 
-	platform         *platform.Platform
-	projects         projectcontract.ProjectReader
-	publicMiddleware []web.Middleware
-	lookup           commentcontract.EntityLookup
-	pepper           string
+	platform             *platform.Platform
+	projects             projectcontract.ProjectReader
+	publicReadMiddleware []web.Middleware
+	publicMiddleware     []web.Middleware
+	lookup               commentcontract.EntityLookup
+	pepper               string
 }
 
 // NewCommentModule 构造 comment 服务。
 func NewCommentModule(d CommentDeps) *CommentModule {
 	return &CommentModule{
-		Service:  commentservice.NewService(d.Platform.DB, d.EntityTypes, d.Policy),
-		platform: d.Platform, projects: d.Projects,
-		publicMiddleware: d.PublicMiddleware,
-		lookup:           d.EntityLookup,
-		pepper:           d.Pepper,
+		Service:              commentservice.NewService(d.Platform.DB, d.EntityTypes, d.Policy),
+		platform:             d.Platform,
+		projects:             d.Projects,
+		publicReadMiddleware: d.PublicReadMiddleware,
+		publicMiddleware:     d.PublicMiddleware,
+		lookup:               d.EntityLookup,
+		pepper:               d.Pepper,
 	}
 }
 
@@ -84,7 +88,7 @@ func (m *CommentModule) Setup() {
 	if p.Router != nil {
 		handle := NewHandle(m.Service, m.projects, m.lookup)
 		handle.pepper = m.pepper
-		pubRead := p.Router.Group("/api/site/comments")
+		pubRead := p.Router.Group("/api/site/comments", m.publicReadMiddleware...)
 		pubRead.GET("", handle.PublicList)
 		pubWrite := p.Router.Group("/api/site/comments", m.publicMiddleware...)
 		pubWrite.POST("", mw.RequestRateLimitMiddleware(10, time.Minute), handle.PublicSubmit)

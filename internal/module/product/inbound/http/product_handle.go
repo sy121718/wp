@@ -1,6 +1,8 @@
 package producthttp
 
 import (
+	"context"
+
 	"go_wp/internal/middleware/builtin"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -30,6 +32,12 @@ const (
 	productRatingPanelTemplate = "admin/product/components/product_rating_panel.html"
 )
 
+// ProductPublishTargetPort 是商品编辑页多站投放的最小读写端口，由组合根注入以避免引入依赖环。
+type ProductPublishTargetPort interface {
+	ListTargetSiteIDs(ctx context.Context, projectID, entityType, entityID string) ([]string, error)
+	ReplaceTargets(ctx context.Context, projectID, entityType, entityID string, siteIDs []string) ([]string, error)
+}
+
 // ProductHandleDeps 是商品控制器唯一的构造依赖声明；晚接项由组合根在依赖就位后补入。
 type ProductHandleDeps struct {
 	Service       productcontract.ProductService
@@ -44,6 +52,8 @@ type ProductHandleDeps struct {
 	Assignments   *assignment.Store
 	Assignables   assignment.Directory
 	Projects      projectcontract.ProjectLister
+	Sites         projectcontract.SiteReader
+	Targets       ProductPublishTargetPort
 	PublicVariant productcontract.PublicVariantReader
 	PublicCatalog productcontract.PublicCatalogReader
 	PublicOptions productcontract.PublicProductOptionsReader
@@ -70,6 +80,8 @@ type ProductHandle struct {
 	assignables assignment.Directory
 
 	projects projectcontract.ProjectLister
+	sites    projectcontract.SiteReader
+	targets  ProductPublishTargetPort
 }
 
 // NewProductHandle 交出唯一商品控制器句柄。
@@ -87,10 +99,12 @@ func NewProductHandle(d ProductHandleDeps) *ProductHandle {
 		assignments:  d.Assignments,
 		assignables:  d.Assignables,
 		projects:     d.Projects,
+		sites:        d.Sites,
+		targets:      d.Targets,
 	}
 }
 
-// Create 绑定新建表单，交 Service 创建并由 Jet 提供真实编辑链接。
+// Create 绑定新建表单，交 Service 在同一事务内创建商品与投放账本，并由 Jet 提供真实编辑链接。
 func (h *ProductHandle) Create(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Form[productdto.CreateReq](c)
 	if err != nil {
@@ -104,7 +118,7 @@ func (h *ProductHandle) Create(c *web.Ctx) (web.Result, error) {
 	return c.Fragment(productCreatedTemplate, res), nil
 }
 
-// Update 接收编辑器的结构化对象，结果交 Jet，失败不替换已编辑内容。
+// Update 接收编辑器的结构化对象，交 Service 在同一事务内更新主体与投放账本。
 func (h *ProductHandle) Update(c *web.Ctx) (web.Result, error) {
 	req, err := binding.JSON[productdto.UpdateReq](c)
 	if err != nil {
@@ -229,11 +243,10 @@ func (h *ProductHandle) SaveVariantList(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	req.OperatorID = builtin.OperatorName(c)
-	res, err := h.svc.SaveVariantList(c.Request().Context(), req)
-	if err != nil {
+	if _, err := h.svc.SaveVariantList(c.Request().Context(), req); err != nil {
 		return nil, err
 	}
-	return web.OKMsg(productenums.ActionDoneMessage().Key, res), nil
+	return web.Success(), nil
 }
 
 // AddRating 接收标准表单并返回完整评分区域，不替换商品编辑器。

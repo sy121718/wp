@@ -48,12 +48,20 @@ func seedProductTemplateVersion(t *testing.T, db *gorm.DB, templateID string) st
 func seedPublishInstance(t *testing.T, db *gorm.DB, projectID, productID string, active bool) {
 	t.Helper()
 	now := time.Now().UTC()
+	siteID := ensureDefaultTestSite(t, db, projectID)
+	if err := db.Exec(
+		"INSERT INTO site_publish_targets (project_id, site_id, entity_type, entity_id, enabled, create_time, update_time) "+
+			"VALUES (?, ?, 'product', ?, true, ?, ?) "+
+			"ON CONFLICT (site_id, entity_type, entity_id) DO UPDATE SET enabled = true, update_time = ?",
+		projectID, siteID, productID, now, now, now).Error; err != nil {
+		t.Fatalf("造站点投放关系失败：%v", err)
+	}
 	templateID := seedProductTemplate(t, db, projectID, "商品模板 "+productID)
 	templateVersionID := seedProductTemplateVersion(t, db, templateID)
 	instanceID := uuid.NewString()
-	if err := db.Exec("INSERT INTO presentation_instances (id, project_id, entity_type, entity_id, url_path, template_id,"+
-		" stale, create_time, update_time) VALUES (?, ?, 'product', ?, ?, ?, false, ?, ?)",
-		instanceID, projectID, productID, "/products/"+productID, templateID, now, now).Error; err != nil {
+	if err := db.Exec("INSERT INTO presentation_instances (id, project_id, site_id, entity_type, entity_id, url_path, template_id,"+
+		" stale, create_time, update_time) VALUES (?, ?, ?, 'product', ?, ?, ?, false, ?, ?)",
+		instanceID, projectID, siteID, productID, "/products/"+productID, templateID, now, now).Error; err != nil {
 		t.Fatalf("造发布实例失败：%v", err)
 	}
 	if !active {

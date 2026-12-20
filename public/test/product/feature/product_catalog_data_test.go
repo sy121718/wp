@@ -37,6 +37,16 @@ func TestPublicCatalogFactsAndPaging(t *testing.T) {
 	f.publish(t, a, "/real/catalog-a")
 	f.publish(t, b, "/real/catalog-b")
 	f.publish(t, draft, "/real/catalog-draft")
+	for _, id := range []string{a, b} {
+		if err := f.db.Exec(
+			`INSERT INTO site_publish_targets (project_id, site_id, entity_type, entity_id, enabled, revision, create_time, update_time) `+
+				`VALUES (?, ?, 'product', ?, true, 1, now(), now()) `+
+				`ON CONFLICT (site_id, entity_type, entity_id) DO UPDATE SET enabled = true, update_time = now()`,
+			f.projectID, f.siteID, id,
+		).Error; err != nil {
+			t.Fatalf("写入商品投放关系失败: %v", err)
+		}
+	}
 	category, err := f.products.CreateCategory(ctx, &productdto.CreateCategoryReq{ProjectID: f.projectID, Name: "目录分类", Slug: "catalog-category"})
 	if err != nil {
 		t.Fatal(err)
@@ -79,7 +89,10 @@ func TestPublicCatalogFactsAndPaging(t *testing.T) {
 		}
 		return body.Data
 	}
-	query := url.Values{"projectId": {f.projectID}, "sort": {"priceAsc"}, "pageSize": {"1"}}
+	// 缺少 siteId 的访客目录请求必须被拒绝（400），不得扩大为全工程查询。
+	read(url.Values{"projectId": {f.projectID}, "sort": {"priceAsc"}, "pageSize": {"1"}}, 400)
+
+	query := url.Values{"projectId": {f.projectID}, "siteId": {f.siteID}, "sort": {"priceAsc"}, "pageSize": {"1"}}
 	first := read(query, 200)
 	query.Set("page", "2")
 	second := read(query, 200)

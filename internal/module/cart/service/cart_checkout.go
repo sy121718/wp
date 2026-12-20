@@ -72,8 +72,11 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 		subtotal = s.cartSubtotalOf(ctx, projectID, lines)
 	}
 	shippingTotal := s.shippingTotalOf(ctx, projectID, req.UserID, subtotal, policy)
+	siteScope := SiteScopeFromContext(ctx)
 	created, err := s.orders.CreateOrder(ctx, &ordercontract.CreateOrderReq{
 		ProjectID:     projectID,
+		SourceSiteID:  siteScope.SiteID,
+		SourceDomain:  siteScope.Domain,
 		CustomerEmail: email,
 		CustomerName:  name,
 		CustomerPhone: phone,

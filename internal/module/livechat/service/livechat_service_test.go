@@ -470,9 +470,6 @@ func (p stubLcProjects) SiteLangURLMode(context.Context, string) (string, error)
 func (p stubLcProjects) GetTheme(context.Context, string) (*projectcontract.ThemeResp, error) {
 	return nil, nil
 }
-func (p stubLcProjects) GetActiveTheme(context.Context, string) (*projectcontract.ThemeResp, error) {
-	return nil, nil
-}
 func (p stubLcProjects) ListThemesByBlockID(context.Context, string) ([]projectcontract.ThemeResp, error) {
 	return nil, nil
 }

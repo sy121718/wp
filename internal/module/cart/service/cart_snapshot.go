@@ -27,7 +27,8 @@ func (s *Service) recordCartSnapshot(ctx context.Context, projectID, visitor str
 		return
 	}
 	key := snapshotVisitorKey(visitor)
-	if key == "" || projectID == "" {
+	siteID := SiteScopeFromContext(ctx).SiteID
+	if key == "" || projectID == "" || siteID == "" {
 		return
 	}
 	if st, serr := s.GetCartSettings(ctx, projectID); serr == nil && st != nil && !st.TrackingEnabled {
@@ -43,7 +44,7 @@ func (s *Service) recordCartSnapshot(ctx context.Context, projectID, visitor str
 	}
 	now := time.Now().UTC()
 	_ = s.snapshots.UpsertSnapshot(ctx, &cartmodel.SnapshotEntity{
-		ID: uuid.NewString(), ProjectID: projectID, VisitorKey: key, Items: items,
+		ID: uuid.NewString(), ProjectID: projectID, SiteID: siteID, VisitorKey: key, Items: items,
 		LineCount: snap.LineCount, ItemCount: snap.ItemCount, Total: snap.Total, Currency: snap.Currency,
 		Status: status, LastActiveAt: now, CreateTime: now, UpdateTime: now,
 	})
@@ -61,12 +62,13 @@ func (s *Service) markCartCompleted(ctx context.Context, projectID, visitor stri
 		return
 	}
 	key := snapshotVisitorKey(visitor)
-	if key == "" || projectID == "" {
+	siteID := SiteScopeFromContext(ctx).SiteID
+	if key == "" || projectID == "" || siteID == "" {
 		return
 	}
 	now := time.Now().UTC()
 	var recoveredAt *time.Time
-	if snap, err := s.snapshots.GetSnapshotByVisitor(ctx, projectID, key); err == nil && snap != nil && snap.Status == "active" {
+	if snap, err := s.snapshots.GetSnapshotByVisitor(ctx, projectID, siteID, key); err == nil && snap != nil && snap.Status == "active" {
 		minutes := defaultAbandonAfterMinutes
 		if st, serr := s.GetCartSettings(ctx, projectID); serr == nil && st != nil && st.AbandonAfterMinutes > 0 {
 			minutes = st.AbandonAfterMinutes
@@ -76,17 +78,18 @@ func (s *Service) markCartCompleted(ctx context.Context, projectID, visitor stri
 			recoveredAt = &t
 		}
 	}
-	_ = s.snapshots.MarkCompleted(ctx, projectID, key, now, recoveredAt)
+	_ = s.snapshots.MarkCompleted(ctx, projectID, siteID, key, now, recoveredAt)
 }
 
-// rememberCartEmail 在结算流程里尽力记下访客邮箱（供弃购召回邮件使用；未接线/缺访客键时静默跳过）。
+// rememberCartEmail 在结算流程里尽力记下访客邮箱（供弃购召回邮件使用；未接线/缺访客键或站点归属时静默跳过）。
 func (s *Service) rememberCartEmail(ctx context.Context, projectID, visitor, email string) {
 	if s == nil || s.snapshots == nil {
 		return
 	}
 	key, em := snapshotVisitorKey(visitor), strings.TrimSpace(email)
-	if key == "" || projectID == "" || em == "" || len(em) > 120 {
+	siteID := SiteScopeFromContext(ctx).SiteID
+	if key == "" || projectID == "" || siteID == "" || em == "" || len(em) > 120 {
 		return
 	}
-	_ = s.snapshots.SetEmail(ctx, projectID, key, em, time.Now().UTC())
+	_ = s.snapshots.SetEmail(ctx, projectID, siteID, key, em, time.Now().UTC())
 }

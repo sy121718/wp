@@ -116,6 +116,7 @@ func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (r
 		Keyword:       req.Keyword,
 		PaymentMethod: req.PaymentMethod,
 		CreatedVia:    req.CreatedVia,
+		SourceSiteID:  normalizeSourceSiteFilter(req.SourceSiteID),
 		ProductID:     strings.TrimSpace(req.ProductID),
 		CreatedFrom:   from,
 		CreatedTo:     to,
@@ -413,6 +414,14 @@ func derefString(p *string) string {
 		return ""
 	}
 	return *p
+}
+
+func normalizeSourceSiteFilter(raw string) string {
+	s := strings.TrimSpace(raw)
+	if strings.EqualFold(s, ordermodel.OrderSourceSiteNone) {
+		return ordermodel.OrderSourceSiteNone
+	}
+	return s
 }
 
 // isOrderStatus 判定是否为订单状态值（多状态筛选的输入白名单）。

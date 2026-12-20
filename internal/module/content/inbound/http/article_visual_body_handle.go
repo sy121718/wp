@@ -34,6 +34,13 @@ func articleVisualBodyWorkbenchURL(blockID, articleID, projectID string) string 
 	}
 	q := url.Values{}
 	q.Set("block", blockID)
+	if articleID != "" {
+		q.Set("entityType", "article")
+		q.Set("entityId", articleID)
+	}
+	if projectID != "" {
+		q.Set("projectId", projectID)
+	}
 	q.Set("returnUrl", returnPath)
 	return "/workbench?" + q.Encode()
 }

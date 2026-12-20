@@ -142,14 +142,14 @@ func TestTaxonomyLandingWorkflow(t *testing.T) {
 	}
 
 	prev, err := productservice.PreviewTaxonomyLanding(ctx, deps, &productdto.TaxonomyLandingQueryReq{
-		ProjectID: "p1", Kind: "brand", ID: "b1",
+		ProjectID: "p1", SiteID: "s1", Kind: "brand", ID: "b1",
 	})
 	if err != nil || prev == nil || prev.HTML != "<html>preview</html>" {
 		t.Fatalf("PreviewTaxonomyLanding 失败: prev=%+v err=%v", prev, err)
 	}
 
 	if err := productservice.ApplyTaxonomyLandingTemplate(ctx, deps, insts, &productdto.TaxonomyLandingActionReq{
-		ProjectID: "p1", Kind: "brand", ID: "b1", TemplateID: "tpl-arch-alt",
+		ProjectID: "p1", SiteID: "s1", Kind: "brand", ID: "b1", TemplateID: "tpl-arch-alt",
 	}); err != nil {
 		t.Fatalf("ApplyTaxonomyLandingTemplate 失败: %v", err)
 	}
@@ -158,7 +158,7 @@ func TestTaxonomyLandingWorkflow(t *testing.T) {
 	}
 
 	if err := productservice.PublishTaxonomyLanding(ctx, deps, &productdto.TaxonomyLandingActionReq{
-		ProjectID: "p1", Kind: "brand", ID: "b1",
+		ProjectID: "p1", SiteID: "s1", Kind: "brand", ID: "b1",
 	}); err != nil {
 		t.Fatalf("PublishTaxonomyLanding 失败: %v", err)
 	}
@@ -167,14 +167,14 @@ func TestTaxonomyLandingWorkflow(t *testing.T) {
 	}
 
 	wbURL, err := productservice.OpenTaxonomyLandingVisual(ctx, deps, &productdto.TaxonomyLandingActionReq{
-		ProjectID: "p1", Kind: "brand", ID: "b1",
+		ProjectID: "p1", SiteID: "s1", Kind: "brand", ID: "b1",
 	})
 	if err != nil || wbURL == "" {
 		t.Fatalf("OpenTaxonomyLandingVisual 失败: url=%q err=%v", wbURL, err)
 	}
 
 	if err := productservice.ResetTaxonomyLandingTemplate(ctx, deps, insts, &productdto.TaxonomyLandingActionReq{
-		ProjectID: "p1", Kind: "brand", ID: "b1",
+		ProjectID: "p1", SiteID: "s1", Kind: "brand", ID: "b1",
 	}); err != nil {
 		t.Fatalf("ResetTaxonomyLandingTemplate 失败: %v", err)
 	}
@@ -194,7 +194,7 @@ func TestTaxonomyLandingAutoEnsuresTagArchiveInstance(t *testing.T) {
 	}
 
 	wbURL, err := productservice.OpenTaxonomyLandingVisual(ctx, deps, &productdto.TaxonomyLandingActionReq{
-		ProjectID: "p1", Kind: "tag", ID: "t1",
+		ProjectID: "p1", SiteID: "s1", Kind: "tag", ID: "t1",
 	})
 	if err != nil {
 		t.Fatalf("OpenTaxonomyLandingVisual 自动创建标签归档实例失败: %v", err)
@@ -205,8 +205,8 @@ func TestTaxonomyLandingAutoEnsuresTagArchiveInstance(t *testing.T) {
 	if len(tpls.activated) != 1 || tpls.activated[0] != "tpl-tax-new" {
 		t.Fatalf("未激活自动创建的模板: %+v", tpls.activated)
 	}
-	if len(insts.ensured) != 1 || insts.ensured[0].Slug != "hot" {
-		t.Fatalf("未按 slug=hot 创建归档实例: %+v", insts.ensured)
+	if len(insts.ensured) != 1 || insts.ensured[0].Slug != "hot" || insts.ensured[0].SiteID != "s1" {
+		t.Fatalf("未按 slug=hot, siteId=s1 创建归档实例: %+v", insts.ensured)
 	}
 	if !strings.Contains(wbURL, "/workbench?") || !strings.Contains(wbURL, "entityType=product_tag") {
 		t.Fatalf("返回工作台 URL 异常: %q", wbURL)

@@ -71,6 +71,7 @@ type ArticleCategoryLandingView struct {
 	PublishURL        string
 	VisualURL         string
 	ResetURL          string
+	SelectedSiteID    string
 }
 
 // ArticleCategoryEditPageResp 是文章分类完整编辑页渲染数据。

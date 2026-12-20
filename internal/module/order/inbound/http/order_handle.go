@@ -40,8 +40,9 @@ const orderErrScene = "order"
 type Handle struct {
 	svc ordercontract.OrderService
 
-	// 后台页面用：工程筛选、商品/库存读口、字典、可售性、计划分配与退货仓库来源。
+	// 后台页面用：工程筛选、站点筛选、商品/库存读口、字典、可售性、计划分配与退货仓库来源。
 	projects       projectcontract.ProjectLister
+	sites          projectcontract.SiteReader
 	couponProjects CouponProjectPort
 	catalog        productcontract.ProductService
 	availability   productcontract.VariantAvailabilityLookupPort
@@ -55,6 +56,7 @@ type Handle struct {
 // OrderPagePorts 是订单后台页面所需的读口；只在装配页面路由时传。
 type OrderPagePorts struct {
 	Projects       projectcontract.ProjectLister
+	Sites          projectcontract.SiteReader
 	CouponProjects CouponProjectPort
 	Catalog        productcontract.ProductService
 	Availability   productcontract.VariantAvailabilityLookupPort
@@ -70,7 +72,7 @@ func NewHandle(svc ordercontract.OrderService, pages ...OrderPagePorts) *Handle 
 	h := &Handle{svc: svc}
 	if len(pages) > 0 {
 		d := pages[0]
-		h.projects, h.couponProjects, h.catalog = d.Projects, d.CouponProjects, d.Catalog
+		h.projects, h.sites, h.couponProjects, h.catalog = d.Projects, d.Sites, d.CouponProjects, d.Catalog
 		h.availability, h.dict = d.Availability, d.Dict
 		h.assignments, h.assignables = d.Assignments, d.Assignables
 		h.inventory, h.settings = d.Inventory, d.Settings
@@ -315,8 +317,17 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) {
 	}
 
 	selected := ""
+	var sites []projectcontract.SiteResp
 	if loadErr == nil {
 		selected = projectcontract.PickSelected(query.Project, projects)
+		if selected != "" && h.sites != nil {
+			var serr error
+			sites, serr = h.sites.ListSites(ctx, selected)
+			if serr != nil {
+				logger.Scene(orderErrScene).With("projectId", selected).With("err", serr).Warn("站点列表读取失败，订单列表不显示站点选项")
+				sites = nil
+			}
+		}
 	}
 
 	page, limit := orderPageWindow(query.Page, query.Limit, query.Offset)
@@ -346,6 +357,8 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) {
 		Title:           orderenums.OrdersHeading,
 		Projects:        projects,
 		SelectedProject: selected,
+		Sites:           sites,
+		SelectedSiteID:  filter.SourceSiteID,
 
 		Orders: orders,
 		Counts: data.Counts,
@@ -386,7 +399,8 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) {
 		Base: safepath.WithParams("/admin/orders", map[string]string{
 			"project": selected, "status": filter.Status, "keyword": filter.Keyword,
 			"paymentMethod": filter.PaymentMethod, "createdVia": filter.CreatedVia,
-			"from": filter.From, "to": filter.To, "productId": filter.ProductID,
+			"sourceSiteId": filter.SourceSiteID,
+			"from":         filter.From, "to": filter.To, "productId": filter.ProductID,
 		}),
 	}
 	pageview.RenderPage(c, OrderListPageTemplate, view)
@@ -426,11 +440,16 @@ func orderBasePath(mineOnly bool) string {
 }
 
 func orderFilterOf(query *orderdto.OrderListPageQuery) orderdto.OrderPageFilter {
+	sourceSiteID := strings.TrimSpace(query.SourceSiteID)
+	if strings.EqualFold(sourceSiteID, orderdto.OrderSourceSiteNone) {
+		sourceSiteID = orderdto.OrderSourceSiteNone
+	}
 	return orderdto.OrderPageFilter{
 		Status:        strings.TrimSpace(query.Status),
 		Keyword:       strings.TrimSpace(query.Keyword),
 		PaymentMethod: strings.TrimSpace(query.PaymentMethod),
 		CreatedVia:    strings.TrimSpace(query.CreatedVia),
+		SourceSiteID:  sourceSiteID,
 		ProductID:     strings.TrimSpace(query.ProductID),
 		From:          strings.TrimSpace(query.From),
 		To:            strings.TrimSpace(query.To),
@@ -456,6 +475,7 @@ func (h *Handle) ordersPageData(c *web.Ctx, selected string, filter orderdto.Ord
 		Keyword:       filter.Keyword,
 		PaymentMethod: filter.PaymentMethod,
 		CreatedVia:    filter.CreatedVia,
+		SourceSiteID:  filter.SourceSiteID,
 		ProductID:     filter.ProductID,
 		From:          filter.From,
 		To:            filter.To,
@@ -488,6 +508,7 @@ func orderListQuery(projectID string, filter orderdto.OrderPageFilter, page, lim
 	set("keyword", filter.Keyword)
 	set("paymentMethod", filter.PaymentMethod)
 	set("createdVia", filter.CreatedVia)
+	set("sourceSiteId", filter.SourceSiteID)
 	set("productId", filter.ProductID)
 	set("from", filter.From)
 	set("to", filter.To)

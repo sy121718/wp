@@ -33,7 +33,12 @@ const productScene = "product"
 
 // setupProductRoutes 挂商品 API 与访客公开面，是模块唯一的 HTTP 装配入口。
 func setupProductRoutes(api *web.Router, router, pages *web.Router,
-	handle *ProductHandle, svc productcontract.ProductService) *ProductHandle {
+	handle *ProductHandle, svc productcontract.ProductService, publicMW ...web.Middleware) *ProductHandle {
+	return setupProductRoutesWithSites(api, router, pages, handle, svc, nil, publicMW...)
+}
+
+func setupProductRoutesWithSites(api *web.Router, router, pages *web.Router,
+	handle *ProductHandle, svc productcontract.ProductService, sites projectcontract.SiteReader, publicMW ...web.Middleware) *ProductHandle {
 	if api == nil || handle == nil {
 		return nil
 	}
@@ -48,8 +53,8 @@ func setupProductRoutes(api *web.Router, router, pages *web.Router,
 	registerProductSeoScoreAPI(base, handle)
 	base.Scene(productScene).Fragment().GET("/publish-attempts", handle.ProductPublishAttempts)
 
-	registerProductPublicRoutes(router, svc)
-	registerProductPages(pages, handle)
+	registerProductPublicRoutes(router, svc, publicMW...)
+	registerProductPages(pages, handle, sites)
 	return handle
 }
 
@@ -62,7 +67,6 @@ func registerProductCoreAPI(g *web.Router, handle *ProductHandle) {
 	gJSON.GET("/get", handle.Get)
 	gJSON.POST("/variant/generate", handle.GenerateVariants)
 	gJSON.POST("/variant/update", handle.UpdateVariant)
-	gJSON.POST("/variant/save", handle.SaveVariantList)
 	gJSON.POST("/variant/preview", handle.PreviewVariant)
 
 	gHTML.POST("/create", handle.Create)
@@ -70,6 +74,7 @@ func registerProductCoreAPI(g *web.Router, handle *ProductHandle) {
 	gHTML.POST("/delete", handle.Delete)
 	gHTML.POST("/bulk-delete", handle.BulkDelete)
 	gHTML.POST("/variant/create", handle.CreateVariant)
+	gHTML.POST("/variant/save", handle.SaveVariantList)
 	gHTML.POST("/variant/delete", handle.DeleteVariant)
 	gHTML.POST("/rating/add", handle.AddRating)
 	gHTML.POST("/rating/delete", handle.DeleteRating)
@@ -158,24 +163,24 @@ func registerProductPricingAPI(g *web.Router, handle *ProductHandle) {
 }
 
 // registerProductPublicRoutes 挂访客面商品数据接口（各自限流，JSON 出口）。
-func registerProductPublicRoutes(router *web.Router, svc productcontract.ProductService) {
+func registerProductPublicRoutes(router *web.Router, svc productcontract.ProductService, publicMW ...web.Middleware) {
 	if router == nil || svc == nil {
 		return
 	}
 	public := NewProductPublicHandle(svc, svc, svc)
-	g := router.Group("").JSON()
+	g := router.Group("", publicMW...).JSON()
 	g.GET("/api/site/product/variants", mw.RequestRateLimitMiddleware(90, time.Minute), public.Variants)
 	g.GET("/api/site/product/catalog", mw.RequestRateLimitMiddleware(90, time.Minute), public.List)
 	g.GET("/api/site/product/options", mw.RequestRateLimitMiddleware(90, time.Minute), public.Get)
 }
 
 // registerProductPages 挂商品后台页面与页面读入口。
-func registerProductPages(pages *web.Router, handle *ProductHandle) {
+func registerProductPages(pages *web.Router, handle *ProductHandle, sites projectcontract.SiteReader) {
 	if pages == nil {
 		return
 	}
 	registerProductListPages(pages, handle)
-	registerProductTemplatePages(pages, handle)
+	registerProductTemplatePages(pages, handle, sites)
 	registerProductAttributePages(pages, handle)
 	registerProductTaxonomyPages(pages, handle)
 	registerProductTagPages(pages, handle)
@@ -208,8 +213,8 @@ func registerProductListPages(pages *web.Router, h *ProductHandle) {
 	pages.GET("/products/preview-frame", mw.PageAuthzAs("/api/presentation/preview", http.MethodPost), h.ProductPreviewFrame).Name("admin.product.previewFrame")
 }
 
-func registerProductTemplatePages(pages *web.Router, h *ProductHandle) {
-	pages.GET("/products/template", mw.PageAuthz("/api/product/get"), h.ProductDetailTemplatePage).Name("admin.product.template")
+func registerProductTemplatePages(pages *web.Router, h *ProductHandle, sites projectcontract.SiteReader) {
+	pages.GET("/products/template", mw.PageAuthz("/api/product/get"), h.ProductDetailTemplatePageWithSites(sites)).Name("admin.product.template")
 	pages.GET("/products/templates/new", mw.PageAuthzAs("/api/product/detail-template/create", http.MethodPost), h.ProductDetailTemplateNewPage).Name("admin.product.templatesNew")
 	pages.POST("/products/template/preview", mw.CasbinMiddlewareForPath("/api/presentation/preview"), h.ProductDetailTemplatePreview).Name("admin.product.templatePreview")
 }
@@ -265,6 +270,8 @@ func registerProductSettingsPages(pages *web.Router, h *ProductHandle) {
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.ProductSettingsSave).Name("admin.product.settingsSave")
 	pages.Fragment().POST("/products/variants/bulk-price",
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.BulkVariantPrice).Name("admin.product.variantsBulkPrice")
+	pages.Fragment().POST("/products/variants/update",
+		mw.CasbinMiddlewareForPath("/api/product/update"), h.QuickUpdateVariant).Name("admin.product.variantUpdate")
 	pages.Fragment().POST("/products/bundle/config",
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.SaveBundleConfig).Name("admin.product.bundleConfig")
 	pages.Fragment().POST("/products/bundle/save",
@@ -303,6 +310,10 @@ func RegisterProductSources(entities core.EntitySourceRegistry, collections core
 type ProductDeps struct {
 	Platform     *platform.Platform
 	Projects     projectcontract.ProjectReader
+	Sites        projectcontract.SiteReader
+	// Targets 是商品编辑页多站投放的可选端口，由组合根显式注入。
+	Targets       ProductPublishTargetPort
+	TargetService presentationcontract.PublishTargetService
 	MasterData   masterdatacontract.MasterDataService
 	Translator   l10n.SourceTranslator
 	L10nEnqueuer l10ncontract.PreTranslateEnqueuer
@@ -317,6 +328,7 @@ type ProductDeps struct {
 	Assignables           assignment.Directory
 	FX                    fxcontract.Service
 	PathViews             analyticscontract.PathViewReader
+	PublicMiddleware      []web.Middleware
 }
 
 // ProductPagePort 是 product 模块所需的最小页面端口（SEO 重复标题扫描 + i18n 失效标记）。
@@ -328,10 +340,13 @@ type ProductPagePort interface {
 // ProductModule 是 product 模块的装配结果：Service 供其他模块共享。
 type ProductModule struct {
 	projects projectcontract.ProjectReader
+	sites    projectcontract.SiteReader
+	targets  ProductPublishTargetPort
 	Service  *productservice.Service
 
-	platform      *platform.Platform
-	tasks         []lifecycle.BackgroundTask
+	platform         *platform.Platform
+	publicMiddleware []web.Middleware
+	tasks            []lifecycle.BackgroundTask
 	templates     contenttemplatecontract.ContentTemplateService
 	presentations presentationcontract.PresentationService
 	pages         ProductPagePort
@@ -354,8 +369,12 @@ func (m *ProductModule) SetEditReader(r l10ncontract.EditReader) {
 func NewProductModule(d ProductDeps) *ProductModule {
 	svc := productservice.NewService(d.Platform.DB, d.Projects, d.MasterData, d.Translator)
 	m := &ProductModule{
-		Service:  svc,
-		platform: d.Platform, projects: d.Projects,
+		Service:          svc,
+		platform:         d.Platform,
+		projects:         d.Projects,
+		sites:            d.Sites,
+		targets:          d.Targets,
+		publicMiddleware: d.PublicMiddleware,
 		tasks:         producttasks.Tasks(svc),
 		templates:     d.Templates,
 		presentations: d.Presentations,
@@ -385,6 +404,12 @@ func (m *ProductModule) Link(d ProductDeps) {
 	if d.Platform != nil {
 		m.platform = d.Platform
 	}
+	if d.Sites != nil {
+		m.sites = d.Sites
+	}
+	if d.Targets != nil {
+		m.targets = d.Targets
+	}
 	if d.Templates != nil {
 		m.templates = d.Templates
 	}
@@ -407,6 +432,7 @@ func (m *ProductModule) Link(d ProductDeps) {
 		DependencyInvalidator: d.DependencyInvalidator,
 		I18nStaleMarker:       d.Pages,
 		Presentations:         d.Presentations,
+		Targets:               d.TargetService,
 		Templates:             d.Templates,
 		FX:                    d.FX,
 		Translator:            d.Translator,
@@ -434,8 +460,10 @@ func (m *ProductModule) Setup() {
 		Assignments: assignment.NewStore(p.DB),
 		Assignables: m.assignables,
 		Projects:    m.projects,
+		Sites:       m.sites,
+		Targets:     m.targets,
 	})
-	setupProductRoutes(p.API, p.Router, p.AdminPages, handle, m.Service)
+	setupProductRoutesWithSites(p.API, p.Router, p.AdminPages, handle, m.Service, m.sites, m.publicMiddleware...)
 	setupProductOpenAPI(p.OpenAPI, m.Service)
 }
 

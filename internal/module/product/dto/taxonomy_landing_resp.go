@@ -30,6 +30,7 @@ type TaxonomyLandingResp struct {
 	PublishURL        string
 	VisualURL         string
 	ResetURL          string
+	SelectedSiteID    string
 }
 
 // TaxonomyVisualResp 是进入可视化画布后的直达链接视图。

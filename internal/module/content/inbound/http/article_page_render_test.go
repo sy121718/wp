@@ -426,7 +426,7 @@ func TestArticleEditRendersCopyListBlock(t *testing.T) {
 	body := renderAdminTemplate(t, "admin/content/article_edit.html", articleLayoutData(data))
 
 	for _, want := range []string{
-		`data-drawer-open="#tpl-article-visual"`, `id="tpl-article-visual"`,
+		`id="tpl-article-visual"`,
 		"data-article-copy=\"p-copy-1\"", "data-article-copy=\"p-copy-2\"",
 		"/workbench?id=p-copy-1", "/copy-one", "/en/copy-one", "zh-CN", "en-US",
 		"未发布",

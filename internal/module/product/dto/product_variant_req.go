@@ -20,6 +20,7 @@ type PreviewVariantReq struct {
 	WarehouseID string `json:"warehouseId" form:"warehouseId"`
 
 	ExistingOptionValues []json.RawMessage `json:"existingOptionValues" form:"existingOptionValues"`
+	IgnoreExisting       bool              `json:"ignoreExisting" form:"ignoreExisting"`
 }
 
 // VariantWriteRowReq 是变体清单整批保存的单行请求。
@@ -28,6 +29,10 @@ type PreviewVariantReq struct {
 type VariantWriteRowReq struct {
 	VariantID    string          `json:"variantId" form:"variantId"`
 	SKUCode      string          `json:"skuCode" form:"skuCode"`
+	Price        *float64        `json:"price" form:"-"`
+	ComparePrice *float64        `json:"comparePrice" form:"-"`
+	ClearCompare bool            `json:"clearCompare" form:"-"`
+	Enabled      *bool           `json:"enabled" form:"-"`
 	OptionValues json.RawMessage `json:"optionValues" form:"-"`
 }
 
@@ -130,6 +135,70 @@ func (f *BulkVariantPriceFormReq) ToReq() *BulkVariantPriceReq {
 	if v := strings.TrimSpace(f.ComparePrice); v != "" {
 		cp := atofSafe(v)
 		req.ComparePrice = &cp
+	}
+	return req
+}
+
+// VariantQuickEditFormReq 是商品编辑页单行变体抽屉表单请求。
+type VariantQuickEditFormReq struct {
+	ID           string `form:"id" binding:"required"`
+	ProjectID    string `form:"projectId"`
+	SKUCode      string `form:"skuCode"`
+	Price        string `form:"price"`
+	ComparePrice string `form:"comparePrice"`
+	Image        string `form:"image"`
+	Enabled      string `form:"enabled"`
+	ManageStock  string `form:"manageStock"`
+	WarehouseSKU string `form:"warehouseSku"`
+	SKUQty       string `form:"skuQty"`
+	StockLimit   string `form:"stockLimit"`
+}
+
+// ToReq 组装单变体更新请求。
+func (f *VariantQuickEditFormReq) ToReq() *UpdateVariantReq {
+	req := &UpdateVariantReq{
+		ID:        strings.TrimSpace(f.ID),
+		ProjectID: strings.TrimSpace(f.ProjectID),
+	}
+	if code := strings.TrimSpace(f.SKUCode); code != "" {
+		req.SKUCode = &code
+	}
+	if raw := strings.TrimSpace(f.Price); raw != "" {
+		p := atofSafe(raw)
+		req.Price = &p
+	}
+	if raw := strings.TrimSpace(f.ComparePrice); raw != "" {
+		cp := atofSafe(raw)
+		req.ComparePrice = &cp
+	}
+	img := strings.TrimSpace(f.Image)
+	req.Image = &img
+	if raw := strings.TrimSpace(f.Enabled); raw == "1" || raw == "0" {
+		en := raw == "1"
+		req.Enabled = &en
+	}
+	switch strings.TrimSpace(f.ManageStock) {
+	case "0":
+		// 不管理库存（无上限）：清空仓库 SKU 绑定与可售上限。
+		req.SKULines = []SKULineReq{}
+		req.ClearStockLimit = true
+	case "1":
+		if sku := strings.TrimSpace(f.WarehouseSKU); sku != "" {
+			qty := int(atofSafe(strings.TrimSpace(f.SKUQty)))
+			if qty < 1 {
+				qty = 1
+			}
+			req.SKULines = []SKULineReq{{SKUCode: sku, Qty: qty}}
+		}
+		if raw := strings.TrimSpace(f.StockLimit); raw == "" {
+			req.ClearStockLimit = true
+		} else {
+			limit := int(atofSafe(raw))
+			if limit < 0 {
+				limit = 0
+			}
+			req.StockLimit = &limit
+		}
 	}
 	return req
 }

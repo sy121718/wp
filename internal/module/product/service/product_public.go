@@ -141,6 +141,10 @@ func (s *Service) PublicCatalog(ctx context.Context, req *productdto.PublicCatal
 	if req == nil || uuid.Validate(req.ProjectID) != nil || req.Page < 0 || req.Page > publicCatalogMaxPage || req.PageSize < 0 || req.PageSize > publicCatalogMaxPageSize {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
+	siteID := strings.TrimSpace(req.SiteID)
+	if siteID != "" && uuid.Validate(siteID) != nil {
+		return nil, productenums.Err(productenums.ErrInvalidParam)
+	}
 	filter := map[string]string{}
 	if req.Filter != "" {
 		if err := json.Unmarshal([]byte(req.Filter), &filter); err != nil {
@@ -168,7 +172,7 @@ func (s *Service) PublicCatalog(ctx context.Context, req *productdto.PublicCatal
 		size = s.CatalogPageSize(ctx, req.ProjectID)
 	}
 	out := &productdto.PublicCatalogResp{Items: []productdto.PublicCatalogItemResp{}, Page: page, PageSize: size}
-	f.ProjectID, f.Order, f.Keyword = req.ProjectID, order, strings.TrimSpace(req.Query)
+	f.ProjectID, f.SiteID, f.Order, f.Keyword = req.ProjectID, siteID, order, strings.TrimSpace(req.Query)
 	lang := s.publicCatalogLang(ctx, req.ProjectID, req.Lang)
 
 	offset := (page - 1) * size

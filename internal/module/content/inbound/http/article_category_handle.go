@@ -87,21 +87,25 @@ func (h *Handle) ensureArticleCategoryArchiveTemplate(ctx context.Context, proje
 	return err
 }
 
-func (h *Handle) ensureArticleCategoryInstance(ctx context.Context, projectID, catID, slug string) (*presentationdto.InstanceResp, error) {
+func (h *Handle) ensureArticleCategoryInstance(ctx context.Context, projectID, siteID, catID, slug string) (*presentationdto.InstanceResp, error) {
 	if h.publishInstances == nil {
 		return nil, contentenums.Err(contentenums.PublishErrUnavailable)
+	}
+	siteID = strings.TrimSpace(siteID)
+	if siteID == "" {
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	if err := h.ensureArticleCategoryArchiveTemplate(ctx, projectID); err != nil {
 		return nil, err
 	}
 	if inst, err := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
-		ProjectID: projectID, EntityType: contentcontract.EntityTypeArticleCategory, EntityID: catID, InstanceRole: "archive",
+		ProjectID: projectID, SiteID: siteID, EntityType: contentcontract.EntityTypeArticleCategory, EntityID: catID, InstanceRole: "archive",
 	}); err == nil && inst != nil {
 		return inst, nil
 	}
 	if ensurer, ok := h.publishInstances.(presentationcontract.ArchiveInstanceEnsurer); ok {
 		resp, err := ensurer.EnsureArchiveInstance(ctx, &presentationdto.EnsureArchiveReq{
-			ProjectID: projectID, EntityType: contentcontract.EntityTypeArticleCategory, EntityID: catID, Slug: slug,
+			ProjectID: projectID, SiteID: siteID, EntityType: contentcontract.EntityTypeArticleCategory, EntityID: catID, Slug: slug,
 		})
 		if err != nil {
 			return nil, err
@@ -109,21 +113,22 @@ func (h *Handle) ensureArticleCategoryInstance(ctx context.Context, projectID, c
 		if resp != nil && resp.Skipped != "" {
 			return nil, contentenums.ErrDetail(contentenums.ErrInvalidParam, resp.Skipped)
 		}
-	} else if err := h.createArticleCategoryArchiveInstance(ctx, projectID, catID, slug); err != nil {
+	} else if err := h.createArticleCategoryArchiveInstance(ctx, projectID, siteID, catID, slug); err != nil {
 		return nil, err
 	}
 	return h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
-		ProjectID: projectID, EntityType: contentcontract.EntityTypeArticleCategory, EntityID: catID, InstanceRole: "archive",
+		ProjectID: projectID, SiteID: siteID, EntityType: contentcontract.EntityTypeArticleCategory, EntityID: catID, InstanceRole: "archive",
 	})
 }
 
-func (h *Handle) createArticleCategoryArchiveInstance(ctx context.Context, projectID, catID, slug string) error {
+func (h *Handle) createArticleCategoryArchiveInstance(ctx context.Context, projectID, siteID, catID, slug string) error {
 	tpl, err := h.tpl.ResolveTemplateByRoleScoped(ctx, projectID, contentcontract.EntityTypeArticleCategory, contenttemplatecontract.TemplateRoleArchive)
 	if err != nil {
 		return err
 	}
 	_, err = h.publishInstances.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
 		ProjectID:    projectID,
+		SiteID:       siteID,
 		EntityType:   contentcontract.EntityTypeArticleCategory,
 		EntityID:     catID,
 		URLPath:      articleCategoryArchivePath(slug),
@@ -260,8 +265,8 @@ func (h *Handle) createArticleCategory(ctx context.Context, form *contentdto.Art
 	if err != nil {
 		return nil, err
 	}
-	if h.publishInstances != nil && h.tpl != nil {
-		_, _ = h.ensureArticleCategoryInstance(ctx, form.ProjectID, created.ID, created.Slug)
+	if h.publishInstances != nil && h.tpl != nil && strings.TrimSpace(form.SiteID) != "" {
+		_, _ = h.ensureArticleCategoryInstance(ctx, form.ProjectID, form.SiteID, created.ID, created.Slug)
 	}
 	if form.Mode != "inline" {
 		return nil, nil
@@ -293,7 +298,7 @@ func (h *Handle) publishArticleCategory(ctx context.Context, req *contentdto.Art
 	if err != nil {
 		return err
 	}
-	if _, err := h.ensureArticleCategoryInstance(ctx, req.ProjectID, cat.ID, cat.Slug); err != nil {
+	if _, err := h.ensureArticleCategoryInstance(ctx, req.ProjectID, req.SiteID, cat.ID, cat.Slug); err != nil {
 		return err
 	}
 	_, err = h.publishInstances.Rebuild(ctx, &presentationdto.RebuildReq{
@@ -308,7 +313,7 @@ func (h *Handle) openArticleCategoryVisual(ctx context.Context, req *contentdto.
 	if err != nil {
 		return "", err
 	}
-	inst, err := h.ensureArticleCategoryInstance(ctx, req.ProjectID, cat.ID, cat.Slug)
+	inst, err := h.ensureArticleCategoryInstance(ctx, req.ProjectID, req.SiteID, cat.ID, cat.Slug)
 	if err != nil || inst == nil {
 		return "", err
 	}
@@ -321,6 +326,7 @@ func (h *Handle) resetArticleCategoryArchive(ctx context.Context, req *contentdt
 	}
 	inst, err := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
 		ProjectID:    req.ProjectID,
+		SiteID:       req.SiteID,
 		EntityType:   contentcontract.EntityTypeArticleCategory,
 		EntityID:     req.ID,
 		InstanceRole: "archive",
@@ -341,7 +347,7 @@ func (h *Handle) applyArticleCategoryTemplate(ctx context.Context, req *contentd
 	if err != nil {
 		return err
 	}
-	inst, err := h.ensureArticleCategoryInstance(ctx, req.ProjectID, cat.ID, cat.Slug)
+	inst, err := h.ensureArticleCategoryInstance(ctx, req.ProjectID, req.SiteID, cat.ID, cat.Slug)
 	if err != nil || inst == nil {
 		return err
 	}
@@ -426,7 +432,7 @@ func (h *Handle) previewArticleCategory(ctx context.Context, q *contentdto.Artic
 	if err != nil {
 		return "", err
 	}
-	inst, err := h.ensureArticleCategoryInstance(ctx, projectID, cat.ID, cat.Slug)
+	inst, err := h.ensureArticleCategoryInstance(ctx, projectID, q.SiteID, cat.ID, cat.Slug)
 	if err != nil || inst == nil {
 		return "", err
 	}
@@ -593,6 +599,7 @@ func (h *Handle) ArticleCategoryEditPage(c *web.Ctx) {
 		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
+	resp.Landing.SelectedSiteID = strings.TrimSpace(c.QueryValue("siteId"))
 	pageview.RenderPage(c, ArticleCategoryEditPageTemplate, resp)
 }
 

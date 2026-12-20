@@ -91,17 +91,17 @@ func detailTemplateDocEmpty(doc json.RawMessage) bool {
 	return trimmed == "" || trimmed == "null"
 }
 
-func PublishDetailTemplate(ctx context.Context, deps DetailTemplateDeps, projectID, productID, templateID, urlPath string) error {
-	projectID, productID = strings.TrimSpace(projectID), strings.TrimSpace(productID)
+func PublishDetailTemplate(ctx context.Context, deps DetailTemplateDeps, projectID, siteID, productID, templateID, urlPath string) error {
+	projectID, siteID, productID = strings.TrimSpace(projectID), strings.TrimSpace(siteID), strings.TrimSpace(productID)
 	templateID, urlPath = strings.TrimSpace(templateID), strings.TrimSpace(urlPath)
-	if productID == "" {
+	if siteID == "" || productID == "" {
 		return productenums.Err(productenums.ErrInvalidParam)
 	}
 	if deps.Instances == nil || (urlPath == "" && deps.Products == nil) {
 		return productenums.Err(productenums.ErrDetailTemplateUnavailable)
 	}
 	req := &presentationcontract.CreateInstanceReq{
-		ProjectID: projectID, EntityType: productcontract.EntityTypeProduct, EntityID: productID,
+		ProjectID: projectID, SiteID: siteID, EntityType: productcontract.EntityTypeProduct, EntityID: productID,
 		TemplateID: templateID, URLPath: urlPath,
 	}
 	if req.URLPath == "" {

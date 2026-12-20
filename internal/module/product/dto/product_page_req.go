@@ -39,7 +39,8 @@ type VariantPreviewFormReq struct {
 	ProjectID   string `json:"projectId" form:"projectId"`
 	WarehouseID string `json:"warehouseId" form:"warehouseId"`
 
-	OptionValues []string `json:"optionValues" form:"optionValues"`
+	OptionValues   []string `json:"optionValues" form:"optionValues"`
+	IgnoreExisting bool     `json:"ignoreExisting" form:"ignoreExisting"`
 
 	Selections []VariantSelectionReq `json:"selections" form:"-"`
 }
@@ -120,10 +121,11 @@ type ProductTemplatePreviewReq struct {
 
 func (r *VariantPreviewFormReq) ServiceReq() *PreviewVariantReq {
 	req := &PreviewVariantReq{
-		ProductID:   r.ProductID,
-		ProjectID:   r.ProjectID,
-		WarehouseID: r.WarehouseID,
-		Selections:  r.Selections,
+		ProductID:      r.ProductID,
+		ProjectID:      r.ProjectID,
+		WarehouseID:    r.WarehouseID,
+		Selections:     r.Selections,
+		IgnoreExisting: r.IgnoreExisting,
 	}
 	for _, raw := range r.OptionValues {
 		if trimmed := strings.TrimSpace(raw); trimmed != "" {

@@ -31,6 +31,7 @@ type articleBindFixture struct {
 	templates contenttemplatecontract.ContentTemplateService
 	pres      *presentationservice.Service
 	projectID string
+	siteID    string
 }
 
 func newArticleBindFixture(t *testing.T) *articleBindFixture {
@@ -49,6 +50,10 @@ func newArticleBindFixture(t *testing.T) *articleBindFixture {
 	if err := schema.Apply(db); err != nil {
 		t.Fatalf("载入 schema 失败：%v", err)
 	}
+	defaultSite, err := projectservice.NewSiteService(db, nil).GetDefaultSite(ctx, project.ID)
+	if err != nil || defaultSite == nil || defaultSite.ID == "" {
+		t.Fatalf("获取测试工程默认站点失败: site=%+v err=%v", defaultSite, err)
+	}
 
 	registry := core.NewEntitySourceRegistry()
 	contents := contentservice.NewService(db, nil, nil)
@@ -65,7 +70,10 @@ func newArticleBindFixture(t *testing.T) *articleBindFixture {
 	pres := presentationservice.NewService(db, templates, registry, projects, blocks,
 		pubservice.NewService(db))
 	pres.Link(presentationservice.PresentationLinkDeps{Collections: collections})
-	return &articleBindFixture{contents: contents, templates: templates, pres: pres, projectID: project.ID}
+	return &articleBindFixture{
+		contents: contents, templates: templates, pres: pres,
+		projectID: project.ID, siteID: defaultSite.ID,
+	}
 }
 
 func articleBindDoc(marker string) string {
@@ -115,12 +123,12 @@ func TestArticleSettingsTemplateBindRepublishesDetail(t *testing.T) {
 	}
 	first := f.createArticle(t, "bind-before", "绑定前文章")
 	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: first, URLPath: "/a/bind-before",
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: first, URLPath: "/a/bind-before",
 	})
 	if err != nil {
 		t.Fatalf("创建文章发布实例失败: %v", err)
 	}
-	if html := articleActiveHTML(t, "/a/bind-before"); !strings.Contains(html, "ART-BEFORE") {
+	if html := articleActiveHTML(t, f.siteID, "/a/bind-before"); !strings.Contains(html, "ART-BEFORE") {
 		t.Fatalf("首次发布应使用绑定前的默认模板，实际: %s", html)
 	}
 
@@ -139,11 +147,11 @@ func TestArticleSettingsTemplateBindRepublishesDetail(t *testing.T) {
 
 	second := f.createArticle(t, "bind-after", "绑定后文章")
 	if _, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: second, URLPath: "/a/bind-after",
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: second, URLPath: "/a/bind-after",
 	}); err != nil {
 		t.Fatalf("创建第二个文章发布实例失败: %v", err)
 	}
-	if html := articleActiveHTML(t, "/a/bind-after"); !strings.Contains(html, "ART-AFTER") {
+	if html := articleActiveHTML(t, f.siteID, "/a/bind-after"); !strings.Contains(html, "ART-AFTER") {
 		t.Fatalf("默认模板切换后新实例应使用新模板，实际: %s", html)
 	}
 
@@ -152,18 +160,22 @@ func TestArticleSettingsTemplateBindRepublishesDetail(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("单条切换模板后重发布失败: %v", err)
 	}
-	html := articleActiveHTML(t, "/a/bind-before")
+	html := articleActiveHTML(t, f.siteID, "/a/bind-before")
 	if !strings.Contains(html, "ART-AFTER") || strings.Contains(html, "ART-BEFORE") {
 		t.Fatalf("单条切换后产物应换成新模板排版，实际: %s", html)
 	}
 }
 
-func articleActiveHTML(t *testing.T, urlPath string) string {
+func articleActiveHTML(t *testing.T, siteID, urlPath string) string {
 	t.Helper()
-	rel := strings.TrimPrefix(urlPath, "/")
-	b, err := os.ReadFile(filepath.Join(publish.ActiveRoot(), rel, "index.html"))
+	spaceRoot, err := publish.SpaceRoot(publish.ActiveRoot(), siteID)
 	if err != nil {
-		t.Fatalf("读取激活产物 %s 失败: %v", urlPath, err)
+		t.Fatalf("计算站点 %s 产物空间失败: %v", siteID, err)
+	}
+	rel := strings.TrimPrefix(urlPath, "/")
+	b, err := os.ReadFile(filepath.Join(spaceRoot, rel, "index.html"))
+	if err != nil {
+		t.Fatalf("读取激活产物 %s (site=%s) 失败: %v", urlPath, siteID, err)
 	}
 	return string(b)
 }

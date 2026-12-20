@@ -143,9 +143,10 @@ func ensureTaxonomyArchiveTemplate(ctx context.Context, templates contenttemplat
 	return err
 }
 
-func ensureTaxonomyLandingInstance(ctx context.Context, deps DetailTemplateDeps, projectID, kind, entityID string) (*presentationcontract.InstanceResp, string, error) {
+func ensureTaxonomyLandingInstance(ctx context.Context, deps DetailTemplateDeps, projectID, siteID, kind, entityID string) (*presentationcontract.InstanceResp, string, error) {
+	siteID = strings.TrimSpace(siteID)
 	entityType, ok := resolveTaxonomyEntityType(kind)
-	if !ok || strings.TrimSpace(entityID) == "" {
+	if !ok || siteID == "" || strings.TrimSpace(entityID) == "" {
 		return nil, "", productenums.Err(productenums.ErrInvalidParam)
 	}
 	if deps.Instances == nil || deps.Templates == nil {
@@ -159,7 +160,7 @@ func ensureTaxonomyLandingInstance(ctx context.Context, deps DetailTemplateDeps,
 		return nil, entityType, err
 	}
 	inst, err := deps.Instances.GetByEntity(ctx, &presentationcontract.GetByEntityReq{
-		ProjectID: projectID, EntityType: entityType, EntityID: entityID,
+		ProjectID: projectID, SiteID: siteID, EntityType: entityType, EntityID: entityID,
 	})
 	if err == nil && inst != nil {
 		return inst, entityType, nil
@@ -169,7 +170,7 @@ func ensureTaxonomyLandingInstance(ctx context.Context, deps DetailTemplateDeps,
 	}
 	if ensurer, ok := deps.Instances.(presentationcontract.ArchiveInstanceEnsurer); ok {
 		resp, eerr := ensurer.EnsureArchiveInstance(ctx, &presentationcontract.EnsureArchiveReq{
-			ProjectID: projectID, EntityType: entityType, EntityID: entityID, Slug: slug,
+			ProjectID: projectID, SiteID: siteID, EntityType: entityType, EntityID: entityID, Slug: slug,
 		})
 		if eerr != nil {
 			return nil, entityType, eerr
@@ -183,7 +184,7 @@ func ensureTaxonomyLandingInstance(ctx context.Context, deps DetailTemplateDeps,
 			return nil, entityType, terr
 		}
 		if _, cerr := deps.Instances.CreateInstance(ctx, &presentationcontract.CreateInstanceReq{
-			ProjectID: projectID, EntityType: entityType, EntityID: entityID,
+			ProjectID: projectID, SiteID: siteID, EntityType: entityType, EntityID: entityID,
 			URLPath: taxonomyArchivePath(entityType, slug), TemplateID: tpl.TemplateID,
 			InstanceRole: contenttemplatecontract.TemplateRoleArchive,
 		}); cerr != nil {
@@ -191,7 +192,7 @@ func ensureTaxonomyLandingInstance(ctx context.Context, deps DetailTemplateDeps,
 		}
 	}
 	inst, err = deps.Instances.GetByEntity(ctx, &presentationcontract.GetByEntityReq{
-		ProjectID: projectID, EntityType: entityType, EntityID: entityID,
+		ProjectID: projectID, SiteID: siteID, EntityType: entityType, EntityID: entityID,
 	})
 	return inst, entityType, err
 }
@@ -275,7 +276,7 @@ func PreviewTaxonomyLanding(ctx context.Context, deps DetailTemplateDeps, req *p
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
 	req.Normalize()
-	inst, _, err := ensureTaxonomyLandingInstance(ctx, deps, req.ProjectID, req.Kind, req.ID)
+	inst, _, err := ensureTaxonomyLandingInstance(ctx, deps, req.ProjectID, req.SiteID, req.Kind, req.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -297,7 +298,7 @@ func ApplyTaxonomyLandingTemplate(ctx context.Context, deps DetailTemplateDeps, 
 	if modePort == nil {
 		return productenums.Err(productenums.ErrDetailTemplateUnavailable)
 	}
-	inst, _, err := ensureTaxonomyLandingInstance(ctx, deps, req.ProjectID, req.Kind, req.ID)
+	inst, _, err := ensureTaxonomyLandingInstance(ctx, deps, req.ProjectID, req.SiteID, req.Kind, req.ID)
 	if err != nil {
 		return err
 	}
@@ -313,7 +314,7 @@ func PublishTaxonomyLanding(ctx context.Context, deps DetailTemplateDeps, req *p
 		return productenums.Err(productenums.ErrInvalidParam)
 	}
 	req.Normalize()
-	inst, _, err := ensureTaxonomyLandingInstance(ctx, deps, req.ProjectID, req.Kind, req.ID)
+	inst, _, err := ensureTaxonomyLandingInstance(ctx, deps, req.ProjectID, req.SiteID, req.Kind, req.ID)
 	if err != nil {
 		return err
 	}
@@ -329,7 +330,7 @@ func OpenTaxonomyLandingVisual(ctx context.Context, deps DetailTemplateDeps, req
 		return "", productenums.Err(productenums.ErrInvalidParam)
 	}
 	req.Normalize()
-	inst, entityType, err := ensureTaxonomyLandingInstance(ctx, deps, req.ProjectID, req.Kind, req.ID)
+	inst, entityType, err := ensureTaxonomyLandingInstance(ctx, deps, req.ProjectID, req.SiteID, req.Kind, req.ID)
 	if err != nil {
 		return "", err
 	}
@@ -353,7 +354,7 @@ func ResetTaxonomyLandingTemplate(ctx context.Context, deps DetailTemplateDeps, 
 		return productenums.Err(productenums.ErrInvalidParam)
 	}
 	inst, err := deps.Instances.GetByEntity(ctx, &presentationcontract.GetByEntityReq{
-		ProjectID: req.ProjectID, EntityType: entityType, EntityID: req.ID,
+		ProjectID: req.ProjectID, SiteID: req.SiteID, EntityType: entityType, EntityID: req.ID,
 	})
 	if err != nil || inst == nil {
 		return err

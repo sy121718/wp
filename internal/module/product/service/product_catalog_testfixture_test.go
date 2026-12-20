@@ -46,13 +46,41 @@ func newCatalogProjectStub(projectID, defaultLang string) catalogProjectStub {
 	}
 }
 
-// seedCatalogPublication 造一条真实发布链：模板 → 模板版本 → 实例 → 快照 → 产物 → 语言激活行。
+// ensureDefaultTestSite 确保测试工程下存在唯一的默认站点，重复调用复用同一站点。
+func ensureDefaultTestSite(t *testing.T, db *gorm.DB, projectID string) string {
+	t.Helper()
+	var siteID string
+	if err := db.Raw("SELECT id FROM sites WHERE project_id = ? AND is_default = true LIMIT 1", projectID).Scan(&siteID).Error; err != nil {
+		t.Fatalf("查询默认站点失败：%v", err)
+	}
+	if siteID != "" {
+		return siteID
+	}
+	siteID = uuid.NewString()
+	if err := db.Exec(
+		"INSERT INTO sites (id, project_id, code, name, status, is_default, create_time, update_time) "+
+			"VALUES (?, ?, 'default', '默认站点', 'active', true, now(), now())",
+		siteID, projectID).Error; err != nil {
+		t.Fatalf("插入默认站点失败：%v", err)
+	}
+	return siteID
+}
+
+// seedCatalogPublication 造一条真实发布链：默认站点 → 投放关系 → 模板 → 模板版本 → 实例 → 快照 → 产物 → 语言激活行。
 // artifactPath 传空串表示「有实例但没有产物」，pathOverride 非 nil 时用它写 active_path
 // （用来造全空白路径），两者互不影响。
 func seedCatalogPublication(t *testing.T, db *gorm.DB, projectID, entityType, entityID, role, lang, artifactPath, urlPath string) {
 	t.Helper()
 	if urlPath == "" {
 		urlPath = "/seed/" + entityID
+	}
+	siteID := ensureDefaultTestSite(t, db, projectID)
+	if err := db.Exec(
+		"INSERT INTO site_publish_targets (project_id, site_id, entity_type, entity_id, enabled, create_time, update_time) "+
+			"VALUES (?, ?, ?, ?, true, now(), now()) "+
+			"ON CONFLICT (site_id, entity_type, entity_id) DO UPDATE SET enabled = true, update_time = now()",
+		projectID, siteID, entityType, entityID).Error; err != nil {
+		t.Fatalf("插入站点投放关系失败：%v", err)
 	}
 	templateID := uuid.NewString()
 	versionID := uuid.NewString()
@@ -70,9 +98,9 @@ func seedCatalogPublication(t *testing.T, db *gorm.DB, projectID, entityType, en
 	}
 	instanceID := uuid.NewString()
 	if err := db.Exec(
-		"INSERT INTO presentation_instances (id, project_id, entity_type, entity_id, instance_role, url_path, template_id, create_time, update_time) "+
-			"VALUES (?, ?, ?, ?, ?, ?, ?, now(), now())",
-		instanceID, projectID, entityType, entityID, role, urlPath, templateID).Error; err != nil {
+		"INSERT INTO presentation_instances (id, project_id, site_id, entity_type, entity_id, instance_role, url_path, template_id, create_time, update_time) "+
+			"VALUES (?, ?, ?, ?, ?, ?, ?, ?, now(), now())",
+		instanceID, projectID, siteID, entityType, entityID, role, urlPath, templateID).Error; err != nil {
 		t.Fatalf("插入发布实例失败：%v", err)
 	}
 	snapshotID := uuid.NewString()

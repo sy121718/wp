@@ -45,6 +45,10 @@ type ArticleFormReq struct {
 
 	// URL 只被 SEO 评分端点读取（评分看的是「文章挂在哪个路径」）。
 	URL string `form:"url"`
+
+	// TargetSiteIDs / TargetSitesPresent 用于区分「表单未带投放区」与「用户主动取消全部投放」。
+	TargetSiteIDs      []string `form:"targetSiteIds"`
+	TargetSitesPresent string   `form:"targetSitesPresent"`
 }
 
 // DefaultSlugFromTitle 把文章标题归一为默认路径（slug）：去首尾空白与斜杠，
@@ -110,6 +114,8 @@ func (r *ArticleFormReq) Normalize() {
 	r.SEODescription = strings.TrimSpace(r.SEODescription)
 	r.FocusKeyword = strings.TrimSpace(r.FocusKeyword)
 	r.URL = strings.TrimSpace(r.URL)
+	r.TargetSiteIDs = utils.MergeTrimmed("", r.TargetSiteIDs)
+	r.TargetSitesPresent = strings.TrimSpace(r.TargetSitesPresent)
 }
 
 // firstNonEmpty 取第一个非空值：SEO 字段留空时回退到业务默认。
@@ -239,6 +245,7 @@ func (r *ArticleLinkReq) Normalize() {
 type ArticlePublishReq struct {
 	ID         string `form:"id"`
 	ProjectID  string `form:"projectId"`
+	SiteID     string `form:"siteId"`
 	URLPath    string `form:"urlPath"`
 	TemplateID string `form:"templateId"`
 }
@@ -247,6 +254,7 @@ type ArticlePublishReq struct {
 type ArticleSwitchTemplateReq struct {
 	ID         string `form:"id" binding:"required"`
 	ProjectID  string `form:"projectId" binding:"required"`
+	SiteID     string `form:"siteId"`
 	TemplateID string `form:"templateId"`
 }
 

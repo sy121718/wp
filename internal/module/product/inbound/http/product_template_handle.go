@@ -2,12 +2,15 @@ package producthttp
 
 import (
 	"context"
+	"strings"
 
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/web"
 )
 
@@ -78,7 +81,7 @@ func (h *ProductHandle) PublishDetailTemplate(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := productservice.PublishDetailTemplate(c.Request().Context(), h.templateDeps, req.ProjectID, req.ProductID, req.TemplateID, req.URLPath); err != nil {
+	if err := productservice.PublishDetailTemplate(c.Request().Context(), h.templateDeps, req.ProjectID, req.SiteID, req.ProductID, req.TemplateID, req.URLPath); err != nil {
 		return nil, err
 	}
 	return web.Success(), nil
@@ -110,6 +113,17 @@ func (h *ProductHandle) UpdateDetailTemplateURL(c *web.Ctx) (web.Result, error) 
 
 // ProductDetailTemplatePage 渲染商品详情页模板管理页。
 func (h *ProductHandle) ProductDetailTemplatePage(c *web.Ctx) (web.Result, error) {
+	return h.renderProductDetailTemplatePage(c, nil)
+}
+
+// ProductDetailTemplatePageWithSites 返回注入工程站点读口的商品详情页模板管理页处理器。
+func (h *ProductHandle) ProductDetailTemplatePageWithSites(sites projectcontract.SiteReader) web.ResultHandler {
+	return func(c *web.Ctx) (web.Result, error) {
+		return h.renderProductDetailTemplatePage(c, sites)
+	}
+}
+
+func (h *ProductHandle) renderProductDetailTemplatePage(c *web.Ctx, sites projectcontract.SiteReader) (web.Result, error) {
 	ctx := c.Request().Context()
 	req, err := binding.Query[productdto.ProductDetailTemplatePageReq](c)
 	if err != nil {
@@ -132,12 +146,41 @@ func (h *ProductHandle) ProductDetailTemplatePage(c *web.Ctx) (web.Result, error
 		return nil, err
 	}
 	path := h.reader.ProductDetailPath(ctx, scope.ProjectID, product)
+	siteList, selectedSiteID := resolveTemplatePageSites(ctx, sites, scope.ProjectID, c.QueryValue("siteId"))
 	return c.View(ProductDetailTemplatePageTemplate, web.Data{
 		"Scope": scope, "Product": product,
 		"Templates": candidates, "DefaultTemplateID": defaultID,
 		"Bound": bound, "DetailPath": path,
-		"Available": h.templates != nil && h.instances != nil,
+		"Available":      h.templates != nil && h.instances != nil,
+		"Sites":          siteList,
+		"SelectedSiteID": selectedSiteID,
 	}), nil
+}
+
+// resolveTemplatePageSites 读取当前工程的真实站点列表并校验 ?siteId= 归属；绝不自动回退默认站。
+func resolveTemplatePageSites(ctx context.Context, sites projectcontract.SiteReader, projectID, rawSiteID string) ([]projectcontract.SiteResp, string) {
+	want := strings.TrimSpace(rawSiteID)
+	projectID = strings.TrimSpace(projectID)
+	if sites == nil {
+		return nil, want
+	}
+	if projectID == "" {
+		return nil, ""
+	}
+	list, err := sites.ListSites(ctx, projectID)
+	if err != nil {
+		logger.Scene("product").With("projectId", projectID).With("err", err).Warn("站点列表读取失败，详情模板页不预选站点")
+		return nil, ""
+	}
+	if want == "" {
+		return list, ""
+	}
+	for i := range list {
+		if list[i].ID == want {
+			return list, list[i].ID
+		}
+	}
+	return list, ""
 }
 
 // ProductDetailTemplateNewPage 渲染命名模板的独立新建页：模板清单与新建不再内嵌在商品发布页。

@@ -18,15 +18,20 @@ const publicCatalogPublicationTable = "presentation_instances"
 const publicCatalogPathTrimSet = " \t\n\v\f\r\u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
 
 // publicCatalogQuery 是列表与计数共用的同一 query builder：
-// 商品过滤复用 collectionQuery，再 join 一实体一行的有效发布子查询。
+// 商品过滤复用 collectionQuery，再在聚合/分页/计数之前按站点、角色、语言和有效投放限定候选。
 func (m *Model) publicCatalogQuery(tx *gorm.DB, ctx context.Context, f CollectionFilter, lang string) *gorm.DB {
 	publications := tx.Table(publicCatalogPublicationTable+" AS i").
 		Select("i.entity_id, MIN(pp.active_path) AS active_path").
 		Joins("JOIN presentation_publications AS pp ON pp.presentation_id = i.id").
-		Where("i.project_id = ? AND i.entity_type = ?", f.ProjectID, productcontract.EntityTypeProduct).
+		Where("i.project_id = ? AND i.entity_type = ? AND i.instance_role = ?", f.ProjectID, productcontract.EntityTypeProduct, "detail").
 		Where("pp.lang = ? AND pp.artifact_id IS NOT NULL AND NOT pp.path_pending", lang).
 		Where("btrim(pp.active_path, ?) <> ''", publicCatalogPathTrimSet).
 		Group("i.entity_id")
+	if f.SiteID != "" {
+		publications = publications.
+			Joins("JOIN site_publish_targets AS spt ON spt.site_id = i.site_id AND spt.entity_type = i.entity_type AND spt.entity_id = i.entity_id AND spt.enabled = true").
+			Where("i.site_id = ?", f.SiteID)
+	}
 	return m.collectionQuery(tx, ctx, f).
 		Joins("JOIN (?) AS catalog_publications ON catalog_publications.entity_id = products.id", publications)
 }

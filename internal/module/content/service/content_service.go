@@ -42,6 +42,7 @@ type Service struct {
 	// publishedLocator 取实体真实已发布路径（发布索引）；projects 提供站点 URL 模式的回退。
 	// 两者都由组合根晚接，缺任一只影响链接精度，不影响内容读写。
 	publishedLocator presentationcontract.PublishedEntityLocator
+	targets          presentationcontract.PublishTargetService
 	projects         projectcontract.ProjectReader
 	moduleSettings   projectcontract.ModuleSettingsPort
 }
@@ -71,6 +72,8 @@ type ContentLinkDeps struct {
 	L10nEnqueuer l10ncontract.PreTranslateEnqueuer
 	// PublishedLocator 是发布索引读口：集合与相邻文章的对外链接按真实发布路径生成。
 	PublishedLocator presentationcontract.PublishedEntityLocator
+	// Targets 是投放账本写口：保存内容时在同一工程事务内同步投放并登记撤回回执。
+	Targets presentationcontract.PublishTargetService
 	// Projects 是工程读口：实体未发布时按站点 URL 模式回退生成详情路径。
 	Projects projectcontract.ProjectReader
 	// ModuleSettings 是工程级模块设置读写口（文章分页条数等存于 projects.settings.modules.content）。
@@ -89,6 +92,9 @@ func (s *Service) Link(d ContentLinkDeps) {
 	}
 	if d.PublishedLocator != nil {
 		s.publishedLocator = d.PublishedLocator
+	}
+	if d.Targets != nil {
+		s.targets = d.Targets
 	}
 	if d.Projects != nil {
 		s.projects = d.Projects
@@ -153,8 +159,26 @@ func (s *Service) Create(ctx context.Context, req *contentdto.CreateReq) (res *c
 		ID: uuid.NewString(), ProjectID: req.ProjectID, EntityType: req.EntityType, Slug: slug,
 		Revision: 1, Data: raw, CreatedAt: now, UpdatedAt: now,
 	}
-	if err = s.m.Create(ctx, e); err != nil {
-		return nil, err
+	var withdrawReceipts []presentationcontract.TargetWithdrawReceipt
+	if strings.TrimSpace(req.TargetSitesPresent) == "1" && s.targets != nil {
+		if err = s.m.Transaction(ctx, req.ProjectID, func(tx *gorm.DB) error {
+			if cerr := s.m.CreateTx(ctx, tx, e); cerr != nil {
+				return cerr
+			}
+			var rerr error
+			withdrawReceipts, rerr = s.targets.ReplaceTargetsTx(ctx, tx, req.ProjectID, req.EntityType, e.ID, req.TargetSiteIDs)
+			return rerr
+		}); err != nil {
+			return nil, err
+		}
+		if werr := s.targets.FinalizeWithdrawReceipts(ctx, req.ProjectID, withdrawReceipts); werr != nil {
+			logger.Scene("content").With("projectId", req.ProjectID).With("entityId", e.ID).
+				Error(werr, "创建内容已提交，但撤回物理清理失败（回执保持 pending 待重试）")
+		}
+	} else {
+		if err = s.m.Create(ctx, e); err != nil {
+			return nil, err
+		}
 	}
 
 	s.notifyContentChanged(ctx, e)
@@ -203,17 +227,46 @@ func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *c
 	}
 	raw, _ := json.Marshal(data)
 	now := time.Now().UTC()
-	// 锁内读改写在 model 里一次完成：并发的两次更新各自拿到递增后的 revision，
-	// 不会出现「读到同一个 revision、后提交者静默覆盖」。
-	revision, rows, uerr := s.m.UpdateDataTx(ctx, req.ProjectID, e.ID, raw, slug, now)
-	if uerr != nil {
-		if errors.Is(uerr, gorm.ErrRecordNotFound) {
+	var (
+		revision         int64
+		rows             int64
+		withdrawReceipts []presentationcontract.TargetWithdrawReceipt
+	)
+	if strings.TrimSpace(req.TargetSitesPresent) == "1" && s.targets != nil {
+		uerr := s.m.Transaction(ctx, req.ProjectID, func(tx *gorm.DB) error {
+			var terr error
+			revision, rows, terr = s.m.UpdateDataInTx(ctx, tx, req.ProjectID, e.ID, raw, slug, now)
+			if terr != nil {
+				return terr
+			}
+			if rows != 1 {
+				return contentenums.Err(contentenums.ErrNotFound)
+			}
+			withdrawReceipts, terr = s.targets.ReplaceTargetsTx(ctx, tx, req.ProjectID, e.EntityType, e.ID, req.TargetSiteIDs)
+			return terr
+		})
+		if uerr != nil {
+			if errors.Is(uerr, gorm.ErrRecordNotFound) {
+				return nil, contentenums.Err(contentenums.ErrNotFound)
+			}
+			return nil, uerr
+		}
+		if werr := s.targets.FinalizeWithdrawReceipts(ctx, req.ProjectID, withdrawReceipts); werr != nil {
+			logger.Scene("content").With("projectId", req.ProjectID).With("entityId", e.ID).
+				Error(werr, "更新内容已提交，但撤回物理清理失败（回执保持 pending 待重试）")
+		}
+	} else {
+		var uerr error
+		revision, rows, uerr = s.m.UpdateDataTx(ctx, req.ProjectID, e.ID, raw, slug, now)
+		if uerr != nil {
+			if errors.Is(uerr, gorm.ErrRecordNotFound) {
+				return nil, contentenums.Err(contentenums.ErrNotFound)
+			}
+			return nil, uerr
+		}
+		if rows != 1 {
 			return nil, contentenums.Err(contentenums.ErrNotFound)
 		}
-		return nil, uerr
-	}
-	if rows != 1 {
-		return nil, contentenums.Err(contentenums.ErrNotFound)
 	}
 	e.Data = raw
 	e.Revision = revision

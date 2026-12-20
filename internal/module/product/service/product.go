@@ -8,6 +8,7 @@ import (
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
@@ -131,6 +132,7 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 		e.PublishedAt = &now
 	}
 
+	var withdrawReceipts []presentationcontract.TargetWithdrawReceipt
 	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		if serr := s.productWriteScopeTx(ctx, tx, projectID); serr != nil {
 			return serr
@@ -156,10 +158,23 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 		); err != nil {
 			return err
 		}
-		_, err := s.recalcAutoTagsTx(ctx, tx, projectID)
-		return err
+		if _, err := s.recalcAutoTagsTx(ctx, tx, projectID); err != nil {
+			return err
+		}
+		if strings.TrimSpace(req.TargetSitesPresent) == "1" && s.targets != nil {
+			var terr error
+			withdrawReceipts, terr = s.targets.ReplaceTargetsTx(ctx, tx, projectID, productcontract.EntityTypeProduct, e.ID, utils.MergeTrimmed("", req.TargetSiteIDs))
+			return terr
+		}
+		return nil
 	}); err != nil {
 		return nil, err
+	}
+	if len(withdrawReceipts) > 0 && s.targets != nil {
+		if werr := s.targets.FinalizeWithdrawReceipts(ctx, projectID, withdrawReceipts); werr != nil {
+			logger.Scene("product").With("projectId", projectID).With("productId", e.ID).
+				Error(werr, "创建商品已提交，但撤回物理清理失败（回执保持 pending 待重试）")
+		}
 	}
 	s.enqueueAutoL10n(ctx, e.ProjectID, e.ID)
 	return s.toResp(ctx, e)
@@ -308,6 +323,7 @@ func (s *Service) Update(ctx context.Context, req *productdto.UpdateReq) (res *p
 		}
 	}
 	e.UpdatedAt = time.Now().UTC()
+	var withdrawReceipts []presentationcontract.TargetWithdrawReceipt
 
 	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		if serr := s.productWriteScopeTx(ctx, tx, e.ProjectID); serr != nil {
@@ -353,10 +369,23 @@ func (s *Service) Update(ctx context.Context, req *productdto.UpdateReq) (res *p
 			masterdataenums.OriginProduct, req.OperatorID, before, productChangeSnapshot(e))); xerr != nil {
 			return xerr
 		}
-		_, xerr := s.recalcAutoTagsTx(ctx, tx, e.ProjectID)
-		return xerr
+		if _, xerr := s.recalcAutoTagsTx(ctx, tx, e.ProjectID); xerr != nil {
+			return xerr
+		}
+		if strings.TrimSpace(req.TargetSitesPresent) == "1" && s.targets != nil {
+			var terr error
+			withdrawReceipts, terr = s.targets.ReplaceTargetsTx(ctx, tx, e.ProjectID, productcontract.EntityTypeProduct, e.ID, utils.MergeTrimmed("", req.TargetSiteIDs))
+			return terr
+		}
+		return nil
 	}); err != nil {
 		return nil, err
+	}
+	if len(withdrawReceipts) > 0 && s.targets != nil {
+		if werr := s.targets.FinalizeWithdrawReceipts(ctx, e.ProjectID, withdrawReceipts); werr != nil {
+			logger.Scene("product").With("projectId", e.ProjectID).With("productId", e.ID).
+				Error(werr, "更新商品已提交，但撤回物理清理失败（回执保持 pending 待重试）")
+		}
 	}
 
 	s.enqueueAutoL10n(ctx, e.ProjectID, e.ID)
@@ -1127,6 +1156,7 @@ func toVariantResp(v *productmodel.VariantEntity) *productdto.VariantResp {
 		Price: v.Price, ComparePrice: v.ComparePrice,
 		Image: v.Image, OptionValues: json.Or(v.OptionValues, "{}"),
 		SKULines: skuLines,
+		StockLimit: v.StockLimit,
 		Enabled:  v.Enabled, Sort: v.Sort,
 		CreatedAt: utils.NewJSONTime(v.CreatedAt), UpdatedAt: utils.NewJSONTime(v.UpdatedAt),
 	}

@@ -77,8 +77,9 @@ type VariantEntity struct {
 	Sort         int             `gorm:"column:sort;not null"`
 	Metadata     json.RawMessage `gorm:"column:metadata;type:jsonb;not null"`
 
-	SKULines  json.RawMessage `gorm:"column:sku_lines;type:jsonb;not null"`
-	CreatedAt time.Time       `gorm:"column:create_time;not null"`
+	SKULines   json.RawMessage `gorm:"column:sku_lines;type:jsonb;not null"`
+	StockLimit *int            `gorm:"column:stock_limit"`
+	CreatedAt  time.Time       `gorm:"column:create_time;not null"`
 	UpdatedAt time.Time       `gorm:"column:update_time;not null"`
 }
 
@@ -394,6 +395,7 @@ type CollectionFilter struct {
 	Order      string
 	Keyword    string
 	ProjectID  string
+	SiteID     string
 	Status     string
 	CategoryID string
 	BrandID    string

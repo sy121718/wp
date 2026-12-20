@@ -410,10 +410,11 @@ func TestPublishDetailTemplateExplicitURLPathSkipsProductLookup(t *testing.T) {
 	products := &fakeDetailProducts{t: t}
 	projects := &fakeDetailProjects{}
 	const urlPath = "/custom/tee-path"
+	const siteID = "site-1"
 
 	if err := productservice.PublishDetailTemplate(ctx,
 		detailTemplateDeps(nil, instances, products, projects),
-		detailTemplateTestProjectID, detailTemplateTestProductID, detailTemplateTestTemplateID, urlPath); err != nil {
+		detailTemplateTestProjectID, siteID, detailTemplateTestProductID, detailTemplateTestTemplateID, urlPath); err != nil {
 		t.Fatalf("PublishDetailTemplate 报错：%v", err)
 	}
 	if len(projects.detailIDs) != 0 {
@@ -438,6 +439,9 @@ func TestPublishDetailTemplateExplicitURLPathSkipsProductLookup(t *testing.T) {
 	if req.ProjectID != detailTemplateTestProjectID {
 		t.Fatalf("CreateInstanceReq.ProjectID = %q，want %q", req.ProjectID, detailTemplateTestProjectID)
 	}
+	if req.SiteID != siteID {
+		t.Fatalf("CreateInstanceReq.SiteID = %q，want %q", req.SiteID, siteID)
+	}
 }
 
 func TestPublishDetailTemplateProductLookupFailureIsDistinguishable(t *testing.T) {
@@ -449,7 +453,7 @@ func TestPublishDetailTemplateProductLookupFailureIsDistinguishable(t *testing.T
 
 	err := productservice.PublishDetailTemplate(ctx,
 		detailTemplateDeps(nil, instances, products, &fakeDetailProjects{}),
-		detailTemplateTestProjectID, detailTemplateTestProductID, detailTemplateTestTemplateID, "")
+		detailTemplateTestProjectID, "site-1", detailTemplateTestProductID, detailTemplateTestTemplateID, "")
 	if err == nil {
 		t.Fatalf("取商品失败应报错，实际 nil")
 	}
@@ -486,7 +490,7 @@ func TestPublishDetailTemplateDerivesURLPathFromProjectRules(t *testing.T) {
 	instances := &fakeDetailInstances{}
 	if err := productservice.PublishDetailTemplate(ctx,
 		detailTemplateDeps(nil, instances, products, projects),
-		detailTemplateTestProjectID, detailTemplateTestProductID, detailTemplateTestTemplateID, ""); err != nil {
+		detailTemplateTestProjectID, "site-1", detailTemplateTestProductID, detailTemplateTestTemplateID, ""); err != nil {
 		t.Fatalf("PublishDetailTemplate 报错：%v", err)
 	}
 	if len(instances.createReqs) != 1 {
@@ -515,7 +519,7 @@ func TestPublishDetailTemplateCreateInstanceFailureIsNotProductLookup(t *testing
 
 	err := productservice.PublishDetailTemplate(ctx,
 		detailTemplateDeps(nil, instances, &fakeDetailProducts{t: t}, &fakeDetailProjects{}),
-		detailTemplateTestProjectID, detailTemplateTestProductID, detailTemplateTestTemplateID, "/explicit/path")
+		detailTemplateTestProjectID, "site-1", detailTemplateTestProductID, detailTemplateTestTemplateID, "/explicit/path")
 	if !errors.Is(err, errDetailTemplateCreateInst) {
 		t.Fatalf("err = %v，want %v（建实例失败应原样冒泡）", err, errDetailTemplateCreateInst)
 	}

@@ -45,6 +45,7 @@ type detailFixture struct {
 	pres      *presentationservice.Service
 	projects  *projectservice.Service
 	projectID string
+	siteID    string
 }
 
 func newDetailFixture(t *testing.T) *detailFixture {
@@ -78,9 +79,13 @@ func newDetailFixture(t *testing.T) *detailFixture {
 		Templates:     templates,
 		Presentations: pres,
 	})
+	var siteID string
+	if err := db.Raw(`SELECT id FROM sites WHERE project_id = ? AND is_default = true`, project.ID).Scan(&siteID).Error; err != nil || siteID == "" {
+		t.Fatalf("查询测试工程默认站点失败: siteID=%q err=%v", siteID, err)
+	}
 	return &detailFixture{
 		db: db, products: products, templates: templates, blocks: blocks,
-		pres: pres, projects: projects, projectID: project.ID,
+		pres: pres, projects: projects, projectID: project.ID, siteID: siteID,
 	}
 }
 
@@ -114,7 +119,7 @@ func (f *detailFixture) createProduct(t *testing.T, name, slug, desc string, pri
 func (f *detailFixture) publish(t *testing.T, productID, urlPath string) *presentationdto.InstanceResp {
 	t.Helper()
 	inst, err := f.pres.CreateInstance(context.Background(), &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "product", EntityID: productID, URLPath: urlPath,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "product", EntityID: productID, URLPath: urlPath,
 	})
 	if err != nil {
 		t.Fatalf("创建商品发布实例失败: %v", err)

@@ -25,12 +25,12 @@ import (
 //
 // 会话 CookieStore 与访问守卫登录探针是**启动期的包级状态**，已改成启动层显式调用
 // （SetupVisitorSessionStore / SetVisitorLoginProbe），不在这里顺手装。
-func setupUserRoutes(engine *web.Router, api *web.Router, svc *userservice.Service) {
+func setupUserRoutes(engine *web.Router, api *web.Router, svc *userservice.Service, publicMW []web.Middleware) {
 	if svc == nil {
 		return
 	}
 	h := NewHandle(svc)
-	setupSiteUserRoutes(engine, h)
+	setupSiteUserRoutes(engine, h, publicMW)
 
 	// *userservice.Service 对 CustomerAdminPort 的实现由 service 包的编译期断言保证，
 	// 这里直接传，不再做运行期断言。
@@ -58,11 +58,14 @@ const (
 	userSensitiveRateWindow = time.Minute
 )
 
-func setupSiteUserRoutes(engine *web.Router, h *Handle) {
+func setupSiteUserRoutes(engine *web.Router, h *Handle, publicMW []web.Middleware) {
 	if engine == nil || h == nil {
 		return
 	}
-	api := engine.Group("/api/site/user", attachUserSession(h.svc), VisitorCSRFMiddleware())
+	mwChain := make([]web.Middleware, 0, len(publicMW)+2)
+	mwChain = append(mwChain, publicMW...)
+	mwChain = append(mwChain, attachUserSession(h.svc), VisitorCSRFMiddleware())
+	api := engine.Group("/api/site/user", mwChain...)
 	api.Fragment().GET("/session", h.SiteSession)
 	ui := api.Group("/ui").Fragment()
 	own := api.Group("", requireSiteUser())
@@ -190,8 +193,9 @@ type UserDeps struct {
 	Platform *platform.Platform
 	Projects projectcontract.ProjectReader
 
-	Mail     usercontract.MailSender
-	SiteName string
+	Mail             usercontract.MailSender
+	SiteName         string
+	PublicMiddleware []web.Middleware
 
 	Orders          ordercontract.CustomerOrderSummaryReader
 	Growth          ordercontract.CustomerGrowthReader
@@ -247,6 +251,9 @@ func (m *UserModule) Link(d UserDeps) {
 	if d.MembershipTiers != nil {
 		m.Deps.MembershipTiers = d.MembershipTiers
 	}
+	if len(d.PublicMiddleware) > 0 {
+		m.Deps.PublicMiddleware = d.PublicMiddleware
+	}
 }
 
 // Setup 是 user 模块唯一入口：访客会话、访客面、后台 API、客户页面与工具都从这里挂。
@@ -258,7 +265,7 @@ func (m *UserModule) Setup() error {
 		return err
 	}
 	p := m.Deps.Platform
-	setupUserRoutes(p.Router, p.API, m.Service)
+	setupUserRoutes(p.Router, p.API, m.Service, m.Deps.PublicMiddleware)
 	SetVisitorLoginProbe(m.Service)
 	setupCustomerPages(p.AdminPages, m.Service, m.Deps.Orders, m.Deps.Projects, m.Deps.Membership,
 		m.Deps.Growth, m.Deps.Segments, m.Deps.Rfm, m.Deps.Cohort, m.Deps.Activity, m.Deps.MembershipAdmin, m.Deps.MembershipTiers)
