@@ -304,6 +304,7 @@ type TrafficPageCompareResp struct {
 // TrafficBindingsFacts 是站点设置里「流量绑定」片段的数据事实。
 type TrafficBindingsFacts struct {
 	ProjectID       string
+	InstanceID      string
 	GSCProperty     string
 	GA4Property     string
 	GSCOptions      []PropertyOption

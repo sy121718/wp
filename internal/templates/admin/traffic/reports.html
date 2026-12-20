@@ -4,8 +4,7 @@
 {{block pageTitle()}}{{t("rptReports", "报告与机会")}}{{end}}
 {{block body()}}
 {{sel := .Selected}}
-{{selectedSiteID := ""}}
-{{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
+{{selectedSiteID := .SelectedSiteID ?? ""}}
 {{hasSites := isset(.Sites) && len(.Sites) > 0}}
 {{canRun := canAccess("/admin/traffic/reports/run", "POST")}}
 {{canCancel := canAccess("/admin/traffic/report-runs/cancel", "POST")}}

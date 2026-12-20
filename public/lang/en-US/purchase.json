@@ -947,6 +947,14 @@
       "remark": "stage-c ui"
     },
     {
+      "key": "poFinanceEmpty",
+      "value": "No bills or payments recorded for this purchase order yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "round-5 lazy finance tab"
+    },
+    {
       "key": "poOvFx",
       "value": "Total FX difference",
       "scope": "admin_ui",

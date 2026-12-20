@@ -1,7 +1,7 @@
 {{canSave := canAccess("/admin/system/traffic-bindings/save", "POST")}}
 {{gscProp := .GSCProperty}}
 {{ga4Prop := .GA4Property}}
-{{tbKey := (isset(.InstanceID) && .InstanceID != "" ? .InstanceID : .ProjectID)}}
+{{tbKey := (.InstanceID != "" ? .InstanceID : .ProjectID)}}
 {{tbFormID := (tbKey != "" ? ("seo-traffic-bindings-" + tbKey) : "seo-traffic-bindings")}}
 {{tbGscID := (tbKey != "" ? ("seo-gsc-property-" + tbKey) : "seo-gsc-property")}}
 {{tbGa4ID := (tbKey != "" ? ("seo-ga4-property-" + tbKey) : "seo-ga4-property")}}

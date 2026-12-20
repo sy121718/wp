@@ -459,6 +459,23 @@ func newDetailTemplatePageEngine(t *testing.T) (*web.Router, *detailFixture) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	pageview.InstallOnRouter(engine)
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			if method != http.MethodPost {
+				return false
+			}
+			switch path {
+			case "/api/contenttemplate/create",
+				"/api/product/detail-template/create",
+				"/api/product/detail-template/publish",
+				"/api/product/detail-template/apply",
+				"/api/product/detail-template/update-url":
+				return true
+			}
+			return false
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 

@@ -15,7 +15,7 @@
          <input type="hidden" name="projectId" value="{{selectedProject}}">
          <div class="form-grid">…字段…</div>
      {{yield drawerClose(saveLabel=t("invListSave", "保存仓库"),
-         allowed=isset(.Buttons["inventory.warehouse_update"]))}}
+         allowed=canAccess("/api/inventory/warehouse/update", "POST"))}}
 
    本地 <template id="tpl-x"> 抽屉同样把这两个 yield 放进模板里即可。
 

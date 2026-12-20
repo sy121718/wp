@@ -947,6 +947,14 @@
       "remark": "stage-c ui"
     },
     {
+      "key": "poFinanceEmpty",
+      "value": "这张采购单还没有账单或付款记录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "round-5 lazy finance tab"
+    },
+    {
       "key": "poOvFx",
       "value": "汇兑差异合计",
       "scope": "admin_ui",

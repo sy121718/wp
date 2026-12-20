@@ -19,7 +19,7 @@
              {{yield fieldClose()}}
          </div>
      {{yield formClose(cancelHref=.CancelHref, cancelLabel=t("uiActCancel", "取消"),
-         saveLabel=t("brandNewSubmit", "新建品牌"), allowed=isset(.Buttons["product.brand_create"]))}}
+         saveLabel=t("brandNewSubmit", "新建品牌"), allowed=canAccess("/api/product/brand/create", "POST"))}}
 
    标准声明（check-write-attributes.sh 的判据就按这一份）：
      · data-write + 唯一 HTMX 写方法 hx-post（后台写请求全仓只用 POST；
