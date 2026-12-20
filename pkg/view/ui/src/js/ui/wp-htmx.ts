@@ -370,7 +370,17 @@
                     for (var ai = 0; ai < attrNames.length; ai++) {
                         var k = attrNames[ai];
                         var v = widget.getAttribute(k);
-                        if (v !== null && v !== '') keep[k] = v;
+                        if (v === null || v === '') continue;
+                        if (k === 'hx-trigger') {
+                            // outerHTML 替换后不得延续首载触发器（load/revealed/intersect/wb:widget-load），
+                            // 否则 wb:rescan 会重新触发首载造成无限请求循环；仅保留重试/联动触发。
+                            var keptTriggers = v.split(',').map(function (s) { return s.trim(); }).filter(function (s) {
+                                return s !== '' && !/^(load|revealed|intersect|wb:widget-load)(\s|$)/i.test(s);
+                            });
+                            if (keptTriggers.length > 0) keep[k] = keptTriggers.join(', ');
+                            continue;
+                        }
+                        keep[k] = v;
                     }
                     state.widgetAttrs = keep;
                 }
