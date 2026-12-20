@@ -36,6 +36,10 @@ const (
 	PurchaseNewPageTemplate = "admin/purchase/purchase_new.html"
 	// PurchaseDetailPageTemplate 是采购单详情整页模板。
 	PurchaseDetailPageTemplate = "admin/purchase/purchase_detail.html"
+	// PurchaseFinanceFragmentTemplate 是采购单财务明细（账单与付款）按需片段。
+	PurchaseFinanceFragmentTemplate = "admin/purchase/components/purchase_finance_records.html"
+	// PurchaseReturnsFragmentTemplate 是采购单退货与附件按需片段。
+	PurchaseReturnsFragmentTemplate = "admin/purchase/components/purchase_returns_panel.html"
 	// PurchaseReceiptPageTemplate 是采购单登记入库整页模板。
 	PurchaseReceiptPageTemplate = "admin/purchase/drawers/purchase_receipt.html"
 	// PurchaseProductionPageTemplate 是生产入库整页模板。
@@ -174,6 +178,62 @@ func (h *Handle) PurchaseDetailPage(c *web.Ctx) {
 		return
 	}
 	pageview.RenderPage(c, PurchaseDetailPageTemplate, d)
+}
+
+// PurchaseFinanceFragment 渲染采购单「账单与付款」按需片段（pd-finance 页签首次激活时请求）。
+// 仅复用 /api/inventory/purchase/get 读权限；写按钮在片段内单独受 /api/inventory/purchase/update POST 保护。
+func (h *Handle) PurchaseFinanceFragment(c *web.Ctx) {
+	q, err := binding.ParseQuery[purchasedto.GetPurchaseOrderReq](c)
+	if err != nil {
+		pageview.FailParam(c, purchaseErrScene)
+		return
+	}
+	_, selected, err := h.selectProject(c, q.ProjectID)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, err)
+		return
+	}
+	ctx := c.Request().Context()
+	order, oerr := h.svc.GetPurchaseOrder(ctx, &purchasedto.GetPurchaseOrderReq{ProjectID: selected, ID: q.ID})
+	if oerr != nil {
+		purchaseFail(c, oerr)
+		return
+	}
+	bills, payments, ferr := h.svc.OrderFinanceRecords(ctx, selected, order.ID)
+	if ferr != nil {
+		purchaseFail(c, ferr)
+		return
+	}
+	pageview.RenderFragment(c, PurchaseFinanceFragmentTemplate, map[string]any{
+		"SelectedProject": selected,
+		"OrderID":         order.ID,
+		"SourceID":        order.SourceID,
+		"Bills":           bills,
+		"Payments":        payments,
+	})
+}
+
+// PurchaseReturnsFragment 渲染采购单「退货与附件」按需片段（pd-extra 页签首次激活时请求）。
+func (h *Handle) PurchaseReturnsFragment(c *web.Ctx) {
+	q, err := binding.ParseQuery[purchasedto.GetPurchaseOrderReq](c)
+	if err != nil {
+		pageview.FailParam(c, purchaseErrScene)
+		return
+	}
+	_, selected, err := h.selectProject(c, q.ProjectID)
+	if err != nil {
+		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, err)
+		return
+	}
+	returns, rerr := h.svc.OrderReturnViews(c.Request().Context(), selected, q.ID)
+	if rerr != nil {
+		purchaseFail(c, rerr)
+		return
+	}
+	pageview.RenderFragment(c, PurchaseReturnsFragmentTemplate, map[string]any{
+		"Returns":         returns,
+		"AttachmentCount": 0,
+	})
 }
 
 func (h *Handle) PurchaseReceiptPage(c *web.Ctx) {

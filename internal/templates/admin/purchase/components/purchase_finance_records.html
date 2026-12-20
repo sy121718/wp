@@ -1,0 +1,78 @@
+{* 采购单财务明细片段：按需加载（pd-finance 页签激活时请求），写按钮仍独立受写权限保护。 *}
+{{selectedProject := .SelectedProject}}
+{{orderID := .OrderID}}
+{{sourceID := .SourceID}}
+{{canFinanceWrite := canAccess("/api/inventory/purchase/update", "POST")}}
+<section class="card card-body">
+    <h2 class="card-title">{{ t("poFinance", "账单与付款") }}</h2>
+    {{if canFinanceWrite}}
+    <div class="form-actions">
+        <button type="button" class="btn btn-sm btn-ghost"
+                data-drawer-open data-drawer-size="wide"
+                hx-get="/admin/inventory/purchases/return-form?projectId={{selectedProject}}&amp;orderId={{orderID}}"
+                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                data-drawer-title="{{ t("retTitle", "采购退货") }}">{{ t("retTitle", "采购退货") }}</button>
+        <button type="button" class="btn btn-sm"
+                data-drawer-open data-drawer-size="wide"
+                hx-get="/admin/inventory/purchases/bill-form?project={{selectedProject}}&amp;sourceId={{sourceID}}&amp;orderId={{orderID}}"
+                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                data-drawer-title="{{ t("poRecordBill", "记采购账单") }}">{{ t("poRecordBill", "记采购账单") }}</button>
+        <button type="button" class="btn btn-sm"
+                data-drawer-open data-drawer-size="wide"
+                hx-get="/admin/inventory/purchases/payment-form?project={{selectedProject}}&amp;sourceId={{sourceID}}&amp;orderId={{orderID}}"
+                hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                data-drawer-title="{{ t("poRecordPay", "登记付款") }}">{{ t("poRecordPay", "登记付款") }}</button>
+    </div>
+    {{end}}
+    {{if len(.Bills) == 0 && len(.Payments) == 0}}
+    {{include "../../partials/empty_state.html" map("title", t("poFinanceEmpty", "这张采购单还没有账单或付款记录。"))}}
+    {{end}}
+    {{if len(.Bills) > 0}}
+    <div class="table-wrap table-scroll" tabindex="0">
+        <table class="data-table">
+            <thead><tr>
+                <th>{{ t("billNo", "账单号") }}</th>
+                <th>{{ t("billAmount", "金额") }}</th>
+                <th>{{ t("poBookedAt", "记账日") }}</th>
+                <th>{{ t("poDueAt", "到期日") }}</th>
+                <th>{{ t("purPhRemark", "备注") }}</th>
+            </tr></thead>
+            <tbody>
+            {{range _, b := .Bills}}
+            <tr>
+                <td data-label="{{ t("billNo", "账单号") }}"><code>{{ b.BillNo }}</code></td>
+                <td data-label="{{ t("billAmount", "金额") }}">{{ b.Currency }} {{ b.Amount }} ({{ b.BaseAmount }})</td>
+                <td data-label="{{ t("poBookedAt", "记账日") }}">{{ b.BookedAt }}</td>
+                <td data-label="{{ t("poDueAt", "到期日") }}">{{if b.DueAt}}{{ b.DueAt }}{{else}}—{{end}}</td>
+                <td class="cell-wrap" data-label="{{ t("purPhRemark", "备注") }}">{{if b.Remark}}{{ b.Remark }}{{else}}—{{end}}</td>
+            </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{end}}
+    {{if len(.Payments) > 0}}
+    <div class="table-wrap table-scroll" tabindex="0">
+        <table class="data-table">
+            <thead><tr>
+                <th>{{ t("poPayNo", "付款单号") }}</th>
+                <th>{{ t("payMethod", "支付方式") }}</th>
+                <th>{{ t("billAmount", "金额") }}</th>
+                <th>{{ t("poPaidAt", "付款日") }}</th>
+                <th>{{ t("purPhRemark", "备注") }}</th>
+            </tr></thead>
+            <tbody>
+            {{range _, p := .Payments}}
+            <tr>
+                <td data-label="{{ t("poPayNo", "付款单号") }}"><code>{{ p.PaymentNo }}</code></td>
+                <td data-label="{{ t("payMethod", "支付方式") }}">{{ p.Method }}</td>
+                <td data-label="{{ t("billAmount", "金额") }}">{{ p.Currency }} {{ p.Amount }} ({{ p.BaseAmount }})</td>
+                <td data-label="{{ t("poPaidAt", "付款日") }}">{{ p.PaidAt }}</td>
+                <td class="cell-wrap" data-label="{{ t("purPhRemark", "备注") }}">{{if p.Remark}}{{ p.Remark }}{{else}}—{{end}}</td>
+            </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{end}}
+</section>

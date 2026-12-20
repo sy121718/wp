@@ -159,8 +159,8 @@ func TestPurchaseHelpersAndInTransitGuards(t *testing.T) {
 	if fromAt.Format("2006-01-02") != "2026-01-01" || !toAt.Equal(time.Date(2026, 1, 11, 0, 0, 0, 0, time.UTC)) {
 		t.Fatalf("日期区间解析异常: from=%v to=%v", fromAt, toAt)
 	}
-	if !containsID(`["a","b"]`, `"b"`) || containsID("", "a") {
-		t.Fatal("containsID 判断异常")
+	if !containsID(`["a","b"]`, "b") || containsID(`["po-10","po-11"]`, "po-1") || containsID("", "a") || containsID("invalid", "a") {
+		t.Fatal("containsID 精确 JSON 数组匹配异常")
 	}
 	if abs64(-3.5) != 3.5 || abs64(2.5) != 2.5 {
 		t.Fatal("abs64 计算异常")

@@ -45,7 +45,33 @@ func (m *Model) ListPayments(ctx context.Context, projectID string, limit, offse
 	out := make([]*PaymentEntity, 0, limit)
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Model(&PaymentEntity{}).
-			Where("project_id = ?", projectID).Order("paid_at DESC").Limit(limit).Offset(offset).Find(&out).Error
+			Where("project_id = ?", projectID).
+			Order("paid_at DESC, id DESC").
+			Limit(limit).Offset(offset).Find(&out).Error
 	})
 	return out, err
+}
+
+// ListPaymentsByOrder 精确查询关联某采购单的付款（不含冲销），先按工程与 jsonb 成员关系过滤再稳定排序。
+func (m *Model) ListPaymentsByOrder(ctx context.Context, projectID, orderID string) ([]*PaymentEntity, error) {
+	out := make([]*PaymentEntity, 0)
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&PaymentEntity{}).
+			Where("project_id = ? AND is_reversal = FALSE AND order_ids @> jsonb_build_array(?::text)", projectID, orderID).
+			Order("paid_at DESC, id DESC").
+			Find(&out).Error
+	})
+	return out, err
+}
+
+// SumPaymentFXDiff 在数据库侧汇总工程付款的汇兑差异合计（无 5000 行截断）。
+func (m *Model) SumPaymentFXDiff(ctx context.Context, projectID string) (float64, error) {
+	var total float64
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&PaymentEntity{}).
+			Select("COALESCE(SUM(fx_diff_base), 0)").
+			Where("project_id = ?", projectID).
+			Scan(&total).Error
+	})
+	return total, err
 }

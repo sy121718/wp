@@ -26,8 +26,8 @@ func (s *Service) PurchaseDetailPage(ctx context.Context, req *purchasedto.GetPu
 	if m, merr := s.ThreeWayCompare(ctx, projectID, req.ID); merr == nil {
 		d.Match = m
 	}
-	d.Bills, d.Payments = s.orderFinanceRecords(ctx, projectID, req.ID)
-	d.Returns = s.orderReturnViews(ctx, projectID, req.ID)
+	// 财务明细（账单/付款）与退货记录已迁入非默认页签按需加载（pd-finance / pd-extra），
+	// 主详情页不再同步查询完整账单/付款/退货明细；顶部三单匹配仅走数据库侧轻量 SUM。
 	if cerr := s.fillCorrectionView(ctx, d, order); cerr != nil {
 		return nil, cerr
 	}
@@ -75,45 +75,66 @@ func (s *Service) orderBaseTotalOf(ctx context.Context, projectID string, o *pur
 	return total
 }
 
-func (s *Service) orderFinanceRecords(ctx context.Context, projectID, orderID string) ([]purchasedto.OrderBillView, []purchasedto.OrderPaymentView) {
-	var billsOut []purchasedto.OrderBillView
-	if bills, err := s.m.ListBills(ctx, projectID, 500, 0); err == nil {
-		for _, b := range bills {
-			if b == nil || b.IsReversal || !containsID(b.OrderIDs, orderID) {
-				continue
-			}
-			dueAt := ""
-			if b.DueAt != nil {
-				dueAt = b.DueAt.Format("2006-01-02")
-			}
-			billsOut = append(billsOut, purchasedto.OrderBillView{
-				BillNo: b.BillNo, Currency: b.Currency,
-				Amount: purchasedto.FormatMoney(b.Amount), BaseAmount: purchasedto.FormatMoney(b.BaseAmount),
-				BookedAt: b.BookedAt.Format("2006-01-02"), DueAt: dueAt, Remark: b.Remark,
-			})
-		}
+// OrderFinanceRecords 在数据库侧精确查询某采购单关联的非冲销账单与付款，区分空结果与查询失败。
+// 先验证采购单归属当前工程，再按 jsonb 成员关系过滤与稳定排序（无 500 行截断）。
+func (s *Service) OrderFinanceRecords(ctx context.Context, projectID, orderID string) (
+	[]purchasedto.OrderBillView, []purchasedto.OrderPaymentView, error) {
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, nil, err
 	}
-	var paysOut []purchasedto.OrderPaymentView
-	if pays, err := s.m.ListPayments(ctx, projectID, 500, 0); err == nil {
-		for _, p := range pays {
-			if p == nil || p.IsReversal || !containsID(p.OrderIDs, orderID) {
-				continue
-			}
-			paysOut = append(paysOut, purchasedto.OrderPaymentView{
-				PaymentNo: p.PaymentNo, Method: p.Method, Currency: p.Currency,
-				Amount: purchasedto.FormatMoney(p.Amount), BaseAmount: purchasedto.FormatMoney(p.BaseAmount),
-				PaidAt: p.PaidAt.Format("2006-01-02"), Remark: p.Remark,
-			})
-		}
+	if _, oerr := s.m.GetPurchaseOrder(ctx, orderID, pid); oerr != nil {
+		return nil, nil, oerr
 	}
-	return billsOut, paysOut
+	bills, berr := s.m.ListBillsByOrder(ctx, pid, orderID)
+	if berr != nil {
+		return nil, nil, berr
+	}
+	billsOut := make([]purchasedto.OrderBillView, 0, len(bills))
+	for _, b := range bills {
+		if b == nil || b.IsReversal {
+			continue
+		}
+		dueAt := ""
+		if b.DueAt != nil {
+			dueAt = b.DueAt.Format("2006-01-02")
+		}
+		billsOut = append(billsOut, purchasedto.OrderBillView{
+			BillNo: b.BillNo, Currency: b.Currency,
+			Amount: purchasedto.FormatMoney(b.Amount), BaseAmount: purchasedto.FormatMoney(b.BaseAmount),
+			BookedAt: b.BookedAt.Format("2006-01-02"), DueAt: dueAt, Remark: b.Remark,
+		})
+	}
+	pays, perr := s.m.ListPaymentsByOrder(ctx, pid, orderID)
+	if perr != nil {
+		return nil, nil, perr
+	}
+	paysOut := make([]purchasedto.OrderPaymentView, 0, len(pays))
+	for _, p := range pays {
+		if p == nil || p.IsReversal {
+			continue
+		}
+		paysOut = append(paysOut, purchasedto.OrderPaymentView{
+			PaymentNo: p.PaymentNo, Method: p.Method, Currency: p.Currency,
+			Amount: purchasedto.FormatMoney(p.Amount), BaseAmount: purchasedto.FormatMoney(p.BaseAmount),
+			PaidAt: p.PaidAt.Format("2006-01-02"), Remark: p.Remark,
+		})
+	}
+	return billsOut, paysOut, nil
 }
 
-// orderReturnViews 取本单的退货记录（退货单已冻结，只读展示）。
-func (s *Service) orderReturnViews(ctx context.Context, projectID, orderID string) []purchasedto.OrderReturnView {
-	rows, err := s.m.ListReturnsByOrder(ctx, projectID, orderID)
+// OrderReturnViews 取本单的退货记录（退货单已冻结，只读展示），区分空结果与查询失败。
+func (s *Service) OrderReturnViews(ctx context.Context, projectID, orderID string) ([]purchasedto.OrderReturnView, error) {
+	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
-		return nil
+		return nil, err
+	}
+	if _, oerr := s.m.GetPurchaseOrder(ctx, orderID, pid); oerr != nil {
+		return nil, oerr
+	}
+	rows, err := s.m.ListReturnsByOrder(ctx, pid, orderID)
+	if err != nil {
+		return nil, err
 	}
 	out := make([]purchasedto.OrderReturnView, 0, len(rows))
 	for _, r := range rows {
@@ -126,7 +147,7 @@ func (s *Service) orderReturnViews(ctx context.Context, projectID, orderID strin
 			OperatorName: r.OperatorName, CreateTime: r.CreateTime.Format("2006-01-02 15:04"),
 		})
 	}
-	return out
+	return out, nil
 }
 
 // fillCorrectionView 在冻结态下补更正字段白名单与版本历史；未冻结不下发（走常规编辑）。

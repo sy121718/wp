@@ -1,12 +1,12 @@
 {* 采购单详情：只读事实 + 按状态可用的动作，表单只在动作块内。 *}
 {{extends "../layout.html"}}
 {{import "../partials/tabs_shell.html"}}
+{{import "../partials/widget_shell.html"}}
 {{block pageTitle()}}{{ .Order.Code }}{{end}}
 {{block topbarTitle()}}{{if .Order.Code != ""}}{{.Order.Code}}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{o := .Order}}
-{{canFinanceWrite := canAccess("/api/inventory/purchase/update", "POST")}}
 <div class="stack purchase-page">
     <header class="page-head">
         <div class="page-head-nav">
@@ -157,114 +157,11 @@
     {{yield tabPanelClose()}}
 
     {{yield tabPanelOpen(panel="pd-finance", active=false)}}
-    <section class="card card-body">
-        <h2 class="card-title">{{ t("poFinance", "账单与付款") }}</h2>
-        {{if canFinanceWrite}}
-        <div class="form-actions">
-            <button type="button" class="btn btn-sm btn-ghost"
-                    data-drawer-open data-drawer-size="wide"
-                    hx-get="/admin/inventory/purchases/return-form?projectId={{selectedProject}}&amp;orderId={{o.ID}}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                    data-drawer-title="{{ t("retTitle", "采购退货") }}">{{ t("retTitle", "采购退货") }}</button>
-            <button type="button" class="btn btn-sm"
-                    data-drawer-open data-drawer-size="wide"
-                    hx-get="/admin/inventory/purchases/bill-form?project={{selectedProject}}&amp;sourceId={{o.SourceID}}&amp;orderId={{o.ID}}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                    data-drawer-title="{{ t("poRecordBill", "记采购账单") }}">{{ t("poRecordBill", "记采购账单") }}</button>
-            <button type="button" class="btn btn-sm"
-                    data-drawer-open data-drawer-size="wide"
-                    hx-get="/admin/inventory/purchases/payment-form?project={{selectedProject}}&amp;sourceId={{o.SourceID}}&amp;orderId={{o.ID}}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                    data-drawer-title="{{ t("poRecordPay", "登记付款") }}">{{ t("poRecordPay", "登记付款") }}</button>
-        </div>
-        {{end}}
-        {{if len(.Bills) > 0}}
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{ t("billNo", "账单号") }}</th>
-                    <th>{{ t("billAmount", "金额") }}</th>
-                    <th>{{ t("poBookedAt", "记账日") }}</th>
-                    <th>{{ t("poDueAt", "到期日") }}</th>
-                    <th>{{ t("purPhRemark", "备注") }}</th>
-                </tr></thead>
-                <tbody>
-                {{range _, b := .Bills}}
-                <tr>
-                    <td data-label="{{ t("billNo", "账单号") }}"><code>{{ b.BillNo }}</code></td>
-                    <td data-label="{{ t("billAmount", "金额") }}">{{ b.Currency }} {{ b.Amount }} ({{ b.BaseAmount }})</td>
-                    <td data-label="{{ t("poBookedAt", "记账日") }}">{{ b.BookedAt }}</td>
-                    <td data-label="{{ t("poDueAt", "到期日") }}">{{if b.DueAt}}{{ b.DueAt }}{{else}}—{{end}}</td>
-                    <td class="cell-wrap" data-label="{{ t("purPhRemark", "备注") }}">{{if b.Remark}}{{ b.Remark }}{{else}}—{{end}}</td>
-                </tr>
-                {{end}}
-                </tbody>
-            </table>
-        </div>
-        {{end}}
-        {{if len(.Payments) > 0}}
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{ t("poPayNo", "付款单号") }}</th>
-                    <th>{{ t("payMethod", "支付方式") }}</th>
-                    <th>{{ t("billAmount", "金额") }}</th>
-                    <th>{{ t("poPaidAt", "付款日") }}</th>
-                    <th>{{ t("purPhRemark", "备注") }}</th>
-                </tr></thead>
-                <tbody>
-                {{range _, p := .Payments}}
-                <tr>
-                    <td data-label="{{ t("poPayNo", "付款单号") }}"><code>{{ p.PaymentNo }}</code></td>
-                    <td data-label="{{ t("payMethod", "支付方式") }}">{{ p.Method }}</td>
-                    <td data-label="{{ t("billAmount", "金额") }}">{{ p.Currency }} {{ p.Amount }} ({{ p.BaseAmount }})</td>
-                    <td data-label="{{ t("poPaidAt", "付款日") }}">{{ p.PaidAt }}</td>
-                    <td class="cell-wrap" data-label="{{ t("purPhRemark", "备注") }}">{{if p.Remark}}{{ p.Remark }}{{else}}—{{end}}</td>
-                </tr>
-                {{end}}
-                </tbody>
-            </table>
-        </div>
-        {{end}}
-    </section>
-
+    {{yield widgetSlot(id="pd-finance-widget", src=queryURL("/admin/inventory/purchases/detail/finance", "project", selectedProject, "id", o.ID), trigger="tab", swap="innerHTML", lines=3)}}
     {{yield tabPanelClose()}}
 
     {{yield tabPanelOpen(panel="pd-extra", active=false)}}
-    <section class="card card-body">
-        <h2 class="card-title">{{ t("pdReturnsTitle", "退货记录") }}</h2>
-        {{if !isset(.Returns) || len(.Returns) == 0}}
-        {{include "../partials/empty_state.html" map("title", t("pdReturnsEmpty", "这张采购单还没有退货记录。"))}}
-        {{else}}
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{ t("retNo", "退货单号") }}</th>
-                    <th>{{ t("retReason", "原因") }}</th>
-                    <th>{{ t("billAmount", "金额") }}</th>
-                    <th>{{ t("purColOperator", "操作人") }}</th>
-                    <th>{{ t("retCreatedAt", "退货时间") }}</th>
-                </tr></thead>
-                <tbody>
-                {{range _, r := .Returns}}
-                <tr>
-                    <td data-label="{{ t("retNo", "退货单号") }}"><code>{{r.ReturnNo}}</code></td>
-                    <td data-label="{{ t("retReason", "原因") }}">{{if r.Reason}}{{ t(r.Reason, r.Reason) }}{{else}}—{{end}}</td>
-                    <td data-label="{{ t("billAmount", "金额") }}">{{r.Currency}} {{ fixed(r.BaseTotal, 2) }}</td>
-                    <td data-label="{{ t("purColOperator", "操作人") }}">{{if r.OperatorName}}{{r.OperatorName}}{{else}}—{{end}}</td>
-                    <td data-label="{{ t("retCreatedAt", "退货时间") }}">{{r.CreateTime}}</td>
-                </tr>
-                {{end}}
-                </tbody>
-            </table>
-        </div>
-        {{end}}
-    </section>
-    <section class="card card-body">
-        <h2 class="card-title">{{ t("pdAttachTitle", "凭证与附件") }}</h2>
-        <p class="page-sub">{{ t("pdAttachHint", "记账单、付款与退货的凭证都在媒体库；这里只汇总本单已挂的张数。") }}</p>
-        <p class="stat-value">{{ if isset(.Attachments) }}{{ len(.Attachments) }}{{ else }}0{{ end }}</p>
-    </section>
+    {{yield widgetSlot(id="pd-extra-widget", src=queryURL("/admin/inventory/purchases/detail/returns", "project", selectedProject, "id", o.ID), trigger="tab", swap="innerHTML", lines=3)}}
     {{yield tabPanelClose()}}
     {{yield tabsClose()}}
 

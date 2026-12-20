@@ -39,11 +39,65 @@ func (m *Model) InsertBillTx(ctx context.Context, tx *gorm.DB, e *BillEntity) er
 	return tx.WithContext(ctx).Create(e).Error
 }
 
+// UnpaidBillRow 是账单与累计已付金额（主币种）的 SQL 聚合行，用于应付账龄与未结明细共享查询。
+type UnpaidBillRow struct {
+	BillEntity
+	PaidBase float64 `gorm:"column:paid_base"`
+}
+
 func (m *Model) ListBills(ctx context.Context, projectID string, limit, offset int) ([]*BillEntity, error) {
 	out := make([]*BillEntity, 0, limit)
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Model(&BillEntity{}).
-			Where("project_id = ?", projectID).Order("booked_at DESC").Limit(limit).Offset(offset).Find(&out).Error
+			Where("project_id = ?", projectID).
+			Order("booked_at DESC, id DESC").
+			Limit(limit).Offset(offset).Find(&out).Error
+	})
+	return out, err
+}
+
+// ListBillsByOrder 精确查询关联某采购单的账单（不含冲销），先按工程与 jsonb 成员关系过滤再稳定排序。
+func (m *Model) ListBillsByOrder(ctx context.Context, projectID, orderID string) ([]*BillEntity, error) {
+	out := make([]*BillEntity, 0)
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&BillEntity{}).
+			Where("project_id = ? AND is_reversal = FALSE AND order_ids @> jsonb_build_array(?::text)", projectID, orderID).
+			Order("booked_at DESC, id DESC").
+			Find(&out).Error
+	})
+	return out, err
+}
+
+// SumBillBaseByOrder 在数据库侧汇总某采购单关联账单（不含冲销）的主币种金额，无固定行数截断。
+func (m *Model) SumBillBaseByOrder(ctx context.Context, projectID, orderID string) (float64, error) {
+	var total float64
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&BillEntity{}).
+			Select("COALESCE(SUM(base_amount), 0)").
+			Where("project_id = ? AND is_reversal = FALSE AND order_ids @> jsonb_build_array(?::text)", projectID, orderID).
+			Scan(&total).Error
+	})
+	return total, err
+}
+
+// ListUnpaidBillsWithPaid 通过单条 SQL LEFT JOIN 聚合返回工程下所有未结清的非冲销账单及其累计已付主币种金额。
+// 与旧实现相比无 2000/5000 行截断，且应付账龄与未结账单明细共享同一份查询结果。
+func (m *Model) ListUnpaidBillsWithPaid(ctx context.Context, projectID string) ([]UnpaidBillRow, error) {
+	out := make([]UnpaidBillRow, 0)
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Raw(`
+			SELECT b.*, COALESCE(p.paid_base, 0) AS paid_base
+			FROM inventory_purchase_bills b
+			LEFT JOIN (
+				SELECT bill_id, SUM(CASE WHEN is_reversal THEN -base_amount ELSE base_amount END) AS paid_base
+				FROM inventory_purchase_payments
+				WHERE project_id = ? AND bill_id IS NOT NULL
+				GROUP BY bill_id
+			) p ON p.bill_id = b.id
+			WHERE b.project_id = ?
+			  AND b.is_reversal = FALSE
+			  AND (b.base_amount - COALESCE(p.paid_base, 0)) > 0
+			ORDER BY b.booked_at DESC, b.id DESC`, projectID, projectID).Scan(&out).Error
 	})
 	return out, err
 }
@@ -51,7 +105,7 @@ func (m *Model) ListBills(ctx context.Context, projectID string, limit, offset i
 func (m *Model) GetBill(ctx context.Context, id, projectID string) (*BillEntity, error) {
 	e := &BillEntity{}
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&BillEntity{}).Where("id = ?", id).First(e).Error
+		return tx.WithContext(ctx).Model(&BillEntity{}).Where("id = ? AND project_id = ?", id, projectID).First(e).Error
 	})
 	return e, err
 }

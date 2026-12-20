@@ -8,6 +8,7 @@ import (
 
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasemodel "go_wp/internal/module/purchase/model"
+	"go_wp/pkg/jsonx"
 	"go_wp/pkg/utils"
 )
 
@@ -23,15 +24,23 @@ func (s *Service) PurchaseOverview(ctx context.Context, projectID, from, to stri
 	fromAt, toAt := parsePurchaseRange(from, to)
 	out := &purchasecontract.PurchaseOverviewStats{}
 
-	// 账龄（主币种应付余额与分档）。
-	if aging, aerr := s.PayableAging(ctx, pid); aerr == nil && aging != nil {
-		out.PayableTotal, out.PayableNotDue = aging.Total, aging.NotDue
-		out.PayableOver30, out.PayableOver60, out.PayableOver90 = aging.Over30, aging.Over60, aging.Over90
-		out.DueSoon, out.Overdue = aging.DueSoon, aging.Overdue
-		aw, ax := utils.StackedSegmentLayout([]float64{out.PayableOver30, out.PayableOver60, out.PayableOver90})
-		out.Over30Width, out.Over60Width, out.Over90Width = aw[0], aw[1], aw[2]
-		out.Over60X, out.Over90X = ax[1], ax[2]
+	// 未结账单与账龄共享单条 SQL 聚合结果，避免重复拉取与 2000/5000 行截断。
+	unpaidRows, uerr := s.m.ListUnpaidBillsWithPaid(ctx, pid)
+	if uerr != nil {
+		return nil, uerr
 	}
+	settings, _ := s.GetPurchaseSettings(ctx, pid)
+	alertDays := 7
+	if settings != nil {
+		alertDays = settings.DueAlertDays
+	}
+	aging := agingBucketsOf(unpaidRows, alertDays, time.Now().UTC())
+	out.PayableTotal, out.PayableNotDue = aging.Total, aging.NotDue
+	out.PayableOver30, out.PayableOver60, out.PayableOver90 = aging.Over30, aging.Over60, aging.Over90
+	out.DueSoon, out.Overdue = aging.DueSoon, aging.Overdue
+	aw, ax := utils.StackedSegmentLayout([]float64{out.PayableOver30, out.PayableOver60, out.PayableOver90})
+	out.Over30Width, out.Over60Width, out.Over90Width = aw[0], aw[1], aw[2]
+	out.Over60X, out.Over90X = ax[1], ax[2]
 
 	// 本期采购额与供应商占比（按采购单主币种金额）。
 	orders, oerr := s.m.ListOrdersInRange(ctx, pid, fromAt, toAt)
@@ -44,7 +53,10 @@ func (s *Service) PurchaseOverview(ctx context.Context, projectID, from, to stri
 		out.PeriodPurchaseBase += amt
 		supplierAmount[o.SourceID] += amt
 	}
-	names, _ := s.m.SourceNames(ctx, pid)
+	names, nerr := s.m.SourceNames(ctx, pid)
+	if nerr != nil {
+		return nil, nerr
+	}
 	for sid, amt := range supplierAmount {
 		out.SupplierShares = append(out.SupplierShares, purchasecontract.SupplierShare{
 			SupplierName: names[sid], Amount: amt,
@@ -59,25 +71,25 @@ func (s *Service) PurchaseOverview(ctx context.Context, projectID, from, to stri
 		}
 	}
 
-	// 未结账单明细：账龄只给分档合计，概览页还要逐条账单能直达付款。
-	out.UnpaidBills = s.unpaidBillsOf(ctx, pid, names)
+	// 未结账单明细：复用上面同一份聚合结果。
+	out.UnpaidBills = buildUnpaidBills(unpaidRows, names, time.Now().UTC())
 
-	// 汇兑差异合计（付款）。
-	payments, perr := s.m.ListPayments(ctx, pid, 5000, 0)
-	if perr == nil {
-		for _, p := range payments {
-			out.FXDiffTotal += p.FXDiffBase
-		}
+	// 汇兑差异合计（付款）：数据库侧精确 SUM，无 5000 行截断。
+	fxDiff, ferr := s.m.SumPaymentFXDiff(ctx, pid)
+	if ferr != nil {
+		return nil, ferr
 	}
+	out.FXDiffTotal = fxDiff
 
 	// 同 SKU 近期采购价波动。
 	spread, serr := s.m.SKUPriceSpread(ctx, pid, fromAt, toAt)
-	if serr == nil {
-		for _, r := range spread {
-			out.SKUPriceSpread = append(out.SKUPriceSpread, purchasecontract.SKUPriceSpread{
-				SKUCode: r.SKUCode, MinPrice: r.MinPrice, MaxPrice: r.MaxPrice, LastPrice: r.LastPrice,
-			})
-		}
+	if serr != nil {
+		return nil, serr
+	}
+	for _, r := range spread {
+		out.SKUPriceSpread = append(out.SKUPriceSpread, purchasecontract.SKUPriceSpread{
+			SKUCode: r.SKUCode, MinPrice: r.MinPrice, MaxPrice: r.MaxPrice, LastPrice: r.LastPrice,
+		})
 	}
 	return out, nil
 }
@@ -90,8 +102,15 @@ func (s *Service) UnpaidBillOptions(ctx context.Context, projectID, sourceID, or
 	if err != nil {
 		return nil, err
 	}
-	names, _ := s.m.SourceNames(ctx, pid)
-	all := s.unpaidBillsOf(ctx, pid, names)
+	names, nerr := s.m.SourceNames(ctx, pid)
+	if nerr != nil {
+		return nil, nerr
+	}
+	rows, uerr := s.m.ListUnpaidBillsWithPaid(ctx, pid)
+	if uerr != nil {
+		return nil, uerr
+	}
+	all := buildUnpaidBills(rows, names, time.Now().UTC())
 	out := make([]purchasecontract.UnpaidBill, 0, len(all))
 	for _, b := range all {
 		if sourceID != "" && b.SourceID != sourceID {
@@ -121,32 +140,17 @@ func (s *Service) SourceNameOf(ctx context.Context, projectID, sourceID string) 
 	return names[sourceID], nil
 }
 
-// unpaidBillsOf 汇总未结账单：已付按账单累计主币种金额，未结 = 账单主币种金额 - 已付。
-// 逾期天数按 UTC 自然日算，与账龄分档同一口径。
-func (s *Service) unpaidBillsOf(ctx context.Context, projectID string,
-	sourceNames map[string]string) []purchasecontract.UnpaidBill {
-	bills, berr := s.m.ListBills(ctx, projectID, 2000, 0)
-	if berr != nil {
-		return nil
-	}
-	payments, perr := s.m.ListPayments(ctx, projectID, 5000, 0)
-	if perr != nil {
-		return nil
-	}
-	paidByBill := map[string]float64{}
-	for _, p := range payments {
-		if p.BillID != nil {
-			paidByBill[*p.BillID] += p.BaseAmount
-		}
-	}
-	now := time.Now().UTC()
+// buildUnpaidBills 由 SQL 聚合行组装未结账单明细。
+// 逾期天数按 UTC 自然日算，与账龄分档同一口径；同逾期天数与记账日按 BillNo/ID 稳定排序。
+func buildUnpaidBills(rows []purchasemodel.UnpaidBillRow,
+	sourceNames map[string]string, now time.Time) []purchasecontract.UnpaidBill {
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
-	out := make([]purchasecontract.UnpaidBill, 0, len(bills))
-	for _, b := range bills {
-		if b == nil || b.IsReversal {
+	out := make([]purchasecontract.UnpaidBill, 0, len(rows))
+	for _, b := range rows {
+		if b.IsReversal {
 			continue
 		}
-		paid := paidByBill[b.ID]
+		paid := b.PaidBase
 		unpaid := b.BaseAmount - paid
 		if unpaid <= 0 {
 			continue
@@ -174,7 +178,10 @@ func (s *Service) unpaidBillsOf(ctx context.Context, projectID string,
 		if out[i].OverdueDays != out[j].OverdueDays {
 			return out[i].OverdueDays > out[j].OverdueDays
 		}
-		return out[i].BookedAt > out[j].BookedAt
+		if out[i].BookedAt != out[j].BookedAt {
+			return out[i].BookedAt > out[j].BookedAt
+		}
+		return out[i].ID > out[j].ID
 	})
 	return out
 }
@@ -187,18 +194,16 @@ func unpaidStatusOf(paid float64) string {
 	return "partial"
 }
 
-// firstIDOf 从账单的 order_ids 里取第一个订单 id（账单可挂多张采购单，行内直达付款只带主单）。
+// firstIDOf 从账单的 order_ids JSON 数组中取第一个订单 id（账单可挂多张采购单，行内直达付款只带主单）。
 func firstIDOf(rawJSON string) string {
-	start := indexOf(rawJSON, "\"")
-	if start < 0 {
+	if rawJSON == "" {
 		return ""
 	}
-	rest := rawJSON[start+1:]
-	end := indexOf(rest, "\"")
-	if end <= 0 {
+	var ids []string
+	if err := jsonx.Unmarshal([]byte(rawJSON), &ids); err != nil || len(ids) == 0 {
 		return ""
 	}
-	return rest[:end]
+	return ids[0]
 }
 
 func parsePurchaseRange(from, to string) (time.Time, time.Time) {

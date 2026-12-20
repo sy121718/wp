@@ -1,0 +1,35 @@
+{* 采购单退货与附件面板片段：按需加载（pd-extra 页签激活时请求）。 *}
+<section class="card card-body">
+    <h2 class="card-title">{{ t("pdReturnsTitle", "退货记录") }}</h2>
+    {{if !isset(.Returns) || len(.Returns) == 0}}
+    {{include "../../partials/empty_state.html" map("title", t("pdReturnsEmpty", "这张采购单还没有退货记录。"))}}
+    {{else}}
+    <div class="table-wrap table-scroll" tabindex="0">
+        <table class="data-table">
+            <thead><tr>
+                <th>{{ t("retNo", "退货单号") }}</th>
+                <th>{{ t("retReason", "原因") }}</th>
+                <th>{{ t("billAmount", "金额") }}</th>
+                <th>{{ t("purColOperator", "操作人") }}</th>
+                <th>{{ t("retCreatedAt", "退货时间") }}</th>
+            </tr></thead>
+            <tbody>
+            {{range _, r := .Returns}}
+            <tr>
+                <td data-label="{{ t("retNo", "退货单号") }}"><code>{{r.ReturnNo}}</code></td>
+                <td data-label="{{ t("retReason", "原因") }}">{{if r.Reason}}{{ t(r.Reason, r.Reason) }}{{else}}—{{end}}</td>
+                <td data-label="{{ t("billAmount", "金额") }}">{{r.Currency}} {{ fixed(r.BaseTotal, 2) }}</td>
+                <td data-label="{{ t("purColOperator", "操作人") }}">{{if r.OperatorName}}{{r.OperatorName}}{{else}}—{{end}}</td>
+                <td data-label="{{ t("retCreatedAt", "退货时间") }}">{{r.CreateTime}}</td>
+            </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{end}}
+</section>
+<section class="card card-body">
+    <h2 class="card-title">{{ t("pdAttachTitle", "凭证与附件") }}</h2>
+    <p class="page-sub">{{ t("pdAttachHint", "记账单、付款与退货的凭证都在媒体库；这里只汇总本单已挂的张数。") }}</p>
+    <p class="stat-value">{{ if isset(.AttachmentCount) }}{{ .AttachmentCount }}{{ else }}0{{ end }}</p>
+</section>

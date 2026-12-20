@@ -31,6 +31,10 @@ type PurchaseService interface {
 	// 控制器只做绑定 → 调这里 → 出口，状态判定与取数不在控制器。
 	PurchaseDetailPage(ctx context.Context, req *purchasedto.GetPurchaseOrderReq, projectID string,
 		projects []projectcontract.ProjectResp, listQuery string) (*purchasedto.PurchaseDetailPageResp, error)
+	// OrderFinanceRecords 精确返回某采购单关联的非冲销账单与付款（按需页签加载）。
+	OrderFinanceRecords(ctx context.Context, projectID, orderID string) ([]purchasedto.OrderBillView, []purchasedto.OrderPaymentView, error)
+	// OrderReturnViews 返回某采购单关联的退货记录（按需页签加载）。
+	OrderReturnViews(ctx context.Context, projectID, orderID string) ([]purchasedto.OrderReturnView, error)
 	PurchaseReceiptPage(ctx context.Context, req *purchasedto.GetPurchaseOrderReq, projectID string,
 		projects []projectcontract.ProjectResp, listQuery string) (*purchasedto.PurchaseReceiptPageResp, error)
 	ListPurchaseOrders(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (list []*purchasedto.PurchaseOrderResp, err error)

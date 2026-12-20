@@ -33,6 +33,22 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 	pageview.InstallOnRouter(engine)
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			switch method + " " + path {
+			case "POST /api/inventory/purchase/create",
+				"POST /api/inventory/purchase/production",
+				"POST /api/inventory/purchase/update",
+				"POST /api/inventory/purchase/receipt",
+				"GET /api/inventory/purchase/get",
+				"GET /admin/inventory/purchases/detail/finance",
+				"GET /admin/inventory/purchases/detail/returns":
+				return true
+			}
+			return false
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 

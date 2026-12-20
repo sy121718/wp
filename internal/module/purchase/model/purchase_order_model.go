@@ -114,7 +114,7 @@ func (m *Model) CreatePurchaseOrderTx(ctx context.Context, tx *gorm.DB, e *Purch
 func (m *Model) GetPurchaseOrder(ctx context.Context, id, projectID string) (e *PurchaseOrderEntity, err error) {
 	e = &PurchaseOrderEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&PurchaseOrderEntity{}).Where("id = ?", id).First(e).Error
+		return tx.WithContext(ctx).Model(&PurchaseOrderEntity{}).Where("id = ? AND project_id = ?", id, projectID).First(e).Error
 	})
 	return e, err
 }
