@@ -1,0 +1,365 @@
+//go:build uitest
+
+package templates
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	seodto "go_wp/internal/module/seo/dto"
+	"go_wp/pkg/test/browser"
+
+	"github.com/chromedp/chromedp"
+)
+
+func mountStaticAssets(mux *http.ServeMux) {
+	uiFS := http.FileServer(http.Dir(filepath.Join("..", "..", "pkg", "view", "ui", "assets")))
+	tplFS := http.FileServer(http.Dir("static"))
+	mux.HandleFunc("/static/", func(w http.ResponseWriter, r *http.Request) {
+		rel := strings.TrimPrefix(r.URL.Path, "/static/")
+		if _, err := os.Stat(filepath.Join("static", rel)); err == nil {
+			http.StripPrefix("/static/", tplFS).ServeHTTP(w, r)
+			return
+		}
+		http.StripPrefix("/static/", uiFS).ServeHTTP(w, r)
+	})
+}
+
+func openRound2Browser(t *testing.T, base string) *browser.Session {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
+	t.Cleanup(cancel)
+	s, err := browser.Open(ctx, browser.Options{Base: base, Headless: true})
+	if err != nil {
+		t.Fatalf("启动浏览器失败: %v", err)
+	}
+	t.Cleanup(s.Close)
+	return s
+}
+
+func assertNoRuntimeIssues(t *testing.T, s *browser.Session) {
+	t.Helper()
+	for _, iss := range s.Issues() {
+		if iss.Kind == "exception" || iss.Kind == "console-error" {
+			t.Errorf("浏览器运行时错误 [%s]: %s", iss.Kind, iss.Detail)
+		}
+	}
+}
+
+func TestRound2MediaLibraryCategoryPermissionsBrowser(t *testing.T) {
+	cases := []struct {
+		name      string
+		buttons   map[string]bool
+		wantAdd   int
+		wantEdit  int
+		wantDel   int
+		wantModal bool
+		wantBulk  bool
+		wantAddBt bool
+	}{
+		{"无分类与批量权", map[string]bool{}, 0, 0, 0, false, false, false},
+		{"仅分类新增", map[string]bool{"media.category_create": true}, 2, 0, 0, true, false, true},
+		{"仅分类编辑", map[string]bool{"media.category_update": true}, 0, 2, 0, true, false, false},
+		{"仅分类删除", map[string]bool{"media.category_delete": true}, 0, 0, 2, false, false, false},
+		{"仅批量下载", map[string]bool{"media.download_batch": true}, 0, 0, 0, false, true, false},
+		{"仅删除附件", map[string]bool{"media.delete": true}, 0, 0, 0, false, true, false},
+		{
+			"全部分类与批量权限",
+			map[string]bool{
+				"media.category_create": true,
+				"media.category_update": true,
+				"media.category_delete": true,
+				"media.download_batch":  true,
+				"media.delete":          true,
+			},
+			2, 2, 2, true, true, true,
+		},
+	}
+
+	var curButtons map[string]bool
+	var mu sync.Mutex
+	set := groupDSet(t)
+
+	mux := http.NewServeMux()
+	mountStaticAssets(mux)
+	mux.HandleFunc("/admin/media", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		btns := curButtons
+		mu.Unlock()
+		data := map[string]any{
+			"Buttons":   btns,
+			"canAccess": func(string, ...string) bool { return false },
+			"jsVer":     "1",
+		}
+		out, err := render(t, set, "admin/media/media.html", data, groupDRenderScope())
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(out))
+	})
+	mux.HandleFunc("/api/media/category/tree", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"code":0,"data":[{"id":1,"parent_id":0,"category_name":"产品图","children":[{"id":2,"parent_id":1,"category_name":"主图","children":[]}]}]}`))
+	})
+	mux.HandleFunc("/api/media/list", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"code":0,"data":{"list":[{"id":11,"original_name":"hero.png","file_url":"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'/%3E","mime_type":"image/svg+xml","file_size":2048,"storage_type":"local","create_time":"2026-12-01"}],"total":1,"page":1,"page_size":24}}`))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			mu.Lock()
+			curButtons = tc.buttons
+			mu.Unlock()
+			s := openRound2Browser(t, srv.URL)
+			if err := s.Navigate(srv.URL + "/admin/media"); err != nil {
+				t.Fatalf("打开媒体库失败: %v", err)
+			}
+			if err := s.WaitFor(`document.querySelectorAll('#ml-tree .media-tree-label').length >= 2`, 5*time.Second); err != nil {
+				t.Fatalf("等待分类树渲染超时: %v", err)
+			}
+			if err := s.Sleep(150 * time.Millisecond); err != nil {
+				t.Fatal(err)
+			}
+			type domState struct {
+				AddCnt   int  `json:"add"`
+				EditCnt  int  `json:"edit"`
+				DelCnt   int  `json:"del"`
+				HasModal bool `json:"modal"`
+				HasBulk  bool `json:"bulk"`
+				HasAddBt bool `json:"addBt"`
+			}
+			res, err := browser.Eval[domState](s, `(function(){
+				var btns = Array.from(document.querySelectorAll('.media-tree-actions button'));
+				return {
+					add: btns.filter(function(b){ return b.textContent.trim() === '＋'; }).length,
+					edit: btns.filter(function(b){ return b.textContent.trim() === '✎'; }).length,
+					del: btns.filter(function(b){ return b.textContent.trim() === '✕'; }).length,
+					modal: !!document.getElementById('ml-cat-modal'),
+					bulk: !!document.getElementById('ml-bulk-bar'),
+					addBt: !!document.getElementById('ml-category-add')
+				};
+			})()`)
+			if err != nil {
+				t.Fatalf("检查分类树 DOM 失败: %v", err)
+			}
+			if res.AddCnt != tc.wantAdd || res.EditCnt != tc.wantEdit || res.DelCnt != tc.wantDel {
+				t.Errorf("分类树操作按钮数量不符: got (add=%d, edit=%d, del=%d), want (%d, %d, %d)",
+					res.AddCnt, res.EditCnt, res.DelCnt, tc.wantAdd, tc.wantEdit, tc.wantDel)
+			}
+			if res.HasModal != tc.wantModal {
+				t.Errorf("ml-cat-modal 存在性 = %v, want %v", res.HasModal, tc.wantModal)
+			}
+			if res.HasBulk != tc.wantBulk {
+				t.Errorf("ml-bulk-bar 存在性 = %v, want %v", res.HasBulk, tc.wantBulk)
+			}
+			if res.HasAddBt != tc.wantAddBt {
+				t.Errorf("ml-category-add 存在性 = %v, want %v", res.HasAddBt, tc.wantAddBt)
+			}
+			// 切换列表视图再切回网格视图，验证无 JS 错误。
+			if err := s.Click(`#ml-view-list`, 3*time.Second); err != nil {
+				t.Fatalf("切换列表视图失败: %v", err)
+			}
+			_ = s.Sleep(150 * time.Millisecond)
+			if err := s.Click(`#ml-view-grid`, 3*time.Second); err != nil {
+				t.Fatalf("切回网格视图失败: %v", err)
+			}
+			_ = s.Sleep(150 * time.Millisecond)
+			assertNoRuntimeIssues(t, s)
+		})
+	}
+}
+
+func TestRound2IndexingLazyLoadAndViewportsBrowser(t *testing.T) {
+	var sitemapReqs, crawlReqs atomic.Int32
+	indexingSet := groupDSet(t)
+
+	mux := http.NewServeMux()
+	mountStaticAssets(mux)
+	mux.HandleFunc("/admin/traffic/indexing", func(w http.ResponseWriter, r *http.Request) {
+		data := defectPageData(&seodto.IndexingPageResp{
+			Projects: []seodto.ProjectOption{{ID: "p1", Name: "主站"}},
+			Selected: "p1",
+		})
+		data["canAccess"] = func(raw string, method ...string) bool { return true }
+		out, err := render(t, indexingSet, "admin/traffic/indexing.html", data, groupDRenderScope())
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(out))
+	})
+	mux.HandleFunc("/admin/traffic/index/sitemap", func(w http.ResponseWriter, r *http.Request) {
+		sitemapReqs.Add(1)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(`<div id="sitemap-loaded">Sitemap OK</div>`))
+	})
+	mux.HandleFunc("/admin/traffic/index/crawl", func(w http.ResponseWriter, r *http.Request) {
+		crawlReqs.Add(1)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(`<div id="crawl-panel" class="card card-body">Crawl OK</div>`))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	s := openRound2Browser(t, srv.URL)
+	if err := s.Navigate(srv.URL + "/admin/traffic/indexing"); err != nil {
+		t.Fatalf("加载索引页失败: %v", err)
+	}
+	if err := s.WaitFor(`!!document.getElementById('sitemap-loaded')`, 5*time.Second); err != nil {
+		t.Fatalf("等待 sitemap 首载超时: %v", err)
+	}
+	_ = s.Sleep(300 * time.Millisecond)
+
+	if got := sitemapReqs.Load(); got != 1 {
+		t.Errorf("默认页签 sitemap 首载请求数 = %d，期望 1", got)
+	}
+	if got := crawlReqs.Load(); got != 0 {
+		t.Fatalf("非默认隐藏页签 crawl 未激活前不应发请求，实际 %d", got)
+	}
+
+	// 首次激活抓取记录页签：触发唯一一次首载。
+	if err := s.Click(`[aria-controls="ix-crawl"]`, 3*time.Second); err != nil {
+		t.Fatalf("点击抓取记录页签失败: %v", err)
+	}
+	if err := s.WaitFor(`document.getElementById('crawl-panel')?.textContent?.includes('Crawl OK')`, 5*time.Second); err != nil {
+		t.Fatalf("等待 crawl 首载超时: %v", err)
+	}
+	_ = s.Sleep(200 * time.Millisecond)
+	if got := crawlReqs.Load(); got != 1 {
+		t.Errorf("首次激活抓取页签后请求数 = %d，期望 1", got)
+	}
+
+	// 反复切换页签不得重复初始化首载。
+	if err := s.Click(`[aria-controls="ix-overview"]`, 3*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.Sleep(100 * time.Millisecond)
+	if err := s.Click(`[aria-controls="ix-crawl"]`, 3*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.Sleep(250 * time.Millisecond)
+	if got := crawlReqs.Load(); got != 1 {
+		t.Errorf("重复切换页签不应重拉 crawl，实际 %d", got)
+	}
+
+	// 三档视口 (1440 / 768 / 375) 溢出检查。
+	for _, vp := range [][2]int64{{1440, 900}, {768, 1024}, {375, 812}} {
+		if err := s.Do(chromedp.EmulateViewport(vp[0], vp[1])); err != nil {
+			t.Fatal(err)
+		}
+		_ = s.Sleep(100 * time.Millisecond)
+		overflow, err := browser.Eval[bool](s, `document.documentElement.scrollWidth > window.innerWidth + 2`)
+		if err != nil {
+			t.Fatalf("视口 %dx%d 检查失败: %v", vp[0], vp[1], err)
+		}
+		if overflow {
+			t.Errorf("视口 %dx%d 存在水平溢出", vp[0], vp[1])
+		}
+	}
+	assertNoRuntimeIssues(t, s)
+}
+
+func TestRound2MultiInstanceFilterLinkageAndLateResponseBrowser(t *testing.T) {
+	var aReqs, bReqs, cReqs atomic.Int32
+	mux := http.NewServeMux()
+	mountStaticAssets(mux)
+	mux.HandleFunc("/host", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(`<!doctype html><html><head><meta charset="utf-8">
+<script src="/static/js/ui/htmx.min.js"></script>
+<script src="/static/js/ui/wp-htmx.js"></script>
+</head><body>
+<form id="shared-filter" hx-get="/frag/a" hx-target="#inst-a" hx-swap="innerHTML" hx-sync="#inst-a:replace">
+  <input id="q-input" name="q" value="init">
+  <button id="go-btn" type="submit">Apply</button>
+</form>
+<div id="inst-a" data-widget data-widget-state="loading" hx-get="/frag/a?q=init" hx-trigger="load, wb:widget-retry" hx-target="this" hx-swap="innerHTML"></div>
+<div id="inst-b" hidden data-widget data-widget-state="loading" hx-get="/frag/b?q=init" hx-trigger="intersect once, wb:widget-retry" hx-target="this" hx-swap="innerHTML"></div>
+<div id="inst-c" data-widget data-widget-state="loading" hx-get="/frag/c?q=init" hx-trigger="load, wb:widget-retry" hx-target="this" hx-swap="innerHTML"></div>
+</body></html>`))
+	})
+	mux.HandleFunc("/frag/a", func(w http.ResponseWriter, r *http.Request) {
+		aReqs.Add(1)
+		q := r.URL.Query().Get("q")
+		if q == "slow" {
+			select {
+			case <-time.After(350 * time.Millisecond):
+			case <-r.Context().Done():
+				return
+			}
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = fmt.Fprintf(w, `<span class="a-val">%s</span>`, q)
+	})
+	mux.HandleFunc("/frag/b", func(w http.ResponseWriter, r *http.Request) {
+		bReqs.Add(1)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(`<span class="b-val">b-ok</span>`))
+	})
+	mux.HandleFunc("/frag/c", func(w http.ResponseWriter, r *http.Request) {
+		cReqs.Add(1)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(`<span class="c-val">c-init</span>`))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	s := openRound2Browser(t, srv.URL)
+	if err := s.Navigate(srv.URL + "/host"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WaitFor(`!!document.querySelector('.a-val') && !!document.querySelector('.c-val')`, 5*time.Second); err != nil {
+		t.Fatalf("等待多实例首载超时: %v", err)
+	}
+	_ = s.Sleep(150 * time.Millisecond)
+
+	if aReqs.Load() != 1 || bReqs.Load() != 0 || cReqs.Load() != 1 {
+		t.Fatalf("首载计数不符: A=%d B=%d C=%d (期望 1/0/1)", aReqs.Load(), bReqs.Load(), cReqs.Load())
+	}
+
+	// 快速连续提交 slow -> fast，验证迟到 slow 不会覆盖 fast，且 C 与隐藏 B 不受影响。
+	if _, err := browser.Eval[bool](s, `(function(){
+		var inp = document.getElementById('q-input');
+		var btn = document.getElementById('go-btn');
+		inp.value = 'slow';
+		btn.click();
+		setTimeout(function(){ inp.value = 'fast'; btn.click(); }, 50);
+		return true;
+	})()`); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.Sleep(600 * time.Millisecond)
+	aText, err := browser.Eval[string](s, `document.getElementById('inst-a').textContent.trim()`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cText, err := browser.Eval[string](s, `document.getElementById('inst-c').textContent.trim()`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if aText != "fast" {
+		t.Errorf("迟到 slow 响应污染了实例 A: got %q, want %q", aText, "fast")
+	}
+	if cText != "c-init" || cReqs.Load() != 1 {
+		t.Errorf("无关实例 C 被影响: text=%q reqs=%d", cText, cReqs.Load())
+	}
+	if bReqs.Load() != 0 {
+		t.Errorf("隐藏未加载实例 B 不应被刷新: reqs=%d", bReqs.Load())
+	}
+	assertNoRuntimeIssues(t, s)
+}
