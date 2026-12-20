@@ -278,75 +278,63 @@ func customerRfmPageSegment(v string) string {
 }
 
 func (h *CustomerHandle) CustomerRfmPage(c *web.Ctx) {
-	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[userdto.CustomerRfmPageQuery](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
 		return
 	}
+	pageview.RenderPage(c, CustomerRfmPageTemplate, h.customerRfmPageView(c, query))
+}
+
+func (h *CustomerHandle) loadCustomerRfm(ctx context.Context, projectQ string, rng userdto.CustomerOverviewRangeResp,
+	segment string, page, limit int) (selected string, res *orderdto.CustomerRfmResp, errMsg facing.Msg) {
+	if h.rfm == nil || h.projects == nil {
+		return "", nil, customerRfmUnavailableLabel.msg()
+	}
+	sel, perr := h.resolveAuthorizedProject(ctx, projectQ)
+	if !perr.Empty() {
+		if perr.Key == userenums.KeyCustomerProjectInvalid {
+			return "", nil, perr
+		}
+		return "", nil, customerRfmUnavailableLabel.msg()
+	}
+	if sel == "" {
+		return "", nil, facing.Msg{}
+	}
+	out, rerr := h.rfm.CustomerRfmByRange(ctx, &orderdto.CustomerRfmReq{
+		ProjectID: sel, From: rng.From, To: rng.To,
+		Segment: segment, Page: page, Limit: limit,
+	})
+	if rerr != nil {
+		return sel, nil, customerRfmUnavailableLabel.msg()
+	}
+	return sel, out, facing.Msg{}
+}
+
+func (h *CustomerHandle) customerRfmPageView(c *web.Ctx, query *userdto.CustomerRfmPageQuery) *userdto.CustomerRfmPageResp {
+	ctx := c.Request().Context()
 	rng := customerOverviewRangeOf(query.Range, query.From, query.To, time.Now())
 	segment := customerRfmPageSegment(query.Segment)
 	page, limit := pagination.ParsePageParams(query.Page, query.Limit)
 	if limit > 0 && limit > rfmMaxPageSize {
 		limit = rfmMaxPageSize
 	}
-
-	var res *orderdto.CustomerRfmResp
-	var errMsg facing.Msg
-	var selected string
-	switch {
-	case h.rfm == nil:
-		errMsg = customerRfmUnavailableLabel.msg()
-	case h.projects == nil:
-		errMsg = customerRfmUnavailableLabel.msg()
-	default:
-		sel, perr := h.resolveAuthorizedProject(ctx, query.Project)
-		if !perr.Empty() {
-			if perr.Key == userenums.KeyCustomerProjectInvalid {
-				errMsg = perr
-			} else {
-				errMsg = customerRfmUnavailableLabel.msg()
-			}
-			break
-		}
-		selected = sel
-		if selected == "" {
-			errMsg = facing.Msg{}
-			break
-		}
-		out, rerr := h.rfm.CustomerRfmByRange(ctx, &orderdto.CustomerRfmReq{
-			ProjectID: selected,
-			From:      rng.From,
-			To:        rng.To,
-			Segment:   segment,
-			Page:      page,
-			Limit:     limit,
-		})
-		if rerr != nil {
-			errMsg = customerRfmUnavailableLabel.msg()
-		} else {
-			res = out
-			if out != nil {
-				if out.Page > 0 {
-					page = out.Page
-				}
-				if out.Limit > 0 {
-					limit = out.Limit
-				}
-			}
-		}
-	}
-
-	rows := h.customerRfmRows(ctx, res)
+	selected, res, errMsg := h.loadCustomerRfm(ctx, query.Project, rng, segment, page, limit)
 	var total int64
 	if res != nil {
 		total = res.Total
+		if res.Page > 0 {
+			page = res.Page
+		}
+		if res.Limit > 0 {
+			limit = res.Limit
+		}
 	}
+	rows := h.customerRfmRows(ctx, res)
 	view := customerRfmPageData(customerLabelText(c, customerRfmTitleLabel), rng, res,
 		rows, segment, page, limit, total, errMsg)
 	view.SelectedProject = selected
 	view.SegmentTabs = customerRfmSegmentTabs(res, segment, rng, selected)
-
 	rfnQuery := customerRangeQuery(rng)
 	if selected != "" {
 		rfnQuery += "&project=" + url.QueryEscape(selected)
@@ -356,7 +344,7 @@ func (h *CustomerHandle) CustomerRfmPage(c *web.Ctx) {
 		rfnBase += "&segment=" + segment
 	}
 	view.Pagination = pagination.Page{Total: total, Page: page, Limit: limit, Base: rfnBase}
-	pageview.RenderPage(c, CustomerRfmPageTemplate, view)
+	return view
 }
 
 func (h *CustomerHandle) customerRfmRows(ctx context.Context, res *orderdto.CustomerRfmResp) []userdto.CustomerRfmRowResp {
