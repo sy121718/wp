@@ -5,7 +5,6 @@
 {* 这一点必须写在页面上，否则分数一定会被读成绝对等级。 *}
 {* Jet 方言：range 用 `range _, x := .List` 形式时 `.` 仍指向根作用域，元素走绑定变量。 *}
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "components/customer_badges.html"}}
 {{block body()}}
 {{rows := .Rows}}

@@ -1,7 +1,6 @@
 {{extends "../layout.html"}}
 {{import "../partials/form_shell.html"}}
 {{block pageTitle()}}{{t("seoGoogle", "Google 授权")}}{{end}}
-{{block topbarTitle()}}{{t("seoGoogle", "Google 授权")}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{sel := .Selected}}

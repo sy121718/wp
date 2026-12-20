@@ -14,10 +14,7 @@
 
    只读页：本文件里唯一的写入口是那一行「重新发布」表单（data-write + data-write-reload）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/filter_controls.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("pPubTitle", "发布记录") }}{{end}}
-{{block topbarTitle()}}{{ t("pPubTitle", "发布记录") }}{{end}}
 {{block body()}}
 
 {{selectedProject := .Scope.ProjectID}}

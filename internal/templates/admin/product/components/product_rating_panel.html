@@ -1,6 +1,5 @@
 {{import "../../partials/badge_shell.html"}}
 {{rating := .Rating}}
-{{csrf := .csrf_token}}
 {{canAdd := isset(.Buttons["product.rating_add"]) && .Buttons["product.rating_add"]}}
 {{canDelete := isset(.Buttons["product.rating_delete"]) && .Buttons["product.rating_delete"]}}
 <section id="product-ratings-{{rating.ProductID}}" class="card list-card" data-write-host>
@@ -29,7 +28,7 @@
                 <td class="col-actions">
                     <form data-write data-dirty-guard hx-post="/api/product/rating/delete" hx-target="#product-ratings-{{rating.ProductID}}" hx-swap="outerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
                           data-confirm="{{t("pRatingDelAsk", "删除该条评分？商品的平均分与条数会随之重算。")}}">
-                        <input type="hidden" name="csrf_token" value="{{csrf}}">
+                        {{csrfField()}}
                         <input type="hidden" name="projectId" value="{{rating.ProjectID}}">
                         <input type="hidden" name="id" value="{{r.ID}}">
                         <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger">{{t("uiActDel", "删除")}}</button>
@@ -45,7 +44,7 @@
     <template id="tpl-rating-add-{{rating.ProductID}}">
         <form data-write data-dirty-guard hx-post="/api/product/rating/add" hx-target="#product-ratings-{{rating.ProductID}}" hx-swap="outerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" class="form-stack">
             <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{rating.ProjectID}}">
             <input type="hidden" name="productId" value="{{rating.ProductID}}">
             <label class="form-label">{{t("pRating", "评分")}}

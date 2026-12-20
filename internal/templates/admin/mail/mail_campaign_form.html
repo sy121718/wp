@@ -2,10 +2,8 @@
 {{extends "../layout.html"}}
 {{import "../partials/alert_shell.html"}}
 {{block pageTitle()}}{{ t("mlCampNewHead", "新建活动") }}{{end}}
-{{block topbarTitle()}}{{ t("mlCampNewHead", "新建活动") }}{{end}}
 {{block body()}}
 {{cancel := route("admin.mail.campaigns")}}
-{{csrf := .["csrf_token"]}}
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
@@ -19,7 +17,7 @@
               hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="id" value="0">
             {{if len(.Accounts) == 0}}
             {{yield alertOpen(tone="warning", title=t("mlCampNoAccT", "还没有发信账号"), live="polite")}}

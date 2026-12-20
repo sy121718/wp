@@ -1,4 +1,3 @@
-{{csrf := .["csrf_token"]}}
 {{pid := .ProjectID}}
 {{canCheck := isset(canAccess)}}
 {{canCancel := canCheck && canAccess("/admin/traffic/index/crawl/cancel", "POST")}}
@@ -35,7 +34,7 @@
                               hx-target="find [data-write-result]" hx-swap="innerHTML"
                               hx-sync="this:drop" data-write-reload
                               data-confirm="{{t("trfCrawlCnlAsk", "中止此次站点抓取任务？已抓取的数据将保留，其余链接不再继续。")}}">
-                            <input type="hidden" name="csrf_token" value="{{csrf}}">
+                            {{csrfField()}}
                             <input type="hidden" name="project" value="{{pid}}">
                             <input type="hidden" name="run_id" value="{{r.ID}}">
                             <div data-write-result hidden></div>

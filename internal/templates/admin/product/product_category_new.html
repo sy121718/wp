@@ -1,7 +1,6 @@
 {* admin/product/product_category_new.html — 新建分类页（独立路由）。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("catNewTitle", "新建分类") }}{{end}}
-{{block topbarTitle()}}{{ t("catNewTitle", "新建分类") }}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .Scope.ProjectID}}

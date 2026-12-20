@@ -5,9 +5,7 @@
      · 空数据用 .empty-state；状态用徽章并保留文字。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("mlRunUIHeading", "实例排障") }}{{end}}
-{{block topbarTitle()}}{{ t("mlRunUIHeading", "实例排障") }}{{end}}
 {{block body()}}
 {{d := .D}}
 <div class="stack">

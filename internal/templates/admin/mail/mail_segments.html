@@ -1,12 +1,9 @@
 {* admin/mail/mail_segments.html — 联系人分群管理：列表 + 条件构建器 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{ t("mailSegHead", "联系人分群") }}{{end}}
-{{block topbarTitle()}}{{ t("mailSegHead", "联系人分群") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 <div class="stack">
   {{if isset(.Err)}}{{if .Err.Key != ""}}
   <p class="badge badge-warning" role="alert">{{t("mlMktErrPrefix", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback)}}</p>
@@ -33,7 +30,7 @@
           hx-disable="findAll button:not(:disabled)"
           data-confirm="{{ t("mlSegBulkDelCf", "确认批量删除所选分群？已发出与进行中的群发活动仍按发送时名单走，不受影响。") }}"
           data-write-reload>
-      <input type="hidden" name="csrf_token" value="{{csrf}}">
+      {{csrfField()}}
       {{if len(.Segments) > 0}}
       {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
         <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger">{{ t("uiBulkDel", "批量删除") }}</button>
@@ -80,7 +77,7 @@
     <form data-dirty-guard id="seg-del-{{sg.ID}}" data-write hx-post="/admin/mail/segment/delete"
           hx-target="#seg-write-result" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
           data-confirm="{{ t("mailSegDelAsk", "删除这个分群？已发出与进行中的群发活动仍按发送时的名单走，不受影响。") }}">
-      <input type="hidden" name="csrf_token" value="{{csrf}}">
+      {{csrfField()}}
       <input type="hidden" name="id" value="{{sg.ID}}">
     </form>
     {{end}}

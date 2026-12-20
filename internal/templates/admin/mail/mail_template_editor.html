@@ -1,9 +1,7 @@
 {* admin/mail/mail_template_editor.html — 邮件模板所见即所得可视化编辑器（T69） *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("mlTplEdTitle", "模板编辑器") }}{{end}}
-{{block topbarTitle()}}{{ t("mlTplEdTitle", "模板编辑器") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/template_editor.css?v=%s", (.jsVer))) }}">
 <div class="tpl-editor">
   <header class="tpl-bar">

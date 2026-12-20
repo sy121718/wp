@@ -1,10 +1,8 @@
 {* admin/mail/mail_contact_new.html — 新建联系人：单实体表单。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("mlCtFormNew", "新建联系人") }}{{end}}
-{{block topbarTitle()}}{{ t("mlCtFormNew", "新建联系人") }}{{end}}
 {{block body()}}
 {{cancel := route("admin.mail.contacts")}}
-{{csrf := .["csrf_token"]}}
 <div class="stack">
   <header class="page-head">
     <div class="page-actions">
@@ -18,7 +16,7 @@
           hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
       <div data-write-result role="status"></div>
       <p class="form-hint" data-write-status role="status" hidden></p>
-      <input type="hidden" name="csrf_token" value="{{csrf}}">
+      {{csrfField()}}
       <input type="hidden" name="id" value="0">
       <div class="form-grid">
         <div class="form-field">

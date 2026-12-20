@@ -13,12 +13,9 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "../partials/alert_shell.html"}}
 {{block pageTitle()}}{{ t("mlAccHeading", "发信账号") }}{{end}}
-{{block topbarTitle()}}{{ t("mlAccHeading", "发信账号") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 
 {* 分页事实由 handler 注入在顶层键 "Pagination"（pkg/pagination.Page）：信息行、翻页按钮与
    链接都由 partials/pagination.html 按请求语言渲染，本页不再自己算。单页或空数据时该键
@@ -60,7 +57,7 @@
     <form data-write data-dirty-guard hx-post="/admin/mail/accounts/bulk-delete" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
       <div data-write-result></div>
-      <input type="hidden" name="csrf_token" value="{{csrf}}">
+      {{csrfField()}}
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
       {{if canBulk}}{{if len(.Accounts) > 0}}
       {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
@@ -134,7 +131,7 @@
   <form data-dirty-guard id="account-default-{{a.ID}}" class="hidden-form" data-write hx-post="/admin/mail/account/default"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
     <div data-write-result></div>
-    <input type="hidden" name="csrf_token" value="{{csrf}}">
+    {{csrfField()}}
     <input type="hidden" name="id" value="{{a.ID}}">
   </form>
   {{end}}
@@ -143,7 +140,7 @@
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
         data-confirm="{{t("mailAccResumeOk", "恢复该账号的发送？请确认退信率已回落。")}}">
     <div data-write-result></div>
-    <input type="hidden" name="csrf_token" value="{{csrf}}">
+    {{csrfField()}}
     <input type="hidden" name="id" value="{{a.ID}}">
   </form>
   {{end}}
@@ -152,7 +149,7 @@
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
         data-confirm="{{t("mlAccAskDelete", "删除该发信账号？正在用它发信的邮件会失败。")}}">
     <div data-write-result></div>
-    <input type="hidden" name="csrf_token" value="{{csrf}}">
+    {{csrfField()}}
     <input type="hidden" name="id" value="{{a.ID}}">
   </form>
   {{end}}
@@ -161,7 +158,7 @@
     <form data-write data-dirty-guard hx-post="/admin/mail/account/test" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" class="form-stack">
       <div data-write-result></div>
-      <input type="hidden" name="csrf_token" value="{{csrf}}">
+      {{csrfField()}}
       <input type="hidden" name="id" value="{{a.ID}}">
       <div class="form-field">
         <label class="form-label" for="acc-test-{{a.ID}}">{{t("mlAccPhRcpt", "收件人")}}</label>

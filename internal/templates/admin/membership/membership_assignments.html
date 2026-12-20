@@ -5,13 +5,9 @@
    手工指定与自动重算的关系在这页上必须说清（页面上的那一句说明就是它）：
    手工指定过的归属不会被日结按消费额覆盖，直到有人在这里解除锁定。 *}
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
-{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{ t("mbrAsnTitle", "会员归属") }}{{end}}
-{{block topbarTitle()}}{{ t("mbrAsnTitle", "会员归属") }}{{end}}
 {{block body()}}
 
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{listQuery := .ListQuery}}
 {{canCheck := isset(canAccess)}}
@@ -112,7 +108,7 @@
                     {{if canUnlock}}
                     <form data-write hx-post="/api/membership/assign/unlock" hx-target="find [data-write-result]"
                           hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-                        <input type="hidden" name="csrf_token" value="{{csrf}}">
+                        {{csrfField()}}
                         <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
                         <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -141,7 +137,7 @@
     <form data-write hx-post="/api/membership/assign/set" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
           data-write-close="[data-drawer]" class="form-stack">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         <input type="hidden" name="projectId" value="{{selectedProject}}">

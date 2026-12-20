@@ -1,11 +1,8 @@
 {* admin/imbot/bots.html — IM 机器人列表与长连接状态监控页。 *}
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{ t("imBotTitle", "IM 机器人") }}{{end}}
-{{block topbarTitle()}}{{ t("imBotTitle", "IM 机器人") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{canSave := isset(.Buttons["imbot.bot_save"])}}
 {{canDel := isset(.Buttons["imbot.bot_delete"])}}
 {{canTest := isset(.Buttons["imbot.bot_test"])}}
@@ -105,7 +102,7 @@
         <form data-write id="bot-status-{{b.ID}}" method="post" action="/api/imbot/bot/status" class="hidden-form"
               hx-post="/api/imbot/bot/status" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="id" value="{{b.ID}}">
             <input type="hidden" name="status" value="{{if b.Status == 1}}0{{else}}1{{end}}">
             <div data-write-result hidden></div>
@@ -119,7 +116,7 @@
         <form data-write id="bot-del-{{b.ID}}" method="post" action="/api/imbot/bot/delete" class="hidden-form"
               hx-post="/api/imbot/bot/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="id" value="{{b.ID}}">
             <div data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
@@ -134,7 +131,7 @@
             <form data-write method="post" action="/api/imbot/binding/code"
                   hx-post="/api/imbot/binding/code" hx-target="#imbot-bind-code-box" hx-swap="innerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                {{csrfField()}}
                 <button data-requires-js hidden type="submit" class="btn btn-sm btn-primary">＋ {{ t("imBindAdd", "绑定我的 IM") }}</button>
                 <div data-write-result hidden></div>
                 <p class="form-hint" data-write-status role="status" hidden></p>
@@ -186,7 +183,7 @@
         <form data-write id="bind-del-{{bd.ID}}" method="post" action="/api/imbot/binding/delete" class="hidden-form"
               hx-post="/api/imbot/binding/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="id" value="{{bd.ID}}">
             <div data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>

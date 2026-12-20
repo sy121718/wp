@@ -6,10 +6,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/filter_controls.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("lngTitle", "文案词条") }}{{end}}
-{{block topbarTitle()}}{{ t("lngTitle", "文案词条") }}{{end}}
 {{block body()}}
 {{rows := .Rows}}
 {{langs := .Langs}}

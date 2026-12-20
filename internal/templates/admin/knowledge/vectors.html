@@ -1,10 +1,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/form_shell.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("kbVector", "向量空间")}}{{end}}
-{{block topbarTitle()}}{{t("kbVector", "向量空间")}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{canCheck := isset(canAccess)}}
 {{canSaveSpace := canCheck && canAccess("/admin/knowledge/spaces/save", "POST")}}
 {{canBuildSpace := canCheck && canAccess("/admin/knowledge/spaces/build", "POST")}}
@@ -85,7 +82,7 @@
                             <form data-write hx-post="/admin/knowledge/spaces/build"
                                   hx-target="find [data-write-result]" hx-swap="innerHTML"
                                   hx-sync="this:drop" data-write-reload>
-                                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                                {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="space_id" value="{{sp.ID}}">
                                 <div data-write-result hidden></div>

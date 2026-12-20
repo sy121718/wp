@@ -2,12 +2,9 @@
    列表页标准骨架（评审规则 admin-ui-logic §7）：页头一行（标题 + ? 悬浮说明 + 工程选择），
    正文零说明文字，主区是标准表格卡；空状态、失败提示用统一形态。 *}
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("seoTitle", "SEO 控制台") }}{{end}}
-{{block topbarTitle()}}{{ t("seoTitle", "SEO 控制台") }}{{end}}
 {{block body()}}
 
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{paths := .Paths}}
 <div class="stack">
@@ -39,7 +36,7 @@
         {* 只读检查：HTMX 提交，结论区由 Jet 片段整块换掉。 *}
         <form data-write hx-post="/api/publication/seo-audit" hx-target="find [data-seo-audit-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-seo-audit-action>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="project" value="{{selectedProject}}">
             <div class="action-row">
                 <button class="btn btn-primary" data-requires-js="keep-disabled" hidden type="submit"{{if selectedProject == ""}} disabled{{end}}>{{ t("seoAuditRun", "运行当前站点体检") }}</button>

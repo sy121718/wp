@@ -4,9 +4,7 @@
 {{import "../partials/rich_editor.html"}}
 {{import "../partials/media_field.html"}}
 {{block pageTitle()}}{{t("artNewHeading", "新建文章")}}{{end}}
-{{block topbarTitle()}}{{t("artNewHeading", "新建文章")}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{form := .Form}}
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">
@@ -29,7 +27,7 @@
           hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-disable="find button[type=submit]" hx-sync="this:drop"
           data-write-nav="[data-article-created-link]">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{form.ProjectID}}">
         <div class="form-hint" data-write-status role="status" hidden></div>
         <div data-write-result></div>

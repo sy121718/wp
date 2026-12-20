@@ -5,9 +5,7 @@
 {{import "../partials/template_binding.html"}}
 {{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("pSetTitle", "商品设置") }}{{end}}
-{{block topbarTitle()}}{{ t("pSetTitle", "商品设置") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{st := .Settings}}
 <div class="stack settings-page">
@@ -37,7 +35,7 @@
           hx-post="/admin/products/settings/save" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
           class="stack">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>

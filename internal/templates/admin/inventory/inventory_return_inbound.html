@@ -1,10 +1,7 @@
 {* admin/inventory/inventory_return_inbound.html — 退货入库：筛选 + 分页 + 宽抽屉逐行处置，办结后可回看只读详情。 *}
 {{extends "../layout.html"}}
-{{import "../partials/filter_controls.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "../partials/pagination.html"}}
 {{block pageTitle()}}{{ t("odRetTitle", "退货入库") }}{{end}}
-{{block topbarTitle()}}{{ t("odRetTitle", "退货入库") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{filterStatus := .Status}}

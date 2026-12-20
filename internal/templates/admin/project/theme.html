@@ -7,12 +7,9 @@
    文案走 t(key, 中文兜底)：range 内取词先用块顶变量 tr，避免依赖 range 的上下文行为。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("themeHeading", "主题管理") }}{{end}}
-{{block topbarTitle()}}{{ t("themeHeading", "主题管理") }}{{end}}
 {{block body()}}
 
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{canCheck := isset(canAccess)}}
 {{canCreate := (isset(.Buttons) && isset(.Buttons["project.theme_create"]) && .Buttons["project.theme_create"]) || (canCheck && canAccess("/api/theme/create", "POST"))}}
@@ -129,7 +126,7 @@
     {{range _, theme := .Themes}}
     <form data-write id="theme-del-{{theme.ID}}" method="post" hx-post="/admin/themes/delete?project={{theme.ProjectID}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="hidden-form"
           data-confirm="{{t("themeDelPrefix", "确定删除皮肤「")}}{{theme.Name|safeJs}}{{t("themeDelSuffix", "」？")}}{{t("thmDelSkinNote", "删除皮肤样板不会影响已经拷贝该外观的站点。") }}">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="id" value="{{theme.ID}}">
         <input type="hidden" name="projectId" value="{{theme.ProjectID}}">
         <div data-write-result hidden></div>
@@ -142,7 +139,7 @@
         无工程时不渲染：表单的 projectId 会是空值，提交必然失败（入口条件同上）。 *}
     <template id="tpl-theme-create">
         <form data-drawer-fragment data-write method="post" hx-post="/admin/themes/create?project={{selectedProject}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-close="[data-drawer]" data-write-reload>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <div data-write-status role="alert" hidden></div>
             <div class="form-row">

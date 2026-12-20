@@ -2,11 +2,8 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/filter_controls.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "../partials/media_field.html"}}
 {{block pageTitle()}}{{ t("catTitle", "商品分类") }}{{end}}
-{{block topbarTitle()}}{{ t("catTitle", "商品分类") }}{{end}}
 {{block body()}}
 
 {{selectedProject := .Scope.ProjectID}}

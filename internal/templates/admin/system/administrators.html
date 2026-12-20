@@ -3,12 +3,8 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/filter_controls.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
-{{block topbarTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{canCheck := isset(canAccess)}}
 {{canCreate := isset(.Buttons["admin.create"]) || (canCheck && canAccess("/api/admin/create", "POST"))}}
 {{canEdit := isset(.Buttons["admin.edit"]) || (canCheck && canAccess("/api/admin/edit", "POST"))}}
@@ -40,7 +36,7 @@
     </x-slot:actions>
 
         <form data-write method="post" hx-post="/admin/administrators/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <div data-write-result hidden></div>
         {{if canBulk}}{{if len(.Rows) > 0}}
         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
@@ -107,7 +103,7 @@
     {{if canDelete}}
     <form data-write id="admin-del-{{a.ID}}" method="post" hx-post="/admin/administrators/delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="hidden-form"
           data-confirm="{{t("admConfirmDel", "确认删除？")}}">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="id" value="{{a.ID}}">
         <div data-write-result hidden></div>
     </form>

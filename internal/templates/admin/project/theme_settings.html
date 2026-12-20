@@ -7,7 +7,6 @@
 {* 文案走 t(key, 中文兜底)：字段标签与分组标题来自服务端字段表（数据驱动），模板只抽固定文案。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("themeHead", "主题设置：") }}{{.ThemeName}}{{end}}
-{{block topbarTitle()}}{{ t("themeHead", "主题设置：") }}{{.ThemeName}}{{end}}
 {{block body()}}
 
 <div class="stack theme-settings-page">

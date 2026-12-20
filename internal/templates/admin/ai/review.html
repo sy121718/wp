@@ -1,9 +1,6 @@
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("aiReviewTitle", "审核")}}{{end}}
-{{block topbarTitle()}}{{t("aiReviewTitle", "审核")}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{canCheck := isset(canAccess)}}
 {{canDecideApproval := canCheck && canAccess("/admin/ai/review/approval", "POST")}}
 {{approvalCols := 3 + (canDecideApproval ? 1 : 0)}}
@@ -48,7 +45,7 @@
                             {{if approval.CanDecide}}
                             <form data-write hx-post="/admin/ai/review/approval" hx-target="find [data-write-result]"
                                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-stack">
-                                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                                {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="approval_id" value="{{approval.ID}}">
                                 <input class="form-input" name="note" maxlength="1000" placeholder="{{t("aiReviewNote", "审批说明（拒绝必填）")}}">
@@ -121,7 +118,7 @@
                         <td class="col-actions">
                             <form data-write hx-post="/admin/ai/review/verdict" hx-target="find [data-write-result]"
                                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-stack">
-                                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                                {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="task_id" value="{{task.ID}}">
                                 <input class="form-input" name="note" maxlength="1000" placeholder="{{t("aiReviewNote", "审批说明（打回必填）")}}">

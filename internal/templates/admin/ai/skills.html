@@ -1,9 +1,6 @@
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("skTitle", "Skills")}}{{end}}
-{{block topbarTitle()}}{{t("skTitle", "Skills")}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{canCheck := isset(canAccess)}}
 {{canToggle := canCheck && canAccess("/admin/ai/skills/toggle", "POST")}}
 {{canRun := canCheck && canAccess("/admin/ai/skills/run", "POST")}}
@@ -48,7 +45,7 @@
                         <td class="col-actions">
                             <form data-write hx-post="/admin/ai/skills/toggle" hx-target="find [data-write-result]"
                                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-                                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                                {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="skill" value="{{s.Key}}">
                                 <input type="hidden" name="enabled" value="{{if s.Enabled}}false{{else}}true{{end}}">
@@ -72,7 +69,7 @@
         <div class="card-body">
             <form data-write hx-post="/admin/ai/skills/run" hx-target="find [data-skill-result]"
                   hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                {{csrfField()}}
                 <input type="hidden" name="project" value="{{sel}}">
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <div class="form-grid">

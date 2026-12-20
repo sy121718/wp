@@ -1,8 +1,6 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("aiJobView", "任务详情")}}{{end}}
-{{block topbarTitle()}}{{t("aiJobView", "任务详情")}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{job := .Job}}
 <div class="stack">
     <header class="page-head">
@@ -21,7 +19,7 @@
         </p>
         <form data-write hx-post="/admin/ai/tasks/control" hx-target="find [data-write-result]"
               hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="action-row">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="project" value="{{job.ProjectID}}">
             <input type="hidden" name="job_id" value="{{job.ID}}">
             <div data-write-result hidden></div>

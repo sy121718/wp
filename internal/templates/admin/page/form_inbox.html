@@ -1,11 +1,8 @@
 {* admin/page/form_inbox.html — 表单收件箱：支持单页实例查看与整站按工程/状态处理收件。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "../partials/table_shell.html"}}
-{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{t("formInbox", "表单收件")}}{{end}}
-{{block topbarTitle()}}{{t("formInbox", "表单收件")}}{{end}}
 {{block body()}}
 {{csrf := ""}}{{if isset(.["csrf_token"])}}{{csrf = .["csrf_token"]}}{{end}}
 {{canCheck := isset(canAccess)}}

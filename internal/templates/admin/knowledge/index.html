@@ -1,9 +1,6 @@
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("kbTitle", "知识库")}}{{end}}
-{{block topbarTitle()}}{{t("kbTitle", "知识库")}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{canCheck := isset(canAccess)}}
 {{canSaveDoc := canCheck && canAccess("/admin/knowledge/documents/save", "POST")}}
 {{canDeleteDoc := canCheck && canAccess("/admin/knowledge/documents/delete", "POST")}}
@@ -60,7 +57,7 @@
                                   hx-target="find [data-write-result]" hx-swap="innerHTML"
                                   hx-sync="this:drop" data-confirm="{{t("kbDeleteConfirm", "删除后检索立即不可见，确认删除？")}}"
                                   data-write-reload>
-                                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                                {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="document_id" value="{{d.ID}}">
                                 <div data-write-result hidden></div>
@@ -83,7 +80,7 @@
               hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
               data-write-close="[data-drawer]" data-write-reload class="form-stack">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="project" value="{{sel}}">
             <div data-write-result aria-live="polite"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>

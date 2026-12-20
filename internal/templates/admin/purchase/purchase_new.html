@@ -1,10 +1,8 @@
 {* 采购单新建页：单实体表单，提交后由共享写基座处理成功提示。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("purCreateTitle", "新建采购单") }}{{end}}
-{{block topbarTitle()}}{{ t("purCreateTitle", "新建采购单") }}{{end}}
 {{block body()}}
 {{cancel := route("admin.purchase.purchases", "project", .SelectedProject)}}
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 <div class="stack purchase-page">
 
@@ -15,7 +13,7 @@
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
 
             <div class="form-grid">

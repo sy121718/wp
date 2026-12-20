@@ -3,10 +3,8 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "components/block_row.html"}}
 {{block pageTitle()}}{{t("blkHeading", "全局块")}}{{end}}
-{{block topbarTitle()}}{{t("blkHeading", "全局块")}}{{end}}
 {{block body()}}
 
 {{selectedProject := .["SelectedProject"]}}

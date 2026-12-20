@@ -5,7 +5,6 @@
 {{block topbarTitle()}}{{ t("mlCtEditTitle", "编辑联系人") }}{{if .Contact}}{{if .Contact.Email != ""}} · {{.Contact.Email}}{{end}}{{end}}{{end}}
 {{block body()}}
 {{cancel := route("admin.mail.contacts")}}
-{{csrf := .["csrf_token"]}}
 {{c := .Contact}}
 <div class="stack">
   <header class="page-head">
@@ -20,7 +19,7 @@
           hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
       <div data-write-result role="status"></div>
       <p class="form-hint" data-write-status role="status" hidden></p>
-      <input type="hidden" name="csrf_token" value="{{csrf}}">
+      {{csrfField()}}
       <input type="hidden" name="id" value="{{c.ID}}">
       <div class="form-grid">
         <div class="form-field">

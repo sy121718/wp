@@ -4,9 +4,7 @@
 {{import "../partials/rich_editor.html"}}
 {{import "../partials/media_field.html"}}
 {{block pageTitle()}}{{t("MsgArtsEditTtl", "编辑文章")}}{{end}}
-{{block topbarTitle()}}{{t("MsgArtsEditTtl", "编辑文章")}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{form := .Form}}
 {{listURL := .ListURL}}
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">
@@ -70,7 +68,7 @@
         <div class="form-hint" data-write-status role="status" hidden></div>
         <div data-write-result></div>
         {{if .EditUnavailable}}<fieldset disabled class="fieldset-reset">{{end}}
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{form.ProjectID}}">
         <input type="hidden" name="bodyMode" value="{{if isset(form.BodyMode)}}{{form.BodyMode}}{{else}}rich{{end}}">
         <input type="hidden" name="bodyBlockId" value="{{if isset(form.BodyBlockID)}}{{form.BodyBlockID}}{{end}}">
@@ -199,7 +197,7 @@
           hx-post="/admin/articles/visual-body"
           hx-target="#article-visual-body-feedback" hx-swap="innerHTML" hx-sync="this:drop"
           data-write-nav="[data-article-visual-body-link]" hidden>
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{form.ProjectID}}">
         <input type="hidden" name="id" value="{{form.ID}}">
         <div data-write-status role="status" hidden></div>
@@ -209,7 +207,7 @@
           hx-post="/admin/articles/body-mode"
           hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
           data-write-reload hidden>
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{form.ProjectID}}">
         <input type="hidden" name="id" value="{{form.ID}}">
         <input type="hidden" name="bodyMode" value="rich">
@@ -227,13 +225,13 @@
         <p class="badge badge-warning" role="alert">{{t("artImpEmptyBody", "正文还是空的 —— 导入会得到零个组件，先去编辑页写点内容。")}}</p>
         {{end}}
         <form method="post" action="/admin/articles/import-preview" data-write hx-post="/admin/articles/import-preview" hx-target="#article-import-result" hx-swap="innerHTML" hx-sync="this:drop">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="id" value="{{form.ID}}">
             <button type="submit" class="btn">{{t("artImportPrev", "预览转换结果")}}</button>
             <div data-write-status role="status" hidden></div>
         </form>
         <form method="post" action="/admin/articles/import-page" id="article-import-form" data-write hx-post="/admin/articles/import-page" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-article-imported-link]">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{form.ProjectID}}">
             <input type="hidden" name="id" value="{{form.ID}}">
             <label class="form-label" for="article-import-project">{{t("artImportPrjLbl", "目标工程")}}</label>

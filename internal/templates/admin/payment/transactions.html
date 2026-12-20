@@ -1,8 +1,5 @@
 {{extends "../layout.html"}}
-{{import "../partials/filter_controls.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("payTx", "支付流水")}}{{end}}
-{{block topbarTitle()}}{{t("payTx", "支付流水")}}{{end}}
 {{block body()}}
 {{canViewDetail := isset(canAccess) && canAccess("/admin/payments/transactions")}}
 {{hasActions := canViewDetail}}

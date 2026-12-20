@@ -2,10 +2,8 @@
    勾选「这批人已同意」才会置为已订阅并记来源；同意声明与批量标签同屏完成。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("mlImportHeading", "导入联系人") }}{{end}}
-{{block topbarTitle()}}{{ t("mlImportHeading", "导入联系人") }}{{end}}
 {{block body()}}
 {{cancel := route("admin.mail.contacts")}}
-{{csrf := .["csrf_token"]}}
 <div class="stack">
   <header class="page-head">
     <div class="page-actions">
@@ -19,7 +17,7 @@
           hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
       <div data-write-result role="status"></div>
       <p class="form-hint" data-write-status role="status" hidden></p>
-      <input type="hidden" name="csrf_token" value="{{csrf}}">
+      {{csrfField()}}
       <div class="form-grid">
         <div class="form-field">
           <label class="form-label" for="mk-import-tags">{{ t("mlImportTags", "批量标签（逗号分隔）") }}</label>

@@ -1,13 +1,9 @@
 {* admin/inventory/inventory_transfers.html — 调拨单列表：发起与状态动作开远程抽屉，明细在独立详情路由。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "../partials/table_shell.html"}}
-{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{ t("invTrTitle", "调拨单") }}{{end}}
-{{block topbarTitle()}}{{ t("invTrTitle", "调拨单") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 
 {{selectedProject := .SelectedProject}}
 {{rows := .Rows}}
@@ -72,7 +68,7 @@
               hx-post="/admin/inventory/transfers/bulk-approve"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
               hx-disable="findAll button:not(:disabled)" data-write-reload>
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         {{if len(rows) > 0}}
         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}

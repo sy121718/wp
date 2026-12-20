@@ -11,11 +11,8 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("mlAutoHeading", "自动化流程") }}{{end}}
-{{block topbarTitle()}}{{ t("mlAutoHeading", "自动化流程") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 
 {{canCheck := isset(canAccess)}}
 {{canSaveAutomation := (isset(.Buttons["mail.automation_save"]) && .Buttons["mail.automation_save"]) || (canCheck && canAccess("/api/mail/automation/save", "POST"))}}
@@ -48,7 +45,7 @@
     <form data-write data-dirty-guard hx-post="/admin/mail/automations/bulk-delete" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
       <div data-write-result></div>
-      <input type="hidden" name="csrf_token" value="{{csrf}}">
+      {{csrfField()}}
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
       {{if canBulk}}{{if len(.Automations) > 0}}
       {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
@@ -122,7 +119,7 @@
   <form data-dirty-guard id="automation-status-{{a.ID}}-pause" class="hidden-form" data-write hx-post="/admin/mail/automation/status"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
     <div data-write-result></div>
-    <input type="hidden" name="csrf_token" value="{{csrf}}">
+    {{csrfField()}}
     <input type="hidden" name="id" value="{{a.ID}}">
     <input type="hidden" name="status" value="paused">
   </form>
@@ -130,7 +127,7 @@
   <form data-dirty-guard id="automation-status-{{a.ID}}-active" class="hidden-form" data-write hx-post="/admin/mail/automation/status"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
     <div data-write-result></div>
-    <input type="hidden" name="csrf_token" value="{{csrf}}">
+    {{csrfField()}}
     <input type="hidden" name="id" value="{{a.ID}}">
     <input type="hidden" name="status" value="active">
   </form>
@@ -141,7 +138,7 @@
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
         data-confirm="{{t("mlAutoAskDelete", "删除流程？进行中的实例会先停止。")}}">
     <div data-write-result></div>
-    <input type="hidden" name="csrf_token" value="{{csrf}}">
+    {{csrfField()}}
     <input type="hidden" name="id" value="{{a.ID}}">
   </form>
   {{end}}

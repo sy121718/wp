@@ -7,7 +7,6 @@
 {{block pageTitle()}}{{.Echo.Title}}{{end}}
 {{block topbarTitle()}}{{if .Echo.Title != ""}}{{.Echo.Title}}{{else}}{{t("navHeading", "导航菜单")}}{{end}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{f := .Echo}}
 {{siteID := f.SiteID}}{{if siteID == "" && isset(.SelectedSiteID)}}{{siteID = .SelectedSiteID}}{{end}}
 {{siteLabel := siteID}}{{if isset(.Sites)}}{{range _, s := .Sites}}{{if s.ID == siteID}}{{siteLabel = s.Name + " (" + s.Code + ")"}}{{end}}{{end}}{{end}}
@@ -108,7 +107,7 @@
             {{yield formClose(saveLabel=t("navPanelSave", "保存面板"), allowed=true, bare=true)}}
         <form id="nav-edit-panel-create" data-write hx-post="/admin/navigations/panel/create?project={{f.ProjectID}}&amp;kind={{f.Kind}}&amp;menu={{f.ID}}"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-nav-next]">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{f.ProjectID}}">
             {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
             <input type="hidden" name="kind" value="{{f.Kind}}">

@@ -15,10 +15,7 @@
 {{extends "../layout.html"}}
 
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/filter_controls.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("cmtMenu", "评论审核") }}{{end}}
-{{block topbarTitle()}}{{ t("cmtMenu", "评论审核") }}{{end}}
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}

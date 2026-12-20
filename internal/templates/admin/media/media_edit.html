@@ -6,7 +6,6 @@
 {{block pageTitle()}}{{.FileName}}{{end}}
 {{block topbarTitle()}}{{if .FileName != ""}}{{.FileName}}{{else}}{{t("medDetailTitle", "附件详情")}}{{end}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{selectedCategory := .CategoryID}}
 {{fileType := .FileType}}
 <div class="stack">
@@ -71,7 +70,7 @@
         <form id="media-delete-form" data-write hx-post="/admin/media/delete"
               hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-next="/admin/media" class="form-stack">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="id" value="{{.ID}}">
             <div data-write-result></div>
             <div class="form-hint" data-write-status role="status" hidden></div>

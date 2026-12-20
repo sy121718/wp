@@ -11,10 +11,7 @@
    列的口径：货品列取流水里的**快照**（名称 / 图 / 编码 / 单价都是变动当时的），
    不是货行的当前值 —— 流水是审计，主档后来改名换图都不改写历史。 *}
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
-{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{ t("moveTitle", "库存流水") }}{{end}}
-{{block topbarTitle()}}{{ t("moveTitle", "库存流水") }}{{end}}
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}

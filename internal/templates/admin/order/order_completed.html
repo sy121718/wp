@@ -1,8 +1,6 @@
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{t("owCompleted", "已完结订单")}}{{end}}
-{{block topbarTitle()}}{{t("owCompleted", "已完结订单")}}{{end}}
 {{block body()}}
 {{p := .SelectedProject}}
 {{cur := currencyPrefix(.Settlement.Currency)}}

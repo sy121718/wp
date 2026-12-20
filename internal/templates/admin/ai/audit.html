@@ -3,10 +3,7 @@
    参数/结果两列是摘要（非原文）：长文本在写入时已被截断；truncated 表示
    「交给模型的结果被剪枝」，与摘要是否截断无关，所以两件事分开标注。 *}
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
-{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiAudit", "我的工具调用") }}{{else}}{{ t("auditTitle", "工具调用审计") }}{{end}}{{end}}
-{{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiAudit", "我的工具调用") }}{{else}}{{ t("auditTitle", "工具调用审计") }}{{end}}{{end}}
 {{block body()}}
 
 {{f := .Filter}}

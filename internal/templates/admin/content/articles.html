@@ -7,14 +7,10 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/filter_controls.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{ t("artsHeading", "文章") }}{{end}}
-{{block topbarTitle()}}{{ t("artsHeading", "文章") }}{{end}}
 {{block body()}}
 
-{{csrf := .["csrf_token"]}}
 {{rows := .Rows}}
 {{keyword := ""}}{{if isset(.Keyword)}}{{keyword = .Keyword}}{{end}}
 {{projectID := ""}}{{if isset(.ProjectID)}}{{projectID = .ProjectID}}{{end}}
@@ -137,7 +133,7 @@
            路径本身是静态的（写端点与字段契约才能按 METHOD+PATH 对账）；回跳由 shell.BackPath
            从这次请求的 query 读回，翻页与筛选不会丢。 *}
         <form data-write id="articles-bulk-ids" method="post" hx-post="/admin/articles/bulk-delete?{{ .["FilterQuery"] }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{projectID}}">
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
@@ -253,7 +249,7 @@
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
           hx-include="#articles-bulk-ids" data-write-reload
           data-confirm="{{ t("artBulkCatAsk", "把选中的文章改为所选分类？") }}">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{projectID}}">
         <div data-write-result></div>
     </form>
@@ -265,7 +261,7 @@
     {{range _, r := rows}}
     <form data-write id="article-del-{{r.ID}}" class="hidden-form" method="post" hx-post="/admin/articles/delete?{{ .["FilterQuery"] }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
           data-confirm="{{ t("artsDelConfirm", "删除这篇文章？引用它的页面会在下次构建时失去内容。") }}">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{r.ProjectID}}">
         <input type="hidden" name="id" value="{{r.ID}}">
         <div data-write-result hidden></div>

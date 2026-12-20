@@ -2,14 +2,10 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/filter_controls.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{ t("artCatHeading", "文章分类") }}{{end}}
-{{block topbarTitle()}}{{ t("artCatHeading", "文章分类") }}{{end}}
 {{block body()}}
 
-{{csrf := .["csrf_token"]}}
 {{rows := .Rows}}
 {{projectID := .ProjectID}}
 {{projects := .Projects}}
@@ -62,7 +58,7 @@
     </x-slot:actions>
         {{if canDelete}}
         <form data-write method="post" hx-post="/admin/article-categories/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{projectID}}">
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
@@ -139,7 +135,7 @@
           data-write hx-post="/admin/article-categories/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
           data-confirm="{{ t("artCatDelAsk", "确定删除该文章分类？") }}">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{r.ProjectID}}">
         <input type="hidden" name="id" value="{{r.ID}}">
         <div data-write-result></div>

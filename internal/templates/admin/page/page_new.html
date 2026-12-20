@@ -5,7 +5,6 @@
 {{import "../partials/form_shell.html"}}
 {{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{t("pgCreateHeading", "新建页面")}}{{end}}
-{{block topbarTitle()}}{{t("pgCreateHeading", "新建页面")}}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{backURL := route("admin.page.index", "project", selectedProject)}}

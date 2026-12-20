@@ -2,10 +2,8 @@
 {{extends "../layout.html"}}
 {{import "../partials/alert_shell.html"}}
 {{block pageTitle()}}{{if .Account}}{{t("mlAccEditFull", "编辑发信账号：")}}{{.Account.Name}}{{else}}{{t("mlAccFormNew", "新建发信账号")}}{{end}}{{end}}
-{{block topbarTitle()}}{{if .Account}}{{t("mlAccEditFull", "编辑发信账号：")}}{{.Account.Name}}{{else}}{{t("mlAccFormNew", "新建发信账号")}}{{end}}{{end}}
 {{block body()}}
 {{cancel := route("admin.mail.index")}}
-{{csrf := .["csrf_token"]}}
 {{a := .Account}}
 {{formTitle := t("mlAccFormNew", "新建发信账号")}}
 {{if .Account}}{{formTitle = sprintf("%s%s", t("mlAccEditFull", "编辑发信账号："), a.Name)}}{{end}}
@@ -29,7 +27,7 @@
               hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="id" value="{{if .Account}}{{a.ID}}{{else}}0{{end}}">
             <div class="form-grid">
                 <div class="form-field">

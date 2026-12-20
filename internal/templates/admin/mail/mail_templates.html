@@ -10,12 +10,8 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/list_shell.html"}}
-{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{ t("mlTplHeading", "邮件模板") }}{{end}}
-{{block topbarTitle()}}{{ t("mlTplHeading", "邮件模板") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 
 {* 分页事实由 handler 注入在顶层键 "Pagination"（pkg/pagination.Page）；单页或空数据时
    该键不存在 —— 缺键不中断渲染，片段里的 isset 守卫自然跳过。 *}
@@ -63,7 +59,7 @@
     <form data-write data-dirty-guard hx-post="/admin/mail/templates/bulk-delete" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
       <div data-write-result></div>
-      <input type="hidden" name="csrf_token" value="{{csrf}}">
+      {{csrfField()}}
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
       {{if canBulk}}{{if len(.Templates) > 0}}
       {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
@@ -125,7 +121,7 @@
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
         data-confirm="{{t("mlTplAskDelete", "删除该模板？用到它的邮件会发不出去。")}}">
     <div data-write-result></div>
-    <input type="hidden" name="csrf_token" value="{{csrf}}">
+    {{csrfField()}}
     <input type="hidden" name="template_key" value="{{tp.TemplateKey}}">
     <input type="hidden" name="locale" value="{{tp.Locale}}">
   </form>

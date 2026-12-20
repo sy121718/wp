@@ -2,14 +2,10 @@
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/filter_controls.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("srcTitle", "货源管理") }}{{end}}
-{{block topbarTitle()}}{{ t("srcTitle", "货源管理") }}{{end}}
 {{block body()}}
 
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{summary := .Summary}}
 {{filterType := .FilterType}}
@@ -82,7 +78,7 @@
 
         {{if canBulk}}
         <form data-write method="post" hx-target="find [data-write-result]" hx-post="/admin/inventory/sources/bulk-delete?{{ .ListQuery }}" hx-swap="innerHTML" data-write-reload hx-sync="this:drop">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div data-write-result></div>
             {{if len(.Sources) > 0}}
@@ -179,7 +175,7 @@
         {{range _, s := .Sources}}
         {{if canDelete}}
         <form data-write id="src-del-{{s.ID}}" method="post" class="hidden-form" hx-target="find [data-write-result]" hx-post="/admin/inventory/sources/delete?{{ .ListQuery }}" hx-swap="innerHTML" data-write-reload hx-sync="this:drop">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{s.ID}}">
         <div data-write-result></div>

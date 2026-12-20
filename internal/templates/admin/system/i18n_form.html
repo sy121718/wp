@@ -4,7 +4,6 @@
 {{block topbarTitle()}}{{if .Entry}}{{ t("lngActionEdit", "编辑") }} {{.Entry.Key}}{{else}}{{ t("lngTitle", "文案词条") }}{{end}}{{end}}
 {{block body()}}
 {{cancel := "/admin/i18n"}}
-{{csrf := .["csrf_token"]}}
 {{e := .Entry}}
 {{formTitle := t("lngTitle", "文案词条")}}
 {{if .Entry}}{{formTitle = sprintf("%s %s", t("lngActionEdit", "编辑"), e.Key)}}{{end}}
@@ -21,7 +20,7 @@
               hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
             <p class="form-hint" data-write-status role="alert" hidden></p>
             <div data-write-result></div>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="action" value="{{if .Entry}}update{{else}}create{{end}}">
             {{if .Entry}}
             <p class="form-hint">{{ t("lngHintSeedMeta", "分类 / 备注 / 作用域 / 状态码随出厂词库同步；这里只改译文。") }}

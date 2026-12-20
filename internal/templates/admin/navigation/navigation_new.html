@@ -4,9 +4,7 @@
 {{import "../partials/form_shell.html"}}
 {{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{t("navAddHeading", "添加菜单项")}}{{end}}
-{{block topbarTitle()}}{{t("navAddHeading", "添加菜单项")}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{selectedSiteID := ""}}{{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
 {{kind := .Kind}}

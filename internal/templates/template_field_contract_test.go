@@ -164,7 +164,7 @@ func TestReturnWarehouseFieldRenameIsCaughtWithEmptyWarehouses(t *testing.T) {
 		IsDefault             bool
 	}{}
 	err = checker.Check(name, jettest.ViewMap(data, true))
-	if err == nil || !strings.Contains(err.Error(), name+":47:") || !strings.Contains(err.Error(), "w.Code") {
+	if err == nil || !strings.Contains(err.Error(), name+":46:") || !strings.Contains(err.Error(), "w.Code") {
 		t.Fatalf("即使没有仓库也必须定位模板中的旧字段：%v", err)
 	}
 }

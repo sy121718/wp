@@ -20,13 +20,9 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{import "../partials/csrf_field.html"}}
-{{import "../partials/filter_controls.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("cpnHeading", "优惠码")}}{{end}}
-{{block topbarTitle()}}{{t("cpnHeading", "优惠码")}}{{end}}
 {{block body()}}
 
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{base := "/admin/coupons"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
 {{coupons := .Coupons}}
@@ -214,12 +210,12 @@
         </form>
         {{if canUpdate}}
         <form id="cp-bulk-toggle-form" hidden>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
         </form>
         {{end}}
         {{if canDelete}}
         <form id="cp-bulk-delete-form" hidden>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
         </form>
         {{end}}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}

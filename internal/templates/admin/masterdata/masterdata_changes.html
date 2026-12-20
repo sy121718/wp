@@ -5,10 +5,7 @@
      · 标签切换是纯前端行为，两张表都由服务端渲染好（URL 的 view 参数只决定初始选中）。 *}
 {* 只读页面：没有任何写表单 —— 记录由业务模块在写操作里追加，后台不提供「补一条」的口子。 *}
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
-{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{ t("mdTitle", "变更记录") }}{{end}}
-{{block topbarTitle()}}{{ t("mdTitle", "变更记录") }}{{end}}
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}

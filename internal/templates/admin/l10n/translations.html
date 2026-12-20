@@ -1,9 +1,6 @@
 {* admin/l10n/translations.html — 统一翻译中心：首屏直出内容实体列表，AI 预译设置与进度收起至列表下方。 *}
 {{extends "../layout.html"}}
-{{import "../partials/filter_controls.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("l10nTitle", "多语言内容") }}{{end}}
-{{block topbarTitle()}}{{ t("l10nTitle", "多语言内容") }}{{end}}
 {{block body()}}
 {{rows := .Rows}}
 {{projects := .Projects}}

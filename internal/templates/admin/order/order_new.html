@@ -17,9 +17,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("ordNewHeading", "代客建单") }}{{end}}
-{{block topbarTitle()}}{{ t("ordNewHeading", "代客建单") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 
 {{rows := .ItemRows}}
 {{candidates := .Candidates}}
@@ -67,7 +65,7 @@
           data-write-nav="[data-order-next]">
         <div data-write-result role="status"></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="project" value="{{selectedProject}}">
         {* 幂等键：同一份表单重复提交（含失败后刷新重放）只落一单。 *}
         <input type="hidden" name="requestId" value="{{formValue(.Echo, "requestId", .Form.RequestID)}}">

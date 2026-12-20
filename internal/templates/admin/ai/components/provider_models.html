@@ -11,7 +11,6 @@
       草稿就是用户还没保存的表单状态，为它开一个接口既多一次往返，又会把「还没保存」
       与「已保存」两种事实搅在一起。ai-models.js 直接增删 DOM，行序号与勾选状态也由它自己算。 *}
 
-{{csrf := .["csrf_token"]}}
 {{p := .Provider}}
 {{canManage := isset(.Buttons["ai.provider_models_save"])}}
 {{canRestore := isset(.Buttons["ai.provider_models_restore"])}}
@@ -28,7 +27,7 @@
             <form id="ai-models-restore-{{p.ID}}" class="inline-form" data-write
                   hx-post="/api/ai/provider/models/restore" hx-target="#ai-provider-{{p.ID}}" hx-swap="outerHTML"
                   hx-sync="this:drop">
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                {{csrfField()}}
                 <input type="hidden" name="providerId" value="{{p.ID}}">
                 <input type="hidden" name="version" value="{{p.Version}}">
                 <button type="submit" data-requires-js hidden disabled class="btn btn-sm">{{t("aiModelsRestore", "恢复默认模型")}}</button>
@@ -39,7 +38,7 @@
                弹窗自己打开（data-modal-auto-open），不整页刷新。 *}
             <form class="inline-form" data-write hx-post="/api/ai/provider/models/candidates"
                   hx-target="#ai-picker-host" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                {{csrfField()}}
                 <input type="hidden" name="providerId" value="{{p.ID}}">
                 <input type="hidden" name="version" value="{{p.Version}}">
                 <p class="form-hint" data-write-status role="status" hidden></p>
@@ -99,7 +98,7 @@
           hx-post="/api/ai/provider/models/save" hx-target="#ai-provider-{{p.ID}}" hx-swap="outerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
           data-write-builder="ai-provider-models">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="providerId" value="{{p.ID}}">
         <input type="hidden" name="version" value="{{p.Version}}">
 

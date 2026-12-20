@@ -2,9 +2,7 @@
    编辑与转可视化走 /admin/articles/edit，详情页不再承载正文编辑或转换表单。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{.Form.Title}}{{end}}
-{{block topbarTitle()}}{{.Form.Title}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{siteID := ""}}{{if isset(.SelectedSiteID) && .SelectedSiteID != ""}}{{siteID = .SelectedSiteID}}{{else if isset(.SiteID) && .SiteID != ""}}{{siteID = .SiteID}}{{end}}
 {{form := .Form}}
 {{listURL := .ListURL}}
@@ -27,7 +25,7 @@
                 <input type="hidden" name="projectId" value="{{.ProjectID}}">
                 {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
                 <div data-write-result></div><div data-write-status role="status" hidden></div>
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                {{csrfField()}}
                 <input type="hidden" name="id" value="{{form.ID}}">
                 <button type="submit" class="btn">{{t("artRepublish", "重新发布")}}</button>
             </form>
@@ -66,7 +64,19 @@
 
     <section class="card card-body" id="article-publication">
         <h2>{{t("artSourceDetail", "原文章详情页")}}</h2>
-        {{if len(.Projects)>1}}<form method="get" action="/admin/articles/detail"><input type="hidden" name="id" value="{{form.ID}}"><label class="form-label" for="article-scope">{{t("artProjectLabel", "站点工程")}}</label><select id="article-scope" name="projectId" class="form-select" required><option value="">—</option>{{range _, p := .Projects}}<option value="{{p.ID}}"{{if p.ID==.ProjectID}} selected{{end}}>{{p.Name}}</option>{{end}}</select><button type="submit" class="btn">{{t("artShowSite", "查看该工程的发布状态")}}</button></form>{{end}}
+        {{if len(.Projects) > 1}}
+        <form method="get" action="/admin/articles/detail">
+            <input type="hidden" name="id" value="{{form.ID}}">
+            <label class="form-label" for="article-scope">{{t("artProjectLabel", "站点工程")}}</label>
+            <select id="article-scope" name="projectId" class="form-select" required>
+                <option value="">—</option>
+                {{range _, p := .Projects}}
+                <option value="{{p.ID}}"{{if p.ID == .ProjectID}} selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+            <button type="submit" class="btn">{{t("artShowSite", "查看该工程的发布状态")}}</button>
+        </form>
+        {{end}}
         {{if .Published}}
         {{range _, pub := .Publications}}<p class="page-sub">{{t("artPubPathLabel", "线上路径：")}} {{pub.Lang}} <a data-article-public href="{{ safeURL((pub.Path)) }}" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>{{end}}
         {{if .["Stale"]}}
@@ -79,7 +89,7 @@
         <p class="page-sub">{{if .RenderMode == "document"}}{{badge("info", t("artDocMode", "独立文档"))}}{{t("artDocModeHint", "本页已是独立文档：编辑器里的改动只影响这篇文章。")}}{{else}}{{badge("mute", t("artTplMode", "跟随模板"))}}{{end}}</p>
         <form method="post" action="/admin/articles/switch-template" data-write hx-post="/admin/articles/switch-template" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
             <div data-write-result></div><div data-write-status role="status" hidden></div>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="id" value="{{form.ID}}">
             <input type="hidden" name="projectId" value="{{.ProjectID}}">
             {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
@@ -96,7 +106,7 @@
             <div data-write-result></div><div data-write-status role="status" hidden></div>
             <input type="hidden" name="projectId" value="{{.ProjectID}}">
             {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="id" value="{{form.ID}}">
             <div class="field-label-row">
                 <label class="form-label" for="article-url-path">{{t("artPathLabel", "修改访问路径")}}</label>
@@ -115,7 +125,7 @@
         <h3>{{t("artPublishHead", "发布")}}</h3>
         <form method="post" action="/admin/articles/publish" id="article-publish-form" data-write hx-post="/admin/articles/publish" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
             <div data-write-result></div><div data-write-status role="status" hidden></div>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="id" value="{{form.ID}}">
             <input type="hidden" name="projectId" value="{{.ProjectID}}">
             {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
@@ -139,16 +149,17 @@
         {{end}}
     </section>
 
+    {{previewURL := route("admin.content.previewFrame", "id", form.ID, "projectId", .ProjectID)}}
     <section class="card card-body">
         <h2 class="card-title">{{t("artPrevRealHead", "详情页预览")}}</h2>
         <div class="preview-thumb" data-preview-thumb data-preview-height="1600" data-preview-zoom="{{t("artPrevRealHead", "详情页预览")}}" role="button" tabindex="0">
             <iframe id="article-preview-frame" name="article-preview-frame" sandbox="allow-same-origin"
-                    src="{{ route("admin.content.previewFrame", "id", form.ID, "projectId", .ProjectID) }}"
+                    src="{{ previewURL }}"
                     title="{{t("artPrevRealHead", "详情页预览")}}"></iframe>
         </div>
         <div class="action-row">
-            <a class="btn btn-ghost" href="{{ route("admin.content.previewFrame", "id", form.ID, "projectId", .ProjectID) }}" target="article-preview-frame">{{t("artPrevRefresh", "刷新预览")}}</a>
-            <a class="btn btn-ghost" href="{{ route("admin.content.previewFrame", "id", form.ID, "projectId", .ProjectID) }}" target="_blank" rel="noopener">{{t("artPrevOpenFull", "新标签打开（1:1）")}}</a>
+            <a class="btn btn-ghost" href="{{ previewURL }}" target="article-preview-frame">{{t("artPrevRefresh", "刷新预览")}}</a>
+            <a class="btn btn-ghost" href="{{ previewURL }}" target="_blank" rel="noopener">{{t("artPrevOpenFull", "新标签打开（1:1）")}}</a>
         </div>
     </section>
 

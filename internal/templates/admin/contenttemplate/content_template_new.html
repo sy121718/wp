@@ -3,7 +3,6 @@
 {{import "../partials/form_shell.html"}}
 {{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{t("tplNewTitle", "新建内容模板")}}{{end}}
-{{block topbarTitle()}}{{t("tplNewTitle", "新建内容模板")}}{{end}}
 {{block body()}}
 {{cancel := route("admin.contenttemplate.contentTemplates", "project", .SelectedProject)}}
 <div class="stack">

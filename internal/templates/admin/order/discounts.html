@@ -2,9 +2,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("discTitle", "折扣规则") }}{{end}}
-{{block topbarTitle()}}{{ t("discTitle", "折扣规则") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{condLabels := .CondLabels}}

@@ -1,11 +1,8 @@
 {{extends "../layout.html"}}
 {{import "../partials/form_shell.html"}}
 {{import "../partials/alert_shell.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("rptReports", "报告与机会")}}{{end}}
-{{block topbarTitle()}}{{t("rptReports", "报告与机会")}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{sel := .Selected}}
 {{selectedSiteID := ""}}
 {{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
@@ -123,7 +120,7 @@
                                   hx-target="find [data-write-result]" hx-swap="innerHTML"
                                   hx-sync="this:drop" data-write-reload
                                   data-confirm="{{t("trfRptCancelAsk", "中止正在运行的流量报告生成任务？")}}">
-                                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                                {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="run_id" value="{{r.ID}}">
                                 <div data-write-result hidden></div>

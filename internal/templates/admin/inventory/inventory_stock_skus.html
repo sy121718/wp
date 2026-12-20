@@ -1,13 +1,9 @@
 {* admin/inventory/inventory_stock_skus.html — 仓库商品 SKU 工作台；新建 / 编辑 / 入库 / 出库 / 盘点调整 / 发起调拨都开远程抽屉。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "../partials/table_shell.html"}}
-{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{ t("skuTtl", "仓库商品 SKU") }}{{end}}
-{{block topbarTitle()}}{{ t("skuTtl", "仓库商品 SKU") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{rows := .Rows}}
 {{loadError := .["LoadError"]}}
@@ -111,7 +107,7 @@
               hx-post="/admin/inventory/skus/bulk-alert-threshold?{{ .ListQuery }}"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
               hx-disable="findAll button:not(:disabled)" data-write-reload>
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         {{if len(rows) > 0}}
         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
@@ -208,7 +204,7 @@
         {{range _, r := rows}}
         <form data-write id="sk-toggle-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/stock/status?%s", (.ListQuery))) }}" class="hidden-form"
               hx-post="/admin/inventory/stock/status?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{r.ID}}">
             <input type="hidden" name="status" value="{{if r.Status == "disabled"}}active{{else}}disabled{{end}}">

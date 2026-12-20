@@ -5,11 +5,9 @@
      · 三张表都是标准表格 + .table-scroll（撑满视口的滚动列表），空数据用 .empty-state。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("mlCampHeading", "活动报表") }}{{end}}
 {{block topbarTitle()}}{{if .R && .R.Campaign.Name != ""}}{{.R.Campaign.Name}}{{else}}{{ t("mlCampHeading", "活动报表") }}{{end}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{r := .R}}
 {{c := r.Campaign}}
 <div class="stack">

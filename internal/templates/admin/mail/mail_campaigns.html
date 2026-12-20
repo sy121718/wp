@@ -11,12 +11,8 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/list_shell.html"}}
-{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myCampaigns", "我的邮件活动") }}{{else}}{{ t("mlCampsHeading", "群发活动") }}{{end}}{{end}}
-{{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myCampaigns", "我的邮件活动") }}{{else}}{{ t("mlCampsHeading", "群发活动") }}{{end}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 
 {* 分页事实由 handler 注入在顶层键 "Pagination"（pkg/pagination.Page）；单页或空数据时该键
    不存在 —— 缺键不中断渲染，片段里的 isset 守卫自然跳过。 *}
@@ -66,7 +62,7 @@
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
       <div data-write-result></div>
       <p class="form-hint" data-write-status role="status" hidden></p>
-      <input type="hidden" name="csrf_token" value="{{csrf}}">
+      {{csrfField()}}
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
       {{if canBulk}}{{if len(.Campaigns) > 0}}
       {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
@@ -142,7 +138,7 @@
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
         data-confirm="{{t("mailCancelOk", "取消该活动的定时？活动退回草稿，不会发送。")}}">
     <div data-write-result></div>
-    <input type="hidden" name="csrf_token" value="{{csrf}}">
+    {{csrfField()}}
     <input type="hidden" name="id" value="{{cp.ID}}">
   </form>
   {{end}}
@@ -151,7 +147,7 @@
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
         data-confirm="{{t("mlCampsDelAsk", "删除该活动？投递记录与报表会一并消失。")}}">
     <div data-write-result></div>
-    <input type="hidden" name="csrf_token" value="{{csrf}}">
+    {{csrfField()}}
     <input type="hidden" name="id" value="{{cp.ID}}">
   </form>
   {{end}}

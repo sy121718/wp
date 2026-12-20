@@ -3,16 +3,12 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/filter_controls.html"}}
-{{import "../partials/list_shell.html"}}
 {* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
    交给控制器就是把 Msg* 裸 key 上屏（换语言也不会变）。 *}
 {{block pageTitle()}}{{ t("MsgRolesTitle", "角色管理") }}{{end}}
-{{block topbarTitle()}}{{ t("MsgRolesTitle", "角色管理") }}{{end}}
 {{block body()}}
 {* range 内取词要先取 t 函数（Jet 不在 range 内做 := 赋值，且 range 内 . 指向当前元素）。 *}
 
-{{csrf := .["csrf_token"]}}
 {* 写动作表单的 action 上带的筛选上下文（服务端渲染时拼、POST 回来由 shell.BackPath 读回）。
    可选键一律 isset 包裹：直接渲染模板的单测不带它，缺失键会让整页在此中断。 *}
 {* 首列勾选与批量删除：权限点复用单条删除的 /api/role/delete（页面侧不新增权限点）。 *}
@@ -47,7 +43,7 @@
            <form> 依旧包住 <table>（批量动作与勾选框必须同属一个 form：提交时浏览器直接带上
            所有勾中的 ids，不需要在提交前注入隐藏域；admin.js 与 theme.css 也依赖这个结构）。 *}
         <form data-write method="post" hx-post="/admin/roles/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <div data-write-result hidden></div>
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if canBulk}}{{if len(.Rows) > 0}}
@@ -112,7 +108,7 @@
     {{if canDelete}}
     <form data-write id="role-del-{{r.ID}}" method="post" hx-post="/admin/roles/delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="hidden-form"
           data-confirm="{{t("roleConfirmDel", "确认删除？")}}">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="id" value="{{r.ID}}">
         <div data-write-result hidden></div>
     </form>

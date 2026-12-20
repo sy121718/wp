@@ -12,10 +12,8 @@
    `{order_no}`，比「没有跟踪页」更让人困惑。前端给一行预览（填运单号后的样子）。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{ t("carrierTitle", "承运商") }}{{end}}
-{{block topbarTitle()}}{{ t("carrierTitle", "承运商") }}{{end}}
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}

@@ -8,12 +8,9 @@
    展示口径全在模板里：门槛 money(分, "")、折扣 percent(值, 0)、枚举文案 t() ——
    handler 只给业务事实（门槛的分、折扣的原始数字、原始枚举值），不产出任何展示串。 *}
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("mbrTtl", "会员等级与权益") }}{{end}}
-{{block topbarTitle()}}{{ t("mbrTtl", "会员等级与权益") }}{{end}}
 {{block body()}}
 
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{listQuery := .ListQuery}}
 {{canCheck := isset(canAccess)}}
@@ -103,7 +100,7 @@
         <form id="tier-del-{{r.ID}}" data-write hx-post="/api/membership/tier/delete"
               hx-target="#tier-del-result" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
               data-confirm="{{ t("tierDelConfirm", "删除这个等级？等级上还挂着会员归属时无法删除。") }}">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="tierId" value="{{r.ID}}">
         </form>

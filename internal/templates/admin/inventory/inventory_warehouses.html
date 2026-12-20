@@ -1,12 +1,9 @@
 {* admin/inventory/inventory_warehouses.html — 仓库列表：新建 / 编辑开远程抽屉，行内保留设为默认仓 / 删除。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{ t("whTitle", "仓库管理") }}{{end}}
-{{block topbarTitle()}}{{ t("whTitle", "仓库管理") }}{{end}}
 {{block body()}}
 
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{loadError := .["LoadError"]}}
 {{canCheck := isset(canAccess)}}
@@ -48,7 +45,7 @@
         {{if canBulk}}
         <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouses/bulk-delete?%s", (.ListQuery))) }}" hx-post="/admin/inventory/warehouses/bulk-delete?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             <div data-write-result role="status"></div>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             {{if len(.Warehouses) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
@@ -128,7 +125,7 @@
         {{if canUpdate}}
         {{if not w.IsDefault}}
         <form data-write id="wh-default-{{w.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouse/default?%s", (.ListQuery))) }}" class="hidden-form" hx-post="/admin/inventory/warehouse/default?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="id" value="{{w.ID}}">
             <div data-write-result></div>
         </form>
@@ -136,7 +133,7 @@
         {{end}}
         {{if canDelete}}
         <form data-write id="wh-del-{{w.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouse/delete?%s", (.ListQuery))) }}" class="hidden-form" hx-post="/admin/inventory/warehouse/delete?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{w.ID}}">
             <div data-write-result></div>

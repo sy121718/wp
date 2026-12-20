@@ -13,7 +13,6 @@
    两个页签都是「新建供应商」：标准表单提交 /api/ai/provider/save，成功回一条结论片段；
    新卡片由服务端渲染，页面刷新后出现（同页其它卡片里未保存的密钥与草稿不能被自动刷新吃掉）。 *}
 
-{{csrf := .["csrf_token"]}}
 <template id="tpl-ai-provider-create">
     <div class="tabs" data-tabs data-create-scope>
         <div class="tab-list" role="tablist">
@@ -33,7 +32,7 @@
             <form data-write hx-post="/api/ai/provider/save" data-create-form
                   hx-target="#ai-create-result" hx-swap="outerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                {{csrfField()}}
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <div class="form-group">
                     <label class="form-label req">{{t("aiFieldPreset", "提供商")}}</label>
@@ -81,7 +80,7 @@
             <form data-write hx-post="/api/ai/provider/save" data-create-form
                   hx-target="#ai-create-result" hx-swap="outerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                {{csrfField()}}
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <div class="form-group">
                     <label class="form-label req">{{t("aiFieldProvKey", "供应商标识")}}</label>

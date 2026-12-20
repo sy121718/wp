@@ -4,13 +4,9 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/list_shell.html"}}
-{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{t("pgListListHead", "页面列表")}}{{end}}
-{{block topbarTitle()}}{{t("pgListListHead", "页面列表")}}{{end}}
 {{block body()}}
 
-{{csrf := .["csrf_token"]}}
 {{canCheck := isset(canAccess)}}
 {{canCreatePage := isset(.Buttons["page.create"]) || (canCheck && canAccess("/api/page/create", "POST"))}}
 {{canCreateProject := isset(.Buttons["project.create"]) || (canCheck && canAccess("/api/project/create", "POST"))}}
@@ -120,7 +116,7 @@
             {{end}}
         </x-slot:actions>
         <form data-write method="post" hx-post="/admin/pages/bulk-delete?project={{selectedProject}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <div data-write-result hidden></div>
             {{if canBulk && len(.Pages) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
@@ -224,7 +220,7 @@
     {{if canDelete}}
     <form data-write id="page-del-{{p.ID}}" class="hidden-form" method="post" hx-post="/admin/pages/delete?project={{selectedProject}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
           data-confirm="{{t("pgDelPrefix", "确定删除页面「")}}{{p.DraftPath|safeJs}}{{t("pgDelSuffix", "」？已发布的路径会从线上下线（旧链接直接 404）。")}}">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="id" value="{{p.ID}}">
         <div data-write-result hidden></div>
     </form>

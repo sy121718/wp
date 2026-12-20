@@ -1,10 +1,8 @@
 {* admin/page/page_redirect_form.html — 重定向新建：单实体表单，工程上下文随页带入。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("redirCreateSend", "新增重定向")}}{{end}}
-{{block topbarTitle()}}{{t("redirCreateSend", "新增重定向")}}{{end}}
 {{block body()}}
 {{cancel := route("admin.page.redirects", "project", .SelectedProject)}}
-{{csrf := .["csrf_token"]}}
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
@@ -18,7 +16,7 @@
               hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="project" value="{{.SelectedProject}}">
             <div class="form-grid">
                 <div class="form-field">

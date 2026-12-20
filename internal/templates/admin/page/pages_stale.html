@@ -1,10 +1,7 @@
 {* admin/page/pages_stale.html — 全站待重建清单整页：列表页只留入口徽章，清单在这里，支持筛选与重建。 *}
 {{extends "../layout.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/filter_controls.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("pgImpactHeading", "全站待重建")}}{{end}}
-{{block topbarTitle()}}{{t("pgImpactHeading", "全站待重建")}}{{end}}
 {{block body()}}
 {{csrf := ""}}{{if isset(.["csrf_token"])}}{{csrf = .["csrf_token"]}}{{end}}
 {{canCheck := isset(canAccess)}}

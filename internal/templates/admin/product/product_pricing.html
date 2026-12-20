@@ -8,9 +8,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
 {{block pageTitle()}}{{ t("prTitle", "定价工具") }}{{end}}
-{{block topbarTitle()}}{{ t("prTitle", "定价工具") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .Scope.ProjectID}}
 {{rules := .Rules}}
 <div class="stack pricing-page">
@@ -40,7 +38,7 @@
                     </h2>
         <form data-write data-dirty-guard hx-post="/api/product/pricing/preview" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-pricing-form class="form-stack">
             <div id="pricing-apply-result" data-write-result></div>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             {* 「规则 + 参数 + 尾数」三件套与商品列表的批量改价抽屉共用同一个片段：
                字段名与取词只有一份（分叉会让抽屉提交的参数被判成缺参数）。

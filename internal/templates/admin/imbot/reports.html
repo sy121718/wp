@@ -1,11 +1,8 @@
 {* admin/imbot/reports.html — 定时数据汇报与投递日志页。 *}
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{ t("imRptTitle", "数据汇报") }}{{end}}
-{{block topbarTitle()}}{{ t("imRptTitle", "数据汇报") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{canSave := isset(.Buttons["imbot.report_save"])}}
 {{canDel := isset(.Buttons["imbot.report_delete"])}}
@@ -89,7 +86,7 @@
         <form data-write id="report-run-{{j.ID}}" method="post" action="/api/imbot/report/run" class="hidden-form"
               hx-post="/api/imbot/report/run" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{j.ID}}">
             <div data-write-result hidden></div>
@@ -103,7 +100,7 @@
         <form data-write id="report-del-{{j.ID}}" method="post" action="/api/imbot/report/delete" class="hidden-form"
               hx-post="/api/imbot/report/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{j.ID}}">
             <div data-write-result hidden></div>

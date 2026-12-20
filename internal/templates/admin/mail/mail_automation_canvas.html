@@ -1,9 +1,7 @@
 {* admin/mail_automation_canvas.html — 营销自动化树状流程画布 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("mlCanvasTitle", "流程画布") }}{{end}}
-{{block topbarTitle()}}{{ t("mlCanvasTitle", "流程画布") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/automation.css?v=%s", (.jsVer))) }}">
 <div class="auto-wrap">
   <div class="auto-bar">

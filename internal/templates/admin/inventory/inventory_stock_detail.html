@@ -3,7 +3,6 @@
 {{block pageTitle()}}{{if .SelectedSKU != ""}}{{ .SelectedSKU }}{{else}}{{ t("skuColCode", "SKU 编码") }}{{end}}{{end}}
 {{block topbarTitle()}}{{ t("invTitle", "库存管理") }}{{if .SelectedSKU != ""}} · {{ .SelectedSKU }}{{end}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
 {{cancelHref := queryURL("/admin/inventory/skus", "project", selectedProject, "keyword", .SelectedSKU)}}
 {{sku := .SelectedSKU}}
@@ -52,7 +51,7 @@
                 <td data-label="{{ t("skuColExtSku", "外部编码") }}">
                     <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/external-sku?%s", (.ListQuery))) }}" class="form-inline" hx-post="/admin/inventory/external-sku?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
                         <div data-write-result></div>
-                        <input type="hidden" name="csrf_token" value="{{csrf}}">
+                        {{csrfField()}}
                         <input type="hidden" name="projectId" value="{{selectedProject}}">
                         <input type="hidden" name="variantId" value="{{r.VariantID}}">
                         {{if isset(r.WarehouseID)}}<input type="hidden" name="warehouseId" value="{{r.WarehouseID}}">{{end}}
@@ -72,7 +71,7 @@
                     {{if isset(r.Present)}}{{if r.Present}}
                     <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/stock/tracking?%s", (.ListQuery))) }}" class="form-inline" hx-post="/admin/inventory/stock/tracking?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
                         <div data-write-result></div>
-                        <input type="hidden" name="csrf_token" value="{{csrf}}">
+                        {{csrfField()}}
                         <input type="hidden" name="projectId" value="{{selectedProject}}">
                         <input type="hidden" name="variantId" value="{{r.VariantID}}">
                         {{if isset(r.WarehouseID)}}<input type="hidden" name="warehouseId" value="{{r.WarehouseID}}">{{end}}

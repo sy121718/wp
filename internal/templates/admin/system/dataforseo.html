@@ -1,9 +1,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/form_shell.html"}}
 {{block pageTitle()}}{{t("seoDfs", "DataForSEO")}}{{end}}
-{{block topbarTitle()}}{{t("seoDfs", "DataForSEO")}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 <div class="stack">
 
     <section class="card card-body">

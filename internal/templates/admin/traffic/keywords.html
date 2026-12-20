@@ -1,10 +1,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/alert_shell.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("kwTitle", "关键词与机会")}}{{end}}
-{{block topbarTitle()}}{{t("kwTitle", "关键词与机会")}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{sel := .Selected}}
 <div class="stack">
     {{if len(.Projects) > 1}}
@@ -30,7 +27,7 @@
         <form id="kw-run-form" data-write hx-post="/admin/traffic/keywords/run"
               hx-target="find [data-research-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="project" value="{{sel}}">
             <p class="form-hint" data-write-status role="status" hidden></p>
             {* 同理：动作目录声明自己需要关键词 / 目标 / 设备，模板只拼 id 列表。

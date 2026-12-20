@@ -2,7 +2,6 @@
 {* 行 = 群（首单所在自然月），列 = 相对月序号（0 = 首单当月），格 = 该月有购买的人占本群的比例。 *}
 {* 口径与每一格的取值全在订单模块，本页只编排与展示。 *}
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
 {{block body()}}
 {{rows := .Rows}}
 <div class="stack fill-page customers-page">

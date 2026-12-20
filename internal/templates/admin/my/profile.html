@@ -3,7 +3,6 @@
 {{import "../partials/form_field.html"}}
 {{import "../partials/media_field.html"}}
 {{block pageTitle()}}{{t("myProfile", "我的资料")}}{{end}}
-{{block topbarTitle()}}{{t("myProfile", "我的资料")}}{{end}}
 {{block body()}}
 {{p := .Profile}}
 {{canSave := isset(.Buttons["myProfileSave"])}}

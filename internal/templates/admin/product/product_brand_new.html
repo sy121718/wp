@@ -2,7 +2,6 @@
 {{extends "../layout.html"}}
 {{import "../partials/form_shell.html"}}
 {{block pageTitle()}}{{ t("brandNewTitle", "新建品牌") }}{{end}}
-{{block topbarTitle()}}{{ t("brandNewTitle", "新建品牌") }}{{end}}
 {{block body()}}
 {{selectedProject := .Scope.ProjectID}}
 {{cancel := route("admin.product.brands", "project", selectedProject)}}

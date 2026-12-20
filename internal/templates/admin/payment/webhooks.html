@@ -1,8 +1,5 @@
 {{extends "../layout.html"}}
-{{import "../partials/filter_controls.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("payLogs", "回调日志")}}{{end}}
-{{block topbarTitle()}}{{t("payLogs", "回调日志")}}{{end}}
 {{block body()}}
 {{canViewDetail := isset(canAccess) && canAccess("/admin/payments/webhooks")}}
 {{hasActions := canViewDetail}}

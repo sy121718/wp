@@ -2,7 +2,6 @@
    会话与用量在独立页 /admin/ai/sessions；本页只管模型侧。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("aiProviderTitle", "模型供应商")}}{{end}}
-{{block topbarTitle()}}{{t("aiProviderTitle", "模型供应商")}}{{end}}
 {{block body()}}
 
 {{canManage := isset(.Buttons["ai.provider_save"])}}

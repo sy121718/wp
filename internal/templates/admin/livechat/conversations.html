@@ -1,10 +1,8 @@
 {* admin/livechat/conversations.html — 营销→在线客服工作台（后台回复与 IM 销售池双端实时同步）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "../partials/table_shell.html"}}
 {{import "../partials/csrf_field.html"}}
 {{block pageTitle()}}{{ t("lcTitle", "在线客服工作台") }}{{end}}
-{{block topbarTitle()}}{{ t("lcTitle", "在线客服工作台") }}{{end}}
 {{block body()}}
 {{pid := .ProjectID}}
 <div class="stack" id="livechat-workbench" data-project-id="{{pid}}">

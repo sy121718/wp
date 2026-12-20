@@ -7,7 +7,6 @@
    写回全部是标准表单 + HTMX：保存与启停把整张卡换回服务端渲染的结果，
    删除直接把这张卡从页面删掉；失败由写基座放进卡片里的 data-write-status 区。 *}
 
-{{csrf := .["csrf_token"]}}
 {{p := .Provider}}
 {{canSave := isset(.Buttons["ai.provider_save"])}}
 {{canToggle := isset(.Buttons["ai.provider_status"])}}
@@ -34,7 +33,7 @@
         {{if canSave}}
         <form hx-post="/api/ai/provider/save" hx-target="#ai-provider-{{p.ID}}" hx-swap="outerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             {* 字段名必须与 SaveProviderReq.ID 的 form tag（id）一致：服务端靠 req.ID == 0
                区分新建与更新，名字对不上会把一次编辑当成新建。 *}
             <input type="hidden" name="id" value="{{p.ID}}">
@@ -92,7 +91,7 @@
 <form id="ai-toggle-{{p.ID}}" class="hidden-form" data-write
       hx-post="/api/ai/provider/status" hx-target="#ai-provider-{{p.ID}}" hx-swap="outerHTML"
       hx-sync="this:drop">
-    <input type="hidden" name="csrf_token" value="{{csrf}}">
+    {{csrfField()}}
     {* SetStatusReq.ID 的 form tag 是 id *}
     <input type="hidden" name="id" value="{{p.ID}}">
     <input type="hidden" name="version" value="{{p.Version}}">
@@ -104,7 +103,7 @@
 <form id="ai-del-{{p.ID}}" class="hidden-form" data-write
       hx-post="/api/ai/provider/delete" hx-target="#ai-provider-{{p.ID}}" hx-swap="delete"
       hx-sync="this:drop">
-    <input type="hidden" name="csrf_token" value="{{csrf}}">
+    {{csrfField()}}
     <input type="hidden" name="id" value="{{p.ID}}">
 </form>
 {{end}}

@@ -1,7 +1,6 @@
 {* admin/overview/warehouse_overview.html — 仓库概览：核心卡 + 各仓出库对比 + SKU 排行 + 实时预警。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("ovWhTitle", "仓库概览") }}{{end}}
-{{block topbarTitle()}}{{ t("ovWhTitle", "仓库概览") }}{{end}}
 {{block body()}}
 {{st := .Stats}}
 {{selectedProject := .SelectedProject}}

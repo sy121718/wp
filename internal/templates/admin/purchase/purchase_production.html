@@ -4,7 +4,6 @@
 {{import "../partials/form_shell.html"}}
 {{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{ t("purProdTitle", "生产入库（自家工厂）") }}{{end}}
-{{block topbarTitle()}}{{ t("purProdTitle", "生产入库（自家工厂）") }}{{end}}
 {{block body()}}
 {{cancel := route("admin.purchase.purchases", "project", .SelectedProject)}}
 {{selectedProject := .SelectedProject}}

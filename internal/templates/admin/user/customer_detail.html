@@ -9,9 +9,7 @@
 {{import "../partials/empty_state_shell.html"}}
 {{import "components/customer_badges.html"}}
 {{block pageTitle()}}{{ t("custDtlHeading", "客户详情") }}{{end}}
-{{block topbarTitle()}}{{ t("custDtlHeading", "客户详情") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{canCheck := isset(canAccess)}}
 {{canStatus := canCheck && canAccess("/api/customer/status", "POST")}}
 {{canUnlock := canCheck && canAccess("/api/customer/unlock", "POST")}}
@@ -159,7 +157,7 @@
               hx-sync="this:drop" data-write-reload class="form-inline">
  <div data-write-result></div>
  <p data-write-status role="status" aria-live="polite"></p>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="customerId" value="{{.ID}}">
             <input type="hidden" name="status" value="{{.NextStatus}}">
             {* 动词与后缀两段都走词条：原先前半句是服务端硬编码中文（「停用」），
@@ -181,7 +179,7 @@
               hx-sync="this:drop" data-write-reload class="form-inline">
  <div data-write-result></div>
  <p data-write-status role="status" aria-live="polite"></p>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="customerId" value="{{.ID}}">
             <button data-requires-js hidden type="submit" class="btn">{{ t("custDtlUnlock", "解除锁定") }}</button>
         </form>

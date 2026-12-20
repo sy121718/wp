@@ -1,10 +1,7 @@
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "../partials/badge_shell.html"}}
 {{block pageTitle()}}{{t("aiTasksTitle", "任务")}}{{end}}
-{{block topbarTitle()}}{{t("aiTasksTitle", "任务")}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{canCheck := isset(canAccess)}}
 {{canReview := canCheck && canAccess("/admin/ai/review")}}
 {{canCreateJob := canCheck && canAccess("/admin/ai/tasks/create", "POST")}}
@@ -47,7 +44,7 @@
                   hx-target="find [data-write-result]" hx-swap="innerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
                   data-write-reload class="form-stack">
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                {{csrfField()}}
                 <input type="hidden" name="project" value="{{sel}}">
                 <div data-write-result aria-live="polite"></div>
                 <p class="form-hint" data-write-status role="status" hidden></p>
@@ -96,7 +93,7 @@
                             {{if job.CanStart || job.CanPause || job.CanResume}}
                             <form data-write hx-post="/admin/ai/tasks/control" hx-target="find [data-write-result]"
                                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="action-row">
-                                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                                {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="job_id" value="{{job.ID}}">
                                 <div data-write-result hidden></div>
@@ -109,7 +106,7 @@
                             <form data-write hx-post="/admin/ai/tasks/control" hx-target="find [data-write-result]"
                                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline"
                                   data-confirm="{{t("aiJobCancelAsk", "取消该 AI 任务？尚未执行的步骤将被中止。")}}">
-                                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                                {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="job_id" value="{{job.ID}}">
                                 <input type="hidden" name="action" value="cancel">
@@ -137,7 +134,7 @@
               hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
               data-write-reload class="form-stack">
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="project" value="{{sel}}">
             <div data-write-result aria-live="polite"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
@@ -209,7 +206,7 @@
                             {{if task.CanComplete}}
                             <form data-write hx-post="/admin/ai/tasks/done" hx-target="find [data-write-result]"
                                   hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-                                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                                {{csrfField()}}
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="task_id" value="{{task.ID}}">
                                 <div data-write-result hidden></div>

@@ -1,9 +1,7 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("pNewSubmit", "新建商品") }}{{end}}
-{{block topbarTitle()}}{{ t("pNewSubmit", "新建商品") }}{{end}}
 {{block body()}}
 
-{{csrf := .["csrf_token"]}}
 
 {{selectedProject := .Scope.ProjectID}}
 {{defaultTplID := .TemplateCatalog.DefaultID}}

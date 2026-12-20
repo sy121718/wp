@@ -3,10 +3,7 @@
 {{import "../partials/badge_shell.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
-{{import "../partials/list_shell.html"}}
-{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{t("redirTitle", "重定向管理")}}{{end}}
-{{block topbarTitle()}}{{t("redirTitle", "重定向管理")}}{{end}}
 {{block body()}}
 {{csrfToken := .["csrf_token"]}}
 {{canCheck := isset(canAccess)}}

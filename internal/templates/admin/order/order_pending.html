@@ -1,8 +1,6 @@
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
 {{import "../partials/bulk_bar.html"}}
 {{block pageTitle()}}{{t("owPending", "待处理订单")}}{{end}}
-{{block topbarTitle()}}{{t("owPending", "待处理订单")}}{{end}}
 {{block body()}}
 {{project := .SelectedProject}}
 <div class="stack">

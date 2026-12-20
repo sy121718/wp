@@ -11,12 +11,8 @@
        故无首列勾选、无批量栏、无 .col-check —— 空态 colspan = 7。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/list_shell.html"}}
-{{import "../partials/filter_controls.html"}}
 {{block pageTitle()}}{{ t("mlAutoRunsHead", "运行实例（排障）") }}{{end}}
-{{block topbarTitle()}}{{ t("mlAutoRunsHead", "运行实例（排障）") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{canCheck := isset(canAccess)}}
 {{canTick := (isset(.Buttons["mail.automation_tick"]) && .Buttons["mail.automation_tick"]) || (canCheck && canAccess("/api/mail/automation/tick", "POST"))}}
 {{canViewRun := !canCheck || canAccess("/api/mail/automation/list")}}
@@ -120,7 +116,7 @@
   <form data-dirty-guard id="automation-tick" class="hidden-form" data-write hx-post="/admin/mail/automation/tick"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
     <div data-write-result></div>
-    <input type="hidden" name="csrf_token" value="{{csrf}}">
+    {{csrfField()}}
   </form>
   {{end}}
 </div>
