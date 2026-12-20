@@ -86,11 +86,11 @@ func sitePathOf(entry string) string {
 	return "/" + entry
 }
 
-func activeEntryDir(entry string) (dir string, ok bool) {
-	if entry == "" {
+func activeEntryDirAt(root, entry string) (dir string, ok bool) {
+	if root == "" || entry == "" {
 		return "", false
 	}
-	link := filepath.Join(publish.ActiveRoot(), filepath.FromSlash(entry))
+	link := filepath.Join(root, filepath.FromSlash(entry))
 	fi, err := os.Lstat(link)
 	if err != nil || fi.Mode()&os.ModeSymlink == 0 {
 		return "", false
@@ -398,7 +398,7 @@ func accessUnlockHandler(c *web.Ctx) {
 		serveUnlockFailure(c, nil, "/", false)
 		return
 	}
-	root := publish.ActiveRoot()
+	root := activeRootForRequest(c)
 	entry, isEntry := publish.ResolveActiveEntry(root, clean)
 	if !isEntry {
 		serveUnlockFailure(c, nil, "/", false)
@@ -407,7 +407,7 @@ func accessUnlockHandler(c *web.Ctx) {
 
 	back := sitePathOf(entry)
 
-	dir, hasDir := activeEntryDir(entry)
+	dir, hasDir := activeEntryDirAt(root, entry)
 	if !hasDir {
 		serveUnlockFailure(c, nil, back, false)
 		return

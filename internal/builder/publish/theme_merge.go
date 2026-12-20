@@ -12,45 +12,50 @@ import (
 	"go_wp/pkg/logger"
 )
 
-func MergeActiveThemeIntoDocument(ctx context.Context, project projectcontract.ProjectReader, projectID string, doc json.RawMessage) (json.RawMessage, error) {
+// MergeAppearanceIntoDocument 将站点独立外观配置（sites.appearance）与文档显式覆盖合并，不读取主题库原件。
+func MergeAppearanceIntoDocument(doc, appearance json.RawMessage) (json.RawMessage, error) {
 	pageStructure, perr := ParseStructureBindings(doc)
 	if perr != nil {
 		pageStructure = builder.StructureBindings{}
 	}
 	override, _ := ParseStructureOverride(doc)
-	if project == nil {
+	if len(appearance) == 0 || string(appearance) == "null" {
 		return mergeThemeAbsent(doc, pageStructure, override)
 	}
-	theme, err := project.GetActiveTheme(ctx, projectID)
-	if err != nil || theme == nil {
-		return mergeThemeAbsent(doc, pageStructure, override)
-	}
-
-	var themeSettings struct {
+	var appSettings struct {
 		HeaderTemplate string            `json:"headerTemplateId"`
 		FooterTemplate string            `json:"footerTemplateId"`
 		SlotTemplates  map[string]string `json:"slotTemplates"`
 	}
-	if len(theme.Settings) > 0 {
-		if err := json.Unmarshal(theme.Settings, &themeSettings); err != nil {
-			logger.Scene("build").With("err", err).Warn("主题设置解析失败")
-			return mergeThemeAbsent(doc, pageStructure, override)
-		}
+	if err := json.Unmarshal(appearance, &appSettings); err != nil {
+		logger.Scene("build").With("err", err).Warn("站点外观配置解析失败")
+		return mergeThemeAbsent(doc, pageStructure, override)
 	}
 	themeSnapshot := json.RawMessage(`{}`)
-	if merged := builder.MergeThemeRawJSON(theme.Settings, themeOverrideOf(doc)); len(merged) > 0 {
+	if merged := builder.MergeThemeRawJSON(appearance, themeOverrideOf(doc)); len(merged) > 0 {
 		themeSnapshot = merged
 	}
+	var err error
 	if doc, err = mergeSettingsKey(doc, "theme", themeSnapshot); err != nil {
 		return nil, err
 	}
 	merged := MergeStructureWithOverride(pageStructure, builder.StructureBindings{
-		HeaderTemplateID: themeSettings.HeaderTemplate,
-		FooterTemplateID: themeSettings.FooterTemplate,
-		SlotTemplates:    themeSettings.SlotTemplates,
+		HeaderTemplateID: appSettings.HeaderTemplate,
+		FooterTemplateID: appSettings.FooterTemplate,
+		SlotTemplates:    appSettings.SlotTemplates,
 	}, override)
 	structureJSON, _ := json.Marshal(structureFields(merged))
 	return mergeSettingsKey(doc, "structure", structureJSON)
+}
+
+// MergeActiveThemeIntoDocument 不再从工程激活主题回退（多前台架构下外观归属站点）。
+func MergeActiveThemeIntoDocument(_ context.Context, _ projectcontract.ProjectReader, _ string, doc json.RawMessage) (json.RawMessage, error) {
+	pageStructure, perr := ParseStructureBindings(doc)
+	if perr != nil {
+		pageStructure = builder.StructureBindings{}
+	}
+	override, _ := ParseStructureOverride(doc)
+	return mergeThemeAbsent(doc, pageStructure, override)
 }
 
 func resolveSlotOverride(overrideVal, fallback string) string {

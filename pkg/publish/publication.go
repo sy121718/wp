@@ -66,7 +66,7 @@ func (s *LocalPublicationStore) activate(path string, loc Locator) error {
 		return err
 	}
 
-	target := activeTargetPrefix(rel) + loc.Key
+	target := activeTargetPrefixForRoot(s.ActiveRoot, rel) + loc.Key
 
 	tmp := fmt.Sprintf("%s.activating-%d-%d-%s", link, os.Getpid(), activatingSeq.Add(1), locatorHash(loc))
 
@@ -160,7 +160,7 @@ func (s *LocalPublicationStore) Inspect(path string) (*PublicationState, error) 
 	}
 
 	// 只认 Activate 生成的相对目标，不能把根外的同名链接当成产物定位器。
-	key, ok := strings.CutPrefix(target, activeTargetPrefix(rel))
+	key, ok := strings.CutPrefix(target, activeTargetPrefixForRoot(s.ActiveRoot, rel))
 	if !ok || !strings.HasPrefix(key, "artifacts/") || !filepath.IsLocal(key) || filepath.Clean(key) != key {
 		return nil, fmt.Errorf("路径 %s 不是本地发布激活目标", p)
 	}
@@ -190,9 +190,31 @@ func (s *LocalPublicationStore) Inspect(path string) (*PublicationState, error) 
 	return &PublicationState{Kind: PublicationPage, Locator: loc, Guard: g}, nil
 }
 
+// isMatchingActiveRoot 判断激活根是否等于 store.Root/public/active 或其合法直接子空间 spaces/<spaceID>。
+func isMatchingActiveRoot(activeRoot, storeRoot string) bool {
+	base := filepath.Clean(filepath.Join(storeRoot, "public", "active"))
+	clean := filepath.Clean(activeRoot)
+	if clean == base {
+		return true
+	}
+	if filepath.Base(filepath.Dir(clean)) != "spaces" {
+		return false
+	}
+	spaceID := filepath.Base(clean)
+	expected, err := SpaceRoot(base, spaceID)
+	if err != nil {
+		return false
+	}
+	absClean, err := filepath.Abs(clean)
+	if err != nil {
+		return false
+	}
+	return absClean == filepath.Clean(expected)
+}
+
 // ActiveArtifact 只读取此访问根当前激活的本地页面，校验内容哈希；草稿、暂存、重定向均不是页面。
 func (s *LocalPublicationStore) ActiveArtifact(store *LocalStore, path string) (*Artifact, *GuardMeta, error) {
-	if filepath.Clean(s.ActiveRoot) != filepath.Join(store.Root, "public", "active") {
+	if !isMatchingActiveRoot(s.ActiveRoot, store.Root) {
 		return nil, nil, fmt.Errorf("激活根与产物根不匹配")
 	}
 	st, err := s.Inspect(path)
@@ -215,6 +237,17 @@ func (s *LocalPublicationStore) ActiveArtifact(store *LocalStore, path string) (
 
 func activeTargetPrefix(rel string) string {
 	return strings.Repeat("../", strings.Count(rel, "/")+2)
+}
+
+// activeTargetPrefixForRoot 计算从发布入口到 artifacts/ 的相对上级层数。
+// SpaceRoot 为 <base>/spaces/<spaceID>，比工程默认根目录多两层。
+func activeTargetPrefixForRoot(activeRoot, rel string) string {
+	extra := 0
+	clean := filepath.Clean(strings.TrimSpace(activeRoot))
+	if filepath.Base(filepath.Dir(clean)) == "spaces" {
+		extra = 2
+	}
+	return strings.Repeat("../", strings.Count(rel, "/")+2+extra)
 }
 
 func (s *LocalPublicationStore) readRedirect(dir string) (*RedirectArtifact, error) {

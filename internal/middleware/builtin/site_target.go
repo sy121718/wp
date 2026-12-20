@@ -19,21 +19,67 @@ type siteTarget struct {
 	asset bool
 }
 
-const siteTargetKey = "site.publication.target"
+const (
+	siteTargetKey = "site.publication.target"
+	// SiteSpaceRootKey 由 HostContextMiddleware 在匹配到站点后写入不可变站点发布空间目录。
+	SiteSpaceRootKey = "site.publication.space_root"
+	// SiteProjectIDKey / SiteIDKey / SiteDomainKey / SiteSalesModeKey 由 HostContextMiddleware 写入可信站点归属。
+	SiteProjectIDKey = "site.scope.project_id"
+	SiteIDKey        = "site.scope.site_id"
+	SiteDomainKey    = "site.scope.domain"
+	SiteSalesModeKey = "site.scope.sales_mode"
+)
+
+// SiteScopeFromCtx 读取 HostContextMiddleware 解析出的可信站点归属（不读取访客请求体）。
+func SiteScopeFromCtx(c *web.Ctx) (projectID, siteID, domain, salesMode string, ok bool) {
+	if c == nil {
+		return "", "", "", "", false
+	}
+	vSite, hasSite := c.Get(SiteIDKey)
+	if !hasSite {
+		return "", "", "", "", false
+	}
+	siteID, _ = vSite.(string)
+	if siteID == "" {
+		return "", "", "", "", false
+	}
+	if v, found := c.Get(SiteProjectIDKey); found {
+		projectID, _ = v.(string)
+	}
+	if v, found := c.Get(SiteDomainKey); found {
+		domain, _ = v.(string)
+	}
+	if v, found := c.Get(SiteSalesModeKey); found {
+		salesMode, _ = v.(string)
+	}
+	return projectID, siteID, domain, salesMode, true
+}
+
+func activeRootForRequest(c *web.Ctx) string {
+	if c != nil {
+		if v, ok := c.Get(SiteSpaceRootKey); ok {
+			if s, ok := v.(string); ok && s != "" {
+				return s
+			}
+		}
+	}
+	return publish.ActiveRoot()
+}
 
 func requestTarget(c *web.Ctx, prefix string) siteTarget {
 	if v, ok := c.Get(siteTargetKey); ok {
 		return v.(siteTarget)
 	}
+	root := activeRootForRequest(c)
 	var target siteTarget
 	if rel, ok := SiteFaceRel(prefix, c.Request().URL.Path); ok {
 		if clean, ok := publish.CleanSiteRel(rel); ok {
-			target = resolveTarget(clean)
+			target = resolveTargetAt(root, clean)
 			// 大小写别名和显式压缩后缀只参与访问判定，不改写已固定的响应文件。
 			if target.dir == "" && target.file == "" {
-				if entry, found := resolveEntryFolded(publish.ActiveRoot(), stripContentEncodingSuffix(clean)); found {
+				if entry, found := resolveEntryFolded(root, stripContentEncodingSuffix(clean)); found {
 					target.entry = entry
-					target.dir, _ = activeEntryDir(entry)
+					target.dir, _ = activeEntryDirAt(root, entry)
 				}
 			}
 		}
@@ -43,13 +89,16 @@ func requestTarget(c *web.Ctx, prefix string) siteTarget {
 }
 
 func resolveTarget(clean string) siteTarget {
-	root := publish.ActiveRoot()
+	return resolveTargetAt(publish.ActiveRoot(), clean)
+}
+
+func resolveTargetAt(root, clean string) siteTarget {
 	if clean == "" {
 		clean = "index"
 	}
 	// 只解析一次入口软链。后续正文、压缩文件和元数据都从同一内容寻址目录读取。
 	for entry := clean; entry != "."; entry = filepath.Dir(entry) {
-		dir, ok := activeEntryDir(entry)
+		dir, ok := activeEntryDirAt(root, entry)
 		if !ok {
 			continue
 		}

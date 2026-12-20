@@ -10,6 +10,9 @@ import (
 
 	"go_wp/config"
 	"go_wp/internal/middleware/builtin"
+	contenthttp "go_wp/internal/module/content/inbound/http"
+	projectcontract "go_wp/internal/module/project/contract"
+	userhttp "go_wp/internal/module/user/inbound/http"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
@@ -70,6 +73,12 @@ func (a *assembly) installModules() error {
 	if err := a.linkModules(w); err != nil {
 		return err
 	}
+	if w.content != nil {
+		w.content.Link(contenthttp.ContentDeps{PublicMiddleware: []web.Middleware{a.hostScopeMiddleware()}})
+	}
+	if w.users != nil {
+		w.users.Link(userhttp.UserDeps{PublicMiddleware: []web.Middleware{a.hostScopeMiddleware()}})
+	}
 	if err := a.setupModules(w); err != nil {
 		return err
 	}
@@ -82,27 +91,82 @@ func (a *assembly) installModules() error {
 	return nil
 }
 
-func setupStaticFace(router *web.Router) {
-	router.POST(accessUnlockPath, mw.RequestRateLimitMiddleware(10, time.Minute),
+func (a *assembly) setupStaticFace(router *web.Router) {
+	router.POST(accessUnlockPath,
+		a.hostSpaceMiddleware(),
+		mw.RequestRateLimitMiddleware(10, time.Minute),
 		builtin.AccessUnlockHandler())
 
-	router.Group(siteFacePath, siteFaceChain(siteFacePath)...).HandleWithProtocol(http.MethodGet, "/{path...}", web.ProtocolStream, func(c *web.Ctx) { c.AbortWithStatus(http.StatusNotFound) })
+	router.Group(siteFacePath, a.siteFaceChain(siteFacePath)...).HandleWithProtocol(http.MethodGet, "/{path...}", web.ProtocolStream, func(c *web.Ctx) { c.AbortWithStatus(http.StatusNotFound) })
 
-	chain := siteFaceChain(siteFaceRootPath)
+	chain := a.siteFaceChain(siteFaceRootPath)
 	router.NoRoute(web.Chain(chain, notFoundHandler())...)
 }
 
 const accessUnlockPath = builtin.AccessUnlockPath
 
-func siteFaceChain(prefix string) []web.Middleware {
+func (a *assembly) siteFaceChain(prefix string) []web.Middleware {
 	return []web.Middleware{
 		allowVisitorPaymentSDK,
+		a.hostSpaceMiddleware(),
 		builtin.SiteRedirectMiddleware(prefix),
 		builtin.AccessGuardMiddleware(prefix),
 		builtin.SiteCacheMiddleware(),
 		builtin.PrecompressedAssetMiddleware(prefix),
 		mw.StaticGzipMiddleware(),
 		siteFileServeMiddleware(prefix),
+	}
+}
+
+// hostSpaceMiddleware 在 HostRegistry 存在且已完成首次快照装载后按请求 Host 解析不可变站点空间。
+// 未知/停用/撤销 Host 返回 404，绝不回落默认站。
+func (a *assembly) hostSpaceMiddleware() web.Middleware {
+	return func(c *web.Ctx) {
+		if a == nil || a.hostRegistry == nil || a.hostRegistry.Generation() == 0 {
+			c.Next()
+			return
+		}
+		HostContextMiddleware(a.hostRegistry)(c)
+	}
+}
+
+// HostScopeMiddleware 仅按请求 Host 解析不可变快照并写入可信站点归属上下文，
+// 不解析发布空间目录（publish.SpaceRoot），供访客业务 API 路由组使用。
+// 未命中已启用/已验证站点时不写入归属并直接放行，由各端点按自身协议处理。
+func HostScopeMiddleware(resolver projectcontract.HostResolver) web.Middleware {
+	return func(c *web.Ctx) {
+		if resolver == nil {
+			c.Next()
+			return
+		}
+		b, ok := resolver.ResolveHost(c.Request().Host)
+		if !ok {
+			c.Next()
+			return
+		}
+		domain := b.PrimaryHost
+		if norm, nerr := projectcontract.NormalizeDomain(c.Request().Host); nerr == nil && norm != "" {
+			domain = norm
+		}
+		c.Set(builtin.SiteProjectIDKey, b.ProjectID)
+		c.Set(builtin.SiteIDKey, b.SiteID)
+		c.Set(builtin.SiteDomainKey, domain)
+		c.Set(builtin.SiteSalesModeKey, b.SalesMode)
+		ctx := context.WithValue(c.Request().Context(), hostBindingCtxKey{}, b)
+		c.SetRequest(c.Request().WithContext(ctx))
+		c.Next()
+	}
+}
+
+// hostScopeMiddleware 在访客业务 API 上仅解析可信 Host 写入站点归属上下文，
+// 不套用静态发布空间链（不调 publish.SpaceRoot，也不接管整页 GET 静态响应）。
+func (a *assembly) hostScopeMiddleware() web.Middleware {
+	return func(c *web.Ctx) {
+		if a == nil || a.hostRegistry == nil || a.hostRegistry.Generation() == 0 {
+			c.Next()
+			return
+		}
+		HostScopeMiddleware(a.hostRegistry)(c)
 	}
 }
 
@@ -200,7 +264,16 @@ func serveSiteNotFoundPage(c *web.Ctx, prefix string) bool {
 	if _, inFace := builtin.SiteFaceRel(prefix, c.Request().URL.Path); !inFace {
 		return false
 	}
-	body, ok := publish.ReadNotFoundPage(publish.ActiveRoot())
+	root := ""
+	if v, ok := c.Get(builtin.SiteSpaceRootKey); ok {
+		if s, ok := v.(string); ok && s != "" {
+			root = s
+		}
+	}
+	if root == "" {
+		root = publish.ActiveRoot()
+	}
+	body, ok := publish.ReadNotFoundPage(root)
 	if !ok {
 		return false
 	}

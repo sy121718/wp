@@ -37,9 +37,6 @@ func (s stubLivechatProjectReader) SiteLangURLMode(context.Context, string) (str
 func (s stubLivechatProjectReader) GetTheme(context.Context, string) (*projectcontract.ThemeResp, error) {
 	return nil, nil
 }
-func (s stubLivechatProjectReader) GetActiveTheme(context.Context, string) (*projectcontract.ThemeResp, error) {
-	return nil, nil
-}
 func (s stubLivechatProjectReader) ListThemesByBlockID(context.Context, string) ([]projectcontract.ThemeResp, error) {
 	return nil, nil
 }
