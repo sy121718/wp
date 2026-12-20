@@ -1,9 +1,10 @@
 {{canSave := canAccess("/admin/system/traffic-bindings/save", "POST")}}
 {{gscProp := .GSCProperty}}
 {{ga4Prop := .GA4Property}}
-{{tbFormID := (.ProjectID != "" ? ("seo-traffic-bindings-" + .ProjectID) : "seo-traffic-bindings")}}
-{{tbGscID := (.ProjectID != "" ? ("seo-gsc-property-" + .ProjectID) : "seo-gsc-property")}}
-{{tbGa4ID := (.ProjectID != "" ? ("seo-ga4-property-" + .ProjectID) : "seo-ga4-property")}}
+{{tbKey := (isset(.InstanceID) && .InstanceID != "" ? .InstanceID : .ProjectID)}}
+{{tbFormID := (tbKey != "" ? ("seo-traffic-bindings-" + tbKey) : "seo-traffic-bindings")}}
+{{tbGscID := (tbKey != "" ? ("seo-gsc-property-" + tbKey) : "seo-gsc-property")}}
+{{tbGa4ID := (tbKey != "" ? ("seo-ga4-property-" + tbKey) : "seo-ga4-property")}}
 {{if canSave}}
 <form id="{{tbFormID}}" data-write hx-post="/admin/system/traffic-bindings/save"
       hx-target="find [data-write-result]" hx-swap="innerHTML"
