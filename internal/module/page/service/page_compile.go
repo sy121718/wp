@@ -24,8 +24,12 @@ import (
 // 页面编译：发布构建编译、预览编译与编译选项装配。
 func (s *Service) assembleCompile(ctx context.Context, in publish.BuildInput) ([]byte, error) {
 	projectID, currentPath := s.pageContextOfWithDefault(ctx, in.PageID, in.Lang, planDefaultLang(in.Plan))
+	siteID := ""
 	if projectID != "" {
-		if merged, merr := s.mergeActiveTheme(ctx, projectID, in.DocJSON); merr == nil && len(merged) > 0 {
+		if row, rerr := s.model.GetByID(ctx, in.PageID, projectID); rerr == nil && row != nil {
+			siteID = row.SiteID
+		}
+		if merged, merr := s.mergeAppearanceForSite(ctx, projectID, siteID, in.DocJSON); merr == nil && len(merged) > 0 {
 			in.DocJSON = merged
 		}
 	}
@@ -37,7 +41,7 @@ func (s *Service) assembleCompile(ctx context.Context, in publish.BuildInput) ([
 
 	// 发布内核只收中立诊断；collector 是构建器侧的实现，在应用适配层持有。
 	diags := builder.NewDegradeCollector()
-	html, err := s.compileDocument(ctx, page, projectID, currentPath, in.PageID, in.Lang, in.Usage, true,
+	html, err := s.compileDocument(ctx, page, projectID, siteID, currentPath, in.PageID, in.Lang, in.Usage, true,
 		builder.CompileModePublish, diags, in.Plan,
 		builder.WithFormRecorder(in.Forms), s.buildActionOptions(ctx, projectID, in.Lang, in.PageID, in.Path))
 	if err != nil {
@@ -60,7 +64,7 @@ func (s *Service) syncMediaRefs(ctx context.Context, pageID, pagePath string, ht
 	}
 }
 
-func (s *Service) compileDocument(ctx context.Context, page *builder.Page, projectID, currentPath, pageID, lang string, usage core.UsageRecorder, withPublishScope bool, mode builder.CompileMode, diags *builder.DegradeCollector, plan *publish.PublicationPlan, extra ...builder.CompileOption) ([]byte, error) {
+func (s *Service) compileDocument(ctx context.Context, page *builder.Page, projectID, siteID, currentPath, pageID, lang string, usage core.UsageRecorder, withPublishScope bool, mode builder.CompileMode, diags *builder.DegradeCollector, plan *publish.PublicationPlan, extra ...builder.CompileOption) ([]byte, error) {
 
 	set, err := pipeline.ComponentSet()
 	if err != nil {
@@ -128,11 +132,25 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 	if s.media != nil {
 		mediaProbe = s.media.ProbeImageVariants
 	}
+	var scopedPub publish.PublicationStore
+	if withPublishScope {
+		if strings.TrimSpace(siteID) == "" && strings.TrimSpace(pageID) != "" && strings.TrimSpace(projectID) != "" {
+			if row, rerr := s.model.GetByID(ctx, pageID, projectID); rerr == nil && row != nil {
+				siteID = row.SiteID
+			}
+		}
+		if pub, perr := s.publicationForSite(siteID); perr == nil {
+			scopedPub = pub
+		}
+	}
 	siteOpts, serr := pipeline.SiteCompileOptions(pipeline.SiteCompilePorts{
 		Project: s.project, Navigation: s.navigation, MediaProbe: mediaProbe, Translator: s.translator,
 
 		RoutePublished: publishScope(withPublishScope, func(accessPath string) bool {
-			state, ierr := s.publication.Inspect(accessPath)
+			if scopedPub == nil {
+				return false
+			}
+			state, ierr := scopedPub.Inspect(accessPath)
 			return ierr == nil && state != nil && state.Kind != "none"
 		}),
 	}, pipeline.SiteCompileParams{
@@ -395,7 +413,7 @@ func (s *Service) CompilePreview(ctx context.Context, docJSON []byte, projectID,
 	extra = append(extra, builder.WithNodeStyles())
 	extra = append(extra, s.previewLocaleOptions(ctx, projectID, currentPath, lang)...)
 	previewPageID := pagecontract.PreviewPageID(ctx)
-	html, err = s.compileDocument(ctx, page, projectID, currentPath, previewPageID, buildLang(lang), nil, false,
+	html, err = s.compileDocument(ctx, page, projectID, "", currentPath, previewPageID, buildLang(lang), nil, false,
 		builder.CompileModePreview, nil, nil, extra...)
 	if err != nil {
 		if errors.Is(err, errCompileFailed) {

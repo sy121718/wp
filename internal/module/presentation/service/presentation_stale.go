@@ -2,6 +2,7 @@ package presentationservice
 
 import (
 	"context"
+	"errors"
 
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/l10n"
@@ -351,8 +352,21 @@ func (s *Service) locateInstanceProjectID(ctx context.Context, instanceID string
 
 func (s *Service) PreviewInstance(ctx context.Context, req *presentationdto.PreviewInstanceReq) (res *presentationdto.PreviewInstanceResp, err error) {
 	var tpl *contenttemplatecontract.ResolvedTemplate
+	siteID := ""
 	if req != nil && strings.TrimSpace(req.InstanceID) != "" {
-		instance, err := s.Get(ctx, &presentationdto.GetReq{ID: req.InstanceID, ProjectID: req.ProjectID})
+		resolvedProjectID, perr := s.resolveProjectID(ctx, req.ProjectID)
+		if perr != nil {
+			return nil, perr
+		}
+		inst, gerr := s.m.GetInstance(ctx, resolvedProjectID, req.InstanceID)
+		if gerr != nil {
+			if errors.Is(gerr, gorm.ErrRecordNotFound) {
+				return nil, presentationenums.Err(presentationenums.ErrNotFound)
+			}
+			return nil, gerr
+		}
+		siteID = strings.TrimSpace(inst.SiteID)
+		instance, err := s.toResp(ctx, inst)
 		if err != nil {
 			return nil, err
 		}
@@ -394,7 +408,9 @@ func (s *Service) PreviewInstance(ctx context.Context, req *presentationdto.Prev
 		tpl = &override
 	}
 
-	html, err := s.renderHTML(ctx, req.EntityType, req.EntityID,
+	renderCtx := withPreviewBlockOverride(ctx, req.BlockID, req.BlockDocument)
+	// TODO(multi-site): 无 InstanceID 的模板预览请求 PreviewInstanceReq 暂未携带 SiteID，siteID 为空时仍交 renderHTMLForSite 处理。
+	html, err := s.renderHTMLForSite(renderCtx, siteID, req.EntityType, req.EntityID,
 		l10n.EntityRef{Type: req.EntityType, ID: req.EntityID}, "", "", projectID, strings.TrimSpace(req.Lang), nil, tpl, nil,
 		builder.CompileModePreview, nil, nil)
 	if err != nil {

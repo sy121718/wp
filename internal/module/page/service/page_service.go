@@ -42,6 +42,7 @@ type Service struct {
 	actionTargetInvalidator source.ActionTargetInvalidator
 	model                   *pagemodel.Model
 	project                 projectcontract.ProjectReader
+	sites                   projectcontract.SiteReader
 	artifacts               artifactcontract.ArtifactService
 
 	buildQueue pagecontract.BuildQueueEnqueuer
@@ -169,6 +170,12 @@ func (c *pageProjectCache) delete(id string) {
 	delete(c.entries, id)
 }
 
+// publicationForSite 返回限定在不可变 SiteID 空间内的发布存储。
+// 发布写入侧与访客 HostContextMiddleware 读取侧共享 publish.SpaceRoot 口径。
+func (s *Service) publicationForSite(siteID string) (publish.PublicationStore, error) {
+	return publish.PublicationStoreForSpace(publish.ActiveRoot(), siteID)
+}
+
 // NewService 接数据库句柄与本模块需要的跨模块契约：Model 在构造函数内部组合，
 // 装配层不需要认识本模块的表访问单元。
 func NewService(db *gorm.DB, artifacts artifactcontract.ArtifactService,
@@ -203,6 +210,7 @@ func NewService(db *gorm.DB, artifacts artifactcontract.ArtifactService,
 
 // PageLinkDeps 是 page 模块的晚接依赖：前向端口与 presentation 回边。
 type PageLinkDeps struct {
+	Sites             projectcontract.SiteReader
 	Blueprints        blueprintcontract.BlueprintService
 	BuildQueue        pagecontract.BuildQueueEnqueuer
 	Products          commerceport.ProductDataSource
@@ -230,6 +238,9 @@ type PageLinkDeps struct {
 
 // Link 接齐 page 的晚接端口；nil 字段不会覆盖已接好的端口。
 func (s *Service) Link(d PageLinkDeps) {
+	if d.Sites != nil {
+		s.sites = d.Sites
+	}
 	if d.Blueprints != nil {
 		s.blueprints = d.Blueprints
 	}

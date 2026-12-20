@@ -9,6 +9,7 @@ type SwapMoveResp struct {
 type NavigationResp struct {
 	ID        string  `json:"id"`
 	ProjectID string  `json:"projectId"`
+	SiteID    string  `json:"siteId"`
 	Title     string  `json:"title"`
 	Path      string  `json:"path"`
 	Kind      string  `json:"kind"`

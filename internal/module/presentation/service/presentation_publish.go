@@ -32,12 +32,17 @@ var errInputVersionMoved = errors.New("实例的编译输入代次已被推进")
 
 var errPublishInputSuperseded = errors.New("改 URL 的输入意图已持久化，但本次产物基于过期输入")
 
+var errPublishTargetDisabled = facing.WithStatus(errors.New("该站点投放已取消，拒绝激活"), 409)
+
 type publishInputError struct{ err error }
 
 func (e *publishInputError) Error() string { return e.err.Error() }
 func (e *publishInputError) Unwrap() error { return e.err }
 
 func publishFailedErr(err error) error {
+	if errors.Is(err, errPublishTargetDisabled) {
+		return err
+	}
 	if fact, ok := facing.FactOf(err); ok && fact.Key == presentationenums.ErrAccessPending {
 		return err
 	}
@@ -188,6 +193,14 @@ func (s *Service) freezePublish(ctx context.Context, inst *presentationmodel.Ins
 
 // 单篇与批次共用编译输入；批次中的新实例在此阶段仅存在于内存中。
 func (s *Service) freezeDetailInputs(ctx context.Context, inst *presentationmodel.InstanceEntity, intent publishIntent) (*publishFreeze, error) {
+	if disabled, derr := s.m.IsPublishTargetDisabled(ctx, inst.ProjectID, inst.SiteID, inst.EntityType, inst.EntityID); derr != nil {
+		return nil, fmt.Errorf("校验站点投放状态失败: %w", derr)
+	} else if disabled {
+		logger.Scene("publication").With("instanceId", inst.ID).With("siteId", inst.SiteID).
+			With("entityType", inst.EntityType).With("entityId", inst.EntityID).
+			Warn("站点投放已停用，拒绝冻结发布输入与编译激活")
+		return nil, errPublishTargetDisabled
+	}
 	langs, lerr := s.publishLangsOf(ctx, inst.ProjectID)
 	if lerr != nil {
 		return nil, fmt.Errorf("站点语言清单不可读，多语言整批发布中止: %w", lerr)
@@ -280,6 +293,15 @@ func (s *Service) commitPublish(ctx context.Context, inst *presentationmodel.Ins
 		return "", timing, errInputVersionMoved
 	}
 
+	if disabled, derr := s.m.IsPublishTargetDisabled(ctx, current.ProjectID, current.SiteID, current.EntityType, current.EntityID); derr != nil {
+		return "", timing, fmt.Errorf("校验站点投放状态失败: %w", derr)
+	} else if disabled {
+		logger.Scene("publication").With("instanceId", current.ID).With("siteId", current.SiteID).
+			With("entityType", current.EntityType).With("entityId", current.EntityID).
+			Warn("站点投放已停用，拒绝提交发布激活")
+		return "", timing, errPublishTargetDisabled
+	}
+
 	previousArtifacts := s.publishedArtifactsByLang(ctx, inst.ID)
 
 	currentReceiptIDs := s.publishedReceiptIDsByLang(ctx, inst.ID, results)
@@ -361,6 +383,14 @@ func (s *Service) commitPublish(ctx context.Context, inst *presentationmodel.Ins
 		if locked.InputVersion != frozen.inputVersion {
 			return errInputVersionMoved
 		}
+		if disabled, derr := s.m.IsPublishTargetDisabledTx(ctx, tx, locked.ProjectID, locked.SiteID, locked.EntityType, locked.EntityID); derr != nil {
+			return fmt.Errorf("校验站点投放状态失败: %w", derr)
+		} else if disabled {
+			logger.Scene("publication").With("instanceId", locked.ID).With("siteId", locked.SiteID).
+				With("entityType", locked.EntityType).With("entityId", locked.EntityID).
+				Warn("站点投放已在激活事务前停用，拒绝提交发布账本")
+			return errPublishTargetDisabled
+		}
 
 		primaryID, ssid, perr := s.persistMultiLangArtifactsTx(ctx, tx, inst, frozen.tpl, results,
 			now, frozen.logicalPath, frozen.defaultLang, frozen.mode)
@@ -398,6 +428,14 @@ func (s *Service) commitPublish(ctx context.Context, inst *presentationmodel.Ins
 
 	// 先账本后切链：数据库事务已提交（路由、语言账本、回执均为待收敛事实），
 	// 之后才切换磁盘软链；中途异常时回执保持 pending，由收敛例程补齐访问面。
+	if disabled, derr := s.m.IsPublishTargetDisabled(ctx, inst.ProjectID, inst.SiteID, inst.EntityType, inst.EntityID); derr != nil {
+		return "", timing, fmt.Errorf("切换访问面前校验站点投放状态失败: %w", derr)
+	} else if disabled {
+		logger.Scene("publication").With("instanceId", inst.ID).With("siteId", inst.SiteID).
+			With("entityType", inst.EntityType).With("entityId", inst.EntityID).
+			Warn("站点投放已停用，阻止切换物理访问面")
+		return "", timing, errPublishTargetDisabled
+	}
 	for i := range results {
 		b := &results[i]
 		if aerr := s.activate(inst, b.accessPath, b.built); aerr != nil {
@@ -450,10 +488,10 @@ func (s *Service) abortBatchAfterFailure(ctx context.Context, inst *presentation
 	if inputPersisted {
 		return
 	}
-	if errors.Is(cause, errInputVersionMoved) || errors.Is(cause, errPublishStateMoved) {
+	if errors.Is(cause, errInputVersionMoved) || errors.Is(cause, errPublishStateMoved) || errors.Is(cause, errPublishTargetDisabled) {
 
 		for _, rid := range receipts {
-			s.abortPublishReceipt(ctx, rid, "版本或状态复验未通过，未切换访问面")
+			s.abortPublishReceipt(ctx, rid, "版本、状态或投放资格复验未通过，未切换访问面")
 		}
 		return
 	}
@@ -468,6 +506,7 @@ func (s *Service) registerRouteTx(ctx context.Context, tx *gorm.DB,
 	}
 	_, err := s.routes.ActivateTx(ctx, tx, &pubcontract.ActivateReq{
 		ProjectID:      inst.ProjectID,
+		SiteID:         inst.SiteID,
 		Path:           urlPath,
 		PresentationID: inst.ID,
 		ArtifactID:     artifactID,

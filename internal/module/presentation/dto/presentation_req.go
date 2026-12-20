@@ -12,6 +12,7 @@ type CreateInstanceReq struct {
 	URLPath    string `json:"urlPath" form:"urlPath" binding:"required"`
 
 	ProjectID string `json:"projectId" form:"projectId"`
+	SiteID    string `json:"siteId" form:"siteId"`
 
 	TemplateID string `json:"templateId" form:"templateId"`
 
@@ -20,6 +21,7 @@ type CreateInstanceReq struct {
 
 type EnsureArchiveReq struct {
 	ProjectID string `json:"projectId" form:"projectId"`
+	SiteID    string `json:"siteId" form:"siteId"`
 
 	EntityType string `json:"entityType" form:"entityType" required:"true"`
 	EntityID   string `json:"entityId" form:"entityId" required:"true"`
@@ -31,6 +33,7 @@ type RebuildReq struct {
 	EntityID string `json:"entityId" form:"entityId" binding:"required"`
 
 	ProjectID string `json:"projectId" form:"projectId"`
+	SiteID    string `json:"siteId" form:"siteId"`
 
 	TemplateID string `json:"templateId" form:"templateId"`
 }
@@ -115,6 +118,7 @@ type UpdateURLReq struct {
 	EntityID   string `json:"entityId" form:"entityId"`
 
 	ProjectID string `json:"projectId" form:"projectId"`
+	SiteID    string `json:"siteId" form:"siteId"`
 
 	NewPath string `json:"newPath" form:"newPath"`
 
@@ -127,6 +131,7 @@ type GetByEntityReq struct {
 	InstanceRole string `form:"instanceRole" json:"instanceRole"`
 
 	ProjectID string `form:"projectId" json:"projectId"`
+	SiteID    string `form:"siteId" json:"siteId"`
 }
 
 type PreviewInstanceReq struct {
@@ -139,6 +144,10 @@ type PreviewInstanceReq struct {
 	ProjectID string `json:"projectId" form:"projectId"`
 
 	DraftDocument json.RawMessage `json:"draftDocument" form:"draftDocument"`
+
+	// BlockID / BlockDocument 仅在预览态把指定全局块替换为当前编辑中的草稿文档（如文章正文块可视化预览）。
+	BlockID       string          `json:"blockId" form:"blockId"`
+	BlockDocument json.RawMessage `json:"blockDocument" form:"blockDocument"`
 
 	Lang string `json:"lang" form:"lang"`
 }
@@ -162,4 +171,5 @@ type ListReq struct {
 	EntityType        string `form:"entityType"`
 
 	ProjectID string `form:"projectId" json:"projectId"`
+	SiteID    string `form:"siteId" json:"siteId"`
 }

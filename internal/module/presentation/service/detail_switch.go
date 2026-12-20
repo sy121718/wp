@@ -30,10 +30,21 @@ func (s *Service) applyDetailBatch(ctx context.Context, batchID string) (complet
 		if err := rls.ScopeTx(tx, projectID); err != nil {
 			return err
 		}
-		var changes []publish.PathChange
+		changesBySite := make(map[string][]publish.PathChange)
+		var siteOrder []string
+		appendChange := func(siteID string, cs ...publish.PathChange) {
+			if len(cs) == 0 {
+				return
+			}
+			sid := strings.TrimSpace(siteID)
+			if _, ok := changesBySite[sid]; !ok {
+				siteOrder = append(siteOrder, sid)
+			}
+			changesBySite[sid] = append(changesBySite[sid], cs...)
+		}
 		var superseded, pending []string
 		// 回执按主键递增，与登记时实体 ID 的锁序相同。同一实例的各语言共用一次加锁读取。
-		var sourceID string
+		var sourceID, siteID string
 		var ledger []presentationmodel.PublicationEntity
 		var deleted bool
 		for _, item := range items {
@@ -41,20 +52,28 @@ func (s *Service) applyDetailBatch(ctx context.Context, batchID string) (complet
 				return errPublishStateMoved
 			}
 			if action == pubcontract.ReceiptActionDeactivate {
-				removals, err := s.detailDeactivationTx(ctx, tx, item)
+				sid := strings.TrimSpace(item.SiteID)
+				if sid == "" {
+					return errPublishStateMoved
+				}
+				removals, err := s.detailDeactivationTx(ctx, tx, sid, item)
 				if err != nil {
 					return err
 				}
-				changes = append(changes, removals...)
+				appendChange(sid, removals...)
 				continue
 			}
 			if sourceID != item.SourceID {
 				sourceID = item.SourceID
-				_, err := s.m.LockInstanceForActivationTx(ctx, tx, projectID, sourceID)
+				siteID = ""
+				locked, err := s.m.LockInstanceForActivationTx(ctx, tx, projectID, sourceID)
 				deleted = errors.Is(err, gorm.ErrRecordNotFound)
 				if !deleted {
 					if err != nil {
 						return err
+					}
+					if locked != nil {
+						siteID = locked.SiteID
 					}
 					ledger, err = s.m.ListPublicationsTx(tx, sourceID)
 					if err != nil {
@@ -74,21 +93,29 @@ func (s *Service) applyDetailBatch(ctx context.Context, batchID string) (complet
 				superseded = append(superseded, item.ID)
 				continue
 			}
-			change, err := s.detailActivationTx(ctx, tx, item, p)
+			change, err := s.detailActivationTxForSite(ctx, tx, siteID, item, p)
 			if err != nil {
 				return err
 			}
-			changes = append(changes, change)
+			appendChange(siteID, change)
 			if p.PathPending {
 				pending = append(pending, item.ID)
 			}
 		}
-		if len(changes) > 0 {
-			paths := make([]string, len(changes))
-			for i, change := range changes {
+		for _, sid := range siteOrder {
+			siteChanges := changesBySite[sid]
+			paths := make([]string, len(siteChanges))
+			for i, change := range siteChanges {
 				paths[i] = change.Path
 			}
-			if err := s.withPaths(paths, func() error { return s.publication.Switch(ctx, changes) }); err != nil {
+			if sid == "" {
+				return errPublishStateMoved
+			}
+			pub, perr := publish.PublicationStoreForSpace(publish.ActiveRoot(), sid)
+			if perr != nil {
+				return perr
+			}
+			if err := s.withPaths(siteScopedPaths(sid, paths), func() error { return pub.Switch(ctx, siteChanges) }); err != nil {
 				return err
 			}
 		}
@@ -107,7 +134,15 @@ func (s *Service) applyDetailBatch(ctx context.Context, batchID string) (complet
 }
 
 // 在取得文件根锁前核实账本、路由和产物，根锁内只需再次比对已核实的入口。
-func (s *Service) detailActivationTx(ctx context.Context, tx *gorm.DB, item pubcontract.PendingReceiptResp, p *presentationmodel.PublicationEntity) (publish.PathChange, error) {
+func (s *Service) detailActivationTxForSite(ctx context.Context, tx *gorm.DB, siteID string, item pubcontract.PendingReceiptResp, p *presentationmodel.PublicationEntity) (publish.PathChange, error) {
+	pub, perr := s.publicationForSite(siteID)
+	if perr != nil {
+		return publish.PathChange{}, perr
+	}
+	return s.detailActivationTxWithPubSite(ctx, tx, siteID, item, p, pub)
+}
+
+func (s *Service) detailActivationTxWithPubSite(ctx context.Context, tx *gorm.DB, siteID string, item pubcontract.PendingReceiptResp, p *presentationmodel.PublicationEntity, pub publish.PublicationStore) (publish.PathChange, error) {
 	change := publish.PathChange{Path: item.Path, After: publish.ArtifactLocator(p.ArtifactHash)}
 	if p.ActivePath != item.Path || derefString(p.ArtifactID) != item.ToArtifactID {
 		return change, errPublishStateMoved
@@ -125,14 +160,19 @@ func (s *Service) detailActivationTx(ctx context.Context, tx *gorm.DB, item pubc
 			return change, errPublishStateMoved
 		}
 	}
-	owner, err := s.routes.RouteOwnerTx(ctx, tx, item.ProjectID, item.Path)
+	var owner *pubcontract.RouteOwnerResp
+	if strings.TrimSpace(siteID) != "" {
+		owner, err = s.routes.RouteOwnerForSiteTx(ctx, tx, item.ProjectID, siteID, item.Path)
+	} else {
+		owner, err = s.routes.RouteOwnerTx(ctx, tx, item.ProjectID, item.Path)
+	}
 	if err != nil {
 		return change, err
 	}
 	if owner == nil || owner.RouteKind != "active" || derefString(owner.PresentationID) != item.SourceID || derefString(owner.ArtifactID) != item.ToArtifactID {
 		return change, errPublishStateMoved
 	}
-	state, err := s.inspectOwnedPath(item.ProjectID, item.SourceID, item.Path)
+	state, err := s.inspectOwnedPathWithPub(item.ProjectID, item.SourceID, item.Path, pub)
 	if err != nil {
 		return change, err
 	}
@@ -146,11 +186,15 @@ func (s *Service) detailActivationTx(ctx context.Context, tx *gorm.DB, item pubc
 }
 
 // 删除实例后仍用同一个顾问锁串行化，只有登记时的准确目标可以撤下。
-func (s *Service) detailDeactivationTx(ctx context.Context, tx *gorm.DB, item pubcontract.PendingReceiptResp) ([]publish.PathChange, error) {
+func (s *Service) detailDeactivationTx(ctx context.Context, tx *gorm.DB, siteID string, item pubcontract.PendingReceiptResp) ([]publish.PathChange, error) {
 	projectID := item.ProjectID
 	var changes []publish.PathChange
-	if !item.BusinessCommitted {
+	if !item.BusinessCommitted || strings.TrimSpace(siteID) == "" {
 		return nil, errPublishStateMoved
+	}
+	pub, perr := s.publicationForSite(siteID)
+	if perr != nil {
+		return nil, perr
 	}
 	if err := s.m.LockPresentationEntityAdvisoryTx(ctx, tx, item.SourceID); err != nil {
 		return nil, err
@@ -161,20 +205,20 @@ func (s *Service) detailDeactivationTx(ctx context.Context, tx *gorm.DB, item pu
 		}
 		return nil, errPublishStateMoved
 	}
-	owners, err := s.routes.RouteOwnersTx(ctx, tx, projectID, item.OldPaths)
-	if err != nil {
-		return nil, err
-	}
 	for _, path := range item.OldPaths {
-		// 旧目标已撤下且同工程新实例已成功接管时，只确认事实，不改动新入口。
-		if owner := owners[path]; owner != nil {
-			if err := s.verifyReassignedDetailTx(tx, item, owner); err != nil {
+		owner, oerr := s.routes.RouteOwnerForSiteTx(ctx, tx, projectID, siteID, path)
+		if oerr != nil && !errors.Is(oerr, gorm.ErrRecordNotFound) {
+			return nil, oerr
+		}
+		// 旧目标已撤下且同站点新实例已成功接管时，只确认事实，不改动新入口。
+		if oerr == nil && owner != nil {
+			if err := s.verifyReassignedDetailTx(tx, siteID, item, owner, pub); err != nil {
 				return nil, err
 			}
 			continue
 		}
 		id := item.PathArtifacts[path]
-		if err := s.verifyDeactivatedTarget(projectID, item.SourceID, path, id); err != nil {
+		if err := s.verifyDeactivatedTargetWithPub(projectID, item.SourceID, path, id, pub); err != nil {
 			return nil, err
 		}
 		var before publish.Locator
@@ -186,13 +230,13 @@ func (s *Service) detailDeactivationTx(ctx context.Context, tx *gorm.DB, item pu
 	return changes, nil
 }
 
-// 新归属必须同时有工程路由、语言账本和实际产物证明；未知或仅有文件的占用保留待处理。
-func (s *Service) verifyReassignedDetailTx(tx *gorm.DB, item pubcontract.PendingReceiptResp, owner *pubcontract.RouteOwnerResp) error {
+// 新归属必须同时有同站点路由、语言账本和实际产物证明；未知或仅有文件的占用保留待处理。
+func (s *Service) verifyReassignedDetailTx(tx *gorm.DB, siteID string, item pubcontract.PendingReceiptResp, owner *pubcontract.RouteOwnerResp, pub publish.PublicationStore) error {
 	id := derefString(owner.PresentationID)
-	if owner.ProjectID != item.ProjectID || owner.RouteKind != "active" || id == "" || id == item.SourceID || owner.ArtifactID == nil {
+	if owner.ProjectID != item.ProjectID || owner.SiteID != siteID || owner.RouteKind != "active" || id == "" || id == item.SourceID || owner.ArtifactID == nil {
 		return errOldPathFSTargetForeign
 	}
-	st, err := s.inspectOwnedPath(item.ProjectID, id, owner.Path)
+	st, err := s.inspectOwnedPathWithPub(item.ProjectID, id, owner.Path, pub)
 	if err != nil {
 		return err
 	}

@@ -4,6 +4,7 @@ import json "go_wp/pkg/jsonx"
 
 type CreateReq struct {
 	ProjectID         string  `json:"projectId" form:"projectId" binding:"required"`
+	SiteID            string  `json:"siteId" form:"siteId"`
 	Kind              string  `json:"kind" form:"kind" binding:"required"`
 	ContentTargetType string  `json:"contentTargetType" form:"contentTargetType"`
 	ContentTargetID   *string `json:"contentTargetId" form:"contentTargetId"`
@@ -26,6 +27,7 @@ type SaveDraftReq struct {
 
 type ListReq struct {
 	ProjectID string `form:"projectId" json:"projectId" binding:"required"`
+	SiteID    string `form:"siteId" json:"siteId"`
 	ThemeID   string `form:"themeId" json:"themeId"`
 
 	Lang string `form:"lang" json:"lang"`
@@ -44,6 +46,8 @@ type ListReq struct {
 type PageListQueryReq struct {
 	Project   string   `form:"project"`
 	ProjectID string   `form:"projectId"`
+	Site      string   `form:"site"`
+	SiteID    string   `form:"siteId"`
 	Lang      string   `form:"lang"`
 	State     string   `form:"state"`
 	Keyword   string   `form:"keyword"`

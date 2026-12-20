@@ -36,9 +36,19 @@ func (s *Service) SubmitSiteForm(ctx context.Context, req *presentationdto.SiteF
 	if err != nil || req.ProjectID == "" || len(req.Contract) != 64 {
 		return presentationenums.SiteFormStale()
 	}
+	siteID := strings.TrimSpace(req.SourceSiteID)
+	if siteID == "" {
+		return presentationenums.SiteFormStale()
+	}
 	var formInstance string
-	if err := s.withPath(path, func() error {
-		art, guard, err := s.publication.ActiveArtifact(s.store, path)
+	lockKey := siteID + ":" + path
+	siteRoot, perr := publish.SpaceRoot(publish.ActiveRoot(), siteID)
+	if perr != nil {
+		return presentationenums.SiteFormStale()
+	}
+	pub := &publish.LocalPublicationStore{ActiveRoot: siteRoot}
+	if err := s.withPath(lockKey, func() error {
+		art, guard, err := pub.ActiveArtifact(s.store, path)
 		if err != nil {
 			return err
 		}
@@ -68,8 +78,10 @@ func (s *Service) SubmitSiteForm(ctx context.Context, req *presentationdto.SiteF
 		writeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
 		now := time.Now().UTC()
+		srcSiteID := siteID
 		written, err := s.m.InsertFormSubmission(writeCtx, &presentationmodel.FormSubmissionEntity{
 			FormSubmissionSource: formSubmissionSource(m), PagePath: m.CanonicalPath, FormNodeID: decl.Instance,
+			SourceSiteID: &srcSiteID, SourceDomain: strings.ToLower(strings.TrimSpace(req.SourceDomain)),
 			VisitorIPHash: req.IPHash, Payload: payload, CreateTime: now,
 		}, now.Add(-siteFormRateWindow), siteFormRateMax)
 		if err == nil && !written {

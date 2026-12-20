@@ -46,25 +46,29 @@ func (s *Service) CreateInstance(ctx context.Context, req *presentationdto.Creat
 	if err != nil {
 		return nil, err
 	}
+	siteID := strings.TrimSpace(req.SiteID)
+	if siteID == "" {
+		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
+	}
 
 	var (
 		inst        *presentationmodel.InstanceEntity
 		existing    *presentationmodel.InstanceEntity
 		logicalPath string
 	)
-	lock := s.lockInstance(req.EntityType, req.EntityID)
+	lock := s.lockInstance(siteID+":"+req.EntityType, req.EntityID)
 	if err = func() error {
 		lock.Lock()
 		defer lock.Unlock()
 
-		if row, gerr := s.m.GetInstanceByEntityRole(ctx, projectID, req.EntityType, req.EntityID, role); gerr == nil {
+		if row, gerr := s.m.GetInstanceBySiteEntityRole(ctx, projectID, siteID, req.EntityType, req.EntityID, role); gerr == nil {
 			existing = row
 			return nil
 		} else if !errors.Is(gerr, gorm.ErrRecordNotFound) {
 			return gerr
 		}
 
-		tpl, rerr := s.resolveTemplateForEntity(ctx, projectID, req.EntityType, req.EntityID, req.TemplateID)
+		tpl, rerr := s.resolveTemplateForSite(ctx, projectID, siteID, req.EntityType, role, req.EntityID, req.TemplateID)
 		if rerr != nil {
 			return rerr
 		}
@@ -75,13 +79,13 @@ func (s *Service) CreateInstance(ctx context.Context, req *presentationdto.Creat
 		}
 		logicalPath = path
 
-		if ferr := s.ensureLogicalPathFree(ctx, projectID, logicalPath, ""); ferr != nil {
+		if ferr := s.ensureLogicalPathFreeForSite(ctx, projectID, siteID, logicalPath, ""); ferr != nil {
 			return ferr
 		}
 
 		now := time.Now().UTC()
 		inst = &presentationmodel.InstanceEntity{
-			ID: uuid.NewString(), ProjectID: projectID, EntityType: req.EntityType,
+			ID: uuid.NewString(), ProjectID: projectID, SiteID: siteID, EntityType: req.EntityType,
 			EntityID: req.EntityID, InstanceRole: role, URLPath: logicalPath, TemplateID: tpl.TemplateID,
 			Stale: true, CreatedAt: now, UpdatedAt: now,
 		}
@@ -118,7 +122,12 @@ func (s *Service) GetByEntity(ctx context.Context, req *presentationdto.GetByEnt
 	if err != nil {
 		return nil, err
 	}
-	inst, err := s.m.GetInstanceByEntityRole(ctx, projectID, req.EntityType, req.EntityID, req.InstanceRole)
+	var inst *presentationmodel.InstanceEntity
+	if siteID := strings.TrimSpace(req.SiteID); siteID != "" {
+		inst, err = s.m.GetInstanceBySiteEntityRole(ctx, projectID, siteID, req.EntityType, req.EntityID, req.InstanceRole)
+	} else {
+		inst, err = s.m.GetInstanceByEntityRole(ctx, projectID, req.EntityType, req.EntityID, req.InstanceRole)
+	}
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, presentationenums.Err(presentationenums.ErrNotFound)
@@ -174,7 +183,12 @@ func (s *Service) List(ctx context.Context, req *presentationdto.ListReq) (list 
 				if pub.Lang != lang || pub.ArtifactID == nil || *pub.ArtifactID == "" {
 					continue
 				}
-				path, pathErr := publish.ActivePublishedPath(s.publication, s.store, pub.ActivePath, pub.ArtifactHash)
+				scopedPub, perr := s.publicationForSite(r.SiteID)
+				if perr != nil {
+					active = false
+					break
+				}
+				path, pathErr := publish.ActivePublishedPath(scopedPub, s.store, pub.ActivePath, pub.ArtifactHash)
 				active = pathErr == nil && path != ""
 				break
 			}
@@ -379,7 +393,7 @@ func (s *Service) EnsureArchiveInstance(ctx context.Context, req *presentationdt
 
 	wantPath := ArchivePathFor(req.EntityType, slug)
 	inst, cerr := s.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: projectID, EntityType: req.EntityType, EntityID: req.EntityID,
+		ProjectID: projectID, SiteID: req.SiteID, EntityType: req.EntityType, EntityID: req.EntityID,
 		URLPath: wantPath, TemplateID: tpl.TemplateID,
 		InstanceRole: "archive",
 	})
@@ -561,7 +575,7 @@ func (s *Service) UpdateURL(ctx context.Context, req *presentationdto.UpdateURLR
 		}
 		oldPubs, _ = s.m.ListPublications(ctx, inst.ID)
 
-		return s.ensureLogicalPathFree(ctx, inst.ProjectID, newLogical, inst.ID)
+		return s.ensureLogicalPathFreeForSite(ctx, inst.ProjectID, inst.SiteID, newLogical, inst.ID)
 	}(); err != nil {
 		return nil, err
 	}
@@ -625,6 +639,34 @@ func (s *Service) locateInstance(ctx context.Context, projectID string, req *pre
 	return inst, nil
 }
 
+func (s *Service) ensurePathFreeForSite(ctx context.Context, projectID, siteID, path, excludeInstanceID string) error {
+	if s.routes != nil {
+		occupied, err := s.routes.IsPathOccupied(ctx, &pubcontract.IsOccupiedReq{
+			ProjectID: projectID, SiteID: siteID, Path: path, ExcludePresentationID: excludeInstanceID,
+		})
+		if err != nil {
+			return err
+		}
+		if occupied {
+			logger.Scene("build").With("url", path).With("siteId", siteID).Warn("详情页路径预检被拒绝：已被本站其他实体占用")
+			return presentationenums.Err(presentationenums.ErrPathOccupied)
+		}
+	}
+	if existing, err := s.m.FindInstanceBySitePath(ctx, projectID, siteID, path); err == nil && existing.ID != excludeInstanceID {
+		logger.Scene("build").With("url", path).With("siteId", siteID).Warn("详情页路径预检被拒绝：已被本站其他展示实例占用")
+		return presentationenums.Err(presentationenums.ErrPathOccupied)
+	} else if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	if _, err := s.m.FindInstanceBySiteActivePath(ctx, projectID, siteID, path, excludeInstanceID); err == nil {
+		logger.Scene("build").With("url", path).With("siteId", siteID).Warn("详情页路径预检被拒绝：已被本站其他展示实例的多语言路径占用")
+		return presentationenums.Err(presentationenums.ErrPathOccupied)
+	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	return nil
+}
+
 func (s *Service) ensurePathFree(ctx context.Context, projectID, path, excludeInstanceID string) error {
 	if s.routes != nil {
 		occupied, err := s.routes.IsPathOccupied(ctx, &pubcontract.IsOccupiedReq{
@@ -667,6 +709,19 @@ func newBlockResolverAdapter(blocks blockcontract.BlockService, ctx context.Cont
 		blocks: blocks, ctx: ctx, projectID: projectID,
 		cache: map[string]*builder.Page{}, errs: map[string]error{},
 	}
+}
+
+func (a *blockResolverAdapter) preload(blockID string, raw json.RawMessage) error {
+	blockID = strings.TrimSpace(blockID)
+	if blockID == "" || len(raw) == 0 {
+		return nil
+	}
+	page, err := builder.ParsePage(raw)
+	if err != nil {
+		return err
+	}
+	a.cache[blockID] = page
+	return nil
 }
 
 func (a *blockResolverAdapter) ResolveBlockRoot(blockID string) ([]*core.Node, error) {
@@ -884,8 +939,8 @@ func (s *Service) RollbackArtifact(ctx context.Context, req *presentationdto.Rol
 				return errors.New("回滚回执未登记，不能切换访问面")
 			}
 		}
-		if err := s.withPath(current.ActivePath, func() error {
-			if current.ArtifactHash == "" || s.activeArtifactHash(current.ActivePath) != current.ArtifactHash {
+		if err := s.withPath(inst.SiteID+":"+current.ActivePath, func() error {
+			if current.ArtifactHash == "" || s.activeArtifactHashForSite(inst.SiteID, current.ActivePath) != current.ArtifactHash {
 				return errOldPathFSTargetForeign
 			}
 			if alreadyActive {
@@ -894,7 +949,11 @@ func (s *Service) RollbackArtifact(ctx context.Context, req *presentationdto.Rol
 			if err := s.reverifyOldPathOwnershipTx(ctx, tx, inst, current.ActivePath); err != nil {
 				return err
 			}
-			if err := s.publication.Activate(current.ActivePath, loc); err != nil {
+			pub, perr := s.publicationForSite(inst.SiteID)
+			if perr != nil {
+				return perr
+			}
+			if err := pub.Activate(current.ActivePath, loc); err != nil {
 				return err
 			}
 			switched = true

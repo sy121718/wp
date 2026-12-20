@@ -3,12 +3,15 @@ package pagemodel
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
 
 	"go_wp/pkg/rls"
 )
+
+var errSiteIDRequired = errors.New("page: site_id 不能为空")
 
 const tableNamePageRoutes = "page_routes"
 
@@ -19,7 +22,8 @@ const (
 )
 
 type PageRouteEntity struct {
-	ProjectID      string    `gorm:"column:project_id;primaryKey"`
+	ProjectID      string    `gorm:"column:project_id;not null"`
+	SiteID         string    `gorm:"column:site_id;primaryKey"`
 	Path           string    `gorm:"column:path;primaryKey"`
 	PageID         *string   `gorm:"column:page_id"`
 	PresentationID *string   `gorm:"column:presentation_id"`
@@ -58,11 +62,27 @@ func (m *Model) ListActiveRoutesByProject(ctx context.Context, projectID string)
 }
 
 func (m *Model) GetActiveRouteByPath(ctx context.Context, projectID, path string) (e *PageRouteEntity, err error) {
+	return m.getActiveRouteByPath(ctx, projectID, "", path)
+}
+
+// GetActiveRouteByPathForSite 按站点维度 (site_id, path) 读取激活路由记录。
+func (m *Model) GetActiveRouteByPathForSite(ctx context.Context, projectID, siteID, path string) (e *PageRouteEntity, err error) {
+	sid := strings.TrimSpace(siteID)
+	if sid == "" {
+		return nil, errSiteIDRequired
+	}
+	return m.getActiveRouteByPath(ctx, projectID, sid, path)
+}
+
+func (m *Model) getActiveRouteByPath(ctx context.Context, projectID, siteID, path string) (e *PageRouteEntity, err error) {
 	e = &PageRouteEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&PageRouteEntity{}).
-			Where("project_id = ? AND path = ? AND route_kind = ?", projectID, path, RouteKindActive).
-			First(e).Error
+		q := tx.Model(&PageRouteEntity{}).
+			Where("project_id = ? AND path = ? AND route_kind = ?", projectID, path, RouteKindActive)
+		if siteID != "" {
+			q = q.Where("site_id = ?", siteID)
+		}
+		return q.First(e).Error
 	})
 	if err != nil {
 		return nil, err
@@ -71,21 +91,53 @@ func (m *Model) GetActiveRouteByPath(ctx context.Context, projectID, path string
 }
 
 func (m *Model) DeleteRedirectRoute(ctx context.Context, projectID, path string) (int64, error) {
+	return m.deleteRedirectRoute(ctx, projectID, "", path)
+}
+
+// DeleteRedirectRouteForSite 按站点维度 (site_id, path) 删除重定向路由记录。
+func (m *Model) DeleteRedirectRouteForSite(ctx context.Context, projectID, siteID, path string) (int64, error) {
+	sid := strings.TrimSpace(siteID)
+	if sid == "" {
+		return 0, errSiteIDRequired
+	}
+	return m.deleteRedirectRoute(ctx, projectID, sid, path)
+}
+
+func (m *Model) deleteRedirectRoute(ctx context.Context, projectID, siteID, path string) (int64, error) {
 	return rls.InProjectScopeTx(ctx, m.db, projectID, func(tx *gorm.DB) (int64, error) {
-		res := tx.Model(&PageRouteEntity{}).
-			Where("project_id = ? AND path = ? AND route_kind = ?", projectID, path, RouteKindRedirect).
-			Delete(&PageRouteEntity{})
+		q := tx.Model(&PageRouteEntity{}).
+			Where("project_id = ? AND path = ? AND route_kind = ?", projectID, path, RouteKindRedirect)
+		if siteID != "" {
+			q = q.Where("site_id = ?", siteID)
+		}
+		res := q.Delete(&PageRouteEntity{})
 		return res.RowsAffected, res.Error
 	})
 }
 
 func (m *Model) DeleteRedirectRouteTx(ctx context.Context, tx *gorm.DB, projectID, path string) (n int64, err error) {
+	return m.deleteRedirectRouteTx(ctx, tx, projectID, "", path)
+}
+
+// DeleteRedirectRouteForSiteTx 在调用方事务内按站点维度 (site_id, path) 删除重定向路由记录。
+func (m *Model) DeleteRedirectRouteForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID, path string) (n int64, err error) {
+	sid := strings.TrimSpace(siteID)
+	if sid == "" {
+		return 0, errSiteIDRequired
+	}
+	return m.deleteRedirectRouteTx(ctx, tx, projectID, sid, path)
+}
+
+func (m *Model) deleteRedirectRouteTx(ctx context.Context, tx *gorm.DB, projectID, siteID, path string) (n int64, err error) {
 	if tx == nil {
 		return 0, errors.New("page: 删除重定向行必须在调用方事务内")
 	}
-	res := tx.WithContext(ctx).Model(&PageRouteEntity{}).
-		Where("project_id = ? AND path = ? AND route_kind = ?", projectID, path, RouteKindRedirect).
-		Delete(&PageRouteEntity{})
+	q := tx.WithContext(ctx).Model(&PageRouteEntity{}).
+		Where("project_id = ? AND path = ? AND route_kind = ?", projectID, path, RouteKindRedirect)
+	if siteID != "" {
+		q = q.Where("site_id = ?", siteID)
+	}
+	res := q.Delete(&PageRouteEntity{})
 	if res.Error != nil {
 		return 0, res.Error
 	}
@@ -94,11 +146,27 @@ func (m *Model) DeleteRedirectRouteTx(ctx context.Context, tx *gorm.DB, projectI
 
 // GetRedirectRoute 读取指定工程下的一条重定向路由记录。
 func (m *Model) GetRedirectRoute(ctx context.Context, projectID, path string) (*PageRouteEntity, error) {
+	return m.getRedirectRoute(ctx, projectID, "", path)
+}
+
+// GetRedirectRouteForSite 按站点维度 (site_id, path) 读取重定向路由记录。
+func (m *Model) GetRedirectRouteForSite(ctx context.Context, projectID, siteID, path string) (*PageRouteEntity, error) {
+	sid := strings.TrimSpace(siteID)
+	if sid == "" {
+		return nil, errSiteIDRequired
+	}
+	return m.getRedirectRoute(ctx, projectID, sid, path)
+}
+
+func (m *Model) getRedirectRoute(ctx context.Context, projectID, siteID, path string) (*PageRouteEntity, error) {
 	e := &PageRouteEntity{}
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&PageRouteEntity{}).
-			Where("project_id = ? AND path = ? AND route_kind = ?", projectID, path, RouteKindRedirect).
-			First(e).Error
+		q := tx.Model(&PageRouteEntity{}).
+			Where("project_id = ? AND path = ? AND route_kind = ?", projectID, path, RouteKindRedirect)
+		if siteID != "" {
+			q = q.Where("site_id = ?", siteID)
+		}
+		return q.First(e).Error
 	})
 	if err != nil {
 		return nil, err
@@ -106,52 +174,84 @@ func (m *Model) GetRedirectRoute(ctx context.Context, projectID, path string) (*
 	return e, nil
 }
 
-// UpsertRedirectRoute 在工程作用域内写入或更新重定向路由记录。
+// UpsertRedirectRoute 在工程作用域内写入或更新重定向路由记录；当 row.SiteID 非空时严格追加 site_id 过滤。
 func (m *Model) UpsertRedirectRoute(ctx context.Context, row *PageRouteEntity) error {
 	if row == nil {
 		return errors.New("page: redirect row is nil")
 	}
+	sid := strings.TrimSpace(row.SiteID)
 	return rls.InProjectScope(ctx, m.db, row.ProjectID, func(tx *gorm.DB) error {
+		scope := func() *gorm.DB {
+			q := tx.Model(&PageRouteEntity{}).
+				Where("project_id = ? AND path = ? AND route_kind = ?", row.ProjectID, row.Path, RouteKindRedirect)
+			if sid != "" {
+				q = q.Where("site_id = ?", sid)
+			}
+			return q
+		}
 		var existing PageRouteEntity
-		err := tx.Model(&PageRouteEntity{}).
-			Where("project_id = ? AND path = ? AND route_kind = ?", row.ProjectID, row.Path, RouteKindRedirect).
-			First(&existing).Error
+		err := scope().First(&existing).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return tx.Create(row).Error
 		}
 		if err != nil {
 			return err
 		}
-		return tx.Model(&PageRouteEntity{}).
-			Where("project_id = ? AND path = ? AND route_kind = ?", row.ProjectID, row.Path, RouteKindRedirect).
-			Updates(map[string]any{
+		return scope().Updates(map[string]any{
+			"page_id":         row.PageID,
+			"presentation_id": row.PresentationID,
+			"enabled":         row.Enabled,
+			"redirect_target": row.RedirectTarget,
+			"redirect_status": row.RedirectStatus,
+			"update_time":     row.UpdatedAt,
+		}).Error
+	})
+}
+
+// UpdateRedirectRoute 在同一事务内更新重定向配置，支持修改源路径；当 row.SiteID 非空时严格追加 site_id 过滤。
+func (m *Model) UpdateRedirectRoute(ctx context.Context, projectID, oldPath string, row *PageRouteEntity) error {
+	if row == nil {
+		return errors.New("page: redirect row is nil")
+	}
+	return m.updateRedirectRoute(ctx, projectID, strings.TrimSpace(row.SiteID), oldPath, row)
+}
+
+// UpdateRedirectRouteForSite 在同一事务内按站点维度 (site_id, oldPath) 更新重定向配置，支持修改源路径。
+func (m *Model) UpdateRedirectRouteForSite(ctx context.Context, projectID, siteID, oldPath string, row *PageRouteEntity) error {
+	if row == nil {
+		return errors.New("page: redirect row is nil")
+	}
+	sid := strings.TrimSpace(siteID)
+	if sid == "" {
+		return errSiteIDRequired
+	}
+	if rowSID := strings.TrimSpace(row.SiteID); rowSID != "" && rowSID != sid {
+		return errors.New("page: redirect row site_id 与参数不一致")
+	}
+	next := *row
+	next.SiteID = sid
+	return m.updateRedirectRoute(ctx, projectID, sid, oldPath, &next)
+}
+
+func (m *Model) updateRedirectRoute(ctx context.Context, projectID, siteID, oldPath string, row *PageRouteEntity) error {
+	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		scope := func() *gorm.DB {
+			q := tx.Model(&PageRouteEntity{}).
+				Where("project_id = ? AND path = ? AND route_kind = ?", projectID, oldPath, RouteKindRedirect)
+			if siteID != "" {
+				q = q.Where("site_id = ?", siteID)
+			}
+			return q
+		}
+		if oldPath == row.Path {
+			res := scope().Updates(map[string]any{
 				"page_id":         row.PageID,
 				"presentation_id": row.PresentationID,
 				"enabled":         row.Enabled,
 				"redirect_target": row.RedirectTarget,
 				"redirect_status": row.RedirectStatus,
 				"update_time":     row.UpdatedAt,
-			}).Error
-	})
-}
-
-// UpdateRedirectRoute 在同一事务内更新重定向配置，支持修改源路径。
-func (m *Model) UpdateRedirectRoute(ctx context.Context, projectID, oldPath string, row *PageRouteEntity) error {
-	if row == nil {
-		return errors.New("page: redirect row is nil")
-	}
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		if oldPath == row.Path {
-			res := tx.Model(&PageRouteEntity{}).
-				Where("project_id = ? AND path = ? AND route_kind = ?", projectID, oldPath, RouteKindRedirect).
-				Updates(map[string]any{
-					"page_id":         row.PageID,
-					"presentation_id": row.PresentationID,
-					"enabled":         row.Enabled,
-					"redirect_target": row.RedirectTarget,
-					"redirect_status": row.RedirectStatus,
-					"update_time":     row.UpdatedAt,
-				})
+			})
 			if res.Error != nil {
 				return res.Error
 			}
@@ -160,9 +260,7 @@ func (m *Model) UpdateRedirectRoute(ctx context.Context, projectID, oldPath stri
 			}
 			return nil
 		}
-		del := tx.Model(&PageRouteEntity{}).
-			Where("project_id = ? AND path = ? AND route_kind = ?", projectID, oldPath, RouteKindRedirect).
-			Delete(&PageRouteEntity{})
+		del := scope().Delete(&PageRouteEntity{})
 		if del.Error != nil {
 			return del.Error
 		}
@@ -175,10 +273,26 @@ func (m *Model) UpdateRedirectRoute(ctx context.Context, projectID, oldPath stri
 
 // SetRedirectEnabled 更新重定向的启用开关。
 func (m *Model) SetRedirectEnabled(ctx context.Context, projectID, path string, enabled bool) (updated bool, err error) {
+	return m.setRedirectEnabled(ctx, projectID, "", path, enabled)
+}
+
+// SetRedirectEnabledForSite 按站点维度 (site_id, path) 更新重定向的启用开关。
+func (m *Model) SetRedirectEnabledForSite(ctx context.Context, projectID, siteID, path string, enabled bool) (updated bool, err error) {
+	sid := strings.TrimSpace(siteID)
+	if sid == "" {
+		return false, errSiteIDRequired
+	}
+	return m.setRedirectEnabled(ctx, projectID, sid, path, enabled)
+}
+
+func (m *Model) setRedirectEnabled(ctx context.Context, projectID, siteID, path string, enabled bool) (updated bool, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		res := tx.Model(&PageRouteEntity{}).
-			Where("project_id = ? AND path = ? AND route_kind = ?", projectID, path, RouteKindRedirect).
-			Updates(map[string]any{"enabled": enabled, "update_time": time.Now().UTC()})
+		q := tx.Model(&PageRouteEntity{}).
+			Where("project_id = ? AND path = ? AND route_kind = ?", projectID, path, RouteKindRedirect)
+		if siteID != "" {
+			q = q.Where("site_id = ?", siteID)
+		}
+		res := q.Updates(map[string]any{"enabled": enabled, "update_time": time.Now().UTC()})
 		if res.Error != nil {
 			return res.Error
 		}

@@ -35,7 +35,11 @@ func (s *Service) PublishedInstancePath(ctx context.Context, projectID, instance
 	if publication.ArtifactID == nil || *publication.ArtifactID == "" {
 		return "", nil
 	}
-	return publish.ActivePublishedPath(s.publication, s.store, publication.ActivePath, publication.ArtifactHash)
+	pub, err := s.publicationForSite(instance.SiteID)
+	if err != nil {
+		return "", err
+	}
+	return publish.ActivePublishedPath(pub, s.store, publication.ActivePath, publication.ArtifactHash)
 }
 
 func (s *Service) publishedActionOptions(ctx context.Context, projectID, lang string) builder.CompileOption {

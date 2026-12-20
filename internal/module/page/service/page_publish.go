@@ -53,7 +53,7 @@ func (s *Service) Build(ctx context.Context, req *pagedto.BuildReq) (res *pagedt
 	// 主题结构绑定在编译期合并；冻结输入必须基于合并后的文档，否则主题绑定的结构模板
 	// 会在发布编译时被误判为“不在本次冻结输入中”。
 	frozenDoc := page.DraftDocument
-	if merged, merr := s.mergeActiveTheme(ctx, page.ProjectID, frozenDoc); merr == nil && len(merged) > 0 {
+	if merged, merr := s.mergeAppearanceForSite(ctx, page.ProjectID, page.SiteID, frozenDoc); merr == nil && len(merged) > 0 {
 		frozenDoc = merged
 	}
 	frozenRefs, err := s.freezeReferences(ctx, page.ProjectID, frozenDoc)
@@ -98,7 +98,7 @@ func (s *Service) Build(ctx context.Context, req *pagedto.BuildReq) (res *pagedt
 		return nil, err
 	}
 
-	s.inspectBuiltArtifact(ctx, page.ProjectID, hash, path, lang, s.pathListedInSitemap(path))
+	s.inspectBuiltArtifact(ctx, page.ProjectID, hash, path, lang, s.pathListedInSitemapForSite(page.SiteID, path))
 	logger.Scene("build").With("pageId", page.ID).With("hash", hash).Info("构建完成")
 	return &pagedto.PublishResp{
 		PageID: page.ID, Status: publish.StateReady,
@@ -214,7 +214,7 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 
 	s.persistDependenciesFromManifest(ctx, page.ProjectID, page.ID, stagedArt.ID, stagedArt.Manifest)
 
-	if err = s.ensureRouteNotOccupied(ctx, page.ProjectID, path, page.ID); err != nil {
+	if err = s.ensureRouteNotOccupied(ctx, page.ProjectID, page.SiteID, path, page.ID); err != nil {
 		logger.Scene("publication").With("pageId", page.ID).With("path", path).Warn("发布被拒绝：路径已被占用")
 		return nil, err
 	}
@@ -254,7 +254,7 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 
 	receiptID, rerr := s.beginPublishReceipt(ctx, publishReceiptInput{
 		Action:    pubcontract.ReceiptActionSwitchActive,
-		ProjectID: page.ProjectID, PageID: page.ID, Path: path, Lang: lang,
+		ProjectID: page.ProjectID, SiteID: page.SiteID, PageID: page.ID, Path: path, Lang: lang,
 		FromArtifactID: fromArtifactID, ToArtifactID: stagedArt.ID, OldPath: oldPath, Redirect: plannedRedirect(plan, oldPath, path),
 		CapturedInputVersion: page.InputVersion,
 		FromReceiptID:        s.capturedFromReceiptID(ctx, page.ProjectID, page.ID, lang),
@@ -302,8 +302,12 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 			return ferr
 		}
 
-		if aerr := s.withPath(path, func() error {
-			return s.publication.Activate(path, publish.ArtifactLocator(stagedArt.ArtifactHash))
+		pub, perr := s.publicationForSite(page.SiteID)
+		if perr != nil {
+			return fmt.Errorf("解析站点发布空间失败: %w", perr)
+		}
+		if aerr := s.withPath(page.SiteID+":"+path, func() error {
+			return pub.Activate(path, publish.ArtifactLocator(stagedArt.ArtifactHash))
 		}); aerr != nil {
 			logger.Scene("build").With("pageId", page.ID).Error(aerr, "激活失败（线上保持不变）")
 			return fmt.Errorf("激活失败（线上版本保持不变）: %w", aerr)
@@ -348,8 +352,8 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 	}
 
 	oldPathSettleFailed := false
-	if s.routes != nil && oldPath != "" && oldPath != path {
-		if derr := s.settleOldPathLocked(ctx, page.ID, page.ProjectID, path, oldPath, plannedRedirect(plan, oldPath, path)); derr != nil {
+	if s.routes != nil && oldPath != "" && !sameCanonicalPath(oldPath, path) {
+		if derr := s.settleOldPathLockedForSite(ctx, page.ID, page.ProjectID, page.SiteID, path, oldPath, plannedRedirect(plan, oldPath, path)); derr != nil {
 			if errors.Is(derr, errOldPathTaken) {
 				logger.Scene("publication").With("pageId", page.ID).With("oldPath", oldPath).
 					Warn("发布后旧路径已不归本页：不处置（由当前归属者负责）")
@@ -403,7 +407,7 @@ func (s *Service) activatePageRouteTx(ctx context.Context, tx *gorm.DB, page *pa
 	}
 
 	if _, aerr := s.routes.ActivateTx(ctx, tx, &pubcontract.ActivateReq{
-		ProjectID: page.ProjectID, Path: path, PageID: page.ID, ArtifactID: artifactID,
+		ProjectID: page.ProjectID, SiteID: page.SiteID, Path: path, PageID: page.ID, ArtifactID: artifactID,
 	}); aerr != nil {
 		return fmt.Errorf("访问面已切换但路径归属复验失败（另一实体已接管该路径）: %w", aerr)
 	}
@@ -539,7 +543,7 @@ func (s *Service) Rollback(ctx context.Context, req *pagedto.RollbackReq) (res *
 	fromArtifactID := s.publishedArtifactIDOf(ctx, page, lang)
 	receiptID, rerr := s.beginPublishReceipt(ctx, publishReceiptInput{
 		Action:    pubcontract.ReceiptActionRollback,
-		ProjectID: page.ProjectID, PageID: page.ID, Path: targetArt.CanonicalPath, Lang: lang,
+		ProjectID: page.ProjectID, SiteID: page.SiteID, PageID: page.ID, Path: targetArt.CanonicalPath, Lang: lang,
 		FromArtifactID: fromArtifactID, ToArtifactID: targetArt.ID, OldPath: oldPath,
 		CapturedInputVersion: page.InputVersion,
 		FromReceiptID:        s.capturedFromReceiptID(ctx, page.ProjectID, page.ID, lang),
@@ -566,15 +570,19 @@ func (s *Service) Rollback(ctx context.Context, req *pagedto.RollbackReq) (res *
 		if verr := s.publisher.ArtifactExists(targetArt.ArtifactHash); verr != nil {
 			return verr
 		}
-		if aerr := s.withPath(targetArt.CanonicalPath, func() error {
-			return s.publication.Activate(targetArt.CanonicalPath, publish.ArtifactLocator(targetArt.ArtifactHash))
+		pub, perr := s.publicationForSite(page.SiteID)
+		if perr != nil {
+			return fmt.Errorf("解析站点发布空间失败: %w", perr)
+		}
+		if aerr := s.withPath(page.SiteID+":"+targetArt.CanonicalPath, func() error {
+			return pub.Activate(targetArt.CanonicalPath, publish.ArtifactLocator(targetArt.ArtifactHash))
 		}); aerr != nil {
 			logger.Scene("build").With("pageId", page.ID).Error(aerr, "回滚失败")
 			return fmt.Errorf("回滚激活失败（线上版本保持不变）: %w", aerr)
 		}
 		rolledBack = true
 
-		if aerr := s.applyRollbackTx(ctx, tx, page.ProjectID, pagemodel.PublicationRecord{
+		if aerr := s.applyRollbackTx(ctx, tx, page.ProjectID, page.SiteID, pagemodel.PublicationRecord{
 			PageID: page.ID, Lang: lang, ActivePath: targetArt.CanonicalPath,
 			ArtifactID: targetArt.ID, ArtifactHash: targetArt.ArtifactHash, PublishedAt: now,
 
@@ -602,8 +610,8 @@ func (s *Service) Rollback(ctx context.Context, req *pagedto.RollbackReq) (res *
 	}
 
 	oldPathSettleFailed := false
-	if s.routes != nil && oldPath != "" && oldPath != targetArt.CanonicalPath {
-		if derr := s.settleOldPathLocked(ctx, page.ID, page.ProjectID, targetArt.CanonicalPath, oldPath, false); derr != nil {
+	if s.routes != nil && oldPath != "" && !sameCanonicalPath(oldPath, targetArt.CanonicalPath) {
+		if derr := s.settleOldPathLockedForSite(ctx, page.ID, page.ProjectID, page.SiteID, targetArt.CanonicalPath, oldPath, false); derr != nil {
 			if errors.Is(derr, errOldPathTaken) {
 				logger.Scene("publication").With("pageId", page.ID).With("oldPath", oldPath).
 					Warn("回滚后旧路径已不归本页：不处置（由当前归属者负责）")
@@ -1006,7 +1014,7 @@ func (s *Service) precheckFrozenRoutes(ctx context.Context, page *pagemodel.Page
 			return ErrPathOccupied
 		}
 		seen[e.Path] = e.Lang
-		if err := s.ensureRouteNotOccupied(ctx, page.ProjectID, e.Path, page.ID); err != nil {
+		if err := s.ensureRouteNotOccupied(ctx, page.ProjectID, page.SiteID, e.Path, page.ID); err != nil {
 			logger.Scene("publication").With("pageId", page.ID).With("path", e.Path).With("lang", e.Lang).
 				Warn("冻结路径预检未通过：路径已被占用")
 			return err
@@ -1037,7 +1045,7 @@ func (s *Service) precheckRedirectCycle(ctx context.Context, page *pagemodel.Pag
 	if s == nil || page == nil || plan == nil || plan.Redirects == nil || plan.Redirects.Len() == 0 {
 		return nil
 	}
-	edges := append(s.existingRedirectEdges(ctx, page.ProjectID), plan.Redirects.Edges()...)
+	edges := append(s.existingRedirectEdges(ctx, page.ProjectID, page.SiteID), plan.Redirects.Edges()...)
 	loop := publish.FindRedirectLoop(edges)
 	if len(loop) == 0 {
 		return nil
@@ -1056,10 +1064,14 @@ func (s *Service) precheckRedirectCycle(ctx context.Context, page *pagemodel.Pag
 	return nil
 }
 
-// existingRedirectEdges 读库里已有重定向行的目标路径。
-// 目标路径是 301 产物里的 Location，只能经发布状态反查；读失败按无边处理。
-func (s *Service) existingRedirectEdges(ctx context.Context, projectID string) []publish.RedirectEdge {
-	if s == nil || s.routes == nil || s.publication == nil {
+// existingRedirectEdges 读库里已有重定向行在当前站点发布空间的目标路径。
+// 目标路径是 301 产物里的 Location，只能经本站发布状态反查；读失败按无边处理。
+func (s *Service) existingRedirectEdges(ctx context.Context, projectID, siteID string) []publish.RedirectEdge {
+	if s == nil || s.routes == nil {
+		return nil
+	}
+	pub, perr := s.publicationForSite(siteID)
+	if perr != nil || pub == nil {
 		return nil
 	}
 	paths, err := s.routes.ListRedirectPaths(ctx, projectID)
@@ -1068,7 +1080,7 @@ func (s *Service) existingRedirectEdges(ctx context.Context, projectID string) [
 	}
 	out := make([]publish.RedirectEdge, 0, len(paths))
 	for _, p := range paths {
-		state, ierr := s.publication.Inspect(p)
+		state, ierr := pub.Inspect(p)
 		if ierr != nil || state == nil || state.Redirect == nil {
 			continue
 		}

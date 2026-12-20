@@ -12,6 +12,7 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pubmodel "go_wp/internal/module/publication/model"
+	"go_wp/pkg/publish"
 
 	"github.com/google/uuid"
 )
@@ -24,10 +25,11 @@ const docBeta = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"h1","type
 
 func TestPagePublishLifecycle(t *testing.T) {
 	db, svc, projectID := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	ctx := context.Background()
 
 	created, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/about", DraftDocument: json.RawMessage(pageDocument),
 	})
 	if err != nil {
@@ -99,11 +101,11 @@ func TestPagePublishLifecycle(t *testing.T) {
 	}
 }
 
-func createAndPublish(t *testing.T, svc pagecontract.PageService, projectID, path, doc string) *pagedto.PageResp {
+func createAndPublishForSite(t *testing.T, svc pagecontract.PageService, projectID, siteID, path, doc string) *pagedto.PageResp {
 	t.Helper()
 	ctx := context.Background()
 	created, err := svc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
 		DraftPath: path, DraftDocument: json.RawMessage(doc),
 	})
 	if err != nil {
@@ -120,8 +122,9 @@ func createAndPublish(t *testing.T, svc pagecontract.PageService, projectID, pat
 
 func TestPageUpdateURLBindsArtifactRowUUID(t *testing.T) {
 	db, svc, projectID := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	ctx := context.Background()
-	created := createAndPublish(t, svc, projectID, "/about", docV2)
+	created := createAndPublishForSite(t, svc, projectID, siteID, "/about", docV2)
 
 	moved, err := svc.UpdateURL(ctx, &pagedto.UpdateURLReq{ID: created.ID, NewPath: "/about-us", WithRedirect: false})
 	if err != nil {
@@ -149,16 +152,20 @@ func TestPageUpdateURLBindsArtifactRowUUID(t *testing.T) {
 
 func TestPageUpdateURLRejectsOccupiedPath(t *testing.T) {
 	db, svc, projectID := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, projectID)
 	ctx := context.Background()
-	pageA := createAndPublish(t, svc, projectID, "/a", docAlpha)
-	createAndPublish(t, svc, projectID, "/b", docBeta)
+	pageA := createAndPublishForSite(t, svc, projectID, siteID, "/a", docAlpha)
+	createAndPublishForSite(t, svc, projectID, siteID, "/b", docBeta)
 
 	if _, err := svc.UpdateURL(ctx, &pagedto.UpdateURLReq{ID: pageA.ID, NewPath: "/b", WithRedirect: false}); err == nil ||
 		!strings.Contains(err.Error(), pageenums.ErrPathOccupied) {
 		t.Fatalf("新路径被他人占用应被拒绝: %v", err)
 	}
 
-	activeDir := filepath.Join(artifactRootOf(t), "public", "active")
+	activeDir, serr := publish.SpaceRoot(publish.ActiveRoot(), siteID)
+	if serr != nil {
+		t.Fatal(serr)
+	}
 	data, rerr := os.ReadFile(filepath.Join(activeDir, "b", "index.html"))
 	if rerr != nil || !strings.Contains(string(data), "Beta页面") {
 		t.Fatalf("FS 应保持 B 的激活产物: %v %q", rerr, data)

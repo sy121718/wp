@@ -14,7 +14,8 @@ const (
 	ReceiptActionUpdateURL    = pubdto.ReceiptActionUpdateURL
 	ReceiptActionRollback     = pubdto.ReceiptActionRollback
 
-	ReceiptActionDeactivate = pubdto.ReceiptActionDeactivate
+	ReceiptActionDeactivate     = pubdto.ReceiptActionDeactivate
+	ReceiptActionWithdrawTarget = pubdto.ReceiptActionWithdrawTarget
 
 	ReceiptSourcePage         = pubdto.ReceiptSourcePage
 	ReceiptSourcePresentation = pubdto.ReceiptSourcePresentation
@@ -126,7 +127,7 @@ type PublicationService interface {
 	RedirectTx(ctx context.Context, tx *gorm.DB, req *pubdto.RedirectReq) (res *pubdto.RouteResp, err error)
 	RenameReservedTx(ctx context.Context, tx *gorm.DB, req *pubdto.RenameReservedReq) (err error)
 	ReservePathTx(ctx context.Context, tx *gorm.DB, req *pubdto.ReserveReq) (err error)
-	ReservePathsTx(ctx context.Context, tx *gorm.DB, projectID, pageID string, paths []string) (err error)
+	ReservePathsTx(ctx context.Context, tx *gorm.DB, projectID, siteID, pageID string, paths []string) (err error)
 	DeleteRoutesByPageTx(ctx context.Context, tx *gorm.DB, req *pubdto.DeleteRoutesReq) (err error)
 
 	DeleteRoutesByPresentationTx(ctx context.Context, tx *gorm.DB, req *pubdto.DeleteRoutesByPresentationReq) (err error)
@@ -135,6 +136,7 @@ type PublicationService interface {
 		ownedLangs map[string]string) (pubdto.ReceiptAttemptVerdict, error)
 
 	RouteOwnerTx(ctx context.Context, tx *gorm.DB, projectID, path string) (*pubdto.RouteOwnerResp, error)
+	RouteOwnerForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID, path string) (*pubdto.RouteOwnerResp, error)
 	RouteOwnersTx(ctx context.Context, tx *gorm.DB, projectID string, paths []string) (map[string]*pubdto.RouteOwnerResp, error)
 
 	MarkDeactivationCommittedTx(ctx context.Context, tx *gorm.DB, owner pubdto.ReceiptOwner,

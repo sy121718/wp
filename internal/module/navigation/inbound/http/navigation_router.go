@@ -24,6 +24,7 @@ import (
 type NavigationDeps struct {
 	Platform *platform.Platform
 	Projects projectcontract.ProjectReader
+	Sites    projectcontract.SiteReader
 
 	Fanout    *publish.Fanout
 	Pages     PageSourceReader
@@ -39,6 +40,7 @@ type NavigationModule struct {
 
 	platform *platform.Platform
 	projects projectcontract.ProjectReader
+	sites    projectcontract.SiteReader
 	blocks   blockcontract.BlockService
 
 	// l10n 是编辑页的本地化读口（组合根注入）。
@@ -56,10 +58,13 @@ func (m *NavigationModule) SetEditReader(r l10ncontract.EditReader) {
 // NewNavigationModule 构造 navigation 服务。
 func NewNavigationModule(d NavigationDeps) *NavigationModule {
 	svc := navigationservice.NewService(d.Platform.DB, d.Projects)
-	svc.Link(navigationservice.NavigationLinkDeps{Renderer: navigationrender.Renderer{}})
+	svc.Link(navigationservice.NavigationLinkDeps{
+		Sites:    d.Sites,
+		Renderer: navigationrender.Renderer{},
+	})
 	return &NavigationModule{
 		Service:  svc,
-		platform: d.Platform, projects: d.Projects,
+		platform: d.Platform, projects: d.Projects, sites: d.Sites,
 	}
 }
 
@@ -68,7 +73,11 @@ func (m *NavigationModule) Link(d NavigationDeps) error {
 	if d.Blocks != nil {
 		m.blocks = d.Blocks
 	}
+	if d.Sites != nil {
+		m.sites = d.Sites
+	}
 	m.Service.Link(navigationservice.NavigationLinkDeps{
+		Sites:      d.Sites,
 		StaleMenu:  pipeline.NewMenuStaleAdapter(d.Fanout),
 		Source:     NewSourceResolver(d.Pages, d.Contents, d.Instances, d.Blocks),
 		WritePorts: navigationservice.NewWriteDepsFromServices(d.Pages, d.Instances, d.Builds),
@@ -84,7 +93,7 @@ func (m *NavigationModule) Setup() {
 	p := m.platform
 	setupNavigationAPI(p.API, m.Service)
 	setupNavigationOpenAPI(p.OpenAPI, m.Service)
-	setupNavigationPages(p.AdminPages, m.Service, m.projects, m.blocks, m.l10n)
+	setupNavigationPages(p.AdminPages, m.Service, m.projects, m.sites, m.blocks, m.l10n)
 }
 
 func setupNavigationOpenAPI(api *web.Router, svc navigationcontract.NavigationService) {
@@ -118,12 +127,13 @@ func setupNavigationAPI(api *web.Router, svc navigationcontract.NavigationServic
 
 // setupNavigationPages 挂导航后台页面组；它只由 Setup 调用。
 func setupNavigationPages(adminPages *web.Router, navigations navigationcontract.NavigationService,
-	projects projectcontract.ProjectLister, blocks blockcontract.BlockService,
+	projects projectcontract.ProjectLister, sites projectcontract.SiteReader, blocks blockcontract.BlockService,
 	l10nEditor l10ncontract.EditReader) {
 	if adminPages == nil {
 		return
 	}
 	pageHandle := NewHandle(navigations, projects, blocks)
+	pageHandle.sites = sites
 	pageHandle.l10n = l10nEditor
 	adminPages.Page().GET("/navigations",
 		mw.PageAuthz("/api/navigation/list"),

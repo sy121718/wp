@@ -38,27 +38,44 @@ func (s *Service) resolveTemplate(ctx context.Context, projectID, entityType, te
 }
 
 func (s *Service) resolveTemplateForEntity(ctx context.Context, projectID, entityType, entityID, templateID string) (tpl *contenttemplatecontract.ResolvedTemplate, err error) {
-	if id := strings.TrimSpace(templateID); id != "" {
+	return s.resolveTemplateForSite(ctx, projectID, "", entityType, contenttemplatecontract.TemplateRoleDetail, entityID, templateID)
+}
 
-		if s.templateTypeMismatch(ctx, projectID, id, entityType) {
+func (s *Service) resolveTemplateForSite(ctx context.Context, projectID, siteID, entityType, role, entityID, templateID string) (tpl *contenttemplatecontract.ResolvedTemplate, err error) {
+	explicitID := strings.TrimSpace(templateID)
+	role = strings.TrimSpace(role)
+	if role == "" {
+		role = contenttemplatecontract.TemplateRoleDetail
+	}
+	sid := strings.TrimSpace(siteID)
+
+	resolvedID := explicitID
+	if s.siteTemplateBindings != nil && sid != "" {
+		id, rerr := s.siteTemplateBindings.ResolveTemplateForSite(ctx, projectID, sid, entityType, role, explicitID, "")
+		if rerr != nil {
+			return nil, rerr
+		}
+		resolvedID = strings.TrimSpace(id)
+	}
+	if resolvedID != "" {
+		if s.templateTypeMismatch(ctx, projectID, resolvedID, entityType) {
 			return nil, presentationenums.Err(presentationenums.ErrTemplateTypeMismatch)
 		}
-
-		tpl, err = s.templates.ResolveTemplateByIDScoped(ctx, projectID, id)
+		tpl, err = s.templates.ResolveTemplateByIDScoped(ctx, projectID, resolvedID)
 		if err != nil {
-
 			return nil, err
 		}
 		return tpl, nil
 	}
 	if eid := strings.TrimSpace(entityID); eid != "" {
 		attrs := s.entityMatchAttributes(ctx, projectID, entityType, eid)
-		tpl, err = s.templates.ResolveTemplateForAttributesScoped(ctx, projectID, entityType, contenttemplatecontract.TemplateRoleDetail, attrs)
-	} else {
+		tpl, err = s.templates.ResolveTemplateForAttributesScoped(ctx, projectID, entityType, role, attrs)
+	} else if role == contenttemplatecontract.TemplateRoleDetail {
 		tpl, err = s.templates.ResolveTemplateScoped(ctx, projectID, entityType)
+	} else {
+		tpl, err = s.templates.ResolveTemplateByRoleScoped(ctx, projectID, entityType, role)
 	}
 	if err != nil {
-
 		return nil, err
 	}
 	return tpl, nil
@@ -124,8 +141,12 @@ func (s *Service) templateTypeMismatch(ctx context.Context, projectID, templateI
 
 func (s *Service) resolveBoundTemplate(ctx context.Context, inst *presentationmodel.InstanceEntity,
 	explicitID string) (*contenttemplatecontract.ResolvedTemplate, error) {
+	role := strings.TrimSpace(inst.InstanceRole)
+	if role == "" {
+		role = contenttemplatecontract.TemplateRoleDetail
+	}
 	if strings.TrimSpace(explicitID) != "" {
-		return s.resolveTemplate(ctx, inst.ProjectID, inst.EntityType, explicitID)
+		return s.resolveTemplateForSite(ctx, inst.ProjectID, inst.SiteID, inst.EntityType, role, inst.EntityID, explicitID)
 	}
 	if id := strings.TrimSpace(inst.TemplateID); id != "" {
 		tpl, err := s.templates.ResolveTemplateByIDScoped(ctx, inst.ProjectID, id)
@@ -135,7 +156,7 @@ func (s *Service) resolveBoundTemplate(ctx context.Context, inst *presentationmo
 		logger.Scene("build").With("presentation_id", inst.ID).With("template_id", id).
 			Warn("实例绑定的模板不可用，本次重建回落到该类型的默认模板")
 	}
-	return s.resolveTemplateForEntity(ctx, inst.ProjectID, inst.EntityType, inst.EntityID, "")
+	return s.resolveTemplateForSite(ctx, inst.ProjectID, inst.SiteID, inst.EntityType, role, inst.EntityID, "")
 }
 
 func withInstanceDocument(inst *presentationmodel.InstanceEntity,
@@ -148,20 +169,27 @@ func withInstanceDocument(inst *presentationmodel.InstanceEntity,
 	return tpl
 }
 
-func (s *Service) effectiveDocument(ctx context.Context, projectID string, doc json.RawMessage) json.RawMessage {
-	if strings.TrimSpace(projectID) == "" || s.project == nil {
-		return doc
+func (s *Service) effectiveDocumentForSite(ctx context.Context, projectID, siteID string, doc json.RawMessage) json.RawMessage {
+	var appearance json.RawMessage
+	if s.sites != nil && strings.TrimSpace(projectID) != "" && strings.TrimSpace(siteID) != "" {
+		if site, err := s.sites.GetSite(ctx, projectID, siteID); err == nil && site != nil {
+			appearance = site.Appearance
+		}
 	}
-	if merged, err := pipeline.MergeActiveThemeIntoDocument(ctx, s.project, projectID, doc); err == nil && len(merged) > 0 {
+	if merged, err := pipeline.MergeAppearanceIntoDocument(doc, appearance); err == nil && len(merged) > 0 {
 		return merged
 	}
 	return doc
 }
 
+func (s *Service) effectiveDocument(ctx context.Context, projectID string, doc json.RawMessage) json.RawMessage {
+	return s.effectiveDocumentForSite(ctx, projectID, "", doc)
+}
+
 func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.InstanceEntity, urlPath, lang string,
 	targetLangs []string, tpl *contenttemplatecontract.ResolvedTemplate) (built builtArtifact, err error) {
 	entityType, entityID, projectID := inst.EntityType, inst.EntityID, inst.ProjectID
-	docBytes := s.effectiveDocument(ctx, projectID, tpl.Document)
+	docBytes := s.effectiveDocumentForSite(ctx, projectID, inst.SiteID, tpl.Document)
 	effectiveTpl := *tpl
 	effectiveTpl.Document = docBytes
 
@@ -182,7 +210,7 @@ func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.Ins
 		References: references.Clone().Unwrap(),
 	}
 	routeRef := l10n.EntityRef{Type: l10n.EntityPresentation, ID: inst.ID}
-	html, err := s.renderHTML(ctx, entityType, entityID, routeRef, inst.URLPath, urlPath, projectID, lang, targetLangs, &effectiveTpl, usage,
+	html, err := s.renderHTMLForSite(ctx, inst.SiteID, entityType, entityID, routeRef, inst.URLPath, urlPath, projectID, lang, targetLangs, &effectiveTpl, usage,
 		builder.CompileModePublish, diags, manifest.FormRecorder())
 	if err != nil {
 		return built, err
@@ -223,7 +251,37 @@ func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.Ins
 
 // entityPath 是实体的主语言逻辑路径；urlPath 是本语种的最终访问路径。两者分开，
 // 本地化 slug 生成才不会把 accessPath 反推成逻辑路径。
+type previewBlockOverrideKey struct{}
+
+type previewBlockOverride struct {
+	blockID  string
+	document json.RawMessage
+}
+
+func withPreviewBlockOverride(ctx context.Context, blockID string, document json.RawMessage) context.Context {
+	blockID = strings.TrimSpace(blockID)
+	if blockID == "" || len(document) == 0 {
+		return ctx
+	}
+	return context.WithValue(ctx, previewBlockOverrideKey{}, previewBlockOverride{blockID: blockID, document: document})
+}
+
+func previewBlockOverrideFromContext(ctx context.Context) (previewBlockOverride, bool) {
+	if ctx == nil {
+		return previewBlockOverride{}, false
+	}
+	v, ok := ctx.Value(previewBlockOverrideKey{}).(previewBlockOverride)
+	return v, ok && v.blockID != "" && len(v.document) > 0
+}
+
+// TODO(multi-site): presentation_stale.go PreviewInstance 未传 siteID 时走空 siteID（RoutePublished 对跨站路径返回 false）。
 func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, routeRef l10n.EntityRef, entityPath, urlPath, projectID, lang string,
+	targetLangs []string, tpl *contenttemplatecontract.ResolvedTemplate, usage *publish.CompileUsage,
+	mode builder.CompileMode, diags *builder.DegradeCollector, forms *publish.FormRecorder) (html []byte, err error) {
+	return s.renderHTMLForSite(ctx, "", entityType, entityID, routeRef, entityPath, urlPath, projectID, lang, targetLangs, tpl, usage, mode, diags, forms)
+}
+
+func (s *Service) renderHTMLForSite(ctx context.Context, siteID, entityType, entityID string, routeRef l10n.EntityRef, entityPath, urlPath, projectID, lang string,
 	targetLangs []string, tpl *contenttemplatecontract.ResolvedTemplate, usage *publish.CompileUsage,
 	mode builder.CompileMode, diags *builder.DegradeCollector, forms *publish.FormRecorder) (html []byte, err error) {
 	docBytes := s.effectiveDocument(ctx, projectID, tpl.Document)
@@ -295,7 +353,15 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, r
 		return nil, err
 	}
 
-	var blockAdapter core.BlockResolver = newBlockResolverAdapter(s.blocks, buildCtx, projectID)
+	localBlockAdapter := newBlockResolverAdapter(s.blocks, buildCtx, projectID)
+	if mode == builder.CompileModePreview {
+		if ov, ok := previewBlockOverrideFromContext(ctx); ok {
+			if err := localBlockAdapter.preload(ov.blockID, ov.document); err != nil {
+				return nil, err
+			}
+		}
+	}
+	var blockAdapter core.BlockResolver = localBlockAdapter
 	var structurePort pipeline.StructureTemplatePort = s
 	var frozenBlocks map[string]publish.FrozenBlock
 	if mode == builder.CompileModePublish {
@@ -330,10 +396,17 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, r
 	compileOpts = append(compileOpts, archiveOpts...)
 	compileOpts = append(compileOpts, pipeline.LocaleCompileOptions(lang)...)
 
+	var scopedPub publish.PublicationStore
+	if pub, perr := s.publicationForSite(siteID); perr == nil {
+		scopedPub = pub
+	}
 	siteOpts, serr := pipeline.SiteCompileOptions(pipeline.SiteCompilePorts{
 		Project: s.project, Navigation: s.navigation, MediaProbe: s.mediaProbe, Translator: s.translator,
 		RoutePublished: func(accessPath string) bool {
-			state, ierr := s.publication.Inspect(accessPath)
+			if scopedPub == nil {
+				return false
+			}
+			state, ierr := scopedPub.Inspect(accessPath)
 			return ierr == nil && state != nil && state.Kind != "none"
 		},
 	}, pipeline.SiteCompileParams{
@@ -427,11 +500,20 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, r
 }
 
 func (s *Service) activate(inst *presentationmodel.InstanceEntity, urlPath string, built builtArtifact) error {
-	if err := s.withPath(urlPath, func() error {
-		if _, err := s.inspectOwnedPath(inst.ProjectID, inst.ID, urlPath); err != nil {
+	pub, perr := s.publicationForSite(inst.SiteID)
+	if perr != nil {
+		return fmt.Errorf("解析站点发布空间失败: %w", perr)
+	}
+	if err := s.withPath(inst.SiteID+":"+urlPath, func() error {
+		if disabled, derr := s.m.IsPublishTargetDisabled(context.Background(), inst.ProjectID, inst.SiteID, inst.EntityType, inst.EntityID); derr != nil {
+			return fmt.Errorf("切换访问面前校验站点投放状态失败: %w", derr)
+		} else if disabled {
+			return errPublishTargetDisabled
+		}
+		if _, err := s.inspectOwnedPathForSite(inst.SiteID, inst.ProjectID, inst.ID, urlPath); err != nil {
 			return err
 		}
-		return s.publication.Activate(urlPath, built.Loc)
+		return pub.Activate(urlPath, built.Loc)
 	}); err != nil {
 		return fmt.Errorf("激活 %s 失败: %w", urlPath, err)
 	}
@@ -714,6 +796,26 @@ func (s *Service) normalizeLogicalPath(ctx context.Context, projectID, raw strin
 		return "", err
 	}
 	return pipeline.LogicalPathOf(ctx, s.project, projectID, normalized), nil
+}
+
+func (s *Service) ensureLogicalPathFreeForSite(ctx context.Context, projectID, siteID, logicalPath, excludeInstanceID string) error {
+	entries, err := pipeline.SiteRouteEntries(ctx, s.project, projectID, logicalPath)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if err := s.ensurePathFreeForSite(ctx, projectID, siteID, e.Path, excludeInstanceID); err != nil {
+			return err
+		}
+	}
+
+	if existing, err := s.m.FindInstanceBySitePath(ctx, projectID, siteID, logicalPath); err == nil && existing.ID != excludeInstanceID {
+		logger.Scene("build").With("url", logicalPath).With("siteId", siteID).Warn("详情页逻辑路径预检被拒绝：已被本站其他展示实例占用")
+		return presentationenums.Err(presentationenums.ErrPathOccupied)
+	} else if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	return nil
 }
 
 func (s *Service) ensureLogicalPathFree(ctx context.Context, projectID, logicalPath, excludeInstanceID string) error {

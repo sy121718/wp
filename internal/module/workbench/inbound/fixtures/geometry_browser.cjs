@@ -79,6 +79,13 @@ const { launch } = require('./puppeteer.cjs');
       assert.ok(b, selector);
       return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
     }
+    async function pagePoint(selector) {
+      const el = await page.$(selector);
+      assert.ok(el, selector);
+      const b = await el.boundingBox();
+      assert.ok(b, selector);
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    }
     async function rect(id) {
       return frame.$eval('[data-sky-id="' + id + '"]', (el) => {
         const r = el.getBoundingClientRect();
@@ -237,6 +244,223 @@ const { launch } = require('./puppeteer.cjs');
       await ready();
     }
     await ready();
+    async function rulerCases() {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const apart = (a, b) =>
+        !a || !b ||
+        Math.min(a.right, b.right) - Math.max(a.left, b.left) <= 0.75 ||
+        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) <= 0.75;
+      async function readRulers() {
+        const parent = await page.evaluate(() => {
+          const box = (el) => {
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+          };
+          const ticks = (el) =>
+            el
+              ? Array.from(el.querySelectorAll("[data-wb-ruler-tick]")).map((t) => {
+                  const r = t.getBoundingClientRect();
+                  return { value: Number(t.dataset.wbRulerTick), left: r.left, top: r.top };
+                })
+              : [];
+          const rx = document.querySelector('[data-wb-ruler="x"]');
+          const ry = document.querySelector('[data-wb-ruler="y"]');
+          const rc = document.querySelector('[data-wb-ruler-corner]');
+          const wrap = document.querySelector(".wb-canvas-wrap");
+          const canvas = document.getElementById("wb-canvas");
+          const toggle = document.getElementById("wb-ruler-toggle");
+          return {
+            rulerX: box(rx), rulerY: box(ry), corner: box(rc),
+            ticksX: ticks(rx), ticksY: ticks(ry),
+            canvas: box(canvas),
+            viewport: { w: canvas.clientWidth, h: canvas.clientHeight },
+            hidden: { x: rx ? rx.hidden : true, y: ry ? ry.hidden : true, c: rc ? rc.hidden : true },
+            pressed: toggle ? toggle.getAttribute("aria-pressed") : null,
+            wrapClass: wrap ? wrap.className : "",
+            wrapPadding: wrap ? getComputedStyle(wrap).padding : "",
+            zoomLabel: (document.querySelector("[data-wb-canvas-zoom] output") || {}).textContent || "",
+          };
+        });
+        const inner = await frame.evaluate(() => ({
+          scrollX, scrollY, innerWidth, innerHeight,
+        }));
+        return Object.assign(parent, { inner });
+      }
+      function assertRulers(m, label) {
+        assert.ok(m.rulerX && m.rulerY && m.corner, label + " 父页缺少标尺/角块");
+        assert.ok(!m.hidden.x && !m.hidden.y && !m.hidden.c, label + " 标尺应可见");
+        for (const [name, r] of [["x", m.rulerX], ["y", m.rulerY], ["corner", m.corner]]) {
+          assert.ok(apart(r, m.canvas), label + " 标尺与画布重叠 " + name + " " + JSON.stringify({ r, canvas: m.canvas }));
+        }
+        const near = (a, b, what) =>
+          assert.ok(Math.abs(a - b) < 1.25, label + " " + what + " " + a + " vs " + b);
+        near(m.rulerX.left, m.canvas.left, "上标尺左边未对齐画布");
+        near(m.rulerX.bottom, m.canvas.top, "上标尺底边未贴画布外侧");
+        near(m.rulerX.width, m.canvas.width, "上标尺宽度未对齐画布");
+        near(m.rulerY.top, m.canvas.top, "左标尺顶边未对齐画布");
+        near(m.rulerY.right, m.canvas.left, "左标尺右边未贴画布外侧");
+        near(m.rulerY.height, m.canvas.height, "左标尺高度未对齐画布");
+        near(m.corner.right, m.canvas.left, "角块右边未对齐画布");
+        near(m.corner.bottom, m.canvas.top, "角块底边未对齐画布");
+        const sx = m.canvas.width / m.inner.innerWidth;
+        const sy = m.canvas.height / m.inner.innerHeight;
+        assert.ok(m.ticksX.length >= 3 && m.ticksY.length >= 3, label + " 刻度缺失 " + JSON.stringify({ x: m.ticksX.length, y: m.ticksY.length }));
+        for (const t of m.ticksX) {
+          const expected = m.canvas.left + (t.value - m.inner.scrollX) * sx;
+          assert.ok(Math.abs(t.left - expected) < 1.6, label + " 水平刻度坐标错误 " + JSON.stringify({ t, expected, sx, scrollX: m.inner.scrollX }));
+        }
+        for (const t of m.ticksY) {
+          const expected = m.canvas.top + (t.value - m.inner.scrollY) * sy;
+          assert.ok(Math.abs(t.top - expected) < 1.6, label + " 垂直刻度坐标错误 " + JSON.stringify({ t, expected, sy, scrollY: m.inner.scrollY }));
+        }
+      }
+      async function waitRulers(label) {
+        const end = Date.now() + 6000;
+        let last, error;
+        while (Date.now() < end) {
+          last = await readRulers();
+          try {
+            assertRulers(last, label);
+            return last;
+          } catch (e) {
+            error = e;
+          }
+          await sleep(80);
+        }
+        throw new Error(label + " 标尺校验超时: " + (error && error.message) + " | " + JSON.stringify(last));
+      }
+      await page.goto(origin + "/geometry?case=ruler", { waitUntil: "networkidle0" });
+      await ready();
+      if (process.env.GOWP_RULER_SHOT) await page.screenshot({ path: process.env.GOWP_RULER_SHOT });
+      const initial = await waitRulers("initial");
+      assert.equal(await frame.$$eval("[data-wb-ruler]", (els) => els.length), 0);
+      assert.equal(await frame.$$eval("[data-wb-ruler-corner]", (els) => els.length), 0);
+      assert.equal(await page.$$eval("[data-wb-ruler]", (els) => els.length), 2);
+      assert.equal(await page.$$eval("[data-wb-ruler-corner]", (els) => els.length), 1);
+      const sx0 = initial.canvas.width / initial.inner.innerWidth;
+      const sy0 = initial.canvas.height / initial.inner.innerHeight;
+      const fx = (v) => initial.canvas.left + v * sx0;
+      const fy = (v) => initial.canvas.top + v * sy0;
+      const hit = await frame.evaluate(() => {
+        const id = (e) => (e && e.closest("[data-sky-id]") ? e.closest("[data-sky-id]").dataset.skyId : "");
+        return {
+          topLeft: id(document.elementFromPoint(8, 8)),
+          leftEdge: id(document.elementFromPoint(4, 40)),
+          topEdge: id(document.elementFromPoint(40, 4)),
+        };
+      });
+      assert.deepEqual(hit, { topLeft: "a", leftEdge: "a", topEdge: "a" });
+      await page.mouse.click(fx(8), fy(8));
+      await page.waitForFunction(() => window.__wb.selectedId === "a");
+      console.log("RULER-EDGE-CLICK-OK");
+
+      await frame.evaluate(() => scrollTo({ top: 120, left: 0, behavior: "instant" }));
+      await waitRulers("scroll");
+      await page.waitForFunction(() => {
+        const t = document.querySelector('[data-wb-ruler="x"] [data-wb-ruler-tick="200"]');
+        return !!t && Math.abs(t.getBoundingClientRect().top - document.getElementById("wb-canvas").getBoundingClientRect().top) < 40;
+      });
+      console.log("RULER-SCROLL-OK");
+
+      await frame.evaluate(() => scrollTo({ top: 0, left: 0, behavior: "instant" }));
+      await waitRulers("scroll-reset");
+      const zoomButtons = await page.$$("[data-wb-canvas-zoom] button");
+      assert.equal(zoomButtons.length, 3);
+      await zoomButtons[1].click();
+      await zoomButtons[1].click();
+      await page.waitForFunction(() => (document.querySelector("[data-wb-canvas-zoom] output") || {}).textContent === "120%");
+      const zoomed = await waitRulers("zoom");
+      assert.ok(Math.abs(zoomed.canvas.width - zoomed.inner.innerWidth * 1.2) < 2.5, JSON.stringify({ canvas: zoomed.canvas, inner: zoomed.inner }));
+      const zx0 = zoomed.ticksX.find((t) => t.value === 0), zx100 = zoomed.ticksX.find((t) => t.value === 100);
+      assert.ok(zx0 && zx100, "缩放后缺 0/100 刻度");
+      assert.ok(Math.abs(zx100.left - zx0.left - 120) < 1.6, JSON.stringify({ zx0, zx100 }));
+      await zoomButtons[2].click();
+      await page.waitForFunction(() => (document.querySelector("[data-wb-canvas-zoom] output") || {}).textContent === "100%");
+      await waitRulers("zoom-reset");
+      console.log("RULER-ZOOM-OK");
+
+      await page.evaluate(() => window.__wb.setDevice("mobile"));
+      await frame.waitForFunction(() => innerWidth === 375);
+      const mobile = await waitRulers("mobile");
+      assert.ok(Math.abs(mobile.canvas.width - 375) < 1.5, JSON.stringify(mobile.canvas));
+      await page.setViewport({ width: 900, height: 700 });
+      await page.waitForFunction(() => innerWidth === 900);
+      await frame.waitForFunction(() => innerWidth === 375);
+      await waitRulers("mobile-narrow");
+      await page.setViewport({ width: 390, height: 800 });
+      await page.waitForFunction(() => innerWidth === 390);
+      const phone = await waitRulers("mobile-phone");
+      assert.ok(phone.canvas.width <= 390 && phone.canvas.width > 200, JSON.stringify(phone.canvas));
+      await page.setViewport({ width: 1440, height: 1100 });
+      await page.waitForFunction(() => innerWidth === 1440);
+      await page.evaluate(() => window.__wb.setDevice("desktop"));
+      await frame.waitForFunction(() => innerWidth > 800);
+      await waitRulers("desktop-restore");
+      console.log("RULER-MOBILE-OK");
+
+      const base = await waitRulers("guides-base");
+      await page.mouse.move(base.rulerX.left + 80, base.rulerX.top + 9);
+      await page.mouse.down();
+      await page.mouse.move(base.canvas.left + 80, base.canvas.top + 100, { steps: 8 });
+      await page.mouse.up();
+      await page.waitForFunction(() => (window.__wb.doc.editor?.guides?.desktop?.length ?? 0) === 1);
+      const horizontal = await page.evaluate(() => window.__wb.doc.editor.guides.desktop[0]);
+      assert.equal(horizontal.axis, "y");
+      assert.ok(Math.abs(horizontal.position - 100) < 2, JSON.stringify(horizontal));
+      await page.mouse.move(base.rulerY.left + 9, base.rulerY.top + 120);
+      await page.mouse.down();
+      await page.mouse.move(base.canvas.left + 140, base.canvas.top + 120, { steps: 8 });
+      await page.mouse.up();
+      await page.waitForFunction(() => (window.__wb.doc.editor?.guides?.desktop?.length ?? 0) === 2);
+      const vertical = await page.evaluate(() => window.__wb.doc.editor.guides.desktop.find((g) => g.axis === "x"));
+      assert.ok(vertical && Math.abs(vertical.position - 140) < 2, JSON.stringify(vertical));
+      await drag("[data-wb-guide]", 0, 25);
+      await page.waitForFunction(() => {
+        const g = window.__wb.doc.editor?.guides?.desktop?.find((v) => v.axis === "y");
+        return g && Math.abs(g.position - 125) < 2;
+      });
+      await page.evaluate(() => {
+        const wb = window.__wb;
+        wb.doc.editor = Object.assign({}, wb.doc.editor, { guides: {} });
+        wb.refreshCanvas();
+      });
+      await settle();
+      console.log("RULER-GUIDE-OK");
+
+      await page.click("#wb-ruler-toggle");
+      await page.waitForFunction(() => {
+        const rx = document.querySelector('[data-wb-ruler="x"]');
+        const wrap = document.querySelector(".wb-canvas-wrap");
+        return rx && rx.hidden && wrap.classList.contains("is-ruler-hidden");
+      });
+      const hidden = await readRulers();
+      assert.equal(hidden.hidden.x, true);
+      assert.equal(hidden.hidden.y, true);
+      assert.equal(hidden.hidden.c, true);
+      assert.equal(hidden.pressed, "false");
+      assert.equal(hidden.wrapPadding, "0px");
+      await page.click("#wb-ruler-toggle");
+      await waitRulers("toggle-back");
+      assert.equal((await readRulers()).pressed, "true");
+      console.log("RULER-TOGGLE-OK");
+
+      await page.evaluate(() => window.__wb.setPreviewMode(true));
+      await page.waitForFunction(() => {
+        const rx = document.querySelector('[data-wb-ruler="x"]');
+        return document.getElementById("wb-main").classList.contains("is-immersive") && rx && rx.hidden;
+      });
+      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".wb-canvas-wrap")).padding), "0px");
+      await page.evaluate(() => window.__wb.setPreviewMode(false));
+      await waitRulers("immersive-off");
+      console.log("RULER-IMMERSIVE-OK");
+    }
+    if (process.env.GOWP_GEOMETRY_RULER_ONLY) {
+      await rulerCases();
+      assert.deepEqual(errors, []);
+      console.log("GEOMETRY-BROWSER-OK ruler-only");
+      return;
+    }
     async function structureCases() {
       for (const kind of ["tabs", "accordion"]) {
         await page.goto(origin + "/geometry?case=structure-" + kind, {
@@ -624,20 +848,22 @@ const { launch } = require('./puppeteer.cjs');
       return;
     }
     if (!process.env.GOWP_GEOMETRY_BATCH_ONLY) {
-      for (const axis of ["x", "y"])
-        assert.match(
-          await frame.$eval(
-            '[data-wb-ruler="' + axis + '"]',
-            (el) => el.textContent,
-          ),
-          /[0-9]+/,
+      for (const axis of ["x", "y"]) {
+        await page.waitForFunction(
+          (name) => {
+            const el = document.querySelector('[data-wb-ruler="' + name + '"]');
+            return !!el && /[0-9]+/.test(el.textContent || "");
+          },
+          {},
+          axis,
         );
-      const rulerOrigin = await frame.$eval(
+      }
+      const rulerOrigin = await page.$eval(
         '[data-wb-ruler="y"]',
         (el) => el.dataset.origin,
       );
       await frame.evaluate(() => scrollTo({ top: 60, behavior: "instant" }));
-      await frame.waitForFunction(
+      await page.waitForFunction(
         (origin) =>
           document.querySelector('[data-wb-ruler="y"]').dataset.origin !==
           origin,
@@ -763,7 +989,7 @@ const { launch } = require('./puppeteer.cjs');
       await settle();
       await select("a");
       // 标尺拖出参考线：真实鼠标，元数据进入一次撤销快照。
-      const ruler = await point('[data-wb-ruler="x"]');
+      const ruler = await pagePoint('[data-wb-ruler="x"]');
       await page.mouse.move(ruler.x, ruler.y);
       await page.mouse.down();
       await page.mouse.move(ruler.x, ruler.y + 160, { steps: 5 });
@@ -811,7 +1037,7 @@ const { launch } = require('./puppeteer.cjs');
         await page.evaluate(() => window.__wb.doc.editor.guides.desktop.length),
         0,
       );
-      const rulerAgain = await point('[data-wb-ruler="x"]');
+      const rulerAgain = await pagePoint('[data-wb-ruler="x"]');
       await page.mouse.move(rulerAgain.x, rulerAgain.y);
       await page.mouse.down();
       await page.mouse.move(rulerAgain.x, rulerAgain.y + 180, { steps: 5 });
@@ -1270,7 +1496,8 @@ const { launch } = require('./puppeteer.cjs');
           await frame.$$eval("[data-wb-geometry-toolbar]", (v) => v.length),
           1,
         );
-        assert.equal(await frame.$$eval("[data-wb-ruler]", (v) => v.length), 2);
+        assert.equal(await frame.$$eval("[data-wb-ruler]", (v) => v.length), 0);
+        assert.equal(await page.$$eval("[data-wb-ruler]", (v) => v.length), 2);
         assert.equal(
           await frame.$$eval(".wb-quick-bar", (v) => v.length),
           0,
@@ -1323,7 +1550,7 @@ const { launch } = require('./puppeteer.cjs');
         "none",
       );
       assert.equal(
-        await frame.$$eval("[data-wb-ruler]", (v) => v.every((el) => el.hidden)),
+        await page.$$eval("[data-wb-ruler]", (v) => v.length === 2 && v.every((el) => el.hidden)),
         true,
       );
       await page.evaluate(() => window.__wb.setPreviewMode(false));
@@ -1331,7 +1558,7 @@ const { launch } = require('./puppeteer.cjs');
       await page.screenshot({ path: "/tmp/wp-geometry-chrome-desktop.png" });
       // 滚动后的父标尺仍存页面坐标；拖回外带删除。
       await frame.evaluate(() => scrollTo({ top: 60, behavior: "instant" }));
-      const rp = await point('[data-wb-ruler="x"]'),
+      const rp = await pagePoint('[data-wb-ruler="x"]'),
         fb = await (await page.$("#wb-canvas")).boundingBox();
       await page.mouse.move(rp.x, rp.y);
       await page.mouse.down();
@@ -2078,10 +2305,11 @@ const { launch } = require('./puppeteer.cjs');
       console.log("BATCH-FIT-OK " + kind);
     }
 
+    await rulerCases();
     await structureCases();
     assert.deepEqual(errors, []);
     console.log(
-      "GEOMETRY-BROWSER-OK ruler-ticks-scroll empty-height80 move body resize ratio cancel inflight-cancel nested cross-parent mobile inherit guide-create-move-delete-snap save reopen artifact-publish-rect fixed transformed autoheight root media one-undo",
+      "GEOMETRY-BROWSER-OK ruler-gutter ruler-ticks-scroll empty-height80 move body resize ratio cancel inflight-cancel nested cross-parent mobile inherit guide-create-move-delete-snap save reopen artifact-publish-rect fixed transformed autoheight root media one-undo",
     );
   } catch (e) {
     console.error("GEOMETRY-IMMEDIATE-ERROR", e.stack);

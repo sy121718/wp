@@ -18,6 +18,7 @@ type RouteResp struct {
 
 type RouteOwnerResp struct {
 	ProjectID      string
+	SiteID         string
 	Path           string
 	RouteKind      string
 	PageID         *string
@@ -33,6 +34,8 @@ const (
 	ReceiptActionRollback = pubenums.ReceiptActionRollback
 
 	ReceiptActionDeactivate = pubenums.ReceiptActionDeactivate
+
+	ReceiptActionWithdrawTarget = pubenums.ReceiptActionWithdrawTarget
 )
 
 const (
@@ -51,8 +54,13 @@ type PendingReceiptResp struct {
 	SourceType string `json:"sourceType"`
 	SourceID   string `json:"sourceId"`
 	ProjectID  string `json:"projectId"`
+	SiteID     string `json:"siteId,omitempty"`
 	Path       string `json:"path"`
 	Lang       string `json:"lang"`
+
+	EntityType     string `json:"entityType,omitempty"`
+	EntityID       string `json:"entityId,omitempty"`
+	TargetRevision int64  `json:"targetRevision,omitempty"`
 
 	FromArtifactID string `json:"fromArtifactId"`
 	ToArtifactID   string `json:"toArtifactId"`

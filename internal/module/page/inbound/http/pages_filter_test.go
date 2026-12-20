@@ -29,13 +29,6 @@ func (f filterProjectList) List(context.Context) ([]projectcontract.ProjectResp,
 	return f.list, nil
 }
 
-func (f filterProjectList) GetActiveTheme(_ context.Context, projectID string) (*projectcontract.ThemeResp, error) {
-	if f.themeFor != nil {
-		*f.themeFor = projectID
-	}
-	return nil, nil
-}
-
 func (f filterProjectList) EnabledLangs(context.Context, string) ([]string, error) {
 	return f.enabled, nil
 }
@@ -116,7 +109,7 @@ func TestPagesListFilterPassesProjectToService(t *testing.T) {
 	})
 
 	t.Run("指定第二个工程→service 收到它", func(t *testing.T) {
-		h, pages, themeFor := newFilterPagesHandle(t, twoProjects())
+		h, pages, _ := newFilterPagesHandle(t, twoProjects())
 		renderPagesList(t, h, "project=p2")
 
 		if pages.got == nil {
@@ -125,20 +118,14 @@ func TestPagesListFilterPassesProjectToService(t *testing.T) {
 		if pages.got.ProjectID != "p2" {
 			t.Fatalf("ListReq.ProjectID = %q，期望 p2（筛选栏选了第二个工程，查询却还停在别的工程）", pages.got.ProjectID)
 		}
-		if *themeFor != "p2" {
-			t.Fatalf("激活主题仍按 %q 取：主题作用域没跟着筛选走，会列出「B 工程 + A 主题」的混合结果", *themeFor)
-		}
 	})
 
 	t.Run("未指定→仍是第一个工程（默认语义不变）", func(t *testing.T) {
-		h, pages, themeFor := newFilterPagesHandle(t, twoProjects())
+		h, pages, _ := newFilterPagesHandle(t, twoProjects())
 		renderPagesList(t, h, "")
 
 		if pages.got == nil || pages.got.ProjectID != "p1" {
 			t.Fatalf("未指定时 ListReq.ProjectID = %+v，期望第一个工程 p1（改筛选不能改默认语义）", pages.got)
-		}
-		if *themeFor != "p1" {
-			t.Fatalf("未指定时激活主题按 %q 取，期望 p1", *themeFor)
 		}
 	})
 

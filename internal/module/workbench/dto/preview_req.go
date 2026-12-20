@@ -22,9 +22,12 @@ type EditorQueryReq struct {
 
 // PreviewQueryReq 是页面与全局块预览 GET 端点的查询参数。
 type PreviewQueryReq struct {
-	ID     string `form:"id"`
-	Editor string `form:"editor"`
-	Lang   string `form:"lang"`
+	ID         string `form:"id"`
+	Editor     string `form:"editor"`
+	Lang       string `form:"lang"`
+	ProjectID  string `form:"projectId"`
+	EntityType string `form:"entityType"`
+	EntityID   string `form:"entityId"`
 }
 
 // TemplatePreviewQueryReq 是模板与实例预览 GET 端点的查询参数。

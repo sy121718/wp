@@ -38,10 +38,14 @@ type publishReceiptData struct {
 	BatchID   string `json:"batchId,omitempty"`
 	BatchSize int    `json:"batchSize,omitempty"`
 
-	ProjectID string `json:"projectId,omitempty"`
-	Lang      string `json:"lang,omitempty"`
-	OldPath   string `json:"oldPath,omitempty"`
-	Redirect  bool   `json:"redirect,omitempty"`
+	ProjectID      string `json:"projectId,omitempty"`
+	SiteID         string `json:"siteId,omitempty"`
+	Lang           string `json:"lang,omitempty"`
+	OldPath        string `json:"oldPath,omitempty"`
+	Redirect       bool   `json:"redirect,omitempty"`
+	EntityType     string `json:"entityType,omitempty"`
+	EntityID       string `json:"entityId,omitempty"`
+	TargetRevision int64  `json:"targetRevision,omitzero"`
 
 	CapturedInputVersion int64 `json:"capturedInputVersion,omitzero"`
 
@@ -76,7 +80,7 @@ func normalizeReceiptLinks(in map[string]string) map[string]string {
 
 func toArtifactOptional(action string) bool {
 	switch strings.TrimSpace(action) {
-	case pubdto.ReceiptActionUpdateURL, pubdto.ReceiptActionDeactivate:
+	case pubdto.ReceiptActionUpdateURL, pubdto.ReceiptActionDeactivate, pubdto.ReceiptActionWithdrawTarget:
 		return true
 	default:
 		return false
@@ -136,7 +140,8 @@ func receiptOwnerOf(req *pubdto.BeginPublishReceiptReq) (routeOwner, error) {
 	if sourceType != pubdto.ReceiptSourceProject {
 		return routeOwner{}, pubenums.Err(pubenums.ErrInvalidParam)
 	}
-	if receiptAction(req.Action, publishReceiptAction) != pubdto.ReceiptActionDeactivate {
+	action := receiptAction(req.Action, publishReceiptAction)
+	if action != pubdto.ReceiptActionDeactivate && action != pubdto.ReceiptActionWithdrawTarget {
 		return routeOwner{}, pubenums.Err(pubenums.ErrInvalidParam)
 	}
 	if strings.TrimSpace(req.PageID) != "" || strings.TrimSpace(req.PresentationID) != "" {
@@ -186,10 +191,14 @@ func (s *Service) beginReceipt(ctx context.Context, tx *gorm.DB, req *pubdto.Beg
 	data, merr := json.Marshal(publishReceiptData{
 		BatchID: req.BatchID, BatchSize: req.BatchSize,
 		ProjectID:            strings.TrimSpace(req.ProjectID),
+		SiteID:               strings.TrimSpace(req.SiteID),
 		Lang:                 strings.TrimSpace(req.Lang),
 		OldPath:              strings.TrimSpace(req.OldPath),
 		OldPaths:             publish.NormalizePathList(req.OldPaths),
 		Redirect:             req.Redirect,
+		EntityType:           strings.TrimSpace(req.EntityType),
+		EntityID:             strings.TrimSpace(req.EntityID),
+		TargetRevision:       req.TargetRevision,
 		CapturedInputVersion: captured,
 		SuccessfulReceipts:   normalizeReceiptLinks(req.SuccessfulReceipts),
 		FromReceiptID:        normalizeReceiptID(req.FromReceiptID),
@@ -321,8 +330,9 @@ func pendingReceiptRespOf(row pubmodel.ReceiptEntity) pubdto.PendingReceiptResp 
 	item := pubdto.PendingReceiptResp{
 		BatchID: data.BatchID, BatchSize: data.BatchSize,
 		ID: strconv.FormatInt(row.ID, 10), SourceType: row.SourceType, SourceID: row.SourceID,
-		ProjectID: data.ProjectID, Lang: data.Lang, Path: row.Path, Action: row.Action,
+		ProjectID: data.ProjectID, SiteID: data.SiteID, Lang: data.Lang, Path: row.Path, Action: row.Action,
 		OldPath: data.OldPath, OldPaths: data.OldPaths, Redirect: data.Redirect,
+		EntityType: data.EntityType, EntityID: data.EntityID, TargetRevision: data.TargetRevision,
 
 		CapturedInputVersion: data.CapturedInputVersion,
 		SuccessfulReceipts:   data.SuccessfulReceipts,

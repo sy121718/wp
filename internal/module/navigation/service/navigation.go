@@ -44,7 +44,8 @@ func (s *Service) Create(ctx context.Context, req *navigationdto.CreateReq) (res
 
 	now := time.Now().UTC()
 	e := &navigationmodel.NavigationEntity{
-		ID: uuid.NewString(), ProjectID: projectID, Title: title, Path: path,
+		ID: uuid.NewString(), ProjectID: projectID, SiteID: s.resolveSiteID(ctx, projectID, req.SiteID),
+		Title: title, Path: path,
 		Kind: kind, ParentID: parentID, SortOrder: req.SortOrder,
 		SourceType: sourceType, SourceID: sourceID, Target: target,
 		PanelBlockID: panelBlockID, PanelWidth: panelWidth,
@@ -307,7 +308,7 @@ func (s *Service) List(ctx context.Context, req *navigationdto.ListReq) (list []
 	if kind != "" && !isValidKind(kind) {
 		return nil, navigationenums.Err(navigationenums.ErrInvalidKind)
 	}
-	rows, err := s.m.List(ctx, strings.TrimSpace(req.ProjectID), kind)
+	rows, err := s.m.ListBySite(ctx, strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.SiteID), kind)
 	if err != nil {
 		return nil, err
 	}
@@ -556,7 +557,7 @@ func navDescendantIDs(rows []*navigationmodel.NavigationEntity, rootID string) [
 
 func toResp(e *navigationmodel.NavigationEntity) *navigationdto.NavigationResp {
 	return &navigationdto.NavigationResp{
-		ID: e.ID, ProjectID: e.ProjectID, Title: e.Title, Path: e.Path,
+		ID: e.ID, ProjectID: e.ProjectID, SiteID: e.SiteID, Title: e.Title, Path: e.Path,
 		Kind: e.Kind, ParentID: e.ParentID, SortOrder: e.SortOrder,
 		SourceType: e.SourceType, SourceID: e.SourceID, Target: e.Target,
 		PanelBlockID: e.PanelBlockID, PanelWidth: e.PanelWidth,
@@ -597,7 +598,12 @@ func (s *Service) TreeByID(ctx context.Context, projectID, navigationID string) 
 }
 
 func (s *Service) Tree(ctx context.Context, projectID, kind string) (nodes []*navigationdto.NavigationNode, err error) {
+	return s.TreeBySite(ctx, projectID, "", kind)
+}
+
+func (s *Service) TreeBySite(ctx context.Context, projectID, siteID, kind string) (nodes []*navigationdto.NavigationNode, err error) {
 	projectID = strings.TrimSpace(projectID)
+	siteID = strings.TrimSpace(siteID)
 	kind = strings.TrimSpace(kind)
 	if projectID == "" {
 		return nil, navigationenums.Err(navigationenums.ErrInvalidParam)
@@ -605,7 +611,7 @@ func (s *Service) Tree(ctx context.Context, projectID, kind string) (nodes []*na
 	if !isValidKind(kind) {
 		return nil, navigationenums.Err(navigationenums.ErrInvalidKind)
 	}
-	rows, err := s.m.List(ctx, projectID, kind)
+	rows, err := s.m.ListBySite(ctx, projectID, siteID, kind)
 	if err != nil {
 		return nil, err
 	}

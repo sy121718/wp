@@ -54,4 +54,6 @@ type BlockPreviewDraftReq struct {
 	DraftDocument   string `form:"draftDocument"`
 	ExpectedVersion string `form:"expectedVersion"`
 	Lang            string `form:"lang"`
+	EntityType      string `form:"entityType"`
+	EntityID        string `form:"entityId"`
 }

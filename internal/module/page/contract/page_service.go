@@ -156,6 +156,7 @@ type PageService interface {
 	Detail(ctx context.Context, req *pagedto.DetailReq) (res *pagedto.PageResp, err error)
 
 	ProjectOfPage(ctx context.Context, pageID string) (projectID string, err error)
+	SiteOfPage(ctx context.Context, pageID string) (siteID string, err error)
 
 	ListDrafts(ctx context.Context) (res []pagedto.PageDraftResp, err error)
 

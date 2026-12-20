@@ -23,12 +23,25 @@ type navSwapRow struct {
 
 func seedNavSwapRow(t *testing.T, db *gorm.DB, projectID, title string, sort int) navSwapRow {
 	t.Helper()
+	var siteID string
+	if err := db.Raw(`SELECT id FROM sites WHERE project_id = ? AND is_default = true LIMIT 1`, projectID).Scan(&siteID).Error; err != nil {
+		t.Fatalf("查询默认站点失败: %v", err)
+	}
+	if siteID == "" {
+		siteID = uuid.NewString()
+		if err := db.Exec(`
+			INSERT INTO sites (id, project_id, code, name, status, is_default, appearance, settings, default_lang, enabled_langs, config_version, create_time, update_time)
+			VALUES (?, ?, 'default', '默认站', 'active', true, '{}'::jsonb, '{}'::jsonb, 'zh-CN', ARRAY['zh-CN']::text[], 1, now(), now())`,
+			siteID, projectID).Error; err != nil {
+			t.Fatalf("准备默认站点失败: %v", err)
+		}
+	}
 	row := navSwapRow{id: uuid.NewString(), sort: sort}
 	if err := db.Exec(`
-		INSERT INTO navigations (id, project_id, title, path, kind, parent_id, sort_order,
+		INSERT INTO navigations (id, project_id, site_id, title, path, kind, parent_id, sort_order,
 			create_time, update_time)
-		VALUES (?, ?, ?, ?, 'header', NULL, ?, now(), now())`,
-		row.id, projectID, title, "/"+title, sort).Error; err != nil {
+		VALUES (?, ?, ?, ?, ?, 'header', NULL, ?, now(), now())`,
+		row.id, projectID, siteID, title, "/"+title, sort).Error; err != nil {
 		t.Fatalf("准备导航项 %s 失败: %v", title, err)
 	}
 	return readNavSwapRow(t, db, row.id)

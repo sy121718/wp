@@ -127,8 +127,20 @@ func (h *SiteFormHandle) parseSubmit(c *web.Ctx) (*presentationdto.SiteFormSubmi
 	if err != nil {
 		return nil, false, err
 	}
-	return &presentationdto.SiteFormSubmitReq{ProjectID: head.Project, PagePath: head.Page,
-		Contract: head.Contract, IPHash: h.hashIP(c.ClientIP()), Fields: fields}, strings.TrimSpace(head.Honeypot) != "", nil
+	req := &presentationdto.SiteFormSubmitReq{ProjectID: head.Project, PagePath: head.Page,
+		Contract: head.Contract, IPHash: h.hashIP(c.ClientIP()), Fields: fields}
+	applySiteFormScope(c, req)
+	return req, strings.TrimSpace(head.Honeypot) != "", nil
+}
+
+func applySiteFormScope(c *web.Ctx, req *presentationdto.SiteFormSubmitReq) {
+	if trustedProjectID, trustedSiteID, trustedDomain, _, ok := builtin.SiteScopeFromCtx(c); ok {
+		if trustedProjectID != "" {
+			req.ProjectID = trustedProjectID
+		}
+		req.SourceSiteID = trustedSiteID
+		req.SourceDomain = trustedDomain
+	}
 }
 
 // collectSiteFormFields 只剥离协议键，其余动态字段原值交 service 按发布契约过滤。

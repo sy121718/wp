@@ -62,15 +62,29 @@ func TestRefreshSiteFilesWritesGroupedSitemap(t *testing.T) {
 	}{ID: projectID, Name: "sitemap 分组站", Settings: jsonbRaw(`{}`)}).Error; err != nil {
 		t.Fatalf("造工程失败: %v", err)
 	}
+	siteID := "f0000000-0000-4000-8000-" + projectID[len(projectID)-12:]
+	if err := db.Exec(`INSERT INTO sites (id, project_id, code, name, status, is_default)
+		VALUES (?, ?, 'default', 'sitemap 测试站', 'draft', true)
+		ON CONFLICT (id) DO NOTHING`, siteID, projectID).Error; err != nil {
+		t.Fatalf("造站点失败: %v", err)
+	}
+	pageID := "11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+	if err := db.Exec(`INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path, draft_document,
+		draft_version, stale, create_time, update_time)
+		VALUES (?, ?, ?, 'home', 'none', '/', '{"root":[]}'::jsonb, 1, false, NOW(), NOW())
+		ON CONFLICT (id) DO NOTHING`, pageID, projectID, siteID).Error; err != nil {
+		t.Fatalf("造页面失败: %v", err)
+	}
 	now := time.Now().UTC()
 	for _, path := range []string{"/", "/blog/a"} {
 		if err := db.Table("page_routes").Create(&struct {
-			ProjectID  string    `gorm:"column:project_id;primaryKey"`
+			ProjectID  string    `gorm:"column:project_id"`
+			SiteID     string    `gorm:"column:site_id;primaryKey"`
 			Path       string    `gorm:"column:path;primaryKey"`
 			PageID     *string   `gorm:"column:page_id"`
 			RouteKind  string    `gorm:"column:route_kind"`
 			UpdateTime time.Time `gorm:"column:update_time"`
-		}{ProjectID: projectID, Path: path, PageID: groupTestStrPtr("11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+		}{ProjectID: projectID, SiteID: siteID, Path: path, PageID: groupTestStrPtr(pageID),
 			RouteKind: "active", UpdateTime: now}).Error; err != nil {
 			t.Fatalf("造路由失败: %v", err)
 		}
@@ -129,6 +143,19 @@ func TestRefreshSiteFilesExcludesRedirectsAndNonActive(t *testing.T) {
 	}{ID: projectID, Name: "sitemap 过滤站", Settings: jsonbRaw(`{}`)}).Error; err != nil {
 		t.Fatalf("造工程失败: %v", err)
 	}
+	siteID := "f0000000-0000-4000-8000-" + projectID[len(projectID)-12:]
+	if err := db.Exec(`INSERT INTO sites (id, project_id, code, name, status, is_default)
+		VALUES (?, ?, 'default', 'sitemap 过滤测试站', 'draft', true)
+		ON CONFLICT (id) DO NOTHING`, siteID, projectID).Error; err != nil {
+		t.Fatalf("造站点失败: %v", err)
+	}
+	pageID := "11111111-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+	if err := db.Exec(`INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path, draft_document,
+		draft_version, stale, create_time, update_time)
+		VALUES (?, ?, ?, 'home', 'none', '/live-page', '{"root":[]}'::jsonb, 1, false, NOW(), NOW())
+		ON CONFLICT (id) DO NOTHING`, pageID, projectID, siteID).Error; err != nil {
+		t.Fatalf("造页面失败: %v", err)
+	}
 	now := time.Now().UTC()
 	for _, r := range []struct {
 		path string
@@ -139,12 +166,13 @@ func TestRefreshSiteFilesExcludesRedirectsAndNonActive(t *testing.T) {
 		{"/draft-reserved", "reserved"},
 	} {
 		if err := db.Table("page_routes").Create(&struct {
-			ProjectID  string    `gorm:"column:project_id;primaryKey"`
+			ProjectID  string    `gorm:"column:project_id"`
+			SiteID     string    `gorm:"column:site_id;primaryKey"`
 			Path       string    `gorm:"column:path;primaryKey"`
 			PageID     *string   `gorm:"column:page_id"`
 			RouteKind  string    `gorm:"column:route_kind"`
 			UpdateTime time.Time `gorm:"column:update_time"`
-		}{ProjectID: projectID, Path: r.path, PageID: groupTestStrPtr("11111111-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
+		}{ProjectID: projectID, SiteID: siteID, Path: r.path, PageID: groupTestStrPtr(pageID),
 			RouteKind: r.kind, UpdateTime: now}).Error; err != nil {
 			t.Fatalf("造路由失败: %v", err)
 		}

@@ -191,12 +191,28 @@ func seoAuditSeedPlainAdmin(t *testing.T, db *gorm.DB) int64 {
 func seedSeoAuditRoutes(t *testing.T, db *gorm.DB, projectID string, paths ...string) error {
 	t.Helper()
 
+	var siteID string
+	if err := db.Raw(`SELECT id FROM sites WHERE project_id = ? ORDER BY is_default DESC, create_time ASC LIMIT 1`, projectID).Scan(&siteID).Error; err != nil {
+		return err
+	}
+	if siteID == "" {
+		siteID = uuid.NewString()
+		if err := db.Exec(`INSERT INTO sites (id, project_id, code, name, status, is_default, appearance, settings, default_lang, enabled_langs, config_version, create_time, update_time)
+			VALUES (?, ?, 'default', '默认站', 'active', true, '{}', '{}', 'zh-CN', '{"zh-CN"}', 1, NOW(), NOW())`, siteID, projectID).Error; err != nil {
+			return err
+		}
+	}
 	routeDB := db.Model(&pubmodel.RouteEntity{})
 	for _, p := range paths {
 
 		pageID := seoAuditPageID(p)
+		if err := db.Exec(`INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, input_version, excluded_langs, create_time, update_time)
+			VALUES (?, ?, ?, 'home', 'none', ?, '{}'::jsonb, 1, false, 0, '{}', NOW(), NOW()) ON CONFLICT (id) DO NOTHING`, pageID, projectID, siteID, p).Error; err != nil {
+			return err
+		}
 		if err := routeDB.Create(&pubmodel.RouteEntity{
 			ProjectID: projectID,
+			SiteID:    siteID,
 			Path:      p,
 			PageID:    strPtr(pageID),
 			RouteKind: pubmodel.RouteActive,

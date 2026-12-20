@@ -578,11 +578,15 @@ func (s *Service) inspectBuiltArtifact(ctx context.Context, projectID, hash, url
 	logSEOReport("build", rep)
 }
 
-func (s *Service) pathListedInSitemap(path string) bool {
-	if s == nil || s.publication == nil || strings.TrimSpace(path) == "" {
+func (s *Service) pathListedInSitemapForSite(siteID, path string) bool {
+	if s == nil || strings.TrimSpace(path) == "" {
 		return false
 	}
-	state, err := s.publication.Inspect(path)
+	pub, err := s.publicationForSite(siteID)
+	if err != nil {
+		return false
+	}
+	state, err := pub.Inspect(path)
 	return err == nil && state != nil && state.Kind != "none"
 }
 

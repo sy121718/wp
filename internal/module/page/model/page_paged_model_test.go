@@ -18,9 +18,9 @@ func TestListPagedPaginationAndStatusFilter(t *testing.T) {
 			status = true
 		}
 		if err := f.db.Exec(`INSERT INTO pages
-			(id, project_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, create_time, update_time)
-			VALUES (gen_random_uuid(), ?, 'home', 'none', ?, '{"root":[]}'::jsonb, 1, ?, ?, ?)`,
-			versionProject, "/p/"+string(rune('a'+i)), status, now.Add(time.Duration(i)*time.Second), now.Add(time.Duration(i)*time.Second)).Error; err != nil {
+			(id, project_id, site_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, create_time, update_time)
+			VALUES (gen_random_uuid(), ?, ?, 'home', 'none', ?, '{"root":[]}'::jsonb, 1, ?, ?, ?)`,
+			versionProject, versionSite, "/p/"+string(rune('a'+i)), status, now.Add(time.Duration(i)*time.Second), now.Add(time.Duration(i)*time.Second)).Error; err != nil {
 			t.Fatalf("造页面失败: %v", err)
 		}
 	}

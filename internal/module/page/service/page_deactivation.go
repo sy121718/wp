@@ -81,7 +81,7 @@ func (s *Service) deleteWithDeactivation(ctx context.Context, page *pagemodel.Pa
 		s.abortPublishReceipt(ctx, in.ReceiptID, "删除业务事务未置提交标记")
 		return nil
 	}
-	if werr := s.withdrawDeactivatedLinks(ctx, in.ProjectID, in.PageID, in.ReceiptID); werr != nil {
+	if werr := s.withdrawDeactivatedLinksForSite(ctx, in.ProjectID, page.SiteID, in.PageID, in.ReceiptID); werr != nil {
 		s.keepPublishReceiptPending(in.ReceiptID, "删除已提交，撤链失败")
 		logger.Scene("publication").With("pageId", in.PageID).
 			Error(werr, "删除已提交但撤链失败（回执保持 pending 交收敛重放）")
@@ -94,11 +94,50 @@ func (s *Service) deleteWithDeactivation(ctx context.Context, page *pagemodel.Pa
 	return nil
 }
 
-func (s *Service) withdrawDeactivatedLinks(ctx context.Context, projectID, pageID, receiptID string) error {
-	if s == nil || s.publication == nil || s.routes == nil {
+// deactivationSiteIDFromData 从回执 JSONB 中读取登记时持久化的不可变 SiteID。
+func deactivationSiteIDFromData(raw []byte) string {
+	if len(raw) == 0 {
+		return ""
+	}
+	var probe struct {
+		SiteID string `json:"siteId"`
+	}
+	if err := json.Unmarshal(raw, &probe); err != nil {
+		return ""
+	}
+	return strings.TrimSpace(probe.SiteID)
+}
 
+// routeOwnerForSite 优先按不可变 (site_id, path) 查询归属，避免同工程多站共用 path 时猜错站点。
+func (s *Service) routeOwnerForSite(ctx context.Context, tx *gorm.DB, projectID, siteID, path string) (*pubcontract.RouteOwnerResp, error) {
+	if s.routes == nil {
+		return nil, nil
+	}
+	sid := strings.TrimSpace(siteID)
+	if sid == "" {
+		return nil, fmt.Errorf("%w: 缺少 siteId，无法校验路径 %s 的站点归属", errOldPathTaken, path)
+	}
+	if rs, ok := s.routes.(interface {
+		RouteOwnerForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID, path string) (*pubcontract.RouteOwnerResp, error)
+	}); ok && rs != nil {
+		return rs.RouteOwnerForSiteTx(ctx, tx, projectID, sid, path)
+	}
+	return nil, fmt.Errorf("%w: 路由契约不支持按站点查询归属", errOldPathTaken)
+}
+
+// withdrawDeactivatedLinks 严格使用回执记录中持久化的 SiteID 解析站点发布空间；缺失归属时拒绝物理撤链，绝不回落统一根。
+func (s *Service) withdrawDeactivatedLinks(ctx context.Context, projectID, pageID, receiptID string) error {
+	return s.withdrawDeactivatedLinksForSite(ctx, projectID, "", pageID, receiptID)
+}
+
+func (s *Service) withdrawDeactivatedLinksForSite(ctx context.Context, projectID, siteID, pageID, receiptID string) error {
+	if s == nil || s.routes == nil {
 		return fmt.Errorf("%w: 缺少访问面或回执端口，无法复核归属", errOldPathTaken)
 	}
+	return s.withdrawDeactivatedLinksWithSite(ctx, projectID, pageID, receiptID, strings.TrimSpace(siteID))
+}
+
+func (s *Service) withdrawDeactivatedLinksWithSite(ctx context.Context, projectID, pageID, receiptID, hintedSiteID string) error {
 	return s.model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
 
 		if aerr := s.model.LockPageEntityAdvisoryTx(ctx, tx, pageID); aerr != nil {
@@ -110,33 +149,46 @@ func (s *Service) withdrawDeactivatedLinks(ctx context.Context, projectID, pageI
 			return lerr
 		}
 		if row.ReceiptState != "pending" {
-
 			return nil
 		}
 		if !deactivationBusinessCommittedFromData(row.ReceiptData) {
-
 			return fmt.Errorf("%w: 下线意图的业务变更尚未提交", errOldPathTaken)
+		}
+		siteID := deactivationSiteIDFromData(row.ReceiptData)
+		if siteID == "" {
+			siteID = strings.TrimSpace(hintedSiteID)
+		} else if hintedSiteID != "" && siteID != hintedSiteID {
+			return fmt.Errorf("%w: 回执站点 %s 与调用方站点 %s 不一致", errOldPathTaken, siteID, hintedSiteID)
+		}
+		if siteID == "" {
+			return fmt.Errorf("%w: 下线回执 %s 缺少 siteId，拒绝操作物理访问面", errOldPathTaken, receiptID)
+		}
+		pub, perr := s.publicationForSite(siteID)
+		if perr != nil {
+			return fmt.Errorf("%w: 解析站点发布空间失败: %v", errOldPathTaken, perr)
 		}
 		paths := normalizeOldPaths(deactivationOldPathsFromData(row.ReceiptData))
 		if len(paths) == 0 {
-
 			return fmt.Errorf("%w: 回执缺少路径事实，无法复核归属", errOldPathTaken)
 		}
 		rows := deactivationPathArtifactsFromData(row.ReceiptData)
-		return s.withPaths(paths, func() error {
+		lockPaths := make([]string, len(paths))
+		for i, p := range paths {
+			lockPaths[i] = siteID + ":" + p
+		}
+		return s.withPaths(lockPaths, func() error {
 			for _, p := range paths {
 				if strings.TrimSpace(p) == "" {
 					continue
 				}
 				identity, ok := rows[p]
 				if !ok || identity.Locator == "" && identity.ArtifactID == "" && identity.ReceiptID == "" {
-
 					return fmt.Errorf("%w: 路径 %s 缺少登记时的归属身份", errOldPathTaken, p)
 				}
-				if oerr := s.verifyDeactivatedPathOwner(ctx, tx, projectID, pageID, p, identity); oerr != nil {
+				if oerr := s.verifyDeactivatedPathOwnerWithPub(ctx, tx, projectID, siteID, pageID, p, identity, pub); oerr != nil {
 					return oerr
 				}
-				if derr := s.publication.Deactivate(p); derr != nil {
+				if derr := pub.Deactivate(p); derr != nil {
 					return fmt.Errorf("撤掉访问路径 %s 失败: %w", p, derr)
 				}
 			}
@@ -145,35 +197,33 @@ func (s *Service) withdrawDeactivatedLinks(ctx context.Context, projectID, pageI
 	})
 }
 
-func (s *Service) verifyDeactivatedPathOwner(ctx context.Context, tx *gorm.DB, projectID, pageID, path string,
-	registered pubcontract.ReceiptPathIdentity) error {
+func (s *Service) verifyDeactivatedPathOwnerWithPub(ctx context.Context, tx *gorm.DB, projectID, siteID, pageID, path string,
+	registered pubcontract.ReceiptPathIdentity, pub publish.PublicationStore) error {
 	if s.routes != nil {
-		owner, oerr := s.routes.RouteOwnerTx(ctx, tx, projectID, path)
+		owner, oerr := s.routeOwnerForSite(ctx, tx, projectID, siteID, path)
 		if oerr != nil && !errors.Is(oerr, gorm.ErrRecordNotFound) {
 			return oerr
 		}
 		if oerr == nil && owner != nil {
-			if owner.ProjectID != projectID {
-				return fmt.Errorf("%w: 路径 %s 已属于其它工程", errOldPathTaken, path)
+			if owner.ProjectID != projectID || owner.SiteID != siteID {
+				return fmt.Errorf("%w: 路径 %s 已属于其它工程或站点", errOldPathTaken, path)
 			}
 			if owner.PageID == nil || *owner.PageID != pageID {
 				return fmt.Errorf("%w: 路径 %s 的路由占用已转给其它实体", errOldPathTaken, path)
 			}
 		}
 	}
-	if s.publication == nil {
+	if pub == nil {
 		return fmt.Errorf("%w: 缺少访问面存储，无法复核路径 %s 的链接身份", errOldPathTaken, path)
 	}
 	if strings.TrimSpace(registered.Locator) == "" {
-
 		return fmt.Errorf("%w: 路径 %s 缺少登记时的访问面定位器，无法复核归属", errOldPathTaken, path)
 	}
-	st, ierr := s.publication.Inspect(path)
+	st, ierr := pub.Inspect(path)
 	if ierr != nil {
 		return ierr
 	}
 	if st == nil || st.Kind == publish.PublicationNone || st.Locator == nil {
-
 		return nil
 	}
 	if current := strings.TrimSpace(st.Locator.Provider + ":" + st.Locator.Key); current != registered.Locator {
@@ -182,8 +232,9 @@ func (s *Service) verifyDeactivatedPathOwner(ctx context.Context, tx *gorm.DB, p
 	return nil
 }
 
+// withdrawProjectDeactivatedLinks 严格使用回执记录中持久化的 SiteID 解析站点发布空间；缺失归属时拒绝物理撤链，绝不回落统一根。
 func (s *Service) withdrawProjectDeactivatedLinks(ctx context.Context, projectID, receiptID string) error {
-	if s == nil || s.publication == nil || s.routes == nil {
+	if s == nil || s.routes == nil {
 		return fmt.Errorf("%w: 缺少访问面或回执端口，无法复核归属", errOldPathTaken)
 	}
 	return s.model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
@@ -200,12 +251,20 @@ func (s *Service) withdrawProjectDeactivatedLinks(ctx context.Context, projectID
 		if !deactivationBusinessCommittedFromData(row.ReceiptData) {
 			return fmt.Errorf("%w: 下线意图的业务变更尚未提交", errOldPathTaken)
 		}
+		siteID := deactivationSiteIDFromData(row.ReceiptData)
+		if siteID == "" {
+			return fmt.Errorf("%w: 项目级下线回执 %s 缺少 siteId，拒绝操作物理访问面", errOldPathTaken, receiptID)
+		}
 		paths := normalizeOldPaths(deactivationOldPathsFromData(row.ReceiptData))
 		if len(paths) == 0 {
 			return fmt.Errorf("%w: 回执缺少路径事实，无法复核归属", errOldPathTaken)
 		}
 		rows := deactivationPathArtifactsFromData(row.ReceiptData)
-		return s.withPaths(paths, func() error {
+		lockPaths := make([]string, len(paths))
+		for i, p := range paths {
+			lockPaths[i] = siteID + ":" + p
+		}
+		return s.withPaths(lockPaths, func() error {
 			for _, p := range paths {
 				if strings.TrimSpace(p) == "" {
 					continue
@@ -214,10 +273,11 @@ func (s *Service) withdrawProjectDeactivatedLinks(ctx context.Context, projectID
 				if !ok || identity.Locator == "" && identity.ArtifactID == "" && identity.ReceiptID == "" {
 					return fmt.Errorf("%w: 路径 %s 缺少登记时的归属身份", errOldPathTaken, p)
 				}
-				if oerr := s.verifyProjectRedirectOwner(ctx, tx, projectID, p, identity); oerr != nil {
+				pub, oerr := s.verifyProjectRedirectOwnerWithPub(ctx, tx, projectID, siteID, p, identity)
+				if oerr != nil {
 					return oerr
 				}
-				if derr := s.publication.Deactivate(p); derr != nil {
+				if derr := pub.Deactivate(p); derr != nil {
 					return fmt.Errorf("撤掉访问路径 %s 失败: %w", p, derr)
 				}
 			}
@@ -230,43 +290,54 @@ const publisherRouteKindRedirect = pagemodel.RouteKindRedirect
 
 const publisherRouteKindReserved = "reserved"
 
-func (s *Service) verifyProjectRedirectOwner(ctx context.Context, tx *gorm.DB, projectID, path string,
+func (s *Service) verifyProjectRedirectOwner(ctx context.Context, tx *gorm.DB, projectID, siteID, path string,
 	registered pubcontract.ReceiptPathIdentity) error {
+	_, err := s.verifyProjectRedirectOwnerWithPub(ctx, tx, projectID, siteID, path, registered)
+	return err
+}
+
+func (s *Service) verifyProjectRedirectOwnerWithPub(ctx context.Context, tx *gorm.DB, projectID, siteID, path string,
+	registered pubcontract.ReceiptPathIdentity) (publish.PublicationStore, error) {
+	sid := strings.TrimSpace(siteID)
+	if sid == "" {
+		return nil, fmt.Errorf("%w: 缺少 siteId，无法校验重定向路径 %s 的站点归属", errOldPathTaken, path)
+	}
 	if s.routes != nil {
-		owner, oerr := s.routes.RouteOwnerTx(ctx, tx, projectID, path)
+		owner, oerr := s.routeOwnerForSite(ctx, tx, projectID, sid, path)
 		if oerr != nil && !errors.Is(oerr, gorm.ErrRecordNotFound) {
-			return oerr
+			return nil, oerr
 		}
 		if oerr == nil && owner != nil {
-			if strings.TrimSpace(owner.ProjectID) != "" && owner.ProjectID != projectID {
-				return fmt.Errorf("%w: 路径 %s 已属于其它工程", errOldPathTaken, path)
+			if (strings.TrimSpace(owner.ProjectID) != "" && owner.ProjectID != projectID) || owner.SiteID != sid {
+				return nil, fmt.Errorf("%w: 路径 %s 已属于其它工程或站点", errOldPathTaken, path)
 			}
 			if owner.RouteKind != "" && owner.RouteKind != publisherRouteKindRedirect {
-				return fmt.Errorf("%w: 路径 %s 已被其它实体作为 %s 占用", errOldPathTaken, path, owner.RouteKind)
+				return nil, fmt.Errorf("%w: 路径 %s 已被其它实体作为 %s 占用", errOldPathTaken, path, owner.RouteKind)
 			}
 		}
 	}
-	if s.publication == nil {
-		return fmt.Errorf("%w: 缺少访问面存储，无法复核路径 %s 的链接身份", errOldPathTaken, path)
+	pub, perr := s.publicationForSite(sid)
+	if perr != nil {
+		return nil, fmt.Errorf("%w: 解析站点发布空间失败: %v", errOldPathTaken, perr)
 	}
 	if strings.TrimSpace(registered.Locator) == "" {
-		return fmt.Errorf("%w: 路径 %s 缺少登记时的访问面定位器，无法复核归属", errOldPathTaken, path)
+		return nil, fmt.Errorf("%w: 路径 %s 缺少登记时的访问面定位器，无法复核归属", errOldPathTaken, path)
 	}
-	st, ierr := s.publication.Inspect(path)
+	st, ierr := pub.Inspect(path)
 	if ierr != nil {
-		return ierr
+		return nil, ierr
 	}
 	if st == nil || st.Kind == publish.PublicationNone || st.Locator == nil {
-		return nil
+		return pub, nil
 	}
 	if st.Kind != publish.PublicationRedirect {
-		return fmt.Errorf("%w: 路径 %s 的访问面已被改成 %s", errOldPathTaken, path, st.Kind)
+		return nil, fmt.Errorf("%w: 路径 %s 的访问面已被改成 %s", errOldPathTaken, path, st.Kind)
 	}
 
 	if current := strings.TrimSpace(st.Locator.Provider + ":" + st.Locator.Key); current != registered.Locator {
-		return fmt.Errorf("%w: 路径 %s 的访问面链接已指向别的产物", errOldPathTaken, path)
+		return nil, fmt.Errorf("%w: 路径 %s 的访问面链接已指向别的产物", errOldPathTaken, path)
 	}
-	return nil
+	return pub, nil
 }
 
 func deactivationPathArtifactsFromData(raw []byte) map[string]pubcontract.ReceiptPathIdentity {

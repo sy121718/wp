@@ -27,11 +27,17 @@ func insertKindPage(t *testing.T, db *gorm.DB, id, projectID, kind, draftPath st
 		at := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 		deletedAt = &at
 	}
+	siteID := "f0000000-0000-4000-8000-" + projectID[len(projectID)-12:]
+	if err := db.Exec(`INSERT INTO sites (id, project_id, code, name, status, is_default)
+		VALUES (?, ?, 'default', '测试默认站', 'draft', true)
+		ON CONFLICT (id) DO NOTHING`, siteID, projectID).Error; err != nil {
+		t.Fatalf("准备站点行失败：%v", err)
+	}
 	if err := db.Exec(`
-		INSERT INTO pages (id, project_id, kind, content_target_type, content_target_id,
+		INSERT INTO pages (id, project_id, site_id, kind, content_target_type, content_target_id,
 			draft_path, active_path, draft_document, draft_version, stale, deleted_at, create_time, update_time)
-		VALUES (?, ?, ?, ?, ?, ?, ?, '{}'::jsonb, 1, true, ?, NOW(), NOW())`,
-		id, projectID, kind, targetType, targetID, draftPath, activePath, deletedAt).Error; err != nil {
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, '{}'::jsonb, 1, true, ?, NOW(), NOW())`,
+		id, projectID, siteID, kind, targetType, targetID, draftPath, activePath, deletedAt).Error; err != nil {
 		t.Fatalf("准备页面行失败：%v", err)
 	}
 }

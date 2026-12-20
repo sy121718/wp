@@ -492,20 +492,7 @@ func buildTrend(byDay map[string]*workbenchdto.OverviewTrendPoint, viewsByDay ma
 	for day, v := range viewsByDay {
 		at(day).Views += v
 	}
-	// 上期序列正向平移后只回填当期已有的时间桶，避免稀疏区间凭空多出当期外点位。
-	for day, p := range prevByDay {
-		key := shiftTrendBucketKey(day, shiftDays, granularity)
-		if pt := buckets[key]; pt != nil {
-			pt.PrevOrders += p.Orders
-			pt.PrevNetSales += p.NetSales
-		}
-	}
-	for day, v := range prevViewsByDay {
-		key := shiftTrendBucketKey(day, shiftDays, granularity)
-		if pt := buckets[key]; pt != nil {
-			pt.PrevViews += v
-		}
-	}
+	mergePrevTrendBuckets(buckets, prevByDay, prevViewsByDay, shiftDays, granularity)
 	points := make([]workbenchdto.OverviewTrendPoint, 0, len(buckets))
 	for _, p := range buckets {
 		points = append(points, *p)
@@ -531,6 +518,23 @@ func buildTrend(byDay map[string]*workbenchdto.OverviewTrendPoint, viewsByDay ma
 	}
 	layoutTrendBars(points)
 	return points
+}
+
+// mergePrevTrendBuckets 把上期序列正向平移后只回填当期已有的时间桶，避免稀疏区间凭空多出当期外点位。
+func mergePrevTrendBuckets(buckets map[string]*workbenchdto.OverviewTrendPoint, prevByDay map[string]*workbenchdto.OverviewTrendPoint, prevViewsByDay map[string]int64, shiftDays int, granularity string) {
+	for day, p := range prevByDay {
+		key := shiftTrendBucketKey(day, shiftDays, granularity)
+		if pt := buckets[key]; pt != nil {
+			pt.PrevOrders += p.Orders
+			pt.PrevNetSales += p.NetSales
+		}
+	}
+	for day, v := range prevViewsByDay {
+		key := shiftTrendBucketKey(day, shiftDays, granularity)
+		if pt := buckets[key]; pt != nil {
+			pt.PrevViews += v
+		}
+	}
 }
 
 func trendBucketKey(bucket, granularity string) string {

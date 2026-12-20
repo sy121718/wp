@@ -17,6 +17,7 @@ type PageBulkDeleteFormReq struct {
 // RedirectBulkDeleteFormReq 是重定向批量删除表单的原生绑定形态。
 type RedirectBulkDeleteFormReq struct {
 	ProjectID string   `form:"project" binding:"required"`
+	SiteID    string   `form:"siteId" binding:"omitempty,uuid"`
 	Paths     []string `form:"paths" binding:"required"`
 }
 
@@ -24,5 +25,6 @@ type RedirectBulkDeleteFormReq struct {
 // 任一目标非法、不存在或归属变化都整批拒绝，不返回部分成功。
 type RedirectBulkDeleteReq struct {
 	ProjectID string
+	SiteID    string
 	Paths     []string
 }

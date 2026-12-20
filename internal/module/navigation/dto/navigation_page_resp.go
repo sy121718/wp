@@ -55,6 +55,8 @@ type NavigationPanelBlockOption struct {
 type NavigationsPageResp struct {
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
+	Sites           []projectcontract.SiteResp
+	SelectedSiteID  string
 	Kind            string
 	Rows            []NavigationMenuRow
 
@@ -71,6 +73,8 @@ type NavigationsPageResp struct {
 type NavigationsNewPageResp struct {
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
+	Sites           []projectcontract.SiteResp
+	SelectedSiteID  string
 	Kind            string
 
 	ParentOptions []NavigationMenuRow
@@ -79,7 +83,9 @@ type NavigationsNewPageResp struct {
 
 // NavigationEditPageResp 是编辑菜单项整页的渲染数据。
 type NavigationEditPageResp struct {
-	Projects []projectcontract.ProjectResp
+	Projects       []projectcontract.ProjectResp
+	Sites          []projectcontract.SiteResp
+	SelectedSiteID string
 
 	Echo NavigationEditEcho
 
@@ -92,8 +98,8 @@ type NavigationEditPageResp struct {
 
 // NavigationEditEcho 是导航编辑抽屉的回显事实。
 type NavigationEditEcho struct {
-	ID, ProjectID, Kind, Title, Path, Target, UpdatedAt string
-	PanelBlockID, PanelWidth                            string
+	ID, ProjectID, SiteID, Kind, Title, Path, Target, UpdatedAt string
+	PanelBlockID, PanelWidth                                    string
 }
 
 // NavigationEditFormResp 是导航编辑抽屉片段的数据。

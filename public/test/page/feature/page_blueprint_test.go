@@ -34,8 +34,13 @@ func TestPageCreateFromBlueprint(t *testing.T) {
 		t.Fatalf("创建蓝图失败: %v", err)
 	}
 
+	var siteID string
+	if err := db.Raw(`SELECT id FROM sites WHERE project_id = ? AND is_default = true`, projectID).Scan(&siteID).Error; err != nil || siteID == "" {
+		t.Fatalf("查询测试工程默认站点失败: siteID=%q err=%v", siteID, err)
+	}
+
 	created, err := pageSvc.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: siteID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/from-blueprint", BlueprintID: bp.ID,
 	})
 	if err != nil {

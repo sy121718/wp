@@ -18,7 +18,8 @@ func (s *Service) PublishedPagePath(ctx context.Context, projectID, pageID, lang
 	if uuid.Validate(projectID) != nil || uuid.Validate(pageID) != nil || strings.TrimSpace(lang) == "" {
 		return "", ErrInvalidParam
 	}
-	if _, err := s.model.GetByID(ctx, pageID, projectID); err != nil {
+	page, err := s.model.GetByID(ctx, pageID, projectID)
+	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return "", ErrPageNotFound
 		}
@@ -34,7 +35,11 @@ func (s *Service) PublishedPagePath(ctx context.Context, projectID, pageID, lang
 	if publication.ArtifactID == nil || *publication.ArtifactID == "" {
 		return "", nil
 	}
-	return publish.ActivePublishedPath(s.publication, s.store, publication.ActivePath, publication.ArtifactHash)
+	pub, err := s.publicationForSite(page.SiteID)
+	if err != nil {
+		return "", err
+	}
+	return publish.ActivePublishedPath(pub, s.store, publication.ActivePath, publication.ArtifactHash)
 }
 
 func (s *Service) publishedActionOptions(ctx context.Context, projectID, lang string) builder.CompileOption {

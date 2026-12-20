@@ -36,6 +36,9 @@ func (s *Service) RenameReserved(ctx context.Context, req *pubdto.RenameReserved
 		if serr := rls.ScopeTx(tx, req.ProjectID); serr != nil {
 			return serr
 		}
+		if sid := strings.TrimSpace(req.SiteID); sid != "" {
+			return s.model.RenameReservedForSiteTx(ctx, tx, req.ProjectID, sid, req.PageID, oldPath, newPath, req.OnlyReserved, now)
+		}
 		return s.model.RenameReservedTx(ctx, tx, req.ProjectID, req.PageID, oldPath, newPath, req.OnlyReserved, now)
 	}); err != nil {
 		if errors.Is(err, errRouteOccupied) {
@@ -81,7 +84,7 @@ func (s *Service) Activate(ctx context.Context, req *pubdto.ActivateReq) (res *p
 		if serr := rls.ScopeTx(tx, req.ProjectID); serr != nil {
 			return serr
 		}
-		if aerr := s.model.ActivateRouteTx(ctx, tx, req.ProjectID, path, owner.pageIDPtr(), owner.presentationIDPtr(), req.ArtifactID, now); aerr != nil {
+		if aerr := s.model.ActivateRouteForSiteTx(ctx, tx, req.ProjectID, req.SiteID, path, owner.pageIDPtr(), owner.presentationIDPtr(), req.ArtifactID, now); aerr != nil {
 			return aerr
 		}
 		return s.model.MarkReceiptStateTx(ctx, tx, receipt.ID, pubmodel.ReceiptCommitted, now)
@@ -103,7 +106,12 @@ func (s *Service) Activate(ctx context.Context, req *pubdto.ActivateReq) (res *p
 		logger.Scene("publication").With("url", path).With("kind", "activate").Error(err, "路由激活失败")
 		return nil, err
 	}
-	route, err := s.model.GetRoute(ctx, req.ProjectID, path)
+	var route *pubmodel.RouteEntity
+	if sid := strings.TrimSpace(req.SiteID); sid != "" {
+		route, err = s.model.GetRouteForSite(ctx, req.ProjectID, sid, path)
+	} else {
+		route, err = s.model.GetRoute(ctx, req.ProjectID, path)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -112,7 +120,7 @@ func (s *Service) Activate(ctx context.Context, req *pubdto.ActivateReq) (res *p
 
 func activatedRouteEntity(req *pubdto.ActivateReq, path string, owner routeOwner, now time.Time) *pubmodel.RouteEntity {
 	return &pubmodel.RouteEntity{
-		ProjectID: req.ProjectID, Path: path,
+		ProjectID: req.ProjectID, SiteID: strings.TrimSpace(req.SiteID), Path: path,
 		PageID: owner.pageIDPtr(), PresentationID: owner.presentationIDPtr(),
 		RouteKind: pubmodel.RouteActive, ArtifactID: strPtr(req.ArtifactID), UpdatedAt: now,
 	}
@@ -128,6 +136,9 @@ func (s *Service) ReservePath(ctx context.Context, req *pubdto.ReserveReq) (err 
 	}
 	now := time.Now().UTC()
 	err = s.model.Transaction(ctx, func(tx *gorm.DB) error {
+		if sid := strings.TrimSpace(req.SiteID); sid != "" {
+			return s.model.ReservePathForSiteTx(ctx, tx, req.ProjectID, sid, path, req.PageID, now)
+		}
 		return s.model.ReservePathTx(ctx, tx, req.ProjectID, path, req.PageID, now)
 	})
 	if errors.Is(err, errRouteOccupied) {
@@ -210,7 +221,7 @@ func (s *Service) IsPathOccupied(ctx context.Context, req *pubdto.IsOccupiedReq)
 		return false, err
 	}
 
-	return s.model.IsPathOccupied(ctx, req.ProjectID, path, req.ExcludePageID, req.ExcludePresentationID)
+	return s.model.IsPathOccupied(ctx, req.ProjectID, req.SiteID, path, req.ExcludePageID, req.ExcludePresentationID)
 }
 
 func (s *Service) Deactivate(ctx context.Context, req *pubdto.DeactivateReq) (err error) {
@@ -221,7 +232,13 @@ func (s *Service) Deactivate(ctx context.Context, req *pubdto.DeactivateReq) (er
 	if err != nil {
 		return err
 	}
-	if derr := s.model.DeactivateRoute(ctx, req.ProjectID, path, req.PageID, req.PresentationID); derr != nil {
+	var derr error
+	if sid := strings.TrimSpace(req.SiteID); sid != "" {
+		derr = s.model.DeactivateRouteForSite(ctx, req.ProjectID, sid, path, req.PageID, req.PresentationID)
+	} else {
+		derr = s.model.DeactivateRoute(ctx, req.ProjectID, path, req.PageID, req.PresentationID)
+	}
+	if derr != nil {
 		logger.Scene("publication").With("url", path).With("kind", "deactivate").Error(derr, "路由取消失败")
 		return derr
 	}
@@ -268,7 +285,13 @@ func (s *Service) Redirect(ctx context.Context, req *pubdto.RedirectReq) (res *p
 		if serr := rls.ScopeTx(tx, req.ProjectID); serr != nil {
 			return serr
 		}
-		if rerr := s.model.RedirectInTx(ctx, tx, req.ProjectID, oldPath, owner.pageID, owner.presentationID, toArtifact, now); rerr != nil {
+		var rerr error
+		if sid := strings.TrimSpace(req.SiteID); sid != "" {
+			rerr = s.model.RedirectForSiteTx(ctx, tx, req.ProjectID, sid, oldPath, owner.pageID, owner.presentationID, toArtifact, now)
+		} else {
+			rerr = s.model.RedirectInTx(ctx, tx, req.ProjectID, oldPath, owner.pageID, owner.presentationID, toArtifact, now)
+		}
+		if rerr != nil {
 			return rerr
 		}
 		return s.model.MarkReceiptStateTx(ctx, tx, receipt.ID, pubmodel.ReceiptCommitted, now)
@@ -290,7 +313,12 @@ func (s *Service) Redirect(ctx context.Context, req *pubdto.RedirectReq) (res *p
 		logger.Scene("publication").With("url", oldPath).With("kind", "redirect").Error(err, "路由重定向失败")
 		return nil, err
 	}
-	route, err := s.model.GetRoute(ctx, req.ProjectID, oldPath)
+	var route *pubmodel.RouteEntity
+	if sid := strings.TrimSpace(req.SiteID); sid != "" {
+		route, err = s.model.GetRouteForSite(ctx, req.ProjectID, sid, oldPath)
+	} else {
+		route, err = s.model.GetRoute(ctx, req.ProjectID, oldPath)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -299,7 +327,7 @@ func (s *Service) Redirect(ctx context.Context, req *pubdto.RedirectReq) (res *p
 
 func redirectedRouteEntity(req *pubdto.RedirectReq, oldPath string, owner routeOwner, toArtifact *string, now time.Time) *pubmodel.RouteEntity {
 	return &pubmodel.RouteEntity{
-		ProjectID: req.ProjectID, Path: oldPath,
+		ProjectID: req.ProjectID, SiteID: strings.TrimSpace(req.SiteID), Path: oldPath,
 		PageID: owner.pageIDPtr(), PresentationID: owner.presentationIDPtr(),
 		RouteKind: pubmodel.RouteRedirect, ArtifactID: toArtifact, UpdatedAt: now,
 	}
@@ -336,7 +364,7 @@ func (s *Service) ActivateTx(ctx context.Context, tx *gorm.DB, req *pubdto.Activ
 	if cerr := s.model.CreateReceiptTx(ctx, tx, receipt); cerr != nil {
 		return nil, cerr
 	}
-	if aerr := s.model.ActivateRouteTx(ctx, tx, req.ProjectID, path, owner.pageIDPtr(), owner.presentationIDPtr(), req.ArtifactID, now); aerr != nil {
+	if aerr := s.model.ActivateRouteForSiteTx(ctx, tx, req.ProjectID, req.SiteID, path, owner.pageIDPtr(), owner.presentationIDPtr(), req.ArtifactID, now); aerr != nil {
 		if errors.Is(aerr, errRouteOccupied) {
 			return nil, pubenums.Err(pubenums.ErrRouteOccupied)
 		}
@@ -354,10 +382,21 @@ func (s *Service) RouteOwnerTx(ctx context.Context, tx *gorm.DB, projectID, path
 		return nil, err
 	}
 	out := &pubdto.RouteOwnerResp{
-		ProjectID: row.ProjectID, Path: row.Path, RouteKind: row.RouteKind,
+		ProjectID: row.ProjectID, SiteID: row.SiteID, Path: row.Path, RouteKind: row.RouteKind,
 		PageID: row.PageID, PresentationID: row.PresentationID, ArtifactID: row.ArtifactID,
 	}
 	return out, nil
+}
+
+func (s *Service) RouteOwnerForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID, path string) (*pubdto.RouteOwnerResp, error) {
+	row, err := s.model.RouteOwnerForSiteTx(ctx, tx, projectID, siteID, path)
+	if err != nil {
+		return nil, err
+	}
+	return &pubdto.RouteOwnerResp{
+		ProjectID: row.ProjectID, SiteID: row.SiteID, Path: row.Path, RouteKind: row.RouteKind,
+		PageID: row.PageID, PresentationID: row.PresentationID, ArtifactID: row.ArtifactID,
+	}, nil
 }
 
 // RouteOwnersTx 在调用方事务内一次读取多条路径的当前归属记录。
@@ -369,17 +408,33 @@ func (s *Service) RouteOwnersTx(ctx context.Context, tx *gorm.DB, projectID stri
 	if err != nil {
 		return nil, err
 	}
+	return routeOwnerRespMap(rows), nil
+}
+
+// RouteOwnersForSiteTx 在调用方事务内按站点维度一次读取多条路径的当前归属记录。
+func (s *Service) RouteOwnersForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID string, paths []string) (map[string]*pubdto.RouteOwnerResp, error) {
+	if tx == nil {
+		return nil, errTxRequired
+	}
+	rows, err := s.model.RouteOwnersForSiteTx(ctx, tx, projectID, siteID, paths)
+	if err != nil {
+		return nil, err
+	}
+	return routeOwnerRespMap(rows), nil
+}
+
+func routeOwnerRespMap(rows map[string]*pubmodel.RouteEntity) map[string]*pubdto.RouteOwnerResp {
 	out := make(map[string]*pubdto.RouteOwnerResp, len(rows))
 	for p, row := range rows {
 		if row == nil {
 			continue
 		}
 		out[p] = &pubdto.RouteOwnerResp{
-			ProjectID: row.ProjectID, Path: row.Path, RouteKind: row.RouteKind,
+			ProjectID: row.ProjectID, SiteID: row.SiteID, Path: row.Path, RouteKind: row.RouteKind,
 			PageID: row.PageID, PresentationID: row.PresentationID, ArtifactID: row.ArtifactID,
 		}
 	}
-	return out, nil
+	return out
 }
 
 func (s *Service) DeactivateTx(ctx context.Context, tx *gorm.DB, req *pubdto.DeactivateReq) (err error) {
@@ -393,7 +448,13 @@ func (s *Service) DeactivateTx(ctx context.Context, tx *gorm.DB, req *pubdto.Dea
 	if nerr != nil {
 		return nerr
 	}
-	if derr := s.model.DeactivateRouteTx(ctx, tx, req.ProjectID, path, req.PageID, req.PresentationID); derr != nil {
+	var derr error
+	if sid := strings.TrimSpace(req.SiteID); sid != "" {
+		derr = s.model.DeactivateRouteForSiteTx(ctx, tx, req.ProjectID, sid, path, req.PageID, req.PresentationID)
+	} else {
+		derr = s.model.DeactivateRouteTx(ctx, tx, req.ProjectID, path, req.PageID, req.PresentationID)
+	}
+	if derr != nil {
 		return derr
 	}
 	return nil
@@ -407,15 +468,38 @@ func (s *Service) DeactivateBatchTx(ctx context.Context, tx *gorm.DB, projectID 
 	if len(paths) == 0 {
 		return nil
 	}
+	clean, nerr := normalizePaths(paths)
+	if nerr != nil {
+		return nerr
+	}
+	return s.model.DeactivateRoutesBatchTx(ctx, tx, projectID, clean, pageID, presentationID)
+}
+
+// DeactivateBatchForSiteTx 在调用方事务内按站点维度一次批量撤下多条激活路径。
+func (s *Service) DeactivateBatchForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID string, paths []string, pageID, presentationID string) error {
+	if tx == nil {
+		return errTxRequired
+	}
+	if len(paths) == 0 {
+		return nil
+	}
+	clean, nerr := normalizePaths(paths)
+	if nerr != nil {
+		return nerr
+	}
+	return s.model.DeactivateRoutesBatchForSiteTx(ctx, tx, projectID, siteID, clean, pageID, presentationID)
+}
+
+func normalizePaths(paths []string) ([]string, error) {
 	clean := make([]string, 0, len(paths))
 	for _, raw := range paths {
 		p, nerr := normalizePath(raw)
 		if nerr != nil {
-			return nerr
+			return nil, nerr
 		}
 		clean = append(clean, p)
 	}
-	return s.model.DeactivateRoutesBatchTx(ctx, tx, projectID, clean, pageID, presentationID)
+	return clean, nil
 }
 
 func (s *Service) RedirectTx(ctx context.Context, tx *gorm.DB, req *pubdto.RedirectReq) (res *pubdto.RouteResp, err error) {
@@ -452,7 +536,13 @@ func (s *Service) RedirectTx(ctx context.Context, tx *gorm.DB, req *pubdto.Redir
 	if cerr := s.model.CreateReceiptTx(ctx, tx, receipt); cerr != nil {
 		return nil, cerr
 	}
-	if rerr := s.model.RedirectInTx(ctx, tx, req.ProjectID, oldPath, owner.pageID, owner.presentationID, toArtifact, now); rerr != nil {
+	var rerr error
+	if sid := strings.TrimSpace(req.SiteID); sid != "" {
+		rerr = s.model.RedirectForSiteTx(ctx, tx, req.ProjectID, sid, oldPath, owner.pageID, owner.presentationID, toArtifact, now)
+	} else {
+		rerr = s.model.RedirectInTx(ctx, tx, req.ProjectID, oldPath, owner.pageID, owner.presentationID, toArtifact, now)
+	}
+	if rerr != nil {
 		if errors.Is(rerr, errRouteOccupied) {
 			return nil, pubenums.Err(pubenums.ErrRouteOccupied)
 		}
@@ -482,7 +572,13 @@ func (s *Service) RenameReservedTx(ctx context.Context, tx *gorm.DB, req *pubdto
 	if oldPath == newPath {
 		return nil
 	}
-	if rerr := s.model.RenameReservedTx(ctx, tx, req.ProjectID, req.PageID, oldPath, newPath, req.OnlyReserved, time.Now().UTC()); rerr != nil {
+	var rerr error
+	if sid := strings.TrimSpace(req.SiteID); sid != "" {
+		rerr = s.model.RenameReservedForSiteTx(ctx, tx, req.ProjectID, sid, req.PageID, oldPath, newPath, req.OnlyReserved, time.Now().UTC())
+	} else {
+		rerr = s.model.RenameReservedTx(ctx, tx, req.ProjectID, req.PageID, oldPath, newPath, req.OnlyReserved, time.Now().UTC())
+	}
+	if rerr != nil {
 		if errors.Is(rerr, errRouteOccupied) {
 			return pubenums.Err(pubenums.ErrRouteOccupied)
 		}
@@ -498,13 +594,30 @@ func (s *Service) ReservePathTx(ctx context.Context, tx *gorm.DB, req *pubdto.Re
 	if req == nil {
 		return pubenums.Err(pubenums.ErrInvalidParam)
 	}
-	return s.ReservePathsTx(ctx, tx, req.ProjectID, req.PageID, []string{req.Path})
+	sid := strings.TrimSpace(req.SiteID)
+	if sid == "" {
+		return pubenums.Err(pubenums.ErrInvalidParam)
+	}
+	path, nerr := normalizePath(req.Path)
+	if nerr != nil {
+		return nerr
+	}
+	if rerr := s.model.ReservePathForSiteTx(ctx, tx, req.ProjectID, sid, path, req.PageID, time.Now().UTC()); rerr != nil {
+		if errors.Is(rerr, errRouteOccupied) {
+			return pubenums.Err(pubenums.ErrRouteOccupied)
+		}
+		return rerr
+	}
+	return nil
 }
 
 // ReservePathsTx 在调用方事务内一次占坑页面的全部站点语言路径。
-func (s *Service) ReservePathsTx(ctx context.Context, tx *gorm.DB, projectID, pageID string, paths []string) (err error) {
+func (s *Service) ReservePathsTx(ctx context.Context, tx *gorm.DB, projectID, siteID, pageID string, paths []string) (err error) {
 	if tx == nil {
 		return errTxRequired
+	}
+	if strings.TrimSpace(siteID) == "" {
+		return pubenums.Err(pubenums.ErrInvalidParam)
 	}
 	if len(paths) == 0 {
 		return nil
@@ -522,7 +635,7 @@ func (s *Service) ReservePathsTx(ctx context.Context, tx *gorm.DB, projectID, pa
 		seen[p] = struct{}{}
 		clean = append(clean, p)
 	}
-	if rerr := s.model.ReservePathsTx(ctx, tx, projectID, pageID, clean, time.Now().UTC()); rerr != nil {
+	if rerr := s.model.ReservePathsTx(ctx, tx, projectID, siteID, pageID, clean, time.Now().UTC()); rerr != nil {
 		if errors.Is(rerr, errRouteOccupied) {
 			return pubenums.Err(pubenums.ErrRouteOccupied)
 		}

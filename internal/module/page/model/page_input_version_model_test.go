@@ -14,6 +14,7 @@ import (
 )
 
 const versionProject = "11111111-2222-3333-4444-555555555555"
+const versionSite = "f0000000-0000-4000-8000-555555555555"
 
 type versionFixture struct {
 	m  *pagemodel.Model
@@ -24,16 +25,21 @@ func newVersionFixture(t *testing.T) *versionFixture {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	support.SeedProjectRow(t, db, versionProject, "代次测试站")
+	if err := db.Exec(`INSERT INTO sites (id, project_id, code, name, status, is_default)
+		VALUES (?, ?, 'default', '代次默认站', 'draft', true)
+		ON CONFLICT (id) DO NOTHING`, versionSite, versionProject).Error; err != nil {
+		t.Fatalf("准备站点行失败：%v", err)
+	}
 	return &versionFixture{m: pagemodel.NewPageModel(db), db: db}
 }
 
 func (f *versionFixture) insertVersionPage(t *testing.T, id, path string) int64 {
 	t.Helper()
 	if err := f.db.Exec(`
-		INSERT INTO pages (id, project_id, kind, content_target_type, draft_path, draft_document,
+		INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path, draft_document,
 			draft_version, stale, create_time, update_time)
-		VALUES (?, ?, 'home', 'none', ?, '{"root":[]}'::jsonb, 1, false, NOW(), NOW())`,
-		id, versionProject, path).Error; err != nil {
+		VALUES (?, ?, ?, 'home', 'none', ?, '{"root":[]}'::jsonb, 1, false, NOW(), NOW())`,
+		id, versionProject, versionSite, path).Error; err != nil {
 		t.Fatalf("准备页面行失败：%v", err)
 	}
 	var v int64

@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"gorm.io/gorm"
+
 	"go_wp/internal/middleware/builtin"
 	pagedto "go_wp/internal/module/page/dto"
 	presentationcontract "go_wp/internal/module/presentation/contract"
@@ -18,6 +20,7 @@ import (
 	presentationservice "go_wp/internal/module/presentation/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
+	publicationservice "go_wp/internal/module/publication/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
@@ -26,8 +29,18 @@ import (
 	"go_wp/pkg/web"
 )
 
+func defaultSiteIDForProject(t *testing.T, db *gorm.DB, projectID string) string {
+	t.Helper()
+	site, err := projectservice.NewSiteService(db, nil).GetDefaultSite(context.Background(), projectID)
+	if err != nil || site == nil || strings.TrimSpace(site.ID) == "" {
+		t.Fatalf("查询工程默认站点失败: project=%s site=%+v err=%v", projectID, site, err)
+	}
+	return site.ID
+}
+
 func TestPageFormFollowsActiveArtifactNotDraftOrStaging(t *testing.T) {
 	db, pages, project := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, project)
 	withDefaultPlainFeature(t)
 	ctx := context.Background()
 	if err := db.Exec("INSERT INTO project_locales (project_id, lang, sort_order, is_default, enabled, create_time, update_time) VALUES (?, 'zh-CN', 0, true, true, now(), now()), (?, 'en-US', 1, false, true, now(), now())", project, project).Error; err != nil {
@@ -36,7 +49,7 @@ func TestPageFormFollowsActiveArtifactNotDraftOrStaging(t *testing.T) {
 	forms := presentationservice.NewService(db, nil, nil, nil, nil, nil)
 	artifacts := &publish.LocalStore{Root: publish.DefaultArtifactRoot()}
 	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"first","type":"core.form","props":{"fields":[{"name":"name","type":"text","label":"姓名","required":true}]}},{"id":"second","type":"core.form","props":{"fields":[{"name":"phone","type":"tel","label":"电话","required":true}]}}]}`
-	page, err := pages.Create(ctx, &pagedto.CreateReq{ProjectID: project, Kind: "home", ContentTargetType: "none", DraftPath: "/contact", DraftDocument: []byte(doc)})
+	page, err := pages.Create(ctx, &pagedto.CreateReq{ProjectID: project, SiteID: siteID, Kind: "home", ContentTargetType: "none", DraftPath: "/contact", DraftDocument: []byte(doc)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,9 +81,12 @@ func TestPageFormFollowsActiveArtifactNotDraftOrStaging(t *testing.T) {
 		t.Fatalf("产物没有渲染预期表单: %+v", a.Manifest.Forms)
 		return ""
 	}
-	submit := func(path, project, key string, values map[string]string, want int) {
+	submitWithSite := func(path, project, srcSiteID, key string, values map[string]string, want int) {
 		t.Helper()
-		err := forms.SubmitSiteForm(ctx, &presentationdto.SiteFormSubmitReq{ProjectID: project, PagePath: path, Contract: key, Fields: values, IPHash: "page-test"}, nil)
+		err := forms.SubmitSiteForm(ctx, &presentationdto.SiteFormSubmitReq{
+			ProjectID: project, SourceSiteID: srcSiteID, PagePath: path, Contract: key,
+			Fields: values, IPHash: "page-test",
+		}, nil)
 		if want == 0 {
 			if err != nil {
 				t.Fatal(err)
@@ -82,6 +98,10 @@ func TestPageFormFollowsActiveArtifactNotDraftOrStaging(t *testing.T) {
 			t.Fatalf("期望 %d 结果 %d: %v", want, status, err)
 		}
 	}
+	submit := func(path, project, key string, values map[string]string, want int) {
+		t.Helper()
+		submitWithSite(path, project, siteID, key, values, want)
+	}
 	en := build("en-US")
 	old := key(en, "first")
 	second := key(en, "second")
@@ -92,6 +112,8 @@ func TestPageFormFollowsActiveArtifactNotDraftOrStaging(t *testing.T) {
 	values := map[string]string{"name": "Ann", "phone": "another form"}
 	submit(path, project, old, values, 409) // 只有构建，尚未激活。
 	activate("en-US")
+	// 缺少可信 SourceSiteID 的提交必须 fail-closed（409）且不落库。
+	submitWithSite(path, project, "", old, values, 409)
 	submit(path, project, old, values, 0)
 	submit(path, project, second, map[string]string{"phone": "02"}, 0)
 	zh := build("zh-CN")
@@ -101,7 +123,8 @@ func TestPageFormFollowsActiveArtifactNotDraftOrStaging(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	submit(path, neighbor.ID, old, values, 409)
+	neighborSiteID := defaultSiteIDForProject(t, db, neighbor.ID)
+	submitWithSite(path, neighbor.ID, neighborSiteID, old, values, 409)
 	submit(path, project, "", values, 409)
 	if _, err := pages.SaveDraft(ctx, &pagedto.SaveDraftReq{ID: page.ID, ExpectedVersion: page.DraftVersion, DraftPath: page.DraftPath, DraftDocument: []byte(strings.ReplaceAll(doc, `"name":"name"`, `"name":"email"`))}); err != nil {
 		t.Fatal(err)
@@ -132,20 +155,24 @@ func TestPageFormFollowsActiveArtifactNotDraftOrStaging(t *testing.T) {
 			if r.Locale != "en-US" || r.ProjectID != project || r.PagePath != path || r.FormNodeID != instance || strings.Contains(string(r.Payload), "another form") {
 				t.Fatalf("不可信提交归属或混表: %+v payload=%s", r, r.Payload)
 			}
+			if r.SourceSiteID == nil || *r.SourceSiteID != siteID {
+				t.Fatalf("来源站点归属错误: %+v", r)
+			}
 		}
 	}
 }
 
 func TestFormInboxFollowsPageIdentityWhenPublishedPathIsReused(t *testing.T) {
 	db, pages, project := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, project)
 	ctx := t.Context()
-	forms := presentationservice.NewService(db, nil, nil, projectservice.NewService(db), nil, nil)
+	forms := presentationservice.NewService(db, nil, nil, projectservice.NewService(db), nil, publicationservice.NewService(db))
 	forms.Link(presentationservice.PresentationLinkDeps{Page: pages.(presentationcontract.PublishedFormPages)})
 	const path = "/annual-signup"
 	doc := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"signup","type":"core.form","props":{"fields":[{"name":"name","type":"text","label":"姓名"}]}}]}`)
 	publishPage := func() (string, *publish.Artifact) {
 		t.Helper()
-		page, err := pages.Create(ctx, &pagedto.CreateReq{ProjectID: project, Kind: "home", ContentTargetType: "none", DraftPath: path, DraftDocument: doc})
+		page, err := pages.Create(ctx, &pagedto.CreateReq{ProjectID: project, SiteID: siteID, Kind: "home", ContentTargetType: "none", DraftPath: path, DraftDocument: doc})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -165,7 +192,10 @@ func TestFormInboxFollowsPageIdentityWhenPublishedPathIsReused(t *testing.T) {
 	}
 	first, art := publishPage()
 	for contract := range art.Manifest.Forms {
-		if err := forms.SubmitSiteForm(ctx, &presentationdto.SiteFormSubmitReq{ProjectID: project, PagePath: art.CanonicalPath, Contract: contract, Fields: map[string]string{"name": "旧活动报名"}}, nil); err != nil {
+		if err := forms.SubmitSiteForm(ctx, &presentationdto.SiteFormSubmitReq{
+			ProjectID: project, SourceSiteID: siteID, PagePath: art.CanonicalPath, Contract: contract,
+			Fields: map[string]string{"name": "旧活动报名"},
+		}, nil); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -188,7 +218,7 @@ func TestFormInboxFollowsPageIdentityWhenPublishedPathIsReused(t *testing.T) {
 	}
 
 	homeDoc := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"homeform","type":"core.form","props":{"fields":[{"name":"email","type":"email","label":"邮箱"}]}}]}`)
-	homePage, err := pages.Create(ctx, &pagedto.CreateReq{ProjectID: project, Kind: "home", ContentTargetType: "none", DraftPath: "/", DraftDocument: homeDoc})
+	homePage, err := pages.Create(ctx, &pagedto.CreateReq{ProjectID: project, SiteID: siteID, Kind: "home", ContentTargetType: "none", DraftPath: "/", DraftDocument: homeDoc})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,9 +239,10 @@ func TestFormInboxFollowsPageIdentityWhenPublishedPathIsReused(t *testing.T) {
 
 func TestPageFormHTTPUsesPublishedGuardAndReloadMessage(t *testing.T) {
 	db, pages, project := newPageService(t)
+	siteID := defaultSiteIDForProject(t, db, project)
 	ctx := t.Context()
 	doc := `{"settings":{"layout":{"mode":"full"},"access":{"type":"members"}},"root":[{"id":"contact","type":"core.form","props":{"fields":[{"name":"message","type":"text","label":"留言"}]}}]}`
-	page, err := pages.Create(ctx, &pagedto.CreateReq{ProjectID: project, Kind: "home", ContentTargetType: "none", DraftPath: "/members-contact", DraftDocument: []byte(doc)})
+	page, err := pages.Create(ctx, &pagedto.CreateReq{ProjectID: project, SiteID: siteID, Kind: "home", ContentTargetType: "none", DraftPath: "/members-contact", DraftDocument: []byte(doc)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -249,20 +280,36 @@ func TestPageFormHTTPUsesPublishedGuardAndReloadMessage(t *testing.T) {
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", false))
 	router.Use(view.FailureMiddleware(view.RenderFailure), func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 	router.Use(templates.FailedRenderMiddleware(func(_ *web.Ctx, err error) { t.Errorf("真实模板渲染失败: %v", err) }))
+	// 测试中间件模拟 HostContextMiddleware 注入可信站点归属；X-Test-Omit-Site=1 用于负向校验。
+	router.Use(func(c *web.Ctx) {
+		if c.Request().Header.Get("X-Test-Omit-Site") != "1" {
+			c.Set(builtin.SiteProjectIDKey, project)
+			c.Set(builtin.SiteIDKey, siteID)
+			c.Set(builtin.SiteDomainKey, "form-test.example.test")
+		}
+		c.Next()
+	})
 	forms := presentationservice.NewService(db, nil, nil, nil, nil, nil)
 	router.Group("").Fragment().POST("/api/site/form/submit", presentationhttp.NewSiteFormHandle(forms, "test-pepper").Submit)
-	request := func(k, lang string) (int, string) {
+	requestWithSite := func(k, lang string, omitSite bool) (int, string) {
 		t.Helper()
 		v := url.Values{"project": {project}, "page_path": {art.CanonicalPath}, "_form": {k}, "message": {"Hello"}}
 		req := httptest.NewRequest(http.MethodPost, "/api/site/form/submit", strings.NewReader(v.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.Header.Set("Accept-Language", lang)
+		if omitSite {
+			req.Header.Set("X-Test-Omit-Site", "1")
+		}
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, req)
 		if w.Header().Get("Cache-Control") != "no-store" {
 			t.Fatal("收件响应必须禁止缓存")
 		}
 		return w.Code, w.Body.String()
+	}
+	request := func(k, lang string) (int, string) {
+		t.Helper()
+		return requestWithSite(k, lang, false)
 	}
 	for lang, want := range map[string]string{"zh-CN": "重新加载页面", "en-US": "Reload the page"} {
 		status, body := request("", lang)
@@ -276,6 +323,10 @@ func TestPageFormHTTPUsesPublishedGuardAndReloadMessage(t *testing.T) {
 		t.Fatalf("会员页不能匿名收件: %d", status)
 	}
 	builtin.SetAccessGuardLoginProbe(func(*web.Ctx) bool { return true })
+	// 缺少可信 SiteID 的 HTTP 提交即使已登录也必须返回 409 且不落库。
+	if status, body := requestWithSite(key, "en-US", true); status != 409 || !strings.Contains(body, "data-ui-error") || strings.Contains(body, "<html") {
+		t.Fatalf("缺少可信 SourceSiteID 的提交应被 409 拒绝: %d %s", status, body)
+	}
 	for lang, want := range map[string]string{
 		"zh-CN": "已收到你的提交，我们会尽快处理。",
 		"en-US": "We have received your submission and will process it as soon as possible.",
@@ -294,8 +345,13 @@ func TestPageFormHTTPUsesPublishedGuardAndReloadMessage(t *testing.T) {
 		t.Fatalf("有效表单不得绕开限流: %d", status)
 	}
 	src := presentationmodel.FormSubmissionSource{ProjectID: project, SourceType: publish.SourceTypePage, SourceID: page.ID, Locale: art.Manifest.Lang}
-	_, pg, err := presentationmodel.NewModel(db).ListFormSubmissions(ctx, src, "contact", "", 1, 20)
+	rows, pg, err := presentationmodel.NewModel(db).ListFormSubmissions(ctx, src, "contact", "", 1, 20)
 	if err != nil || pg.Total != 10 {
 		t.Fatalf("拒绝请求不应写入: %d %v", pg.Total, err)
+	}
+	for _, r := range rows {
+		if r.SourceSiteID == nil || *r.SourceSiteID != siteID || r.SourceDomain != "form-test.example.test" {
+			t.Fatalf("HTTP 收件来源站点/域名归属错误: %+v", r)
+		}
 	}
 }

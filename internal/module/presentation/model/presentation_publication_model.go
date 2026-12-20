@@ -139,6 +139,24 @@ func (m *Model) ConfirmPathsTx(tx *gorm.DB, receipts []string) error {
 	return tx.Model(&PublicationEntity{}).Where("receipt_id IN ? AND path_pending", receipts).Update("path_pending", false).Error
 }
 
+// FindInstanceBySiteActivePath 按 (project_id, site_id, active_path) 查找本站已占用的展示实例。
+func (m *Model) FindInstanceBySiteActivePath(ctx context.Context, projectID, siteID, path, excludeInstanceID string) (e *InstanceEntity, err error) {
+	var row InstanceEntity
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := tx.Model(&InstanceEntity{}).
+			Joins("JOIN "+tableNamePresentationPublications+" AS pp ON pp.presentation_id = presentation_instances.id").
+			Where("presentation_instances.project_id = ? AND presentation_instances.site_id = ? AND pp.active_path = ?", projectID, siteID, path)
+		if excludeInstanceID != "" {
+			q = q.Where("presentation_instances.id <> ?", excludeInstanceID)
+		}
+		return q.First(&row).Error
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
 func (m *Model) FindInstanceByActivePath(ctx context.Context, projectID, path, excludeInstanceID string) (e *InstanceEntity, err error) {
 	var row InstanceEntity
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {

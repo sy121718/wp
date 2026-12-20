@@ -66,12 +66,21 @@ func (r pendingReceiptConvergeResult) converged() int { return r.completed + r.r
 
 func (s *Service) ConvergePendingReceipts(ctx context.Context) (converged int, err error) {
 	res, claimErr, itemErrs := s.convergePendingReceipts(ctx, pendingReceiptConvergeMaxBatches)
-	return res.converged(), errors.Join(append([]error{claimErr}, itemErrs...)...)
+	wDone, wErr := 0, error(nil)
+	if s.targets != nil {
+		wDone, wErr = s.targets.ConvergePendingWithdrawals(ctx)
+	}
+	allErrs := append([]error{claimErr, wErr}, itemErrs...)
+	return res.converged() + wDone, errors.Join(allErrs...)
 }
 
 func (s *Service) RecoverPendingPublications(ctx context.Context) (recovered, rolledBack int, err error) {
 	res, claimErr, _ := s.convergePendingReceipts(ctx, pendingReceiptStartupMaxBatches)
-	return res.completed, res.rolledBack, claimErr
+	wDone, wErr := 0, error(nil)
+	if s.targets != nil {
+		wDone, wErr = s.targets.ConvergePendingWithdrawals(ctx)
+	}
+	return res.completed + wDone, res.rolledBack, errors.Join(claimErr, wErr)
 }
 
 func (s *Service) convergePendingReceipts(ctx context.Context, maxBatches int) (res pendingReceiptConvergeResult, claimErr error, itemErrs []error) {
@@ -294,6 +303,7 @@ func (s *Service) beginPublishReceipt(ctx context.Context, in beginReceiptInput)
 	inst := in.inst
 	id, berr := s.routes.BeginPublishReceipt(ctx, &pubcontract.BeginPublishReceiptReq{
 		ProjectID:      inst.ProjectID,
+		SiteID:         inst.SiteID,
 		Path:           in.path,
 		PresentationID: inst.ID,
 		FromArtifactID: strings.TrimSpace(in.fromArtifactID),
@@ -452,8 +462,12 @@ func (s *Service) recoverArtifactRollback(ctx context.Context, item pubcontract.
 			return err
 		}
 		var hash string
-		if err := s.withPath(item.Path, func() error {
-			active, _, err := s.publication.ActiveArtifact(s.store, item.Path)
+		if err := s.withPath(inst.SiteID+":"+item.Path, func() error {
+			scopedPub, perr := publish.PublicationStoreForSpace(publish.ActiveRoot(), inst.SiteID)
+			if perr != nil {
+				return perr
+			}
+			active, _, err := scopedPub.ActiveArtifact(s.store, item.Path)
 			if err != nil {
 				return err
 			}
@@ -512,7 +526,7 @@ func (s *Service) recoverOneReceipt(ctx context.Context, item pubcontract.Pendin
 		return false, nil
 	}
 
-	actualHash := s.activeArtifactHash(item.Path)
+	actualHash := s.activeArtifactHashForSite(inst.SiteID, item.Path)
 	if actualHash != expectedHash {
 		ledgerCommitted, lerr := s.receiptLedgerCommitted(ctx, inst.ID, item.Lang, item.ID, expectedHash)
 		if lerr != nil {
@@ -531,7 +545,7 @@ func (s *Service) recoverOneReceipt(ctx context.Context, item pubcontract.Pendin
 				Error(aerr, "未结案回执补切换访问面失败，保留 pending 继续收敛")
 			return false, aerr
 		}
-		if s.activeArtifactHash(item.Path) != expectedHash {
+		if s.activeArtifactHashForSite(inst.SiteID, item.Path) != expectedHash {
 			return false, fmt.Errorf("访问面未指向回执 %s 的产物", item.ID)
 		}
 	}

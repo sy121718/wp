@@ -35,7 +35,8 @@ const (
 )
 
 type RouteEntity struct {
-	ProjectID      string    `gorm:"column:project_id;primaryKey"`
+	ProjectID      string    `gorm:"column:project_id;not null"`
+	SiteID         string    `gorm:"column:site_id;primaryKey"`
 	Path           string    `gorm:"column:path;primaryKey"`
 	PageID         *string   `gorm:"column:page_id"`
 	PresentationID *string   `gorm:"column:presentation_id"`
@@ -110,11 +111,45 @@ func (m *Model) ListActiveRoutes(ctx context.Context, projectID string) (routes 
 	return routes, err
 }
 
+// ListActiveRoutesBySite 按站点维度精确列出本站点全部 active 路由（按路径升序）。
+func (m *Model) ListActiveRoutesBySite(ctx context.Context, projectID, siteID string) (routes []RouteEntity, err error) {
+	sid := strings.TrimSpace(siteID)
+	if sid == "" {
+		return nil, errSiteIDRequired
+	}
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&RouteEntity{}).
+			Where("project_id = ? AND site_id = ? AND route_kind = ?", projectID, sid, RouteActive).
+			Order("path ASC").
+			Find(&routes).Error
+	})
+	return routes, err
+}
+
+var errSiteIDRequired = errors.New("publication: site_id 不能为空")
+
 func (m *Model) GetRoute(ctx context.Context, projectID, path string) (e *RouteEntity, err error) {
+	return m.getRoute(ctx, projectID, "", path)
+}
+
+// GetRouteForSite 按站点维度 (site_id, path) 精确读取路由记录。
+func (m *Model) GetRouteForSite(ctx context.Context, projectID, siteID, path string) (e *RouteEntity, err error) {
+	sid := strings.TrimSpace(siteID)
+	if sid == "" {
+		return nil, errSiteIDRequired
+	}
+	return m.getRoute(ctx, projectID, sid, path)
+}
+
+func (m *Model) getRoute(ctx context.Context, projectID, siteID, path string) (e *RouteEntity, err error) {
 	e = &RouteEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&RouteEntity{}).
-			Where("project_id = ? AND path = ?", projectID, path).First(e).Error
+		q := tx.WithContext(ctx).Model(&RouteEntity{}).
+			Where("project_id = ? AND path = ?", projectID, path)
+		if siteID != "" {
+			q = q.Where("site_id = ?", siteID)
+		}
+		return q.First(e).Error
 	})
 	if err != nil {
 		return nil, err
@@ -123,10 +158,26 @@ func (m *Model) GetRoute(ctx context.Context, projectID, path string) (e *RouteE
 }
 
 func (m *Model) RouteOwnerTx(ctx context.Context, tx *gorm.DB, projectID, path string) (*RouteEntity, error) {
+	return m.routeOwnerTx(ctx, tx, projectID, "", path)
+}
+
+// RouteOwnerForSiteTx 在调用方事务内按站点维度 (site_id, path) 精确查询路由归属。
+func (m *Model) RouteOwnerForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID, path string) (*RouteEntity, error) {
+	sid := strings.TrimSpace(siteID)
+	if sid == "" {
+		return nil, errSiteIDRequired
+	}
+	return m.routeOwnerTx(ctx, tx, projectID, sid, path)
+}
+
+func (m *Model) routeOwnerTx(ctx context.Context, tx *gorm.DB, projectID, siteID, path string) (*RouteEntity, error) {
 	e := &RouteEntity{}
-	err := tx.WithContext(ctx).Model(&RouteEntity{}).
-		Where("project_id = ? AND path = ?", projectID, path).First(e).Error
-	if err != nil {
+	q := tx.WithContext(ctx).Model(&RouteEntity{}).
+		Where("project_id = ? AND path = ?", projectID, path)
+	if siteID != "" {
+		q = q.Where("site_id = ?", siteID)
+	}
+	if err := q.First(e).Error; err != nil {
 		return nil, err
 	}
 	return e, nil
@@ -134,14 +185,33 @@ func (m *Model) RouteOwnerTx(ctx context.Context, tx *gorm.DB, projectID, path s
 
 // RouteOwnersTx 在调用方事务内批量查询多条路径的当前归属路由（path -> *RouteEntity）。
 func (m *Model) RouteOwnersTx(ctx context.Context, tx *gorm.DB, projectID string, paths []string) (map[string]*RouteEntity, error) {
+	return m.routeOwnersTx(ctx, tx, projectID, "", paths)
+}
+
+// RouteOwnersForSiteTx 在调用方事务内按站点维度批量查询多条路径的当前归属路由（path -> *RouteEntity）。
+func (m *Model) RouteOwnersForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID string, paths []string) (map[string]*RouteEntity, error) {
+	if len(paths) == 0 {
+		return map[string]*RouteEntity{}, nil
+	}
+	sid := strings.TrimSpace(siteID)
+	if sid == "" {
+		return nil, errSiteIDRequired
+	}
+	return m.routeOwnersTx(ctx, tx, projectID, sid, paths)
+}
+
+func (m *Model) routeOwnersTx(ctx context.Context, tx *gorm.DB, projectID, siteID string, paths []string) (map[string]*RouteEntity, error) {
 	out := make(map[string]*RouteEntity, len(paths))
 	if len(paths) == 0 {
 		return out, nil
 	}
+	q := tx.WithContext(ctx).Model(&RouteEntity{}).
+		Where("project_id = ? AND path IN ?", projectID, paths)
+	if siteID != "" {
+		q = q.Where("site_id = ?", siteID)
+	}
 	var rows []*RouteEntity
-	if err := tx.WithContext(ctx).Model(&RouteEntity{}).
-		Where("project_id = ? AND path IN ?", projectID, paths).
-		Find(&rows).Error; err != nil {
+	if err := q.Find(&rows).Error; err != nil {
 		return nil, err
 	}
 	for _, r := range rows {
@@ -195,11 +265,14 @@ func (m *Model) DeleteRoutesByPresentation(ctx context.Context, projectID, prese
 	})
 }
 
-func (m *Model) IsPathOccupied(ctx context.Context, projectID, path, excludePageID, excludePresentationID string) (occupied bool, err error) {
+func (m *Model) IsPathOccupied(ctx context.Context, projectID, siteID, path, excludePageID, excludePresentationID string) (occupied bool, err error) {
 	var foreign int64
 
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.WithContext(ctx).Model(&RouteEntity{}).Where("project_id = ? AND path = ?", projectID, path)
+		if sid := strings.TrimSpace(siteID); sid != "" {
+			q = q.Where("site_id = ?", sid)
+		}
 		if exclude := strings.TrimSpace(excludePageID); exclude != "" {
 			q = q.Where("(page_id IS NULL OR page_id <> ?)", exclude)
 		}
@@ -378,8 +451,8 @@ func (m *Model) MarkDeactivationCommittedTx(tx *gorm.DB, owner pubenums.ReceiptO
 	}
 
 	result := tx.Model(&ReceiptEntity{}).
-		Where("id = ? AND source_type = ? AND source_id = ? AND action = ? AND receipt_state = ?",
-			id, owner.SourceType, owner.SourceID, pubenums.ReceiptActionDeactivate, ReceiptPending).
+		Where("id = ? AND source_type = ? AND source_id = ? AND action IN ? AND receipt_state = ?",
+			id, owner.SourceType, owner.SourceID, []string{pubenums.ReceiptActionDeactivate, pubenums.ReceiptActionWithdrawTarget}, ReceiptPending).
 		Where("receipt_data->>'projectId' = ?", strings.TrimSpace(projectID)).
 		Update("receipt_data", gorm.Expr("receipt_data || ?::jsonb", string(encoded)))
 	if result.Error != nil {
@@ -405,8 +478,8 @@ func (m *Model) LoadDeactivationReceiptTx(tx *gorm.DB, owner pubenums.ReceiptOwn
 	var row ReceiptEntity
 
 	if err = tx.Model(&ReceiptEntity{}).
-		Where("id = ? AND source_type = ? AND source_id = ? AND action = ?",
-			id, owner.SourceType, owner.SourceID, pubenums.ReceiptActionDeactivate).
+		Where("id = ? AND source_type = ? AND source_id = ? AND action IN ?",
+			id, owner.SourceType, owner.SourceID, []string{pubenums.ReceiptActionDeactivate, pubenums.ReceiptActionWithdrawTarget}).
 		Where("receipt_data->>'projectId' = ?", strings.TrimSpace(projectID)).
 		First(&row).Error; err != nil {
 		return nil, err

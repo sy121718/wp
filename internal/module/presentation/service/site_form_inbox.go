@@ -79,7 +79,18 @@ func (s *Service) FormInbox(ctx context.Context, req *presentationdto.SiteFormIn
 	if path == "" {
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
-	art, _, err := s.publication.ActiveArtifact(s.store, path)
+	siteID, err := s.actionPages.SiteOfPage(ctx, req.PageID)
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(siteID) == "" {
+		return nil, presentationenums.Err(presentationenums.ErrNotFound)
+	}
+	scopedPub, perr := publish.PublicationStoreForSpace(publish.ActiveRoot(), siteID)
+	if perr != nil {
+		return nil, perr
+	}
+	art, _, err := scopedPub.ActiveArtifact(s.store, path)
 	if err != nil {
 		return nil, err
 	}

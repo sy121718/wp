@@ -15,6 +15,8 @@ type RedirectFormQueryReq struct {
 type RedirectCreateReq struct {
 	ProjectID string `form:"project" json:"projectId" binding:"required"`
 
+	SiteID string `form:"siteId" json:"siteId" binding:"omitempty,uuid"`
+
 	SourcePath string `form:"sourcePath" json:"sourcePath" binding:"required"`
 
 	TargetPath string `form:"targetPath" json:"targetPath" binding:"required"`
@@ -26,6 +28,7 @@ type RedirectCreateReq struct {
 
 type RedirectUpdateReq struct {
 	ProjectID     string `form:"project" json:"projectId" binding:"required"`
+	SiteID        string `form:"siteId" json:"siteId" binding:"omitempty,uuid"`
 	OldSourcePath string `form:"oldSourcePath" json:"oldSourcePath" binding:"required"`
 	SourcePath    string `form:"sourcePath" json:"sourcePath" binding:"required"`
 	TargetPath    string `form:"targetPath" json:"targetPath" binding:"required"`
@@ -35,12 +38,14 @@ type RedirectUpdateReq struct {
 
 type RedirectToggleReq struct {
 	ProjectID string `form:"project" json:"projectId" binding:"required"`
+	SiteID    string `form:"siteId" json:"siteId" binding:"omitempty,uuid"`
 	Path      string `form:"path" json:"path" binding:"required"`
 	Enabled   string `form:"enabled" json:"enabled"`
 }
 
 type RedirectDeleteReq struct {
 	ProjectID string `form:"project" json:"projectId" binding:"required"`
+	SiteID    string `form:"siteId" json:"siteId" binding:"omitempty,uuid"`
 	Path      string `form:"path" json:"path" binding:"required"`
 }
 

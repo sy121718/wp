@@ -8,6 +8,7 @@ import (
 
 type ActivateReq struct {
 	ProjectID string `json:"projectId" form:"projectId" binding:"required"`
+	SiteID    string `json:"siteId" form:"siteId"`
 	Path      string `json:"path" form:"path" binding:"required"`
 	PageID    string `json:"pageId" form:"pageId"`
 
@@ -18,6 +19,7 @@ type ActivateReq struct {
 
 type DeactivateReq struct {
 	ProjectID string `json:"projectId" form:"projectId" binding:"required"`
+	SiteID    string `json:"siteId" form:"siteId"`
 	Path      string `json:"path" form:"path" binding:"required"`
 	PageID    string `json:"pageId" form:"pageId"`
 
@@ -26,6 +28,7 @@ type DeactivateReq struct {
 
 type RedirectReq struct {
 	ProjectID      string `json:"projectId" form:"projectId" binding:"required"`
+	SiteID         string `json:"siteId" form:"siteId"`
 	OldPath        string `json:"oldPath" form:"oldPath" binding:"required"`
 	PageID         string `json:"pageId" form:"pageId"`
 	PresentationID string `json:"presentationId" form:"presentationId"`
@@ -34,6 +37,7 @@ type RedirectReq struct {
 
 type RenameReservedReq struct {
 	ProjectID string `json:"projectId" form:"projectId" binding:"required"`
+	SiteID    string `json:"siteId" form:"siteId"`
 	PageID    string `json:"pageId" form:"pageId" binding:"required"`
 	OldPath   string `json:"oldPath" form:"oldPath" binding:"required"`
 	NewPath   string `json:"newPath" form:"newPath" binding:"required"`
@@ -43,12 +47,14 @@ type RenameReservedReq struct {
 
 type ReserveReq struct {
 	ProjectID string `json:"projectId" form:"projectId" binding:"required"`
+	SiteID    string `json:"siteId" form:"siteId"`
 	Path      string `json:"path" form:"path" binding:"required"`
 	PageID    string `json:"pageId" form:"pageId" binding:"required"`
 }
 
 type DeleteRoutesReq struct {
 	ProjectID string `json:"projectId" form:"projectId" binding:"required"`
+	SiteID    string `json:"siteId" form:"siteId"`
 	PageID    string `json:"pageId" form:"pageId" binding:"required"`
 }
 
@@ -59,6 +65,7 @@ type ListActivePathsReq struct {
 
 type IsOccupiedReq struct {
 	ProjectID     string `json:"projectId" form:"projectId" binding:"required"`
+	SiteID        string `json:"siteId" form:"siteId"`
 	Path          string `json:"path" form:"path" binding:"required"`
 	ExcludePageID string `json:"excludePageId" form:"excludePageId"`
 
@@ -98,10 +105,15 @@ type BeginPublishReceiptReq struct {
 	BatchSize int    `json:"batchSize,omitempty" form:"-"`
 
 	ProjectID string `json:"projectId" form:"projectId" binding:"required"`
+	SiteID    string `json:"siteId,omitempty" form:"siteId"`
 	Path      string `json:"path" form:"path" binding:"required"`
 
 	PageID         string `json:"pageId" form:"pageId"`
 	PresentationID string `json:"presentationId" form:"presentationId"`
+
+	EntityType     string `json:"entityType,omitempty" form:"-"`
+	EntityID       string `json:"entityId,omitempty" form:"-"`
+	TargetRevision int64  `json:"targetRevision,omitempty" form:"-"`
 
 	Owner          *ReceiptOwner `json:"owner,omitempty" gorm:"-"`
 	FromArtifactID string        `json:"fromArtifactId" form:"fromArtifactId"`

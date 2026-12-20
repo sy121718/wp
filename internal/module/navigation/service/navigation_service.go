@@ -51,6 +51,7 @@ type Service struct {
 	m *navigationmodel.Model
 
 	projects projectcontract.ProjectLister
+	sites    projectcontract.SiteReader
 
 	sources navigationcontract.SourceResolver
 
@@ -87,6 +88,7 @@ type NavigationWriteDeps struct {
 
 // NavigationLinkDeps 是导航的晚接依赖：写端口、来源解析与菜单失效派发。
 type NavigationLinkDeps struct {
+	Sites      projectcontract.SiteReader
 	WritePorts NavigationWriteDeps
 	Source     navigationcontract.SourceResolver
 	StaleMenu  navigationcontract.MenuStaleDispatcher
@@ -100,6 +102,9 @@ type NavigationLinkDeps struct {
 func (s *Service) Link(d NavigationLinkDeps) {
 	if s == nil {
 		return
+	}
+	if d.Sites != nil {
+		s.sites = d.Sites
 	}
 	// 写端口是一组完整能力：只要给了任意一个，就按整组替换，
 	// 让缺项（含显式 nil）保留 fail-closed 判定；整组为空则不动已有端口。
@@ -157,6 +162,24 @@ func (s *Service) withMenuWriteTx(ctx context.Context, projectID string, fn func
 }
 
 var _ navigationcontract.NavigationService = (*Service)(nil)
+
+func (s *Service) resolveSiteID(ctx context.Context, projectID, explicit string) string {
+	if id := strings.TrimSpace(explicit); id != "" {
+		return id
+	}
+	if s == nil || s.sites == nil {
+		return ""
+	}
+	projectID = strings.TrimSpace(projectID)
+	if projectID == "" {
+		return ""
+	}
+	site, err := s.sites.GetDefaultSite(ctx, projectID)
+	if err != nil || site == nil {
+		return ""
+	}
+	return strings.TrimSpace(site.ID)
+}
 
 func (s *Service) projectIDs(ctx context.Context) ([]string, error) {
 	if s == nil || s.m == nil {

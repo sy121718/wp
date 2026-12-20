@@ -76,6 +76,7 @@ function eventElement(target: EventTarget | null): Element | null {
 
   var WB_BRIDGE_W = 'editor-bridge', WB_BRIDGE_V = 1, bridgeToken = '';
   var bridgeOutbox: Array<{ type: string; payload?: Record<string, unknown> }> = [];
+  var lastRulerState: Record<string, unknown> | null = null;
   var WB_BRIDGE_TEXT: Record<string, string> = {};
   try {
     var i18nEl = document.getElementById('wb-bridge-i18n');
@@ -103,6 +104,13 @@ function eventElement(target: EventTarget | null): Element | null {
     if (op === 'batch-op') { send('wb-batch-op', payload); return; }
     send('wb-editor-op', Object.assign({ op: op }, payload || {}));
   });
+  // 几何层把标尺刻度状态（滚动、视口尺寸、步长、显隐）交给父页，在画布外侧留白渲染。
+  window.addEventListener('wb-ruler-state', function (ev: Event) {
+    var detail = (ev as CustomEvent<Record<string, unknown>>).detail;
+    if (!detail || typeof detail !== 'object') return;
+    lastRulerState = detail;
+    send('wb-ruler-state', detail);
+  });
   function bridgeMessage(ev: MessageEvent): Record<string, unknown> | null {
     if (ev.source !== parent) return null;
     var d = ev.data as Record<string, unknown> | null;
@@ -114,6 +122,8 @@ function eventElement(target: EventTarget | null): Element | null {
         bridgeToken = tok;
         postRaw('wb-bridge-ready', { token: tok });
         while (bridgeOutbox.length) { var item = bridgeOutbox.shift()!; postRaw(item.type, item.payload); }
+        // 令牌轮换会丢弃旧信封的标尺状态：重发最近一次状态，父页标尺不必等待下一次滚动。
+        if (lastRulerState) postRaw('wb-ruler-state', lastRulerState);
       }
       return null;
     }

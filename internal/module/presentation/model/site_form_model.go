@@ -26,6 +26,8 @@ type FormSubmissionSource struct {
 type FormSubmissionEntity struct {
 	ID                   int64 `gorm:"column:id;primaryKey"`
 	FormSubmissionSource `gorm:"embedded"`
+	SourceSiteID         *string         `gorm:"column:source_site_id"`
+	SourceDomain         string          `gorm:"column:source_domain"`
 	PagePath             string          `gorm:"column:page_path"`
 	FormNodeID           string          `gorm:"column:form_node_id"`
 	Payload              json.RawMessage `gorm:"column:payload;type:jsonb"`

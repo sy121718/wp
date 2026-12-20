@@ -15,6 +15,7 @@ import (
 
 // DetailTarget 标识工程内的详情实体。仅新建实例使用默认路径，重建沿用既有绑定。
 type DetailTarget struct {
+	SiteID      string
 	EntityID    string
 	DefaultPath string
 }
@@ -103,10 +104,11 @@ type SiteFormReceipt struct {
 	Fields    map[string]string
 }
 
-// PublishedFormPages 从真实页面记录定位工程及其当前已发布路径。
+// PublishedFormPages 从真实页面记录定位工程、站点及其当前已发布路径。
 type PublishedFormPages interface {
 	pagecontract.PublishedPageLocator
 	ProjectOfPage(ctx context.Context, pageID string) (string, error)
+	SiteOfPage(ctx context.Context, pageID string) (string, error)
 }
 
 type ArchiveInstanceEnsurer interface {

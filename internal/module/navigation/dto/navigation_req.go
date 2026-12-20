@@ -4,6 +4,7 @@ import "strings"
 
 type CreateReq struct {
 	ProjectID string `json:"projectId" form:"projectId" binding:"required"`
+	SiteID    string `json:"siteId" form:"siteId"`
 	Title     string `json:"title" form:"title" binding:"required"`
 	Path      string `json:"path" form:"path" binding:"required"`
 	Kind      string `json:"kind" form:"kind" binding:"required"`
@@ -48,6 +49,7 @@ type GetReq struct {
 
 type ListReq struct {
 	ProjectID string `form:"projectId" binding:"required"`
+	SiteID    string `form:"siteId"`
 	Kind      string `form:"kind"`
 }
 
@@ -64,6 +66,7 @@ type BulkDeleteReq struct {
 // 同一事务里全成或全败。
 type AddSourceReq struct {
 	ProjectID  string   `json:"projectId" form:"projectId"`
+	SiteID     string   `json:"siteId" form:"siteId"`
 	Kind       string   `json:"kind" form:"kind" binding:"required"`
 	SourceType string   `json:"sourceType" form:"sourceType"`
 	IDs        []string `json:"ids" form:"ids"`
@@ -81,6 +84,7 @@ type SwapMoveReq struct {
 // projectId / kind / sourceType 定作用域，ids 是重复提交的候选标识。
 type AddSourceForm struct {
 	ProjectID  string   `json:"projectId" form:"projectId" binding:"required"`
+	SiteID     string   `json:"siteId" form:"siteId"`
 	Kind       string   `json:"kind" form:"kind" binding:"required"`
 	SourceType string   `json:"sourceType" form:"sourceType" binding:"required"`
 	IDs        []string `json:"ids" form:"ids" binding:"required"`
@@ -90,6 +94,7 @@ type AddSourceForm struct {
 func (f *AddSourceForm) Req() *AddSourceReq {
 	return &AddSourceReq{
 		ProjectID:  strings.TrimSpace(f.ProjectID),
+		SiteID:     strings.TrimSpace(f.SiteID),
 		Kind:       strings.TrimSpace(f.Kind),
 		SourceType: strings.TrimSpace(f.SourceType),
 		IDs:        f.IDs,
@@ -100,6 +105,7 @@ func (f *AddSourceForm) Req() *AddSourceReq {
 // 保存导航项 / 设置悬浮面板 / 新建面板块都读这一份回显，字段名与控件逐字一致。
 type PanelForm struct {
 	ProjectID         string `json:"projectId" form:"projectId"`
+	SiteID            string `json:"siteId" form:"siteId"`
 	ID                string `json:"id" form:"id"`
 	Kind              string `json:"kind" form:"kind"`
 	Title             string `json:"title" form:"title"`
@@ -118,6 +124,7 @@ type BulkDeleteForm struct {
 // NavigationsPageQuery 是导航菜单页的查询串输入。
 type NavigationsPageQuery struct {
 	Project string `form:"project"`
+	SiteID  string `form:"siteId"`
 	Kind    string `form:"kind"`
 	Menu    string `form:"menu"`
 }
@@ -126,6 +133,7 @@ type NavigationsPageQuery struct {
 type NavigationEditQuery struct {
 	ID      string `form:"id"`
 	Project string `form:"project"`
+	SiteID  string `form:"siteId"`
 	Kind    string `form:"kind"`
 
 	// Lang 是当前编辑语种：非主语言时编辑页锁定非本地化字段、只解锁可翻译槽位。

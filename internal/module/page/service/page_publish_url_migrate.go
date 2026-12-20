@@ -31,6 +31,7 @@ func (s *Service) migratePublishedLangPathsTx(ctx context.Context, tx *gorm.DB, 
 		return err
 	}
 	moves := map[string]string{}
+	siteID := strings.TrimSpace(in.Page.SiteID)
 	for _, pub := range pubs {
 		if strings.EqualFold(pub.Lang, in.Lang) {
 			continue
@@ -44,6 +45,16 @@ func (s *Service) migratePublishedLangPathsTx(ctx context.Context, tx *gorm.DB, 
 			return merr
 		}
 		moves[oldPath] = newPath
+		if siteID != "" {
+			if mv, ok := s.routes.(interface {
+				MovePageRouteForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID, oldPath, newPath, pageID string) error
+			}); ok && mv != nil {
+				if rerr := mv.MovePageRouteForSiteTx(ctx, tx, in.Page.ProjectID, siteID, oldPath, newPath, in.Page.ID); rerr != nil {
+					return fmt.Errorf("迁移语种 %s 路由失败: %w", pub.Lang, rerr)
+				}
+				continue
+			}
+		}
 		if mv, ok := s.routes.(interface {
 			MovePageRouteTx(ctx context.Context, tx *gorm.DB, projectID, oldPath, newPath, pageID string) error
 		}); ok && mv != nil {
@@ -53,6 +64,16 @@ func (s *Service) migratePublishedLangPathsTx(ctx context.Context, tx *gorm.DB, 
 		}
 	}
 	if len(moves) > 0 {
+		if siteID != "" {
+			if rt, ok := s.routes.(interface {
+				RetargetRedirectsForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID string, moves map[string]string) error
+			}); ok && rt != nil {
+				if rerr := rt.RetargetRedirectsForSiteTx(ctx, tx, in.Page.ProjectID, siteID, moves); rerr != nil {
+					return rerr
+				}
+				return nil
+			}
+		}
 		if rt, ok := s.routes.(interface {
 			RetargetRedirectsTx(ctx context.Context, tx *gorm.DB, projectID string, moves map[string]string) error
 		}); ok && rt != nil {

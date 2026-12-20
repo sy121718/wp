@@ -21,8 +21,9 @@ import (
 type Handle struct {
 	svc navigationcontract.NavigationService
 
-	// 后台页面用：工程筛选、区块面板读口与编辑页的语种/槽位读口。
+	// 后台页面用：工程筛选、站点筛选、区块面板读口与编辑页的语种/槽位读口。
 	projects projectcontract.ProjectLister
+	sites    projectcontract.SiteReader
 	blocks   BlockPanelPort
 	l10n     l10ncontract.EditReader
 }

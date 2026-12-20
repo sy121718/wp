@@ -21,6 +21,7 @@ type PageCreatedResp struct {
 type PagesPageResp struct {
 	Title    string `view:"title"`
 	Projects []projectcontract.ProjectResp
+	Sites    []projectcontract.SiteResp
 	Pages    []PageRowResp
 
 	Blueprints []BlueprintOption
@@ -36,6 +37,7 @@ type PagesPageResp struct {
 	ReceiptKnown bool
 
 	SelectedProject string
+	SelectedSiteID  string
 
 	FilteredProject bool
 

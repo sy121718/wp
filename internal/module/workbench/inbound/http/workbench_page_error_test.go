@@ -519,7 +519,7 @@ func TestWorkbenchModeExitShapes(t *testing.T) {
 		want []string
 	}{
 		{
-			"func (h *Handle) workbenchBlock(c *web.Ctx, blockID, returnURL string) {",
+			"func (h *Handle) workbenchBlock(c *web.Ctx, blockID, returnURL, rawEntityType, rawEntityID, rawProjectID string) {",
 			[]string{
 				"pageview.FailStatus(c, http.StatusNotFound, \"workbench\", facing.New(workbenchenums.ErrBlockNotFound))",
 				"pageview.FailStatus(c, http.StatusInternalServerError, \"workbench\", facing.New(workbenchenums.ErrBlockEncodeFailed))",

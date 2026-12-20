@@ -61,7 +61,11 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(e)
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	e.Use(func(c *web.Ctx) {
+		c.Set(pageview.ButtonsKey, map[string]bool{"formInbox": true})
+		text.AttachScope(c)
+		c.Next()
+	})
 	h := NewHandle(stub)
 	e.GET("/admin/pages/form-inbox", h.FormInbox)
 	g := e.Group("").Fragment()

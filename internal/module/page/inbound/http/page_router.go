@@ -27,7 +27,7 @@ import (
 // 页面服务与两个后台页组都由启动层交出，模板选择与渲染交给各领域处理器。
 func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 	svc *pageservice.Service, projects projectcontract.ProjectReader, creator projectcontract.ProjectCreator,
-	blocks blockcontract.BlockService) {
+	sites projectcontract.SiteReader, blocks blockcontract.BlockService) {
 	if api == nil || svc == nil {
 		return
 	}
@@ -36,6 +36,9 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 	adminHandle := NewPagesAdminHandle(svc, projects, blocks, nil)
 	if creator != nil {
 		adminHandle.projectCreator = creator
+	}
+	if sites != nil {
+		adminHandle.sites = sites
 	}
 
 	g := api.Group("/page", mw.SessionAuthMiddleware())
@@ -183,6 +186,7 @@ type PageDeps struct {
 // PageModule 是 page 模块的装配结果：Service 供其他模块共享，Tasks 交启动层。
 type PageModule struct {
 	projects projectcontract.ProjectReader
+	sites    projectcontract.SiteReader
 	Service  *pageservice.Service
 
 	platform       *platform.Platform
@@ -198,7 +202,7 @@ func NewPageModule(d PageDeps) *PageModule {
 	svc.Link(d.PageLinkDeps)
 	return &PageModule{
 		Service:  svc,
-		platform: d.Platform, projects: d.Projects,
+		platform: d.Platform, projects: d.Projects, sites: d.Sites,
 		projectCreator: d.ProjectCreator,
 		tasks:          pagetasks.Tasks(svc),
 		blocks:         d.Blocks,
@@ -242,7 +246,7 @@ func (m *PageModule) Setup() {
 		return
 	}
 	p := m.platform
-	setupPageRoutes(p.API, p.AdminPages, p.WorkbenchPages, m.Service, m.projects, m.projectCreator, m.blocks)
+	setupPageRoutes(p.API, p.AdminPages, p.WorkbenchPages, m.Service, m.projects, m.projectCreator, m.sites, m.blocks)
 	setupPageOpenAPI(p.OpenAPI, m.Service)
 	RegisterPageBacklog(m.Service, p.Backlog)
 	RegisterPageFanout(m.Service, p.Fanout)

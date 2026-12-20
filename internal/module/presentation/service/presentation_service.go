@@ -39,8 +39,10 @@ type Service struct {
 	actionTargetInvalidator source.ActionTargetInvalidator
 	m                       *presentationmodel.Model
 	templates               contenttemplatecontract.ContentTemplateService
+	siteTemplateBindings    contenttemplatecontract.SiteTemplateBindingReader
 	registry                core.EntitySourceRegistry
 	project                 projectcontract.ProjectReader
+	sites                   projectcontract.SiteReader
 
 	blocks blockcontract.BlockService
 
@@ -52,6 +54,7 @@ type Service struct {
 
 	navigation  pipeline.NavigationTreeReader
 	actionPages presentationcontract.PublishedFormPages
+	targets     *PublishTargetService
 
 	// translator 是构建期内容译文读口（sys_localization 已审译文），由组合根晚接。
 	translator l10n.SourceTranslator
@@ -129,10 +132,19 @@ func NewService(db *gorm.DB,
 	}
 }
 
+// publicationForSite 返回限定在不可变 SiteID 空间内的发布存储。
+// 发布写入侧与访客 HostContextMiddleware 读取侧共享 publish.SpaceRoot 口径。
+func (s *Service) publicationForSite(siteID string) (publish.PublicationStore, error) {
+	return publish.PublicationStoreForSpace(publish.ActiveRoot(), siteID)
+}
+
 // PresentationLinkDeps 是 presentation 模块的晚接依赖。
 type PresentationLinkDeps struct {
-	BuildQueue        presentationcontract.BuildQueueEnqueuer
+	Sites                projectcontract.SiteReader
+	SiteTemplateBindings contenttemplatecontract.SiteTemplateBindingReader
+	BuildQueue           presentationcontract.BuildQueueEnqueuer
 	MediaProbe        func(ctx context.Context, url string) []mediacontract.VariantRef
+	Targets           *PublishTargetService
 	Page              presentationcontract.PublishedFormPages
 	CheckoutCountries func(ctx context.Context, lang string) []commerceport.CheckoutCountry
 	Collections       core.CollectionResolver
@@ -156,6 +168,12 @@ func (s *Service) Link(d PresentationLinkDeps) {
 	if s == nil {
 		return
 	}
+	if d.Sites != nil {
+		s.sites = d.Sites
+	}
+	if d.SiteTemplateBindings != nil {
+		s.siteTemplateBindings = d.SiteTemplateBindings
+	}
 	if d.BuildQueue != nil {
 		s.buildQueue = d.BuildQueue
 	}
@@ -164,6 +182,9 @@ func (s *Service) Link(d PresentationLinkDeps) {
 	}
 	if d.Page != nil {
 		s.actionPages = d.Page
+	}
+	if d.Targets != nil {
+		s.targets = d.Targets
 	}
 	if d.CheckoutCountries != nil {
 		s.checkoutCountries = d.CheckoutCountries

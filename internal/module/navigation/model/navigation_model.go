@@ -16,6 +16,7 @@ const tableNameNavigations = "navigations"
 type NavigationEntity struct {
 	ID        string `gorm:"column:id;primaryKey"`
 	ProjectID string `gorm:"column:project_id;not null"`
+	SiteID    string `gorm:"column:site_id;not null"`
 	Title     string `gorm:"column:title;not null"`
 	Path      string `gorm:"column:path;not null"`
 	Kind      string `gorm:"column:kind;not null"`
@@ -70,14 +71,43 @@ func (m *Model) Get(ctx context.Context, projectID, id string) (e *NavigationEnt
 }
 
 func (m *Model) List(ctx context.Context, projectID, kind string) (list []*NavigationEntity, err error) {
+	return m.ListBySite(ctx, projectID, "", kind)
+}
+
+func (m *Model) ListBySite(ctx context.Context, projectID, siteID, kind string) (list []*NavigationEntity, err error) {
+	siteID = strings.TrimSpace(siteID)
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.Model(&NavigationEntity{}).Where("project_id = ?", projectID)
+		if siteID != "" {
+			q = q.Where("site_id = ?", siteID)
+		}
 		if kind != "" {
 			q = q.Where("kind = ?", kind)
 		}
 		return q.Order("sort_order ASC, id ASC").Find(&list).Error
 	})
 	return list, err
+}
+
+func (m *Model) GetBySite(ctx context.Context, projectID, siteID, id string) (e *NavigationEntity, err error) {
+	siteID = strings.TrimSpace(siteID)
+	if siteID == "" {
+		return m.Get(ctx, projectID, id)
+	}
+	var row NavigationEntity
+	if strings.TrimSpace(projectID) == "" {
+		if err = m.db.WithContext(ctx).Where("id = ? AND site_id = ?", id, siteID).First(&row).Error; err != nil {
+			return nil, err
+		}
+		return &row, nil
+	}
+	if err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&NavigationEntity{}).
+			Where("id = ? AND project_id = ? AND site_id = ?", id, projectID, siteID).First(&row).Error
+	}); err != nil {
+		return nil, err
+	}
+	return &row, nil
 }
 
 func (m *Model) Save(ctx context.Context, projectID, id string, updates map[string]any) error {

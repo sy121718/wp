@@ -14,16 +14,19 @@ import (
 	"go_wp/pkg/logger"
 )
 
-func (s *Service) mergeActiveTheme(ctx context.Context, projectID string, doc json.RawMessage) (json.RawMessage, error) {
-	return pipeline.MergeActiveThemeIntoDocument(ctx, s.project, projectID, doc)
+// mergeAppearanceForSite 读取目标站点的独立外观（sites.appearance）合并进文档，不读取主题库原件。
+func (s *Service) mergeAppearanceForSite(ctx context.Context, projectID, siteID string, doc json.RawMessage) (json.RawMessage, error) {
+	var appearance json.RawMessage
+	if s.sites != nil && strings.TrimSpace(projectID) != "" && strings.TrimSpace(siteID) != "" {
+		if site, err := s.sites.GetSite(ctx, projectID, siteID); err == nil && site != nil {
+			appearance = site.Appearance
+		}
+	}
+	return pipeline.MergeAppearanceIntoDocument(doc, appearance)
 }
 
-func (s *Service) ActiveThemeID(ctx context.Context, projectID string) string {
-	theme, err := s.project.GetActiveTheme(ctx, projectID)
-	if err != nil || theme == nil {
-		return ""
-	}
-	return theme.ID
+func (s *Service) mergeActiveTheme(_ context.Context, _ string, doc json.RawMessage) (json.RawMessage, error) {
+	return pipeline.MergeAppearanceIntoDocument(doc, nil)
 }
 
 func (s *Service) MarkStaleForTheme(ctx context.Context, themeID string) (ids []string, err error) {

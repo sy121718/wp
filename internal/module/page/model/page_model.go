@@ -27,6 +27,7 @@ const (
 type PageEntity struct {
 	ID        string `gorm:"column:id;primaryKey"`
 	ProjectID string `gorm:"column:project_id;not null"`
+	SiteID    string `gorm:"column:site_id;not null"`
 
 	ThemeID           *string         `gorm:"column:theme_id"`
 	Kind              string          `gorm:"column:kind;not null"`

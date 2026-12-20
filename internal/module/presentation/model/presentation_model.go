@@ -36,6 +36,7 @@ func IsValidInstanceRole(role string) bool {
 type InstanceEntity struct {
 	ID         string `gorm:"column:id;primaryKey"`
 	ProjectID  string `gorm:"column:project_id;not null"`
+	SiteID     string `gorm:"column:site_id;not null"`
 	EntityType string `gorm:"column:entity_type;not null"`
 	EntityID   string `gorm:"column:entity_id;not null"`
 
@@ -185,6 +186,38 @@ func (m *Model) GetInstance(ctx context.Context, projectID, id string) (e *Insta
 
 func (m *Model) GetInstanceByEntity(ctx context.Context, projectID, entityType, entityID string) (e *InstanceEntity, err error) {
 	return m.GetInstanceByEntityRole(ctx, projectID, entityType, entityID, "detail")
+}
+
+// GetInstanceBySiteEntityRole 按 (project_id, site_id, entity_type, entity_id, instance_role) 精确定位实例，避免跨站串取。
+func (m *Model) GetInstanceBySiteEntityRole(ctx context.Context, projectID, siteID, entityType, entityID, role string) (e *InstanceEntity, err error) {
+	if role == "" {
+		role = InstanceRoleDetail
+	}
+	var row InstanceEntity
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&InstanceEntity{}).
+			Where("project_id = ? AND site_id = ? AND entity_type = ? AND entity_id = ? AND instance_role = ?",
+				projectID, siteID, entityType, entityID, role).
+			First(&row).Error
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+// FindInstanceBySitePath 按 (project_id, site_id, url_path) 精确定位实例，支持同工程不同站点使用相同路径。
+func (m *Model) FindInstanceBySitePath(ctx context.Context, projectID, siteID, urlPath string) (e *InstanceEntity, err error) {
+	var row InstanceEntity
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&InstanceEntity{}).
+			Where("project_id = ? AND site_id = ? AND url_path = ?", projectID, siteID, urlPath).
+			First(&row).Error
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
 }
 
 func (m *Model) GetInstanceByEntityRole(ctx context.Context, projectID, entityType, entityID, role string) (e *InstanceEntity, err error) {

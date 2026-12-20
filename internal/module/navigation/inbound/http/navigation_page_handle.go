@@ -93,7 +93,9 @@ func (h *Handle) NavigationNewPage(c *web.Ctx) {
 		return
 	}
 	pageview.RenderPage(c, NavigationsNewPageTemplate, &navigationdto.NavigationsNewPageResp{
-		Projects: data.Projects, SelectedProject: data.SelectedProject, Kind: data.Kind,
+		Projects: data.Projects, SelectedProject: data.SelectedProject,
+		Sites: data.Sites, SelectedSiteID: data.SelectedSiteID,
+		Kind:          data.Kind,
 		ParentOptions: data.ParentOptions, SourceGroups: data.SourceGroups,
 	})
 }
@@ -130,24 +132,14 @@ func (h *Handle) NavigationEditPage(c *web.Ctx) {
 	if item.PanelBlockID != nil {
 		panelID = *item.PanelBlockID
 	}
-	blocks := make([]navigationdto.NavigationPanelBlockOption, 0)
-	panelAvail := h.blocks != nil
-	if panelAvail {
-		list, lerr := h.blocks.List(c.Request().Context(), &blockcontract.ListReq{ProjectID: projectID})
-		if lerr != nil {
-			logger.Scene("page").With("project", projectID).Error(lerr, "加载导航面板块候选失败")
-			panelAvail = false
-		} else {
-			for _, b := range list {
-				blocks = append(blocks, navigationdto.NavigationPanelBlockOption{ID: b.ID, Name: b.Name})
-			}
-		}
-	}
-	projects, _ := h.projects.List(c.Request().Context())
+	blocks, panelAvail := h.loadPanelBlockOptions(c.Request().Context(), projectID)
+	projects, sites, siteID := h.loadProjectSitesAndSelection(c.Request().Context(), projectID, item.SiteID, query.SiteID)
 	pageview.RenderPage(c, NavigationEditPageTemplate, &navigationdto.NavigationEditPageResp{
-		Projects: projects,
+		Projects:       projects,
+		Sites:          sites,
+		SelectedSiteID: siteID,
 		Echo: navigationdto.NavigationEditEcho{
-			ID: item.ID, ProjectID: projectID, Kind: kind, Title: item.Title,
+			ID: item.ID, ProjectID: projectID, SiteID: siteID, Kind: kind, Title: item.Title,
 			Path: item.Path, Target: item.Target, UpdatedAt: item.UpdatedAt,
 			PanelBlockID: panelID, PanelWidth: item.PanelWidth,
 		},
@@ -157,6 +149,43 @@ func (h *Handle) NavigationEditPage(c *web.Ctx) {
 	})
 }
 
+func (h *Handle) loadPanelBlockOptions(ctx context.Context, projectID string) ([]navigationdto.NavigationPanelBlockOption, bool) {
+	blocks := make([]navigationdto.NavigationPanelBlockOption, 0)
+	if h.blocks == nil {
+		return blocks, false
+	}
+	list, err := h.blocks.List(ctx, &blockcontract.ListReq{ProjectID: projectID})
+	if err != nil {
+		logger.Scene("page").With("project", projectID).Error(err, "加载导航面板块候选失败")
+		return blocks, false
+	}
+	for _, b := range list {
+		blocks = append(blocks, navigationdto.NavigationPanelBlockOption{ID: b.ID, Name: b.Name})
+	}
+	return blocks, true
+}
+
+func (h *Handle) loadProjectSitesAndSelection(ctx context.Context, projectID, preferredSiteID, fallbackSiteID string) ([]projectcontract.ProjectResp, []projectcontract.SiteResp, string) {
+	projects, _ := h.projects.List(ctx)
+	sites := h.listProjectSites(ctx, projectID)
+	siteID := strings.TrimSpace(preferredSiteID)
+	if siteID == "" {
+		siteID = strings.TrimSpace(fallbackSiteID)
+	}
+	return projects, sites, siteID
+}
+
+func (h *Handle) loadNavigationTree(ctx context.Context, projectID, siteID, kind string) ([]*navigationdto.NavigationNode, error) {
+	if siteID != "" {
+		if bySite, ok := h.svc.(interface {
+			TreeBySite(context.Context, string, string, string) ([]*navigationdto.NavigationNode, error)
+		}); ok {
+			return bySite.TreeBySite(ctx, projectID, siteID, kind)
+		}
+	}
+	return h.svc.Tree(ctx, projectID, kind)
+}
+
 func (h *Handle) buildNavigationsData(c *web.Ctx, query *navigationdto.NavigationsPageQuery) (*navigationdto.NavigationsPageResp, error) {
 	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
@@ -164,11 +193,12 @@ func (h *Handle) buildNavigationsData(c *web.Ctx, query *navigationdto.Navigatio
 		return nil, err
 	}
 	selected := projectcontract.PickSelected(query.Project, projects)
+	sites, selectedSiteID := h.resolveSelectedSite(ctx, selected, query.SiteID)
 	kind := normalizeNavKind(query.Kind)
 	rows := make([]navigationdto.NavigationMenuRow, 0, 8)
 	var groups []navigationcontract.SourceGroup
 	if selected != "" {
-		nodes, terr := h.svc.Tree(ctx, selected, kind)
+		nodes, terr := h.loadNavigationTree(ctx, selected, selectedSiteID, kind)
 		if terr != nil {
 			return nil, terr
 		}
@@ -198,11 +228,42 @@ func (h *Handle) buildNavigationsData(c *web.Ctx, query *navigationdto.Navigatio
 		}
 	}
 	return &navigationdto.NavigationsPageResp{
-		Projects: projects, SelectedProject: selected, Kind: kind,
+		Projects: projects, SelectedProject: selected,
+		Sites: sites, SelectedSiteID: selectedSiteID,
+		Kind: kind,
 		Rows: rows, ParentOptions: parents, SourceGroups: sourceGroups,
 
 		MenuID: normalizeMenuFocus(query.Menu),
 	}, nil
+}
+
+func (h *Handle) listProjectSites(ctx context.Context, projectID string) []projectcontract.SiteResp {
+	if h.sites == nil || strings.TrimSpace(projectID) == "" {
+		return nil
+	}
+	sites, err := h.sites.ListSites(ctx, projectID)
+	if err != nil {
+		logger.Scene("page").With("projectId", projectID).With("err", err).Warn("站点列表读取失败，导航页不显示站点筛选")
+		return nil
+	}
+	return sites
+}
+
+func (h *Handle) resolveSelectedSite(ctx context.Context, projectID, rawSiteID string) ([]projectcontract.SiteResp, string) {
+	sites := h.listProjectSites(ctx, projectID)
+	want := strings.TrimSpace(rawSiteID)
+	if want == "" {
+		return sites, ""
+	}
+	if h.sites == nil {
+		return sites, want
+	}
+	for i := range sites {
+		if sites[i].ID == want {
+			return sites, sites[i].ID
+		}
+	}
+	return sites, ""
 }
 
 func normalizeMenuFocus(raw string) string {
@@ -254,7 +315,8 @@ func navEditEchoOf(form *navigationdto.PanelForm) navigationdto.NavigationEditEc
 		return navigationdto.NavigationEditEcho{}
 	}
 	return navigationdto.NavigationEditEcho{
-		ID: strings.TrimSpace(form.ID), ProjectID: strings.TrimSpace(form.ProjectID), Kind: strings.TrimSpace(form.Kind),
+		ID: strings.TrimSpace(form.ID), ProjectID: strings.TrimSpace(form.ProjectID), SiteID: strings.TrimSpace(form.SiteID),
+		Kind: strings.TrimSpace(form.Kind),
 		Title: form.Title, Path: form.Path, Target: form.Target, UpdatedAt: form.ExpectedUpdatedAt,
 		PanelBlockID: form.PanelBlockID, PanelWidth: form.PanelWidth,
 	}

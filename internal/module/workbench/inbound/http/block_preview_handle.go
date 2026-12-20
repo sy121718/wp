@@ -2,7 +2,9 @@ package workbenchhttp
 
 import (
 	"net/http"
+	"strings"
 
+	presentationdto "go_wp/internal/module/presentation/dto"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
@@ -26,5 +28,28 @@ func (h *Handle) BlockPreviewDraft(c *web.Ctx) {
 		pageview.FailStatus(c, response.ErrorStatus(err), "workbench", err)
 		return
 	}
-	h.renderPreview(c, json.RawMessage(req.DraftDocument), block.ProjectID, "", true, previewLang(c, req.Lang), workbenchservice.PreviewDocBlock)
+	h.renderBlockPreview(c, block.ID, block.ProjectID, json.RawMessage(req.DraftDocument),
+		req.EntityType, req.EntityID, req.ProjectID, previewLang(c, req.Lang), true)
+}
+
+func (h *Handle) renderBlockPreview(c *web.Ctx, blockID, blockProjectID string, doc json.RawMessage,
+	rawEntityType, rawEntityID, rawProjectID, lang string, withEditorBridge bool) {
+	entityType := strings.TrimSpace(rawEntityType)
+	entityID := strings.TrimSpace(rawEntityID)
+	if entityType != "" && entityID != "" && h.templatePreview != nil {
+		projectID := strings.TrimSpace(rawProjectID)
+		if projectID == "" {
+			projectID = blockProjectID
+		}
+		h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
+			EntityType:    entityType,
+			EntityID:      entityID,
+			ProjectID:     projectID,
+			Lang:          lang,
+			BlockID:       blockID,
+			BlockDocument: doc,
+		}, withEditorBridge)
+		return
+	}
+	h.renderPreview(c, doc, blockProjectID, "", withEditorBridge, lang, workbenchservice.PreviewDocBlock)
 }

@@ -2,6 +2,7 @@ package pubservice
 
 import (
 	"context"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -22,13 +23,22 @@ type siteFilesRequest struct {
 	sitemapMode, notFoundHTML string
 }
 
-// ScheduleRefreshSiteFiles 按 projectID 去抖合并站点文件刷新：
-// 短时间内的多次发布/下线/改 URL/删除只落一次 sitemap/robots/feed 刷新。
+func siteFilesDebounceKey(projectID, dir string) string {
+	pid := strings.TrimSpace(projectID)
+	if siteID := siteIDFromActiveRoot(dir); siteID != "" {
+		return pid + ":" + siteID
+	}
+	return pid + ":" + filepath.Clean(strings.TrimSpace(dir))
+}
+
+// ScheduleRefreshSiteFiles 按 (projectID, siteID/dir) 去抖合并站点文件刷新：
+// 短时间内的多次发布/下线/改 URL/删除对同一站点只落一次 sitemap/robots/feed 刷新，不同站点互不吞掉。
 func (s *Service) ScheduleRefreshSiteFiles(_ context.Context, projectID, baseURL, dir string,
 	langs []string, defaultLang, siteLangMode, sitemapMode, notFoundHTML string) {
 	if s == nil || strings.TrimSpace(projectID) == "" || strings.TrimSpace(dir) == "" {
 		return
 	}
+	key := siteFilesDebounceKey(projectID, dir)
 	req := siteFilesRequest{
 		projectID: projectID, baseURL: baseURL, dir: dir,
 		langs: append([]string(nil), langs...), defaultLang: defaultLang,
@@ -39,7 +49,7 @@ func (s *Service) ScheduleRefreshSiteFiles(_ context.Context, projectID, baseURL
 	if s.siteFilesPending == nil {
 		s.siteFilesPending = map[string]*siteFilesTimer{}
 	}
-	if pending, ok := s.siteFilesPending[projectID]; ok {
+	if pending, ok := s.siteFilesPending[key]; ok {
 		pending.run = func() { s.runScheduledSiteFiles(req) }
 		pending.timer.Reset(siteFilesDebounce)
 		return
@@ -48,14 +58,14 @@ func (s *Service) ScheduleRefreshSiteFiles(_ context.Context, projectID, baseURL
 	entry.run = func() { s.runScheduledSiteFiles(req) }
 	entry.timer = time.AfterFunc(siteFilesDebounce, func() {
 		s.siteFilesMu.Lock()
-		cur := s.siteFilesPending[projectID]
-		delete(s.siteFilesPending, projectID)
+		cur := s.siteFilesPending[key]
+		delete(s.siteFilesPending, key)
 		s.siteFilesMu.Unlock()
 		if cur != nil && cur.run != nil {
 			cur.run()
 		}
 	})
-	s.siteFilesPending[projectID] = entry
+	s.siteFilesPending[key] = entry
 }
 
 func (s *Service) runScheduledSiteFiles(req siteFilesRequest) {

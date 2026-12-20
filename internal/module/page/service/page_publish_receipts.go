@@ -32,7 +32,7 @@ func (s *Service) recoverSwitchActiveReceipt(ctx context.Context, item pubcontra
 		return false, nil
 	}
 
-	if s.activeArtifactHashAt(item.Path) != expectedHash {
+	if s.activeArtifactHashAtForSite(page.SiteID, item.Path) != expectedHash {
 		logger.Scene("publication").With("receiptId", item.ID).With("path", item.Path).
 			With("expected", expectedHash).Warn("未结案的发布回执判定为「未生效」，标记回滚")
 		s.abortPublishReceipt(ctx, item.ID, "访问面未指向本次产物")
@@ -63,7 +63,7 @@ func (s *Service) recoverSwitchActiveReceipt(ctx context.Context, item pubcontra
 			return serr
 		}
 
-		if s.activeArtifactHashAt(item.Path) != expectedHash {
+		if s.activeArtifactHashAtForSite(page.SiteID, item.Path) != expectedHash {
 			superseded = true
 			return nil
 		}
@@ -131,7 +131,7 @@ func (s *Service) recoverSwitchActiveReceipt(ctx context.Context, item pubcontra
 		return false, nil
 	}
 
-	if derr := s.settleOldPathLocked(ctx, page.ID, page.ProjectID, item.Path, item.OldPath, item.Redirect); derr != nil && !errors.Is(derr, errOldPathTaken) {
+	if derr := s.settleOldPathLockedForSite(ctx, page.ID, page.ProjectID, page.SiteID, item.Path, item.OldPath, item.Redirect); derr != nil && !errors.Is(derr, errOldPathTaken) {
 		s.keepPublishReceiptPending(item.ID, "旧路径访问面处置失败")
 		logger.Scene("publication").With("receiptId", item.ID).With("oldPath", item.OldPath).
 			Error(derr, "收敛补齐后旧路径处置失败（回执留 pending 重放）")
@@ -182,7 +182,12 @@ func (s *Service) ledgerReceiptIDOf(ctx context.Context, projectID, pageID, lang
 }
 
 func (s *Service) recoverUpdateURLReceipt(ctx context.Context, item pubcontract.PendingReceiptResp) (bool, error) {
-	_, hash, ok := s.updateURLArtifactAt(item.Path)
+	page, perr := s.locatePageInProjects(ctx, item.SourceID)
+	if perr != nil {
+		s.abortPublishReceipt(ctx, item.ID, "页面不存在")
+		return false, nil
+	}
+	_, hash, ok := s.updateURLArtifactAtForSite(page.SiteID, item.Path)
 	if !ok {
 
 		seq, seqErr := parseReceiptID(item.ID)
@@ -202,11 +207,6 @@ func (s *Service) recoverUpdateURLReceipt(ctx context.Context, item pubcontract.
 		logger.Scene("publication").With("receiptId", item.ID).With("path", item.Path).
 			With("ledgerReceiptId", cur).Warn("未结案的改 URL 回执判定为「未生效」，标记回滚")
 		s.abortPublishReceipt(ctx, item.ID, "访问面未指向本次改 URL 的新产物")
-		return false, nil
-	}
-	page, perr := s.locatePageInProjects(ctx, item.SourceID)
-	if perr != nil {
-		s.abortPublishReceipt(ctx, item.ID, "页面不存在")
 		return false, nil
 	}
 	lang := buildLang(item.Lang)
@@ -235,7 +235,7 @@ func (s *Service) recoverUpdateURLReceipt(ctx context.Context, item pubcontract.
 		}
 		versionAtLock = snap.InputVersion
 
-		_, curHash, live := s.updateURLArtifactAt(item.Path)
+		_, curHash, live := s.updateURLArtifactAtForSite(page.SiteID, item.Path)
 		if !live || curHash != hash {
 			superseded = true
 			return nil
@@ -307,7 +307,7 @@ func (s *Service) recoverUpdateURLReceipt(ctx context.Context, item pubcontract.
 		s.keepPublishReceiptPending(item.ID, "产物已过期但未入队，等待重建收敛")
 		return false, nil
 	}
-	if derr := s.settleOldPathLocked(ctx, page.ID, page.ProjectID, item.Path, item.OldPath, item.Redirect); derr != nil && !errors.Is(derr, errOldPathTaken) {
+	if derr := s.settleOldPathLockedForSite(ctx, page.ID, page.ProjectID, page.SiteID, item.Path, item.OldPath, item.Redirect); derr != nil && !errors.Is(derr, errOldPathTaken) {
 		s.keepPublishReceiptPending(item.ID, "旧路径访问面处置失败")
 		logger.Scene("publication").With("receiptId", item.ID).With("oldPath", item.OldPath).
 			Error(derr, "改 URL 收敛后旧路径处置失败（回执留 pending 重放）")
@@ -339,7 +339,7 @@ func (s *Service) recoverRollbackReceipt(ctx context.Context, item pubcontract.P
 		s.abortPublishReceipt(ctx, item.ID, "回滚目标产物缺失")
 		return false, nil
 	}
-	if s.activeArtifactHashAt(item.Path) != expectedHash {
+	if s.activeArtifactHashAtForSite(page.SiteID, item.Path) != expectedHash {
 		logger.Scene("publication").With("receiptId", item.ID).With("path", item.Path).
 			With("expected", expectedHash).Warn("未结案的回滚回执判定为「未生效」，标记回滚")
 		s.abortPublishReceipt(ctx, item.ID, "访问面未指向回滚目标产物")
@@ -360,7 +360,7 @@ func (s *Service) recoverRollbackReceipt(ctx context.Context, item pubcontract.P
 			return cerr
 		}
 
-		if s.activeArtifactHashAt(item.Path) != expectedHash {
+		if s.activeArtifactHashAtForSite(page.SiteID, item.Path) != expectedHash {
 			superseded = true
 			return nil
 		}
@@ -369,7 +369,7 @@ func (s *Service) recoverRollbackReceipt(ctx context.Context, item pubcontract.P
 			superseded = true
 			return nil
 		}
-		if aerr := s.applyRollbackTx(ctx, tx, page.ProjectID, pagemodel.PublicationRecord{
+		if aerr := s.applyRollbackTx(ctx, tx, page.ProjectID, page.SiteID, pagemodel.PublicationRecord{
 			PageID: page.ID, Lang: lang, ActivePath: item.Path,
 			ArtifactID: item.ToArtifactID, ArtifactHash: expectedHash, PublishedAt: time.Now().UTC(),
 
@@ -394,7 +394,7 @@ func (s *Service) recoverRollbackReceipt(ctx context.Context, item pubcontract.P
 		s.keepPublishReceiptPending(item.ID, "回滚未收敛")
 		return false, nil
 	}
-	if derr := s.settleOldPathLocked(ctx, page.ID, page.ProjectID, item.Path, item.OldPath, false); derr != nil && !errors.Is(derr, errOldPathTaken) {
+	if derr := s.settleOldPathLockedForSite(ctx, page.ID, page.ProjectID, page.SiteID, item.Path, item.OldPath, false); derr != nil && !errors.Is(derr, errOldPathTaken) {
 		s.keepPublishReceiptPending(item.ID, "旧路径访问面处置失败")
 		logger.Scene("publication").With("receiptId", item.ID).With("oldPath", item.OldPath).
 			Error(derr, "回滚收敛后旧路径处置失败（回执留 pending 重放）")
@@ -416,6 +416,7 @@ var ErrPublishLedgerUnavailable = errors.New("发布回执登记失败，未切�
 type publishReceiptInput struct {
 	Action         string
 	ProjectID      string
+	SiteID         string
 	PageID         string
 	Path           string
 	Lang           string
@@ -459,7 +460,7 @@ func (s *Service) beginPublishReceipt(ctx context.Context, in publishReceiptInpu
 		action = pubcontract.ReceiptActionSwitchActive
 	}
 	id, err := s.routes.BeginPublishReceipt(ctx, &pubcontract.BeginPublishReceiptReq{
-		ProjectID: in.ProjectID, Path: in.Path, PageID: in.PageID,
+		ProjectID: in.ProjectID, SiteID: in.SiteID, Path: in.Path, PageID: in.PageID,
 		FromArtifactID: in.FromArtifactID, ToArtifactID: in.ToArtifactID, Lang: in.Lang,
 		Action: action, OldPath: in.OldPath, Redirect: in.Redirect,
 
@@ -852,6 +853,7 @@ func startPendingReceiptConvergenceScheduler(ctx context.Context, svc *Service, 
 type deactivationIntent struct {
 	ReceiptID     string
 	ProjectID     string
+	SiteID        string
 	PageID        string
 	Paths         []string
 	PathArtifacts map[string]pubcontract.ReceiptPathIdentity
@@ -874,6 +876,16 @@ func (s *Service) pathIdentities(ctx context.Context, projectID, pageID string, 
 			Warn("读取页面语言账本失败，下线意图的路径归属按链接事实记录: " + perr.Error())
 		pubs = nil
 	}
+	page, gerr := s.model.GetByID(ctx, pageID, projectID)
+	if gerr != nil || page == nil || strings.TrimSpace(page.SiteID) == "" {
+		return out
+	}
+	pub, perr := s.publicationForSite(page.SiteID)
+	if perr != nil {
+		logger.Scene("publication").With("pageId", pageID).With("siteId", page.SiteID).
+			Warn("解析站点发布空间失败，路径归属跳过访问面定位器: " + perr.Error())
+		return out
+	}
 	for _, p := range paths {
 		key := strings.TrimSpace(p)
 		if key == "" {
@@ -892,8 +904,8 @@ func (s *Service) pathIdentities(ctx context.Context, projectID, pageID string, 
 			}
 			break
 		}
-		if s.publication != nil {
-			if st, ierr := s.publication.Inspect(key); ierr == nil && st != nil && st.Locator != nil {
+		if pub != nil {
+			if st, ierr := pub.Inspect(key); ierr == nil && st != nil && st.Locator != nil {
 				id.Locator = strings.TrimSpace(st.Locator.Provider + ":" + st.Locator.Key)
 			}
 		}
@@ -913,13 +925,18 @@ func (s *Service) registerDeactivationIntent(ctx context.Context, projectID, pag
 	if strings.TrimSpace(projectID) == "" || strings.TrimSpace(pageID) == "" {
 		return nil, errors.New("下线意图缺少页面归属事实")
 	}
+	page, gerr := s.model.GetByID(ctx, pageID, projectID)
+	if gerr != nil || page == nil || strings.TrimSpace(page.SiteID) == "" {
+		return nil, errors.New("下线意图缺少页面站点归属事实")
+	}
+	siteID := strings.TrimSpace(page.SiteID)
 	ids := s.pathIdentities(ctx, projectID, pageID, cleaned)
 	path := strings.TrimSpace(primaryPath)
 	if path == "" {
 		path = firstNonEmptyPath(cleaned)
 	}
 	id, rerr := s.routes.BeginPublishReceipt(ctx, &pubcontract.BeginPublishReceiptReq{
-		ProjectID: projectID, Path: path, PageID: pageID,
+		ProjectID: projectID, SiteID: siteID, Path: path, PageID: pageID,
 		Action:        pubcontract.ReceiptActionDeactivate,
 		OldPaths:      cleaned,
 		OldPath:       firstNonEmptyPath(cleaned),
@@ -932,23 +949,25 @@ func (s *Service) registerDeactivationIntent(ctx context.Context, projectID, pag
 		return nil, errors.New("登记下线意图失败（未改动访问面）: 回执登记未返回 id")
 	}
 	return &deactivationIntent{
-		ReceiptID: id, ProjectID: projectID, PageID: pageID,
+		ReceiptID: id, ProjectID: projectID, SiteID: siteID, PageID: pageID,
 		Paths: cleaned, PathArtifacts: ids,
 	}, nil
 }
 
-func (s *Service) registerProjectDeactivationIntent(ctx context.Context, projectID, path string) (*deactivationIntent, error) {
+func (s *Service) registerProjectDeactivationIntent(ctx context.Context, projectID, siteID, path string) (*deactivationIntent, error) {
 	if s == nil || s.routes == nil {
 		return nil, errors.New("下线意图登记端口未装配")
 	}
 	projectID = strings.TrimSpace(projectID)
+	siteID = strings.TrimSpace(siteID)
 	path = strings.TrimSpace(path)
-	if projectID == "" || path == "" {
-		return nil, errors.New("下线意图缺少工程或路径事实")
+	if projectID == "" || siteID == "" || path == "" {
+		return nil, errors.New("下线意图缺少工程、站点或路径事实")
 	}
-	ids := s.redirectPathIdentities(ctx, path)
+	ids := s.redirectPathIdentities(ctx, projectID, siteID, path)
 	id, rerr := s.routes.BeginPublishReceipt(ctx, &pubcontract.BeginPublishReceiptReq{
 		ProjectID:     projectID,
+		SiteID:        siteID,
 		Path:          path,
 		Action:        pubcontract.ReceiptActionDeactivate,
 		OldPaths:      []string{path},
@@ -966,21 +985,27 @@ func (s *Service) registerProjectDeactivationIntent(ctx context.Context, project
 		return nil, errors.New("登记下线意图失败（未改动访问面）: 回执登记未返回 id")
 	}
 	return &deactivationIntent{
-		ReceiptID: id, ProjectID: projectID, Paths: []string{path}, PathArtifacts: ids,
+		ReceiptID: id, ProjectID: projectID, SiteID: siteID, Paths: []string{path}, PathArtifacts: ids,
 	}, nil
 }
 
-func (s *Service) redirectPathIdentities(ctx context.Context, path string) map[string]pubcontract.ReceiptPathIdentity {
+func (s *Service) redirectPathIdentities(ctx context.Context, projectID, siteID, path string) map[string]pubcontract.ReceiptPathIdentity {
 	out := make(map[string]pubcontract.ReceiptPathIdentity, 1)
 	key := strings.TrimSpace(path)
-	if key == "" {
+	sid := strings.TrimSpace(siteID)
+	if key == "" || sid == "" {
 		return out
 	}
 	var id pubcontract.ReceiptPathIdentity
-	if s.publication != nil {
-		if st, ierr := s.publication.Inspect(key); ierr == nil && st != nil && st.Locator != nil {
-			id.Locator = strings.TrimSpace(st.Locator.Provider + ":" + st.Locator.Key)
-		}
+	pub, perr := s.publicationForSite(sid)
+	if perr != nil {
+		logger.Scene("publication").With("projectId", projectID).With("path", key).With("siteId", sid).
+			Warn("解析站点发布空间失败，重定向路径归属跳过访问面定位器: " + perr.Error())
+		out[key] = id
+		return out
+	}
+	if st, ierr := pub.Inspect(key); ierr == nil && st != nil && st.Locator != nil {
+		id.Locator = strings.TrimSpace(st.Locator.Provider + ":" + st.Locator.Key)
 	}
 	out[key] = id
 	return out

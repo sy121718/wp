@@ -45,12 +45,14 @@ func (s *Service) PublishDetails(ctx context.Context, projectID, entityType stri
 		return err
 	}
 	paths := make(map[string]string, len(targets))
+	siteIDs := make(map[string]string, len(targets))
 	ids := make([]string, 0, len(targets))
 	for _, target := range targets {
 		if _, dup := paths[target.EntityID]; dup || strings.TrimSpace(target.EntityID) == "" {
 			return presentationenums.Err(presentationenums.ErrInvalidParam)
 		}
 		paths[target.EntityID] = target.DefaultPath
+		siteIDs[target.EntityID] = strings.TrimSpace(target.SiteID)
 		ids = append(ids, target.EntityID)
 	}
 	slices.Sort(ids)
@@ -79,6 +81,10 @@ func (s *Service) PublishDetails(ctx context.Context, projectID, entityType stri
 		inst := existing[id]
 		create := inst == nil
 		if create {
+			siteID := strings.TrimSpace(siteIDs[id])
+			if siteID == "" || uuid.Validate(siteID) != nil {
+				return presentationenums.Err(presentationenums.ErrInvalidParam)
+			}
 			path, err := s.normalizeLogicalPath(ctx, projectID, paths[id])
 			if err != nil || path == "" || paths[id] == "" {
 				return presentationenums.Err(presentationenums.ErrInvalidPath)
@@ -87,7 +93,7 @@ func (s *Service) PublishDetails(ctx context.Context, projectID, entityType stri
 				return err
 			}
 			now := time.Now().UTC()
-			inst = &presentationmodel.InstanceEntity{ID: uuid.NewString(), ProjectID: projectID, EntityType: entityType, EntityID: id,
+			inst = &presentationmodel.InstanceEntity{ID: uuid.NewString(), ProjectID: projectID, SiteID: siteID, EntityType: entityType, EntityID: id,
 				InstanceRole: presentationmodel.InstanceRoleDetail, URLPath: path, Stale: true, CreatedAt: now, UpdatedAt: now}
 		}
 		frozen, err := s.freezeDetailInputs(ctx, inst, publishIntent{resolveDoc: func(ctx context.Context, row *presentationmodel.InstanceEntity) (*contenttemplatecontract.ResolvedTemplate, error) {
@@ -114,10 +120,16 @@ func (s *Service) PublishDetails(ctx context.Context, projectID, entityType stri
 
 func (s *Service) commitDetailBatch(ctx context.Context, projectID string, builds []detailBuild) error {
 	var claimed []string
+	claimedBySite := make(map[string][]string)
+	var siteOrder []string
 	for _, b := range builds {
+		sid := strings.TrimSpace(b.inst.SiteID)
+		if _, ok := claimedBySite[sid]; !ok {
+			siteOrder = append(siteOrder, sid)
+		}
 		for i := range b.results {
 			result := &b.results[i]
-			state, err := s.inspectOwnedPath(projectID, b.inst.ID, result.accessPath)
+			state, err := s.inspectOwnedPathForSite(b.inst.SiteID, projectID, b.inst.ID, result.accessPath)
 			if err != nil {
 				return err
 			}
@@ -127,10 +139,17 @@ func (s *Service) commitDetailBatch(ctx context.Context, projectID string, build
 			// 同址重建期间仍可访问上一版；首次出现的路径要等交换成功才可被目录引用。
 			result.pathPending = state.Kind != publish.PublicationPage
 			claimed = append(claimed, result.accessPath)
+			claimedBySite[sid] = append(claimedBySite[sid], result.accessPath)
 		}
 	}
-	if err := s.publication.ValidateSwitchPaths(claimed); err != nil {
-		return presentationenums.Err(presentationenums.ErrPathOccupied)
+	for _, sid := range siteOrder {
+		pub, perr := publish.PublicationStoreForSpace(publish.ActiveRoot(), sid)
+		if perr != nil {
+			return fmt.Errorf("解析站点发布空间失败: %w", perr)
+		}
+		if err := pub.ValidateSwitchPaths(claimedBySite[sid]); err != nil {
+			return presentationenums.Err(presentationenums.ErrPathOccupied)
+		}
 	}
 	batchID := uuid.NewString()
 	_, uncertain, err := s.m.InTransaction(ctx, func(tx *gorm.DB) error {
@@ -172,6 +191,11 @@ func (s *Service) commitDetailBatch(ctx context.Context, projectID string, build
 
 func (s *Service) commitDetailTx(ctx context.Context, tx *gorm.DB, b detailBuild, batchID string, size int) error {
 	inst, frozen := b.inst, b.frozen
+	if disabled, derr := s.m.IsPublishTargetDisabledTx(ctx, tx, inst.ProjectID, inst.SiteID, inst.EntityType, inst.EntityID); derr != nil {
+		return derr
+	} else if disabled {
+		return errPublishTargetDisabled
+	}
 	if b.create {
 		// 唯一约束仲裁并发新建。绝不把竞争者的实例作为本批新建项删除或覆盖。
 		if err := s.m.CreateInstanceTx(tx, inst); err != nil {
@@ -196,7 +220,7 @@ func (s *Service) commitDetailTx(ctx context.Context, tx *gorm.DB, b detailBuild
 			return err
 		}
 		id, err := s.routes.BeginPublishReceiptTx(ctx, tx, &pubcontract.BeginPublishReceiptReq{
-			BatchID: batchID, BatchSize: size, ProjectID: inst.ProjectID, PresentationID: inst.ID, Action: activateCommittedDetail,
+			BatchID: batchID, BatchSize: size, ProjectID: inst.ProjectID, SiteID: inst.SiteID, PresentationID: inst.ID, Action: activateCommittedDetail,
 			Lang: r.lang, Path: r.accessPath, ToArtifactID: r.artifactID, CapturedInputVersion: frozen.inputVersion,
 		})
 		if err != nil {
@@ -216,7 +240,7 @@ func (s *Service) commitDetailTx(ctx context.Context, tx *gorm.DB, b detailBuild
 func (s *Service) applyCommittedDetail(ctx context.Context, item pubcontract.PendingReceiptResp) (bool, error) {
 	superseded := false
 	err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		_, err := s.m.LockInstanceForActivationTx(ctx, tx, item.ProjectID, item.SourceID)
+		locked, err := s.m.LockInstanceForActivationTx(ctx, tx, item.ProjectID, item.SourceID)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			superseded = true
 			return nil
@@ -233,16 +257,20 @@ func (s *Service) applyCommittedDetail(ctx context.Context, item pubcontract.Pen
 			superseded = true
 			return nil
 		}
+		pub, perr := s.publicationForSite(locked.SiteID)
+		if perr != nil {
+			return fmt.Errorf("解析站点发布空间失败: %w", perr)
+		}
 		// 历史无批次回执保留单入口协议，复用同一归属校验。
-		return s.withPath(item.Path, func() error {
-			change, err := s.detailActivationTx(ctx, tx, item, p)
+		return s.withPath(strings.TrimSpace(locked.SiteID)+":"+item.Path, func() error {
+			change, err := s.detailActivationTxWithPubSite(ctx, tx, locked.SiteID, item, p, pub)
 			if err != nil || change.Before == change.After {
 				return err
 			}
-			if err := s.publication.Activate(item.Path, change.After); err != nil {
+			if err := pub.Activate(item.Path, change.After); err != nil {
 				return err
 			}
-			if s.activeArtifactHash(item.Path) != p.ArtifactHash {
+			if activeArtifactHashWithPub(pub, item.Path) != p.ArtifactHash {
 				return fmt.Errorf("访问面未指向回执 %s 的产物", item.ID)
 			}
 			return nil
@@ -312,12 +340,12 @@ func (s *Service) unpublishInstances(ctx context.Context, projectID string, rows
 			paths = utils.MergeTrimmed("", paths)
 			owners := make(map[string]pubcontract.ReceiptPathIdentity, len(paths))
 			for _, path := range paths {
-				st, err := s.inspectOwnedPath(projectID, row.ID, path)
+				st, err := s.inspectOwnedPathForSite(row.SiteID, projectID, row.ID, path)
 				if err != nil {
 					return err
 				}
 				if st.Kind == publish.PublicationRedirect {
-					owner, err := s.routes.RouteOwnerTx(ctx, tx, projectID, path)
+					owner, err := s.routes.RouteOwnerForSiteTx(ctx, tx, projectID, row.SiteID, path)
 					if err != nil {
 						return err
 					}
@@ -332,7 +360,7 @@ func (s *Service) unpublishInstances(ctx context.Context, projectID string, rows
 				}
 				owners[path] = id
 			}
-			id, err := s.routes.BeginPublishReceiptTx(ctx, tx, &pubcontract.BeginPublishReceiptReq{ProjectID: projectID,
+			id, err := s.routes.BeginPublishReceiptTx(ctx, tx, &pubcontract.BeginPublishReceiptReq{ProjectID: projectID, SiteID: row.SiteID,
 				BatchID: batchID, BatchSize: len(rows), PresentationID: row.ID, Action: pubcontract.ReceiptActionDeactivate, Path: row.URLPath,
 				OldPaths: paths, OldPath: firstPath(paths), PathArtifacts: owners})
 			if err != nil {

@@ -23,6 +23,8 @@ const (
 	ReceiptActionRollback = "rollback"
 
 	ReceiptActionDeactivate = "deactivate"
+
+	ReceiptActionWithdrawTarget = "withdraw_target"
 )
 
 const (

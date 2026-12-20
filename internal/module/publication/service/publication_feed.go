@@ -22,6 +22,28 @@ import (
 	"go_wp/pkg/seo"
 )
 
+func siteIDFromActiveRoot(activeRoot string) string {
+	cleaned := filepath.Clean(strings.TrimSpace(activeRoot))
+	if cleaned == "" || cleaned == "." {
+		return ""
+	}
+	if filepath.Base(filepath.Dir(cleaned)) != "spaces" {
+		return ""
+	}
+	id := filepath.Base(cleaned)
+	if id == "" || id == "." || id == ".." || id == string(filepath.Separator) {
+		return ""
+	}
+	return id
+}
+
+func (s *Service) activeRoutesForDir(ctx context.Context, projectID, dir string) ([]pubmodel.RouteEntity, error) {
+	if siteID := siteIDFromActiveRoot(dir); siteID != "" {
+		return s.model.ListActiveRoutesBySite(ctx, projectID, siteID)
+	}
+	return s.model.ListActiveRoutes(ctx, projectID)
+}
+
 func (s *Service) refreshFeed(ctx context.Context, projectID, baseURL, dir string, langs []string, defaultLang, siteLangMode string) (err error) {
 	if projectID == "" || dir == "" {
 		return nil
@@ -29,7 +51,7 @@ func (s *Service) refreshFeed(ctx context.Context, projectID, baseURL, dir strin
 	if !seo.FeedEnabled() {
 		return publish.WithRootWrite(dir, func() error { return seo.RemoveFeed(dir) })
 	}
-	routes, err := s.model.ListActiveRoutes(ctx, projectID)
+	routes, err := s.activeRoutesForDir(ctx, projectID, dir)
 	if err != nil {
 		return err
 	}
@@ -328,7 +350,7 @@ func (s *Service) RefreshSiteFiles(ctx context.Context, projectID, baseURL, dir 
 		return nil
 	}
 
-	routes, err := s.model.ListActiveRoutes(ctx, projectID)
+	routes, err := s.activeRoutesForDir(ctx, projectID, dir)
 	if err != nil {
 		return err
 	}

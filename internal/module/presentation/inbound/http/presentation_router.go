@@ -77,6 +77,7 @@ type PresentationDeps struct {
 // PresentationModule 是 presentation 模块的装配结果：Service 供其他模块共享，Tasks 交启动层。
 type PresentationModule struct {
 	Service *presentationservice.Service
+	Targets *presentationservice.PublishTargetService
 
 	platform       *platform.Platform
 	tasks          []lifecycle.BackgroundTask
@@ -97,8 +98,16 @@ func NewPresentationModule(d PresentationDeps) *PresentationModule {
 	}
 	svc.Link(linkDeps)
 	d.LinkPage(svc)
+	targets := presentationservice.NewPublishTargetService(d.Platform.DB)
+	targets.Link(presentationservice.PublishTargetLinkDeps{
+		Routes:     d.Publications,
+		Projects:   d.Projects,
+		PathLocker: publish.DefaultPathLocker(),
+	})
+	svc.Link(presentationservice.PresentationLinkDeps{Targets: targets})
 	return &PresentationModule{
 		Service:        svc,
+		Targets:        targets,
 		platform:       d.Platform,
 		tasks:          presentationtasks.Tasks(svc),
 		siteMiddleware: d.SiteMiddleware,
@@ -137,6 +146,13 @@ func (m *PresentationModule) Setup() {
 	if p.Router != nil && len(m.siteMiddleware) > 0 {
 		siteForm := p.Router.Group("/api/site/form", m.siteMiddleware...)
 		siteForm.Fragment().POST("/submit", mw.RequestRateLimitMiddleware(10, time.Minute), NewSiteFormHandle(m.Service, m.siteFormPepper).Submit)
+	}
+	if p.API != nil && m.Targets != nil {
+		pth := NewPublishTargetHandle(m.Targets)
+		tg := p.API.Group("/presentation/targets", mw.SessionAuthMiddleware())
+		tg.JSON().POST("/set", pth.Set)
+		tg.JSON().POST("/replace", pth.Replace)
+		tg.JSON().GET("/list", pth.ListByEntity)
 	}
 	RegisterPresentationBacklog(m.Service, p.Backlog)
 	RegisterPresentationFanout(m.Service, p.Fanout)

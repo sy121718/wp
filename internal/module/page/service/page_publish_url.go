@@ -87,7 +87,7 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 		return nil, ErrInvalidPath
 	}
 
-	if err = s.ensureRouteNotOccupied(ctx, page.ProjectID, kernelNewPath, page.ID); err != nil {
+	if err = s.ensureRouteNotOccupied(ctx, page.ProjectID, page.SiteID, kernelNewPath, page.ID); err != nil {
 		logger.Scene("page").With("pageId", page.ID).With("newPath", kernelNewPath).Warn("改 URL 被拒绝：新路径已被占用")
 		return nil, err
 	}
@@ -147,7 +147,7 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 
 	receiptID, rerr := s.beginPublishReceipt(ctx, publishReceiptInput{
 		Action:    pubcontract.ReceiptActionUpdateURL,
-		ProjectID: page.ProjectID, PageID: page.ID,
+		ProjectID: page.ProjectID, SiteID: page.SiteID, PageID: page.ID,
 		Path: kernelNewPath, Lang: lang,
 		FromArtifactID: s.publishedArtifactIDOf(ctx, page, lang),
 		OldPath:        publishedPath,
@@ -179,7 +179,12 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 		}
 		newHash = compiled.Hash
 		loc := publish.ArtifactLocator(newHash)
-		if aerr := s.publication.Activate(kernelNewPath, loc); aerr != nil {
+		pub, perr := s.publicationForSite(page.SiteID)
+		if perr != nil {
+			s.abortPublishReceipt(ctx, receiptID, "访问面切换失败")
+			return fmt.Errorf("解析站点发布空间失败: %w", perr)
+		}
+		if aerr := pub.Activate(kernelNewPath, loc); aerr != nil {
 			s.abortPublishReceipt(ctx, receiptID, "访问面切换失败")
 			logger.Scene("page").With("pageId", page.ID).Error(aerr, "URL 修改失败")
 			return fmt.Errorf("激活失败（线上版本保持不变）: %w", aerr)
@@ -191,10 +196,10 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 					logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).Error(rerr, "旧 URL 301 产物构造失败（新 URL 已生效）")
 				} else if rl, perr := s.store.PutRedirect(ra); perr != nil {
 					logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).Error(perr, "旧 URL 301 产物落盘失败（新 URL 已生效）")
-				} else if aerr := s.publication.Activate(publishedPath, rl); aerr != nil {
+				} else if aerr := pub.Activate(publishedPath, rl); aerr != nil {
 					logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).Error(aerr, "旧 URL 301 激活失败（新 URL 已生效）")
 				}
-			} else if derr := s.publication.Deactivate(publishedPath); derr != nil {
+			} else if derr := pub.Deactivate(publishedPath); derr != nil {
 				logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).Error(derr, "旧 URL 取消激活失败（新 URL 已生效）")
 			}
 		}
@@ -228,7 +233,7 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 	}
 
 	oldPathSettleFailed := false
-	if derr := s.settleOldPathLocked(ctx, page.ID, page.ProjectID, kernelNewPath, publishedPath, req.WithRedirect); derr != nil {
+	if derr := s.settleOldPathLockedForSite(ctx, page.ID, page.ProjectID, page.SiteID, kernelNewPath, publishedPath, req.WithRedirect); derr != nil {
 		if errors.Is(derr, errOldPathTaken) {
 			logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).
 				Warn("改 URL 完成后旧路径已不归本页：不处置（由当前归属者负责）")
@@ -283,13 +288,13 @@ func (s *Service) updateURLCommitUnderLock(ctx context.Context, page *pagemodel.
 			return lerr
 		}
 
-		_, withdrawHash, ok := s.updateURLArtifactAt(kernelNewPath)
+		_, withdrawHash, ok := s.updateURLArtifactAtForSite(page.SiteID, kernelNewPath)
 		if !ok || withdrawHash != activeHash {
 			return errUpdateURLWithdrawn
 		}
 
-		if publishedPath != "" && publishedPath != kernelNewPath && s.activeArtifactHashAt(publishedPath) != "" &&
-			s.activeKindAt(publishedPath) != publish.PublicationRedirect && publishedPath != activeCanonicalPath {
+		if publishedPath != "" && publishedPath != kernelNewPath && s.activeArtifactHashAtForSite(page.SiteID, publishedPath) != "" &&
+			s.activeKindAtForSite(page.SiteID, publishedPath) != publish.PublicationRedirect && publishedPath != activeCanonicalPath {
 			return errUpdateURLWithdrawn
 		}
 		if snap.InputVersion != page.InputVersion {
@@ -349,12 +354,12 @@ func (s *Service) settleUpdateURLFailure(ctx context.Context, page *pagemodel.Pa
 	return mapPublishError(txErr)
 }
 
-func (s *Service) ensureRouteNotOccupied(ctx context.Context, projectID, path, selfPageID string) error {
+func (s *Service) ensureRouteNotOccupied(ctx context.Context, projectID, siteID, path, selfPageID string) error {
 	if s.routes == nil {
 		return nil
 	}
 	occupied, err := s.routes.IsPathOccupied(ctx, &pubcontract.IsOccupiedReq{
-		ProjectID: projectID, Path: path, ExcludePageID: selfPageID,
+		ProjectID: projectID, SiteID: siteID, Path: path, ExcludePageID: selfPageID,
 	})
 	if err != nil {
 		return err
@@ -476,7 +481,7 @@ func (s *Service) applyUpdateURL(ctx context.Context, tx *gorm.DB, in updateURLA
 			return rerr
 		}
 		if _, aerr := s.routes.ActivateTx(ctx, tx, &pubcontract.ActivateReq{
-			ProjectID: in.Page.ProjectID, Path: in.KernelNewPath,
+			ProjectID: in.Page.ProjectID, SiteID: in.Page.SiteID, Path: in.KernelNewPath,
 			PageID: in.Page.ID, ArtifactID: in.ArtifactRowID,
 		}); aerr != nil {
 			return aerr
@@ -503,7 +508,7 @@ func (s *Service) applyUpdateURL(ctx context.Context, tx *gorm.DB, in updateURLA
 	}
 }
 
-func (s *Service) applyRollbackTx(ctx context.Context, tx *gorm.DB, projectID string, rec pagemodel.PublicationRecord, oldPath string) error {
+func (s *Service) applyRollbackTx(ctx context.Context, tx *gorm.DB, projectID, siteID string, rec pagemodel.PublicationRecord, oldPath string) error {
 	if merr := s.model.MarkPublishedLangTx(ctx, tx, projectID, rec); merr != nil {
 		return merr
 	}
@@ -518,16 +523,29 @@ func (s *Service) applyRollbackTx(ctx context.Context, tx *gorm.DB, projectID st
 		}
 	}
 	_, aerr := s.routes.ActivateTx(ctx, tx, &pubcontract.ActivateReq{
-		ProjectID: projectID, Path: rec.ActivePath, PageID: rec.PageID, ArtifactID: rec.ArtifactID,
+		ProjectID: projectID, SiteID: siteID, Path: rec.ActivePath, PageID: rec.PageID, ArtifactID: rec.ArtifactID,
 	})
 	return aerr
 }
 
-func (s *Service) settleOldPathLocked(ctx context.Context, pageID, projectID, newPath, oldPath string, withRedirect bool) error {
-	if strings.TrimSpace(oldPath) == "" || oldPath == newPath {
+func sameCanonicalPath(a, b string) bool {
+	if a == b {
+		return true
+	}
+	na, errA := publish.NormalizeURL(a)
+	nb, errB := publish.NormalizeURL(b)
+	return errA == nil && errB == nil && na == nb
+}
+
+func (s *Service) settleOldPathLockedForSite(ctx context.Context, pageID, projectID, siteID, newPath, oldPath string, withRedirect bool) error {
+	if strings.TrimSpace(oldPath) == "" || sameCanonicalPath(oldPath, newPath) {
 		return nil
 	}
-	loc, perr := s.prepareOldPathSettle(newPath, oldPath, withRedirect)
+	pub, pubErr := s.publicationForSite(siteID)
+	if pubErr != nil {
+		return fmt.Errorf("解析站点发布空间失败: %w", pubErr)
+	}
+	loc, perr := s.prepareOldPathSettleForSite(pub, newPath, oldPath, withRedirect)
 	if perr != nil {
 		return perr
 	}
@@ -575,21 +593,21 @@ func (s *Service) settleOldPathLocked(ctx context.Context, pageID, projectID, ne
 		return txErr
 	}
 
-	if ferr := s.settleOldPathFS(oldPath, withRedirect, loc); ferr != nil {
+	if ferr := s.settleOldPathFS(pub, oldPath, withRedirect, loc); ferr != nil {
 		return fmt.Errorf("旧路径访问面处置失败 %s: %w", oldPath, ferr)
 	}
-	if withRedirect && loc != nil && s.publication != nil {
+	if withRedirect && loc != nil && pub != nil {
 		for _, cand := range redirectCandidates {
 			cand = strings.TrimSpace(cand)
 			if cand == "" || cand == oldPath || cand == newPath {
 				continue
 			}
-			st, ierr := s.publication.Inspect(cand)
+			st, ierr := pub.Inspect(cand)
 			if ierr != nil || st == nil || st.Kind != publish.PublicationRedirect || st.Redirect == nil {
 				continue
 			}
 			if strings.TrimSpace(st.Redirect.TargetPath) == oldPath {
-				if aerr := s.publication.Activate(cand, *loc); aerr != nil {
+				if aerr := pub.Activate(cand, *loc); aerr != nil {
 					return aerr
 				}
 			}
@@ -598,14 +616,14 @@ func (s *Service) settleOldPathLocked(ctx context.Context, pageID, projectID, ne
 	return nil
 }
 
-func (s *Service) prepareOldPathSettle(newPath, oldPath string, withRedirect bool) (*publish.Locator, error) {
+func (s *Service) prepareOldPathSettleForSite(pub publish.PublicationStore, newPath, oldPath string, withRedirect bool) (*publish.Locator, error) {
 	if strings.TrimSpace(oldPath) == "" || oldPath == newPath {
 		return nil, nil
 	}
 	if !withRedirect {
 		return nil, nil
 	}
-	if s.store == nil || s.publication == nil {
+	if s.store == nil || pub == nil {
 		return nil, nil
 	}
 	ra, rerr := publish.NewRedirectArtifact(newPath, 301)
@@ -679,64 +697,109 @@ func isRouteOccupiedErr(err error) bool {
 	return err != nil && errors.Is(err, facing.New(pubenums.ErrRouteOccupied))
 }
 
-func (s *Service) settleOldPathFS(oldPath string, withRedirect bool, loc *publish.Locator) error {
+func (s *Service) settleOldPathFS(pub publish.PublicationStore, oldPath string, withRedirect bool, loc *publish.Locator) error {
 	if !withRedirect {
-		if s.publication == nil {
+		if pub == nil {
 			return nil
 		}
-		if derr := s.publication.Deactivate(oldPath); derr != nil {
+		if derr := pub.Deactivate(oldPath); derr != nil {
 			return fmt.Errorf("解除访问面激活失败 %s: %w", oldPath, derr)
 		}
 		return nil
 	}
-	if loc == nil || s.publication == nil {
+	if loc == nil || pub == nil {
 		return nil
 	}
-	if aerr := s.publication.Activate(oldPath, *loc); aerr != nil {
+	if aerr := pub.Activate(oldPath, *loc); aerr != nil {
 		return aerr
 	}
 	logger.Scene("page").With("oldPath", oldPath).Info("旧路径的 301 已落盘并激活")
 	return nil
 }
 
+// TODO(multi-site): 测试/调用方未传 siteID 时仍回退 s.publication；携带 siteID 的调用方请使用 InspectPublicationPathForSite。
 func (s *Service) InspectPublicationPath(path string) (string, bool) {
-	if s == nil || s.publication == nil {
+	if s == nil {
 		return "", false
 	}
-	st, err := s.publication.Inspect(path)
+	return inspectPublicationPathWithPub(s.publication, path)
+}
+
+func (s *Service) InspectPublicationPathForSite(siteID, path string) (string, bool) {
+	if s == nil {
+		return "", false
+	}
+	pub, err := s.publicationForSite(siteID)
+	if err != nil {
+		return "", false
+	}
+	return inspectPublicationPathWithPub(pub, path)
+}
+
+func inspectPublicationPathWithPub(pub publish.PublicationStore, path string) (string, bool) {
+	if pub == nil {
+		return "", false
+	}
+	st, err := pub.Inspect(path)
 	if err != nil || st == nil || st.Kind == publish.PublicationNone || st.Locator == nil {
 		return "", false
 	}
 	return strings.TrimSpace(st.Locator.Provider + ":" + st.Locator.Key), true
 }
 
-func (s *Service) activeKindAt(path string) string {
-	if s == nil || s.publication == nil {
+func (s *Service) activeKindAtForSite(siteID, path string) string {
+	if s == nil {
 		return ""
 	}
-	state, err := s.publication.Inspect(path)
+	pub, err := s.publicationForSite(siteID)
+	if err != nil {
+		return ""
+	}
+	state, err := pub.Inspect(path)
 	if err != nil || state == nil {
 		return ""
 	}
 	return state.Kind
 }
 
-func (s *Service) activeArtifactHashAt(path string) string {
-	if s == nil || s.publication == nil {
+func (s *Service) activeArtifactHashAtForSite(siteID, path string) string {
+	if s == nil {
 		return ""
 	}
-	state, err := s.publication.Inspect(path)
+	pub, err := s.publicationForSite(siteID)
+	if err != nil {
+		return ""
+	}
+	return activeArtifactHashAtWithPub(pub, path)
+}
+
+func activeArtifactHashAtWithPub(pub publish.PublicationStore, path string) string {
+	if pub == nil {
+		return ""
+	}
+	state, err := pub.Inspect(path)
 	if err != nil || state == nil || state.Locator == nil {
 		return ""
 	}
 	return strings.TrimPrefix(state.Locator.Key, "artifacts/")
 }
 
-func (s *Service) updateURLArtifactAt(path string) (*publish.Artifact, string, bool) {
-	if s == nil || s.publication == nil || s.store == nil {
+func (s *Service) updateURLArtifactAtForSite(siteID, path string) (*publish.Artifact, string, bool) {
+	if s == nil {
 		return nil, "", false
 	}
-	state, err := s.publication.Inspect(path)
+	pub, err := s.publicationForSite(siteID)
+	if err != nil {
+		return nil, "", false
+	}
+	return s.updateURLArtifactAtWithPub(pub, path)
+}
+
+func (s *Service) updateURLArtifactAtWithPub(pub publish.PublicationStore, path string) (*publish.Artifact, string, bool) {
+	if s == nil || pub == nil || s.store == nil {
+		return nil, "", false
+	}
+	state, err := pub.Inspect(path)
 	if err != nil || state == nil || state.Kind != publish.PublicationPage || state.Locator == nil {
 		return nil, "", false
 	}
@@ -779,8 +842,12 @@ func (s *Service) ensureUpdateURLArtifactRow(ctx context.Context, page *pagemode
 
 // syncOtherLangFS 在逻辑路径迁移提交后，把其它已发布语种的访问面软链从旧本地化路径迁到新路径。
 func (s *Service) syncOtherLangFS(ctx context.Context, page *pagemodel.PageEntity, targetLang, oldLogical, newLogical string, withRedirect bool) error {
-	if s == nil || s.publication == nil || page == nil {
+	if s == nil || page == nil {
 		return nil
+	}
+	pubStore, perr := s.publicationForSite(page.SiteID)
+	if perr != nil {
+		return fmt.Errorf("解析站点发布空间失败: %w", perr)
 	}
 	pubs, err := s.model.ListPublications(ctx, page.ID)
 	if err != nil {
@@ -798,11 +865,11 @@ func (s *Service) syncOtherLangFS(ctx context.Context, page *pagemodel.PageEntit
 			continue
 		}
 		loc := publish.ArtifactLocator(pub.ArtifactHash)
-		if aerr := s.publication.Activate(newPath, loc); aerr != nil {
+		if aerr := pubStore.Activate(newPath, loc); aerr != nil {
 			return fmt.Errorf("迁移 %s 新路径 %s 失败: %w", pub.Lang, newPath, aerr)
 		}
 		if !withRedirect {
-			if derr := s.publication.Deactivate(oldPath); derr != nil {
+			if derr := pubStore.Deactivate(oldPath); derr != nil {
 				return fmt.Errorf("停用 %s 旧路径 %s 失败: %w", pub.Lang, oldPath, derr)
 			}
 			continue
@@ -818,7 +885,7 @@ func (s *Service) syncOtherLangFS(ctx context.Context, page *pagemodel.PageEntit
 		if perr != nil {
 			return perr
 		}
-		if aerr := s.publication.Activate(oldPath, rl); aerr != nil {
+		if aerr := pubStore.Activate(oldPath, rl); aerr != nil {
 			return fmt.Errorf("激活 %s 旧路径重定向失败: %w", pub.Lang, aerr)
 		}
 	}

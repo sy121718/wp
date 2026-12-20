@@ -69,7 +69,8 @@ func (h *Handle) BlockPreview(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrBlockNotFound))
 		return
 	}
-	h.renderPreview(c, block.Document, block.ProjectID, "", req.Editor == "1", req.Lang, workbenchservice.PreviewDocBlock)
+	h.renderBlockPreview(c, block.ID, block.ProjectID, block.Document,
+		req.EntityType, req.EntityID, req.ProjectID, req.Lang, req.Editor == "1")
 }
 
 // PreviewDraft 用表单提交的草稿预览页面。

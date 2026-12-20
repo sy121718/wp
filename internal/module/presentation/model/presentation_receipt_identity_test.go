@@ -24,12 +24,18 @@ func seedInstance(t *testing.T, db *gorm.DB, projectID, id string) {
 	templateID := seedTemplate(t, db, projectID)
 	now := time.Now().UTC()
 
+	siteID := "f0000000-0000-4000-8000-" + projectID[len(projectID)-12:]
+	if err := db.Exec(`INSERT INTO sites (id, project_id, code, name, status, is_default)
+		VALUES (?, ?, 'default', '测试默认站', 'draft', true)
+		ON CONFLICT (id) DO NOTHING`, siteID, projectID).Error; err != nil {
+		t.Fatalf("插入测试站点失败: %v", err)
+	}
 	entityID := "e0000000-0000-4000-8000-" + id[len(id)-12:]
 	if err := db.Exec(`INSERT INTO presentation_instances
-		(id, project_id, entity_type, entity_id, template_id, url_path, render_mode,
+		(id, project_id, site_id, entity_type, entity_id, template_id, url_path, render_mode,
 		 stale, input_version, create_time, update_time)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-		id, projectID, "article", entityID, templateID, "/seed/"+id, "template",
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+		id, projectID, siteID, "article", entityID, templateID, "/seed/"+id, "template",
 		false, 0, now, now).Error; err != nil {
 		t.Fatalf("插入实例失败: %v", err)
 	}

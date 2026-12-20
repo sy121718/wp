@@ -39,7 +39,7 @@ func (h *Handle) Workbench(c *web.Ctx) {
 		return
 	}
 	if blockID := strings.TrimSpace(req.Block); blockID != "" {
-		h.workbenchBlock(c, blockID, req.ReturnURL)
+		h.workbenchBlock(c, blockID, req.ReturnURL, req.EntityType, req.EntityID, req.ProjectID)
 		return
 	}
 	if templateID := strings.TrimSpace(req.Template); templateID != "" {
@@ -120,41 +120,37 @@ func queryLang(c *web.Ctx) string {
 	return strings.TrimSpace(req.Lang)
 }
 
-func (h *Handle) workbenchBlock(c *web.Ctx, blockID, returnURL string) {
+func (h *Handle) workbenchBlock(c *web.Ctx, blockID, returnURL, rawEntityType, rawEntityID, rawProjectID string) {
 	block, err := h.svc.BlockByID(c.Request().Context(), blockID)
 	if err != nil || block == nil {
-
 		if err != nil {
-			logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("blockId", blockID).
-				Error(err, "全局块读取失败")
+			logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("blockId", blockID).Error(err, "全局块读取失败")
 		}
 		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrBlockNotFound))
 		return
 	}
 	documentJSON, err := canvasDocument(block.Document)
 	if err != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("blockId", blockID).
-			Error(err, "块文档序列化失败")
+		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("blockId", blockID).Error(err, "块文档序列化失败")
 		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrBlockEncodeFailed))
 		return
 	}
+	entityType, entityID, projectID := blockEntityContext(rawEntityType, rawEntityID, rawProjectID, block.ProjectID)
 	meta := h.canvasMeta(c, EditTargetBlock, block.ID, block.ProjectID)
-	meta.SaveBase = EditTargetBlock
-	meta.BlockName = new(block.Name)
-	meta.Kind = new(block.Kind)
-	meta.Version = new(block.Version)
-	meta.ReturnURL = safepath.LocalReturnPath(returnURL)
+	meta.SaveBase, meta.BlockName, meta.Kind = EditTargetBlock, new(block.Name), new(block.Kind)
+	meta.Version, meta.ReturnURL = new(block.Version), safepath.LocalReturnPath(returnURL)
+	if entityType != "" && entityID != "" {
+		meta.EntityType, meta.EntityID = new(entityType), new(entityID)
+	}
 	schemas, err := componentsForCanvas()
 	if err != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("blockId", blockID).
-			Error(err, "组件 schema 生成失败")
+		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("blockId", blockID).Error(err, "组件 schema 生成失败")
 		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrComponentSchemaBuildFailed))
 		return
 	}
 	schemasJSON, err := json.Marshal(schemas)
 	if err != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("blockId", blockID).
-			Error(err, "组件 schema 序列化失败")
+		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("blockId", blockID).Error(err, "组件 schema 序列化失败")
 		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))
 		return
 	}
@@ -175,8 +171,31 @@ func (h *Handle) workbenchBlock(c *web.Ctx, blockID, returnURL string) {
 		Schemas:     utils.JsonSafe(string(schemasJSON)),
 		JSVer:       templates.StaticJSVersion(),
 		EditorEntry: workbenchservice.EditorEntryURL(!mw.DevMode()),
-		PreviewURL:  "/workbench/block/preview?id=" + block.ID + "&editor=1&lang=" + url.QueryEscape(currentLang),
+		PreviewURL:  blockPreviewURL(block.ID, currentLang, entityType, entityID, projectID),
 	})
+}
+
+func blockEntityContext(rawEntityType, rawEntityID, rawProjectID, fallbackProjectID string) (entityType, entityID, projectID string) {
+	entityType = strings.TrimSpace(rawEntityType)
+	entityID = strings.TrimSpace(rawEntityID)
+	projectID = strings.TrimSpace(rawProjectID)
+	if projectID == "" {
+		projectID = fallbackProjectID
+	}
+	return entityType, entityID, projectID
+}
+
+func blockPreviewURL(blockID, lang, entityType, entityID, projectID string) string {
+	q := url.Values{}
+	q.Set("id", blockID)
+	q.Set("editor", "1")
+	q.Set("lang", lang)
+	if entityType != "" && entityID != "" {
+		q.Set("entityType", entityType)
+		q.Set("entityId", entityID)
+		q.Set("projectId", projectID)
+	}
+	return "/workbench/block/preview?" + q.Encode()
 }
 
 func (h *Handle) workbenchTemplate(c *web.Ctx, templateID, rawEntityType, rawEntityID, rawProjectID string) {

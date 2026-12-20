@@ -158,6 +158,12 @@ func TestEditorGeometryBrowser(t *testing.T) {
 			if kind == "root" {
 				roots[0] = child
 			}
+			if kind == "ruler" {
+				roots = []any{
+					map[string]any{"id": "a", "type": "core.spacer", "props": map[string]any{"advanced": map[string]any{"width": map[string]string{"desktop": "160px"}, "height": map[string]string{"desktop": "64px"}, "margin": map[string]any{"desktop": map[string]string{"top": "0", "left": "0"}}}}},
+					map[string]any{"id": "tall", "type": "core.container", "props": map[string]any{"tag": "div", "advanced": map[string]any{"width": map[string]string{"desktop": "100%"}, "height": map[string]string{"desktop": "1600px"}}}},
+				}
+			}
 			if kind == "structure-tabs" || kind == "structure-accordion" {
 				geometry := func(w, h, x, y string) map[string]any {
 					a := map[string]any{"width": map[string]string{"desktop": w}, "height": map[string]string{"desktop": h}, "padding": map[string]any{"desktop": map[string]string{"top": "0", "right": "0", "bottom": "0", "left": "0"}}}

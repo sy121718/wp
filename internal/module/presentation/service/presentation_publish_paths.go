@@ -55,9 +55,21 @@ func firstNonEmpty(values ...string) string {
 	return utils.FirstNonEmpty(values...)
 }
 
+func siteScopedPaths(siteID string, paths []string) []string {
+	sid := strings.TrimSpace(siteID)
+	if sid == "" {
+		return paths
+	}
+	out := make([]string, len(paths))
+	for i, p := range paths {
+		out[i] = sid + ":" + p
+	}
+	return out
+}
+
 func (s *Service) disposeOldPathsTx(ctx context.Context, tx *gorm.DB,
 	inst *presentationmodel.InstanceEntity, oldPaths []string, newPath, artifactID string, withRedirect bool) error {
-	return s.withPaths(oldPaths, func() error {
+	return s.withPaths(siteScopedPaths(inst.SiteID, oldPaths), func() error {
 		for _, oldPath := range oldPaths {
 			if oerr := s.reverifyOldPathOwnershipTx(ctx, tx, inst, oldPath); oerr != nil {
 				return oerr
@@ -73,7 +85,7 @@ func (s *Service) disposeOldPathsTx(ctx context.Context, tx *gorm.DB,
 func (s *Service) reverifyOldPathOwnershipTx(ctx context.Context, tx *gorm.DB,
 	inst *presentationmodel.InstanceEntity, oldPath string) error {
 	if s.routes != nil {
-		owner, oerr := s.routes.RouteOwnerTx(ctx, tx, inst.ProjectID, oldPath)
+		owner, oerr := s.routes.RouteOwnerForSiteTx(ctx, tx, inst.ProjectID, inst.SiteID, oldPath)
 		if oerr != nil && !errors.Is(oerr, gorm.ErrRecordNotFound) {
 			return oerr
 		}
@@ -86,12 +98,16 @@ func (s *Service) reverifyOldPathOwnershipTx(ctx context.Context, tx *gorm.DB,
 			}
 		}
 	}
-	_, err := s.inspectOwnedPath(inst.ProjectID, inst.ID, oldPath)
+	_, err := s.inspectOwnedPathForSite(inst.SiteID, inst.ProjectID, inst.ID, oldPath)
 	return err
 }
 
 func (s *Service) disposeOldPathTx(ctx context.Context, tx *gorm.DB,
 	inst *presentationmodel.InstanceEntity, oldPath, newPath, artifactID string, withRedirect bool) error {
+	pub, perr := s.publicationForSite(inst.SiteID)
+	if perr != nil {
+		return fmt.Errorf("解析站点发布空间失败: %w", perr)
+	}
 	if withRedirect {
 		ra, rerr := publish.NewRedirectArtifact(newPath, 301)
 		if rerr != nil {
@@ -103,33 +119,41 @@ func (s *Service) disposeOldPathTx(ctx context.Context, tx *gorm.DB,
 		}
 		if s.routes != nil {
 			if _, derr := s.routes.RedirectTx(ctx, tx, &pubcontract.RedirectReq{
-				ProjectID: inst.ProjectID, OldPath: oldPath,
+				ProjectID: inst.ProjectID, SiteID: inst.SiteID, OldPath: oldPath,
 				PresentationID: inst.ID, ArtifactID: artifactID,
 			}); derr != nil {
 				return derr
 			}
 		}
-		if aerr := s.publication.Activate(oldPath, loc); aerr != nil {
+		if aerr := pub.Activate(oldPath, loc); aerr != nil {
 			return aerr
 		}
 		return s.flattenRedirectChainTx(ctx, tx, inst, oldPath, newPath, artifactID, loc)
 	}
 	if s.routes != nil {
 		if derr := s.routes.DeactivateTx(ctx, tx, &pubcontract.DeactivateReq{
-			ProjectID: inst.ProjectID, Path: oldPath, PresentationID: inst.ID,
+			ProjectID: inst.ProjectID, SiteID: inst.SiteID, Path: oldPath, PresentationID: inst.ID,
 		}); derr != nil {
 			return derr
 		}
 	}
-	return s.publication.Deactivate(oldPath)
+	return pub.Deactivate(oldPath)
 }
 
 var errOldPathFSTargetForeign = errors.New("旧路径的访问面链接已被其他产物接管")
 
-// 各工程路由按工程隔离，但本地访问面共享目录。页面归属必须取自实际产物，
+// 各工程路由按工程隔离，但本地访问面按站点空间隔离。页面归属必须取自实际产物，
 // 不能把“本工程没有别的路由”或登记时看到的链接当成归属证明。
-func (s *Service) inspectOwnedPath(projectID, instanceID, path string) (*publish.PublicationState, error) {
-	st, err := s.publication.Inspect(path)
+func (s *Service) inspectOwnedPathForSite(siteID, projectID, instanceID, path string) (*publish.PublicationState, error) {
+	pub, perr := s.publicationForSite(siteID)
+	if perr != nil {
+		return nil, fmt.Errorf("解析站点发布空间失败: %w", perr)
+	}
+	return s.inspectOwnedPathWithPub(projectID, instanceID, path, pub)
+}
+
+func (s *Service) inspectOwnedPathWithPub(projectID, instanceID, path string, pub publish.PublicationStore) (*publish.PublicationState, error) {
+	st, err := pub.Inspect(path)
 	if err != nil {
 		return nil, err
 	}
@@ -157,6 +181,10 @@ func (s *Service) flattenRedirectChainTx(ctx context.Context, tx *gorm.DB,
 	if s.routes == nil || s.publication == nil || inst == nil {
 		return nil
 	}
+	pub, perr := s.publicationForSite(inst.SiteID)
+	if perr != nil {
+		return fmt.Errorf("解析站点发布空间失败: %w", perr)
+	}
 	candidates, err := s.routes.ListRedirectPathsTx(ctx, tx, &pubcontract.ListRedirectPathsReq{
 		ProjectID:      inst.ProjectID,
 		PresentationID: inst.ID,
@@ -169,7 +197,7 @@ func (s *Service) flattenRedirectChainTx(ctx context.Context, tx *gorm.DB,
 		if cand == "" || cand == oldPath || cand == newPath {
 			continue
 		}
-		st, ierr := s.publication.Inspect(cand)
+		st, ierr := pub.Inspect(cand)
 		if ierr != nil || st == nil || st.Kind != publish.PublicationRedirect || st.Redirect == nil {
 			continue
 		}
@@ -178,13 +206,14 @@ func (s *Service) flattenRedirectChainTx(ctx context.Context, tx *gorm.DB,
 		}
 		if _, rerr := s.routes.RedirectTx(ctx, tx, &pubcontract.RedirectReq{
 			ProjectID:      inst.ProjectID,
+			SiteID:         inst.SiteID,
 			OldPath:        cand,
 			PresentationID: inst.ID,
 			ArtifactID:     artifactID,
 		}); rerr != nil {
 			return rerr
 		}
-		if aerr := s.publication.Activate(cand, loc); aerr != nil {
+		if aerr := pub.Activate(cand, loc); aerr != nil {
 			return aerr
 		}
 	}
@@ -257,11 +286,20 @@ func (s *Service) artifactHashByID(ctx context.Context, artifactID string) (stri
 	return strings.TrimSpace(hash), nil
 }
 
-func (s *Service) activeArtifactHash(path string) string {
-	if s == nil || s.publication == nil {
+// activeArtifactHashForSite 读取指定站点发布空间下 path 当前激活的产物哈希。
+func (s *Service) activeArtifactHashForSite(siteID, path string) string {
+	pub, err := s.publicationForSite(siteID)
+	if err != nil {
 		return ""
 	}
-	state, err := s.publication.Inspect(path)
+	return activeArtifactHashWithPub(pub, path)
+}
+
+func activeArtifactHashWithPub(pub publish.PublicationStore, path string) string {
+	if pub == nil {
+		return ""
+	}
+	state, err := pub.Inspect(path)
 	if err != nil || state == nil || state.Locator == nil {
 		return ""
 	}
@@ -315,7 +353,7 @@ func (s *Service) pathIdentities(ctx context.Context, inst *presentationmodel.In
 			Warn("读取实例语言账本失败，下线意图的路径归属按链接事实记录: " + perr.Error())
 		pubs = nil
 	}
-	return s.identitiesForPaths(pubs, paths)
+	return s.identitiesForPathsForSite(inst.SiteID, pubs, paths)
 }
 
 func publicationIdentity(pubs []presentationmodel.PublicationEntity, key string) pubcontract.ReceiptPathIdentity {
@@ -335,7 +373,21 @@ func publicationIdentity(pubs []presentationmodel.PublicationEntity, key string)
 	return id
 }
 
-func (s *Service) identitiesForPaths(pubs []presentationmodel.PublicationEntity, paths []string) map[string]pubcontract.ReceiptPathIdentity {
+func (s *Service) identitiesForPathsForSite(siteID string, pubs []presentationmodel.PublicationEntity, paths []string) map[string]pubcontract.ReceiptPathIdentity {
+	var pub publish.PublicationStore
+	if s.publication != nil {
+		if scoped, perr := s.publicationForSite(siteID); perr == nil {
+			pub = scoped
+		} else {
+			logger.Scene("build").With("siteId", siteID).
+				Warn("解析站点发布空间失败，下线意图的路径归属不记录访问面定位器: " + perr.Error())
+		}
+	}
+	return s.identitiesForPathsWithPub(pubs, paths, pub)
+}
+
+func (s *Service) identitiesForPathsWithPub(pubs []presentationmodel.PublicationEntity, paths []string,
+	pub publish.PublicationStore) map[string]pubcontract.ReceiptPathIdentity {
 	out := make(map[string]pubcontract.ReceiptPathIdentity, len(paths))
 	for _, p := range paths {
 		key := strings.TrimSpace(p)
@@ -343,8 +395,8 @@ func (s *Service) identitiesForPaths(pubs []presentationmodel.PublicationEntity,
 			continue
 		}
 		id := publicationIdentity(pubs, key)
-		if s.publication != nil {
-			if st, ierr := s.publication.Inspect(key); ierr == nil && st != nil && st.Locator != nil {
+		if pub != nil {
+			if st, ierr := pub.Inspect(key); ierr == nil && st != nil && st.Locator != nil {
 				id.Locator = strings.TrimSpace(st.Locator.Provider + ":" + st.Locator.Key)
 			}
 		}
@@ -367,6 +419,7 @@ func (s *Service) registerDeactivationIntent(ctx context.Context, inst *presenta
 	ids := s.pathIdentities(ctx, inst, paths)
 	id, rerr := s.routes.BeginPublishReceipt(ctx, &pubcontract.BeginPublishReceiptReq{
 		ProjectID:      inst.ProjectID,
+		SiteID:         inst.SiteID,
 		Path:           strings.TrimSpace(inst.URLPath),
 		PresentationID: inst.ID,
 		Action:         pubcontract.ReceiptActionDeactivate,
@@ -421,7 +474,7 @@ func (s *Service) completeDeactivationIntent(ctx context.Context,
 		return s.completePublishReceipt(ctx, intent.ReceiptID)
 	}
 
-	executed, werr := s.withdrawDeactivatedLinksLocked(ctx, inst.ProjectID, inst.ID, intent.ReceiptID)
+	executed, werr := s.withdrawDeactivatedLinksLockedForSite(ctx, inst.ProjectID, inst.SiteID, inst.ID, intent.ReceiptID)
 	if werr != nil {
 		s.lastOldPathPending.Store(1)
 		s.NotifyPendingReceipt()
@@ -439,20 +492,24 @@ func (s *Service) ensureDeactivationPathsUnchanged(ctx context.Context,
 	return deactivationPathsUnchanged(registered, s.instanceActivePaths(ctx, inst))
 }
 
-func (s *Service) withdrawDeactivatedLinks(ctx context.Context, tx *gorm.DB, projectID, instanceID string,
-	ids map[string]pubcontract.ReceiptPathIdentity, paths []string) error {
+func (s *Service) withdrawDeactivatedLinksWithPub(ctx context.Context, tx *gorm.DB, projectID, siteID, instanceID string,
+	ids map[string]pubcontract.ReceiptPathIdentity, paths []string, pub publish.PublicationStore) error {
 	if len(paths) == 0 {
 		return nil
 	}
-	return s.withPaths(paths, func() error {
+	sid := strings.TrimSpace(siteID)
+	if sid == "" {
+		return fmt.Errorf("%w: 缺少 siteId，拒绝撤掉物理访问面", errOldPathFSTargetForeign)
+	}
+	return s.withPaths(siteScopedPaths(sid, paths), func() error {
 		for _, p := range paths {
 			if strings.TrimSpace(p) == "" {
 				continue
 			}
-			if oerr := s.verifyDeactivatedPathOwner(ctx, tx, projectID, instanceID, p, ids[p]); oerr != nil {
+			if oerr := s.verifyDeactivatedPathOwnerWithPub(ctx, tx, projectID, sid, instanceID, p, ids[p], pub); oerr != nil {
 				return oerr
 			}
-			if derr := s.publication.Deactivate(p); derr != nil {
+			if derr := pub.Deactivate(p); derr != nil {
 				return fmt.Errorf("撤掉访问路径 %s 失败: %w", p, derr)
 			}
 		}
@@ -460,28 +517,38 @@ func (s *Service) withdrawDeactivatedLinks(ctx context.Context, tx *gorm.DB, pro
 	})
 }
 
-func (s *Service) verifyDeactivatedPathOwner(ctx context.Context, tx *gorm.DB, projectID, instanceID, path string,
-	registered pubcontract.ReceiptPathIdentity) error {
+func (s *Service) verifyDeactivatedPathOwnerWithPub(ctx context.Context, tx *gorm.DB, projectID, siteID, instanceID, path string,
+	registered pubcontract.ReceiptPathIdentity, pub publish.PublicationStore) error {
 	if s.routes != nil {
-
-		owner, oerr := s.routes.RouteOwnerTx(ctx, tx, projectID, path)
+		sid := strings.TrimSpace(siteID)
+		if sid == "" {
+			return fmt.Errorf("%w: 缺少 siteId，无法校验路径 %s 的站点归属", errOldPathFSTargetForeign, path)
+		}
+		rs, ok := s.routes.(interface {
+			RouteOwnerForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID, path string) (*pubcontract.RouteOwnerResp, error)
+		})
+		if !ok || rs == nil {
+			return fmt.Errorf("%w: 路由契约不支持按站点查询归属", errOldPathFSTargetForeign)
+		}
+		owner, oerr := rs.RouteOwnerForSiteTx(ctx, tx, projectID, sid, path)
 		if oerr != nil && !errors.Is(oerr, gorm.ErrRecordNotFound) {
 			return oerr
 		}
 		if oerr == nil && owner != nil {
-			if owner.ProjectID != projectID {
-				return fmt.Errorf("%w: 路径 %s 已属于其它工程", errOldPathFSTargetForeign, path)
+			if owner.ProjectID != projectID || owner.SiteID != sid {
+				return fmt.Errorf("%w: 路径 %s 已属于其它工程或站点", errOldPathFSTargetForeign, path)
 			}
 			if owner.PresentationID == nil || *owner.PresentationID != instanceID {
 				return fmt.Errorf("%w: 路径 %s 的路由占用已转给其它实体", errOldPathFSTargetForeign, path)
 			}
 		}
 	}
-	return s.verifyDeactivatedTarget(projectID, instanceID, path, registered)
+	return s.verifyDeactivatedTargetWithPub(projectID, instanceID, path, registered, pub)
 }
 
-func (s *Service) verifyDeactivatedTarget(projectID, instanceID, path string, registered pubcontract.ReceiptPathIdentity) error {
-	st, ierr := s.inspectOwnedPath(projectID, instanceID, path)
+func (s *Service) verifyDeactivatedTargetWithPub(projectID, instanceID, path string, registered pubcontract.ReceiptPathIdentity,
+	pub publish.PublicationStore) error {
+	st, ierr := s.inspectOwnedPathWithPub(projectID, instanceID, path, pub)
 	if ierr != nil {
 		return ierr
 	}
@@ -575,7 +642,30 @@ func (s *Service) recoverDeactivateReceipt(ctx context.Context, item pubcontract
 	return false, nil
 }
 
+func deactivationSiteID(raw json.RawMessage) string {
+	if len(raw) == 0 {
+		return ""
+	}
+	var probe struct {
+		SiteID string `json:"siteId"`
+	}
+	if err := json.Unmarshal(raw, &probe); err != nil {
+		return ""
+	}
+	return strings.TrimSpace(probe.SiteID)
+}
+
 func (s *Service) withdrawDeactivatedLinksLocked(ctx context.Context, projectID, instanceID,
+	receiptID string) (executed bool, err error) {
+	return s.withdrawDeactivatedLinksLockedWithSite(ctx, projectID, "", instanceID, receiptID)
+}
+
+func (s *Service) withdrawDeactivatedLinksLockedForSite(ctx context.Context, projectID, siteID, instanceID,
+	receiptID string) (executed bool, err error) {
+	return s.withdrawDeactivatedLinksLockedWithSite(ctx, projectID, strings.TrimSpace(siteID), instanceID, receiptID)
+}
+
+func (s *Service) withdrawDeactivatedLinksLockedWithSite(ctx context.Context, projectID, hintedSiteID, instanceID,
 	receiptID string) (executed bool, err error) {
 	txErr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		if serr := rls.ScopeTx(tx, projectID); serr != nil {
@@ -591,11 +681,23 @@ func (s *Service) withdrawDeactivatedLinksLocked(ctx context.Context, projectID,
 			return lerr
 		}
 		if row.ReceiptState != "pending" {
-
 			return nil
 		}
 		if !deactivationBusinessCommitted(row.ReceiptData) {
 			return fmt.Errorf("%w: 下线回执缺少已提交事实", errPublishStateMoved)
+		}
+		siteID := deactivationSiteID(row.ReceiptData)
+		if siteID == "" {
+			siteID = strings.TrimSpace(hintedSiteID)
+		} else if hintedSiteID != "" && siteID != hintedSiteID {
+			return fmt.Errorf("%w: 回执站点 %s 与调用方站点 %s 不一致", errOldPathFSTargetForeign, siteID, hintedSiteID)
+		}
+		if siteID == "" {
+			return fmt.Errorf("%w: 下线回执 %s 缺少 siteId，拒绝操作物理访问面", errOldPathFSTargetForeign, receiptID)
+		}
+		pub, perr := s.publicationForSite(siteID)
+		if perr != nil {
+			return fmt.Errorf("解析站点发布空间失败: %w", perr)
 		}
 		ids := deactivationPathArtifacts(row.ReceiptData)
 
@@ -604,7 +706,7 @@ func (s *Service) withdrawDeactivatedLinksLocked(ctx context.Context, projectID,
 			return fmt.Errorf("%w: 下线回执缺少路径事实", errPublishStateMoved)
 		}
 		executed = true
-		return s.withdrawDeactivatedLinks(ctx, tx, projectID, instanceID, ids, lockedPaths)
+		return s.withdrawDeactivatedLinksWithPub(ctx, tx, projectID, siteID, instanceID, ids, lockedPaths, pub)
 	})
 	if txErr != nil {
 		return false, txErr

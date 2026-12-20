@@ -37,8 +37,18 @@ type menuFenceFixture struct {
 	model     *presentationmodel.Model
 	pres      *presentationservice.Service
 	projectID string
+	siteID    string
 	instance  string
 	entity    string
+}
+
+func defaultSiteIDForProject(t *testing.T, db *gorm.DB, projectID string) string {
+	t.Helper()
+	site, err := projectservice.NewSiteService(db, nil).GetDefaultSite(context.Background(), projectID)
+	if err != nil || site == nil || site.ID == "" {
+		t.Fatalf("查询工程默认站点失败: project=%s site=%+v err=%v", projectID, site, err)
+	}
+	return site.ID
 }
 
 func newMenuFenceFixture(t *testing.T) *menuFenceFixture {
@@ -58,6 +68,7 @@ func newMenuFenceFixture(t *testing.T) *menuFenceFixture {
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
+	siteID := defaultSiteIDForProject(t, db, project.ID)
 	contentSvc := contentservice.NewService(db, nil, nil)
 	registry := core.NewEntitySourceRegistry()
 	if err := contentSvc.RegisterEntityTypes(registry); err != nil {
@@ -77,7 +88,7 @@ func newMenuFenceFixture(t *testing.T) *menuFenceFixture {
 	}})
 
 	if _, err := navSvc.Create(ctx, &navigationdto.CreateReq{
-		ProjectID: project.ID, Title: "栅栏菜单", Path: "/fence-menu", Kind: "header",
+		ProjectID: project.ID, SiteID: siteID, Title: "栅栏菜单", Path: "/fence-menu", Kind: "header",
 	}); err != nil {
 		t.Fatalf("创建导航项失败: %v", err)
 	}
@@ -93,14 +104,14 @@ func newMenuFenceFixture(t *testing.T) *menuFenceFixture {
 		t.Fatalf("创建实体失败: %v", err)
 	}
 	inst, err := presSvc.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: project.ID, EntityType: "article", EntityID: entity.ID, URLPath: "/menu-fence",
+		ProjectID: project.ID, SiteID: siteID, EntityType: "article", EntityID: entity.ID, URLPath: "/menu-fence",
 	})
 	if err != nil {
 		t.Fatalf("创建实例失败: %v", err)
 	}
 	return &menuFenceFixture{
 		db: db, model: presentationmodel.NewModel(db), pres: presSvc,
-		projectID: project.ID, instance: inst.ID, entity: entity.ID,
+		projectID: project.ID, siteID: siteID, instance: inst.ID, entity: entity.ID,
 	}
 }
 
@@ -112,6 +123,7 @@ func newMenuFenceProject(t *testing.T, f *menuFenceFixture) string {
 	if err != nil {
 		t.Fatalf("创建邻工程失败: %v", err)
 	}
+	siteID := defaultSiteIDForProject(t, f.db, project.ID)
 	contentSvc := contentservice.NewService(f.db, nil, nil)
 	registry := core.NewEntitySourceRegistry()
 	if err := contentSvc.RegisterEntityTypes(registry); err != nil {
@@ -129,7 +141,7 @@ func newMenuFenceProject(t *testing.T, f *menuFenceFixture) string {
 		Queue:     buildservice.NewService(f.db),
 	}})
 	if _, err := navSvc.Create(ctx, &navigationdto.CreateReq{
-		ProjectID: project.ID, Title: "邻工程菜单", Path: "/other-menu", Kind: "header",
+		ProjectID: project.ID, SiteID: siteID, Title: "邻工程菜单", Path: "/other-menu", Kind: "header",
 	}); err != nil {
 		t.Fatalf("创建邻工程导航项失败: %v", err)
 	}
@@ -148,7 +160,7 @@ func newMenuFenceProject(t *testing.T, f *menuFenceFixture) string {
 		t.Fatalf("创建邻工程实体失败: %v", err)
 	}
 	inst, err := presSvc.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: project.ID, EntityType: "article", EntityID: entity.ID, URLPath: "/other-fence",
+		ProjectID: project.ID, SiteID: siteID, EntityType: "article", EntityID: entity.ID, URLPath: "/other-fence",
 	})
 	if err != nil {
 		t.Fatalf("创建邻工程实例失败: %v", err)

@@ -130,6 +130,7 @@ type pagesAdminHandle struct {
 	pages          pagecontract.PageService
 	projects       projectcontract.ProjectReader
 	projectCreator projectcontract.ProjectCreator
+	sites          projectcontract.SiteReader
 
 	blocks blockcontract.BlockService
 
@@ -421,12 +422,13 @@ func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, e
 	}
 
 	filter, projectID, filteredProject, themeID := h.pageListScope(c, projects)
+	sites, selectedSiteID := h.resolveSelectedSite(ctx, projectID, filter)
 	pg, limit := pagination.ParsePageParams(filter.Page, filter.Limit)
 
 	statuses := utils.MergeTrimmed(filter.Status, filter.Statuses)
 	statusSingle := singlePageQueryString(statuses)
 	pages, paging, err := h.listPagesPaged(ctx, &pagecontract.ListReq{
-		ProjectID: projectID, ThemeID: themeID,
+		ProjectID: projectID, SiteID: selectedSiteID, ThemeID: themeID,
 		Lang: filter.Lang, LangState: filter.State,
 		Keyword: filter.Keyword, Status: statusSingle, Statuses: statuses,
 		Page: pg, Limit: limit,
@@ -437,16 +439,51 @@ func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, e
 	langOptions, langStates, selectedLang := pageListLangFilter(h.enabledLangsOf(ctx, projectID), filter.Lang, filter.State)
 	receiptPending, receiptOldest, receiptLast := h.receiptBacklog(ctx)
 	resp := &pagedto.PagesPageResp{
-		Title: pageenums.MsgPagesTitle, Projects: projects, Pages: h.pageRowsOf(pages),
-		SelectedProject: projectID, FilteredProject: filteredProject,
+		Title: pageenums.MsgPagesTitle, Projects: projects, Sites: sites, Pages: h.pageRowsOf(pages),
+		SelectedProject: projectID, SelectedSiteID: selectedSiteID, FilteredProject: filteredProject,
 		LangOptions: langOptions, LangStateOptions: langStates, SelectedLang: selectedLang, FilteredLang: selectedLang != "",
 		FilterKeyword: strings.TrimSpace(filter.Keyword), FilterStatus: statusSingle, FilterStatuses: statuses,
 		Pagination: paging, Blueprints: h.blueprintOptions(ctx),
 		ReceiptPending: receiptPending, ReceiptOldest: receiptOldest, ReceiptLastConverge: receiptLast,
 		ReceiptAlert: receiptPending > 0, ReceiptKnown: true, StaleOverview: h.staleOverview(ctx),
 	}
-	resp.HasFilter = resp.ComputeHasFilter()
+	resp.HasFilter = resp.ComputeHasFilter() || selectedSiteID != ""
 	return resp, nil
+}
+
+func (h *pagesAdminHandle) listProjectSites(ctx context.Context, projectID string) []projectcontract.SiteResp {
+	if h.sites == nil || strings.TrimSpace(projectID) == "" {
+		return nil
+	}
+	sites, err := h.sites.ListSites(ctx, projectID)
+	if err != nil {
+		logger.Scene("page").With("projectId", projectID).With("err", err).Warn("站点列表读取失败，页面列表不显示站点筛选")
+		return nil
+	}
+	return sites
+}
+
+func (h *pagesAdminHandle) resolveSelectedSite(ctx context.Context, projectID string, filter *pagedto.PageListQueryReq) ([]projectcontract.SiteResp, string) {
+	sites := h.listProjectSites(ctx, projectID)
+	want := ""
+	if filter != nil {
+		want = strings.TrimSpace(filter.SiteID)
+		if want == "" {
+			want = strings.TrimSpace(filter.Site)
+		}
+	}
+	if want == "" {
+		return sites, ""
+	}
+	if h.sites == nil {
+		return sites, want
+	}
+	for i := range sites {
+		if sites[i].ID == want {
+			return sites, sites[i].ID
+		}
+	}
+	return sites, ""
 }
 
 func singlePageQueryString(vals []string) string {
@@ -476,13 +513,7 @@ func (h *pagesAdminHandle) pageListScope(c *web.Ctx, projects []projectcontract.
 		wantProject = strings.TrimSpace(filter.ProjectID)
 	}
 	projectID, filteredProject := focusProjectID(projects, wantProject)
-	themeID := ""
-	if projectID != "" {
-		if theme, err := h.projects.GetActiveTheme(c.Request().Context(), projectID); err == nil && theme != nil {
-			themeID = theme.ID
-		}
-	}
-	return filter, projectID, filteredProject, themeID
+	return filter, projectID, filteredProject, ""
 }
 
 func (h *pagesAdminHandle) pageRowsOf(pages []pagedto.PageResp) []pagedto.PageRowResp {

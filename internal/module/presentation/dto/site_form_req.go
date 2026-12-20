@@ -4,11 +4,13 @@ package presentationdto
 //
 // Contract 是浏览器回传的版本索引，服务端只在当前激活的产物里匹配它。
 type SiteFormSubmitReq struct {
-	ProjectID string
-	PagePath  string
-	Contract  string
-	IPHash    string
-	Fields    map[string]string
+	ProjectID    string
+	SourceSiteID string
+	SourceDomain string
+	PagePath     string
+	Contract     string
+	IPHash       string
+	Fields       map[string]string
 }
 
 // SiteFormSubmitForm 是浏览器表单的显式入口形态（binding.ParseForm 绑定）：

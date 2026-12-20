@@ -210,11 +210,12 @@ func (s *Service) AddSources(ctx context.Context, req *navigationdto.AddSourceRe
 		}
 
 		sortOrder := maxSortOrder
+		siteID := s.resolveSiteID(ctx, projectID, req.SiteID)
 		for _, target := range targets {
 			sortOrder++
 			sourceID := target.sourceID
 			entity := &navigationmodel.NavigationEntity{
-				ID: uuid.NewString(), ProjectID: projectID, Title: target.title, Path: target.path,
+				ID: uuid.NewString(), ProjectID: projectID, SiteID: siteID, Title: target.title, Path: target.path,
 				Kind: kind, SortOrder: sortOrder,
 				SourceType: sourceType, SourceID: &sourceID, Target: targetSelf,
 				CreatedAt: at, UpdatedAt: at,

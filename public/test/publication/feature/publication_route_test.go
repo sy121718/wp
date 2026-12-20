@@ -15,6 +15,7 @@ import (
 
 const (
 	projectID = "cccccccc-0000-0000-0000-000000000001"
+	siteID    = "cccccccc-0000-0000-0000-000000000011"
 	pageID    = "dddddddd-0000-0000-0000-000000000001"
 
 	otherPageID = "dddddddd-0000-0000-0000-000000000002"
@@ -34,13 +35,22 @@ func newPublicationService(t *testing.T) *pubservice.Service {
 	if err := db.Exec("INSERT INTO projects (id, name, settings, create_time, update_time) VALUES (?, '站点', '{}', NOW(), NOW())", projectID).Error; err != nil {
 		t.Fatalf("准备工程失败: %v", err)
 	}
+	if err := db.Exec(`INSERT INTO sites (id, project_id, code, name, status, is_default, appearance, settings, default_lang, enabled_langs, config_version, create_time, update_time)
+		VALUES (?, ?, 'default', '默认站', 'active', true, '{}', '{}', 'zh-CN', '{"zh-CN"}', 1, NOW(), NOW())`, siteID, projectID).Error; err != nil {
+		t.Fatalf("准备默认站点失败: %v", err)
+	}
 	return pubservice.NewService(db)
 }
 
 func seedReservedRoute(t *testing.T, svc *pubservice.Service, path, pageID string) {
 	t.Helper()
-	if err := svc.Model().RouteDB(context.Background()).Create(&pubmodel.RouteEntity{
-		ProjectID: projectID, Path: path, PageID: strPtr(pageID),
+	ctx := context.Background()
+	if err := svc.Model().RouteDB(ctx).Exec(`INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, input_version, excluded_langs, create_time, update_time)
+		VALUES (?, ?, ?, 'home', 'none', ?, '{}'::jsonb, 1, false, 0, '{}', NOW(), NOW()) ON CONFLICT (id) DO NOTHING`, pageID, projectID, siteID, path).Error; err != nil {
+		t.Fatalf("准备测试页面失败: %v", err)
+	}
+	if err := svc.Model().RouteDB(ctx).Create(&pubmodel.RouteEntity{
+		ProjectID: projectID, SiteID: siteID, Path: path, PageID: strPtr(pageID),
 		RouteKind: pubmodel.RouteReserved, UpdatedAt: timeNow(),
 	}).Error; err != nil {
 		t.Fatalf("准备 reserved 占用失败: %v", err)
@@ -53,7 +63,7 @@ func TestPublicationActivateAndDeactivate(t *testing.T) {
 	seedReservedRoute(t, svc, "/about", pageID)
 
 	route, err := svc.Activate(ctx, &pubdto.ActivateReq{
-		ProjectID: projectID, Path: "/about/", PageID: pageID, ArtifactID: artifactUUID,
+		ProjectID: projectID, SiteID: siteID, Path: "/about/", PageID: pageID, ArtifactID: artifactUUID,
 	})
 	if err != nil {
 		t.Fatalf("激活失败: %v", err)
@@ -67,7 +77,7 @@ func TestPublicationActivateAndDeactivate(t *testing.T) {
 		t.Fatalf("应有 1 条 committed 回执: %d", committed)
 	}
 
-	if err = svc.Deactivate(ctx, &pubdto.DeactivateReq{ProjectID: projectID, Path: "/about"}); err != nil {
+	if err = svc.Deactivate(ctx, &pubdto.DeactivateReq{ProjectID: projectID, SiteID: siteID, Path: "/about"}); err != nil {
 		t.Fatalf("取消激活失败: %v", err)
 	}
 	var remaining int64
@@ -83,7 +93,7 @@ func TestPublicationActivateRejectsForeignRoute(t *testing.T) {
 	seedReservedRoute(t, svc, "/taken", otherPageID)
 
 	_, err := svc.Activate(ctx, &pubdto.ActivateReq{
-		ProjectID: projectID, Path: "/taken", PageID: pageID, ArtifactID: artifactUUID,
+		ProjectID: projectID, SiteID: siteID, Path: "/taken", PageID: pageID, ArtifactID: artifactUUID,
 	})
 	if err == nil || !strings.Contains(err.Error(), pubenums.ErrRouteOccupied) {
 		t.Fatalf("他人占用应被拒绝: %v", err)
@@ -112,7 +122,7 @@ func TestPublicationRenameReservedConflict(t *testing.T) {
 	seedReservedRoute(t, svc, "/new", otherPageID)
 
 	err := svc.RenameReserved(ctx, &pubdto.RenameReservedReq{
-		ProjectID: projectID, PageID: pageID, OldPath: "/old", NewPath: "/new",
+		ProjectID: projectID, SiteID: siteID, PageID: pageID, OldPath: "/old", NewPath: "/new",
 	})
 	if err == nil || !strings.Contains(err.Error(), pubenums.ErrRouteOccupied) {
 		t.Fatalf("新路径被他人占用时应返回 ErrRouteTaken: %v", err)
@@ -129,7 +139,7 @@ func TestPublicationRedirectAndNotFound(t *testing.T) {
 	seedReservedRoute(t, svc, "/old", pageID)
 
 	route, err := svc.Redirect(ctx, &pubdto.RedirectReq{
-		ProjectID: projectID, OldPath: "/old", PageID: pageID, ArtifactID: redirectArtifactUUID,
+		ProjectID: projectID, SiteID: siteID, OldPath: "/old", PageID: pageID, ArtifactID: redirectArtifactUUID,
 	})
 	if err != nil {
 		t.Fatalf("重定向标记失败: %v", err)
@@ -137,8 +147,12 @@ func TestPublicationRedirectAndNotFound(t *testing.T) {
 	if route.RouteKind != pubmodel.RouteRedirect {
 		t.Fatalf("旧路径应为 redirect: %+v", route)
 	}
+	if err := svc.Model().RouteDB(ctx).Exec(`INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, input_version, excluded_langs, create_time, update_time)
+		VALUES (?, ?, ?, 'home', 'none', '/missing', '{}'::jsonb, 1, false, 0, '{}', NOW(), NOW()) ON CONFLICT (id) DO NOTHING`, missingPageID, projectID, siteID).Error; err != nil {
+		t.Fatalf("准备 missingPage 失败: %v", err)
+	}
 	if _, err = svc.Activate(ctx, &pubdto.ActivateReq{
-		ProjectID: projectID, Path: "/missing", PageID: missingPageID, ArtifactID: artifactUUID,
+		ProjectID: projectID, SiteID: siteID, Path: "/missing", PageID: missingPageID, ArtifactID: artifactUUID,
 	}); err != nil {
 		t.Fatalf("幂等激活应成功建立占用: %v", err)
 	}

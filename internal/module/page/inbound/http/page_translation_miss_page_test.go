@@ -31,11 +31,18 @@ func seedMissFixture(t *testing.T) (svc *pageservice.Service, projectID, project
 	support.SeedProjectRow(t, db, projectID, "缺译报告用例")
 	support.SeedProjectRow(t, db, projectEmpty, "缺译报告空态用例")
 
+	siteID := "50000000-0000-4000-8000-000000000001"
+	if err := db.Exec(
+		`INSERT INTO sites (id, project_id, code, name, status, is_default, appearance, settings, default_lang, enabled_langs, config_version, create_time, update_time) `+
+			`VALUES (?, ?, 'default', '默认站', 'active', true, '{}'::jsonb, '{}'::jsonb, 'zh-CN', ARRAY['zh-CN']::text[], 1, now(), now()) ON CONFLICT (id) DO NOTHING`,
+		siteID, projectID).Error; err != nil {
+		t.Fatalf("准备站点行失败：%v", err)
+	}
 	pageID := "50000000-0000-0000-0000-0000000000a1"
 	if err := db.Exec(
-		"INSERT INTO pages (id, project_id, kind, content_target_type, draft_path, draft_document, draft_version, create_time, update_time) "+
-			"VALUES (?, ?, 'home', 'none', '/about', '{}'::jsonb, 1, now(), now())",
-		pageID, projectID).Error; err != nil {
+		"INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path, draft_document, draft_version, create_time, update_time) "+
+			"VALUES (?, ?, ?, 'home', 'none', '/about', '{}'::jsonb, 1, now(), now())",
+		pageID, projectID, siteID).Error; err != nil {
 		t.Fatalf("准备页面行失败：%v", err)
 	}
 

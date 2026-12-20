@@ -66,16 +66,16 @@ func (s *Service) Create(ctx context.Context, req *pagedto.CreateReq) (res *page
 	}
 
 	now := time.Now().UTC()
+	siteID := strings.TrimSpace(req.SiteID)
+	if siteID == "" {
+		return nil, ErrInvalidParam
+	}
 	page := &pagemodel.PageEntity{
-		ID: uuid.NewString(), ProjectID: req.ProjectID, Kind: req.Kind,
+		ID: uuid.NewString(), ProjectID: req.ProjectID, SiteID: siteID, Kind: req.Kind,
 		ContentTargetType: req.ContentTargetType, ContentTargetID: req.ContentTargetID,
 		SourceArticleID: normalizeSourceArticleID(req.SourceArticleID),
 		DraftPath:       path, DraftDocument: doc, DraftVersion: 1, Stale: true,
 		CreatedAt: now, UpdatedAt: now,
-	}
-
-	if themeID := s.ActiveThemeID(ctx, req.ProjectID); themeID != "" {
-		page.ThemeID = &themeID
 	}
 	revision := &pagemodel.RevisionEntity{
 		ID: uuid.NewString(), PageID: page.ID, Version: page.DraftVersion,
@@ -88,10 +88,10 @@ func (s *Service) Create(ctx context.Context, req *pagedto.CreateReq) (res *page
 		if lerr := s.lockAndCheckPageTemplateRefsTx(ctx, tx, page.ProjectID, checkDoc); lerr != nil {
 			return lerr
 		}
-		if rerr := s.reservePathTx(ctx, tx, page.ProjectID, path, page.ID); rerr != nil {
-			return rerr
+		if cerr := s.model.CreateWithRevisionTx(ctx, tx, page, revision); cerr != nil {
+			return cerr
 		}
-		return s.model.CreateWithRevisionTx(ctx, tx, page, revision)
+		return s.reservePathTx(ctx, tx, page.ProjectID, page.SiteID, path, page.ID)
 	}); err != nil {
 		return nil, mapPersistenceError(err)
 	}
@@ -117,7 +117,7 @@ func (s *Service) initFromBlueprint(ctx context.Context, blueprintID string) (js
 	return doc, nil
 }
 
-func (s *Service) reservePathTx(ctx context.Context, tx *gorm.DB, projectID, path, pageID string) error {
+func (s *Service) reservePathTx(ctx context.Context, tx *gorm.DB, projectID, siteID, path, pageID string) error {
 	if s.routes == nil {
 		return nil
 	}
@@ -128,7 +128,7 @@ func (s *Service) reservePathTx(ctx context.Context, tx *gorm.DB, projectID, pat
 	if len(routePaths) == 0 {
 		return nil
 	}
-	if rerr := s.routes.ReservePathsTx(ctx, tx, projectID, pageID, routePaths); rerr != nil {
+	if rerr := s.routes.ReservePathsTx(ctx, tx, projectID, siteID, pageID, routePaths); rerr != nil {
 		if errors.Is(rerr, gorm.ErrDuplicatedKey) || strings.Contains(rerr.Error(), "23505") ||
 			strings.Contains(rerr.Error(), pubenums.ErrRouteOccupied) {
 			return ErrPathOccupied
@@ -179,6 +179,28 @@ func (s *Service) ProjectOfPage(ctx context.Context, pageID string) (projectID s
 		return "", err
 	}
 	return page.ProjectID, nil
+}
+
+// SiteOfPage 返回页面记录真实所属的不可变 SiteID（跨工程安全定位，供表单收件箱等按页面读取发布空间，绝不靠路径猜站点）。
+func (s *Service) SiteOfPage(ctx context.Context, pageID string) (siteID string, err error) {
+	id := strings.TrimSpace(pageID)
+	if id == "" {
+		return "", ErrInvalidParam
+	}
+	if _, perr := uuid.Parse(id); perr != nil {
+		return "", ErrInvalidParam
+	}
+	page, err := s.locatePageInProjects(ctx, id)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return "", ErrPageNotFound
+	}
+	if err != nil {
+		return "", err
+	}
+	if strings.TrimSpace(page.SiteID) == "" {
+		return "", ErrInvalidParam
+	}
+	return page.SiteID, nil
 }
 
 func (s *Service) publicationsOf(ctx context.Context, pageID string) (out []pagedto.PagePublicationResp, err error) {
@@ -502,6 +524,10 @@ func (s *Service) List(ctx context.Context, req *pagedto.ListReq) (res []pagedto
 	if err != nil {
 		return nil, err
 	}
+	pageSites := make(map[string]string, len(entities))
+	for i := range entities {
+		pageSites[entities[i].ID] = entities[i].SiteID
+	}
 	published := make(map[string]bool, len(pubs))
 	publications := make(map[string][]pagedto.PagePublicationResp, len(pubs))
 	for i := range pubs {
@@ -510,7 +536,11 @@ func (s *Service) List(ctx context.Context, req *pagedto.ListReq) (res []pagedto
 			if pub.ArtifactID == nil || *pub.ArtifactID == "" {
 				continue
 			}
-			path, pathErr := publish.ActivePublishedPath(s.publication, s.store, pub.ActivePath, pub.ArtifactHash)
+			scopedPub, perr := s.publicationForSite(pageSites[pub.PageID])
+			if perr != nil {
+				continue
+			}
+			path, pathErr := publish.ActivePublishedPath(scopedPub, s.store, pub.ActivePath, pub.ArtifactHash)
 			if pathErr != nil || path == "" {
 				continue
 			}
