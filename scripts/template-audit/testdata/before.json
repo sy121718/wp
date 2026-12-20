@@ -1,0 +1,5152 @@
+{
+  "Version": "template-audit-v1",
+  "Head": "2257499c9dad9cb647177101364a76159a468ec7",
+  "Digest": "1c0dd585b6e9e208d6fea3a7c66cb336f32f4f172d1a08130fbb4403347a9026",
+  "StatusSHA256": "219a576c46aaf48d26e39d2ec71530c20a45d995899223b6f2712223a618069d",
+  "StatusEntries": 413,
+  "Files": {
+    "internal/builder/extensions/addtocart/add_to_cart.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "4dffd73af61b5e4283af4f2f4c225bcdd105ce79c90a3682daa80eea987f4771"
+    },
+    "internal/builder/extensions/catalogexplorer/catalog_explorer.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "304253af288f9e8ef957fb2de2f58a48e30df7a1c857036347b203419dde02e6"
+    },
+    "internal/builder/extensions/checkoutform/checkoutform.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "f91e3a2fd8941964be5084155e2c0d85506bc2de1c2d2aa1d707174498aedced"
+    },
+    "internal/builder/extensions/productgallery/product_gallery.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "e0090e0e2e347e6be49f2752bddd239f6880af8cb48d8a14dac6d878df1f3221"
+    },
+    "internal/builder/extensions/productlist/product_list.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "2423ffc64e951c4a4ade9295822ea64734850898de2793cfa3d1cbceb2ae6cca"
+    },
+    "internal/builder/extensions/productselector/product_selector.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "61c8eb25d027daf45b537b7a859345856f23aedcc34fe8dfd9ce0eab799486f5"
+    },
+    "internal/builder/extensions/producttabs/product_tabs.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "cea9931e44de525f292acc9ecdc3ca4d9a69116fed84460a0eaf1fbdedac38c7"
+    },
+    "internal/builder/extensions/searchresults/search_widget.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "272d3babbdbc278090b932f37524dee815107151cce4045c23a02779b6ab9a36"
+    },
+    "internal/templates/admin/ai/audit.html": {
+      "Category": "page",
+      "Module": "ai",
+      "SHA256": "17e8ffed1e74aca1506370fa398ecd26e9ec4109dc7e13915b4e5600f594b9c7",
+      "Hits": {
+        "list": [
+          6
+        ]
+      },
+      "Pre": 3,
+      "Max": 7
+    },
+    "internal/templates/admin/ai/components/ai_models_appended.html": {
+      "Category": "admin-other",
+      "Module": "ai",
+      "SHA256": "0b6c5f55df49d3c804bdef0de014027e45c3ac6c0b24abeaa5445ca5c5e076a6"
+    },
+    "internal/templates/admin/ai/components/ai_write_result.html": {
+      "Category": "admin-other",
+      "Module": "ai",
+      "SHA256": "f512c531a203d6d9624b5c1fdb41c843b93481e6082c825c4636942bcc963139"
+    },
+    "internal/templates/admin/ai/components/mcp_token_created.html": {
+      "Category": "admin-other",
+      "Module": "ai",
+      "SHA256": "5f4d056139da097b608de07d9183d749faaf648caaccf5724608f6ad4a3a29d6"
+    },
+    "internal/templates/admin/ai/components/mcp_token_row.html": {
+      "Category": "admin-other",
+      "Module": "ai",
+      "SHA256": "2219a070f443a6f40929de0c2764efb27f9f78608d810d2ecee92daf36840283"
+    },
+    "internal/templates/admin/ai/components/mcp_tokens.html": {
+      "Category": "admin-other",
+      "Module": "ai",
+      "SHA256": "a9da6960a79986553a7e54244652c017b1b17727494f78b0a4a53d0cff71585d"
+    },
+    "internal/templates/admin/ai/components/provider_card.html": {
+      "Category": "admin-other",
+      "Module": "ai",
+      "SHA256": "04d41ce33893ca586ac8872a7d5c5e82d2f8a9e49f3b3183c89b0738df6d1888"
+    },
+    "internal/templates/admin/ai/components/provider_create.html": {
+      "Category": "admin-other",
+      "Module": "ai",
+      "SHA256": "0f9b68b0723083f4a9fd958121a62006a56bc144c1b8129b5b86bee1887cee20"
+    },
+    "internal/templates/admin/ai/components/provider_models.html": {
+      "Category": "admin-other",
+      "Module": "ai",
+      "SHA256": "1602c78d7e3729fe2347b64ec8b09d55561bb8af729d40e68074bd56aa44105b"
+    },
+    "internal/templates/admin/ai/components/provider_picker.html": {
+      "Category": "admin-other",
+      "Module": "ai",
+      "SHA256": "126caf83da11f9bbee7ecf3c8e74b15eed6131af4795e9da24f440c34e240e46"
+    },
+    "internal/templates/admin/ai/components/scope_picker.html": {
+      "Category": "admin-other",
+      "Module": "ai",
+      "SHA256": "9196ce0417686a8bf5f649e6ecdd30a98df95cc6adea5d7a4ab5f56aae897355"
+    },
+    "internal/templates/admin/ai/components/skill_result.html": {
+      "Category": "admin-other",
+      "Module": "ai",
+      "SHA256": "305b493a9f33065fad5958005d582f2d3d89d38ff7649e0480683174fcb35a31"
+    },
+    "internal/templates/admin/ai/components/ui_blocks.html": {
+      "Category": "admin-other",
+      "Module": "ai",
+      "SHA256": "e84f97b6f2e8067dcd2713b1cb0b1325106a8a75d4cbf6ae3917e6b3a34a062f"
+    },
+    "internal/templates/admin/ai/mcp.html": {
+      "Category": "page",
+      "Module": "ai",
+      "SHA256": "6622ceaf3f592df51c90e9208fc35ba2c1aea2f0158e2c3c2b3c2ad32f1c3e9d",
+      "Hits": {
+        "list": [
+          14
+        ]
+      },
+      "Max": 7
+    },
+    "internal/templates/admin/ai/overview.html": {
+      "Category": "page",
+      "Module": "ai",
+      "SHA256": "7de78756d2cea33dda3ff08fbfa5dcbfdbabd93c43bf80dcca3d15db82800dfa",
+      "Hits": {
+        "title": [
+          4
+        ]
+      },
+      "Pre": 3,
+      "Max": 6
+    },
+    "internal/templates/admin/ai/providers.html": {
+      "Category": "page",
+      "Module": "ai",
+      "SHA256": "dd9992739120acea58e9ab4afc32e549af2bde227dbd2d49ed732f6fb32b6d33",
+      "Hits": {
+        "title": [
+          5
+        ]
+      },
+      "Pre": 1,
+      "Max": 3
+    },
+    "internal/templates/admin/ai/review.html": {
+      "Category": "page",
+      "Module": "ai",
+      "SHA256": "a2044a59bd3429a5c74a3a06bb80de539e4afa5679986d4fec92ad34c4e6bad1",
+      "Hits": {
+        "csrf": [
+          6
+        ],
+        "list": [
+          2
+        ],
+        "probe": [
+          7
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Pre": 7,
+      "Max": 8
+    },
+    "internal/templates/admin/ai/session_detail.html": {
+      "Category": "page",
+      "Module": "ai",
+      "SHA256": "41cbddba8e697a7047268215435acede30d5795bf287128ec9ca21ef8801f868",
+      "Hits": {
+        "dense": [
+          49
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Pre": 3,
+      "Max": 21
+    },
+    "internal/templates/admin/ai/sessions.html": {
+      "Category": "page",
+      "Module": "ai",
+      "SHA256": "259ec0dd9f849a274af2044047a71599284e21a0ae6ef43f2db01e353051b47d",
+      "Pre": 4,
+      "Max": 7
+    },
+    "internal/templates/admin/ai/skills.html": {
+      "Category": "page",
+      "Module": "ai",
+      "SHA256": "2c141073d3a2a454c1547b1d9cc5594eebce25dca92ac0e7494dfc63b748a7b7",
+      "Hits": {
+        "csrf": [
+          6
+        ],
+        "list": [
+          2
+        ],
+        "probe": [
+          7
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Pre": 6,
+      "Max": 6
+    },
+    "internal/templates/admin/ai/task_detail.html": {
+      "Category": "page",
+      "Module": "ai",
+      "SHA256": "bea195a287e334d38a1a919e3d800000befd67b96a23ef3d67b3490e8039ad7c",
+      "Hits": {
+        "csrf": [
+          5
+        ],
+        "dense": [
+          92,
+          140,
+          161
+        ],
+        "title": [
+          3
+        ]
+      },
+      "Pre": 2,
+      "Max": 21
+    },
+    "internal/templates/admin/ai/tasks.html": {
+      "Category": "page",
+      "Module": "ai",
+      "SHA256": "a6e4c801d84254e4d7a2ffc447f79be1b8c2d5050d32860c827f7307a32203ba",
+      "Hits": {
+        "csrf": [
+          7
+        ],
+        "dense": [
+          90
+        ],
+        "list": [
+          2
+        ],
+        "pre10": [
+          16
+        ],
+        "probe": [
+          8
+        ],
+        "title": [
+          5
+        ]
+      },
+      "Pre": 12,
+      "Max": 11
+    },
+    "internal/templates/admin/analytics/components/seo_audit_result.html": {
+      "Category": "admin-other",
+      "Module": "analytics",
+      "SHA256": "2300d3ae1db071750c70bacc3836f3f2213baaf044e23a4f03caa42afaaa46b1"
+    },
+    "internal/templates/admin/analytics/seo.html": {
+      "Category": "page",
+      "Module": "analytics",
+      "SHA256": "616fe1255a18f342402cfa1b48455eacb69b1ff6e1591588a8959776ff3c86a7",
+      "Hits": {
+        "csrf": [
+          10
+        ],
+        "list": [
+          5
+        ],
+        "title": [
+          7
+        ]
+      },
+      "Pre": 3,
+      "Max": 9
+    },
+    "internal/templates/admin/block/block_edit.html": {
+      "Category": "page",
+      "Module": "block",
+      "SHA256": "379e48dea982c284c057641eaa41a695e0c87cec24e07435ecd41cd6f140eefe",
+      "Pre": 1,
+      "Max": 7
+    },
+    "internal/templates/admin/block/block_new.html": {
+      "Category": "page",
+      "Module": "block",
+      "SHA256": "37dba4e864f15845443638024b1b941163ecf200729216b967b8a360d094bfbf",
+      "Hits": {
+        "title": [
+          6
+        ]
+      },
+      "Pre": 2,
+      "Max": 3
+    },
+    "internal/templates/admin/block/blocks.html": {
+      "Category": "page",
+      "Module": "block",
+      "SHA256": "82df3197e118e393c2523cf3b23ac2d6746f8747a777530cb1d686e9ec5fe8f1",
+      "Hits": {
+        "list": [
+          6
+        ],
+        "mixed": [
+          14,
+          14
+        ],
+        "pre10": [
+          21
+        ],
+        "probe": [
+          13
+        ],
+        "title": [
+          9
+        ]
+      },
+      "Pre": 11,
+      "Max": 5
+    },
+    "internal/templates/admin/block/components/block_content_saved.html": {
+      "Category": "admin-other",
+      "Module": "block",
+      "SHA256": "722ebeac72003aace09fb8e1a8e0aa2edfd01b92e5dc810c05176e4f8dc28fdb"
+    },
+    "internal/templates/admin/block/components/block_created.html": {
+      "Category": "admin-other",
+      "Module": "block",
+      "SHA256": "df63fb6ee3ecfd0f60c45d66451f6491f862a832b5f091d97d8ffadc5ea7b6d9"
+    },
+    "internal/templates/admin/block/components/block_row.html": {
+      "Category": "admin-other",
+      "Module": "block",
+      "SHA256": "5f3579828b2ea5c1ed59ed0f46e4dfdac0632e4bb078edcb344cf93268c22c4c"
+    },
+    "internal/templates/admin/cart/abandoned_carts.html": {
+      "Category": "page",
+      "Module": "cart",
+      "SHA256": "f149d7130aaa0c3dd07724c948eceaf9a066d0c759d2e8d3b05579ee6563240a",
+      "Hits": {
+        "list": [
+          7
+        ],
+        "probe": [
+          13
+        ],
+        "title": [
+          9
+        ]
+      },
+      "Pre": 8,
+      "Max": 8
+    },
+    "internal/templates/admin/comment/comments.html": {
+      "Category": "page",
+      "Module": "comment",
+      "SHA256": "8b3e90c592a16a2966b9b887271de73dbe8a8fa7c15a994df5847e550e11c71f",
+      "Hits": {
+        "dense": [
+          130
+        ],
+        "list": [
+          19
+        ],
+        "mixed": [
+          26,
+          26
+        ],
+        "probe": [
+          25
+        ],
+        "title": [
+          21
+        ]
+      },
+      "Pre": 6,
+      "Max": 10
+    },
+    "internal/templates/admin/comment/components/comment_review_result.html": {
+      "Category": "admin-other",
+      "Module": "comment",
+      "SHA256": "098ee317491c01ac5cbd588ca7cc82aced4623c36cad5a98434bc892c94027b0"
+    },
+    "internal/templates/admin/content/article_categories.html": {
+      "Category": "page",
+      "Module": "content",
+      "SHA256": "96f2d0872cb6566355db1cc956eee145c1638becadf8d9a11abeec098c7ef52f",
+      "Hits": {
+        "csrf": [
+          12
+        ],
+        "list": [
+          6
+        ],
+        "mixed": [
+          19,
+          19
+        ],
+        "pre10": [
+          21
+        ],
+        "probe": [
+          18
+        ],
+        "single": [
+          25
+        ],
+        "title": [
+          9
+        ]
+      },
+      "Names": [
+        "baseHref"
+      ],
+      "Pre": 15,
+      "Max": 5
+    },
+    "internal/templates/admin/content/article_category_edit.html": {
+      "Category": "page",
+      "Module": "content",
+      "SHA256": "89d703c539fe7b9dcabb64020543cd3422afa457cdc3ee20dd78b2310fa7ef7e",
+      "Hits": {
+        "csrf": [
+          9
+        ]
+      },
+      "Pre": 5,
+      "Max": 7
+    },
+    "internal/templates/admin/content/article_detail.html": {
+      "Category": "page",
+      "Module": "content",
+      "SHA256": "a782d24f1837ff8bdd6ac08d078a7a3b51bfaad258bf6a445980379c6dc78ac1",
+      "Hits": {
+        "csrf": [
+          7
+        ],
+        "dense": [
+          69
+        ],
+        "init": [
+          8
+        ],
+        "title": [
+          5
+        ]
+      },
+      "Pre": 4,
+      "Max": 11
+    },
+    "internal/templates/admin/content/article_edit.html": {
+      "Category": "page",
+      "Module": "content",
+      "SHA256": "9ba04b7ac37ba490f986ec87d1abbbbc0c492e9473aade026a559c16387fd82a",
+      "Hits": {
+        "csrf": [
+          9
+        ],
+        "init": [
+          79,
+          164
+        ],
+        "title": [
+          7
+        ]
+      },
+      "Pre": 3,
+      "Max": 6
+    },
+    "internal/templates/admin/content/article_new.html": {
+      "Category": "page",
+      "Module": "content",
+      "SHA256": "1921db7977ac5b1d7cc57a464d219270d38cfef4309763082cbb04f8c0ce2045",
+      "Hits": {
+        "csrf": [
+          9
+        ],
+        "init": [
+          50
+        ],
+        "title": [
+          7
+        ]
+      },
+      "Pre": 2,
+      "Max": 4
+    },
+    "internal/templates/admin/content/article_settings.html": {
+      "Category": "page",
+      "Module": "content",
+      "SHA256": "b4018f3ddc373f28695ed2c10c547a470e62cc64eb817c737e2218d37d28d3fa",
+      "Hits": {
+        "csrf": [
+          10
+        ],
+        "title": [
+          8
+        ]
+      },
+      "Pre": 3,
+      "Max": 4
+    },
+    "internal/templates/admin/content/articles.html": {
+      "Category": "page",
+      "Module": "content",
+      "SHA256": "6a207ca0bd8d900b5b740382c4d6d701cda38f0c5843cf930dcde5ae6731bb24",
+      "Hits": {
+        "csrf": [
+          17
+        ],
+        "init": [
+          19,
+          20,
+          22,
+          23,
+          27,
+          28,
+          29
+        ],
+        "list": [
+          11
+        ],
+        "mixed": [
+          34,
+          34
+        ],
+        "pre10": [
+          27
+        ],
+        "pre20": [
+          37
+        ],
+        "probe": [
+          33
+        ],
+        "title": [
+          14
+        ]
+      },
+      "Pre": 25,
+      "Max": 9
+    },
+    "internal/templates/admin/content/components/article_category_landing_card.html": {
+      "Category": "admin-other",
+      "Module": "content",
+      "SHA256": "3ad8acc763b3fd7cb1ed8f142333dcc7322c741ca775060aec7d88968325e493"
+    },
+    "internal/templates/admin/content/components/article_category_select.html": {
+      "Category": "admin-other",
+      "Module": "content",
+      "SHA256": "b9240ec0f079210285e901148262167c5d628e99c4d2fe0c8c389adf2d0129cf"
+    },
+    "internal/templates/admin/content/components/article_category_visual.html": {
+      "Category": "admin-other",
+      "Module": "content",
+      "SHA256": "76835bb36b9df3898828e4ec8363a7558b597390fba4724091cf3d6f0f7eebee"
+    },
+    "internal/templates/admin/content/components/article_created.html": {
+      "Category": "admin-other",
+      "Module": "content",
+      "SHA256": "8c3462105f2dcfc06d3a10b0a6b3ce67215e666ecc955b746ebedff0b8626a2d"
+    },
+    "internal/templates/admin/content/components/article_imported.html": {
+      "Category": "admin-other",
+      "Module": "content",
+      "SHA256": "2c46c114af5e27fbaa0ed30c154e8dcc554b834cade057df9015a39bbe370090"
+    },
+    "internal/templates/admin/content/components/article_visual_body.html": {
+      "Category": "admin-other",
+      "Module": "content",
+      "SHA256": "e1ead71399aabbf69d3ddc58f848b355f9bf15f9269ca8554bb4477173bf8133"
+    },
+    "internal/templates/admin/content/drawers/article_category_form.html": {
+      "Category": "admin-other",
+      "Module": "content",
+      "SHA256": "e713a146ac8b2f1c21724b413f2a8b6f8a9efe4af0041478ca2ed74aee1606a7"
+    },
+    "internal/templates/admin/content/drawers/article_seo_drawer.html": {
+      "Category": "admin-other",
+      "Module": "content",
+      "SHA256": "497cede3eeb8a611bd35a77d1d18438937546a40c2e4f05c4a85f6305d603faa"
+    },
+    "internal/templates/admin/contenttemplate/content_template_new.html": {
+      "Category": "page",
+      "Module": "contenttemplate",
+      "SHA256": "b1fc75e32a8683a6b8d7de21804bf45cef528c94de9ef9f392ab621b64f416a8",
+      "Hits": {
+        "title": [
+          6
+        ]
+      },
+      "Pre": 1,
+      "Max": 3
+    },
+    "internal/templates/admin/contenttemplate/content_templates.html": {
+      "Category": "page",
+      "Module": "contenttemplate",
+      "SHA256": "ee6af629413315ee315a7a20698f000682f3417d30494b3730f3eaa930351613",
+      "Hits": {
+        "csrf": [
+          14
+        ],
+        "dense": [
+          152,
+          184,
+          187
+        ],
+        "init": [
+          39
+        ],
+        "list": [
+          8
+        ],
+        "mixed": [
+          16,
+          16
+        ],
+        "pre10": [
+          21
+        ],
+        "probe": [
+          15
+        ]
+      },
+      "Pre": 12,
+      "Max": 18
+    },
+    "internal/templates/admin/contenttemplate/drawers/content_template_assign_form.html": {
+      "Category": "admin-other",
+      "Module": "contenttemplate",
+      "SHA256": "789d42b604a16e7132e7ae9da416953326d8b3815491b31474194f2f6aa01257"
+    },
+    "internal/templates/admin/contenttemplate/drawers/content_template_conditions_form.html": {
+      "Category": "admin-other",
+      "Module": "contenttemplate",
+      "SHA256": "a368bd9369a3029bd8375c13015d62e4de1b14239808a6eb11b54c632c8b9776"
+    },
+    "internal/templates/admin/dashboard.html": {
+      "Category": "page",
+      "Module": "(root)",
+      "SHA256": "3a93ae005357f284bc52e9d949dd4705be11feff495431a5407862998960a092",
+      "Hits": {
+        "title": [
+          15
+        ]
+      },
+      "Max": 9
+    },
+    "internal/templates/admin/errors/failure.html": {
+      "Category": "admin-other",
+      "Module": "errors",
+      "SHA256": "3e6030890355d3dee15aa62506bdc61a6341c37154a7e4240cb19220d89246d6"
+    },
+    "internal/templates/admin/errors/page.html": {
+      "Category": "admin-other",
+      "Module": "errors",
+      "SHA256": "921a36b466ea5a18e470bfffe285e255d1044938f63628dd88ea565526d45264"
+    },
+    "internal/templates/admin/imbot/bots.html": {
+      "Category": "page",
+      "Module": "imbot",
+      "SHA256": "dcd019a56adc60e2569db26cdcf669515f7ff9aac63c4ea9ae99e82c5e37f788",
+      "Hits": {
+        "csrf": [
+          8
+        ],
+        "list": [
+          3
+        ],
+        "title": [
+          6
+        ]
+      },
+      "Pre": 8,
+      "Max": 5
+    },
+    "internal/templates/admin/imbot/components/bind_code_result.html": {
+      "Category": "admin-other",
+      "Module": "imbot",
+      "SHA256": "f4cad5a495b3bdf708e0b52a8f90685af4134d90c0c0d6e6201fda6b5296fdd5"
+    },
+    "internal/templates/admin/imbot/drawers/binding_picker.html": {
+      "Category": "admin-other",
+      "Module": "imbot",
+      "SHA256": "04e05e21e0af00efe4c1dd8419ae24f9d2e7ca64728bafae3699bf1867154dd4"
+    },
+    "internal/templates/admin/imbot/drawers/bot_capabilities.html": {
+      "Category": "admin-other",
+      "Module": "imbot",
+      "SHA256": "8872416eec692850f57bf921e29460114f38fb6027c9be76ad8f230a07e55ed1"
+    },
+    "internal/templates/admin/imbot/drawers/bot_form.html": {
+      "Category": "admin-other",
+      "Module": "imbot",
+      "SHA256": "5fbb16e60ec02b399589e78428f2925b80c11b294c70cf85e046a36d9672b8fd"
+    },
+    "internal/templates/admin/imbot/drawers/bot_test.html": {
+      "Category": "admin-other",
+      "Module": "imbot",
+      "SHA256": "e28468f4d76e20cb410fdd1bf9babd6aaca181b1257b4aa5c58da8973a240a7b"
+    },
+    "internal/templates/admin/imbot/drawers/report_form.html": {
+      "Category": "admin-other",
+      "Module": "imbot",
+      "SHA256": "7d4beeb1760302d7454fccc13e171605d660877025afc5178ddd492fb2a66dcf"
+    },
+    "internal/templates/admin/imbot/reports.html": {
+      "Category": "page",
+      "Module": "imbot",
+      "SHA256": "5821bf780daec04da4389407c1fbd09c6678740c2f58664efa603845b5462e68",
+      "Hits": {
+        "csrf": [
+          8
+        ],
+        "list": [
+          3
+        ],
+        "title": [
+          6
+        ]
+      },
+      "Pre": 5,
+      "Max": 5
+    },
+    "internal/templates/admin/inventory/drawers/inventory_adjust.html": {
+      "Category": "admin-other",
+      "Module": "inventory",
+      "SHA256": "65788b240de8810a42e512f2d44624acfe135fddd5f1ad790d9517290d482c49"
+    },
+    "internal/templates/admin/inventory/drawers/inventory_cost_reval_form.html": {
+      "Category": "admin-other",
+      "Module": "inventory",
+      "SHA256": "e8ccb729a92573d27387062d341afcf53af85fd191e7bfce5a3ec4061129e82f"
+    },
+    "internal/templates/admin/inventory/drawers/inventory_outbound_detail.html": {
+      "Category": "admin-other",
+      "Module": "inventory",
+      "SHA256": "0b6664959d4404a9b56f7954937d6ae1ab580b4f8dc761ade1c7bc38aa750c6b"
+    },
+    "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html": {
+      "Category": "admin-other",
+      "Module": "inventory",
+      "SHA256": "9081fabb1e23b6c242d1114518dcb9cff71e94cfd9db410cd935103f38c6109e"
+    },
+    "internal/templates/admin/inventory/drawers/inventory_reason_edit.html": {
+      "Category": "admin-other",
+      "Module": "inventory",
+      "SHA256": "33a6463e09a3541ca5af86b1c8997560f745857395e8236481e1731e37a081f2"
+    },
+    "internal/templates/admin/inventory/drawers/inventory_reason_new.html": {
+      "Category": "admin-other",
+      "Module": "inventory",
+      "SHA256": "973012d624d3ba9014307dc830bf98461458a9a38cd9de9135c0fcd69f85fe2e"
+    },
+    "internal/templates/admin/inventory/drawers/inventory_return_inbound_receive.html": {
+      "Category": "admin-other",
+      "Module": "inventory",
+      "SHA256": "ee299bfe36b99a85e8cba3bd1559add879a7a1747f558b847176a8a78f343f7f"
+    },
+    "internal/templates/admin/inventory/drawers/inventory_stock_import_form.html": {
+      "Category": "admin-other",
+      "Module": "inventory",
+      "SHA256": "4f4497d5675086ba6a9e1727bf92d412fd64b83191a6ca54023424bc4e7b6008"
+    },
+    "internal/templates/admin/inventory/drawers/inventory_stock_import_preview.html": {
+      "Category": "admin-other",
+      "Module": "inventory",
+      "SHA256": "09c12a99cdd913f33cba4a83cd7b36bd4a46726c6d03ed648774247a325292ea"
+    },
+    "internal/templates/admin/inventory/drawers/inventory_stock_sku_edit.html": {
+      "Category": "admin-other",
+      "Module": "inventory",
+      "SHA256": "d57a27ba65feb08de703062b1056008789fb9893d6c5f9d9fa15a4cfd9e262ea"
+    },
+    "internal/templates/admin/inventory/drawers/inventory_stock_sku_new.html": {
+      "Category": "admin-other",
+      "Module": "inventory",
+      "SHA256": "f229e74a18c631fd68d3f17e7393df5b797d7ad3eddec9de55509c372f04b4eb"
+    },
+    "internal/templates/admin/inventory/drawers/inventory_transfer_action.html": {
+      "Category": "admin-other",
+      "Module": "inventory",
+      "SHA256": "97fcf567076e94fe91a002ea1a3a6486486b7828207bdd81558134a6f22cb7a5"
+    },
+    "internal/templates/admin/inventory/drawers/inventory_transfer_new.html": {
+      "Category": "admin-other",
+      "Module": "inventory",
+      "SHA256": "96d59cc48212973ebe06253ae1a14eebe4124476b09f0c3235600ac27ee296f0"
+    },
+    "internal/templates/admin/inventory/drawers/inventory_warehouse_edit.html": {
+      "Category": "admin-other",
+      "Module": "inventory",
+      "SHA256": "cdedadcd23ff1c2cf5d62afe96e415afc84d39e2f696fb6943b9c57c1d6d1523"
+    },
+    "internal/templates/admin/inventory/drawers/inventory_warehouse_new.html": {
+      "Category": "admin-other",
+      "Module": "inventory",
+      "SHA256": "48c78301579b607f8cbc1a615009d741898972f8d699aef311f134310e080c3c"
+    },
+    "internal/templates/admin/inventory/inventory_alerts.html": {
+      "Category": "page",
+      "Module": "inventory",
+      "SHA256": "f034e07ef1d3ccfa5f70ff718d025c6a0c88598708f457f67b806971a121f427",
+      "Hits": {
+        "title": [
+          5
+        ]
+      },
+      "Pre": 1,
+      "Max": 4
+    },
+    "internal/templates/admin/inventory/inventory_movements.html": {
+      "Category": "page",
+      "Module": "inventory",
+      "SHA256": "9ceaaac757597d98602e315d33e57cc85445880c1269255515fd6748be47aee7",
+      "Hits": {
+        "dense": [
+          148
+        ],
+        "init": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29
+        ],
+        "list": [
+          14
+        ],
+        "pre10": [
+          29
+        ],
+        "title": [
+          17
+        ]
+      },
+      "Pre": 10,
+      "Max": 10
+    },
+    "internal/templates/admin/inventory/inventory_outbound.html": {
+      "Category": "page",
+      "Module": "inventory",
+      "SHA256": "b8a57b9d1c8c46572f029d39f992aee956a2aa264def14b7b4cac608b976e6a5",
+      "Hits": {
+        "list": [
+          4
+        ],
+        "probe": [
+          37
+        ],
+        "title": [
+          7
+        ]
+      },
+      "Pre": 4,
+      "Max": 6
+    },
+    "internal/templates/admin/inventory/inventory_reasons.html": {
+      "Category": "page",
+      "Module": "inventory",
+      "SHA256": "e453ebae2cd2e3c6d0605bcf48928cf0abb8cc5cf0253261e312edbe479f58aa",
+      "Hits": {
+        "csrf": [
+          11
+        ],
+        "list": [
+          6
+        ],
+        "mixed": [
+          15,
+          15
+        ],
+        "pre10": [
+          20
+        ],
+        "probe": [
+          14
+        ],
+        "title": [
+          9
+        ]
+      },
+      "Pre": 11,
+      "Max": 9
+    },
+    "internal/templates/admin/inventory/inventory_return_inbound.html": {
+      "Category": "page",
+      "Module": "inventory",
+      "SHA256": "5abcf4696794bd135f9c7099821b991aeb42be5caee54830a03f6baf164da942",
+      "Hits": {
+        "list": [
+          4
+        ],
+        "probe": [
+          37
+        ],
+        "title": [
+          7
+        ]
+      },
+      "Pre": 4,
+      "Max": 6
+    },
+    "internal/templates/admin/inventory/inventory_settings.html": {
+      "Category": "page",
+      "Module": "inventory",
+      "SHA256": "4dd654f85aedf259c90190ac35ca2a2b9d2ac76a8102d8e41cfa597caf5e3537",
+      "Hits": {
+        "csrf": [
+          8
+        ],
+        "title": [
+          6
+        ]
+      },
+      "Pre": 3,
+      "Max": 3
+    },
+    "internal/templates/admin/inventory/inventory_stock_detail.html": {
+      "Category": "page",
+      "Module": "inventory",
+      "SHA256": "0258b36f3d0dc956f428db66efbc5cc2e774bee6c8bcd68462d48d479207f829",
+      "Hits": {
+        "csrf": [
+          6
+        ],
+        "dense": [
+          68
+        ]
+      },
+      "Pre": 4,
+      "Max": 10
+    },
+    "internal/templates/admin/inventory/inventory_stock_skus.html": {
+      "Category": "page",
+      "Module": "inventory",
+      "SHA256": "86262a75211c228ccb2f51be3d2adbb497e096dd3f2f23226b2198f01a055d45",
+      "Hits": {
+        "csrf": [
+          10
+        ],
+        "list": [
+          4
+        ],
+        "mixed": [
+          51,
+          51
+        ],
+        "probe": [
+          50
+        ],
+        "title": [
+          8
+        ]
+      },
+      "Pre": 8,
+      "Max": 6
+    },
+    "internal/templates/admin/inventory/inventory_transfer_detail.html": {
+      "Category": "page",
+      "Module": "inventory",
+      "SHA256": "7ce249e462897a784f7471db7a5179d2ddf6b135086b9a1ee286f593b873328a",
+      "Hits": {
+        "dense": [
+          11
+        ]
+      },
+      "Pre": 2,
+      "Max": 13
+    },
+    "internal/templates/admin/inventory/inventory_transfers.html": {
+      "Category": "page",
+      "Module": "inventory",
+      "SHA256": "b0d440589e6850d7dad082143eb4b283cd12c92cd9d2309e937494fabf9ee8f7",
+      "Hits": {
+        "csrf": [
+          10
+        ],
+        "dense": [
+          29
+        ],
+        "list": [
+          4
+        ],
+        "mixed": [
+          40,
+          40
+        ],
+        "probe": [
+          39
+        ],
+        "single": [
+          14
+        ],
+        "title": [
+          8
+        ]
+      },
+      "Names": [
+        "filterStatus"
+      ],
+      "Pre": 5,
+      "Max": 14
+    },
+    "internal/templates/admin/inventory/inventory_warehouses.html": {
+      "Category": "page",
+      "Module": "inventory",
+      "SHA256": "53027bcf8eb2948f749ab4a90f248d14cd6d115ad3d64b07378b20aeb3df1cd7",
+      "Hits": {
+        "csrf": [
+          9
+        ],
+        "dense": [
+          92
+        ],
+        "list": [
+          4
+        ],
+        "mixed": [
+          13,
+          13
+        ],
+        "pre10": [
+          18
+        ],
+        "probe": [
+          12
+        ],
+        "title": [
+          6
+        ]
+      },
+      "Pre": 11,
+      "Max": 23
+    },
+    "internal/templates/admin/knowledge/components/nav.html": {
+      "Category": "admin-other",
+      "Module": "knowledge",
+      "SHA256": "ed5716334aef73fe245b93bee0e68dc4f5613e2ce5df02b582c03522025a7ece"
+    },
+    "internal/templates/admin/knowledge/components/search.html": {
+      "Category": "admin-other",
+      "Module": "knowledge",
+      "SHA256": "5f85d443247a08fa452f7a5547eba094417a34453dda98bfc5be5421ab2289f0"
+    },
+    "internal/templates/admin/knowledge/index.html": {
+      "Category": "page",
+      "Module": "knowledge",
+      "SHA256": "6f30a914a790aac7a686e9c9b20988342db4bf56f3d736bb7deee2574d6fc883",
+      "Hits": {
+        "csrf": [
+          6
+        ],
+        "list": [
+          2
+        ],
+        "probe": [
+          7
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Pre": 7,
+      "Max": 4
+    },
+    "internal/templates/admin/knowledge/retrieval.html": {
+      "Category": "page",
+      "Module": "knowledge",
+      "SHA256": "04c70ac0ca86903c0514193efafe930660196be6c14c75d8a3ac1c2c54d2cb60",
+      "Hits": {
+        "title": [
+          3
+        ]
+      },
+      "Pre": 1,
+      "Max": 4
+    },
+    "internal/templates/admin/knowledge/vectors.html": {
+      "Category": "page",
+      "Module": "knowledge",
+      "SHA256": "eb3ff469ca29bd1f37c9f2bbed3a4052a2f2de962e9ffca49ece3f4b671a81ee",
+      "Hits": {
+        "csrf": [
+          7
+        ],
+        "dense": [
+          81
+        ],
+        "list": [
+          3
+        ],
+        "probe": [
+          8
+        ],
+        "title": [
+          5
+        ]
+      },
+      "Pre": 7,
+      "Max": 11
+    },
+    "internal/templates/admin/l10n/components/ai_progress.html": {
+      "Category": "admin-other",
+      "Module": "l10n",
+      "SHA256": "f487138a061bbab0d1e3932bc55493405f82ed4916c6a3c0712a4db317494a49"
+    },
+    "internal/templates/admin/l10n/components/ai_settings.html": {
+      "Category": "admin-other",
+      "Module": "l10n",
+      "SHA256": "ee92918a2b0d3200e9e04e434ac604a741a7199661bfcc63a14f990a36ed63e4"
+    },
+    "internal/templates/admin/l10n/components/import_result.html": {
+      "Category": "admin-other",
+      "Module": "l10n",
+      "SHA256": "d10add2e520fc5d450ee99e5715cbd8750aa06b993d7c50c8cdcf7d3d30a2849"
+    },
+    "internal/templates/admin/l10n/components/op_result.html": {
+      "Category": "admin-other",
+      "Module": "l10n",
+      "SHA256": "e8548fbf77fae7aeb0d2b05e5ed384795a4fc63d5d8efeed050aeeafbed12f6a"
+    },
+    "internal/templates/admin/l10n/components/slot_list.html": {
+      "Category": "admin-other",
+      "Module": "l10n",
+      "SHA256": "e97f260038eda0377a49ae9ebde47205d73d50faaea539513d4cd2cb54abda1b"
+    },
+    "internal/templates/admin/l10n/translation_editor.html": {
+      "Category": "page",
+      "Module": "l10n",
+      "SHA256": "29f0f9a846d44e5ea40a2e0eb6ad077628cfed427ec2c790ae127a284dfc117a",
+      "Hits": {
+        "init": [
+          12
+        ]
+      },
+      "Pre": 8,
+      "Max": 6
+    },
+    "internal/templates/admin/l10n/translations.html": {
+      "Category": "page",
+      "Module": "l10n",
+      "SHA256": "94b9a3b68993073fbcc64bd9768a5c9e60370f1677209c11b53f7efc72f3ae49",
+      "Hits": {
+        "dense": [
+          26
+        ],
+        "list": [
+          4
+        ],
+        "title": [
+          6
+        ]
+      },
+      "Pre": 8,
+      "Max": 18
+    },
+    "internal/templates/admin/layout.html": {
+      "Category": "admin-other",
+      "Module": "(root)",
+      "SHA256": "cac2e44dcfaf42268d3090b3cb803c8ddc096daac39cf9da9ba3385750b60fc6"
+    },
+    "internal/templates/admin/livechat/components/conversation_detail.html": {
+      "Category": "admin-other",
+      "Module": "livechat",
+      "SHA256": "2b031a45e22a298975e027b4cf9e5d10ff96de9d82269ece0d567082ee8c0689"
+    },
+    "internal/templates/admin/livechat/conversations.html": {
+      "Category": "page",
+      "Module": "livechat",
+      "SHA256": "76fc089f1f6dd092ccd988c3ef5a61d901063297bdea75b7a2048fa3000de352",
+      "Hits": {
+        "list": [
+          3
+        ],
+        "title": [
+          7
+        ]
+      },
+      "Pre": 1,
+      "Max": 4
+    },
+    "internal/templates/admin/livechat/settings.html": {
+      "Category": "page",
+      "Module": "livechat",
+      "SHA256": "41417cc8080e6146d794ce1061d4405b21552aee3cd6fcbd283ad2979bd2ecb7",
+      "Hits": {
+        "title": [
+          6
+        ]
+      },
+      "Pre": 1,
+      "Max": 4
+    },
+    "internal/templates/admin/login.html": {
+      "Category": "admin-other",
+      "Module": "(root)",
+      "SHA256": "da09c7ea11541242a41edc23e68b8d619a05b68d14a761b2fd05fdb499bdb0e6"
+    },
+    "internal/templates/admin/mail/components/mail_segment_preview.html": {
+      "Category": "admin-other",
+      "Module": "mail",
+      "SHA256": "443239234a8b03be14216e0d7cae0eb287bb3099c6e1a3325e15740d74a544f7"
+    },
+    "internal/templates/admin/mail/drawers/mail_campaign_assign_form.html": {
+      "Category": "admin-other",
+      "Module": "mail",
+      "SHA256": "c38d22a21aff5018c75d0f31ee581f15340e1ed010d15b672d97470f52488288"
+    },
+    "internal/templates/admin/mail/drawers/mail_campaign_plan.html": {
+      "Category": "admin-other",
+      "Module": "mail",
+      "SHA256": "1f0d27bf5583eb59211d9fa47198c32b92a8711ffc60fd716ba37cced441ccd6"
+    },
+    "internal/templates/admin/mail/drawers/mail_segment_form.html": {
+      "Category": "admin-other",
+      "Module": "mail",
+      "SHA256": "14f7fbb7432349d4ac37815208cec6bd7267ac467fe4a58a89124b5b816127f5"
+    },
+    "internal/templates/admin/mail/mail.html": {
+      "Category": "page",
+      "Module": "mail",
+      "SHA256": "6128a06da183e11c0f94b0113b4d75cfc08e88b0a812e529fdfbd52a964f3c76",
+      "Hits": {
+        "csrf": [
+          21
+        ],
+        "dense": [
+          73,
+          91
+        ],
+        "list": [
+          16
+        ],
+        "mixed": [
+          27,
+          27
+        ],
+        "probe": [
+          26
+        ],
+        "title": [
+          19
+        ]
+      },
+      "Pre": 9,
+      "Max": 12
+    },
+    "internal/templates/admin/mail/mail_account_form.html": {
+      "Category": "page",
+      "Module": "mail",
+      "SHA256": "c1a799be36065cc43cdf55fbefb8c3c4cdf8b4cb42ac6ba02bd87e5d9fd9192a",
+      "Hits": {
+        "csrf": [
+          8
+        ]
+      },
+      "Pre": 4,
+      "Max": 8
+    },
+    "internal/templates/admin/mail/mail_automation.html": {
+      "Category": "page",
+      "Module": "mail",
+      "SHA256": "d916eb630fad1c7db5eac11293cb0ecc6b50f16a3a7778534625c549c1f768c2",
+      "Hits": {
+        "csrf": [
+          18
+        ],
+        "dense": [
+          61,
+          83
+        ],
+        "init": [
+          30
+        ],
+        "list": [
+          14
+        ],
+        "mixed": [
+          21,
+          21
+        ],
+        "probe": [
+          20
+        ],
+        "title": [
+          16
+        ]
+      },
+      "Pre": 9,
+      "Max": 16
+    },
+    "internal/templates/admin/mail/mail_automation_canvas.html": {
+      "Category": "page",
+      "Module": "mail",
+      "SHA256": "7628c416fe8ee8f759bead20c936791cb30d9f12ed18e88f30600cd95edf243d",
+      "Hits": {
+        "csrf": [
+          6
+        ],
+        "dense": [
+          19,
+          30
+        ],
+        "single": [
+          6
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Names": [
+        "csrf"
+      ],
+      "Pre": 1,
+      "Max": 22
+    },
+    "internal/templates/admin/mail/mail_automation_run.html": {
+      "Category": "page",
+      "Module": "mail",
+      "SHA256": "b1233a95c94be1ba37398d4423f6aa594bb1a3d5f946c87fd4a9487ea4a07531",
+      "Hits": {
+        "list": [
+          8
+        ],
+        "title": [
+          10
+        ]
+      },
+      "Pre": 1,
+      "Max": 9
+    },
+    "internal/templates/admin/mail/mail_automation_runs.html": {
+      "Category": "page",
+      "Module": "mail",
+      "SHA256": "e733cd00471ca969899651c16c5fe89897de3245e92439659c8f9d34aa9816d7",
+      "Hits": {
+        "csrf": [
+          19
+        ],
+        "dense": [
+          95
+        ],
+        "list": [
+          14
+        ],
+        "mixed": [
+          21,
+          21
+        ],
+        "probe": [
+          20
+        ],
+        "title": [
+          17
+        ]
+      },
+      "Pre": 5,
+      "Max": 15
+    },
+    "internal/templates/admin/mail/mail_campaign.html": {
+      "Category": "page",
+      "Module": "mail",
+      "SHA256": "267dcc1a407304ae4c0ce9fd05ade370d2d8805872cefbc819d2ef63445c3ddc",
+      "Hits": {
+        "csrf": [
+          12
+        ],
+        "dense": [
+          18
+        ],
+        "list": [
+          8
+        ],
+        "single": [
+          12
+        ]
+      },
+      "Names": [
+        "csrf"
+      ],
+      "Pre": 3,
+      "Max": 18
+    },
+    "internal/templates/admin/mail/mail_campaign_form.html": {
+      "Category": "page",
+      "Module": "mail",
+      "SHA256": "43ab66650798ea3971b2fa5a13cfdef4e7ac12f9de931c3235094f7d2c97a3d3",
+      "Hits": {
+        "csrf": [
+          8
+        ],
+        "title": [
+          5
+        ]
+      },
+      "Pre": 2,
+      "Max": 7
+    },
+    "internal/templates/admin/mail/mail_campaigns.html": {
+      "Category": "page",
+      "Module": "mail",
+      "SHA256": "97d38f7bbb4baeac7fe0d5dd0516115233d8b640e0df12cd1ea15e9b447f228e",
+      "Hits": {
+        "csrf": [
+          19
+        ],
+        "dense": [
+          79
+        ],
+        "init": [
+          33,
+          43
+        ],
+        "list": [
+          14
+        ],
+        "mixed": [
+          24,
+          24
+        ],
+        "probe": [
+          23
+        ]
+      },
+      "Pre": 9,
+      "Max": 11
+    },
+    "internal/templates/admin/mail/mail_contact_edit.html": {
+      "Category": "page",
+      "Module": "mail",
+      "SHA256": "9049a508a85f39fed07a6e819edc10032ce01a83633a9d9ac867dcc8dcb59cc9",
+      "Hits": {
+        "csrf": [
+          8
+        ]
+      },
+      "Pre": 3,
+      "Max": 8
+    },
+    "internal/templates/admin/mail/mail_contact_import.html": {
+      "Category": "page",
+      "Module": "mail",
+      "SHA256": "4510e78597060288f1309d76dded6b13f187c171b78deaeffc7f4eee8a5c355e",
+      "Hits": {
+        "csrf": [
+          8
+        ],
+        "title": [
+          5
+        ]
+      },
+      "Pre": 2,
+      "Max": 3
+    },
+    "internal/templates/admin/mail/mail_contact_new.html": {
+      "Category": "page",
+      "Module": "mail",
+      "SHA256": "4ce58b8183ccfcca2861984b556a56b65a3e1460850b03e24d1e3a811803fa64",
+      "Hits": {
+        "csrf": [
+          7
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Pre": 2,
+      "Max": 5
+    },
+    "internal/templates/admin/mail/mail_contacts.html": {
+      "Category": "page",
+      "Module": "mail",
+      "SHA256": "29ea98ffe5d71ff387a034dd7c8ddcad34939403c4e8151be5201fd913d6207d",
+      "Hits": {
+        "csrf": [
+          11
+        ],
+        "dense": [
+          96
+        ],
+        "init": [
+          31,
+          32
+        ],
+        "list": [
+          6
+        ],
+        "mixed": [
+          14,
+          14
+        ],
+        "pre10": [
+          21
+        ],
+        "probe": [
+          13
+        ],
+        "title": [
+          9
+        ]
+      },
+      "Pre": 11,
+      "Max": 12
+    },
+    "internal/templates/admin/mail/mail_segments.html": {
+      "Category": "page",
+      "Module": "mail",
+      "SHA256": "13414b23e39e9b40e87e9cc0bc752c689331e498be00733ed205ac90ab99cd99",
+      "Hits": {
+        "csrf": [
+          9
+        ],
+        "list": [
+          4
+        ],
+        "mixed": [
+          15,
+          15
+        ],
+        "probe": [
+          14
+        ],
+        "title": [
+          7
+        ]
+      },
+      "Pre": 1,
+      "Max": 5
+    },
+    "internal/templates/admin/mail/mail_template_editor.html": {
+      "Category": "page",
+      "Module": "mail",
+      "SHA256": "6657018140c2300d7543da16b238246650c45c52b050b75994fe3bfe435b6ca5",
+      "Hits": {
+        "csrf": [
+          6
+        ],
+        "single": [
+          6
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Names": [
+        "csrf"
+      ],
+      "Pre": 1,
+      "Max": 4
+    },
+    "internal/templates/admin/mail/mail_templates.html": {
+      "Category": "page",
+      "Module": "mail",
+      "SHA256": "cece098b7e698345952dd23dbb66af0fe2a60976876e5045e0d5f9f77dbaa29e",
+      "Hits": {
+        "csrf": [
+          18
+        ],
+        "dense": [
+          76
+        ],
+        "list": [
+          13
+        ],
+        "mixed": [
+          23,
+          23
+        ],
+        "probe": [
+          22
+        ],
+        "title": [
+          16
+        ]
+      },
+      "Pre": 7,
+      "Max": 11
+    },
+    "internal/templates/admin/masterdata/masterdata_changes.html": {
+      "Category": "page",
+      "Module": "masterdata",
+      "SHA256": "e634c95659b5039dc4db156484d76bae3708e8d9d723dc9929c912105c03910e",
+      "Hits": {
+        "dense": [
+          140,
+          179
+        ],
+        "list": [
+          8
+        ],
+        "title": [
+          11
+        ]
+      },
+      "Pre": 3,
+      "Max": 17
+    },
+    "internal/templates/admin/media/media.html": {
+      "Category": "page",
+      "Module": "media",
+      "SHA256": "62064cabfc8e6b5661132d4eec71cfe2918dc827122e3884a5ab2a6afe055e0b",
+      "Hits": {
+        "list": [
+          4
+        ],
+        "mixed": [
+          10,
+          9
+        ],
+        "probe": [
+          8
+        ],
+        "title": [
+          6
+        ]
+      },
+      "Pre": 5,
+      "Max": 7
+    },
+    "internal/templates/admin/media/media_edit.html": {
+      "Category": "page",
+      "Module": "media",
+      "SHA256": "ed3ee692a73c75284e52ede46fa3069c54666736749d70cd65db11df1d2a7c75",
+      "Hits": {
+        "csrf": [
+          9
+        ],
+        "dense": [
+          15,
+          53
+        ]
+      },
+      "Pre": 3,
+      "Max": 18
+    },
+    "internal/templates/admin/media/media_upload.html": {
+      "Category": "page",
+      "Module": "media",
+      "SHA256": "bbc010cd69a851f8c98a0bfaf97ef107556533b0b6db2aa7edaadeb894fa7f01",
+      "Hits": {
+        "title": [
+          5
+        ]
+      },
+      "Max": 6
+    },
+    "internal/templates/admin/membership/components/membership_recalc_result.html": {
+      "Category": "admin-other",
+      "Module": "membership",
+      "SHA256": "81d745ada2dcbfc03b03183408ce801c8ab24b9b3a5e78192baefd146755fd31"
+    },
+    "internal/templates/admin/membership/drawers/membership_tier_form.html": {
+      "Category": "admin-other",
+      "Module": "membership",
+      "SHA256": "8d616d93c1da59accd2bca4cab7469fff797e8fed2f067abb54483bf21f9ab70"
+    },
+    "internal/templates/admin/membership/membership.html": {
+      "Category": "page",
+      "Module": "membership",
+      "SHA256": "74643ac3f07f305e930fe5c66b9c08782fdc9e504e13bd48f0238223f3d91273",
+      "Hits": {
+        "csrf": [
+          16
+        ],
+        "list": [
+          11
+        ],
+        "mixed": [
+          20,
+          20
+        ],
+        "probe": [
+          19
+        ],
+        "single": [
+          18
+        ],
+        "title": [
+          13
+        ]
+      },
+      "Names": [
+        "listQuery"
+      ],
+      "Pre": 9,
+      "Max": 5
+    },
+    "internal/templates/admin/membership/membership_assignments.html": {
+      "Category": "page",
+      "Module": "membership",
+      "SHA256": "98832a141eb58f815ecc90374decf161d81711d7cdbbf76da2179880d85713f1",
+      "Hits": {
+        "csrf": [
+          14
+        ],
+        "list": [
+          8
+        ],
+        "mixed": [
+          18,
+          18
+        ],
+        "probe": [
+          17
+        ],
+        "single": [
+          16
+        ],
+        "title": [
+          11
+        ]
+      },
+      "Names": [
+        "listQuery"
+      ],
+      "Pre": 9,
+      "Max": 6
+    },
+    "internal/templates/admin/my/password.html": {
+      "Category": "page",
+      "Module": "my",
+      "SHA256": "81f4ae0832bf2f8f79db485157524a75313a28758b48a643e47d6cb335f75601",
+      "Hits": {
+        "title": [
+          4
+        ]
+      },
+      "Max": 3
+    },
+    "internal/templates/admin/my/profile.html": {
+      "Category": "page",
+      "Module": "my",
+      "SHA256": "e50800b5c4a8f62ec37d9a407ec76ba81bee2bd47a4010ff9bd94799019f09f8",
+      "Hits": {
+        "title": [
+          6
+        ]
+      },
+      "Pre": 2,
+      "Max": 3
+    },
+    "internal/templates/admin/navigation/components/panel_created.html": {
+      "Category": "admin-other",
+      "Module": "navigation",
+      "SHA256": "63c401258555d5dbb999aacf3c76858273640469f74def523b5225e304579f39"
+    },
+    "internal/templates/admin/navigation/navigation_edit.html": {
+      "Category": "page",
+      "Module": "navigation",
+      "SHA256": "3810b91e8bd7906332066ca6f3789f81afa84ebf56f486bcfc89db48526c3cbe",
+      "Hits": {
+        "csrf": [
+          10
+        ],
+        "init": [
+          17
+        ]
+      },
+      "Pre": 7,
+      "Max": 8
+    },
+    "internal/templates/admin/navigation/navigation_new.html": {
+      "Category": "page",
+      "Module": "navigation",
+      "SHA256": "2b770890db877ae66a12ea0cc30be276e97d9706c098f2185fbfb845400a9a24",
+      "Hits": {
+        "csrf": [
+          9
+        ],
+        "init": [
+          11
+        ],
+        "single": [
+          9
+        ],
+        "title": [
+          7
+        ]
+      },
+      "Names": [
+        "csrf"
+      ],
+      "Pre": 5,
+      "Max": 8
+    },
+    "internal/templates/admin/navigation/navigations.html": {
+      "Category": "page",
+      "Module": "navigation",
+      "SHA256": "f3ee6833a2607578cc86de3358cac49ac7e6adf36a3db162ea23eb219384bfab",
+      "Hits": {
+        "dense": [
+          101,
+          118
+        ],
+        "init": [
+          12
+        ],
+        "list": [
+          6
+        ],
+        "mixed": [
+          15,
+          15
+        ],
+        "pre10": [
+          20
+        ],
+        "probe": [
+          14
+        ],
+        "title": [
+          8
+        ]
+      },
+      "Pre": 13,
+      "Max": 12
+    },
+    "internal/templates/admin/order/aftersales.html": {
+      "Category": "page",
+      "Module": "order",
+      "SHA256": "f267b84910537f9c41debcbe5d34a989e2558df839a27d6057625f497a2c3793",
+      "Hits": {
+        "dense": [
+          63
+        ],
+        "list": [
+          2
+        ],
+        "title": [
+          5
+        ]
+      },
+      "Pre": 2,
+      "Max": 14
+    },
+    "internal/templates/admin/order/components/aftersale_action.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "931e678b7f810e5388414e1d21327314413f1f6f5ce052b31b9988e40e9ae5fc"
+    },
+    "internal/templates/admin/order/components/aftersale_type.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "a53db2d0ae644e92a9168b4bc4a7270a110d4516fb976e685081b2ea55ee2357"
+    },
+    "internal/templates/admin/order/components/coupon_create_form.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "5e17c27ad69b162cbfc117c458fca200c4b4dbfd7d83557e5f8462377bd9e609"
+    },
+    "internal/templates/admin/order/components/coupon_edit_form.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "168e41d85c7818032f66242269199e6fb6b21e501bc075911fec17db12952dbe"
+    },
+    "internal/templates/admin/order/components/order_bulk_finish_result.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "aa91ca9e451e6c4870607de36746fb9f41c305212e5434fff2e6a4a1ade30943"
+    },
+    "internal/templates/admin/order/components/order_drawer_button.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "aa0f245df0b11f70b0f60676362c9e9a7563a495271a6e70f4b901d54bcac873"
+    },
+    "internal/templates/admin/order/components/order_profit.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "f2f5630d6aacf45a391e7c2e1ce1834725362cbf0f96e4cc98b417e9e1a4f2c9"
+    },
+    "internal/templates/admin/order/components/order_settlement_filter.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "416198a28fb4d4c3a800b2662a6a8669a7b1113e33ddf4e4e56cfd3372bb12c4"
+    },
+    "internal/templates/admin/order/components/order_settlement_metrics.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "243e778099b1c8eaf25f3168dca47e0c715a81cf3d18be120c433f2591b68cc1"
+    },
+    "internal/templates/admin/order/components/order_settlement_periods.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "9b86ad66e01edd45bb1b01481411e0a7b7b6b9e5689c92928730261cbe1c9774"
+    },
+    "internal/templates/admin/order/components/order_workbench_cards.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "f1e253be38bafba593e26f0ef697597bf2aaf9932ab8f82d45e283904b219dc3"
+    },
+    "internal/templates/admin/order/components/order_write_result.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "6e79e3aea701578a484982b81ad2f7ea60a2c34d528469ead510c229b306b450"
+    },
+    "internal/templates/admin/order/coupon_detail.html": {
+      "Category": "page",
+      "Module": "order",
+      "SHA256": "b95af50093902347b02e7501765c871d30a02d073fe5f889e0ff9da4985692a3",
+      "Hits": {
+        "dense": [
+          42
+        ]
+      },
+      "Pre": 1,
+      "Max": 10
+    },
+    "internal/templates/admin/order/coupons.html": {
+      "Category": "page",
+      "Module": "order",
+      "SHA256": "a747e7a926fd5821cbca6610574bb6b407d6b0f1ab9f764f9cea77ded3e732ce",
+      "Hits": {
+        "csrf": [
+          29
+        ],
+        "dense": [
+          148,
+          175,
+          183
+        ],
+        "list": [
+          24
+        ],
+        "mixed": [
+          36,
+          36
+        ],
+        "pre10": [
+          38
+        ],
+        "probe": [
+          35
+        ],
+        "title": [
+          26
+        ]
+      },
+      "Pre": 13,
+      "Max": 15
+    },
+    "internal/templates/admin/order/discounts.html": {
+      "Category": "page",
+      "Module": "order",
+      "SHA256": "5821e9b9c82e3afe8d7e9d61c778a6a6f853431c40cfefb91fb2572fdeee14f6",
+      "Hits": {
+        "dense": [
+          73,
+          81,
+          85
+        ],
+        "list": [
+          5
+        ],
+        "probe": [
+          12
+        ],
+        "title": [
+          7
+        ]
+      },
+      "Pre": 8,
+      "Max": 21
+    },
+    "internal/templates/admin/order/drawers/aftersale_form.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "189d396b7a5d15b3d3cf8fe234f69894567b8c50d48d4df12844b4a53425c85b"
+    },
+    "internal/templates/admin/order/drawers/carrier_form.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "4f8784754ffc12012308a02260257048506ec0840c4492aab25a0b537d366ca0"
+    },
+    "internal/templates/admin/order/drawers/coupon_assign_form.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "f53d79cb9b994332e93d26a3c1d32de51888b74b67b5dab323ad2a21b500b114"
+    },
+    "internal/templates/admin/order/drawers/coupon_form.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "03ba86a84a3c0cf691cb1d45eaae62ffbe9ae26dd75d840f9e98ec6a68d2869c"
+    },
+    "internal/templates/admin/order/drawers/discount_rule_form.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "0f9c1e39f740af283669651188e65ea078d372ecc6f036a25d2a2a49d1ae7207"
+    },
+    "internal/templates/admin/order/drawers/order_adjust_form.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "da1086b9321d68cb8cfaea536d556d88a22a8c7244e2e100c49849cdf7d73df1"
+    },
+    "internal/templates/admin/order/drawers/order_assign_form.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "52c1fbbc5a37bdda1d6b922ef63b896de39fffe7865dc163afcc765914494d57"
+    },
+    "internal/templates/admin/order/drawers/order_dispatch_form.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "3abb1b0bde7f240468330ade6f1a99e615e7b4bfec890d4319a4df75411512c7"
+    },
+    "internal/templates/admin/order/drawers/order_finish_form.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "b35f5294bf7da69f09ee10e39ede122934e7dd218cee158db46f0373251e7f0b"
+    },
+    "internal/templates/admin/order/drawers/order_quick_action.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "ec0bca64a9e4a13e7f2c84b0fdd93de34526f176ff581b01bf3412b7a7af033c"
+    },
+    "internal/templates/admin/order/drawers/order_replace_form.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "b6f6cb2305cb81403cba49633068805417e4f61ff28c4fd913efb92e3a08b2a4"
+    },
+    "internal/templates/admin/order/drawers/order_ship_form.html": {
+      "Category": "admin-other",
+      "Module": "order",
+      "SHA256": "a525fcb97363ce0a8f17ceed9456396874bc076c57d1124d562f652d6b903565"
+    },
+    "internal/templates/admin/order/order_carriers.html": {
+      "Category": "page",
+      "Module": "order",
+      "SHA256": "4754e1386e1c371b68a5b491b9d56cc48784a0dc638c8bb943f156cbff47c8b3",
+      "Hits": {
+        "list": [
+          15
+        ],
+        "mixed": [
+          25,
+          25
+        ],
+        "probe": [
+          24
+        ],
+        "title": [
+          18
+        ]
+      },
+      "Pre": 9,
+      "Max": 5
+    },
+    "internal/templates/admin/order/order_completed.html": {
+      "Category": "page",
+      "Module": "order",
+      "SHA256": "d97c3789e78337ce3a2ee91b880ef2ed3648f0387bb33b4f1b6952a7ceec09da",
+      "Hits": {
+        "dense": [
+          48,
+          52
+        ],
+        "list": [
+          2
+        ],
+        "title": [
+          5
+        ]
+      },
+      "Pre": 2,
+      "Max": 10
+    },
+    "internal/templates/admin/order/order_detail.html": {
+      "Category": "page",
+      "Module": "order",
+      "SHA256": "b6e9224a4940c83a251fbef202185eeaf4786fd9b68c15e431fef6e0a3c1e824",
+      "Hits": {
+        "dense": [
+          15,
+          53,
+          58,
+          119,
+          137,
+          213,
+          280,
+          292,
+          314
+        ]
+      },
+      "Pre": 3,
+      "Max": 42
+    },
+    "internal/templates/admin/order/order_new.html": {
+      "Category": "page",
+      "Module": "order",
+      "SHA256": "bb6cf14c5407277bbfd570767221853ed33a2424424ecf3907e48a5dd2333a92",
+      "Hits": {
+        "csrf": [
+          22
+        ],
+        "title": [
+          20
+        ]
+      },
+      "Pre": 4,
+      "Max": 6
+    },
+    "internal/templates/admin/order/order_overview.html": {
+      "Category": "page",
+      "Module": "order",
+      "SHA256": "ec83722ba4c639cca5c68d0a73a730d3ac9f95f66eafca01307034cda13c535e",
+      "Hits": {
+        "dense": [
+          46,
+          47,
+          177
+        ],
+        "probe": [
+          17
+        ],
+        "single": [
+          16
+        ],
+        "title": [
+          11
+        ]
+      },
+      "Names": [
+        "base"
+      ],
+      "Pre": 4,
+      "Max": 15
+    },
+    "internal/templates/admin/order/order_pending.html": {
+      "Category": "page",
+      "Module": "order",
+      "SHA256": "99db9ebf52cc08b86a1971f1bd6161e9ffeae1716e4b0e14909a398ff3395f68",
+      "Hits": {
+        "dense": [
+          47
+        ],
+        "list": [
+          2
+        ],
+        "title": [
+          5
+        ]
+      },
+      "Pre": 1,
+      "Max": 10
+    },
+    "internal/templates/admin/order/order_settings.html": {
+      "Category": "page",
+      "Module": "order",
+      "SHA256": "706f91b544ff035a025f30c1387221a1f6b7919ad07153bdd30b07d786cec8ff",
+      "Hits": {
+        "title": [
+          6
+        ]
+      },
+      "Pre": 3,
+      "Max": 5
+    },
+    "internal/templates/admin/order/orders.html": {
+      "Category": "page",
+      "Module": "order",
+      "SHA256": "9e74ad91041d0ad690cd5c5daad873ae33047aecd803513747e6b43b90b0aae2",
+      "Hits": {
+        "dense": [
+          53,
+          180,
+          221,
+          232
+        ],
+        "init": [
+          25
+        ],
+        "list": [
+          20
+        ],
+        "mixed": [
+          31,
+          31
+        ],
+        "pre10": [
+          33
+        ],
+        "probe": [
+          30
+        ]
+      },
+      "Pre": 14,
+      "Max": 13
+    },
+    "internal/templates/admin/order/return_action.html": {
+      "Category": "page",
+      "Module": "order",
+      "SHA256": "3bbd4d4ec1255413aee7c625a59da2f84b05e6247169cd86adea1978159db781",
+      "Hits": {
+        "dense": [
+          3,
+          4
+        ]
+      },
+      "Pre": 3,
+      "Max": 14
+    },
+    "internal/templates/admin/order/return_detail.html": {
+      "Category": "page",
+      "Module": "order",
+      "SHA256": "e5b7cea837eb28b3687ba7bae6aa4cfe42b9b87580f69fb041bd378f00100a46",
+      "Pre": 3,
+      "Max": 7
+    },
+    "internal/templates/admin/order/returns.html": {
+      "Category": "page",
+      "Module": "order",
+      "SHA256": "76f99361d2a98df3b6078db2fcf279802f7afe510d57ab9714fdc4ba02983ff0",
+      "Hits": {
+        "dense": [
+          52,
+          129
+        ],
+        "list": [
+          15
+        ],
+        "mixed": [
+          25,
+          25
+        ],
+        "pre10": [
+          27
+        ],
+        "probe": [
+          24
+        ],
+        "single": [
+          23
+        ]
+      },
+      "Names": [
+        "orderLabels"
+      ],
+      "Pre": 13,
+      "Max": 19
+    },
+    "internal/templates/admin/overview/purchase_overview.html": {
+      "Category": "page",
+      "Module": "overview",
+      "SHA256": "7e657cb1b6dc22461e209902a9337eb33894c893ece0f1a7cdd90e855cb1d51f",
+      "Hits": {
+        "probe": [
+          125
+        ],
+        "title": [
+          5
+        ]
+      },
+      "Pre": 2,
+      "Max": 7
+    },
+    "internal/templates/admin/overview/warehouse_overview.html": {
+      "Category": "page",
+      "Module": "overview",
+      "SHA256": "d4106435c2ddfb2321b681284c766f266edd617989ea86b31c6c718cd5b72e65",
+      "Hits": {
+        "title": [
+          4
+        ]
+      },
+      "Pre": 2,
+      "Max": 7
+    },
+    "internal/templates/admin/page/components/page_created.html": {
+      "Category": "admin-other",
+      "Module": "page",
+      "SHA256": "4868a312da2bb50725d2cb0d0dc00984f71c1c1442aa17d18b491625135ab929"
+    },
+    "internal/templates/admin/page/components/project_created.html": {
+      "Category": "admin-other",
+      "Module": "page",
+      "SHA256": "da2435234ab25ec5dcf2d834b2af857f828d39919e58e0c9a193638ca4fd65d0"
+    },
+    "internal/templates/admin/page/drawers/page_new.html": {
+      "Category": "admin-other",
+      "Module": "page",
+      "SHA256": "e9a662ed6e07cc1c45e84159d7c5cdc0b46c194d32033c45c0986b6446f8f419"
+    },
+    "internal/templates/admin/page/drawers/page_redirect_form.html": {
+      "Category": "admin-other",
+      "Module": "page",
+      "SHA256": "cf0fae01ef1b8f0dc73768710029322a449df12d96f60399b885194abeb232f4"
+    },
+    "internal/templates/admin/page/form_inbox.html": {
+      "Category": "page",
+      "Module": "page",
+      "SHA256": "f29dda58a421d07ea1cbb5d8655dbd2924ce117c6ffaf76ac0b087b87cc8fc8b",
+      "Hits": {
+        "csrf": [
+          10
+        ],
+        "init": [
+          10,
+          18
+        ],
+        "list": [
+          4
+        ],
+        "mixed": [
+          12,
+          12
+        ],
+        "probe": [
+          11
+        ],
+        "title": [
+          8
+        ]
+      },
+      "Pre": 9,
+      "Max": 7
+    },
+    "internal/templates/admin/page/page_detail.html": {
+      "Category": "page",
+      "Module": "page",
+      "SHA256": "d4e282ce73d578511eb2a351bf1c8261bb23921dd109cbdc606b31109cd7fe4a",
+      "Hits": {
+        "dense": [
+          33
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Pre": 1,
+      "Max": 17
+    },
+    "internal/templates/admin/page/page_new.html": {
+      "Category": "page",
+      "Module": "page",
+      "SHA256": "916f06cb54d6c3925866b25877915a0e51add173404e2ff4b98e1f68d4197643",
+      "Hits": {
+        "title": [
+          8
+        ]
+      },
+      "Pre": 2,
+      "Max": 4
+    },
+    "internal/templates/admin/page/page_redirect_form.html": {
+      "Category": "page",
+      "Module": "page",
+      "SHA256": "0a9a35f0163b2f964107f3f0ab213b7d28212ec060fd71b60fe9602cf48263e1",
+      "Hits": {
+        "csrf": [
+          7
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Pre": 2,
+      "Max": 3
+    },
+    "internal/templates/admin/page/page_redirects.html": {
+      "Category": "page",
+      "Module": "page",
+      "SHA256": "6059d62d376bd53493cc625ace67d6d04cf55d3a6420c0e3a8f9d2f25f5baa1d",
+      "Hits": {
+        "init": [
+          24,
+          25,
+          26,
+          135
+        ],
+        "list": [
+          6
+        ],
+        "pre10": [
+          20
+        ],
+        "probe": [
+          12
+        ],
+        "title": [
+          9
+        ]
+      },
+      "Pre": 16,
+      "Max": 6
+    },
+    "internal/templates/admin/page/page_translation_misses.html": {
+      "Category": "page",
+      "Module": "page",
+      "SHA256": "0529e73b6cba0185547abb9f170c0986bd392d39e7eb831272874cb0a4f30476",
+      "Hits": {
+        "list": [
+          5
+        ],
+        "mixed": [
+          12,
+          13
+        ],
+        "probe": [
+          11
+        ],
+        "title": [
+          7
+        ]
+      },
+      "Pre": 8,
+      "Max": 7
+    },
+    "internal/templates/admin/page/pages.html": {
+      "Category": "page",
+      "Module": "page",
+      "SHA256": "fc0fb4e01c4782310365291be1f59563205f39a1489bfb8570023fc477b0d3b7",
+      "Hits": {
+        "csrf": [
+          13
+        ],
+        "dense": [
+          140,
+          176,
+          196
+        ],
+        "init": [
+          27,
+          28,
+          29,
+          30
+        ],
+        "list": [
+          7
+        ],
+        "mixed": [
+          15,
+          15
+        ],
+        "pre10": [
+          22
+        ],
+        "pre20": [
+          32
+        ],
+        "probe": [
+          14
+        ],
+        "title": [
+          10
+        ]
+      },
+      "Pre": 20,
+      "Max": 18
+    },
+    "internal/templates/admin/page/pages_stale.html": {
+      "Category": "page",
+      "Module": "page",
+      "SHA256": "219defb87bfc187f2ebdd6a2bf156994e6e68fca68eb4eb4956d9a58fdac53b1",
+      "Hits": {
+        "csrf": [
+          9
+        ],
+        "init": [
+          9,
+          17,
+          18
+        ],
+        "list": [
+          5
+        ],
+        "mixed": [
+          11,
+          11
+        ],
+        "pre10": [
+          18
+        ],
+        "probe": [
+          10
+        ],
+        "title": [
+          7
+        ]
+      },
+      "Pre": 10,
+      "Max": 9
+    },
+    "internal/templates/admin/page/project_new.html": {
+      "Category": "page",
+      "Module": "page",
+      "SHA256": "e5e3817c2a42cc4302b68447491ee4d7731d46f49d3184998d22da67b37910df",
+      "Hits": {
+        "title": [
+          6
+        ]
+      },
+      "Max": 3
+    },
+    "internal/templates/admin/partials/alert_table.html": {
+      "Category": "admin-other",
+      "Module": "partials",
+      "SHA256": "c361444c3d2a166b55b699578c40bc1eda99cbd3555d0992c60e0f8016ffd09f"
+    },
+    "internal/templates/admin/partials/correction_drawer.html": {
+      "Category": "admin-other",
+      "Module": "partials",
+      "SHA256": "aeb8e2631d62902ac0a61f0f99c21909830f33ab9dfd033269c5cfe4a4ed9236"
+    },
+    "internal/templates/admin/partials/correction_history.html": {
+      "Category": "admin-other",
+      "Module": "partials",
+      "SHA256": "b52d317084d2aa558a76907bdf41f89cc219cf9e18f8b298bc86b920b580475a"
+    },
+    "internal/templates/admin/partials/locale_rows.html": {
+      "Category": "admin-other",
+      "Module": "partials",
+      "SHA256": "d79d38f58698ad9cb6d467df7360353ab5caf2a1d9d37ad38f870a82d6762b0f"
+    },
+    "internal/templates/admin/partials/media_field.html": {
+      "Category": "admin-other",
+      "Module": "partials",
+      "SHA256": "7b85a83bbb640cd3d4afc3b3a7434db9ec20d64a88708c8c1a8fe5a5e4ccc735"
+    },
+    "internal/templates/admin/partials/media_gallery.html": {
+      "Category": "admin-other",
+      "Module": "partials",
+      "SHA256": "c16f6f313ac17f2b4feb6ce75084f8b1ad387f3e8277c603de79e6a297c5012e"
+    },
+    "internal/templates/admin/partials/publish_targets.html": {
+      "Category": "admin-other",
+      "Module": "partials",
+      "SHA256": "8ea9369d57bd4adcfe1b6b7d1259ef92171f179c7132385505fc8a6ec19a7853"
+    },
+    "internal/templates/admin/partials/rich_editor.html": {
+      "Category": "admin-other",
+      "Module": "partials",
+      "SHA256": "9f383658e3ac35668969709cf7ff9e2c847b208a6da50d9f1291828fb862c499"
+    },
+    "internal/templates/admin/partials/site_filter.html": {
+      "Category": "admin-other",
+      "Module": "partials",
+      "SHA256": "281a6a304710ffa57ab6be8338a08a150fe3e35692b7d2e3707e4ea7a849746f"
+    },
+    "internal/templates/admin/partials/stale_pages_drawer.html": {
+      "Category": "admin-other",
+      "Module": "partials",
+      "SHA256": "42a4e1b8f84df0ecead5a32d1c14b1a56eaa98d1f31141b55ea5b893e97199d0"
+    },
+    "internal/templates/admin/payment/drawers/channel_config_form.html": {
+      "Category": "admin-other",
+      "Module": "payment",
+      "SHA256": "fad740835309ab3d1137e5721bf9dde502531cf26d4225d2a36366b712318541"
+    },
+    "internal/templates/admin/payment/drawers/transaction_detail.html": {
+      "Category": "admin-other",
+      "Module": "payment",
+      "SHA256": "01393acea7c941390f47f0b3b643a7f598c765ddf6ebed147dd9b6711184b079"
+    },
+    "internal/templates/admin/payment/drawers/webhook_detail.html": {
+      "Category": "admin-other",
+      "Module": "payment",
+      "SHA256": "7c5c46793c70a02dd1620348c4b3388a058525104c9afd6aa4aab46624f12290"
+    },
+    "internal/templates/admin/payment/settings.html": {
+      "Category": "page",
+      "Module": "payment",
+      "SHA256": "4a786f21b103d33fa4e6e75c90bfe8860bd052044fd0918cc35087f8d4f3d1df",
+      "Hits": {
+        "list": [
+          12
+        ],
+        "title": [
+          14
+        ]
+      },
+      "Pre": 1,
+      "Max": 7
+    },
+    "internal/templates/admin/payment/transactions.html": {
+      "Category": "page",
+      "Module": "payment",
+      "SHA256": "aa21435f0f37d2913c4874d9ed621b56d3581b7d32e1dece86671370cdfc3b94",
+      "Hits": {
+        "dense": [
+          63
+        ],
+        "list": [
+          3
+        ],
+        "probe": [
+          7
+        ],
+        "title": [
+          5
+        ]
+      },
+      "Pre": 2,
+      "Max": 17
+    },
+    "internal/templates/admin/payment/webhooks.html": {
+      "Category": "page",
+      "Module": "payment",
+      "SHA256": "b1216b6be858758d6e27529994f939602c05950814501afe7abaa7db01badb14",
+      "Hits": {
+        "dense": [
+          51
+        ],
+        "list": [
+          3
+        ],
+        "probe": [
+          7
+        ],
+        "title": [
+          5
+        ]
+      },
+      "Pre": 2,
+      "Max": 12
+    },
+    "internal/templates/admin/preview_notice.html": {
+      "Category": "admin-other",
+      "Module": "(root)",
+      "SHA256": "f96ee60bcab14155e6afd4b2d5088c25226bf9481deeaab37ee0ca9d3e146bc0"
+    },
+    "internal/templates/admin/product/components/pricing_preview_result.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "60c0c04016d87f297660bc0ba6eba837875a874546fc78c8f08b29316e0eaaca"
+    },
+    "internal/templates/admin/product/components/pricing_rule_fields.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "a284d2d5f92130cae7ea771707edb7e78fd1d1f6e65ac65ef553f8c0297ffb53"
+    },
+    "internal/templates/admin/product/components/pricing_rule_name.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "611a198f9f4e618ea2e12c1231dbbc6a7f407eba78ddcce3b77036c6e4caddda"
+    },
+    "internal/templates/admin/product/components/product_attribute_group_form.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "4061f4a25be6bd3b891a3d837e4835cfc74b7333c6261f0cd70e0392aef273f0"
+    },
+    "internal/templates/admin/product/components/product_attribute_rows.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "d19baa1221dc90694dac282e570f2778f2681cf8854d36831aec86e2ed202a4f"
+    },
+    "internal/templates/admin/product/components/product_attribute_values_form.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "f9d7c246878247c4cabfdcdbb7f105dfc02131c5d549a8263eb26585bba967bb"
+    },
+    "internal/templates/admin/product/components/product_brand_form.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "76efd8ab6a6ed2c2a1c4fa42fbb931259c42655b46d62e08756ade1aa3017564"
+    },
+    "internal/templates/admin/product/components/product_brand_quick_fields.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "9d6dddc48592da8453015e1e25d539f77b4f11580cc562ac97c4098355f5ee07"
+    },
+    "internal/templates/admin/product/components/product_category_form.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "9714b504f0e12ee2137b834fc050fa53627f929aaaf00956833e6bf6c3fb9be4"
+    },
+    "internal/templates/admin/product/components/product_create_form.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "80021a57dc57ae428f9ece0b33dc8a6077fcc85e221c89ae4e2a13cc24134967"
+    },
+    "internal/templates/admin/product/components/product_created.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "8faa1b0a8c668eb7ccb3576d415113755f7c2046e0ba8c0488345144f6cab0d1"
+    },
+    "internal/templates/admin/product/components/product_overview_split.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "2b6c01179903710a85752e092a45031d45f0c4b6fff13d5ec4ae87701571a35a"
+    },
+    "internal/templates/admin/product/components/product_rating_panel.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "34862c22cd248f98c79a0e780c30cd648d7816fcf2f9fe307b0765a69e94e1ef"
+    },
+    "internal/templates/admin/product/components/product_seo_form.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "020eb5f00be28f95b9cffdb196f3915f85b35b515337613aabe8ccbb2b8bc959"
+    },
+    "internal/templates/admin/product/components/product_seo_form_fields.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "5d5569a6cfdb7160cf8cc0bcab658822a3ed0689fcb5092ce08aaa579f40b217"
+    },
+    "internal/templates/admin/product/components/product_seo_panel.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "cbe5320bb8f01ddc40134a443c990316e16cabc6f6cab6044ec08c6b6909231f"
+    },
+    "internal/templates/admin/product/components/product_tag_form.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "adf92f28016b5fcb30aafd8fdad66d9cc2a1265488578b9bf133c8dc02fed50f"
+    },
+    "internal/templates/admin/product/components/product_tag_hits.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "96c273ea0e67b92af2016223303c3b20e1513878c5c0b452c14cf4917a4afeae"
+    },
+    "internal/templates/admin/product/components/publish_attempt_drawer.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "dfd7720a334a79b7c1dce8cac74aa43db47572a05d42224bf3171ffd52580b7b"
+    },
+    "internal/templates/admin/product/components/publish_attempt_rows.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "c77e6a34bdb2c82b35c9006dc9225ee779318d4ceb46b5a407f64999d49e5b83"
+    },
+    "internal/templates/admin/product/components/tag_rule_text.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "72e9e33b2c14b2a6de7b02aba5f4e63625289a19da1d79ea55044dac8c56e220"
+    },
+    "internal/templates/admin/product/components/taxonomy_landing_card.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "865776e720c0bd52d9fc7962e47424fc4528111df2abb276845a473141661dbc"
+    },
+    "internal/templates/admin/product/components/taxonomy_visual_link.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "0c65f68480cb989ddbdb4eee99db04aebad8943e59217efd595e0121efba9d1f"
+    },
+    "internal/templates/admin/product/drawers/product_assign_form.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "ce7ebeff5e66a652957769fecb04b7a116dc3e3804b8d3885f78409df95c897d"
+    },
+    "internal/templates/admin/product/drawers/product_attribute_form.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "04ca9809e98b2eacc36fbab13efaa7f9f56c137befad8eb9cb995560aad9b660"
+    },
+    "internal/templates/admin/product/drawers/product_brand_form.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "4a9e6e2c873a2f4c857c6bff74e038bad28f9b34b8b993477f9c676826db875b"
+    },
+    "internal/templates/admin/product/drawers/product_category_form.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "97d7ae73c73fd4359bd0fc255f6de5dff26f0108537d561578654fa6e3ef7c4c"
+    },
+    "internal/templates/admin/product/drawers/product_tag_form.html": {
+      "Category": "admin-other",
+      "Module": "product",
+      "SHA256": "7b8c995d729b37556c91132bfc5c1a84e09f2df7bf6df2be7c4d24c0a830ff26"
+    },
+    "internal/templates/admin/product/product_attribute_edit.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "24e64c37377ad8b6e673b96b92a664259f788dc43ce7e5ef3ae6338b22972c75",
+      "Hits": {
+        "csrf": [
+          6
+        ]
+      },
+      "Pre": 6,
+      "Max": 7
+    },
+    "internal/templates/admin/product/product_attribute_new.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "743e00858c5bced139286d13a10a2f471474d581de63aed0cd35d7b0d184cd61",
+      "Hits": {
+        "csrf": [
+          6
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Pre": 3,
+      "Max": 3
+    },
+    "internal/templates/admin/product/product_attributes.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "0f77d947c5f20a624abd50f41ce42b42e3611fd253459c4d8d8a2566d559301b",
+      "Hits": {
+        "list": [
+          6
+        ],
+        "mixed": [
+          16,
+          16
+        ],
+        "pre10": [
+          20
+        ],
+        "probe": [
+          15
+        ],
+        "title": [
+          8
+        ]
+      },
+      "Pre": 13,
+      "Max": 5
+    },
+    "internal/templates/admin/product/product_brand_edit.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "9eab9e712a48e538def771b32c6a709b62dd77ae29a165611604b37f6cec8d26",
+      "Hits": {
+        "csrf": [
+          7
+        ]
+      },
+      "Pre": 5,
+      "Max": 7
+    },
+    "internal/templates/admin/product/product_brand_new.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "1d79ce94629b424f78e0bf45c17032ecb5aac11cd234b6c63e74219e49822229",
+      "Hits": {
+        "title": [
+          5
+        ]
+      },
+      "Pre": 2,
+      "Max": 3
+    },
+    "internal/templates/admin/product/product_brands.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "ae8c6f3a17defa6fa301343fcdee15ba0bc0b53c67a4cd0106230ccb95faa0e2",
+      "Hits": {
+        "list": [
+          6
+        ],
+        "mixed": [
+          16,
+          16
+        ],
+        "pre10": [
+          22
+        ],
+        "probe": [
+          15
+        ],
+        "title": [
+          10
+        ]
+      },
+      "Pre": 11,
+      "Max": 6
+    },
+    "internal/templates/admin/product/product_categories.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "bee8db46a001b0fa48177202a1d1db5f758c828c56232962e7cfe62351ad4bda",
+      "Hits": {
+        "init": [
+          101
+        ],
+        "list": [
+          6
+        ],
+        "mixed": [
+          15,
+          15
+        ],
+        "pre10": [
+          21
+        ],
+        "probe": [
+          14
+        ],
+        "title": [
+          9
+        ]
+      },
+      "Pre": 11,
+      "Max": 9
+    },
+    "internal/templates/admin/product/product_category_edit.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "cfbd35c452f322875d5419c306e680aed98f3f8bb9892f3184d7ccdedc1e0070",
+      "Hits": {
+        "csrf": [
+          6
+        ]
+      },
+      "Pre": 5,
+      "Max": 7
+    },
+    "internal/templates/admin/product/product_category_new.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "b8ae66e2f7ce1bec4416c82709a918b3a2665ad921e8629d6e4e5b3380eba015",
+      "Hits": {
+        "csrf": [
+          6
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Pre": 3,
+      "Max": 3
+    },
+    "internal/templates/admin/product/product_detail.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "1055e5f691154b1a1b77439b9803e713e4742b367531ed623f6d10658136d633",
+      "Hits": {
+        "dense": [
+          65,
+          215
+        ],
+        "init": [
+          21,
+          29,
+          30
+        ],
+        "mixed": [
+          15,
+          15
+        ],
+        "pre10": [
+          19
+        ],
+        "pre20": [
+          35
+        ],
+        "probe": [
+          14
+        ]
+      },
+      "Pre": 21,
+      "Max": 13
+    },
+    "internal/templates/admin/product/product_detail_template.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "044037ef7f2e11ec6f23a1d039776eda30afaa29bf556d1c368e65ff80311700",
+      "Hits": {
+        "dense": [
+          67
+        ],
+        "init": [
+          8,
+          11,
+          16,
+          24,
+          25
+        ],
+        "pre10": [
+          16
+        ]
+      },
+      "Pre": 16,
+      "Max": 10
+    },
+    "internal/templates/admin/product/product_detail_template_new.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "04bc7554745ec13d3e04f4fc7eb462589d4d146383bedb4116525645594a5d8b",
+      "Hits": {
+        "title": [
+          5
+        ]
+      },
+      "Pre": 3,
+      "Max": 4
+    },
+    "internal/templates/admin/product/product_edit.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "61e8eeb32ce0bb4ec6b45a86a894b65fbd64d3192a13bd0572578c2bcce150c3",
+      "Hits": {
+        "mixed": [
+          19,
+          19
+        ],
+        "pre10": [
+          22
+        ],
+        "probe": [
+          18
+        ],
+        "single": [
+          17
+        ]
+      },
+      "Names": [
+        "warehouseOptions"
+      ],
+      "Pre": 15,
+      "Max": 9
+    },
+    "internal/templates/admin/product/product_overview.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "77004586fdec69bcf63952bcf87990b2a567b45ebec7706c618dbe3cb60b5313",
+      "Hits": {
+        "dense": [
+          113
+        ],
+        "init": [
+          24
+        ],
+        "title": [
+          15
+        ]
+      },
+      "Pre": 6,
+      "Max": 10
+    },
+    "internal/templates/admin/product/product_pricing.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "84c08d08b0618865d722badcba45de96bda4da44c83bff0146bd7ccb3cb402fc",
+      "Hits": {
+        "csrf": [
+          13
+        ],
+        "title": [
+          11
+        ]
+      },
+      "Pre": 3,
+      "Max": 6
+    },
+    "internal/templates/admin/product/product_pricing_history.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "04409d7c6d581d120b65a05801dc30c039b84919b7dd7d2af0f81e05ce486ed1",
+      "Hits": {
+        "dense": [
+          33,
+          34,
+          35,
+          39
+        ],
+        "list": [
+          5
+        ]
+      },
+      "Pre": 2,
+      "Max": 29
+    },
+    "internal/templates/admin/product/product_publish_records.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "bf991d70cd4c303747c212093346d56414fb9263632582042f81a0a5287508f3",
+      "Hits": {
+        "list": [
+          18
+        ],
+        "mixed": [
+          28,
+          28
+        ],
+        "pre10": [
+          32
+        ],
+        "probe": [
+          27
+        ],
+        "title": [
+          20
+        ]
+      },
+      "Pre": 12,
+      "Max": 6
+    },
+    "internal/templates/admin/product/product_rating.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "be0de3e69719bd007984f7bb4e56b47e777573fc983820ba9d46ebbea27a1c72",
+      "Pre": 1,
+      "Max": 6
+    },
+    "internal/templates/admin/product/product_seo.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "731a02fc45ffadbeb25ad737a1d3ba973a64c31fb2faf3b8c86752c7ae91b90d",
+      "Pre": 1,
+      "Max": 6
+    },
+    "internal/templates/admin/product/product_settings.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "ecd8feb3ca7989835c47d85071edfedf1da4d688e60f6277141e5c45cf87b394",
+      "Hits": {
+        "csrf": [
+          10
+        ],
+        "title": [
+          8
+        ]
+      },
+      "Pre": 3,
+      "Max": 4
+    },
+    "internal/templates/admin/product/product_tag_edit.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "9e499d6f19a5a8db6ffae3d6dfc31f69e96e9eae588a9508cbf6cf58e7b3780c",
+      "Hits": {
+        "csrf": [
+          6
+        ]
+      },
+      "Pre": 4,
+      "Max": 7
+    },
+    "internal/templates/admin/product/product_tag_new.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "725794c26490abde3d8f6219164b65ef1957fde01a2298ae4bf831954d6117c2",
+      "Hits": {
+        "csrf": [
+          6
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Pre": 3,
+      "Max": 3
+    },
+    "internal/templates/admin/product/product_tags.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "f9455f60891b349b2414175c1a86da4756e77f9d5242acb0b96c3325c030149d",
+      "Hits": {
+        "dense": [
+          123,
+          171
+        ],
+        "list": [
+          7
+        ],
+        "mixed": [
+          16,
+          16
+        ],
+        "pre10": [
+          21
+        ],
+        "probe": [
+          15
+        ],
+        "title": [
+          9
+        ]
+      },
+      "Pre": 13,
+      "Max": 10
+    },
+    "internal/templates/admin/product/products.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "2708183b0b492b1dc0109d6f18ed32005de84cdd48d893a7191189df1c613104",
+      "Hits": {
+        "dense": [
+          223,
+          227
+        ],
+        "list": [
+          5
+        ],
+        "mixed": [
+          24,
+          24
+        ],
+        "pre10": [
+          19
+        ],
+        "pre20": [
+          29
+        ],
+        "probe": [
+          23
+        ]
+      },
+      "Pre": 21,
+      "Max": 18
+    },
+    "internal/templates/admin/product/products_new.html": {
+      "Category": "page",
+      "Module": "product",
+      "SHA256": "2d6dc29b703135c821ce9ccf298f4c01257c53464bc1b1fb325706e3148f4a39",
+      "Hits": {
+        "csrf": [
+          6
+        ],
+        "single": [
+          6,
+          10
+        ],
+        "title": [
+          3
+        ]
+      },
+      "Names": [
+        "csrf",
+        "warehouseOptions"
+      ],
+      "Pre": 4,
+      "Max": 3
+    },
+    "internal/templates/admin/project/settings.html": {
+      "Category": "page",
+      "Module": "project",
+      "SHA256": "fa8bb1a777f6e63d224c8cc826630a3e9c0e8e1325faf333a71d1a6b89bedd1a",
+      "Hits": {
+        "dense": [
+          169
+        ],
+        "init": [
+          15,
+          16,
+          31
+        ],
+        "title": [
+          11
+        ]
+      },
+      "Max": 14
+    },
+    "internal/templates/admin/project/sites.html": {
+      "Category": "page",
+      "Module": "project",
+      "SHA256": "44b0e09eae4fc46a79b1a48c907db51b53ba6a38771b715d8d0237da9280e584",
+      "Hits": {
+        "title": [
+          3
+        ]
+      },
+      "Max": 4
+    },
+    "internal/templates/admin/project/theme.html": {
+      "Category": "page",
+      "Module": "project",
+      "SHA256": "971c07020cb41bc59ff8a86cd47ab1b569de5c5c490d6c1c107045802bde55a3",
+      "Hits": {
+        "csrf": [
+          15
+        ],
+        "list": [
+          10
+        ],
+        "mixed": [
+          18,
+          18
+        ],
+        "probe": [
+          17
+        ],
+        "title": [
+          12
+        ]
+      },
+      "Pre": 8,
+      "Max": 7
+    },
+    "internal/templates/admin/project/theme_settings.html": {
+      "Category": "page",
+      "Module": "project",
+      "SHA256": "4a5e9271e481f5a1d76e9f9e430e861601cd58ea31666268029432d3d3e19c51",
+      "Hits": {
+        "init": [
+          63,
+          195,
+          212,
+          229,
+          246
+        ],
+        "title": [
+          10
+        ]
+      },
+      "Max": 8
+    },
+    "internal/templates/admin/purchase/drawers/purchase_assign_form.html": {
+      "Category": "admin-other",
+      "Module": "purchase",
+      "SHA256": "64f155c09bf7b9ac103320772a2244e9fad88c2f9006af6837b645720cb6008d"
+    },
+    "internal/templates/admin/purchase/drawers/purchase_bill_form.html": {
+      "Category": "admin-other",
+      "Module": "purchase",
+      "SHA256": "0c8bfbfdc68ceae18cd55abdb019258f64382355cbd1c47215a8369b52fa6bfc"
+    },
+    "internal/templates/admin/purchase/drawers/purchase_payment_form.html": {
+      "Category": "admin-other",
+      "Module": "purchase",
+      "SHA256": "98e21515b9953722303bf748d293f3bf4c0ac862221f1076f712a218c27221e2"
+    },
+    "internal/templates/admin/purchase/drawers/purchase_receipt.html": {
+      "Category": "admin-other",
+      "Module": "purchase",
+      "SHA256": "e85a48c8c0ac2579b92ef7242cbc7afcf705191e4a2629d6b1750c3ba5c4c430"
+    },
+    "internal/templates/admin/purchase/drawers/purchase_return_form.html": {
+      "Category": "admin-other",
+      "Module": "purchase",
+      "SHA256": "08fe04ce27b933eff173874dbc384bc46f83790a9663acf5a6fa39f6281184b2"
+    },
+    "internal/templates/admin/purchase/drawers/source_edit.html": {
+      "Category": "admin-other",
+      "Module": "purchase",
+      "SHA256": "494e635b29b29ee5adc865c32404330c9d9d6a564ce6d298d7442fe95305c78d"
+    },
+    "internal/templates/admin/purchase/drawers/source_new.html": {
+      "Category": "admin-other",
+      "Module": "purchase",
+      "SHA256": "1ad829856a245384aac89e6deb35de18e8dbe7c877217d6a2876aa6f49ce5b59"
+    },
+    "internal/templates/admin/purchase/purchase_detail.html": {
+      "Category": "page",
+      "Module": "purchase",
+      "SHA256": "8a50259ae055151639687559eff9041c765d02386db358e8cc3ec414afec6228",
+      "Hits": {
+        "csrf": [
+          7
+        ],
+        "dense": [
+          14
+        ],
+        "mixed": [
+          10,
+          10
+        ],
+        "probe": [
+          10
+        ]
+      },
+      "Pre": 4,
+      "Max": 18
+    },
+    "internal/templates/admin/purchase/purchase_new.html": {
+      "Category": "page",
+      "Module": "purchase",
+      "SHA256": "6ee448ac61da9ab3f9b5e4ef57c1db8e7b82da5160b9e3ad151c0f305b6fb4ee",
+      "Hits": {
+        "csrf": [
+          7
+        ],
+        "dense": [
+          31,
+          82,
+          101
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Pre": 3,
+      "Max": 13
+    },
+    "internal/templates/admin/purchase/purchase_production.html": {
+      "Category": "page",
+      "Module": "purchase",
+      "SHA256": "ab6534f77f1c7b8e6ccbe78ca3c43955076aa3a04ffcbb2d389c3948d3240f81",
+      "Hits": {
+        "dense": [
+          42
+        ],
+        "title": [
+          7
+        ]
+      },
+      "Pre": 2,
+      "Max": 11
+    },
+    "internal/templates/admin/purchase/purchase_settings.html": {
+      "Category": "page",
+      "Module": "purchase",
+      "SHA256": "7cb76236d2e0280b1e031b24c63f9ae5029032ff50060770c79dc4c8e8fa90d6",
+      "Hits": {
+        "csrf": [
+          8
+        ],
+        "title": [
+          6
+        ]
+      },
+      "Pre": 3,
+      "Max": 3
+    },
+    "internal/templates/admin/purchase/purchases.html": {
+      "Category": "page",
+      "Module": "purchase",
+      "SHA256": "e18db90182d905509b99fbf6885f137a09313a952acabd2cb2dba6a29029ae51",
+      "Hits": {
+        "csrf": [
+          11
+        ],
+        "dense": [
+          26,
+          131
+        ],
+        "list": [
+          6
+        ],
+        "mixed": [
+          42,
+          42
+        ],
+        "probe": [
+          41
+        ]
+      },
+      "Pre": 5,
+      "Max": 18
+    },
+    "internal/templates/admin/purchase/sources.html": {
+      "Category": "page",
+      "Module": "purchase",
+      "SHA256": "ef17a87aa6919570c885d2210bae63cd735b62a24226198454a67ce3404c1db5",
+      "Hits": {
+        "csrf": [
+          12
+        ],
+        "dense": [
+          32,
+          46,
+          146
+        ],
+        "list": [
+          7
+        ],
+        "mixed": [
+          57,
+          57
+        ],
+        "probe": [
+          56
+        ],
+        "title": [
+          9
+        ]
+      },
+      "Pre": 7,
+      "Max": 10
+    },
+    "internal/templates/admin/system/administrators.html": {
+      "Category": "page",
+      "Module": "system",
+      "SHA256": "540f58bccc83379d5ea813e4ee431d5ac2bd7d282391f359bd1c53dad9a5e3d1",
+      "Hits": {
+        "csrf": [
+          11
+        ],
+        "dense": [
+          53,
+          71
+        ],
+        "init": [
+          21,
+          22
+        ],
+        "list": [
+          7
+        ],
+        "mixed": [
+          13,
+          13
+        ],
+        "pre10": [
+          20
+        ],
+        "probe": [
+          12
+        ],
+        "title": [
+          9
+        ]
+      },
+      "Pre": 12,
+      "Max": 11
+    },
+    "internal/templates/admin/system/components/conn_test_result.html": {
+      "Category": "admin-other",
+      "Module": "system",
+      "SHA256": "49cf36ee9b54ff7b5d5f153b90c5e5177c5b79eeba03d2b059a4af09ed385099"
+    },
+    "internal/templates/admin/system/components/datarule_config_editor.html": {
+      "Category": "admin-other",
+      "Module": "system",
+      "SHA256": "f43079d76edd3565ed9eb93e578858b7da429ad828f9a97534b9a28c32c525a2"
+    },
+    "internal/templates/admin/system/components/grant_menu_tree.html": {
+      "Category": "admin-other",
+      "Module": "system",
+      "SHA256": "62da2c7e0f31ef15c5e1b157a3e6170999f2f5765ac3d664955eb45d668bf373"
+    },
+    "internal/templates/admin/system/components/menu_perm_field.html": {
+      "Category": "admin-other",
+      "Module": "system",
+      "SHA256": "4397fc5268aa8ea7b3eac2a0261e780d4cfc32ede88709dd034faf3406fea64c"
+    },
+    "internal/templates/admin/system/components/traffic_bindings.html": {
+      "Category": "admin-other",
+      "Module": "system",
+      "SHA256": "8dd1654c7bd95db43624d29757e086c7705f59a3d06c40233449407b0cb76dbe"
+    },
+    "internal/templates/admin/system/dataforseo.html": {
+      "Category": "page",
+      "Module": "system",
+      "SHA256": "3d72b81f692be5159f9772b0e6d28355b7cd152bd8a8fda5d85da1f0ce097d2d",
+      "Hits": {
+        "csrf": [
+          6
+        ],
+        "single": [
+          6
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Names": [
+        "csrf"
+      ],
+      "Pre": 1,
+      "Max": 5
+    },
+    "internal/templates/admin/system/datarules.html": {
+      "Category": "page",
+      "Module": "system",
+      "SHA256": "92391575c2c16c80f7c422e7701ef098f0a2da8e95d029fe640d5e0fa43d4ba4",
+      "Hits": {
+        "csrf": [
+          15
+        ],
+        "dense": [
+          59
+        ],
+        "init": [
+          26
+        ],
+        "list": [
+          7
+        ],
+        "mixed": [
+          20,
+          20
+        ],
+        "probe": [
+          19
+        ],
+        "title": [
+          11
+        ]
+      },
+      "Pre": 9,
+      "Max": 12
+    },
+    "internal/templates/admin/system/diagnostics.html": {
+      "Category": "page",
+      "Module": "system",
+      "SHA256": "a70d1dee92b22d20e998e24fe37b490e74810ce4d4ce7cdbf3e54d5887ecb40a",
+      "Hits": {
+        "title": [
+          7
+        ]
+      },
+      "Max": 5
+    },
+    "internal/templates/admin/system/drawers/administrator_edit.html": {
+      "Category": "admin-other",
+      "Module": "system",
+      "SHA256": "5597a9c19d6a1bc22622aaf36c502e054120c2bbcb75761c06ff2f6ff149f62b"
+    },
+    "internal/templates/admin/system/drawers/administrator_menus_drawer.html": {
+      "Category": "admin-other",
+      "Module": "system",
+      "SHA256": "796bb960d53ca13801ab7c218d993d22dccb0ed8133c2f97ab592054d4e3a96e"
+    },
+    "internal/templates/admin/system/drawers/administrator_new.html": {
+      "Category": "admin-other",
+      "Module": "system",
+      "SHA256": "b5d2b0a88ab4e0f5cb2de8c1793bbc6572dc8892b64394edd7d9df50df29ce18"
+    },
+    "internal/templates/admin/system/drawers/administrator_roles_drawer.html": {
+      "Category": "admin-other",
+      "Module": "system",
+      "SHA256": "c59b0a449c5e7e7e5fab59bfed16a1bcd351de9ddfc21bb341a613de4a962274"
+    },
+    "internal/templates/admin/system/drawers/datarule_form.html": {
+      "Category": "admin-other",
+      "Module": "system",
+      "SHA256": "de9f1e7f9ddbbb8fa2e70014dada8ed03de2812205261c4fc6b8f20682a74af5"
+    },
+    "internal/templates/admin/system/drawers/fx_rate_form.html": {
+      "Category": "admin-other",
+      "Module": "system",
+      "SHA256": "b4438eaab0ca136774d4c6f90e6075ce8165d9b26a7949c8360b82bf78074bbb"
+    },
+    "internal/templates/admin/system/drawers/menu_form.html": {
+      "Category": "admin-other",
+      "Module": "system",
+      "SHA256": "1ba0447120cac170f13e395352c803d91bf9d366e64989f3fd25ef91e9212580"
+    },
+    "internal/templates/admin/system/drawers/permission_form.html": {
+      "Category": "admin-other",
+      "Module": "system",
+      "SHA256": "dfead8edb4abed4597aeec68828395b2c146fe3c983bf4cd98e6efeb33ad95db"
+    },
+    "internal/templates/admin/system/drawers/role_form.html": {
+      "Category": "admin-other",
+      "Module": "system",
+      "SHA256": "4db7754f7029bc73c4e00a43514522ef24628f81b638c61aa4c2095d1ecbf6ca"
+    },
+    "internal/templates/admin/system/drawers/role_permissions_drawer.html": {
+      "Category": "admin-other",
+      "Module": "system",
+      "SHA256": "326464904e17bdac29e198e9a9f7fd91e3de4dc3ff36d0f9a2c64a3388b96683"
+    },
+    "internal/templates/admin/system/extensions.html": {
+      "Category": "page",
+      "Module": "system",
+      "SHA256": "4e7c7e3d7f1f2515348b1330eaf502a64243461faf0315be9209bec3dff768b4",
+      "Hits": {
+        "list": [
+          2
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Max": 6
+    },
+    "internal/templates/admin/system/fx_settings.html": {
+      "Category": "page",
+      "Module": "system",
+      "SHA256": "12571cda4ce1a96e3f8d0fa8c23b57fa45ee984c0e02e275069f8ac9d6d6045b",
+      "Hits": {
+        "csrf": [
+          7
+        ],
+        "pre10": [
+          16
+        ],
+        "probe": [
+          8
+        ],
+        "title": [
+          5
+        ]
+      },
+      "Pre": 11,
+      "Max": 6
+    },
+    "internal/templates/admin/system/google.html": {
+      "Category": "page",
+      "Module": "system",
+      "SHA256": "541779b07a9e6249e56afc128c3bc8cbffc7d40ec37c67b1f7ab85eccc342d01",
+      "Hits": {
+        "csrf": [
+          6
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Pre": 3,
+      "Max": 8
+    },
+    "internal/templates/admin/system/i18n.html": {
+      "Category": "page",
+      "Module": "system",
+      "SHA256": "c838b405d9b6bfb7e9507750b736cc1f7445b0e54f0c54558a0a480d0d17d687",
+      "Hits": {
+        "init": [
+          20,
+          22
+        ],
+        "list": [
+          10
+        ],
+        "pre10": [
+          27
+        ],
+        "title": [
+          12
+        ]
+      },
+      "Pre": 10,
+      "Max": 9
+    },
+    "internal/templates/admin/system/i18n_form.html": {
+      "Category": "page",
+      "Module": "system",
+      "SHA256": "0fdc6f482816cc892aaed7485a4db56309466e6068c6cded4bd76d237fdf4e70",
+      "Hits": {
+        "csrf": [
+          7
+        ]
+      },
+      "Pre": 4,
+      "Max": 8
+    },
+    "internal/templates/admin/system/menus.html": {
+      "Category": "page",
+      "Module": "system",
+      "SHA256": "b9ba9531527b09344837f235d31cab4bf755f9081c12c9d2f3a9e2185c5e7e70",
+      "Hits": {
+        "csrf": [
+          15
+        ],
+        "dense": [
+          75,
+          109,
+          111,
+          112
+        ],
+        "init": [
+          26,
+          84,
+          101,
+          102,
+          103,
+          104
+        ],
+        "list": [
+          8
+        ],
+        "mixed": [
+          20,
+          20
+        ],
+        "probe": [
+          19
+        ],
+        "title": [
+          12
+        ]
+      },
+      "Pre": 9,
+      "Max": 15
+    },
+    "internal/templates/admin/system/permissions.html": {
+      "Category": "page",
+      "Module": "system",
+      "SHA256": "f4e123c15da64655cfc33fb802a6cfc72836966461651b0bf3dd13dcabb08cb3",
+      "Hits": {
+        "csrf": [
+          15
+        ],
+        "dense": [
+          62
+        ],
+        "init": [
+          26,
+          27
+        ],
+        "list": [
+          7
+        ],
+        "mixed": [
+          20,
+          20
+        ],
+        "pre10": [
+          27
+        ],
+        "probe": [
+          19
+        ],
+        "title": [
+          11
+        ]
+      },
+      "Pre": 10,
+      "Max": 14
+    },
+    "internal/templates/admin/system/roles.html": {
+      "Category": "page",
+      "Module": "system",
+      "SHA256": "3d70f90942ef004fa4e149cf4b31253dc73829eb012dac36b4f70c2bc09ec6aa",
+      "Hits": {
+        "csrf": [
+          15
+        ],
+        "dense": [
+          61
+        ],
+        "init": [
+          27
+        ],
+        "list": [
+          7
+        ],
+        "mixed": [
+          20,
+          20
+        ],
+        "pre10": [
+          27
+        ],
+        "probe": [
+          19
+        ],
+        "title": [
+          11
+        ]
+      },
+      "Pre": 10,
+      "Max": 11
+    },
+    "internal/templates/admin/system/settings.html": {
+      "Category": "page",
+      "Module": "system",
+      "SHA256": "4905f3be2b607e7860b504374a0f85791ca6c64df84f0db27050242f6362b984",
+      "Hits": {
+        "title": [
+          11
+        ]
+      },
+      "Max": 4
+    },
+    "internal/templates/admin/system/ui_kit.html": {
+      "Category": "page",
+      "Module": "system",
+      "SHA256": "3a9e3061b4705c7bde6df01df527d354fcf7d709015e39a865ce7ba6298862d8",
+      "Hits": {
+        "title": [
+          25
+        ]
+      },
+      "Max": 3
+    },
+    "internal/templates/admin/traffic/components/crawl.html": {
+      "Category": "admin-other",
+      "Module": "traffic",
+      "SHA256": "e2bc5687261a81d3bf7a0f7385c1ff0f07c0679b4a913ae4a5466d898d54510c"
+    },
+    "internal/templates/admin/traffic/components/crawl_evidence.html": {
+      "Category": "admin-other",
+      "Module": "traffic",
+      "SHA256": "a50d64871e7d3f93f59b5704ca8d674f44f62aec721dd9558391c01e3bfdc1ba"
+    },
+    "internal/templates/admin/traffic/components/crawl_findings.html": {
+      "Category": "admin-other",
+      "Module": "traffic",
+      "SHA256": "014bf4ecaf58841a24782e49014018a79f4f36dd092912cc1ee26195db5c2d56"
+    },
+    "internal/templates/admin/traffic/components/index_reasons.html": {
+      "Category": "admin-other",
+      "Module": "traffic",
+      "SHA256": "ed34c8a290c54a796967938a489fdeb4afb0147c7741ff4383be156a3030e661"
+    },
+    "internal/templates/admin/traffic/components/index_summary.html": {
+      "Category": "admin-other",
+      "Module": "traffic",
+      "SHA256": "7df779ad0a255e48165362bd1e9ec10cba56fdefa4b69607fc8f74f0fb776456"
+    },
+    "internal/templates/admin/traffic/components/index_urls.html": {
+      "Category": "admin-other",
+      "Module": "traffic",
+      "SHA256": "97398e876f25880827476407541cb8e170b44ba8b0e859ebb1c3b50bee2f6456"
+    },
+    "internal/templates/admin/traffic/components/kpis.html": {
+      "Category": "admin-other",
+      "Module": "traffic",
+      "SHA256": "af7d4eb0fd956c82341d6a66997c5562b36a3394d6dd88e4a8347b37568eba31"
+    },
+    "internal/templates/admin/traffic/components/landing.html": {
+      "Category": "admin-other",
+      "Module": "traffic",
+      "SHA256": "d23210f67ff61af0c9a45cd3cf361535972715627dc4ce65b630c477e96d7deb"
+    },
+    "internal/templates/admin/traffic/components/pages_compare.html": {
+      "Category": "admin-other",
+      "Module": "traffic",
+      "SHA256": "d992ce8dbb706da49cbcd74b8702c73f94050bd4061846ecf7f22818192044e1"
+    },
+    "internal/templates/admin/traffic/components/report_run.html": {
+      "Category": "admin-other",
+      "Module": "traffic",
+      "SHA256": "3a68ea82e4c5c294989b1cd433749bf74ccd742579e01b0a1a4efbd54ae4cac3"
+    },
+    "internal/templates/admin/traffic/components/research_result.html": {
+      "Category": "admin-other",
+      "Module": "traffic",
+      "SHA256": "2931acccba0654b08f20104f6113d68ae63ffc709ae4361ee9f86dea86492b32"
+    },
+    "internal/templates/admin/traffic/components/sitemap.html": {
+      "Category": "admin-other",
+      "Module": "traffic",
+      "SHA256": "c9625c55593743ff20d2aa76e68b14be701e74b84ca1f7e7655a5ff32325d9d3"
+    },
+    "internal/templates/admin/traffic/components/top.html": {
+      "Category": "admin-other",
+      "Module": "traffic",
+      "SHA256": "6804982242857377e949d5dcdd2ffc91cf65749a69c1c6c175f978e1db05f8e7"
+    },
+    "internal/templates/admin/traffic/components/trend.html": {
+      "Category": "admin-other",
+      "Module": "traffic",
+      "SHA256": "a0876580a9faf044fd2364ccbe4918c699072ed88caa72e0eec1ab883d45439e"
+    },
+    "internal/templates/admin/traffic/drawers/index_crawl.html": {
+      "Category": "admin-other",
+      "Module": "traffic",
+      "SHA256": "526f9e59338bdcedbabe2f0e6fdd15b4441c4294a2fc486d3d759f1a61bd8ed6"
+    },
+    "internal/templates/admin/traffic/drawers/index_snapshot.html": {
+      "Category": "admin-other",
+      "Module": "traffic",
+      "SHA256": "d0c33f0504665104803d119d217352417580ebc34ddafda5797ec5e5e11f5421"
+    },
+    "internal/templates/admin/traffic/indexing.html": {
+      "Category": "page",
+      "Module": "traffic",
+      "SHA256": "6e5079031370b1030c46f7473ac624c24d4092b4973e0e080ae4cb6c3cb63023",
+      "Hits": {
+        "csrf": [
+          6
+        ],
+        "init": [
+          8,
+          9
+        ],
+        "single": [
+          6
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Names": [
+        "csrf"
+      ],
+      "Pre": 4,
+      "Max": 6
+    },
+    "internal/templates/admin/traffic/keywords.html": {
+      "Category": "page",
+      "Module": "traffic",
+      "SHA256": "8f866dbbdd4c5fc1b404925589e2910d1b3aa9ade77e747f6131a115b2fef4b8",
+      "Hits": {
+        "csrf": [
+          7
+        ],
+        "list": [
+          3
+        ],
+        "title": [
+          5
+        ]
+      },
+      "Pre": 2,
+      "Max": 6
+    },
+    "internal/templates/admin/traffic/overview.html": {
+      "Category": "page",
+      "Module": "traffic",
+      "SHA256": "c7d2007b035f6a253b14bc6371b349c4ce623cb8deb1d46c3f1a5762657f7413",
+      "Hits": {
+        "csrf": [
+          6
+        ],
+        "dense": [
+          182,
+          228
+        ],
+        "init": [
+          8
+        ],
+        "pre10": [
+          19
+        ],
+        "title": [
+          4
+        ]
+      },
+      "Pre": 19,
+      "Max": 10
+    },
+    "internal/templates/admin/traffic/reports.html": {
+      "Category": "page",
+      "Module": "traffic",
+      "SHA256": "3a173fac9868dc256a14a2bda0d294386872664ad1ad02b913c2bdf2a96e2158",
+      "Hits": {
+        "csrf": [
+          8
+        ],
+        "init": [
+          10
+        ],
+        "list": [
+          4
+        ],
+        "probe": [
+          13
+        ],
+        "title": [
+          6
+        ]
+      },
+      "Pre": 9,
+      "Max": 5
+    },
+    "internal/templates/admin/traffic/search.html": {
+      "Category": "page",
+      "Module": "traffic",
+      "SHA256": "69afd37b10908173efa4ad2d60970c7216c32bc96a3d6b152b5d38f88fc072bd",
+      "Hits": {
+        "title": [
+          4
+        ]
+      },
+      "Pre": 2,
+      "Max": 5
+    },
+    "internal/templates/admin/user/components/customer_badges.html": {
+      "Category": "admin-other",
+      "Module": "user",
+      "SHA256": "caa7329a7f2a6a337144b5e76f9b2e60a35122ae9a1805a04e4e4fd496f14744"
+    },
+    "internal/templates/admin/user/components/customer_created.html": {
+      "Category": "admin-other",
+      "Module": "user",
+      "SHA256": "5d846123bb46a1adacea6612cbdbf4deb32739908827a6f4e22dee049e7bf96d"
+    },
+    "internal/templates/admin/user/customer_activity.html": {
+      "Category": "page",
+      "Module": "user",
+      "SHA256": "18ba2eaee9d61bd7ea7e1a8a4df19bc17330871440a560145d6fb7c9f5bbb622",
+      "Hits": {
+        "title": [
+          4
+        ]
+      },
+      "Max": 4
+    },
+    "internal/templates/admin/user/customer_cohort.html": {
+      "Category": "page",
+      "Module": "user",
+      "SHA256": "cdf72dc3e2657e24bc0f0357cf5bc3134d1161fdd52ebdf68c732505c58954e1",
+      "Hits": {
+        "list": [
+          5
+        ]
+      },
+      "Pre": 1,
+      "Max": 9
+    },
+    "internal/templates/admin/user/customer_detail.html": {
+      "Category": "page",
+      "Module": "user",
+      "SHA256": "bc8233558fd0afd442a4de3f280b6b342b62005acd0084b1e6899f3c2cbc2925",
+      "Hits": {
+        "csrf": [
+          14
+        ],
+        "dense": [
+          113
+        ],
+        "probe": [
+          15
+        ],
+        "title": [
+          12
+        ]
+      },
+      "Pre": 4,
+      "Max": 10
+    },
+    "internal/templates/admin/user/customer_overview.html": {
+      "Category": "page",
+      "Module": "user",
+      "SHA256": "6f23499220457d402e4d64db86b46dc66ebb47fd8f20ed9a31922db43aa9c93e",
+      "Hits": {
+        "title": [
+          7
+        ]
+      },
+      "Max": 9
+    },
+    "internal/templates/admin/user/customer_rfm.html": {
+      "Category": "page",
+      "Module": "user",
+      "SHA256": "6c7bfe64ef3b601c275c374ec24529ec5b34c0e19b72d104f7fa3db0e6e6f641",
+      "Hits": {
+        "list": [
+          8
+        ]
+      },
+      "Pre": 1,
+      "Max": 7
+    },
+    "internal/templates/admin/user/customers.html": {
+      "Category": "page",
+      "Module": "user",
+      "SHA256": "ab217358db007597e05ad8aea97d37b7cf5f0b8dc07b4c1b4831121d8677df89",
+      "Hits": {
+        "csrf": [
+          16
+        ],
+        "list": [
+          11
+        ],
+        "mixed": [
+          18,
+          18
+        ],
+        "pre10": [
+          25
+        ],
+        "pre20": [
+          37
+        ],
+        "probe": [
+          17
+        ],
+        "single": [
+          44,
+          45
+        ],
+        "title": [
+          14
+        ]
+      },
+      "Names": [
+        "fPage",
+        "fLimit"
+      ],
+      "Pre": 28,
+      "Max": 8
+    },
+    "internal/templates/admin/user/drawers/customer_form.html": {
+      "Category": "admin-other",
+      "Module": "user",
+      "SHA256": "6cdb3ff2275a97da736215f7c1fb4ce2b07c066536017201aef494392815883c"
+    },
+    "internal/templates/components/_node_render_failure.jet": {
+      "Category": "app-other",
+      "Module": "components",
+      "SHA256": "9c73b64c55f812a4752b0056861576aa6b4c6532559eb047e4fe144ff1d3abb1"
+    },
+    "internal/templates/components/_nodewrap.jet": {
+      "Category": "app-other",
+      "Module": "components",
+      "SHA256": "975b56b5edec0cf31b482d43bb57f691a0dc3fc3c4e3b70a24e83a1099f65209"
+    },
+    "internal/templates/components/_placeholder.jet": {
+      "Category": "app-other",
+      "Module": "components",
+      "SHA256": "8faa3530492cfc55c2335b4cab7b46f8f5a77cc53c2795dc2010db84dc77a906"
+    },
+    "internal/templates/components/incomplete.jet": {
+      "Category": "app-other",
+      "Module": "components",
+      "SHA256": "b1eea691d812e332de41b2b54db8a99e7e340231ea8080243844d63e7e5f2c0c"
+    },
+    "internal/templates/fragments/article_import.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "e237ec713bf8c6124569a8badd67550d1fc3ea0e8b93b747b84c7d46dbaa8b48"
+    },
+    "internal/templates/fragments/diagnostics_list.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "7f7aacb56b487ec36620183bca842150a18d1593993c01b97677a3691967f632"
+    },
+    "internal/templates/fragments/global_panel.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "ebde12056dbb0b92d99ee84333920ba0da2654cdf483b8f5dde1a9135c3fee6f"
+    },
+    "internal/templates/fragments/history_list.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "449099e84afe4a34ee588b75bf8ff3011918cbb50c42660d6d0f7271de10a3bc"
+    },
+    "internal/templates/fragments/inventory_reason_name.jet": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "d5406530989cd27f77d2179081fa8b5c27b0bb3ac6cbf2e274dd247a018c51c1"
+    },
+    "internal/templates/fragments/mail_template_block.jet": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "0ef7eecedf977694d217dd092aa738357b56f8e01a6cbb279f5a27882e6b62c1"
+    },
+    "internal/templates/fragments/mail_template_document.jet": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "5c61d5bde230101037757035fff37752ca6b4c5aabdc87d333076f32db9b112b"
+    },
+    "internal/templates/fragments/mail_template_node_inner.jet": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "08e6624fffe87d833345a67436e5165096294dec9696d78e8bd79624cc6fe756"
+    },
+    "internal/templates/fragments/mail_template_product_card.jet": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "2f52d87eefaae51b925dc42ae496bf9641c90d0bce0017f55a960babd620be31"
+    },
+    "internal/templates/fragments/mail_template_unsubscribe.jet": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "fe24aa9cbd2b9bb77d6971df5de54827d226b724bb08ca731bed1708b2f69707"
+    },
+    "internal/templates/fragments/mail_test_message.jet": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "09d673e41109d4bb13b1892eb26f91c89d6086437285ad592677fc10b8aaeca3"
+    },
+    "internal/templates/fragments/mail_tracking_pixel.jet": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "e5ff8c066a07c7b2b213a8974defaf5f36c516bd87fbaf3c684aa6fc06275bbf"
+    },
+    "internal/templates/fragments/media_export_readme.jet": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "ae6d161a922d289c68b934f3aba0a063b75fdc547b9f69d34f802f45bb51ceac"
+    },
+    "internal/templates/fragments/navigation.jet": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "785611ed225feebb6f143f11141b4180defaa5e4a5e00f199d59873aa14dc19c"
+    },
+    "internal/templates/fragments/navigation_item.jet": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "99690f2fdfb70d08b5f5bb03aa6fad3f5f1e6be7a694d1fae1391ebee18d6d49"
+    },
+    "internal/templates/fragments/seo_dup_kind.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "e1fe6503da161ac6f4308b597991f911ead4cc5fbd9103d05a144887172e8a81"
+    },
+    "internal/templates/fragments/seo_grade.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "ee31fcb438447568d60a85f8c83f2c807f872b30bed23f3055865a605d049f9e"
+    },
+    "internal/templates/fragments/seo_issue_line.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "fb429b84edfab04921c2afcd01a4304c3aad986757b190a546b30a985ffcb775"
+    },
+    "internal/templates/fragments/seo_score.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "7f42c431c65647dfb16136c904a1092e2fb7f12fe80ff6ad634f697038ee7732"
+    },
+    "internal/templates/fragments/seo_section_name.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "447045bfa56f674fb958e7d3b2ad2cb12d462df4598b1fb668cf647da0751f19"
+    },
+    "internal/templates/fragments/settings_panel.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "ea6580b8ebd642179f8fbffaae5a1a58c05bc84cb95ac16aa927806e50a9721e"
+    },
+    "internal/templates/fragments/site_cart_changed.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "b8aaf730f90811cb5fa78748ae74164029e46640edc42669c92c36521f43c7a4"
+    },
+    "internal/templates/fragments/site_cart_checkout.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "2b350becd81b7a4d046f61d883d268282dd442009a11f29be87f0eb09c99a203"
+    },
+    "internal/templates/fragments/site_form_submitted.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "be02bfe852ae634d95bb9ca087329426e10797d164e622324c47973c5c4f81ce"
+    },
+    "internal/templates/fragments/site_order_return_receipt.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "10666759851fdb62c945c1057f090ade2183ee6e1fcd53496d600bc9966fa137"
+    },
+    "internal/templates/fragments/site_payment_mock.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "1270b28cb9475102b7382b495c24090f6e19206b6a2bb960c1c706a8ba24d0f6"
+    },
+    "internal/templates/fragments/site_payment_return.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "a311862d19e4065deecfed4a6049d3d1ec69e10c74c11c50b6c3f4a92b44f3a8"
+    },
+    "internal/templates/fragments/site_user_receipt.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "ea34066d6a0a1f3e6c0155e2fab1afae8ab6618a1e780980311b380cc06a3e09"
+    },
+    "internal/templates/fragments/theme_fields.html": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "1b989a6e89e99bf9af91aed966a2917bf13137a67e37022a5852e44f0f3e5fdc"
+    },
+    "internal/templates/fragments/workbench_editor_bridge.jet": {
+      "Category": "app-other",
+      "Module": "fragments",
+      "SHA256": "18fa28c7a781b0c0c80de05b69a8f116cfad71fc369c7125d658170513ba4c34"
+    },
+    "internal/templates/mail/preference_center.html": {
+      "Category": "app-other",
+      "Module": "mail",
+      "SHA256": "d56db50bfb9960b295d960276329522c6d78f25e61d5687eceb80906fb5f2d14"
+    },
+    "internal/templates/partials/ai_fab.html": {
+      "Category": "app-other",
+      "Module": "partials",
+      "SHA256": "16976100f6fbd5a930f5e31257b94f9a04982502316f663d50422edf59f4c042"
+    },
+    "internal/templates/workbench/layout.html": {
+      "Category": "app-other",
+      "Module": "workbench",
+      "SHA256": "d49413f52f30b87e52454fd1667fefb5b9c903ee2a32d5d93b2f5da9e7bfbc4b"
+    },
+    "pkg/builder/components/accordion/accordion.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "fccf986b7d4787214ee05aa740b150f969a2b224382be198fe79d9b93da02cbf"
+    },
+    "pkg/builder/components/acrylicorbit/acrylicorbit.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "1e1de9898cdcad3f9f2369bd2f520a71de9a136225d6e3377d47ac57186d374c"
+    },
+    "pkg/builder/components/announcementbar/announcementbar.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "60a828226e2cadc0678b516708e09c3db95c64040d132aeeee82cac68b4007f2"
+    },
+    "pkg/builder/components/arcgallery/arcgallery.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "c907aba762f526df21cabd30fdc42f0736f61ec316775876a3a67cf2f99c2be3"
+    },
+    "pkg/builder/components/articlecontent/article_content.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "345d2e0b8d63bd5771bd0d7007850c1ef412894ebe0b317b7b1b98f14377577f"
+    },
+    "pkg/builder/components/articlelist/article_list.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "1aaa68c3c35fe354bb644a9fa3865fc275d6be6b3fea81d00b980ccc62fdd56b"
+    },
+    "pkg/builder/components/articlelist/article_list_card.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "7de3d37717093870f69d75e8d7a594f92e7b487e1a7036bc0db7f1c9de97119f"
+    },
+    "pkg/builder/components/articletags/article_tags.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "f1a3a5b08661781d849acdf3dd6434d76db01962b223951dc51014fa80163691"
+    },
+    "pkg/builder/components/articletoc/article_toc.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "ab4f0bd2a0aefd049d24d04d8efdde68f6fb764fc83e6b8728744d784279b90d"
+    },
+    "pkg/builder/components/avatarstack/avatarstack.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "a8059e5383f8664a1246ac89c17e8f68937f0427c506472378dba4150c122ece"
+    },
+    "pkg/builder/components/badge/badge.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "8630d3624988ad74b66a9fe73f709e679d13e64693c7058f520afbccd4b47e8b"
+    },
+    "pkg/builder/components/balancepoll/balancepoll.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "effa38239c21426d6b6d43de99602cc88cbd5d419a319fa98381e3fcf822f3d3"
+    },
+    "pkg/builder/components/barlist/barlist.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "37741b6569e55637545fc610cad19b2eea1ce7138cab322d6f1ace6c27138533"
+    },
+    "pkg/builder/components/bottomsheet/bottomsheet.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "488da492650a916d8535491474c4fdd465c858862c5aa8b72f43a32fbd971829"
+    },
+    "pkg/builder/components/brandlogo/brandlogo.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "9ea6e6717536341c4b8044fb014bd5f915b31dff95d4d38b361b15cc7eaa0f8e"
+    },
+    "pkg/builder/components/breadcrumb/breadcrumb.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "116839e9c9f1ea5e6f849bb731d7e61b2285fa642c112decb09d8f0b3c981684"
+    },
+    "pkg/builder/components/button/button.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "6710537fcadf117a8b313d5daae4a24117043b3d138de6ca6cb1e4bfaa76de3e"
+    },
+    "pkg/builder/components/card/card.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "ba274f781fd256baf11d916ca5735a33cceee8f88fed2446b56c210a90c1c5ca"
+    },
+    "pkg/builder/components/cardstack/cardstack.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "8fb969af5eb01d71d8f81f0123c957fd53df047f9198a46527d3ffd3f98ff438"
+    },
+    "pkg/builder/components/carticon/cart_icon.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "2d6f47a8726defd176e1254f91e38e35c9d0c402275d223ee53b4345fd610b0f"
+    },
+    "pkg/builder/components/carticon/site_cart.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "b502ce5c8bf8d9209acb41a9486f6c2ff8075ec4f68efe5a63f4a2a3f056aeae"
+    },
+    "pkg/builder/components/collectionloop/collectionloop.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "9fd756fbb59b84dc77c4ce0b09eb0550bd548ef78240c6cf44af8c3143e6d696"
+    },
+    "pkg/builder/components/compareimage/compareimage.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "7e0c5edfb497f62c8311cd171eebf47d4b4419546f1bb871b2fcea16b222b529"
+    },
+    "pkg/builder/components/container/container.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "e3dde0d281e705716e850352c67c908e392523a3b9b73fd81a61b811ca339c35"
+    },
+    "pkg/builder/components/cookiebanner/cookiebanner.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "a680c24c6fd543eb179d858bd792ece704374d3ff23087b5cddb5b29ac71b44f"
+    },
+    "pkg/builder/components/countdown/countdown.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "0f7593e52067084ac33fc12f78f804d573044465a92b86c1994a6b3102dcc82a"
+    },
+    "pkg/builder/components/counter/counter.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "9872a9535064376cbde8faad17c920a2164eedb036803b1bd7d86e778e6c63fb"
+    },
+    "pkg/builder/components/datalist/datalist.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "64ce94ecb96fb2bd7b2d43022c30edeafbcd8f5d00e6cce1443ca2d8044a98be"
+    },
+    "pkg/builder/components/dialog/dialog.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "b0f37939acff556df418c70559b5deab911269e75b1db7f20814109cf93da738"
+    },
+    "pkg/builder/components/divider/divider.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "9f2f5a8f3261443462860e491b5205cbf0ec45f1a7ad306f098900afd239e235"
+    },
+    "pkg/builder/components/dockmenu/dockmenu.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "b273faaee58bb56de62296d54097709c8d69d2dcfa86828dd16a4064f4707b1b"
+    },
+    "pkg/builder/components/entitycomments/entity_comments.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "ec6d9076b28e160b7dd4be44b77f25c3cc2a33bba75cdb1147a4f2ed49a36b60"
+    },
+    "pkg/builder/components/entityextraslot/entityextraslot.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "5e5437f7b52c2e3cef18be00e8dc6b39871333a8613b0fd7cc9a91017a7f6a7d"
+    },
+    "pkg/builder/components/fabmenu/fabmenu.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "9752e162aa68b2d64c749ad47e05ffad9f48898ffb5f81322cffb413f8acce48"
+    },
+    "pkg/builder/components/faq/faq.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "e87ac075e1f6ecbdcb0c78b83d040e492def5b08254bbe3a80752010cc4c8cf4"
+    },
+    "pkg/builder/components/filterchips/filterchips.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "bfeb2d9ab8dcaa83cc99875730b936d7a780df3c01e7cd5894cddfb9ab622cb3"
+    },
+    "pkg/builder/components/flowmenu/flowmenu.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "4380a32fceb633913ecb0695753fa9702450ac85e8dd3d963c08e3a6b42e9e12"
+    },
+    "pkg/builder/components/form/form.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "4a05a8a635b5b5963678347ed5a40015b1fc09a10477d984550de76ac3b9461b"
+    },
+    "pkg/builder/components/gallery/gallery.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "d81bef67f4bec4a163ee59de6dda53d895b0b5258c0723d9bd0d8a5e7870560b"
+    },
+    "pkg/builder/components/genevapager/genevapager.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "bf71407d4aea3937a6f6dbd14fb4438d7705956d1e8edfd2274960591ede9ec4"
+    },
+    "pkg/builder/components/glassmetrics/glassmetrics.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "10c17077e2d31cd3f90908bf9d4aefade31b9dff3cdd025d732b6f73c2b2008a"
+    },
+    "pkg/builder/components/globalref/globalref.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "4248188fa842bfd74cb51cec75d8b30cb1854f96fcf92a7068291ea982f0ccfe"
+    },
+    "pkg/builder/components/hamburger/hamburger.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "da1e134ae21264a4154ad80c74fdd604fa366f11f81a5a0b9f63087eb6dcbfda"
+    },
+    "pkg/builder/components/heading/heading.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "76b65ff07ec8de7b091d88b39b290fd800d3ffa2fc83815d363342bc3a46118f"
+    },
+    "pkg/builder/components/icon/icon.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "20df73f59208821008bace29f32224ee68ae51cb869a463930b47a2a472bd5c5"
+    },
+    "pkg/builder/components/image/image.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "d73505d8ebd6f1a112ccec014d992ceaee532bc23c200e245182c047b7de9358"
+    },
+    "pkg/builder/components/imagecarousel/imagecarousel.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "bcadc34eb52c5789ccaca4ceca094485deca306b4e97047f893027c2354bc1a4"
+    },
+    "pkg/builder/components/infobox/infobox.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "d88d25c253bb2384d2b3ca8853d9ffdb3e2f350164b3cc7f195d0ae09dc15e24"
+    },
+    "pkg/builder/components/infoboxcarousel/infoboxcarousel.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "88e52c19c04a7e66fc2c7f01bf868e47682b7847f3e94e661651ac8bdd7c27ed"
+    },
+    "pkg/builder/components/interactivepad/interactivepad.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "9c46a6a56970d74cd63d1a5ea926ffaa3ce096a6c51ef8bdae0e0b1d156d531d"
+    },
+    "pkg/builder/components/languages/languages.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "cf545e4bb2b55a63684aec26f02cbad0ee7ee1fabca11d4761a56e7071cd5fff"
+    },
+    "pkg/builder/components/layoutslot/layoutslot.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "973131b4cdc0945e277e9fb6b70d08c6d432ce565f272a8a9cd5cd5bce497282"
+    },
+    "pkg/builder/components/list/list.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "7f4a10d94a8cb00f06968e697379f6e6b661cf8d31789dbb64698dd596f3748f"
+    },
+    "pkg/builder/components/marquee/marquee.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "357bbce0a67d86c99141ccd82fd5e7e13d391b21714bdcd2bc4f401ba955fa41"
+    },
+    "pkg/builder/components/matrixdigits/matrixdigits.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "8b7521294bd64d994145ef7ce018f57b3f8fabb34805b7bb198ff430a9ab895f"
+    },
+    "pkg/builder/components/minicart/minicart.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "d5dc8c9d50e0b5ef4ff7f81786cb34573dbf5394f608a3933d889f0d6d4b7188"
+    },
+    "pkg/builder/components/motionart/motionart.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "8309de60128854cbed9b88b46bfffaad0f998a361c15d398b2ce770adf709536"
+    },
+    "pkg/builder/components/multicard/multicard.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "2cfc9b04b7bd2bfae267cce678351e01e03efbc52f92589a834373bb6ab7dced"
+    },
+    "pkg/builder/components/nav/nav.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "34f36e11b5652bf314b58826cd1c3acc60b341006e82b39bb1df6e51d6464396"
+    },
+    "pkg/builder/components/orderlist/orders_widget.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "e8f22fa349ad4c0d9de61618650e60224db6d8ae587b6c35b1ab17390bfc800d"
+    },
+    "pkg/builder/components/postnav/post_nav.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "0bd7415631e20dc52a3e5f6536038d28780e2b0bb33240f6501e89ef9805a0f2"
+    },
+    "pkg/builder/components/pricingtoggle/pricingtoggle.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "61d9cc1911b844056f73d0ea2f771235ff0570142e62da7c211e597a9d36e123"
+    },
+    "pkg/builder/components/productbrands/product_brands.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "a9f4ce7f5632d0fa541e569ac4dc4dc0157c584030241bb03e5a0ab167fbab85"
+    },
+    "pkg/builder/components/productcategories/product_categories.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "02d6250b45879951f18933551d45a54426f5fe964e9323bf2b8d58bc2104b781"
+    },
+    "pkg/builder/components/producthotspot/product_hotspot.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "03a96fa9a710ac7dd54e0bd530bd1271b3ed88427d864c2d71c1490e23526d27"
+    },
+    "pkg/builder/components/productnav/product_nav.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "ee0f0bae28a60548d60f7c97fe303367a2a87c2607ba3e888a9a8c0c994a374f"
+    },
+    "pkg/builder/components/productspecs/product_specs.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "04b62d9c34fa41bf8e7bd4f69d9289874f4eff410252878d54af18b319b1a16a"
+    },
+    "pkg/builder/components/progress/progress.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "3ee64be9014f5a00a9fa06c51a3c72c2129caf04efa1622583f36456cb50df42"
+    },
+    "pkg/builder/components/quote/quote.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "ae412ca8b26ad59aa0783dd61335d14d99b31bab7f4d421456730fa9de26acfb"
+    },
+    "pkg/builder/components/rating/rating.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "1ea5d06afef850074c78d9bc7c31abfd568bb283896f4ef6c4390a65aaad1d36"
+    },
+    "pkg/builder/components/reaction/reaction.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "ea6890f7e038cf081d53a4c5b9c1f8167dfed1b51ce3d1136a4c6932c2e0c4ec"
+    },
+    "pkg/builder/components/scramble/scramble.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "ed479d681a69c1c94771c7cf7158ba8a119b8849dc2813cd815cf4466a586fae"
+    },
+    "pkg/builder/components/shapedivider/shapedivider.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "f69a2b290f1a0bc55dc94d0362eb60beef518f0520d81a1d937557aa5c380e67"
+    },
+    "pkg/builder/components/sidebarcollapse/sidebarcollapse.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "fb6a70d31af3b0f1c9e6023d0c8c78873b42b01ce021ff62fbe81883ce0af5f3"
+    },
+    "pkg/builder/components/slider/slider.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "b367494f4d7f6be45fd5a71373781f9bfa23e8fa1c173b4de826e1f35a9adaad"
+    },
+    "pkg/builder/components/slot/slot.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "ad70ccdb211291dff07f96b4f5009d4aa58843b559c01e2544c69699cfa0c96d"
+    },
+    "pkg/builder/components/socialbuttons/socialbuttons.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "703fbc3ba0fa4281319cfcb7c9fc03c9777cee49d14543c79b56e9f768afc3a2"
+    },
+    "pkg/builder/components/spacer/spacer.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "db33b22f214ee2e5f661a2f78f864f33924d169f4aa54cd96190066a108b877b"
+    },
+    "pkg/builder/components/statcard/statcard.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "b8170911f9c216f169544cb8a36f63ebfb38788c8de7b6379ce1b14f372fbb19"
+    },
+    "pkg/builder/components/statusbadgefx/statusbadgefx.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "a882f9d283fb9c2c81932609a861ffca602a4aafcb0da5339e9280a5ee276744"
+    },
+    "pkg/builder/components/stepper/stepper.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "a5022574db463466156e030a64c5811edb3d7c1be54d62dff2ad886decb1ee35"
+    },
+    "pkg/builder/components/table/table.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "0644985cd5bfa2c8a14bd9033c9c0a1a895cea83067acfdfe3edb286cdc6a237"
+    },
+    "pkg/builder/components/tabs/tabs.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "fc7ef1269dd04e628ccd43088bece0434f0bec9caa8ff452ad452f7f19a782ce"
+    },
+    "pkg/builder/components/text/text.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "0dbf0185afd3c69bfdf1bfdf3a53cac6409418dc328cee4b5a5391edcc59d82a"
+    },
+    "pkg/builder/components/timeline/timeline.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "7df7372fde206f365723278364738a815b019b1055195d92f7c86da224c13325"
+    },
+    "pkg/builder/components/treemenu/treemenu.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "d8138e2bbf6c94cd1d82e794c77859679c0598dcdd7a4dc07a8867c4d04ac781"
+    },
+    "pkg/builder/components/userforms/user_forms_widget.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "9680e0e54b6c21bdf64259f77aec356b8267466fbaa125a538df61fec66c14fa"
+    },
+    "pkg/builder/components/video/video.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "190d23358d9dca512e1b548c020b583cbadef84e47f399561480c894e2e497bc"
+    },
+    "pkg/builder/components/voicepulse/voicepulse.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "b6457c36ca0afba4c4a8b290ef409166d4dc804ff95af3697ec6b3600b6feb7c"
+    },
+    "pkg/builder/document.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "c6122aa5eb06d1cf0e70e9c1513e4e4e43d682c4f3e0637fd10022376f3b6ce3"
+    },
+    "pkg/builder/editor/templates/editor/canvas_stage.html": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "0c6c2ea7f4d99e9039d092b53979d9b8f89664ff9d51b1ef3bb46055fb958ba4"
+    },
+    "pkg/builder/editor/templates/editor/edit_panel.html": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "c6807ebefec3705f78540b5dc85f008bd91e9982a8ccb076141078824d35bdbb"
+    },
+    "pkg/builder/editor/templates/editor/library_panel.html": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "dbf5325f0d864293955e5a3336506c4f66d73fa7fbca88892f477f91ab5ca080"
+    },
+    "pkg/builder/editor/templates/editor/navigator.html": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "91d8442900e07ec91197f655ab6ed2708f4e2ed4867a4b6eb4b1bb6ae288966e"
+    },
+    "pkg/builder/editor/templates/editor/workspace.html": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "36dbc9d8a9a112b5d6d266db97f70ed7fd625f41a912fd4a701cdfc9aac8b517"
+    },
+    "pkg/builder/editor/templates/fragments/inspector_panel.html": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "eee492e3035d59f8b6a6a991592706ce1d9713c7f2b36497283e296f9b5eef99"
+    },
+    "pkg/builder/editor/templates/fragments/outline_nodes.html": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "df14ce311d5a388759108394de434a3fc8d940770b23fa8d8b14c02d9a75e453"
+    },
+    "pkg/builder/editor/templates/fragments/outline_tree.html": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "b0159dbee9500421b98cb8d491c69f81fa1133938e7f3abacb64097558a8a45d"
+    },
+    "pkg/builder/editor/templates/fragments/repeater_panel.html": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "ac9d58bc55178fa61ff507e89dfd64aa6eb16fb3c37beefaf532ca399ea93950"
+    },
+    "pkg/builder/mobile_toolbar.jet": {
+      "Category": "builder",
+      "Module": "builder",
+      "SHA256": "359a920826439849e00da583aa01a7d347cdc9f06636b754f0dd00a87861498f"
+    },
+    "pkg/view/ui/templates/admin/partials/ai_job_badge.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "bb418eb96097902a862721ad7a672c5003cc2b90c2b266aeeb7042255676c992"
+    },
+    "pkg/view/ui/templates/admin/partials/alert_shell.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "bc80065f30e4a925a942d79158894ec74479dd6d3c6f2dea2a10cef8fb1727dc"
+    },
+    "pkg/view/ui/templates/admin/partials/assign_fields.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "2b42abaf7895d75aaa4062d8717805c67bec3be201610cc459f8abf41f8ffa47"
+    },
+    "pkg/view/ui/templates/admin/partials/badge.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "aa69fa32163bb87805c938a855bdfc227c6b3c9213ef71244966dc191d1f2bbb"
+    },
+    "pkg/view/ui/templates/admin/partials/badge_shell.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "7145fb535bf8014543e3526a743a7f8e7463b2f9cde7d95d47c896f9d706d366"
+    },
+    "pkg/view/ui/templates/admin/partials/bulk_bar.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "f3997f4bd15391b448c33c41e61c287466802dfa373ccf2b85842a25cd86fd1f"
+    },
+    "pkg/view/ui/templates/admin/partials/card_shell.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "e34cb5935b0ad88c3dad6c46847cee50cb05c4ee6f0865a98462ec30a9983954"
+    },
+    "pkg/view/ui/templates/admin/partials/created_link.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "fa2f40d8403d0017993f44c2815a3634d7279a437ca27a765c6de2aecdbf7686"
+    },
+    "pkg/view/ui/templates/admin/partials/csrf_field.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "13a797992d592fd47f41cb3b65d813f232268707b2462db290df6f07572f4461"
+    },
+    "pkg/view/ui/templates/admin/partials/data_list_shell.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "c3ec0c9adb92b417d154081aa588399b41529a5f26604097c25f2e361d453a85"
+    },
+    "pkg/view/ui/templates/admin/partials/date_filter.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "654068785d2d9100ac1ae61b029d40f45e2d3456dacc2acd92eeaa9869514a16"
+    },
+    "pkg/view/ui/templates/admin/partials/drawer_shell.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "f4d6479e8571c3e20df34e5f188a0ec711e9655530a5dba578c0d99bc7a5e170"
+    },
+    "pkg/view/ui/templates/admin/partials/dropdown_menu_shell.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "9ead743106a0d0931baf45e5b49ef3b27c0523d5c8fc1c42595215e42b25f71b"
+    },
+    "pkg/view/ui/templates/admin/partials/empty_state.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "8ec59e8b7cb36b14e39b3b49e45cac24c02600945a0f8e4e27b271444af70fad"
+    },
+    "pkg/view/ui/templates/admin/partials/empty_state_shell.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "889277727580aa733bd740f8d00eef1a04f886e4ecf512f1cf9d690bb38d3999"
+    },
+    "pkg/view/ui/templates/admin/partials/enum_badge.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "f1f6807454018fb7a954b7a0606f741f4843c11d8a01723bd14fbd54467f95f7"
+    },
+    "pkg/view/ui/templates/admin/partials/filter_controls.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "7b8ce2d9876f0bd05037f5120f586e826bc8036471708e79132d6322308aaa3e"
+    },
+    "pkg/view/ui/templates/admin/partials/form_actions.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "f318e5b90ddcdad5cbf1e4be6f23212296cf0eb03192bd2fe6506d0fba566ed2"
+    },
+    "pkg/view/ui/templates/admin/partials/form_field.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "88a41a33493884f8a41d71ba229696f5d7bdae6818d8cfeeb8c8fe5b768900c0"
+    },
+    "pkg/view/ui/templates/admin/partials/form_shell.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "07aee08f0012957b88608d56f2ae0c042fc29f84b331a97405914e7cd6760acd"
+    },
+    "pkg/view/ui/templates/admin/partials/list_shell.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "9bd12a5fb0422beec8df58c032c8b332caa1e586796117bb4540b1209fafbabf"
+    },
+    "pkg/view/ui/templates/admin/partials/list_tools.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "3a65f696826638b8d221dfa4039ffe915594b9c374bbaa36a2117e9ce3690a81"
+    },
+    "pkg/view/ui/templates/admin/partials/modal_shell.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "e0e0dbd7e1270557ecea04128283d1c8dc5b6f7c07d5081fcbad702cf10f8306"
+    },
+    "pkg/view/ui/templates/admin/partials/nav-nodes.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "d06d6507032d357bf5c79f9e03994e64f7e7cb07206ada0ed643cfe1fdb221e1"
+    },
+    "pkg/view/ui/templates/admin/partials/pagination.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "ea14dc27204b39785c3a65c8695b664c276ac9e20316c56de1ea06ed268efa2f"
+    },
+    "pkg/view/ui/templates/admin/partials/popover_shell.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "f792f38b856230ace3d9e55b0830c0ce61e969754d2f8b13a4ac14bdaccc43af"
+    },
+    "pkg/view/ui/templates/admin/partials/select_field.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "32c1e1611183bc9775457156d9250da83f2dd5de6310dff2233a40fa4ee4478a"
+    },
+    "pkg/view/ui/templates/admin/partials/severity_badge.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "92b59e3a4d74ff25c42d50b02b0efe1c307d3d03890b18668e96d2d5ed02ae36"
+    },
+    "pkg/view/ui/templates/admin/partials/sidebar.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "f569e6f9a2b191657e4f8b0f9747ca1d436bf0d8530008482d6712b68021dea0"
+    },
+    "pkg/view/ui/templates/admin/partials/skeleton.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "a6b2e61a95989fb43620cf03824d4193a15a380278979c00d16dfc44dbe041e2"
+    },
+    "pkg/view/ui/templates/admin/partials/stat_shell.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "7d79092e82497171af42affc5ac1b6dbf85d5b6cde33242cd2104422466b069c"
+    },
+    "pkg/view/ui/templates/admin/partials/stat_spark.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "3750e5d714f3d1fa46336d6e8f9c0cbc2435bf3c7e36c2bbed0069d55e692cf9"
+    },
+    "pkg/view/ui/templates/admin/partials/table_shell.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "2ef7815f1365888a0a4879aef13c81d2ef5d5d8a398376ab1696b4eb63fcb79e"
+    },
+    "pkg/view/ui/templates/admin/partials/tabs_shell.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "69bb0060b91d764d459365224c1660516b517985dd3de99bbb20d0f2c0fa96a5"
+    },
+    "pkg/view/ui/templates/admin/partials/task_status_badge.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "681d226d926cb8666dce680c2aaf20ab96918002f2dad391a178584c9de125ca"
+    },
+    "pkg/view/ui/templates/admin/partials/template_binding.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "02de71b80ad3a924a13e9e468945e80d1abde5e734947c065e9ed4a7acde1a45"
+    },
+    "pkg/view/ui/templates/admin/partials/widget_shell.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "ce7b3b035f848f5eba86598a52ab199d60d339ac2191c9b6c1d89352fa73cb6d"
+    },
+    "pkg/view/ui/templates/admin/partials/write_success.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "3443d91b15824e3b20ab8dcef98a0267c56157cef96b5db30059bd7bd9750746"
+    },
+    "pkg/view/ui/templates/partials/ui_scripts.html": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "4d60af7e36b4c1b077ed27f72e32c55198db1e90f40f28666a4f3dd5031db187"
+    },
+    "pkg/view/ui/templates/ui/aspect_lock.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "6dea549ea7c8370cb6aaa1c3a671c7b5cb60e09bb65e4347e8c63b09dc76f1ff"
+    },
+    "pkg/view/ui/templates/ui/budget_gauge.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "1f92096541e160835e63577b58458b6f009847a367c542e9c7b07df4f747f5f0"
+    },
+    "pkg/view/ui/templates/ui/checkbox.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "9e7a9f752747a35e8e542a4fd1c974cbb18dc3edfc93078ff093831d8e101b56"
+    },
+    "pkg/view/ui/templates/ui/count_ring.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "0abed005050aae064a77b4003e25dd70abc35c8f7322d9773940106dfae768b0"
+    },
+    "pkg/view/ui/templates/ui/dismiss_chip.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "9eefa5ffa30ef0ad9c454c1cd5e69d405cb731fd341c3d6dcc3b02b22987fec3"
+    },
+    "pkg/view/ui/templates/ui/dot_bars.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "33c7c6a03ceeb3b04acade3785fdd0d1d263b8ba457566ddb7f9fb8ff417b2dc"
+    },
+    "pkg/view/ui/templates/ui/forecast_band.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "1c2b8a168ade9162332bdebf318e64b831b80e5d293c4d16e6a72afc582c0ab8"
+    },
+    "pkg/view/ui/templates/ui/guarded_switch.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "c0fa49427be9b16c8c4f38c1f599090a37b6a35fd41fe6eab9df33b2e58fcb32"
+    },
+    "pkg/view/ui/templates/ui/hold_button.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "a63a1e27a89ea7f3c96eb8b35d7f66eb33998f486cf0637282d7b1c24cf60f91"
+    },
+    "pkg/view/ui/templates/ui/inline_edit.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "11d39d3afeaad98380db2f15cfc7d4579a10d43e239a61ebb02c052afe245753"
+    },
+    "pkg/view/ui/templates/ui/private_value.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "2385e3878155cc419534b5e630ba8a7b20a2153fe2c12afc36f826b24d9a028c"
+    },
+    "pkg/view/ui/templates/ui/push_range.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "b4a62d06253f25b9bb84e16234c50d2d3b69fa98be228b26806f2aa126587b11"
+    },
+    "pkg/view/ui/templates/ui/reset_dot.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "e9ad0738e712431241a265f4ddaf34e056492786c0eecc6d6036e9af14d95605"
+    },
+    "pkg/view/ui/templates/ui/scan_ring.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "41356721c45c8d53a11633b0f297a4747ca4a7e32f735ae823c7a618c6a06908"
+    },
+    "pkg/view/ui/templates/ui/segmented.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "a460fbcefad4c6cdc6bcdbaed231f978ece1959ddb1aec76af95ba8490e35edb"
+    },
+    "pkg/view/ui/templates/ui/select.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "1b0c9e248692a08db86f2ae8be1dbc87488e5c5702446126c6a93f1482b1dfb5"
+    },
+    "pkg/view/ui/templates/ui/spending_donut.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "db2505a3f1e08a65a40bbb4006267ce75454722c2089d1158b2a751bf71d1583"
+    },
+    "pkg/view/ui/templates/ui/split_button.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "3b46a95698a5f8b4680154d569b2a1f5c01ed23c11d637d4d2aee9bd32e73792"
+    },
+    "pkg/view/ui/templates/ui/stepper.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "3cc70ca6271790e1b4e1bf1f939d6a94db86ae33663a7c7d68df443b4f838deb"
+    },
+    "pkg/view/ui/templates/ui/textarea.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "ecab2d35cf91a3fb2ccc5cdebb8b6904224d78633604222504c2f3f65cea3918"
+    },
+    "pkg/view/ui/templates/ui/token_search.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "3289728a04aced0986ae53094e0819eb1f5a8a535353df7f662b4afd0595fd40"
+    },
+    "pkg/view/ui/templates/ui/vernier_range.jet": {
+      "Category": "ui",
+      "Module": "ui",
+      "SHA256": "b2f2b8fa072a1c15d46a47bd708612815706e37f083328e026aa08ed353e35c2"
+    }
+  }
+}
