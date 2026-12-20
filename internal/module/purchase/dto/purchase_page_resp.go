@@ -130,6 +130,15 @@ type OrderPaymentView struct {
 	Remark     string
 }
 
+// OrderFinancePanelResp 是采购单「账单与付款」按需片段数据。
+type OrderFinancePanelResp struct {
+	SelectedProject string
+	OrderID         string
+	SourceID        string
+	Bills           []OrderBillView
+	Payments        []OrderPaymentView
+}
+
 // ApplyCapabilities 按单据状态填充可用动作。
 // 收齐或关单后单据已冻结，只允许走更正，因此除 resume 外的动作一律不可用。
 func (d *PurchaseDetailPageResp) ApplyCapabilities(status string) {

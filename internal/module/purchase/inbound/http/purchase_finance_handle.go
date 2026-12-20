@@ -61,7 +61,12 @@ func (h *purchaseFinanceHandle) PurchaseBillForm(c *web.Ctx) {
 		pageview.FailParam(c, purchaseErrScene)
 		return
 	}
-	pageview.RenderFragment(c, PurchaseBillFormTemplate, h.financeDrawerData(c, q))
+	data, derr := h.financeDrawerData(c, q)
+	if derr != nil {
+		purchaseFail(c, derr)
+		return
+	}
+	pageview.RenderFragment(c, PurchaseBillFormTemplate, data)
 }
 
 // PurchasePaymentForm 渲染登记付款抽屉。
@@ -71,46 +76,58 @@ func (h *purchaseFinanceHandle) PurchasePaymentForm(c *web.Ctx) {
 		pageview.FailParam(c, purchaseErrScene)
 		return
 	}
-	pageview.RenderFragment(c, PurchasePaymentFormTemplate, h.financeDrawerData(c, q))
+	data, derr := h.financeDrawerData(c, q)
+	if derr != nil {
+		purchaseFail(c, derr)
+		return
+	}
+	pageview.RenderFragment(c, PurchasePaymentFormTemplate, data)
 }
 
 // financeDrawerData 组装记账单 / 登记付款抽屉的数据：
-// 供应商只读名称（id 走 hidden）、未结账单下拉、币种与支付方式选择器。
-func (h *purchaseFinanceHandle) financeDrawerData(c *web.Ctx, q *purchasedto.FinanceDrawerQuery) *purchasedto.FinanceDrawerPageResp {
+// 供应商只读名称（id 走 hidden）、未结账单下拉、币种与支付方式选择器；明确传播查询错误。
+func (h *purchaseFinanceHandle) financeDrawerData(c *web.Ctx, q *purchasedto.FinanceDrawerQuery) (*purchasedto.FinanceDrawerPageResp, error) {
 	ctx := c.Request().Context()
 	out := &purchasedto.FinanceDrawerPageResp{
 		SelectedProject: q.Project, SourceID: q.SourceID, OrderID: q.OrderID, BillID: q.BillID,
 	}
-	if name, err := h.svc.SourceNameOf(ctx, q.Project, q.SourceID); err == nil {
-		out.SourceName = name
+	name, nerr := h.svc.SourceNameOf(ctx, q.Project, q.SourceID)
+	if nerr != nil {
+		return nil, nerr
 	}
+	out.SourceName = name
 	bills, err := h.svc.UnpaidBillOptions(ctx, q.Project, q.SourceID, q.OrderID)
-	if err == nil {
-		currencies := make([]string, 0, 4)
-		seen := map[string]bool{}
-		for _, b := range bills {
-			out.Bills = append(out.Bills, purchasedto.FinanceBillOption{
-				Value: b.ID, BillNo: b.BillNo, Currency: b.Currency,
-				UnpaidText: fmt.Sprintf("%.2f", b.UnpaidAmount), UnpaidRaw: b.UnpaidAmount,
-			})
-			if b.Currency != "" && !seen[b.Currency] {
-				seen[b.Currency] = true
-				currencies = append(currencies, b.Currency)
-			}
+	if err != nil {
+		return nil, err
+	}
+	currencies := make([]string, 0, 4)
+	seen := map[string]bool{}
+	for _, b := range bills {
+		out.Bills = append(out.Bills, purchasedto.FinanceBillOption{
+			Value: b.ID, BillNo: b.BillNo, Currency: b.Currency,
+			UnpaidText: fmt.Sprintf("%.2f", b.UnpaidAmount), UnpaidRaw: b.UnpaidAmount,
+		})
+		if b.Currency != "" && !seen[b.Currency] {
+			seen[b.Currency] = true
+			currencies = append(currencies, b.Currency)
 		}
-		if settings, serr := h.svc.GetPurchaseSettings(ctx, q.Project); serr == nil && settings != nil {
-			if cur := strings.TrimSpace(settings.DefaultCurrency); cur != "" && !seen[cur] {
-				currencies = append([]string{cur}, currencies...)
-			}
+	}
+	settings, serr := h.svc.GetPurchaseSettings(ctx, q.Project)
+	if serr != nil {
+		return nil, serr
+	}
+	if settings != nil {
+		if cur := strings.TrimSpace(settings.DefaultCurrency); cur != "" && !seen[cur] {
+			currencies = append([]string{cur}, currencies...)
 		}
-		for _, cur := range currencies {
-			out.Currencies = append(out.Currencies, purchasedto.FinanceValueOption{Value: cur})
-		}
+	}
+	for _, cur := range currencies {
+		out.Currencies = append(out.Currencies, purchasedto.FinanceValueOption{Value: cur})
 	}
 	for _, m := range []string{"bank_transfer", "cash", "cheque", "other"} {
 		out.Methods = append(out.Methods, purchasedto.FinanceValueOption{Value: m})
 	}
-	return out
+	return out, nil
 }
 
 // PurchaseSettingsPage 渲染采购设置页。

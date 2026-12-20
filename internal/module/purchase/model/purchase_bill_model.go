@@ -80,24 +80,34 @@ func (m *Model) SumBillBaseByOrder(ctx context.Context, projectID, orderID strin
 	return total, err
 }
 
-// ListUnpaidBillsWithPaid 通过单条 SQL LEFT JOIN 聚合返回工程下所有未结清的非冲销账单及其累计已付主币种金额。
+// ListUnpaidBillsWithPaid 通过单条 GORM 子查询 LEFT JOIN 聚合返回工程下所有未结清的非冲销账单及其累计已付主币种金额。
 // 与旧实现相比无 2000/5000 行截断，且应付账龄与未结账单明细共享同一份查询结果。
 func (m *Model) ListUnpaidBillsWithPaid(ctx context.Context, projectID string) ([]UnpaidBillRow, error) {
+	return m.ListUnpaidBillsWithPaidFiltered(ctx, projectID, "", "")
+}
+
+// ListUnpaidBillsWithPaidFiltered 在数据库侧按工程、可选供应商及可选采购单（精确 JSONB 成员或无关联通用账单）
+// 过滤未结清的非冲销账单及其累计已付主币种金额，避免先拉全工程再做内存筛选。
+func (m *Model) ListUnpaidBillsWithPaidFiltered(ctx context.Context, projectID, sourceID, orderID string) ([]UnpaidBillRow, error) {
 	out := make([]UnpaidBillRow, 0)
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Raw(`
-			SELECT b.*, COALESCE(p.paid_base, 0) AS paid_base
-			FROM inventory_purchase_bills b
-			LEFT JOIN (
-				SELECT bill_id, SUM(CASE WHEN is_reversal THEN -base_amount ELSE base_amount END) AS paid_base
-				FROM inventory_purchase_payments
-				WHERE project_id = ? AND bill_id IS NOT NULL
-				GROUP BY bill_id
-			) p ON p.bill_id = b.id
-			WHERE b.project_id = ?
-			  AND b.is_reversal = FALSE
-			  AND (b.base_amount - COALESCE(p.paid_base, 0)) > 0
-			ORDER BY b.booked_at DESC, b.id DESC`, projectID, projectID).Scan(&out).Error
+		paidSub := tx.Session(&gorm.Session{NewDB: true}).WithContext(ctx).
+			Model(&PaymentEntity{}).
+			Select("bill_id, SUM(CASE WHEN is_reversal THEN -base_amount ELSE base_amount END) AS paid_base").
+			Where("project_id = ? AND bill_id IS NOT NULL", projectID).
+			Group("bill_id")
+		q := tx.Session(&gorm.Session{NewDB: true}).WithContext(ctx).
+			Table("inventory_purchase_bills AS b").
+			Select("b.*, COALESCE(p.paid_base, 0) AS paid_base").
+			Joins("LEFT JOIN (?) AS p ON p.bill_id = b.id", paidSub).
+			Where("b.project_id = ? AND b.is_reversal = FALSE AND (b.base_amount - COALESCE(p.paid_base, 0)) > 0", projectID)
+		if sourceID != "" {
+			q = q.Where("b.source_id = ?", sourceID)
+		}
+		if orderID != "" {
+			q = q.Where("(jsonb_array_length(b.order_ids) = 0 OR b.order_ids @> jsonb_build_array(?::text))", orderID)
+		}
+		return q.Order("b.booked_at DESC, b.id DESC").Scan(&out).Error
 	})
 	return out, err
 }

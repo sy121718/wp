@@ -23,9 +23,11 @@ func (s *Service) PurchaseDetailPage(ctx context.Context, req *purchasedto.GetPu
 		Projects: projects, SelectedProject: projectID, Order: view, HasOrder: true, ListQuery: listQuery,
 	}
 	d.ApplyCapabilities(view.Status)
-	if m, merr := s.ThreeWayCompare(ctx, projectID, req.ID); merr == nil {
-		d.Match = m
+	m, merr := s.ThreeWayCompare(ctx, projectID, req.ID)
+	if merr != nil {
+		return nil, merr
 	}
+	d.Match = m
 	// 财务明细（账单/付款）与退货记录已迁入非默认页签按需加载（pd-finance / pd-extra），
 	// 主详情页不再同步查询完整账单/付款/退货明细；顶部三单匹配仅走数据库侧轻量 SUM。
 	if cerr := s.fillCorrectionView(ctx, d, order); cerr != nil {
@@ -75,17 +77,42 @@ func (s *Service) orderBaseTotalOf(ctx context.Context, projectID string, o *pur
 	return total
 }
 
+// OrderFinancePanel 单次校验采购单归属并取关联非冲销账单与付款，供按需财务片段直接渲染（避免控制器重复查单）。
+func (s *Service) OrderFinancePanel(ctx context.Context, projectID, orderID string) (*purchasedto.OrderFinancePanelResp, error) {
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	order, oerr := s.m.GetPurchaseOrder(ctx, orderID, pid)
+	if oerr != nil {
+		return nil, oerr
+	}
+	bills, pays, rerr := s.orderFinanceRecordsOf(ctx, pid, order.ID)
+	if rerr != nil {
+		return nil, rerr
+	}
+	return &purchasedto.OrderFinancePanelResp{
+		SelectedProject: pid,
+		OrderID:         order.ID,
+		SourceID:        order.SourceID,
+		Bills:           bills,
+		Payments:        pays,
+	}, nil
+}
+
 // OrderFinanceRecords 在数据库侧精确查询某采购单关联的非冲销账单与付款，区分空结果与查询失败。
 // 先验证采购单归属当前工程，再按 jsonb 成员关系过滤与稳定排序（无 500 行截断）。
 func (s *Service) OrderFinanceRecords(ctx context.Context, projectID, orderID string) (
 	[]purchasedto.OrderBillView, []purchasedto.OrderPaymentView, error) {
-	pid, err := s.resolveProjectID(ctx, projectID)
+	panel, err := s.OrderFinancePanel(ctx, projectID, orderID)
 	if err != nil {
 		return nil, nil, err
 	}
-	if _, oerr := s.m.GetPurchaseOrder(ctx, orderID, pid); oerr != nil {
-		return nil, nil, oerr
-	}
+	return panel.Bills, panel.Payments, nil
+}
+
+func (s *Service) orderFinanceRecordsOf(ctx context.Context, pid, orderID string) (
+	[]purchasedto.OrderBillView, []purchasedto.OrderPaymentView, error) {
 	bills, berr := s.m.ListBillsByOrder(ctx, pid, orderID)
 	if berr != nil {
 		return nil, nil, berr

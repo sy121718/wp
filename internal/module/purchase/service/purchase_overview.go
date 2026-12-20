@@ -95,7 +95,8 @@ func (s *Service) PurchaseOverview(ctx context.Context, projectID, from, to stri
 }
 
 // UnpaidBillOptions 交「某供应商 / 某采购单」当前的未结账单，供付款抽屉下拉。
-// 未结口径与概览页一致：账单主币种金额减累计已付，取正数。
+// 在数据库侧按供应商及订单 JSONB 成员关系（或无关联通用账单）精确过滤，
+// 避免拉全工程再按 firstIDOf(order_ids) 误漏多单关联账单。
 func (s *Service) UnpaidBillOptions(ctx context.Context, projectID, sourceID, orderID string) (
 	[]purchasecontract.UnpaidBill, error) {
 	pid, err := s.resolveProjectID(ctx, projectID)
@@ -106,22 +107,11 @@ func (s *Service) UnpaidBillOptions(ctx context.Context, projectID, sourceID, or
 	if nerr != nil {
 		return nil, nerr
 	}
-	rows, uerr := s.m.ListUnpaidBillsWithPaid(ctx, pid)
+	rows, uerr := s.m.ListUnpaidBillsWithPaidFiltered(ctx, pid, strings.TrimSpace(sourceID), strings.TrimSpace(orderID))
 	if uerr != nil {
 		return nil, uerr
 	}
-	all := buildUnpaidBills(rows, names, time.Now().UTC())
-	out := make([]purchasecontract.UnpaidBill, 0, len(all))
-	for _, b := range all {
-		if sourceID != "" && b.SourceID != sourceID {
-			continue
-		}
-		if orderID != "" && b.OrderID != "" && b.OrderID != orderID {
-			continue
-		}
-		out = append(out, b)
-	}
-	return out, nil
+	return buildUnpaidBills(rows, names, time.Now().UTC()), nil
 }
 
 // SourceNameOf 取供应商名称（抽屉里只读展示，不再让人手填 id）。

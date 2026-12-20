@@ -193,24 +193,12 @@ func (h *Handle) PurchaseFinanceFragment(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, err)
 		return
 	}
-	ctx := c.Request().Context()
-	order, oerr := h.svc.GetPurchaseOrder(ctx, &purchasedto.GetPurchaseOrderReq{ProjectID: selected, ID: q.ID})
-	if oerr != nil {
-		purchaseFail(c, oerr)
-		return
-	}
-	bills, payments, ferr := h.svc.OrderFinanceRecords(ctx, selected, order.ID)
+	panel, ferr := h.svc.OrderFinancePanel(c.Request().Context(), selected, q.ID)
 	if ferr != nil {
 		purchaseFail(c, ferr)
 		return
 	}
-	pageview.RenderFragment(c, PurchaseFinanceFragmentTemplate, map[string]any{
-		"SelectedProject": selected,
-		"OrderID":         order.ID,
-		"SourceID":        order.SourceID,
-		"Bills":           bills,
-		"Payments":        payments,
-	})
+	pageview.RenderFragment(c, PurchaseFinanceFragmentTemplate, panel)
 }
 
 // PurchaseReturnsFragment 渲染采购单「退货与附件」按需片段（pd-extra 页签首次激活时请求）。
