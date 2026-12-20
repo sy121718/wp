@@ -1,4 +1,4 @@
-{{canSave := isset(canAccess) && canAccess("/api/sysconfig/system/save", "POST")}}
+{{canSave := isset(canAccess) && canAccess("/admin/system/traffic-bindings/save", "POST")}}
 {{gscProp := .GSCProperty}}
 {{ga4Prop := .GA4Property}}
 {{if canSave}}

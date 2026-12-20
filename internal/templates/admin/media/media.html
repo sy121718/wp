@@ -6,11 +6,14 @@
 {{canCheck := isset(canAccess)}}
 {{canUpload := isset(.Buttons) && isset(.Buttons["media.upload"]) && .Buttons["media.upload"]}}
 {{canCatCreate := (isset(.Buttons) && isset(.Buttons["media.category_create"]) && .Buttons["media.category_create"]) || (canCheck && canAccess("/api/media/category/create", "POST"))}}
+{{canCatUpdate := (isset(.Buttons) && isset(.Buttons["media.category_update"]) && .Buttons["media.category_update"]) || (canCheck && canAccess("/api/media/category/update", "POST"))}}
+{{canCatDelete := (isset(.Buttons) && isset(.Buttons["media.category_delete"]) && .Buttons["media.category_delete"]) || (canCheck && canAccess("/api/media/category/delete", "POST"))}}
+{{canCatModal := canCatCreate || canCatUpdate}}
 {{canBatchDl := (isset(.Buttons) && isset(.Buttons["media.download_batch"]) && .Buttons["media.download_batch"]) || (canCheck && canAccess("/api/media/download/batch", "GET"))}}
 {{canDelete := (isset(.Buttons) && isset(.Buttons["media.delete"]) && .Buttons["media.delete"]) || (canCheck && canAccess("/api/media/delete", "POST"))}}
 {{canBulk := canBatchDl || canDelete}}
 <div class="stack">
-<div class="media-lib" id="media-lib" data-page="1" data-type="all" data-category="0"{{if canBulk}} data-can-bulk="1"{{end}}{{if canDelete}} data-can-delete="1"{{end}}>
+<div class="media-lib" id="media-lib" data-page="1" data-type="all" data-category="0"{{if canBulk}} data-can-bulk="1"{{end}}{{if canDelete}} data-can-delete="1"{{end}}{{if canCatCreate}} data-can-cat-create="1"{{end}}{{if canCatUpdate}} data-can-cat-update="1"{{end}}{{if canCatDelete}} data-can-cat-delete="1"{{end}}>
     {* ===== 左侧：分类树 ===== *}
     <aside class="media-tree-panel">
         <div class="media-tree-head">
@@ -95,7 +98,8 @@
 </div>
 
 </div>
-{* 分类弹窗（新建/改名） *}
+{* 分类弹窗（新建/改名）：仅具备分类新建或编辑权限时下发 *}
+{{if canCatModal}}
 <dialog class="wb-modal media-cat-modal" id="ml-cat-modal" data-modal data-modal-autofocus="#ml-cat-name">
     <div class="wb-modal-inner">
         <header class="wb-modal-head">
@@ -114,6 +118,7 @@
         </footer>
     </div>
 </dialog>
+{{end}}
 
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/media-lib.css?v=%s", (.["jsVer"]))) }}">
 <script src="{{ safeURL(sprintf("/static/js/media-lib.js?v=%s", (.jsVer))) }}"></script>

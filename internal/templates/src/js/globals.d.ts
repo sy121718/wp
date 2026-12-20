@@ -329,8 +329,10 @@ interface MediaTreeRenderOptions {
     collapsed?: Record<string, boolean>;
     /** 各分类附件数（id 字符串 → 数量）。 */
     counts?: Record<string, number>;
-    /** 是否显示管理操作（新建子分类 / 改名 / 删除）。 */
-    manage?: boolean;
+    /** 分类管理细粒度权限（分别控制新建子分类 / 改名移动 / 删除）。 */
+    canAdd?: boolean;
+    canEdit?: boolean;
+    canDelete?: boolean;
     onToggle?(id: number, caret: HTMLButtonElement): void;
     onSelect?(id: number, name: string): void;
     onAdd?(parentId: number): void;

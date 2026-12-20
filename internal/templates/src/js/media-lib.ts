@@ -94,17 +94,25 @@
                     cnt.textContent = String(o.counts[String(n.id)]);
                     row.appendChild(cnt);
                 }
-                // 管理操作（后台页才显示）：新建子分类 / 改名 / 删除。
-                if (o.manage) {
+                // 管理操作按独立授权分别渲染：新建子分类 / 改名移动 / 删除。
+                if (o.canAdd || o.canEdit || o.canDelete) {
                     var act = document.createElement('span');
                     act.className = 'media-tree-actions';
-                    var add = document.createElement('button'); add.type = 'button'; add.textContent = '＋'; add.title = '新建子分类';
-                    add.addEventListener('click', function (e) { e.stopPropagation(); if (o.onAdd) o.onAdd(n.id); });
-                    var edit = document.createElement('button'); edit.type = 'button'; edit.textContent = '✎'; edit.title = '改名/移动';
-                    edit.addEventListener('click', function (e) { e.stopPropagation(); if (o.onEdit) o.onEdit(n); });
-                    var del = document.createElement('button'); del.type = 'button'; del.textContent = '✕'; del.title = '删除分类';
-                    del.addEventListener('click', function (e) { e.stopPropagation(); if (o.onDelete) o.onDelete(n); });
-                    act.appendChild(add); act.appendChild(edit); act.appendChild(del);
+                    if (o.canAdd) {
+                        var add = document.createElement('button'); add.type = 'button'; add.textContent = '＋'; add.title = '新建子分类';
+                        add.addEventListener('click', function (e) { e.stopPropagation(); if (o.onAdd) o.onAdd(n.id); });
+                        act.appendChild(add);
+                    }
+                    if (o.canEdit) {
+                        var edit = document.createElement('button'); edit.type = 'button'; edit.textContent = '✎'; edit.title = '改名/移动';
+                        edit.addEventListener('click', function (e) { e.stopPropagation(); if (o.onEdit) o.onEdit(n); });
+                        act.appendChild(edit);
+                    }
+                    if (o.canDelete) {
+                        var del = document.createElement('button'); del.type = 'button'; del.textContent = '✕'; del.title = '删除分类';
+                        del.addEventListener('click', function (e) { e.stopPropagation(); if (o.onDelete) o.onDelete(n); });
+                        act.appendChild(del);
+                    }
                     row.appendChild(act);
                 }
                 li.appendChild(row);

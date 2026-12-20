@@ -289,7 +289,6 @@
 
     <x-widget x-if='.Selected != ""'
               :src='queryURL("/admin/system/traffic-bindings", "project", .Selected)'
-              authz="/api/sysconfig/get"
               class="card card-body" swap="innerHTML" />
 </div>
 {{end}}

@@ -84,7 +84,6 @@
 
     <x-widget x-if='selectedProject != ""'
               :src='queryURL("/admin/traffic/index/crawl/evidence", "project", selectedProject)'
-              authz="/api/analytics/summary"
               class="card card-body" swap="innerHTML" />
 </div>
 {{end}}

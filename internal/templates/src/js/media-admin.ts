@@ -112,7 +112,9 @@ interface MediaAdminState {
         M.renderTree(ul, tree, {
             selectedId: state.categoryId,
             collapsed: state.collapsed,
-            manage: true,
+            canAdd: hasCatCreateCap(),
+            canEdit: hasCatUpdateCap(),
+            canDelete: hasCatDeleteCap(),
             onToggle: function (id, caret) {
                 state.collapsed[id] = !state.collapsed[id];
                 caret.classList.toggle('is-collapsed', state.collapsed[id]);
@@ -194,6 +196,21 @@ interface MediaAdminState {
     function hasDeleteCap(): boolean {
         var lib = document.getElementById('media-lib');
         return !!(lib && lib.dataset.canDelete === '1');
+    }
+
+    function hasCatCreateCap(): boolean {
+        var lib = document.getElementById('media-lib');
+        return !!(lib && lib.dataset.canCatCreate === '1');
+    }
+
+    function hasCatUpdateCap(): boolean {
+        var lib = document.getElementById('media-lib');
+        return !!(lib && lib.dataset.canCatUpdate === '1');
+    }
+
+    function hasCatDeleteCap(): boolean {
+        var lib = document.getElementById('media-lib');
+        return !!(lib && lib.dataset.canCatDelete === '1');
     }
 
     function renderGrid(list: MediaAttachment[]) {
@@ -347,6 +364,8 @@ interface MediaAdminState {
     // ---------- 分类弹窗 ----------
     function openCatModal(node: MediaCategoryNode | null, defaultParent?: number) {
         if (!document.getElementById('ml-cat-modal')) return;
+        if (node && !hasCatUpdateCap()) return;
+        if (!node && !hasCatCreateCap()) return;
         byId<HTMLElement>('ml-cat-title').textContent = node ? '编辑分类' : '新建分类';
         byId<HTMLInputElement>('ml-cat-id').value = node ? String(node.id) : '';
         renderCatOptions(byId<HTMLSelectElement>('ml-cat-parent'), node ? node.parent_id : (defaultParent || 0), node ? node.id : 0);
@@ -395,6 +414,8 @@ interface MediaAdminState {
 
     function saveCategory() {
         var id = Number(byId<HTMLInputElement>('ml-cat-id').value || 0);
+        if (id && !hasCatUpdateCap()) return;
+        if (!id && !hasCatCreateCap()) return;
         var name = byId<HTMLInputElement>('ml-cat-name').value.trim();
         var parentId = Number(byId<HTMLSelectElement>('ml-cat-parent').value || 0);
         if (!name) { notify('请输入分类名称', { type: 'error' }); return; }

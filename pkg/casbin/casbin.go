@@ -50,6 +50,21 @@ func GetEnforcer() *casbinlib.SyncedEnforcer {
 	return enforcerPtr.Load()
 }
 
+// NewMemoryEnforcerForTest 用真实 rbacModel 构造无数据库的内存 Enforcer，仅供跨包集成测试使用。
+func NewMemoryEnforcerForTest() (*casbinlib.SyncedEnforcer, error) {
+	m, err := model.NewModelFromString(rbacModel)
+	if err != nil {
+		return nil, fmt.Errorf("创建测试 Casbin 模型失败: %w", err)
+	}
+	return casbinlib.NewSyncedEnforcer(m)
+}
+
+// InstallEnforcerForTest 临时替换全局 Enforcer 并返回恢复函数，仅供测试隔离使用。
+func InstallEnforcerForTest(e *casbinlib.SyncedEnforcer) func() {
+	prev := enforcerPtr.Swap(e)
+	return func() { enforcerPtr.Store(prev) }
+}
+
 // CodesForRoute 返回匹配该 (路径, 方法) 的全部策略权限码。
 //
 // 路径可以是实参路径（含 /api/v1/products/123），p.obj 可以是路由模板

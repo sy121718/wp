@@ -17,6 +17,7 @@ func TestMediaPageSelectionContract(t *testing.T) {
 		`id="ml-check-all-grid"`, `id="ml-check-all-table"`,
 		`id="ml-bulk-count"`, `id="ml-batch-download"`, `id="ml-batch-delete"`,
 		`data-can-bulk`, `data-can-delete`,
+		`data-can-cat-create`, `data-can-cat-update`, `data-can-cat-delete`,
 	} {
 		if !strings.Contains(page, marker) {
 			t.Errorf("媒体列表缺少 %s", marker)
@@ -39,6 +40,7 @@ func TestMediaPagePermissionMatrixOmitsUnauthorizedControls(t *testing.T) {
 			buttons: map[string]bool{},
 			denySubs: []string{
 				`id="ml-category-add"`,
+				`id="ml-cat-modal"`,
 				`id="ml-bulk-bar"`,
 				`id="ml-batch-download"`,
 				`id="ml-batch-delete"`,
@@ -46,6 +48,51 @@ func TestMediaPagePermissionMatrixOmitsUnauthorizedControls(t *testing.T) {
 				`id="ml-check-all-table"`,
 				`data-can-bulk="1"`,
 				`data-can-delete="1"`,
+				`data-can-cat-create="1"`,
+				`data-can-cat-update="1"`,
+				`data-can-cat-delete="1"`,
+			},
+		},
+		{
+			name:    "仅分类新增",
+			buttons: map[string]bool{"media.category_create": true},
+			wantSubs: []string{
+				`id="ml-category-add"`,
+				`id="ml-cat-modal"`,
+				`data-can-cat-create="1"`,
+			},
+			denySubs: []string{
+				`data-can-cat-update="1"`,
+				`data-can-cat-delete="1"`,
+				`id="ml-bulk-bar"`,
+			},
+		},
+		{
+			name:    "仅分类编辑",
+			buttons: map[string]bool{"media.category_update": true},
+			wantSubs: []string{
+				`id="ml-cat-modal"`,
+				`data-can-cat-update="1"`,
+			},
+			denySubs: []string{
+				`id="ml-category-add"`,
+				`data-can-cat-create="1"`,
+				`data-can-cat-delete="1"`,
+				`id="ml-bulk-bar"`,
+			},
+		},
+		{
+			name:    "仅分类删除",
+			buttons: map[string]bool{"media.category_delete": true},
+			wantSubs: []string{
+				`data-can-cat-delete="1"`,
+			},
+			denySubs: []string{
+				`id="ml-category-add"`,
+				`id="ml-cat-modal"`,
+				`data-can-cat-create="1"`,
+				`data-can-cat-update="1"`,
+				`id="ml-bulk-bar"`,
 			},
 		},
 		{
@@ -61,6 +108,7 @@ func TestMediaPagePermissionMatrixOmitsUnauthorizedControls(t *testing.T) {
 			denySubs: []string{
 				`id="ml-batch-delete"`,
 				`data-can-delete="1"`,
+				`id="ml-cat-modal"`,
 			},
 		},
 		{
@@ -76,13 +124,21 @@ func TestMediaPagePermissionMatrixOmitsUnauthorizedControls(t *testing.T) {
 			},
 			denySubs: []string{
 				`id="ml-batch-download"`,
+				`id="ml-cat-modal"`,
 			},
 		},
 		{
-			name:    "下载与删除兼有",
-			buttons: map[string]bool{"media.download_batch": true, "media.delete": true, "media.category_create": true},
+			name: "下载删除与全部分类权限兼有",
+			buttons: map[string]bool{
+				"media.download_batch":  true,
+				"media.delete":          true,
+				"media.category_create": true,
+				"media.category_update": true,
+				"media.category_delete": true,
+			},
 			wantSubs: []string{
 				`id="ml-category-add"`,
+				`id="ml-cat-modal"`,
 				`id="ml-bulk-bar"`,
 				`id="ml-batch-download"`,
 				`id="ml-batch-delete"`,
@@ -90,6 +146,9 @@ func TestMediaPagePermissionMatrixOmitsUnauthorizedControls(t *testing.T) {
 				`id="ml-check-all-table"`,
 				`data-can-bulk="1"`,
 				`data-can-delete="1"`,
+				`data-can-cat-create="1"`,
+				`data-can-cat-update="1"`,
+				`data-can-cat-delete="1"`,
 			},
 		},
 	}

@@ -39,7 +39,6 @@ func TestBatch1WidgetPagesRenderAuthzAndRequest(t *testing.T) {
 		tpl      string
 		data     func() map[string]any
 		path     string
-		authz    string
 		trigger  string
 		swap     string
 		run      string
@@ -47,23 +46,23 @@ func TestBatch1WidgetPagesRenderAuthzAndRequest(t *testing.T) {
 	}{
 		{
 			name: "SEO 抓取证据", tpl: "admin/analytics/seo.html", data: seoData,
-			path: "/admin/traffic/index/crawl/evidence", authz: "/api/analytics/summary", trigger: "load, wb:widget-retry", swap: "innerHTML",
+			path: "/admin/traffic/index/crawl/evidence", trigger: "load, wb:widget-retry", swap: "innerHTML",
 		},
 		{
 			name: "站点设置流量绑定", tpl: "admin/project/settings.html", data: settingsData,
-			path: "/admin/system/traffic-bindings", authz: "/api/sysconfig/get", trigger: "load, wb:widget-retry", swap: "innerHTML",
+			path: "/admin/system/traffic-bindings", trigger: "load, wb:widget-retry", swap: "innerHTML",
 		},
 		{
 			name: "收录页 Sitemap", tpl: "admin/traffic/indexing.html", data: indexingData(0),
-			path: "/admin/traffic/index/sitemap", authz: "/api/analytics/summary", trigger: "load, wb:widget-retry", swap: "innerHTML",
+			path: "/admin/traffic/index/sitemap", trigger: "load, wb:widget-retry", swap: "innerHTML",
 		},
 		{
 			name: "收录页抓取记录（无 run）", tpl: "admin/traffic/indexing.html", data: indexingData(0),
-			path: "/admin/traffic/index/crawl", authz: "/api/analytics/summary", trigger: "intersect once, wb:widget-retry", swap: "outerHTML", widgetID: "crawl-panel",
+			path: "/admin/traffic/index/crawl", trigger: "intersect once, wb:widget-retry", swap: "outerHTML", widgetID: "crawl-panel",
 		},
 		{
 			name: "收录页抓取记录（带 run）", tpl: "admin/traffic/indexing.html", data: indexingData(7),
-			path: "/admin/traffic/index/crawl", authz: "/api/analytics/summary", trigger: "intersect once, wb:widget-retry", swap: "outerHTML", run: "7", widgetID: "crawl-panel",
+			path: "/admin/traffic/index/crawl", trigger: "intersect once, wb:widget-retry", swap: "outerHTML", run: "7", widgetID: "crawl-panel",
 		},
 	}
 
@@ -72,8 +71,13 @@ func TestBatch1WidgetPagesRenderAuthzAndRequest(t *testing.T) {
 			data := tc.data()
 			var checked []string
 			data["canAccess"] = func(raw string, method ...string) bool {
-				checked = append(checked, raw)
-				return raw == tc.authz
+				u, err := url.Parse(raw)
+				p := raw
+				if err == nil {
+					p = u.Path
+				}
+				checked = append(checked, p)
+				return p == tc.path
 			}
 			root := defectDOM(t, tc.tpl, data)
 			widgets := peAll(root, func(n *html.Node) bool {
@@ -88,13 +92,13 @@ func TestBatch1WidgetPagesRenderAuthzAndRequest(t *testing.T) {
 			}
 			foundAuthz := false
 			for _, a := range checked {
-				if a == tc.authz {
+				if a == tc.path {
 					foundAuthz = true
 					break
 				}
 			}
 			if !foundAuthz {
-				t.Fatalf("canAccess 收到的权限路径 = %v，期望含 %q", checked, tc.authz)
+				t.Fatalf("canAccess 应直接按组件自身 src 判定，收到 %v，期望含 %q", checked, tc.path)
 			}
 			w := widgets[0]
 			if peAttr(w, "data-widget-state") != "loading" {
@@ -147,20 +151,25 @@ func TestBatch1WidgetPagesRenderAuthzAndRequest(t *testing.T) {
 			data := tc.data()
 			var checked []string
 			data["canAccess"] = func(raw string, method ...string) bool {
-				checked = append(checked, raw)
+				u, err := url.Parse(raw)
+				p := raw
+				if err == nil {
+					p = u.Path
+				}
+				checked = append(checked, p)
 				return false
 			}
 			root := defectDOM(t, tc.tpl, data)
 			assertNoWidgetRequest(t, root, tc.path)
 			foundDenyAuthz := false
 			for _, a := range checked {
-				if a == tc.authz {
+				if a == tc.path {
 					foundDenyAuthz = true
 					break
 				}
 			}
 			if !foundDenyAuthz {
-				t.Fatalf("拒绝分支 canAccess 收到 %v，期望含 %q", checked, tc.authz)
+				t.Fatalf("拒绝分支 canAccess 收到 %v，期望含 %q", checked, tc.path)
 			}
 		})
 
@@ -321,7 +330,7 @@ func TestBatch1ReadonlyFragmentsStripWriteForms(t *testing.T) {
 		if inputs := peAll(root, func(n *html.Node) bool { return n.Type == html.ElementNode && (n.Data == "input" || n.Data == "select") }); len(inputs) != 0 {
 			t.Fatalf("只读用户不应收到编辑控件，实际 %d 个", len(inputs))
 		}
-		data["canAccess"] = func(raw string, method ...string) bool { return raw == "/api/sysconfig/system/save" }
+		data["canAccess"] = func(raw string, method ...string) bool { return raw == "/admin/system/traffic-bindings/save" }
 		rootWrite := defectDOM(t, "admin/system/components/traffic_bindings.html", data)
 		if forms := peAll(rootWrite, func(n *html.Node) bool { return n.Type == html.ElementNode && n.Data == "form" }); len(forms) != 1 {
 			t.Fatalf("有写权限用户应收到流量绑定保存表单，实际 %d 个", len(forms))
