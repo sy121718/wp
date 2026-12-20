@@ -1,10 +1,11 @@
-{{csrf := .["csrf_token"]}}
+{{canSync := isset(canAccess) && canAccess("/admin/traffic/index/sitemap/sync", "POST")}}
 <h2>{{t("trfIdxSitemap", "Sitemap")}}</h2>
+{{if canSync}}
 <form id="sitemap-sync-form" data-write hx-post="/admin/traffic/index/sitemap/sync"
       hx-target="find [data-write-result]" hx-swap="innerHTML"
       hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
       data-write-reload class="form-stack">
-    <input type="hidden" name="csrf_token" value="{{csrf}}">
+    {{csrfField()}}
     <input type="hidden" name="project" value="{{.ProjectID}}">
     {{if isset(.SiteID) && .SiteID != ""}}
     <input type="hidden" name="siteId" value="{{.SiteID}}">
@@ -17,6 +18,7 @@
     </div>
     {{include "../../partials/form_actions.html" map("form", "sitemap-sync-form", "saveLabel", t("trfSyncSitemap", "同步 Sitemap"), "allowed", true)}}
 </form>
+{{end}}
 {{if .HasSync}}
 <p class="form-hint">
     {{if .Status == "complete"}}{{badge("success", t("trfDone", "已完成"))}}{{else if .Status == "partial"}}{{badge("warning", t("trfPartial", "部分完成"))}}{{else}}{{badge("danger", t("trfFailed", "失败"))}}{{end}}

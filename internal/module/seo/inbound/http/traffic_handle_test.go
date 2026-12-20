@@ -248,6 +248,12 @@ func TestTrafficDualSourceFragmentsRender(t *testing.T) {
 }
 
 func TestGoogleSettingsPageRendersInlinePropertySelectors(t *testing.T) {
+	view.SetAdminPort(view.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return path == "/api/sysconfig/system/save" && method == http.MethodPost
+		},
+	})
+	t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
 	body := renderTrafficTemplate(t, "/admin/system/google", "admin/system/google.html", true, &seodto.GoogleSettingsPageResp{
 		ClientID:   "cid-1",
 		HasSecret:  true,

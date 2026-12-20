@@ -93,8 +93,9 @@ func TestArticleEditPageKeepsMainFormEditableInPrimaryLang(t *testing.T) {
 
 // TestNavigationEditPageRendersLanguageBar 断言导航编辑页的语种切换栏与锁定文案。
 func TestNavigationEditPageRendersLanguageBar(t *testing.T) {
+	// 真实控制器传递 dto.NavigationEditEcho（含 SiteID 字段，空串或已选站点 ID）。
 	data := groupDData(map[string]any{
-		"Echo":        map[string]any{"ID": "n1", "ProjectID": "pr1", "Kind": "main", "Title": "首页", "Path": "/", "Target": "", "UpdatedAt": "2026-12-05", "PanelBlockID": "", "PanelWidth": ""},
+		"Echo":        map[string]any{"ID": "n1", "ProjectID": "pr1", "SiteID": "", "Kind": "main", "Title": "首页", "Path": "/", "Target": "", "UpdatedAt": "2026-12-05", "PanelBlockID": "", "PanelWidth": ""},
 		"Projects":    groupDProjects(),
 		"PanelAvail":  false,
 		"PanelBlocks": []map[string]any{},
@@ -108,6 +109,24 @@ func TestNavigationEditPageRendersLanguageBar(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Fatalf("导航编辑页缺少 %q", want)
 		}
+	}
+	if strings.Contains(out, "siteId=") {
+		t.Fatalf("SiteID 为空时返回链接不应带 siteId=")
+	}
+
+	dataWithSite := groupDData(map[string]any{
+		"Echo":        map[string]any{"ID": "n1", "ProjectID": "pr1", "SiteID": "s1", "Kind": "main", "Title": "首页", "Path": "/", "Target": "", "UpdatedAt": "2026-12-05", "PanelBlockID": "", "PanelWidth": ""},
+		"Projects":    groupDProjects(),
+		"PanelAvail":  false,
+		"PanelBlocks": []map[string]any{},
+		"L10n":        l10nEditorFacts(true),
+	})
+	outSite, err := render(t, groupDSet(t), "admin/navigation/navigation_edit", dataWithSite, groupDRenderScope())
+	if err != nil {
+		t.Fatalf("导航编辑页（带站点）渲染失败: %v", err)
+	}
+	if !strings.Contains(outSite, "&amp;siteId=s1") {
+		t.Fatalf("导航编辑页（带站点）返回链接缺少 &amp;siteId=s1")
 	}
 }
 

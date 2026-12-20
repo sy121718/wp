@@ -1,12 +1,14 @@
 {{extends "../layout.html"}}
 {{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{t("trfIdxTitle", "索引与收录")}}{{end}}
-{{block topbarTitle()}}{{t("trfIdxTitle", "索引与收录")}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{sel := .Selected}}
 {{selectedSiteID := ""}}{{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
 {{hasSites := false}}{{if isset(.Sites)}}{{if len(.Sites) > 0}}{{hasSites = true}}{{end}}{{end}}
+{{canCheck := isset(canAccess)}}
+{{canSnapshotWrite := canCheck && canAccess("/admin/traffic/index/snapshots", "POST")}}
+{{canCrawlWrite := canCheck && canAccess("/admin/traffic/index/crawl", "POST")}}
+{{canCrawlRead := canCheck && canAccess("/api/analytics/summary")}}
 <div class="stack">
     {{if sel}}
     {* 页头常驻：手上有工程时，切换器与两个写入口不该随数据块一起消失。 *}
@@ -36,14 +38,18 @@
                 <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
             </form>
             {{end}}
+            {{if canSnapshotWrite}}
             <button type="button" class="btn btn-sm" data-drawer-open
                     data-drawer-title="{{t("trfIdxImport", "导入收录快照")}}"
                     hx-get="{{ route("admin.seo.trafficIndexSnapshotForm", "project", sel) }}"
                     hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop">{{t("trfIdxImport", "导入收录快照")}}</button>
+            {{end}}
+            {{if canCrawlWrite}}
             <button type="button" class="btn btn-sm btn-primary" data-drawer-open
                     data-drawer-title="{{t("trfCrawl", "抓取体检")}}"
                     hx-get="{{ route("admin.seo.trafficIndexCrawlForm", "project", sel) }}"
                     hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop">{{t("trfCrawl", "抓取体检")}}</button>
+            {{end}}
         </div>
     </header>
     {{end}}
@@ -52,7 +58,9 @@
     {{yield tabsOpen(id="index-tabs")}}
     {{yield tabListOpen()}}
     {{yield tabButton(panel="ix-overview", label=t("trfIdxTabOv", "收录概览"), active=true)}}
+    {{if canCrawlRead}}
     {{yield tabButton(panel="ix-crawl", label=t("trfIdxTabCrawl", "抓取记录"))}}
+    {{end}}
     {{yield tabListClose()}}
 
     {{yield tabPanelOpen(panel="ix-overview", active=true)}}
@@ -67,14 +75,18 @@
     </div>
     {{yield tabPanelClose()}}
 
+    {{if canCrawlRead}}
     {{yield tabPanelOpen(panel="ix-crawl")}}
     <div class="stack">
+    {* 非默认页签初始 hidden（display:none），intersect once 仅在首次激活页签可见时拉取一次，默认页签下零请求/零查询/零轮询。 *}
     <x-widget id="crawl-panel"
               :src='(.Run != 0 ? queryURL("/admin/traffic/index/crawl", "project", sel, "run", .Run) : queryURL("/admin/traffic/index/crawl", "project", sel))'
               authz="/api/analytics/summary"
+              trigger="intersect once"
               class="card card-body" />
     </div>
     {{yield tabPanelClose()}}
+    {{end}}
     {{yield tabsClose()}}
     {{else}}
     {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}

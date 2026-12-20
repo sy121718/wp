@@ -196,7 +196,8 @@ func (h *SettingsHandle) TrafficBindings(c *web.Ctx) {
 		view.FailParam(c, "seo")
 		return
 	}
-	data, err := h.svc.TrafficBindings(c.Request().Context(), query.Project)
+	canEdit := view.CanAccess(c, "/api/sysconfig/system/save", http.MethodPost)
+	data, err := h.svc.TrafficBindings(c.Request().Context(), query.Project, canEdit)
 	if err != nil {
 		view.FailScene(c, "seo", err)
 		return

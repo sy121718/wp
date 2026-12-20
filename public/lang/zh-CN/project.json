@@ -611,6 +611,12 @@
       "category": "ui"
     },
     {
+      "key": "sitesNamePh",
+      "value": "品牌商城",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "sitesNoDom",
       "value": "未绑定域名",
       "scope": "admin_ui",

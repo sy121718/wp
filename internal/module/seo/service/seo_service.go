@@ -193,7 +193,7 @@ func (s *Service) GoogleSettings(ctx context.Context, projectID string) (*seodto
 		resp.Configured = resp.ClientID != "" && creds.ClientSecret != ""
 	}
 	if selected != "" {
-		if bindings, berr := s.TrafficBindings(ctx, selected); berr == nil && bindings != nil {
+		if bindings, berr := s.TrafficBindings(ctx, selected, true); berr == nil && bindings != nil {
 			resp.Bindings = *bindings
 		}
 	}

@@ -643,6 +643,12 @@
       "category": "ui"
     },
     {
+      "key": "sitesNamePh",
+      "value": "Brand Store",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "sitesNoDom",
       "value": "No domain",
       "scope": "admin_ui",

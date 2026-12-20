@@ -1,22 +1,21 @@
 {* admin/media.html — 媒体库：左侧无限级分类树（可搜索/管理）+ 右侧 WP 式媒体库 *}
 {* Jet 方言：range 用 range 关键字；extends 相对本目录 *}
 {{extends "../layout.html"}}
-{{import "../partials/list_shell.html"}}
 {{block pageTitle()}}{{t("medHeading", "媒体库")}}{{end}}
-{{block topbarTitle()}}{{t("medHeading", "媒体库")}}{{end}}
 {{block body()}}
 {{canCheck := isset(canAccess)}}
 {{canUpload := isset(.Buttons) && isset(.Buttons["media.upload"]) && .Buttons["media.upload"]}}
 {{canCatCreate := (isset(.Buttons) && isset(.Buttons["media.category_create"]) && .Buttons["media.category_create"]) || (canCheck && canAccess("/api/media/category/create", "POST"))}}
 {{canBatchDl := (isset(.Buttons) && isset(.Buttons["media.download_batch"]) && .Buttons["media.download_batch"]) || (canCheck && canAccess("/api/media/download/batch", "GET"))}}
 {{canDelete := (isset(.Buttons) && isset(.Buttons["media.delete"]) && .Buttons["media.delete"]) || (canCheck && canAccess("/api/media/delete", "POST"))}}
+{{canBulk := canBatchDl || canDelete}}
 <div class="stack">
-<div class="media-lib" id="media-lib" data-page="1" data-type="all" data-category="0">
+<div class="media-lib" id="media-lib" data-page="1" data-type="all" data-category="0"{{if canBulk}} data-can-bulk="1"{{end}}{{if canDelete}} data-can-delete="1"{{end}}>
     {* ===== 左侧：分类树 ===== *}
     <aside class="media-tree-panel">
         <div class="media-tree-head">
             <strong>{{ t("medTreeTitle", "分类") }}</strong>
-            <button type="button" class="btn btn-sm" id="ml-category-add" title="{{ t("medTreeNewCat", "新建分类") }}"{{if !canCatCreate}} hidden{{end}}>＋ {{ t("medTreeNew", "新建") }}</button>
+            {{if canCatCreate}}<button type="button" class="btn btn-sm" id="ml-category-add" title="{{ t("medTreeNewCat", "新建分类") }}">＋ {{ t("medTreeNew", "新建") }}</button>{{end}}
         </div>
         <input type="search" class="form-input" id="ml-tree-search" placeholder="{{ t("medTreeSearchPh", "搜索分类…") }}">
         <div class="media-tree" id="ml-tree">
@@ -60,18 +59,20 @@
             <button type="button" id="ml-view-list" title="{{ t("medViewList", "列表视图") }}" aria-label="{{ t("medViewList", "列表视图") }}" aria-pressed="false">☰</button>
         </div>
     </x-slot:actions>
+        {{if canBulk}}
         <div class="bulk-bar" id="ml-bulk-bar" hidden>
             <span class="bulk-count" id="ml-bulk-count" role="status">{{ t("medBulkSelected", "已选 0 项") }}</span>
-            <button type="button" class="btn btn-secondary btn-sm" id="ml-batch-download" title="{{ t("medDlScope", "下载选中附件的资源包") }}"{{if !canBatchDl}} hidden{{end}}>{{ t("medBatchDl", "批量下载") }}</button>
-            <button type="button" class="btn btn-danger btn-sm" id="ml-batch-delete"{{if !canDelete}} hidden{{end}}>{{ t("medBulkDelete", "批量删除") }}</button>
+            {{if canBatchDl}}<button type="button" class="btn btn-secondary btn-sm" id="ml-batch-download" title="{{ t("medDlScope", "下载选中附件的资源包") }}">{{ t("medBatchDl", "批量下载") }}</button>{{end}}
+            {{if canDelete}}<button type="button" class="btn btn-danger btn-sm" id="ml-batch-delete">{{ t("medBulkDelete", "批量删除") }}</button>{{end}}
         </div>
+        {{end}}
 
         {* 网格 / 列表容器 *}
-        <div class="media-grid-select"><label><input type="checkbox" id="ml-check-all-grid" aria-label="{{ t("medBulkAllAria", "全选当前页附件") }}"> {{ t("medBulkAll", "全选当前页") }}</label></div>
+        {{if canBulk}}<div class="media-grid-select"><label><input type="checkbox" id="ml-check-all-grid" aria-label="{{ t("medBulkAllAria", "全选当前页附件") }}"> {{ t("medBulkAll", "全选当前页") }}</label></div>{{end}}
         <div class="media-grid" id="ml-grid"></div>
         <div class="media-table-wrap table-wrap table-scroll" id="ml-table" hidden tabindex="0" role="region" aria-label="{{ t("medListAria", "媒体列表") }}">
             <table class="data-table">
-                <thead><tr><th class="col-check"><input type="checkbox" id="ml-check-all-table" aria-label="{{ t("medBulkAllAria", "全选当前页附件") }}"></th><th>{{ t("medColFile", "文件") }}</th><th>{{ t("medColCategory", "分类") }}</th><th>{{ t("medColType", "类型") }}</th><th>{{ t("medColSize", "大小") }}</th><th>{{ t("medUploadedAt", "上传时间") }}</th><th class="col-actions">{{ t("medColActions", "操作") }}</th></tr></thead>
+                <thead><tr>{{if canBulk}}<th class="col-check"><input type="checkbox" id="ml-check-all-table" aria-label="{{ t("medBulkAllAria", "全选当前页附件") }}"></th>{{end}}<th>{{ t("medColFile", "文件") }}</th><th>{{ t("medColCategory", "分类") }}</th><th>{{ t("medColType", "类型") }}</th><th>{{ t("medColSize", "大小") }}</th><th>{{ t("medUploadedAt", "上传时间") }}</th><th class="col-actions">{{ t("medColActions", "操作") }}</th></tr></thead>
                 <tbody id="ml-table-body"></tbody>
             </table>
         </div>

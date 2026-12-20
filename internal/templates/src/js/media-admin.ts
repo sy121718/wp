@@ -169,7 +169,8 @@ interface MediaAdminState {
             if (grid) grid.hidden = !has || state.view !== 'grid';
             if (tableBody) tableBody.closest<HTMLElement>('.media-table-wrap')!.hidden = !has || state.view !== 'list';
             if (empty) empty.hidden = has;
-            document.querySelector<HTMLElement>('.media-grid-select')!.hidden = !has || state.view !== 'grid';
+            var gridSel = document.querySelector<HTMLElement>('.media-grid-select');
+            if (gridSel) gridSel.hidden = !has || state.view !== 'grid';
             renderPager(total);
         }).catch(function (err: Error) {
             if (requestId !== state.requestId) return;
@@ -178,25 +179,42 @@ interface MediaAdminState {
             if (grid) { grid.textContent = '加载失败：' + err.message; grid.hidden = state.view !== 'grid'; }
             if (tableBody) tableBody.closest<HTMLElement>('.media-table-wrap')!.hidden = true;
             if (empty) empty.hidden = true;
-            document.querySelector<HTMLElement>('.media-grid-select')!.hidden = true;
-            document.getElementById('ml-pager')!.hidden = true;
+            var gridSelErr = document.querySelector<HTMLElement>('.media-grid-select');
+            if (gridSelErr) gridSelErr.hidden = true;
+            var pagerErr = document.getElementById('ml-pager');
+            if (pagerErr) pagerErr.hidden = true;
         });
+    }
+
+    function hasBulkCap(): boolean {
+        var lib = document.getElementById('media-lib');
+        return !!(lib && lib.dataset.canBulk === '1');
+    }
+
+    function hasDeleteCap(): boolean {
+        var lib = document.getElementById('media-lib');
+        return !!(lib && lib.dataset.canDelete === '1');
     }
 
     function renderGrid(list: MediaAttachment[]) {
         const grid = document.getElementById('ml-grid');
         if (!grid) return;
+        const canBulk = hasBulkCap();
+        const canDelete = hasDeleteCap();
         grid.innerHTML = '';
         list.forEach(function (item) {
             var card = document.createElement('div');
             card.className = 'media-card';
-            var check = document.createElement('input');
-            check.type = 'checkbox';
-            check.className = 'media-card-check';
-            check.dataset.mlCheckItem = String(item.id);
-            check.setAttribute('aria-label', '选择 ' + (item.file_name || '附件'));
-            check.checked = !!state.checked[String(item.id)];
-            card.appendChild(check);
+            var check: HTMLInputElement | null = null;
+            if (canBulk) {
+                check = document.createElement('input');
+                check.type = 'checkbox';
+                check.className = 'media-card-check';
+                check.dataset.mlCheckItem = String(item.id);
+                check.setAttribute('aria-label', '选择 ' + (item.file_name || '附件'));
+                check.checked = !!state.checked[String(item.id)];
+                card.appendChild(check);
+            }
             var thumb = document.createElement('div');
             thumb.className = 'media-card-thumb';
             var imgUrl = M.thumbUrl(item);
@@ -216,16 +234,19 @@ interface MediaAdminState {
             name.className = 'media-card-name';
             name.textContent = item.file_name || '';
             card.appendChild(thumb); card.appendChild(name);
-            var del = document.createElement('button');
-            del.type = 'button';
-            del.className = 'btn btn-sm btn-danger';
-            del.textContent = '删除';
-            del.setAttribute('aria-label', '删除 ' + (item.file_name || '附件'));
-            del.addEventListener('click', function (e) {
-                e.stopPropagation();
-                deleteOne(item);
-            });
-            card.appendChild(del);
+            var del: HTMLButtonElement | null = null;
+            if (canDelete) {
+                del = document.createElement('button');
+                del.type = 'button';
+                del.className = 'btn btn-sm btn-danger';
+                del.textContent = '删除';
+                del.setAttribute('aria-label', '删除 ' + (item.file_name || '附件'));
+                del.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    deleteOne(item);
+                });
+                card.appendChild(del);
+            }
             card.addEventListener('click', function (e) {
                 if (e.target !== check && e.target !== del) goDetail(item);
             });
@@ -236,17 +257,21 @@ interface MediaAdminState {
     function renderTable(list: MediaAttachment[]) {
         const body = document.getElementById('ml-table-body');
         if (!body) return;
+        const canBulk = hasBulkCap();
+        const canDelete = hasDeleteCap();
         body.innerHTML = '';
         list.forEach(function (item) {
             var tr = document.createElement('tr');
-            var tdCheck = document.createElement('td');
-            var check = document.createElement('input');
-            check.type = 'checkbox';
-            check.dataset.mlCheckItem = String(item.id);
-            check.setAttribute('aria-label', '选择 ' + (item.file_name || '附件'));
-            check.checked = !!state.checked[String(item.id)];
-            tdCheck.appendChild(check);
-            tr.appendChild(tdCheck);
+            if (canBulk) {
+                var tdCheck = document.createElement('td');
+                var check = document.createElement('input');
+                check.type = 'checkbox';
+                check.dataset.mlCheckItem = String(item.id);
+                check.setAttribute('aria-label', '选择 ' + (item.file_name || '附件'));
+                check.checked = !!state.checked[String(item.id)];
+                tdCheck.appendChild(check);
+                tr.appendChild(tdCheck);
+            }
             var tdFile = document.createElement('td');
             tdFile.textContent = item.file_name || '';
             var tdCat = document.createElement('td');
@@ -257,15 +282,17 @@ interface MediaAdminState {
             var tdOps = document.createElement('td');
             var btn = document.createElement('a'); btn.className = 'btn btn-sm'; btn.textContent = '详情';
             btn.href = '/admin/media/edit?id=' + encodeURIComponent(String(item.id));
-            var delBtn = document.createElement('button');
-            delBtn.type = 'button';
-            delBtn.className = 'btn btn-sm btn-danger';
-            delBtn.textContent = '删除';
-            delBtn.addEventListener('click', function () { deleteOne(item); });
             tdOps.className = 'col-actions';
             tdOps.appendChild(btn);
-            tdOps.appendChild(delBtn);
-            tr.classList.toggle('is-selected', !!state.checked[String(item.id)]);
+            if (canDelete) {
+                var delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'btn btn-sm btn-danger';
+                delBtn.textContent = '删除';
+                delBtn.addEventListener('click', function () { deleteOne(item); });
+                tdOps.appendChild(delBtn);
+            }
+            tr.classList.toggle('is-selected', canBulk && !!state.checked[String(item.id)]);
             tr.appendChild(tdFile); tr.appendChild(tdCat); tr.appendChild(tdType); tr.appendChild(tdSize); tr.appendChild(tdTime); tr.appendChild(tdOps);
             body.appendChild(tr);
         });
@@ -416,19 +443,25 @@ interface MediaAdminState {
             } else return;
             refreshSelection();
         });
-        byId<HTMLButtonElement>('ml-batch-download').addEventListener('click', function () {
-            var ids = selectedIds();
-            if (!ids.length) return;
-            var unsupported = state.items.filter(function (item) {
-                return state.checked[String(item.id)] && item.storage_type !== 'local';
+        var batchDlBtn = document.getElementById('ml-batch-download') as HTMLButtonElement | null;
+        if (batchDlBtn) {
+            batchDlBtn.addEventListener('click', function () {
+                var ids = selectedIds();
+                if (!ids.length) return;
+                var unsupported = state.items.filter(function (item) {
+                    return state.checked[String(item.id)] && item.storage_type !== 'local';
+                });
+                if (unsupported.length) {
+                    notifyError('选中项包含非本地存储附件，资源包下载只支持本地存储');
+                    return;
+                }
+                window.open('/api/media/download/batch?ids=' + ids.join(','), '_blank');
             });
-            if (unsupported.length) {
-                notifyError('选中项包含非本地存储附件，资源包下载只支持本地存储');
-                return;
-            }
-            window.open('/api/media/download/batch?ids=' + ids.join(','), '_blank');
-        });
-        byId<HTMLButtonElement>('ml-batch-delete').addEventListener('click', deleteSelected);
+        }
+        var batchDelBtn = document.getElementById('ml-batch-delete') as HTMLButtonElement | null;
+        if (batchDelBtn) {
+            batchDelBtn.addEventListener('click', deleteSelected);
+        }
         // 文件类型筛选：换类型回到第 1 页重新拉取。
         var typeSel = document.getElementById('ml-type') as HTMLSelectElement | null;
         if (typeSel) {
@@ -441,8 +474,14 @@ interface MediaAdminState {
             });
         }
         // 分类管理。
-        byId<HTMLButtonElement>('ml-category-add').addEventListener('click', function () { openCatModal(null, 0); });
-        byId<HTMLButtonElement>('ml-cat-save').addEventListener('click', saveCategory);
+        var catAddBtn = document.getElementById('ml-category-add') as HTMLButtonElement | null;
+        if (catAddBtn) {
+            catAddBtn.addEventListener('click', function () { openCatModal(null, 0); });
+        }
+        var catSaveBtn = document.getElementById('ml-cat-save') as HTMLButtonElement | null;
+        if (catSaveBtn) {
+            catSaveBtn.addEventListener('click', saveCategory);
+        }
     }
 
     function refreshView() {
@@ -450,7 +489,8 @@ interface MediaAdminState {
         byId<HTMLElement>('ml-view-list').classList.toggle('is-active', state.view === 'list');
         byId<HTMLElement>('ml-view-grid').setAttribute('aria-pressed', String(state.view === 'grid'));
         byId<HTMLElement>('ml-view-list').setAttribute('aria-pressed', String(state.view === 'list'));
-        document.querySelector<HTMLElement>('.media-grid-select')!.hidden = state.view !== 'grid' || !state.items.length;
+        var gridSel = document.querySelector<HTMLElement>('.media-grid-select');
+        if (gridSel) gridSel.hidden = state.view !== 'grid' || !state.items.length;
         loadList();
     }
 
@@ -464,13 +504,16 @@ interface MediaAdminState {
             if (row) row.classList.toggle('is-selected', check.checked);
         });
         ['ml-check-all-grid', 'ml-check-all-table'].forEach(function (id) {
-            var box = byId<HTMLInputElement>(id);
+            var box = document.getElementById(id) as HTMLInputElement | null;
+            if (!box) return;
             box.checked = ids.length > 0 && count === ids.length;
             box.indeterminate = count > 0 && count < ids.length;
             box.disabled = ids.length === 0;
         });
-        byId<HTMLElement>('ml-bulk-bar').hidden = count === 0;
-        byId<HTMLElement>('ml-bulk-count').textContent = '已选 ' + count + ' 项';
+        var bulkBar = document.getElementById('ml-bulk-bar');
+        if (bulkBar) bulkBar.hidden = count === 0;
+        var bulkCount = document.getElementById('ml-bulk-count');
+        if (bulkCount) bulkCount.textContent = '已选 ' + count + ' 项';
     }
 
     function clearSelection() {
@@ -484,10 +527,13 @@ interface MediaAdminState {
     }
 
     function buttonBusy(): boolean {
-        return byId<HTMLButtonElement>('ml-batch-delete').disabled;
+        var btn = document.getElementById('ml-batch-delete') as HTMLButtonElement | null;
+        return !!(btn && btn.disabled);
     }
 
     function deleteSelected() {
+        var button = document.getElementById('ml-batch-delete') as HTMLButtonElement | null;
+        if (!button) return;
         var ids = selectedIds();
         if (!ids.length || buttonBusy()) return;
         var requestId = state.requestId;
@@ -496,8 +542,7 @@ interface MediaAdminState {
                 notifyError('列表或选择已变化，请重新选择后再删除');
                 return;
             }
-            var button = byId<HTMLButtonElement>('ml-batch-delete');
-            var done = busy(button, { label: '删除中…' });
+            var done = busy(button!, { label: '删除中…' });
             var success = 0;
             var failed: string[] = [];
             var failedIds: string[] = [];

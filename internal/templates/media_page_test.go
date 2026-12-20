@@ -13,10 +13,10 @@ func TestMediaPageSelectionContract(t *testing.T) {
 	}
 	page := string(src)
 	for _, marker := range []string{
-		`import "../partials/list_shell.html"`,
 		`<x-list-filter>`, `<x-list-card`,
 		`id="ml-check-all-grid"`, `id="ml-check-all-table"`,
 		`id="ml-bulk-count"`, `id="ml-batch-download"`, `id="ml-batch-delete"`,
+		`data-can-bulk`, `data-can-delete`,
 	} {
 		if !strings.Contains(page, marker) {
 			t.Errorf("媒体列表缺少 %s", marker)
@@ -24,5 +24,96 @@ func TestMediaPageSelectionContract(t *testing.T) {
 	}
 	if strings.Contains(page, `data-check-all`) || strings.Contains(page, `data-check-item`) {
 		t.Error("动态媒体勾选必须与静态 admin.js 选择器隔离")
+	}
+}
+
+func TestMediaPagePermissionMatrixOmitsUnauthorizedControls(t *testing.T) {
+	cases := []struct {
+		name     string
+		buttons  map[string]bool
+		wantSubs []string
+		denySubs []string
+	}{
+		{
+			name:    "无任何写权限或批量权限",
+			buttons: map[string]bool{},
+			denySubs: []string{
+				`id="ml-category-add"`,
+				`id="ml-bulk-bar"`,
+				`id="ml-batch-download"`,
+				`id="ml-batch-delete"`,
+				`id="ml-check-all-grid"`,
+				`id="ml-check-all-table"`,
+				`data-can-bulk="1"`,
+				`data-can-delete="1"`,
+			},
+		},
+		{
+			name:    "仅批量下载",
+			buttons: map[string]bool{"media.download_batch": true},
+			wantSubs: []string{
+				`id="ml-bulk-bar"`,
+				`id="ml-batch-download"`,
+				`id="ml-check-all-grid"`,
+				`id="ml-check-all-table"`,
+				`data-can-bulk="1"`,
+			},
+			denySubs: []string{
+				`id="ml-batch-delete"`,
+				`data-can-delete="1"`,
+			},
+		},
+		{
+			name:    "仅删除",
+			buttons: map[string]bool{"media.delete": true},
+			wantSubs: []string{
+				`id="ml-bulk-bar"`,
+				`id="ml-batch-delete"`,
+				`id="ml-check-all-grid"`,
+				`id="ml-check-all-table"`,
+				`data-can-bulk="1"`,
+				`data-can-delete="1"`,
+			},
+			denySubs: []string{
+				`id="ml-batch-download"`,
+			},
+		},
+		{
+			name:    "下载与删除兼有",
+			buttons: map[string]bool{"media.download_batch": true, "media.delete": true, "media.category_create": true},
+			wantSubs: []string{
+				`id="ml-category-add"`,
+				`id="ml-bulk-bar"`,
+				`id="ml-batch-download"`,
+				`id="ml-batch-delete"`,
+				`id="ml-check-all-grid"`,
+				`id="ml-check-all-table"`,
+				`data-can-bulk="1"`,
+				`data-can-delete="1"`,
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			data := map[string]any{
+				"Buttons":   tc.buttons,
+				"canAccess": func(string, ...string) bool { return false },
+				"jsVer":     "1",
+			}
+			out, err := render(t, groupDSet(t), "admin/media/media.html", data, groupDRenderScope())
+			if err != nil {
+				t.Fatalf("渲染媒体库失败: %v", err)
+			}
+			for _, w := range tc.wantSubs {
+				if !strings.Contains(out, w) {
+					t.Errorf("期望包含 %s", w)
+				}
+			}
+			for _, d := range tc.denySubs {
+				if strings.Contains(out, d) {
+					t.Errorf("不应下发无权节点 %s", d)
+				}
+			}
+		})
 	}
 }

@@ -40,29 +40,30 @@ func TestBatch1WidgetPagesRenderAuthzAndRequest(t *testing.T) {
 		data     func() map[string]any
 		path     string
 		authz    string
+		trigger  string
 		swap     string
 		run      string
 		widgetID string
 	}{
 		{
 			name: "SEO 抓取证据", tpl: "admin/analytics/seo.html", data: seoData,
-			path: "/admin/traffic/index/crawl/evidence", authz: "/api/analytics/summary", swap: "innerHTML",
+			path: "/admin/traffic/index/crawl/evidence", authz: "/api/analytics/summary", trigger: "load, wb:widget-retry", swap: "innerHTML",
 		},
 		{
 			name: "站点设置流量绑定", tpl: "admin/project/settings.html", data: settingsData,
-			path: "/admin/system/traffic-bindings", authz: "/api/sysconfig/get", swap: "innerHTML",
+			path: "/admin/system/traffic-bindings", authz: "/api/sysconfig/get", trigger: "load, wb:widget-retry", swap: "innerHTML",
 		},
 		{
 			name: "收录页 Sitemap", tpl: "admin/traffic/indexing.html", data: indexingData(0),
-			path: "/admin/traffic/index/sitemap", authz: "/api/analytics/summary", swap: "innerHTML",
+			path: "/admin/traffic/index/sitemap", authz: "/api/analytics/summary", trigger: "load, wb:widget-retry", swap: "innerHTML",
 		},
 		{
 			name: "收录页抓取记录（无 run）", tpl: "admin/traffic/indexing.html", data: indexingData(0),
-			path: "/admin/traffic/index/crawl", authz: "/api/analytics/summary", swap: "outerHTML", widgetID: "crawl-panel",
+			path: "/admin/traffic/index/crawl", authz: "/api/analytics/summary", trigger: "intersect once, wb:widget-retry", swap: "outerHTML", widgetID: "crawl-panel",
 		},
 		{
 			name: "收录页抓取记录（带 run）", tpl: "admin/traffic/indexing.html", data: indexingData(7),
-			path: "/admin/traffic/index/crawl", authz: "/api/analytics/summary", swap: "outerHTML", run: "7", widgetID: "crawl-panel",
+			path: "/admin/traffic/index/crawl", authz: "/api/analytics/summary", trigger: "intersect once, wb:widget-retry", swap: "outerHTML", run: "7", widgetID: "crawl-panel",
 		},
 	}
 
@@ -85,15 +86,22 @@ func TestBatch1WidgetPagesRenderAuthzAndRequest(t *testing.T) {
 			if len(widgets) != 1 {
 				t.Fatalf("应渲染 1 个 %s 组件，实际 %d 个", tc.path, len(widgets))
 			}
-			if len(checked) == 0 || checked[0] != tc.authz {
+			foundAuthz := false
+			for _, a := range checked {
+				if a == tc.authz {
+					foundAuthz = true
+					break
+				}
+			}
+			if !foundAuthz {
 				t.Fatalf("canAccess 收到的权限路径 = %v，期望含 %q", checked, tc.authz)
 			}
 			w := widgets[0]
 			if peAttr(w, "data-widget-state") != "loading" {
 				t.Errorf("占位状态 = %q，期望 loading", peAttr(w, "data-widget-state"))
 			}
-			if peAttr(w, "hx-trigger") != "load, wb:widget-retry" {
-				t.Errorf("hx-trigger = %q，期望 load, wb:widget-retry", peAttr(w, "hx-trigger"))
+			if peAttr(w, "hx-trigger") != tc.trigger {
+				t.Errorf("hx-trigger = %q，期望 %q", peAttr(w, "hx-trigger"), tc.trigger)
 			}
 			if peAttr(w, "hx-target") != "this" {
 				t.Errorf("hx-target = %q，期望 this", peAttr(w, "hx-target"))
@@ -144,7 +152,14 @@ func TestBatch1WidgetPagesRenderAuthzAndRequest(t *testing.T) {
 			}
 			root := defectDOM(t, tc.tpl, data)
 			assertNoWidgetRequest(t, root, tc.path)
-			if len(checked) == 0 || checked[0] != tc.authz {
+			foundDenyAuthz := false
+			for _, a := range checked {
+				if a == tc.authz {
+					foundDenyAuthz = true
+					break
+				}
+			}
+			if !foundDenyAuthz {
 				t.Fatalf("拒绝分支 canAccess 收到 %v，期望含 %q", checked, tc.authz)
 			}
 		})
@@ -279,4 +294,52 @@ func TestBatch1CrawlFragmentsKeepPollingAndTargets(t *testing.T) {
 	if evURL.Path != "/admin/traffic/index/crawl/evidence" || evURL.Query().Get("project") != "p1" {
 		t.Errorf("抓取证据轮询地址变化: %q", peAttr(ev, "hx-get"))
 	}
+}
+
+func TestBatch1ReadonlyFragmentsStripWriteForms(t *testing.T) {
+	t.Run("sitemap readonly omits sync form", func(t *testing.T) {
+		data := defectPageData(&seodto.SitemapPanelResp{ProjectID: "p1", Source: "https://example.com/sitemap.xml", HasSync: true, Status: "complete", URLCount: 1, Shown: 1})
+		data["canAccess"] = func(raw string, method ...string) bool { return raw == "/api/analytics/summary" }
+		root := defectDOM(t, "admin/traffic/components/sitemap.html", data)
+		if forms := peAll(root, func(n *html.Node) bool { return n.Type == html.ElementNode && n.Data == "form" }); len(forms) != 0 {
+			t.Fatalf("只读用户不应收到 sitemap 同步表单，实际 %d 个", len(forms))
+		}
+		data["canAccess"] = func(raw string, method ...string) bool { return raw == "/admin/traffic/index/sitemap/sync" }
+		rootWrite := defectDOM(t, "admin/traffic/components/sitemap.html", data)
+		if forms := peAll(rootWrite, func(n *html.Node) bool { return n.Type == html.ElementNode && n.Data == "form" }); len(forms) != 1 {
+			t.Fatalf("有写权限用户应收到 1 个 sitemap 同步表单，实际 %d 个", len(forms))
+		}
+	})
+
+	t.Run("traffic bindings readonly omits form and edit controls", func(t *testing.T) {
+		data := defectPageData(&seodto.TrafficBindingsFacts{ProjectID: "p1", GSCProperty: "sc-domain:example.com", GA4Property: "123456"})
+		data["canAccess"] = func(raw string, method ...string) bool { return raw == "/api/sysconfig/get" }
+		root := defectDOM(t, "admin/system/components/traffic_bindings.html", data)
+		if forms := peAll(root, func(n *html.Node) bool { return n.Type == html.ElementNode && n.Data == "form" }); len(forms) != 0 {
+			t.Fatalf("只读用户不应收到流量绑定保存表单，实际 %d 个", len(forms))
+		}
+		if inputs := peAll(root, func(n *html.Node) bool { return n.Type == html.ElementNode && (n.Data == "input" || n.Data == "select") }); len(inputs) != 0 {
+			t.Fatalf("只读用户不应收到编辑控件，实际 %d 个", len(inputs))
+		}
+		data["canAccess"] = func(raw string, method ...string) bool { return raw == "/api/sysconfig/system/save" }
+		rootWrite := defectDOM(t, "admin/system/components/traffic_bindings.html", data)
+		if forms := peAll(rootWrite, func(n *html.Node) bool { return n.Type == html.ElementNode && n.Data == "form" }); len(forms) != 1 {
+			t.Fatalf("有写权限用户应收到流量绑定保存表单，实际 %d 个", len(forms))
+		}
+	})
+
+	t.Run("indexing page omits empty crawl tab and unauthorized drawer buttons", func(t *testing.T) {
+		data := defectPageData(&seodto.IndexingPageResp{
+			Projects: []seodto.ProjectOption{{ID: "p1", Name: "站点"}},
+			Selected: "p1",
+		})
+		data["canAccess"] = func(string, ...string) bool { return false }
+		root := defectDOM(t, "admin/traffic/indexing.html", data)
+		if tabs := peAll(root, func(n *html.Node) bool { return n.Type == html.ElementNode && peAttr(n, "aria-controls") == "ix-crawl" }); len(tabs) != 0 {
+			t.Fatalf("无抓取读权限时不应留下空页签，实际 %d 个", len(tabs))
+		}
+		if btns := peAll(root, func(n *html.Node) bool { return n.Type == html.ElementNode && n.Data == "button" && peHasAttr(n, "hx-get") }); len(btns) != 0 {
+			t.Fatalf("无写权限时不应输出快照/抓取抽屉按钮，实际 %d 个", len(btns))
+		}
+	})
 }

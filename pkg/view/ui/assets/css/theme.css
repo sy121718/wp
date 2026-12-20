@@ -4372,7 +4372,7 @@ body.login-page {
 }
 .variant-gen-option:hover {
     border-color: var(--sky-c-primary, #3d444f);
-    background: var(--sky-c-surface-alt, #f8f9fb);
+    background: var(--sky-c-bg-hover, #f4f5f7);
 }
 .variant-gen-option:focus-visible {
     outline: 2px solid var(--sky-c-primary, #3d444f);

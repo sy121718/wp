@@ -47,9 +47,10 @@ func (s *Service) Bindings(ctx context.Context, projectID string) ([]seodto.Traf
 	return out, nil
 }
 
-// TrafficBindings 汇总工程绑定与 Google 可选属性，供站点设置与授权页直接渲染。
+// TrafficBindings 汇总工程绑定与可选 Google 属性列表，供站点设置与授权页直接渲染。
+// withCandidates=false 时（只读角色）不拉取上游候选列表，避免无益外部调用与字段泄露。
 // 上游属性列表拉取失败时保留已保存绑定并标记 PropsLoadFailed，回退手填框而不中断页面。
-func (s *Service) TrafficBindings(ctx context.Context, projectID string) (*seodto.TrafficBindingsFacts, error) {
+func (s *Service) TrafficBindings(ctx context.Context, projectID string, withCandidates bool) (*seodto.TrafficBindingsFacts, error) {
 	resolved, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -62,13 +63,15 @@ func (s *Service) TrafficBindings(ctx context.Context, projectID string) (*seodt
 		return nil, err
 	}
 	facts := &seodto.TrafficBindingsFacts{ProjectID: resolved}
-	props, perr := s.GoogleProperties(ctx)
-	if perr != nil {
-		facts.PropsLoadFailed = true
-	} else if props != nil {
-		facts.GSCOptions = props.GSC
-		facts.GA4Options = props.GA4
-		facts.GoogleConnected = props.Connected
+	if withCandidates {
+		props, perr := s.GoogleProperties(ctx)
+		if perr != nil {
+			facts.PropsLoadFailed = true
+		} else if props != nil {
+			facts.GSCOptions = props.GSC
+			facts.GA4Options = props.GA4
+			facts.GoogleConnected = props.Connected
+		}
 	}
 	for _, row := range rows {
 		switch row.Provider {
