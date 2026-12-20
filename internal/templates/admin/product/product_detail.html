@@ -1,6 +1,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
 {{import "../partials/tabs_shell.html"}}
+{{import "../partials/widget_shell.html"}}
 {{block pageTitle()}}{{.Product.Name}}{{end}}
 {{block topbarTitle()}}{{if .Product && .Product.Name != ""}}{{.Product.Name}}{{else}}{{ t("pdTitle", "商品详情") }}{{end}}{{end}}
 {{block body()}}
@@ -185,40 +186,7 @@
 
         {{yield tabPanelClose()}}
         {{yield tabPanelOpen(panel="pd-pricehist")}}
-    <section class="card list-card">
-        <div class="list-toolbar">
-            <span class="card-title">{{ t("pdPriceTitle", "调价历史") }}</span>
-            <span class="toolbar-spacer"></span>
-            <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.pricingHistory", "project", selectedProject) }}">{{ t("pdPriceHistAll", "查看全部调价记录") }}</a>
-        </div>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pdPriceTitle", "调价历史") }}">
-            <table class="data-table">
-                <thead><tr>
-                    <th>{{ t("prColTime", "时间") }}</th>
-                    <th>{{ t("prColRule", "规则") }}</th>
-                    <th>SKU</th>
-                    <th>{{ t("pPrice", "价格") }}</th>
-                    <th>{{ t("pdColDiff", "差额") }}</th>
-                    <th>{{ t("prColNote", "备注") }}</th>
-                </tr></thead>
-                <tbody>
-                {{if !isset(.PriceAdjustments) || len(.PriceAdjustments) == 0}}
-                <tr><td colspan="6" class="text-mute text-sm">{{ t("pdPriceEmpty", "这个商品还没有调价记录。") }}</td></tr>
-                {{end}}
-                {{if isset(.PriceAdjustments)}}{{range _, a := .PriceAdjustments}}
-                <tr>
-                    <td data-label="{{ t("prColTime", "时间") }}">{{formatTime(a.CreatedAt)}}</td>
-                    <td data-label="{{ t("prColRule", "规则") }}">{{rt := a.RuleType}}{{if rt == "cost_multiple"}}{{ t("prRuleMultiple", "成本倍数") }}{{else if rt == "cost_markup"}}{{ t("prRuleMarkup", "成本加价") }}{{else if rt == "target_margin"}}{{ t("prRuleMargin", "目标毛利") }}{{else if rt == "fixed_price"}}{{ t("prRuleFixed", "统一售价") }}{{else}}{{t("prRuleUnknown", "未知定价规则：{type}", map("type", rt))}}{{end}}</td>
-                    <td data-label="SKU"><code>{{a.SKUCode}}</code></td>
-                    <td data-label="{{ t("pPrice", "价格") }}">{{amount(a.OldPrice)}} → {{amount(a.NewPrice)}}</td>
-                    <td data-label="{{ t("pdColDiff", "差额") }}">{{if a.Diff > 0}}<span class="text-ok">+{{amount(a.Diff)}}</span>{{else}}{{amount(a.Diff)}}{{end}}</td>
-                    <td data-label="{{ t("prColNote", "备注") }}">{{if a.Note != ""}}{{a.Note}}{{else}}<span class="text-mute">—</span>{{end}}</td>
-                </tr>
-                {{end}}{{end}}
-                </tbody>
-            </table>
-        </div>
-    </section>
+        {{yield widgetSlot(id="pd-pricehist-widget", src=queryURL("/admin/products/detail/price-history", "project", selectedProject, "product", p.ID), trigger="tab", swap="innerHTML", lines=3)}}
         {{yield tabPanelClose()}}
     {{yield tabsClose()}}
 

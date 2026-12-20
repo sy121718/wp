@@ -261,6 +261,7 @@ func registerProductTagPages(pages *web.Router, h *ProductHandle) {
 func registerProductPricingPages(pages *web.Router, h *ProductHandle) {
 	pages.GET("/product-pricing", mw.PageAuthz("/api/product/list"), h.ProductPricingPage).Name("admin.product.pricing")
 	pages.GET("/product-pricing/history", mw.PageAuthz("/api/product/list"), h.ProductPricingHistoryPage).Name("admin.product.pricingHistory")
+	mw.GuardFragment(pages.Fragment().GET("/products/detail/price-history", h.ProductPriceHistoryFragment).Name("admin.product.detailPriceHistory"), "/api/product/list")
 }
 
 // registerProductSettingsPages 挂商品设置页与三条设置写入口：它们与工程无关，必须无条件注册。

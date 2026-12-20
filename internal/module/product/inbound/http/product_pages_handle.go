@@ -238,12 +238,38 @@ func (h *ProductHandle) detailPageViewData(ctx context.Context, scope *productco
 	detailPath := h.reader.ProductDetailPath(ctx, scope.ProjectID, product)
 	// 低于成本提醒：开启时把命中变体标在业务对象上，模板只按事实显示徽标。
 	markBelowCostVariants(h.svc.BelowCostWarning(ctx, scope.ProjectID, product.Variants), product)
-	// 调价历史只给最近一批：详情页是概览，完整历史在定价工具的记录页。
+	// 调价历史已迁入 pd-pricehist 非默认页签按需加载（ProductPriceHistoryFragment），
+	// 主详情页不再同步查询。
 	return web.Data{
 		"Scope": scope, "Product": product, "TplPanel": panel,
 		"Templates": candidates, "DefaultTemplateID": defaultTemplateID,
-		"DetailPath": detailPath, "PriceAdjustments": h.productPriceAdjustments(ctx, scope.ProjectID, product.ID),
+		"DetailPath": detailPath,
 	}
+}
+
+// ProductPriceHistoryFragment 渲染商品详情「调价历史」按需片段（非默认页签首次激活时加载）。
+// 明确区分空历史与查询失败：失败返回真实状态码供组件内联错误与重试。
+func (h *ProductHandle) ProductPriceHistoryFragment(c *web.Ctx) (web.Result, error) {
+	ctx := c.Request().Context()
+	req, err := binding.Query[productdto.ProductDetailPageReq](c)
+	if err != nil {
+		return nil, err
+	}
+	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := h.svc.Get(ctx, &productdto.GetReq{ProjectID: scope.ProjectID, ID: req.ProductID}); err != nil {
+		return nil, err
+	}
+	rows, err := h.svc.ProductPriceAdjustments(ctx, scope.ProjectID, req.ProductID, productPriceHistoryLimit)
+	if err != nil {
+		return nil, err
+	}
+	return c.Fragment("admin/product/components/product_price_history_panel.html", web.Data{
+		"SelectedProject":  scope.ProjectID,
+		"PriceAdjustments": rows,
+	}), nil
 }
 
 // markBelowCostVariants 把低于成本的 SKU 命中事实写回变体对象，供模板显示提示。
@@ -263,14 +289,6 @@ func markBelowCostVariants(hits []string, product *productdto.ProductResp) {
 }
 
 // productPriceAdjustments 取详情页「调价历史」Tab 的数据；读取失败不阻断详情页（其余事实仍可看）。
-func (h *ProductHandle) productPriceAdjustments(ctx context.Context, projectID, productID string) []*productdto.ProductPriceAdjustmentRowResp {
-	rows, err := h.svc.ProductPriceAdjustments(ctx, projectID, productID, productPriceHistoryLimit)
-	if err != nil {
-		return nil
-	}
-	return rows
-}
-
 // ProductSEOPage 渲染商品的独立 SEO 检查页（编辑页只保留单实体主表单）。
 func (h *ProductHandle) ProductSEOPage(c *web.Ctx) (web.Result, error) {
 	ctx := c.Request().Context()
