@@ -215,7 +215,7 @@ func (s *Set) parse(name, text string, cacheAfterParsing bool) (t *Template, err
 	expanded := text
 	if s.leftDelim == "" && s.rightDelim == "" {
 		var sugarErr error
-		expanded, sugarErr = ExpandSugar(name, text)
+		expanded, sugarErr = expandSugarWith(name, text, s.sugar, s.extensions)
 		if sugarErr != nil {
 			return nil, sugarErr
 		}

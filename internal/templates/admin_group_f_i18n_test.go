@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	jet "go_wp/pkg/view/engine"
-
 	"go_wp/pkg/i18n"
+	jet "go_wp/pkg/view/engine"
+	viewjet "go_wp/pkg/view/jet"
 )
 
 var groupFTemplates = []string{
@@ -47,7 +47,7 @@ func groupFTemplateKeys(t *testing.T) map[string]string {
 			t.Fatalf("读取模板 %s 失败: %v", name, err)
 		}
 		src := string(raw)
-		if expanded, serr := jet.ExpandSugar(name, src); serr == nil {
+		if expanded, serr := viewjet.ExpandAdminSugar(name, src); serr == nil {
 			src = expanded
 		}
 		for _, m := range groupFCallRe.FindAllStringSubmatch(src, -1) {
@@ -98,7 +98,7 @@ func TestGroupFI18nFallbacksArePlainText(t *testing.T) {
 
 func TestGroupFI18nTemplatesParse(t *testing.T) {
 	loader := testTemplateLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	for _, name := range groupFTemplates {
 		name := name
@@ -112,7 +112,7 @@ func TestGroupFI18nTemplatesParse(t *testing.T) {
 
 func TestGroupFDashboardRenders(t *testing.T) {
 	loader := testTemplateLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 
 	base := map[string]any{
@@ -173,7 +173,7 @@ func TestGroupFDashboardRenders(t *testing.T) {
 
 func TestGroupFRangeTranslatePath(t *testing.T) {
 	loader := testTemplateLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 
 	type adminRow struct {

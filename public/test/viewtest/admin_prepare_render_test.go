@@ -2,6 +2,7 @@ package viewtest
 
 import (
 	jet "go_wp/pkg/view/engine"
+	viewjet "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -29,7 +30,7 @@ func TestPrepareInjectsShellFactsWithRealPipeline(t *testing.T) {
 
 	loader := jet.NewInMemLoader()
 	loader.Set("probe.html", `{{ .["NavItems"] }}|{{if isset(.NavItems) && len(.NavItems) > 0}}true{{else}}false{{end}}|{{ .["SidebarPinned"] }}|{{ .["csrf_token"] }}`)
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	engine.SetRenderer(templates.NewJetHTMLRenderWithSet(set))
 	engine.GET("/admin/products", func(c *web.Ctx) {
 

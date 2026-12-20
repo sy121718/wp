@@ -6,11 +6,12 @@ import (
 	"testing"
 
 	jet "go_wp/pkg/view/engine"
+	viewjet "go_wp/pkg/view/jet"
 )
 
 func TestUI021WorkbenchFocusModeContract(t *testing.T) {
 	loader := testTemplateLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	data := map[string]any{
 		"title": "页面管理", "pageId": "page-1", "isBlock": false, "isTemplate": false,

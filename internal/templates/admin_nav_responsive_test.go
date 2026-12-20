@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	jet "go_wp/pkg/view/engine"
+	viewjet "go_wp/pkg/view/jet"
 )
 
 func stripCSSComments(src string) string {
@@ -197,7 +198,7 @@ func TestNavToggleHiddenOnDesktop(t *testing.T) {
 
 func TestAdminLayoutRendersNavToggle(t *testing.T) {
 	loader := testTemplateLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	data := map[string]any{
 		"lang": "zh-CN", "title": "页面管理", "t": TranslateFunc("zh-CN"),

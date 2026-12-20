@@ -10,6 +10,7 @@ import (
 	"go_wp/pkg/utils"
 
 	jet "go_wp/pkg/view/engine"
+	viewjet "go_wp/pkg/view/jet"
 )
 
 var siteStructureTemplates = []string{
@@ -30,7 +31,7 @@ func siteStructureData() map[string]any {
 
 func TestSiteStructureTemplatesParse(t *testing.T) {
 	loader := testTemplateLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	for _, name := range siteStructureTemplates {
 		if _, err := set.GetTemplate(name); err != nil {
@@ -60,7 +61,9 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 					"CreatedAt": "2026-01-01", "UpdatedAt": "2026-01-02",
 				}},
 			},
-			wants: []string{"主题管理", "主题列表", "名称", "未激活", "设置", "激活", "删除", "确定删除主题「"},
+			// 多站点模型下主题已收敛为皮肤样板（不再提供激活/未激活切换，改为「用作本站外观」跳转站点页）；
+			// 删除确认文案改为「确定删除皮肤「…」。
+			wants: []string{"主题管理", "主题列表", "名称", "皮肤样板", "设置", "用作本站外观", "删除", "确定删除皮肤「", `hx-post="/admin/themes/delete`},
 		},
 		{
 			name: "admin/project/theme_settings",
@@ -216,7 +219,7 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				data[k] = v
 			}
 			loader := testTemplateLoader()
-			set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+			set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 			injectGlobals(set)
 			out, err := render(t, set, tc.name, data, groupDRenderScope())
 			if err != nil {

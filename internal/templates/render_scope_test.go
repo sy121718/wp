@@ -44,7 +44,7 @@ func newScopeEngine(t *testing.T, files map[string]string, register func(engine 
 	for name, src := range files {
 		loader.Set(name, src)
 	}
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), jetpkg.WithAdminSugar())
 	jetpkg.InjectGlobalsForTest(set)
 	templates.InjectGlobalsForTest(set)
 
@@ -206,7 +206,7 @@ func TestWithoutAttachScopeTranslateFallsBack(t *testing.T) {
 
 	loader := jet.NewInMemLoader()
 	loader.Set("page.html", `[{{t("probe.title", "兜底")}}]`)
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), jetpkg.WithAdminSugar())
 	jetpkg.InjectGlobalsForTest(set)
 
 	engine := web.New(nil)

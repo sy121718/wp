@@ -20,7 +20,7 @@ func memSet(t *testing.T, files map[string]string) *jet.Set {
 	for name, src := range files {
 		l.Set(name, src)
 	}
-	set := jet.NewSet(l, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(l, jet.WithTemplateNameExtensions([]string{"", ".html"}), jetpkg.WithAdminSugar())
 	injectGlobals(set)
 	return set
 }
@@ -160,7 +160,7 @@ func TestJetTranslateFuncPath(t *testing.T) {
 
 func TestAdminShellTemplatesRender(t *testing.T) {
 	loader := testTemplateLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), jetpkg.WithAdminSugar())
 	injectGlobals(set)
 
 	base := map[string]any{
@@ -181,7 +181,9 @@ func TestAdminShellTemplatesRender(t *testing.T) {
 		t.Fatalf("登录页渲染失败: %v", err)
 	}
 
-	for _, want := range []string{"用户名", "密码", "登 录", `action="/admin/login"`, `<option value="zh-CN">`} {
+	// 登录页唯一提交入口是 login.js 调用 POST /api/admin/login（不存在 POST /admin/login 路由）；
+	// 语言切换已改为 <details> 下拉链接（/admin/login?lang=zh-CN），不再使用 <select>/<option>。
+	for _, want := range []string{"用户名", "密码", "登 录", `id="login-form"`, `name="username"`, `name="password"`, `name="captcha"`, `name="captcha_id"`, `/static/js/ui/login.js`, `href="/admin/login?lang=zh-CN"`} {
 		if !strings.Contains(loginOut, want) {
 			t.Fatalf("登录页兜底渲染缺少 %q", want)
 		}
@@ -253,7 +255,7 @@ type testNavNode struct {
 
 func TestShellSidebarPartialsRender(t *testing.T) {
 	loader := testTemplateLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), jetpkg.WithAdminSugar())
 	injectGlobals(set)
 
 	items := []jetpkg.NavItem{{
@@ -354,7 +356,7 @@ type articleTranslationGroup struct {
 
 func TestI18nEntriesPageRenders(t *testing.T) {
 	loader := testTemplateLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), jetpkg.WithAdminSugar())
 	injectGlobals(set)
 	page, err := set.GetTemplate("admin/system/i18n.html")
 	if err != nil {

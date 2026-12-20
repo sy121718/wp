@@ -29,6 +29,7 @@ import (
 
 	jet "go_wp/pkg/view/engine"
 	"go_wp/pkg/view/engine/loaders/multi"
+	viewjet "go_wp/pkg/view/jet"
 
 	"golang.org/x/tools/go/packages"
 )
@@ -234,7 +235,7 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 	if len(loaders) > 1 {
 		loader = multi.NewLoader(loaders...)
 	}
-	set := jet.NewSet(loader, jet.WithSafeWriter(nil), jet.InDevelopmentMode())
+	set := jet.NewSet(loader, jet.WithSafeWriter(nil), jet.InDevelopmentMode(), viewjet.WithAdminSugar())
 	for _, path := range paths {
 		content, readErr := os.ReadFile(path)
 		if readErr != nil {

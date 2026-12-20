@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	jet "go_wp/pkg/view/engine"
+	viewjet "go_wp/pkg/view/jet"
 )
 
 // 判据：主题设置页三个结构模板槽位（页眉 / 页脚 / 公告条）的「自定义」入口。
@@ -49,7 +50,7 @@ func themeGlobalBlockPageData(t *testing.T) map[string]any {
 func renderThemeGlobalBlockPage(t *testing.T, data map[string]any) string {
 	t.Helper()
 	loader := testTemplateLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	out, err := render(t, set, "admin/project/theme_settings", data)
 	if err != nil {

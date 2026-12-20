@@ -2,30 +2,37 @@ package engine
 
 import (
 	"fmt"
+	"path"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
 )
 
-// ExpandSugar 在模板编译期将类 Blade/Vue 的声明式 HTML 标签与属性语法糖展开为标准 Jet 模板源码：
+// ExpandSugar 在模板编译期将声明式标签与属性语法糖展开为标准 Jet 模板源码：
 //
-//  1. `<x-组件名 ...>` 与 `<x-slot:插槽名>...</x-slot:插槽名>`：自动按需注入 `/admin/partials/*.html` 的 import，
-//     展开为受控的 block/yield 与块级插槽捕获（无需手写 `{{import}}`、`xxxOpen/xxxClose` 或 `slotRaw(sprintf(...))`）；
+//  1. `<x-组件名 ...>` 与 `<x-slot:插槽名>...</x-slot:插槽名>`：严格按 reg 中的组件契约校验属性、
+//     别名冲突、必填项与插槽，展开为受控的 block/yield 与块级插槽捕获，并按加载器路径语义自动补齐 import；
 //  2. `:attr="expr"` 动态属性绑定：URL 属性（`:href` / `:src` / `:action` / `:formaction`）自动包裹 `safeURL((expr))`，
-//     布尔属性（`:checked` / `:selected` / `:disabled` / `:hidden` / `:required` / `:readonly` / `:multiple` / `:open`）
-//     按条件输出属性名，其余属性输出 `attr="{{ expr }}"`；
-//  3. `t="key"` 与 `t:attr="key|兜底"` 原生取词糖：`<th t="colTitle">标题</th>` 展开为 `<th>{{ t("colTitle", "标题") }}</th>`，
-//     `t:placeholder="k|兜底"` 展开为 `placeholder="{{ t("k", "兜底") }}"`；
-//  4. `x-if="cond"` 标签级条件指令：编译期自动在外层包裹 `{{if (cond)}}...{{end}}`。
+//     布尔属性按条件输出属性名，其余属性输出 `attr="{{ expr }}"`；
+//  3. `t="key"` 与 `t:attr="key|兜底"` 原生取词糖；
+//  4. `x-if="cond"` 标签级条件指令。
 //
+// reg 可为 nil：此时仍处理通用 HTML 属性语法糖，任何 `<x-*>` 组件标签都会报错。
 // 展开严格保持与原模板 1:1 的换行数（`\n`），保证后续词法/语法报错与 `Diagnose` 源码定位行号完全精准。
-func ExpandSugar(templateName, src string) (string, error) {
+func ExpandSugar(templateName, src string, reg *SugarRegistry) (string, error) {
+	return expandSugarWith(templateName, src, reg, nil)
+}
+
+func expandSugarWith(templateName, src string, reg *SugarRegistry, exts []string) (string, error) {
 	if !mightContainSugar(src) {
 		return src, nil
 	}
 	p := &sugarParser{
 		name:    templateName,
 		src:     src,
+		reg:     reg,
+		exts:    exts,
 		imports: make(map[string]struct{}),
 	}
 	body, err := p.transformRange(0, len(src), "", nil)
@@ -35,17 +42,20 @@ func ExpandSugar(templateName, src string) (string, error) {
 	if len(p.imports) == 0 {
 		return body, nil
 	}
-	return injectAutoImports(body, p.imports), nil
+	return injectAutoImports(templateName, body, p.imports, exts), nil
 }
 
 // mightContainSugar 快速短路不含任何语法糖特征的存量模板，保持零额外分配。
 func mightContainSugar(src string) bool {
 	return strings.Contains(src, "<x-") ||
 		strings.Contains(src, "x-if=") ||
+		strings.Contains(src, "x-if ") ||
 		strings.Contains(src, "t:") ||
 		strings.Contains(src, `t="`) ||
 		strings.Contains(src, `t='`) ||
-		strings.Contains(src, " :")
+		strings.Contains(src, " :") ||
+		strings.Contains(src, "\n:") ||
+		strings.Contains(src, "\t:")
 }
 
 var htmlVoidElements = map[string]bool{
@@ -82,6 +92,8 @@ type parentOptionCtx struct {
 type sugarParser struct {
 	name    string
 	src     string
+	reg     *SugarRegistry
+	exts    []string
 	imports map[string]struct{}
 }
 
@@ -94,6 +106,10 @@ func (p *sugarParser) lineAt(offset int) int {
 
 func (p *sugarParser) syntaxErr(offset int, format string, args ...any) error {
 	return newParseError(p.name, p.lineAt(offset), fmt.Errorf(format, args...))
+}
+
+func (p *sugarParser) lineErr(line int, format string, args ...any) error {
+	return newParseError(p.name, line, fmt.Errorf(format, args...))
 }
 
 func (p *sugarParser) requireImport(partialPath string) {
@@ -182,12 +198,11 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 				i = openEnd
 				continue
 			}
-			bodyEnd, closeEnd, found := p.findMatchingElementEnd(openEnd, end, lowerTag)
+			_, closeEnd, found := p.findMatchingElementEnd(openEnd, end, lowerTag)
 			if !found {
 				out.WriteString(p.src[i:end])
 				return out.String(), nil
 			}
-			_ = bodyEnd
 			out.WriteString(p.src[i:closeEnd])
 			i = closeEnd
 			continue
@@ -207,9 +222,9 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 			continue
 		}
 
-		// 处理 <x-segmented> / <x-multiselect> / <x-select> 内部的 <option> 子项自动绑定
+		// 处理绑定选项容器内部的 <option> 子项自动展开
 		if lowerTag == "option" && optCtx != nil && (optCtx.kind == "segmented" || optCtx.kind == "multiselect" || optCtx.kind == "select") {
-			rendered, nextPos, err := p.expandBoundOption(i, openEnd, end, tagName, attrs, selfClosing, optCtx)
+			rendered, nextPos, err := p.expandBoundOption(i, openEnd, end, attrs, selfClosing, optCtx)
 			if err != nil {
 				return "", err
 			}
@@ -244,42 +259,76 @@ func attrsHaveSugar(attrs []parsedAttr) bool {
 }
 
 // expandHTMLSugarElement 展开带 `x-if`、`t="key"`、`t:attr="key|兜底"` 或 `:attr="expr"` 的普通 HTML 元素。
+// 对普通 HTML 属性不做白名单限制，但严格拦截重复/冲突的同名属性（静态与动态、静态与 t:、重复 x-if/t）。
 func (p *sugarParser) expandHTMLSugarElement(tagStart, openEnd, limit int, tagName, lowerTag string, attrs []parsedAttr, selfClosing bool, optCtx *parentOptionCtx) (string, int, error) {
 	var xIfExpr string
 	var hasXIf bool
 	var innerTKey string
+	var innerTLine int
 	var hasInnerT bool
 	var attrBuf strings.Builder
 
+	seenAttr := make(map[string]string, len(attrs))
+	claimAttr := func(canon, rawName string, line int) error {
+		if prev, dup := seenAttr[canon]; dup {
+			return p.lineErr(line, "<%s> 属性 %s 与 %s 重复或冲突", tagName, rawName, prev)
+		}
+		seenAttr[canon] = rawName
+		return nil
+	}
+
 	for _, a := range attrs {
+		if a.rawName == "" {
+			attrBuf.WriteString(a.rawText)
+			continue
+		}
 		leadingNL := preserveNewlinesOnly(a.rawText[:strings.Index(a.rawText, a.rawName)])
 		switch {
 		case a.rawName == "x-if":
+			if hasXIf {
+				return "", 0, p.lineErr(a.line, "<%s> 重复声明 x-if 属性", tagName)
+			}
 			if !a.hasValue || strings.TrimSpace(a.rawValue) == "" {
-				return "", 0, p.syntaxErr(tagStart, "x-if 属性必须提供非空条件表达式")
+				return "", 0, p.lineErr(a.line, "<%s> x-if 属性必须提供非空条件表达式", tagName)
 			}
 			hasXIf = true
 			xIfExpr = a.rawValue
 			attrBuf.WriteString(leadingNL)
 		case a.rawName == "t":
+			if hasInnerT {
+				return "", 0, p.lineErr(a.line, "<%s> 重复声明 t 属性", tagName)
+			}
 			if !a.hasValue || strings.TrimSpace(a.rawValue) == "" {
-				return "", 0, p.syntaxErr(tagStart, `t="key" 属性必须提供非空词条 key`)
+				return "", 0, p.lineErr(a.line, `<%s> t="key" 属性必须提供非空词条 key`, tagName)
 			}
 			hasInnerT = true
 			innerTKey = strings.TrimSpace(a.rawValue)
+			innerTLine = a.line
 			attrBuf.WriteString(leadingNL)
 		case strings.HasPrefix(a.rawName, "t:"):
 			targetAttr := a.rawName[2:]
+			if targetAttr == "" {
+				return "", 0, p.lineErr(a.line, "<%s> 取词属性 %s 缺少目标属性名", tagName, a.rawName)
+			}
+			if !a.hasValue {
+				return "", 0, p.lineErr(a.line, "<%s> %s 必须提供 \"词条key|默认文案\"", tagName, a.rawName)
+			}
+			if err := claimAttr(strings.ToLower(targetAttr), a.rawName, a.line); err != nil {
+				return "", 0, err
+			}
 			key, fallback, err := splitTranslationSpec(a.rawValue)
 			if err != nil {
-				return "", 0, newParseError(p.name, a.line, fmt.Errorf("t:%s %w", targetAttr, err))
+				return "", 0, p.lineErr(a.line, "<%s> %s %v", tagName, a.rawName, err)
 			}
 			space := leadingSpaceOrNewlines(a.rawText, a.rawName)
 			fmt.Fprintf(&attrBuf, `%s%s="{{ t(%q, %q) }}"`, space, targetAttr, key, fallback)
 		case strings.HasPrefix(a.rawName, ":"):
 			targetAttr := a.rawName[1:]
 			if targetAttr == "" || !a.hasValue || strings.TrimSpace(a.rawValue) == "" {
-				return "", 0, newParseError(p.name, a.line, fmt.Errorf("动态属性 %s 必须提供表达式", a.rawName))
+				return "", 0, p.lineErr(a.line, "<%s> 动态属性 %s 必须提供非空表达式", tagName, a.rawName)
+			}
+			if err := claimAttr(strings.ToLower(targetAttr), a.rawName, a.line); err != nil {
+				return "", 0, err
 			}
 			space := leadingSpaceOrNewlines(a.rawText, a.rawName)
 			lowerAttr := strings.ToLower(targetAttr)
@@ -292,20 +341,22 @@ func (p *sugarParser) expandHTMLSugarElement(tagStart, openEnd, limit int, tagNa
 				fmt.Fprintf(&attrBuf, `%s%s="{{ %s }}"`, space, targetAttr, a.rawValue)
 			}
 		default:
+			if err := claimAttr(strings.ToLower(a.rawName), a.rawName, a.line); err != nil {
+				return "", 0, err
+			}
 			attrBuf.WriteString(a.rawText)
 		}
 	}
 
 	isVoid := selfClosing || htmlVoidElements[lowerTag]
 	if isVoid && hasInnerT {
-		return "", 0, p.syntaxErr(tagStart, `<%s t=%q> 自闭合或空元素不能使用标签体取词，请改用 t:属性="key|兜底"`, tagName, innerTKey)
+		return "", 0, p.lineErr(innerTLine, `<%s t=%q> 自闭合或空元素不能使用标签体取词，请改用 t:属性="key|兜底"`, tagName, innerTKey)
 	}
 
 	closeBracket := ">"
 	if selfClosing {
 		closeBracket = " />"
 	}
-	// 保留原开标签尾部 `>` 之前的换行
 	openTagOrig := p.src[tagStart:openEnd]
 	builtOpen := "<" + tagName + attrBuf.String() + closeBracket
 	builtOpen = alignNewlineCount(builtOpen, strings.Count(openTagOrig, "\n"))
@@ -331,11 +382,11 @@ func (p *sugarParser) expandHTMLSugarElement(tagStart, openEnd, limit int, tagNa
 	var innerRendered string
 	if hasInnerT {
 		if strings.Contains(rawBody, "<") || strings.Contains(rawBody, "{{") {
-			return "", 0, p.syntaxErr(tagStart, `<%s t=%q> 标签体内只允许纯文本默认兜底文案，不可嵌套子标签或模板表达式`, tagName, innerTKey)
+			return "", 0, p.lineErr(innerTLine, `<%s t=%q> 标签体内只允许纯文本默认兜底文案，不可嵌套子标签或模板表达式`, tagName, innerTKey)
 		}
 		fallback := strings.TrimSpace(rawBody)
 		if fallback == "" {
-			return "", 0, p.syntaxErr(tagStart, `<%s t=%q> 标签体内必须提供非空默认兜底文案`, tagName, innerTKey)
+			return "", 0, p.lineErr(innerTLine, `<%s t=%q> 标签体内必须提供非空默认兜底文案`, tagName, innerTKey)
 		}
 		innerRendered = fmt.Sprintf("{{ t(%q, %q) }}%s", innerTKey, fallback, strings.Repeat("\n", strings.Count(rawBody, "\n")))
 	} else {
@@ -353,8 +404,8 @@ func (p *sugarParser) expandHTMLSugarElement(tagStart, openEnd, limit int, tagNa
 	return full, closeEnd, nil
 }
 
-// expandBoundOption 在 `<x-segmented>` / `<x-multiselect>` / `<x-select>` 内部展开 `<option>` 子标签。
-func (p *sugarParser) expandBoundOption(tagStart, openEnd, limit int, tagName string, attrs []parsedAttr, selfClosing bool, optCtx *parentOptionCtx) (string, int, error) {
+// expandBoundOption 在绑定选项容器（segmented / multiselect / select）内部展开 `<option>` 子标签。
+func (p *sugarParser) expandBoundOption(tagStart, openEnd, limit int, attrs []parsedAttr, selfClosing bool, optCtx *parentOptionCtx) (string, int, error) {
 	if selfClosing {
 		return "", 0, p.syntaxErr(tagStart, "<option> 不能自闭合，请提供选项显示文本")
 	}
@@ -363,7 +414,13 @@ func (p *sugarParser) expandBoundOption(tagStart, openEnd, limit int, tagName st
 		return "", 0, p.syntaxErr(tagStart, "<option> 缺少闭合标签 </option>")
 	}
 
-	props, xIfExpr, innerTKey, err := p.extractComponentProps(tagStart, attrs)
+	allowed := map[string]struct{}{
+		"value": {}, "label": {}, "selected": {}, "checked": {},
+	}
+	if optCtx.kind == "select" {
+		allowed["disabled"] = struct{}{}
+	}
+	props, xIfExpr, innerTKey, innerTLine, err := p.extractStrictProps("<option>", attrs, allowed, nil, nil, true)
 	if err != nil {
 		return "", 0, err
 	}
@@ -375,11 +432,17 @@ func (p *sugarParser) expandBoundOption(tagStart, openEnd, limit int, tagName st
 	rawBody := p.src[openEnd:bodyEnd]
 	var labelExpr string
 	if lbl, hasLbl := props["label"]; hasLbl {
+		if innerTKey != "" {
+			return "", 0, p.lineErr(innerTLine, "<option> 不能同时使用 label 与 t 属性")
+		}
 		labelExpr = lbl
 	} else if innerTKey != "" {
+		if strings.Contains(rawBody, "<") || strings.Contains(rawBody, "{{") {
+			return "", 0, p.lineErr(innerTLine, `<option t=%q> 标签体内只允许纯文本默认兜底文案`, innerTKey)
+		}
 		fallback := strings.TrimSpace(rawBody)
 		if fallback == "" {
-			return "", 0, p.syntaxErr(tagStart, `<option t=%q> 标签体必须提供默认文案`, innerTKey)
+			return "", 0, p.lineErr(innerTLine, `<option t=%q> 标签体必须提供默认文案`, innerTKey)
 		}
 		labelExpr = fmt.Sprintf("t(%q, %q)", innerTKey, fallback)
 	} else if trimmed := strings.TrimSpace(rawBody); strings.HasPrefix(trimmed, "{{") && strings.HasSuffix(trimmed, "}}") && strings.Count(trimmed, "{{") == 1 {
@@ -389,10 +452,15 @@ func (p *sugarParser) expandBoundOption(tagStart, openEnd, limit int, tagName st
 	}
 
 	checkedExpr := "false"
-	if explicit, hasSel := props["selected"]; hasSel {
-		checkedExpr = explicit
-	} else if explicit, hasChk := props["checked"]; hasChk {
-		checkedExpr = explicit
+	explicitSel, hasSel := props["selected"]
+	explicitChk, hasChk := props["checked"]
+	if hasSel && hasChk {
+		return "", 0, p.syntaxErr(tagStart, "<option> 不能同时声明 selected 与 checked")
+	}
+	if hasSel {
+		checkedExpr = explicitSel
+	} else if hasChk {
+		checkedExpr = explicitChk
 	} else if optCtx.valueExpr != "" {
 		checkedExpr = fmt.Sprintf("optMatch(%s, %s)", optCtx.valueExpr, valExpr)
 	}
@@ -417,49 +485,138 @@ func (p *sugarParser) expandBoundOption(tagStart, openEnd, limit int, tagName st
 	return alignJetActionNewlines(code, totalNL), closeEnd, nil
 }
 
-// extractComponentProps 将 `<x-...>` 上的静态属性、`:prop="expr"`、`t:prop="key|兜底"`、`x-if`、`t` 转为 Jet 表达式表。
-func (p *sugarParser) extractComponentProps(tagStart int, attrs []parsedAttr) (props map[string]string, xIfExpr string, innerTKey string, err error) {
+// extractStrictProps 严格解析并校验组件 / 插槽 / 绑定选项标签的属性。
+// 检测：未知属性、禁用属性、原始重复、归一化冲突（如 aria-label 与 ariaLabel）、
+// 静态与动态冲突（value 与 :value）、静态与 t: 冲突、别名冲突（如 class 与 className）、空动态表达式、重复 x-if / t。
+func (p *sugarParser) extractStrictProps(
+	tagLabel string,
+	attrs []parsedAttr,
+	allowed map[string]struct{},
+	aliases map[string]string,
+	forbidden map[string]string,
+	allowInnerT bool,
+) (props map[string]string, xIfExpr string, innerTKey string, innerTLine int, err error) {
 	props = make(map[string]string, len(attrs))
+	seen := make(map[string]string, len(attrs))
+	hasXIf := false
+	hasInnerT := false
+
 	for _, a := range attrs {
+		if a.rawName == "" {
+			return nil, "", "", 0, p.lineErr(a.line, "%s 不支持在开标签内穿插裸 Jet 动作 %q，请改用 :属性 或 x-if", tagLabel, strings.TrimSpace(a.rawText))
+		}
 		nl := strings.Repeat("\n", strings.Count(a.rawText, "\n"))
 		switch {
 		case a.rawName == "x-if":
-			if !a.hasValue || strings.TrimSpace(a.rawValue) == "" {
-				return nil, "", "", p.syntaxErr(tagStart, "x-if 属性必须提供条件表达式")
+			if hasXIf {
+				return nil, "", "", 0, p.lineErr(a.line, "%s 重复声明 x-if 属性", tagLabel)
 			}
+			if !a.hasValue || strings.TrimSpace(a.rawValue) == "" {
+				return nil, "", "", 0, p.lineErr(a.line, "%s x-if 属性必须提供非空条件表达式", tagLabel)
+			}
+			hasXIf = true
 			xIfExpr = nl + a.rawValue
 		case a.rawName == "t":
+			if !allowInnerT {
+				return nil, "", "", 0, p.lineErr(a.line, "%s 不支持标签体取词 t 属性", tagLabel)
+			}
+			if hasInnerT {
+				return nil, "", "", 0, p.lineErr(a.line, "%s 重复声明 t 属性", tagLabel)
+			}
+			if !a.hasValue || strings.TrimSpace(a.rawValue) == "" {
+				return nil, "", "", 0, p.lineErr(a.line, `%s t="key" 属性必须提供非空词条 key`, tagLabel)
+			}
+			hasInnerT = true
 			innerTKey = strings.TrimSpace(a.rawValue)
-		case strings.HasPrefix(a.rawName, "t:"):
-			propName := kebabToCamel(a.rawName[2:])
-			key, fallback, serr := splitTranslationSpec(a.rawValue)
-			if serr != nil {
-				return nil, "", "", newParseError(p.name, a.line, fmt.Errorf("t:%s %w", propName, serr))
-			}
-			props[propName] = nl + fmt.Sprintf("t(%q, %q)", key, fallback)
-		case strings.HasPrefix(a.rawName, ":"):
-			propName := kebabToCamel(a.rawName[1:])
-			if propName == "" || !a.hasValue || strings.TrimSpace(a.rawValue) == "" {
-				return nil, "", "", newParseError(p.name, a.line, fmt.Errorf("动态属性 %s 必须提供表达式", a.rawName))
-			}
-			props[propName] = nl + "(" + a.rawValue + ")"
+			innerTLine = a.line
 		default:
-			propName := kebabToCamel(a.rawName)
-			if !a.hasValue {
-				props[propName] = nl + "true"
-			} else {
-				props[propName] = nl + fmt.Sprintf("%q", a.rawValue)
+			var rawKey string
+			var expr string
+			switch {
+			case strings.HasPrefix(a.rawName, "t:"):
+				rawKey = kebabToCamel(a.rawName[2:])
+				if rawKey == "" {
+					return nil, "", "", 0, p.lineErr(a.line, "%s 取词属性 %s 缺少目标属性名", tagLabel, a.rawName)
+				}
+				if !a.hasValue {
+					return nil, "", "", 0, p.lineErr(a.line, "%s %s 必须提供 \"词条key|默认文案\"", tagLabel, a.rawName)
+				}
+				key, fallback, serr := splitTranslationSpec(a.rawValue)
+				if serr != nil {
+					return nil, "", "", 0, p.lineErr(a.line, "%s %s %v", tagLabel, a.rawName, serr)
+				}
+				expr = nl + fmt.Sprintf("t(%q, %q)", key, fallback)
+			case strings.HasPrefix(a.rawName, ":"):
+				rawKey = kebabToCamel(a.rawName[1:])
+				if rawKey == "" || !a.hasValue || strings.TrimSpace(a.rawValue) == "" {
+					return nil, "", "", 0, p.lineErr(a.line, "%s 动态属性 %s 必须提供非空表达式", tagLabel, a.rawName)
+				}
+				expr = nl + "(" + a.rawValue + ")"
+			default:
+				rawKey = kebabToCamel(a.rawName)
+				if !a.hasValue {
+					expr = nl + "true"
+				} else {
+					expr = nl + fmt.Sprintf("%q", a.rawValue)
+				}
 			}
+
+			if msg, isForb := forbidden[a.rawName]; isForb {
+				return nil, "", "", 0, p.lineErr(a.line, "%s 属性 %s 已禁用：%s", tagLabel, a.rawName, msg)
+			}
+			if msg, isForb := forbidden[rawKey]; isForb {
+				return nil, "", "", 0, p.lineErr(a.line, "%s 属性 %s 已禁用：%s", tagLabel, a.rawName, msg)
+			}
+
+			canonKey := rawKey
+			if target, isAlias := aliases[rawKey]; isAlias {
+				canonKey = target
+			}
+			if _, ok := allowed[canonKey]; !ok {
+				return nil, "", "", 0, p.lineErr(a.line, "%s 不支持未知属性 %s", tagLabel, a.rawName)
+			}
+			if prev, dup := seen[canonKey]; dup {
+				return nil, "", "", 0, p.lineErr(a.line, "%s 属性 %s 与 %s 重复或归一化后冲突（规范名：%s）", tagLabel, a.rawName, prev, canonKey)
+			}
+			seen[canonKey] = a.rawName
+			props[canonKey] = expr
 		}
 	}
-	return props, xIfExpr, innerTKey, nil
+	return props, xIfExpr, innerTKey, innerTLine, nil
 }
 
-// expandComponentElement 展开 `<x-...>` 内置 UI 标签组件及其直接子 `<x-slot:...>`。
+// expandComponentElement 严格按 SugarRegistry 中的声明式组件定义展开 `<x-...>`。
 func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagName string, attrs []parsedAttr, selfClosing bool) (string, int, error) {
-	props, xIfExpr, innerTKey, err := p.extractComponentProps(tagStart, attrs)
+	cc, ok := p.reg.lookupCompiled(tagName)
+	if !ok {
+		return "", 0, p.syntaxErr(tagStart, "未知或未注册的组件标签 <%s>", tagName)
+	}
+	spec := cc.spec
+	tagLabel := "<" + tagName + ">"
+
+	props, xIfExpr, innerTKey, innerTLine, err := p.extractStrictProps(
+		tagLabel,
+		attrs,
+		cc.allowed,
+		cc.aliasMap,
+		spec.Forbidden,
+		spec.AllowBodyT || spec.DualMode,
+	)
 	if err != nil {
 		return "", 0, err
+	}
+
+	// 检查静态整数属性归一化
+	for pName := range cc.intPropSet {
+		if rawVal, exists := props[pName]; exists {
+			nlCount := countLeadingNewlines(rawVal)
+			trimmed := strings.TrimLeft(rawVal, "\n")
+			if unquoted, uerr := strconv.Unquote(trimmed); uerr == nil {
+				if n, nerr := strconv.Atoi(strings.TrimSpace(unquoted)); nerr == nil {
+					props[pName] = strings.Repeat("\n", nlCount) + strconv.Itoa(n)
+				}
+			}
+		}
 	}
 
 	openNL := strings.Count(p.src[tagStart:openEnd], "\n")
@@ -470,7 +627,7 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		var found bool
 		bodyRawEnd, closeEnd, found = p.findMatchingElementEnd(openEnd, limit, tagName)
 		if !found {
-			return "", 0, p.syntaxErr(tagStart, "<%s> 缺少对应的闭合标签 </%s>", tagName, tagName)
+			return "", 0, p.syntaxErr(tagStart, "%s 缺少对应的闭合标签 </%s>", tagLabel, tagName)
 		}
 		bodyRawStart = openEnd
 	}
@@ -486,497 +643,189 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		return fmt.Sprintf("{{if (%s)}}%s{{end}}", xIfExpr, s)
 	}
 
-	switch tagName {
-	case "x-search":
-		p.requireImport("/admin/partials/filter_controls.html")
-		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
-			return "", 0, p.syntaxErr(tagStart, "<x-search> 是叶子控件，不支持内部子内容")
+	applyLabelFromBody := func() error {
+		if innerTKey == "" {
+			return nil
 		}
-		call := buildYieldCall("searchField", props, []string{"id", "name", "value", "placeholder", "ariaLabel", "label", "btnMode", "debounce"})
-		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+		if _, hasLbl := props["label"]; hasLbl {
+			return p.lineErr(innerTLine, "%s 不能同时使用 label/t:label 与 t=%q 标签体取词", tagLabel, innerTKey)
+		}
+		if selfClosing {
+			return p.lineErr(innerTLine, `%s 自闭合标签不能使用 t=%q 标签体取词，请改用 t:label="key|兜底"`, tagLabel, innerTKey)
+		}
+		rawBody := p.src[bodyRawStart:bodyRawEnd]
+		if strings.Contains(rawBody, "<") || strings.Contains(rawBody, "{{") {
+			return p.lineErr(innerTLine, `%s t=%q 标签体内只允许纯文本默认兜底文案`, tagLabel, innerTKey)
+		}
+		fallback := strings.TrimSpace(rawBody)
+		if fallback == "" {
+			return p.lineErr(innerTLine, `%s t=%q 标签体必须提供非空默认文案`, tagLabel, innerTKey)
+		}
+		props["label"] = fmt.Sprintf("t(%q, %q)", innerTKey, fallback)
+		return nil
+	}
 
-	case "x-filter-reset":
-		p.requireImport("/admin/partials/filter_controls.html")
-		if _, ok := props["href"]; !ok {
-			return "", 0, p.syntaxErr(tagStart, "<x-filter-reset> 必须提供 href 或 :href 属性")
-		}
-		call := buildYieldCall("filterReset", props, []string{"href", "active"})
-		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+	p.requireImport(spec.Import)
 
-	case "x-segmented":
-		p.requireImport("/admin/partials/filter_controls.html")
-		nameExpr := propOrDefault(props, "name", `""`)
-		valExpr := props["value"]
-		openCall := alignJetActionNewlines(buildYieldCall("segmentedOpen", props, []string{"label", "ariaLabel"}), openNL)
-		var mid strings.Builder
-		if optsExpr, hasOpts := props["options"]; hasOpts {
-			selArg := valExpr
-			if selArg == "" {
-				selArg = `""`
-			}
-			fmt.Fprintf(&mid, "{{range _, __opt := filterOpts(%s, %s)}}{{yield segmentedOpt(name=%s, value=__opt.Value, label=__opt.Label, checked=__opt.Checked)}}{{end}}", optsExpr, selArg, nameExpr)
+	// 检查必填属性与默认表达式（先处理 body t="key" 写入 label）
+	if spec.Kind == SugarLeaf && spec.AllowBodyT {
+		if err := applyLabelFromBody(); err != nil {
+			return "", 0, err
 		}
-		if !selfClosing {
-			children, cerr := p.transformRange(bodyRawStart, bodyRawEnd, tagName, &parentOptionCtx{
-				kind: "segmented", nameExpr: nameExpr, valueExpr: valExpr,
-			})
-			if cerr != nil {
-				return "", 0, cerr
-			}
-			mid.WriteString(children)
+	}
+	if spec.DualMode && innerTKey != "" {
+		if err := applyLabelFromBody(); err != nil {
+			return "", 0, err
 		}
-		closeCall := alignJetActionNewlines("{{yield segmentedClose()}}", closeNL)
-		return wrapXIf(openCall + mid.String() + closeCall), closeEnd, nil
+	}
 
-	case "x-multiselect":
-		p.requireImport("/admin/partials/filter_controls.html")
-		nameExpr := propOrDefault(props, "name", `""`)
+	for _, req := range cc.required {
+		if _, exists := props[req]; !exists {
+			return "", 0, p.syntaxErr(tagStart, "%s 缺少必填属性 %s（或 :%s）", tagLabel, req, req)
+		}
+	}
+	if spec.RequireLabel {
+		if _, exists := props["label"]; !exists {
+			return "", 0, p.syntaxErr(tagStart, `%s 必须提供 label、:label、t:label 或 t="key"`, tagLabel)
+		}
+	}
+	for k, defExpr := range spec.Defaults {
+		if _, exists := props[k]; !exists {
+			props[k] = defExpr
+		}
+	}
+	if spec.DefaultEmptyLabel {
+		if _, exists := props["label"]; !exists {
+			props["label"] = `""`
+		}
+	}
+	if spec.AutoIDPrefix != "" {
 		if _, hasID := props["id"]; !hasID {
-			props["id"] = `"flt-" + ` + nameExpr
+			nameExpr := propOrDefault(props, "name", `""`)
+			props["id"] = strconv.Quote(spec.AutoIDPrefix) + " + " + nameExpr
 		}
-		valExpr := props["value"]
-		openCall := alignJetActionNewlines(buildYieldCall("multiFilterOpen", props, []string{"id", "label", "placeholder", "searchPlaceholder", "searchable", "threshold", "debounce"}), openNL)
-		var mid strings.Builder
-		if optsExpr, hasOpts := props["options"]; hasOpts {
-			selArg := valExpr
-			if selArg == "" {
-				selArg = "nil"
-			}
-			fmt.Fprintf(&mid, "{{range _, __opt := filterOpts(%s, %s)}}{{yield multiFilterOpt(name=%s, value=__opt.Value, label=__opt.Label, checked=__opt.Checked)}}{{end}}", optsExpr, selArg, nameExpr)
-		}
-		if !selfClosing {
-			children, cerr := p.transformRange(bodyRawStart, bodyRawEnd, tagName, &parentOptionCtx{
-				kind: "multiselect", nameExpr: nameExpr, valueExpr: valExpr,
-			})
-			if cerr != nil {
-				return "", 0, cerr
-			}
-			mid.WriteString(children)
-		}
-		closeCall := alignJetActionNewlines("{{yield multiFilterClose()}}", closeNL)
-		return wrapXIf(openCall + mid.String() + closeCall), closeEnd, nil
+	}
 
-	case "x-select":
-		p.requireImport("/admin/partials/filter_controls.html")
-		nameExpr := propOrDefault(props, "name", `""`)
-		if _, hasID := props["id"]; !hasID {
-			props["id"] = `"flt-" + ` + nameExpr
-		}
-		valExpr := props["value"]
-		openCall := alignJetActionNewlines(buildYieldCall("selectFilterOpen", props, []string{"id", "name", "label", "ariaLabel", "searchable", "threshold"}), openNL)
-		var mid strings.Builder
-		if !selfClosing {
-			children, cerr := p.transformRange(bodyRawStart, bodyRawEnd, tagName, &parentOptionCtx{
-				kind: "select", nameExpr: nameExpr, valueExpr: valExpr,
-			})
-			if cerr != nil {
-				return "", 0, cerr
-			}
-			mid.WriteString(children)
-		}
-		if optsExpr, hasOpts := props["options"]; hasOpts {
-			selArg := valExpr
-			if selArg == "" {
-				selArg = `""`
-			}
-			fmt.Fprintf(&mid, "{{range _, __opt := filterOpts(%s, %s)}}{{yield selectFilterOpt(value=__opt.Value, label=__opt.Label, selected=__opt.Checked)}}{{end}}", optsExpr, selArg)
-		}
-		closeCall := alignJetActionNewlines("{{yield selectFilterClose()}}", closeNL)
-		return wrapXIf(openCall + mid.String() + closeCall), closeEnd, nil
-
-	case "x-list-filter":
-		p.requireImport("/admin/partials/list_shell.html")
-		var inner string
-		if !selfClosing {
-			inner, err = p.transformRange(bodyRawStart, bodyRawEnd, tagName, nil)
-			if err != nil {
-				return "", 0, err
-			}
-		}
-		openCall := alignJetActionNewlines("{{yield listFilterOpen()}}", openNL)
-		closeCall := alignJetActionNewlines("{{yield listFilterClose()}}", closeNL)
-		return wrapXIf(openCall + inner + closeCall), closeEnd, nil
-
-	case "x-list-card":
-		p.requireImport("/admin/partials/list_shell.html")
-		slots, bodyStr, serr := p.extractChildSlots(bodyRawStart, bodyRawEnd, selfClosing, tagName, []string{"actions", "toolbar", "footer"})
-		if serr != nil {
-			return "", 0, serr
-		}
-		openCall := alignJetActionNewlines(slots["actions"]+buildYieldCall("listCardOpen", props, []string{"title"})+slots["toolbar"]+"{{yield listCardTools()}}{{yield listCardHeadClose()}}", openNL+countNewlinesInMap(slots, "actions", "toolbar"))
-		closeCall := alignJetActionNewlines(slots["footer"]+"{{yield listCardClose()}}", closeNL+countNewlinesInMap(slots, "footer"))
-		return wrapXIf(openCall + bodyStr + closeCall), closeEnd, nil
-
-	case "x-card":
-		p.requireImport("/admin/partials/card_shell.html")
-		slots, bodyStr, serr := p.extractChildSlots(bodyRawStart, bodyRawEnd, selfClosing, tagName, []string{"header", "actions", "footer"})
-		if serr != nil {
-			return "", 0, serr
-		}
-		openCall := alignJetActionNewlines(slots["header"]+slots["actions"]+buildYieldCall("cardOpen", props, []string{"title", "hint"}), openNL+countNewlinesInMap(slots, "header", "actions"))
-		closeCall := alignJetActionNewlines(slots["footer"]+"{{yield cardClose()}}", closeNL+countNewlinesInMap(slots, "footer"))
-		return wrapXIf(openCall + bodyStr + closeCall), closeEnd, nil
-
-	case "x-table":
-		p.requireImport("/admin/partials/table_shell.html")
-		slots, bodyStr, serr := p.extractChildSlots(bodyRawStart, bodyRawEnd, selfClosing, tagName, []string{"head"})
-		if serr != nil {
-			return "", 0, serr
-		}
-		headContent := unwrapSlotCapture(slots["head"])
-		openCall := alignJetActionNewlines(buildYieldCall("tableOpen", props, []string{"cls", "wrapCls", "selectable", "key", "ariaLabel", "pinCheck", "pinActions"}), openNL)
-		closeCall := alignJetActionNewlines("{{yield tableClose()}}", closeNL)
-		return wrapXIf(openCall + headContent + "{{yield tableHeadClose()}}" + bodyStr + closeCall), closeEnd, nil
-
-	case "x-bulk-bar":
-		p.requireImport("/admin/partials/bulk_bar.html")
-		if _, ok := props["count"]; !ok {
-			props["count"] = `t("uiBulkSelected", "已选 {n} 项")`
-		}
-		var inner string
-		if !selfClosing {
-			inner, err = p.transformRange(bodyRawStart, bodyRawEnd, tagName, nil)
-			if err != nil {
-				return "", 0, err
-			}
-		}
-		openCall := alignJetActionNewlines(buildYieldCall("bulkBarOpen", props, []string{"count"}), openNL)
-		closeCall := alignJetActionNewlines("{{yield bulkBarClose()}}", closeNL)
-		return wrapXIf(openCall + inner + closeCall), closeEnd, nil
-
-	case "x-bulk-btn":
-		p.requireImport("/admin/partials/bulk_bar.html")
-		call := buildYieldCall("bulkBtn", props, []string{"label", "confirm", "cls", "danger", "action", "form"})
-		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
-
-	case "x-form":
-		p.requireImport("/admin/partials/form_shell.html")
-		if _, ok := props["cancelLabel"]; !ok {
-			props["cancelLabel"] = `t("uiActionCancel", "取消")`
-		}
-		if _, ok := props["saveLabel"]; !ok {
-			props["saveLabel"] = `t("uiActionSave", "保存")`
-		}
-		var inner string
-		if !selfClosing {
-			inner, err = p.transformRange(bodyRawStart, bodyRawEnd, tagName, nil)
-			if err != nil {
-				return "", 0, err
-			}
-		}
-		openCall := alignJetActionNewlines(buildYieldCall("formOpen", props, []string{"id", "action", "next", "reload", "close", "target", "swap", "nav", "builder", "dirtyGuard", "attrs"}), openNL)
-		closeCall := alignJetActionNewlines(buildYieldCall("formClose", props, []string{"cancelHref", "cancelLabel", "saveLabel", "allowed", "bare"}), closeNL)
-		return wrapXIf(openCall + inner + closeCall), closeEnd, nil
-
-	case "x-drawer":
-		p.requireImport("/admin/partials/drawer_shell.html")
-		if _, ok := props["cancelLabel"]; !ok {
-			props["cancelLabel"] = `t("uiActionCancel", "取消")`
-		}
-		if _, ok := props["saveLabel"]; !ok {
-			props["saveLabel"] = `t("uiActionSave", "保存")`
-		}
-		slots, bodyStr, serr := p.extractChildSlots(bodyRawStart, bodyRawEnd, selfClosing, tagName, []string{"header", "footer"})
-		if serr != nil {
-			return "", 0, serr
-		}
-		openCall := alignJetActionNewlines(slots["header"]+buildYieldCall("drawerOpen", props, []string{"id", "action", "next", "reload", "close", "target", "swap", "nav", "builder", "dirtyGuard", "attrs"}), openNL+countNewlinesInMap(slots, "header"))
-		closeCall := alignJetActionNewlines(slots["footer"]+buildYieldCall("drawerClose", props, []string{"saveLabel", "cancelLabel", "allowed"}), closeNL+countNewlinesInMap(slots, "footer"))
-		return wrapXIf(openCall + bodyStr + closeCall), closeEnd, nil
-
-	case "x-field":
-		p.requireImport("/admin/partials/form_field.html")
-		var inner string
-		if !selfClosing {
-			inner, err = p.transformRange(bodyRawStart, bodyRawEnd, tagName, nil)
-			if err != nil {
-				return "", 0, err
-			}
-		}
-		openCall := alignJetActionNewlines(buildYieldCall("fieldOpen", props, []string{"id", "label", "required", "wide"}), openNL)
-		closeCall := alignJetActionNewlines(buildYieldCall("fieldClose", props, []string{"help"}), closeNL)
-		return wrapXIf(openCall + inner + closeCall), closeEnd, nil
-
-	case "x-modal":
-		p.requireImport("/admin/partials/modal_shell.html")
-		slots, bodyStr, serr := p.extractChildSlots(bodyRawStart, bodyRawEnd, selfClosing, tagName, []string{"header", "footer", "foot"})
-		if serr != nil {
-			return "", 0, serr
-		}
-		footContent := unwrapSlotCapture(slots["foot"])
-		openCall := alignJetActionNewlines(slots["header"]+buildYieldCall("modalOpen", props, []string{"id", "title", "static", "nokeyboard"}), openNL+countNewlinesInMap(slots, "header"))
-		closeCall := alignJetActionNewlines(slots["footer"]+"{{yield modalFoot()}}"+footContent+"{{yield modalClose()}}", closeNL+countNewlinesInMap(slots, "footer", "foot"))
-		return wrapXIf(openCall + bodyStr + closeCall), closeEnd, nil
-
-	case "x-hold-btn":
-		p.requireImport("/ui/hold_button.jet")
-		if !selfClosing && innerTKey != "" {
-			fallback := strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd])
-			if fallback == "" {
-				return "", 0, p.syntaxErr(tagStart, `<x-hold-btn t=%q> 标签体必须提供默认文案`, innerTKey)
-			}
-			props["label"] = fmt.Sprintf("t(%q, %q)", innerTKey, fallback)
-			call := buildYieldCall("holdButton", props, []string{"label", "type", "className", "duration", "name", "value", "disabled", "ariaLabel"})
-			totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-			return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
-		}
-		if selfClosing || strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) == "" {
+	// 双态组件（如 x-hold-btn）：自闭合、纯 t= 或空白正文走叶子 Block，否则走 OpenBlock/CloseBlock
+	if spec.DualMode {
+		if innerTKey != "" || selfClosing || strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) == "" {
 			if _, ok := props["label"]; !ok {
 				props["label"] = `""`
 			}
-			call := buildYieldCall("holdButton", props, []string{"label", "type", "className", "duration", "name", "value", "disabled", "ariaLabel"})
+			call := buildYieldCall(spec.Block, props, spec.Props)
 			totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
 			return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
 		}
-		inner, err := p.transformRange(bodyRawStart, bodyRawEnd, tagName, nil)
-		if err != nil {
-			return "", 0, err
+		inner, terr := p.transformRange(bodyRawStart, bodyRawEnd, tagName, nil)
+		if terr != nil {
+			return "", 0, terr
 		}
-		openCall := alignJetActionNewlines(buildYieldCall("holdButtonOpen", props, []string{"type", "className", "duration", "name", "value", "disabled", "ariaLabel"}), openNL)
-		closeCall := alignJetActionNewlines("{{yield holdButtonClose()}}", closeNL)
+		openCall := alignJetActionNewlines(buildYieldCall(spec.OpenBlock, props, spec.Props), openNL)
+		closeCall := alignJetActionNewlines(fmt.Sprintf("{{yield %s()}}", spec.CloseBlock), closeNL)
 		return wrapXIf(openCall + inner + closeCall), closeEnd, nil
+	}
 
-	case "x-stepper":
-		p.requireImport("/ui/stepper.jet")
-		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
-			return "", 0, p.syntaxErr(tagStart, "<x-stepper> 是叶子控件，不支持内部子内容")
-		}
-		call := buildYieldCall("numberStepper", props, []string{"name", "id", "value", "min", "max", "step", "className", "inputClass", "placeholder", "ariaLabel", "decLabel", "incLabel", "disabled", "required"})
-		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
-
-	case "x-vernier":
-		p.requireImport("/ui/vernier_range.jet")
-		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
-			return "", 0, p.syntaxErr(tagStart, "<x-vernier> 是叶子控件，不支持内部子内容")
-		}
-		call := buildYieldCall("vernierRange", props, []string{"name", "id", "value", "min", "max", "step", "unit", "className", "ariaLabel", "disabled"})
-		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
-
-	case "x-reset-dot":
-		p.requireImport("/ui/reset_dot.jet")
-		if !selfClosing && innerTKey != "" {
-			fallback := strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd])
-			if fallback == "" {
-				return "", 0, p.syntaxErr(tagStart, `<x-reset-dot t=%q> 标签体必须提供默认文案`, innerTKey)
+	// 叶子组件
+	if spec.Kind == SugarLeaf {
+		if innerTKey == "" && !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
+			if spec.AllowBodyT {
+				return "", 0, p.syntaxErr(tagStart, "%s 不支持非 t= 的内部子内容", tagLabel)
 			}
-			props["label"] = fmt.Sprintf("t(%q, %q)", innerTKey, fallback)
-		} else if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
-			return "", 0, p.syntaxErr(tagStart, "<x-reset-dot> 不支持非 t= 的内部子内容")
+			return "", 0, p.syntaxErr(tagStart, "%s 是叶子组件，不支持内部子内容", tagLabel)
 		}
-		call := buildYieldCall("resetDot", props, []string{"label", "dirty", "className", "ariaLabel"})
+		call := buildYieldCall(spec.Block, props, spec.Props)
 		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
 		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+	}
 
-	case "x-guarded-switch":
-		p.requireImport("/ui/guarded_switch.jet")
-		if !selfClosing && innerTKey != "" {
-			fallback := strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd])
-			if fallback == "" {
-				return "", 0, p.syntaxErr(tagStart, `<x-guarded-switch t=%q> 标签体必须提供默认文案`, innerTKey)
-			}
-			props["label"] = fmt.Sprintf("t(%q, %q)", innerTKey, fallback)
-		} else if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
-			return "", 0, p.syntaxErr(tagStart, "<x-guarded-switch> 不支持非 t= 的内部子内容")
-		}
-		call := buildYieldCall("guardedSwitch", props, []string{"name", "id", "label", "checked", "value", "lidLabel", "className", "disabled"})
-		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
+	// 容器组件（SugarPair）
+	var beforeOpen, afterOpen, beforeClose strings.Builder
+	var beforeOpenNL, afterOpenNL, beforeCloseNL int
+	var bodyStr string
 
-	case "x-count-ring":
-		p.requireImport("/ui/count_ring.jet")
-		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
-			return "", 0, p.syntaxErr(tagStart, "<x-count-ring> 是叶子控件，不支持内部子内容")
-		}
-		call := buildYieldCall("countRing", props, []string{"forId", "max", "className", "ariaLabel"})
-		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
-
-	case "x-inline-edit":
-		p.requireImport("/ui/inline_edit.jet")
-		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
-			return "", 0, p.syntaxErr(tagStart, "<x-inline-edit> 是叶子控件，不支持内部子内容")
-		}
-		call := buildYieldCall("inlineEdit", props, []string{"name", "value", "placeholder", "type", "className", "ariaLabel"})
-		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
-
-	case "x-dismiss-chip":
-		p.requireImport("/ui/dismiss_chip.jet")
-		if !selfClosing && innerTKey != "" {
-			fallback := strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd])
-			if fallback == "" {
-				return "", 0, p.syntaxErr(tagStart, `<x-dismiss-chip t=%q> 标签体必须提供默认文案`, innerTKey)
-			}
-			props["label"] = fmt.Sprintf("t(%q, %q)", innerTKey, fallback)
-		} else if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
-			return "", 0, p.syntaxErr(tagStart, "<x-dismiss-chip> 不支持非 t= 的内部子内容")
-		}
-		if _, ok := props["label"]; !ok {
-			return "", 0, p.syntaxErr(tagStart, "<x-dismiss-chip> 必须提供 label、t:label 或 t=\"key\"")
-		}
-		call := buildYieldCall("dismissChip", props, []string{"label", "value", "undoLabel", "removeLabel", "className"})
-		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
-
-	case "x-split-btn":
-		p.requireImport("/ui/split_button.jet")
-		if _, ok := props["label"]; !ok {
-			props["label"] = `""`
-		}
-		var inner string
-		if !selfClosing {
-			inner, err = p.transformRange(bodyRawStart, bodyRawEnd, tagName, nil)
-			if err != nil {
-				return "", 0, err
-			}
-		}
-		openCall := alignJetActionNewlines(buildYieldCall("splitButtonOpen", props, []string{"label", "type", "className", "name", "value", "disabled", "toggleLabel"}), openNL)
-		closeCall := alignJetActionNewlines("{{yield splitButtonClose()}}", closeNL)
-		return wrapXIf(openCall + inner + closeCall), closeEnd, nil
-
-	case "x-push-range":
-		p.requireImport("/ui/push_range.jet")
-		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
-			return "", 0, p.syntaxErr(tagStart, "<x-push-range> 是叶子控件，不支持内部子内容")
-		}
-		call := buildYieldCall("pushRange", props, []string{"nameLow", "nameHigh", "min", "max", "step", "gap", "low", "high", "unit", "className"})
-		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
-
-	case "x-aspect-lock":
-		p.requireImport("/ui/aspect_lock.jet")
-		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
-			return "", 0, p.syntaxErr(tagStart, "<x-aspect-lock> 是叶子控件，不支持内部子内容")
-		}
-		call := buildYieldCall("aspectLock", props, []string{"nameW", "nameH", "width", "height", "locked", "presets", "className"})
-		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
-
-	case "x-token-search":
-		p.requireImport("/ui/token_search.jet")
-		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
-			return "", 0, p.syntaxErr(tagStart, "<x-token-search> 是叶子控件，不支持内部子内容")
-		}
-		call := buildYieldCall("tokenSearch", props, []string{"name", "value", "placeholder", "suggestions", "className"})
-		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
-
-	case "x-private-val":
-		p.requireImport("/ui/private_value.jet")
-		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
-			return "", 0, p.syntaxErr(tagStart, "<x-private-val> 是叶子控件，不支持内部子内容")
-		}
-		call := buildYieldCall("privateValue", props, []string{"value", "timeout", "toggleLabel", "className"})
-		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
-
-	case "x-budget-gauge":
-		p.requireImport("/ui/budget_gauge.jet")
-		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
-			return "", 0, p.syntaxErr(tagStart, "<x-budget-gauge> 是叶子控件，不支持内部子内容")
-		}
-		call := buildYieldCall("budgetGauge", props, []string{"value", "warn", "danger", "segments", "label", "sub", "className"})
-		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
-
-	case "x-spending-donut":
-		p.requireImport("/ui/spending_donut.jet")
-		var inner string
-		if !selfClosing {
-			inner, err = p.transformRange(bodyRawStart, bodyRawEnd, tagName, nil)
-			if err != nil {
-				return "", 0, err
-			}
-		}
-		openCall := alignJetActionNewlines(buildYieldCall("spendingDonutOpen", props, []string{"title", "total", "className"}), openNL)
-		closeCall := alignJetActionNewlines("{{yield spendingDonutClose()}}", closeNL)
-		return wrapXIf(openCall + inner + closeCall), closeEnd, nil
-
-	case "x-dot-bars":
-		p.requireImport("/ui/dot_bars.jet")
-		var inner string
-		if !selfClosing {
-			inner, err = p.transformRange(bodyRawStart, bodyRawEnd, tagName, nil)
-			if err != nil {
-				return "", 0, err
-			}
-		}
-		openCall := alignJetActionNewlines(buildYieldCall("dotBarsOpen", props, []string{"title", "unit", "className"}), openNL)
-		closeCall := alignJetActionNewlines("{{yield dotBarsClose()}}", closeNL)
-		return wrapXIf(openCall + inner + closeCall), closeEnd, nil
-
-	case "x-forecast-band":
-		p.requireImport("/ui/forecast_band.jet")
-		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
-			return "", 0, p.syntaxErr(tagStart, "<x-forecast-band> 是叶子控件，不支持内部子内容")
-		}
-		call := buildYieldCall("forecastBand", props, []string{"actual", "forecast", "low", "high", "label", "unit", "className"})
-		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
-
-	case "x-scan-ring":
-		p.requireImport("/ui/scan_ring.jet")
-		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
-			return "", 0, p.syntaxErr(tagStart, "<x-scan-ring> 是叶子控件，不支持内部子内容")
-		}
-		call := buildYieldCall("scanRing", props, []string{"progress", "state", "label", "className"})
-		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
-
-	case "x-widget":
-		p.requireImport("/admin/partials/widget_shell.html")
-		if !selfClosing && strings.TrimSpace(p.src[bodyRawStart:bodyRawEnd]) != "" {
-			return "", 0, p.syntaxErr(tagStart, "<x-widget> 是叶子组件，不支持内部子内容")
-		}
-		if _, ok := props["perm"]; ok {
-			return "", 0, p.syntaxErr(tagStart, `<x-widget> 不按权限码鉴权，请省略（默认校验 src 路径）或使用 authz="/api/..." 指定权限路径`)
-		}
-		if _, ok := props["src"]; !ok {
-			return "", 0, p.syntaxErr(tagStart, "<x-widget> 必须提供 src 或 :src 属性")
-		}
-		if cls, ok := props["class"]; ok && props["className"] == "" {
-			props["className"] = cls
-		}
-		// "include" 是 Jet 保留字，widgetSlot 参数使用 includeSel。
-		if inc, ok := props["include"]; ok && props["includeSel"] == "" {
-			props["includeSel"] = inc
-		}
-		if rawLines, ok := props["lines"]; ok {
-			nlCount := countLeadingNewlines(rawLines)
-			trimmed := strings.TrimLeft(rawLines, "\n")
-			if unquoted, uerr := strconv.Unquote(trimmed); uerr == nil {
-				if n, nerr := strconv.Atoi(strings.TrimSpace(unquoted)); nerr == nil {
-					props["lines"] = strings.Repeat("\n", nlCount) + strconv.Itoa(n)
+	if spec.OptionKind != "" {
+		nameExpr := propOrDefault(props, "name", `""`)
+		valExpr := props["value"]
+		optHelper := func() string {
+			if optsExpr, hasOpts := props["options"]; hasOpts {
+				selArg := valExpr
+				if selArg == "" {
+					if spec.OptionNilEmpty {
+						selArg = "nil"
+					} else {
+						selArg = `""`
+					}
+				}
+				switch spec.OptionKind {
+				case "segmented":
+					return fmt.Sprintf("{{range _, __opt := filterOpts(%s, %s)}}{{yield segmentedOpt(name=%s, value=__opt.Value, label=__opt.Label, checked=__opt.Checked)}}{{end}}", optsExpr, selArg, nameExpr)
+				case "multiselect":
+					return fmt.Sprintf("{{range _, __opt := filterOpts(%s, %s)}}{{yield multiFilterOpt(name=%s, value=__opt.Value, label=__opt.Label, checked=__opt.Checked)}}{{end}}", optsExpr, selArg, nameExpr)
+				case "select":
+					return fmt.Sprintf("{{range _, __opt := filterOpts(%s, %s)}}{{yield selectFilterOpt(value=__opt.Value, label=__opt.Label, selected=__opt.Checked)}}{{end}}", optsExpr, selArg)
 				}
 			}
+			return ""
+		}()
+		var children string
+		if !selfClosing {
+			var cerr error
+			children, cerr = p.transformRange(bodyRawStart, bodyRawEnd, tagName, &parentOptionCtx{
+				kind: spec.OptionKind, nameExpr: nameExpr, valueExpr: valExpr,
+			})
+			if cerr != nil {
+				return "", 0, cerr
+			}
 		}
-		if _, ok := props["retryLabel"]; !ok {
-			props["retryLabel"] = `t("wbEditorRetry", "重试")`
+		if spec.OptionChildAfter {
+			bodyStr = children + optHelper
+		} else {
+			bodyStr = optHelper + children
 		}
-		call := buildYieldCall("widgetSlot", props, []string{"src", "id", "trigger", "swap", "lines", "includeSel", "className", "retryLabel", "authz"})
-		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
-		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
-
-	default:
-		return "", 0, p.syntaxErr(tagStart, "未知的内置组件标签 <%s>", tagName)
+	} else {
+		slots, body, serr := p.extractChildSlots(bodyRawStart, bodyRawEnd, selfClosing, tagName, cc)
+		if serr != nil {
+			return "", 0, serr
+		}
+		bodyStr = body
+		for _, slName := range cc.slotOrder {
+			slSpec := cc.slotMap[slName]
+			raw := slots[slName]
+			content := raw
+			if slSpec.Unwrap {
+				content = slSpec.Prefix + unwrapSlotCapture(raw)
+			}
+			nl := strings.Count(content, "\n")
+			switch slSpec.Placement {
+			case SlotBeforeOpen:
+				beforeOpen.WriteString(content)
+				beforeOpenNL += nl
+			case SlotAfterOpen:
+				afterOpen.WriteString(content)
+				afterOpenNL += nl
+			case SlotBeforeClose:
+				beforeClose.WriteString(content)
+				beforeCloseNL += nl
+			}
+		}
 	}
+
+	openSeq := beforeOpen.String() + buildYieldCall(spec.Block, props, spec.Props) + afterOpen.String() + spec.OpenSuffix
+	openCall := alignJetActionNewlines(openSeq, openNL+beforeOpenNL+afterOpenNL)
+	closeSeq := beforeClose.String() + buildYieldCall(spec.CloseBlock, props, spec.CloseProps)
+	closeCall := alignJetActionNewlines(closeSeq, closeNL+beforeCloseNL)
+	return wrapXIf(openCall + bodyStr + closeCall), closeEnd, nil
 }
 
 // extractChildSlots 提取 `<x-...>` 直接子级的 `<x-slot:name>...</x-slot:name>`，其余内容按正文递归转换。
-func (p *sugarParser) extractChildSlots(start, end int, selfClosing bool, parentTag string, allowedSlots []string) (map[string]string, string, error) {
-	slots := make(map[string]string, len(allowedSlots))
+// 严格禁止未知插槽、重复插槽以及插槽上的非法属性。
+func (p *sugarParser) extractChildSlots(start, end int, selfClosing bool, parentTag string, cc *compiledSugarComponent) (map[string]string, string, error) {
+	slots := make(map[string]string, len(cc.slotOrder))
 	if selfClosing || start >= end {
 		return slots, "", nil
 	}
-	allowSet := make(map[string]bool, len(allowedSlots))
-	for _, s := range allowedSlots {
-		allowSet[s] = true
-	}
+	seenSlot := make(map[string]int, len(cc.slotOrder))
+	slotAllowedAttrs := map[string]struct{}{}
 
 	var body strings.Builder
 	i := start
@@ -1018,10 +867,18 @@ func (p *sugarParser) extractChildSlots(start, end int, selfClosing bool, parent
 			}
 			if ok {
 				slotName := strings.TrimPrefix(slotTag, "x-slot:")
-				if !allowSet[slotName] {
-					return nil, "", p.syntaxErr(i, "<%s> 不支持具名插槽 %q（支持：%s）", parentTag, slotName, strings.Join(allowedSlots, ", "))
+				if _, supported := cc.slotMap[slotName]; !supported {
+					supportedDesc := "无"
+					if len(cc.slotOrder) > 0 {
+						supportedDesc = strings.Join(cc.slotOrder, ", ")
+					}
+					return nil, "", p.syntaxErr(i, "<%s> 不支持具名插槽 %q（支持：%s）", parentTag, slotName, supportedDesc)
 				}
-				_, slotXIf, _, perr := p.extractComponentProps(i, slotAttrs)
+				if firstLine, dup := seenSlot[slotName]; dup {
+					return nil, "", p.syntaxErr(i, "<%s> 重复定义具名插槽 <x-slot:%s>（首次出现于第 %d 行）", parentTag, slotName, firstLine)
+				}
+				seenSlot[slotName] = p.lineAt(i)
+				_, slotXIf, _, _, perr := p.extractStrictProps("<"+slotTag+">", slotAttrs, slotAllowedAttrs, nil, nil, false)
 				if perr != nil {
 					return nil, "", perr
 				}
@@ -1043,7 +900,7 @@ func (p *sugarParser) extractChildSlots(start, end int, selfClosing bool, parent
 				if slotXIf != "" {
 					captured = fmt.Sprintf("{{if (%s)}}%s{{end}}", slotXIf, captured)
 				}
-				slots[slotName] += captured
+				slots[slotName] = captured
 				i = slotCloseEnd
 				continue
 			}
@@ -1066,10 +923,11 @@ func (p *sugarParser) extractChildSlots(start, end int, selfClosing bool, parent
 					i = childOpenEnd
 					continue
 				}
-				_, childCloseEnd, found := p.findMatchingElementEnd(childOpenEnd, end, lowerChild)
+				matchTag := lowerChild
 				if strings.HasPrefix(childTag, "x-") {
-					_, childCloseEnd, found = p.findMatchingElementEnd(childOpenEnd, end, childTag)
+					matchTag = childTag
 				}
+				_, childCloseEnd, found := p.findMatchingElementEnd(childOpenEnd, end, matchTag)
 				if found {
 					seg, terr := p.transformRange(i, childCloseEnd, parentTag, nil)
 					if terr != nil {
@@ -1108,19 +966,10 @@ func unwrapSlotCapture(captured string) string {
 	return captured
 }
 
-func countNewlinesInMap(m map[string]string, keys ...string) int {
-	n := 0
-	for _, k := range keys {
-		n += strings.Count(m[k], "\n")
-	}
-	return n
-}
-
 func buildYieldCall(blockName string, props map[string]string, allowedOrder []string) string {
 	var args []string
 	for _, key := range allowedOrder {
 		if val, ok := props[key]; ok {
-			// 把属性前附带的换行放到参数分隔后，既合法又保持原文件行号映射
 			nlCount := countLeadingNewlines(val)
 			cleanExpr := strings.TrimLeft(val, "\n")
 			prefix := strings.Repeat("\n", nlCount)
@@ -1178,14 +1027,158 @@ func kebabToCamel(s string) string {
 	return b.String()
 }
 
-// injectAutoImports 将自动收集到的 partial 路径（按字典序确定性排列）无换行注入到 `{{extends ...}}` 紧后方或模板首字节，
-// 确保整份文件的物理行号零偏移。
-func injectAutoImports(src string, needed map[string]struct{}) string {
+// resolveImportCanonical 按与 Set.getSiblingTemplate 一致的路径语义将 import 目标规范化为绝对路径。
+func resolveImportCanonical(templateName, target string) string {
+	target = filepath.ToSlash(strings.TrimSpace(target))
+	if path.IsAbs(target) {
+		return path.Clean(target)
+	}
+	base := path.Join("/", filepath.ToSlash(strings.TrimSpace(templateName)))
+	return path.Join(path.Dir(base), target)
+}
+
+// parseTopLevelImports 只扫描模板顶部的真实 {{extends}} / {{import}} 声明（跳过空白与 {* ... *} 注释），
+// 与 parse.go 的 parseTemplate 规则保持一致：遇到首个非注释/非 extends/非 import 节点即停止。
+// 返回已有 import 的规范路径集合及推荐注入字节偏移（保持原有继承与手工导入顺序）。
+func parseTopLevelImports(templateName, src string) (existing map[string]struct{}, insertAt int) {
+	existing = make(map[string]struct{})
+	i := 0
+	insertAt = 0
+	sawDirective := false
+	for i < len(src) {
+		if src[i] == ' ' || src[i] == '\t' || src[i] == '\r' || src[i] == '\n' {
+			i++
+			continue
+		}
+		if strings.HasPrefix(src[i:], "{*") {
+			end := strings.Index(src[i+2:], "*}")
+			if end < 0 {
+				break
+			}
+			i += 2 + end + 2
+			continue
+		}
+		if !strings.HasPrefix(src[i:], "{{") {
+			if !sawDirective {
+				insertAt = i
+			}
+			break
+		}
+		actEnd := skipJetAction(src, i)
+		if actEnd <= i+4 {
+			if !sawDirective {
+				insertAt = i
+			}
+			break
+		}
+		inner := strings.TrimSpace(src[i+2 : actEnd-2])
+		if kw, rest, ok := cutDirective(inner); ok {
+			switch kw {
+			case "extends":
+				if _, err := parseDirectiveString(rest); err == nil {
+					sawDirective = true
+					insertAt = actEnd
+					i = actEnd
+					continue
+				}
+			case "import":
+				if target, err := parseDirectiveString(rest); err == nil {
+					sawDirective = true
+					existing[resolveImportCanonical(templateName, target)] = struct{}{}
+					insertAt = actEnd
+					i = actEnd
+					continue
+				}
+			}
+		}
+		if !sawDirective {
+			insertAt = i
+		}
+		break
+	}
+	return existing, insertAt
+}
+
+func cutDirective(s string) (kw, rest string, ok bool) {
+	for _, k := range []string{"extends", "import"} {
+		if !strings.HasPrefix(s, k) {
+			continue
+		}
+		if len(s) == len(k) {
+			return "", "", false
+		}
+		next := s[len(k)]
+		if next == ' ' || next == '\t' || next == '\r' || next == '\n' || next == '"' || next == '\'' || next == '`' {
+			return k, strings.TrimSpace(s[len(k):]), true
+		}
+	}
+	return "", "", false
+}
+
+func parseDirectiveString(s string) (string, error) {
+	s = strings.TrimSpace(s)
+	if len(s) < 2 {
+		return "", fmt.Errorf("missing string literal")
+	}
+	q := s[0]
+	if q != '"' && q != '\'' && q != '`' {
+		return "", fmt.Errorf("not a string literal")
+	}
+	// 只接受单个字符串字面量
+	var end int
+	if q == '`' {
+		end = strings.IndexByte(s[1:], '`')
+		if end < 0 || strings.TrimSpace(s[end+2:]) != "" {
+			return "", fmt.Errorf("invalid raw string")
+		}
+		return s[1 : end+1], nil
+	}
+	for j := 1; j < len(s); j++ {
+		if s[j] == '\\' && j+1 < len(s) {
+			j++
+			continue
+		}
+		if s[j] == q {
+			end = j
+			break
+		}
+	}
+	if end == 0 || strings.TrimSpace(s[end+1:]) != "" {
+		return "", fmt.Errorf("invalid quoted string")
+	}
+	if q == '"' {
+		return strconv.Unquote(s[:end+1])
+	}
+	return unquote(s[:end+1])
+}
+
+// importMatches 检查目标路径（或其去扩展名形式）是否已存在于真实 import 集合中。
+func importMatches(existing map[string]struct{}, canonical string, exts []string) bool {
+	if _, ok := existing[canonical]; ok {
+		return true
+	}
+	for _, ext := range exts {
+		if ext == "" {
+			continue
+		}
+		if strings.HasSuffix(canonical, ext) {
+			stem := strings.TrimSuffix(canonical, ext)
+			if _, ok := existing[stem]; ok {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// injectAutoImports 将自动收集到的 partial 路径（按字典序确定性排列）无换行注入到
+// 现有顶部 {{extends}}/{{import}} 紧后方，确保整份文件的物理行号零偏移、继承与手工导入顺序不变。
+func injectAutoImports(templateName, src string, needed map[string]struct{}, exts []string) string {
+	existing, insertAt := parseTopLevelImports(templateName, src)
 	paths := make([]string, 0, len(needed))
 	for p := range needed {
-		base := p[strings.LastIndex(p, "/")+1:]
-		// 若原模板已手工写了同一 partial 的 import，则不重复注入
-		if strings.Contains(src, base+`"`) && strings.Contains(src, "import") {
+		canonical := resolveImportCanonical(templateName, p)
+		if importMatches(existing, canonical, exts) {
 			continue
 		}
 		paths = append(paths, p)
@@ -1198,36 +1191,7 @@ func injectAutoImports(src string, needed map[string]struct{}) string {
 	for _, p := range paths {
 		fmt.Fprintf(&imp, "{{import %q}}", p)
 	}
-	insertAt := findAfterExtendsOffset(src)
 	return src[:insertAt] + imp.String() + src[insertAt:]
-}
-
-func findAfterExtendsOffset(src string) int {
-	i := 0
-	for i < len(src) {
-		if src[i] == ' ' || src[i] == '\t' || src[i] == '\r' || src[i] == '\n' {
-			i++
-			continue
-		}
-		if strings.HasPrefix(src[i:], "{*") {
-			end := strings.Index(src[i+2:], "*}")
-			if end < 0 {
-				return 0
-			}
-			i += 2 + end + 2
-			continue
-		}
-		if strings.HasPrefix(src[i:], "{{") {
-			actEnd := skipJetAction(src, i)
-			inner := strings.TrimSpace(src[i+2 : actEnd-2])
-			if strings.HasPrefix(inner, "extends ") || strings.HasPrefix(inner, "extends\t") || strings.HasPrefix(inner, `extends"`) {
-				return actEnd
-			}
-			return i
-		}
-		return i
-	}
-	return 0
 }
 
 // scanOpenTag 扫描从 pos 开始的 HTML / `<x-...>` 开标签，正确跳过引号内的 `>` 以及属性值中的 `{{ ... }}`。
@@ -1470,7 +1434,6 @@ func alignJetActionNewlines(code string, targetNL int) string {
 		return code
 	}
 	diff := targetNL - cur
-	// 把缺失的换行塞进最后一个 `}}` 内部末尾，既不向 HTML 输出额外换行字符，又严格对齐原文件行号
 	last := strings.LastIndex(code, "}}")
 	if last >= 0 {
 		return code[:last] + strings.Repeat("\n", diff) + code[last:]

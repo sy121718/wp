@@ -50,6 +50,7 @@ func NewJetHTMLRenderWithSource(src Source, isDev bool) *HTMLRender {
 		loader,
 		jet.DevelopmentMode(isDev),
 		jet.WithTemplateNameExtensions([]string{"", ".html"}),
+		WithAdminSugar(),
 		// 页面渲染器的只读统计：AfterRender 钩子记录次数、慢渲染与最近错误，
 		// 诊断页经 PageRenderStats 读取。只有这里接钩子，其他 Set 不接，
 		// 它们的渲染路径零额外开销。
@@ -69,6 +70,7 @@ func NewJetSetFromLoader(loader Loader, isDev bool, exts []string) *jet.Set {
 		loader,
 		jet.DevelopmentMode(isDev),
 		jet.WithTemplateNameExtensions(exts),
+		WithAdminSugar(),
 	)
 	injectGlobals(set)
 	return set

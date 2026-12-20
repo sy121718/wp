@@ -26,6 +26,7 @@ import (
 
 	jet "go_wp/pkg/view/engine"
 	"go_wp/pkg/view/engine/loaders/multi"
+	viewjet "go_wp/pkg/view/jet"
 
 	json "go_wp/pkg/jsonx"
 )
@@ -66,7 +67,7 @@ func main() {
 				os.Exit(2)
 			}
 			code := stripJetComments(string(content))
-			if expanded, serr := jet.ExpandSugar(file, code); serr == nil {
+			if expanded, serr := viewjet.ExpandAdminSugar(file, code); serr == nil {
 				code = expanded
 			}
 			for _, issue := range checkURLAttributes(file, code) {
@@ -155,7 +156,7 @@ func run(dir string, roots []string, shared []string, exts []string, allowed map
 	if len(loaders) > 1 {
 		loader = multi.NewLoader(loaders...)
 	}
-	set := jet.NewSet(loader, jet.WithSafeWriter(nil), jet.InDevelopmentMode())
+	set := jet.NewSet(loader, jet.WithSafeWriter(nil), jet.InDevelopmentMode(), viewjet.WithAdminSugar())
 	for _, file := range files {
 		rel, err := filepath.Rel(dir, file)
 		if err != nil {
@@ -175,7 +176,7 @@ func run(dir string, roots []string, shared []string, exts []string, allowed map
 		}
 		// 注释里的用法示例不算引用与调用：剥离时保留行号；同时展开编译期标签与属性语法糖。
 		code := stripJetComments(string(content))
-		if expanded, serr := jet.ExpandSugar(rel, code); serr == nil {
+		if expanded, serr := viewjet.ExpandAdminSugar(rel, code); serr == nil {
 			code = expanded
 		}
 		issues = append(issues, checkURLAttributes(rel, code)...)

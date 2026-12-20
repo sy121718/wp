@@ -32,6 +32,8 @@ type Set struct {
 	// hooks 是可选的渲染生命周期钩子（Resolve / BeforeRender / AfterRender），
 	// 未注册时为 nil，对 Execute/ExecuteContext 零开销。
 	hooks *RenderHooks
+	// sugar 是编译期声明式组件标签注册表（不可变、按 Set 隔离）。
+	sugar *SugarRegistry
 }
 
 // Option is the type of option functions that can be used in NewSet().
@@ -119,6 +121,14 @@ func WithTemplateNameExtensions(extensions []string) Option {
 // always be bypassed and every template lookup will go to the loader.
 func InDevelopmentMode() Option {
 	return DevelopmentMode(true)
+}
+
+// WithSugarRegistry 为当前 Set 配置不可变的编译期声明式组件注册表。
+// 不同 Set 之间完全隔离，不依赖可变全局状态。
+func WithSugarRegistry(reg *SugarRegistry) Option {
+	return func(s *Set) {
+		s.sugar = reg
+	}
 }
 
 // DevelopmentMode returns an option function that sets development mode on or off. "On" means the cache will

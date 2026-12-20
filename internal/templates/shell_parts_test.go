@@ -8,6 +8,7 @@ import (
 
 	"go_wp/pkg/pagination"
 	jet "go_wp/pkg/view/engine"
+	viewjet "go_wp/pkg/view/jet"
 )
 
 // renderShell 把磁盘上的壳片段与一段内联调用点拼成一个 Jet 集再渲染：
@@ -17,7 +18,7 @@ func renderShell(t *testing.T, partialPath, caller string) string {
 	loader := jet.NewInMemLoader()
 	loader.Set("shell.html", layeredTemplateSource(t, partialPath))
 	loader.Set("caller.html", caller)
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	InjectGlobalsForTest(set)
 
@@ -120,7 +121,7 @@ func renderShellFiles(t *testing.T, partialPath, caller string, ctx any, extra m
 	for name, body := range extra {
 		loader.Set(name, body)
 	}
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	InjectGlobalsForTest(set)
 

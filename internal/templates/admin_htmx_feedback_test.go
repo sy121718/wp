@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	jet "go_wp/pkg/view/engine"
+	viewjet "go_wp/pkg/view/jet"
 )
 
 func adminShellData() map[string]any {
@@ -16,7 +17,7 @@ func adminShellData() map[string]any {
 }
 
 func newAdminTestSet() *jet.Set {
-	set := jet.NewSet(testTemplateLoader(), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(testTemplateLoader(), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	return set
 }

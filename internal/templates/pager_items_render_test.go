@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	jet "go_wp/pkg/view/engine"
+	viewjet "go_wp/pkg/view/jet"
 
 	"go_wp/pkg/pagination"
 	pageviewui "go_wp/pkg/view/ui"
@@ -176,7 +177,7 @@ func TestPagerItemsPrevNextURLs(t *testing.T) {
 
 func renderPagerPartial(t *testing.T, p pagination.Page) string {
 	t.Helper()
-	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	tpl, err := set.GetTemplate("admin/partials/pagination.html")
 	if err != nil {

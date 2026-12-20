@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	jet "go_wp/pkg/view/engine"
+	viewjet "go_wp/pkg/view/jet"
 
 	"go_wp/pkg/view/ui"
 )
@@ -14,7 +15,7 @@ import (
 // 业务层只交枚举取值与已取好词的文案，配色不回到 service/enums。
 func TestEnumBadgePartialDecidesTone(t *testing.T) {
 	loader := testTemplateLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 
 	render := func(props ui.EnumBadgeProps) string {

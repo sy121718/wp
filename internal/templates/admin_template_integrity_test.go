@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	jetengine "go_wp/pkg/view/engine"
+	viewjet "go_wp/pkg/view/jet"
 )
 
 const (
@@ -89,7 +89,7 @@ func templateProblems(src string) []string {
 			jetCommentOpen, openC, jetCommentClose, closeC))
 	}
 	stripped := stripJetComments(src)
-	expanded, sugarErr := jetengine.ExpandSugar("", stripped)
+	expanded, sugarErr := viewjet.ExpandAdminSugar("", stripped)
 	if sugarErr != nil {
 		problems = append(problems, fmt.Sprintf("模板标签语法糖解析错误：%v", sugarErr))
 		return problems

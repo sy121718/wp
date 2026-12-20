@@ -1,0 +1,308 @@
+package engine
+
+import (
+	"fmt"
+	"strings"
+)
+
+// SugarKind 描述声明式标签组件的展开形态。
+type SugarKind uint8
+
+const (
+	// SugarLeaf 表示叶子组件：展开为单个 {{yield Block(...)}}，默认拒绝非空标签体。
+	SugarLeaf SugarKind = iota
+	// SugarPair 表示容器组件：展开为 {{yield Block(...)}} ... {{yield CloseBlock()}}。
+	SugarPair
+)
+
+// SugarSlotPlacement 指定具名插槽在展开产物中的落位。
+type SugarSlotPlacement uint8
+
+const (
+	// SlotBeforeOpen 将插槽捕获动作放在 Open yield 之前（供 Open 块内 hasSlot/yieldSlot 读取）。
+	SlotBeforeOpen SugarSlotPlacement = iota
+	// SlotAfterOpen 将插槽内容放在 Open yield 之后（OpenSuffix 之前）。
+	SlotAfterOpen
+	// SlotBeforeClose 将插槽捕获动作放在 Close yield 之前。
+	SlotBeforeClose
+)
+
+// SugarSlotSpec 描述组件支持的一个具名插槽 <x-slot:Name>。
+type SugarSlotSpec struct {
+	Name      string
+	Placement SugarSlotPlacement
+	// Unwrap 为 true 时剥离 slotOpen/slotClose 外壳，将插槽体直接嵌入指定位置
+	// （用于 <thead> 或 modal 底栏等不能包裹在字符串捕获里的结构）。
+	Unwrap bool
+	// Prefix 仅在 Unwrap 为 true 且插槽存在或需固定占位时前置输出（如 {{yield modalFoot()}}）。
+	Prefix string
+}
+
+// SugarComponent 定义一个声明式 <x-*> 标签组件的全部展开契约。
+//
+// 通用引擎只按本结构做属性校验、别名归一化、插槽提取与 import 注入，
+// 不包含具体业务/UI 组件名或模板路径。
+type SugarComponent struct {
+	// Tag 为组件标签名（必须以 "x-" 开头，且在同一个 Registry 内唯一）。
+	Tag string
+	// Import 为展开后自动补齐的模板路径（按加载器路径语义去重）。
+	Import string
+	// Kind 指定叶子还是配对容器。
+	Kind SugarKind
+	// Block 为叶子块名或容器 Open 块名。
+	Block string
+	// CloseBlock 为容器 Close 块名（SugarPair 或 DualMode 必填）。
+	CloseBlock string
+	// OpenBlock 仅在 DualMode 为 true 时使用（非空正文容器态的 Open 块名）。
+	OpenBlock string
+	// OpenSuffix 追加在 Open yield（及 SlotAfterOpen 插槽）之后的固定动作串。
+	OpenSuffix string
+	// Props 为叶子块或 Open 块允许的规范属性名列表（按输出顺序）。
+	Props []string
+	// CloseProps 为 Close 块允许的规范属性名列表（按输出顺序）。
+	CloseProps []string
+	// Required 为必填的规范属性名列表。
+	Required []string
+	// Aliases 将受支持的属性别名（归一化为 camelCase 后）映射到规范属性名；
+	// 别名与规范名同时出现或同一别名重复出现时在编译期报错。
+	Aliases map[string]string
+	// Defaults 为规范属性未传入时的默认 Jet 表达式。
+	Defaults map[string]string
+	// Forbidden 列出已禁用属性及其编译期报错提示。
+	Forbidden map[string]string
+	// Slots 为允许的具名插槽声明列表。
+	Slots []SugarSlotSpec
+	// AllowBodyT 为 true 时允许叶子组件通过 t="key">默认文案< 写入 label 属性。
+	AllowBodyT bool
+	// RequireLabel 为 true 时要求 label 通过 label / :label / t:label / t=... 之一提供。
+	RequireLabel bool
+	// IntProps 列出需将静态十进制字符串字面量转成整数字面量的属性（如 lines="4" -> lines=4）。
+	IntProps []string
+	// AutoIDPrefix 非空时，若未传入 id 属性，则自动补 id="<AutoIDPrefix>" + name。
+	AutoIDPrefix string
+	// OptionKind 非空时启用 <option> 子项自动绑定（"segmented" | "multiselect" | "select"），
+	// 并支持 :options 通过 filterOpts 自动展开。
+	OptionKind string
+	// OptionSelfEmpty 当 OptionKind == "multiselect" 时空选中态用 nil，其余用 ""。
+	OptionNilEmpty bool
+	// OptionChildAfter 为 true 时先展开子 <option> 再展开 :options（如 x-select）。
+	OptionChildAfter bool
+	// OptionProps 列出 OptionKind 组件允许的额外属性（如 name / value / options）。
+	OptionProps []string
+	// DualMode 为 true 时：自闭合/空白正文/带 t= 走 Block（叶子），否则走 OpenBlock + 正文 + CloseBlock。
+	DualMode bool
+	// DefaultEmptyLabel 为 true 时，DualMode 或 SugarPair 未传 label 时默认补 ""。
+	DefaultEmptyLabel bool
+}
+
+// SugarRegistry 是不可变的组件定义表，构造后并发安全、可被多个 Set 共享。
+type SugarRegistry struct {
+	byTag map[string]*compiledSugarComponent
+}
+
+type compiledSugarComponent struct {
+	spec       SugarComponent
+	allowed    map[string]struct{}
+	aliasMap   map[string]string // camelCase alias -> canonical prop
+	slotMap    map[string]SugarSlotSpec
+	slotOrder  []string
+	intPropSet map[string]struct{}
+	closeProps map[string]struct{}
+	openProps  map[string]struct{}
+	required   []string
+}
+
+// NewSugarRegistry 校验组件定义并构造不可变注册表。
+// 重复标签、空字段、非法插槽或别名目标不在允许列表内均直接返回错误。
+func NewSugarRegistry(defs []SugarComponent) (*SugarRegistry, error) {
+	byTag := make(map[string]*compiledSugarComponent, len(defs))
+	for i := range defs {
+		d := defs[i]
+		if !strings.HasPrefix(d.Tag, "x-") || len(d.Tag) <= 2 || strings.HasPrefix(d.Tag, "x-slot:") {
+			return nil, fmt.Errorf("sugar: 第 %d 项标签名 %q 非法（必须以 x- 开头且不能为 x-slot:*）", i, d.Tag)
+		}
+		if _, exists := byTag[d.Tag]; exists {
+			return nil, fmt.Errorf("sugar: 重复注册组件标签 <%s>", d.Tag)
+		}
+		if strings.TrimSpace(d.Import) == "" {
+			return nil, fmt.Errorf("sugar: 组件 <%s> 缺少 Import 路径", d.Tag)
+		}
+		if strings.TrimSpace(d.Block) == "" {
+			return nil, fmt.Errorf("sugar: 组件 <%s> 缺少 Block 名称", d.Tag)
+		}
+		if d.Kind == SugarPair && strings.TrimSpace(d.CloseBlock) == "" {
+			return nil, fmt.Errorf("sugar: 容器组件 <%s> 缺少 CloseBlock 名称", d.Tag)
+		}
+		if d.DualMode && (strings.TrimSpace(d.OpenBlock) == "" || strings.TrimSpace(d.CloseBlock) == "") {
+			return nil, fmt.Errorf("sugar: 双态组件 <%s> 必须同时提供 OpenBlock 与 CloseBlock", d.Tag)
+		}
+		if d.OptionKind != "" && d.OptionKind != "segmented" && d.OptionKind != "multiselect" && d.OptionKind != "select" {
+			return nil, fmt.Errorf("sugar: 组件 <%s> 的 OptionKind %q 不受支持", d.Tag, d.OptionKind)
+		}
+
+		cc := &compiledSugarComponent{
+			spec:       cloneSugarComponent(d),
+			allowed:    make(map[string]struct{}, len(d.Props)+len(d.CloseProps)+len(d.OptionProps)),
+			aliasMap:   make(map[string]string, len(d.Aliases)),
+			slotMap:    make(map[string]SugarSlotSpec, len(d.Slots)),
+			slotOrder:  make([]string, 0, len(d.Slots)),
+			intPropSet: make(map[string]struct{}, len(d.IntProps)),
+			closeProps: make(map[string]struct{}, len(d.CloseProps)),
+			openProps:  make(map[string]struct{}, len(d.Props)),
+			required:   append([]string(nil), d.Required...),
+		}
+
+		for _, p := range d.Props {
+			if p == "" {
+				return nil, fmt.Errorf("sugar: 组件 <%s> Props 包含空名称", d.Tag)
+			}
+			if _, dup := cc.openProps[p]; dup {
+				return nil, fmt.Errorf("sugar: 组件 <%s> Props 重复定义属性 %q", d.Tag, p)
+			}
+			cc.openProps[p] = struct{}{}
+			cc.allowed[p] = struct{}{}
+		}
+		for _, p := range d.CloseProps {
+			if p == "" {
+				return nil, fmt.Errorf("sugar: 组件 <%s> CloseProps 包含空名称", d.Tag)
+			}
+			if _, dup := cc.closeProps[p]; dup {
+				return nil, fmt.Errorf("sugar: 组件 <%s> CloseProps 重复定义属性 %q", d.Tag, p)
+			}
+			if _, dup := cc.openProps[p]; dup {
+				return nil, fmt.Errorf("sugar: 组件 <%s> 属性 %q 同时出现在 Props 与 CloseProps 中", d.Tag, p)
+			}
+			cc.closeProps[p] = struct{}{}
+			cc.allowed[p] = struct{}{}
+		}
+		for _, p := range d.OptionProps {
+			if p == "" {
+				return nil, fmt.Errorf("sugar: 组件 <%s> OptionProps 包含空名称", d.Tag)
+			}
+			cc.allowed[p] = struct{}{}
+		}
+		for alias, target := range d.Aliases {
+			normAlias := kebabToCamel(alias)
+			if normAlias == "" || target == "" {
+				return nil, fmt.Errorf("sugar: 组件 <%s> 存在空别名映射 %q -> %q", d.Tag, alias, target)
+			}
+			if normAlias == target {
+				return nil, fmt.Errorf("sugar: 组件 <%s> 别名 %q 与规范属性同名", d.Tag, alias)
+			}
+			if _, ok := cc.allowed[target]; !ok {
+				return nil, fmt.Errorf("sugar: 组件 <%s> 别名 %q 指向未声明属性 %q", d.Tag, alias, target)
+			}
+			if _, exists := cc.allowed[normAlias]; exists {
+				return nil, fmt.Errorf("sugar: 组件 <%s> 别名 %q 与已有属性冲突", d.Tag, alias)
+			}
+			if _, dup := cc.aliasMap[normAlias]; dup {
+				return nil, fmt.Errorf("sugar: 组件 <%s> 别名 %q 重复", d.Tag, alias)
+			}
+			cc.aliasMap[normAlias] = target
+		}
+		for _, p := range d.IntProps {
+			if _, ok := cc.allowed[p]; !ok {
+				return nil, fmt.Errorf("sugar: 组件 <%s> IntProps 包含未声明属性 %q", d.Tag, p)
+			}
+			cc.intPropSet[p] = struct{}{}
+		}
+		for _, req := range d.Required {
+			if _, ok := cc.allowed[req]; !ok {
+				return nil, fmt.Errorf("sugar: 组件 <%s> Required 包含未声明属性 %q", d.Tag, req)
+			}
+		}
+		for defKey := range d.Defaults {
+			if _, ok := cc.allowed[defKey]; !ok {
+				return nil, fmt.Errorf("sugar: 组件 <%s> Defaults 包含未声明属性 %q", d.Tag, defKey)
+			}
+		}
+		for _, sl := range d.Slots {
+			if strings.TrimSpace(sl.Name) == "" {
+				return nil, fmt.Errorf("sugar: 组件 <%s> 存在空插槽名", d.Tag)
+			}
+			if _, dup := cc.slotMap[sl.Name]; dup {
+				return nil, fmt.Errorf("sugar: 组件 <%s> 插槽 %q 重复定义", d.Tag, sl.Name)
+			}
+			cc.slotMap[sl.Name] = sl
+			cc.slotOrder = append(cc.slotOrder, sl.Name)
+		}
+		byTag[d.Tag] = cc
+	}
+	return &SugarRegistry{byTag: byTag}, nil
+}
+
+// Lookup 返回指定标签的组件定义。
+func (r *SugarRegistry) Lookup(tag string) (SugarComponent, bool) {
+	if r == nil {
+		return SugarComponent{}, false
+	}
+	c, ok := r.byTag[tag]
+	if !ok {
+		return SugarComponent{}, false
+	}
+	return cloneSugarComponent(c.spec), true
+}
+
+func (r *SugarRegistry) lookupCompiled(tag string) (*compiledSugarComponent, bool) {
+	if r == nil {
+		return nil, false
+	}
+	c, ok := r.byTag[tag]
+	return c, ok
+}
+
+// Tags 返回按字典序排列的已注册组件标签名列表。
+func (r *SugarRegistry) Tags() []string {
+	if r == nil || len(r.byTag) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(r.byTag))
+	for tag := range r.byTag {
+		out = append(out, tag)
+	}
+	sortStrings(out)
+	return out
+}
+
+func sortStrings(ss []string) {
+	for i := 1; i < len(ss); i++ {
+		cur := ss[i]
+		j := i - 1
+		for j >= 0 && ss[j] > cur {
+			ss[j+1] = ss[j]
+			j--
+		}
+		ss[j+1] = cur
+	}
+}
+
+func cloneSugarComponent(d SugarComponent) SugarComponent {
+	d.Props = append([]string(nil), d.Props...)
+	d.CloseProps = append([]string(nil), d.CloseProps...)
+	d.Required = append([]string(nil), d.Required...)
+	d.IntProps = append([]string(nil), d.IntProps...)
+	d.OptionProps = append([]string(nil), d.OptionProps...)
+	d.Slots = append([]SugarSlotSpec(nil), d.Slots...)
+	if d.Aliases != nil {
+		cp := make(map[string]string, len(d.Aliases))
+		for k, v := range d.Aliases {
+			cp[k] = v
+		}
+		d.Aliases = cp
+	}
+	if d.Defaults != nil {
+		cp := make(map[string]string, len(d.Defaults))
+		for k, v := range d.Defaults {
+			cp[k] = v
+		}
+		d.Defaults = cp
+	}
+	if d.Forbidden != nil {
+		cp := make(map[string]string, len(d.Forbidden))
+		for k, v := range d.Forbidden {
+			cp[k] = v
+		}
+		d.Forbidden = cp
+	}
+	return d
+}

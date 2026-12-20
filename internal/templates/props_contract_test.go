@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	jet "go_wp/pkg/view/engine"
+	viewjet "go_wp/pkg/view/jet"
 
 	"go_wp/pkg/pagination"
 	pageviewui "go_wp/pkg/view/ui"
@@ -24,7 +25,7 @@ import (
 // renderPropsPartial 用真实模板源渲染一个公共片段，入参是 props struct，取词走执行期 t。
 func renderPropsPartial(t *testing.T, name string, data any) string {
 	t.Helper()
-	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	tpl, err := set.GetTemplate(name)
 	if err != nil {
@@ -251,7 +252,7 @@ func TestBadgePartialExecutesPropsStruct(t *testing.T) {
 func TestBadgePartialDoesNotTranslate(t *testing.T) {
 	// 片段不取词：执行期 t 被换成一个「一旦调用就失败」的闭包，渲染仍必须成功，
 	// 且 label 原样上屏 —— 证明片段只是输出已取好词的文本。
-	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	tpl, err := set.GetTemplate("admin/partials/badge.html")
 	if err != nil {
@@ -271,7 +272,7 @@ func TestBadgePartialDoesNotTranslate(t *testing.T) {
 }
 
 func TestBadgeShortTagRendersAndEscapes(t *testing.T) {
-	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	tpl, err := set.Parse("badge_short_tag_test", `{{badge("mute", .)}}`)
 	if err != nil {
@@ -288,7 +289,7 @@ func TestBadgeShortTagRendersAndEscapes(t *testing.T) {
 }
 
 func TestTaskBadgeShortTagRendersAllStatuses(t *testing.T) {
-	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	tpl, err := set.Parse("task_badge_short_tag_test", `{{taskBadge(.Status)}}`)
 	if err != nil {
@@ -322,7 +323,7 @@ func TestTaskBadgeShortTagRendersAllStatuses(t *testing.T) {
 }
 
 func TestAIJobBadgeShortTag(t *testing.T) {
-	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	tpl, err := set.Parse("ai_job_badge_short_tag_test", `{{aiJobBadge(.State)}}`)
 	if err != nil {
@@ -356,7 +357,7 @@ func TestAIJobBadgeShortTag(t *testing.T) {
 }
 
 func TestSeverityBadgeShortTag(t *testing.T) {
-	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	tpl, err := set.Parse("severity_badge_short_tag_test", `{{severityBadge(.Severity)}}`)
 	if err != nil {
@@ -643,7 +644,7 @@ func templateFilesUnder(t *testing.T, root string) []string {
 // 全局短标签的空态 / 分页 / CSRF 入口：走真实复合模板源，验证 Go 委托 Jet 片段
 // 后仍按请求取词、按 Jet 转义，且与 include 片段产物同形。
 func TestEmptyStateShortTagThroughRealLoader(t *testing.T) {
-	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	tpl, err := set.Parse("empty_state_short_tag_probe", `{{emptyState("空 & <态", "/admin/new", "新建")}}`)
 	if err != nil {
@@ -668,7 +669,7 @@ func TestEmptyStateShortTagThroughRealLoader(t *testing.T) {
 }
 
 func TestPagerBarShortTagThroughRealLoader(t *testing.T) {
-	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	tpl, err := set.Parse("pager_bar_short_tag_probe", `{{pagerBar(.Pagination, .["req_path"])}}`)
 	if err != nil {
@@ -700,7 +701,7 @@ func TestPagerBarShortTagThroughRealLoader(t *testing.T) {
 }
 
 func TestCSRFShortTagThroughRealLoader(t *testing.T) {
-	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	tpl, err := set.Parse("csrf_short_tag_probe", `{{csrfField()}}`)
 	if err != nil {
@@ -720,7 +721,7 @@ func TestCSRFShortTagThroughRealLoader(t *testing.T) {
 
 // 新建成功片段：共享 created_link 片段经真实模板源渲染，状态句/链接/文案都由 Jet 出。
 func TestCreatedLinkShortTagThroughRealLoader(t *testing.T) {
-	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	tpl, err := set.Parse("created_link_short_tag_probe",
 		`{{createdLink("块「甲」已创建", "/workbench?block=b1", "立即打开编辑", "data-block-created-link")}}`)

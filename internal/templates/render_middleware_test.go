@@ -39,7 +39,7 @@ func newBadEngine(t *testing.T, source string, viaAdminUI bool) *web.Router {
 
 	loader := jet.NewInMemLoader()
 	loader.Set("bad.html", source)
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), jetpkg.WithAdminSugar())
 	jetpkg.InjectGlobalsForTest(set)
 	templates.InjectGlobalsForTest(set)
 
@@ -179,7 +179,7 @@ func TestTemplateErrorFollowedByPlainErrorStillClaimed(t *testing.T) {
 
 	loader := jet.NewInMemLoader()
 	loader.Set("bad.html", `{{if}}`)
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), jetpkg.WithAdminSugar())
 	jetpkg.InjectGlobalsForTest(set)
 	templates.InjectGlobalsForTest(set)
 

@@ -4,13 +4,114 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 )
+
+func testSugarRegistry(t *testing.T) *SugarRegistry {
+	t.Helper()
+	reg, err := NewSugarRegistry([]SugarComponent{
+		{
+			Tag:    "x-search",
+			Import: "/admin/partials/filter_controls.html",
+			Kind:   SugarLeaf,
+			Block:  "searchField",
+			Props:  []string{"id", "name", "value", "placeholder", "ariaLabel", "label", "btnMode", "debounce"},
+		},
+		{
+			Tag:      "x-filter-reset",
+			Import:   "/admin/partials/filter_controls.html",
+			Kind:     SugarLeaf,
+			Block:    "filterReset",
+			Props:    []string{"href", "active"},
+			Required: []string{"href"},
+		},
+		{
+			Tag:         "x-segmented",
+			Import:      "/admin/partials/filter_controls.html",
+			Kind:        SugarPair,
+			Block:       "segmentedOpen",
+			CloseBlock:  "segmentedClose",
+			Props:       []string{"label", "ariaLabel"},
+			OptionKind:  "segmented",
+			OptionProps: []string{"name", "value", "options"},
+		},
+		{
+			Tag:            "x-multiselect",
+			Import:         "/admin/partials/filter_controls.html",
+			Kind:           SugarPair,
+			Block:          "multiFilterOpen",
+			CloseBlock:     "multiFilterClose",
+			Props:          []string{"id", "label", "placeholder", "searchPlaceholder", "searchable", "threshold", "debounce"},
+			AutoIDPrefix:   "flt-",
+			OptionKind:     "multiselect",
+			OptionNilEmpty: true,
+			OptionProps:    []string{"name", "value", "options"},
+		},
+		{
+			Tag:        "x-list-filter",
+			Import:     "/admin/partials/list_shell.html",
+			Kind:       SugarPair,
+			Block:      "listFilterOpen",
+			CloseBlock: "listFilterClose",
+		},
+		{
+			Tag:        "x-list-card",
+			Import:     "/admin/partials/list_shell.html",
+			Kind:       SugarPair,
+			Block:      "listCardOpen",
+			CloseBlock: "listCardClose",
+			OpenSuffix: "{{yield listCardTools()}}{{yield listCardHeadClose()}}",
+			Props:      []string{"title"},
+			Slots: []SugarSlotSpec{
+				{Name: "actions", Placement: SlotBeforeOpen},
+				{Name: "toolbar", Placement: SlotAfterOpen},
+				{Name: "footer", Placement: SlotBeforeClose},
+			},
+		},
+		{
+			Tag:        "x-card",
+			Import:     "/admin/partials/card_shell.html",
+			Kind:       SugarPair,
+			Block:      "cardOpen",
+			CloseBlock: "cardClose",
+			Props:      []string{"title", "hint"},
+			Slots: []SugarSlotSpec{
+				{Name: "header", Placement: SlotBeforeOpen},
+				{Name: "actions", Placement: SlotBeforeOpen},
+				{Name: "footer", Placement: SlotBeforeClose},
+			},
+		},
+		{
+			Tag:      "x-widget",
+			Import:   "/admin/partials/widget_shell.html",
+			Kind:     SugarLeaf,
+			Block:    "widgetSlot",
+			Props:    []string{"src", "id", "trigger", "swap", "lines", "includeSel", "className", "retryLabel", "authz"},
+			Required: []string{"src"},
+			Aliases: map[string]string{
+				"class":   "className",
+				"include": "includeSel",
+			},
+			IntProps: []string{"lines"},
+			Forbidden: map[string]string{
+				"perm": `不按权限码鉴权，请省略（默认校验 src 路径）或使用 authz="/api/..." 指定权限路径`,
+			},
+			Defaults: map[string]string{
+				"retryLabel": `t("wbEditorRetry", "重试")`,
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("NewSugarRegistry: %v", err)
+	}
+	return reg
+}
 
 func TestCoalesceMissingMapKeyAndUnsetVar(t *testing.T) {
 	loader := NewInMemLoader()
 	set := NewSet(loader)
-	loader.Set("t", `[{{ .SessionsAction ?? "/admin/ai/sessions" }}][{{ .Nested.Missing ?? "fallback" }}][{{ unsetLocal ?? 7 }}][{{ .Map["absent"] ?? "ok" }}]`)
+	loader.Set("t", `[{{ .SessionsAction ?? "/admin/ai/sessions" }}][{{ .Nested.Missing ?? "fallback" }}][{{ unsetLocal ?? 7 }}][{{ .Map["absent"] ?? "ok" }}][{{ .FalseVal ?? true }}][{{ .ZeroVal ?? 9 }}][{{ .EmptyStr ?? "nonempty" }}]`)
 
 	tpl, err := set.GetTemplate("t")
 	if err != nil {
@@ -18,14 +119,17 @@ func TestCoalesceMissingMapKeyAndUnsetVar(t *testing.T) {
 	}
 	var out strings.Builder
 	data := map[string]any{
-		"Nested": map[string]any{},
-		"Map":    map[string]string{"present": "v"},
+		"Nested":   map[string]any{},
+		"Map":      map[string]string{"present": "v"},
+		"FalseVal": false,
+		"ZeroVal":  0,
+		"EmptyStr": "",
 	}
 	if err := tpl.Execute(&out, nil, data); err != nil {
 		t.Fatalf("Execute failed on missing map key: %v", err)
 	}
-	if got, want := out.String(), `[/admin/ai/sessions][fallback][7][ok]`; got != want {
-		t.Fatalf("coalesce missing map key mismatch: got=%q want=%q", got, want)
+	if got, want := out.String(), `[/admin/ai/sessions][fallback][7][ok][false][0][]`; got != want {
+		t.Fatalf("coalesce mismatch: got=%q want=%q", got, want)
 	}
 }
 
@@ -47,7 +151,31 @@ func TestCoalesceStructFieldTypoStillErrors(t *testing.T) {
 	}
 }
 
+func TestRangeContextBindingTwoVarVsImplicit(t *testing.T) {
+	type row struct{ Name string }
+	type vm struct {
+		Outer string
+		Rows  []row
+	}
+	loader := NewInMemLoader()
+	loader.Set("t", `two:[{{range _, r := .Rows}}{{r.Name}}@{{.Outer}};{{end}}] implicit:[{{range .Rows}}{{.Name}};{{end}}]`)
+	set := NewSet(loader)
+	tpl, err := set.GetTemplate("t")
+	if err != nil {
+		t.Fatalf("GetTemplate: %v", err)
+	}
+	var out strings.Builder
+	if err := tpl.Execute(&out, nil, vm{Outer: "TOP", Rows: []row{{Name: "A"}, {Name: "B"}}}); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+	want := `two:[A@TOP;B@TOP;] implicit:[A;B;]`
+	if got := out.String(); got != want {
+		t.Fatalf("range context mismatch: got=%q want=%q", got, want)
+	}
+}
+
 func TestTagSugarFilterBarAndSlots(t *testing.T) {
+	reg := testSugarRegistry(t)
 	loader := NewInMemLoader()
 	loader.Set("/admin/partials/filter_controls.html", `
 {{block searchField(id="", name="keyword", value="", placeholder="", ariaLabel="", label="", btnMode="none", debounce="800")}}<input type="search" name="{{name}}" value="{{value}}" placeholder="{{placeholder}}">{{end}}
@@ -87,7 +215,7 @@ func TestTagSugarFilterBarAndSlots(t *testing.T) {
     <table><tr><th t="aiSessColTitle">标题</th></tr></table>
 </x-list-card>`
 
-	expanded, err := ExpandSugar("admin/ai/sessions.html", pageSrc)
+	expanded, err := ExpandSugar("admin/ai/sessions.html", pageSrc, reg)
 	if err != nil {
 		t.Fatalf("ExpandSugar: %v", err)
 	}
@@ -95,14 +223,13 @@ func TestTagSugarFilterBarAndSlots(t *testing.T) {
 		t.Fatalf("newline preservation broken: got=%d want=%d\nexpanded:\n%s", gotNL, wantNL, expanded)
 	}
 
-	set := NewSet(loader)
+	set := NewSet(loader, WithSugarRegistry(reg))
 	set.AddGlobal("safeURL", func(s string) string {
 		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(s)), "javascript:") {
 			return "#"
 		}
 		return s
 	})
-	// 模拟恶意运营自定义译文含 XSS 载荷，验证 <x-slot:actions> 块级捕获仍自动 HTML 转义
 	vars := make(VarMap)
 	vars.Set("t", func(key, fallback string) string {
 		if key == "aiOverviewLink" {
@@ -160,8 +287,8 @@ func TestTagSugarFilterBarAndSlots(t *testing.T) {
 		`id="flt-provider"`,
 		`name="provider" value="openai" checked`,
 		`name="user" value="42" checked><b>张工</b>`,
-		`href="#"`,                              // javascript: 被 :href 自动 safeURL 拦截
-		`&lt;script&gt;alert(1)&lt;/script&gt;`, // slot 内动态译文被自动 HTML 转义
+		`href="#"`,
+		`&lt;script&gt;alert(1)&lt;/script&gt;`,
 		`<th>标题</th>`,
 	} {
 		if !strings.Contains(html, must) {
@@ -173,10 +300,290 @@ func TestTagSugarFilterBarAndSlots(t *testing.T) {
 	}
 }
 
+func TestTagSugarStrictAttributeValidationAndLines(t *testing.T) {
+	reg := testSugarRegistry(t)
+	cases := []struct {
+		name     string
+		file     string
+		src      string
+		wantLine int
+		wantSubs []string
+	}{
+		{
+			name:     "unknown attribute typo placehoder on x-search",
+			file:     "admin/list.html",
+			src:      "<div>\n<x-search\n  name=\"q\"\n  placehoder=\"bad\" />\n</div>",
+			wantLine: 4,
+			wantSubs: []string{"<x-search>", "placehoder"},
+		},
+		{
+			name:     "duplicate attribute name on x-search",
+			file:     "admin/list.html",
+			src:      "<x-search name=\"a\" name=\"b\" />",
+			wantLine: 1,
+			wantSubs: []string{"<x-search>", "name"},
+		},
+		{
+			name:     "static value and dynamic :value conflict",
+			file:     "admin/list.html",
+			src:      "<x-search\n  value=\"a\"\n  :value=\".B\" />",
+			wantLine: 3,
+			wantSubs: []string{"<x-search>", ":value", "value"},
+		},
+		{
+			name:     "static placeholder and t:placeholder conflict",
+			file:     "admin/list.html",
+			src:      "<x-search placeholder=\"a\" t:placeholder=\"k|fb\" />",
+			wantLine: 1,
+			wantSubs: []string{"<x-search>", "t:placeholder", "placeholder"},
+		},
+		{
+			name:     "normalized aria-label and ariaLabel conflict",
+			file:     "admin/list.html",
+			src:      "<x-search aria-label=\"a\" ariaLabel=\"b\" />",
+			wantLine: 1,
+			wantSubs: []string{"<x-search>", "ariaLabel", "aria-label"},
+		},
+		{
+			name:     "alias conflict class and className on x-widget",
+			file:     "admin/dash.html",
+			src:      "<x-widget src=\"/w\"\n  class=\"a\"\n  className=\"b\" />",
+			wantLine: 3,
+			wantSubs: []string{"<x-widget>", "className", "class"},
+		},
+		{
+			name:     "alias conflict include and include-sel on x-widget",
+			file:     "admin/dash.html",
+			src:      "<x-widget src=\"/w\" include=\"#a\" include-sel=\"#b\" />",
+			wantLine: 1,
+			wantSubs: []string{"<x-widget>", "include-sel", "include"},
+		},
+		{
+			name:     "empty dynamic expression",
+			file:     "admin/list.html",
+			src:      "line1\n<x-search :value=\"   \" />",
+			wantLine: 2,
+			wantSubs: []string{"<x-search>", ":value"},
+		},
+		{
+			name:     "missing required href on x-filter-reset",
+			file:     "admin/list.html",
+			src:      "a\nb\n<x-filter-reset :active=\"true\" />",
+			wantLine: 3,
+			wantSubs: []string{"<x-filter-reset>", "href"},
+		},
+		{
+			name:     "unsupported t= on leaf component",
+			file:     "admin/list.html",
+			src:      "<x-search t=\"k\">文本</x-search>",
+			wantLine: 1,
+			wantSubs: []string{"<x-search>", "t"},
+		},
+		{
+			name:     "duplicate named slot reports line",
+			file:     "admin/list.html",
+			src:      "<x-card title=\"a\">\n<x-slot:actions>1</x-slot:actions>\n<x-slot:actions>2</x-slot:actions>\n</x-card>",
+			wantLine: 3,
+			wantSubs: []string{"<x-card>", "x-slot:actions"},
+		},
+		{
+			name:     "unknown named slot reports line",
+			file:     "admin/list.html",
+			src:      "<x-card title=\"a\">\n<x-slot:bogus>1</x-slot:bogus>\n</x-card>",
+			wantLine: 2,
+			wantSubs: []string{"<x-card>", "bogus"},
+		},
+		{
+			name:     "error after slot preserves exact original line",
+			file:     "admin/list.html",
+			src:      "<x-card title=\"a\">\n<x-slot:actions>\n  <span>ok</span>\n</x-slot:actions>\n<x-search placehoder=\"x\" />\n</x-card>",
+			wantLine: 5,
+			wantSubs: []string{"<x-search>", "placehoder"},
+		},
+		{
+			name:     "normal html duplicate static and dynamic attr rejected",
+			file:     "admin/page.html",
+			src:      "<input\n  value=\"a\"\n  :value=\".B\" />",
+			wantLine: 3,
+			wantSubs: []string{"<input>", ":value", "value"},
+		},
+		{
+			name:     "normal html duplicate static and t:attr rejected",
+			file:     "admin/page.html",
+			src:      "<input placeholder=\"a\" t:placeholder=\"k|fb\" />",
+			wantLine: 1,
+			wantSubs: []string{"<input>", "t:placeholder", "placeholder"},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := ExpandSugar(tc.file, tc.src, reg)
+			if err == nil {
+				t.Fatalf("expected error for %s, got nil", tc.name)
+			}
+			var te *TemplateError
+			if !errors.As(err, &te) {
+				t.Fatalf("expected *TemplateError, got %T: %v", err, err)
+			}
+			if te.Template != tc.file || te.Line != tc.wantLine {
+				t.Fatalf("location mismatch: got %s:%d, want %s:%d (err=%v)", te.Template, te.Line, tc.file, tc.wantLine, err)
+			}
+			msg := err.Error()
+			for _, sub := range tc.wantSubs {
+				if !strings.Contains(msg, sub) {
+					t.Fatalf("error %q missing %q", msg, sub)
+				}
+			}
+		})
+	}
+}
+
+func TestTagSugarNormalHTMLAndScriptNotFalsePositive(t *testing.T) {
+	reg := testSugarRegistry(t)
+	src := `<!-- <x-fake bogus="1"> -->
+{* <x-search placehoder="1" /> import "/admin/partials/list_shell.html" *}
+<div data-custom="v" aria-live="polite" :data-id=".ID">ok</div>
+<script>
+const tpl = '<x-search placehoder="1" /> {{import "/admin/partials/filter_controls.html"}}';
+</script>
+<a
+:href=".URL">go</a>`
+	got, err := ExpandSugar("/admin/safe.html", src, reg)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !strings.Contains(got, `href="{{ safeURL((.URL)) }}"`) {
+		t.Fatalf("expected newline-prefixed :href to expand:\n%s", got)
+	}
+	if !strings.Contains(got, `data-custom="v"`) {
+		t.Fatalf("expected custom HTML attr preserved:\n%s", got)
+	}
+	if strings.Count(got, "\n") != strings.Count(src, "\n") {
+		t.Fatalf("line count changed: got=%d want=%d", strings.Count(got, "\n"), strings.Count(src, "\n"))
+	}
+}
+
+func TestTagSugarImportDedupUsesRealTopLevelDeclarations(t *testing.T) {
+	reg := testSugarRegistry(t)
+
+	t.Run("relative import resolves to canonical target and deduplicates", func(t *testing.T) {
+		src := "{{extends \"../layout.html\"}}\n{{import \"../partials/list_shell.html\"}}\n<x-list-card></x-list-card>"
+		got, err := ExpandSugar("/admin/product/products.html", src, reg)
+		if err != nil {
+			t.Fatalf("ExpandSugar: %v", err)
+		}
+		if strings.Count(got, "list_shell.html") != 1 {
+			t.Fatalf("expected single list_shell import, got:\n%s", got)
+		}
+	})
+
+	t.Run("different directory with same basename does NOT suppress auto-import", func(t *testing.T) {
+		src := "{{extends \"../layout.html\"}}\n{{import \"../other/list_shell.html\"}}\n<x-list-card></x-list-card>"
+		got, err := ExpandSugar("/admin/product/products.html", src, reg)
+		if err != nil {
+			t.Fatalf("ExpandSugar: %v", err)
+		}
+		if !strings.Contains(got, `{{import "/admin/partials/list_shell.html"}}`) {
+			t.Fatalf("expected auto-import for canonical /admin/partials/list_shell.html:\n%s", got)
+		}
+		if !strings.Contains(got, `{{import "../other/list_shell.html"}}`) {
+			t.Fatalf("expected original import preserved:\n%s", got)
+		}
+		// 保持 extends 在所有 import 之前，且原手工 import 顺序在前
+		extIdx := strings.Index(got, "extends")
+		otherIdx := strings.Index(got, "../other/list_shell.html")
+		autoIdx := strings.Index(got, "/admin/partials/list_shell.html")
+		if !(extIdx < otherIdx && otherIdx < autoIdx) {
+			t.Fatalf("import order broken: ext=%d other=%d auto=%d\n%s", extIdx, otherIdx, autoIdx, got)
+		}
+	})
+
+	t.Run("comment and literal text mentioning import do NOT suppress auto-import", func(t *testing.T) {
+		src := "{* {{import \"/admin/partials/list_shell.html\"}} *}\n<p>import \"list_shell.html\"</p>\n<x-list-card></x-list-card>"
+		got, err := ExpandSugar("/admin/frag.html", src, reg)
+		if err != nil {
+			t.Fatalf("ExpandSugar: %v", err)
+		}
+		if !strings.Contains(got, `{{import "/admin/partials/list_shell.html"}}`) {
+			t.Fatalf("expected auto-import despite comment/text literal:\n%s", got)
+		}
+		if strings.Count(got, "\n") != strings.Count(src, "\n") {
+			t.Fatalf("line count changed: got=%d want=%d", strings.Count(got, "\n"), strings.Count(src, "\n"))
+		}
+	})
+}
+
+func TestSugarRegistryValidationAndSetIsolation(t *testing.T) {
+	if _, err := NewSugarRegistry([]SugarComponent{
+		{Tag: "x-dup", Import: "/a.html", Kind: SugarLeaf, Block: "a"},
+		{Tag: "x-dup", Import: "/b.html", Kind: SugarLeaf, Block: "b"},
+	}); err == nil || !strings.Contains(err.Error(), "x-dup") {
+		t.Fatalf("expected duplicate tag error naming x-dup, got %v", err)
+	}
+
+	regA, err := NewSugarRegistry([]SugarComponent{
+		{
+			Tag:        "x-demo",
+			Import:     "/parts/demo.html",
+			Kind:       SugarPair,
+			Block:      "demoOpen",
+			CloseBlock: "demoClose",
+			Props:      []string{"title"},
+			Slots:      []SugarSlotSpec{{Name: "badge", Placement: SlotBeforeOpen}},
+		},
+	})
+	if err != nil {
+		t.Fatalf("NewSugarRegistry regA: %v", err)
+	}
+	loader := NewInMemLoader()
+	loader.Set("/parts/demo.html", `{{block demoOpen(title="")}}<div class="d"><h3>{{title}}</h3>{{if hasSlot("badge")}}<span>{{yieldSlot("badge")}}</span>{{end}}{{end}}{{block demoClose()}}</div>{{end}}`)
+	loader.Set("/page.html", `<x-demo title="outer"><x-slot:badge>B1</x-slot:badge><x-demo title="inner"><x-slot:badge>B2</x-slot:badge>{{.Msg}}</x-demo></x-demo>`)
+
+	setA := NewSet(loader, WithSugarRegistry(regA))
+	setB := NewSet(loader) // 无注册表
+
+	if _, err := setB.GetTemplate("/page.html"); err == nil {
+		t.Fatal("expected set without registry to reject <x-demo>")
+	}
+	tpl, err := setA.GetTemplate("/page.html")
+	if err != nil {
+		t.Fatalf("setA GetTemplate: %v", err)
+	}
+
+	var wg sync.WaitGroup
+	errCh := make(chan error, 16)
+	for i := 0; i < 16; i++ {
+		wg.Add(1)
+		go func(id int) {
+			defer wg.Done()
+			msg := fmt.Sprintf("msg-%d", id)
+			var out strings.Builder
+			if err := tpl.Execute(&out, nil, map[string]any{"Msg": msg}); err != nil {
+				errCh <- err
+				return
+			}
+			got := out.String()
+			for _, want := range []string{"<h3>outer</h3><span>B1</span>", "<h3>inner</h3><span>B2</span>", msg} {
+				if !strings.Contains(got, want) {
+					errCh <- fmt.Errorf("id=%d missing %q in %q", id, want, got)
+					return
+				}
+			}
+		}(i)
+	}
+	wg.Wait()
+	close(errCh)
+	for err := range errCh {
+		t.Fatal(err)
+	}
+}
+
 func TestTagSugarCompileErrorsAndLineAccuracy(t *testing.T) {
+	reg := testSugarRegistry(t)
 	t.Run("unclosed component tag reports exact opening line", func(t *testing.T) {
 		src := "line1\nline2\n<x-card title=\"a\">\n<div>ok</div>"
-		_, err := ExpandSugar("probe.html", src)
+		_, err := ExpandSugar("probe.html", src, reg)
 		if err == nil {
 			t.Fatal("expected unclosed <x-card> error")
 		}
@@ -188,7 +595,7 @@ func TestTagSugarCompileErrorsAndLineAccuracy(t *testing.T) {
 
 	t.Run("bad t:attr format reports exact attribute line", func(t *testing.T) {
 		src := "<div\n  class=\"a\"\n  t:title=\"missingPipe\">\n</div>"
-		_, err := ExpandSugar("probe.html", src)
+		_, err := ExpandSugar("probe.html", src, reg)
 		if err == nil {
 			t.Fatal("expected invalid t:title error")
 		}
@@ -199,7 +606,7 @@ func TestTagSugarCompileErrorsAndLineAccuracy(t *testing.T) {
 	})
 
 	t.Run("unknown x-component rejected at compile time", func(t *testing.T) {
-		_, err := ExpandSugar("probe.html", "<x-nonexistent />")
+		_, err := ExpandSugar("probe.html", "<x-nonexistent />", reg)
 		if err == nil {
 			t.Fatal("expected unknown component error")
 		}
@@ -213,11 +620,11 @@ func TestTagSugarCompileErrorsAndLineAccuracy(t *testing.T) {
 			`<x-search name="k"`,
 			`          :value=".K"`,
 			`          placeholder="p" />`,
-			`{{ if }}`, // line 5 syntax error
+			`{{ if }}`,
 			`</div>`,
 		}, "\n")
 		loader.Set("/page.html", src)
-		set := NewSet(loader)
+		set := NewSet(loader, WithSugarRegistry(reg))
 		_, err := set.GetTemplate("/page.html")
 		if err == nil {
 			t.Fatal("expected syntax error on line 5")
@@ -230,8 +637,9 @@ func TestTagSugarCompileErrorsAndLineAccuracy(t *testing.T) {
 }
 
 func TestXWidgetSugarExpansionAndErrors(t *testing.T) {
+	reg := testSugarRegistry(t)
 	t.Run("minimal self-closing x-widget", func(t *testing.T) {
-		got, err := ExpandSugar("/admin/dashboard.html", `<x-widget src="/admin/orders/widgets/recent" />`)
+		got, err := ExpandSugar("/admin/dashboard.html", `<x-widget src="/admin/orders/widgets/recent" />`, reg)
 		if err != nil {
 			t.Fatalf("ExpandSugar: %v", err)
 		}
@@ -257,7 +665,7 @@ func TestXWidgetSugarExpansionAndErrors(t *testing.T) {
 			`  x-if=".ShowOrders"`,
 			`/>`,
 		}, "\n")
-		got, err := ExpandSugar("/admin/dashboard.html", src)
+		got, err := ExpandSugar("/admin/dashboard.html", src, reg)
 		if err != nil {
 			t.Fatalf("ExpandSugar: %v", err)
 		}
@@ -281,13 +689,13 @@ func TestXWidgetSugarExpansionAndErrors(t *testing.T) {
 	})
 
 	t.Run("missing src, non-empty body, or deprecated perm attribute fails at compile time", func(t *testing.T) {
-		if _, err := ExpandSugar("probe.html", `<x-widget trigger="load" />`); err == nil {
+		if _, err := ExpandSugar("probe.html", `<x-widget trigger="load" />`, reg); err == nil {
 			t.Fatal("expected error when src is missing")
 		}
-		if _, err := ExpandSugar("probe.html", `<x-widget src="/x">inner</x-widget>`); err == nil {
+		if _, err := ExpandSugar("probe.html", `<x-widget src="/x">inner</x-widget>`, reg); err == nil {
 			t.Fatal("expected error when body is non-empty")
 		}
-		if _, err := ExpandSugar("probe.html", `<x-widget src="/x" perm="order.view" />`); err == nil {
+		if _, err := ExpandSugar("probe.html", `<x-widget src="/x" perm="order.view" />`, reg); err == nil {
 			t.Fatal("expected error when perm attribute is used on x-widget")
 		}
 	})

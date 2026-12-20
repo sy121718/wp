@@ -12,6 +12,7 @@ import (
 	"go_wp/pkg/pagination"
 
 	jet "go_wp/pkg/view/engine"
+	viewjet "go_wp/pkg/view/jet"
 )
 
 // overviewChg 是标题回归里给商品概览 KPI 环比占位的零值形状（HasPrev=false 不渲染环比）。
@@ -79,7 +80,7 @@ var (
 func newAdminTitleSet(t *testing.T) *jet.Set {
 	t.Helper()
 	loader := testTemplateLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 	InjectGlobalsForTest(set)
 	return set
@@ -378,8 +379,8 @@ func TestAdminPageTitleBlocksComeAfterImports(t *testing.T) {
 			if err != nil {
 				t.Fatalf("读取模板源码失败：%v", err)
 			}
-			if !strings.Contains(src, "{{block topbarTitle()}}") {
-				t.Fatalf("模板缺少 topbarTitle block（顶栏会退回 layout 的 .title 兜底）")
+			if !strings.Contains(src, "{{block pageTitle()}}") {
+				t.Fatalf("模板缺少 pageTitle block（顶栏与标签页会退回 layout 的兜底）")
 			}
 		})
 	}
@@ -388,6 +389,81 @@ func TestAdminPageTitleBlocksComeAfterImports(t *testing.T) {
 // TestAdminPagesDoNotRepeatHeadingInBody 守住「顶栏唯一页面标题」规则：
 // 所有继承 admin/layout.html 的后台整页模板，正文区不得再出现 page_title.html、
 // page-head-main、page-title-row 或 <h1>（全页唯一 <h1> 只在顶栏 .topbar-title）。
+func TestAdminLayoutTopbarTitleFallbackAndOverride(t *testing.T) {
+	loader := jet.NewInMemLoader()
+	base := testTemplateLoader()
+	layoutBytes, err := os.ReadFile("admin/layout.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	loader.Set("/admin/layout.html", string(layoutBytes))
+	loader.Set("/admin/only_page_title.html", `{{extends "layout.html"}}{{block pageTitle()}}{{t("pT", "商品 & 报价")}}{{end}}{{block body()}}<div>ok</div>{{end}}`)
+	loader.Set("/admin/custom_topbar.html", `{{extends "layout.html"}}{{block pageTitle()}}页签标题{{end}}{{block topbarTitle()}}顶栏标题{{end}}{{block body()}}<div>ok</div>{{end}}`)
+	loader.Set("/admin/no_title.html", `{{extends "layout.html"}}{{block body()}}<div>ok</div>{{end}}`)
+	_ = base
+
+	// 复用完整磁盘 loader 的 partial（sidebar / ai_fab 等），只把测试页放进内存 loader。
+	multi := jet.NewInMemLoader()
+	multi.Set("/only_page_title.html", `{{extends "admin/layout.html"}}{{block pageTitle()}}{{t("pT", "商品 & 报价")}}{{end}}{{block body()}}<div>ok</div>{{end}}`)
+	multi.Set("/custom_topbar.html", `{{extends "admin/layout.html"}}{{block pageTitle()}}页签标题{{end}}{{block topbarTitle()}}顶栏标题{{end}}{{block body()}}<div>ok</div>{{end}}`)
+	multi.Set("/no_title.html", `{{extends "admin/layout.html"}}{{block body()}}<div>ok</div>{{end}}`)
+	set := newAdminTitleSet(t)
+
+	// 仅覆盖 pageTitle：title 与 h1 同值且不二次转义
+	vars := make(jet.VarMap)
+	vars.Set("t", func(key, fallback string) string { return fallback })
+	data := adminTitleData(func(key, fallback string) string { return fallback }, titleLangZh)
+	tpl1, err := set.Parse("/admin/only_page_title.html", `{{extends "layout.html"}}{{block pageTitle()}}{{t("pT", "商品 & 报价")}}{{end}}{{block body()}}<div>ok</div>{{end}}`)
+	if err != nil {
+		t.Fatalf("parse only_page_title: %v", err)
+	}
+	var out1 strings.Builder
+	if err := tpl1.Execute(&out1, vars, data); err != nil {
+		t.Fatalf("exec only_page_title: %v", err)
+	}
+	if !strings.Contains(out1.String(), `<title>商品 &amp; 报价 — go_wp 管理后台</title>`) {
+		t.Fatalf("title 不符或二次转义: %s", titleTagPattern.FindString(out1.String()))
+	}
+	if !strings.Contains(out1.String(), `<h1 class="topbar-title">商品 &amp; 报价</h1>`) {
+		t.Fatalf("topbarTitle 未复用 pageTitle 或二次转义: %s", topbarTitlePattern.FindString(out1.String()))
+	}
+
+	// 覆盖不同的 topbarTitle：各自保留
+	tpl2, err := set.Parse("/admin/custom_topbar.html", `{{extends "layout.html"}}{{block pageTitle()}}页签标题{{end}}{{block topbarTitle()}}顶栏标题{{end}}{{block body()}}<div>ok</div>{{end}}`)
+	if err != nil {
+		t.Fatalf("parse custom_topbar: %v", err)
+	}
+	var out2 strings.Builder
+	if err := tpl2.Execute(&out2, vars, data); err != nil {
+		t.Fatalf("exec custom_topbar: %v", err)
+	}
+	if !strings.Contains(out2.String(), `<title>页签标题 — go_wp 管理后台</title>`) || !strings.Contains(out2.String(), `<h1 class="topbar-title">顶栏标题</h1>`) {
+		t.Fatalf("独立 topbarTitle 未保留: title=%s h1=%s", titleTagPattern.FindString(out2.String()), topbarTitlePattern.FindString(out2.String()))
+	}
+
+	// 未覆盖时回落 .Title -> .title -> navBrand
+	tpl3, err := set.Parse("/admin/no_title.html", `{{extends "layout.html"}}{{block body()}}<div>ok</div>{{end}}`)
+	if err != nil {
+		t.Fatalf("parse no_title: %v", err)
+	}
+	dataFallback := adminTitleData(func(key, fallback string) string { return fallback }, titleLangZh)
+	var out3 strings.Builder
+	if err := tpl3.Execute(&out3, vars, dataFallback); err != nil {
+		t.Fatalf("exec no_title: %v", err)
+	}
+	if !strings.Contains(out3.String(), `<h1 class="topbar-title">管理后台</h1>`) {
+		t.Fatalf("无标题默认回落不符: %s", topbarTitlePattern.FindString(out3.String()))
+	}
+	dataFallback["Title"] = "显式数据标题"
+	var out4 strings.Builder
+	if err := tpl3.Execute(&out4, vars, dataFallback); err != nil {
+		t.Fatalf("exec no_title with Title: %v", err)
+	}
+	if !strings.Contains(out4.String(), `<h1 class="topbar-title">显式数据标题</h1>`) {
+		t.Fatalf(".Title 回落不符: %s", topbarTitlePattern.FindString(out4.String()))
+	}
+}
+
 func TestAdminPagesDoNotRepeatHeadingInBody(t *testing.T) {
 	commentRe := regexp.MustCompile(`(?s)\{\*.*?\*\}`)
 	extendsRe := regexp.MustCompile(`extends\s+"[^"]*layout\.html"`)

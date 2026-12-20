@@ -7,13 +7,14 @@ import (
 	"testing"
 
 	jet "go_wp/pkg/view/engine"
+	viewjet "go_wp/pkg/view/jet"
 
 	"go_wp/pkg/i18n"
 )
 
 func groupDSet(t *testing.T) *jet.Set {
 	t.Helper()
-	set := jet.NewSet(testTemplateLoader(), jet.WithTemplateNameExtensions([]string{"", ".html"}))
+	set := jet.NewSet(testTemplateLoader(), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
 
 	injectGlobals(set)
