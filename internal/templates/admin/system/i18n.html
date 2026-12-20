@@ -61,7 +61,7 @@
         <form id="i18n-bulk" class="hidden-form" hx-post="/api/i18n/save"
               hx-target="#i18n-write-result" hx-swap="innerHTML" hx-sync="this:drop"
               hx-disable="findAll button:not(:disabled)"
-              data-write="bulk" data-write-reload hx-confirm="{{t("uiDelConfirm", "确定要删除吗？")}}">
+              data-write="bulk" data-write-reload data-confirm="{{t("uiDelConfirm", "确定要删除吗？")}}">
             <input type="hidden" name="action" value="bulkDelete">
         </form>
         <p class="form-hint" data-write-status role="alert" hidden></p>
@@ -127,7 +127,7 @@
         {{range j, cell := row.Cells}}{{if cell.Customized}}{{if cell.HasDefault}}
         <form id="i18n-restore-{{i}}-{{j}}" class="hidden-form" hx-post="/api/i18n/save"
               hx-target="#i18n-write-result" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-confirm="{{t("lngRestoreAsk", "恢复为该词条的出厂译文？运营改动会丢失。")}}"
+              data-confirm="{{t("lngRestoreAsk", "恢复为该词条的出厂译文？运营改动会丢失。")}}"
               hx-disable="[form='i18n-restore-{{i}}-{{j}}']:not(:disabled)" data-write="restore" data-write-reload>
             <input type="hidden" name="action" value="restoreDefault">
             <input type="hidden" name="key" value="{{row.Key}}">

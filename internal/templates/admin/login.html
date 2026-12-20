@@ -99,16 +99,23 @@
                 <span class="login-remember-text">{{ t("loginRemember", "记住我（30 天）") }}</span>
             </label>
             {{if .["langs"]}}
-            <form class="login-lang" method="get" action="/admin/login">
-                <label class="sr-only" for="login-lang-select">{{ t("navLangLabel", "语言") }}</label>
-                <select class="form-select form-select--sm" id="login-lang-select" name="lang"
-                        title="{{ t("navLangLabel", "语言") }}">
+            <details class="wbs login-lang" data-login-lang-dd>
+                <summary class="wbs-trigger form-select form-select--sm"
+                         aria-label="{{ t("navLangLabel", "语言") }}"
+                         title="{{ t("navLangLabel", "语言") }}">
+                    <span class="wbs-value">{{range _, l := .["langs"]}}{{if l.Active}}{{l.Label}}{{end}}{{end}}</span>
+                    <span class="wbs-caret" aria-hidden="true"></span>
+                </summary>
+                <ul class="wbs-menu" role="listbox">
                     {{range _, l := .["langs"]}}
-                    <option value="{{l.Code}}"{{if l.Active}} selected{{end}}>{{l.Label}}</option>
+                    <li>
+                        <a class="wbs-option{{if l.Active}} is-selected{{end}}"
+                           href="/admin/login?lang={{l.Code}}"
+                           {{if l.Active}}aria-selected="true"{{end}}>{{l.Label}}</a>
+                    </li>
                     {{end}}
-                </select>
-                <noscript><button class="lang-submit" type="submit">{{ t("navLangLabel", "语言") }}</button></noscript>
-            </form>
+                </ul>
+            </details>
             {{end}}
         </div>
     </div>

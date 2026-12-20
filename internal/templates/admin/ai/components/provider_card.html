@@ -24,7 +24,7 @@
             {{end}}
             {{if canDelete}}
             <button type="submit" form="ai-del-{{p.ID}}" class="btn btn-sm btn-danger"
-                    hx-confirm="{{t("aiConfirmDelete", "删除该供应商？它下面的模型目录会一并删除。")}}">{{t("uiActionDelete", "删除")}}</button>
+                    data-confirm="{{t("aiConfirmDelete", "删除该供应商？它下面的模型目录会一并删除。")}}">{{t("uiActionDelete", "删除")}}</button>
             {{end}}
         </span>
     </summary>

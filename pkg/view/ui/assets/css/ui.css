@@ -463,10 +463,10 @@ select.wbs-native.wbs-native {
    容器与提示文字不拦截输入，仅关闭按钮可点，避免窄屏提示遮挡底下的操作。 */
 .wb-toasts {
     position: fixed; z-index: 3000;
-    left: 50%; transform: translateX(-50%);
-    bottom: max(16px, env(safe-area-inset-bottom, 0px));
-    display: flex; flex-direction: column; align-items: center; gap: var(--ui-sp-sm);
-    width: min(92vw, 420px);
+    top: 68px;
+    right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex; flex-direction: column; align-items: flex-end; gap: var(--ui-sp-sm);
+    width: min(92vw, 380px);
     pointer-events: none;
 }
 .wb-toast {
@@ -2864,8 +2864,15 @@ details[open] > summary::after { transform: rotate(0deg); }
     cursor: pointer;
 }
 /* 登录页语言切换：卡片底部右对齐（沿用 .form-select--sm，语言增多时不平铺占高） */
-.login-lang { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin: 16px 0 0; }
-.login-lang .form-select { width: auto; }
+.login-lang { position: relative; display: inline-block; width: auto; margin: 16px 0 0; }
+.login-lang > summary { list-style: none; width: auto; }
+.login-lang > summary::-webkit-details-marker { display: none; }
+.login-lang > summary::before,
+.login-lang > summary::after { content: none; display: none; }
+.login-lang[open] .wbs-trigger { border-color: var(--sky-c-primary, #3d444f); }
+.login-lang[open] .wbs-caret { transform: rotate(180deg); }
+.login-lang .wbs-menu { inset-inline-start: auto; inset-inline-end: 0; top: auto; bottom: calc(100% + 4px); margin: 0; }
+.login-lang a.wbs-option { display: block; color: inherit; text-decoration: none; }
 /* 视觉隐藏但屏幕阅读器可读（语言下拉的 label） */
 .sr-only {
     position: absolute;

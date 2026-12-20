@@ -2600,8 +2600,22 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
 .wb-hover-card .data-table th, .wb-hover-card .data-table td { padding: 4px 6px; }
 
 /* 列表通用缩略图 + 悬浮四向自适应大图预览（partials/table_shell.html 的 tableThumb） */
-.list-row-media { display: flex; align-items: center; gap: 10px; min-width: 0; text-align: start; }
-.list-row-media-body { min-width: 0; flex: 1 1 auto; }
+.list-row-media {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 220px;
+    max-width: 320px;
+    margin: 0 auto;
+    text-align: start;
+}
+.list-row-media-body {
+    min-width: 0;
+    flex: 0 1 auto;
+    white-space: normal;
+    overflow-wrap: break-word;
+}
 .list-thumb-host { display: inline-flex; flex: 0 0 auto; }
 .list-thumb {
     display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
@@ -4211,6 +4225,287 @@ body.login-page {
     border-top: 1px solid var(--sky-c-border, #e5e7eb);
 }
 .login-foot .login-lang { margin: 0; }
+
+/* 长编辑页居中悬浮锚点导航胶囊（商品编辑页等滚动时始终固定在顶栏下方居中） */
+.page-anchor-nav {
+    position: sticky;
+    top: calc(-1 * var(--sp-xl) + 8px);
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: fit-content;
+    max-width: calc(100% - 16px);
+    margin: calc(-1 * var(--sp-xl) + 8px) auto 20px;
+    padding: 5px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    background: color-mix(in srgb, var(--sky-c-surface, #fff) 88%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 8px 24px rgba(16, 20, 26, .08);
+}
+@media (max-width: 1023px) {
+    .page-anchor-nav {
+        top: calc(-1 * var(--sp-lg) + 8px);
+        margin-top: calc(-1 * var(--sp-lg) + 8px);
+    }
+}
+@media (max-width: 639px) {
+    .page-anchor-nav {
+        top: calc(-1 * var(--sp-md) + 6px);
+        margin-top: calc(-1 * var(--sp-md) + 6px);
+        margin-bottom: 16px;
+    }
+}
+.page-anchor-nav .btn {
+    border-radius: 999px;
+}
+
+/* 锚点跳转时给居中悬浮胶囊留出顶部避让空间 */
+#pd-basic, #pd-media, #pd-desc, #pd-attrs, #pd-tax, #pd-variants, #pd-bundle {
+    scroll-margin-top: 72px;
+}
+
+/* 商品通用自定义规格参数表 */
+.custom-specs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-sp-sm, 8px);
+}
+.custom-specs-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-sp-sm, 8px);
+}
+.custom-specs-head .form-label { margin: 0; }
+.custom-specs-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-sp-sm, 8px);
+}
+.custom-specs-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto;
+    gap: var(--ui-sp-sm, 8px);
+    align-items: center;
+}
+@media (max-width: 639px) {
+    .custom-specs-row { grid-template-columns: 1fr; }
+}
+.variant-attrs-panel {
+    padding: 0 var(--ui-sp-lg, 16px) var(--ui-sp-md, 12px);
+    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+}
+.variant-attrs-panel .var-group { margin: 0; }
+.variant-attr-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+}
+.variant-attr-fold {
+    flex: 0 1 auto;
+    max-width: 100%;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-sm, 8px);
+    padding: 5px 10px;
+    background: var(--sky-c-surface, #fff);
+}
+.variant-attr-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    list-style: none;
+    white-space: nowrap;
+}
+.variant-attr-summary::-webkit-details-marker { display: none; }
+.variant-attr-summary .var-value {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-weight: 500;
+}
+.variant-attr-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--sky-c-border, #e5e7eb);
+}
+.variant-attr-values .var-value {
+    margin: 0;
+    padding: 3px 8px;
+}
+.variant-gen-dialog { width: min(92vw, 480px); }
+.variant-gen-desc {
+    margin: 0 0 14px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--sky-c-text-mute, #6b7280);
+}
+.variant-gen-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.variant-gen-option {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    width: 100%;
+    padding: 12px 14px;
+    text-align: left;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: 10px;
+    background: var(--sky-c-surface, #fff);
+    color: inherit;
+    cursor: pointer;
+    transition: border-color var(--ui-motion-fast, 120ms), background-color var(--ui-motion-fast, 120ms), box-shadow var(--ui-motion-fast, 120ms);
+}
+.variant-gen-option:hover {
+    border-color: var(--sky-c-primary, #3d444f);
+    background: var(--sky-c-surface-alt, #f8f9fb);
+}
+.variant-gen-option:focus-visible {
+    outline: 2px solid var(--sky-c-primary, #3d444f);
+    outline-offset: 1px;
+}
+.variant-gen-option--primary {
+    border-color: var(--sky-c-primary, #3d444f);
+    background: var(--sky-c-primary-bg, #f3f5f8);
+}
+.variant-gen-option--danger:hover {
+    border-color: var(--sky-c-danger, #dc2626);
+    background: #fef2f2;
+}
+.variant-gen-option--danger .variant-gen-option-title {
+    color: var(--sky-c-danger, #dc2626);
+}
+.variant-gen-option-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+.variant-gen-option-sub {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--sky-c-text-mute, #6b7280);
+}
+.variant-save-btn {
+    background: #16a34a;
+    border-color: #16a34a;
+    color: #fff;
+    font-weight: 600;
+}
+.variant-save-btn:hover:not(:disabled) {
+    background: #15803d;
+    border-color: #15803d;
+    color: #fff;
+}
+.variant-save-btn:focus-visible {
+    outline: 2px solid #16a34a;
+    outline-offset: 2px;
+}
+
+/* 商品编辑页：分类与品牌 + 图集（左 50%）| 大主图（右 50%） */
+.pd-tax-media-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: stretch;
+}
+.pd-tax-media-left,
+.pd-tax-media-right {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+.pd-tax-media-left .media-gallery-grid {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 84px));
+    gap: 10px;
+}
+.pd-tax-media-left .media-gallery-addbox {
+    font-size: 18px;
+}
+.pd-tax-media-right .form-field,
+.pd-tax-media-right .media-field {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+.pd-tax-media-right .media-field-box {
+    flex: 1;
+    width: 100%;
+    min-height: 260px;
+    aspect-ratio: auto;
+}
+@media (max-width: 767px) {
+    .pd-tax-media-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* 变体行「图片 + 名称」单元格 */
+.variant-cell-main {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 160px;
+    max-width: 280px;
+    margin: 0 auto;
+    text-align: start;
+}
+.variant-thumb {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    border-radius: var(--ui-r-sm, 6px);
+    object-fit: cover;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    background: var(--sky-c-bg-soft, #f4f5f6);
+}
+.variant-thumb--empty {
+    display: inline-block;
+}
+.variant-cell-name {
+    font-weight: 500;
+    color: var(--sky-c-text, #1a1d21);
+    line-height: 1.4;
+}
+.variant-num-input {
+    min-width: 78px;
+    max-width: 110px;
+}
+.variant-status-btn {
+    border-radius: 999px;
+    font-weight: 500;
+}
+.variant-status-btn.is-on {
+    background: color-mix(in srgb, var(--sky-c-success, #16a34a) 14%, transparent);
+    border-color: color-mix(in srgb, var(--sky-c-success, #16a34a) 32%, transparent);
+    color: var(--sky-c-success, #15803d);
+}
+.variant-status-btn.is-off {
+    background: var(--sky-c-bg-soft, #f3f4f6);
+    border-color: var(--sky-c-border, #e5e7eb);
+    color: var(--sky-c-text-mute, #6b7280);
+}
+.sku-picker-row { cursor: pointer; }
+.sku-picker-row[hidden] { display: none; }
+.sku-picker-row:has(input:checked) { background: var(--sky-c-primary-bg, #eceef1); }
 .login-remember {
     position: relative;
     display: inline-flex;

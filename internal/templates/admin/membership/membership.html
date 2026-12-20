@@ -102,7 +102,7 @@
         {{if !r.IsDefault}}
         <form id="tier-del-{{r.ID}}" data-write hx-post="/api/membership/tier/delete"
               hx-target="#tier-del-result" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-              hx-confirm="{{ t("tierDelConfirm", "删除这个等级？等级上还挂着会员归属时无法删除。") }}">
+              data-confirm="{{ t("tierDelConfirm", "删除这个等级？等级上还挂着会员归属时无法删除。") }}">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="tierId" value="{{r.ID}}">

@@ -58,7 +58,7 @@
                         <td class="col-actions">
                             <form data-write hx-post="/admin/knowledge/documents/delete"
                                   hx-target="find [data-write-result]" hx-swap="innerHTML"
-                                  hx-sync="this:drop" hx-confirm="{{t("kbDeleteConfirm", "删除后检索立即不可见，确认删除？")}}"
+                                  hx-sync="this:drop" data-confirm="{{t("kbDeleteConfirm", "删除后检索立即不可见，确认删除？")}}"
                                   data-write-reload>
                                 <input type="hidden" name="csrf_token" value="{{csrf}}">
                                 <input type="hidden" name="project" value="{{sel}}">

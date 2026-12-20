@@ -77,7 +77,7 @@
         {{if canBulk && hasData}}
         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
             <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger"
-                    hx-confirm="{{t("blkBulkDelAsk", "删除选中的块？被页面引用的全局块需先解除引用，其余照常删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
+                    data-confirm="{{t("blkBulkDelAsk", "删除选中的块？被页面引用的全局块需先解除引用，其余照常删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
         {{yield bulkBarClose()}}
         {{end}}
         <div data-write-result></div>
@@ -121,7 +121,7 @@
     {{range _, b := .Headers}}
     <form id="block-del-{{b.ID}}" class="hidden-form" data-write hx-post="/api/block/delete"
           hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-          hx-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelBoundSfx", "」？绑定了它的主题下页面将重新构建。")}}">
+          data-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelBoundSfx", "」？绑定了它的主题下页面将重新构建。")}}">
         <div data-write-result></div>
         <input type="hidden" name="id" value="{{b.ID}}">
     </form>
@@ -129,7 +129,7 @@
     {{range _, b := .Footers}}
     <form id="block-del-{{b.ID}}" class="hidden-form" data-write hx-post="/api/block/delete"
           hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-          hx-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelBoundSfx", "」？绑定了它的主题下页面将重新构建。")}}">
+          data-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelBoundSfx", "」？绑定了它的主题下页面将重新构建。")}}">
         <div data-write-result></div>
         <input type="hidden" name="id" value="{{b.ID}}">
     </form>
@@ -137,7 +137,7 @@
     {{range _, b := .Blocks}}
     <form id="block-del-{{b.ID}}" class="hidden-form" data-write hx-post="/api/block/delete"
           hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-          hx-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelSuffix", "」？")}}">
+          data-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelSuffix", "」？")}}">
         <div data-write-result></div>
         <input type="hidden" name="id" value="{{b.ID}}">
     </form>

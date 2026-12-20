@@ -195,6 +195,7 @@
         var found = elementOf(e.target)?.closest('[data-confirm]');
         if (!found || found.tagName === 'FORM') { return; }
         e.preventDefault();
+        e.stopPropagation();
         var el = found;
         open(el, function () { activateConfirmed(el); });
     }, true);

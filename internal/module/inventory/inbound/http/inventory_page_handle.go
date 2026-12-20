@@ -19,6 +19,7 @@ import (
 	"go_wp/pkg/web"
 	bulkids "go_wp/pkg/web/bulkids"
 	"go_wp/pkg/web/reqparams"
+	"go_wp/pkg/web/safepath"
 )
 
 // InventoryAdjustPageTemplate 是库存调整（盘点 / 报损）独立页模板。
@@ -52,6 +53,7 @@ func (h *Handle) InventoryStockDetailPage(c *web.Ctx) {
 		pageview.RenderPage(c, InventoryStockDetailPageTemplate, &inventorydto.InventoryPageResp{
 			Projects:        projectOptions(projects),
 			SelectedProject: selected,
+			ReturnURL:       safepath.LocalReturnPath(query.ReturnURL),
 			StockRows:       []inventorydto.StockByWarehouseRowResp{},
 			ListQuery:       binding.ListQuery(c, inventoryStockBackKeys...),
 		})
@@ -102,6 +104,7 @@ func (h *Handle) InventoryStockDetailPage(c *web.Ctx) {
 	data := &inventorydto.InventoryPageResp{
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
+		ReturnURL:       safepath.LocalReturnPath(query.ReturnURL),
 		Warehouses:      warehouses,
 		SelectedSKU:     sku,
 		StockRows:       stockRows,

@@ -109,7 +109,7 @@
                 <input type="hidden" name="projectId" value="{{selectedProject}}">
                 <input type="hidden" name="id" value="{{o.ID}}">
                 <div data-write-result></div>
-                <button type="submit" class="btn btn-primary" hx-confirm="{{ t("purPlaceConfirm", "下单？下单后行就锁定，收货按这张单进行。") }}">{{ t("purPlace", "下单") }}</button>
+                <button type="submit" class="btn btn-primary" data-confirm="{{ t("purPlaceConfirm", "下单？下单后行就锁定，收货按这张单进行。") }}">{{ t("purPlace", "下单") }}</button>
             </form>
             {{end}}
             {{if .CanReceipt}}
@@ -121,7 +121,7 @@
                 <input type="hidden" name="projectId" value="{{selectedProject}}">
                 <input type="hidden" name="id" value="{{o.ID}}">
                 <div data-write-result></div>
-                <button type="submit" class="btn" hx-confirm="{{ t("purResumeAsk", "解除异常？解除后按已到数量重新判定单据状态，收货入口恢复。") }}">{{ t("purResume", "解除异常") }}</button>
+                <button type="submit" class="btn" data-confirm="{{ t("purResumeAsk", "解除异常？解除后按已到数量重新判定单据状态，收货入口恢复。") }}">{{ t("purResume", "解除异常") }}</button>
             </form>
             {{end}}
             {{if .CanException}}
@@ -130,7 +130,7 @@
                 <input type="hidden" name="projectId" value="{{selectedProject}}">
                 <input type="hidden" name="id" value="{{o.ID}}">
                 <div data-write-result></div>
-                <button type="submit" class="btn btn-ghost" hx-confirm="{{ t("purExceptAsk", "标记异常？标记后暂停收货，直到解除异常。") }}">{{ t("purException", "标记异常") }}</button>
+                <button type="submit" class="btn btn-ghost" data-confirm="{{ t("purExceptAsk", "标记异常？标记后暂停收货，直到解除异常。") }}">{{ t("purException", "标记异常") }}</button>
             </form>
             {{end}}
             {{if .CanFinish}}
@@ -139,7 +139,7 @@
                 <input type="hidden" name="projectId" value="{{selectedProject}}">
                 <input type="hidden" name="id" value="{{o.ID}}">
                 <div data-write-result></div>
-                <button type="submit" class="btn btn-ghost" hx-confirm="{{ t("purFinishAsk", "提前关单？剩下的不再等，单据进入已完成终态。") }}">{{ t("purFinish", "提前关单") }}</button>
+                <button type="submit" class="btn btn-ghost" data-confirm="{{ t("purFinishAsk", "提前关单？剩下的不再等，单据进入已完成终态。") }}">{{ t("purFinish", "提前关单") }}</button>
             </form>
             {{end}}
             {{if .CanCancel}}
@@ -148,7 +148,7 @@
                 <input type="hidden" name="projectId" value="{{selectedProject}}">
                 <input type="hidden" name="id" value="{{o.ID}}">
                 <div data-write-result></div>
-                <button type="submit" class="btn btn-danger" hx-confirm="{{ t("purCancelAsk", "取消这张采购单？已入库的货仍留在仓库里。") }}">{{ t("purCancel", "取消单据") }}</button>
+                <button type="submit" class="btn btn-danger" data-confirm="{{ t("purCancelAsk", "取消这张采购单？已入库的货仍留在仓库里。") }}">{{ t("purCancel", "取消单据") }}</button>
             </form>
             {{end}}
         </div>

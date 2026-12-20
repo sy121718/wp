@@ -23,7 +23,7 @@
             {* 参数走隐藏域而不是 hx-vals：hx-vals 要写 JSON 花括号，Jet 会把 {{ 当表达式起点。 *}
             <form data-write hx-post="/api/ai/token/purge-revoked" hx-target="#mcp-token-panel"
                   hx-swap="outerHTML" hx-sync="this:drop"
-                  hx-confirm="{{t("aiTokPurgeAsk", "确认删除所有已撤销令牌？此操作不可恢复。")}}">
+                  data-confirm="{{t("aiTokPurgeAsk", "确认删除所有已撤销令牌？此操作不可恢复。")}}">
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
                 <input type="hidden" name="all" value="{{if isset(.MineOnly)}}{{if .MineOnly}}0{{else}}1{{end}}{{else}}1{{end}}">
                 <input type="hidden" name="hideRevoked" value="{{if isset(.HideRevoked)}}{{if .HideRevoked}}1{{else}}0{{end}}{{else}}0{{end}}">

@@ -53,7 +53,7 @@
             {{if len(.Warehouses) > 0}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
                 <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger"
-                        hx-confirm="{{t("whBulkDelAsk", "删除选中的仓库？默认仓或仓内仍有非零库存的会被跳过，其余照常删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
+                        data-confirm="{{t("whBulkDelAsk", "删除选中的仓库？默认仓或仓内仍有非零库存的会被跳过，其余照常删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
             {{yield bulkBarClose()}}
             {{end}}
         {{end}}

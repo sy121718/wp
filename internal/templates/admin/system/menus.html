@@ -142,7 +142,7 @@
     {{if canDelete}}
     <form id="menu-del-{{m.ID}}" class="hidden-form" data-write hx-post="/admin/menus/delete"
           hx-target="#menu-write-result" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-          hx-confirm="{{t("menuConfirmDel", "确认删除？")}}">
+          data-confirm="{{t("menuConfirmDel", "确认删除？")}}">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{m.ID}}">
     </form>

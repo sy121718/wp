@@ -134,6 +134,7 @@ type InventoryPageResp struct {
 
 	Projects        []ProjectOptionResp
 	SelectedProject string
+	ReturnURL       string
 
 	Warehouses      []WarehouseRowResp
 	VariantOptions  []VariantOptionResp

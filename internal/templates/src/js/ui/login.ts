@@ -1,10 +1,17 @@
 // login.ts — 后台登录页：验证码刷新、主题切换、密码显隐、30天记住我与表单提交。
 (function () {
     'use strict';
-    var langSelect = document.getElementById('login-lang-select') as HTMLSelectElement | null;
-    if (langSelect && langSelect.form) {
-        langSelect.addEventListener('change', function () {
-            langSelect!.form!.submit();
+    var langDd = document.querySelector<HTMLDetailsElement>('[data-login-lang-dd]');
+    if (langDd) {
+        document.addEventListener('click', function (e) {
+            if (langDd!.open && e.target instanceof Node && !langDd!.contains(e.target)) {
+                langDd!.open = false;
+            }
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && langDd!.open) {
+                langDd!.open = false;
+            }
         });
     }
 

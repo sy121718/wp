@@ -71,7 +71,7 @@
       {{if canBulk}}{{if len(.Campaigns) > 0}}
       {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
-                hx-confirm="{{t("mlCampsBulkDelQ", "删除选中的活动？投递记录与报表会一并消失；正在发送的不会被删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
+                data-confirm="{{t("mlCampsBulkDelQ", "删除选中的活动？投递记录与报表会一并消失；正在发送的不会被删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
       {{yield bulkBarClose()}}
       {{end}}{{end}}
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlCampsHeading", "群发活动") }}">
@@ -140,7 +140,7 @@
   {{if canStartCampaign && cp.Status == "scheduled"}}
   <form data-dirty-guard id="campaign-cancel-{{cp.ID}}" class="hidden-form" data-write hx-post="/admin/mail/campaign/cancel-schedule"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-        hx-confirm="{{t("mailCancelOk", "取消该活动的定时？活动退回草稿，不会发送。")}}">
+        data-confirm="{{t("mailCancelOk", "取消该活动的定时？活动退回草稿，不会发送。")}}">
     <div data-write-result></div>
     <input type="hidden" name="csrf_token" value="{{csrf}}">
     <input type="hidden" name="id" value="{{cp.ID}}">
@@ -149,7 +149,7 @@
   {{if canDeleteCampaign}}
   <form data-dirty-guard id="campaign-del-{{cp.ID}}" class="hidden-form" data-write hx-post="/admin/mail/campaign/delete"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-        hx-confirm="{{t("mlCampsDelAsk", "删除该活动？投递记录与报表会一并消失。")}}">
+        data-confirm="{{t("mlCampsDelAsk", "删除该活动？投递记录与报表会一并消失。")}}">
     <div data-write-result></div>
     <input type="hidden" name="csrf_token" value="{{csrf}}">
     <input type="hidden" name="id" value="{{cp.ID}}">

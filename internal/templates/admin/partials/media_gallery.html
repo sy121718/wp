@@ -27,7 +27,7 @@
     <div class="media-gallery-grid" data-gallery-grid>
         <button type="button" class="media-gallery-addbox" data-gallery-addbox aria-label="{{addLabel}}">＋</button>
     </div>
-    <p class="media-gallery-empty" data-gallery-empty>{{emptyLabel}}</p>
+    {{if emptyLabel != ""}}<p class="media-gallery-empty" data-gallery-empty>{{emptyLabel}}</p>{{end}}
     <input type="hidden" name="{{field}}" value="{{values}}" data-gallery-values>
     <input type="hidden" name="{{altField}}" value="{{alts}}" data-gallery-alts>
     <span class="media-gallery-hint" data-gallery-alt-placeholder hidden>{{altPlaceholder}}</span>

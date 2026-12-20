@@ -10,7 +10,10 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((cancelHref)) }}">← {{ t("pdBack", "返回列表") }}</a>
+            {{if isset(.ReturnURL) && .ReturnURL != ""}}
+            <a class="btn btn-ghost" href="{{ safeURL((.ReturnURL)) }}">← {{ t("uiBackPrev", "返回上一页") }}</a>
+            {{end}}
+            <a class="btn btn-ghost" href="{{ safeURL((cancelHref)) }}">{{if isset(.ReturnURL) && .ReturnURL != ""}}{{ t("invBackList", "库存列表") }}{{else}}← {{ t("pdBack", "返回列表") }}{{end}}</a>
             {{if sku != ""}}{{if isset(.Buttons["inventory.stock_change"])}}
             <button type="button" class="btn btn-primary"
                     data-drawer-open data-drawer-size="wide"

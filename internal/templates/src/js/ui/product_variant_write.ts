@@ -49,13 +49,32 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
         var rows: VariantWriteRowReq[] = [];
         variantRowEls().forEach(function (tr) {
             var sku = tr.querySelector<HTMLInputElement>('[data-variant-sku]');
+            var priceEl = tr.querySelector<HTMLInputElement>('[data-variant-price]');
+            var compareEl = tr.querySelector<HTMLInputElement>('[data-variant-compare]');
+            var enabledEl = tr.querySelector<HTMLSelectElement>('[data-variant-enabled]');
             var opts: Record<string, unknown> = {};
             try { opts = JSON.parse(tr.getAttribute('data-option-values') || '{}') || {}; } catch (err) { opts = {}; }
-            var row: VariantWriteRowReq = {
+            var row: VariantWriteRowReq & { price?: number; comparePrice?: number; clearCompare?: boolean; enabled?: boolean } = {
                 variantId: tr.getAttribute('data-variant-id') || '',
                 skuCode: sku ? sku.value : '',
                 optionValues: opts
             };
+            if (priceEl && priceEl.value.trim() !== '') {
+                var pv = Number(priceEl.value);
+                if (Number.isFinite(pv) && pv >= 0) row.price = pv;
+            }
+            if (compareEl) {
+                var rawCmp = compareEl.value.trim();
+                if (rawCmp === '') {
+                    row.clearCompare = true;
+                } else {
+                    var cv = Number(rawCmp);
+                    if (Number.isFinite(cv) && cv >= 0) row.comparePrice = cv;
+                }
+            }
+            if (enabledEl) {
+                row.enabled = enabledEl.value === '1';
+            }
             rows.push(row);
         });
         return rows;
@@ -101,26 +120,29 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
         }
     }
 
-    function setGenerateStatus(text: string): void {
+    function optionKeyOf(raw: unknown): string {
+        var obj: Record<string, unknown> = {};
+        if (typeof raw === 'string') {
+            try { obj = JSON.parse(raw || '{}') || {}; } catch (err) { obj = {}; }
+        } else if (raw && typeof raw === 'object') {
+            obj = raw as Record<string, unknown>;
+        }
+        return Object.keys(obj).sort().map(function (k) { return k + '=' + String(obj[k]); }).join('|');
+    }
+
+    function setGenerateStatus(text: string, tone?: 'success' | 'info' | 'error'): void {
         global.document.querySelectorAll<HTMLElement>('[data-generate-status]').forEach(function (box) {
             box.textContent = text || '';
         });
+        if (text && ui && typeof ui.toast === 'function') {
+            ui.toast(text, tone || 'info');
+        }
     }
 
-    global.document.addEventListener('click', function (e) {
-        var target = e.target;
-        if (!(target instanceof Element)) { return; }
-        var remove = target.closest<HTMLElement>('[data-variant-remove]');
-        if (remove) {
-            var tr = remove.closest('[data-variant-row]');
-            if (tr) { tr.remove(); }
-            hideVariantEmptyRow();
-            return;
-        }
-        var trigger = target.closest<HTMLElement>('[data-generate-selected], [data-generate-all]');
-        if (!trigger) { return; }
-        const box = trigger.closest<HTMLElement>('[data-variant-generate]');
-        if (!box || box.dataset.genBusy === '1') { return; }
+    type GenMode = 'append' | 'sync' | 'reset';
+
+    function runGenerate(box: HTMLElement, mode: GenMode, generateAll: boolean): void {
+        if (box.dataset.genBusy === '1') { return; }
         box.dataset.genBusy = '1';
         var genBtns = box.querySelectorAll<HTMLButtonElement>('[data-generate-selected], [data-generate-all]');
         genBtns.forEach(function (b) { b.disabled = true; });
@@ -129,12 +151,28 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
         fd.append('productId', box.getAttribute('data-product') || '');
         var warehouse = box.querySelector<HTMLInputElement>('[data-generate-warehouse]');
         fd.append('warehouseId', warehouse ? warehouse.value : '');
-        if (!trigger.hasAttribute('data-generate-all')) {
-            box.querySelectorAll<HTMLInputElement>('input[type=checkbox][name^="attr:"]:checked').forEach(function (cb) {
-                fd.append(cb.name, cb.value);
+        if (!generateAll) {
+            // 优先收集页面内已勾选属性组的具体选项值；兼容旧抽屉 name="attr:<id>"。
+            var picked = 0;
+            box.querySelectorAll<HTMLInputElement>('input[type=checkbox][data-attr-val]:checked').forEach(function (cb) {
+                var attrID = cb.getAttribute('data-attr-val') || '';
+                if (!attrID) { return; }
+                var groupBox = box.querySelector<HTMLInputElement>('input[type=checkbox][name="attributeIds"][value="' + attrID + '"]');
+                if (groupBox && !groupBox.checked) { return; }
+                fd.append('attr:' + attrID, cb.value);
+                picked++;
             });
+            if (!picked) {
+                box.querySelectorAll<HTMLInputElement>('input[type=checkbox][name^="attr:"]:checked').forEach(function (cb) {
+                    fd.append(cb.name, cb.value);
+                });
+            }
         }
-        variantListOptionValues().forEach(function (raw) { fd.append('optionValues', raw); });
+        if (mode === 'append') {
+            variantListOptionValues().forEach(function (raw) { fd.append('optionValues', raw); });
+        } else {
+            fd.append('ignoreExisting', '1');
+        }
         setGenerateStatus('');
         fetch(box.getAttribute('data-preview-url') || '', {
             method: 'POST',
@@ -145,22 +183,105 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
         }).then(function (data) {
             if (!data || data.code !== 200) {
                 var reason = data && data.message ? data.message : '';
-                setGenerateStatus((box.getAttribute('data-msg-failed') || '') + reason);
+                setGenerateStatus((box.getAttribute('data-msg-failed') || '') + reason, 'error');
                 return;
             }
             var rows = data.data && data.data.rows || [];
+            if (mode === 'reset') {
+                variantRowEls().forEach(function (tr) { tr.remove(); });
+                appendVariantRows(rows);
+                hideVariantEmptyRow();
+                setGenerateStatus((box.getAttribute('data-msg-reset') || '已清空并重新生成 %d 行（未保存）').replace('%d', String(rows.length)), 'success');
+                return;
+            }
+            if (mode === 'sync') {
+                var validKeys = new Set<string>();
+                rows.forEach(function (r) { if (r) { validKeys.add(optionKeyOf(r.optionValues)); } });
+                var removed = 0;
+                var keptKeys = new Set<string>();
+                variantRowEls().forEach(function (tr) {
+                    var k = optionKeyOf(tr.getAttribute('data-option-values') || '{}');
+                    if (!validKeys.has(k)) {
+                        tr.remove();
+                        removed++;
+                    } else {
+                        keptKeys.add(k);
+                    }
+                });
+                var missing = rows.filter(function (r) { return !!r && !keptKeys.has(optionKeyOf(r.optionValues)); });
+                appendVariantRows(missing);
+                hideVariantEmptyRow();
+                if (missing.length || removed) {
+                    var msg = (box.getAttribute('data-msg-synced') || '已补全 %d 行、移除 %d 行（未保存）')
+                        .replace('%d', String(missing.length))
+                        .replace('%d', String(removed));
+                    setGenerateStatus(msg, 'success');
+                } else {
+                    setGenerateStatus(box.getAttribute('data-msg-none') || '', 'info');
+                }
+                return;
+            }
             appendVariantRows(rows);
             if (rows.length) {
-                setGenerateStatus((box.getAttribute('data-msg-added') || '').replace('%d', String(rows.length)));
+                setGenerateStatus((box.getAttribute('data-msg-added') || '').replace('%d', String(rows.length)), 'success');
             } else {
-                setGenerateStatus(box.getAttribute('data-msg-none') || '');
+                setGenerateStatus(box.getAttribute('data-msg-none') || '', 'info');
             }
         }).catch(function () {
-            setGenerateStatus(box.getAttribute('data-msg-failed') || '');
+            setGenerateStatus(box.getAttribute('data-msg-failed') || '', 'error');
         }).finally(function () {
             delete box.dataset.genBusy;
             genBtns.forEach(function (b) { b.disabled = false; });
         });
+    }
+
+    var pendingGenBox: HTMLElement | null = null;
+    var pendingGenAll = false;
+
+    global.document.addEventListener('click', function (e) {
+        var target = e.target;
+        if (!(target instanceof Element)) { return; }
+        var modeBtn = target.closest<HTMLElement>('[data-gen-mode]');
+        if (modeBtn) {
+            var dlg = modeBtn.closest<HTMLDialogElement>('[data-variant-gen-dialog]');
+            if (dlg && dlg.open) { dlg.close(); }
+            var mode = modeBtn.getAttribute('data-gen-mode');
+            var pbox = pendingGenBox;
+            var pall = pendingGenAll;
+            pendingGenBox = null;
+            pendingGenAll = false;
+            if (pbox && (mode === 'append' || mode === 'sync' || mode === 'reset')) {
+                runGenerate(pbox, mode, pall);
+            }
+            return;
+        }
+        // 点 .wb-modal 遮罩区（target 是 dialog 本身而非 .wb-modal-inner）直接关闭。
+        if (target instanceof HTMLDialogElement && target.matches('[data-variant-gen-dialog]') && target.open) {
+            target.close();
+            pendingGenBox = null;
+            pendingGenAll = false;
+            return;
+        }
+        var remove = target.closest<HTMLElement>('[data-variant-remove]');
+        if (remove) {
+            var tr = remove.closest('[data-variant-row]');
+            if (tr) { tr.remove(); }
+            hideVariantEmptyRow();
+            return;
+        }
+        var trigger = target.closest<HTMLElement>('[data-generate-selected], [data-generate-all]');
+        if (!trigger) { return; }
+        const box = trigger.closest<HTMLElement>('[data-variant-generate]');
+        if (!box) { return; }
+        var isAll = trigger.hasAttribute('data-generate-all');
+        var genDlg = global.document.querySelector<HTMLDialogElement>('[data-variant-gen-dialog]');
+        if (variantRowEls().length > 0 && genDlg && typeof genDlg.showModal === 'function') {
+            pendingGenBox = box;
+            pendingGenAll = isAll;
+            genDlg.showModal();
+            return;
+        }
+        runGenerate(box, 'append', isAll);
     });
 
     // 宿主提供商品与工程，变体行由清单 DOM 组装，发送交给写基座。

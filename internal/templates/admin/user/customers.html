@@ -183,14 +183,14 @@
                     解除锁定用 formaction 改投另一个端点，勾选状态与筛选字段照旧带上。 *}
                 {{if canBulkStatus}}
                 <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="1"
-                        hx-confirm="{{t("custBulkOnAsk", "批量启用选中的客户？")}}">{{t("custBulkEnable", "批量启用")}}</button>
+                        data-confirm="{{t("custBulkOnAsk", "批量启用选中的客户？")}}">{{t("custBulkEnable", "批量启用")}}</button>
                 <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="0"
-                        hx-confirm="{{t("custBulkOffAsk", "批量停用选中的客户？")}}">{{t("custBulkDisable", "批量停用")}}</button>
+                        data-confirm="{{t("custBulkOffAsk", "批量停用选中的客户？")}}">{{t("custBulkDisable", "批量停用")}}</button>
                 {{end}}
                 {{if canBulkUnlock}}
                 <button data-requires-js hidden type="submit" class="btn btn-sm"
                         hx-post="/api/customer/bulk-unlock"
-                        hx-confirm="{{t("custBulkUnlAsk", "批量解除锁定选中的客户？")}}">{{t("custBulkUnl", "批量解除锁定")}}</button>
+                        data-confirm="{{t("custBulkUnlAsk", "批量解除锁定选中的客户？")}}">{{t("custBulkUnl", "批量解除锁定")}}</button>
                 {{end}}
             {{yield bulkBarClose()}}
             {{end}}

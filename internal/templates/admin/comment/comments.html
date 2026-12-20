@@ -89,9 +89,9 @@
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
                 <button type="submit" class="btn btn-sm" name="status" value="approved" data-requires-js hidden>{{t("cmtApprove", "通过")}}</button>
                 <button type="submit" class="btn btn-sm" name="status" value="rejected" data-requires-js hidden
-                        hx-confirm="{{t("cmtAskReject", "驳回选中的评论？驳回后它们不会出现在公开页面上。")}}">{{t("cmtActionReject", "驳回")}}</button>
+                        data-confirm="{{t("cmtAskReject", "驳回选中的评论？驳回后它们不会出现在公开页面上。")}}">{{t("cmtActionReject", "驳回")}}</button>
                 <button type="submit" class="btn btn-sm btn-danger" name="status" value="spam" data-requires-js hidden
-                        hx-confirm="{{t("cmtAskSpam", "把选中的评论标记为垃圾？")}}">{{t("cmtActionSpam", "标记垃圾")}}</button>
+                        data-confirm="{{t("cmtAskSpam", "把选中的评论标记为垃圾？")}}">{{t("cmtActionSpam", "标记垃圾")}}</button>
             {{yield bulkBarClose()}}
             {{end}}
             <noscript><p class="form-hint">{{t("cmtWriteNoJs", "评论审核需要 JavaScript，请开启后重试。")}}</p></noscript>

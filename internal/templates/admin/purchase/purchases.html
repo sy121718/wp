@@ -73,7 +73,7 @@
               hx-post="/admin/inventory/purchases/bulk-cancel"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
               hx-disable="findAll button:not(:disabled)"
-              hx-confirm="{{ t("purBulkCanCf", "确认批量取消所选采购单？任一单据不可取消时，整批保留原状态。") }}"
+              data-confirm="{{ t("purBulkCanCf", "确认批量取消所选采购单？任一单据不可取消时，整批保留原状态。") }}"
               data-write-reload>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="projectId" value="{{selectedProject}}">

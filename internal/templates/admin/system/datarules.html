@@ -108,7 +108,7 @@
     {{range _, r := .Rows}}
     {{if canDelete}}
     <form data-write id="rule-del-{{r.ID}}" method="post" hx-post="/admin/datarules/delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="hidden-form"
-          hx-confirm="{{t("ruleConfirmDel", "确认删除？")}}">
+          data-confirm="{{t("ruleConfirmDel", "确认删除？")}}">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{r.ID}}">
         <div data-write-result hidden></div>

@@ -538,22 +538,75 @@ dialog.sre-dialog::backdrop {
 .article-field-actions {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
 }
 
-.article-field-action-btn {
+.article-field-action-btn,
+.article-field-action-link {
     border: 0;
     padding: 0;
     background: transparent;
-    color: var(--sky-c-primary, #2563eb);
+    color: var(--sky-c-text-secondary, #4b5563);
     font: inherit;
+    font-size: 12px;
+    line-height: 1.4;
+    text-decoration: none;
     cursor: pointer;
+    white-space: nowrap;
+}
+
+.article-field-action-btn + .article-field-action-link {
+    position: relative;
 }
 
 @media (hover: hover) {
-.article-field-action-btn:hover {
+.article-field-action-btn:hover,
+.article-field-action-link:hover {
+    color: var(--sky-c-primary, #1f2937);
     text-decoration: underline;
 }
+}
+
+.article-seo-fold {
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-md, 10px);
+    padding: var(--ui-sp-md, 12px) var(--ui-sp-lg, 16px);
+    background: var(--sky-c-surface, #fff);
+}
+
+.article-seo-fold.card-body {
+    border: 0;
+}
+
+.article-seo-fold > summary.article-seo-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-sp-sm, 8px);
+    list-style: none;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--sky-c-text, #1a1d21);
+}
+
+.article-seo-fold > summary.article-seo-summary::-webkit-details-marker {
+    display: none;
+}
+
+.article-seo-fold > summary.article-seo-summary .form-hint {
+    margin: 0;
+    font-weight: 400;
+    font-size: 12px;
+}
+
+.article-seo-body {
+    margin-top: var(--ui-sp-md, 12px);
+    padding-top: var(--ui-sp-md, 12px);
+    border-top: 1px solid var(--sky-c-border, #e5e7eb);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-sp-md, 12px);
 }
 
 .article-body-head h2 {

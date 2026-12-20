@@ -31,7 +31,7 @@
           hx-post="/admin/mail/segments/bulk-delete"
           hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
           hx-disable="findAll button:not(:disabled)"
-          hx-confirm="{{ t("mlSegBulkDelCf", "确认批量删除所选分群？已发出与进行中的群发活动仍按发送时名单走，不受影响。") }}"
+          data-confirm="{{ t("mlSegBulkDelCf", "确认批量删除所选分群？已发出与进行中的群发活动仍按发送时名单走，不受影响。") }}"
           data-write-reload>
       <input type="hidden" name="csrf_token" value="{{csrf}}">
       {{if len(.Segments) > 0}}
@@ -79,7 +79,7 @@
     {{range _, sg := .Segments}}
     <form data-dirty-guard id="seg-del-{{sg.ID}}" data-write hx-post="/admin/mail/segment/delete"
           hx-target="#seg-write-result" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-          hx-confirm="{{ t("mailSegDelAsk", "删除这个分群？已发出与进行中的群发活动仍按发送时的名单走，不受影响。") }}">
+          data-confirm="{{ t("mailSegDelAsk", "删除这个分群？已发出与进行中的群发活动仍按发送时的名单走，不受影响。") }}">
       <input type="hidden" name="csrf_token" value="{{csrf}}">
       <input type="hidden" name="id" value="{{sg.ID}}">
     </form>

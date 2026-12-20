@@ -115,7 +115,7 @@
                 </form>
                 <form class="l10n-inline-form" data-write hx-post="/api/translations/save" hx-target="#l10n-slots" hx-swap="innerHTML"
                       hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                      hx-confirm="{{ t("l10nAskClear", "回退该槽位为主语言原文？") }}">
+                      data-confirm="{{ t("l10nAskClear", "回退该槽位为主语言原文？") }}">
                     {{csrfField()}}
                     <input type="hidden" name="projectId" value="{{pid}}">
                     <input type="hidden" name="entityType" value="{{etype}}">

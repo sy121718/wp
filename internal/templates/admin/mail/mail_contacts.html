@@ -74,19 +74,19 @@
           <option value="unsubscribed">{{ t("mlMktStUnsub", "已退订") }}</option>
         </select>
         <button type="submit" class="btn btn-sm" data-requires-js hidden
-                hx-confirm="{{t("mlMktBulkStAsk", "把选中的联系人改为所选状态？改成「退订」会同时写入抑制名单，之后不会再被群发到。")}}">{{t("mlMktBulkStSend", "批量改状态")}}</button>
+                data-confirm="{{t("mlMktBulkStAsk", "把选中的联系人改为所选状态？改成「退订」会同时写入抑制名单，之后不会再被群发到。")}}">{{t("mlMktBulkStSend", "批量改状态")}}</button>
         {{end}}
         {{if canDeleteContact}}
         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
                 hx-post="/api/mail/contact/delete"
-                hx-confirm="{{t("mlMktBulkDelAsk", "删除选中的联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
+                data-confirm="{{t("mlMktBulkDelAsk", "删除选中的联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
         {{end}}
         {{if canTagContact}}
         <input class="form-input" type="text" name="add" aria-label="{{ t("mlMktBulkTagAdd", "加上标签") }}" placeholder="{{ t("mlBulkTagAddPh", "加上标签：vip,华南") }}">
         <input class="form-input" type="text" name="remove" aria-label="{{ t("mlMktBulkTagRm", "去掉标签") }}" placeholder="{{ t("mlBulkTagDelPh", "去掉标签：vip") }}">
         <button type="submit" class="btn btn-sm" data-requires-js hidden
                 hx-post="/api/mail/contact/tag"
-                hx-confirm="{{t("mlMktBulkTagAsk", "给选中的联系人打标签？填在「去掉」里的标签会从他们身上移除。")}}">{{t("mlBulkTagApply", "批量打标签")}}</button>
+                data-confirm="{{t("mlMktBulkTagAsk", "给选中的联系人打标签？填在「去掉」里的标签会从他们身上移除。")}}">{{t("mlBulkTagApply", "批量打标签")}}</button>
         {{end}}
       {{yield bulkBarClose()}}
       {{end}}{{end}}
@@ -157,7 +157,7 @@
   {{if canDeleteContact}}
   <form data-dirty-guard id="contact-del-{{c.ID}}" class="hidden-form" data-write hx-post="/api/mail/contact/delete"
         hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-        hx-confirm="{{t("mlCtDelAsk", "删除该联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。")}}">
+        data-confirm="{{t("mlCtDelAsk", "删除该联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。")}}">
     <div data-write-result></div>
     <input type="hidden" name="id" value="{{c.ID}}">
   </form>

@@ -111,7 +111,7 @@
     {{range _, r := .Rows}}
     {{if canDelete}}
     <form data-write id="role-del-{{r.ID}}" method="post" hx-post="/admin/roles/delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="hidden-form"
-          hx-confirm="{{t("roleConfirmDel", "确认删除？")}}">
+          data-confirm="{{t("roleConfirmDel", "确认删除？")}}">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{r.ID}}">
         <div data-write-result hidden></div>

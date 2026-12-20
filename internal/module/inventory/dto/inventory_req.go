@@ -430,6 +430,7 @@ type StockPageQuery struct {
 	TimeTo      string `form:"timeTo"`
 	Page        int    `form:"page"`
 	Limit       int    `form:"limit"`
+	ReturnURL   string `form:"returnUrl"`
 }
 
 // ProjectPageQuery 是仅按工程筛选的页面查询。
