@@ -17,6 +17,7 @@ import (
 
 	seodto "go_wp/internal/module/seo/dto"
 	"go_wp/pkg/test/browser"
+	jet "go_wp/pkg/view/engine"
 
 	"github.com/chromedp/chromedp"
 )
@@ -370,36 +371,42 @@ func TestRound3Section72FullLinkageBrowser(t *testing.T) {
 	var bFirstQ string
 	var aErrOnce atomic.Bool
 
+	// 通过真实 Jet 引擎 + 生产 widget_shell.html 渲染宿主页面，
+	// 测试脚本不注入 preventDefault、htmx:after:swap 或 data-loaded 等任何联动逻辑。
+	widgetSet := groupDSet(t)
+
 	mux := http.NewServeMux()
 	mountStaticAssets(mux)
 	mux.HandleFunc("/host72", func(w http.ResponseWriter, r *http.Request) {
+		data := map[string]any{
+			"canAccess": func(string, ...string) bool { return true },
+		}
+		var sb strings.Builder
+		sb.WriteString(`<!doctype html><html><head><meta charset="utf-8"><script src="/static/js/ui/htmx.min.js"></script><script src="/static/js/ui/wp-htmx.js"></script></head><body><div data-hx-progress data-msg-error="加载失败" data-msg-network="网络异常" data-retry="重试"></div><form id="shared-filter" data-widget-filter><input id="q-input" name="q" value="init"><button id="go-btn" type="submit">Apply</button></form>`)
+		renderSlot := func(id, src, includeSel, trigger, swap string) string {
+			tpl, err := widgetSet.Parse("host72-"+id, fmt.Sprintf(`{{import "admin/partials/widget_shell.html"}}{{yield widgetSlot(id=%q, src=%q, includeSel=%q, trigger=%q, swap=%q)}}`, id, src, includeSel, trigger, swap))
+			if err != nil {
+				t.Fatalf("解析 widgetSlot 失败: %v", err)
+			}
+			vars := make(jet.VarMap)
+			vars.Set("t", groupDRenderScope().Translate)
+			vars.Set("canAccess", data["canAccess"])
+			var out strings.Builder
+			if err := tpl.Execute(&out, vars, data); err != nil {
+				t.Fatalf("渲染 widgetSlot 失败: %v", err)
+			}
+			return out.String()
+		}
+		sb.WriteString(`<section id="panel-a">`)
+		sb.WriteString(renderSlot("inst-a", "/frag72/a", "#shared-filter", "load", "innerHTML"))
+		sb.WriteString(`<button id="page-a-2" type="button" hx-get="/frag72/a?page=2" hx-include="#shared-filter" hx-target="#inst-a" hx-swap="innerHTML">A 第2页</button></section>`)
+		sb.WriteString(`<section id="panel-b" hidden>`)
+		sb.WriteString(renderSlot("inst-b", "/frag72/b", "#shared-filter", "intersect once", "innerHTML"))
+		sb.WriteString(`</section><section id="panel-c">`)
+		sb.WriteString(renderSlot("inst-c", "/frag72/c?p=1", "", "load", "innerHTML"))
+		sb.WriteString(`</section></body></html>`)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		// 纯原生 HTMX 联动（测试脚本不实现任何联动逻辑）：
-		// - 表单仅作共享参数源（hx-include="#shared-filter"）；
-		// - A 已加载，B 隐藏未激活（仅首次 intersect once 或已加载后响应 submit）；
-		// - C 独立无 hx-include。
-		_, _ = w.Write([]byte(`<!doctype html><html><head><meta charset="utf-8">
-<script src="/static/js/ui/htmx.min.js"></script>
-<script src="/static/js/ui/wp-htmx.js"></script>
-</head><body>
-<div data-hx-progress data-msg-error="加载失败" data-msg-network="网络异常" data-retry="重试"></div>
-<form id="shared-filter">
-  <input id="q-input" name="q" value="init">
-  <button id="go-btn" type="submit">Apply</button>
-</form>
-<section id="panel-a">
-  <div id="inst-a" data-widget hx-get="/frag72/a" hx-include="#shared-filter" hx-sync="this:replace"
-       hx-trigger="load, submit from:#shared-filter, wb:widget-retry" hx-target="this" hx-swap="innerHTML"></div>
-  <button id="page-a-2" type="button" hx-get="/frag72/a?page=2" hx-include="#shared-filter" hx-target="#inst-a" hx-swap="innerHTML">A 第2页</button>
-</section>
-<section id="panel-b" hidden>
-  <div id="inst-b" data-widget hx-get="/frag72/b" hx-include="#shared-filter" hx-sync="this:replace"
-       hx-trigger="intersect once, submit[document.getElementById('inst-b').dataset.loaded] from:#shared-filter, wb:widget-retry" hx-target="this" hx-swap="innerHTML"></div>
-</section>
-<section id="panel-c">
-  <div id="inst-c" data-widget hx-get="/frag72/c?p=1" hx-trigger="load, wb:widget-retry" hx-target="this" hx-swap="innerHTML"></div>
-</section>
-</body></html>`))
+		_, _ = w.Write([]byte(sb.String()))
 	})
 	mux.HandleFunc("/frag72/a", func(w http.ResponseWriter, r *http.Request) {
 		aReqs.Add(1)
@@ -451,20 +458,9 @@ func TestRound3Section72FullLinkageBrowser(t *testing.T) {
 	if err := s.Navigate(srv.URL + "/host72"); err != nil {
 		t.Fatal(err)
 	}
-	// 防止原生表单提交导致整页跳转；在真实后台中由表单 hx-get 阻止默认提交。
-	// 这里给 B 标记 data-loaded 模拟真实片段返回后的已加载标记，并只调用原生 submit 事件。
-	if _, err := browser.Eval[bool](s, `(function(){
-		document.getElementById('shared-filter').addEventListener('submit', function(e){ e.preventDefault(); });
-		document.body.addEventListener('htmx:after:swap', function(e){
-			var t = (e.detail && e.detail.ctx && e.detail.ctx.target) || (e.detail && e.detail.target);
-			if (t && t.id === 'inst-b') t.setAttribute('data-loaded', '1');
-		});
-		return true;
-	})()`); err != nil {
-		t.Fatal(err)
-	}
 	if err := s.WaitFor(`!!document.querySelector('.a-val') && !!document.querySelector('.c-val')`, 5*time.Second); err != nil {
-		t.Fatalf("等待初始加载超时: %v", err)
+		htmlA, _ := browser.Eval[string](s, `document.getElementById('inst-a')?.outerHTML || ''`)
+		t.Fatalf("等待初始加载超时: aReqs=%d cReqs=%d htmlA=%q issues=%+v err=%v", aReqs.Load(), cReqs.Load(), htmlA, s.Issues(), err)
 	}
 	_ = s.Sleep(150 * time.Millisecond)
 	if aReqs.Load() != 1 || bReqs.Load() != 0 || cReqs.Load() != 1 {
@@ -475,7 +471,7 @@ func TestRound3Section72FullLinkageBrowser(t *testing.T) {
 		t.Helper()
 		if _, err := browser.Eval[bool](s, fmt.Sprintf(`(function(){
 			document.getElementById('q-input').value = %q;
-			document.getElementById('shared-filter').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+			document.getElementById('go-btn').click();
 			return true;
 		})()`, val)); err != nil {
 			t.Fatal(err)

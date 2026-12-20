@@ -112,11 +112,14 @@
         return null;
     }
 
-    function setWidgetState(widget: Element, mode: 'loading' | 'error'): void {
+    function setWidgetState(widget: Element, mode: 'loading' | 'ready' | 'error'): void {
         widget.setAttribute('data-widget-state', mode);
+        if (mode === 'ready' || mode === 'error') {
+            widget.setAttribute('data-widget-loaded', '1');
+        }
         var skeletons = widget.querySelectorAll ? widget.querySelectorAll('[data-slot="skeleton"]') : [];
         for (var i = 0; i < skeletons.length; i++) {
-            (skeletons[i] as HTMLElement).hidden = mode === 'error';
+            (skeletons[i] as HTMLElement).hidden = mode !== 'loading';
         }
         var errWrap = widget.querySelector ? widget.querySelector('[data-widget-error]') as HTMLElement | null : null;
         if (errWrap) errWrap.hidden = mode !== 'error';
@@ -411,7 +414,15 @@
         },
         htmx_after_swap: function (_elt: Element, detail: WriteDetail) {
             var state = requests.get(detail.ctx);
-            if (state?.accepted) succeed(state, detail.ctx);
+            if (!state?.accepted) return;
+            var widget = widgetOf(state);
+            if (widget) {
+                var host = widget.isConnected ? widget : (state.target && state.target.isConnected ? state.target : null);
+                if (host && host.matches('[data-widget]')) {
+                    setWidgetState(host, 'ready');
+                }
+            }
+            succeed(state, detail.ctx);
         },
         htmx_error: function (_elt: Element, detail: WriteDetail) {
             var state = detail.ctx && requests.get(detail.ctx);
@@ -601,6 +612,24 @@
         var widget = retryBtn.closest?.('[data-widget]');
         if (!widget || widget.getAttribute('aria-busy') === 'true') return;
         widget.dispatchEvent(new CustomEvent('wb:widget-retry', { bubbles: false }));
+    });
+
+    // 共享筛选表单联动（生产契约）：表单声明 data-widget-filter 后，
+    // 提交只刷新已加载且通过 hx-include 显式引用该表单的 [data-widget]；
+    // 未激活/隐藏组件不预取，首次激活时 HTMX 自动通过 hx-include 读取表单最新值。
+    document.addEventListener('submit', function (event) {
+        var form = event.target as HTMLFormElement | null;
+        if (!form || !(form instanceof HTMLFormElement) || !form.matches('form[data-widget-filter]') || !form.id) return;
+        event.preventDefault();
+        var selector = '#' + form.id;
+        var widgets = document.querySelectorAll('[data-widget][hx-include]');
+        for (var i = 0; i < widgets.length; i++) {
+            var w = widgets[i];
+            if (!w.isConnected || !w.hasAttribute('data-widget-loaded')) continue;
+            var parts = (w.getAttribute('hx-include') || '').split(',').map(function (s) { return s.trim(); });
+            if (parts.indexOf(selector) < 0) continue;
+            w.dispatchEvent(new CustomEvent('wb:widget-retry', { bubbles: false }));
+        }
     });
 
     bridgeTransport();
