@@ -1,0 +1,82 @@
+package web
+
+import (
+	"fmt"
+	"strings"
+)
+
+// Method 返回该路由注册的 HTTP 方法。
+func (h *RouteHandle) Method() string {
+	if h == nil || h.route == nil {
+		return ""
+	}
+	return h.route.method
+}
+
+// Use 在当前路由挂载期追加前置中间件（位于分组中间件之后、处理器之前）并重编译调用链。
+// 仅供路由装配期调用，不用于请求期动态修改。
+func (h *RouteHandle) Use(mws ...Middleware) *RouteHandle {
+	if h == nil || h.route == nil {
+		panic("web: 在空路由句柄上追加中间件")
+	}
+	if len(mws) == 0 {
+		return h
+	}
+	chain := make([]Middleware, 0, len(h.route.middleware)+len(mws))
+	chain = append(chain, h.route.middleware...)
+	chain = append(chain, mws...)
+	names := make([]string, 0, len(chain)+1)
+	for _, m := range chain {
+		names = append(names, funcName(m))
+	}
+	names = append(names, h.route.handlerName)
+	h.route.middleware = chain
+	h.route.mwNames = names
+	h.route.compiledChain = compileMiddlewareChain(chain, h.route.handler)
+	return h
+}
+
+// SetMeta 在当前路由上写入按 Router 实例隔离的元数据。
+// 若同键已存在且值不同则 panic，防止冲突声明静默覆盖。
+func (h *RouteHandle) SetMeta(key string, val any) *RouteHandle {
+	if h == nil || h.route == nil {
+		panic("web: 在空路由句柄上写入元数据")
+	}
+	key = strings.TrimSpace(key)
+	if key == "" {
+		panic("web: 路由元数据键不能为空")
+	}
+	if h.route.meta == nil {
+		h.route.meta = make(map[string]any, 1)
+	}
+	if prev, exists := h.route.meta[key]; exists && prev != val {
+		panic(fmt.Sprintf("web: 路由 %s %s 元数据 %q 重复登记且值冲突", h.route.method, h.route.pattern, key))
+	}
+	h.route.meta[key] = val
+	return h
+}
+
+// MatchRouteMeta 使用与 ServeHTTP 完全相同的静态表 + 前缀树索引反查命中的路由模式与元数据，
+// 不执行任何中间件或处理器，也不跨 Router 实例共享任何全局状态。
+func (r *Router) MatchRouteMeta(method, rawPath, key string) (pattern string, val any, matched bool) {
+	if r == nil || r.index == nil {
+		return "", nil, false
+	}
+	cleaned := rawPath
+	if !isCleanPath(rawPath) {
+		cleaned = cleanPath(rawPath)
+	}
+	var res matchResult
+	r.index.lookup(strings.ToUpper(strings.TrimSpace(method)), cleaned, &res)
+	rt := res.rt
+	if rt == nil {
+		rt = res.headRoute
+	}
+	if rt == nil {
+		return "", nil, false
+	}
+	if rt.meta != nil {
+		val = rt.meta[key]
+	}
+	return rt.pattern, val, true
+}

@@ -99,11 +99,14 @@ psql_q "SELECT DISTINCT upper(v2) || ' ' || v1 FROM sys_casbin_rule
 # 页面/写入口可以显式指向别的鉴权对象（CasbinMiddlewareForPath* / PageAuthz*），
 # 那对 (obj, act) 同样必须能通过 Casbin —— 它没有同名 API 路由，但确实是某条真实入口在检查它。
 # CasbinMiddlewareForPath 未写 act 时按真实请求方法判定，登记全部方法；PageAuthz 未写时默认 GET。
-rg -o --no-filename '(CasbinMiddlewareForPath|PageAuthz)(?:As)?\("([^"]+)"(?:,\s*"([A-Z]+)")?' \
-    -r '$1|$2|$3' -g '*.go' internal 2>/dev/null \
-    | awk -F'|' -v methods="GET POST PUT DELETE PATCH" '{
+{
+    rg -o --no-filename '(CasbinMiddlewareForPath|PageAuthz)(?:As)?\("([^"]+)"(?:,\s*"([A-Z]+)")?' \
+        -r '$1|$2|$3' -g '*.go' internal 2>/dev/null
+    rg -o --no-filename '(GuardPage|GuardFragment)(?:As)?\([^,]+,\s*"([^"]+)"(?:,\s*"([A-Z]+)")?' \
+        -r '$1|$2|$3' -g '*.go' internal 2>/dev/null
+} | awk -F'|' -v methods="GET POST PUT DELETE PATCH" '{
         if ($3 != "") print $3 " " $2;
-        else if ($1 == "PageAuthz") print "GET " $2;
+        else if ($1 == "PageAuthz" || $1 == "GuardPage") print "GET " $2;
         else {
             n = split(methods, all, " ");
             for (i = 1; i <= n; i++) print all[i] " " $2;

@@ -63,6 +63,8 @@ type route struct {
 	scene string
 	// apiMeta 是可选 Open API v1 元数据（由链式 .OpenAPI(...) 声明）。
 	apiMeta *APIMeta
+	// meta 是可选的按路由隔离元数据（如鉴权目标声明），Router 本身不解释其语义。
+	meta map[string]any
 	// middleware 是注册时刻的中间件链副本：同一路由表被多个分组共享，
 	// 链必须跟着路由走，不能在 ServeHTTP 里取当前 Router 的全局链。
 	middleware []Middleware

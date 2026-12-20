@@ -1,8 +1,6 @@
 package seohttp
 
 import (
-	"net/http"
-
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	seodto "go_wp/internal/module/seo/dto"
@@ -107,39 +105,23 @@ func setupSeoRoutes(pages *web.Router, svc *seoservice.Service, sites projectcon
 
 	pages.GET("/system/extensions", mw.PageAuthz("/api/sysconfig/get"), h.ExtensionsPage).Name("admin.seo.systemExtensions")
 
-	const (
-		sysconfigReadAuthz = "/api/sysconfig/get"
-		sysconfigSaveAuthz = "/api/sysconfig/system/save"
-	)
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/system/traffic-bindings", sysconfigReadAuthz, http.MethodGet)
-	mw.RegisterRouteAuthz(http.MethodPost, "/admin/system/traffic-bindings/save", sysconfigSaveAuthz, http.MethodPost)
-	pages.Group("").Fragment().GET("/system/traffic-bindings", mw.CasbinMiddlewareForPath(sysconfigReadAuthz), h.TrafficBindings).Name("admin.seo.systemTrafficBindings")
-	pages.Group("").Fragment().POST("/system/traffic-bindings/save", mw.CasbinMiddlewareForPath(sysconfigSaveAuthz), h.TrafficBindingsSave).Name("admin.seo.systemTrafficBindingsSave")
+	mw.GuardFragment(pages.Group("").Fragment().GET("/system/traffic-bindings", h.TrafficBindings).Name("admin.seo.systemTrafficBindings"), "/api/sysconfig/get")
+	mw.GuardFragment(pages.Group("").Fragment().POST("/system/traffic-bindings/save", h.TrafficBindingsSave).Name("admin.seo.systemTrafficBindingsSave"), "/api/sysconfig/system/save")
 }
 
 // setupTrafficIndexRoutes 挂载索引收录、Sitemap 与抓取证据的读写入口。
 func setupTrafficIndexRoutes(pages *web.Router, svc *seoservice.Service, sites projectcontract.SiteReader) {
 	indexing := NewIndexingHandle(svc, sites)
 	const analyticsSummaryAuthz = "/api/analytics/summary"
-	readAuth := mw.CasbinMiddlewareForPath(analyticsSummaryAuthz)
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/traffic/indexing", analyticsSummaryAuthz, http.MethodGet)
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/traffic/index/snapshot-form", analyticsSummaryAuthz, http.MethodGet)
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/traffic/index/crawl-form", analyticsSummaryAuthz, http.MethodGet)
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/traffic/index/summary", analyticsSummaryAuthz, http.MethodGet)
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/traffic/index/reasons", analyticsSummaryAuthz, http.MethodGet)
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/traffic/index/urls", analyticsSummaryAuthz, http.MethodGet)
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/traffic/index/sitemap", analyticsSummaryAuthz, http.MethodGet)
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/traffic/index/crawl", analyticsSummaryAuthz, http.MethodGet)
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/traffic/index/crawl/evidence", analyticsSummaryAuthz, http.MethodGet)
-	pages.GET("/traffic/indexing", mw.PageAuthz(analyticsSummaryAuthz), indexing.Page).Name("admin.seo.trafficIndexing")
-	pages.Group("").Fragment().GET("/traffic/index/snapshot-form", readAuth, indexing.SnapshotForm).Name("admin.seo.trafficIndexSnapshotForm")
-	pages.Group("").Fragment().GET("/traffic/index/crawl-form", readAuth, indexing.CrawlForm).Name("admin.seo.trafficIndexCrawlForm")
-	pages.Group("").Fragment().GET("/traffic/index/summary", readAuth, indexing.Summary).Name("admin.seo.trafficIndexSummary")
-	pages.Group("").Fragment().GET("/traffic/index/reasons", readAuth, indexing.Reasons).Name("admin.seo.trafficIndexReasons")
-	pages.Group("").Fragment().GET("/traffic/index/urls", readAuth, indexing.URLs).Name("admin.seo.trafficIndexUrls")
-	pages.Group("").Fragment().GET("/traffic/index/sitemap", readAuth, indexing.Sitemap).Name("admin.seo.trafficIndexSitemap")
-	pages.Group("").Fragment().GET("/traffic/index/crawl", readAuth, indexing.CrawlPanel).Name("admin.seo.trafficIndexCrawl")
-	pages.Group("").Fragment().GET("/traffic/index/crawl/evidence", readAuth, indexing.CrawlEvidence).Name("admin.seo.trafficIndexCrawlEvidence")
+	mw.GuardPage(pages.GET("/traffic/indexing", indexing.Page).Name("admin.seo.trafficIndexing"), analyticsSummaryAuthz)
+	mw.GuardFragment(pages.Group("").Fragment().GET("/traffic/index/snapshot-form", indexing.SnapshotForm).Name("admin.seo.trafficIndexSnapshotForm"), analyticsSummaryAuthz)
+	mw.GuardFragment(pages.Group("").Fragment().GET("/traffic/index/crawl-form", indexing.CrawlForm).Name("admin.seo.trafficIndexCrawlForm"), analyticsSummaryAuthz)
+	mw.GuardFragment(pages.Group("").Fragment().GET("/traffic/index/summary", indexing.Summary).Name("admin.seo.trafficIndexSummary"), analyticsSummaryAuthz)
+	mw.GuardFragment(pages.Group("").Fragment().GET("/traffic/index/reasons", indexing.Reasons).Name("admin.seo.trafficIndexReasons"), analyticsSummaryAuthz)
+	mw.GuardFragment(pages.Group("").Fragment().GET("/traffic/index/urls", indexing.URLs).Name("admin.seo.trafficIndexUrls"), analyticsSummaryAuthz)
+	mw.GuardFragment(pages.Group("").Fragment().GET("/traffic/index/sitemap", indexing.Sitemap).Name("admin.seo.trafficIndexSitemap"), analyticsSummaryAuthz)
+	mw.GuardFragment(pages.Group("").Fragment().GET("/traffic/index/crawl", indexing.CrawlPanel).Name("admin.seo.trafficIndexCrawl"), analyticsSummaryAuthz)
+	mw.GuardFragment(pages.Group("").Fragment().GET("/traffic/index/crawl/evidence", indexing.CrawlEvidence).Name("admin.seo.trafficIndexCrawlEvidence"), analyticsSummaryAuthz)
 	pages.Group("").Fragment().POST("/traffic/index/snapshots", mw.CasbinMiddlewareForPath("/admin/traffic/index/snapshots"), indexing.ImportSnapshot).Name("admin.seo.trafficIndexSnapshots")
 	pages.Group("").Fragment().POST("/traffic/index/sitemap/sync", mw.CasbinMiddlewareForPath("/admin/traffic/index/sitemap/sync"), indexing.SitemapSync).Name("admin.seo.trafficIndexSitemapSync")
 	pages.Group("").Fragment().POST("/traffic/index/crawl", mw.CasbinMiddlewareForPath("/admin/traffic/index/crawl"), indexing.StartCrawl).Name("admin.seo.trafficIndexCrawlSave")

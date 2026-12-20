@@ -3,60 +3,61 @@ package middleware
 import (
 	"net/http"
 	"strings"
-	"sync"
+
+	"go_wp/pkg/web"
 )
 
-// AuthzTarget 描述某路由实际执行的 (对象, 方法) 授权判据。
-// 它只保存路由别名映射，不保存任何权限码或用户级授权结果。
+// RouteAuthzMetaKey 是挂在 *web.RouteHandle 元数据上的鉴权目标键。
+// 路由器本身不解释权限语义，仅按实例存储与反查。
+const RouteAuthzMetaKey = "authz.target"
+
+// AuthzTarget 描述某条路由实际执行的 (对象, 方法) 授权判据。
 type AuthzTarget struct {
 	Obj string
 	Act string
 }
 
-var (
-	routeAuthzMu  sync.RWMutex
-	routeAuthzMap = make(map[string]AuthzTarget)
-)
-
-func routeAuthzKey(method, pattern string) string {
-	return strings.ToUpper(strings.TrimSpace(method)) + " " + strings.TrimSpace(pattern)
-}
-
-// RegisterRouteAuthz 在路由挂载期登记某路由实际委托的授权对象与方法，
-// 供页面渲染期的 CanAccess 与真实鉴权中间件共享同一份定义（不跨请求缓存用户结论）。
-func RegisterRouteAuthz(routeMethod, routePattern, targetObj, targetAct string) {
-	if strings.TrimSpace(routePattern) == "" || strings.TrimSpace(targetObj) == "" {
-		return
-	}
-	act := strings.ToUpper(strings.TrimSpace(targetAct))
+func normalizeTarget(routeMethod, obj, act string) AuthzTarget {
+	obj = strings.TrimSpace(obj)
+	act = strings.ToUpper(strings.TrimSpace(act))
 	if act == "" {
 		act = strings.ToUpper(strings.TrimSpace(routeMethod))
 	}
 	if act == "" {
 		act = http.MethodGet
 	}
-	routeAuthzMu.Lock()
-	routeAuthzMap[routeAuthzKey(routeMethod, routePattern)] = AuthzTarget{
-		Obj: strings.TrimSpace(targetObj),
-		Act: act,
-	}
-	routeAuthzMu.Unlock()
+	return AuthzTarget{Obj: obj, Act: act}
 }
 
-// ResolveRouteAuthz 查询已登记的路由授权别名；未登记返回 ok=false（调用方沿用原路径模式）。
-func ResolveRouteAuthz(routeMethod, routePattern string) (obj, act string, ok bool) {
-	routeAuthzMu.RLock()
-	target, found := routeAuthzMap[routeAuthzKey(routeMethod, routePattern)]
-	routeAuthzMu.RUnlock()
-	if !found {
-		return "", "", false
-	}
-	return target.Obj, target.Act, true
+// GuardPage 为页面路由一次性声明并挂载 GET 鉴权中间件与渲染侧授权目标。
+// 同一条路由重复声明且目标冲突时会立即 panic，杜绝静默覆盖或双登记漂移。
+func GuardPage(h *web.RouteHandle, obj string) *web.RouteHandle {
+	return GuardPageAs(h, obj, http.MethodGet)
 }
 
-// ClearRouteAuthz 仅供测试隔离使用：清空已登记的路由授权别名。
-func ClearRouteAuthz() {
-	routeAuthzMu.Lock()
-	routeAuthzMap = make(map[string]AuthzTarget)
-	routeAuthzMu.Unlock()
+// GuardPageAs 为页面路由一次性声明并挂载显式方法鉴权中间件与渲染侧授权目标。
+func GuardPageAs(h *web.RouteHandle, obj, act string) *web.RouteHandle {
+	if h == nil {
+		panic("middleware: GuardPageAs 收到空路由句柄")
+	}
+	t := normalizeTarget(h.Method(), obj, act)
+	return h.SetMeta(RouteAuthzMetaKey, t).Use(PageAuthzAs(t.Obj, t.Act))
+}
+
+// GuardFragment 为片段/写接口路由一次性声明并挂载鉴权中间件与渲染侧授权目标。
+// 方法默认取该路由实际注册的 HTTP 方法。
+func GuardFragment(h *web.RouteHandle, obj string) *web.RouteHandle {
+	if h == nil {
+		panic("middleware: GuardFragment 收到空路由句柄")
+	}
+	return GuardFragmentAs(h, obj, h.Method())
+}
+
+// GuardFragmentAs 为片段/写接口路由一次性声明并挂载显式方法鉴权中间件与渲染侧授权目标。
+func GuardFragmentAs(h *web.RouteHandle, obj, act string) *web.RouteHandle {
+	if h == nil {
+		panic("middleware: GuardFragmentAs 收到空路由句柄")
+	}
+	t := normalizeTarget(h.Method(), obj, act)
+	return h.SetMeta(RouteAuthzMetaKey, t).Use(CasbinMiddlewareForPathAs(t.Obj, t.Act))
 }

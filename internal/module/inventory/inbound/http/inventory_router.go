@@ -123,11 +123,8 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 
 	inventoryPages := NewHandle(svc, InventoryPagePorts{Projects: project, Products: products})
 
-	const stockChangeAuthz = "/api/inventory/stock/change"
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/inventory/adjust", stockChangeAuthz, http.MethodPost)
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/inventory/stock", stockChangeAuthz, http.MethodPost)
-	pages.Fragment().GET("/inventory/adjust", mw.PageAuthzAs(stockChangeAuthz, http.MethodPost), inventoryPages.InventoryAdjustPage).Name("admin.inventory.adjust")
-	pages.Page().GET("/inventory/stock", mw.PageAuthzAs(stockChangeAuthz, http.MethodPost), inventoryPages.InventoryStockDetailPage).Name("admin.inventory.stock")
+	mw.GuardPageAs(pages.Fragment().GET("/inventory/adjust", inventoryPages.InventoryAdjustPage).Name("admin.inventory.adjust"), "/api/inventory/stock/change", http.MethodPost)
+	mw.GuardPageAs(pages.Page().GET("/inventory/stock", inventoryPages.InventoryStockDetailPage).Name("admin.inventory.stock"), "/api/inventory/stock/change", http.MethodPost)
 
 	pages.Page().GET("/inventory/warehouses", mw.PageAuthz("/api/inventory/warehouse/list"), inventoryPages.InventoryWarehousesPage).Name("admin.inventory.warehouses")
 	pages.Fragment().GET("/inventory/warehouses/new", mw.PageAuthzAs("/api/inventory/warehouse/create", "POST"), inventoryPages.InventoryWarehouseNewPage).Name("admin.inventory.warehousesNew")

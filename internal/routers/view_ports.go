@@ -44,11 +44,11 @@ func wireViewPorts(router *web.Router, debug bool) {
 			if uid <= 0 {
 				return false
 			}
-			// 先按真实路由索引归一化到路由模式（覆盖动态参数路径），再沿用路由装配期
-			// 登记的唯一授权别名与方法（覆盖 CasbinMiddlewareForPath / PageAuthzAs）。
-			if pattern, ok := router.MatchRoute(method, path); ok {
-				if obj, act, found := mw.ResolveRouteAuthz(method, pattern); found {
-					path, method = obj, act
+			// 单一来源：按当前 Router 实例的路由索引归一化到模式（覆盖动态参数路径），
+			// 并直接读取该路由挂载期由 mw.Guard* 写入的授权目标元数据（无全局别名表）。
+			if pattern, rawMeta, ok := router.MatchRouteMeta(method, path, mw.RouteAuthzMetaKey); ok {
+				if target, has := rawMeta.(mw.AuthzTarget); has && target.Obj != "" {
+					path, method = target.Obj, target.Act
 				} else {
 					path = pattern
 				}

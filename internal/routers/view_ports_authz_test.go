@@ -11,7 +11,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-func TestViewPortsAuthzResolvesAliasesDynamicPatternsAndPolicyChanges(t *testing.T) {
+func TestViewPortsAuthzSingleSourceIsolationConflictAndRealMiddleware(t *testing.T) {
 	enforcer, err := casbin.NewMemoryEnforcerForTest()
 	if err != nil {
 		t.Fatalf("构造测试 Casbin Enforcer 失败: %v", err)
@@ -19,58 +19,63 @@ func TestViewPortsAuthzResolvesAliasesDynamicPatternsAndPolicyChanges(t *testing
 	restoreEnforcer := casbin.InstallEnforcerForTest(enforcer)
 	t.Cleanup(restoreEnforcer)
 	t.Cleanup(func() {
-		mw.ClearRouteAuthz()
 		pageview.SetAdminPort(pageview.AdminPort{})
 	})
 
-	mw.ClearRouteAuthz()
 	router := web.New(nil)
-	noop := func(c *web.Ctx) { c.Writer().WriteHeader(http.StatusOK) }
+	router.Use(func(c *web.Ctx) {
+		if c.QueryValue("uid") == "101" {
+			c.Set("user_id", int64(101))
+		}
+		c.Next()
+	})
+	okHandler := func(c *web.Ctx) { c.Writer().WriteHeader(http.StatusOK) }
 
-	// 复现路由装配期登记的唯一授权别名与动态参数路由。
+	// 单一声明：mw.Guard* 同时挂载真实中间件与渲染侧授权元数据（零重复路径、零全局别名表）。
 	admin := router.Group("/admin")
-	admin.GET("/traffic/index/crawl/evidence", noop)
-	admin.GET("/traffic/index/sitemap", noop)
-	admin.GET("/traffic/index/crawl", noop)
-	admin.GET("/system/traffic-bindings", noop)
-	admin.POST("/system/traffic-bindings/save", noop)
-	admin.GET("/inventory/stock", noop)
-	admin.GET("/inventory/adjust", noop)
-	admin.GET("/products/{id}", noop)
-	admin.GET("/items/{id}/summary", noop)
+	mw.GuardFragment(admin.GET("/traffic/index/crawl/evidence", okHandler), "/api/analytics/summary")
+	mw.GuardFragment(admin.GET("/traffic/index/sitemap", okHandler), "/api/analytics/summary")
+	mw.GuardFragment(admin.GET("/traffic/index/crawl", okHandler), "/api/analytics/summary")
+	mw.GuardFragment(admin.POST("/traffic/index/crawl", okHandler), "/admin/traffic/index/crawl")
+	mw.GuardFragment(admin.GET("/system/traffic-bindings", okHandler), "/api/sysconfig/get")
+	mw.GuardFragment(admin.POST("/system/traffic-bindings/save", okHandler), "/api/sysconfig/system/save")
+	mw.GuardPageAs(admin.GET("/inventory/stock", okHandler), "/api/inventory/stock/change", http.MethodPost)
+	mw.GuardPageAs(admin.GET("/inventory/adjust", okHandler), "/api/inventory/stock/change", http.MethodPost)
+	admin.GET("/products/{id}", okHandler)
+	mw.GuardFragment(admin.GET("/items/{id}/summary", okHandler), "/api/items/summary")
 
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/traffic/index/crawl/evidence", "/api/analytics/summary", http.MethodGet)
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/traffic/index/sitemap", "/api/analytics/summary", http.MethodGet)
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/traffic/index/crawl", "/api/analytics/summary", http.MethodGet)
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/system/traffic-bindings", "/api/sysconfig/get", http.MethodGet)
-	mw.RegisterRouteAuthz(http.MethodPost, "/admin/system/traffic-bindings/save", "/api/sysconfig/system/save", http.MethodPost)
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/inventory/stock", "/api/inventory/stock/change", http.MethodPost)
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/inventory/adjust", "/api/inventory/stock/change", http.MethodPost)
-	mw.RegisterRouteAuthz(http.MethodGet, "/admin/items/{id}/summary", "/api/items/summary", http.MethodGet)
+	// 冲突声明必须 panic，禁止静默覆盖。
+	t.Run("冲突声明 panic", func(t *testing.T) {
+		rConflict := web.New(nil)
+		rh := rConflict.GET("/admin/dup", okHandler)
+		mw.GuardFragment(rh, "/api/a")
+		defer func() {
+			if recover() == nil {
+				t.Fatal("同一条路由重复声明不同授权目标时应 panic")
+			}
+		}()
+		mw.GuardFragment(rh, "/api/b")
+	})
 
 	wireViewPorts(router, false)
 
-	// 真实 Casbin 策略：role_reader 激活，含 analytics/sysconfig 读与 inventory stock POST 写。
+	// 真实 Casbin 策略。
 	if _, err := enforcer.AddRoleForUser("101", "role_reader"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := enforcer.AddNamedGroupingPolicy("g2", "role_reader", "active"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := enforcer.AddPolicy("role_reader", "/api/analytics/summary", "GET", "analytics.read"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := enforcer.AddPolicy("role_reader", "/api/sysconfig/get", "GET", "sysconfig.read"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := enforcer.AddPolicy("role_reader", "/api/inventory/stock/change", "POST", "inventory.stock"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := enforcer.AddPolicy("role_reader", "/admin/products/{id}", "GET", "product.read"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := enforcer.AddPolicy("role_reader", "/api/items/summary", "GET", "items.summary"); err != nil {
-		t.Fatal(err)
+	for _, p := range [][3]string{
+		{"/api/analytics/summary", "GET", "analytics.read"},
+		{"/api/sysconfig/get", "GET", "sysconfig.read"},
+		{"/api/inventory/stock/change", "POST", "inventory.stock"},
+		{"/admin/products/{id}", "GET", "product.read"},
+		{"/api/items/summary", "GET", "items.summary"},
+	} {
+		if _, err := enforcer.AddPolicy("role_reader", p[0], p[1], p[2]); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	probe := func(uid int64, path string, method ...string) bool {
@@ -87,57 +92,62 @@ func TestViewPortsAuthzResolvesAliasesDynamicPatternsAndPolicyChanges(t *testing
 		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/probe", nil))
 		return allowed
 	}
-
-	// 1. 未登录严格 fail-closed。
-	if probe(0, "/admin/traffic/index/sitemap") {
-		t.Fatal("未登录用户不应通过 CanAccess")
+	serveStatus := func(method, target string) int {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(method, target, nil))
+		return rec.Code
 	}
 
-	// 2. 四个 SEO/流量 Widget 仅凭真实 src 即可命中对应 Casbin 别名。
-	for _, p := range []string{
-		"/admin/traffic/index/crawl/evidence?project=p1",
-		"/admin/traffic/index/sitemap?project=p1",
-		"/admin/traffic/index/crawl?project=p1&run=7",
-		"/admin/system/traffic-bindings?project=p1",
-	} {
-		if !probe(101, p) {
-			t.Errorf("期望 role_reader 可访问 %s", p)
-		}
+	// 1. 同一声明同时驱动 CanAccess 与真实 HTTP 中间件结果。
+	if !probe(101, "/admin/traffic/index/crawl?project=p1") || serveStatus(http.MethodGet, "/admin/traffic/index/crawl?uid=101") != http.StatusOK {
+		t.Fatal("GET /admin/traffic/index/crawl 应同时在渲染与中间件放行")
 	}
-
-	// 3. 写端点未授权时严格拒绝；授权后立即生效。
-	if probe(101, "/admin/system/traffic-bindings/save", http.MethodPost) {
-		t.Fatal("未授权 POST /api/sysconfig/system/save 时不应放行")
+	// 同路径不同方法：POST /admin/traffic/index/crawl 不得沿用 GET 授权。
+	if probe(101, "/admin/traffic/index/crawl", http.MethodPost) || serveStatus(http.MethodPost, "/admin/traffic/index/crawl?uid=101") != http.StatusForbidden {
+		t.Fatal("POST /admin/traffic/index/crawl 不应沿用 GET 读权限")
+	}
+	// 未授权写入口：CanAccess 与中间件一致拒绝；授权后立即放行；撤回后立即拒绝。
+	if probe(101, "/admin/system/traffic-bindings/save", http.MethodPost) || serveStatus(http.MethodPost, "/admin/system/traffic-bindings/save?uid=101") != http.StatusForbidden {
+		t.Fatal("未授权 traffic-bindings/save 应一致拒绝")
 	}
 	if _, err := enforcer.AddPolicy("role_reader", "/api/sysconfig/system/save", "POST", "sysconfig.save"); err != nil {
 		t.Fatal(err)
 	}
-	if !probe(101, "/admin/system/traffic-bindings/save", http.MethodPost) {
-		t.Fatal("授予策略后应立即放行 /admin/system/traffic-bindings/save")
+	if !probe(101, "/admin/system/traffic-bindings/save", http.MethodPost) || serveStatus(http.MethodPost, "/admin/system/traffic-bindings/save?uid=101") != http.StatusOK {
+		t.Fatal("授予策略后 traffic-bindings/save 应立即一致放行")
 	}
 	if _, err := enforcer.RemovePolicy("role_reader", "/api/sysconfig/system/save", "POST", "sysconfig.save"); err != nil {
 		t.Fatal(err)
 	}
-	if probe(101, "/admin/system/traffic-bindings/save", http.MethodPost) {
-		t.Fatal("撤回策略后应立即拒绝（不得跨请求缓存）")
+	if probe(101, "/admin/system/traffic-bindings/save", http.MethodPost) || serveStatus(http.MethodPost, "/admin/system/traffic-bindings/save?uid=101") != http.StatusForbidden {
+		t.Fatal("撤回策略后 traffic-bindings/save 应立即一致拒绝")
 	}
 
-	// 4. 库存页维持 POST /api/inventory/stock/change 语义。
-	if !probe(101, "/admin/inventory/stock") || !probe(101, "/admin/inventory/adjust") {
-		t.Fatal("具备 POST /api/inventory/stock/change 的角色应可访问库存页与调整抽屉")
+	// 2. 库存页维持 POST /api/inventory/stock/change 语义。
+	if !probe(101, "/admin/inventory/stock") || serveStatus(http.MethodGet, "/admin/inventory/stock?uid=101") != http.StatusOK {
+		t.Fatal("库存详情页与中间件应一致放行")
 	}
-	if probe(202, "/admin/inventory/stock") {
-		t.Fatal("无策略用户不应访问库存页")
+	if probe(0, "/admin/inventory/stock") || serveStatus(http.MethodGet, "/admin/inventory/stock") != http.StatusUnauthorized {
+		t.Fatal("未登录访问库存详情页应一致拒绝")
 	}
 
-	// 5. 动态 {id} 路径归一化与别名解析。
-	if !probe(101, "/admin/products/42") {
-		t.Fatal("动态路由 /admin/products/42 应归一化到 /admin/products/{id} 放行")
+	// 3. 动态 {id} 路径归一化与别名。
+	if !probe(101, "/admin/products/42") || !probe(101, "/admin/items/99/summary") {
+		t.Fatal("动态路径 {id} 归一化与别名解析失败")
 	}
-	if !probe(101, "/admin/items/99/summary") {
-		t.Fatal("动态别名路由 /admin/items/99/summary 应映射到 /api/items/summary 放行")
+	if serveStatus(http.MethodGet, "/admin/items/99/summary?uid=101") != http.StatusOK {
+		t.Fatal("动态路径真实中间件放行失败")
 	}
-	if probe(101, "/admin/products/42", http.MethodPost) {
-		t.Fatal("方法不匹配时不应放行")
+
+	// 4. 两套 Router 实例完全隔离，互不污染。
+	router2 := web.New(nil)
+	mw.GuardFragment(router2.Group("/admin").GET("/traffic/index/sitemap", okHandler), "/api/denied-only-in-router2")
+	_, meta1, ok1 := router.MatchRouteMeta(http.MethodGet, "/admin/traffic/index/sitemap", mw.RouteAuthzMetaKey)
+	_, meta2, ok2 := router2.MatchRouteMeta(http.MethodGet, "/admin/traffic/index/sitemap", mw.RouteAuthzMetaKey)
+	if !ok1 || !ok2 {
+		t.Fatal("两套 Router 实例都应命中各自元数据")
+	}
+	if meta1.(mw.AuthzTarget).Obj != "/api/analytics/summary" || meta2.(mw.AuthzTarget).Obj != "/api/denied-only-in-router2" {
+		t.Fatalf("两套 Router 实例发生元数据串扰: r1=%v r2=%v", meta1, meta2)
 	}
 }
