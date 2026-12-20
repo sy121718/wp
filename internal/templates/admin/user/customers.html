@@ -66,6 +66,7 @@
                 {{end}}
                             </div>
             <form method="get" action="/admin/customers" class="filter-fields" data-auto-filter>
+                {{if .FilterProject}}<input type="hidden" name="project" value="{{.FilterProject}}">{{end}}
                 <x-search id="customers-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("custPhKeywShort", "邮箱 / 用户名 / 昵称 / 展示名")' :label='t("uiFieldKeyword", "关键词")' />
                 {* 状态 / 邮箱 / 锁定由上方徽章筛选，这里只用隐藏域带回，避免 GET 提交丢掉徽章维度。 *}
                 <input type="hidden" name="status" value="{{if fStatus >= 0}}{{fStatus}}{{end}}">

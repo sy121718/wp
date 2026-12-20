@@ -29,7 +29,7 @@
 
 {{block customerTabAnchor(tab, tone)}}<a class="badge badge-{{tone}}" href="{{ safeURL((tab.URL)) }}"{{if tab.Active}} aria-current="true"{{end}}>{{if tab.Active}}<strong>✓ {{t(tab.LabelKey, tab.Label)}}</strong>{{else}}{{t(tab.LabelKey, tab.Label)}}{{end}} {{tab.Count}}</a>{{end}}
 
-{{block rfmStackedBar(vipW=0, potW=0, lowW=0, potX=0, lowX=0, rows=nil, linked=false)}}
+{{block rfmStackedBar(vipW=0, potW=0, lowW=0, potX=0, lowX=0, rows=nil, linked=false, project="", from="", to="")}}
 <svg class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" aria-label="{{ t("custOvTabRfm", "RFM 分层") }}">
     {{if vipW > 0}}<rect class="stacked-seg-2" x="0" y="0" width="{{ fixed(vipW, 1) }}" height="14" rx="2"/>{{end}}
     {{if potW > 0}}<rect class="stacked-seg-1" x="{{ fixed(potX, 1) }}" y="0" width="{{ fixed(potW, 1) }}" height="14" rx="2"/>{{end}}
@@ -38,7 +38,8 @@
 <div class="stacked-legend">
     {{if rows}}{{range _, r := rows}}
     {{rLabel := r.Label}}{{if r.Key == "vip"}}{{rLabel = t("custRfmSegVip", "高价值")}}{{else if r.Key == "potential"}}{{rLabel = t("custRfmPossible", "潜力")}}{{else if r.Key == "low_value"}}{{rLabel = t("custRfmLowValue", "一般")}}{{end}}
-    <span><span class="stacked-dot{{if r.Key == "vip"}} stacked-dot--ok{{else if r.Key == "low_value"}} stacked-dot--mute{{end}}"></span>{{if linked}}<a class="row-title-link" href="{{ queryURL(route("admin.user.customers"), "rfm", r.Key) }}">{{ rLabel }}</a>{{else}}{{ rLabel }}{{end}}：{{ r.Count }}（{{ fixed(r.SharePct, 1) }}%）</span>
+    {{drillURL := queryURL(route("admin.user.customers"), "rfm", r.Key)}}{{if project}}{{drillURL = queryURL(drillURL, "project", project)}}{{end}}{{if from}}{{drillURL = queryURL(drillURL, "segmentFrom", from)}}{{end}}{{if to}}{{drillURL = queryURL(drillURL, "segmentTo", to)}}{{end}}
+    <span><span class="stacked-dot{{if r.Key == "vip"}} stacked-dot--ok{{else if r.Key == "low_value"}} stacked-dot--mute{{end}}"></span>{{if linked}}<a class="row-title-link" href="{{ drillURL }}">{{ rLabel }}</a>{{else}}{{ rLabel }}{{end}}：{{ r.Count }}（{{ fixed(r.SharePct, 1) }}%）</span>
     {{end}}{{end}}
 </div>
 {{end}}

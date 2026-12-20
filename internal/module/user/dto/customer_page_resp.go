@@ -52,9 +52,11 @@ type CohortColumnResp struct {
 
 // CustomerCohortPageResp 是客户概览 / 群组留存页的渲染数据。
 type CustomerCohortPageResp struct {
-	Title string
-	Path  string
-	Range any
+	Title           string
+	Path            string
+	Range           any
+	SelectedProject string
+	ShowSeeAll      bool
 
 	ErrKey      string
 	ErrFallback string
@@ -133,10 +135,11 @@ type RfmSegmentTabResp struct {
 
 // CustomerRfmPageResp 是 RFM 分析页的渲染数据。
 type CustomerRfmPageResp struct {
-	Title   string
-	Path    string
-	Range   any
-	Segment string
+	Title           string
+	Path            string
+	Range           any
+	SelectedProject string
+	Segment         string
 
 	ErrKey      string
 	ErrFallback string
@@ -233,6 +236,7 @@ type CustomersListPageResp struct {
 	TierOptions []MembershipTierOptionResp
 
 	FilterActive      bool
+	FilterProject     string
 	FilterStatus      int
 	FilterVerified    int
 	FilterLocked      bool

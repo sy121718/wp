@@ -79,7 +79,7 @@ func TestCustomerCounterTabsCarryNoTone(t *testing.T) {
 }
 
 func TestCustomerRfmSegmentTabsCarryNoTone(t *testing.T) {
-	tabs := customerRfmSegmentTabs(rfmSample(), "", userdto.CustomerOverviewRangeResp{From: "2026-10-01", To: "2026-10-05"})
+	tabs := customerRfmSegmentTabs(rfmSample(), "", userdto.CustomerOverviewRangeResp{From: "2026-10-01", To: "2026-10-05"}, "p2")
 	if len(tabs) != 4 {
 		t.Fatalf("分段徽章应有 4 个（全部 / 高价值 / 潜力 / 一般），实得 %d", len(tabs))
 	}

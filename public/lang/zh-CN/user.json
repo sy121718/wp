@@ -1387,6 +1387,14 @@
       "remark": "internal/module/user/inbound/http/customer_membership.go"
     },
     {
+      "key": "custProjBad",
+      "value": "工程不存在或无权访问。",
+      "scope": "admin_ui",
+      "httpCode": 403,
+      "category": "admin",
+      "remark": "internal/module/user/inbound/http/customer_cohort_handle.go"
+    },
+    {
       "key": "custMbrTier",
       "value": "当前等级",
       "scope": "admin_ui",

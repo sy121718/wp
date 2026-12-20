@@ -120,6 +120,7 @@ const (
 	KeyCustomerMembershipUnavailable    = "custMbrUnavail"
 	KeyCustomerMembershipNoProject      = "custMbrNoProj"
 	KeyCustomerMembershipFailed         = "custMbrFailed"
+	KeyCustomerProjectInvalid           = "custProjBad"
 )
 
 const (

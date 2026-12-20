@@ -3,18 +3,21 @@
    - 独立 RFM 页：复用 customer_badges.html 中的 rfmStackedBar 块（零重复 SVG）。 *}
 {{import "customer_badges.html"}}
 {{showSeeAll := isset(.ShowSeeAll) && .ShowSeeAll}}
+{{selProj := ""}}{{if isset(.SelectedProject)}}{{selProj = .SelectedProject}}{{end}}
+{{rfmFrom := ""}}{{rfmTo := ""}}{{if isset(.Range) && .Range}}{{rfmFrom = .Range.From}}{{rfmTo = .Range.To}}{{end}}
 <div class="stack">
     <section class="card card-body">
         <div class="page-actions">
             <h2 class="card-title">{{ t("custOvTabRfm", "RFM 分层") }}</h2>
             {{if showSeeAll}}
-            <a class="hint hint-end" href="{{ route("admin.user.customersRfm") }}">{{ t("custSeeAll", "查看全部 →") }}</a>
+            {{seeAllURL := queryURL(route("admin.user.customersRfm"), "from", rfmFrom, "to", rfmTo)}}{{if selProj}}{{seeAllURL = queryURL(route("admin.user.customersRfm"), "project", selProj, "from", rfmFrom, "to", rfmTo)}}{{end}}
+            <a class="hint hint-end" href="{{ seeAllURL }}">{{ t("custSeeAll", "查看全部 →") }}</a>
             {{end}}
         </div>
         {{if !isset(.RfmReady) || !.RfmReady}}
         <p class="hint">{{ t("custOvRfmEmpty", "这个区间没有可做 RFM 分层的客户。") }}</p>
         {{else}}
-        {{yield rfmStackedBar(vipW=.RfmVipW, potW=.RfmPotW, lowW=.RfmLowW, potX=.RfmPotX, lowX=.RfmLowX, rows=.RfmRows, linked=showSeeAll)}}
+        {{yield rfmStackedBar(vipW=.RfmVipW, potW=.RfmPotW, lowW=.RfmLowW, potX=.RfmPotX, lowX=.RfmLowX, rows=.RfmRows, linked=showSeeAll, project=selProj, from=rfmFrom, to=rfmTo)}}
         {{end}}
     </section>
 

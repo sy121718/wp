@@ -436,6 +436,7 @@ func customerListPageData(list *userdto.CustomerListResp, filter userdto.Custome
 
 		CounterTabs:       customerCounterTabs(counters, filter),
 		FilterActive:      customerFilterActive(filter),
+		FilterProject:     filter.Project,
 		FilterLocked:      filter.Locked,
 		FilterKeyword:     filter.Keyword,
 		FilterStatus:      filter.Status,
@@ -680,6 +681,7 @@ func customerFilterValues(filter userdto.CustomerFilter) url.Values {
 			q.Set(k, v)
 		}
 	}
+	setIf("project", filter.Project)
 	setIf("keyword", filter.Keyword)
 	setIf("status", customerStatusQueryValue(filter.Status))
 	setIf("emailVerified", customerVerifiedQueryValue(filter.EmailVerified))
@@ -972,6 +974,7 @@ func customerPageFilterOf(query *userdto.CustomersPageQuery) userdto.CustomerFil
 		singleTierID = tierIDValues[0]
 	}
 	return userdto.CustomerFilter{
+		Project:        strings.TrimSpace(query.Project),
 		Keyword:        strings.TrimSpace(query.Keyword),
 		Status:         customerPageStatus(query.Status),
 		EmailVerified:  customerPageEmailVerified(query.EmailVerified),

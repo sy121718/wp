@@ -13,6 +13,7 @@ import (
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"net/http"
+	"net/url"
 	"strconv"
 	"time"
 )
@@ -25,17 +26,19 @@ func (h *CustomerHandle) rfmSegmentIDs(ctx context.Context, f userdto.CustomerFi
 	if h.rfm == nil || h.projects == nil {
 		return nil, customerRfmSegmentUnavailableLabel.msg()
 	}
-	list, perr := h.projects.List(ctx)
-	if perr != nil {
+	selected, errMsg := h.resolveAuthorizedProject(ctx, f.Project)
+	if !errMsg.Empty() {
+		if errMsg.Key == userenums.KeyCustomerProjectInvalid {
+			return nil, errMsg
+		}
 		return nil, customerRfmSegmentUnavailableLabel.msg()
 	}
-	if len(list) == 0 {
-
+	if selected == "" {
 		return []int64{}, facing.Msg{}
 	}
 	from, to := customerSegmentWindow(f, time.Now())
 	res, err := h.rfm.CustomerRfmSegmentIDsByRange(ctx, &orderdto.CustomerRfmSegmentIDsReq{
-		ProjectID: list[0].ID,
+		ProjectID: selected,
 		From:      from,
 		To:        to,
 		Segment:   f.RfmSegment,
@@ -191,7 +194,7 @@ func customerRfmPageData(title string, rng userdto.CustomerOverviewRangeResp,
 		{Key: "potential", Label: "custRfmPossible", Count: res.Potential, SharePct: rw[1]},
 		{Key: "low_value", Label: "custRfmLowValue", Count: res.LowValue, SharePct: rw[2]},
 	}
-	view.SegmentTabs = customerRfmSegmentTabs(res, segment, rng)
+	view.SegmentTabs = customerRfmSegmentTabs(res, segment, rng, "")
 	view.ScoreRows = customerRfmScoreRows(res)
 	return view
 }
@@ -239,19 +242,23 @@ func customerRfmScoreRows(res *orderdto.CustomerRfmResp) []*userdto.RfmScoreRowR
 	return out
 }
 
-func customerRfmSegmentTabs(res *orderdto.CustomerRfmResp, active string, rng userdto.CustomerOverviewRangeResp) []userdto.RfmSegmentTabResp {
+func customerRfmSegmentTabs(res *orderdto.CustomerRfmResp, active string, rng userdto.CustomerOverviewRangeResp, project string) []userdto.RfmSegmentTabResp {
 	if res == nil {
 		return nil
 	}
 	mk := func(key, labelKey, label string, count int64) userdto.RfmSegmentTabResp {
-		url := customerRfmPath + "?" + customerRangeQuery(rng)
+		q := customerRangeQuery(rng)
+		if project != "" {
+			q += "&project=" + url.QueryEscape(project)
+		}
+		tabURL := customerRfmPath + "?" + q
 		if key != "" {
-			url += "&segment=" + key
+			tabURL += "&segment=" + key
 		}
 
 		return userdto.RfmSegmentTabResp{
 			Key: key, LabelKey: labelKey, Label: label,
-			Count: count, Active: key == active, URL: url,
+			Count: count, Active: key == active, URL: tabURL,
 		}
 	}
 	return []userdto.RfmSegmentTabResp{
@@ -286,24 +293,29 @@ func (h *CustomerHandle) CustomerRfmPage(c *web.Ctx) {
 
 	var res *orderdto.CustomerRfmResp
 	var errMsg facing.Msg
+	var selected string
 	switch {
 	case h.rfm == nil:
 		errMsg = customerRfmUnavailableLabel.msg()
 	case h.projects == nil:
 		errMsg = customerRfmUnavailableLabel.msg()
 	default:
-		list, perr := h.projects.List(ctx)
-		if perr != nil {
-			errMsg = customerRfmUnavailableLabel.msg()
+		sel, perr := h.resolveAuthorizedProject(ctx, query.Project)
+		if !perr.Empty() {
+			if perr.Key == userenums.KeyCustomerProjectInvalid {
+				errMsg = perr
+			} else {
+				errMsg = customerRfmUnavailableLabel.msg()
+			}
 			break
 		}
-		if len(list) == 0 {
-
+		selected = sel
+		if selected == "" {
 			errMsg = facing.Msg{}
 			break
 		}
 		out, rerr := h.rfm.CustomerRfmByRange(ctx, &orderdto.CustomerRfmReq{
-			ProjectID: list[0].ID,
+			ProjectID: selected,
 			From:      rng.From,
 			To:        rng.To,
 			Segment:   segment,
@@ -332,8 +344,14 @@ func (h *CustomerHandle) CustomerRfmPage(c *web.Ctx) {
 	}
 	view := customerRfmPageData(customerLabelText(c, customerRfmTitleLabel), rng, res,
 		rows, segment, page, limit, total, errMsg)
+	view.SelectedProject = selected
+	view.SegmentTabs = customerRfmSegmentTabs(res, segment, rng, selected)
 
-	rfnBase := customerRfmPath + "?" + customerRangeQuery(rng)
+	rfnQuery := customerRangeQuery(rng)
+	if selected != "" {
+		rfnQuery += "&project=" + url.QueryEscape(selected)
+	}
+	rfnBase := customerRfmPath + "?" + rfnQuery
 	if segment != "" {
 		rfnBase += "&segment=" + segment
 	}

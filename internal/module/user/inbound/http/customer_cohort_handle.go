@@ -1,6 +1,7 @@
 package userhttp
 
 import (
+	"context"
 	orderdto "go_wp/internal/module/order/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	userdto "go_wp/internal/module/user/dto"
@@ -12,6 +13,7 @@ import (
 	"go_wp/pkg/web"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -291,12 +293,24 @@ func (h *CustomerHandle) CustomerOverviewPage(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
 		return
 	}
-	rng, selected := h.customerOverviewScope(c, query)
-	// RFM 分层已迁入 co-rfm 非默认页签按需加载（CustomerRfmPanelFragment），
-	// 主概览页不再同步调用 CustomerRfmByRange。
-	growth, prev, trend, errMsg := h.customerOverviewFacts(c, selected, rng)
-	pageview.RenderPage(c, CustomerOverviewPageTemplate,
-		customerOverviewPageData(customerLabelText(c, customerOverviewTitleLabel), rng, growth, prev, trend, nil, errMsg))
+	pageview.RenderPage(c, CustomerOverviewPageTemplate, h.customerOverviewView(c, query))
+}
+
+func (h *CustomerHandle) customerOverviewView(c *web.Ctx, query *userdto.CustomerRangePageQuery) *userdto.CustomerCohortPageResp {
+	rng, selected, scopeErr := h.customerOverviewScope(c, query)
+	var growth, prev *orderdto.CustomerGrowthResp
+	var trend *orderdto.CustomerGrowthTrendResp
+	var errMsg facing.Msg
+	if !scopeErr.Empty() {
+		errMsg = scopeErr
+	} else {
+		// RFM 分层已迁入 co-rfm 非默认页签按需加载（CustomerRfmPanelFragment），
+		// 主概览页不再同步调用 CustomerRfmByRange。
+		growth, prev, trend, errMsg = h.customerOverviewFacts(c, selected, rng)
+	}
+	view := customerOverviewPageData(customerLabelText(c, customerOverviewTitleLabel), rng, growth, prev, trend, nil, errMsg)
+	view.SelectedProject = selected
+	return view
 }
 
 // CustomerRfmPanelFragment 渲染客户概览「RFM 分层」按需片段（非默认页签首次激活时请求）。
@@ -307,54 +321,77 @@ func (h *CustomerHandle) CustomerRfmPanelFragment(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
 		return
 	}
-	if h.rfm == nil {
-		pageview.RenderFragment(c, CustomerRfmFragmentTemplate, map[string]any{
-			"RfmReady":   false,
-			"ShowSeeAll": true,
-		})
+	view, ferr := h.customerRfmPanelData(c, query)
+	if ferr != nil {
+		pageview.FailScene(c, userErrScene, ferr)
 		return
 	}
-	rng, selected := h.customerOverviewScope(c, query)
-	if selected == "" {
-		pageview.RenderFragment(c, CustomerRfmFragmentTemplate, map[string]any{
-			"RfmReady":   false,
-			"ShowSeeAll": true,
-		})
-		return
+	pageview.RenderFragment(c, CustomerRfmFragmentTemplate, view)
+}
+
+func (h *CustomerHandle) customerRfmPanelData(c *web.Ctx, query *userdto.CustomerRangePageQuery) (*userdto.CustomerCohortPageResp, error) {
+	rng, selected, scopeErr := h.customerOverviewScope(c, query)
+	if !scopeErr.Empty() {
+		status := http.StatusInternalServerError
+		if scopeErr.Key == userenums.KeyCustomerProjectInvalid {
+			status = http.StatusForbidden
+		}
+		return nil, facing.WithStatus(facing.NewMessage(scopeErr.Key, scopeErr.Fallback), status)
+	}
+	view := &userdto.CustomerCohortPageResp{
+		Range:           rng,
+		SelectedProject: selected,
+		ShowSeeAll:      true,
+	}
+	if h.rfm == nil || selected == "" {
+		return view, nil
 	}
 	res, rerr := h.rfm.CustomerRfmByRange(c.Request().Context(), &orderdto.CustomerRfmReq{
 		ProjectID: selected, From: rng.From, To: rng.To, Limit: 1,
 	})
 	if rerr != nil {
-		pageview.FailScene(c, userErrScene, rerr)
-		return
+		return nil, rerr
 	}
-	tmp := &userdto.CustomerCohortPageResp{}
-	customerOverviewFillRfm(tmp, res)
-	pageview.RenderFragment(c, CustomerRfmFragmentTemplate, map[string]any{
-		"RfmReady":       tmp.RfmReady,
-		"RfmVipW":        tmp.RfmVipW,
-		"RfmPotW":        tmp.RfmPotW,
-		"RfmLowW":        tmp.RfmLowW,
-		"RfmPotX":        tmp.RfmPotX,
-		"RfmLowX":        tmp.RfmLowX,
-		"RfmRows":        tmp.RfmRows,
-		"RfmScoreSeries": tmp.RfmScoreSeries,
-		"ShowSeeAll":     true,
-	})
+	customerOverviewFillRfm(view, res)
+	return view, nil
 }
 
-// customerOverviewScope 取区间与选中工程。
-func (h *CustomerHandle) customerOverviewScope(c *web.Ctx, query *userdto.CustomerRangePageQuery) (
-	userdto.CustomerOverviewRangeResp, string) {
-	rng := customerOverviewRangeOf(query.Range, query.From, query.To, time.Now())
-	var projects []projectcontract.ProjectResp
-	if h.projects != nil {
-		if list, perr := h.projects.List(c.Request().Context()); perr == nil {
-			projects = list
+var customerProjectInvalidLabel = userLabel{
+	userenums.KeyCustomerProjectInvalid,
+	"工程不存在或无权访问。",
+}
+
+// resolveAuthorizedProject 校验证明显式传入的工程在当前授权工程列表中；
+// 为空时取首个可用工程，非空且不在列表中时拒绝（禁止回落到默认工程）。
+func (h *CustomerHandle) resolveAuthorizedProject(ctx context.Context, raw string) (string, facing.Msg) {
+	if h.projects == nil {
+		return "", facing.Msg{}
+	}
+	list, perr := h.projects.List(ctx)
+	if perr != nil {
+		return "", customerUnavailableLabel.msg()
+	}
+	wanted := strings.TrimSpace(raw)
+	if wanted == "" {
+		if len(list) == 0 {
+			return "", facing.Msg{}
+		}
+		return list[0].ID, facing.Msg{}
+	}
+	for _, p := range list {
+		if p.ID == wanted {
+			return p.ID, facing.Msg{}
 		}
 	}
-	return rng, projectcontract.PickSelected(query.Project, projects)
+	return "", customerProjectInvalidLabel.msg()
+}
+
+// customerOverviewScope 取区间与经授权校验的选中工程。
+func (h *CustomerHandle) customerOverviewScope(c *web.Ctx, query *userdto.CustomerRangePageQuery) (
+	userdto.CustomerOverviewRangeResp, string, facing.Msg) {
+	rng := customerOverviewRangeOf(query.Range, query.From, query.To, time.Now())
+	selected, errMsg := h.resolveAuthorizedProject(c.Request().Context(), query.Project)
+	return rng, selected, errMsg
 }
 
 // customerOverviewFacts 取当期的客户增长、上期对比与趋势事实（RFM 已迁入按需页签）。

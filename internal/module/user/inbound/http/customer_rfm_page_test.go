@@ -136,6 +136,7 @@ func TestCustomerRfmPageTabURLsKeepRange(t *testing.T) {
 
 	for _, want := range []string{
 		`href="/admin/customers/rfm?from=`,
+		`&amp;project=p1`,
 		`&amp;segment=vip"`,
 		`&amp;segment=potential"`,
 		`&amp;segment=low_value"`,

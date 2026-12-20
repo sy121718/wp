@@ -58,6 +58,7 @@ type CustomerIDQuery struct {
 
 // CustomersPageQuery 是客户列表页的查询串输入。
 type CustomersPageQuery struct {
+	Project        string `form:"project"`
 	Keyword        string `form:"keyword"`
 	Status         string `form:"status"`
 	EmailVerified  string `form:"emailVerified"`
@@ -102,6 +103,7 @@ type CustomerRangePageQuery struct {
 
 // CustomerRfmPageQuery 是 RFM 页的查询串输入。
 type CustomerRfmPageQuery struct {
+	Project string `form:"project"`
 	Range   string `form:"range"`
 	From    string `form:"from"`
 	To      string `form:"to"`

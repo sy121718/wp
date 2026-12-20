@@ -13,15 +13,18 @@
     {* 时间筛选条走后台统一组件（admin/partials/date_filter.html），与客户概览 / 群组同一份实现。
        原来那排 .range-bar 胶囊（服务端拼 URL）已删除。 *}
     <x-list-filter>
-    {{include "../partials/date_filter.html" map(
-
-        "idPrefix", "rf",
-        "formAction", "/admin/customers/rfm",
-        "fromName", "from", "toName", "to",
-        "from", .Range.From, "to", .Range.To,
-        "presetName", "range",
-        "resetHref", "/admin/customers/rfm",
-        "hint", .Range.From + " ~ " + .Range.To)}}
+    {{resetURL := "/admin/customers/rfm"}}{{if .SelectedProject}}{{resetURL = queryURL("/admin/customers/rfm", "project", .SelectedProject)}}{{end}}
+    <form method="get" action="/admin/customers/rfm" data-auto-filter>
+        {{if .SelectedProject}}<input type="hidden" name="project" value="{{.SelectedProject}}">{{end}}
+        {{include "../partials/date_filter.html" map(
+            "idPrefix", "rf",
+            "formAction", "",
+            "fromName", "from", "toName", "to",
+            "from", .Range.From, "to", .Range.To,
+            "presetName", "range",
+            "resetHref", resetURL,
+            "hint", .Range.From + " ~ " + .Range.To)}}
+    </form>
 
     {* 分段徽章既是统计也是筛选：点一下只看那一段。计数为 0 的照样可点（点进去看到空态是合理预期）。 *}
         <div class="filter-row">
