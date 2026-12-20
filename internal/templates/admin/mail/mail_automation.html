@@ -23,8 +23,7 @@
 {{hasActions := canSaveAutomation || canStatusAutomation || canDeleteAutomation}}
 {{emptyCols := 4 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {* 批量删除表单 action 的筛选上下文（服务端拼、回跳由 shell.BackPath 读回）：
-    批量删完不会被弹回第 1 页。可选键用 isset 兜底成空串（Jet 无 ??）。 *}
-{{listQuery := ""}}{{if isset(.ListQuery)}}{{listQuery = .ListQuery}}{{end}}
+    批量删完不会被弹回第 1 页。可选键用 ?? 兜底成空串。 *}
 <div class="stack">
 
   {* Err 只来自**取数失败**分支（写动作的结论走 shell.RenderJump 提示页，见 mail_jump.go）——

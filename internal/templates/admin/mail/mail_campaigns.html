@@ -25,8 +25,7 @@
 {{hasActions := canStartCampaign || canDeleteCampaign}}
 {{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {* 批量删除表单 action 的筛选上下文（服务端拼、回跳由 shell.BackPath 读回）：
-    批量删完不会被弹回第 1 页。可选键用 isset 兜底成空串（Jet 无 ??）。 *}
-{{listQuery := ""}}{{if isset(.ListQuery)}}{{listQuery = .ListQuery}}{{end}}
+    批量删完不会被弹回第 1 页。可选键用 ?? 兜底成空串。 *}
 <div class="stack">
   {* Err 只来自**取数失败**分支（写动作的结论由表单自己的 data-write 结果区承担）——
      可选键一律 isset 包裹：直接比较会让整页在那一行中断（HTTP 仍是 200，之后的列表整块消失）。 *}
@@ -36,7 +35,7 @@
 
   <x-list-filter>
     <form method="get" action="{{ safeURL(.BasePath) }}" class="filter-fields" data-auto-filter>
-      {{kw := ""}}{{if isset(.Keyword)}}{{kw = .Keyword}}{{end}}
+      {{kw := .Keyword ?? ""}}
       <x-search id="camp-kw" name="keyword" :value="kw" :label='t("mlCampsKw", "关键词")' :placeholder='t("mlCampsKwPh", "活动名称 / 邮件主题")' :ariaLabel='t("mlCampsKw", "关键词")' />
       <x-multiselect name="status" id="camp-status" :label='t("mlCampsColSt", "状态")' :placeholder='t("mlFilterAll", "全部")'>
         <option value="draft" t="mlCampStDraft" :checked='(isset(.Statuses) && has(.Statuses, "draft"))'>草稿</option>

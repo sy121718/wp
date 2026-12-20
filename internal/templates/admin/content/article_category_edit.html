@@ -5,7 +5,6 @@
 {{import "../partials/media_field.html"}}
 {{block pageTitle()}}{{if .Form.Title != ""}}{{ .Form.Title }}{{else}}{{ t("artCatHeading", "文章分类") }}{{end}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{f := .Form}}
 {{pid := .ProjectID}}
 {{cancel := .CancelHref}}
@@ -87,7 +86,6 @@
     {{include "components/article_category_landing_card.html" map(
         "Landing", .Landing,
         "ProjectID", pid,
-        "SelectedSiteID", .Landing.SelectedSiteID,
-        "CSRF", csrf)}}
+        "SelectedSiteID", .Landing.SelectedSiteID)}}
 </div>
 {{end}}

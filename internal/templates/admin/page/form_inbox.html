@@ -4,7 +4,6 @@
 {{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{t("formInbox", "表单收件")}}{{end}}
 {{block body()}}
-{{csrf := ""}}{{if isset(.["csrf_token"])}}{{csrf = .["csrf_token"]}}{{end}}
 {{canCheck := isset(canAccess)}}
 {{canManage := (isset(.Buttons) && isset(.Buttons["formInbox"])) || (canCheck && canAccess("/admin/pages/form-inbox"))}}
 {{canBulk := canManage}}
@@ -62,7 +61,7 @@
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", box.ProjectID) }}">{{t("pgListListHead", "页面列表")}}</a>
     </x-slot:actions>
         <form data-write id="inbox-bulk-form" method="post" hx-post="/admin/pages/form-inbox/bulk-status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{box.ProjectID}}">
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
@@ -121,7 +120,7 @@
     {{if canBulk && len(box.Rows) > 0}}
     <form id="inbox-bulk-del" class="hidden-form" data-write method="post" hx-post="/admin/pages/form-inbox/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" hx-include="#inbox-bulk-form" data-write-reload
           data-confirm="{{t("formBulkDelAsk", "删除选中的表单提交记录？此操作不可恢复。")}}">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="projectId" value="{{box.ProjectID}}">
         <div data-write-result></div>
     </form>
@@ -132,7 +131,7 @@
         {{st := "unread"}}{{if isset(row.Status) && row.Status != ""}}{{st = row.Status}}{{end}}
         {{if st != "read" && st != "handled"}}
         <form id="inbox-st-{{row.ID}}-read" class="hidden-form" data-write method="post" hx-post="/admin/pages/form-inbox/status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{box.ProjectID}}">
             <input type="hidden" name="id" value="{{row.ID}}">
             <input type="hidden" name="status" value="read">
@@ -141,7 +140,7 @@
         {{end}}
         {{if st != "handled"}}
         <form id="inbox-st-{{row.ID}}-handled" class="hidden-form" data-write method="post" hx-post="/admin/pages/form-inbox/status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{box.ProjectID}}">
             <input type="hidden" name="id" value="{{row.ID}}">
             <input type="hidden" name="status" value="handled">
@@ -149,7 +148,7 @@
         </form>
         {{else}}
         <form id="inbox-st-{{row.ID}}-unread" class="hidden-form" data-write method="post" hx-post="/admin/pages/form-inbox/status" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <input type="hidden" name="projectId" value="{{box.ProjectID}}">
             <input type="hidden" name="id" value="{{row.ID}}">
             <input type="hidden" name="status" value="unread">

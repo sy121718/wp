@@ -2,7 +2,6 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("catNewTitle", "新建分类") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .Scope.ProjectID}}
 {{cancel := route("admin.product.categories", "project", selectedProject)}}
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">
@@ -18,7 +17,6 @@
         {{include "components/product_category_form.html" map(
             "Project", selectedProject,
             "Categories", .Categories,
-            "CSRF", csrf,
             "CancelHref", (cancel),
             "Allowed", isset(.Buttons["product.category_create"]))}}
     </section>

@@ -7,7 +7,7 @@
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
-{{selectedSiteID := ""}}{{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
+{{selectedSiteID := .SelectedSiteID ?? ""}}
 {{kind := .Kind}}
 {{canCheck := isset(canAccess)}}
 {{canUpdate := isset(.Buttons["navigation.update"]) || (canCheck && canAccess("/api/navigation/update", "POST"))}}

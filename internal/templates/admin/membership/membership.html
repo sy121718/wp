@@ -12,7 +12,6 @@
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
-{{listQuery := .ListQuery}}
 {{canCheck := isset(canAccess)}}
 {{canCreate := (isset(.Buttons) && isset(.Buttons["membership.tier_create"]) && .Buttons["membership.tier_create"]) || (canCheck && canAccess("/api/membership/tier/create", "POST"))}}
 {{canUpdate := (isset(.Buttons) && isset(.Buttons["membership.tier_update"]) && .Buttons["membership.tier_update"]) || (canCheck && canAccess("/api/membership/tier/update", "POST"))}}

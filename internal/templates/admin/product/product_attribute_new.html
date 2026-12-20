@@ -2,7 +2,6 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("attrNewSubmit", "新建属性组") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .Scope.ProjectID}}
 {{cancel := route("admin.product.attributes", "project", selectedProject)}}
 <div class="stack">
@@ -15,7 +14,6 @@
     <section class="card card-body">
         {{include "components/product_attribute_group_form.html" map(
             "Project", selectedProject,
-            "CSRF", csrf,
             "CancelHref", (cancel),
             "Allowed", isset(.Buttons["product.attribute_create"]))}}
     </section>

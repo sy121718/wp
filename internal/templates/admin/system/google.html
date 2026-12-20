@@ -2,7 +2,6 @@
 {{import "../partials/form_shell.html"}}
 {{block pageTitle()}}{{t("seoGoogle", "Google 授权")}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{sel := .Selected}}
 {{b := .Bindings}}
 <div class="stack">
@@ -40,7 +39,7 @@
                   hx-target="find [data-write-result]" hx-swap="innerHTML"
                   hx-sync="this:drop" data-write-reload
                   data-confirm="{{t("seoDiscAsk", "断开 Google 授权连接？断开后需要重新授权才能同步数据。")}}">
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                {{csrfField()}}
                 <div data-write-result hidden></div>
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <button type="submit" class="btn btn-danger">{{t("seoDisconnect", "断开连接")}}</button>
@@ -82,7 +81,6 @@
     {{if sel != ""}}
     <section class="card card-body">
         {{include "components/traffic_bindings.html" map(
-            "csrf_token", csrf,
             "ProjectID", b.ProjectID,
             "GSCProperty", b.GSCProperty,
             "GA4Property", b.GA4Property,

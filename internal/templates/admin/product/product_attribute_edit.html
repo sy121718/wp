@@ -3,7 +3,6 @@
 {{block pageTitle()}}{{ .Attribute.Name }}{{end}}
 {{block topbarTitle()}}{{if .Attribute && .Attribute.Name != ""}}{{ .Attribute.Name }}{{else}}{{ t("attrTitle", "商品属性") }}{{end}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{a := .Attribute}}
 {{selectedProject := .Scope.ProjectID}}
 {{cancel := route("admin.product.attributes", "project", selectedProject)}}
@@ -24,7 +23,6 @@
         {{include "components/product_attribute_group_form.html" map(
             "Entity", a,
             "Project", selectedProject,
-            "CSRF", csrf,
             "CancelHref", (cancel),
             "Allowed", canUpdate)}}
     </section>
@@ -34,8 +32,7 @@
         <h2 class="card-title mb-lg">{{ t("attrValuesCol", "属性值") }}</h2>
         {{include "components/product_attribute_values_form.html" map(
             "Entity", a,
-            "Project", selectedProject,
-            "CSRF", csrf)}}
+            "Project", selectedProject)}}
     </section>
     {{end}}
 </div>

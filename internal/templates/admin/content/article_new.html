@@ -45,7 +45,7 @@
                         <input class="form-input" id="article-slug" type="text" name="slug"
                                value="{{form.Slug}}" placeholder="{{t("artSlugAutoHint", "留空默认按标题生成")}}">
                     </div>
-                    {{curCatID := ""}}{{if isset(form.CategoryID)}}{{curCatID = form.CategoryID}}{{end}}
+                    {{curCatID := form.CategoryID ?? ""}}
                     <div class="form-field">
                         <div class="article-field-head">
                             <label class="form-label" for="article-category">{{t("medColCategory", "分类")}}</label>

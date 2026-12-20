@@ -95,7 +95,7 @@
                         </td></tr>
                         {{else}}
                         {{range _, row := .Result.Items}}
-                        {{rowDepth := 0}}{{if isset(row.Depth)}}{{rowDepth = row.Depth}}{{end}}
+                        {{rowDepth := row.Depth ?? 0}}
                         <tr data-category-row data-category-id="{{row.ID}}" data-category-parent="{{row.ParentID}}" aria-level="{{rowDepth + 1}}" {{if .Query.Keyword != ""}}{{if row.Matched}}data-category-match{{else}}data-category-ancestor{{end}}{{end}}>
                             {{if canBulk}}
                             <td class="col-check">

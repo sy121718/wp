@@ -18,7 +18,6 @@
 {{listQuery := .ListQuery}}
 {{statusTabs := .StatusTabs}}
 {{returnLabels := .ReturnStatusLabels}}
-{{orderLabels := .OrderStatusLabels}}
 {{canCheck := isset(canAccess)}}
 {{canApprove := (isset(.Buttons["order.return_approve"]) && .Buttons["order.return_approve"]) || (canCheck && canAccess("/api/order/return/approve", "POST"))}}
 {{canReject := (isset(.Buttons["order.return_reject"]) && .Buttons["order.return_reject"]) || (canCheck && canAccess("/api/order/return/reject", "POST"))}}

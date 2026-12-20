@@ -37,8 +37,6 @@
 {{fTier := .FilterTier}}
 {{tiers := .TierOptions}}
 {{advanced := fMinOrders != "" || fRfm != "" || fSegmentFrom != "" || fSegmentTo != "" || fFrom != "" || fTo != ""}}
-{{fPage := .Page}}
-{{fLimit := .Limit}}
 <div class="stack customers-page" data-write-host>
     {* 提示条只剩一个来源：本页自己的取数 / 筛选失败。写动作的结论走 shell.RenderJump
        渲染整页提示，不再经 ?err= / ?ok= / ?done= 回带 —— 前缀「上一次操作未完成：」随之退役

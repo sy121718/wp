@@ -2,7 +2,6 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("tagNewTitle", "新建标签") }}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{selectedProject := .Scope.ProjectID}}
 {{cancel := route("admin.product.tags", "project", selectedProject)}}
 <div class="stack">
@@ -16,7 +15,6 @@
         {{include "components/product_tag_form.html" map(
             "Project", selectedProject,
             "RuleTypes", .RuleTypes,
-            "CSRF", csrf,
             "CancelHref", (cancel),
             "Allowed", isset(.Buttons["product.tag_create"]))}}
     </section>

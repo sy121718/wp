@@ -7,7 +7,7 @@
 {{selectedProject := .Scope.ProjectID}}
 {{selectedSiteID := .SelectedSiteID ?? ""}}
 {{if selectedSiteID == ""}}{{selectedSiteID = .SiteID ?? ""}}{{end}}
-{{hasSites := false}}{{if isset(.Sites) && len(.Sites) > 0}}{{hasSites = true}}{{end}}
+{{hasSites := isset(.Sites) && len(.Sites) > 0}}
 {{canCreateTemplate := isset(.Buttons["product.detail_template_create"])}}
 {{canPublish := isset(.Buttons["product.detail_template_publish"])}}
 {{canApply := isset(.Buttons["product.detail_template_apply"])}}

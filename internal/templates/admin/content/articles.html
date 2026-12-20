@@ -12,17 +12,17 @@
 {{block body()}}
 
 {{rows := .Rows}}
-{{keyword := ""}}{{if isset(.Keyword)}}{{keyword = .Keyword}}{{end}}
-{{projectID := ""}}{{if isset(.ProjectID)}}{{projectID = .ProjectID}}{{end}}
+{{keyword := .Keyword ?? ""}}
+{{projectID := .ProjectID ?? ""}}
 {{projects := .Projects}}
-{{limit := 20}}{{if isset(.Limit)}}{{limit = .Limit}}{{end}}
-{{catID := ""}}{{if isset(.CategoryID)}}{{catID = .CategoryID}}{{end}}
+{{limit := .Limit ?? 20}}
+{{catID := .CategoryID ?? ""}}
 {{catIDs := .["CategoryIDs"]}}
 {{hasCats := (catID != "")}}
 {{if isset(.CategoryIDs)}}{{if len(.CategoryIDs) > 0}}{{hasCats = true}}{{end}}{{end}}
-{{dateFrom := ""}}{{if isset(.DateFrom)}}{{dateFrom = .DateFrom}}{{end}}
-{{dateTo := ""}}{{if isset(.DateTo)}}{{dateTo = .DateTo}}{{end}}
-{{status := ""}}{{if isset(.Status)}}{{status = .Status}}{{end}}
+{{dateFrom := .DateFrom ?? ""}}
+{{dateTo := .DateTo ?? ""}}
+{{status := .Status ?? ""}}
 {{catOptions := .["CategoryOptions"]}}
 {{clearFilterURL := route("admin.content.index")}}{{if isset(.ClearFilterURL)}}{{clearFilterURL = .ClearFilterURL}}{{end}}
 {{hasActiveFilter := (keyword != "" || hasCats || status != "" || dateFrom != "" || dateTo != "")}}

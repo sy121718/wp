@@ -19,7 +19,7 @@
 {{canBulk := canDelete}}
 {{hasActions := canUpdate || canDelete}}
 {{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
-{{fd := ""}}{{if isset(.["FilterDomain"])}}{{fd = .["FilterDomain"]}}{{end}}
+{{fd := .["FilterDomain"] ?? ""}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
     <x-list-filter>

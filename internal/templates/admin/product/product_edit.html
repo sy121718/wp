@@ -14,7 +14,6 @@
 {{else if p.Status == "published"}}{{statusTone = "success"}}{{statusLabel = t("pStatusLive", "已上架")}}
 {{else if p.Status == "archived"}}{{statusTone = "danger"}}{{statusLabel = t("pStatusArchived", "已下架")}}{{end}}
 {{selectedProject := .Scope.ProjectID}}
-{{warehouseOptions := .WarehouseOptions}}
 {{canCheck := isset(canAccess)}}
 {{canUpdate := isset(.Buttons["product.update"]) || (canCheck && canAccess("/api/product/update", "POST"))}}
 {{canVariantCreate := isset(.Buttons["product.variant_create"]) || (canCheck && canAccess("/api/product/variant/create", "POST"))}}

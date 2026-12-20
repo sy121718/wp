@@ -18,12 +18,10 @@
 {{rows := .Movements}}
 {{reasons := .Reasons}}
 {{loadError := .["LoadError"]}}
-{{filterSKU := ""}}{{if isset(.FilterSKU)}}{{filterSKU = .FilterSKU}}{{end}}
-{{filterWarehouse := ""}}{{if isset(.FilterWarehouse)}}{{filterWarehouse = .FilterWarehouse}}{{end}}
-{{filterDirection := ""}}{{if isset(.FilterDirection)}}{{filterDirection = .FilterDirection}}{{end}}
-{{filterReason := ""}}{{if isset(.FilterReason)}}{{filterReason = .FilterReason}}{{end}}
-{{filterTimeFrom := ""}}{{if isset(.FilterTimeFrom)}}{{filterTimeFrom = .FilterTimeFrom}}{{end}}
-{{filterTimeTo := ""}}{{if isset(.FilterTimeTo)}}{{filterTimeTo = .FilterTimeTo}}{{end}}
+{{filterSKU := .FilterSKU ?? ""}}
+{{filterDirection := .FilterDirection ?? ""}}
+{{filterTimeFrom := .FilterTimeFrom ?? ""}}
+{{filterTimeTo := .FilterTimeTo ?? ""}}
 <div class="stack">
     {{if loadError}}
     <section class="card list-card">

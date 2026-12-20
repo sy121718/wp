@@ -3,8 +3,8 @@
 {{block pageTitle()}}{{t("trfIdxTitle", "索引与收录")}}{{end}}
 {{block body()}}
 {{sel := .Selected}}
-{{selectedSiteID := ""}}{{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
-{{hasSites := false}}{{if isset(.Sites)}}{{if len(.Sites) > 0}}{{hasSites = true}}{{end}}{{end}}
+{{selectedSiteID := .SelectedSiteID ?? ""}}
+{{hasSites := isset(.Sites) && len(.Sites) > 0}}
 {{canCheck := isset(canAccess)}}
 {{canSnapshotWrite := canCheck && canAccess("/admin/traffic/index/snapshots", "POST")}}
 {{canCrawlWrite := canCheck && canAccess("/admin/traffic/index/crawl", "POST")}}

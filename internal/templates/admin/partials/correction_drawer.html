@@ -3,7 +3,7 @@
      <button data-drawer-open="#tpl-corr-{{id}}" data-drawer-size="wide">
    端点固定为 /admin/corrections/apply（写门禁要求字面量）；字段用平行数组
    fieldKey / fieldValue 扁平提交，列名白名单由服务端按 DocSpec 校验。
-   传入：DocType、DocID、ProjectID、Fields（[]map key/label/value）、csrf_token。 *}
+   传入：DocType、DocID、ProjectID、Fields（[]map key/label/value）。 *}
 {{import "drawer_shell.html"}}
 {{import "form_field.html"}}
 {{corrFormID := sprintf("corr-form-%s", .DocID)}}

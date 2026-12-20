@@ -59,7 +59,7 @@
                取色入口由基座控件补上（js/ui/colorfield.js，data-color-field）：文本框旁一个色块，
                点开系统取色器、结果写回文本框；留空时色块显示「未设置」。 *}
             {{ values := map() }}{{ if isset(.Values) }}{{ values = .Values }}{{ end }}
-            {{ invalid := "" }}{{ if isset(.InvalidField) }}{{ invalid = .InvalidField }}{{ end }}
+            {{ invalid := .InvalidField ?? "" }}
             {{ include "../../fragments/theme_fields.html" map("Values", values, "Workbench", false, "InvalidField", invalid) }}
 
             <details class="section-fold" open>

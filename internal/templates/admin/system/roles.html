@@ -20,7 +20,7 @@
 {{canBulk := canDelete}}
 {{hasActions := canMenuList || canUpdate || canDelete}}
 {{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
-{{fk := ""}}{{if isset(.["FilterKeyword"])}}{{fk = .["FilterKeyword"]}}{{end}}
+{{fk := .["FilterKeyword"] ?? ""}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
     {* 新建 / 编辑各自是独立页面：列表只保留读与行内删除，不在这里展开实体表单。 *}

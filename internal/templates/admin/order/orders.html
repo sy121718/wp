@@ -20,7 +20,7 @@
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
-{{selectedSiteID := ""}}{{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
+{{selectedSiteID := .SelectedSiteID ?? ""}}
 {{base := "/admin/orders"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
 {{orders := .Orders}}
 {{listQuery := .ListQuery}}

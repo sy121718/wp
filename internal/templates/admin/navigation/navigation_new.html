@@ -6,7 +6,7 @@
 {{block pageTitle()}}{{t("navAddHeading", "添加菜单项")}}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
-{{selectedSiteID := ""}}{{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
+{{selectedSiteID := .SelectedSiteID ?? ""}}
 {{kind := .Kind}}
 {{backURL := "/admin/navigations?project=" + selectedProject + "&kind=" + kind}}
 {{if selectedSiteID != ""}}{{backURL = backURL + "&siteId=" + selectedSiteID}}{{end}}

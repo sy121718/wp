@@ -3,7 +3,6 @@
 {{block pageTitle()}}{{ .Category.Name }}{{end}}
 {{block topbarTitle()}}{{if .Category && .Category.Name != ""}}{{ .Category.Name }}{{else}}{{ t("catTitle", "商品分类") }}{{end}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{cat := .Category}}
 {{selectedProject := .Scope.ProjectID}}
 {{cancel := route("admin.product.categories", "project", selectedProject)}}
@@ -30,7 +29,6 @@
             "Entity", cat,
             "Project", selectedProject,
             "Categories", .Categories,
-            "CSRF", csrf,
             "CancelHref", (cancel),
             "Allowed", isset(.Buttons["product.category_update"]))}}
     </section>
@@ -38,12 +36,12 @@
     {{if canSEO}}
     <section class="card card-body">
         <h2 class="card-title mb-lg">{{ t("pRowSeoScore", "SEO 评分") }}</h2>
-        {{include "components/product_seo_form.html" map("Kind", "category", "ProjectID", selectedProject, "ID", cat.ID, "CSRF", csrf)}}
+        {{include "components/product_seo_form.html" map("Kind", "category", "ProjectID", selectedProject, "ID", cat.ID)}}
     </section>
     {{end}}
 
     {{if isset(.Landing)}}
-    {{include "components/taxonomy_landing_card.html" map("Landing", .Landing, "ProjectID", selectedProject, "SelectedSiteID", .Landing.SelectedSiteID, "CSRF", csrf)}}
+    {{include "components/taxonomy_landing_card.html" map("Landing", .Landing, "ProjectID", selectedProject, "SelectedSiteID", .Landing.SelectedSiteID)}}
     {{end}}
 </div>
 <script src="{{ safeURL(sprintf("/static/vendor/trix/trix.umd.min.js?v=%s", (.["jsVer"]))) }}" defer></script>

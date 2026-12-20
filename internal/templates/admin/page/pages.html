@@ -20,10 +20,9 @@
 {{hasActions := canEdit || canReadInbox || canTranslate || canDelete}}
 {{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{selectedProject := .["SelectedProject"]}}
-{{selectedSiteID := ""}}{{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
-{{selectedLang := ""}}{{if isset(.SelectedLang)}}{{selectedLang = .SelectedLang}}{{end}}
-{{filterKeyword := ""}}{{if isset(.FilterKeyword)}}{{filterKeyword = .FilterKeyword}}{{end}}
-{{filterStatus := ""}}{{if isset(.FilterStatus)}}{{filterStatus = .FilterStatus}}{{end}}
+{{selectedSiteID := .SelectedSiteID ?? ""}}
+{{selectedLang := .SelectedLang ?? ""}}
+{{filterKeyword := .FilterKeyword ?? ""}}
 {{langFilter := isset(.LangOptions) && len(.LangOptions) > 1}}
 {{stale := .["StaleOverview"]}}
 <div class="stack" data-write-host>

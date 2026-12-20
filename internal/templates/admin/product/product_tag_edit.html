@@ -3,7 +3,6 @@
 {{block pageTitle()}}{{ .Tag.Name }}{{end}}
 {{block topbarTitle()}}{{if .Tag && .Tag.Name != ""}}{{ .Tag.Name }}{{else}}{{ t("tagTitle", "商品标签") }}{{end}}{{end}}
 {{block body()}}
-{{csrf := .["csrf_token"]}}
 {{tag := .Tag}}
 {{selectedProject := .Scope.ProjectID}}
 {{cancel := route("admin.product.tags", "project", selectedProject)}}
@@ -27,13 +26,12 @@
             "Entity", tag,
             "Project", selectedProject,
             "RuleTypes", .RuleTypes,
-            "CSRF", csrf,
             "CancelHref", (cancel),
             "Allowed", isset(.Buttons["product.tag_update"]))}}
     </section>
 
     {{if isset(.Landing)}}
-    {{include "components/taxonomy_landing_card.html" map("Landing", .Landing, "ProjectID", selectedProject, "SelectedSiteID", .Landing.SelectedSiteID, "CSRF", csrf)}}
+    {{include "components/taxonomy_landing_card.html" map("Landing", .Landing, "ProjectID", selectedProject, "SelectedSiteID", .Landing.SelectedSiteID)}}
     {{end}}
 </div>
 {{end}}

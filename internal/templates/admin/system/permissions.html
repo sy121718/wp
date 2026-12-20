@@ -19,8 +19,8 @@
 {{canBulk := canDelete}}
 {{hasActions := canUpdate || canDelete}}
 {{emptyCols := 8 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
-{{fc := ""}}{{if isset(.["FilterCode"])}}{{fc = .["FilterCode"]}}{{end}}
-{{fm := ""}}{{if isset(.["FilterModule"])}}{{fm = .["FilterModule"]}}{{end}}
+{{fc := .["FilterCode"] ?? ""}}
+{{fm := .["FilterModule"] ?? ""}}
 <div class="stack">
     <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/permissions" data-auto-filter>

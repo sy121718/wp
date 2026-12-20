@@ -9,7 +9,6 @@
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
-{{listQuery := .ListQuery}}
 {{canCheck := isset(canAccess)}}
 {{canSet := (isset(.Buttons) && isset(.Buttons["membership.assign_set"]) && .Buttons["membership.assign_set"]) || (canCheck && canAccess("/api/membership/assign/set", "POST"))}}
 {{canUnlock := (isset(.Buttons) && isset(.Buttons["membership.assign_unlock"]) && .Buttons["membership.assign_unlock"]) || (canCheck && canAccess("/api/membership/assign/unlock", "POST"))}}

@@ -18,7 +18,6 @@
 {{canBulk := canDelete}}
 {{hasActions := canUpdate || canDelete}}
 {{dataCols := 6 + (hasActions ? 1 : 0)}}
-{{baseHref := clearFilterURL}}
 {{newDrawerURL := queryURL("/admin/article-categories/new", "projectId", projectID)}}
 
 <div class="stack">

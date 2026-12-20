@@ -11,8 +11,8 @@
 {{block body()}}
 
 <div class="stack">
-    {{canCreateProject := false}}{{if isset(.Buttons)}}{{if isset(.Buttons["project.create"])}}{{canCreateProject = true}}{{end}}{{end}}
-    {{canEditScripts := false}}{{if isset(.CanEditScripts)}}{{if .CanEditScripts}}{{canEditScripts = true}}{{end}}{{end}}
+    {{canCreateProject := isset(.Buttons) && isset(.Buttons["project.create"])}}
+    {{canEditScripts := .CanEditScripts ?? false}}
     {{if len(.Projects) == 0}}
     <section class="card card-body">
         {{yield emptyStateOpen()}}
@@ -27,7 +27,7 @@
         {{yield emptyStateClose()}}
     </section>
     {{else}}
-    {{hasSwitcher := false}}{{if isset(.Projects)}}{{if len(.Projects) > 1}}{{hasSwitcher = true}}{{end}}{{end}}
+    {{hasSwitcher := isset(.Projects) && len(.Projects) > 1}}
     {{if hasSwitcher || canCreateProject}}
     <header class="page-head">
         <div class="page-actions">

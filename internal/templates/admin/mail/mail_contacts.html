@@ -24,8 +24,8 @@
 
   <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/mail/contacts" data-auto-filter>
-        {{kw := ""}}{{if isset(.Keyword)}}{{kw = .Keyword}}{{end}}
-        {{tg := ""}}{{if isset(.Tags)}}{{tg = .Tags}}{{end}}
+        {{kw := .Keyword ?? ""}}
+        {{tg := .Tags ?? ""}}
         <x-search id="mk-keyword" name="keyword" :value="kw" :label='t("mlMktFilterKeyw", "关键词")' :placeholder='t("mlMktPhKeyword", "邮箱或姓名")' :ariaLabel='t("mlMktFilterKeyw", "关键词")' />
         <x-multiselect name="status" id="mk-status" :label='t("mlMktFilterSt", "状态")' :placeholder='t("mlMktStatusAll", "全部状态")'>
           <option value="pending" t="mlMktStatusPend" :checked='(isset(.Statuses) && has(.Statuses, "pending"))'>待确认</option>

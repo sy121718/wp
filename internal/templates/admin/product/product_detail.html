@@ -18,15 +18,12 @@
 {{canViewStock := isset(.Buttons["inventory.stock_change"]) || (canCheck && canAccess("/api/inventory/stock/change", "POST"))}}
 {{hasVariantActions := canViewStock}}
 {{variantCols := 7 + (hasVariantActions ? 1 : 0)}}
-{{boundID := ""}}{{boundStatus := ""}}{{boundURL := ""}}{{boundMode := ""}}{{boundExists := false}}
-{{if isset(.TplPanel)}}{{if isset(.TplPanel.Bound)}}
-    {{if isset(.TplPanel.Bound.Exists)}}{{if .TplPanel.Bound.Exists}}{{boundExists = true}}{{end}}{{end}}
-    {{if isset(.TplPanel.Bound.TemplateID)}}{{boundID = .TplPanel.Bound.TemplateID}}{{end}}
-    {{if isset(.TplPanel.Bound.Status)}}{{boundStatus = .TplPanel.Bound.Status}}{{end}}
-    {{if isset(.TplPanel.Bound.URLPath)}}{{boundURL = .TplPanel.Bound.URLPath}}{{end}}
-    {{if isset(.TplPanel.Bound.RenderMode)}}{{boundMode = .TplPanel.Bound.RenderMode}}{{end}}
-{{end}}{{end}}
-{{defaultID := ""}}{{if isset(.DefaultTemplateID)}}{{defaultID = .DefaultTemplateID}}{{end}}
+{{boundExists := .TplPanel?.Bound?.Exists ?? false}}
+{{boundID := .TplPanel?.Bound?.TemplateID ?? ""}}
+{{boundStatus := .TplPanel?.Bound?.Status ?? ""}}
+{{boundURL := .TplPanel?.Bound?.URLPath ?? ""}}
+{{boundMode := .TplPanel?.Bound?.RenderMode ?? ""}}
+{{defaultID := .DefaultTemplateID ?? ""}}
 {{boundName := ""}}{{defaultName := ""}}
 {{if isset(.Templates)}}{{range _, tpl := .Templates}}
     {{if tpl.ID == boundID}}{{boundName = tpl.Name}}{{end}}

@@ -1,5 +1,5 @@
 {* SEO 评分表单的字段：三条端点分支共用同一份隐藏域与按钮。 *}
-    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    {{csrfField()}}
     <input type="hidden" name="projectId" value="{{.ProjectID}}">
     <input type="hidden" name="id" value="{{.ID}}">
     <p class="form-hint" data-write-status role="status" hidden></p>

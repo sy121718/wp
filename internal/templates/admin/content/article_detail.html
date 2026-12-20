@@ -3,7 +3,7 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{.Form.Title}}{{end}}
 {{block body()}}
-{{siteID := ""}}{{if isset(.SelectedSiteID) && .SelectedSiteID != ""}}{{siteID = .SelectedSiteID}}{{else if isset(.SiteID) && .SiteID != ""}}{{siteID = .SiteID}}{{end}}
+{{siteID := (.SelectedSiteID ?? "") != "" ? .SelectedSiteID : (.SiteID ?? "")}}
 {{form := .Form}}
 {{listURL := .ListURL}}
 <div class="stack">

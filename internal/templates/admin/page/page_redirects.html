@@ -18,9 +18,9 @@
 {{errKey := .ErrKey}}
 {{projects := .Projects}}
 {{items := .Items}}
-{{filterKW := ""}}{{if isset(.FilterKeyword)}}{{filterKW = .FilterKeyword}}{{end}}
-{{filterStatus := ""}}{{if isset(.FilterStatus)}}{{filterStatus = .FilterStatus}}{{end}}
-{{filterEnabled := ""}}{{if isset(.FilterEnabled)}}{{filterEnabled = .FilterEnabled}}{{end}}
+{{filterKW := .FilterKeyword ?? ""}}
+{{filterStatus := .FilterStatus ?? ""}}
+{{filterEnabled := .FilterEnabled ?? ""}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
 
@@ -129,7 +129,7 @@
                 {{else}}
                 {{range i, it := items}}
                 {{isEnabled := true}}{{if isset(it.Enabled)}}{{isEnabled = it.Enabled}}{{end}}
-                {{isExternal := false}}{{if isset(it.External)}}{{isExternal = it.External}}{{end}}
+                {{isExternal := it.External ?? false}}
                 <tr>
                     {{if canBulk}}
                     <td class="col-check">

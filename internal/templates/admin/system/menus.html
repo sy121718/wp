@@ -19,7 +19,7 @@
 {{canBulk := canDelete}}
 {{hasActions := canUpdate || canDelete}}
 {{emptyCols := 7 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
-{{fKeyword := ""}}{{if isset(.FilterKeyword)}}{{fKeyword = .FilterKeyword}}{{end}}
+{{fKeyword := .FilterKeyword ?? ""}}
 <div class="stack">
     <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/menus" data-auto-filter>
@@ -77,7 +77,7 @@
                    没有「上级菜单」列：树状列表里父级就是上一行，缩进已经说明了从属关系。 *}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
                     {{yield emptyStateOpen()}}
-                        {{keyword := ""}}{{if isset(.FilterKeyword)}}{{keyword = .FilterKeyword}}{{end}}
+                        {{keyword := .FilterKeyword ?? ""}}
                         {{if keyword}}<p class="empty-title">{{t("menuFilterEmpty", "没有匹配的菜单项。")}}</p>{{else}}<p class="empty-title">{{ t("menuEmpty", "还没有菜单，点右上「新建菜单」创建一个。") }}</p>{{end}}
                         {* 空态动作：与列表卡主行动同一件事，窄屏下头部按钮会被滚出视口，空态里再给一次。 *}
                         {{if canCreate}}
@@ -94,10 +94,10 @@
                 {* 树状行：Depth 决定缩进，HasChildren 决定有没有折叠三角，Hidden 是初始「被祖先折叠」态
                    （服务端算好初始态，脚本只负责切换，禁用 JS 时退回服务端渲染的那一屏）。
                    isset 包裹全部可选键：本页的单测用手写 map 造行数据，缺键会让整页渲染中断。 *}
-                {{rowDepth := 0}}{{if isset(m.Depth)}}{{rowDepth = m.Depth}}{{end}}
-                {{rowHidden := false}}{{if isset(m.Hidden)}}{{rowHidden = m.Hidden}}{{end}}
-                {{rowHasKids := false}}{{if isset(m.HasChildren)}}{{rowHasKids = m.HasChildren}}{{end}}
-                {{rowExpanded := false}}{{if isset(m.Expanded)}}{{rowExpanded = m.Expanded}}{{end}}
+                {{rowDepth := m.Depth ?? 0}}
+                {{rowHidden := m.Hidden ?? false}}
+                {{rowHasKids := m.HasChildren ?? false}}
+                {{rowExpanded := m.Expanded ?? false}}
                 <tr data-filter-text="{{m.Title}} {{m.Path}} {{m.Remark}}" data-tree-id="{{m.ID}}" data-tree-parent="{{m.ParentID}}" data-tree-depth="{{rowDepth}}" aria-level="{{rowDepth + 1}}"{{if rowHidden}} hidden{{end}}>
                 {{if canBulk}}<td class="col-check"><input type="checkbox" name="ids" value="{{m.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
                 {* 服务端直接内联图标 SVG；data-icon-static 告知 iconfield 不得为它触发图标整包下载。 *}

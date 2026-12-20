@@ -74,7 +74,7 @@
         <input type="hidden" name="bodyBlockId" value="{{if isset(form.BodyBlockID)}}{{form.BodyBlockID}}{{end}}">
         {{if !.IsNew}}<input type="hidden" name="id" value="{{form.ID}}">{{end}}
 
-        {{curCatID := ""}}{{if isset(form.CategoryID)}}{{curCatID = form.CategoryID}}{{end}}
+        {{curCatID := form.CategoryID ?? ""}}
         <section class="card card-body">
             <div class="article-meta-grid" data-media-with-alt>
                 <div class="article-meta-fields">
@@ -159,7 +159,7 @@
                 </div>
             </div>
         </details>
-        {{bodyBlockID := ""}}{{if isset(form.BodyBlockID)}}{{bodyBlockID = form.BodyBlockID}}{{end}}
+        {{bodyBlockID := form.BodyBlockID ?? ""}}
         {{visAvail := isset(.VisualBodyAvailable) && .VisualBodyAvailable}}
         <section class="card card-body">
             <div class="article-body-head">

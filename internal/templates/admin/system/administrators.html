@@ -14,8 +14,8 @@
 {{canBulk := canDelete}}
 {{hasActions := canRoleList || canMenuList || canEdit || canDelete}}
 {{emptyCols := 6 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
-{{fn := ""}}{{if isset(.["FilterName"])}}{{fn = .["FilterName"]}}{{end}}
-{{fe := ""}}{{if isset(.["FilterEmail"])}}{{fe = .["FilterEmail"]}}{{end}}
+{{fn := .["FilterName"] ?? ""}}
+{{fe := .["FilterEmail"] ?? ""}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
     <x-list-filter>

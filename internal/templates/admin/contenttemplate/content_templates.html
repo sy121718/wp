@@ -34,7 +34,7 @@
     {{if selectedProject}}
     <p class="stat-note">{{t("tplFooterLead", "商品详情模板的新建 / 发布仍在")}} <a href="{{ route("admin.product.index", "project", selectedProject) }}">{{t("tplProductsLink", "商品列表 → 详情页模板")}}</a>{{t("tplFooterMiddle", "；文章发布在")}} <a href="{{ route("admin.content.index", "project", selectedProject) }}">{{t("tplArticlesLink", "文章编辑页")}}</a>{{t("tplFooterTail", "。")}}</p>
     {{end}}
-    {{cat := ""}}{{if isset(.Category)}}{{cat = .Category}}{{end}}
+    {{cat := .Category ?? ""}}
     <div class="tab-bar" role="navigation" aria-label="{{t("tplHeading", "内容模板")}}">
         <a class="btn btn-sm {{if cat == "" || cat == "all"}}btn-primary{{else}}btn-ghost{{end}}" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{t("tplCatAll", "全部模板")}}</a>
         <a class="btn btn-sm {{if cat == "structure"}}btn-primary{{else}}btn-ghost{{end}}" href="{{ safeURL(sprintf("%s?project=%s&category=structure", (base), (selectedProject))) }}">{{t("tplCatStruct", "外壳与弹窗")}}</a>

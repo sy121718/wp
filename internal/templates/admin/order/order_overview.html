@@ -12,7 +12,6 @@
 
 {{selectedProject := .SelectedProject}}
 {{cur := currencyPrefix(.Currency)}}
-{{base := "/admin/orders/overview"}}
 {{canOrderDetail := isset(canAccess) && (canAccess("/admin/orders") || canAccess("/admin/orders/pending") || canAccess("/admin/orders/completed"))}}
 <div class="stack fill-page sales-page">
     <header class="page-head">

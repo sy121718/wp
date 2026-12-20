@@ -3,7 +3,6 @@
 {{import "../partials/bulk_bar.html"}}
 {{block pageTitle()}}{{t("pgImpactHeading", "全站待重建")}}{{end}}
 {{block body()}}
-{{csrf := ""}}{{if isset(.["csrf_token"])}}{{csrf = .["csrf_token"]}}{{end}}
 {{canCheck := isset(canAccess)}}
 {{canPublish := (isset(.Buttons) && isset(.Buttons["page.publish"])) || (canCheck && canAccess("/api/page/publish", "POST"))}}
 {{canEdit := (isset(.Buttons) && isset(.Buttons["page.draft_save"])) || (canCheck && canAccess("/api/page/draft/save", "POST"))}}
@@ -12,7 +11,7 @@
 {{hasActions := canPublish || canEdit}}
 {{emptyCols := 3 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{selectedProj := ""}}{{if isset(.SelectedProject)}}{{selectedProj = .SelectedProject}}{{end}}
-{{filterKW := ""}}{{if isset(.FilterKeyword)}}{{filterKW = .FilterKeyword}}{{end}}
+{{filterKW := .FilterKeyword ?? ""}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
 
@@ -53,7 +52,7 @@
         {{end}}
     </x-slot:actions>
         <form data-write method="post" hx-post="/admin/pages/stale/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-            <input type="hidden" name="csrf_token" value="{{csrf}}">
+            {{csrfField()}}
             <div data-write-result hidden></div>
             {{if canBulk}}
             {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
@@ -111,14 +110,14 @@
 
     {{if canPublish && .Available && .Total > 0}}
     <form data-write id="stale-rebuild-all" class="hidden-form" method="post" hx-post="/admin/pages/stale/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="all" value="1">
         <input type="hidden" name="projectId" value="{{selectedProj}}">
         <div data-write-result hidden></div>
     </form>
     {{range _, p := .Rows}}
     <form data-write id="stale-rebuild-{{p.ID}}" class="hidden-form" method="post" hx-post="/admin/pages/stale/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
+        {{csrfField()}}
         <input type="hidden" name="ids" value="{{p.ID}}">
         <div data-write-result hidden></div>
     </form>
