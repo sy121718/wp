@@ -115,7 +115,7 @@
                         hx-post="/api/order/return/reject" hx-include="#ret-list-form, #ret-bulk-reject-form"
                         hx-target="#ret-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                        hx-confirm="{{t("retBulkDenyAsk", "拒绝选中的退货申请？客户会看到拒绝结果，拒绝理由请先填在备注框里。")}}">{{t("retBulkReject", "批量拒绝")}}</button>
+                        data-confirm="{{t("retBulkDenyAsk", "拒绝选中的退货申请？客户会看到拒绝结果，拒绝理由请先填在备注框里。")}}">{{t("retBulkReject", "批量拒绝")}}</button>
                 {{end}}
             {{yield bulkBarClose()}}
             {{end}}

@@ -5,6 +5,10 @@
 {{block body()}}
 
 {{selectedProject := .Scope.ProjectID}}
+{{selectedSiteID := ""}}
+{{if isset(.SelectedSiteID)}}{{if .SelectedSiteID != ""}}{{selectedSiteID = .SelectedSiteID}}{{end}}{{end}}
+{{if selectedSiteID == ""}}{{if isset(.SiteID)}}{{if .SiteID != ""}}{{selectedSiteID = .SiteID}}{{end}}{{end}}{{end}}
+{{hasSites := false}}{{if isset(.Sites)}}{{if len(.Sites) > 0}}{{hasSites = true}}{{end}}{{end}}
 {{canCreateTemplate := isset(.Buttons["product.detail_template_create"])}}
 {{canPublish := isset(.Buttons["product.detail_template_publish"])}}
 {{canApply := isset(.Buttons["product.detail_template_apply"])}}
@@ -85,6 +89,7 @@
         <form data-write data-dirty-guard hx-post="/api/product/detail-template/apply" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
             <div data-write-result></div>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
+            {{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}
             <input type="hidden" name="productId" value="{{.Product.ID}}">
             <label>{{ t("tplUseTpl", "使用模板") }}
                 <select class="form-select" name="templateId" aria-label="{{ t("tplUseTpl", "使用模板") }}">
@@ -102,6 +107,7 @@
         <form data-write data-dirty-guard hx-post="/api/product/detail-template/update-url" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-inline">
             <div data-write-result></div>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
+            {{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}
             <input type="hidden" name="productId" value="{{.Product.ID}}">
             <label>{{ t("tplEditUrl", "改 URL") }}
                 <input type="text" class="form-input" name="newPath" value="{{boundURL}}" required>
@@ -116,8 +122,19 @@
         <form data-write data-dirty-guard hx-post="/api/product/detail-template/publish" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload class="form-stack">
             <div data-write-result></div>
             <input type="hidden" name="projectId" value="{{selectedProject}}">
+            {{if not hasSites}}{{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}{{end}}
             <input type="hidden" name="productId" value="{{.Product.ID}}">
             <div class="form-inline">
+                {{if hasSites}}
+                <label>{{ t("siteFilterLabel", "站点") }}
+                    <select class="form-select" name="siteId" aria-label="{{ t("siteFilterLabel", "站点") }}" required>
+                        {{if selectedSiteID == ""}}<option value="">{{ t("siteSelectReq", "请选择站点") }}</option>{{end}}
+                        {{range _, s := .Sites}}
+                        <option value="{{s.ID}}" {{if s.ID == selectedSiteID}}selected{{end}}>{{s.Name}} ({{s.Code}})</option>
+                        {{end}}
+                    </select>
+                </label>
+                {{end}}
                 <label>{{ t("tplUseTpl", "使用模板") }}
                     <select class="form-select" name="templateId" aria-label="{{ t("tplUseTpl", "使用模板") }}">
                         {{range _, tpl := .Templates}}

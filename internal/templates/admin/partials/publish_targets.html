@@ -1,0 +1,18 @@
+{* 共享多站点投放勾选部件：勾选投放不等于立即发布 *}
+{{root := .}}
+{{if isset(.Sites) && len(.Sites) > 0}}
+<div class="ui-card ui-mt-3" data-publish-targets>
+  <h4 class="ui-card-title">{{t("pubTargets", "投放站点")}}</h4>
+  <div class="ui-flex ui-gap-3 ui-flex-wrap">
+    {{range _, s := .Sites}}
+      {{checked := false}}
+      {{if isset(root.TargetSites) && root.TargetSites[s.ID]}}{{checked = true}}{{end}}
+      {{if !checked && isset(root.TargetSiteIDs)}}{{range _, tid := root.TargetSiteIDs}}{{if tid == s.ID}}{{checked = true}}{{end}}{{end}}{{end}}
+      <label class="ui-flex ui-items-center ui-gap-1">
+        <input type="checkbox" name="targetSiteIds" value="{{s.ID}}"{{if checked}} checked{{end}}>
+        <span>{{s.Name}} ({{s.Code}})</span>
+      </label>
+    {{end}}
+  </div>
+</div>
+{{end}}

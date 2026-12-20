@@ -106,7 +106,7 @@
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         {{if .TemplateCount > 0}}
         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
-            <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden hx-confirm="{{t("tplBulkDelAsk", "删除选中的模板？删除会连带清掉它的历史版本；被页面、实例或其它模板引用的模板不会被删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
+            <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden data-confirm="{{t("tplBulkDelAsk", "删除选中的模板？删除会连带清掉它的历史版本；被页面、实例或其它模板引用的模板不会被删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
         {{yield bulkBarClose()}}
         {{end}}
         </form>

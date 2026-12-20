@@ -7,22 +7,38 @@
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{sel := .Selected}}
+{{selectedSiteID := ""}}
+{{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
+{{hasSites := isset(.Sites) && len(.Sites) > 0}}
 {{canCheck := isset(canAccess)}}
 {{canRun := canCheck && canAccess("/admin/traffic/reports/run", "POST")}}
 {{canCancel := canCheck && canAccess("/admin/traffic/report-runs/cancel", "POST")}}
 {{hasActions := canCancel}}
 {{emptyCols := 5 + (hasActions ? 1 : 0)}}
 <div class="stack">
-    {{if len(.Projects) > 1}}
+    {{if len(.Projects) > 1 || hasSites}}
     <header class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/traffic/reports">
+                {{if len(.Projects) > 1}}
                 <label class="sr-only" for="report-project">{{t("trfProject", "工程")}}</label>
                 <select class="form-select" id="report-project" name="project">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
                     {{end}}
                 </select>
+                {{else}}
+                <input type="hidden" name="project" value="{{sel}}">
+                {{end}}
+                {{if hasSites}}
+                <label class="sr-only" for="report-site">{{t("siteFilterLabel", "站点")}}</label>
+                <select class="form-select" id="report-site" name="siteId">
+                    <option value="">{{t("siteFilterAll", "全部站点")}}</option>
+                    {{range _, s := .Sites}}
+                    <option value="{{s.ID}}"{{if s.ID == selectedSiteID}} selected{{end}}>{{s.Name}} ({{s.Code}})</option>
+                    {{end}}
+                </select>
+                {{end}}
                 <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
             </form>
         </div>
@@ -106,7 +122,7 @@
                             <form data-write hx-post="/admin/traffic/report-runs/cancel"
                                   hx-target="find [data-write-result]" hx-swap="innerHTML"
                                   hx-sync="this:drop" data-write-reload
-                                  hx-confirm="{{t("trfRptCancelAsk", "中止正在运行的流量报告生成任务？")}}">
+                                  data-confirm="{{t("trfRptCancelAsk", "中止正在运行的流量报告生成任务？")}}">
                                 <input type="hidden" name="csrf_token" value="{{csrf}}">
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="run_id" value="{{r.ID}}">

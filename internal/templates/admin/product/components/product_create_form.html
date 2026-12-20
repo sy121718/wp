@@ -63,6 +63,11 @@
             {{end}}
             {{end}}
             
+            {{if isset(.Sites) && len(.Sites) > 0}}
+            <input type="hidden" name="targetSitesPresent" value="1">
+            {{include "../../partials/publish_targets.html" .}}
+            {{end}}
+
             <div class="action-row">
 
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("pNewSubmit", "新建商品") }}</button>

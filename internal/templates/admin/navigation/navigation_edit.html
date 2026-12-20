@@ -9,7 +9,10 @@
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{f := .Echo}}
+{{siteID := f.SiteID}}{{if siteID == "" && isset(.SelectedSiteID)}}{{siteID = .SelectedSiteID}}{{end}}
+{{siteLabel := siteID}}{{if isset(.Sites)}}{{range _, s := .Sites}}{{if s.ID == siteID}}{{siteLabel = s.Name + " (" + s.Code + ")"}}{{end}}{{end}}{{end}}
 {{backURL := "/admin/navigations?project=" + f.ProjectID + "&kind=" + f.Kind}}
+{{if siteID != ""}}{{backURL = backURL + "&siteId=" + siteID}}{{end}}
 {{updateAction := sprintf("/admin/navigations/update?project=%s&kind=%s&menu=%s", f.ProjectID, f.Kind, f.ID)}}
 {{inertAttr := ""}}
 {{if isset(.L10n) && .L10n.Localized}}{{inertAttr = "inert"}}{{end}}
@@ -22,12 +25,19 @@
 
 {{if isset(.L10n) && .L10n.Langs}}
 {{curLang := .L10n.Lang}}
+{{if len(.L10n.Langs) > 1}}
 <div class="action-row" role="group" aria-label="{{ t("l10nEditingLang", "编辑语种") }}">
     <span class="form-hint">{{ t("l10nEditingLang", "编辑语种") }}</span>
     {{range _, code := .L10n.Langs}}
     <a class="btn btn-sm{{if code == curLang}} btn-primary{{end}}" href="{{ route("admin.navigation.navigationsEdit", "id", f.ID, "project", f.ProjectID, "kind", f.Kind, "lang", code) }}">{{code}}</a>
     {{end}}
 </div>
+{{else}}
+<div class="action-row" role="group" aria-label="{{ t("l10nEditingLang", "编辑语种") }}">
+    <span class="form-hint">{{ t("l10nEditingLang", "编辑语种") }}</span>
+    <span class="badge">{{curLang}}</span>
+</div>
+{{end}}
 {{end}}
 {{if isset(.L10n) && .L10n.Localized}}
 <p class="form-hint" role="status">{{ t("l10nEditLocked", "当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。") }}</p>
@@ -37,12 +47,19 @@
     {{yield formOpen(id="nav-edit-form", action=updateAction, reload=true, attrs=inertAttr)}}
         <h2>{{t("navEditHeading", "编辑菜单项")}}</h2>
         <input type="hidden" name="projectId" value="{{f.ProjectID}}">
+        {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
         <input type="hidden" name="kind" value="{{f.Kind}}">
         <input type="hidden" name="id" value="{{f.ID}}">
         <input type="hidden" name="expectedUpdatedAt" value="{{f.UpdatedAt}}">
         <input type="hidden" name="panelBlockId" value="{{f.PanelBlockID}}">
         <input type="hidden" name="panelWidth" value="{{f.PanelWidth}}">
         <div class="form-grid">
+            {{if siteID != ""}}
+            <div class="form-field">
+                <span class="form-label">{{t("siteFilterLabel", "站点")}}</span>
+                <p class="form-hint">{{siteLabel}}</p>
+            </div>
+            {{end}}
             {{yield fieldOpen(id="nav-edit-title", label=t("navFieldTitle", "菜单文字"), required=true)}}
             <input type="text" id="nav-edit-title" name="title" class="form-input" value="{{f.Title}}" required>
             {{yield fieldClose()}}
@@ -63,6 +80,7 @@
         <h2>{{t("navPanelLabel", "悬浮面板（超级菜单）")}}</h2>
         {{yield formOpen(id="nav-edit-panel-form", action=sprintf("/admin/navigations/panel?project=%s&kind=%s&menu=%s", f.ProjectID, f.Kind, f.ID), reload=true, bare=true)}}
             <input type="hidden" name="projectId" value="{{f.ProjectID}}">
+            {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
             <input type="hidden" name="kind" value="{{f.Kind}}">
             <input type="hidden" name="id" value="{{f.ID}}">
             <input type="hidden" name="expectedUpdatedAt" value="{{f.UpdatedAt}}">
@@ -92,6 +110,7 @@
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-nav-next]">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{f.ProjectID}}">
+            {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
             <input type="hidden" name="kind" value="{{f.Kind}}">
             <input type="hidden" name="title" value="{{f.Title}}">
             <input type="hidden" name="id" value="{{f.ID}}">

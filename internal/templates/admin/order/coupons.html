@@ -113,7 +113,7 @@
                         hx-post="/api/order/coupon/update" hx-include="#cp-list-form, #cp-bulk-toggle-form"
                         hx-target="#cp-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                        hx-confirm="{{t("cpnBulkFlipAsk", "把选中的优惠码改成上面选的状态？")}}">{{t("cpnBulkToggle", "批量启停")}}</button>
+                        data-confirm="{{t("cpnBulkFlipAsk", "把选中的优惠码改成上面选的状态？")}}">{{t("cpnBulkToggle", "批量启停")}}</button>
                 {{end}}
                 {{if canDelete}}
                 <button type="button" class="btn btn-sm btn-danger" data-requires-js hidden data-write
@@ -121,7 +121,7 @@
                         hx-post="/api/order/coupon/delete" hx-include="#cp-list-form, #cp-bulk-delete-form"
                         hx-target="#cp-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                        hx-confirm="{{t("cpnBulkDelAsk", "删除选中的优惠码？有核销记录的会被拒绝（请改用停用），其余照常删除。")}}">{{t("cpnBulkDelete", "批量删除")}}</button>
+                        data-confirm="{{t("cpnBulkDelAsk", "删除选中的优惠码？有核销记录的会被拒绝（请改用停用），其余照常删除。")}}">{{t("cpnBulkDelete", "批量删除")}}</button>
                 {{end}}
             {{yield bulkBarClose()}}
             {{end}}
@@ -239,7 +239,7 @@
     <form data-dirty-guard id="coupon-toggle-{{cp.ID}}" class="hidden-form" data-write
           hx-post="/api/order/coupon/update" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
-          hx-confirm="{{if cp.Status == 1}}{{t("cpnOffAsk", "停用这张优惠码？停用后前台不再接受使用，已核销的记录保留。")}}{{else}}{{t("cpnOnAsk", "启用这张优惠码？启用后前台可以开始使用。")}}{{end}}">
+          data-confirm="{{if cp.Status == 1}}{{t("cpnOffAsk", "停用这张优惠码？停用后前台不再接受使用，已核销的记录保留。")}}{{else}}{{t("cpnOnAsk", "启用这张优惠码？启用后前台可以开始使用。")}}{{end}}">
         <input type="hidden" name="id" value="{{cp.ID}}">
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="name" value="{{cp.Name}}">
@@ -259,7 +259,7 @@
     <form data-dirty-guard id="coupon-del-{{cp.ID}}" class="hidden-form" data-write
           hx-post="/api/order/coupon/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
-          hx-confirm="{{t("cpnDelConfirm", "删除该优惠码？有核销记录的券会被拒绝，请改用停用。")}}">
+          data-confirm="{{t("cpnDelConfirm", "删除该优惠码？有核销记录的券会被拒绝，请改用停用。")}}">
         <input type="hidden" name="id" value="{{cp.ID}}">
         <div data-write-result></div>
     </form>

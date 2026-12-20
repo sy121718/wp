@@ -1,6 +1,7 @@
 package routers
 
 import (
+	"context"
 	"time"
 
 	"go_wp/internal/middleware/adminctx"
@@ -28,6 +29,7 @@ import (
 	l10nhttp "go_wp/internal/module/l10n/inbound/http"
 	l10ntasks "go_wp/internal/module/l10n/inbound/tasks"
 	l10nservice "go_wp/internal/module/l10n/service"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	livechathttp "go_wp/internal/module/livechat/inbound/http"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
@@ -165,10 +167,20 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 			},
 		},
 	})
+	var targetsAdapter publishTargetAdapter
+	var targetSvc presentationcontract.PublishTargetService
+	var articleTargets contenthttp.ArticlePublishTargetPort
+	var productTargets producthttp.ProductPublishTargetPort
+	if w.presentations != nil && w.presentations.Targets != nil {
+		targetSvc = w.presentations.Targets
+		targetsAdapter = publishTargetAdapter{svc: targetSvc}
+		articleTargets = targetsAdapter
+		productTargets = targetsAdapter
+	}
 	w.content.Link(contenthttp.ContentDeps{
 		Templates: templates, Pages: pageSvc, Blocks: w.blocks.Service,
 		Instances: instances, SearchEntities: products, PublishedEntities: instances,
-		PublishedLocator: instances,
+		PublishedLocator: instances, Targets: articleTargets, TargetService: targetSvc,
 	})
 	w.products.Link(producthttp.ProductDeps{
 		Inventory:             inventories,
@@ -181,6 +193,8 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		Assignables:           w.assignables,
 		FX:                    w.fx.Service,
 		PathViews:             w.analytics.Service,
+		Targets:               productTargets,
+		TargetService:         targetSvc,
 	})
 	w.products.RegisterSources(w.content.Entities, w.content.Collections)
 	w.templates.Link(contenttemplatehttp.ContentTemplateDeps{
@@ -307,4 +321,16 @@ func (a *assembly) registerTasks(w *moduleWiring) {
 	a.tasks = append(a.tasks, l10ntasks.Tasks(w.l10n)...)
 	a.tasks = append(a.tasks, w.imbot.Tasks()...)
 	a.tasks = append(a.tasks, w.livechat.Tasks()...)
+}
+
+type publishTargetAdapter struct {
+	svc presentationcontract.PublishTargetService
+}
+
+func (a publishTargetAdapter) ListTargetSiteIDs(ctx context.Context, projectID, entityType, entityID string) ([]string, error) {
+	return a.svc.ListTargetSiteIDsByEntity(ctx, projectID, entityType, entityID)
+}
+
+func (a publishTargetAdapter) ReplaceTargets(ctx context.Context, projectID, entityType, entityID string, siteIDs []string) ([]string, error) {
+	return a.svc.ReplaceTargets(ctx, projectID, entityType, entityID, siteIDs)
 }

@@ -1,6 +1,7 @@
 {* admin/content/components/article_category_landing_card.html — 文章分类「选模板做落地页 + 预览真前台 + 转可视化画布」卡片（静态写端点，符合字段门禁）。 *}
 {{l := .Landing}}
 {{pid := .ProjectID}}
+{{sid := ""}}{{if isset(.SelectedSiteID) && .SelectedSiteID != ""}}{{sid = .SelectedSiteID}}{{else if isset(.SiteID) && .SiteID != ""}}{{sid = .SiteID}}{{end}}
 {{csrf := .CSRF}}
 {{if l.Available}}
 <section class="card card-body">
@@ -23,6 +24,7 @@
           hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="projectId" value="{{pid}}">
+        {{if sid != ""}}<input type="hidden" name="siteId" value="{{sid}}">{{end}}
         <input type="hidden" name="id" value="{{l.EntityID}}">
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
@@ -42,6 +44,7 @@
               hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-article-category-visual-link]" class="form-inline">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{pid}}">
+            {{if sid != ""}}<input type="hidden" name="siteId" value="{{sid}}">{{end}}
             <input type="hidden" name="id" value="{{l.EntityID}}">
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
@@ -51,6 +54,7 @@
               hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{pid}}">
+            {{if sid != ""}}<input type="hidden" name="siteId" value="{{sid}}">{{end}}
             <input type="hidden" name="id" value="{{l.EntityID}}">
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
@@ -62,9 +66,10 @@
         {{if l.HasCustomLanding}}
         <form data-write hx-post="/admin/article-categories/reset-archive" hx-target="find [data-write-result]"
               hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline"
-              hx-confirm="{{ t("artCatResetAsk", "恢复为模板默认模式？当前文章分类的自定义归档落地页将不再使用。") }}">
+              data-confirm="{{ t("artCatResetAsk", "恢复为模板默认模式？当前文章分类的自定义归档落地页将不再使用。") }}">
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="projectId" value="{{pid}}">
+            {{if sid != ""}}<input type="hidden" name="siteId" value="{{sid}}">{{end}}
             <input type="hidden" name="id" value="{{l.EntityID}}">
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>

@@ -101,19 +101,19 @@
                         hx-post="/admin/products/bulk-status" hx-include="#products-ids, #products-bulk-up"
                         hx-target="#products-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                        hx-confirm="{{ t("pBulkPubAsk", "上架选中的商品？未配置 SKU 的会被拒绝。") }}">{{ t("pBulkPub", "批量上架") }}</button>
+                        data-confirm="{{ t("pBulkPubAsk", "上架选中的商品？未配置 SKU 的会被拒绝。") }}">{{ t("pBulkPub", "批量上架") }}</button>
                 <button type="button" class="btn btn-sm" data-requires-js hidden data-write
                         form="products-bulk-down"
                         hx-post="/admin/products/bulk-status" hx-include="#products-ids, #products-bulk-down"
                         hx-target="#products-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                        hx-confirm="{{ t("pBulkArchAsk", "下架选中的商品？") }}">{{ t("pBulkArch", "批量下架") }}</button>
+                        data-confirm="{{ t("pBulkArchAsk", "下架选中的商品？") }}">{{ t("pBulkArch", "批量下架") }}</button>
                 <button type="button" class="btn btn-sm" data-requires-js hidden data-write
                         form="products-bulk-cat"
                         hx-post="/admin/products/bulk-category" hx-include="#products-ids, #products-bulk-cat"
                         hx-target="#products-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                        hx-confirm="{{ t("pBulkCatAsk", "把选中的商品改成上面选中的分类？") }}">{{ t("pBulkCat", "批量改分类") }}</button>
+                        data-confirm="{{ t("pBulkCatAsk", "把选中的商品改成上面选中的分类？") }}">{{ t("pBulkCat", "批量改分类") }}</button>
                 {{end}}
                 {{if canBulkDelete}}
                 <button type="button" class="btn btn-sm btn-danger" data-requires-js hidden data-write
@@ -121,7 +121,7 @@
                         hx-post="/api/product/bulk-delete" hx-include="#products-ids, #products-bulk-del"
                         hx-target="#products-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                        hx-confirm="{{t("pBulkDelConfirm", "删除选中的商品及其全部变体？")}}">{{ t("uiBulkDel", "批量删除") }}</button>
+                        data-confirm="{{t("pBulkDelConfirm", "删除选中的商品及其全部变体？")}}" data-confirm-danger>{{ t("uiBulkDel", "批量删除") }}</button>
                 {{end}}
             {{yield bulkBarClose()}}
             {{end}}
@@ -231,31 +231,24 @@
 
                     {{if hasActions}}
                     <td class="col-actions">
-                        <a class="btn btn-sm" href="{{ route("admin.product.detail", "project", selectedProject, "product", p.ID) }}">{{ t("pRowView", "查看") }}</a>
                         {{if canUpdate}}
                         <a class="btn btn-sm" href="{{ route("admin.product.edit", "project", selectedProject, "product", p.ID) }}">{{ t("pRowEdit", "编辑") }}</a>
                         {{if p.Status == "published"}}
                         <button type="button" form="product-st-{{p.ID}}" class="btn btn-sm btn-ghost" data-write data-write-reload
                                 hx-post="/admin/products/status" hx-include="#product-st-{{p.ID}}"
                                 hx-target="#products-bulk-result" hx-swap="innerHTML" hx-sync="this:drop"
-                                hx-confirm="{{ t("pRowArchAsk", "下架该商品？") }}">{{ t("pRowArch", "下架") }}</button>
+                                data-confirm="{{ t("pRowArchAsk", "下架该商品？") }}">{{ t("pRowArch", "下架") }}</button>
                         {{else}}
                         <button type="button" form="product-st-{{p.ID}}" class="btn btn-sm btn-ghost" data-write data-write-reload
                                 hx-post="/admin/products/status" hx-include="#product-st-{{p.ID}}"
                                 hx-target="#products-bulk-result" hx-swap="innerHTML" hx-sync="this:drop"
-                                hx-confirm="{{ t("pRowPubAsk", "上架该商品？未配置 SKU 的会被拒绝。") }}">{{ t("pRowPub", "上架") }}</button>
+                                data-confirm="{{ t("pRowPubAsk", "上架该商品？未配置 SKU 的会被拒绝。") }}">{{ t("pRowPub", "上架") }}</button>
                         {{end}}
                         {{end}}
-                        <details>
-                            <summary>{{ t("pRowMore", "更多") }}</summary>
-                            <div class="action-row">
-                                <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.template", "project", selectedProject, "product", p.ID) }}">{{ t("pRowDetailTpl", "详情页模板") }}</a>
-                                <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", p.Slug) }}">{{ t("pPubTitle", "发布记录") }}</a>
-                                {{if canDelete}}
-                                <button type="submit" form="product-del-{{p.ID}}" class="btn btn-sm btn-danger">{{ t("uiActDel", "删除") }}</button>
-                                {{end}}
-                            </div>
-                        </details>
+                        {{if canDelete}}
+                        <button type="submit" form="product-del-{{p.ID}}" class="btn btn-sm btn-danger"
+                                data-confirm="{{t("pRowDelConfirm", "删除该商品及其全部变体？")}}" data-confirm-danger>{{ t("uiActDel", "删除") }}</button>
+                        {{end}}
                     </td>
                     {{end}}
                 </tr>
@@ -298,7 +291,6 @@
         {{if canDelete}}
         <form data-dirty-guard id="product-del-{{p.ID}}" data-write class="hidden-form" hx-post="/api/product/delete"
               hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload hx-sync="this:drop"
-              hx-confirm="{{t("pRowDelConfirm", "删除该商品及其全部变体？")}}"
               hx-disable="[form='product-del-{{p.ID}}']:not(:disabled)">
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">

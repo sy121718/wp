@@ -24,6 +24,7 @@
 {{hasActions := canEdit || canReadInbox || canTranslate || canDelete}}
 {{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{selectedProject := .["SelectedProject"]}}
+{{selectedSiteID := ""}}{{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
 {{selectedLang := ""}}{{if isset(.SelectedLang)}}{{selectedLang = .SelectedLang}}{{end}}
 {{filterKeyword := ""}}{{if isset(.FilterKeyword)}}{{filterKeyword = .FilterKeyword}}{{end}}
 {{filterStatus := ""}}{{if isset(.FilterStatus)}}{{filterStatus = .FilterStatus}}{{end}}
@@ -66,6 +67,17 @@
                 </div>
                 {{else}}
                 <input type="hidden" name="project" value="{{selectedProject}}">
+                {{end}}
+                {{if isset(.Sites) && len(.Sites) > 0}}
+                <div class="filter-field">
+                    <label for="site-filter">{{t("siteFilterLabel", "站点")}}</label>
+                    <select class="form-select" id="site-filter" name="siteId">
+                        <option value="">{{t("siteFilterAll", "全部站点")}}</option>
+                        {{range _, s := .Sites}}
+                        <option value="{{s.ID}}"{{if s.ID == selectedSiteID}} selected{{end}}>{{s.Name}} ({{s.Code}})</option>
+                        {{end}}
+                    </select>
+                </div>
                 {{end}}
                 <x-search id="page-keyword-filter" name="keyword" :value="filterKeyword" :label='t("pgFilterKwLbl", "路径关键字")' :placeholder='t("pgFilterKwPh", "路径 / 类型")' :ariaLabel='t("pgFilterKwLbl", "路径关键字")' />
                 <x-multiselect name="status" id="page-status-filter" :label='t("pgListColStatus", "状态")' :placeholder='t("pgFilterStAll", "全部状态")'>
@@ -115,7 +127,7 @@
                 {{if canPublish}}
                 <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden
                         hx-post="/admin/pages/bulk-publish?project={{selectedProject}}"
-                        hx-confirm="{{t("pgBulkPubAsk", "发布选中的页面到全部启用语言？")}}">{{t("pgBulkPub", "批量发布")}}</button>
+                        data-confirm="{{t("pgBulkPubAsk", "发布选中的页面到全部启用语言？")}}">{{t("pgBulkPub", "批量发布")}}</button>
                 {{end}}
                 {{if canDelete}}
                 {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("pgBulkDelAsk", "删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。"), danger=true)}}
@@ -211,7 +223,7 @@
     {{range _, p := .Pages}}
     {{if canDelete}}
     <form data-write id="page-del-{{p.ID}}" class="hidden-form" method="post" hx-post="/admin/pages/delete?project={{selectedProject}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-          hx-confirm="{{t("pgDelPrefix", "确定删除页面「")}}{{p.DraftPath|safeJs}}{{t("pgDelSuffix", "」？已发布的路径会从线上下线（旧链接直接 404）。")}}">
+          data-confirm="{{t("pgDelPrefix", "确定删除页面「")}}{{p.DraftPath|safeJs}}{{t("pgDelSuffix", "」？已发布的路径会从线上下线（旧链接直接 404）。")}}">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{p.ID}}">
         <div data-write-result hidden></div>

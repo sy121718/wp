@@ -26,8 +26,10 @@ func (a *assembly) installInsight(w *moduleWiring) {
 			contenthttp.CommentEntityType(),
 			producthttp.CommentEntityType(),
 		},
-		Policy: products,
+		Policy:               products,
+		PublicReadMiddleware: []web.Middleware{a.hostScopeMiddleware()},
 		PublicMiddleware: []web.Middleware{
+			a.hostScopeMiddleware(),
 			userhttp.VisitorIdentityMiddleware(w.users.Service),
 			userhttp.VisitorCSRFMiddleware(),
 		},
@@ -35,13 +37,16 @@ func (a *assembly) installInsight(w *moduleWiring) {
 		Pepper:   w.secret,
 	})
 	analyticsMod := analyticshttp.NewAnalyticsModule(analyticshttp.AnalyticsDeps{
-		Platform: w.platform, Pepper: w.secret,
-		Projects: w.projects.Service,
+		Platform:         w.platform,
+		Pepper:           w.secret,
+		Projects:         w.projects.Service,
+		PublicMiddleware: []web.Middleware{a.hostScopeMiddleware()},
 	})
 	w.analytics = analyticsMod
 	seoMod := seohttp.NewSeoModule(seohttp.SeoDeps{
 		Platform: w.platform, CipherSecret: w.secret, Analytics: analyticsMod.Service,
 		Projects: w.projects.Service,
+		Sites:    w.projects.Sites,
 	})
 	w.seo = seoMod
 	w.ai = aihttp.NewAIModule(aihttp.AIDeps{
@@ -75,7 +80,7 @@ func (a *assembly) installInsight(w *moduleWiring) {
 		PermDirectory:    w.admin.Service,
 		IMBridge:         w.imbot.Service,
 		Hub:              w.hub,
-		PublicMiddleware: []web.Middleware{userhttp.VisitorCSRFMiddleware()},
+		PublicMiddleware: []web.Middleware{a.hostScopeMiddleware(), userhttp.VisitorCSRFMiddleware()},
 	})
 	// 将 IM 机器人未命中管理员命令前的入站消息先交由在线客服匹配访客会话与坐席上下线指令。
 	w.imbot.Service.SetSecondaryInboundHandler(w.livechat.Service.HandleIMInbound)

@@ -5,6 +5,7 @@
 {{block topbarTitle()}}{{.Form.Title}}{{end}}
 {{block body()}}
 {{csrf := .["csrf_token"]}}
+{{siteID := ""}}{{if isset(.SelectedSiteID) && .SelectedSiteID != ""}}{{siteID = .SelectedSiteID}}{{else if isset(.SiteID) && .SiteID != ""}}{{siteID = .SiteID}}{{end}}
 {{form := .Form}}
 {{listURL := .ListURL}}
 <div class="stack">
@@ -24,6 +25,7 @@
             {{if .InstanceExists}}
             <form method="post" action="/admin/articles/rebuild" data-write hx-post="/admin/articles/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
                 <input type="hidden" name="projectId" value="{{.ProjectID}}">
+                {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
                 <div data-write-result></div><div data-write-status role="status" hidden></div>
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
                 <input type="hidden" name="id" value="{{form.ID}}">
@@ -80,6 +82,7 @@
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="id" value="{{form.ID}}">
             <input type="hidden" name="projectId" value="{{.ProjectID}}">
+            {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
             <label class="form-label" for="article-switch-template">{{t("artSwitchTpl", "详情模板")}}</label>
             <select class="form-select" id="article-switch-template" name="templateId">
                 <option value="">{{t("artFollowTpl", "跟随默认模板")}}</option>
@@ -92,6 +95,7 @@
         <form method="post" action="/admin/articles/url" data-write hx-post="/admin/articles/url" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
             <div data-write-result></div><div data-write-status role="status" hidden></div>
             <input type="hidden" name="projectId" value="{{.ProjectID}}">
+            {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="id" value="{{form.ID}}">
             <div class="field-label-row">
@@ -114,6 +118,7 @@
             <input type="hidden" name="csrf_token" value="{{csrf}}">
             <input type="hidden" name="id" value="{{form.ID}}">
             <input type="hidden" name="projectId" value="{{.ProjectID}}">
+            {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
             {{range _, p := .Projects}}{{if p.ID==.ProjectID}}<p class="form-hint">{{t("artProjectLabel", "站点工程")}}：{{p.Name}}</p>{{end}}{{end}}
             <label class="form-label" for="article-publish-url">{{t("artUrlPathLabel", "访问路径")}}</label>
             <input class="form-input" id="article-publish-url" type="text" name="urlPath" value="{{.DefaultURLPath}}" required>

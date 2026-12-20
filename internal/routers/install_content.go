@@ -9,6 +9,7 @@ import (
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	contentservice "go_wp/internal/module/content/service"
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
+	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	l10nhttp "go_wp/internal/module/l10n/inbound/http"
@@ -35,7 +36,7 @@ func (a *assembly) installContentCore(w *moduleWiring) {
 	})
 	contentMod, err := contenthttp.NewContentModule(contenthttp.ContentDeps{
 		Platform: w.platform, Invalidator: a.fanout,
-		Projects: w.projects.Service, ModuleSettings: w.projects.Service,
+		Projects: w.projects.Service, Sites: w.projects.Sites, ModuleSettings: w.projects.Service,
 	})
 	if err != nil {
 		panic(err)
@@ -50,6 +51,7 @@ func (a *assembly) installContentCore(w *moduleWiring) {
 	})
 	w.navigation = navigationhttp.NewNavigationModule(navigationhttp.NavigationDeps{
 		Platform: w.platform, Projects: w.projects.Service,
+		Sites: w.projects.Sites,
 	})
 }
 
@@ -98,6 +100,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 		Navigation:     w.navigation.Service,
 		Media:          w.media.Service,
 		PageLinkDeps: pageservice.PageLinkDeps{
+			Sites:             w.projects.Sites,
 			Blueprints:        w.blueprints.Service,
 			BuildQueue:        w.builds.Service,
 			Products:          w.products.Service,
@@ -196,7 +199,9 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 		Publications: w.publications.Service,
 		LinkPage:     w.page.LinkPage(),
 		PresentationLinkDeps: presentationservice.PresentationLinkDeps{
-			Page:               w.pageSvc,
+			Sites:                w.projects.Sites,
+			SiteTemplateBindings: contenttemplateservice.NewSiteTemplateBindingService(w.platform.DB),
+			Page:                 w.pageSvc,
 			BuildQueue:         w.builds.Service,
 			MediaProbe:         w.media.Service.ProbeImageVariants,
 			CheckoutCountries:  settings.Countries,
@@ -207,6 +212,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 			FormSubmitNotifier: w.mail.Service.SendSystemNotice,
 		},
 		SiteMiddleware: []web.Middleware{
+			a.hostScopeMiddleware(),
 			userhttp.VisitorIdentityMiddleware(w.users.Service),
 			userhttp.VisitorCSRFMiddleware(),
 		},

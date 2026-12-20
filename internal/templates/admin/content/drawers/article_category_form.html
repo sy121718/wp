@@ -52,14 +52,22 @@
             <label class="form-label" for="artcat-desc">{{ t("artCatDescLbl", "分类简介") }}</label>
             <textarea class="form-input" id="artcat-desc" name="description" rows="2" maxlength="500">{{form.Description}}</textarea>
         </div>
-        <div class="form-field">
-            <label class="form-label" for="artcat-seo-title">{{ t("artSeoTitle", "SEO 标题") }}</label>
-            <input class="form-input" id="artcat-seo-title" type="text" name="seoTitle" value="{{form.SEOTitle}}" maxlength="200" placeholder="{{ t("artSeoTitleHint", "留空则用分类名称") }}">
-        </div>
-        <div class="form-field form-field--wide">
-            <label class="form-label" for="artcat-seo-desc">{{ t("artSeoDesc", "SEO 描述") }}</label>
-            <textarea class="form-input" id="artcat-seo-desc" name="seoDescription" rows="2" maxlength="500" placeholder="{{ t("artSeoDescHint", "留空则用分类简介") }}">{{form.SEODescription}}</textarea>
-        </div>
+        <details class="form-field form-field--wide article-seo-fold">
+            <summary class="article-seo-summary">
+                <span>{{ t("artSeoLabel", "SEO 设置") }}</span>
+                <span class="form-hint">{{ t("artSeoAutoHint", "留空自动沿用分类名称与简介") }}</span>
+            </summary>
+            <div class="article-seo-body">
+                <div class="form-field">
+                    <label class="form-label" for="artcat-seo-title">{{ t("artSeoTitle", "SEO 标题") }}</label>
+                    <input class="form-input" id="artcat-seo-title" type="text" name="seoTitle" value="{{form.SEOTitle}}" maxlength="200" placeholder="{{ t("artSeoTitleHint", "留空则用分类名称") }}">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="artcat-seo-desc">{{ t("artSeoDesc", "SEO 描述") }}</label>
+                    <textarea class="form-input" id="artcat-seo-desc" name="seoDescription" rows="2" maxlength="500" placeholder="{{ t("artSeoDescHint", "留空则用分类简介") }}">{{form.SEODescription}}</textarea>
+                </div>
+            </div>
+        </details>
         <div class="form-field form-field--wide" data-media-with-alt>
             <label class="form-label">{{ t("artCoverLabel", "封面图") }}</label>
             {{yield mediaField(field="featuredImage", key="artcat", value=form.FeaturedImage,

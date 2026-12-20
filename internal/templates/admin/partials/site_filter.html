@@ -1,0 +1,14 @@
+{* 共享站点筛选器部件：仅在需要站点上下文的后台页面使用；切换站点同步 URL 参数 ?siteId= *}
+{{if len(.Sites) > 0}}
+<form class="ui-flex ui-items-center ui-gap-2" method="get" action="">
+  <label class="ui-field-inline">
+    <span class="ui-muted">{{t("siteFilterLabel", "站点")}}</span>
+    <select class="ui-input ui-input-sm" name="siteId" onchange="this.form.submit()">
+      <option value="">{{t("siteFilterAll", "全部站点")}}</option>
+      {{range _, s := .Sites}}
+        <option value="{{s.ID}}"{{if s.ID == .SelectedSiteID}} selected{{end}}>{{s.Name}} ({{s.Code}})</option>
+      {{end}}
+    </select>
+  </label>
+</form>
+{{end}}

@@ -24,7 +24,7 @@
         {{yield emptyStateClose()}}
     </section>
     {{else}}
-    {{yield formOpen(id="page-new-form", action="/admin/pages/create")}}
+    {{yield formOpen(id="page-new-form", action="/admin/pages/create", target="this", swap="outerHTML")}}
         <div class="form-grid">
             {{if len(.Projects) > 1}}
             {{yield fieldOpen(id="page-new-project", label=t("pgListColProj", "所属工程"), required=true)}}

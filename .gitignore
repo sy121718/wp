@@ -175,7 +175,9 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/ui/livechat_inbox.js
 /internal/templates/static/js/ui/login.js
 /internal/templates/static/js/ui/product-edit.js
+/internal/templates/static/js/ui/product-edit.js.gz
 /internal/templates/static/js/ui/product_variant_write.js
+/internal/templates/static/js/ui/product_variant_write.js.gz
 /internal/templates/static/js/ui/site-chat-widget.js
 /internal/templates/static/js/ui/site-chat-widget.js.gz
 /internal/templates/static/js/ui/site-commerce.js

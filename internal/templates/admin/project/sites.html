@@ -1,0 +1,167 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("sitesHeading", "站点管理")}}{{end}}
+{{block topbarTitle()}}{{t("sitesHeading", "站点管理")}}{{end}}
+{{block body()}}
+<div class="ui-page" id="sites-page" data-write-host>
+  <div class="ui-page-head">
+    <h1>{{t("sitesHeading", "站点管理")}}</h1>
+    <div class="ui-page-meta">
+      {{if .CaddyBuiltIn}}
+        {{badge("info", t("sitesCaddyOn", "内嵌 Caddy"))}}
+      {{else}}
+        {{badge("mute", t("sitesCaddyOff", "证书由外部管理"))}}
+      {{end}}
+    </div>
+  </div>
+
+  {{if !.Err.Empty()}}
+    <div class="ui-alert ui-alert-danger" role="alert">{{.Err.Fallback}}</div>
+  {{end}}
+
+  {{if .NoProjectEmpty}}
+    <div class="ui-empty">{{t("sitesNoProj", "请先创建工程")}}</div>
+  {{else}}
+    <form data-write class="ui-card" method="post" action="/admin/sites/create" hx-post="/admin/sites/create" hx-target="#sites-page" hx-swap="outerHTML">
+      <input type="hidden" name="projectId" value="{{.SelectedProjectID}}">
+      {{csrfField()}}
+      <h3>{{t("sitesCreate", "新增站点")}}</h3>
+      <div class="ui-grid ui-grid-cols-4 ui-gap-3">
+        <label class="ui-field">
+          <span>{{t("sitesCode", "编码")}}</span>
+          <input class="ui-input" type="text" name="code" required placeholder="shop">
+        </label>
+        <label class="ui-field">
+          <span>{{t("sitesName", "名称")}}</span>
+          <input class="ui-input" type="text" name="name" required placeholder="品牌商城">
+        </label>
+        <label class="ui-field">
+          <span>{{t("sitesDomain", "主域名（必填，无需提前解析）")}}</span>
+          <input class="ui-input" type="text" name="primaryDomain" required placeholder="shop.example.com">
+        </label>
+        <label class="ui-field">
+          <span>{{t("sitesSkin", "初始外观皮肤")}}</span>
+          <select class="ui-input" name="themeId">
+            <option value="">{{t("sitesBaseApp", "内置基础外观")}}</option>
+            {{range .Themes}}
+              <option value="{{.ID}}">{{.Name}}</option>
+            {{end}}
+          </select>
+        </label>
+      </div>
+      <div class="ui-grid ui-grid-cols-3 ui-gap-3 ui-mt-3">
+        <label class="ui-field">
+          <span>{{t("sitesDefLang", "默认语言")}}</span>
+          <input class="ui-input" type="text" name="defaultLang" placeholder="zh-CN">
+        </label>
+        <label class="ui-field">
+          <span>{{t("sitesLangs", "启用语言（逗号分隔）")}}</span>
+          <input class="ui-input" type="text" name="enabledLangs" placeholder="zh-CN,en-US">
+        </label>
+        <div class="ui-field ui-justify-end">
+          <button class="ui-btn ui-btn-primary" type="submit">{{t("sitesAddBtn", "创建站点")}}</button>
+        </div>
+      </div>
+    </form>
+
+    <div class="ui-card ui-mt-4">
+      <table class="ui-table">
+        <thead>
+          <tr>
+            <th>{{t("sitesColSite", "站点")}}</th>
+            <th>{{t("sitesColStat", "状态")}}</th>
+            <th>{{t("sitesColDom", "主域名与别名")}}</th>
+            <th>{{t("sitesColLang", "语言")}}</th>
+            <th>{{t("sitesColVer", "版本")}}</th>
+            <th>{{t("sitesColAct", "操作")}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Sites}}
+            <tr>
+              <td>
+                <strong>{{.Name}}</strong>
+                <div class="ui-muted">{{.Code}}{{if .IsDefault}} · {{t("sitesDefMark", "默认站")}}{{end}}</div>
+              </td>
+              <td>{{badge("mute", .Status)}}</td>
+              <td>
+                {{if len(.Domains) == 0}}
+                  <span class="ui-muted">{{t("sitesNoDom", "未绑定")}}</span>
+                {{else}}
+                  {{range .Domains}}
+                    <div class="ui-flex ui-items-center ui-gap-2">
+                      <span>{{.Domain}}{{if .IsPrimary}} ({{t("sitesPri", "主")}}){{end}}</span>
+                      {{badge("mute", .VerifyStatus)}}
+                      {{badge("mute", .CertStatus)}}
+                      {{if .VerifyStatus != "verified"}}
+                        <form data-write class="ui-inline" method="post" action="/admin/sites/domains/verify" hx-post="/admin/sites/domains/verify" hx-target="#sites-page" hx-swap="outerHTML">
+                          <input type="hidden" name="projectId" value="{{.ProjectID}}">
+                          <input type="hidden" name="siteId" value="{{.SiteID}}">
+                          <input type="hidden" name="domain" value="{{.Domain}}">
+                          {{csrfField()}}
+                          <button class="ui-btn ui-btn-xs ui-btn-primary" type="submit">{{t("sitesVerifyDns", "验证 DNS")}}</button>
+                        </form>
+                      {{end}}
+                      <form data-write class="ui-inline" method="post" action="/admin/sites/domains/unbind" hx-post="/admin/sites/domains/unbind" hx-target="#sites-page" hx-swap="outerHTML">
+                        <input type="hidden" name="projectId" value="{{.ProjectID}}">
+                        <input type="hidden" name="siteId" value="{{.SiteID}}">
+                        <input type="hidden" name="domain" value="{{.Domain}}">
+                        {{csrfField()}}
+                        <button class="ui-btn ui-btn-xs" type="submit">{{t("sitesUnbind", "解绑")}}</button>
+                      </form>
+                    </div>
+                  {{end}}
+                {{end}}
+                <form data-write class="ui-flex ui-gap-2 ui-mt-2" method="post" action="/admin/sites/domains/bind" hx-post="/admin/sites/domains/bind" hx-target="#sites-page" hx-swap="outerHTML">
+                  <input type="hidden" name="projectId" value="{{.ProjectID}}">
+                  <input type="hidden" name="siteId" value="{{.ID}}">
+                  {{csrfField()}}
+                  <input class="ui-input ui-input-xs" type="text" name="domain" placeholder="{{t("sitesBindPh", "绑定域名")}}" required>
+                  <label class="ui-flex ui-items-center ui-gap-1"><input type="checkbox" name="isPrimary" value="1"> {{t("sitesPriDom", "主域")}}</label>
+                  <button class="ui-btn ui-btn-xs" type="submit">{{t("sitesBind", "绑定")}}</button>
+                </form>
+              </td>
+              <td>{{.DefaultLang}} {{if len(.EnabledLangs) > 0}}({{len(.EnabledLangs)}}){{end}}</td>
+              <td>v{{.ConfigVersion}}</td>
+              <td>
+                <div class="ui-flex ui-gap-2 ui-flex-wrap">
+                  {{if .Status != "active"}}
+                    <form data-write method="post" action="/admin/sites/activate" hx-post="/admin/sites/activate" hx-target="#sites-page" hx-swap="outerHTML">
+                      <input type="hidden" name="projectId" value="{{.ProjectID}}">
+                      <input type="hidden" name="siteId" value="{{.ID}}">
+                      {{csrfField()}}
+                      <button class="ui-btn ui-btn-xs ui-btn-primary" type="submit">{{t("sitesEnable", "启用")}}</button>
+                    </form>
+                  {{else}}
+                    <form data-write method="post" action="/admin/sites/disable" hx-post="/admin/sites/disable" hx-target="#sites-page" hx-swap="outerHTML">
+                      <input type="hidden" name="projectId" value="{{.ProjectID}}">
+                      <input type="hidden" name="siteId" value="{{.ID}}">
+                      {{csrfField()}}
+                      <button class="ui-btn ui-btn-xs" type="submit">{{t("sitesDisable", "停用")}}</button>
+                    </form>
+                  {{end}}
+                  {{if !.IsDefault}}
+                    <form data-write method="post" action="/admin/sites/default" hx-post="/admin/sites/default" hx-target="#sites-page" hx-swap="outerHTML">
+                      <input type="hidden" name="projectId" value="{{.ProjectID}}">
+                      <input type="hidden" name="siteId" value="{{.ID}}">
+                      {{csrfField()}}
+                      <button class="ui-btn ui-btn-xs" type="submit">{{t("sitesSetDef", "设为默认")}}</button>
+                    </form>
+                  {{end}}
+                  {{if .Status == "draft" && !.IsDefault}}
+                    <form data-write method="post" action="/admin/sites/delete" hx-post="/admin/sites/delete" hx-target="#sites-page" hx-swap="outerHTML">
+                      <input type="hidden" name="projectId" value="{{.ProjectID}}">
+                      <input type="hidden" name="siteId" value="{{.ID}}">
+                      {{csrfField()}}
+                      <button class="ui-btn ui-btn-xs ui-btn-danger" type="submit">{{t("sitesDel", "删除")}}</button>
+                    </form>
+                  {{end}}
+                </div>
+              </td>
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  {{end}}
+</div>
+{{end}}

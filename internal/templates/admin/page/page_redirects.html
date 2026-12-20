@@ -91,7 +91,7 @@
 
         <form data-write method="post" hx-post="/admin/page-redirects/bulk-delete?project={{selectedProject}}"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-              hx-confirm="{{t("redirBulkDelAsk", "删除选中的重定向？它们指向的旧路径会直接返回 404（页面与产物不受影响，可以再手动加回来）。")}}">
+              data-confirm="{{t("redirBulkDelAsk", "删除选中的重定向？它们指向的旧路径会直接返回 404（页面与产物不受影响，可以再手动加回来）。")}}">
             <input type="hidden" name="csrf_token" value="{{csrfToken}}">
             <input type="hidden" name="project" value="{{selectedProject}}">
             <div data-write-result hidden></div>
@@ -204,7 +204,7 @@
     {{if canDelete}}
     <form data-write id="redirect-del-{{i}}" class="hidden-form" method="post" hx-post="/api/page/redirect/delete?project={{selectedProject}}"
           hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-          hx-confirm="{{t("MsgDelConfirm", "删除这条重定向？旧路径将直接返回 404（可以再手动加回来）。")}}">
+          data-confirm="{{t("MsgDelConfirm", "删除这条重定向？旧路径将直接返回 404（可以再手动加回来）。")}}">
         <input type="hidden" name="csrf_token" value="{{csrfToken}}">
         <input type="hidden" name="project" value="{{selectedProject}}">
         <input type="hidden" name="path" value="{{it.SourcePath}}">

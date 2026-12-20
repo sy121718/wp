@@ -52,7 +52,7 @@
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index") }}">{{ t("pgListListHead", "页面列表") }}</a>
         {{if canPublish && .Available && .Total > 0}}
         <button type="submit" form="stale-rebuild-all" class="btn btn-sm btn-primary" data-requires-js hidden
-                hx-confirm="{{t("pgStaleAllAsk", "立即重建当前筛选范围内全部待重建页面？")}}">{{t("pgStaleAllBtn", "全部重建")}}</button>
+                data-confirm="{{t("pgStaleAllAsk", "立即重建当前筛选范围内全部待重建页面？")}}">{{t("pgStaleAllBtn", "全部重建")}}</button>
         {{end}}
     </x-slot:actions>
         <form data-write method="post" hx-post="/admin/pages/stale/rebuild" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/feature"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/publish"
@@ -27,6 +28,8 @@ type assembly struct {
 	fanout         *publish.Fanout
 	tasks          []lifecycle.BackgroundTask
 	runtimeOpts    RuntimeOptions
+	hostRegistry   *projectservice.HostRegistry
+	siteSvc        *projectservice.SiteService
 }
 
 func runAssembly(a *assembly, ready func() error, startTasks bool) error {

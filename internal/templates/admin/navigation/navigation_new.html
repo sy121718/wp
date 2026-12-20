@@ -8,8 +8,10 @@
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{selectedProject := .SelectedProject}}
+{{selectedSiteID := ""}}{{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
 {{kind := .Kind}}
 {{backURL := "/admin/navigations?project=" + selectedProject + "&kind=" + kind}}
+{{if selectedSiteID != ""}}{{backURL = backURL + "&siteId=" + selectedSiteID}}{{end}}
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
@@ -21,7 +23,19 @@
         <h2>{{t("navAddHeading", "添加菜单项")}}</h2>
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="kind" value="{{kind}}">
+        {{if (!isset(.Sites) || len(.Sites) == 0) && selectedSiteID != ""}}
+        <input type="hidden" name="siteId" value="{{selectedSiteID}}">
+        {{end}}
         <div class="form-grid">
+            {{if isset(.Sites) && len(.Sites) > 0}}
+            {{yield fieldOpen(id="nav-new-site", label=t("siteFilterLabel", "站点"))}}
+            <select id="nav-new-site" name="siteId" class="form-select">
+                {{range _, s := .Sites}}
+                <option value="{{s.ID}}" {{if selectedSiteID != ""}}{{if s.ID == selectedSiteID}}selected{{end}}{{else if s.IsDefault}}selected{{end}}>{{s.Name}} ({{s.Code}})</option>
+                {{end}}
+            </select>
+            {{yield fieldClose()}}
+            {{end}}
             {{yield fieldOpen(id="nav-new-title", label=t("navFieldTitle", "菜单文字"), required=true)}}
             <input type="text" id="nav-new-title" name="title" class="form-input" placeholder="{{t("navTitleHint", "菜单文字，如：关于我们")}}" required>
             {{yield fieldClose()}}
@@ -62,6 +76,7 @@
                   hx-post="/api/navigation/sources" hx-target="find [data-write-result]" hx-swap="innerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="form-stack">
                 <input type="hidden" name="projectId" value="{{selectedProject}}">
+                {{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}
                 <input type="hidden" name="kind" value="{{kind}}">
                 <input type="hidden" name="sourceType" value="{{g.Type}}">
                 <div data-write-result></div>

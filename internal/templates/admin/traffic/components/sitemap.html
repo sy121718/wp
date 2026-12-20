@@ -6,6 +6,9 @@
       data-write-reload class="form-stack">
     <input type="hidden" name="csrf_token" value="{{csrf}}">
     <input type="hidden" name="project" value="{{.ProjectID}}">
+    {{if isset(.SiteID) && .SiteID != ""}}
+    <input type="hidden" name="siteId" value="{{.SiteID}}">
+    {{end}}
     <div data-write-result aria-live="polite"></div>
     <p class="form-hint" data-write-status role="status" hidden></p>
     <div class="form-field">

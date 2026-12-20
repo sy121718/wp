@@ -26,7 +26,9 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 
 	w.products = producthttp.NewProductModule(producthttp.ProductDeps{
 		Platform: w.platform, MasterData: w.masterdata.Service,
-		Projects: w.projects.Service,
+		Projects:         w.projects.Service,
+		Sites:            w.projects.Sites,
+		PublicMiddleware: []web.Middleware{a.hostScopeMiddleware()},
 	})
 	products := w.products.Service
 
@@ -64,6 +66,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	}
 	w.orders = orderhttp.NewOrderModule(orderhttp.OrderDeps{
 		Platform:       w.platform,
+		Sites:          w.projects.Sites,
 		Product:        products,
 		Inventory:      inventories,
 		Guest:          users,
@@ -84,6 +87,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 			return int(res.Alert), nil
 		},
 		PublicMiddleware: []web.Middleware{
+			a.hostScopeMiddleware(),
 			userhttp.VisitorIdentityMiddleware(users),
 			userhttp.VisitorCSRFMiddleware(),
 		},
@@ -143,6 +147,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 			return basic.Email, nil
 		},
 		PublicMiddleware: []web.Middleware{
+			a.hostScopeMiddleware(),
 			userhttp.VisitorIdentityMiddleware(users),
 			userhttp.VisitorCSRFMiddleware(),
 		},

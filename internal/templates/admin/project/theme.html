@@ -17,9 +17,8 @@
 {{canCheck := isset(canAccess)}}
 {{canCreate := (isset(.Buttons) && isset(.Buttons["project.theme_create"]) && .Buttons["project.theme_create"]) || (canCheck && canAccess("/api/theme/create", "POST"))}}
 {{canUpdate := canCheck && canAccess("/api/theme/update", "POST")}}
-{{canActivate := canCheck && canAccess("/api/theme/activate", "POST")}}
 {{canDelete := canCheck && canAccess("/api/theme/delete", "POST")}}
-{{hasActions := canUpdate || canActivate || canDelete}}
+{{hasActions := canUpdate || canDelete}}
 {{emptyCols := 4 + (hasActions ? 1 : 0)}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
@@ -74,7 +73,7 @@
        整页提示（见 project_jump.go），所以这条只由工程 / 主题列表取数失败填充。
        放在页头之后、列表之前：用户一眼看到「是这一页没读出来」，列表本身照常可读。 *}
     {{if isset(.Err)}}{{if .Err.Key != "" || .Err.Fallback != ""}}
-    <p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
+    <p role="alert">{{badge("warning", t(.Err.Key, .Err.Fallback, .Err.Args))}}</p>
     {{end}}{{end}}
 
     <x-list-card :title='t("themeHeading", "主题管理")'>
@@ -106,19 +105,15 @@
                 <tr>
                     <td data-label="{{ t("themeColName", "名称") }}"><a class="row-title-link" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}"><strong>{{theme.Name}}</strong></a></td>
                     <td data-label="{{ t("themeColStatus", "状态") }}">
-                        {{if theme.IsActive}}
-                        {{badge("success", t("themeActive", "激活中"))}}
-                        {{else}}{{badge("mute", t("themeInactive", "未激活"))}}{{end}}
+                        {{badge("mute", t("themeSkinPreset", "皮肤样板"))}}
                     </td>
                     <td class="text-mute text-sm" data-label="{{ t("themeCreatedAt", "创建时间") }}">{{theme.CreatedAt}}</td>
                     <td class="text-mute text-sm" data-label="{{ t("themeUpdatedAt", "更新时间") }}">{{theme.UpdatedAt}}</td>
                     {{if hasActions}}
                     <td class="col-actions">
                         {{if canUpdate}}<a class="btn btn-sm" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}">{{t("themeActionCfg", "设置") }}</a>{{end}}
-                        {{if !theme.IsActive}}
-                        {{if canActivate}}<button type="submit" form="theme-act-{{theme.ID}}" class="btn btn-sm">{{t("themeActivate", "激活") }}</button>{{end}}
+                        <a class="btn btn-sm" href="{{safeURL("/admin/sites?projectId=" + theme.ProjectID)}}">{{t("themeUseForSite", "用作本站外观")}}</a>
                         {{if canDelete}}<button type="submit" form="theme-del-{{theme.ID}}" class="btn btn-sm btn-danger">{{t("themeActDelete", "删除") }}</button>{{end}}
-                        {{end}}
                     </td>
                     {{end}}
                 </tr>
@@ -130,33 +125,15 @@
     </x-list-card>
 
     {* 行内表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套在 <td> 里）。 *}
-    {{if canActivate || canDelete}}
-    {{range _, theme := .Themes}}
-    {{if !theme.IsActive}}
-    {{if canActivate}}
-    <form data-write id="theme-act-{{theme.ID}}" method="post" hx-post="/admin/themes/activate?project={{theme.ProjectID}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="hidden-form">
-        <input type="hidden" name="csrf_token" value="{{csrf}}">
-        <input type="hidden" name="id" value="{{theme.ID}}">
-        <input type="hidden" name="projectId" value="{{theme.ProjectID}}">
-        <div data-write-result hidden></div>
-    </form>
-    {{end}}
     {{if canDelete}}
-    {* 确认文案说清后果（02-O theme 任务 1）—— 后果按服务端**真实行为**写，不写推断：
-       ① service.DeleteTheme 对激活态直接拒绝（ErrThemeIsLive）→ 替代动作是「先切换到其它主题」；
-       ② 删除的是 themes 那一行，它的颜色 / 字体 / 页眉页脚设置随之消失，没有回收站；
-       ③ pages.theme_id 的 FK 是 ON DELETE SET NULL，handler 随后把该工程内**未挂主题**的页面
-          转挂到当前激活主题（工程没有激活主题时保持未挂，由下次建主题回填）。
-       这一行的按钮只在 !IsActive 时渲染，但用户会以为是「正在用的这套」在删，故把 ① 一并写明。 *}
+    {{range _, theme := .Themes}}
     <form data-write id="theme-del-{{theme.ID}}" method="post" hx-post="/admin/themes/delete?project={{theme.ProjectID}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="hidden-form"
-          hx-confirm="{{t("themeDelPrefix", "确定删除主题「")}}{{theme.Name|safeJs}}{{t("themeDelSuffix", "」？")}}{{t("thmDelNote", "该主题的颜色 / 字体 / 页眉页脚设置会一并删除；挂在这套主题下的页面会自动改挂到当前激活主题。激活中的主题不能删除，请先切换到其它主题。") }}">
+          data-confirm="{{t("themeDelPrefix", "确定删除皮肤「")}}{{theme.Name|safeJs}}{{t("themeDelSuffix", "」？")}}{{t("thmDelSkinNote", "删除皮肤样板不会影响已经拷贝该外观的站点。") }}">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="id" value="{{theme.ID}}">
         <input type="hidden" name="projectId" value="{{theme.ProjectID}}">
         <div data-write-result hidden></div>
     </form>
-    {{end}}
-    {{end}}
     {{end}}
     {{end}}
     {{end}}

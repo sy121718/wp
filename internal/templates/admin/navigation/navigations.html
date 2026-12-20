@@ -9,6 +9,7 @@
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
+{{selectedSiteID := ""}}{{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
 {{kind := .Kind}}
 {{canCheck := isset(canAccess)}}
 {{canUpdate := isset(.Buttons["navigation.update"]) || (canCheck && canAccess("/api/navigation/update", "POST"))}}
@@ -49,7 +50,11 @@
     <x-list-card>
     <x-slot:actions>
         {{if canCreate}}
+        {{if selectedSiteID != ""}}
+        <a class="btn btn-sm btn-primary" href="{{ route("admin.navigation.navigationsNew", "project", selectedProject, "kind", kind, "siteId", selectedSiteID) }}">＋ {{t("navAddHeading", "添加菜单项")}}</a>
+        {{else}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.navigation.navigationsNew", "project", selectedProject, "kind", kind) }}">＋ {{t("navAddHeading", "添加菜单项")}}</a>
+        {{end}}
         {{end}}
         <form class="page-context" method="get" action="/admin/navigations">
             {{if len(.Projects) > 1}}
@@ -57,6 +62,17 @@
             <select class="form-select" id="nav-project" name="project" data-auto-submit>
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
+                {{end}}
+            </select>
+            {{else}}
+            <input type="hidden" name="project" value="{{selectedProject}}">
+            {{end}}
+            {{if isset(.Sites) && len(.Sites) > 0}}
+            <label class="sr-only" for="nav-site">{{t("siteFilterLabel", "站点")}}</label>
+            <select class="form-select" id="nav-site" name="siteId" data-auto-submit>
+                <option value="">{{t("siteFilterAll", "全部站点")}}</option>
+                {{range _, s := .Sites}}
+                <option value="{{s.ID}}" {{if s.ID == selectedSiteID}}selected{{end}}>{{s.Name}} ({{s.Code}})</option>
                 {{end}}
             </select>
             {{end}}
@@ -156,7 +172,7 @@
     <form id="nav-del-{{r.ID}}" class="hidden-form" data-write
           hx-post="/api/navigation/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" data-write-reload
-          hx-confirm="{{t("navDelPrefix", "确定删除「")}}{{r.Title}}{{t("navDelSuffix", "」？它的子菜单项会一并删除。")}}">
+          data-confirm="{{t("navDelPrefix", "确定删除「")}}{{r.Title}}{{t("navDelSuffix", "」？它的子菜单项会一并删除。")}}">
         <div data-write-result></div>
         <input type="hidden" name="id" value="{{r.ID}}">
     </form>

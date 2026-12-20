@@ -158,12 +158,12 @@
             {{if canBulkPublish}}
             <button type="submit" class="btn btn-sm" data-requires-js hidden
                     hx-post="/admin/articles/bulk-publish"
-                    hx-confirm="{{ t("artBulkPubAsk", "发布选中的文章？已发布的会重新构建上线。") }}">{{ t("artBulkPub", "批量发布") }}</button>
+                    data-confirm="{{ t("artBulkPubAsk", "发布选中的文章？已发布的会重新构建上线。") }}">{{ t("artBulkPub", "批量发布") }}</button>
             {{end}}
             {{if canBulkUnpublish}}
             <button type="submit" class="btn btn-sm" data-requires-js hidden
                     hx-post="/admin/articles/bulk-unpublish"
-                    hx-confirm="{{ t("artBulkDraftAsk", "将选中的文章转为草稿并下线其已发布页面？") }}">{{ t("artBulkDraft", "批量转草稿") }}</button>
+                    data-confirm="{{ t("artBulkDraftAsk", "将选中的文章转为草稿并下线其已发布页面？") }}">{{ t("artBulkDraft", "批量转草稿") }}</button>
             {{end}}
             {{if canDelete}}
             {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("artsBulkDelAsk", "删除选中的文章？引用它们的页面会在下次构建时失去内容。"), danger=true)}}
@@ -252,7 +252,7 @@
           hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
           hx-include="#articles-bulk-ids" data-write-reload
-          hx-confirm="{{ t("artBulkCatAsk", "把选中的文章改为所选分类？") }}">
+          data-confirm="{{ t("artBulkCatAsk", "把选中的文章改为所选分类？") }}">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="projectId" value="{{projectID}}">
         <div data-write-result></div>
@@ -264,7 +264,7 @@
     {{if !.Empty && canDelete}}
     {{range _, r := rows}}
     <form data-write id="article-del-{{r.ID}}" class="hidden-form" method="post" hx-post="/admin/articles/delete?{{ .["FilterQuery"] }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-          hx-confirm="{{ t("artsDelConfirm", "删除这篇文章？引用它的页面会在下次构建时失去内容。") }}">
+          data-confirm="{{ t("artsDelConfirm", "删除这篇文章？引用它的页面会在下次构建时失去内容。") }}">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="projectId" value="{{r.ProjectID}}">
         <input type="hidden" name="id" value="{{r.ID}}">

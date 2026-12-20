@@ -31,6 +31,8 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 	w.assignables = assignables.New(w.admin.Service)
 
 	w.projects = projecthttp.NewProjectModule(projecthttp.ProjectDeps{Platform: w.platform})
+	a.hostRegistry = w.projects.HostRegistry
+	a.siteSvc = w.projects.Sites
 
 	w.knowledge = knowledgehttp.NewKnowledgeModule(knowledgehttp.KnowledgeDeps{
 		Platform: w.platform, Projects: w.projects.Service,

@@ -89,7 +89,7 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 	)
 	storage.StaticFS("/", builtin.NoDirListFS("public/storage"))
 
-	setupStaticFace(router)
+	a.setupStaticFace(router)
 
 	router.GET("/livez", func(c *web.Ctx) {
 		c.JSON(http.StatusOK, response.Response{

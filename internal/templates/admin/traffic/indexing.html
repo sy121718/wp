@@ -5,19 +5,34 @@
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{sel := .Selected}}
+{{selectedSiteID := ""}}{{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
+{{hasSites := false}}{{if isset(.Sites)}}{{if len(.Sites) > 0}}{{hasSites = true}}{{end}}{{end}}
 <div class="stack">
     {{if sel}}
     {* 页头常驻：手上有工程时，切换器与两个写入口不该随数据块一起消失。 *}
     <header class="page-head">
         <div class="page-actions">
-            {{if len(.Projects) > 1}}
+            {{if len(.Projects) > 1 || hasSites}}
             <form class="page-context" method="get" action="/admin/traffic/indexing">
+                {{if len(.Projects) > 1}}
                 <label class="sr-only" for="index-project">{{t("trfProject", "工程")}}</label>
                 <select class="form-select" id="index-project" name="project">
                     {{range _, p := .Projects}}
                     <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
                     {{end}}
                 </select>
+                {{else}}
+                <input type="hidden" name="project" value="{{sel}}">
+                {{end}}
+                {{if hasSites}}
+                <label class="sr-only" for="index-site">{{t("siteFilterLabel", "站点")}}</label>
+                <select class="form-select" id="index-site" name="siteId">
+                    <option value=""{{if selectedSiteID == ""}} selected{{end}}>{{t("siteFilterAll", "全部站点")}}</option>
+                    {{range _, s := .Sites}}
+                    <option value="{{s.ID}}"{{if s.ID == selectedSiteID}} selected{{end}}>{{s.Name}} ({{s.Code}})</option>
+                    {{end}}
+                </select>
+                {{end}}
                 <button type="submit" class="btn">{{t("trfApply", "查看")}}</button>
             </form>
             {{end}}
@@ -46,7 +61,7 @@
       {{if isset(.Summary)}}{{if .Summary}}<section class="card card-body">{{include "components/index_summary.html" .Summary}}</section>{{end}}{{end}}
       {{if isset(.Reasons)}}{{if .Reasons}}<section class="card card-body">{{include "components/index_reasons.html" .Reasons}}</section>{{end}}{{end}}
 
-      <x-widget :src='queryURL("/admin/traffic/index/sitemap", "project", sel)'
+      <x-widget :src='(selectedSiteID != "" ? queryURL("/admin/traffic/index/sitemap", "project", sel, "siteId", selectedSiteID) : queryURL("/admin/traffic/index/sitemap", "project", sel))'
                 authz="/api/analytics/summary"
                 class="card card-body" swap="innerHTML" />
     </div>

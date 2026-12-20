@@ -69,7 +69,7 @@
         {{if !.Empty}}
         {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
             <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
-                    hx-confirm="{{ t("artCatDelCf", "删除选中的文章分类？未同时选中的下级分类不会受影响，其上级分类会被保留。") }}">{{ t("uiBulkDelete", "批量删除") }}</button>
+                    data-confirm="{{ t("artCatDelCf", "删除选中的文章分类？未同时选中的下级分类不会受影响，其上级分类会被保留。") }}">{{ t("uiBulkDelete", "批量删除") }}</button>
         {{yield bulkBarClose()}}
         {{end}}
         {{end}}
@@ -138,7 +138,7 @@
     <form id="artcat-del-{{r.ID}}" class="hidden-form" method="post" action="/admin/article-categories/delete"
           data-write hx-post="/admin/article-categories/delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload
-          hx-confirm="{{ t("artCatDelAsk", "确定删除该文章分类？") }}">
+          data-confirm="{{ t("artCatDelAsk", "确定删除该文章分类？") }}">
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="projectId" value="{{r.ProjectID}}">
         <input type="hidden" name="id" value="{{r.ID}}">

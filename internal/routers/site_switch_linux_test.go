@@ -34,7 +34,7 @@ func TestSiteRequestPinsArtifact(t *testing.T) {
 					t.Fatal(err)
 				}
 				r := web.New(nil)
-				chain := siteFaceChain(prefix)
+				chain := (&assembly{}).siteFaceChain(prefix)
 				serve := chain[len(chain)-1]
 				chain[len(chain)-1] = func(c *web.Ctx) {
 					if err := fs.Switch(t.Context(), []publish.PathChange{{Path: "/en/a", Before: old, After: next}, {Path: "/en/new", After: next}}); err != nil {
@@ -57,7 +57,7 @@ func TestSiteRequestPinsArtifact(t *testing.T) {
 					t.Fatalf("旧响应不一致：%d %s %v", first.Code, first.Body, first.Header())
 				}
 				live := web.New(nil)
-				setupStaticFace(live)
+				(&assembly{}).setupStaticFace(live)
 				last := get(live)
 				if last.Code != 200 || last.Body.String() != "new" || last.Header().Get("ETag") != `W/"new"` {
 					t.Fatalf("新请求未读取新版：%d %s %v", last.Code, last.Body, last.Header())
@@ -102,9 +102,9 @@ func TestSiteSwitchGuardAndGzip(t *testing.T) {
 				t.Fatal(err)
 			}
 			r := web.New(nil)
-			chain := siteFaceChain(prefix)
-			guard := chain[2]
-			chain[2] = func(c *web.Ctx) {
+			chain := (&assembly{}).siteFaceChain(prefix)
+			guard := chain[3]
+			chain[3] = func(c *web.Ctx) {
 				if err := fs.Switch(t.Context(), []publish.PathChange{{Path: "/en/a", Before: old, After: next}}); err != nil {
 					t.Fatal(err)
 				}
@@ -121,7 +121,7 @@ func TestSiteSwitchGuardAndGzip(t *testing.T) {
 				return w
 			}
 			live := web.New(nil)
-			setupStaticFace(live)
+			(&assembly{}).setupStaticFace(live)
 			if w := get(live, "HEAD", "/en/a/", "", ""); w.Code != 200 || w.Body.Len() != 0 || w.Header().Get("ETag") != `W/"public"` {
 				t.Fatalf("HEAD 错误：%+v", w)
 			}

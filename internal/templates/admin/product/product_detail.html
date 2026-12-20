@@ -131,7 +131,7 @@
         </div>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pVarsAria", "商品变体") }}">
             <table class="data-table data-table-wide">
-                <thead><tr><th>SKU</th><th>{{ t("pSpec", "规格") }}</th><th>{{ t("pPrice", "价格") }}</th><th>{{ t("pComparePrice", "对比价") }}</th><th>{{ t("pCostPrice", "成本价") }}</th><th>{{ t("pOn", "启用") }}</th><th>{{ t("pStock", "库存") }}</th>{{if hasVariantActions}}<th class="col-actions">{{ t("pStockLink", "库存明细") }}</th>{{end}}</tr></thead>
+                <thead><tr><th>SKU</th><th>{{ t("pSpec", "规格") }}</th><th>{{ t("pPrice", "折扣价") }}</th><th>{{ t("pComparePrice", "售价") }}</th><th>{{ t("pCostPrice", "成本价") }}</th><th>{{ t("pOn", "启用") }}</th><th>{{ t("pStock", "库存") }}</th>{{if hasVariantActions}}<th class="col-actions">{{ t("pStockLink", "库存明细") }}</th>{{end}}</tr></thead>
                 <tbody>
                 {{if len(p.Variants) == 0}}
                 <tr><td colspan="{{variantCols}}" class="text-mute text-sm">{{ t("pVarsEmpty", "这个商品还没有变体。") }}</td></tr>
@@ -140,15 +140,15 @@
                 <tr>
                     <td data-label="SKU"><code>{{v.SKUCode}}</code></td>
                     <td data-label="{{ t("pSpec", "规格") }}"><span data-product-spec="{{v.ID}}"></span></td>
-                    <td data-label="{{ t("pPrice", "价格") }}">{{amount(v.Price)}}{{if v.BelowCost}} {{badge("warning", t("pBelowCostBadge", "低于成本"))}}{{end}}</td>
-                    <td data-label="{{ t("pComparePrice", "对比价") }}">{{amountDash(v.ComparePrice)}}</td>
+                    <td data-label="{{ t("pPrice", "折扣价") }}">{{amount(v.Price)}}{{if v.BelowCost}} {{badge("warning", t("pBelowCostBadge", "低于成本"))}}{{end}}</td>
+                    <td data-label="{{ t("pComparePrice", "售价") }}">{{amountDash(v.ComparePrice)}}</td>
                     <td data-label="{{ t("pCostPrice", "成本价") }}">{{amountDash(v.CostPrice)}}</td>
                     <td data-label="{{ t("pOn", "启用") }}">{{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}</td>
                     <td data-label="{{ t("pStock", "库存") }}">{{v.StockTotal}}</td>
                     {{if hasVariantActions}}
                     <td class="col-actions">
                         {{if canViewStock}}
-                        <a class="btn btn-sm" href="{{ route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode) }}">{{ t("pVarStockLink", "各仓库存") }}</a>
+                        <a class="btn btn-sm" href="{{ queryURL(route("admin.inventory.stock", "project", selectedProject, "sku", v.SKUCode), "returnUrl", queryURL("/admin/products/detail", "project", selectedProject, "product", p.ID)) }}">{{ t("pVarStockLink", "各仓库存") }}</a>
                         {{end}}
                     </td>
                     {{end}}

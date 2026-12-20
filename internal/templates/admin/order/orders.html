@@ -22,6 +22,7 @@
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
+{{selectedSiteID := ""}}{{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
 {{base := "/admin/orders"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
 {{orders := .Orders}}
 {{listQuery := .ListQuery}}
@@ -72,14 +73,26 @@
                         "showActions", "0")}}
                 </div>
                 <x-search id="orders-filter-keyword" name="keyword" :value=".FilterKeyword" :label='t("uiFieldKeyword", "关键词")' :placeholder='t("oeListKeywordPh", "订单号 / 客户 / 运单号 / 承运商")' :ariaLabel='t("uiFieldKeyword", "关键词")' />
-                {* 来源维度（B7）：有对应事实的维度才落到筛选条上 —— orders.created_via 是真的列，
-                   团队 / 站点 / 销售 / 同步站点在 go_wp 没有实体，故不在此处。 *}
+                {* 来源维度（B7）：orders.created_via 与 orders.source_site_id 都是真实列，
+                   分别筛选下单方式与来源站点（含无来源的后台手工单）。 *}
                 <div class="filter-field">
                     <label for="orders-filter-created-via">{{t("ordCreatedVia", "来源")}}</label>
                     <select class="form-select" id="orders-filter-created-via" name="createdVia">
                         {{range _, cv := .CreatedViaValues}}
                         {{cvFact := .CreatedViaLabels[cv]}}
                         <option value="{{cv}}" {{if cv == .FilterCreatedVia}}selected{{end}}>{{if cv == ""}}{{t("ordAllSources", "全部来源")}}{{else}}{{t(cvFact.Key, cvFact.Fallback)}}{{end}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label for="orders-filter-source-site">{{t("ordSrcSite", "来源站点")}}</label>
+                    <select class="form-select" id="orders-filter-source-site" name="sourceSiteId">
+                        <option value="" {{if selectedSiteID == ""}}selected{{end}}>{{t("siteFilterAll", "全部站点")}}</option>
+                        <option value="none" {{if selectedSiteID == "none"}}selected{{end}}>{{t("ordSrcSiteNone", "后台手工（无来源）")}}</option>
+                        {{if isset(.Sites)}}
+                        {{range _, s := .Sites}}
+                        <option value="{{s.ID}}" {{if s.ID == selectedSiteID}}selected{{end}}>{{s.Name}} ({{s.Code}})</option>
+                        {{end}}
                         {{end}}
                     </select>
                 </div>
@@ -143,7 +156,7 @@
                         hx-post="/api/order/status" hx-include="#ord-list-form, #ord-bulk-status-form"
                         hx-target="#ord-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                        hx-confirm="{{t("ordBulkConfirm", "把选中的订单流转成上面选的状态？状态机不允许这条边的会被跳过。")}}">{{t("ordBulkStatus", "批量流转")}}</button>
+                        data-confirm="{{t("ordBulkConfirm", "把选中的订单流转成上面选的状态？状态机不允许这条边的会被跳过。")}}">{{t("ordBulkStatus", "批量流转")}}</button>
                 {{end}}
                 {{if canBulkCancel}}
                 <button type="button" class="btn btn-sm btn-danger" data-requires-js hidden data-write
@@ -151,7 +164,7 @@
                         hx-post="/api/order/cancel" hx-include="#ord-list-form, #ord-bulk-cancel-form"
                         hx-target="#ord-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                        hx-confirm="{{t("ordBulkVoidAsk", "取消选中的订单？尚未发货的那部分库存会归还，已发货 / 已完成的会被跳过。")}}">{{t("ordBulkCancel", "批量取消")}}</button>
+                        data-confirm="{{t("ordBulkVoidAsk", "取消选中的订单？尚未发货的那部分库存会归还，已发货 / 已完成的会被跳过。")}}">{{t("ordBulkCancel", "批量取消")}}</button>
                 {{end}}
             {{yield bulkBarClose()}}
             {{end}}
@@ -179,12 +192,12 @@
                 {{else}}
                 {{yield emptyStateOpen()}}
                     <p class="empty-title">{{if selectedProject}}{{t("ordListEmptyPrj", "这个工程还没有订单")}}{{else}}{{t("ordListNilNoPrj", "还没有站点工程")}}{{end}}</p>
-                    {{if canCreate || .FilterStatus != "" || .FilterKeyword != "" || .FilterPayment != "" || .FilterCreatedVia != ""}}
+                    {{if canCreate || .FilterStatus != "" || .FilterKeyword != "" || .FilterPayment != "" || .FilterCreatedVia != "" || selectedSiteID != ""}}
                     <div class="empty-actions">
                         {{if canCreate}}
                         <a class="btn btn-primary" href="{{ route("admin.order.new", "project", selectedProject) }}">＋ {{t("ordActionCreate", "代客建单")}}</a>
                         {{end}}
-                        {{if .FilterStatus != "" || .FilterKeyword != "" || .FilterPayment != "" || .FilterCreatedVia != ""}}
+                        {{if .FilterStatus != "" || .FilterKeyword != "" || .FilterPayment != "" || .FilterCreatedVia != "" || selectedSiteID != ""}}
                         <a class="btn" href="{{ safeURL(sprintf("%s?project=%s", (base), (selectedProject))) }}">{{t("ordFilterReset", "重置")}}</a>
                         {{end}}
                     </div>

@@ -23,7 +23,6 @@
             {{if !.IsNew}}
             <a class="btn" href="{{ queryURL("/admin/articles/detail", "projectId", form.ProjectID, "id", form.ID) }}">{{t("pRowDetail", "详情")}}</a>
             <a class="btn btn-ghost" href="{{ safeURL(queryURL("/admin/comments", "project", form.ProjectID, "entityType", "article", "entityId", form.ID)) }}">{{t("artsComments", "评论")}}</a>
-            <button type="button" class="btn" data-drawer-open="#tpl-article-visual" data-drawer-title="{{t("artToVisual", "转为可视化")}}">{{t("artToVisual", "转为可视化")}}</button>
             {{end}}
             {{if !.IsNew && !.EditUnavailable}}
             <button type="button" class="btn"
@@ -44,12 +43,19 @@
 
 {{if isset(.L10n) && .L10n.Langs}}
 {{curLang := .L10n.Lang}}
+{{if len(.L10n.Langs) > 1}}
 <div class="action-row" role="group" aria-label="{{ t("l10nEditingLang", "编辑语种") }}">
     <span class="form-hint">{{ t("l10nEditingLang", "编辑语种") }}</span>
     {{range _, code := .L10n.Langs}}
     <a class="btn btn-sm{{if code == curLang}} btn-primary{{end}}" href="{{ route("admin.content.edit", "id", form.ID, "projectId", form.ProjectID, "lang", code) }}">{{code}}</a>
     {{end}}
 </div>
+{{else}}
+<div class="action-row" role="group" aria-label="{{ t("l10nEditingLang", "编辑语种") }}">
+    <span class="form-hint">{{ t("l10nEditingLang", "编辑语种") }}</span>
+    <span class="badge">{{curLang}}</span>
+</div>
+{{end}}
 {{end}}
 {{if isset(.L10n) && .L10n.Localized}}
 <p class="form-hint" role="status">{{ t("l10nEditLocked", "当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。") }}</p>
@@ -99,7 +105,7 @@
                                         hx-target="#admin-drawer-body" hx-swap="innerHTML"
                                         data-drawer-title="{{t("artCatNewBtn", "新建分类")}}">＋ {{t("artCatNewBtn", "新建分类")}}</button>
                                 {{end}}
-                                <a class="text-sm" href="{{ queryURL(route("admin.content.categories"), "projectId", form.ProjectID) }}">{{t("artCatManage", "管理分类")}}</a>
+                                <a class="article-field-action-link text-sm" href="{{ queryURL(route("admin.content.categories"), "projectId", form.ProjectID) }}">{{t("artCatManage", "管理分类")}}</a>
                             </div>
                         </div>
                         <div id="article-category-select-wrap">
@@ -132,26 +138,30 @@
         </section>
 
         {{bodyMode := "rich"}}{{if isset(form.BodyMode)}}{{bodyMode = form.BodyMode}}{{end}}
-        <section class="card card-body">
-            <div class="article-body-head">
-                <h2>{{t("artSeoLabel", "SEO 设置")}}</h2>
+        <details class="card card-body article-seo-fold">
+            <summary class="article-seo-summary">
+                <span>{{t("artSeoLabel", "SEO 设置")}}</span>
+                <span class="form-hint">{{t("artSeoAutoHint", "留空自动沿用标题、摘要与关键词")}}</span>
+            </summary>
+            <div class="article-seo-body">
+                <div class="form-field">
+                    <label class="form-label" for="article-seo-title">{{t("artSeoTitle", "SEO 标题")}}</label>
+                    <input class="form-input" id="article-seo-title" type="text" name="seoTitle" maxlength="200"
+                           value="{{form.SEOTitle}}" placeholder="{{t("artSeoTitleHint", "留空沿用文章标题")}}">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="article-seo-desc">{{t("artSeoDesc", "Meta 描述")}}</label>
+                    <textarea class="form-input" id="article-seo-desc" name="seoDescription" rows="2" maxlength="500"
+                              placeholder="{{t("artSeoDescHint", "留空沿用摘要")}}">{{form.SEODescription}}</textarea>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="article-seo-keyword">{{t("artSeoKeyword", "核心关键词")}}</label>
+                    <input class="form-input" id="article-seo-keyword" type="text" name="focusKeyword" maxlength="100"
+                           value="{{form.FocusKeyword}}" placeholder="{{t("artSeoKwHint", "留空按标题与正文自动推导")}}">
+                </div>
             </div>
-            <div class="form-field">
-                <label class="form-label" for="article-seo-title">{{t("artSeoTitle", "SEO 标题")}}</label>
-                <input class="form-input" id="article-seo-title" type="text" name="seoTitle" maxlength="200"
-                       value="{{form.SEOTitle}}" placeholder="{{t("artSeoTitleHint", "留空沿用文章标题")}}">
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="article-seo-desc">{{t("artSeoDesc", "Meta 描述")}}</label>
-                <textarea class="form-input" id="article-seo-desc" name="seoDescription" rows="2" maxlength="500"
-                          placeholder="{{t("artSeoDescHint", "留空沿用摘要")}}">{{form.SEODescription}}</textarea>
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="article-seo-keyword">{{t("artSeoKeyword", "核心关键词")}}</label>
-                <input class="form-input" id="article-seo-keyword" type="text" name="focusKeyword" maxlength="100"
-                       value="{{form.FocusKeyword}}" placeholder="{{t("artSeoKwHint", "留空按标题与正文自动推导")}}">
-            </div>
-        </section>        {{bodyBlockID := ""}}{{if isset(form.BodyBlockID)}}{{bodyBlockID = form.BodyBlockID}}{{end}}
+        </details>
+        {{bodyBlockID := ""}}{{if isset(form.BodyBlockID)}}{{bodyBlockID = form.BodyBlockID}}{{end}}
         {{visAvail := isset(.VisualBodyAvailable) && .VisualBodyAvailable}}
         <section class="card card-body">
             <div class="article-body-head">
@@ -160,6 +170,7 @@
                 <button type="submit" form="article-visual-body-form" class="btn btn-sm">{{t("artVisualBtn", "用可视化编辑正文")}}</button>
                 {{end}}
             </div>
+            <div id="article-visual-body-feedback" data-write-result></div>
             {{if bodyMode == "visual" && bodyBlockID != ""}}
             <input type="hidden" name="body" value="{{form.Body}}">
             <div class="article-visual-card">
@@ -175,13 +186,18 @@
             {{end}}
         </section>
 
+        {{if isset(.Sites) && len(.Sites) > 0}}
+        <input type="hidden" name="targetSitesPresent" value="1">
+        {{include "../partials/publish_targets.html" .}}
+        {{end}}
+
         {{if .EditUnavailable}}</fieldset>{{end}}
     </form>
 
     {{if visAvail}}
     <form id="article-visual-body-form" data-write
           hx-post="/admin/articles/visual-body"
-          hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
+          hx-target="#article-visual-body-feedback" hx-swap="innerHTML" hx-sync="this:drop"
           data-write-nav="[data-article-visual-body-link]" hidden>
         <input type="hidden" name="csrf_token" value="{{csrf}}">
         <input type="hidden" name="projectId" value="{{form.ProjectID}}">

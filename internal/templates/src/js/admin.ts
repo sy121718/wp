@@ -1573,7 +1573,7 @@
         var visible: HTMLElement[] = [];
         for (var i = 0; i < all.length; i++) {
             var card = all[i];
-            if (card.hasAttribute && card.hasAttribute('hidden')) { continue; }
+            if (card.hasAttribute && (card.hasAttribute('hidden') || card.hasAttribute('data-no-viewport-fit'))) { continue; }
             visible.push(card);
         }
         return visible;
@@ -1612,6 +1612,12 @@
             return;
         }
         var card = cards[0];
+        // 编辑/详情页的 .stack 中与主表单或其它大卡片并存时，绝不压缩列表卡片到视口剩余高度。
+        var stack = card.parentElement;
+        if (stack && typeof stack.querySelector === 'function' && stack.querySelector('form.card-body, form.form-stack, section.card:not(.list-card)')) {
+            clearViewportFit();
+            return;
+        }
         var wrap = card.querySelector('.table-wrap, .table-scroll') as HTMLElement | null;
         if (!wrap || typeof wrap.getBoundingClientRect !== 'function') {
             clearViewportFit();

@@ -59,7 +59,7 @@
                                         hx-target="#admin-drawer-body" hx-swap="innerHTML"
                                         data-drawer-title="{{t("artCatNewBtn", "新建分类")}}">＋ {{t("artCatNewBtn", "新建分类")}}</button>
                                 {{end}}
-                                <a class="text-sm" href="{{ queryURL(route("admin.content.categories"), "projectId", form.ProjectID) }}">{{t("artCatManage", "管理分类")}}</a>
+                                <a class="article-field-action-link text-sm" href="{{ queryURL(route("admin.content.categories"), "projectId", form.ProjectID) }}">{{t("artCatManage", "管理分类")}}</a>
                             </div>
                         </div>
                         <div id="article-category-select-wrap">
@@ -91,26 +91,29 @@
             </div>
         </section>
 
-        <section class="card card-body">
-            <div class="article-body-head">
-                <h2>{{t("artSeoLabel", "SEO 设置")}}</h2>
+        <details class="card card-body article-seo-fold">
+            <summary class="article-seo-summary">
+                <span>{{t("artSeoLabel", "SEO 设置")}}</span>
+                <span class="form-hint">{{t("artSeoAutoHint", "留空自动沿用标题、摘要与关键词")}}</span>
+            </summary>
+            <div class="article-seo-body">
+                <div class="form-field">
+                    <label class="form-label" for="article-seo-title">{{t("artSeoTitle", "SEO 标题")}}</label>
+                    <input class="form-input" id="article-seo-title" type="text" name="seoTitle" maxlength="200"
+                           value="{{form.SEOTitle}}" placeholder="{{t("artSeoTitleHint", "留空沿用文章标题")}}">
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="article-seo-desc">{{t("artSeoDesc", "Meta 描述")}}</label>
+                    <textarea class="form-input" id="article-seo-desc" name="seoDescription" rows="2" maxlength="500"
+                              placeholder="{{t("artSeoDescHint", "留空沿用摘要")}}">{{form.SEODescription}}</textarea>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="article-seo-keyword">{{t("artSeoKeyword", "核心关键词")}}</label>
+                    <input class="form-input" id="article-seo-keyword" type="text" name="focusKeyword" maxlength="100"
+                           value="{{form.FocusKeyword}}" placeholder="{{t("artSeoKwHint", "留空按标题与正文自动推导")}}">
+                </div>
             </div>
-            <div class="form-field">
-                <label class="form-label" for="article-seo-title">{{t("artSeoTitle", "SEO 标题")}}</label>
-                <input class="form-input" id="article-seo-title" type="text" name="seoTitle" maxlength="200"
-                       value="{{form.SEOTitle}}" placeholder="{{t("artSeoTitleHint", "留空沿用文章标题")}}">
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="article-seo-desc">{{t("artSeoDesc", "Meta 描述")}}</label>
-                <textarea class="form-input" id="article-seo-desc" name="seoDescription" rows="2" maxlength="500"
-                          placeholder="{{t("artSeoDescHint", "留空沿用摘要")}}">{{form.SEODescription}}</textarea>
-            </div>
-            <div class="form-field">
-                <label class="form-label" for="article-seo-keyword">{{t("artSeoKeyword", "核心关键词")}}</label>
-                <input class="form-input" id="article-seo-keyword" type="text" name="focusKeyword" maxlength="100"
-                       value="{{form.FocusKeyword}}" placeholder="{{t("artSeoKwHint", "留空按标题与正文自动推导")}}">
-            </div>
-        </section>
+        </details>
 
         <section class="card card-body">
             <div class="article-body-head">

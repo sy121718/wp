@@ -1,9 +1,10 @@
 /* 商品主体编辑只收集复杂业务对象；请求和 HTML 交换由 HTMX 执行。 */
 
 type ProductUpdateReq = import('./application-json.generated.d.ts').ProductUpdateReq;
+type CustomSpecItem = { name: string; value: string };
 type ProductEditPayload = Pick<ProductUpdateReq, 'id' | 'projectId' | 'name' | 'subtitle' | 'status' | 'unit' | 'defaultImage' | 'brandId' | 'extraBlockId' | 'primaryCategoryId' | 'description' | 'attributeIds' | 'categoryIds' | 'tagIds' | 'seoTitle' | 'seoDescription'>
     & Partial<Pick<ProductUpdateReq, 'sku' | 'slug' | 'clearDefaultPrice' | 'defaultPrice' | 'clearWeight' | 'weight'>>
-    & { images: NonNullable<ProductUpdateReq['images']>; imageAlts: NonNullable<ProductUpdateReq['imageAlts']> };
+    & { images: NonNullable<ProductUpdateReq['images']>; imageAlts: NonNullable<ProductUpdateReq['imageAlts']>; customAttributes: CustomSpecItem[]; targetSitesPresent?: string; targetSiteIds?: string[] };
 type CreateTagReq = import('./application-json.generated.d.ts').CreateTagReq;
 type UpdateTagReq = import('./application-json.generated.d.ts').UpdateTagReq;
 type CreateCategoryReq = import('./application-json.generated.d.ts').CreateCategoryReq;
@@ -42,7 +43,8 @@ function productFormText(fields: FormData, key: string): string | null {
             categoryIds: fields.getAll('categoryIds').filter(function (v): v is string { return typeof v === 'string'; }),
             tagIds: fields.getAll('tagIds').filter(function (v): v is string { return typeof v === 'string'; }),
             images: [],
-            imageAlts: []
+            imageAlts: [],
+            customAttributes: []
         };
         // 空 SKU 与路径沿用“不修改”；其余空文本和空集合明确提交清空。
         var sku = productFormText(fields, 'sku');
@@ -66,7 +68,108 @@ function productFormText(fields: FormData, key: string): string | null {
             payload.images.push(cell.getAttribute('data-gallery-url') || '');
             payload.imageAlts.push(cell.querySelector<HTMLInputElement>('[data-gallery-alt]')!.value);
         });
+        form.querySelectorAll<HTMLElement>('[data-custom-specs-row]').forEach(function (row) {
+            var nameEl = row.querySelector<HTMLInputElement>('[data-custom-spec-name]');
+            var valEl = row.querySelector<HTMLInputElement>('[data-custom-spec-value]');
+            var specName = nameEl ? nameEl.value.trim() : '';
+            var specVal = valEl ? valEl.value.trim() : '';
+            if (specName || specVal) {
+                payload.customAttributes.push({ name: specName, value: specVal });
+            }
+        });
+        // 投放站点：只有表单包含 targetSitesPresent 标记时才提交，避免误把未渲染控件当成“全部取消”。
+        var targetSitesPresent = productFormText(fields, 'targetSitesPresent');
+        if (targetSitesPresent === '1') {
+            payload.targetSitesPresent = '1';
+            payload.targetSiteIds = fields.getAll('targetSiteIds').filter(function (v): v is string { return typeof v === 'string'; });
+        }
         return payload;
+    });
+
+    function initCustomSpecs(): void {
+        var box = document.querySelector<HTMLElement>('[data-custom-specs]');
+        if (!box) return;
+        var list = box.querySelector<HTMLElement>('[data-custom-specs-list]');
+        var addBtn = box.querySelector<HTMLButtonElement>('[data-custom-spec-add]');
+        var tpl = box.querySelector<HTMLTemplateElement>('[data-custom-spec-tpl]');
+        if (!list || !addBtn || !tpl) return;
+
+        function appendRow(name: string, value: string): void {
+            var frag = tpl!.content.cloneNode(true) as DocumentFragment;
+            var row = frag.querySelector<HTMLElement>('[data-custom-specs-row]');
+            if (!row) return;
+            var nameEl = row.querySelector<HTMLInputElement>('[data-custom-spec-name]');
+            var valEl = row.querySelector<HTMLInputElement>('[data-custom-spec-value]');
+            if (nameEl) nameEl.value = name;
+            if (valEl) valEl.value = value;
+            var rm = row.querySelector<HTMLButtonElement>('[data-custom-spec-remove]');
+            if (rm) {
+                rm.addEventListener('click', function () {
+                    row!.remove();
+                    box!.dispatchEvent(new Event('input', { bubbles: true }));
+                });
+            }
+            list!.appendChild(frag);
+        }
+
+        // 回显已有自定义规格参数（来自页面 JSON 数据块）
+        var initial: CustomSpecItem[] = [];
+        try {
+            var dataEl = document.getElementById('product-display-data');
+            if (dataEl && dataEl.textContent) {
+                var parsed = JSON.parse(dataEl.textContent) as { customAttributes?: unknown };
+                if (Array.isArray(parsed.customAttributes)) {
+                    parsed.customAttributes.forEach(function (it: unknown) {
+                        if (it && typeof it === 'object') {
+                            var obj = it as Record<string, unknown>;
+                            initial.push({
+                                name: typeof obj.name === 'string' ? obj.name : '',
+                                value: typeof obj.value === 'string' ? obj.value : ''
+                            });
+                        }
+                    });
+                }
+            }
+        } catch (e) { /* ignore invalid JSON */ }
+        initial.forEach(function (item) { appendRow(item.name, item.value); });
+
+        addBtn.addEventListener('click', function () {
+            appendRow('', '');
+            var last = list!.querySelector<HTMLInputElement>('[data-custom-specs-row]:last-child [data-custom-spec-name]');
+            if (last) last.focus();
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initCustomSpecs);
+    } else {
+        initCustomSpecs();
+    }
+
+    // 仓库 SKU 可视化选择器：抽屉内实时搜索 + 点击整行选中 radio。
+    document.addEventListener('input', function (e) {
+        var target = e.target;
+        if (!(target instanceof HTMLInputElement) || !target.hasAttribute('data-sku-picker-search')) return;
+        var picker = target.closest('[data-sku-picker]');
+        if (!picker) return;
+        var kw = target.value.trim().toLowerCase();
+        picker.querySelectorAll<HTMLElement>('[data-sku-picker-row]').forEach(function (row) {
+            var hay = (row.getAttribute('data-search') || '').toLowerCase();
+            row.hidden = kw !== '' && hay.indexOf(kw) < 0;
+        });
+    });
+
+    document.addEventListener('click', function (e) {
+        var target = e.target;
+        if (!(target instanceof Element)) return;
+        if (target.tagName === 'INPUT') return;
+        var row = target.closest('[data-sku-picker-row]');
+        if (!row) return;
+        var radio = row.querySelector<HTMLInputElement>('input[type="radio"]');
+        if (radio) {
+            radio.checked = true;
+            radio.dispatchEvent(new Event('change', { bubbles: true }));
+        }
     });
 })(window as WBUITemplatesHost);
 

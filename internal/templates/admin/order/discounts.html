@@ -99,7 +99,7 @@
                             <form data-write data-dirty-guard method="post" action="/admin/discounts/delete"
                                   hx-post="/admin/discounts/delete" hx-target="find [data-write-result]"
                                   hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                                  hx-confirm="{{ t("discDelAsk", "确定删除这条折扣规则？删除后立即失效，不影响历史订单。") }}"
+                                  data-confirm="{{ t("discDelAsk", "确定删除这条折扣规则？删除后立即失效，不影响历史订单。") }}"
                                   data-write-reload>
                                 {{csrfField()}}
                                 <input type="hidden" name="projectId" value="{{selectedProject}}">

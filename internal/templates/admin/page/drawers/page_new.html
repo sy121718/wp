@@ -13,8 +13,10 @@
 {{yield drawerOpen(
     id="page-new-drawer-form",
     action="/admin/pages/create",
-    reload=true,
-    close="[data-drawer]"
+    reload=false,
+    close="",
+    target="this",
+    swap="outerHTML"
 )}}
     <div class="form-grid">
         {{if len(.Projects) > 1}}

@@ -5,6 +5,8 @@
 {{block body()}}
 {{csrf := .["csrf_token"]}}
 {{sel := .Selected}}
+{{selectedSiteID := ""}}
+{{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
 {{days := .Days}}
 {{if days <= 0}}{{days = 28}}{{end}}
 {{googleBound := isset(.GoogleBound) && .GoogleBound}}
@@ -39,6 +41,15 @@
                 </select>
                 {{else}}
                 <input type="hidden" name="project" value="{{sel}}">
+                {{end}}
+                {{if isset(.Sites) && len(.Sites) > 0}}
+                <label class="sr-only" for="traffic-site">{{t("siteFilterLabel", "站点")}}</label>
+                <select class="form-select" id="traffic-site" name="siteId">
+                    <option value="">{{t("siteFilterAll", "全部站点")}}</option>
+                    {{range _, s := .Sites}}
+                    <option value="{{s.ID}}"{{if s.ID == selectedSiteID}} selected{{end}}>{{s.Name}} ({{s.Code}})</option>
+                    {{end}}
+                </select>
                 {{end}}
                 <x-segmented name="days" :ariaLabel='t("trfDays", "天数")'>
                     <option value="7" t="trfDays7" :checked="days == 7">近 7 天</option>
