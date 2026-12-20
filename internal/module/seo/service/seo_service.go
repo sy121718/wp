@@ -170,7 +170,10 @@ type dataForSEOSecret struct {
 }
 
 // GoogleSettings 返回 Google OAuth 客户端配置、连接状态及本站 GSC/GA4 属性绑定。
-func (s *Service) GoogleSettings(ctx context.Context, projectID string) (*seodto.GoogleSettingsPageResp, error) {
+// GoogleSettings 返回 Google 授权配置页的展示数据。
+// canEdit 与异步 TrafficBindings 入口共用同一写权限判断：只读时不拉取候选资源；
+// 绑定读取失败直接上抛，不得伪装成一份可保存的空绑定。
+func (s *Service) GoogleSettings(ctx context.Context, projectID string, canEdit bool) (*seodto.GoogleSettingsPageResp, error) {
 	projects, err := s.ProjectOptions(ctx)
 	if err != nil {
 		return nil, err
@@ -193,7 +196,11 @@ func (s *Service) GoogleSettings(ctx context.Context, projectID string) (*seodto
 		resp.Configured = resp.ClientID != "" && creds.ClientSecret != ""
 	}
 	if selected != "" {
-		if bindings, berr := s.TrafficBindings(ctx, selected, true); berr == nil && bindings != nil {
+		bindings, berr := s.TrafficBindings(ctx, selected, canEdit)
+		if berr != nil {
+			return nil, berr
+		}
+		if bindings != nil {
 			resp.Bindings = *bindings
 		}
 	}

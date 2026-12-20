@@ -43,7 +43,7 @@ func TestSeoProviderCredentialsSaveEncrypted(t *testing.T) {
 		t.Fatal("凭据列出现了明文")
 	}
 
-	settings, err := svc.GoogleSettings(ctx, "")
+	settings, err := svc.GoogleSettings(ctx, "", true)
 	if err != nil {
 		t.Fatalf("读取设置失败: %v", err)
 	}
@@ -55,7 +55,7 @@ func TestSeoProviderCredentialsSaveEncrypted(t *testing.T) {
 	if err := svc.SaveGoogleClient(ctx, &seodto.GoogleClientReq{ClientID: "google-client-2"}); err != nil {
 		t.Fatalf("留空密钥保存失败: %v", err)
 	}
-	settings, err = svc.GoogleSettings(ctx, "")
+	settings, err = svc.GoogleSettings(ctx, "", true)
 	if err != nil {
 		t.Fatalf("读取设置失败: %v", err)
 	}

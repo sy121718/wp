@@ -3,7 +3,6 @@
 {{block pageTitle()}}{{t("seoGoogle", "Google 授权")}}{{end}}
 {{block body()}}
 {{sel := .Selected}}
-{{b := .Bindings}}
 <div class="stack">
     {{if len(.Projects) > 1}}
     <header class="page-head">
@@ -80,14 +79,7 @@
 
     {{if sel != ""}}
     <section class="card card-body">
-        {{include "components/traffic_bindings.html" map(
-            "ProjectID", b.ProjectID,
-            "GSCProperty", b.GSCProperty,
-            "GA4Property", b.GA4Property,
-            "GSCOptions", b.GSCOptions,
-            "GA4Options", b.GA4Options,
-            "GoogleConnected", b.GoogleConnected,
-            "PropsLoadFailed", b.PropsLoadFailed)}}
+        {{include "components/traffic_bindings.html" .Bindings}}
     </section>
     {{end}}
 </div>

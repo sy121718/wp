@@ -271,13 +271,32 @@ func TestGoogleSettingsPageRendersInlinePropertySelectors(t *testing.T) {
 		},
 	})
 	for _, want := range []string{
+		`id="seo-traffic-bindings-p-1"`,
 		`hx-post="/admin/system/traffic-bindings/save"`,
-		`<select class="form-select" id="seo-gsc-property"`,
+		`<select class="form-select" id="seo-gsc-property-p-1"`,
 		`sc-domain:example.com`,
 		`Main Web（987654）`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("Google 授权页未内嵌属性下拉选择 %q：%s", want, body)
 		}
+	}
+
+	// 只读态：同步页直接透传 .Bindings 同样不输出保存表单与编辑控件，仍显示已保存值。
+	view.SetAdminPort(view.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool { return false },
+	})
+	roBody := renderTrafficTemplate(t, "/admin/system/google", "admin/system/google.html", true, &seodto.GoogleSettingsPageResp{
+		ClientID: "cid-1", HasSecret: true, Configured: true, Connected: true,
+		Projects: []seodto.ProjectOption{{ID: "p-1", Name: "主站"}}, Selected: "p-1",
+		Bindings: seodto.TrafficBindingsFacts{ProjectID: "p-1", GSCProperty: "sc-domain:example.com", GA4Property: "987654"},
+	})
+	for _, deny := range []string{`hx-post="/admin/system/traffic-bindings/save"`, `<select class="form-select" id="seo-gsc-property-p-1"`} {
+		if strings.Contains(roBody, deny) {
+			t.Errorf("只读 Google 设置页不应输出编辑控件 %q", deny)
+		}
+	}
+	if !strings.Contains(roBody, "sc-domain:example.com") || !strings.Contains(roBody, "987654") {
+		t.Errorf("只读 Google 设置页应保留已保存绑定值")
 	}
 }
