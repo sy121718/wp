@@ -13,6 +13,7 @@ import (
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
+	"go_wp/internal/middleware/builtin"
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsenums "go_wp/internal/module/analytics/enums"
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
@@ -37,6 +38,7 @@ type analyticsFixture struct {
 	svc       analyticscontract.AnalyticsService
 	db        *gorm.DB
 	projectID string
+	siteID    string
 }
 
 func newAnalyticsFixture(t *testing.T) *analyticsFixture {
@@ -54,6 +56,10 @@ func newAnalyticsFixture(t *testing.T) *analyticsFixture {
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
+	defaultSite, err := projectservice.NewSiteService(db, nil).GetDefaultSite(context.Background(), project.ID)
+	if err != nil {
+		t.Fatalf("读取测试工程默认站点失败: %v", err)
+	}
 	engine := web.New(nil)
 
 	// 打点盐由会话密钥派生：装配期只取会话密钥这一事实，盐的解析在模块内。
@@ -65,22 +71,38 @@ func newAnalyticsFixture(t *testing.T) *analyticsFixture {
 	svc := analyticsservice.NewService(db, projects, salt)
 	engine.GET("/api/analytics/summary", analyticshttp.NewHandle(svc, nil).Summary)
 	engine.POST("/analytics/collect", analyticshttp.NewHandle(svc, nil).Collect)
-	return &analyticsFixture{engine: engine, svc: svc, db: db, projectID: project.ID}
+	return &analyticsFixture{engine: engine, svc: svc, db: db, projectID: project.ID, siteID: defaultSite.ID}
 }
 
-func (f *analyticsFixture) postCollect(t *testing.T, form url.Values, ua string) *httptest.ResponseRecorder {
+func (f *analyticsFixture) postCollectWithScope(t *testing.T, projectID, siteID string, form url.Values, ua string) *httptest.ResponseRecorder {
 	t.Helper()
+	router := web.New(nil)
+	router.POST(collectPath, func(c *web.Ctx) {
+		if projectID != "" {
+			c.Set(builtin.SiteProjectIDKey, projectID)
+		}
+		if siteID != "" {
+			c.Set(builtin.SiteIDKey, siteID)
+		}
+		c.Next()
+	}, analyticshttp.NewHandle(f.svc, nil).Collect)
 	req := httptest.NewRequest(http.MethodPost, collectPath, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	if ua != "" {
 		req.Header.Set("User-Agent", ua)
 	}
 	rec := httptest.NewRecorder()
-	f.engine.ServeHTTP(rec, req)
+	router.ServeHTTP(rec, req)
 	return rec
 }
 
+func (f *analyticsFixture) postCollect(t *testing.T, form url.Values, ua string) *httptest.ResponseRecorder {
+	t.Helper()
+	return f.postCollectWithScope(t, f.projectID, f.siteID, form, ua)
+}
+
 type viewRow struct {
+	SiteID       *string
 	Path         string
 	Lang         string
 	SessionID    string
@@ -106,12 +128,11 @@ func (f *analyticsFixture) rows(t *testing.T) []viewRow {
 func TestAnalyticsCollectStoresAnonymizedView(t *testing.T) {
 	f := newAnalyticsFixture(t)
 	rec := f.postCollect(t, url.Values{
-		"projectId": {f.projectID},
-		"path":      {"/product?id=42&utm_source=ad"},
-		"lang":      {"zh-CN"},
-		"referrer":  {"https://ref.example.com/landing?x=1"},
-		"session":   {"s1712345678"},
-		"visitor":   {"v1700000000-3"},
+		"path":     {"/product?id=42&utm_source=ad"},
+		"lang":     {"zh-CN"},
+		"referrer": {"https://ref.example.com/landing?x=1"},
+		"session":  {"s1712345678"},
+		"visitor":  {"v1700000000-3"},
 	}, testUA)
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("打点应回 204，实际 %d（body=%s）", rec.Code, rec.Body.String())
@@ -121,6 +142,9 @@ func TestAnalyticsCollectStoresAnonymizedView(t *testing.T) {
 		t.Fatalf("应落库 1 行，实际 %d 行", len(rows))
 	}
 	row := rows[0]
+	if row.SiteID == nil || *row.SiteID != f.siteID {
+		t.Errorf("站点归属应为可信 SiteID %q，实际 %v", f.siteID, row.SiteID)
+	}
 	if row.Path != "/product" {
 		t.Errorf("路径应截掉查询串，实际 %q", row.Path)
 	}
@@ -143,20 +167,44 @@ func TestAnalyticsCollectStoresAnonymizedView(t *testing.T) {
 	}
 }
 
+func TestAnalyticsCollectDropsSpoofedBodyWithoutTrustedScope(t *testing.T) {
+	f := newAnalyticsFixture(t)
+	req := httptest.NewRequest(http.MethodPost, collectPath, strings.NewReader(url.Values{
+		"projectId": {f.projectID},
+		"path":      {"/spoofed"},
+		"visitor":   {"v-spoof"},
+		"session":   {"s-spoof"},
+	}.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("User-Agent", testUA)
+	rec := httptest.NewRecorder()
+	f.engine.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("缺少可信 SiteScope 时打点应回 204，实际 %d（body=%s）", rec.Code, rec.Body.String())
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("缺少可信 SiteScope 时应回 Cache-Control: no-store，实际 %q", cc)
+	}
+	if rows := f.rows(t); len(rows) != 0 {
+		t.Fatalf("缺少可信 SiteScope 且伪造 projectId 时不应写入 page_views，实际写了 %d 行: %+v", len(rows), rows)
+	}
+}
+
 func TestAnalyticsCollectSilentlyDropsBadInput(t *testing.T) {
 	f := newAnalyticsFixture(t)
-	bad := []url.Values{
-
-		{"projectId": {"not-a-uuid"}, "path": {"/a"}},
-
-		{"path": {"/a"}},
-
-		{"projectId": {f.projectID}, "path": {"about"}},
-
-		{"projectId": {f.projectID}, "path": {""}},
+	bad := []struct {
+		projectID string
+		siteID    string
+		form      url.Values
+	}{
+		{"not-a-uuid", f.siteID, url.Values{"path": {"/a"}}},
+		{"", f.siteID, url.Values{"path": {"/a"}}},
+		{f.projectID, "", url.Values{"path": {"/a"}}},
+		{f.projectID, f.siteID, url.Values{"path": {"about"}}},
+		{f.projectID, f.siteID, url.Values{"path": {""}}},
 	}
-	for i, form := range bad {
-		rec := f.postCollect(t, form, testUA)
+	for i, tc := range bad {
+		rec := f.postCollectWithScope(t, tc.projectID, tc.siteID, tc.form, testUA)
 
 		if rec.Code != http.StatusNoContent {
 			t.Errorf("第 %d 个坏请求应回 204，实际 %d", i, rec.Code)
@@ -166,7 +214,7 @@ func TestAnalyticsCollectSilentlyDropsBadInput(t *testing.T) {
 		t.Fatalf("坏请求不该写库，实际写了 %d 行: %+v", len(rows), rows)
 	}
 
-	huge := url.Values{"projectId": {f.projectID}, "path": {"/" + strings.Repeat("x", 200<<10)}}
+	huge := url.Values{"path": {"/" + strings.Repeat("x", 200<<10)}}
 	if rec := f.postCollect(t, huge, testUA); rec.Code != http.StatusNoContent {
 		t.Errorf("超长报文应回 204，实际 %d", rec.Code)
 	}
@@ -185,7 +233,7 @@ func TestAnalyticsSummaryAggregates(t *testing.T) {
 	collect := func(path, visitor string) {
 		t.Helper()
 		rec := f.postCollect(t, url.Values{
-			"projectId": {f.projectID}, "path": {path}, "visitor": {visitor}, "session": {"s1"},
+			"path": {path}, "visitor": {visitor}, "session": {"s1"},
 		}, testUA)
 		if rec.Code != http.StatusNoContent {
 			t.Fatalf("打点失败: %d", rec.Code)
@@ -269,7 +317,7 @@ func TestAnalyticsSummaryAcceptsWellFormedProjectID(t *testing.T) {
 	f := newAnalyticsFixture(t)
 
 	rec := f.postCollect(t, url.Values{
-		"projectId": {f.projectID}, "path": {"/ok"}, "visitor": {"v1"}, "session": {"s1"},
+		"path": {"/ok"}, "visitor": {"v1"}, "session": {"s1"},
 	}, testUA)
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("打点失败: %d", rec.Code)
@@ -302,7 +350,7 @@ func TestAnalyticsPageRejectsMalformedProjectInSummary(t *testing.T) {
 func TestAnalyticsStorefrontTrails(t *testing.T) {
 	f := newAnalyticsFixture(t)
 	for _, step := range [][3]string{{"v1", "a", "/shop?token=hidden"}, {"v1", "a", "/shop"}, {"v2", "a", "/other"}, {"v1", "a", "/product"}, {"v1", "b", "/shop"}} {
-		if r := f.postCollect(t, url.Values{"projectId": {f.projectID}, "visitor": {step[0]}, "session": {step[1]}, "path": {step[2]}}, testUA); r.Code != 204 {
+		if r := f.postCollect(t, url.Values{"visitor": {step[0]}, "session": {step[1]}, "path": {step[2]}}, testUA); r.Code != 204 {
 			t.Fatal(r.Code)
 		}
 	}
@@ -328,12 +376,22 @@ func TestAnalyticsTrailIsolation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, pid := range []string{f.projectID, other.ID} {
-		if r := f.postCollect(t, url.Values{"projectId": {pid}, "visitor": {"same"}, "session": {"same-session"}, "path": {"/shop#secret"}}, testUA); r.Code != 204 {
+	otherSite, err := projectservice.NewSiteService(f.db, nil).GetDefaultSite(t.Context(), other.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, sc := range []struct {
+		projectID string
+		siteID    string
+	}{
+		{f.projectID, f.siteID},
+		{other.ID, otherSite.ID},
+	} {
+		if r := f.postCollectWithScope(t, sc.projectID, sc.siteID, url.Values{"visitor": {"same"}, "session": {"same-session"}, "path": {"/shop#secret"}}, testUA); r.Code != 204 {
 			t.Fatal(r.Code)
 		}
 	}
-	if r := f.postCollect(t, url.Values{"projectId": {f.projectID}, "path": {"/private"}}, testUA); r.Code != 204 {
+	if r := f.postCollect(t, url.Values{"path": {"/private"}}, testUA); r.Code != 204 {
 		t.Fatal(r.Code)
 	}
 	first := f.rows(t)

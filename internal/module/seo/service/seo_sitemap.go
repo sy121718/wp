@@ -40,26 +40,34 @@ type sitemapRefNode struct {
 	Loc string `xml:"loc"`
 }
 
-// SitemapPanel 返回最近一次 Sitemap 同步与实际保留的 URL。
-func (s *Service) SitemapPanel(ctx context.Context, projectID string) (*seodto.SitemapPanelResp, error) {
+func firstTrimmed(values []string) string {
+	if len(values) == 0 {
+		return ""
+	}
+	return strings.TrimSpace(values[0])
+}
+
+// SitemapPanel 返回最近一次 Sitemap 同步与实际保留的 URL；传入非空 siteID 时按站点过滤。
+func (s *Service) SitemapPanel(ctx context.Context, projectID string, siteID ...string) (*seodto.SitemapPanelResp, error) {
 	projectID = strings.TrimSpace(projectID)
 	if projectID == "" {
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
 	}
-	sync, err := s.m.LatestSitemapSync(ctx, projectID)
+	sid := firstTrimmed(siteID)
+	sync, err := s.m.LatestSitemapSync(ctx, projectID, sid)
 	if err != nil {
 		return nil, err
 	}
 	// 还没同步过也要带上 projectID：面板里的「立即同步」表单靠它提交，
 	// 空串会让首次同步直接吃 400（查询串里的 project 是必填）。
 	if sync == nil {
-		return &seodto.SitemapPanelResp{ProjectID: projectID}, nil
+		return &seodto.SitemapPanelResp{ProjectID: projectID, SiteID: sid}, nil
 	}
-	rows, err := s.m.SitemapURLs(ctx, projectID, sitemapListLimit)
+	rows, err := s.m.SitemapURLs(ctx, projectID, sitemapListLimit, sid)
 	if err != nil {
 		return nil, err
 	}
-	total, err := s.m.SitemapURLCount(ctx, projectID)
+	total, err := s.m.SitemapURLCount(ctx, projectID, sid)
 	if err != nil {
 		return nil, err
 	}
@@ -72,16 +80,17 @@ func (s *Service) SitemapPanel(ctx context.Context, projectID string) (*seodto.S
 		out = append(out, seodto.SitemapURLRow{URL: row.URL, Lastmod: lastmod})
 	}
 	return &seodto.SitemapPanelResp{
-		ProjectID: projectID, HasSync: true, Source: sync.Source, Status: sync.Status, Error: sync.Error,
+		ProjectID: projectID, SiteID: sid, HasSync: true, Source: sync.Source, Status: sync.Status, Error: sync.Error,
 		ObservedAt: sync.ObservedAt.Format("2006-01-02 15:04"),
 		URLCount:   int(total), Shown: len(out), URLs: out,
 	}, nil
 }
 
-// SyncSitemap 抓取 Sitemap 或 Sitemap 索引并覆盖本工程 URL 列表。
+// SyncSitemap 抓取 Sitemap 或 Sitemap 索引并覆盖本工程（或指定站点）URL 列表。
 // Sitemap 只表示“被发现”，不写任何收录状态。
-func (s *Service) SyncSitemap(ctx context.Context, projectID, rawURL string) error {
+func (s *Service) SyncSitemap(ctx context.Context, projectID, rawURL string, siteID ...string) error {
 	projectID = strings.TrimSpace(projectID)
+	sid := firstTrimmed(siteID)
 	root, ok := normalizeHTTPURL(rawURL)
 	if projectID == "" || !ok {
 		return seoenums.Err(seoenums.ErrCrawlInvalid)
@@ -103,7 +112,7 @@ func (s *Service) SyncSitemap(ctx context.Context, projectID, rawURL string) err
 				if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 					return err
 				}
-				s.recordSitemapFailure(ctx, projectID, root, "target_blocked")
+				s.recordSitemapFailure(ctx, projectID, root, "target_blocked", sid)
 				return err
 			}
 			partial = true
@@ -111,7 +120,7 @@ func (s *Service) SyncSitemap(ctx context.Context, projectID, rawURL string) err
 		}
 		if page.ErrCode != "" || page.Status < 200 || page.Status >= 300 {
 			if files == 1 {
-				s.recordSitemapFailure(ctx, projectID, root, "fetch_failed")
+				s.recordSitemapFailure(ctx, projectID, root, "fetch_failed", sid)
 				return seoenums.Err(seoenums.ErrSitemapFetch)
 			}
 			partial = true
@@ -120,7 +129,7 @@ func (s *Service) SyncSitemap(ctx context.Context, projectID, rawURL string) err
 		body, err := decodeSitemapBody(page.Body)
 		if err != nil {
 			if files == 1 {
-				s.recordSitemapFailure(ctx, projectID, root, "decode_failed")
+				s.recordSitemapFailure(ctx, projectID, root, "decode_failed", sid)
 				return seoenums.Err(seoenums.ErrSitemapFetch)
 			}
 			partial = true
@@ -129,7 +138,7 @@ func (s *Service) SyncSitemap(ctx context.Context, projectID, rawURL string) err
 		doc, err := parseSitemapDocument(body)
 		if err != nil {
 			if files == 1 {
-				s.recordSitemapFailure(ctx, projectID, root, "parse_failed")
+				s.recordSitemapFailure(ctx, projectID, root, "parse_failed", sid)
 				return seoenums.Err(seoenums.ErrSitemapFetch)
 			}
 			partial = true
@@ -181,22 +190,29 @@ func (s *Service) SyncSitemap(ctx context.Context, projectID, rawURL string) err
 		rows = append(rows, urls[key])
 	}
 	if partial && !sawURLSet && len(rows) == 0 {
-		s.recordSitemapFailure(ctx, projectID, root, "child_fetch_failed")
+		s.recordSitemapFailure(ctx, projectID, root, "child_fetch_failed", sid)
 		return seoenums.Err(seoenums.ErrSitemapFetch)
 	}
 	sync := &seomodel.SitemapSync{
 		Source: root, ObservedAt: s.now().UTC(), Status: status,
 	}
+	if sid != "" {
+		sync.SiteID = &sid
+	}
 	return s.m.ReplaceSitemap(ctx, projectID, sync, rows)
 }
 
-func (s *Service) recordSitemapFailure(ctx context.Context, projectID, source, reason string) {
+func (s *Service) recordSitemapFailure(ctx context.Context, projectID, source, reason string, siteID ...string) {
 	if s == nil || s.m == nil {
 		return
 	}
-	_ = s.m.AddSitemapSync(ctx, projectID, &seomodel.SitemapSync{
+	rec := &seomodel.SitemapSync{
 		Source: source, ObservedAt: s.now().UTC(), Status: "failed", Error: reason,
-	})
+	}
+	if sid := firstTrimmed(siteID); sid != "" {
+		rec.SiteID = &sid
+	}
+	_ = s.m.AddSitemapSync(ctx, projectID, rec)
 }
 
 func decodeSitemapBody(body []byte) ([]byte, error) {

@@ -38,6 +38,7 @@ type SessionTrail struct {
 type SummaryResp struct {
 	Trails    []SessionTrail `json:"-"`
 	ProjectID string         `json:"projectId"`
+	SiteID    string         `json:"siteId,omitempty"`
 
 	From string `json:"from"`
 	To   string `json:"to"`

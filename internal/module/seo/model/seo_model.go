@@ -138,7 +138,7 @@ func (m *Model) SaveBindings(ctx context.Context, projectID string, values map[s
 				Enabled: true, SyncStatus: "idle", Version: 1,
 			}
 			if err := tx.WithContext(ctx).Clauses(clause.OnConflict{
-				Columns: []clause.Column{{Name: "project_id"}, {Name: "provider"}},
+				Columns: []clause.Column{{Name: "project_id"}, {Name: "site_id"}, {Name: "provider"}},
 				DoUpdates: clause.Assignments(map[string]any{
 					"property":    property,
 					"enabled":     true,

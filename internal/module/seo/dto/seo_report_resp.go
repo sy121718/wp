@@ -1,5 +1,7 @@
 package seodto
 
+import projectcontract "go_wp/internal/module/project/contract"
+
 // ReportCard 是报告目录的一项。
 type ReportCard struct {
 	ID             string
@@ -31,8 +33,10 @@ type ReportRunRow struct {
 
 // ReportsPageResp 是报告目录页的数据。
 type ReportsPageResp struct {
-	Projects  []ProjectOption
-	Selected  string
+	Projects       []ProjectOption
+	Sites          []projectcontract.SiteResp
+	Selected       string
+	SelectedSiteID string
 	Reports   []ReportCard
 	Runs      []ReportRunRow
 	Limit     int

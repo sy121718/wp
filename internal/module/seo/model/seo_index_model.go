@@ -3,6 +3,7 @@ package seomodel
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -46,6 +47,7 @@ func (IndexURL) TableName() string { return "seo_index_urls" }
 type SitemapURL struct {
 	ID         int64      `gorm:"column:id;primaryKey"`
 	ProjectID  string     `gorm:"column:project_id"`
+	SiteID     *string    `gorm:"column:site_id"`
 	URL        string     `gorm:"column:url"`
 	Lastmod    *time.Time `gorm:"column:lastmod"`
 	Source     string     `gorm:"column:source"`
@@ -59,6 +61,7 @@ func (SitemapURL) TableName() string { return "seo_sitemap_urls" }
 type SitemapSync struct {
 	ID         int64     `gorm:"column:id;primaryKey"`
 	ProjectID  string    `gorm:"column:project_id"`
+	SiteID     *string   `gorm:"column:site_id"`
 	Source     string    `gorm:"column:source"`
 	ObservedAt time.Time `gorm:"column:observed_at"`
 	URLCount   int       `gorm:"column:url_count"`
@@ -142,14 +145,23 @@ func (m *Model) IndexURLs(ctx context.Context, projectID string, snapshotID int6
 	return rows, total, err
 }
 
-// ReplaceSitemap 在一个工程事务里覆盖 Sitemap URL 并追加同步批次。
+// ReplaceSitemap 在一个工程事务里按站点作用域覆盖 Sitemap URL 并追加同步批次。
+// 同步站点 B 时不得删除站点 A 的 Sitemap URL；缺少 site_id 时拒绝执行以防误删全工程数据。
 func (m *Model) ReplaceSitemap(ctx context.Context, projectID string, sync *SitemapSync, urls []SitemapURL) error {
+	if sync == nil || sync.SiteID == nil || strings.TrimSpace(*sync.SiteID) == "" {
+		return errors.New("sitemap 同步缺少有效的 site_id，拒绝覆盖删除")
+	}
+	siteID := strings.TrimSpace(*sync.SiteID)
+	sync.SiteID = &siteID
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		if err := tx.Where("project_id = ?", projectID).Delete(&SitemapURL{}).Error; err != nil {
+		if err := tx.Where("project_id = ? AND site_id = ?", projectID, siteID).
+			Delete(&SitemapURL{}).Error; err != nil {
 			return err
 		}
 		for i := range urls {
+			s := siteID
 			urls[i].ProjectID = projectID
+			urls[i].SiteID = &s
 			urls[i].ObservedAt = sync.ObservedAt
 		}
 		if len(urls) > 0 {
@@ -163,12 +175,43 @@ func (m *Model) ReplaceSitemap(ctx context.Context, projectID string, sync *Site
 	})
 }
 
-// LatestSitemapSync 读取最近一次 Sitemap 同步批次。
-func (m *Model) LatestSitemapSync(ctx context.Context, projectID string) (*SitemapSync, error) {
+func optionalSiteID(siteID []string) string {
+	if len(siteID) == 0 {
+		return ""
+	}
+	return strings.TrimSpace(siteID[0])
+}
+
+func latestSitemapSyncStmt(tx *gorm.DB, projectID, siteID string) *gorm.DB {
+	q := tx.Where("project_id = ?", projectID)
+	if siteID != "" {
+		q = q.Where("site_id = ?", siteID)
+	}
+	return q.Order("observed_at DESC, id DESC")
+}
+
+func sitemapURLsStmt(tx *gorm.DB, projectID string, limit int, siteID string) *gorm.DB {
+	q := tx.Where("project_id = ?", projectID)
+	if siteID != "" {
+		q = q.Where("site_id = ?", siteID)
+	}
+	return q.Order("url ASC").Limit(limit)
+}
+
+func sitemapURLCountStmt(tx *gorm.DB, projectID, siteID string) *gorm.DB {
+	q := tx.Model(&SitemapURL{}).Where("project_id = ?", projectID)
+	if siteID != "" {
+		q = q.Where("site_id = ?", siteID)
+	}
+	return q
+}
+
+// LatestSitemapSync 读取最近一次 Sitemap 同步批次；传入非空 siteID 时按站点精确过滤。
+func (m *Model) LatestSitemapSync(ctx context.Context, projectID string, siteID ...string) (*SitemapSync, error) {
+	sid := optionalSiteID(siteID)
 	var row SitemapSync
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Where("project_id = ?", projectID).
-			Order("observed_at DESC, id DESC").First(&row).Error
+		return latestSitemapSyncStmt(tx, projectID, sid).First(&row).Error
 	})
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, nil
@@ -179,12 +222,12 @@ func (m *Model) LatestSitemapSync(ctx context.Context, projectID string) (*Sitem
 	return &row, nil
 }
 
-// SitemapURLs 读取最近的 Sitemap URL 列表。
-func (m *Model) SitemapURLs(ctx context.Context, projectID string, limit int) ([]SitemapURL, error) {
+// SitemapURLs 读取最近的 Sitemap URL 列表；传入非空 siteID 时按站点精确过滤。
+func (m *Model) SitemapURLs(ctx context.Context, projectID string, limit int, siteID ...string) ([]SitemapURL, error) {
+	sid := optionalSiteID(siteID)
 	var rows []SitemapURL
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Where("project_id = ?", projectID).
-			Order("url ASC").Limit(limit).Find(&rows).Error
+		return sitemapURLsStmt(tx, projectID, limit, sid).Find(&rows).Error
 	})
 	return rows, err
 }
@@ -197,11 +240,12 @@ func (m *Model) AddSitemapSync(ctx context.Context, projectID string, sync *Site
 	})
 }
 
-// SitemapURLCount 统计当前保留的 Sitemap URL 数量。
-func (m *Model) SitemapURLCount(ctx context.Context, projectID string) (int64, error) {
+// SitemapURLCount 统计当前保留的 Sitemap URL 数量；传入非空 siteID 时按站点精确过滤。
+func (m *Model) SitemapURLCount(ctx context.Context, projectID string, siteID ...string) (int64, error) {
+	sid := optionalSiteID(siteID)
 	var count int64
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&SitemapURL{}).Where("project_id = ?", projectID).Count(&count).Error
+		return sitemapURLCountStmt(tx, projectID, sid).Count(&count).Error
 	})
 	return count, err
 }

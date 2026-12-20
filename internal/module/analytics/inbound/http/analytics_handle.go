@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 
+	"go_wp/internal/middleware/builtin"
 	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -44,8 +45,15 @@ func (h *Handle) Collect(c *web.Ctx) {
 		return
 	}
 
+	projectID, siteID, _, _, ok := builtin.SiteScopeFromCtx(c)
+	if !ok || projectID == "" || siteID == "" {
+		c.SetHeader("Cache-Control", "no-store")
+		c.WriteHeader(http.StatusNoContent)
+		return
+	}
 	_ = h.svc.Collect(c.Request().Context(), &analyticsdto.CollectReq{
-		ProjectID: values.Get("projectId"),
+		ProjectID: projectID,
+		SiteID:    siteID,
 		Path:      values.Get("path"),
 		Lang:      values.Get("lang"),
 		Referrer:  values.Get("referrer"),

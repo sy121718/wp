@@ -39,6 +39,7 @@ type TrafficBindingsReq struct {
 // TrafficQuery 是流量总览与区块的查询串。
 type TrafficQuery struct {
 	Project string `form:"project"`
+	SiteID  string `form:"siteId" json:"siteId" binding:"omitempty,uuid"`
 	Days    int    `form:"days" binding:"omitempty,gte=1,lte=90"`
 	View    string `form:"view" binding:"omitempty,max=32"`
 	Page    string `form:"page" binding:"omitempty,max=16"`
@@ -66,6 +67,7 @@ type IndexSnapshotReq struct {
 // IndexingQuery 是索引收录页与抓取批次的查询串。
 type IndexingQuery struct {
 	Project string `form:"project"`
+	SiteID  string `form:"siteId" json:"siteId" binding:"omitempty,uuid"`
 	Run     int64  `form:"run" binding:"omitempty,gte=0"`
 }
 
@@ -77,6 +79,7 @@ type IndexReasonsQuery struct {
 // IndexURLsQuery 是原因下钻 URL 的查询串。
 type IndexURLsQuery struct {
 	Project string `form:"project"`
+	SiteID  string `form:"siteId" json:"siteId" binding:"omitempty,uuid"`
 	Reason  string `form:"reason" binding:"omitempty,max=200"`
 	Page    int    `form:"page" binding:"omitempty,gte=1"`
 }
@@ -84,6 +87,7 @@ type IndexURLsQuery struct {
 // SitemapSyncReq 是 Sitemap 同步表单。
 type SitemapSyncReq struct {
 	Project string `form:"project" json:"project" binding:"required"`
+	SiteID  string `form:"siteId" json:"siteId" binding:"omitempty,uuid"`
 	URL     string `form:"url" json:"url" binding:"required,max=2000"`
 }
 
@@ -110,5 +114,6 @@ type OpenAPIAuditQuery struct {
 // OpenAPISitemapSyncReq 是 Open API v1 同步 Sitemap 的 JSON 入参。
 type OpenAPISitemapSyncReq struct {
 	ProjectID string `json:"projectId" binding:"required"`
+	SiteID    string `json:"siteId" binding:"required,uuid"`
 	URL       string `json:"url" binding:"required,max=2000"`
 }

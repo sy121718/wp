@@ -16,6 +16,7 @@ import (
 type SeoDeps struct {
 	Platform     *platform.Platform
 	Projects     projectcontract.ProjectReader
+	Sites        projectcontract.SiteReader
 	CipherSecret string
 	Analytics    analyticscontract.TrafficReader
 }
@@ -25,13 +26,14 @@ type SeoModule struct {
 	Service *seoservice.Service
 
 	platform *platform.Platform
+	sites    projectcontract.SiteReader
 }
 
 // NewSeoModule 构造 SEO/流量服务。
 func NewSeoModule(d SeoDeps) *SeoModule {
 	svc := seoservice.NewService(d.Platform.DB, d.CipherSecret, d.Projects)
 	svc.Link(seoservice.SeoLinkDeps{Analytics: d.Analytics})
-	return &SeoModule{Service: svc, platform: d.Platform}
+	return &SeoModule{Service: svc, platform: d.Platform, sites: d.Sites}
 }
 
 // Setup 挂载 SEO/流量后台页面；P1 只有系统配置下的连接页。
@@ -39,7 +41,7 @@ func (m *SeoModule) Setup() {
 	if m == nil || m.Service == nil || m.platform == nil {
 		return
 	}
-	setupSeoRoutes(m.platform.AdminPages, m.Service)
+	setupSeoRoutes(m.platform.AdminPages, m.Service, m.sites)
 	setupSeoOpenAPI(m.platform.OpenAPI, m.Service)
 }
 
@@ -62,12 +64,13 @@ func (m *SeoModule) Tasks() []lifecycle.BackgroundTask {
 }
 
 // setupSeoRoutes 只由 Setup 调用；页面鉴权复用系统配置的读/写策略对象。
-func setupSeoRoutes(pages *web.Router, svc *seoservice.Service) {
+func setupSeoRoutes(pages *web.Router, svc *seoservice.Service, sites projectcontract.SiteReader) {
 	if pages == nil {
 		return
 	}
 	h := NewSettingsHandle(svc)
 	traffic := NewTrafficHandle(svc)
+	traffic.SetSites(sites)
 
 	pages.GET("/traffic", mw.PageAuthz("/api/analytics/summary"), traffic.Page).Name("admin.seo.traffic")
 	pages.Group("").Fragment().GET("/traffic/kpis", mw.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.KPIs).Name("admin.seo.trafficKpis")
@@ -83,7 +86,7 @@ func setupSeoRoutes(pages *web.Router, svc *seoservice.Service) {
 	pages.Group("").Fragment().GET("/traffic/search/devices", mw.CasbinMiddlewareForPath("/api/analytics/summary"), traffic.TopDevices).Name("admin.seo.trafficSearchDevices")
 	pages.Group("").Fragment().POST("/traffic/sync", mw.CasbinMiddlewareForPath("/admin/traffic/sync"), traffic.Sync).Name("admin.seo.trafficSync")
 
-	setupTrafficIndexRoutes(pages, svc)
+	setupTrafficIndexRoutes(pages, svc, sites)
 	setupTrafficReportRoutes(pages, svc)
 	setupReportTaskRoutes(pages, svc)
 	setupTrafficResearchRoutes(pages, svc)
@@ -107,8 +110,8 @@ func setupSeoRoutes(pages *web.Router, svc *seoservice.Service) {
 }
 
 // setupTrafficIndexRoutes 挂载索引收录、Sitemap 与抓取证据的读写入口。
-func setupTrafficIndexRoutes(pages *web.Router, svc *seoservice.Service) {
-	indexing := NewIndexingHandle(svc)
+func setupTrafficIndexRoutes(pages *web.Router, svc *seoservice.Service, sites projectcontract.SiteReader) {
+	indexing := NewIndexingHandle(svc, sites)
 	readAuth := mw.CasbinMiddlewareForPath("/api/analytics/summary")
 	pages.GET("/traffic/indexing", mw.PageAuthz("/api/analytics/summary"), indexing.Page).Name("admin.seo.trafficIndexing")
 	pages.Group("").Fragment().GET("/traffic/index/snapshot-form", readAuth, indexing.SnapshotForm).Name("admin.seo.trafficIndexSnapshotForm")

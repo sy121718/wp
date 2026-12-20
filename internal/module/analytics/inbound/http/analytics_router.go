@@ -21,27 +21,31 @@ const (
 
 // AnalyticsDeps 是 analytics 模块构造与挂载所需的依赖。
 type AnalyticsDeps struct {
-	Platform *platform.Platform
-	Projects projectcontract.ProjectReader
-	Pepper   string
+	Platform         *platform.Platform
+	Projects         projectcontract.ProjectReader
+	Pepper           string
+	PublicMiddleware []web.Middleware
 }
 
 // AnalyticsModule 是 analytics 模块的装配结果。
 type AnalyticsModule struct {
 	Service *analyticsservice.Service
 
-	platform *platform.Platform
-	projects projectcontract.ProjectReader
-	tasks    []lifecycle.BackgroundTask
+	platform         *platform.Platform
+	projects         projectcontract.ProjectReader
+	publicMiddleware []web.Middleware
+	tasks            []lifecycle.BackgroundTask
 }
 
 // NewAnalyticsModule 构造 analytics 服务。
 func NewAnalyticsModule(d AnalyticsDeps) *AnalyticsModule {
 	svc := analyticsservice.NewService(d.Platform.DB, d.Projects, d.Pepper)
 	return &AnalyticsModule{
-		Service:  svc,
-		platform: d.Platform, projects: d.Projects,
-		tasks: analyticstasks.Tasks(svc),
+		Service:          svc,
+		platform:         d.Platform,
+		projects:         d.Projects,
+		publicMiddleware: d.PublicMiddleware,
+		tasks:            analyticstasks.Tasks(svc),
 	}
 }
 
@@ -51,7 +55,7 @@ func (m *AnalyticsModule) Setup() {
 		return
 	}
 	p := m.platform
-	setupAnalyticsRoutes(p.Router, p.API, p.AdminPages, m.Service, m.projects)
+	setupAnalyticsRoutes(p.Router, p.API, p.AdminPages, m.Service, m.projects, m.publicMiddleware)
 	setupAnalyticsOpenAPI(p.OpenAPI, m.Service)
 }
 
@@ -66,13 +70,19 @@ func setupAnalyticsOpenAPI(api *web.Router, svc analyticscontract.AnalyticsServi
 // setupAnalyticsRoutes 只建 Handle 并注册路由：服务由模块入口构造后传入。
 // 打点盐、后台循环、MCP 工具都由启动层负责，这里不读配置。
 func setupAnalyticsRoutes(engine *web.Router, api *web.Router, adminPages *web.Router,
-	svc analyticscontract.AnalyticsService, projects projectcontract.ProjectLister) {
+	svc analyticscontract.AnalyticsService, projects projectcontract.ProjectLister,
+	publicMW []web.Middleware) {
 	handle := NewHandle(svc, projects)
 
 	if engine != nil {
-		engine.POST("/analytics/collect",
+		chain := make([]any, 0, len(publicMW)+2)
+		for _, m := range publicMW {
+			chain = append(chain, m)
+		}
+		chain = append(chain,
 			mw.RequestRateLimitMiddleware(analyticsCollectRateLimit, analyticsCollectRateWindow),
 			handle.Collect)
+		engine.POST("/analytics/collect", chain...)
 	}
 
 	if api != nil {

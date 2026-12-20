@@ -29,6 +29,16 @@ func seedSEOProject(t *testing.T, db *gorm.DB, id, name string) {
 	}
 }
 
+func seedSEOSite(t *testing.T, db *gorm.DB, projectID, siteID, code, name string, isDefault bool) {
+	t.Helper()
+	if err := db.Exec(
+		`INSERT INTO sites (id, project_id, code, name, status, is_default) VALUES (?, ?, ?, ?, 'active', ?)`,
+		siteID, projectID, code, name, isDefault,
+	).Error; err != nil {
+		t.Fatalf("造站点 %s 失败: %v", code, err)
+	}
+}
+
 // TestIndexSnapshotConservationAndIsolation 钉住：快照缺失就是缺失；
 // 守恒关系拒绝写入；另一个工程看不到这份快照。
 func TestIndexSnapshotConservationAndIsolation(t *testing.T) {
@@ -87,7 +97,11 @@ func TestCrawlAndSitemapPersistEvidence(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	ctx := context.Background()
 	projectID := "33333333-3333-3333-3333-333333333333"
+	siteA := "44444444-4444-4444-8444-444444444444"
+	siteB := "55555555-5555-4555-8555-555555555555"
 	seedSEOProject(t, db, projectID, "抓取测试站")
+	seedSEOSite(t, db, projectID, siteA, "site-a", "测试站 A", true)
+	seedSEOSite(t, db, projectID, siteB, "site-b", "测试站 B", false)
 	var serverURL string
 	mux := http.NewServeMux()
 	mux.HandleFunc("/robots.txt", func(w http.ResponseWriter, _ *http.Request) {
@@ -107,6 +121,10 @@ func TestCrawlAndSitemapPersistEvidence(t *testing.T) {
 	mux.HandleFunc("/sitemap.xml", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/xml")
 		_, _ = fmt.Fprintf(w, `<?xml version="1.0"?><urlset><url><loc>%s/</loc><lastmod>2026-11-20</lastmod></url></urlset>`, serverURL)
+	})
+	mux.HandleFunc("/sitemap-b.xml", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/xml")
+		_, _ = fmt.Fprintf(w, `<?xml version="1.0"?><urlset><url><loc>%s/b</loc><lastmod>2026-11-20</lastmod></url></urlset>`, serverURL)
 	})
 	server := httptest.NewServer(mux)
 	defer server.Close()
@@ -144,15 +162,29 @@ func TestCrawlAndSitemapPersistEvidence(t *testing.T) {
 		t.Fatalf("404 页面应留下规则证据: %+v", panel)
 	}
 
-	if err := svc.SyncSitemap(ctx, projectID, serverURL+"/sitemap.xml"); err != nil {
-		t.Fatalf("同步 Sitemap 失败: %v", err)
+	if err := svc.SyncSitemap(ctx, projectID, serverURL+"/sitemap.xml"); err == nil {
+		t.Fatal("缺少 siteID 时 SyncSitemap 必须拒绝执行")
 	}
-	sitemap, err := svc.SitemapPanel(ctx, projectID)
-	if err != nil || !sitemap.HasSync || sitemap.URLCount != 1 || sitemap.Status != "complete" {
-		t.Fatalf("Sitemap 未落库: %+v %v", sitemap, err)
+	if err := svc.SyncSitemap(ctx, projectID, serverURL+"/sitemap.xml", siteA); err != nil {
+		t.Fatalf("同步站点 A Sitemap 失败: %v", err)
 	}
-	if len(sitemap.URLs) != 1 || sitemap.URLs[0].URL != serverURL+"/" {
-		t.Fatalf("Sitemap URL 不符: %+v", sitemap.URLs)
+	sitemapA, err := svc.SitemapPanel(ctx, projectID, siteA)
+	if err != nil || !sitemapA.HasSync || sitemapA.URLCount != 1 || sitemapA.Status != "complete" {
+		t.Fatalf("站点 A Sitemap 未落库: %+v %v", sitemapA, err)
+	}
+	if len(sitemapA.URLs) != 1 || sitemapA.URLs[0].URL != serverURL+"/" {
+		t.Fatalf("站点 A Sitemap URL 不符: %+v", sitemapA.URLs)
+	}
+	if err := svc.SyncSitemap(ctx, projectID, serverURL+"/sitemap-b.xml", siteB); err != nil {
+		t.Fatalf("同步站点 B Sitemap 失败: %v", err)
+	}
+	sitemapA, err = svc.SitemapPanel(ctx, projectID, siteA)
+	if err != nil || !sitemapA.HasSync || sitemapA.URLCount != 1 || sitemapA.Status != "complete" || len(sitemapA.URLs) != 1 || sitemapA.URLs[0].URL != serverURL+"/" {
+		t.Fatalf("同步站点 B 后站点 A Sitemap 被覆盖或污染: %+v %v", sitemapA, err)
+	}
+	sitemapB, err := svc.SitemapPanel(ctx, projectID, siteB)
+	if err != nil || !sitemapB.HasSync || sitemapB.URLCount != 1 || sitemapB.Status != "complete" || len(sitemapB.URLs) != 1 || sitemapB.URLs[0].URL != serverURL+"/b" {
+		t.Fatalf("站点 B Sitemap 未按站点独立落库: %+v %v", sitemapB, err)
 	}
 	summary, err := svc.IndexSummary(ctx, projectID)
 	if err != nil || summary.HasSnapshot {

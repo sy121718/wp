@@ -2,6 +2,7 @@ package seodto
 
 import (
 	analyticscontract "go_wp/internal/module/analytics/contract"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
@@ -82,7 +83,9 @@ type SiteRankRow struct {
 // TrafficPageResp 是流量总览页壳及底部细分维度面板的数据。
 type TrafficPageResp struct {
 	Projects             []ProjectOption
+	Sites                []projectcontract.SiteResp
 	Selected             string
+	SelectedSiteID       string
 	Days                 int
 	GSCBound             bool
 	GA4Bound             bool
@@ -311,9 +314,11 @@ type TrafficBindingsFacts struct {
 
 // IndexingPageResp 是索引收录页壳的数据。
 type IndexingPageResp struct {
-	Projects []ProjectOption
-	Selected string
-	Run      int64
+	Projects       []ProjectOption
+	Selected       string
+	Sites          []projectcontract.SiteResp
+	SelectedSiteID string
+	Run            int64
 	// 概览页签的摘要与原因分布随页面一起渲染：原先两个 hx-trigger=load 区块晚到，
 	// 把下方内容整体推走（实测 CLS 0.039）。Sitemap 是栈内最后一块，继续懒加载不产生位移。
 	Summary *IndexSummaryResp
@@ -375,6 +380,7 @@ type SitemapURLRow struct {
 // SitemapPanelResp 是 Sitemap 区块数据；空 Sitemap 仍保留同步批次。
 type SitemapPanelResp struct {
 	ProjectID  string
+	SiteID     string
 	HasSync    bool
 	Source     string
 	Status     string

@@ -1,21 +1,24 @@
 package seohttp
 
 import (
+	projectcontract "go_wp/internal/module/project/contract"
 	seodto "go_wp/internal/module/seo/dto"
 	seoservice "go_wp/internal/module/seo/service"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
 // IndexingHandle 是索引收录、Sitemap 与抓取证据的页面与区块。
 type IndexingHandle struct {
-	svc *seoservice.Service
+	svc   *seoservice.Service
+	sites projectcontract.SiteReader
 }
 
 // NewIndexingHandle 构造索引收录页句柄。
-func NewIndexingHandle(svc *seoservice.Service) *IndexingHandle {
-	return &IndexingHandle{svc: svc}
+func NewIndexingHandle(svc *seoservice.Service, sites projectcontract.SiteReader) *IndexingHandle {
+	return &IndexingHandle{svc: svc, sites: sites}
 }
 
 // Page 渲染索引收录页壳；各区块独立加载。
@@ -25,10 +28,18 @@ func (h *IndexingHandle) Page(c *web.Ctx) {
 		view.FailParam(c, "seo")
 		return
 	}
-	data, err := h.svc.IndexingPage(c.Request().Context(), query.Project, query.Run)
+	data, err := h.svc.IndexingPage(c.Request().Context(), query.Project, query.Run, query.SiteID)
 	if err != nil {
 		view.FailScene(c, "seo", err)
 		return
+	}
+	if data != nil && data.Selected != "" && h.sites != nil {
+		sites, serr := h.sites.ListSites(c.Request().Context(), data.Selected)
+		if serr != nil {
+			logger.Scene("seo").With("projectId", data.Selected).With("err", serr).Warn("站点列表读取失败，索引收录页不显示站点选项")
+		} else {
+			data.Sites = sites
+		}
 	}
 	view.RenderPage(c, "admin/traffic/indexing.html", data)
 }
@@ -111,7 +122,7 @@ func (h *IndexingHandle) Sitemap(c *web.Ctx) {
 		view.FailParam(c, "seo")
 		return
 	}
-	data, err := h.svc.SitemapPanel(c.Request().Context(), query.Project)
+	data, err := h.svc.SitemapPanel(c.Request().Context(), query.Project, query.SiteID)
 	if err != nil {
 		view.FailScene(c, "seo", err)
 		return
@@ -126,7 +137,7 @@ func (h *IndexingHandle) SitemapSync(c *web.Ctx) {
 		view.FailParam(c, "seo.write")
 		return
 	}
-	if err := h.svc.SyncSitemap(c.Request().Context(), req.Project, req.URL); err != nil {
+	if err := h.svc.SyncSitemap(c.Request().Context(), req.Project, req.URL, req.SiteID); err != nil {
 		view.FailScene(c, "seo.write", err)
 		return
 	}

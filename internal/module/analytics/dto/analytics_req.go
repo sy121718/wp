@@ -7,6 +7,7 @@ type SEOPageQuery struct {
 
 type CollectReq struct {
 	ProjectID string
+	SiteID    string
 
 	Path string
 
@@ -27,6 +28,8 @@ type SummaryReq struct {
 	// 仅流量总览需要最近会话，不向外部查询参数开放。
 	IncludeTrails bool   `form:"-" json:"-"`
 	ProjectID     string `form:"projectId" json:"projectId"`
+	// SiteID 可选：为空查询全工程（page_views_daily 去重 UV）；非空精确查询单站（site_page_views_daily）。
+	SiteID string `form:"siteId" json:"siteId"`
 
 	From string `form:"from" json:"from"`
 

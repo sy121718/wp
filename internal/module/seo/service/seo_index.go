@@ -34,13 +34,13 @@ type indexURLInput struct {
 }
 
 // IndexingPage 汇总索引收录页壳的工程与当前选择。
-func (s *Service) IndexingPage(ctx context.Context, projectID string, runID int64) (*seodto.IndexingPageResp, error) {
+func (s *Service) IndexingPage(ctx context.Context, projectID string, runID int64, siteID ...string) (*seodto.IndexingPageResp, error) {
 	projects, err := s.ProjectOptions(ctx)
 	if err != nil {
 		return nil, err
 	}
 	selected := pickProjectOption(projectID, projects)
-	resp := &seodto.IndexingPageResp{Projects: projects, Selected: selected, Run: runID}
+	resp := &seodto.IndexingPageResp{Projects: projects, Selected: selected, SelectedSiteID: firstTrimmed(siteID), Run: runID}
 	if selected == "" {
 		return resp, nil
 	}

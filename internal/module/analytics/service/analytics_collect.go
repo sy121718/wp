@@ -57,8 +57,15 @@ func (s *Service) buildEntity(req *analyticsdto.CollectReq) (e *analyticsmodel.P
 		}
 		return s.hashAnon(projectID + ":" + raw)
 	}
+	var siteID *string
+	if rawSite := strings.TrimSpace(req.SiteID); rawSite != "" {
+		if _, serr := uuid.Parse(rawSite); serr == nil {
+			siteID = &rawSite
+		}
+	}
 	return &analyticsmodel.PageViewEntity{
 		ProjectID:    projectID,
+		SiteID:       siteID,
 		Path:         path,
 		Lang:         lang,
 		SessionID:    anon(req.Session),

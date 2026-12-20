@@ -14,6 +14,7 @@ const tableNamePageViews = "page_views"
 type PageViewEntity struct {
 	ID           int64     `gorm:"column:id;primaryKey"`
 	ProjectID    string    `gorm:"column:project_id;not null"`
+	SiteID       *string   `gorm:"column:site_id"`
 	Path         string    `gorm:"column:path;not null"`
 	Lang         string    `gorm:"column:lang;not null"`
 	SessionID    string    `gorm:"column:session_id;not null"`

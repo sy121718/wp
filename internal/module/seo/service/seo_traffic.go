@@ -119,10 +119,11 @@ func (s *Service) TrafficSearchDashboard(ctx context.Context, projectID string, 
 
 // TrafficPage 汇总流量总览页壳及底部细分维度面板（搜索热词 + 本站路径/来源/设备/语言）。
 func (s *Service) TrafficPage(ctx context.Context, req *seodto.TrafficQuery) (*seodto.TrafficPageResp, error) {
-	var rawProject, rawView, rawPage, rawLimit string
+	var rawProject, rawSiteID, rawView, rawPage, rawLimit string
 	var rawDays int
 	if req != nil {
 		rawProject = req.Project
+		rawSiteID = strings.TrimSpace(req.SiteID)
 		rawDays = req.Days
 		rawView = req.View
 		rawPage = req.Page
@@ -153,18 +154,18 @@ func (s *Service) TrafficPage(ctx context.Context, req *seodto.TrafficQuery) (*s
 	resp.GoogleBound = resp.GSCBound || resp.GA4Bound
 
 	// 首屏三个区块随页面一起算好，避免子片段晚到把下方列表推下去（CLS）。
-	kpi, err := s.TrafficKPI(ctx, resp.Selected, resp.Days)
+	kpi, err := s.TrafficKPI(ctx, resp.Selected, resp.Days, rawSiteID)
 	if err != nil {
 		return nil, err
 	}
 	resp.KPI = kpi
-	trend, err := s.TrafficTrend(ctx, resp.Selected, resp.Days)
+	trend, err := s.TrafficTrend(ctx, resp.Selected, resp.Days, rawSiteID)
 	if err != nil {
 		return nil, err
 	}
 	resp.Trend = trend
 	if resp.GoogleBound {
-		cmp, cerr := s.TrafficPagesCompare(ctx, resp.Selected, resp.Days, 20)
+		cmp, cerr := s.TrafficPagesCompare(ctx, resp.Selected, resp.Days, 20, rawSiteID)
 		if cerr != nil {
 			return nil, cerr
 		}
@@ -182,6 +183,7 @@ func (s *Service) TrafficPage(ctx context.Context, req *seodto.TrafficQuery) (*s
 		fromDay := toDay.AddDate(0, 0, -(resp.Days - 1))
 		sum, serr := s.analytics.Summary(ctx, &analyticscontract.SummaryReq{
 			ProjectID:     resp.Selected,
+			SiteID:        rawSiteID,
 			From:          fromDay.Format("2006-01-02"),
 			To:            toDay.Format("2006-01-02"),
 			IncludeTrails: true,
@@ -212,7 +214,7 @@ func (s *Service) TrafficPage(ctx context.Context, req *seodto.TrafficQuery) (*s
 }
 
 // TrafficKPI 汇总对齐区间内的「本站检测访问 vs GSC/GA4」指标、上一周期环比、健康分与同步状态。
-func (s *Service) TrafficKPI(ctx context.Context, projectID string, days int) (*seodto.TrafficKPIResp, error) {
+func (s *Service) TrafficKPI(ctx context.Context, projectID string, days int, siteID ...string) (*seodto.TrafficKPIResp, error) {
 	resolved, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -220,6 +222,7 @@ func (s *Service) TrafficKPI(ctx context.Context, projectID string, days int) (*
 	if resolved == "" {
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
 	}
+	sid := firstTrimmed(siteID)
 	days = clampSyncDays(days)
 	bindings, err := s.Bindings(ctx, resolved)
 	if err != nil {
@@ -308,6 +311,7 @@ func (s *Service) TrafficKPI(ctx context.Context, projectID string, days int) (*
 		var serr error
 		currSite, serr = s.analytics.Summary(ctx, &analyticscontract.SummaryReq{
 			ProjectID: resolved,
+			SiteID:    sid,
 			From:      kpi.RangeStart,
 			To:        kpi.RangeEnd,
 			PathPage:  1,
@@ -323,6 +327,7 @@ func (s *Service) TrafficKPI(ctx context.Context, projectID string, days int) (*
 		}
 		prevSite, perr := s.analytics.Summary(ctx, &analyticscontract.SummaryReq{
 			ProjectID: resolved,
+			SiteID:    sid,
 			From:      kpi.PrevStart,
 			To:        kpi.PrevEnd,
 			PathPage:  1,
@@ -340,6 +345,7 @@ func (s *Service) TrafficKPI(ctx context.Context, projectID string, days int) (*
 			if !recentStart.After(todayUTC) {
 				recentSum, rerr := s.analytics.Summary(ctx, &analyticscontract.SummaryReq{
 					ProjectID: resolved,
+					SiteID:    sid,
 					From:      recentStart.Format("2006-01-02"),
 					To:        todayUTC.Format("2006-01-02"),
 					PathPage:  1,
@@ -408,7 +414,7 @@ func buildTrafficKPISparks(start, end time.Time, hasGSC, hasGA4 bool, daily map[
 
 // TrafficTrend 返回同轴按天的「本站访问 vs GSC vs GA4」序列；
 // 外部源在库内无该日记录时 GSCReady/GA4Ready 为 false，模板展示待出数/未接入而非伪造 0。
-func (s *Service) TrafficTrend(ctx context.Context, projectID string, days int) (*seodto.TrafficTrendResp, error) {
+func (s *Service) TrafficTrend(ctx context.Context, projectID string, days int, siteID ...string) (*seodto.TrafficTrendResp, error) {
 	resolved, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -416,6 +422,7 @@ func (s *Service) TrafficTrend(ctx context.Context, projectID string, days int) 
 	if resolved == "" {
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
 	}
+	sid := firstTrimmed(siteID)
 	days = clampSyncDays(days)
 	var gscBound, ga4Bound bool
 	if bindings, berr := s.Bindings(ctx, resolved); berr == nil {
@@ -460,6 +467,7 @@ func (s *Service) TrafficTrend(ctx context.Context, projectID string, days int) 
 	if hasSite {
 		sum, serr := s.analytics.Summary(ctx, &analyticscontract.SummaryReq{
 			ProjectID: resolved,
+			SiteID:    sid,
 			From:      start.Format("2006-01-02"),
 			To:        trendEnd.Format("2006-01-02"),
 			PathPage:  1,
@@ -519,7 +527,7 @@ func buildTrafficTrendBars(points []seodto.TrafficTrendPoint) []utils.BarChartPo
 }
 
 // TrafficPagesCompare 合并本站路径访问、GSC 页面表现与 GA4 落地页会话，按归一化路径同表对比。
-func (s *Service) TrafficPagesCompare(ctx context.Context, projectID string, days, limit int) (*seodto.TrafficPageCompareResp, error) {
+func (s *Service) TrafficPagesCompare(ctx context.Context, projectID string, days, limit int, siteID ...string) (*seodto.TrafficPageCompareResp, error) {
 	resolved, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -527,6 +535,7 @@ func (s *Service) TrafficPagesCompare(ctx context.Context, projectID string, day
 	if resolved == "" {
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
 	}
+	sid := firstTrimmed(siteID)
 	days = clampSyncDays(days)
 	if limit <= 0 || limit > 100 {
 		limit = 20
@@ -559,6 +568,7 @@ func (s *Service) TrafficPagesCompare(ctx context.Context, projectID string, day
 		}
 		sum, serr := s.analytics.Summary(ctx, &analyticscontract.SummaryReq{
 			ProjectID: resolved,
+			SiteID:    sid,
 			From:      start.Format("2006-01-02"),
 			To:        toDay.Format("2006-01-02"),
 			PathPage:  1,

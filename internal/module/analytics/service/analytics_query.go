@@ -52,6 +52,12 @@ func (s *Service) Summary(ctx context.Context, req *analyticsdto.SummaryReq) (re
 	if _, perr := uuid.Parse(projectID); perr != nil {
 		return nil, ErrInvalidParam
 	}
+	siteID := strings.TrimSpace(req.SiteID)
+	if siteID != "" {
+		if _, serr := uuid.Parse(siteID); serr != nil {
+			return nil, ErrInvalidParam
+		}
+	}
 	from, to, rerr := s.normalizeWindow(req.From, req.To)
 	if rerr != nil {
 		return nil, rerr
@@ -60,13 +66,15 @@ func (s *Service) Summary(ctx context.Context, req *analyticsdto.SummaryReq) (re
 	rankLimit := normalizeRankLimit(req.RankLimit)
 
 	return rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (*analyticsdto.SummaryResp, error) {
-		return s.summaryInScope(tx.Statement.Context, req, projectID, from, to, page, limit, rankLimit)
+		return s.summaryInScope(tx.Statement.Context, req, projectID, siteID, from, to, page, limit, rankLimit)
 	})
 }
 
 // summaryInScope 在调用方已开的工程作用域事务内完成总览查询：
 // 内部 model 方法经 rls.InProjectScope → txctx.Active 复用同一个事务连接。
-func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryReq, projectID string, from, to time.Time, page, limit, rankLimit int) (res *analyticsdto.SummaryResp, err error) {
+// siteID 为空时走工程级 page_views_daily（绝不把各站 UV 相加作为工程 UV）；
+// siteID 非空时走站点级 site_page_views_daily 或带 site_id 过滤的明细查询。
+func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryReq, projectID, siteID string, from, to time.Time, page, limit, rankLimit int) (res *analyticsdto.SummaryResp, err error) {
 	var (
 		views, visitors int64
 		dayRows         []analyticsmodel.DayRow
@@ -76,50 +84,92 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 	)
 
 	windowDays := int(to.Sub(from) / (24 * time.Hour))
-	rolledDays, cerr := s.m.CountRolledDays(ctx, projectID, from, to)
-	if cerr != nil {
-		return nil, cerr
+	var rolledDays int64
+	if siteID != "" {
+		rolledDays, err = s.m.CountSiteRolledDays(ctx, projectID, siteID, from, to)
+	} else {
+		rolledDays, err = s.m.CountRolledDays(ctx, projectID, from, to)
+	}
+	if err != nil {
+		return nil, err
 	}
 
 	useHour := req.Granularity == granularityHour
-	if !useHour && !to.After(dayStart(s.now())) && windowDays > 0 && int64(windowDays) == rolledDays {
+	useSummary := !useHour && !to.After(dayStart(s.now())) && windowDays > 0 && int64(windowDays) == rolledDays
+	if useSummary {
 		source = analyticsdto.SourceSummary
-		if views, visitors, err = s.m.RollupTotals(ctx, projectID, from, to); err != nil {
-			return nil, err
-		}
-		if dayRows, err = s.m.RollupByDay(ctx, projectID, from, to); err != nil {
-			return nil, err
-		}
-		if pathTotal, err = s.m.RollupPathTotal(ctx, projectID, from, to); err != nil {
-			return nil, err
-		}
-
-		if after := strings.TrimSpace(req.PathAfter); after != "" {
-			pathRows, err = s.m.RollupByPathKeyset(ctx, projectID, from, to, req.PathAfterViews, after, limit)
+		if siteID != "" {
+			if views, visitors, err = s.m.RollupSiteTotals(ctx, projectID, siteID, from, to); err != nil {
+				return nil, err
+			}
+			if dayRows, err = s.m.RollupSiteByDay(ctx, projectID, siteID, from, to); err != nil {
+				return nil, err
+			}
+			if pathTotal, err = s.m.RollupSitePathTotal(ctx, projectID, siteID, from, to); err != nil {
+				return nil, err
+			}
+			if after := strings.TrimSpace(req.PathAfter); after != "" {
+				pathRows, err = s.m.RollupSiteByPathKeyset(ctx, projectID, siteID, from, to, req.PathAfterViews, after, limit)
+			} else {
+				pathRows, err = s.m.RollupSiteByPath(ctx, projectID, siteID, from, to, (page-1)*limit, limit)
+			}
 		} else {
-			pathRows, err = s.m.RollupByPath(ctx, projectID, from, to, (page-1)*limit, limit)
+			if views, visitors, err = s.m.RollupTotals(ctx, projectID, from, to); err != nil {
+				return nil, err
+			}
+			if dayRows, err = s.m.RollupByDay(ctx, projectID, from, to); err != nil {
+				return nil, err
+			}
+			if pathTotal, err = s.m.RollupPathTotal(ctx, projectID, from, to); err != nil {
+				return nil, err
+			}
+			if after := strings.TrimSpace(req.PathAfter); after != "" {
+				pathRows, err = s.m.RollupByPathKeyset(ctx, projectID, from, to, req.PathAfterViews, after, limit)
+			} else {
+				pathRows, err = s.m.RollupByPath(ctx, projectID, from, to, (page-1)*limit, limit)
+			}
 		}
 		if err != nil {
 			return nil, err
 		}
 	} else {
 		source = analyticsdto.SourceDetail
-		if views, visitors, err = s.m.CountRange(ctx, projectID, from, to); err != nil {
-			return nil, err
-		}
-		if useHour {
-			dayRows, err = s.m.CountByHour(ctx, projectID, from, to)
+		if siteID != "" {
+			if views, visitors, err = s.m.CountSiteRange(ctx, projectID, siteID, from, to); err != nil {
+				return nil, err
+			}
+			if useHour {
+				dayRows, err = s.m.CountSiteByHour(ctx, projectID, siteID, from, to)
+			} else {
+				dayRows, err = s.m.CountSiteByDay(ctx, projectID, siteID, from, to)
+			}
+			if err != nil {
+				return nil, err
+			}
+			if pathTotal, err = s.m.CountSitePathTotal(ctx, projectID, siteID, from, to); err != nil {
+				return nil, err
+			}
+			if pathRows, err = s.m.CountSiteByPath(ctx, projectID, siteID, from, to, (page-1)*limit, limit); err != nil {
+				return nil, err
+			}
 		} else {
-			dayRows, err = s.m.CountByDay(ctx, projectID, from, to)
-		}
-		if err != nil {
-			return nil, err
-		}
-		if pathTotal, err = s.m.CountPathTotal(ctx, projectID, from, to); err != nil {
-			return nil, err
-		}
-		if pathRows, err = s.m.CountByPath(ctx, projectID, from, to, (page-1)*limit, limit); err != nil {
-			return nil, err
+			if views, visitors, err = s.m.CountRange(ctx, projectID, from, to); err != nil {
+				return nil, err
+			}
+			if useHour {
+				dayRows, err = s.m.CountByHour(ctx, projectID, from, to)
+			} else {
+				dayRows, err = s.m.CountByDay(ctx, projectID, from, to)
+			}
+			if err != nil {
+				return nil, err
+			}
+			if pathTotal, err = s.m.CountPathTotal(ctx, projectID, from, to); err != nil {
+				return nil, err
+			}
+			if pathRows, err = s.m.CountByPath(ctx, projectID, from, to, (page-1)*limit, limit); err != nil {
+				return nil, err
+			}
 		}
 	}
 
@@ -129,7 +179,15 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 		analyticsmodel.DimensionUA,
 		analyticsmodel.DimensionLang,
 	} {
-		rows, rerr := s.m.CountByDimension(ctx, projectID, from, to, dim, rankLimit)
+		var (
+			rows []analyticsmodel.DimensionRow
+			rerr error
+		)
+		if siteID != "" {
+			rows, rerr = s.m.CountSiteByDimension(ctx, projectID, siteID, from, to, dim, rankLimit)
+		} else {
+			rows, rerr = s.m.CountByDimension(ctx, projectID, from, to, dim, rankLimit)
+		}
 		if rerr != nil {
 			return nil, rerr
 		}
@@ -155,9 +213,17 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 	var maxPathViews int64
 	if len(paths) > 0 {
 		if source == analyticsdto.SourceSummary {
-			maxPathViews, err = s.m.RollupMaxPathViews(ctx, projectID, from, to)
+			if siteID != "" {
+				maxPathViews, err = s.m.RollupSiteMaxPathViews(ctx, projectID, siteID, from, to)
+			} else {
+				maxPathViews, err = s.m.RollupMaxPathViews(ctx, projectID, from, to)
+			}
 		} else {
-			maxPathViews, err = s.m.CountMaxPathViews(ctx, projectID, from, to)
+			if siteID != "" {
+				maxPathViews, err = s.m.CountSiteMaxPathViews(ctx, projectID, siteID, from, to)
+			} else {
+				maxPathViews, err = s.m.CountMaxPathViews(ctx, projectID, from, to)
+			}
 		}
 		if err != nil {
 			return nil, err
@@ -174,7 +240,12 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 	}
 	var trails []analyticsdto.SessionTrail
 	if req.IncludeTrails {
-		rows, err := s.m.RecentViews(ctx, projectID, from, to, 500)
+		var rows []analyticsmodel.PageViewEntity
+		if siteID != "" {
+			rows, err = s.m.RecentSiteViews(ctx, projectID, siteID, from, to, 500)
+		} else {
+			rows, err = s.m.RecentViews(ctx, projectID, from, to, 500)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -183,6 +254,7 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 	return &analyticsdto.SummaryResp{
 		Trails:    trails,
 		ProjectID: projectID,
+		SiteID:    siteID,
 		From:      from.Format(dateLayout),
 
 		To:        to.AddDate(0, 0, -1).Format(dateLayout),
@@ -376,6 +448,11 @@ func (s *Service) rollupOne(ctx context.Context, projectID string, day, from, to
 	if err := s.m.RollupDay(ctx, projectID, day, from, to); err != nil {
 		logger.Scene("analytics").With("project_id", projectID).With("day", day.Format(dateLayout)).
 			Error(err, "访问统计汇总失败")
+		return err
+	}
+	if err := s.m.RollupSiteDay(ctx, projectID, day, from, to); err != nil {
+		logger.Scene("analytics").With("project_id", projectID).With("day", day.Format(dateLayout)).
+			Error(err, "站点级访问统计汇总失败")
 		return err
 	}
 	return nil

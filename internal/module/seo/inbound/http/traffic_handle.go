@@ -1,6 +1,9 @@
 package seohttp
 
 import (
+	"strings"
+
+	projectcontract "go_wp/internal/module/project/contract"
 	seodto "go_wp/internal/module/seo/dto"
 	seoservice "go_wp/internal/module/seo/service"
 	"go_wp/pkg/binding"
@@ -10,12 +13,21 @@ import (
 
 // TrafficHandle 是流量总览页与区块接口。
 type TrafficHandle struct {
-	svc *seoservice.Service
+	svc   *seoservice.Service
+	sites projectcontract.SiteReader
 }
 
 // NewTrafficHandle 构造流量页句柄。
 func NewTrafficHandle(svc *seoservice.Service) *TrafficHandle {
 	return &TrafficHandle{svc: svc}
+}
+
+// SetSites 注入工程内站点读口，供流量总览页渲染站点筛选下拉（已在 seo_router.go:73 接线）。
+func (h *TrafficHandle) SetSites(sites projectcontract.SiteReader) {
+	if h == nil {
+		return
+	}
+	h.sites = sites
 }
 
 // Page 渲染流量总览页壳及本站细分维度面板；双源对比区块由局部接口加载。
@@ -30,7 +42,22 @@ func (h *TrafficHandle) Page(c *web.Ctx) {
 		view.FailScene(c, "seo", err)
 		return
 	}
+	h.attachTrafficSiteScope(c, data, query.SiteID)
 	view.RenderPage(c, "admin/traffic/overview.html", data)
+}
+
+func (h *TrafficHandle) attachTrafficSiteScope(c *web.Ctx, data *seodto.TrafficPageResp, rawSiteID string) {
+	if data == nil {
+		return
+	}
+	var sites []projectcontract.SiteResp
+	if h.sites != nil && data.Selected != "" {
+		if list, serr := h.sites.ListSites(c.Request().Context(), data.Selected); serr == nil {
+			sites = list
+		}
+	}
+	data.Sites = sites
+	data.SelectedSiteID = strings.TrimSpace(rawSiteID)
 }
 
 // KPIs 渲染双源对比 KPI、环比、站点健康度与同步状态区块。
@@ -40,7 +67,7 @@ func (h *TrafficHandle) KPIs(c *web.Ctx) {
 		view.FailParam(c, "seo")
 		return
 	}
-	data, err := h.svc.TrafficKPI(c.Request().Context(), query.Project, query.Days)
+	data, err := h.svc.TrafficKPI(c.Request().Context(), query.Project, query.Days, query.SiteID)
 	if err != nil {
 		view.FailScene(c, "seo", err)
 		return
@@ -55,7 +82,7 @@ func (h *TrafficHandle) Trend(c *web.Ctx) {
 		view.FailParam(c, "seo")
 		return
 	}
-	data, err := h.svc.TrafficTrend(c.Request().Context(), query.Project, query.Days)
+	data, err := h.svc.TrafficTrend(c.Request().Context(), query.Project, query.Days, query.SiteID)
 	if err != nil {
 		view.FailScene(c, "seo", err)
 		return
@@ -70,7 +97,7 @@ func (h *TrafficHandle) PagesCompare(c *web.Ctx) {
 		view.FailParam(c, "seo")
 		return
 	}
-	data, err := h.svc.TrafficPagesCompare(c.Request().Context(), query.Project, query.Days, 20)
+	data, err := h.svc.TrafficPagesCompare(c.Request().Context(), query.Project, query.Days, 20, query.SiteID)
 	if err != nil {
 		view.FailScene(c, "seo", err)
 		return
