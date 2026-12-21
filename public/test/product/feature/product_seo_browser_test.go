@@ -2,24 +2,29 @@ package feature
 
 import (
 	"context"
+	"fmt"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/chromedp/chromedp"
 
 	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	"go_wp/pkg/auth"
+	"go_wp/pkg/test/browser"
 	pageview "go_wp/pkg/view"
-
 	"go_wp/pkg/web"
 )
 
-// TestProductSEORealBrowser 验证真实 PostgreSQL、Gin、Jet 与 Chrome 上的只读评分交互。
+// TestProductSEORealBrowser 使用 Go/chromedp 验证真实 PostgreSQL、Gin、Jet 与静态资源下的
+// 商品 SEO 独立页（/admin/products/seo）以及分类/品牌编辑页（/admin/product-categories/edit、/admin/product-brands/edit）
+// 上的 SEO 只读评分交互、权限裁剪、错误隔离、CSRF 校验与未保存输入保留。
 func TestProductSEORealBrowser(t *testing.T) {
 	if os.Getenv("GOWP_HTML_UI_BROWSER") != "1" {
 		t.Skip("设置 GOWP_HTML_UI_BROWSER=1 运行 SEO 三视口真实浏览器验收")
@@ -28,8 +33,7 @@ func TestProductSEORealBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = auth.Close() })
-	// 与商品浏览器夹具同源：不走 routers 装配时，页面事实端口要接同一个会话令牌签发，
-	// 否则抽屉表单里的 csrf_token 为空，评分 POST 一律 403。
+
 	pageview.SetAdminPort(pageview.AdminPort{
 		CSRFToken: func(c *web.Ctx) string {
 			token, err := builtin.EnsureCSRFToken(c)
@@ -53,15 +57,17 @@ func TestProductSEORealBrowser(t *testing.T) {
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+
 	engine, f := newCreateFlowEngine(t, builtin.CSRFMiddleware(), func(c *web.Ctx) {
 		if c.Request().Method == "POST" {
-			time.Sleep(250 * time.Millisecond)
+			time.Sleep(120 * time.Millisecond)
 		}
 		c.Next()
 	})
 	if engine == nil {
 		t.Fatal("SEO 浏览器专项必须使用真实 PostgreSQL")
 	}
+
 	p, err := f.svc.Create(t.Context(), &productdto.CreateReq{ProjectID: f.projectID, Name: "浏览器 SEO 商品", Slug: "seo-browser-product"})
 	if err != nil {
 		t.Fatal(err)
@@ -74,6 +80,7 @@ func TestProductSEORealBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	beforeProduct, err := f.svc.Get(t.Context(), &productdto.GetReq{ProjectID: f.projectID, ID: p.ID})
 	if err != nil {
 		t.Fatal(err)
@@ -90,40 +97,210 @@ func TestProductSEORealBrowser(t *testing.T) {
 	for _, table := range []string{"product_outbox_events", "presentation_instances", "presentation_artifacts", "document_snapshots"} {
 		beforeWrites[table] = countRows(t, f.db, table, "")
 	}
-	// 仅夹具授予明确权限，不替代生产登录与 Casbin 验收。
+
 	engine.Use(func(c *web.Ctx) {
-		c.Set(adminctx.PermSetKey, map[string]bool{"product:update": true, "product:seo_score": true, "product:category_seo_score": true, "product:brand_seo_score": true})
-		// SEO 抽屉入口的显隐读按钮集（.Buttons["product.seo_score"] 等）。
-		// readonly=1 模拟「仅评分权限」：编辑入口不渲染、评分入口保留。
-		buttons := map[string]bool{
-			"product.update":    true,
-			"product.seo_score": true, "product.category_seo_score": true, "product.brand_seo_score": true,
-		}
-		if c.QueryValue("readonly") != "1" {
-			buttons["product.category_update"], buttons["product.brand_update"] = true, true
-		}
-		c.Set(adminctx.ButtonsKey, buttons)
+		c.Set(adminctx.PermSetKey, map[string]bool{
+			"product:update": true, "product:seo_score": true,
+			"product:category_seo_score": true, "product:brand_seo_score": true,
+		})
 		c.Next()
 	})
+
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
-	engine.GET("/admin/products/edit", handle.ProductEditPage)
-	engine.GET("/admin/product-categories", handle.ProductCategoriesPage)
-	engine.GET("/admin/product-brands", handle.ProductBrandsPage)
+	engine.Group("").Page().GET("/admin/products/seo", handle.ProductSEOPage).Name("admin.product.seo")
+	engine.Group("").Page().GET("/admin/products/detail", handle.ProductDetailPage).Name("admin.product.detail")
+	engine.Group("").Page().GET("/admin/products/edit", handle.ProductEditPage).Name("admin.product.edit")
+	engine.Group("").Page().GET("/admin/product-categories", handle.ProductCategoriesPage).Name("admin.product.categories")
+	engine.Group("").Page().GET("/admin/product-categories/edit", handle.ProductCategoryEditPage).Name("admin.product.categoriesEdit")
+	engine.Group("").Page().GET("/admin/product-brands", handle.ProductBrandsPage).Name("admin.product.brands")
+	engine.Group("").Page().GET("/admin/product-brands/edit", handle.ProductBrandEditPage).Name("admin.product.brandsEdit")
 	mountStaticAssets(engine)
+
 	server := httptest.NewServer(engine)
 	defer server.Close()
 	assertStaticAssetsServed(t, server)
-	ctx, cancel := context.WithTimeout(t.Context(), 150*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, "node", "--test", "testdata/product-seo-browser.cjs")
-	cmd.Env = append(os.Environ(), "GOWP_PRODUCT_BASE_URL="+server.URL, "GOWP_PRODUCT_PROJECT_ID="+f.projectID,
-		"GOWP_SEO_PRODUCT="+p.ID, "GOWP_SEO_CATEGORY="+category.ID, "GOWP_SEO_BRAND="+brand.ID,
-		"GOWP_PUPPETEER_MODULE="+browserPuppeteerModule())
-	output, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("SEO 真实浏览器验收失败：%v\n%s", err, output)
+
+	cases := []struct {
+		kind     string
+		path     string
+		editPath string
+		pageURL  string
+		id       string
+		autoLoad bool
+	}{
+		{
+			kind: "product", path: "/api/product/seo-score",
+			pageURL: fmt.Sprintf("/admin/products/seo?project=%s&product=%s", f.projectID, p.ID),
+			id: p.ID, autoLoad: true,
+		},
+		{
+			kind: "category", path: "/api/product/category/seo-score", editPath: "/api/product/category/update",
+			pageURL: fmt.Sprintf("/admin/product-categories/edit?project=%s&id=%s", f.projectID, category.ID),
+			id: category.ID, autoLoad: false,
+		},
+		{
+			kind: "brand", path: "/api/product/brand/seo-score", editPath: "/api/product/brand/update",
+			pageURL: fmt.Sprintf("/admin/product-brands/edit?project=%s&id=%s", f.projectID, brand.ID),
+			id: brand.ID, autoLoad: false,
+		},
 	}
-	t.Logf("%s", output)
+
+	for _, width := range []int64{375, 768, 1440} {
+		t.Run(fmt.Sprintf("%dpx", width), func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 120*time.Second)
+			defer cancel()
+			s, err := browser.Open(ctx, browser.Options{Base: server.URL, Headless: true})
+			if err != nil {
+				t.Fatalf("启动 chromedp 失败: %v", err)
+			}
+			defer s.Close()
+			if err := s.Do(chromedp.EmulateViewport(width, 900)); err != nil {
+				t.Fatalf("设置视口 %dpx 失败: %v", width, err)
+			}
+
+			for _, tc := range cases {
+				t.Run(tc.kind, func(t *testing.T) {
+					formSel := fmt.Sprintf(`form[hx-post=%q]`, tc.path)
+					btnSel := formSel + ` button[type="submit"]`
+					panelSel := formSel + ` [data-product-seo-panel]`
+					statusSel := formSel + ` [data-write-status]`
+					editSel := fmt.Sprintf(`form[hx-post=%q]`, tc.editPath)
+
+					if err := s.Navigate(server.URL + tc.pageURL); err != nil {
+						t.Fatalf("导航 %s 失败: %v", tc.pageURL, err)
+					}
+					if err := s.WaitFor(fmt.Sprintf(`(() => { const b = document.querySelector(%q); return !!b && !b.hidden; })()`, btnSel), 10*time.Second); err != nil {
+						t.Fatalf("等待 SEO 提交按钮失败: %v", err)
+					}
+
+					// 安装最小只读观察计数器（不注入任何业务联动、状态或监听逻辑）。
+					if tc.autoLoad {
+						if err := s.WaitFor(fmt.Sprintf(`(() => { const f = document.querySelector(%q); return !!f && !!document.querySelector(%q) && !f.hasAttribute('aria-busy') && !document.querySelector(%q).disabled; })()`, formSel, panelSel, btnSel), 12*time.Second); err != nil {
+							t.Fatalf("商品独立 SEO 页应自动评分一次并恢复按钮: %v", err)
+						}
+					} else {
+						hasPanel, err := browser.Eval[bool](s, fmt.Sprintf(`!!document.querySelector(%q)`, panelSel))
+						if err != nil || hasPanel {
+							t.Fatalf("分类/品牌编辑页不应在打开时自动评分: hasPanel=%v err=%v", hasPanel, err)
+						}
+						// 修改编辑表单未保存输入，后续断言评分不覆盖、不串错。
+						if _, err := browser.Eval[bool](s, fmt.Sprintf(`(() => { const el = document.querySelector(%q + ' [name="name"]'); el.value = ''; return true; })()`, editSel)); err != nil {
+							t.Fatalf("修改未保存名称失败: %v", err)
+						}
+					}
+
+					// 手动点击提交评分 -> 200 渲染 [data-product-seo-panel]。
+					if err := s.Click(btnSel, 8*time.Second); err != nil {
+						t.Fatalf("点击 SEO 评分失败: %v", err)
+					}
+					if err := s.WaitFor(fmt.Sprintf(`(() => { const f = document.querySelector(%q); const b = document.querySelector(%q); return !!f && !!document.querySelector(%q) && !f.hasAttribute('aria-busy') && !b.disabled; })()`, formSel, btnSel, panelSel), 12*time.Second); err != nil {
+						t.Fatalf("等待手动评分结果失败: %v", err)
+					}
+					prevPanelHTML, err := browser.Eval[string](s, fmt.Sprintf(`document.querySelector(%q).outerHTML`, panelSel))
+					if err != nil || !strings.Contains(prevPanelHTML, "data-product-seo-panel") {
+						t.Fatalf("评分面板 HTML 异常: err=%v html=%s", err, prevPanelHTML)
+					}
+
+					// 校验未保存状态与错误隔离。
+					assertPreserved := func() {
+						t.Helper()
+						if tc.editPath == "" {
+							return
+						}
+						nameVal, err := browser.Eval[string](s, fmt.Sprintf(`document.querySelector(%q + ' [name="name"]').value`, editSel))
+						if err != nil || nameVal != "" {
+							t.Fatalf("评分操作不得覆盖编辑表单未保存名称: val=%q err=%v", nameVal, err)
+						}
+						editErrHidden, err := browser.Eval[bool](s, fmt.Sprintf(`(() => { const st = document.querySelector(%q + ' [data-write-status]'); return !st || st.hidden; })()`, editSel))
+						if err != nil || !editErrHidden {
+							t.Fatalf("评分错误不得串入编辑表单错误区: hidden=%v err=%v", editErrHidden, err)
+						}
+					}
+					assertPreserved()
+
+					// 404 失败只进入自身错误区，保留旧评分面板。
+					origID, err := browser.Eval[string](s, fmt.Sprintf(`document.querySelector(%q + ' [name="id"]').value`, formSel))
+					if err != nil || origID != tc.id {
+						t.Fatalf("隐藏 id 不符: got=%q want=%q err=%v", origID, tc.id, err)
+					}
+					if _, err := browser.Eval[bool](s, fmt.Sprintf(`(() => { document.querySelector(%q + ' [name="id"]').value = '00000000-0000-4000-8000-000000000000'; return true; })()`, formSel)); err != nil {
+						t.Fatal(err)
+					}
+					if err := s.Click(btnSel, 8*time.Second); err != nil {
+						t.Fatal(err)
+					}
+					if err := s.WaitFor(fmt.Sprintf(`(() => { const f = document.querySelector(%q); const st = document.querySelector(%q); return !!f && !f.hasAttribute('aria-busy') && !!st && !st.hidden && !!st.querySelector('[role="alert"]'); })()`, formSel, statusSel), 10*time.Second); err != nil {
+						t.Fatalf("404 失败未进入评分错误区: %v", err)
+					}
+					after404PanelHTML, err := browser.Eval[string](s, fmt.Sprintf(`document.querySelector(%q).outerHTML`, panelSel))
+					if err != nil || after404PanelHTML != prevPanelHTML {
+						t.Fatalf("404 失败不得覆盖已有评分结果")
+					}
+					assertPreserved()
+
+					// 403 CSRF 拒绝校验。
+					origCSRF, err := browser.Eval[string](s, fmt.Sprintf(`document.querySelector(%q + ' [name="csrf_token"]').value`, formSel))
+					if err != nil || origCSRF == "" {
+						t.Fatalf("缺少 csrf_token: err=%v", err)
+					}
+					if _, err := browser.Eval[bool](s, fmt.Sprintf(`(() => { document.querySelector(%q + ' [name="id"]').value = %q; document.querySelector(%q + ' [name="csrf_token"]').value = 'invalid-csrf'; return true; })()`, formSel, origID, formSel)); err != nil {
+						t.Fatal(err)
+					}
+					if err := s.Click(btnSel, 8*time.Second); err != nil {
+						t.Fatal(err)
+					}
+					if err := s.WaitFor(fmt.Sprintf(`(() => { const f = document.querySelector(%q); const st = document.querySelector(%q); return !!f && !f.hasAttribute('aria-busy') && !!st && !st.hidden; })()`, formSel, statusSel), 10*time.Second); err != nil {
+						t.Fatalf("CSRF 403 失败未展示错误反馈: %v", err)
+					}
+					assertPreserved()
+
+					// 恢复合法 id + csrf_token 后键盘 Enter 提交恢复 200 并清除错误区。
+					if _, err := browser.Eval[bool](s, fmt.Sprintf(`(() => { document.querySelector(%q + ' [name="csrf_token"]').value = %q; document.querySelector(%q).focus(); return true; })()`, formSel, origCSRF, btnSel)); err != nil {
+						t.Fatal(err)
+					}
+					if err := s.Do(chromedp.SendKeys(chromedp.CSS(btnSel), "\r")); err != nil {
+						t.Fatalf("键盘 Enter 提交失败: %v", err)
+					}
+					if err := s.WaitFor(fmt.Sprintf(`(() => { const f = document.querySelector(%q); const st = document.querySelector(%q); return !!f && !f.hasAttribute('aria-busy') && !!st && st.hidden; })()`, formSel, statusSel), 12*time.Second); err != nil {
+						t.Fatalf("恢复后评分提交应清错误区: %v", err)
+					}
+
+					// 视口横向溢出校验。
+					noOverflow, err := browser.Eval[bool](s, `document.documentElement.scrollWidth <= window.innerWidth + 1`)
+					if err != nil || !noOverflow {
+						t.Fatalf("视口 %dpx 出现横向溢出: ok=%v err=%v", width, noOverflow, err)
+					}
+
+					// readonly=1：编辑保存按钮隐藏，SEO 评分仍可达且可用。
+					if tc.editPath != "" {
+						if err := s.Navigate(server.URL + tc.pageURL + "&readonly=1"); err != nil {
+							t.Fatal(err)
+						}
+						if err := s.WaitFor(fmt.Sprintf(`(() => { const b = document.querySelector(%q); return !!b && !b.hidden; })()`, btnSel), 10*time.Second); err != nil {
+							t.Fatalf("readonly=1 下 SEO 评分按钮仍应可用: %v", err)
+						}
+						saveCount, err := browser.Eval[int](s, fmt.Sprintf(`document.querySelectorAll(%q + ' button[type="submit"]').length`, editSel))
+						if err != nil || saveCount != 0 {
+							t.Fatalf("readonly=1 不应渲染保存按钮: count=%d err=%v", saveCount, err)
+						}
+						if err := s.Click(btnSel, 8*time.Second); err != nil {
+							t.Fatal(err)
+						}
+						if err := s.WaitFor(fmt.Sprintf(`!!document.querySelector(%q)`, panelSel), 10*time.Second); err != nil {
+							t.Fatalf("readonly=1 下 SEO 评分提交应成功: %v", err)
+						}
+					}
+				})
+			}
+
+			for _, iss := range s.Issues() {
+				if iss.Kind == "exception" || iss.Kind == "console-error" {
+					t.Errorf("浏览器运行时错误 [%s]: %s", iss.Kind, iss.Detail)
+				}
+			}
+		})
+	}
+
 	afterProduct, err := f.svc.Get(t.Context(), &productdto.GetReq{ProjectID: f.projectID, ID: p.ID})
 	if err != nil || !reflect.DeepEqual(beforeProduct, afterProduct) {
 		t.Fatalf("浏览器 SEO 不得保存商品：%v", err)
