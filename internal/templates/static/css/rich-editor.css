@@ -62,8 +62,8 @@ trix-editor.rich-editor h5 { font-size: 1em; margin: 8px 0 6px; }
 trix-editor.rich-editor p { margin: 0 0 8px; }
 trix-editor.rich-editor u { text-decoration: underline; text-underline-offset: 2px; }
 trix-editor.rich-editor mark {
-    background: #fef08a;
-    color: inherit;
+    background: var(--sky-c-warning-bg, #fef08a);
+    color: var(--sky-c-warning, inherit);
     padding: 0 3px;
     border-radius: 3px;
 }
@@ -209,7 +209,7 @@ trix-toolbar .trix-button.trix-active,
 trix-toolbar .trix-button[aria-pressed="true"],
 trix-toolbar .sre-toolbar-btn--active {
     background: var(--sky-c-primary, #3d444f);
-    color: #ffffff;
+    color: var(--ui-on-primary, #fff);
 }
 
 @media (hover: hover) {
@@ -374,14 +374,15 @@ dialog.sre-dialog {
     max-height: 86vh;
     padding: 0;
     border: 1px solid var(--sky-c-border, #d5d9e0);
-    border-radius: 10px;
-    background: var(--sky-c-bg, #ffffff);
+    border-radius: var(--ui-sheet-radius, 10px);
+    background: var(--ui-elevated-surface, var(--sky-c-bg, #fff));
     color: var(--sky-c-text, #1f2430);
+    box-shadow: var(--ui-shadow-pop, none);
     overflow: auto;
 }
 
 dialog.sre-dialog::backdrop {
-    background: rgba(15, 20, 30, 0.42);
+    background: var(--ui-scrim, rgba(15, 20, 30, 0.42));
 }
 
 .sre-dialog-form {

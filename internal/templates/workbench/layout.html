@@ -6,7 +6,7 @@
    lang 缺数据时回退 zh-CN，不报错。 *}
 
 <!DOCTYPE html>
-<html lang="{{if .["lang"]}}{{ .["lang"] }}{{else}}zh-CN{{end}}" data-theme="light">
+<html data-ui-surface="console" data-ui-skin="material3" data-theme="light" lang="{{if .["lang"]}}{{ .["lang"] }}{{else}}zh-CN{{end}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,6 +17,7 @@
     <meta name="trix-csp-nonce" content="{{ .["csp_nonce"] }}">
     {* 静态资产版本暴露给前端：按需脚本（如 icons-loader）动态注入时用它拼 ?v=，与页面模板同源。 *}
     <meta name="asset-version" content="{{ .jsVer }}">
+    <script src="{{ safeURL(sprintf("/static/js/ui/theme-boot.js?v=%s", (.jsVer))) }}"></script>
     <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/theme.min.css?v=%s", (.jsVer))) }}">
     {* Trix 富文本编辑器基础样式（本地 vendor）；放在 editor.css 之前，便于编辑器覆盖 *}
     {* 原始控件基座：按钮/卡片/表格/下拉等与后台共用一份（颜色走 --sky-* 优先、--c-* 回退，
@@ -75,6 +76,8 @@
         {{end}}
 
         <div class="wb-topbar-right">
+            <button type="button" class="wb-icon-btn" data-theme-toggle aria-pressed="false"
+                    aria-label="{{t("navActFlipTheme", "切换主题")}}" title="{{t("navActFlipTheme", "切换主题")}}">{{icon("sun-moon")}}</button>
             <button type="button" class="wb-icon-btn" id="wb-undo" disabled aria-label="{{t("wbBottomUndo", "撤销")}}" title="Ctrl / ⌘ Z"><span data-wb-icon="undo-2" aria-hidden="true">{{ icon("undo-2") }}</span></button>
             <button type="button" class="wb-icon-btn" id="wb-redo" disabled aria-label="{{t("wbBottomRedo", "重做")}}" title="Ctrl / ⌘ Shift Z"><span data-wb-icon="redo-2" aria-hidden="true">{{ icon("redo-2") }}</span></button>
             <button type="button" class="wb-icon-btn" id="wb-ruler-toggle" aria-pressed="true" aria-label="刻度线" title="隐藏刻度线"><span data-wb-icon="ruler" aria-hidden="true">{{ icon("ruler") }}</span></button>

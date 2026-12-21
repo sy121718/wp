@@ -65,12 +65,12 @@ function drawTicks(
             tick.style.cssText +=
                 "left:" + position + "px;bottom:0;height:" +
                 (major ? 10 : medium ? 7 : 4) +
-                "px;border-left:1px solid #738197;";
+                "px;border-left:1px solid var(--sky-c-text-mute);";
         } else {
             tick.style.cssText +=
                 "top:" + position + "px;right:0;width:" +
                 (major ? 10 : medium ? 7 : 4) +
-                "px;border-top:1px solid #738197;";
+                "px;border-top:1px solid var(--sky-c-text-mute);";
         }
         if (major) {
             const label = document.createElement("span");
@@ -104,8 +104,8 @@ export function installGeometryRuler(): void {
         r.dataset.wbRuler = axis;
         r.hidden = true;
         r.style.cssText =
-            "position:absolute;pointer-events:auto;background:#e7edf6;color:#42526b;touch-action:none;font:9px monospace;box-sizing:border-box;overflow:hidden;" +
-            (axis === "x" ? "border-bottom:1px solid #cbd5e1;" : "border-right:1px solid #cbd5e1;");
+            "position:absolute;pointer-events:auto;background:var(--sky-c-bg-hover);color:var(--sky-c-text-secondary);touch-action:none;font:9px monospace;box-sizing:border-box;overflow:hidden;" +
+            (axis === "x" ? "border-bottom:1px solid var(--sky-c-border-strong);" : "border-right:1px solid var(--sky-c-border-strong);");
         r.setAttribute(
             "aria-label",
             axis === "x"
@@ -120,7 +120,7 @@ export function installGeometryRuler(): void {
     rulerCorner.dataset.wbRulerCorner = "";
     rulerCorner.hidden = true;
     rulerCorner.style.cssText =
-        "position:absolute;width:18px;height:18px;background:#e7edf6;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;box-sizing:border-box;pointer-events:none;";
+        "position:absolute;width:18px;height:18px;background:var(--sky-c-bg-hover);border-right:1px solid var(--sky-c-border-strong);border-bottom:1px solid var(--sky-c-border-strong);box-sizing:border-box;pointer-events:none;";
     host.append(rulerX, rulerY, rulerCorner);
     wrap.append(host);
 
@@ -311,7 +311,7 @@ export function installStageViewport(self: EditorInstance): void {
   zoomReset.title = wbText('wbGeo089', '重置画布缩放');
   zoomReset.setAttribute("aria-label", wbText('wbGeo089', '重置画布缩放'));
   [zoomOut, zoomIn, zoomReset].forEach((b) => {
-    b.style.cssText = "border:1px solid var(--sky-c-border);background:var(--sky-c-surface);color:inherit;border-radius:4px;padding:2px 6px;cursor:pointer;font:inherit;";
+    b.className = "wb-btn wb-btn-sm wb-btn-secondary";
   });
   zoomBox.append(zoomOut, zoomLabel, zoomIn, zoomReset);
   if (tools) {

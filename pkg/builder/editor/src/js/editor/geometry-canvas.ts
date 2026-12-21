@@ -356,7 +356,7 @@ export function installGeometry(
   overlay.dataset.wbGeometry = "";
   overlay.setAttribute("aria-label", wbText('wbGeo027', '组件几何编辑'));
   overlay.style.cssText =
-    "position:fixed;z-index:30;pointer-events:none;border:1px solid var(--wb-accent,#3b82f6);box-sizing:border-box;display:none;";
+    "position:fixed;z-index:30;pointer-events:none;border:1px solid var(--wb-line,#08633e);box-sizing:border-box;display:none;";
   const helperHost = doc.createElement("div");
   helperHost.dataset.wbGeometryLayer = "";
   helperHost.style.cssText =
@@ -365,7 +365,7 @@ export function installGeometry(
   helperHost.append(overlay);
   const bar = outer.createElement("div");
   bar.style.cssText =
-    `position:fixed;z-index:${outerZBase + 40};display:flex;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 36px);gap:2px;pointer-events:auto;white-space:nowrap;background:var(--wb-toolbar-bg,#202c40);color:white;font:12px system-ui;box-shadow:0 2px 8px #0003;border-radius:5px;padding:2px;box-sizing:border-box;`;
+    `position:fixed;z-index:${outerZBase + 40};display:flex;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 36px);gap:2px;pointer-events:auto;white-space:nowrap;background:var(--wb-action,#161617);color:var(--wb-contrast,#fff);font:12px system-ui;box-shadow:0 2px 8px #0003;border-radius:5px;padding:2px;box-sizing:border-box;`;
   bar.dataset.wbGeometryToolbar = "";
   outer.body.append(bar);
   const moveBadge = outer.createElement("button");
@@ -376,7 +376,7 @@ export function installGeometry(
   moveBadge.innerHTML =
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg>';
   moveBadge.style.cssText =
-    `position:fixed;z-index:${outerZBase + 40};display:none;width:26px;height:26px;padding:0;border:1px solid var(--wb-accent,#3b82f6);border-radius:50%;background:#fff;color:var(--wb-accent,#3b82f6);box-shadow:0 2px 8px #0003;cursor:move;touch-action:none;place-items:center;`;
+    `position:fixed;z-index:${outerZBase + 40};display:none;width:26px;height:26px;padding:0;border:1px solid var(--wb-line,#08633e);border-radius:50%;background:var(--wb-surface,#fff);color:var(--wb-line,#08633e);box-shadow:0 2px 8px #0003;cursor:move;touch-action:none;place-items:center;`;
   moveBadge.addEventListener("pointerdown", (e) => begin(e, "move"), { signal });
   outer.body.append(moveBadge);
   const owner = outer.createElement("span");
@@ -387,7 +387,7 @@ export function installGeometry(
   const readout = doc.createElement("output");
   readout.dataset.wbGeometryReadout = "";
   readout.style.cssText =
-    `position:fixed;z-index:${docZBase + 40};pointer-events:none;background:var(--wb-toolbar-bg,#202c40);color:white;font:12px system-ui;padding:6px;white-space:pre-wrap;max-width:calc(100vw - 36px);box-sizing:border-box;display:none`;
+    `position:fixed;z-index:${docZBase + 40};pointer-events:none;background:var(--wb-action,#161617);color:var(--wb-contrast,#fff);font:12px system-ui;padding:6px;white-space:pre-wrap;max-width:calc(100vw - 36px);box-sizing:border-box;display:none`;
   doc.body.append(readout);
   let buttonGroup = outer.createElement("div");
   function group(): void {
@@ -752,9 +752,9 @@ export function installGeometry(
         ";touch-action:none;background:" +
         (auto
           ? l.dataset.state === "hit"
-            ? "#24a57a"
-            : "#7b9db8"
-          : "#e34eb0") +
+            ? "var(--wb-line,#08633e)"
+            : "var(--wb-muted,#59595e)"
+          : "var(--wb-guide,#704e00)") +
         ";opacity:" +
         (l.dataset.state === "near" ? ".5" : "1") +
         ";";

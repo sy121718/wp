@@ -15,23 +15,6 @@
         });
     }
 
-    // 右上角浅/深主题切换，持久化键与 theme-boot.ts / themetoggle.ts 对齐（localStorage.theme）。
-    var themeBtn = document.querySelector<HTMLButtonElement>('[data-login-theme-toggle]');
-    function syncThemeButton(): void {
-        if (!themeBtn) return;
-        var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-        themeBtn.setAttribute('aria-pressed', dark ? 'true' : 'false');
-    }
-    if (themeBtn) {
-        syncThemeButton();
-        themeBtn.addEventListener('click', function () {
-            var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', next);
-            try { localStorage.setItem('theme', next); } catch (e) { /* 忽略隐私模式写入异常 */ }
-            syncThemeButton();
-        });
-    }
-
     var captchaImg = document.getElementById('captcha-img') as HTMLImageElement | null;
     var captchaIdInput = document.getElementById('captcha-id') as HTMLInputElement | null;
     var msgEl = document.getElementById('login-msg');

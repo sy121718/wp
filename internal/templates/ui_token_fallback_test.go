@@ -31,12 +31,6 @@ func stripThemeTokenDefinitions(src string) string {
 	return re.ReplaceAllString(out, "")
 }
 
-var tokenFallbackExempt = map[string]string{
-	"--sky-c-bg = #101318":       "editor.css「10. 深色主题」段（选择器全部限定 [data-theme=\"dark\"]）—— 只在深色语境下生效，兜底取深色真值是有意的",
-	"--sky-c-bg-soft = #171b21":  "同上：editor.css 深色主题段（[data-theme=\"dark\"] .wb-media-field）",
-	"--sky-c-bg-hover = #1f242b": "同上：editor.css 深色主题段（[data-theme=\"dark\"] .wb-media-cell img）",
-}
-
 func normalizeColor(v string) string {
 	v = strings.ToLower(strings.Join(strings.Fields(strings.TrimSpace(v)), ""))
 	if strings.HasPrefix(v, "#") && len(v) == 4 {
@@ -99,7 +93,6 @@ func TestUIFallbacksAreLightThemeValues(t *testing.T) {
 	light, dark := themeTokenFallbacks(t, themeSrc)
 
 	fbRe := regexp.MustCompile(`var\(\s*(--sky-c-[a-z0-9-]+)\s*,\s*([^)]*)\)`)
-	seen := map[string]bool{}
 	var hits []string
 	var notes []string
 	total := 0
@@ -118,12 +111,6 @@ func TestUIFallbacksAreLightThemeValues(t *testing.T) {
 				if lv, same := light[token]; same && lv == dv {
 					continue
 				}
-				key := token + " = " + fallback
-				if reason, exempt := tokenFallbackExempt[key]; exempt {
-					seen[key] = true
-					_ = reason
-					continue
-				}
 				hits = append(hits, file+"  "+token+" 兜底 "+fallback+"（= 深色真值）")
 				continue
 			}
@@ -138,16 +125,11 @@ func TestUIFallbacksAreLightThemeValues(t *testing.T) {
 	}
 	if len(hits) > 0 {
 		t.Errorf("有 %d 处兜底取了**深色主题真值**（这些 CSS 会进没有 theme.css 的前台产物，"+
-			"那时兜底直接生效）：\n  %s\n请改成浅色真值；确实要取深色值的场景写进 tokenFallbackExempt 并注明理由",
+			"那时兜底直接生效）：\n  %s\n请改成浅色真值",
 			len(hits), strings.Join(hits, "\n  "))
 	}
 	if len(notes) > 0 {
 		t.Logf("提示：%d 处兜底既非浅色也非深色真值（不判失败，供人工判断）：\n  %s",
 			len(notes), strings.Join(notes, "\n  "))
-	}
-	for k, reason := range tokenFallbackExempt {
-		if !seen[k] {
-			t.Errorf("例外条目 %q 已不再命中（理由：%s）：请删掉它", k, reason)
-		}
 	}
 }

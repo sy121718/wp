@@ -673,7 +673,7 @@ interface WBUIRuntime {
     toast?: WBToastApi;
     /** 模态弹窗（首次加载 modal 后可用）。 */
     modal?: WBModalApi;
-    /** 主题切换（首次加载 themetoggle 后可用）。 */
+    /** 明暗主题：控制台由 theme-boot 接线，访客控件由 themetoggle 接线。 */
     theme?: WBThemeApi;
     /** 自绘下拉（首次加载 select 后可用）。 */
     select?: WBSelectApi;

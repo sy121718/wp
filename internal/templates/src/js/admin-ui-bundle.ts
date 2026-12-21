@@ -21,7 +21,7 @@ import '../../../../pkg/view/ui/src/js/ui/modal.ts';
 import '../../../../pkg/view/ui/src/js/ui/toast.ts';
 import '../../../../pkg/view/ui/src/js/ui/showif.ts';
 import '../../../../pkg/view/ui/src/js/ui/htmx-progress.ts';
-import '../../../../pkg/view/ui/src/js/ui/themetoggle.ts';
+// 控制台统一由首屏 theme-boot 接管，访客切换器不进入此包。
 import '../../../../pkg/view/ui/src/js/ui/lazy-controls.ts';
 import '../../../../pkg/view/ui/src/js/ui/product-category-tree.ts';
 import '../../../../pkg/view/ui/src/js/ui/product-tag-hits.ts';

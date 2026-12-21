@@ -1,7 +1,7 @@
 {* layout.jet — 后台布局骨架，所有后台页面继承此模板 *}
 <!DOCTYPE html>
 {* 语言：由 withI18n 注入（zh-CN / en-US）；缺数据时回退 zh-CN，不报错 *}
-<html lang="{{if .["lang"]}}{{ .["lang"] }}{{else}}zh-CN{{end}}">
+<html data-ui-surface="console" data-ui-skin="material3" data-theme="light" lang="{{if .["lang"]}}{{ .["lang"] }}{{else}}zh-CN{{end}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -106,11 +106,11 @@
                     <noscript><button type="submit" class="lang-submit">→</button></noscript>
                 </form>
                 {{end}}
-                {* 主题切换：行为在 js/ui/themetoggle.js（aria-pressed 由控件维护）。
+                {* 主题切换：行为在 js/ui/theme-boot.js（aria-pressed 由控件维护）。
                    head 里那段「CSS 前设 data-theme」的防闪烁脚本不动 —— 它必须同步且靠前。 *}
-                <button type="button" class="theme-toggle btn btn-ghost btn-icon" data-theme-toggle
+                <button type="button" class="theme-toggle btn btn-ghost btn-icon" data-theme-toggle aria-pressed="false"
                         aria-label="{{ t("navActFlipTheme", "切换主题") }}"
-                        title="{{ t("navActFlipTheme", "切换主题") }}">◐</button>
+                        title="{{ t("navActFlipTheme", "切换主题") }}">{{icon("sun-moon")}}</button>
                 <button type="button" class="btn btn-ghost btn-icon" data-shortcut="?"
                         aria-label="{{ t("shortcutHelp", "打开快捷键帮助") }}"
                         title="{{ t("scHelpTitle", "键盘快捷键") }}">?</button>

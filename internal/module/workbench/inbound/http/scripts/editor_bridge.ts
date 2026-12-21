@@ -279,41 +279,59 @@ function eventElement(target: EventTarget | null): Element | null {
   });
 
   // 画布编辑器状态的视觉契约：组件 border 贴着盒模型边缘、由作者的颜色与粗细决定；
-  // 编辑器状态一律画在盒模型**外侧**（outline-offset 为正），选中用编辑器蓝 #3b82f6，
-  // 槽位用紫 #8b5cf6。
+  // 辅助层只接收经通道认证的色值，不在站点根节点设置主题或样式变量。
+  const toolStyle = document.createElement('style');
+  document.head.appendChild(toolStyle);
+  window.addEventListener('message', function (event) {
+    const message = bridgeMessage(event);
+    if (!message || message.type !== 'wb-tool-palette') return;
+    const values: string[] = [];
+    for (const name of ['ink', 'surface', 'muted', 'divider', 'hover', 'action', 'contrast', 'line', 'guide']) {
+      const color = message[name];
+      if (typeof color !== 'string' || !/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color)) return;
+      values.push(`--wb-${name}:${color}`);
+    }
+    toolStyle.textContent = `
+      .wb-bridge-insert,.wb-slot-bar,.wb-ctx-menu,[data-wb-geometry],[data-wb-geometry-toolbar],
+      [data-wb-geometry-move-badge],[data-wb-geometry-readout],[data-wb-geometry-handle],
+      [data-wb-batch-toolbar],[data-wb-guides],[data-wb-marquee] {${values.join(';')}}
+      [data-sky-id].wb-hover,[data-sky-id].wb-editing,[data-sky-id].wb-drop-inside,
+      html:not([data-wb-preview]) .wb-empty-container:not(.wb-selected) {outline-color:${message.line} !important}
+      .wb-slot,.wb-slot:hover {outline-color:${message.guide} !important}
+      [data-sky-id].wb-drop-before {box-shadow:0 -3px ${message.line}}
+      [data-sky-id].wb-drop-after {box-shadow:0 3px ${message.line}}`;
+  });
+
   //
   // 为什么必须在外侧：outline-offset:-1px/-2px 的轮廓正好压住元素边界，与 border 同形同宽。
   // 于是用户看到的是「边框宽度设 0 还留一圈黑线」「设了 89px 蓝边框，最外圈那条黑线还在」——
   // 那圈线从来不由作者的边框属性控制，它是选中态。放到外侧、换主色、再加四角方点，
   // 用户才能一眼读出「这是编辑器的选择框，不是我设的边」。
   //
-  // 颜色写固定值而不是 var(--sky-c-primary)：画布加载的是站点主题，--sky-c-primary 是
-  // 作者的主色，很可能正是他自己设的边框色，读回来会和 border 混成一体。
+  // 编辑标记不消费站点的 --sky-c-primary：作者可能把主色用作内容边框，不能混作编辑状态。
   var style = document.createElement('style');
   style.textContent = [
     '[data-sky-id]{cursor:pointer;}',
     'html.wb-geometry-sort [data-sky-id]{cursor:grab;}',
     // 悬停用点线 + 更低透明度，并且只落在**最内层**节点上（JS 见下方 mouseover）：
     // 纯 CSS :hover 会把整条祖先链都描一圈，视觉上就是「每层都有边框」。
-    '[data-sky-id].wb-hover{outline:1px dashed rgba(59,130,246,.55);outline-offset:2px;}',
+    '[data-sky-id].wb-hover{outline:1px dashed currentColor;outline-offset:2px;}',
     '.wb-bridge-insert{',
     '  position:absolute;z-index:99998;left:50%;transform:translateX(-50%);',
     '  padding:4px 12px;font-size:12px;line-height:1.6;white-space:nowrap;',
-    '  color:#fff;background:#18181b;border:none;border-radius:999px;cursor:pointer;',
+    '  color:var(--wb-contrast,#fff);background:var(--wb-action,#161617);border:none;border-radius:999px;cursor:pointer;',
     '  box-shadow:0 2px 10px rgba(24,24,27,.4);',
     '}',
-    '.wb-bridge-insert:hover{background:#38383d;}',
+    '.wb-bridge-insert:hover{filter:brightness(.85);}',
     // 拖放落点：before/after 是贴着元素外侧的 3px 色条，inside 是外侧虚线框。
-    '[data-sky-id].wb-drop-before{box-shadow:0 -3px 0 0 #3b82f6;}',
-    '[data-sky-id].wb-drop-after{box-shadow:0 3px 0 0 #3b82f6;}',
-    '[data-sky-id].wb-drop-inside{outline:2px dashed #3b82f6;outline-offset:2px;}',
-    // 结构槽位（页眉 / 页脚）：紫色系，与普通节点的蓝区分开 —— 它不是本页的节点。
+    '[data-sky-id].wb-drop-inside{outline:2px dashed currentColor;outline-offset:2px;}',
+    // 槽位使用参考线色，与普通节点区分。
     // 选择器用 .wb-slot 而非 [data-sky-slot]，因为槽位框架（data-sky-slot-frame）也带这个类。
-    '.wb-slot{outline:1px dashed rgba(139,92,246,.5);outline-offset:2px;}',
-    '.wb-slot:hover{outline:2px dashed #8b5cf6;}',
+    '.wb-slot{outline:1px dashed currentColor;outline-offset:2px;}',
+    '.wb-slot:hover{outline:2px dashed currentColor;}',
     '.wb-slot[data-sky-degrade]{min-height:44px;box-sizing:border-box;}',
-    '.wb-slot-bar{position:absolute;z-index:99999;display:inline-flex;align-items:center;gap:4px;padding:3px 6px;background:#6d28d9;color:#fff;border-radius:6px;box-shadow:0 4px 14px rgba(109,40,217,.35);font:12px/1.4 system-ui,-apple-system,sans-serif;}',
-    '.wb-slot-bar-btn{border:0;background:transparent;color:#fff;font:inherit;padding:2px 6px;border-radius:4px;cursor:pointer;white-space:nowrap;}',
+    '.wb-slot-bar{position:absolute;z-index:99999;display:inline-flex;align-items:center;gap:4px;padding:3px 6px;background:var(--wb-action,#161617);color:var(--wb-contrast,#fff);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.2);font:12px/1.4 system-ui,-apple-system,sans-serif;}',
+    '.wb-slot-bar-btn{border:0;background:transparent;color:inherit;font:inherit;padding:2px 6px;border-radius:4px;cursor:pointer;white-space:nowrap;}',
     '.wb-slot-bar-btn:hover{background:rgba(255,255,255,.18);}',
     '.wb-slot-bar-btn.is-alt{opacity:.9;border-left:1px solid rgba(255,255,255,.25);padding-left:8px;border-radius:0 4px 4px 0;}',
     '.sky-preview-notice{display:none!important;}',
@@ -843,23 +861,23 @@ function eventElement(target: EventTarget | null): Element | null {
   // 直改样式（右键菜单/快捷条/编辑态）。
   var directStyle = document.createElement('style');
   directStyle.textContent = [
-    '[data-sky-id].wb-editing{outline:2px solid #3b82f6 !important;outline-offset:2px;cursor:text;}',
-    '.wb-ctx-menu{position:absolute;z-index:99999;min-width:160px;background:#fff;',
-    '  border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);',
-    '  padding:4px;font-size:13px;color:#1a1d21;}',
+    '[data-sky-id].wb-editing{outline:2px solid currentColor !important;outline-offset:2px;cursor:text;}',
+    '.wb-ctx-menu{position:absolute;z-index:99999;min-width:160px;background:var(--wb-surface,#fff);',
+    '  border:1px solid var(--wb-divider,#e5e7eb);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);',
+    '  padding:4px;font-size:13px;color:var(--wb-ink,#1a1d21);}',
     '.wb-ctx-menu button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:6px 10px;',
     '  border:none;background:none;cursor:pointer;border-radius:6px;font-size:13px;color:inherit;}',
-    '.wb-ctx-menu button:hover{background:#eceef1;}',
-    '.wb-ctx-ico{display:inline-flex;flex:none;width:15px;height:15px;color:#6b7280;}',
+    '.wb-ctx-menu button:hover{background:var(--wb-hover,#eceef1);}',
+    '.wb-ctx-ico{display:inline-flex;flex:none;width:15px;height:15px;color:var(--wb-muted,#6b7280);}',
     '.wb-ctx-ico svg{width:15px;height:15px;display:block;}',
-    '.wb-ctx-sep{height:1px;background:#e5e7eb;margin:4px 0;}',
+    '.wb-ctx-sep{height:1px;background:var(--wb-divider,#e5e7eb);margin:4px 0;}',
     '.wb-ctx-sub-wrap{position:relative;}',
-    '.wb-ctx-parent::after{content:"›";margin-left:auto;color:#9ca3af;font-size:14px;line-height:1;}',
-    '.wb-ctx-sub{position:absolute;left:calc(100% + 4px);top:-4px;display:none;min-width:170px;background:#fff;',
-    '  border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px;z-index:100000;}',
+    '.wb-ctx-parent::after{content:"›";margin-left:auto;color:var(--wb-muted,#9ca3af);font-size:14px;line-height:1;}',
+    '.wb-ctx-sub{position:absolute;left:calc(100% + 4px);top:-4px;display:none;min-width:170px;background:var(--wb-surface,#fff);',
+    '  border:1px solid var(--wb-divider,#e5e7eb);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px;z-index:100000;}',
     '.wb-ctx-sub-wrap.is-open>.wb-ctx-sub{display:block;}',
     '.wb-ctx-sub-wrap.is-flip>.wb-ctx-sub{left:auto;right:calc(100% + 4px);}',
-    '.wb-ctx-group{display:flex;align-items:center;gap:6px;padding:6px 10px 2px;font-size:11px;color:#6b7280;font-weight:600;}',
+    '.wb-ctx-group{display:flex;align-items:center;gap:6px;padding:6px 10px 2px;font-size:11px;color:var(--wb-muted,#6b7280);font-weight:600;}',
     '.wb-ctx-group svg{width:13px;height:13px;flex:none;}',
   ].join('');
   document.head.appendChild(directStyle);
@@ -989,7 +1007,7 @@ function eventElement(target: EventTarget | null): Element | null {
     '.wb-anim-replay{animation-timeline:auto!important;animation-range:normal!important;}',
     'html:not([data-wb-preview]) [data-wb-hidden="true"]{display:block!important;opacity:.35;}',
     // 空容器占位：同样画在外侧；选中时让位给 .wb-selected 的实线轮廓（这条选择器权重更高）。
-    'html:not([data-wb-preview]) .wb-empty-container:not(.wb-selected){outline:1px dashed rgba(59,130,246,.4);outline-offset:2px;}',
+    'html:not([data-wb-preview]) .wb-empty-container:not(.wb-selected){outline:1px dashed currentColor;outline-offset:2px;}',
     ':where(html:not([data-wb-preview]) .wb-empty-placeholder){min-height:96px;}',
     'html:not([data-wb-preview]) .wb-empty-container::after{content:"+ ' + bridgeText('bridge.insert', '插入组件') + '";position:absolute;inset:0;display:grid;place-items:center;font:12px system-ui;color:#888;pointer-events:none;}',
     '[data-wb-preview] [data-sky-id],[data-wb-preview] [data-sky-slot]{outline:none!important;cursor:revert!important;}',

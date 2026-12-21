@@ -72,9 +72,9 @@ select.wbs-native.wbs-native {
        免得靠近右边缘时整块被推出屏幕。 */
     min-width: max-content;
     max-width: calc(100vw - 2rem);
-    background: var(--sky-c-surface, #fff);
+    background: var(--ui-elevated-surface, var(--sky-c-surface, #fff));
     border: 1px solid var(--sky-c-border, #e5e7eb);
-    border-radius: 10px; box-shadow: 0 8px 24px rgba(16, 20, 26, .12);
+    border-radius: var(--ui-menu-radius, 10px); box-shadow: var(--ui-shadow-pop, 0 8px 24px rgba(16, 20, 26, .12));
 }
 /* white-space: nowrap 与上面菜单的 min-width: max-content 是一对：光让菜单够宽还不够，
    选项自身仍会在窄容器里折行（「最近 30 天」掉一个「天」到第二行）。两者缺任何一个，
@@ -197,7 +197,7 @@ select.wbs-native.wbs-native {
     /* 宽度由 JS 按「触发器到视口两侧的实际距离」算好写进 style；这一行只是首帧兜底，
        避免极端窄屏下弹层比视口还宽。 */
     width: min(100%, 660px); max-width: calc(100vw - 24px);
-    background: var(--sky-c-surface, #fff);
+    background: var(--ui-elevated-surface, var(--sky-c-surface, #fff));
     border: 1px solid var(--sky-c-border, #e5e7eb);
     border-radius: var(--ui-r-md, 10px);
     box-shadow: var(--ui-shadow-pop, 0 8px 24px rgba(16, 20, 26, .12));
@@ -378,9 +378,9 @@ select.wbs-native.wbs-native {
 .wb-modal {
     position: fixed; inset: 0; margin: auto;
     padding: 0; border: 1px solid var(--sky-c-border, #e5e7eb);
-    border-radius: 14px; background: var(--sky-c-surface, #fff);
+    border-radius: var(--ui-sheet-radius, 14px); background: var(--ui-elevated-surface, var(--sky-c-surface, #fff));
     color: inherit; width: min(92vw, 520px); max-height: min(88vh, 720px);
-    box-shadow: 0 20px 60px rgba(16, 20, 26, .18);
+    box-shadow: var(--ui-shadow-pop, 0 20px 60px rgba(16, 20, 26, .18));
     opacity: 0;
     transition: opacity var(--ui-duration-exit) var(--ui-ease-out),
         transform var(--ui-duration-exit) var(--ui-ease-out),
@@ -476,7 +476,7 @@ select.wbs-native.wbs-native {
     padding: var(--ui-sp-sm) var(--ui-sp-md, 12px);
     border: 1px solid var(--sky-c-border, #e5e7eb);
     border-radius: var(--ui-r-md, 8px);
-    background: var(--sky-c-surface, #fff);
+    background: var(--ui-elevated-surface, var(--sky-c-surface, #fff));
     color: inherit; font-size: 13px; line-height: 1.5;
     box-shadow: var(--ui-shadow-md);
     transform: scale(calc(1 - min(var(--toast-idx, 0), 3) * 0.025));
@@ -516,7 +516,7 @@ select.wbs-native.wbs-native {
    @starting-style 解决从 hidden (display:none) 到显式的首帧丢失，让滑入与遮罩淡入真正丝滑。 */
 .drawer-mask {
     position: fixed; inset: 0; z-index: 80;
-    background: rgba(16, 20, 26, .4);
+    background: var(--ui-scrim, rgba(16, 20, 26, .4));
     opacity: 0;
     -webkit-backdrop-filter: blur(0px);
     backdrop-filter: blur(0px);
@@ -528,9 +528,11 @@ select.wbs-native.wbs-native {
     position: fixed; top: 0; inset-inline-end: 0; bottom: 0; z-index: 90;
     width: min(560px, 92vw); box-sizing: border-box;
     display: flex; flex-direction: column;
-    background: var(--sky-c-surface, #fff);
+    background: var(--ui-elevated-surface, var(--sky-c-surface, #fff));
     border-inline-start: 1px solid var(--sky-c-border, #e5e7eb);
-    box-shadow: -16px 0 40px rgba(16, 20, 26, .14);
+    border-start-start-radius: var(--ui-sheet-radius, 0px);
+    border-end-start-radius: var(--ui-sheet-radius, 0px);
+    box-shadow: var(--ui-shadow-pop, -16px 0 40px rgba(16, 20, 26, .14));
     transform: translateX(100%);
     opacity: 0.94;
     transition: transform var(--ui-duration-sheet-exit) var(--ui-ease-out),
@@ -814,7 +816,7 @@ body.drawer-open { overflow: hidden; }
     padding: var(--ui-sp-sm) var(--ui-sp-lg);
     font-size: 14px;
     font-family: inherit;
-    font-weight: 400;
+    font-weight: var(--ui-action-weight, 400);
     line-height: 20px;
     border: 1px solid var(--sky-c-border-strong, #d1d5db);
     border-radius: var(--ui-r-pill);
@@ -854,7 +856,7 @@ body.drawer-open { overflow: hidden; }
 .btn-primary, .wb-btn-primary {
     background: var(--sky-c-primary, #3d444f);
     border-color: transparent;
-    color: #fff;
+    color: var(--ui-on-primary, #fff);
 }
 @media (hover: hover) {
 .btn-primary:hover:not(:disabled), .wb-btn-primary:hover:not(:disabled) {
@@ -884,7 +886,7 @@ body.drawer-open { overflow: hidden; }
 .btn-danger {
     background: var(--sky-c-danger, #b34a4a);
     border-color: transparent;
-    color: #fff;
+    color: var(--ui-on-danger, #fff);
 }
 @media (hover: hover) {
 .btn-danger:hover:not(:disabled) {
@@ -1015,7 +1017,7 @@ body.drawer-open { overflow: hidden; }
     justify-content: space-between;
     gap: var(--ui-sp-sm) var(--ui-sp-md);
 }
-.card-title { font-size: 16px; font-weight: 400; }
+.card-title { font-size: var(--ui-fs-lg); font-weight: var(--ui-title-weight, 400); }
 .card-body { padding: var(--ui-sp-xl); }
 .card-footer,
 .card > [data-slot="card-footer"] {
@@ -1436,7 +1438,7 @@ button.row-title-link {
     border-radius: var(--ui-r-sm);
     color: var(--sky-c-text, #1a1d21);
     /* 13px：与后台既有观感一致（此前 theme.css 各页写的是 13px，改基座比改十几个页面稳）。 */
-    font-size: 13px;
+    font-size: var(--ui-fs-sm);
     transition: border-color var(--ui-tr-fast), box-shadow var(--ui-tr-fast);
 }
 @media (hover: hover) {
@@ -1445,7 +1447,7 @@ button.row-title-link {
     .form-textarea:hover,
     .wbs-trigger:hover,
     .wbd-trigger:hover {
-        box-shadow: var(--ui-shadow-md);
+        box-shadow: var(--ui-field-hover, var(--ui-shadow-md));
     }
 }
 /* 去掉鼠标聚焦时的原生轮廓，但**只在支持 :focus-visible 时**：
@@ -1479,7 +1481,7 @@ button.row-title-link {
 .form-select:focus,
 .form-textarea:focus {
     border-color: var(--sky-c-primary, #3d444f);
-    box-shadow: var(--ui-shadow-md), 0 0 0 3px var(--sky-c-primary-bg, #eceef1);
+    box-shadow: var(--ui-field-focus, var(--ui-shadow-md), 0 0 0 3px var(--sky-c-primary-bg, #eceef1));
 }
 /* 原生输入框的焦点由边框 + 阴影光晕表达；不再叠一条实线 outline。 */
 .form-input:focus-visible,
@@ -1523,8 +1525,9 @@ button.row-title-link {
     border-color: var(--sky-c-danger, #b34a4a);
 }
 .form-input[aria-invalid="true"]:focus,
-.form-select[aria-invalid="true"]:focus {
-    box-shadow: 0 0 0 3px rgb(179 74 74 / 15%);
+.form-select[aria-invalid="true"]:focus,
+.form-textarea[aria-invalid="true"]:focus {
+    box-shadow: var(--ui-field-error, 0 0 0 3px rgb(179 74 74 / 15%));
 }
 .form-input::placeholder { color: var(--sky-c-text-faint, #9ca3af); }
 /* 原生 select **专属**的那点差别：抹掉平台默认箭头（每个平台一个形状），换成与下拉 /
@@ -1606,7 +1609,7 @@ input[data-wb-scrub]:focus { cursor: text; }
     padding: 4px 8px;
     border-radius: var(--ui-r-sm, 6px);
     background: var(--sky-c-primary, #3d444f);
-    color: #fff;
+    color: var(--ui-on-primary, #fff);
     font-size: 12px;
     font-weight: 500;
     line-height: 1.2;

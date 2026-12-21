@@ -42,7 +42,7 @@ export function createHandleLayer(
     handle.dataset.wbGeometryHandle = h;
     handle.setAttribute("aria-label", wbFormat(wbText('wbGeo064', '缩放 {h}'), { h: h }));
     handle.style.cssText =
-      "position:absolute;padding:0;border:1px solid #2384ff;border-radius:2px;background:white;pointer-events:auto;touch-action:none;box-sizing:border-box;";
+      "position:absolute;padding:0;border:1px solid var(--wb-line,#08633e);border-radius:2px;background:var(--wb-surface,#fff);pointer-events:auto;touch-action:none;box-sizing:border-box;";
     handle.style.cursor = h + "-resize";
     handle.style.zIndex = h.length === 2 ? "2" : "1";
     handle.addEventListener("pointerdown", (e) => onBegin(e, h), { signal });

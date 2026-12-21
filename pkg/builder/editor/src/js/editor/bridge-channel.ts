@@ -84,6 +84,20 @@ export function sendBridgeInit(): void {
     initRetry = window.setTimeout(retry, 300);
 }
 
+/** 只投递编辑辅助层需要的语义色，独立于文档同步、版本号与撤销历史。 */
+function sendToolPalette(): void {
+    if (!bridgeToken) return;
+    const css = getComputedStyle(document.documentElement);
+    const read = (name: string) => css.getPropertyValue(name).trim();
+    postToCanvas('wb-tool-palette', {
+        ink: read('--sky-c-text'), surface: read('--sky-c-bg-elev'),
+        muted: read('--sky-c-text-mute'), divider: read('--sky-c-border'),
+        hover: read('--sky-c-bg-hover'), action: read('--sky-c-primary'),
+        contrast: read('--ui-on-primary'), line: read('--ui-overlay-line'),
+        guide: read('--ui-overlay-guide')
+    });
+}
+
 /** onCanvasMessage 订阅通过校验的画布→父页消息（含所有业务类型与查询应答之外的消息）。 */
 export function onCanvasMessage(handler: BridgeHandler): void {
     handlers.push(handler);
@@ -127,6 +141,7 @@ function acceptMessage(ev: MessageEvent): BridgeMessage | null {
 export function installBridgeChannel(): void {
     if (installed) return;
     installed = true;
+    window.addEventListener('wb:theme-change', sendToolPalette);
     window.addEventListener('message', function (ev: MessageEvent) {
         var frame = canvasFrame();
         if (!frame || !frame.contentWindow || ev.source !== frame.contentWindow) return;
@@ -139,6 +154,7 @@ export function installBridgeChannel(): void {
         }
         var msg = acceptMessage(ev);
         if (!msg) return;
+        if (msg.type === 'wb-bridge-ready') sendToolPalette();
         if (settleQuery(msg)) return;
         dispatch(msg);
     });

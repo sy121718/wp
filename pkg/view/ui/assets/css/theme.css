@@ -1,44 +1,43 @@
 /* ==========================================================================
-   go_wp Admin Theme — Stripe Design Language
+   go_wp 控制台主题：Material 3 黑白色系
    亮暗双主题 · CSS 变量驱动 · 零组件库依赖
-   职责边界：theme.css 只服务后台壳层（布局、侧栏、列表/表单页面骨架与后台配色令牌 --c-* /
+   职责边界：theme.css 服务后台与工作台壳层（布局、侧栏、列表/表单页面骨架与后台配色令牌 --c-* /
    --sky-c-* 转供）；公共控件外观与 --ui-* 令牌在 ui.css，两者由后台页面按 theme.css → ui.css
    顺序共同加载，不在本文件重复定义控件外观。
    ========================================================================== */
 
 /* ===== 亮色主题（默认） ===== */
 [data-theme="light"] {
-    --c-primary:           #3d444f;
-    --c-primary-deep:      #2f353d;
-    --c-primary-press:     #262b31;
-    --c-primary-soft:      #5b6572;
-    --c-primary-bg:        #eceef1;
-
+    --c-primary:          #161617;
+    --c-primary-deep:     #303032;
+    --c-primary-press:    #080808;
+    --c-primary-soft:     #454548;
+    --c-primary-bg:       #ebecee;
     --c-bg:               #ffffff;
     --c-surface:          #ffffff;
-    --c-bg-soft:          #f4f5f6;
-    --c-bg-hover:         #ececec;
-    --c-bg-active:        #e4e4e4;
+    --c-bg-soft:          #f7f7f8;
+    --c-bg-hover:         #efefef;
+    --c-bg-active:        #e3e3e5;
+    --c-text:             #19191b;
+    --c-text-secondary:   #434347;
+    --c-text-mute:        #59595e;
+    --c-text-faint:       #66666b;
+    --c-border:           #e7e7e9;
+    --c-border-strong:    #c8c8cc;
+    --c-border-input:     #89898e;
+    --c-success:          #08633e;
+    --c-success-bg:       #e0f6e9;
+    --c-warning:          #704e00;
+    --c-warning-bg:       #fff2bd;
+    --c-danger:           #b42328;
+    --c-danger-bg:        #ffe9e8;
+    --c-bg-elev:          #fff;
+    --ui-on-primary:      #fff;
+    --ui-on-danger:       #fff;
 
-    --c-text:             #1a1d21;
-    --c-text-secondary:   #4b5563;
-    --c-text-mute:        #5f6670;    /* 4.09:1 → 4.91:1（配 --c-bg-hover #ececec）：浅色真值此前不达 AA，见 task-12 追加项 */
-    --c-text-faint:       #68707a;
-
-    --c-border:           #e5e7eb;
-    --c-border-strong:    #d1d5db;
-    --c-border-input:     #c6ccd4;
-
-    --c-success:          #3f6b4f;
-    --c-success-bg:       #eef4ef;
-    --c-warning:          #8a6d3b;
-    --c-warning-bg:       #fbf9f3;    /* 配 --c-warning #8a6d3b：4.37:1 → 4.61:1 */
-    --c-danger:           #b34a4a;
-    --c-danger-bg:        #f7eded;
-
-    --shadow-sm:          0 1px 2px rgba(16,20,26,0.05);
-    --shadow-md:          0 2px 4px rgba(16,20,26,0.06), 0 8px 16px rgba(16,20,26,0.04);
-    --shadow-lg:          0 4px 8px rgba(16,20,26,0.08), 0 16px 32px rgba(16,20,26,0.06);
+    --shadow-sm: 0 1px 3px #1010140a, 0 4px 16px #10101409;
+    --shadow-md: 0 3px 8px #1010140a, 0 10px 28px #10101412;
+    --shadow-lg: 0 8px 20px #10101412, 0 24px 56px #1010141c;
 
     --stat-tone-c1:       #2563eb;
     --stat-tone-c2:       #ea580c;
@@ -123,48 +122,42 @@
 
 /* ===== 暗色主题 ===== */
 [data-theme="dark"] {
-    --c-primary:           #aeb6c0;
-    --c-primary-deep:      #c3cad2;
-    --c-primary-press:     #d6dbe1;
-    --c-primary-soft:      #8d97a3;
-    --c-primary-bg:        #2a3038;
+    --c-primary:          #f4f4f5;
+    --c-primary-deep:     #dcdcdf;
+    --c-primary-press:    #c5c5cb;
+    --c-primary-soft:     #c6c6c9;
+    --c-primary-bg:       #38383c;
+    --c-bg:               #141415;
+    --c-surface:          #202022;
+    --c-bg-soft:          #171719;
+    --c-bg-hover:         #2d2d30;
+    --c-bg-active:        #414145;
+    --c-text:             #f5f5f6;
+    --c-text-secondary:   #d4d4d7;
+    --c-text-mute:        #bbbbbf;
+    --c-text-faint:       #a8a8af;
+    --c-border:           #37373b;
+    --c-border-strong:    #515155;
+    --c-border-input:     #85858c;
+    --c-success:          #86e6b2;
+    --c-success-bg:       #103c2b;
+    --c-warning:          #ffda72;
+    --c-warning-bg:       #46350a;
+    --c-danger:           #ffaaa9;
+    --c-danger-bg:        #4b1e23;
+    --c-bg-elev:          #2a2a2e;
+    --ui-on-primary:      #151516;
+    --ui-on-danger:       #151516;
 
-    --c-bg:               #101318;
-    --c-surface:          #171b21;
-    --c-bg-soft:          #171b21;
-    --c-bg-hover:         #1f242b;
-    --c-bg-active:        #262c34;
-
-    --c-text:             #e8eaed;
-    --c-text-secondary:   #c2c8cf;
-    --c-text-mute:        #8a9199;
-    --c-text-faint:       #7d858f;
-
-    --c-border:           #232830;
-    --c-border-strong:    #343b45;
-    --c-border-input:     #3a424d;
-
-    --c-success:          #7fb28d;
-    --c-success-bg:       #1b2820;
-    --c-warning:          #c2a06a;
-    --c-warning-bg:       #2a2318;
-    --c-danger:           #cf8080;
-    --c-danger-bg:        #2b1c1c;
-
-    --shadow-sm:          0 1px 2px rgba(0,0,0,0.35);
-    --shadow-md:          0 2px 4px rgba(0,0,0,0.4), 0 8px 16px rgba(0,0,0,0.22);
-    --shadow-lg:          0 4px 8px rgba(0,0,0,0.5), 0 16px 32px rgba(0,0,0,0.3);
+    --shadow-sm: 0 2px 8px #0003;
+    --shadow-md: 0 6px 22px #0005;
+    --shadow-lg: 0 12px 42px #0008;
 
     --stat-tone-c1:       #60a5fa;
     --stat-tone-c2:       #fb923c;
     --stat-tone-c3:       #2dd4bf;
     --stat-tone-c4:       #f87171;
     --stat-tone-c5:       #a78bfa;
-}
-[data-theme="dark"] .btn-primary,
-[data-theme="dark"] .wb-btn-primary,
-[data-theme="dark"] .wb-search--inside .wb-search-btn {
-    color: var(--sky-c-bg, #101318);
 }
 [data-theme="dark"] .data-table:not(.is-unpin-actions) td.col-actions::after,
 [data-theme="dark"] .data-table:not(.is-unpin-actions) thead th.col-actions::after {
@@ -272,6 +265,35 @@ html[data-theme="dark"].admin-list-view-cards .list-card :is(table.data-table, t
     --sky-c-danger-bg: var(--c-danger-bg, #2b1c1c);
 }
 
+/* 只在控制台提供组件规格；共享控件在访客产物中继续按站点取值。 */
+[data-ui-surface="console"][data-ui-skin="material3"] {
+    --r-sm: 9px;
+    --r-md: 12px;
+    --r-lg: 18px;
+    --r-xl: 24px;
+    --ui-sheet-radius: var(--r-xl);
+    --ui-menu-radius: var(--r-md);
+    --ui-elevated-surface: var(--sky-c-bg-elev);
+    --ui-shadow-pop: var(--shadow-lg);
+    --ui-field-hover: inset 0 0 0 1px var(--sky-c-text-secondary);
+    --ui-field-focus: inset 0 0 0 1px var(--sky-c-primary);
+    --ui-field-error: inset 0 0 0 1px var(--sky-c-danger);
+    --ui-action-weight: 550;
+    --ui-title-weight: 600;
+    --ui-scrim: rgb(10 10 12 / 42%);
+    --ui-stage: var(--sky-c-bg-soft);
+    --ui-overlay-line: var(--sky-c-success);
+    --ui-overlay-guide: var(--sky-c-warning);
+    accent-color: var(--sky-c-primary);
+}
+[data-ui-surface="console"][data-theme="dark"] { color-scheme: dark; }
+/* 避免宿主的 color-scheme 改写沙箱内网站的 prefers-color-scheme。 */
+[data-ui-surface="console"] iframe { color-scheme: normal; }
+[data-ui-surface="console"] ::selection { background: var(--sky-c-primary); color: var(--ui-on-primary); }
+[data-theme-toggle] svg { width: 18px; height: 18px; transition: transform var(--tr-norm); }
+[data-theme-toggle][aria-pressed="true"] svg { transform: rotate(180deg); }
+.console-error { width: min(100%, 540px); margin: 12vh auto; padding: var(--sp-xl); background: var(--sky-c-surface); border-radius: var(--r-lg); box-shadow: var(--shadow-md); }
+
 /* ===== Reset ===== */
 *, *::before, *::after { box-sizing: border-box; }
 /* 显式归零 —— 不用通配符 margin/padding，避免清掉 <dialog> 的 UA margin:auto（showModal 居中）。 */
@@ -348,8 +370,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .topbar-title {
     margin: 0;
     line-height: 1.35;
-    font-size: 16px;
-    font-weight: 400;
+    font-size: clamp(16px, 1.4vw, 20px);
+    font-weight: 600;
     color: var(--sky-c-text);
 }
 .topbar-actions { display: flex; align-items: center; gap: var(--sp-sm); }
@@ -427,8 +449,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
      · 流水增减用符号 + 颜色双通道表达（不只靠颜色，色觉障碍下仍可读）；
      · 触屏只需原生控件（select / input / button），按压反馈走 :active（不带媒体查询）；
      · 键盘：原生控件 Tab 序即视觉序，无需自定义键位。 */
-.move-delta-in { color: #059669; }
-.move-delta-out { color: #dc2626; }
+.move-delta-in { color: var(--sky-c-success); }
+.move-delta-out { color: var(--sky-c-danger); }
 .move-delta-none { color: var(--sky-c-text-mute, #6b7280); }
 .move-meta { color: var(--sky-c-text-mute, #6b7280); font-size: 12px; }
 
@@ -439,8 +461,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .cell-title { font-weight: 600; overflow-wrap: anywhere; }
 .cell-thumb {
     width: 32px; height: 32px; object-fit: cover;
-    border: 1px solid var(--border, #d0d7de); border-radius: var(--ui-r-sm, 6px);
-    background: #fff;
+    border: 1px solid var(--sky-c-border); border-radius: var(--ui-r-sm, 6px);
+    background: var(--sky-c-surface);
 }
 
 /* ===== 调拨单：凭证附件字段 + 建单明细行（admin/inventory/inventory_transfers.html）
@@ -453,10 +475,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .attach-cell {
     position: relative; margin: 0; padding: 6px;
     display: flex; flex-direction: column; gap: 4px; align-items: center;
-    border: 1px solid var(--border, #d0d7de); border-radius: var(--ui-r-sm, 6px);
-    background: #fff;
+    border: 1px solid var(--sky-c-border); border-radius: var(--ui-r-sm, 6px);
+    background: var(--sky-c-surface);
 }
-.attach-cell img { width: 100%; height: 64px; object-fit: contain; border-radius: 4px; background: #f6f8fa; }
+.attach-cell img { width: 100%; height: 64px; object-fit: contain; border-radius: 4px; background: var(--sky-c-bg-soft); }
 .attach-file { font-size: var(--ui-fs-2xs, 11px); word-break: break-all; text-align: center; }
 .attach-meta { font-size: var(--ui-fs-2xs, 11px); color: var(--sky-c-text-mute, #6b7280); text-align: center; }
 .attach-del { position: absolute; top: 2px; right: 2px; padding: 0 6px; line-height: 1.4; }
@@ -675,7 +697,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .rail-btn {
     position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 5px; padding: 10px 4px; border: 0; border-radius: var(--r-md); cursor: pointer;
+    gap: 5px; padding: 10px 4px; border: 0; border-radius: var(--r-lg); cursor: pointer;
     background: transparent; color: var(--sky-c-text-mute); font-size: 12px; font-family: inherit;
     transition: background var(--tr-fast), color var(--tr-fast), transform .16s cubic-bezier(.34, 1.56, .64, 1);
 }
@@ -688,12 +710,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .rail-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-text); }
 .rail-btn:hover svg { transform: translateY(-1px) scale(1.06); }
 }
-.rail-btn.is-active { background: var(--sky-c-primary-bg); color: var(--sky-c-primary); font-weight: 600; }
+.rail-btn.is-active { color: var(--sky-c-primary); font-weight: 600; isolation: isolate; }
 .rail-btn.is-active::before {
-    content: ''; position: absolute; left: -8px; top: 50%; transform: translateY(-50%);
-    width: 3px; height: 22px; border-radius: 0 3px 3px 0; background: var(--sky-c-primary);
-    transition: height .2s cubic-bezier(.34, 1.56, .64, 1), opacity .16s ease;
+    content: ''; position: absolute; z-index: -1; top: 5px; left: 50%; transform: translateX(-50%);
+    width: min(100%, 52px); height: 30px; border-radius: var(--r-pill); background: var(--sky-c-primary);
 }
+.rail-btn.is-active svg { color: var(--ui-on-primary); }
 
 /* 折叠动效：保留 flex-basis 过渡是有意为之 —— flex-basis 本身也是布局属性，但折叠侧栏必然
    让主内容重排，这正是设计意图；transform 无法表达「占位宽度变化」。删掉的只是与它并列的
@@ -782,7 +804,7 @@ body.sidebar-collapsed .subnav { flex-basis: 0; width: 0; padding-inline: 0; bor
 @media (hover: hover) {
 .tree-link:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-text); transform: translateX(2px); }
 }
-.tree-link.is-active { background: var(--sky-c-primary-bg); color: var(--sky-c-primary); font-weight: 600; }
+.tree-link.is-active { border-radius: var(--r-pill); background: var(--sky-c-primary-bg); color: var(--sky-c-primary); font-weight: 600; }
 .tree-link.is-group { cursor: pointer; }
 .tree-link .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--sky-c-border-strong); flex: 0 0 auto; }
 .tree-link.is-active .dot { background: var(--sky-c-primary); }
@@ -2361,7 +2383,7 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
    右栏里因此是完整的页面形态，而不是窄视口下的「一条」。 */
 /* 高度用 aspect-ratio 从预览视口（1440×900，页面可给更高的 data-preview-height）推出来：
    占位由比例决定，不靠 JS 写死高度，资源加载前后尺寸一致。 */
-.preview-thumb { position: relative; overflow: hidden; border: 1px solid var(--border, #d0d7de); border-radius: 6px; background: #fff; aspect-ratio: var(--preview-aspect, 1440 / 900); }
+.preview-thumb { position: relative; overflow: hidden; border: 1px solid var(--sky-c-border); border-radius: 6px; background: var(--sky-c-surface); aspect-ratio: var(--preview-aspect, 1440 / 900); }
 .preview-thumb[data-preview-height="1600"] { --preview-aspect: 1440 / 1600; }
 .preview-thumb > iframe { width: var(--preview-viewport-width, 1440px); height: var(--preview-viewport-height, 900px); border: 0; display: block; transform-origin: 0 0; transform: scale(var(--preview-scale, 1)); }
 /* 预览放大覆盖层（ui/preview-zoom.js）：大但仍在后台页面上，Esc 回到编辑。
@@ -2380,8 +2402,8 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
    这里不写无条件 display，避免覆盖掉那条默认隐藏。 */
 .preview-zoom[open] { display: flex; align-items: center; justify-content: center; }
 .preview-zoom::backdrop { background: rgba(0, 0, 0, .45); }
-.preview-zoom-box { display: flex; flex-direction: column; width: min(1440px, 92vw); height: 88vh; overflow: hidden; background: #fff; border-radius: 8px; box-shadow: 0 12px 40px rgba(0, 0, 0, .28); }
-.preview-zoom-bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--border, #d0d7de); font-size: 14px; font-weight: 600; }
+.preview-zoom-box { display: flex; flex-direction: column; width: min(1440px, 92vw); height: 88vh; overflow: hidden; background: var(--sky-c-surface); border-radius: 8px; box-shadow: 0 12px 40px rgba(0, 0, 0, .28); }
+.preview-zoom-bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--sky-c-border); font-size: 14px; font-weight: 600; }
 .preview-zoom-bar > span { margin-right: auto; }
 .preview-zoom-frame { flex: 1 1 auto; width: var(--preview-viewport-width, 1440px); height: var(--preview-viewport-height, 900px); border: 0; display: block; transform-origin: 0 0; transform: scale(var(--preview-scale, 1)); }
 @media (prefers-reduced-motion: reduce) {
@@ -2395,22 +2417,22 @@ html.admin-list-view-cards .list-card :is(table.data-table, table[data-list-view
 /* 多图字段（ui/media-gallery.js）：缩略图网格 + 逐张 alt。
    网格用 auto-fill 固定列宽：图是等大的方块，按容器宽塞尽量多的列即可。 */
 .media-gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 12px; }
-.media-gallery-cell { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 8px; border: 1px solid var(--border, #d0d7de); border-radius: 6px; background: #fff; }
+.media-gallery-cell { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 8px; border: 1px solid var(--sky-c-border); border-radius: 6px; background: var(--sky-c-surface); }
 /* 图集缩略框用比例占位（4:3 约等于原 140px 格子下的 96px 高度），
    图片未加载时格子高度不塌；object-fit: contain 保留完整画面。 */
-.media-gallery-cell img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #f6f8fa; border-radius: 4px; }
+.media-gallery-cell img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: var(--sky-c-bg-soft); border-radius: 4px; }
 .media-gallery-alt { font-size: 12px; }
 .media-gallery-del { align-self: flex-start; }
-.media-gallery-empty { margin: 0 0 8px; color: #57606a; font-size: 14px; }
+.media-gallery-empty { margin: 0 0 8px; color: var(--sky-c-text-secondary); font-size: 14px; }
 /* 媒体库多选状态条（ui/mediafield.js 的 openModal(multi)） */
 .media-pick-multi { display: inline-flex; align-items: center; gap: 8px; margin-left: 8px; }
-.media-pick-count { font-size: 13px; color: #57606a; }
-.media-pick-cell.is-picked { outline: 2px solid #1f883d; outline-offset: -2px; }
+.media-pick-count { font-size: 13px; color: var(--sky-c-text-secondary); }
+.media-pick-cell.is-picked { outline: 2px solid var(--sky-c-success); outline-offset: -2px; }
 
 /* 多图字段的排序：拖拽把手 + 键盘等价的左右移动按钮。
    touch-action: none 加在把手上 —— 否则触屏拖拽会被页面滚动抢走（JS 里也 preventDefault，双保险）。 */
-.media-gallery-handle { cursor: grab; -webkit-user-select: none; user-select: none; touch-action: none; align-self: flex-start; color: #57606a; font-size: 14px; line-height: 1; padding: 0 2px; }
-.media-gallery-cell.is-dragging { opacity: .6; outline: 2px dashed #1f883d; }
+.media-gallery-handle { cursor: grab; -webkit-user-select: none; user-select: none; touch-action: none; align-self: flex-start; color: var(--sky-c-text-secondary); font-size: 14px; line-height: 1; padding: 0 2px; }
+.media-gallery-cell.is-dragging { opacity: .6; outline: 2px dashed var(--sky-c-success); }
 .media-gallery-cell.is-dragging .media-gallery-handle { cursor: grabbing; }
 .media-gallery-cell-actions { display: flex; gap: 4px; align-items: center; }
 
@@ -2754,11 +2776,7 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
     border-radius: 50%;
     border: none;
     background: var(--sky-c-primary);
-    /* 主色上的文字色写 #fff 与 ui.css 的 .btn-primary 同款：后台的别名段里
-       只有「文字 / 背景 / 边框」三族令牌，**没有**「主色上的前景」这一槽
-       （门禁 TestBackendStaticCSSTokensHaveSupplier 会拦下自造令牌）。
-       深色主题下 primary 仍是深色，白字照旧可读。 */
-    color: #fff;
+    color: var(--ui-on-primary);
     font-size: 20px;
     line-height: 1;
     cursor: pointer;
@@ -2833,7 +2851,7 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
     padding: 6px var(--sp-md);
     border-radius: var(--r-md);
     background: var(--sky-c-primary);
-    color: #fff;
+    color: var(--ui-on-primary);
     font-size: var(--fs-sm);
     line-height: 1.6;
     white-space: pre-wrap;
@@ -3011,23 +3029,22 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
    ========================================================================== */
 .stack.dash-page {
     /* 亮色（默认）—— 取值逐字来自设计稿的 :root */
-    --dash-bg: #f5f6f8;
-    --dash-panel: #ffffff;
-    --dash-text: #17191c;
-    --dash-muted: #686e76;
-    --dash-line: #e8eaed;
-    --dash-accent: #111827;
-    --dash-accent-soft: #f0f2f5;
-    --dash-green: #16845b;
-    --dash-green-bg: #e9f7f0;
-    --dash-orange: #b86b08;
-    --dash-orange-bg: #fff4df;
-    --dash-shadow: 0 8px 28px rgba(20, 25, 35, 0.06);
-    --dash-shadow-card: 0 2px 8px rgba(20, 25, 35, 0.025);
-    --dash-ai-grad: linear-gradient(135deg, #ffffff 0%, #f8f9fb 100%);
-    --dash-ai-border: #e2e5e9;
-    --dash-input-border: #dfe2e6;
-
+    --dash-bg: var(--sky-c-bg-soft);
+    --dash-panel: var(--sky-c-surface);
+    --dash-text: var(--sky-c-text);
+    --dash-muted: var(--sky-c-text-mute);
+    --dash-line: var(--sky-c-border);
+    --dash-accent: var(--sky-c-primary);
+    --dash-accent-soft: var(--sky-c-primary-bg);
+    --dash-green: var(--sky-c-success);
+    --dash-green-bg: var(--sky-c-success-bg);
+    --dash-orange: var(--sky-c-warning);
+    --dash-orange-bg: var(--sky-c-warning-bg);
+    --dash-shadow: var(--shadow-md);
+    --dash-shadow-card: var(--shadow-sm);
+    --dash-ai-grad: var(--sky-c-surface);
+    --dash-ai-border: var(--sky-c-border);
+    --dash-input-border: var(--sky-c-border-input);
     /* 铺满内容区：负 margin 抵消 .admin-content 的内边距，否则页面底只铺到卡片边缘，
        四周会留一圈白 —— 那圈白正好抵消掉「底色与卡片不同」想建立的层次。 */
     margin: calc(var(--sp-xl) * -1);
@@ -3048,24 +3065,7 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
 .admin-content:has(> .stack.dash-page) {
     min-height: 0;
 }
-[data-theme="dark"] .stack.dash-page {
-    --dash-bg: #0f1216;
-    --dash-panel: #171b21;
-    --dash-text: #e8eaed;
-    --dash-muted: #8a9199;
-    --dash-line: #232830;
-    --dash-accent: #e8eaed;
-    --dash-accent-soft: #1f242b;
-    --dash-green: #5fae83;
-    --dash-green-bg: #16281f;
-    --dash-orange: #d09a4e;
-    --dash-orange-bg: #2a2114;
-    --dash-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
-    --dash-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.25);
-    --dash-ai-grad: linear-gradient(135deg, #1b2027 0%, #151920 100%);
-    --dash-ai-border: #2a3138;
-    --dash-input-border: #333b44;
-}
+
 
 /* ── AI 区 ────────────────────────────────────────────────────────────────
    从「居中占位 + 多行输入框」改成设计稿的紧凑卡片：
@@ -3288,12 +3288,6 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
 }
 
 /* ── 趋势图 / 排行榜面板 ──────────────────────────────────────────────── */
-.stack.dash-page .card {
-    background: var(--dash-panel);
-    border: 1px solid var(--dash-line);
-    border-radius: 13px;
-    box-shadow: var(--dash-shadow-card);
-}
 .stack.dash-page .card-header { padding: 12px 15px 0; margin-bottom: 10px; }
 /* .card-body 的上下内边距也收一档（图表卡的高度直接来自它 + svg）。 */
 .stack.dash-page .card-body { padding: 0 15px 12px; }
@@ -3470,7 +3464,7 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
 @media (hover: hover) {
 .data-table .col-actions .btn-danger:hover {
     background: var(--sky-c-danger, #b34a4a);
-    color: #fff;
+    color: var(--ui-on-danger);
     filter: none;
 }
 }
@@ -3944,7 +3938,7 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
 .skip-link:focus{left:16px;top:16px}
 
 /* 后台命令面板（Ctrl/⌘+K） */
-.admin-command-dialog { border: 0; padding: 0; border-radius: 12px; width: min(640px, 92vw); max-height: 76vh; background: var(--sky-c-surface, #fff); color: var(--sky-c-text, #111827); box-shadow: 0 24px 64px rgba(0,0,0,.28); }
+.admin-command-dialog { border: 0; padding: 0; border-radius: var(--r-xl); width: min(640px, 92vw); max-height: 76vh; background: var(--sky-c-surface, #fff); color: var(--sky-c-text, #111827); box-shadow: var(--shadow-lg); }
 .admin-command-dialog::backdrop { background: rgba(15,23,42,.42); }
 .admin-command-shell { display: flex; flex-direction: column; max-height: 76vh; }
 .admin-command-input { border: 0; border-bottom: 1px solid var(--sky-c-border, #e5e7eb); padding: 14px 16px; font-size: 15px; background: transparent; color: inherit; outline: none; }
@@ -3969,12 +3963,6 @@ html:not(.admin-list-fit-viewport) .admin-content > .stack:not(.dash-page):not(.
         scroll-behavior: auto !important;
     }
 }
-
-/* ===== 后台交互触感 ===== */
-.btn {
-    transition: background var(--tr-fast), border-color var(--tr-fast), color var(--tr-fast), transform .14s cubic-bezier(.34, 1.56, .64, 1), box-shadow .16s ease;
-}
-.btn:active:not(:disabled) { transform: scale(.98); }
 
 /* 运行诊断 / 渠道状态语义信号点 */
 @keyframes diag-pulse {
@@ -4034,40 +4022,9 @@ body.login-page {
     align-items: center;
     justify-content: center;
     background-color: var(--sky-c-bg-soft, #f4f5f6);
-    background-image:
-        radial-gradient(640px circle at 50% 18%, color-mix(in srgb, var(--sky-c-primary, #3d444f) 8%, transparent), transparent 70%),
-        radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--sky-c-border-strong, #d1d5db) 55%, transparent) 1px, transparent 0);
-    background-size: 100% 100%, 24px 24px;
     color: var(--sky-c-text, #1a1d21);
-    font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
-.login-theme-btn {
-    position: fixed;
-    top: 18px;
-    right: 18px;
-    width: 36px;
-    height: 36px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--sky-c-border, #e5e7eb);
-    border-radius: 999px;
-    background: var(--sky-c-surface, #fff);
-    color: var(--sky-c-text-secondary, #4b5563);
-    font-size: 15px;
-    cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, .05);
-    transition: transform .18s cubic-bezier(.34, 1.56, .64, 1), background .18s ease, border-color .18s ease, color .18s ease;
-}
-.login-theme-btn:active { transform: scale(.93); }
-@media (hover: hover) {
-    .login-theme-btn:hover {
-        background: var(--sky-c-bg-hover, #f3f4f6);
-        border-color: var(--sky-c-border-strong, #d1d5db);
-        color: var(--sky-c-text, #1a1d21);
-        transform: translateY(-1px);
-    }
-}
+.login-theme-btn { position: fixed; inset-block-start: var(--sp-lg); inset-inline-end: var(--sp-lg); }
 @keyframes login-card-in {
     from { opacity: .92; transform: translateY(6px) scale(.994); }
     to { opacity: 1; transform: none; }
@@ -4099,10 +4056,8 @@ body.login-page {
     overflow-y: auto;
     background: var(--sky-c-surface, #fff);
     border: 1px solid var(--sky-c-border, #e5e7eb);
-    border-radius: 16px;
-    box-shadow:
-        0 1px 2px rgba(0, 0, 0, .04),
-        0 12px 32px -6px rgba(15, 23, 42, .08);
+    border-radius: var(--r-xl);
+    box-shadow: var(--shadow-lg);
     animation: login-card-in .28s cubic-bezier(.22, 1, .36, 1);
 }
 .login-emblem {
@@ -4129,14 +4084,7 @@ body.login-page {
 .login-sub { text-align: center; color: var(--sky-c-text-mute, #6b7280); font-size: 13px; margin-bottom: 24px; }
 .login-field { margin-bottom: 16px; }
 .login-field label { display: block; font-size: 13px; font-weight: 500; color: var(--sky-c-text-secondary, #4b5563); margin-bottom: 6px; }
-.login-page .login-input {
-    padding: 9px 12px;
-    font-size: 14px;
-    transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
-}
-.login-page .login-input:focus {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sky-c-primary, #3d444f) 14%, transparent);
-}
+.login-page .login-input { padding: 9px var(--ui-sp-md); font-size: var(--ui-fs-md); }
 .login-pwd-wrap { position: relative; }
 .login-pwd-wrap .login-input { padding-right: 40px; }
 .login-pwd-toggle {
@@ -4183,27 +4131,9 @@ body.login-page {
 @media (hover: hover) {
     .captcha-img:hover { border-color: var(--sky-c-border-strong, #d1d5db); }
 }
-.login-btn {
-    width: 100%;
-    padding: 10px 0;
-    margin-top: 4px;
-    font-size: 15px;
-    font-weight: 500;
-    color: #fff;
-    background: var(--sky-c-primary, #3d444f);
-    border: none;
-    border-radius: 9px;
-    cursor: pointer;
-    transition: background .18s ease, transform .16s cubic-bezier(.34, 1.56, .64, 1), opacity .16s ease, box-shadow .18s ease;
-}
-.login-btn:active:not(:disabled) { transform: scale(.982); }
+.login-page .login-btn { width: 100%; padding-block: 11px; margin-top: 4px; }
 .login-btn.is-busy { opacity: .76; cursor: progress; }
-@media (hover: hover) {
-    .login-btn:hover:not(:disabled) {
-        background: var(--sky-c-primary-deep, #2f353d);
-        box-shadow: 0 4px 12px color-mix(in srgb, var(--sky-c-primary, #3d444f) 24%, transparent);
-    }
-}
+
 .login-msg {
     min-height: 18px;
     margin-top: 12px;
@@ -4384,7 +4314,7 @@ body.login-page {
 }
 .variant-gen-option--danger:hover {
     border-color: var(--sky-c-danger, #dc2626);
-    background: #fef2f2;
+    background: var(--sky-c-danger-bg);
 }
 .variant-gen-option--danger .variant-gen-option-title {
     color: var(--sky-c-danger, #dc2626);
@@ -4402,18 +4332,16 @@ body.login-page {
     color: var(--sky-c-text-mute, #6b7280);
 }
 .variant-save-btn {
-    background: #16a34a;
-    border-color: #16a34a;
-    color: #fff;
-    font-weight: 600;
+    background: var(--sky-c-primary);
+    border-color: transparent;
+    color: var(--ui-on-primary);
+    font-weight: var(--ui-action-weight);
 }
-.variant-save-btn:hover:not(:disabled) {
-    background: #15803d;
-    border-color: #15803d;
-    color: #fff;
+@media (hover: hover) {
+    .variant-save-btn:hover:not(:disabled) { background: var(--sky-c-primary-deep); }
 }
 .variant-save-btn:focus-visible {
-    outline: 2px solid #16a34a;
+    outline: 2px solid var(--sky-c-primary);
     outline-offset: 2px;
 }
 

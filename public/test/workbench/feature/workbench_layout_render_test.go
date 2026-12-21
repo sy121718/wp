@@ -70,9 +70,13 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 	if err != nil {
 		t.Fatalf("创建测试工程失败：%v", err)
 	}
+	site, err := projectservice.NewSiteService(db, nil).GetDefaultSite(ctx, project.ID)
+	if err != nil {
+		t.Fatalf("读取测试工程默认站点失败：%v", err)
+	}
 	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil)
 	page, err := pages.Create(ctx, &pagedto.CreateReq{
-		ProjectID: project.ID, Kind: "home", ContentTargetType: "none",
+		ProjectID: project.ID, SiteID: site.ID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/layout-render", DraftDocument: json.RawMessage(layoutPageDoc),
 	})
 	if err != nil {
@@ -139,6 +143,10 @@ func assertLayoutRenderedFully(t *testing.T, mode string, rec *httptest.Response
 		}
 	}
 
+	boot, styles := strings.Index(body, "/static/js/ui/theme-boot.js"), strings.Index(body, "/static/css/theme.min.css")
+	if !strings.Contains(body, `data-ui-surface="console"`) || !strings.Contains(body, `data-theme-toggle`) || boot < 0 || styles < 0 || boot > styles {
+		t.Fatalf("%s：工作台必须使用控制台主题，且在首个样式表之前恢复主题", mode)
+	}
 	t.Logf("%s：整页渲染完整，共 %d 字节", mode, len(body))
 	return body
 }
@@ -239,7 +247,7 @@ func TestWorkbenchLayoutRendersFullyInAllModes(t *testing.T) {
 	t.Run("块模式", func(t *testing.T) {
 		assert(t, "block", env.blockID, "/workbench?block="+env.blockID+"&returnUrl=%2Fadmin%2Fblocks",
 			map[string]any{"draftPath": "", "version": env.blockVersion, "saveBase": "block", "blockName": "布局回归块", "kind": env.blockKind, "returnUrl": "/admin/blocks"},
-			"/workbench/block/preview?id=")
+			`src="/workbench/block/preview?editor=1&amp;id=`+env.blockID)
 	})
 	t.Run("模板模式", func(t *testing.T) {
 		assert(t, "template", env.templateID, "/workbench?template="+env.templateID+"&projectId="+env.projectID,

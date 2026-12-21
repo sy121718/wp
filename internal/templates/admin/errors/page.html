@@ -1,12 +1,14 @@
 <!DOCTYPE html>
-<html lang="{{lang}}">
+<html data-ui-surface="console" data-ui-skin="material3" data-theme="light" lang="{{lang}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{.Status}} — {{t("httpTitle", "请求未完成")}}</title>
+    <script src="/static/js/ui/theme-boot.js"></script>
+    <link rel="stylesheet" href="/static/css/theme.min.css">
 </head>
 <body>
-    <main id="adminMainContent">
+    <main class="console-error" id="adminMainContent">
         <h1>{{.Status}}</h1>
         {{include "failure.html" .}}
     </main>
