@@ -53,6 +53,39 @@
         tablist.setAttribute('data-tab-ready', '1');
     }
 
+    function isWidgetVisible(widget: Element): boolean {
+        var doc = widget.ownerDocument;
+        var cur: Element | null = widget.parentElement;
+        while (cur) {
+            if (cur.getAttribute('role') === 'tabpanel') {
+                if ((cur as HTMLElement).hidden || cur.getAttribute('data-state') === 'inactive') {
+                    return false;
+                }
+                if (doc && cur.id) {
+                    var ownerTab = doc.querySelector('[role="tab"][aria-controls="' + cur.id + '"]');
+                    if (ownerTab && ownerTab.getAttribute('aria-selected') === 'false') {
+                        return false;
+                    }
+                }
+            }
+            cur = cur.parentElement;
+        }
+        return true;
+    }
+
+    function triggerPanelWidgets(panel: Element, selector: string): void {
+        var widgets = panel.querySelectorAll(selector);
+        for (var i = 0; i < widgets.length; i++) {
+            var w = widgets[i];
+            if (!isWidgetVisible(w)) {
+                continue;
+            }
+            if (!w.hasAttribute('data-widget-loaded') && w.getAttribute('aria-busy') !== 'true') {
+                w.dispatchEvent(new CustomEvent('wb:widget-load', { bubbles: false }));
+            }
+        }
+    }
+
     function select(group: Element, tab: Element, animate?: boolean): void {
         var tabs = ownTabs(group);
         for (var i = 0; i < tabs.length; i++) {
@@ -72,13 +105,7 @@
                 panel.hidden = !active;
                 panel.setAttribute('data-state', active ? 'active' : 'inactive');
                 if (active && wasHidden) {
-                    var widgets = panel.querySelectorAll('[data-widget]');
-                    for (var wi = 0; wi < widgets.length; wi++) {
-                        var w = widgets[wi];
-                        if (!w.hasAttribute('data-widget-loaded') && w.getAttribute('aria-busy') !== 'true') {
-                            w.dispatchEvent(new CustomEvent('wb:widget-load', { bubbles: false }));
-                        }
-                    }
+                    triggerPanelWidgets(panel, '[data-widget]');
                 }
             }
         }
@@ -117,13 +144,7 @@
                     select(group, current, false);
                     var activePanel = panelOf(group, current);
                     if (activePanel && !activePanel.hidden) {
-                        var initWidgets = activePanel.querySelectorAll('[data-widget][data-widget-trigger="tab"]');
-                        for (var iw = 0; iw < initWidgets.length; iw++) {
-                            var iwEl = initWidgets[iw];
-                            if (!iwEl.hasAttribute('data-widget-loaded') && iwEl.getAttribute('aria-busy') !== 'true') {
-                                iwEl.dispatchEvent(new CustomEvent('wb:widget-load', { bubbles: false }));
-                            }
-                        }
+                        triggerPanelWidgets(activePanel, '[data-widget][data-widget-trigger="tab"]');
                     }
                 }
 
