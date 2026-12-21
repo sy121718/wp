@@ -705,40 +705,6 @@ func (s *Service) CountByPermissionCodes(ctx context.Context, codes []string) (c
 	return int64(len(ids)), nil
 }
 
-func (s *Service) AuthorizedButtonCodes(ctx context.Context, codes []string) ([]string, error) {
-	load := func(loadCtx context.Context) ([]string, error) {
-		all, err := s.listEnabledMenusCached(loadCtx)
-		if err != nil {
-			return nil, err
-		}
-		codeSet := make(map[string]struct{}, len(codes))
-		for _, c := range codes {
-			codeSet[c] = struct{}{}
-		}
-		out := make([]string, 0, 64)
-		for _, m := range all {
-			if m.Type != adminmodel.MenuTypeButton || m.Status != adminmodel.MenuStatusEnabled {
-				continue
-			}
-			key := ""
-			if m.TitleKey != nil {
-				key = strings.TrimSpace(*m.TitleKey)
-			}
-			if key == "" {
-				continue
-			}
-			if len(matchedMenuCodes(m.PermissionCodes, codeSet)) > 0 {
-				out = append(out, key)
-			}
-		}
-		return out, nil
-	}
-	if s.buttonCache == nil {
-		return load(ctx)
-	}
-	return s.buttonCache.Remember(ctx, "btn:"+codesCacheKey(codes), load)
-}
-
 func (s *Service) BuildAuthorizedTree(ctx context.Context, codes []string) ([]admindto.MenuTreeNode, error) {
 	load := func(loadCtx context.Context) ([]admindto.MenuTreeNode, error) {
 		all, err := s.listEnabledMenusCached(loadCtx)
@@ -879,8 +845,5 @@ func (s *Service) invalidateMenuCache() {
 	}
 	if s.treeCache != nil {
 		s.treeCache.Clear()
-	}
-	if s.buttonCache != nil {
-		s.buttonCache.Clear()
 	}
 }

@@ -34,9 +34,6 @@ func (contextKeyAuthzStub) ListByPathMethod(context.Context, string, string) ([]
 func (contextKeyAuthzStub) EffectivePermissionCodes(context.Context, uint64) ([]string, error) {
 	return []string{"page:view"}, nil
 }
-func (contextKeyAuthzStub) AuthorizedButtonCodes(context.Context, []string) ([]string, error) {
-	return []string{"page.edit"}, nil
-}
 func (contextKeyAuthzStub) BuildAuthorizedTree(context.Context, []string) ([]admindto.MenuTreeNode, error) {
 	return []admindto.MenuTreeNode{{ID: 1, Type: 1, Title: "内容"}}, nil
 }

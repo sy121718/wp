@@ -39,9 +39,6 @@ func (s *sidebarStub) ListByPathMethod(context.Context, string, string) ([]admin
 func (s *sidebarStub) EffectivePermissionCodes(context.Context, uint64) ([]string, error) {
 	return []string{"page:view"}, s.permissionErr
 }
-func (s *sidebarStub) AuthorizedButtonCodes(context.Context, []string) ([]string, error) {
-	return []string{"page.edit"}, nil
-}
 func (s *sidebarStub) BuildAuthorizedTree(context.Context, []string) ([]admindto.MenuTreeNode, error) {
 	return s.tree, nil
 }

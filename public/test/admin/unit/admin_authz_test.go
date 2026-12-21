@@ -2,7 +2,6 @@ package unit
 
 import (
 	"context"
-	"slices"
 	"testing"
 
 	admindto "go_wp/internal/module/admin/dto"
@@ -72,33 +71,6 @@ func TestEffectivePermissionCodesMergesRoleAndDirect(t *testing.T) {
 	}
 	if seen != 1 {
 		t.Fatalf("角色与直接权限重叠时应去重，实际出现 %d 次: %v", seen, codes2)
-	}
-}
-
-func TestSeededButtonCodesFollowPermissions(t *testing.T) {
-	e := setupEnv(t)
-	for _, tc := range []struct{ permission, button string }{
-		{"order:coupon_assign", "order.coupon_assign"},
-		{"inventory:purchase_assign", "inventory.purchase_assign"},
-		{"contenttemplate:assign", "contenttemplate.assign"},
-		{"product:assign", "product.assign"},
-		{"inventory:transfer_create", "inventory.transfer_create"},
-	} {
-		t.Run(tc.button, func(t *testing.T) {
-			for _, allowed := range []bool{false, true} {
-				var permissions []string
-				if allowed {
-					permissions = []string{tc.permission}
-				}
-				buttons, err := e.svc.AuthorizedButtonCodes(context.Background(), permissions)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if slices.Contains(buttons, tc.button) != allowed {
-					t.Fatalf("权限 %v 对应按钮 %v，期望 %s 的可见性为 %t", permissions, buttons, tc.button, allowed)
-				}
-			}
-		})
 	}
 }
 

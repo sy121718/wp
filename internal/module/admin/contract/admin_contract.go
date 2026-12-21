@@ -98,8 +98,6 @@ type AuthzContextService interface {
 
 	EffectivePermissionCodes(ctx context.Context, userID uint64) ([]string, error)
 
-	AuthorizedButtonCodes(ctx context.Context, codes []string) ([]string, error)
-
 	BuildAuthorizedTree(ctx context.Context, codes []string) ([]admindto.MenuTreeNode, error)
 }
 

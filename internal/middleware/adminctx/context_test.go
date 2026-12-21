@@ -16,16 +16,11 @@ type authzStub struct {
 	codes []string
 	aerr  error
 
-	buttonList []string
-	berr       error
-
 	tree []admindto.MenuTreeNode
 	terr error
 
-	effectiveCalls  int
-	buttonCalls     int
-	treeCalls       int
-	lastButtonCodes []string
+	effectiveCalls int
+	treeCalls      int
 }
 
 func (s *authzStub) IsSuperAdmin(context.Context, uint64) (bool, error) { return false, nil }
@@ -51,12 +46,6 @@ func (s *authzStub) ListByPathMethod(context.Context, string, string) ([]admindt
 func (s *authzStub) EffectivePermissionCodes(context.Context, uint64) ([]string, error) {
 	s.effectiveCalls++
 	return s.codes, s.aerr
-}
-
-func (s *authzStub) AuthorizedButtonCodes(_ context.Context, codes []string) ([]string, error) {
-	s.buttonCalls++
-	s.lastButtonCodes = codes
-	return s.buttonList, s.berr
 }
 
 func (s *authzStub) BuildAuthorizedTree(_ context.Context, codes []string) ([]admindto.MenuTreeNode, error) {
@@ -132,17 +121,16 @@ func TestMiddlewareWritesBothSetsAndTree(t *testing.T) {
 	if tree2, ok := got.([]admindto.MenuTreeNode); !ok || len(tree2) != 1 || tree2[0].Title != "内容" {
 		t.Fatalf("上下文里的授权树与桩返回不一致：%#v", got)
 	}
-	if st.effectiveCalls != 1 || st.buttonCalls != 0 || st.treeCalls != 1 {
-		t.Fatalf("成功路径应查权限与建树各一次且不查废弃按钮集，实际 effective=%d button=%d tree=%d", st.effectiveCalls, st.buttonCalls, st.treeCalls)
+	if st.effectiveCalls != 1 || st.treeCalls != 1 {
+		t.Fatalf("成功路径应查权限与建树各一次，实际 effective=%d tree=%d", st.effectiveCalls, st.treeCalls)
 	}
 }
 
 func TestMiddlewareFailClosedOnPermissionQueryError(t *testing.T) {
 	st := &authzStub{
-		codes:      []string{"*:*", "page:view"},
-		aerr:       errors.New("权限上下文查询失败（桩）"),
-		buttonList: []string{"page.edit"},
-		tree:       []admindto.MenuTreeNode{{ID: 1, Type: 1, Title: "内容"}},
+		codes: []string{"*:*", "page:view"},
+		aerr:  errors.New("权限上下文查询失败（桩）"),
+		tree:  []admindto.MenuTreeNode{{ID: 1, Type: 1, Title: "内容"}},
 	}
 
 	c := servePermContext(t, st, withUser(int64(7)))
@@ -154,8 +142,8 @@ func TestMiddlewareFailClosedOnPermissionQueryError(t *testing.T) {
 	if v, ok := c.Get(NavTreeKey); ok {
 		t.Fatalf("查询失败时不得注入授权树，实际 %#v", v)
 	}
-	if st.buttonCalls != 0 || st.treeCalls != 0 {
-		t.Fatalf("查询失败后按钮查询与建树都不该被调用，实际 button=%d tree=%d（丢弃 codes 必须连带跳过下游）", st.buttonCalls, st.treeCalls)
+	if st.treeCalls != 0 {
+		t.Fatalf("查询失败后不得建授权树，实际 tree=%d", st.treeCalls)
 	}
 }
 
@@ -179,8 +167,8 @@ func TestMiddlewareWithoutUserLeavesSetsEmpty(t *testing.T) {
 			if v, ok := c.Get(NavTreeKey); ok {
 				t.Fatalf("不得注入授权树，实际 %#v", v)
 			}
-			if st.effectiveCalls != 0 || st.buttonCalls != 0 || st.treeCalls != 0 {
-				t.Fatalf("无可信身份时不该查任何东西，实际 effective=%d button=%d tree=%d", st.effectiveCalls, st.buttonCalls, st.treeCalls)
+			if st.effectiveCalls != 0 || st.treeCalls != 0 {
+				t.Fatalf("无可信身份时不该查任何东西，实际 effective=%d tree=%d", st.effectiveCalls, st.treeCalls)
 			}
 		})
 	}
