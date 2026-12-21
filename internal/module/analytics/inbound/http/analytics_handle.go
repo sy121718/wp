@@ -34,21 +34,19 @@ func NewHandle(svc analyticscontract.AnalyticsService, projects projectcontract.
 
 // Collect 接收访客打点；无论成败都只回 204。
 func (h *Handle) Collect(c *web.Ctx) {
+	defer c.WriteHeader(http.StatusNoContent)
 	raw, err := io.ReadAll(io.LimitReader(c.Request().Body, maxCollectBody))
 	if err != nil {
-		c.WriteHeader(http.StatusNoContent)
 		return
 	}
 	values, perr := url.ParseQuery(string(raw))
 	if perr != nil {
-		c.WriteHeader(http.StatusNoContent)
 		return
 	}
 
+	c.SetHeader("Cache-Control", "no-store")
 	projectID, siteID, _, _, ok := builtin.SiteScopeFromCtx(c)
 	if !ok || projectID == "" || siteID == "" {
-		c.SetHeader("Cache-Control", "no-store")
-		c.WriteHeader(http.StatusNoContent)
 		return
 	}
 	_ = h.svc.Collect(c.Request().Context(), &analyticsdto.CollectReq{
@@ -62,8 +60,6 @@ func (h *Handle) Collect(c *web.Ctx) {
 		IP:        c.ClientIP(),
 		UserAgent: c.Request().UserAgent(),
 	})
-	c.SetHeader("Cache-Control", "no-store")
-	c.WriteHeader(http.StatusNoContent)
 }
 
 // Summary 输出访问汇总。

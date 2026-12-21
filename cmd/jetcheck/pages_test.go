@@ -103,6 +103,32 @@ func TestCheckPageFieldsFlagsMissingField(t *testing.T) {
 	}
 }
 
+func TestCheckPageFieldsResolvesRelativeImportFromSecondRoot(t *testing.T) {
+	dir, roots := writeFixtureModule(t, nil)
+	shared := filepath.Join(dir, "editor")
+	if err := os.Mkdir(shared, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(shared, "orders.html"), []byte(`{{import "rows.html"}}{{.BasePath}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	opt := fixtureOptions(dir, append(roots, shared))
+	issues, err := reportPageFields(opt)
+	if err != nil || len(issues) != 1 || !strings.Contains(issues[0], "rows.html") {
+		t.Fatalf("缺失引用应导致字段检查失败：issues=%v err=%v", issues, err)
+	}
+	if err := os.WriteFile(filepath.Join(shared, "rows.html"), []byte(`{{block rows()}}行{{end}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	report, err := checkPageFields(opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.ParseSkipped != 0 || report.CheckedFields != 1 || len(report.Warnings) != 0 {
+		t.Fatalf("次级根的相对引用应正常解析并检查页面字段：%+v", report)
+	}
+}
+
 func TestReportPageFieldsReturnsBlockingIssues(t *testing.T) {
 	dir, roots := writeFixtureModule(t, map[string]string{
 		"orders.html": "{{ .MissingField }}",

@@ -110,7 +110,7 @@
                     {{range _, l := .["langs"]}}
                     <li>
                         <a class="wbs-option{{if l.Active}} is-selected{{end}}"
-                           href="/admin/login?lang={{l.Code}}"
+                           href="{{ safeURL(queryURL("/admin/login", "lang", l.Code)) }}"
                            {{if l.Active}}aria-selected="true"{{end}}>{{l.Label}}</a>
                     </li>
                     {{end}}

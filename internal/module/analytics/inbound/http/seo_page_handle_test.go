@@ -43,7 +43,9 @@ func TestSEOPageTemplateRendersAvailableAndMissingData(t *testing.T) {
 			{Path: "/guides/seo", Views: 42, Visitors: 17},
 		},
 		"HasPaths": true,
-		"Buttons":  map[string]bool{"seo.audit": true},
+		"canAccess": func(path string, method ...string) bool {
+			return path == "/api/seo/audit" && len(method) == 1 && method[0] == http.MethodPost
+		},
 	}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
@@ -82,11 +84,11 @@ func TestSEOPageTemplateRequiresAuditPermissionForAction(t *testing.T) {
 		"menu": "seo", "csrf_token": "test-token",
 		"lang": lang, "t": templates.TranslateFunc(lang),
 		"langs": templates.LanguageOptions(lang), "lang_redirect": "/admin/seo",
-		"Projects": []projectcontract.ProjectResp{}, "SelectedProject": "",
-		"Paths": []analyticscontract.PathCount{}, "HasPaths": false, "Buttons": map[string]bool{},
+		"Projects": []projectcontract.ProjectResp{{ID: "p-1"}}, "SelectedProject": "p-1",
+		"Paths": []analyticscontract.PathCount{}, "HasPaths": false,
 	}
 	body := renderAdminTemplate(t, "admin/analytics/seo.html", base)
-	if strings.Contains(body, `data-write-url="/api/publication/seo-audit"`) {
+	if strings.Contains(body, `hx-post="/api/publication/seo-audit"`) || strings.Contains(body, "data-seo-audit-action") {
 		t.Fatal("缺少 seo:audit 权限时不应渲染体检动作")
 	}
 	if !strings.Contains(body, "需要 SEO 体检权限") {

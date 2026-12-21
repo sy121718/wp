@@ -109,8 +109,9 @@ type pageFieldReport struct {
 
 // pageDataSource 是一个模板名对应的 data 静态类型。
 type pageDataSource struct {
-	Named *types.Named
-	Type  string // 展示用类型名（不带包路径）
+	Named        *types.Named
+	Type         string // 展示用类型名（不带包路径）
+	TemplateName string // 相对于实际命中的加载根，用于引擎解析相对引用。
 }
 
 // checkPageFields 加载包 → 收集渲染调用 → 建「模板 → data 类型」映射 → 校验模板字段。
@@ -164,7 +165,7 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 					report.UncoveredCalls++
 					return true
 				}
-				path, ok := resolveTemplatePath(opt.Roots, tpl)
+				path, templateName, ok := resolveTemplatePath(opt.Roots, tpl)
 				if !ok {
 					report.UncoveredCalls++
 					return true
@@ -177,7 +178,7 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 					report.UncoveredCalls++
 					return true
 				}
-				src := pageDataSource{Named: named, Type: typeDisplay(named)}
+				src := pageDataSource{Named: named, Type: typeDisplay(named), TemplateName: templateName}
 				typesByFile[path] = append(typesByFile[path], src)
 				return true
 			})
@@ -242,15 +243,14 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 			continue
 		}
 		rel := relTemplatePath(opt.Roots[0], path)
-		// 用真实引擎解析：字段引用的 AST 由引擎给出，不自写模板解析器。
-		tpl, parseErr := set.Parse(rel, string(content))
+		src := sources[path]
+		// 诊断路径可跨模板根，但 Jet 必须用实际加载根下的模板名称解析相对引用。
+		tpl, parseErr := set.Parse(src.TemplateName, string(content))
 		if parseErr != nil || tpl == nil {
-			// 语法错误已由 main.go 的 parse 检查报出，这里不重复报；
-			// 但要计数：解析失败的模板等于没校验，必须让人看得见。
 			report.ParseSkipped++
+			report.Warnings = append(report.Warnings, fmt.Sprintf("%s: 页面字段未校验，模板解析失败：%v", rel, parseErr))
 			continue
 		}
-		src := sources[path]
 		refs, orphans := collectFields(tpl.Root, dotState{known: true, typ: src.Named})
 		report.SkippedFields += len(orphans)
 		for _, orphan := range orphans {
@@ -955,24 +955,25 @@ func walkTemplateNode(node jet.Node, scope dotState, refs, orphans *[]fieldRef) 
 	}
 }
 
-// resolveTemplatePath 把模板名解析到磁盘文件，规则与 main.go 的引用检查一致。
-func resolveTemplatePath(roots []string, name string) (string, bool) {
+// resolveTemplatePath 返回磁盘路径及实际加载根下的模板名称。
+func resolveTemplatePath(roots []string, name string) (string, string, bool) {
 	ref := strings.TrimPrefix(name, "/")
 	if ref == "" {
-		return "", false
+		return "", "", false
 	}
 	for _, root := range roots {
 		base := filepath.Join(root, filepath.FromSlash(ref))
 		if fileExists(base) {
-			return base, true
+			return base, relTemplatePath(root, base), true
 		}
 		for _, suffix := range []string{".jet", ".html.jet", ".jet.html", ".html"} {
 			if fileExists(base + suffix) {
-				return base + suffix, true
+				path := base + suffix
+				return path, relTemplatePath(root, path), true
 			}
 		}
 	}
-	return "", false
+	return "", "", false
 }
 
 // relTemplatePath 输出模板相对第一个模板根的路径（与既有告警格式一致）。

@@ -235,35 +235,32 @@ func (h *Handle) ArticleEditPage(c *web.Ctx) {
 
 // ArticleDetailPage 渲染文章只读详情：发布 / 改 URL / 详情预览 / 复制为独立页面都在这里。
 func (h *Handle) ArticleDetailPage(c *web.Ctx) {
-	ctx := c.Request().Context()
 	q, err := binding.ParseQuery[contentdto.ArticleIDQuery](c)
-	if err != nil {
-		q = &contentdto.ArticleIDQuery{}
-	}
-	q.Normalize()
-	if q.ProjectID == "" {
-		q.ProjectID = articleProjectOrDefault("", articleProjectOptions(ctx, h))
-	}
-	id := q.ID
-	if id == "" {
+	if err != nil || strings.TrimSpace(q.ID) == "" {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
 		return
 	}
+	q.Normalize()
+	pageview.RenderPage(c, ArticleDetailPageTemplate, h.articleDetailView(c, q))
+}
 
-	pageErr := facing.Msg{}
-	var item *contentdto.ContentResp
-	got, gerr := h.svc.Get(ctx, &contentdto.GetReq{ProjectID: q.ProjectID, ID: id})
-	if gerr != nil {
-		pageErr = articlePageErr(c, gerr)
-	} else {
-		item = got
+func (h *Handle) articleDetailView(c *web.Ctx, q *contentdto.ArticleIDQuery) *contentdto.ArticleDetailPageResp {
+	ctx := c.Request().Context()
+	projectID := q.ProjectID
+	if projectID == "" {
+		projectID = articleProjectOrDefault("", articleProjectOptions(ctx, h))
 	}
-	detailData := articleDetailPageData(ctx, h, item, id, pageErr, q.ProjectID)
+	item, err := h.svc.Get(ctx, &contentdto.GetReq{ProjectID: projectID, ID: q.ID})
+	var pageErr facing.Msg
+	if err != nil {
+		pageErr = articlePageErr(c, err)
+		item = nil
+	}
+	view := articleDetailPageData(ctx, h, item, q.ID, pageErr, projectID)
 	if siteID := strings.TrimSpace(c.QueryValue("siteId")); siteID != "" {
-		detailData.SelectedSiteID = siteID
-		detailData.SiteID = siteID
+		view.SelectedSiteID, view.SiteID = siteID, siteID
 	}
-	pageview.RenderPage(c, ArticleDetailPageTemplate, detailData)
+	return view
 }
 
 func articleApplyCategorySelection(ctx context.Context, h *Handle, form *contentdto.ArticleFormReq) {

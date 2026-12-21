@@ -154,12 +154,12 @@
         <h2 class="card-title">{{t("artPrevRealHead", "详情页预览")}}</h2>
         <div class="preview-thumb" data-preview-thumb data-preview-height="1600" data-preview-zoom="{{t("artPrevRealHead", "详情页预览")}}" role="button" tabindex="0">
             <iframe id="article-preview-frame" name="article-preview-frame" sandbox="allow-same-origin"
-                    src="{{ previewURL }}"
+                    src="{{ safeURL(previewURL) }}"
                     title="{{t("artPrevRealHead", "详情页预览")}}"></iframe>
         </div>
         <div class="action-row">
-            <a class="btn btn-ghost" href="{{ previewURL }}" target="article-preview-frame">{{t("artPrevRefresh", "刷新预览")}}</a>
-            <a class="btn btn-ghost" href="{{ previewURL }}" target="_blank" rel="noopener">{{t("artPrevOpenFull", "新标签打开（1:1）")}}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(previewURL) }}" target="article-preview-frame">{{t("artPrevRefresh", "刷新预览")}}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(previewURL) }}" target="_blank" rel="noopener">{{t("artPrevOpenFull", "新标签打开（1:1）")}}</a>
         </div>
     </section>
 
