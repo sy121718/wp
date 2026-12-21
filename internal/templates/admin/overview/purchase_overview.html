@@ -151,8 +151,8 @@
                     <td data-label="{{ t("supplier", "供应商") }}">{{ if b.SourceName }}{{ b.SourceName }}{{ else }}—{{ end }}</td>
                     <td data-label="{{ t("purchaseOrderNo", "采购单号") }}">{{ if b.OrderID }}{{ b.OrderID }}{{ else }}—{{ end }}</td>
                     <td data-label="{{ t("billAmount", "账单金额") }}">{{ b.Currency }} {{ fixed(b.Amount, 2) }}</td>
-                    <td data-label="{{ t("poBillPaid", "已付") }}">{{ fixed(b.PaidAmount, 2) }}</td>
-                    <td data-label="{{ t("poBillUnpaid", "未结") }}">{{ fixed(b.UnpaidAmount, 2) }}</td>
+                    <td data-label="{{ t("poBillPaid", "已付") }}">{{ b.Currency }} {{ fixed(b.PaidAmount, 2) }}</td>
+                    <td data-label="{{ t("poBillUnpaid", "未结") }}">{{ b.Currency }} {{ fixed(b.UnpaidAmount, 2) }}</td>
                     <td data-label="{{ t("poBillBooked", "入账日") }}">{{ b.BookedAt }}</td>
                     <td data-label="{{ t("poBillDue", "到期日") }}">{{ if b.DueAt }}{{ b.DueAt }}{{ else }}—{{ end }}</td>
                     <td data-label="{{ t("poBillOverdue", "逾期天数") }}">{{ if b.OverdueDays > 0 }}{{ b.OverdueDays }}{{ else }}—{{ end }}</td>

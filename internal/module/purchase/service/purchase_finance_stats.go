@@ -27,16 +27,15 @@ func (s *Service) PayableAging(ctx context.Context, projectID string) (*AgingBuc
 	if err != nil {
 		return nil, err
 	}
-	settings, _ := s.GetPurchaseSettings(ctx, pid)
-	alertDays := 7
-	if settings != nil {
-		alertDays = settings.DueAlertDays
+	settings, err := s.purchaseSettingsOf(ctx, pid)
+	if err != nil {
+		return nil, err
 	}
 	rows, rerr := s.m.ListUnpaidBillsWithPaid(ctx, pid)
 	if rerr != nil {
 		return nil, rerr
 	}
-	return agingBucketsOf(rows, alertDays, time.Now().UTC()), nil
+	return agingBucketsOf(rows, settings.DueAlertDays, time.Now().UTC()), nil
 }
 
 func agingBucketsOf(rows []purchasemodel.UnpaidBillRow, alertDays int, now time.Time) *AgingBuckets {
@@ -46,7 +45,7 @@ func agingBucketsOf(rows []purchasemodel.UnpaidBillRow, alertDays int, now time.
 		if b.IsReversal {
 			continue
 		}
-		remain := b.BaseAmount - b.PaidBase
+		remain := float64(amountCents(b.BaseAmount)-appliedBookCents(b)) / 100
 		if remain <= 0 {
 			continue
 		}
@@ -79,43 +78,36 @@ func agingBucketsOf(rows []purchasemodel.UnpaidBillRow, alertDays int, now time.
 
 // ThreeWayCompare 返回某采购单的三单对照：订购数 / 到货数 / 账单数（账单按行无法精确拆，用总额估件数近似）。
 func (s *Service) ThreeWayCompare(ctx context.Context, projectID, orderID string) (*purchasedto.ThreeWayMatchView, error) {
-	pid, err := s.resolveProjectID(ctx, projectID)
+	order, lines, err := s.purchaseOrderWithLines(ctx, projectID, orderID)
 	if err != nil {
 		return nil, err
 	}
-	order, oerr := s.m.GetPurchaseOrder(ctx, orderID, pid)
-	if oerr != nil {
-		return nil, oerr
-	}
-	lines, lerr := s.m.ListPurchaseLines(ctx, orderID, pid)
-	if lerr != nil {
-		return nil, lerr
-	}
+	return s.threeWayMatchOf(ctx, order, lines)
+}
+
+func (s *Service) threeWayMatchOf(ctx context.Context, order *purchasemodel.PurchaseOrderEntity,
+	lines []*purchasemodel.PurchaseLineEntity) (*purchasedto.ThreeWayMatchView, error) {
 	out := &purchasedto.ThreeWayMatchView{}
 	for _, l := range lines {
 		out.OrderedQty += l.Quantity
 		out.ReceivedQty += l.ReceivedQuantity
 	}
-	settings, _ := s.GetPurchaseSettings(ctx, pid)
-	tolerance := 5
-	if settings != nil {
-		tolerance = settings.MatchTolerancePct
+	settings, err := s.purchaseSettingsOf(ctx, order.ProjectID)
+	if err != nil {
+		return nil, err
 	}
 	// 账单数：在数据库侧精确汇总该单关联的非冲销账单主币种金额，无固定行数截断。
-	billedBase, berr := s.m.SumBillBaseByOrder(ctx, pid, orderID)
+	billedBase, berr := s.m.SumBillBaseByOrder(ctx, order.ProjectID, order.ID)
 	if berr != nil {
 		return nil, berr
 	}
-	orderBase := order.BaseTotal
-	if orderBase <= 0 {
-		orderBase = s.orderBaseTotalOf(ctx, pid, order)
-	}
+	orderBase := orderBaseTotalOf(order, lines)
 	if out.OrderedQty > 0 && orderBase > 0 {
 		out.BilledQty = int(float64(out.OrderedQty) * billedBase / orderBase)
 	}
 	if out.OrderedQty > 0 && billedBase > 0 && orderBase > 0 {
 		diffPct := abs64((billedBase - orderBase) / orderBase * 100)
-		out.OverTolerance = diffPct > float64(tolerance)
+		out.OverTolerance = diffPct > float64(settings.MatchTolerancePct)
 	}
 	return out, nil
 }

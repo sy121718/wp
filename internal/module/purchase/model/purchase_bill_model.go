@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"go_wp/pkg/rls"
 )
@@ -39,10 +40,12 @@ func (m *Model) InsertBillTx(ctx context.Context, tx *gorm.DB, e *BillEntity) er
 	return tx.WithContext(ctx).Create(e).Error
 }
 
-// UnpaidBillRow 是账单与累计已付金额（主币种）的 SQL 聚合行，用于应付账龄与未结明细共享查询。
+// UnpaidBillRow 是账单与累计核销本金（账单原币）的聚合行。
 type UnpaidBillRow struct {
 	BillEntity
-	PaidBase float64 `gorm:"column:paid_base"`
+	PaidAmount       float64 `gorm:"column:paid_amount"`
+	LegacyPaidAmount float64 `gorm:"column:legacy_paid_amount"`
+	PaidBookBase     float64 `gorm:"column:paid_book_base"`
 }
 
 func (m *Model) ListBills(ctx context.Context, projectID string, limit, offset int) ([]*BillEntity, error) {
@@ -80,27 +83,18 @@ func (m *Model) SumBillBaseByOrder(ctx context.Context, projectID, orderID strin
 	return total, err
 }
 
-// ListUnpaidBillsWithPaid 通过单条 GORM 子查询 LEFT JOIN 聚合返回工程下所有未结清的非冲销账单及其累计已付主币种金额。
-// 与旧实现相比无 2000/5000 行截断，且应付账龄与未结账单明细共享同一份查询结果。
+// ListUnpaidBillsWithPaid 返回未结清的非冲销账单，应付账龄与未结明细共享该聚合结果。
 func (m *Model) ListUnpaidBillsWithPaid(ctx context.Context, projectID string) ([]UnpaidBillRow, error) {
 	return m.ListUnpaidBillsWithPaidFiltered(ctx, projectID, "", "")
 }
 
 // ListUnpaidBillsWithPaidFiltered 在数据库侧按工程、可选供应商及可选采购单（精确 JSONB 成员或无关联通用账单）
-// 过滤未结清的非冲销账单及其累计已付主币种金额，避免先拉全工程再做内存筛选。
+// 过滤未结清的非冲销账单，再聚合各账单核销本金，不依赖历史汇兑差额字段。
 func (m *Model) ListUnpaidBillsWithPaidFiltered(ctx context.Context, projectID, sourceID, orderID string) ([]UnpaidBillRow, error) {
 	out := make([]UnpaidBillRow, 0)
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		paidSub := tx.Session(&gorm.Session{NewDB: true}).WithContext(ctx).
-			Model(&PaymentEntity{}).
-			Select("bill_id, SUM(CASE WHEN is_reversal THEN -base_amount ELSE base_amount END) AS paid_base").
-			Where("project_id = ? AND bill_id IS NOT NULL", projectID).
-			Group("bill_id")
-		q := tx.Session(&gorm.Session{NewDB: true}).WithContext(ctx).
-			Table("inventory_purchase_bills AS b").
-			Select("b.*, COALESCE(p.paid_base, 0) AS paid_base").
-			Joins("LEFT JOIN (?) AS p ON p.bill_id = b.id", paidSub).
-			Where("b.project_id = ? AND b.is_reversal = FALSE AND (b.base_amount - COALESCE(p.paid_base, 0)) > 0", projectID)
+		q := billsWithAppliedPayments(tx.WithContext(ctx), projectID).
+			Having("b.amount > " + billAppliedTotal)
 		if sourceID != "" {
 			q = q.Where("b.source_id = ?", sourceID)
 		}
@@ -110,6 +104,40 @@ func (m *Model) ListUnpaidBillsWithPaidFiltered(ctx context.Context, projectID, 
 		return q.Order("b.booked_at DESC, b.id DESC").Scan(&out).Error
 	})
 	return out, err
+}
+
+// 新付款直接累计已冻结的账单原币核销；历史付款缺失该事实时沿用原口径。
+// 冲销行保存正数，在汇总时取负；历史折算按账单币种的分位归一。
+const (
+	paymentSign       = `(CASE WHEN p.is_reversal THEN -1 ELSE 1 END)`
+	legacyBillApplied = `CASE WHEN p.currency = b.currency THEN p.amount
+		ELSE p.base_amount * b.amount / NULLIF(b.base_amount, 0) END`
+	billAppliedTotal   = `COALESCE(ROUND(SUM(` + paymentSign + ` * COALESCE(p.bill_applied_amount, ` + legacyBillApplied + `)), 2), 0)`
+	legacyAppliedTotal = `COALESCE(ROUND(SUM(` + paymentSign + ` * (` + legacyBillApplied + `))
+		FILTER (WHERE p.bill_applied_amount IS NULL), 2), 0)`
+	// 新记录的实付减当时汇兑差，等于实际入账本金。冲销的汇兑差已带负号。
+	billPaidBookBase = `COALESCE(SUM(` + paymentSign + ` * p.base_amount - p.fx_diff_base)
+		FILTER (WHERE p.bill_applied_amount IS NOT NULL), 0)`
+)
+
+func billsWithAppliedPayments(tx *gorm.DB, projectID string) *gorm.DB {
+	return tx.Table("inventory_purchase_bills AS b").
+		Select("b.*, "+billAppliedTotal+" AS paid_amount, "+legacyAppliedTotal+" AS legacy_paid_amount, "+billPaidBookBase+" AS paid_book_base").
+		Joins("LEFT JOIN inventory_purchase_payments AS p ON p.project_id = b.project_id AND p.bill_id = b.id").
+		Where("b.project_id = ? AND b.is_reversal = FALSE", projectID).Group("b.id")
+}
+
+// LockBillTx 串行化同一账单的付款；调用方须在工程事务中使用。
+func (m *Model) LockBillTx(ctx context.Context, tx *gorm.DB, projectID, billID string) error {
+	return tx.WithContext(ctx).Select("id").Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("project_id = ? AND id = ? AND is_reversal = FALSE", projectID, billID).First(&BillEntity{}).Error
+}
+
+// BillWithAppliedPaymentsTx 在锁定账单后读取最新实核销总额，不隐藏已结清账单。
+func (m *Model) BillWithAppliedPaymentsTx(ctx context.Context, tx *gorm.DB, projectID, billID string) (*UnpaidBillRow, error) {
+	row := &UnpaidBillRow{}
+	err := billsWithAppliedPayments(tx.WithContext(ctx), projectID).Where("b.id = ?", billID).Scan(row).Error
+	return row, err
 }
 
 func (m *Model) GetBill(ctx context.Context, id, projectID string) (*BillEntity, error) {

@@ -19,6 +19,30 @@
       "remark": "internal/module/purchase/enums/purchase_enums.go"
     },
     {
+      "key": "ErrPayApplyBad",
+      "value": "仅跨币种付款需要填写核销金额，金额须为大于零且最多两位小数的账单原币金额。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPayApplyOver",
+      "value": "核销金额超过账单未付余额。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPayBillBad",
+      "value": "找不到该供应商可核销的账单。",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
       "key": "ErrProdCostBad",
       "value": "生产成本无效",
       "scope": "response",
@@ -563,20 +587,20 @@
       "remark": "stage-c ui"
     },
     {
+      "key": "payBillApply",
+      "value": "核销金额（账单币种，仅跨币种）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase finance"
+    },
+    {
       "key": "payBillNone",
       "value": "不关联账单（定金 / 预付）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "purchase",
       "remark": "purchase.ui.payBillNone"
-    },
-    {
-      "key": "payHint",
-      "value": "付款汇率与账单汇率之差记入汇兑差异，不进库存成本；账单留空表示定金/预付。",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "purchase",
-      "remark": "stage-c ui"
     },
     {
       "key": "payMethod",

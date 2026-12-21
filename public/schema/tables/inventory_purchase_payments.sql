@@ -8,6 +8,7 @@ CREATE TABLE public.inventory_purchase_payments (
     payment_no text NOT NULL,
     source_id uuid NOT NULL,
     bill_id uuid,
+    bill_applied_amount numeric(14,2),
     order_ids jsonb DEFAULT '[]'::jsonb NOT NULL,
     currency text DEFAULT 'CNY'::text NOT NULL,
     amount numeric(14,2) NOT NULL,
@@ -26,7 +27,8 @@ CREATE TABLE public.inventory_purchase_payments (
     frozen_at timestamp with time zone,
     create_time timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT ck_purchase_payment_amount CHECK ((amount > (0)::numeric)),
-    CONSTRAINT ck_purchase_payment_base CHECK ((base_amount >= (0)::numeric))
+    CONSTRAINT ck_purchase_payment_base CHECK ((base_amount >= (0)::numeric)),
+    CONSTRAINT ck_purchase_payment_bill_applied CHECK (bill_applied_amount IS NULL OR (bill_id IS NOT NULL AND bill_applied_amount > 0))
 );
 
 CREATE TRIGGER trg_purchase_payments_freeze_guard BEFORE UPDATE OR DELETE ON public.inventory_purchase_payments FOR EACH ROW EXECUTE FUNCTION public.doc_freeze_guard('purchase_payment');
@@ -52,6 +54,8 @@ CREATE INDEX idx_purchase_payments_source ON public.inventory_purchase_payments 
 -- @phase comment
 COMMENT ON TABLE public.inventory_purchase_payments IS '采购付款（记账即冻结；bill_id 为空表示定金/预付；作废走冲销）';
 
-COMMENT ON COLUMN public.inventory_purchase_payments.fx_diff_base IS '汇兑差异（主币种）：付款汇率与账单汇率之差，不进库存成本';
+COMMENT ON COLUMN public.inventory_purchase_payments.fx_diff_base IS '汇兑差异（主币种）：实付主币减本次核销的账面本金，不进库存成本';
+
+COMMENT ON COLUMN public.inventory_purchase_payments.bill_applied_amount IS '本次核销账单原币金额；空值为预付或未记录原币核销额的历史付款';
 
 COMMENT ON COLUMN public.inventory_purchase_payments.bill_id IS '关联账单；为空表示定金/预付';

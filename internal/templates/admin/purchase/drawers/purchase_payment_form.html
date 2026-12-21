@@ -2,10 +2,10 @@
 {{import "../../partials/drawer_shell.html"}}
 {{import "../../partials/form_field.html"}}
 {{billID := .BillID}}
+{{payCurrency := ""}}
 {{yield drawerOpen(id="purchase-payment-form", action="/admin/inventory/purchases/payment")}}
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="orderId" value="{{ .OrderID }}">
-    <p class="hint">{{ t("payHint", "付款汇率与账单汇率之差记入汇兑差异，不进库存成本；账单留空表示定金/预付。") }}</p>
     <div class="form-grid">
         {{yield fieldOpen(id="pay-source", label=t("supplier", "供应商"))}}
         <input class="form-input" id="pay-source" type="text" value="{{if .SourceName}}{{.SourceName}}{{else}}{{.SourceID}}{{end}}" readonly>
@@ -15,19 +15,21 @@
         <select class="form-select" id="pay-bill" name="billId">
             <option value="">{{ t("payBillNone", "不关联账单（定金 / 预付）") }}</option>
             {{range _, b := .Bills}}
-            <option value="{{b.Value}}" {{if b.Value == billID}}selected{{end}}>{{b.BillNo}} · {{b.Currency}} {{b.UnpaidText}}</option>
+            <option value="{{b.Value}}" {{if b.Value == billID}}selected{{payCurrency = b.Currency}}{{end}}>{{b.BillNo}} · {{b.Currency}} {{fixed(b.UnpaidAmount, 2)}}</option>
             {{end}}
         </select>
         {{yield fieldClose()}}
-        {{yield fieldOpen(id="pay-cur", label=t("poSetCur", "币种"))}}
-        <select class="form-select" id="pay-cur" name="currency">
-            {{range _, cur := .Currencies}}
-            <option value="{{cur.Value}}" {{if cur.Value == "CNY"}}selected{{end}}>{{cur.Value}}</option>
-            {{end}}
-        </select>
+        {{yield fieldOpen(id="pay-cur", label=t("poSetCur", "币种"), required=true)}}
+        <input class="form-input" id="pay-cur" type="text" name="currency" value="{{payCurrency}}" list="pay-currencies" maxlength="8" required autocomplete="off">
+        <datalist id="pay-currencies">
+            {{range _, cur := .Currencies}}<option value="{{cur.Value}}"></option>{{end}}
+        </datalist>
         {{yield fieldClose()}}
         {{yield fieldOpen(id="pay-amt", label=t("billAmount", "金额"), required=true)}}
         <input class="form-input" id="pay-amt" type="text" name="amount" inputmode="decimal" required autocomplete="off">
+        {{yield fieldClose()}}
+        {{yield fieldOpen(id="pay-apply", label=t("payBillApply", "核销金额（账单币种，仅跨币种）"))}}
+        <input class="form-input" id="pay-apply" type="text" name="billAppliedAmount" inputmode="decimal" autocomplete="off">
         {{yield fieldClose()}}
         {{yield fieldOpen(id="pay-method", label=t("payMethod", "支付方式"))}}
         <select class="form-select" id="pay-method" name="method">

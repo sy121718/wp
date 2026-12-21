@@ -29,12 +29,11 @@ func (s *Service) PurchaseOverview(ctx context.Context, projectID, from, to stri
 	if uerr != nil {
 		return nil, uerr
 	}
-	settings, _ := s.GetPurchaseSettings(ctx, pid)
-	alertDays := 7
-	if settings != nil {
-		alertDays = settings.DueAlertDays
+	settings, err := s.purchaseSettingsOf(ctx, pid)
+	if err != nil {
+		return nil, err
 	}
-	aging := agingBucketsOf(unpaidRows, alertDays, time.Now().UTC())
+	aging := agingBucketsOf(unpaidRows, settings.DueAlertDays, time.Now().UTC())
 	out.PayableTotal, out.PayableNotDue = aging.Total, aging.NotDue
 	out.PayableOver30, out.PayableOver60, out.PayableOver90 = aging.Over30, aging.Over60, aging.Over90
 	out.DueSoon, out.Overdue = aging.DueSoon, aging.Overdue
@@ -47,9 +46,24 @@ func (s *Service) PurchaseOverview(ctx context.Context, projectID, from, to stri
 	if oerr != nil {
 		return nil, oerr
 	}
+	// 仅历史未冻结金额的单据需要批量回算；不逐单查行项目。
+	var legacyOrders []string
+	for _, o := range orders {
+		if o.BaseTotal <= 0 {
+			legacyOrders = append(legacyOrders, o.ID)
+		}
+	}
+	lines, err := s.m.ListPurchaseLinesByOrders(ctx, legacyOrders, pid)
+	if err != nil {
+		return nil, err
+	}
+	linesByOrder := make(map[string][]*purchasemodel.PurchaseLineEntity, len(legacyOrders))
+	for _, line := range lines {
+		linesByOrder[line.OrderID] = append(linesByOrder[line.OrderID], line)
+	}
 	supplierAmount := map[string]float64{}
 	for _, o := range orders {
-		amt := s.orderBaseTotalOf(ctx, pid, o)
+		amt := orderBaseTotalOf(o, linesByOrder[o.ID])
 		out.PeriodPurchaseBase += amt
 		supplierAmount[o.SourceID] += amt
 	}
@@ -103,15 +117,11 @@ func (s *Service) UnpaidBillOptions(ctx context.Context, projectID, sourceID, or
 	if err != nil {
 		return nil, err
 	}
-	names, nerr := s.m.SourceNames(ctx, pid)
-	if nerr != nil {
-		return nil, nerr
-	}
 	rows, uerr := s.m.ListUnpaidBillsWithPaidFiltered(ctx, pid, strings.TrimSpace(sourceID), strings.TrimSpace(orderID))
 	if uerr != nil {
 		return nil, uerr
 	}
-	return buildUnpaidBills(rows, names, time.Now().UTC()), nil
+	return buildUnpaidBills(rows, nil, time.Now().UTC()), nil
 }
 
 // SourceNameOf 取供应商名称（抽屉里只读展示，不再让人手填 id）。
@@ -120,14 +130,15 @@ func (s *Service) SourceNameOf(ctx context.Context, projectID, sourceID string) 
 	if err != nil {
 		return "", err
 	}
-	if strings.TrimSpace(sourceID) == "" {
+	sourceID = strings.TrimSpace(sourceID)
+	if sourceID == "" {
 		return "", nil
 	}
-	names, nerr := s.m.SourceNames(ctx, pid)
-	if nerr != nil {
-		return "", nerr
+	source, err := s.m.GetSource(ctx, sourceID, pid)
+	if err != nil {
+		return "", err
 	}
-	return names[sourceID], nil
+	return source.Name, nil
 }
 
 // buildUnpaidBills 由 SQL 聚合行组装未结账单明细。
@@ -140,8 +151,8 @@ func buildUnpaidBills(rows []purchasemodel.UnpaidBillRow,
 		if b.IsReversal {
 			continue
 		}
-		paid := b.PaidBase
-		unpaid := b.BaseAmount - paid
+		paid := b.PaidAmount
+		unpaid := b.Amount - paid
 		if unpaid <= 0 {
 			continue
 		}

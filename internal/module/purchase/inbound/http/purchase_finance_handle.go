@@ -2,7 +2,6 @@ package purchasehttp
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -105,7 +104,7 @@ func (h *purchaseFinanceHandle) financeDrawerData(c *web.Ctx, q *purchasedto.Fin
 	for _, b := range bills {
 		out.Bills = append(out.Bills, purchasedto.FinanceBillOption{
 			Value: b.ID, BillNo: b.BillNo, Currency: b.Currency,
-			UnpaidText: fmt.Sprintf("%.2f", b.UnpaidAmount), UnpaidRaw: b.UnpaidAmount,
+			UnpaidAmount: b.UnpaidAmount,
 		})
 		if b.Currency != "" && !seen[b.Currency] {
 			seen[b.Currency] = true
@@ -212,7 +211,7 @@ func (h *purchaseFinanceHandle) RecordPayment(c *web.Ctx) {
 	if _, serr := h.svc.RecordPayment(c.Request().Context(), &purchaseservice.PaymentReq{
 		ProjectID: form.ProjectID, PaymentNo: form.PaymentNo, SourceID: form.SourceID,
 		BillID: form.BillID, OrderIDs: orderIDs, Currency: form.Currency, Amount: form.Amount,
-		Method: form.Method, AttachmentIDs: form.AttachmentIDs, Remark: form.Remark,
+		BillAppliedAmount: form.BillAppliedAmount, Method: form.Method, AttachmentIDs: form.AttachmentIDs, Remark: form.Remark,
 		OperatorID: strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), OperatorName: builtin.OperatorName(c),
 	}); serr != nil {
 		pageview.FailScene(c, purchaseErrScene, serr)

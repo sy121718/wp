@@ -24,7 +24,7 @@ type PurchaseOverviewStats struct {
 	UnpaidBills []UnpaidBill
 }
 
-// UnpaidBill 是一条未结账单的展示事实：金额、已付、未结、到期与逾期天数。
+// UnpaidBill 是未结账单事实；金额、已核销本金及未结余额均使用账单原币。
 type UnpaidBill struct {
 	ID           string
 	BillNo       string

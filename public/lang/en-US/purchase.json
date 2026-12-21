@@ -19,6 +19,30 @@
       "remark": "internal/module/purchase/enums/purchase_enums.go"
     },
     {
+      "key": "ErrPayApplyBad",
+      "value": "Enter a positive amount in the bill currency, with up to two decimal places, only for payments in a different currency.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPayApplyOver",
+      "value": "The applied amount exceeds the outstanding bill balance.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
+      "key": "ErrPayBillBad",
+      "value": "No eligible bill was found for this supplier.",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
       "key": "ErrProdCostBad",
       "value": "Invalid production cost",
       "scope": "response",
@@ -563,20 +587,20 @@
       "remark": "stage-c ui"
     },
     {
+      "key": "payBillApply",
+      "value": "Applied amount (bill currency; cross-currency only)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "purchase finance"
+    },
+    {
       "key": "payBillNone",
       "value": "No bill (deposit / prepayment)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "purchase",
       "remark": "purchase.ui.payBillNone"
-    },
-    {
-      "key": "payHint",
-      "value": "The gap between payment and bill rates goes to FX difference, not stock cost; leave bill empty for deposit/prepayment.",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "purchase",
-      "remark": "stage-c ui"
     },
     {
       "key": "payMethod",

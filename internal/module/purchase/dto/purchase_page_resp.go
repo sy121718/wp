@@ -15,12 +15,12 @@ type PurchasesPageResp struct {
 	InternalSources []SourceOptionViewResp
 	Warehouses      []WarehouseOptionViewResp
 	VariantOptions  []VariantOptionViewResp
-	Orders         []PurchaseOrderViewResp
-	FilterStatus   string
-	FilterStatuses []string
-	FilterSource   string
-	FilterSources  []string
-	FilterKeyword  string
+	Orders          []PurchaseOrderViewResp
+	FilterStatus    string
+	FilterStatuses  []string
+	FilterSource    string
+	FilterSources   []string
+	FilterKeyword   string
 
 	Err string
 
@@ -284,13 +284,12 @@ type FinanceDrawerPageResp struct {
 	Methods    []FinanceValueOption
 }
 
-// FinanceBillOption 是未结账单下拉项：id + 账单号 + 未结金额（已取好显示串，模板直接拼）。
+// FinanceBillOption 是未结账单下拉项，未结金额使用账单原币。
 type FinanceBillOption struct {
-	Value       string
-	BillNo      string
-	Currency    string
-	UnpaidText  string
-	UnpaidRaw   float64
+	Value        string
+	BillNo       string
+	Currency     string
+	UnpaidAmount float64
 }
 
 // FinanceValueOption 是币种 / 支付方式下拉项；标签由模板按请求语言取词或直接显示值。
@@ -304,4 +303,3 @@ type PurchaseSettingsPageResp struct {
 	SelectedProject string
 	Settings        any
 }
-

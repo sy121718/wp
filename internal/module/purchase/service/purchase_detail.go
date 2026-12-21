@@ -10,27 +10,26 @@ import (
 	purchasemodel "go_wp/internal/module/purchase/model"
 )
 
-// 采购详情页：财务/退货/更正视图与详情页面数据聚合。
+// PurchaseDetailPage 聚合采购首屏事实；财务与退货明细由独立片段读取。
 func (s *Service) PurchaseDetailPage(ctx context.Context, req *purchasedto.GetPurchaseOrderReq,
 	projectID string, projects []projectcontract.ProjectResp, listQuery string) (*purchasedto.PurchaseDetailPageResp, error) {
-	q := &purchasedto.GetPurchaseOrderReq{ProjectID: projectID, ID: req.ID}
-	order, err := s.GetPurchaseOrder(ctx, q)
+	order, lines, err := s.purchaseOrderWithLines(ctx, projectID, req.ID)
 	if err != nil {
 		return nil, err
 	}
-	view := purchasedto.BuildOrderView(order)
+	match, err := s.threeWayMatchOf(ctx, order, lines)
+	if err != nil {
+		return nil, err
+	}
+	resp := s.purchaseOrderResp(ctx, order, lines, nil, nil)
+	view := purchasedto.BuildOrderView(resp)
 	d := &purchasedto.PurchaseDetailPageResp{
-		Projects: projects, SelectedProject: projectID, Order: view, HasOrder: true, ListQuery: listQuery,
+		Projects: projects, SelectedProject: order.ProjectID, Order: view, HasOrder: true, ListQuery: listQuery, Match: match,
 	}
 	d.ApplyCapabilities(view.Status)
-	m, merr := s.ThreeWayCompare(ctx, projectID, req.ID)
-	if merr != nil {
-		return nil, merr
-	}
-	d.Match = m
 	// 财务明细（账单/付款）与退货记录已迁入非默认页签按需加载（pd-finance / pd-extra），
 	// 主详情页不再同步查询完整账单/付款/退货明细；顶部三单匹配仅走数据库侧轻量 SUM。
-	if cerr := s.fillCorrectionView(ctx, d, order); cerr != nil {
+	if cerr := s.fillCorrectionView(ctx, d, resp); cerr != nil {
 		return nil, cerr
 	}
 	return d, nil
@@ -54,16 +53,9 @@ func (s *Service) computeOrderBase(ctx context.Context, projectID, currency stri
 	return fxRate, fxID, base, nil
 }
 
-func (s *Service) orderBaseTotalOf(ctx context.Context, projectID string, o *purchasemodel.PurchaseOrderEntity) float64 {
-	if o == nil {
-		return 0
-	}
+func orderBaseTotalOf(o *purchasemodel.PurchaseOrderEntity, lines []*purchasemodel.PurchaseLineEntity) float64 {
 	if o.BaseTotal > 0 {
 		return o.BaseTotal
-	}
-	lines, err := s.m.ListPurchaseLines(ctx, o.ID, projectID)
-	if err != nil {
-		return 0
 	}
 	total := o.ShippingFee + o.TaxFee + o.OtherFee
 	for _, l := range lines {

@@ -2,6 +2,9 @@ package purchaseservice
 
 import (
 	"context"
+	"errors"
+	"math"
+	"math/big"
 	"strconv"
 	"strings"
 	"time"
@@ -40,27 +43,23 @@ func (s *Service) RecordBill(ctx context.Context, req *BillReq) (string, error) 
 	if err != nil {
 		return "", err
 	}
+	settings, err := s.purchaseSettingsOf(ctx, pid)
+	if err != nil {
+		return "", err
+	}
 	currency := strings.ToUpper(strings.TrimSpace(req.Currency))
 	if currency == "" {
-		settings, _ := s.GetPurchaseSettings(ctx, pid)
-		if settings != nil && settings.DefaultCurrency != "" {
-			currency = strings.ToUpper(settings.DefaultCurrency)
-		}
+		currency = strings.ToUpper(settings.DefaultCurrency)
 	}
 	fxRate, fxID, base, ferr := s.freezeFX(ctx, pid, currency, req.Amount)
 	if ferr != nil {
 		return "", ferr
 	}
-	// 账期快照：取首个关联采购单的快照值（多单时以第一单为准），否则取设置默认。
-	termDays := 0
-	if settings, serr := s.GetPurchaseSettings(ctx, pid); serr == nil && settings != nil {
-		termDays = settings.DefaultTermDays
-	}
 	booked := req.BookedAt.UTC()
 	if booked.IsZero() {
 		booked = time.Now().UTC()
 	}
-	due := booked.AddDate(0, 0, termDays)
+	due := booked.AddDate(0, 0, settings.DefaultTermDays)
 	billID := uuid.NewString()
 	e := &purchasemodel.BillEntity{
 		ID: billID, ProjectID: pid, BillNo: strings.TrimSpace(req.BillNo),
@@ -84,24 +83,26 @@ func (s *Service) RecordBill(ctx context.Context, req *BillReq) (string, error) 
 
 // PaymentReq 是登记采购付款的输入。
 type PaymentReq struct {
-	ProjectID     string
-	PaymentNo     string
-	SourceID      string
-	BillID        string
-	OrderIDs      []string
-	Currency      string
-	Amount        float64
-	Method        string
-	PaidAt        time.Time
-	AttachmentIDs []int64
-	Remark        string
-	OperatorID    string
-	OperatorName  string
+	ProjectID string
+	PaymentNo string
+	SourceID  string
+	BillID    string
+	// BillAppliedAmount 是跨币种付款实际核销的账单原币金额。
+	BillAppliedAmount float64
+	OrderIDs          []string
+	Currency          string
+	Amount            float64
+	Method            string
+	PaidAt            time.Time
+	AttachmentIDs     []int64
+	Remark            string
+	OperatorID        string
+	OperatorName      string
 }
 
 // RecordPayment 登记一笔付款：支持定金/预付（BillID 为空）；汇兑差异只记账不进库存成本。
 func (s *Service) RecordPayment(ctx context.Context, req *PaymentReq) (string, error) {
-	if req == nil || req.Amount <= 0 || strings.TrimSpace(req.SourceID) == "" {
+	if req == nil || !validPaymentAmount(req.Amount) || strings.TrimSpace(req.SourceID) == "" {
 		return "", purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 	pid, err := s.resolveProjectID(ctx, req.ProjectID)
@@ -109,6 +110,25 @@ func (s *Service) RecordPayment(ctx context.Context, req *PaymentReq) (string, e
 		return "", err
 	}
 	currency := strings.ToUpper(strings.TrimSpace(req.Currency))
+	billID := strings.TrimSpace(req.BillID)
+	if billID == "" && req.BillAppliedAmount != 0 {
+		return "", purchaseenums.Err(purchaseenums.ErrPayApplyInvalid)
+	}
+	if billID != "" {
+		parsed, err := uuid.Parse(billID)
+		if err != nil {
+			return "", purchaseenums.Err(purchaseenums.ErrPayBillInvalid)
+		}
+		billID = parsed.String()
+		// 只在付款没有指定币种时预读冻结账单；汇率查询不占用账单锁。
+		if currency == "" {
+			bill, err := s.m.GetBill(ctx, billID, pid)
+			if err != nil {
+				return "", paymentBillError(err)
+			}
+			currency = bill.Currency
+		}
+	}
 	fxRate, fxID, base, ferr := s.freezeFX(ctx, pid, currency, req.Amount)
 	if ferr != nil {
 		return "", ferr
@@ -117,19 +137,21 @@ func (s *Service) RecordPayment(ctx context.Context, req *PaymentReq) (string, e
 	if paidAt.IsZero() {
 		paidAt = time.Now().UTC()
 	}
-	// 汇兑差异：付款主币种金额 - 账单主币种金额（按账单汇率算的部分）。
-	fxDiff := 0.0
-	if bid := strings.TrimSpace(req.BillID); bid != "" {
-		if bill, berr := s.m.GetBill(ctx, bid, pid); berr == nil && bill != nil {
-			fxDiff = base - bill.BaseAmount
-		}
+	// 按冻结汇率的八位精度换算实付分位，避免浮点乘法把半分进位算错。
+	const rateScale = 100_000_000
+	if !(base >= 0 && base < maxPaymentCents/100.0+1 && *fxRate > 0 && *fxRate < 1e10) {
+		return "", purchaseenums.Err(purchaseenums.ErrInvalidParam)
+	}
+	baseCents := roundedRatio(amountCents(req.Amount), int64(math.Round(*fxRate*rateScale)), rateScale)
+	if baseCents > maxPaymentCents {
+		return "", purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 	payID := uuid.NewString()
 	e := &purchasemodel.PaymentEntity{
 		ID: payID, ProjectID: pid, PaymentNo: strings.TrimSpace(req.PaymentNo),
-		SourceID: strings.TrimSpace(req.SourceID), BillID: optional(req.BillID),
+		SourceID: strings.TrimSpace(req.SourceID), BillID: optional(billID),
 		OrderIDs: jsonIDs(req.OrderIDs), Currency: currency, Amount: req.Amount,
-		FXRate: fxRate, FXRateID: fxID, BaseAmount: base, FXDiffBase: fxDiff,
+		FXRate: fxRate, FXRateID: fxID, BaseAmount: float64(baseCents) / 100,
 		Method: strings.TrimSpace(req.Method), PaidAt: paidAt,
 		AttachmentIDs: jsonIDs64(req.AttachmentIDs), Remark: strings.TrimSpace(req.Remark),
 		OperatorID: strings.TrimSpace(req.OperatorID), OperatorName: strings.TrimSpace(req.OperatorName),
@@ -138,12 +160,83 @@ func (s *Service) RecordPayment(ctx context.Context, req *PaymentReq) (string, e
 	if e.PaymentNo == "" {
 		e.PaymentNo = "PAY-" + payID[:8]
 	}
-	if ierr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+	if err := s.m.ProjectTransaction(ctx, pid, func(tx *gorm.DB) error {
+		if billID != "" {
+			if err := s.applyPaymentToBillTx(ctx, tx, e, req.BillAppliedAmount); err != nil {
+				return err
+			}
+		}
 		return s.m.InsertPaymentTx(ctx, tx, e)
-	}); ierr != nil {
-		return "", ierr
+	}); err != nil {
+		return "", err
 	}
 	return payID, nil
+}
+
+func (s *Service) applyPaymentToBillTx(ctx context.Context, tx *gorm.DB, payment *purchasemodel.PaymentEntity, applied float64) error {
+	billID, pid := *payment.BillID, payment.ProjectID
+	if err := s.m.LockBillTx(ctx, tx, pid, billID); err != nil {
+		return paymentBillError(err)
+	}
+	bill, err := s.m.BillWithAppliedPaymentsTx(ctx, tx, pid, billID)
+	if err != nil {
+		return err
+	}
+	if bill.SourceID != payment.SourceID {
+		return purchaseenums.Err(purchaseenums.ErrPayBillInvalid)
+	}
+	if payment.Currency == bill.Currency {
+		if applied != 0 {
+			return purchaseenums.Err(purchaseenums.ErrPayApplyInvalid)
+		}
+		applied = payment.Amount
+	} else if !validPaymentAmount(applied) {
+		return purchaseenums.Err(purchaseenums.ErrPayApplyInvalid)
+	}
+	before := amountCents(bill.PaidAmount)
+	after := before + amountCents(applied)
+	if after > amountCents(bill.Amount) {
+		return purchaseenums.Err(purchaseenums.ErrPayApplyOver)
+	}
+	// 目标累计本金减已入账本金，尾差由后续付款吸收；冲销后也以实际账面数为准。
+	principal := billPrincipalCents(bill.BillEntity, after) - appliedBookCents(*bill)
+	payment.BillAppliedAmount = &applied
+	payment.FXDiffBase = float64(amountCents(payment.BaseAmount)-principal) / 100
+	return nil
+}
+
+func paymentBillError(err error) error {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return purchaseenums.Err(purchaseenums.ErrPayBillInvalid)
+	}
+	return err
+}
+
+const maxPaymentCents = 99_999_999_999_999 // numeric(14,2)
+
+func amountCents(amount float64) int64 { return int64(math.Round(amount * 100)) }
+
+func validPaymentAmount(amount float64) bool {
+	return amount > 0 && amount <= maxPaymentCents/100.0 && float64(amountCents(amount))/100 == amount
+}
+
+func appliedBookCents(bill purchasemodel.UnpaidBillRow) int64 {
+	return amountCents(bill.PaidBookBase) + billPrincipalCents(bill.BillEntity, amountCents(bill.LegacyPaidAmount))
+}
+
+func billPrincipalCents(bill purchasemodel.BillEntity, appliedCents int64) int64 {
+	return roundedRatio(appliedCents, amountCents(bill.BaseAmount), amountCents(bill.Amount))
+}
+
+// roundedRatio 按精确整数比例四舍五入，避免半分偏移和大金额相乘溢出。
+func roundedRatio(value, multiplier, divisor int64) int64 {
+	var scaled big.Int
+	scaled.Mul(big.NewInt(value), big.NewInt(multiplier))
+	sign := scaled.Sign()
+	scaled.Abs(&scaled)
+	scaled.Add(&scaled, big.NewInt(divisor/2))
+	scaled.Quo(&scaled, big.NewInt(divisor))
+	return int64(sign) * scaled.Int64()
 }
 
 // GetPurchaseSettings 读采购设置（无则默认）。
@@ -152,12 +245,19 @@ func (s *Service) GetPurchaseSettings(ctx context.Context, projectID string) (*P
 	if err != nil {
 		return nil, err
 	}
-	row, gerr := s.m.GetPurchaseSettings(ctx, pid)
-	if gerr != nil || row == nil {
+	return s.purchaseSettingsOf(ctx, pid)
+}
+
+func (s *Service) purchaseSettingsOf(ctx context.Context, projectID string) (*PurchaseSettings, error) {
+	row, err := s.m.GetPurchaseSettings(ctx, projectID)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return &PurchaseSettings{
 			DefaultCurrency: "", DefaultTermDays: 0, AllocMethod: "qty",
 			MatchTolerancePct: 5, DueAlertDays: 7, CodePrefix: "PO", RequireReceiptVoucher: true,
 		}, nil
+	}
+	if err != nil {
+		return nil, err
 	}
 	return &PurchaseSettings{
 		DefaultCurrency: row.DefaultCurrency, DefaultTermDays: row.DefaultTermDays,

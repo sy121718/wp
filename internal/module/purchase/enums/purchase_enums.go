@@ -19,7 +19,10 @@ const (
 )
 
 const (
-	ErrInvalidParam = "ErrInvalidParam"
+	ErrInvalidParam    = "ErrInvalidParam"
+	ErrPayApplyInvalid = "ErrPayApplyBad"
+	ErrPayApplyOver    = "ErrPayApplyOver"
+	ErrPayBillInvalid  = "ErrPayBillBad"
 
 	ErrSourceNotFound      = "ErrPurSrcMiss"
 	ErrSourceNameRequired  = "ErrSrcNeedName"
@@ -184,6 +187,9 @@ const (
 )
 
 var errStatuses = map[string]int{
+	ErrPayApplyInvalid: http.StatusUnprocessableEntity,
+	ErrPayApplyOver:    http.StatusConflict,
+	ErrPayBillInvalid:  http.StatusNotFound,
 
 	ErrSourceNotFound:        http.StatusNotFound,
 	ErrPurchaseOrderNotFound: http.StatusNotFound,

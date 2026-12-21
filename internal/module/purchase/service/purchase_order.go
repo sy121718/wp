@@ -458,23 +458,32 @@ func orJoinRemark(existing, extra string) string {
 	return existing + "；" + extra
 }
 
-func (s *Service) GetPurchaseOrder(ctx context.Context, req *purchasedto.GetPurchaseOrderReq) (res *purchasedto.PurchaseOrderResp, err error) {
-	if req == nil || strings.TrimSpace(req.ID) == "" {
+// GetPurchaseOrder 读取指定工程的采购单及其行项目。
+func (s *Service) GetPurchaseOrder(ctx context.Context, req *purchasedto.GetPurchaseOrderReq) (*purchasedto.PurchaseOrderResp, error) {
+	if req == nil {
 		return nil, purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
-	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
-	if err != nil {
-		return nil, err
-	}
-	order, err := s.m.GetPurchaseOrder(ctx, req.ID, projectID)
-	if err != nil {
-		return nil, mapPurchaseOrderNotFound(err)
-	}
-	lines, err := s.m.ListPurchaseLines(ctx, order.ID, order.ProjectID)
+	order, lines, err := s.purchaseOrderWithLines(ctx, req.ProjectID, req.ID)
 	if err != nil {
 		return nil, err
 	}
 	return s.purchaseOrderResp(ctx, order, lines, nil, nil), nil
+}
+
+func (s *Service) purchaseOrderWithLines(ctx context.Context, projectID, orderID string) (*purchasemodel.PurchaseOrderEntity, []*purchasemodel.PurchaseLineEntity, error) {
+	if strings.TrimSpace(orderID) == "" {
+		return nil, nil, purchaseenums.Err(purchaseenums.ErrInvalidParam)
+	}
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, nil, err
+	}
+	order, err := s.m.GetPurchaseOrder(ctx, orderID, pid)
+	if err != nil {
+		return nil, nil, mapPurchaseOrderNotFound(err)
+	}
+	lines, err := s.m.ListPurchaseLines(ctx, order.ID, pid)
+	return order, lines, err
 }
 
 func (s *Service) ListPurchaseOrders(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (list []*purchasedto.PurchaseOrderResp, err error) {

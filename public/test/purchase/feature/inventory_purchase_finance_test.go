@@ -7,6 +7,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
+	fxcontract "go_wp/internal/module/fx/contract"
+	fxservice "go_wp/internal/module/fx/service"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchaseservice "go_wp/internal/module/purchase/service"
@@ -75,6 +79,104 @@ func TestCloseOrderFreezes(t *testing.T) {
 		Amount: 100, OrderIDs: []string{order.ID}, OperatorName: "test",
 	}); err != nil {
 		t.Fatalf("关单后记账单应允许: %v", err)
+	}
+}
+
+func TestPurchaseInstallmentsUseBillPrincipal(t *testing.T) {
+	f := newPurchaseFixture(t)
+	ctx := t.Context()
+	srcID := mustSourceID(t, f)
+	fx := fxservice.NewService(fxservice.Deps{DB: f.db, Projects: f.projects})
+	setRate := func(rate string, at time.Time) {
+		t.Helper()
+		_, err := fx.AddManualRate(ctx, &fxcontract.AddManualRateReq{
+			ProjectID: f.projectID, Base: "USD", Quote: "CNY", Rate: rate, EffectiveAt: at.Format(time.RFC3339),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	checkOptions := func(currency string, unpaid, agingBase float64) {
+		t.Helper()
+		options, err := f.purchase.UnpaidBillOptions(ctx, f.projectID, srcID, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if unpaid == 0 {
+			if len(options) != 0 {
+				t.Fatalf("已结清的账单还在候选中：%+v", options)
+			}
+		} else if len(options) != 1 || options[0].Currency != currency || options[0].UnpaidAmount != unpaid {
+			t.Fatalf("余额应为 %s %.2f，实际 %v", currency, unpaid, options)
+		}
+		aging, err := f.purchase.PayableAging(ctx, f.projectID)
+		if err != nil || aging.Total != agingBase {
+			t.Fatalf("主币账龄应为 %.2f，实际 %+v，错误 %v", agingBase, aging, err)
+		}
+	}
+	bill := func(currency string, amount float64) string {
+		t.Helper()
+		id, err := f.purchase.RecordBill(ctx, &purchaseservice.BillReq{
+			ProjectID: f.projectID, SourceID: srcID, Currency: currency, Amount: amount,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	pay := func(billID, currency string, amount, wantBase, wantFX float64) {
+		t.Helper()
+		id, err := f.purchase.RecordPayment(ctx, &purchaseservice.PaymentReq{
+			ProjectID: f.projectID, SourceID: srcID, BillID: billID, Currency: currency, Amount: amount,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got struct{ BaseAmount, FXDiffBase float64 }
+		if err := f.db.Table("inventory_purchase_payments").Where("id = ?", id).Take(&got).Error; err != nil {
+			t.Fatal(err)
+		}
+		if got.BaseAmount != wantBase || got.FXDiffBase != wantFX {
+			t.Fatalf("实付主币/汇兑差异=%v，预期 %v/%v", got, wantBase, wantFX)
+		}
+	}
+
+	cny := bill("CNY", 1000)
+	pay(cny, "CNY", 300, 300, 0)
+	checkOptions("CNY", 700, 700)
+	pay(cny, "CNY", 700, 700, 0)
+	checkOptions("CNY", 0, 0)
+
+	now := time.Now().UTC()
+	setRate("7", now.Add(-2*time.Minute))
+	usd := bill("USD", 100)
+	checkOptions("USD", 100, 700)
+	setRate("8", now.Add(-time.Minute))
+	pay(usd, "USD", 30, 240, 30)
+	checkOptions("USD", 70, 490)
+	pay(usd, "USD", 70, 560, 70)
+	checkOptions("USD", 0, 0)
+	pay("", "CNY", 50, 50, 0)
+
+	if id, err := f.purchase.RecordPayment(ctx, &purchaseservice.PaymentReq{
+		ProjectID: f.projectID, SourceID: srcID, BillID: uuid.NewString(), Currency: "CNY", Amount: 50,
+	}); err == nil || id != "" {
+		t.Fatalf("显式关联的账单不存在时不应写入付款：id=%q err=%v", id, err)
+	}
+	var count int64
+	if err := f.db.Table("inventory_purchase_payments").Count(&count).Error; err != nil || count != 5 {
+		t.Fatalf("应只保留五笔成功登记，实际 %d，错误 %v", count, err)
+	}
+
+	// 夹具使用单独的临时工程库，破坏设置表名以模拟读取故障。
+	if err := f.db.Exec("ALTER TABLE purchase_settings RENAME TO purchase_settings_unavailable").Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.purchase.GetPurchaseSettings(ctx, f.projectID); err == nil {
+		t.Fatal("设置表不可读不能当成没有配置")
+	}
+	if _, err := f.purchase.PayableAging(ctx, f.projectID); err == nil {
+		t.Fatal("设置表不可读时不能假定账龄阈值")
 	}
 }
 

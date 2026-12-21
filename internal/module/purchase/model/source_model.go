@@ -62,7 +62,7 @@ func (m *Model) CreateSource(ctx context.Context, e *SourceEntity) (err error) {
 func (m *Model) GetSource(ctx context.Context, id, projectID string) (e *SourceEntity, err error) {
 	e = &SourceEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&SourceEntity{}).Where("id = ?", id).First(e).Error
+		return tx.WithContext(ctx).Model(&SourceEntity{}).Where("id = ? AND project_id = ?", id, projectID).First(e).Error
 	})
 	return e, err
 }

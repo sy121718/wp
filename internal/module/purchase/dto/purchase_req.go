@@ -182,17 +182,18 @@ type BillForm struct {
 
 // PaymentForm 是登记付款抽屉表单。
 type PaymentForm struct {
-	ProjectID     string  `form:"projectId"`
-	PaymentNo     string  `form:"paymentNo"`
-	SourceID      string  `form:"sourceId"`
-	BillID        string  `form:"billId"`
-	OrderID       string  `form:"orderId"`
-	Currency      string  `form:"currency"`
-	Amount        float64 `form:"amount"`
-	Method        string  `form:"method"`
-	PaidAt        string  `form:"paidAt"`
-	AttachmentIDs []int64 `form:"attachmentIds"`
-	Remark        string  `form:"remark"`
+	ProjectID         string  `form:"projectId"`
+	PaymentNo         string  `form:"paymentNo"`
+	SourceID          string  `form:"sourceId"`
+	BillID            string  `form:"billId"`
+	OrderID           string  `form:"orderId"`
+	Currency          string  `form:"currency"`
+	Amount            float64 `form:"amount"`
+	BillAppliedAmount float64 `form:"billAppliedAmount"`
+	Method            string  `form:"method"`
+	PaidAt            string  `form:"paidAt"`
+	AttachmentIDs     []int64 `form:"attachmentIds"`
+	Remark            string  `form:"remark"`
 }
 
 // FinanceDrawerQuery 是账单/付款抽屉的查询参数。
