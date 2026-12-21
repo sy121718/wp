@@ -70,6 +70,12 @@ func renderCommentsPage(t *testing.T, svc *stubCommentSvc, projects stubProjects
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t / tf 依赖它。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return withReviewPerm && method == http.MethodPost && strings.HasPrefix(path, "/api/comment/")
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	h := NewHandle(svc, projects, nil)
 	engine.GET("/admin/comments", pageview.Slot(CommentsPageTemplate, pageview.RenderPage), func(c *web.Ctx) {
 		perm := map[string]bool{"comment:list": true}
@@ -78,7 +84,6 @@ func renderCommentsPage(t *testing.T, svc *stubCommentSvc, projects stubProjects
 		}
 
 		c.Set(adminctx.PermSetKey, perm)
-		c.Set(adminctx.ButtonsKey, buttonsOf(perm))
 		h.CommentsPage(c)
 	})
 	rec := httptest.NewRecorder()

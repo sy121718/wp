@@ -288,7 +288,6 @@ func cardData(base aidto.ProviderCardBase, provider aidto.Provider, defaultBaseU
 
 		CSRFToken: base.CSRFToken,
 		PermSet:   base.PermSet,
-		Buttons:   base.Buttons,
 	}
 }
 
@@ -296,7 +295,7 @@ func cardData(base aidto.ProviderCardBase, provider aidto.Provider, defaultBaseU
 func aiProviderCardData(c *web.Ctx, p aidto.Provider) map[string]any {
 	facts := pageview.PageFacts(c)
 	return pageview.ViewMap(cardData(aidto.ProviderCardBase{
-		CSRFToken: facts.CSRFToken, PermSet: facts.PermSet, Buttons: facts.Buttons,
+		CSRFToken: facts.CSRFToken, PermSet: facts.PermSet,
 	}, p, aiservice.BuiltinBaseURL(p.ProviderKey)))
 }
 
@@ -308,7 +307,6 @@ func providerCardModels(c *web.Ctx, p aidto.Provider) map[string]any {
 		"Rows":            card["Rows"],
 		"ProtocolOptions": card["ProtocolOptions"],
 		"DefaultBaseURL":  card["DefaultBaseURL"],
-		"Buttons":         card["Buttons"],
 		"csrf_token":      card["csrf_token"],
 		"PermSet":         card["PermSet"],
 	}

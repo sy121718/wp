@@ -22,10 +22,9 @@ import (
 // 页面渲染因此分裂成两套入口；合并到这里后只有一套。
 
 const (
-	// PermSetKey / ButtonsKey / NavTreeKey 是应用中间件写入请求上下文的键名。
+	// PermSetKey / NavTreeKey 是应用中间件写入请求上下文的键名。
 	// 值必须与中间件一致，否则页面权限集会恒为空 map（静默失效）。
 	PermSetKey = "perm_set"
-	ButtonsKey = "button_set"
 	NavTreeKey = "nav_tree"
 
 	// 会话身份事实：会话中间件写入，页面渲染只读，用于顶栏用户菜单。
@@ -127,7 +126,6 @@ type Facts struct {
 	CSRFToken    string
 	T            func(key, fallback string) string
 	PermSet      map[string]bool
-	Buttons      map[string]bool
 	LangRedirect string
 	RequestPath  string
 }
@@ -138,18 +136,12 @@ func PageFacts(c *web.Ctx) Facts {
 		T:            ScopeTranslate(c),
 		CSRFToken:    CSRF(c),
 		PermSet:      map[string]bool{},
-		Buttons:      map[string]bool{},
 		LangRedirect: ScopeLangRedirect(c),
 		RequestPath:  ScopeRequestURI(c),
 	}
 	if v, ok := c.Get(PermSetKey); ok {
 		if m, ok := v.(map[string]bool); ok {
 			f.PermSet = m
-		}
-	}
-	if v, ok := c.Get(ButtonsKey); ok {
-		if m, ok := v.(map[string]bool); ok {
-			f.Buttons = m
 		}
 	}
 	return f
@@ -177,14 +169,6 @@ func PrepareFragment(c *web.Ctx, data map[string]any) map[string]any {
 		}
 	}
 	data["PermSet"] = set
-
-	buttons := map[string]bool{}
-	if v, ok := c.Get(ButtonsKey); ok {
-		if m, ok := v.(map[string]bool); ok {
-			buttons = m
-		}
-	}
-	data["Buttons"] = buttons
 	if _, ok := data["canAccess"]; !ok {
 		data["canAccess"] = func(rawURL string, method ...string) bool { return CanAccess(c, rawURL, method...) }
 	}

@@ -124,7 +124,6 @@ func TestPrepareFragmentSkipsNavTreeAndUserShell(t *testing.T) {
 		c := webtest.Context(nil, rec)
 		c.SetRequest(httptest.NewRequest(http.MethodGet, path, nil))
 		c.Set(PermSetKey, map[string]bool{"order.view": true})
-		c.Set(ButtonsKey, map[string]bool{"order.export": true})
 		if isFrag {
 			c.Protocol = web.ProtocolHTMLFragment
 			c.Set(ctxFragment, true)
@@ -148,9 +147,6 @@ func TestPrepareFragmentSkipsNavTreeAndUserShell(t *testing.T) {
 	}
 	if perms, _ := frag["PermSet"].(map[string]bool); !perms["order.view"] {
 		t.Fatalf("PrepareFragment 缺少 PermSet: %#v", frag["PermSet"])
-	}
-	if btns, _ := frag["Buttons"].(map[string]bool); !btns["order.export"] {
-		t.Fatalf("PrepareFragment 缺少 Buttons: %#v", frag["Buttons"])
 	}
 	if _, ok := frag["t"].(func(string, string, ...any) string); !ok {
 		t.Fatalf("PrepareFragment 缺少取词函数 t: %#v", frag["t"])

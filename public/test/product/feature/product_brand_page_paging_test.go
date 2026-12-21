@@ -43,9 +43,6 @@ func newBrandPagingEnv(t *testing.T) (*web.Router, *gorm.DB, *projectservice.Ser
 		c.Set(adminctx.PermSetKey, map[string]bool{
 			"product:brand_create": true, "product:brand_update": true, "product:brand_delete": true,
 		})
-		c.Set(adminctx.ButtonsKey, map[string]bool{
-			"product.brand_create": true, "product.brand_update": true, "product.brand_delete": true,
-		})
 
 	})
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

@@ -72,7 +72,6 @@ type ToolCallListResp struct {
 type ToolCallAuditView struct {
 	CSRFToken string `view:"csrf_token"`
 	PermSet   any    `view:"PermSet"`
-	Buttons   any    `view:"Buttons"`
 
 	// MineOnly 为真时页面标题与导语按「我的」口径取词。
 	MineOnly bool

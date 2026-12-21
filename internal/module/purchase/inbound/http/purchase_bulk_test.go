@@ -59,7 +59,6 @@ func purchaseTestRouter(t *testing.T, svc purchasecontract.PurchaseService) *web
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
-		c.Set(pageview.ButtonsKey, map[string]bool{"inventory.purchase_update": true, "inventory.purchase_receipt": true})
 		c.Next()
 	})
 	pageview.SetAdminPort(pageview.AdminPort{

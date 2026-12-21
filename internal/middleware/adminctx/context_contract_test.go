@@ -52,7 +52,7 @@ func TestAdminctxMiddlewareWritesTheKeysThisPackageNames(t *testing.T) {
 	r.Use(PermContextMiddleware(contextKeyAuthzStub{}))
 	r.GET("/admin/pages", func(c *web.Ctx) {
 		reached = true
-		for _, k := range []string{PermSetKey, ButtonsKey, NavTreeKey} {
+		for _, k := range []string{PermSetKey, NavTreeKey} {
 			if v, ok := c.Get(k); ok {
 				captured.Set(k, v)
 			}
@@ -71,13 +71,6 @@ func TestAdminctxMiddlewareWritesTheKeysThisPackageNames(t *testing.T) {
 	if set, ok := v.(map[string]bool); !ok || !set["page:view"] {
 		t.Fatalf("PermSetKey 下的值不是中间件写入的权限集：%#v", v)
 	}
-	bv, ok := captured.Get(ButtonsKey)
-	if !ok {
-		t.Fatalf("本包常量 %s=%q 读不到东西 —— 按钮码集合键名分歧（按钮会全部隐藏）", "ButtonsKey", ButtonsKey)
-	}
-	if buttons, ok := bv.(map[string]bool); !ok || !buttons["page.edit"] {
-		t.Fatalf("ButtonsKey 下的值不是中间件写入的按钮集：%#v", bv)
-	}
 	tv, ok := captured.Get(NavTreeKey)
 	if !ok {
 		t.Fatalf("本包常量 %s=%q 读不到东西 —— 授权导航树键名分歧（侧栏会整块为空）", "NavTreeKey", NavTreeKey)
@@ -91,7 +84,6 @@ func TestContextKeyLiterals(t *testing.T) {
 	cases := []struct{ name, got, want string }{
 		{"PermSetKey", PermSetKey, "perm_set"},
 		{"NavTreeKey", NavTreeKey, "nav_tree"},
-		{"ButtonsKey", ButtonsKey, "button_set"},
 	}
 	for _, c := range cases {
 		if c.got != c.want {

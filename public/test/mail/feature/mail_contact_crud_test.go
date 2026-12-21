@@ -38,7 +38,6 @@ func newMailContactCrudRouter(t *testing.T, svc *mailservice.Service, perms map[
 	if perms != nil {
 		router.Use(func(c *web.Ctx) {
 			c.Set(adminctx.PermSetKey, perms)
-			c.Set(adminctx.ButtonsKey, buttonsOf(perms))
 			c.Next()
 		})
 	}

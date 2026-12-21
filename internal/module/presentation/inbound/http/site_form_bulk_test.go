@@ -61,8 +61,14 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 	e.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.InstallOnRouter(e)
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return (method == http.MethodGet && path == "/admin/pages/form-inbox") ||
+				(method == http.MethodPost && (path == "/admin/pages/form-inbox/bulk-status" || path == "/admin/pages/form-inbox/bulk-delete"))
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	e.Use(func(c *web.Ctx) {
-		c.Set(pageview.ButtonsKey, map[string]bool{"formInbox": true})
 		text.AttachScope(c)
 		c.Next()
 	})

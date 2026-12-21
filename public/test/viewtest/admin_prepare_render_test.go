@@ -35,7 +35,6 @@ func TestPrepareInjectsShellFactsWithRealPipeline(t *testing.T) {
 	engine.GET("/admin/products", func(c *web.Ctx) {
 
 		c.Set(adminctx.PermSetKey, map[string]bool{"product.list": true})
-		c.Set(adminctx.ButtonsKey, map[string]bool{"product.create": true})
 		c.Set(view.NavTreeKey, navNodes(prepareRenderNavTree()))
 		c.SetHeader("Cache-Control", "no-store")
 		c.HTML(http.StatusOK, "probe.html", view.PreparePage(c, map[string]any{"Title": "商品"}))

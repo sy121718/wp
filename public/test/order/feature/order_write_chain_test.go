@@ -12,7 +12,6 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/internal/middleware/adminctx"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
@@ -133,7 +132,6 @@ func orderChainEngine(t *testing.T, listPage, detailPage web.Middleware, routes 
 			pageview.InstallOnRouter(e)
 			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			e.Use(func(c *web.Ctx) {
-				c.Set(adminctx.ButtonsKey, map[string]bool{"order.status": true, "order.cancel": true, "order.refund": true, "order.note": true})
 				c.Next()
 			})
 			e.GET("/admin/orders", pageview.Slot(orderhttp.OrderListPageTemplate, pageview.RenderPage), listPage)

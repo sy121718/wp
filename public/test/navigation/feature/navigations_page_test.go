@@ -27,7 +27,6 @@ func renderNavigationsPage(t *testing.T, page web.Middleware, projectID string, 
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/navigations", pageview.Slot(navigationhttp.NavigationsPageTemplate, pageview.RenderPage), func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, perms)
-		c.Set(adminctx.ButtonsKey, buttonsOf(perms))
 		page(c)
 	})
 
@@ -47,7 +46,6 @@ func renderNavigationNewPage(t *testing.T, page web.Middleware, projectID string
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/navigations/new", pageview.Slot(navigationhttp.NavigationsNewPageTemplate, pageview.RenderPage), func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, perms)
-		c.Set(adminctx.ButtonsKey, buttonsOf(perms))
 		page(c)
 	})
 	recorder := httptest.NewRecorder()

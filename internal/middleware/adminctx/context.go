@@ -11,14 +11,11 @@ const (
 	PermSetKey = "perm_set"
 
 	NavTreeKey = "nav_tree"
-
-	ButtonsKey = "button_set"
 )
 
 func PermContextMiddleware(authz admincontract.AuthzContextService) web.Middleware {
 	return func(c *web.Ctx) {
 		set := map[string]bool{}
-		buttons := map[string]bool{}
 		if authz != nil {
 			if v, ok := c.Get("user_id"); ok {
 				if uid, ok := v.(int64); ok && uid > 0 {
@@ -33,16 +30,7 @@ func PermContextMiddleware(authz admincontract.AuthzContextService) web.Middlewa
 							set[code] = true
 						}
 
-						if list, berr := authz.AuthorizedButtonCodes(c.Request().Context(), codes); berr != nil {
-							logger.Scene("dashboard").With("userId", uid).
-								Error(berr, "按钮码查询失败，本页按钮按无权限渲染")
-						} else {
-							for _, b := range list {
-								buttons[b] = true
-							}
-						}
-
-						// 局部片段不需要整页侧栏菜单树；仅保留权限集与按钮集供片段内部鉴权控制。
+						// 局部片段不需要整页侧栏菜单树；仅保留权限集供片段内部鉴权控制。
 						if !(c.ProtocolDeclared() && c.Protocol == web.ProtocolHTMLFragment) {
 							tree, terr := authz.BuildAuthorizedTree(c.Request().Context(), codes)
 							if terr != nil {
@@ -57,7 +45,6 @@ func PermContextMiddleware(authz admincontract.AuthzContextService) web.Middlewa
 			}
 		}
 		c.Set(PermSetKey, set)
-		c.Set(ButtonsKey, buttons)
 		c.Next()
 	}
 }

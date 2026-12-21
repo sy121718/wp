@@ -45,7 +45,6 @@ func newTemplateScopePageEngine(t *testing.T) (*web.Router, *projectScopeFixture
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{"contenttemplate:create": true})
-		c.Set(adminctx.ButtonsKey, map[string]bool{"contenttemplate.create": true})
 	})
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: base.products, Reader: base.products, Templates: base.templates, Instances: base.pres})
 

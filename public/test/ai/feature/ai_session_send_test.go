@@ -201,9 +201,6 @@ func serveSessionsPage(t *testing.T, ph *aihttp.Handle) *httptest.ResponseRecord
 		c.Set(adminctx.PermSetKey, map[string]bool{
 			"ai:provider_list": true, "ai:session_list": true, "ai:chat": true,
 		})
-		c.Set(adminctx.ButtonsKey, map[string]bool{
-			"ai.provider_list": true, "ai.session_list": true, "ai.chat": true,
-		})
 
 		c.Next()
 	})

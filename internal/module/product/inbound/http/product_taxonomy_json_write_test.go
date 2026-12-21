@@ -9,13 +9,14 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/internal/middleware/adminctx"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
+
+const taxonomyTestButtonsKey = "taxonomy_test_buttons"
 
 func taxonomyJSONWriteRequest(t *testing.T, h *ProductHandle, route, target string, mw web.Middleware) *httptest.ResponseRecorder {
 	t.Helper()
@@ -28,7 +29,7 @@ func taxonomyJSONWriteRequest(t *testing.T, h *ProductHandle, route, target stri
 	}
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(c *web.Ctx, path, method string) bool {
-			raw, ok := c.Get(adminctx.ButtonsKey)
+			raw, ok := c.Get(taxonomyTestButtonsKey)
 			if !ok {
 				return false
 			}
@@ -86,7 +87,7 @@ func taxonomyJSONWriteRequest(t *testing.T, h *ProductHandle, route, target stri
 
 func taxonomyAllButtons() web.Middleware {
 	return func(c *web.Ctx) {
-		c.Set(adminctx.ButtonsKey, map[string]bool{
+		c.Set(taxonomyTestButtonsKey, map[string]bool{
 			"product.category_create": true, "product.category_update": true, "product.category_delete": true,
 			"product.brand_create": true, "product.brand_update": true, "product.brand_delete": true,
 			"product.tag_create": true, "product.tag_update": true, "product.tag_delete": true, "product.tag_recalc": true,

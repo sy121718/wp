@@ -17,7 +17,6 @@ type PresetOption struct {
 type SessionListPageResp struct {
 	CSRFToken string `view:"csrf_token"`
 	PermSet   any    `view:"PermSet"`
-	Buttons   any    `view:"Buttons"`
 
 	Page     int
 	PageSize int

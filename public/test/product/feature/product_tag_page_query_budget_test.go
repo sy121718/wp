@@ -93,9 +93,6 @@ func newTagQueryFixture(t *testing.T) *tagPageFixture {
 		c.Set(adminctx.PermSetKey, map[string]bool{
 			"product:tag_create": true, "product:tag_update": true, "product:tag_delete": true,
 		})
-		c.Set(adminctx.ButtonsKey, map[string]bool{
-			"product.tag_create": true, "product.tag_update": true, "product.tag_delete": true,
-		})
 
 	})
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

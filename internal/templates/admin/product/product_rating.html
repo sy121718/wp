@@ -11,6 +11,6 @@
         </div>
     </header>
 
-    {{include "components/product_rating_panel.html" map("Rating", .Product.Rating, "Buttons", .["Buttons"], "csrf_token", .["csrf_token"])}}
+    {{include "components/product_rating_panel.html" map("Rating", .Product.Rating, "csrf_token", .["csrf_token"])}}
 </div>
 {{end}}

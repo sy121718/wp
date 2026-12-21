@@ -106,7 +106,7 @@ func (h *Handle) OverviewPage(c *web.Ctx) {
 	_, filter := sessionPageQueryOf(req)
 	view := &aidto.SessionListPageResp{Filter: filter, Keyword: filter.Keyword, Status: filter.Status}
 	facts := pageview.PageFacts(c)
-	view.CSRFToken, view.PermSet, view.Buttons = facts.CSRFToken, facts.PermSet, facts.Buttons
+	view.CSRFToken, view.PermSet = facts.CSRFToken, facts.PermSet
 	if err := h.attachSessionUsage(c.Request().Context(), view, filter); err != nil {
 		aiPageFail(c, err)
 		return
@@ -119,7 +119,7 @@ func (h *Handle) ProvidersPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 	view := &aidto.SessionListPageResp{}
 	facts := pageview.PageFacts(c)
-	view.CSRFToken, view.PermSet, view.Buttons = facts.CSRFToken, facts.PermSet, facts.Buttons
+	view.CSRFToken, view.PermSet = facts.CSRFToken, facts.PermSet
 	view.CanViewModels = sessionCan(c, permProviderList)
 	view.CanViewSessions = sessionCan(c, permSessionList)
 	if err := h.attachProviderCards(ctx, view); err != nil {
@@ -334,7 +334,7 @@ func (h *Handle) attachSessionsBlocks(c *web.Ctx, ctx context.Context,
 
 	// 请求事实由 adminctx 提供，这里只取不派生。
 	facts := pageview.PageFacts(c)
-	v.CSRFToken, v.PermSet, v.Buttons = facts.CSRFToken, facts.PermSet, facts.Buttons
+	v.CSRFToken, v.PermSet = facts.CSRFToken, facts.PermSet
 
 	if err := h.attachSessionUsage(ctx, v, filter); err != nil {
 		return err
@@ -448,7 +448,7 @@ func (h *Handle) attachProviders(ctx context.Context, v *aidto.SessionListPageRe
 	cards := make([]any, 0, len(list))
 	for i := range list {
 		cards = append(cards, pageview.ViewMap(cardData(aidto.ProviderCardBase{
-			CSRFToken: v.CSRFToken, PermSet: v.PermSet, Buttons: v.Buttons,
+			CSRFToken: v.CSRFToken, PermSet: v.PermSet,
 		}, list[i], aiservice.BuiltinBaseURL(list[i].ProviderKey))))
 	}
 	v.ProviderCards = cards

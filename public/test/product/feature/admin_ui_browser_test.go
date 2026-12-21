@@ -70,11 +70,6 @@ func newTaxonomyUIFixture(t *testing.T) *web.Router {
 			"product:tag_create": true, "product:tag_update": true, "product:tag_delete": true,
 			"product:category_seo_score": true, "product:brand_seo_score": true,
 		})
-		c.Set(adminctx.ButtonsKey, map[string]bool{
-			"product.brand_create": true, "product.brand_update": true, "product.brand_delete": true,
-			"product.category_create": true, "product.category_update": true, "product.category_delete": true,
-			"product.tag_create": true, "product.tag_update": true, "product.tag_delete": true,
-		})
 
 	})
 	router.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))

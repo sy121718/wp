@@ -39,10 +39,6 @@ func newAttrPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 			"product:attribute_create": true, "product:attribute_update": true, "product:attribute_delete": true,
 			"product:attribute_set_values": true,
 		})
-		c.Set(adminctx.ButtonsKey, map[string]bool{
-			"product.attribute_create": true, "product.attribute_update": true, "product.attribute_delete": true,
-			"product.attribute_set_values": true,
-		})
 
 	})
 	pageview.InstallOnRouter(engine)

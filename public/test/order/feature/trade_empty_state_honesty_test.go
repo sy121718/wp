@@ -58,7 +58,6 @@ func newTradePageEnv(t *testing.T) *tradePageEnv {
 
 	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{"order:create": true})
-		c.Set(adminctx.ButtonsKey, map[string]bool{"order.create": true})
 		c.Next()
 	})
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), true))
@@ -377,7 +376,6 @@ func newOrderCreatePageEnv(t *testing.T) *orderCreatePageEnv {
 	engine := web.New(nil)
 	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{"order:create": true})
-		c.Set(adminctx.ButtonsKey, map[string]bool{"order.create": true})
 		c.Next()
 	})
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), true))

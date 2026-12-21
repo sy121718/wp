@@ -31,9 +31,6 @@ func newStockSKUsPageEngine(t *testing.T) (*web.Router, *invFixture) {
 		c.Set(adminctx.PermSetKey, map[string]bool{
 			"inventory:stock_ensure": true, "inventory:stock_change": true,
 		})
-		c.Set(adminctx.ButtonsKey, map[string]bool{
-			"inventory.stock_create": true, "inventory.stock_update": true,
-		})
 	})
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})

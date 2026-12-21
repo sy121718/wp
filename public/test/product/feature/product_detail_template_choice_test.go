@@ -481,13 +481,6 @@ func newDetailTemplatePageEngine(t *testing.T) (*web.Router, *detailFixture) {
 
 	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{"contenttemplate:create": true})
-		c.Set(adminctx.ButtonsKey, map[string]bool{
-			"contenttemplate.create":             true,
-			"product.detail_template_create":     true,
-			"product.detail_template_publish":    true,
-			"product.detail_template_apply":      true,
-			"product.detail_template_update_url": true,
-		})
 	})
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, Reader: f.products, Templates: f.templates, Instances: f.pres})
 

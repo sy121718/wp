@@ -741,9 +741,6 @@ func newSourcePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 		c.Set(adminctx.PermSetKey, map[string]bool{
 			"inventory:source_create": true, "inventory:source_update": true, "inventory:source_delete": true,
 		})
-		c.Set(adminctx.ButtonsKey, map[string]bool{
-			"inventory.source_create": true, "inventory.source_update": true, "inventory.source_delete": true,
-		})
 
 	})
 	handle := purchasehttp.NewHandle(f.purchase, purchasehttp.PurchasePagePorts{Projects: f.projects})

@@ -137,7 +137,6 @@ func newNavigationsPageTestRouter(t *testing.T,
 		}
 
 		c.Set(adminctx.PermSetKey, map[string]bool{"navigation.update": true, "navigation.delete": true})
-		c.Set(adminctx.ButtonsKey, map[string]bool{"navigation.update": true, "navigation.delete": true})
 		c.Next()
 	})
 	pageview.SetAdminPort(pageview.AdminPort{

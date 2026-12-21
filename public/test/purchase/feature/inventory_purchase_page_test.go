@@ -57,10 +57,6 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 			"inventory:purchase_create":     true,
 			"inventory:purchase_production": true,
 		})
-		c.Set(adminctx.ButtonsKey, map[string]bool{
-			"inventory.purchase_create":     true,
-			"inventory.purchase_production": true,
-		})
 
 	})
 	handle := purchasehttp.NewHandle(f.purchase, purchasehttp.PurchasePagePorts{Inventory: f.inventory, Projects: f.projects, Products: f.products})

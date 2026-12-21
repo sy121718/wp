@@ -79,7 +79,6 @@ func TestOrderCarriersBulkHandlersAndTemplate(t *testing.T) {
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
-		c.Set(pageview.ButtonsKey, map[string]bool{"order.carrier_create": true, "order.carrier_manage": true})
 		c.Next()
 	})
 

@@ -36,7 +36,6 @@ func newMarketingPageRouter(t *testing.T) (*web.Router, *mailFixture) {
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, marketingPagePerms)
-		c.Set(adminctx.ButtonsKey, buttonsOf(marketingPagePerms))
 	})
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	handle := mailhttp.NewHandle(f.svc, nil, nil)

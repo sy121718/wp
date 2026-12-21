@@ -429,10 +429,6 @@ func newTaxonomyPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 			"product:brand_create": true, "product:brand_update": true, "product:brand_delete": true,
 			"product:category_create": true, "product:category_update": true, "product:category_delete": true,
 		})
-		c.Set(adminctx.ButtonsKey, map[string]bool{
-			"product.brand_create": true, "product.brand_update": true, "product.brand_delete": true,
-			"product.category_create": true, "product.category_update": true, "product.category_delete": true,
-		})
 
 	})
 	pageview.InstallOnRouter(engine)

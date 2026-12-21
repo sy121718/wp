@@ -444,10 +444,6 @@ func newTagPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 			"product:tag_create": true, "product:tag_update": true, "product:tag_delete": true,
 			"product:update": true, "product:variant_create": true, "product:variant_generate": true,
 		})
-		c.Set(adminctx.ButtonsKey, map[string]bool{
-			"product.tag_create": true, "product.tag_update": true, "product.tag_delete": true,
-			"product.update": true, "product.variant_create": true, "product.variant_generate": true,
-		})
 
 	})
 	pageview.InstallOnRouter(engine)

@@ -505,13 +505,6 @@ func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 
 			"inventory:stock_change": true, "inventory:reason_update": true,
 		})
-		c.Set(adminctx.ButtonsKey, map[string]bool{
-			"inventory.warehouse_create": true, "inventory.warehouse_update": true,
-			"inventory.warehouse_delete": true, "inventory.reason_create": true,
-
-			"inventory.stock_change": true, "inventory.reason_update": true,
-			"inventory.stock_create": true, "inventory.transfer_create": true,
-		})
 	})
 	// 生产装配在基础层挂成功/失败出口与请求取词；缺了它们写响应会落成 JSON 或空响应。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))

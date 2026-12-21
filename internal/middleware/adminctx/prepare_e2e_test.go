@@ -97,7 +97,7 @@ func TestMiddlewareErrorReachesPrepareAsEmptyPermissions(t *testing.T) {
 			tree, _ = v.([]admindto.MenuTreeNode)
 		}
 		items := navItemsForTest(navNodesForTest(tree))
-		data = map[string]any{"PermSet": facts.PermSet, "Buttons": facts.Buttons,
+		data = map[string]any{"PermSet": facts.PermSet,
 			"NavItems": items, "HasSubnav": len(items) > 0}
 		c.WriteHeader(http.StatusNoContent)
 	})
@@ -105,11 +105,8 @@ func TestMiddlewareErrorReachesPrepareAsEmptyPermissions(t *testing.T) {
 	if data == nil {
 		t.Fatal("handler was not reached")
 	}
-	for _, key := range []string{"PermSet", "Buttons"} {
-		set, ok := data[key].(map[string]bool)
-		if !ok || len(set) != 0 {
-			t.Fatalf("%s must stay empty after permission error: %#v", key, data[key])
-		}
+	if set, ok := data["PermSet"].(map[string]bool); !ok || len(set) != 0 {
+		t.Fatalf("PermSet must stay empty after permission error: %#v", data["PermSet"])
 	}
 	items, ok := data["NavItems"].([]jetpkg.NavItem)
 	if !ok || len(items) != 0 || data["HasSubnav"] != false {
@@ -137,7 +134,7 @@ func TestMiddlewareTreeReachesAdminuiSidebar(t *testing.T) {
 			tree, _ = v.([]admindto.MenuTreeNode)
 		}
 		items := navItemsForTest(navNodesForTest(tree))
-		data = map[string]any{"PermSet": facts.PermSet, "Buttons": facts.Buttons, "NavItems": items}
+		data = map[string]any{"PermSet": facts.PermSet, "NavItems": items}
 		c.WriteHeader(http.StatusNoContent)
 	})
 	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin/pages", nil))
@@ -158,8 +155,5 @@ func TestMiddlewareTreeReachesAdminuiSidebar(t *testing.T) {
 	}
 	if set, ok := data["PermSet"].(map[string]bool); !ok || !set["page:view"] {
 		t.Fatalf("Prepare 没读到权限码集合：%#v", data["PermSet"])
-	}
-	if buttons, ok := data["Buttons"].(map[string]bool); !ok || !buttons["page.edit"] {
-		t.Fatalf("Prepare 没读到按钮码集合：%#v", data["Buttons"])
 	}
 }
