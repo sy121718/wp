@@ -11,7 +11,7 @@
             <h2 class="card-title">{{ t("custOvTabRfm", "RFM 分层") }}</h2>
             {{if showSeeAll}}
             {{seeAllURL := queryURL(route("admin.user.customersRfm"), "from", rfmFrom, "to", rfmTo)}}{{if selProj}}{{seeAllURL = queryURL(route("admin.user.customersRfm"), "project", selProj, "from", rfmFrom, "to", rfmTo)}}{{end}}
-            <a class="hint hint-end" href="{{ seeAllURL }}">{{ t("custSeeAll", "查看全部 →") }}</a>
+            <a class="hint hint-end" href="{{ safeURL(seeAllURL) }}">{{ t("custSeeAll", "查看全部 →") }}</a>
             {{end}}
         </div>
         {{if !isset(.RfmReady) || !.RfmReady}}
