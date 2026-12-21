@@ -38,8 +38,7 @@
 <div class="stacked-legend">
     {{if rows}}{{range _, r := rows}}
     {{rLabel := r.Label}}{{if r.Key == "vip"}}{{rLabel = t("custRfmSegVip", "高价值")}}{{else if r.Key == "potential"}}{{rLabel = t("custRfmPossible", "潜力")}}{{else if r.Key == "low_value"}}{{rLabel = t("custRfmLowValue", "一般")}}{{end}}
-    {{drillURL := queryURL(route("admin.user.customers"), "rfm", r.Key)}}{{if project}}{{drillURL = queryURL(drillURL, "project", project)}}{{end}}{{if from}}{{drillURL = queryURL(drillURL, "segmentFrom", from)}}{{end}}{{if to}}{{drillURL = queryURL(drillURL, "segmentTo", to)}}{{end}}
-    <span><span class="stacked-dot{{if r.Key == "vip"}} stacked-dot--ok{{else if r.Key == "low_value"}} stacked-dot--mute{{end}}"></span>{{if linked}}<a class="row-title-link" href="{{ safeURL(drillURL) }}">{{ rLabel }}</a>{{else}}{{ rLabel }}{{end}}：{{ r.Count }}（{{ fixed(r.SharePct, 1) }}%）</span>
+    <span><span class="stacked-dot{{if r.Key == "vip"}} stacked-dot--ok{{else if r.Key == "low_value"}} stacked-dot--mute{{end}}"></span>{{if linked}}<a class="row-title-link" href="{{ safeURL(queryURL(route("admin.user.customers"), "rfm", r.Key, "project", project, "segmentFrom", from, "segmentTo", to)) }}">{{ rLabel }}</a>{{else}}{{ rLabel }}{{end}}：{{ r.Count }}（{{ fixed(r.SharePct, 1) }}%）</span>
     {{end}}{{end}}
 </div>
 {{end}}

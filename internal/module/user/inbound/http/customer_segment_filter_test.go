@@ -8,8 +8,11 @@ import (
 	"strings"
 	"testing"
 
+	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipdto "go_wp/internal/module/membership/dto"
+	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
+	projectcontract "go_wp/internal/module/project/contract"
 )
 
 type fakeSegmentReader struct {
@@ -263,6 +266,89 @@ func TestCustomersPageRfmIntersectsWithSpendSegment(t *testing.T) {
 	got := admin.lastListRe.UserIDs
 	if len(got) != 1 || got[0] != 301 {
 		t.Errorf("两个分段同时选时应取交集（只有 301），实得 %v", got)
+	}
+}
+
+type countedCustomerProjects struct {
+	fakeProjects
+	calls int
+}
+
+func (p *countedCustomerProjects) List(ctx context.Context) ([]projectcontract.ProjectResp, error) {
+	p.calls++
+	return p.fakeProjects.List(ctx)
+}
+
+type scopedCustomerActivity struct {
+	ordercontract.CustomerActivityReader
+	got *orderdto.CustomerActivityIDsReq
+}
+
+func (a *scopedCustomerActivity) CustomerActivityIDsByRange(_ context.Context, req *orderdto.CustomerActivityIDsReq) (*orderdto.CustomerActivityIDsResp, error) {
+	a.got = req
+	return &orderdto.CustomerActivityIDsResp{UserIDs: []int64{301}}, nil
+}
+
+type scopedCustomerTierOptions struct {
+	membershipcontract.TierAdminPort
+	got *membershipdto.ListTiersReq
+}
+
+func (m *scopedCustomerTierOptions) ListTiers(_ context.Context, req *membershipdto.ListTiersReq) ([]*membershipdto.TierResp, error) {
+	m.got = req
+	return nil, nil
+}
+
+func TestCustomersPageCombinedFiltersShareSelectedProject(t *testing.T) {
+	for _, tc := range []struct {
+		name, project string
+		status        int
+	}{
+		{"第二个工程", "p2", http.StatusOK},
+		{"未知工程", "p-other", http.StatusForbidden},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			projects := &countedCustomerProjects{fakeProjects: fakeProjects{items: []projectcontract.ProjectResp{{ID: "p1"}, {ID: "p2"}}}}
+			seg := &fakeSegmentReader{ids: []int64{301, 302}}
+			rfm := &fakeRfmReader{segRes: &orderdto.CustomerRfmSegmentIDsResp{UserIDs: []int64{301, 303}}}
+			activity := &scopedCustomerActivity{}
+			membership := &fakeAssignments{rows: []*membershipdto.AssignmentResp{{UserID: 301}}}
+			tiers := &scopedCustomerTierOptions{}
+			admin := &fakeCustomerAdmin{list: customerListSample()}
+			h := NewCustomerHandle(admin, CustomerPageWiring{Projects: projects, Ports: CustomerPagePorts{
+				Segments: seg, Rfm: rfm, Activity: activity, MembershipAdmin: membership, MembershipTiers: tiers,
+			}})
+			path := "/admin/customers?project=" + tc.project + "&segment=new&tier=7&rfm=vip&activity=active&segmentFrom=2026-12-01&segmentTo=2026-12-10"
+			rec := httptest.NewRecorder()
+			newCustomerTestEngine(h).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+			if rec.Code != tc.status || projects.calls != 1 {
+				t.Fatalf("HTTP=%d，工程查找次数=%d", rec.Code, projects.calls)
+			}
+			if tc.status == http.StatusForbidden {
+				if seg.got != nil || rfm.segGot != nil || activity.got != nil || membership.got != nil || tiers.got != nil || admin.lastListRe != nil {
+					t.Fatal("未知工程不应触发筛选或客户查询")
+				}
+				return
+			}
+			if seg.got == nil || rfm.segGot == nil || activity.got == nil || membership.got == nil || tiers.got == nil {
+				t.Fatal("组合筛选未调用全部读口")
+			}
+			for name, got := range map[string]string{"消费分段": seg.got.ProjectID, "RFM": rfm.segGot.ProjectID,
+				"活跃度": activity.got.ProjectID, "会员归属": membership.got.ProjectID, "会员候选": tiers.got.ProjectID} {
+				if got != tc.project {
+					t.Errorf("%s 工程 = %q，要 %q", name, got, tc.project)
+				}
+			}
+			if seg.got.From != rfm.segGot.From || activity.got.To != rfm.segGot.To || rfm.segGot.From != "2026-12-01" || rfm.segGot.To != "2026-12-10" {
+				t.Error("并用的业务筛选没有共享日期窗口")
+			}
+			if admin.lastListRe == nil || len(admin.lastListRe.UserIDs) != 1 || admin.lastListRe.UserIDs[0] != 301 {
+				t.Fatalf("客户列表未使用同工程交集：%+v", admin.lastListRe)
+			}
+			if !strings.Contains(rec.Body.String(), `name="project" value="p2"`) {
+				t.Error("重提列表筛选时应保留选中工程")
+			}
+		})
 	}
 }
 

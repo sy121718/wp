@@ -36,7 +36,6 @@ var pendingControllerMethods = map[string]bool{
 	"internal/module/project/inbound/http/project_theme_settings_handle.go:loadThemeSettings":  true,
 	"internal/module/user/inbound/http/customer_cohort_handle.go:CustomerCohortPage":           true,
 	"internal/module/user/inbound/http/customer_page_handle.go:CustomerDetailPage":             true,
-	"internal/module/user/inbound/http/customer_page_handle.go:CustomersPage":                  true,
 	"internal/module/user/inbound/http/customer_page_handle.go:customerCounterTabs":            true,
 	"internal/module/user/inbound/http/customer_page_handle.go:customerDetailPageData":         true,
 	"internal/module/workbench/inbound/http/canvas_handle.go:Workbench":                        true,

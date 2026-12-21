@@ -11,7 +11,6 @@
     {* 时间筛选条走后台统一组件（admin/partials/date_filter.html）：快捷区间由模板声明、
        ui/daterange.js 负责算区间并填两个 date，档位字段恒为 custom；服务端
        customerOverviewRangeOf 以 from/to 为先（?range= 只服务于老书签）。 *}
-    {{resetURL := "/admin/customers/overview"}}{{if .SelectedProject}}{{resetURL = queryURL("/admin/customers/overview", "project", .SelectedProject)}}{{end}}
     <form method="get" action="/admin/customers/overview" data-auto-filter>
         {{if .SelectedProject}}<input type="hidden" name="project" value="{{.SelectedProject}}">{{end}}
         {{include "../partials/date_filter.html" map(
@@ -20,7 +19,7 @@
             "fromName", "from", "toName", "to",
             "from", .Range.From, "to", .Range.To,
             "presetName", "range",
-            "resetHref", resetURL,
+            "resetHref", queryURL("/admin/customers/overview", "project", .SelectedProject),
             "hint", .Range.From + " ~ " + .Range.To)}}
     </form>
 
@@ -122,8 +121,9 @@
     {{yield tabPanelClose()}}
 
     {{yield tabPanelOpen(panel="co-rfm")}}
-    {{rfmSrc := queryURL("/admin/customers/overview/rfm", "from", .Range.From, "to", .Range.To)}}{{if .SelectedProject}}{{rfmSrc = queryURL("/admin/customers/overview/rfm", "project", .SelectedProject, "from", .Range.From, "to", .Range.To)}}{{end}}
-    {{yield widgetSlot(id="co-rfm-widget", src=rfmSrc, trigger="tab", swap="innerHTML", lines=4)}}
+    {{yield widgetSlot(id="co-rfm-widget",
+        src=queryURL("/admin/customers/overview/rfm", "project", .SelectedProject, "from", .Range.From, "to", .Range.To),
+        trigger="tab", swap="innerHTML", lines=4)}}
     {{yield tabPanelClose()}}
 
     {{yield tabsClose()}}

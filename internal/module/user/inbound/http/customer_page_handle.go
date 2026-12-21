@@ -136,23 +136,19 @@ func customerPageChurn(v string) string {
 }
 
 // activityCustomerIDs 把活跃度 / 流失筛选解析成 user_id 集合（走订单模块的活跃口径）。
-func (h *CustomerHandle) activityCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, facing.Msg) {
+func (h *CustomerHandle) activityCustomerIDs(ctx context.Context, projectID string, f userdto.CustomerFilter) ([]int64, facing.Msg) {
 	if f.Activity == "" && f.Churn == "" {
 		return nil, facing.Msg{}
 	}
 	if h.activity == nil || h.projects == nil {
 		return nil, customerActivityFilterUnavailableLabel.msg()
 	}
-	list, perr := h.projects.List(ctx)
-	if perr != nil {
-		return nil, customerActivityFilterUnavailableLabel.msg()
-	}
-	if len(list) == 0 {
+	if projectID == "" {
 		return []int64{}, facing.Msg{}
 	}
 	from, to := customerSegmentWindow(f, time.Now())
 	res, err := h.activity.CustomerActivityIDsByRange(ctx, &orderdto.CustomerActivityIDsReq{
-		ProjectID: list[0].ID,
+		ProjectID: projectID,
 		From:      from,
 		To:        to,
 		Activity:  f.Activity,
@@ -205,28 +201,19 @@ func customerPageMinOrders(v string) int {
 	return n
 }
 
-func (h *CustomerHandle) segmentCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, facing.Msg) {
+func (h *CustomerHandle) segmentCustomerIDs(ctx context.Context, projectID string, f userdto.CustomerFilter) ([]int64, facing.Msg) {
 	if f.Segment == "" && f.MinOrders == 0 {
 		return nil, facing.Msg{}
 	}
-	if h.segments == nil {
-
+	if h.segments == nil || h.projects == nil {
 		return nil, customerSegmentUnavailableLabel.msg()
 	}
-	if h.projects == nil {
-		return nil, customerSegmentUnavailableLabel.msg()
-	}
-	list, perr := h.projects.List(ctx)
-	if perr != nil {
-		return nil, customerSegmentUnavailableLabel.msg()
-	}
-	if len(list) == 0 {
-
+	if projectID == "" {
 		return []int64{}, facing.Msg{}
 	}
 	from, to := customerSegmentWindow(f, time.Now())
 	res, err := h.segments.CustomerSegmentIDsByRange(ctx, &orderdto.CustomerSegmentIDsReq{
-		ProjectID: list[0].ID,
+		ProjectID: projectID,
 		From:      from,
 		To:        to,
 		Segment:   f.Segment,
@@ -278,70 +265,86 @@ func customerSegmentWindow(f userdto.CustomerFilter, now time.Time) (from, to st
 	return from, to
 }
 
+// CustomersPage 渲染客户列表；工程只约束依赖订单或会员的筛选事实。
 func (h *CustomerHandle) CustomersPage(c *web.Ctx) {
-	ctx := c.Request().Context()
 	query, err := binding.ParseQuery[userdto.CustomersPageQuery](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
 		return
 	}
-	page, limit := pagination.ParsePageParams(query.Page, query.Limit)
 	filter := customerPageFilterOf(query)
-
-	var pageErr facing.Msg
-
-	segIDs, segErr := h.segmentCustomerIDs(ctx, filter)
-
-	rfmIDs, rfmErr := h.rfmSegmentIDs(ctx, filter)
-
-	tierIDs, tierErr := h.tierCustomerIDs(ctx, filter)
-
-	activityIDs, activityErr := h.activityCustomerIDs(ctx, filter)
-	filterIDs := intersectCustomerIDs(intersectCustomerIDs(intersectCustomerIDs(segIDs, rfmIDs), tierIDs), activityIDs)
-	pageErr = customerMsgFirst(customerMsgFirst(segErr, rfmErr, customerMsgFirst(tierErr, activityErr)), facing.Msg{})
-
-	var list *userdto.CustomerListResp
-	switch {
-	case h.svc == nil:
-
-		pageErr = customerMsgFirst(pageErr, customerUnavailableLabel.msg())
-	case !pageErr.Empty():
-
-	default:
-		res, err := h.svc.ListCustomers(ctx, &userdto.CustomerListReq{
-			Keyword:        filter.Keyword,
-			Status:         filter.Status,
-			EmailVerified:  filter.EmailVerified,
-			LockedOnly:     filter.Locked,
-			RegisteredFrom: utils.NewJSONTimePtr(customerPageDayStart(filter.RegisteredFrom)),
-			RegisteredTo:   utils.NewJSONTimePtr(customerPageDayEnd(filter.RegisteredTo)),
-			UserIDs:        filterIDs,
-			Page:           page,
-			Limit:          limit,
-		})
-		if err != nil {
-			pageErr = customerMsgFirst(pageErr, customerErrMsg(c, err))
-		} else {
-			list = res
-			if res.Page > 0 {
-				page = res.Page
-			}
-			if res.Limit > 0 {
-				limit = res.Limit
-			}
-		}
+	projectScoped := filter.Project != "" || filter.Segment != "" || filter.MinOrders != 0 ||
+		filter.RfmSegment != "" || filter.TierID != 0 || len(filter.TierIDs) != 0 || filter.Activity != "" || filter.Churn != ""
+	var projectID string
+	var scopeErr facing.Msg
+	if projectScoped || h.membershipTiers != nil {
+		projectID, scopeErr = h.resolveAuthorizedProject(c.Request().Context(), filter.Project)
 	}
+	if scopeErr.Key == userenums.KeyCustomerProjectInvalid {
+		pageview.FailStatus(c, http.StatusForbidden, userErrScene, facing.NewMessage(scopeErr.Key, scopeErr.Fallback))
+		return
+	}
+	if projectScoped && scopeErr.Empty() {
+		filter.Project = projectID
+	}
+	if !projectScoped {
+		scopeErr = facing.Msg{} // 会员候选不可用不阻断不带工程筛选的全局客户列表。
+	}
+	page, limit := pagination.ParsePageParams(query.Page, query.Limit)
+	pageview.RenderPage(c, CustomersListPageTemplate, h.customerListView(c, filter, projectID, page, limit, scopeErr))
+}
 
+func (h *CustomerHandle) customerListView(c *web.Ctx, filter userdto.CustomerFilter, projectID string,
+	page, limit int, pageErr facing.Msg) *userdto.CustomersListPageResp {
+	ctx := c.Request().Context()
+	var list *userdto.CustomerListResp
+	if h.svc == nil {
+		pageErr = customerMsgFirst(pageErr, customerUnavailableLabel.msg())
+	}
+	if pageErr.Empty() {
+		list, pageErr = h.loadCustomerList(c, filter, projectID, page, limit)
+	}
+	if list != nil && list.Page > 0 {
+		page = list.Page
+	}
+	if list != nil && list.Limit > 0 {
+		limit = list.Limit
+	}
 	view := customerListPageData(list, filter, page, limit, pageErr, h.svc == nil)
-
-	view.TierOptions = h.membershipTierOptions(ctx)
+	view.TierOptions = h.membershipTierOptions(ctx, projectID)
 	view.BackPath = customerListPath
-
 	view.Pagination = pagination.Page{
 		Total: customerTotal(list), Page: page, Limit: limit,
 		Base: reqparams.FilterBaseURLValues(customerListPath, customerFilterValues(filter)),
 	}
-	pageview.RenderPage(c, CustomersListPageTemplate, view)
+	return view
+}
+
+func (h *CustomerHandle) loadCustomerList(c *web.Ctx, filter userdto.CustomerFilter, projectID string,
+	page, limit int) (*userdto.CustomerListResp, facing.Msg) {
+	ctx := c.Request().Context()
+	segIDs, segErr := h.segmentCustomerIDs(ctx, projectID, filter)
+	rfmIDs, rfmErr := h.rfmSegmentIDs(ctx, projectID, filter)
+	tierIDs, tierErr := h.tierCustomerIDs(ctx, projectID, filter)
+	activityIDs, activityErr := h.activityCustomerIDs(ctx, projectID, filter)
+	if msg := customerMsgFirst(segErr, rfmErr, tierErr, activityErr); !msg.Empty() {
+		return nil, msg
+	}
+	res, err := h.svc.ListCustomers(ctx, &userdto.CustomerListReq{
+		Keyword:        filter.Keyword,
+		Status:         filter.Status,
+		EmailVerified:  filter.EmailVerified,
+		LockedOnly:     filter.Locked,
+		RegisteredFrom: utils.NewJSONTimePtr(customerPageDayStart(filter.RegisteredFrom)),
+		RegisteredTo:   utils.NewJSONTimePtr(customerPageDayEnd(filter.RegisteredTo)),
+		UserIDs:        intersectCustomerIDs(intersectCustomerIDs(intersectCustomerIDs(segIDs, rfmIDs), tierIDs), activityIDs),
+		Page:           page,
+		Limit:          limit,
+	})
+	if err != nil {
+		return nil, customerErrMsg(c, err)
+	}
+	return res, facing.Msg{}
 }
 
 func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) {

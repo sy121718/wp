@@ -18,27 +18,19 @@ import (
 	"time"
 )
 
-func (h *CustomerHandle) rfmSegmentIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, facing.Msg) {
+func (h *CustomerHandle) rfmSegmentIDs(ctx context.Context, projectID string, f userdto.CustomerFilter) ([]int64, facing.Msg) {
 	if f.RfmSegment == "" {
 		return nil, facing.Msg{}
 	}
-
 	if h.rfm == nil || h.projects == nil {
 		return nil, customerRfmSegmentUnavailableLabel.msg()
 	}
-	selected, errMsg := h.resolveAuthorizedProject(ctx, f.Project)
-	if !errMsg.Empty() {
-		if errMsg.Key == userenums.KeyCustomerProjectInvalid {
-			return nil, errMsg
-		}
-		return nil, customerRfmSegmentUnavailableLabel.msg()
-	}
-	if selected == "" {
+	if projectID == "" {
 		return []int64{}, facing.Msg{}
 	}
 	from, to := customerSegmentWindow(f, time.Now())
 	res, err := h.rfm.CustomerRfmSegmentIDsByRange(ctx, &orderdto.CustomerRfmSegmentIDsReq{
-		ProjectID: selected,
+		ProjectID: projectID,
 		From:      from,
 		To:        to,
 		Segment:   f.RfmSegment,
@@ -88,7 +80,7 @@ var membershipFilterTruncatedLabel = userLabel{
 	"该会员等级的人数超过筛选上限，无法作为筛选项使用。请配合其它条件一起筛。",
 }
 
-func (h *CustomerHandle) tierCustomerIDs(ctx context.Context, f userdto.CustomerFilter) ([]int64, facing.Msg) {
+func (h *CustomerHandle) tierCustomerIDs(ctx context.Context, projectID string, f userdto.CustomerFilter) ([]int64, facing.Msg) {
 	tierIDs := utils.MergePositive(f.TierID, f.TierIDs)
 	if len(tierIDs) == 0 {
 		return nil, facing.Msg{}
@@ -96,18 +88,13 @@ func (h *CustomerHandle) tierCustomerIDs(ctx context.Context, f userdto.Customer
 	if h.membershipAdmin == nil || h.projects == nil {
 		return nil, membershipFilterUnavailableLabel.msg()
 	}
-	list, perr := h.projects.List(ctx)
-	if perr != nil {
-		return nil, membershipFilterUnavailableLabel.msg()
-	}
-	if len(list) == 0 {
-
+	if projectID == "" {
 		return []int64{}, facing.Msg{}
 	}
 	ids := make([]int64, 0, membershipFilterPageSize)
 	for page := 1; page <= membershipFilterMaxPages; page++ {
 		req := &membershipdto.ListAssignmentsReq{
-			ProjectID: list[0].ID,
+			ProjectID: projectID,
 			TierIDs:   tierIDs,
 			Page:      page,
 			Size:      membershipFilterPageSize,
@@ -135,16 +122,12 @@ var membershipFilterUnavailableLabel = userLabel{
 	"按会员等级筛选暂时不可用（会员模块没接上），请先用其它条件。",
 }
 
-func (h *CustomerHandle) membershipTierOptions(ctx context.Context) []userdto.MembershipTierOptionResp {
+func (h *CustomerHandle) membershipTierOptions(ctx context.Context, projectID string) []userdto.MembershipTierOptionResp {
 	out := []userdto.MembershipTierOptionResp{}
-	if h.membershipTiers == nil || h.projects == nil {
+	if h.membershipTiers == nil || projectID == "" {
 		return out
 	}
-	list, perr := h.projects.List(ctx)
-	if perr != nil || len(list) == 0 {
-		return out
-	}
-	tiers, err := h.membershipTiers.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: list[0].ID})
+	tiers, err := h.membershipTiers.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: projectID})
 	if err != nil {
 		return out
 	}
@@ -194,7 +177,6 @@ func customerRfmPageData(title string, rng userdto.CustomerOverviewRangeResp,
 		{Key: "potential", Label: "custRfmPossible", Count: res.Potential, SharePct: rw[1]},
 		{Key: "low_value", Label: "custRfmLowValue", Count: res.LowValue, SharePct: rw[2]},
 	}
-	view.SegmentTabs = customerRfmSegmentTabs(res, segment, rng, "")
 	view.ScoreRows = customerRfmScoreRows(res)
 	return view
 }

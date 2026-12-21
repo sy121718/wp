@@ -361,17 +361,19 @@ var customerProjectInvalidLabel = userLabel{
 	"工程不存在或无权访问。",
 }
 
-// resolveAuthorizedProject 校验证明显式传入的工程在当前授权工程列表中；
-// 为空时取首个可用工程，非空且不在列表中时拒绝（禁止回落到默认工程）。
+// resolveAuthorizedProject 校验显式传入的工程；只有未指定时才能选择首个可用工程。
 func (h *CustomerHandle) resolveAuthorizedProject(ctx context.Context, raw string) (string, facing.Msg) {
+	wanted := strings.TrimSpace(raw)
 	if h.projects == nil {
+		if wanted != "" {
+			return "", customerProjectInvalidLabel.msg()
+		}
 		return "", facing.Msg{}
 	}
 	list, perr := h.projects.List(ctx)
 	if perr != nil {
 		return "", customerUnavailableLabel.msg()
 	}
-	wanted := strings.TrimSpace(raw)
 	if wanted == "" {
 		if len(list) == 0 {
 			return "", facing.Msg{}

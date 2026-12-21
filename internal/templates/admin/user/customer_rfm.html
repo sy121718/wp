@@ -13,16 +13,16 @@
     {* 时间筛选条走后台统一组件（admin/partials/date_filter.html），与客户概览 / 群组同一份实现。
        原来那排 .range-bar 胶囊（服务端拼 URL）已删除。 *}
     <x-list-filter>
-    {{resetURL := "/admin/customers/rfm"}}{{if .SelectedProject}}{{resetURL = queryURL("/admin/customers/rfm", "project", .SelectedProject)}}{{end}}
     <form method="get" action="/admin/customers/rfm" data-auto-filter>
         {{if .SelectedProject}}<input type="hidden" name="project" value="{{.SelectedProject}}">{{end}}
+        {{if .Segment}}<input type="hidden" name="segment" value="{{.Segment}}">{{end}}
         {{include "../partials/date_filter.html" map(
             "idPrefix", "rf",
             "formAction", "",
             "fromName", "from", "toName", "to",
             "from", .Range.From, "to", .Range.To,
             "presetName", "range",
-            "resetHref", resetURL,
+            "resetHref", queryURL("/admin/customers/rfm", "project", .SelectedProject),
             "hint", .Range.From + " ~ " + .Range.To)}}
     </form>
 
