@@ -14,6 +14,8 @@ import (
 
 const SiteManagePageTemplate = "admin/project/sites"
 
+const siteManagePanelTemplate = "admin/project/components/sites_panel"
+
 type siteAdminHandle struct {
 	projects projectcontract.ProjectService
 	sites    *projectservice.SiteService
@@ -33,6 +35,10 @@ func (h *siteAdminHandle) renderSites(c *web.Ctx, projectID string) {
 	if selected != "" {
 		data.Sites, _ = h.sites.ListSites(ctx, selected)
 		data.Themes, _ = h.projects.ListThemes(ctx, selected)
+	}
+	if pageview.IsFragment(c) {
+		pageview.RenderFragment(c, siteManagePanelTemplate, data)
+		return
 	}
 	pageview.RenderPage(c, SiteManagePageTemplate, data)
 }
