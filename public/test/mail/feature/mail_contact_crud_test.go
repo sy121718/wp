@@ -36,6 +36,7 @@ func newMailContactCrudRouter(t *testing.T, svc *mailservice.Service, perms map[
 		}
 	})
 	if perms != nil {
+		setMailTestAdminAccess(t, func(*web.Ctx, string, string) bool { return true })
 		router.Use(func(c *web.Ctx) {
 			c.Set(adminctx.PermSetKey, perms)
 			c.Next()

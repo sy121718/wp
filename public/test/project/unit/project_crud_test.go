@@ -22,12 +22,10 @@ func newProjectService(t *testing.T) *projectservice.Service {
 		t.Skipf("本地 PostgreSQL 不可用，跳过测试：%v", err)
 		return nil
 	}
-	if err := db.AutoMigrate(&projectmodel.ProjectEntity{}, &projectmodel.ThemeEntity{}); err != nil {
-		t.Fatalf("AutoMigrate projects/themes 失败: %v", err)
+	if err := db.AutoMigrate(&projectmodel.ProjectEntity{}, &projectmodel.ThemeEntity{}, &projectmodel.SiteEntity{}); err != nil {
+		t.Fatalf("AutoMigrate projects/themes/sites 失败: %v", err)
 	}
 
-	themeTestDB = db
-	t.Cleanup(func() { themeTestDB = nil })
 	return projectservice.NewService(db)
 }
 

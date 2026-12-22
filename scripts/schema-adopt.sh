@@ -18,20 +18,45 @@
 #   bash scripts/schema-adopt.sh --db DBNAME --refresh --drop-extra --apply  # 强制清理所有多余表（含非空）后刷新水位
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$ROOT_DIR"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+APP_ROOT="${APP_ROOT:-$ROOT_DIR}"
+CONFIG_PATH="${CONFIG_PATH:-$APP_ROOT/config.yaml}"
+cd "$APP_ROOT"
+GO_WP_BIN="${GO_WP_BIN:-$SCRIPT_DIR/../go_wp}"
+
+run_migrate_only() {
+  if [ -x "$GO_WP_BIN" ]; then
+    "$GO_WP_BIN" -config "$CONFIG_PATH" -migrate-only
+  else
+    (cd "$ROOT_DIR" && go run ./cmd -config "$CONFIG_PATH" -migrate-only)
+  fi
+}
+
+schema_digest() {
+  if [ -x "$GO_WP_BIN" ]; then
+    "$GO_WP_BIN" -schema-digest
+  else
+    (cd "$ROOT_DIR" && go run ./cmd/schema-digest)
+  fi
+}
 
 yaml_db() {
   [ -f config.yaml ] || return 0
   awk -v key="$1" '/^database:/{in_db=1;next} /^[a-zA-Z]/{in_db=0} in_db && $1==key":"{print $2;exit}' config.yaml
 }
 
-DB_HOST=$(yaml_db host)
+# 优先与 config/snapshot.go 相同的 GOWP_DATABASE_* 环境变量，再回落 config.yaml database.*。
+DB_HOST="${GOWP_DATABASE_HOST:-$(yaml_db host)}"
 [ -n "$DB_HOST" ] || DB_HOST=127.0.0.1
-DB_PORT=$(yaml_db port)
+DB_PORT="${GOWP_DATABASE_PORT:-$(yaml_db port)}"
 [ -n "$DB_PORT" ] || DB_PORT=5432
-DB_USER=$(yaml_db user)
-export PGPASSWORD=$(yaml_db password)
+DB_USER="${GOWP_DATABASE_USER:-$(yaml_db user)}"
+if [ -n "${GOWP_DATABASE_PASSWORD+x}" ]; then
+  export PGPASSWORD="$GOWP_DATABASE_PASSWORD"
+else
+  export PGPASSWORD="$(yaml_db password)"
+fi
 
 MONTH_PARTITION='*_[0-9][0-9][0-9][0-9]_[0-9][0-9]'
 TARGET_DB=""
@@ -88,16 +113,21 @@ normalize() {
 echo "… 在临时库 $REPLAY_DB 载入 public/schema"
 admin_psql -c "DROP DATABASE IF EXISTS \"$REPLAY_DB\" WITH (FORCE)" >/dev/null 2>&1 || true
 admin_psql -c "CREATE DATABASE \"$REPLAY_DB\"" >/dev/null
-if ! GOWP_DATABASE_DBNAME="$REPLAY_DB" go run ./cmd -migrate-only >"$TMP/replay.log" 2>&1; then
+if ! GOWP_DATABASE_HOST="$DB_HOST" GOWP_DATABASE_PORT="$DB_PORT" GOWP_DATABASE_USER="$DB_USER" GOWP_DATABASE_PASSWORD="${PGPASSWORD:-}" GOWP_DATABASE_DBNAME="$REPLAY_DB" GOWP_DATABASE_REQUIRE_RLS_ROLE=false GOWP_DATABASE_ALLOW_RLS_BYPASS_IN_RELEASE=true run_migrate_only >"$TMP/replay.log" 2>&1; then
   tail -30 "$TMP/replay.log" >&2
   fail "临时库载入 public/schema 失败"
 fi
 
 echo "… 核验结构（现有库 vs 临时库）"
 struct_dump() {
+  local extra_excludes=()
+  # 首次接管（目标库尚无 sys_baseline 表）时，忽略水位表及其序列本身，避免与 replay 临时库产生虚假差异。
+  if [ "$existing" = "-" ]; then
+    extra_excludes=(--exclude-table=public.sys_baseline --exclude-table=public.sys_baseline_id_seq)
+  fi
   pg_dump -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$1" \
     --schema-only --no-owner --no-privileges --no-comments \
-    --exclude-table="$MONTH_PARTITION" 2>/dev/null | normalize
+    --exclude-table="$MONTH_PARTITION" "${extra_excludes[@]}" 2>/dev/null | normalize
 }
 tables_of() {
   grep -oE '^CREATE TABLE public\.[^ ]+' "$1" | sed -E 's/^CREATE TABLE public\."?([^"]*)"?/\1/' | sort -u
@@ -111,7 +141,7 @@ if [ -n "$extra" ]; then
   while IFS= read -r tbl; do
     [ -n "$tbl" ] || continue
     cnt=$(db_psql -c "SELECT count(*) FROM public.\"$tbl\"" 2>/dev/null || echo "?")
-    if [ "$DROP_EXTRA" -eq 1 ] || { [ "$REFRESH" -eq 1 ] && [ "$APPLY" -eq 1 ] && [ "$cnt" = "0" ]; }; then
+    if [ "$DROP_EXTRA" -eq 1 ] && [ "$APPLY" -eq 1 ]; then
       droppable_extra="${droppable_extra}${tbl} (${cnt} 行)"$'\n'
     else
       non_empty_extra="${non_empty_extra}  + ${tbl} (${cnt} 行)"$'\n'
@@ -122,9 +152,9 @@ if [ -n "$extra" ]; then
     echo "── 现有库多出的表（非本仓当前结构产物）──" >&2
     printf "%s" "$non_empty_extra" >&2
     if [ "$APPLY" -ne 1 ]; then
-      fail "库 $TARGET_DB 存在多余表；0 行退役表可在 --refresh --apply 时自动清理，非空表确认无用后加 --drop-extra"
+      fail "库 $TARGET_DB 存在多余表（只读预检未改动任何对象）；确认无用后显式执行 --drop-extra --apply"
     else
-      fail "库 $TARGET_DB 存在非空多余表，为防误删已拦截；确认无业务数据后加 --drop-extra 清理"
+      fail "库 $TARGET_DB 存在多余表；普通 --refresh --apply 不会自动删表，确认无业务数据后显式加 --drop-extra --apply"
     fi
   fi
 
@@ -141,6 +171,39 @@ fi
 if ! diff -u "$TMP/replay.sql" "$TMP/live.sql" >"$TMP/struct.diff"; then
   echo "── 结构差异（前 60 行）──" >&2
   head -60 "$TMP/struct.diff" >&2
+  if python3 - "$TMP/replay.sql" "$TMP/live.sql" <<'PY'
+import sys
+
+def canonicalize_col_order(path):
+    out = []
+    in_table = False
+    cols = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if not in_table:
+                out.append(line)
+                if line.startswith("CREATE TABLE ") and line.rstrip().endswith("("):
+                    in_table = True
+                    cols = []
+            else:
+                if line.rstrip() == ");" or line.startswith(") "):
+                    norm_cols = sorted(c.rstrip("\r\n").rstrip(",") for c in cols)
+                    out.extend(c + "\n" for c in norm_cols)
+                    out.append(line)
+                    in_table = False
+                    cols = []
+                else:
+                    cols.append(line)
+    return out
+
+replay_sig = canonicalize_col_order(sys.argv[1])
+live_sig = canonicalize_col_order(sys.argv[2])
+sys.exit(0 if replay_sig == live_sig else 1)
+PY
+  then
+    echo "提示：检测到两库结构仅存在 CREATE TABLE 列序差异（列定义、约束、索引与其余对象一致）。" >&2
+    echo "      pg_dump 按物理列序输出；本脚本保留严格 diff 不自动放行，请人工核对后处理。" >&2
+  fi
   fail "库 $TARGET_DB 的结构与 public/schema 不一致，先核对差异再接入"
 fi
 echo "  ✓ 结构一致"
@@ -180,6 +243,8 @@ SQL
 check_required_keys sys_i18n item_key,lang || true
 check_required_keys sys_permission permission_code || true
 check_required_keys sys_menus permission_code 'AND b.permission_code IS NOT NULL' || true
+check_required_keys sys_role role_code || true
+check_required_keys sys_casbin_rule ptype,v0,v1,v2 'AND b.v0 IS NOT NULL AND b.v1 IS NOT NULL AND b.v2 IS NOT NULL' || true
 if [ "$key_check_failed" -ne 0 ]; then
   fail "必需键核验过程中有 SQL 错误，核验未成立，拒绝接入"
 fi
@@ -187,8 +252,9 @@ if [ "$required_key_missing" -gt 0 ]; then
   fail "$required_key_missing 张系统表缺少仓库里的必需键，拒绝接入"
 fi
 
-sha="$(go run ./cmd/schema-digest | sed -n '1p')"
-version="$(go run ./cmd/schema-digest | sed -n '2p')"
+mapfile -t DIGEST_LINES < <(schema_digest)
+sha="${DIGEST_LINES[0]:-}"
+version="${DIGEST_LINES[1]:-}"
 [ -n "$sha" ] && [ -n "$version" ] || fail "读取 public/schema 摘要失败"
 
 if [ "$APPLY" -ne 1 ]; then

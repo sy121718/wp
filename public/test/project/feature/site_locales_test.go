@@ -31,11 +31,12 @@ func newSiteLocalesEnv(t *testing.T) (*web.Router, *projectservice.Service, stri
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 与生产装配一致：请求级取词作用域与统一成功出口由应用装一次。
+	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.GET("/admin/settings", pageview.Slot(projecthttp.SiteSettingsPageTemplate, pageview.RenderPage), handle.SiteSettings)
-	router.POST("/admin/settings/locales/rows", pageview.Slot(projecthttp.LocaleRowsFragmentTemplate, pageview.RenderBare), handle.LocaleRowsFragment)
-	router.POST("/admin/settings/locales/save", pageview.Slot(projecthttp.SiteSettingsPageTemplate, pageview.RenderPage), handle.SaveSiteLocales)
+	router.Page().GET("/admin/settings", pageview.Slot(projecthttp.SiteSettingsPageTemplate, pageview.RenderPage), handle.SiteSettings)
+	router.Fragment().POST("/admin/settings/locales/rows", pageview.Slot(projecthttp.LocaleRowsFragmentTemplate, pageview.RenderBare), handle.LocaleRowsFragment)
+	router.Fragment().POST("/admin/settings/locales/save", pageview.Slot(projecthttp.SiteSettingsPageTemplate, pageview.RenderPage), handle.SaveSiteLocales)
 	return router, projects, project.ID, db
 }
 
@@ -186,11 +187,12 @@ func TestSaveSiteLocalesValidation(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			recorder := postForm(t, router, "/admin/settings/locales/save", c.form)
-			if recorder.Code != http.StatusOK {
-				t.Fatalf("校验失败应回渲染设置页（200），实际 %d", recorder.Code)
+			if recorder.Code != http.StatusBadRequest {
+				t.Fatalf("校验失败应返回 400 错误片段，实际 %d：%s", recorder.Code, recorder.Body.String())
 			}
-			if !strings.Contains(recorder.Body.String(), "语言清单不合法") {
-				t.Fatalf("缺少校验失败提示\n%s", recorder.Body.String())
+			body := recorder.Body.String()
+			if !strings.Contains(body, `data-ui-error`) || !strings.Contains(body, "语言清单不合法") {
+				t.Fatalf("缺少结构化校验失败片段\n%s", body)
 			}
 
 			rows := localeLangs(t, projects, projectID)

@@ -78,7 +78,7 @@ func TestQueuedNonCampaignMarketingSendEnforcesDailyLimit(t *testing.T) {
 	t.Setenv("WP_SITE_BASE_URL", "https://shop.example.com")
 
 	enableWorkerQueue(t, f)
-	mailservice.NewService(f.db, testSecret, mailrender.Renderer{}).RegisterSendTaskHandlers()
+	linkTestSMTPPolicy(mailservice.NewService(f.db, testSecret, mailrender.Renderer{})).RegisterSendTaskHandlers()
 	if !queue.IsInited() {
 		t.Skip("队列未初始化，跳过")
 	}

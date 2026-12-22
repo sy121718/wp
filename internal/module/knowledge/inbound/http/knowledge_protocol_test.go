@@ -1,0 +1,117 @@
+package knowledgehttp_test
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+
+	aicontract "go_wp/internal/module/ai/contract"
+	aidto "go_wp/internal/module/ai/dto"
+	knowledgehttp "go_wp/internal/module/knowledge/inbound/http"
+	knowledgeservice "go_wp/internal/module/knowledge/service"
+	"go_wp/internal/templates"
+	"go_wp/pkg/queue"
+	"go_wp/pkg/rls"
+	"go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
+	"go_wp/public/test/support"
+)
+
+type protocolEmbeddingAI struct{}
+
+func (protocolEmbeddingAI) Embed(_ context.Context, req *aicontract.EmbeddingReq) (*aicontract.EmbeddingResult, error) {
+	vecs := make([][]float64, len(req.Input))
+	for i := range vecs {
+		v := make([]float64, 1536)
+		v[0] = 1
+		vecs[i] = v
+	}
+	return &aicontract.EmbeddingResult{Vectors: vecs}, nil
+}
+
+func (protocolEmbeddingAI) ListProviders(context.Context) ([]aicontract.Provider, error) {
+	return []aicontract.Provider{{
+		ID: 1, ProviderKey: "fake", DisplayName: "Fake",
+		Models: []aidto.ModelEntry{{ID: "mock"}},
+	}}, nil
+}
+
+func seedProtocolSpace(t *testing.T, db *gorm.DB) (projectID, spaceID string) {
+	t.Helper()
+	projectID, spaceID = uuid.NewString(), uuid.NewString()
+	if err := db.Exec(`INSERT INTO projects (id, name, settings, create_time, update_time)
+		VALUES (?, 'Protocol Test', '{}'::jsonb, now(), now())`, projectID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Transaction(func(tx *gorm.DB) error {
+		if err := rls.ScopeTx(tx, projectID); err != nil {
+			return err
+		}
+		return tx.Exec(`INSERT INTO kb_embedding_spaces
+			(id, project_id, space_key, name, provider_id, provider_key, model, dimensions, distance, normalization, status, last_error, create_time, update_time)
+			VALUES (?, ?, 'main', 'Main', 1, 'fake', 'mock', 1536, 'cosine', 'l2', 'inactive', '', now(), now())`,
+			spaceID, projectID).Error
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return projectID, spaceID
+}
+
+func TestBuildSpaceHTTPFragmentAndStatusJSON(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	if db == nil {
+		return
+	}
+	var vectorEnabled int64
+	if err := db.Table("pg_extension").Where("extname = ?", "vector").Count(&vectorEnabled).Error; err != nil || vectorEnabled == 0 {
+		t.Skip("pgvector 未安装，跳过知识 HTTP 协议测试")
+	}
+	projectID, spaceID := seedProtocolSpace(t, db)
+	provider := queue.NewPostgresProvider(db)
+	restore := queue.UseProvider(provider)
+	defer restore()
+	svc := knowledgeservice.New(db, nil)
+	svc.Link(knowledgeservice.KnowledgeLinkDeps{AI: protocolEmbeddingAI{}})
+	handle := knowledgehttp.NewKnowledgeHandle(svc)
+
+	router := web.New(templates.NewJetHTMLRender("../../../../templates", true))
+	router.Use(view.FailureMiddleware(view.RenderFailure))
+	router.Use(view.UseSuccess(view.NewSuccessWriter()))
+	router.Use(func(c *web.Ctx) {
+		text.AttachScope(c)
+		c.Set("user_id", int64(1))
+		c.Next()
+	})
+	api := router.Group("/admin").Page()
+	api.Fragment().POST("/knowledge/spaces/build", handle.BuildSpace)
+	api.JSON().GET("/knowledge/spaces/build/status", handle.BuildSpaceStatus)
+
+	post := httptest.NewRequest(http.MethodPost, "/admin/knowledge/spaces/build",
+		strings.NewReader(url.Values{"project": {projectID}, "space_id": {spaceID}}.Encode()))
+	post.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	post.Header.Set("HX-Request", "true")
+	postRec := httptest.NewRecorder()
+	router.ServeHTTP(postRec, post)
+	if postRec.Code != http.StatusOK || !strings.HasPrefix(postRec.Header().Get("Content-Type"), "text/html") ||
+		strings.Contains(postRec.Body.String(), "<!DOCTYPE") || strings.Contains(postRec.Body.String(), "<html") {
+		t.Fatalf("Fragment 构建入口必须成功返回局部 HTML：%d %q %s", postRec.Code, postRec.Header().Get("Content-Type"), postRec.Body.String())
+	}
+
+	get := httptest.NewRequest(http.MethodGet, "/admin/knowledge/spaces/build/status?project="+url.QueryEscape(projectID)+"&space_id="+url.QueryEscape(spaceID), nil)
+	getRec := httptest.NewRecorder()
+	router.ServeHTTP(getRec, get)
+	if getRec.Code != http.StatusOK || !strings.HasPrefix(getRec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("状态入口必须返回 JSON：%d %q %s", getRec.Code, getRec.Header().Get("Content-Type"), getRec.Body.String())
+	}
+	envelope, err := support.ParseStandardResponse(getRec)
+	if err != nil || envelope.Code != http.StatusOK || envelope.Message == "" {
+		t.Fatalf("状态入口应返回标准 JSON 信封：%s err=%v", getRec.Body.String(), err)
+	}
+}

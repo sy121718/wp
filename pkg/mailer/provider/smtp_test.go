@@ -1,12 +1,16 @@
 package provider
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net"
 	"net/textproto"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestClassifySMTPSemantics(t *testing.T) {
@@ -178,5 +182,81 @@ func TestBuildMIMEWritesCustomHeaders(t *testing.T) {
 		if !strings.Contains(raw, want) {
 			t.Fatalf("MIME 缺少头 %q：\n%s", want, raw)
 		}
+	}
+}
+
+// TestSMTPSendSSLRespectsCanceledContext 验证 SSL 分支在拨号与 TLS 握手阶段都会立即响应 ctx 取消而不阻塞。
+func TestSMTPSendSSLRespectsCanceledContext(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+
+	// 本地模拟“TCP 接受连接但永不回应 TLS 握手”的阻塞服务端。
+	stop := make(chan struct{})
+	defer close(stop)
+	go func() {
+		for {
+			conn, aerr := ln.Accept()
+			if aerr != nil {
+				return
+			}
+			go func(c net.Conn) {
+				defer c.Close()
+				<-stop
+			}(conn)
+		}
+	}()
+
+	host, portStr, err := net.SplitHostPort(ln.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := strconv.Atoi(portStr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sender, err := NewSMTPSender(SMTPConfig{
+		Host:         host,
+		Port:         port,
+		Encryption:   EncryptionSSL,
+		From:         Address{Email: "from@example.com"},
+		Timeout:      10 * time.Second,
+		AllowedHosts: []string{host},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg := &Message{
+		To:      []Address{{Email: "to@example.com"}},
+		Subject: "ssl-cancel",
+		Text:    "hello",
+	}
+
+	// 场景 1：已取消 ctx 在拨号前立刻失败，不阻塞。
+	canceledCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	start := time.Now()
+	if _, err := sender.Send(canceledCtx, msg); err == nil {
+		t.Fatal("已取消 ctx 下 SSL 发信必须失败")
+	} else if !errors.Is(err, context.Canceled) {
+		t.Fatalf("期望返回包装后的 context.Canceled，实际 %v", err)
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("已取消 ctx 下 SSL 拨号不应阻塞，实际耗时 %v", elapsed)
+	}
+
+	// 场景 2：TLS 握手挂起时，ctx 到期能及时中断握手。
+	deadlineCtx, cancel2 := context.WithTimeout(context.Background(), 150*time.Millisecond)
+	defer cancel2()
+	start = time.Now()
+	if _, err := sender.Send(deadlineCtx, msg); err == nil {
+		t.Fatal("TLS 握手超时后 SSL 发信必须失败")
+	} else if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("期望返回包装后的 context.DeadlineExceeded，实际 %v", err)
+	}
+	if elapsed := time.Since(start); elapsed > 2*time.Second {
+		t.Fatalf("SSL TLS 握手未响应 ctx 超时，实际耗时 %v", elapsed)
 	}
 }

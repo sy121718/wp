@@ -362,6 +362,9 @@ func (s *Service) GarbageCollectContentObjects(ctx context.Context, req *artifac
 	for _, row := range rows {
 		hashes = append(hashes, row.ContentHash)
 	}
+	if !dryRun && s.externalRefs == nil {
+		return nil, fmt.Errorf("%s: 外部引用核查端口未装配，拒绝实际删除", artifactenums.ErrContentRefQueryFailed)
+	}
 	keptExternal, eerr := s.externalKept(ctx, hashes)
 	if eerr != nil {
 		return nil, eerr

@@ -112,7 +112,7 @@ func TestMailAccountSaveRedirectHidesInternalError(t *testing.T) {
 	}
 
 	_, rawErr := f.svc.CreateAccount(context.Background(), &maildto.SaveAccountReq{
-		Name: "营销账号", FromEmail: "news@example.com", Host: "smtp.example.com",
+		Name: "营销账号", FromEmail: "news@example.com", Host: "smtp.example.com", Port: 587,
 		Purpose: "marketing", Password: "secret",
 	})
 	if rawErr == nil {
@@ -126,6 +126,7 @@ func TestMailAccountSaveRedirectHidesInternalError(t *testing.T) {
 		"name":       {"营销账号"},
 		"from_email": {"news@example.com"},
 		"host":       {"smtp.example.com"},
+		"port":       {"587"},
 		"purpose":    {"marketing"},
 		"password":   {"secret"},
 	})

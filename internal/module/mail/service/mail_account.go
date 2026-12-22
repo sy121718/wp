@@ -3,14 +3,17 @@ package mailservice
 import (
 	"context"
 	"errors"
+	"net"
 	"strings"
 	"time"
+	"unicode"
 
 	"gorm.io/gorm"
 
 	"go_wp/pkg/crypto"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/mailer"
+	mailprovider "go_wp/pkg/mailer/provider"
 	"go_wp/pkg/seo"
 
 	maildto "go_wp/internal/module/mail/dto"
@@ -24,6 +27,11 @@ func (s *Service) CreateAccount(ctx context.Context, req *maildto.SaveAccountReq
 	}
 	if err = validateAccountReq(req, true); err != nil {
 		return nil, err
+	}
+	if strings.EqualFold(normalizeProvider(req.Provider), "smtp") {
+		if _, terr := mailprovider.CheckSMTPTarget(ctx, req.Host, req.Port, s.smtpAllowedHosts, s.smtpLookupIP); terr != nil {
+			return nil, mailenums.Err(mailenums.ErrInvalidParam)
+		}
 	}
 	cipher, err := s.encryptPassword(req.Password)
 	if err != nil {
@@ -90,8 +98,25 @@ func (s *Service) UpdateAccount(ctx context.Context, req *maildto.SaveAccountReq
 	if err = validateAccountReq(req, false); err != nil {
 		return nil, err
 	}
-	if _, err = s.m.GetAccount(ctx, req.ID); err != nil {
+	existing, err := s.m.GetAccount(ctx, req.ID)
+	if err != nil {
 		return nil, mailenums.Err(mailenums.ErrAccountNotFound)
+	}
+	effectiveHost := strings.TrimSpace(req.Host)
+	if effectiveHost == "" && existing.Host != nil {
+		effectiveHost = strings.TrimSpace(*existing.Host)
+	}
+	effectivePort := req.Port
+	if effectivePort == 0 && existing.Port != nil {
+		effectivePort = *existing.Port
+	}
+	if strings.EqualFold(normalizeProvider(req.Provider), "smtp") {
+		if effectiveHost == "" || effectivePort <= 0 {
+			return nil, mailenums.Err(mailenums.ErrInvalidParam)
+		}
+		if _, terr := mailprovider.CheckSMTPTarget(ctx, effectiveHost, effectivePort, s.smtpAllowedHosts, s.smtpLookupIP); terr != nil {
+			return nil, mailenums.Err(mailenums.ErrInvalidParam)
+		}
 	}
 	fields := map[string]any{
 		"name":             strings.TrimSpace(req.Name),
@@ -108,7 +133,10 @@ func (s *Service) UpdateAccount(ctx context.Context, req *maildto.SaveAccountReq
 		"username":         nullable(req.Username),
 		"update_time":      time.Now(),
 	}
-	if req.Port > 0 {
+	if strings.EqualFold(normalizeProvider(req.Provider), "smtp") {
+		fields["host"] = effectiveHost
+		fields["port"] = effectivePort
+	} else if req.Port > 0 {
 		fields["port"] = req.Port
 	}
 	if strings.TrimSpace(req.Password) != "" {
@@ -324,6 +352,8 @@ func (s *Service) senderFor(ctx context.Context, accountID uint64) (sender maile
 		}
 		cfg.Host = strings.TrimSpace(*account.Host)
 		cfg.Port = *account.Port
+		cfg.AllowedHosts = s.smtpAllowedHosts
+		cfg.LookupIP = s.smtpLookupIP
 		if account.Username != nil {
 			cfg.Username = strings.TrimSpace(*account.Username)
 		}
@@ -426,9 +456,56 @@ func validateAccountReq(req *maildto.SaveAccountReq, creating bool) error {
 	if strings.TrimSpace(req.Name) == "" || strings.TrimSpace(req.FromEmail) == "" {
 		return mailenums.Err(mailenums.ErrInvalidParam)
 	}
-	// API 投递商（SES）不用 SMTP 主机端口；SMTP 新建时必须给主机。
-	if creating && normalizeProvider(req.Provider) == "smtp" && strings.TrimSpace(req.Host) == "" {
-		return mailenums.Err(mailenums.ErrAccountIncomplete)
+	// API 投递商（SES）不用 SMTP 主机端口；SMTP 新建时必须给主机与合法端口。
+	// 出站策略边界：此处仅校验主机/端口格式与范围，不盲目拦截合法内网企业中继（如 RFC1918/回环地址）；
+	// 生产环境的公网/内网出站目标授权须由部署层网络策略或管理员维护的中继白名单统一约束。
+	if strings.EqualFold(normalizeProvider(req.Provider), "smtp") {
+		if creating && strings.TrimSpace(req.Host) == "" {
+			return mailenums.Err(mailenums.ErrAccountIncomplete)
+		}
+		if err := validateSMTPHost(req.Host); err != nil {
+			return err
+		}
+		if creating {
+			if req.Port < 1 || req.Port > 65535 {
+				return mailenums.Err(mailenums.ErrInvalidParam)
+			}
+		} else if req.Port < 0 || req.Port > 65535 {
+			return mailenums.Err(mailenums.ErrInvalidParam)
+		}
+	}
+	return nil
+}
+
+// validateSMTPHost 做最小主机安全校验：拒空控制字符/空白/协议前缀/路径与认证分隔符。
+func validateSMTPHost(raw string) error {
+	for _, r := range raw {
+		if r < 0x20 || r == 0x7f {
+			return mailenums.Err(mailenums.ErrInvalidParam)
+		}
+	}
+	host := strings.TrimSpace(raw)
+	if host == "" {
+		return nil
+	}
+	if strings.Contains(host, "://") {
+		return mailenums.Err(mailenums.ErrInvalidParam)
+	}
+	for _, r := range host {
+		if unicode.IsSpace(r) {
+			return mailenums.Err(mailenums.ErrInvalidParam)
+		}
+	}
+	if strings.ContainsAny(host, "/\\?#@") {
+		return mailenums.Err(mailenums.ErrInvalidParam)
+	}
+	// 仅允许合法 IPv6 字面量带冒号，其他 host:port 形态统一拒绝（端口须经 Port 字段传入）。
+	ipCandidate := host
+	if strings.HasPrefix(host, "[") && strings.HasSuffix(host, "]") {
+		ipCandidate = host[1 : len(host)-1]
+	}
+	if strings.Contains(host, ":") && net.ParseIP(ipCandidate) == nil {
+		return mailenums.Err(mailenums.ErrInvalidParam)
 	}
 	return nil
 }

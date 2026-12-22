@@ -25,6 +25,8 @@ const (
 	ReceiptActionDeactivate = "deactivate"
 
 	ReceiptActionWithdrawTarget = "withdraw_target"
+
+	ReceiptActionRetireLocales = "retire_locales"
 )
 
 const (

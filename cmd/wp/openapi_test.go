@@ -65,3 +65,9 @@ func TestOpenAPICommandWritesFile(t *testing.T) {
 		t.Fatalf("导出文件非合法 OpenAPI 3.1 JSON: %v", err)
 	}
 }
+
+func TestBuildOpenAPIJSONFailsWhenPermissionCatalogMissing(t *testing.T) {
+	if _, err := buildOpenAPIJSON(t.TempDir()); err == nil {
+		t.Fatal("缺少 sys_permission.sql 时必须明确报错，不得静默输出残缺路径目录")
+	}
+}

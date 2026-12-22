@@ -361,13 +361,19 @@ func (s *Service) finish(ctx context.Context, projectID string, job l10nmodel.Jo
 	return err
 }
 
+var errJobLeaseLost = errors.New("l10n: 作业已取消或租约已失效，丢弃迟到结果")
+
 func (s *Service) finishTx(ctx context.Context, tx *gorm.DB, job l10nmodel.Job, status, errorKey string) (string, error) {
 	token := jobToken(job)
 	if token == "" {
 		return status, nil
 	}
-	if _, err := s.jobs.FinishJobTx(ctx, tx, job.ID, token, status, errorKey); err != nil {
+	updated, err := s.jobs.FinishJobTx(ctx, tx, job.ID, token, status, errorKey)
+	if err != nil {
 		return status, err
+	}
+	if !updated {
+		return status, errJobLeaseLost
 	}
 	// 作业状态已变：快照在同一事务内取（看得见本次写入的效果），
 	// 推送登记在提交之后 —— 回滚掉的中间态不会被播给客户端。

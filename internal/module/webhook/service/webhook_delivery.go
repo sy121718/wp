@@ -20,6 +20,7 @@ import (
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/queue"
 	"go_wp/pkg/utils"
 )
 
@@ -132,18 +133,51 @@ func (s *Service) DispatchEvent(ctx context.Context, eventType string, payload a
 			UpdatedAt:  now,
 		})
 	}
+	// 持久化队列（postgres）下与投递记录同事务原子入队（FW-015）；
+	// 非事务队列（asynq / memory）返回 ErrTxEnqueueUnsupported 时回退为提交后入队，
+	// 未入队成功的 pending 行由 ReplayPendingDeliveries / StartWebhookReplayScheduler 补偿。
+	enqueuedInTx := false
 	if terr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		return s.m.CreateDeliveriesTx(ctx, tx, rows)
+		if err := s.m.CreateDeliveriesTx(ctx, tx, rows); err != nil {
+			return err
+		}
+		if len(rows) == 0 || !queue.IsInited() {
+			return nil
+		}
+		for i, d := range rows {
+			eerr := queue.EnqueueTx(ctx, tx, TaskWebhookDeliver, WebhookDeliverPayload{DeliveryID: d.ID},
+				queue.WithQueue("default"), queue.WithMaxRetry(3))
+			if eerr == nil {
+				continue
+			}
+			if errors.Is(eerr, queue.ErrTxEnqueueUnsupported) {
+				if i > 0 {
+					return fmt.Errorf("webhook 投递事务入队中途切换为不支持后端: %w", eerr)
+				}
+				return nil
+			}
+			return fmt.Errorf("webhook 投递事务入队失败（delivery_id=%d）: %w", d.ID, eerr)
+		}
+		enqueuedInTx = true
+		return nil
 	}); terr != nil {
 		return 0, terr
 	}
 
+	if enqueuedInTx {
+		return len(rows), nil
+	}
+
+	var errs []error
 	for _, d := range rows {
 		if eerr := enqueueWebhookDeliver(WebhookDeliverPayload{DeliveryID: d.ID}); eerr != nil {
-
-			return n, eerr
+			errs = append(errs, fmt.Errorf("delivery_id=%d: %w", d.ID, eerr))
+			continue
 		}
 		n++
+	}
+	if len(errs) > 0 {
+		return n, errors.Join(errs...)
 	}
 	return n, nil
 }

@@ -116,7 +116,7 @@ func (h *Handle) DirectBind(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.DirectBindAdmin(c.Request().Context(), req); err != nil {
+	if err := h.svc.DirectBindAdmin(c.Request().Context(), builtin.CurrentUserID(c), h.isSuper(c), req); err != nil {
 		return nil, err
 	}
 	return web.SuccessMessage(imbotenums.MsgImBindOk, "已完成 IM 绑定"), nil

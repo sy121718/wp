@@ -7,7 +7,7 @@
 // 生成内容：
 //   - internal/module/<name>/{contract,dto,enums,model,service,inbound/http}
 //   - internal/templates/admin/<name>/<name>_list.html 与 drawers/<name>_form.html（T37 标准部件）
-//   - public/schema/tables/<name>.sql 与 tables/sys_i18n/<name>.sql
+//   - public/schema/tables/<name>_items.sql 与 public/lang/{zh-CN,en-US}/<name>.json
 //
 // 约定：
 //   - contract 只放接口、直接引用 dto（不复制结构体）；
@@ -132,7 +132,9 @@ func generatedFiles(o options) map[string]string {
 		fmt.Sprintf("internal/templates/admin/%s/%s_list.html", n, n):         render(listTpl, o),
 		fmt.Sprintf("internal/templates/admin/%s/drawers/%s_form.html", n, n): render(formTpl, o),
 		fmt.Sprintf("public/schema/tables/%s_items.sql", n):                   render(schemaTpl, o),
-		fmt.Sprintf("public/schema/tables/sys_i18n/%s.sql", n):                render(i18nTpl, o),
+		fmt.Sprintf("public/lang/zh-CN/%s.json", n):                          render(i18nZhJSONTpl, o),
+		fmt.Sprintf("public/lang/en-US/%s.json", n):                          render(i18nEnJSONTpl, o),
+		fmt.Sprintf("public/test/%s/rls_%s_scope_test.go", n, n):             render(rlsTestTpl, o),
 	}
 	return out
 }
@@ -203,7 +205,7 @@ type CreateReq struct {
 // Validate 只做基础校验（编译期防拼写的字段指针守卫）；业务规则归 service。
 func (r *CreateReq) Validate() error {
 	return validate.Check(
-		validate.RequireString(&r.ProjectID, __NAME__enums.Err(__NAME__enums.ErrProjectRequired)),
+		validate.RequireString(&r.ProjectID, __NAME__enums.Err(__NAME__enums.ErrProjRequired)),
 		validate.RequireString(&r.Name, __NAME__enums.Err(__NAME__enums.ErrNameRequired)),
 	)
 }
@@ -219,8 +221,8 @@ type UpdateReq struct {
 
 func (r *UpdateReq) Validate() error {
 	return validate.Check(
-		validate.RequireString(&r.ID, __NAME__enums.Err(__NAME__enums.ErrProjectRequired)),
-		validate.RequireString(&r.ProjectID, __NAME__enums.Err(__NAME__enums.ErrProjectRequired)),
+		validate.RequireString(&r.ID, __NAME__enums.Err(__NAME__enums.ErrProjRequired)),
+		validate.RequireString(&r.ProjectID, __NAME__enums.Err(__NAME__enums.ErrProjRequired)),
 		validate.RequireString(&r.Name, __NAME__enums.Err(__NAME__enums.ErrNameRequired)),
 	)
 }
@@ -233,8 +235,8 @@ type DeleteReq struct {
 
 func (r *DeleteReq) Validate() error {
 	return validate.Check(
-		validate.RequireString(&r.ID, __NAME__enums.Err(__NAME__enums.ErrProjectRequired)),
-		validate.RequireString(&r.ProjectID, __NAME__enums.Err(__NAME__enums.ErrProjectRequired)),
+		validate.RequireString(&r.ID, __NAME__enums.Err(__NAME__enums.ErrProjRequired)),
+		validate.RequireString(&r.ProjectID, __NAME__enums.Err(__NAME__enums.ErrProjRequired)),
 	)
 }
 `
@@ -518,7 +520,7 @@ var _ __NAME__contract.Service = (*Service)(nil)
 
 func (s *Service) List(ctx context.Context, projectID, keyword string, page, limit int) (*__NAME__dto.PageResp, error) {
 	if strings.TrimSpace(projectID) == "" {
-		return nil, __NAME__enums.WithStatus(__NAME__enums.ErrProjectRequired)
+		return nil, __NAME__enums.WithStatus(__NAME__enums.ErrProjRequired)
 	}
 	if limit <= 0 {
 		limit = defaultLimit
@@ -724,7 +726,6 @@ import (
 	"go_wp/pkg/web"
 	__NAME__contract "go_wp/internal/module/__NAME__/contract"
 	__NAME__dto "go_wp/internal/module/__NAME__/dto"
-	__NAME__enums "go_wp/internal/module/__NAME__/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
@@ -757,7 +758,7 @@ func (h *Handle) ListPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.Page(__Name__ListTemplate, view), nil
+	return c.View(__Name__ListTemplate, view), nil
 }
 
 // FormFragment 渲染新建 / 编辑抽屉片段。
@@ -986,39 +987,171 @@ CREATE INDEX idx___NAME___items_project_sort ON public.__NAME___items
 -- @phase data
 `
 
-const i18nTpl = `-- table: sys_i18n（模块：__NAME__；make-module 生成）
+const i18nZhJSONTpl = `{
+  "module": "__NAME__",
+  "lang": "zh-CN",
+  "entries": [
+    {"key": "Err__Name__Bad", "value": "参数不合法", "scope": "response", "httpCode": 400, "category": "__NAME__", "remark": "internal/module/__NAME__/enums/__NAME___enums.go"},
+    {"key": "Err__Name__None", "value": "记录不存在", "scope": "response", "httpCode": 404, "category": "__NAME__", "remark": "internal/module/__NAME__/enums/__NAME___enums.go"},
+    {"key": "Err__Name__Proj", "value": "缺少工程", "scope": "response", "httpCode": 400, "category": "__NAME__", "remark": "internal/module/__NAME__/enums/__NAME___enums.go"},
+    {"key": "Err__Name__Req", "value": "缺少名称", "scope": "response", "httpCode": 400, "category": "__NAME__", "remark": "internal/module/__NAME__/enums/__NAME___enums.go"},
+    {"key": "__NAME__Cancel", "value": "取消", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/drawers/__NAME___form.html"},
+    {"key": "__NAME__Code", "value": "短码", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/drawers/__NAME___form.html"},
+    {"key": "__NAME__DelAsk", "value": "删除该记录？", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/__NAME___list.html"},
+    {"key": "__NAME__Delete", "value": "删除", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/__NAME___list.html"},
+    {"key": "__NAME__Edit", "value": "编辑", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/__NAME___list.html"},
+    {"key": "__NAME__Empty", "value": "还没有记录", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/__NAME___list.html"},
+    {"key": "__NAME__Name", "value": "名称", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/drawers/__NAME___form.html"},
+    {"key": "__NAME__New", "value": "新建", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/__NAME___list.html"},
+    {"key": "__NAME__Save", "value": "保存", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/drawers/__NAME___form.html"},
+    {"key": "__NAME__Sort", "value": "排序", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/drawers/__NAME___form.html"},
+    {"key": "__NAME__Title", "value": "__DISPLAY__", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/__NAME___list.html"}
+  ]
+}
+`
 
--- @phase data
-INSERT INTO public.sys_i18n (item_key, lang, item_value, http_code, status, category, remark) VALUES
-    ('__NAME__Title', 'zh-CN', '__DISPLAY__', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
-    ('__NAME__Title', 'en-US', '__Name__', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
-    ('__NAME__New', 'zh-CN', '新建', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
-    ('__NAME__New', 'en-US', 'New', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
-    ('__NAME__Edit', 'zh-CN', '编辑', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
-    ('__NAME__Edit', 'en-US', 'Edit', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
-    ('__NAME__Delete', 'zh-CN', '删除', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
-    ('__NAME__Delete', 'en-US', 'Delete', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
-    ('__NAME__DelAsk', 'zh-CN', '删除该记录？', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
-    ('__NAME__DelAsk', 'en-US', 'Delete this record?', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
-    ('__NAME__Empty', 'zh-CN', '还没有记录', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
-    ('__NAME__Empty', 'en-US', 'No records yet', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/__NAME___list.html'),
-    ('__NAME__Name', 'zh-CN', '名称', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
-    ('__NAME__Name', 'en-US', 'Name', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
-    ('__NAME__Code', 'zh-CN', '短码', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
-    ('__NAME__Code', 'en-US', 'Code', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
-    ('__NAME__Sort', 'zh-CN', '排序', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
-    ('__NAME__Sort', 'en-US', 'Sort', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
-    ('__NAME__Save', 'zh-CN', '保存', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
-    ('__NAME__Save', 'en-US', 'Save', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
-    ('__NAME__Cancel', 'zh-CN', '取消', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
-    ('__NAME__Cancel', 'en-US', 'Cancel', 0, 1, '__NAME__', 'internal/templates/admin/__NAME__/drawers/__NAME___form.html'),
-    ('Err__Name__Proj', 'zh-CN', '缺少工程', 400, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go'),
-    ('Err__Name__Proj', 'en-US', 'Missing project', 400, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go'),
-    ('Err__Name__Req', 'zh-CN', '缺少名称', 400, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go'),
-    ('Err__Name__Req', 'en-US', 'Missing name', 400, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go'),
-    ('Err__Name__None', 'zh-CN', '记录不存在', 404, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go'),
-    ('Err__Name__None', 'en-US', 'Record not found', 404, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go'),
-    ('Err__Name__Bad', 'zh-CN', '参数不合法', 400, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go'),
-    ('Err__Name__Bad', 'en-US', 'Invalid parameter', 400, 1, '__NAME__', 'internal/module/__NAME__/enums/__NAME___enums.go')
-ON CONFLICT (item_key, lang) DO NOTHING;
+const i18nEnJSONTpl = `{
+  "module": "__NAME__",
+  "lang": "en-US",
+  "entries": [
+    {"key": "Err__Name__Bad", "value": "Invalid parameter", "scope": "response", "httpCode": 400, "category": "__NAME__", "remark": "internal/module/__NAME__/enums/__NAME___enums.go"},
+    {"key": "Err__Name__None", "value": "Record not found", "scope": "response", "httpCode": 404, "category": "__NAME__", "remark": "internal/module/__NAME__/enums/__NAME___enums.go"},
+    {"key": "Err__Name__Proj", "value": "Missing project", "scope": "response", "httpCode": 400, "category": "__NAME__", "remark": "internal/module/__NAME__/enums/__NAME___enums.go"},
+    {"key": "Err__Name__Req", "value": "Missing name", "scope": "response", "httpCode": 400, "category": "__NAME__", "remark": "internal/module/__NAME__/enums/__NAME___enums.go"},
+    {"key": "__NAME__Cancel", "value": "Cancel", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/drawers/__NAME___form.html"},
+    {"key": "__NAME__Code", "value": "Code", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/drawers/__NAME___form.html"},
+    {"key": "__NAME__DelAsk", "value": "Delete this record?", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/__NAME___list.html"},
+    {"key": "__NAME__Delete", "value": "Delete", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/__NAME___list.html"},
+    {"key": "__NAME__Edit", "value": "Edit", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/__NAME___list.html"},
+    {"key": "__NAME__Empty", "value": "No records yet", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/__NAME___list.html"},
+    {"key": "__NAME__Name", "value": "Name", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/drawers/__NAME___form.html"},
+    {"key": "__NAME__New", "value": "New", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/__NAME___list.html"},
+    {"key": "__NAME__Save", "value": "Save", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/drawers/__NAME___form.html"},
+    {"key": "__NAME__Sort", "value": "Sort", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/drawers/__NAME___form.html"},
+    {"key": "__NAME__Title", "value": "__Name__", "scope": "admin_ui", "httpCode": 200, "category": "__NAME__", "remark": "internal/templates/admin/__NAME__/__NAME___list.html"}
+  ]
+}
+`
+
+const rlsTestTpl = `package __NAME__test
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+
+	__NAME__dto "go_wp/internal/module/__NAME__/dto"
+	__NAME__enums "go_wp/internal/module/__NAME__/enums"
+	__NAME__service "go_wp/internal/module/__NAME__/service"
+	"go_wp/pkg/rls"
+	"go_wp/public/test/support"
+)
+
+// newNonSuperFixture 建立独立非超级角色并切换至该角色，确保 RLS 策略真实生效。
+// 跳过仅发生在本地 PG 不可用时；设置 GOWP_REQUIRE_PG=1 会把跳过转为失败。
+func newNonSuperFixture(t *testing.T) (*gorm.DB, *__NAME__service.Service, string, string) {
+	t.Helper()
+	db := support.NewMigratedPGTestDB(t)
+
+	var buf [6]byte
+	if _, err := rand.Read(buf[:]); err != nil {
+		t.Fatalf("生成随机后缀失败: %v", err)
+	}
+	role := "rls___NAME___" + hex.EncodeToString(buf[:])
+	if err := db.Exec("CREATE ROLE " + role + " NOLOGIN").Error; err != nil {
+		t.Fatalf("创建非超级角色失败: %v", err)
+	}
+	if err := db.Exec("GRANT USAGE ON SCHEMA public, ext_shared TO " + role).Error; err != nil {
+		t.Fatalf("授予 schema USAGE 失败: %v", err)
+	}
+	if err := db.Exec("GRANT SELECT, INSERT, UPDATE, DELETE ON public.__NAME___items, public.projects TO " + role).Error; err != nil {
+		t.Fatalf("授予表 DML 权限失败: %v", err)
+	}
+
+	pA, pB := uuid.NewString(), uuid.NewString()
+	for id, name := range map[string]string{pA: "工程 A", pB: "工程 B"} {
+		if err := db.Exec("INSERT INTO projects (id, name, settings, create_time, update_time) VALUES (?, ?, '{}'::jsonb, NOW(), NOW())", id, name).Error; err != nil {
+			t.Fatalf("写入测试工程失败: %v", err)
+		}
+	}
+
+	if err := db.Exec("SET ROLE " + role).Error; err != nil {
+		t.Fatalf("切换到非超级角色失败: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = db.Exec("RESET ROLE").Error
+		_ = db.Exec("DROP OWNED BY " + role).Error
+		_ = db.Exec("DROP ROLE IF EXISTS " + role).Error
+	})
+
+	bypass, err := rls.BypassedRole(context.Background(), db)
+	if err != nil {
+		t.Fatalf("检查角色 RLS 属性失败: %v", err)
+	}
+	if bypass {
+		t.Fatalf("角色 %s 可绕过 RLS，隔离测试失效", role)
+	}
+	return db, __NAME__service.NewService(db), pA, pB
+}
+
+func TestRLS___Name___ProjectIsolation(t *testing.T) {
+	db, svc, pA, pB := newNonSuperFixture(t)
+	ctx := context.Background()
+
+	// 1. A 工程正常创建、读取与列表。
+	created, err := svc.Create(ctx, &__NAME__dto.CreateReq{
+		ProjectID: pA,
+		Name:      "A-item",
+		Code:      "CODEA",
+		Sort:      1,
+	})
+	if err != nil {
+		t.Fatalf("工程 A 创建失败: %v", err)
+	}
+	gotA, err := svc.Get(ctx, pA, created.ID)
+	if err != nil || gotA.ID != created.ID {
+		t.Fatalf("工程 A 读取自身记录失败: got=%+v err=%v", gotA, err)
+	}
+
+	// 2. B 工程不可跨读、跨改、跨删 A 的记录。
+	if _, err := svc.Get(ctx, pB, created.ID); err == nil {
+		t.Fatalf("工程 B 不应读到工程 A 的记录")
+	}
+	if _, err := svc.Update(ctx, &__NAME__dto.UpdateReq{
+		ProjectID: pB,
+		ID:        created.ID,
+		Name:      "hacked",
+		Code:      "HACK",
+	}); err == nil {
+		t.Fatalf("工程 B 不应修改工程 A 的记录")
+	}
+	if err := svc.Delete(ctx, &__NAME__dto.DeleteReq{ProjectID: pB, ID: created.ID}); err == nil {
+		t.Fatalf("工程 B 不应删除工程 A 的记录")
+	}
+	listB, err := svc.List(ctx, pB, "", 1, 20)
+	if err != nil || listB.Total != 0 {
+		t.Fatalf("工程 B 列表应为空: total=%d err=%v", listB.Total, err)
+	}
+
+	// 3. 无工程作用域直接查询必须 fail-closed（返回 0 行）。
+	var leaked int64
+	if err := db.Raw("SELECT count(*) FROM public.__NAME___items").Scan(&leaked).Error; err != nil {
+		t.Fatalf("无 scope 探测查询失败: %v", err)
+	}
+	if leaked != 0 {
+		t.Fatalf("无 scope 查询不应返回其他工程记录，实际=%d", leaked)
+	}
+
+	// 4. 空工程参数按契约拒绝。
+	if _, err := svc.List(ctx, "", "", 1, 20); err == nil || !strings.Contains(err.Error(), __NAME__enums.ErrProjRequired) {
+		t.Fatalf("空 projectId 应返回 %s，实际 err=%v", __NAME__enums.ErrProjRequired, err)
+	}
+	_ = fmt.Sprint(created.ID)
+}
 `

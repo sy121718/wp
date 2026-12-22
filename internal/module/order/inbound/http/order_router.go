@@ -165,6 +165,12 @@ func NewOrderModule(d OrderDeps) *OrderModule {
 	if d.LinkMembership == nil {
 		panic("order.NewOrderModule 缺少 LinkMembership：membership ↔ order 是构造环，必须显式回接")
 	}
+	if d.Product == nil {
+		panic("order.NewOrderModule 缺少 Product：下单校验与价格冻结必须有商品快照端口")
+	}
+	if d.Inventory == nil {
+		panic("order.NewOrderModule 缺少 Inventory：订货模式建单必须有库存预占端口")
+	}
 	svc := orderservice.NewService(orderservice.ServiceDeps{
 		DB:         d.Platform.DB,
 		Product:    d.Product,

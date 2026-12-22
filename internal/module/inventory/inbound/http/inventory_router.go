@@ -157,7 +157,7 @@ func setupInventoryBatchImportPages(pages *web.Router, inventoryPages *Handle) {
 		inventoryPages.InventoryStockImportForm).Name("admin.inventory.skusBatchImportNew")
 	// 预览只读查询（GET + ParseQuery）；提交才写库（POST + ParseJSON）。
 	pages.Fragment().GET("/inventory/skus/batch-import/template",
-		mw.PageAuthz("/admin/inventory"),
+		mw.PageAuthzAs("/api/inventory/stock/list", "GET"),
 		inventoryPages.InventoryStockImportTemplate).Name("admin.inventory.skusBatchImportTemplate")
 
 	pages.Fragment().GET("/inventory/skus/batch-import/preview",

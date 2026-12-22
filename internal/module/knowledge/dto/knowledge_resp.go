@@ -80,3 +80,17 @@ type KnowledgeSearchResp struct {
 	Mode  string
 	Hits  []SearchHitRow
 }
+
+// BuildSpaceJobResp 是知识库向量空间构建任务与空间的当前状态（持久任务可查询）。
+type BuildSpaceJobResp struct {
+	ProjectID   string `json:"projectId"`
+	SpaceID     string `json:"spaceId"`
+	SpaceStatus string `json:"spaceStatus"`
+	LastError   string `json:"lastError"`
+	JobID       int64  `json:"jobId"`
+	JobState    string `json:"jobState"`
+	Attempt     int    `json:"attempt"`
+	MaxAttempts int    `json:"maxAttempts"`
+	JobError    string `json:"jobError"`
+	UpdatedAt   string `json:"updatedAt"`
+}

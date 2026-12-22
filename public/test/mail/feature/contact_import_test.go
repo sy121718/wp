@@ -35,7 +35,8 @@ func newFixture(t *testing.T, secrets ...string) *fixture {
 		secret = secrets[0]
 	}
 	m := mailmodel.NewMailModel(db)
-	return &fixture{svc: mailservice.NewService(db, secret, mailrender.Renderer{}), m: m, db: db}
+	svc := linkTestSMTPPolicy(mailservice.NewService(db, secret, mailrender.Renderer{}))
+	return &fixture{svc: svc, m: m, db: db}
 }
 
 func TestContactTagsArrayRoundTrip(t *testing.T) {

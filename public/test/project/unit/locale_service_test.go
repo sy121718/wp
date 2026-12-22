@@ -18,8 +18,8 @@ func newLocaleService(t *testing.T) (*projectservice.Service, string) {
 		t.Skipf("本地 PostgreSQL 不可用，跳过测试：%v", err)
 		return nil, ""
 	}
-	if err := db.AutoMigrate(&projectmodel.ProjectEntity{}, &projectmodel.LocaleEntity{}); err != nil {
-		t.Fatalf("AutoMigrate projects/project_locales 失败: %v", err)
+	if err := db.AutoMigrate(&projectmodel.ProjectEntity{}, &projectmodel.LocaleEntity{}, &projectmodel.SiteEntity{}); err != nil {
+		t.Fatalf("AutoMigrate projects/project_locales/sites 失败: %v", err)
 	}
 	svc := projectservice.NewService(db)
 	project, err := svc.Create(context.Background(), &projectdto.CreateReq{Name: "语言清单测试工程"})

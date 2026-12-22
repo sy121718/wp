@@ -484,9 +484,25 @@ func (s *Service) Delete(ctx context.Context, req *contentdto.DeleteReq) (err er
 		}
 		return err
 	}
+	var withdrawReceipts []presentationcontract.TargetWithdrawReceipt
 	if e.EntityType == contentcontract.EntityTypeArticleCategory {
 		if err = s.deleteArticleCategory(ctx, req.ProjectID, req.ID); err != nil {
 			return err
+		}
+	} else if s.targets != nil {
+		if err = s.m.Transaction(ctx, req.ProjectID, func(tx *gorm.DB) error {
+			if derr := s.m.DeleteTx(ctx, tx, req.ProjectID, req.ID); derr != nil {
+				return derr
+			}
+			var rerr error
+			withdrawReceipts, rerr = s.targets.ReplaceTargetsTx(ctx, tx, req.ProjectID, e.EntityType, e.ID, nil)
+			return rerr
+		}); err != nil {
+			return err
+		}
+		if werr := s.targets.FinalizeWithdrawReceipts(ctx, req.ProjectID, withdrawReceipts); werr != nil {
+			logger.Scene("content").With("projectId", req.ProjectID).With("entityId", e.ID).
+				Error(werr, "删除内容已提交，但撤回物理清理失败（回执保持 pending 待重试）")
 		}
 	} else {
 		if err = s.m.Delete(ctx, req.ProjectID, req.ID); err != nil {
@@ -887,6 +903,7 @@ func (s *Service) BulkDeleteArticles(ctx context.Context, projectID string, rawI
 		return contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	deleted := make([]*contentmodel.Entity, 0, len(ids))
+	var withdrawReceipts []presentationcontract.TargetWithdrawReceipt
 	if err := s.m.Transaction(ctx, projectID, func(tx *gorm.DB) error {
 		for _, id := range ids {
 			e, gerr := s.m.GetTx(ctx, tx, projectID, id)
@@ -896,14 +913,30 @@ func (s *Service) BulkDeleteArticles(ctx context.Context, projectID string, rawI
 				}
 				return gerr
 			}
+			if e.EntityType != contentcontract.EntityTypeArticle {
+				return contentenums.Err(contentenums.ErrInvalidType)
+			}
 			if derr := s.m.DeleteTx(ctx, tx, projectID, id); derr != nil {
 				return derr
+			}
+			if s.targets != nil {
+				recs, rerr := s.targets.ReplaceTargetsTx(ctx, tx, projectID, e.EntityType, e.ID, nil)
+				if rerr != nil {
+					return rerr
+				}
+				withdrawReceipts = append(withdrawReceipts, recs...)
 			}
 			deleted = append(deleted, e)
 		}
 		return nil
 	}); err != nil {
 		return err
+	}
+	if s.targets != nil && len(withdrawReceipts) > 0 {
+		if werr := s.targets.FinalizeWithdrawReceipts(ctx, projectID, withdrawReceipts); werr != nil {
+			logger.Scene("content").With("projectId", projectID).
+				Error(werr, "批量删除文章已提交，但撤回物理清理失败（回执保持 pending 待重试）")
+		}
 	}
 	for _, e := range deleted {
 		s.notifyContentChanged(ctx, e)

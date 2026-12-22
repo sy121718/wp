@@ -62,6 +62,7 @@ func mediaAllow(pattern, reason string) mediaWhitelistEntry {
 // mediaWhitelist 是媒体单一入口的文件级豁免清单；加条目必须写理由。
 var mediaWhitelist = []mediaWhitelistEntry{
 	mediaAllow(`^internal/module/media/`, "媒体模块本身：唯一的上传/替换/删除端点实现"),
+	mediaAllow(`^internal/templates/admin/media/media\.html$`, "媒体库页：仅用于 canAccess 权限可见性判断，非上传实现"),
 	mediaAllow(`^internal/templates/admin/media/media_upload\.html$`, "媒体库页：文件选择入口"),
 	mediaAllow(`^internal/templates/static/js/ui/media_upload\.js$`, "媒体库页脚本：调上传端点"),
 	mediaAllow(`^internal/templates/src/js/editor-app/methods/media\.ts$`, "编辑器内嵌媒体库：唯一的选图/上传实现"),

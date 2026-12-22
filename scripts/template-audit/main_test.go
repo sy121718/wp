@@ -1,7 +1,7 @@
 package main
 
 import (
-	"encoding/json"
+	json "go_wp/pkg/jsonx"
 	"fmt"
 	"os"
 	"path/filepath"

@@ -12,6 +12,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
+	projectservice "go_wp/internal/module/project/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
@@ -31,8 +32,6 @@ const (
 )
 
 const (
-	siteSettingsLocalesInval = "MsgSiteLocalesInvalid"
-
 	siteLocalesSavedFallback = "语言清单已保存。"
 )
 
@@ -134,6 +133,11 @@ func (h *siteSettingsAdminHandle) fillProjectSettings(c *web.Ctx, data *projectd
 	data.URLPatterns = buildURLPatternRows(fields.URLPatterns)
 
 	data.Locales = h.localeRowsOf(c, data.Selected)
+	for _, row := range data.Locales {
+		if row.Enabled {
+			data.LocaleImpactTotal += row.ActiveRoutes
+		}
+	}
 
 	data.LangURLMode = strings.TrimSpace(fields.LangURLMode)
 	if data.LangURLMode == "" {
@@ -535,11 +539,35 @@ func (h *siteSettingsAdminHandle) localeRowsOf(c *web.Ctx, projectID string) []p
 		logger.Scene("settings").With("project", projectID).Error(err, "读取语言清单失败")
 		return nil
 	}
+	langs := make([]string, 0, len(rows))
+	for _, r := range rows {
+		if r.Enabled {
+			langs = append(langs, r.Lang)
+		}
+	}
+	impacts := h.localeImpactsOf(c.Request().Context(), projectID, langs)
 	out := make([]projectdto.LocaleRowResp, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, projectdto.LocaleRowResp{Lang: r.Lang, IsDefault: r.IsDefault, Enabled: r.Enabled})
+		out = append(out, projectdto.LocaleRowResp{
+			Lang:         r.Lang,
+			IsDefault:    r.IsDefault,
+			Enabled:      r.Enabled,
+			ActiveRoutes: impacts[r.Lang],
+		})
 	}
 	return out
+}
+
+func (h *siteSettingsAdminHandle) localeImpactsOf(ctx context.Context, projectID string, langs []string) map[string]int {
+	if h.projects == nil || strings.TrimSpace(projectID) == "" || len(langs) == 0 {
+		return nil
+	}
+	impacts, err := h.projects.LocaleRetireImpacts(ctx, projectID, langs)
+	if err != nil {
+		logger.Scene("settings").With("project", projectID).Error(err, "读取语言激活路径影响失败")
+		return nil
+	}
+	return impacts
 }
 
 func parseLocaleRows(form *projectdto.LocalesForm) []projectdto.LocaleRowResp {
@@ -597,13 +625,25 @@ func (h *siteSettingsAdminHandle) LocaleRowsFragment(c *web.Ctx) {
 			}
 		}
 	}
+	if projectID := strings.TrimSpace(form.ProjectID); projectID != "" && len(rows) > 0 {
+		langs := make([]string, 0, len(rows))
+		for _, r := range rows {
+			if r.Lang != "" {
+				langs = append(langs, r.Lang)
+			}
+		}
+		impacts := h.localeImpactsOf(c.Request().Context(), projectID, langs)
+		for i := range rows {
+			rows[i].ActiveRoutes = impacts[rows[i].Lang]
+		}
+	}
 	pageview.RenderBare(c, LocaleRowsFragmentTemplate, &projectdto.LocaleRowsView{Locales: rows})
 }
 
 func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) {
 	form, err := binding.ParseForm[projectdto.LocalesForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "project", err)
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
 		return
 	}
 	projectID := strings.TrimSpace(form.ProjectID)
@@ -612,12 +652,32 @@ func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) {
 		return
 	}
 
-	before, err := h.projects.ListLocales(c.Request().Context(), projectID)
-	if err != nil {
-		logger.Scene("settings").With("project", projectID).Error(err, "读取语言清单失败，按已变更处理")
+	ctx := c.Request().Context()
+	before, beforeErr := h.projects.ListLocales(ctx, projectID)
+	if beforeErr != nil {
+		logger.Scene("settings").With("project", projectID).Error(beforeErr, "读取语言清单失败，按已变更处理")
 	}
+	modeRaw := strings.TrimSpace(form.LangURLMode)
+	var (
+		beforeMode    string
+		beforeModeErr error
+	)
+	if modeRaw != "" {
+		beforeMode, beforeModeErr = h.projects.SiteLangURLMode(ctx, projectID)
+		if beforeModeErr != nil {
+			logger.Scene("settings").With("project", projectID).Error(beforeModeErr, "读取当前语言 URL 方案失败，按已变更处理")
+		} else if strings.TrimSpace(beforeMode) == "" {
+			beforeMode = string(i18n.DefaultSiteLangURLMode())
+		}
+	}
+
 	rows := parseLocaleRows(form)
-	req := &projectdto.LocalesSaveReq{ProjectID: projectID, Locales: make([]projectdto.LocaleItem, 0, len(rows))}
+	req := &projectdto.LocalesSaveReq{
+		ProjectID:     projectID,
+		LangURLMode:   modeRaw,
+		ConfirmRetire: form.ConfirmRetire,
+		Locales:       make([]projectdto.LocaleItem, 0, len(rows)),
+	}
 	for _, r := range rows {
 		enabled := r.Enabled
 		req.Locales = append(req.Locales, projectdto.LocaleItem{
@@ -625,91 +685,58 @@ func (h *siteSettingsAdminHandle) SaveSiteLocales(c *web.Ctx) {
 		})
 	}
 
-	modeRaw := strings.TrimSpace(form.LangURLMode)
-	modeChanged := false
-	if modeRaw != "" {
-		mode, merr := i18n.ParseSiteLangURLMode(modeRaw)
-		if merr != nil {
-
-			projectJump(c, false, projectMsgOf(projectenums.ErrLangURLModeInvalid, "语言 URL 方案取值非法（可选 off / default_plain / all_prefix）"))
-			return
-		}
-
-		current, cerr := h.projects.SiteLangURLMode(c.Request().Context(), projectID)
-		if cerr != nil {
-
-			logger.Scene("settings").With("project", projectID).
-				Error(cerr, "读取当前语言 URL 方案失败，本次保存按已变更处理")
-			current = ""
-		}
-		if strings.TrimSpace(current) == "" {
-			current = string(i18n.DefaultSiteLangURLMode())
-		}
-		if mode != i18n.SiteLangURLMode(strings.TrimSpace(current)) {
-			modeChanged = true
-		}
-		if err := h.saveLangURLMode(c.Request().Context(), projectID, mode); err != nil {
-			projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, err))
-			return
-		}
-	}
-	after, err := h.projects.SaveLocales(c.Request().Context(), req)
+	after, err := h.projects.SaveLocales(ctx, req)
 	if err != nil {
-
 		logger.Scene("settings").With("project", projectID).Error(err, "保存语言清单失败")
-		data := h.buildSiteSettingsData(c, projectID)
-		data.Locales = rows
-		data.LocaleError = siteSettingsLocalesInval
-		pageview.RenderPage(c, SiteSettingsPageTemplate, data)
+		h.failSaveSiteLocales(c, err)
 		return
 	}
-	h.markPagesStaleForLocaleChange(c.Request().Context(), projectID, before, after)
-	if modeChanged {
-
-		if h.pages != nil {
-			if serr := h.pages.MarkStaleForI18n(c.Request().Context()); serr != nil {
-				logger.Scene("settings").With("project", projectID).Error(serr, "语言 URL 方案变更后标记全站待重建失败")
-			}
-		}
+	modeChanged := modeRaw != "" && (beforeModeErr != nil || strings.TrimSpace(beforeMode) != modeRaw)
+	if beforeErr != nil || !localesEqual(before, after) || modeChanged {
+		h.markPagesStaleForLocaleChange(ctx, projectID, true)
 	}
 	projectJump(c, true, localesSavedMsg)
 }
 
-func (h *siteSettingsAdminHandle) saveLangURLMode(ctx context.Context, projectID string, mode i18n.SiteLangURLMode) error {
-	project, err := h.projects.Detail(ctx, &projectcontract.DetailReq{ID: projectID})
-	if err != nil || project == nil {
-		if err == nil {
-			err = fmt.Errorf("站点工程不存在: %s", projectID)
-		}
-		return err
-	}
-
-	obj := map[string]json.RawMessage{}
-	if len(project.Settings) > 0 {
-		if err := json.Unmarshal(project.Settings, &obj); err != nil {
-			return err
-		}
-	}
-	encoded, err := json.Marshal(string(mode))
-	if err != nil {
-		return err
-	}
-	obj["langURLMode"] = encoded
-	settingsJSON, err := json.Marshal(obj)
-	if err != nil {
-		return err
-	}
-	if _, err := h.projects.Update(ctx, &projectcontract.UpdateReq{ID: projectID, Name: project.Name, Settings: settingsJSON}); err != nil {
-		return err
-	}
-	return nil
-}
-
-func (h *siteSettingsAdminHandle) markPagesStaleForLocaleChange(ctx context.Context, projectID string, before, after []projectdto.LocaleResp) {
-	if localesEqual(before, after) {
+func (h *siteSettingsAdminHandle) failSaveSiteLocales(c *web.Ctx, err error) {
+	var retireNeeded *projectservice.LocaleRetireNeededError
+	if errors.As(err, &retireNeeded) {
+		key := projectenums.ErrLocaleRetireNeeded + "|" + strings.Join(retireNeeded.Langs, "、") + "|" + strconv.Itoa(retireNeeded.Total)
+		pageview.FailStatus(c, http.StatusConflict, projectErrScene,
+			facing.NewMessage(key, "禁用 %s 会让 %s 条已激活路径失去归属，请勾选确认下线后重试"))
 		return
 	}
-	if h.pages == nil {
+	var retireFailed *projectservice.LocaleRetireFailedError
+	if errors.As(err, &retireFailed) {
+		key := projectenums.ErrLocaleRetireFailed + "|" + strings.Join(retireFailed.Langs, "、")
+		pageview.FailStatus(c, http.StatusInternalServerError, projectErrScene,
+			facing.NewMessage(key, "语言设置已保存，但 %s 的已激活路径下线失败，请重试或检查发布回执"))
+		return
+	}
+	switch {
+	case errors.Is(err, projectservice.ErrLangURLModeInvalid):
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene,
+			facing.NewMessage(projectenums.ErrLangURLModeInvalid, "语言 URL 方案取值非法（可选 off / default_plain / all_prefix）"))
+	case errors.Is(err, projectservice.ErrLocaleNoTranslations):
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene,
+			facing.NewMessage(projectenums.ErrLocaleNoTranslations, "该语言还没有任何界面词条，不能启用：请先在「文案管理」里补齐该语言的词条，再回来启用。"))
+	case errors.Is(err, projectservice.ErrLocaleInvalid):
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene,
+			facing.NewMessage(projectenums.ErrLocaleInvalid, "语言清单不合法：至少保留一种语言；至多一个默认语言且必须启用；语言码只能包含字母、数字与连字符"))
+	case errors.Is(err, projectservice.ErrLocaleStateChanged):
+		pageview.FailStatus(c, http.StatusConflict, projectErrScene,
+			facing.NewMessage(projectenums.ErrLocaleInvalid, "站点语言配置已并发变更，请刷新后重试"))
+	case errors.Is(err, projectservice.ErrProjectNotFound):
+		pageview.FailStatus(c, http.StatusNotFound, projectErrScene,
+			facing.NewMessage(projectenums.ErrProjectNotFound, "站点工程不存在"))
+	default:
+		pageview.FailStatus(c, http.StatusInternalServerError, projectErrScene,
+			facing.NewMessage(projectenums.ErrProjectInternal, "工程服务内部错误"))
+	}
+}
+
+func (h *siteSettingsAdminHandle) markPagesStaleForLocaleChange(ctx context.Context, projectID string, changed bool) {
+	if !changed || h.pages == nil {
 		return
 	}
 	if err := h.pages.MarkStaleForI18n(ctx); err != nil {

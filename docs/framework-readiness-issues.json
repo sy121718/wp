@@ -1,0 +1,4299 @@
+{
+  "schema_version": 1,
+  "audit": {
+    "branch": "main",
+    "head": "e42cc398afa05aa6039f4539202a4bcde0573bb8",
+    "scope": "working_tree_key_paths",
+    "runtime_verification": "component_only",
+    "full_runtime_verification": "not_run",
+    "rounds": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "first_round_head": "03073716d46284ad7638f8ca6e1cc577bfec62b3",
+    "second_round_head": "03073716d46284ad7638f8ca6e1cc577bfec62b3",
+    "third_round_head": "e42cc398afa05aa6039f4539202a4bcde0573bb8",
+    "fourth_round_head": "e42cc398afa05aa6039f4539202a4bcde0573bb8",
+    "source_line_base": 1,
+    "source_line_ranges": "inclusive"
+  },
+  "summary": {
+    "module_count": 39,
+    "issue_count": 60,
+    "by_priority": {
+      "P0": 18,
+      "P1": 37,
+      "P2": 5
+    },
+    "by_evidence_level": {
+      "source_confirmed": 50,
+      "verification_required": 10
+    },
+    "by_scope": {
+      "cross_module": 20,
+      "foundation": 26,
+      "module": 14
+    },
+    "by_type": {
+      "capability_boundary": 3,
+      "defect": 37,
+      "documentation_drift": 1,
+      "integration_gap": 7,
+      "verification_gap": 12
+    },
+    "by_batch": {
+      "B1": 9,
+      "B2": 23,
+      "B3": 10,
+      "B4": 16,
+      "B5": 2
+    }
+  },
+  "batches": [
+    {
+      "id": "B1",
+      "name": "生成、接线与开发验收",
+      "issue_ids": [
+        "FW-001",
+        "FW-002",
+        "FW-003",
+        "FW-004",
+        "FW-008",
+        "FW-019",
+        "FW-024",
+        "FW-029",
+        "FW-030"
+      ]
+    },
+    {
+      "id": "B2",
+      "name": "数据升级和关键业务一致性",
+      "issue_ids": [
+        "FW-005",
+        "FW-006",
+        "FW-007",
+        "BUS-001",
+        "BUS-002",
+        "PUB-001",
+        "PUB-002",
+        "PUB-003",
+        "CMS-001",
+        "CMS-002",
+        "CMS-003",
+        "BUS-005",
+        "BUS-006",
+        "PUB-004",
+        "PUB-005",
+        "CMS-006",
+        "FW-022",
+        "FW-023",
+        "ADM-001",
+        "ADM-002",
+        "CMS-007",
+        "BUS-007",
+        "CMS-008"
+      ]
+    },
+    {
+      "id": "B3",
+      "name": "单实例发行、安装与灾备",
+      "issue_ids": [
+        "FW-009",
+        "FW-010",
+        "FW-011",
+        "FW-012",
+        "FW-013",
+        "FW-018",
+        "FW-025",
+        "FW-026",
+        "FW-027",
+        "FW-031"
+      ]
+    },
+    {
+      "id": "B4",
+      "name": "运营扩展、任务及接口契约",
+      "issue_ids": [
+        "FW-014",
+        "FW-015",
+        "FW-016",
+        "BUS-003",
+        "BUS-004",
+        "OPS-001",
+        "OPS-002",
+        "OPS-003",
+        "OPS-004",
+        "CMS-004",
+        "FW-020",
+        "FW-021",
+        "CMS-005",
+        "OPS-005",
+        "OPS-006",
+        "CMS-009"
+      ]
+    },
+    {
+      "id": "B5",
+      "name": "可选部署拓扑增强",
+      "issue_ids": [
+        "FW-017",
+        "FW-028"
+      ]
+    }
+  ],
+  "release_gates": [
+    {
+      "id": "A",
+      "title": "新增工程级模块",
+      "batches": [
+        "B1"
+      ],
+      "modules": [
+        "admin",
+        "project",
+        "i18n"
+      ],
+      "fixture": "隔离环境、两个工程、一种授权角色与一种未授权角色",
+      "acceptance": [
+        "生成模块能实际编译并渲染列表、表单",
+        "权限、菜单和词条各自漏登记时可定位",
+        "非超用户跨工程读写失败且无残留"
+      ],
+      "verification_status": "not_run"
+    },
+    {
+      "id": "B",
+      "title": "编辑、发布、撤回与回滚",
+      "batches": [
+        "B2",
+        "B3"
+      ],
+      "modules": [
+        "workbench",
+        "page",
+        "content",
+        "contenttemplate",
+        "blueprint",
+        "presentation",
+        "publication",
+        "artifact",
+        "l10n",
+        "comment"
+      ],
+      "fixture": "双站双语与已发布的两个版本",
+      "acceptance": [
+        "预览不改变访客页",
+        "撤回与回滚对账到 URL、回执、产物及语言",
+        "改址冲突和本地化发布中断后，访问面与回执收敛且不覆盖更新版本"
+      ],
+      "verification_status": "not_run"
+    },
+    {
+      "id": "C",
+      "title": "采购、库存、结账与退款对账",
+      "batches": [
+        "B2",
+        "B4"
+      ],
+      "modules": [
+        "purchase",
+        "fx",
+        "inventory",
+        "cart",
+        "order",
+        "payment",
+        "product",
+        "membership",
+        "overview"
+      ],
+      "fixture": "外币采购、部分收货及分包发货，用模拟支付驱动",
+      "acceptance": [
+        "采购原币与库存主币可逐笔核对",
+        "已取消订单不能由迟到出库回执回写，预占、扣减与退货有一致流水",
+        "重复请求不重复扣减或退款，分次退款金额累计对平"
+      ],
+      "verification_status": "not_run"
+    },
+    {
+      "id": "D",
+      "title": "安装、升级和恢复演练",
+      "batches": [
+        "B2",
+        "B3"
+      ],
+      "modules": [
+        "admin",
+        "project",
+        "publication",
+        "artifact",
+        "media"
+      ],
+      "fixture": "干净发行包、空库、旧库副本、新持久卷路径",
+      "acceptance": [
+        "release 下首次登录和建站可做",
+        "升级后水位、运营配置和实际授权可用，策略刷新失败可恢复",
+        "恢复后探针、静态页面和发布回滚均可用，激活链接及目标正确"
+      ],
+      "verification_status": "not_run"
+    }
+  ],
+  "modules": [
+    {
+      "id": "admin",
+      "area": "foundation",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/admin/inbound/http/admin_router.go",
+        "line": 330,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/admin/inbound/http/admin_router.go",
+        "line": 60,
+        "anchor": "func SetupRoutes",
+        "description": "账号、角色、权限目录与后台路由"
+      },
+      "acceptance": "新管理操作经后台真实登录：授权可用，未授权拒绝，菜单与按钮同事实；首次初始化与恢复有独立验收。",
+      "issue_ids": [
+        "FW-003",
+        "FW-010",
+        "FW-013",
+        "FW-016",
+        "OPS-004",
+        "FW-023",
+        "FW-024",
+        "ADM-001",
+        "ADM-002",
+        "FW-025"
+      ]
+    },
+    {
+      "id": "ai",
+      "area": "operations",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/ai/inbound/http/ai_router.go",
+        "line": 74,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/ai/service/ai_toolcall_audit.go",
+        "line": 39,
+        "anchor": "func (s *SessionService) ToolCallsOf",
+        "description": "会话调用和工具审计"
+      },
+      "acceptance": "模拟提供方超时及工具调用失败；返回协议正常结束，审计能关联执行主体且无敏感内容。",
+      "issue_ids": [
+        "OPS-001",
+        "OPS-002",
+        "OPS-004"
+      ]
+    },
+    {
+      "id": "analytics",
+      "area": "operations",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/analytics/inbound/http/analytics_router.go",
+        "line": 53,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/analytics/service/analytics_collect.go",
+        "line": 23,
+        "anchor": "func (s *Service) Collect",
+        "description": "访客采集、站点与路径指标"
+      },
+      "acceptance": "用两个站点与同一时间窗核对采集、聚合和查询；不串站，缺数据与零值区分。",
+      "issue_ids": [
+        "OPS-005"
+      ]
+    },
+    {
+      "id": "artifact",
+      "area": "publishing",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/artifact/inbound/http/artifact_router.go",
+        "line": 27,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/artifact/service/artifact_record.go",
+        "line": 136,
+        "anchor": "func (s *Service) Detail(",
+        "description": "内容产物记录、详情、外部引用与回收"
+      },
+      "acceptance": "同一编译稳定复用；历史和活跃引用保留，无引用先预演再回收。",
+      "issue_ids": [
+        "FW-011",
+        "FW-012",
+        "FW-017",
+        "FW-018",
+        "PUB-002"
+      ]
+    },
+    {
+      "id": "block",
+      "area": "publishing",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/block/inbound/http/block_router.go",
+        "line": 113,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/block/service/block.go",
+        "line": 130,
+        "anchor": "func (s *Service) Update",
+        "description": "复用块的修订、引用保护与依赖失效"
+      },
+      "acceptance": "修改全局块后依赖标旧；仍有引用的块拒删；页面不意外改写其他工程。",
+      "issue_ids": []
+    },
+    {
+      "id": "blueprint",
+      "area": "publishing",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/blueprint/inbound/http/blueprint_router.go",
+        "line": 26,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/blueprint/service/blueprint_service.go",
+        "line": 249,
+        "anchor": "func (s *Service) InitPageDocumentForProject",
+        "description": "初始文档克隆与蓝图可见性"
+      },
+      "acceptance": "公开、私有和跨工程分别验证；新页节点独立，蓝图更新不传播到已初始化的页面。",
+      "issue_ids": [
+        "PUB-003"
+      ]
+    },
+    {
+      "id": "build",
+      "area": "publishing",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/build/inbound/http/build_router.go",
+        "line": 82,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/build/service/build_worker.go",
+        "line": 17,
+        "anchor": "func (s *Service) RunOnce",
+        "description": "任务领取、执行器分流、重试与租约"
+      },
+      "acceptance": "在 worker 中断、超时和重启后租约正常回收；发布任务不重复激活。",
+      "issue_ids": [
+        "FW-014",
+        "FW-017",
+        "OPS-002"
+      ]
+    },
+    {
+      "id": "cart",
+      "area": "commerce",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/cart/inbound/http/cart_router.go",
+        "line": 79,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/cart/service/cart_checkout.go",
+        "line": 17,
+        "anchor": "func (s *Service) Checkout",
+        "description": "加购校验、冻结结算快照、建单与支付动作"
+      },
+      "acceptance": "覆盖目录模式、下架、缺货、建单成功后支付失败与零元单；以合约决定是否清空购物车。",
+      "issue_ids": [
+        "FW-016",
+        "BUS-003"
+      ]
+    },
+    {
+      "id": "comment",
+      "area": "content",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/comment/inbound/http/comment_router.go",
+        "line": 82,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/comment/service/comment.go",
+        "line": 22,
+        "anchor": "func (s *Service) ListApproved",
+        "description": "评论审核与访客已通过内容"
+      },
+      "acceptance": "提交、审核、隐藏、回复与工程边界同时验证。未审核内容不进入访客列表。",
+      "issue_ids": [
+        "CMS-001"
+      ]
+    },
+    {
+      "id": "content",
+      "area": "content",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/content/inbound/http/content_router.go",
+        "line": 151,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/content/service/content_article_option.go",
+        "line": 28,
+        "anchor": "func (s *Service) ArticleOptions",
+        "description": "文章、选项投影及公开搜索来源"
+      },
+      "acceptance": "发布/撤回同步到公开搜索和文章选择；草稿不进入访客结果；公开数据按站点生效。",
+      "issue_ids": [
+        "CMS-001",
+        "CMS-002",
+        "CMS-007"
+      ]
+    },
+    {
+      "id": "contenttemplate",
+      "area": "publishing",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/contenttemplate/inbound/http/contenttemplate_router.go",
+        "line": 155,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/contenttemplate/service/contenttemplate_delete.go",
+        "line": 107,
+        "anchor": "func (s *Service) BulkDelete",
+        "description": "模板、站点绑定、影响面和安全删除"
+      },
+      "acceptance": "绑定模板可预览发布；无引用可删，有引用拒绝；结构变更只使关联产物过期。",
+      "issue_ids": [
+        "PUB-001",
+        "FW-029"
+      ]
+    },
+    {
+      "id": "correction",
+      "area": "publishing",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/correction/inbound/http/correction_router.go",
+        "line": 36,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/correction/service/correction_service.go",
+        "line": 34,
+        "anchor": "func (s *Service) Register",
+        "description": "冻结单据可更正字段和留痕"
+      },
+      "acceptance": "仅允许声明过的字段；原值、修改原因及派生重算处于同一个事务；不影响其他工程。",
+      "issue_ids": []
+    },
+    {
+      "id": "fx",
+      "area": "commerce",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/fx/inbound/http/fx_router.go",
+        "line": 45,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/fx/service/fx_service.go",
+        "line": 95,
+        "anchor": "func (s *Service) RateAt",
+        "description": "按日期取汇率、冻结引用、同步和审核"
+      },
+      "acceptance": "缺汇率、过期、异常偏离、重试和人工覆盖各有确定语义，采购保有实际采用的历史值。",
+      "issue_ids": [
+        "BUS-002"
+      ]
+    },
+    {
+      "id": "i18n",
+      "area": "content",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/i18n/inbound/http/i18n_router.go",
+        "line": 24,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/i18n/inbound/http/i18n_router.go",
+        "line": 31,
+        "anchor": "func setupRoutes",
+        "description": "词条维护、种子同步与恢复默认"
+      },
+      "acceptance": "两语言默认种子、运营覆盖、停用与恢复默认逐一验证，重复装载不污染已有翻译。",
+      "issue_ids": [
+        "FW-001"
+      ]
+    },
+    {
+      "id": "imbot",
+      "area": "operations",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/imbot/inbound/http/imbot_router.go",
+        "line": 73,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/imbot/service/inbound_dispatcher.go",
+        "line": 33,
+        "anchor": "func (s *Service) handleInboundEvent",
+        "description": "IM 机器人事件、控制命令与绑定"
+      },
+      "acceptance": "用模拟适配器检查绑定、停用、重复事件和无授权命令；只在合法绑定的工程执行。",
+      "issue_ids": [
+        "FW-003",
+        "OPS-004"
+      ]
+    },
+    {
+      "id": "inventory",
+      "area": "commerce",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/inventory/inbound/http/inventory_router.go",
+        "line": 108,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/inventory/service/inventory_change.go",
+        "line": 101,
+        "anchor": "func (s *Service) ChangeStockTx(",
+        "description": "统一库存事实、流水、预占与出入库"
+      },
+      "acceptance": "完成预占、分包发货、取消和退货；库存、预占、可售和冻结成本能够对账。",
+      "issue_ids": [
+        "BUS-001",
+        "BUS-002",
+        "BUS-003",
+        "BUS-005"
+      ]
+    },
+    {
+      "id": "knowledge",
+      "area": "operations",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/knowledge/inbound/http/knowledge_router.go",
+        "line": 39,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/knowledge/service/knowledge_service.go",
+        "line": 250,
+        "anchor": "func (s *Service) Search(",
+        "description": "工程内文档版本、切片和检索"
+      },
+      "acceptance": "版本切换后只读当前切片；两个工程隔离；向量依赖不可用时降级按明确契约表现。",
+      "issue_ids": [
+        "OPS-001",
+        "OPS-002"
+      ]
+    },
+    {
+      "id": "l10n",
+      "area": "content",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/l10n/inbound/http/l10n_router.go",
+        "line": 49,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/l10n/service/slug.go",
+        "line": 68,
+        "anchor": "func (s *Service) RoutesFor",
+        "description": "实体翻译槽、语言路径、AI 草稿及发布映射"
+      },
+      "acceptance": "主语言改动后草稿、已审译文及旧 URL 各按约定处理，重复任务不覆盖手工译文。",
+      "issue_ids": [
+        "CMS-002",
+        "PUB-005",
+        "CMS-005",
+        "CMS-008"
+      ]
+    },
+    {
+      "id": "livechat",
+      "area": "operations",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/livechat/inbound/http/livechat_router.go",
+        "line": 73,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/livechat/service/visitor_service.go",
+        "line": 63,
+        "anchor": "func (s *Service) VerifyVisitorSessionOwned",
+        "description": "访客会话归属、消息和人工接管"
+      },
+      "acceptance": "两站会话隔离；游客开聊、恢复、转人工与断线重连不串线或重复消息。",
+      "issue_ids": []
+    },
+    {
+      "id": "mail",
+      "area": "operations",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/mail/inbound/http/mail_router.go",
+        "line": 110,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/mail/service/mail_campaign.go",
+        "line": 329,
+        "anchor": "func (s *Service) DispatchCampaign",
+        "description": "活动展开发送、任务进度与发送记录"
+      },
+      "acceptance": "模拟服务抖动、续跑和退订；记录、发送次数和报告可核对，不依赖真实外网。",
+      "issue_ids": [
+        "FW-014",
+        "OPS-003",
+        "OPS-006",
+        "FW-027",
+        "FW-029"
+      ]
+    },
+    {
+      "id": "masterdata",
+      "area": "foundation",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/masterdata/inbound/http/masterdata_router.go",
+        "line": 38,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/masterdata/service/masterdata_query.go",
+        "line": 38,
+        "anchor": "func (s *Service) ListChangesPage",
+        "description": "主数据字段级变化与历史查询"
+      },
+      "acceptance": "一次修改只产生预期审计记录；回滚无记录；搜索、分页和工程范围与实际写入一致。",
+      "issue_ids": [
+        "CMS-004"
+      ]
+    },
+    {
+      "id": "media",
+      "area": "content",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/media/inbound/http/media_router.go",
+        "line": 49,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/media/inbound/http/media_router.go",
+        "line": 74,
+        "anchor": "func setupMediaRoutes",
+        "description": "上传、引用、变体及定时清理"
+      },
+      "acceptance": "图片上传和变体可读；异步失败可恢复；仍被页面引用的文件不被清理。",
+      "issue_ids": [
+        "FW-011",
+        "FW-014",
+        "CMS-006",
+        "FW-027",
+        "FW-029"
+      ]
+    },
+    {
+      "id": "membership",
+      "area": "commerce",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/membership/inbound/http/membership_router.go",
+        "line": 112,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/membership/service/membership.go",
+        "line": 181,
+        "anchor": "func (s *Service) RecalcProject",
+        "description": "等级规则、手动锁定与消费重算"
+      },
+      "acceptance": "日结不会覆盖手工锁定；解锁后重算；退款后的有效消费口径与订单一致。",
+      "issue_ids": [
+        "BUS-003"
+      ]
+    },
+    {
+      "id": "navigation",
+      "area": "content",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/navigation/inbound/http/navigation_router.go",
+        "line": 89,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/navigation/service/navigation.go",
+        "line": 105,
+        "anchor": "func (s *Service) Update",
+        "description": "菜单结构、内容来源、工作台及发布失效"
+      },
+      "acceptance": "改导航后正确失效；多语言站点菜单各自可读；无效引用不留死链。",
+      "issue_ids": []
+    },
+    {
+      "id": "order",
+      "area": "commerce",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/order/inbound/http/order_router.go",
+        "line": 190,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/order/service/order.go",
+        "line": 47,
+        "anchor": "func (s *Service) createOrder",
+        "description": "锁定快照建单、状态机、优惠、履约及账务"
+      },
+      "acceptance": "幂等请求、事务回滚、优惠占用、部分发货与退款逐一对账，不直接写其他模块表。",
+      "issue_ids": [
+        "BUS-001",
+        "BUS-002",
+        "BUS-003",
+        "BUS-004",
+        "BUS-005",
+        "BUS-006"
+      ]
+    },
+    {
+      "id": "overview",
+      "area": "foundation",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/overview/inbound/http/overview_router.go",
+        "line": 50,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/overview/inbound/http/overview_router.go",
+        "line": 50,
+        "anchor": "func (m *OverviewModule) Setup",
+        "description": "通过业务读口组装经营总览"
+      },
+      "acceptance": "同时间、工程和币种范围将总览对账到各业务页，不能复制造成两个统计真源。",
+      "issue_ids": [
+        "CMS-003"
+      ]
+    },
+    {
+      "id": "page",
+      "area": "publishing",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/page/inbound/http/page_router.go",
+        "line": 244,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/page/service/page_publish.go",
+        "line": 109,
+        "anchor": "func (s *Service) Publish(",
+        "description": "页面草稿、编译、激活、历史和回滚"
+      },
+      "acceptance": "预览不改变访客页；发布后字节与预期产物一致；回滚恢复原 URL 和产物。",
+      "issue_ids": [
+        "PUB-001",
+        "PUB-002",
+        "PUB-003",
+        "PUB-004",
+        "CMS-008",
+        "CMS-009",
+        "FW-030"
+      ]
+    },
+    {
+      "id": "payment",
+      "area": "commerce",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/payment/inbound/http/payment_router.go",
+        "line": 39,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/payment/service/transaction.go",
+        "line": 26,
+        "anchor": "func (s *Service) Initiate",
+        "description": "通道适配、支付发起、回执归并与订单账务"
+      },
+      "acceptance": "重复回执只落账一次；金额、币种和订单核对；未知结果有可验的后续状态路径。",
+      "issue_ids": [
+        "FW-016",
+        "BUS-003",
+        "BUS-004",
+        "BUS-006"
+      ]
+    },
+    {
+      "id": "presentation",
+      "area": "publishing",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/presentation/inbound/http/presentation_router.go",
+        "line": 119,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/presentation/service/detail_batch.go",
+        "line": 38,
+        "anchor": "func (s *Service) PublishDetails",
+        "description": "内容实例目标与批量构建、回执及恢复"
+      },
+      "acceptance": "同实体两个站点、两语言发布互不覆盖；部分失败可恢复，未切换前旧产物仍可读。",
+      "issue_ids": [
+        "PUB-001",
+        "PUB-002",
+        "CMS-002",
+        "PUB-005",
+        "CMS-009",
+        "FW-030"
+      ]
+    },
+    {
+      "id": "product",
+      "area": "commerce",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/product/inbound/http/product_router.go",
+        "line": 446,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/product/service/product.go",
+        "line": 31,
+        "anchor": "func (s *Service) Create(",
+        "description": "商品、变体、结算快照与发布源"
+      },
+      "acceptance": "从商品字段变更到访客目录、结算快照及失效重建；未发布变体不能进入成交。",
+      "issue_ids": [
+        "BUS-007"
+      ]
+    },
+    {
+      "id": "project",
+      "area": "foundation",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/project/inbound/http/project_router.go",
+        "line": 126,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/project/service/site_service.go",
+        "line": 413,
+        "anchor": "func (s *SiteService) ActivateSite",
+        "description": "工程、站点激活、域名与外观配置"
+      },
+      "acceptance": "新工程双站点分别建站、设置默认、切主题；请求按域名绑定，不出现跨工程影响。",
+      "issue_ids": [
+        "FW-008",
+        "FW-010",
+        "PUB-001",
+        "PUB-003",
+        "CMS-001",
+        "CMS-004",
+        "CMS-008",
+        "CMS-009"
+      ]
+    },
+    {
+      "id": "publication",
+      "area": "publishing",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/publication/inbound/http/publication_router.go",
+        "line": 27,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/publication/service/publication_receipt.go",
+        "line": 157,
+        "anchor": "func (s *Service) BeginPublishReceipt(",
+        "description": "发布回执、URL 激活、站点文件与回执清理"
+      },
+      "acceptance": "在事务提交和激活之间注入故障，重启后可收敛；sitemap、访客 URL 与实际状态一致。",
+      "issue_ids": [
+        "FW-011",
+        "FW-012",
+        "FW-017",
+        "FW-018",
+        "PUB-002",
+        "CMS-002",
+        "PUB-004",
+        "PUB-005",
+        "CMS-006",
+        "CMS-008"
+      ]
+    },
+    {
+      "id": "purchase",
+      "area": "commerce",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/purchase/inbound/http/purchase_router.go",
+        "line": 408,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/purchase/service/purchase_receipt.go",
+        "line": 25,
+        "anchor": "func (s *Service) RegisterReceipt(",
+        "description": "采购单、分次收货、账单及原币核销"
+      },
+      "acceptance": "外币收货、加权成本、到账及退货可对账；重放同收货请求无额外流水。",
+      "issue_ids": [
+        "BUS-002",
+        "CMS-003"
+      ]
+    },
+    {
+      "id": "seo",
+      "area": "operations",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/seo/inbound/http/seo_router.go",
+        "line": 40,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/seo/service/seo_index.go",
+        "line": 61,
+        "anchor": "func (s *Service) ImportIndexSnapshot",
+        "description": "站点索引快照、审计和运营报告"
+      },
+      "acceptance": "两站诊断及导入结果不互串；外部数据缺失不伪造为零，历史报告可追踪。",
+      "issue_ids": []
+    },
+    {
+      "id": "skill",
+      "area": "operations",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/skill/inbound/http/skill_router.go",
+        "line": 36,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/skill/service/skill_service.go",
+        "line": 101,
+        "anchor": "func (s *Service) Toggle",
+        "description": "内建技能、工程启停及知识依赖"
+      },
+      "acceptance": "技能停用后不可参与新执行；搜索依赖不可用有清晰结果，工程设置隔离。",
+      "issue_ids": []
+    },
+    {
+      "id": "sysconfig",
+      "area": "foundation",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/sysconfig/inbound/http/sysconfig_router.go",
+        "line": 49,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/sysconfig/service/sysconfig.go",
+        "line": 69,
+        "anchor": "func (s *Service) GetGroup",
+        "description": "系统配置、字典和动态读取"
+      },
+      "acceptance": "配置修改后的生效范围一致，错误输入不污染运行快照；启动配置与运营配置区别明确。",
+      "issue_ids": [
+        "CMS-009"
+      ]
+    },
+    {
+      "id": "user",
+      "area": "commerce",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/user/inbound/http/user_router.go",
+        "line": 260,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/user/service/user_session.go",
+        "line": 81,
+        "anchor": "func (s *Service) Login",
+        "description": "访客账号、会话设备及客户投影"
+      },
+      "acceptance": "注册、登录、设备撤销与过期可验；客户页及订单只读取正确工程投影。",
+      "issue_ids": []
+    },
+    {
+      "id": "webhook",
+      "area": "operations",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/webhook/inbound/http/webhook_router.go",
+        "line": 37,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/webhook/service/webhook_delivery.go",
+        "line": 109,
+        "anchor": "func (s *Service) DispatchEvent",
+        "description": "端点订阅、持久投递、入队及重放"
+      },
+      "acceptance": "使用本地模拟端点验证队列不可用、重启、重复以及有限重试行为。",
+      "issue_ids": [
+        "FW-014",
+        "FW-015",
+        "FW-027"
+      ]
+    },
+    {
+      "id": "workbench",
+      "area": "publishing",
+      "coverage": "key_path_reviewed",
+      "entry": {
+        "path": "internal/module/workbench/inbound/http/workbench_router.go",
+        "line": 164,
+        "anchor": ") Setup(",
+        "description": "模块实际注册入口"
+      },
+      "key_path": {
+        "path": "internal/module/workbench/inbound/http/canvas_bridge_handle.go",
+        "line": 77,
+        "anchor": "func (h *Handle) PreviewDraft(",
+        "description": "工作台画布预览、版本约束与检查器"
+      },
+      "acceptance": "草稿预览不落库；过期修订 409；实际浏览器能编辑保存并重新打开，同模板和实例入口权限正确。",
+      "issue_ids": [
+        "FW-013",
+        "FW-030"
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "id": "FW-001",
+      "priority": "P0",
+      "batch": "B1",
+      "area": "开发工具",
+      "scope": "foundation",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "i18n"
+      ],
+      "title": "模块生成器与资产清单仍指向退役的词条 SQL",
+      "problem": "生成器输出 sys_i18n 的 SQL 分片，module-info 仍报告该路径；实际内嵌种子消费前后两种语言目录中的 JSON。",
+      "impact": "新模块按默认流程添加后，词条不进入当前默认种子且触犯结构门禁。",
+      "evidence": [
+        {
+          "path": "cmd/make-module/main.go",
+          "line_start": 121,
+          "line_end": 136,
+          "observation": "明确输出 SQL 分片"
+        },
+        {
+          "path": "cmd/module-info/main.go",
+          "line_start": 76,
+          "line_end": 85,
+          "observation": "清单输出旧路径"
+        },
+        {
+          "path": "public/lang/lang.go",
+          "line_start": 15,
+          "line_end": 22,
+          "observation": "JSON 内嵌入口"
+        }
+      ],
+      "fix": [
+        "同时切换生成器和 module-info 到两份当前格式的 JSON；去除旧 SQL 输出与旧断言，不做双写。"
+      ],
+      "acceptance": [
+        "用合法名称生成临时模块；中英文键一致且可被现行 seed 加载；没有旧路径；module-info 返回两个真实文件。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "cmd/make-module 与 cmd/module-info 同步切换至配对排序的 public/lang/{zh-CN,en-US}/<name>.json。",
+      "remediation_verification": "go test -v ./cmd/make-module PASS。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-002",
+      "priority": "P0",
+      "batch": "B1",
+      "area": "开发工具",
+      "scope": "foundation",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [],
+      "title": "生成代码引用未声明的错误常量且测试未编译它",
+      "problem": "生成的 DTO 和 Service 引用 ErrProjectRequired，但生成的 enums 声明 ErrProjRequired；现有生成器测试只解析 Go 文件。",
+      "impact": "缺符号是首个新模块的直接编译阻断，生成器测试本身无法发现。",
+      "evidence": [
+        {
+          "path": "cmd/make-module/main.go",
+          "line_start": 200,
+          "line_end": 224,
+          "observation": "DTO 调用旧标识"
+        },
+        {
+          "path": "cmd/make-module/main.go",
+          "line_start": 291,
+          "line_end": 306,
+          "observation": "实际声明的标识"
+        },
+        {
+          "path": "cmd/make-module/main_test.go",
+          "line_start": 36,
+          "line_end": 49,
+          "observation": "测试只解析生成源码"
+        }
+      ],
+      "fix": [
+        "统一标识；对生成物做真实包编译，继续用一个可清理的隔离夹具承接模板、schema 和 seed 静态检查。"
+      ],
+      "acceptance": [
+        "生成后的 Go 包真实通过编译；人为制造不存在的标识时生成器黄金测试必须失败。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "修复脚手架生成代码 ErrProjRequired 常量、未用导入及 c.Page -> c.View。",
+      "remediation_verification": "TestScaffoldGeneratedModuleCompiles PASS。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-003",
+      "priority": "P1",
+      "batch": "B1",
+      "area": "装配与授权",
+      "scope": "cross_module",
+      "type": "integration_gap",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "admin",
+        "imbot"
+      ],
+      "title": "新增模块缺一条能定位漏接线的二开检查",
+      "problem": "显式装配、Manifest、权限目录、Casbin、菜单和词条由不同入口维护，生成器打印人工提示，现有对账分散。",
+      "impact": "能编译但未挂载、能挂载但不能授权、能授权但无菜单等状态要到运行后分别排查。",
+      "evidence": [
+        {
+          "path": "cmd/make-module/main.go",
+          "line_start": 61,
+          "line_end": 72,
+          "observation": "打印接线步骤"
+        },
+        {
+          "path": "internal/routers/module_suites.go",
+          "line_start": 46,
+          "line_end": 51,
+          "observation": "显式 Manifest 组合根"
+        },
+        {
+          "path": "AGENTS.md",
+          "line_start": 173,
+          "line_end": 178,
+          "observation": "数据库是授权事实源"
+        },
+        {
+          "path": "scripts/check-permission-gaps.sh",
+          "line_start": 1,
+          "line_end": 20,
+          "observation": "已有路由与策略检查"
+        }
+      ],
+      "fix": [
+        "复用现有判据提供模块范围的统一校验与手工接线定位；可以生成 SQL 草稿供审查，但保留数据库授权为真源，保持显式组合根，不把权限复制进 Go 路由。"
+      ],
+      "acceptance": [
+        "逐一缺失装配、权限策略、菜单授权关系和一种语言时，校验定位相应文件；同一测试验证授权角色可写而未授权角色被拒。"
+      ],
+      "depends_on": [
+        "FW-001",
+        "FW-002"
+      ],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "新增 cmd/wp/check_module.go（wp check:module <name>）统一检查目录/manifest/双语 JSON/router 接线/SQL 三表（边界正则防误命中），注册至 cmd/wp/main.go:60。",
+      "remediation_verification": "go test -v ./cmd/wp PASS；check:module project 与 order 均 pass=8 warn=0 missing=0。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-004",
+      "priority": "P1",
+      "batch": "B1",
+      "area": "模块裁剪",
+      "scope": "foundation",
+      "type": "capability_boundary",
+      "evidence_level": "source_confirmed",
+      "modules": [],
+      "title": "套件是裁剪计划，不是运行时开关",
+      "problem": "ModulePlan 可输出选择结果；应用组合根仍逐一执行 Setup，没有消费该计划。",
+      "impact": "二开者无法仅凭套件选项交付已裁剪的二进制、表和种子。",
+      "evidence": [
+        {
+          "path": "internal/routers/module_suites.go",
+          "line_start": 94,
+          "line_end": 108,
+          "observation": "注释明确只计算清单"
+        },
+        {
+          "path": "internal/routers/install_wiring.go",
+          "line_start": 240,
+          "line_end": 284,
+          "observation": "实际 Setup 调用列表"
+        }
+      ],
+      "fix": [
+        "首发把命令输出标为计划，不承诺运行时插件。只有出现真实发行需求才做一个受测的显式精简组合根，并一并处理任务、表、种子和默认数据依赖。"
+      ],
+      "acceptance": [
+        "首发帮助与 README 区分计划和运行状态；若提供精简发行，禁用模块的路由、任务和种子均通过真实启动验收。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "能力边界已收口",
+      "remediation_note": "cmd/wp/main.go 与 README.md 明确标定套件为“计划态裁剪清单，非运行时开关”。",
+      "remediation_verification": "go test -v ./cmd/wp PASS。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-005",
+      "priority": "P0",
+      "batch": "B2",
+      "area": "数据库演进",
+      "scope": "foundation",
+      "type": "integration_gap",
+      "evidence_level": "source_confirmed",
+      "modules": [],
+      "title": "已有库升级缺受控执行方式",
+      "problem": "空库按终态结构建库；已有库的摘要不符被拒绝重放，接管脚本主要做结构对账与登记。",
+      "impact": "二开新增字段、索引、种子或回填时，需要另外组织变更执行和环境演练。",
+      "evidence": [
+        {
+          "path": "public/schema/schema.go",
+          "line_start": 131,
+          "line_end": 153,
+          "observation": "终态载入与匹配判断"
+        },
+        {
+          "path": "public/schema/schema.go",
+          "line_start": 244,
+          "line_end": 282,
+          "observation": "旧摘要不匹配即拒绝"
+        },
+        {
+          "path": "scripts/schema-adopt.sh",
+          "line_start": 180,
+          "line_end": 217,
+          "observation": "既有库对账与刷新水位"
+        }
+      ],
+      "fix": [
+        "保留一表一文件作为终态唯一结构源。定义由当前发行到目标发行的显式升级交付：离线计划、批准的变更与回填、锁、前后验证和记录；先以一个真实增列用例验证，不预设要引入另一套永久结构源。"
+      ],
+      "acceptance": [
+        "在隔离副本上从旧库升级到新库，旧记录与运营配置保留；新装与升级后结构一致；再次执行可识别已完成。"
+      ],
+      "depends_on": [
+        "FW-006"
+      ],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "docs/quickstart.md 补充受控升级四步流程；scripts/schema-adopt.sh 增加安全只读“仅 CREATE TABLE 列序差异”提示（保留严格 diff -u 退出码 1）。",
+      "remediation_verification": "隔离 PG 三态实测：完全一致 exit=0、仅对调列序提示并 exit=1、类型变更无误提示并 exit=1；表尾列升级演练通过并幂等重跑。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-006",
+      "priority": "P0",
+      "batch": "B2",
+      "area": "数据库运维",
+      "scope": "foundation",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [],
+      "title": "接管脚本的只读与删除边界不一致",
+      "problem": "清理分支在只读退出判断之前；显式清理标记可进入该分支，普通水位刷新也可能清理多余空表。",
+      "impact": "操作者可能把对账或水位刷新当作非清理操作，额外表及依赖对象存在被误改的风险。",
+      "evidence": [
+        {
+          "path": "scripts/schema-adopt.sh",
+          "line_start": 107,
+          "line_end": 145,
+          "observation": "多余表分支可改库"
+        },
+        {
+          "path": "scripts/schema-adopt.sh",
+          "line_start": 194,
+          "line_end": 201,
+          "observation": "只读退出晚于清理分支"
+        }
+      ],
+      "fix": [
+        "让预检无目标库写入；水位刷新和破坏性清理分为不同操作。后者需要独立的显式批准和精确目标列表，并先完成其余预检。"
+      ],
+      "acceptance": [
+        "在一次性临时数据库覆盖空表、有数据表、存在依赖的表；只读模式和非清理的刷新不删除任何对象；验证失败不会推进水位。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "scripts/schema-adopt.sh 仅在同时传 --drop-extra 与 --apply 时允许删表。",
+      "remediation_verification": "隔离 PG 实测 dry-run 与普通 --refresh --apply 均非 0 退出且保留多余表。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-007",
+      "priority": "P1",
+      "batch": "B2",
+      "area": "数据库就绪",
+      "scope": "foundation",
+      "type": "verification_gap",
+      "evidence_level": "verification_required",
+      "modules": [],
+      "title": "分离运维 DDL 与服务启动后是否仍校验版本需实测",
+      "problem": "禁用启动迁移会跳过 schema.Apply；doctor 结构检查只读源码文件与内嵌摘要。这两处不能证明线上实例已检查实际数据库水位。",
+      "impact": "滚动发布中，错误数据库版本是否能在业务写之前被拒绝尚未验收。",
+      "evidence": [
+        {
+          "path": "config/register.go",
+          "line_start": 55,
+          "line_end": 73,
+          "observation": "迁移禁用时跳过组件"
+        },
+        {
+          "path": "cmd/wp/doctor.go",
+          "line_start": 366,
+          "line_end": 378,
+          "observation": "检查源码文件与摘要"
+        }
+      ],
+      "fix": [
+        "先确认其他就绪组件是否已覆盖等价检查；如缺，抽出只读版本校验，与 DDL 运行开关解耦，并允许显式声明本次支持的库版本。"
+      ],
+      "acceptance": [
+        "生产应用角色禁用迁移时，正确水位可就绪，旧水位或不可读取时报清晰原因且不接业务流量。"
+      ],
+      "depends_on": [
+        "FW-005"
+      ],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "config/register.go 禁用启动迁移时改为执行只读 verifySchemaWatermark(db) 核验 sys_baseline。",
+      "remediation_verification": "go test -v ./config -run TestVerifySchemaWatermark PASS（含 SQLSTATE 42501）。",
+      "remediation_updated_at": "2026-12-21",
+      "remote_server_verification": "实机 36.138.252.50（PG 17.11 + Redis 7.4.11）：篡改 sys_baseline 后 run_migrations=false 拒启（exit=1，明确提示水位不匹配），恢复后 /readyz=200。"
+    },
+    {
+      "id": "FW-008",
+      "priority": "P1",
+      "batch": "B1",
+      "area": "隔离与测试",
+      "scope": "foundation",
+      "type": "verification_gap",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "project"
+      ],
+      "title": "新增工程级实体的行为测试未随骨架交付",
+      "problem": "模板已生成 RLS 策略与作用域读写，但生成文件列表没有真实数据库测试。数据库门禁不能代替新实体的授权、归属和业务断言。",
+      "impact": "尤其在超级用户测试场景中，新增接口可能通过测试但未兑现工程边界。",
+      "evidence": [
+        {
+          "path": "cmd/make-module/main.go",
+          "line_start": 121,
+          "line_end": 136,
+          "observation": "生成物未含 feature 用例"
+        },
+        {
+          "path": "cmd/make-module/main.go",
+          "line_start": 957,
+          "line_end": 986,
+          "observation": "RLS 及空外键阶段"
+        }
+      ],
+      "fix": [
+        "生成最小真实库用例，用现有非超用户夹具；工程引用采用项目归属约束，是否用外键按实体删除策略确定。"
+      ],
+      "acceptance": [
+        "A 正常读写；B 不可跨读跨写；无 scope 不返回其他工程；未知工程按契约拒绝；关键用例跳过即失败。"
+      ],
+      "depends_on": [
+        "FW-002",
+        "FW-003"
+      ],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "cmd/make-module 新增生成非超管 RLS 隔离测试模板 public/test/<name>/rls_<name>_scope_test.go。",
+      "remediation_verification": "go test -v ./cmd/make-module PASS（含 go test -c 编译验证）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-009",
+      "priority": "P0",
+      "batch": "B3",
+      "area": "发行部署",
+      "scope": "foundation",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [],
+      "title": "默认部署脚本消费旧包路径与环境私有配置包",
+      "problem": "README 和 CI 的资产与 Go 构建没有产出旧部署脚本查找的归档；远端辅助脚本还依赖固定配置压缩包。",
+      "impact": "干净克隆按公开文档构建不等于能使用仓库提供的部署流程。",
+      "evidence": [
+        {
+          "path": ".github/workflows/go-test.yml",
+          "line_start": 24,
+          "line_end": 30,
+          "observation": "资产生成与 Go 构建"
+        },
+        {
+          "path": "scripts/deploy.sh",
+          "line_start": 28,
+          "line_end": 45,
+          "observation": "部署脚本查找旧包"
+        },
+        {
+          "path": "scripts/server-deploy.sh",
+          "line_start": 12,
+          "line_end": 19,
+          "observation": "远端脚本依赖固定包"
+        }
+      ],
+      "fix": [
+        "定义一种单实例发行包，按真实运行时依赖列清单；用本地隔离环境验包和启动；移除历史环境默认值，运维目标与密钥由环境控制。"
+      ],
+      "acceptance": [
+        "从干净工作区构建，脱离仓库启动；核对真实发布文件、持久卷和配置；更新失败不覆盖可用实例，数据库版本不兼容时不盲退二进制。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "能力边界已收口",
+      "remediation_note": "已移除 scripts/deploy.sh 与 scripts/server-deploy.sh 中的全部历史环境硬编码默认值（43.106.91.190、/www/wwwroot/erp、dist/embed/*_amd64.tar.gz、config.yaml_iFr7r.tar.gz、sshpass/StrictHostKeyChecking=no、kill -9/nohup），统一改写为消费 scripts/build-release.sh 产物的无硬编码参数化单实例部署脚本：deploy.sh 必填 RELEASE_DIR/DEPLOY_USER/DEPLOY_HOST/DEPLOY_ROOT（缺参 exit 2）；server-deploy.sh 必填 --release-dir/--app-root，校验 RELEASE_MANIFEST 与 SHA256SUMS，挂载持久目录与配置不覆盖原文件，切版前跑 wp doctor（失败不动 current），重启失败仅在 schema_digest 一致且显式 --rollback-on-restart-fail 时自动回退软链。README.md:70 已同步。真实生产主机参数、密钥托管、进程管理器与反代/TLS 归属由运维在部署期显式传入；本轮未执行真实生产部署。",
+      "remediation_verification": "隔离 /tmp 实测 8/8 通过：deploy.sh 缺参 RC=2；server-deploy.sh 缺参 RC=2；v1 正常安装并经软链读取持久 storage/runtime/config.yaml；wp doctor 失败（release 禁 Redis）RC=1 且 current 保持 v1；SHA256SUMS 篡改 RC=1 且 current 保持 v1；重启失败+同 schema_digest 自动回退 v1；重启失败+异 schema_digest 拒绝盲目回退旧二进制。另已完成纯发行目录 restore.sh --site、schema-adopt.sh（含首次接管 RC=0）与 wp doctor queue 4 态验证。",
+      "remediation_updated_at": "2026-12-22",
+      "remote_server_verification": "实机 36.138.252.50 通用 release 二进制全链路实测通过（225 表 + 首管理员 + HTTP 200 + 备份/恢复演练全过，未停任何原有业务）；仅仓库内默认 deploy.sh / server-deploy.sh 私有部署脚本仍待正式生产目录/配置分发约定。"
+    },
+    {
+      "id": "FW-010",
+      "priority": "P0",
+      "batch": "B3",
+      "area": "首次安装",
+      "scope": "foundation",
+      "type": "integration_gap",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "admin",
+        "project"
+      ],
+      "title": "缺可公开交付的生产首管理员初始化流程",
+      "problem": "快速开始涵盖启动与探针，默认数据中存在管理员记录，开发快登受专门条件限制；已检查的公开入口未提供生产首次设置凭据和恢复的闭环。",
+      "impact": "新部署者不能仅按受支持路径完成首次登录与建站。",
+      "evidence": [
+        {
+          "path": "README.md",
+          "line_start": 45,
+          "line_end": 58,
+          "observation": "快速开始仅到启动与探针"
+        },
+        {
+          "path": "public/schema/tables/sys_admin.sql",
+          "line_start": 82,
+          "line_end": 86,
+          "observation": "默认管理员记录"
+        },
+        {
+          "path": "internal/module/admin/inbound/http/auth_handle.go",
+          "line_start": 241,
+          "line_end": 267,
+          "observation": "开发入口的开启条件"
+        },
+        {
+          "path": "cmd/wp/main.go",
+          "line_start": 51,
+          "line_end": 62,
+          "observation": "公开 CLI 命令清单"
+        }
+      ],
+      "fix": [
+        "优先做本机受授权的一次性管理员初始化和显式恢复；不发布默认明文，不让生产依赖开发登录，不向日志输出凭据。"
+      ],
+      "acceptance": [
+        "干净发行包、空库、release 模式初始化后可登录并建站；初始化重复执行不覆盖账号；恢复命令明确留痕。"
+      ],
+      "depends_on": [
+        "FW-009"
+      ],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "cmd/main.go 新增幂等 -init-admin CLI（强校验、环境变量读密、ON CONFLICT 不覆盖、自动复制超管策略、审计留痕）；注：sys_admin.sql 历史默认种子未擅自删除。",
+      "remediation_verification": "go test -v ./cmd -run TestInitAdmin PASS；/tmp 仓库外 release 演练：-migrate-only -> 建 opsboot(policies_copied=569) -> 复跑 already_exists 未覆盖 PASS。",
+      "remediation_updated_at": "2026-12-21",
+      "remote_server_verification": "实机 36.138.252.50：-init-admin 创建 opsboot（policies_copied=569）并复跑返回 already_exists、密码哈希未覆盖。"
+    },
+    {
+      "id": "FW-011",
+      "priority": "P0",
+      "batch": "B3",
+      "area": "灾备恢复",
+      "scope": "cross_module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "artifact",
+        "publication",
+        "media"
+      ],
+      "title": "站点恢复校验路径与真实激活根不一致",
+      "problem": "restore 检查固定路径，发布内核默认路径多一层，且支持显式指定。",
+      "impact": "检查可能漏掉实际激活目录，报告成功但站点不可访问。",
+      "evidence": [
+        {
+          "path": "pkg/publish/root.go",
+          "line_start": 9,
+          "line_end": 19,
+          "observation": "真实默认与覆盖路径"
+        },
+        {
+          "path": "scripts/restore.sh",
+          "line_start": 100,
+          "line_end": 116,
+          "observation": "恢复后检查不同路径"
+        }
+      ],
+      "fix": [
+        "用同一根目录约定和备份清单定位真实产物、激活状态和媒体；恢复后对启动实例做 URL 抽查而不是只看目录存在。"
+      ],
+      "acceptance": [
+        "默认根和自定义根均演练；悬空激活必须失败；有效站点 CSS、媒体和页面可读。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "scripts/restore.sh 改为从 env/manifest.env 读取 artifact_root/storage_dir 并校验 $ARTIFACT_ROOT/public/active。",
+      "remediation_verification": "scripts/restore.sh --site 实测悬空链接与空备份均拒退。",
+      "remediation_updated_at": "2026-12-21",
+      "remote_server_verification": "实机 36.138.252.50：restore.sh --site 校验和一致且激活状态完整（REMOTE_SITE_RESTORE=OK）。"
+    },
+    {
+      "id": "FW-012",
+      "priority": "P1",
+      "batch": "B3",
+      "area": "灾备恢复",
+      "scope": "foundation",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "artifact",
+        "publication"
+      ],
+      "title": "仅恢复站点资产仍预先要求数据库 dump",
+      "problem": "站点分支之前无条件寻找并验证数据库 dump，而脚本声明支持把站点资产恢复和数据库恢复分开做。",
+      "impact": "只有站点归档的场景不能使用站点恢复功能。",
+      "evidence": [
+        {
+          "path": "scripts/restore.sh",
+          "line_start": 82,
+          "line_end": 105,
+          "observation": "数据库 dump 校验早于 site 分支"
+        }
+      ],
+      "fix": [
+        "按恢复模式校验各自的必要输入；资产缺失必须给明确结果，不能无输入报告成功。"
+      ],
+      "acceptance": [
+        "资产归档加对应校验清单可离线恢复，无需连接数据库；DB 模式缺 dump 仍明确失败。"
+      ],
+      "depends_on": [
+        "FW-011"
+      ],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "scripts/restore.sh 将 .dump 检查移至 --site 分支之后。",
+      "remediation_verification": "scripts/restore.sh --site 实测无 .dump 可正常恢复站点产物。",
+      "remediation_updated_at": "2026-12-21",
+      "remote_server_verification": "实机 36.138.252.50：restore.sh --site 独立恢复站点产物通过。"
+    },
+    {
+      "id": "FW-013",
+      "priority": "P1",
+      "batch": "B3",
+      "area": "发行文档",
+      "scope": "foundation",
+      "type": "documentation_drift",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "admin",
+        "workbench"
+      ],
+      "title": "生产模板与静态资源说明和当前嵌入方式不一致",
+      "problem": "README 仍称后台模板和 /static 从文件系统提供；当前非开发 renderer 使用嵌入模板，静态包也有源码清单。",
+      "impact": "容易误将完整源码目录视为生产依赖，或在生成产物未更新时把运行问题误判为打包缺文件。",
+      "evidence": [
+        {
+          "path": "README.md",
+          "line_start": 82,
+          "line_end": 85,
+          "observation": "文档声称后台资源走文件系统"
+        },
+        {
+          "path": "internal/templates/jet_adapter.go",
+          "line_start": 23,
+          "line_end": 39,
+          "observation": "区分开发磁盘与非开发嵌入模板"
+        },
+        {
+          "path": "internal/templates/admin_embed.go",
+          "line_start": 12,
+          "line_end": 25,
+          "observation": "后台、工作台及片段嵌入"
+        },
+        {
+          "path": "internal/templates/static_embed_manifest.go",
+          "line_start": 7,
+          "line_end": 17,
+          "observation": "应用内嵌静态清单"
+        }
+      ],
+      "fix": [
+        "基于干净包验收更新 README，明确嵌入部分与配置、上传、产物等持久目录的区别。"
+      ],
+      "acceptance": [
+        "不复制模板源码，release 包可打开登录、后台和工作台并加载生产资源；不把开发模式行为写成生产要求。"
+      ],
+      "depends_on": [
+        "FW-009"
+      ],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "README.md 已对齐模板/静态资产 go:embed 内嵌与持久目录边界。",
+      "remediation_verification": "/tmp 脱离源码目录 release 二进制 HTTP 实测：/livez 200、/readyz 200、/admin/login 200（7259B）、/static/js/ui/theme-boot.js 200。",
+      "remediation_updated_at": "2026-12-21",
+      "remote_server_verification": "实机 36.138.252.50 脱离源码目录运行：/livez=200、/readyz=200、/admin/login=200（7011B）、/static/js/ui/theme-boot.js=200。"
+    },
+    {
+      "id": "FW-014",
+      "priority": "P1",
+      "batch": "B4",
+      "area": "任务与事件",
+      "scope": "foundation",
+      "type": "integration_gap",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "build",
+        "mail",
+        "media",
+        "webhook"
+      ],
+      "title": "事件脚手架没有被验证的运行时样板",
+      "problem": "CLI 能生成事件监听入口；应用展示出队列、周期任务与发布回调等已用通道，没有在审阅到的组合根看到同一事件总线的注册样板。",
+      "impact": "二开者可以成功生成无法被运行时调用的监听器。",
+      "evidence": [
+        {
+          "path": "cmd/wp/generate.go",
+          "line_start": 159,
+          "line_end": 181,
+          "observation": "生成监听注册入口"
+        },
+        {
+          "path": "internal/routers/install_wiring.go",
+          "line_start": 298,
+          "line_end": 321,
+          "observation": "应用任务的实际挂载"
+        }
+      ],
+      "fix": [
+        "先区分提交后副作用、进程内异步与持久任务。只选一个已有真实场景接通样板，若暂不接通，则把事件生成入口标为未装配，不新增总线。"
+      ],
+      "acceptance": [
+        "以真实模块启动 worker；覆盖提交后触发、回滚不触发、失败重试和重复执行的业务幂等。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "能力边界已收口",
+      "remediation_note": "cmd/wp/main.go、generate.go 与 docs/quickstart.md 明确标定应用未默认装配全局 event.Bus，持久异步引导用 make:job（queue.EnqueueTx）。",
+      "remediation_verification": "go test -v ./cmd/wp PASS。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-015",
+      "priority": "P1",
+      "batch": "B4",
+      "area": "外部投递",
+      "scope": "module",
+      "type": "integration_gap",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "webhook"
+      ],
+      "title": "投递记录提交与首次入队不是原子操作",
+      "problem": "Webhook 已先保存投递行、再逐条入队；发生部分入队失败时要依赖待投递重放。重放存在，所以不能直接描述为事件丢失。",
+      "impact": "调用方重试和后台补偿同时工作时，需明确恢复时间与重复投递契约。",
+      "evidence": [
+        {
+          "path": "internal/module/webhook/service/webhook_delivery.go",
+          "line_start": 109,
+          "line_end": 151,
+          "observation": "先提交再入队"
+        },
+        {
+          "path": "internal/module/webhook/service/webhook_delivery.go",
+          "line_start": 315,
+          "line_end": 329,
+          "observation": "已有重放入口"
+        },
+        {
+          "path": "pkg/queue/queue.go",
+          "line_start": 125,
+          "line_end": 142,
+          "observation": "已存在事务入队入口"
+        }
+      ],
+      "fix": [
+        "按当前队列后端能力，复用事务入队或现有投递表作为持久待办；明确稳定的投递标识、重试责任和积压可见性，不承诺恰好一次。"
+      ],
+      "acceptance": [
+        "临时队列不可用、部分入队、重复回放与重启下最终可追踪；外部重复请求不会产生额外业务副作用。"
+      ],
+      "depends_on": [
+        "FW-014"
+      ],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "webhook_delivery.go DispatchEvent 在 Transaction 内调用 queue.EnqueueTx（postgres 队列原子提交/回滚，非事务队列回退 + errors.Join）。",
+      "remediation_verification": "go test -v ./internal/module/webhook/service -run TestDispatchEvent_ PASS。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-016",
+      "priority": "P1",
+      "batch": "B4",
+      "area": "外部接口契约",
+      "scope": "foundation",
+      "type": "integration_gap",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "admin",
+        "cart",
+        "payment"
+      ],
+      "title": "OpenAPI 导出是路径目录，不是已校验的 API 契约",
+      "problem": "导出主要从权限种子提取方法、路径、标题，另加手写平台入口；无权限文件时继续输出部分结果。",
+      "impact": "调用方不能依赖该文件判断请求结构、响应状态或授权条件；种子读取失败不易被 CI 识别。",
+      "evidence": [
+        {
+          "path": "cmd/wp/openapi.go",
+          "line_start": 63,
+          "line_end": 97,
+          "observation": "导出数据来源及静默降级"
+        },
+        {
+          "path": "cmd/wp/openapi.go",
+          "line_start": 117,
+          "line_end": 129,
+          "observation": "手写平台入口"
+        }
+      ],
+      "fix": [
+        "先明确支持对外集成的 JSON API 范围，将其实际 DTO、身份与错误协议纳入导出，复用路由清单做对账；授权目录仍保留原真源。"
+      ],
+      "acceptance": [
+        "选一条真实 JSON API 校验请求、成功与拒绝响应；缺失输入或已声明端点漂移时 CI 明确报错。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "能力边界已收口",
+      "remediation_note": "cmd/wp/openapi.go 移除读权限目录失败静默降级并明确标定为路径目录（非完整 DTO 契约）。",
+      "remediation_verification": "TestBuildOpenAPIJSONFailsWhenPermissionCatalogMissing PASS。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-017",
+      "priority": "P2",
+      "batch": "B5",
+      "area": "部署拓扑",
+      "scope": "cross_module",
+      "type": "capability_boundary",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "artifact",
+        "build",
+        "publication"
+      ],
+      "title": "先建立单实例交付基线，不把多实例当作必要条件",
+      "problem": "发布运行时以本机产物与激活路径为基础；项目架构明确单实例边界。",
+      "impact": "不能只增加副本数量就假定读写、失效和已激活状态一致；但不阻断单实例发行。",
+      "evidence": [
+        {
+          "path": "architecture.md",
+          "line_start": 51,
+          "line_end": 63,
+          "observation": "单实例部署边界"
+        },
+        {
+          "path": "pkg/publish/root.go",
+          "line_start": 9,
+          "line_end": 19,
+          "observation": "本机产物与激活目录"
+        }
+      ],
+      "fix": [
+        "首发明确单实例；仅在部署目标明确后设计共享产物与激活记录、锁和恢复一致性，优先保留静态访客路径。"
+      ],
+      "acceptance": [
+        "单实例发行写清非目标；如实施多实例，双节点切换启动、并发发布、同步失效、故障转移需实际验收。"
+      ],
+      "depends_on": [
+        "FW-009",
+        "FW-011"
+      ],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "能力边界已收口",
+      "remediation_note": "architecture.md 明确标注单实例首发基线（非多实例目标）及后续扩展前提。",
+      "remediation_verification": "文档已核对。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-018",
+      "priority": "P0",
+      "batch": "B3",
+      "area": "灾备恢复",
+      "scope": "cross_module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "artifact",
+        "publication"
+      ],
+      "title": "站点备份归档会解引用激活链接，恢复后不再是符号链接",
+      "problem": "使用与脚本相同的归档参数在本机临时目录实测，解包后的激活路径是普通目录；去掉解引用选项时是指向原结构的符号链接。",
+      "impact": "仅能读取已归档的字节不等于可继续管理激活路径；恢复后再发布、撤回与回滚尚需用真实站点验收。",
+      "evidence": [
+        {
+          "path": "scripts/backup.sh",
+          "line_start": 80,
+          "line_end": 97,
+          "observation": "站点产物归档"
+        },
+        {
+          "path": "scripts/restore.sh",
+          "line_start": 100,
+          "line_end": 116,
+          "observation": "恢复后的激活检查"
+        }
+      ],
+      "fix": [
+        "归档激活链接本身并在恢复时比对其类型、目标及归档清单；同时收口 FW-011 的路径约定。"
+      ],
+      "acceptance": [
+        "用已发布两个版本的站点备份到新路径，核对 URL、内容、发布历史并执行回滚，在同一报告中记录两条同步结果。"
+      ],
+      "depends_on": [
+        "FW-011",
+        "FW-012"
+      ],
+      "audit_round": 1,
+      "last_review_round": 2,
+      "runtime_check": {
+        "status": "component_reproduced",
+        "scope": "临时目录的归档与解包，不运行数据库或应用",
+        "observed": "-czhf 解包后不是符号链接；-czf 为符号链接，两者均可读取示例字节。",
+        "remaining": "双版本站点恢复、重新发布、撤回与回滚未运行。"
+      },
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "scripts/backup.sh 改为 tar -czf 保留符号链接。",
+      "remediation_verification": "tar 与 restore.sh --site 实测符号链接 ../../../artifacts/hash1 完整保留且可读。",
+      "remediation_updated_at": "2026-12-21",
+      "remote_server_verification": "实机 36.138.252.50：backup.sh 归档保留 symlink（runtime/public/active/site1/about -> ../../../artifacts/h1），restore.sh --site 恢复后仍为符号链接且可读，restore.sh --drill 225 张表逐一对上（exit=0）。"
+    },
+    {
+      "id": "BUS-001",
+      "priority": "P0",
+      "batch": "B2",
+      "area": "库存履约",
+      "scope": "cross_module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "inventory",
+        "order"
+      ],
+      "title": "仓库发包与订单直发对预占消费的分类不一致",
+      "problem": "仓库出库把扣减来源标为 outbound_order；扣预占分支只认订单发货来源。普通扣减与订单发货扣减不等价，后续履约同步没有在该调用内替代库存扣预占。",
+      "impact": "对有预占的出库，可能无法按预期发包，或出库后留有预占；独立补发是否有预占应分开处理。",
+      "evidence": [
+        {
+          "path": "internal/module/inventory/service/inventory_outbound.go",
+          "line_start": 211,
+          "line_end": 221,
+          "observation": "出库扣减的事件来源"
+        },
+        {
+          "path": "internal/module/inventory/service/inventory_change.go",
+          "line_start": 676,
+          "line_end": 690,
+          "observation": "库存扣减分别走两条分支"
+        },
+        {
+          "path": "internal/module/inventory/service/inventory_change.go",
+          "line_start": 989,
+          "line_end": 997,
+          "observation": "消费预占的条件"
+        },
+        {
+          "path": "internal/module/order/service/order_fulfil.go",
+          "line_start": 227,
+          "line_end": 238,
+          "observation": "发包回执负责履约同步"
+        }
+      ],
+      "fix": [
+        "由已有仓配和订单端口显式传达本次消费哪笔预占及消费量，而非把所有出库无差别当成订单发货；同事务更新库存、预占与流水。"
+      ],
+      "acceptance": [
+        "正常预占后的分包发货消费正确预占并保持库存不变量；无预占补发不动其他订单的预占；取消、退货与重复发包不重复扣减。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "inventory_change.go isShipOut 同时识别 order_shipment 与 outbound_order。",
+      "remediation_verification": "TestBUS005 真实 PG 验证 ShipOutbound 后 reserved_quantity 2->1、quantity 10->9 且流水记 outbound_order/-1。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "BUS-002",
+      "priority": "P0",
+      "batch": "B2",
+      "area": "采购与库存成本",
+      "scope": "cross_module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "purchase",
+        "fx",
+        "inventory",
+        "order"
+      ],
+      "title": "采购收货的库存成本与收货行冻结成本采用不同金额口径",
+      "problem": "仓库入库行从采购单价加到岸费用获得成本；同一函数仅在收货行计算 BaseUnitCost 时使用冻结汇率。汇率非 1 时两条事实不同。",
+      "impact": "采购收货、库存移动加权以及后续履约成本可能无法按工程主币对账。此项与付款核销修复分开。",
+      "evidence": [
+        {
+          "path": "internal/module/purchase/service/purchase_receipt.go",
+          "line_start": 151,
+          "line_end": 181,
+          "observation": "入库成本使用采购单价"
+        },
+        {
+          "path": "internal/module/purchase/service/purchase_receipt.go",
+          "line_start": 242,
+          "line_end": 269,
+          "observation": "汇率只进入收货行基准单位成本"
+        },
+        {
+          "path": "internal/module/purchase/service/purchase_receipt.go",
+          "line_start": 431,
+          "line_end": 441,
+          "observation": "库存行作为成本真源"
+        }
+      ],
+      "fix": [
+        "确认到岸费用币种和舍入责任；在采购→库存边界只传明确定义的主币单位成本，将供应商成交价与冻结汇率继续留在采购凭据。先在隔离副本评估历史数据影响，不自动回改。"
+      ],
+      "acceptance": [
+        "汇率不等于 1、分批入库、合并到岸费用时，库存成本与冻结主币快照可对账；退货与出库按同币种验算。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "purchase_receipt.go applyLandedCosts 同步对 stockLines[i].CostPrice 乘汇率 rate。",
+      "remediation_verification": "TestBUS002ApplyLandedCostsMatchesFXBaseUnitCost PASS（rate=7.2 下均为 86.4）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "BUS-003",
+      "priority": "P1",
+      "batch": "B4",
+      "area": "结账装配",
+      "scope": "cross_module",
+      "type": "verification_gap",
+      "evidence_level": "verification_required",
+      "modules": [
+        "cart",
+        "order",
+        "payment",
+        "inventory",
+        "membership"
+      ],
+      "title": "裁剪或自建组合根需要明确结账的必需端口",
+      "problem": "建单中缺库存端口时会跳过预占，购物车缺支付端口时可以返回已创建订单及支付错误；此项不等于默认组合根漏接。",
+      "impact": "复用或裁剪模块时，若必需端口被当作可选，可能产出不能履约或不能进入支付的中间状态。",
+      "evidence": [
+        {
+          "path": "internal/module/order/service/order.go",
+          "line_start": 654,
+          "line_end": 665,
+          "observation": "库存端口缺失分支"
+        },
+        {
+          "path": "internal/module/cart/service/cart_checkout.go",
+          "line_start": 125,
+          "line_end": 145,
+          "observation": "订单创建后的支付分支"
+        }
+      ],
+      "fix": [
+        "为支持的交易模式列出必需端口，在组合根 fail-fast；只有已定义业务语义的降级才保留，区分订单已创建但支付失败和订单未创建。"
+      ],
+      "acceptance": [
+        "订货模式启动前验证库存与支付端口；目录和零元模式也单列；网关故障后已有订单可继续处理、无未定义的部分写入。"
+      ],
+      "depends_on": [
+        "FW-004"
+      ],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "能力边界已收口",
+      "remediation_note": "NewOrderModule 与 NewCartModule 启动期对必需端口 panic fail-fast；服务层直接 NewService 的 nil 退让因既有 multi_storefront_commerce_e2e_test.go 夹具保留。",
+      "remediation_verification": "TestBUS003CheckoutPortFailFastAndModes PASS。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "BUS-004",
+      "priority": "P1",
+      "batch": "B4",
+      "area": "退款收敛",
+      "scope": "cross_module",
+      "type": "verification_gap",
+      "evidence_level": "verification_required",
+      "modules": [
+        "payment",
+        "order"
+      ],
+      "title": "退款结果未知后的收敛机制需端到端验收",
+      "problem": "某些网关结果会留下 pending；同退款号重试可直接读取原记录；订单侧保留退款引用。尚未证明所有受支持通道都有后续收敛方式。",
+      "impact": "一旦没有等价回调、主动对账或人工收敛，退款额度与订单操作可能继续占用。",
+      "evidence": [
+        {
+          "path": "internal/module/payment/service/refund.go",
+          "line_start": 64,
+          "line_end": 73,
+          "observation": "重试复用已有记录"
+        },
+        {
+          "path": "internal/module/payment/service/refund.go",
+          "line_start": 91,
+          "line_end": 114,
+          "observation": "网关结果未知时保持 pending"
+        },
+        {
+          "path": "internal/module/order/service/order_original_refund.go",
+          "line_start": 70,
+          "line_end": 84,
+          "observation": "订单侧等待结果"
+        }
+      ],
+      "fix": [
+        "按驱动列出明确失败、结果未知、迟到成功能走到哪里；只有缺补偿时才加轮询或人工收敛，复用同一退款号幂等。"
+      ],
+      "acceptance": [
+        "模拟超时、明确拒绝、迟到成功和重复回执；退款与订单均达到终态，且不重复退款。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "修复 payment/service/transaction.go:277-287 移除 EventRefunded 按 RefundNo 匹配的 external_app 限制并修正带 RefundNo 的 EventFailed kind=refund。",
+      "remediation_verification": "TestBUS004RefundConvergenceAndIdempotency（真实 PG + fakeRefundGateway PASS，网关 Refund 仅调 1 次）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "PUB-001",
+      "priority": "P1",
+      "batch": "B2",
+      "area": "模板引用与删除",
+      "scope": "cross_module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "contenttemplate",
+        "page",
+        "presentation",
+        "project"
+      ],
+      "title": "内容模板删除要求引用反查端口，但模块桥接未传入",
+      "problem": "Service Link 接收 ReferencePort；当前模块 Link 只转发失效器和影响面 providers；删除分支在端口缺失时拒绝。",
+      "impact": "未被引用的模板也无法完成安全删除，内容模板 CRUD 没有闭环。",
+      "evidence": [
+        {
+          "path": "internal/routers/install_wiring.go",
+          "line_start": 200,
+          "line_end": 207,
+          "observation": "生产组合根的模板接线"
+        },
+        {
+          "path": "internal/module/contenttemplate/inbound/http/contenttemplate_router.go",
+          "line_start": 145,
+          "line_end": 153,
+          "observation": "模块 Link 转发字段"
+        },
+        {
+          "path": "internal/module/contenttemplate/service/contenttemplate_service.go",
+          "line_start": 46,
+          "line_end": 64,
+          "observation": "Service 声明和设置端口"
+        },
+        {
+          "path": "internal/module/contenttemplate/service/contenttemplate_delete.go",
+          "line_start": 107,
+          "line_end": 124,
+          "observation": "缺端口拒绝删除"
+        }
+      ],
+      "fix": [
+        "显式注入共用原事务的引用反查端口，延续缺端口拒绝和工程范围，不用测试假实现绕过实际装配。"
+      ],
+      "acceptance": [
+        "组装真实路由后，无引用可删；有页面、实例或主题引用时不删除且返回影响信息；并发新增引用和删除保持一致。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "新增 internal/routers/template_refs_bridge.go（NewCompositeTemplateRefReader）覆盖全 FK 并在 install_wiring.go:203 接线。",
+      "remediation_verification": "TestPUB001CompositeTemplateRefReaderCoversAllFKs（真实 PG PASS）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "PUB-002",
+      "priority": "P0",
+      "batch": "B2",
+      "area": "产物保留",
+      "scope": "cross_module",
+      "type": "verification_gap",
+      "evidence_level": "verification_required",
+      "modules": [
+        "artifact",
+        "page",
+        "presentation",
+        "publication"
+      ],
+      "title": "产物清理对外部引用保护的生产接线尚未证实",
+      "problem": "服务在外部引用回查器缺失时视为没有外部引用；生产构造未在当前路线看到显式接入。是否有真实使用的外部引用生产者仍需确认。",
+      "impact": "存在外部持有者时，清理可能误判为可删；若设计上没有外部持有者，也应把适用范围说清楚。",
+      "evidence": [
+        {
+          "path": "internal/module/artifact/inbound/http/artifact_router.go",
+          "line_start": 18,
+          "line_end": 28,
+          "observation": "生产服务构造"
+        },
+        {
+          "path": "internal/module/artifact/service/artifact_record.go",
+          "line_start": 307,
+          "line_end": 317,
+          "observation": "外部引用端口"
+        },
+        {
+          "path": "internal/module/artifact/service/artifact_record.go",
+          "line_start": 484,
+          "line_end": 497,
+          "observation": "未接线时按空集合处理"
+        }
+      ],
+      "fix": [
+        "先枚举全部存活引用持有者；接上明确的查找端口，默认只允许预演或拒绝清理，直到可证明引用完整。"
+      ],
+      "acceptance": [
+        "无法核实外部引用时不实际删除；已激活、历史回滚引用和外部持有对象都保留；无引用回收可复验。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "新增 internal/routers/artifact_refs_bridge.go（PresentationExternalContentRefs）反查未删除 presentation_artifacts.manifest->files 并在 install_wiring.go:209 接线。",
+      "remediation_verification": "TestPUB002PresentationExternalContentRefsProtectsGC（真实 PG PASS）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "PUB-003",
+      "priority": "P1",
+      "batch": "B2",
+      "area": "蓝图工程隔离",
+      "scope": "cross_module",
+      "type": "verification_gap",
+      "evidence_level": "verification_required",
+      "modules": [
+        "blueprint",
+        "page",
+        "project"
+      ],
+      "title": "页面创建和蓝图按工程初始化使用不同读取路径",
+      "problem": "页面从 blueprint ID 走通用初始化；蓝图另有按工程和版本的初始化入口。数据库已存在 RLS，不从调用差异推定已发生跨工程泄露。",
+      "impact": "同工程私有蓝图能否使用、公共版可见性以及失败的用户语义需要在正式应用角色下验收。",
+      "evidence": [
+        {
+          "path": "internal/module/page/service/page_document.go",
+          "line_start": 98,
+          "line_end": 111,
+          "observation": "普通创建路径调用通用蓝图初始化"
+        },
+        {
+          "path": "internal/module/blueprint/service/blueprint_service.go",
+          "line_start": 249,
+          "line_end": 262,
+          "observation": "已有按工程版本入口"
+        },
+        {
+          "path": "public/schema/tables/blueprint_versions.sql",
+          "line_start": 16,
+          "line_end": 22,
+          "observation": "现行 RLS 保护"
+        }
+      ],
+      "fix": [
+        "先用正式角色验证当前读路径；若未携带工程作用域，统一到既有按工程可见读口，避免再实现一套认领逻辑。"
+      ],
+      "acceptance": [
+        "同工程私有和全局公共蓝图按规则可初始化，其他工程的私有资源不可读；失败不创建半成品页面。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "修复 blueprint_model.go 补齐 TransactionScoped/rls.ScopeTx 与 LatestVisibleVersion，page_document.go 传入 req.ProjectID。",
+      "remediation_verification": "TestPUB003BlueprintRLSAndPageCreateIsolation（真实非超管 RLS 角色 PASS）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "OPS-001",
+      "priority": "P1",
+      "batch": "B4",
+      "area": "知识索引容量",
+      "scope": "module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "knowledge",
+        "ai"
+      ],
+      "title": "知识向量重建有固定截断但仍标记为 active",
+      "problem": "只读取有序的前 5000 个当前切片，重建覆盖空间向量并标 active；该路径不报告遗漏。",
+      "impact": "超过该边界的知识库可能显示重建完成，但向量检索不能覆盖全部当前版本。",
+      "evidence": [
+        {
+          "path": "internal/module/knowledge/service/knowledge_service.go",
+          "line_start": 365,
+          "line_end": 391,
+          "observation": "构建固定读上限"
+        },
+        {
+          "path": "internal/module/knowledge/service/knowledge_service.go",
+          "line_start": 425,
+          "line_end": 430,
+          "observation": "覆盖后置为 active"
+        },
+        {
+          "path": "internal/module/knowledge/model/knowledge_model.go",
+          "line_start": 454,
+          "line_end": 464,
+          "observation": "有序一次性截断"
+        }
+      ],
+      "fix": [
+        "短期在超限时给明确结果，保留原可用索引；需要大知识库时再做有边界的可恢复分批任务，构建完成后才切换可见索引。"
+      ],
+      "acceptance": [
+        "覆盖 4999、5000、5001 切片；不会把部分索引报告为全量；中断后旧索引仍可用或明确降级。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "knowledge_service.go 读取 maxBuildChunks+1 (5001)，超限拒标 active 并置 inactive(chunk_limit_exceeded)，保留旧向量。",
+      "remediation_verification": "TestOPS001KnowledgeBuildSpaceChunkBoundaries（真实 PG pgvector 4999/5000/5001 PASS）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "OPS-002",
+      "priority": "P1",
+      "batch": "B4",
+      "area": "知识任务生命周期",
+      "scope": "module",
+      "type": "integration_gap",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "knowledge",
+        "ai",
+        "build"
+      ],
+      "title": "知识重建的远程批处理直接占用后台写请求",
+      "problem": "HTTP handler 直接调用 BuildSpace；服务在本请求上下文中批次调用外部 embedding 后覆盖向量，构建不是已接线的可恢复作业。",
+      "impact": "较慢任务受连接断开和请求超时影响；用户无法依作业 ID 检查中断、恢复或失败。",
+      "evidence": [
+        {
+          "path": "internal/module/knowledge/inbound/http/knowledge_handle.go",
+          "line_start": 123,
+          "line_end": 135,
+          "observation": "同步请求入口"
+        },
+        {
+          "path": "internal/module/knowledge/service/knowledge_service.go",
+          "line_start": 392,
+          "line_end": 430,
+          "observation": "请求内外部调用和写入"
+        }
+      ],
+      "fix": [
+        "在模型规模验收支持该需求时复用现有持久任务，保留任务与工程归属、总时间预算、取消、幂等以及最终切换。"
+      ],
+      "acceptance": [
+        "慢提供方、请求断开、worker 重启及重复请求下，任务可查询且有限时完成或显式失败；不残留无限期 building。"
+      ],
+      "depends_on": [
+        "OPS-001",
+        "FW-014"
+      ],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "接入持久队列 public.sys_jobs（TaskKnowledgeBuildSpace = knowledge:space:build，仅存 {projectId,spaceId}，WithUnique(30m) + WithMaxRetry(2)）：POST /knowledge/spaces/build 原子入队返回 202；新增 GET /knowledge/spaces/build/status；install_wiring.go:308 接线 RegisterTaskHandlers；TryClaimSpaceBuilding 返回 claimTime 围栏，ReplaceEmbeddingsIfClaimed/MarkSpaceStatusIfClaimed 在 FOR UPDATE 下防旧 worker 覆写。2026-12-22 边界与门禁收口：pkg/queue 新增 SupportsTxEnqueue()，EnqueueBuildSpace 在未启用或默认非事务 asynq/memory/未初始化 postgres 时返回 503；cmd/wp/doctor.go 新增 checkQueue（4 态可见）；config.yaml.example 与 docs/quickstart.md 同步；提取 knowledge_model.go replaceEmbeddingsTx 消除重复裸 SQL（回归 TestNoNewRawSQL 通过）；从 tx_boundary_scan_test.go 允许清单移除已重构的 BuildSpace。【明确边界】当前持久任务无任务级取消接口，断开 HTTP 请求不会取消已入队 sys_jobs；真实浏览器交互、生产规模 pgvector 并发压测与多进程强杀演练未覆盖。",
+      "remediation_verification": "TestOPS002DurableQueueBuildLifecycle（PASS 1.27s）+ TestNoNewRawSQL（PASS 0.30s）+ TestServiceWritePathsHaveTransactionBoundary（PASS 0.16s）+ go build ./...（exit 0）；pkg/queue/... + cmd/wp/... PASS；纯发行目录 ./wp doctor 实测 queue 4 态。",
+      "remediation_updated_at": "2026-12-22"
+    },
+    {
+      "id": "OPS-003",
+      "priority": "P1",
+      "batch": "B4",
+      "area": "外部连接策略",
+      "scope": "module",
+      "type": "verification_gap",
+      "evidence_level": "verification_required",
+      "modules": [
+        "mail"
+      ],
+      "title": "SMTP 自定义服务的出站约束需要部署策略和实际验收",
+      "problem": "配置提供自定义服务器，发送器使用自己的拨号路径；当前审阅未证明有统一的账户级出站授权或等价部署网络策略。",
+      "impact": "无法判断默认部署与企业内部邮件中继分别会允许哪些运维目标；不能简单把所有内网中继一律禁掉。",
+      "evidence": [
+        {
+          "path": "internal/module/mail/service/mail_account.go",
+          "line_start": 425,
+          "line_end": 434,
+          "observation": "账户 SMTP 设置检查"
+        },
+        {
+          "path": "pkg/mailer/provider/smtp.go",
+          "line_start": 78,
+          "line_end": 107,
+          "observation": "发送器建立连接"
+        }
+      ],
+      "fix": [
+        "定义显式目标策略：支持管理员批准的企业中继，默认只允许部署声明的目标；保存、连接测试和 worker 发送共用策略，不仅在 UI 层校验。"
+      ],
+      "acceptance": [
+        "在隔离环境以假 SMTP 仿真，未批准目标不会连接；批准中继正常工作；探活和发信使用同一归口。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "pkg/mailer/provider/smtp.go 新增 CheckSMTPTarget（复用 ssrf.IsForbiddenIP 与 ssrf.LookupIP）与单次解析直连已校验 IP（保留 tls.Config.ServerName 与 smtp.NewClient(conn, host) 防 DNS 重绑定 TOCTOU）、密码脱敏；CreateAccount、UpdateAccount 与共用工厂 senderFor（覆盖 TestSend、SendSystemNotice、worker DeliverSync）统一策略，支持 GOWP_MAIL_SMTP_ALLOWED_HOSTS 显式授权企业中继。2026-12-22 收口：确认新建 SMTP 端口必填（表单默认 587），补齐 TestMailAccountSaveRedirectHidesInternalError 夹具端口 587；同时修复 public/test/mail/feature 其余 9 项因 401e09ba2/canAccess/e6e6d85be 迁移遗留的陈旧断言，整包已全绿。【未覆盖】真实生产出口防火墙策略、公网 DNS 基础设施层重绑定防护与真实外部 SMTP 中继验收。",
+      "remediation_verification": "go test -count=1 ./public/test/mail/feature/...（ok 32.703s，整包全绿）+ TestOPS003UnifiedSMTPOutboundPolicy（PASS 0.15s）+ TestSMTPSendSSLRespectsCanceledContext + TestValidateAccountReqSMTPBoundary + internal/module/mail/... PASS。",
+      "remediation_updated_at": "2026-12-22"
+    },
+    {
+      "id": "OPS-004",
+      "priority": "P1",
+      "batch": "B4",
+      "area": "外部身份委托",
+      "scope": "cross_module",
+      "type": "verification_gap",
+      "evidence_level": "verification_required",
+      "modules": [
+        "imbot",
+        "admin",
+        "ai"
+      ],
+      "title": "机器人身份绑定须明确操作人和写委托边界",
+      "problem": "控制器向服务传入绑定请求，服务落库时默认启用写委托；当前证据未证明所有允许访问该入口的角色都获准代理目标账号。",
+      "impact": "新增机器人平台或授权角色时，难以确认身份管理与业务写委托仍处于预期边界。",
+      "evidence": [
+        {
+          "path": "internal/module/imbot/inbound/http/imbot_handle.go",
+          "line_start": 114,
+          "line_end": 123,
+          "observation": "写处理器传递绑定 DTO"
+        },
+        {
+          "path": "internal/module/imbot/service/binding_service.go",
+          "line_start": 442,
+          "line_end": 477,
+          "observation": "绑定与写委托事实"
+        }
+      ],
+      "fix": [
+        "先确认实际授权表和产品规则；在服务层显式接收可信操作者，按自助绑定、委派绑定、写委托分开授权并留痕。"
+      ],
+      "acceptance": [
+        "使用既有角色夹具验证自助、受托和无权限角色；角色变化和解除绑定及时停止委托。"
+      ],
+      "depends_on": [
+        "FW-003"
+      ],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "DirectBindAdmin 增加显式可信操作者边界与可选 AllowWrite *bool，inbound_dispatcher.go 在 AllowWrite=false 时全面拒绝写委托（prompt 约束 + 不发确认卡 + 拒绝卡片/文本确认）。",
+      "remediation_verification": "TestOPS004DirectBindOperatorBoundary + TestOPS004DirectBindAllowWriteFalse + TestReadOnlyBindingRejectsWriteDelegation（真实 PG + 单测 PASS）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "CMS-001",
+      "priority": "P0",
+      "batch": "B2",
+      "area": "访客站点作用域",
+      "scope": "cross_module",
+      "type": "verification_gap",
+      "evidence_level": "verification_required",
+      "modules": [
+        "project",
+        "content",
+        "comment"
+      ],
+      "title": "公开搜索和评论应统一到可信站点作用域",
+      "problem": "已核对的两处入口把请求参数交给业务层，不同于以服务端站点上下文为范围真源的守门方式；是否有更上游强制校验需要真实路由确认。",
+      "impact": "多站部署的二开接口可能错误使用请求范围，站点隔离不能仅依靠业务输入。",
+      "evidence": [
+        {
+          "path": "internal/module/content/inbound/http/content_search_handle.go",
+          "line_start": 20,
+          "line_end": 32,
+          "observation": "搜索入口传递输入"
+        },
+        {
+          "path": "internal/module/comment/inbound/http/comment_public_handle.go",
+          "line_start": 42,
+          "line_end": 64,
+          "observation": "写入请求与访客上下文来源"
+        },
+        {
+          "path": "internal/module/content/inbound/http/content_router.go",
+          "line_start": 310,
+          "line_end": 320,
+          "observation": "公开搜索路由组"
+        }
+      ],
+      "fix": [
+        "共享可信站点解析契约并在读写入口落实；范围不明确则拒绝，业务层保留自身工程约束。"
+      ],
+      "acceptance": [
+        "在受控双站测试夹具中确认每个访客端点只返回或修改宿主站点所属对象，异常范围不会创建数据。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "修复 content_public_search_req.go:4（required,uuid -> omitempty,uuid）并统一接入 builtin.SiteScopeFromCtx，跨站 projectId 拒 403，未传自动绑定 A。",
+      "remediation_verification": "TestCMS001PublicSearchAndCommentScopeIsolation + TestControllerHandlersStayOrchestrationOnly PASS。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "CMS-002",
+      "priority": "P1",
+      "batch": "B2",
+      "area": "内容删除与下线",
+      "scope": "cross_module",
+      "type": "verification_gap",
+      "evidence_level": "verification_required",
+      "modules": [
+        "content",
+        "l10n",
+        "presentation",
+        "publication"
+      ],
+      "title": "文章删除只明确了内容删除与失效通知，撤回结果未贯通验收",
+      "problem": "单删和批删提交后仅通知内容失效；未在这条链上找到与创建/修改相同的显式投放清理。异步下线及表级清理仍需对账，不直接断言线上残留。",
+      "impact": "多个删除入口可能对 URL、回执、投放和译文产生不同结果。",
+      "evidence": [
+        {
+          "path": "internal/module/content/service/content_service.go",
+          "line_start": 476,
+          "line_end": 499,
+          "observation": "单删及失效通知"
+        },
+        {
+          "path": "internal/module/content/service/content_service.go",
+          "line_start": 877,
+          "line_end": 908,
+          "observation": "批删及失效通知"
+        },
+        {
+          "path": "internal/module/content/inbound/http/article_handle.go",
+          "line_start": 380,
+          "line_end": 412,
+          "observation": "后台调用单删与批删"
+        }
+      ],
+      "fix": [
+        "先约定删除已发布文章是拒绝还是协调撤回；若允许，复用发布撤回回执和译文归档或删除政策，集中承接所有删除入口。"
+      ],
+      "acceptance": [
+        "两站两语文章从已发布到删除，单删、批删和外部接口对 URL、译文、回执及恢复的语义一致。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "content_service.go 单删/批删同事务调用 ReplaceTargetsTx(..., nil) 并提交后调 FinalizeWithdrawReceipts（l10n 译文按现有策略保留，待产品如需级联删除单列决策）。",
+      "remediation_verification": "TestCMS002TwoSiteTwoLocaleDeleteAndBulkDeleteWithdraw + TestCMS002ArticleDeleteAndBulkDeleteWithdrawTargets（真实 PG 两站两语 PASS，投放全禁用、回执全收尾、物理软链清理）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "CMS-003",
+      "priority": "P1",
+      "batch": "B2",
+      "area": "经营数据语义",
+      "scope": "module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "overview",
+        "purchase"
+      ],
+      "title": "采购概览把统计错误或未接入显示为空统计",
+      "problem": "读口忽略 PurchaseOverview 错误并在缺依赖时也返回空结构；无法区分真实零业务与故障。",
+      "impact": "经营使用者可能把不可用的报表当作零采购数据。",
+      "evidence": [
+        {
+          "path": "internal/module/overview/inbound/http/overview_router.go",
+          "line_start": 110,
+          "line_end": 129,
+          "observation": "读取统计并渲染空结果"
+        }
+      ],
+      "fix": [
+        "仅未选择工程或正常无数据时显示真空态；有工程但读口故障用统一失败出口；若此页已开启则装配时验证所需读口。"
+      ],
+      "acceptance": [
+        "验证无工程、真空数据、读口故障、正常数据四种情形；后两类状态不能混淆。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "overview_router.go readPurchaseStats 改为返回 error，缺端口或查库错误走错误出口。",
+      "remediation_verification": "TestCMS003ReadPurchaseStatsDistinguishesEmptyMissingAndError（4 态 PASS）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "CMS-004",
+      "priority": "P2",
+      "batch": "B4",
+      "area": "审计批量边界",
+      "scope": "module",
+      "type": "verification_gap",
+      "evidence_level": "verification_required",
+      "modules": [
+        "masterdata",
+        "project"
+      ],
+      "title": "主数据审计批次的同工程契约应固定在入口",
+      "problem": "模型按首行定义写入范围，尚未验证上游所有批次都按工程分组，或混批是否能得到对外一致的失败响应。",
+      "impact": "二开调用容易误用，测试若未使用真实非超级角色可能漏掉问题。",
+      "evidence": [
+        {
+          "path": "internal/module/masterdata/service/masterdata_record.go",
+          "line_start": 18,
+          "line_end": 51,
+          "observation": "批量组装入口"
+        },
+        {
+          "path": "internal/module/masterdata/model/masterdata_model.go",
+          "line_start": 72,
+          "line_end": 90,
+          "observation": "使用首行作用域"
+        }
+      ],
+      "fix": [
+        "先查真实调用，再明确单批只能一个工程或服务统一分组；保留既有事务语义。"
+      ],
+      "acceptance": [
+        "混工程、缺工程和合法同工程三种批次在真实角色下表现符合声明，失败不留下审计半批。"
+      ],
+      "depends_on": [],
+      "audit_round": 1,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "masterdata_record.go buildChangeRowsBatch 写库前校验同批单一 ProjectID。",
+      "remediation_verification": "TestBuildChangeRowsBatchRejectsMixedProjects PASS。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-019",
+      "priority": "P1",
+      "batch": "B1",
+      "area": "开发工具",
+      "scope": "foundation",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [],
+      "title": "统一 CLI 的显示名参数顺序与生成器解析不一致",
+      "problem": "帮助示例把模块名放在 -display 前，委托层按原序传递，生成器要求解析后只有一个位置参数；现有测试使用假执行器。",
+      "impact": "照统一帮助输入显示名时命令失败，尚未生成模块。",
+      "evidence": [
+        {
+          "path": "cmd/wp/main.go",
+          "line_start": 51,
+          "line_end": 55,
+          "observation": "统一命令帮助"
+        },
+        {
+          "path": "cmd/wp/main.go",
+          "line_start": 155,
+          "line_end": 162,
+          "observation": "委托层传递原顺序"
+        },
+        {
+          "path": "cmd/make-module/main.go",
+          "line_start": 35,
+          "line_end": 44,
+          "observation": "生成器先解析标志且只允许一个位置参数"
+        },
+        {
+          "path": "cmd/wp/main_test.go",
+          "line_start": 45,
+          "line_end": 64,
+          "observation": "仅模拟子进程"
+        }
+      ],
+      "fix": [
+        "统一帮助和解析，以同一公开参数约定为准。"
+      ],
+      "acceptance": [
+        "在隔离目录按帮助实际执行带显示名的模块命令，生成正确产物；非法参数明确失败。"
+      ],
+      "depends_on": [],
+      "audit_round": 2,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "统一 cmd/wp/main.go 中 make:module / make:component 帮助参数顺序并同步测试。",
+      "remediation_verification": "go test -v ./cmd/wp -run TestExecute PASS。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-020",
+      "priority": "P1",
+      "batch": "B4",
+      "area": "基础调度与停机",
+      "scope": "foundation",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [],
+      "title": "慢定时任务阻塞调度轮询且超时停机未取消在途任务",
+      "problem": "轮询同步执行各任务，任务上下文脱离停机取消；等待超时仅记录日志，随后继续关闭组件。",
+      "impact": "慢任务延迟其他维护任务；停机超时时在途任务可能遇到数据库关闭。",
+      "evidence": [
+        {
+          "path": "pkg/schedule/scheduler.go",
+          "line_start": 181,
+          "line_end": 206,
+          "observation": "停止等待有时限"
+        },
+        {
+          "path": "pkg/schedule/scheduler.go",
+          "line_start": 209,
+          "line_end": 246,
+          "observation": "同步轮询与遍历"
+        },
+        {
+          "path": "pkg/schedule/scheduler.go",
+          "line_start": 305,
+          "line_end": 309,
+          "observation": "执行与父取消解耦"
+        },
+        {
+          "path": "cmd/main.go",
+          "line_start": 584,
+          "line_end": 593,
+          "observation": "超时仅记录"
+        },
+        {
+          "path": "cmd/main.go",
+          "line_start": 289,
+          "line_end": 297,
+          "observation": "继续关闭组件"
+        }
+      ],
+      "fix": [
+        "定义单任务超时、异任务调度隔离和停机预算；仍保留同任务互斥，禁止继续接新任务。"
+      ],
+      "acceptance": [
+        "一个慢任务不推迟另一到期任务；停机验证在途任务退出、超时结果可追踪，组件关闭顺序符合契约。"
+      ],
+      "depends_on": [],
+      "audit_round": 2,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "pkg/schedule/scheduler.go loop 改为异步派发（保留同步 Tick），Stop 超时触发 jobCancel。",
+      "remediation_verification": "TestFW020SlowJobDoesNotBlockFastJobAndStopTimeoutCancels PASS。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-021",
+      "priority": "P2",
+      "batch": "B4",
+      "area": "并发基础工具",
+      "scope": "foundation",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [],
+      "title": "Map 与 Each 可能把父上下文取消当作完成",
+      "problem": "子任务因取消未进入回调时不记错误，汇总仍返回 nil 错误；批量编译封装也会把零值结果传给进度回调。",
+      "impact": "二开调用可能误把未执行项当成成功；未确认现行线上主链调用。",
+      "evidence": [
+        {
+          "path": "pkg/task/task.go",
+          "line_start": 235,
+          "line_end": 278,
+          "observation": "取消早退和汇总判定"
+        },
+        {
+          "path": "pkg/builder/batch.go",
+          "line_start": 55,
+          "line_end": 76,
+          "observation": "目前的框架封装消费"
+        }
+      ],
+      "fix": [
+        "保留先发生的真实回调错误；否则取消时按明确约定返回错误，不把未完成标为成功。"
+      ],
+      "acceptance": [
+        "预取消、中途等待并发额度时取消及回调真实失败分别测试；进度不误报成功。"
+      ],
+      "depends_on": [],
+      "audit_round": 2,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "pkg/task/task.go 在 wg.Wait 后无业务错但 subCtx 已取消时返回 subCtx.Err()。",
+      "remediation_verification": "TestMapAndEachPropagateParentCancel PASS。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "BUS-005",
+      "priority": "P0",
+      "batch": "B2",
+      "area": "订单取消与出库",
+      "scope": "cross_module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "order",
+        "inventory"
+      ],
+      "title": "分包订单取消未撤回待出库任务，迟到回执可覆盖终态",
+      "problem": "允许待发货订单取消；取消只释放预占与优惠，未撤回待出库单。仓库主要校验出库单状态；订单履约同步没有拒绝取消终态。",
+      "impact": "已取消订单仍可能发包、产生库存变动，并被回写为发货状态。与 BUS-001 的发包预占消费分类不同。",
+      "evidence": [
+        {
+          "path": "internal/module/order/service/order_payment.go",
+          "line_start": 202,
+          "line_end": 207,
+          "observation": "待发货可取消"
+        },
+        {
+          "path": "internal/module/order/service/order_lifecycle.go",
+          "line_start": 212,
+          "line_end": 244,
+          "observation": "取消写入与后续操作"
+        },
+        {
+          "path": "internal/module/inventory/service/inventory_outbound.go",
+          "line_start": 94,
+          "line_end": 103,
+          "observation": "出库前检查"
+        },
+        {
+          "path": "internal/module/order/service/order_fulfil.go",
+          "line_start": 135,
+          "line_end": 205,
+          "observation": "履约同步的状态更新"
+        }
+      ],
+      "fix": [
+        "取消与撤回待出库经契约进入同一事务；明确定义已发包和迟到回执的终态处理与锁顺序。"
+      ],
+      "acceptance": [
+        "取消与发包竞争只能按有效状态完成；重复取消和迟到回执不改终态，不产生额外库存流水。"
+      ],
+      "depends_on": [],
+      "audit_round": 2,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "inventory 新增 CancelOutboundDraftsTx（排序加锁、已发包拒撤、已撤销幂等）；order_lifecycle.go 同事务撤销待出库单并置分包 cancelled；SyncFulfillment 跳过终态。",
+      "remediation_verification": "TestBUS005CancelOrderCancelsPendingOutboundsAndBlocksRace（真实 PG PASS，覆盖双竞争与库存流水账本）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "BUS-006",
+      "priority": "P1",
+      "batch": "B2",
+      "area": "退款金额",
+      "scope": "module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "order",
+        "payment"
+      ],
+      "title": "部分退货逐笔截断导致累计退款少分币",
+      "problem": "每笔按当次件数整数除法计算并冻结退款额，不包含累计尾差。",
+      "impact": "订单行 10000 分共 3 件，分 1 件和 2 件退仅累计 9999 分。",
+      "evidence": [
+        {
+          "path": "internal/module/order/service/order.go",
+          "line_start": 771,
+          "line_end": 779,
+          "observation": "逐笔整数截断"
+        },
+        {
+          "path": "internal/module/order/service/return.go",
+          "line_start": 167,
+          "line_end": 186,
+          "observation": "退货金额冻结"
+        },
+        {
+          "path": "internal/module/order/service/return.go",
+          "line_start": 786,
+          "line_end": 797,
+          "observation": "原路退款使用已冻结金额"
+        }
+      ],
+      "fix": [
+        "按同一事务中的有效已分配额与累计可退量计算增量；撤销、拒绝及历史已付款遵守明确口径。"
+      ],
+      "acceptance": [
+        "3 件一次退完、分 1+2、分 1+1+1 结果相同；撤销后重申请不超退。"
+      ],
+      "depends_on": [],
+      "audit_round": 2,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "return_model.go 新增 SumQuantityAndAmountByOrderItemsTx，return.go 改用 cumulativeLineRefundAmount 累计件数分摊。",
+      "remediation_verification": "TestCumulativeLineRefundAmountConservesTotal PASS（100 分 3 次退精确得 33/33/34）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "PUB-004",
+      "priority": "P0",
+      "batch": "B2",
+      "area": "页面改址与回执",
+      "scope": "cross_module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "page",
+        "publication"
+      ],
+      "title": "页面改址冲突发生在访问面切换后，回执却直接终结",
+      "problem": "先激活新路径并尝试修改旧路径，再在数据库事务内校验输入版本；版本冲突时直接将回执设为回滚终态，不再由正常待办收敛。",
+      "impact": "接口报告失败但新 URL、旧 URL 和数据库账本可能不一致。",
+      "evidence": [
+        {
+          "path": "internal/module/page/service/page_publish_url.go",
+          "line_start": 187,
+          "line_end": 216,
+          "observation": "访问面先切换"
+        },
+        {
+          "path": "internal/module/page/service/page_publish_url.go",
+          "line_start": 295,
+          "line_end": 341,
+          "observation": "冲突判断与回执处置"
+        },
+        {
+          "path": "internal/module/publication/model/publication_model.go",
+          "line_start": 295,
+          "line_end": 326,
+          "observation": "只领取待办回执"
+        }
+      ],
+      "fix": [
+        "在切换前校验可校验事实；切换后失败按回执继续收敛或在锁内按归属回退，不误撤后来发布。"
+      ],
+      "acceptance": [
+        "删除、重定向两种旧路径配置下并发改草稿；数据库、访问面和回执最终一致，再次恢复幂等。"
+      ],
+      "depends_on": [],
+      "audit_round": 2,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "page_publish_url.go Activate 前校验 InputVersion，切换后遇 ErrInputMoved 保留 pending 并触发待办唤醒。",
+      "remediation_verification": "TestPUB004SettleUpdateURLInputMovedKeepsPendingAndNotifies PASS。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "PUB-005",
+      "priority": "P0",
+      "batch": "B2",
+      "area": "本地化发布恢复",
+      "scope": "cross_module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "presentation",
+        "publication",
+        "l10n"
+      ],
+      "title": "实例发布恢复按默认规则反推路径，可能误终结翻译路径回执",
+      "problem": "发布优先用冻结的本地化路由；恢复先按规则路径比较，若不同直接回滚，未到已提交账本与访问面补齐分支。",
+      "impact": "账本已提交但访问面切换故障时，本地化 URL 可能无法自动恢复。",
+      "evidence": [
+        {
+          "path": "internal/module/presentation/service/presentation_publish.go",
+          "line_start": 126,
+          "line_end": 134,
+          "observation": "发布的冻结路径优先"
+        },
+        {
+          "path": "internal/module/presentation/service/presentation_publish_paths.go",
+          "line_start": 313,
+          "line_end": 325,
+          "observation": "恢复按普通规则反推"
+        },
+        {
+          "path": "internal/module/presentation/service/presentation_publish_receipts.go",
+          "line_start": 522,
+          "line_end": 546,
+          "observation": "在恢复前终结回执"
+        }
+      ],
+      "fix": [
+        "复用回执与已提交语言账本的路径和代次事实，验证目标站点与回执归属。"
+      ],
+      "acceptance": [
+        "自定义翻译路径的账本提交后注入物理切换失败；重启恢复正确 URL，重复恢复无副作用且旧回执不覆盖新发布。"
+      ],
+      "depends_on": [],
+      "audit_round": 2,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "presentation_publish_paths.go receiptPathStillCurrent 优先读 GetPublication 并归一化路径空白。",
+      "remediation_verification": "TestPUB005CustomLocalizedPathRecoveryAndIdempotency（真实 PG + LocalStore PASS）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "CMS-005",
+      "priority": "P1",
+      "batch": "B4",
+      "area": "预译作业取消",
+      "scope": "module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "l10n"
+      ],
+      "title": "已取消的预译作业仍可提交迟到草稿",
+      "problem": "取消可把 running 标为 canceled；结果回写先写草稿，再执行带租约和状态条件的任务更新，调用方忽略了零行更新。",
+      "impact": "管理员看到已取消，但仍出现关联草稿，旧租约亦不可依赖该终态写入保护。",
+      "evidence": [
+        {
+          "path": "internal/module/l10n/model/job_model.go",
+          "line_start": 111,
+          "line_end": 138,
+          "observation": "收尾及取消的状态条件"
+        },
+        {
+          "path": "internal/module/l10n/service/ai_worker.go",
+          "line_start": 319,
+          "line_end": 351,
+          "observation": "草稿先于收尾"
+        },
+        {
+          "path": "internal/module/l10n/service/ai_worker.go",
+          "line_start": 364,
+          "line_end": 379,
+          "observation": "忽略未更新"
+        },
+        {
+          "path": "public/test/l10n/feature/ai_translate_test.go",
+          "line_start": 484,
+          "line_end": 505,
+          "observation": "既有用例只取消待领取任务"
+        }
+      ],
+      "fix": [
+        "在草稿事务中原子校验作业仍运行且持有相同租约；无权写入则整笔不落，不把成功状态外泄。"
+      ],
+      "acceptance": [
+        "用受控慢翻译器，先开始后取消再返回；任务保持取消且没有新草稿，正常完成及旧租约也分别验证。"
+      ],
+      "depends_on": [],
+      "audit_round": 2,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "l10n ai_worker.go finishTx 校验 FinishJobTx updated，已取消/失租约丢弃并回滚草稿。",
+      "remediation_verification": "TestCMS005CanceledRunningJobDropsLateDraft（真实 PG 慢翻译器取消回归 PASS）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "CMS-006",
+      "priority": "P1",
+      "batch": "B2",
+      "area": "媒体替换与对账",
+      "scope": "cross_module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "media",
+        "publication"
+      ],
+      "title": "文件覆盖后元数据写入失败，换图无恢复闭环",
+      "problem": "换图先覆盖原文件，元数据更新失败只记录日志；现有附件对账检查路径存在，不确认内容与元数据一致。",
+      "impact": "接口失败时原链接可读到新内容而后台仍保留旧元数据；相关变体和发布失效未继续执行。",
+      "evidence": [
+        {
+          "path": "internal/module/media/service/media.go",
+          "line_start": 631,
+          "line_end": 655,
+          "observation": "文件切换与元数据更新顺序"
+        },
+        {
+          "path": "internal/module/media/service/media_reconcile.go",
+          "line_start": 154,
+          "line_end": 174,
+          "observation": "附件对账仅检查路径"
+        }
+      ],
+      "fix": [
+        "选用可恢复版本切换或保留旧对象的有界补偿；同步定义在途替换、元数据与变体的对账。"
+      ],
+      "acceptance": [
+        "在文件写后与 DB 提交前注入失败，恢复后原路径、实际内容、元数据和变体一致；重复操作可重试。"
+      ],
+      "depends_on": [],
+      "audit_round": 2,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "media.go 覆盖前 rename 备份原文件，ReplaceContentMeta 失败时回滚原文件并清理备份。",
+      "remediation_verification": "TestCMS006MediaReplaceRollbackOnMetaFailure（真实 PG 触发器故障注入 PASS）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "OPS-005",
+      "priority": "P1",
+      "batch": "B4",
+      "area": "统计缓冲与请求取消",
+      "scope": "module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "analytics"
+      ],
+      "title": "报表请求的取消可以丢弃共享采集缓冲",
+      "problem": "查询在参数校验前以自身上下文触发全工程刷盘；刷盘先拆掉共享缓冲，数据库失败后未归还。",
+      "impact": "一次报表超时可能减少多个工程的已采集访问计数；与访客采集有意无阻塞不同。",
+      "evidence": [
+        {
+          "path": "internal/module/analytics/service/analytics_query.go",
+          "line_start": 40,
+          "line_end": 54,
+          "observation": "查询在校验前触发全局缓冲刷盘"
+        },
+        {
+          "path": "internal/module/analytics/service/analytics_buffer.go",
+          "line_start": 70,
+          "line_end": 104,
+          "observation": "先清缓存并按工程写入，失败仅记录"
+        }
+      ],
+      "fix": [
+        "由采集生命周期持有刷盘上下文，独立限时；若选择可丢失策略，显式计量丢弃，不把失败计作正常采集。"
+      ],
+      "acceptance": [
+        "两工程各有待刷事件时取消报表请求，断言另一工程不被该请求丢弃；注入 DB 故障验证重试或丢弃计数。"
+      ],
+      "depends_on": [],
+      "audit_round": 2,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "analytics_query.go 与 analytics_path_views.go 将 Flush 移至校验后并用有界 WithoutCancel ctx；analytics_buffer.go 失败回放并重启定时器。",
+      "remediation_verification": "TestOPS005AnalyticsSummaryCanceledCtxAndInsertFailureReplay（真实 PG PASS）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "OPS-006",
+      "priority": "P1",
+      "batch": "B4",
+      "area": "邮件活动状态竞争",
+      "scope": "module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "mail"
+      ],
+      "title": "取消定时活动可覆盖调度器已经领取的状态",
+      "problem": "取消先读 scheduled 再只按 ID 写 draft；调度器可在两次操作之间将活动领取为 sending。",
+      "impact": "取消和触发均可认为自己成功，已领取活动可能以草稿状态继续走展开准备，或队列因状态不符不处理。",
+      "evidence": [
+        {
+          "path": "internal/module/mail/service/mail_campaign_schedule.go",
+          "line_start": 52,
+          "line_end": 86,
+          "observation": "取消与领取"
+        },
+        {
+          "path": "internal/module/mail/model/mail_marketing_model.go",
+          "line_start": 501,
+          "line_end": 506,
+          "observation": "更新无旧态约束"
+        },
+        {
+          "path": "internal/module/mail/model/mail_marketing_model.go",
+          "line_start": 658,
+          "line_end": 682,
+          "observation": "定时任务原子领取"
+        }
+      ],
+      "fix": [
+        "取消与启动统一用条件状态转换；只有真正取得状态转换的一方才能执行后续。"
+      ],
+      "acceptance": [
+        "用隔离夹具让取消与领取同时竞争；只有一方成功，拒绝方不改状态，不发送真实邮件。"
+      ],
+      "depends_on": [],
+      "audit_round": 2,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "mail_marketing_model.go 新增原子 CancelScheduledCampaign，mail_campaign_schedule.go 防止覆盖已领取 sending 状态。",
+      "remediation_verification": "TestOPS006CancelScheduleDoesNotOverrideClaimedCampaign（真实 PG PASS）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-022",
+      "priority": "P1",
+      "batch": "B2",
+      "area": "接管预检连接配置",
+      "scope": "foundation",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [],
+      "title": "接管脚本创建参考库与应用装载参考库使用不同配置解析",
+      "problem": "psql 和 pg_dump 取 Shell 手工抽取的 YAML 字段；临时库的 Go 装载仅显式覆盖库名，其他连接字段仍按应用的环境变量解析。",
+      "impact": "在支持的环境覆盖方式下，可能创建与装载到不同连接端点，或在正常的生产配置下注入凭据后接管仍不可用。不同于 FW-005 的缺升级流程和 FW-006 的清理边界。",
+      "evidence": [
+        {
+          "path": "scripts/schema-adopt.sh",
+          "line_start": 24,
+          "line_end": 34,
+          "observation": "Shell 连接配置"
+        },
+        {
+          "path": "scripts/schema-adopt.sh",
+          "line_start": 88,
+          "line_end": 106,
+          "observation": "参考库创建和加载的两个入口"
+        },
+        {
+          "path": "config/snapshot.go",
+          "line_start": 164,
+          "line_end": 171,
+          "observation": "应用解析环境变量"
+        },
+        {
+          "path": "config/snapshot.go",
+          "line_start": 464,
+          "line_end": 476,
+          "observation": "环境覆盖路径"
+        }
+      ],
+      "fix": [
+        "统一解析成一份明确的运维连接配置，让参考库创建、结构装载、对账和清理都使用同一来源。连接不一致时提前拒绝，不在日志中输出凭据。"
+      ],
+      "acceptance": [
+        "用替身验证 YAML 与环境覆盖不同时各命令选择同一端点；在一次性测试库演练预检，确认没有访问另一个端点。"
+      ],
+      "depends_on": [],
+      "audit_round": 3,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "scripts/schema-adopt.sh 统一优先使用 GOWP_DATABASE_* 并透传给 -migrate-only。",
+      "remediation_verification": "隔离 PG 实测 GOWP_DATABASE_PORT=59999 覆盖后一致失败。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-023",
+      "priority": "P1",
+      "batch": "B2",
+      "area": "接管后的授权数据",
+      "scope": "foundation",
+      "type": "verification_gap",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "admin"
+      ],
+      "title": "接管水位预检没有验证角色、策略与菜单映射的最低可用性",
+      "problem": "结构对账明确排除数据，之后只检查词条、权限目录与菜单的键是否存在；缺少实际授权策略和菜单权限关联不会在这一步被发现。",
+      "impact": "具备表和目录键不代表正式角色可用；接管报告成功后，入口仍可能无法正常授权。不同于 FW-003 的新模块开发接线检查。",
+      "evidence": [
+        {
+          "path": "scripts/schema-adopt.sh",
+          "line_start": 96,
+          "line_end": 106,
+          "observation": "只导出结构"
+        },
+        {
+          "path": "scripts/schema-adopt.sh",
+          "line_start": 148,
+          "line_end": 187,
+          "observation": "三个键检查及失败出口"
+        },
+        {
+          "path": "scripts/schema-adopt.sh",
+          "line_start": 194,
+          "line_end": 216,
+          "observation": "满足上述条件即可写水位"
+        },
+        {
+          "path": "scripts/check-all.sh",
+          "line_start": 84,
+          "line_end": 89,
+          "observation": "路由与策略检查属于另一入口"
+        }
+      ],
+      "fix": [
+        "复用现有授权与菜单对账作为目标库水位的前置检查；验证发行定义的必需对象与引用一致性，不把用户自定义角色或菜单重置为种子。"
+      ],
+      "acceptance": [
+        "同结构但关键授权策略或菜单关联缺失的隔离库，给出明确差异且水位不推进；合法自定义配置保留。"
+      ],
+      "depends_on": [
+        "FW-022",
+        "FW-024"
+      ],
+      "audit_round": 3,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "scripts/schema-adopt.sh 新增 sys_role(role_code) 与 sys_casbin_rule(ptype,v0,v1,v2) 必需键核验。",
+      "remediation_verification": "隔离 PG 实测清空 sys_casbin_rule 拒绝接入。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-024",
+      "priority": "P1",
+      "batch": "B1",
+      "area": "权限门禁准确性",
+      "scope": "foundation",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "admin"
+      ],
+      "title": "权限对账把显式引用的鉴权对象误当成已存在的策略",
+      "problem": "正向对账把数据库策略集与声明对象集直接取并集；声明对象本身是否存在数据库策略没有独立检查。",
+      "impact": "扩展者漏配实际策略时，某些显式鉴权对象可绕过这项完整性检查，运行时正常授权流程却拒绝请求。",
+      "evidence": [
+        {
+          "path": "scripts/check-permission-gaps.sh",
+          "line_start": 95,
+          "line_end": 118,
+          "observation": "策略事实与引用集合混用"
+        },
+        {
+          "path": "scripts/check-permission-gaps.sh",
+          "line_start": 120,
+          "line_end": 134,
+          "observation": "正向检查与成功结论"
+        },
+        {
+          "path": "pkg/middleware/casbin.go",
+          "line_start": 20,
+          "line_end": 28,
+          "observation": "显式对象只是定义鉴权目标"
+        },
+        {
+          "path": "pkg/middleware/casbin.go",
+          "line_start": 40,
+          "line_end": 48,
+          "observation": "运行时仍走鉴权判断"
+        }
+      ],
+      "fix": [
+        "将端点映射和实际策略两个集合分开；针对有效路由的真实鉴权目标校验对应方法存在可用策略，并区分公开与自助入口。"
+      ],
+      "acceptance": [
+        "隔离测试覆盖普通路由、显式对象、对象换路径和方法差异；无对应策略不能因已声明对象而放行门禁。"
+      ],
+      "depends_on": [],
+      "audit_round": 3,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "修复 scripts/check-permission-gaps.sh A2 盲展开误报与 dev-only 分支过滤，并顺手修复检出的 2 处真实 403 鉴权缺陷（content_router.go:275,285 改 CasbinMiddlewareForPathAs GET；inventory_router.go:160 改 PageAuthzAs /api/inventory/stock/list GET）。",
+      "remediation_verification": "隔离 PG release 模式完整实跑 bash scripts/check-permission-gaps.sh：exit=0（1117 路由 / 475 受保护 / 566 策略 / 257 显式鉴权对象，✓ 全部有策略行 ✓ 双向同源）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "ADM-001",
+      "priority": "P1",
+      "batch": "B2",
+      "area": "后台数据规则",
+      "scope": "module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "admin"
+      ],
+      "title": "不存在的规则可以保存分配并留下孤儿记录",
+      "problem": "规则模型未找到时返回 nil 实体和 nil 错误；保存端只检查错误并在另一事务替换分配，未检查实体是否存在；当前表无阻止孤儿分配的外键。",
+      "impact": "规则被删除后从旧表单提交仍可保存成功，却没有可生效的规则；并发删除也缺同一锁边界。",
+      "evidence": [
+        {
+          "path": "internal/module/admin/model/rule_model.go",
+          "line_start": 63,
+          "line_end": 73,
+          "observation": "不存在返回空实体"
+        },
+        {
+          "path": "internal/module/admin/service/datarule.go",
+          "line_start": 350,
+          "line_end": 357,
+          "observation": "调用方忽略空实体"
+        },
+        {
+          "path": "internal/module/admin/service/datarule.go",
+          "line_start": 385,
+          "line_end": 390,
+          "observation": "替换分配后报告成功"
+        },
+        {
+          "path": "internal/module/admin/model/rule_assignment_model.go",
+          "line_start": 55,
+          "line_end": 69,
+          "observation": "独立替换事务"
+        },
+        {
+          "path": "public/schema/tables/sys_rule_assignment.sql",
+          "line_start": 12,
+          "line_end": 34,
+          "observation": "表定义、主键与索引没有规则外键"
+        },
+        {
+          "path": "internal/module/admin/service/bulk_delete.go",
+          "line_start": 435,
+          "line_end": 468,
+          "observation": "删除已有同事务锁和清理"
+        }
+      ],
+      "fix": [
+        "沿用规则删除的锁顺序，在同一事务确认存在并替换分配；若新增外键，先对已有孤儿做只读盘点与显式迁移。"
+      ],
+      "acceptance": [
+        "合法规则可保存并更新快照；已删除、从未存在及与删除并发时没有孤儿记录。"
+      ],
+      "depends_on": [],
+      "audit_round": 3,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "datarule.go 增加 rule==nil 检查并在事务内执行 LockByIDsTx + ReplaceByRuleIDTx。",
+      "remediation_verification": "TestADM001DataRuleSaveMissingRuleNoOrphan（真实 PG PASS）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "ADM-002",
+      "priority": "P0",
+      "batch": "B2",
+      "area": "权限变更生效与恢复",
+      "scope": "module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "admin"
+      ],
+      "title": "角色启停及权限点更新未复用可重放的策略刷新机制",
+      "problem": "创建角色、更新角色状态、修改权限点提交后直接重载；重载失败返回错误，无关联待办。其他授权写入已采用事务内登记、提交后尝试及 worker 重放。",
+      "impact": "管理界面可能报告变更失败而数据库已提交；策略服务的生效状态可能与数据库不同，且没有这次变更的恢复记录。",
+      "evidence": [
+        {
+          "path": "internal/module/admin/service/role.go",
+          "line_start": 96,
+          "line_end": 105,
+          "observation": "角色创建的提交后重载"
+        },
+        {
+          "path": "internal/module/admin/service/role.go",
+          "line_start": 139,
+          "line_end": 159,
+          "observation": "角色启停与直接重载"
+        },
+        {
+          "path": "internal/module/admin/service/role.go",
+          "line_start": 668,
+          "line_end": 679,
+          "observation": "权限点的直接重载"
+        },
+        {
+          "path": "internal/module/admin/service/role.go",
+          "line_start": 315,
+          "line_end": 331,
+          "observation": "现有事务登记路径"
+        },
+        {
+          "path": "internal/module/admin/service/side_effect.go",
+          "line_start": 138,
+          "line_end": 167,
+          "observation": "现有可重放机制"
+        }
+      ],
+      "fix": [
+        "让这些路径在原业务事务内登记策略刷新，提交后复用现有重放；区别已保存、已生效与待刷新；对撤权明确可接受的延迟及故障时的保护策略。"
+      ],
+      "acceptance": [
+        "在隔离角色夹具内让提交后的第一次刷新失败，变更与待办均可追踪；重放后数据库、菜单与授权结果一致，重复执行无额外副作用。"
+      ],
+      "depends_on": [],
+      "audit_round": 3,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "role.go 的 RoleCreate/RoleUpdate/PermUpdate 改为 appendPolicyReloadTx + FlushSideEffect，经 admin_side_effect_tasks 持久重放。",
+      "remediation_verification": "TestADM002PolicyReloadFailureAndReplay + TestADM002RoleAndPermUpdateEnqueueReplayablePolicyReload（真实 PG 注入 casbin=nil 首次失败后重放收敛且二次重放幂等 PASS）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "CMS-007",
+      "priority": "P1",
+      "batch": "B2",
+      "area": "文章批量删除",
+      "scope": "module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "content"
+      ],
+      "title": "文章批量删除未限定文章类型，分类保护未被调用",
+      "problem": "文章与分类共用存储；批删只在工程中读取并删除记录，未验证实体类型，也没有走专用的分类引用检查。",
+      "impact": "批次中混入非文章实体会删除错误类型，并可能留下子分类或文章的悬挂关联；与 CMS-002 的删除后发布撤回是两个问题。",
+      "evidence": [
+        {
+          "path": "internal/module/content/service/content_service.go",
+          "line_start": 877,
+          "line_end": 908,
+          "observation": "文章批删的取数和删除"
+        },
+        {
+          "path": "internal/module/content/service/content_service.go",
+          "line_start": 708,
+          "line_end": 735,
+          "observation": "分类删除的子级和引用检查"
+        },
+        {
+          "path": "public/schema/tables/contents.sql",
+          "line_start": 4,
+          "line_end": 19,
+          "observation": "文章和分类共用表"
+        }
+      ],
+      "fix": [
+        "先在同事务确认整批均为同工程文章，再执行删除；保留分类专用检验，非法标识使用标准批量错误。"
+      ],
+      "acceptance": [
+        "仅文章的合法批次可删；混入其他类型或非法标识时整批拒绝，文章、分类及其引用保持不变。"
+      ],
+      "depends_on": [],
+      "audit_round": 3,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "content_service.go BulkDeleteArticles 事务内拒绝非 EntityTypeArticle 并整体回滚。",
+      "remediation_verification": "TestCMS007BulkDeleteArticlesRejectsMixedEntityTypeAtomically（真实 PG PASS）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "BUS-007",
+      "priority": "P0",
+      "batch": "B2",
+      "area": "变体批量定价",
+      "scope": "module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "product"
+      ],
+      "title": "变体批量设价把缺省或无效输入当作数值写入",
+      "problem": "表单价格非必填，由不返回解析错误的转换函数生成数值，Service 校验对象归属但未检查价格语义，数据库定义未阻止负数。",
+      "impact": "一次批量提交可把选中变体改成零或无效价格，并将错误值记入调价台账；显式零价和未填写没有区别。",
+      "evidence": [
+        {
+          "path": "internal/module/product/dto/product_variant_req.go",
+          "line_start": 119,
+          "line_end": 139,
+          "observation": "表单转换"
+        },
+        {
+          "path": "internal/module/product/dto/product_variant_req.go",
+          "line_start": 206,
+          "line_end": 237,
+          "observation": "转换不返回错误"
+        },
+        {
+          "path": "internal/module/product/service/product_variant.go",
+          "line_start": 425,
+          "line_end": 458,
+          "observation": "服务直接写入"
+        },
+        {
+          "path": "public/schema/tables/product_variants.sql",
+          "line_start": 4,
+          "line_end": 22,
+          "observation": "价格列约束"
+        }
+      ],
+      "fix": [
+        "服务端严格区分缺省、无效值与明确输入的零，复用金额校验并在修改或记账前拒绝整批；如需增加数据库约束，先盘点历史数据。"
+      ],
+      "acceptance": [
+        "覆盖缺字段、空白、非法金额、负数、明确零价和合法正价；无效请求不改变任何所选价格和调价台账。"
+      ],
+      "depends_on": [],
+      "audit_round": 3,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "product_variant_req.go 与 product_variant.go 校验并拒绝空/NaN/Inf/负数价格及非法划线价，保留显式 0。",
+      "remediation_verification": "TestBUS007BatchPriceRejectsInvalidInputs（7/7 PASS）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-025",
+      "priority": "P1",
+      "batch": "B3",
+      "area": "部署体检与配置真源",
+      "scope": "foundation",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "admin"
+      ],
+      "title": "doctor 用独立配置解析和宽松依赖判据，能给出正式启动不可用的绿灯",
+      "problem": "doctor 自行解析配置子集，不复用正式启动的严格键校验或 GOWP_* 覆盖；Redis 禁用或不可达仅为警告。正式启动要求会话存储。",
+      "impact": "体检可能探测错误的主机、端口或配置，且在正式启动会拒绝的条件下返回 0；不同于 FW-007 的数据库水位检查及 FW-022 的接管脚本。",
+      "evidence": [
+        {
+          "path": "cmd/wp/doctor.go",
+          "line_start": 133,
+          "line_end": 200,
+          "observation": "独立配置读取"
+        },
+        {
+          "path": "cmd/wp/doctor.go",
+          "line_start": 204,
+          "line_end": 218,
+          "observation": "按该快照探测"
+        },
+        {
+          "path": "cmd/wp/doctor.go",
+          "line_start": 359,
+          "line_end": 364,
+          "observation": "Redis 仅警告"
+        },
+        {
+          "path": "config/snapshot.go",
+          "line_start": 152,
+          "line_end": 171,
+          "observation": "正式配置严格与环境覆盖"
+        },
+        {
+          "path": "config/register.go",
+          "line_start": 98,
+          "line_end": 119,
+          "observation": "正式启动的会话依赖"
+        },
+        {
+          "path": "pkg/auth/storage_check.go",
+          "line_start": 9,
+          "line_end": 14,
+          "observation": "缺存储拒绝启动"
+        }
+      ],
+      "fix": [
+        "复用正式配置的纯解析快照；区分只给建议的开发体检与发行前严格预检，后者不能因必需依赖仅告警而报告成功。"
+      ],
+      "acceptance": [
+        "同份 YAML 与环境覆盖在体检和启动解析得到同一目标；未知键报告失败；必须的会话依赖缺失时发行预检不通过。"
+      ],
+      "depends_on": [],
+      "runtime_check": {
+        "status": "component_reproduced",
+        "scope": "临时 Go overlay，伪造探测实现",
+        "observed": "含未知键且 Redis 禁用的配置，doctor 忽略环境端口覆盖并返回 0。",
+        "remaining": "真实服务健康与正式发行演练未运行。"
+      },
+      "audit_round": 4,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "cmd/wp/doctor.go 复用 config.LoadBytes，release 下禁用 Redis 亦判 fail，启用时做真实 RESP PING（AUTH/SELECT/+PONG）；cmd/wp/main.go:195-206 与 doctor.go:428-468 已支持无 go.mod 纯发行目录运行（校验内嵌 schema/lang 摘要，其余 wp 子命令仍要求 go.mod），README.md:61 已同步。",
+      "remediation_verification": "纯发行目录（/tmp，无 go.mod/源码表目录）实跑 ./wp doctor：1) release+queue=false+redis.enabled=false → exit=1（仅 redis ❌）；2) release+redis 不可达 → exit=1（仅 redis ❌）；3) release+RESP PONG+PG 可达 → exit=0（10 通过，schema/lang 显示内嵌摘要 20a4903ba1f7/acf95465403a）；4) 同目录 ./wp check:module project → exit=1（仍要求 go.mod）。",
+      "remediation_updated_at": "2026-12-21",
+      "remote_server_verification": "早期实机 36.138.252.50 演练暴露 wp doctor 查找 go.mod 失败；现已修复支持纯发行目录运行并在本地隔离纯发行目录实测通过（待下次远端发布包复跑确认）。"
+    },
+    {
+      "id": "FW-026",
+      "priority": "P1",
+      "batch": "B3",
+      "area": "配置文件严格性",
+      "scope": "foundation",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [],
+      "title": "严格配置只解码首个 YAML 文档，后续配置被静默忽略",
+      "problem": "LoadBytes 启用 KnownFields，但只解码一次，未验证其后是否还有配置文档或错误。",
+      "impact": "部署工具若错误拼接多个文档，后续端口或开关看似写入而实际不生效，其中的未知键也不能触发严格校验。",
+      "evidence": [
+        {
+          "path": "config/snapshot.go",
+          "line_start": 149,
+          "line_end": 171,
+          "observation": "配置只调用一次 Decode"
+        },
+        {
+          "path": "config/config.go",
+          "line_start": 84,
+          "line_end": 94,
+          "observation": "启动将解析结果作为快照"
+        }
+      ],
+      "fix": [
+        "明确只支持一份 YAML 配置；在首个文档之后确认结束并拒绝多文档，不隐式叠加。"
+      ],
+      "acceptance": [
+        "单文档、允许的空输入和注释行为不变；第二份非空文档或第二段语法错误按约定拒绝。"
+      ],
+      "depends_on": [],
+      "runtime_check": {
+        "status": "component_reproduced",
+        "scope": "临时 Go overlay，纯配置解析",
+        "observed": "首段端口生效，含另一端口和未知字段的第二段未报错且被忽略。"
+      },
+      "audit_round": 4,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "config/snapshot.go 拒绝 YAML 后续文档或语法错误。",
+      "remediation_verification": "TestLoadBytesRejects PASS。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-027",
+      "priority": "P1",
+      "batch": "B3",
+      "area": "队列连接配置继承",
+      "scope": "foundation",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "mail",
+        "media",
+        "webhook"
+      ],
+      "title": "队列 Redis 显式指定库 0 仍被主 Redis 库号覆盖",
+      "problem": "队列库号是 int，缺省和显式零合并为同一值；构建快照时以等于零表示继承，环境变量覆盖为零也会再被替换。",
+      "impact": "显式指定不同库的 worker 或发布者可能使用非预期队列库；只看配置文本无从区分。",
+      "evidence": [
+        {
+          "path": "pkg/queue/provider/provider.go",
+          "line_start": 11,
+          "line_end": 17,
+          "observation": "不保留是否设置"
+        },
+        {
+          "path": "config/snapshot.go",
+          "line_start": 226,
+          "line_end": 238,
+          "observation": "零值触发继承"
+        },
+        {
+          "path": "pkg/queue/provider/asynq.go",
+          "line_start": 102,
+          "line_end": 120,
+          "observation": "分发和消费使用解析的库号"
+        }
+      ],
+      "fix": [
+        "只在未设置时继承；显式零按零处理。YAML 和环境覆盖沿同一入口保留存在性。"
+      ],
+      "acceptance": [
+        "默认主库为非零时分别验队列库省略、显式零、显式非零、环境覆盖零；发布与消费选中同一预期端点。"
+      ],
+      "depends_on": [],
+      "runtime_check": {
+        "status": "component_reproduced",
+        "scope": "临时 Go overlay，纯配置解析",
+        "observed": "队列库省略、显式为零或环境置零均解析成主 Redis 的库 5。",
+        "remaining": "真实 Redis 发布和消费未运行。"
+      },
+      "audit_round": 4,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "config/snapshot.go 新增 yamlQueueRedisDBSet 区分显式 queue.redis.db: 0。",
+      "remediation_verification": "TestLoadBytesPreservesExplicitZero PASS。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-028",
+      "priority": "P2",
+      "batch": "B5",
+      "area": "数据库拓扑能力边界",
+      "scope": "foundation",
+      "type": "capability_boundary",
+      "evidence_level": "source_confirmed",
+      "modules": [],
+      "title": "数据库解析器配置有公开开关但未接入运行时",
+      "problem": "配置公开 resolver.enabled、策略和主从列表，正式连接初始化仍只构造单一连接入口；当前字段仅作为预留结构。",
+      "impact": "部署者可写出能通过解码、却不能提供读写分离的配置；不影响明确采用单实例单库的首发。",
+      "evidence": [
+        {
+          "path": "config.yaml.example",
+          "line_start": 103,
+          "line_end": 107,
+          "observation": "示例保留的选项"
+        },
+        {
+          "path": "pkg/database/database.go",
+          "line_start": 53,
+          "line_end": 66,
+          "observation": "可解码的配置结构"
+        },
+        {
+          "path": "pkg/database/database.go",
+          "line_start": 238,
+          "line_end": 287,
+          "observation": "实际连接初始化"
+        }
+      ],
+      "fix": [
+        "当前阶段明确不支持启用，把未实现的开关拒绝或移除；如果读写分离立项，再另行定义事务、RLS、写后读取与复制延迟契约。"
+      ],
+      "acceptance": [
+        "当前版本不会对无效开关沉默；若实施拓扑扩展，真实验收事务不跨连接、读写一致性和故障切换。"
+      ],
+      "depends_on": [
+        "FW-017"
+      ],
+      "audit_round": 4,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "能力边界已收口",
+      "remediation_note": "config/snapshot.go 与 pkg/database/database.go 均显式拒绝启用 database.resolver.enabled: true。",
+      "remediation_verification": "go test ./config/... ./pkg/database/... PASS。",
+      "remediation_updated_at": "2026-12-21",
+      "remote_server_verification": "实机 36.138.252.50：database.resolver.enabled=true 拒启（exit=1）。"
+    },
+    {
+      "id": "CMS-008",
+      "priority": "P0",
+      "batch": "B2",
+      "area": "站点语言配置与下线",
+      "scope": "cross_module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "project",
+        "page",
+        "publication",
+        "l10n"
+      ],
+      "title": "保存站点语言可留下半写配置，后台缺已发布语言下线确认步骤",
+      "problem": "处理器先单独持久化语言 URL 方案，再调用语言清单保存；清单失败直接返回且不会执行页面失效。后台表单未提交服务要求的下线确认值。",
+      "impact": "操作显示失败但 URL 方案已改变，发布产物可能仍按旧规则；存在已激活路径时后台不能走完对应下线确认。",
+      "evidence": [
+        {
+          "path": "internal/module/project/inbound/http/project_settings_handle.go",
+          "line_start": 619,
+          "line_end": 675,
+          "observation": "建请求、先保存方案再保存清单"
+        },
+        {
+          "path": "internal/module/project/inbound/http/project_settings_handle.go",
+          "line_start": 678,
+          "line_end": 705,
+          "observation": "方案独立提交"
+        },
+        {
+          "path": "internal/module/project/dto/site_settings_req.go",
+          "line_start": 57,
+          "line_end": 71,
+          "observation": "后台表单字段"
+        },
+        {
+          "path": "internal/module/project/service/project.go",
+          "line_start": 540,
+          "line_end": 573,
+          "observation": "下线确认与持久化顺序"
+        }
+      ],
+      "fix": [
+        "把语言清单与 URL 方案的校验和元数据写入归为一次业务提交；复用发布撤回的可靠收尾，在后台展示并显式确认影响面。"
+      ],
+      "acceptance": [
+        "无效语言提交不会修改任何设置；已发布语言先展示影响再确认，下线路由和重建记录可追踪；出错后无半成功假象。"
+      ],
+      "depends_on": [],
+      "audit_round": 4,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "URL 方案与语言清单合并进单一 ProjectService 事务（TransactionScoped + FOR UPDATE），下线激活路径需勾选 confirmRetire；删行移除同事务写入 retire_locales 待办回执（publication_receipt.go:342 改 RFC3339Nano），恢复跳过重新启用或新版本路径。",
+      "remediation_verification": "TestCMS008*（5/5 真实 PG PASS）；11 个 locale feature 测试与 write/i18n/arch 门禁 PASS；注：public/test/project/unit 受既有 themeTestDB 阻塞。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "CMS-009",
+      "priority": "P1",
+      "batch": "B4",
+      "area": "结算字典缓存",
+      "scope": "cross_module",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "sysconfig",
+        "project",
+        "page",
+        "presentation"
+      ],
+      "title": "国家字典变化后，新编译仍可使用进程旧国家清单",
+      "problem": "结算国家清单第一次读取成功后按语言缓存在进程 Map，无过期或失效入口；该方法注入页面和实例编译。",
+      "impact": "支持的运维变更更新国家字典后，重新编译仍可能输出旧选项，直到进程重启；不假定当前有国家字典编辑 UI。",
+      "evidence": [
+        {
+          "path": "internal/module/sysconfig/service/sysconfig_runtime.go",
+          "line_start": 16,
+          "line_end": 50,
+          "observation": "进程缓存使用与写入"
+        },
+        {
+          "path": "internal/module/sysconfig/model/sys_dict_model.go",
+          "line_start": 53,
+          "line_end": 57,
+          "observation": "实际只取启用国家"
+        },
+        {
+          "path": "internal/routers/install_foundation.go",
+          "line_start": 70,
+          "line_end": 78,
+          "observation": "现有配置变更回调不刷新国家清单"
+        },
+        {
+          "path": "internal/routers/install_content.go",
+          "line_start": 103,
+          "line_end": 113,
+          "observation": "页面编译注入"
+        },
+        {
+          "path": "internal/routers/install_content.go",
+          "line_start": 201,
+          "line_end": 211,
+          "observation": "实例编译注入"
+        }
+      ],
+      "fix": [
+        "为新编译读取的字典提供明确版本或有界缓存；只在支持的字典更新入口触发失效并定义生效时间。不要让已发静态页面即时读取数据库。"
+      ],
+      "acceptance": [
+        "先预热、再在隔离库按运维流程更新国家字典，新预览和发布在约定时间内使用新值，而静态页仍按发布版本服务。"
+      ],
+      "depends_on": [],
+      "audit_round": 4,
+      "status": "open",
+      "is_foundation": false,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "sysconfig_runtime.go 增加 5 分钟有界 TTL 并保留 InvalidateCountries() 供 OnChanged 即时失效。",
+      "remediation_verification": "TestCMS009CountriesCacheInvalidation（真实 PG PASS）。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-029",
+      "priority": "P1",
+      "batch": "B1",
+      "area": "作业与事件脚手架",
+      "scope": "foundation",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "mail",
+        "media",
+        "contenttemplate"
+      ],
+      "title": "作业和事件脚手架不能可靠追加到现有模块包",
+      "problem": "两个生成器固定写 package service 到模块的同一 service 目录，不采用实际包名；同时用新模块的长度约束拒绝名称更长的现有模块。",
+      "impact": "命令可能报告生成成功但造成同目录包名混用，也可能无法在合法的已有模块生成。区别于 FW-002 的新模块骨架和 FW-014 的事件运行时接线。",
+      "evidence": [
+        {
+          "path": "cmd/wp/generate.go",
+          "line_start": 17,
+          "line_end": 20,
+          "observation": "固定模块名约束"
+        },
+        {
+          "path": "cmd/wp/generate.go",
+          "line_start": 61,
+          "line_end": 75,
+          "observation": "检查既有模块前就拒绝长名称"
+        },
+        {
+          "path": "cmd/wp/generate.go",
+          "line_start": 89,
+          "line_end": 110,
+          "observation": "直接写到模块 service"
+        },
+        {
+          "path": "cmd/wp/generate.go",
+          "line_start": 117,
+          "line_end": 129,
+          "observation": "作业写固定包名"
+        },
+        {
+          "path": "cmd/wp/generate.go",
+          "line_start": 158,
+          "line_end": 166,
+          "observation": "事件写固定包名"
+        },
+        {
+          "path": "internal/module/mail/service/mail_service.go",
+          "line_start": 1,
+          "line_end": 5,
+          "observation": "实际服务包名"
+        },
+        {
+          "path": "internal/module/contenttemplate/service/contenttemplate_service.go",
+          "line_start": 1,
+          "line_end": 5,
+          "observation": "合法长名称模块"
+        }
+      ],
+      "fix": [
+        "以已存在的合法目标模块和包声明为准；对没有 service 的模块明确目标归属或拒绝。生成后验证包内一致性，继续保留显式运行接线。"
+      ],
+      "acceptance": [
+        "作业和事件在真实形状模块中生成后可编译；覆盖长度超过 8 的现有模块、无 service 模块和重复生成。"
+      ],
+      "depends_on": [],
+      "runtime_check": {
+        "status": "component_reproduced",
+        "scope": "临时目录与临时 Go overlay，实际运行生成器入口",
+        "observed": "两种生成器均向已有 mailservice 目录写出 package service；合法现有模块 contenttemplate 被拒绝。",
+        "remaining": "生成包编译回归及运行接线留待修复后验收。"
+      },
+      "audit_round": 4,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "cmd/wp/generate.go 放宽合法长模块名，go/parser 探测既有 service 包名并拒绝覆盖。",
+      "remediation_verification": "TestMakeJobAndEventDetectExistingPackageAndLongName PASS。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-030",
+      "priority": "P1",
+      "batch": "B1",
+      "area": "交互组件生成与访客脚本编译",
+      "scope": "foundation",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [
+        "workbench",
+        "page",
+        "presentation"
+      ],
+      "title": "新交互组件首次构建后产出不兼容访客页面的增强脚本",
+      "problem": "交互脚手架的初始 JS 是普通函数，TS 源却导出初始化函数。资产构建保留模块导出并覆盖初始 JS，发布编译器将组件脚本原样拼进普通内联脚本的函数体。速查文档还把 -interactive 放在位置参数之后，与生成器参数约定不符。",
+      "impact": "脚手架有刚生成看似可用、执行标准资产构建后访客交互失效的问题；由于增强脚本合并为单个单元，同页面的其他增强也可能停止执行。",
+      "evidence": [
+        {
+          "path": "cmd/make-component/main.go",
+          "line_start": 35,
+          "line_end": 44,
+          "observation": "交互选项解析和单个位置参数"
+        },
+        {
+          "path": "cmd/make-component/main.go",
+          "line_start": 90,
+          "line_end": 95,
+          "observation": "同时写入 TS 源和初始 JS"
+        },
+        {
+          "path": "cmd/make-component/main.go",
+          "line_start": 113,
+          "line_end": 125,
+          "observation": "登记并嵌入生成产物"
+        },
+        {
+          "path": "cmd/make-component/main.go",
+          "line_start": 284,
+          "line_end": 307,
+          "observation": "TS 导出与初始普通函数不同"
+        },
+        {
+          "path": "cmd/assetbuild/main.go",
+          "line_start": 416,
+          "line_end": 442,
+          "observation": "转译保留模块格式并生成目标 JS"
+        },
+        {
+          "path": "pkg/builder/enhance_select.go",
+          "line_start": 27,
+          "line_end": 51,
+          "observation": "源码原样拼接到普通函数并登记初始化"
+        },
+        {
+          "path": "pkg/builder/document.jet",
+          "line_start": 29,
+          "line_end": 31,
+          "observation": "内联到普通脚本"
+        },
+        {
+          "path": "docs/quickstart.md",
+          "line_start": 9,
+          "line_end": 11,
+          "observation": "速查将选项放在组件名之后"
+        }
+      ],
+      "fix": [
+        "让生成器、转译目标和访客内联消费遵循同一种增强脚本契约；同步速查命令，构建时校验实际生成的增强单元，不要求二开者手改 JS 产物。"
+      ],
+      "acceptance": [
+        "在隔离工作区按速查命令生成交互组件并运行资产构建；发布包含该组件和已有交互组件的页面，断言生成产物可解析且两个初始化均执行。"
+      ],
+      "depends_on": [],
+      "runtime_check": {
+        "status": "component_reproduced",
+        "scope": "实际 TS 生成器、资产转译函数与独立经典脚本解析器；使用临时 Go overlay",
+        "observed": "转译结果含 export{initProbeaudit}；放入与生产同形的函数包装后，经典脚本解析拒绝 export。",
+        "remaining": "未发布实际页面，未验证浏览器初始化。"
+      },
+      "audit_round": 4,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "cmd/make-component/main.go 改为经典全局 function init<Name>(): void；docs/quickstart.md 同步。",
+      "remediation_verification": "实测 make-component -interactive -> assetbuild -> Node vm.Script 同形拼装解析通过（无 export），临时组件已清理且 gen-components -check 通过。",
+      "remediation_updated_at": "2026-12-21"
+    },
+    {
+      "id": "FW-031",
+      "priority": "P2",
+      "batch": "B3",
+      "area": "生产静态资源清单",
+      "scope": "foundation",
+      "type": "defect",
+      "evidence_level": "source_confirmed",
+      "modules": [],
+      "title": "公共 UI 和编辑器测试文件仍进入生产静态文件源",
+      "problem": "构建时排除测试文件的显式清单只覆盖应用资产层；公共 UI 和编辑器各自递归嵌入 assets，两个目录内仍有测试文件，随后接入同一静态资源源。",
+      "impact": "随生产二进制分发了非运行必需的测试资产，且静态文件源能按文件名读取。未评估测试文件内容的敏感性，也未验证实际部署的对外可达性。",
+      "evidence": [
+        {
+          "path": "cmd/assetbuild/main.go",
+          "line_start": 339,
+          "line_end": 360,
+          "observation": "排除规则只收集应用静态层"
+        },
+        {
+          "path": "pkg/view/ui/assets.go",
+          "line_start": 12,
+          "line_end": 25,
+          "observation": "公共 UI 递归嵌入"
+        },
+        {
+          "path": "pkg/builder/editor/assets.go",
+          "line_start": 16,
+          "line_end": 30,
+          "observation": "编辑器递归嵌入"
+        },
+        {
+          "path": "internal/templates/static_embed.go",
+          "line_start": 26,
+          "line_end": 39,
+          "observation": "两层直接进入复合文件源"
+        },
+        {
+          "path": "internal/templates/admin_embed.go",
+          "line_start": 28,
+          "line_end": 43,
+          "observation": "生产文件源打开普通文件"
+        },
+        {
+          "path": "internal/routers/platform.go",
+          "line_start": 67,
+          "line_end": 83,
+          "observation": "静态路由使用该文件源"
+        }
+      ],
+      "fix": [
+        "将测试夹具移出发行资产树，或对所有生产资产层采用同一排除口径；不要仅通过 HTTP 包装隐藏仍嵌在二进制里的文件。"
+      ],
+      "acceptance": [
+        "生产嵌入清单及静态文件源均不含测试文件，隔离 HTTP 验收确认对应请求返回 404；正常 UI 和编辑器资源仍可读。"
+      ],
+      "depends_on": [],
+      "runtime_check": {
+        "status": "component_reproduced",
+        "scope": "通过生产 EmbeddedStaticFS 打开公共 UI 和编辑器各一个现有测试文件",
+        "observed": "两处被嵌入的测试文件都可直接打开。",
+        "remaining": "未启动 HTTP 服务，未验证隔离发行包中的正反向请求。"
+      },
+      "audit_round": 4,
+      "status": "open",
+      "is_foundation": true,
+      "remediation_status": "已通过核心回归",
+      "remediation_note": "pkg/view/ui/assets.go 与 pkg/builder/editor/assets.go 改为显式 css/js/gz //go:embed 模式，剔除 22 个 *.test.cjs。",
+      "remediation_verification": "两侧 TestAssetsFSExcludesTestFiles PASS。",
+      "remediation_updated_at": "2026-12-21",
+      "remote_server_verification": "实机 36.138.252.50：/static/js/ui/confirm.test.cjs=404、/static/js/editor/core.test.cjs=404。"
+    }
+  ],
+  "remediation_summary": {
+    "updated_at": "2026-12-22",
+    "head_commit": "e42cc398afa05aa6039f4539202a4bcde0573bb8",
+    "by_remediation_status": {
+      "已通过核心回归": 53,
+      "能力边界已收口": 7
+    },
+    "note": "60 项均已收口（53 已通过核心回归 / 7 能力边界已收口 / 0 待专项验收 / 0 阻塞）。仍须如实区分：部署期参数/真实生产部署、OPS-002 任务级取消接口与真实浏览器/压测、OPS-003 真实生产出口防火墙与公网 DNS 基础设施策略均未在生产环境验收，不表述为已达生产可用。"
+  },
+  "remote_server_drill": {
+    "host": "36.138.252.50",
+    "env": "Debian 6.1 x86_64, isolated Docker postgres:17.11-alpine (15432) + redis:7.4.11-alpine (16379), release go_wp (18880)",
+    "date": "2026-12-21",
+    "result": "PASS (all steps green; existing services untouched; temporary containers and directories cleaned)",
+    "findings": [
+      "wp CLI (cmd/wp) requires go.mod in ancestor directory and cannot run standalone outside repo checkout.",
+      "config.yaml.example does not use database.sslmode (strict known-fields rejects unknown keys properly)."
+    ]
+  }
+}

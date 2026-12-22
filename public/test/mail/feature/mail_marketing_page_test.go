@@ -32,10 +32,12 @@ func newMarketingPageRouter(t *testing.T) (*web.Router, *mailFixture) {
 	if f == nil {
 		return nil, nil
 	}
+	setMailTestAdminAccess(t, func(*web.Ctx, string, string) bool { return true })
 	router := web.New(nil)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, marketingPagePerms)
+		c.Next()
 	})
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	handle := mailhttp.NewHandle(f.svc, nil, nil)

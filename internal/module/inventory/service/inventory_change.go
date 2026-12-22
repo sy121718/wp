@@ -988,7 +988,7 @@ func parseMovementTime(raw string, endOfDay bool) (out *time.Time, err error) {
 
 func isShipOut(it changeItem) bool {
 	return it.direction == inventoryenums.DirectionOut &&
-		it.sourceType == inventoryenums.MovementSourceOrderShipment
+		(it.sourceType == inventoryenums.MovementSourceOrderShipment || it.sourceType == "outbound_order")
 }
 
 func (s *Service) deductOnShip(ctx context.Context, tx *gorm.DB, stockID string, quantity int, at time.Time) error {

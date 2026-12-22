@@ -278,6 +278,13 @@
     <option value="{{o.Code}}">{{o.Label}}</option>
     {{end}}
 </datalist>{{end}}
+            {{if isset(.LocaleImpactTotal)}}{{if .LocaleImpactTotal > 0}}
+            <div class="badge badge-warning" role="alert">{{ sprintf(t("cfgRetireWarn", "当前站点有 %s 条已激活路径；禁用对应语言会下线这些 URL 并撤回发布产物，需勾选下方确认框后提交。"), .LocaleImpactTotal) }}</div>
+            <label class="locale-flag">
+                <input type="checkbox" name="confirmRetire" value="true">
+                {{ t("cfgConfirmRet", "确认下线被禁用语言的已激活路径") }}
+            </label>
+            {{end}}{{end}}
             <span class="field-label-row">{{ t("cfgLocaleRules", "清单规则") }}
                             </span>
             <button type="submit" class="btn btn-primary">{{ t("cfgSaveLocales", "保存语言清单") }}</button>

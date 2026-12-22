@@ -439,12 +439,16 @@ func (s *Service) ListBotDirectoryUsers(ctx context.Context, botID string) ([]im
 }
 
 // DirectBindAdmin 管理员在后台从飞书通讯录选中员工并直接完成绑定。
-func (s *Service) DirectBindAdmin(ctx context.Context, req *imbotdto.DirectBindReq) error {
+// 非超管仅允许自助绑定本人账号，避免越权替其他管理员建立带写委托的机器人绑定。
+func (s *Service) DirectBindAdmin(ctx context.Context, operatorID uint64, isSuper bool, req *imbotdto.DirectBindReq) error {
 	if s == nil || s.bindings == nil || req == nil {
 		return imbotenums.Err(imbotenums.ErrImBadParam)
 	}
 	if err := req.Validate(); err != nil {
 		return err
+	}
+	if operatorID == 0 || (!isSuper && req.AdminUserID != operatorID) {
+		return imbotenums.Err(imbotenums.ErrImBindDeny)
 	}
 	if s.adminStates != nil {
 		active, err := s.adminStates.AdminActive(ctx, req.AdminUserID)
@@ -463,13 +467,17 @@ func (s *Service) DirectBindAdmin(ctx context.Context, req *imbotdto.DirectBindR
 			}
 		}
 	}
+	allowWrite := true
+	if req.AllowWrite != nil {
+		allowWrite = *req.AllowWrite
+	}
 	now := clock.Now(ctx)
 	return s.bindings.Upsert(ctx, &imbotmodel.AdminBindingEntity{
 		BotID:          req.BotID,
 		ExternalUserID: req.ExternalUserID,
 		ExternalName:   extName,
 		AdminUserID:    req.AdminUserID,
-		AllowWrite:     true,
+		AllowWrite:     allowWrite,
 		Status:         imbotenums.StatusEnabled,
 		CreatedAt:      now,
 		UpdatedAt:      now,

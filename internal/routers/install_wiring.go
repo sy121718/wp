@@ -10,6 +10,7 @@ import (
 	aihttp "go_wp/internal/module/ai/inbound/http"
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
 	artifacthttp "go_wp/internal/module/artifact/inbound/http"
+	artifactservice "go_wp/internal/module/artifact/service"
 	blockcontract "go_wp/internal/module/block/contract"
 	blockhttp "go_wp/internal/module/block/inbound/http"
 	blockservice "go_wp/internal/module/block/service"
@@ -200,9 +201,13 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 	w.templates.Link(contenttemplatehttp.ContentTemplateDeps{
 		Invalidator:     a.fanout,
 		ImpactProviders: []contenttemplatecontract.ImpactProvider{pageSvc, instances},
+		ReferencePort:   NewCompositeTemplateRefReader(pageSvc),
 		Products:        products,
 		Contents:        w.content.Service,
 		Assignables:     w.assignables,
+	})
+	w.artifacts.Service.Link(artifactservice.ArtifactLinkDeps{
+		ExternalContent: PresentationExternalContentRefs(w.platform.DB),
 	})
 	w.projects.Link(projecthttp.ProjectDeps{
 		StructureTemplates: templates,
@@ -300,6 +305,7 @@ func (a *assembly) registerTasks(w *moduleWiring) {
 	w.media.RegisterTaskHandlers()
 	w.webhooks.RegisterTaskHandlers()
 	w.mail.RegisterTaskHandlers()
+	w.knowledge.RegisterTaskHandlers()
 	a.tasks = append(a.tasks, w.projects.Tasks()...)
 	a.tasks = append(a.tasks, w.analytics.Tasks()...)
 	a.tasks = append(a.tasks, w.seo.Tasks()...)

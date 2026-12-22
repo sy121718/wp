@@ -36,6 +36,8 @@ const (
 	ReceiptActionDeactivate = pubenums.ReceiptActionDeactivate
 
 	ReceiptActionWithdrawTarget = pubenums.ReceiptActionWithdrawTarget
+
+	ReceiptActionRetireLocales = pubenums.ReceiptActionRetireLocales
 )
 
 const (

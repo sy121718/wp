@@ -283,8 +283,9 @@ func TestAtomContractAndBuildView(t *testing.T) {
 
 func renderEnhanceTS(o options) string {
 	fn := "init" + pascal(o.name)
-	return fmt.Sprintf(`// %s 交互增强：由 DeferViewport 增强运行时按视口调用；函数必须可重复执行（幂等守卫）。
-export function %s(): void {
+	return fmt.Sprintf(`// %s 交互增强：由 DeferViewport 增强运行时按视口调用；函数必须可重复执行（幂等守卫），
+// 且以经典全局函数形式产出（禁止 export，避免被打包成 ESM 无法内联进访客脚本）。
+function %s(): void {
     var roots = document.querySelectorAll<HTMLElement>('[data-%s]');
     roots.forEach(function (el) {
         if (el.dataset.bound === '1') return;

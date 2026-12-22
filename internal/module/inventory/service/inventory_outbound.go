@@ -3,6 +3,7 @@ package inventoryservice
 import (
 	"context"
 	"errors"
+	"sort"
 	"strings"
 	"time"
 
@@ -676,6 +677,47 @@ func (s *Service) notifyAftersaleWarehouseTx(ctx context.Context, tx *gorm.DB, p
 		return nil
 	}
 	return listener.AftersaleWarehouseChangedTx(ctx, tx, projectID, sourceRef)
+}
+
+// CancelOutboundDraftsTx 在调用方事务内按排序后的 source_ref 加锁并撤销待出库单；
+// 任一单据已发包（非 pending/cancelled）即返回 ErrOutboundStatusInvalid 阻止整笔取消；
+// 已撤销或不存在的引用视为幂等跳过。
+func (s *Service) CancelOutboundDraftsTx(ctx context.Context, tx *gorm.DB, projectID string, sourceRefs []string) error {
+	if len(sourceRefs) == 0 {
+		return nil
+	}
+	seen := make(map[string]struct{}, len(sourceRefs))
+	refs := make([]string, 0, len(sourceRefs))
+	for _, raw := range sourceRefs {
+		ref := strings.TrimSpace(raw)
+		if ref == "" {
+			continue
+		}
+		if _, ok := seen[ref]; ok {
+			continue
+		}
+		seen[ref] = struct{}{}
+		refs = append(refs, ref)
+	}
+	sort.Strings(refs)
+	now := time.Now().UTC()
+	for _, ref := range refs {
+		out, err := s.m.FindOutboundBySourceRefTx(ctx, tx, projectID, ref, true)
+		if err != nil {
+			return err
+		}
+		if out == nil || out.Status == "cancelled" {
+			continue
+		}
+		if out.Status != outboundStatusPending {
+			return inventoryenums.Err(inventoryenums.ErrOutboundStatusInvalid)
+		}
+		out.Status, out.UpdateTime = "cancelled", now
+		if err := s.m.UpdateOutboundTx(ctx, tx, out); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // CancelAftersaleDraftsTx 撤销两张尚未处理的仓库单据，任一已处理则整体拒绝。

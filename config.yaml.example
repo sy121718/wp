@@ -155,6 +155,10 @@ i18n:
   refresh_interval: 20s
 
 # 队列配置
+# 注意：默认 provider=asynq（基于 Redis）不支持事务型入队（EnqueueTx）。
+# 知识库向量空间异步重建（knowledge:space:build）等持久事务任务要求：
+#   enabled: true、provider: postgres，且在消费实例开启 run_worker: true。
+# 边界：当前持久队列任务不支持任务级取消接口（断开 HTTP 请求不会取消已入队任务）。
 queue:
   enabled: false
   provider: asynq

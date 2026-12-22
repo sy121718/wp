@@ -380,3 +380,93 @@ func TestBindingLifecycleAndAssistantRoundTrip(t *testing.T) {
 		t.Fatalf("/new 后会话 key 未切换: %s", firstSession)
 	}
 }
+
+// TestReadOnlyBindingRejectsWriteDelegation 验证 AllowWrite=false 的绑定：
+// 私聊也附加只读约束、不下发写确认卡，且卡片确认与文本确认都会被拒绝。
+func TestReadOnlyBindingRejectsWriteDelegation(t *testing.T) {
+	drv := &recordingDriver{}
+	ast := &mockAssistant{
+		pendingReply: []aicontract.ActionConfirmCardResp{{
+			ActionID: "act-ro-1",
+			Method:   "POST",
+			Path:     "/api/v1/pages/p1/publish",
+			Summary:  "发布首页",
+		}},
+	}
+	svc := newServiceWithStores(newMemBotStore(), newMemReportStore(), &memLogStore{}, newMemBindingStore(), ServiceDeps{
+		CipherSecret: "test-secret-32-bytes-key-material",
+		Assistant:    ast,
+		Admins:       stubAdmins{active: true},
+		AdminStates:  stubAdmins{active: true},
+		DriverFactory: func(_ im.DriverConfig) (im.Driver, error) {
+			return drv, nil
+		},
+	})
+	bot, err := svc.SaveBot(context.Background(), &imbotdto.BotFormReq{
+		Name:      "只读测试机器人",
+		Platform:  imbotenums.PlatformFeishu,
+		AppID:     "cli_ro",
+		AppSecret: "sec_ro",
+		Status:    imbotenums.StatusEnabled,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	allowWrite := false
+	if err := svc.DirectBindAdmin(context.Background(), 7, false, &imbotdto.DirectBindReq{
+		BotID:          bot.ID,
+		AdminUserID:    7,
+		ExternalUserID: "ou_ro",
+		ExternalName:   "只读用户",
+		AllowWrite:     &allowWrite,
+	}); err != nil {
+		t.Fatalf("DirectBindAdmin(AllowWrite=false): %v", err)
+	}
+
+	if err := svc.handleInboundEvent(context.Background(), bot.ID, im.InboundEvent{
+		Platform:  im.PlatformFeishu,
+		Kind:      im.EventMessage,
+		MessageID: "ro-m1",
+		ChatType:  im.TargetUser,
+		ChatID:    "ou_ro",
+		SenderID:  "ou_ro",
+		Text:      "帮我发布首页",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(ast.asked) != 1 || !strings.Contains(ast.asked[0].input, "只读委托") {
+		t.Fatalf("只读绑定私聊应附加只读委托提示，实际 %+v", ast.asked)
+	}
+	if len(drv.cards) != 0 {
+		t.Fatalf("只读绑定不得下发写确认卡，实际 %d 张", len(drv.cards))
+	}
+
+	if err := svc.handleInboundEvent(context.Background(), bot.ID, im.InboundEvent{
+		Platform:  im.PlatformFeishu,
+		Kind:      im.EventCardAction,
+		MessageID: "ro-m2",
+		ChatType:  im.TargetUser,
+		ChatID:    "ou_ro",
+		SenderID:  "ou_ro",
+		ActionID:  "confirm:act-ro-1",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.handleInboundEvent(context.Background(), bot.ID, im.InboundEvent{
+		Platform:  im.PlatformFeishu,
+		Kind:      im.EventMessage,
+		MessageID: "ro-m3",
+		ChatType:  im.TargetUser,
+		ChatID:    "ou_ro",
+		SenderID:  "ou_ro",
+		Text:      "确认 act-ro-1",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(ast.confirmed) != 0 {
+		t.Fatalf("只读绑定不得执行 ConfirmAction，实际 %+v", ast.confirmed)
+	}
+	if len(drv.sent) < 2 || !strings.Contains(drv.sent[len(drv.sent)-1].Text, "只读委托") {
+		t.Fatalf("应回复只读委托拒绝文案，实际 %+v", drv.sent)
+	}
+}

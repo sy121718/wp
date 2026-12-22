@@ -249,16 +249,17 @@ func applyLandedCosts(locked *purchasemodel.PurchaseOrderEntity, lines []*purcha
 		orderTotalQty += line.Quantity
 	}
 	landedPerUnit := (locked.ShippingFee + locked.TaxFee + locked.OtherFee) / float64(max(orderTotalQty, 1))
+	rate := 1.0
+	if fxRate != nil {
+		rate = *fxRate
+	}
 	for i := range stockLines {
 		if stockLines[i].CostPrice == nil {
 			continue
 		}
-		v := *stockLines[i].CostPrice + landedPerUnit
+		// 库存移动加权成本与收货行 BaseUnitCost 统一按冻结汇率折算为主币种单位成本。
+		v := (*stockLines[i].CostPrice + landedPerUnit) * rate
 		stockLines[i].CostPrice = &v
-	}
-	rate := 1.0
-	if fxRate != nil {
-		rate = *fxRate
 	}
 	for i := range items {
 		items[i].AllocatedFee = landedPerUnit * float64(items[i].Quantity)

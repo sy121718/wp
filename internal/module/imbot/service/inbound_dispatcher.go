@@ -19,9 +19,10 @@ import (
 )
 
 const (
-	shortActionTTL     = 20 * time.Minute
-	imReplyChunkRunes  = 3500
-	groupReadOnlyIntro = "[当前处于群聊会话：仅限只读查询与分析，严禁调用任何创建/修改/删除/发布等写操作。]\n"
+	shortActionTTL         = 20 * time.Minute
+	imReplyChunkRunes      = 3500
+	groupReadOnlyIntro     = "[当前处于群聊会话：仅限只读查询与分析，严禁调用任何创建/修改/删除/发布等写操作。]\n"
+	bindingReadOnlyIntro   = "[当前绑定为只读委托：仅限只读查询与分析，严禁调用任何创建/修改/删除/发布等写操作。]\n"
 )
 
 type shortActionEntry struct {
@@ -72,6 +73,9 @@ func (s *Service) handleCardAction(ctx context.Context, botID string, ev im.Inbo
 	if op == "" || actionID == "" {
 		return nil
 	}
+	if op == "confirm" && !binding.AllowWrite {
+		return s.replyInbound(ctx, botID, ev, "当前绑定为只读委托，无权确认写操作。")
+	}
 	return s.executePendingDecision(ctx, botID, ev, int64(binding.AdminUserID), op, actionID)
 }
 
@@ -106,6 +110,8 @@ func (s *Service) handleInboundMessage(ctx context.Context, botID string, ev im.
 	isGroup := ev.ChatType == im.TargetChat
 	if isGroup {
 		input = groupReadOnlyIntro + text
+	} else if !binding.AllowWrite {
+		input = bindingReadOnlyIntro + text
 	}
 
 	reply, err := s.assistant.Ask(ctx, int64(binding.AdminUserID), sessionKey, input)
@@ -172,6 +178,9 @@ func (s *Service) handleCommand(ctx context.Context, botID string, ev im.Inbound
 		}
 		if ev.ChatType == im.TargetChat {
 			return s.replyInbound(ctx, botID, ev, "写操作确认仅允许在私聊中进行。")
+		}
+		if cmd == "confirm" && !binding.AllowWrite {
+			return s.replyInbound(ctx, botID, ev, "当前绑定为只读委托，无权确认写操作。")
 		}
 		actionID := s.resolveShortOrActionID(ctx, int64(binding.AdminUserID), arg)
 		if actionID == "" {

@@ -16,20 +16,24 @@ import (
 	"go_wp/pkg/queue"
 	"go_wp/pkg/schedule"
 	"go_wp/pkg/utils"
+	"go_wp/public/lang"
 	"go_wp/public/schema"
 	"log"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"regexp"
 	"runtime"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
 	"time"
 
 	"go_wp/pkg/web"
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
 
@@ -38,15 +42,55 @@ var errServerShutdown = errors.New("服务正在优雅关闭")
 func main() {
 	configPath := flag.String("config", "config.yaml", "配置文件路径")
 	migrateOnly := flag.Bool("migrate-only", false, "只执行数据库结构迁移与业务 seed，然后退出（不启动 HTTP 服务）")
+	initAdmin := flag.Bool("init-admin", false, "幂等初始化超级管理员账号（不启动监听；重复执行不覆盖已有账号）")
+	initAdminUsername := flag.String("init-admin-username", "", "初始化管理员用户名（留空读 GOWP_INIT_ADMIN_USERNAME）")
+	initAdminName := flag.String("init-admin-name", "超级管理员", "初始化管理员显示名")
+	initAdminPasswordEnv := flag.String("init-admin-password-env", "GOWP_INIT_ADMIN_PASSWORD", "存放初始化管理员密码的环境变量名（禁止在命令行传明文密码）")
 	adminDomain := flag.String("admin-domain", "", "登记独立管理域名到 domain_claims 并输出 TXT 验证值（不启动监听）")
 	adminDomainStatus := flag.Bool("admin-domain-status", false, "查询已登记管理域名的验证与证书状态（不启动监听）")
+	schemaDigest := flag.Bool("schema-digest", false, "输出内嵌数据库结构摘要与版本（不连接数据库）")
+	langDigest := flag.Bool("lang-digest", false, "输出内嵌系统词条摘要（不连接数据库）")
 	flag.Parse()
 
-	if *migrateOnly || *adminDomain != "" || *adminDomainStatus {
+	if *schemaDigest {
+		fmt.Println(schema.Digest())
+		fmt.Println(schema.Version())
+		return
+	}
+	if *langDigest {
+		fmt.Println(lang.Digest())
+		return
+	}
+
+	if *migrateOnly || *initAdmin || *adminDomain != "" || *adminDomainStatus {
 		config.SuppressWorkers()
 	}
 	if *migrateOnly {
 		config.ForceMigrations()
+	}
+
+	if *initAdmin {
+		username := strings.TrimSpace(*initAdminUsername)
+		if username == "" {
+			username = strings.TrimSpace(os.Getenv("GOWP_INIT_ADMIN_USERNAME"))
+		}
+		passwordEnv := strings.TrimSpace(*initAdminPasswordEnv)
+		if passwordEnv == "" {
+			passwordEnv = "GOWP_INIT_ADMIN_PASSWORD"
+		}
+		password := os.Getenv(passwordEnv)
+		if err := validateInitAdminInput(username, password); err != nil {
+			log.Fatalf("初始化管理员参数校验失败: %v", err)
+		}
+		if _, err := loadAndPrepareRuntime(*configPath); err != nil {
+			log.Fatalf("初始化失败: %v", err)
+		}
+		cmdErr := runInitAdmin(username, strings.TrimSpace(*initAdminName), password)
+		closeErr := config.CloseComponents()
+		if err := errors.Join(cmdErr, closeErr); err != nil {
+			log.Fatalf("初始化管理员失败: %v", err)
+		}
+		return
 	}
 
 	if *adminDomain != "" || *adminDomainStatus {
@@ -635,4 +679,132 @@ func serveHTTPServer(srv *http.Server, ln net.Listener) chan error {
 		close(serverErrCh)
 	}()
 	return serverErrCh
+}
+
+var initAdminUsernameRe = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]{2,49}$`)
+
+func validateInitAdminInput(username, password string) error {
+	if !initAdminUsernameRe.MatchString(username) {
+		return fmt.Errorf("用户名 %q 不合法（需 3~50 位，以字母/数字开头，仅含字母/数字/下划线/点/短横线）", username)
+	}
+	if len(password) < 12 {
+		return errors.New("管理员密码长度不能少于 12 个字符")
+	}
+	lower := strings.ToLower(password)
+	if strings.EqualFold(password, username) {
+		return errors.New("管理员密码不能与用户名相同")
+	}
+	weak := map[string]bool{
+		"password1234": true, "password123456": true, "123456789012": true,
+		"admin1234567": true, "admin12345678": true, "changeme1234": true,
+		"qwerty123456": true,
+	}
+	if weak[lower] || strings.Contains(lower, "change-me") || repeatedSecretPattern(password) {
+		return errors.New("管理员密码过于简单或包含常见弱口令模式")
+	}
+	hasLetter, hasDigitOrSymbol := false, false
+	for _, r := range password {
+		switch {
+		case (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z'):
+			hasLetter = true
+		default:
+			hasDigitOrSymbol = true
+		}
+	}
+	if !hasLetter || !hasDigitOrSymbol {
+		return errors.New("管理员密码必须同时包含字母以及数字或符号")
+	}
+	return nil
+}
+
+type initAdminResult struct {
+	ID            int64
+	Username      string
+	Created       bool
+	PoliciesAdded int64
+}
+
+func runInitAdmin(username, displayName, password string) error {
+	db, err := database.GetDB()
+	if err != nil {
+		return fmt.Errorf("获取数据库连接失败: %w", err)
+	}
+	res, err := initAdminAccount(context.Background(), db, username, displayName, password)
+	if err != nil {
+		return err
+	}
+	if res.Created {
+		logger.Scene("init").
+			With("action", "init_admin").
+			With("status", "created").
+			With("username", res.Username).
+			With("admin_id", res.ID).
+			With("policies_copied", res.PoliciesAdded).
+			Info("首管理员账号初始化完成")
+		fmt.Printf("init_admin status=created id=%d username=%s policies_copied=%d\n", res.ID, res.Username, res.PoliciesAdded)
+		return nil
+	}
+	logger.Scene("init").
+		With("action", "init_admin").
+		With("status", "already_exists").
+		With("username", res.Username).
+		Info("管理员账号已存在，按幂等策略跳过（未覆盖密码或角色）")
+	fmt.Printf("init_admin status=already_exists username=%s\n", res.Username)
+	return nil
+}
+
+func initAdminAccount(ctx context.Context, db *gorm.DB, username, displayName, password string) (initAdminResult, error) {
+	if err := validateInitAdminInput(username, password); err != nil {
+		return initAdminResult{}, err
+	}
+	if db == nil {
+		return initAdminResult{}, errors.New("数据库句柄为空")
+	}
+	if displayName == "" {
+		displayName = username
+	}
+	hashed, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return initAdminResult{}, fmt.Errorf("密码哈希失败: %w", err)
+	}
+
+	out := initAdminResult{Username: username}
+	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		now := time.Now().UTC()
+		var inserted []struct{ ID int64 }
+		if err := tx.Raw(`
+			INSERT INTO public.sys_admin
+				(username, password, name, status, is_admin, login_failure_count, create_by, create_time, update_by, update_time)
+			VALUES (?, ?, ?, 1, 1, 0, 0, ?, 0, ?)
+			ON CONFLICT (username) DO NOTHING
+			RETURNING id
+		`, username, string(hashed), displayName, now, now).Scan(&inserted).Error; err != nil {
+			return fmt.Errorf("写入 sys_admin 失败: %w", err)
+		}
+		if len(inserted) == 0 {
+			return nil
+		}
+		out.ID = inserted[0].ID
+		out.Created = true
+		sub := strconv.FormatInt(out.ID, 10)
+		// 新建超级管理员若 id != 1，复用内置超管（v0='1'）的 p 策略，确保首次登录即可管理站点。
+		if sub != "1" {
+			res := tx.Exec(`
+				INSERT INTO public.sys_casbin_rule (ptype, v0, v1, v2, v3, v4, v5)
+				SELECT 'p', ?, v1, v2, v3, v4, v5
+				FROM public.sys_casbin_rule
+				WHERE ptype = 'p' AND v0 = '1'
+				ON CONFLICT (ptype, v0, v1, v2, v3, v4, v5) DO NOTHING
+			`, sub)
+			if res.Error != nil {
+				return fmt.Errorf("复制超级管理员 Casbin 策略失败: %w", res.Error)
+			}
+			out.PoliciesAdded = res.RowsAffected
+		}
+		return nil
+	})
+	if err != nil {
+		return initAdminResult{}, err
+	}
+	return out, nil
 }

@@ -84,11 +84,12 @@ type Scheduler struct {
 	pollInterval  time.Duration
 	retentionDays int
 
-	mu      sync.Mutex
-	jobs    []*job
-	started bool
-	cancel  context.CancelFunc
-	wg      sync.WaitGroup
+	mu        sync.Mutex
+	jobs      []*job
+	started   bool
+	cancel    context.CancelFunc
+	jobCancel context.CancelFunc
+	wg        sync.WaitGroup
 }
 
 const defaultPollInterval = time.Second
@@ -169,16 +170,18 @@ func (s *Scheduler) Start(ctx context.Context) error {
 		return nil
 	}
 	runCtx, cancel := context.WithCancel(ctx)
+	jobCtx, jobCancel := context.WithCancel(context.WithoutCancel(ctx))
 	s.cancel = cancel
+	s.jobCancel = jobCancel
 	s.started = true
 	s.mu.Unlock()
 
 	s.wg.Add(1)
-	go s.loop(runCtx)
+	go s.loop(runCtx, jobCtx)
 	return nil
 }
 
-// Stop 停止新触发并等待在途任务完成；超过 ctx 期限返回 ctx 的错误。
+// Stop 停止新触发并等待在途任务完成；超过 ctx 期限时取消在途任务并返回 ctx 的错误。
 func (s *Scheduler) Stop(ctx context.Context) error {
 	s.mu.Lock()
 	if !s.started {
@@ -186,7 +189,9 @@ func (s *Scheduler) Stop(ctx context.Context) error {
 		return nil
 	}
 	cancel := s.cancel
+	jobCancel := s.jobCancel
 	s.cancel = nil
+	s.jobCancel = nil
 	s.started = false
 	s.mu.Unlock()
 
@@ -200,13 +205,19 @@ func (s *Scheduler) Stop(ctx context.Context) error {
 	}()
 	select {
 	case <-done:
+		if jobCancel != nil {
+			jobCancel()
+		}
 		return nil
 	case <-ctx.Done():
+		if jobCancel != nil {
+			jobCancel()
+		}
 		return ctx.Err()
 	}
 }
 
-func (s *Scheduler) loop(ctx context.Context) {
+func (s *Scheduler) loop(ctx, jobCtx context.Context) {
 	defer s.wg.Done()
 	interval := s.pollInterval
 	if interval <= 0 {
@@ -219,10 +230,26 @@ func (s *Scheduler) loop(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			if _, err := s.Tick(ctx); err != nil && ctx.Err() == nil {
+			s.dispatchDueJobs(jobCtx)
+		}
+	}
+}
+
+// dispatchDueJobs 在后台循环里异步派发到期任务，避免单个慢任务阻塞后续轮询或其他任务。
+func (s *Scheduler) dispatchDueJobs(jobCtx context.Context) {
+	now := s.clock.Now()
+	for _, j := range s.jobs {
+		if jobCtx.Err() != nil {
+			return
+		}
+		j := j
+		s.wg.Add(1)
+		go func() {
+			defer s.wg.Done()
+			if _, err := s.tickJob(jobCtx, j, now); err != nil && jobCtx.Err() == nil {
 				logger.Scene("schedule").Error(err, "调度检查失败")
 			}
-		}
+		}()
 	}
 }
 
@@ -302,9 +329,8 @@ func (s *Scheduler) tickJob(ctx context.Context, j *job, now time.Time) (int, er
 		s.mu.Unlock()
 	}()
 
-	// handler 不跟随停机取消：停顿半截的任务会被停机等待接住，而不是被撕开后交给下一轮重跑。
-	runCtx := context.WithoutCancel(ctx)
-	acquired, err := s.locker.WithLock(runCtx, j.lockKey, func(lockCtx context.Context) error {
+	// handler 跟随传入 ctx 的生命周期（loop 传 jobCtx，停机超时才取消；正常 Stop 等待完成）。
+	acquired, err := s.locker.WithLock(ctx, j.lockKey, func(lockCtx context.Context) error {
 		return s.execute(lockCtx, j, scheduled)
 	})
 	if err != nil {

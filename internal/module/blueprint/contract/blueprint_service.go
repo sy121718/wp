@@ -27,4 +27,6 @@ type BlueprintService interface {
 	CreatePrivateFromPage(ctx context.Context, projectID, name, kind string, doc json.RawMessage) (*blueprintdto.BlueprintResp, error)
 
 	InitPageDocumentForProject(ctx context.Context, projectID, versionID string) (json.RawMessage, error)
+
+	InitLatestPageDocumentForProject(ctx context.Context, projectID, blueprintID string) (json.RawMessage, error)
 }

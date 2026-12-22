@@ -3,7 +3,7 @@ package main
 
 import (
 	"crypto/sha256"
-	"encoding/json"
+	json "go_wp/pkg/jsonx"
 	"flag"
 	"fmt"
 	"io/fs"
@@ -324,9 +324,10 @@ func run() error {
 		if err != nil {
 			return err
 		}
-		enc := json.NewEncoder(f)
-		enc.SetIndent("", "  ")
-		err = enc.Encode(r)
+		data, err := json.MarshalIndent(r, "", "  ")
+		if err == nil {
+			_, err = f.Write(append(data, '\n'))
+		}
 		closeErr := f.Close()
 		if err != nil {
 			return err

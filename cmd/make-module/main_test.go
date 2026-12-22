@@ -1,9 +1,11 @@
 package main
 
 import (
+	json "go_wp/pkg/jsonx"
 	"go/parser"
 	"go/token"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -28,7 +30,9 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 		"internal/templates/admin/demo/demo_list.html",
 		"internal/templates/admin/demo/drawers/demo_form.html",
 		"public/schema/tables/demo_items.sql",
-		"public/schema/tables/sys_i18n/demo.sql",
+		"public/lang/zh-CN/demo.json",
+		"public/lang/en-US/demo.json",
+		"public/test/demo/rls_demo_scope_test.go",
 	}
 	for _, rel := range wantFiles {
 		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel))); err != nil {
@@ -130,10 +134,33 @@ func TestGeneratedI18nKeysShortAndPaired(t *testing.T) {
 	if err := scaffold(root, opts); err != nil {
 		t.Fatalf("scaffold: %v", err)
 	}
-	shard, err := os.ReadFile(filepath.Join(root, "public/schema/tables/sys_i18n/shipping.sql"))
-	if err != nil {
-		t.Fatal(err)
+	loadEntries := func(lang string) map[string]bool {
+		t.Helper()
+		raw, err := os.ReadFile(filepath.Join(root, "public/lang", lang, "shipping.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var doc struct {
+			Entries []struct {
+				Key string `json:"key"`
+			} `json:"entries"`
+		}
+		if err := json.Unmarshal(raw, &doc); err != nil {
+			t.Fatalf("%s json 解析失败: %v", lang, err)
+		}
+		out := make(map[string]bool, len(doc.Entries))
+		prev := ""
+		for _, e := range doc.Entries {
+			if prev != "" && e.Key <= prev {
+				t.Errorf("%s/shipping.json key %q 未按升序排列（前一条 %q）", lang, e.Key, prev)
+			}
+			prev = e.Key
+			out[e.Key] = true
+		}
+		return out
 	}
+	zh := loadEntries("zh-CN")
+	en := loadEntries("en-US")
 	keyRe := regexp.MustCompile(`t\("([^"]+)"`)
 	var keys []string
 	for _, rel := range []string{
@@ -155,10 +182,8 @@ func TestGeneratedI18nKeysShortAndPaired(t *testing.T) {
 		if len(key) > 15 {
 			t.Errorf("生成 key %q 超过 15 字符（短 key 规则）", key)
 		}
-		for _, want := range []string{"'" + key + "', 'zh-CN'", "'" + key + "', 'en-US'"} {
-			if !strings.Contains(string(shard), want) {
-				t.Errorf("词条分片缺少 %s", want)
-			}
+		if !zh[key] || !en[key] {
+			t.Errorf("词条 JSON 缺少成对 key %s (zh=%v en=%v)", key, zh[key], en[key])
 		}
 	}
 	// 业务错误 key 也必须 ≤15 且成对 seed。
@@ -171,11 +196,45 @@ func TestGeneratedI18nKeysShortAndPaired(t *testing.T) {
 		if len(key) > 15 {
 			t.Errorf("业务错误 key %q 超过 15 字符", key)
 		}
-		for _, want := range []string{"'" + key + "', 'zh-CN'", "'" + key + "', 'en-US'"} {
-			if !strings.Contains(string(shard), want) {
-				t.Errorf("词条分片缺少业务错误 %s", want)
-			}
+		if !zh[key] || !en[key] {
+			t.Errorf("词条 JSON 缺少成对业务错误 %s (zh=%v en=%v)", key, zh[key], en[key])
 		}
+	}
+}
+
+func TestScaffoldGeneratedModuleCompiles(t *testing.T) {
+	root, err := repoRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	modName := "mkmodt"
+	opts := options{name: modName, pascal: "Mkmodt", display: "编译验证"}
+	modDir := filepath.Join(root, "internal", "module", modName)
+	cleanup := []string{
+		modDir,
+		filepath.Join(root, "internal", "templates", "admin", modName),
+		filepath.Join(root, "public", "schema", "tables", modName+"_items.sql"),
+		filepath.Join(root, "public", "lang", "zh-CN", modName+".json"),
+		filepath.Join(root, "public", "lang", "en-US", modName+".json"),
+		filepath.Join(root, "public", "test", modName),
+	}
+	t.Cleanup(func() {
+		for _, p := range cleanup {
+			_ = os.RemoveAll(p)
+		}
+	})
+	if err := scaffold(root, opts); err != nil {
+		t.Fatalf("scaffold: %v", err)
+	}
+	cmd := exec.Command("go", "build", "./internal/module/"+modName+"/...")
+	cmd.Dir = root
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("生成模块无法编译: %v\n%s", err, out)
+	}
+	testCmd := exec.Command("go", "test", "-c", "-o", filepath.Join(t.TempDir(), "rls.test"), "./public/test/"+modName+"/...")
+	testCmd.Dir = root
+	if out, err := testCmd.CombinedOutput(); err != nil {
+		t.Fatalf("生成的 RLS 测试无法编译: %v\n%s", err, out)
 	}
 }
 

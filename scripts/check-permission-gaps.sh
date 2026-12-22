@@ -103,22 +103,85 @@ psql_q "SELECT DISTINCT upper(v2) || ' ' || v1 FROM sys_casbin_rule
 # 对仍使用旧式 CasbinMiddlewareForPath*/PageAuthz* 的路由，排除 *_test.go 后做源码兜底扫描。
 {
     awk '$1 == "AUTHZ" && NF >= 5 { print toupper($5) " " $4 }' "$tmp_raw"
-    rg -o --no-filename '(CasbinMiddlewareForPath|PageAuthz)(?:As)?\("([^"]+)"(?:,\s*"([A-Z]+)")?' \
-        -r '$1|$2|$3' -g '*.go' -g '!*_test.go' internal 2>/dev/null \
-        | awk -F'|' -v methods="GET POST PUT DELETE PATCH" '{
-            if ($3 != "") print $3 " " $2;
-            else if ($1 == "PageAuthz") print "GET " $2;
-            else {
-                n = split(methods, all, " ");
-                for (i = 1; i <= n; i++) print all[i] " " $2;
-            }
-          }'
+    python3 - <<'PY'
+import pathlib, re
+
+call_re = re.compile(r'\b(CasbinMiddlewareForPath|PageAuthz)(As)?\(\s*"([^"]+)"(?:\s*,\s*(?:"([A-Z]+)"|http\.Method(Get|Post|Put|Delete|Patch)))?')
+verb_re = re.compile(r'\.(GET|POST|PUT|DELETE|PATCH)\s*\(')
+devmode_re = re.compile(r'\bif\s+mw\.DevMode\(\)\s*\{')
+results = set()
+
+def strip_devmode_blocks(src):
+    """移除仅在 mw.DevMode() 下注册的分支块，避免 release 场景的源码兜底扫描误报开发路由。"""
+    out = []
+    i = 0
+    while True:
+        m = devmode_re.search(src, i)
+        if not m:
+            out.append(src[i:])
+            break
+        out.append(src[i:m.start()])
+        depth = 1
+        j = m.end()
+        in_str = None
+        while j < len(src) and depth > 0:
+            ch = src[j]
+            if in_str:
+                if ch == '\\' and in_str != '`':
+                    j += 2
+                    continue
+                if ch == in_str:
+                    in_str = None
+            elif ch in ('"', "'", '`'):
+                in_str = ch
+            elif ch == '{':
+                depth += 1
+            elif ch == '}':
+                depth -= 1
+            j += 1
+        # 用等量换行保留行号大致结构，避免上下文窗口误跨块。
+        out.append('\n' * src[m.start():j].count('\n'))
+        i = j
+    return ''.join(out)
+
+for path in pathlib.Path("internal").rglob("*.go"):
+    if path.name.endswith("_test.go"):
+        continue
+    raw_text = path.read_text(encoding="utf-8", errors="ignore")
+    text = strip_devmode_blocks(raw_text)
+    for m in call_re.finditer(text):
+        kind, as_suffix, obj, explicit_str, explicit_const = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5)
+        explicit_act = explicit_str or (explicit_const.upper() if explicit_const else "")
+        if explicit_act:
+            results.add(f"{explicit_act.upper()} {obj}")
+            continue
+        if kind == "PageAuthz" and not as_suffix:
+            results.add(f"GET {obj}")
+            continue
+        # 无显式 act 时按所在路由注册方法（.GET/.POST/.PUT/.DELETE/.PATCH）判定，禁止盲目展开为全部 5 种方法。
+        line_start = text.rfind("\n", 0, m.start()) + 1
+        ctx = text[max(0, line_start - 200):m.start()]
+        stmt_start = max(ctx.rfind(";"), ctx.rfind("\n\t"), ctx.rfind("\n"))
+        near = ctx[max(0, stmt_start):] if stmt_start >= 0 else ctx
+        verbs = verb_re.findall(near)
+        if not verbs:
+            verbs = verb_re.findall(ctx)
+        if verbs:
+            results.add(f"{verbs[-1]} {obj}")
+        else:
+            # 确实无法在局部定位 HTTP 动词时（如抽出的通用 helper）保守回落为记录占位注释不制造假阳性。
+            pass
+
+for item in sorted(results):
+    print(item)
+PY
 } | sort -u > "$tmp_forpath" || true
 
 cat "$tmp_policy" "$tmp_forpath" | sort -u > "$tmp_covered"
 
 echo "  运行时路由 $(wc -l < "$tmp_routes") 条 / 受保护 $(wc -l < "$tmp_protected") 条 / 策略 $(wc -l < "$tmp_policy") 条 / 显式鉴权对象 $(wc -l < "$tmp_forpath") 条"
 
+# 方向 A1：受保护路由必须命中策略或显式鉴权对象。
 comm -23 "$tmp_protected" "$tmp_covered" > "$tmp_gap" || true
 if [ -s "$tmp_gap" ]; then
     echo
@@ -130,7 +193,18 @@ if [ -s "$tmp_gap" ]; then
     echo "  若这是访客面或认证自助端点（不该走后台鉴权），把前缀加进 VISITOR_PREFIX / AUTH_SELF_PREFIX 并写明理由。"
     exit 1
 fi
-echo "✓ 受保护路由全部有策略行"
+
+# 方向 A2：显式引用的鉴权对象本身必须真实存在于 sys_casbin_rule 的 p 策略中。
+comm -23 "$tmp_forpath" "$tmp_policy" > "$tmp_gap" || true
+if [ -s "$tmp_gap" ]; then
+    echo
+    echo "✗ 以下显式引用的鉴权对象在 sys_casbin_rule 中不存在策略行 —— 对应入口对任何角色（含超管）都是 403："
+    sed "s/^/    /" "$tmp_gap"
+    echo
+    echo "  修法：为以上 (act, obj) 补齐 sys_casbin_rule p 策略，或修正 CasbinMiddlewareForPath / PageAuthz 引用。"
+    exit 1
+fi
+echo "✓ 受保护路由与显式鉴权对象全部有策略行"
 
 # 方向 B：目录里的权限码必须指向真实端点（或一个被显式引用的鉴权对象）。
 psql_q "SELECT DISTINCT upper(api_method) || ' ' || api_path FROM sys_permission

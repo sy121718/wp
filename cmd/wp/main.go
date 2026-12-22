@@ -49,15 +49,16 @@ type command struct {
 }
 
 var commands = []command{
-	{name: "serve", summary: "启动 HTTP 服务（委托主程序）", usage: "serve [-config config.yaml] [-migrate-only]", tool: "./cmd"},
-	{name: "make:module", summary: "生成业务模块骨架", usage: "make:module <name> [-display 显示名]", tool: "./cmd/make-module"},
-	{name: "make:component", summary: "生成可视化组件骨架", usage: "make:component <name>", tool: "./cmd/make-component"},
+	{name: "serve", summary: "启动 HTTP 服务（委托主程序）", usage: "serve [-config config.yaml] [-migrate-only] [-init-admin]", tool: "./cmd"},
+	{name: "make:module", summary: "生成业务模块骨架", usage: "make:module [-display 显示名] <name>", tool: "./cmd/make-module"},
+	{name: "make:component", summary: "生成可视化组件骨架", usage: "make:component [-display 显示名] [-interactive] [-ext] <name>", tool: "./cmd/make-component"},
 	{name: "make:job", summary: "生成队列任务骨架（含 TaskType 与 handler）", usage: "make:job <module> <Job>", local: (*dispatcher).runMakeJob},
-	{name: "make:event", summary: "生成事件监听骨架（pkg/event）", usage: "make:event <module> <Event>", local: (*dispatcher).runMakeEvent},
+	{name: "make:event", summary: "生成事件监听骨架（pkg/event，应用未默认装配全局 Bus）", usage: "make:event <module> <Event>", local: (*dispatcher).runMakeEvent},
 	{name: "build:assets", summary: "生成前端资产（go:embed 依赖）", usage: "build:assets", tool: "./cmd/assetbuild"},
 	{name: "build:contracts", summary: "生成工作台契约后重建资产", usage: "build:contracts", steps: []string{"./cmd/workbench-contracts", "./cmd/assetbuild"}},
-	{name: "module:info", summary: "查看模块清单与接线状态", usage: "module:info", tool: "./cmd/module-info"},
-	{name: "openapi", summary: "导出 OpenAPI 3.1 JSON API 文档", usage: "openapi [-o path]", local: (*dispatcher).runOpenAPI},
+	{name: "module:info", summary: "查看模块清单与套件裁剪计划（计划态，非运行时开关）", usage: "module:info", tool: "./cmd/module-info"},
+	{name: "check:module", summary: "检查单个模块的目录/manifest/双语词条/路由接线与 SQL 前缀", usage: "check:module <name>", local: (*dispatcher).runCheckModule},
+	{name: "openapi", summary: "导出 OpenAPI 3.1 路径目录 JSON（非完整 DTO 契约）", usage: "openapi [-o path]", local: (*dispatcher).runOpenAPI},
 	{name: "doctor", summary: "环境体检（运行时/配置/依赖/结构/可写性/端口）", usage: "doctor [-config config.yaml]", local: (*dispatcher).runDoctor},
 }
 
@@ -193,8 +194,17 @@ func main() {
 
 	d, err := newDispatcher("", os.Stdout, os.Stderr)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "wp:", err)
-		os.Exit(1)
+		// doctor 支持在脱离源码仓库的纯发行目录中运行（无 go.mod 时回落当前目录，校验内嵌摘要与目标配置）。
+		if len(os.Args) > 1 && os.Args[1] == "doctor" {
+			cwd, wdErr := os.Getwd()
+			if wdErr == nil {
+				d, err = newDispatcher(cwd, os.Stdout, os.Stderr)
+			}
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "wp:", err)
+			os.Exit(1)
+		}
 	}
 	os.Exit(d.Execute(ctx, os.Args[1:]))
 }

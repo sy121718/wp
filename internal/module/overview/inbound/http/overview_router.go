@@ -1,6 +1,7 @@
 package overviewhttp
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -114,18 +115,31 @@ func (h *overviewHandle) PurchaseOverviewPage(c *web.Ctx) {
 	}
 	// 缺省区间：最近 30 天（含今天）；页面回显与服务端统计用同一对日期。
 	q.From, q.To = overviewDefaultRange(q.From, q.To, time.Now())
+	stats, err := h.readPurchaseStats(c, selected, q)
+	if err != nil {
+		pageview.FailScene(c, "overview", err)
+		return
+	}
 	pageview.RenderPage(c, PurchaseOverviewPageTemplate, &overviewdto.PurchaseOverviewPageResp{
-		Projects: list, SelectedProject: selected, From: q.From, To: q.To, Stats: h.readPurchaseStats(c, selected, q),
+		Projects: list, SelectedProject: selected, From: q.From, To: q.To, Stats: stats,
 	})
 }
 
-func (h *overviewHandle) readPurchaseStats(c *web.Ctx, selected string, q *overviewdto.OverviewQuery) *purchasecontract.PurchaseOverviewStats {
-	if selected != "" && h.purchase != nil {
-		if stats, _ := h.purchase.PurchaseOverview(c.Request().Context(), selected, q.From, q.To); stats != nil {
-			return stats
-		}
+func (h *overviewHandle) readPurchaseStats(c *web.Ctx, selected string, q *overviewdto.OverviewQuery) (*purchasecontract.PurchaseOverviewStats, error) {
+	if selected == "" {
+		return &purchasecontract.PurchaseOverviewStats{}, nil
 	}
-	return &purchasecontract.PurchaseOverviewStats{}
+	if h.purchase == nil {
+		return nil, errors.New("采购概览统计读口未装配")
+	}
+	stats, err := h.purchase.PurchaseOverview(c.Request().Context(), selected, q.From, q.To)
+	if err != nil {
+		return nil, err
+	}
+	if stats == nil {
+		return &purchasecontract.PurchaseOverviewStats{}, nil
+	}
+	return stats, nil
 }
 
 // overviewDefaultRange 补全缺省的 from/to：默认最近 30 天（含今天），返回 YYYY-MM-DD。

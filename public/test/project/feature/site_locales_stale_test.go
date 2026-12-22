@@ -34,10 +34,11 @@ func newLocaleStaleEnv(t *testing.T) (*web.Router, *projectservice.Service, *gor
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 与生产装配一致：请求级取词作用域与统一成功出口由应用装一次。
+	router.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.GET("/admin/settings", pageview.Slot(projecthttp.SiteSettingsPageTemplate, pageview.RenderPage), handle.SiteSettings)
-	router.POST("/admin/settings/locales/save", pageview.Slot(projecthttp.SiteSettingsPageTemplate, pageview.RenderPage), handle.SaveSiteLocales)
+	router.Page().GET("/admin/settings", pageview.Slot(projecthttp.SiteSettingsPageTemplate, pageview.RenderPage), handle.SiteSettings)
+	router.Fragment().POST("/admin/settings/locales/save", pageview.Slot(projecthttp.SiteSettingsPageTemplate, pageview.RenderPage), handle.SaveSiteLocales)
 	return router, projects, db, project.ID
 }
 
@@ -48,10 +49,14 @@ func insertStalePage(t *testing.T, db *gorm.DB, projectID, id string, deleted bo
 		deletedAt = time.Now().UTC()
 	}
 	now := time.Now().UTC()
+	var siteID string
+	if err := db.Raw("SELECT id FROM sites WHERE project_id = ? LIMIT 1", projectID).Scan(&siteID).Error; err != nil || siteID == "" {
+		t.Fatalf("读取默认站点失败: siteID=%q err=%v", siteID, err)
+	}
 	if err := db.Exec(
-		`INSERT INTO pages (id, project_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, deleted_at, create_time, update_time)
-		 VALUES (?, ?, 'home', 'none', ?, '{}'::jsonb, 1, false, ?, ?, ?)`,
-		id, projectID, "pages/"+id+"/draft.json", deletedAt, now, now,
+		`INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, deleted_at, create_time, update_time)
+		 VALUES (?, ?, ?, 'home', 'none', ?, '{}'::jsonb, 1, false, ?, ?, ?)`,
+		id, projectID, siteID, "pages/"+id+"/draft.json", deletedAt, now, now,
 	).Error; err != nil {
 		t.Fatalf("插入页面失败: %v", err)
 	}
@@ -159,10 +164,10 @@ func TestSaveSiteLocalesInvalidSkipsStale(t *testing.T) {
 		"defaultIndex": {"0"},
 		"enabledIndex": {"0"},
 	})
-	if recorder.Code != http.StatusOK {
-		t.Fatalf("校验失败应回渲染设置页（200），实际 %d", recorder.Code)
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("校验失败应返回 400 错误片段，实际 %d：%s", recorder.Code, recorder.Body.String())
 	}
-	if !strings.Contains(recorder.Body.String(), "语言清单不合法") {
+	if !strings.Contains(recorder.Body.String(), `data-ui-error`) || !strings.Contains(recorder.Body.String(), "语言清单不合法") {
 		t.Fatalf("缺少校验失败提示：%s", recorder.Body.String())
 	}
 	if row := pageStaleOf(t, db, "55555555-5555-5555-5555-555555555555"); row.Stale {

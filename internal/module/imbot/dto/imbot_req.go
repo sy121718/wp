@@ -222,6 +222,8 @@ type DirectBindReq struct {
 	AdminUserID    uint64 `form:"adminUserId" json:"adminUserId"`
 	ExternalUserID string `form:"externalUserId" json:"externalUserId"`
 	ExternalName   string `form:"externalName" json:"externalName"`
+	// AllowWrite 可选写委托开关：nil 保持历史默认行为（true），显式传入 false 时降级为只读委托。
+	AllowWrite *bool `form:"allowWrite" json:"allowWrite"`
 }
 
 func (r *DirectBindReq) Validate() error {

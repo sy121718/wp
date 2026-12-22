@@ -105,6 +105,7 @@ type ContentTemplateDeps struct {
 	Entities        core.EntitySourceRegistry
 	Invalidator     *publish.Fanout
 	ImpactProviders []contenttemplatecontract.ImpactProvider
+	ReferencePort   contenttemplatecontract.TemplateReferenceTxReader
 	Products        productcontract.ProductService
 	Contents        contentcontract.ContentService
 	Assignables     assignment.Directory
@@ -148,6 +149,7 @@ func (m *ContentTemplateModule) Link(d ContentTemplateDeps) {
 	m.Service.Link(contenttemplateservice.ContentTemplateLinkDeps{
 		Invalidator:     d.Invalidator,
 		ImpactProviders: d.ImpactProviders,
+		ReferencePort:   d.ReferencePort,
 	})
 }
 

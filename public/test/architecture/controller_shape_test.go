@@ -30,7 +30,6 @@ var pendingControllerMethods = map[string]bool{
 	"internal/module/order/inbound/http/order_create_handle.go:render":                         true,
 	"internal/module/order/inbound/http/return_handle.go:ReturnsPage":                          true,
 	"internal/module/page/inbound/http/page_router.go:setupPageRoutes":                         true,
-	"internal/module/project/inbound/http/project_settings_handle.go:SaveSiteLocales":          true,
 	"internal/module/project/inbound/http/project_settings_handle.go:SaveSiteSettings":         true,
 	"internal/module/project/inbound/http/project_settings_handle.go:mergeSiteSettings":        true,
 	"internal/module/project/inbound/http/project_theme_settings_handle.go:loadThemeSettings":  true,

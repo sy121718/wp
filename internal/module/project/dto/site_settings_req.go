@@ -57,8 +57,9 @@ func (f *SiteSettingsForm) URLPatterns() map[string]string {
 // LocalesForm 是「语言清单」表单：行按提交顺序用下标表示，
 // 勾选与默认标记都是按下标的集合，因此必须在绑定前读原始表单。
 type LocalesForm struct {
-	ProjectID   string `form:"projectId"`
-	LangURLMode string `form:"langURLMode"`
+	ProjectID     string `form:"projectId"`
+	LangURLMode   string `form:"langURLMode"`
+	ConfirmRetire bool   `form:"confirmRetire"`
 
 	Langs        []string `form:"langs"`
 	EnabledIndex []string `form:"enabledIndex"`

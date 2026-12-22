@@ -77,6 +77,24 @@ type AnalyticsConfig struct {
 	Pepper string `yaml:"pepper"`
 }
 
+// yamlQueueRedisDBSet 判断 YAML 是否显式配置了 queue.redis.db（区分显式 0 与未设置）。
+func yamlQueueRedisDBSet(data []byte) bool {
+	if len(data) == 0 {
+		return false
+	}
+	var root struct {
+		Queue struct {
+			Redis struct {
+				DB *int `yaml:"db"`
+			} `yaml:"redis"`
+		} `yaml:"queue"`
+	}
+	if err := yaml.Unmarshal(data, &root); err != nil {
+		return false
+	}
+	return root.Queue.Redis.DB != nil
+}
+
 // Current 无锁返回已加载的不可变配置快照。
 func Current() (*Config, error) {
 	s := snapshot.Load()
@@ -163,10 +181,20 @@ func LoadBytes(data []byte) (*Config, error) {
 			}
 			return nil, fmt.Errorf("解析 YAML 配置失败: %w", err)
 		}
+		var trailing any
+		if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
+			if err != nil {
+				return nil, fmt.Errorf("解析 YAML 配置失败: 后续文档存在语法错误: %w", err)
+			}
+			return nil, errors.New("解析 YAML 配置失败: 仅支持单个 YAML 文档，检测到后续文档")
+		}
 	}
 
 	var problems []error
 	applyEnvOverridesToRaw(&raw, &problems)
+	if raw.Database.Resolver.Enabled {
+		problems = append(problems, errors.New("database.resolver.enabled 尚未接入运行时，当前阶段不支持启用读写分离"))
+	}
 
 	srv := parseServerFromRaw(&raw, &problems)
 
@@ -233,7 +261,7 @@ func LoadBytes(data []byte) (*Config, error) {
 	if queueCfg.Redis.Password == "" {
 		queueCfg.Redis.Password = raw.Redis.Password
 	}
-	if queueCfg.Redis.DB == 0 {
+	if queueCfg.Redis.DB == 0 && !yamlQueueRedisDBSet(data) {
 		queueCfg.Redis.DB = raw.Redis.DB
 	}
 

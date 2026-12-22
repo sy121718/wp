@@ -257,6 +257,25 @@ func (s *Service) InitPageDocumentForProject(ctx context.Context, projectID, ver
 		}
 		return nil, err
 	}
+	return cloneVersionDoc(ver)
+}
+
+// InitLatestPageDocumentForProject 按工程可见性读取蓝图最新版本并初始化新页面草稿（公共或本工程私有蓝图）。
+func (s *Service) InitLatestPageDocumentForProject(ctx context.Context, projectID, blueprintID string) (json.RawMessage, error) {
+	if strings.TrimSpace(projectID) == "" || strings.TrimSpace(blueprintID) == "" {
+		return nil, blueprintenums.Err(blueprintenums.ErrInvalidParam)
+	}
+	ver, err := s.m.LatestVisibleVersion(ctx, strings.TrimSpace(projectID), strings.TrimSpace(blueprintID))
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, blueprintenums.Err(blueprintenums.ErrNotFound)
+		}
+		return nil, err
+	}
+	return cloneVersionDoc(ver)
+}
+
+func cloneVersionDoc(ver *blueprintmodel.VersionEntity) (json.RawMessage, error) {
 	page, err := builder.ParsePage(ver.Document)
 	if err != nil {
 		return nil, blueprintenums.Err(blueprintenums.ErrDataInvalid)

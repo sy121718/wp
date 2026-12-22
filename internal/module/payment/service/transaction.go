@@ -275,11 +275,11 @@ func (s *Service) HandleWebhook(ctx context.Context, project, code string, in *o
 
 func (s *Service) applyEventTx(ctx context.Context, tx *gorm.DB, channel model.Channel, e *outbound.WebhookEvent) (*ordercontract.PaymentSettlementResult, error) {
 	kind := "charge"
-	if e.EventType == outbound.EventRefunded {
+	if e.EventType == outbound.EventRefunded || (e.EventType == outbound.EventFailed && e.RefundNo != "") {
 		kind = "refund"
 	}
 	row, err := s.store.ProviderTransactionTx(tx, channel.ProjectID, channel.ID, kind, e.ProviderTradeNo, true)
-	if kind == "refund" && channel.Driver == "external_app" && e.RefundNo != "" && len(e.RefundNo) <= 100 && errors.Is(err, gorm.ErrRecordNotFound) {
+	if kind == "refund" && e.RefundNo != "" && len(e.RefundNo) <= 100 && errors.Is(err, gorm.ErrRecordNotFound) {
 		row, err = s.store.TransactionTx(tx, channel.ProjectID, "refund:"+e.RefundNo, true)
 		if err == nil && (row.Kind != "refund" || row.ChannelID != channel.ID || row.ProviderTradeNo != "" || row.Status != "pending") {
 			return nil, paymentenums.Err(paymentenums.Mismatch)

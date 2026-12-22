@@ -24,7 +24,7 @@ var (
 
 	mailGuardH1Re = regexp.MustCompile(`<h1[\s>]`)
 
-	mailGuardTopbarRe = regexp.MustCompile(`\{\{\s*block\s+topbarTitle\(\)\s*\}\}`)
+	mailGuardTopbarRe = regexp.MustCompile(`\{\{\s*block\s+(?:pageTitle|topbarTitle)\(\)\s*\}\}`)
 
 	mailGuardTheadRe = regexp.MustCompile(`(?s)<thead>.*?</thead>`)
 
@@ -216,7 +216,7 @@ func TestMailGuardPageTemplatesDeclareH1(t *testing.T) {
 		}
 		checked++
 		if !mailGuardTopbarRe.MatchString(src) {
-			t.Errorf("%s 应声明 {{block topbarTitle()}} 由顶栏渲染唯一 <h1>", f)
+			t.Errorf("%s 应声明 {{block pageTitle()}} 或 {{block topbarTitle()}} 由顶栏渲染唯一 <h1>", f)
 		}
 		if n := len(mailGuardH1Re.FindAllString(src, -1)); n != 0 {
 			t.Errorf("%s 正文不应手写 <h1>（已统一由顶栏 .topbar-title 提供），实际 %d 个", f, n)

@@ -83,6 +83,14 @@
       "remark": "internal/module/project/enums/project_enums.go"
     },
     {
+      "key": "ErrLocaleBad",
+      "value": "语言清单不合法：至少保留一种语言；至多一个默认语言且必须启用；语言码只能包含字母、数字与连字符",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: 保存站点语言清单校验失败"
+    },
+    {
       "key": "ErrLocaleNoTrs",
       "value": "该语言还没有任何界面词条，不能启用：请先在「文案管理」里补齐该语言的词条，再回来启用。",
       "scope": "response",
@@ -113,6 +121,22 @@
       "httpCode": 400,
       "category": "project",
       "remark": "project/inbound/http: 页面入口没有工程作用域（存量 key，本批首次登记词条）"
+    },
+    {
+      "key": "ErrRetireFail",
+      "value": "语言设置已保存，但 %s 的已激活路径下线失败，请重试或检查发布回执",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "project",
+      "remark": "project/inbound/http: 语言设置提交后下线端口执行失败"
+    },
+    {
+      "key": "ErrRetireNeed",
+      "value": "禁用 %s 会让 %s 条已激活路径失去归属，请勾选确认下线后重试",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "project",
+      "remark": "project/inbound/http: 禁用已有激活路径的语言前需明确确认"
     },
     {
       "key": "ErrSiteNeedName",
@@ -251,6 +275,14 @@
       "remark": "project/inbound/http: 保存成功但整站刷新失败（部分成功提示）"
     },
     {
+      "key": "cfgActivePath",
+      "value": "已激活路径：%s 条",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/locale_rows.html: 语言行已激活路径数量提示"
+    },
+    {
       "key": "cfgBadBodyCode",
       "value": "自定义 Body 代码不合法：不能包含 <!DOCTYPE> / <html> / <head> / <body> 这类结构性标签，且不超过 16 KiB",
       "scope": "response",
@@ -289,6 +321,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgConfirmRet",
+      "value": "确认下线被禁用语言的已激活路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/settings.html: 下线已有激活路径语言的显式确认勾选文案"
     },
     {
       "key": "cfgDomain",
@@ -361,6 +401,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/project/settings.html: 多语言路径方案选项（off）"
+    },
+    {
+      "key": "cfgRetireWarn",
+      "value": "当前站点有 %s 条已激活路径；禁用对应语言会下线这些 URL 并撤回发布产物，需勾选下方确认框后提交。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/settings.html: 已激活路径语言下线影响汇总警告"
     },
     {
       "key": "cfgSaveScripts",

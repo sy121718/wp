@@ -86,7 +86,9 @@ var txBoundaryAllow = map[string]string{
 
 	"internal/module/page/service/page_publish_url.go#syncOtherLangFS": "可接受：逻辑路径迁移提交后逐个已发布语种迁移**文件系统访问面**（Activate/Deactivate 或激活 301 重定向），跨文件系统不可与数据库同事务；任一语种失败即返回，调用方保持回执 pending 交收敛例程重放，各语种访问面按目标路径幂等迁移",
 
-	"internal/module/knowledge/service/knowledge_service.go#BuildSpace": "可接受：分批调用外部 embedding 接口（每批一次 HTTP 往返），状态与向量按批逐步落库；整段包进事务会让行锁横跨全部上游调用。MarkSpaceStatus 是进度/终态标记，ReplaceEmbeddings 先删后插且按整空间覆盖，失败时空间落到 inactive 并留 last_error，重跑即可收敛（幂等可重跑）",
+	"internal/module/page/service/page_redirect.go#activateRedirectOrCleanup": "可接受：if/else 互斥分支只执行单条删除（按 siteID 是否为空二选一），并非两次连续写",
+
+	"internal/module/page/service/page_redirect.go#UpdateRedirect": "可接受：if/else 互斥分支只执行单条更新（按 effectiveSiteID 是否为空二选一），文件系统切换在 DB 更新之后进行",
 }
 
 func TestServiceWritePathsHaveTransactionBoundary(t *testing.T) {

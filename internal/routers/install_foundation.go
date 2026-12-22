@@ -69,6 +69,9 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 		CaptureTrace: a.runtimeOpts.CaptureTrace,
 		OnChanged: func() {
 			i18n.Invalidate()
+			if w.sysconfig != nil && w.sysconfig.Service != nil {
+				w.sysconfig.Service.InvalidateCountries()
+			}
 			if w.pageSvc == nil {
 				return
 			}

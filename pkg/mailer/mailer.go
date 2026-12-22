@@ -3,6 +3,7 @@ package mailer
 import (
 	"context"
 	"fmt"
+	"net"
 
 	"go_wp/pkg/mailer/provider"
 )
@@ -48,6 +49,10 @@ type Config struct {
 	Encryption string
 	From       Address
 
+	// SMTP 出站策略（与保存/测试连接/worker 发送共用 CheckSMTPTarget）。
+	AllowedHosts []string
+	LookupIP     func(ctx context.Context, host string) ([]net.IPAddr, error)
+
 	// API 投递商（SES）的额外参数；SMTP 忽略。
 	Region    string
 	AccessKey string
@@ -59,12 +64,14 @@ func NewSender(cfg Config) (Sender, error) {
 	switch cfg.Provider {
 	case "", "smtp":
 		return provider.NewSMTPSender(provider.SMTPConfig{
-			Host:       cfg.Host,
-			Port:       cfg.Port,
-			Username:   cfg.Username,
-			Password:   cfg.Password,
-			Encryption: cfg.Encryption,
-			From:       cfg.From,
+			Host:         cfg.Host,
+			Port:         cfg.Port,
+			Username:     cfg.Username,
+			Password:     cfg.Password,
+			Encryption:   cfg.Encryption,
+			From:         cfg.From,
+			AllowedHosts: cfg.AllowedHosts,
+			LookupIP:     cfg.LookupIP,
 		})
 	case "ses":
 		return provider.NewSESSender(provider.SESConfig{

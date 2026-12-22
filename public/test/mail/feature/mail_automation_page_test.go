@@ -21,6 +21,7 @@ import (
 
 func newAutomationRouter(t *testing.T, f *mailFixture) *web.Router {
 	t.Helper()
+	setMailTestAdminAccess(t, func(*web.Ctx, string, string) bool { return true })
 	router := web.New(nil)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.Use(func(c *web.Ctx) {
@@ -178,7 +179,7 @@ func TestMailAutomationCanvasPageRenders(t *testing.T) {
 
 		`class="auto-palette"`, `id="autoMiniMap"`, `id="autoUndo"`, `id="autoRedo"`, `id="autoFit"`,
 
-		"@keyframes sky-fade-in-up",
+		// e6e6d85be 去掉控制面 CSP unsafe-inline 后不再内联 @keyframes sky-fade-in-up，改为外链样式表。
 		"/static/js/automation/index.js", "/static/css/automation.css",
 		// 保存按钮的文案已收口到词条 mlCanvasSave，结构判据落在按钮 id 上
 		// （internal/templates/admin/mail/mail_automation_canvas.html:46）。

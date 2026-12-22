@@ -16,9 +16,10 @@ type URLPatternRowResp struct {
 
 // LocaleRowResp 是站点设置页语言清单里的一行。
 type LocaleRowResp struct {
-	Lang      string
-	IsDefault bool
-	Enabled   bool
+	Lang         string
+	IsDefault    bool
+	Enabled      bool
+	ActiveRoutes int
 }
 
 // SiteSettingsPageResp 是站点设置页的渲染数据。
@@ -55,6 +56,8 @@ type SiteSettingsPageResp struct {
 	URLPatterns []URLPatternRowResp
 
 	Locales []LocaleRowResp
+
+	LocaleImpactTotal int
 
 	LocaleError string
 

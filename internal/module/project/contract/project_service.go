@@ -6,6 +6,8 @@ import (
 
 	projectdto "go_wp/internal/module/project/dto"
 	json "go_wp/pkg/jsonx"
+
+	"gorm.io/gorm"
 )
 
 type (
@@ -128,6 +130,8 @@ type ProjectService interface {
 
 	SiteLangURLMode(ctx context.Context, projectID string) (raw string, err error)
 
+	LocaleRetireImpacts(ctx context.Context, projectID string, langs []string) (affectedByLang map[string]int, err error)
+
 	SaveLocales(ctx context.Context, req *projectdto.LocalesSaveReq) (res []projectdto.LocaleResp, err error)
 
 	StructureTemplateOptions(ctx context.Context, projectID string) (opts []StructureTemplateOption, err error)
@@ -156,4 +160,12 @@ type LocaleRetirePort interface {
 
 	// RetireLocales 一次批量执行多语种路由与发布产物退役。
 	RetireLocales(ctx context.Context, projectID string, langs []string) (retired int, err error)
+}
+
+// LocaleRetireIntentPort 是可选的同事务持久待办接口：
+// 在站点语言清单提交的同一事务内先持久化 retire_locales 待办回执，
+// 提交后再执行真实下线；若下线事务写回执前失败，重启/收敛仍可凭该回执完成收尾。
+type LocaleRetireIntentPort interface {
+	RegisterLocaleRetireTx(ctx context.Context, tx *gorm.DB, projectID string, langs []string) (receiptID string, err error)
+	ExecuteLocaleRetireIntent(ctx context.Context, projectID, receiptID string, langs []string) (retired int, err error)
 }

@@ -76,6 +76,9 @@ type OutboundOperator interface {
 	OutboundFactsByRefsTx(ctx context.Context, tx *gorm.DB, projectID string, sourceRefs []string) (map[string]*OutboundOrderFacts, error)
 	ReturnInboundFactsTx(ctx context.Context, tx *gorm.DB, projectID, sourceRef string) (*ReturnInboundFacts, error)
 	CancelAftersaleDraftsTx(ctx context.Context, tx *gorm.DB, projectID, outboundRef, inboundRef string) error
+	// CancelOutboundDraftsTx 在调用方事务内按确定锁序撤销多张待出库单；任一已发包则整体拒绝。
+	// 已撤销或不存在的引用按幂等跳过。
+	CancelOutboundDraftsTx(ctx context.Context, tx *gorm.DB, projectID string, sourceRefs []string) error
 	// CreateOutboundTx 与 CreateReturnInboundTx 随调用方事务提交。
 	CreateOutboundTx(ctx context.Context, tx *gorm.DB, in *OutboundDraft) (string, error)
 	CreateReturnInboundTx(ctx context.Context, tx *gorm.DB, in *ReturnInboundDraft) (string, error)

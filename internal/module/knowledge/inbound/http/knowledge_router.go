@@ -35,6 +35,13 @@ func (m *KnowledgeModule) SetAI(ai knowledgeservice.EmbeddingAI) {
 	}
 }
 
+// RegisterTaskHandlers 注册知识库异步任务消费者（由组合根统一调用）。
+func (m *KnowledgeModule) RegisterTaskHandlers() {
+	if m != nil && m.Service != nil {
+		m.Service.RegisterTaskHandlers()
+	}
+}
+
 // Setup 挂载知识库页面与检索/导入入口。
 func (m *KnowledgeModule) Setup() {
 	if m == nil || m.Service == nil || m.platform == nil {
@@ -50,4 +57,5 @@ func (m *KnowledgeModule) Setup() {
 	p.AdminPages.Group("").Fragment().POST("/knowledge/documents/delete", mw.CasbinMiddlewareForPath("/admin/knowledge/documents/delete"), h.Delete).Name("admin.knowledge.knowledgeDocumentsDelete")
 	p.AdminPages.Group("").Fragment().POST("/knowledge/spaces/save", mw.CasbinMiddlewareForPath("/admin/knowledge/spaces/save"), h.SaveSpace).Name("admin.knowledge.knowledgeSpacesSave")
 	p.AdminPages.Group("").Fragment().POST("/knowledge/spaces/build", mw.CasbinMiddlewareForPath("/admin/knowledge/spaces/build"), h.BuildSpace).Name("admin.knowledge.knowledgeSpacesBuild")
+	p.AdminPages.Group("").JSON().GET("/knowledge/spaces/build/status", mw.CasbinMiddlewareForPath("/admin/knowledge"), h.BuildSpaceStatus).Name("admin.knowledge.knowledgeSpacesBuildStatus")
 }

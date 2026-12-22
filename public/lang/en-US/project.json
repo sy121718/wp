@@ -83,6 +83,14 @@
       "remark": "internal/module/project/enums/project_enums.go: ErrInvalidName had a zh-CN entry but no en-US one"
     },
     {
+      "key": "ErrLocaleBad",
+      "value": "Invalid language list: keep at least one language, at most one default language (must be enabled), and use only letters, digits, and hyphens.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "project/inbound/http: 保存站点语言清单校验失败"
+    },
+    {
       "key": "ErrLocaleNoTrs",
       "value": "This language has no interface strings yet and cannot be enabled. Add its strings in \"Translations\" first, then enable it.",
       "scope": "response",
@@ -113,6 +121,22 @@
       "httpCode": 400,
       "category": "project",
       "remark": "project/inbound/http: 页面入口没有工程作用域（存量 key，本批首次登记词条）"
+    },
+    {
+      "key": "ErrRetireFail",
+      "value": "Language settings were saved, but retiring active routes for %s failed; retry or inspect publish receipts.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "project",
+      "remark": "project/inbound/http: 语言设置提交后下线端口执行失败"
+    },
+    {
+      "key": "ErrRetireNeed",
+      "value": "Disabling %s will orphan %s active route(s); check the confirmation box and retry.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "project",
+      "remark": "project/inbound/http: 禁用已有激活路径的语言前需明确确认"
     },
     {
       "key": "ErrSiteNeedName",
@@ -283,6 +307,14 @@
       "remark": "project/inbound/http: 保存成功但整站刷新失败（部分成功提示）"
     },
     {
+      "key": "cfgActivePath",
+      "value": "%s active route(s)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/partials/locale_rows.html: 语言行已激活路径数量提示"
+    },
+    {
       "key": "cfgBadBodyCode",
       "value": "Invalid custom Body code: it must not contain structural tags such as <!DOCTYPE> / <html> / <head> / <body>, and it must stay under 16 KiB.",
       "scope": "response",
@@ -321,6 +353,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/templates/admin/project/settings.html"
+    },
+    {
+      "key": "cfgConfirmRet",
+      "value": "Confirm retiring active routes for disabled languages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/settings.html: 下线已有激活路径语言的显式确认勾选文案"
     },
     {
       "key": "cfgDomain",
@@ -393,6 +433,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/project/settings.html: 多语言路径方案选项（off）"
+    },
+    {
+      "key": "cfgRetireWarn",
+      "value": "This site has %s active route(s); disabling a language with active routes retires those URLs and withdraws artifacts, so check the confirmation box below before saving.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/project/settings.html: 已激活路径语言下线影响汇总警告"
     },
     {
       "key": "cfgSaveScripts",

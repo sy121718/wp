@@ -471,3 +471,20 @@ func TestNilInputsAreSafe(t *testing.T) {
 		t.Fatalf("nil ctx 单路应正常执行，实际 %v", err)
 	}
 }
+
+func TestMapAndEachPropagateParentCancel(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	if _, err := Map(ctx, 2, []int{1, 2, 3}, func(c context.Context, v int) (int, error) {
+		return v * 2, nil
+	}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Map 在父 ctx 已取消时应返回 context.Canceled，实际 %v", err)
+	}
+
+	if err := Each(ctx, 2, []int{1, 2, 3}, func(c context.Context, v int) error {
+		return nil
+	}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Each 在父 ctx 已取消时应返回 context.Canceled，实际 %v", err)
+	}
+}

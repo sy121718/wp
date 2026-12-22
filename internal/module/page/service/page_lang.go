@@ -634,8 +634,10 @@ func planHasExcludedLang(plan publish.PublicationPlan, excluded []string) bool {
 const langPublishSkipped = "skipped"
 
 type localeActiveRoute struct {
-	PageID string
-	Path   string
+	PageID      string
+	Path        string
+	ArtifactID  string
+	PublishedAt time.Time
 }
 
 func (s *Service) LocaleRetireImpact(ctx context.Context, projectID, lang string) (affected int, err error) {
@@ -667,8 +669,163 @@ func (s *Service) RetireLocale(ctx context.Context, projectID, lang string) (ret
 	return s.RetireLocales(ctx, projectID, []string{lang})
 }
 
+const localeRetireIntentPath = "/__locale_retire__"
+
+var _ projectcontract.LocaleRetireIntentPort = (*Service)(nil)
+
+// RegisterLocaleRetireTx 在站点语言配置提交的同一事务内持久化待下线意图回执，
+// 并快照当前激活路径的产物与回执身份，供提交后失败与重启恢复安全收敛。
+func (s *Service) RegisterLocaleRetireTx(ctx context.Context, tx *gorm.DB, projectID string, langs []string) (string, error) {
+	if s == nil || s.routes == nil || tx == nil {
+		return "", errors.New("语言下线待办登记端口或事务未装配")
+	}
+	cleanLangs := normalizeLangSlice(langs)
+	if strings.TrimSpace(projectID) == "" || len(cleanLangs) == 0 {
+		return "", nil
+	}
+	byLangRoutes, err := s.localeActiveRoutesByLangs(ctx, projectID, cleanLangs)
+	if err != nil {
+		return "", err
+	}
+	pathsByPage := make(map[string][]string)
+	pageOrder := make([]string, 0)
+	allPaths := make([]string, 0)
+	for _, lang := range cleanLangs {
+		for _, r := range byLangRoutes[lang] {
+			pid := strings.TrimSpace(r.PageID)
+			p := strings.TrimSpace(r.Path)
+			if pid == "" || p == "" {
+				continue
+			}
+			if _, ok := pathsByPage[pid]; !ok {
+				pageOrder = append(pageOrder, pid)
+			}
+			pathsByPage[pid] = append(pathsByPage[pid], p)
+			allPaths = append(allPaths, p)
+		}
+	}
+	identities := make(map[string]pubcontract.ReceiptPathIdentity, len(allPaths))
+	sort.Strings(pageOrder)
+	for _, pid := range pageOrder {
+		for k, v := range s.pathIdentities(ctx, projectID, pid, normalizeOldPaths(pathsByPage[pid])) {
+			identities[k] = v
+		}
+	}
+	return s.routes.BeginPublishReceiptTx(ctx, tx, &pubcontract.BeginPublishReceiptReq{
+		ProjectID:     projectID,
+		Path:          localeRetireIntentPath,
+		Lang:          strings.Join(cleanLangs, ","),
+		Action:        pubcontract.ReceiptActionRetireLocales,
+		OldPaths:      normalizeOldPaths(allPaths),
+		PathArtifacts: identities,
+		Owner: &pubcontract.ReceiptOwner{
+			SourceType: pubcontract.ReceiptSourceProject,
+			SourceID:   projectID,
+		},
+	})
+}
+
+// ExecuteLocaleRetireIntent 执行已持久化的语言下线待办，完成后将工程级待办回执结案。
+func (s *Service) ExecuteLocaleRetireIntent(ctx context.Context, projectID, receiptID string, langs []string) (int, error) {
+	retired, err := s.RetireLocales(ctx, projectID, langs)
+	if err != nil {
+		if strings.TrimSpace(receiptID) != "" {
+			s.NotifyPendingReceipt()
+		}
+		return retired, err
+	}
+	if strings.TrimSpace(receiptID) != "" {
+		if cerr := s.completePublishReceipt(ctx, receiptID); cerr != nil {
+			s.NotifyPendingReceipt()
+			return retired, cerr
+		}
+	}
+	return retired, nil
+}
+
+func (s *Service) recoverLocaleRetireReceipt(ctx context.Context, item pubcontract.PendingReceiptResp, projectID string) (bool, error) {
+	if _, perr := parseReceiptID(item.ID); perr != nil {
+		return false, perr
+	}
+	rawLangs := strings.Split(item.Lang, ",")
+	cleanLangs := normalizeLangSlice(rawLangs)
+	if len(cleanLangs) == 0 {
+		if cerr := s.completePublishReceipt(ctx, item.ID); cerr != nil {
+			return false, cerr
+		}
+		return true, nil
+	}
+	// 若语言已被重新启用，旧待办绝不得撤回重新启用语言的路径。
+	enabledSet := map[string]bool{}
+	if s.project != nil {
+		enabled, eerr := s.project.EnabledLangs(ctx, projectID)
+		if eerr != nil {
+			return false, eerr
+		}
+		for _, lang := range enabled {
+			enabledSet[strings.TrimSpace(lang)] = true
+		}
+	}
+	stillDisabled := make([]string, 0, len(cleanLangs))
+	for _, lang := range cleanLangs {
+		if !enabledSet[lang] {
+			stillDisabled = append(stillDisabled, lang)
+		}
+	}
+	if len(stillDisabled) == 0 {
+		if cerr := s.completePublishReceipt(ctx, item.ID); cerr != nil {
+			return false, cerr
+		}
+		return true, nil
+	}
+	var intentCreatedAt time.Time
+	if raw := strings.TrimSpace(item.CreatedAt); raw != "" {
+		if parsed, perr := time.Parse(time.RFC3339Nano, raw); perr == nil {
+			intentCreatedAt = parsed
+		}
+	}
+	if _, rerr := s.retireLocalesGuarded(ctx, projectID, stillDisabled, item.PathArtifacts, intentCreatedAt); rerr != nil {
+		return false, rerr
+	}
+	if serr := s.markProjectStaleForI18n(ctx, projectID); serr != nil {
+		return false, serr
+	}
+	if cerr := s.completePublishReceipt(ctx, item.ID); cerr != nil {
+		return false, cerr
+	}
+	return true, nil
+}
+
+func (s *Service) markProjectStaleForI18n(ctx context.Context, projectID string) error {
+	pid := strings.TrimSpace(projectID)
+	if pid == "" {
+		return nil
+	}
+	at := time.Now().UTC()
+	var ids []string
+	if err := s.model.TransactionScoped(ctx, pid, func(tx *gorm.DB) error {
+		got, merr := s.model.MarkStaleForI18nTx(ctx, tx, pid, at)
+		if merr != nil {
+			return merr
+		}
+		ids = got
+		if s.i18nPeer != nil {
+			return s.i18nPeer.MarkStaleForI18nTx(ctx, tx, pid)
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	s.logStaleImpact(ctx, "i18n", ids)
+	return nil
+}
+
 // RetireLocales 在单次批量查询与单事务内下线多个被禁用语言的路由及发布产物。
 func (s *Service) RetireLocales(ctx context.Context, projectID string, langs []string) (retired int, err error) {
+	return s.retireLocalesGuarded(ctx, projectID, langs, nil, time.Time{})
+}
+
+func (s *Service) retireLocalesGuarded(ctx context.Context, projectID string, langs []string, expected map[string]pubcontract.ReceiptPathIdentity, notPublishedAfter time.Time) (retired int, err error) {
 	cleanLangs := normalizeLangSlice(langs)
 	if len(cleanLangs) == 0 {
 		return 0, nil
@@ -682,13 +839,26 @@ func (s *Service) RetireLocales(ctx context.Context, projectID string, langs []s
 	pageOrder := make([]string, 0)
 	for _, lang := range cleanLangs {
 		routes := byLangRoutes[lang]
-		totalRoutes += len(routes)
 		for _, r := range routes {
 			pageID := strings.TrimSpace(r.PageID)
 			path := strings.TrimSpace(r.Path)
 			if pageID == "" || path == "" {
 				continue
 			}
+			// 恢复旧待办时，若该路径已被更新版本覆盖或发布时间晚于待办，跳过以避免误撤。
+			if len(expected) > 0 {
+				want, hasWant := expected[path]
+				if !hasWant {
+					continue
+				}
+				if want.ArtifactID != "" && r.ArtifactID != "" && want.ArtifactID != r.ArtifactID {
+					continue
+				}
+			}
+			if !notPublishedAfter.IsZero() && !r.PublishedAt.IsZero() && r.PublishedAt.After(notPublishedAfter) {
+				continue
+			}
+			totalRoutes++
 			if _, ok := pathsByPage[pageID]; !ok {
 				pageOrder = append(pageOrder, pageID)
 			}
@@ -829,7 +999,16 @@ func (s *Service) localeActiveRoutesByLangs(ctx context.Context, projectID strin
 		if strings.TrimSpace(pubs[i].ActivePath) == "" {
 			continue
 		}
-		out[pubs[i].Lang] = append(out[pubs[i].Lang], localeActiveRoute{PageID: pubs[i].PageID, Path: pubs[i].ActivePath})
+		artifactID := ""
+		if pubs[i].ArtifactID != nil {
+			artifactID = strings.TrimSpace(*pubs[i].ArtifactID)
+		}
+		out[pubs[i].Lang] = append(out[pubs[i].Lang], localeActiveRoute{
+			PageID:      pubs[i].PageID,
+			Path:        pubs[i].ActivePath,
+			ArtifactID:  artifactID,
+			PublishedAt: pubs[i].PublishedAt,
+		})
 	}
 	return out, nil
 }

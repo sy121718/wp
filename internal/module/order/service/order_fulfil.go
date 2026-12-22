@@ -142,7 +142,7 @@ func (s *Service) SyncFulfillment(ctx context.Context, projectID string, orderID
 		if lerr != nil || e == nil {
 			return orderenums.Err(orderenums.ErrOrderNotFound)
 		}
-		if e.FrozenAt != nil {
+		if e.FrozenAt != nil || e.Status == ordermodel.OrderStatusCancelled || e.Status == ordermodel.OrderStatusRefunded {
 			return nil
 		}
 		plans, perr := s.orders.ListPackagePlansTx(ctx, tx, projectID, orderID)

@@ -150,7 +150,9 @@ func (s *Service) RequestReturn(ctx context.Context, req *orderdto.ReturnRequest
 		if !returnableOrderStatuses[locked.Status] {
 			return orderenums.Err(orderenums.ErrReturnOrderNotReturnable)
 		}
-		returnable, lerr = s.returnableByItemTx(ctx, tx, locked.ProjectID, locked.ID, orderItems)
+		var prevQty map[uint64]int
+		var prevAmt map[uint64]int64
+		returnable, prevQty, prevAmt, lerr = s.returnableAndRefundedByItemTx(ctx, tx, locked.ProjectID, locked.ID, orderItems)
 		if lerr != nil {
 			return lerr
 		}
@@ -167,7 +169,7 @@ func (s *Service) RequestReturn(ctx context.Context, req *orderdto.ReturnRequest
 			if line.Quantity > returnable[it.ID] {
 				return fmt.Errorf("%w: %s", orderenums.Err(orderenums.ErrReturnQuantityExceeded), it.ProductName)
 			}
-			amount := lineRefundAmount(it, line.Quantity)
+			amount := cumulativeLineRefundAmount(it, prevQty[it.ID], prevAmt[it.ID], line.Quantity)
 			total += amount
 			items = append(items, &ordermodel.ReturnItemEntity{
 				OrderItemID:  it.ID,
@@ -302,19 +304,41 @@ func (s *Service) returnableByItem(ctx context.Context, projectID string, orderI
 }
 
 func (s *Service) returnableByItemTx(ctx context.Context, tx *gorm.DB, projectID string, orderID uint64, items []*ordermodel.OrderItemEntity) (map[uint64]int, error) {
+	returnable, _, _, err := s.returnableAndRefundedByItemTx(ctx, tx, projectID, orderID, items)
+	return returnable, err
+}
+
+func (s *Service) returnableAndRefundedByItemTx(ctx context.Context, tx *gorm.DB, projectID string, orderID uint64, items []*ordermodel.OrderItemEntity) (map[uint64]int, map[uint64]int, map[uint64]int64, error) {
 	ids, err := s.returns.IDsByOrderTx(ctx, tx, projectID, orderID, ordermodel.ReturnActiveStatuses)
 	if err != nil {
-		return nil, err
+		return nil, nil, nil, err
 	}
 	itemIDs := make([]uint64, 0, len(items))
 	for _, it := range items {
 		itemIDs = append(itemIDs, it.ID)
 	}
-	sums, serr := s.returns.SumQuantityByOrderItemsTx(ctx, tx, ids, itemIDs)
+	sums, amts, serr := s.returns.SumQuantityAndAmountByOrderItemsTx(ctx, tx, ids, itemIDs)
 	if serr != nil {
-		return nil, serr
+		return nil, nil, nil, serr
 	}
-	return returnableFromSums(items, sums), nil
+	return returnableFromSums(items, sums), sums, amts, nil
+}
+
+// cumulativeLineRefundAmount 按累计退货件数分摊行总额，保证分批退完后累计退款精确等于 LineTotal。
+func cumulativeLineRefundAmount(it *ordermodel.OrderItemEntity, prevQty int, prevAmt int64, qty int) int64 {
+	if it == nil || qty <= 0 || it.Quantity <= 0 {
+		return 0
+	}
+	newQty := prevQty + qty
+	if newQty > it.Quantity {
+		newQty = it.Quantity
+	}
+	target := it.LineTotal * int64(newQty) / int64(it.Quantity)
+	amount := target - prevAmt
+	if amount < 0 {
+		return 0
+	}
+	return amount
 }
 
 func returnableFromSums(items []*ordermodel.OrderItemEntity, sums map[uint64]int) map[uint64]int {

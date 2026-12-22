@@ -178,6 +178,13 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 			return cerr
 		}
 		newHash = compiled.Hash
+		if snap, serr := s.model.GetByID(ctx, page.ID, page.ProjectID); serr != nil {
+			s.abortPublishReceipt(ctx, receiptID, "读取页面输入代次失败")
+			return serr
+		} else if snap.InputVersion != page.InputVersion {
+			s.abortPublishReceipt(ctx, receiptID, "捕获的输入代次已过期")
+			return ErrInputMoved
+		}
 		loc := publish.ArtifactLocator(newHash)
 		pub, perr := s.publicationForSite(page.SiteID)
 		if perr != nil {
@@ -331,9 +338,10 @@ func (s *Service) settleUpdateURLFailure(ctx context.Context, page *pagemodel.Pa
 			Warn("改 URL 放弃：锁内发现新路径上的产物已不是本次激活的那一份")
 	case !updated && errors.Is(txErr, ErrInputMoved):
 
-		s.abortPublishReceipt(ctx, receiptID, "捕获的输入代次已过期")
+		s.keepPublishReceiptPending(receiptID, "访问面已切换但输入代次已过期，留 pending 交收敛判定")
+		s.NotifyPendingReceipt()
 		logger.Scene("page").With("pageId", page.ID).With("newPath", kernelNewPath).
-			Error(txErr, "URL 修改放弃（输入已变，未落定数据库）")
+			Error(txErr, "URL 修改放弃（访问面已切换且输入已变，回执保持 pending 交收敛判定）")
 	case !updated:
 
 		s.keepPublishReceiptPending(receiptID, "改 URL 提交段失败")

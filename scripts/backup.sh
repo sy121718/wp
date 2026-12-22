@@ -46,7 +46,7 @@ DB_PORT="${DB_PORT:-5432}"
 DB_USER="${DB_USER:-${GOWP_DB_USER:-$(yaml_db user)}}"
 DB_NAME="${DB_NAME:-${GOWP_DB_NAME:-$(yaml_db dbname)}}"
 DB_NAME="${DB_NAME:-wp}"
-ARTIFACT_ROOT="${ARTIFACT_ROOT:-${GO_WP_ARTIFACT_ROOT:-public/runtime}}"
+ARTIFACT_ROOT="${ARTIFACT_ROOT:-${GO_WP_ARTIFACT_ROOT:-public/runtime/artifacts}}"
 STORAGE_DIR="${STORAGE_DIR:-public/storage}"
 
 say() { printf '\033[1;34m›\033[0m %s\n' "$*"; }
@@ -85,7 +85,7 @@ if [ -d "$ARTIFACT_ROOT" ]; then
   # 是正常状态（取消发布后旧产物可能被清），不该挡住整份备份 —— 所以记录警告继续，
   # 但**如实报告**有多少条：静默跳过会让人以为激活状态完整恢复了。
   set +e
-  tar -czhf "$OUT/site/artifacts.tar.gz" -C "$(dirname "$ARTIFACT_ROOT")" "$(basename "$ARTIFACT_ROOT")" \
+  tar -czf "$OUT/site/artifacts.tar.gz" -C "$(dirname "$ARTIFACT_ROOT")" "$(basename "$ARTIFACT_ROOT")" \
     2> "$OUT/site/artifacts.tar.log"
   tar_rc=$?
   set -e

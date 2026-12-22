@@ -46,7 +46,7 @@ func (s *Service) Create(ctx context.Context, req *pagedto.CreateReq) (res *page
 
 	initial := req.DraftDocument
 	if blueprintID := strings.TrimSpace(req.BlueprintID); blueprintID != "" {
-		built, berr := s.initFromBlueprint(ctx, blueprintID)
+		built, berr := s.initFromBlueprint(ctx, req.ProjectID, blueprintID)
 		if berr != nil {
 			return nil, berr
 		}
@@ -98,11 +98,11 @@ func (s *Service) Create(ctx context.Context, req *pagedto.CreateReq) (res *page
 	return pageResp(page), nil
 }
 
-func (s *Service) initFromBlueprint(ctx context.Context, blueprintID string) (json.RawMessage, error) {
+func (s *Service) initFromBlueprint(ctx context.Context, projectID, blueprintID string) (json.RawMessage, error) {
 	if s.blueprints == nil {
 		return nil, pageenums.Err(pageenums.ErrBlueprintUnavailable)
 	}
-	doc, err := s.blueprints.InitPageDocument(ctx, blueprintID)
+	doc, err := s.blueprints.InitLatestPageDocumentForProject(ctx, projectID, blueprintID)
 	if err != nil {
 		// 对内层错因只记日志：%s: %w 会让 errors.As 先命中内层 *facing.Error，
 		// 把 key 和状态一起顶掉；而把 err.Error() 塞 Tail 又会命中

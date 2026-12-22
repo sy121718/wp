@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-//go:embed all:assets
+//go:embed assets/css/*.css assets/css/*.gz assets/js/ui/*.js assets/js/ui/*.gz
 var assetsFS embed.FS
 
 // AssetsFS 返回公共 UI 资产源，逻辑键与 /static URL 一致（js/ui/...、css/...）。

@@ -4,6 +4,7 @@ import (
 	knowledgedto "go_wp/internal/module/knowledge/dto"
 	knowledgeservice "go_wp/internal/module/knowledge/service"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -120,16 +121,31 @@ func (h *KnowledgeHandle) SaveSpace(c *web.Ctx) {
 	view.Success(c)
 }
 
-// BuildSpace 构建空间向量。
+// BuildSpace 将向量空间构建请求事务性入队到 sys_jobs（立即返回，不占用后台写请求等待外部 Embed）。
 func (h *KnowledgeHandle) BuildSpace(c *web.Ctx) {
 	req, err := binding.ParseForm[knowledgedto.EmbeddingSpaceBuildReq](c)
 	if err != nil {
 		view.FailParam(c, "knowledge.write")
 		return
 	}
-	if err := h.svc.BuildSpace(c.Request().Context(), req.Project, req.SpaceID); err != nil {
+	if _, err := h.svc.EnqueueBuildSpace(c.Request().Context(), req.Project, req.SpaceID); err != nil {
 		view.FailScene(c, "knowledge.write", err)
 		return
 	}
 	view.Success(c)
+}
+
+// BuildSpaceStatus 查询指定工程向量空间的构建状态与最近持久任务记录。
+func (h *KnowledgeHandle) BuildSpaceStatus(c *web.Ctx) {
+	req, err := binding.ParseQuery[knowledgedto.EmbeddingSpaceBuildReq](c)
+	if err != nil {
+		view.FailParam(c, "knowledge")
+		return
+	}
+	job, err := h.svc.BuildSpaceStatus(c.Request().Context(), req.Project, req.SpaceID)
+	if err != nil {
+		view.FailScene(c, "knowledge", err)
+		return
+	}
+	response.Success(c, job)
 }

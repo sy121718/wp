@@ -6,6 +6,8 @@ import (
 	"flag"
 	"fmt"
 	"go/format"
+	"go/parser"
+	"go/token"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -15,8 +17,8 @@ import (
 )
 
 var (
-	moduleNameRe = regexp.MustCompile(`^[a-z][a-z0-9]{1,7}$`)
-	exportNameRe = regexp.MustCompile(`^[A-Z][A-Za-z0-9]{1,40}$`)
+	existingModuleRe = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+	exportNameRe     = regexp.MustCompile(`^[A-Z][A-Za-z0-9]{1,40}$`)
 )
 
 // generatorDeps 抽象文件与格式化操作，测试注入临时目录。
@@ -42,7 +44,7 @@ func (d *dispatcher) runMakeEvent(_ context.Context, args []string) int {
 	return d.runGenerator("make:event", "make:event <module> <Event>", args, d.gen.eventSource)
 }
 
-type sourceBuilder func(module, name string) (fileSuffix string, source []byte, err error)
+type sourceBuilder func(pkgName, module, name string) (fileSuffix string, source []byte, err error)
 
 func (d *dispatcher) runGenerator(label, usage string, args []string, build sourceBuilder) int {
 	fs := flag.NewFlagSet(label, flag.ContinueOnError)
@@ -60,8 +62,8 @@ func (d *dispatcher) runGenerator(label, usage string, args []string, build sour
 
 	module := strings.TrimSpace(fs.Arg(0))
 	name := strings.TrimSpace(fs.Arg(1))
-	if !moduleNameRe.MatchString(module) {
-		fmt.Fprintf(d.stderr, "模块名 %q 非法：小写字母开头，长度 2~8\n", module)
+	if !existingModuleRe.MatchString(module) {
+		fmt.Fprintf(d.stderr, "模块名 %q 非法：小写字母开头，仅含小写字母、数字或下划线\n", module)
 		return 2
 	}
 	if !exportNameRe.MatchString(name) {
@@ -74,8 +76,19 @@ func (d *dispatcher) runGenerator(label, usage string, args []string, build sour
 		fmt.Fprintf(d.stderr, "模块 %s 不存在：%v\n先跑 make:module %s 创建模块\n", module, err, module)
 		return 1
 	}
+	serviceDir := filepath.Join(moduleDir, "service")
+	info, err := d.gen.stat(serviceDir)
+	if err != nil || !info.IsDir() {
+		fmt.Fprintf(d.stderr, "模块 %s 缺少 service 目录（%s），无法追加作业或事件骨架\n", module, serviceDir)
+		return 1
+	}
+	pkgName, perr := detectServicePackage(serviceDir, module+"service")
+	if perr != nil {
+		fmt.Fprintf(d.stderr, "识别模块 %s 的 service 包名失败：%v\n", module, perr)
+		return 1
+	}
 
-	suffix, source, err := build(module, name)
+	suffix, source, err := build(pkgName, module, name)
 	if err != nil {
 		fmt.Fprintf(d.stderr, "生成模板失败：%v\n", err)
 		return 1
@@ -86,13 +99,9 @@ func (d *dispatcher) runGenerator(label, usage string, args []string, build sour
 		return 1
 	}
 
-	target := filepath.Join(moduleDir, "service", snakeCase(name)+suffix)
+	target := filepath.Join(serviceDir, snakeCase(name)+suffix)
 	if _, err := d.gen.stat(target); err == nil {
 		fmt.Fprintf(d.stderr, "目标文件已存在，拒绝覆盖：%s\n", target)
-		return 1
-	}
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		fmt.Fprintf(d.stderr, "创建目录失败：%v\n", err)
 		return 1
 	}
 	if err := d.gen.writeFile(target, formatted, 0o644); err != nil {
@@ -104,20 +113,51 @@ func (d *dispatcher) runGenerator(label, usage string, args []string, build sour
 	if relErr != nil {
 		rel = target
 	}
-	fmt.Fprintf(d.stdout, "已生成 %s\n", rel)
+	fmt.Fprintf(d.stdout, "已生成 %s（package %s）\n", rel, pkgName)
 	switch label {
 	case "make:job":
-		fmt.Fprintf(d.stdout, "接线：在 internal/module/%s/inbound/http/%s_router.go 的 RegisterTaskHandlers 里调用 Register%sTaskHandler(db)\n", module, module, name)
+		fmt.Fprintf(d.stdout, "接线：在 internal/module/%s/inbound/http/%s_router.go 的 RegisterTaskHandlers 里调用 %s.Register%sTaskHandler(db)\n", module, module, pkgName, name)
 	case "make:event":
-		fmt.Fprintf(d.stdout, "接线：在组合根构造总线后调用 service.Register%sListeners(bus)\n", name)
+		fmt.Fprintf(d.stdout, "接线：提示——当前应用未装配全局 event.Bus；如需接入请先在组合根显式构造后再调用 %s.Register%sListeners(bus)\n", pkgName, name)
 	}
 	return 0
 }
 
+func detectServicePackage(dir, fallback string) (string, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return fallback, nil
+		}
+		return "", err
+	}
+	fset := token.NewFileSet()
+	found := ""
+	for _, entry := range entries {
+		name := entry.Name()
+		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		f, perr := parser.ParseFile(fset, filepath.Join(dir, name), nil, parser.PackageClauseOnly)
+		if perr != nil {
+			return "", perr
+		}
+		if found == "" {
+			found = f.Name.Name
+		} else if found != f.Name.Name {
+			return "", fmt.Errorf("service 目录存在不一致的包声明：%s 与 %s", found, f.Name.Name)
+		}
+	}
+	if found == "" {
+		return fallback, nil
+	}
+	return found, nil
+}
+
 // jobSource 生成队列任务骨架：TaskType 常量 + 载荷 + handler + 注册函数。
-func (deps generatorDeps) jobSource(module, name string) (string, []byte, error) {
+func (deps generatorDeps) jobSource(pkgName, module, name string) (string, []byte, error) {
 	taskType := module + ":" + kebabCase(name)
-	src := fmt.Sprintf(`package service
+	src := fmt.Sprintf(`package %s
 
 import (
 	"context"
@@ -151,13 +191,13 @@ func handle%s(db *gorm.DB) queue.Handler {
 		return nil
 	}
 }
-`, name, module, name, taskType, name, name, name, name, name, name, name, name)
+`, pkgName, name, module, name, taskType, name, name, name, name, name, name, name, name)
 	return "_task.go", []byte(src), nil
 }
 
 // eventSource 生成事件监听骨架。
-func (deps generatorDeps) eventSource(module, name string) (string, []byte, error) {
-	src := fmt.Sprintf(`package service
+func (deps generatorDeps) eventSource(pkgName, module, name string) (string, []byte, error) {
+	src := fmt.Sprintf(`package %s
 
 import (
 	"context"
@@ -182,7 +222,7 @@ func handle%s(_ context.Context, e %s) error {
 	// 同步档返回 error 会中断业务并回滚；其他档只记日志。
 	return nil
 }
-`, name, module, name, name, name, name, name, "event:"+module+":"+kebabCase(name), name, name, name)
+`, pkgName, name, module, name, name, name, name, name, "event:"+module+":"+kebabCase(name), name, name, name)
 	return "_event.go", []byte(src), nil
 }
 

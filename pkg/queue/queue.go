@@ -103,6 +103,12 @@ func Shutdown() error { return currentProvider().Shutdown() }
 func Close() error    { return Shutdown() }
 func IsInited() bool  { return currentProvider().IsInited() }
 
+// SupportsTxEnqueue 返回当前队列 provider 是否支持与业务事务共提交的持久入队（仅 postgres）。
+func SupportsTxEnqueue() bool {
+	_, ok := currentProvider().(queueprovider.TxEnqueuer)
+	return ok
+}
+
 func Ready() error {
 	if !IsInited() {
 		return fmt.Errorf("任务队列组件未初始化")

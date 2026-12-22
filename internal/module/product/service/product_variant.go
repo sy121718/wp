@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"github.com/google/uuid"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
 	productcontract "go_wp/internal/module/product/contract"
@@ -425,6 +426,12 @@ func encodeSKULinesReq(req []productdto.SKULineReq) json.RawMessage {
 // BulkUpdateVariantPrices 一次给多个变量设价（全成或全败，同事务）。
 func (s *Service) BulkUpdateVariantPrices(ctx context.Context, req *productdto.BulkVariantPriceReq) error {
 	if req == nil || strings.TrimSpace(req.ProductID) == "" || len(req.VariantIDs) == 0 {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
+	if math.IsNaN(req.Price) || math.IsInf(req.Price, 0) || req.Price < 0 {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
+	if req.ComparePrice != nil && (math.IsNaN(*req.ComparePrice) || math.IsInf(*req.ComparePrice, 0) || *req.ComparePrice < 0) {
 		return productenums.Err(productenums.ErrInvalidParam)
 	}
 	pid, err := s.resolveProjectID(ctx, req.ProjectID)

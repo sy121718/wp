@@ -379,20 +379,39 @@ func (m *Model) SaveSpace(ctx context.Context, projectID string, space *Embeddin
 		if space.Status == "" {
 			space.Status = "active"
 		}
-		if resetEmbeddings {
-			if err := tx.Table("kb_chunk_embeddings").
-				Where("project_id = ? AND space_id = ?", projectID, space.ID).Delete(nil).Error; err != nil {
-				return err
+		var existing EmbeddingSpace
+		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("project_id = ? AND space_key = ?", projectID, space.SpaceKey).First(&existing).Error
+		switch {
+		case err == nil:
+			if existing.Status == "building" && !resetEmbeddings {
+				// 构建中编辑显示属性不推进 update_time，保持当前构建 claimTime 围栏。
+				return tx.Model(&EmbeddingSpace{}).
+					Where("project_id = ? AND id = ?", projectID, existing.ID).
+					UpdateColumns(map[string]any{
+						"name": space.Name, "provider_id": space.ProviderID, "provider_key": space.ProviderKey,
+						"model": space.Model, "dimensions": space.Dimensions, "status": existing.Status,
+						"last_error": existing.LastError,
+					}).Error
 			}
+			if resetEmbeddings {
+				if err := tx.Table("kb_chunk_embeddings").
+					Where("project_id = ? AND space_id = ?", projectID, existing.ID).Delete(nil).Error; err != nil {
+					return err
+				}
+			}
+			return tx.Model(&EmbeddingSpace{}).
+				Where("project_id = ? AND id = ?", projectID, existing.ID).
+				Updates(map[string]any{
+					"name": space.Name, "provider_id": space.ProviderID, "provider_key": space.ProviderKey,
+					"model": space.Model, "dimensions": space.Dimensions, "status": space.Status,
+					"last_error": "", "update_time": time.Now(),
+				}).Error
+		case errors.Is(err, gorm.ErrRecordNotFound):
+			return tx.Create(space).Error
+		default:
+			return err
 		}
-		return tx.Clauses(clause.OnConflict{
-			Columns: []clause.Column{{Name: "project_id"}, {Name: "space_key"}},
-			DoUpdates: clause.Assignments(map[string]any{
-				"name": space.Name, "provider_id": space.ProviderID, "provider_key": space.ProviderKey,
-				"model": space.Model, "dimensions": space.Dimensions, "status": space.Status,
-				"last_error": "", "update_time": time.Now(),
-			}),
-		}).Create(space).Error
 	})
 }
 
@@ -450,6 +469,131 @@ func (m *Model) MarkSpaceStatus(ctx context.Context, projectID, spaceID, status,
 	})
 }
 
+// ErrBuildSuperseded 表示当前构建持有的抢占时间戳已被更新的构建取代，严禁写回覆盖。
+var ErrBuildSuperseded = errors.New("knowledge: build claim superseded")
+
+// BuildJobRow 是 sys_jobs 中知识构建任务的只读投影。
+type BuildJobRow struct {
+	ID          int64     `gorm:"column:id"`
+	State       string    `gorm:"column:state"`
+	Attempt     int       `gorm:"column:attempt"`
+	MaxAttempts int       `gorm:"column:max_attempts"`
+	LastError   string    `gorm:"column:last_error"`
+	UpdateTime  time.Time `gorm:"column:update_time"`
+}
+
+// LatestBuildJob 读取某工程指定空间最近一条持久构建作业。
+func (m *Model) LatestBuildJob(ctx context.Context, kind, projectID, spaceID string) (*BuildJobRow, error) {
+	var row BuildJobRow
+	err := m.db.WithContext(ctx).Table("public.sys_jobs").
+		Select("id, state, attempt, max_attempts, last_error, update_time").
+		Where("kind = ? AND payload->>'projectId' = ? AND payload->>'spaceId' = ?", kind, projectID, spaceID).
+		Order("id DESC").Limit(1).Take(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+// EnqueueSpaceBuildTx 在工程作用域事务内校验空间存在并执行调用方传入的事务入队回调。
+func (m *Model) EnqueueSpaceBuildTx(ctx context.Context, projectID, spaceID string, enqueue func(tx *gorm.DB) error) (bool, error) {
+	var exists bool
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		var sp EmbeddingSpace
+		qerr := tx.Where("project_id = ? AND id = ?", projectID, spaceID).First(&sp).Error
+		if errors.Is(qerr, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		if qerr != nil {
+			return qerr
+		}
+		exists = true
+		if enqueue == nil {
+			return nil
+		}
+		return enqueue(tx)
+	})
+	return exists, err
+}
+
+// TryClaimSpaceBuilding 原子抢占向量空间为 building 状态，避免同空间并发重复构建；
+// 返回写入的微秒级 claimTime 作为围栏令牌，防止过期 worker 覆写后续构建结果。
+func (m *Model) TryClaimSpaceBuilding(ctx context.Context, projectID, spaceID string, staleBefore time.Time) (bool, time.Time, error) {
+	return m.claimSpaceBuilding(ctx, projectID, spaceID, "project_id = ? AND id = ? AND (status <> ? OR update_time < ?)",
+		projectID, spaceID, "building", staleBefore)
+}
+
+// TakeoverSpaceBuilding 由获得新队列租约的重试 worker 接管上次崩溃遗留的 building 空间。
+func (m *Model) TakeoverSpaceBuilding(ctx context.Context, projectID, spaceID string, claimedBefore time.Time) (bool, time.Time, error) {
+	return m.claimSpaceBuilding(ctx, projectID, spaceID, "project_id = ? AND id = ? AND status = ? AND update_time < ?",
+		projectID, spaceID, "building", claimedBefore)
+}
+
+func (m *Model) claimSpaceBuilding(ctx context.Context, projectID, spaceID, where string, args ...any) (bool, time.Time, error) {
+	claimTime := time.Now().UTC().Truncate(time.Microsecond)
+	var affected int64
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		res := tx.Model(&EmbeddingSpace{}).Where(where, args...).
+			Updates(map[string]any{"status": "building", "last_error": "", "update_time": claimTime})
+		affected = res.RowsAffected
+		return res.Error
+	})
+	return affected > 0, claimTime, err
+}
+
+// MarkSpaceStatusIfClaimed 仅当空间仍处于本次 claimTime 对应的 building 状态时才收尾，
+// 防止失租约的旧 worker 覆盖更新的构建状态。
+func (m *Model) MarkSpaceStatusIfClaimed(ctx context.Context, projectID, spaceID string, claimTime time.Time, status, errText string) (bool, error) {
+	var affected int64
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		res := tx.Model(&EmbeddingSpace{}).
+			Where("project_id = ? AND id = ? AND status = ? AND update_time = ?", projectID, spaceID, "building", claimTime).
+			Updates(map[string]any{"status": status, "last_error": errText, "update_time": time.Now().UTC().Truncate(time.Microsecond)})
+		affected = res.RowsAffected
+		return res.Error
+	})
+	return affected > 0, err
+}
+
+func replaceEmbeddingsTx(tx *gorm.DB, projectID, spaceID string, rows []ChunkEmbedding) error {
+	if err := tx.Table("kb_chunk_embeddings").
+		Where("project_id = ? AND space_id = ?", projectID, spaceID).Delete(nil).Error; err != nil {
+		return err
+	}
+	for _, row := range rows {
+		if err := tx.Exec(`INSERT INTO kb_chunk_embeddings
+			(id, project_id, space_id, chunk_id, document_version_id, dimensions, embedding)
+			VALUES (?, ?, ?, ?, ?, 1536, ?::vector)`,
+			uuid.NewString(), projectID, spaceID, row.ChunkID, row.DocumentVersionID, row.Vector).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ReplaceEmbeddingsIfClaimed 在单事务内先锁行复核 claimTime 围栏，再原子替换向量并置 active；
+// 围栏失效则返回 ErrBuildSuperseded 并整体回滚，保留既有向量不暴露半成品。
+func (m *Model) ReplaceEmbeddingsIfClaimed(ctx context.Context, projectID, spaceID string, claimTime time.Time, rows []ChunkEmbedding) error {
+	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		var sp EmbeddingSpace
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("project_id = ? AND id = ?", projectID, spaceID).First(&sp).Error; err != nil {
+			return err
+		}
+		if sp.Status != "building" || !sp.UpdateTime.UTC().Truncate(time.Microsecond).Equal(claimTime.UTC().Truncate(time.Microsecond)) {
+			return ErrBuildSuperseded
+		}
+		if err := replaceEmbeddingsTx(tx, projectID, spaceID, rows); err != nil {
+			return err
+		}
+		return tx.Model(&EmbeddingSpace{}).Where("project_id = ? AND id = ?", projectID, spaceID).
+			Updates(map[string]any{"status": "active", "last_error": "", "update_time": time.Now().UTC().Truncate(time.Microsecond)}).Error
+	})
+}
+
 // ListCurrentChunks 读取可用于向量化的 current 分块。
 func (m *Model) ListCurrentChunks(ctx context.Context, projectID string, limit int) ([]CurrentChunk, error) {
 	var rows []CurrentChunk
@@ -477,19 +621,7 @@ func (m *Model) CountEmbeddings(ctx context.Context, projectID, spaceID string) 
 // ReplaceEmbeddings 覆盖空间向量；pgvector 的 text→vector 转换必须用显式 cast。
 func (m *Model) ReplaceEmbeddings(ctx context.Context, projectID, spaceID string, rows []ChunkEmbedding) error {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		if err := tx.Table("kb_chunk_embeddings").
-			Where("project_id = ? AND space_id = ?", projectID, spaceID).Delete(nil).Error; err != nil {
-			return err
-		}
-		for _, row := range rows {
-			if err := tx.Exec(`INSERT INTO kb_chunk_embeddings
-				(id, project_id, space_id, chunk_id, document_version_id, dimensions, embedding)
-				VALUES (?, ?, ?, ?, ?, 1536, ?::vector)`,
-				uuid.NewString(), projectID, spaceID, row.ChunkID, row.DocumentVersionID, row.Vector).Error; err != nil {
-				return err
-			}
-		}
-		return nil
+		return replaceEmbeddingsTx(tx, projectID, spaceID, rows)
 	})
 }
 

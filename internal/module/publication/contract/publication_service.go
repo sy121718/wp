@@ -16,6 +16,7 @@ const (
 
 	ReceiptActionDeactivate     = pubdto.ReceiptActionDeactivate
 	ReceiptActionWithdrawTarget = pubdto.ReceiptActionWithdrawTarget
+	ReceiptActionRetireLocales  = pubdto.ReceiptActionRetireLocales
 
 	ReceiptSourcePage         = pubdto.ReceiptSourcePage
 	ReceiptSourcePresentation = pubdto.ReceiptSourcePresentation

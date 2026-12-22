@@ -4,7 +4,10 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
+	"fmt"
 	"math"
+	"net/http"
 	"net/url"
 	"path"
 	"regexp"
@@ -21,8 +24,26 @@ import (
 	knowledgeenums "go_wp/internal/module/knowledge/enums"
 	knowledgemodel "go_wp/internal/module/knowledge/model"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/queue"
 )
+
+const (
+	// TaskKnowledgeBuildSpace 是知识库向量空间异步重建的持久化队列任务类型。
+	TaskKnowledgeBuildSpace = "knowledge:space:build"
+	buildJobMaxRetry        = 2
+	buildJobUniqueTTL       = 30 * time.Minute
+)
+
+// BuildSpacePayload 只保存工程与空间标识，绝不把向量结果塞进通用队列 JSON。
+type BuildSpacePayload struct {
+	ProjectID string `json:"projectId"`
+	SpaceID   string `json:"spaceId"`
+}
+
+// ErrBuildSuperseded 透出模型层围栏失效错误。
+var ErrBuildSuperseded = knowledgemodel.ErrBuildSuperseded
 
 const (
 	chunkSize     = 800
@@ -31,6 +52,11 @@ const (
 	chunkLimit    = 5000
 	searchLimit   = 20
 	searchMax     = 100
+
+	// BuildSpaceTimeout 是单次向量重建的默认有界总超时。
+	BuildSpaceTimeout    = 2 * time.Minute
+	buildStatusTimeout   = 5 * time.Second
+	buildingStaleTimeout = 15 * time.Minute
 )
 
 var (
@@ -361,8 +387,149 @@ func (s *Service) SaveSpace(ctx context.Context, req *knowledgedto.EmbeddingSpac
 	return s.m.SaveSpace(ctx, projectID, space, resetEmbeddings)
 }
 
-// BuildSpace 为当前分块生成 embedding 并写入 HNSW 索引表。
+// RegisterTaskHandlers 向全局持久化队列注册知识库向量重建消费者。
+func (s *Service) RegisterTaskHandlers() {
+	if s == nil {
+		return
+	}
+	queue.Register(TaskKnowledgeBuildSpace, s.handleBuildSpace)
+}
+
+func (s *Service) handleBuildSpace(ctx context.Context, raw []byte) error {
+	var p BuildSpacePayload
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return fmt.Errorf("knowledge: 解析构建任务载荷失败: %w", err)
+	}
+	// worker 任务持有队列租约；重试时可以接管上一次崩溃遗留的 building 占用。
+	err := s.buildSpace(ctx, p.ProjectID, p.SpaceID, true)
+	if err == nil {
+		return nil
+	}
+	if isPermanentBuildError(err) {
+		return nil
+	}
+	return err
+}
+
+func isPermanentBuildError(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, ErrBuildSuperseded) {
+		return false
+	}
+	if status, ok := facing.StatusOf(err); ok && status == http.StatusConflict {
+		return false
+	}
+	return errors.Is(err, knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)) ||
+		errors.Is(err, knowledgeenums.Err(knowledgeenums.ErrKnowledgeMissing))
+}
+
+// EnqueueBuildSpace 校验工程作用域与前置条件后，把构建请求事务性入队到 sys_jobs。
+// 同一 (projectId, spaceId) 在活动态由 uq_sys_jobs_unique_key 自动幂等去重，并返回可查询的任务状态。
+func (s *Service) EnqueueBuildSpace(ctx context.Context, projectID, spaceID string) (*knowledgedto.BuildSpaceJobResp, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	projectID = strings.TrimSpace(projectID)
+	spaceID = strings.TrimSpace(spaceID)
+	if projectID == "" || spaceID == "" {
+		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
+	}
+	if s.ai == nil {
+		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeDependency)
+	}
+	if !queue.SupportsTxEnqueue() || !queue.IsInited() {
+		return nil, facing.WithStatus(
+			fmt.Errorf("%w: 知识库向量异步重建需要持久队列（请配置 queue.enabled=true、queue.provider=postgres，并在消费实例开启 queue.run_worker=true）；当前持久任务不支持任务级取消", knowledgeenums.Err(knowledgeenums.ErrKnowledgeDependency)),
+			http.StatusServiceUnavailable,
+		)
+	}
+	available, err := s.m.VectorAvailable(ctx)
+	if err != nil || !available {
+		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeDependency)
+	}
+	exists, err := s.m.EnqueueSpaceBuildTx(ctx, projectID, spaceID, func(tx *gorm.DB) error {
+		return queue.EnqueueTx(ctx, tx, TaskKnowledgeBuildSpace, BuildSpacePayload{
+			ProjectID: projectID,
+			SpaceID:   spaceID,
+		}, queue.WithUnique(buildJobUniqueTTL), queue.WithMaxRetry(buildJobMaxRetry))
+	})
+	if err != nil {
+		if errors.Is(err, queue.ErrTxEnqueueUnsupported) {
+			return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeDependency)
+		}
+		return nil, err
+	}
+	if !exists {
+		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeMissing)
+	}
+	return s.BuildSpaceStatus(ctx, projectID, spaceID)
+}
+
+// BuildSpaceStatus 在工程作用域下查询向量空间状态及最近一条持久构建作业。
+func (s *Service) BuildSpaceStatus(ctx context.Context, projectID, spaceID string) (*knowledgedto.BuildSpaceJobResp, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	projectID = strings.TrimSpace(projectID)
+	spaceID = strings.TrimSpace(spaceID)
+	if projectID == "" || spaceID == "" {
+		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
+	}
+	space, err := s.m.SpaceByID(ctx, projectID, spaceID)
+	if err != nil {
+		return nil, err
+	}
+	if space == nil {
+		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeMissing)
+	}
+	resp := &knowledgedto.BuildSpaceJobResp{
+		ProjectID:   projectID,
+		SpaceID:     spaceID,
+		SpaceStatus: space.Status,
+		LastError:   space.LastError,
+		UpdatedAt:   space.UpdateTime.UTC().Format(time.RFC3339),
+	}
+	job, jerr := s.m.LatestBuildJob(ctx, TaskKnowledgeBuildSpace, projectID, spaceID)
+	if jerr != nil {
+		return nil, jerr
+	}
+	if job != nil {
+		resp.JobID = job.ID
+		resp.JobState = job.State
+		resp.Attempt = job.Attempt
+		resp.MaxAttempts = job.MaxAttempts
+		resp.JobError = job.LastError
+	}
+	return resp, nil
+}
+
+// markSpaceStatusIfClaimedDetached 使用脱离调用方取消信号且带 5s 有界超时的上下文，
+// 在 claimTime 围栏仍然有效时收尾空间状态（旧 worker 绝不覆盖新构建）。
+func (s *Service) markSpaceStatusIfClaimedDetached(ctx context.Context, projectID, spaceID string, claimTime time.Time, status, errText string) error {
+	base := ctx
+	if base == nil {
+		base = context.Background()
+	}
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(base), buildStatusTimeout)
+	defer cancel()
+	_, err := s.m.MarkSpaceStatusIfClaimed(cleanupCtx, projectID, spaceID, claimTime, status, errText)
+	return err
+}
+
+// BuildSpace 为当前分块生成 embedding 并经 claimTime 围栏原子写入 HNSW 索引表。
 func (s *Service) BuildSpace(ctx context.Context, projectID, spaceID string) error {
+	return s.buildSpace(ctx, projectID, spaceID, false)
+}
+
+func (s *Service) buildSpace(ctx context.Context, projectID, spaceID string, workerRetry bool) error {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	buildCtx, cancel := context.WithTimeout(ctx, BuildSpaceTimeout)
+	defer cancel()
+
 	projectID = strings.TrimSpace(projectID)
 	spaceID = strings.TrimSpace(spaceID)
 	if projectID == "" || spaceID == "" {
@@ -371,28 +538,69 @@ func (s *Service) BuildSpace(ctx context.Context, projectID, spaceID string) err
 	if s.ai == nil {
 		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeDependency)
 	}
-	available, err := s.m.VectorAvailable(ctx)
+	available, err := s.m.VectorAvailable(buildCtx)
 	if err != nil || !available {
 		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeDependency)
 	}
-	space, err := s.m.SpaceByID(ctx, projectID, spaceID)
+	space, err := s.m.SpaceByID(buildCtx, projectID, spaceID)
 	if err != nil {
 		return err
 	}
 	if space == nil {
 		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeMissing)
 	}
-	chunks, err := s.m.ListCurrentChunks(ctx, projectID, 5000)
+	claimed, claimTime, err := s.m.TryClaimSpaceBuilding(buildCtx, projectID, spaceID, s.now().Add(-buildingStaleTimeout))
 	if err != nil {
 		return err
 	}
+	if !claimed {
+		// 队列租约过期后重试的 worker 可以接管崩溃遗留的短暂 building，避免任务被吞成成功。
+		if workerRetry {
+			claimed, claimTime, err = s.m.TakeoverSpaceBuilding(buildCtx, projectID, spaceID, s.now())
+			if err != nil {
+				return err
+			}
+		}
+		if !claimed {
+			return facing.WithStatus(fmt.Errorf("%w: 向量空间正在构建中，请勿重复触发", knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)), http.StatusConflict)
+		}
+	}
+	settled := false
+	defer func() {
+		if !settled {
+			errText := "build_aborted"
+			if buildCtx.Err() != nil {
+				errText = "build_canceled"
+			}
+			_ = s.markSpaceStatusIfClaimedDetached(ctx, projectID, spaceID, claimTime, "inactive", errText)
+		}
+	}()
+
+	const maxBuildChunks = 5000
+	chunks, err := s.m.ListCurrentChunks(buildCtx, projectID, maxBuildChunks+1)
+	if err != nil {
+		settled = true
+		_ = s.markSpaceStatusIfClaimedDetached(ctx, projectID, spaceID, claimTime, "inactive", "chunk_read_failed")
+		return err
+	}
+	if len(chunks) > maxBuildChunks {
+		settled = true
+		_ = s.markSpaceStatusIfClaimedDetached(ctx, projectID, spaceID, claimTime, "inactive", "chunk_limit_exceeded")
+		return fmt.Errorf("%w: 当前分块超过单次重建上限 %d，已拒绝标记为 active", knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid), maxBuildChunks)
+	}
 	if len(chunks) == 0 {
+		settled = true
+		_ = s.markSpaceStatusIfClaimedDetached(ctx, projectID, spaceID, claimTime, "inactive", "no_chunks")
 		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
 	}
-	_ = s.m.MarkSpaceStatus(ctx, projectID, spaceID, "building", "")
 	const batchSize = 32
 	rows := make([]knowledgemodel.ChunkEmbedding, 0, len(chunks))
 	for start := 0; start < len(chunks); start += batchSize {
+		if cerr := buildCtx.Err(); cerr != nil {
+			settled = true
+			_ = s.markSpaceStatusIfClaimedDetached(ctx, projectID, spaceID, claimTime, "inactive", "build_canceled")
+			return cerr
+		}
 		end := start + batchSize
 		if end > len(chunks) {
 			end = len(chunks)
@@ -401,11 +609,16 @@ func (s *Service) BuildSpace(ctx context.Context, projectID, spaceID string) err
 		for _, chunk := range chunks[start:end] {
 			inputs = append(inputs, chunk.Content)
 		}
-		embedded, eerr := s.ai.Embed(ctx, &aicontract.EmbeddingReq{
+		embedded, eerr := s.ai.Embed(buildCtx, &aicontract.EmbeddingReq{
 			ProviderID: space.ProviderID, Model: space.Model, Input: inputs,
 		})
 		if eerr != nil || embedded == nil || len(embedded.Vectors) != len(inputs) {
-			_ = s.m.MarkSpaceStatus(ctx, projectID, spaceID, "inactive", "embedding_failed")
+			errText := "embedding_failed"
+			if buildCtx.Err() != nil {
+				errText = "build_canceled"
+			}
+			settled = true
+			_ = s.markSpaceStatusIfClaimedDetached(ctx, projectID, spaceID, claimTime, "inactive", errText)
 			if eerr != nil {
 				return eerr
 			}
@@ -413,7 +626,8 @@ func (s *Service) BuildSpace(ctx context.Context, projectID, spaceID string) err
 		}
 		for i, vector := range embedded.Vectors {
 			if len(vector) != 1536 {
-				_ = s.m.MarkSpaceStatus(ctx, projectID, spaceID, "inactive", "dimension_mismatch")
+				settled = true
+				_ = s.markSpaceStatusIfClaimedDetached(ctx, projectID, spaceID, claimTime, "inactive", "dimension_mismatch")
 				return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
 			}
 			rows = append(rows, knowledgemodel.ChunkEmbedding{
@@ -422,11 +636,24 @@ func (s *Service) BuildSpace(ctx context.Context, projectID, spaceID string) err
 			})
 		}
 	}
-	if err := s.m.ReplaceEmbeddings(ctx, projectID, spaceID, rows); err != nil {
-		_ = s.m.MarkSpaceStatus(ctx, projectID, spaceID, "inactive", "write_failed")
+	if cerr := buildCtx.Err(); cerr != nil {
+		settled = true
+		_ = s.markSpaceStatusIfClaimedDetached(ctx, projectID, spaceID, claimTime, "inactive", "build_canceled")
+		return cerr
+	}
+	settled = true
+	if err := s.m.ReplaceEmbeddingsIfClaimed(buildCtx, projectID, spaceID, claimTime, rows); err != nil {
+		if errors.Is(err, ErrBuildSuperseded) {
+			return err
+		}
+		errText := "write_failed"
+		if buildCtx.Err() != nil {
+			errText = "build_canceled"
+		}
+		_ = s.markSpaceStatusIfClaimedDetached(ctx, projectID, spaceID, claimTime, "inactive", errText)
 		return err
 	}
-	return s.m.MarkSpaceStatus(ctx, projectID, spaceID, "active", "")
+	return nil
 }
 
 func (s *Service) hybridHits(ctx context.Context, projectID, query string) ([]knowledgecontract.Hit, error) {

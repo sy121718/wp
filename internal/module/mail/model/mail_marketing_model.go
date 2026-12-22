@@ -505,6 +505,21 @@ func (m *MailModel) UpdateCampaignFields(ctx context.Context, id uint64, fields 
 	return m.tx(ctx).Model(&MailCampaignEntity{}).Where("id = ?", id).Updates(fields).Error
 }
 
+// CancelScheduledCampaign 原子取消仍处于 scheduled 状态的定时活动，避免与调度器抢占互相覆盖。
+func (m *MailModel) CancelScheduledCampaign(ctx context.Context, id uint64) (cancelled bool, err error) {
+	res := m.tx(ctx).Model(&MailCampaignEntity{}).
+		Where("id = ? AND status = ?", id, CampaignStatusScheduled).
+		Updates(map[string]any{
+			"status":       CampaignStatusDraft,
+			"scheduled_at": nil,
+			"update_time":  time.Now(),
+		})
+	if res.Error != nil {
+		return false, res.Error
+	}
+	return res.RowsAffected > 0, nil
+}
+
 // ClaimCampaignSending 原子抢占群发启动权：仅草稿/失败态允许进入发送中，防止并发双击双发。
 func (m *MailModel) ClaimCampaignSending(ctx context.Context, id uint64, fields map[string]any) (claimed bool, err error) {
 	res := m.tx(ctx).Model(&MailCampaignEntity{}).

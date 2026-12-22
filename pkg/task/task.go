@@ -261,6 +261,9 @@ func Map[T, R any](
 	if first != nil {
 		return nil, first
 	}
+	if err := subCtx.Err(); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 

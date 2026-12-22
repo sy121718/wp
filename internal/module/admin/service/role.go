@@ -77,7 +77,7 @@ func (s *Service) RoleCreate(ctx context.Context, req *admindto.RoleCreateReq) e
 		entity.Remark = &req.Remark
 	}
 
-	reloadPolicy := false
+	var reloadTaskID int64
 	err = s.rm.Transaction(ctx, func(tx *gorm.DB) error {
 		if err := s.rm.CreateTx(ctx, tx, entity); err != nil {
 			return err
@@ -90,17 +90,18 @@ func (s *Service) RoleCreate(ctx context.Context, req *admindto.RoleCreateReq) e
 		if err != nil {
 			return fmt.Errorf("角色已建但启用标记写入失败，本次创建已整体回滚: %w", err)
 		}
-		reloadPolicy = changed
+		if changed {
+			reloadTaskID, err = s.appendPolicyReloadTx(ctx, tx)
+			if err != nil {
+				return err
+			}
+		}
 		return nil
 	})
 	if err != nil {
 		return err
 	}
-	if reloadPolicy {
-		if err = casbin.ReloadPolicy(); err != nil {
-			return fmt.Errorf("角色已创建，但权限策略重载失败（内存副本仍是旧策略，请重试或重启服务）: %w", err)
-		}
-	}
+	s.FlushSideEffect(ctx, reloadTaskID)
 
 	s.reloadDataRuleSnapshotAfterWrite("角色新建")
 	return nil
@@ -108,7 +109,7 @@ func (s *Service) RoleCreate(ctx context.Context, req *admindto.RoleCreateReq) e
 
 func (s *Service) RoleUpdate(ctx context.Context, req *admindto.RoleUpdateReq) error {
 	defer func() { s.invalidateMenuCache() }()
-	reloadPolicy := false
+	var reloadTaskID int64
 	err := s.rm.Transaction(ctx, func(tx *gorm.DB) error {
 		entity, err := s.rm.LockByIDTx(ctx, tx, req.ID)
 		if err != nil {
@@ -144,17 +145,18 @@ func (s *Service) RoleUpdate(ctx context.Context, req *admindto.RoleUpdateReq) e
 		if err != nil {
 			return fmt.Errorf("角色状态已改但启用标记同步失败，本次修改已整体回滚: %w", err)
 		}
-		reloadPolicy = changed
+		if changed {
+			reloadTaskID, err = s.appendPolicyReloadTx(ctx, tx)
+			if err != nil {
+				return err
+			}
+		}
 		return nil
 	})
 	if err != nil {
 		return err
 	}
-	if reloadPolicy {
-		if err = casbin.ReloadPolicy(); err != nil {
-			return fmt.Errorf("角色已保存，但权限策略重载失败（内存副本仍是旧策略，请重试或重启服务）: %w", err)
-		}
-	}
+	s.FlushSideEffect(ctx, reloadTaskID)
 
 	s.reloadDataRuleSnapshotAfterWrite("角色更新")
 	return nil
@@ -619,7 +621,7 @@ func (s *Service) PermCreate(ctx context.Context, req *admindto.PermCreateReq) (
 }
 
 func (s *Service) PermUpdate(ctx context.Context, req *admindto.PermUpdateReq) (res *admindto.PermUpdateResp, err error) {
-	reloadPolicy := false
+	var reloadTaskID int64
 	err = s.pm.Transaction(ctx, func(tx *gorm.DB) error {
 		entity, err := s.pm.LockByIDTx(ctx, tx, req.ID)
 		if err != nil {
@@ -662,7 +664,12 @@ func (s *Service) PermUpdate(ctx context.Context, req *admindto.PermUpdateReq) (
 		if err != nil {
 			return fmt.Errorf("权限点已改但策略同步失败，本次修改已整体回滚: %w", err)
 		}
-		reloadPolicy = changed
+		if changed {
+			reloadTaskID, err = s.appendPolicyReloadTx(ctx, tx)
+			if err != nil {
+				return err
+			}
+		}
 		return nil
 	})
 	if err != nil {
@@ -671,11 +678,7 @@ func (s *Service) PermUpdate(ctx context.Context, req *admindto.PermUpdateReq) (
 	if ierr := s.pm.InvalidateEnabledAllCache(ctx); ierr != nil {
 		logger.Scene("admin").With("err", ierr).Warn("权限点更新后清理权限缓存失败")
 	}
-	if reloadPolicy {
-		if err = casbin.ReloadPolicy(); err != nil {
-			return nil, fmt.Errorf("权限点已保存，但权限策略重载失败（内存副本仍是旧策略，请重试或重启服务）: %w", err)
-		}
-	}
+	s.FlushSideEffect(ctx, reloadTaskID)
 	return &admindto.PermUpdateResp{ID: req.ID}, nil
 }
 

@@ -37,6 +37,7 @@ func (s *Service) RecordChangesTx(ctx context.Context, tx *gorm.DB, inputs []*ma
 func buildChangeRowsBatch(inputs []*masterdatacontract.ChangeInput) (rows []*masterdatamodel.ChangeEntity, err error) {
 	now := time.Now().UTC()
 	rows = make([]*masterdatamodel.ChangeEntity, 0, len(inputs))
+	batchProjectID := ""
 	for _, in := range inputs {
 		if in == nil {
 			continue
@@ -44,6 +45,12 @@ func buildChangeRowsBatch(inputs []*masterdatacontract.ChangeInput) (rows []*mas
 		built, berr := buildChangeRows(in, now)
 		if berr != nil {
 			return nil, berr
+		}
+		pid := strings.TrimSpace(in.ProjectID)
+		if batchProjectID == "" {
+			batchProjectID = pid
+		} else if pid != batchProjectID {
+			return nil, masterdataenums.Err(masterdataenums.ErrProjectRequired)
 		}
 		rows = append(rows, built...)
 	}

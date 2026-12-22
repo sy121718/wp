@@ -232,6 +232,10 @@ func (s *Service) cancelOrderTx(ctx context.Context, tx *gorm.DB, scopeProjectID
 			return lerr
 		}
 
+		if cerr := s.cancelOrderOutboundsTx(ctx, tx, e); cerr != nil {
+			return cerr
+		}
+
 		if rerr := s.releaseOrderReservationTx(ctx, tx, e, "取消订单释放预占："+reason); rerr != nil {
 			return rerr
 		}
@@ -361,6 +365,9 @@ func (s *Service) refundOrderTx(ctx context.Context, tx *gorm.DB, projectID stri
 	}
 
 	if restock && unshipped {
+		if cerr := s.cancelOrderOutboundsTx(ctx, tx, e); cerr != nil {
+			return cerr
+		}
 		if rerr := s.releaseOrderReservationTx(ctx, tx, e, strings.TrimSpace(req.Reason)); rerr != nil {
 			return rerr
 		}
@@ -375,6 +382,39 @@ func (s *Service) refundOrderTx(ctx context.Context, tx *gorm.DB, projectID stri
 		Remark:       strings.TrimSpace(req.Reason),
 		CreateTime:   now,
 	})
+}
+
+// cancelOrderOutboundsTx 在订单取消/未发货退款同一事务内撤销所有待出库单并将分包方案置为 cancelled；
+// 任一包裹已被仓库发包冻结时返回 ErrOutboundStatusInvalid，整笔取消回滚。
+func (s *Service) cancelOrderOutboundsTx(ctx context.Context, tx *gorm.DB, e *ordermodel.OrderEntity) error {
+	if s.inventory == nil {
+		return nil
+	}
+	plans, err := s.orders.ListPackagePlansTx(ctx, tx, e.ProjectID, e.ID)
+	if err != nil {
+		return err
+	}
+	if len(plans) == 0 {
+		return nil
+	}
+	refs := make([]string, 0, len(plans))
+	for _, p := range plans {
+		if p.OutboundSourceRef != "" {
+			refs = append(refs, p.OutboundSourceRef)
+		}
+	}
+	if err := s.inventory.CancelOutboundDraftsTx(ctx, tx, e.ProjectID, refs); err != nil {
+		return err
+	}
+	for _, p := range plans {
+		if p.Status == "cancelled" {
+			continue
+		}
+		if err := s.orders.UpdatePackagePlanStatusTx(ctx, tx, e.ProjectID, p.ID, "cancelled"); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) releaseOrderReservationTx(ctx context.Context, tx *gorm.DB,

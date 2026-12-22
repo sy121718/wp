@@ -46,7 +46,7 @@ func TestExecuteDispatchesToolCommand(t *testing.T) {
 	runner := &fakeRunner{}
 	d, _, _ := newTestDispatcher(t, runner)
 
-	code := d.Execute(context.Background(), []string{"make:module", "demo", "-display", "演示"})
+	code := d.Execute(context.Background(), []string{"make:module", "-display", "演示", "demo"})
 	if code != 0 {
 		t.Fatalf("退出码应为 0，实际 %d", code)
 	}
@@ -57,7 +57,7 @@ func TestExecuteDispatchesToolCommand(t *testing.T) {
 	if call.name != "go" {
 		t.Fatalf("应调用 go，实际 %q", call.name)
 	}
-	want := []string{"run", "./cmd/make-module", "demo", "-display", "演示"}
+	want := []string{"run", "./cmd/make-module", "-display", "演示", "demo"}
 	if strings.Join(call.args, "|") != strings.Join(want, "|") {
 		t.Fatalf("参数透传不符：%v", call.args)
 	}
@@ -361,9 +361,288 @@ func TestDoctorConfigMissingFallsBackToDefaults(t *testing.T) {
 			cfg = item
 		}
 	}
-	if cfg.Status != statusWarn || !strings.Contains(cfg.Detail, "默认地址") {
-		t.Fatalf("缺配置应提示默认探测：%+v", cfg)
+	if cfg.Status != statusFail || !strings.Contains(cfg.Detail, "配置加载/校验失败") {
+		t.Fatalf("缺配置应判 fail 而非默认绿灯：%+v", cfg)
 	}
+	if report.exitCode() != 1 {
+		t.Fatalf("缺配置应返回退出码 1，实际 %d", report.exitCode())
+	}
+}
+
+func TestDoctorStrictConfigAndRequiredRedis(t *testing.T) {
+	t.Run("多文档 YAML 应判 config 失败", func(t *testing.T) {
+		root, path := writeDoctorConfig(t, "server:\n  port: 8080\n---\nredis:\n  enabled: true\n")
+		deps := fakeDoctorDeps(nil, true)
+		report := deps.run(root, path)
+		if report.exitCode() != 1 {
+			t.Fatalf("多文档 YAML 应导致 doctor 失败：%+v", report.results)
+		}
+	})
+
+	t.Run("release 或 redis 队列下 Redis 不可达应判失败", func(t *testing.T) {
+		root, path := writeDoctorConfig(t, `
+server:
+  port: 8080
+  mode: release
+database:
+  host: 127.0.0.1
+  port: 5432
+  require_rls_role: true
+redis:
+  enabled: true
+  host: 127.0.0.1
+  port: 6379
+queue:
+  enabled: true
+  provider: redis
+`)
+		deps := fakeDoctorDeps(errors.New("dial failed"), true)
+		deps.dial = func(_, addr string, _ time.Duration) (net.Conn, error) {
+			if strings.HasSuffix(addr, ":5432") {
+				c, s := net.Pipe()
+				_ = s.Close()
+				return c, nil
+			}
+			return nil, errors.New("redis down")
+		}
+		report := deps.run(root, path)
+		var redisRes checkResult
+		for _, r := range report.results {
+			if r.Name == "redis" {
+				redisRes = r
+			}
+		}
+		if redisRes.Status != statusFail || report.exitCode() != 1 {
+			t.Fatalf("release+redis 队列下 Redis 不可达应 fail：%+v", redisRes)
+		}
+	})
+}
+
+func TestDoctorReleaseModeRequiresRedisSessionStorage(t *testing.T) {
+	baseEnv := func(k string) string {
+		if k == "GOMEMLIMIT" {
+			return "512MiB"
+		}
+		if k == "GOGC" {
+			return "100"
+		}
+		return ""
+	}
+	pgOnlyDial := func(_, addr string, _ time.Duration) (net.Conn, error) {
+		if strings.HasSuffix(addr, ":5432") {
+			c, s := net.Pipe()
+			_ = s.Close()
+			return c, nil
+		}
+		return nil, errors.New("unreachable")
+	}
+
+	t.Run("release 且队列关闭且 redis.enabled=false 必须判 fail", func(t *testing.T) {
+		root, path := writeDoctorConfig(t, `
+server:
+  port: 8080
+  mode: release
+database:
+  host: 127.0.0.1
+  port: 5432
+  dbname: wp
+  user: sky
+  require_rls_role: true
+  max_open_conns: 60
+  max_idle_conns: 12
+  conn_max_lifetime: 30m
+  conn_max_idle_time: 5m
+redis:
+  enabled: false
+queue:
+  enabled: false
+`)
+		deps := fakeDoctorDeps(errors.New("unreachable"), true)
+		deps.dial = pgOnlyDial
+		deps.getenv = baseEnv
+		report := deps.run(root, path)
+		byName := map[string]checkResult{}
+		for _, r := range report.results {
+			byName[r.Name] = r
+		}
+		for name, r := range byName {
+			if name != "redis" && r.Status == statusFail {
+				t.Fatalf("除 redis 外不应有失败项（避免假绿）：%s=%+v", name, r)
+			}
+		}
+		if byName["redis"].Status != statusFail || report.exitCode() != 1 {
+			t.Fatalf("release 模式禁用 Redis 必须 fail 且退出码 1：redis=%+v exit=%d", byName["redis"], report.exitCode())
+		}
+	})
+
+	t.Run("启用但不可达必须判 fail", func(t *testing.T) {
+		root, path := writeDoctorConfig(t, `
+server:
+  port: 8080
+  mode: release
+database:
+  host: 127.0.0.1
+  port: 5432
+  require_rls_role: true
+  conn_max_lifetime: 30m
+  conn_max_idle_time: 5m
+redis:
+  enabled: true
+  host: 127.0.0.1
+  port: 6379
+queue:
+  enabled: false
+`)
+		deps := fakeDoctorDeps(errors.New("unreachable"), true)
+		deps.dial = pgOnlyDial
+		deps.getenv = baseEnv
+		report := deps.run(root, path)
+		byName := map[string]checkResult{}
+		for _, r := range report.results {
+			byName[r.Name] = r
+		}
+		if byName["redis"].Status != statusFail || report.exitCode() != 1 {
+			t.Fatalf("Redis 启用但不可达必须 fail 且退出码 1：redis=%+v exit=%d", byName["redis"], report.exitCode())
+		}
+	})
+
+	t.Run("仅 TCP 可达但不是真实 Redis PING 响应必须判 fail", func(t *testing.T) {
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer ln.Close()
+		go func() {
+			for {
+				conn, aerr := ln.Accept()
+				if aerr != nil {
+					return
+				}
+				_, _ = conn.Write([]byte("NOT_REDIS\r\n"))
+				_ = conn.Close()
+			}
+		}()
+		_, portStr, _ := net.SplitHostPort(ln.Addr().String())
+		root, path := writeDoctorConfig(t, `
+server:
+  port: 8080
+  mode: release
+database:
+  host: 127.0.0.1
+  port: 5432
+  require_rls_role: true
+  conn_max_lifetime: 30m
+  conn_max_idle_time: 5m
+redis:
+  enabled: true
+  host: 127.0.0.1
+  port: `+portStr+`
+queue:
+  enabled: false
+`)
+		deps := defaultDoctorDeps()
+		redisAddr := ln.Addr().String()
+		deps.dial = func(network, addr string, timeout time.Duration) (net.Conn, error) {
+			if addr == redisAddr {
+				return net.DialTimeout(network, addr, timeout)
+			}
+			return pgOnlyDial(network, addr, timeout)
+		}
+		deps.readFile = func(string) ([]byte, error) { return []byte("module go_wp\n\ngo 1.24.0\n"), nil }
+		deps.writeProbe = func(string) error { return nil }
+		deps.glob = func(p string) ([]string, error) {
+			if strings.Contains(p, "schema") {
+				return []string{"a.sql"}, nil
+			}
+			return []string{"admin.json"}, nil
+		}
+		deps.schemaHash = func() string { return "0123456789abcdef" }
+		deps.langHash = func() string { return "fedcba9876543210" }
+		deps.getenv = baseEnv
+		report := deps.run(root, path)
+		byName := map[string]checkResult{}
+		for _, r := range report.results {
+			byName[r.Name] = r
+		}
+		if byName["redis"].Status != statusFail || report.exitCode() != 1 || !strings.Contains(byName["redis"].Detail, "非预期 PING 响应") {
+			t.Fatalf("非 Redis TCP 监听不得判为可用：redis=%+v exit=%d", byName["redis"], report.exitCode())
+		}
+	})
+
+	t.Run("真实 RESP PING 返回 PONG 时判 ok 且退出码 0", func(t *testing.T) {
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer ln.Close()
+		go func() {
+			for {
+				conn, aerr := ln.Accept()
+				if aerr != nil {
+					return
+				}
+				buf := make([]byte, 256)
+				for {
+					n, rerr := conn.Read(buf)
+					if rerr != nil || n == 0 {
+						break
+					}
+					req := string(buf[:n])
+					if strings.Contains(strings.ToUpper(req), "PING") {
+						_, _ = conn.Write([]byte("+PONG\r\n"))
+					} else {
+						_, _ = conn.Write([]byte("+OK\r\n"))
+					}
+				}
+				_ = conn.Close()
+			}
+		}()
+		_, portStr, _ := net.SplitHostPort(ln.Addr().String())
+		root, path := writeDoctorConfig(t, `
+server:
+  port: 8080
+  mode: release
+database:
+  host: 127.0.0.1
+  port: 5432
+  require_rls_role: true
+  conn_max_lifetime: 30m
+  conn_max_idle_time: 5m
+redis:
+  enabled: true
+  host: 127.0.0.1
+  port: `+portStr+`
+queue:
+  enabled: false
+`)
+		deps := defaultDoctorDeps()
+		redisAddr := ln.Addr().String()
+		deps.dial = func(network, addr string, timeout time.Duration) (net.Conn, error) {
+			if addr == redisAddr {
+				return net.DialTimeout(network, addr, timeout)
+			}
+			return pgOnlyDial(network, addr, timeout)
+		}
+		deps.readFile = func(string) ([]byte, error) { return []byte("module go_wp\n\ngo 1.24.0\n"), nil }
+		deps.writeProbe = func(string) error { return nil }
+		deps.glob = func(p string) ([]string, error) {
+			if strings.Contains(p, "schema") {
+				return []string{"a.sql"}, nil
+			}
+			return []string{"admin.json"}, nil
+		}
+		deps.schemaHash = func() string { return "0123456789abcdef" }
+		deps.langHash = func() string { return "fedcba9876543210" }
+		deps.getenv = baseEnv
+		report := deps.run(root, path)
+		byName := map[string]checkResult{}
+		for _, r := range report.results {
+			byName[r.Name] = r
+		}
+		if byName["redis"].Status != statusOK || report.exitCode() != 0 {
+			t.Fatalf("RESP PONG 应判 ok 且退出码 0：redis=%+v exit=%d all=%+v", byName["redis"], report.exitCode(), report.results)
+		}
+	})
 }
 
 func TestDeclaredGoVersion(t *testing.T) {
@@ -437,4 +716,45 @@ database:
 			t.Fatalf("已配齐 dbpool 应为 ok：%+v", byName["dbpool"])
 		}
 	})
+}
+
+func TestMakeJobAndEventDetectExistingPackageAndLongName(t *testing.T) {
+	root := t.TempDir()
+	modName := "contenttemplate"
+	svcDir := filepath.Join(root, "internal/module", modName, "service")
+	if err := os.MkdirAll(svcDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(svcDir, "existing.go"), []byte("package customsvc\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d, _, stderr := newTestDispatcher(t, nil)
+	d.root = root
+
+	if code := d.Execute(context.Background(), []string{"make:job", modName, "RebuildIndex"}); code != 0 {
+		t.Fatalf("make:job 失败（code=%d）：%s", code, stderr.String())
+	}
+	jobData, err := os.ReadFile(filepath.Join(svcDir, "rebuild_index_task.go"))
+	if err != nil {
+		t.Fatalf("读取生成 job 失败：%v", err)
+	}
+	if !strings.Contains(string(jobData), "package customsvc") {
+		t.Fatalf("应沿用现有包名 customsvc，实际：\n%s", jobData)
+	}
+
+	if code := d.Execute(context.Background(), []string{"make:event", modName, "TemplatePublished"}); code != 0 {
+		t.Fatalf("make:event 失败（code=%d）：%s", code, stderr.String())
+	}
+	evtData, err := os.ReadFile(filepath.Join(svcDir, "template_published_event.go"))
+	if err != nil {
+		t.Fatalf("读取生成 event 失败：%v", err)
+	}
+	if !strings.Contains(string(evtData), "package customsvc") {
+		t.Fatalf("event 应沿用现有包名 customsvc，实际：\n%s", evtData)
+	}
+
+	// 重复生成应拒绝覆盖（返回非 0）
+	if code := d.Execute(context.Background(), []string{"make:job", modName, "RebuildIndex"}); code == 0 {
+		t.Fatal("重复 make:job 应返回非 0")
+	}
 }

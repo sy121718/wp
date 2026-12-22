@@ -237,6 +237,9 @@ func mergeDefaultConfig(in Config) Config {
 
 func initDB(in Config) (*gorm.DB, error) {
 	cfg := mergeDefaultConfig(in)
+	if cfg.Resolver.Enabled {
+		return nil, fmt.Errorf("database.resolver.enabled 尚未接入运行时，当前阶段不支持启用读写分离")
+	}
 
 	connMaxLifetime, err := parseDatabaseDuration("conn_max_lifetime", cfg.ConnMaxLifetime, defaultDatabaseConnMaxLifetime)
 	if err != nil {

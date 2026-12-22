@@ -349,11 +349,13 @@ func (s *Service) RuleAssignmentList(ctx context.Context, req *admindto.RuleAssi
 
 func (s *Service) RuleAssignmentSave(ctx context.Context, req *admindto.RuleAssignmentSaveReq) error {
 
-	if _, err := s.drm.GetByID(ctx, req.RuleID); err != nil {
+	if rule, err := s.drm.GetByID(ctx, req.RuleID); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return adminenums.Err(adminenums.ErrRuleNotFound)
 		}
 		return err
+	} else if rule == nil {
+		return adminenums.Err(adminenums.ErrRuleNotFound)
 	}
 	seen := make(map[[2]uint64]struct{}, len(req.Assignments))
 	now := time.Now()
@@ -382,7 +384,16 @@ func (s *Service) RuleAssignmentSave(ctx context.Context, req *admindto.RuleAssi
 		})
 	}
 
-	if err := s.dram.ReplaceByRuleID(ctx, req.RuleID, entities); err != nil {
+	if err := s.drm.Transaction(ctx, func(tx *gorm.DB) error {
+		locked, lerr := s.drm.LockByIDsTx(ctx, tx, []uint64{req.RuleID})
+		if lerr != nil {
+			return lerr
+		}
+		if len(locked) == 0 {
+			return adminenums.Err(adminenums.ErrRuleNotFound)
+		}
+		return s.dram.ReplaceByRuleIDTx(ctx, tx, req.RuleID, entities)
+	}); err != nil {
 		return err
 	}
 

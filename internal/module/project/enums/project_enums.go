@@ -55,6 +55,9 @@ const (
 	ErrGSCVerificationInvalid = "ErrGSCVerifyBad"
 	ErrNotFoundHTMLTooLong    = "ErrLong404HTML"
 	ErrLangURLModeInvalid     = "ErrBadLangURL"
+	ErrLocaleInvalid          = "ErrLocaleBad"
+	ErrLocaleRetireNeeded     = "ErrRetireNeed"
+	ErrLocaleRetireFailed     = "ErrRetireFail"
 
 	ErrLocaleNoTranslations = "ErrLocaleNoTrs"
 

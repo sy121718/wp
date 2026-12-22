@@ -316,6 +316,12 @@ func (s *Service) receiptPathStillCurrent(ctx context.Context, inst *presentatio
 	if lang == "" {
 		return true
 	}
+	// 优先认已提交的语言账本路径（本地化自定义路由发布后与默认规则路径不同，不能按默认规则反推误回滚）。
+	if pub, err := s.m.GetPublication(ctx, inst.ID, lang); err == nil && pub != nil {
+		if strings.TrimSpace(pub.ActivePath) == strings.TrimSpace(item.Path) {
+			return true
+		}
+	}
 	rule := pipeline.LangURLRuleForProject(ctx, s.project, inst.ProjectID)
 	path, perr := pipeline.SitePath(rule, lang, s.instanceLogicalPath(ctx, inst))
 	if perr != nil {

@@ -607,6 +607,7 @@ var recoverableReceiptActions = []string{
 	pubcontract.ReceiptActionRollback,
 
 	pubcontract.ReceiptActionDeactivate,
+	pubcontract.ReceiptActionRetireLocales,
 }
 
 func recoverableReceiptAction(action string) bool {
@@ -627,6 +628,8 @@ func (s *Service) recoverOne(ctx context.Context, item pubcontract.PendingReceip
 		return s.recoverRollbackReceipt(ctx, item)
 	case pubcontract.ReceiptActionDeactivate:
 		return s.recoverDeactivateReceipt(ctx, item)
+	case pubcontract.ReceiptActionRetireLocales:
+		return s.recoverLocaleRetireReceipt(ctx, item, strings.TrimSpace(item.ProjectID))
 	}
 	return s.recoverSwitchActiveReceipt(ctx, item)
 }
@@ -690,7 +693,7 @@ func claimableReceiptSource(sourceType, action string) bool {
 	case pubcontract.ReceiptSourcePage:
 		return true
 	case pubcontract.ReceiptSourceProject:
-		return action == pubcontract.ReceiptActionDeactivate
+		return action == pubcontract.ReceiptActionDeactivate || action == pubcontract.ReceiptActionRetireLocales
 	default:
 		return false
 	}

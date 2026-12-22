@@ -79,42 +79,51 @@ if [ -f "$BACKUP/manifest.env" ]; then
   sed 's/^/    /' "$BACKUP/manifest.env"
 fi
 
-DUMP="$BACKUP/db/$(sed -n 's/^db_name=//p' "$BACKUP/manifest.env" 2>/dev/null || echo wp).dump"
-[ -f "$DUMP" ] || DUMP="$(find "$BACKUP/db" -name '*.dump' -print -quit 2>/dev/null)"
-[ -n "${DUMP:-}" ] && [ -f "$DUMP" ] || fail "找不到 .dump 文件（备份不完整？）"
-
 # ── 恢复站点资产（可与数据库恢复分开跑）──────────────────────────────────────
 restore_site() {
   local tar_file="$1" dest_root="$2" label="$3"
   if [ ! -f "$tar_file" ]; then
     say "跳过 $label（备份里没有）"
-    return 0
+    return 1
   fi
   say "恢复 $label → $dest_root ..."
   mkdir -p "$dest_root"
-  # 解包到目标根的父目录，保持 tar 内的目录名（public/runtime、public/storage）。
+  # 解包到目标根的父目录，保持 tar 内的目录名（如 runtime、storage）。
   tar -xzf "$tar_file" -C "$(dirname "$dest_root")" || fail "$label 解包失败"
   ok "$label 已恢复"
+  return 0
 }
 
 if [ "$MODE" = "site" ]; then
-  restore_site "$BACKUP/site/artifacts.tar.gz" "public/runtime" "站点产物"
-  restore_site "$BACKUP/site/storage.tar.gz" "public/storage" "媒体资产"
-  # 符号链接是激活状态本身：解包后必须逐个确认指向的目标存在。
-  say "核对激活状态（符号链接 → 产物目录）..."
+  ARTIFACT_ROOT="${GO_WP_ARTIFACT_ROOT:-$([ -f "$BACKUP/manifest.env" ] && sed -n 's/^artifact_root=//p' "$BACKUP/manifest.env" 2>/dev/null | head -1 || true)}"
+  [ -n "$ARTIFACT_ROOT" ] || ARTIFACT_ROOT="public/runtime/artifacts"
+  STORAGE_DIR="${GO_WP_STORAGE_DIR:-$([ -f "$BACKUP/manifest.env" ] && sed -n 's/^storage_dir=//p' "$BACKUP/manifest.env" 2>/dev/null | head -1 || true)}"
+  [ -n "$STORAGE_DIR" ] || STORAGE_DIR="public/storage"
+
+  restored=0
+  restore_site "$BACKUP/site/artifacts.tar.gz" "$ARTIFACT_ROOT" "站点产物" && restored=$((restored + 1)) || true
+  restore_site "$BACKUP/site/storage.tar.gz" "$STORAGE_DIR" "媒体资产" && restored=$((restored + 1)) || true
+  [ "$restored" -gt 0 ] || fail "备份里没有任何可恢复的站点资产归档（site/artifacts.tar.gz 或 site/storage.tar.gz）"
+
+  # 符号链接是激活状态本身：解包后必须逐个确认指向的目标存在（真实激活根与 pkg/publish/root.go 一致）。
+  ACTIVE_ROOT="$ARTIFACT_ROOT/public/active"
+  say "核对激活状态（$ACTIVE_ROOT 符号链接 → 产物目录）..."
+  [ -d "$ACTIVE_ROOT" ] || fail "激活根不存在：$ACTIVE_ROOT（无法确认站点激活状态）"
   broken=0
-  if [ -d public/runtime/public/active ]; then
-    while IFS= read -r -d '' link; do
-      if [ ! -e "$link" ]; then
-        echo "    悬空链接：$link → $(readlink "$link")"
-        broken=$((broken + 1))
-      fi
-    done < <(find public/runtime/public/active -type l -print0)
-  fi
+  while IFS= read -r -d '' link; do
+    if [ ! -e "$link" ]; then
+      echo "    悬空链接：$link → $(readlink "$link")"
+      broken=$((broken + 1))
+    fi
+  done < <(find "$ACTIVE_ROOT" -type l -print0)
   [ "$broken" -eq 0 ] || fail "$broken 个激活链接指向不存在的产物 —— 站点会 404"
   ok "激活状态完整"
   exit 0
 fi
+
+DUMP="$BACKUP/db/$(sed -n 's/^db_name=//p' "$BACKUP/manifest.env" 2>/dev/null || echo wp).dump"
+[ -f "$DUMP" ] || DUMP="$(find "$BACKUP/db" -name '*.dump' -print -quit 2>/dev/null)"
+[ -n "${DUMP:-}" ] && [ -f "$DUMP" ] || fail "找不到 .dump 文件（备份不完整？）"
 
 # ── 决定目标库 ───────────────────────────────────────────────────────────────
 if [ "$MODE" = "drill" ]; then

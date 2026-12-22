@@ -628,17 +628,39 @@ func (s *Service) Replace(ctx context.Context, id uint64, file *multipart.FileHe
 		return nil, mediaenums.ErrDetail(mediaenums.ErrReplaceFailed, err.Error())
 	}
 
+	var backupAbs string
+	if _, statErr := os.Stat(targetAbs); statErr == nil {
+		backupAbs = targetAbs + ".replace-bak"
+		_ = os.Remove(backupAbs)
+		if rerr := os.Rename(targetAbs, backupAbs); rerr != nil {
+			_ = os.Remove(stagedAbs)
+			return nil, mediaenums.ErrDetail(mediaenums.ErrReplaceFailed, rerr.Error())
+		}
+	}
 	if err := os.Rename(stagedAbs, targetAbs); err != nil {
 		_ = os.Remove(stagedAbs)
+		if backupAbs != "" {
+			if rbErr := os.Rename(backupAbs, targetAbs); rbErr != nil {
+				logger.Scene("media").With("attachment_id", id).Error(rbErr, "换图失败后恢复原文件失败")
+			}
+		}
 		return nil, mediaenums.ErrDetail(mediaenums.ErrReplaceFailed, err.Error())
 	}
 
 	mimeType := file.Header.Get("Content-Type")
 	gen, err := s.am.ReplaceContentMeta(ctx, id, md5hex, staged.Size, mimeType, time.Now())
 	if err != nil {
+		if backupAbs != "" {
+			if rbErr := os.Rename(backupAbs, targetAbs); rbErr != nil {
+				logger.Scene("media").With("attachment_id", id).Error(rbErr, "换图元数据回填失败且恢复原文件失败")
+			}
+		}
 		logger.Scene("media").With("attachment_id", id).
-			Error(err, "换图元数据回填失败：磁盘内容与 DB 元数据可能不一致，需人工核对")
+			Error(err, "换图元数据回填失败：已尝试回滚磁盘原文件")
 		return nil, err
+	}
+	if backupAbs != "" {
+		_ = os.Remove(backupAbs)
 	}
 
 	att.MD5 = &md5hex

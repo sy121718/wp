@@ -60,6 +60,15 @@ type CartModule struct {
 
 // NewCartModule 构造购物车模块并注入支付端口。
 func NewCartModule(d CartDeps) *CartModule {
+	if d.Orders == nil {
+		panic("cart.NewCartModule 缺少 Orders：结账必须有订单服务端口")
+	}
+	if d.Product == nil {
+		panic("cart.NewCartModule 缺少 Product：结账必须有商品快照端口")
+	}
+	if d.Payments == nil {
+		panic("cart.NewCartModule 缺少 Payments：订货模式结账必须有支付端口")
+	}
 	cookieSecret := ResolveCookieSecret()
 	svc := cartservice.NewService(
 		d.Orders, d.Product,

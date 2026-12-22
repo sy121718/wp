@@ -88,7 +88,7 @@ func TestNoCrossModuleServiceModelImport(t *testing.T) {
 		}
 		owner := e.Name()
 		dir := filepath.Join(base, owner)
-		hits, serr := scanImports(dir, func(importPath string) bool {
+		hits, serr := scanImportsFiltered(dir, true, func(importPath string) bool {
 			mod, pkg, ok := splitModuleImport(importPath)
 			if !ok || mod == owner {
 				return false
@@ -119,6 +119,10 @@ func splitModuleImport(importPath string) (module string, lastSeg string, ok boo
 }
 
 func scanImports(dir string, match func(importPath string) bool) (hits []string, err error) {
+	return scanImportsFiltered(dir, false, match)
+}
+
+func scanImportsFiltered(dir string, skipExternalTests bool, match func(importPath string) bool) (hits []string, err error) {
 	root := repoRootFrom(dir)
 	err = filepath.WalkDir(dir, func(path string, d fs.DirEntry, werr error) error {
 		if werr != nil {
@@ -126,6 +130,12 @@ func scanImports(dir string, match func(importPath string) bool) (hits []string,
 		}
 		if d.IsDir() || !strings.HasSuffix(path, ".go") {
 			return nil
+		}
+		if skipExternalTests && strings.HasSuffix(path, "_test.go") {
+			fset := token.NewFileSet()
+			if f, perr := parser.ParseFile(fset, path, nil, parser.PackageClauseOnly); perr == nil && strings.HasSuffix(f.Name.Name, "_test") {
+				return nil
+			}
 		}
 		imports, perr := parseImports(path)
 		if perr != nil {

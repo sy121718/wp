@@ -90,16 +90,35 @@ func (s *Service) Flush(ctx context.Context) error {
 		byProject[row.ProjectID] = append(byProject[row.ProjectID], row)
 	}
 	var firstErr error
+	var retry []*analyticsmodel.PageViewEntity
 	for path, rows := range byProject {
 		if len(rows) == 0 {
 			continue
 		}
 		if err := s.m.InsertBatch(ctx, rows); err != nil {
-			logger.Scene("analytics").With("project", path).Error(err, "页面浏览批量写入失败（已静默降级，不影响访客）")
+			logger.Scene("analytics").With("project", path).Error(err, "页面浏览批量写入失败（尝试回放缓冲）")
+			retry = append(retry, rows...)
 			if firstErr == nil {
 				firstErr = err
 			}
 		}
+	}
+	if len(retry) > 0 {
+		const maxRetryBuf = analyticsBatchSize * 20
+		s.collectMu.Lock()
+		if len(s.collectBuf)+len(retry) <= maxRetryBuf {
+			s.collectBuf = append(retry, s.collectBuf...)
+			if s.collectTimer == nil {
+				s.collectTimer = time.AfterFunc(analyticsFlushEvery, func() {
+					if err := s.Flush(context.Background()); err != nil {
+						logger.Scene("analytics").Error(err, "页面浏览批量写入失败（已静默降级）")
+					}
+				})
+			}
+		} else {
+			logger.Scene("analytics").With("dropped", len(retry)).Warn("页面浏览缓冲已满，放弃本批回放")
+		}
+		s.collectMu.Unlock()
 	}
 	return firstErr
 }

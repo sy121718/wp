@@ -4,9 +4,11 @@ import (
 	"context"
 	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/rls"
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 const tableNameProjects = "projects"
@@ -44,6 +46,11 @@ func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) err
 	return m.db.WithContext(ctx).Transaction(fn)
 }
 
+// TransactionScoped 在绑定工程 RLS 作用域的单个事务内执行写操作。
+func (m *Model) TransactionScoped(ctx context.Context, projectID string, fn func(tx *gorm.DB) error) error {
+	return rls.InProjectScope(ctx, m.db, projectID, fn)
+}
+
 func (m *Model) Create(ctx context.Context, e *ProjectEntity) (err error) {
 	return m.DB(ctx).Create(e).Error
 }
@@ -66,9 +73,25 @@ func (m *Model) GetByID(ctx context.Context, id string) (e *ProjectEntity, err e
 	return e, nil
 }
 
+// GetByIDForUpdateTx 在调用方事务内加行锁读取工程记录，防止并发覆盖 settings。
+func (m *Model) GetByIDForUpdateTx(ctx context.Context, tx *gorm.DB, id string) (e *ProjectEntity, err error) {
+	e = &ProjectEntity{}
+	if err = tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", id).First(e).Error; err != nil {
+		return nil, err
+	}
+	return e, nil
+}
+
 func (m *Model) Update(ctx context.Context, id, name string, settings json.RawMessage, updatedAt time.Time) (err error) {
 	return m.DB(ctx).Where("id = ?", id).Updates(map[string]any{
 		"name": name, "settings": settings, "update_time": updatedAt,
+	}).Error
+}
+
+// UpdateSettingsTx 在调用方事务内只更新工程 settings 与 update_time。
+func (m *Model) UpdateSettingsTx(ctx context.Context, tx *gorm.DB, id string, settings json.RawMessage, updatedAt time.Time) error {
+	return tx.WithContext(ctx).Model(&ProjectEntity{}).Where("id = ?", id).Updates(map[string]any{
+		"settings": settings, "update_time": updatedAt,
 	}).Error
 }
 

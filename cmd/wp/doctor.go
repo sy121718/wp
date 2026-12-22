@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"flag"
@@ -13,8 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"go.yaml.in/yaml/v3"
-
+	"go_wp/config"
 	"go_wp/public/lang"
 	"go_wp/public/schema"
 )
@@ -117,6 +117,7 @@ func writeProbeFile(dir string) error {
 type doctorConfig struct {
 	loaded            bool
 	loadErr           error
+	serverMode        string
 	serverPort        int
 	dbHost            string
 	dbPort            int
@@ -128,6 +129,11 @@ type doctorConfig struct {
 	dbConnMaxIdleTime string
 	redisEnabled      bool
 	redisAddr         string
+	redisPassword     string
+	redisDB           int
+	queueEnabled      bool
+	queueProvider     string
+	queueRunWorker    bool
 }
 
 func loadDoctorConfig(root, path string) doctorConfig {
@@ -147,57 +153,44 @@ func loadDoctorConfig(root, path string) doctorConfig {
 		cfg.loadErr = err
 		return cfg
 	}
-	var raw struct {
-		Server struct {
-			Port int `yaml:"port"`
-		} `yaml:"server"`
-		Database struct {
-			Host            string `yaml:"host"`
-			Port            int    `yaml:"port"`
-			DBName          string `yaml:"dbname"`
-			User            string `yaml:"user"`
-			MaxOpenConns    int    `yaml:"max_open_conns"`
-			MaxIdleConns    int    `yaml:"max_idle_conns"`
-			ConnMaxLifetime string `yaml:"conn_max_lifetime"`
-			ConnMaxIdleTime string `yaml:"conn_max_idle_time"`
-		} `yaml:"database"`
-		Redis struct {
-			Enabled bool   `yaml:"enabled"`
-			Host    string `yaml:"host"`
-			Port    int    `yaml:"port"`
-		} `yaml:"redis"`
-	}
-	if err := yaml.Unmarshal(data, &raw); err != nil {
+	parsed, err := config.LoadBytes(data)
+	if err != nil {
 		cfg.loadErr = err
 		return cfg
 	}
 
 	cfg.loaded = true
-	if raw.Server.Port > 0 {
-		cfg.serverPort = raw.Server.Port
+	cfg.serverMode = strings.TrimSpace(parsed.Server.Mode)
+	if parsed.Server.Port > 0 {
+		cfg.serverPort = parsed.Server.Port
 	}
-	if raw.Database.Host != "" {
-		cfg.dbHost = raw.Database.Host
+	if parsed.Database.Host != "" {
+		cfg.dbHost = parsed.Database.Host
 	}
-	if raw.Database.Port > 0 {
-		cfg.dbPort = raw.Database.Port
+	if parsed.Database.Port > 0 {
+		cfg.dbPort = parsed.Database.Port
 	}
-	if raw.Database.DBName != "" {
-		cfg.dbName = raw.Database.DBName
+	if parsed.Database.DBName != "" {
+		cfg.dbName = parsed.Database.DBName
 	}
-	cfg.dbUser = raw.Database.User
-	cfg.dbMaxOpenConns = raw.Database.MaxOpenConns
-	cfg.dbMaxIdleConns = raw.Database.MaxIdleConns
-	cfg.dbConnMaxLifetime = strings.TrimSpace(raw.Database.ConnMaxLifetime)
-	cfg.dbConnMaxIdleTime = strings.TrimSpace(raw.Database.ConnMaxIdleTime)
-	cfg.redisEnabled = raw.Redis.Enabled
-	if raw.Redis.Host != "" {
-		port := raw.Redis.Port
+	cfg.dbUser = parsed.Database.User
+	cfg.dbMaxOpenConns = parsed.Database.MaxOpenConns
+	cfg.dbMaxIdleConns = parsed.Database.MaxIdleConns
+	cfg.dbConnMaxLifetime = strings.TrimSpace(parsed.Database.ConnMaxLifetime)
+	cfg.dbConnMaxIdleTime = strings.TrimSpace(parsed.Database.ConnMaxIdleTime)
+	cfg.redisEnabled = parsed.Redis.Enabled
+	cfg.redisPassword = parsed.Redis.Password
+	cfg.redisDB = parsed.Redis.DB
+	if parsed.Redis.Host != "" {
+		port := parsed.Redis.Port
 		if port <= 0 {
 			port = 6379
 		}
-		cfg.redisAddr = net.JoinHostPort(raw.Redis.Host, fmt.Sprintf("%d", port))
+		cfg.redisAddr = net.JoinHostPort(parsed.Redis.Host, fmt.Sprintf("%d", port))
 	}
+	cfg.queueEnabled = parsed.Queue.Enabled
+	cfg.queueProvider = strings.ToLower(strings.TrimSpace(parsed.Queue.Provider))
+	cfg.queueRunWorker = parsed.Queue.RunWorker
 	return cfg
 }
 
@@ -211,6 +204,7 @@ func (deps doctorDeps) run(root, configPath string) doctorReport {
 	report.results = append(report.results, checkDBPool(cfg))
 	report.results = append(report.results, checkReachable(deps.dial, "postgres", net.JoinHostPort(cfg.dbHost, fmt.Sprintf("%d", cfg.dbPort)), true))
 	report.results = append(report.results, deps.checkRedis(cfg))
+	report.results = append(report.results, checkQueue(cfg))
 	report.results = append(report.results, deps.checkSchema(root))
 	report.results = append(report.results, deps.checkLang(root))
 	report.results = append(report.results, deps.checkWritable(root))
@@ -323,7 +317,7 @@ func declaredGoVersion(gomod string) string {
 
 func checkConfig(cfg doctorConfig, path string) checkResult {
 	if !cfg.loaded {
-		return checkResult{Name: "config", Status: statusWarn, Detail: fmt.Sprintf("未加载 %s（%v），按默认地址探测", path, cfg.loadErr)}
+		return checkResult{Name: "config", Status: statusFail, Detail: fmt.Sprintf("配置加载/校验失败 %s（%v）", path, cfg.loadErr)}
 	}
 	return checkResult{
 		Name:   "config",
@@ -357,10 +351,105 @@ func checkListenPort(dial func(network, addr string, timeout time.Duration) (net
 }
 
 func (deps doctorDeps) checkRedis(cfg doctorConfig) checkResult {
+	isRelease := strings.EqualFold(cfg.serverMode, "release")
+	queueNeedsRedis := cfg.queueEnabled && (cfg.queueProvider == "asynq" || cfg.queueProvider == "redis")
+	required := isRelease || queueNeedsRedis
 	if !cfg.redisEnabled {
+		if isRelease {
+			return checkResult{Name: "redis", Status: statusFail, Detail: "release 模式要求 Redis 会话存储（pkg/auth.RequireSessionStorage），但 redis.enabled=false"}
+		}
+		if queueNeedsRedis {
+			return checkResult{Name: "redis", Status: statusFail, Detail: fmt.Sprintf("queue.provider=%s 但 redis.enabled=false", cfg.queueProvider)}
+		}
 		return checkResult{Name: "redis", Status: statusWarn, Detail: "not_enabled（配置中 redis.enabled=false）"}
 	}
-	return checkReachable(deps.dial, "redis", cfg.redisAddr, false)
+	if err := pingRedisRESP(deps.dial, cfg.redisAddr, cfg.redisPassword, cfg.redisDB, 3*time.Second); err != nil {
+		status := statusWarn
+		if required {
+			status = statusFail
+		}
+		return checkResult{Name: "redis", Status: status, Detail: fmt.Sprintf("%s Redis 会话存储不可用（PING 失败）：%v", cfg.redisAddr, err)}
+	}
+	return checkResult{Name: "redis", Status: statusOK, Detail: fmt.Sprintf("%s Redis RESP PING=PONG（db=%d）", cfg.redisAddr, cfg.redisDB)}
+}
+
+func checkQueue(cfg doctorConfig) checkResult {
+	if !cfg.loaded {
+		return checkResult{Name: "queue", Status: statusWarn, Detail: "配置未加载，跳过队列前置条件检查"}
+	}
+	if !cfg.queueEnabled {
+		return checkResult{Name: "queue", Status: statusWarn, Detail: "未启用（queue.enabled=false）；知识库向量异步重建等持久事务任务不可用，需 queue.enabled=true、queue.provider=postgres 并在消费实例开启 run_worker=true"}
+	}
+	if cfg.queueProvider != "postgres" {
+		return checkResult{Name: "queue", Status: statusWarn, Detail: fmt.Sprintf("provider=%s（非事务异步队列）；知识库向量异步重建等持久事务任务要求 queue.provider=postgres 并在消费实例开启 run_worker=true", cfg.queueProvider)}
+	}
+	if !cfg.queueRunWorker {
+		return checkResult{Name: "queue", Status: statusWarn, Detail: "provider=postgres 但 run_worker=false（任务可入队但不会在本实例消费；单实例部署请设 run_worker=true）"}
+	}
+	return checkResult{Name: "queue", Status: statusOK, Detail: "provider=postgres，run_worker=true（支持事务入队与知识库异步重建；注：当前持久任务不支持任务级取消接口）"}
+}
+
+func writeRESPCommand(conn net.Conn, args ...string) error {
+	var b strings.Builder
+	fmt.Fprintf(&b, "*%d\r\n", len(args))
+	for _, a := range args {
+		fmt.Fprintf(&b, "$%d\r\n%s\r\n", len(a), a)
+	}
+	_, err := conn.Write([]byte(b.String()))
+	return err
+}
+
+func pingRedisRESP(dial func(network, addr string, timeout time.Duration) (net.Conn, error), addr, password string, db int, timeout time.Duration) error {
+	conn, err := dial("tcp", addr, timeout)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(timeout))
+	br := bufio.NewReader(conn)
+	if password != "" {
+		if err := writeRESPCommand(conn, "AUTH", password); err != nil {
+			return err
+		}
+		line, err := br.ReadString('\n')
+		if err != nil {
+			return fmt.Errorf("AUTH 响应失败: %w", err)
+		}
+		if !strings.HasPrefix(line, "+") {
+			return fmt.Errorf("AUTH 被拒绝: %s", strings.TrimSpace(line))
+		}
+	}
+	if db > 0 {
+		if err := writeRESPCommand(conn, "SELECT", fmt.Sprintf("%d", db)); err != nil {
+			return err
+		}
+		line, err := br.ReadString('\n')
+		if err != nil {
+			return fmt.Errorf("SELECT 响应失败: %w", err)
+		}
+		if !strings.HasPrefix(line, "+") {
+			return fmt.Errorf("SELECT %d 失败: %s", db, strings.TrimSpace(line))
+		}
+	}
+	if err := writeRESPCommand(conn, "PING"); err != nil {
+		return err
+	}
+	line, err := br.ReadString('\n')
+	if err != nil {
+		return fmt.Errorf("PING 响应失败: %w", err)
+	}
+	if !strings.HasPrefix(strings.ToUpper(strings.TrimSpace(line)), "+PONG") {
+		return fmt.Errorf("非预期 PING 响应: %q", strings.TrimSpace(line))
+	}
+	return nil
+}
+
+func (deps doctorDeps) hasGoMod(root string) bool {
+	if root == "" {
+		return false
+	}
+	_, err := deps.readFile(filepath.Join(root, "go.mod"))
+	return err == nil
 }
 
 func (deps doctorDeps) checkSchema(root string) checkResult {
@@ -368,12 +457,15 @@ func (deps doctorDeps) checkSchema(root string) checkResult {
 	if err != nil {
 		return checkResult{Name: "schema", Status: statusFail, Detail: fmt.Sprintf("读取结构文件失败：%v", err)}
 	}
-	if len(files) == 0 {
-		return checkResult{Name: "schema", Status: statusFail, Detail: "public/schema/tables 下没有表文件"}
-	}
 	hash := deps.schemaHash()
 	if len(hash) > 12 {
 		hash = hash[:12]
+	}
+	if len(files) == 0 {
+		if !deps.hasGoMod(root) && hash != "" {
+			return checkResult{Name: "schema", Status: statusOK, Detail: fmt.Sprintf("内嵌摘要 %s（发行目录模式，无源码表目录）", hash)}
+		}
+		return checkResult{Name: "schema", Status: statusFail, Detail: "public/schema/tables 下没有表文件"}
 	}
 	return checkResult{Name: "schema", Status: statusOK, Detail: fmt.Sprintf("摘要 %s，表文件 %d 个", hash, len(files))}
 }
@@ -383,12 +475,15 @@ func (deps doctorDeps) checkLang(root string) checkResult {
 	if err != nil {
 		return checkResult{Name: "lang", Status: statusFail, Detail: fmt.Sprintf("读取词条源失败：%v", err)}
 	}
-	if len(files) == 0 {
-		return checkResult{Name: "lang", Status: statusFail, Detail: "public/lang/zh-CN 下没有词条文件"}
-	}
 	hash := deps.langHash()
 	if len(hash) > 12 {
 		hash = hash[:12]
+	}
+	if len(files) == 0 {
+		if !deps.hasGoMod(root) && hash != "" {
+			return checkResult{Name: "lang", Status: statusOK, Detail: fmt.Sprintf("内嵌摘要 %s（发行目录模式，无源码词条目录）", hash)}
+		}
+		return checkResult{Name: "lang", Status: statusFail, Detail: "public/lang/zh-CN 下没有词条文件"}
 	}
 	return checkResult{Name: "lang", Status: statusOK, Detail: fmt.Sprintf("摘要 %s，分组 %d 个", hash, len(files))}
 }

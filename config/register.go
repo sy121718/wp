@@ -1,7 +1,10 @@
 package config
 
 import (
+	"fmt"
 	"strings"
+
+	"gorm.io/gorm"
 
 	"go_wp/pkg/auth"
 	"go_wp/pkg/cache"
@@ -56,19 +59,17 @@ var runtimeComponents = []runtimeComponent{
 	{
 		Name:     "migrations",
 		Critical: true,
-		Enabled: func(cfg *Config) bool {
-			if runMigrationsEnabled(cfg) {
-				return true
-			}
-			logMigrationsSkipped()
-			return false
-		},
-		Init: func(_ *Config) error {
+		Init: func(cfg *Config) error {
 			db, err := database.GetDB()
 			if err != nil {
 				return err
 			}
-			return schema.Apply(db)
+			if runMigrationsEnabled(cfg) {
+				return schema.Apply(db)
+			}
+			// 禁用启动迁移时仍必须只读校验数据库水位，防止旧库/错库带着流量启动（FW-007）。
+			logMigrationsSkipped()
+			return verifySchemaWatermark(db)
 		},
 	},
 	{
@@ -166,4 +167,42 @@ func initUpload(cfg *Config) error {
 		uCfg.BaseURL = seo.SiteBaseURL()
 	}
 	return upload.Init(uCfg)
+}
+
+// verifySchemaWatermark 在禁用自动迁移时只读核验 sys_baseline 水位与当前 schema.Digest() 一致。
+// 缺表、空表、无读取权限或摘要不匹配均返回清晰错误，拒绝启动接流量。
+func verifySchemaWatermark(db *gorm.DB) error {
+	if db == nil {
+		return fmt.Errorf("数据库水位校验失败: 数据库句柄为空")
+	}
+	if db.Dialector == nil || db.Dialector.Name() != "postgres" {
+		return nil
+	}
+	var exists bool
+	if err := db.Raw("SELECT to_regclass('public.sys_baseline') IS NOT NULL").Scan(&exists).Error; err != nil {
+		return fmt.Errorf("数据库水位校验失败（无法检查 public.sys_baseline 是否存在）: %w", err)
+	}
+	if !exists {
+		return fmt.Errorf("数据库水位校验失败：缺少 public.sys_baseline 表，请先用管理连接执行 -migrate-only 或 scripts/schema-adopt.sh")
+	}
+	var rows []struct {
+		Version        string
+		ManifestSHA256 string
+	}
+	if err := db.Raw("SELECT version, manifest_sha256 FROM public.sys_baseline ORDER BY id DESC LIMIT 1").Scan(&rows).Error; err != nil {
+		return fmt.Errorf("数据库水位校验失败（无法读取 public.sys_baseline，请确认应用角色具备 SELECT 权限）: %w", err)
+	}
+	if len(rows) == 0 {
+		return fmt.Errorf("数据库水位校验失败：public.sys_baseline 为空，请先用管理连接执行 -migrate-only 或 scripts/schema-adopt.sh")
+	}
+	wantDigest := schema.Digest()
+	gotDigest := strings.TrimSpace(rows[0].ManifestSHA256)
+	if gotDigest != wantDigest {
+		return fmt.Errorf("数据库水位不匹配，拒绝启动：库登记 %s (%s)，当前程序要求 %s (%s)；请先执行受控升级并刷新水位",
+			rows[0].Version, gotDigest, schema.Version(), wantDigest)
+	}
+	pkglogger.Scene("init").
+		With("version", rows[0].Version).
+		Info("只读校验数据库水位通过（database.run_migrations=false）")
+	return nil
 }

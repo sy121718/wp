@@ -403,15 +403,47 @@ func (s *Service) StructureTemplateOptions(ctx context.Context, projectID string
 	return s.structureTemplateOpts.ListStructureTemplateOptions(ctx, projectID)
 }
 
-var errLocaleInvalid = errors.New("语言清单不合法")
+var (
+	ErrLocaleInvalid        = errors.New("语言清单不合法")
+	ErrLangURLModeInvalid   = errors.New("语言 URL 方案取值非法")
+	ErrLocaleRetireNeeded   = errors.New("禁用语言需要确认")
+	ErrLocaleRetireFailed   = errors.New("语言路由下线失败")
+	ErrLocaleNoTranslations = errors.New("该语言没有任何界面词条")
+	ErrLocaleStateChanged   = errors.New("站点语言配置已并发变更，请刷新后重试")
+)
 
-var errLocaleRetireNeeded = errors.New("禁用语言需要确认")
+// LocaleRetireNeededError 携带禁用语言将影响的激活路径统计。
+type LocaleRetireNeededError struct {
+	Langs []string
+	Total int
+}
 
-var ErrLocaleNoTranslations = errors.New("该语言没有任何界面词条")
+func (e *LocaleRetireNeededError) Error() string {
+	return fmt.Sprintf("%s：禁用 %s 会让 %d 条已激活路径失去归属，确认后重试",
+		ErrLocaleRetireNeeded, strings.Join(e.Langs, "、"), e.Total)
+}
+
+func (e *LocaleRetireNeededError) Unwrap() error { return ErrLocaleRetireNeeded }
+
+// LocaleRetireFailedError 标明语言设置已提交，但发布撤回端口执行失败。
+type LocaleRetireFailedError struct {
+	Langs []string
+	Err   error
+}
+
+func (e *LocaleRetireFailedError) Error() string {
+	return fmt.Sprintf("%s：%s (%v)", ErrLocaleRetireFailed, strings.Join(e.Langs, "、"), e.Err)
+}
+
+func (e *LocaleRetireFailedError) Is(target error) bool {
+	return target == ErrLocaleRetireFailed
+}
+
+func (e *LocaleRetireFailedError) Unwrap() error { return e.Err }
 
 func (s *Service) ListLocales(ctx context.Context, projectID string) (res []projectdto.LocaleResp, err error) {
 	if strings.TrimSpace(projectID) == "" {
-		return nil, errLocaleInvalid
+		return nil, ErrLocaleInvalid
 	}
 	rows, err := s.model.ListLocales(ctx, projectID)
 	if err != nil {
@@ -456,10 +488,32 @@ func (s *Service) DefaultLocale(ctx context.Context, projectID string) (lang str
 	return i18n.GetDefaultLang(), nil
 }
 
+func (s *Service) LocaleRetireImpacts(ctx context.Context, projectID string, langs []string) (map[string]int, error) {
+	if strings.TrimSpace(projectID) == "" || len(langs) == 0 || s.retire == nil {
+		return map[string]int{}, nil
+	}
+	return s.retire.LocaleRetireImpacts(ctx, projectID, langs)
+}
+
 func (s *Service) SaveLocales(ctx context.Context, req *projectdto.LocalesSaveReq) (res []projectdto.LocaleResp, err error) {
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" || len(req.Locales) == 0 {
-		return nil, errLocaleInvalid
+		return nil, ErrLocaleInvalid
 	}
+	projectID := strings.TrimSpace(req.ProjectID)
+
+	var (
+		hasMode  bool
+		nextMode i18n.SiteLangURLMode
+	)
+	if modeRaw := strings.TrimSpace(req.LangURLMode); modeRaw != "" {
+		mode, merr := i18n.ParseSiteLangURLMode(modeRaw)
+		if merr != nil {
+			return nil, fmt.Errorf("%w: %s", ErrLangURLModeInvalid, modeRaw)
+		}
+		hasMode = true
+		nextMode = mode
+	}
+
 	now := time.Now().UTC()
 	seen := map[string]bool{}
 	rows := make([]projectmodel.LocaleEntity, 0, len(req.Locales))
@@ -470,7 +524,7 @@ func (s *Service) SaveLocales(ctx context.Context, req *projectdto.LocalesSaveRe
 			return nil, lerr
 		}
 		if seen[lang] {
-			return nil, errLocaleInvalid
+			return nil, ErrLocaleInvalid
 		}
 		seen[lang] = true
 		enabled := true
@@ -479,15 +533,15 @@ func (s *Service) SaveLocales(ctx context.Context, req *projectdto.LocalesSaveRe
 		}
 		if item.IsDefault {
 			if defaultIdx >= 0 {
-				return nil, errLocaleInvalid
+				return nil, ErrLocaleInvalid
 			}
 			if !enabled {
-				return nil, errLocaleInvalid
+				return nil, ErrLocaleInvalid
 			}
 			defaultIdx = idx
 		}
 		rows = append(rows, projectmodel.LocaleEntity{
-			ProjectID: req.ProjectID, Lang: lang, SortOrder: idx, IsDefault: false,
+			ProjectID: projectID, Lang: lang, SortOrder: idx, IsDefault: false,
 			Enabled: enabled, CreatedAt: now, UpdatedAt: now,
 		})
 	}
@@ -500,36 +554,47 @@ func (s *Service) SaveLocales(ctx context.Context, req *projectdto.LocalesSaveRe
 			}
 		}
 		if defaultIdx < 0 {
-			return nil, errLocaleInvalid
+			return nil, ErrLocaleInvalid
 		}
 	}
 	rows[defaultIdx].IsDefault = true
 
-	beforeEnabled := s.enabledLangsOf(ctx, req.ProjectID)
-	wasEnabled := make(map[string]bool, len(beforeEnabled))
-	for _, l := range beforeEnabled {
-		wasEnabled[l] = true
+	beforeRows, err := s.model.ListLocales(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	wasEnabled := make(map[string]bool, len(beforeRows))
+	for _, item := range beforeRows {
+		if item.Enabled {
+			wasEnabled[item.Lang] = true
+		}
 	}
 	newLangs := make([]string, 0, len(rows))
+	validatedNew := make(map[string]bool, len(rows))
+	after := map[string]bool{}
 	for i := range rows {
-		if rows[i].Enabled && !wasEnabled[rows[i].Lang] {
-			newLangs = append(newLangs, rows[i].Lang)
+		if rows[i].Enabled {
+			after[rows[i].Lang] = true
+			if !wasEnabled[rows[i].Lang] {
+				newLangs = append(newLangs, rows[i].Lang)
+				validatedNew[rows[i].Lang] = true
+			}
 		}
 	}
 	if len(newLangs) > 0 {
 		counts, cerr := i18n.CountByLangs(ctx, newLangs)
 		switch {
 		case errors.Is(cerr, i18n.ErrI18nUnavailable):
-			logger.Scene("project").With("project", req.ProjectID).With("langs", newLangs).
+			logger.Scene("project").With("project", projectID).With("langs", newLangs).
 				Warn("词条存储未接入，跳过语言准入校验（生产装配下不会出现）")
 		case cerr != nil:
-			logger.Scene("project").With("project", req.ProjectID).With("langs", newLangs).
+			logger.Scene("project").With("project", projectID).With("langs", newLangs).
 				Error(cerr, "校验语言词条数失败，本次保存被拒绝")
 			return nil, cerr
 		default:
 			for _, lang := range newLangs {
 				if counts[lang] == 0 {
-					logger.Scene("project").With("project", req.ProjectID).With("lang", lang).
+					logger.Scene("project").With("project", projectID).With("lang", lang).
 						Warn("新增/新启用的语言没有任何启用中的词条，拒绝保存")
 					return nil, fmt.Errorf("%w: %s", ErrLocaleNoTranslations, lang)
 				}
@@ -537,60 +602,154 @@ func (s *Service) SaveLocales(ctx context.Context, req *projectdto.LocalesSaveRe
 		}
 	}
 
-	after := map[string]bool{}
-	for i := range rows {
-		if rows[i].Enabled {
-			after[rows[i].Lang] = true
-		}
-	}
-	removed := make([]string, 0, len(beforeEnabled))
-	for _, lang := range beforeEnabled {
-		if !after[lang] {
-			removed = append(removed, lang)
-		}
-	}
-	if len(removed) > 0 && s.retire != nil {
-		total, impacted := s.localeRetireImpact(ctx, req.ProjectID, removed)
-		if total > 0 && !req.ConfirmRetire {
-			return nil, fmt.Errorf("%w：禁用 %s 会让 %d 条已激活路径失去归属，确认后重试",
-				errLocaleRetireNeeded, strings.Join(impacted, "、"), total)
-		}
-	}
-	if err = s.model.ReplaceLocales(ctx, req.ProjectID, rows); err != nil {
-		return nil, err
-	}
-
-	if len(removed) > 0 {
-		if s.retire == nil {
-			logger.Scene("project").With("project", req.ProjectID).
-				Warn("语言下线端口未接入，被禁用语言的路由不会被清理")
+	retireCandidates := collectRetireCandidates(beforeRows, rows, after)
+	var retireTargets []string
+	if len(retireCandidates) > 0 {
+		if s.retire != nil {
+			total, impacted, ierr := s.localeRetireImpact(ctx, projectID, retireCandidates)
+			if ierr != nil {
+				logger.Scene("project").With("project", projectID).With("langs", retireCandidates).
+					Error(ierr, "评估语言下线影响失败，本次保存被拒绝")
+				return nil, ierr
+			}
+			if total > 0 && !req.ConfirmRetire {
+				return nil, &LocaleRetireNeededError{Langs: impacted, Total: total}
+			}
+			retireTargets = impacted
 		} else {
-			if _, rerr := s.retire.RetireLocales(ctx, req.ProjectID, removed); rerr != nil {
-				return nil, fmt.Errorf("语言 %s 的路由下线失败: %w", strings.Join(removed, "、"), rerr)
+			for _, item := range beforeRows {
+				if item.Enabled && !after[item.Lang] {
+					retireTargets = append(retireTargets, item.Lang)
+				}
 			}
 		}
 	}
-	return s.ListLocales(ctx, req.ProjectID)
+
+	confirmedRemoved := make(map[string]bool, len(retireCandidates))
+	for _, lang := range retireCandidates {
+		confirmedRemoved[lang] = true
+	}
+
+	// 将 projects.settings.langURLMode、project_locales 与待执行的语言下线回执放在同一工程作用域事务内原子提交。
+	// 任一校验、锁冲突或持久化步骤失败都会整笔回滚，且不会触发发布下线或待重建失效。
+	var retireReceiptID string
+	intentPort, hasIntentPort := s.retire.(projectcontract.LocaleRetireIntentPort)
+	if err = s.model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
+		project, gerr := s.model.GetByIDForUpdateTx(ctx, tx, projectID)
+		if errors.Is(gerr, gorm.ErrRecordNotFound) {
+			return ErrProjectNotFound
+		}
+		if gerr != nil {
+			return gerr
+		}
+		lockedBefore, lerr := s.model.ListLocalesTx(ctx, tx, projectID)
+		if lerr != nil {
+			return lerr
+		}
+		lockedEnabled := make(map[string]bool, len(lockedBefore))
+		for _, item := range lockedBefore {
+			if item.Enabled {
+				lockedEnabled[item.Lang] = true
+				if !after[item.Lang] && !confirmedRemoved[item.Lang] {
+					return ErrLocaleStateChanged
+				}
+			}
+		}
+		for i := range rows {
+			if rows[i].Enabled && !lockedEnabled[rows[i].Lang] && !validatedNew[rows[i].Lang] {
+				return ErrLocaleStateChanged
+			}
+		}
+		if hasMode {
+			current := strings.TrimSpace(projectdto.ParseSiteSettings(project.Settings).LangURLMode)
+			if current == "" {
+				current = string(i18n.DefaultSiteLangURLMode())
+			}
+			if nextMode != i18n.SiteLangURLMode(current) {
+				merged, merr := mergeLangURLMode(project.Settings, nextMode)
+				if merr != nil {
+					return merr
+				}
+				if uerr := s.model.UpdateSettingsTx(ctx, tx, projectID, merged, now); uerr != nil {
+					return uerr
+				}
+			}
+		}
+		if rerr := s.model.ReplaceLocalesTx(ctx, tx, projectID, rows); rerr != nil {
+			return rerr
+		}
+		if len(retireTargets) > 0 && hasIntentPort {
+			id, ierr := intentPort.RegisterLocaleRetireTx(ctx, tx, projectID, retireTargets)
+			if ierr != nil {
+				return ierr
+			}
+			retireReceiptID = id
+		}
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+
+	if len(retireTargets) > 0 {
+		if s.retire == nil {
+			logger.Scene("project").With("project", projectID).
+				Warn("语言下线端口未接入，被禁用语言的路由不会被清理")
+		} else if hasIntentPort && strings.TrimSpace(retireReceiptID) != "" {
+			if _, rerr := intentPort.ExecuteLocaleRetireIntent(ctx, projectID, retireReceiptID, retireTargets); rerr != nil {
+				logger.Scene("project").With("project", projectID).With("langs", retireTargets).
+					With("receiptId", retireReceiptID).Error(rerr, "语言设置已提交，但路由下线失败（待办回执保持 pending 供收敛重试）")
+				return nil, &LocaleRetireFailedError{Langs: retireTargets, Err: rerr}
+			}
+		} else {
+			if _, rerr := s.retire.RetireLocales(ctx, projectID, retireTargets); rerr != nil {
+				logger.Scene("project").With("project", projectID).With("langs", retireTargets).
+					Error(rerr, "语言设置已提交，但路由下线失败")
+				return nil, &LocaleRetireFailedError{Langs: retireTargets, Err: rerr}
+			}
+		}
+	}
+	return s.ListLocales(ctx, projectID)
 }
 
-func (s *Service) enabledLangsOf(ctx context.Context, projectID string) []string {
-	list, err := s.ListLocales(ctx, projectID)
-	if err != nil {
-		return nil
-	}
-	out := make([]string, 0, len(list))
-	for _, item := range list {
-		if item.Enabled {
+// collectRetireCandidates 收集需要评估下线影响的语言：本次从启用变为禁用/移除的语言，
+// 以及清单里显式处于禁用态的语言（用于上次提交后撤回失败时的安全重试收敛）。
+func collectRetireCandidates(before []projectmodel.LocaleEntity, rows []projectmodel.LocaleEntity, afterEnabled map[string]bool) []string {
+	seen := map[string]bool{}
+	out := make([]string, 0)
+	for _, item := range before {
+		if item.Enabled && !afterEnabled[item.Lang] && !seen[item.Lang] {
+			seen[item.Lang] = true
 			out = append(out, item.Lang)
+		}
+	}
+	for i := range rows {
+		if !rows[i].Enabled && !seen[rows[i].Lang] {
+			seen[rows[i].Lang] = true
+			out = append(out, rows[i].Lang)
 		}
 	}
 	return out
 }
 
-func (s *Service) localeRetireImpact(ctx context.Context, projectID string, langs []string) (total int, impacted []string) {
+func mergeLangURLMode(raw json.RawMessage, mode i18n.SiteLangURLMode) (json.RawMessage, error) {
+	obj := map[string]json.RawMessage{}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &obj); err != nil {
+			return nil, err
+		}
+	}
+	encoded, err := json.Marshal(string(mode))
+	if err != nil {
+		return nil, err
+	}
+	obj["langURLMode"] = encoded
+	return json.Marshal(obj)
+}
+
+func (s *Service) localeRetireImpact(ctx context.Context, projectID string, langs []string) (total int, impacted []string, err error) {
 	byLang, err := s.retire.LocaleRetireImpacts(ctx, projectID, langs)
 	if err != nil {
-		return 0, nil
+		return 0, nil, err
 	}
 	for _, lang := range langs {
 		if n := byLang[lang]; n > 0 {
@@ -598,19 +757,19 @@ func (s *Service) localeRetireImpact(ctx context.Context, projectID string, lang
 			impacted = append(impacted, lang)
 		}
 	}
-	return total, impacted
+	return total, impacted, nil
 }
 
 func normalizeLangCode(raw string) (string, error) {
 	lang := strings.TrimSpace(raw)
 	if lang == "" || len(lang) > 35 {
-		return "", errLocaleInvalid
+		return "", ErrLocaleInvalid
 	}
 	for _, r := range lang {
 		switch {
 		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '-':
 		default:
-			return "", errLocaleInvalid
+			return "", ErrLocaleInvalid
 		}
 	}
 	return lang, nil

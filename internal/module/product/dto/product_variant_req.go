@@ -1,9 +1,12 @@
 package productdto
 
 import (
+	"math"
 	"net/url"
+	"strconv"
 	"strings"
 
+	productenums "go_wp/internal/module/product/enums"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -125,16 +128,37 @@ type BulkVariantPriceFormReq struct {
 	ClearCompare string   `form:"clearCompare"`
 }
 
+// Validate 严格区分缺省、非法数值与显式 0，拒绝在设价前静默归零。
+func (f *BulkVariantPriceFormReq) Validate() error {
+	rawPrice := strings.TrimSpace(f.Price)
+	if rawPrice == "" {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
+	price, err := strconv.ParseFloat(rawPrice, 64)
+	if err != nil || math.IsNaN(price) || math.IsInf(price, 0) || price < 0 {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
+	if rawCmp := strings.TrimSpace(f.ComparePrice); rawCmp != "" {
+		cp, cerr := strconv.ParseFloat(rawCmp, 64)
+		if cerr != nil || math.IsNaN(cp) || math.IsInf(cp, 0) || cp < 0 {
+			return productenums.Err(productenums.ErrInvalidParam)
+		}
+	}
+	return nil
+}
+
 // ToReq 组装批量设价请求。
 func (f *BulkVariantPriceFormReq) ToReq() *BulkVariantPriceReq {
+	price, _ := strconv.ParseFloat(strings.TrimSpace(f.Price), 64)
 	req := &BulkVariantPriceReq{
 		ProjectID: f.ProjectID, ProductID: f.ProductID, VariantIDs: f.VariantIDs,
-		Price:        atofSafe(f.Price),
+		Price:        price,
 		ClearCompare: f.ClearCompare == "1",
 	}
 	if v := strings.TrimSpace(f.ComparePrice); v != "" {
-		cp := atofSafe(v)
-		req.ComparePrice = &cp
+		if cp, err := strconv.ParseFloat(v, 64); err == nil {
+			req.ComparePrice = &cp
+		}
 	}
 	return req
 }

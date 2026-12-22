@@ -7,20 +7,28 @@ import (
 	commerceport "go_wp/internal/builder/commerceport"
 	"sort"
 	"strings"
+	"time"
 
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 )
 
-// Countries 返回指定语言下的国家选项清单，供页面构建器结算表单使用（结果按语言进程内缓存）。
+type checkoutCountriesEntry struct {
+	items   []commerceport.CheckoutCountry
+	expires time.Time
+}
+
+// Countries 返回指定语言下的国家选项清单，供页面构建器结算表单使用（结果按语言进程内有界缓存）。
 func (s *Service) Countries(ctx context.Context, lang string) []commerceport.CheckoutCountry {
 	if s == nil {
 		return nil
 	}
 	key := normalizeCheckoutLang(lang)
 	if v, ok := s.checkoutCountries.Load(key); ok {
-		return v.([]commerceport.CheckoutCountry)
+		if entry, ok := v.(checkoutCountriesEntry); ok && time.Now().Before(entry.expires) {
+			return entry.items
+		}
 	}
 	rows, err := s.ListCountryOptions(ctx, key)
 	if err != nil {
@@ -39,8 +47,16 @@ func (s *Service) Countries(ctx context.Context, lang string) []commerceport.Che
 		}
 		out = append(out, commerceport.CheckoutCountry{Code: code, Label: label})
 	}
-	s.checkoutCountries.Store(key, out)
+	s.checkoutCountries.Store(key, checkoutCountriesEntry{items: out, expires: time.Now().Add(countryLabelTTL)})
 	return out
+}
+
+// InvalidateCountries 清空进程内结算国家选项缓存，供字典/配置更新后新编译读取最新清单。
+func (s *Service) InvalidateCountries() {
+	if s == nil {
+		return
+	}
+	s.checkoutCountries.Clear()
 }
 
 func normalizeCheckoutLang(lang string) string {

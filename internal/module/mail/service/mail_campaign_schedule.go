@@ -49,21 +49,22 @@ func (s *Service) ScheduleCampaign(ctx context.Context, campaignID uint64, at ti
 	})
 }
 
-// CancelSchedule 把定时活动退回草稿（只允许 scheduled → draft）。
+// CancelSchedule 把定时活动退回草稿（原子限定 scheduled → draft，避免覆盖调度器已领取的状态）。
 func (s *Service) CancelSchedule(ctx context.Context, campaignID uint64) error {
 	if campaignID == 0 {
 		return mailenums.Err(mailenums.ErrInvalidParam)
 	}
-	c, err := s.m.GetCampaign(ctx, campaignID)
-	if err != nil {
+	if _, err := s.m.GetCampaign(ctx, campaignID); err != nil {
 		return mailenums.Err(mailenums.ErrCampaignNotFound)
 	}
-	if c.Status != mailmodel.CampaignStatusScheduled {
+	cancelled, err := s.m.CancelScheduledCampaign(ctx, campaignID)
+	if err != nil {
+		return err
+	}
+	if !cancelled {
 		return mailenums.Err(mailenums.ErrCampaignNotDraft)
 	}
-	return s.m.UpdateCampaignFields(ctx, campaignID, map[string]any{
-		"status": mailmodel.CampaignStatusDraft, "scheduled_at": nil, "update_time": time.Now(),
-	})
+	return nil
 }
 
 // LaunchScheduledCampaigns 扫描到点的定时活动，用原子抢占转为 sending 并入队展开。

@@ -79,7 +79,8 @@ func main() {
 				fmt.Println("public/schema/tables/" + table + ".sql")
 			}
 			for _, shard := range m.I18nShards {
-				fmt.Println("public/schema/tables/sys_i18n/" + shard + ".sql")
+				fmt.Println("public/lang/zh-CN/" + shard + ".json")
+				fmt.Println("public/lang/en-US/" + shard + ".json")
 			}
 			continue
 		}

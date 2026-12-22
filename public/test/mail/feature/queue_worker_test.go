@@ -25,7 +25,7 @@ func TestQueueWorkerDeliversCampaignMail(t *testing.T) {
 
 	// 启动队列 worker，并登记投递与展开处理器（用同一 DB）。
 	enableWorkerQueue(t, f)
-	mailservice.NewService(f.db, testSecret, mailrender.Renderer{}).RegisterSendTaskHandlers()
+	linkTestSMTPPolicy(mailservice.NewService(f.db, testSecret, mailrender.Renderer{})).RegisterSendTaskHandlers()
 	if !queue.IsInited() {
 		t.Skip("队列未初始化，跳过")
 	}

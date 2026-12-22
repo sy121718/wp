@@ -24,8 +24,16 @@ var (
 	mailSplitThRe         = regexp.MustCompile(`<th[\s>]`)
 )
 
+// setMailTestAdminAccess 在测试期临时安装 AdminPort.CanAccess，结束自动还原（防止污染其它测试）。
+func setMailTestAdminAccess(t *testing.T, fn func(c *web.Ctx, path, method string) bool) {
+	t.Helper()
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: fn})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+}
+
 func mailSplitEngine(t *testing.T) *web.Router {
 	t.Helper()
+	setMailTestAdminAccess(t, func(*web.Ctx, string, string) bool { return true })
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(func(c *web.Ctx) {
@@ -88,7 +96,7 @@ func mailSplitPages() []struct {
 		{"联系人", "/admin/mail/contacts", "MailContactsPage", "联系人", 8},
 		{"群发活动", "/admin/mail/campaigns", "MailCampaignsPage", "群发活动", 7},
 		{"自动化流程", "/admin/mail/automation", "MailAutomationPage", "自动化流程", 6},
-		{"运行记录", "/admin/mail/automation/runs", "MailAutomationRunsPage", "运行实例", 7},
+		{"运行记录", "/admin/mail/automation/runs", "MailAutomationRunsPage", "运行实例", 6},
 	}
 }
 

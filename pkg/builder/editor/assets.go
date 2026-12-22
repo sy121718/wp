@@ -13,7 +13,7 @@ import (
 	"io/fs"
 )
 
-//go:embed all:assets
+//go:embed assets/css/*.css assets/css/*.gz assets/js/editor/*.js assets/js/editor/*.gz assets/js/editor/methods/*.js assets/js/editor/methods/*.gz assets/js/editor/methods/controls/*.js assets/js/editor/methods/controls/*.gz
 var assetsFS embed.FS
 
 // AssetsFS 返回编辑器静态资产源，逻辑键与 /static URL 一致：

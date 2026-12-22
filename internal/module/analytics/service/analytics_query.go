@@ -38,7 +38,6 @@ const granularityHour = "hour"
 const hourLayout = "2006-01-02T15:00"
 
 func (s *Service) Summary(ctx context.Context, req *analyticsdto.SummaryReq) (res *analyticsdto.SummaryResp, err error) {
-	_ = s.Flush(ctx)
 	if req == nil {
 		return nil, ErrInvalidParam
 	}
@@ -58,6 +57,9 @@ func (s *Service) Summary(ctx context.Context, req *analyticsdto.SummaryReq) (re
 			return nil, ErrInvalidParam
 		}
 	}
+	flushCtx, flushCancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+	_ = s.Flush(flushCtx)
+	flushCancel()
 	from, to, rerr := s.normalizeWindow(req.From, req.To)
 	if rerr != nil {
 		return nil, rerr

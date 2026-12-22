@@ -189,6 +189,14 @@ func projectErrStatusText(err error, fallbackKey string) (status int, key string
 
 	case errors.Is(err, projectservice.ErrLocaleNoTranslations):
 		return http.StatusBadRequest, projectenums.ErrLocaleNoTranslations
+	case errors.Is(err, projectservice.ErrLocaleInvalid):
+		return http.StatusBadRequest, projectenums.ErrLocaleInvalid
+	case errors.Is(err, projectservice.ErrLangURLModeInvalid):
+		return http.StatusBadRequest, projectenums.ErrLangURLModeInvalid
+	case errors.Is(err, projectservice.ErrLocaleRetireNeeded):
+		return http.StatusConflict, projectenums.ErrLocaleRetireNeeded
+	case errors.Is(err, projectservice.ErrLocaleRetireFailed):
+		return http.StatusInternalServerError, projectenums.ErrLocaleRetireFailed
 
 	default:
 
@@ -216,6 +224,9 @@ var projectWriteTextKeys = []string{
 	projectenums.ErrProjectRequired,
 	projectenums.ErrProjectNotFound,
 	projectenums.ErrLocaleNoTranslations,
+	projectenums.ErrLocaleInvalid,
+	projectenums.ErrLocaleRetireNeeded,
+	projectenums.ErrLocaleRetireFailed,
 	projectenums.ErrInvalidName,
 	projectenums.ErrInvalidSettings,
 	projectenums.ErrInvalidParam,

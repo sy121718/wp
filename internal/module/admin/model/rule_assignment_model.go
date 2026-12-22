@@ -58,14 +58,24 @@ func (m *SysRuleAssignmentModel) ReplaceByRuleID(
 	entities []SysRuleAssignmentEntity,
 ) error {
 	return m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("rule_id = ?", ruleID).Delete(&SysRuleAssignmentEntity{}).Error; err != nil {
-			return err
-		}
-		if len(entities) == 0 {
-			return nil
-		}
-		return tx.Create(&entities).Error
+		return m.ReplaceByRuleIDTx(ctx, tx, ruleID, entities)
 	})
+}
+
+// ReplaceByRuleIDTx 在调用方事务内替换规则分配集合。
+func (m *SysRuleAssignmentModel) ReplaceByRuleIDTx(
+	ctx context.Context,
+	tx *gorm.DB,
+	ruleID uint64,
+	entities []SysRuleAssignmentEntity,
+) error {
+	if err := tx.WithContext(ctx).Where("rule_id = ?", ruleID).Delete(&SysRuleAssignmentEntity{}).Error; err != nil {
+		return err
+	}
+	if len(entities) == 0 {
+		return nil
+	}
+	return tx.WithContext(ctx).Create(&entities).Error
 }
 
 func (m *SysRuleAssignmentModel) DeleteByRuleID(ctx context.Context, ruleID uint64) error {

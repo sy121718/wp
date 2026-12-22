@@ -80,7 +80,7 @@ func normalizeReceiptLinks(in map[string]string) map[string]string {
 
 func toArtifactOptional(action string) bool {
 	switch strings.TrimSpace(action) {
-	case pubdto.ReceiptActionUpdateURL, pubdto.ReceiptActionDeactivate, pubdto.ReceiptActionWithdrawTarget:
+	case pubdto.ReceiptActionUpdateURL, pubdto.ReceiptActionDeactivate, pubdto.ReceiptActionWithdrawTarget, pubdto.ReceiptActionRetireLocales:
 		return true
 	default:
 		return false
@@ -141,7 +141,7 @@ func receiptOwnerOf(req *pubdto.BeginPublishReceiptReq) (routeOwner, error) {
 		return routeOwner{}, pubenums.Err(pubenums.ErrInvalidParam)
 	}
 	action := receiptAction(req.Action, publishReceiptAction)
-	if action != pubdto.ReceiptActionDeactivate && action != pubdto.ReceiptActionWithdrawTarget {
+	if action != pubdto.ReceiptActionDeactivate && action != pubdto.ReceiptActionWithdrawTarget && action != pubdto.ReceiptActionRetireLocales {
 		return routeOwner{}, pubenums.Err(pubenums.ErrInvalidParam)
 	}
 	if strings.TrimSpace(req.PageID) != "" || strings.TrimSpace(req.PresentationID) != "" {
@@ -339,7 +339,7 @@ func pendingReceiptRespOf(row pubmodel.ReceiptEntity) pubdto.PendingReceiptResp 
 		FromReceiptID:        data.FromReceiptID,
 		PathArtifacts:        data.PathArtifacts,
 		BusinessCommitted:    data.BusinessCommitted,
-		CreatedAt:            row.CreateTime.Format(time.RFC3339),
+		CreatedAt:            row.CreateTime.Format(time.RFC3339Nano),
 	}
 	if row.FromArtifact != nil {
 		item.FromArtifactID = *row.FromArtifact

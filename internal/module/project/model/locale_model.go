@@ -33,11 +33,24 @@ func (m *Model) LocaleDB(ctx context.Context) *gorm.DB {
 
 func (m *Model) ListLocales(ctx context.Context, projectID string) (list []LocaleEntity, err error) {
 	err = m.withProjectScope(ctx, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&LocaleEntity{}).
-			Where("project_id = ?", projectID).
-			Order("is_default DESC, sort_order ASC, lang ASC").Find(&list).Error
+		return m.listLocalesTx(ctx, tx, projectID, &list)
 	})
 	return list, err
+}
+
+// ListLocalesTx 在调用方事务内读取站点语言配置（受工程 RLS 作用域约束）。
+func (m *Model) ListLocalesTx(ctx context.Context, tx *gorm.DB, projectID string) (list []LocaleEntity, err error) {
+	if err = rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	err = m.listLocalesTx(ctx, tx, projectID, &list)
+	return list, err
+}
+
+func (m *Model) listLocalesTx(ctx context.Context, tx *gorm.DB, projectID string, list *[]LocaleEntity) error {
+	return tx.WithContext(ctx).Model(&LocaleEntity{}).
+		Where("project_id = ?", projectID).
+		Order("is_default DESC, sort_order ASC, lang ASC").Find(list).Error
 }
 
 func (m *Model) ReplaceLocales(ctx context.Context, projectID string, rows []LocaleEntity) (err error) {

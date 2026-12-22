@@ -272,7 +272,7 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 		articlePages.ArticleSettingsSave).Name("admin.content.settingsGeneralSave")
 
 	pages.POST("/articles/score",
-		mw.CasbinMiddlewareForPath("/api/content/list"),
+		mw.CasbinMiddlewareForPathAs("/api/content/list", http.MethodGet),
 		articlePages.ArticleScorePanel).Name("admin.content.score")
 
 	pages.GET("/articles/seo/drawer", mw.CasbinMiddlewareForPath("/api/content/list"),
@@ -282,7 +282,7 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 		articlePages.ArticlePreviewFrame).Name("admin.content.previewFrame")
 
 	pages.POST("/articles/link-suggestions",
-		mw.CasbinMiddlewareForPath("/api/content/list"),
+		mw.CasbinMiddlewareForPathAs("/api/content/list", http.MethodGet),
 		articlePages.ArticleLinkSuggestions).Name("admin.content.linkSuggestions")
 
 	// 转换预览只读取保存的文章；使用已登记的 GET 读策略，创建页面仍单独检查写权限。
