@@ -59,16 +59,22 @@
         {{include "components/slot_list.html" .}}
     </div>
 
+    {{canExportL10n := canAccess("/api/translations/export", "GET")}}
+    {{canImportL10n := canAccess("/api/translations/import", "POST")}}
+    {{if canExportL10n || canImportL10n}}
     <details class="card section-fold l10n-io-fold">
         <summary>
             <span class="fold-title">{{ t("l10nImpExp", "导入与导出") }}</span>
             <span class="fold-note">{{ t("l10nImpExpNote", "导出译文包，或粘贴 JSON / CSV 写入草稿") }}</span>
         </summary>
         <div class="fold-body l10n-io-body">
+            {{if canExportL10n}}
             <div class="l10n-export-bar">
                 <a class="btn btn-sm" href="{{ queryURL("/api/translations/export", "projectId", pid, "type", etype, "entityId", eid, "lang", lang, "format", "json") }}" download>{{ t("l10nExpJson", "导出 JSON") }}</a>
                 <a class="btn btn-sm" href="{{ queryURL("/api/translations/export", "projectId", pid, "type", etype, "entityId", eid, "lang", lang, "format", "csv") }}" download>{{ t("l10nExpCsv", "导出 CSV") }}</a>
             </div>
+            {{end}}
+            {{if canImportL10n}}
             <form class="form-stack l10n-import-form" hx-post="/api/translations/import" hx-target="#l10n-import-result" hx-swap="innerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write="form">
                 {{csrfField()}}
@@ -92,8 +98,10 @@
                 </div>
             </form>
             <div id="l10n-import-result"></div>
+            {{end}}
         </div>
     </details>
+    {{end}}
 </div>
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">

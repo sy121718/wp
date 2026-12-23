@@ -1,17 +1,15 @@
 {* admin/order/drawers/order_finish_form.html — 人工完结宽抽屉：前置全包裹已发、无进行中售后；计算利润并冻结。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{import "../../partials/form_field.html"}}
-{{o := .Order}}{{statusLabel := .OrderStatusLabel}}
-{{yield drawerOpen(id="order-finish-form", action="/admin/orders/finish", dirtyGuard=true)}}
+{{o := .Order}}{{statusLabels := .OrderStatusLabels}}
+<x-drawer id="order-finish-form" action="/admin/orders/finish" dirtyGuard :saveLabel='t("odFinishSubmit", "完结并冻结")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="orderId" value="{{o.Head.ID}}">
     <dl class="kv">
         <div class="kv-item"><dt>{{ t("odFinishOrder", "订单号") }}</dt><dd>{{o.Head.OrderNo}}</dd></div>
-        <div class="kv-item"><dt>{{ t("odFinishStatus", "当前状态") }}</dt><dd>{{statusLabel(o.Head.Status)}}</dd></div>
+        <div class="kv-item"><dt>{{ t("odFinishStatus", "当前状态") }}</dt><dd>{{fsl := statusLabels[o.Head.Status]}}{{if fsl.Key}}{{t(fsl.Key, fsl.Fallback)}}{{else}}{{o.Head.Status}}{{end}}</dd></div>
 {{if .EstimateProfitText}}        <div class="kv-item"><dt>{{ t("odEstProfit", "预估利润") }}</dt><dd>{{.EstimateProfitText}}</dd></div>{{end}}
     </dl>
     <p class="hint">{{ t("odFinishHint", "完结即冻结：之后录错只能走更正，晚到退款/费用走完结后调整单。前置要求全包裹已发包且无进行中售后。") }}</p>
-    {{yield fieldOpen(id="finish-remark", label=t("odFinishRemark", "备注（可空）"))}}
+    <x-field id="finish-remark" :label='t("odFinishRemark", "备注（可空）")'>
     <textarea class="form-textarea" id="finish-remark" name="remark" rows="3" maxlength="255"></textarea>
-    {{yield fieldClose()}}
-{{yield drawerClose(saveLabel=t("odFinishSubmit", "完结并冻结"), cancelLabel=t("commonCancel", "取消"), allowed=true)}}
+    </x-field>
+</x-drawer>

@@ -1,7 +1,6 @@
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
 {{import "../partials/tabs_shell.html"}}
-{{import "../partials/widget_shell.html"}}
 {{block pageTitle()}}{{.Product.Name}}{{end}}
 {{block topbarTitle()}}{{if .Product && .Product.Name != ""}}{{.Product.Name}}{{else}}{{ t("pdTitle", "商品详情") }}{{end}}{{end}}
 {{block body()}}
@@ -186,7 +185,7 @@
 
         {{yield tabPanelClose()}}
         {{yield tabPanelOpen(panel="pd-pricehist")}}
-        {{yield widgetSlot(id="pd-pricehist-widget", src=queryURL("/admin/products/detail/price-history", "project", selectedProject, "product", p.ID), trigger="tab", swap="innerHTML", lines=3)}}
+        <x-widget id="pd-pricehist-widget" :src='queryURL("/admin/products/detail/price-history", "project", selectedProject, "product", p.ID)' trigger="tab" swap="innerHTML" :lines="3" />
         {{yield tabPanelClose()}}
     {{yield tabsClose()}}
 

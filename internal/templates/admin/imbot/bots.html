@@ -1,6 +1,5 @@
 {* admin/imbot/bots.html — IM 机器人列表与长连接状态监控页。 *}
 {{extends "../layout.html"}}
-{{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{ t("imBotTitle", "IM 机器人") }}{{end}}
 {{block body()}}
 {{canSave := canAccess("/api/imbot/bot/save", "POST")}}
@@ -21,15 +20,14 @@
             {{end}}
         </x-slot:actions>
 
-        {{yield tableOpen(cls="data-table data-table-wide", selectable=false)}}
-            <th>{{ t("imBotColName", "机器人名称") }}</th>
+        <x-table cls="data-table data-table-wide" :selectable='false'>
+<x-slot:head><th>{{ t("imBotColName", "机器人名称") }}</th>
             <th>{{ t("imBotColPlat", "平台") }}</th>
             <th>{{ t("imBotAppId", "App ID / Client ID / Bot ID") }}</th>
             <th>{{ t("imBotColConn", "长连接状态") }}</th>
             <th>{{ t("imBotColStat", "状态") }}</th>
             <th>{{ t("imBotColUpd", "更新时间") }}</th>
-            <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
-        {{yield tableHeadClose()}}
+            <th class="col-actions">{{ t("uiColActions", "操作") }}</th></x-slot:head>
             {{if len(.Bots) == 0}}
             {{yield tableEmptyRow(cols=7, title=t("imBotEmpty", "还没有配置任何 IM 机器人。"), selectable=false)}}
             {{else}}
@@ -95,7 +93,7 @@
             </tr>
             {{end}}
             {{end}}
-        {{yield tableClose()}}
+        </x-table>
 
         {{if canStatus}}
         {{range _, b := .Bots}}
@@ -141,14 +139,13 @@
 
         <div id="imbot-bind-code-box"></div>
 
-        {{yield tableOpen(cls="data-table data-table-wide", selectable=false)}}
-            <th>{{ t("imBindColAdm", "后台管理员") }}</th>
+        <x-table cls="data-table data-table-wide" :selectable='false'>
+<x-slot:head><th>{{ t("imBindColAdm", "后台管理员") }}</th>
             <th>{{ t("imBindColBot", "绑定机器人") }}</th>
             <th>{{ t("imBotColPlat", "平台") }}</th>
             <th>{{ t("imBindColExt", "IM 账号 ID") }}</th>
             <th>{{ t("imBindColTim", "绑定时间") }}</th>
-            <th class="col-actions">{{ t("uiColActions", "操作") }}</th>
-        {{yield tableHeadClose()}}
+            <th class="col-actions">{{ t("uiColActions", "操作") }}</th></x-slot:head>
             {{if len(.Bindings) == 0}}
             {{yield tableEmptyRow(cols=6, title=t("imBindEmpty", "还没有任何管理员绑定 IM 账号。"), selectable=false)}}
             {{else}}
@@ -176,7 +173,7 @@
             </tr>
             {{end}}
             {{end}}
-        {{yield tableClose()}}
+        </x-table>
 
         {{if canBindDel}}
         {{range _, bd := .Bindings}}

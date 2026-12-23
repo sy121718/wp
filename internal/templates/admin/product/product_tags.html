@@ -2,7 +2,6 @@
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{block pageTitle()}}{{ t("tagTitle", "商品标签") }}{{end}}
 {{block body()}}
 
@@ -68,10 +67,10 @@
                     <p class="form-hint" data-write-status role="status" hidden></p>
 
                     {{if canBulk && len(.Result.Items) > 0}}
-                    {{yield bulkBarOpen(count=t("uiBulkSel", "已选 {n} 项"))}}
+                    <x-bulk-bar :count='t("uiBulkSel", "已选 {n} 项")'>
                         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
                                 data-confirm="{{t("tagBulkConfirm", "删除选中的标签？商品上的这些标签会被一并解绑。")}}">{{t("uiBulkDel", "批量删除")}}</button>
-                    {{yield bulkBarClose()}}
+                    </x-bulk-bar>
                     {{end}}
 
                     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("tagListTitle", "标签列表") }}">

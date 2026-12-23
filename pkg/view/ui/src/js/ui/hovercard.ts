@@ -19,6 +19,8 @@
  * 触发与关闭：鼠标进入触发器或面板（面板里可能有链接，所以要能移进去）、键盘聚焦、
  * 触屏点按（点一下开、再点一下关）、Escape、页面滚动或窗口缩放。
  * data-wb-hover="hint" 用于操作按钮：点击与拖拽关闭提示，继续执行按钮原有操作。
+ * data-wb-hover="pin" 用于表格明细预览：悬停预览、点击固定（data-pinned，鼠标移开不关，
+ * 点空白处 / 再点触发器 / 点面板内 [data-wb-hover-close] / 按 Escape / 滚表关闭）。
  *
  * 不做 init 扫描：全部走 document 级委托，htmx 换入的新行天然生效，不必登记 WBUI.scan。
  */
@@ -28,6 +30,7 @@
     var HOST = '[data-wb-hover]';
     var TRIGGER = '.wb-hover-trigger';
     var PANEL = 'template.wb-hover-panel';
+    var CLOSE_BTN = '[data-wb-hover-close]';
     var GAP = 6;   // 触发器与卡片之间的间距
     var EDGE = 8;  // 距视口边缘的安全距离
     var CLOSE_DELAY = 120; // 鼠标从触发器移到面板途中的宽限时间
@@ -39,6 +42,7 @@
         host: Element;
         panel: HTMLElement;
         trigger: Element;
+        pinned: boolean;
     }
 
     var layer: HTMLElement | null = null;
@@ -116,6 +120,25 @@
         panel.setAttribute('data-side', side);
     }
 
+    function isPinMode(host: Element): boolean {
+        return host.getAttribute('data-wb-hover') === 'pin';
+    }
+
+    function applyPinState(state: HoverState, pinned: boolean) {
+        state.pinned = pinned;
+        if (pinned) {
+            state.host.setAttribute('data-pinned', '');
+            state.panel.setAttribute('data-pinned', '');
+            state.panel.setAttribute('role', 'dialog');
+            state.trigger.setAttribute('aria-expanded', 'true');
+        } else {
+            state.host.removeAttribute('data-pinned');
+            state.panel.removeAttribute('data-pinned');
+            state.panel.setAttribute('role', 'tooltip');
+            state.trigger.setAttribute('aria-expanded', 'false');
+        }
+    }
+
     function close() {
         clearTimeout(hideTimer);
         clearTimeout(openTimer);
@@ -125,7 +148,11 @@
         lastClosedAt = Date.now();
         if (WBUI.layer) { WBUI.layer.pop(HOVER_LAYER_ID); }
         current.host.removeAttribute('data-open');
+        current.host.removeAttribute('data-pinned');
         current.host.setAttribute('data-state', 'closed');
+        if (isPinMode(current.host)) {
+            current.trigger.setAttribute('aria-expanded', 'false');
+        }
         if (supportsPopover(current.panel)) {
             try { (current.panel as HTMLElement & { hidePopover: () => void }).hidePopover(); } catch (_) {}
         }
@@ -134,7 +161,7 @@
         if (layer) { layer.setAttribute('hidden', ''); }
     }
 
-    function open(host: Element) {
+    function open(host: Element, pin?: boolean) {
         var trigger = host.querySelector(TRIGGER);
         var tpl = host.querySelector<HTMLTemplateElement>(PANEL);
         if (!trigger || !tpl) { return; }
@@ -142,7 +169,7 @@
         close();
         var panel = document.createElement('div');
         panel.className = 'wb-hover-card';
-        panel.setAttribute('role', 'tooltip');
+        panel.setAttribute('role', pin ? 'dialog' : 'tooltip');
         panel.setAttribute('data-state', 'open');
         panel.appendChild(tpl.content.cloneNode(true));
         ensureLayer().appendChild(panel);
@@ -152,7 +179,12 @@
             panel.setAttribute('popover', 'manual');
             try { (panel as HTMLElement & { showPopover: () => void }).showPopover(); } catch (_) {}
         }
-        // 先插入（并进 Top-Layer）再量尺寸：面板必须在文档里才量得到真实宽高（决定要不要翻转）。
+        current = { host: host, panel: panel, trigger: trigger, pinned: !!pin };
+        if (isPinMode(host)) { applyPinState(current, !!pin); }
+        document.dispatchEvent(new CustomEvent('wb:hover-open', {
+            detail: { host: host, panel: panel, pinned: !!pin }
+        }));
+        // 先插入（并完成内容格式化与进 Top-Layer）再量尺寸，保证定位与翻转准确。
         place(trigger, panel, placement);
         var imgs = panel.querySelectorAll<HTMLImageElement>('img');
         for (var i = 0; i < imgs.length; i++) {
@@ -164,7 +196,6 @@
                 }, { once: true });
             }
         }
-        current = { host: host, panel: panel, trigger: trigger };
         host.setAttribute('data-open', '');
         host.setAttribute('data-state', 'open');
         if (WBUI.layer) {
@@ -267,6 +298,11 @@
         if (typeof me.clientX === 'number' && typeof me.clientY === 'number') {
             lastMouse = { x: me.clientX, y: me.clientY };
         }
+        // 已固定时，鼠标移走或掠过别的行都保持当前固定卡，避免误关。
+        if (current && current.pinned) {
+            cancelClose();
+            return;
+        }
         var target = elementOf(e.target);
         var host = hostOf(target);
         if (host) {
@@ -284,15 +320,31 @@
         if (recentTouch()) { return; }
         var target = elementOf(e.target);
         var host = hostOf(target);
-        if (host) { open(host); return; }
+        if (host) {
+            if (current && current.pinned && current.host !== host) { return; }
+            if (!current || current.host !== host) { open(host, false); }
+            return;
+        }
         if (current && !insidePanel(e.target)) { close(); }
     });
 
     document.addEventListener('click', function (e) {
         var target = elementOf(e.target);
+        if (target && target.closest(CLOSE_BTN) && insidePanel(target)) {
+            close();
+            return;
+        }
         var host = hostOf(target);
         if (host) {
             if (host.getAttribute('data-wb-hover') === 'hint') { close(); return; }
+            if (isPinMode(host)) {
+                if (current && current.host === host) {
+                    if (current.pinned) { close(); } else { cancelClose(); applyPinState(current, true); }
+                } else {
+                    open(host, true);
+                }
+                return;
+            }
             // 触屏没有 hover：点一下开、再点一下关。
             if (current && current.host === host) { close(); } else { open(host); }
             return;
@@ -307,9 +359,12 @@
         if (current && current.host.getAttribute('data-wb-hover') === 'hint') { close(); }
     });
 
-    // 坐标是打开那一刻算的：滚动与缩放都会让它失效，直接关掉比跟踪重算更不容易出错
-    // （capture 是为了拿到任意滚动容器的滚动，表格自己滚也要关）。
-    global.addEventListener('scroll', close, true);
+    // 坐标是打开那一刻算的：外部滚动与缩放都会让它失效，直接关掉比跟踪重算更不容易出错
+    // （面板内部滚动保留，方便用户翻看多条变体或仓库明细）。
+    global.addEventListener('scroll', function (e) {
+        if (current && e.target instanceof Node && current.panel.contains(e.target)) { return; }
+        close();
+    }, true);
     global.addEventListener('resize', close);
 
     // 供测试与将来的程序化调用；也方便在控制台里确认这份基座真的加载了。

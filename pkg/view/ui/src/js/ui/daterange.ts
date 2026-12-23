@@ -786,6 +786,11 @@
             }
         };
         instances.set(root, api);
+        if (typeof WBUI.mount === 'function') {
+            WBUI.mount(root, 'DaterangeLifecycle', function (signal) {
+                signal.addEventListener('abort', function () { api.destroy(); });
+            });
+        }
         return api;
     }
 

@@ -1,11 +1,10 @@
 {* admin/purchase/drawers/purchase_receipt.html — 采购收货宽抽屉片段。
    单根元素 + data-drawer-fragment；逐行填本次数量与到货价，选出落仓并上传凭证。
    到岸成本（整单运费/税费/其他费）由服务端按本批件数分摊进库存行成本。 *}
-{{import "../../partials/drawer_shell.html"}}
 {{o := .Order}}
 {{receiptAction := sprintf("/admin/inventory/purchases/receipt?%s", .ListQuery)}}
 {{hasLines := len(o.Lines) > 0}}
-{{yield drawerOpen(id="purchase-receipt-form", action=receiptAction)}}
+<x-drawer id="purchase-receipt-form" :action='receiptAction' :saveLabel='t("purRcptSendAll", "确认收货")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='hasLines'>
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="orderId" value="{{ o.ID }}">
     <input type="hidden" name="requestId" value="{{ .RequestID }}">
@@ -60,7 +59,7 @@
                 </td>
                 <td data-label="{{ t("purRecvCostHint", "本次到货价") }}">
                     {{if l.Open}}
-                    <input type="number" class="form-input input-wide" name="unitPrice" placeholder="{{ l.UnitPrice }}"
+                    <input type="number" class="form-input input-wide" name="unitPrice" placeholder="{{ fixed(l.UnitPrice, 2) }}"
                            inputmode="decimal" step="0.01" min="0.01">
                     {{end}}
                 </td>
@@ -88,4 +87,4 @@
     <p class="hint">{{ t("purRcptSendHint", "本次到货默认填满剩余量；留 0 的行本次不收。整单运费/税费/其他费按本批件数摊进单位成本。") }}</p>
 
     {{end}}
-{{yield drawerClose(saveLabel=t("purRcptSendAll", "确认收货"), cancelLabel=t("uiActionCancel", "取消"), allowed=hasLines)}}
+</x-drawer>

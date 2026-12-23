@@ -6,7 +6,6 @@
 {* 筛选使用 GET，写操作经 JSON 基座提交，成功刷新保留当前页面 query。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{import "components/customer_badges.html"}}
 {{block pageTitle()}}{{ t("custHeading", "客户管理") }}{{end}}
 {{block body()}}
@@ -156,6 +155,9 @@
                 hx-get="/admin/customers/new" data-drawer-title="{{t("custCreate", "新建客户")}}">＋ {{t("custCreate", "新建客户")}}</button>
         {{end}}
  </x-slot:actions>
+        {{if canAccess("/api/user/customer/export", "GET")}}
+        <span hidden data-export-url="/admin/customers/export" data-export-fields='[{"key":"id","label":"ID"},{"key":"username","label":"用户名"},{"key":"displayName","label":"昵称 / 姓名"},{"key":"email","label":"邮箱"},{"key":"emailVerified","label":"邮箱已验证"},{"key":"status","label":"状态"},{"key":"locked","label":"已锁定"},{"key":"registeredAt","label":"注册时间"},{"key":"registerLocation","label":"注册地区"},{"key":"lastLoginTime","label":"最后登录"},{"key":"avatar","label":"头像链接"}]'></span>
+        {{end}}
 
         {* 空数据也渲染 <table>/<thead>：先让用户看见这个列表有哪些列，才谈得上判断「是不是筛错了」。
            空态整行落在 tbody 里（colspan 随 canBulk/hasActions 动态计算）。 *}
@@ -165,16 +167,16 @@
         {{if canBulk}}
         <form data-write hx-post="/api/customer/bulk-status" hx-target="find [data-write-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
- <div data-write-result></div>
+ <div id="customers-bulk-result" data-write-result></div>
  <p data-write-status role="status" aria-live="polite"></p>
  <noscript><p>{{t("custWriteNoJs", "修改客户状态和解除锁定需要 JavaScript。")}}</p></noscript>
             {{csrfField()}}
             {* 状态字段仅进 JSON 请求体，刷新仍使用当前筛选 URL。 *}
             {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
             {{if len(rows) > 0}}
-            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+            <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
                 {* 目标状态靠按钮的 name/value 带（requestSubmit(submitter) 会保留它）；
-                    解除锁定用 formaction 改投另一个端点，勾选状态与筛选字段照旧带上。 *}
+                    解除锁定用独立 hx-post 改投另一个端点，勾选状态与筛选字段照旧带上。 *}
                 {{if canBulkStatus}}
                 <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="1"
                         data-confirm="{{t("custBulkOnAsk", "批量启用选中的客户？")}}">{{t("custBulkEnable", "批量启用")}}</button>
@@ -182,11 +184,11 @@
                         data-confirm="{{t("custBulkOffAsk", "批量停用选中的客户？")}}">{{t("custBulkDisable", "批量停用")}}</button>
                 {{end}}
                 {{if canBulkUnlock}}
-                <button data-requires-js hidden type="submit" class="btn btn-sm"
-                        hx-post="/api/customer/bulk-unlock"
+                <button data-requires-js hidden type="button" class="btn btn-sm" data-write data-write-reload
+                        hx-post="/api/customer/bulk-unlock" hx-include="closest form" hx-target="#customers-bulk-result" hx-swap="innerHTML" hx-sync="this:drop"
                         data-confirm="{{t("custBulkUnlAsk", "批量解除锁定选中的客户？")}}">{{t("custBulkUnl", "批量解除锁定")}}</button>
                 {{end}}
-            {{yield bulkBarClose()}}
+            </x-bulk-bar>
             {{end}}
         {{end}}
             <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("custListAria", "客户列表") }}">
@@ -269,7 +271,7 @@
                 {{if hasActions}}
                 <td class="col-actions" data-label="{{t("custColActions", "操作")}}">
                     {{if canStatus && r.Actionable}}
-                    <button data-requires-js hidden type="submit" form="customer-status-{{r.ID}}" class="btn btn-sm">{{t(r.StatusActionKey, r.StatusActionLabel)}}</button>
+                    <button data-requires-js hidden type="submit" form="customer-status-{{r.ID}}" class="btn btn-sm">{{if r.NextStatus == 0}}{{t("custActionOff", "停用")}}{{else}}{{t("custActionOn", "启用")}}{{end}}</button>
                     {{end}}
                     {{if canUnlock && r.Locked}}
                     <button data-requires-js hidden type="submit" form="customer-unlock-{{r.ID}}" class="btn btn-sm">{{t("custUnlock", "解除锁定")}}</button>

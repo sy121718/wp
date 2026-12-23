@@ -27,7 +27,7 @@
    两个槽位直写、不抽嵌套 block：写端点门禁按 block 调用点的字面量还原真实地址，
    多一层 block 传参会让 hx-post 退化成 {{ bindURL }} 而无法静态对账。 *}
 
-{{block templateBinding(detailLabel, archiveLabel, detailOptions, detailDefault, archiveOptions, archiveDefault, bindURL, dispatchURL, projectID, previewURL="")}}
+{{block templateBinding(detailLabel, archiveLabel, detailOptions, detailDefault, archiveOptions, archiveDefault, bindURL, dispatchURL, projectID, previewURL="", allowed=true)}}
 <section class="card card-body">
     <h2 class="card-title">{{ t("tplBindTitle", "前端模板绑定") }}</h2>
     <p class="page-sub">{{ t("tplBindSub", "设默认详情与列表模板；切换即生效并写设置审计。") }}</p>
@@ -88,7 +88,7 @@
                 {{end}}{{end}}
                 {{end}}
                 <div class="action-row">
-                    <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("tplBindSet", "设为默认") }}</button>
+                    {{if allowed}}<button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("tplBindSet", "设为默认") }}</button>{{end}}
                     {{if detailDefault}}<a class="btn btn-sm btn-ghost" href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", detailDefault.ID) }}">{{ t("tplBindEdit", "编辑该模板") }}</a>{{end}}
                 </div>
             </form>
@@ -150,7 +150,7 @@
                 {{end}}{{end}}
                 {{end}}
                 <div class="action-row">
-                    <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("tplBindSet", "设为默认") }}</button>
+                    {{if allowed}}<button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("tplBindSet", "设为默认") }}</button>{{end}}
                     {{if archiveDefault}}<a class="btn btn-sm btn-ghost" href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", archiveDefault.ID) }}">{{ t("tplBindEdit", "编辑该模板") }}</a>{{end}}
                 </div>
             </form>

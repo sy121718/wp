@@ -74,6 +74,9 @@
                     showError(msgOf(captchaImg!, 'msgBusy', '验证码刷新过于频繁，请稍后再试'));
                     return null;
                 }
+                if (!resp.ok) {
+                    throw new Error('HTTP ' + resp.status);
+                }
                 return resp.json();
             })
             .then(function (body) {

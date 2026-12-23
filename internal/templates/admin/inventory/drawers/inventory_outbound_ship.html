@@ -1,8 +1,6 @@
 {* admin/inventory/drawers/inventory_outbound_ship.html — 发包宽抽屉（drawer_shell + form_field）：商品型号/口味与实际出库 SKU 分列，选实发仓与实发数量，物流凭证必填。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{import "../../partials/form_field.html"}}
 {{o := .Outbound}}
-{{yield drawerOpen(id="outbound-ship-form", action="/admin/inventory/outbound/ship", attrs=`enctype=multipart/form-data`)}}
+<x-drawer id="outbound-ship-form" action="/admin/inventory/outbound/ship" :attrs='`enctype=multipart/form-data`' :saveLabel='t("odShipSubmit", "确认发包")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="id" value="{{o.ID}}">
     <dl class="kv">
@@ -40,21 +38,21 @@
         </table>
     </div>
     <div class="form-grid">
-        {{yield fieldOpen(id="out-carrier", label=t("odCarrier", "承运商"))}}
+        <x-field id="out-carrier" :label='t("odCarrier", "承运商")'>
         <input class="form-input" id="out-carrier" type="text" name="carrierName" maxlength="60">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="out-track", label=t("odTracking", "运单号"))}}
+        </x-field>
+        <x-field id="out-track" :label='t("odTracking", "运单号")'>
         <input class="form-input" id="out-track" type="text" name="trackingNo" maxlength="120">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="out-cost", label=t("odShipCost", "运费"))}}
+        </x-field>
+        <x-field id="out-cost" :label='t("odShipCost", "运费")'>
         <input class="form-input" id="out-cost" type="number" name="shippingCost" step="0.01" min="0">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="out-weight", label=t("odWeight", "重量"))}}
+        </x-field>
+        <x-field id="out-weight" :label='t("odWeight", "重量")'>
         <input class="form-input" id="out-weight" type="number" name="weight" step="0.001" min="0">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="out-remark", label=t("odRemark", "备注"), wide=true)}}
+        </x-field>
+        <x-field id="out-remark" :label='t("odRemark", "备注")' wide>
         <textarea class="form-textarea" id="out-remark" name="remark" rows="2" maxlength="255"></textarea>
-        {{yield fieldClose()}}
+        </x-field>
     </div>
     <p class="hint">{{ t("odVoucherHint", "必须上传仓库设置的物流凭证（至少 1 张）。发包后出库单冻结，录错只能走更正。") }}</p>
     <div class="form-field">
@@ -66,4 +64,4 @@
                 <div data-attach-values data-attach-name="attachmentIds"></div>
             </div>
     </div>
-{{yield drawerClose(saveLabel=t("odShipSubmit", "确认发包"), cancelLabel=t("commonCancel", "取消"), allowed=true)}}
+</x-drawer>

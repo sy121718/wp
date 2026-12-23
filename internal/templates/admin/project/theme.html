@@ -124,7 +124,7 @@
     {{if canDelete}}
     {{range _, theme := .Themes}}
     <form data-write id="theme-del-{{theme.ID}}" method="post" hx-post="/admin/themes/delete?project={{theme.ProjectID}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="hidden-form"
-          data-confirm="{{t("themeDelPrefix", "确定删除皮肤「")}}{{theme.Name|safeJs}}{{t("themeDelSuffix", "」？")}}{{t("thmDelSkinNote", "删除皮肤样板不会影响已经拷贝该外观的站点。") }}">
+          data-confirm="{{t("themeDelPrefix", "确定删除皮肤「")}}{{theme.Name}}{{t("themeDelSuffix", "」？")}}{{t("thmDelSkinNote", "删除皮肤样板不会影响已经拷贝该外观的站点。") }}">
         {{csrfField()}}
         <input type="hidden" name="id" value="{{theme.ID}}">
         <input type="hidden" name="projectId" value="{{theme.ProjectID}}">

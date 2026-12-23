@@ -1,7 +1,6 @@
 {* admin/inventory/drawers/inventory_return_inbound_receive.html — 退货验货宽抽屉（drawer_shell）：逐行选良品回库（选落仓）或报废。 *}
-{{import "../../partials/drawer_shell.html"}}
 {{o := .Inbound}}
-{{yield drawerOpen(id="return-inbound-receive-form", action="/admin/inventory/return-inbound/receive", attrs=`enctype=multipart/form-data`)}}
+<x-drawer id="return-inbound-receive-form" action="/admin/inventory/return-inbound/receive" :attrs='`enctype=multipart/form-data`' :saveLabel='t("odRetSubmit", "确认验货")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="id" value="{{o.ID}}">
     <div class="table-wrap table-scroll" tabindex="0">
@@ -48,4 +47,4 @@
                 <div data-attach-values data-attach-name="attachmentIds"></div>
             </div>
     </div>
-{{yield drawerClose(saveLabel=t("odRetSubmit", "确认验货"), cancelLabel=t("commonCancel", "取消"), allowed=true)}}
+</x-drawer>

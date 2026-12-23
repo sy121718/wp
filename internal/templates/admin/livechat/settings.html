@@ -1,7 +1,5 @@
 {* admin/livechat/settings.html — 营销→客服设置（站点悬浮球外观、销售角色路由与超时AI兜底策略）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/form_shell.html"}}
-{{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{ t("lcSetTitle", "在线客服设置") }}{{end}}
 {{block body()}}
 {{st := .Settings}}
@@ -25,70 +23,70 @@
         <p class="form-hint">{{ t("lcPublishTip", "首次开启或关闭悬浮球后，请重新发布站点页面使静态页面生效") }}</p>
     </section>
 
-    {{yield formOpen(id="livechat-settings-form", action="/api/livechat/settings")}}
+    <x-form id="livechat-settings-form" action="/api/livechat/settings" cancelHref="/admin/livechat/conversations" :cancelLabel='t("lcConvList", "客户咨询列表")' :saveLabel='t("lcSaveSet", "保存客服设置")' :allowed='.CanSave'>
         <input type="hidden" name="projectId" value="{{.ProjectID}}">
         <div class="form-grid">
-            {{yield fieldOpen(id="lc-enabled", label=t("lcEnabled", "启用站点悬浮球客服"))}}
+            <x-field id="lc-enabled" :label='t("lcEnabled", "启用站点悬浮球客服")'>
             <select class="form-select" id="lc-enabled" name="enabled">
                 <option value="true" {{if st.Enabled}}selected{{end}}>{{ t("lcAgentOn", "在线") }}</option>
                 <option value="false" {{if !(st.Enabled)}}selected{{end}}>{{ t("lcAgentOff", "下线") }}</option>
             </select>
-            {{yield fieldClose()}}
+            </x-field>
 
-            {{yield fieldOpen(id="lc-handoff-en", label=t("lcHandoffEn", "允许转接人工客服"))}}
+            <x-field id="lc-handoff-en" :label='t("lcHandoffEn", "允许转接人工客服")'>
             <select class="form-select" id="lc-handoff-en" name="handoffEnabled">
                 <option value="true" {{if st.HandoffEnabled}}selected{{end}}>{{ t("lcAgentOn", "在线") }}</option>
                 <option value="false" {{if !(st.HandoffEnabled)}}selected{{end}}>{{ t("lcAgentOff", "下线") }}</option>
             </select>
-            {{yield fieldClose()}}
+            </x-field>
 
-            {{yield fieldOpen(id="lc-widget-title", label=t("lcWidTitle", "悬浮球标题"))}}
+            <x-field id="lc-widget-title" :label='t("lcWidTitle", "悬浮球标题")'>
             <input class="form-input" id="lc-widget-title" type="text" name="widgetTitle" value="{{st.WidgetTitle}}" maxlength="80">
-            {{yield fieldClose()}}
+            </x-field>
 
-            {{yield fieldOpen(id="lc-theme-color", label=t("lcColor", "主题颜色"))}}
+            <x-field id="lc-theme-color" :label='t("lcColor", "主题颜色")'>
             <input class="form-input" id="lc-theme-color" type="text" name="themeColor" value="{{st.ThemeColor}}" maxlength="24">
-            {{yield fieldClose()}}
+            </x-field>
 
-            {{yield fieldOpen(id="lc-position", label=t("lcPosition", "悬浮球位置"))}}
+            <x-field id="lc-position" :label='t("lcPosition", "悬浮球位置")'>
             <select class="form-select" id="lc-position" name="position">
                 <option value="bottom-right" {{if st.Position == "bottom-right"}}selected{{end}}>{{ t("lcPosRight", "右下角") }}</option>
                 <option value="bottom-left" {{if st.Position == "bottom-left"}}selected{{end}}>{{ t("lcPosLeft", "左下角") }}</option>
             </select>
-            {{yield fieldClose()}}
+            </x-field>
 
-            {{yield fieldOpen(id="lc-role-code", label=t("lcRoleCode", "接收咨询的角色码"))}}
+            <x-field id="lc-role-code" :label='t("lcRoleCode", "接收咨询的角色码")'>
             <input class="form-input" id="lc-role-code" type="text" name="roleCode" value="{{st.RoleCode}}" maxlength="64">
-            {{yield fieldClose()}}
+            </x-field>
 
-            {{yield fieldOpen(id="lc-timeout", label=t("lcTimeout", "首次响应超时（秒）"))}}
+            <x-field id="lc-timeout" :label='t("lcTimeout", "首次响应超时（秒）")'>
             <input class="form-input" id="lc-timeout" type="number" name="firstReplyTimeoutSec" value="{{st.FirstReplyTimeoutSec}}" min="0" max="86400">
-            {{yield fieldClose()}}
+            </x-field>
 
-            {{yield fieldOpen(id="lc-max-conc", label=t("lcMaxConc", "单客服最大并发会话数"))}}
+            <x-field id="lc-max-conc" :label='t("lcMaxConc", "单客服最大并发会话数")'>
             <input class="form-input" id="lc-max-conc" type="number" name="maxConcurrent" value="{{st.MaxConcurrent}}" min="1" max="100">
-            {{yield fieldClose()}}
+            </x-field>
 
-            {{yield fieldOpen(id="lc-consec-max", label=t("lcConsecMax", "连续超时自动下线次数"))}}
+            <x-field id="lc-consec-max" :label='t("lcConsecMax", "连续超时自动下线次数")'>
             <input class="form-input" id="lc-consec-max" type="number" name="maxConsecutiveTimeouts" value="{{st.MaxConsecutiveTimeouts}}" min="1" max="20">
-            {{yield fieldClose()}}
+            </x-field>
 
-            {{yield fieldOpen(id="lc-budget", label=t("lcBudget", "每日 AI Token 预算"))}}
+            <x-field id="lc-budget" :label='t("lcBudget", "每日 AI Token 预算")'>
             <input class="form-input" id="lc-budget" type="number" name="dailyAiBudget" value="{{st.DailyAIBudget}}" min="0" max="50000000">
-            {{yield fieldClose()}}
+            </x-field>
 
-            {{yield fieldOpen(id="lc-welcome", label=t("lcWelcome", "首条欢迎语"), full=true)}}
+            <x-field id="lc-welcome" :label='t("lcWelcome", "首条欢迎语")' wide>
             <input class="form-input" id="lc-welcome" type="text" name="welcomeText" value="{{st.WelcomeText}}" maxlength="400">
-            {{yield fieldClose()}}
+            </x-field>
 
-            {{yield fieldOpen(id="lc-keywords", label=t("lcKeywords", "触发转人工关键词（逗号分隔）"), full=true)}}
+            <x-field id="lc-keywords" :label='t("lcKeywords", "触发转人工关键词（逗号分隔）")' wide>
             <input class="form-input" id="lc-keywords" type="text" name="handoffKeywords" value="{{st.HandoffKeywordsRaw}}" maxlength="400">
-            {{yield fieldClose()}}
+            </x-field>
 
-            {{yield fieldOpen(id="lc-prompt", label=t("lcPrompt", "访客 AI 系统提示词"), full=true)}}
+            <x-field id="lc-prompt" :label='t("lcPrompt", "访客 AI 系统提示词")' wide>
             <textarea class="form-textarea" id="lc-prompt" name="systemPrompt" rows="4" maxlength="4000">{{st.SystemPrompt}}</textarea>
-            {{yield fieldClose()}}
+            </x-field>
         </div>
-    {{yield formClose(cancelHref="/admin/livechat/conversations", cancelLabel=t("lcConvList", "客户咨询列表"), saveLabel=t("lcSaveSet", "保存客服设置"), allowed=.CanSave)}}
+    </x-form>
 </div>
 {{end}}

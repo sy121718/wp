@@ -1,9 +1,11 @@
 package view
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 
 	"go_wp/pkg/csp"
 	"go_wp/pkg/facing"
@@ -55,6 +57,26 @@ type AdminNavNode struct {
 	Children []AdminNavNode
 }
 
+// ConsoleAppearance 是后台全局主题与登录页视觉事实快照（纯数据，不拼 HTML/CSS 串）。
+type ConsoleAppearance struct {
+	ThemeMode     string
+	Palette       string
+	CustomPrimary string
+	LoginPreset   string
+	LoginStyle    string
+	BrandDomain   string
+}
+
+func defaultConsoleAppearance() ConsoleAppearance {
+	return ConsoleAppearance{
+		ThemeMode:   "light",
+		Palette:     "mono",
+		LoginPreset: "orbit",
+		LoginStyle:  "dither",
+		BrandDomain: "kilnea.com",
+	}
+}
+
 // AdminPort 是应用在装配期注入的请求事实来源。
 //
 // 每个字段只回答一件事；缺失时页面照常渲染，只是对应的事实为空
@@ -68,12 +90,93 @@ type AdminPort struct {
 	AssetVersion func() string
 	// CanAccess 返回当前请求用户是否对指定 (path, method) 具备权限；未装配时 fail-closed 返回 false。
 	CanAccess func(c *web.Ctx, path, method string) bool
+	// Appearance 返回后台全局主题与登录页预设（由 sysconfig 缓存提供；未装配时返回默认黑白+orbit）。
+	Appearance func() ConsoleAppearance
 }
 
-var adminPort AdminPort
+var (
+	adminPortMu sync.RWMutex
+	adminPort   AdminPort
+)
+
+func currentAdminPort() AdminPort {
+	adminPortMu.RLock()
+	p := adminPort
+	adminPortMu.RUnlock()
+	return p
+}
 
 // SetAdminPort 在路由装配处登记页面的请求事实来源。只允许装配一次。
-func SetAdminPort(p AdminPort) { adminPort = p }
+func SetAdminPort(p AdminPort) {
+	adminPortMu.Lock()
+	adminPort = p
+	adminPortMu.Unlock()
+}
+
+// SetConsoleAppearanceProvider 单独挂载后台外观只读来源（供模块在依赖构造完成后接线）。
+func SetConsoleAppearanceProvider(fn func() ConsoleAppearance) {
+	adminPortMu.Lock()
+	adminPort.Appearance = fn
+	adminPortMu.Unlock()
+}
+
+func currentAppearance() ConsoleAppearance {
+	a := defaultConsoleAppearance()
+	p := currentAdminPort()
+	if p.Appearance == nil {
+		return a
+	}
+	v := p.Appearance()
+	if v.ThemeMode == "light" || v.ThemeMode == "dark" || v.ThemeMode == "system" {
+		a.ThemeMode = v.ThemeMode
+	}
+	if v.Palette != "" {
+		a.Palette = v.Palette
+	}
+	a.CustomPrimary = v.CustomPrimary
+	if v.LoginPreset != "" {
+		a.LoginPreset = v.LoginPreset
+	}
+	if v.LoginStyle == "dither" || v.LoginStyle == "ascii" {
+		a.LoginStyle = v.LoginStyle
+	}
+	if strings.TrimSpace(v.BrandDomain) != "" {
+		a.BrandDomain = strings.TrimSpace(v.BrandDomain)
+	}
+	return a
+}
+
+func injectAppearance(data map[string]any) {
+	if data == nil {
+		return
+	}
+	a := currentAppearance()
+	ssrTheme := a.ThemeMode
+	if ssrTheme == "system" {
+		ssrTheme = "light"
+	}
+	if _, ok := data["ui_theme_mode"]; !ok {
+		data["ui_theme_mode"] = ssrTheme
+	}
+	if _, ok := data["ui_theme_pref"]; !ok {
+		data["ui_theme_pref"] = a.ThemeMode
+	}
+	if _, ok := data["ui_palette"]; !ok {
+		data["ui_palette"] = a.Palette
+	}
+	if _, ok := data["ui_custom_primary"]; !ok {
+		data["ui_custom_primary"] = a.CustomPrimary
+	}
+	if _, ok := data["login_preset"]; !ok {
+		data["login_preset"] = a.LoginPreset
+	}
+	if _, ok := data["login_style"]; !ok {
+		data["login_style"] = a.LoginStyle
+	}
+	if _, ok := data["brand_domain"]; !ok {
+		data["brand_domain"] = a.BrandDomain
+	}
+}
 
 // CanAccess 判定当前请求用户是否可访问站内指定路径；method 可省略（默认 GET），支持 GET/POST/PUT/PATCH/DELETE。
 func CanAccess(c *web.Ctx, rawURL string, method ...string) bool {
@@ -99,26 +202,29 @@ func CanAccess(c *web.Ctx, rawURL string, method ...string) bool {
 	default:
 		return false
 	}
-	if c == nil || adminPort.CanAccess == nil {
+	p := currentAdminPort()
+	if c == nil || p.CanAccess == nil {
 		return false
 	}
-	return adminPort.CanAccess(c, u.Path, act)
+	return p.CanAccess(c, u.Path, act)
 }
 
 // AssetVersion 返回静态资产构建版本号；未装配端口时返回空串。
 func AssetVersion() string {
-	if adminPort.AssetVersion == nil {
+	p := currentAdminPort()
+	if p.AssetVersion == nil {
 		return ""
 	}
-	return adminPort.AssetVersion()
+	return p.AssetVersion()
 }
 
 // CSRF 返回本请求的 CSRF token；未装配端口时返回空串（模板输出空值，不报错）。
 func CSRF(c *web.Ctx) string {
-	if adminPort.CSRFToken == nil {
+	p := currentAdminPort()
+	if p.CSRFToken == nil {
 		return ""
 	}
-	return adminPort.CSRFToken(c)
+	return p.CSRFToken(c)
 }
 
 // Facts 是「先算数据、再渲染」的处理器需要的那几项请求事实。
@@ -191,6 +297,7 @@ func PreparePage(c *web.Ctx, data map[string]any) map[string]any {
 
 	data["SidebarPinned"] = sidebarPinned(c)
 	data["CurrentUser"] = currentUser(c)
+	injectAppearance(data)
 	return data
 }
 
@@ -223,6 +330,10 @@ func PrepareBare(c *web.Ctx, data map[string]any) map[string]any {
 				out["jsVer"] = ver
 			}
 		}
+		injectAppearance(out)
+		if _, ok := out["canAccess"]; !ok {
+			out["canAccess"] = func(rawURL string, method ...string) bool { return CanAccess(c, rawURL, method...) }
+		}
 	}
 	return out
 }
@@ -240,6 +351,22 @@ func ViewMap(v any) map[string]any {
 	return MapOf(v)
 }
 
+// renderPreparedHTML 直接把已准备好的模板数据交给渲染器写出，
+// 避免再次经过 c.HTML -> viewPreparer 触发重复 PreparePage 或给错误页签发 CSRF Cookie。
+func renderPreparedHTML(c *web.Ctx, status int, tpl string, data any) {
+	if c == nil || c.Written() {
+		return
+	}
+	r := c.Renderer()
+	if r == nil {
+		c.AddError(errors.New("web: 渲染端口未注入"))
+		return
+	}
+	if err := r.View(c.Writer(), c.Request(), status, tpl, data); err != nil {
+		c.AddError(err)
+	}
+}
+
 // RenderPage 是整页渲染的统一入口：视图结果的状态与 no-store 语义在这里生效。
 func RenderPage(c *web.Ctx, tpl string, data any) {
 	status := http.StatusOK
@@ -251,24 +378,27 @@ func RenderPage(c *web.Ctx, tpl string, data any) {
 			c.SetHeader("Cache-Control", "no-store")
 		}
 	}
-	c.HTML(status, tpl, prepareView(c, data))
+	renderPreparedHTML(c, status, tpl, prepareView(c, data))
 }
 
 // RenderBare 渲染不带页面壳的独立视图。
 func RenderBare(c *web.Ctx, tpl string, data any) {
-	c.HTML(http.StatusOK, tpl, PrepareBare(c, ViewMap(data)))
+	if c != nil {
+		AttachScope(c)
+	}
+	renderPreparedHTML(c, http.StatusOK, tpl, PrepareBare(c, mergeAssigned(c, data)))
 }
 
 // RenderFragment 是 HTML 片段的唯一渲染入口：取词、CSRF 与权限事实统一注入，跳过整页导航与用户信息。
 func RenderFragment(c *web.Ctx, tpl string, data any) {
-	c.HTML(http.StatusOK, tpl, prepareFragmentView(c, data))
+	renderPreparedHTML(c, http.StatusOK, tpl, prepareFragmentView(c, data))
 }
 
 // RenderFragmentStatus 是明确失败片段的渲染入口：状态码由调用方给出（4xx），
 // 数据仍是业务事实、由模板取词。它与 RenderFragment 共用同一份片段请求事实注入，
 // 区别只在状态码 —— c.Status 会被随后的 c.HTML(200) 覆盖，必须在这里给。
 func RenderFragmentStatus(c *web.Ctx, status int, tpl string, data any) {
-	c.HTML(status, tpl, prepareFragmentView(c, data))
+	renderPreparedHTML(c, status, tpl, prepareFragmentView(c, data))
 }
 
 // RenderFailure 只传失败事实给 Jet；错误模板不依赖登录态、菜单或业务查询。
@@ -277,13 +407,16 @@ func RenderFailure(c *web.Ctx, status int, scene string, err error) {
 		return
 	}
 	AttachScope(c)
-	data := ScopeFailureData(status, ScopeFactOf(c, scene, err), err)
+	data := ViewMap(ScopeFailureData(status, ScopeFactOf(c, scene, err), err))
+	if _, ok := data["jsVer"]; !ok {
+		data["jsVer"] = AssetVersion()
+	}
 	c.SetHeader("Cache-Control", "no-store")
 	tpl := "admin/errors/page.html"
 	if IsFragment(c) {
 		tpl = "admin/errors/failure.html"
 	}
-	c.HTML(status, tpl, data)
+	renderPreparedHTML(c, status, tpl, data)
 	if !c.Written() {
 		// 错误模板自身失败：不递归、不改回 JSON；浏览器基座负责空响应的通用反馈。
 		c.SetHeader("Content-Type", "text/html; charset=utf-8")
@@ -291,14 +424,37 @@ func RenderFailure(c *web.Ctx, status int, scene string, err error) {
 	}
 }
 
+func mergeAssigned(c *web.Ctx, data any) map[string]any {
+	assigned := c.Assigned()
+	if len(assigned) == 0 {
+		return ViewMap(data)
+	}
+	merged := make(map[string]any, len(assigned)+8)
+	for k, v := range assigned {
+		merged[k] = v
+	}
+	if data != nil {
+		for k, v := range ViewMap(data) {
+			merged[k] = v
+		}
+	}
+	return merged
+}
+
 func prepareView(c *web.Ctx, data any) map[string]any {
-	out := PreparePage(c, ViewMap(data))
+	if c != nil {
+		AttachScope(c)
+	}
+	out := PreparePage(c, mergeAssigned(c, data))
 	AttachPagination(out, data)
 	return out
 }
 
 func prepareFragmentView(c *web.Ctx, data any) map[string]any {
-	out := PrepareFragment(c, ViewMap(data))
+	if c != nil {
+		AttachScope(c)
+	}
+	out := PrepareFragment(c, mergeAssigned(c, data))
 	AttachPagination(out, data)
 	return out
 }
@@ -374,8 +530,9 @@ func InstallOnRouter(r *web.Router) {
 }
 
 func adminNavTree(c *web.Ctx) []AdminNavNode {
-	if adminPort.NavTree != nil {
-		return adminPort.NavTree(c)
+	p := currentAdminPort()
+	if p.NavTree != nil {
+		return p.NavTree(c)
 	}
 	if v, ok := c.Get(NavTreeKey); ok {
 		if tree, ok := v.([]AdminNavNode); ok {
@@ -383,17 +540,6 @@ func adminNavTree(c *web.Ctx) []AdminNavNode {
 		}
 	}
 	return nil
-}
-
-// AdminNavNodeFrom 是应用把自有菜单树转成渲染事实的最小入口。
-//
-// 它让「没有装配 AdminPort 的测试与轻量装配」也能直接交出导航事实；
-// 转换本身不读库、不取词，只做字段搬移。
-func AdminNavNodeFrom(id uint64, title, titleKey, path, icon string, hidden bool, children []AdminNavNode) AdminNavNode {
-	return AdminNavNode{
-		ID: id, Title: title, TitleKey: titleKey, Path: path, Icon: icon,
-		Hidden: hidden, Children: children,
-	}
 }
 
 func sidebarPinned(c *web.Ctx) bool {
@@ -445,19 +591,6 @@ func InternalMsg() facing.Msg {
 	return facing.Msg{Key: k.Key, Fallback: k.Fallback}
 }
 
-// AttachPaginationFacts 把计算好的分页事实放进渲染数据；
-// path 非空时按筛选条件重建基础链接。
-func AttachPaginationFacts(data map[string]any, path string, filters map[string]string, p pagination.Page) map[string]any {
-	if data == nil {
-		return data
-	}
-	if path != "" {
-		p.Base = reqparams.FilterBaseURL(path, filters)
-	}
-	data[paginationKey] = p
-	return data
-}
-
 // AttachPaginationView 把分页事实写回视图对象的分页字段；写不上返回 false。
 func AttachPaginationView(viewResult any, path string, filters map[string]string, p pagination.Page) bool {
 	if viewResult == nil {
@@ -501,11 +634,6 @@ func NewSuccessWriter() SuccessWriter {
 			"SuccessArgs":       fact.Args,
 		})
 	}
-}
-
-// WriteSuccess 兼容既有的直写调用点，统一走同一提示组件。
-func WriteSuccess(c *web.Ctx) {
-	SuccessWith(c, SuccessFact{})
 }
 
 type adminCommandItem struct {

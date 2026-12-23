@@ -1,7 +1,6 @@
 {* admin/order/drawers/coupon_assign_form.html — 优惠码可见分配抽屉：表单外壳 + 公共字段片段。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{yield drawerOpen(id="coupon-assign-form", action="/admin/coupons/assign", dirtyGuard=true)}}
+<x-drawer id="coupon-assign-form" action="/admin/coupons/assign" dirtyGuard :saveLabel='t("asnSave", "保存分配")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.ProjectID}}">
     <input type="hidden" name="recordId" value="{{.RecordID}}">
     {{include "../../partials/assign_fields.html" .}}
-{{yield drawerClose(saveLabel=t("asnSave", "保存分配"), cancelLabel=t("uiActionCancel", "取消"), allowed=true)}}
+</x-drawer>

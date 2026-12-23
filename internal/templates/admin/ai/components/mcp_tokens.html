@@ -20,6 +20,7 @@
                     hx-target="#mcp-token-panel" hx-swap="outerHTML" hx-sync="this:drop">
                 {{if isset(.HideRevoked)}}{{if .HideRevoked}}{{t("aiTokShowRev", "显示已撤销")}}{{else}}{{t("aiTokHideRev", "隐藏已撤销")}}{{end}}{{else}}{{t("aiTokHideRev", "隐藏已撤销")}}{{end}}
             </button>
+            {{if canAccess("/api/ai/token/purge-revoked", "POST")}}
             {* 参数走隐藏域而不是 hx-vals：hx-vals 要写 JSON 花括号，Jet 会把 {{ 当表达式起点。 *}
             <form data-write hx-post="/api/ai/token/purge-revoked" hx-target="#mcp-token-panel"
                   hx-swap="outerHTML" hx-sync="this:drop"
@@ -27,8 +28,10 @@
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
                 <input type="hidden" name="all" value="{{if isset(.MineOnly)}}{{if .MineOnly}}0{{else}}1{{end}}{{else}}1{{end}}">
                 <input type="hidden" name="hideRevoked" value="{{if isset(.HideRevoked)}}{{if .HideRevoked}}1{{else}}0{{end}}{{else}}0{{end}}">
+                <p class="form-hint" data-write-status role="status" hidden></p>
                 <button type="submit" class="btn btn-sm btn-danger">{{t("aiTokPurgeRev", "清理已撤销")}}</button>
             </form>
+            {{end}}
         </div>
         {{end}}
         {{if hasRevoked}}<p class="form-hint">{{t("aiTokPanelHint", "撤销的令牌仍会列出来供审计；不想看时可以隐藏，确认无用后一次清掉。")}}</p>{{end}}

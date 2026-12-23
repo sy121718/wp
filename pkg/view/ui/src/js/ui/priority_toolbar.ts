@@ -88,23 +88,36 @@
                 moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
             });
 
-            document.addEventListener('click', function (e: MouseEvent) {
-                if (menuEl.hidden) return;
-                var target = e.target as Node | null;
-                if (target && !bar.contains(target)) closeMenu();
-            });
-            document.addEventListener('keydown', function (e: KeyboardEvent) {
-                if (e.key === 'Escape' && !menuEl.hidden) {
-                    closeMenu();
-                    moreBtn.focus();
-                }
-            });
+            var bindLifecycle = function (signal?: AbortSignal) {
+                var onDocClick = function (e: MouseEvent) {
+                    if (menuEl.hidden) return;
+                    var target = e.target as Node | null;
+                    if (target && !bar.contains(target)) closeMenu();
+                };
+                var onDocKeydown = function (e: KeyboardEvent) {
+                    if (e.key === 'Escape' && !menuEl.hidden) {
+                        closeMenu();
+                        moreBtn.focus();
+                    }
+                };
+                var opts = signal ? { signal: signal } : undefined;
+                document.addEventListener('click', onDocClick, opts);
+                document.addEventListener('keydown', onDocKeydown, opts);
 
-            if (typeof ResizeObserver === 'function') {
-                var ro = new ResizeObserver(function () { layout(); });
-                ro.observe(bar);
+                if (typeof ResizeObserver === 'function') {
+                    var ro = new ResizeObserver(function () { layout(); });
+                    ro.observe(bar);
+                    if (signal) {
+                        signal.addEventListener('abort', function () { ro.disconnect(); });
+                    }
+                } else {
+                    global.addEventListener('resize', layout, opts);
+                }
+            };
+            if (typeof WBUI.mount === 'function') {
+                WBUI.mount(bar, 'PriorityBarLifecycle', bindLifecycle);
             } else {
-                global.addEventListener('resize', layout);
+                bindLifecycle(undefined);
             }
             layout();
         });

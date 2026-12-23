@@ -1,5 +1,4 @@
 {{extends "../layout.html"}}
-{{import "../partials/form_shell.html"}}
 {{import "../partials/alert_shell.html"}}
 {{block pageTitle()}}{{t("rptReports", "报告与机会")}}{{end}}
 {{block body()}}
@@ -11,6 +10,7 @@
 {{hasActions := canCancel}}
 {{emptyCols := 5 + (hasActions ? 1 : 0)}}
 <div class="stack">
+    {{include "components/seo_opps_tabs.html" map("active", "reports", "project", sel)}}
     {{if len(.Projects) > 1 || hasSites}}
     <header class="page-head">
         <div class="page-actions">
@@ -51,14 +51,14 @@
     {{if !.GoogleBound}}
     {{yield alertOpen(tone="info", title=t("rptNoGoogleT", "还没有连接 Google 数据源"), live="polite")}}
         <p>{{t("rptNoGoogleB", "搜索表现类报告依赖 Search Console 或 GA4；现在只能跑站内信号（收录覆盖、单页体检）。")}}</p>
-        {{slotRaw("actions", `<a class="btn btn-sm btn-primary" href="/admin/system/google">` + t("trfGoGoogle", "去连接 Google") + `</a>`)}}
+        {{slotRaw("actions", `<a class="btn btn-sm btn-primary" href="/admin/system/google">` + html(t("trfGoGoogle", "去连接 Google")) + `</a>`)}}
     {{yield alertClose()}}
     {{end}}
     {{if canRun}}
     <details class="card section-fold">
         <summary class="card-header"><span class="card-title">{{t("rptRun", "运行报告")}}</span></summary>
         <div class="card-body">
-        {{yield formOpen(id="report-run-form", action="/admin/traffic/reports/run", reload=true, bare=true)}}
+        <x-form id="report-run-form" action="/admin/traffic/reports/run" reload bare :saveLabel='t("rptRunAction", "运行")' :allowed='canRun'>
             <input type="hidden" name="project" value="{{sel}}">
             <div class="form-grid">
                 <div class="form-field">
@@ -82,7 +82,7 @@
                     <input class="form-input" type="url" id="report-url" name="url" maxlength="2000" placeholder="https://example.com/">
                 </div>
             </div>
-            {{yield formClose(saveLabel=t("rptRunAction", "运行"), allowed=true, bare=true)}}
+            </x-form>
         </div>
     </details>
     {{end}}
@@ -122,6 +122,7 @@
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="run_id" value="{{r.ID}}">
                                 <div data-write-result hidden></div>
+                                <p class="form-hint" data-write-status role="status" hidden></p>
                                 <button type="submit" class="btn btn-ghost">{{t("trfCrawlCancel", "取消")}}</button>
                             </form>
                             {{end}}

@@ -2,6 +2,7 @@
       hx-post="/api/role/menu/save" hx-target="find [data-write-result]" hx-swap="innerHTML"
       hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
       data-write="update" data-write-close="[data-drawer]" data-write-reload>
+    {{csrfField()}}
     <p data-write-status role="status" aria-live="polite" hidden></p>
     <div data-write-result hidden></div>
     <input type="hidden" name="role_id" value="{{.Role.RoleID}}">
@@ -9,6 +10,6 @@
     {{include "../components/grant_menu_tree.html" map("Rows", .Rows, "ShowInherited", false)}}
     <div class="perm-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
-        {{if len(.Rows) > 0}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{t("rolePermActSave", "保存权限")}}</button>{{end}}
+        {{if len(.Rows) > 0 && canAccess("/api/role/menu/save", "POST")}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{t("rolePermActSave", "保存权限")}}</button>{{end}}
     </div>
 </form>

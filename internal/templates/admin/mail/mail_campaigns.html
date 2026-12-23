@@ -10,7 +10,6 @@
      · 每行的「报表」是它自己的子资源页（/admin/mail/campaign?id=N），不在列表里扩展明细。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myCampaigns", "我的邮件活动") }}{{else}}{{ t("mlCampsHeading", "群发活动") }}{{end}}{{end}}
 {{block body()}}
 
@@ -63,10 +62,10 @@
       {{csrfField()}}
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
       {{if canBulk}}{{if len(.Campaigns) > 0}}
-      {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+      <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
                 data-confirm="{{t("mlCampsBulkDelQ", "删除选中的活动？投递记录与报表会一并消失；正在发送的不会被删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
-      {{yield bulkBarClose()}}
+      </x-bulk-bar>
       {{end}}{{end}}
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlCampsHeading", "群发活动") }}">
       <table class="data-table"{{if canBulk}} data-selectable{{end}}>

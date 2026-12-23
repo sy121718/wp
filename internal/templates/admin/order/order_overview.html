@@ -12,7 +12,7 @@
 
 {{selectedProject := .SelectedProject}}
 {{cur := currencyPrefix(.Currency)}}
-{{canOrderDetail := (canAccess("/admin/orders") || canAccess("/admin/orders/pending") || canAccess("/admin/orders/completed"))}}
+{{grain := (.Settlement != nil ? .Settlement.Grain : "day")}}
 <div class="stack fill-page sales-page">
     <header class="page-head">
         <div class="page-actions">
@@ -121,132 +121,23 @@
     {{yield tabPanelClose()}}
 
     {{yield tabPanelOpen(panel="oe-wf")}}
-    <div class="stack">
-    <section class="card card-body">
-        <h2 class="card-title">{{ t("oeOvWf", "利润瀑布（已结算）") }}</h2>
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table">
-                <thead><tr><th>{{ t("oeOvItem", "项目") }}</th><th>{{ t("oeOvValue", "金额") }}</th></tr></thead>
-                <tbody>
-                {{range _, it := .ProfitWaterfall}}
-                <tr>
-                    <td data-label="{{ t("oeOvItem", "项目") }}">{{ t(it.Label, it.Sub) }}</td>
-                    <td data-label="{{ t("oeOvValue", "金额") }}"><span class="hbar-cell">{{if isset(it.SharePct)}}<svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="{{ classList("hbar-fill", "hbar-fill--danger", it.Value < 0, "hbar-fill--ok", it.Label == "oeWfProfit" && it.Value > 0) }}" x="0" y="0" width="{{ fixed(it.SharePct, 1) }}" height="8" rx="4"/></svg>{{end}}<span>{{ money(it.Value, cur) }}</span></span></td>
-                </tr>
-                {{end}}
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    {* ===== 支付方式 / 来源拆解（双列并排） ===== *}
-    <div class="grid-split">
-        <section class="card card-body">
-            <h2 class="card-title">{{ t("oeOvByPay", "支付方式拆解") }}</h2>
-            {{if len(.ByPayment) == 0}}<p class="hint">{{ t("oeOvEmpty", "这段时间没有已结算订单。") }}</p>{{else}}
-            <x-spending-donut :title='t("oeOvByPay", "支付方式拆解")' :total='money(.SettledRevenue, cur)'>
-                {{range _, r := .ByPayment}}
-                <li data-donut-item data-label="{{r.Label}}" data-value="{{r.Sales}}"><span class="wb-donut-swatch"></span><span>{{r.Label}}</span><span>{{ money(r.Sales, cur) }}</span></li>
-                {{end}}
-            </x-spending-donut>
-            <table class="data-table">
-                <thead><tr><th>{{ t("oeOvPay", "支付方式") }}</th><th>{{ t("oeOvOrders", "订单数") }}</th><th>{{ t("oeOvSales", "销售额") }}</th></tr></thead>
-                <tbody>
-                {{range _, r := .ByPayment}}
-                <tr><td data-label="{{ t("oeOvPay", "支付方式") }}">{{r.Label}}</td><td data-label="{{ t("oeOvOrders", "订单数") }}">{{r.Orders}}</td><td data-label="{{ t("oeOvSales", "销售额") }}"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg><span>{{ money(r.Sales, cur) }}</span></span></td></tr>
-                {{end}}
-                </tbody>
-            </table>
-            {{end}}
-        </section>
-        <section class="card card-body">
-            <h2 class="card-title">{{ t("oeOvBySource", "来源拆解") }}</h2>
-            {{if len(.BySource) == 0}}<p class="hint">{{ t("oeOvEmpty", "这段时间没有已结算订单。") }}</p>{{else}}
-            <x-spending-donut :title='t("oeOvBySource", "来源拆解")' :total='money(.SettledRevenue, cur)'>
-                {{range _, r := .BySource}}
-                {{srcLbl := (r.Key == "checkout" ? t("ordViaCheckout", "访客结算") : (r.Key == "admin" ? t("ordViaAdmin", "后台自建") : (r.Key == "api" ? t("ordViaApi", "接口") : r.Label)))}}
-                <li data-donut-item data-label="{{srcLbl}}" data-value="{{r.Sales}}"><span class="wb-donut-swatch"></span><span>{{srcLbl}}</span><span>{{ money(r.Sales, cur) }}</span></li>
-                {{end}}
-            </x-spending-donut>
-            <table class="data-table">
-                <thead><tr><th>{{ t("oeOvSource", "来源") }}</th><th>{{ t("oeOvOrders", "订单数") }}</th><th>{{ t("oeOvSales", "销售额") }}</th></tr></thead>
-                <tbody>
-                {{range _, r := .BySource}}
-                <tr><td data-label="{{ t("oeOvSource", "来源") }}">{{if r.Key == "checkout"}}{{ t("ordViaCheckout", "访客结算") }}{{else if r.Key == "admin"}}{{ t("ordViaAdmin", "后台自建") }}{{else if r.Key == "api"}}{{ t("ordViaApi", "接口") }}{{else}}{{r.Label}}{{end}}</td><td data-label="{{ t("oeOvOrders", "订单数") }}">{{r.Orders}}</td><td data-label="{{ t("oeOvSales", "销售额") }}"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg><span>{{ money(r.Sales, cur) }}</span></span></td></tr>
-                {{end}}
-                </tbody>
-            </table>
-            {{end}}
-        </section>
-    </div>
-
-    </div>
+    <x-widget id="oe-wf-widget"
+              :src='queryURL("/admin/orders/overview/waterfall", "project", selectedProject, "from", .From, "to", .To, "grain", grain, "paymentMethod", .FilterPayment, "utmSource", .FilterSource)'
+              trigger="tab" swap="innerHTML" authz="/admin/orders/overview" :lines="4" />
     {{yield tabPanelClose()}}
 
-
-    {* ===== 预估与异常：清单「预估利润低者 / 亏损」 ===== *}
+    {* ===== 预估与异常：按需切 Tab 加载 ===== *}
     {{yield tabPanelOpen(panel="oe-risk")}}
-    <div class="stack">
-    <div class="grid-split">
-        <section class="card card-body">
-            <h2 class="card-title">{{ t("oeOvEstList", "预估利润（未完结）") }}</h2>
-            {{if len(.EstimatedOrders) == 0}}<p class="hint">{{ t("oeEstEmpty", "这段时间没有未完结的预估订单。") }}</p>{{else}}
-            <table class="data-table">
-                <thead><tr><th>{{ t("oeOvOrderNo", "订单号") }}</th><th>{{ t("oeOvProfit", "利润") }}</th>{{if canOrderDetail}}<th class="col-actions"></th>{{end}}</tr></thead>
-                <tbody>
-                {{range _, r := .EstimatedOrders}}
-                <tr>
-                    <td data-label="{{ t("oeOvOrderNo", "订单号") }}"><code>{{r.Label}}</code> <span class="move-meta">{{r.Sub}}</span></td>
-                    <td data-label="{{ t("oeOvProfit", "利润") }}">{{ money(r.Value, cur) }}</td>
-                    {{if canOrderDetail}}<td class="col-actions"><a class="btn btn-sm btn-ghost" href="{{ route("admin.order.detail", "project", selectedProject, "orderId", r.OrderID) }}">{{ t("oeOvOpen", "查看") }}</a></td>{{end}}
-                </tr>
-                {{end}}
-                </tbody>
-            </table>
-            {{end}}
-        </section>
-        <section class="card card-body">
-            <h2 class="card-title">{{ t("oeOvLoss", "亏损订单（已结算）") }}</h2>
-            {{if len(.LossOrders) == 0}}<p class="hint">{{ t("oeOvNoLoss", "没有亏损订单。") }}</p>{{else}}
-            <table class="data-table">
-                <thead><tr><th>{{ t("oeOvOrderNo", "订单号") }}</th><th>{{ t("oeOvProfit", "利润") }}</th>{{if canOrderDetail}}<th class="col-actions"></th>{{end}}</tr></thead>
-                <tbody>
-                {{range _, r := .LossOrders}}
-                <tr>
-                    <td data-label="{{ t("oeOvOrderNo", "订单号") }}"><code>{{r.Label}}</code> <span class="move-meta">{{r.Sub}}</span></td>
-                    <td data-label="{{ t("oeOvProfit", "利润") }}">{{ money(r.Value, cur) }}</td>
-                    {{if canOrderDetail}}<td class="col-actions"><a class="btn btn-sm btn-ghost" href="{{ route("admin.order.detail", "project", selectedProject, "orderId", r.OrderID) }}">{{ t("oeOvOpen", "查看") }}</a></td>{{end}}
-                </tr>
-                {{end}}
-                </tbody>
-            </table>
-            {{end}}
-        </section>
-    </div>
-
-    </div>
+    <x-widget id="oe-risk-widget"
+              :src='queryURL("/admin/orders/overview/risk", "project", selectedProject, "from", .From, "to", .To, "paymentMethod", .FilterPayment, "utmSource", .FilterSource)'
+              trigger="tab" swap="innerHTML" authz="/admin/orders/overview" :lines="4" />
     {{yield tabPanelClose()}}
 
-    {* ===== 滞销：销量最低的商品 ===== *}
+    {* ===== 滞销：按需切 Tab 加载 ===== *}
     {{yield tabPanelOpen(panel="oe-slow")}}
-    <section class="card card-body">
-        <h2 class="card-title">{{ t("oeOvSlow", "滞销榜（销量最低）") }}</h2>
-        {{if len(.SlowProducts) == 0}}<p class="hint">{{ t("oeSlowEmpty", "这段时间没有可统计销量的商品。") }}</p>{{else}}
-        <x-dot-bars :title='t("oeOvSlow", "滞销榜（销量最低）")'>
-            {{range _, r := .SlowProducts}}
-            <li data-bar-item data-label="{{r.Label}}" data-value="{{r.Value}}">{{r.Label}}</li>
-            {{end}}
-        </x-dot-bars>
-        <table class="data-table">
-            <thead><tr><th>{{ t("oeOvProduct", "商品") }}</th><th>{{ t("oeOvUnits", "销量") }}</th></tr></thead>
-            <tbody>
-            {{range _, r := .SlowProducts}}
-            <tr><td data-label="{{ t("oeOvProduct", "商品") }}">{{r.Label}}</td><td data-label="{{ t("oeOvUnits", "销量") }}">{{r.Value}}</td></tr>
-            {{end}}
-            </tbody>
-        </table>
-        {{end}}
-    </section>
+    <x-widget id="oe-slow-widget"
+              :src='queryURL("/admin/orders/overview/slow", "project", selectedProject, "from", .From, "to", .To)'
+              trigger="tab" swap="innerHTML" authz="/admin/orders/overview" :lines="4" />
     {{yield tabPanelClose()}}
     {{yield tabsClose()}}
 </div>

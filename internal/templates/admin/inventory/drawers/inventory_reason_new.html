@@ -1,25 +1,23 @@
 {* admin/inventory/drawers/inventory_reason_new.html — 变动原因新建抽屉（drawer_shell + form_field）。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{import "../../partials/form_field.html"}}
 {{selectedProject := .SelectedProject}}
-{{yield drawerOpen(id="reason-new-form", action=sprintf("/admin/inventory/reason/create?%s", .ListQuery))}}
+<x-drawer id="reason-new-form" :action='sprintf("/admin/inventory/reason/create?%s", .ListQuery)' :saveLabel='t("invWhyCreate", "新建自定义原因")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/inventory/reason/create", "POST")'>
     <input type="hidden" name="projectId" value="{{selectedProject}}">
     <div class="form-grid">
-        {{yield fieldOpen(id="rs-new-code", label=t("invWhyLabelCode", "原因 code"), required=true)}}
+        <x-field id="rs-new-code" :label='t("invWhyLabelCode", "原因 code")' required>
         <input class="form-input" id="rs-new-code" type="text" name="code" placeholder="{{ t("invWhyPhCode", "如 vip_gift_out") }}" required autocomplete="off">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="rs-new-name", label=t("invWhyLabelName", "原因名称"), required=true)}}
+        </x-field>
+        <x-field id="rs-new-name" :label='t("invWhyLabelName", "原因名称")' required>
         <input class="form-input" id="rs-new-name" type="text" name="name" placeholder="{{ t("invWhyPhName", "如 会员赠品出库") }}" required>
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="rs-new-direction", label=t("invMoveColDir", "方向"), required=true)}}
+        </x-field>
+        <x-field id="rs-new-direction" :label='t("invMoveColDir", "方向")' required>
         <select class="form-select" id="rs-new-direction" name="direction" required>
             {{range _, d := .Directions}}
             <option value="{{d.Value}}">{{if d.Value == "in"}}{{ t("invDirectionIn", "入库")}}{{else if d.Value == "out"}}{{ t("invDirectionOut", "出库")}}{{else if d.Value == "adjust"}}{{ t("invDirectionAdj", "调整")}}{{else}}{{d.Value}}{{end}}</option>
             {{end}}
         </select>
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="rs-new-sort", label=t("invPhSort", "排序"))}}
+        </x-field>
+        <x-field id="rs-new-sort" :label='t("invPhSort", "排序")'>
         <input class="form-input" id="rs-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1">
-        {{yield fieldClose()}}
+        </x-field>
     </div>
-{{yield drawerClose(saveLabel=t("invWhyCreate", "新建自定义原因"), cancelLabel=t("uiActionCancel", "取消"), allowed=canAccess("/api/inventory/reason/create", "POST"))}}
+</x-drawer>

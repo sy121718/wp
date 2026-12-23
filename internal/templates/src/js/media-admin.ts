@@ -245,7 +245,10 @@ interface MediaAdminState {
                 img.src = imgUrl; img.alt = item.file_name || '';
                 thumb.appendChild(img);
             } else {
-                thumb.innerHTML = '<span class="media-card-type">' + M.typeLabel(item.file_type as string) + '</span>';
+                var badge = document.createElement('span');
+                badge.className = 'media-card-type';
+                badge.textContent = M.typeLabel(item.file_type as string);
+                thumb.appendChild(badge);
             }
             var name = document.createElement('div');
             name.className = 'media-card-name';

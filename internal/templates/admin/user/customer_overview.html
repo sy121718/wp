@@ -3,7 +3,6 @@
 {* Jet 方言：range 用 `range _, x := .List` 形式时 `.` 仍指向根作用域，元素走绑定变量。 *}
 {{extends "../layout.html"}}
 {{import "../partials/tabs_shell.html"}}
-{{import "../partials/widget_shell.html"}}
 {{block pageTitle()}}{{ t("custOvTitle", "客户概览") }}{{end}}
 {{block body()}}
 <div class="stack fill-page customers-page">
@@ -121,9 +120,7 @@
     {{yield tabPanelClose()}}
 
     {{yield tabPanelOpen(panel="co-rfm")}}
-    {{yield widgetSlot(id="co-rfm-widget",
-        src=queryURL("/admin/customers/overview/rfm", "project", .SelectedProject, "from", .Range.From, "to", .Range.To),
-        trigger="tab", swap="innerHTML", lines=4)}}
+    <x-widget id="co-rfm-widget" :src='queryURL("/admin/customers/overview/rfm", "project", .SelectedProject, "from", .Range.From, "to", .Range.To)' trigger="tab" swap="innerHTML" :lines="4" />
     {{yield tabPanelClose()}}
 
     {{yield tabsClose()}}

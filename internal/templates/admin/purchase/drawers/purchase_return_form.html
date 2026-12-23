@@ -1,7 +1,5 @@
 {* admin/purchase/drawers/purchase_return_form.html — 采购退货宽抽屉：按已收 SKU 与原成本退货、冲减应付。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{import "../../partials/form_field.html"}}
-{{yield drawerOpen(id="purchase-return-form", action="/admin/inventory/purchases/return")}}
+<x-drawer id="purchase-return-form" action="/admin/inventory/purchases/return" :saveLabel='t("retSubmit", "提交退货")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="orderId" value="{{ .OrderID }}">
     <input type="hidden" name="warehouseId" value="{{ .WarehouseID }}">
@@ -31,7 +29,7 @@
             </tbody>
         </table>
     </div>
-    {{yield fieldOpen(id="ret-reason", label=t("retReason", "退货原因"), required=true)}}
+    <x-field id="ret-reason" :label='t("retReason", "退货原因")' required>
     <textarea class="form-textarea" id="ret-reason" name="reason" rows="3" required maxlength="500"></textarea>
-    {{yield fieldClose()}}
-{{yield drawerClose(saveLabel=t("retSubmit", "提交退货"), cancelLabel=t("commonCancel", "取消"), allowed=true)}}
+    </x-field>
+</x-drawer>

@@ -15,26 +15,26 @@ type tmplOverviewChange struct {
 }
 
 type tmplOverviewKPI struct {
-	RangeOrders         int64
-	RangeSalesLabel     string
-	AOVLabel            string
-	SalesChg            tmplOverviewChange
-	OrdersChg           tmplOverviewChange
-	RangeItems          int64
-	PageViews           int64
-	UniqueVisitors      int64
-	ArticleViews        int64
-	ConversionRateLabel string
-	ViewsChg            tmplOverviewChange
-	OrderingCustomers   int64
-	NewCustomers        int64
-	ReturningCustomers  int64
-	RepurchaseRateLabel string
-	CustomersChg        tmplOverviewChange
-	ShipPendingCount    int64
-	PendingCount        int64
-	PaidOrders          int64
-	TotalOrders         int64
+	RangeOrders        int64
+	RangeSalesCents    int64
+	AOVCents           int64
+	SalesChg           tmplOverviewChange
+	OrdersChg          tmplOverviewChange
+	RangeItems         int64
+	PageViews          int64
+	UniqueVisitors     int64
+	ArticleViews       int64
+	ConversionRatePct  float64
+	ViewsChg           tmplOverviewChange
+	OrderingCustomers  int64
+	NewCustomers       int64
+	ReturningCustomers int64
+	RepurchaseRatePct  float64
+	CustomersChg       tmplOverviewChange
+	ShipPendingCount   int64
+	PendingCount       int64
+	PaidOrders         int64
+	TotalOrders        int64
 }
 
 type tmplTrendPoint struct {
@@ -145,20 +145,20 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 			{Key: "month", LabelKey: "dashGranMonth", Label: "月", URL: "/admin?range=week&granularity=month"},
 		},
 		KPI: tmplOverviewKPI{
-			RangeOrders: 12, RangeSalesLabel: "¥1,234.50", AOVLabel: "¥102.88",
+			RangeOrders: 12, RangeSalesCents: 123450, AOVCents: 10288,
 			SalesChg: tmplOverviewChange{HasPrev: true, Pct: 12.5},
 			RangeItems: 23, PageViews: 456, UniqueVisitors: 120,
-			ArticleViews: 88, ConversionRateLabel: "10.0%",
-			ViewsChg:            tmplOverviewChange{HasPrev: true, Pct: -5.2},
-			OrderingCustomers:   10,
-			NewCustomers:        7,
-			ReturningCustomers:  3,
-			RepurchaseRateLabel: "30.0%",
-			CustomersChg:        tmplOverviewChange{HasPrev: true, Pct: 25.0},
-			ShipPendingCount:    3,
-			PendingCount:        2,
-			PaidOrders:          12,
-			TotalOrders:         99,
+			ArticleViews: 88, ConversionRatePct: 10.0,
+			ViewsChg:           tmplOverviewChange{HasPrev: true, Pct: -5.2},
+			OrderingCustomers:  10,
+			NewCustomers:       7,
+			ReturningCustomers: 3,
+			RepurchaseRatePct:  30.0,
+			CustomersChg:       tmplOverviewChange{HasPrev: true, Pct: 25.0},
+			ShipPendingCount:   3,
+			PendingCount:       2,
+			PaidOrders:         12,
+			TotalOrders:        99,
 		},
 		Trend: []tmplTrendPoint{
 			{Day: "2026-09-29", DayLabel: "09-29", Orders: 1, NetSales: 10000, SalesLabel: "¥100.00", Views: 40, PrevOrders: 2, PrevNetSales: 8000, PrevViews: 30},

@@ -1,7 +1,6 @@
 {* admin/cart/abandoned_carts.html — 后台「弃购购物车」列表：筛选条 / 列表卡 / 抽屉配置 / 标准分页。 *}
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
-{{import "../partials/drawer_shell.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("crtAdvTitle", "弃购购物车") }}{{end}}
 {{block body()}}
@@ -124,7 +123,7 @@
 
 {{if canSettings}}
 <template id="tpl-cart-settings">
-    {{yield drawerOpen(id="cart-settings-form", action="/admin/cart/abandoned/settings/save")}}
+    <x-drawer id="cart-settings-form" action="/admin/cart/abandoned/settings/save" :saveLabel='t("commonSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")'>
     <input type="hidden" name="projectId" value="{{selectedProject}}">
     <div class="form-grid">
         <div class="form-field form-field--wide">
@@ -170,7 +169,7 @@
             <p class="hint">{{ t("crtSetTplHint", "发挽回邮件时自动套用这里选中的邮件模板，可用变量见邮件模板说明。") }}</p>
         </div>
     </div>
-    {{yield drawerClose(saveLabel=t("commonSave", "保存"), cancelLabel=t("uiActionCancel", "取消"))}}
+    </x-drawer>
 </template>
 {{end}}
 {{end}}

@@ -11,7 +11,9 @@
         {{include "product_attribute_rows.html" map("Values", .Entity.Values)}}
     </div>
 
+    {{if canAccess("/api/product/attribute/set-values", "POST")}}
     <div class="form-actions">
         <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("attrSaveValues", "保存属性值")}}</button>
     </div>
+    {{end}}
 </form>

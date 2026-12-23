@@ -4,18 +4,24 @@
    （隐藏域 + 按钮 + 结果区都在分支内）——静态门禁按 form 标签边界解析，
    字段与端点必须在同一段里才对得上账。 *}
 {{if .Kind == "category"}}
+{{if canAccess("/api/product/category/seo-score", "POST")}}
 <form data-write data-dirty-guard hx-post="/api/product/category/seo-score"
       hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
     {{include "product_seo_form_fields.html"}}
 </form>
+{{end}}
 {{else if .Kind == "brand"}}
+{{if canAccess("/api/product/brand/seo-score", "POST")}}
 <form data-write data-dirty-guard hx-post="/api/product/brand/seo-score"
       hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
     {{include "product_seo_form_fields.html"}}
 </form>
+{{end}}
 {{else}}
+{{if canAccess("/api/product/seo-score", "POST")}}
 <form data-write data-dirty-guard hx-post="/api/product/seo-score"
       hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"{{if .Kind == "product"}} hx-trigger="load, submit"{{end}}>
     {{include "product_seo_form_fields.html"}}
 </form>
+{{end}}
 {{end}}

@@ -6,6 +6,7 @@
 {{block pageTitle()}}{{ t("diagTitle", "运行诊断") }}{{end}}
 {{block body()}}
 <div class="stack">
+    {{include "components/system_tabs.html" map("active", "diagnostics")}}
 
     {{if len(.Sections) == 0}}
     {{ emptyState(t("diagEmpty", "暂无指标")) }}

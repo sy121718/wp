@@ -1,49 +1,47 @@
 {* admin/inventory/drawers/inventory_adjust.html — 库存调整（盘点 / 报损 / 入库）抽屉片段（drawer_shell + form_field）。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{import "../../partials/form_field.html"}}
 {{selectedVariant := .SelectedVariant}}
 {{selectedWarehouse := .SelectedWarehouse}}
 {{selectedDirection := .SelectedDirection}}
-{{yield drawerOpen(id="inventory-adjust-form", action=sprintf("/admin/inventory/stock/change?%s", (.ListQuery)))}}
+<x-drawer id="inventory-adjust-form" :action='sprintf("/admin/inventory/stock/change?%s", (.ListQuery))' :saveLabel='t("invChangeSubmit", "提交变动")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/inventory/stock/change", "POST")'>
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <div class="form-grid">
-        {{yield fieldOpen(id="adj-sku", label=t("invChangeLblSku", "SKU"), required=true)}}
+        <x-field id="adj-sku" :label='t("invChangeLblSku", "SKU")' required>
         <select class="form-select" id="adj-sku" name="variantId" required>
             <option value="">{{ t("invChangePick", "（选择要变动的 SKU）") }}</option>
             {{range _, o := .VariantOptions}}
             <option value="{{o.VariantID}}" {{if o.VariantID == selectedVariant}}selected{{end}}>{{o.Label}}</option>
             {{end}}
         </select>
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="adj-warehouse", label=t("invChangeLblWh", "仓库"))}}
+        </x-field>
+        <x-field id="adj-warehouse" :label='t("invChangeLblWh", "仓库")'>
         <select class="form-select" id="adj-warehouse" name="warehouseId">
             <option value="">{{ t("invChangeOptWh", "（默认仓）") }}</option>
             {{range _, w := .Warehouses}}
             <option value="{{w.ID}}" {{if w.ID == selectedWarehouse}}selected{{end}}>{{w.Name}}（{{w.Code}}）{{if w.IsDefault}}{{ t("invDefWhSuffix", "· 默认仓") }}{{end}}</option>
             {{end}}
         </select>
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="adj-direction", label=t("invMoveColDir", "方向"), required=true)}}
+        </x-field>
+        <x-field id="adj-direction" :label='t("invMoveColDir", "方向")' required>
         <select class="form-select" id="adj-direction" name="direction" required>
             {{range _, d := .AdjustDirections}}
             <option value="{{d.Value}}" {{if d.Value == selectedDirection}}selected{{end}}>{{if d.Value == "adjust"}}{{ t("adjDirectionAdj", "盘点（填目标绝对量）")}}{{else if d.Value == "out"}}{{ t("adjDirectionOut", "报损（填本次减少量）")}}{{else if d.Value == "in"}}{{ t("invDirIn", "入库（填本次增加量）")}}{{else}}{{d.Value}}{{end}}</option>
             {{end}}
         </select>
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="adj-qty", label=t("invChangeLblQty", "数量"), required=true)}}
+        </x-field>
+        <x-field id="adj-qty" :label='t("invChangeLblQty", "数量")' required>
         <input class="form-input" id="adj-qty" type="number" name="quantity" placeholder="{{ t("invChangePhQty", "调整填目标量") }}" inputmode="numeric" step="1" min="0" required>
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="adj-reason", label=t("invChangeLblWhy", "变动原因"), required=true)}}
+        </x-field>
+        <x-field id="adj-reason" :label='t("invChangeLblWhy", "变动原因")' required>
         <select class="form-select" id="adj-reason" name="reasonCode" required>
             <option value="">{{ t("invChangeOptWhy", "（选择原因）") }}</option>
             {{range _, r := .AdjustReasons}}
             <option value="{{r.Code}}">[{{if r.Direction == "in"}}{{ t("invDirectionIn", "入库") }}{{else if r.Direction == "out"}}{{ t("invDirectionOut", "出库") }}{{else if r.Direction == "adjust"}}{{ t("invDirectionAdj", "调整") }}{{else}}{{r.Direction}}{{end}}] {{ t(r.Name, r.Code) }}（{{r.Code}}）</option>
             {{end}}
         </select>
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="adj-source", label=t("invChangeSrcRef", "来源引用"))}}
+        </x-field>
+        <x-field id="adj-source" :label='t("invChangeSrcRef", "来源引用")'>
         <input class="form-input" id="adj-source" type="text" name="sourceRef" placeholder="{{ t("invSrcRefHint", "单据号等") }}" autocomplete="off">
-        {{yield fieldClose()}}
+        </x-field>
         <div class="form-field form-field--wide">
             <label class="form-label req">{{ t("invTrAttach", "凭证") }}</label>
             <p class="hint">{{ t("invAttachHint", "手工出入库与盘点调整都要求上传凭证（出库单 / 盘点表照片）。没有凭证的调整事后无法证明货是谁动过的。") }}</p>
@@ -54,8 +52,8 @@
                 <div data-attach-values data-attach-name="attachmentIds"></div>
             </div>
         </div>
-        {{yield fieldOpen(id="adj-remark", label=t("invChangeRemark", "备注"), required=true, wide=true)}}
+        <x-field id="adj-remark" :label='t("invChangeRemark", "备注")' required wide>
         <input class="form-input" id="adj-remark" type="text" name="remark" placeholder="{{ t("adjPhRemark", "必填：说明这次调整的依据") }}" required autocomplete="off">
-        {{yield fieldClose()}}
+        </x-field>
     </div>
-{{yield drawerClose(saveLabel=t("invChangeSubmit", "提交变动"), cancelLabel=t("uiActionCancel", "取消"), allowed=canAccess("/api/inventory/stock/change", "POST"))}}
+</x-drawer>

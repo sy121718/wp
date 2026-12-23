@@ -5,12 +5,19 @@
    且循环内取词必须先声明变量（internal/templates/CLAUDE.md「i18n key 扫描」一节）。
    lang 缺数据时回退 zh-CN，不报错。 *}
 
+{{wbTitle := ""}}
+{{if isset(.title) && .title != ""}}{{wbTitle = .title}}
+{{else if isset(.titleKind) && .titleKind == "block"}}{{wbTitle = sprintf("%s%s", t("wbTitleBlock", "编辑块："), (.titleSubject ?? ""))}}
+{{else if isset(.titleKind) && .titleKind == "template"}}{{wbTitle = sprintf("%s%s", t("wbTitleTpl", "编辑模板："), (.titleSubject ?? ""))}}
+{{else if isset(.titleKind) && .titleKind == "instance"}}{{wbTitle = t("wbTitleInst", "自定义商品页")}}
+{{else if isset(.titleSubject) && .titleSubject != ""}}{{wbTitle = sprintf("%s%s", t("wbTitlePagePre", "编辑器 · "), .titleSubject)}}
+{{else}}{{wbTitle = t("wbTitleEditor", "可视化编辑器")}}{{end}}
 <!DOCTYPE html>
 <html data-ui-surface="console" data-ui-skin="material3" data-theme="light" lang="{{if .["lang"]}}{{ .["lang"] }}{{else}}zh-CN{{end}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{.title}} — go_wp {{t("wbBrand", "工作台")}}</title>
+    <title>{{wbTitle}} — go_wp {{t("wbBrand", "工作台")}}</title>
     {* CSRF token 注入：workbench.js 的所有 POST fetch 与画布预览表单从此读取。
        渲染数据由 shell.Prepare 注入，缺 key 时输出空串（chain 索引安全），JS 兜底 sessionStorage。 *}
     <meta name="csrf-token" content="{{ .["csrf_token"] }}">
@@ -47,7 +54,7 @@
             <a href="/admin/pages" class="wb-brand" aria-label="{{t("wbNavBack", "返回后台")}}"><span class="wb-brand-mark">w</span><strong>go_wp</strong><span class="wb-brand-caption">CANVAS</span></a>
             <span class="wb-topbar-divider"></span>
             <details class="wb-document-menu">
-                <summary aria-label="{{t("wbNavPageMenu", "页面菜单")}}"><span class="wb-document-name">{{.title}}</span><span data-wb-icon="chevron-down" aria-hidden="true">{{ icon("chevron-down") }}</span></summary>
+                <summary aria-label="{{t("wbNavPageMenu", "页面菜单")}}"><span class="wb-document-name">{{wbTitle}}</span><span data-wb-icon="chevron-down" aria-hidden="true">{{ icon("chevron-down") }}</span></summary>
                 <div class="wb-document-options">
                     <button type="button" data-wb-view="settings"><span data-wb-icon="settings-2" aria-hidden="true">{{ icon("settings-2") }}</span>{{t("wbNavPgSettings", "页面设置")}}</button>
                     <button type="button" data-wb-view="global"><span data-wb-icon="palette" aria-hidden="true">{{ icon("palette") }}</span>{{t("wbNavGlobal", "全局设置（主题）")}}</button>
@@ -83,9 +90,10 @@
             <button type="button" class="wb-icon-btn" id="wb-ruler-toggle" aria-pressed="true" aria-label="刻度线" title="隐藏刻度线"><span data-wb-icon="ruler" aria-hidden="true">{{ icon("ruler") }}</span></button>
             <label class="wb-grid-step" id="wb-ruler-step-wrap" title="网格吸附步长（px）">网格 <input id="wb-ruler-step" type="number" min="1" max="200" step="1" value="10" inputmode="numeric" aria-label="网格吸附步长"></label>
             {{if isset(.instanceMode) && .instanceMode}}
-            {* 双轨状态条（迁移 282）：编辑者必须随时知道改的是共享模板还是这一个商品。
-               renderModeLabel 由 Go 侧按请求语言取词（workbench_instance.go），这里只输出成品文案。 *}
-            <span class="wb-status" id="wb-instance-mode" title="{{.renderModeLabel}}">{{.renderModeLabel}}</span>
+            {* 双轨状态条：模板直接按 renderMode 取词，不依赖 Go 侧预翻译文案。 *}
+            {{modeText := t("wbModeFollow", "跟随模板中（模板更新会同步到这里）")}}
+            {{if (.renderMode ?? "") == "document"}}{{modeText = t("wbModeDoc", "独立文档（只影响这个商品）")}}{{end}}
+            <span class="wb-status" id="wb-instance-mode" title="{{modeText}}">{{modeText}}</span>
             <details class="wb-instance-more" id="wb-instance-more">
                 <summary class="wb-btn wb-btn-secondary">{{t("wbInstMore", "实例选项")}}</summary>
                 <div class="wb-instance-menu">

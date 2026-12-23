@@ -1,7 +1,6 @@
 {* admin/system/drawers/datarule_form.html — 数据规则新建 / 编辑抽屉：新建不交付配置编辑器，编辑时随片段交付 schema。 *}
-{{import "../../partials/drawer_shell.html"}}
 {{ruleAction := "/admin/datarules/create"}}{{if .Detail.ID != 0}}{{ruleAction = "/admin/datarules/update"}}{{end}}
-{{yield drawerOpen(id="datarule-form", action=ruleAction, reload=true, close="[data-drawer]")}}
+<x-drawer id="datarule-form" :action='ruleAction' reload close="[data-drawer]" :saveLabel='t("ruleSavePlain", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
         {{if .Detail.ID != 0}}<input type="hidden" name="id" value="{{.Detail.ID}}">{{end}}
         <div class="form-row">
             <div class="form-group">
@@ -36,6 +35,5 @@
         {{include "../components/datarule_config_editor.html"}}
         {{end}}
     
-{{yield drawerClose(saveLabel=t("ruleSavePlain", "保存"), cancelLabel=t("uiActionCancel", "取消"),
-    allowed=true)}}
+</x-drawer>
 

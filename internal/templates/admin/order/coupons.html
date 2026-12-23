@@ -18,7 +18,6 @@
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{import "../partials/csrf_field.html"}}
 {{block pageTitle()}}{{t("cpnHeading", "优惠码")}}{{end}}
 {{block body()}}
@@ -95,7 +94,7 @@
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             {* 批量条只在有权限且有数据时渲染：空表或只读用户不出现。 *}
             {{if canBulk && len(coupons) > 0}}
-            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+            <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
                 {{if canUpdate}}
                 <select class="form-select" name="status" form="cp-bulk-toggle-form" aria-label="{{t("cpnBulkTarget", "目标状态")}}">
                     <option value="1">{{t("cpnFormEnabled", "启用")}}</option>
@@ -118,7 +117,7 @@
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
                         data-confirm="{{t("cpnBulkDelAsk", "删除选中的优惠码？有核销记录的会被拒绝（请改用停用），其余照常删除。")}}">{{t("cpnBulkDelete", "批量删除")}}</button>
                 {{end}}
-            {{yield bulkBarClose()}}
+            </x-bulk-bar>
             {{end}}
             {{if canBulk}}
             <div id="cp-bulk-result" role="status"></div>

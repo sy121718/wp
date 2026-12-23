@@ -4,7 +4,6 @@
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myTplsTitle", "我的内容模板") }}{{else}}{{ t("tplHeading", "内容模板") }}{{end}}{{end}}
 {{block topbarTitle()}}{{ t("tplHeading", "内容模板") }}{{end}}
 {{block body()}}
@@ -102,9 +101,9 @@
         <noscript><p>{{t("tplWriteNoJs", "启用和删除内容模板需要 JavaScript。")}}</p></noscript>
         {{csrfField()}}
         {{if .TemplateCount > 0}}
-        {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+        <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
             <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden data-confirm="{{t("tplBulkDelAsk", "删除选中的模板？删除会连带清掉它的历史版本；被页面、实例或其它模板引用的模板不会被删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
-        {{yield bulkBarClose()}}
+        </x-bulk-bar>
         {{end}}
         </form>
         {{end}}
@@ -153,7 +152,8 @@
                         {{if tpl.IsStructure}}{{badge("info", t(tpl.Type.Key, tpl.Type.Fallback))}}{{else}}<code>{{tpl.EntityType}}</code> <span class="text-mute text-sm">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{end}}
                         <span class="text-mute text-sm">{{t("tplRoleLabel", "角色")}}：{{t(tpl.Role.Key, tpl.Role.Fallback)}}</span>
                         {{if isset(tpl.HasConditions) && tpl.HasConditions}}
-                        <div class="text-sm">{{badge("mute", sprintf("%v %v · P%v", t("tplCondBadge", "条件"), tpl.ConditionsSummary, tpl.Priority))}}</div>
+                        {{condText := joinNonEmpty(" · ", tpl.CondCategoryCount > 0 ? sprintf("%v(%v)", t("tplCondCat", "分类"), tpl.CondCategoryCount) : "", tpl.CondBrandCount > 0 ? sprintf("%v(%v)", t("tplCondBrand", "品牌"), tpl.CondBrandCount) : "", tpl.CondTagCount > 0 ? sprintf("%v(%v)", t("tplCondTags", "标签"), tpl.CondTagCount) : "")}}
+                        <div class="text-sm">{{badge("mute", sprintf("%v %v · P%v", t("tplCondBadge", "条件"), condText, tpl.Priority))}}</div>
                         {{end}}
                     </td>
                     <td data-label="{{t("tplColRevision", "版本")}}">v{{tpl.DraftVersion}}</td>

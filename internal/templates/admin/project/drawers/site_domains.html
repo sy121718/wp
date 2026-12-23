@@ -1,0 +1,116 @@
+{* admin/project/drawers/site_domains.html — 站点域名与证书管理抽屉（绑定 / DNS 解析检测 / 验证 / 解绑）。 *}
+{{s := .Site}}
+<div class="stack" data-drawer-fragment data-write-host>
+    <div data-write-status role="alert" hidden></div>
+
+    <div class="sites-drawer-summary">
+        <strong>{{s.Name}}</strong>
+        <code>{{s.Code}}</code>
+        {{if s.IsDefault}}{{badge("info", t("sitesDefMark", "默认站"))}}{{end}}
+        {{if .CaddyBuiltIn}}{{badge("success", t("sitesCaddyOn", "内嵌 Caddy"))}}{{else}}{{badge("mute", t("sitesCaddyOff", "外部托管"))}}{{end}}
+    </div>
+
+    <div class="sites-domains">
+        {{if len(s.Domains) == 0}}
+        {{include "../../partials/empty_state.html" map("title", t("sitesNoDom", "尚未绑定域名"))}}
+        {{else}}
+        {{range idx, d := s.Domains}}
+        <div class="sites-domain-card">
+            <div class="sites-domain-row">
+                <div class="sites-domain-info">
+                    <code class="sites-domain-name">{{d.Domain}}</code>
+                    {{if d.IsPrimary}}{{badge("info", t("sitesPri", "主域"))}}{{end}}
+                    {{if d.VerifyStatus == "verified"}}{{badge("success", t("sitesDnsOk", "DNS 已验证"))}}
+                    {{else if d.VerifyStatus == "pending"}}{{badge("warning", t("sitesDnsPend", "待验证 DNS"))}}
+                    {{else if d.VerifyStatus == "disabled"}}{{badge("mute", t("sitesDnsDis", "已停用"))}}{{end}}
+                    {{if d.CertStatus == "ready"}}{{badge("success", t("sitesCertReady", "证书有效"))}}
+                    {{else if d.CertStatus == "pending"}}{{badge("warning", t("sitesCertPend", "签发中"))}}
+                    {{else if d.CertStatus == "error"}}{{badge("danger", t("sitesCertErr", "证书异常"))}}
+                    {{else if d.CertStatus == "external"}}{{badge("info", t("sitesCertExt", "外部托管"))}}
+                    {{else}}{{badge("mute", t("sitesCertUnm", "未签发"))}}{{end}}
+                    {{if d.CertExpiresAt}}<span class="text-mute text-sm" title="{{t("sitesCertExpTip", "证书到期时间")}}">{{dateTimeSecond(d.CertExpiresAt)}}</span>{{end}}
+                </div>
+                <div class="sites-domain-actions">
+                    <form data-write method="post" action="/admin/sites/domains/check"
+                          hx-post="/admin/sites/domains/check" hx-target="#domain-check-{{idx}}" hx-swap="innerHTML"
+                          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+                        <input type="hidden" name="projectId" value="{{d.ProjectID}}">
+                        <input type="hidden" name="siteId" value="{{d.SiteID}}">
+                        <input type="hidden" name="domain" value="{{d.Domain}}">
+                        {{csrfField()}}
+                        <p class="form-hint" data-write-status role="status" hidden></p>
+                        <button class="btn btn-sm" type="submit">{{t("sitesCheckDns", "检测解析")}}</button>
+                    </form>
+                    {{if d.VerifyStatus != "verified"}}
+                    <form data-write method="post" action="/admin/sites/domains/verify"
+                          hx-post="/admin/sites/domains/verify" hx-target="find [data-write-result]" hx-swap="innerHTML"
+                          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                        <input type="hidden" name="projectId" value="{{d.ProjectID}}">
+                        <input type="hidden" name="siteId" value="{{d.SiteID}}">
+                        <input type="hidden" name="domain" value="{{d.Domain}}">
+                        {{csrfField()}}
+                        <div data-write-result hidden></div>
+                        <p class="form-hint" data-write-status role="status" hidden></p>
+                        <button class="btn btn-sm btn-primary" type="submit">{{t("sitesVerifyDns", "验证 DNS")}}</button>
+                    </form>
+                    {{end}}
+                    <form data-write method="post" action="/admin/sites/domains/unbind"
+                          hx-post="/admin/sites/domains/unbind" hx-target="find [data-write-result]" hx-swap="innerHTML"
+                          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+                        <input type="hidden" name="projectId" value="{{d.ProjectID}}">
+                        <input type="hidden" name="siteId" value="{{d.SiteID}}">
+                        <input type="hidden" name="domain" value="{{d.Domain}}">
+                        {{csrfField()}}
+                        <div data-write-result hidden></div>
+                        <p class="form-hint" data-write-status role="status" hidden></p>
+                        <button class="btn btn-sm btn-ghost text-danger" type="submit">{{t("sitesUnbind", "解绑")}}</button>
+                    </form>
+                </div>
+            </div>
+            {{if d.VerifyStatus != "verified" && d.VerifyToken}}
+            <div class="sites-dns-guide">
+                <div class="sites-dns-guide-title">{{t("sitesTxtGuide", "请在 DNS 服务商添加以下 TXT 记录后再点「检测解析」或「验证 DNS」：")}}</div>
+                <div class="sites-dns-row">
+                    <span class="sites-dns-label">{{t("sitesTxtHost", "主机记录")}}</span>
+                    <div class="sites-dns-val">
+                        <code id="txt-host-{{idx}}">_gowp-challenge.{{d.Domain}}</code>
+                        <button type="button" class="btn btn-sm btn-ghost" data-copy="#txt-host-{{idx}}" data-copy-done="{{t("uiCopied", "已复制")}}">{{t("uiCopy", "复制")}}</button>
+                    </div>
+                </div>
+                <div class="sites-dns-row">
+                    <span class="sites-dns-label">{{t("sitesTxtVal", "记录值")}}</span>
+                    <div class="sites-dns-val">
+                        <code id="txt-val-{{idx}}">{{d.VerifyToken}}</code>
+                        <button type="button" class="btn btn-sm btn-ghost" data-copy="#txt-val-{{idx}}" data-copy-done="{{t("uiCopied", "已复制")}}">{{t("uiCopy", "复制")}}</button>
+                    </div>
+                </div>
+            </div>
+            {{end}}
+            <div id="domain-check-{{idx}}"></div>
+        </div>
+        {{end}}
+        {{end}}
+    </div>
+
+    <form data-write class="stack sites-drawer-bind" method="post" action="/admin/sites/domains/bind"
+          hx-post="/admin/sites/domains/bind" hx-target="find [data-write-result]" hx-swap="innerHTML"
+          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
+        <input type="hidden" name="projectId" value="{{s.ProjectID}}">
+        <input type="hidden" name="siteId" value="{{s.ID}}">
+        {{csrfField()}}
+        <div data-write-result hidden></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+        <div class="form-field">
+            <label class="form-label req" for="site-bind-domain">{{t("sitesBind", "绑定新域名")}}</label>
+            <input class="form-input" id="site-bind-domain" type="text" name="domain" placeholder="{{t("sitesBindPh", "输入域名，如 shop.example.com")}}" required autocomplete="off">
+        </div>
+        <label class="sites-bind-primary">
+            <input type="checkbox" name="isPrimary" value="1">
+            <span>{{t("sitesPriDom", "设为主域名")}}</span>
+        </label>
+        <div class="form-actions">
+            <button type="button" class="btn" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
+            <button type="submit" class="btn btn-primary">{{t("sitesBindBtn", "绑定域名")}}</button>
+        </div>
+    </form>
+</div>

@@ -1,6 +1,5 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myProductsTitle", "我的商品") }}{{else}}{{ t("pTitle", "商品") }}{{end}}{{end}}
 {{block body()}}
@@ -22,6 +21,7 @@
 {{canBulkDelete := canAccess("/api/product/bulk-delete", "POST")}}
 {{canUpdate := canAccess("/api/product/update", "POST")}}
 {{canBulk := canUpdate || canBulkDelete}}
+{{canExport := canAccess("/api/product/export", "GET")}}
 {{hasActions := canUpdate || canDelete}}
 {{emptyCols := 12 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack">
@@ -77,6 +77,9 @@
         <a class="btn btn-sm btn-primary" href="{{ route("admin.product.new", "project", selectedProject) }}">＋ {{ t("pNewSubmit", "新建商品") }}</a>
         {{end}}
     </x-slot:actions>
+        {{if canExport}}
+        <span hidden data-export-url="/admin/products/export" data-export-fields='[{"key":"id","label":"ID"},{"key":"name","label":"商品名称"},{"key":"slug","label":"路径"},{"key":"status","label":"状态"},{"key":"productType","label":"类型"},{"key":"variantCount","label":"变体数"},{"key":"availableTotal","label":"合计可售"},{"key":"priceMin","label":"最低价"},{"key":"priceMax","label":"最高价"},{"key":"stockTotal","label":"库存总数"},{"key":"stockState","label":"库存状态"},{"key":"categories","label":"分类"},{"key":"brand","label":"品牌"},{"key":"tags","label":"标签"},{"key":"rating","label":"评分"},{"key":"ratingCount","label":"评分数"},{"key":"pageViews","label":"浏览（30 天）"},{"key":"mainImage","label":"主图链接"},{"key":"images","label":"全部图片链接"},{"key":"updatedAt","label":"更新时间"}]'></span>
+        {{end}}
 
         {* 勾选框与批量条在同一个列表表单里；各批量动作另有字段承载表单，按钮用 hx-include
            把勾选行一起带上（与优惠码批量启停同一套做法）。 *}
@@ -84,7 +87,7 @@
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             {{if canBulk && len(.Result.Items) > 0}}
-            {{yield bulkBarOpen(count=t("uiBulkSel", "已选 {n} 项"))}}
+            <x-bulk-bar :count='t("uiBulkSel", "已选 {n} 项")'>
                 {{if canUpdate}}
                 <select class="form-select" name="categoryIds" form="products-bulk-cat" aria-label="{{ t("pBulkCatTarget", "目标分类") }}">
                     <option value="">{{ t("pBulkCatClear", "清空分类") }}</option>
@@ -119,7 +122,7 @@
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
                         data-confirm="{{t("pBulkDelConfirm", "删除选中的商品及其全部变体？")}}" data-confirm-danger>{{ t("uiBulkDel", "批量删除") }}</button>
                 {{end}}
-            {{yield bulkBarClose()}}
+            </x-bulk-bar>
             {{end}}
             <div id="products-bulk-result" role="status"></div>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("pListTitle", "商品列表") }}">
@@ -186,33 +189,81 @@
                         {{else if p.Status == "archived"}}{{statusTone = "danger"}}{{statusLabel = t("pStatusArchived", "已下架")}}{{end}}
                         {{badge(statusTone, statusLabel)}}
                     </td>
-                    <td data-label="{{ t("pVars", "变体数") }}">
-                        {{if p.ProductType == "simple"}}{{badge("mute", t("pTypeSimple", "简单商品"))}}{{else if p.ProductType == "bundle"}}{{badge("info", t("pTypeBundle", "套装"))}}{{else}}{{badge("mute", t("pTypeVariable", "可变商品"))}}{{end}}
-                        {{p.VariantCount}}
+                    <td data-label="{{ t("pVars", "变体数") }}" class="peek-cell">
+                        {{if p.ProductType == "bundle"}}{{badge("info", t("pTypeBundle", "套装"))}}{{end}}
+                        {{if len(p.Variants) > 0}}
+                        <span class="peek-host" data-wb-hover="pin">
+                            <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false" aria-label="{{ t("pVars", "变体数") }} {{p.VariantCount}}">{{if p.ProductType == "simple" && p.VariantCount == 1}}{{ t("pTypeSimple", "简单商品") }}{{else}}{{p.VariantCount}}{{end}}</button>
+                            <template class="wb-hover-panel">
+                                <div class="peek-panel peek-panel--variants">
+                                    <div class="peek-head">
+                                        <span class="peek-title">{{ t("pVars", "变体数") }}</span>
+                                        <span class="peek-count">{{p.VariantCount}}</span>
+                                        <button type="button" class="peek-close" data-wb-hover-close aria-label="{{ t("uiActClose", "关闭") }}">×</button>
+                                    </div>
+                                    <ul class="peek-list">
+                                        {{range idx, v := p.Variants}}
+                                        {{if idx < 12}}
+                                        <li class="peek-row{{if !v.Enabled}} is-muted{{end}}">
+                                            <span class="peek-label">
+                                                <span class="peek-primary" data-variant-opts="{{if len(v.OptionValues) > 0}}{{"" + v.OptionValues}}{{else}}{}{{end}}">{{if v.SKUCode != ""}}{{v.SKUCode}}{{else}}—{{end}}</span>
+                                                {{if v.SKUCode != "" && len(v.OptionValues) > 2}}<span class="peek-sub text-mono">{{v.SKUCode}}</span>{{end}}
+                                            </span>
+                                            <span class="peek-metrics">
+                                                <span class="peek-price">{{amount(v.Price)}}</span>
+                                                <span class="peek-qty{{if v.Available == 0}} is-zero{{end}}">{{v.Available}}</span>
+                                            </span>
+                                        </li>
+                                        {{end}}
+                                        {{end}}
+                                    </ul>
+                                    {{if p.VariantCount > 12}}
+                                    <div class="peek-foot">
+                                        <a href="{{ route("admin.product.detail", "project", selectedProject, "product", p.ID) }}">{{ t("pRowDetail", "详情") }} →</a>
+                                    </div>
+                                    {{end}}
+                                </div>
+                            </template>
+                        </span>
+                        {{else if p.ProductType == "simple"}}<span class="text-mute">{{ t("pTypeSimple", "简单商品") }}</span>{{else}}<span class="text-num">{{p.VariantCount}}</span>{{end}}
                         {{if p.SKUUnconfigured}} {{badge("warning", t("pNoSkuWarn", "未配置 SKU"))}}{{end}}
                     </td>
-                    <td data-label="{{ t("pAvailCol", "合计可售") }}">{{p.AvailableTotal}}</td>
-                    <td data-label="{{ t("pPriceRange", "价格区间") }}">{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</td>
-                    <td data-label="{{ t("pStock", "库存") }}">
-                        <details class="stock-cell">
-                            {{if p.StockUnknown}}
-                            <summary aria-label="{{t("pStockUnknown", "库存读取失败")}}">
-                                {{badge("warning", t("pStockUnknown", "库存读取失败"))}}
-                            </summary>
-                            {{else}}
-                            <summary aria-label="{{t("pStockExpand", "展开分仓库存")}}">
-                            {{if p.StockState == "infinite"}}{{t("pStockInf", "∞ 无限")}}{{else if p.StockState == "tracked"}}{{p.StockTotal}}{{else}}{{t("pStockNone", "未入库")}}{{end}}
-                            </summary>
-                            <ul class="stock-rows">
-                            {{range _, w := warehouseOptions}}
-                                {{state := "none"}}{{quantity := 0}}
-                                {{range _, stock := p.StockWarehouses}}{{if stock.WarehouseID == w.ID}}{{state = stock.State}}{{quantity = stock.Quantity}}{{end}}{{end}}
-                                <li><span class="stock-wh">{{w.Name}}（{{w.Code}}）</span>
-                                {{if state == "infinite"}}<span>{{t("pStockInfShort", "∞")}}</span>{{else if state == "tracked"}}<span>{{quantity}}</span>{{else}}<span class="text-mute">{{t("pStockNone", "未入库")}}</span>{{end}}</li>
-                            {{end}}
-                            </ul>
-                            {{end}}
-                        </details>
+                    <td data-label="{{ t("pAvailCol", "合计可售") }}" class="text-num">{{p.AvailableTotal}}</td>
+                    <td data-label="{{ t("pPriceRange", "价格区间") }}" class="text-num">{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</td>
+                    <td data-label="{{ t("pStock", "库存") }}" class="peek-cell">
+                        {{if p.StockUnknown}}
+                        {{badge("warning", t("pStockUnknown", "库存读取失败"))}}
+                        {{else}}
+                        <span class="peek-host" data-wb-hover="pin">
+                            <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false" aria-label="{{ t("pStock", "库存") }}">
+                                {{if p.StockState == "infinite"}}{{t("pStockInf", "∞ 无限")}}{{else if p.StockState == "tracked"}}{{p.StockTotal}}{{else}}<span class="text-mute">{{t("pStockNone", "未入库")}}</span>{{end}}
+                            </button>
+                            <template class="wb-hover-panel">
+                                <div class="peek-panel peek-panel--stock">
+                                    <div class="peek-head">
+                                        <span class="peek-title">{{ t("pStock", "库存") }}</span>
+                                        <span class="peek-count">{{if p.StockState == "infinite"}}{{t("pStockInfShort", "∞")}}{{else if p.StockState == "tracked"}}{{p.StockTotal}}{{else}}{{t("pStockNone", "未入库")}}{{end}}</span>
+                                        <button type="button" class="peek-close" data-wb-hover-close aria-label="{{ t("uiActClose", "关闭") }}">×</button>
+                                    </div>
+                                    <ul class="peek-list">
+                                    {{range _, w := warehouseOptions}}
+                                        {{state := "none"}}{{quantity := 0}}
+                                        {{range _, stock := p.StockWarehouses}}{{if stock.WarehouseID == w.ID}}{{state = stock.State}}{{quantity = stock.Quantity}}{{end}}{{end}}
+                                        <li class="peek-row">
+                                            <span class="peek-label">
+                                                <span class="peek-primary">{{w.Name}}</span>
+                                                <span class="peek-sub text-mono">{{w.Code}}</span>
+                                            </span>
+                                            <span class="peek-qty{{if state == "none"}} is-zero{{end}}">
+                                                {{if state == "infinite"}}{{t("pStockInfShort", "∞")}}{{else if state == "tracked"}}{{quantity}}{{else}}{{t("pStockNone", "未入库")}}{{end}}
+                                            </span>
+                                        </li>
+                                    {{end}}
+                                    </ul>
+                                </div>
+                            </template>
+                        </span>
+                        {{end}}
                     </td>
 
                     {{categoryName := ""}}{{categoryCount := 0}}

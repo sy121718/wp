@@ -1,0 +1,100 @@
+{* admin/system/components/audit_labels.html — 审计日志模块 / 状态 / 动作的本地化展示标签（归属模板层）。 *}
+{{block auditModLabel(mod)}}
+{{- if mod == "sysconfig"}}{{ t("auditModCfg", "系统设置") }}
+{{- else if mod == "system"}}{{ t("auditModSys", "系统管理") }}
+{{- else if mod == "admin" || mod == "login" || mod == "logout"}}{{ t("auditModAdmin", "管理员与登录") }}
+{{- else if mod == "role"}}{{ t("auditModRole", "角色管理") }}
+{{- else if mod == "permission"}}{{ t("auditModPerm", "权限资源") }}
+{{- else if mod == "menu"}}{{ t("auditModMenu", "菜单管理") }}
+{{- else if mod == "datarule"}}{{ t("auditModData", "数据权限") }}
+{{- else if mod == "product"}}{{ t("auditModProd", "商品") }}
+{{- else if mod == "order"}}{{ t("auditModOrder", "订单") }}
+{{- else if mod == "user"}}{{ t("auditModUser", "客户") }}
+{{- else if mod == "content"}}{{ t("auditModCont", "文章与内容") }}
+{{- else if mod == "inventory"}}{{ t("auditModInv", "库存") }}
+{{- else if mod == "purchase"}}{{ t("auditModPur", "采购") }}
+{{- else if mod == "payment"}}{{ t("auditModPay", "支付") }}
+{{- else if mod == "fx"}}{{ t("auditModFx", "币种与汇率") }}
+{{- else if mod == "mail"}}{{ t("auditModMail", "邮件营销") }}
+{{- else if mod == "project"}}{{ t("auditModProj", "站点与主题") }}
+{{- else if mod == "page"}}{{ t("auditModPage", "页面") }}
+{{- else if mod == "block"}}{{ t("auditModBlock", "区块") }}
+{{- else if mod == "media"}}{{ t("auditModMedia", "媒体库") }}
+{{- else if mod == "seo"}}{{ t("auditModSeo", "SEO 与授权") }}
+{{- else if mod == "analytics"}}{{ t("auditModStat", "流量分析") }}
+{{- else if mod == "ai"}}{{ t("auditModAi", "大模型与 AI") }}
+{{- else if mod == "i18n"}}{{ t("auditModI18n", "文案词条") }}
+{{- else if mod == "l10n"}}{{ t("auditModL10n", "多语言翻译") }}
+{{- else if mod == "masterdata"}}{{ t("auditModMd", "主数据") }}
+{{- else if mod == "livechat"}}{{ t("auditModChat", "客服会话") }}
+{{- else if mod == "imbot"}}{{ t("auditModBot", "IM 机器人") }}
+{{- else if mod == "comment"}}{{ t("auditModCmt", "评论") }}
+{{- else if mod == "cart"}}{{ t("auditModCart", "购物车") }}
+{{- else if mod == "membership"}}{{ t("auditModMbr", "会员") }}
+{{- else if mod == "navigation"}}{{ t("auditModNav", "导航") }}
+{{- else if mod == "webhook"}}{{ t("auditModHook", "Webhook") }}
+{{- else if mod == ""}}{{ t("auditModOther", "其他") }}
+{{- else}}{{mod}}{{end -}}
+{{end}}
+
+{{block auditModOption(mod, selected)}}
+<option value="{{mod}}"{{if mod == selected}} selected{{end}}>{{yield auditModLabel(mod=mod)}} ({{mod}})</option>
+{{end}}
+
+{{block auditModBadge(mod)}}
+{{- if mod == "sysconfig"}}{{badge("mute", t("auditModCfg", "系统设置"))}}
+{{- else if mod == "system"}}{{badge("mute", t("auditModSys", "系统管理"))}}
+{{- else if mod == "admin" || mod == "login" || mod == "logout"}}{{badge("mute", t("auditModAdmin", "管理员与登录"))}}
+{{- else if mod == "role"}}{{badge("mute", t("auditModRole", "角色管理"))}}
+{{- else if mod == "permission"}}{{badge("mute", t("auditModPerm", "权限资源"))}}
+{{- else if mod == "menu"}}{{badge("mute", t("auditModMenu", "菜单管理"))}}
+{{- else if mod == "datarule"}}{{badge("mute", t("auditModData", "数据权限"))}}
+{{- else if mod == "product"}}{{badge("mute", t("auditModProd", "商品"))}}
+{{- else if mod == "order"}}{{badge("mute", t("auditModOrder", "订单"))}}
+{{- else if mod == "user"}}{{badge("mute", t("auditModUser", "客户"))}}
+{{- else if mod == "content"}}{{badge("mute", t("auditModCont", "文章与内容"))}}
+{{- else if mod == "inventory"}}{{badge("mute", t("auditModInv", "库存"))}}
+{{- else if mod == "purchase"}}{{badge("mute", t("auditModPur", "采购"))}}
+{{- else if mod == "payment"}}{{badge("mute", t("auditModPay", "支付"))}}
+{{- else if mod == "fx"}}{{badge("mute", t("auditModFx", "币种与汇率"))}}
+{{- else if mod == "mail"}}{{badge("mute", t("auditModMail", "邮件营销"))}}
+{{- else if mod == "project"}}{{badge("mute", t("auditModProj", "站点与主题"))}}
+{{- else if mod == "page"}}{{badge("mute", t("auditModPage", "页面"))}}
+{{- else if mod == "block"}}{{badge("mute", t("auditModBlock", "区块"))}}
+{{- else if mod == "media"}}{{badge("mute", t("auditModMedia", "媒体库"))}}
+{{- else if mod == "seo"}}{{badge("mute", t("auditModSeo", "SEO 与授权"))}}
+{{- else if mod == "analytics"}}{{badge("mute", t("auditModStat", "流量分析"))}}
+{{- else if mod == "ai"}}{{badge("mute", t("auditModAi", "大模型与 AI"))}}
+{{- else if mod == "i18n"}}{{badge("mute", t("auditModI18n", "文案词条"))}}
+{{- else if mod == "l10n"}}{{badge("mute", t("auditModL10n", "多语言翻译"))}}
+{{- else if mod == "masterdata"}}{{badge("mute", t("auditModMd", "主数据"))}}
+{{- else if mod == "livechat"}}{{badge("mute", t("auditModChat", "客服会话"))}}
+{{- else if mod == "imbot"}}{{badge("mute", t("auditModBot", "IM 机器人"))}}
+{{- else if mod == "comment"}}{{badge("mute", t("auditModCmt", "评论"))}}
+{{- else if mod == "cart"}}{{badge("mute", t("auditModCart", "购物车"))}}
+{{- else if mod == "membership"}}{{badge("mute", t("auditModMbr", "会员"))}}
+{{- else if mod == "navigation"}}{{badge("mute", t("auditModNav", "导航"))}}
+{{- else if mod == "webhook"}}{{badge("mute", t("auditModHook", "Webhook"))}}
+{{- else if mod == ""}}{{badge("mute", t("auditModOther", "其他"))}}
+{{- else}}{{badge("mute", mod)}}{{end -}}
+{{end}}
+
+{{block auditStatusOptions(selected)}}
+<option value="2xx"{{if selected == "2xx"}} selected{{end}}>{{ t("auditSt2xx", "2xx 成功") }}</option>
+<option value="3xx"{{if selected == "3xx"}} selected{{end}}>{{ t("auditSt3xx", "3xx 重定向") }}</option>
+<option value="400"{{if selected == "400"}} selected{{end}}>{{ t("auditSt400", "400 / 422 参数错误") }}</option>
+<option value="401"{{if selected == "401"}} selected{{end}}>{{ t("auditSt401", "401 / 403 权限拒绝") }}</option>
+<option value="404"{{if selected == "404"}} selected{{end}}>{{ t("auditSt404", "404 资源不存在") }}</option>
+<option value="409"{{if selected == "409"}} selected{{end}}>{{ t("auditSt409", "409 状态或版本冲突") }}</option>
+<option value="4xx"{{if selected == "4xx"}} selected{{end}}>{{ t("auditSt4xx", "4xx 其他客户端错误") }}</option>
+<option value="5xx"{{if selected == "5xx"}} selected{{end}}>{{ t("auditSt5xx", "5xx 服务端错误") }}</option>
+{{end}}
+
+{{block auditActionOptions(selected)}}
+<option value="login"{{if selected == "login"}} selected{{end}}>{{ t("auditActLogin", "登录") }}</option>
+<option value="logout"{{if selected == "logout"}} selected{{end}}>{{ t("auditActLogout", "退出") }}</option>
+<option value="export"{{if selected == "export"}} selected{{end}}>{{ t("auditActExport", "导出") }}</option>
+<option value="create"{{if selected == "create"}} selected{{end}}>{{ t("auditActCreateF", "新增 / 创建") }}</option>
+<option value="update"{{if selected == "update"}} selected{{end}}>{{ t("auditActUpdateF", "修改 / 保存") }}</option>
+<option value="delete"{{if selected == "delete"}} selected{{end}}>{{ t("auditActDeleteF", "删除 / 解绑") }}</option>
+{{end}}

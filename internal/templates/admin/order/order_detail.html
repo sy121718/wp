@@ -5,7 +5,7 @@
 {{block topbarTitle()}}{{t("ordDtlHeading", "订单详情")}}{{if .Order}} · {{.Order.Head.OrderNo}}{{end}}{{end}}
 {{block body()}}
 
-{{statusLabel := .OrderStatusLabel}}
+{{statusLabels := .OrderStatusLabels}}
 {{listHref := .ListHref}}
 {{selProj := .SelectedProject}}
 <div class="stack">
@@ -13,7 +13,8 @@
         {{if .Order}}
         <div class="page-head-nav">
             {{h := .Order.Head}}
-            {{enumBadge("orderStatus", h.Status, statusLabel(h.Status))}}
+            {{hsl := statusLabels[h.Status]}}
+            {{enumBadge("orderStatus", h.Status, hsl.Key ? t(hsl.Key, hsl.Fallback) : h.Status)}}
             {{if h.PackageCount > 0 && (h.Status == "ready_to_ship" || h.Status == "partial_shipped" || h.Status == "reshipping" || (h.Status == "shipped" && h.PackageCount > 1))}}
             <span class="hint">{{h.ShippedPackageCount}}/{{h.PackageCount}}{{t("ordUnitPkg", "包")}}{{if h.Status == "partial_shipped" && h.ItemQty > 0}} · {{h.ShippedQty}}/{{h.ItemQty}}{{t("ordUnitItem", "件")}}{{end}}</span>
             {{else if h.Status == "partial_shipped" && h.ItemQty > 0}}
@@ -224,7 +225,7 @@
             {{range _, r := .CustomerHistory.RecentOrders}}
             <tr>
                 <td data-label="{{t("ordColOrderNo", "订单号")}}"><a class="row-title-link" href="{{ route("admin.order.detail", "project", selProj, "orderId", r.ID) }}">{{r.OrderNo}}</a></td>
-                <td data-label="{{t("odColStatus", "状态")}}">{{statusLabel(r.Status)}}</td>
+                <td data-label="{{t("odColStatus", "状态")}}">{{rsl := statusLabels[r.Status]}}{{if rsl.Key}}{{t(rsl.Key, rsl.Fallback)}}{{else}}{{r.Status}}{{end}}</td>
                 <td data-label="{{t("oeOvValue", "金额")}}">{{money(r.Total, currencyPrefix(r.Currency))}}</td>
                 <td data-label="{{t("ordColTime", "时间")}}">{{dateTime(r.CreateTime)}}</td>
             </tr>
@@ -252,8 +253,8 @@
             {{range _, lg := .Order.Logs}}
             <tr>
                 <td data-label="{{t("ordColTime", "时间")}}">{{dateTime(lg.CreateTime)}}</td>
-                <td data-label="{{t("ordLogsColFrom", "从")}}">{{if lg.FromStatus}}{{statusLabel(lg.FromStatus)}}{{else}}—{{end}}</td>
-                <td data-label="{{t("ordLogsColTo", "到")}}">{{statusLabel(lg.ToStatus)}}</td>
+                <td data-label="{{t("ordLogsColFrom", "从")}}">{{if lg.FromStatus}}{{fsl := statusLabels[lg.FromStatus]}}{{if fsl.Key}}{{t(fsl.Key, fsl.Fallback)}}{{else}}{{lg.FromStatus}}{{end}}{{else}}—{{end}}</td>
+                <td data-label="{{t("ordLogsColTo", "到")}}">{{tsl := statusLabels[lg.ToStatus]}}{{if tsl.Key}}{{t(tsl.Key, tsl.Fallback)}}{{else}}{{lg.ToStatus}}{{end}}</td>
                 <td data-label="{{t("ordLogsOperType", "操作人类型")}}">{{if lg.OperatorType == "admin"}}{{t("ordOperAdmin", "后台")}}{{else if lg.OperatorType == "system"}}{{t("ordOperTypeSys", "系统")}}{{else if lg.OperatorType == "customer" || lg.OperatorType == "user"}}{{t("ordOperTypeCust", "客户")}}{{else}}{{lg.OperatorType}}{{end}}</td>
                 <td data-label="{{t("ordLogsColOper", "操作人")}}">{{lg.OperatorName}}</td>
                 <td data-label="{{t("ordLogsRemark", "备注")}}">{{lg.Remark}}</td>
@@ -321,7 +322,7 @@
             <thead><tr><th>{{ t("oeFeeKind", "类型") }}</th><th>{{ t("oeOvValue", "金额") }}</th><th>{{ t("odRemark", "备注") }}</th><th>{{ t("ordLogsColOper", "操作人") }}</th><th>{{ t("ordColTime", "时间") }}</th></tr></thead>
             <tbody>
             {{range _, f := b.Fees}}
-            <tr><td data-label="{{ t("oeFeeKind", "类型") }}">{{ t(f.Kind, f.KindFallback) }}</td><td data-label="{{ t("oeOvValue", "金额") }}">{{ money(f.Amount, cur) }}</td><td data-label="{{ t("odRemark", "备注") }}">{{f.Reason}}</td><td data-label="{{ t("ordLogsColOper", "操作人") }}">{{f.OperatorName}}</td><td data-label="{{ t("ordColTime", "时间") }}">{{f.CreateTime}}</td></tr>
+            <tr><td data-label="{{ t("oeFeeKind", "类型") }}">{{if f.Kind == "payment_fee"}}{{ t("oeFeePay", "支付手续费") }}{{else if f.Kind == "return_shipping"}}{{ t("oeFeeReturnShip", "退货运费") }}{{else if f.Kind == "refund"}}{{ t("oeFeeRefund", "退款") }}{{else}}{{ t("oeFeeOther", "其他费用") }}{{end}}</td><td data-label="{{ t("oeOvValue", "金额") }}">{{ money(f.Amount, cur) }}</td><td data-label="{{ t("odRemark", "备注") }}">{{f.Reason}}</td><td data-label="{{ t("ordLogsColOper", "操作人") }}">{{f.OperatorName}}</td><td data-label="{{ t("ordColTime", "时间") }}">{{f.CreateTime}}</td></tr>
             {{end}}
             </tbody>
         </table>
@@ -355,7 +356,7 @@
             <thead><tr><th>{{ t("oeFeeKind", "类型") }}</th><th>{{ t("oeOvValue", "金额") }}</th><th>{{ t("oeAdjDay", "记账日") }}</th><th>{{ t("oeFeeReason", "原因") }}</th><th>{{ t("ordLogsColOper", "操作人") }}</th></tr></thead>
             <tbody>
             {{range _, a := b.PostAdjustments}}
-            <tr><td data-label="{{ t("oeFeeKind", "类型") }}">{{ t(a.Kind, a.KindFallback) }}</td><td data-label="{{ t("oeOvValue", "金额") }}">{{ money(a.Amount, cur) }}</td><td data-label="{{ t("oeAdjDay", "记账日") }}">{{a.AdjustDay}}</td><td data-label="{{ t("oeFeeReason", "原因") }}">{{a.Reason}}</td><td data-label="{{ t("ordLogsColOper", "操作人") }}">{{a.OperatorName}}</td></tr>
+            <tr><td data-label="{{ t("oeFeeKind", "类型") }}">{{if a.Kind == "payment_fee"}}{{ t("oeFeePay", "支付手续费") }}{{else if a.Kind == "return_shipping"}}{{ t("oeFeeReturnShip", "退货运费") }}{{else if a.Kind == "refund"}}{{ t("oeFeeRefund", "退款") }}{{else}}{{ t("oeFeeOther", "其他费用") }}{{end}}</td><td data-label="{{ t("oeOvValue", "金额") }}">{{ money(a.Amount, cur) }}</td><td data-label="{{ t("oeAdjDay", "记账日") }}">{{a.AdjustDay}}</td><td data-label="{{ t("oeFeeReason", "原因") }}">{{a.Reason}}</td><td data-label="{{ t("ordLogsColOper", "操作人") }}">{{a.OperatorName}}</td></tr>
             {{end}}
             </tbody>
         </table>

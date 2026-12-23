@@ -1,7 +1,6 @@
 {* admin/product/product_attributes.html — 属性组列表：顶栏新建走右抽屉，行内编辑直达完整编辑页（含组字段与属性值管理）。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{block pageTitle()}}{{ t("attrTitle", "商品属性") }}{{end}}
 {{block body()}}
 
@@ -61,11 +60,11 @@
                 <p class="form-hint" data-write-status role="status" hidden></p>
 
                 {{if canBulk && len(.Result.Items) > 0}}
-                {{yield bulkBarOpen(count=t("uiBulkSel", "已选 {n} 项"))}}
+                <x-bulk-bar :count='t("uiBulkSel", "已选 {n} 项")'>
                     <button type="submit"
                             data-confirm="{{t("attrBulkConfirm", "删除选中的属性组及其全部属性值？被商品引用的会被拒绝，其余照常删除。")}}"
                             class="btn btn-sm btn-danger" data-requires-js hidden>{{t("uiBulkDel", "批量删除")}}</button>
-                {{yield bulkBarClose()}}
+                </x-bulk-bar>
                 {{end}}
 
                 <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("attrListTitle", "属性组列表") }}">

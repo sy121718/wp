@@ -133,6 +133,9 @@ func TestSeoConnTestIsWriteForm(t *testing.T) {
 			tpl: "admin/system/dataforseo",
 			data: systemFormData(map[string]any{
 				"Login": "", "HasSecret": false, "Configured": false, "Status": "",
+				"canAccess": func(path string, method ...string) bool {
+					return len(method) > 0 && method[0] == "POST" && path == "/api/sysconfig/system/save"
+				},
 			}),
 			action: "/admin/system/dataforseo/test", target: "#seo-dfs-test-result",
 		},
@@ -144,6 +147,9 @@ func TestSeoConnTestIsWriteForm(t *testing.T) {
 				"Bindings":   map[string]any{},
 				"ClientID":   "", "CallbackURI": "https://example.test/cb",
 				"HasSecret": false, "Configured": false, "Connected": false, "Status": "",
+				"canAccess": func(path string, method ...string) bool {
+					return len(method) > 0 && method[0] == "POST" && path == "/api/sysconfig/system/save"
+				},
 			}),
 			action: "/admin/system/google/test", target: "#seo-google-test-result",
 		},

@@ -119,7 +119,17 @@ interface PaletteEntry {
         });
         if (empty) empty.hidden = filtered.length !== 0;
     }
+    function isSafeSameOriginPath(raw: string): boolean {
+        if (!raw || raw.startsWith('//')) return false;
+        try {
+            var u = new URL(raw, location.href);
+            return u.origin === location.origin && (u.protocol === 'http:' || u.protocol === 'https:');
+        } catch (_e) {
+            return false;
+        }
+    }
     function go(path: string): void {
+        if (!isSafeSameOriginPath(path)) return;
         saveRecent(path);
         if (dlg && dlg.open) dlg.close();
         location.href = path;

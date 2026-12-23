@@ -2,6 +2,7 @@
 {{block pageTitle()}}{{t("payLogs", "回调日志")}}{{end}}
 {{block body()}}
 <div class="stack">
+{{include "../system/components/audit_tabs.html" map("active", "webhooks")}}
 <x-list-filter>
 <form method="get" action="/admin/payments/webhooks" class="filter-fields" id="payment-filters" data-auto-filter>
     {{if len(.Projects) > 1}}

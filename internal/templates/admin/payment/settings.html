@@ -51,7 +51,7 @@
             <p class="hint">{{badge("warning", t("mockpay", "模拟支付"))}} {{t("payMockWarn", "模拟支付已开启，仅用于测试完整链路，正式上线前请关闭。")}}</p>
             {{end}}
             <dl class="payment-channel-facts">
-                <div><dt>{{t("payCurrencies", "支持币种")}}</dt><dd>{{if len(ch.Currencies) > 0}}{{joinNonEmpty(ch.Currencies, ", ")}}{{else}}{{t("payCurrAll", "全部（币种未限制）")}}{{end}}</dd></div>
+                <div><dt>{{t("payCurrencies", "支持币种")}}</dt><dd>{{if len(ch.Currencies) > 0}}{{range i, cur := ch.Currencies}}{{if i > 0}}, {{end}}{{cur}}{{end}}{{else}}{{t("payCurrAll", "全部（币种未限制）")}}{{end}}</dd></div>
                 <div><dt>{{t("payBps", "费率（万分比）")}}</dt><dd>{{ch.FeeRateBPS}}</dd></div>
                 <div><dt>{{t("payFixed", "固定手续费")}}</dt><dd>{{money(ch.FeeFixedCents, "")}}</dd></div>
                 <div><dt>{{t("payLimits", "金额区间")}}</dt><dd>{{money(ch.MinAmount, "")}} ~ {{if ch.MaxAmount > 0}}{{money(ch.MaxAmount, "")}}{{else}}{{t("payNoLimit", "不限")}}{{end}}</dd></div>
@@ -61,6 +61,7 @@
                         hx-target="#admin-drawer-body" hx-swap="innerHTML"
                         hx-get="{{ safeURL(sprintf("/admin/payments/settings/form?project=%s&code=%s", selectedProject, ch.Code)) }}"
                         data-drawer-title="{{t(ch.LabelKey, ch.Title)}}">{{t("payConfigure", "配置")}}</button>
+                {{if canAccess("/admin/payments/settings/test", "POST")}}
                 <form method="post" action="/admin/payments/settings/test" data-write
                       hx-post="/admin/payments/settings/test" hx-target="find [data-write-result]" hx-swap="innerHTML"
                       hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
@@ -68,8 +69,10 @@
                     <input type="hidden" name="projectId" value="{{selectedProject}}">
                     <input type="hidden" name="code" value="{{ch.Code}}">
                     <button class="btn btn-sm" type="submit">{{t("payTest", "测试连接")}}</button>
+                    <p class="form-hint" data-write-status role="status" hidden></p>
                     <div data-write-result role="status"></div>
                 </form>
+                {{end}}
             </div>
         </article>
         {{end}}
@@ -77,7 +80,7 @@
     {{end}}
     </x-list-card>
 
-    {{if len(.Drivers) > 0}}
+    {{if len(.Drivers) > 0 && canAccess("/admin/payments/settings/save", "POST")}}
     <section class="card card-body">
         <h2 class="card-title">{{t("payAddDriver", "可接入的支付方式")}}</h2>
         <div class="stat-grid payment-driver-grid">

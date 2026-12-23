@@ -26,7 +26,7 @@
 
     {* 重新评分：只算分、不保存。带上左列表单的当前值，所以「改完先看分」这条路径
        与改造前逐字一致（按钮挪了位置，hx-include / hx-target 的语义没变）。 *}
-    {{if !.IsNew}}
+    {{if !.IsNew && canAccess("/api/content/list")}}
     <div class="action-row">
         <button type="button" class="btn"
                 hx-post="/admin/articles/score" hx-include="#article-form"

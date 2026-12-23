@@ -1,8 +1,7 @@
 {* admin/product/drawers/product_assign_form.html — 商品可见分配抽屉：drawer_shell + 公共字段片段。
    抽屉根由 drawer_shell 产出并声明 data-drawer-fragment，否则前端会把正常 HTML 判成「无效抽屉片段」。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{yield drawerOpen(id="product-assign-form", action="/admin/products/assign", dirtyGuard=true)}}
+<x-drawer id="product-assign-form" action="/admin/products/assign" dirtyGuard :saveLabel='t("asnSave", "保存分配")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.ProjectID}}">
     <input type="hidden" name="recordId" value="{{.RecordID}}">
     {{include "../../partials/assign_fields.html" .}}
-{{yield drawerClose(saveLabel=t("asnSave", "保存分配"), cancelLabel=t("uiActionCancel", "取消"), allowed=true)}}
+</x-drawer>

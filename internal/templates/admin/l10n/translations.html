@@ -106,9 +106,13 @@
                 <div class="l10n-progress-facts" id="l10n-ai-progress"
                      hx-get="/api/translations/ai/progress?projectId={{pid}}" hx-trigger="load, every 2s" hx-swap="innerHTML"></div>
             </section>
+            {{canAISettings := canAccess("/api/translations/settings", "POST")}}
+            {{canAIBatch := canAccess("/api/translations/ai", "POST")}}
+            {{if canAISettings || canAIBatch}}
             <section class="l10n-ai-box">
                 <h3 class="l10n-ai-box-title">{{ t("l10nAISettings", "AI 预译") }}</h3>
-                {{include "components/ai_settings.html" .Setting}}
+                {{if canAISettings}}{{include "components/ai_settings.html" .Setting}}{{end}}
+                {{if canAIBatch}}
                 <form data-write class="action-row l10n-ai-batch-actions" hx-post="/api/translations/ai" hx-target="#l10n-op-result" hx-swap="innerHTML" hx-sync="this:drop">
                     {{csrfField()}}
                     <p class="form-hint" data-write-status role="status" hidden></p>
@@ -128,7 +132,9 @@
                     <button type="submit" class="btn btn-sm" name="action" value="approve">{{ t("l10nAIApprove", "批量审核通过") }}</button>
                 </form>
                 <div id="l10n-op-result"></div>
+                {{end}}
             </section>
+            {{end}}
         </div>
     </details>
     {{end}}

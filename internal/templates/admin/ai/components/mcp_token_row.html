@@ -13,12 +13,13 @@
     <td>{{if r.LastUsed}}{{dateTime(r.LastUsed)}}{{else}}{{t("aiTokNever", "从未使用")}}{{end}}</td>
     <td>{{if r.ExpiresAt}}{{dateTime(r.ExpiresAt)}}{{else}}{{t("aiTokNoExpiry", "不过期")}}{{end}}</td>
     <td>
-        {{if !r.Revoked}}
+        {{if !r.Revoked && canAccess("/api/ai/token/revoke", "POST")}}
         {* 撤销成功后这一行换回「已撤销」事实：写端点回的是同一份行模板。 *}
         <form data-write hx-post="/api/ai/token/revoke" hx-target="#mcp-token-row-{{r.ID}}" hx-swap="outerHTML"
               hx-sync="this:drop" data-confirm="{{t("aiTokRevokeAsk", "确定撤销这把令牌？撤销后立刻失效且无法恢复。")}}">
             <input type="hidden" name="csrf_token" value="{{.csrf_token}}">
             <input type="hidden" name="id" value="{{r.ID}}">
+            <p class="form-hint" data-write-status role="status" hidden></p>
             <button type="submit" data-requires-js hidden disabled class="btn btn-danger btn-sm">{{t("aiTokRevoke", "撤销")}}</button>
         </form>
         {{end}}

@@ -1,8 +1,7 @@
 {* admin/system/drawers/permission_form.html — 权限点新建 / 编辑抽屉：编辑时权限编码与后端注册必须一致，改了等于换接口。 *}
-{{import "../../partials/drawer_shell.html"}}
 {{p := .Perm}}
 {{permAction := "/admin/permissions/create"}}{{if .Perm}}{{permAction = "/admin/permissions/update"}}{{end}}
-{{yield drawerOpen(id="permission-form", action=permAction, reload=true, close="[data-drawer]")}}
+<x-drawer id="permission-form" :action='permAction' reload close="[data-drawer]" :saveLabel='t("permActionSave", "保存修改")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
         {{if .Perm}}<input type="hidden" name="id" value="{{p.ID}}">{{end}}
         <div class="form-grid">
             <div class="form-field">
@@ -41,6 +40,5 @@
             </div>
         </div>
     
-{{yield drawerClose(saveLabel=t("permActionSave", "保存修改"), cancelLabel=t("uiActionCancel", "取消"),
-    allowed=true)}}
+</x-drawer>
 

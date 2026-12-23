@@ -1,8 +1,7 @@
 {* admin/system/drawers/role_form.html — 角色新建 / 编辑抽屉：编码在编辑时不可改（更新接口不接收）。 *}
-{{import "../../partials/drawer_shell.html"}}
 {{r := .Role}}
 {{roleAction := "/admin/roles/create"}}{{if .Role}}{{roleAction = "/admin/roles/update"}}{{end}}
-{{yield drawerOpen(id="role-form", action=roleAction, reload=true, close="[data-drawer]")}}
+<x-drawer id="role-form" :action='roleAction' reload close="[data-drawer]" :saveLabel='t("roleActionSave", "保存修改")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
         {{if .Role}}<input type="hidden" name="id" value="{{r.ID}}">{{end}}
         <div class="form-grid">
             <div class="form-field">
@@ -34,6 +33,5 @@
             </div>
         </div>
     
-{{yield drawerClose(saveLabel=t("roleActionSave", "保存修改"), cancelLabel=t("uiActionCancel", "取消"),
-    allowed=true)}}
+</x-drawer>
 

@@ -1369,6 +1369,38 @@ export const paletteSpec = {
                 "visible": false
             }
         },
+        "core.ditherbg": {
+            "type": "core.ditherbg",
+            "displayName": "像素氛围背景",
+            "hint": "5 种预设动态背景（Dither / ASCII 双风格）",
+            "category": "media",
+            "icon": "component",
+            "keywords": [
+                "背景",
+                "氛围",
+                "像素",
+                "抖色",
+                "字符画",
+                "棱柱",
+                "等高线",
+                "区块",
+                "飞翼",
+                "dither",
+                "ascii",
+                "canvas"
+            ],
+            "defaultProps": {
+                "caption": "",
+                "density": "balanced",
+                "minHeight": "md",
+                "preset": "orbit",
+                "showToggle": false,
+                "speed": "calm",
+                "style": "dither",
+                "subline": "",
+                "tone": "auto"
+            }
+        },
         "core.divider": {
             "type": "core.divider",
             "displayName": "分隔线",

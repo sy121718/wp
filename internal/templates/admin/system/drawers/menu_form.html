@@ -1,8 +1,7 @@
 {* admin/system/drawers/menu_form.html — 菜单新建 / 编辑抽屉：候选父菜单与权限点随片段交付。 *}
-{{import "../../partials/drawer_shell.html"}}
 {{m := .Menu}}
 {{menuAction := "/admin/menus/create"}}{{if .Menu}}{{menuAction = "/admin/menus/update"}}{{end}}
-{{yield drawerOpen(id="menu-form", action=menuAction, reload=true, close="[data-drawer]")}}
+<x-drawer id="menu-form" :action='menuAction' reload close="[data-drawer]" :saveLabel='t("menuSaveSubmit", "保存修改")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
         {{if .Menu}}<input type="hidden" name="id" value="{{m.ID}}">{{end}}
         <div class="form-grid">
             <div class="form-field">
@@ -60,6 +59,5 @@
             </div>
         </div>
     
-{{yield drawerClose(saveLabel=t("menuSaveSubmit", "保存修改"), cancelLabel=t("uiActionCancel", "取消"),
-    allowed=true)}}
+</x-drawer>
 

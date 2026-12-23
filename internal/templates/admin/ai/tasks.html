@@ -96,6 +96,7 @@
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="job_id" value="{{job.ID}}">
                                 <div data-write-result hidden></div>
+                                <p class="form-hint" data-write-status role="status" hidden></p>
                                 {{if job.CanStart}}<button type="submit" name="action" value="start" class="btn btn-primary btn-sm">{{t("aiJobStart", "开始")}}</button>{{end}}
                                 {{if job.CanPause}}<button type="submit" name="action" value="pause" class="btn btn-ghost btn-sm">{{t("aiJobPause", "暂停")}}</button>{{end}}
                                 {{if job.CanResume}}<button type="submit" name="action" value="resume" class="btn btn-primary btn-sm">{{t("aiJobResume", "恢复")}}</button>{{end}}
@@ -110,6 +111,7 @@
                                 <input type="hidden" name="job_id" value="{{job.ID}}">
                                 <input type="hidden" name="action" value="cancel">
                                 <div data-write-result hidden></div>
+                                <p class="form-hint" data-write-status role="status" hidden></p>
                                 <button type="submit" class="btn btn-ghost btn-sm">{{t("aiJobCancel", "取消")}}</button>
                             </form>
                             {{end}}
@@ -209,6 +211,7 @@
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="task_id" value="{{task.ID}}">
                                 <div data-write-result hidden></div>
+                                <p class="form-hint" data-write-status role="status" hidden></p>
                                 <button type="submit" class="btn btn-ghost">{{t("aiTaskMarkDone", "标记完成")}}</button>
                             </form>
                             {{end}}

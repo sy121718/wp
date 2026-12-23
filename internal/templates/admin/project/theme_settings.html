@@ -10,6 +10,10 @@
 {{block body()}}
 
 <div class="stack theme-settings-page">
+    {{canUpdateTheme := canAccess("/api/theme/update", "POST")}}
+    {{canExportTheme := canAccess("/api/theme/export", "GET")}}
+    {{canImportTheme := canAccess("/api/theme/import", "POST")}}
+    {{canCopyTheme := canAccess("/api/theme/copy", "POST")}}
     <header class="page-head">
         <div class="page-actions">
             <a class="btn" href="{{ route("admin.project.themes", "project", .ProjectID) }}">{{ t("themeBack", "返回列表") }}</a>
@@ -18,8 +22,12 @@
                用 form="theme-settings-form" 把页头这个按钮挂到下方表单上（HTML 不允许 form 嵌套，
                而页头在 <form> 之外）：零 JS，点击即提交，csrf_token 与全部字段一并带上。
                样板：system/roles.html 的行内删除按钮用 form="role-del-<id>" 关联表外表单。 *}
+            {{if canExportTheme}}
             <a class="btn" href="{{ safeURL(sprintf("/admin/themes/export?id=%s", (.ThemeID))) }}">{{ t("thmExport", "导出 JSON") }}</a>
+            {{end}}
+            {{if canUpdateTheme}}
             <button type="submit" class="btn btn-primary" form="theme-settings-form">{{ t("themeSave", "保存并应用到该主题页面") }}</button>
+            {{end}}
         </div>
     </header>
 
@@ -265,14 +273,18 @@
               {{end}}{{end}}
             {{end}}
 
+            {{if canUpdateTheme}}
             <div class="form-inline theme-actions">
                 <button type="submit" class="btn btn-primary">{{ t("themeSave", "保存并应用到该主题页面") }}</button>
             </div>
+            {{end}}
         </form>
 
+        {{if canImportTheme || canCopyTheme}}
         <details class="section-fold" open>
             <summary><span class="fold-title">{{ t("thmExchange", "导入 / 复制主题") }}</span></summary>
             <div class="fold-body stack">
+                {{if canImportTheme}}
                 <form data-write method="post" hx-post="/admin/themes/import" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop">
                     <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
                     <input type="hidden" name="id" value="{{.ThemeID}}">
@@ -282,6 +294,8 @@
                     <div data-write-result hidden></div>
                     <button type="submit" class="btn btn-secondary">{{ t("thmImportBtn", "导入覆盖") }}</button>
                 </form>
+                {{end}}
+                {{if canCopyTheme}}
                 <form data-write method="post" hx-post="/admin/themes/copy" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop">
                     <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
                     <input type="hidden" name="projectId" value="{{.ProjectID}}">
@@ -295,8 +309,10 @@
                     <div data-write-result hidden></div>
                     <button type="submit" class="btn btn-secondary">{{ t("thmCopyBtn", "复制到当前工程") }}</button>
                 </form>
+                {{end}}
             </div>
         </details>
+        {{end}}
     </section>
 </div>
 <script src="{{ safeURL(sprintf("/static/js/ui/theme-settings.js?v=%s", (.["jsVer"]))) }}" defer></script>

@@ -56,6 +56,7 @@
                 <noscript><button type="submit" class="btn">{{t("trfApply", "查看")}}</button></noscript>
             </form>
             {{if googleBound}}
+            {{if canAccess("/admin/traffic/sync", "POST")}}
             <form data-write hx-post="/admin/traffic/sync"
                   hx-target="find [data-write-result]" hx-swap="innerHTML"
                   hx-sync="this:drop" data-write-reload>
@@ -66,6 +67,7 @@
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <button type="submit" class="btn btn-primary">{{t("trfSync", "同步数据")}}</button>
             </form>
+            {{end}}
             {{else}}
             <a class="btn" href="{{ route("admin.seo.systemGoogle") }}">{{t("trfCfgGoogle", "配置 Google 数据源")}}</a>
             {{end}}

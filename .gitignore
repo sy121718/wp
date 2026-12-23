@@ -173,6 +173,8 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/ui/inventory_stock_import.js
 /internal/templates/static/js/ui/inventory_transfer.js
 /internal/templates/static/js/ui/livechat_inbox.js
+/internal/templates/static/js/ui/login-dither.js
+/internal/templates/static/js/ui/login-dither.js.gz
 /internal/templates/static/js/ui/login.js
 /internal/templates/static/js/ui/product-edit.js
 /internal/templates/static/js/ui/product-edit.js.gz
@@ -186,6 +188,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /internal/templates/static/js/ui/site-orders.js.gz
 /internal/templates/static/js/ui/site-user.js
 /internal/templates/static/js/ui/site-user.js.gz
+/internal/templates/static/js/ui/system-appearance.js
 /internal/templates/static/js/ui/theme-boot.js
 /internal/templates/static/js/ui/theme-settings.js
 /internal/templates/static/js/ui/workbench_lang.js
@@ -218,6 +221,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/builder/components/countdown/assets/enhance.js
 /pkg/builder/components/counter/assets/enhance.js
 /pkg/builder/components/dialog/assets/enhance.js
+/pkg/builder/components/ditherbg/assets/enhance.js
 /pkg/builder/components/entitycomments/assets/enhance.js
 /pkg/builder/components/fabmenu/assets/enhance.js
 /pkg/builder/components/filterchips/assets/enhance.js
@@ -437,6 +441,7 @@ internal/templates/static/js/editor-app/bundle.min.js.map
 /pkg/view/ui/assets/js/ui/sse_zone.js
 /pkg/view/ui/assets/js/ui/swipe_check.js
 /pkg/view/ui/assets/js/ui/tabs.js
+/pkg/view/ui/assets/js/ui/tabs.js.gz
 /pkg/view/ui/assets/js/ui/themetoggle.js
 /pkg/view/ui/assets/js/ui/toast.js
 /pkg/view/ui/assets/js/ui/toggle_target.js

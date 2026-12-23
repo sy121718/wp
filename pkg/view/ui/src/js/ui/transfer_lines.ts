@@ -28,8 +28,8 @@
     // 源仓可选的货品行（接口原样返回的字段）。
     type StockOption = import('./browser-contracts.generated.d.ts').TransferStockOptionResp;
 
-    // 控件根：候选缓存在根节点上，删行重绘时直接复用。
-    type TransferRoot = Element & { _options?: StockOption[] };
+    // 控件根：候选缓存在根节点上，删行重绘时直接复用；_loadSeq 防止快切源仓时旧响应覆写。
+    type TransferRoot = Element & { _options?: StockOption[]; _loadSeq?: number };
 
     // elementOf 事件目标收窄：只有 Element 才有 closest。
     function elementOf(target: EventTarget | null): Element | null {
@@ -77,6 +77,7 @@
     }
 
     function loadOptions(root: TransferRoot, warehouseId?: string | null) {
+        var seq = (root._loadSeq = (root._loadSeq || 0) + 1);
         if (!warehouseId) {
             fillOptions(root, []);
             return;
@@ -92,8 +93,12 @@
         var query = 'warehouseId=' + encodeURIComponent(warehouseId);
         if (projectID) { query += '&projectId=' + encodeURIComponent(projectID); }
         fetch(url + sep + query, { credentials: 'same-origin' })
-            .then(function (r) { return r.json(); })
+            .then(function (r) {
+                if (!r.ok) { throw new Error('HTTP ' + r.status); }
+                return r.json();
+            })
             .then(function (j: WPHTTP<StockOption[]> | null) {
+                if (seq !== root._loadSeq) { return; }
                 var data = Array.isArray(j?.data) ? j.data : [];
                 fillOptions(root, data);
                 if (!data.length) {
@@ -102,6 +107,7 @@
                 }
             })
             .catch(function () {
+                if (seq !== root._loadSeq) { return; }
                 // 载入失败不静默：空下拉会让人以为「这个仓没货」，而那与事实相反。
                 fillOptions(root, []);
                 var empty = root.querySelector<HTMLElement>('[data-transfer-lines-empty]');

@@ -1,21 +1,19 @@
 {* admin/inventory/drawers/inventory_reason_edit.html — 变动原因编辑抽屉（drawer_shell + form_field）。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{import "../../partials/form_field.html"}}
 {{selectedProject := .SelectedProject}}
 {{r := .Row}}
-{{yield drawerOpen(id="reason-edit-form", action=sprintf("/admin/inventory/reason/update?%s", .ListQuery))}}
+<x-drawer id="reason-edit-form" :action='sprintf("/admin/inventory/reason/update?%s", .ListQuery)' :saveLabel='t("uiActionSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/inventory/reason/update", "POST")'>
     <input type="hidden" name="projectId" value="{{selectedProject}}">
     <input type="hidden" name="id" value="{{r.ID}}">
     <input type="hidden" name="builtin" value="{{if r.IsBuiltin}}1{{else}}0{{end}}">
     <p class="page-sub"><code>{{r.Code}}</code>{{if r.IsBuiltin}} · {{ t("invWhyBuiltin", "内置") }}{{end}}</p>
     <div class="form-grid">
         {{if !r.IsBuiltin}}
-        {{yield fieldOpen(id="rs-edit-name", label=t("invWhyLabelName", "原因名称"), required=true)}}
+        <x-field id="rs-edit-name" :label='t("invWhyLabelName", "原因名称")' required>
         <input class="form-input" id="rs-edit-name" type="text" name="name" value="{{ t(r.Name, "") }}" required>
-        {{yield fieldClose()}}
+        </x-field>
         {{end}}
-        {{yield fieldOpen(id="rs-edit-sort", label=t("invPhSort", "排序"))}}
+        <x-field id="rs-edit-sort" :label='t("invPhSort", "排序")'>
         <input class="form-input" id="rs-edit-sort" type="number" name="sort" value="{{r.Sort}}" step="1">
-        {{yield fieldClose()}}
+        </x-field>
     </div>
-{{yield drawerClose(saveLabel=t("uiActionSave", "保存"), cancelLabel=t("uiActionCancel", "取消"), allowed=canAccess("/api/inventory/reason/update", "POST"))}}
+</x-drawer>

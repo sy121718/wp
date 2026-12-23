@@ -134,32 +134,56 @@ interface ChatMessage {
     });
   }
 
+  let pendingSession: Promise<void> | null = null;
+
+  function showChatNotice(msg: string) {
+    if (!statusEl) return;
+    statusEl.textContent = msg;
+  }
+
   async function ensureSession() {
     if (sessionId) return;
-    const res = await fetch("/api/site/chat/sessions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
-      },
-      credentials: "same-origin",
-      body: JSON.stringify({
-        projectId,
-        sourceUrl: window.location.href,
-      }),
-    });
-    const nextToken = res.headers.get("X-CSRF-Token");
-    if (nextToken) csrfToken = nextToken;
-    const body = await res.json();
-    const data = body?.data || body;
-    if (data && data.sessionId) {
-      sessionId = data.sessionId;
-      currentStatus = data.status || "bot_auto";
-      messages = Array.isArray(data.messages) ? data.messages : [];
-      renderMessages();
-      updateStatusUI();
-      connectStream();
+    if (pendingSession) {
+      await pendingSession;
+      return;
     }
+    pendingSession = (async () => {
+      try {
+        const res = await fetch("/api/site/chat/sessions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
+          },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            projectId,
+            sourceUrl: window.location.href,
+          }),
+        });
+        const nextToken = res.headers.get("X-CSRF-Token");
+        if (nextToken) csrfToken = nextToken;
+        if (!res.ok) {
+          showChatNotice("连接失败，请稍后重试");
+          return;
+        }
+        const body = await res.json();
+        const data = body?.data || body;
+        if (data && data.sessionId) {
+          sessionId = data.sessionId;
+          currentStatus = data.status || "bot_auto";
+          messages = Array.isArray(data.messages) ? data.messages : [];
+          renderMessages();
+          updateStatusUI();
+          connectStream();
+        }
+      } catch {
+        showChatNotice("网络异常，连接失败");
+      } finally {
+        pendingSession = null;
+      }
+    })();
+    await pendingSession;
   }
 
   async function sendMessage() {
@@ -186,6 +210,11 @@ interface ChatMessage {
       );
       const nextToken = res.headers.get("X-CSRF-Token");
       if (nextToken) csrfToken = nextToken;
+      if (!res.ok) {
+        if (!inputEl.value) inputEl.value = text;
+        showChatNotice("消息发送失败，请重试");
+        return;
+      }
       const body = await res.json();
       const data = body?.data || body;
       if (data && Array.isArray(data.messages)) {
@@ -195,6 +224,9 @@ interface ChatMessage {
         currentStatus = data.status;
         updateStatusUI();
       }
+    } catch {
+      if (!inputEl.value) inputEl.value = text;
+      showChatNotice("网络异常，消息未送达");
     } finally {
       sending = false;
     }
@@ -203,28 +235,36 @@ interface ChatMessage {
   async function requestHandoff() {
     await ensureSession();
     if (!sessionId) return;
-    const res = await fetch(
-      `/api/site/chat/sessions/${encodeURIComponent(sessionId)}/handoff`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
-        },
-        credentials: "same-origin",
-        body: JSON.stringify({ projectId }),
+    try {
+      const res = await fetch(
+        `/api/site/chat/sessions/${encodeURIComponent(sessionId)}/handoff`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
+          },
+          credentials: "same-origin",
+          body: JSON.stringify({ projectId }),
+        }
+      );
+      const nextToken = res.headers.get("X-CSRF-Token");
+      if (nextToken) csrfToken = nextToken;
+      if (!res.ok) {
+        showChatNotice("转人工失败，请稍后重试");
+        return;
       }
-    );
-    const nextToken = res.headers.get("X-CSRF-Token");
-    if (nextToken) csrfToken = nextToken;
-    const body = await res.json();
-    const data = body?.data || body;
-    if (data && Array.isArray(data.messages)) {
-      data.messages.forEach(appendUniqueMessage);
-    }
-    if (data && data.status) {
-      currentStatus = data.status;
-      updateStatusUI();
+      const body = await res.json();
+      const data = body?.data || body;
+      if (data && Array.isArray(data.messages)) {
+        data.messages.forEach(appendUniqueMessage);
+      }
+      if (data && data.status) {
+        currentStatus = data.status;
+        updateStatusUI();
+      }
+    } catch {
+      showChatNotice("网络异常，转人工失败");
     }
   }
 
@@ -236,7 +276,7 @@ interface ChatMessage {
     rootShadow = host.attachShadow({ mode: "open" });
 
     const isLeft = c.position === "bottom-left";
-    const accent = c.themeColor || "#2563eb";
+    const accent = /^#[0-9a-fA-F]{3,8}$/.test((c.themeColor || "").trim()) ? c.themeColor.trim() : "#2563eb";
     const title = escapeHtml(c.widgetTitle || "在线客服");
 
     rootShadow.innerHTML = `

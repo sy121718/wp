@@ -1,7 +1,6 @@
 {* admin/product/product_categories.html — 分类树列表：顶栏新建走右抽屉，行内编辑直达完整编辑页（含 SEO 与落地页设置）。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{import "../partials/media_field.html"}}
 {{block pageTitle()}}{{ t("catTitle", "商品分类") }}{{end}}
 {{block body()}}
@@ -57,10 +56,10 @@
                 <p class="form-hint" data-write-status role="status" hidden></p>
 
                 {{if canBulk && len(.Result.Items) > 0}}
-                {{yield bulkBarOpen(count=t("uiBulkSel", "已选 {n} 项"))}}
+                <x-bulk-bar :count='t("uiBulkSel", "已选 {n} 项")'>
                     <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
                             data-confirm="{{t("catBulkConfirm", "删除选中的分类？有子分类或被商品引用的会被拒绝，其余照常删除。")}}">{{t("uiBulkDel", "批量删除")}}</button>
-                {{yield bulkBarClose()}}
+                </x-bulk-bar>
                 {{end}}
 
                 <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("catListTitle", "分类树") }}">

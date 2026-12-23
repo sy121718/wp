@@ -22,7 +22,7 @@
             {{if len(.Accounts) == 0}}
             {{yield alertOpen(tone="warning", title=t("mlCampNoAccT", "还没有发信账号"), live="polite")}}
                 <p>{{t("mlCampNoAccB", "活动要靠发信账号才发得出去。先配置一个 SMTP 或 SES 账号，再回来新建活动。")}}</p>
-                {{slotRaw("actions", `<a class="btn btn-sm btn-primary" href="` + route("admin.mail.accountsNew") + `">` + t("mlCampNoAccGo", "去配置发信账号") + `</a>`)}}
+                {{slotRaw("actions", `<a class="btn btn-sm btn-primary" href="` + html(route("admin.mail.accountsNew")) + `">` + html(t("mlCampNoAccGo", "去配置发信账号")) + `</a>`)}}
             {{yield alertClose()}}
             {{end}}
             <div class="form-grid">

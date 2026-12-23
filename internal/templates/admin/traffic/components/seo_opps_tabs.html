@@ -1,0 +1,15 @@
+{* admin/traffic/components/seo_opps_tabs.html — SEO 报告与关键词机会统一标签栏（路由式，保留各自权限与工程参数）。
+   用法：{{include "components/seo_opps_tabs.html" map("active", "reports", "project", sel)}}
+   active 可选：reports | keywords *}
+{{act := ""}}{{if isset(.active)}}{{act = .active}}{{end}}
+{{proj := ""}}{{if isset(.project)}}{{proj = .project}}{{end}}
+{{rptHref := "/admin/traffic/reports"}}{{if proj != ""}}{{rptHref = queryURL("/admin/traffic/reports", "project", proj)}}{{end}}
+{{kwHref := "/admin/traffic/keywords"}}{{if proj != ""}}{{kwHref = queryURL("/admin/traffic/keywords", "project", proj)}}{{end}}
+<nav class="system-hub-tabs" aria-label="{{ t("rptReports", "报告与机会") }}">
+    {{if canAccess("/api/analytics/summary", "GET")}}
+    <a class="system-hub-tab{{if act == "reports"}} is-active{{end}}" href="{{ safeURL(rptHref) }}"{{if act == "reports"}} aria-current="page"{{end}}>{{ t("rptReports", "报告与机会") }}</a>
+    {{end}}
+    {{if canAccess("/admin/traffic/keywords", "GET")}}
+    <a class="system-hub-tab{{if act == "keywords"}} is-active{{end}}" href="{{ safeURL(kwHref) }}"{{if act == "keywords"}} aria-current="page"{{end}}>{{ t("kwTitle", "关键词与机会") }}</a>
+    {{end}}
+</nav>

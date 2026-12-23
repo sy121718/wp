@@ -2,7 +2,6 @@
    新建走 /admin/blocks/new，编辑走 /admin/blocks/edit；待重建影响面统一在页面域的全站清单里看。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{import "components/block_row.html"}}
 {{block pageTitle()}}{{t("blkHeading", "全局块")}}{{end}}
 {{block body()}}
@@ -72,10 +71,10 @@
     <form data-write hx-post="/api/block/bulk-delete" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
         {{if canBulk && hasData}}
-        {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+        <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
             <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger"
                     data-confirm="{{t("blkBulkDelAsk", "删除选中的块？被页面引用的全局块需先解除引用，其余照常删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
-        {{yield bulkBarClose()}}
+        </x-bulk-bar>
         {{end}}
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>

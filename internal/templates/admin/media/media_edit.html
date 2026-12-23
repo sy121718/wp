@@ -1,8 +1,6 @@
 {* admin/media/media_edit.html — 单个附件编辑：只读事实 + 一个保存表单 + 删除动作。
    预览按 FileType 分流，非图片文件不再套 <img>（否则就是一格裂图）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/form_shell.html"}}
-{{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{.FileName}}{{end}}
 {{block topbarTitle()}}{{if .FileName != ""}}{{.FileName}}{{else}}{{t("medDetailTitle", "附件详情")}}{{end}}{{end}}
 {{block body()}}
@@ -39,32 +37,33 @@
     </section>
     {{end}}
 
-    {{yield formOpen(id="media-edit-form", action="/admin/media/edit", next="/admin/media")}}
+    <x-form id="media-edit-form" action="/admin/media/edit" next="/admin/media" cancelHref="/admin/media" :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("medActionSave", "保存")' :allowed='canAccess("/api/media/update", "POST")'>
         <input type="hidden" name="id" value="{{.ID}}">
         <div class="form-grid">
-            {{yield fieldOpen(id="media-edit-name", label=t("medColFile", "文件"))}}
+            <x-field id="media-edit-name" :label='t("medColFile", "文件")'>
             <input class="form-input" id="media-edit-name" name="fileName" value="{{.FileName}}" maxlength="255">
-            {{yield fieldClose()}}
-            {{yield fieldOpen(id="media-edit-category", label=t("medColCategory", "分类"))}}
+            </x-field>
+            <x-field id="media-edit-category" :label='t("medColCategory", "分类")'>
             <select class="form-select" id="media-edit-category" name="categoryId">
                 <option value="0">{{t("medUncat", "未分类")}}</option>
                 {{range _, c := .Categories}}
                 <option value="{{c.ID}}"{{if c.ID == selectedCategory}} selected{{end}}>{{if c.Depth > 0}}　{{end}}{{if c.Depth > 1}}　{{end}}{{if c.Depth > 0}}└ {{end}}{{c.Name}}</option>
                 {{end}}
             </select>
-            {{yield fieldClose()}}
-            {{yield fieldOpen(id="media-edit-alt", label=t("medAltLabel", "替代文字 (Alt)"), wide=true)}}
+            </x-field>
+            <x-field id="media-edit-alt" :label='t("medAltLabel", "替代文字 (Alt)")' wide>
             <input class="form-input" id="media-edit-alt" name="alt" value="{{.Alt}}" maxlength="500">
-            {{yield fieldClose()}}
-            {{yield fieldOpen(id="media-edit-title", label=t("artsColTitle", "标题"))}}
+            </x-field>
+            <x-field id="media-edit-title" :label='t("artsColTitle", "标题")'>
             <input class="form-input" id="media-edit-title" name="title" value="{{.Caption}}" maxlength="500">
-            {{yield fieldClose()}}
-            {{yield fieldOpen(id="media-edit-desc", label=t("medFieldDesc", "说明"), wide=true)}}
+            </x-field>
+            <x-field id="media-edit-desc" :label='t("medFieldDesc", "说明")' wide>
             <textarea class="form-textarea" id="media-edit-desc" name="description" rows="3" maxlength="2000">{{.Description}}</textarea>
-            {{yield fieldClose()}}
+            </x-field>
         </div>
-    {{yield formClose(cancelHref="/admin/media", cancelLabel=t("uiActionCancel", "取消"), saveLabel=t("medActionSave", "保存"), allowed=true)}}
+    </x-form>
 
+    {{if canAccess("/api/media/delete", "POST")}}
     <section class="card card-body">
         <p class="text-mute text-sm">{{t("medDeleteHint", "删除后引用该附件的页面会失去资源，操作不可撤销。")}}</p>
         <form id="media-delete-form" data-write hx-post="/admin/media/delete"
@@ -79,5 +78,6 @@
             </div>
         </form>
     </section>
+    {{end}}
 </div>
 {{end}}

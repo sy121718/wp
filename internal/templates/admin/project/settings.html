@@ -7,16 +7,17 @@
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {{import "../../ui/textarea.jet"}}
-{{block pageTitle()}}{{ t("cfgTitle", "站点设置") }}{{end}}
+{{block pageTitle()}}{{ t("cfgTitle", "工程设置") }}{{end}}
 {{block body()}}
 
 <div class="stack">
     {{canCreateProject := canAccess("/api/project/create", "POST")}}
+    {{canUpdateProject := canAccess("/api/project/update", "POST")}}
     {{canEditScripts := .CanEditScripts ?? false}}
     {{if len(.Projects) == 0}}
     <section class="card card-body">
         {{yield emptyStateOpen()}}
-            <p class="empty-title">{{ t("cfgTitle", "站点设置") }}</p>
+            <p class="empty-title">{{ t("cfgTitle", "工程设置") }}</p>
             <div class="empty-actions">
                 {{if canCreateProject}}
                 <a class="btn btn-primary" href="{{ route("admin.page.projectNew") }}">{{ t("pgProjNewTitle", "新建站点工程") }}</a>
@@ -65,24 +66,28 @@
         <div data-write-status role="alert" hidden></div>
         <div data-write-result hidden></div>
 
-        <h2>{{ t("cfgSectionSite", "站点信息") }}</h2>
+        <h2>{{ t("cfgSectionSite", "工程信息") }}</h2>
         <div class="form-grid">
             <div class="form-field">
-                <div class="field-label-row"><label for="set-name">{{ t("cfgFieldName", "站点名称（工程名）") }}</label></div>
+                <div class="field-label-row"><label for="set-name">{{ t("cfgFieldName", "工程名称") }}</label></div>
                 <input type="text" class="form-input" id="set-name" name="name" value="{{.Name}}" maxlength="200" required>
             </div>
             <div class="form-field">
-                <div class="field-label-row"><label for="set-site-name">{{ t("cfgSiteName", "站点显示名") }}</label>
+                <div class="field-label-row"><label for="set-site-name">{{ t("cfgSiteName", "默认前台站名") }}</label>
                                     </div>
                 <input type="text" class="form-input" id="set-site-name" name="siteName" value="{{.SiteName}}" maxlength="200" placeholder="{{ t("cfgPhSiteName", "前台站名") }}">
             </div>
             <div class="form-field form-field--wide">
-                <div class="field-label-row"><label for="set-site-desc">{{ t("cfgSiteDesc", "站点简介") }}</label></div>
+                <div class="field-label-row"><label for="set-site-desc">{{ t("cfgSiteDesc", "工程简介") }}</label></div>
                 {{yield nativeTextarea(name="siteDesc", id="set-site-desc", value=.SiteDesc, className="form-textarea", rows=2, placeholder=t("cfgPhSiteDesc", "一句话描述站点"))}}
             </div>
             <div class="form-field">
-                <div class="field-label-row"><label for="set-domain">{{ t("cfgDomain", "站点域名") }}</label></div>
-                <input type="text" class="form-input" id="set-domain" name="domain" value="{{if isset(.Domain)}}{{.Domain}}{{end}}" maxlength="200" placeholder="https://example.com">
+                <div class="field-label-row"><span>{{ t("cfgDomain", "绑定域名") }}</span></div>
+                <input type="hidden" name="domain" value="{{if isset(.Domain)}}{{.Domain}}{{end}}">
+                <div class="sites-domain-link-box">
+                    <span class="text-mute">{{if isset(.Domain) && .Domain}}<code>{{.Domain}}</code> · {{end}}{{ t("cfgDomMoved", "多站点域名与证书在「站点管理」统一维护") }}</span>
+                    <a class="btn btn-sm" href="/admin/sites?projectId={{.Selected}}">{{ t("cfgGoSites", "管理域名") }}</a>
+                </div>
             </div>
             <div class="form-field">
                 <div class="field-label-row"><label for="set-contact-email">{{ t("cfgFieldCtEmail", "联系邮箱") }}</label></div>
@@ -185,9 +190,11 @@
             </div>
         </details>
 
+        {{if canUpdateProject}}
         <div class="action-row">
             <button type="submit" class="btn btn-primary">{{ t("cfgActionSave", "保存设置") }}</button>
         </div>
+        {{end}}
     </form>
 
     {* 自定义代码注入（PIPE-8）：管理员配置的第三方统计与营销片段，构建期原样注入
@@ -255,10 +262,12 @@
             <div id="locale-rows">
                 {{include "../partials/locale_rows.html"}}
             </div>
+            {{if canUpdateProject}}
             <div class="locale-add">
                 <input type="text" class="form-input" name="newLang" maxlength="35" list="sky-locale-options" placeholder="{{ t("cfgNewLangHint", "新增语言码，如 ja / fr-CA") }}">
                 <button type="button" class="btn btn-sm" hx-post="/admin/settings/locales/rows" hx-vals='"action":"add"' hx-include="#locale-form" hx-target="#locale-rows" hx-swap="innerHTML">{{ t("cfgAddLocale", "添加语言") }}</button>
             </div>
+            {{end}}
             {{if isset(.LangURLMode)}}
             <div class="locale-add">
                 <label class="field-label-row" for="lang-url-mode">{{ t("cfgLangModeLbl", "多语言访问路径方案") }}</label>
@@ -287,7 +296,7 @@
             {{end}}{{end}}
             <span class="field-label-row">{{ t("cfgLocaleRules", "清单规则") }}
                             </span>
-            <button type="submit" class="btn btn-primary">{{ t("cfgSaveLocales", "保存语言清单") }}</button>
+            {{if canUpdateProject}}<button type="submit" class="btn btn-primary">{{ t("cfgSaveLocales", "保存语言清单") }}</button>{{end}}
         </form>
         </div>
     </details>

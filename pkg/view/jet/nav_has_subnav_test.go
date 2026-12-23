@@ -53,9 +53,16 @@ func TestNavSubpageOwnerAndRootExactMatch(t *testing.T) {
 		}},
 		{ID: 8, Title: "库存", Children: []NavItem{
 			{ID: 9, Title: "仓库商品 SKU", Path: "/admin/inventory/skus"},
+			{ID: 12, Title: "仓库设置", Path: "/admin/inventory/settings"},
 		}},
 		{ID: 10, Title: "营销", Children: []NavItem{
 			{ID: 11, Title: "群发活动", Path: "/admin/mail/campaigns"},
+		}},
+		{ID: 13, Title: "流量", Children: []NavItem{
+			{ID: 14, Title: "报告与机会", Path: "/admin/traffic/reports"},
+		}},
+		{ID: 15, Title: "管理", Children: []NavItem{
+			{ID: 16, Title: "操作日志", Path: "/admin/system/audit-logs"},
 		}},
 	}
 
@@ -77,6 +84,10 @@ func TestNavSubpageOwnerAndRootExactMatch(t *testing.T) {
 		{current: "/admin/inventory/adjust?sku=A1", wantOwner: "/admin/inventory/skus"},
 		{current: "/admin/inventory/stock/detail", wantOwner: "/admin/inventory/skus"},
 		{current: "/admin/inventory/cost-reval", wantOwner: "/admin/inventory/skus"},
+		{current: "/admin/masterdata/changes", wantOwner: "/admin/system/audit-logs"},
+		{current: "/admin/payments/webhooks", wantOwner: "/admin/system/audit-logs"},
+		{current: "/admin/traffic/keywords", wantOwner: "/admin/traffic/reports"},
+		{current: "/admin/inventory/reasons", wantOwner: "/admin/inventory/settings"},
 	}
 
 	for _, tc := range cases {

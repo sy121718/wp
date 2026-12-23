@@ -18,9 +18,8 @@
 
     function imageHTML(payload: RichEditorPayload | null): string | null {
         if (!payload || payload.type !== 'image' || typeof payload.html !== 'string') return null;
-        var holder = document.createElement('div');
-        holder.innerHTML = SRE.cleanHTML!(payload.html);
-        return holder.querySelector('img')?.outerHTML || null;
+        var doc = new DOMParser().parseFromString(SRE.cleanHTML!(payload.html), 'text/html');
+        return doc.body.querySelector('img')?.outerHTML || null;
     }
 
     function contentFor(image: HTMLImageElement): string {
@@ -33,9 +32,8 @@
     function parseImagePayload(payload: RichEditorPayload | null): { src: string; alt: string; width: string } {
         var out = { src: '', alt: '', width: '' };
         if (!payload || typeof payload.html !== 'string') return out;
-        var holder = document.createElement('div');
-        holder.innerHTML = payload.html;
-        var img = holder.querySelector('img');
+        var doc = new DOMParser().parseFromString(payload.html, 'text/html');
+        var img = doc.body.querySelector('img');
         if (!img) return out;
         out.src = img.getAttribute('src') || '';
         out.alt = img.getAttribute('alt') || '';

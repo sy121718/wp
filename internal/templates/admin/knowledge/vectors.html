@@ -1,5 +1,4 @@
 {{extends "../layout.html"}}
-{{import "../partials/form_shell.html"}}
 {{block pageTitle()}}{{t("kbVector", "向量空间")}}{{end}}
 {{block body()}}
 {{canSaveSpace := canAccess("/admin/knowledge/spaces/save", "POST")}}
@@ -29,7 +28,7 @@
     <details class="card section-fold">
         <summary class="card-header"><span class="card-title">＋ {{t("kbSave", "保存")}} · {{t("kbVector", "向量空间")}}</span></summary>
         <div class="card-body">
-            {{yield formOpen(id="kb-space-form", action="/admin/knowledge/spaces/save", reload=true, bare=true)}}
+            <x-form id="kb-space-form" action="/admin/knowledge/spaces/save" reload bare :saveLabel='t("kbSave", "保存")' :allowed='canSaveSpace'>
                 <input type="hidden" name="project" value="{{sel}}">
                 <div class="form-grid">
                     <div class="form-field">
@@ -53,7 +52,7 @@
                         <input class="form-input" id="kb-model" name="model" maxlength="200" required placeholder="text-embedding-3-small">
                     </div>
                 </div>
-                {{yield formClose(saveLabel=t("kbSave", "保存"), allowed=canSaveSpace, bare=true)}}
+                </x-form>
         </div>
     </details>
     {{end}}
@@ -85,6 +84,7 @@
                                 <input type="hidden" name="project" value="{{sel}}">
                                 <input type="hidden" name="space_id" value="{{sp.ID}}">
                                 <div data-write-result hidden></div>
+                                <p class="form-hint" data-write-status role="status" hidden></p>
                                 <button type="submit" class="btn btn-ghost">{{t("kbBuild", "构建向量")}}</button>
                             </form>
                             {{end}}

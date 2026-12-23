@@ -1,33 +1,31 @@
 {* admin/order/drawers/order_replace_form.html — 凭证换品宽抽屉：释放旧预占、预占新 SKU、追加留痕，保留原购记录。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{import "../../partials/form_field.html"}}
 {{o := .Order}}
-{{yield drawerOpen(id="order-replace-form", action="/admin/orders/replace-item", dirtyGuard=true)}}
+<x-drawer id="order-replace-form" action="/admin/orders/replace-item" dirtyGuard :saveLabel='t("oeBtnReplace", "凭证换品")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="orderId" value="{{o.Head.ID}}">
     <div class="form-grid">
-        {{yield fieldOpen(id="rep-item", label=t("odReplaceItem", "原订单行"), required=true)}}
+        <x-field id="rep-item" :label='t("odReplaceItem", "原订单行")' required>
         <select class="form-select" id="rep-item" name="orderItemId" required>
             {{range _, it := o.Items}}
             <option value="{{it.ID}}">{{it.ProductName}} · {{it.VariantLabel}}（{{it.SKU}} × {{it.Quantity}}）</option>
             {{end}}
         </select>
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="rep-sku", label=t("odReplaceSku", "新 SKU"), required=true)}}
+        </x-field>
+        <x-field id="rep-sku" :label='t("odReplaceSku", "新 SKU")' required>
         <input class="form-input" id="rep-sku" type="text" name="newSkuCode" required maxlength="64">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="rep-qty", label=t("odReplaceQty", "数量"))}}
+        </x-field>
+        <x-field id="rep-qty" :label='t("odReplaceQty", "数量")'>
         <input class="form-input" id="rep-qty" type="number" name="quantity" min="1" value="1">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="rep-variant", label=t("odReplaceVar", "新变体 ID（可选）"))}}
+        </x-field>
+        <x-field id="rep-variant" :label='t("odReplaceVar", "新变体 ID（可选）")'>
         <input class="form-input" id="rep-variant" type="text" name="newVariantId" maxlength="64">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="rep-reason", label=t("oeFeeReason", "原因"), required=true, wide=true)}}
+        </x-field>
+        <x-field id="rep-reason" :label='t("oeFeeReason", "原因")' required wide>
         <textarea class="form-textarea" id="rep-reason" name="reason" rows="3" required maxlength="255"></textarea>
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="rep-vouchers", label=t("odVouchers", "凭证 ID（逗号分隔）"), required=true, wide=true)}}
+        </x-field>
+        <x-field id="rep-vouchers" :label='t("odVouchers", "凭证 ID（逗号分隔）")' required wide>
         <input class="form-input" id="rep-vouchers" type="text" name="attachmentIds" required placeholder="1,2,3">
-        {{yield fieldClose()}}
+        </x-field>
     </div>
     <p class="hint">{{ t("odReplaceHint", "换品会释放旧的预占并预占新 SKU，留一条不可改删的原购记录；不影响已发包裹。") }}</p>
-{{yield drawerClose(saveLabel=t("oeBtnReplace", "凭证换品"), cancelLabel=t("commonCancel", "取消"), allowed=true)}}
+</x-drawer>

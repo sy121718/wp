@@ -15,12 +15,19 @@ type l10nSlotListFacts struct {
 // （Jet 报 `missing name for block parameter 'value'`）导致整页 HTTP 500；
 // 同时断言富文本槽位的隐藏输入带 data-l10n-target，复制原文 / 套用记忆才找得到目标。
 func TestL10nSlotListRendersRichTextSlot(t *testing.T) {
-	data := l10nSlotListFacts{
-		ProjectID: "pr1", EntityType: "article", EntityID: "a1", Lang: "en-US",
-		Rows: []l10nTestSlot{
+	data := map[string]any{
+		"ProjectID":  "pr1",
+		"EntityType": "article",
+		"EntityID":   "a1",
+		"Lang":       "en-US",
+		"Rows": []l10nTestSlot{
 			{Path: "title", Kind: "plain", Source: "夏季新品", Approved: "Summer picks", Version: 2, Synced: true},
 			{Path: "body", Kind: "html", Source: "<p>正文</p>", Draft: "<p>Body</p>", DraftEngine: "ai", Version: 2, Missing: true},
 			{Path: "route/slug", Kind: "slug", Source: "about-us", Version: 2, Missing: true},
+		},
+		"canAccess": func(path string, method ...string) bool {
+			return len(method) > 0 && method[0] == "POST" &&
+				(path == "/api/translations/ai" || path == "/api/translations/save" || path == "/api/translations/save-batch")
 		},
 	}
 	// 测试环境不装载完整词库；只固定 slotSlug 一条译文，用来验证 route/slug

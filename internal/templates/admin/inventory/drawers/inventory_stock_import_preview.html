@@ -1,8 +1,7 @@
 {* admin/inventory/drawers/inventory_stock_import_preview.html — Excel 批量更新库存第二步：核对表片段。
    根由 drawer_shell 产出（data-drawer-fragment）；表格是「原表行 → 匹配到谁 → 目标在库 → 差额」，
    用户逐行确认后整批提交（一个事务，任一失败全部回滚）。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{yield drawerOpen(id="stock-import-preview-form", action="/admin/inventory/skus/batch-import/commit", builder="inventory-stock-import")}}
+<x-drawer id="stock-import-preview-form" action="/admin/inventory/skus/batch-import/commit" builder="inventory-stock-import" :saveLabel='t("impSubmit", "整批更新库存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{ .ProjectID }}">
     <input type="hidden" name="warehouseId" value="{{ .WarehouseID }}">
     <input type="hidden" name="fileName" value="{{ .FileName }}">
@@ -73,4 +72,4 @@
         <label class="form-label" for="imp-remark">{{ t("impRemark", "盘点备注") }}</label>
         <input class="form-input" id="imp-remark" type="text" name="remark" maxlength="200" autocomplete="off">
     </div>
-{{yield drawerClose(saveLabel=t("impSubmit", "整批更新库存"), cancelLabel=t("uiActionCancel", "取消"), allowed=true)}}
+</x-drawer>

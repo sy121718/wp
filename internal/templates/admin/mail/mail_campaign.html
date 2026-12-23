@@ -103,7 +103,7 @@
       <tr>
         <td data-label="{{ t("mlCampColEmail", "邮箱") }}">{{p.Email}}</td>
         <td data-label="{{ t("mlCampColName", "姓名") }}">{{if p.Name == ""}}<span class="text-mute">—</span>{{else}}{{p.Name}}{{end}}</td>
-        <td data-label="{{ t("mlCampColStatus", "状态") }}">{{badge(p.StatusTone, p.Status)}}</td>
+        <td data-label="{{ t("mlCampColStatus", "状态") }}">{{if p.ErrorKind != ""}}{{badge("warn", p.Status)}}{{else}}{{badge("mute", p.Status)}}{{end}}</td>
         <td class="text-mute text-sm" data-label="{{ t("mlCampColSentAt", "发送时间") }}">{{if p.SentAt == ""}}—{{else}}{{p.SentAt}}{{end}}</td>
         <td data-label="{{ t("mlCampColOpened", "打开") }}">{{p.Opened}}</td>
         <td data-label="{{ t("mlCampColClick", "点击") }}">{{p.Clicked}}</td>

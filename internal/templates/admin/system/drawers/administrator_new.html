@@ -1,7 +1,6 @@
 {* admin/system/drawers/administrator_new.html — 管理员新建抽屉：字段同原整页表单，成功即关闭并刷新列表。 *}
-{{import "../../partials/drawer_shell.html"}}
 
-{{yield drawerOpen(id="admin-new-form", action="/admin/administrators/create", reload=true, close="[data-drawer]")}}
+<x-drawer id="admin-new-form" action="/admin/administrators/create" reload close="[data-drawer]" :saveLabel='t("admCreateSubmit", "创建管理员")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/admin/create", "POST")'>
         <div class="form-grid">
             <div class="form-field">
                 <label class="form-label req" for="admin-new-username">{{ t("admFieldLogin", "用户名") }}</label>
@@ -49,5 +48,4 @@
             {{end}}
         </fieldset>
         {{end}}
-{{yield drawerClose(saveLabel=t("admCreateSubmit", "创建管理员"), cancelLabel=t("uiActionCancel", "取消"),
-    allowed=canAccess("/api/admin/create", "POST"))}}
+</x-drawer>

@@ -1,7 +1,6 @@
 {* admin/purchase/drawers/purchase_assign_form.html — 采购单可见分配抽屉：表单外壳 + 公共字段片段。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{yield drawerOpen(id="purchase-assign-form", action="/admin/inventory/purchases/assign")}}
+<x-drawer id="purchase-assign-form" action="/admin/inventory/purchases/assign" :saveLabel='t("asnSave", "保存分配")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.ProjectID}}">
     <input type="hidden" name="recordId" value="{{.RecordID}}">
     {{include "../../partials/assign_fields.html" .}}
-{{yield drawerClose(saveLabel=t("asnSave", "保存分配"), cancelLabel=t("uiActionCancel", "取消"), allowed=true)}}
+</x-drawer>

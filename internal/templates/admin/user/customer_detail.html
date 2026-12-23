@@ -162,7 +162,7 @@
             {* 动词与后缀两段都走词条：原先前半句是服务端硬编码中文（「停用」），
                英文界面上与 i18n 的 account_suffix 拼起来就是「Disable这个账号」式中英混排。
                现在中英各自成句（zh「停用」+「这个账号」/ en "Disable" + " this account"）。 *}
-            <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t(.StatusActionKey, .StatusActionLabel) }}{{ t("custActionAcc", "这个账号") }}</button>
+            <button data-requires-js hidden type="submit" class="btn btn-primary">{{if .NextStatus == 0}}{{ t("custActionOff", "停用") }}{{else}}{{ t("custActionOn", "启用") }}{{end}}{{ t("custActionAcc", "这个账号") }}</button>
         </form>
         {{else}}
         <p class="hint">

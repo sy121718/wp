@@ -1,7 +1,5 @@
 {* admin/contenttemplate/content_template_new.html — 新建模板（独立页）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/form_shell.html"}}
-{{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{t("tplNewTitle", "新建内容模板")}}{{end}}
 {{block body()}}
 {{cancel := route("admin.contenttemplate.contentTemplates", "project", .SelectedProject)}}
@@ -10,12 +8,12 @@
         <div class="page-actions"><a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{t("tplBackToList", "返回列表")}}</a></div>
     </header>
 
-    {{yield formOpen(id="ct-template-create-form", action="/admin/content-templates/create", next=cancel)}}
+    <x-form id="ct-template-create-form" action="/admin/content-templates/create" :next='cancel' :cancelHref='cancel' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("tplNewBtn", "新建模板")' :allowed="true">
         <input type="hidden" name="project" value="{{.SelectedProject}}">
-        {{yield fieldOpen(id="ct-template-name", label=t("tplNameLabel", "新模板名"), required=true)}}
+        <x-field id="ct-template-name" :label='t("tplNameLabel", "新模板名")' required>
         <input type="text" class="form-input" id="ct-template-name" name="name" maxlength="100" required autocomplete="off">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="ct-template-type", label=t("tplTypeLabel", "模板类型"), required=true)}}
+        </x-field>
+        <x-field id="ct-template-type" :label='t("tplTypeLabel", "模板类型")' required>
         <select class="form-select" id="ct-template-type" name="entityType">
             <optgroup label="{{t("tplCatStruct", "外壳与弹窗")}}">
                 <option value="header">{{t("tplEntityHeader", "页眉（结构模板）")}}</option>
@@ -37,8 +35,8 @@
                 <option value="system">{{t("tplEntSys", "系统功能页")}}</option>
             </optgroup>
         </select>
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="ct-template-role", label=t("tplRoleField", "模板角色"))}}
+        </x-field>
+        <x-field id="ct-template-role" :label='t("tplRoleField", "模板角色")'>
         <select class="form-select" id="ct-template-role" name="templateRole">
             <option value="" selected>{{t("tplRoleAuto", "自动（按模板类型默认）")}}</option>
             <option value="detail">{{t("tplRoleDetail", "详情页")}}</option>
@@ -50,13 +48,13 @@
             <option value="404">{{t("tplRole404", "404 页面")}}</option>
             <option value="search">{{t("tplRoleSearch", "搜索结果页")}}</option>
         </select>
-        {{yield fieldClose()}}
+        </x-field>
         <div class="form-group">
             <label class="form-check">
                 <input type="checkbox" name="fromFields" value="true">
                 <span>{{t("tplFromFields", "按实体字段白名单自动生成双栏绑定骨架")}}</span>
             </label>
         </div>
-    {{yield formClose(cancelHref=cancel, cancelLabel=t("uiActCancel", "取消"), saveLabel=t("tplNewBtn", "新建模板"), allowed=true)}}
+    </x-form>
 </div>
 {{end}}

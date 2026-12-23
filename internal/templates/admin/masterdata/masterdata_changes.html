@@ -12,6 +12,7 @@
 {{resetHref := queryURL("/admin/masterdata/changes", "project", selectedProject)}}
 {{showEntities := .ViewMode == "entities"}}
 <div class="stack masterdata-page">
+    {{include "../system/components/audit_tabs.html" map("active", "masterdata")}}
     {{if isset(.FilterSpecific)}}{{if .FilterSpecific}}{{if isset(.Current)}}{{if .Current}}
     <p class="stat-note">
         {{if .Current.EntityTypeKey}}{{ t(.Current.EntityTypeKey, .Current.EntityTypeFallback) }}{{else}}{{.Current.EntityTypeFallback}}{{end}}{{ t("mdCurParenOpen", "（") }}{{.Current.EntityType}}{{ t("mdCurParenClose", "）") }}·

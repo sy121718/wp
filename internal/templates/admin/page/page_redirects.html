@@ -2,7 +2,6 @@
 {{extends "../layout.html"}}
 {{import "../partials/badge_shell.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{block pageTitle()}}{{t("redirTitle", "重定向管理")}}{{end}}
 {{block body()}}
 {{csrfToken := .["csrf_token"]}}
@@ -92,9 +91,9 @@
             <input type="hidden" name="project" value="{{selectedProject}}">
             <div data-write-result hidden></div>
             {{if canBulk && len(items) > 0}}
-            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
-                {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), danger=true)}}
-            {{yield bulkBarClose()}}
+            <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+                <x-bulk-btn :label='t("uiBulkDelete", "批量删除")' danger />
+            </x-bulk-bar>
             {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("redirListAria", "重定向列表")}}">
             <table class="data-table"{{if canBulk}} data-selectable{{end}}>

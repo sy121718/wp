@@ -4,6 +4,7 @@
 {{block body()}}
 {{sel := .Selected}}
 <div class="stack">
+    {{include "components/seo_opps_tabs.html" map("active", "keywords", "project", sel)}}
     {{if len(.Projects) > 1}}
     <header class="page-head">
         <div class="page-actions">
@@ -21,6 +22,7 @@
     {{end}}
 
     {{if sel}}
+    {{if canAccess("/admin/traffic/keywords/run", "POST")}}
     <details class="card section-fold">
         <summary class="card-header"><span class="card-title">{{t("kwPull", "直接拉取")}}</span></summary>
         <div class="card-body">
@@ -56,7 +58,7 @@
             {{if !.DataForSEOReady}}
             {{yield alertOpen(tone="warning", title=t("kwNoCredT", "还没有配置 DataForSEO"), live="polite")}}
                 <p>{{t("kwNoCredB", "关键词研究走 DataForSEO 接口；凭据没配好时提交必然失败。")}}</p>
-                {{slotRaw("actions", `<a class="btn btn-sm btn-primary" href="/admin/system/dataforseo">` + t("kwGoCred", "去配置 DataForSEO") + `</a>`)}}
+                {{slotRaw("actions", `<a class="btn btn-sm btn-primary" href="/admin/system/dataforseo">` + html(t("kwGoCred", "去配置 DataForSEO")) + `</a>`)}}
             {{yield alertClose()}}
             {{end}}
             <div class="form-grid">
@@ -105,6 +107,7 @@
         </form>
         </div>
     </details>
+    {{end}}
 
     <x-list-card :title='t("kwRecent", "最近拉取")'>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("kwRecent", "最近拉取")}}">

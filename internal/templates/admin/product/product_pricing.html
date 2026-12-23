@@ -33,10 +33,13 @@
     <p class="form-hint badge" role="status" hidden></p>
 
     {* ===== 主区：改价表单 + 试算预览（预览是提交的直接结果，同卡紧邻） ===== *}
+    {{canPreview := canAccess("/api/product/pricing/preview", "POST")}}
+    {{canApply := canAccess("/api/product/pricing/apply", "POST")}}
+    {{if canPreview || canApply}}
     <section class="card card-body">
         <h2>{{ t("prApplyTitle", "按规则改价") }}
                     </h2>
-        <form data-write data-dirty-guard hx-post="/api/product/pricing/preview" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-pricing-form class="form-stack">
+        <form data-write data-dirty-guard hx-post="{{if canPreview}}/api/product/pricing/preview{{else}}/api/product/pricing/apply{{end}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-pricing-form class="form-stack">
             <div id="pricing-apply-result" data-write-result></div>
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -80,16 +83,17 @@
                 <input type="text" class="form-input" name="note" placeholder="{{ t("prApplyNote", "备注（写进留痕台账，如「国庆前提价」）") }}" autocomplete="off">
             </div>
             <div class="action-row">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("prApplyPrev", "预览试算（不落库）") }}</button>
-                <button type="button" class="btn" data-requires-js hidden disabled data-write data-write-reload
+                {{if canPreview}}<button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("prApplyPrev", "预览试算（不落库）") }}</button>{{end}}
+                {{if canApply}}<button type="button" class="btn" data-requires-js hidden disabled data-write data-write-reload
                         hx-post="/api/product/pricing/apply" hx-target="#pricing-apply-result" hx-swap="innerHTML" hx-sync="closest form:drop"
-                        data-confirm="{{ t("prApplyConfirm", "按当前规则应用调价？售价会立刻写库，并留下调价台账。") }}">{{ t("prApplySubmit", "应用调价（落库）") }}</button>
+                        data-confirm="{{ t("prApplyConfirm", "按当前规则应用调价？售价会立刻写库，并留下调价台账。") }}">{{ t("prApplySubmit", "应用调价（落库）") }}</button>{{end}}
             </div>
             {* 结论行必须在 form 内：基座只在表单里（或 data-write-host 容器里）找 [data-write-status]。 *}
             <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
 
     </section>
+    {{end}}
 
     {* ===== 只读参考：规则与参数清单（要查的时候才看） ===== *}
     <details class="section-fold card">

@@ -1,8 +1,6 @@
 {* admin/order/drawers/order_adjust_form.html — 完结后调整单抽屉：晚到退款/费用按独立记账日入账，不改原订单冻结利润。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{import "../../partials/form_field.html"}}
 {{o := .Order}}
-{{yield drawerOpen(id="order-adjust-form", action="/admin/orders/post-adjustment", dirtyGuard=true)}}
+<x-drawer id="order-adjust-form" action="/admin/orders/post-adjustment" dirtyGuard :saveLabel='t("odAdjNew", "记调整单")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="orderId" value="{{o.Head.ID}}">
     <dl class="kv">
@@ -11,15 +9,15 @@
     </dl>
     <div class="form-grid">
         <input type="hidden" name="kind" value="fee">
-        {{yield fieldOpen(id="adj-amount", label=t("oeOvValue", "金额"), required=true)}}
+        <x-field id="adj-amount" :label='t("oeOvValue", "金额")' required>
         <input class="form-input" id="adj-amount" type="number" name="amount" step="0.01" min="0" required>
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="adj-day", label=t("oeAdjDay", "记账日"))}}
+        </x-field>
+        <x-field id="adj-day" :label='t("oeAdjDay", "记账日")'>
         <input class="form-input" id="adj-day" type="date" name="adjustDay">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="adj-reason", label=t("oeFeeReason", "原因"), required=true, wide=true)}}
+        </x-field>
+        <x-field id="adj-reason" :label='t("oeFeeReason", "原因")' required wide>
         <textarea class="form-textarea" id="adj-reason" name="reason" rows="3" required maxlength="255"></textarea>
-        {{yield fieldClose()}}
+        </x-field>
     </div>
     <p class="hint">{{ t("oeAdjHint", "晚到的退款 / 费用按独立记账日入账，不改原订单冻结利润。") }}</p>
-{{yield drawerClose(saveLabel=t("odAdjNew", "记调整单"), cancelLabel=t("commonCancel", "取消"), allowed=true)}}
+</x-drawer>

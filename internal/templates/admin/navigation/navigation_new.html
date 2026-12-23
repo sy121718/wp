@@ -1,8 +1,6 @@
 {* admin/navigation/navigation_new.html — 新建菜单项整页。
    主表单只建单个菜单项；「从已有内容添加」是独立表单，两者都与列表分开。 *}
 {{extends "../layout.html"}}
-{{import "../partials/form_shell.html"}}
-{{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{t("navAddHeading", "添加菜单项")}}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -17,7 +15,7 @@
         </div>
     </header>
 
-    {{yield formOpen(id="nav-new-form", action="/api/navigation/create", next=backURL)}}
+    <x-form id="nav-new-form" action="/api/navigation/create" :next='backURL' :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("navAdd", "添加")' :allowed="true">
         <h2>{{t("navAddHeading", "添加菜单项")}}</h2>
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="kind" value="{{kind}}">
@@ -26,37 +24,37 @@
         {{end}}
         <div class="form-grid">
             {{if isset(.Sites) && len(.Sites) > 0}}
-            {{yield fieldOpen(id="nav-new-site", label=t("siteFilterLabel", "站点"))}}
+            <x-field id="nav-new-site" :label='t("siteFilterLabel", "站点")'>
             <select id="nav-new-site" name="siteId" class="form-select">
                 {{range _, s := .Sites}}
                 <option value="{{s.ID}}" {{if selectedSiteID != ""}}{{if s.ID == selectedSiteID}}selected{{end}}{{else if s.IsDefault}}selected{{end}}>{{s.Name}} ({{s.Code}})</option>
                 {{end}}
             </select>
-            {{yield fieldClose()}}
+            </x-field>
             {{end}}
-            {{yield fieldOpen(id="nav-new-title", label=t("navFieldTitle", "菜单文字"), required=true)}}
+            <x-field id="nav-new-title" :label='t("navFieldTitle", "菜单文字")' required>
             <input type="text" id="nav-new-title" name="title" class="form-input" placeholder="{{t("navTitleHint", "菜单文字，如：关于我们")}}" required>
-            {{yield fieldClose()}}
-            {{yield fieldOpen(id="nav-new-path", label=t("navFieldPath", "链接"), required=true)}}
+            </x-field>
+            <x-field id="nav-new-path" :label='t("navFieldPath", "链接")' required>
             <input type="text" id="nav-new-path" name="path" class="form-input" placeholder="{{t("navPathHint", "链接，如 /about")}}" required>
-            {{yield fieldClose()}}
-            {{yield fieldOpen(id="nav-new-target", label=t("navFieldTarget", "打开方式"))}}
+            </x-field>
+            <x-field id="nav-new-target" :label='t("navFieldTarget", "打开方式")'>
             <select id="nav-new-target" name="target" class="form-select">
                 <option value="self">{{t("navTargetSelf", "当前窗口")}}</option>
                 <option value="blank">{{t("navTargetBlank", "新标签页")}}</option>
             </select>
-            {{yield fieldClose()}}
-            {{yield fieldOpen(id="nav-new-parent", label=t("navFieldParent", "层级"))}}
+            </x-field>
+            <x-field id="nav-new-parent" :label='t("navFieldParent", "层级")'>
             <select id="nav-new-parent" name="parentId" class="form-select">
                 <option value="">{{t("navParentNone", "作为顶级项")}}</option>
                 {{range _, r := .ParentOptions}}
                 <option value="{{r.ID}}">{{t("navParentPrefix", "放到「")}}{{r.Title}}{{t("navParentSuffix", "」下")}}</option>
                 {{end}}
             </select>
-            {{yield fieldClose()}}
+            </x-field>
         </div>
         <noscript><p class="form-hint">{{t("navWriteNoJs", "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。")}}</p></noscript>
-    {{yield formClose(cancelHref=backURL, cancelLabel=t("uiActionCancel", "取消"), saveLabel=t("navAdd", "添加"), allowed=true)}}
+    </x-form>
 
     {{if isset(.SourceGroups)}}{{if len(.SourceGroups) > 0}}
     <section class="card card-body">
@@ -86,9 +84,11 @@
                     {{if it.URL == ""}}<em>{{t("navNoPublicPath", "（暂无公开路径，先发布后再添加）")}}</em>{{else}}<code>{{it.URL}}</code>{{end}}
                 </label>
                 {{end}}
+                {{if canAccess("/api/navigation/sources", "POST")}}
                 <div class="action-row">
                     <button data-requires-js hidden type="submit" class="btn btn-primary"{{if !g.Usable}} disabled title="{{t("navAddToMenuOff", "本组没有可加入的内容：都还没有公开路径，先发布后再添加。")}}"{{end}}>{{t("navAddToMenu", "加入菜单")}}</button>
                 </div>
+                {{end}}
             </form>
         </details>
         {{end}}

@@ -151,9 +151,9 @@
         var widget = widgetOf(state);
         if (widget) setWidgetState(widget, 'error');
         var box = state.errorBox;
-        if (!box && widget && state.target) {
-            // 后续刷新失败时，若 innerHTML 已替换掉初始骨架与 [data-widget-error]，
-            // 在目标区内渲染可重试错误块，避免旧数据滞留且无重试入口。
+        var isPartialGet = !state.write && state.owner && typeof state.owner.hasAttribute === 'function' && state.owner.hasAttribute('hx-get');
+        if (!box && state.target && (widget || isPartialGet)) {
+            // 后续刷新失败或普通 hx-get 局部区失败时，在目标区内渲染可重试错误块，避免旧数据滞留且无重试入口。
             var bar = document.querySelector('[data-hx-progress]');
             var retryLabel = (bar && bar.getAttribute('data-retry')) || '重试';
             var errPanel = document.createElement('div');
@@ -168,7 +168,14 @@
             retryBtn.type = 'button';
             retryBtn.className = 'btn btn-sm';
             retryBtn.setAttribute('data-hx-retry', '');
-            retryBtn.setAttribute('data-widget-retry', '');
+            if (widget) {
+                retryBtn.setAttribute('data-widget-retry', '');
+            } else if (state.owner) {
+                var retryOwner = state.owner;
+                retryBtn.addEventListener('click', function () {
+                    retryPartialRequest(retryOwner);
+                });
+            }
             retryBtn.textContent = retryLabel;
             errPanel.appendChild(msgNode);
             errPanel.appendChild(retryBtn);
@@ -614,46 +621,6 @@
             (source as HTMLElement).click();
         }
     }
-
-    // 失败的局部请求在目标区渲染统一的 role=alert 错误块，提供「重试」按钮重新触发原请求。
-    function partialErrorPanel(e: Event, kind: string): void {
-        var detail = (e as CustomEvent<{ ctx?: Record<string, unknown> } | undefined>).detail;
-        var ctx = (detail && detail.ctx) || {};
-        if (ui.writeBase && typeof ui.writeBase.owns === 'function' && ui.writeBase.owns(ctx)) return;
-        var req = (ctx.request || {}) as { method?: string; elt?: Element };
-        var source = (ctx.sourceElement as Element | undefined) || req.elt;
-        if (!source || typeof source.hasAttribute !== 'function' || !source.hasAttribute('hx-get')) return;
-        if (req.method && !/^GET$/i.test(req.method)) return;
-        var target = ctx.target as Element | undefined;
-        if (!target || !(target instanceof Element)) return;
-        if (target.querySelector(':scope > [data-hx-partial-error]')) return;
-        var bar = document.querySelector('[data-hx-progress]');
-        var msg = kind === 'network'
-            ? (bar && bar.getAttribute('data-msg-network')) || '网络异常，请求未送达'
-            : (bar && bar.getAttribute('data-msg-error')) || '请求失败，请重试';
-        var retryLabel = (bar && bar.getAttribute('data-retry')) || '重试';
-        var box = document.createElement('div');
-        box.className = 'ui-error-panel';
-        box.setAttribute('data-ui-error', '');
-        box.setAttribute('data-hx-partial-error', '');
-        box.setAttribute('role', 'alert');
-        var text = document.createElement('span');
-        text.textContent = msg;
-        var retry = document.createElement('button');
-        retry.type = 'button';
-        retry.className = 'btn btn-sm';
-        retry.setAttribute('data-hx-retry', '');
-        retry.textContent = retryLabel;
-        var retrySource = source;
-        retry.addEventListener('click', function () {
-            retryPartialRequest(retrySource);
-        });
-        box.appendChild(text);
-        box.appendChild(retry);
-        target.replaceChildren(box);
-    }
-    document.addEventListener('htmx:response:error', function (e) { partialErrorPanel(e, 'response'); });
-    document.addEventListener('htmx:error', function (e) { partialErrorPanel(e, 'network'); });
 
     // 懒加载业务组件内的重试按钮点击后通过原生 CustomEvent 触发 HTMX 重新加载。
     document.addEventListener('click', function (event) {

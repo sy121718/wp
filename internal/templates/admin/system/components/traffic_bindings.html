@@ -48,7 +48,7 @@
         </div>
     </div>
 
-    {{include "../../partials/form_actions.html" map("form", tbFormID, "saveLabel", t("uiActSave", "保存"), "allowed", true)}}
+    {{include "../../partials/form_actions.html" map("form", tbFormID, "saveLabel", t("uiActSave", "保存"), "allowed", canSave)}}
 </form>
 {{else}}
 <div class="form-stack">

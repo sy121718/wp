@@ -3,6 +3,8 @@
 {{pid := .ProjectID}}
 {{sid := ""}}{{if isset(.SelectedSiteID) && .SelectedSiteID != ""}}{{sid = .SelectedSiteID}}{{else if isset(.SiteID) && .SiteID != ""}}{{sid = .SiteID}}{{end}}
 {{if l.Available}}
+{{canCreatePres := canAccess("/api/presentation/create", "POST")}}
+{{canRebuildPres := canAccess("/api/presentation/rebuild", "POST")}}
 <section class="card card-body">
     <h2 class="card-title mb-md">{{ t("taxLanding", "落地页模板与可视化画布") }}</h2>
     <div class="taxonomy-landing-meta">
@@ -19,6 +21,7 @@
         {{end}}
     </div>
 
+    {{if canRebuildPres}}
     <form data-write hx-post="/admin/article-categories/apply-template" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline">
         {{csrfField()}}
@@ -36,9 +39,11 @@
         </select>
         <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled>{{ t("taxApplyTpl", "应用模板") }}</button>
     </form>
+    {{end}}
 
     <div class="taxonomy-landing-actions">
-        <a class="btn btn-sm" href="{{ safeURL((l.PreviewURL)) }}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
+        <a class="btn btn-sm" href="{{ queryURL("/admin/article-categories/preview", "projectId", pid, "id", l.EntityID) }}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
+        {{if canCreatePres}}
         <form data-write hx-post="/admin/article-categories/visual" hx-target="find [data-write-result]"
               hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-article-category-visual-link]" class="form-inline">
             {{csrfField()}}
@@ -59,10 +64,11 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <button type="submit" class="btn btn-sm" data-requires-js hidden disabled>{{ t("taxPubBtn", "发布静态页") }}</button>
         </form>
+        {{end}}
         {{if l.Published && l.PublicURL != ""}}
         <a class="btn btn-sm btn-ghost" href="{{ safeURL((l.PublicURL)) }}" target="_blank" rel="noopener">{{ t("artsOnline", "线上") }}</a>
         {{end}}
-        {{if l.HasCustomLanding}}
+        {{if l.HasCustomLanding && canRebuildPres}}
         <form data-write hx-post="/admin/article-categories/reset-archive" hx-target="find [data-write-result]"
               hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline"
               data-confirm="{{ t("artCatResetAsk", "恢复为模板默认模式？当前文章分类的自定义归档落地页将不再使用。") }}">

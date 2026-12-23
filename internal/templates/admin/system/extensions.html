@@ -2,6 +2,7 @@
 {{block pageTitle()}}{{t("seoDbExt", "数据库扩展")}}{{end}}
 {{block body()}}
 <div class="stack">
+    {{include "components/system_tabs.html" map("active", "extensions")}}
 
     <x-list-card :title='t("seoDbExt", "数据库扩展")'>
         <div class="card-body">

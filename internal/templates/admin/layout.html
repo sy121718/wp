@@ -1,7 +1,13 @@
 {* layout.jet — 后台布局骨架，所有后台页面继承此模板 *}
 <!DOCTYPE html>
 {* 语言：由 withI18n 注入（zh-CN / en-US）；缺数据时回退 zh-CN，不报错 *}
-<html data-ui-surface="console" data-ui-skin="material3" data-theme="light" lang="{{if .["lang"]}}{{ .["lang"] }}{{else}}zh-CN{{end}}">
+<html data-ui-surface="console"
+      data-ui-skin="material3"
+      data-theme="{{if .["ui_theme_mode"]}}{{ .["ui_theme_mode"] }}{{else}}light{{end}}"
+      data-theme-mode="{{if .["ui_theme_pref"]}}{{ .["ui_theme_pref"] }}{{else}}light{{end}}"
+      data-ui-palette="{{if .["ui_palette"]}}{{ .["ui_palette"] }}{{else}}mono{{end}}"
+      {{if .["ui_custom_primary"]}}data-custom-primary="{{ .["ui_custom_primary"] }}"{{end}}
+      lang="{{if .["lang"]}}{{ .["lang"] }}{{else}}zh-CN{{end}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">

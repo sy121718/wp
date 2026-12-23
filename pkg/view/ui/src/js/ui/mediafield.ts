@@ -365,10 +365,13 @@
         pickHandler = null;
     }
 
+    var gridReqSeq = 0;
+
     function loadGrid(): void {
         if (!modal) { return; }
         var grid = modal.querySelector<HTMLElement>('[data-pick-grid]')!;
         var info = modal.querySelector<HTMLElement>('[data-pick-info]')!;
+        var seq = ++gridReqSeq;
         grid.innerHTML = '<p class="media-pick-empty">…</p>';
         var qs = 'page=' + state.page + '&limit=' + state.limit;
         // 'all' 表示「不加类型过滤」而不是「类型等于 all」（与列表页 MediaLib.list 同一口径）——
@@ -380,8 +383,12 @@
         // 分类过滤：417 张的库只靠搜索等于没有导航（与列表页同一个 category_id 参数）。
         if (state.categoryId) { qs += '&category_id=' + state.categoryId; }
         fetch('/api/media/list?' + qs, { credentials: 'same-origin' })
-            .then(function (r) { return r.json(); })
+            .then(function (r) {
+                if (!r.ok) { throw new Error('HTTP ' + r.status); }
+                return r.json();
+            })
             .then(function (j: WPHTTP<MediaListResult> | null) {
+                if (seq !== gridReqSeq) { return; }
                 var list = Array.isArray(j?.data?.list) ? j.data.list : [];
                 state.total = j?.data?.total || 0;
                 grid.innerHTML = '';
@@ -452,6 +459,7 @@
                 info.textContent = state.total + ' 张 · 第 ' + state.page + '/' + pages + ' 页';
             })
             .catch(function () {
+                if (seq !== gridReqSeq) { return; }
                 grid.innerHTML = '<p class="media-pick-empty">媒体库加载失败</p>';
             });
     }

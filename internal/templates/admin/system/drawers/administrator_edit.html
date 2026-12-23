@@ -1,7 +1,6 @@
 {* admin/system/drawers/administrator_edit.html — 管理员编辑抽屉：角色与菜单授权是独立抽屉，不在这里展开成整棵树。 *}
-{{import "../../partials/drawer_shell.html"}}
 {{a := .Account}}
-{{yield drawerOpen(id="admin-edit-form", action="/admin/administrators/update", reload=true, close="[data-drawer]")}}
+<x-drawer id="admin-edit-form" action="/admin/administrators/update" reload close="[data-drawer]" :saveLabel='t("admActionSave", "保存修改")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/admin/edit", "POST")'>
         <input type="hidden" name="id" value="{{a.ID}}">
         <div class="form-grid">
             <div class="form-field">
@@ -27,6 +26,5 @@
             </div>
         </div>
     
-{{yield drawerClose(saveLabel=t("admActionSave", "保存修改"), cancelLabel=t("uiActionCancel", "取消"),
-    allowed=canAccess("/api/admin/edit", "POST"))}}
+</x-drawer>
 

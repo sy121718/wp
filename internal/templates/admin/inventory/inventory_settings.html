@@ -6,7 +6,9 @@
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{st := .Settings}}
+{{canSave := canAccess("/api/inventory/warehouse/update", "POST")}}
 <div class="stack settings-page">
+    {{include "components/inventory_settings_tabs.html" map("active", "settings", "project", selectedProject)}}
     <form data-write method="post" action="/admin/inventory/settings/save"
           hx-post="/admin/inventory/settings/save" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
@@ -53,9 +55,11 @@
                     <p class="hint">{{ t("invSetOverHint", "近该天数内零出库且有待售库存即判定为积压。") }}</p>
                 </div>
             </div>
+            {{if canSave}}
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
             </div>
+            {{end}}
         </section>
         {{yield tabPanelClose()}}
 
@@ -84,9 +88,11 @@
                     <p class="hint">{{ t("invSetTrHint", "开启后，已下采购单但未入库的在途量计入可用量。") }}</p>
                 </div>
             </div>
+            {{if canSave}}
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
             </div>
+            {{end}}
         </section>
         {{yield tabPanelClose()}}
 
@@ -100,9 +106,11 @@
                 <div class="form-field"><label class="checkbox"><input type="checkbox" name="requireReturnVoucher" value="1" {{if st.RequireReturnVoucher}}checked{{end}}> {{ t("invSetRetV", "退货入库必须上传凭证") }}</label></div>
                 <div class="form-field"><label class="checkbox"><input type="checkbox" name="requireRevalVoucher" value="1" {{if st.RequireRevalVoucher}}checked{{end}}> {{ t("invSetRevalV", "成本重估必须上传凭证") }}</label></div>
             </div>
+            {{if canSave}}
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
             </div>
+            {{end}}
         </section>
         {{yield tabPanelClose()}}
 

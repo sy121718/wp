@@ -1,174 +1,138 @@
 {{writable := canAccess("/api/project/update", "POST")}}
-<div class="ui-page" id="sites-page" data-write-host>
-  <div class="ui-page-head">
-    <div class="ui-page-meta">
-      {{if .CaddyBuiltIn}}
-        {{badge("info", t("sitesCaddyOn", "内嵌 Caddy"))}}
-      {{else}}
-        {{badge("mute", t("sitesCaddyOff", "证书由外部管理"))}}
-      {{end}}
-    </div>
-  </div>
-
-  {{if !.Err.Empty()}}
-    <div class="ui-alert ui-alert-danger" role="alert">{{.Err.Fallback}}</div>
-  {{end}}
-
-  <div data-write-status role="alert" hidden></div>
-
-  {{if .NoProjectEmpty}}
-    <div class="ui-empty">{{t("sitesNoProj", "请先创建工程")}}</div>
-  {{else}}
-    {{if writable}}
-      <form data-write class="ui-card" method="post" action="/admin/sites/create" hx-post="/admin/sites/create" hx-target="#sites-page" hx-swap="outerHTML">
-        <input type="hidden" name="projectId" value="{{.SelectedProjectID}}">
-        {{csrfField()}}
-        <h3>{{t("sitesCreate", "新增站点")}}</h3>
-        <div class="ui-grid ui-grid-cols-4 ui-gap-3">
-          <label class="ui-field">
-            <span>{{t("sitesCode", "编码")}}</span>
-            <input class="form-input" type="text" name="code" required placeholder="shop">
-          </label>
-          <label class="ui-field">
-            <span>{{t("sitesName", "名称")}}</span>
-            <input class="form-input" type="text" name="name" required placeholder="{{t("sitesNamePh", "品牌商城")}}">
-          </label>
-          <label class="ui-field">
-            <span>{{t("sitesDomain", "主域名（必填，无需提前解析）")}}</span>
-            <input class="form-input" type="text" name="primaryDomain" required placeholder="shop.example.com">
-          </label>
-          <label class="ui-field">
-            <span>{{t("sitesSkin", "初始外观皮肤")}}</span>
-            <select class="form-select" name="themeId">
-              <option value="">{{t("sitesBaseApp", "内置基础外观")}}</option>
-              {{range _, th := .Themes}}
-                <option value="{{th.ID}}">{{th.Name}}</option>
-              {{end}}
-            </select>
-          </label>
-        </div>
-        <div class="ui-grid ui-grid-cols-3 ui-gap-3 ui-mt-3">
-          <label class="ui-field">
-            <span>{{t("sitesDefLang", "默认语言")}}</span>
-            <input class="form-input" type="text" name="defaultLang" placeholder="zh-CN">
-          </label>
-          <label class="ui-field">
-            <span>{{t("sitesLangs", "启用语言（逗号分隔）")}}</span>
-            <input class="form-input" type="text" name="enabledLangs" placeholder="zh-CN,en-US">
-          </label>
-          <div class="ui-field ui-justify-end">
-            <button class="ui-btn ui-btn-primary" type="submit">{{t("sitesAddBtn", "创建站点")}}</button>
-          </div>
-        </div>
-        <div data-write-status role="alert" hidden></div>
-      </form>
+<div class="stack" id="sites-page" data-write-host>
+    {{if !.Err.Empty()}}
+        <p class="badge badge-danger" role="alert">{{.Err.Fallback}}</p>
     {{end}}
+    <div data-write-status role="alert" hidden></div>
 
-    <div class="ui-card ui-mt-4">
-      <table class="ui-table">
-        <thead>
-          <tr>
-            <th>{{t("sitesColSite", "站点")}}</th>
-            <th>{{t("sitesColStat", "状态")}}</th>
-            <th>{{t("sitesColDom", "主域名与别名")}}</th>
-            <th>{{t("sitesColLang", "语言")}}</th>
-            <th>{{t("sitesColVer", "版本")}}</th>
-            {{if writable}}<th>{{t("sitesColAct", "操作")}}</th>{{end}}
-          </tr>
-        </thead>
-        <tbody>
-          {{range _, s := .Sites}}
-            <tr>
-              <td>
-                <strong>{{s.Name}}</strong>
-                <div class="ui-muted">{{s.Code}}{{if s.IsDefault}} · {{t("sitesDefMark", "默认站")}}{{end}}</div>
-              </td>
-              <td>{{badge("mute", s.Status)}}</td>
-              <td>
-                {{if len(s.Domains) == 0}}
-                  <span class="ui-muted">{{t("sitesNoDom", "未绑定")}}</span>
-                {{else}}
-                  {{range _, d := s.Domains}}
-                    <div class="ui-flex ui-items-center ui-gap-2">
-                      <span>{{d.Domain}}{{if d.IsPrimary}} ({{t("sitesPri", "主")}}){{end}}</span>
-                      {{badge("mute", d.VerifyStatus)}}
-                      {{badge("mute", d.CertStatus)}}
-                      {{if writable}}
-                        {{if d.VerifyStatus != "verified"}}
-                          <form data-write class="ui-inline" method="post" action="/admin/sites/domains/verify" hx-post="/admin/sites/domains/verify" hx-target="#sites-page" hx-swap="outerHTML">
-                            <input type="hidden" name="projectId" value="{{d.ProjectID}}">
-                            <input type="hidden" name="siteId" value="{{d.SiteID}}">
-                            <input type="hidden" name="domain" value="{{d.Domain}}">
-                            {{csrfField()}}
-                            <button class="ui-btn ui-btn-xs ui-btn-primary" type="submit">{{t("sitesVerifyDns", "验证 DNS")}}</button>
-                          </form>
-                        {{end}}
-                        <form data-write class="ui-inline" method="post" action="/admin/sites/domains/unbind" hx-post="/admin/sites/domains/unbind" hx-target="#sites-page" hx-swap="outerHTML">
-                          <input type="hidden" name="projectId" value="{{d.ProjectID}}">
-                          <input type="hidden" name="siteId" value="{{d.SiteID}}">
-                          <input type="hidden" name="domain" value="{{d.Domain}}">
-                          {{csrfField()}}
-                          <button class="ui-btn ui-btn-xs" type="submit">{{t("sitesUnbind", "解绑")}}</button>
-                        </form>
-                      {{end}}
-                    </div>
-                  {{end}}
-                {{end}}
+    {{if .NoProjectEmpty}}
+        <section class="card card-body">
+            {{include "../../partials/empty_state.html" map("title", t("sitesNoProj", "请先创建工程"))}}
+        </section>
+    {{else}}
+        <x-list-card>
+            <x-slot:actions>
                 {{if writable}}
-                  <form data-write class="ui-flex ui-gap-2 ui-mt-2" method="post" action="/admin/sites/domains/bind" hx-post="/admin/sites/domains/bind" hx-target="#sites-page" hx-swap="outerHTML">
-                    <input type="hidden" name="projectId" value="{{s.ProjectID}}">
-                    <input type="hidden" name="siteId" value="{{s.ID}}">
-                    {{csrfField()}}
-                    <input class="form-input" type="text" name="domain" placeholder="{{t("sitesBindPh", "绑定域名")}}" required>
-                    <label class="ui-flex ui-items-center ui-gap-1"><input type="checkbox" name="isPrimary" value="1"> {{t("sitesPriDom", "主域")}}</label>
-                    <button class="ui-btn ui-btn-xs" type="submit">{{t("sitesBind", "绑定")}}</button>
-                    <div data-write-status role="alert" hidden></div>
-                  </form>
+                <button type="button" class="btn btn-sm btn-primary"
+                        data-drawer-open data-drawer-title="{{t("sitesCreate", "新建站点")}}"
+                        hx-get="{{queryURL("/admin/sites/new", "projectId", .SelectedProjectID)}}"
+                        hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop">＋ {{t("sitesCreate", "新建站点")}}</button>
                 {{end}}
-              </td>
-              <td>{{s.DefaultLang}} {{if len(s.EnabledLangs) > 0}}({{len(s.EnabledLangs)}}){{end}}</td>
-              <td>v{{s.ConfigVersion}}</td>
-              {{if writable}}
-                <td>
-                  <div class="ui-flex ui-gap-2 ui-flex-wrap">
-                    {{if s.Status != "active"}}
-                      <form data-write method="post" action="/admin/sites/activate" hx-post="/admin/sites/activate" hx-target="#sites-page" hx-swap="outerHTML">
-                        <input type="hidden" name="projectId" value="{{s.ProjectID}}">
-                        <input type="hidden" name="siteId" value="{{s.ID}}">
-                        {{csrfField()}}
-                        <button class="ui-btn ui-btn-xs ui-btn-primary" type="submit">{{t("sitesEnable", "启用")}}</button>
-                      </form>
-                    {{else}}
-                      <form data-write method="post" action="/admin/sites/disable" hx-post="/admin/sites/disable" hx-target="#sites-page" hx-swap="outerHTML">
-                        <input type="hidden" name="projectId" value="{{s.ProjectID}}">
-                        <input type="hidden" name="siteId" value="{{s.ID}}">
-                        {{csrfField()}}
-                        <button class="ui-btn ui-btn-xs" type="submit">{{t("sitesDisable", "停用")}}</button>
-                      </form>
-                    {{end}}
-                    {{if !s.IsDefault}}
-                      <form data-write method="post" action="/admin/sites/default" hx-post="/admin/sites/default" hx-target="#sites-page" hx-swap="outerHTML">
-                        <input type="hidden" name="projectId" value="{{s.ProjectID}}">
-                        <input type="hidden" name="siteId" value="{{s.ID}}">
-                        {{csrfField()}}
-                        <button class="ui-btn ui-btn-xs" type="submit">{{t("sitesSetDef", "设为默认")}}</button>
-                      </form>
-                    {{end}}
-                    {{if s.Status == "draft" && !s.IsDefault}}
-                      <form data-write method="post" action="/admin/sites/delete" hx-post="/admin/sites/delete" hx-target="#sites-page" hx-swap="outerHTML">
-                        <input type="hidden" name="projectId" value="{{s.ProjectID}}">
-                        <input type="hidden" name="siteId" value="{{s.ID}}">
-                        {{csrfField()}}
-                        <button class="ui-btn ui-btn-xs ui-btn-danger" type="submit">{{t("sitesDel", "删除")}}</button>
-                      </form>
-                    {{end}}
-                  </div>
-                </td>
-              {{end}}
-            </tr>
-          {{end}}
-        </tbody>
-      </table>
-    </div>
-  {{end}}
+            </x-slot:actions>
+
+            <div class="table-wrap table-scroll" tabindex="0" role="region">
+                <table class="data-table sites-table">
+                    <thead>
+                        <tr>
+                            <th>{{t("sitesColSite", "站点")}}</th>
+                            <th>{{t("sitesColStat", "状态")}}</th>
+                            <th>{{t("sitesColDom", "域名与证书")}}</th>
+                            <th>{{t("sitesColLang", "语言")}}</th>
+                            <th>{{t("sitesColVer", "版本")}}</th>
+                            {{if writable}}<th class="col-actions">{{t("sitesColAct", "操作")}}</th>{{end}}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{if len(.Sites) == 0}}
+                            <tr><td colspan="{{if writable}}6{{else}}5{{end}}" class="cell-wrap">
+                                {{include "../../partials/empty_state.html" map("title", t("sitesEmpty", "还没有站点"))}}
+                            </td></tr>
+                        {{else}}
+                            {{range _, s := .Sites}}
+                                <tr>
+                                    <td data-label="{{t("sitesColSite", "站点")}}">
+                                        <div class="sites-site-cell">
+                                            <div class="sites-site-title">
+                                                <strong>{{s.Name}}</strong>
+                                                {{if s.IsDefault}}{{badge("info", t("sitesDefMark", "默认站"))}}{{end}}
+                                            </div>
+                                            {{if s.Code != "default"}}<code class="sites-site-code">{{s.Code}}</code>{{end}}
+                                        </div>
+                                    </td>
+                                    <td data-label="{{t("sitesColStat", "状态")}}">
+                                        {{if s.Status == "active"}}{{badge("success", t("sitesStatAct", "已启用"))}}
+                                        {{else if s.Status == "draft"}}{{badge("warning", t("sitesStatDraft", "草稿"))}}
+                                        {{else if s.Status == "disabled"}}{{badge("mute", t("sitesStatDis", "已停用"))}}
+                                        {{else}}{{badge("mute", s.Status)}}{{end}}
+                                    </td>
+                                    <td data-label="{{t("sitesColDom", "域名与证书")}}" class="cell-wrap">
+                                        {{if len(s.Domains) == 0}}
+                                            <span class="text-mute text-sm">{{t("sitesNoDom", "未绑定域名")}}</span>
+                                        {{else}}
+                                            <div class="sites-domain-summary">
+                                                {{range _, d := s.Domains}}
+                                                    <div class="sites-domain-chip">
+                                                        <code>{{d.Domain}}</code>
+                                                        {{if d.IsPrimary}}{{badge("info", t("sitesPri", "主域"))}}{{end}}
+                                                        {{if d.VerifyStatus == "verified"}}{{badge("success", t("sitesDnsOk", "DNS 已验证"))}}
+                                                        {{else if d.VerifyStatus == "pending"}}{{badge("warning", t("sitesDnsPend", "待验证 DNS"))}}
+                                                        {{else if d.VerifyStatus == "disabled"}}{{badge("mute", t("sitesDnsDis", "已停用"))}}{{end}}
+                                                        {{if d.CertStatus == "ready"}}{{badge("success", t("sitesCertReady", "证书有效"))}}
+                                                        {{else if d.CertStatus == "pending"}}{{badge("warning", t("sitesCertPend", "签发中"))}}
+                                                        {{else if d.CertStatus == "error"}}{{badge("danger", t("sitesCertErr", "证书异常"))}}
+                                                        {{else if d.CertStatus == "external"}}{{badge("info", t("sitesCertExt", "外部托管"))}}{{end}}
+                                                        {{if d.CertExpiresAt}}<span class="text-mute text-sm">{{dateTimeSecond(d.CertExpiresAt)}}</span>{{end}}
+                                                    </div>
+                                                {{end}}
+                                            </div>
+                                        {{end}}
+                                    </td>
+                                    <td data-label="{{t("sitesColLang", "语言")}}" class="tabular-nums">
+                                        <span>{{if s.DefaultLang}}{{s.DefaultLang}}{{else}}-{{end}}</span>
+                                        {{if len(s.EnabledLangs) > 0}}<span class="text-mute text-sm"> ({{len(s.EnabledLangs)}})</span>{{end}}
+                                    </td>
+                                    <td data-label="{{t("sitesColVer", "版本")}}" class="text-mute tabular-nums">v{{s.ConfigVersion}}</td>
+                                    {{if writable}}
+                                        <td class="col-actions" data-label="{{t("sitesColAct", "操作")}}">
+                                            <div class="sites-row-actions">
+                                                <button type="button" class="btn btn-sm btn-ghost"
+                                                        data-drawer-open data-drawer-title="{{t("sitesEditTitle", "编辑站点")}}：{{s.Name}}"
+                                                        hx-get="{{queryURL("/admin/sites/edit", "projectId", s.ProjectID, "siteId", s.ID)}}"
+                                                        hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop">{{t("uiActionEdit", "编辑")}}</button>
+                                                <button type="button" class="btn btn-sm btn-ghost"
+                                                        data-drawer-open data-drawer-title="{{t("sitesDomTitle", "域名与证书")}}：{{s.Name}}"
+                                                        hx-get="{{queryURL("/admin/sites/domains", "projectId", s.ProjectID, "siteId", s.ID)}}"
+                                                        hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop">{{t("sitesManageDom", "域名")}}</button>
+                                                {{if s.Status != "active"}}
+                                                    <form data-write method="post" action="/admin/sites/activate" hx-post="/admin/sites/activate" hx-target="#sites-page" hx-swap="outerHTML">
+                                                        <input type="hidden" name="projectId" value="{{s.ProjectID}}">
+                                                        <input type="hidden" name="siteId" value="{{s.ID}}">
+                                                        {{csrfField()}}
+                                                        <button class="btn btn-sm btn-primary" type="submit">{{t("sitesEnable", "启用")}}</button>
+                                                    </form>
+                                                {{else}}
+                                                    <form data-write method="post" action="/admin/sites/disable" hx-post="/admin/sites/disable" hx-target="#sites-page" hx-swap="outerHTML">
+                                                        <input type="hidden" name="projectId" value="{{s.ProjectID}}">
+                                                        <input type="hidden" name="siteId" value="{{s.ID}}">
+                                                        {{csrfField()}}
+                                                        <button class="btn btn-sm" type="submit">{{t("sitesDisable", "停用")}}</button>
+                                                    </form>
+                                                {{end}}
+                                                {{if !s.IsDefault}}
+                                                    <form data-write method="post" action="/admin/sites/default" hx-post="/admin/sites/default" hx-target="#sites-page" hx-swap="outerHTML">
+                                                        <input type="hidden" name="projectId" value="{{s.ProjectID}}">
+                                                        <input type="hidden" name="siteId" value="{{s.ID}}">
+                                                        {{csrfField()}}
+                                                        <button class="btn btn-sm btn-ghost" type="submit">{{t("sitesSetDef", "设为默认")}}</button>
+                                                    </form>
+                                                {{end}}
+                                                {{if s.Status == "draft" && !s.IsDefault}}
+                                                    <form data-write method="post" action="/admin/sites/delete" hx-post="/admin/sites/delete" hx-target="#sites-page" hx-swap="outerHTML">
+                                                        <input type="hidden" name="projectId" value="{{s.ProjectID}}">
+                                                        <input type="hidden" name="siteId" value="{{s.ID}}">
+                                                        {{csrfField()}}
+                                                        <button class="btn btn-sm btn-danger" type="submit">{{t("sitesDel", "删除")}}</button>
+                                                    </form>
+                                                {{end}}
+                                            </div>
+                                        </td>
+                                    {{end}}
+                                </tr>
+                            {{end}}
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+        </x-list-card>
+    {{end}}
 </div>

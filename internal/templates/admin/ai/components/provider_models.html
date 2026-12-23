@@ -30,6 +30,7 @@
                 {{csrfField()}}
                 <input type="hidden" name="providerId" value="{{p.ID}}">
                 <input type="hidden" name="version" value="{{p.Version}}">
+                <p class="form-hint" data-write-status role="status" hidden></p>
                 <button type="submit" data-requires-js hidden disabled class="btn btn-sm">{{t("aiModelsRestore", "恢复默认模型")}}</button>
             </form>
             {{end}}

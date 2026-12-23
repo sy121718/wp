@@ -6,21 +6,11 @@
 
    成功后关闭抽屉并原位刷新列表（data-write-close + data-write-reload）：列表的筛选与
    分页上下文留在页面上，不需要服务端拼回跳地址。 *}
-{{import "../../partials/drawer_shell.html"}}
 {{selectedProject := .SelectedProject}}
 {{isEdit := isset(.HasCoupon) && .HasCoupon}}
 {{action := "/api/order/coupon/create"}}{{if isEdit}}{{action = "/api/order/coupon/update"}}{{end}}
 {{saveLabel := t("cpnCreateSubmit", "新建优惠码")}}{{if isEdit}}{{saveLabel = t("cpnDetailSubmit", "保存修改")}}{{end}}
-{{yield drawerOpen(
-    id="coupon-drawer-form",
-    action=action,
-    reload=true,
-    close="[data-drawer]"
-)}}
+<x-drawer id="coupon-drawer-form" :action='action' reload close="[data-drawer]" :saveLabel='saveLabel' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{selectedProject}}">
     {{if isEdit}}{{include "../components/coupon_edit_form.html" .}}{{else}}{{include "../components/coupon_create_form.html" .}}{{end}}
-{{yield drawerClose(
-    saveLabel=saveLabel,
-    cancelLabel=t("uiActionCancel", "取消"),
-    allowed=true
-)}}
+</x-drawer>

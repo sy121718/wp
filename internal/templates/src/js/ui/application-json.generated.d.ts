@@ -174,6 +174,8 @@ export interface ProductUpdateReq {
     bundleConfig: unknown;
     clearDefaultPrice: boolean;
     clearWeight: boolean;
+    targetSiteIds: Array<string> | null;
+    targetSitesPresent: string;
 }
 
 export interface CreateTagReq {
@@ -331,6 +333,10 @@ export interface ModelEntry {
 export interface VariantWriteRowReq {
     variantId: string;
     skuCode: string;
+    price: number | null;
+    comparePrice: number | null;
+    clearCompare: boolean;
+    enabled: boolean | null;
     optionValues: unknown;
 }
 

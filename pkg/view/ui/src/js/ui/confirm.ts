@@ -200,20 +200,35 @@
         open(el, function () { activateConfirmed(el); });
     }, true);
 
+    function hasOwnHxAction(el: Element): boolean {
+        return el.hasAttribute('hx-post') ||
+            el.hasAttribute('hx-put') ||
+            el.hasAttribute('hx-patch') ||
+            el.hasAttribute('hx-delete') ||
+            el.hasAttribute('hx-get');
+    }
+
     // activateConfirmed 放行「这一次」点击：与 submitConfirmed 同一手法（临时摘属性，
     // 而不是留标记），理由见上 —— 留在元素上的标记会让第二次点击不再确认。
     function activateConfirmed(el: Element) {
         var saved = el.getAttribute('data-confirm');
         el.removeAttribute('data-confirm');
         try {
-            if (el instanceof HTMLAnchorElement && el.href) {
+            if (el instanceof HTMLAnchorElement && el.href && !hasOwnHxAction(el)) {
                 global.location.href = el.href;
+                return;
+            }
+            // 带独立 hx-* 动作的按钮或非 submit 按钮（type="button"）绝不走 form.requestSubmit：
+            // 1) 对 type="button" 调用 requestSubmit 会直接抛出 TypeError；
+            // 2) 对嵌套在父 <form hx-post> 内的独立 hx-post 按钮调用 requestSubmit 会错投父表单端点！
+            if (hasOwnHxAction(el) || (el instanceof HTMLButtonElement && el.type !== 'submit')) {
+                if (el instanceof HTMLElement) { el.click(); }
                 return;
             }
             var form = formOf(el);
             if (form && form.requestSubmit) {
-                // requestSubmit 的 submitter 只接受表单控件；非控件元素的 form 恒为 null。
-                if (el instanceof HTMLButtonElement || el instanceof HTMLInputElement) {
+                // requestSubmit 的 submitter 只接受 submit 控件；非控件元素的 form 恒为 null。
+                if (el instanceof HTMLButtonElement || (el instanceof HTMLInputElement && (el.type === 'submit' || el.type === 'image'))) {
                     form.requestSubmit(el);
                 } else {
                     form.requestSubmit();

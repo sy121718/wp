@@ -2,7 +2,7 @@
 
    本页与优惠码页、退货页、销售概览页同一套写法（样板见 coupons.html 的头注释）：
      · 数据是 dto 本身（.Orders / .Detail.Head / .Detail.Items / .Detail.Logs）；
-     · 文案用 tr（状态标签经 .OrderStatusLabel 收敛 enums 的 key+兜底）；
+     · 文案用 t（状态标签经 .OrderStatusLabels 收敛 enums 的 key+兜底）；
      · 显示判断写在用它的地方：徽章颜色、哪些操作表单渲染、空态说哪句话；
      · 写动作由前端直调 JSON（static/js/ui/write-base.js）：单条走 /api/order/{status,cancel,
        refund,note} 的单档，两个批量动作走 /api/order/{status,cancel} 的**批档**（体里有 ids
@@ -15,7 +15,6 @@
      · 可取消 = 未发货（pending / paid）；可退款 = paid / shipped / completed（退款不归还库存）。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{import "../partials/csrf_field.html"}}
 {{block body()}}
 
@@ -24,7 +23,7 @@
 {{base := "/admin/orders"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
 {{orders := .Orders}}
 {{listQuery := .ListQuery}}
-{{statusLabel := .OrderStatusLabel}}
+{{statusLabels := .OrderStatusLabels}}
 {{canCreate := canAccess("/api/order/create", "POST")}}
 {{canBulkStatus := canAccess("/api/order/status", "POST")}}
 {{canBulkCancel := canAccess("/api/order/cancel", "POST")}}
@@ -47,7 +46,8 @@
                 {{range _, tab := .StatusTabs}}
                 {{sv := tab.Value}}
                 {{cnt := (sv == "" ? .CountsAll : .Counts[sv])}}
-                <a class="{{ classList(sprintf("badge badge-%s", enumTone("orderStatus", sv)), "is-active", sv == .FilterStatus) }}" href="{{ safeURL(sprintf("%s?%s&status=%s", (base), (listQuery), (sv))) }}" {{if sv == .FilterStatus}}aria-current="page"{{end}}>{{if sv == .FilterStatus}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else}}{{statusLabel(sv)}}{{end}} {{cnt}}</a>
+                {{sl := statusLabels[sv]}}
+                <a class="{{ classList(sprintf("badge badge-%s", enumTone("orderStatus", sv)), "is-active", sv == .FilterStatus) }}" href="{{ safeURL(sprintf("%s?%s&status=%s", (base), (listQuery), (sv))) }}" {{if sv == .FilterStatus}}aria-current="page"{{end}}>{{if sv == .FilterStatus}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sv}}{{end}} {{cnt}}</a>
                 {{end}}
             </div>
             <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
@@ -122,6 +122,9 @@
             {* 销售概览入口带着当前工程过去：否则概览页会落回第一个工程。 *}
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.order.overview", "project", selectedProject) }}">{{t("ordDtlSalesTtl", "销售概览")}}</a>
         </x-slot:actions>
+        {{if canAccess("/api/order/export", "GET")}}
+        <span hidden data-export-url="/admin/orders/export" data-export-fields='[{"key":"id","label":"ID"},{"key":"orderNo","label":"订单号"},{"key":"status","label":"状态"},{"key":"createdVia","label":"来源"},{"key":"customerName","label":"客户姓名"},{"key":"customerEmail","label":"客户邮箱"},{"key":"customerPhone","label":"客户电话"},{"key":"currency","label":"币种"},{"key":"subtotal","label":"商品小计"},{"key":"discountTotal","label":"优惠"},{"key":"shippingTotal","label":"运费"},{"key":"total","label":"订单总额"},{"key":"paymentMethod","label":"支付方式"},{"key":"shipCountry","label":"国家"},{"key":"shipCity","label":"城市"},{"key":"itemQty","label":"商品件数"},{"key":"shippedQty","label":"已发件数"},{"key":"createTime","label":"下单时间"}]'></span>
+        {{end}}
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知。
            空态落在 tbody 的整行里（colspan = 8 列）。 *}
@@ -133,13 +136,14 @@
         <form method="post" id="ord-list-form">
             {* 批量条只在有权限且有数据时渲染：空表或只读用户不出现。 *}
             {{if canBulk && len(orders) > 0}}
-            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+            <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
                 {{if canBulkStatus}}
                 <select class="form-select" name="toStatus" form="ord-bulk-status-form" aria-label="{{t("ordBulkTarget", "目标状态")}}">
                     {* 通用流转的三个目标：取消与退款各有独立用例（走通用入口必被拒绝）。 *}
-                    <option value="paid">{{statusLabel("paid")}}</option>
-                    <option value="shipped">{{statusLabel("shipped")}}</option>
-                    <option value="completed">{{statusLabel("completed")}}</option>
+                    {{slPaid := statusLabels["paid"]}}{{slShipped := statusLabels["shipped"]}}{{slDone := statusLabels["completed"]}}
+                    <option value="paid">{{t(slPaid.Key, slPaid.Fallback)}}</option>
+                    <option value="shipped">{{t(slShipped.Key, slShipped.Fallback)}}</option>
+                    <option value="completed">{{t(slDone.Key, slDone.Fallback)}}</option>
                 </select>
                 {{end}}
                 <input type="text" class="form-input" name="remark" autocomplete="off" placeholder="{{t("ordPhBulkRemark", "备注（可选；批量取消时作为取消原因，必填）")}}">
@@ -163,7 +167,7 @@
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
                         data-confirm="{{t("ordBulkVoidAsk", "取消选中的订单？尚未发货的那部分库存会归还，已发货 / 已完成的会被跳过。")}}">{{t("ordBulkCancel", "批量取消")}}</button>
                 {{end}}
-            {{yield bulkBarClose()}}
+            </x-bulk-bar>
             {{end}}
             {{if canBulk}}
             {* 批量结果区（两个动作共用）：全成功 / 部分成功 / 全跳过的摘要 + **逐条原因**写在这儿。
@@ -208,7 +212,8 @@
                 {{if canBulk}}<td class="col-check" data-label="{{t("uiBulkColumn", "选择")}}"><input type="checkbox" name="ids" value="{{o.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>{{end}}
                 <td data-label="{{t("ordColOrderNo", "订单号")}}"><a class="row-title-link" href="{{ safeURL(sprintf("/admin/orders/detail?%s&orderId=%s", listQuery, o.ID)) }}"><code>{{o.OrderNo}}</code></a></td>
                 <td data-label="{{t("ordColStatus", "状态")}}">
-                    {{enumBadge("orderStatus", o.Status, statusLabel(o.Status))}}
+                    {{sl := statusLabels[o.Status]}}
+                    {{enumBadge("orderStatus", o.Status, sl.Key ? t(sl.Key, sl.Fallback) : o.Status)}}
                     {{if o.PackageCount > 0 && (o.Status == "ready_to_ship" || o.Status == "partial_shipped" || o.Status == "reshipping" || (o.Status == "shipped" && o.PackageCount > 1))}}
                     <div class="hint">{{o.ShippedPackageCount}}/{{o.PackageCount}}{{t("ordUnitPkg", "包")}}{{if o.Status == "partial_shipped" && o.ItemQty > 0}} · {{o.ShippedQty}}/{{o.ItemQty}}{{t("ordUnitItem", "件")}}{{end}}</div>
                     {{else if o.Status == "partial_shipped" && o.ItemQty > 0}}

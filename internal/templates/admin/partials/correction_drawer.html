@@ -8,7 +8,7 @@
 {{import "form_field.html"}}
 {{corrFormID := sprintf("corr-form-%s", .DocID)}}
 <template id="tpl-corr-{{ .DocID }}">
-    {{yield drawerOpen(id=corrFormID, action="/admin/corrections/apply")}}
+    <x-drawer :id='corrFormID' action="/admin/corrections/apply" :saveLabel='t("corrSubmit", "提交更正")' :cancelLabel='t("commonCancel", "取消")' :allowed='canAccess("/admin/corrections/apply", "POST")'>
         <input type="hidden" name="projectId" value="{{ .ProjectID }}">
         <input type="hidden" name="docType" value="{{ .DocType }}">
         <input type="hidden" name="docId" value="{{ .DocID }}">
@@ -21,9 +21,9 @@
                 <input class="form-input" type="text" name="fieldValue" value="{{ f.Value }}" autocomplete="off">
             </div>
             {{end}}
-            {{yield fieldOpen(id="corr-reason", label=t("corrReason", "原因"), required=true, wide=true)}}
+            <x-field id="corr-reason" :label='t("corrReason", "原因")' required wide>
             <textarea class="form-textarea" id="corr-reason" name="reason" rows="3" required maxlength="500"></textarea>
-            {{yield fieldClose()}}
+            </x-field>
         </div>
-    {{yield drawerClose(saveLabel=t("corrSubmit", "提交更正"), cancelLabel=t("commonCancel", "取消"), allowed=true)}}
+    </x-drawer>
 </template>

@@ -1,9 +1,10 @@
 {{extends "../layout.html"}}
-{{import "../partials/form_shell.html"}}
 {{block pageTitle()}}{{t("seoGoogle", "Google 授权")}}{{end}}
 {{block body()}}
 {{sel := .Selected}}
+{{canSaveGoogle := canAccess("/api/sysconfig/system/save", "POST")}}
 <div class="stack">
+    {{include "components/system_tabs.html" map("active", "google")}}
     {{if len(.Projects) > 1}}
     <header class="page-head">
         <div class="page-actions">
@@ -30,7 +31,7 @@
         </p>
         <p class="form-hint">{{if .Configured}}{{t("seoConfigured", "已配置")}}{{else}}{{t("seoUnset", "未配置")}}{{end}}{{if .Connected}} · {{badge("ok", t("seoConnected", "已连接"))}}{{end}}</p>
 
-        {{if .Configured}}
+        {{if .Configured && canSaveGoogle}}
         <div class="action-row">
             <a class="btn btn-primary" href="{{ route("admin.seo.systemGoogleConnect") }}">{{t("seoConnect", "连接 Google")}}</a>
             {{if .Connected}}
@@ -46,7 +47,7 @@
             {{end}}
         </div>
         {{end}}
-        {{yield formOpen(id="seo-google-form", action="/admin/system/google/save", reload=true, bare=true)}}
+        <x-form id="seo-google-form" action="/admin/system/google/save" reload bare :saveLabel='t("uiActSave", "保存")' :allowed='canSaveGoogle'>
 
             <div class="form-grid">
                 <div class="form-field">
@@ -63,8 +64,9 @@
                 </div>
             </div>
 
-            {{yield formClose(saveLabel=t("uiActSave", "保存"), allowed=true, bare=true)}}
+            </x-form>
 
+        {{if canSaveGoogle}}
         <div class="conn-test">
             <form data-write hx-post="/admin/system/google/test"
                   hx-target="#seo-google-test-result" hx-swap="innerHTML"
@@ -75,6 +77,7 @@
             </form>
             <div id="seo-google-test-result" role="region" aria-live="polite"></div>
         </div>
+        {{end}}
     </section>
 
     {{if sel != ""}}

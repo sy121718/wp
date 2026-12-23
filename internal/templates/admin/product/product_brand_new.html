@@ -1,6 +1,5 @@
 {* admin/product/product_brand_new.html — 新建品牌页（独立路由）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/form_shell.html"}}
 {{block pageTitle()}}{{ t("brandNewTitle", "新建品牌") }}{{end}}
 {{block body()}}
 {{selectedProject := .Scope.ProjectID}}
@@ -14,10 +13,10 @@
         </div>
     </header>
 
-    {{yield formOpen(id="brand-form", action="/api/product/brand/create")}}
+    <x-form id="brand-form" action="/api/product/brand/create" :cancelHref='cancel' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("brandNewSubmit", "新建品牌")' :allowed='canAccess("/api/product/brand/create", "POST")'>
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         {{include "components/product_brand_form.html" map("Entity", map("ID", "", "Name", "", "Slug", "", "Sort", 0, "Logo", "", "Description", ""), "Create", true)}}
-    {{yield formClose(cancelHref=cancel, cancelLabel=t("uiActCancel", "取消"), saveLabel=t("brandNewSubmit", "新建品牌"), allowed=canAccess("/api/product/brand/create", "POST"))}}
+    </x-form>
 </div>
 <script src="{{ safeURL(sprintf("/static/vendor/trix/trix.umd.min.js?v=%s", (.["jsVer"]))) }}" defer></script>
 <script src="{{ safeURL(sprintf("/static/js/rich-editor/index.js?v=%s", (.["jsVer"]))) }}" defer></script>

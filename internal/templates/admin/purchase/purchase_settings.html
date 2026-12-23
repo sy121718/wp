@@ -6,6 +6,7 @@
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{st := .Settings}}
+{{canSave := canAccess("/api/inventory/purchase/update", "POST")}}
 <div class="stack settings-page">
     <form data-write method="post" action="/admin/inventory/purchases/settings/save"
           hx-post="/admin/inventory/purchases/settings/save" hx-target="find [data-write-result]"
@@ -46,9 +47,11 @@
                     <p class="hint">{{ t("poSetVouchHint", "开启后，采购收货时必须上传凭证才能提交。") }}</p>
                 </div>
             </div>
+            {{if canSave}}
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
             </div>
+            {{end}}
         </section>
         {{yield tabPanelClose()}}
 
@@ -68,9 +71,11 @@
                     <p class="hint">{{ t("poSetDueHint", "采购单到期前多少天开始提醒；0 表示不提醒。") }}</p>
                 </div>
             </div>
+            {{if canSave}}
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
             </div>
+            {{end}}
         </section>
         {{yield tabPanelClose()}}
         {{yield tabsClose()}}

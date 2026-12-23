@@ -5,7 +5,6 @@
 {* Jet 方言：map 用 ["key"] 索引；range 内访问外层值先在块顶存变量；条件用 || 而不是 or。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{block pageTitle()}}{{ t("lngTitle", "文案词条") }}{{end}}
 {{block body()}}
 {{rows := .Rows}}
@@ -62,14 +61,14 @@
         <p class="form-hint" data-write-status role="alert" hidden></p>
         <div id="i18n-write-result"></div>
         {{if canManage}}{{if len(rows) > 0}}
-        {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+        <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
             <button data-requires-js hidden type="submit" form="i18n-bulk" class="btn btn-sm btn-danger">{{t("uiBulkDelete", "批量删除")}}</button>
-        {{yield bulkBarClose()}}
+        </x-bulk-bar>
         {{end}}{{end}}
         <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table">
                 <thead>
-                    <tr><th><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"> key</th><th>{{ t("lngLblScope", "作用域") }}</th><th>{{ t("lngLblCategory", "分类") }}</th>{{range _, l := langs}}<th>{{l}}</th>{{end}}<th>{{ t("lngLblUpdatedAt", "更新时间") }}</th></tr>
+                    <tr><th>{{if canManage}}<input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"> {{end}}key</th><th>{{ t("lngLblScope", "作用域") }}</th><th>{{ t("lngLblCategory", "分类") }}</th>{{range _, l := langs}}<th>{{l}}</th>{{end}}<th>{{ t("lngLblUpdatedAt", "更新时间") }}</th></tr>
                 </thead>
                 <tbody>
                     {{if len(rows) == 0}}
@@ -90,10 +89,11 @@
                         {{range j, cell := row.Cells}}
                         <td class="cell-wrap">
                             <div class="cell-head">
-                                <input type="checkbox" form="i18n-bulk" name="ids" value="{{row.Key}}|{{cell.Lang}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">
+                                {{if canManage}}<input type="checkbox" form="i18n-bulk" name="ids" value="{{row.Key}}|{{cell.Lang}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">{{end}}
                                 {{if cell.Missing}}{{badge("warning", t("lngCellMissing", "缺译"))}}{{end}}
                                 {{if cell.Customized}}{{if cell.HasDefault}}{{badge("info", t("lngEditedTag", "已改"))}}{{end}}{{end}}
                             </div>
+                            {{if canManage}}
                             <form hx-post="/api/i18n/save" hx-target="#i18n-write-result" hx-swap="innerHTML"
                                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
                                   data-write="save" data-write-reload>
@@ -106,6 +106,9 @@
                             {{if cell.Customized}}{{if cell.HasDefault}}
                             <button data-requires-js hidden type="submit" form="i18n-restore-{{i}}-{{j}}" class="btn btn-sm btn-ghost">{{ t("lngRestore", "恢复默认") }}</button>
                             {{end}}{{end}}
+                            {{else}}
+                            <span>{{if cell.Value != ""}}{{cell.Value}}{{else}}{{cell.DefaultValue}}{{end}}</span>
+                            {{end}}
                         </td>
                         {{end}}
                         <td data-label="{{ t("lngLblUpdatedAt", "更新时间") }}">{{row.UpdateTime}}</td>
@@ -117,7 +120,7 @@
         </div>
         </div>
         {* 恢复默认的表单在表格外，通过 form 属性关联单元格按钮。 *}
-        {{if len(rows) > 0}}
+        {{if canManage}}{{if len(rows) > 0}}
         {{range i, row := rows}}
         {{range j, cell := row.Cells}}{{if cell.Customized}}{{if cell.HasDefault}}
         <form id="i18n-restore-{{i}}-{{j}}" class="hidden-form" hx-post="/api/i18n/save"
@@ -129,7 +132,7 @@
             <input type="hidden" name="lang" value="{{cell.Lang}}">
         </form>
         {{end}}{{end}}{{end}}
-        {{end}}
+        {{end}}{{end}}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
         {{end}}
     </x-list-card>

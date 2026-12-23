@@ -1,5 +1,4 @@
 {* admin/content/drawers/article_category_form.html — 文章分类新建 / 编辑抽屉片段 *}
-{{import "../../partials/drawer_shell.html"}}
 {{import "../../partials/media_field.html"}}
 {{form := .Form}}
 {{formAction := "/admin/article-categories/update"}}
@@ -11,12 +10,7 @@
     {{drawerReload = false}}
     {{drawerTarget = "#article-category-select-wrap"}}
 {{end}}
-{{yield drawerOpen(
-    id="article-category-form",
-    action=formAction,
-    reload=drawerReload,
-    target=drawerTarget
-)}}
+<x-drawer id="article-category-form" :action='formAction' :reload='drawerReload' :target='drawerTarget' :saveLabel='t("artSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{form.ProjectID}}">
     {{if inlineSelect}}<input type="hidden" name="mode" value="inline">{{end}}
     {{if !.IsNew}}<input type="hidden" name="id" value="{{form.ID}}">{{end}}
@@ -77,8 +71,4 @@
             <input class="form-input" id="artcat-cover-alt" name="featuredImageAlt" type="text" maxlength="500" value="{{form.FeaturedImageAlt}}" data-media-alt>
         </div>
     </div>
-{{yield drawerClose(
-    saveLabel=t("artSave", "保存"),
-    cancelLabel=t("uiActionCancel", "取消"),
-    allowed=true
-)}}
+</x-drawer>

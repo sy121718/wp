@@ -69,6 +69,9 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 			data: map[string]any{
 				"ThemeName": "春季促销版", "ProjectID": "p1", "ThemeID": "t1",
 				"ThemeSettings": "{}",
+				"canAccess": func(path string, method ...string) bool {
+					return len(method) > 0 && method[0] == "POST" && (path == "/api/theme/update" || path == "/api/theme/create")
+				},
 
 				"Groups": []map[string]any{{
 					"TitleKey": "", "TitleFallback": "颜色",
@@ -206,7 +209,7 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				"LocaleError":               "",
 				"LangURLOffWarning":         false,
 			},
-			wants: []string{"新建站点工程", `href="/admin/projects/new"`, "站点设置"},
+			wants: []string{"新建站点工程", `href="/admin/projects/new"`, "工程设置"},
 		},
 	}
 

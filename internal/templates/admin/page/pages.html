@@ -3,7 +3,6 @@
 {* Jet 方言：range 用 range 关键字；extends 相对本目录；range 内取词先把 t 存成变量。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{block pageTitle()}}{{t("pgListListHead", "页面列表")}}{{end}}
 {{block body()}}
 
@@ -115,18 +114,19 @@
         </x-slot:actions>
         <form data-write method="post" hx-post="/admin/pages/bulk-delete?project={{selectedProject}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
             {{csrfField()}}
-            <div data-write-result hidden></div>
+            <div id="page-bulk-result" data-write-result hidden></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
             {{if canBulk && len(.Pages) > 0}}
-            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+            <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
                 {{if canPublish}}
-                <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden
-                        hx-post="/admin/pages/bulk-publish?project={{selectedProject}}"
+                <button type="button" class="btn btn-sm btn-primary" data-requires-js hidden data-write data-write-reload
+                        hx-post="/admin/pages/bulk-publish?project={{selectedProject}}" hx-include="closest form" hx-target="#page-bulk-result" hx-swap="innerHTML" hx-sync="this:drop"
                         data-confirm="{{t("pgBulkPubAsk", "发布选中的页面到全部启用语言？")}}">{{t("pgBulkPub", "批量发布")}}</button>
                 {{end}}
                 {{if canDelete}}
-                {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("pgBulkDelAsk", "删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。"), danger=true)}}
+                <x-bulk-btn :label='t("uiBulkDelete", "批量删除")' :confirm='t("pgBulkDelAsk", "删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。")' danger />
                 {{end}}
-            {{yield bulkBarClose()}}
+            </x-bulk-bar>
             {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("pgListTableAria", "页面列表")}}">
             <table class="data-table"{{if canBulk}} data-selectable{{end}}>
@@ -217,7 +217,7 @@
     {{range _, p := .Pages}}
     {{if canDelete}}
     <form data-write id="page-del-{{p.ID}}" class="hidden-form" method="post" hx-post="/admin/pages/delete?project={{selectedProject}}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-          data-confirm="{{t("pgDelPrefix", "确定删除页面「")}}{{p.DraftPath|safeJs}}{{t("pgDelSuffix", "」？已发布的路径会从线上下线（旧链接直接 404）。")}}">
+          data-confirm="{{t("pgDelPrefix", "确定删除页面「")}}{{p.DraftPath}}{{t("pgDelSuffix", "」？已发布的路径会从线上下线（旧链接直接 404）。")}}">
         {{csrfField()}}
         <input type="hidden" name="id" value="{{p.ID}}">
         <div data-write-result hidden></div>

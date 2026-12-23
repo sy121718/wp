@@ -62,7 +62,8 @@
                     return false;
                 }
                 if (doc && cur.id) {
-                    var ownerTab = doc.querySelector('[role="tab"][aria-controls="' + cur.id + '"]');
+                    var safeId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(cur.id) : cur.id.replace(/["\\]/g, '\\$&');
+                    var ownerTab = doc.querySelector('[role="tab"][aria-controls="' + safeId + '"]');
                     if (ownerTab && ownerTab.getAttribute('aria-selected') === 'false') {
                         return false;
                     }
@@ -110,6 +111,12 @@
             }
         }
         syncIndicator(group, tab as HTMLElement, !!animate);
+        if (animate && group.hasAttribute('data-tabs-persist') && global.history && typeof global.history.replaceState === 'function') {
+            var targetId = tab.getAttribute('aria-controls');
+            if (targetId && global.location && global.location.hash !== '#' + targetId) {
+                global.history.replaceState(global.history.state, '', '#' + targetId);
+            }
+        }
     }
 
     function activeTab(group: Element): HTMLElement | null {
@@ -140,6 +147,15 @@
                 // 首次增强时校准一次：模板可能只标了 aria-selected，没有 tabindex/hidden。
                 var tabs = ownTabs(group);
                 var current = activeTab(group) || tabs[0] || null;
+                if (group.hasAttribute('data-tabs-persist') && global.location && global.location.hash) {
+                    var hashPanel = global.location.hash.slice(1);
+                    for (var hi = 0; hi < tabs.length; hi++) {
+                        if (tabs[hi].getAttribute('aria-controls') === hashPanel) {
+                            current = tabs[hi];
+                            break;
+                        }
+                    }
+                }
                 if (current) {
                     select(group, current, false);
                     var activePanel = panelOf(group, current);
@@ -190,6 +206,31 @@
                 WBUI.mount(group, 'Tabs', setup);
             } else if (WBUI.markOnce(group, 'Tabs')) {
                 setup();
+            }
+        });
+
+        WBUI.each(WBUI.$$<HTMLElement>('[data-tab-jump]', root), function (btn) {
+            var bindJump = function (signal?: AbortSignal) {
+                btn.addEventListener('click', function () {
+                    var panelId = btn.getAttribute('data-tab-jump');
+                    if (!panelId) { return; }
+                    var doc = btn.ownerDocument;
+                    var tab = doc ? doc.querySelector<HTMLElement>('[role="tab"][aria-controls="' + panelId + '"]') : null;
+                    if (!tab) { return; }
+                    var group = tab.closest('[data-tabs]');
+                    if (!group) { return; }
+                    select(group, tab, true);
+                    tab.focus();
+                    tab.dispatchEvent(new CustomEvent('wbui:tabs-change', {
+                        bubbles: true,
+                        detail: { root: group, tab: tab, panel: panelId }
+                    }));
+                }, signal ? { signal: signal } : undefined);
+            };
+            if (typeof WBUI.mount === 'function') {
+                WBUI.mount(btn, 'TabJump', bindJump);
+            } else if (WBUI.markOnce(btn, 'TabJump')) {
+                bindJump();
             }
         });
     }

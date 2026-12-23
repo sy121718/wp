@@ -1,21 +1,19 @@
 {* admin/imbot/drawers/binding_picker.html — 从飞书通讯录直接选择员工绑定后台管理员抽屉。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{import "../../partials/form_field.html"}}
-{{yield drawerOpen(id="imbot-direct-bind-form", action="/api/imbot/binding/direct", reload=true)}}
+<x-drawer id="imbot-direct-bind-form" action="/api/imbot/binding/direct" reload :saveLabel='t("uiActionSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/imbot/binding/direct", "POST") && len(.Members) > 0'>
     <input type="hidden" name="botId" value="{{.Bot.ID}}">
     {{if .LoadError != ""}}
     <p class="form-hint" role="alert">{{.LoadError}}</p>
     {{end}}
     <div class="form-grid">
-        {{yield fieldOpen(id="imbot-bind-admin", label=t("imBindAdmSel", "选择后台管理员"), required=true, full=true)}}
+        <x-field id="imbot-bind-admin" :label='t("imBindAdmSel", "选择后台管理员")' required wide>
         <select class="form-select" id="imbot-bind-admin" name="adminUserId" required>
             {{range _, adm := .Admins}}
             <option value="{{adm.ID}}">{{adm.DisplayName}}（{{adm.Username}}）</option>
             {{end}}
         </select>
-        {{yield fieldClose()}}
+        </x-field>
 
-        {{yield fieldOpen(id="imbot-bind-ext", label=t("imBindUsrSel", "选择平台员工"), required=true, full=true)}}
+        <x-field id="imbot-bind-ext" :label='t("imBindUsrSel", "选择平台员工")' required wide>
         {{if len(.Members) == 0}}
         <p class="form-hint">{{ t("imDirEmpty", "暂无可见成员，请先在平台放开通讯录数据范围") }}</p>
         {{else}}
@@ -27,6 +25,6 @@
             {{end}}
         </select>
         {{end}}
-        {{yield fieldClose()}}
+        </x-field>
     </div>
-{{yield drawerClose(saveLabel=t("uiActionSave", "保存"), cancelLabel=t("uiActionCancel", "取消"), allowed=canAccess("/api/imbot/binding/direct", "POST") && len(.Members) > 0)}}
+</x-drawer>

@@ -1,7 +1,5 @@
 {* admin/inventory/drawers/inventory_cost_reval_form.html — 成本重估抽屉（drawer_shell + form_field）：只影响后续出库，历史不动。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{import "../../partials/form_field.html"}}
-{{yield drawerOpen(id="cost-reval-form", action="/admin/inventory/cost-reval")}}
+<x-drawer id="cost-reval-form" action="/admin/inventory/cost-reval" :saveLabel='t("revalSubmit", "提交重估")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="warehouseId" value="{{ .WarehouseID }}">
     <input type="hidden" name="skuCode" value="{{ .SKUCode }}">
@@ -11,12 +9,12 @@
             <label class="form-label">{{ t("skuColCode", "SKU 编码") }}</label>
             <input class="form-input" type="text" value="{{ .SKUCode }}" readonly>
         </div>
-        {{yield fieldOpen(id="reval-cost", label=t("revalCost", "新成本（主币种）"), required=true)}}
+        <x-field id="reval-cost" :label='t("revalCost", "新成本（主币种）")' required>
         <input class="form-input" id="reval-cost" type="text" name="afterCost" inputmode="decimal" required autocomplete="off">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="reval-reason", label=t("corrReason", "原因"), required=true, wide=true)}}
+        </x-field>
+        <x-field id="reval-reason" :label='t("corrReason", "原因")' required wide>
         <textarea class="form-textarea" id="reval-reason" name="reason" rows="3" required maxlength="500"></textarea>
-        {{yield fieldClose()}}
+        </x-field>
         <div class="form-field form-field--wide">
             <label class="form-label">{{ t("revalVoucher", "凭证") }}</label>
             <div class="attach-pick" data-attach-pick>
@@ -27,4 +25,4 @@
             </div>
         </div>
     </div>
-{{yield drawerClose(saveLabel=t("revalSubmit", "提交重估"), cancelLabel=t("commonCancel", "取消"), allowed=true)}}
+</x-drawer>

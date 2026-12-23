@@ -1,7 +1,5 @@
 {* admin/page/project_new.html — 新建站点工程整页：单一表单。 *}
 {{extends "../layout.html"}}
-{{import "../partials/form_shell.html"}}
-{{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{t("pgProjNewTitle", "新建站点工程")}}{{end}}
 {{block body()}}
 <div class="stack">
@@ -11,24 +9,24 @@
         </div>
     </header>
 
-    {{yield formOpen(id="project-new-form", action="/admin/projects/create")}}
+    <x-form id="project-new-form" action="/admin/projects/create" cancelHref="/admin/pages" :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("pgProjNewSubmit", "创建工程")' :allowed="true">
         <div class="form-grid">
-            {{yield fieldOpen(id="project-new-name", label=t("blkColName", "名称"), required=true, wide=true)}}
+            <x-field id="project-new-name" :label='t("blkColName", "名称")' required wide>
             <input type="text" class="form-input" id="project-new-name" name="name" placeholder="{{t("pgListPrjNamePh", "站点工程名称，如：官网")}}" required>
-            {{yield fieldClose()}}
-            {{yield fieldOpen(id="project-new-domain", label=t("pgProjDomain", "站点域名"))}}
+            </x-field>
+            <x-field id="project-new-domain" :label='t("pgProjDomain", "站点域名")'>
             <input type="text" class="form-input" id="project-new-domain" name="domain" placeholder="{{t("pgProjDomainPh", "https://example.com（可选）")}}" maxlength="200">
-            {{yield fieldClose()}}
-            {{yield fieldOpen(id="project-new-lang", label=t("pgProjLang", "默认语言"))}}
+            </x-field>
+            <x-field id="project-new-lang" :label='t("pgProjLang", "默认语言")'>
             <select class="form-select" id="project-new-lang" name="defaultLang">
                 <option value="zh-CN">zh-CN</option>
                 <option value="en-US">en-US</option>
             </select>
-            {{yield fieldClose()}}
-            {{yield fieldOpen(id="project-new-theme", label=t("pgProjTheme", "初始主题名称"))}}
+            </x-field>
+            <x-field id="project-new-theme" :label='t("pgProjTheme", "初始主题名称")'>
             <input type="text" class="form-input" id="project-new-theme" name="themeName" placeholder="{{t("pgProjThemePh", "默认主题（可留空）")}}" maxlength="120">
-            {{yield fieldClose()}}
+            </x-field>
         </div>
-    {{yield formClose(cancelHref="/admin/pages", cancelLabel=t("uiActionCancel", "取消"), saveLabel=t("pgProjNewSubmit", "创建工程"), allowed=true)}}
+    </x-form>
 </div>
 {{end}}

@@ -1,7 +1,6 @@
 {* admin/order/drawers/order_dispatch_form.html — 分包推单宽抽屉：给每行订单项指定包裹序号与件数，订单转待出库，不扣库存。 *}
-{{import "../../partials/drawer_shell.html"}}
 {{o := .Order}}
-{{yield drawerOpen(id="order-dispatch-form", action="/admin/orders/dispatch", dirtyGuard=true)}}
+<x-drawer id="order-dispatch-form" action="/admin/orders/dispatch" dirtyGuard :saveLabel='t("odDispatchOK", "确认分包")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.SelectedProject}}">
     <input type="hidden" name="orderId" value="{{o.Head.ID}}">
     <p class="hint">{{ t("odDispatchHint", "给每个订单行指定包裹序号（相同的归入同一包）与该包内件数；为每包建一张出库单，订单转待出库。仓库发包时才扣库存。") }}</p>
@@ -27,4 +26,4 @@
             </tbody>
         </table>
     </div>
-{{yield drawerClose(saveLabel=t("odDispatchOK", "确认分包"), cancelLabel=t("commonCancel", "取消"), allowed=true)}}
+</x-drawer>

@@ -1,12 +1,7 @@
 {* admin/user/drawers/customer_form.html — 新建客户的右抽屉。
    抽屉片段只有一个根表单（drawer_shell 提供），字段全在这里；
    成功后整页刷新（data-write-reload），回执里的**一次性口令**走独立的成功片段。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{yield drawerOpen(
-    id="customer-create-form",
-    action="/api/customer/create",
-    close="[data-drawer]"
-)}}
+<x-drawer id="customer-create-form" action="/api/customer/create" close="[data-drawer]" :saveLabel='t("custCreateSave", "创建客户")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/customer/create", "POST")'>
     <div class="form-grid">
         <div class="form-field form-field--wide">
             <label class="form-label req" for="customer-create-email">{{t("admFieldEmail", "邮箱")}}</label>
@@ -36,8 +31,4 @@
             <textarea class="form-input" id="customer-create-remark" name="remark" rows="3" maxlength="500"></textarea>
         </div>
     </div>
-{{yield drawerClose(
-    saveLabel=t("custCreateSave", "创建客户"),
-    cancelLabel=t("uiActionCancel", "取消"),
-    allowed=true
-)}}
+</x-drawer>

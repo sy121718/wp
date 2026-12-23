@@ -1,5 +1,4 @@
 {{extends "../layout.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{block pageTitle()}}{{t("owPending", "待处理订单")}}{{end}}
 {{block body()}}
 {{project := .SelectedProject}}
@@ -35,11 +34,12 @@
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{project}}">
         {{if .CanBulkFinish}}
-        {{yield bulkBarOpen(count=t("owBulkCount", "已选 {n} 项"))}}
-        {{yield bulkBtn(label=t("owBulkFinish", "批量确认完结"), confirm=t("owBulkConfirm", "确认完结选中的订单？"))}}
-        {{yield bulkBarClose()}}
+        <x-bulk-bar :count='t("owBulkCount", "已选 {n} 项")'>
+        <x-bulk-btn :label='t("owBulkFinish", "批量确认完结")' :confirm='t("owBulkConfirm", "确认完结选中的订单？")' />
+        </x-bulk-bar>
         {{end}}
         <div id="pending-finish-result" data-write-result role="status"></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
         <div class="table-wrap table-scroll" tabindex="0">
             <table class="data-table data-table-wide">
                 <thead><tr><th>{{if .CanBulkFinish}}<input type="checkbox" data-check-all aria-label="{{t("owSelectAll", "全选")}}">{{end}}</th><th>{{t("owOrderNo", "订单号")}}</th><th>{{t("owPlacedAt", "下单时间")}}</th><th>{{t("owCustomer", "客户 / 收件人")}}</th><th>{{t("owProducts", "商品")}}</th><th>{{t("owPaid", "实付金额")}}</th><th>{{t("owStatus", "状态")}}</th><th>{{t("owActions", "当前操作")}}</th></tr></thead>

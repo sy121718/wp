@@ -1,0 +1,16 @@
+{* admin/system/components/audit_tabs.html — 审计与日志中心统一标签栏（路由式，保留各模块独立权限与表单边界）。
+   用法：{{include "components/audit_tabs.html" map("active", "ops")}}
+   active 可选：ops | settings | masterdata | webhooks *}
+{{act := ""}}{{if isset(.active)}}{{act = .active}}{{end}}
+<nav class="system-hub-tabs" aria-label="{{ t("auditLogTitle", "操作日志") }}">
+    {{if canAccess("/admin/system/audit-logs", "GET")}}
+    <a class="system-hub-tab{{if act == "ops"}} is-active{{end}}" href="/admin/system/audit-logs?tab=ops"{{if act == "ops"}} aria-current="page"{{end}}>{{ t("auditTabOps", "操作日志") }}</a>
+    <a class="system-hub-tab{{if act == "settings"}} is-active{{end}}" href="/admin/system/audit-logs?tab=settings"{{if act == "settings"}} aria-current="page"{{end}}>{{ t("auditTabSet", "设置变更") }}</a>
+    {{end}}
+    {{if canAccess("/api/masterdata/change/list", "GET")}}
+    <a class="system-hub-tab{{if act == "masterdata"}} is-active{{end}}" href="/admin/masterdata/changes"{{if act == "masterdata"}} aria-current="page"{{end}}>{{ t("auditTabMd", "商品变更") }}</a>
+    {{end}}
+    {{if canAccess("/admin/payments/webhooks", "GET")}}
+    <a class="system-hub-tab{{if act == "webhooks"}} is-active{{end}}" href="/admin/payments/webhooks"{{if act == "webhooks"}} aria-current="page"{{end}}>{{ t("auditTabPay", "支付回调") }}</a>
+    {{end}}
+</nav>

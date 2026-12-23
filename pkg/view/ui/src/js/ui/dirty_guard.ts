@@ -73,10 +73,7 @@
                 }
                 form.setAttribute('data-dirty', '1');
             };
-            form.addEventListener('input', mark);
-            form.addEventListener('change', mark);
-            // 原生提交或写请求发出时视为「正在保存」，成功后由 write-base 再清一次。
-            form.addEventListener('submit', function () {
+            var markSaved = function (): void {
                 clear(form);
                 form.setAttribute('data-save-state', 'saved');
                 global.setTimeout(function () {
@@ -84,12 +81,23 @@
                         form.removeAttribute('data-save-state');
                     }
                 }, 1400);
-            });
+            };
+            form.addEventListener('input', mark);
+            form.addEventListener('change', mark);
+            // HTMX 写表单仅在 write:success 确认成功后才清脏与标 saved（失败/断网绝不误标已保存）；
+            // 普通非 HTMX 原生提交表单仍在 submit 时放行离开。
+            if (form.hasAttribute('data-write')) {
+                form.addEventListener('write:success', function (e) {
+                    if (e.target === form) { markSaved(); }
+                });
+            } else {
+                form.addEventListener('submit', markSaved);
+            }
 
             var message = form.getAttribute('data-dirty-guard-message') || '有未保存的改动，确定离开？';
             var exits = form.querySelectorAll<HTMLElement>('[data-dirty-guard-exit]');
             for (var i = 0; i < exits.length; i++) {
-                var exit = exits[i];
+                const exit = exits[i];
                 if (!WBUI.markOnce(exit, 'DirtyExit')) { continue; }
                 exit.addEventListener('click', function (e) {
                     if (!isDirty(form)) { return; }

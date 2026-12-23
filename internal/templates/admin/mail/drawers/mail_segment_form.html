@@ -4,18 +4,16 @@
    condition_json —— 服务端的白名单（mail_segment_query.go）没变，构建器只是把它变成
    点得出、看得懂的结构；高阶用法照旧可以在「原始 JSON」里直接写。
    抽屉根用 drawer_shell：错误区、底栏与关闭动作只有一份实现。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{import "../../partials/form_field.html"}}
 {{seg := .Segment}}
 {{isEdit := isset(.Segment) && .Segment != nil}}
 {{conditionText := ""}}
 {{if isset(.ConditionText)}}{{conditionText = .ConditionText}}{{end}}
-{{yield drawerOpen(id="mail-seg-form", action="/admin/mail/segment/save", reload=true, close="[data-drawer]")}}
+<x-drawer id="mail-seg-form" action="/admin/mail/segment/save" reload close="[data-drawer]" :saveLabel='t("mailSegSave", "保存分群")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/mail/segment/save", "POST")'>
     <input type="hidden" name="id" value="{{if isEdit}}{{seg.ID}}{{else}}0{{end}}">
-    {{yield fieldOpen(id="seg-name", label=t("mailSegName", "名称"), required=true)}}
+    <x-field id="seg-name" :label='t("mailSegName", "名称")' required :help='t("mailSegNameHint", "分群名只用于本页与群发活动里挑选，不发给收件人。")'>
     <input class="form-input" id="seg-name" type="text" name="name" required autocomplete="off"
            value="{{if isEdit}}{{seg.Name}}{{end}}">
-    {{yield fieldClose(help=t("mailSegNameHint", "分群名只用于本页与群发活动里挑选，不发给收件人。"))}}
+    </x-field>
 
     <div class="form-field">
         <span class="form-label">{{ t("mailSegCond", "分群条件") }}</span>
@@ -77,5 +75,4 @@
             <input type="hidden" name="condition_json" data-seg-submit value="{{conditionText}}">
         </div>
     </div>
-{{yield drawerClose(saveLabel=t("mailSegSave", "保存分群"), cancelLabel=t("uiActionCancel", "取消"),
-    allowed=canAccess("/api/mail/segment/save", "POST"))}}
+</x-drawer>

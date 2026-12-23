@@ -1,6 +1,5 @@
 {* admin/product/product_brand_edit.html — 编辑品牌页：主表单 + SEO 评分（独立只读区域）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/form_shell.html"}}
 {{block pageTitle()}}{{ .Brand.Name }}{{end}}
 {{block topbarTitle()}}{{if .Brand && .Brand.Name != ""}}{{ .Brand.Name }}{{else}}{{ t("brandTitle", "商品品牌") }}{{end}}{{end}}
 {{block body()}}
@@ -25,11 +24,11 @@
         </div>
     </header>
 
-    {{yield formOpen(id="brand-form", action="/api/product/brand/update")}}
+    <x-form id="brand-form" action="/api/product/brand/update" :cancelHref='cancel' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("brandListSave", "保存品牌")' :allowed='canAccess("/api/product/brand/update", "POST")'>
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <input type="hidden" name="id" value="{{b.ID}}">
         {{include "components/product_brand_form.html" map("Entity", b, "Create", false)}}
-    {{yield formClose(cancelHref=cancel, cancelLabel=t("uiActCancel", "取消"), saveLabel=t("brandListSave", "保存品牌"), allowed=canAccess("/api/product/brand/update", "POST"))}}
+    </x-form>
 
     {{if canSEO}}
     <section class="card card-body">

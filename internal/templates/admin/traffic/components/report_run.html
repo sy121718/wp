@@ -10,6 +10,7 @@
 
     {{if .FindingCount > 0}}
     <div class="action-row">
+        {{if canAccess("/admin/ai/tasks/from-report", "POST")}}
         <form data-write hx-post="/admin/ai/tasks/from-report"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop">
             {{csrfField()}}
@@ -19,6 +20,7 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <button type="submit" class="btn">{{t("aiTaskCreate", "从结果创建任务")}}（{{.FindingCount}}）</button>
         </form>
+        {{end}}
         {{if .TaskCount}}<span class="form-hint">{{t("aiTaskCreated", "已创建任务")}} {{.TaskCount}}</span>{{end}}
         <a class="btn btn-ghost" href="{{ route("admin.seo.aiTasks", "project", .ProjectID) }}">{{t("aiTasksOpen", "任务中心")}}</a>
     </div>

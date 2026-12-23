@@ -1,14 +1,8 @@
 {* admin/page/drawers/page_redirect_form.html — 重定向新建 / 编辑抽屉表单 *}
-{{import "../../partials/drawer_shell.html"}}
 {{selectedProject := .SelectedProject}}
 {{action := "/admin/page-redirects/create"}}
 {{if !.IsNew}}{{action = "/admin/page-redirects/update"}}{{end}}
-{{yield drawerOpen(
-    id="redirect-drawer-form",
-    action=action,
-    reload=true,
-    close="[data-drawer]"
-)}}
+<x-drawer id="redirect-drawer-form" :action='action' reload close="[data-drawer]" :saveLabel='t("uiActSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
     {{if !.IsNew}}<input type="hidden" name="oldSourcePath" value="{{.SourcePath}}">{{end}}
     <div class="form-grid">
         {{if len(.Projects) > 1}}
@@ -46,8 +40,4 @@
             </select>
         </div>
     </div>
-{{yield drawerClose(
-    saveLabel=t("uiActSave", "保存"),
-    cancelLabel=t("uiActionCancel", "取消"),
-    allowed=true
-)}}
+</x-drawer>

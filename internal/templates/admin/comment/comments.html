@@ -14,7 +14,6 @@
    权限：没有 comment:review 的账号看不到批量按钮（按钮码 comment.review 由 shell.Prepare 注入）。 *}
 {{extends "../layout.html"}}
 
-{{import "../partials/bulk_bar.html"}}
 {{block pageTitle()}}{{ t("cmtMenu", "评论审核") }}{{end}}
 {{block body()}}
 
@@ -64,6 +63,9 @@
     {* ===== 列表 ===== *}
     <x-list-card>
     <x-slot:actions>
+        {{if canAccess("/api/comment/export", "GET")}}
+        <span hidden data-export-url="/admin/comments/export" data-export-fields='[{"key":"id","label":"ID"},{"key":"entityType","label":"实体类型"},{"key":"entityId","label":"实体ID"},{"key":"userId","label":"用户ID"},{"key":"authorName","label":"用户昵称"},{"key":"rating","label":"星级评分"},{"key":"verifiedPurchase","label":"已购认证"},{"key":"locale","label":"语言区"},{"key":"status","label":"审核状态"},{"key":"isReply","label":"是否回复"},{"key":"body","label":"评论内容"},{"key":"reviewerId","label":"审核人ID"},{"key":"reviewedAt","label":"审核时间"},{"key":"createTime","label":"提交时间"}]'></span>
+        {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/comments">
             <label for="cm-project">{{ t("uiFieldProject", "站点工程") }}</label>
@@ -82,13 +84,13 @@
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{if len(.Rows) > 0}}
-            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+            <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
                 <button type="submit" class="btn btn-sm" name="status" value="approved" data-requires-js hidden>{{t("cmtApprove", "通过")}}</button>
                 <button type="submit" class="btn btn-sm" name="status" value="rejected" data-requires-js hidden
                         data-confirm="{{t("cmtAskReject", "驳回选中的评论？驳回后它们不会出现在公开页面上。")}}">{{t("cmtActionReject", "驳回")}}</button>
                 <button type="submit" class="btn btn-sm btn-danger" name="status" value="spam" data-requires-js hidden
                         data-confirm="{{t("cmtAskSpam", "把选中的评论标记为垃圾？")}}">{{t("cmtActionSpam", "标记垃圾")}}</button>
-            {{yield bulkBarClose()}}
+            </x-bulk-bar>
             {{end}}
             <noscript><p class="form-hint">{{t("cmtWriteNoJs", "评论审核需要 JavaScript，请开启后重试。")}}</p></noscript>
         {{end}}
@@ -116,14 +118,18 @@
                     {{end}}
                     <td class="cell-wrap" data-label="{{ t("cmtColBody", "内容") }}">
                         {{if r.IsReply}}<span class="badge">{{ t("cmtReplyBadge", "回复") }}</span>{{end}}
+                        {{if r.Rating > 0}}{{badge("warning", sprintf("%v★", r.Rating))}}{{end}}
+                        {{if r.VerifiedPurchase}}{{badge("success", t("cmtVerified", "已购"))}}{{end}}
+                        {{if r.Locale != ""}}{{badge("mute", r.Locale)}}{{end}}
                         <div class="cell-body">{{r.Body}}</div>
                     </td>
                     <td class="cell-wrap" data-label="{{ t("cmtColEntity", "评论对象") }}">
                         <div>{{if r.EntityKey}}{{t(r.EntityKey, r.EntityLabel)}}{{else}}{{r.EntityLabel}}{{end}}</div>
                         <div class="form-hint">{{r.EntityID}}</div>
                     </td>
-                    <td data-label="{{ t("cmtColAuthor", "评论人") }}">#{{r.UserID}}</td>
-                    <td data-label="{{ t("cmtColStatus", "状态") }}"><span class="badge {{r.StatusClass}}">{{if r.StatusKey}}{{t(r.StatusKey, r.StatusFallb)}}{{else}}{{r.StatusFallb}}{{end}}</span>{{if !hasActions && r.Reviewed != ""}}<div class="form-hint">{{r.Reviewed}}</div>{{end}}</td>
+                    <td data-label="{{ t("cmtColAuthor", "评论人") }}">{{if r.AuthorName != ""}}<div>{{r.AuthorName}}</div>{{end}}<div class="form-hint">#{{r.UserID}}</div></td>
+                    {{stLabel := r.StatusFallb}}{{if r.StatusKey}}{{stLabel = t(r.StatusKey, r.StatusFallb)}}{{end}}
+                    <td data-label="{{ t("cmtColStatus", "状态") }}">{{if r.Status == "approved"}}{{badge("success", stLabel)}}{{else if r.Status == "rejected"}}{{badge("warning", stLabel)}}{{else if r.Status == "spam"}}{{badge("danger", stLabel)}}{{else}}{{badge("mute", stLabel)}}{{end}}{{if !hasActions && r.Reviewed != ""}}<div class="form-hint">{{r.Reviewed}}</div>{{end}}</td>
                     <td data-label="{{ t("cmtColTime", "提交时间") }}">{{r.CreateTime}}</td>
                     {{if hasActions}}
                     <td class="col-actions">

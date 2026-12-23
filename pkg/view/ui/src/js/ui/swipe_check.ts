@@ -1,10 +1,10 @@
-/* ui/swipe_check.ts — 表格划选勾选（Swipe Check）与三态记忆全选（Tri-state Check）。
+/* ui/swipe_check.ts — 表格划选勾选（Swipe Check）与全选比例同步。
  *
  * 借鉴 DawnUI set-07/10 & 11，独立重写：
  *   1. 划选勾选：在 table[data-selectable] 或 [data-swipe-check] 内按住鼠标拖过行勾选列，
  *      顺手成批勾选或取消，往回划即可退回，松手后触发一次汇总 change 让批量条实时更新；
- *   2. 三态比例与记忆：给 [data-check-all] 同步 --check-ratio 与半选比例，记忆部分勾选组合，
- *      点全选按「部分 → 全选 → 全不选 → 恢复部分组合」优雅流转（无部分记忆时正常全选/全不选）。
+ *   2. 比例同步：给 [data-check-all] 同步 --check-ratio 与 data-check-ratio；
+ *      点全选严格遵循标准直觉：全不选 → 全选，部分选中 → 全选，全选 → 全不选。
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
@@ -58,21 +58,28 @@
 
     function setupContainer(container: HTMLElement, signal?: AbortSignal): void {
         const checkAll = container.querySelector<HTMLInputElement>('[data-check-all]');
-        var remembered: HTMLInputElement[] | null = null;
-        var suppressRemember = false;
+        var ratioTimer: ReturnType<typeof setTimeout> | undefined;
 
-        var updateMemoryFromItems = function () {
-            if (suppressRemember) { return; }
-            var boxes = itemBoxes(container);
-            var picked: HTMLInputElement[] = [];
-            for (var i = 0; i < boxes.length; i++) {
-                if (boxes[i].checked) { picked.push(boxes[i]); }
+        if (signal) {
+            signal.addEventListener('abort', function () {
+                if (ratioTimer !== undefined) {
+                    clearTimeout(ratioTimer);
+                    ratioTimer = undefined;
+                }
+            }, { once: true });
+        }
+
+        var scheduleSyncRatio = function () {
+            if (ratioTimer !== undefined) {
+                clearTimeout(ratioTimer);
             }
-            if (picked.length > 0 && picked.length < boxes.length) {
-                remembered = picked;
-            } else if (picked.length === 0 && boxes.length > 0 && remembered && remembered.length > 0) {
-                // 全不选后若再点一次全选可回到部分组合；用户单独清空时不抹除记忆。
-            }
+            // 用宏任务等 document 级 change 监听（admin.ts 全选同步行勾选）完成后再刷新比例，
+            // 避免微任务插在 click/change 或 bubbling 之间把 checkAll.checked 覆盖回旧态。
+            ratioTimer = setTimeout(function () {
+                ratioTimer = undefined;
+                if (signal && signal.aborted) { return; }
+                syncRatio(container, checkAll);
+            }, 0);
         };
 
         syncRatio(container, checkAll);
@@ -80,44 +87,14 @@
         container.addEventListener('change', function (ev: Event) {
             var target = ev.target;
             if (!(target instanceof HTMLInputElement) || target.type !== 'checkbox') { return; }
-            if (target === checkAll) { return; }
+            if (target === checkAll) {
+                scheduleSyncRatio();
+                return;
+            }
             if (target.hasAttribute('data-check-item')) {
-                updateMemoryFromItems();
                 syncRatio(container, checkAll);
             }
         }, signal ? { signal: signal } : undefined);
-
-        if (checkAll) {
-            checkAll.addEventListener('click', function (ev: Event) {
-                var boxes = itemBoxes(container);
-                if (boxes.length === 0) { return; }
-                var checkedCount = 0;
-                for (var i = 0; i < boxes.length; i++) {
-                    if (boxes[i].checked) { checkedCount++; }
-                }
-                // 部分选中 → 记住当前组合并切到全选；全不选且有有效记忆 → 先恢复部分组合。
-                if (checkedCount > 0 && checkedCount < boxes.length) {
-                    remembered = boxes.filter(function (b) { return b.checked; });
-                } else if (checkedCount === 0 && remembered && remembered.length > 0) {
-                    var valid = remembered.filter(function (b) { return b.isConnected && !b.disabled; });
-                    if (valid.length > 0 && valid.length < boxes.length) {
-                        ev.preventDefault();
-                        suppressRemember = true;
-                        for (var j = 0; j < boxes.length; j++) {
-                            boxes[j].checked = valid.indexOf(boxes[j]) >= 0;
-                        }
-                        suppressRemember = false;
-                        syncRatio(container, checkAll);
-                        // 冒泡通知 bulk_bar 与 check_count 更新计数。
-                        boxes[0].dispatchEvent(new Event('change', { bubbles: true }));
-                        return;
-                    }
-                }
-                Promise.resolve().then(function () {
-                    syncRatio(container, checkAll);
-                });
-            }, signal ? { signal: signal } : undefined);
-        }
 
         // 划选勾选：按住指针穿过多个勾选行时批量涂选。
         container.addEventListener('pointerdown', function (ev: PointerEvent) {
@@ -147,8 +124,6 @@
                             clickEv.stopImmediatePropagation();
                         }
                     }, { capture: true, once: true });
-                    suppressRemember = false;
-                    updateMemoryFromItems();
                     syncRatio(container, checkAll);
                     startBox.dispatchEvent(new Event('change', { bubbles: true }));
                 }
@@ -161,7 +136,6 @@
             var applyRange = function (toIdx: number) {
                 var lo = Math.min(startIdx, toIdx);
                 var hi = Math.max(startIdx, toIdx);
-                suppressRemember = true;
                 for (var i = 0; i < boxes.length; i++) {
                     boxes[i].checked = (i >= lo && i <= hi) ? targetState : initialSnapshot[i];
                 }

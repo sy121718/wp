@@ -2,8 +2,6 @@
    主字段与悬浮面板是两张独立表单；列表的上移 / 下移不在这里混排。 *}
 {{extends "../layout.html"}}
 {{import "../../ui/select.jet"}}
-{{import "../partials/form_shell.html"}}
-{{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{.Echo.Title}}{{end}}
 {{block topbarTitle()}}{{if .Echo.Title != ""}}{{.Echo.Title}}{{else}}{{t("navHeading", "导航菜单")}}{{end}}{{end}}
 {{block body()}}
@@ -43,7 +41,7 @@
 <div id="l10n-slots">{{include "../l10n/components/slot_list.html" .L10n}}</div>
 {{end}}
 
-    {{yield formOpen(id="nav-edit-form", action=updateAction, reload=true, attrs=inertAttr)}}
+    <x-form id="nav-edit-form" :action='updateAction' reload :attrs='inertAttr' :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("navSave", "保存")' :allowed="true">
         <h2>{{t("navEditHeading", "编辑菜单项")}}</h2>
         <input type="hidden" name="projectId" value="{{f.ProjectID}}">
         {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
@@ -59,25 +57,25 @@
                 <p class="form-hint">{{siteLabel}}</p>
             </div>
             {{end}}
-            {{yield fieldOpen(id="nav-edit-title", label=t("navFieldTitle", "菜单文字"), required=true)}}
+            <x-field id="nav-edit-title" :label='t("navFieldTitle", "菜单文字")' required>
             <input type="text" id="nav-edit-title" name="title" class="form-input" value="{{f.Title}}" required>
-            {{yield fieldClose()}}
-            {{yield fieldOpen(id="nav-edit-path", label=t("navFieldPath", "链接"), required=true)}}
+            </x-field>
+            <x-field id="nav-edit-path" :label='t("navFieldPath", "链接")' required>
             <input type="text" id="nav-edit-path" name="path" class="form-input" value="{{f.Path}}" required>
-            {{yield fieldClose()}}
-            {{yield fieldOpen(id="nav-edit-target", label=t("navFieldTarget", "打开方式"))}}
+            </x-field>
+            <x-field id="nav-edit-target" :label='t("navFieldTarget", "打开方式")'>
             {{yield nativeSelect(name="target", id="nav-edit-target", current=f.Target, className="form-select") content}}
                 {{yield selectOption(value="self", label=t("navTargetSelf", "当前窗口"))}}
                 {{yield selectOption(value="blank", label=t("navTargetBlank", "新标签页"))}}
             {{end}}
-            {{yield fieldClose()}}
+            </x-field>
         </div>
-    {{yield formClose(cancelHref=backURL, cancelLabel=t("uiActionCancel", "取消"), saveLabel=t("navSave", "保存"), allowed=true)}}
+    </x-form>
 
     {{if .PanelAvail}}
     <section class="card card-body">
         <h2>{{t("navPanelLabel", "悬浮面板（超级菜单）")}}</h2>
-        {{yield formOpen(id="nav-edit-panel-form", action=sprintf("/admin/navigations/panel?project=%s&kind=%s&menu=%s", f.ProjectID, f.Kind, f.ID), reload=true, bare=true)}}
+        <x-form id="nav-edit-panel-form" :action='sprintf("/admin/navigations/panel?project=%s&kind=%s&menu=%s", f.ProjectID, f.Kind, f.ID)' reload bare :saveLabel='t("navPanelSave", "保存面板")' :allowed="true">
             <input type="hidden" name="projectId" value="{{f.ProjectID}}">
             {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
             <input type="hidden" name="kind" value="{{f.Kind}}">
@@ -104,7 +102,8 @@
                     </select>
                 </div>
             </div>
-            {{yield formClose(saveLabel=t("navPanelSave", "保存面板"), allowed=true, bare=true)}}
+            </x-form>
+        {{if canAccess("/api/block/create", "POST")}}
         <form id="nav-edit-panel-create" data-write hx-post="/admin/navigations/panel/create?project={{f.ProjectID}}&amp;kind={{f.Kind}}&amp;menu={{f.ID}}"
               hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-nav-next]">
             {{csrfField()}}
@@ -117,6 +116,7 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             <button data-requires-js hidden type="submit" class="btn btn-sm">{{t("navPanelCreate", "新建面板块并编辑")}}</button>
         </form>
+        {{end}}
         {{if f.PanelBlockID != ""}}
         <a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench/block/preview?id=%s&editor=1", (f.PanelBlockID))) }}" target="_blank" rel="noopener">{{t("navPanelPreview", "预览面板")}}</a>
         {{end}}

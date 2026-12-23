@@ -1,7 +1,5 @@
 {* admin/block/block_new.html — 新建全局块整页：单一表单，成功后导航到该块的工作台编辑入口。 *}
 {{extends "../layout.html"}}
-{{import "../partials/form_shell.html"}}
-{{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{t("blkCreate", "新建并编辑")}}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -13,13 +11,13 @@
         </div>
     </header>
 
-    {{yield formOpen(id="block-new-form", action="/api/block/create", nav="[data-block-created-link]")}}
+    <x-form id="block-new-form" action="/api/block/create" nav="[data-block-created-link]" :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("blkCreate", "新建并编辑")' :allowed="true">
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         <div class="form-grid">
-            {{yield fieldOpen(id="block-new-name", label=t("blkColName", "名称"), required=true)}}
+            <x-field id="block-new-name" :label='t("blkColName", "名称")' required>
             <input type="text" class="form-input" id="block-new-name" name="name" placeholder="{{t("blkNameHint", "块名称，如：站点页眉")}}" required>
-            {{yield fieldClose()}}
-            {{yield fieldOpen(id="block-new-kind", label=t("blkColKind", "类型"))}}
+            </x-field>
+            <x-field id="block-new-kind" :label='t("blkColKind", "类型")'>
             <select name="kind" class="form-select" id="block-new-kind">
                 <option value="block">{{t("blkKindBlock", "区块")}}</option>
                 <option value="header">{{t("blkKindHeader", "页眉")}}</option>
@@ -38,14 +36,14 @@
                 <option value="grid">{{t("blkKindGrid", "多栏布局")}}</option>
                 <option value="snippet">{{t("blkKindSnippet", "片段模板")}}</option>
             </select>
-            {{yield fieldClose()}}
-            {{yield fieldOpen(id="block-new-reuse", label=t("blkColReuse", "复用方式"))}}
+            </x-field>
+            <x-field id="block-new-reuse" :label='t("blkColReuse", "复用方式")'>
             <select name="reuseMode" class="form-select" id="block-new-reuse">
                 <option value="global">{{t("blkReuseGlobal", "全局引用（改一处，引用页一起更新）")}}</option>
                 <option value="template">{{t("blkReuseTpl", "一次性复制（插入即独立，互不影响）")}}</option>
             </select>
-            {{yield fieldClose()}}
+            </x-field>
         </div>
-    {{yield formClose(cancelHref=backURL, cancelLabel=t("uiActionCancel", "取消"), saveLabel=t("blkCreate", "新建并编辑"), allowed=true)}}
+    </x-form>
 </div>
 {{end}}

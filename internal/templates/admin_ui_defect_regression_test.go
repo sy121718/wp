@@ -409,7 +409,7 @@ func TestDrawerFragmentsHaveRootMarker(t *testing.T) {
 			t.Fatalf("读取 %s 失败: %v", f, rerr)
 		}
 		txt := string(raw)
-		if !strings.Contains(txt, "data-drawer-fragment") && !strings.Contains(txt, "drawerOpen(") {
+		if !strings.Contains(txt, "data-drawer-fragment") && !strings.Contains(txt, "drawerOpen(") && !strings.Contains(txt, "<x-drawer") {
 			bad = append(bad, f)
 		}
 	}

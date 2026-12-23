@@ -1,6 +1,5 @@
 {* admin/page/pages_stale.html — 全站待重建清单整页：列表页只留入口徽章，清单在这里，支持筛选与重建。 *}
 {{extends "../layout.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{block pageTitle()}}{{t("pgImpactHeading", "全站待重建")}}{{end}}
 {{block body()}}
 {{canPublish := canAccess("/api/page/publish", "POST")}}
@@ -54,9 +53,9 @@
             {{csrfField()}}
             <div data-write-result hidden></div>
             {{if canBulk}}
-            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
-                {{yield bulkBtn(label=t("pgStaleBulkBtn", "重建选中"), confirm=t("pgStaleBulkAsk", "重建选中的待重建页面？"))}}
-            {{yield bulkBarClose()}}
+            <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+                <x-bulk-btn :label='t("pgStaleBulkBtn", "重建选中")' :confirm='t("pgStaleBulkAsk", "重建选中的待重建页面？")' />
+            </x-bulk-bar>
             {{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("pgImpactHeading", "全站待重建")}}">
             <table class="data-table"{{if canBulk}} data-selectable{{end}}>

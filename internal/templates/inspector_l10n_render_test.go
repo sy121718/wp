@@ -15,6 +15,13 @@ import (
 
 // 非主语言时检查器只渲染可本地化槽位，且复用翻译中心的槽位卡片片段。
 func TestInspectorPanelRendersL10nSlots(t *testing.T) {
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return method == http.MethodPost &&
+				(path == "/api/translations/save" || path == "/api/translations/save-batch" || path == "/api/translations/ai")
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender(".", true))
 	router.Use(func(c *web.Ctx) { jetpkg.AttachScope(c); c.Next() })

@@ -2,7 +2,6 @@
    新建 / 编辑 / 导入各自独立路由；列表不放表单，只保留批量动作与行内删除。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{block pageTitle()}}{{ t("mlMktCtHeading", "联系人") }}{{end}}
 {{block body()}}
 
@@ -57,10 +56,10 @@
 
     <form data-write data-dirty-guard hx-post="/admin/mail/contacts/bulk-status" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-      <div data-write-result></div>
+      <div id="mail-contacts-bulk-result" data-write-result></div>
       {{csrfField()}}
       {{if canBulk}}{{if len(.Contacts) > 0}}
-      {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+      <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
         {{if canUpdateContact}}
         <select class="form-select" name="status" aria-label="{{ t("mlCtStTarget", "目标状态") }}" required>
           <option value="">{{ t("mlCtStPick", "（选择目标状态）") }}</option>
@@ -72,18 +71,18 @@
                 data-confirm="{{t("mlMktBulkStAsk", "把选中的联系人改为所选状态？改成「退订」会同时写入抑制名单，之后不会再被群发到。")}}">{{t("mlMktBulkStSend", "批量改状态")}}</button>
         {{end}}
         {{if canDeleteContact}}
-        <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
-                hx-post="/api/mail/contact/delete"
+        <button type="button" class="btn btn-sm btn-danger" data-requires-js hidden data-write data-write-reload
+                hx-post="/api/mail/contact/delete" hx-include="closest form" hx-target="#mail-contacts-bulk-result" hx-swap="innerHTML" hx-sync="this:drop"
                 data-confirm="{{t("mlMktBulkDelAsk", "删除选中的联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
         {{end}}
         {{if canTagContact}}
         <input class="form-input" type="text" name="add" aria-label="{{ t("mlMktBulkTagAdd", "加上标签") }}" placeholder="{{ t("mlBulkTagAddPh", "加上标签：vip,华南") }}">
         <input class="form-input" type="text" name="remove" aria-label="{{ t("mlMktBulkTagRm", "去掉标签") }}" placeholder="{{ t("mlBulkTagDelPh", "去掉标签：vip") }}">
-        <button type="submit" class="btn btn-sm" data-requires-js hidden
-                hx-post="/api/mail/contact/tag"
+        <button type="button" class="btn btn-sm" data-requires-js hidden data-write data-write-reload
+                hx-post="/api/mail/contact/tag" hx-include="closest form" hx-target="#mail-contacts-bulk-result" hx-swap="innerHTML" hx-sync="this:drop"
                 data-confirm="{{t("mlMktBulkTagAsk", "给选中的联系人打标签？填在「去掉」里的标签会从他们身上移除。")}}">{{t("mlBulkTagApply", "批量打标签")}}</button>
         {{end}}
-      {{yield bulkBarClose()}}
+      </x-bulk-bar>
       {{end}}{{end}}
       <p class="form-hint" data-write-status role="status" hidden></p>
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlMktCtHeading", "联系人") }}">

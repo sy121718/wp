@@ -1,0 +1,282 @@
+{* admin/system/audit_logs.html — 审计与日志中心：控制面操作流水（sys_audit_logs）与跨模块设置变更（setting_audit_logs）。 *}
+{{extends "../layout.html"}}
+{{import "components/audit_labels.html"}}
+{{block pageTitle()}}{{ t("auditLogTitle", "操作日志") }}{{end}}
+{{block body()}}
+{{sum := .Summary}}
+{{f := .OpsFilter}}
+{{isSetTab := isset(.ActiveTab) && .ActiveTab == "settings"}}
+<div class="stack">
+
+    {{include "components/audit_tabs.html" map("active", (isSetTab ? "settings" : "ops"))}}
+
+    <div class="settings-summary-grid" role="region" aria-label="{{ t("auditSumRegion", "审计统计概览") }}">
+        <a class="settings-summary-card audit-stat-link" href="/admin/system/audit-logs?tab=ops">
+            <span class="settings-summary-kicker">{{ t("auditSumTotal", "操作记录总数") }}</span>
+            <span class="settings-summary-value tabular-nums">{{sprintf("%v", sum.Total)}}</span>
+            <span class="settings-summary-sub">{{ t("auditTotalSub", "全站追加式操作流水") }}</span>
+        </a>
+        <div class="settings-summary-card">
+            <span class="settings-summary-kicker">{{ t("auditSumToday", "今日操作") }}</span>
+            <span class="settings-summary-value tabular-nums">{{sprintf("%v", sum.Today)}}</span>
+            <span class="settings-summary-sub">{{ t("auditTodaySub", "含写操作、导出与登录登出") }}</span>
+        </div>
+        <a class="settings-summary-card audit-stat-link" href="/admin/system/audit-logs?tab=ops&status=fail">
+            <span class="settings-summary-kicker">{{ t("auditSumFail", "异常 / 失败") }}</span>
+            <span class="settings-summary-value tabular-nums{{if sum.Failed > 0}} text-danger{{end}}">{{sprintf("%v", sum.Failed)}}</span>
+            <span class="settings-summary-sub">{{ t("auditSumFailSub", "HTTP 4xx / 5xx 记录") }}</span>
+        </a>
+        <a class="settings-summary-card audit-stat-link" href="/admin/system/audit-logs?tab=settings">
+            <span class="settings-summary-kicker">{{ t("auditSumOps", "活跃操作人") }}</span>
+            <span class="settings-summary-value tabular-nums">{{sprintf("%v", sum.ActiveOperators)}}</span>
+            <span class="settings-summary-sub">{{ t("auditSumSetSub", "设置变更累计") }} {{sprintf("%v", sum.SettingTotal)}} {{ t("auditUnitRow", "条") }}</span>
+        </a>
+    </div>
+
+    {{if isset(.LoadErr) && .LoadErr}}
+    <p class="badge badge-warning" role="alert">{{.LoadErr}}</p>
+    {{end}}
+
+    {{if !isSetTab}}
+    <div class="stack">
+        <x-list-filter>
+        <form class="filter-fields" method="get" action="/admin/system/audit-logs" data-auto-filter>
+            <input type="hidden" name="tab" value="ops">
+            <x-search id="audit-ops-kw" name="keyword" :value="f.Keyword" :placeholder='t("auditKwPh", "路径 / 动作 / IP / 摘要")' :label='t("auditKwLabel", "关键词")' />
+            <div class="filter-field">
+                <label for="audit-ops-operator">{{ t("auditColOp", "操作人") }}</label>
+                <select class="form-select" id="audit-ops-operator" name="operator">
+                    <option value="">{{ t("auditAllOp", "全部操作人") }}</option>
+                    {{range _, op := .OpsOperators}}
+                    <option value="{{op}}"{{if op == f.Operator}} selected{{end}}>{{op}}</option>
+                    {{end}}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label for="audit-ops-module">{{ t("auditColMod", "模块") }}</label>
+                <select class="form-select" id="audit-ops-module" name="module">
+                    <option value="">{{ t("auditAllMod", "全部模块") }}</option>
+                    {{range _, m := .OpsModules}}
+                    {{yield auditModOption(mod=m, selected=f.Module)}}
+                    {{end}}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label for="audit-ops-action">{{ t("auditColAct", "动作类型") }}</label>
+                <select class="form-select" id="audit-ops-action" name="actionType">
+                    <option value="">{{ t("auditAllAct", "全部动作") }}</option>
+                    {{yield auditActionOptions(selected=f.ActionType)}}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label for="audit-ops-method">{{ t("auditColMeth", "方法") }}</label>
+                <select class="form-select" id="audit-ops-method" name="method">
+                    <option value="">{{ t("auditAllMeth", "全部方法") }}</option>
+                    <option value="POST"{{if f.Method == "POST"}} selected{{end}}>POST</option>
+                    <option value="PUT"{{if f.Method == "PUT"}} selected{{end}}>PUT</option>
+                    <option value="PATCH"{{if f.Method == "PATCH"}} selected{{end}}>PATCH</option>
+                    <option value="DELETE"{{if f.Method == "DELETE"}} selected{{end}}>DELETE</option>
+                    <option value="GET"{{if f.Method == "GET"}} selected{{end}}>GET ({{ t("auditActExport", "导出") }})</option>
+                </select>
+            </div>
+            <div class="filter-field">
+                <label for="audit-ops-status">{{ t("auditColRes", "响应状态") }}</label>
+                <select class="form-select" id="audit-ops-status" name="status">
+                    <option value="">{{ t("auditAllStat", "全部状态") }}</option>
+                    {{yield auditStatusOptions(selected=f.Status)}}
+                </select>
+            </div>
+            <div class="filter-field">
+                <span class="filter-axis-label">{{ t("auditColTime", "时间范围") }}</span>
+                {{include "../partials/date_filter.html" map(
+                    "idPrefix", "audit-ops",
+                    "formAction", "",
+                    "fromName", "dateFrom", "toName", "dateTo",
+                    "from", f.DateFrom, "to", f.DateTo,
+                    "presetName", "preset",
+                    "resetHref", "",
+                    "hint", "",
+                    "showActions", "0")}}
+            </div>
+            <x-filter-reset :href='"/admin/system/audit-logs?tab=ops"' :active=".OpsHasFilter" />
+        </form>
+        </x-list-filter>
+
+        <x-list-card>
+            <x-slot:actions>
+                {{badge("mute", t("auditTotal", "共") + " " + .OpsTotalText)}}
+            </x-slot:actions>
+            <span hidden data-export-url="/admin/system/audit-logs/export" data-export-fields='[{"key":"time","label":"时间"},{"key":"operator","label":"操作人"},{"key":"operatorId","label":"操作人ID"},{"key":"method","label":"HTTP方法"},{"key":"module","label":"模块"},{"key":"action","label":"动作"},{"key":"path","label":"请求路径"},{"key":"status","label":"状态码"},{"key":"latencyMs","label":"耗时(ms)"},{"key":"ip","label":"客户端IP"},{"key":"query","label":"脱敏参数"},{"key":"userAgent","label":"User-Agent"}]'></span>
+            <div class="table-wrap table-scroll" tabindex="0">
+                <table class="data-table" data-selectable>
+                    <thead>
+                        <tr>
+                            <th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelAll", "全选") }}"></th>
+                            <th>{{ t("auditColTime", "时间") }}</th>
+                            <th>{{ t("auditColOp", "操作人") }}</th>
+                            <th>{{ t("auditColAct", "动作") }}</th>
+                            <th>{{ t("auditColMod", "模块") }}</th>
+                            <th>{{ t("auditColPath", "请求路径") }}</th>
+                            <th>{{ t("auditColRes", "状态 / 耗时") }}</th>
+                            <th>{{ t("auditColDet", "详情") }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{if len(.Ops) == 0}}
+                        <tr><td colspan="8" class="cell-wrap">
+                            {{include "../partials/empty_state.html" map("title", t("auditOpsEmpty", "没有匹配的操作记录"))}}
+                        </td></tr>
+                        {{else}}
+                        {{range _, row := .Ops}}
+                        {{actTone := "mute"}}{{actLabel := row.ActionKind}}
+                        {{if row.ActionKind == "login"}}{{actTone = "info"}}{{actLabel = t("auditActLogin", "登录")}}
+                        {{else if row.ActionKind == "logout"}}{{actTone = "mute"}}{{actLabel = t("auditActLogout", "退出")}}
+                        {{else if row.ActionKind == "export"}}{{actTone = "info"}}{{actLabel = t("auditActExport", "导出")}}
+                        {{else if row.ActionKind == "delete"}}{{actTone = "danger"}}{{actLabel = t("auditActDelete", "删除")}}
+                        {{else if row.ActionKind == "save"}}{{actTone = "mute"}}{{actLabel = t("auditActSave", "保存")}}
+                        {{else if row.ActionKind == "create"}}{{actTone = "info"}}{{actLabel = t("auditActCreate", "新增")}}
+                        {{else if row.ActionKind == "update"}}{{actTone = "mute"}}{{actLabel = t("auditActUpdate", "修改")}}
+                        {{else if row.ActionKind == "test"}}{{actTone = "mute"}}{{actLabel = t("auditActTest", "检测")}}
+                        {{else if row.ActionKind == "enable"}}{{actTone = "success"}}{{actLabel = t("auditActEnable", "启用")}}
+                        {{else if row.ActionKind == "disable"}}{{actTone = "warning"}}{{actLabel = t("auditActDisable", "停用")}}
+                        {{else if row.ActionKind == "verify"}}{{actTone = "info"}}{{actLabel = t("auditActVerify", "验证")}}{{end}}
+                        <tr>
+                            <td class="col-check"><input type="checkbox" name="ids" value="{{row.ID}}" data-row-check aria-label="{{row.Path}}"></td>
+                            <td class="text-mute text-sm tabular-nums" data-label="{{ t("auditColTime", "时间") }}">{{dateTimeSecond(row.CreateTime)}}</td>
+                            <td data-label="{{ t("auditColOp", "操作人") }}">
+                                {{if row.OperatorName}}{{row.OperatorName}}{{else if row.OperatorID > 0}}#{{row.OperatorID}}{{else}}<span class="text-mute">{{ t("auditAnon", "未登录") }}</span>{{end}}
+                            </td>
+                            <td data-label="{{ t("auditColAct", "动作") }}">
+                                {{badge(actTone, actLabel)}}
+                                <span class="audit-method-tag">{{row.Method}}</span>
+                            </td>
+                            <td data-label="{{ t("auditColMod", "模块") }}">
+                                <span>{{yield auditModLabel(mod=row.Module)}}</span>
+                            </td>
+                            <td class="audit-path-cell text-sm" data-label="{{ t("auditColPath", "请求路径") }}" title="{{row.Path}}"><code>{{row.Path}}</code></td>
+                            <td class="tabular-nums" data-label="{{ t("auditColRes", "状态 / 耗时") }}">
+                                {{if row.StatusCode >= 500}}{{badge("danger", sprintf("%v", row.StatusCode))}}{{else if row.StatusCode >= 400}}{{badge("warning", sprintf("%v", row.StatusCode))}}{{else}}{{badge("success", sprintf("%v", row.StatusCode))}}{{end}}
+                                <span class="text-mute text-sm">{{row.LatencyMs}} ms</span>
+                            </td>
+                            <td data-label="{{ t("auditColDet", "详情") }}" class="peek-cell">
+                                <span class="peek-host" data-wb-hover="pin">
+                                    <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false">{{if row.ClientIP}}{{row.ClientIP}}{{else}}{{ t("auditViewDet", "查看") }}{{end}}</button>
+                                    <template class="wb-hover-panel">
+                                        <div class="peek-panel audit-peek-panel" role="dialog" aria-label="{{ t("auditColDet", "详情") }}">
+                                            <div class="peek-head">
+                                                <span class="peek-title">{{yield auditModLabel(mod=row.Module)}} · {{actLabel}}</span>
+                                                <button type="button" class="peek-close" data-wb-hover-close aria-label="{{ t("navActClose", "关闭") }}">×</button>
+                                            </div>
+                                            <dl class="audit-detail-list">
+                                                <div><dt>路径</dt><dd><code>{{row.Method}} {{row.Path}}</code></dd></div>
+                                                <div><dt>操作人</dt><dd>{{if row.OperatorName}}{{row.OperatorName}}{{else}}未登录{{end}}{{if row.OperatorID > 0}} (#{{row.OperatorID}}){{end}}</dd></div>
+                                                <div><dt>模块 / 动作</dt><dd><code>{{row.Module}} / {{row.Action}}</code></dd></div>
+                                                <div><dt>IP</dt><dd><code>{{if row.ClientIP}}{{row.ClientIP}}{{else}}-{{end}}</code></dd></div>
+                                                {{if row.ProjectID}}<div><dt>工程</dt><dd><code>{{row.ProjectID}}</code></dd></div>{{end}}
+                                                {{if row.QuerySummary}}<div><dt>脱敏参数</dt><dd><code>{{row.QuerySummary}}</code></dd></div>{{end}}
+                                                {{if row.UserAgent}}<div><dt>UA</dt><dd class="audit-ua-val">{{row.UserAgent}}</dd></div>{{end}}
+                                            </dl>
+                                        </div>
+                                    </template>
+                                </span>
+                            </td>
+                        </tr>
+                        {{end}}
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+            {{if len(.Ops) > 0}}
+            {{pg := .OpsPagination.Paging().WithBase(pageBase("/admin/system/audit-logs", "page", "limit"))}}
+            {{include "../partials/pagination.html" paginationProps(pg, "/admin/system/audit-logs")}}
+            {{end}}
+        </x-list-card>
+    </div>
+    {{else}}
+    <div class="stack">
+        <x-list-filter>
+        <form class="filter-fields" method="get" action="/admin/system/audit-logs" data-auto-filter>
+            <input type="hidden" name="tab" value="settings">
+            <x-search id="audit-set-kw" name="setKeyword" :value=".SetKeyword" :placeholder='t("auditSetPh", "设置键 / 旧值 / 新值")' :label='t("auditKwLabel", "关键词")' />
+            <div class="filter-field">
+                <label for="audit-set-operator">{{ t("auditColOp", "操作人") }}</label>
+                <select class="form-select" id="audit-set-operator" name="setOperator">
+                    <option value="">{{ t("auditAllOp", "全部操作人") }}</option>
+                    {{range _, op := .SetsOperators}}
+                    <option value="{{op}}"{{if op == .SetOperator}} selected{{end}}>{{op}}</option>
+                    {{end}}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label for="audit-set-module">{{ t("auditColMod", "模块") }}</label>
+                <select class="form-select" id="audit-set-module" name="setModule">
+                    <option value="">{{ t("auditAllMod", "全部模块") }}</option>
+                    {{range _, m := .SetsModules}}
+                    {{yield auditModOption(mod=m, selected=.SetModule)}}
+                    {{end}}
+                </select>
+            </div>
+            <div class="filter-field">
+                <span class="filter-axis-label">{{ t("auditColTime", "时间范围") }}</span>
+                {{include "../partials/date_filter.html" map(
+                    "idPrefix", "audit-set",
+                    "formAction", "",
+                    "fromName", "setDateFrom", "toName", "setDateTo",
+                    "from", .SetDateFrom, "to", .SetDateTo,
+                    "presetName", "setPreset",
+                    "resetHref", "",
+                    "hint", "",
+                    "showActions", "0")}}
+            </div>
+            <x-filter-reset :href='"/admin/system/audit-logs?tab=settings"' :active=".SetsHasFilter" />
+        </form>
+        </x-list-filter>
+
+        <x-list-card>
+            <x-slot:actions>
+                {{badge("mute", t("auditTotal", "共") + " " + .SetsTotalText)}}
+            </x-slot:actions>
+            <div class="table-wrap table-scroll" tabindex="0">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>{{ t("auditColTime", "时间") }}</th>
+                            <th>{{ t("auditColOp", "操作人") }}</th>
+                            <th>{{ t("auditColMod", "模块") }}</th>
+                            <th>{{ t("auditColKey", "设置键") }}</th>
+                            <th>{{ t("auditColDiff", "变更内容（旧值 → 新值）") }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{if len(.Sets) == 0}}
+                        <tr><td colspan="5" class="cell-wrap">
+                            {{include "../partials/empty_state.html" map("title", t("auditSetEmpty", "没有匹配的设置变更记录"))}}
+                        </td></tr>
+                        {{else}}
+                        {{range _, row := .Sets}}
+                        <tr>
+                            <td class="text-mute text-sm tabular-nums" data-label="{{ t("auditColTime", "时间") }}">{{dateTimeSecond(row.CreateTime)}}</td>
+                            <td data-label="{{ t("auditColOp", "操作人") }}">{{if row.OperatorName}}{{row.OperatorName}}{{else if row.OperatorID}}#{{row.OperatorID}}{{else}}-{{end}}</td>
+                            <td data-label="{{ t("auditColMod", "模块") }}">{{yield auditModBadge(mod=row.Module)}}</td>
+                            <td data-label="{{ t("auditColKey", "设置键") }}"><code>{{row.SettingKey}}</code></td>
+                            <td class="cell-wrap text-sm" data-label="{{ t("auditColDiff", "变更内容") }}">
+                                <div class="audit-diff">
+                                    {{if row.OldValue}}<span class="audit-diff-old">{{row.OldValue}}</span><span class="audit-diff-arrow">→</span>{{end}}
+                                    <span class="audit-diff-new">{{if row.NewValue}}{{row.NewValue}}{{else}}-{{end}}</span>
+                                </div>
+                            </td>
+                        </tr>
+                        {{end}}
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+            {{if len(.Sets) > 0}}
+            {{spg := .SetsPagination.Paging().WithBase(pageBase("/admin/system/audit-logs", "setPage"))}}
+            {{include "../partials/pagination.html" paginationProps(spg, "/admin/system/audit-logs")}}
+            {{end}}
+        </x-list-card>
+    </div>
+    {{end}}
+</div>
+{{end}}

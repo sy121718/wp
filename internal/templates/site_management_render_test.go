@@ -36,37 +36,70 @@ func TestSiteManagementPageAndWriteFragmentSharePanel(t *testing.T) {
 		if strings.Count(full, "<h1") != 1 || !strings.Contains(full, ">站点管理</h1>") || !strings.Contains(full, fragment) {
 			t.Fatal("整页必须只显示一个标题，并复用写响应的站点区域")
 		}
-		if !strings.HasPrefix(fragment, `<div class="ui-page" id="sites-page"`) || strings.Count(fragment, `id="sites-page"`) != 1 || strings.Contains(fragment, "<h1") {
+		if !strings.HasPrefix(fragment, `<div class="stack" id="sites-page"`) || strings.Count(fragment, `id="sites-page"`) != 1 || strings.Contains(fragment, "<h1") {
 			t.Fatal("局部响应必须只有站点区域，不得带整页壳")
 		}
 		if !strings.Contains(fragment, ">演示站</strong>") || !strings.Contains(fragment, "store.example.com") {
 			t.Fatal("站点和绑定域名应对可读成员可见")
 		}
+		if strings.Contains(fragment, `hx-post="/admin/sites/create"`) || strings.Contains(fragment, `hx-post="/admin/sites/domains/bind"`) {
+			t.Fatal("列表页不应内嵌新建或绑定表单，应统一收进右侧抽屉")
+		}
 		forms := regexp.MustCompile(`(?s)<form\b[^>]*hx-post="(/admin/sites[^\"]+)"[^>]*>.*?</form>`).FindAllStringSubmatch(fragment, -1)
 		if !writable {
-			if len(forms) != 0 {
-				t.Fatal("没有写权限时不得渲染任何站点写入口")
+			if len(forms) != 0 || strings.Contains(fragment, "/admin/sites/new") || strings.Contains(fragment, "/admin/sites/domains") {
+				t.Fatal("没有写权限时不得渲染任何站点写入口或抽屉按钮")
 			}
 			continue
 		}
-		editable := 0
+		if !strings.Contains(fragment, `hx-get="/admin/sites/new?projectId=project-a"`) ||
+			!strings.Contains(fragment, `hx-get="/admin/sites/domains?projectId=project-a&amp;siteId=site-a"`) {
+			t.Fatal("可写成员应能从列表页打开新建站点抽屉和域名管理抽屉")
+		}
+		if len(forms) != 3 {
+			t.Fatalf("草稿站点列表行应有 3 个行内动作表单（启用/设为默认/删除），实际 %d", len(forms))
+		}
 		for _, form := range forms {
 			if !strings.Contains(form[0], `hx-target="#sites-page" hx-swap="outerHTML"`) ||
-				!strings.Contains(form[0], `name="projectId" value="project-a"`) {
-				t.Fatalf("站点操作未指向当前区域或工程：%s", form[1])
-			}
-			if form[1] == "/admin/sites/create" || form[1] == "/admin/sites/domains/bind" {
-				editable++
-				if strings.Count(form[0], "data-write-status") != 1 {
-					t.Fatalf("输入表单必须有自己唯一的错误区：%s", form[1])
-				}
-			}
-			if form[1] != "/admin/sites/create" && !strings.Contains(form[0], `name="siteId" value="site-a"`) {
-				t.Fatalf("操作必须保留当前站点 ID：%s", form[1])
+				!strings.Contains(form[0], `name="projectId" value="project-a"`) ||
+				!strings.Contains(form[0], `name="siteId" value="site-a"`) {
+				t.Fatalf("站点行内操作未指向当前区域、工程或站点：%s", form[1])
 			}
 		}
-		if len(forms) != 7 || editable != 2 {
-			t.Fatalf("草稿站点应有七个写入口，其中两个可编辑，实际 %d/%d", len(forms), editable)
+	}
+
+	// 验证两个抽屉模板可独立渲染且包含完整写表单。
+	newDrawer := renderSite("admin/project/drawers/site_new.html")
+	if !strings.Contains(newDrawer, `hx-post="/admin/sites/create"`) || !strings.Contains(newDrawer, `name="primaryDomain"`) {
+		t.Fatal("新建站点抽屉缺少提交入口或主域名字段")
+	}
+	editData := pageview.ViewMap(map[string]any{
+		"Site":             data["Sites"].([]projectdto.SiteResp)[0],
+		"EnabledLangsText": "zh-CN,en-US",
+	})
+	editOut, err := render(t, set, "admin/project/drawers/site_edit.html", editData)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"data-drawer-fragment", `hx-post="/admin/sites/update"`, `name="siteDesc"`, `name="name"`, `value="演示站"`} {
+		if !strings.Contains(editOut, want) {
+			t.Fatalf("编辑站点抽屉缺少 %q", want)
+		}
+	}
+	domData := pageview.ViewMap(map[string]any{
+		"Site":         data["Sites"].([]projectdto.SiteResp)[0],
+		"CaddyBuiltIn": true,
+	})
+	domOut, err := render(t, set, "admin/project/drawers/site_domains.html", domData)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(domOut, "data-drawer-fragment") {
+		t.Fatal("域名管理抽屉根节点必须带 data-drawer-fragment")
+	}
+	for _, want := range []string{`hx-post="/admin/sites/domains/bind"`, `hx-post="/admin/sites/domains/check"`, `hx-post="/admin/sites/domains/verify"`, `hx-post="/admin/sites/domains/unbind"`, "store.example.com"} {
+		if !strings.Contains(domOut, want) {
+			t.Fatalf("域名管理抽屉缺少 %q", want)
 		}
 	}
 }

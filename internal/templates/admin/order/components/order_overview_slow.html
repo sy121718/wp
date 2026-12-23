@@ -1,0 +1,19 @@
+{* admin/order/components/order_overview_slow.html — 订单概览「滞销商品」按需懒加载区块。 *}
+<section class="card card-body">
+    <h2 class="card-title">{{ t("oeOvSlow", "滞销榜（销量最低）") }}</h2>
+    {{if len(.SlowProducts) == 0}}<p class="hint">{{ t("oeSlowEmpty", "这段时间没有可统计销量的商品。") }}</p>{{else}}
+    <x-dot-bars :title='t("oeOvSlow", "滞销榜（销量最低）")'>
+        {{range _, r := .SlowProducts}}
+        <li data-bar-item data-label="{{r.Label}}" data-value="{{r.Value}}">{{r.Label}}</li>
+        {{end}}
+    </x-dot-bars>
+    <table class="data-table">
+        <thead><tr><th>{{ t("oeOvProduct", "商品") }}</th><th>{{ t("oeOvUnits", "销量") }}</th></tr></thead>
+        <tbody>
+        {{range _, r := .SlowProducts}}
+        <tr><td data-label="{{ t("oeOvProduct", "商品") }}">{{r.Label}}</td><td data-label="{{ t("oeOvUnits", "销量") }}">{{r.Value}}</td></tr>
+        {{end}}
+        </tbody>
+    </table>
+    {{end}}
+</section>

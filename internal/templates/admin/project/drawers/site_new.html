@@ -1,0 +1,35 @@
+{* admin/project/drawers/site_new.html — 新建站点抽屉（遵循 admin-ui-jet-htmx drawer_shell 规范）。 *}
+<x-drawer id="site-new-form" action="/admin/sites/create" reload close="[data-drawer]" :saveLabel='t("sitesAddBtn", "创建站点")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
+    <input type="hidden" name="projectId" value="{{.SelectedProjectID}}">
+    <div class="form-grid">
+        <div class="form-field">
+            <label class="form-label req" for="site-create-code">{{t("sitesCode", "站点代号")}}</label>
+            <input class="form-input" id="site-create-code" type="text" name="code" required placeholder="shop" autocomplete="off">
+        </div>
+        <div class="form-field">
+            <label class="form-label req" for="site-create-name">{{t("sitesName", "站点名称")}}</label>
+            <input class="form-input" id="site-create-name" type="text" name="name" required placeholder="{{t("sitesNamePh", "品牌商城")}}" autocomplete="off">
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="form-label req" for="site-create-domain">{{t("sitesDomain", "主域名")}}</label>
+            <input class="form-input" id="site-create-domain" type="text" name="primaryDomain" required placeholder="shop.example.com" autocomplete="off">
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="site-create-theme">{{t("sitesSkin", "初始皮肤")}}</label>
+            <select class="form-select" id="site-create-theme" name="themeId">
+                <option value="">{{t("sitesBaseApp", "空白外观")}}</option>
+                {{range _, th := .Themes}}
+                <option value="{{th.ID}}">{{th.Name}}</option>
+                {{end}}
+            </select>
+        </div>
+        <div class="form-field">
+            <label class="form-label" for="site-create-deflang">{{t("sitesDefLang", "默认语言")}}</label>
+            <input class="form-input" id="site-create-deflang" type="text" name="defaultLang" placeholder="zh-CN" autocomplete="off">
+        </div>
+        <div class="form-field form-field--wide">
+            <label class="form-label" for="site-create-langs">{{t("sitesLangs", "启用语言（逗号分隔）")}}</label>
+            <input class="form-input" id="site-create-langs" type="text" name="enabledLangs" placeholder="zh-CN,en-US" autocomplete="off">
+        </div>
+    </div>
+</x-drawer>

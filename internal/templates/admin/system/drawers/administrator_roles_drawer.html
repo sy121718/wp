@@ -3,6 +3,7 @@
       hx-post="/api/admin/role/save" hx-target="find [data-write-result]" hx-swap="innerHTML"
       hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
       data-write="update" data-write-close="[data-drawer]" data-write-reload>
+    {{csrfField()}}
     <p data-write-status role="status" aria-live="polite" hidden></p>
     <div data-write-result hidden></div>
     <input type="hidden" name="user_id" value="{{.Account.ID}}">
@@ -27,6 +28,6 @@
     {{end}}
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
-        {{if len(.Rows) > 0}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admRoleSave", "保存角色")}}</button>{{end}}
+        {{if len(.Rows) > 0 && canAccess("/api/admin/role/save", "POST")}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admRoleSave", "保存角色")}}</button>{{end}}
     </div>
 </form>

@@ -2,8 +2,6 @@
    列表页标准部件：list_shell（筛选/卡头/工具栏）+ bulk_bar（批量条）+ emptyState（空态）。
    新建页与编辑页是 form_shell + form_field 的黄金样板。 *}
 {{extends "../layout.html"}}
-{{import "../partials/bulk_bar.html"}}
-{{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{ t("invWhyTitle", "变动原因字典") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -17,6 +15,7 @@
 {{emptyLabel := ""}}
 {{if canCreate}}{{emptyLabel = "＋ " + t("invWhyCreate", "新建自定义原因")}}{{end}}
 <div class="stack">
+    {{include "components/inventory_settings_tabs.html" map("active", "reasons", "project", selectedProject)}}
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
@@ -47,7 +46,7 @@
         <form id="reasons-bulk-form" data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/reasons/bulk-status?%s", (.ListQuery))) }}" hx-post="/admin/inventory/reasons/bulk-status?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
         {{csrfField()}}<input type="hidden" name="projectId" value="{{selectedProject}}">
         {{if len(.Reasons) > 0}}
-        {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+        <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
             {{if canUpdate}}
             <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="active">{{ t("invWhyEnable", "启用") }}</button>
             <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="disabled">{{ t("invWhyDisable", "停用") }}</button>
@@ -55,12 +54,11 @@
             {{if canDelete}}
             <button data-requires-js hidden type="submit" form="reasons-bulk-del" class="btn btn-sm btn-danger">{{ t("uiBulkDel", "批量删除") }}</button>
             {{end}}
-        {{yield bulkBarClose()}}
+        </x-bulk-bar>
         {{end}}
         {{end}}
-        {{yield tableOpen(cls="data-table data-table-wide", selectable=canBulk)}}
-            <th>{{ t("invWhyColDir", "方向") }}</th><th>{{ t("invWhyColName", "名称") }}</th><th>code</th><th>{{ t("invWhyColOrigin", "来源") }}</th><th>{{ t("invWhyColState", "状态") }}</th><th>{{ t("invPhSort", "排序") }}</th>{{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}
-        {{yield tableHeadClose()}}
+        <x-table cls="data-table data-table-wide" :selectable='canBulk'>
+<x-slot:head><th>{{ t("invWhyColDir", "方向") }}</th><th>{{ t("invWhyColName", "名称") }}</th><th>code</th><th>{{ t("invWhyColOrigin", "来源") }}</th><th>{{ t("invWhyColState", "状态") }}</th><th>{{ t("invPhSort", "排序") }}</th>{{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}</x-slot:head>
             {{if len(.Reasons) == 0}}
             {{yield tableEmptyRow(cols=dataCols, title=t("invWhyEmptyHead", "还没有变动原因"), selectable=canBulk)}}
             {{else}}
@@ -94,7 +92,7 @@
             </tr>
             {{end}}
             {{end}}
-        {{yield tableClose()}}
+        </x-table>
         {{if canBulk}}
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
@@ -125,6 +123,8 @@
         {{end}}
         {{end}}
         {{if canUpdate}}
+        <div data-write-host>
+        <p class="form-hint" data-write-status role="status" hidden></p>
         {{range _, r := .Reasons}}
         <form data-write id="reason-status-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/reason/update?%s", (.ListQuery))) }}" hidden hx-post="/admin/inventory/reason/update?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             {{csrfField()}}<input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -132,6 +132,7 @@
             <div data-write-result></div>
         </form>
         {{end}}
+        </div>
         {{end}}
     </x-list-card>
 </div>

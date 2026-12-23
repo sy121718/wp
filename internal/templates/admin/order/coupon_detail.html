@@ -35,8 +35,8 @@
         <dl class="kv">
             <div class="kv-item"><dt>{{t("cpnColCode", "优惠码")}}</dt><dd><code>{{cp.Code}}</code></dd></div>
             <div class="kv-item"><dt>{{t("cpnColName", "名称")}}</dt><dd>{{if cp.Name}}{{cp.Name}}{{else}}—{{end}}</dd></div>
-            <div class="kv-item"><dt>{{t("cpnColDiscount", "优惠")}}</dt><dd><strong>{{cp.DiscountLabel}}</strong></dd></div>
-            <div class="kv-item"><dt>{{t("cpnColMinSubtot", "最低消费")}}</dt><dd>{{if cp.MinSubtotalLabel}}{{cp.MinSubtotalLabel}}{{else}}—{{end}}</dd></div>
+            <div class="kv-item"><dt>{{t("cpnColDiscount", "优惠")}}</dt><dd><strong>{{if cp.DiscountType == "percent"}}{{fill(t("cpnPctOff", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("cpnFixedOff", "减 {value} 元"), "value", money(cp.DiscountValue, ""))}}{{end}}</strong></dd></div>
+            <div class="kv-item"><dt>{{t("cpnColMinSubtot", "最低消费")}}</dt><dd>{{fill(t("cpnDiscountYuan", "{value} 元"), "value", money(cp.MinSubtotal, ""))}}</dd></div>
             <div class="kv-item"><dt>{{t("cpnColUsed", "已用 / 上限")}}</dt><dd>{{cp.UsedCount}} / {{if cp.MaxUses}}{{cp.MaxUses}}{{else}}{{t("cpnUnlimited", "不限")}}{{end}}</dd></div>
             <div class="kv-item"><dt>{{t("cpnColPerUser", "每人限用")}}</dt><dd>{{if cp.PerUserLimit}}{{cp.PerUserLimit}}{{else}}{{t("cpnUnlimited", "不限")}}{{end}}</dd></div>
             <div class="kv-item"><dt>{{t("cpnColWindow", "有效期")}}</dt><dd>{{if cp.StartsAt}}{{dateTime(cp.StartsAt)}}{{else}}—{{end}} ~ {{if cp.EndsAt}}{{dateTime(cp.EndsAt)}}{{else}}{{t("cpnUnlimited", "不限")}}{{end}}</dd></div>

@@ -1,20 +1,17 @@
 {* admin/traffic/drawers/index_crawl.html — 抓取体检抽屉：起始 URL / 页面上限 / 链接深度。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{import "../../partials/form_field.html"}}
-{{yield drawerOpen(id="crawl-start-form", action="/admin/traffic/index/crawl", reload=true, close="[data-drawer]")}}
+<x-drawer id="crawl-start-form" action="/admin/traffic/index/crawl" reload close="[data-drawer]" :saveLabel='t("trfCrawlStart", "开始抓取")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/admin/traffic/index/crawl", "POST")'>
     <input type="hidden" name="project" value="{{.ProjectID}}">
-    {{yield fieldOpen(id="crawl-url", label=t("trfCrawlURL", "起始 URL"), required=true, wide=true)}}
+    <x-field id="crawl-url" :label='t("trfCrawlURL", "起始 URL")' required wide :help='t("trfCrlUrlHint", "从这一页开始爬，必须与站点主域一致。")'>
     <input class="form-input" type="url" id="crawl-url" name="url" maxlength="2000" required placeholder="https://example.com/">
-    {{yield fieldClose(help=t("trfCrlUrlHint", "从这一页开始爬，必须与站点主域一致。"))}}
+    </x-field>
 
     <div class="form-grid">
-        {{yield fieldOpen(id="crawl-pages", label=t("trfCrawlMax", "最多页面"))}}
+        <x-field id="crawl-pages" :label='t("trfCrawlMax", "最多页面")'>
         <input class="form-input" type="number" id="crawl-pages" name="max_pages" min="1" max="20" step="1" value="20">
-        {{yield fieldClose()}}
+        </x-field>
 
-        {{yield fieldOpen(id="crawl-depth", label=t("trfCrawlDepth", "链接深度"))}}
+        <x-field id="crawl-depth" :label='t("trfCrawlDepth", "链接深度")'>
         <input class="form-input" type="number" id="crawl-depth" name="max_depth" min="0" max="3" step="1" value="1">
-        {{yield fieldClose()}}
+        </x-field>
     </div>
-{{yield drawerClose(saveLabel=t("trfCrawlStart", "开始抓取"), cancelLabel=t("uiActionCancel", "取消"),
-    allowed=canAccess("/admin/traffic/index/crawl", "POST"))}}
+</x-drawer>

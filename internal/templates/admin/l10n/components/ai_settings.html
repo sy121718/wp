@@ -26,7 +26,9 @@
             <input id="l10n-ai-batchlimit" type="number" class="form-input" name="batchLimit" min="1" max="100" value="{{.BatchLimit}}">
         </div>
     </div>
+    {{if canAccess("/api/translations/settings", "POST")}}
     <div class="action-row">
         <button type="submit" class="btn btn-sm">{{ t("l10nSaveAI", "保存设置") }}</button>
     </div>
+    {{end}}
 </form>

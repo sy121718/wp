@@ -1,6 +1,5 @@
 {* admin/inventory/inventory_warehouses.html — 仓库列表：新建 / 编辑开远程抽屉，行内保留设为默认仓 / 删除。 *}
 {{extends "../layout.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{block pageTitle()}}{{ t("whTitle", "仓库管理") }}{{end}}
 {{block body()}}
 
@@ -44,13 +43,14 @@
         {{if canBulk}}
         <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouses/bulk-delete?%s", (.ListQuery))) }}" hx-post="/admin/inventory/warehouses/bulk-delete?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             <div data-write-result role="status"></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             {{if len(.Warehouses) > 0}}
-            {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+            <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
                 <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger"
                         data-confirm="{{t("whBulkDelAsk", "删除选中的仓库？默认仓或仓内仍有非零库存的会被跳过，其余照常删除。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
-            {{yield bulkBarClose()}}
+            </x-bulk-bar>
             {{end}}
         {{end}}
             <div class="table-wrap table-scroll" tabindex="0">

@@ -111,9 +111,16 @@
             }
             // 其他分组（以及当前页没有二级栏时的任意分组）：直接导航，
             // 目标页服务端会按当前路径渲染该组的二级栏（HasSubnav）。
-            if (first) {
-                location.href = first;
-                return;
+            if (first && !first.startsWith('//')) {
+                try {
+                    var targetURL = new URL(first, location.href);
+                    if (targetURL.origin === location.origin && (targetURL.protocol === 'http:' || targetURL.protocol === 'https:')) {
+                        location.href = targetURL.href;
+                        return;
+                    }
+                } catch (_e) {
+                    // 非法导航地址直接回退为原地切换分组
+                }
             }
             // 该分组下没有可导航路径（例如只有目录）→ 退化为原地切换分组。
             currentKey = key;
@@ -535,6 +542,86 @@
         return !!(tr && tr.hidden);
     }
 
+    function ensureBulkClearBtn(bar: HTMLElement) {
+        if (!bar.querySelector) return;
+        if (typeof document.createElement !== 'function') return;
+        // 勾选态下头部工具栏被原位覆盖：若当前列表支持导出，则在批量条内同步补一个「导出」入口。
+        var card = typeof bar.closest === 'function' ? bar.closest<HTMLElement>('.list-card') : null;
+        var hasExport = !!(card && ((typeof card.hasAttribute === 'function' && card.hasAttribute('data-export-url')) || (typeof card.querySelector === 'function' && card.querySelector('[data-export-url]'))));
+        if (hasExport && !bar.querySelector('[data-list-export]')) {
+            var expBtn = document.createElement('button');
+            expBtn.type = 'button';
+            expBtn.className = 'btn btn-sm bulk-export-btn';
+            expBtn.setAttribute('data-list-export', '');
+            expBtn.textContent = (document.body && document.body.getAttribute('data-list-export-label')) || '导出';
+            var beforeClear = bar.querySelector('[data-bulk-clear]');
+            if (beforeClear) {
+                bar.insertBefore(expBtn, beforeClear);
+            } else {
+                bar.appendChild(expBtn);
+            }
+        }
+        if (bar.querySelector('[data-bulk-clear]')) return;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bulk-clear-btn';
+        btn.setAttribute('data-bulk-clear', '');
+        var label = (document.body && document.body.getAttribute('data-bulk-clear-label')) || '取消选择';
+        btn.setAttribute('aria-label', label);
+        btn.setAttribute('title', label);
+        btn.textContent = '×';
+        bar.appendChild(btn);
+    }
+
+    function clearBulkOverlay(card: HTMLElement | null) {
+        if (!card || !card.classList) return;
+        card.classList.remove('is-bulk-active');
+        if (card.style && typeof card.style.removeProperty === 'function') {
+            card.style.removeProperty('--bulk-head-top');
+            card.style.removeProperty('--bulk-head-h');
+            card.style.removeProperty('--bulk-head-extra');
+        }
+    }
+
+    function syncBulkOverlay(bar: HTMLElement | null, checked: number) {
+        if (!bar || !bar.classList || typeof bar.closest !== 'function') return;
+        var card = bar.closest<HTMLElement>('.list-card');
+        if (!card || !card.classList || typeof card.querySelector !== 'function') return;
+        var head: HTMLElement | null = null;
+        try {
+            head = card.querySelector<HTMLElement>(':scope > .list-card-head');
+        } catch (e) {
+            head = card.querySelector<HTMLElement>('.list-card-head');
+        }
+        if (!head) {
+            clearBulkOverlay(card);
+            return;
+        }
+        if (checked <= 0) {
+            clearBulkOverlay(card);
+            return;
+        }
+        ensureBulkClearBtn(bar);
+        var headTop = typeof head.offsetTop === 'number' ? head.offsetTop : 0;
+        var headH = typeof head.offsetHeight === 'number' ? head.offsetHeight : 0;
+        if (card.style && typeof card.style.setProperty === 'function') {
+            card.style.setProperty('--bulk-head-top', headTop + 'px');
+            card.style.setProperty('--bulk-head-h', headH + 'px');
+            card.style.setProperty('--bulk-head-extra', '0px');
+        }
+        card.classList.add('is-bulk-active');
+        // 若中间表单等祖先建立了新的定位包含块，则回退为原有内联展开条，避免错位覆盖。
+        if (bar.offsetParent && bar.offsetParent !== card) {
+            clearBulkOverlay(card);
+            return;
+        }
+        var barH = typeof bar.offsetHeight === 'number' ? bar.offsetHeight : headH;
+        var extra = Math.max(0, Math.ceil(barH - headH));
+        if (card.style && typeof card.style.setProperty === 'function') {
+            card.style.setProperty('--bulk-head-extra', extra + 'px');
+        }
+    }
+
     function refresh(scope: Element | Document) {
         var items = itemsOf(scope);
         var visible = 0;   // 可见且可选的行数 —— 全选态的分母
@@ -560,6 +647,7 @@
             var tpl = count.getAttribute('data-bulk-template') || '已选 {n} 项';
             count.textContent = tpl.replace('{n}', String(checked));
         }
+        syncBulkOverlay(bar, checked);
     }
 
     function refreshAll(root?: Element | Document) {
@@ -567,6 +655,35 @@
         Array.prototype.forEach.call(ctx.querySelectorAll<HTMLInputElement>('[data-check-all]'), function (b: HTMLInputElement) {
             refresh(scopeOf(b));
         });
+    }
+
+    document.addEventListener('click', function (e) {
+        var t = e.target as Element | null;
+        var clearBtn = t && typeof t.closest === 'function' ? t.closest<HTMLElement>('[data-bulk-clear]') : null;
+        if (!clearBtn) return;
+        var scope = scopeOf(clearBtn);
+        itemsOf(scope).forEach(function (it: HTMLInputElement) {
+            if (it.disabled) return;
+            it.checked = false;
+        });
+        refresh(scope);
+    });
+
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        var bulkResizeRaf = 0;
+        window.addEventListener('resize', function () {
+            if (typeof window.requestAnimationFrame !== 'function') {
+                refreshAll(document);
+                return;
+            }
+            if (bulkResizeRaf) return;
+            bulkResizeRaf = window.requestAnimationFrame(function () {
+                bulkResizeRaf = 0;
+                Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('.list-card.is-bulk-active [data-bulk-bar]'), function (bar: HTMLElement) {
+                    syncBulkOverlay(bar, 1);
+                });
+            });
+        }, { passive: true });
     }
 
     document.addEventListener('change', function (e) {
@@ -1329,8 +1446,397 @@
         refresh.setAttribute('title', labels.refresh);
         refresh.textContent = '↻';
         tools.appendChild(refresh);
+        ensureExportButton(card, tools);
         return tools;
     }
+
+    function exportConfigOf(card: HTMLElement | null): Element | null {
+        if (!card) { return null; }
+        if (typeof card.hasAttribute === 'function' && card.hasAttribute('data-export-url')) {
+            return card;
+        }
+        return typeof card.querySelector === 'function' ? card.querySelector('[data-export-url]') : null;
+    }
+
+    function ensureExportButton(card: HTMLElement, tools: Element | null) {
+        var cfg = exportConfigOf(card);
+        if (!tools || !cfg) { return; }
+        var exportURL = (cfg.getAttribute('data-export-url') || '').trim();
+        if (!exportURL || tools.querySelector('[data-list-export]')) { return; }
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'list-tool-btn';
+        btn.setAttribute('data-list-export', '');
+        var exportLabel = (document.body && document.body.getAttribute('data-list-export-label')) || '导出';
+        btn.setAttribute('aria-label', exportLabel);
+        btn.setAttribute('title', exportLabel);
+        var svgNS = 'http://www.w3.org/2000/svg';
+        var svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        ['M12 3v12', 'm7 10 5 5 5-5', 'M5 21h14'].forEach(function (d) {
+            var path = document.createElementNS(svgNS, 'path');
+            path.setAttribute('d', d);
+            svg.appendChild(path);
+        });
+        btn.appendChild(svg);
+        var before = tools.querySelector('[data-list-columns-toggle]') || tools.querySelector('[data-list-refresh]');
+        if (before) {
+            tools.insertBefore(btn, before);
+        } else {
+            tools.appendChild(btn);
+        }
+    }
+
+    interface ExportFieldSpec {
+        key: string;
+        label: string;
+    }
+
+    function parseExportFields(card: HTMLElement): ExportFieldSpec[] {
+        var cfg = exportConfigOf(card);
+        var raw = cfg ? (cfg.getAttribute('data-export-fields') || '') : '';
+        if (!raw) { return []; }
+        try {
+            var arr: unknown = JSON.parse(raw);
+            if (!Array.isArray(arr)) { return []; }
+            var out: ExportFieldSpec[] = [];
+            arr.forEach(function (item) {
+                if (!item || typeof item !== 'object') { return; }
+                var rec = item as Record<string, unknown>;
+                if (typeof rec['key'] === 'string' && rec['key'].trim()) {
+                    var key = rec['key'].trim();
+                    var label = typeof rec['label'] === 'string' && rec['label'].trim() ? rec['label'].trim() : key;
+                    out.push({ key: key, label: label });
+                }
+            });
+            return out;
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function checkedItemIDs(card: HTMLElement): string[] {
+        var out: string[] = [];
+        Array.prototype.forEach.call(card.querySelectorAll<HTMLInputElement>('input[type="checkbox"][data-check-item]:checked'), function (cb: HTMLInputElement) {
+            if (!cb.disabled && cb.value) { out.push(cb.value); }
+        });
+        return out;
+    }
+
+    function filterFormForCard(card: HTMLElement): HTMLFormElement | null {
+        var prev = card.previousElementSibling;
+        while (prev) {
+            if (prev.matches && prev.matches('.filter-card')) {
+                var f = prev.querySelector<HTMLFormElement>('form');
+                if (f) { return f; }
+            }
+            prev = prev.previousElementSibling;
+        }
+        return document.querySelector<HTMLFormElement>('.filter-card form');
+    }
+
+    var exportDialogEl: HTMLDialogElement | null = null;
+    var activeExportCard: HTMLElement | null = null;
+
+    function buildExportDialog(): HTMLDialogElement {
+        if (exportDialogEl && exportDialogEl.isConnected) { return exportDialogEl; }
+        var dlg = document.createElement('dialog');
+        dlg.className = 'export-dialog';
+        dlg.setAttribute('aria-labelledby', 'wb-export-title');
+
+        var form = document.createElement('form');
+        form.method = 'dialog';
+        form.className = 'export-dialog-form';
+
+        var head = document.createElement('div');
+        head.className = 'export-dialog-head';
+        var title = document.createElement('h2');
+        title.id = 'wb-export-title';
+        title.className = 'export-dialog-title';
+        title.textContent = '导出数据';
+        var closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'export-dialog-close';
+        closeBtn.setAttribute('aria-label', '关闭');
+        closeBtn.textContent = '×';
+        closeBtn.addEventListener('click', function () { dlg.close(); });
+        head.appendChild(title);
+        head.appendChild(closeBtn);
+
+        var body = document.createElement('div');
+        body.className = 'export-dialog-body';
+        body.setAttribute('data-export-body', '');
+
+        var errEl = document.createElement('p');
+        errEl.className = 'export-dialog-err';
+        errEl.setAttribute('role', 'alert');
+        errEl.setAttribute('data-export-err', '');
+        errEl.hidden = true;
+
+        var foot = document.createElement('div');
+        foot.className = 'export-dialog-foot';
+        var cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn';
+        cancelBtn.textContent = '取消';
+        cancelBtn.addEventListener('click', function () { dlg.close(); });
+        var submitBtn = document.createElement('button');
+        submitBtn.type = 'submit';
+        submitBtn.className = 'btn btn-primary';
+        submitBtn.textContent = '开始导出';
+        foot.appendChild(cancelBtn);
+        foot.appendChild(submitBtn);
+
+        form.appendChild(head);
+        form.appendChild(body);
+        form.appendChild(errEl);
+        form.appendChild(foot);
+        dlg.appendChild(form);
+
+        form.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            if (!activeExportCard) { dlg.close(); return; }
+            var cfg = exportConfigOf(activeExportCard);
+            var exportURL = cfg ? (cfg.getAttribute('data-export-url') || '').trim() : '';
+            if (!exportURL) { dlg.close(); return; }
+            var pickedFields: string[] = [];
+            Array.prototype.forEach.call(dlg.querySelectorAll<HTMLInputElement>('input[name="exportField"]:checked'), function (cb: HTMLInputElement) {
+                if (cb.value) { pickedFields.push(cb.value); }
+            });
+            if (pickedFields.length === 0) {
+                errEl.textContent = '请至少勾选一个导出字段。';
+                errEl.hidden = false;
+                return;
+            }
+            errEl.hidden = true;
+
+            var formatEl = dlg.querySelector<HTMLInputElement>('input[name="exportFormat"]:checked');
+            var format = formatEl ? formatEl.value : 'xlsx';
+            var scopeEl = dlg.querySelector<HTMLInputElement>('input[name="exportScope"]:checked');
+            var scope = scopeEl ? scopeEl.value : 'all';
+
+            var params = new URLSearchParams();
+            var filterForm = filterFormForCard(activeExportCard);
+            var scopeKeySet: Record<string, boolean> = { project: true, projectId: true };
+            if (filterForm && typeof FormData === 'function') {
+                new FormData(filterForm).forEach(function (val, key) {
+                    if (typeof val !== 'string' || val.trim() === '') { return; }
+                    if (scope === 'filtered' || scopeKeySet[key]) {
+                        params.append(key, val);
+                    }
+                });
+            }
+            // 补齐工程参数（若不在筛选表单中，沿用当前 URL query）。
+            var curQS = new URLSearchParams(window.location.search || '');
+            ['project', 'projectId'].forEach(function (k) {
+                if (!params.has(k) && curQS.get(k)) {
+                    params.set(k, String(curQS.get(k)));
+                }
+            });
+            params.set('format', format);
+            params.set('fields', pickedFields.join(','));
+            if (scope === 'selected') {
+                checkedItemIDs(activeExportCard).forEach(function (id) {
+                    params.append('ids', id);
+                });
+            }
+            var sep = exportURL.indexOf('?') >= 0 ? '&' : '?';
+            var dl = document.createElement('a');
+            dl.href = exportURL + sep + params.toString();
+            dl.setAttribute('download', '');
+            dl.hidden = true;
+            document.body.appendChild(dl);
+            dl.click();
+            if (dl.parentNode) { dl.parentNode.removeChild(dl); }
+            dlg.close();
+        });
+
+        dlg.addEventListener('click', function (ev) {
+            if (ev.target === dlg) { dlg.close(); }
+        });
+
+        document.body.appendChild(dlg);
+        exportDialogEl = dlg;
+        return dlg;
+    }
+
+    function openExportDialog(card: HTMLElement) {
+        var fields = parseExportFields(card);
+        if (fields.length === 0) { return; }
+        activeExportCard = card;
+        var dlg = buildExportDialog();
+        var body = dlg.querySelector<HTMLElement>('[data-export-body]');
+        var errEl = dlg.querySelector<HTMLElement>('[data-export-err]');
+        if (!body) { return; }
+        if (errEl) { errEl.hidden = true; }
+        body.textContent = '';
+
+        var selectedIDs = checkedItemIDs(card);
+        var filterForm = filterFormForCard(card);
+        var ignoredFilterKeys: Record<string, boolean> = { project: true, projectId: true, limit: true, page: true, offset: true, size: true, preset: true };
+        var hasActiveFilter = false;
+        if (filterForm && typeof FormData === 'function') {
+            new FormData(filterForm).forEach(function (val, key) {
+                if (ignoredFilterKeys[key]) { return; }
+                if (typeof val === 'string' && val.trim() !== '') {
+                    hasActiveFilter = true;
+                }
+            });
+        }
+        var defaultScope = selectedIDs.length > 0 ? 'selected' : (hasActiveFilter ? 'filtered' : 'all');
+
+        // 1. 导出范围（三选一互斥：全部数据 / 筛选结果 / 已勾选）
+        var scopeSec = document.createElement('div');
+        scopeSec.className = 'export-section';
+        var scopeLabel = document.createElement('div');
+        scopeLabel.className = 'export-section-label';
+        scopeLabel.textContent = '导出范围';
+        scopeSec.appendChild(scopeLabel);
+        var scopeGroup = document.createElement('div');
+        scopeGroup.className = 'export-radio-row';
+        var scopeHint = document.createElement('p');
+        scopeHint.className = 'export-scope-hint';
+        var scopeHints: Record<string, string> = {
+            all: '导出当前工程下的全部记录（忽略筛选栏条件与表格勾选）。',
+            filtered: '仅导出符合顶部筛选栏条件的全部记录（包含翻页后的记录）。',
+            selected: '仅导出表格中勾选的 ' + selectedIDs.length + ' 条记录（与筛选栏无关）。'
+        };
+        var updateScopeHint = function (val: string) {
+            scopeHint.textContent = scopeHints[val] || '';
+        };
+        var addScopeRadio = function (val: string, text: string, checked: boolean) {
+            var lbl = document.createElement('label');
+            lbl.className = 'export-pill-opt';
+            var input = document.createElement('input');
+            input.type = 'radio';
+            input.name = 'exportScope';
+            input.value = val;
+            input.checked = checked;
+            input.addEventListener('change', function () {
+                if (input.checked) { updateScopeHint(val); }
+            });
+            var span = document.createElement('span');
+            span.textContent = text;
+            lbl.appendChild(input);
+            lbl.appendChild(span);
+            scopeGroup.appendChild(lbl);
+        };
+        addScopeRadio('all', '全部数据', defaultScope === 'all');
+        if (hasActiveFilter) {
+            addScopeRadio('filtered', '筛选结果', defaultScope === 'filtered');
+        }
+        if (selectedIDs.length > 0) {
+            addScopeRadio('selected', '已勾选（' + selectedIDs.length + ' 项）', defaultScope === 'selected');
+        }
+        updateScopeHint(defaultScope);
+        scopeSec.appendChild(scopeGroup);
+        scopeSec.appendChild(scopeHint);
+        body.appendChild(scopeSec);
+
+        // 2. 导出格式
+        var fmtSec = document.createElement('div');
+        fmtSec.className = 'export-section';
+        var fmtLabel = document.createElement('div');
+        fmtLabel.className = 'export-section-label';
+        fmtLabel.textContent = '导出格式';
+        fmtSec.appendChild(fmtLabel);
+        var fmtGroup = document.createElement('div');
+        fmtGroup.className = 'export-radio-row';
+        [
+            { value: 'xlsx', label: 'Excel (.xlsx)' },
+            { value: 'json', label: 'JSON (.json)' }
+        ].forEach(function (opt, idx) {
+            var lbl = document.createElement('label');
+            lbl.className = 'export-pill-opt';
+            var input = document.createElement('input');
+            input.type = 'radio';
+            input.name = 'exportFormat';
+            input.value = opt.value;
+            input.checked = idx === 0;
+            var span = document.createElement('span');
+            span.textContent = opt.label;
+            lbl.appendChild(input);
+            lbl.appendChild(span);
+            fmtGroup.appendChild(lbl);
+        });
+        fmtSec.appendChild(fmtGroup);
+        body.appendChild(fmtSec);
+
+        // 3. 导出字段（默认全勾）
+        var fieldSec = document.createElement('div');
+        fieldSec.className = 'export-section';
+        var fieldHead = document.createElement('div');
+        fieldHead.className = 'export-section-head';
+        var fieldLabel = document.createElement('div');
+        fieldLabel.className = 'export-section-label';
+        fieldLabel.textContent = '导出字段';
+        var quickActs = document.createElement('div');
+        quickActs.className = 'export-quick-acts';
+        var selAllBtn = document.createElement('button');
+        selAllBtn.type = 'button';
+        selAllBtn.className = 'export-link-btn';
+        selAllBtn.textContent = '全选';
+        var selNoneBtn = document.createElement('button');
+        selNoneBtn.type = 'button';
+        selNoneBtn.className = 'export-link-btn';
+        selNoneBtn.textContent = '清空';
+        quickActs.appendChild(selAllBtn);
+        quickActs.appendChild(selNoneBtn);
+        fieldHead.appendChild(fieldLabel);
+        fieldHead.appendChild(quickActs);
+        fieldSec.appendChild(fieldHead);
+
+        var grid = document.createElement('div');
+        grid.className = 'export-fields-grid';
+        fields.forEach(function (f) {
+            var lbl = document.createElement('label');
+            lbl.className = 'export-field-opt';
+            var input = document.createElement('input');
+            input.type = 'checkbox';
+            input.name = 'exportField';
+            input.value = f.key;
+            input.checked = true;
+            var span = document.createElement('span');
+            span.textContent = f.label;
+            lbl.appendChild(input);
+            lbl.appendChild(span);
+            grid.appendChild(lbl);
+        });
+        fieldSec.appendChild(grid);
+        body.appendChild(fieldSec);
+
+        selAllBtn.addEventListener('click', function () {
+            Array.prototype.forEach.call(grid.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'), function (cb: HTMLInputElement) {
+                cb.checked = true;
+            });
+            if (errEl) { errEl.hidden = true; }
+        });
+        selNoneBtn.addEventListener('click', function () {
+            Array.prototype.forEach.call(grid.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'), function (cb: HTMLInputElement) {
+                cb.checked = false;
+            });
+        });
+
+        if (typeof dlg.showModal === 'function') {
+            dlg.showModal();
+        } else {
+            dlg.setAttribute('open', '');
+        }
+    }
+
+    document.addEventListener('click', function (ev) {
+        var t = ev.target as Element | null;
+        var btn = t && typeof t.closest === 'function' ? t.closest<HTMLElement>('[data-list-export]') : null;
+        if (!btn) { return; }
+        var card = btn.closest<HTMLElement>('.list-card');
+        if (card) { openExportDialog(card); }
+    });
 
     function initCard(card: HTMLElement) {
         if (card.hasAttribute('data-list-view-ready')) { return; }
@@ -1365,6 +1871,8 @@
                 var anchor: Element = table.closest('.table-wrap') || table;
                 if (anchor.parentNode) { anchor.parentNode.insertBefore(bar, anchor); }
             }
+        } else {
+            ensureExportButton(card, card.querySelector('.list-card-tools'));
         }
 
         var st = createState(card, table);
@@ -1488,14 +1996,26 @@
             document.body.classList.remove('mobile-filter-open');
             btn.setAttribute('aria-expanded', 'false');
         }
+        var onKeydown = function (e: KeyboardEvent) {
+            if (e.key === 'Escape' && !drawer.hidden && !document.body.classList.contains('drawer-open')) { closeDrawer(); }
+        };
+        var onMediaChange = function () {
+            if (!mobileQuery.matches) { closeDrawer(); }
+        };
         btn.addEventListener('click', open);
         close.addEventListener('click', closeDrawer);
         scrim.addEventListener('click', closeDrawer);
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && !drawer.hidden && !document.body.classList.contains('drawer-open')) { closeDrawer(); }
-        });
-        mobileQuery.addEventListener('change', function () {
-            if (!mobileQuery.matches) { closeDrawer(); }
+        document.addEventListener('keydown', onKeydown);
+        mobileQuery.addEventListener('change', onMediaChange);
+        mobileFilterCleanups.push({
+            card: filterCard,
+            cleanup: function () {
+                document.removeEventListener('keydown', onKeydown);
+                mobileQuery.removeEventListener('change', onMediaChange);
+                scrim.remove();
+                drawer.remove();
+                document.body.classList.remove('mobile-filter-open');
+            }
         });
     }
 
@@ -1700,7 +2220,25 @@
         }
     }
 
+    var mobileFilterCleanups: Array<{ card: HTMLElement; cleanup: () => void }> = [];
+
+    function pruneDetachedStates() {
+        for (var i = states.length - 1; i >= 0; i--) {
+            if (!states[i] || !states[i].card || !states[i].card.isConnected) {
+                states.splice(i, 1);
+            }
+        }
+        for (var j = mobileFilterCleanups.length - 1; j >= 0; j--) {
+            var item = mobileFilterCleanups[j];
+            if (!item || !item.card || !item.card.isConnected) {
+                if (item) { item.cleanup(); }
+                mobileFilterCleanups.splice(j, 1);
+            }
+        }
+    }
+
     function initAll() {
+        pruneDetachedStates();
         Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('.filter-card'), setupMobileFilter);
         Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('.list-card'), initCard);
         Array.prototype.forEach.call(document.querySelectorAll<HTMLTableElement>('table.data-table'), function (table: HTMLTableElement) {

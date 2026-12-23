@@ -1,9 +1,8 @@
 {* admin/order/drawers/discount_rule_form.html — 新建/编辑折扣规则抽屉表单（动态增删条件与动作行）。 *}
-{{import "../../partials/drawer_shell.html"}}
 {{e := .Editing}}
 {{condOpts := .CondOptions}}
 {{actOpts := .ActOptions}}
-{{yield drawerOpen(id="discount-rule-form", action="/admin/discounts/save")}}
+<x-drawer id="discount-rule-form" action="/admin/discounts/save" :saveLabel='t("commonSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/admin/discounts/save", "POST")'>
 <div class="stack" data-dr-editor>
     <input type="hidden" name="projectId" value="{{.ProjectID}}">
     <input type="hidden" name="id" value="{{if e}}{{e.ID}}{{end}}">
@@ -106,4 +105,4 @@
         </div>
     </section>
 </div>
-{{yield drawerClose(saveLabel=t("commonSave", "保存"), cancelLabel=t("uiActionCancel", "取消"))}}
+</x-drawer>

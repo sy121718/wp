@@ -12,7 +12,6 @@
 {* Jet 方言：range 内访问外层值先存变量；csrf 用 chain 索引写法。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/bulk_bar.html"}}
 {{import "../partials/alert_shell.html"}}
 {{block pageTitle()}}{{ t("mlAccHeading", "发信账号") }}{{end}}
 {{block body()}}
@@ -39,7 +38,7 @@
   {{if isset(.HasCipherSecret) && !.HasCipherSecret}}
   {{yield alertOpen(tone="warning", title=t("mlSecretTitle", "还没有配置应用密钥"), live="polite")}}
       <p>{{ t("mlSecretBody", "发信账号的 SMTP 口令与 SES 密钥都要用应用密钥加密后落库（配置项 app.secret，也可用环境变量 GOWP_APP_SECRET 注入）。没有它，新建与改密都会失败——请先补上配置并重启服务。") }}</p>
-      {{slotRaw("actions", `<a class="btn btn-sm btn-primary" href="/admin/system">` + t("mlSecretGo", "查看系统状态") + `</a>`)}}
+      {{slotRaw("actions", `<a class="btn btn-sm btn-primary" href="/admin/system">` + html(t("mlSecretGo", "查看系统状态")) + `</a>`)}}
   {{yield alertClose()}}
   {{end}}
 
@@ -56,13 +55,14 @@
     <form data-write data-dirty-guard hx-post="/admin/mail/accounts/bulk-delete" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
       <div data-write-result></div>
+      <p class="form-hint" data-write-status role="status" hidden></p>
       {{csrfField()}}
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
       {{if canBulk}}{{if len(.Accounts) > 0}}
-      {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+      <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
                 data-confirm="{{t("mlAccBulkDelAsk", "删除选中的发信账号？此操作不可撤销。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
-      {{yield bulkBarClose()}}
+      </x-bulk-bar>
       {{end}}{{end}}
       <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("mlAccHeading", "发信账号") }}">
       <table class="data-table"{{if canBulk}} data-selectable{{end}}>
@@ -157,6 +157,7 @@
     <form data-write data-dirty-guard hx-post="/admin/mail/account/test" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" class="form-stack">
       <div data-write-result></div>
+      <p class="form-hint" data-write-status role="status" hidden></p>
       {{csrfField()}}
       <input type="hidden" name="id" value="{{a.ID}}">
       <div class="form-field">

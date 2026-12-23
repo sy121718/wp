@@ -106,6 +106,8 @@
         var p = partsOf(root);
         var keyword = (p.search ? p.search.value : '').trim();
         var emptyLabel = root.getAttribute('data-customer-empty') || '';
+        var seq = String((parseInt(root.dataset.searchSeq || '0', 10) || 0) + 1);
+        root.dataset.searchSeq = seq;
         if (!keyword) {
             closeResults(p.results);
             return;
@@ -114,11 +116,15 @@
         fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
             .then(function (res) { return res.ok ? res.json() : null; })
             .then(function (body: unknown) {
-                if (!body) { return; }
+                if (root.dataset.searchSeq !== seq) { return; }
+                if (!body) { closeResults(p.results); return; }
                 var payload = body as { data?: { list?: CustomerHit[] } };
                 renderResults(root, (payload.data && payload.data.list) || [], emptyLabel);
             })
-            .catch(function () { closeResults(p.results); });
+            .catch(function () {
+                if (root.dataset.searchSeq !== seq) { return; }
+                closeResults(p.results);
+            });
     }
 
     WBUI.register(function (scope) {

@@ -168,8 +168,8 @@
     SRE.documentHTML = documentHTML;
 
     function payloadOf(content: string | undefined): RichEditorPayload | null {
-        var holder = document.createElement('div'); holder.innerHTML = content || '';
-        var encoded = holder.querySelector<HTMLElement>('[data-sre-payload]')?.dataset.srePayload;
+        var doc = new DOMParser().parseFromString(content || '', 'text/html');
+        var encoded = doc.body.querySelector<HTMLElement>('[data-sre-payload]')?.dataset.srePayload;
         return SRE.util!.decodePayload(encoded || content);
     }
 

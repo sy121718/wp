@@ -290,7 +290,10 @@ export const mediaMethods = {
         if (self._mediaCategory > 0) qs += '&category_id=' + self._mediaCategory;
         if (self._mediaSearch) qs += '&search=' + encodeURIComponent(self._mediaSearch);
         fetch('/api/media/list?' + qs)
-            .then(function (r) { return r.json(); })
+            .then(function (r) {
+                if (!r.ok) { throw new Error('HTTP ' + r.status); }
+                return r.json();
+            })
             .then(function (body: WPHTTP<MediaList> | null) {
                 if (seq !== self._mediaReq) return;
                 grid.innerHTML = '';

@@ -6,17 +6,11 @@
 
    跟踪页模板只允许 `{tracking_no}` 一个占位符：别的占位符会让页面上原样显示
    `{order_no}`，比「没有跟踪页」更让人困惑。 *}
-{{import "../../partials/drawer_shell.html"}}
 {{selectedProject := .SelectedProject}}
 {{isEdit := isset(.Carrier) && .Carrier != nil}}
 {{c := .Carrier}}
 {{action := "/admin/order-carriers/create"}}{{if isEdit}}{{action = "/admin/order-carriers/update"}}{{end}}
-{{yield drawerOpen(
-    id="carrier-drawer-form",
-    action=action,
-    reload=true,
-    close="[data-drawer]"
-)}}
+<x-drawer id="carrier-drawer-form" :action='action' reload close="[data-drawer]" :saveLabel='t("uiActionSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{selectedProject}}">
     {{if isEdit}}<input type="hidden" name="id" value="{{c.ID}}">{{end}}
     <div class="form-grid">
@@ -38,8 +32,4 @@
             <input id="carrier-drawer-sort" type="number" class="form-input" name="sort" value="{{if isEdit}}{{c.Sort}}{{else}}0{{end}}" inputmode="numeric" step="1">
         </div>
     </div>
-{{yield drawerClose(
-    saveLabel=t("uiActionSave", "保存"),
-    cancelLabel=t("uiActionCancel", "取消"),
-    allowed=true
-)}}
+</x-drawer>

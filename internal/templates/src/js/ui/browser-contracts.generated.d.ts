@@ -525,6 +525,8 @@ export interface VariantResp {
     enabled: boolean;
     sort: number;
     available: number;
+    warehouseAvailable: number;
+    stockLimit: number | null;
     stockTotal: number;
     createdAt: number | null;
     updatedAt: number | null;

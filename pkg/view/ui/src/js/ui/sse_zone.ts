@@ -44,17 +44,39 @@
         return el;
     }
 
+    function sanitizeHTMLFragment(raw: string): DocumentFragment {
+        var tpl = document.createElement('template');
+        tpl.innerHTML = raw;
+        var blocked = tpl.content.querySelectorAll('script, iframe, object, embed, style, link, meta, base');
+        for (var i = 0; i < blocked.length; i++) {
+            blocked[i].remove();
+        }
+        var all = tpl.content.querySelectorAll('*');
+        for (var j = 0; j < all.length; j++) {
+            var attrs = all[j].attributes;
+            for (var k = attrs.length - 1; k >= 0; k--) {
+                var name = attrs[k].name.toLowerCase();
+                var val = (attrs[k].value || '').trim().toLowerCase();
+                if (name.indexOf('on') === 0 || ((name === 'href' || name === 'src' || name === 'xlink:href' || name === 'action' || name === 'formaction') && /^(?:javascript|vbscript|data:text\/html)/i.test(val))) {
+                    all[j].removeAttribute(attrs[k].name);
+                }
+            }
+        }
+        return tpl.content;
+    }
+
     function applyFrame(el: HTMLElement, data: string): void {
         var target = targetOf(el);
         var html = (el.getAttribute('data-sse-mode') || 'text').trim() === 'html';
         var insert = (el.getAttribute('data-sse-insert') || 'replace').trim();
         if (html) {
+            var frag = sanitizeHTMLFragment(data);
             if (insert === 'append') {
-                target.insertAdjacentHTML('beforeend', data);
+                target.appendChild(frag);
             } else if (insert === 'prepend') {
-                target.insertAdjacentHTML('afterbegin', data);
+                target.insertBefore(frag, target.firstChild);
             } else {
-                target.innerHTML = data;
+                target.replaceChildren(frag);
             }
         } else if (insert === 'append') {
             target.textContent = (target.textContent || '') + data;
@@ -144,6 +166,15 @@
 
     function init(root: ParentNode): void {
         WBUI.each(WBUI.$$<HTMLElement>('[data-sse-zone]', root), function (el) {
+            if (typeof WBUI.mount === 'function') {
+                WBUI.mount(el, 'Sse', function (signal) {
+                    connect(el);
+                    signal.addEventListener('abort', function () {
+                        disconnect(el);
+                    }, { once: true });
+                });
+                return;
+            }
             if (!WBUI.markOnce(el, 'Sse')) { return; }
             connect(el);
         });

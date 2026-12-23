@@ -6,8 +6,6 @@
 {* range 内访问外层值先在 block 顶部存变量（Jet 的 dot 会被 range 改写）。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/bulk_bar.html"}}
-{{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{ t("artsHeading", "文章") }}{{end}}
 {{block body()}}
 
@@ -33,6 +31,7 @@
 {{canBulkUnpublish := canAccess("/api/presentation/delete", "POST")}}
 {{canComments := canAccess("/api/comment/list")}}
 {{canBulk := canUpdate || canDelete || canBulkPublish || canBulkUnpublish}}
+{{canExport := canAccess("/api/content/export", "GET")}}
 {{hasActions := canUpdate || canDelete || canComments}}
 {{dataCols := 7 + (hasActions ? 1 : 0)}}
 <div class="stack articles-page" data-write-host>
@@ -124,6 +123,9 @@
         <a class="btn btn-sm btn-primary" href="{{ queryURL(route("admin.content.new"), "projectId", projectID) }}">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
         {{end}}
     </x-slot:actions>
+        {{if canExport}}
+        <span hidden data-export-url="/admin/articles/export" data-export-fields='[{"key":"id","label":"ID"},{"key":"title","label":"标题"},{"key":"slug","label":"路径"},{"key":"category","label":"分类"},{"key":"excerpt","label":"摘要"},{"key":"published","label":"已发布"},{"key":"publicUrl","label":"线上链接"},{"key":"featuredImage","label":"封面图链接"},{"key":"revision","label":"版本"},{"key":"updatedAt","label":"更新时间"}]'></span>
+        {{end}}
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，
            也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan = 列数）。 *}
         {* 勾选框与批量动作同属一个 form（<form> 包 <table> 是合法的）：提交时浏览器直接带上
@@ -134,11 +136,11 @@
         <form data-write id="articles-bulk-ids" method="post" hx-post="/admin/articles/bulk-delete?{{ .["FilterQuery"] }}" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{projectID}}">
-        <div data-write-result hidden></div>
+        <div id="articles-bulk-result" data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if canBulk && !.Empty}}
-        {{yield bulkBarOpen(count=t("uiBulkSelected", "已选 {n} 项"))}}
+        <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
             {{if canUpdate}}
             <select class="form-select" name="categoryId" form="articles-bulk-cat" aria-label="{{ t("pBulkCatTarget", "目标分类") }}">
                 <option value="">{{ t("pBulkCatClear", "清空分类") }}</option>
@@ -151,30 +153,29 @@
             <button type="submit" form="articles-bulk-cat" class="btn btn-sm" data-requires-js hidden>{{ t("pBulkCat", "批量改分类") }}</button>
             {{end}}
             {{if canBulkPublish}}
-            <button type="submit" class="btn btn-sm" data-requires-js hidden
-                    hx-post="/admin/articles/bulk-publish"
+            <button type="button" class="btn btn-sm" data-requires-js hidden data-write data-write-reload
+                    hx-post="/admin/articles/bulk-publish" hx-include="closest form" hx-target="#articles-bulk-result" hx-swap="innerHTML" hx-sync="this:drop"
                     data-confirm="{{ t("artBulkPubAsk", "发布选中的文章？已发布的会重新构建上线。") }}">{{ t("artBulkPub", "批量发布") }}</button>
             {{end}}
             {{if canBulkUnpublish}}
-            <button type="submit" class="btn btn-sm" data-requires-js hidden
-                    hx-post="/admin/articles/bulk-unpublish"
+            <button type="button" class="btn btn-sm" data-requires-js hidden data-write data-write-reload
+                    hx-post="/admin/articles/bulk-unpublish" hx-include="closest form" hx-target="#articles-bulk-result" hx-swap="innerHTML" hx-sync="this:drop"
                     data-confirm="{{ t("artBulkDraftAsk", "将选中的文章转为草稿并下线其已发布页面？") }}">{{ t("artBulkDraft", "批量转草稿") }}</button>
             {{end}}
             {{if canDelete}}
-            {{yield bulkBtn(label=t("uiBulkDelete", "批量删除"), confirm=t("artsBulkDelAsk", "删除选中的文章？引用它们的页面会在下次构建时失去内容。"), danger=true)}}
+            <x-bulk-btn :label='t("uiBulkDelete", "批量删除")' :confirm='t("artsBulkDelAsk", "删除选中的文章？引用它们的页面会在下次构建时失去内容。")' danger />
             {{end}}
-        {{yield bulkBarClose()}}
+        </x-bulk-bar>
         {{end}}
-        {{yield tableOpen(cls="data-table", selectable=canBulk, ariaLabel=t("artsTableAria", "文章列表"))}}
-                    <th>{{ t("artsColTitle", "标题") }}</th>
+        <x-table cls="data-table" :selectable='canBulk' :ariaLabel='t("artsTableAria", "文章列表")'>
+<x-slot:head><th>{{ t("artsColTitle", "标题") }}</th>
                     <th>{{ t("artsColSlug", "路径") }}</th>
                     <th>{{ t("artsColCategory", "分类") }}</th>
                     <th>{{ t("artsColExcerpt", "摘要") }}</th>
                     <th>{{ t("artsColState", "状态") }}</th>
                     <th>{{ t("artsColRevision", "版本") }}</th>
                     <th>{{ t("artsUpdatedAt", "更新时间") }}</th>
-                    {{if hasActions}}<th class="col-actions">{{ t("artsColActions", "操作") }}</th>{{end}}
-        {{yield tableHeadClose()}}
+                    {{if hasActions}}<th class="col-actions">{{ t("artsColActions", "操作") }}</th>{{end}}</x-slot:head>
                 {{if .Empty}}
                 {* 空态整行：7 个业务列（有操作列时 +1） + selectable=canBulk 自动扩展勾选列。 *}
                 {{yield tableEmptyOpen(cols=dataCols, selectable=canBulk)}}
@@ -225,7 +226,7 @@
                 </tr>
                 {{end}}
                 {{end}}
-        {{yield tableClose()}}
+        </x-table>
         </form>
 
         {* 分页条（审计 02-L P1-14）：服务端分页，总数来自内容契约的 Count（真源），

@@ -1,6 +1,5 @@
 {* admin/livechat/conversations.html — 营销→在线客服工作台（后台回复与 IM 销售池双端实时同步）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/table_shell.html"}}
 {{import "../partials/csrf_field.html"}}
 {{block pageTitle()}}{{ t("lcTitle", "在线客服工作台") }}{{end}}
 {{block body()}}
@@ -65,10 +64,9 @@
 
     <div class="livechat-grid">
         <x-list-card :title='t("lcConvList", "客户咨询列表")'>
-            {{yield tableOpen(cls="data-table", selectable=false)}}
-                <th>{{ t("lcVisitor", "访客") }}</th>
-                <th>{{ t("lcAssignTo", "负责客服") }}</th>
-            {{yield tableHeadClose()}}
+            <x-table cls="data-table" :selectable='false'>
+<x-slot:head><th>{{ t("lcVisitor", "访客") }}</th>
+                <th>{{ t("lcAssignTo", "负责客服") }}</th></x-slot:head>
                 {{if len(.Conversations.Items) == 0}}
                 {{yield tableEmptyRow(cols=2, title=t("lcEmptyList", "暂无客户咨询记录"), selectable=false)}}
                 {{else}}
@@ -92,7 +90,7 @@
                 </tr>
                 {{end}}
                 {{end}}
-            {{yield tableClose()}}
+            </x-table>
         </x-list-card>
 
         <div id="livechat-detail">

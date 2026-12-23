@@ -1,7 +1,5 @@
 {* admin/block/block_edit.html — 编辑全局块整页：主表单只改名字 / 类型 / 复用方式，正文归工作台。 *}
 {{extends "../layout.html"}}
-{{import "../partials/form_shell.html"}}
-{{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{.Name}}{{end}}
 {{block topbarTitle()}}{{if .Name != ""}}{{.Name}}{{else}}{{t("blkHeading", "全局块")}}{{end}}{{end}}
 {{block body()}}
@@ -16,14 +14,14 @@
     </header>
 
     {{if canUpdate}}
-    {{yield formOpen(id="block-edit-form", action="/admin/blocks/edit", reload=true)}}
+    <x-form id="block-edit-form" action="/admin/blocks/edit" reload :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("uiActSave", "保存")' :allowed='canAccess("/api/block/update", "POST")'>
         <input type="hidden" name="id" value="{{.ID}}">
         <input type="hidden" name="expectedVersion" value="{{.Version}}">
         <div class="form-grid">
-            {{yield fieldOpen(id="block-edit-name", label=t("blkColName", "名称"), required=true)}}
+            <x-field id="block-edit-name" :label='t("blkColName", "名称")' required>
             <input type="text" class="form-input" id="block-edit-name" name="name" value="{{.Name}}" maxlength="100" required>
-            {{yield fieldClose()}}
-            {{yield fieldOpen(id="block-edit-kind", label=t("blkColKind", "类型"))}}
+            </x-field>
+            <x-field id="block-edit-kind" :label='t("blkColKind", "类型")'>
             <select name="kind" class="form-select" id="block-edit-kind">
                 <option value="block"{{if .Kind == "block"}} selected{{end}}>{{t("blkKindBlock", "区块")}}</option>
                 <option value="header"{{if .Kind == "header"}} selected{{end}}>{{t("blkKindHeader", "页眉")}}</option>
@@ -42,15 +40,15 @@
                 <option value="grid"{{if .Kind == "grid"}} selected{{end}}>{{t("blkKindGrid", "多栏布局")}}</option>
                 <option value="snippet"{{if .Kind == "snippet"}} selected{{end}}>{{t("blkKindSnippet", "片段模板")}}</option>
             </select>
-            {{yield fieldClose()}}
-            {{yield fieldOpen(id="block-edit-reuse", label=t("blkColReuse", "复用方式"))}}
+            </x-field>
+            <x-field id="block-edit-reuse" :label='t("blkColReuse", "复用方式")'>
             <select name="reuseMode" class="form-select" id="block-edit-reuse">
                 <option value="global"{{if .ReuseMode == "global"}} selected{{end}}>{{t("blkReuseGlobal", "全局引用（改一处，引用页一起更新）")}}</option>
                 <option value="template"{{if .ReuseMode == "template"}} selected{{end}}>{{t("blkReuseTpl", "一次性复制（插入即独立，互不影响）")}}</option>
             </select>
-            {{yield fieldClose()}}
+            </x-field>
         </div>
-    {{yield formClose(cancelHref=backURL, cancelLabel=t("uiActionCancel", "取消"), saveLabel=t("uiActSave", "保存"), allowed=true)}}
+    </x-form>
     {{else}}
     <section class="card card-body">
         <dl class="detail-grid">

@@ -29,7 +29,8 @@
         archiveOptions=b.ArchiveOptions, archiveDefault=b.ArchiveDefault,
         bindURL=route("admin.product.settingsTemplateBind"),
         dispatchURL=route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "product"),
-        projectID=selectedProject, previewURL=previewURL)}}
+        projectID=selectedProject, previewURL=previewURL,
+        allowed=canAccess("/api/product/update", "POST"))}}
 
     <form data-write data-dirty-guard method="post" action="/admin/products/settings/save"
           hx-post="/admin/products/settings/save" hx-target="find [data-write-result]"
@@ -78,6 +79,10 @@
                     <p class="hint">{{ t("setBadgeHint", "上架 N 天内前台显示新品标。") }}</p>
                 </div>
                 <div class="form-field form-field--wide">
+                    <label class="checkbox"><input type="checkbox" name="allowComments" value="1" {{if st.AllowComments}}checked{{end}}> {{ t("pSetAllowCmt", "允许商品评论") }}</label>
+                    <p class="hint">{{ t("pSetAllowCmtH", "关闭后前台商品详情页隐藏评论表单并拒绝提交新评论；开启后可按下方开关决定是否要求已购买。") }}</p>
+                </div>
+                <div class="form-field form-field--wide">
                     <label class="checkbox"><input type="checkbox" name="commentPurchaseRequired" value="1" {{if st.CommentPurchaseRequired}}checked{{end}}> {{ t("pSetPurchaseReq", "评论要求已购买该商品") }}</label>
                     <p class="hint">{{ t("setBuyHint", "关闭后登录用户即可评论，评论仍需审核。") }}</p>
                 </div>
@@ -86,9 +91,11 @@
                     <p class="hint">{{ t("pSetModeHint", "开启后前台商品详情与列表隐藏价格和加购入口，整站变为纯展示目录。") }}</p>
                 </div>
             </div>
+            {{if canAccess("/api/product/update", "POST")}}
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
             </div>
+            {{end}}
         </section>
         {{yield tabPanelClose()}}
 
@@ -103,9 +110,11 @@
                     <p class="hint">{{ t("setPageHint", "前台商品目录未显式指定每页条数时使用。") }}</p>
                 </div>
             </div>
+            {{if canAccess("/api/product/update", "POST")}}
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
             </div>
+            {{end}}
         </section>
         {{yield tabPanelClose()}}
         {{yield tabsClose()}}

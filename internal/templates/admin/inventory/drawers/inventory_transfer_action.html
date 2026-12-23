@@ -23,7 +23,9 @@
     </div>
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
+        {{if canAccess("/api/inventory/transfer/approve", "POST")}}
         <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("invTrApprSubmit", "确认同意")}}</button>
+        {{end}}
     </div>
 </form>
 {{else if .Action == "reject"}}
@@ -39,7 +41,9 @@
     </div>
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
+        {{if canAccess("/api/inventory/transfer/reject", "POST")}}
         <button type="submit" class="btn btn-danger" data-requires-js hidden disabled>{{t("invTrRejectSend", "确认驳回")}}</button>
+        {{end}}
     </div>
 </form>
 {{else if .Action == "ship"}}
@@ -65,7 +69,9 @@
     </div>
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
+        {{if canAccess("/api/inventory/transfer/ship", "POST")}}
         <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("invTrShipSubmit", "确认出货")}}</button>
+        {{end}}
     </div>
 </form>
 {{else}}
@@ -107,7 +113,9 @@
     </div>
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
+        {{if canAccess("/api/inventory/transfer/receive", "POST")}}
         <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("invTrRecvSubmit", "确认签收")}}</button>
+        {{end}}
     </div>
 </form>
 {{end}}

@@ -2,8 +2,6 @@
    成功回执由 admin/page/components/page_created.html 就地渲染，下一步链接由 Jet 按实体事实生成。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
-{{import "../partials/form_shell.html"}}
-{{import "../partials/form_field.html"}}
 {{block pageTitle()}}{{t("pgCreateHeading", "新建页面")}}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -23,34 +21,34 @@
         {{yield emptyStateClose()}}
     </section>
     {{else}}
-    {{yield formOpen(id="page-new-form", action="/admin/pages/create", target="this", swap="outerHTML")}}
+    <x-form id="page-new-form" action="/admin/pages/create" target="this" swap="outerHTML" :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("pgCreateSubmit", "创建页面")' :allowed="true">
         <div class="form-grid">
             {{if len(.Projects) > 1}}
-            {{yield fieldOpen(id="page-new-project", label=t("pgListColProj", "所属工程"), required=true)}}
+            <x-field id="page-new-project" :label='t("pgListColProj", "所属工程")' required>
             <select class="form-select" id="page-new-project" name="projectId" required>
                 {{range _, p := .Projects}}
                 <option value="{{p.ID}}"{{if p.ID == selectedProject}} selected{{end}}>{{p.Name}}</option>
                 {{end}}
             </select>
-            {{yield fieldClose()}}
+            </x-field>
             {{else}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             {{end}}
-            {{yield fieldOpen(id="page-new-path", label=t("pgListPathHint", "页面路径，如 /about"), required=true)}}
+            <x-field id="page-new-path" :label='t("pgListPathHint", "页面路径，如 /about")' required>
             <input type="text" class="form-input" id="page-new-path" name="draftPath" placeholder="/about" required>
-            {{yield fieldClose()}}
+            </x-field>
             {{if len(.Blueprints) > 0}}
-            {{yield fieldOpen(id="page-new-blueprint", label=t("pgListBpTitle", "从蓝图初始化页面结构"), wide=true)}}
+            <x-field id="page-new-blueprint" :label='t("pgListBpTitle", "从蓝图初始化页面结构")' wide>
             <select class="form-select" id="page-new-blueprint" name="blueprintId">
                 <option value="">{{t("pgListBlankPage", "空白页面")}}</option>
                 {{range _, b := .Blueprints}}
                 <option value="{{b.ID}}">{{b.Name}}</option>
                 {{end}}
             </select>
-            {{yield fieldClose()}}
+            </x-field>
             {{end}}
         </div>
-    {{yield formClose(cancelHref=backURL, cancelLabel=t("uiActionCancel", "取消"), saveLabel=t("pgCreateSubmit", "创建页面"), allowed=true)}}
+    </x-form>
     {{end}}
 </div>
 {{end}}

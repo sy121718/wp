@@ -116,5 +116,35 @@
       if (variant) node.textContent = formatSpec(variant.optionValues, api.attributes);
     });
   }
+
+  function formatCompactOpts(raw: string): string {
+    try {
+      var parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) { return ""; }
+      var rec = parsed as Record<string, unknown>;
+      return Object.keys(rec).sort().map(function (k) {
+        var v = rec[k];
+        return typeof v === "string" ? v.trim() : "";
+      }).filter(Boolean).join(" / ");
+    } catch (_) {
+      return "";
+    }
+  }
+
+  global.document.addEventListener("wb:hover-open", function (ev) {
+    var detail = (ev as CustomEvent<{ panel?: HTMLElement }>).detail;
+    var panel = detail && detail.panel;
+    if (!panel || typeof panel.querySelectorAll !== "function") { return; }
+    panel.querySelectorAll<HTMLElement>("[data-variant-opts]").forEach(function (node) {
+      var label = formatCompactOpts(node.getAttribute("data-variant-opts") || "");
+      if (label) { node.textContent = label; }
+      var parent = node.parentElement;
+      var sub = parent ? parent.querySelector<HTMLElement>(".peek-sub") : null;
+      if (sub && sub.textContent && sub.textContent.trim() === (node.textContent || "").trim()) {
+        sub.hidden = true;
+      }
+    });
+  });
+
   WBUI.register(init);
 })(window as WBUIGlobalHost);

@@ -43,6 +43,10 @@ var navSubpageAliases = []struct {
 	{prefix: "/admin/inventory/adjust", owner: "/admin/inventory/skus"},
 	{prefix: "/admin/inventory/stock", owner: "/admin/inventory/skus"},
 	{prefix: "/admin/inventory/cost-reval", owner: "/admin/inventory/skus"},
+	{prefix: "/admin/masterdata/changes", owner: "/admin/system/audit-logs"},
+	{prefix: "/admin/payments/webhooks", owner: "/admin/system/audit-logs"},
+	{prefix: "/admin/traffic/keywords", owner: "/admin/traffic/reports"},
+	{prefix: "/admin/inventory/reasons", owner: "/admin/inventory/settings"},
 }
 
 func navTreeHasPath(roots []NavItem, target string) bool {

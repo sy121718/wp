@@ -21,7 +21,7 @@ func TestProductWarehouseFactsRenderWithoutDisplayFields(t *testing.T) {
 		if name == "product_edit" {
 			wants = append(wants, "SKU-1", "SKU&lt;一&gt;", "规格&amp;1")
 		} else if name == "products" {
-			wants = append(wants, "仓&lt;一&gt;（SZ）")
+			wants = append(wants, `data-wb-hover="pin"`, "仓&lt;一&gt;", `<span class="peek-sub text-mono">SZ</span>`)
 		}
 		for _, want := range wants {
 			if !strings.Contains(out, want) {

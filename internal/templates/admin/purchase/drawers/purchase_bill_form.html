@@ -1,28 +1,26 @@
 {* admin/purchase/drawers/purchase_bill_form.html — 记采购账单抽屉：记账即冻结，到期日 = 记账日 + 账期。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{import "../../partials/form_field.html"}}
-{{yield drawerOpen(id="purchase-bill-form", action="/admin/inventory/purchases/bill")}}
+<x-drawer id="purchase-bill-form" action="/admin/inventory/purchases/bill" :saveLabel='t("poRecordBill", "记采购账单")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="orderId" value="{{ .OrderID }}">
     <p class="hint">{{ t("billHint", "记账即冻结：按记账时刻的汇率折主币种，到期日 = 记账日 + 账期快照。") }}</p>
     <div class="form-grid">
-        {{yield fieldOpen(id="bill-source", label=t("supplier", "供应商"))}}
+        <x-field id="bill-source" :label='t("supplier", "供应商")'>
         <input class="form-input" id="bill-source" type="text" value="{{if .SourceName}}{{.SourceName}}{{else}}{{.SourceID}}{{end}}" readonly>
         <input type="hidden" name="sourceId" value="{{ .SourceID }}">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="bill-no", label=t("billNo", "账单号"))}}
+        </x-field>
+        <x-field id="bill-no" :label='t("billNo", "账单号")'>
         <input class="form-input" id="bill-no" type="text" name="billNo" autocomplete="off">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="bill-cur", label=t("poSetCur", "币种"))}}
+        </x-field>
+        <x-field id="bill-cur" :label='t("poSetCur", "币种")'>
         <select class="form-select" id="bill-cur" name="currency">
             {{range _, cur := .Currencies}}
             <option value="{{cur.Value}}" {{if cur.Value == "CNY"}}selected{{end}}>{{cur.Value}}</option>
             {{end}}
         </select>
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="bill-amt", label=t("billAmount", "金额"), required=true)}}
+        </x-field>
+        <x-field id="bill-amt" :label='t("billAmount", "金额")' required>
         <input class="form-input" id="bill-amt" type="text" name="amount" inputmode="decimal" required autocomplete="off">
-        {{yield fieldClose()}}
+        </x-field>
         <div class="form-field form-field--wide">
             <label class="form-label">{{ t("billVoucher", "凭证") }}</label>
             <div class="attach-pick" data-attach-pick>
@@ -33,4 +31,4 @@
             </div>
         </div>
     </div>
-{{yield drawerClose(saveLabel=t("poRecordBill", "记采购账单"), cancelLabel=t("commonCancel", "取消"), allowed=true)}}
+</x-drawer>

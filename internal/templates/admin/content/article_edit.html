@@ -161,10 +161,12 @@
         </details>
         {{bodyBlockID := form.BodyBlockID ?? ""}}
         {{visAvail := isset(.VisualBodyAvailable) && .VisualBodyAvailable}}
+        {{canVisualBody := canAccess("/api/block/create", "POST")}}
+        {{canBodyMode := canAccess("/api/content/update", "POST")}}
         <section class="card card-body">
             <div class="article-body-head">
                 <h2>{{t("artContentLabel", "内容")}}</h2>
-                {{if visAvail && bodyMode != "visual"}}
+                {{if visAvail && bodyMode != "visual" && canVisualBody}}
                 <button type="submit" form="article-visual-body-form" class="btn btn-sm">{{t("artVisualBtn", "用可视化编辑正文")}}</button>
                 {{end}}
             </div>
@@ -175,7 +177,7 @@
                 <p class="text-mute">{{t("artVisualHint", "当前文章正文已启用可视化区块排版，保留原富文本用于 SEO 与检索。")}}</p>
                 <div class="action-row">
                     <a class="btn btn-primary" href="{{ safeURL((.VisualBodyURL)) }}">{{t("artVisualEdit", "打开可视化编辑器")}}</a>
-                    <button type="submit" form="article-body-mode-rich-form" class="btn btn-ghost">{{t("artBackRichBtn", "切回普通富文本")}}</button>
+                    {{if canBodyMode}}<button type="submit" form="article-body-mode-rich-form" class="btn btn-ghost">{{t("artBackRichBtn", "切回普通富文本")}}</button>{{end}}
                 </div>
             </div>
             {{else}}
@@ -230,6 +232,7 @@
             <button type="submit" class="btn">{{t("artImportPrev", "预览转换结果")}}</button>
             <div data-write-status role="status" hidden></div>
         </form>
+        {{if canAccess("/api/page/create", "POST")}}
         <form method="post" action="/admin/articles/import-page" id="article-import-form" data-write hx-post="/admin/articles/import-page" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-article-imported-link]">
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{form.ProjectID}}">
@@ -247,6 +250,7 @@
             </div>
             <div data-write-result></div><div data-write-status role="status" hidden></div>
         </form>
+        {{end}}
         <div id="article-import-result">
             <p class="text-mute text-sm">{{t("artImpNoPreview", "还没有预览。点「预览转换结果」看看正文会变成多少个组件、有没有损失。")}}</p>
         </div>

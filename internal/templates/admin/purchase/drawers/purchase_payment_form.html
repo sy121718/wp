@@ -1,43 +1,41 @@
 {* admin/purchase/drawers/purchase_payment_form.html — 登记付款抽屉：支持定金/预付（账单空），汇兑差异不进库存成本。 *}
-{{import "../../partials/drawer_shell.html"}}
-{{import "../../partials/form_field.html"}}
 {{billID := .BillID}}
 {{payCurrency := ""}}
-{{yield drawerOpen(id="purchase-payment-form", action="/admin/inventory/purchases/payment")}}
+<x-drawer id="purchase-payment-form" action="/admin/inventory/purchases/payment" :saveLabel='t("poRecordPay", "登记付款")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="orderId" value="{{ .OrderID }}">
     <div class="form-grid">
-        {{yield fieldOpen(id="pay-source", label=t("supplier", "供应商"))}}
+        <x-field id="pay-source" :label='t("supplier", "供应商")'>
         <input class="form-input" id="pay-source" type="text" value="{{if .SourceName}}{{.SourceName}}{{else}}{{.SourceID}}{{end}}" readonly>
         <input type="hidden" name="sourceId" value="{{ .SourceID }}">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="pay-bill", label=t("payBill", "关联账单（可空）"))}}
+        </x-field>
+        <x-field id="pay-bill" :label='t("payBill", "关联账单（可空）")'>
         <select class="form-select" id="pay-bill" name="billId">
             <option value="">{{ t("payBillNone", "不关联账单（定金 / 预付）") }}</option>
             {{range _, b := .Bills}}
             <option value="{{b.Value}}" {{if b.Value == billID}}selected{{payCurrency = b.Currency}}{{end}}>{{b.BillNo}} · {{b.Currency}} {{fixed(b.UnpaidAmount, 2)}}</option>
             {{end}}
         </select>
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="pay-cur", label=t("poSetCur", "币种"), required=true)}}
+        </x-field>
+        <x-field id="pay-cur" :label='t("poSetCur", "币种")' required>
         <input class="form-input" id="pay-cur" type="text" name="currency" value="{{payCurrency}}" list="pay-currencies" maxlength="8" required autocomplete="off">
         <datalist id="pay-currencies">
             {{range _, cur := .Currencies}}<option value="{{cur.Value}}"></option>{{end}}
         </datalist>
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="pay-amt", label=t("billAmount", "金额"), required=true)}}
+        </x-field>
+        <x-field id="pay-amt" :label='t("billAmount", "金额")' required>
         <input class="form-input" id="pay-amt" type="text" name="amount" inputmode="decimal" required autocomplete="off">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="pay-apply", label=t("payBillApply", "核销金额（账单币种，仅跨币种）"))}}
+        </x-field>
+        <x-field id="pay-apply" :label='t("payBillApply", "核销金额（账单币种，仅跨币种）")'>
         <input class="form-input" id="pay-apply" type="text" name="billAppliedAmount" inputmode="decimal" autocomplete="off">
-        {{yield fieldClose()}}
-        {{yield fieldOpen(id="pay-method", label=t("payMethod", "支付方式"))}}
+        </x-field>
+        <x-field id="pay-method" :label='t("payMethod", "支付方式")'>
         <select class="form-select" id="pay-method" name="method">
             {{range _, m := .Methods}}
             <option value="{{m.Value}}">{{if m.Value == "bank_transfer"}}{{ t("payMethodBank", "银行转账") }}{{else if m.Value == "cash"}}{{ t("payMethodCash", "现金") }}{{else if m.Value == "cheque"}}{{ t("payMethodCheque", "支票") }}{{else}}{{ t("payMethodOther", "其他") }}{{end}}</option>
             {{end}}
         </select>
-        {{yield fieldClose()}}
+        </x-field>
         <div class="form-field form-field--wide">
             <label class="form-label">{{ t("billVoucher", "凭证") }}</label>
             <div class="attach-pick" data-attach-pick>
@@ -48,4 +46,4 @@
             </div>
         </div>
     </div>
-{{yield drawerClose(saveLabel=t("poRecordPay", "登记付款"), cancelLabel=t("commonCancel", "取消"), allowed=true)}}
+</x-drawer>

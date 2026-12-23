@@ -6,14 +6,9 @@
    表单用 `.form-grid` + `.form-field`（每字段一个 label + 控件 + 可选 help），
    动态字段仍走字段串：`fieldKey` / `fieldValue` 是平行数组，按 DOM 顺序对齐；
    给某一个动态字段加 disabled 会让后面的值错位一格（与明细行同样的坑）。 *}
-{{import "../../partials/drawer_shell.html"}}
 {{selectedProject := .Query.ProjectID}}
 {{ch := .Selected}}
-{{yield drawerOpen(
-    id="payment-channel-form",
-    action="/admin/payments/settings/save",
-    close="[data-drawer]"
-)}}
+<x-drawer id="payment-channel-form" action="/admin/payments/settings/save" close="[data-drawer]" :saveLabel='t("paySave", "保存")' :cancelLabel='t("payCancel", "取消")' :allowed='canAccess("/admin/payments/settings/save", "POST")'>
     <input type="hidden" name="projectId" value="{{selectedProject}}">
     <input type="hidden" name="driver" value="{{ch.Driver}}">
     <div class="form-grid">
@@ -103,8 +98,4 @@
         </div>
         {{end}}
     </div>
-{{yield drawerClose(
-    saveLabel=t("paySave", "保存"),
-    cancelLabel=t("payCancel", "取消"),
-    allowed=true
-)}}
+</x-drawer>

@@ -7,13 +7,15 @@
 {{selectedProject := .SelectedProject}}
 {{st := .Settings}}
 {{ns := .NotifySettings}}
+{{canSaveOrder := canAccess("/api/order/update", "POST")}}
+{{canSaveNotify := canAccess("/admin/orders/settings/notify/save", "POST")}}
 <div class="stack settings-page">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/payments/settings?project=%s", selectedProject)) }}">{{ t("paySet", "支付设置") }}</a>
-            <a class="btn btn-ghost" href="{{ safeURL((.CarrierHref)) }}">{{ t("oeSetCarriers", "承运商管理") }}</a>
-            <a class="btn btn-ghost" href="{{ safeURL((.CouponHref)) }}">{{ t("oeSetCoupons", "优惠码") }}</a>
-            <a class="btn btn-ghost" href="{{ safeURL(sprintf("/admin/discounts?project=%s", selectedProject)) }}">{{ t("discTitle", "折扣规则") }}</a>
+            <a class="btn btn-ghost" href="{{ queryURL("/admin/payments/settings", "project", selectedProject) }}">{{ t("paySet", "支付设置") }}</a>
+            <a class="btn btn-ghost" href="{{ queryURL("/admin/order-carriers", "project", selectedProject) }}">{{ t("oeSetCarriers", "承运商管理") }}</a>
+            <a class="btn btn-ghost" href="{{ queryURL("/admin/coupons", "project", selectedProject) }}">{{ t("oeSetCoupons", "优惠码") }}</a>
+            <a class="btn btn-ghost" href="{{ queryURL("/admin/discounts", "project", selectedProject) }}">{{ t("discTitle", "折扣规则") }}</a>
         </div>
     </header>
 
@@ -61,9 +63,11 @@
                         <p class="hint">{{ t("oeSetRemindHint", "待处理订单超过该天数后计入工作台提醒；0 表示不提醒。") }}</p>
                     </div>
                 </div>
+                {{if canSaveOrder}}
                 <div class="form-actions">
                     <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
                 </div>
+                {{end}}
             </section>
             {{yield tabPanelClose()}}
 
@@ -87,9 +91,11 @@
                     </div>
                 </div>
                 <p class="hint">{{ t("oeSetHint", "修改只影响之后的订单；已下单订单按各自冻结快照。") }}</p>
+                {{if canSaveOrder}}
                 <div class="form-actions">
                     <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
                 </div>
+                {{end}}
             </section>
             {{yield tabPanelClose()}}
 
@@ -104,9 +110,11 @@
                         <p class="hint">{{ t("oeSetPrefixHint", "新订单号的前缀，最多 8 个字符；留空时沿用系统默认值。") }}</p>
                     </div>
                 </div>
+                {{if canSaveOrder}}
                 <div class="form-actions">
                     <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
                 </div>
+                {{end}}
             </section>
             {{yield tabPanelClose()}}
         </form>
@@ -196,9 +204,11 @@
                         </select>
                     </div>
                 </div>
+                {{if canSaveNotify}}
                 <div class="form-actions">
                     <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
                 </div>
+                {{end}}
             </section>
         </form>
         {{yield tabPanelClose()}}

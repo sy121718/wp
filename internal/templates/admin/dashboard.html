@@ -120,7 +120,7 @@
                 <a class="hint" href="{{ queryURL("/admin/orders", "from", .Overview.Range.From, "to", .Overview.Range.To) }}">{{ t("dashSeeAll", "查看全部 →") }}</a>
             </div>
             <div class="stat-main">
-                <div class="stat-value"><span data-dash-count>{{.Overview.KPI.RangeSalesLabel}}</span>{{if .Overview.KPI.SalesChg.HasPrev}}<span class="{{ classList("stat-delta", "is-up", .Overview.KPI.SalesChg.Pct >= 0, "is-down", .Overview.KPI.SalesChg.Pct < 0) }}" title="{{ t("dashVsPrev", "较上一周期") }}">{{if .Overview.KPI.SalesChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.Overview.KPI.SalesChg.Pct, 1) }}%</span>{{end}}</div>
+                <div class="stat-value"><span data-dash-count>{{ money(.Overview.KPI.RangeSalesCents, .Overview.CurrencySymbol) }}</span>{{if .Overview.KPI.SalesChg.HasPrev}}<span class="{{ classList("stat-delta", "is-up", .Overview.KPI.SalesChg.Pct >= 0, "is-down", .Overview.KPI.SalesChg.Pct < 0) }}" title="{{ t("dashVsPrev", "较上一周期") }}">{{if .Overview.KPI.SalesChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.Overview.KPI.SalesChg.Pct, 1) }}%</span>{{end}}</div>
                 {{ statSpark(.Overview.Trend, "NetSales", "c1") }}
             </div>
             <div class="stat-inline-row">
@@ -130,7 +130,7 @@
                 </div>
                 <div class="stat-card-inline">
                     <div class="stat-label">{{ t("dashKpiAov", "客单价") }}</div>
-                    <div class="stat-value-sm">{{.Overview.KPI.AOVLabel}}</div>
+                    <div class="stat-value-sm">{{if .Overview.KPI.RangeOrders > 0}}{{ money(.Overview.KPI.AOVCents, .Overview.CurrencySymbol) }}{{else}}—{{end}}</div>
                 </div>
                 <div class="stat-card-inline">
                     <div class="stat-label">{{ t("dashKpiItems", "售出件数") }}</div>
@@ -182,7 +182,7 @@
                 </div>
                 <div class="stat-card-inline">
                     <div class="stat-label">{{ t("dashKpiRepRate", "复购率") }}</div>
-                    <div class="stat-value-sm">{{.Overview.KPI.RepurchaseRateLabel}}</div>
+                    <div class="stat-value-sm">{{ fixed(.Overview.KPI.RepurchaseRatePct, 1) }}%</div>
                 </div>
             </div>
         </div>
@@ -206,7 +206,7 @@
                 </div>
                 <div class="stat-card-inline">
                     <div class="stat-label">{{ t("dashKpiConv", "访客转化") }}</div>
-                    <div class="stat-value-sm">{{.Overview.KPI.ConversionRateLabel}}</div>
+                    <div class="stat-value-sm">{{if .Overview.KPI.UniqueVisitors > 0}}{{ fixed(.Overview.KPI.ConversionRatePct, 1) }}%{{else}}—{{end}}</div>
                 </div>
             </div>
         </div>
@@ -224,8 +224,9 @@
                    区间按钮则相反 —— 它不保留粒度，见 rangePresetURL 的注释。 *}
                 <div class="gran-bar" role="group" aria-label="{{ t("dashTrendGran", "聚合粒度") }}">
                     {{range _, g := .Overview.GranularityPresets}}
+                    {{gFallback := g.Key == "hour" ? "小时" : (g.Key == "day" ? "天" : (g.Key == "week" ? "周" : (g.Key == "month" ? "月" : g.Key)))}}
                     <a class="{{ classList("gran-btn", "is-active", g.Active) }}" href="{{ safeURL((g.URL)) }}"
-                       {{if g.Active}}aria-current="true"{{end}}>{{ t(g.LabelKey, g.Label) }}</a>
+                       {{if g.Active}}aria-current="true"{{end}}>{{ t(g.LabelKey, gFallback) }}</a>
                     {{end}}
                 </div>
                 <span class="text-mute text-sm">{{.Overview.Range.From}} ~ {{.Overview.Range.To}}</span>

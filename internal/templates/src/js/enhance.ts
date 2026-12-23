@@ -391,12 +391,31 @@ function skyCarouselAutoplay(opts: SkyCarouselAutoplayOptions): SkyCarouselAutop
             focused = !!(next && root.contains(next));
             if (!focused) play();
         });
-        document.addEventListener('visibilitychange', function () {
-            if (!root.isConnected) { stop(); return; }
+        var onVisibilityChange = function () {
+            if (!root.isConnected) {
+                stop();
+                document.removeEventListener('visibilitychange', onVisibilityChange);
+                if (mq && typeof mq.removeEventListener === 'function') {
+                    mq.removeEventListener('change', onMotionChange);
+                }
+                return;
+            }
             if (document.hidden) stop(); else play();
-        });
+        };
+        var onMotionChange = function () {
+            if (!root.isConnected) {
+                stop();
+                document.removeEventListener('visibilitychange', onVisibilityChange);
+                if (mq && typeof mq.removeEventListener === 'function') {
+                    mq.removeEventListener('change', onMotionChange);
+                }
+                return;
+            }
+            if (mq && mq.matches) stop(); else play();
+        };
+        document.addEventListener('visibilitychange', onVisibilityChange);
         if (mq && typeof mq.addEventListener === 'function') {
-            mq.addEventListener('change', function () { if (mq.matches) stop(); else play(); });
+            mq.addEventListener('change', onMotionChange);
         }
         play();
     }

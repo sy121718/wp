@@ -28,16 +28,22 @@ export const historyMethods = {
         if (!body.firstChild) body.innerHTML = '<p class="wb-empty">加载中…</p>'; // 已有内容时保留旧 DOM：容器高度不归零，滚动位置不会被钳回顶部
         var form = new URLSearchParams();
         form.append('pageId', meta.pageId || '');
+        var seq = ((self as unknown as { _historyReq?: number })._historyReq = ((self as unknown as { _historyReq?: number })._historyReq || 0) + 1);
         fetch('/workbench/history', {
             method: 'POST',
             credentials: 'same-origin',
             headers: csrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
             body: form.toString()
-        }).then(function (r) { return r.text(); }).then(function (html) {
+        }).then(function (r) {
+            if (!r.ok) { throw new Error('HTTP ' + r.status); }
+            return r.text();
+        }).then(function (html) {
+            if (seq !== (self as unknown as { _historyReq?: number })._historyReq) return;
             // morph 替换：修订列表原地更新，滚动位置不跳回顶部（docs/06-C §四）。
             morphHTML(body, html);
             self.bindHistoryHtmx(body);
         }).catch(function () {
+            if (seq !== (self as unknown as { _historyReq?: number })._historyReq) return;
             morphHTML(body, '<p class="wb-empty">加载失败</p>');
         });
     },

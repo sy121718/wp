@@ -71,10 +71,9 @@ func safeImgSrc(raw any) string {
 	if cleaned == "" {
 		return ""
 	}
-	lower := strings.ToLower(cleaned)
-	if strings.HasPrefix(lower, "data:") {
+	if strings.HasPrefix(strings.ToLower(cleaned), "data:") {
 		if comma := strings.IndexByte(cleaned, ','); comma > 0 {
-			candidate := lower[:comma+1] + cleaned[comma+1:]
+			candidate := strings.ToLower(cleaned[:comma+1]) + cleaned[comma+1:]
 			if allowedRasterDataURL.MatchString(candidate) {
 				return candidate
 			}

@@ -13,6 +13,7 @@
 {{quote := .QuoteCurrency}}
 {{st := .Settings}}
 <div class="stack">
+    {{include "components/system_tabs.html" map("active", "fx")}}
     {{if len(.Projects) > 1}}
     <header class="page-head">
         <div class="page-actions">

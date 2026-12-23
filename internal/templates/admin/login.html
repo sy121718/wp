@@ -1,11 +1,17 @@
-{* login.html — 后台登录页（独立布局，无侧栏/顶栏）。
+{* login.html — 后台登录页（独立布局，左右分栏 + Dither/ASCII 预设视觉面板）。
    渲染数据可传 captcha_image（chain 索引写法对 map 缺 key 安全，缺失时由 JS 兜底拉取）：
      c.HTML(200, "admin/login", gin.H{"captcha_image": ..., "csrf_token": ...})
    登录接口 POST /api/admin/login 返回 JSON，成功后 data.csrf_token 为
    后续 POST 写操作的 CSRF token，此处写入 sessionStorage 供前端复用。 *}
 <!DOCTYPE html>
 {* 语言：由 withI18n 注入（zh-CN / en-US）；缺数据时回退 zh-CN *}
-<html data-ui-surface="console" data-ui-skin="material3" data-theme="light" lang="{{if .["lang"]}}{{ .["lang"] }}{{else}}zh-CN{{end}}">
+<html data-ui-surface="console"
+      data-ui-skin="material3"
+      data-theme="{{if .["ui_theme_mode"]}}{{ .["ui_theme_mode"] }}{{else}}light{{end}}"
+      data-theme-mode="{{if .["ui_theme_pref"]}}{{ .["ui_theme_pref"] }}{{else}}light{{end}}"
+      data-ui-palette="{{if .["ui_palette"]}}{{ .["ui_palette"] }}{{else}}mono{{end}}"
+      {{if .["ui_custom_primary"]}}data-custom-primary="{{ .["ui_custom_primary"] }}"{{end}}
+      lang="{{if .["lang"]}}{{ .["lang"] }}{{else}}zh-CN{{end}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -22,104 +28,135 @@
             aria-pressed="false"
             aria-label="{{ t("navActFlipTheme", "切换主题") }}"
             title="{{ t("navActFlipTheme", "切换主题") }}">{{icon("sun-moon")}}</button>
-    <div class="login-card">
-        <div class="login-emblem" aria-hidden="true">
-            <svg viewBox="0 0 44 44" width="44" height="44" fill="none">
-                <circle class="login-emblem-ring" cx="22" cy="22" r="18" stroke="currentColor" stroke-width="1.5" stroke-dasharray="28 10"/>
-                <circle class="login-emblem-core" cx="22" cy="22" r="10.5" stroke="currentColor" stroke-width="1.5" stroke-dasharray="14 8"/>
-                <circle cx="22" cy="22" r="3" fill="currentColor"/>
-            </svg>
-        </div>
-        <div class="login-brand">go<span>_wp</span></div>
-        <div class="login-sub">{{ t("navBrand", "管理后台") }}</div>
-        <form id="login-form"
-              data-msg-failed="{{ t("loginFailed", "登录失败") }}"
-              data-msg-network="{{ t("loginNetworkErr", "网络异常，请重试") }}">
-            <div class="login-field">
-                <label for="username">{{ t("loginUsername", "用户名") }}</label>
-                <input class="form-input login-input" id="username" name="username" type="text" autocomplete="username" required>
-            </div>
-            <div class="login-field">
-                <label for="password">{{ t("loginPassword", "密码") }}</label>
-                <div class="login-pwd-wrap">
-                    <input class="form-input login-input" id="password" name="password" type="password" autocomplete="current-password" required>
-                    <button type="button" class="login-pwd-toggle" data-login-pwd-toggle
-                            aria-pressed="false"
-                            aria-label="{{ t("loginShowPwd", "显示密码") }}"
-                            title="{{ t("loginShowPwd", "显示密码") }}"
-                            data-label-show="{{ t("loginShowPwd", "显示密码") }}"
-                            data-label-hide="{{ t("loginHidePwd", "隐藏密码") }}">
-                        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.5 10s3-5.2 7.5-5.2S17.5 10 17.5 10s-3 5.2-7.5 5.2S2.5 10 2.5 10z"/>
-                            <circle cx="10" cy="10" r="2.2"/>
-                        </svg>
-                    </button>
-                </div>
-            </div>
-            <div class="login-field">
-                <label for="captcha">{{ t("loginCaptcha", "验证码") }}</label>
-                <div class="captcha-row">
-                    <input class="form-input login-input" id="captcha" name="captcha" type="text" maxlength="10" autocomplete="off" required>
-                    {* 服务端渲染了验证码图则直接展示；点击图片或图缺失时经 /api/captcha 刷新 *}
-                    {* JS 文案经 data-msg-* 下发（属性转义安全，避免在 script 内拼接被 HTML 转义的字符串）；
-                       占位符 %s 由 JS 用 replace 填充。 *}
-                    <img id="captcha-img" class="captcha-img" src="{{ safeImgSrc((.["captcha_image"])) }}"
-                         alt="{{ t("loginCaptcha", "验证码") }}"
-                         title="{{ t("loginCaptRetry", "点击刷新") }}"
-                         data-msg-busy="{{ t("loginCaptBusy", "验证码刷新过于频繁，请稍后再试") }}"
-                         data-msg-ttl="{{ t("loginCaptchaTtl", "点击刷新（%s 秒内有效）") }}"
-                         data-msg-failed="{{ t("loginCaptFailed", "验证码加载失败，请重试") }}">
-                </div>
-            </div>
-            {* 服务端已生成验证码（captcha_image/captcha_id 同时下发）：必须把 id 一并写入隐藏域，
-               否则首屏图片对应的 id 丢失，用户不点一次图片刷新就必然带着空 captcha_id 提交。
-               链式索引写法对 map 缺 key 安全（JS 侧仍会在刷新时覆盖）。 *}
-            <input type="hidden" name="captcha_id" id="captcha-id" value="{{ .["captcha_id"] }}">
-            <button class="btn btn-primary login-btn" id="login-submit" type="submit"
-                    data-label-idle="{{ t("loginSubmit", "登 录") }}"
-                    data-label-busy="{{ t("loginSubmitting", "登录中…") }}">{{ t("loginSubmit", "登 录") }}</button>
-            <div class="login-msg" id="login-msg" role="alert" aria-live="polite" tabindex="-1"></div>
-        </form>
 
-        {* 开发阶段一键登录（仅 debug 模式注入 DevLogin；release 下不显示，因为路由不存在）。
-           用途见 AGENTS.md：本地开发与自动化端到端验证不必每次输密码过验证码。 *}
-        {* 链式索引写法：Jet 对缺 key 会运行时报错（{{if .DevLogin}} 在测试 fixture 里就炸过），
-           与 layout 里 {{ .["csrf_token"] }} 同一原因。 *}
-        {{if .["DevLogin"]}}
-        <p class="text-sm text-mute login-dev-note">
-          <a href="/admin/dev-login?to=/admin">{{ t("loginDevLogin", "开发环境一键登录") }}</a><br>
-          <span class="text-xs">{{ t("loginDevHint", "免密码，仅本机可访问；release 模式不提供") }}</span>
-        </p>
-        {{end}}
-        {* ===== 页脚行：左下 30 天记住我，右下登录前语言切换 ===== *}
-        <div class="login-foot">
-            <label class="login-remember" for="remember-me">
-                <input type="checkbox" id="remember-me" name="remember_me" class="login-remember-input">
-                <span class="login-remember-box" aria-hidden="true"></span>
-                <span class="login-remember-text">{{ t("loginRemember", "记住我（30 天）") }}</span>
-            </label>
-            {{if .["langs"]}}
-            <details class="wbs login-lang" data-login-lang-dd>
-                <summary class="wbs-trigger form-select form-select--sm"
-                         aria-label="{{ t("navLangLabel", "语言") }}"
-                         title="{{ t("navLangLabel", "语言") }}">
-                    <span class="wbs-value">{{range _, l := .["langs"]}}{{if l.Active}}{{l.Label}}{{end}}{{end}}</span>
-                    <span class="wbs-caret" aria-hidden="true"></span>
-                </summary>
-                <ul class="wbs-menu" role="listbox">
-                    {{range _, l := .["langs"]}}
-                    <li>
-                        <a class="wbs-option{{if l.Active}} is-selected{{end}}"
-                           href="{{ safeURL(queryURL("/admin/login", "lang", l.Code)) }}"
-                           {{if l.Active}}aria-selected="true"{{end}}>{{l.Label}}</a>
-                    </li>
-                    {{end}}
-                </ul>
-            </details>
+    <div class="login-shell">
+        {* 左侧：Dither / ASCII 预设视觉画布（由系统设置→外观统一控制，桌面端左右分栏，移动端为顶部横幅） *}
+        <section class="login-visual"
+                 data-login-visual
+                 data-default-preset="{{if .["login_preset"]}}{{ .["login_preset"] }}{{else}}orbit{{end}}"
+                 data-default-style="{{if .["login_style"]}}{{ .["login_style"] }}{{else}}dither{{end}}">
+            <div class="login-visual-frame">
+                <canvas class="login-visual-canvas" aria-hidden="true"></canvas>
+                <div class="login-visual-top">
+                    <span class="login-visual-badge">
+                        <span class="login-visual-dot" aria-hidden="true"></span>
+                        <span>{{if .["brand_domain"]}}{{ .["brand_domain"] }}{{else}}kilnea.com{{end}}</span>
+                    </span>
+                </div>
+                <div class="login-visual-bottom">
+                    <p class="login-visual-tagline">
+                        {{ t("loginTagMain", "精心编排，") }}<br>
+                        <span>{{ t("loginTagSub", "定格为静态。") }}</span>
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        {* 右侧：原封不动保留现有登录表单契约与交互 *}
+        <div class="login-card">
+            <div class="login-head">
+                <div class="login-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 44 44" width="38" height="38" fill="none">
+                        <circle class="login-emblem-ring" cx="22" cy="22" r="18" stroke="currentColor" stroke-width="1.5" stroke-dasharray="28 10"/>
+                        <circle class="login-emblem-core" cx="22" cy="22" r="10.5" stroke="currentColor" stroke-width="1.5" stroke-dasharray="14 8"/>
+                        <circle cx="22" cy="22" r="3" fill="currentColor"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="login-brand">go<span>_wp</span></div>
+                    <div class="login-sub">{{ t("navBrand", "管理后台") }}</div>
+                </div>
+            </div>
+            <form id="login-form"
+                  data-msg-failed="{{ t("loginFailed", "登录失败") }}"
+                  data-msg-network="{{ t("loginNetworkErr", "网络异常，请重试") }}">
+                <div class="login-field">
+                    <label for="username">{{ t("loginUsername", "用户名") }}</label>
+                    <input class="form-input login-input" id="username" name="username" type="text" autocomplete="username" required>
+                </div>
+                <div class="login-field">
+                    <label for="password">{{ t("loginPassword", "密码") }}</label>
+                    <div class="login-pwd-wrap">
+                        <input class="form-input login-input" id="password" name="password" type="password" autocomplete="current-password" required>
+                        <button type="button" class="login-pwd-toggle" data-login-pwd-toggle
+                                aria-pressed="false"
+                                aria-label="{{ t("loginShowPwd", "显示密码") }}"
+                                title="{{ t("loginShowPwd", "显示密码") }}"
+                                data-label-show="{{ t("loginShowPwd", "显示密码") }}"
+                                data-label-hide="{{ t("loginHidePwd", "隐藏密码") }}">
+                            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.5 10s3-5.2 7.5-5.2S17.5 10 17.5 10s-3 5.2-7.5 5.2S2.5 10 2.5 10z"/>
+                                <circle cx="10" cy="10" r="2.2"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="login-field">
+                    <label for="captcha">{{ t("loginCaptcha", "验证码") }}</label>
+                    <div class="captcha-row">
+                        <input class="form-input login-input" id="captcha" name="captcha" type="text" maxlength="10" autocomplete="off" required>
+                        {* 服务端渲染了验证码图则直接展示；点击图片或图缺失时经 /api/captcha 刷新 *}
+                        {* JS 文案经 data-msg-* 下发（属性转义安全，避免在 script 内拼接被 HTML 转义的字符串）；
+                           占位符 %s 由 JS 用 replace 填充。 *}
+                        <img id="captcha-img" class="captcha-img" src="{{ safeImgSrc((.["captcha_image"])) }}"
+                             alt="{{ t("loginCaptcha", "验证码") }}"
+                             title="{{ t("loginCaptRetry", "点击刷新") }}"
+                             data-msg-busy="{{ t("loginCaptBusy", "验证码刷新过于频繁，请稍后再试") }}"
+                             data-msg-ttl="{{ t("loginCaptchaTtl", "点击刷新（%s 秒内有效）") }}"
+                             data-msg-failed="{{ t("loginCaptFailed", "验证码加载失败，请重试") }}">
+                    </div>
+                </div>
+                {* 服务端已生成验证码（captcha_image/captcha_id 同时下发）：必须把 id 一并写入隐藏域，
+                   否则首屏图片对应的 id 丢失，用户不点一次图片刷新就必然带着空 captcha_id 提交。
+                   链式索引写法对 map 缺 key 安全（JS 侧仍会在刷新时覆盖）。 *}
+                <input type="hidden" name="captcha_id" id="captcha-id" value="{{ .["captcha_id"] }}">
+                <button class="btn btn-primary login-btn" id="login-submit" type="submit"
+                        data-label-idle="{{ t("loginSubmit", "登 录") }}"
+                        data-label-busy="{{ t("loginSubmitting", "登录中…") }}">{{ t("loginSubmit", "登 录") }}</button>
+                <div class="login-msg" id="login-msg" role="alert" aria-live="polite" tabindex="-1"></div>
+            </form>
+
+            {* 开发阶段一键登录（仅 debug 模式注入 DevLogin；release 下不显示，因为路由不存在）。
+               用途见 AGENTS.md：本地开发与自动化端到端验证不必每次输密码过验证码。 *}
+            {* 链式索引写法：Jet 对缺 key 会运行时报错（{{if .DevLogin}} 在测试 fixture 里就炸过），
+               与 layout 里 {{ .["csrf_token"] }} 同一原因。 *}
+            {{if .["DevLogin"]}}
+            <p class="text-sm text-mute login-dev-note">
+              <a href="/admin/dev-login?to=/admin">{{ t("loginDevLogin", "开发环境一键登录") }}</a><br>
+              <span class="text-xs">{{ t("loginDevHint", "免密码，仅本机可访问；release 模式不提供") }}</span>
+            </p>
             {{end}}
+            {* ===== 页脚行：左下 30 天记住我，右下登录前语言切换 ===== *}
+            <div class="login-foot">
+                <label class="login-remember" for="remember-me">
+                    <input type="checkbox" id="remember-me" name="remember_me" class="login-remember-input">
+                    <span class="login-remember-box" aria-hidden="true"></span>
+                    <span class="login-remember-text">{{ t("loginRemember", "记住我（30 天）") }}</span>
+                </label>
+                {{if .["langs"]}}
+                <details class="wbs login-lang" data-login-lang-dd>
+                    <summary class="wbs-trigger form-select form-select--sm"
+                             aria-label="{{ t("navLangLabel", "语言") }}"
+                             title="{{ t("navLangLabel", "语言") }}">
+                        <span class="wbs-value">{{range _, l := .["langs"]}}{{if l.Active}}{{l.Label}}{{end}}{{end}}</span>
+                        <span class="wbs-caret" aria-hidden="true"></span>
+                    </summary>
+                    <ul class="wbs-menu" role="listbox">
+                        {{range _, l := .["langs"]}}
+                        <li>
+                            <a class="wbs-option{{if l.Active}} is-selected{{end}}"
+                               href="{{ safeURL(queryURL("/admin/login", "lang", l.Code)) }}"
+                               {{if l.Active}}aria-selected="true"{{end}}>{{l.Label}}</a>
+                        </li>
+                        {{end}}
+                    </ul>
+                </details>
+                {{end}}
+            </div>
         </div>
     </div>
 
     <script src="{{ safeURL(sprintf("/static/js/ui/login.js?v=%s", (.["jsVer"]))) }}" defer></script>
+    <script src="{{ safeURL(sprintf("/static/js/ui/login-dither.js?v=%s", (.["jsVer"]))) }}" defer></script>
 </body>
 </html>
