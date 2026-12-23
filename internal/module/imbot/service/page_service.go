@@ -165,20 +165,33 @@ func (s *Service) BotCapabilitiesPageData(ctx context.Context, botID string) (*i
 }
 
 // DirectBindDrawerData 准备从飞书通讯录直接绑定管理员抽屉所需数据。
-func (s *Service) DirectBindDrawerData(ctx context.Context, botID string) (*imbotdto.DirectBindDrawerResp, error) {
+// 超管可见全部启用管理员；普通管理员仅可见本人，避免账号泄露及默认选中他人导致 403。
+func (s *Service) DirectBindDrawerData(ctx context.Context, currentUserID uint64, isSuper bool, botID string) (*imbotdto.DirectBindDrawerResp, error) {
 	bot, err := s.GetBot(ctx, botID)
 	if err != nil {
 		return nil, err
 	}
 	out := &imbotdto.DirectBindDrawerResp{Bot: *bot}
 	if s.admins != nil {
-		if rows, aerr := s.admins.ListActiveAdminsBasic(ctx); aerr == nil {
-			for _, a := range rows {
-				out.Admins = append(out.Admins, imbotdto.AdminChoice{
-					ID:          a.ID,
-					Username:    a.Username,
-					DisplayName: a.DisplayName,
-				})
+		if isSuper {
+			if rows, aerr := s.admins.ListActiveAdminsBasic(ctx); aerr == nil {
+				for _, a := range rows {
+					out.Admins = append(out.Admins, imbotdto.AdminChoice{
+						ID:          a.ID,
+						Username:    a.Username,
+						DisplayName: a.DisplayName,
+					})
+				}
+			}
+		} else if currentUserID > 0 {
+			if basics, aerr := s.admins.AdminsByIDs(ctx, []uint64{currentUserID}); aerr == nil {
+				if a, ok := basics[currentUserID]; ok {
+					out.Admins = append(out.Admins, imbotdto.AdminChoice{
+						ID:          a.ID,
+						Username:    a.Username,
+						DisplayName: a.DisplayName,
+					})
+				}
 			}
 		}
 	}

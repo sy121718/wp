@@ -3,6 +3,7 @@ package mailservice
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/pagination"
 	"net"
 	"strings"
 	"time"
@@ -82,11 +83,16 @@ func (s *Service) CreateAccount(ctx context.Context, req *maildto.SaveAccountReq
 	if tok, terr := NewWebhookToken(); terr == nil {
 		e.WebhookToken = &tok
 	}
-	if _, derr := s.m.DefaultAccount(ctx, purpose); errors.Is(derr, gorm.ErrRecordNotFound) {
-		e.IsDefault = true
-	}
-	if err = s.m.CreateAccount(ctx, e); err != nil {
+	e.IsDefault = true
+	created, err := s.m.TryCreateDefaultAccount(ctx, e)
+	if err != nil {
 		return nil, err
+	}
+	if !created {
+		e.IsDefault = false
+		if err = s.m.CreateAccount(ctx, e); err != nil {
+			return nil, err
+		}
 	}
 	s.invalidateDefaultAccounts()
 	return s.accountItemWithConfig(e), nil
@@ -148,6 +154,9 @@ func (s *Service) UpdateAccount(ctx context.Context, req *maildto.SaveAccountReq
 		"username":         nullable(req.Username),
 		"update_time":      time.Now(),
 	}
+	if strings.TrimSpace(req.Purpose) != "" {
+		fields["purpose"] = normalizePurpose(req.Purpose)
+	}
 	if strings.EqualFold(normalizeProvider(req.Provider), "smtp") {
 		fields["host"] = effectiveHost
 		fields["port"] = effectivePort
@@ -197,16 +206,21 @@ func (s *Service) ListAccounts(ctx context.Context, purpose string) (res []*mail
 	return res, nil
 }
 
-func (s *Service) ListAccountsPage(ctx context.Context, purpose string, page, limit int) (res []*maildto.AccountItem, total int64, current int, err error) {
-	list, total, current, err := s.m.ListAccountsPage(ctx, purpose, false, page, limit)
+func (s *Service) ListAccountsPage(ctx context.Context, purpose string, page, limit int) (res []*maildto.AccountItem, pg pagination.Page, err error) {
+	total, err := s.m.CountAccounts(ctx, purpose, false)
 	if err != nil {
-		return nil, 0, 0, err
+		return nil, pg, err
+	}
+	pg = pagination.NewPage(total, page, limit)
+	list, err := s.m.ListAccountsPage(ctx, purpose, false, pagination.PageOffset(pg.Page, pg.Limit), pg.Limit)
+	if err != nil {
+		return nil, pg, err
 	}
 	res = make([]*maildto.AccountItem, 0, len(list))
 	for _, e := range list {
 		res = append(res, s.accountItemWithConfig(e))
 	}
-	return res, total, current, nil
+	return res, pg, nil
 }
 
 func (s *Service) DeleteAccount(ctx context.Context, id uint64) (err error) {
@@ -466,6 +480,7 @@ func (s *Service) accountItemWithConfig(e *mailmodel.MailAccountEntity) *maildto
 	item := accountItemOf(e)
 	if _, cfg := s.decryptConfigSecret(e); cfg != nil {
 		item.SESRegion = cfg.Region
+		item.SNSTopicARN = cfg.SNSTopicARN
 		item.HasConfig = strings.TrimSpace(cfg.AccessKey) != "" || strings.TrimSpace(cfg.WebhookKey) != ""
 		if strings.ToLower(strings.TrimSpace(e.Provider)) == "ses" {
 			// SES 账号完整 = 有区域 + 有 AccessKey（凭据解密得到）。
@@ -580,4 +595,9 @@ func (s *Service) ResumeAccount(ctx context.Context, id uint64) error {
 	}
 	s.invalidateDefaultAccounts()
 	return nil
+}
+
+func ListPageNumber(raw string) int {
+	page, _ := pagination.ParsePageParams(raw, "")
+	return page
 }

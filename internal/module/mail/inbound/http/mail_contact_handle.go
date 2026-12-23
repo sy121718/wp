@@ -4,14 +4,15 @@ import (
 	"errors"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
+	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/pagination"
+
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/reqparams"
+
 	"net/http"
 	"net/url"
 	"strconv"
@@ -41,7 +42,7 @@ func (h *Handle) MailContactsPage(c *web.Ctx) {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	page := mailPageNumber(lq.Page)
+	page := mailservice.ListPageNumber(lq.Page)
 	keyword, tags := lq.Keyword, lq.Tags
 	statuses := utils.MergeTrimmed(lq.Status, lq.Statuses)
 	statusSingle := ""
@@ -83,7 +84,7 @@ func (h *Handle) MailContactsPage(c *web.Ctx) {
 		ListQuery: mailContactsListQuery(keyword, statuses, tags, page),
 	}
 
-	view.Pagination = mailContactsPagination(contacts.Total, page, keyword, statuses, tags)
+	view.Pagination = contacts.Pagination
 	pageview.RenderPage(c, ContactsPageTemplate, view)
 }
 
@@ -129,14 +130,6 @@ func (h *Handle) contactTagOptions(c *web.Ctx) []string {
 		return nil
 	}
 	return tags
-}
-
-func mailContactsPagination(total int64, page int, keyword string, statuses []string, tags string) pagination.Page {
-	q := mailContactsQueryValues(keyword, statuses, tags, 0)
-	return pagination.Page{
-		Total: total, Page: page, Limit: mailContactsPageSize,
-		Base: reqparams.FilterBaseURLValues(mailContactsPath, q),
-	}
 }
 
 func mailContactsListQuery(keyword string, statuses []string, tags string, page int) string {

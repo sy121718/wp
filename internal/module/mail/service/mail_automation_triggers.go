@@ -12,6 +12,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/queue"
 	"go_wp/pkg/utils"
+	"gorm.io/gorm"
 	"strings"
 	"sync"
 	"time"
@@ -29,13 +30,29 @@ const (
 
 func (s *Service) EnqueueDueRuns(ctx context.Context, limit int) (queued int, err error) {
 	now := time.Now()
-	runs, err := s.m.DueRuns(ctx, now, limit)
+	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		runs, err := s.m.LockDueRunsTx(ctx, tx, now, limit)
+		if err != nil {
+			return err
+		}
+		for _, run := range runs {
+			if err = s.m.UpdateActiveRunTx(ctx, tx, run.ID, map[string]any{"status": mailmodel.RunStatusRunning, "next_run_at": nil, "update_time": now}); err != nil {
+				return err
+			}
+			payload := AutomationRunPayload{RunID: run.ID}
+			err = queue.EnqueueTx(ctx, tx, TaskMailAutomationRun, payload, queue.WithQueue("default"), queue.WithMaxRetry(3))
+			if errors.Is(err, queue.ErrTxEnqueueUnsupported) {
+				err = automationRunTask.Enqueue(payload)
+			}
+			if err != nil {
+				return err
+			}
+			queued++
+		}
+		return nil
+	})
 	if err != nil {
 		return 0, err
-	}
-	for _, run := range runs {
-		enqueueAutomationRun(run.ID, time.Time{})
-		queued++
 	}
 	return queued, nil
 }
@@ -439,7 +456,7 @@ func (s *Service) NewAutomationDraft() *maildto.AutomationItem {
 		TriggerType: mailmodel.TriggerManual,
 		Status:      mailmodel.AutomationStatusDraft,
 		Nodes: []maildto.AutomationNodeItem{
-			{Key: AutomationDraftEntryKey, Type: "trigger"},
+			{Key: AutomationDraftEntryKey, Type: "trigger", Out: map[string]string{}},
 		},
 	}
 }

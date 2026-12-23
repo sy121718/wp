@@ -127,6 +127,21 @@ func TestMasterDataChangePageAfterUpdate(t *testing.T) {
 			t.Fatalf("页面缺少 %q", want)
 		}
 	}
+	// BUG-246: 锁定单实体后仍须应用 action/field/operatorId 等筛选，不得混入 create 记录。
+	if strings.Contains(body, "SKU 编码") {
+		t.Fatalf("按 action=update 筛选单实体时不应混入 create 的 SKU 编码记录")
+	}
+
+	// 按字段与操作人进一步收窄单实体时间线：不匹配时结果应为空态。
+	rec = httptestGet(engine, "/admin/masterdata/changes?project="+f.projectID+
+		"&entityType="+masterdataenums.EntityProductVariant+"&entityId="+v.ID+
+		"&field=price&operatorId=nobody")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("按字段+操作人筛选单实体应 200，实际 %d", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), "没有符合条件的变更记录") {
+		t.Fatalf("锁定单实体后 operatorId=nobody 不应返回记录")
+	}
 }
 
 func TestMasterDataChangePageMultiDeviceContract(t *testing.T) {

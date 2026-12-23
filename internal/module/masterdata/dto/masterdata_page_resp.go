@@ -75,12 +75,12 @@ type MasterDataChangesPageResp struct {
 	FilterField       string
 	FilterAction      string
 	FilterActions     []string
-	FilterKeyword    string
-	FilterOperatorID string
-	FilterSince      string
-	FilterUntil      string
-	FilterSpecific   bool
-	HasFilter        bool
+	FilterKeyword     string
+	FilterOperatorID  string
+	FilterSince       string
+	FilterUntil       string
+	FilterSpecific    bool
+	HasFilter         bool
 
 	ViewMode string
 

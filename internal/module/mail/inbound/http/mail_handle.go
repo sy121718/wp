@@ -17,7 +17,7 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/mailer"
-	"go_wp/pkg/pagination"
+
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -54,19 +54,6 @@ func NewHandle(svc mailcontract.MailService, assignments *assignment.Store,
 
 type mailMsg = facing.Msg
 
-type mailTr func(key, fallback string) string
-
-// mailTranslate 取本请求的取词闭包，与模板里的 t/tf 同源。
-func mailTranslate(c *web.Ctx) mailTr { return pageview.ScopeTranslate(c) }
-
-// mailLabel 按请求语言取一条标签词条。
-func mailLabel(tr mailTr, pair mailenums.LabelPair) string {
-	if strings.TrimSpace(pair.Key) == "" {
-		return pair.Fallback
-	}
-	return tr(pair.Key, pair.Fallback)
-}
-
 func mailLabelMsg(pair mailenums.LabelPair) mailMsg {
 	return mailMsg{Key: pair.Key, Fallback: pair.Fallback}
 }
@@ -80,7 +67,8 @@ func mailErrMsg(c *web.Ctx, err error) mailMsg {
 	if !fact.Business {
 		return mailInternalMsg()
 	}
-	return mailMsg{Key: fact.Key, Fallback: fact.Fallback}
+	data := text.BuildFailureData(0, fact, err)
+	return mailMsg{Key: data.Fact.Key, Fallback: data.Fact.Fallback, Args: data.Args}
 }
 
 func mailInternalMsg() mailMsg {
@@ -116,18 +104,6 @@ func mailQueryID(c *web.Ctx) (uint64, bool) {
 		return 0, false
 	}
 	return mailIDOfText(query.ID), true
-}
-
-func mailPageNumber(raw string) int {
-	return parseInt(raw, 1)
-}
-
-func mailListPaginationFacts(total int64, page int, param, base string) pagination.Page {
-	pg := pagination.Page{Total: total, Page: page, Limit: mailListPageSize}
-	pg.Base = base
-	pg.PageParam = param
-	pg.DropLimit = true
-	return pg
 }
 
 func splitTagInput(raw string) []string {
@@ -172,13 +148,13 @@ func mailPageQuery(page int) string {
 	return mailListQuery(map[string]string{"page": strconv.Itoa(page)})
 }
 
-func mailRunTexts(tr mailTr, items []maildto.AutomationRunItem) {
+func jsonRunTexts(tr func(string, string) string, items []maildto.AutomationRunItem) {
 	for i := range items {
 		items[i].ErrorMessage = mailenums.FormatRunText(tr, items[i].ErrorMessage)
 	}
 }
 
-func mailRunDetailTexts(tr mailTr, d *maildto.AutomationRunDetailResp) {
+func jsonRunDetailTexts(tr func(string, string) string, d *maildto.AutomationRunDetailResp) {
 	if d == nil {
 		return
 	}
@@ -196,11 +172,6 @@ func mailJump(c *web.Ctx, ok bool, msg mailMsg) {
 		return
 	}
 	pageview.FailMessage(c, mailErrScene, msg.Key, msg.Fallback, msg.Args...)
-}
-
-// mailVisitorText 按请求语言取一条访客面文案。
-func mailVisitorText(c *web.Ctx, key, fallback string) string {
-	return mailTranslate(c)(key, fallback)
 }
 
 func mailVisitorLog(c *web.Ctx, err error, msg string) {
@@ -374,7 +345,7 @@ func (h *Handle) AutomationStartRun(c *web.Ctx) {
 
 // jsonOutletTr 是 JSON 出口的取词口：投递/运行记录里的错误说明是数据接口字段，
 // 取词走 pkg/response，不在 handler 里自建 i18n 闭包。
-func jsonOutletTr(c *web.Ctx) mailTr {
+func jsonOutletTr(c *web.Ctx) func(string, string) string {
 	return func(key, fallback string) string {
 		return response.MsgText(c, facing.Msg{Key: key, Fallback: fallback})
 	}
@@ -398,7 +369,7 @@ func (h *Handle) AutomationRunList(c *web.Ctx) {
 		return
 	}
 
-	mailRunTexts(jsonOutletTr(c), res.Items)
+	jsonRunTexts(jsonOutletTr(c), res.Items)
 	response.Success(c, res)
 }
 
@@ -414,7 +385,7 @@ func (h *Handle) AutomationRunDetail(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)
 		return
 	}
-	mailRunDetailTexts(jsonOutletTr(c), res)
+	jsonRunDetailTexts(jsonOutletTr(c), res)
 	response.Success(c, res)
 }
 
@@ -548,6 +519,7 @@ func (h *Handle) TemplateSave(c *web.Ctx) {
 		pageview.FailParam(c, "mail")
 		return
 	}
+	req.OperatorID = builtin.CurrentUserID(c)
 	item, err := h.svc.UpsertTemplate(c.Request().Context(), req)
 	if err != nil {
 		// 乐观锁冲突必须原样返回 409：编辑器据此提示「已被他人修改，请刷新」，
@@ -681,6 +653,7 @@ func (h *Handle) CampaignSave(c *web.Ctx) {
 		pageview.FailParam(c, "mail")
 		return
 	}
+	req.OperatorID = builtin.CurrentUserID(c)
 	res, err := h.svc.SaveCampaign(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "mail", err)

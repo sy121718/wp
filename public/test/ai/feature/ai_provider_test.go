@@ -326,6 +326,13 @@ func TestFetchAvailableModelsRejectsUnsafeEndpoint(t *testing.T) {
 	if after.Version != p.Version || len(after.Models) != 0 {
 		t.Errorf("拉取失败不该动库：%+v", after)
 	}
+
+	// BUG-437: 公网明文 HTTP 自定义端点必须在保存时拒绝。
+	if _, err := svc.SaveProvider(ctx, &aidto.SaveProviderReq{
+		ProviderKey: "plain-http-gw", DisplayName: "明文网关", BaseURL: "http://gateway.example.com/v1",
+	}); !errors.Is(err, aiservice.ErrURLSchemeUnsupported) {
+		t.Fatalf("公网明文 HTTP BaseURL 应在保存时拒绝 ErrURLSchemeUnsupported，实际 %v", err)
+	}
 }
 
 func TestAIServiceRejectsMissingCipherSecret(t *testing.T) {

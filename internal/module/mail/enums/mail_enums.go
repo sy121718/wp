@@ -43,6 +43,7 @@ const (
 	ErrTemplateSyntax           = "ErrMlTplSyntax"
 	ErrCampaignSending          = "ErrMlCampSends"
 	ErrAutomationNotFound       = "ErrMlAutoMiss"
+	ErrAutomationActive         = "mailAutoActive"
 	ErrAutomationTriggerInvalid = "ErrMlBadTrigger"
 	ErrAutomationGraphInvalid   = "ErrMlBadGraph"
 	ErrAutomationRunExists      = "ErrMlRunExists"
@@ -108,6 +109,7 @@ var errStatuses = map[string]int{
 	ErrContactNotFound:       http.StatusNotFound,
 	ErrCampaignNotFound:      http.StatusNotFound,
 	ErrAutomationNotFound:    http.StatusNotFound,
+	ErrAutomationActive:      http.StatusConflict,
 	ErrAutomationRunNotFound: http.StatusNotFound,
 
 	ErrAccountDisabled:     http.StatusForbidden,

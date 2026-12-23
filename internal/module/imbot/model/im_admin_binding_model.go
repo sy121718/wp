@@ -32,12 +32,22 @@ type AdminBindingModel struct {
 
 func NewAdminBindingModel(db *gorm.DB) *AdminBindingModel { return &AdminBindingModel{db: db} }
 
+func (m *AdminBindingModel) InTx(ctx context.Context, fn func(tx *gorm.DB) error) error {
+	if m == nil || m.db == nil {
+		return errors.New("imbot: db unavailable")
+	}
+	return m.db.WithContext(ctx).Transaction(fn)
+}
+
 func (m *AdminBindingModel) List(ctx context.Context) ([]*AdminBindingEntity, error) {
 	if m == nil || m.db == nil {
 		return nil, errors.New("imbot: db unavailable")
 	}
 	var list []*AdminBindingEntity
-	err := m.db.WithContext(ctx).Order("create_time DESC, id DESC").Find(&list).Error
+	err := m.db.WithContext(ctx).
+		Joins("JOIN im_bots b ON b.id = im_admin_bindings.bot_id AND b.deleted_at IS NULL").
+		Order("im_admin_bindings.create_time DESC, im_admin_bindings.id DESC").
+		Find(&list).Error
 	return list, err
 }
 
@@ -47,8 +57,9 @@ func (m *AdminBindingModel) ListByAdmin(ctx context.Context, adminUserID uint64)
 	}
 	var list []*AdminBindingEntity
 	err := m.db.WithContext(ctx).
-		Where("admin_user_id = ?", adminUserID).
-		Order("create_time DESC, id DESC").
+		Joins("JOIN im_bots b ON b.id = im_admin_bindings.bot_id AND b.deleted_at IS NULL").
+		Where("im_admin_bindings.admin_user_id = ?", adminUserID).
+		Order("im_admin_bindings.create_time DESC, im_admin_bindings.id DESC").
 		Find(&list).Error
 	return list, err
 }
@@ -70,7 +81,29 @@ func (m *AdminBindingModel) GetByExternal(ctx context.Context, botID, externalUs
 	}
 	var e AdminBindingEntity
 	err := m.db.WithContext(ctx).
-		Where("bot_id = ? AND external_user_id = ? AND status = ?", strings.TrimSpace(botID), strings.TrimSpace(externalUserID), 1).
+		Joins("JOIN im_bots b ON b.id = im_admin_bindings.bot_id AND b.deleted_at IS NULL").
+		Where("im_admin_bindings.bot_id = ? AND im_admin_bindings.external_user_id = ? AND im_admin_bindings.status = ?", strings.TrimSpace(botID), strings.TrimSpace(externalUserID), 1).
+		First(&e).Error
+	if err != nil {
+		return nil, err
+	}
+	return &e, nil
+}
+
+func (m *AdminBindingModel) GetByExternalAnyTx(ctx context.Context, tx *gorm.DB, botID, externalUserID string) (*AdminBindingEntity, error) {
+	db := tx
+	if db == nil {
+		db = m.db
+	}
+	if db == nil {
+		return nil, errors.New("imbot: db unavailable")
+	}
+	var e AdminBindingEntity
+	q := db.WithContext(ctx)
+	if tx != nil {
+		q = q.Clauses(clause.Locking{Strength: "UPDATE"})
+	}
+	err := q.Where("bot_id = ? AND external_user_id = ?", strings.TrimSpace(botID), strings.TrimSpace(externalUserID)).
 		First(&e).Error
 	if err != nil {
 		return nil, err
@@ -79,10 +112,18 @@ func (m *AdminBindingModel) GetByExternal(ctx context.Context, botID, externalUs
 }
 
 func (m *AdminBindingModel) Upsert(ctx context.Context, e *AdminBindingEntity) error {
-	if m == nil || m.db == nil {
+	return m.UpsertTx(ctx, m.db, e)
+}
+
+func (m *AdminBindingModel) UpsertTx(ctx context.Context, tx *gorm.DB, e *AdminBindingEntity) error {
+	db := tx
+	if db == nil {
+		db = m.db
+	}
+	if db == nil {
 		return errors.New("imbot: db unavailable")
 	}
-	return m.db.WithContext(ctx).
+	return db.WithContext(ctx).
 		Clauses(clause.OnConflict{
 			Columns: []clause.Column{{Name: "bot_id"}, {Name: "external_user_id"}},
 			DoUpdates: clause.AssignmentColumns([]string{
@@ -97,5 +138,17 @@ func (m *AdminBindingModel) DeleteByID(ctx context.Context, id int64) (int64, er
 		return 0, errors.New("imbot: db unavailable")
 	}
 	res := m.db.WithContext(ctx).Where("id = ?", id).Delete(&AdminBindingEntity{})
+	return res.RowsAffected, res.Error
+}
+
+func (m *AdminBindingModel) DeleteByBotTx(ctx context.Context, tx *gorm.DB, botID string) (int64, error) {
+	db := tx
+	if db == nil {
+		db = m.db
+	}
+	if db == nil {
+		return 0, errors.New("imbot: db unavailable")
+	}
+	res := db.WithContext(ctx).Where("bot_id = ?", strings.TrimSpace(botID)).Delete(&AdminBindingEntity{})
 	return res.RowsAffected, res.Error
 }

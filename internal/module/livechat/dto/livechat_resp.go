@@ -65,9 +65,9 @@ type ConversationResp struct {
 
 // ConversationDetailResp 是会话头部与消息记录聚合视图。
 type ConversationDetailResp struct {
-	ProjectID    string            `json:"projectId"`
-	Conversation *ConversationResp `json:"conversation"`
-	Messages     []MessageResp     `json:"messages"`
+	ProjectID       string            `json:"projectId"`
+	Conversation    *ConversationResp `json:"conversation"`
+	Messages        []MessageResp     `json:"messages"`
 	CanReply        bool              `json:"canReply"`
 	CanTakeover     bool              `json:"canTakeover"`
 	CanRelease      bool              `json:"canRelease"`

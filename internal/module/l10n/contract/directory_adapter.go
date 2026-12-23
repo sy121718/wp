@@ -34,9 +34,16 @@ func NewEntityDirectory[R EntityRow](query EntityQueryFunc[R]) EntityLister {
 func (d *entityDirectory[R]) ListL10nEntities(ctx context.Context, projectID string, q EntityQuery) (pagination.Result[EntitySummary], error) {
 	out := pagination.Result[EntitySummary]{}
 	page, limit := normalizeEntityPage(q)
-	rows, total, err := d.query(ctx, projectID, strings.TrimSpace(q.Keyword), limit, (page-1)*limit)
+	rows, total, err := d.query(ctx, projectID, strings.TrimSpace(q.Keyword), limit, pagination.PageOffset(page, limit))
 	if err != nil {
 		return out, err
+	}
+	paging := pagination.NewPage(total, page, limit)
+	if total > 0 && page != paging.Page {
+		rows, _, err = d.query(ctx, projectID, strings.TrimSpace(q.Keyword), limit, paging.Start-1)
+		if err != nil {
+			return out, err
+		}
 	}
 	items := make([]EntitySummary, 0, len(rows))
 	for _, r := range rows {
@@ -48,9 +55,7 @@ func (d *entityDirectory[R]) ListL10nEntities(ctx context.Context, projectID str
 		})
 	}
 	out.Items = items
-	out.Total = total
-	out.Page = pagination.ClampPage(page, limit, total)
-	out.Limit = limit
+	out.PageFacts = paging
 	return out, nil
 }
 

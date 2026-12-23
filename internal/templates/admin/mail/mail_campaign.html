@@ -4,7 +4,6 @@
      · 页头一行：活动名 + 状态 / 主题（数据放 .page-sub）+ 返回入口；
      · 三张表都是标准表格 + .table-scroll（撑满视口的滚动列表），空数据用 .empty-state。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("mlCampHeading", "活动报表") }}{{end}}
 {{block topbarTitle()}}{{if .R && .R.Campaign.Name != ""}}{{.R.Campaign.Name}}{{else}}{{ t("mlCampHeading", "活动报表") }}{{end}}{{end}}
 {{block body()}}
@@ -61,7 +60,7 @@
          链接 / 点击人数 / 点击次数）。 *}
       {{if len(r.Links) == 0}}
       <tr><td colspan="3" class="cell-wrap">
-    {{yield emptyStateOpen()}}
+    <x-empty>
       <p class="empty-title">{{ t("mlCampNoLinks", "还没有点击数据") }}</p>
       {* 空态动作：链接排行与投递明细一起为空，九成是活动还没启动（启动在群发活动页）。
          所以下一步是回群发活动页看活动状态 / 启动群发，不是一个本页的「刷新」。
@@ -69,7 +68,7 @@
       <div class="empty-actions">
         <a class="btn" href="{{ route("admin.mail.campaigns") }}">{{ t("mlCampEmptyAct", "回群发活动页启动") }}</a>
       </div>
-    {{yield emptyStateClose()}}
+    </x-empty>
       </td></tr>
       {{else}}
       {{range _, l := r.Links}}
@@ -90,13 +89,13 @@
          邮箱 / 姓名 / 状态 / 发送时间 / 打开 / 点击 / 错误）。 *}
       {{if len(r.Recipients) == 0}}
       <tr><td colspan="7" class="cell-wrap">
-    {{yield emptyStateOpen()}}
+    <x-empty>
       <p class="empty-title">{{ t("mlCampNoRcpts", "还没有投递记录") }}</p>
       {* 空态动作同上：收件人明细要等活动启动后才会分批展开。 *}
       <div class="empty-actions">
         <a class="btn" href="{{ route("admin.mail.campaigns") }}">{{ t("mlCampEmptyAct", "回群发活动页启动") }}</a>
       </div>
-    {{yield emptyStateClose()}}
+    </x-empty>
       </td></tr>
       {{else}}
       {{range _, p := r.Recipients}}
@@ -117,7 +116,7 @@
     {* 收件人明细分页：此前这里只有一句「第 N 页」文本，**没有任何翻页控件** ——
        超过 50 条之后第 2 页永远打不开（比「无分页」更差：页面看起来像有分页）。
        改用既有分页组件（handler 注入顶层事实键 "Pagination"，片段自己渲染信息行与链接）。 *}
-    {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+    <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
   </x-list-card>
 </div>
 {{end}}

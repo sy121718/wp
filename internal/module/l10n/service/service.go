@@ -151,6 +151,14 @@ func (s *Service) SetTranslator(t l10n.SlotTranslator) {
 // Model 暴露模型给同模块的装配代码。
 func (s *Service) Model() *l10nmodel.Model { return s.model }
 
+// LocalesOf 返回工程启用语种与主语言；未注入读口时返回零值。
+func (s *Service) LocalesOf(ctx context.Context, projectID string) (langs []string, defaultLang string) {
+	if s == nil || s.locales == nil {
+		return nil, ""
+	}
+	return s.locales(ctx, projectID)
+}
+
 // Directory 暴露实体目录，供组合根注册各业务模块的列举实现。
 func (s *Service) Directory() *Directory { return s.directory }
 

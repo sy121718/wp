@@ -294,10 +294,11 @@ func (p *OpenAPIToolProvider) dispatchInProcess(ctx context.Context, userID int6
 	if router == nil || p.tokens == nil {
 		return 0, nil, fmt.Errorf("openapi runtime not linked")
 	}
-	plain, _, err := p.tokens.IssueActingAs(ctx, userID, strings.TrimSpace(projectID), toolSessionIDFromContext(ctx))
+	plain, ident, err := p.tokens.IssueActingAs(ctx, userID, strings.TrimSpace(projectID), toolSessionIDFromContext(ctx))
 	if err != nil {
 		return 0, nil, err
 	}
+	defer revokeActingAs(ctx, p.tokens, ident, userID)
 	var reader *bytes.Reader
 	if len(body) > 0 {
 		reader = bytes.NewReader(body)

@@ -1,6 +1,7 @@
 package maildto
 
 import (
+	mailenums "go_wp/internal/module/mail/enums"
 	json "go_wp/pkg/jsonx"
 
 	"go_wp/pkg/facing"
@@ -26,30 +27,12 @@ type OptionResp struct {
 	Selected bool
 }
 
-// AutomationRowResp 是自动化流程列表行。
-type AutomationRowResp struct {
-	ID          uint64
-	Name        string
-	Description string
-	Status      string
-	Version     int
-	TriggerType string
-}
-
 // AutomationListPageResp 是自动化流程列表页的渲染数据。
 type AutomationListPageResp struct {
-	Title     string
-	Page      int
-	ListQuery string
-
-	Err facing.Msg
-
-	Automations []AutomationRowResp
-	AutoTotal   int64
-
-	BackPath string
-
-	Pagination pagination.Page
+	Title       string
+	Err         facing.Msg
+	Automations []AutomationItem
+	Pagination  pagination.Page
 }
 
 // AutomationRunsPageResp 是自动化运行列表页的渲染数据。
@@ -61,8 +44,7 @@ type AutomationRunsPageResp struct {
 	FilterRuns []string
 	HasFilter  bool
 
-	RunsQuery string
-	Err       facing.Msg
+	Err facing.Msg
 
 	Runs           []any
 	RunTotal       int64
@@ -100,16 +82,16 @@ type AutomationCanvasPageResp struct {
 	Templates []any
 
 	Triggers  []OptionResp
-	NodeTypes []map[string]any
+	NodeTypes []mailenums.AutomationNodeTypeOption
 
 	IsNew bool
 
 	FrequencyEveryTime bool
 	FrequencyOnce      bool
 
-	NodeDisabled       bool
-	NodeDisabledReason string
-	JSVer              string `view:"jsVer"`
+	HasMarketingAccount bool
+
+	JSVer string `view:"jsVer"`
 }
 
 // CampaignsPageResp 是群发活动列表页的渲染数据。
@@ -208,9 +190,10 @@ type TemplatesPageResp struct {
 	TemplateTotal int64
 	Err           facing.Msg
 
-	// 筛选回填事实：Keyword 模糊词、Locale 选中的语言、LocaleOptions 下拉清单。
+	// 筛选回填事实：Keyword 模糊词、Locale 选中的语言、HasLocale 是否启用语言筛选、LocaleOptions 下拉清单。
 	Keyword       string
 	Locale        string
+	HasLocale     bool
 	LocaleOptions []string
 	HasFilter     bool
 
@@ -222,7 +205,7 @@ func (r *TemplatesPageResp) ComputeHasFilter() bool {
 	if r == nil {
 		return false
 	}
-	return r.Keyword != "" || r.Locale != ""
+	return r.Keyword != "" || r.HasLocale
 }
 
 // TemplateEditorPageResp 是模板编辑器页的渲染数据。
@@ -294,10 +277,11 @@ type SegmentItem struct {
 
 // SegmentListResp 是分群列表。
 type SegmentListResp struct {
-	Items    []SegmentItem `json:"items"`
-	Total    int64         `json:"total"`
-	Page     int           `json:"page"`
-	PageSize int           `json:"pageSize"`
+	Pagination pagination.Page `json:"-"`
+	Items      []SegmentItem   `json:"items"`
+	Total      int64           `json:"total"`
+	Page       int             `json:"page"`
+	PageSize   int             `json:"pageSize"`
 }
 
 // SegmentPreviewResp 是分群预览结果：人数 + 编译后的条件（不泄漏给前端）。

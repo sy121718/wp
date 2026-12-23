@@ -126,6 +126,12 @@ func TestAIProtocolOptionsDefaultFirst(t *testing.T) {
 	if aienums.IsSupportedProtocol("openai_compatible_自创") {
 		t.Error("白名单必须拒绝未登记协议")
 	}
+	if aienums.IsSupportedProtocol(aienums.ProtocolAnthropicMessages) {
+		t.Error("未实现的 anthropic_messages 不得出现在支持白名单")
+	}
+	if aienums.IsSupportedProtocol(aienums.ProtocolGeminiGenerateContent) {
+		t.Error("未实现的 gemini_generate_content 不得出现在支持白名单")
+	}
 	if aienums.IsSupportedProtocol("") {
 		t.Error("空协议不是合法白名单值（缺省由 service 补）")
 	}

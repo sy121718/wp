@@ -79,12 +79,15 @@ func (s *Service) VerifyVisitorSessionOwned(ctx context.Context, projectID, visi
 	if err != nil {
 		return "", err
 	}
-	if strings.TrimSpace(visitorKey) == "" || strings.TrimSpace(convID) == "" {
+	if err := validateUUIDParam(convID); err != nil {
+		return "", err
+	}
+	if strings.TrimSpace(visitorKey) == "" {
 		return "", livechatenums.Err(livechatenums.ErrLcForbidden)
 	}
 	conv, err := s.convs.Get(ctx, pid, convID)
 	if err != nil {
-		return "", err
+		return "", mapRLSErr(err)
 	}
 	if conv == nil {
 		return "", livechatenums.Err(livechatenums.ErrLcNotFound)
@@ -145,8 +148,18 @@ func (s *Service) OpenOrResumeSession(ctx context.Context, visitorKey string, re
 	vName := strings.TrimSpace(req.VisitorName)
 	var conv *livechatmodel.ConversationEntity
 	var welcomeMsg *livechatmodel.MessageEntity
+	var reused *livechatmodel.ConversationEntity
 
 	err = s.convs.InProjectTx(ctx, pid, func(tx *gorm.DB) error {
+		// 事务内再次查重，配合部分唯一索引 uk_livechat_conv_open_visitor 杜绝并发创建多条活跃会话。
+		openConv, ferr := s.convs.FindOpenByVisitorTx(ctx, tx, pid, visitorKey)
+		if ferr != nil {
+			return ferr
+		}
+		if openConv != nil {
+			reused = openConv
+			return nil
+		}
 		code, err := s.convs.NextShortCodeTx(ctx, tx, pid)
 		if err != nil {
 			return err
@@ -185,7 +198,32 @@ func (s *Service) OpenOrResumeSession(ctx context.Context, visitorKey string, re
 		return s.msgs.CreateTx(ctx, tx, welcomeMsg)
 	})
 	if err != nil {
-		return nil, err
+		if isPGUniqueViolation(err) {
+			if existing, ferr := s.convs.FindOpenByVisitor(ctx, pid, visitorKey); ferr == nil && existing != nil {
+				reused = existing
+			} else {
+				return nil, mapRLSErr(err)
+			}
+		} else {
+			return nil, mapRLSErr(err)
+		}
+	}
+	if reused != nil {
+		rows, lerr := s.msgs.ListByConversation(ctx, pid, reused.ID, 100)
+		if lerr != nil {
+			return nil, lerr
+		}
+		msgs := make([]livechatdto.MessageResp, 0, len(rows))
+		for _, r := range rows {
+			msgs = append(msgs, toMessageResp(r))
+		}
+		return &livechatdto.VisitorSessionResp{
+			SessionID:      reused.ID,
+			ShortCode:      reused.ShortCode,
+			Status:         reused.Status,
+			HandoffEnabled: st.HandoffEnabled,
+			Messages:       msgs,
+		}, nil
 	}
 
 	s.publishConvEvent(ctx, pid, conv.ID, "session", map[string]any{"sessionId": conv.ID, "status": conv.Status})
@@ -262,8 +300,9 @@ func (s *Service) VisitorSendMessage(ctx context.Context, visitorKey, convID str
 	conv.LastMessagePreview = previewRunes(content, 120)
 	conv.LastMessageAt = now
 	conv.UpdatedAt = now
+	// 仅更新最近消息摘要/时间，避免用旧快照覆盖并发的接管状态或专属群绑定。
 	_ = s.convs.InProjectTx(ctx, pid, func(tx *gorm.DB) error {
-		return s.convs.SaveStateTx(ctx, tx, conv)
+		return s.convs.TouchLastMessageTx(ctx, tx, pid, conv.ID, conv.LastMessagePreview, now, 0)
 	})
 
 	created := []livechatdto.MessageResp{toMessageResp(vMsg)}
@@ -331,6 +370,10 @@ func (s *Service) VisitorRequestHandoff(ctx context.Context, projectID, visitorK
 	if conv.Status == livechatenums.StatusClosed {
 		return nil, livechatenums.Err(livechatenums.ErrLcClosed)
 	}
+	// 已在等待客服或真人服务中时保持幂等，避免访客重复点击将正在服务的真人客服踢回 AI。
+	if conv.Status == livechatenums.StatusHumanHandoff || conv.Status == livechatenums.StatusPendingAgent {
+		return &livechatdto.VisitorSendResp{SessionID: conv.ID, Status: conv.Status}, nil
+	}
 	now := clock.Now(ctx)
 	extra, status, err := s.handoffInternal(ctx, st, conv, "", now, true, false)
 	if err != nil {
@@ -345,7 +388,7 @@ func (s *Service) replyWithRestrictedAI(ctx context.Context, st *livechatdto.Set
 	var usedTokens int
 
 	if st.DailyAIBudget > 0 {
-		if totalToday, err := s.convs.SumTodayAITokens(ctx, conv.ProjectID, startOfDay(now)); err == nil && totalToday >= st.DailyAIBudget {
+		if totalToday, err := s.msgs.SumTodayAITokens(ctx, conv.ProjectID, startOfDay(now)); err == nil && totalToday >= st.DailyAIBudget {
 			replyText = "今日智能客服体验额度已用完，请点击「转人工客服」由专席顾问继续为您解答。"
 			return s.recordAIReply(ctx, st, conv, replyText, 0, now)
 		}
@@ -403,7 +446,7 @@ func (s *Service) replyWithRestrictedAI(ctx context.Context, st *livechatdto.Set
 }
 
 func (s *Service) recordAIReply(ctx context.Context, st *livechatdto.SettingsResp, conv *livechatmodel.ConversationEntity, replyText string, tokens int, now time.Time) *livechatdto.MessageResp {
-	msg, err := s.appendMessage(ctx, conv.ProjectID, conv.ID, livechatenums.SenderAI, "bot", st.WidgetTitle, replyText, "", "", now)
+	msg, err := s.appendMessageWithTokens(ctx, conv.ProjectID, conv.ID, livechatenums.SenderAI, "bot", st.WidgetTitle, replyText, "", "", tokens, now)
 	if err != nil {
 		return nil
 	}
@@ -413,8 +456,9 @@ func (s *Service) recordAIReply(ctx context.Context, st *livechatdto.SettingsRes
 	conv.LastMessagePreview = previewRunes(replyText, 120)
 	conv.LastMessageAt = now
 	conv.UpdatedAt = now
+	// 仅原子累加 AI token 与推进最近消息摘要，绝不用 AI 调用前的旧快照覆写并发状态/专属群。
 	_ = s.convs.InProjectTx(ctx, conv.ProjectID, func(tx *gorm.DB) error {
-		return s.convs.SaveStateTx(ctx, tx, conv)
+		return s.convs.TouchLastMessageTx(ctx, tx, conv.ProjectID, conv.ID, conv.LastMessagePreview, now, tokens)
 	})
 	resp := toMessageResp(msg)
 	s.publishConvEvent(ctx, conv.ProjectID, conv.ID, "message", resp)

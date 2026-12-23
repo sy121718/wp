@@ -98,7 +98,7 @@ func (h *TokenHandle) createFragmentData(c *web.Ctx, body *aidto.TokenCreateReq)
 		"Token":       res.Token,
 		"Tokens":      tokenRows(rows),
 		"MineOnly":    mineOnly,
-		"PanelURL":    c.Request().URL.Path,
+		"PanelURL":    panelPath(c, !mineOnly),
 		"HasRevoked":  hasRevokedToken(rows),
 		"HideRevoked": false,
 	}, nil
@@ -187,11 +187,12 @@ func (h *TokenHandle) purgeFragmentData(c *web.Ctx, body *aidto.TokenPurgeReq) (
 	if err != nil {
 		return nil, err
 	}
+	hasRevoked := hasRevokedToken(rows)
 	return map[string]any{
 		"Tokens":      tokenRows(rows),
 		"oob":         false,
-		"HasRevoked":  hasRevokedToken(rows),
-		"HideRevoked": body.HideRevoked,
+		"HasRevoked":  hasRevoked,
+		"HideRevoked": body.HideRevoked && hasRevoked,
 		"MineOnly":    !body.All,
 		"PanelURL":    panelPath(c, body.All),
 	}, nil

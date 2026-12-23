@@ -2,6 +2,7 @@ package mailcontract
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"net/http"
 	"time"
 
@@ -14,7 +15,7 @@ type MailService interface {
 	CreateAccount(ctx context.Context, req *maildto.SaveAccountReq) (*maildto.AccountItem, error)
 	UpdateAccount(ctx context.Context, req *maildto.SaveAccountReq) (*maildto.AccountItem, error)
 	ListAccounts(ctx context.Context, purpose string) ([]*maildto.AccountItem, error)
-	ListAccountsPage(ctx context.Context, purpose string, page, limit int) ([]*maildto.AccountItem, int64, int, error)
+	ListAccountsPage(ctx context.Context, purpose string, page, limit int) ([]*maildto.AccountItem, pagination.Page, error)
 	DeleteAccount(ctx context.Context, id uint64) error
 	DeleteAccounts(ctx context.Context, req *maildto.DeleteIDsReq) (deleted int64, err error)
 	SetDefaultAccount(ctx context.Context, id uint64) error
@@ -30,7 +31,7 @@ type MailService interface {
 
 	GetTemplate(ctx context.Context, key, locale string) (*maildto.TemplateItem, error)
 	ListTemplates(ctx context.Context, key string) ([]*maildto.TemplateItem, error)
-	ListTemplatesPage(ctx context.Context, filter maildto.TemplateFilter, page, limit int) ([]*maildto.TemplateItem, int64, int, error)
+	ListTemplatesPage(ctx context.Context, filter maildto.TemplateFilter, page, limit int) ([]*maildto.TemplateItem, pagination.Page, error)
 	TemplateLocales(ctx context.Context) ([]string, error)
 	DeleteTemplate(ctx context.Context, key, locale string) error
 	DeleteTemplates(ctx context.Context, req *maildto.DeleteIDsReq) (deleted int64, err error)
@@ -115,7 +116,7 @@ type MailService interface {
 	InjectTracking(html string, p maildto.TrackPayload) (string, error)
 	NewAutomationDraft() *maildto.AutomationItem
 	AutomationFrequencyFacts(freq string) (everyTime, once bool)
-	AutomationStructureEditable(status string) bool
+	AutomationCanvasMeta(ctx context.Context, item *maildto.AutomationItem) (maildto.AutomationCanvasMeta, error)
 	RecordOpenEvent(ctx context.Context, p maildto.TrackPayload, ip, ua string)
 	RecordClickEvent(ctx context.Context, p maildto.TrackPayload, ip, ua string)
 	RecordTrackEvent(ctx context.Context, p maildto.TrackPayload, eventType, ip, ua string)

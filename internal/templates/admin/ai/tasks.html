@@ -1,5 +1,4 @@
 {{extends "../layout.html"}}
-{{import "../partials/badge_shell.html"}}
 {{block pageTitle()}}{{t("aiTasksTitle", "任务")}}{{end}}
 {{block body()}}
 {{canReview := canAccess("/admin/ai/review")}}
@@ -63,9 +62,9 @@
     <x-list-card :title='t("aiJobsTitle", "任务工作流")'>
         <div class="stack" data-wb-live-tasks>
         <div class="action-row">
-            {{yield badgeOpen("info")}}{{t("aiJobRunCnt", "运行")}} <strong data-run-count="running">0</strong>{{yield badgeClose()}}
-            {{yield badgeOpen("success")}}{{t("aiTaskDone", "已完成")}} <strong data-run-count="done">0</strong>{{yield badgeClose()}}
-            {{yield badgeOpen("danger")}}{{t("aiJobFailCnt", "失败")}} <strong data-run-count="failed">0</strong>{{yield badgeClose()}}
+            <x-badge tone="info">{{t("aiJobRunCnt", "运行")}} <strong data-run-count="running">0</strong></x-badge>
+            <x-badge tone="success">{{t("aiTaskDone", "已完成")}} <strong data-run-count="done">0</strong></x-badge>
+            <x-badge tone="danger">{{t("aiJobFailCnt", "失败")}} <strong data-run-count="failed">0</strong></x-badge>
         </div>
         <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiJobsTitle", "任务工作流")}}">
             <table class="data-table">

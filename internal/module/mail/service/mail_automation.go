@@ -2,10 +2,12 @@ package mailservice
 
 import (
 	"context"
+	"errors"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 	"gorm.io/gorm"
 	"strconv"
@@ -49,6 +51,9 @@ func (s *Service) SaveAutomation(ctx context.Context, req *maildto.SaveAutomatio
 		old, gerr := s.m.GetAutomation(ctx, req.ID)
 		if gerr != nil {
 			return nil, mailenums.Err(mailenums.ErrAutomationNotFound)
+		}
+		if !s.AutomationStructureEditable(old.Status) {
+			return nil, mailenums.Err(mailenums.ErrAutomationActive)
 		}
 		fields := map[string]any{
 			"name":         strings.TrimSpace(req.Name),
@@ -152,11 +157,18 @@ func (s *Service) ListAutomations(ctx context.Context, req *maildto.AutomationLi
 	if size <= 0 || size > 200 {
 		size = 20
 	}
-	list, total, err := s.m.ListAutomations(ctx, req.Status, (page-1)*size, size)
+	list, total, err := s.m.ListAutomations(ctx, req.Status, pagination.PageOffset(page, size), size)
 	if err != nil {
 		return nil, err
 	}
-	res = &maildto.AutomationListResp{Items: make([]maildto.AutomationItem, 0, len(list)), Total: total}
+	pg := pagination.NewPage(total, page, size)
+	if pg.Page != page && total > 0 {
+		list, _, err = s.m.ListAutomations(ctx, req.Status, pagination.PageOffset(pg.Page, size), size)
+		if err != nil {
+			return nil, err
+		}
+	}
+	res = &maildto.AutomationListResp{Pagination: pg, Items: make([]maildto.AutomationItem, 0, len(list)), Total: total}
 	for _, e := range list {
 		res.Items = append(res.Items, *automationItemOf(e))
 	}
@@ -282,11 +294,11 @@ func automationItemOf(e *mailmodel.MailAutomationEntity) *maildto.AutomationItem
 			item.Nodes = append(item.Nodes, maildto.AutomationNodeItem{
 				Key: n.Key,
 
-				Type:   maildto.LegacyNodeType(n.Type),
+				Type:   n.Type,
 				Params: n.Params,
 
-				Next: n.outlet(outletNext), Yes: n.outlet(outletYes), No: n.outlet(outletNo),
-				X: n.X, Y: n.Y,
+				Out: n.allOutlets(),
+				X:   n.X, Y: n.Y,
 			})
 		}
 	}
@@ -307,11 +319,18 @@ func (s *Service) ListAutomationRuns(ctx context.Context, req *maildto.Automatio
 	if size <= 0 || size > 200 {
 		size = 20
 	}
-	rows, total, err := s.m.ListRunRowsMulti(ctx, req.AutomationID, utils.MergeTrimmed(req.Status, req.Statuses), (page-1)*size, size)
+	rows, total, err := s.m.ListRunRowsMulti(ctx, req.AutomationID, utils.MergeTrimmed(req.Status, req.Statuses), pagination.PageOffset(page, size), size)
 	if err != nil {
 		return nil, err
 	}
-	res = &maildto.AutomationRunListResp{Items: make([]maildto.AutomationRunItem, 0, len(rows)), Total: total}
+	pg := pagination.NewPage(total, page, size)
+	if pg.Page != page && total > 0 {
+		rows, _, err = s.m.ListRunRowsMulti(ctx, req.AutomationID, utils.MergeTrimmed(req.Status, req.Statuses), pagination.PageOffset(pg.Page, size), size)
+		if err != nil {
+			return nil, err
+		}
+	}
+	res = &maildto.AutomationRunListResp{Pagination: pg, Items: make([]maildto.AutomationRunItem, 0, len(rows)), Total: total}
 	for _, row := range rows {
 		res.Items = append(res.Items, runItemOf(row))
 	}
@@ -338,21 +357,23 @@ func (s *Service) AutomationRunDetail(ctx context.Context, runID uint64) (res *m
 	}
 
 	logs, lerr := s.m.ListNodeLogs(ctx, runID, 200)
-	if lerr == nil {
-		for _, l := range logs {
-			item := maildto.AutomationNodeLogItem{
-				NodeKey: l.NodeKey, NodeType: l.NodeType, Status: l.Status,
-			}
-			if l.Detail != nil {
-				item.Detail = *l.Detail
-			}
-			if l.CreateTime != nil {
-				item.CreateTime = l.CreateTime.Format(time.RFC3339)
-			}
-			res.Timeline = append(res.Timeline, item)
-			if l.Status == mailmodel.NodeStatusOK {
-				res.DoneNodes++
-			}
+	if lerr != nil {
+		return nil, lerr
+	}
+	for _, l := range logs {
+		item := maildto.AutomationNodeLogItem{
+			NodeKey: l.NodeKey, NodeType: l.NodeType, Status: l.Status,
+		}
+		if l.Detail != nil {
+			item.Detail = *l.Detail
+			item.Message = mailenums.DecodeRunMessage(item.Detail)
+		}
+		if l.CreateTime != nil {
+			item.CreateTime = l.CreateTime.Format(time.RFC3339)
+		}
+		res.Timeline = append(res.Timeline, item)
+		if l.Status == mailmodel.NodeStatusOK {
+			res.DoneNodes++
 		}
 	}
 
@@ -363,6 +384,7 @@ func (s *Service) AutomationRunDetail(ctx context.Context, runID uint64) (res *m
 	}
 
 	res.Explain = explainRun(row, res)
+	res.Explanation = mailenums.DecodeRunMessage(res.Explain)
 	return res, nil
 }
 
@@ -417,6 +439,7 @@ func runItemOf(row mailmodel.RunRow) maildto.AutomationRunItem {
 	}
 	if row.ErrorMessage != nil {
 		item.ErrorMessage = *row.ErrorMessage
+		item.Failure = mailenums.DecodeRunMessage(item.ErrorMessage)
 	}
 	if row.TriggerEvent != nil {
 		item.TriggerEvent = *row.TriggerEvent
@@ -440,24 +463,28 @@ func (s *Service) RunAutomation(ctx context.Context, runID uint64) (err error) {
 		return mailenums.Err(mailenums.ErrInvalidParam)
 	}
 	run, err := s.m.GetRun(ctx, runID)
-	if err != nil {
-
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil
 	}
+	if err != nil {
+		return err
+	}
 
-	switch run.Status {
-	case mailmodel.RunStatusCompleted, mailmodel.RunStatusStopped, mailmodel.RunStatusFailed:
+	if !runReady(run, time.Now()) {
 		return nil
 	}
 
 	automation, err := s.m.GetAutomation(ctx, run.AutomationID)
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
 	if err != nil {
-		return s.failRun(ctx, run.ID, mailenums.EncodeRunText(mailenums.RunKeyAutomationGone, nil))
+		return s.terminateRunAt(ctx, run, mailmodel.RunStatusFailed, mailenums.EncodeRunText(mailenums.RunKeyAutomationGone, nil))
 	}
 	def, derr := ParseDefinition(automation.Definition)
 	if derr != nil {
 
-		return s.failRun(ctx, run.ID, mailenums.EncodeRunText(mailenums.RunKeyDefInvalid, map[string]string{mailenums.RunArgReason: derr.Error()}))
+		return s.terminateRunAt(ctx, run, mailmodel.RunStatusFailed, mailenums.EncodeRunText(mailenums.RunKeyDefInvalid, map[string]string{mailenums.RunArgReason: derr.Error()}))
 	}
 	byKey := make(map[string]AutomationNode, len(def.Nodes))
 	for _, n := range def.Nodes {
@@ -465,9 +492,12 @@ func (s *Service) RunAutomation(ctx context.Context, runID uint64) (err error) {
 	}
 
 	contact, err := s.m.GetContact(ctx, run.ContactID)
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
 	if err != nil {
 
-		return s.stopRun(ctx, run.ID, mailenums.EncodeRunText(mailenums.RunKeyContactGone, nil))
+		return s.terminateRunAt(ctx, run, mailmodel.RunStatusStopped, mailenums.EncodeRunText(mailenums.RunKeyContactGone, nil))
 	}
 
 	current := ""
@@ -481,59 +511,28 @@ func (s *Service) RunAutomation(ctx context.Context, runID uint64) (err error) {
 	for step := 0; step < maxStepsPerExecution; step++ {
 		node, ok := byKey[current]
 		if !ok {
-			return s.failRun(ctx, run.ID, mailenums.EncodeRunText(mailenums.RunKeyNodeGone, map[string]string{mailenums.RunArgNode: current}))
+			return s.terminateRunAt(ctx, run, mailmodel.RunStatusFailed, mailenums.EncodeRunText(mailenums.RunKeyNodeGone, map[string]string{mailenums.RunArgNode: current}))
 		}
 
-		done, lerr := s.m.NodeLogExists(ctx, run.ID, node.Key)
-		if lerr != nil {
-			return lerr
-		}
-
-		switch node.Type {
-		case NodeTypeTrigger:
-
-			if !done {
-				s.logNode(ctx, run.ID, node, mailmodel.NodeStatusOK, mailenums.EncodeRunText(mailenums.RunKeyTriggerEntered, nil))
-			}
-			current = node.outlet(outletNext)
-			if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
-				return aerr
-			}
-
-		case NodeTypeDelay:
-			if done {
-				current = node.outlet(outletNext)
-				if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
-					return aerr
-				}
-				continue
-			}
-			mins, _ := toInt(node.Params["minutes"])
-			due := time.Now().Add(time.Duration(mins) * time.Minute)
-			s.logNode(ctx, run.ID, node, mailmodel.NodeStatusOK,
-				mailenums.EncodeRunText(mailenums.RunKeyDelayContinue,
-					map[string]string{mailenums.RunArgMinutes: strconv.Itoa(mins)}))
-
-			if err = s.m.UpdateRunFields(ctx, run.ID, map[string]any{
-				"status":       mailmodel.RunStatusWaiting,
-				"current_node": nullable(node.outlet(outletNext)),
-				"next_run_at":  due,
-				"update_time":  time.Now(),
-			}); err != nil {
+		log := &mailmodel.MailAutomationNodeLogEntity{RunID: runID, NodeKey: node.Key, NodeType: node.Type, Status: mailmodel.NodeStatusOK}
+		next := node.outlet(outletNext)
+		var due time.Time
+		var detail string
+		var actionErr error
+		if node.Type == NodeTypeEmail || node.Type == NodeTypeWebhook {
+			claimed, err := s.claimExternalNode(ctx, log)
+			if err != nil || !claimed {
 				return err
 			}
-
-			enqueueAutomationRun(run.ID, due)
-			return nil
-
+		}
+		switch node.Type {
+		case NodeTypeTrigger:
+			detail = mailenums.EncodeRunText(mailenums.RunKeyTriggerEntered, nil)
+		case NodeTypeDelay:
+			mins, _ := toInt(node.Params["minutes"])
+			due = time.Now().Add(time.Duration(mins) * time.Minute)
+			detail = mailenums.EncodeRunText(mailenums.RunKeyDelayContinue, map[string]string{mailenums.RunArgMinutes: strconv.Itoa(mins)})
 		case NodeTypeEmail:
-			if done {
-				current = node.outlet(outletNext)
-				if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
-					return aerr
-				}
-				continue
-			}
 			tplKey := strings.TrimSpace(toString(node.Params["template_key"]))
 			locale := strings.TrimSpace(toString(node.Params["locale"]))
 			subject := strings.TrimSpace(toString(node.Params["subject"]))
@@ -544,25 +543,16 @@ func (s *Service) RunAutomation(ctx context.Context, runID uint64) (err error) {
 				To:          contact.Email,
 				Vars:        vars,
 				ContactID:   contact.ID,
-				// M1 阶段：自动化未显式绑定账号时按现有默认账号兜底（事务口径、不注入追踪）；
-				// 账号归属与限速策略在 M2 定案。
-				Purpose:   string(SendPurposeTransactional),
-				AccountID: nodeAccountID(node.Params),
+				Subject:     subject,
+				Purpose:     string(SendPurposeMarketing),
+				AccountID:   nodeAccountID(node.Params),
 			})
-			if serr != nil {
-
-				s.logNode(ctx, run.ID, node, mailmodel.NodeStatusFailed,
-					mailenums.EncodeRunText(mailenums.RunKeySendFailed,
-						map[string]string{mailenums.RunArgReason: serr.Error()}))
-				_ = s.m.UpdateRunFields(ctx, run.ID, map[string]any{
-					"error_message": serr.Error(), "update_time": time.Now(),
-				})
-				return serr
-			}
-
 			suppressed := res != nil && res.Suppressed
-			var detail string
 			switch {
+			case serr != nil:
+				actionErr = serr
+				log.Status = mailmodel.NodeStatusFailed
+				detail = mailenums.EncodeRunText(mailenums.RunKeySendFailed, map[string]string{mailenums.RunArgReason: serr.Error()})
 			case suppressed && subject != "":
 				detail = mailenums.EncodeRunText(mailenums.RunKeyEmailSuppSubj,
 					map[string]string{mailenums.RunArgSubject: subject})
@@ -574,241 +564,208 @@ func (s *Service) RunAutomation(ctx context.Context, runID uint64) (err error) {
 			default:
 				detail = mailenums.EncodeRunText(mailenums.RunKeyEmailSent, nil)
 			}
-			s.logNode(ctx, run.ID, node, mailmodel.NodeStatusOK, detail)
-			contact = refreshContact(ctx, s, contact)
-			current = node.outlet(outletNext)
-			if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
-				return aerr
-			}
-
 		case NodeTypeFilter:
-			matched, berr := s.evalConditions(ctx, contact, node.Params)
-			if berr != nil {
-
-				return s.failRun(ctx, run.ID, berr.Error())
+			matched, err := s.evalConditions(ctx, contact, node.Params)
+			if err != nil {
+				return s.terminateRunAt(ctx, run, mailmodel.RunStatusFailed, err.Error())
 			}
-			branch := node.outlet(outletNo)
-			tag := mailenums.EncodeRunText(mailenums.RunKeyBranchNo, nil)
+			next = node.outlet(outletNo)
+			detail = mailenums.EncodeRunText(mailenums.RunKeyBranchNo, nil)
 			if matched {
-				branch = node.outlet(outletYes)
-				tag = mailenums.EncodeRunText(mailenums.RunKeyBranchYes, nil)
+				next = node.outlet(outletYes)
+				detail = mailenums.EncodeRunText(mailenums.RunKeyBranchYes, nil)
 			}
-			s.logNode(ctx, run.ID, node, mailmodel.NodeStatusOK, tag)
-			current = branch
-			if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
-				return aerr
-			}
-
 		case NodeTypeTag:
-			if done {
-				current = node.outlet(outletNext)
-				if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
-					return aerr
-				}
-				continue
-			}
-			added, removed, terr := s.applyTags(ctx, contact.ID, node.Params)
-			if terr != nil {
-				return s.failRun(ctx, run.ID, terr.Error())
-			}
-			s.logNode(ctx, run.ID, node, mailmodel.NodeStatusOK,
-				mailenums.EncodeRunText(mailenums.RunKeyTagsApplied, map[string]string{
-					mailenums.RunArgAdded:   tagListText(added),
-					mailenums.RunArgRemoved: tagListText(removed),
-				}))
-			contact = refreshContact(ctx, s, contact)
-			current = node.outlet(outletNext)
-			if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
-				return aerr
-			}
-
+		// 标签与推进在同一个事务落定。
 		case NodeTypeListStatusBranch:
 			outlet := listStatusOutlet(contact.Status)
-			s.logNode(ctx, run.ID, node, mailmodel.NodeStatusOK,
-				mailenums.EncodeRunText(mailenums.RunKeyBranchOut, map[string]string{
-					mailenums.RunArgStatus: outlet,
-				}))
-			current = node.outlet(outlet)
-			if current == "" {
-
-				return s.failRun(ctx, run.ID, mailenums.EncodeRunText(mailenums.RunKeyOutletMissing,
-					map[string]string{mailenums.RunArgNode: node.Key, mailenums.RunArgOutlet: outlet}))
-			}
-			if err = s.advance(ctx, run.ID, current); err != nil {
-				return err
-			}
-
+			next = node.outlet(outlet)
+			detail = mailenums.EncodeRunText(mailenums.RunKeyBranchOut, map[string]string{mailenums.RunArgStatus: outlet})
 		case NodeTypeABTest:
-			outlet, berr := abOutletOf(run.ID, node)
-			if berr != nil {
-				return s.failRun(ctx, run.ID, berr.Error())
+			outlet, err := abOutletOf(run.ID, node)
+			if err != nil {
+				return s.terminateRunAt(ctx, run, mailmodel.RunStatusFailed, err.Error())
 			}
-			s.logNode(ctx, run.ID, node, mailmodel.NodeStatusOK,
-				mailenums.EncodeRunText(mailenums.RunKeyABVariant,
-					map[string]string{mailenums.RunArgVariant: outlet}))
-			current = node.outlet(outlet)
-			if current == "" {
-				return s.failRun(ctx, run.ID, mailenums.EncodeRunText(mailenums.RunKeyOutletMissing,
-					map[string]string{mailenums.RunArgNode: node.Key, mailenums.RunArgOutlet: outlet}))
+			next = node.outlet(outlet)
+			detail = mailenums.EncodeRunText(mailenums.RunKeyABVariant, map[string]string{mailenums.RunArgVariant: outlet})
+		case NodeTypeWebhook:
+			status, werr := s.postWebhook(ctx, node)
+			detail = mailenums.EncodeRunText(mailenums.RunKeyWebhookOK, map[string]string{mailenums.RunArgStatus: strconv.Itoa(status)})
+			if werr != nil {
+				log.Status = mailmodel.NodeStatusFailed
+				detail = mailenums.EncodeRunText(mailenums.RunKeyWebhookFailed, map[string]string{mailenums.RunArgReason: werr.Error()})
 			}
-			if err = s.advance(ctx, run.ID, current); err != nil {
+		case NodeTypeEnd:
+			next = ""
+			detail = mailenums.EncodeRunText(mailenums.RunKeyEnded, nil)
+		default:
+			return s.terminateRunAt(ctx, run, mailmodel.RunStatusFailed, mailenums.EncodeRunText(mailenums.RunKeyUnknownNode, map[string]string{mailenums.RunArgType: node.Type}))
+		}
+		log.Detail = strPtr(detail)
+		advanced, err := s.settleRunNode(ctx, log, node, next, due)
+		if err != nil {
+			return err
+		}
+		if actionErr != nil || !advanced || next == "" {
+			return actionErr
+		}
+		if !due.IsZero() {
+			enqueueAutomationRun(runID, due)
+			return nil
+		}
+		if node.Type == NodeTypeTag || node.Type == NodeTypeEmail {
+			contact = refreshContact(ctx, s, contact)
+		}
+		current = next
+		run.CurrentNode = &next
+	}
+	return s.terminateRunAt(ctx, run, mailmodel.RunStatusFailed, mailenums.EncodeRunText(mailenums.RunKeyStepsExceeded, nil))
+}
+
+func runReady(run *mailmodel.MailAutomationRunEntity, now time.Time) bool {
+	return run.Status == mailmodel.RunStatusRunning || run.Status == mailmodel.RunStatusWaiting && run.NextRunAt != nil && !run.NextRunAt.After(now)
+}
+
+// 出站前单独提交认领记录。进程在请求后中断时，节点仍标为 waiting，
+// 实例没有延时唤醒时间。重复任务不猜测外部结果，须核对服务商记录后处置。
+func (s *Service) claimExternalNode(ctx context.Context, log *mailmodel.MailAutomationNodeLogEntity) (bool, error) {
+	err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		run, err := s.m.LockRunTx(ctx, tx, log.RunID)
+		if err != nil {
+			return err
+		}
+		if !runReady(run, time.Now()) || run.CurrentNode == nil || *run.CurrentNode != log.NodeKey {
+			return nil
+		}
+		prior, err := s.m.LastNodeLogTx(ctx, tx, log.RunID, log.NodeKey)
+		if err != nil || prior.ID != 0 {
+			return err
+		}
+		if err = s.m.UpdateActiveRunTx(ctx, tx, run.ID, map[string]any{"status": mailmodel.RunStatusRunning, "next_run_at": nil, "update_time": time.Now()}); err != nil {
+			return err
+		}
+		log.Status = mailmodel.NodeStatusWaiting
+		return s.m.CreateNodeLogTx(ctx, tx, log)
+	})
+	log.Status = mailmodel.NodeStatusOK
+	return log.ID != 0, err
+}
+
+// 重新加锁后核对游标，旧任务不能覆盖新的延时或复活已停止实例。
+func (s *Service) settleRunNode(ctx context.Context, log *mailmodel.MailAutomationNodeLogEntity, node AutomationNode, next string, due time.Time) (bool, error) {
+	advanced := false
+	err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		run, err := s.m.LockRunTx(ctx, tx, log.RunID)
+		if err != nil {
+			return err
+		}
+		now := time.Now()
+		active := runReady(run, now) && run.CurrentNode != nil && *run.CurrentNode == node.Key
+		if log.ID != 0 {
+			if err = s.m.FinishNodeLogTx(ctx, tx, log); err != nil {
 				return err
 			}
-
-		case NodeTypeWebhook:
-			if done {
-				current = node.outlet(outletNext)
-				if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
-					return aerr
+		} else if active {
+			if node.Type == NodeTypeTag {
+				added, removed, err := s.applyTagsTx(ctx, tx, run.ContactID, node.Params)
+				if err != nil {
+					return err
 				}
-				continue
+				log.Detail = strPtr(mailenums.EncodeRunText(mailenums.RunKeyTagsApplied, map[string]string{mailenums.RunArgAdded: tagListText(added), mailenums.RunArgRemoved: tagListText(removed)}))
 			}
-
-			status, werr := s.postWebhook(ctx, node)
-			logStatus := mailmodel.NodeStatusOK
-			if werr != nil {
-				logStatus = mailmodel.NodeStatusFailed
+			if err = s.m.CreateNodeLogTx(ctx, tx, log); err != nil {
+				return err
 			}
-			detail := mailenums.EncodeRunText(mailenums.RunKeyWebhookOK,
-				map[string]string{mailenums.RunArgStatus: strconv.Itoa(status)})
-			if werr != nil {
-				detail = mailenums.EncodeRunText(mailenums.RunKeyWebhookFailed,
-					map[string]string{mailenums.RunArgReason: werr.Error()})
-			}
-			s.logNode(ctx, run.ID, node, logStatus, detail)
-			current = node.outlet(outletNext)
-			if stop, aerr := s.advanceOrComplete(ctx, run.ID, current); aerr != nil || stop {
-				return aerr
-			}
-
-		case NodeTypeEnd:
-			s.logNode(ctx, run.ID, node, mailmodel.NodeStatusOK, mailenums.EncodeRunText(mailenums.RunKeyEnded, nil))
-			return s.completeRun(ctx, run.ID)
-
-		default:
-			return s.failRun(ctx, run.ID, mailenums.EncodeRunText(mailenums.RunKeyUnknownNode, map[string]string{mailenums.RunArgType: node.Type}))
 		}
-	}
-
-	return s.failRun(ctx, run.ID, mailenums.EncodeRunText(mailenums.RunKeyStepsExceeded, nil))
+		if !active {
+			return nil
+		}
+		fields := map[string]any{"update_time": now, "status": mailmodel.RunStatusRunning, "next_run_at": nil}
+		switch {
+		case node.Type == NodeTypeEmail && log.Status == mailmodel.NodeStatusFailed:
+			fields["status"] = mailmodel.RunStatusFailed
+			fields["error_message"] = log.Detail
+			fields["finished_at"] = now
+		case next == "":
+			fields["status"] = mailmodel.RunStatusCompleted
+			fields["finished_at"] = now
+		default:
+			fields["current_node"] = next
+			if !due.IsZero() {
+				fields["status"] = mailmodel.RunStatusWaiting
+				fields["next_run_at"] = due
+			}
+		}
+		advanced = true
+		return s.m.UpdateActiveRunTx(ctx, tx, run.ID, fields)
+	})
+	return advanced, err
 }
 
-func (s *Service) advance(ctx context.Context, runID uint64, next string) error {
-	return s.m.UpdateRunFields(ctx, runID, map[string]any{
-		"current_node": nullable(next),
-		"status":       mailmodel.RunStatusRunning,
-		"update_time":  time.Now(),
+// 失败路径也要持锁核对原游标；已推进、已停用或已在外部执行的节点不能被旧任务覆盖。
+func (s *Service) terminateRunAt(ctx context.Context, expected *mailmodel.MailAutomationRunEntity, status, reason string) error {
+	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		row, err := s.m.LockRunTx(ctx, tx, expected.ID)
+		if err != nil {
+			return err
+		}
+		now := time.Now()
+		if !runReady(row, now) || row.CurrentNode == nil || expected.CurrentNode == nil || *row.CurrentNode != *expected.CurrentNode {
+			return nil
+		}
+		previous, err := s.m.LastNodeLogTx(ctx, tx, row.ID, *row.CurrentNode)
+		if err != nil || previous.Status == mailmodel.NodeStatusWaiting {
+			return err
+		}
+		return s.m.UpdateActiveRunTx(ctx, tx, row.ID, map[string]any{"status": status, "error_message": reason, "finished_at": now, "update_time": now, "next_run_at": nil})
 	})
 }
 
-// advanceOrComplete 推进当前节点：全部汇合路口都复用这一小段收尾语义。
-func (s *Service) advanceOrComplete(ctx context.Context, runID uint64, current string) (bool, error) {
-	if err := s.advance(ctx, runID, current); err != nil {
-		return false, err
-	}
-	if current == "" {
-		return true, s.completeRun(ctx, runID)
-	}
-	return false, nil
-}
-
-func (s *Service) completeRun(ctx context.Context, runID uint64) error {
-	now := time.Now()
-	return s.m.UpdateRunFields(ctx, runID, map[string]any{
-		"status":      mailmodel.RunStatusCompleted,
-		"finished_at": now,
-		"update_time": now,
-		"next_run_at": nil,
-	})
-}
-
-func (s *Service) failRun(ctx context.Context, runID uint64, reason string) error {
-	now := time.Now()
-	_ = s.m.UpdateRunFields(ctx, runID, map[string]any{
-		"status":        mailmodel.RunStatusFailed,
-		"error_message": reason,
-		"finished_at":   now,
-		"update_time":   now,
-		"next_run_at":   nil,
-	})
-	return nil
-}
-
-func (s *Service) stopRun(ctx context.Context, runID uint64, reason string) error {
-	now := time.Now()
-	return s.m.UpdateRunFields(ctx, runID, map[string]any{
-		"status":        mailmodel.RunStatusStopped,
-		"error_message": reason,
-		"finished_at":   now,
-		"update_time":   now,
-		"next_run_at":   nil,
-	})
-}
-
-func (s *Service) logNode(ctx context.Context, runID uint64, node AutomationNode, status, detail string) {
-	e := &mailmodel.MailAutomationNodeLogEntity{
-		RunID:    runID,
-		NodeKey:  node.Key,
-		NodeType: node.Type,
-		Status:   status,
-	}
-	if strings.TrimSpace(detail) != "" {
-		e.Detail = &detail
-	}
-	_ = s.m.CreateNodeLog(ctx, e)
-}
-
-func (s *Service) applyTags(ctx context.Context, contactID uint64, params map[string]any) (added, removed []string, err error) {
+func (s *Service) applyTagsTx(ctx context.Context, tx *gorm.DB, contactID uint64, params map[string]any) (added, removed []string, err error) {
 	add := toStringSlice(params["add"])
 	remove := toStringSlice(params["remove"])
 	if len(add) == 0 && len(remove) == 0 {
 		return nil, nil, nil
 	}
-	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		current, lerr := s.m.LockContactTagsTx(ctx, tx, contactID)
-		if lerr != nil {
-			return lerr
-		}
-		present := make(map[string]bool, len(current))
-		for _, t := range current {
-			present[t] = true
-		}
-		removeSet := make(map[string]bool, len(remove))
-		for _, t := range remove {
-			removeSet[t] = true
-		}
-		nextAdded := make([]string, 0, len(add))
-		nextRemoved := make([]string, 0, len(remove))
-		next := make([]string, 0, len(current)+len(add))
-		for _, t := range current {
-			if removeSet[t] {
-				nextRemoved = append(nextRemoved, t)
-				continue
-			}
-			next = append(next, t)
-		}
-		for _, t := range add {
-			if present[t] {
-				continue
-			}
-			next = append(next, t)
-			nextAdded = append(nextAdded, t)
-		}
-		if len(nextAdded) == 0 && len(nextRemoved) == 0 {
-			return nil
-		}
-		if uerr := s.m.UpdateContactFieldsTx(ctx, tx, contactID, map[string]any{
-			"tags": mailmodel.StringArray(next), "update_time": time.Now(),
-		}); uerr != nil {
-			return uerr
-		}
-		added, removed = nextAdded, nextRemoved
-		return nil
-	})
-	if err != nil {
-		return nil, nil, err
+
+	current, lerr := s.m.LockContactTagsTx(ctx, tx, contactID)
+	if lerr != nil {
+		return nil, nil, lerr
 	}
-	return added, removed, nil
+	present := make(map[string]bool, len(current))
+	for _, t := range current {
+		present[t] = true
+	}
+	removeSet := make(map[string]bool, len(remove))
+	for _, t := range remove {
+		removeSet[t] = true
+	}
+	nextAdded := make([]string, 0, len(add))
+	nextRemoved := make([]string, 0, len(remove))
+	next := make([]string, 0, len(current)+len(add))
+	for _, t := range current {
+		if removeSet[t] {
+			nextRemoved = append(nextRemoved, t)
+			continue
+		}
+		next = append(next, t)
+	}
+	for _, t := range add {
+		if present[t] {
+			continue
+		}
+		next = append(next, t)
+		nextAdded = append(nextAdded, t)
+	}
+	if len(nextAdded) == 0 && len(nextRemoved) == 0 {
+		return nil, nil, nil
+	}
+	if uerr := s.m.UpdateContactFieldsTx(ctx, tx, contactID, map[string]any{
+		"tags": mailmodel.StringArray(next), "update_time": time.Now(),
+	}); uerr != nil {
+		return nil, nil, uerr
+	}
+	return nextAdded, nextRemoved, nil
 }
 
 func (s *Service) automationVars(ctx context.Context, contact *mailmodel.MailContactEntity, params map[string]any) map[string]any {
@@ -847,4 +804,42 @@ func nodeAccountID(params map[string]any) uint64 {
 		return uint64(n)
 	}
 	return 0
+}
+
+func (s *Service) AutomationCanvasMeta(ctx context.Context, item *maildto.AutomationItem) (maildto.AutomationCanvasMeta, error) {
+
+	accounts, err := s.m.ListAccounts(ctx, "marketing", false)
+	if err != nil {
+		return maildto.AutomationCanvasMeta{}, err
+	}
+	nodeTypes := make([]maildto.AutomationNodeType, 0, len(mailenums.AutomationNodeTypes))
+	for _, o := range mailenums.AutomationNodeTypes {
+		nodeTypes = append(nodeTypes, maildto.AutomationNodeType{Value: o.Value, Outlets: mailenums.AutomationNodeTypeOutlets(o.Value)})
+	}
+	var tplOpts []maildto.AutomationTemplateOption
+	if tpls, err := s.ListTemplates(ctx, ""); err == nil {
+		seen := make(map[string]struct{}, len(tpls))
+		for _, t := range tpls {
+			if t == nil || t.TemplateKey == "" {
+				continue
+			}
+			if _, ok := seen[t.TemplateKey]; ok {
+				continue
+			}
+			seen[t.TemplateKey] = struct{}{}
+			name := strings.TrimSpace(t.Name)
+			if name == "" {
+				name = t.TemplateKey
+			}
+			tplOpts = append(tplOpts, maildto.AutomationTemplateOption{Key: t.TemplateKey, Name: name})
+		}
+	}
+	knownTags, _ := s.ListContactTags(ctx)
+	return maildto.AutomationCanvasMeta{
+		AutomationID: item.ID, Name: item.Name, Description: item.Description,
+		TriggerType: item.TriggerType, TriggerParams: item.TriggerParams, TriggerFrequency: item.TriggerFrequency,
+		Entry: item.Entry, Status: item.Status, Version: item.Version, IsNew: item.ID == 0,
+		StructureEditable: s.AutomationStructureEditable(item.Status), NodeTypes: nodeTypes, HasMarketingAccount: len(accounts) > 0,
+		Templates: tplOpts, KnownTags: knownTags,
+	}, nil
 }

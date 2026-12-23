@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"go_wp/pkg/queue"
 	"testing"
 	"time"
 
@@ -67,7 +68,7 @@ func TestABTestPhaseLeavesRemainderPending(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	enableFeatureQueue(t)
+	queue.UseMemory(t)
 	if err := f.svc.DispatchCampaign(ctx, mailservice.CampaignDispatchPayload{
 		CampaignID: item.ID, Phase: mailservice.CampaignPhaseTestForTest,
 	}); err != nil {
@@ -273,7 +274,7 @@ func TestABFullPhaseDoesNotResendSample(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	enableFeatureQueue(t)
+	queue.UseMemory(t)
 	if err := f.svc.DispatchCampaign(ctx, mailservice.CampaignDispatchPayload{
 		CampaignID: item.ID, Phase: mailservice.CampaignPhaseTestForTest,
 	}); err != nil {
@@ -287,9 +288,8 @@ func TestABFullPhaseDoesNotResendSample(t *testing.T) {
 	for _, r := range testQueued {
 		testIDs[r.ContactID] = true
 	}
-	// 阶段 2：胜者已定（直接标记 A 为胜者后补发）。
-	variants, _ := f.m.ListVariants(ctx, item.ID)
-	if err := f.m.MarkVariantWinner(ctx, item.ID, variants[0].ID); err != nil {
+	// 阶段 2：胜者已定（按当前指标选出后补发）。
+	if _, err := f.svc.SelectABWinner(ctx, item.ID); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.svc.DispatchCampaign(ctx, mailservice.CampaignDispatchPayload{

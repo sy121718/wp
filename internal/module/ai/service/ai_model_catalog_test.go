@@ -254,23 +254,36 @@ func TestBuiltinPresetsComplete(t *testing.T) {
 	}
 }
 
+func TestNormalizeModelsRejectsOverlongID(t *testing.T) {
+	tooLong := strings.Repeat("m", maxModelIDLen+1)
+	if _, err := normalizeModels([]aidto.ModelEntry{{ID: tooLong}}); err == nil || err.Error() != aienums.ErrInvalidParam {
+		t.Fatalf("超过 %d 字符的模型 ID 应被拒，实际 %v", maxModelIDLen, err)
+	}
+	okID := strings.Repeat("m", maxModelIDLen)
+	out, err := normalizeModels([]aidto.ModelEntry{{ID: okID}})
+	if err != nil || len(out) != 1 {
+		t.Fatalf("边界长度 %d 应允许，实际 out=%+v err=%v", maxModelIDLen, out, err)
+	}
+}
+
 func TestBuiltinPresetsWithoutProtocolAlias(t *testing.T) {
 	for _, key := range []string{
 		"amazon-bedrock", "azure-openai-responses", "google-vertex", "mistral", "openai-codex", "radius",
+		"anthropic", "google",
 	} {
 		opt, ok := BuiltinPreset(key)
 		if !ok {
 			t.Fatalf("%s 应在预设表里", key)
 		}
 		if opt.Protocol != "" {
-			t.Errorf("%s 的协议没有内部枚举可映射，应为空，实际 %q", key, opt.Protocol)
+			t.Errorf("%s 没有已实现的协议，默认协议应为空，实际 %q", key, opt.Protocol)
 		}
 	}
 
-	for _, key := range []string{"anthropic", "deepseek", "openai", "google", "openrouter"} {
+	for _, key := range []string{"deepseek", "openai", "openrouter", "fireworks", "github-copilot", "opencode", "opencode-go", "cloudflare-ai-gateway"} {
 		opt, _ := BuiltinPreset(key)
-		if opt.Protocol == "" {
-			t.Errorf("%s 应带内部协议枚举", key)
+		if !aienums.IsSupportedProtocol(opt.Protocol) {
+			t.Errorf("%s 应默认选用已实现协议，实际 %q", key, opt.Protocol)
 		}
 	}
 }

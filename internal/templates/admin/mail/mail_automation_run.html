@@ -4,7 +4,6 @@
      · 页头一行：标题 + 一句话解释 + 返回入口；
      · 空数据用 .empty-state；状态用徽章并保留文字。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("mlRunUIHeading", "实例排障") }}{{end}}
 {{block body()}}
 {{d := .D}}
@@ -12,7 +11,7 @@
   <header class="page-head">
     {{if d.Explain != ""}}
     <div class="page-head-nav">
-      <span class="page-sub"><strong>{{d.Explain}}</strong></span>
+      <span class="page-sub"><strong>{{if d.Explanation.Key}}{{t(d.Explanation.Key, d.Explanation.Fallback, d.Explanation.Args)}}{{else}}{{d.Explanation.Fallback}}{{end}}</strong></span>
     </div>
     {{end}}
     <div class="page-actions">
@@ -41,7 +40,7 @@
         <tr><th>{{ t("mlRunNextAt", "下次继续") }}</th><td>{{if d.Run.NextRunAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.NextRunAt}}{{end}}</td></tr>
         <tr><th>{{ t("mlRunUIRowTrig", "由什么触发") }}</th><td>{{if d.Run.TriggerEvent == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.TriggerEvent}}{{end}}</td></tr>
         <tr><th>{{ t("mlRunUIRowSpan", "开始 / 结束") }}</th><td>{{if d.Run.StartedAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.StartedAt}}{{end}} → {{if d.Run.FinishedAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.FinishedAt}}{{end}}</td></tr>
-        <tr><th>{{ t("mlRunUIRowError", "错误") }}</th><td>{{if d.Run.ErrorMessage == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.ErrorMessage}}{{end}}</td></tr>
+        <tr><th>{{ t("mlRunUIRowError", "错误") }}</th><td>{{if d.Run.ErrorMessage == ""}}<span class="text-mute">—</span>{{else}}{{if d.Run.Failure.Key}}{{t(d.Run.Failure.Key, d.Run.Failure.Fallback, d.Run.Failure.Args)}}{{else}}{{d.Run.Failure.Fallback}}{{end}}{{end}}</td></tr>
         <tr><th>{{ t("mlRunUIRowProg", "进度") }}</th><td>{{ t("mlRunProgDone", "已执行") }} {{d.DoneNodes}}{{ t("mlRunProgMid", " / 流程共") }} {{d.TotalNodes}}{{ t("mlRunProgTail", " 个节点") }}</td></tr>
       </tbody>
       </table>
@@ -57,7 +56,7 @@
          时间 / 节点 / 类型 / 结果 / 详情）。 *}
       {{if len(.D.Timeline) == 0}}
       <tr><td colspan="5" class="cell-wrap">
-    {{yield emptyStateOpen()}}
+    <x-empty>
       <p class="empty-title">{{ t("mlRunTimeEmpty", "还没有执行记录") }}</p>
       {* 空态动作：这个空态只有一种成因（任务还没跑到 / 挂起中），用户能做的就是等一下再看，
          所以给「刷新」而不是「返回列表」——返回是页头已有的动作，重复它等于没给下一步。
@@ -65,7 +64,7 @@
       <div class="empty-actions">
         <a class="btn" href="">{{ t("mlRunTimeTry", "刷新") }}</a>
       </div>
-    {{yield emptyStateClose()}}
+    </x-empty>
       </td></tr>
       {{else}}
       {{range _, l := .D.Timeline}}
@@ -78,7 +77,7 @@
           {{else if l.Status == "ok"}}{{badge("success", l.Status)}}
           {{else}}{{badge("mute", l.Status)}}{{end}}
         </td>
-        <td class="text-sm" data-label="{{ t("mlRunUIDetail", "详情") }}">{{if l.Detail == ""}}<span class="text-mute">—</span>{{else}}{{l.Detail}}{{end}}</td>
+        <td class="text-sm" data-label="{{ t("mlRunUIDetail", "详情") }}">{{if l.Status == "waiting"}}{{t("mailAwaitResult", "外部请求结果待核实，未自动重发。")}}{{else if l.Detail == ""}}<span class="text-mute">—</span>{{else}}{{if l.Message.Key}}{{t(l.Message.Key, l.Message.Fallback, l.Message.Args)}}{{else}}{{l.Message.Fallback}}{{end}}{{end}}</td>
       </tr>
       {{end}}
       {{end}}

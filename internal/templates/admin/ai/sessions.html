@@ -95,7 +95,7 @@
                                 <span>{{r.ContextTokens}}</span>
                                 {{else}}
                                 <span data-wb-hover>
-                                    <button type="button" class="wb-hover-trigger">{{r.ContextTokens}}</button>
+                                    <x-button class="wb-hover-trigger">{{r.ContextTokens}}</x-button>
                                     <template class="wb-hover-panel">
                                         <div class="card-title">{{t("aiUsageParts", "Token 消耗（按供应商 / 模型）")}}</div>
                                         <table class="data-table">
@@ -167,7 +167,7 @@
 
             {* 分页按钮窗口与每页链接归模板的共享能力（partials/pagination.html + pkg/pagination），
                后端只交 Pagination 事实（Total / Page / Limit）。 *}
-            {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
+            <x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="" />
         </div>
         {{end}}
 

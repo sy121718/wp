@@ -14,7 +14,7 @@
         <div class="wb-modal-inner">
             <header class="wb-modal-head">
                 <strong id="ai-picker-title">{{t("aiPickTitle", "选择要添加的模型")}}</strong>
-                <button type="button" class="wb-modal-x" data-modal-close aria-label="{{t("aiPickClose", "关闭")}}">×</button>
+                <x-button class="wb-modal-x" data-modal-close :aria-label='t("aiPickClose", "关闭")'>×</x-button>
             </header>
             {{canAppend := canAccess("/api/ai/provider/models/append", "POST")}}
             {{if canAppend}}
@@ -31,8 +31,7 @@
                        加载时只 querySelectorAll 一次、逐个 addEventListener，克隆出来的弹窗绑不上 ——
                        摆一个按不动的全选框比不摆更糟。真需要时再按委托重写那套。 *}
                     <div class="ai-picker-bar">
-                        <input type="search" class="form-input" id="ai-picker-search" data-filter-input
-                               placeholder="{{t("aiPickSearch", "搜索模型")}}" autocomplete="off">
+                        <x-input type="search" id="ai-picker-search" data-filter-input :placeholder='t("aiPickSearch", "搜索模型")' autocomplete="off" />
                     </div>
 
                     <p class="form-hint" data-picker-empty hidden>{{t("aiPickEmpty", "该提供商没有返回可添加的模型。")}}</p>
@@ -52,7 +51,7 @@
                     <p class="form-hint" data-filter-empty hidden>{{t("aiPickNoMatch", "没有匹配的模型。")}}</p>
                 </div>
                 <footer class="wb-modal-foot">
-                    <button type="button" class="btn btn-ghost" data-modal-close>{{t("uiActionCancel", "取消")}}</button>
+                    <x-button class="btn btn-ghost" data-modal-close>{{t("uiActionCancel", "取消")}}</x-button>
                     <button type="submit" data-requires-js hidden disabled class="btn btn-primary">{{t("aiPickSubmit", "添加所选")}}</button>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                 </footer>
@@ -61,7 +60,7 @@
             {* 没有追加权限就把提交入口整个收掉：留着按不动的按钮比不摆更糟，
                而且服务器端才是真正的鉴权点（/api/ai/provider/models/append 路由）。 *}
             <footer class="wb-modal-foot">
-                <button type="button" class="btn btn-ghost" data-modal-close>{{t("uiActionCancel", "关闭")}}</button>
+                <x-button class="btn btn-ghost" data-modal-close>{{t("uiActionCancel", "关闭")}}</x-button>
                 <p class="form-hint">{{t("aiPickNoPerm", "没有追加模型的权限。")}}</p>
             </footer>
             {{end}}

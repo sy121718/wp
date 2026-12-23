@@ -8,12 +8,10 @@
      · 列表是标准 .data-table + 首列勾选 + 末列 .col-actions，行内表单移到表格外用 form="<id>" 关联；
      · 模板的唯一键是 key + locale（同一标识可有多语言版本），删除按 key + locale 走。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("mlTplHeading", "邮件模板") }}{{end}}
 {{block body()}}
 
-{* 分页事实由 handler 注入在顶层键 "Pagination"（pkg/pagination.Page）；单页或空数据时
-   该键不存在 —— 缺键不中断渲染，片段里的 isset 守卫自然跳过。 *}
+
 {{canSaveTemplate := canAccess("/api/mail/template/save", "POST")}}
 {* 批量动作复用对应单条动作的权限点（路由层用同一个 CasbinMiddlewareForPath），不新增权限点。 *}
 {{canDeleteTemplate := canAccess("/api/mail/template/delete", "POST")}}
@@ -25,7 +23,7 @@
   {* Err 只来自**取数失败**分支（写动作的结论走 shell.RenderJump 提示页，见 mail_jump.go）——
      可选键一律 isset 包裹：直接比较会让整页在那一行中断（HTTP 仍是 200，之后的列表整块消失）。 *}
   {{if isset(.Err) && .Err.Key != ""}}
-  <p class="badge badge-warning" role="alert">{{ t("mlErrPrefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback)}}</p>
+  <p class="badge badge-warning" role="alert">{{ t("mlErrPrefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
   {{end}}
 
   <x-list-filter>
@@ -34,9 +32,13 @@
       <div class="filter-field">
         <label class="form-label" for="tpl-locale">{{ t("mlTplColLocale", "语言") }}</label>
         <select class="form-select" id="tpl-locale" name="locale">
-          <option value="">{{ t("mlFilterAll", "全部") }}</option>
+          <option value=""{{if !(.HasLocale ?? false)}} selected{{end}}>{{ t("mlFilterAll", "全部") }}</option>
           {{range _, lo := .LocaleOptions}}
-          <option value="{{lo}}"{{if lo == .Locale}} selected{{end}}>{{if lo == ""}}{{t("mlTplLocaleCom", "通用")}}{{else}}{{lo}}{{end}}</option>
+          {{if lo == ""}}
+          <option value="__common__"{{if (.HasLocale ?? false) && .Locale == ""}} selected{{end}}>{{t("mlTplLocaleCom", "通用")}}</option>
+          {{else}}
+          <option value="{{lo}}"{{if (.HasLocale ?? false) && lo == .Locale}} selected{{end}}>{{lo}}</option>
+          {{end}}
           {{end}}
         </select>
       </div>
@@ -73,14 +75,14 @@
       {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 按权限列动态计算）。 *}
       {{if len(.Templates) == 0}}
       <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-    {{yield emptyStateOpen()}}
+    <x-empty>
       <p class="empty-title">{{ t("mlTplEmptyTitle", "还没有邮件模板") }}</p>
       {{if canSaveTemplate}}
       <div class="empty-actions">
         <a class="btn btn-primary" href="{{ route("admin.mail.templatesEditor") }}">＋ {{ t("mlTplFormNew", "新建模板") }}</a>
       </div>
       {{end}}
-    {{yield emptyStateClose()}}
+    </x-empty>
       </td></tr>
       {{else}}
       {{range _, tp := .Templates}}
@@ -109,7 +111,7 @@
       </div>
     </form>
     {* 邮件模板表的分页条（每页 20 条；单页时不渲染）。 *}
-    {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
+    <x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="" />
   </x-list-card>
 
   {* 行内表单与抽屉模板放表格外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}

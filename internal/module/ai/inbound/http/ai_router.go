@@ -3,8 +3,10 @@ package aihttp
 import (
 	admincontract "go_wp/internal/module/admin/contract"
 	aicontract "go_wp/internal/module/ai/contract"
+	aitasks "go_wp/internal/module/ai/inbound/tasks"
 	aiservice "go_wp/internal/module/ai/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
@@ -155,7 +157,7 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	// 供应商与模型的写操作只有 /api 一条入口：页面侧不再保留转发路由。
 	adminPages.GET("/ai/sessions", mw.PageAuthz("/api/ai/session/list"), h.SessionsPage).Name("admin.ai.aiSessions")
 
-	adminPages.GET("/ai/sessions/detail", mw.PageAuthz("/api/ai/session/list"), h.SessionDetailPage).Name("admin.ai.aiSessionsDetail")
+	adminPages.GET("/ai/sessions/detail", mw.PageAuthz("/api/ai/session/get"), mw.PageAuthz("/api/ai/session/events"), h.SessionDetailPage).Name("admin.ai.aiSessionsDetail")
 	adminPages.GET("/ai/overview", mw.PageAuthz("/api/ai/session/list"), h.OverviewPage).Name("admin.ai.aiOverview")
 
 	// 我的 AI 会话：服务端固定 CreateBy，不提供创建人/全部视图。
@@ -175,7 +177,8 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 
 	// 例外：SSE 是字节流，不是 {code,message,data} 的 JSON 出口，所以留在页面组上；
 	// 它读的仍是 /api/ai/chat 的权限点，并放行默认路由写超时避免长流中断。
-	adminPages.POST("/ai/ask/stream", mw.CasbinMiddlewareForPath("/api/ai/chat"), mw.NoWriteTimeout, h.FabAskStream).Name("admin.ai.aiAskStream")
+	// 支持多模态图片 data URI，需放行上传体上限（BUG-375）。
+	adminPages.POST("/ai/ask/stream", mw.CasbinMiddlewareForPath("/api/ai/chat"), mw.AllowUploadBody, mw.NoWriteTimeout, h.FabAskStream).Name("admin.ai.aiAskStream")
 
 	adminPages.GET("/ai/fab/history", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), h.FabHistory).Name("admin.ai.aiFabHistory")
 
@@ -185,4 +188,12 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 		actions.POST("/ai/actions/{actionId}/confirm", mw.CasbinMiddlewareForPath("/api/ai/chat"), ah.ConfirmAction).Name("admin.ai.actionConfirm")
 		actions.POST("/ai/actions/{actionId}/cancel", mw.CasbinMiddlewareForPath("/api/ai/chat"), ah.CancelAction).Name("admin.ai.actionCancel")
 	}
+}
+
+// Tasks 仅回收终态幂等响应和过期代调令牌，个人令牌由原撤销流程管理。
+func (m *AIModule) Tasks() []lifecycle.BackgroundTask {
+	if m == nil {
+		return nil
+	}
+	return aitasks.Tasks(m.OpenAPIIdem, m.Tokens)
 }

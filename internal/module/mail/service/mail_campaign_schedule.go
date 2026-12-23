@@ -106,7 +106,7 @@ func (s *Service) revalidateAndStart(ctx context.Context, campaignID uint64) err
 		baseVars[k] = v
 	}
 	campHTML, campText := bodyOf(tpl)
-	if _, _, _, rerr := RenderTemplate(tpl.Subject, campHTML, campText, withSampleVars(baseVars)); rerr != nil {
+	if _, _, _, rerr := RenderTemplate(messageSubject(c.Subject, tpl.Subject), campHTML, campText, withSampleVars(baseVars)); rerr != nil {
 		return rerr
 	}
 	cond, cerr := s.campaignAudienceCondition(ctx, c)
@@ -219,20 +219,11 @@ func (s *Service) runABWinnerSweep(ctx context.Context) (int, error) {
 		if wait > 0 && now.Before(c.StartedAt.Add(wait)) {
 			continue
 		}
-		variants, verr := s.m.ListVariants(ctx, c.ID)
-		if verr != nil || len(variants) == 0 {
-			continue
+		_, changed, err := s.selectWinner(ctx, c.ID, true)
+		if err != nil {
+			return selected, err
 		}
-		already := false
-		for _, v := range variants {
-			if v.IsWinner {
-				already = true
-			}
-		}
-		if already {
-			continue
-		}
-		if _, serr := s.SelectABWinner(ctx, c.ID); serr == nil {
+		if changed {
 			selected++
 		}
 	}

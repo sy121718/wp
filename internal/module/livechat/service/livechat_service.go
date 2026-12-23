@@ -2,10 +2,12 @@ package livechatservice
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	admincontract "go_wp/internal/module/admin/contract"
@@ -17,10 +19,36 @@ import (
 	livechatmodel "go_wp/internal/module/livechat/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/clock"
-	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/realtime"
+	"go_wp/pkg/rls"
+	"go_wp/pkg/schedule"
 	"go_wp/pkg/utils"
 )
+
+func validateUUIDParam(raw string) error {
+	if _, err := uuid.Parse(strings.TrimSpace(raw)); err != nil {
+		return livechatenums.Err(livechatenums.ErrLcBadParam)
+	}
+	return nil
+}
+
+func mapRLSErr(err error) error {
+	if errors.Is(err, rls.ErrInvalidProjectID) {
+		return livechatenums.Err(livechatenums.ErrLcBadParam)
+	}
+	return err
+}
+
+func isPGUniqueViolation(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		return true
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "23505") || strings.Contains(msg, "duplicate key") || strings.Contains(msg, "unique constraint")
+}
 
 type settingsStore interface {
 	Get(ctx context.Context, projectID string) (*livechatmodel.SettingsEntity, error)
@@ -37,18 +65,23 @@ type agentStore interface {
 type convStore interface {
 	InProjectTx(ctx context.Context, projectID string, fn func(tx *gorm.DB) error) error
 	Get(ctx context.Context, projectID, id string) (*livechatmodel.ConversationEntity, error)
+	GetForUpdateTx(ctx context.Context, tx *gorm.DB, projectID, id string) (*livechatmodel.ConversationEntity, error)
 	GetByShortCode(ctx context.Context, projectID string, shortCode int) (*livechatmodel.ConversationEntity, error)
 	GetByIMChatID(ctx context.Context, projectID, imBotID, imChatID string) (*livechatmodel.ConversationEntity, error)
 	FindOpenByVisitor(ctx context.Context, projectID, visitorKey string) (*livechatmodel.ConversationEntity, error)
+	FindOpenByVisitorTx(ctx context.Context, tx *gorm.DB, projectID, visitorKey string) (*livechatmodel.ConversationEntity, error)
 	FindLatestRoomByVisitor(ctx context.Context, projectID, visitorKey string) (*livechatmodel.ConversationEntity, error)
 	ListPage(ctx context.Context, projectID string, f livechatmodel.ConversationListFilter) (int64, []*livechatmodel.ConversationEntity, error)
 	ListActiveByAdmin(ctx context.Context, projectID string, adminID uint64) ([]*livechatmodel.ConversationEntity, error)
 	CountActiveByAdmins(ctx context.Context, projectID string) (map[uint64]int, error)
 	ListExpiredPending(ctx context.Context, projectID string, before time.Time) ([]*livechatmodel.ConversationEntity, error)
-	SumTodayAITokens(ctx context.Context, projectID string, dayStart time.Time) (int, error)
 	NextShortCodeTx(ctx context.Context, tx *gorm.DB, projectID string) (int, error)
 	CreateTx(ctx context.Context, tx *gorm.DB, e *livechatmodel.ConversationEntity) error
 	SaveStateTx(ctx context.Context, tx *gorm.DB, e *livechatmodel.ConversationEntity) error
+	TouchLastMessageTx(ctx context.Context, tx *gorm.DB, projectID, convID, preview string, now time.Time, addAITokens int) error
+	BindDMRouteIfEmptyTx(ctx context.Context, tx *gorm.DB, projectID, convID, botID, extUserID string, now time.Time) error
+	BindRoomTx(ctx context.Context, tx *gorm.DB, projectID, convID, botID, extUserID, chatID string, now time.Time) error
+	ClearRoomIfMatchesTx(ctx context.Context, tx *gorm.DB, projectID, convID, chatID string, now time.Time) (bool, error)
 	ClaimForReplyTx(ctx context.Context, tx *gorm.DB, projectID, convID string, adminUserID uint64, botID, extUserID, chatID, preview string, now time.Time) (*livechatmodel.ClaimResult, error)
 }
 
@@ -62,6 +95,7 @@ type roomStore interface {
 type msgStore interface {
 	ListByConversation(ctx context.Context, projectID, convID string, limit int) ([]*livechatmodel.MessageEntity, error)
 	FindByIMRef(ctx context.Context, projectID, imBotID, imMsgID string) (*livechatmodel.MessageEntity, error)
+	SumTodayAITokens(ctx context.Context, projectID string, dayStart time.Time) (int, error)
 	CreateTx(ctx context.Context, tx *gorm.DB, e *livechatmodel.MessageEntity) error
 }
 
@@ -77,6 +111,8 @@ type ServiceDeps struct {
 	RoleMembers    admincontract.RoleMemberReader
 	IMBridge       imbotcontract.BridgePort
 	Hub            *realtime.Hub
+	// PermCheck 用于在 IM 入站通道校验管理员的 livechat 动作权限（未配置时放行，便于单测）。
+	PermCheck func(ctx context.Context, adminUserID uint64, permCode string) bool
 }
 
 // Service 实现站点悬浮球访客对话、销售池路由、IM 双端协同与超时兜底。
@@ -95,6 +131,8 @@ type Service struct {
 	roleMembers    admincontract.RoleMemberReader
 	imBridge       imbotcontract.BridgePort
 	hub            *realtime.Hub
+	permCheck      func(ctx context.Context, adminUserID uint64, permCode string) bool
+	locker         schedule.Locker
 
 	rrMu    sync.Mutex
 	rrIndex int
@@ -113,6 +151,12 @@ func NewService(d ServiceDeps) *Service {
 }
 
 func newServiceWithStores(st settingsStore, ag agentStore, cv convStore, ms msgStore, rm roomStore, d ServiceDeps) *Service {
+	var locker schedule.Locker
+	if d.DB != nil {
+		locker = schedule.NewPostgresLocker(d.DB)
+	} else {
+		locker = schedule.NewMemoryLocker()
+	}
 	return &Service{
 		settings:       st,
 		agents:         ag,
@@ -128,26 +172,43 @@ func newServiceWithStores(st settingsStore, ag agentStore, cv convStore, ms msgS
 		roleMembers:    d.RoleMembers,
 		imBridge:       d.IMBridge,
 		hub:            d.Hub,
+		permCheck:      d.PermCheck,
+		locker:         locker,
 	}
+}
+
+func (s *Service) hasIMPerm(ctx context.Context, adminUserID uint64, permCode string) bool {
+	if s == nil || s.permCheck == nil {
+		return true
+	}
+	return s.permCheck(ctx, adminUserID, permCode)
 }
 
 func (s *Service) resolveProjectID(ctx context.Context, explicit string) (string, error) {
-	return projectcontract.Resolve(ctx, s.projects, explicit, livechatenums.Err(livechatenums.ErrLcNoProject))
+	pid, err := projectcontract.Resolve(ctx, s.projects, explicit, livechatenums.Err(livechatenums.ErrLcNoProject))
+	if err != nil {
+		return "", mapRLSErr(err)
+	}
+	if err := validateUUIDParam(pid); err != nil {
+		return "", err
+	}
+	return pid, nil
 }
 
 func (s *Service) publishConvEvent(ctx context.Context, projectID, convID, event string, payload any) {
-	if s == nil || s.hub == nil {
+	if s == nil || s.hub == nil || payload == nil {
 		return
 	}
-	raw, err := json.Marshal(payload)
-	if err != nil {
-		return
-	}
-	_ = s.hub.Publish(ctx, projectID, "livechat-conv-"+convID, event, raw)
-	_ = s.hub.Publish(ctx, projectID, "livechat-admin", event, raw)
+	// Hub.Publish 内部会执行 json.Marshal，此处直接传入结构化对象避免双重编码为 Base64 字符串。
+	_ = s.hub.Publish(ctx, projectID, "livechat-conv-"+convID, event, payload)
+	_ = s.hub.Publish(ctx, projectID, "livechat-admin", event, payload)
 }
 
 func (s *Service) appendMessage(ctx context.Context, projectID, convID, senderType, senderID, senderName, content, imBotID, imMsgID string, now time.Time) (*livechatmodel.MessageEntity, error) {
+	return s.appendMessageWithTokens(ctx, projectID, convID, senderType, senderID, senderName, content, imBotID, imMsgID, 0, now)
+}
+
+func (s *Service) appendMessageWithTokens(ctx context.Context, projectID, convID, senderType, senderID, senderName, content, imBotID, imMsgID string, aiTokens int, now time.Time) (*livechatmodel.MessageEntity, error) {
 	msg := &livechatmodel.MessageEntity{
 		ProjectID:      projectID,
 		ConversationID: convID,
@@ -157,13 +218,14 @@ func (s *Service) appendMessage(ctx context.Context, projectID, convID, senderTy
 		Content:        content,
 		IMBotID:        imBotID,
 		IMMsgID:        imMsgID,
+		AITokensUsed:   aiTokens,
 		CreatedAt:      now,
 	}
 	err := s.convs.InProjectTx(ctx, projectID, func(tx *gorm.DB) error {
 		return s.msgs.CreateTx(ctx, tx, msg)
 	})
 	if err != nil {
-		return nil, err
+		return nil, mapRLSErr(err)
 	}
 	return msg, nil
 }

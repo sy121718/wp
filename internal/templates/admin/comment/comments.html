@@ -23,8 +23,6 @@
 {{hasActions := canReview}}
 {{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack">
-    {* 审核结论显示在 JSON 写表单的结果槽，此处仅显示读取失败。 *}
-    {{if .LoadErr != ""}}<p class="badge badge-warning" role="alert">{{ t("cmtLoadFailed", "评论列表暂时读不出来 —— 稍后重试。") }}{{.LoadErr}}</p>{{end}}
     {{if .NoProject}}<p class="badge badge-warning" role="alert">{{ t("cmtNoProject", "还没有站点工程：评论按工程隔离，先建一个工程再看这一页。") }}</p>{{end}}
 
     {* ===== 筛选 ===== *}
@@ -147,8 +145,7 @@
         {{if canBulk}}
         </form>
         {{end}}
-        {* 分页条：单页 / 装载失败时 handler 不注入那两个键，片段自然不渲染。 *}
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
     </x-list-card>
 </div>
 {{end}}

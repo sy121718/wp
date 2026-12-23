@@ -19,12 +19,13 @@ type SaveAccountReq struct {
 	BounceBreakPct int `form:"bounceBreakPct" json:"bounceBreakPct"`
 	DomainGapSec   int `form:"domainGapSec" json:"domainGapSec"`
 	// SES/API 投递商的额外配置（加密存储）。
-	SESRegion      string `form:"sesRegion" json:"sesRegion"`
-	SESAccessKey   string `form:"sesAccessKey" json:"sesAccessKey"`
-	SESSecretKey   string `form:"sesSecretKey" json:"sesSecretKey"`
-	SESEndpointURL string `form:"sesEndpointUrl" json:"sesEndpointUrl"`
-	WebhookKey     string `form:"webhookKey" json:"webhookKey"`
-	OperatorID     uint64 `form:"-" json:"-"`
+	SESRegion      string  `form:"sesRegion" json:"sesRegion"`
+	SESAccessKey   string  `form:"sesAccessKey" json:"sesAccessKey"`
+	SESSecretKey   string  `form:"sesSecretKey" json:"sesSecretKey"`
+	SESEndpointURL string  `form:"sesEndpointUrl" json:"sesEndpointUrl"`
+	SNSTopicARN    *string `form:"snsTopicArn" json:"snsTopicArn"`
+	WebhookKey     string  `form:"webhookKey" json:"webhookKey"`
+	OperatorID     uint64  `form:"-" json:"-"`
 }
 
 type TestSendReq struct {

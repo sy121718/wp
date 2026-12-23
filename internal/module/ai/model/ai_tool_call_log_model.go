@@ -67,8 +67,11 @@ type ToolCallLogFilter struct {
 }
 
 // apply 是唯一一份筛选条件构造：列表与 count 各建一次语句复用同一份条件。
+// UserID == 0 仅由超管全站审计入口传入；大于 0 时严格按本人过滤。
 func (f ToolCallLogFilter) apply(q *gorm.DB) *gorm.DB {
-	q = q.Where("user_id = ?", f.UserID)
+	if f.UserID > 0 {
+		q = q.Where("user_id = ?", f.UserID)
+	}
 	if f.Tool != "" {
 		q = q.Where("tool_name = ?", f.Tool)
 	}
@@ -94,8 +97,8 @@ func (f ToolCallLogFilter) apply(q *gorm.DB) *gorm.DB {
 // count 与列表各建一条语句，条件都由 apply 生成：两个数字回答的是同一批行。
 // 排序稳定 id DESC，与 (user_id, id DESC) 索引方向一致。
 func (m *ToolCallLogModel) ListPage(ctx context.Context, f ToolCallLogFilter, offset, limit int) (rows []AIToolCallLogEntity, total int64, err error) {
-	// 没有可信身份就不查：返回空页而不是全表，避免调用方漏了校验时把别人的流水交出去。
-	if f.UserID <= 0 {
+	// 负数身份非法：返回空页而不是全表；0 仅用于超管全站审计（BUG-168）。
+	if f.UserID < 0 {
 		return nil, 0, nil
 	}
 	if err = f.apply(m.logs(ctx)).Count(&total).Error; err != nil {

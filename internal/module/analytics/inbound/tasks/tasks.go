@@ -13,6 +13,9 @@ func Tasks(svc *analyticsservice.Service) []lifecycle.BackgroundTask {
 		return nil
 	}
 	return []lifecycle.BackgroundTask{
+		{Name: "analytics.buffer", Start: func(ctx context.Context) func() {
+			return analyticsservice.StartAnalyticsBufferFlusher(ctx, svc)
+		}},
 		{Name: "analytics.retention", Start: func(ctx context.Context) func() {
 			return analyticsservice.StartAnalyticsRetentionScheduler(ctx, svc)
 		}},

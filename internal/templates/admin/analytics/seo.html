@@ -32,14 +32,20 @@
         <header class="card-header">
             <h2 class="card-title">{{ t("seoAuditTitle", "产物 SEO 体检") }}</h2>
         </header>
-        {{if canAccess("/api/seo/audit", "POST")}}
+        {{if canAccess("/api/seo/audit", "POST") && canAccess("/api/publication/seo-audit", "POST")}}
         {* 只读检查：HTMX 提交，结论区由 Jet 片段整块换掉。 *}
         <form data-write hx-post="/api/publication/seo-audit" hx-target="find [data-seo-audit-result]" hx-swap="innerHTML"
               hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-seo-audit-action>
             {{csrfField()}}
             <input type="hidden" name="project" value="{{selectedProject}}">
             <div class="action-row">
-                <button class="btn btn-primary" data-requires-js="keep-disabled" hidden type="submit"{{if selectedProject == ""}} disabled{{end}}>{{ t("seoAuditRun", "运行当前站点体检") }}</button>
+                <label for="seo-site" class="form-label">{{ t("sitesColSite", "站点") }}</label>
+                <select id="seo-site" name="siteId" class="form-select" required>
+                    {{range _, site := .Sites}}
+                    <option value="{{site.ID}}"{{if site.IsDefault}} selected{{end}}>{{site.Name}}</option>
+                    {{end}}
+                </select>
+                <button class="btn btn-primary" data-requires-js="keep-disabled" hidden type="submit"{{if selectedProject == "" || len(.Sites) == 0}} disabled{{end}}>{{ t("seoAuditRun", "运行当前站点体检") }}</button>
             </div>
             <p data-write-status role="status" hidden></p>
             {* 结果区必须在 form 内部：HTMX 的 hx-target="find …" 只在**提交者**的

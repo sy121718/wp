@@ -167,12 +167,15 @@ func (m *Model) CountRolledDays(ctx context.Context, projectID string, from, to 
 }
 
 func (m *Model) RollupTotals(ctx context.Context, projectID string, from, to time.Time) (views, visitors int64, err error) {
-
 	var agg struct {
 		Views int64 `gorm:"column:views"`
 	}
 	var uv struct {
 		Visitors int64 `gorm:"column:visitors"`
+	}
+	var expired struct {
+		Visitors int64 `gorm:"column:visitors"`
+		Days     int64 `gorm:"column:days"`
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		if derr := tx.Table(tableNameDailyStats).
@@ -181,19 +184,31 @@ func (m *Model) RollupTotals(ctx context.Context, projectID string, from, to tim
 			Scan(&agg).Error; derr != nil {
 			return derr
 		}
-
 		if derr := tx.Model(&PageViewEntity{}).
 			Select(colVisitors).
 			Where(dailyStatViewWindow, projectID, from, to).
 			Scan(&uv).Error; derr != nil {
 			return derr
 		}
-
-		if uv.Visitors == 0 && agg.Views > 0 {
-			return tx.Table(tableNameDailyStats).
-				Select("COALESCE(SUM(visitors), 0) AS visitors").
-				Where("project_id = ? AND scope = ? AND day >= ?::date AND day < ?::date", projectID, ScopeAll, from, to).
-				Scan(&uv).Error
+		// 检查是否存在“日汇总有流量但明细已过保留期被清理”的天：
+		// 仅保留明细仍在的跨天 UV 精确去重，对已过期天累加日汇总 UV，避免部分过期时静默丢弃早期访客。
+		// 注：已过期明细无法跨天精确去重，若未来需要严格去重需引入 HLL/草图列。
+		if derr := tx.Raw(
+			`SELECT COALESCE(SUM(d.visitors), 0) AS visitors, COUNT(*) AS days
+			 FROM `+tableNameDailyStats+` d
+			 WHERE d.project_id = ? AND d.scope = ? AND d.day >= ?::date AND d.day < ?::date AND d.views > 0
+			   AND NOT EXISTS (
+			     SELECT 1 FROM `+tableNamePageViews+` v
+			     WHERE v.project_id = d.project_id
+			       AND v.viewed_at >= (d.day::timestamp AT TIME ZONE 'UTC')
+			       AND v.viewed_at < ((d.day + 1)::timestamp AT TIME ZONE 'UTC')
+			   )`,
+			projectID, ScopeAll, from, to,
+		).Scan(&expired).Error; derr != nil {
+			return derr
+		}
+		if expired.Days > 0 {
+			uv.Visitors += expired.Visitors
 		}
 		return nil
 	})

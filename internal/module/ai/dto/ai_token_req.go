@@ -3,7 +3,7 @@ package aidto
 type TokenCreateReq struct {
 	// Mine 表示这次生成发生在「我的令牌」页：刷新回来的列表要留在本人视图。
 	Mine bool   `json:"mine" form:"mine"`
-	Name string `json:"name" form:"name"`
+	Name string `json:"name" form:"name" binding:"max=80"`
 
 	Scopes []string `json:"scopes" form:"scopes"`
 

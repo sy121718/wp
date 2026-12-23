@@ -25,6 +25,7 @@ type Handle struct {
 
 	// projects 只在 SEO 控制台的工程筛选里用到；访客打点出口不用它。
 	projects projectcontract.ProjectLister
+	sites    projectcontract.SiteReader
 }
 
 // NewHandle 构造 analytics 数据出口。

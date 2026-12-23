@@ -21,9 +21,10 @@ func TestAutomationNodeEmailRealSend(t *testing.T) {
 	srv := startFakeSMTP(t)
 	ctx := context.Background()
 
-	// 事务口径账号指向本地假 SMTP。
+	// 自动化按营销口径投递到本地假 SMTP。
+	t.Setenv("WP_SITE_BASE_URL", "https://example.org")
 	if _, err := f.svc.CreateAccount(ctx, &maildto.SaveAccountReq{
-		Name: "自动化事务账号", Purpose: mailmodel.AccountPurposeTransactional,
+		Name: "自动化营销账号", Purpose: mailmodel.AccountPurposeMarketing,
 		FromEmail: "auto@example.com", Host: "127.0.0.1", Port: srv.Port(),
 		Encryption: "none", Password: "",
 	}); err != nil {
@@ -61,6 +62,9 @@ func TestAutomationNodeEmailRealSend(t *testing.T) {
 	}
 	// 正文是 quoted-printable 编码，解码后再断言模板渲染结果。
 	decoded := decodeQuotedPrintableBody(t, raw)
+	if !strings.Contains(raw, "List-Unsubscribe-Post: List-Unsubscribe=One-Click") || !strings.Contains(decoded, "/_t/u/") {
+		t.Fatal("缺少营销退订入口", raw)
+	}
 	if !strings.Contains(decoded, "你好 张三") {
 		t.Fatalf("邮件正文应来自模板渲染，实际：\n%s", decoded)
 	}

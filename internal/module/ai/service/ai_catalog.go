@@ -9,6 +9,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
@@ -125,6 +126,9 @@ func modelsToConfig(cfg aimodel.JSONMap, models []aidto.ModelEntry) aimodel.JSON
 	return out
 }
 
+// maxModelIDLen 对齐 ai_session/ai_event/ai_call_log.model_id varchar(120)（BUG-380）。
+const maxModelIDLen = 120
+
 func normalizeModels(in []aidto.ModelEntry) ([]aidto.ModelEntry, error) {
 	out := make([]aidto.ModelEntry, 0, len(in))
 	seen := make(map[string]struct{}, len(in))
@@ -132,6 +136,9 @@ func normalizeModels(in []aidto.ModelEntry) ([]aidto.ModelEntry, error) {
 		id := strings.TrimSpace(m.ID)
 		if id == "" {
 			continue
+		}
+		if utf8.RuneCountInString(id) > maxModelIDLen {
+			return nil, aienums.Err(aienums.ErrInvalidParam)
 		}
 		if _, dup := seen[id]; dup {
 			return nil, aienums.Err(aienums.ErrModelIDDuplicated)
@@ -516,11 +523,10 @@ var (
 )
 
 func (p presetProvider) primaryEndpoint() presetEndpoint {
+	// 仅把对话引擎已实现的协议作为默认端点，避免多端点预设误选未实现协议（BUG-172/174）。
 	for _, want := range []string{
 		aienums.ProtocolOpenAIChatCompletions,
-		aienums.ProtocolAnthropicMessages,
 		aienums.ProtocolOpenAIResponses,
-		aienums.ProtocolGeminiGenerateContent,
 	} {
 		for _, ep := range p.Endpoints {
 			if ep.Protocol == want {

@@ -41,11 +41,11 @@
             </x-field>
 
             <x-field id="lc-widget-title" :label='t("lcWidTitle", "悬浮球标题")'>
-            <input class="form-input" id="lc-widget-title" type="text" name="widgetTitle" value="{{st.WidgetTitle}}" maxlength="80">
+            <x-input id="lc-widget-title" type="text" name="widgetTitle" :value='st.WidgetTitle' maxlength="80" />
             </x-field>
 
             <x-field id="lc-theme-color" :label='t("lcColor", "主题颜色")'>
-            <input class="form-input" id="lc-theme-color" type="text" name="themeColor" value="{{st.ThemeColor}}" maxlength="24">
+            <x-input id="lc-theme-color" type="text" name="themeColor" :value='st.ThemeColor' maxlength="24" />
             </x-field>
 
             <x-field id="lc-position" :label='t("lcPosition", "悬浮球位置")'>
@@ -56,31 +56,31 @@
             </x-field>
 
             <x-field id="lc-role-code" :label='t("lcRoleCode", "接收咨询的角色码")'>
-            <input class="form-input" id="lc-role-code" type="text" name="roleCode" value="{{st.RoleCode}}" maxlength="64">
+            <x-input id="lc-role-code" type="text" name="roleCode" :value='st.RoleCode' maxlength="64" />
             </x-field>
 
             <x-field id="lc-timeout" :label='t("lcTimeout", "首次响应超时（秒）")'>
-            <input class="form-input" id="lc-timeout" type="number" name="firstReplyTimeoutSec" value="{{st.FirstReplyTimeoutSec}}" min="0" max="86400">
+            <x-input id="lc-timeout" type="number" name="firstReplyTimeoutSec" :value='st.FirstReplyTimeoutSec' min="0" max="86400" />
             </x-field>
 
             <x-field id="lc-max-conc" :label='t("lcMaxConc", "单客服最大并发会话数")'>
-            <input class="form-input" id="lc-max-conc" type="number" name="maxConcurrent" value="{{st.MaxConcurrent}}" min="1" max="100">
+            <x-input id="lc-max-conc" type="number" name="maxConcurrent" :value='st.MaxConcurrent' min="1" max="100" />
             </x-field>
 
             <x-field id="lc-consec-max" :label='t("lcConsecMax", "连续超时自动下线次数")'>
-            <input class="form-input" id="lc-consec-max" type="number" name="maxConsecutiveTimeouts" value="{{st.MaxConsecutiveTimeouts}}" min="1" max="20">
+            <x-input id="lc-consec-max" type="number" name="maxConsecutiveTimeouts" :value='st.MaxConsecutiveTimeouts' min="1" max="20" />
             </x-field>
 
             <x-field id="lc-budget" :label='t("lcBudget", "每日 AI Token 预算")'>
-            <input class="form-input" id="lc-budget" type="number" name="dailyAiBudget" value="{{st.DailyAIBudget}}" min="0" max="50000000">
+            <x-input id="lc-budget" type="number" name="dailyAiBudget" :value='st.DailyAIBudget' min="0" max="50000000" />
             </x-field>
 
             <x-field id="lc-welcome" :label='t("lcWelcome", "首条欢迎语")' wide>
-            <input class="form-input" id="lc-welcome" type="text" name="welcomeText" value="{{st.WelcomeText}}" maxlength="400">
+            <x-input id="lc-welcome" type="text" name="welcomeText" :value='st.WelcomeText' maxlength="400" />
             </x-field>
 
             <x-field id="lc-keywords" :label='t("lcKeywords", "触发转人工关键词（逗号分隔）")' wide>
-            <input class="form-input" id="lc-keywords" type="text" name="handoffKeywords" value="{{st.HandoffKeywordsRaw}}" maxlength="400">
+            <x-input id="lc-keywords" type="text" name="handoffKeywords" :value='st.HandoffKeywordsRaw' maxlength="400" />
             </x-field>
 
             <x-field id="lc-prompt" :label='t("lcPrompt", "访客 AI 系统提示词")' wide>

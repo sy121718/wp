@@ -4,7 +4,7 @@
 {{block body()}}
 <div class="stack">
   {{if isset(.Err)}}{{if .Err.Key != ""}}
-  <p class="badge badge-warning" role="alert">{{t("mlMktErrPrefix", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback)}}</p>
+  <p class="badge badge-warning" role="alert">{{t("mlMktErrPrefix", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
   {{end}}{{end}}
     {{canSegSave := canAccess("/api/mail/segment/save", "POST")}}
   {{canSegDelete := canAccess("/api/mail/segment/delete", "POST")}}
@@ -37,11 +37,11 @@
     <x-table cls="data-table" :selectable='canBulk' :ariaLabel='t("mailSegHead", "联系人分群")'>
 <x-slot:head><th>{{ t("mailSegName", "名称") }}</th><th>{{ t("mailSegCount", "人数") }}</th>{{if hasActions}}<th class="col-actions">{{ t("mlCampsColActs", "操作") }}</th>{{end}}</x-slot:head>
       {{if len(.Segments) == 0}}
-      {{yield tableEmptyRow(cols=dataCols, title=t("mailSegEmpty", "还没有分群"), selectable=canBulk)}}
+      <x-empty-row :cols='dataCols' :title='t("mailSegEmpty", "还没有分群")' :selectable='canBulk' />
       {{else}}
       {{range _, sg := .Segments}}
       <tr>
-        {{yield tableRowCheck(value=sg.ID, selectable=canBulk)}}
+        <x-row-check :value='sg.ID' :selectable='canBulk' />
         <td>{{sg.Name}}</td>
         <td>{{sg.MemberCount}}</td>
         {{if hasActions}}
@@ -81,7 +81,7 @@
     <p class="form-hint" id="seg-write-result" data-write-status role="status" hidden></p>
     </div>
     {{end}}
-    {{include "../partials/pagination.html" paginationProps(.["Pagination"], .["req_path"])}}
+    <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
   </x-list-card>
 </div>
 {{end}}

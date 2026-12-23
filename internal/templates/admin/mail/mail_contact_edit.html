@@ -24,11 +24,11 @@
       <div class="form-grid">
         <div class="form-field">
           <label class="form-label req" for="ce-email">{{t("mlCtFormEmail", "邮箱") }}</label>
-          <input class="form-input" id="ce-email" type="email" name="email" value="{{c.Email}}" required>
+          <x-input id="ce-email" type="email" name="email" :value='c.Email' required />
         </div>
         <div class="form-field">
           <label class="form-label" for="ce-name">{{t("mlCtFormName", "姓名") }}</label>
-          <input class="form-input" id="ce-name" type="text" name="name" value="{{c.Name}}">
+          <x-input id="ce-name" type="text" name="name" :value='c.Name' />
         </div>
         <div class="form-field">
           <label class="form-label" for="ce-tags">{{t("mlCtFormTags", "标签（逗号分隔）") }}</label>
@@ -48,7 +48,7 @@
         </div>
         <div class="form-field">
           <label class="form-label" for="ce-consent">{{t("mlCtFormConsSrc", "同意来源") }}</label>
-          <input class="form-input" id="ce-consent" type="text" name="consent_source" value="{{c.ConsentSource}}" placeholder="{{t("mlCtConsSrcPh", "例如：本人在官网表单勾选同意")}}">
+          <x-input id="ce-consent" type="text" name="consent_source" :value='c.ConsentSource' :placeholder='t("mlCtConsSrcPh", "例如：本人在官网表单勾选同意")' />
         </div>
       </div>
       {{include "../partials/form_actions.html" map(

@@ -1,20 +1,19 @@
 package mailhttp
 
 import (
-	"fmt"
+	mailservice "go_wp/internal/module/mail/service"
+
 	"net/http"
-	"net/url"
-	"strings"
 
 	"go_wp/pkg/web"
 
+	"go_wp/internal/middleware/builtin"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/pagination"
+
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
-	"go_wp/pkg/web/reqparams"
 )
 
 const (
@@ -63,18 +62,6 @@ func (h *Handle) campaignFormView(c *web.Ctx) (*maildto.MailCampaignFormPageResp
 }
 
 // mailCampaignFilterBase 让翻页保住当前筛选（关键词与状态都进 URL）。
-func mailCampaignFilterBase(base, keyword string, statuses []string) string {
-	q := url.Values{}
-	if kw := strings.TrimSpace(keyword); kw != "" {
-		q.Set("keyword", kw)
-	}
-	for _, st := range statuses {
-		if v := strings.TrimSpace(st); v != "" {
-			q.Add("status", v)
-		}
-	}
-	return reqparams.FilterBaseURLValues(base, q)
-}
 
 // MyMailCampaignsPage 渲染分配给我的邮件活动。
 func (h *Handle) MyMailCampaignsPage(c *web.Ctx) {
@@ -88,7 +75,7 @@ func (h *Handle) mailCampaignsPage(c *web.Ctx, mineOnly bool) {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	page := mailPageNumber(cq.Page)
+	page := mailservice.ListPageNumber(cq.Page)
 
 	var ids []uint64
 	if mineOnly {
@@ -132,10 +119,7 @@ func (h *Handle) mailCampaignsPage(c *web.Ctx, mineOnly bool) {
 		Statuses:  statuses,
 	}
 	view.HasFilter = view.ComputeHasFilter()
-	view.Pagination = pagination.Page{
-		Total: campaigns.Total, Page: page, Limit: mailCampaignsPageSize,
-		Base: mailCampaignFilterBase(mailCampaignListPath(mineOnly), cq.Keyword, statuses),
-	}
+	view.Pagination = campaigns.Pagination
 	pageview.RenderPage(c, CampaignsPageTemplate, view)
 }
 
@@ -161,7 +145,7 @@ func (h *Handle) MailCampaignPage(c *web.Ctx) {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	report, rerr := h.svc.CampaignReport(c.Request().Context(), id, mailPageNumber(crq.Page), mailCampaignsPageSize)
+	report, rerr := h.svc.CampaignReport(c.Request().Context(), id, mailservice.ListPageNumber(crq.Page), mailCampaignsPageSize)
 	if rerr != nil {
 		mailJump(c, false, mailErrMsg(c, rerr))
 		return
@@ -172,10 +156,7 @@ func (h *Handle) MailCampaignPage(c *web.Ctx) {
 // campaignReportView 把报表事实与分页事实装进页面数据。
 func campaignReportView(report *maildto.CampaignReport, id uint64) *maildto.CampaignReportPageResp {
 	view := &maildto.CampaignReportPageResp{R: report, Page: report.Page}
-	view.Pagination = pagination.Page{
-		Total: report.Total, Page: report.Page, Limit: mailCampaignsPageSize,
-		Base: fmt.Sprintf("/admin/mail/campaign?id=%d", id),
-	}
+	view.Pagination = report.Pagination
 	return view
 }
 
@@ -194,6 +175,7 @@ func (h *Handle) MailCampaignSave(c *web.Ctx) {
 		TemplateID: mailIDOfText(form.TemplateID),
 		Subject:    form.Subject,
 		SegmentID:  mailIDOfText(form.SegmentID),
+		OperatorID: builtin.CurrentUserID(c),
 	}
 	if _, err := h.svc.SaveCampaign(c.Request().Context(), req); err != nil {
 		pageview.FailScene(c, mailErrScene, err)

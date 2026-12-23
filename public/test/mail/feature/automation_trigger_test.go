@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/queue"
 	"testing"
 	"time"
 
@@ -84,6 +85,7 @@ func TestSubscribedTriggerFiresOnTransition(t *testing.T) {
 }
 
 func TestSchedulerPicksUpDueRuns(t *testing.T) {
+	queue.UseMemory(t)
 	f := newAccountFixture(t)
 	if f == nil {
 		return

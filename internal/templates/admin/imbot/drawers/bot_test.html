@@ -11,7 +11,7 @@
         </x-field>
 
         <x-field id="imbot-test-tgt-id" :label='t("imTgtId", "目标 ID")' required>
-        <input class="form-input" id="imbot-test-tgt-id" type="text" name="targetId" required maxlength="256" autocomplete="off">
+        <x-input id="imbot-test-tgt-id" type="text" name="targetId" required maxlength="256" autocomplete="off" />
         </x-field>
 
         <x-field id="imbot-test-content" :label='t("imTestBody", "消息内容")' required wide>

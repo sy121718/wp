@@ -73,15 +73,8 @@ func (s *Service) AdminReply(ctx context.Context, adminUserID uint64, req *livec
 }
 
 func (s *Service) sendAgentReplyInternal(ctx context.Context, projectID string, adminUserID uint64, convID, content string) error {
-	conv, err := s.convs.Get(ctx, projectID, convID)
-	if err != nil {
+	if err := validateUUIDParam(convID); err != nil {
 		return err
-	}
-	if conv == nil {
-		return livechatenums.Err(livechatenums.ErrLcNotFound)
-	}
-	if conv.Status == livechatenums.StatusClosed {
-		return livechatenums.Err(livechatenums.ErrLcClosed)
 	}
 	now := clock.Now(ctx)
 	adminNames := s.resolveAdminNames(ctx, []uint64{adminUserID})
@@ -89,22 +82,54 @@ func (s *Service) sendAgentReplyInternal(ctx context.Context, projectID string, 
 	if senderName == "" {
 		senderName = fmt.Sprintf("客服 #%d", adminUserID)
 	}
-
 	content = strings.TrimSpace(content)
-	msg, err := s.appendMessage(ctx, projectID, conv.ID, livechatenums.SenderAdmin, strconv.FormatUint(adminUserID, 10), senderName, content, "", "", now)
+
+	var conv *livechatmodel.ConversationEntity
+	var msg *livechatmodel.MessageEntity
+	err := s.convs.InProjectTx(ctx, projectID, func(tx *gorm.DB) error {
+		cur, gerr := s.convs.GetForUpdateTx(ctx, tx, projectID, convID)
+		if gerr != nil {
+			return gerr
+		}
+		if cur == nil {
+			return livechatenums.Err(livechatenums.ErrLcNotFound)
+		}
+		if cur.Status == livechatenums.StatusClosed {
+			return livechatenums.Err(livechatenums.ErrLcClosed)
+		}
+		m := &livechatmodel.MessageEntity{
+			ProjectID:      projectID,
+			ConversationID: cur.ID,
+			SenderType:     livechatenums.SenderAdmin,
+			SenderID:       strconv.FormatUint(adminUserID, 10),
+			SenderName:     senderName,
+			Content:        content,
+			CreatedAt:      now,
+		}
+		if merr := s.msgs.CreateTx(ctx, tx, m); merr != nil {
+			return merr
+		}
+		// 负责客服变更时重置旧 IM 路由字段，避免访客后续消息继续错发给原客服。
+		if cur.AssignedAdminID != adminUserID {
+			cur.IMBotID = ""
+			cur.IMExternalUserID = ""
+			cur.IMChatID = ""
+		}
+		cur.Status = livechatenums.StatusHumanHandoff
+		cur.AssignedAdminID = adminUserID
+		cur.AssignDeadlineAt = nil
+		cur.LastMessagePreview = previewRunes(content, 120)
+		cur.LastMessageAt = now
+		cur.UpdatedAt = now
+		if serr := s.convs.SaveStateTx(ctx, tx, cur); serr != nil {
+			return serr
+		}
+		conv = cur
+		msg = m
+		return nil
+	})
 	if err != nil {
-		return err
-	}
-	conv.Status = livechatenums.StatusHumanHandoff
-	conv.AssignedAdminID = adminUserID
-	conv.AssignDeadlineAt = nil
-	conv.LastMessagePreview = previewRunes(content, 120)
-	conv.LastMessageAt = now
-	conv.UpdatedAt = now
-	if serr := s.convs.InProjectTx(ctx, projectID, func(tx *gorm.DB) error {
-		return s.convs.SaveStateTx(ctx, tx, conv)
-	}); serr != nil {
-		return serr
+		return mapRLSErr(err)
 	}
 	// 坐席成功回复后清零连续超时计数。
 	ag, _ := s.agents.Get(ctx, adminUserID)
@@ -132,33 +157,58 @@ func (s *Service) AdminTakeover(ctx context.Context, adminUserID uint64, req *li
 	if err != nil {
 		return nil, err
 	}
-	conv, err := s.convs.Get(ctx, pid, req.ConversationID)
-	if err != nil {
-		return nil, err
-	}
-	if conv == nil {
-		return nil, livechatenums.Err(livechatenums.ErrLcNotFound)
-	}
-	if conv.Status == livechatenums.StatusClosed {
-		return nil, livechatenums.Err(livechatenums.ErrLcClosed)
-	}
 	now := clock.Now(ctx)
 	adminNames := s.resolveAdminNames(ctx, []uint64{adminUserID})
 	name := adminNames[adminUserID]
 	if name == "" {
 		name = fmt.Sprintf("客服 #%d", adminUserID)
 	}
-	conv.Status = livechatenums.StatusHumanHandoff
-	conv.AssignedAdminID = adminUserID
-	conv.AssignDeadlineAt = nil
-	conv.UpdatedAt = now
-	if serr := s.convs.InProjectTx(ctx, pid, func(tx *gorm.DB) error {
-		return s.convs.SaveStateTx(ctx, tx, conv)
-	}); serr != nil {
-		return nil, serr
+	var conv *livechatmodel.ConversationEntity
+	var sysMsg *livechatmodel.MessageEntity
+	err = s.convs.InProjectTx(ctx, pid, func(tx *gorm.DB) error {
+		cur, gerr := s.convs.GetForUpdateTx(ctx, tx, pid, req.ConversationID)
+		if gerr != nil {
+			return gerr
+		}
+		if cur == nil {
+			return livechatenums.Err(livechatenums.ErrLcNotFound)
+		}
+		if cur.Status == livechatenums.StatusClosed {
+			return livechatenums.Err(livechatenums.ErrLcClosed)
+		}
+		// 负责客服变更时重置旧 IM 路由字段，避免访客后续消息继续错发给原客服。
+		if cur.AssignedAdminID != adminUserID {
+			cur.IMBotID = ""
+			cur.IMExternalUserID = ""
+			cur.IMChatID = ""
+		}
+		cur.Status = livechatenums.StatusHumanHandoff
+		cur.AssignedAdminID = adminUserID
+		cur.AssignDeadlineAt = nil
+		cur.UpdatedAt = now
+		if serr := s.convs.SaveStateTx(ctx, tx, cur); serr != nil {
+			return serr
+		}
+		sm := &livechatmodel.MessageEntity{
+			ProjectID:      pid,
+			ConversationID: cur.ID,
+			SenderType:     livechatenums.SenderSystem,
+			SenderID:       "system",
+			SenderName:     "系统通知",
+			Content:        fmt.Sprintf("客服「%s」已接入为您服务。", name),
+			CreatedAt:      now,
+		}
+		if merr := s.msgs.CreateTx(ctx, tx, sm); merr == nil {
+			sysMsg = sm
+		}
+		conv = cur
+		return nil
+	})
+	if err != nil {
+		return nil, mapRLSErr(err)
 	}
-	if msg, merr := s.appendMessage(ctx, pid, conv.ID, livechatenums.SenderSystem, "system", "系统通知", fmt.Sprintf("客服「%s」已接入为您服务。", name), "", "", now); merr == nil {
-		s.publishConvEvent(ctx, pid, conv.ID, "message", toMessageResp(msg))
+	if sysMsg != nil {
+		s.publishConvEvent(ctx, pid, conv.ID, "message", toMessageResp(sysMsg))
 	}
 	s.publishConvEvent(ctx, pid, conv.ID, "status", map[string]any{"sessionId": conv.ID, "status": conv.Status})
 	return s.GetConversationDetail(ctx, pid, conv.ID)
@@ -173,32 +223,51 @@ func (s *Service) AdminReleaseToAI(ctx context.Context, req *livechatdto.ConvAct
 	if err != nil {
 		return nil, err
 	}
-	conv, err := s.convs.Get(ctx, pid, req.ConversationID)
-	if err != nil {
-		return nil, err
-	}
-	if conv == nil {
-		return nil, livechatenums.Err(livechatenums.ErrLcNotFound)
-	}
-	if conv.Status == livechatenums.StatusClosed {
-		return nil, livechatenums.Err(livechatenums.ErrLcClosed)
-	}
 	now := clock.Now(ctx)
-	conv.Status = livechatenums.StatusBotAuto
-	conv.AssignedAdminID = 0
-	conv.AssignDeadlineAt = nil
-	conv.TriedAdminIDsJSON, _ = json.Marshal([]uint64{})
-	conv.UpdatedAt = now
-	if serr := s.convs.InProjectTx(ctx, pid, func(tx *gorm.DB) error {
-		return s.convs.SaveStateTx(ctx, tx, conv)
-	}); serr != nil {
-		return nil, serr
+	var conv *livechatmodel.ConversationEntity
+	var sysMsg *livechatmodel.MessageEntity
+	err = s.convs.InProjectTx(ctx, pid, func(tx *gorm.DB) error {
+		cur, gerr := s.convs.GetForUpdateTx(ctx, tx, pid, req.ConversationID)
+		if gerr != nil {
+			return gerr
+		}
+		if cur == nil {
+			return livechatenums.Err(livechatenums.ErrLcNotFound)
+		}
+		if cur.Status == livechatenums.StatusClosed {
+			return livechatenums.Err(livechatenums.ErrLcClosed)
+		}
+		cur.Status = livechatenums.StatusBotAuto
+		cur.AssignedAdminID = 0
+		cur.AssignDeadlineAt = nil
+		cur.TriedAdminIDsJSON, _ = json.Marshal([]uint64{})
+		cur.UpdatedAt = now
+		if serr := s.convs.SaveStateTx(ctx, tx, cur); serr != nil {
+			return serr
+		}
+		sm := &livechatmodel.MessageEntity{
+			ProjectID:      pid,
+			ConversationID: cur.ID,
+			SenderType:     livechatenums.SenderSystem,
+			SenderID:       "system",
+			SenderName:     "系统通知",
+			Content:        "本会话已交回智能客服继续服务。",
+			CreatedAt:      now,
+		}
+		if merr := s.msgs.CreateTx(ctx, tx, sm); merr == nil {
+			sysMsg = sm
+		}
+		conv = cur
+		return nil
+	})
+	if err != nil {
+		return nil, mapRLSErr(err)
 	}
 	if strings.TrimSpace(conv.IMChatID) != "" && strings.TrimSpace(conv.IMBotID) != "" && s.imBridge != nil {
 		_, _ = s.imBridge.SendToRoom(ctx, conv.IMBotID, conv.IMChatID, "本会话已交回智能客服托管（专属群已保留，客户再次转人工将继续复用此群；如需解散请发送 /dissolve）。")
 	}
-	if msg, merr := s.appendMessage(ctx, pid, conv.ID, livechatenums.SenderSystem, "system", "系统通知", "本会话已交回智能客服继续服务。", "", "", now); merr == nil {
-		s.publishConvEvent(ctx, pid, conv.ID, "message", toMessageResp(msg))
+	if sysMsg != nil {
+		s.publishConvEvent(ctx, pid, conv.ID, "message", toMessageResp(sysMsg))
 	}
 	s.publishConvEvent(ctx, pid, conv.ID, "status", map[string]any{"sessionId": conv.ID, "status": conv.Status})
 	return s.GetConversationDetail(ctx, pid, conv.ID)
@@ -213,27 +282,46 @@ func (s *Service) AdminClose(ctx context.Context, req *livechatdto.ConvActionReq
 	if err != nil {
 		return nil, err
 	}
-	conv, err := s.convs.Get(ctx, pid, req.ConversationID)
-	if err != nil {
-		return nil, err
-	}
-	if conv == nil {
-		return nil, livechatenums.Err(livechatenums.ErrLcNotFound)
-	}
 	now := clock.Now(ctx)
-	conv.Status = livechatenums.StatusClosed
-	conv.AssignDeadlineAt = nil
-	conv.UpdatedAt = now
-	if serr := s.convs.InProjectTx(ctx, pid, func(tx *gorm.DB) error {
-		return s.convs.SaveStateTx(ctx, tx, conv)
-	}); serr != nil {
-		return nil, serr
+	var conv *livechatmodel.ConversationEntity
+	var sysMsg *livechatmodel.MessageEntity
+	err = s.convs.InProjectTx(ctx, pid, func(tx *gorm.DB) error {
+		cur, gerr := s.convs.GetForUpdateTx(ctx, tx, pid, req.ConversationID)
+		if gerr != nil {
+			return gerr
+		}
+		if cur == nil {
+			return livechatenums.Err(livechatenums.ErrLcNotFound)
+		}
+		cur.Status = livechatenums.StatusClosed
+		cur.AssignDeadlineAt = nil
+		cur.UpdatedAt = now
+		if serr := s.convs.SaveStateTx(ctx, tx, cur); serr != nil {
+			return serr
+		}
+		sm := &livechatmodel.MessageEntity{
+			ProjectID:      pid,
+			ConversationID: cur.ID,
+			SenderType:     livechatenums.SenderSystem,
+			SenderID:       "system",
+			SenderName:     "系统通知",
+			Content:        "本次咨询已结束，如有需要可随时继续发起对话。",
+			CreatedAt:      now,
+		}
+		if merr := s.msgs.CreateTx(ctx, tx, sm); merr == nil {
+			sysMsg = sm
+		}
+		conv = cur
+		return nil
+	})
+	if err != nil {
+		return nil, mapRLSErr(err)
 	}
 	if strings.TrimSpace(conv.IMChatID) != "" && strings.TrimSpace(conv.IMBotID) != "" && s.imBridge != nil {
 		_, _ = s.imBridge.SendToRoom(ctx, conv.IMBotID, conv.IMChatID, "本轮咨询已结束（专属群已保留，客户若再次回来提问将继续复用此群；如需彻底清理请发送 /dissolve 或在后台点击「解散专属群」）。")
 	}
-	if msg, merr := s.appendMessage(ctx, pid, conv.ID, livechatenums.SenderSystem, "system", "系统通知", "本次咨询已结束，如有需要可随时继续发起对话。", "", "", now); merr == nil {
-		s.publishConvEvent(ctx, pid, conv.ID, "message", toMessageResp(msg))
+	if sysMsg != nil {
+		s.publishConvEvent(ctx, pid, conv.ID, "message", toMessageResp(sysMsg))
 	}
 	s.publishConvEvent(ctx, pid, conv.ID, "status", map[string]any{"sessionId": conv.ID, "status": conv.Status})
 	return s.GetConversationDetail(ctx, pid, conv.ID)
@@ -272,24 +360,22 @@ func (s *Service) dissolveSpecificRoom(ctx context.Context, projectID, convID, b
 	}
 	now := clock.Now(ctx)
 	clearedActive := false
-	_ = s.convs.InProjectTx(ctx, projectID, func(tx *gorm.DB) error {
+	err := s.convs.InProjectTx(ctx, projectID, func(tx *gorm.DB) error {
 		if s.rooms != nil {
 			if err := s.rooms.DeleteTx(ctx, tx, projectID, botID, chatID); err != nil {
 				return err
 			}
 		}
-		cur, err := s.convs.Get(ctx, projectID, convID)
-		if err != nil || cur == nil {
+		cleared, err := s.convs.ClearRoomIfMatchesTx(ctx, tx, projectID, convID, chatID, now)
+		if err != nil {
 			return err
 		}
-		if cur.IMChatID == chatID {
-			cur.IMChatID = ""
-			cur.UpdatedAt = now
-			clearedActive = true
-			return s.convs.SaveStateTx(ctx, tx, cur)
-		}
+		clearedActive = cleared
 		return nil
 	})
+	if err != nil {
+		return mapRLSErr(err)
+	}
 	if clearedActive {
 		if msg, merr := s.appendMessage(ctx, projectID, convID, livechatenums.SenderSystem, "system", "系统通知", "客服已主动解散该会话的 IM 专属群聊。", "", "", now); merr == nil {
 			s.publishConvEvent(ctx, projectID, convID, "message", toMessageResp(msg))
@@ -320,13 +406,21 @@ func (s *Service) HandleIMInbound(ctx context.Context, botID string, ev im.Inbou
 	}
 
 	// 1) 坐席快捷状态与会话指令。
-	if handled, replyText := s.handleIMAgentCommand(ctx, binding.AdminUserID, text); handled {
+	if handled, replyText := s.handleIMAgentCommand(ctx, binding.AdminUserID, binding.AllowWrite, text); handled {
 		_, _ = s.imBridge.SendDirectViaBinding(ctx, botID, ev.SenderID, replyText)
 		return true, nil
 	}
 
 	// 2) 私聊认领确认（如 "#101 接待" / "接待 #101" / "#101"）或显式 #短号 回复（如 "#101 您好"）。
 	if shortCode, body, isClaimOnly, ok := parseClaimOrShortCodeDM(text); ok {
+		if !binding.AllowWrite {
+			_, _ = s.imBridge.SendDirectViaBinding(ctx, botID, ev.SenderID, "当前绑定为只读委托，无法接单或回复访客。")
+			return true, nil
+		}
+		if !s.hasIMPerm(ctx, binding.AdminUserID, "livechat:reply") && !s.hasIMPerm(ctx, binding.AdminUserID, "livechat:takeover") {
+			_, _ = s.imBridge.SendDirectViaBinding(ctx, botID, ev.SenderID, "当前账号缺少在线客服接待/回复权限。")
+			return true, nil
+		}
 		conv := s.findConvByShortCodeAcrossProjects(ctx, shortCode)
 		if conv == nil {
 			_, _ = s.imBridge.SendDirectViaBinding(ctx, botID, ev.SenderID, fmt.Sprintf("未找到 #%d 对应的客户会话。", shortCode))
@@ -344,6 +438,14 @@ func (s *Service) HandleIMInbound(ctx context.Context, botID string, ev im.Inbou
 	// 3) IM 原生引用回复匹配。
 	if strings.TrimSpace(ev.ParentMsgID) != "" {
 		if conv := s.findConvByIMParentAcrossProjects(ctx, botID, ev.ParentMsgID); conv != nil {
+			if !binding.AllowWrite {
+				_, _ = s.imBridge.SendDirectViaBinding(ctx, botID, ev.SenderID, "当前绑定为只读委托，无法接单或回复访客。")
+				return true, nil
+			}
+			if !s.hasIMPerm(ctx, binding.AdminUserID, "livechat:reply") && !s.hasIMPerm(ctx, binding.AdminUserID, "livechat:takeover") {
+				_, _ = s.imBridge.SendDirectViaBinding(ctx, botID, ev.SenderID, "当前账号缺少在线客服接待/回复权限。")
+				return true, nil
+			}
 			firstReply := text
 			if isClaimKeyword(text) {
 				firstReply = ""
@@ -364,6 +466,10 @@ func (s *Service) HandleIMInbound(ctx context.Context, botID string, ev im.Inbou
 		}
 	}
 	if isClaimKeyword(text) {
+		if len(dmConvs) > 0 && !binding.AllowWrite {
+			_, _ = s.imBridge.SendDirectViaBinding(ctx, botID, ev.SenderID, "当前绑定为只读委托，无法接单或回复访客。")
+			return true, nil
+		}
 		var pendingDM []*livechatmodel.ConversationEntity
 		for _, c := range dmConvs {
 			if c.Status == livechatenums.StatusPendingAgent {
@@ -371,6 +477,10 @@ func (s *Service) HandleIMInbound(ctx context.Context, botID string, ev im.Inbou
 			}
 		}
 		if len(pendingDM) == 1 {
+			if !s.hasIMPerm(ctx, binding.AdminUserID, "livechat:reply") && !s.hasIMPerm(ctx, binding.AdminUserID, "livechat:takeover") {
+				_, _ = s.imBridge.SendDirectViaBinding(ctx, botID, ev.SenderID, "当前账号缺少在线客服接待/回复权限。")
+				return true, nil
+			}
 			if err := s.claimAndOpenRoomFromDM(ctx, botID, ev.SenderID, binding.AdminUserID, pendingDM[0], ""); err != nil {
 				_, _ = s.imBridge.SendDirectViaBinding(ctx, botID, ev.SenderID, fmt.Sprintf("接单失败：%v", err))
 			}
@@ -394,6 +504,14 @@ func (s *Service) HandleIMInbound(ctx context.Context, botID string, ev im.Inbou
 		// 以 / 开头（如 /bind、/confirm 等后台指令）放行给 imbot。
 		return false, nil
 	}
+	if !binding.AllowWrite {
+		_, _ = s.imBridge.SendDirectViaBinding(ctx, botID, ev.SenderID, "当前绑定为只读委托，无法接单或回复访客。")
+		return true, nil
+	}
+	if !s.hasIMPerm(ctx, binding.AdminUserID, "livechat:reply") {
+		_, _ = s.imBridge.SendDirectViaBinding(ctx, botID, ev.SenderID, "当前账号缺少在线客服回复权限。")
+		return true, nil
+	}
 	if len(dmConvs) == 1 {
 		// 只有 1 位未建群活跃客户，直接快捷回复并接管（支持建群时顺带拉起专属群）。
 		if err := s.claimAndOpenRoomFromDM(ctx, botID, ev.SenderID, binding.AdminUserID, dmConvs[0], text); err != nil {
@@ -413,35 +531,74 @@ func (s *Service) HandleIMInbound(ctx context.Context, botID string, ev im.Inbou
 	return true, nil
 }
 
-func (s *Service) handleIMAgentCommand(ctx context.Context, adminID uint64, text string) (bool, string) {
+func (s *Service) handleIMAgentCommand(ctx context.Context, adminID uint64, allowWrite bool, text string) (bool, string) {
 	fields := strings.Fields(text)
 	if len(fields) == 0 {
 		return false, ""
 	}
 	cmd := strings.ToLower(fields[0])
 	switch cmd {
-	case "/online":
-		_, _ = s.SetAgentPresence(ctx, adminID, &livechatdto.PresenceReq{Presence: livechatenums.PresenceOnline})
-		return true, "您的在线客服状态已切换为「在线」，可以正常接收新访客咨询。"
-	case "/busy":
-		_, _ = s.SetAgentPresence(ctx, adminID, &livechatdto.PresenceReq{Presence: livechatenums.PresenceBusy})
-		return true, "您的在线客服状态已切换为「忙碌」，新咨询将优先分派给其他同事或 AI 接待。"
-	case "/offline":
-		_, _ = s.SetAgentPresence(ctx, adminID, &livechatdto.PresenceReq{Presence: livechatenums.PresenceOffline})
-		return true, "您的在线客服状态已切换为「下线」，访客将自动由 AI 或其他在线客服接待。"
+	case "/online", "/busy", "/offline":
+		if !allowWrite {
+			return true, "当前绑定为只读委托，无法切换客服在线状态。"
+		}
+		if !s.hasIMPerm(ctx, adminID, "livechat:presence") {
+			return true, "当前账号缺少在线客服状态切换权限。"
+		}
+		switch cmd {
+		case "/online":
+			if _, err := s.SetAgentPresence(ctx, adminID, &livechatdto.PresenceReq{Presence: livechatenums.PresenceOnline}); err != nil {
+				return true, fmt.Sprintf("切换状态失败：%v", err)
+			}
+			return true, "您的在线客服状态已切换为「在线」，可以正常接收新访客咨询。"
+		case "/busy":
+			if _, err := s.SetAgentPresence(ctx, adminID, &livechatdto.PresenceReq{Presence: livechatenums.PresenceBusy}); err != nil {
+				return true, fmt.Sprintf("切换状态失败：%v", err)
+			}
+			return true, "您的在线客服状态已切换为「忙碌」，新咨询将优先分派给其他同事或 AI 接待。"
+		default:
+			if _, err := s.SetAgentPresence(ctx, adminID, &livechatdto.PresenceReq{Presence: livechatenums.PresenceOffline}); err != nil {
+				return true, fmt.Sprintf("切换状态失败：%v", err)
+			}
+			return true, "您的在线客服状态已切换为「下线」，访客将自动由 AI 或其他在线客服接待。"
+		}
 	case "/ai":
+		if !allowWrite {
+			return true, "当前绑定为只读委托，无法执行交回 AI 操作。"
+		}
+		if !s.hasIMPerm(ctx, adminID, "livechat:release") {
+			return true, "当前账号缺少交回 AI 权限。"
+		}
 		target := s.resolveCommandTargetConv(ctx, adminID, fields[1:])
 		if target == nil {
 			return true, "请指定要交回 AI 的会话短号（如 /ai #101），或确保当前有唯一进行中的会话。"
 		}
-		_, _ = s.AdminReleaseToAI(ctx, &livechatdto.ConvActionReq{ProjectID: target.ProjectID, ConversationID: target.ID})
+		if (target.Status == livechatenums.StatusHumanHandoff || target.Status == livechatenums.StatusPendingAgent) &&
+			target.AssignedAdminID != 0 && target.AssignedAdminID != adminID {
+			return true, fmt.Sprintf("会话 #%d 当前由客服「%s」负责，您无权跨坐席交回 AI。", target.ShortCode, s.agentDisplayName(ctx, target.AssignedAdminID))
+		}
+		if _, err := s.AdminReleaseToAI(ctx, &livechatdto.ConvActionReq{ProjectID: target.ProjectID, ConversationID: target.ID}); err != nil {
+			return true, fmt.Sprintf("交回 AI 失败：%v", err)
+		}
 		return true, fmt.Sprintf("会话 #%d（%s）已交回智能客服托管。", target.ShortCode, target.VisitorName)
 	case "/close":
+		if !allowWrite {
+			return true, "当前绑定为只读委托，无法结束会话。"
+		}
+		if !s.hasIMPerm(ctx, adminID, "livechat:close") {
+			return true, "当前账号缺少结束会话权限。"
+		}
 		target := s.resolveCommandTargetConv(ctx, adminID, fields[1:])
 		if target == nil {
 			return true, "请指定要结束的会话短号（如 /close #101），或确保当前有唯一进行中的会话。"
 		}
-		_, _ = s.AdminClose(ctx, &livechatdto.ConvActionReq{ProjectID: target.ProjectID, ConversationID: target.ID})
+		if (target.Status == livechatenums.StatusHumanHandoff || target.Status == livechatenums.StatusPendingAgent) &&
+			target.AssignedAdminID != 0 && target.AssignedAdminID != adminID {
+			return true, fmt.Sprintf("会话 #%d 当前由客服「%s」负责，您无权跨坐席结束该会话。", target.ShortCode, s.agentDisplayName(ctx, target.AssignedAdminID))
+		}
+		if _, err := s.AdminClose(ctx, &livechatdto.ConvActionReq{ProjectID: target.ProjectID, ConversationID: target.ID}); err != nil {
+			return true, fmt.Sprintf("结束会话失败：%v", err)
+		}
 		return true, fmt.Sprintf("会话 #%d（%s）已结束。", target.ShortCode, target.VisitorName)
 	default:
 		return false, ""
@@ -599,6 +756,8 @@ func (s *Service) claimAndOpenRoomFromDM(ctx context.Context, botID, externalUse
 	}
 
 	var chatID string
+	var roomBotID string
+	var roomExtUserID string
 	var reusedConvID string
 	var roomSupported bool
 	var reused bool
@@ -610,7 +769,13 @@ func (s *Service) claimAndOpenRoomFromDM(ctx context.Context, botID, externalUse
 					claimRes.Conv.ShortCode, claimRes.Conv.VisitorName, s.buildVisitorSummaryForIM(ctx, claimRes.Conv))
 				if _, serr := s.imBridge.SendToRoom(ctx, existing.IMBotID, existing.IMChatID, revisitText); serr == nil {
 					chatID = existing.IMChatID
-					botID = existing.IMBotID
+					roomBotID = existing.IMBotID
+					// 跨机器人复用旧群时使用该群归属的 externalUserID，避免 botID 与 externalUserID 错配。
+					if strings.TrimSpace(existing.ExternalUserID) != "" {
+						roomExtUserID = strings.TrimSpace(existing.ExternalUserID)
+					} else {
+						roomExtUserID = externalUserID
+					}
 					reusedConvID = existing.ConversationID
 					roomSupported = true
 					reused = true
@@ -620,12 +785,19 @@ func (s *Service) claimAndOpenRoomFromDM(ctx context.Context, botID, externalUse
 		// 2) 无旧群则新建专属群。
 		if chatID == "" {
 			roomName := fmt.Sprintf("客户 | %s (#%d)", claimRes.Conv.VisitorName, claimRes.Conv.ShortCode)
-			bID, _, cID, sup, rerr := s.imBridge.OpenDedicatedRoom(ctx, adminUserID, roomName, "go_wp 在线客服一客一专属接待群")
+			bID, bExtID, cID, sup, rerr := s.imBridge.OpenDedicatedRoom(ctx, adminUserID, roomName, "go_wp 在线客服一客一专属接待群")
 			if sup && rerr == nil && cID != "" {
 				roomSupported = true
 				chatID = cID
 				if bID != "" {
-					botID = bID
+					roomBotID = bID
+				} else {
+					roomBotID = botID
+				}
+				if strings.TrimSpace(bExtID) != "" {
+					roomExtUserID = strings.TrimSpace(bExtID)
+				} else {
+					roomExtUserID = externalUserID
 				}
 			}
 		}
@@ -634,43 +806,44 @@ func (s *Service) claimAndOpenRoomFromDM(ctx context.Context, botID, externalUse
 				summary := s.buildVisitorSummaryForIM(ctx, claimRes.Conv)
 				roomNotice := fmt.Sprintf("[已接管客户 #%d]\n访客：%s\n%s\n\n网站 AI 已停止自动回复；直接在本群打字即可与客户沟通（`// 备注` 仅群内可见，`/ai` 交回智能客服，`/close` 结束本轮咨询，`/dissolve` 主动解散本群）。",
 					claimRes.Conv.ShortCode, claimRes.Conv.VisitorName, summary)
-				if _, serr := s.imBridge.SendToRoom(ctx, botID, chatID, roomNotice); serr != nil {
-					_ = s.imBridge.CloseDedicatedRoom(ctx, botID, chatID)
+				if _, serr := s.imBridge.SendToRoom(ctx, roomBotID, chatID, roomNotice); serr != nil {
+					_ = s.imBridge.CloseDedicatedRoom(ctx, roomBotID, chatID)
 					chatID = ""
 				}
 			}
 		}
 		if chatID != "" {
-			claimRes.Conv.IMBotID = botID
-			claimRes.Conv.IMExternalUserID = externalUserID
+			claimRes.Conv.IMBotID = roomBotID
+			claimRes.Conv.IMExternalUserID = roomExtUserID
 			claimRes.Conv.IMChatID = chatID
 			claimRes.Conv.UpdatedAt = now
-			_ = s.convs.InProjectTx(ctx, conv.ProjectID, func(tx *gorm.DB) error {
+			persistErr := s.convs.InProjectTx(ctx, conv.ProjectID, func(tx *gorm.DB) error {
 				if reusedConvID != "" && reusedConvID != claimRes.Conv.ID {
-					if prevConv, perr := s.convs.Get(ctx, conv.ProjectID, reusedConvID); perr == nil && prevConv != nil && prevConv.IMChatID == chatID {
-						prevConv.IMChatID = ""
-						prevConv.UpdatedAt = now
-						_ = s.convs.SaveStateTx(ctx, tx, prevConv)
+					if _, perr := s.convs.ClearRoomIfMatchesTx(ctx, tx, conv.ProjectID, reusedConvID, chatID, now); perr != nil {
+						return perr
 					}
 				}
-				if err := s.convs.SaveStateTx(ctx, tx, claimRes.Conv); err != nil {
+				if err := s.convs.BindRoomTx(ctx, tx, conv.ProjectID, claimRes.Conv.ID, roomBotID, roomExtUserID, chatID, now); err != nil {
 					return err
 				}
 				if s.rooms != nil {
 					return s.rooms.UpsertTx(ctx, tx, &livechatmodel.RoomEntity{
 						ProjectID:      conv.ProjectID,
-						IMBotID:        botID,
+						IMBotID:        roomBotID,
 						IMChatID:       chatID,
 						ConversationID: claimRes.Conv.ID,
 						VisitorKey:     claimRes.Conv.VisitorKey,
 						AdminUserID:    adminUserID,
-						ExternalUserID: externalUserID,
+						ExternalUserID: roomExtUserID,
 						CreatedAt:      now,
 						UpdatedAt:      now,
 					})
 				}
 				return nil
 			})
+			if persistErr != nil {
+				return mapRLSErr(persistErr)
+			}
 			if claimRes.PrevChatID != "" && claimRes.PrevChatID != chatID && claimRes.PrevBotID != "" {
 				_, _ = s.imBridge.SendToRoom(ctx, claimRes.PrevBotID, claimRes.PrevChatID,
 					fmt.Sprintf("客户 #%d（%s）已被客服「%s」接手服务，本群已暂停转发消息。", claimRes.Conv.ShortCode, claimRes.Conv.VisitorName, senderName))
@@ -777,27 +950,59 @@ func (s *Service) handleDedicatedRoomInbound(ctx context.Context, botID string, 
 		// `//` 内部协同备注仅留在群内，不转发给访客。
 		return true, nil
 	}
+	if !binding.AllowWrite {
+		_, _ = s.imBridge.SendToRoom(ctx, botID, chatID, "当前绑定为只读委托，无法向访客发消息或执行群管理指令。")
+		return true, nil
+	}
 	fields := strings.Fields(text)
 	if len(fields) > 0 {
 		switch strings.ToLower(fields[0]) {
 		case "/dissolve", "/disband", "/解散":
+			if !s.hasIMPerm(ctx, binding.AdminUserID, "livechat:dissolve_room") {
+				_, _ = s.imBridge.SendToRoom(ctx, botID, chatID, "当前账号缺少解散专属群权限。")
+				return true, nil
+			}
+			if (conv.Status == livechatenums.StatusHumanHandoff || conv.Status == livechatenums.StatusPendingAgent) &&
+				conv.AssignedAdminID != 0 && conv.AssignedAdminID != binding.AdminUserID {
+				_, _ = s.imBridge.SendToRoom(ctx, botID, chatID,
+					fmt.Sprintf("该客户当前已由客服「%s」接入服务中，无法从本群解散。", s.agentDisplayName(ctx, conv.AssignedAdminID)))
+				return true, nil
+			}
 			if derr := s.dissolveSpecificRoom(ctx, conv.ProjectID, conv.ID, botID, chatID); derr != nil {
 				_, _ = s.imBridge.SendToRoom(ctx, botID, chatID, fmt.Sprintf("解散专属群失败：%v", derr))
 			}
 			return true, nil
 		case "/close", "/ai":
-			if conv.Status == livechatenums.StatusHumanHandoff && conv.AssignedAdminID != 0 && conv.AssignedAdminID != binding.AdminUserID {
+			cmd := strings.ToLower(fields[0])
+			perm := "livechat:release"
+			if cmd == "/close" {
+				perm = "livechat:close"
+			}
+			if !s.hasIMPerm(ctx, binding.AdminUserID, perm) {
+				_, _ = s.imBridge.SendToRoom(ctx, botID, chatID, "当前账号缺少执行该会话操作权限。")
+				return true, nil
+			}
+			if (conv.Status == livechatenums.StatusHumanHandoff || conv.Status == livechatenums.StatusPendingAgent) &&
+				conv.AssignedAdminID != 0 && conv.AssignedAdminID != binding.AdminUserID {
 				_, _ = s.imBridge.SendToRoom(ctx, botID, chatID,
 					fmt.Sprintf("该客户当前已由客服「%s」接入服务中，无法从本群操作。", s.agentDisplayName(ctx, conv.AssignedAdminID)))
 				return true, nil
 			}
-			if strings.ToLower(fields[0]) == "/close" {
-				_, _ = s.AdminClose(ctx, &livechatdto.ConvActionReq{ProjectID: conv.ProjectID, ConversationID: conv.ID})
+			if cmd == "/close" {
+				if _, err := s.AdminClose(ctx, &livechatdto.ConvActionReq{ProjectID: conv.ProjectID, ConversationID: conv.ID}); err != nil {
+					_, _ = s.imBridge.SendToRoom(ctx, botID, chatID, fmt.Sprintf("结束会话失败：%v", err))
+				}
 			} else {
-				_, _ = s.AdminReleaseToAI(ctx, &livechatdto.ConvActionReq{ProjectID: conv.ProjectID, ConversationID: conv.ID})
+				if _, err := s.AdminReleaseToAI(ctx, &livechatdto.ConvActionReq{ProjectID: conv.ProjectID, ConversationID: conv.ID}); err != nil {
+					_, _ = s.imBridge.SendToRoom(ctx, botID, chatID, fmt.Sprintf("交回 AI 失败：%v", err))
+				}
 			}
 			return true, nil
 		}
+	}
+	if !s.hasIMPerm(ctx, binding.AdminUserID, "livechat:reply") {
+		_, _ = s.imBridge.SendToRoom(ctx, botID, chatID, "当前账号缺少在线客服回复权限。")
+		return true, nil
 	}
 	if conv.Status == livechatenums.StatusClosed {
 		_, _ = s.imBridge.SendToRoom(ctx, botID, chatID, "该会话已结束，消息未发送给访客（客户若再次回来提问会重新激活本群；如需清理请发 /dissolve）。")

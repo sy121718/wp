@@ -1,6 +1,7 @@
 package commenthttp
 
 import (
+	"go_wp/pkg/pagination"
 	"html"
 	"net/url"
 	"reflect"
@@ -43,12 +44,12 @@ func cmPaginationHrefs(nav string) []string {
 }
 
 func TestCommentsPagePaginationIsFactsDriven(t *testing.T) {
-	svc := &stubCommentSvc{res: &commentdto.AdminListResp{Total: 45, Page: 2, PageSize: 20}}
+	svc := &stubCommentSvc{res: &commentdto.AdminListResp{Pagination: pagination.NewPage(45, 2, 20), Total: 45, Page: 2, PageSize: 20}}
 	projects := stubProjects{list: []projectdto.ProjectResp{{ID: "p-1", Name: "演示站"}}}
-	body := renderCommentsPage(t, svc, projects, "?project=p-1&status=pending&page=2", true)
+	body := renderCommentsPage(t, svc, projects, "?project=p-1&status=pending&status=approved&page=2", true)
 	nav := cmPaginationNav(t, body)
 
-	base := commentsPath + "?" + url.Values{"project": {"p-1"}, "status": {"pending"}}.Encode()
+	base := "/admin/comments?" + url.Values{"project": {"p-1"}, "status": {"pending", "approved"}}.Encode()
 	want := []string{base + "&page=1&limit=20", base + "&page=3&limit=20"}
 	sort.Strings(want)
 	if got := cmPaginationHrefs(nav); !reflect.DeepEqual(got, want) {

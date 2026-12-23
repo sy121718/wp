@@ -64,7 +64,7 @@ type OutboundInput struct {
 
 // PrepareOutbound 执行营销口径的追踪、退订区块与退订头注入；事务口径原样返回。
 func (s *Service) PrepareOutbound(in OutboundInput, logID uint64) (OutboundInput, error) {
-	if in.Purpose != SendPurposeMarketing || strings.TrimSpace(in.HTML) == "" {
+	if in.Purpose != SendPurposeMarketing {
 		return in, nil
 	}
 	if s.renderer == nil {
@@ -94,7 +94,12 @@ func (s *Service) PrepareOutbound(in OutboundInput, logID uint64) (OutboundInput
 	if err != nil {
 		return in, err
 	}
-	in.HTML = s.insertBeforeBodyEnd(tracked, block)
+	if strings.TrimSpace(in.HTML) != "" {
+		in.HTML = s.insertBeforeBodyEnd(tracked, block)
+	}
+	if strings.TrimSpace(in.Text) != "" {
+		in.Text += "\n\n" + unsubURL + "\n" + prefURL
+	}
 
 	headers := make(map[string]string, len(in.Headers)+2)
 	for k, v := range in.Headers {
@@ -547,6 +552,18 @@ func (s *Service) SendTemplate(ctx context.Context, req *maildto.SendTemplateReq
 		purpose = SendPurposeMarketing
 	}
 
+	suppressed, err := s.isSuppressed(ctx, to, purpose)
+	if err != nil {
+		return nil, err
+	}
+	if suppressed {
+		id, err := s.writeLog(ctx, req, mailmodel.LogStatusSuppressed, "", nil)
+		if err != nil {
+			return nil, err
+		}
+		return &maildto.SendResult{LogID: id, To: to, Suppressed: true}, nil
+	}
+
 	accountID := req.AccountID
 	if accountID == 0 {
 		acc, aerr := s.defaultAccountFor(ctx, purpose)
@@ -559,15 +576,15 @@ func (s *Service) SendTemplate(ctx context.Context, req *maildto.SendTemplateReq
 		accountID = acc.ID
 	}
 
-	suppressed, err := s.isSuppressed(ctx, to, purpose)
-	if err != nil {
-		return nil, err
+	if purpose == SendPurposeMarketing {
+		acc, err := s.m.GetAccount(ctx, accountID)
+		if err != nil {
+			return nil, err
+		}
+		if acc.Purpose != mailmodel.AccountPurposeMarketing || acc.Status != mailmodel.AccountStatusEnabled {
+			return nil, mailenums.Err(mailenums.ErrAccountDisabled)
+		}
 	}
-	if suppressed {
-		_, _ = s.writeLog(ctx, req, mailmodel.LogStatusSuppressed, "", nil)
-		return &maildto.SendResult{To: to, Suppressed: true}, nil
-	}
-
 	tpl, err := s.lookupTemplateWithFallback(ctx, req.TemplateKey, req.Locale)
 	if err != nil {
 		return nil, mailenums.Err(mailenums.ErrTemplateNotFound)
@@ -575,7 +592,7 @@ func (s *Service) SendTemplate(ctx context.Context, req *maildto.SendTemplateReq
 
 	htmlSrc, textSrc := bodyOf(tpl)
 	// 正式发送用宽松渲染：缺变量留空并记日志，不阻断发信（计划书 M6-T2）。
-	subject, html, text, missing, rerr := RenderTemplateLenient(tpl.Subject, htmlSrc, textSrc, req.Vars)
+	subject, html, text, missing, rerr := RenderTemplateLenient(messageSubject(req.Subject, tpl.Subject), htmlSrc, textSrc, req.Vars)
 	if rerr != nil {
 		return nil, rerr
 	}

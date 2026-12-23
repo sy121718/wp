@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // BotEntity 对应 public.im_bots 表（无列型 tag，结构唯一来源为 public/schema/tables/im_bots.sql）。
@@ -78,6 +79,25 @@ func (m *BotModel) Get(ctx context.Context, id string) (*BotEntity, error) {
 	return &e, nil
 }
 
+func (m *BotModel) GetTx(ctx context.Context, tx *gorm.DB, id string) (*BotEntity, error) {
+	db := tx
+	if db == nil {
+		db = m.db
+	}
+	if db == nil {
+		return nil, errors.New("imbot: db unavailable")
+	}
+	var e BotEntity
+	q := db.WithContext(ctx)
+	if tx != nil {
+		q = q.Clauses(clause.Locking{Strength: "UPDATE"})
+	}
+	if err := q.Where("id = ? AND deleted_at IS NULL", strings.TrimSpace(id)).First(&e).Error; err != nil {
+		return nil, err
+	}
+	return &e, nil
+}
+
 func (m *BotModel) ExistsNameTx(ctx context.Context, tx *gorm.DB, name, excludeID string) (bool, error) {
 	db := tx
 	if db == nil {
@@ -103,15 +123,16 @@ func (m *BotModel) CreateTx(ctx context.Context, tx *gorm.DB, e *BotEntity) erro
 	return db.WithContext(ctx).Create(e).Error
 }
 
-func (m *BotModel) UpdateTx(ctx context.Context, tx *gorm.DB, e *BotEntity) error {
+func (m *BotModel) UpdateTx(ctx context.Context, tx *gorm.DB, e *BotEntity) (int64, error) {
 	db := tx
 	if db == nil {
 		db = m.db
 	}
-	return db.WithContext(ctx).Model(&BotEntity{}).
+	res := db.WithContext(ctx).Model(&BotEntity{}).
 		Where("id = ? AND deleted_at IS NULL", e.ID).
 		Select("name", "platform", "app_id", "secret_cipher", "base_url", "status", "remark", "update_time").
-		Updates(e).Error
+		Updates(e)
+	return res.RowsAffected, res.Error
 }
 
 func (m *BotModel) UpdateStatusTx(ctx context.Context, tx *gorm.DB, id string, status int, updatedAt time.Time) (int64, error) {

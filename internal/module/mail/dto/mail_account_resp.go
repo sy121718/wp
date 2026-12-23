@@ -20,6 +20,7 @@ type AccountItem struct {
 	Status         int    `json:"status"`
 	PauseReason    string `json:"pauseReason"`
 	// WebhookURL 是投递商回调地址（含不可猜 token），页面复制给厂商配置。
+	SNSTopicARN    string `json:"snsTopicArn"`
 	WebhookURL     string `json:"webhookUrl"`
 	SESRegion      string `json:"sesRegion"`
 	HasConfig      bool   `json:"hasConfig"`

@@ -167,22 +167,6 @@ func (m *SessionModel) FindSessionByID(ctx context.Context, id int64) (*AISessio
 	return &e, nil
 }
 
-func (m *SessionModel) ListSessions(ctx context.Context, keyword string, status int, offset, limit int) (rows []AISessionEntity, total int64, err error) {
-	q := m.sessions(ctx)
-	if keyword != "" {
-		like := "%" + keyword + "%"
-		q = q.Where("title ILIKE ? OR session_key ILIKE ?", like, like)
-	}
-	if status >= 0 {
-		q = q.Where("status = ?", status)
-	}
-	if err = q.Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
-	err = q.Order("update_time DESC, id DESC").Offset(offset).Limit(limit).Find(&rows).Error
-	return rows, total, err
-}
-
 func (m *SessionModel) NextSeqTx(tx *gorm.DB, sessionID int64) (seq int64, found bool, err error) {
 	var sess AISessionEntity
 
@@ -236,6 +220,18 @@ func (m *SessionModel) RecalcAfterCompactTx(tx *gorm.DB, sessionID, tokens int64
 			"update_time":    gorm.Expr("now()"),
 		})
 	return res.Error
+}
+
+// UpdateSessionBindingTx 在持有行锁的事务内更新会话绑定的默认供应商与模型（BUG-171）。
+func (m *SessionModel) UpdateSessionBindingTx(tx *gorm.DB, sessionID int64, providerKey, modelID string, updateBy int64) error {
+	return tx.Model(&AISessionEntity{}).
+		Where("id = ?", sessionID).
+		Updates(map[string]any{
+			"provider_key": providerKey,
+			"model_id":     modelID,
+			"update_by":    updateBy,
+			"update_time":  gorm.Expr("now()"),
+		}).Error
 }
 
 func (m *SessionModel) InsertEventTx(tx *gorm.DB, e *AIEventEntity) error {
@@ -486,18 +482,25 @@ type SessionFacets struct {
 	Creators  []int64
 }
 
-func (m *SessionModel) SessionFacetsOf(ctx context.Context) (out SessionFacets, err error) {
-	if err = m.sessions(ctx).Where("provider_key <> ''").
+func (m *SessionModel) SessionFacetsOf(ctx context.Context, ownerID int64) (out SessionFacets, err error) {
+	scoped := func() *gorm.DB {
+		q := m.sessions(ctx)
+		if ownerID != 0 {
+			q = q.Where("create_by=?", ownerID)
+		}
+		return q
+	}
+	if err = scoped().Where("provider_key <> ''").
 		Distinct().Order("provider_key ASC").
 		Pluck("provider_key", &out.Providers).Error; err != nil {
 		return out, err
 	}
-	if err = m.sessions(ctx).Where("model_id <> ''").
+	if err = scoped().Where("model_id <> ''").
 		Distinct().Order("model_id ASC").
 		Pluck("model_id", &out.Models).Error; err != nil {
 		return out, err
 	}
-	err = m.sessions(ctx).Where("create_by > 0").
+	err = scoped().Where("create_by > 0").
 		Distinct().Order("create_by ASC").
 		Pluck("create_by", &out.Creators).Error
 	return out, err

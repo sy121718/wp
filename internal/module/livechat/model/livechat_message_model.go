@@ -22,6 +22,7 @@ type MessageEntity struct {
 	Content        string    `gorm:"column:content"`
 	IMBotID        string    `gorm:"column:im_bot_id"`
 	IMMsgID        string    `gorm:"column:im_msg_id"`
+	AITokensUsed   int       `gorm:"column:ai_tokens_used"`
 	CreatedAt      time.Time `gorm:"column:create_time"`
 }
 
@@ -41,14 +42,38 @@ func (m *MessageModel) ListByConversation(ctx context.Context, projectID, convID
 	pid := strings.TrimSpace(projectID)
 	var list []*MessageEntity
 	err := rls.InProjectScope(ctx, m.db, pid, func(tx *gorm.DB) error {
-		q := tx.Where("project_id = ? AND conversation_id = ?", pid, strings.TrimSpace(convID)).
-			Order("id ASC")
+		q := tx.Where("project_id = ? AND conversation_id = ?", pid, strings.TrimSpace(convID))
 		if limit > 0 {
-			q = q.Limit(limit)
+			// 有上限时倒序取最新 limit 条再反转为时间正序，避免长会话截断掉最新消息。
+			return q.Order("id DESC").Limit(limit).Find(&list).Error
 		}
-		return q.Find(&list).Error
+		return q.Order("id ASC").Find(&list).Error
 	})
-	return list, err
+	if err != nil {
+		return nil, err
+	}
+	if limit > 0 && len(list) > 1 {
+		for i, j := 0, len(list)-1; i < j; i, j = i+1, j-1 {
+			list[i], list[j] = list[j], list[i]
+		}
+	}
+	return list, nil
+}
+
+// SumTodayAITokens 按消息创建时间统计当日实际消耗的 AI token 总量，避免跨天老会话回访误算历史总量。
+func (m *MessageModel) SumTodayAITokens(ctx context.Context, projectID string, dayStart time.Time) (int, error) {
+	if m == nil || m.db == nil {
+		return 0, errors.New("livechat: db unavailable")
+	}
+	pid := strings.TrimSpace(projectID)
+	var total int
+	err := rls.InProjectScope(ctx, m.db, pid, func(tx *gorm.DB) error {
+		return tx.Model(&MessageEntity{}).
+			Select("COALESCE(SUM(ai_tokens_used), 0)").
+			Where("project_id = ? AND create_time >= ?", pid, dayStart).
+			Scan(&total).Error
+	})
+	return total, err
 }
 
 func (m *MessageModel) FindByIMRef(ctx context.Context, projectID, imBotID, imMsgID string) (*MessageEntity, error) {

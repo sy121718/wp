@@ -85,6 +85,8 @@ type MailCampaignEntity struct {
 	TotalCount   int        `gorm:"column:total_count"`
 	SentCount    int        `gorm:"column:sent_count"`
 	FailedCount  int        `gorm:"column:failed_count"`
+	OpenCount    int        `gorm:"column:open_count"`
+	ClickCount   int        `gorm:"column:click_count"`
 	CreateBy     uint64     `gorm:"column:create_by"`
 	ABEnabled    bool       `gorm:"column:ab_enabled"`
 	ABSamplePct  int        `gorm:"column:ab_sample_pct"`
@@ -141,6 +143,16 @@ func (m *MailModel) GetContact(ctx context.Context, id uint64) (e *MailContactEn
 	e = &MailContactEntity{}
 	err = m.tx(ctx).Where("id = ?", id).First(e).Error
 	return e, err
+}
+
+func (m *MailModel) EnsureSubscriptionContactTx(ctx context.Context, tx *gorm.DB, e *MailContactEntity) (*MailContactEntity, error) {
+	db := m.txOr(ctx, tx)
+	if err := db.Clauses(clause.OnConflict{DoNothing: true}).Create(e).Error; err != nil {
+		return nil, err
+	}
+	row := &MailContactEntity{}
+	err := db.Clauses(clause.Locking{Strength: "UPDATE"}).Where("lower(email)=lower(?)", e.Email).First(row).Error
+	return row, err
 }
 
 func (m *MailModel) GetContactByEmail(ctx context.Context, email string) (e *MailContactEntity, err error) {
@@ -766,15 +778,21 @@ func (m *MailModel) UpdateVariantCounts(ctx context.Context, id uint64, sent, op
 	}).Error
 }
 
-func (m *MailModel) MarkVariantWinner(ctx context.Context, campaignID, variantID uint64) error {
-	return m.Transaction(ctx, func(tx *gorm.DB) error {
-		if err := m.txOr(ctx, tx).Model(&MailCampaignVariantEntity{}).
-			Where("campaign_id = ?", campaignID).Update("is_winner", false).Error; err != nil {
-			return err
-		}
-		return m.txOr(ctx, tx).Model(&MailCampaignVariantEntity{}).
-			Where("id = ?", variantID).Update("is_winner", true).Error
-	})
+func (m *MailModel) LockVariantsTx(ctx context.Context, tx *gorm.DB, campaignID uint64) ([]*MailCampaignVariantEntity, error) {
+	var rows []*MailCampaignVariantEntity
+	err := m.txOr(ctx, tx).Clauses(clause.Locking{Strength: "UPDATE"}).Where("campaign_id=?", campaignID).Order("label ASC,id ASC").Find(&rows).Error
+	return rows, err
+}
+
+func (m *MailModel) MarkVariantWinnerTx(ctx context.Context, tx *gorm.DB, campaignID, variantID uint64) error {
+	result := m.txOr(ctx, tx).Model(&MailCampaignVariantEntity{}).Where("campaign_id=? AND id=? AND NOT is_winner", campaignID, variantID).Update("is_winner", true)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
 // ListContactAttributeKeys 返回联系人 attributes 中出现过的键名（供变量目录，走 jsonb 键展开）。
@@ -903,6 +921,9 @@ func (m *MailModel) StatsSince(ctx context.Context, since time.Time, includeBot 
 		b := byDay[day]
 		b.Opened = types[EventTypeOpen]
 		b.Clicked = types[EventTypeClick]
+		if types[EventTypeBounce] > b.Bounced {
+			b.Bounced = types[EventTypeBounce]
+		}
 		b.Complaint = types[EventTypeComplaint]
 		b.Unsub = types[EventTypeUnsubscribe]
 	}
@@ -947,6 +968,14 @@ type MailCampaignRecipientEntity struct {
 }
 
 func (MailCampaignRecipientEntity) TableName() string { return "mail_campaign_recipients" }
+
+// ClearSnapshotRecipients 清理活动的旧受众快照（回退草稿或重跑前调用，防止旧分群收件人残留误发）。
+func (m *MailModel) ClearSnapshotRecipients(ctx context.Context, campaignID uint64) error {
+	if campaignID == 0 {
+		return nil
+	}
+	return m.tx(ctx).Where("campaign_id = ?", campaignID).Delete(&MailCampaignRecipientEntity{}).Error
+}
 
 // SnapshotRecipients 把当前符合条件的分群成员写进活动快照（幂等：重复启动不重复插入）。
 func (m *MailModel) SnapshotRecipients(ctx context.Context, campaignID uint64, contactIDs []uint64) (int64, error) {

@@ -16,8 +16,8 @@ type ChangesPageQuery struct {
 	Since       string   `form:"since"`
 	Until       string   `form:"until"`
 	View        string   `form:"view"`
-	Page        string   `form:"page"`
-	Limit       string   `form:"limit"`
+	Page        int      `form:"page"`
+	Limit       int      `form:"limit"`
 }
 
 type ListChangeReq struct {
@@ -60,11 +60,18 @@ type ListEntityReq struct {
 }
 
 type EntityTimelineReq struct {
-	ProjectID  string `form:"projectId" json:"projectId"`
-	EntityType string `form:"entityType" json:"entityType" binding:"required"`
-	EntityID   string `form:"entityId" json:"entityId" binding:"required"`
-	Page       int    `form:"page" json:"page"`
-	Size       int    `form:"size" json:"size"`
+	ProjectID  string   `form:"projectId" json:"projectId"`
+	EntityType string   `form:"entityType" json:"entityType" binding:"required"`
+	EntityID   string   `form:"entityId" json:"entityId" binding:"required"`
+	Field      string   `form:"field" json:"field"`
+	Action     string   `form:"-" json:"action"`
+	Actions    []string `form:"action" json:"actions"`
+	Keyword    string   `form:"keyword" json:"keyword"`
+	OperatorID string   `form:"operatorId" json:"operatorId"`
+	Since      string   `form:"since" json:"since"`
+	Until      string   `form:"until" json:"until"`
+	Page       int      `form:"page" json:"page"`
+	Size       int      `form:"size" json:"size"`
 }
 
 // ChangesFilter 是变更记录页的筛选条件（已去空白，供筛选与链接构造复用）。

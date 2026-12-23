@@ -107,7 +107,7 @@ func (s *Service) Subscribe(ctx context.Context, req *maildto.SubscribeReq) (*ma
 	if req == nil || strings.TrimSpace(req.Email) == "" {
 		return nil, mailenums.Err(mailenums.ErrEmailRequired)
 	}
-	if !captcha.Get().Verify(strings.TrimSpace(req.CaptchaID), strings.TrimSpace(req.Captcha), true) {
+	if !captcha.Get().Verify(strings.TrimSpace(req.CaptchaID), strings.TrimSpace(req.Captcha)) {
 		return nil, mailenums.Err(mailenums.ErrCaptchaInvalid)
 	}
 	email := strings.TrimSpace(req.Email)
@@ -122,16 +122,23 @@ func (s *Service) Subscribe(ctx context.Context, req *maildto.SubscribeReq) (*ma
 	if !list.IsPublic {
 		return nil, mailenums.Err(mailenums.ErrListNotFound)
 	}
-	contact, cerr := s.ensureContactForSubscribe(ctx, email, req.ConsentIP, !list.DoubleOptIn)
-	if cerr != nil {
-		return nil, cerr
-	}
+	var contact *mailmodel.MailContactEntity
 	now := time.Now()
 	status := mailmodel.ListMemberStatusActive
 	if list.DoubleOptIn {
 		status = mailmodel.ListMemberStatusPending
 	}
 	if uerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		var err error
+		contact, err = s.m.EnsureSubscriptionContactTx(ctx, tx, &mailmodel.MailContactEntity{Email: email, Source: mailmodel.ContactSourceSubscribe, Status: mailmodel.ContactStatusPending, ConsentSource: strPtr("form")})
+		if err != nil {
+			return err
+		}
+		if !list.DoubleOptIn {
+			if err = s.applyContactStatusTx(ctx, tx, contact.ID, contact.Email, mailmodel.ContactStatusSubscribed, "form", now); err != nil {
+				return err
+			}
+		}
 		return s.m.UpsertListMemberTx(ctx, tx, &mailmodel.MailListMemberEntity{
 			ListID: list.ID, ContactID: contact.ID, Status: status,
 			SubscribedAt: &now, ConsentSource: strPtr("form"), ConsentIP: strPtr(req.ConsentIP),
@@ -148,36 +155,6 @@ func (s *Service) Subscribe(ctx context.Context, req *maildto.SubscribeReq) (*ma
 		return &maildto.SubscribeResp{Status: status}, nil
 	}
 	return &maildto.SubscribeResp{Status: status}, nil
-}
-
-// ensureContactForSubscribe 保证订阅人存在；double opt-in 未确认前联系人保持 pending（不置 subscribed）。
-func (s *Service) ensureContactForSubscribe(ctx context.Context, email, ip string, confirmed bool) (*mailmodel.MailContactEntity, error) {
-	contact, err := s.m.GetContactByEmail(ctx, email)
-	if err == nil {
-		return contact, nil
-	}
-	if !errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, err
-	}
-	status := mailmodel.ContactStatusPending
-	if confirmed {
-		status = mailmodel.ContactStatusSubscribed
-	}
-	e := &mailmodel.MailContactEntity{
-		Email: email, Source: mailmodel.ContactSourceSubscribe,
-		Status: status, ConsentSource: strPtr("form"),
-	}
-	now := time.Now()
-	e.SubscribedAt = &now
-	if cerr := s.m.CreateContact(ctx, e); cerr != nil {
-		// 并发订阅同一地址：唯一约束冲突时重新读取。
-		again, gerr := s.m.GetContactByEmail(ctx, email)
-		if gerr == nil {
-			return again, nil
-		}
-		return nil, cerr
-	}
-	return e, nil
 }
 
 // ConfirmDoubleOptIn 校验确认 token 并把 pending 订阅置为 active。
@@ -200,13 +177,14 @@ func (s *Service) ConfirmDoubleOptIn(ctx context.Context, token string) (string,
 	}
 	now := time.Now()
 	if uerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		if err := s.m.UpdateListMemberStatusTx(ctx, tx, listID, contactID,
-			mailmodel.ListMemberStatusActive, now); err != nil {
+		ok, err := s.m.ConfirmPendingMemberTx(ctx, tx, listID, contactID, now)
+		if err != nil {
 			return err
 		}
-		return s.m.UpdateContactFieldsTx(ctx, tx, contactID, map[string]any{
-			"status": mailmodel.ContactStatusSubscribed, "subscribed_at": now, "update_time": now,
-		})
+		if !ok {
+			return mailenums.Err(mailenums.ErrInvalidParam)
+		}
+		return s.applyContactStatusTx(ctx, tx, contactID, contact.Email, mailmodel.ContactStatusSubscribed, "form", now)
 	}); uerr != nil {
 		return "", uerr
 	}
@@ -299,6 +277,9 @@ func (s *Service) UpdatePreferences(ctx context.Context, token string, listIDs [
 			}
 		}
 		if action != "unsubscribe" {
+			if len(activeIDs) > 0 {
+				return s.applyContactStatusTx(ctx, tx, contact.ID, contact.Email, mailmodel.ContactStatusSubscribed, "preference", now)
+			}
 			return nil
 		}
 		// 全部退订：无条件把联系人状态与该联系人的所有列表关系置退订并写抑制，

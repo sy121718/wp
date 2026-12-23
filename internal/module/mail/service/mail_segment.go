@@ -3,6 +3,7 @@ package mailservice
 import (
 	"context"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 	"strings"
 	"time"
 
@@ -84,11 +85,18 @@ func (s *Service) ListSegmentsPage(ctx context.Context, status string, page, siz
 	if size <= 0 || size > 200 {
 		size = 20
 	}
-	list, total, err := s.m.ListSegments(ctx, status, (page-1)*size, size)
+	list, total, err := s.m.ListSegments(ctx, status, pagination.PageOffset(page, size), size)
 	if err != nil {
 		return nil, err
 	}
-	res := &maildto.SegmentListResp{Items: make([]maildto.SegmentItem, 0, len(list)), Total: total, Page: page, PageSize: size}
+	pg := pagination.NewPage(total, page, size)
+	if pg.Page != page && total > 0 {
+		list, _, err = s.m.ListSegments(ctx, status, pagination.PageOffset(pg.Page, size), size)
+		if err != nil {
+			return nil, err
+		}
+	}
+	res := &maildto.SegmentListResp{Pagination: pg, Items: make([]maildto.SegmentItem, 0, len(list)), Total: total, Page: pg.Page, PageSize: size}
 	for _, e := range list {
 		res.Items = append(res.Items, *segmentItemOf(e))
 	}

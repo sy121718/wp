@@ -88,6 +88,7 @@
                 </tbody>
             </table>
         </div>
+        {{pagerBar(.Pagination, .ReqPath)}}
     </x-list-card>
 
     {{if .AIAvailable}}
@@ -119,6 +120,7 @@
                     <input type="hidden" name="projectId" value="{{pid}}">
                     <input type="hidden" name="entityType" value="{{etype}}">
                     <input type="hidden" name="lang" value="{{lang}}">
+                    <input type="hidden" name="q" value="{{.Keyword}}">
                     {{if isset(.Syncs) && len(.Syncs) > 0}}
                         {{range _, sv := .Syncs}}
                         <input type="hidden" name="sync" value="{{sv}}">

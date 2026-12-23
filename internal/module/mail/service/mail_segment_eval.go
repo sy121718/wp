@@ -14,6 +14,10 @@ func timeNow() time.Time { return time.Now() }
 // EvalSegmentTree 对单个联系人求值同一套条件树（与分群编译器共用白名单与结构）。
 // 用于自动化 filter 节点：同一个条件模型既能在库里筛人（SQL 编译），也能在单联系人上判定。
 func (s *Service) EvalSegmentTree(ctx context.Context, contact *mailmodel.MailContactEntity, rawMap map[string]any) (bool, error) {
+	// 与 CompileSegmentCondition 保持一致：空条件树表示匹配全部联系人。
+	if len(rawMap) == 0 {
+		return true, nil
+	}
 	node, err := parseSegmentNode(rawMap, 1, new(int))
 	if err != nil {
 		return false, err
@@ -142,7 +146,26 @@ func (s *Service) evalSegmentLeaf(ctx context.Context, c *mailmodel.MailContactE
 			}
 			return hit, nil
 		case "contains":
-			return strings.Contains(val, toString(n.Value)), nil
+			// 与 SQL 侧 attributes -> ? @> ?::jsonb 保持语义一致：数组按元素精确包含，标量按相等匹配。
+			want := toString(n.Value)
+			switch arr := rawVal.(type) {
+			case []any:
+				for _, item := range arr {
+					if toString(item) == want {
+						return true, nil
+					}
+				}
+				return false, nil
+			case []string:
+				for _, item := range arr {
+					if item == want {
+						return true, nil
+					}
+				}
+				return false, nil
+			default:
+				return val == want, nil
+			}
 		case "gt", "gte", "lt", "lte":
 			actual, aok := toFloat(rawVal)
 			want, wok := toFloat(n.Value)

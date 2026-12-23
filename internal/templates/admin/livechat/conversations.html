@@ -1,6 +1,5 @@
 {* admin/livechat/conversations.html — 营销→在线客服工作台（后台回复与 IM 销售池双端实时同步）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/csrf_field.html"}}
 {{block pageTitle()}}{{ t("lcTitle", "在线客服工作台") }}{{end}}
 {{block body()}}
 {{pid := .ProjectID}}
@@ -17,7 +16,7 @@
                 <form data-write method="post" action="/api/livechat/presence" class="form-inline"
                       hx-post="/api/livechat/presence" hx-target="find [data-write-result]" hx-swap="innerHTML"
                       hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-                    {{yield csrfField()}}
+                    <x-csrf />
                     <input type="hidden" name="presence" value="online">
                     <button type="submit" class="btn btn-sm {{if .AgentPresence == "online"}}btn-primary{{end}}">{{ t("lcAgentOn", "在线") }}</button>
                     <div data-write-result hidden></div>
@@ -26,7 +25,7 @@
                 <form data-write method="post" action="/api/livechat/presence" class="form-inline"
                       hx-post="/api/livechat/presence" hx-target="find [data-write-result]" hx-swap="innerHTML"
                       hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-                    {{yield csrfField()}}
+                    <x-csrf />
                     <input type="hidden" name="presence" value="busy">
                     <button type="submit" class="btn btn-sm {{if .AgentPresence == "busy"}}btn-primary{{end}}">{{ t("lcAgentBusy", "忙碌") }}</button>
                     <div data-write-result hidden></div>
@@ -35,7 +34,7 @@
                 <form data-write method="post" action="/api/livechat/presence" class="form-inline"
                       hx-post="/api/livechat/presence" hx-target="find [data-write-result]" hx-swap="innerHTML"
                       hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
-                    {{yield csrfField()}}
+                    <x-csrf />
                     <input type="hidden" name="presence" value="offline">
                     <button type="submit" class="btn btn-sm {{if .AgentPresence == "offline"}}btn-danger{{end}}">{{ t("lcAgentOff", "下线") }}</button>
                     <div data-write-result hidden></div>
@@ -68,7 +67,7 @@
 <x-slot:head><th>{{ t("lcVisitor", "访客") }}</th>
                 <th>{{ t("lcAssignTo", "负责客服") }}</th></x-slot:head>
                 {{if len(.Conversations.Items) == 0}}
-                {{yield tableEmptyRow(cols=2, title=t("lcEmptyList", "暂无客户咨询记录"), selectable=false)}}
+                <x-empty-row :cols='2' :title='t("lcEmptyList", "暂无客户咨询记录")' :selectable='false' />
                 {{else}}
                 {{range _, c := .Conversations.Items}}
                 <tr>

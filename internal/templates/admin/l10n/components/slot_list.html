@@ -27,16 +27,16 @@
     <div class="l10n-sheet-head">
         <div class="l10n-sheet-head-left">
             <div class="l10n-filter-tabs" role="group" aria-label="{{ t("l10nColState", "完成度") }}">
-                <button type="button" class="l10n-filter-tab is-active" data-l10n-filter="all" aria-pressed="true">{{ t("l10nOptAll", "全部") }} ({{totalCount}})</button>
-                <button type="button" class="l10n-filter-tab" data-l10n-filter="todo" aria-pressed="false">{{ t("l10nFilterTodo", "待处理") }} ({{todoCount}})</button>
-                <button type="button" class="l10n-filter-tab" data-l10n-filter="synced" aria-pressed="false">{{ t("l10nStateSynced", "已同步") }} ({{syncedCount}})</button>
+                <x-button class="l10n-filter-tab is-active" data-l10n-filter="all" aria-pressed="true">{{ t("l10nOptAll", "全部") }} ({{totalCount}})</x-button>
+                <x-button class="l10n-filter-tab" data-l10n-filter="todo" aria-pressed="false">{{ t("l10nFilterTodo", "待处理") }} ({{todoCount}})</x-button>
+                <x-button class="l10n-filter-tab" data-l10n-filter="synced" aria-pressed="false">{{ t("l10nStateSynced", "已同步") }} ({{syncedCount}})</x-button>
             </div>
             <div class="l10n-progress-inline">
                 <progress class="l10n-meter" value="{{syncedCount}}" max="{{progressMax}}"></progress>
                 <span class="l10n-progress-text"><strong>{{syncedCount}}</strong> / {{totalCount}} {{ t("l10nStateSynced", "已同步") }}</span>
             </div>
         </div>
-        <button type="button" class="l10n-micro-btn" data-l10n-copy-all>{{ t("l10nCopyAll", "一键复制原文") }}</button>
+        <x-button class="l10n-micro-btn" data-l10n-copy-all>{{ t("l10nCopyAll", "一键复制原文") }}</x-button>
     </div>
 
     <div class="l10n-sheet-cols" aria-hidden="true">
@@ -47,8 +47,8 @@
 
     <div class="l10n-sheet-body">
     {{range i, r := .Rows}}
-    {{val := r.Approved}}
-    {{if val == ""}}{{val = r.Draft}}{{end}}
+    {{val := r.Draft}}
+    {{if val == ""}}{{val = r.Approved}}{{end}}
     {{draftEngine := r.DraftEngine}}
     {{slotState := "missing"}}
     {{if r.Synced}}{{slotState = "synced"}}
@@ -94,10 +94,9 @@
             {{end}}
 
             <div class="l10n-row-tools">
-                <button type="button" class="l10n-micro-btn" data-l10n-copy-slot="{{i}}">{{ t("l10nCopySource", "复制原文") }}</button>
+                <x-button class="l10n-micro-btn" :data-l10n-copy-slot='i'>{{ t("l10nCopySource", "复制原文") }}</x-button>
                 {{if len(r.Suggestions) > 0}}
-                <button type="button" class="l10n-micro-btn" data-l10n-tm-slot="{{i}}"
-                        data-l10n-tm-text="{{r.Suggestions[0].Text}}">{{ t("l10nActTM", "套用记忆") }}</button>
+                <x-button class="l10n-micro-btn" :data-l10n-tm-slot='i' :data-l10n-tm-text='r.Suggestions[0].Text'>{{ t("l10nActTM", "套用记忆") }}</x-button>
                 {{end}}
                 {{if canAccess("/api/translations/ai", "POST")}}
                 <form class="l10n-inline-form" data-write hx-post="/api/translations/ai" hx-target="find [data-write-result]" hx-swap="innerHTML"

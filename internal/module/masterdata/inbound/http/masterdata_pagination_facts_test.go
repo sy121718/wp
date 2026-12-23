@@ -54,7 +54,7 @@ func (s *mdPagChanges) ListChangesPage(_ context.Context, req *masterdatadto.Lis
 		}
 	}
 	return &masterdatadto.ChangePageResp{
-		Total: s.total,
+		Total: s.total, Pagination: pagination.NewPage(s.total, page, size),
 		Page:  pagination.ClampPage(page, size, s.total),
 		Limit: size,
 	}, nil

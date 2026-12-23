@@ -288,7 +288,7 @@ func (s *Service) ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta fu
 	if acc.isSilent() {
 
 		if rescued, ok := rescueNonStream(raw.Bytes(), provider.Protocol); ok {
-			log.With("bytes", raw.Len()).Error(ErrInternal, "流式对话失败：上游回了非流式响应，已按非流式解析")
+			log.With("bytes", raw.Len()).Warn("流式对话降级：上游回了非流式响应，已按非流式解析")
 			acc.adoptProtocolReply(rescued)
 			if onDelta != nil {
 				onDelta(StreamDelta{Text: rescued.Content, Reasoning: rescued.Reasoning})
@@ -368,10 +368,7 @@ func readStreamBody(body io.Reader, protocol string, acc *streamAccumulator, onD
 	if err := scanner.Err(); err != nil {
 		return err
 	}
-
-	if !acc.done && acc.text.Len() == 0 && acc.reasoning.Len() == 0 && len(acc.calls) == 0 {
-		return ErrInternal
-	}
+	// 空流/非流式响应由调用方 ChatStream 通过 acc.isSilent() 统一执行 rescueNonStream 兜底与诊断日志（BUG-373/374）。
 	return nil
 }
 

@@ -1,5 +1,7 @@
 package maildto
 
+import "go_wp/pkg/facing"
+
 import json "go_wp/pkg/jsonx"
 
 // SaveAutomationReq 是画布保存所用的 JSON 请求。
@@ -14,7 +16,7 @@ type SaveAutomationReq struct {
 	TriggerFrequency string `json:"triggerFrequency"`
 
 	Definition json.RawMessage `json:"definition"`
-	OperatorID uint64          `json:"operatorId"`
+	OperatorID uint64          `json:"-" form:"-"`
 }
 
 type AutomationListReq struct {
@@ -63,7 +65,8 @@ type AutomationRunDetailResp struct {
 	DoneNodes  int `json:"doneNodes"`
 	TotalNodes int `json:"totalNodes"`
 
-	Explain string `json:"explain"`
+	Explanation facing.NamedMessage `json:"-"`
+	Explain     string              `json:"explain"`
 
 	Timeline []AutomationNodeLogItem `json:"timeline"`
 }

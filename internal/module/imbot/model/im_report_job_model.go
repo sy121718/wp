@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"go_wp/pkg/rls"
 )
@@ -86,6 +87,34 @@ func (m *ReportJobModel) Get(ctx context.Context, projectID, id string) (*Report
 		return nil, err
 	}
 	return &e, nil
+}
+
+func (m *ReportJobModel) GetTx(ctx context.Context, tx *gorm.DB, projectID, id string) (*ReportJobEntity, error) {
+	if tx == nil {
+		return m.Get(ctx, projectID, id)
+	}
+	var e ReportJobEntity
+	err := tx.WithContext(ctx).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("id = ? AND project_id = ? AND deleted_at IS NULL", strings.TrimSpace(id), strings.TrimSpace(projectID)).
+		First(&e).Error
+	if err != nil {
+		return nil, err
+	}
+	return &e, nil
+}
+
+func (m *ReportJobModel) ExistsActiveByBot(ctx context.Context, projectID, botID string) (bool, error) {
+	if m == nil || m.db == nil {
+		return false, errors.New("imbot: db unavailable")
+	}
+	var cnt int64
+	err := rls.InProjectScope(ctx, m.db, strings.TrimSpace(projectID), func(tx *gorm.DB) error {
+		return tx.Model(&ReportJobEntity{}).
+			Where("project_id = ? AND bot_id = ? AND deleted_at IS NULL", strings.TrimSpace(projectID), strings.TrimSpace(botID)).
+			Count(&cnt).Error
+	})
+	return cnt > 0, err
 }
 
 func (m *ReportJobModel) CreateTx(ctx context.Context, tx *gorm.DB, e *ReportJobEntity) error {

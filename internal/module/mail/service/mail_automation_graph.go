@@ -275,6 +275,11 @@ func checkABTest(n AutomationNode, key string) (int, error) {
 			return 0, graphErr(mailenums.DetailGraphVariantDup,
 				"节点 {node}: 变体 id 重复: {variant}", "node", key, "variant", v.ID)
 		}
+		if v.Weight < 0 {
+			return 0, graphErr(mailenums.DetailGraphVariantWeightBad,
+				"节点 {node}: 变体权重之和必须是 100（当前 {weight}）", "node", key,
+				"weight", strconv.Itoa(v.Weight))
+		}
 		seen[v.ID] = true
 		total += v.Weight
 	}

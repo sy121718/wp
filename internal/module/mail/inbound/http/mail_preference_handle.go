@@ -8,7 +8,7 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
+	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -35,8 +35,7 @@ func (h *preferenceHandle) Page(c *web.Ctx) {
 	view, err := h.svc.PreferenceCenter(c.Request().Context(), c.Param("token"))
 	if err != nil {
 		mailVisitorLogError(c, err, "偏好中心读取失败")
-		c.String(http.StatusBadRequest,
-			mailVisitorText(c, mailenums.ErrUnsubscribeLinkInvalid, mailUnsubscribeLinkInvalidText))
+		pageview.RenderFragmentStatus(c, http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeLinkInvalid, Fallback: mailUnsubscribeLinkInvalidText})
 		return
 	}
 	pageview.RenderPage(c, PreferencePageTemplate, view)
@@ -46,13 +45,12 @@ func (h *preferenceHandle) Page(c *web.Ctx) {
 func (h *preferenceHandle) Save(c *web.Ctx) {
 	form, err := binding.ParseForm[maildto.PreferenceSaveForm](c)
 	if err != nil {
-		c.String(http.StatusBadRequest, mailVisitorText(c, mailenums.ErrInvalidParam, "请求不合法"))
+		pageview.RenderFragmentStatus(c, http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrInvalidParam, Fallback: "请求不合法"})
 		return
 	}
 	if serr := h.svc.UpdatePreferences(c.Request().Context(), preferenceToken(c, form.Token), form.ListIDs, preferenceAction(form.Action)); serr != nil {
 		mailVisitorLogError(c, serr, "偏好中心保存失败")
-		c.String(http.StatusBadRequest,
-			mailVisitorText(c, mailenums.ErrUnsubscribeLinkInvalid, mailUnsubscribeLinkInvalidText))
+		pageview.RenderFragmentStatus(c, http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeLinkInvalid, Fallback: mailUnsubscribeLinkInvalidText})
 		return
 	}
 	pageview.SuccessMessage(c, mailPreferenceDoneKey, "偏好已保存。")
@@ -79,8 +77,7 @@ func (h *preferenceHandle) Confirm(c *web.Ctx) {
 	email, err := h.svc.ConfirmDoubleOptIn(c.Request().Context(), c.Param("token"))
 	if err != nil {
 		mailVisitorLogError(c, err, "订阅确认失败")
-		c.String(http.StatusBadRequest,
-			mailVisitorText(c, mailenums.ErrUnsubscribeLinkInvalid, "确认链接无效或已过期"))
+		pageview.RenderFragmentStatus(c, http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeLinkInvalid, Fallback: "确认链接无效或已过期"})
 		return
 	}
 	pageview.SuccessMessage(c, "mailOptInDone", "%s 的订阅已确认。", email)
@@ -90,7 +87,7 @@ func (h *preferenceHandle) Confirm(c *web.Ctx) {
 func (h *preferenceHandle) Subscribe(c *web.Ctx) {
 	req, err := binding.ParseJSON[maildto.SubscribeReq](c)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, map[string]any{"code": http.StatusBadRequest, "message": "请求不合法"})
+		pageview.FailParam(c, mailErrScene)
 		return
 	}
 	req.ConsentIP = c.ClientIP()
@@ -99,32 +96,8 @@ func (h *preferenceHandle) Subscribe(c *web.Ctx) {
 		mailVisitorLogError(c, serr, "公共订阅失败")
 		// 保留底层业务错误码、状态与文案：验证码错误（mailCaptchaBad）要能被前端区分出来，
 		// 不能统一压成 invalidParam —— 用户重填验证码与重填邮箱是两种不同的引导。
-		status := statusOf(serr)
-		c.JSON(status, map[string]any{"code": status, "message": subscribeErrorMessage(c, serr)})
+		response.ErrorStatusAuto(c, mailErrScene, serr)
 		return
 	}
-	c.JSON(http.StatusOK, map[string]any{"code": 0, "message": "ok", "data": res})
-}
-
-// subscribeErrorMessage 优先用底层业务错误的 key 取词，取不到再回退通用文案。
-func subscribeErrorMessage(c *web.Ctx, err error) string {
-	if fact, ok := facing.FactOf(err); ok && strings.TrimSpace(fact.Key) != "" {
-		fallback := fact.Fallback
-		if fallback == "" {
-			fallback = "订阅失败"
-		}
-		return mailVisitorText(c, fact.Key, fallback)
-	}
-	return mailVisitorText(c, mailenums.ErrInvalidParam, "订阅失败")
-}
-
-// statusOf 取业务错误声明的 HTTP 状态（如 double opt-in pending 的 202），未声明按 400。
-func statusOf(err error) int {
-	if err == nil {
-		return http.StatusOK
-	}
-	if status, ok := facing.StatusOf(err); ok {
-		return status
-	}
-	return http.StatusBadRequest
+	response.Success(c, res)
 }

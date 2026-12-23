@@ -2,6 +2,7 @@ package aiservice_test
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"net"
 	"net/http"
@@ -24,7 +25,7 @@ const (
 	chatTestCipherSecret = "test-ai-chat-cipher-secret"
 	chatTestPlainKey     = "sk-ai-chat-plain-0123456789abcdef"
 
-	chatTestBaseURL = "http://198.51.100.7"
+	chatTestBaseURL = "https://93.184.216.34"
 )
 
 func newChatTestService(t *testing.T) (*aiservice.Service, *gorm.DB) {
@@ -62,7 +63,7 @@ type upstreamHit struct {
 func fakeUpstream(t *testing.T, svc *aiservice.Service, status int, body string) <-chan upstreamHit {
 	t.Helper()
 	hits := make(chan upstreamHit, 1)
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits <- upstreamHit{
 			method:  r.Method,
 			path:    r.URL.Path,
@@ -77,6 +78,7 @@ func fakeUpstream(t *testing.T, svc *aiservice.Service, status int, body string)
 
 	addr := srv.Listener.Addr().String()
 	svc.Link(aiservice.AILinkDeps{HTTPClient: &http.Client{Transport: &http.Transport{
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, network, addr)
 		},
@@ -158,15 +160,70 @@ func TestChatUpstream401ReturnsBusinessErrorWithoutSecret(t *testing.T) {
 }
 
 func TestChatUnsupportedProtocolRejected(t *testing.T) {
-	svc, _ := newChatTestService(t)
-	newChatProvider(t, svc, "claude", aienums.ProtocolAnthropicMessages)
-
+	svc, db := newChatTestService(t)
+	// 保存层必须拒绝未实现协议（BUG-172/174）。
+	for _, proto := range []string{aienums.ProtocolAnthropicMessages, aienums.ProtocolGeminiGenerateContent} {
+		if _, err := svc.SaveProvider(context.Background(), &aidto.SaveProviderReq{
+			ProviderKey: "unsupported-" + proto,
+			DisplayName: proto,
+			BaseURL:     chatTestBaseURL,
+			Protocol:    proto,
+			APIKey:      chatTestPlainKey,
+		}); !errors.Is(err, aiservice.ErrProtocolUnsupported) {
+			t.Fatalf("SaveProvider(%s) 期望 ErrProtocolUnsupported，实际 %v", proto, err)
+		}
+	}
+	// 直接写入存量未实现协议行，验证运行时 Chat 同样拒绝。
+	if err := db.Create(&aimodel.AIProviderEntity{
+		ProviderKey: "claude-legacy",
+		DisplayName: "claude-legacy",
+		BaseURL:     chatTestBaseURL,
+		Protocol:    aienums.ProtocolAnthropicMessages,
+		Status:      aienums.StatusEnabled,
+		ConfigData:  aimodel.JSONMap{},
+		Version:     1,
+	}).Error; err != nil {
+		t.Fatalf("写入存量行失败：%v", err)
+	}
 	_, err := svc.Chat(context.Background(), &aidto.ChatReq{
-		ProviderKey: "claude", Model: "claude-3", Input: "ping",
+		ProviderKey: "claude-legacy", Model: "claude-3", Input: "ping",
 	})
 	if !errors.Is(err, aiservice.ErrProtocolUnsupported) {
 		t.Fatalf("期望 ErrProtocolUnsupported，实际 %v", err)
 	}
+}
+
+func TestChatStreamRescuesNonStreamJSONAndFailsOnGarbage(t *testing.T) {
+	t.Run("chat_completions 非流式 JSON 成功挽救", func(t *testing.T) {
+		svc, _ := newChatTestService(t)
+		fakeUpstream(t, svc, http.StatusOK, `{"choices":[{"message":{"content":"挽救成功"}}]}`)
+		newChatProvider(t, svc, "nonstream-chat", aienums.ProtocolOpenAIChatCompletions)
+
+		var gotDelta string
+		res, err := svc.ChatStream(context.Background(), &aidto.ChatReq{
+			ProviderKey: "nonstream-chat", Model: "m1", Input: "hi",
+		}, func(d aiservice.StreamDelta) {
+			gotDelta += d.Text
+		})
+		if err != nil {
+			t.Fatalf("ChatStream 应挽救非流式 JSON，实际失败：%v", err)
+		}
+		if res.Output != "挽救成功" || gotDelta != "挽救成功" {
+			t.Fatalf("挽救结果不对：output=%q delta=%q", res.Output, gotDelta)
+		}
+	})
+
+	t.Run("完全不可识别的响应返回 ErrInternal", func(t *testing.T) {
+		svc, _ := newChatTestService(t)
+		fakeUpstream(t, svc, http.StatusOK, `<html>bad gateway</html>`)
+		newChatProvider(t, svc, "garbage-chat", aienums.ProtocolOpenAIChatCompletions)
+
+		if _, err := svc.ChatStream(context.Background(), &aidto.ChatReq{
+			ProviderKey: "garbage-chat", Model: "m1", Input: "hi",
+		}, nil); !errors.Is(err, aiservice.ErrInternal) {
+			t.Fatalf("不可识别响应应返回 ErrInternal，实际 %v", err)
+		}
+	})
 }
 
 func TestChatProviderNotFoundAndDisabled(t *testing.T) {

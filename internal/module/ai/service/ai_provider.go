@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"gorm.io/gorm"
 
@@ -90,6 +91,11 @@ func (s *Service) SaveProvider(ctx context.Context, req *aidto.SaveProviderReq) 
 	baseURL := strings.TrimSpace(req.BaseURL)
 	if baseURL == "" && hasPreset {
 		baseURL = preset.BaseURL
+	}
+	if baseURL != "" {
+		if verr := validateBaseURLScheme(baseURL); verr != nil {
+			return nil, verr
+		}
 	}
 
 	status := aienums.StatusEnabled
@@ -233,6 +239,9 @@ const (
 	tokenListDefaultLimit = 50
 
 	tokenListMaxLimit = 200
+
+	// maxTokenNameLen 对齐 ai_access_token.name varchar(80)（BUG-380/470）。
+	maxTokenNameLen = 80
 )
 
 // ScopeValidator 判定权限点能否作为令牌 scope。
@@ -343,6 +352,9 @@ func (s *AccessTokenService) Create(ctx context.Context, req *aidto.TokenCreateR
 	name := strings.TrimSpace(req.Name)
 	if name == "" {
 		return nil, aienums.Err(aienums.ErrTokenNameRequired)
+	}
+	if utf8.RuneCountInString(name) > maxTokenNameLen {
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 	scopes, err := s.normalizeScopes(ctx, req.Scopes)
 	if err != nil {

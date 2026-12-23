@@ -3,8 +3,10 @@ package mailservice
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/url"
@@ -26,7 +28,6 @@ const TaskMailProviderEvent = "mail:provider_event"
 type ProviderEventPayload struct {
 	AccountID  uint64 `json:"account_id"`
 	Provider   string `json:"provider"`
-	EventID    string `json:"event_id"`
 	EventType  string `json:"event_type"`
 	Email      string `json:"email"`
 	MsgID      string `json:"msg_id"`
@@ -43,15 +44,19 @@ func (s *Service) AccountByWebhookToken(ctx context.Context, token string) (*mai
 	if err != nil {
 		return nil, err
 	}
-	key, _ := s.decryptConfigSecret(acc)
+	key, cfg := s.decryptConfigSecret(acc)
+	var topic string
+	if cfg != nil && provider.ValidSNSTopic(cfg.SNSTopicARN, cfg.Region) {
+		topic = cfg.SNSTopicARN
+	}
 	return &maildto.MailAccountWebhook{
-		ID: acc.ID, Provider: acc.Provider, WebhookKey: key, FromEmail: acc.FromEmail,
+		SNSTopicARN: topic, ID: acc.ID, Provider: acc.Provider, WebhookKey: key, FromEmail: acc.FromEmail,
 	}, nil
 }
 
 // IngestProviderEvent 验签并解析一次回调；验签失败直接报错不落库，成功则入队异步处理。
 func (s *Service) IngestProviderEvent(ctx context.Context, account *maildto.MailAccountWebhook, headers *http.Request, body []byte) error {
-	if account == nil {
+	if account == nil || account.ID == 0 || headers == nil {
 		return errors.New("账号不存在")
 	}
 	parser, err := s.eventParserFor(account)
@@ -62,7 +67,10 @@ func (s *Service) IngestProviderEvent(ctx context.Context, account *maildto.Mail
 		return verr
 	}
 	// SNS 订阅确认：验签通过后直接 GET SubscribeURL 完成确认，不落业务事件。
-	if env, perr := provider.ParseSNSEnvelope(body); perr == nil {
+	if env, perr := provider.ParseSNSEnvelope(body); perr == nil && account.Provider == "ses" {
+		if env.Type == "UnsubscribeConfirmation" {
+			return nil
+		}
 		if subURL, isSub := provider.IsSubscriptionConfirmation(env); isSub {
 			return s.confirmSNSSubscription(ctx, subURL)
 		}
@@ -74,12 +82,16 @@ func (s *Service) IngestProviderEvent(ctx context.Context, account *maildto.Mail
 	if len(events) == 0 {
 		return nil
 	}
-	raw := truncate(string(body), 8000)
+	for _, ev := range events {
+		if strings.TrimSpace(ev.Email) == "" || strings.TrimSpace(ev.ProviderMsgID) == "" {
+			return errors.New("回调缺少投递身份")
+		}
+	}
+	raw := strings.ToValidUTF8(truncate(string(body), 8000), "")
 	for _, ev := range events {
 		p := ProviderEventPayload{
 			AccountID:  account.ID,
 			Provider:   account.Provider,
-			EventID:    ev.EventID,
 			EventType:  string(ev.Type),
 			Email:      strings.TrimSpace(ev.Email),
 			MsgID:      ev.ProviderMsgID,
@@ -115,10 +127,24 @@ func (s *Service) RegisterProviderEventHandler() {
 // handleProviderEvent 幂等落库并驱动日志/联系人状态。
 func (s *Service) handleProviderEvent(ctx context.Context, p ProviderEventPayload) error {
 	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		// 先核对本账号实际投递记录，再允许修改全局联系人、抑制和活动。
+		logRow, err := s.m.FirstLogForUpdate(ctx, tx, p.AccountID, p.Provider, p.MsgID, p.Email)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		seen, err := s.m.HasProviderEventTx(ctx, tx, p.AccountID, p.Provider, p.MsgID, p.EventType, p.Email)
+		if err != nil || seen {
+			return err
+		}
+		// 供应商原 ID 可能跨账号、跨收件人重复，建立与上面相同作用域的定长唯一键。
+		id := sha256.Sum256([]byte(fmt.Sprintf("%d\x00%s\x00%s\x00%s", p.AccountID, p.MsgID, p.EventType, strings.ToLower(p.Email))))
 		inserted, err := s.m.InsertProviderEventTx(ctx, tx, &mailmodel.MailProviderEventEntity{
 			AccountID:       p.AccountID,
 			Provider:        p.Provider,
-			ProviderEventID: p.EventID,
+			ProviderEventID: hex.EncodeToString(id[:]),
 			EventType:       p.EventType,
 			Email:           p.Email,
 			ProviderMsgID:   strPtr(p.MsgID),
@@ -135,42 +161,49 @@ func (s *Service) handleProviderEvent(ctx context.Context, p ProviderEventPayloa
 		}
 		switch p.EventType {
 		case string(provider.EventDelivered):
-			return s.applyDeliveredTx(ctx, tx, p)
+			return s.applyDeliveredTx(ctx, tx, logRow)
 		case string(provider.EventBounce):
-			return s.applyBounceTx(ctx, tx, p)
+			return s.applyBounceTx(ctx, tx, p, logRow)
 		case string(provider.EventComplaint):
-			return s.applyComplaintTx(ctx, tx, p)
+			return s.applyComplaintTx(ctx, tx, p, logRow)
 		}
 		return nil
 	})
 }
 
-func (s *Service) applyDeliveredTx(ctx context.Context, tx *gorm.DB, p ProviderEventPayload) error {
-	now := time.Now()
-	logRow, err := s.m.FirstLogForUpdate(ctx, tx, p.MsgID, p.Email)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil
-		}
-		return err
-	}
-	if logRow == nil {
+func (s *Service) applyDeliveredTx(ctx context.Context, tx *gorm.DB, row *mailmodel.MailLogEntity) error {
+	if row.Status != mailmodel.LogStatusSent {
 		return nil
 	}
-	fields := map[string]any{"status": mailmodel.LogStatusDelivered, "delivered_at": now}
-	if strings.TrimSpace(p.MsgID) != "" {
-		fields["provider_msg_id"] = p.MsgID
-	}
-	return s.m.UpdateLogResultTx(ctx, tx, logRow.ID, fields)
+	return s.m.UpdateLogResultTx(ctx, tx, row.ID, map[string]any{"status": mailmodel.LogStatusDelivered, "delivered_at": time.Now()})
 }
 
-func (s *Service) applyBounceTx(ctx context.Context, tx *gorm.DB, p ProviderEventPayload) error {
-	now := time.Now()
-	cls := p.Bounce
-	logRow, err := s.m.FirstLogForUpdate(ctx, tx, p.MsgID, p.Email)
-	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+func (s *Service) recordProviderCampaignEventTx(ctx context.Context, tx *gorm.DB, logRow *mailmodel.MailLogEntity, email, eventType string) error {
+	if logRow == nil || logRow.CampaignID == nil || *logRow.CampaignID == 0 {
+		return nil
+	}
+	var contactID uint64
+	if logRow.ContactID != nil && *logRow.ContactID > 0 {
+		contactID = *logRow.ContactID
+	} else if c, err := s.m.GetContactByEmailTx(ctx, tx, email); err == nil && c != nil {
+		contactID = c.ID
+	} else if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return err
 	}
+	if contactID == 0 {
+		return nil
+	}
+	return s.m.CreateEventTx(ctx, tx, &mailmodel.MailCampaignEventEntity{
+		CampaignID: *logRow.CampaignID,
+		ContactID:  contactID,
+		EventType:  eventType,
+		IsBot:      false,
+	})
+}
+
+func (s *Service) applyBounceTx(ctx context.Context, tx *gorm.DB, p ProviderEventPayload, logRow *mailmodel.MailLogEntity) error {
+	now := time.Now()
+	cls := p.Bounce
 	if logRow != nil {
 		if uerr := s.m.UpdateLogResultTx(ctx, tx, logRow.ID, map[string]any{
 			"status": mailmodel.LogStatusFailed, "error_kind": "bounce", "error_message": trimText(p.Reason),
@@ -181,6 +214,9 @@ func (s *Service) applyBounceTx(ctx context.Context, tx *gorm.DB, p ProviderEven
 			if cerr := s.m.IncrCampaignCountsTx(ctx, tx, *logRow.CampaignID, 0, 1); cerr != nil {
 				return cerr
 			}
+		}
+		if eerr := s.recordProviderCampaignEventTx(ctx, tx, logRow, p.Email, mailmodel.EventTypeBounce); eerr != nil {
+			return eerr
 		}
 	}
 	switch provider.BounceClass(cls) {
@@ -195,13 +231,16 @@ func (s *Service) applyBounceTx(ctx context.Context, tx *gorm.DB, p ProviderEven
 		// 邮箱满/内容拒绝不归咎收件人：只记事件，不改联系人。
 		return nil
 	default:
-		// SoftCount：累计软退信，7 天内 ≥3 次转 bounced。
+		// SoftCount：累计软退信，7 天内 ≥3 次转 bounced 并写抑制。
 		return s.m.BumpSoftBounceTx(ctx, tx, p.Email, now)
 	}
 }
 
-func (s *Service) applyComplaintTx(ctx context.Context, tx *gorm.DB, p ProviderEventPayload) error {
+func (s *Service) applyComplaintTx(ctx context.Context, tx *gorm.DB, p ProviderEventPayload, logRow *mailmodel.MailLogEntity) error {
 	now := time.Now()
+	if eerr := s.recordProviderCampaignEventTx(ctx, tx, logRow, p.Email, mailmodel.EventTypeComplaint); eerr != nil {
+		return eerr
+	}
 	if aerr := s.m.AddSuppressionTx(ctx, tx, &mailmodel.MailSuppressionEntity{
 		Email: p.Email, Reason: mailmodel.SuppressionReasonComplaint, Source: strPtr("webhook"),
 	}); aerr != nil {
@@ -227,7 +266,7 @@ func (s *Service) applyComplaintTx(ctx context.Context, tx *gorm.DB, p ProviderE
 func (s *Service) eventParserFor(account *maildto.MailAccountWebhook) (provider.EventParser, error) {
 	switch strings.ToLower(strings.TrimSpace(account.Provider)) {
 	case "ses":
-		return &sesEventParser{}, nil
+		return &sesEventParser{topic: account.SNSTopicARN, verifier: provider.NewSNSVerifier()}, nil
 	case "", "smtp":
 		return &smtpEventParser{}, nil
 	}
@@ -235,12 +274,19 @@ func (s *Service) eventParserFor(account *maildto.MailAccountWebhook) (provider.
 }
 
 // sesEventParser 适配投递商包里的 SES 验签与解析（不需要发送配置）。
-// 优先按真实 SNS 证书验签；非 SNS 直投（或测试）回退到账号级 HMAC。
-type sesEventParser struct{}
+// SNS 原生回调与账号 HMAC 直投独立验证，SNS 失败不能降级到直投。
+type sesEventParser struct {
+	topic    string
+	verifier *provider.SNSVerifier
+}
 
-func (sesEventParser) Verify(r *http.Request, body []byte, secret string) error {
-	if env, perr := provider.ParseSNSEnvelope(body); perr == nil && strings.TrimSpace(env.Signature) != "" {
-		return provider.NewSNSVerifier().VerifySNS(env)
+func (p sesEventParser) Verify(r *http.Request, body []byte, secret string) error {
+	env, err := provider.ParseSNSEnvelope(body)
+	if err != nil {
+		return err
+	}
+	if env.Signature != "" || env.TopicArn != "" || env.SignatureVersion != "" || env.SigningCertURL != "" || env.SubscribeURL != "" || env.Token != "" || env.Type != "" && env.Type != "Notification" {
+		return p.verifier.VerifySNS(env, p.topic)
 	}
 	return provider.VerifyHMAC(r, body, secret)
 }

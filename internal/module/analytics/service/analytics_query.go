@@ -2,6 +2,7 @@ package analyticsservice
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"slices"
 	"strings"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	analyticscontract "go_wp/internal/module/analytics/contract"
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	analyticsenums "go_wp/internal/module/analytics/enums"
 	analyticsmodel "go_wp/internal/module/analytics/model"
@@ -114,7 +116,8 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 				if after := strings.TrimSpace(req.PathAfter); after != "" {
 					pathRows, err = s.m.RollupSiteByPathKeyset(ctx, projectID, siteID, from, to, req.PathAfterViews, after, limit)
 				} else {
-					pathRows, err = s.m.RollupSiteByPath(ctx, projectID, siteID, from, to, (page-1)*limit, limit)
+					page = pagination.ClampPage(page, limit, pathTotal)
+					pathRows, err = s.m.RollupSiteByPath(ctx, projectID, siteID, from, to, pagination.PageOffset(page, limit), limit)
 				}
 			}
 		} else {
@@ -131,7 +134,8 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 				if after := strings.TrimSpace(req.PathAfter); after != "" {
 					pathRows, err = s.m.RollupByPathKeyset(ctx, projectID, from, to, req.PathAfterViews, after, limit)
 				} else {
-					pathRows, err = s.m.RollupByPath(ctx, projectID, from, to, (page-1)*limit, limit)
+					page = pagination.ClampPage(page, limit, pathTotal)
+					pathRows, err = s.m.RollupByPath(ctx, projectID, from, to, pagination.PageOffset(page, limit), limit)
 				}
 			}
 		}
@@ -156,8 +160,15 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 				if pathTotal, err = s.m.CountSitePathTotal(ctx, projectID, siteID, from, to); err != nil {
 					return nil, err
 				}
-				if pathRows, err = s.m.CountSiteByPath(ctx, projectID, siteID, from, to, (page-1)*limit, limit); err != nil {
-					return nil, err
+				if after := strings.TrimSpace(req.PathAfter); after != "" {
+					if pathRows, err = s.m.CountSiteByPathKeyset(ctx, projectID, siteID, from, to, req.PathAfterViews, after, limit); err != nil {
+						return nil, err
+					}
+				} else {
+					page = pagination.ClampPage(page, limit, pathTotal)
+					if pathRows, err = s.m.CountSiteByPath(ctx, projectID, siteID, from, to, pagination.PageOffset(page, limit), limit); err != nil {
+						return nil, err
+					}
 				}
 			}
 		} else {
@@ -176,8 +187,15 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 				if pathTotal, err = s.m.CountPathTotal(ctx, projectID, from, to); err != nil {
 					return nil, err
 				}
-				if pathRows, err = s.m.CountByPath(ctx, projectID, from, to, (page-1)*limit, limit); err != nil {
-					return nil, err
+				if after := strings.TrimSpace(req.PathAfter); after != "" {
+					if pathRows, err = s.m.CountByPathKeyset(ctx, projectID, from, to, req.PathAfterViews, after, limit); err != nil {
+						return nil, err
+					}
+				} else {
+					page = pagination.ClampPage(page, limit, pathTotal)
+					if pathRows, err = s.m.CountByPath(ctx, projectID, from, to, pagination.PageOffset(page, limit), limit); err != nil {
+						return nil, err
+					}
 				}
 			}
 		}
@@ -417,19 +435,27 @@ func (s *Service) RollupRecent(ctx context.Context) (projects int, err error) {
 			continue
 		}
 		days := 0
+		backfillComplete := true
 		for d := start; ok && !d.After(yesterday) && days < rollupBackfillMaxDays; d = d.AddDate(0, 0, 1) {
 			if rerr := s.rollupOne(ctx, id, d, d, d.AddDate(0, 0, 1)); rerr != nil {
 				lastErr = rerr
+				backfillComplete = false
 				break
 			}
 			days++
 		}
-		if days >= rollupBackfillMaxDays {
+		if ok && backfillComplete && days >= rollupBackfillMaxDays && !start.AddDate(0, 0, days).After(yesterday) {
+			// 补齐未追平昨日时不继续汇总 yesterday/today，避免 MAX(day) 水位越过缺口永久跳过历史天。
+			backfillComplete = false
 			logger.Scene("analytics").With("project_id", id).With("days", days).
 				Warn("访问统计补齐达到单次上限，剩余天数由下次任务继续")
 		}
+		if !backfillComplete {
+			continue
+		}
 		if rerr := s.rollupOne(ctx, id, yesterday, yesterday, today); rerr != nil {
 			lastErr = rerr
+			continue
 		}
 		if rerr := s.rollupOne(ctx, id, today, today, today.AddDate(0, 0, 1)); rerr != nil {
 			lastErr = rerr
@@ -491,12 +517,26 @@ func (s *Service) PurgeExpiredViews(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	now := time.Now().UTC()
+	today := dayStart(s.now())
 	for _, p := range policies {
 		if p.RetentionDays <= 0 {
 			continue
 		}
-		cutoff := now.AddDate(0, 0, -p.RetentionDays)
+		// 仅按 UTC 自然日边界截断，且不得越过已完成日汇总的水位（避免清理未汇总或昨日半天明细）。
+		cutoff := today.AddDate(0, 0, -p.RetentionDays)
+		lastRolled, hasRolled, rerr := s.m.LastRolledDay(ctx, p.ProjectID)
+		if rerr != nil {
+			logger.Scene("analytics").With("project_id", p.ProjectID).Error(rerr, "读取汇总水位失败，跳过过期明细清理")
+			continue
+		}
+		if !hasRolled {
+			logger.Scene("analytics").With("project_id", p.ProjectID).Info("工程尚无日汇总记录，跳过过期明细清理")
+			continue
+		}
+		rolledCutoff := lastRolled.AddDate(0, 0, 1)
+		if rolledCutoff.Before(cutoff) {
+			cutoff = rolledCutoff
+		}
 		n, derr := s.m.DeleteViewsBefore(ctx, p.ProjectID, cutoff)
 		if derr != nil {
 			logger.Scene("analytics").With("project_id", p.ProjectID).Error(derr, "清理过期访问明细失败")
@@ -533,4 +573,33 @@ func StartAnalyticsRetentionScheduler(ctx context.Context, svc *Service) func() 
 		Interval: analyticsRetentionInterval,
 		Timeout:  5 * time.Minute,
 	}.Start(ctx)
+}
+
+// LoadSEOOverview 按可访问工程确定站点候选和该工程的热门路径，体检时再按所选站点核验归属。
+func LoadSEOOverview(ctx context.Context, requested string, projects projectcontract.ProjectLister, sites projectcontract.SiteReader, traffic analyticscontract.TrafficReader) (*analyticsdto.SEOOverview, error) {
+	all, err := projects.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := &analyticsdto.SEOOverview{Projects: all, SelectedProject: projectcontract.PickSelected(requested, all)}
+	if out.SelectedProject == "" {
+		return out, nil
+	}
+	if sites != nil {
+		out.Sites, err = sites.ListSites(ctx, out.SelectedProject)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if traffic != nil {
+		summary, err := traffic.Summary(ctx, &analyticsdto.SummaryReq{ProjectID: out.SelectedProject, PathPage: 1, PathLimit: 10})
+		if err != nil {
+			return nil, err
+		}
+		if summary != nil {
+			out.Paths = summary.Paths
+			out.HasPaths = len(out.Paths) > 0
+		}
+	}
+	return out, nil
 }

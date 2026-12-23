@@ -121,7 +121,7 @@ func (s *Service) ListCampaigns(ctx context.Context, req *maildto.CampaignListRe
 			return nil, err
 		}
 	}
-	res = &maildto.CampaignListResp{Items: make([]maildto.CampaignItem, 0, len(list)), Total: total, Page: page, PageSize: size}
+	res = &maildto.CampaignListResp{Pagination: pagination.NewPage(total, page, size), Items: make([]maildto.CampaignItem, 0, len(list)), Total: total, Page: page, PageSize: size}
 	names := s.segmentNames(ctx)
 	for _, e := range list {
 		item := campaignItemOf(e)
@@ -219,7 +219,7 @@ func (s *Service) StartCampaign(ctx context.Context, req *maildto.StartCampaignR
 		baseVars[k] = v
 	}
 	campHTML, campText := bodyOf(tpl)
-	if _, _, _, rerr := RenderTemplate(tpl.Subject, campHTML, campText, withSampleVars(baseVars)); rerr != nil {
+	if _, _, _, rerr := RenderTemplate(messageSubject(c.Subject, tpl.Subject), campHTML, campText, withSampleVars(baseVars)); rerr != nil {
 		return nil, rerr
 	}
 
@@ -259,7 +259,8 @@ func (s *Service) StartCampaign(ctx context.Context, req *maildto.StartCampaignR
 		startPhase = campaignPhaseTest
 	}
 	if err = enqueueCampaignDispatch(CampaignDispatchPayload{CampaignID: c.ID, AfterID: 0, Phase: startPhase}); err != nil {
-		// 群发禁止同步兜底：入队失败把活动退回草稿并明确报错，不静默吞掉。
+		// 群发禁止同步兜底：入队失败把活动退回草稿并清理本次受众快照，避免修改分群后误发旧受众。
+		_ = s.m.ClearSnapshotRecipients(ctx, c.ID)
 		if rerr := s.m.UpdateCampaignFields(ctx, c.ID, map[string]any{"status": mailmodel.CampaignStatusDraft, "update_time": now}); rerr != nil {
 			logger.Scene("mail").With("campaign_id", c.ID).
 				Error(rerr, "启动失败后状态退回草稿也失败：活动停在发送中且无人投递")
@@ -359,12 +360,19 @@ func (s *Service) DispatchCampaign(ctx context.Context, req CampaignDispatchPayl
 	var abVariants []*mailmodel.MailCampaignVariantEntity
 	var winner *mailmodel.MailCampaignVariantEntity
 	if abEnabled {
-		abVariants, _ = s.m.ListVariants(ctx, campaignID)
+		abVariants, err = s.m.ListVariants(ctx, campaignID)
+		if err != nil {
+			return err
+		}
 		if phase == campaignPhaseFull {
 			for _, v := range abVariants {
 				if v.IsWinner {
 					winner = v
 				}
+			}
+			// 非事务队列可能在选胜事务提交前就被消费。未看见胜者时先重试，不能回落基线。
+			if winner == nil && len(abVariants) > 0 && c.ABSamplePct > 0 {
+				return mailenums.Err(mailenums.ErrInvalidParam)
 			}
 		}
 	}
@@ -408,14 +416,14 @@ func (s *Service) DispatchCampaign(ctx context.Context, req CampaignDispatchPayl
 		}
 		// 营销口径按全部原因抑制：命中即跳过，不落 pending（省一次无谓投递尝试）。
 		if suppressed[strings.ToLower(strings.TrimSpace(contact.Email))] {
-			logID, _ := s.writeCampaignLog(ctx, campaignID, contact.ID, contact.Email, tpl.TemplateKey, tpl.Subject, c.AccountID, mailmodel.LogStatusSuppressed, "")
+			logID, _ := s.writeCampaignLog(ctx, campaignID, contact.ID, contact.Email, tpl.TemplateKey, messageSubject(c.Subject, tpl.Subject), c.AccountID, mailmodel.LogStatusSuppressed, "")
 			_ = s.m.MarkSnapshotRecipient(ctx, campaignID, contact.ID, "suppressed", logID)
 			continue
 		}
 
 		subject, html, text, variantID, rerr := s.campaignBodyFor(ctx, c, tpl, contact, baseVars, abVariants, phase, winner)
 		if rerr != nil {
-			logID, _ := s.writeCampaignLog(ctx, campaignID, contact.ID, contact.Email, tpl.TemplateKey, tpl.Subject, c.AccountID, mailmodel.LogStatusFailed, rerr.Error())
+			logID, _ := s.writeCampaignLog(ctx, campaignID, contact.ID, contact.Email, tpl.TemplateKey, messageSubject(c.Subject, tpl.Subject), c.AccountID, mailmodel.LogStatusFailed, rerr.Error())
 			_ = s.m.MarkSnapshotRecipient(ctx, campaignID, contact.ID, "failed", logID)
 			continue
 		}
@@ -504,7 +512,7 @@ func (s *Service) campaignBodyFor(ctx context.Context, c *mailmodel.MailCampaign
 		vars["name"] = *contact.Name
 	}
 	sendHTML, sendText := bodyOf(tpl)
-	baseSubject := tpl.Subject
+	baseSubject := messageSubject(c.Subject, tpl.Subject)
 	var v *mailmodel.MailCampaignVariantEntity
 	if c.ABEnabled {
 		if phase == campaignPhaseFull {
@@ -690,6 +698,13 @@ func (s *Service) handleMailSend(ctx context.Context, raw []byte) error {
 		// 活动日志或显式标记为营销用途的队列发送均按营销口径做限速与风控：取不到令牌不算失败，延迟重投。
 		if campaignID > 0 || p.Purpose == string(SendPurposeMarketing) {
 			in.Purpose = SendPurposeMarketing
+			blocked, err := svc.isSuppressed(ctx, in.To, in.Purpose)
+			if err != nil {
+				return err
+			}
+			if blocked {
+				return svc.m.UpdateLogResult(ctx, p.LogID, map[string]any{"status": mailmodel.LogStatusSuppressed})
+			}
 			wait, rerr := svc.acquireMarketingSlot(ctx, in, p.LogID)
 			if rerr != nil && !errors.Is(rerr, errRiskBlocked) {
 				return rerr
@@ -893,9 +908,22 @@ func (s *Service) CampaignReport(ctx context.Context, campaignID uint64, page, p
 			*t.dst = n
 		}
 	}
+	// 180 天事件保留期清理后明细归零，回退读取已固化的 open_count / click_count。
+	if int64(c.OpenCount) > res.Opened {
+		res.Opened = int64(c.OpenCount)
+	}
+	if int64(c.ClickCount) > res.Clicked {
+		res.Clicked = int64(c.ClickCount)
+	}
 	counts, _ := s.m.CountEventsByType(ctx, campaignID)
 	res.OpenEvents = counts[mailmodel.EventTypeOpen]
+	if res.OpenEvents < res.Opened {
+		res.OpenEvents = res.Opened
+	}
 	res.ClickEvents = counts[mailmodel.EventTypeClick]
+	if res.ClickEvents < res.Clicked {
+		res.ClickEvents = res.Clicked
+	}
 
 	delivered := res.Target - res.Failed
 	if delivered > 0 {
@@ -922,6 +950,7 @@ func (s *Service) CampaignReport(ctx context.Context, campaignID uint64, page, p
 	}
 	if rerr == nil {
 		res.Total = total
+		res.Pagination = pagination.NewPage(total, res.Page, pageSize)
 		res.Recipients = make([]maildto.RecipientItem, 0, len(rows))
 		for _, r := range rows {
 			item := maildto.RecipientItem{
@@ -966,8 +995,11 @@ func nullableSegmentID(id uint64) any {
 	return id
 }
 
-// snapshotAudience 分批把符合条件的联系人写进活动快照（幂等，重复启动不重复插入）。
+// snapshotAudience 先清空旧受众快照再分批写入本次符合条件的联系人，避免重跑时旧分群残留误发。
 func (s *Service) snapshotAudience(ctx context.Context, campaignID uint64, cond *SegmentCondition) error {
+	if err := s.m.ClearSnapshotRecipients(ctx, campaignID); err != nil {
+		return err
+	}
 	var afterID uint64
 	for {
 		batch, err := s.m.ListContactsByCondition(ctx, cond.SQL, cond.Args, afterID, campaignDispatchBatch)

@@ -1,13 +1,14 @@
 package mailhttp
 
 import (
+	mailservice "go_wp/internal/module/mail/service"
 	"net/http"
 	"strings"
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/pagination"
+
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -29,7 +30,7 @@ func (h *Handle) MailSegmentsPage(c *web.Ctx) {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	res, serr := h.svc.ListSegmentsPage(c.Request().Context(), "", mailPageNumber(lq.Page), mailSegmentsPageSize)
+	res, serr := h.svc.ListSegmentsPage(c.Request().Context(), "", mailservice.ListPageNumber(lq.Page), mailSegmentsPageSize)
 	if serr != nil {
 		pageview.RenderPage(c, SegmentsPageTemplate, &maildto.SegmentsPageResp{Err: mailErrMsg(c, serr), Segments: []any{}})
 		return
@@ -40,9 +41,7 @@ func (h *Handle) MailSegmentsPage(c *web.Ctx) {
 // segmentsPageView 装配分群列表页数据（行 + 分页事实）。
 func segmentsPageView(res *maildto.SegmentListResp) *maildto.SegmentsPageResp {
 	view := &maildto.SegmentsPageResp{Segments: utils.AnySlice(res.Items), Page: res.Page}
-	view.Pagination = pagination.Page{
-		Total: res.Total, Page: res.Page, Limit: mailSegmentsPageSize, Base: "/admin/mail/segments",
-	}
+	view.Pagination = res.Pagination
 	return view
 }
 

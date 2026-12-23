@@ -2,17 +2,16 @@ package commenthttp
 
 import (
 	"context"
-	"net/url"
 	"strconv"
 	"strings"
 
 	commentcontract "go_wp/internal/module/comment/contract"
 	commentdto "go_wp/internal/module/comment/dto"
 	commentenums "go_wp/internal/module/comment/enums"
+	commentservice "go_wp/internal/module/comment/service"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -32,36 +31,20 @@ type commentsPageData struct {
 	StatusOptions   []commentdto.CommentOptionResp
 	EntityOptions   []commentdto.CommentOptionResp
 
-	FilterStatus      string
 	FilterStatuses    []string
-	FilterEntity      string
 	FilterEntityTypes []string
 	FilterEntityID    string
-	FilterEntityKw    string
 	FilterKeyword     string
 	HasFilter         bool
-	FilterValues      commentdto.CommentFilterValues
-
-	Total int64
-	Page  int
 
 	NoProject bool
-
-	LoadErr string
-
-	HasRows bool
 
 	Pagination pagination.Page
 }
 
-func (h *Handle) render(c *web.Ctx, d *commentsPageData) {
-	d.Pagination = paginationFacts(d.Total, d.Page, d.FilterValues)
-	pageview.RenderPage(c, CommentsPageTemplate, d)
-}
-
 func (h *Handle) CommentsPage(c *web.Ctx) {
 	ctx := c.Request().Context()
-	req, err := binding.ParseQuery[commentdto.CommentsPageQueryReq](c)
+	req, err := binding.Query[commentdto.CommentsPageQueryReq](c)
 	if err != nil {
 		pageview.FailParam(c, "comment")
 		return
@@ -70,9 +53,7 @@ func (h *Handle) CommentsPage(c *web.Ctx) {
 
 	projects, loadErr := h.listProjects(ctx)
 	if loadErr != nil {
-		data.Rows = []commentRow{}
-		data.LoadErr = response.MessageOf(c, "comment", loadErr)
-		h.render(c, data)
+		pageview.FailScene(c, "comment", loadErr)
 		return
 	}
 	data.Projects = projects
@@ -81,14 +62,16 @@ func (h *Handle) CommentsPage(c *web.Ctx) {
 		data.NoProject = true
 		data.Rows = []commentRow{}
 		h.fillCommentPageOptions(data)
-		h.render(c, data)
+		pageview.RenderPage(c, CommentsPageTemplate, data)
 		return
 	}
 
-	data.FilterValues = buildCommentFilterValues(data)
 	h.fillCommentPageOptions(data)
-	h.fillCommentPageRows(c, data)
-	h.render(c, data)
+	if err := h.fillCommentPageRows(ctx, data, req); err != nil {
+		pageview.FailScene(c, "comment", err)
+		return
+	}
+	pageview.RenderPage(c, CommentsPageTemplate, data)
 }
 
 func newCommentsPageData(req *commentdto.CommentsPageQueryReq) *commentsPageData {
@@ -99,28 +82,11 @@ func newCommentsPageData(req *commentdto.CommentsPageQueryReq) *commentsPageData
 	keyword := strings.TrimSpace(req.Keyword)
 	return &commentsPageData{
 		StatusOptions:     commentStatusOptions(nil),
-		FilterStatus:      firstCommentString(statuses),
 		FilterStatuses:    statuses,
-		FilterEntity:      firstCommentString(entityTypes),
 		FilterEntityTypes: entityTypes,
 		FilterEntityID:    entityID,
-		FilterEntityKw:    entityKw,
 		FilterKeyword:     keyword,
 		HasFilter:         len(statuses) > 0 || len(entityTypes) > 0 || entityID != "" || entityKw != "" || keyword != "",
-		Page:              req.Page,
-	}
-}
-
-func buildCommentFilterValues(d *commentsPageData) commentdto.CommentFilterValues {
-	return commentdto.CommentFilterValues{
-		Project:       d.SelectedProject,
-		Status:        d.FilterStatus,
-		Statuses:      d.FilterStatuses,
-		EntityType:    d.FilterEntity,
-		EntityTypes:   d.FilterEntityTypes,
-		EntityID:      d.FilterEntityID,
-		EntityKeyword: d.FilterEntityKw,
-		Keyword:       d.FilterKeyword,
 	}
 }
 
@@ -130,41 +96,14 @@ func (h *Handle) fillCommentPageOptions(d *commentsPageData) {
 	d.EntityOptions = commentEntityOptions(h.svc, d.FilterEntityTypes)
 }
 
-// fillCommentPageRows 取本页评论行；失败只记 LoadErr 与空行，由页面降级渲染。
-func (h *Handle) fillCommentPageRows(c *web.Ctx, d *commentsPageData) {
-	ctx := c.Request().Context()
-	req := &commentdto.AdminListReq{
-		ProjectID:   d.SelectedProject,
-		Status:      d.FilterStatus,
-		Statuses:    d.FilterStatuses,
-		EntityType:  d.FilterEntity,
-		EntityTypes: d.FilterEntityTypes,
-		EntityID:    d.FilterEntityID,
-		Keyword:     d.FilterKeyword,
-		Page:        d.Page,
-		PageSize:    commentsPageSize,
+func (h *Handle) fillCommentPageRows(ctx context.Context, d *commentsPageData, query *commentdto.CommentsPageQueryReq) error {
+	req, err := commentservice.ReviewFilter(ctx, h.lookup, d.SelectedProject, query)
+	if err != nil || req == nil {
+		return err
 	}
-	// 手输的对象关键词先由业务模块的只读检索解析成 id 集合；解析不出就是「没有匹配的评论」，
-	// 而不是退化成不过滤 —— 那会让筛选看起来生效却返回全量。
-	if req.EntityID == "" && d.FilterEntityKw != "" {
-		lookupType := ""
-		if len(d.FilterEntityTypes) == 1 {
-			lookupType = d.FilterEntityTypes[0]
-		}
-		req.EntityIDs = h.matchEntityIDs(ctx, d.SelectedProject, lookupType, d.FilterEntityKw)
-		if len(req.EntityIDs) == 0 {
-			d.Rows = []commentRow{}
-			d.Total = 0
-			return
-		}
-	}
-	res, listErr := h.svc.AdminList(ctx, req)
-	if listErr != nil {
-		if d.LoadErr == "" {
-			d.LoadErr = response.MessageOf(c, "comment", listErr)
-		}
-		d.Rows = []commentRow{}
-		return
+	res, err := h.svc.AdminList(ctx, req)
+	if err != nil {
+		return err
 	}
 	labels := commentEntityLabelMap(h.svc)
 	rows := make([]commentRow, 0, len(res.Items))
@@ -172,21 +111,7 @@ func (h *Handle) fillCommentPageRows(c *web.Ctx, d *commentsPageData) {
 		rows = append(rows, commentRowOf(labels, item))
 	}
 	d.Rows = rows
-	d.Total = res.Total
-	d.Page = res.Page
-}
-
-// matchEntityIDs 用装配进来的只读检索把关键词翻成实体 id；未装配时只按 id 片段匹配。
-func (h *Handle) matchEntityIDs(ctx context.Context, projectID, entityType, keyword string) []string {
-	keyword = strings.TrimSpace(keyword)
-	if keyword == "" {
-		return nil
-	}
-	if h.lookup != nil {
-		if ids, err := h.lookup.MatchEntityIDs(ctx, projectID, entityType, keyword, commentEntityMatchLimit); err == nil {
-			return ids
-		}
-	}
+	d.Pagination = res.Paging()
 	return nil
 }
 
@@ -196,15 +121,6 @@ func (h *Handle) listProjects(ctx context.Context) ([]projectdto.ProjectResp, er
 	}
 	return h.projects.List(ctx)
 }
-
-const (
-	commentsPath     = "/admin/comments"
-	commentsPageSize = 20
-
-	// commentEntityMatchLimit 是一次对象关键词最多解析出的实体数：
-	// 解析结果会变成 SQL 的 IN 清单，不能无上界。
-	commentEntityMatchLimit = 50
-)
 
 type commentRow struct {
 	ID               int64
@@ -346,37 +262,6 @@ func firstNonEmpty(values ...string) string {
 		if strings.TrimSpace(v) != "" {
 			return v
 		}
-	}
-	return ""
-}
-
-func paginationFacts(total int64, page int, f commentdto.CommentFilterValues) pagination.Page {
-	q := url.Values{}
-	q.Set("project", f.Project)
-	for _, s := range utils.MergeTrimmed(f.Status, f.Statuses) {
-		q.Add("status", s)
-	}
-	for _, et := range utils.MergeTrimmed(f.EntityType, f.EntityTypes) {
-		q.Add("entityType", et)
-	}
-	if f.EntityID != "" {
-		q.Set("entityId", f.EntityID)
-	}
-	if f.EntityKeyword != "" {
-		q.Set("entityKw", f.EntityKeyword)
-	}
-	if f.Keyword != "" {
-		q.Set("keyword", f.Keyword)
-	}
-	return pagination.Page{
-		Total: total, Page: page, Limit: commentsPageSize,
-		Base: commentsPath + "?" + q.Encode(),
-	}
-}
-
-func firstCommentString(vals []string) string {
-	if len(vals) > 0 {
-		return vals[0]
 	}
 	return ""
 }

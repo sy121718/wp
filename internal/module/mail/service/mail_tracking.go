@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"errors"
 	json "go_wp/pkg/jsonx"
+	stdhtml "html"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -189,6 +190,7 @@ func (s *Service) rewriteLinks(html string, p maildto.TrackPayload, base string)
 		case m[6] >= 0:
 			raw = html[m[6]:m[7]]
 		}
+		raw = stdhtml.UnescapeString(raw)
 		if !shouldTrackLink(raw) {
 			continue
 		}
@@ -292,17 +294,33 @@ func (s *Service) UnsubscribeByToken(ctx context.Context, token, ip, ua string) 
 		if recipient == "" {
 			return "", errors.New("退订链接缺少联系人信息")
 		}
+		var unsubContactID uint64
 		if uerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
 			if aerr := s.m.AddSuppressionTx(ctx, tx, &mailmodel.MailSuppressionEntity{
 				Email: recipient, Reason: mailmodel.SuppressionReasonUnsubscribe, Source: strPtr("email"),
 			}); aerr != nil {
 				return aerr
 			}
-			return s.m.UpdateContactStatusByEmailTx(ctx, tx, recipient, mailmodel.ContactStatusUnsubscribed, now)
+			if uerr := s.m.UpdateContactStatusByEmailTx(ctx, tx, recipient, mailmodel.ContactStatusUnsubscribed, now); uerr != nil {
+				return uerr
+			}
+			if ct, cerr := s.m.GetContactByEmailTx(ctx, tx, recipient); cerr == nil && ct != nil {
+				unsubContactID = ct.ID
+				return s.m.UpdateListMembersStatusByContactTx(ctx, tx, ct.ID, mailmodel.ListMemberStatusUnsubscribed, now)
+			} else if cerr != nil && !errors.Is(cerr, gorm.ErrRecordNotFound) {
+				return cerr
+			}
+			return nil
 		}); uerr != nil {
 			return "", uerr
 		}
+		if unsubContactID > 0 {
+			p.ContactID = unsubContactID
+		}
 		s.RecordTrackEvent(ctx, p, mailmodel.EventTypeUnsubscribe, ip, ua)
+		if unsubContactID > 0 {
+			s.OnContactUnsubscribed(ctx, unsubContactID)
+		}
 		return recipient, nil
 	}
 
@@ -311,6 +329,9 @@ func (s *Service) UnsubscribeByToken(ctx context.Context, token, ip, ua string) 
 			"status": mailmodel.ContactStatusUnsubscribed, "update_time": now,
 		}); uerr != nil {
 			return uerr
+		}
+		if err := s.m.UpdateListMembersStatusByContactTx(ctx, tx, contact.ID, mailmodel.ListMemberStatusUnsubscribed, now); err != nil {
+			return err
 		}
 		return s.m.AddSuppressionTx(ctx, tx, &mailmodel.MailSuppressionEntity{
 			Email: contact.Email, Reason: mailmodel.SuppressionReasonUnsubscribe, Source: strPtr("email"),

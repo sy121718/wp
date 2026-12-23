@@ -84,6 +84,7 @@ func TestTokenCreateValidatesInput(t *testing.T) {
 		{"scope 为空", aidto.TokenCreateReq{Name: "x", Scopes: nil, UserID: testUserID}, aienums.ErrTokenScopeRequired},
 		{"scope 全是空白", aidto.TokenCreateReq{Name: "x", Scopes: []string{" ", ""}, UserID: testUserID}, aienums.ErrTokenScopeRequired},
 		{"含未知权限点", aidto.TokenCreateReq{Name: "x", Scopes: []string{"order:lst"}, UserID: testUserID}, aienums.ErrTokenScopeUnknown},
+		{"用途超过 80 字符", aidto.TokenCreateReq{Name: strings.Repeat("a", 81), Scopes: []string{"order:list"}, UserID: testUserID}, aienums.ErrInvalidParam},
 		{"没带账号", aidto.TokenCreateReq{Name: "x", Scopes: []string{"order:list"}}, aienums.ErrUserRequired},
 	}
 	for _, c := range cases {

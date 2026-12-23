@@ -39,6 +39,7 @@ type SlotView struct {
 type EntityDetail struct {
 	EntityType string
 	EntityID   string
+	EntityKind string
 	Title      string
 	Path       string
 	Lang       string
@@ -76,17 +77,10 @@ func (s *Service) ListEntities(ctx context.Context, in l10ndto.ListReq) (paginat
 	}
 	if len(syncFilters) > 0 || draftFilter != "" {
 		items = filterCompletion(items, syncFilters, draftFilter)
-		out.Items = items
-		out.Total = int64(len(items))
-		out.Page = 1
-		out.Limit = limit
-		return out, nil
+		paged, _ := pagination.Slice(items, page, limit)
+		return pagination.NewResult(paged, int64(len(items)), page, limit), nil
 	}
-	out.Items = items
-	out.Total = res.Total
-	out.Page = res.Page
-	out.Limit = res.Limit
-	return out, nil
+	return pagination.NewResult(items, res.Total, res.Page, res.Limit), nil
 }
 
 // EntityDetailOf 读取实体在目标语种下的槽位对照。
@@ -126,7 +120,40 @@ func (s *Service) EntityDetailOf(ctx context.Context, projectID, entityType, ent
 	if err != nil {
 		return EntityDetail{}, err
 	}
+	if entityType == l10n.EntityNavigation && s.directory != nil {
+		detail.EntityKind = s.lookupNavigationKind(ctx, projectID, entityID, detail.Title)
+	}
 	return detail, nil
+}
+
+// lookupNavigationKind 从目录读出导航实体的 kind（navigation 目录把 kind 放在 Path 字段）。
+func (s *Service) lookupNavigationKind(ctx context.Context, projectID, entityID, title string) string {
+	const pageSize = 100
+	search := func(keyword string) string {
+		for page := 1; page <= 20; page++ {
+			res, err := s.directory.List(ctx, projectID, l10n.EntityNavigation, l10ncontract.EntityQuery{
+				Page: page, Limit: pageSize, Keyword: keyword,
+			})
+			if err != nil || len(res.Items) == 0 {
+				return ""
+			}
+			for _, item := range res.Items {
+				if item.ID == entityID {
+					return strings.Trim(strings.TrimSpace(item.Path), "/")
+				}
+			}
+			if int64(page*pageSize) >= res.Total {
+				return ""
+			}
+		}
+		return ""
+	}
+	if t := strings.TrimSpace(title); t != "" {
+		if kind := search(t); kind != "" {
+			return kind
+		}
+	}
+	return search("")
 }
 
 // entityTitleAndPath 用主语言原文给出实体的可读标题与路径。

@@ -1,11 +1,46 @@
 package imbotdto
 
 import (
+	"net/url"
 	"strings"
+
+	"github.com/google/uuid"
 
 	imbotenums "go_wp/internal/module/imbot/enums"
 	"go_wp/pkg/validate"
 )
+
+func isValidUUID(raw string) bool {
+	_, err := uuid.Parse(strings.TrimSpace(raw))
+	return err == nil
+}
+
+func checkUUID(raw string) error {
+	if !isValidUUID(raw) {
+		return imbotenums.Err(imbotenums.ErrImBadParam)
+	}
+	return nil
+}
+
+// ValidateCustomBaseURL 校验自定义上游端点必须是合法且非空 host 的 HTTPS（或企微 WSS）地址，禁止携带 userinfo。
+func ValidateCustomBaseURL(platform, raw string) error {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil
+	}
+	u, err := url.Parse(raw)
+	if err != nil || strings.TrimSpace(u.Host) == "" || u.User != nil {
+		return imbotenums.Err(imbotenums.ErrImBadParam)
+	}
+	scheme := strings.ToLower(u.Scheme)
+	if scheme == "https" {
+		return nil
+	}
+	if platform == imbotenums.PlatformWeComBot && scheme == "wss" {
+		return nil
+	}
+	return imbotenums.Err(imbotenums.ErrImBadParam)
+}
 
 // BotFormReq 是新建或更新 IM 机器人的表单绑定请求。
 type BotFormReq struct {
@@ -31,6 +66,7 @@ func (r *BotFormReq) Validate() error {
 	r.BaseURL = strings.TrimSpace(r.BaseURL)
 	r.Remark = strings.TrimSpace(r.Remark)
 	return validate.Check(
+		validate.When(r.ID != "", func() error { return checkUUID(r.ID) }),
 		validate.RequireString(&r.Name, imbotenums.Err(imbotenums.ErrImBadParam)),
 		validate.MaxRunes(&r.Name, 120, imbotenums.Err(imbotenums.ErrImBadParam)),
 		validate.OneOf(&r.Platform, imbotenums.Err(imbotenums.ErrImBadParam),
@@ -41,6 +77,7 @@ func (r *BotFormReq) Validate() error {
 			return validate.RequireString(&r.AppSecret, imbotenums.Err(imbotenums.ErrImBadParam))
 		}),
 		validate.MaxRunes(&r.BaseURL, 512, imbotenums.Err(imbotenums.ErrImBadParam)),
+		ValidateCustomBaseURL(r.Platform, r.BaseURL),
 		validate.MaxRunes(&r.Remark, 500, imbotenums.Err(imbotenums.ErrImBadParam)),
 	)
 }
@@ -55,6 +92,9 @@ func (r *BotIDReq) Validate() error {
 		return imbotenums.Err(imbotenums.ErrImBadParam)
 	}
 	r.ID = strings.TrimSpace(r.ID)
+	if !isValidUUID(r.ID) {
+		return imbotenums.Err(imbotenums.ErrImBadParam)
+	}
 	return nil
 }
 
@@ -69,6 +109,9 @@ func (r *BotStatusReq) Validate() error {
 		return imbotenums.Err(imbotenums.ErrImBadParam)
 	}
 	r.ID = strings.TrimSpace(r.ID)
+	if !isValidUUID(r.ID) {
+		return imbotenums.Err(imbotenums.ErrImBadParam)
+	}
 	return validate.OneOf(&r.Status, imbotenums.Err(imbotenums.ErrImBadParam),
 		imbotenums.StatusDisabled, imbotenums.StatusEnabled)
 }
@@ -91,6 +134,7 @@ func (r *BotTestReq) Validate() error {
 	r.Content = strings.TrimSpace(r.Content)
 	return validate.Check(
 		validate.RequireString(&r.ID, imbotenums.Err(imbotenums.ErrImBadParam)),
+		checkUUID(r.ID),
 		validate.OneOf(&r.TargetType, imbotenums.Err(imbotenums.ErrImBadParam),
 			imbotenums.TargetUser, imbotenums.TargetChat),
 		validate.RequireString(&r.TargetID, imbotenums.Err(imbotenums.ErrImBadParam)),
@@ -127,8 +171,11 @@ func (r *ReportJobFormReq) Validate() error {
 	r.TargetID = strings.TrimSpace(r.TargetID)
 	r.CronExpr = strings.TrimSpace(r.CronExpr)
 	return validate.Check(
+		validate.When(r.ID != "", func() error { return checkUUID(r.ID) }),
 		validate.RequireString(&r.ProjectID, imbotenums.Err(imbotenums.ErrImProjReq)),
+		checkUUID(r.ProjectID),
 		validate.RequireString(&r.BotID, imbotenums.Err(imbotenums.ErrImBadParam)),
+		checkUUID(r.BotID),
 		validate.RequireString(&r.Name, imbotenums.Err(imbotenums.ErrImBadParam)),
 		validate.MaxRunes(&r.Name, 120, imbotenums.Err(imbotenums.ErrImBadParam)),
 		validate.OneOf(&r.TargetType, imbotenums.Err(imbotenums.ErrImBadParam),
@@ -184,7 +231,9 @@ func (r *ReportJobIDReq) Validate() error {
 	r.ProjectID = strings.TrimSpace(r.ProjectID)
 	return validate.Check(
 		validate.RequireString(&r.ID, imbotenums.Err(imbotenums.ErrImBadParam)),
+		checkUUID(r.ID),
 		validate.RequireString(&r.ProjectID, imbotenums.Err(imbotenums.ErrImProjReq)),
+		checkUUID(r.ProjectID),
 	)
 }
 
@@ -233,7 +282,7 @@ func (r *DirectBindReq) Validate() error {
 	r.BotID = strings.TrimSpace(r.BotID)
 	r.ExternalUserID = strings.TrimSpace(r.ExternalUserID)
 	r.ExternalName = strings.TrimSpace(r.ExternalName)
-	if r.BotID == "" || r.AdminUserID == 0 || r.ExternalUserID == "" {
+	if r.BotID == "" || !isValidUUID(r.BotID) || r.AdminUserID == 0 || r.ExternalUserID == "" {
 		return imbotenums.Err(imbotenums.ErrImBadParam)
 	}
 	return nil

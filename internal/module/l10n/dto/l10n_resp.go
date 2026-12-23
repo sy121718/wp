@@ -1,6 +1,10 @@
 package l10ndto
 
-import "time"
+import (
+	"time"
+
+	"go_wp/pkg/pagination"
+)
 
 // SlotView 是槽位卡片的渲染事实（模板只做显示）。
 type SlotCard struct {
@@ -64,11 +68,12 @@ type ListPageView struct {
 	Types      []string
 	TypeLabels map[string]string
 
-	Rows    []EntityRowView
-	Total   int64
-	Page    int
-	Limit   int
-	ReqPath string
+	Rows       []EntityRowView
+	Total      int64
+	Page       int
+	Limit      int
+	Pagination pagination.Page
+	ReqPath    string
 
 	// AIAvailable 表示组合根装配了槽位翻译器；Setting 是工程级预译设置。
 	AIAvailable bool
@@ -116,8 +121,9 @@ type EditorPageView struct {
 	EntityType string
 	EntityID   string
 	// TypeKey / TypeFallb 是实体类型的中文名（key + 中文兜底），模板取词即可。
-	TypeKey    string
-	TypeFallb  string
+	TypeKey     string
+	TypeFallb   string
+	EntityKind  string
 	Title       string
 	Path        string
 	DefaultLang string

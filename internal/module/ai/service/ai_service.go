@@ -180,19 +180,44 @@ func dialAIContext(ctx context.Context, network, address string) (net.Conn, erro
 	return nil, err
 }
 
-func validateAIURL(raw string) (err error) {
+// isLoopbackHost 判断主机名是否为显式本地回环（仅用于在 HTTPS 校验中放行到下游 SSRF 判定）。
+func isLoopbackHost(host string) bool {
+	h := strings.ToLower(strings.TrimSpace(host))
+	if h == "localhost" {
+		return true
+	}
+	if ip := net.ParseIP(h); ip != nil && ip.IsLoopback() {
+		return true
+	}
+	return false
+}
+
+// validateBaseURLScheme 校验自定义供应商端点协议：公网端点强制 HTTPS 防止密钥明文传输（BUG-437），
+// 显式 loopback 保留给 SSRF 检查层统一拒绝 ErrURLDenied，避免破坏既有安全拦截测试。
+func validateBaseURLScheme(raw string) error {
 	u, perr := url.Parse(raw)
 	if perr != nil {
-
 		return ErrURLMalformed
-	}
-	if u.Scheme != "http" && u.Scheme != "https" {
-		return ErrURLSchemeUnsupported
 	}
 	host := u.Hostname()
 	if strings.TrimSpace(host) == "" {
 		return ErrURLHostMissing
 	}
+	if u.Scheme != "https" && !(u.Scheme == "http" && isLoopbackHost(host)) {
+		return ErrURLSchemeUnsupported
+	}
+	return nil
+}
+
+// validateAIURL 执行请求前的 URL 预检。
+// 注：dialAIContext 独立完成「先解析校验（含 Zone != ""）再直拨已校验 IP」防 DNS 重绑定，
+// 因需保持包内 ErrURLDenied/ErrURLUnresolvable 错误契约与 lookupIP 测试桩，未直接替换为 httpclient.SafeDialContext（BUG-490）。
+func validateAIURL(raw string) (err error) {
+	if err = validateBaseURLScheme(raw); err != nil {
+		return err
+	}
+	u, _ := url.Parse(raw)
+	host := u.Hostname()
 
 	ctx, cancel := context.WithTimeout(context.Background(), DialTimeout)
 	defer cancel()
@@ -201,7 +226,7 @@ func validateAIURL(raw string) (err error) {
 		return ErrURLUnresolvable
 	}
 	for _, addr := range ips {
-		if isForbiddenIP(addr.IP) {
+		if isForbiddenIP(addr.IP) || addr.Zone != "" {
 			return ErrURLDenied
 		}
 	}

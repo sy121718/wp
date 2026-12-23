@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"go_wp/pkg/queue"
 	"testing"
 	"time"
 
@@ -72,7 +73,7 @@ func TestABCampaignDispatchUsesVariantsAndSelectsWinner(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	enableFeatureQueue(t)
+	queue.UseMemory(t)
 	if err := f.svc.DispatchCampaign(ctx, mailservice.CampaignDispatchPayload{CampaignID: item.ID}); err != nil {
 		t.Fatalf("展开失败: %v", err)
 	}

@@ -243,3 +243,17 @@ func TestEntityTypeLabelsUseOwnerDeclaredLabel(t *testing.T) {
 		t.Fatalf("第一个类型应返回拥有者声明的词条 key 与兜底，实际 %+v", labels[0])
 	}
 }
+
+func TestNormalizeRatingOnlyAllowedForTopLevelProduct(t *testing.T) {
+	r5 := 5
+	parent := int64(10)
+	if got, err := normalizeRating(&r5, "product", nil); err != nil || got == nil || *got != 5 {
+		t.Fatalf("商品顶层评论应允许 5 星评分，实际 got=%v err=%v", got, err)
+	}
+	if _, err := normalizeRating(&r5, "article", nil); err == nil || err.Error() != commentenums.ErrRatingInvalid {
+		t.Fatalf("非商品实体评分必须被拒，实际 err=%v", err)
+	}
+	if _, err := normalizeRating(&r5, "product", &parent); err == nil || err.Error() != commentenums.ErrRatingInvalid {
+		t.Fatalf("回复评论评分必须被拒，实际 err=%v", err)
+	}
+}

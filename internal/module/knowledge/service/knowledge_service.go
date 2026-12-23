@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -27,7 +28,22 @@ import (
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/queue"
+	"go_wp/pkg/rls"
 )
+
+func validateUUIDParam(raw string) error {
+	if _, err := uuid.Parse(strings.TrimSpace(raw)); err != nil {
+		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
+	}
+	return nil
+}
+
+func mapRLSErr(err error) error {
+	if errors.Is(err, rls.ErrInvalidProjectID) {
+		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
+	}
+	return err
+}
 
 const (
 	// TaskKnowledgeBuildSpace 是知识库向量空间异步重建的持久化队列任务类型。
@@ -216,6 +232,9 @@ func (s *Service) Import(ctx context.Context, req *knowledgedto.KnowledgeImportR
 	if projectID == "" || title == "" || content == "" || len(content) > documentLimit {
 		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
 	}
+	if err := validateUUIDParam(projectID); err != nil {
+		return err
+	}
 	docKey := strings.TrimSpace(req.DocKey)
 	if docKey == "" {
 		docKey = "doc-" + uuid.NewString()
@@ -262,9 +281,15 @@ func (s *Service) Delete(ctx context.Context, projectID, documentID string) erro
 	if projectID == "" || documentID == "" {
 		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
 	}
+	if err := validateUUIDParam(projectID); err != nil {
+		return err
+	}
+	if err := validateUUIDParam(documentID); err != nil {
+		return err
+	}
 	deleted, err := s.m.SoftDelete(ctx, projectID, documentID)
 	if err != nil {
-		return err
+		return mapRLSErr(err)
 	}
 	if !deleted {
 		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeMissing)
@@ -278,6 +303,9 @@ func (s *Service) Search(ctx context.Context, req knowledgecontract.SearchReq) (
 	query := strings.TrimSpace(req.Query)
 	if projectID == "" || query == "" {
 		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
+	}
+	if err := validateUUIDParam(projectID); err != nil {
+		return nil, err
 	}
 	limit := req.Limit
 	if limit <= 0 {
@@ -365,6 +393,9 @@ func (s *Service) SaveSpace(ctx context.Context, req *knowledgedto.EmbeddingSpac
 		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
 	}
 	projectID := strings.TrimSpace(req.Project)
+	if err := validateUUIDParam(projectID); err != nil {
+		return err
+	}
 	spaceKey := strings.TrimSpace(req.SpaceKey)
 	existing, err := s.m.SpaceByKey(ctx, projectID, spaceKey)
 	if err != nil {
@@ -436,6 +467,12 @@ func (s *Service) EnqueueBuildSpace(ctx context.Context, projectID, spaceID stri
 	if projectID == "" || spaceID == "" {
 		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
 	}
+	if err := validateUUIDParam(projectID); err != nil {
+		return nil, err
+	}
+	if err := validateUUIDParam(spaceID); err != nil {
+		return nil, err
+	}
 	if s.ai == nil {
 		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeDependency)
 	}
@@ -477,9 +514,15 @@ func (s *Service) BuildSpaceStatus(ctx context.Context, projectID, spaceID strin
 	if projectID == "" || spaceID == "" {
 		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
 	}
+	if err := validateUUIDParam(projectID); err != nil {
+		return nil, err
+	}
+	if err := validateUUIDParam(spaceID); err != nil {
+		return nil, err
+	}
 	space, err := s.m.SpaceByID(ctx, projectID, spaceID)
 	if err != nil {
-		return nil, err
+		return nil, mapRLSErr(err)
 	}
 	if space == nil {
 		return nil, knowledgeenums.Err(knowledgeenums.ErrKnowledgeMissing)
@@ -534,6 +577,12 @@ func (s *Service) buildSpace(ctx context.Context, projectID, spaceID string, wor
 	spaceID = strings.TrimSpace(spaceID)
 	if projectID == "" || spaceID == "" {
 		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeInvalid)
+	}
+	if err := validateUUIDParam(projectID); err != nil {
+		return err
+	}
+	if err := validateUUIDParam(spaceID); err != nil {
+		return err
 	}
 	if s.ai == nil {
 		return knowledgeenums.Err(knowledgeenums.ErrKnowledgeDependency)
@@ -787,31 +836,24 @@ func buildChunks(projectID, content string) []knowledgemodel.Chunk {
 	return chunks
 }
 
+// snippetOf 在原始 rune 序列上按大小写不敏感匹配定位摘要窗口，避免 strings.ToLower 改变 rune 长度导致切片 panic。
 func snippetOf(content, query string) string {
 	runes := []rune(content)
-	queryRunes := []rune(strings.ToLower(query))
-	lower := []rune(strings.ToLower(content))
-	index := -1
-	if len(queryRunes) > 0 {
-		for i := 0; i+len(queryRunes) <= len(lower); i++ {
-			match := true
-			for j := range queryRunes {
-				if lower[i+j] != queryRunes[j] {
-					match = false
-					break
-				}
-			}
-			if match {
+	if len(runes) == 0 {
+		return ""
+	}
+	queryRunes := []rune(query)
+	index := 0
+	if len(queryRunes) > 0 && len(queryRunes) <= len(runes) {
+		for i := 0; i+len(queryRunes) <= len(runes); i++ {
+			if runesEqualFold(runes[i:i+len(queryRunes)], queryRunes) {
 				index = i
 				break
 			}
 		}
 	}
-	if index < 0 {
-		index = 0
-	}
 	start := index - 100
-	if start < 0 {
+	if start < 0 || start >= len(runes) {
 		start = 0
 	}
 	end := start + 240
@@ -819,6 +861,34 @@ func snippetOf(content, query string) string {
 		end = len(runes)
 	}
 	return string(runes[start:end])
+}
+
+func runesEqualFold(a, b []rune) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		ra, rb := a[i], b[i]
+		if ra == rb || unicode.ToLower(ra) == unicode.ToLower(rb) {
+			continue
+		}
+		if !runeSimpleFoldEqual(ra, rb) {
+			return false
+		}
+	}
+	return true
+}
+
+func runeSimpleFoldEqual(a, b rune) bool {
+	if a == b {
+		return true
+	}
+	for f := unicode.SimpleFold(a); f != a; f = unicode.SimpleFold(f) {
+		if f == b {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Service) now() time.Time { return time.Now().UTC() }

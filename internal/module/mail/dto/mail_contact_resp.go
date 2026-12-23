@@ -1,5 +1,7 @@
 package maildto
 
+import "go_wp/pkg/pagination"
+
 type ImportRowError struct {
 	Line   int    `json:"line"`
 	Email  string `json:"email"`
@@ -29,8 +31,9 @@ type ContactItem struct {
 }
 
 type ContactListResp struct {
-	Items    []ContactItem `json:"items"`
-	Total    int64         `json:"total"`
-	Page     int           `json:"page"`
-	PageSize int           `json:"pageSize"`
+	Pagination pagination.Page `json:"-"`
+	Items      []ContactItem   `json:"items"`
+	Total      int64           `json:"total"`
+	Page       int             `json:"page"`
+	PageSize   int             `json:"pageSize"`
 }

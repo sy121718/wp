@@ -39,6 +39,9 @@ func (m *Model) RollupSiteDay(ctx context.Context, projectID string, day time.Ti
 			return err
 		}
 
+		// 仅汇总仍存在于 sites 表的站点：page_views 无外键，站点删除后残留明细若直接写入会触发 FK 违例并阻塞整工程汇总。
+		const activeSiteFilter = " AND site_id IS NOT NULL AND EXISTS (SELECT 1 FROM sites s WHERE s.id = page_views.site_id AND s.project_id = page_views.project_id)"
+
 		// 站点级总计（scope = 'all', path = ''）
 		var allRows []struct {
 			SiteID   string `gorm:"column:site_id"`
@@ -47,7 +50,7 @@ func (m *Model) RollupSiteDay(ctx context.Context, projectID string, day time.Ti
 		}
 		if err := tx.Model(&PageViewEntity{}).
 			Select("site_id, "+dailyStatViewCountSelect).
-			Where(dailyStatViewWindow+" AND site_id IS NOT NULL", projectID, dayStart, dayEnd).
+			Where(dailyStatViewWindow+activeSiteFilter, projectID, dayStart, dayEnd).
 			Group("site_id").
 			Scan(&allRows).Error; err != nil {
 			return err
@@ -62,7 +65,7 @@ func (m *Model) RollupSiteDay(ctx context.Context, projectID string, day time.Ti
 		}
 		if err := tx.Model(&PageViewEntity{}).
 			Select("site_id, path, "+dailyStatViewCountSelect).
-			Where(dailyStatViewWindow+" AND site_id IS NOT NULL", projectID, dayStart, dayEnd).
+			Where(dailyStatViewWindow+activeSiteFilter, projectID, dayStart, dayEnd).
 			Group("site_id, path").
 			Scan(&pathRows).Error; err != nil {
 			return err
@@ -117,13 +120,18 @@ func (m *Model) CountSiteRolledDays(ctx context.Context, projectID, siteID strin
 }
 
 // RollupSiteTotals 返回指定站点在 [from, to) 内的预聚合 PV 与去重 UV。
-// PV 取自 site_page_views_daily；跨天 UV 优先从明细按 site_id 去重，明细已过保留期清理时回退为日汇总求和。
+// PV 取自 site_page_views_daily；跨天 UV 对仍保留明细的天按 site_id 精确去重，
+// 对明细已过保留期清理的天累加其日汇总 UV，避免部分过期时静默少算。
 func (m *Model) RollupSiteTotals(ctx context.Context, projectID, siteID string, from, to time.Time) (views, visitors int64, err error) {
 	var agg struct {
 		Views int64 `gorm:"column:views"`
 	}
 	var uv struct {
 		Visitors int64 `gorm:"column:visitors"`
+	}
+	var expired struct {
+		Visitors int64 `gorm:"column:visitors"`
+		Days     int64 `gorm:"column:days"`
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		if derr := tx.Table(tableNameSitePageViewsDaily).
@@ -138,11 +146,23 @@ func (m *Model) RollupSiteTotals(ctx context.Context, projectID, siteID string, 
 			Scan(&uv).Error; derr != nil {
 			return derr
 		}
-		if uv.Visitors == 0 && agg.Views > 0 {
-			return tx.Table(tableNameSitePageViewsDaily).
-				Select("COALESCE(SUM(visitors), 0) AS visitors").
-				Where(siteRollupScopeWindow, projectID, siteID, ScopeAll, from, to).
-				Scan(&uv).Error
+		if derr := tx.Raw(
+			`SELECT COALESCE(SUM(d.visitors), 0) AS visitors, COUNT(*) AS days
+			 FROM `+tableNameSitePageViewsDaily+` d
+			 WHERE d.project_id = ? AND d.site_id = ? AND d.scope = ? AND d.day >= ?::date AND d.day < ?::date AND d.views > 0
+			   AND NOT EXISTS (
+			     SELECT 1 FROM `+tableNamePageViews+` v
+			     WHERE v.project_id = d.project_id
+			       AND v.site_id = d.site_id
+			       AND v.viewed_at >= (d.day::timestamp AT TIME ZONE 'UTC')
+			       AND v.viewed_at < ((d.day + 1)::timestamp AT TIME ZONE 'UTC')
+			   )`,
+			projectID, siteID, ScopeAll, from, to,
+		).Scan(&expired).Error; derr != nil {
+			return derr
+		}
+		if expired.Days > 0 {
+			uv.Visitors += expired.Visitors
 		}
 		return nil
 	})
@@ -296,6 +316,21 @@ func (m *Model) CountSiteByPath(ctx context.Context, projectID, siteID string, f
 			Where(siteDailyStatViewWindow, projectID, siteID, from, to).
 			Group("path").Order("views DESC, path ASC").
 			Offset(offset).Limit(limit).Scan(&rows).Error
+	})
+	return rows, err
+}
+
+// CountSiteByPathKeyset 在明细表按 site_id 使用 (views DESC, path ASC) 游标翻页。
+func (m *Model) CountSiteByPathKeyset(ctx context.Context, projectID, siteID string, from, to time.Time, afterViews int64, afterPath string, limit int) (rows []PathRow, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := tx.Model(&PageViewEntity{}).
+			Select("path, "+colViews+", "+colVisitors).
+			Where(siteDailyStatViewWindow, projectID, siteID, from, to).
+			Group("path")
+		if afterPath != "" {
+			q = q.Having("COUNT(*) < ? OR (COUNT(*) = ? AND path > ?)", afterViews, afterViews, afterPath)
+		}
+		return q.Order("views DESC, path ASC").Limit(limit).Scan(&rows).Error
 	})
 	return rows, err
 }

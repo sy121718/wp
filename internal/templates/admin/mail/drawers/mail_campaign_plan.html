@@ -5,6 +5,6 @@
 <x-drawer id="mail-camp-plan-form" action="/admin/mail/campaign/start" reload close="[data-drawer]" :saveLabel='t("mailCampPlanGo", "确定并启动")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/mail/campaign/save", "POST")'>
     <input type="hidden" name="id" value="{{.CampaignID}}">
     <x-field id="camp-plan-at" :label='t("mailCampAtLabel", "定时发送时间")' :help='t("mailCampAtHint", "留空 = 现在就开始按目标分群入队发送；填了就等到那个时刻。")'>
-    <input class="form-input" id="camp-plan-at" type="datetime-local" name="schedule_at" value="{{.ScheduleAt}}">
+    <x-input id="camp-plan-at" type="datetime-local" name="schedule_at" :value='.ScheduleAt' />
     </x-field>
 </x-drawer>

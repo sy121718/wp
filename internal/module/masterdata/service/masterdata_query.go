@@ -44,9 +44,10 @@ func (s *Service) ListChangesPage(ctx context.Context, req *masterdatadto.ListCh
 	if err != nil {
 		return nil, err
 	}
-	page := pagination.ClampPage(args.page, args.size, total)
+	pg := pagination.NewPage(total, args.page, args.size)
+	page := pg.Page
 	if total == 0 {
-		return &masterdatadto.ChangePageResp{
+		return &masterdatadto.ChangePageResp{Pagination: pg,
 			List:  []*masterdatadto.ChangeResp{},
 			Total: 0,
 			Page:  1,
@@ -61,7 +62,7 @@ func (s *Service) ListChangesPage(ctx context.Context, req *masterdatadto.ListCh
 	for _, row := range rows {
 		list = append(list, toChangeResp(row))
 	}
-	return &masterdatadto.ChangePageResp{
+	return &masterdatadto.ChangePageResp{Pagination: pg,
 		List:  list,
 		Total: total,
 		Page:  page,
@@ -114,9 +115,10 @@ func (s *Service) ListEntitiesPage(ctx context.Context, req *masterdatadto.ListE
 	if err != nil {
 		return nil, err
 	}
-	page := pagination.ClampPage(args.page, args.size, total)
+	pg := pagination.NewPage(total, args.page, args.size)
+	page := pg.Page
 	if total == 0 {
-		return &masterdatadto.EntityHistoryPageResp{
+		return &masterdatadto.EntityHistoryPageResp{Pagination: pg,
 			List:  []*masterdatadto.EntityHistoryResp{},
 			Total: 0,
 			Page:  1,
@@ -131,7 +133,7 @@ func (s *Service) ListEntitiesPage(ctx context.Context, req *masterdatadto.ListE
 	for _, row := range rows {
 		list = append(list, toEntityHistoryResp(row))
 	}
-	return &masterdatadto.EntityHistoryPageResp{
+	return &masterdatadto.EntityHistoryPageResp{Pagination: pg,
 		List:  list,
 		Total: total,
 		Page:  page,
@@ -151,8 +153,8 @@ func (s *Service) EntityTimeline(ctx context.Context, req *masterdatadto.EntityT
 	if entityID == "" {
 		return nil, masterdataenums.Err(masterdataenums.ErrEntityIDRequired)
 	}
-	args, err := s.resolveQuery(ctx, req.ProjectID, entityType, nil, entityID, "", "", nil, "", "", "", "",
-		req.Page, req.Size)
+	args, err := s.resolveQuery(ctx, req.ProjectID, entityType, nil, entityID, req.Field, req.Action, req.Actions,
+		req.Keyword, req.OperatorID, req.Since, req.Until, req.Page, req.Size)
 	if err != nil {
 		return nil, err
 	}
@@ -160,8 +162,9 @@ func (s *Service) EntityTimeline(ctx context.Context, req *masterdatadto.EntityT
 	if err != nil {
 		return nil, err
 	}
-	page := pagination.ClampPage(args.page, args.size, total)
-	res = &masterdatadto.EntityTimelineResp{
+	pg := pagination.NewPage(total, args.page, args.size)
+	page := pg.Page
+	res = &masterdatadto.EntityTimelineResp{Pagination: pg,
 		EntityType: entityType,
 		EntityID:   entityID, Total: total, Page: page, Limit: args.size,
 		Changes: []*masterdatadto.ChangeResp{},
@@ -198,13 +201,13 @@ func toChangeResp(e *masterdatamodel.ChangeEntity) *masterdatadto.ChangeResp {
 	}
 	return &masterdatadto.ChangeResp{
 		ID: e.ID, ProjectID: e.ProjectID,
-		EntityType:  e.EntityType,
-		EntityID:    e.EntityID, EntityLabel: e.EntityLabel,
-		Action:      e.Action,
-		Field:       e.Field,
-		OldValue:    e.OldValue, NewValue: e.NewValue,
-		Origin:      e.Origin, OperatorID: e.OperatorID,
-		CreatedAt:   e.CreatedAt.Format(time.RFC3339),
+		EntityType: e.EntityType,
+		EntityID:   e.EntityID, EntityLabel: e.EntityLabel,
+		Action:   e.Action,
+		Field:    e.Field,
+		OldValue: e.OldValue, NewValue: e.NewValue,
+		Origin: e.Origin, OperatorID: e.OperatorID,
+		CreatedAt: e.CreatedAt.Format(time.RFC3339),
 	}
 }
 
@@ -213,8 +216,8 @@ func toEntityHistoryResp(row *masterdatamodel.EntityHistoryRow) *masterdatadto.E
 		return nil
 	}
 	return &masterdatadto.EntityHistoryResp{
-		EntityType:     row.EntityType,
-		EntityID:       row.EntityID, EntityLabel: row.EntityLabel,
+		EntityType: row.EntityType,
+		EntityID:   row.EntityID, EntityLabel: row.EntityLabel,
 		ChangeCount:    row.ChangeCount,
 		LastAction:     row.LastAction,
 		LastField:      row.LastField,

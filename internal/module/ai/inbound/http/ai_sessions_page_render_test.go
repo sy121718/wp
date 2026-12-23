@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 	pageview "go_wp/pkg/view"
 	"html"
 	"net/http"
@@ -49,11 +50,11 @@ type aiSessionsRenderStub struct {
 	optionsCalls int
 }
 
-func (s *aiSessionsRenderStub) ListSessionsFiltered(context.Context, aidto.SessionQuery, int, int) ([]aidto.Session, int64, error) {
+func (s *aiSessionsRenderStub) ListSessionsFiltered(_ context.Context, _ aidto.SessionQuery, page, size int) (pagination.Result[aidto.Session], error) {
 	if s.listErr != nil {
-		return nil, 0, s.listErr
+		return pagination.Result[aidto.Session]{}, s.listErr
 	}
-	return s.rows, s.total, nil
+	return pagination.NewResult(s.rows, s.total, page, size), nil
 }
 
 func (s *aiSessionsRenderStub) SessionModelUsageOf(context.Context, []int64) (map[int64][]aidto.SessionModelUsage, error) {
@@ -74,7 +75,7 @@ func (s *aiSessionsRenderStub) SessionTrend(context.Context, aidto.SessionQuery,
 	return aidto.SessionTrend{Series: []aidto.TrendSeries{}}, nil
 }
 
-func (s *aiSessionsRenderStub) SessionFilterOptions(context.Context) (aidto.SessionFilterOptions, error) {
+func (s *aiSessionsRenderStub) SessionFilterOptions(context.Context, int64) (aidto.SessionFilterOptions, error) {
 	s.optionsCalls++
 	return aidto.SessionFilterOptions{
 		Providers: []string{},
@@ -218,6 +219,7 @@ func newAISessionsPageTestRouterWithButtons(t *testing.T, svc sessionServicePort
 			}
 		}
 
+		c.Set("user_id", int64(101))
 		c.Set(aiSessionsRenderPermKey, map[string]bool{"ai:session_list": true, "ai:provider_list": true})
 
 		c.Set(aiSessionsRenderButtonKey, buttons)

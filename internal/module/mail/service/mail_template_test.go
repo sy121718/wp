@@ -1,6 +1,7 @@
 package mailservice
 
 import (
+	"strings"
 	"testing"
 
 	mailmodel "go_wp/internal/module/mail/model"
@@ -38,5 +39,39 @@ func TestBodyOfNilTemplate(t *testing.T) {
 	html, text := bodyOf(nil)
 	if html != "" || text != "" {
 		t.Fatalf("空模板应返回空串，实际 %q / %q", html, text)
+	}
+}
+
+func TestRenderMessageEscapesOnlyHTML(t *testing.T) {
+	const name = `<strong title="x">A&B</strong>`
+	const body = `<a title="{{.name}}" href="{{.url}}">{{.name}}</a>`
+	vars := map[string]any{"name": name, "url": "javascript:void(0)"}
+	for _, lenient := range []bool{false, true} {
+		var subj, h, txt string
+		var err error
+		if lenient {
+			subj, h, txt, _, err = RenderTemplateLenient("{{.name}}", body, "{{.name}}", vars)
+		} else {
+			subj, h, txt, err = RenderTemplate("{{.name}}", body, "{{.name}}", vars)
+		}
+		if err != nil || subj != name || txt != name || strings.Contains(h, "<strong") || strings.Contains(h, "javascript:") || !strings.Contains(h, "&lt;strong") || !strings.Contains(h, "A&amp;B") {
+			t.Fatalf("%v %q %q %q", err, subj, h, txt)
+		}
+	}
+}
+
+func TestCampaignSubjectPrecedence(t *testing.T) {
+	s := NewService(nil, "test", testRenderer)
+	name := "A&B"
+	c := &mailmodel.MailCampaignEntity{Subject: "通知 {{.name}}"}
+	tpl := &mailmodel.MailTemplateEntity{Subject: "基线", BodyHTML: "<p>{{.name}}</p>"}
+	contact := &mailmodel.MailContactEntity{Name: &name}
+	for _, tc := range []struct{ subject, variant, want string }{{"", "", "基线"}, {"通知 {{.name}}", "", "通知 A&B"}, {"通知", "胜者 {{.name}}", "胜者 A&B"}} {
+		c.Subject = tc.subject
+		c.ABEnabled = tc.variant != ""
+		subj, body, _, _, err := s.campaignBodyFor(t.Context(), c, tpl, contact, nil, nil, campaignPhaseFull, &mailmodel.MailCampaignVariantEntity{Subject: tc.variant})
+		if err != nil || subj != tc.want || body != "<p>A&amp;B</p>" {
+			t.Fatal(subj, body, err)
+		}
 	}
 }

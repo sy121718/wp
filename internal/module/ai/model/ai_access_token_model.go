@@ -174,3 +174,7 @@ func (m *AccessTokenModel) TouchUsed(ctx context.Context, id int64) error {
 	return m.tokens(ctx).Where("id = ?", id).
 		Update("last_used_time", time.Now()).Error
 }
+
+func (m *AccessTokenModel) PurgeExpiredActingAs(ctx context.Context, cutoff time.Time) error {
+	return m.tokens(ctx).Where("kind=? AND expires_at <= ?", "acting_as", cutoff).Delete(&AIAccessTokenEntity{}).Error
+}

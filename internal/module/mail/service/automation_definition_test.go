@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	maildto "go_wp/internal/module/mail/dto"
 	mailmodel "go_wp/internal/module/mail/model"
 )
 
@@ -289,7 +288,7 @@ func TestUnknownOutletRejected(t *testing.T) {
 	}
 }
 
-func TestAutomationItemProjectsLegacyNodeType(t *testing.T) {
+func TestAutomationItemProjectsFilterOutlets(t *testing.T) {
 	entity := &mailmodel.MailAutomationEntity{
 		ID: 1, Name: "分支流程", TriggerType: mailmodel.TriggerManual,
 		Status: mailmodel.AutomationStatusDraft, Version: 1,
@@ -310,10 +309,10 @@ func TestAutomationItemProjectsLegacyNodeType(t *testing.T) {
 	if len(item.Nodes) != 3 {
 		t.Fatalf("节点数 = %d，期望 3", len(item.Nodes))
 	}
-	if item.Nodes[0].Type != maildto.NodeTypeLegacyBranch {
-		t.Fatalf("dto 里 filter 应投影回 branch，实际 %q", item.Nodes[0].Type)
+	if item.Nodes[0].Type != NodeTypeFilter {
+		t.Fatalf("画布应保持 filter，实际 %q", item.Nodes[0].Type)
 	}
-	if item.Nodes[0].Yes != "n2" || item.Nodes[0].No != "n3" {
-		t.Fatalf("分支出边投影 = yes %q / no %q，期望 n2 / n3", item.Nodes[0].Yes, item.Nodes[0].No)
+	if item.Nodes[0].Out["yes"] != "n2" || item.Nodes[0].Out["no"] != "n3" {
+		t.Fatalf("分支出边投影 = yes %q / no %q，期望 n2 / n3", item.Nodes[0].Out["yes"], item.Nodes[0].Out["no"])
 	}
 }

@@ -165,3 +165,19 @@ func mustSignToken(t *testing.T, f *fixture, p maildto.TrackPayload) string {
 	}
 	return token
 }
+
+func TestMailTrackingPlainTextLanguage(t *testing.T) {
+	router, _ := newTrackingRouter(t)
+	if router == nil {
+		return
+	}
+	for lang, want := range map[string]string{"zh-CN": wantUnsubscribeLinkInvalidText, "en-US": "This unsubscribe link is invalid or has expired"} {
+		req := httptest.NewRequest(http.MethodGet, "/_t/u/bogus.token", nil)
+		req.Header.Set("Accept-Language", lang)
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		if rec.Code != 400 || rec.Header().Get("Content-Type") != "text/plain; charset=utf-8" || rec.Body.String() != want {
+			t.Errorf("%s %d %v %q", lang, rec.Code, rec.Header(), rec.Body.String())
+		}
+	}
+}

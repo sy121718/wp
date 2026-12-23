@@ -6,28 +6,33 @@
    上下文：Tokens（tokenRow 列表）/ csrf_token / oob（可选）。 *}
 
 {{csrf := .csrf_token}}
-{* 已撤销行是否存在由这一份模板自己数：调用方只需给 Tokens，少传一个键就整块渲染失败。 *}
+{* 已撤销行是否存在优先采用后端传入的权威 HasRevoked（隐藏状态下 .Tokens 已过滤，自己数会误判为 false），缺失时再退回遍历 .Tokens。 *}
 {{hasRevoked := false}}
+{{if isset(.HasRevoked)}}{{if .HasRevoked}}{{hasRevoked = true}}{{end}}{{end}}
 {{range _, tok := .Tokens}}{{if tok.Status == 0}}{{hasRevoked = true}}{{end}}{{end}}
+{{hideRevoked := false}}
+{{if isset(.HideRevoked)}}{{if .HideRevoked}}{{hideRevoked = true}}{{end}}{{end}}
+{{panelURL := "/admin/ai/tokens"}}
+{{if isset(.PanelURL)}}{{if .PanelURL != ""}}{{panelURL = .PanelURL}}{{end}}{{end}}
 <div id="mcp-token-panel"{{if isset(.oob)}}{{if .oob}} hx-swap-oob="outerHTML"{{end}}{{end}}>
     <div class="card-body">
-        {{if hasRevoked}}
+        {{if hasRevoked || hideRevoked}}
         <div class="card-actions">
-            {* 隐藏只影响当前视图（加 ?hideRevoked=1 重取），清理是真的删行 ——
+            {* 隐藏只影响当前视图（必须带 panel=1 避免返回整页造成嵌套），清理是真的删行 ——
                两件事分开放，免得「我不想看见」变成「我删了」。 *}
             <button type="button" class="btn btn-sm btn-ghost"
-                    hx-get="{{ if isset(.PanelURL) }}{{ safeURL(.PanelURL) }}{{else}}/admin/ai/tokens{{end}}{{if isset(.HideRevoked)}}{{if .HideRevoked}}?hideRevoked=0{{else}}?hideRevoked=1{{end}}{{else}}?hideRevoked=1{{end}}"
+                    hx-get="{{safeURL(panelURL)}}?panel=1&hideRevoked={{if hideRevoked}}0{{else}}1{{end}}"
                     hx-target="#mcp-token-panel" hx-swap="outerHTML" hx-sync="this:drop">
-                {{if isset(.HideRevoked)}}{{if .HideRevoked}}{{t("aiTokShowRev", "显示已撤销")}}{{else}}{{t("aiTokHideRev", "隐藏已撤销")}}{{end}}{{else}}{{t("aiTokHideRev", "隐藏已撤销")}}{{end}}
+                {{if hideRevoked}}{{t("aiTokShowRev", "显示已撤销")}}{{else}}{{t("aiTokHideRev", "隐藏已撤销")}}{{end}}
             </button>
-            {{if canAccess("/api/ai/token/purge-revoked", "POST")}}
+            {{if hasRevoked && canAccess("/api/ai/token/purge-revoked", "POST")}}
             {* 参数走隐藏域而不是 hx-vals：hx-vals 要写 JSON 花括号，Jet 会把 {{ 当表达式起点。 *}
             <form data-write hx-post="/api/ai/token/purge-revoked" hx-target="#mcp-token-panel"
                   hx-swap="outerHTML" hx-sync="this:drop"
                   data-confirm="{{t("aiTokPurgeAsk", "确认删除所有已撤销令牌？此操作不可恢复。")}}">
                 <input type="hidden" name="csrf_token" value="{{csrf}}">
                 <input type="hidden" name="all" value="{{if isset(.MineOnly)}}{{if .MineOnly}}0{{else}}1{{end}}{{else}}1{{end}}">
-                <input type="hidden" name="hideRevoked" value="{{if isset(.HideRevoked)}}{{if .HideRevoked}}1{{else}}0{{end}}{{else}}0{{end}}">
+                <input type="hidden" name="hideRevoked" value="{{if hideRevoked}}1{{else}}0{{end}}">
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <button type="submit" class="btn btn-sm btn-danger">{{t("aiTokPurgeRev", "清理已撤销")}}</button>
             </form>

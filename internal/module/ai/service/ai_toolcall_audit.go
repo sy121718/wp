@@ -37,29 +37,39 @@ type ToolCallLogReader interface {
 // user_id 字段，模型层仍按 UserID 强制过滤 —— 两处都过滤，缺一处就等于把别人的
 // 流水交出去。错误沿用 ai 域已声明的 key，页面与 JSON 出口因此拿到真实状态码。
 func (s *SessionService) ToolCallsOf(ctx context.Context, userID int64, q aidto.ToolCallQuery,
-	page, size int) ([]aidto.ToolCallRow, int64, int, int, error) {
-	// userID = 0 表示共享审计页的全站口径；「我的」页由 handler 传可信身份。
+	page, size int) (pagination.Result[aidto.ToolCallRow], error) {
+	// userID = 0 仅用于超管全站审计，其他查询按可信身份限定本人。
 	if s == nil || s.toolLog == nil {
-		return nil, 0, 0, 0, aienums.Err(aienums.ErrInternal)
+		return pagination.Result[aidto.ToolCallRow]{}, aienums.Err(aienums.ErrInternal)
 	}
 	paging := pagination.NormalizePaging(page, size, ToolCallPageSizeDefault, ToolCallPageSizeMax)
 	filter, err := toolCallFilterOf(userID, q)
 	if err != nil {
-		return nil, 0, 0, 0, err
+		return pagination.Result[aidto.ToolCallRow]{}, err
 	}
 	rows, total, err := s.toolLog.ListPage(ctx, filter, paging.Offset, paging.Size)
 	if err != nil {
-		return nil, 0, 0, 0, err
+		return pagination.Result[aidto.ToolCallRow]{}, err
+	}
+	if active := pagination.ClampPage(paging.Page, paging.Size, total); active != paging.Page && total > 0 {
+		paging.Page = active
+		rows, total, err = s.toolLog.ListPage(ctx, filter, pagination.PageOffset(active, paging.Size), paging.Size)
+		if err != nil {
+			return pagination.Result[aidto.ToolCallRow]{}, err
+		}
 	}
 	out := make([]aidto.ToolCallRow, 0, len(rows))
 	for i := range rows {
 		out = append(out, toolCallRowOf(&rows[i]))
 	}
-	return out, total, paging.Page, paging.Size, nil
+	return pagination.NewResult(out, total, paging.Page, paging.Size), nil
 }
 
 // toolCallFilterOf 校验并归一筛选条件；非法输入按参数错拒绝，不静默退回「全部」。
 func toolCallFilterOf(userID int64, q aidto.ToolCallQuery) (aimodel.ToolCallLogFilter, error) {
+	if userID < 0 {
+		return aimodel.ToolCallLogFilter{}, ErrToolCallUserRequired
+	}
 	f := aimodel.ToolCallLogFilter{UserID: userID}
 
 	if tool := strings.TrimSpace(q.Tool); tool != "" {

@@ -51,13 +51,56 @@ func (m *Model) PurgeEntityTx(ctx context.Context, tx *gorm.DB, projectID, entit
 	return res.RowsAffected, res.Error
 }
 
+// PurgeEntityRowsTx 删除实体全部槽位行并返回被删行的 (lang, slot_path, approved_source_text) 供缓存失效。
+func (m *Model) PurgeEntityRowsTx(ctx context.Context, tx *gorm.DB, projectID, entityType, entityID string) ([]l10n.Row, error) {
+	var rows []l10n.Row
+	if err := tx.WithContext(ctx).
+		Select("lang, slot_path, approved_source_text").
+		Where("project_id = ? AND entity_type = ? AND entity_id = ?", projectID, entityType, entityID).
+		Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return nil, nil
+	}
+	if err := tx.WithContext(ctx).Where(
+		"project_id = ? AND entity_type = ? AND entity_id = ?", projectID, entityType, entityID,
+	).Delete(&l10n.Row{}).Error; err != nil {
+		return nil, err
+	}
+	return rows, nil
+}
+
 // PurgePrefixTx 删除某槽位前缀下的行（Repeater 删项级联）。
 func (m *Model) PurgePrefixTx(ctx context.Context, tx *gorm.DB, projectID, entityType, entityID, prefix string) (int64, error) {
 	res := tx.WithContext(ctx).Where(
-		"project_id = ? AND entity_type = ? AND entity_id = ? AND slot_path LIKE ?",
+		"project_id = ? AND entity_type = ? AND entity_id = ? AND slot_path LIKE ? ESCAPE '\\'",
 		projectID, entityType, entityID, escapeLike(prefix)+"%",
 	).Delete(&l10n.Row{})
 	return res.RowsAffected, res.Error
+}
+
+// PurgePrefixRowsTx 删除某槽位前缀下的行并返回被删行的 (lang, slot_path, approved_source_text) 供缓存失效。
+func (m *Model) PurgePrefixRowsTx(ctx context.Context, tx *gorm.DB, projectID, entityType, entityID, prefix string) ([]l10n.Row, error) {
+	var rows []l10n.Row
+	pattern := escapeLike(prefix) + "%"
+	if err := tx.WithContext(ctx).
+		Select("lang, slot_path, approved_source_text").
+		Where("project_id = ? AND entity_type = ? AND entity_id = ? AND slot_path LIKE ? ESCAPE '\\'",
+			projectID, entityType, entityID, pattern).
+		Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return nil, nil
+	}
+	if err := tx.WithContext(ctx).Where(
+		"project_id = ? AND entity_type = ? AND entity_id = ? AND slot_path LIKE ? ESCAPE '\\'",
+		projectID, entityType, entityID, pattern,
+	).Delete(&l10n.Row{}).Error; err != nil {
+		return nil, err
+	}
+	return rows, nil
 }
 
 func escapeLike(s string) string {

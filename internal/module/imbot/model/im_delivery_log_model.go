@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+
+	"go_wp/pkg/rls"
 )
 
 // DeliveryLogEntity 对应 public.im_delivery_logs 表。
@@ -39,6 +41,12 @@ func (m *DeliveryLogModel) Create(ctx context.Context, e *DeliveryLogEntity) err
 	if m == nil || m.db == nil {
 		return errors.New("imbot: db unavailable")
 	}
+	if e != nil && e.ProjectID != nil && strings.TrimSpace(*e.ProjectID) != "" {
+		pid := strings.TrimSpace(*e.ProjectID)
+		return rls.InProjectScope(ctx, m.db, pid, func(tx *gorm.DB) error {
+			return tx.Create(e).Error
+		})
+	}
 	return m.db.WithContext(ctx).Create(e).Error
 }
 
@@ -46,18 +54,31 @@ func (m *DeliveryLogModel) ListPage(ctx context.Context, projectID string, offse
 	if m == nil || m.db == nil {
 		return nil, 0, errors.New("imbot: db unavailable")
 	}
-	q := m.db.WithContext(ctx).Model(&DeliveryLogEntity{})
-	if pid := strings.TrimSpace(projectID); pid != "" {
-		q = q.Where("project_id = ? OR project_id IS NULL", pid)
-	}
+	pid := strings.TrimSpace(projectID)
 	var total int64
-	if err := q.Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
 	var list []*DeliveryLogEntity
-	if total == 0 {
-		return list, 0, nil
+	if pid == "" {
+		// 未指定工程时仅允许读取平台级（project_id IS NULL）日志，严禁跨工程泄漏。
+		q := m.db.WithContext(ctx).Model(&DeliveryLogEntity{}).Where("project_id IS NULL")
+		if err := q.Count(&total).Error; err != nil {
+			return nil, 0, err
+		}
+		if total == 0 {
+			return list, 0, nil
+		}
+		err := q.Order("create_time DESC, id DESC").Offset(offset).Limit(limit).Find(&list).Error
+		return list, total, err
 	}
-	err := q.Order("create_time DESC, id DESC").Offset(offset).Limit(limit).Find(&list).Error
+	err := rls.InProjectScope(ctx, m.db, pid, func(tx *gorm.DB) error {
+		// 指定工程时严格限定 project_id = pid，不混入未归属（NULL）日志。
+		q := tx.Model(&DeliveryLogEntity{}).Where("project_id = ?", pid)
+		if err := q.Count(&total).Error; err != nil {
+			return err
+		}
+		if total == 0 {
+			return nil
+		}
+		return q.Order("create_time DESC, id DESC").Offset(offset).Limit(limit).Find(&list).Error
+	})
 	return list, total, err
 }

@@ -1,6 +1,7 @@
 package livechathttp
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -20,14 +21,14 @@ import (
 
 // LivechatDeps 是 livechat 模块唯一的装配依赖声明。
 type LivechatDeps struct {
-	Platform       *platform.Platform
-	Secret         string
-	Projects       projectcontract.ProjectReader
-	ModuleSettings projectcontract.ModuleSettingsPort
-	AI             aicontract.AIService
-	Knowledge      knowledgecontract.SearchService
-	Admins         admincontract.AdminBasicReader
-	RoleMembers    admincontract.RoleMemberReader
+	Platform         *platform.Platform
+	Secret           string
+	Projects         projectcontract.ProjectReader
+	ModuleSettings   projectcontract.ModuleSettingsPort
+	AI               aicontract.AIService
+	Knowledge        knowledgecontract.SearchService
+	Admins           admincontract.AdminBasicReader
+	RoleMembers      admincontract.RoleMemberReader
 	PermDirectory    admincontract.AuthzContextService
 	IMBridge         imbotcontract.BridgePort
 	Hub              *realtime.Hub
@@ -47,6 +48,22 @@ type LivechatModule struct {
 
 // NewLivechatModule 构造 livechat 服务与定时超时任务。
 func NewLivechatModule(d LivechatDeps) *LivechatModule {
+	permDir := d.PermDirectory
+	var permCheck func(ctx context.Context, adminUserID uint64, permCode string) bool
+	if permDir != nil {
+		permCheck = func(ctx context.Context, adminUserID uint64, permCode string) bool {
+			codes, err := permDir.EffectivePermissionCodes(ctx, adminUserID)
+			if err != nil {
+				return false
+			}
+			for _, code := range codes {
+				if code == permCode {
+					return true
+				}
+			}
+			return false
+		}
+	}
 	svc := livechatservice.NewService(livechatservice.ServiceDeps{
 		DB:             d.Platform.DB,
 		CookieSecret:   d.Secret,
@@ -58,6 +75,7 @@ func NewLivechatModule(d LivechatDeps) *LivechatModule {
 		RoleMembers:    d.RoleMembers,
 		IMBridge:       d.IMBridge,
 		Hub:            d.Hub,
+		PermCheck:      permCheck,
 	})
 	return &LivechatModule{
 		Service:          svc,

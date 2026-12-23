@@ -60,12 +60,32 @@ func (s *Service) RunRuntime(ctx context.Context) {
 	s.stopAllManaged()
 }
 
+func (s *Service) botOpMutex(botID string) *sync.Mutex {
+	s.botOpMu.Lock()
+	defer s.botOpMu.Unlock()
+	if s.botLocks == nil {
+		s.botLocks = make(map[string]*sync.Mutex)
+	}
+	mu := s.botLocks[botID]
+	if mu == nil {
+		mu = &sync.Mutex{}
+		s.botLocks[botID] = mu
+	}
+	return mu
+}
+
 // ReloadBot 按最新数据库状态启停单个机器人的长连接（供后台保存/启停后热更新）。
+// 使用单机器人串行锁防止并发启停/删除将已停用或已删除机器人重新拉起成僵尸长连接。
 func (s *Service) ReloadBot(ctx context.Context, botID string) {
-	if s == nil || strings.TrimSpace(botID) == "" {
+	botID = strings.TrimSpace(botID)
+	if s == nil || botID == "" {
 		return
 	}
-	s.StopBot(botID)
+	mu := s.botOpMutex(botID)
+	mu.Lock()
+	defer mu.Unlock()
+
+	s.stopBotLocked(botID)
 
 	s.rtMu.RLock()
 	rtCtx := s.rtCtx
@@ -83,9 +103,17 @@ func (s *Service) ReloadBot(ctx context.Context, botID string) {
 
 // StopBot 停止指定机器人的长连接并等待其退出。
 func (s *Service) StopBot(botID string) {
-	if s == nil || strings.TrimSpace(botID) == "" {
+	botID = strings.TrimSpace(botID)
+	if s == nil || botID == "" {
 		return
 	}
+	mu := s.botOpMutex(botID)
+	mu.Lock()
+	defer mu.Unlock()
+	s.stopBotLocked(botID)
+}
+
+func (s *Service) stopBotLocked(botID string) {
 	s.rtMu.Lock()
 	m, ok := s.managed[botID]
 	if ok {
@@ -151,7 +179,13 @@ func (s *Service) startManagedBot(parent context.Context, bot *imbotmodel.BotEnt
 	}
 
 	// 先换表再在锁外等待旧协程退出，避免与 runBotLoop 回调内的 rtMu.RLock() 死锁。
+	// 锁内再次核验 parent.Err()，防止 stopAllManaged 后误插入僵尸长连接。
 	s.rtMu.Lock()
+	if parent.Err() != nil {
+		s.rtMu.Unlock()
+		cancel()
+		return
+	}
 	old := s.managed[bot.ID]
 	s.managed[bot.ID] = mb
 	s.rtMu.Unlock()
@@ -177,7 +211,12 @@ func (s *Service) runBotLoop(ctx context.Context, botID string, drv im.Driver, d
 
 	for ctx.Err() == nil {
 		started := time.Now()
-		err := drv.Connect(ctx, func(evCtx context.Context, ev im.InboundEvent) error {
+		err := drv.Connect(ctx, func(evCtx context.Context, ev im.InboundEvent) (handlerErr error) {
+			defer func() {
+				if r := recover(); r != nil {
+					logger.Scene("imbot").With("botId", botID).With("panic", r).Error(nil, "处理 IM 入站事件发生 panic")
+				}
+			}()
 			s.rtMu.RLock()
 			fn := s.inFn
 			s.rtMu.RUnlock()

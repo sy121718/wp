@@ -53,6 +53,11 @@ const (
 	SessionActive SessionStatus = 1
 )
 
+// IsValidSessionStatus 校验会话状态枚举值，仅允许已归档（0）与活跃（1）。
+func IsValidSessionStatus(s SessionStatus) bool {
+	return s == SessionArchived || s == SessionActive
+}
+
 type CallStatus string
 
 const (

@@ -29,7 +29,7 @@
             <th>{{ t("imBotColUpd", "更新时间") }}</th>
             <th class="col-actions">{{ t("uiColActions", "操作") }}</th></x-slot:head>
             {{if len(.Bots) == 0}}
-            {{yield tableEmptyRow(cols=7, title=t("imBotEmpty", "还没有配置任何 IM 机器人。"), selectable=false)}}
+            <x-empty-row :cols='7' :title='t("imBotEmpty", "还没有配置任何 IM 机器人。")' :selectable='false' />
             {{else}}
             {{range _, b := .Bots}}
             <tr>
@@ -147,7 +147,7 @@
             <th>{{ t("imBindColTim", "绑定时间") }}</th>
             <th class="col-actions">{{ t("uiColActions", "操作") }}</th></x-slot:head>
             {{if len(.Bindings) == 0}}
-            {{yield tableEmptyRow(cols=6, title=t("imBindEmpty", "还没有任何管理员绑定 IM 账号。"), selectable=false)}}
+            <x-empty-row :cols='6' :title='t("imBindEmpty", "还没有任何管理员绑定 IM 账号。")' :selectable='false' />
             {{else}}
             {{range _, bd := .Bindings}}
             <tr>

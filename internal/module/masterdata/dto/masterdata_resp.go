@@ -1,5 +1,7 @@
 package masterdatadto
 
+import "go_wp/pkg/pagination"
+
 type ChangeResp struct {
 	ID          string `json:"id"`
 	ProjectID   string `json:"projectId"`
@@ -27,25 +29,28 @@ type EntityHistoryResp struct {
 }
 
 type EntityTimelineResp struct {
-	EntityType  string        `json:"entityType"`
-	EntityID    string        `json:"entityId"`
-	EntityLabel string        `json:"entityLabel"`
-	Total       int64         `json:"total"`
-	Page        int           `json:"page"`
-	Limit       int           `json:"limit"`
-	Changes     []*ChangeResp `json:"changes"`
+	Pagination  pagination.Page `json:"-"`
+	EntityType  string          `json:"entityType"`
+	EntityID    string          `json:"entityId"`
+	EntityLabel string          `json:"entityLabel"`
+	Total       int64           `json:"total"`
+	Page        int             `json:"page"`
+	Limit       int             `json:"limit"`
+	Changes     []*ChangeResp   `json:"changes"`
 }
 
 type ChangePageResp struct {
-	List  []*ChangeResp `json:"list"`
-	Total int64         `json:"total"`
-	Page  int           `json:"page"`
-	Limit int           `json:"limit"`
+	Pagination pagination.Page `json:"-"`
+	List       []*ChangeResp   `json:"list"`
+	Total      int64           `json:"total"`
+	Page       int             `json:"page"`
+	Limit      int             `json:"limit"`
 }
 
 type EntityHistoryPageResp struct {
-	List  []*EntityHistoryResp `json:"list"`
-	Total int64                `json:"total"`
-	Page  int                  `json:"page"`
-	Limit int                  `json:"limit"`
+	Pagination pagination.Page      `json:"-"`
+	List       []*EntityHistoryResp `json:"list"`
+	Total      int64                `json:"total"`
+	Page       int                  `json:"page"`
+	Limit      int                  `json:"limit"`
 }

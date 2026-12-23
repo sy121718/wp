@@ -30,6 +30,7 @@ func TestRewriteLinksTable(t *testing.T) {
 		{"锚点不追踪", `<a href="#top">顶部</a>`, false, ""},
 		{"模板占位不追踪", `<a href="{{.unsubscribe_url}}">退</a>`, false, ""},
 		{"相对地址不追踪", `<a href="/p/1">详情</a>`, false, ""},
+		{"实体只还原一次", `<a href="https://a.example.com/x?x=1&amp;y=2&#38;z=3&amp;amp;u">x</a>`, true, "https://a.example.com/x?x=1&y=2&z=3&amp;u"},
 		{"带query追踪", `<a href="https://a.example.com/x?utm=1&b=2">x</a>`, true, "https://a.example.com/x?utm=1&b=2"},
 		{"相对退订链接不改写", `<a href="/_t/u/tok.sig">退订</a>`, false, ""},
 		{"绝对退订链接不改写", `<a href="https://shop.example.com/_t/u/tok.sig">退订</a>`, false, ""},

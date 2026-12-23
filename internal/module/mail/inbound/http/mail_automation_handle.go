@@ -1,7 +1,8 @@
 package mailhttp
 
 import (
-	"net/url"
+	mailservice "go_wp/internal/module/mail/service"
+
 	"os"
 	"path/filepath"
 	"strconv"
@@ -11,7 +12,7 @@ import (
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/pagination"
+
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -30,7 +31,6 @@ const (
 
 	mailAutomationPageSize     = 50
 	mailAutomationRunsPageSize = 50
-	mailAutomationRunsPath     = "/admin/mail/automation/runs"
 )
 
 // MailAutomationPage 渲染自动化流程列表页。
@@ -41,30 +41,15 @@ func (h *Handle) MailAutomationPage(c *web.Ctx) {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	page := mailPageNumber(pq.Page)
+	page := mailservice.ListPageNumber(pq.Page)
 	automations, err := h.svc.ListAutomations(ctx, &maildto.AutomationListReq{Page: page, PageSize: mailAutomationPageSize})
-	view := &maildto.AutomationListPageResp{
-		Page:        page,
-		ListQuery:   mailPageQuery(page),
-		Automations: []maildto.AutomationRowResp{},
-		BackPath:    c.Request().URL.RequestURI(),
-	}
+	view := &maildto.AutomationListPageResp{}
 	if err != nil {
 		view.Err = mailErrMsg(c, err)
-		pageview.RenderPage(c, AutomationPageTemplate, view)
-		return
+	} else {
+		view.Automations = automations.Items
+		view.Pagination = automations.Pagination
 	}
-
-	autoRows := make([]maildto.AutomationRowResp, 0, len(automations.Items))
-	for _, a := range automations.Items {
-		autoRows = append(autoRows, maildto.AutomationRowResp{
-			ID: a.ID, Name: a.Name, Description: a.Description,
-			Status: a.Status, Version: a.Version,
-			TriggerType: a.TriggerType,
-		})
-	}
-	view.Automations = autoRows
-	view.AutoTotal = automations.Total
 	pageview.RenderPage(c, AutomationPageTemplate, view)
 }
 
@@ -134,7 +119,6 @@ func (h *Handle) MailAutomationRunDetail(c *web.Ctx) {
 		return
 	}
 
-	mailRunDetailTexts(mailTranslate(c), detail)
 	pageview.RenderPage(c, AutomationRunPageTemplate, &maildto.AutomationRunPageResp{
 		D: detail,
 	})
@@ -157,13 +141,13 @@ func (h *Handle) MailAutomationTick(c *web.Ctx) {
 // MailAutomationRunsPage 渲染自动化运行列表页。
 func (h *Handle) MailAutomationRunsPage(c *web.Ctx) {
 	ctx := c.Request().Context()
-	tr := mailTranslate(c)
+
 	rq, err := binding.ParseQuery[maildto.AutomationRunQuery](c)
 	if err != nil {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	page := mailPageNumber(rq.Page)
+	page := mailservice.ListPageNumber(rq.Page)
 	automationID := rq.AutomationID
 	runStatuses := utils.MergeTrimmed(rq.RunStatus, rq.RunStatuses)
 	runStatusSingle := singleMailQueryString(runStatuses)
@@ -182,8 +166,6 @@ func (h *Handle) MailAutomationRunsPage(c *web.Ctx) {
 		FilterRuns: runStatuses,
 		HasFilter:  automationID != "" || len(runStatuses) > 0 || runStatusSingle != "",
 
-		RunsQuery: mailAutomationRunsListQuery(automationID, runStatuses, page),
-
 		Runs: []any{},
 	}
 	if err != nil {
@@ -192,8 +174,7 @@ func (h *Handle) MailAutomationRunsPage(c *web.Ctx) {
 		return
 	}
 
-	mailRunTexts(tr, runs.Items)
-	fillAutomationRunsPageView(view, runs, automationID, runStatuses, page)
+	fillAutomationRunsPageView(view, runs)
 	pageview.RenderPage(c, AutomationRunsPageTemplate, view)
 }
 
@@ -204,7 +185,7 @@ func singleMailQueryString(vals []string) string {
 	return ""
 }
 
-func fillAutomationRunsPageView(view *maildto.AutomationRunsPageResp, runs *maildto.AutomationRunListResp, automationID string, runStatuses []string, page int) {
+func fillAutomationRunsPageView(view *maildto.AutomationRunsPageResp, runs *maildto.AutomationRunListResp) {
 	view.Runs = utils.AnySlice(runs.Items)
 	view.RunTotal = runs.Total
 	view.CountRunning = runs.Counts["running"]
@@ -212,30 +193,9 @@ func fillAutomationRunsPageView(view *maildto.AutomationRunsPageResp, runs *mail
 	view.CountCompleted = runs.Counts["completed"]
 	view.CountFailed = runs.Counts["failed"]
 	view.CountStopped = runs.Counts["stopped"]
-	base := reqparams.FilterBaseURLValues(mailAutomationRunsPath, mailAutomationRunsQueryValues(automationID, runStatuses, 0))
-	view.Pagination = pagination.Page{
-		Total: runs.Total, Page: page, Limit: mailAutomationRunsPageSize, Base: base,
-	}
-}
 
-func mailAutomationRunsListQuery(automationID string, runStatuses []string, page int) string {
-	return mailAutomationRunsQueryValues(automationID, runStatuses, page).Encode()
-}
-
-func mailAutomationRunsQueryValues(automationID string, runStatuses []string, page int) url.Values {
-	q := url.Values{}
-	if aid := strings.TrimSpace(automationID); aid != "" {
-		q.Set("automationId", aid)
-	}
-	for _, st := range runStatuses {
-		if v := strings.TrimSpace(st); v != "" {
-			q.Add("runStatus", v)
-		}
-	}
-	if page > 1 {
-		q.Set("page", strconv.Itoa(page))
-	}
-	return q
+	view.Pagination = runs.Pagination
+	view.Page = runs.Pagination.Page
 }
 
 // MailAutomationCanvas 渲染流程画布页。
@@ -244,7 +204,12 @@ func (h *Handle) MailAutomationCanvas(c *web.Ctx) {
 	if !ok {
 		return
 	}
-	pageview.RenderPage(c, AutomationCanvasTemplate, h.automationCanvasView(c, item))
+	meta, err := h.svc.AutomationCanvasMeta(c.Request().Context(), item)
+	if err != nil {
+		pageview.FailScene(c, mailErrScene, err)
+		return
+	}
+	pageview.RenderPage(c, AutomationCanvasTemplate, h.automationCanvasView(meta, item))
 }
 
 func automationJsVer() string {
@@ -277,22 +242,23 @@ func triggerOptions(selected string) []maildto.OptionResp {
 	return opts
 }
 
-func (h *Handle) automationCanvasView(c *web.Ctx, item *maildto.AutomationItem) *maildto.AutomationCanvasPageResp {
+func (h *Handle) automationCanvasView(meta maildto.AutomationCanvasMeta, item *maildto.AutomationItem) *maildto.AutomationCanvasPageResp {
 	nodesJSON, merr := json.Marshal(item.Nodes)
 	if merr != nil {
 		nodesJSON = []byte("[]")
 	}
-	meta := h.automationCanvasMeta(c, item)
+
 	metaJSON, _ := json.Marshal(meta)
 	everyTime, once := h.svc.AutomationFrequencyFacts(item.TriggerFrequency)
 	return &maildto.AutomationCanvasPageResp{
-		A:         item,
-		NodesJSON: utils.JsonSafe(string(nodesJSON)),
-		MetaJSON:  utils.JsonSafe(string(metaJSON)),
-		JSVer:     automationJsVer(),
-		Triggers:  triggerOptions(item.TriggerType),
-		NodeTypes: paletteFromMeta(meta.NodeTypes),
-		IsNew:     item.ID == 0,
+		A:                   item,
+		NodesJSON:           utils.JsonSafe(string(nodesJSON)),
+		MetaJSON:            utils.JsonSafe(string(metaJSON)),
+		JSVer:               automationJsVer(),
+		Triggers:            triggerOptions(item.TriggerType),
+		NodeTypes:           mailenums.AutomationNodeTypes,
+		HasMarketingAccount: meta.HasMarketingAccount,
+		IsNew:               item.ID == 0,
 
 		FrequencyEveryTime: everyTime,
 		FrequencyOnce:      once,
@@ -312,67 +278,4 @@ func (h *Handle) automationForCanvas(c *web.Ctx) (*maildto.AutomationItem, bool)
 		return nil, false
 	}
 	return item, true
-}
-
-func (h *Handle) automationCanvasMeta(c *web.Ctx, item *maildto.AutomationItem) maildto.AutomationCanvasMeta {
-	tr := mailTranslate(c)
-	emailDisabled, emailReason := h.emailNodeDisabled(c)
-	nodeTypes := make([]maildto.AutomationNodeType, 0, len(mailenums.AutomationNodeTypes))
-	for _, o := range mailenums.AutomationNodeTypes {
-		entry := maildto.AutomationNodeType{
-			Value: o.Value, Label: mailLabel(tr, o.Label), Hint: mailLabel(tr, o.Hint),
-			Outlets: mailenums.AutomationNodeTypeOutlets(o.Value),
-		}
-		if o.Value == "email" && emailDisabled {
-			entry.Disabled, entry.DisabledReason = true, &emailReason
-		}
-		nodeTypes = append(nodeTypes, entry)
-	}
-	ctx := c.Request().Context()
-	var tplOpts []maildto.AutomationTemplateOption
-	if tpls, err := h.svc.ListTemplates(ctx, ""); err == nil {
-		seen := make(map[string]struct{}, len(tpls))
-		for _, t := range tpls {
-			if t == nil || t.TemplateKey == "" {
-				continue
-			}
-			if _, ok := seen[t.TemplateKey]; ok {
-				continue
-			}
-			seen[t.TemplateKey] = struct{}{}
-			name := strings.TrimSpace(t.Name)
-			if name == "" {
-				name = t.TemplateKey
-			}
-			tplOpts = append(tplOpts, maildto.AutomationTemplateOption{Key: t.TemplateKey, Name: name})
-		}
-	}
-	knownTags, _ := h.svc.ListContactTags(ctx)
-	return maildto.AutomationCanvasMeta{
-		AutomationID: item.ID, Name: item.Name, Description: item.Description,
-		TriggerType: item.TriggerType, TriggerParams: item.TriggerParams, TriggerFrequency: item.TriggerFrequency,
-		Entry: item.Entry, Status: item.Status, Version: item.Version, IsNew: item.ID == 0,
-		StructureEditable: h.svc.AutomationStructureEditable(item.Status), NodeTypes: nodeTypes,
-		Templates: tplOpts, KnownTags: knownTags,
-	}
-}
-
-func paletteFromMeta(list []maildto.AutomationNodeType) []map[string]any {
-	out := make([]map[string]any, 0, len(list))
-	for _, t := range list {
-		entry := map[string]any{"Value": t.Value, "Hint": t.Hint, "Label": t.Label, "Disabled": t.Disabled, "DisabledReason": nil}
-		if t.DisabledReason != nil {
-			entry["DisabledReason"] = *t.DisabledReason
-		}
-		out = append(out, entry)
-	}
-	return out
-}
-
-func (h *Handle) emailNodeDisabled(c *web.Ctx) (bool, string) {
-	accounts, err := h.svc.ListAccounts(c.Request().Context(), "marketing")
-	if err != nil || len(accounts) > 0 {
-		return false, ""
-	}
-	return true, mailLabel(mailTranslate(c), mailenums.AutomationCanvasEmailDisabled)
 }

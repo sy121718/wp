@@ -71,10 +71,14 @@ func seedSentLog(t *testing.T, f *fixture, email, msgID string) *mailmodel.MailL
 	}); err != nil {
 		t.Fatal(err)
 	}
+	acc, err := f.m.DefaultAccount(ctx, mailmodel.AccountPurposeMarketing)
+	if err != nil {
+		t.Fatal(err)
+	}
 	id := msgID
 	provider := "ses"
 	logRow := &mailmodel.MailLogEntity{
-		ToEmail: email, Status: mailmodel.LogStatusSent, Provider: &provider, ProviderMsgID: &id,
+		AccountID: &acc.ID, ToEmail: email, Status: mailmodel.LogStatusSent, Provider: &provider, ProviderMsgID: &id,
 	}
 	if err := f.m.CreateLog(ctx, logRow); err != nil {
 		t.Fatal(err)
@@ -146,7 +150,7 @@ func TestWebhookSoftBounceCounts(t *testing.T) {
 	if router == nil {
 		return
 	}
-	seedSentLog(t, f, "soft@example.com", "msg-3")
+	row := seedSentLog(t, f, "soft@example.com", "msg-3-a")
 	body := sessionBody("Bounce", "msg-3", "soft@example.com", map[string]any{
 		"bounce": map[string]any{
 			"bounceType": "Transient", "bounceSubType": "General",
@@ -155,7 +159,15 @@ func TestWebhookSoftBounceCounts(t *testing.T) {
 	})
 	for i := 0; i < 3; i++ {
 		// 事件 ID 需不同，避免幂等去重把第 2/3 次吞掉：这里直接改 messageId 尾部。
-		b := bytesReplace(body, "msg-3", "msg-3-"+string(rune('a'+i)))
+		id := "msg-3-" + string(rune('a'+i))
+		if i > 0 {
+			row.ID = 0
+			row.ProviderMsgID = &id
+			if err := f.m.CreateLog(context.Background(), row); err != nil {
+				t.Fatal(err)
+			}
+		}
+		b := bytesReplace(body, "msg-3", id)
 		if rec := postWebhook(router, token, secret, b); rec.Code != http.StatusOK {
 			t.Fatalf("软退信回调应 200，实际 %d", rec.Code)
 		}
@@ -240,4 +252,117 @@ func TestWebhookBadSignatureRejected(t *testing.T) {
 
 func bytesReplace(b []byte, from, to string) []byte {
 	return []byte(strings.Replace(string(b), from, to, 1))
+}
+
+func TestMailWebhookScopedDelivery(t *testing.T) {
+	r, f, token, key := newWebhookRouter(t)
+	ctx := context.Background()
+	const email = "shared@example.com"
+	a := seedSentLog(t, f, email, "same-id")
+	b, err := f.svc.CreateAccount(ctx, &maildto.SaveAccountReq{Name: "另一个账号", Purpose: mailmodel.AccountPurposeMarketing, Provider: "ses", FromEmail: "other@example.com", SESRegion: "us-east-1", SESAccessKey: "test", SESSecretKey: "test", WebhookKey: "other"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := f.m.GetAccount(ctx, b.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	post := func(tok, k string, body []byte) {
+		t.Helper()
+		rec := postWebhook(r, tok, k, body)
+		if rec.Code != 200 {
+			t.Fatalf("返回状态 %d", rec.Code)
+		}
+	}
+	post(*other.WebhookToken, "other", sessionBody("Complaint", "same-id", email, map[string]any{"complaint": map[string]any{"complainedRecipients": []map[string]string{{"emailAddress": email}}}}))
+	if yes, err := f.m.IsSuppressed(ctx, email); err != nil || yes {
+		t.Fatalf("错误账号影响了联系人 %v", err)
+	}
+	foreign := *a
+	foreign.ID = 0
+	foreign.AccountID = &other.ID
+	if err = f.m.CreateLog(ctx, &foreign); err != nil {
+		t.Fatal(err)
+	}
+	body := sessionBody("Delivery", "same-id", email, nil)
+	post(token, key, body)
+	row, err := f.m.GetLog(ctx, foreign.ID)
+	if err != nil || row.Status != mailmodel.LogStatusSent {
+		t.Fatalf("误更新其他账号 %v %+v", err, row)
+	}
+	post(*other.WebhookToken, "other", body)
+	post(token, key, body)
+	for _, id := range []uint64{a.ID, foreign.ID} {
+		row, err = f.m.GetLog(ctx, id)
+		if err != nil || row.Status != mailmodel.LogStatusDelivered {
+			t.Fatalf("同消息未按账号更新 %v %+v", err, row)
+		}
+	}
+	var n int64
+	if err = f.db.Model(&mailmodel.MailProviderEventEntity{}).Count(&n).Error; err != nil || n != 2 {
+		t.Fatalf("事件 %d %v", n, err)
+	}
+}
+
+func TestMailWebhookLegacyAndMultiRecipient(t *testing.T) {
+	r, f, token, key := newWebhookRouter(t)
+	const id = "common"
+	a := seedSentLog(t, f, "a@example.org", id)
+	b := seedSentLog(t, f, "b@example.org", id)
+	if err := f.db.Create(&mailmodel.MailProviderEventEntity{AccountID: *a.AccountID, Provider: "ses", ProviderEventID: id, EventType: "delivered", Email: a.ToEmail, ProviderMsgID: a.ProviderMsgID}).Error; err != nil {
+		t.Fatal(err)
+	}
+	body := []byte(`{"eventType":"Delivery","mail":{"messageId":"common","destination":["a@example.org","b@example.org"]}}`)
+	for i := 0; i < 2; i++ {
+		if rec := postWebhook(r, token, key, body); rec.Code != 200 {
+			t.Fatal(rec.Code)
+		}
+	}
+	row, err := f.m.GetLog(context.Background(), b.ID)
+	if err != nil || row.Status != mailmodel.LogStatusDelivered {
+		t.Fatalf("第二收件人未投递 %v %+v", err, row)
+	}
+	var n int64
+	if err = f.db.Model(&mailmodel.MailProviderEventEntity{}).Count(&n).Error; err != nil || n != 2 {
+		t.Fatalf("事件 %d %v", n, err)
+	}
+}
+
+func TestMailTopicConfiguration(t *testing.T) {
+	r, f, token, key := newWebhookRouter(t)
+	ctx := context.Background()
+	acc, err := f.svc.AccountByWebhookToken(ctx, token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	arn := "arn:aws:sns:us-east-1:123456789012:mail"
+	req := &maildto.SaveAccountReq{ID: acc.ID, Name: "账号", Provider: "ses", FromEmail: "news@example.org", SNSTopicARN: &arn}
+	bad := []byte(`{"Type":"SubscriptionConfirmation","SubscribeURL":"https://example.org/"}`)
+	if rec := postWebhook(r, token, key, bad); rec.Code != 401 {
+		t.Fatal(rec.Code)
+	}
+	if _, err = f.svc.UpdateAccount(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	acc, err = f.svc.AccountByWebhookToken(ctx, token)
+	if err != nil || acc.SNSTopicARN != arn || acc.WebhookKey != key {
+		t.Fatal("修改主题不应覆盖密钥")
+	}
+	bad = []byte(`{"Type":"Notification","Signature":"x","Message":"{}","TopicArn":"arn:aws:sns:us-east-1:123456789013:mail"}`)
+	if rec := postWebhook(r, token, key, bad); rec.Code != 401 {
+		t.Fatal("错误主题即使带正确 HMAC 也不可降级")
+	}
+	for _, arn = range []string{"arn:aws:sns:us-east-1:1:mail", "arn:aws:sns:us-west-1:123456789012:mail", "arn:aws-cn:sns:us-east-1:123456789012:mail"} {
+		if _, err = f.svc.UpdateAccount(ctx, req); err == nil {
+			t.Fatal("接受错误主题")
+		}
+	}
+	arn = ""
+	if _, err = f.svc.UpdateAccount(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	acc, err = f.svc.AccountByWebhookToken(ctx, token)
+	if err != nil || acc.SNSTopicARN != "" {
+		t.Fatal("无法撤销主题")
+	}
 }

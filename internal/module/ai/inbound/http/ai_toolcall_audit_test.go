@@ -154,9 +154,9 @@ func TestAIToolCallAuditPageRendersRowsAndEscapesSummaries(t *testing.T) {
 	if !strings.Contains(body, "&lt;script&gt;") {
 		t.Fatalf("摘要应以转义形式出现在参数列：%s", body)
 	}
-	// 共享审计页是全站口径：user_id 不在查询里，服务层收到 0。
-	if stub.gotFilter.UserID != 0 {
-		t.Fatalf("共享审计页应按全站口径查询，实际 %d", stub.gotFilter.UserID)
+	// 普通管理员使用登录身份，不能读取他人审计。
+	if stub.gotFilter.UserID != aiToolCallAuditUser {
+		t.Fatalf("共享审计页应按登录身份查询，实际 %d", stub.gotFilter.UserID)
 	}
 }
 
@@ -247,8 +247,8 @@ func TestAIToolCallAuditListUsesContextIdentityAndKeepsFilters(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("列表接口应为 200，实际 %d body=%s", rec.Code, rec.Body.String())
 	}
-	if stub.gotFilter.UserID != 0 {
-		t.Fatalf("共享列表接口按全站口径查询，查询串里的 user_id 不参与：实际 %d", stub.gotFilter.UserID)
+	if stub.gotFilter.UserID != aiToolCallAuditUser {
+		t.Fatalf("共享列表接口按登录身份查询，查询串里的 user_id 不参与：实际 %d", stub.gotFilter.UserID)
 	}
 	if stub.gotFilter.Status != "ok" {
 		t.Fatalf("状态筛选未透传：%+v", stub.gotFilter)

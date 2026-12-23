@@ -232,11 +232,11 @@ func (m *MailModel) ListRuns(ctx context.Context, automationID uint64, status st
 	return list, total, err
 }
 
-func (m *MailModel) DueRuns(ctx context.Context, now time.Time, limit int) (list []*MailAutomationRunEntity, err error) {
+func (m *MailModel) LockDueRunsTx(ctx context.Context, tx *gorm.DB, now time.Time, limit int) (list []*MailAutomationRunEntity, err error) {
 	if limit <= 0 {
 		limit = 200
 	}
-	err = m.tx(ctx).
+	err = m.txOr(ctx, tx).Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).
 		Where("status = ? AND next_run_at IS NOT NULL AND next_run_at <= ?", RunStatusWaiting, now).
 		Order("next_run_at ASC").Limit(limit).Find(&list).Error
 	return list, err
@@ -328,16 +328,35 @@ func (m *MailModel) ListRunsOfContact(ctx context.Context, contactID uint64, lim
 	return list, err
 }
 
-func (m *MailModel) CreateNodeLog(ctx context.Context, e *MailAutomationNodeLogEntity) (err error) {
-	return m.tx(ctx).Create(e).Error
+func (m *MailModel) LockRunTx(ctx context.Context, tx *gorm.DB, id uint64) (*MailAutomationRunEntity, error) {
+	row := &MailAutomationRunEntity{}
+	err := m.txOr(ctx, tx).Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=?", id).First(row).Error
+	return row, err
 }
 
-func (m *MailModel) NodeLogExists(ctx context.Context, runID uint64, nodeKey string) (done bool, err error) {
-	var count int64
-	err = m.tx(ctx).Model(&MailAutomationNodeLogEntity{}).
-		Where("run_id = ? AND node_key = ? AND status = ?", runID, nodeKey, NodeStatusOK).
-		Count(&count).Error
-	return count > 0, err
+func (m *MailModel) UpdateActiveRunTx(ctx context.Context, tx *gorm.DB, id uint64, fields map[string]any) error {
+	return m.txOr(ctx, tx).Model(&MailAutomationRunEntity{}).Where("id=? AND status IN ?", id, []string{RunStatusRunning, RunStatusWaiting}).Updates(fields).Error
+}
+
+func (m *MailModel) CreateNodeLogTx(ctx context.Context, tx *gorm.DB, e *MailAutomationNodeLogEntity) error {
+	return m.txOr(ctx, tx).Create(e).Error
+}
+
+func (m *MailModel) LastNodeLogTx(ctx context.Context, tx *gorm.DB, runID uint64, nodeKey string) (*MailAutomationNodeLogEntity, error) {
+	row := &MailAutomationNodeLogEntity{}
+	err := m.txOr(ctx, tx).Where("run_id=? AND node_key=?", runID, nodeKey).Order("id DESC").Limit(1).Find(row).Error
+	return row, err
+}
+
+func (m *MailModel) FinishNodeLogTx(ctx context.Context, tx *gorm.DB, e *MailAutomationNodeLogEntity) error {
+	r := m.txOr(ctx, tx).Model(&MailAutomationNodeLogEntity{}).Where("id=? AND run_id=? AND status=?", e.ID, e.RunID, NodeStatusWaiting).Updates(map[string]any{"status": e.Status, "detail": e.Detail})
+	if r.Error != nil {
+		return r.Error
+	}
+	if r.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
 func (m *MailModel) ContactHasEvent(ctx context.Context, contactID uint64, eventType string) (has bool, err error) {

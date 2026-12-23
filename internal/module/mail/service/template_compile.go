@@ -201,19 +201,22 @@ func renderInner(renderer MailRenderer, n TemplateNode, depth int) (string, erro
 		data.Inner = child.String()
 	case tplText:
 		data.IsText = true
-		data.Text = n.Text
+		data.Text = SanitizeRawHTML(n.Text)
 	case tplButton:
-		href := n.Attrs["href"]
-		if href == "" {
+		href := strings.TrimSpace(n.Attrs["href"])
+		if href == "" || !sanitizeURLAllowed(href, false) {
 			href = "#"
 		}
 		data.IsButton = true
 		data.Href = href
-		data.Label = n.Text
+		data.Label = SanitizeRawHTML(n.Text)
 	case tplImage:
-
+		src := strings.TrimSpace(n.Attrs["src"])
+		if !sanitizeURLAllowed(src, true) {
+			src = ""
+		}
 		data.IsImage = true
-		data.Src = n.Attrs["src"]
+		data.Src = src
 		data.Alt = n.Attrs["alt"]
 		data.Width = defaultStr(n.Attrs["width"], "100%")
 	case tplDivider:
@@ -223,7 +226,7 @@ func renderInner(renderer MailRenderer, n TemplateNode, depth int) (string, erro
 		data.Height = defaultStr(n.Attrs["height"], "24")
 	case tplSocial:
 		data.IsSocial = true
-		data.Text = n.Text
+		data.Text = SanitizeRawHTML(n.Text)
 	default:
 		return "", &TemplateCompileError{NodeKey: n.Key, Reason: "未知块类型: " + n.Type}
 	}

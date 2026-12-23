@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"go_wp/internal/middleware/builtin"
 	livechatdto "go_wp/internal/module/livechat/dto"
 	livechatenums "go_wp/internal/module/livechat/enums"
@@ -145,6 +147,9 @@ func (h *Handle) VisitorHandoff(c *web.Ctx) (web.Result, error) {
 
 func (h *Handle) VisitorStream(c *web.Ctx) (web.Result, error) {
 	convID := strings.TrimSpace(c.Param("id"))
+	if _, err := uuid.Parse(convID); err != nil {
+		return nil, livechatenums.Err(livechatenums.ErrLcBadParam)
+	}
 	scopedPID, scopeErr := resolveLivechatSiteProject(c, c.Request().URL.Query().Get("projectId"))
 	handler := realtime.NewSSEHandler(realtime.StreamConfig{
 		Hub: h.hub,

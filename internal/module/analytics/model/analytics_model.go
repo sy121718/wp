@@ -159,6 +159,21 @@ func (m *Model) CountByPath(ctx context.Context, projectID string, from, to time
 	return rows, err
 }
 
+// CountByPathKeyset 在明细表按 (views DESC, path ASC) 游标翻页。
+func (m *Model) CountByPathKeyset(ctx context.Context, projectID string, from, to time.Time, afterViews int64, afterPath string, limit int) (rows []PathRow, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := tx.Model(&PageViewEntity{}).
+			Select("path, "+colViews+", "+colVisitors).
+			Where("project_id = ? AND viewed_at >= ? AND viewed_at < ?", projectID, from, to).
+			Group("path")
+		if afterPath != "" {
+			q = q.Having("COUNT(*) < ? OR (COUNT(*) = ? AND path > ?)", afterViews, afterViews, afterPath)
+		}
+		return q.Order("views DESC, path ASC").Limit(limit).Scan(&rows).Error
+	})
+	return rows, err
+}
+
 // CountPathViews 按指定路径集合统计 PV/UV（明细表口径）。
 func (m *Model) CountPathViews(ctx context.Context, projectID string, from, to time.Time, paths []string) (rows []PathRow, err error) {
 	if len(paths) == 0 {

@@ -119,9 +119,9 @@ func (s *memAgentStore) RecordTimeout(_ context.Context, adminUserID uint64, max
 }
 
 type memConvStore struct {
-	mu       sync.Mutex
-	rows     map[string]*livechatmodel.ConversationEntity
-	codeSeq  map[string]int
+	mu      sync.Mutex
+	rows    map[string]*livechatmodel.ConversationEntity
+	codeSeq map[string]int
 }
 
 func newMemConvStore() *memConvStore {
@@ -143,6 +143,10 @@ func (s *memConvStore) Get(_ context.Context, projectID, id string) (*livechatmo
 		return &cp, nil
 	}
 	return nil, nil
+}
+
+func (s *memConvStore) GetForUpdateTx(ctx context.Context, _ *gorm.DB, projectID, id string) (*livechatmodel.ConversationEntity, error) {
+	return s.Get(ctx, projectID, id)
 }
 
 func (s *memConvStore) GetByShortCode(_ context.Context, projectID string, shortCode int) (*livechatmodel.ConversationEntity, error) {
@@ -179,6 +183,10 @@ func (s *memConvStore) FindOpenByVisitor(_ context.Context, projectID, visitorKe
 		}
 	}
 	return nil, nil
+}
+
+func (s *memConvStore) FindOpenByVisitorTx(ctx context.Context, _ *gorm.DB, projectID, visitorKey string) (*livechatmodel.ConversationEntity, error) {
+	return s.FindOpenByVisitor(ctx, projectID, visitorKey)
 }
 
 func (s *memConvStore) FindLatestRoomByVisitor(_ context.Context, projectID, visitorKey string) (*livechatmodel.ConversationEntity, error) {
@@ -295,6 +303,54 @@ func (s *memConvStore) SaveStateTx(_ context.Context, _ *gorm.DB, e *livechatmod
 	cp := *e
 	s.rows[e.ID] = &cp
 	return nil
+}
+
+func (s *memConvStore) TouchLastMessageTx(_ context.Context, _ *gorm.DB, projectID, convID, preview string, now time.Time, addAITokens int) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if r, ok := s.rows[convID]; ok && r.ProjectID == projectID {
+		r.LastMessagePreview = preview
+		r.LastMessageAt = now
+		r.UpdatedAt = now
+		if addAITokens > 0 {
+			r.AITokensUsed += addAITokens
+		}
+	}
+	return nil
+}
+
+func (s *memConvStore) BindDMRouteIfEmptyTx(_ context.Context, _ *gorm.DB, projectID, convID, botID, extUserID string, now time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if r, ok := s.rows[convID]; ok && r.ProjectID == projectID && r.IMBotID == "" && r.IMChatID == "" {
+		r.IMBotID = botID
+		r.IMExternalUserID = extUserID
+		r.UpdatedAt = now
+	}
+	return nil
+}
+
+func (s *memConvStore) BindRoomTx(_ context.Context, _ *gorm.DB, projectID, convID, botID, extUserID, chatID string, now time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if r, ok := s.rows[convID]; ok && r.ProjectID == projectID {
+		r.IMBotID = botID
+		r.IMExternalUserID = extUserID
+		r.IMChatID = chatID
+		r.UpdatedAt = now
+	}
+	return nil
+}
+
+func (s *memConvStore) ClearRoomIfMatchesTx(_ context.Context, _ *gorm.DB, projectID, convID, chatID string, now time.Time) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if r, ok := s.rows[convID]; ok && r.ProjectID == projectID && r.IMChatID == chatID {
+		r.IMChatID = ""
+		r.UpdatedAt = now
+		return true, nil
+	}
+	return false, nil
 }
 
 func (s *memConvStore) ClaimForReplyTx(_ context.Context, _ *gorm.DB, projectID, convID string, adminUserID uint64, botID, extUserID, chatID, preview string, now time.Time) (*livechatmodel.ClaimResult, error) {
@@ -430,6 +486,18 @@ func (s *memMsgStore) FindByIMRef(_ context.Context, projectID, imBotID, imMsgID
 	return nil, nil
 }
 
+func (s *memMsgStore) SumTodayAITokens(_ context.Context, projectID string, dayStart time.Time) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	total := 0
+	for _, r := range s.rows {
+		if r.ProjectID == projectID && !r.CreatedAt.Before(dayStart) {
+			total += r.AITokensUsed
+		}
+	}
+	return total, nil
+}
+
 func (s *memMsgStore) CreateTx(_ context.Context, _ *gorm.DB, e *livechatmodel.MessageEntity) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -441,6 +509,8 @@ func (s *memMsgStore) CreateTx(_ context.Context, _ *gorm.DB, e *livechatmodel.M
 }
 
 // --- 外部依赖桩 ---
+
+const testLivechatProjectID = "22222222-2222-2222-2222-222222222222"
 
 type stubLcProjects struct {
 	id string
@@ -462,8 +532,10 @@ func (p stubLcProjects) Exists(context.Context, string) (bool, error) { return t
 func (p stubLcProjects) Detail(context.Context, *projectcontract.DetailReq) (*projectcontract.ProjectResp, error) {
 	return &projectcontract.ProjectResp{ID: p.id, Name: "演示站点"}, nil
 }
-func (p stubLcProjects) DefaultLocale(context.Context, string) (string, error)  { return "zh-CN", nil }
-func (p stubLcProjects) EnabledLangs(context.Context, string) ([]string, error) { return []string{"zh-CN"}, nil }
+func (p stubLcProjects) DefaultLocale(context.Context, string) (string, error) { return "zh-CN", nil }
+func (p stubLcProjects) EnabledLangs(context.Context, string) ([]string, error) {
+	return []string{"zh-CN"}, nil
+}
 func (p stubLcProjects) SiteLangURLMode(context.Context, string) (string, error) {
 	return "default_plain", nil
 }
@@ -662,7 +734,7 @@ func TestVisitorRestrictedAIAndTokenBudgetFuse(t *testing.T) {
 		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
 			CookieSecret:   "unit-test-secret",
-			Projects:       stubLcProjects{id: "proj-1"},
+			Projects:       stubLcProjects{id: testLivechatProjectID},
 			ModuleSettings: modSet,
 			AI:             aiStub,
 			Knowledge:      stubLcKnowledge{},
@@ -671,7 +743,7 @@ func TestVisitorRestrictedAIAndTokenBudgetFuse(t *testing.T) {
 	)
 
 	_, err := svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{
-		ProjectID:     "proj-1",
+		ProjectID:     testLivechatProjectID,
 		Enabled:       true,
 		DailyAIBudget: 400,
 	})
@@ -682,14 +754,14 @@ func TestVisitorRestrictedAIAndTokenBudgetFuse(t *testing.T) {
 		t.Fatalf("SaveSettings 应同步 modules.livechat.enabled，实际=%s", string(modSet.data["livechat"]))
 	}
 
-	sess, err := svc.OpenOrResumeSession(ctx, "vis-1", &livechatdto.VisitorSessionReq{ProjectID: "proj-1"})
+	sess, err := svc.OpenOrResumeSession(ctx, "vis-1", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID})
 	if err != nil {
 		t.Fatalf("OpenOrResumeSession 失败: %v", err)
 	}
 
 	// 第 1 次发言触发受限 AI（携带知识库 RAG，且 Tools 严格为空）。
 	resp1, err := svc.VisitorSendMessage(ctx, "vis-1", sess.SessionID, &livechatdto.VisitorMessageReq{
-		ProjectID: "proj-1",
+		ProjectID: testLivechatProjectID,
 		Content:   "支持企业微信吗？",
 	})
 	if err != nil {
@@ -707,7 +779,7 @@ func TestVisitorRestrictedAIAndTokenBudgetFuse(t *testing.T) {
 
 	// 第 2 次发言达到每日 400 token 预算熔断（第一次已用 500）。
 	resp2, err := svc.VisitorSendMessage(ctx, "vis-1", sess.SessionID, &livechatdto.VisitorMessageReq{
-		ProjectID: "proj-1",
+		ProjectID: testLivechatProjectID,
 		Content:   "再问一个问题",
 	})
 	if err != nil {
@@ -726,8 +798,8 @@ func TestSalesRoleRoutingConcurrentAntiCrossTalkAndTimeoutFallback(t *testing.T)
 	aiStub := &stubLcAI{replyTxt: "AI 兜底已接入为您解答。"}
 	bridge := &stubIMBridge{
 		bindings: []imbotcontract.AdminBindingResp{
-			{ID: 1, BotID: "bot-fs", ExternalUserID: "u-sales-1", AdminUserID: 10, Status: 1},
-			{ID: 2, BotID: "bot-dt", ExternalUserID: "u-sales-2", AdminUserID: 20, Status: 1},
+			{ID: 1, BotID: "bot-fs", ExternalUserID: "u-sales-1", AdminUserID: 10, AllowWrite: true, Status: 1},
+			{ID: 2, BotID: "bot-dt", ExternalUserID: "u-sales-2", AdminUserID: 20, AllowWrite: true, Status: 1},
 		},
 	}
 	admins := stubLcAdmins{
@@ -738,7 +810,7 @@ func TestSalesRoleRoutingConcurrentAntiCrossTalkAndTimeoutFallback(t *testing.T)
 		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
 			CookieSecret: "unit-test-secret",
-			Projects:     stubLcProjects{id: "proj-1"},
+			Projects:     stubLcProjects{id: testLivechatProjectID},
 			AI:           aiStub,
 			Admins:       admins,
 			RoleMembers:  admins,
@@ -748,7 +820,7 @@ func TestSalesRoleRoutingConcurrentAntiCrossTalkAndTimeoutFallback(t *testing.T)
 	)
 
 	_, _ = svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{
-		ProjectID:              "proj-1",
+		ProjectID:              testLivechatProjectID,
 		Enabled:                true,
 		HandoffEnabled:         true,
 		RoleCode:               "sales",
@@ -757,20 +829,20 @@ func TestSalesRoleRoutingConcurrentAntiCrossTalkAndTimeoutFallback(t *testing.T)
 	})
 
 	// 创建两位同时进来的访客并转人工，应按轮询均衡分给 10 和 20。
-	s1, _ := svc.OpenOrResumeSession(ctx, "vis-A", &livechatdto.VisitorSessionReq{ProjectID: "proj-1"})
-	s2, _ := svc.OpenOrResumeSession(ctx, "vis-B", &livechatdto.VisitorSessionReq{ProjectID: "proj-1"})
+	s1, _ := svc.OpenOrResumeSession(ctx, "vis-A", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID})
+	s2, _ := svc.OpenOrResumeSession(ctx, "vis-B", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID})
 
-	r1, err := svc.VisitorRequestHandoff(ctx, "proj-1", "vis-A", s1.SessionID)
+	r1, err := svc.VisitorRequestHandoff(ctx, testLivechatProjectID, "vis-A", s1.SessionID)
 	if err != nil || r1.Status != livechatenums.StatusPendingAgent {
 		t.Fatalf("访客A转人工失败: %v status=%s", err, r1.Status)
 	}
-	r2, err := svc.VisitorRequestHandoff(ctx, "proj-1", "vis-B", s2.SessionID)
+	r2, err := svc.VisitorRequestHandoff(ctx, testLivechatProjectID, "vis-B", s2.SessionID)
 	if err != nil || r2.Status != livechatenums.StatusPendingAgent {
 		t.Fatalf("访客B转人工失败: %v status=%s", err, r2.Status)
 	}
 
-	c1, _ := svc.convs.Get(ctx, "proj-1", s1.SessionID)
-	c2, _ := svc.convs.Get(ctx, "proj-1", s2.SessionID)
+	c1, _ := svc.convs.Get(ctx, testLivechatProjectID, s1.SessionID)
+	c2, _ := svc.convs.Get(ctx, testLivechatProjectID, s2.SessionID)
 	if c1.AssignedAdminID == c2.AssignedAdminID {
 		t.Fatalf("并发访客应分配给不同销售，实际均为 %d", c1.AssignedAdminID)
 	}
@@ -784,8 +856,8 @@ func TestSalesRoleRoutingConcurrentAntiCrossTalkAndTimeoutFallback(t *testing.T)
 	if err != nil || !handled {
 		t.Fatalf("单活跃客户 IM 直接回复应被消费: handled=%v err=%v", handled, err)
 	}
-	c1After, _ := svc.convs.Get(ctx, "proj-1", c1.ID)
-	c2After, _ := svc.convs.Get(ctx, "proj-1", c2.ID)
+	c1After, _ := svc.convs.Get(ctx, testLivechatProjectID, c1.ID)
+	c2After, _ := svc.convs.Get(ctx, testLivechatProjectID, c2.ID)
 	var handoffConv *livechatmodel.ConversationEntity
 	var pendingConv *livechatmodel.ConversationEntity
 	if c1After.AssignedAdminID == 10 {
@@ -807,7 +879,7 @@ func TestSalesRoleRoutingConcurrentAntiCrossTalkAndTimeoutFallback(t *testing.T)
 	if ag20 == nil || ag20.Presence != livechatenums.PresenceOffline {
 		t.Fatalf("连续超时达阈值后 20 号客服应自动下线，实际=%+v", ag20)
 	}
-	pendingAfter, _ := svc.convs.Get(t2, "proj-1", pendingConv.ID)
+	pendingAfter, _ := svc.convs.Get(t2, testLivechatProjectID, pendingConv.ID)
 	if pendingAfter.AssignedAdminID != 10 {
 		t.Fatalf("超时重派应流转到在线的 10 号客服，实际=%d", pendingAfter.AssignedAdminID)
 	}
@@ -833,7 +905,7 @@ func TestSalesRoleRoutingConcurrentAntiCrossTalkAndTimeoutFallback(t *testing.T)
 	if !handledPrefix {
 		t.Fatalf("#短号 前缀回复应精准命中")
 	}
-	detail2, _ := svc.GetConversationDetail(t2, "proj-1", pendingAfter.ID)
+	detail2, _ := svc.GetConversationDetail(t2, testLivechatProjectID, pendingAfter.ID)
 	lastMsg := detail2.Messages[len(detail2.Messages)-1]
 	if lastMsg.SenderType != livechatenums.SenderAdmin || lastMsg.Content != "精准回给第二个客户" {
 		t.Fatalf("最后一条消息应写入对应会话，实际=%+v", lastMsg)
@@ -854,16 +926,16 @@ func TestSalesRoleRoutingConcurrentAntiCrossTalkAndTimeoutFallback(t *testing.T)
 
 	// 10 号也发送 /offline 后，新访客点击转人工应直接由 AI 自动兜底。
 	_, _ = svc.HandleIMInbound(t2, "bot-fs", im.InboundEvent{ChatType: im.TargetUser, SenderID: "u-sales-1", Text: "/offline"})
-	s3, _ := svc.OpenOrResumeSession(t2, "vis-C", &livechatdto.VisitorSessionReq{ProjectID: "proj-1"})
-	_, _ = svc.VisitorSendMessage(t2, "vis-C", s3.SessionID, &livechatdto.VisitorMessageReq{ProjectID: "proj-1", Content: "有人吗我要转人工"})
-	c3, _ := svc.convs.Get(t2, "proj-1", s3.SessionID)
+	s3, _ := svc.OpenOrResumeSession(t2, "vis-C", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID})
+	_, _ = svc.VisitorSendMessage(t2, "vis-C", s3.SessionID, &livechatdto.VisitorMessageReq{ProjectID: testLivechatProjectID, Content: "有人吗我要转人工"})
+	c3, _ := svc.convs.Get(t2, testLivechatProjectID, s3.SessionID)
 	if c3.Status != livechatenums.StatusBotAuto {
 		t.Fatalf("全员下线时转人工应自动由 AI 兜底保持 bot_auto，实际=%s", c3.Status)
 	}
 
 	// 验证 FirstReplyTimeoutSec = 0 时关闭自动超时改派：AssignDeadlineAt 为 nil 且 ProcessTimeouts 不会改派或切换状态。
 	_, err = svc.SaveSettings(t2, &livechatdto.SettingsSaveReq{
-		ProjectID:            "proj-1",
+		ProjectID:            testLivechatProjectID,
 		Enabled:              true,
 		HandoffEnabled:       true,
 		RoleCode:             "sales",
@@ -874,9 +946,9 @@ func TestSalesRoleRoutingConcurrentAntiCrossTalkAndTimeoutFallback(t *testing.T)
 		t.Fatalf("保存超时=0 设置失败: %v", err)
 	}
 	_, _ = svc.HandleIMInbound(t2, "bot-fs", im.InboundEvent{ChatType: im.TargetUser, SenderID: "u-sales-1", Text: "/online"})
-	s4, _ := svc.OpenOrResumeSession(t2, "vis-D", &livechatdto.VisitorSessionReq{ProjectID: "proj-1"})
-	_, _ = svc.VisitorSendMessage(t2, "vis-D", s4.SessionID, &livechatdto.VisitorMessageReq{ProjectID: "proj-1", Content: "我要转人工"})
-	c4, _ := svc.convs.Get(t2, "proj-1", s4.SessionID)
+	s4, _ := svc.OpenOrResumeSession(t2, "vis-D", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID})
+	_, _ = svc.VisitorSendMessage(t2, "vis-D", s4.SessionID, &livechatdto.VisitorMessageReq{ProjectID: testLivechatProjectID, Content: "我要转人工"})
+	c4, _ := svc.convs.Get(t2, testLivechatProjectID, s4.SessionID)
 	if c4.Status != livechatenums.StatusPendingAgent || c4.AssignDeadlineAt != nil || c4.AssignedAdminID != 10 {
 		t.Fatalf("timeout=0 时转人工应保留 pending_agent 且不设截止时间: status=%s deadline=%v admin=%d", c4.Status, c4.AssignDeadlineAt, c4.AssignedAdminID)
 	}
@@ -884,7 +956,7 @@ func TestSalesRoleRoutingConcurrentAntiCrossTalkAndTimeoutFallback(t *testing.T)
 	if err := svc.ProcessTimeouts(t2); err != nil {
 		t.Fatalf("ProcessTimeouts(0) 失败: %v", err)
 	}
-	c4After, _ := svc.convs.Get(t2, "proj-1", s4.SessionID)
+	c4After, _ := svc.convs.Get(t2, testLivechatProjectID, s4.SessionID)
 	if c4After.Status != livechatenums.StatusPendingAgent || c4After.AssignedAdminID != 10 {
 		t.Fatalf("timeout=0 时不应自动超时改派或切回 AI: status=%s admin=%d", c4After.Status, c4After.AssignedAdminID)
 	}
@@ -898,7 +970,7 @@ func TestAIFirstThenHumanClaimMutesAI(t *testing.T) {
 	bridge := &stubIMBridge{
 		roomSupported: true,
 		bindings: []imbotcontract.AdminBindingResp{
-			{ID: 1, BotID: "bot-fs", ExternalUserID: "u-sales-1", AdminUserID: 10, Status: 1},
+			{ID: 1, BotID: "bot-fs", ExternalUserID: "u-sales-1", AdminUserID: 10, AllowWrite: true, Status: 1},
 		},
 	}
 	admins := stubLcAdmins{
@@ -909,7 +981,7 @@ func TestAIFirstThenHumanClaimMutesAI(t *testing.T) {
 		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
 			CookieSecret: "unit-ai-first-secret",
-			Projects:     stubLcProjects{id: "proj-1"},
+			Projects:     stubLcProjects{id: testLivechatProjectID},
 			AI:           aiStub,
 			Admins:       admins,
 			RoleMembers:  admins,
@@ -918,7 +990,7 @@ func TestAIFirstThenHumanClaimMutesAI(t *testing.T) {
 		},
 	)
 	_, err := svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{
-		ProjectID:            "proj-1",
+		ProjectID:            testLivechatProjectID,
 		Enabled:              true,
 		HandoffEnabled:       true,
 		RoleCode:             "sales",
@@ -930,9 +1002,9 @@ func TestAIFirstThenHumanClaimMutesAI(t *testing.T) {
 	}
 
 	// 1. 新访客发送普通提问（不含转人工关键词）：网站 AI 立即回复，同时后台拉起专属群待认领。
-	sess, _ := svc.OpenOrResumeSession(ctx, "vis-auto-1", &livechatdto.VisitorSessionReq{ProjectID: "proj-1", VisitorName: "访客-赵女士"})
+	sess, _ := svc.OpenOrResumeSession(ctx, "vis-auto-1", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID, VisitorName: "访客-赵女士"})
 	r1, err := svc.VisitorSendMessage(ctx, "vis-auto-1", sess.SessionID, &livechatdto.VisitorMessageReq{
-		ProjectID: "proj-1",
+		ProjectID: testLivechatProjectID,
 		Content:   "请问支持多语言独立站吗？",
 	})
 	if err != nil {
@@ -951,14 +1023,14 @@ func TestAIFirstThenHumanClaimMutesAI(t *testing.T) {
 		t.Fatalf("默认应先由网站 AI 回复访客，实际=%+v", r1.Messages)
 	}
 
-	c1, _ := svc.convs.Get(ctx, "proj-1", sess.SessionID)
+	c1, _ := svc.convs.Get(ctx, testLivechatProjectID, sess.SessionID)
 	if c1.IMChatID != "" {
 		t.Fatalf("未确认接待前不应提前拉群，应仅走机器人私聊待认领，实际 IMChatID=%q", c1.IMChatID)
 	}
 
 	// 2. 真人尚未确认接待前访客继续追问：AI 仍即时回复，并将补充咨询同步到客服私聊。
 	r2, _ := svc.VisitorSendMessage(ctx, "vis-auto-1", sess.SessionID, &livechatdto.VisitorMessageReq{
-		ProjectID: "proj-1",
+		ProjectID: testLivechatProjectID,
 		Content:   "大概多久能交付上线？",
 	})
 	hasAI2 := false
@@ -992,11 +1064,11 @@ func TestAIFirstThenHumanClaimMutesAI(t *testing.T) {
 	if herr != nil || !handled {
 		t.Fatalf("销售私聊确认接待应被消费: handled=%v err=%v", handled, herr)
 	}
-	c2, _ := svc.convs.Get(ctx, "proj-1", sess.SessionID)
+	c2, _ := svc.convs.Get(ctx, testLivechatProjectID, sess.SessionID)
 	if c2.Status != livechatenums.StatusHumanHandoff || c2.IMChatID == "" {
 		t.Fatalf("确认接待后应切换 human_handoff 并拉起专属群: status=%s chat=%q", c2.Status, c2.IMChatID)
 	}
-	hist2, _ := svc.VisitorListMessages(ctx, "proj-1", "vis-auto-1", sess.SessionID)
+	hist2, _ := svc.VisitorListMessages(ctx, testLivechatProjectID, "vis-auto-1", sess.SessionID)
 	hasJoinSys := false
 	for _, m := range hist2.Messages {
 		if m.SenderType == livechatenums.SenderSystem && strings.Contains(m.Content, "真人客服") {
@@ -1009,7 +1081,7 @@ func TestAIFirstThenHumanClaimMutesAI(t *testing.T) {
 
 	// 4. 切换为真人客服后访客再发消息 -> AI 完全静默，消息直接发入专属群。
 	r3, _ := svc.VisitorSendMessage(ctx, "vis-auto-1", sess.SessionID, &livechatdto.VisitorMessageReq{
-		ProjectID: "proj-1",
+		ProjectID: testLivechatProjectID,
 		Content:   "那太好了，具体怎么报价？",
 	})
 	for _, m := range r3.Messages {
@@ -1037,7 +1109,7 @@ func TestAIFirstThenHumanClaimMutesAI(t *testing.T) {
 		Text:     "/ai",
 	})
 	r4, _ := svc.VisitorSendMessage(ctx, "vis-auto-1", sess.SessionID, &livechatdto.VisitorMessageReq{
-		ProjectID: "proj-1",
+		ProjectID: testLivechatProjectID,
 		Content:   "还有其他套餐介绍吗？",
 	})
 	if r4.Status != livechatenums.StatusBotAuto {

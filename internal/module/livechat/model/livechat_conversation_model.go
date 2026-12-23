@@ -77,6 +77,22 @@ func (m *ConversationModel) Get(ctx context.Context, projectID, id string) (*Con
 	return &e, nil
 }
 
+// GetForUpdateTx 在既有工程事务内以 FOR UPDATE 行锁读取最新会话快照。
+func (m *ConversationModel) GetForUpdateTx(ctx context.Context, tx *gorm.DB, projectID, id string) (*ConversationEntity, error) {
+	var e ConversationEntity
+	err := tx.WithContext(ctx).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("project_id = ? AND id = ?", strings.TrimSpace(projectID), strings.TrimSpace(id)).
+		First(&e).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &e, nil
+}
+
 func (m *ConversationModel) GetByShortCode(ctx context.Context, projectID string, shortCode int) (*ConversationEntity, error) {
 	if m == nil || m.db == nil || shortCode <= 0 {
 		return nil, errors.New("livechat: invalid shortCode")
@@ -106,6 +122,22 @@ func (m *ConversationModel) FindOpenByVisitor(ctx context.Context, projectID, vi
 			Order("last_message_at DESC").
 			First(&e).Error
 	})
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &e, nil
+}
+
+// FindOpenByVisitorTx 在事务内查询访客尚未结单的活跃会话。
+func (m *ConversationModel) FindOpenByVisitorTx(ctx context.Context, tx *gorm.DB, projectID, visitorKey string) (*ConversationEntity, error) {
+	var e ConversationEntity
+	err := tx.WithContext(ctx).
+		Where("project_id = ? AND visitor_key = ? AND status <> ?", strings.TrimSpace(projectID), strings.TrimSpace(visitorKey), "closed").
+		Order("last_message_at DESC").
+		First(&e).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil
@@ -243,6 +275,55 @@ func (m *ConversationModel) SaveStateTx(ctx context.Context, tx *gorm.DB, e *Con
 			"ai_tokens_used", "last_message_preview", "last_message_at", "update_time",
 		).
 		Updates(e).Error
+}
+
+// TouchLastMessageTx 仅原子推进最近消息摘要/时间并累加 AI token，绝不覆盖状态、客服归属或 IM 路由。
+func (m *ConversationModel) TouchLastMessageTx(ctx context.Context, tx *gorm.DB, projectID, convID, preview string, now time.Time, addAITokens int) error {
+	updates := map[string]any{
+		"last_message_preview": preview,
+		"last_message_at":      now,
+		"update_time":          now,
+	}
+	if addAITokens > 0 {
+		updates["ai_tokens_used"] = gorm.Expr("ai_tokens_used + ?", addAITokens)
+	}
+	return tx.WithContext(ctx).Model(&ConversationEntity{}).
+		Where("project_id = ? AND id = ?", strings.TrimSpace(projectID), strings.TrimSpace(convID)).
+		Updates(updates).Error
+}
+
+// BindDMRouteIfEmptyTx 仅在尚未绑定任何 IM 私聊/专属群路由时补写私聊投递目标。
+func (m *ConversationModel) BindDMRouteIfEmptyTx(ctx context.Context, tx *gorm.DB, projectID, convID, botID, extUserID string, now time.Time) error {
+	return tx.WithContext(ctx).Model(&ConversationEntity{}).
+		Where("project_id = ? AND id = ? AND im_bot_id = '' AND im_chat_id = ''", strings.TrimSpace(projectID), strings.TrimSpace(convID)).
+		Updates(map[string]any{
+			"im_bot_id":           strings.TrimSpace(botID),
+			"im_external_user_id": strings.TrimSpace(extUserID),
+			"update_time":         now,
+		}).Error
+}
+
+// BindRoomTx 在事务内原子绑定当前会话的 IM 专属群路由（仅更新群路由列，不覆盖其它并发字段）。
+func (m *ConversationModel) BindRoomTx(ctx context.Context, tx *gorm.DB, projectID, convID, botID, extUserID, chatID string, now time.Time) error {
+	return tx.WithContext(ctx).Model(&ConversationEntity{}).
+		Where("project_id = ? AND id = ?", strings.TrimSpace(projectID), strings.TrimSpace(convID)).
+		Updates(map[string]any{
+			"im_bot_id":           strings.TrimSpace(botID),
+			"im_external_user_id": strings.TrimSpace(extUserID),
+			"im_chat_id":          strings.TrimSpace(chatID),
+			"update_time":         now,
+		}).Error
+}
+
+// ClearRoomIfMatchesTx 仅当会话当前仍指向指定 chatID 时清空 im_chat_id。
+func (m *ConversationModel) ClearRoomIfMatchesTx(ctx context.Context, tx *gorm.DB, projectID, convID, chatID string, now time.Time) (bool, error) {
+	res := tx.WithContext(ctx).Model(&ConversationEntity{}).
+		Where("project_id = ? AND id = ? AND im_chat_id = ?", strings.TrimSpace(projectID), strings.TrimSpace(convID), strings.TrimSpace(chatID)).
+		Updates(map[string]any{
+			"im_chat_id":  "",
+			"update_time": now,
+		})
+	return res.RowsAffected > 0, res.Error
 }
 
 func (m *ConversationModel) GetByIMChatID(ctx context.Context, projectID, imBotID, imChatID string) (*ConversationEntity, error) {

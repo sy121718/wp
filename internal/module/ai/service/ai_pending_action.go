@@ -24,9 +24,28 @@ import (
 
 const defaultPendingActionTTL = 15 * time.Minute
 
-// ActingAsIssuer 签发会话级短期代调 Open API 令牌。
+const actingAsRevokeTimeout = 5 * time.Second
+
+// ActingAsIssuer 签发并在同步调用完成后即时吊销会话级短期代调 Open API 令牌。
 type ActingAsIssuer interface {
 	IssueActingAs(ctx context.Context, userID int64, projectID string, sessionID int64) (string, *TokenIdentity, error)
+	Revoke(ctx context.Context, id int64, ownerID int64) error
+}
+
+// revokeActingAs 用独立短超时上下文即时吊销已用毕的 acting_as 通配令牌（BUG-379/483）。
+func revokeActingAs(ctx context.Context, tokens ActingAsIssuer, ident *TokenIdentity, userID int64) {
+	if tokens == nil || ident == nil || ident.TokenID <= 0 {
+		return
+	}
+	base := ctx
+	if base == nil {
+		base = context.Background()
+	}
+	rctx, cancel := context.WithTimeout(context.WithoutCancel(base), actingAsRevokeTimeout)
+	defer cancel()
+	if err := tokens.Revoke(rctx, ident.TokenID, userID); err != nil {
+		logger.SceneCtx("ai", base).With("token_id", ident.TokenID).Error(err, "即时吊销 acting_as 代调令牌失败")
+	}
 }
 
 // PendingCreateInput 描述一次待人工确认写动作的持久化入参。
@@ -176,10 +195,11 @@ func (s *PendingActionService) Confirm(ctx context.Context, userID int64, action
 
 func (s *PendingActionService) executeConfirmedHTTP(ctx context.Context, router http.Handler, userID int64, row *aimodel.AIPendingActionEntity) (string, int, string, error) {
 	projScope := extractProjectScopeFromAction(row)
-	tokenPlain, _, err := s.tokens.IssueActingAs(ctx, userID, projScope, row.SessionID)
+	tokenPlain, ident, err := s.tokens.IssueActingAs(ctx, userID, projScope, row.SessionID)
 	if err != nil {
 		return "failed", 0, "", err
 	}
+	defer revokeActingAs(ctx, s.tokens, ident, userID)
 	targetURL := buildTargetURLWithoutDryRun(row.Path, row.QueryJSON)
 	bodyBytes := []byte(strings.TrimSpace(row.BodyJSON))
 	if len(bodyBytes) == 0 {

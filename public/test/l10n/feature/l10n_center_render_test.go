@@ -8,6 +8,7 @@ import (
 
 	"go_wp/internal/module/l10n/dto"
 	"go_wp/internal/templates"
+	"go_wp/pkg/pagination"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -90,5 +91,88 @@ func TestTranslationSlotsRenderByFieldKind(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Fatalf("槽位片段缺少 %q", want)
 		}
+	}
+}
+
+// BUG-027: 槽位同时有 Approved 与 Draft 时，编辑表必须优先回显最新 Draft。
+func TestSlotListPrefersDraftOverApproved(t *testing.T) {
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	router.GET("/admin/translations/slots",
+		pageview.Slot("admin/l10n/components/slot_list", pageview.RenderFragment),
+		func(c *web.Ctx) {
+			pageview.Render(c, l10ndto.EditorPageView{
+				ProjectID: "p1", EntityType: "page", EntityID: "pg1", Lang: "en-US",
+				Rows: []l10ndto.EditorRow{
+					{Path: "title", Kind: "plain", Source: "标题", Approved: "OLD_APPROVED", Draft: "NEW_DRAFT", Version: 2},
+				},
+			})
+		})
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/translations/slots", nil))
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK {
+		t.Fatalf("渲染失败：%d %s", rec.Code, body)
+	}
+	if !strings.Contains(body, `value="NEW_DRAFT"`) || strings.Contains(body, `value="OLD_APPROVED"`) {
+		t.Fatalf("槽位输入应优先回显 NEW_DRAFT 而非 OLD_APPROVED：%s", body)
+	}
+}
+
+// BUG-245: 翻译中心列表页超过一页时渲染分页控件并保留筛选参数。
+func TestTranslationsListRendersPagination(t *testing.T) {
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	router.GET("/admin/translations",
+		pageview.Slot("admin/l10n/translations", pageview.RenderPage),
+		func(c *web.Ctx) {
+			pageview.Render(c, l10ndto.ListPageView{
+				ProjectID: "p1", EntityType: "page", Lang: "en-US", Keyword: "hero",
+				Projects: []l10ndto.ProjectOption{{ID: "p1", Name: "siteA"}},
+				Langs:    []string{"zh-CN", "en-US"},
+				Types:    []string{"page"},
+				Rows:     []l10ndto.EntityRowView{{ID: "pg1", Title: "Hero", Path: "/hero", Slots: 1, Missing: 1}},
+				Total:    45, Page: 2, Limit: 20,
+				Pagination: pagination.NewPage(45, 2, 20),
+				ReqPath:    "/admin/translations?projectId=p1&type=page&lang=en-US&q=hero&page=2",
+			})
+		})
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/translations", nil))
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK {
+		t.Fatalf("渲染失败：%d %s", rec.Code, body)
+	}
+	for _, want := range []string{`class="pagination"`, "page=1", "page=3", "q=hero"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("列表页分页缺少 %q", want)
+		}
+	}
+}
+
+// BUG-243: 导航实体的翻译工作台「返回编辑」链接必须带上 kind 参数。
+func TestTranslationEditorNavigationBackLinkIncludesKind(t *testing.T) {
+	router := web.New(nil)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	router.GET("/admin/translations/edit",
+		pageview.Slot("admin/l10n/translation_editor", pageview.RenderPage),
+		func(c *web.Ctx) {
+			pageview.Render(c, l10ndto.EditorPageView{
+				ProjectID: "p1", EntityType: "navigation", EntityID: "nav-1", EntityKind: "footer",
+				DefaultLang: "zh-CN", Lang: "en-US", Langs: []string{"zh-CN", "en-US"},
+				Title: "About",
+			})
+		})
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/translations/edit", nil))
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK {
+		t.Fatalf("渲染失败：%d %s", rec.Code, body)
+	}
+	if !strings.Contains(body, "kind=footer") {
+		t.Fatalf("导航返回编辑链接缺少 kind=footer：%s", body)
 	}
 }

@@ -5,19 +5,17 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 
 	commentdto "go_wp/internal/module/comment/dto"
+	commentservice "go_wp/internal/module/comment/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/utils"
+
 	"go_wp/pkg/utils/export"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
-
-const commentExportPageSize = 50
 
 func commentExportColumns() []export.Column[commentdto.AdminItem] {
 	return []export.Column[commentdto.AdminItem]{
@@ -55,7 +53,7 @@ func commentExportColumns() []export.Column[commentdto.AdminItem] {
 
 // CommentsExport 按当前筛选条件或勾选 ID 导出评论数据（xlsx / csv / json），用于数据分析与用户画像。
 func (h *Handle) CommentsExport(c *web.Ctx) {
-	query, err := binding.ParseQuery[commentdto.CommentsPageQueryReq](c)
+	query, err := binding.Query[commentdto.CommentsPageQueryReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "comment", err)
 		return
@@ -87,72 +85,11 @@ func (h *Handle) prepareCommentsExport(
 	if selected == "" {
 		selected = strings.TrimSpace(query.ProjectID)
 	}
-	rows, err := h.loadCommentsExportRows(ctx, selected, qs["ids"], query)
+	rows, err := commentservice.ExportComments(ctx, h.svc, h.lookup, selected, qs["ids"], query)
 	if err != nil {
 		return "", nil, "", nil, err
 	}
 	return format, cols, selected, rows, nil
-}
-
-func (h *Handle) loadCommentsExportRows(
-	ctx context.Context, selected string, rawIDs []string, query *commentdto.CommentsPageQueryReq,
-) ([]commentdto.AdminItem, error) {
-	statuses := utils.MergeTrimmed(query.Status, query.Statuses)
-	entityTypes := utils.MergeTrimmed(query.EntityType, query.EntityTypes)
-	entityID := strings.TrimSpace(query.EntityID)
-	var matchedIDs []string
-	if entityID == "" && strings.TrimSpace(query.EntityKeyword) != "" {
-		lookupType := ""
-		if len(entityTypes) == 1 {
-			lookupType = entityTypes[0]
-		}
-		matchedIDs = h.matchEntityIDs(ctx, selected, lookupType, query.EntityKeyword)
-		if len(matchedIDs) == 0 {
-			return make([]commentdto.AdminItem, 0), nil
-		}
-	}
-	baseReq := commentdto.AdminListReq{
-		ProjectID:   selected,
-		IDs:         parseCommentInt64IDs(rawIDs),
-		Statuses:    statuses,
-		EntityTypes: entityTypes,
-		EntityID:    entityID,
-		EntityIDs:   matchedIDs,
-		Keyword:     strings.TrimSpace(query.Keyword),
-		PageSize:    commentExportPageSize,
-	}
-	rows := make([]commentdto.AdminItem, 0)
-	for page := 1; ; page++ {
-		req := baseReq
-		req.Page = page
-		res, err := h.svc.AdminList(ctx, &req)
-		if err != nil {
-			return nil, err
-		}
-		if res == nil || len(res.Items) == 0 {
-			break
-		}
-		rows = append(rows, res.Items...)
-		if len(rows) > export.MaxRows {
-			return nil, facing.WithStatus(export.ErrTooManyRows, http.StatusBadRequest)
-		}
-		if len(res.Items) < commentExportPageSize {
-			break
-		}
-	}
-	return rows, nil
-}
-
-func parseCommentInt64IDs(rawIDs []string) []int64 {
-	var ids []int64
-	for _, raw := range rawIDs {
-		for _, part := range strings.Split(raw, ",") {
-			if n, err := strconv.ParseInt(strings.TrimSpace(part), 10, 64); err == nil && n > 0 {
-				ids = append(ids, n)
-			}
-		}
-	}
-	return ids
 }
 
 func writeCommentsExport(w http.ResponseWriter, selected, format string, cols []export.Column[commentdto.AdminItem], rows []commentdto.AdminItem) {

@@ -329,9 +329,9 @@ func compileSegmentLeaf(n *segmentNode) (*SegmentCondition, error) {
 		}
 		return &SegmentCondition{SQL: col + " " + op + " ?", Args: []any{toString(n.Value)}}, nil
 	case field == "tags":
-		// contains = 标签数组包含该标签（@>）；not_contains = 不包含（NOT @>）。
+		// contains = 标签数组包含该标签（@>）；not_contains = 不包含（COALESCE 兼容 NULL 数组）。
 		if cmp == "not_contains" {
-			return &SegmentCondition{SQL: "NOT (tags @> ?::text[])", Args: []any{mailmodel.StringArray{toString(n.Value)}}}, nil
+			return &SegmentCondition{SQL: "NOT (COALESCE(tags, '{}'::text[]) @> ?::text[])", Args: []any{mailmodel.StringArray{toString(n.Value)}}}, nil
 		}
 		return &SegmentCondition{SQL: "tags @> ?::text[]", Args: []any{mailmodel.StringArray{toString(n.Value)}}}, nil
 	case field == "list":
@@ -350,11 +350,11 @@ func compileSegmentLeaf(n *segmentNode) (*SegmentCondition, error) {
 		key := strings.TrimPrefix(field, "attr.")
 		switch cmp {
 		case "eq", "ne":
-			op := "="
 			if cmp == "ne" {
-				op = "<>"
+				// 与 EvalSegmentTree 一致：缺失属性视为空串，NULL <> 'x' 应命中。
+				return &SegmentCondition{SQL: "COALESCE(attributes ->> ?, '') <> ?", Args: []any{key, toString(n.Value)}}, nil
 			}
-			return &SegmentCondition{SQL: "attributes ->> ? " + op + " ?", Args: []any{key, toString(n.Value)}}, nil
+			return &SegmentCondition{SQL: "attributes ->> ? = ?", Args: []any{key, toString(n.Value)}}, nil
 		case "in", "not_in":
 			arr := strSlice(n.Value)
 			if cmp == "not_in" {
@@ -375,6 +375,10 @@ func compileSegmentLeaf(n *segmentNode) (*SegmentCondition, error) {
 		m, _ := n.Value.(map[string]any)
 		days, _ := toInt(m["days"])
 		min, _ := toInt(m["min"])
+		if min == 0 {
+			// 与 EvalSegmentTree 的 COUNT(*) >= 0 一致：0 次事件联系人也必须命中。
+			return &SegmentCondition{SQL: "TRUE"}, nil
+		}
 		if field == "event.delivered" {
 			return &SegmentCondition{
 				SQL: "id IN (SELECT contact_id FROM mail_logs WHERE contact_id IS NOT NULL AND status = 'delivered' " +
@@ -391,6 +395,9 @@ func compileSegmentLeaf(n *segmentNode) (*SegmentCondition, error) {
 		m, _ := n.Value.(map[string]any)
 		days, _ := toInt(m["days"])
 		min, _ := toInt(m["min"])
+		if min == 0 {
+			return &SegmentCondition{SQL: "TRUE"}, nil
+		}
 		eventType := strings.TrimPrefix(field, "event.")
 		return &SegmentCondition{
 			SQL: "id IN (SELECT contact_id FROM mail_campaign_events WHERE event_type = ? " +

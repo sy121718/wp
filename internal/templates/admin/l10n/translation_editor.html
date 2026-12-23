@@ -16,7 +16,7 @@
     {{if etype == "product"}}{{backEditURL = route("admin.product.edit", "project", pid, "product", eid)}}
     {{else if etype == "article"}}{{backEditURL = route("admin.content.edit", "projectId", pid, "id", eid)}}
     {{else if etype == "page"}}{{backEditURL = route("admin.page.detail", "project", pid, "id", eid)}}
-    {{else if etype == "navigation"}}{{backEditURL = route("admin.navigation.navigationsEdit", "project", pid, "id", eid)}}
+    {{else if etype == "navigation"}}{{if isset(.EntityKind) && .EntityKind != ""}}{{backEditURL = route("admin.navigation.navigationsEdit", "project", pid, "id", eid, "kind", .EntityKind)}}{{end}}
     {{else if etype == "block"}}{{backEditURL = route("admin.block.blocksEdit", "project", pid, "id", eid)}}
     {{else if etype == "category"}}{{backEditURL = route("admin.product.categoriesEdit", "project", pid, "id", eid)}}{{end}}
 {{end}}

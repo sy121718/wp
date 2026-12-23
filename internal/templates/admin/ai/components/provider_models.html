@@ -57,16 +57,16 @@
         <div class="form-grid">
             <div class="form-group">
                 <label class="form-label req">{{t("aiModelsModelId", "模型 ID")}}</label>
-                <input type="text" class="form-input" name="modelId" data-field="id" placeholder="{{t("aiPhModelId", "如 deepseek-chat")}}" autocomplete="off">
+                <x-input type="text" name="modelId" data-field="id" :placeholder='t("aiPhModelId", "如 deepseek-chat")' autocomplete="off" />
             </div>
             <div class="form-group">
                 <label class="form-label">{{t("aiModelsDispNm", "显示名称")}}</label>
-                <input type="text" class="form-input" name="modelDisplayName" data-field="displayName" placeholder="{{t("aiPhModelDispNm", "列表里显示的名字")}}" autocomplete="off">
+                <x-input type="text" name="modelDisplayName" data-field="displayName" :placeholder='t("aiPhModelDispNm", "列表里显示的名字")' autocomplete="off" />
             </div>
             {{if canManage}}
             <div class="form-group">
                 <span class="form-label">&nbsp;</span>
-                <button type="button" data-row-remove class="btn btn-sm btn-ghost">{{t("aiModelsRmRow", "移除该模型")}}</button>
+                <x-button data-row-remove class="btn btn-sm btn-ghost">{{t("aiModelsRmRow", "移除该模型")}}</x-button>
             </div>
             {{end}}
         </div>
@@ -75,11 +75,11 @@
             <div class="form-grid">
                 <div class="form-group">
                     <label class="form-label">{{t("aiContextWindow", "上下文窗口")}}</label>
-                    <input type="number" class="form-input" name="modelContextWindow" data-field="contextWindow" inputmode="numeric" step="1" min="0">
+                    <x-input type="number" name="modelContextWindow" data-field="contextWindow" inputmode="numeric" step="1" min="0" />
                 </div>
                 <div class="form-group">
                     <label class="form-label">{{t("aiMaxOutTokens", "最大输出 token 数")}}</label>
-                    <input type="number" class="form-input" name="modelMaxOutputTokens" data-field="maxOutputTokens" inputmode="numeric" step="1" min="0">
+                    <x-input type="number" name="modelMaxOutputTokens" data-field="maxOutputTokens" inputmode="numeric" step="1" min="0" />
                 </div>
                 <div class="form-group">
                     <span class="form-label">{{t("aiFieldTypes", "输入类型")}}</span>
@@ -111,16 +111,16 @@
             <div class="form-grid">
                 <div class="form-group">
                     <label class="form-label req">{{t("aiModelsModelId", "模型 ID")}}</label>
-                    <input type="text" class="form-input" name="modelId" value="{{row.ID}}" placeholder="{{t("aiPhModelId", "如 deepseek-chat")}}" autocomplete="off">
+                    <x-input type="text" name="modelId" :value='row.ID' :placeholder='t("aiPhModelId", "如 deepseek-chat")' autocomplete="off" />
                 </div>
                 <div class="form-group">
                     <label class="form-label">{{t("aiModelsDispNm", "显示名称")}}</label>
-                    <input type="text" class="form-input" name="modelDisplayName" value="{{row.DisplayName}}" placeholder="{{t("aiPhModelDispNm", "列表里显示的名字")}}" autocomplete="off">
+                    <x-input type="text" name="modelDisplayName" :value='row.DisplayName' :placeholder='t("aiPhModelDispNm", "列表里显示的名字")' autocomplete="off" />
                 </div>
                 {{if canManage}}
                 <div class="form-group">
                     <span class="form-label">&nbsp;</span>
-                    <button type="button" data-row-remove class="btn btn-sm btn-ghost">{{t("aiModelsRmRow", "移除该模型")}}</button>
+                    <x-button data-row-remove class="btn btn-sm btn-ghost">{{t("aiModelsRmRow", "移除该模型")}}</x-button>
                 </div>
                 {{end}}
             </div>
@@ -129,11 +129,11 @@
                 <div class="form-grid">
                     <div class="form-group">
                         <label class="form-label">{{t("aiContextWindow", "上下文窗口")}}</label>
-                        <input type="number" class="form-input" name="modelContextWindow" value="{{row.ContextWindow}}" inputmode="numeric" step="1" min="0">
+                        <x-input type="number" name="modelContextWindow" :value='row.ContextWindow' inputmode="numeric" step="1" min="0" />
                     </div>
                     <div class="form-group">
                         <label class="form-label">{{t("aiMaxOutTokens", "最大输出 token 数")}}</label>
-                        <input type="number" class="form-input" name="modelMaxOutputTokens" value="{{row.MaxOutputTokens}}" inputmode="numeric" step="1" min="0">
+                        <x-input type="number" name="modelMaxOutputTokens" :value='row.MaxOutputTokens' inputmode="numeric" step="1" min="0" />
                     </div>
                     <div class="form-group">
                         <span class="form-label">{{t("aiFieldTypes", "输入类型")}}</span>
@@ -155,7 +155,7 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         {{if canManage}}
         <div class="action-row">
-            <button type="button" data-row-add class="btn btn-sm">＋ {{t("aiModelsAddRow", "添加模型")}}</button>
+            <x-button data-row-add class="btn btn-sm">＋ {{t("aiModelsAddRow", "添加模型")}}</x-button>
             <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("aiModelsSave", "保存模型目录")}}</button>
         </div>
         {{end}}

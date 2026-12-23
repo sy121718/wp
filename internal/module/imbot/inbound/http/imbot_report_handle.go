@@ -1,6 +1,8 @@
 package imbothttp
 
 import (
+	"strings"
+
 	imbotdto "go_wp/internal/module/imbot/dto"
 	imbotenums "go_wp/internal/module/imbot/enums"
 	"go_wp/pkg/binding"
@@ -56,6 +58,9 @@ func (h *Handle) ListDeliveries(c *web.Ctx) (web.Result, error) {
 	q, err := binding.Query[imbotdto.ReportListQuery](c)
 	if err != nil {
 		return nil, err
+	}
+	if strings.TrimSpace(q.Project) == "" {
+		return nil, imbotenums.Err(imbotenums.ErrImProjReq)
 	}
 	res, err := h.svc.ListDeliveryLogs(c.Request().Context(), q.Project, q.Page, q.Limit)
 	if err != nil {

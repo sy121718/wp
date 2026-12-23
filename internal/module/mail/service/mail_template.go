@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
+	htmltemplate "html/template"
 	"strings"
 	"text/template"
 	"time"
@@ -184,18 +186,22 @@ func (s *Service) ListTemplates(ctx context.Context, key string) (res []*maildto
 	return res, nil
 }
 
-func (s *Service) ListTemplatesPage(ctx context.Context, filter maildto.TemplateFilter, page, limit int) (res []*maildto.TemplateItem, total int64, current int, err error) {
-	list, total, current, err := s.m.ListTemplatesPage(ctx, mailmodel.TemplateListFilter{
-		Keyword: filter.Keyword, Locale: filter.Locale, IncludeLocale: filter.HasLocale,
-	}, page, limit)
+func (s *Service) ListTemplatesPage(ctx context.Context, filter maildto.TemplateFilter, page, limit int) (res []*maildto.TemplateItem, pg pagination.Page, err error) {
+	criteria := mailmodel.TemplateListFilter{Keyword: filter.Keyword, Locale: filter.Locale, IncludeLocale: filter.HasLocale}
+	total, err := s.m.CountTemplates(ctx, criteria)
 	if err != nil {
-		return nil, 0, 0, err
+		return nil, pg, err
+	}
+	pg = pagination.NewPage(total, page, limit)
+	list, err := s.m.ListTemplatesPage(ctx, criteria, pagination.PageOffset(pg.Page, pg.Limit), pg.Limit)
+	if err != nil {
+		return nil, pg, err
 	}
 	res = make([]*maildto.TemplateItem, 0, len(list))
 	for _, e := range list {
 		res = append(res, templateItemOf(e))
 	}
-	return res, total, current, nil
+	return res, pg, nil
 }
 
 // TemplateLocales 给出筛选下拉用的语言清单（去重、空串表示「通用」）。
@@ -272,27 +278,46 @@ func bodyOf(tpl *mailmodel.MailTemplateEntity) (html, text string) {
 	if tpl == nil {
 		return "", ""
 	}
-	if len(tpl.BodyJSON) > 0 {
+	if len(tpl.BodyJSON) > 0 && (strings.TrimSpace(tpl.BodyCompiledHTML) != "" || strings.TrimSpace(tpl.BodyCompiledText) != "") {
 		return tpl.BodyCompiledHTML, tpl.BodyCompiledText
 	}
 	return tpl.BodyHTML, tpl.BodyText
 }
 
-func RenderTemplate(subject, bodyHTML, bodyText string, vars map[string]any) (sSubject, sHTML, sText string, err error) {
-	if vars == nil {
-		vars = map[string]any{}
+func messageSubject(override, original string) string {
+	if strings.TrimSpace(override) != "" {
+		return override
 	}
+	return original
+}
+
+func RenderTemplate(subject, bodyHTML, bodyText string, vars map[string]any) (sSubject, sHTML, sText string, err error) {
+	return renderMessage(subject, bodyHTML, bodyText, vars, templateOption)
+}
+
+// 只有 HTML 按插值所在的标签、属性或 URL 上下文转义，标题和纯文本保留原始字符。
+func renderMessage(subject, bodyHTML, bodyText string, vars map[string]any, option string) (sSubject, sHTML, sText string, err error) {
 	render := func(name, src string) (string, error) {
 		if strings.TrimSpace(src) == "" {
 			return "", nil
 		}
-		t, perr := template.New(name).Option(templateOption).Parse(src)
-		if perr != nil {
-			return "", perr
-		}
 		var buf bytes.Buffer
-		if perr = t.Execute(&buf, vars); perr != nil {
-			return "", perr
+		if name == "html" {
+			t, err := htmltemplate.New(name).Option(option).Parse(src)
+			if err != nil {
+				return "", err
+			}
+			if err = t.Execute(&buf, vars); err != nil {
+				return "", err
+			}
+		} else {
+			t, err := template.New(name).Option(option).Parse(src)
+			if err != nil {
+				return "", err
+			}
+			if err = t.Execute(&buf, vars); err != nil {
+				return "", err
+			}
 		}
 		return buf.String(), nil
 	}
@@ -304,6 +329,9 @@ func RenderTemplate(subject, bodyHTML, bodyText string, vars map[string]any) (sS
 	}
 	if sText, err = render("text", bodyText); err != nil {
 		return "", "", "", err
+	}
+	if strings.TrimSpace(sHTML) == "" && strings.TrimSpace(sText) == "" {
+		return "", "", "", mailenums.Err(mailenums.ErrTemplateSyntax)
 	}
 	return sSubject, sHTML, sText, nil
 }
@@ -420,28 +448,6 @@ func RenderTemplateLenient(subject, bodyHTML, bodyText string, vars map[string]a
 		kept = append(kept, key)
 	}
 	missing = kept
-	render := func(name, src string) (string, error) {
-		if strings.TrimSpace(src) == "" {
-			return "", nil
-		}
-		t, perr := template.New(name).Option("missingkey=zero").Parse(src)
-		if perr != nil {
-			return "", perr
-		}
-		var buf bytes.Buffer
-		if perr = t.Execute(&buf, renderVars); perr != nil {
-			return "", perr
-		}
-		return buf.String(), nil
-	}
-	if sSubject, err = render("subject", subject); err != nil {
-		return "", "", "", nil, err
-	}
-	if sHTML, err = render("html", bodyHTML); err != nil {
-		return "", "", "", nil, err
-	}
-	if sText, err = render("text", bodyText); err != nil {
-		return "", "", "", nil, err
-	}
-	return sSubject, sHTML, sText, missing, nil
+	sSubject, sHTML, sText, err = renderMessage(subject, bodyHTML, bodyText, renderVars, "missingkey=zero")
+	return
 }

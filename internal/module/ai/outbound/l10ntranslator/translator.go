@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"go_wp/internal/module/ai/dto"
+	aienums "go_wp/internal/module/ai/enums"
 	"go_wp/pkg/l10n"
 )
 
@@ -66,7 +67,7 @@ func (t *Translator) resolve(ctx context.Context, wantProvider, wantModel string
 	wantProvider = strings.TrimSpace(wantProvider)
 	wantModel = strings.TrimSpace(wantModel)
 	for _, p := range providers {
-		if p.Status != 1 || len(p.Models) == 0 {
+		if p.Status != 1 || !p.HasAPIKey || !aienums.IsSupportedProtocol(p.Protocol) || len(p.Models) == 0 {
 			continue
 		}
 		if wantProvider != "" && p.ProviderKey != wantProvider {

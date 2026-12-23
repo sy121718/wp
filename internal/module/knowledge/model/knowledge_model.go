@@ -184,11 +184,16 @@ func (m *Model) CurrentVersion(ctx context.Context, projectID, documentID string
 	return &version, nil
 }
 
-// SaveVersion 在工程事务内恢复/更新文档、追加版本并写分块。
+// SaveVersion 在工程事务内串行化恢复/更新文档、追加版本并写分块。
 func (m *Model) SaveVersion(ctx context.Context, projectID string, doc *Document, version *Version, chunks []Chunk) error {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		// 按 (project_id, doc_key) 事务级咨询锁串行化创建与版本追加，避免并发 23505 冲突。
+		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", "kb:doc:"+projectID+":"+doc.DocKey).Error; err != nil {
+			return err
+		}
 		var existing Document
-		err := tx.Where("project_id = ? AND doc_key = ?", projectID, doc.DocKey).First(&existing).Error
+		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("project_id = ? AND doc_key = ?", projectID, doc.DocKey).First(&existing).Error
 		switch {
 		case errors.Is(err, gorm.ErrRecordNotFound):
 			if err := tx.Create(doc).Error; err != nil {
@@ -198,6 +203,17 @@ func (m *Model) SaveVersion(ctx context.Context, projectID string, doc *Document
 			return err
 		default:
 			doc.ID = existing.ID
+			// 锁内复核当前版本内容哈希：并发重复导入相同内容时直接幂等跳过，不追加重复版本。
+			if existing.DeletedAt == nil {
+				var cur Version
+				cerr := tx.Where("project_id = ? AND document_id = ? AND is_current", projectID, doc.ID).First(&cur).Error
+				if cerr == nil && cur.ContentSHA256 == version.ContentSHA256 {
+					return nil
+				}
+				if cerr != nil && !errors.Is(cerr, gorm.ErrRecordNotFound) {
+					return cerr
+				}
+			}
 			update := map[string]any{
 				"title": doc.Title, "doc_type": doc.DocType, "source_uri": doc.SourceURI,
 				"deleted_at": nil, "update_time": time.Now(),
@@ -378,6 +394,10 @@ func (m *Model) SaveSpace(ctx context.Context, projectID string, space *Embeddin
 		}
 		if space.Status == "" {
 			space.Status = "active"
+		}
+		// 按 (project_id, space_key) 事务级咨询锁串行化创建/更新，避免首次并发创建时 FOR UPDATE 锁空行触发 23505。
+		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", "kb:space:"+projectID+":"+space.SpaceKey).Error; err != nil {
+			return err
 		}
 		var existing EmbeddingSpace
 		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).

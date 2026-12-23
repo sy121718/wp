@@ -180,10 +180,14 @@ func (s *Service) translationLangs(ctx context.Context, projectID string) []stri
 	return out
 }
 
-// EnqueueBatch 按翻译中心当前筛选批量派发：sync 取 missing / stale / synced，draft 取 ready / stale。
-func (s *Service) EnqueueBatch(ctx context.Context, projectID, entityType, lang, syncState, draftState string, limit int) (int, error) {
+// EnqueueBatch 按翻译中心当前筛选批量派发：sync 取 missing / stale / synced，draft 取 draft_ready / draft_stale。
+func (s *Service) EnqueueBatch(ctx context.Context, projectID, entityType, lang, keyword, syncState, draftState string, limit int) (int, error) {
 	if s.translator == nil {
 		return 0, l10nenums.Err(l10nenums.ErrNoAI)
+	}
+	lang = strings.TrimSpace(lang)
+	if lang == "" {
+		return 0, l10nenums.Err(l10nenums.ErrInvalidParam)
 	}
 	setting, err := s.settings.Get(ctx, projectID)
 	if err != nil {
@@ -192,39 +196,51 @@ func (s *Service) EnqueueBatch(ctx context.Context, projectID, entityType, lang,
 	if limit <= 0 || limit > setting.BatchLimit {
 		limit = setting.BatchLimit
 	}
-	entities, err := s.directory.List(ctx, projectID, entityType, l10ncontract.EntityQuery{Page: 1, Limit: limit})
-	if err != nil {
-		return 0, err
-	}
+	const pageSize = 100
 	total := 0
-	for _, item := range entities.Items {
-		if total >= limit {
+	for page := 1; total < limit; page++ {
+		entities, lerr := s.directory.List(ctx, projectID, entityType, l10ncontract.EntityQuery{
+			Page: page, Limit: pageSize, Keyword: strings.TrimSpace(keyword),
+		})
+		if lerr != nil {
+			return total, lerr
+		}
+		if len(entities.Items) == 0 {
 			break
 		}
-		detail, derr := s.EntityDetailOf(ctx, projectID, entityType, item.ID, lang)
-		if derr != nil {
-			return total, derr
-		}
-		targets := filterSlotsForAI(detail.Slots, syncState, draftState)
-		for _, slot := range targets {
+		for _, item := range entities.Items {
 			if total >= limit {
 				break
 			}
-			n, eerr := s.EnqueueEntity(ctx, projectID, entityType, item.ID, EnqueueOptions{
-				Mode: l10nmodel.JobModeBatch, Langs: []string{lang}, SlotPath: slot.Path, Limit: 1,
-			})
-			if eerr != nil {
-				return total, eerr
+			detail, derr := s.EntityDetailOf(ctx, projectID, entityType, item.ID, lang)
+			if derr != nil {
+				return total, derr
 			}
-			total += n
+			targets := filterSlotsForAI(detail.Slots, syncState, draftState)
+			for _, slot := range targets {
+				if total >= limit {
+					break
+				}
+				n, eerr := s.EnqueueEntity(ctx, projectID, entityType, item.ID, EnqueueOptions{
+					Mode: l10nmodel.JobModeBatch, Langs: []string{lang}, SlotPath: slot.Path, Limit: 1,
+				})
+				if eerr != nil {
+					return total, eerr
+				}
+				total += n
+			}
+		}
+		if int64(page*pageSize) >= entities.Total {
+			break
 		}
 	}
 	return total, nil
 }
 
-// filterSlotsForAI 按翻译中心的同步度/草稿两维筛选可派发槽位。
+// filterSlotsForAI 按翻译中心的同步度/草稿两维筛选槽位（draft 取 draft_ready / draft_stale）。
 func filterSlotsForAI(rows []SlotView, syncState, draftState string) []SlotView {
 	syncFilters := normalizeSyncFilters(syncState, nil)
+	draftState = strings.TrimSpace(draftState)
 	out := make([]SlotView, 0, len(rows))
 	for _, row := range rows {
 		if row.Kind == l10n.KindMedia || strings.TrimSpace(row.Source) == "" {
@@ -234,12 +250,12 @@ func filterSlotsForAI(rows []SlotView, syncState, draftState string) []SlotView 
 			continue
 		}
 		switch draftState {
-		case "ready":
-			if row.Draft == "" {
+		case "draft_ready":
+			if row.Draft == "" || row.DraftStale {
 				continue
 			}
-		case "stale":
-			if !row.DraftStale {
+		case "draft_stale":
+			if row.Draft == "" || !row.DraftStale {
 				continue
 			}
 		}

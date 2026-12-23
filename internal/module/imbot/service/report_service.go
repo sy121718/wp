@@ -21,18 +21,29 @@ import (
 	"go_wp/pkg/clock"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/schedule"
 	"go_wp/pkg/utils"
 )
+
+const reportMarkStatusTimeout = 5 * time.Second
+
+func reportJobLockKey(projectID, jobID string) int64 {
+	return schedule.AdvisoryKey("imbot:report:" + strings.TrimSpace(projectID) + ":" + strings.TrimSpace(jobID))
+}
 
 var cronParser = cron.NewParser(cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow)
 
 func (s *Service) ListReportJobs(ctx context.Context, projectID string) ([]imbotdto.ReportJobResp, error) {
-	if strings.TrimSpace(projectID) == "" {
+	projectID = strings.TrimSpace(projectID)
+	if projectID == "" {
 		return nil, imbotenums.Err(imbotenums.ErrImProjReq)
+	}
+	if err := validateUUIDParam(projectID); err != nil {
+		return nil, err
 	}
 	rows, err := s.reports.List(ctx, projectID)
 	if err != nil {
-		return nil, err
+		return nil, mapRLSErr(err)
 	}
 	bots, _ := s.bots.List(ctx)
 	botMap := make(map[string]*imbotmodel.BotEntity, len(bots))
@@ -47,15 +58,23 @@ func (s *Service) ListReportJobs(ctx context.Context, projectID string) ([]imbot
 }
 
 func (s *Service) GetReportJob(ctx context.Context, projectID, id string) (*imbotdto.ReportJobResp, error) {
-	if strings.TrimSpace(projectID) == "" {
+	projectID = strings.TrimSpace(projectID)
+	id = strings.TrimSpace(id)
+	if projectID == "" {
 		return nil, imbotenums.Err(imbotenums.ErrImProjReq)
+	}
+	if err := validateUUIDParam(projectID); err != nil {
+		return nil, err
+	}
+	if err := validateUUIDParam(id); err != nil {
+		return nil, err
 	}
 	row, err := s.reports.Get(ctx, projectID, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, imbotenums.Err(imbotenums.ErrImNotFound)
 		}
-		return nil, err
+		return nil, mapRLSErr(err)
 	}
 	bot, _ := s.bots.Get(ctx, row.BotID)
 	resp := toReportJobResp(row, bot)
@@ -108,7 +127,7 @@ func (s *Service) SaveReportJob(ctx context.Context, req *imbotdto.ReportJobForm
 			return s.reports.CreateTx(ctx, tx, saved)
 		}
 
-		cur, gerr := s.reports.Get(ctx, req.ProjectID, req.ID)
+		cur, gerr := s.reports.GetTx(ctx, tx, req.ProjectID, req.ID)
 		if gerr != nil {
 			if errors.Is(gerr, gorm.ErrRecordNotFound) {
 				return imbotenums.Err(imbotenums.ErrImNotFound)
@@ -142,21 +161,26 @@ func (s *Service) SaveReportJob(ctx context.Context, req *imbotdto.ReportJobForm
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, mapRLSErr(err)
 	}
 	resp := toReportJobResp(saved, bot)
 	return &resp, nil
 }
 
 func (s *Service) DeleteReportJob(ctx context.Context, projectID, id string) error {
-	if strings.TrimSpace(projectID) == "" {
+	projectID = strings.TrimSpace(projectID)
+	id = strings.TrimSpace(id)
+	if projectID == "" {
 		return imbotenums.Err(imbotenums.ErrImProjReq)
 	}
-	if strings.TrimSpace(id) == "" {
-		return imbotenums.Err(imbotenums.ErrImBadParam)
+	if err := validateUUIDParam(projectID); err != nil {
+		return err
+	}
+	if err := validateUUIDParam(id); err != nil {
+		return err
 	}
 	now := clock.Now(ctx)
-	return s.reports.InProjectTx(ctx, projectID, func(tx *gorm.DB) error {
+	return mapRLSErr(s.reports.InProjectTx(ctx, projectID, func(tx *gorm.DB) error {
 		n, err := s.reports.SoftDeleteTx(ctx, tx, projectID, id, now)
 		if err != nil {
 			return err
@@ -165,48 +189,92 @@ func (s *Service) DeleteReportJob(ctx context.Context, projectID, id string) err
 			return imbotenums.Err(imbotenums.ErrImNotFound)
 		}
 		return nil
-	})
+	}))
 }
 
 // RunReportJob 立即执行一次指定汇报任务并将数据推送到绑定 IM 目标。
 func (s *Service) RunReportJob(ctx context.Context, projectID, id string) error {
-	if strings.TrimSpace(projectID) == "" {
+	return s.runReportJob(ctx, projectID, id, false, clock.Now(ctx))
+}
+
+func (s *Service) runReportJob(ctx context.Context, projectID, id string, scheduled bool, tickNow time.Time) error {
+	projectID = strings.TrimSpace(projectID)
+	id = strings.TrimSpace(id)
+	if projectID == "" {
 		return imbotenums.Err(imbotenums.ErrImProjReq)
 	}
-	job, err := s.reports.Get(ctx, projectID, id)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return imbotenums.Err(imbotenums.ErrImNotFound)
-		}
+	if err := validateUUIDParam(projectID); err != nil {
+		return err
+	}
+	if err := validateUUIDParam(id); err != nil {
 		return err
 	}
 
-	now := clock.Now(ctx)
-	day := now.UTC().AddDate(0, 0, -1).Format("2006-01-02")
-	metrics := decodeMetrics(job.MetricsJSON)
-	markdown := s.buildReportMarkdown(ctx, job.ProjectID, job.Name, day, metrics, job.AISummary)
+	exec := func(runCtx context.Context) error {
+		job, err := s.reports.Get(runCtx, projectID, id)
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return imbotenums.Err(imbotenums.ErrImNotFound)
+			}
+			return mapRLSErr(err)
+		}
+		now := tickNow
+		if now.IsZero() {
+			now = clock.Now(runCtx)
+		}
+		// 定时任务拿锁后二次复核到期时间，防止多实例串行接力重复推送。
+		if scheduled && !isReportDue(job, now) {
+			return nil
+		}
 
-	sendErr := s.deliverMessage(ctx, deliveryInput{
-		ProjectID:  job.ProjectID,
-		BotID:      job.BotID,
-		JobID:      job.ID,
-		BizType:    imbotenums.BizTypeReport,
-		TargetType: job.TargetType,
-		TargetID:   job.TargetID,
-		Title:      fmt.Sprintf("%s（%s）", job.Name, day),
-		Markdown:   markdown,
-	})
+		day := now.UTC().AddDate(0, 0, -1).Format("2006-01-02")
+		metrics := decodeMetrics(job.MetricsJSON)
+		markdown := s.buildReportMarkdown(runCtx, job.ProjectID, job.Name, day, metrics, job.AISummary)
 
-	runStatus := imbotenums.DeliveryStatusOK
-	errMsg := ""
-	if sendErr != nil {
-		runStatus = imbotenums.DeliveryStatusFailed
-		errMsg = sendErr.Error()
+		sendErr := s.deliverMessage(runCtx, deliveryInput{
+			ProjectID:  job.ProjectID,
+			BotID:      job.BotID,
+			JobID:      job.ID,
+			BizType:    imbotenums.BizTypeReport,
+			TargetType: job.TargetType,
+			TargetID:   job.TargetID,
+			Title:      fmt.Sprintf("%s（%s）", job.Name, day),
+			Markdown:   markdown,
+		})
+
+		runStatus := imbotenums.DeliveryStatusOK
+		errMsg := ""
+		if sendErr != nil {
+			runStatus = imbotenums.DeliveryStatusFailed
+			errMsg = sendErr.Error()
+		}
+		// 脱离可能已超时/取消的 ctx 回写执行状态，并显式记录与上抛写库失败。
+		markCtx, cancel := context.WithTimeout(context.WithoutCancel(runCtx), reportMarkStatusTimeout)
+		defer cancel()
+		markErr := s.reports.InProjectTx(markCtx, job.ProjectID, func(tx *gorm.DB) error {
+			return s.reports.MarkRunResultTx(markCtx, tx, job.ProjectID, job.ID, now, runStatus, errMsg)
+		})
+		if markErr != nil {
+			logger.Scene("imbot").With("job", job.ID).Error(markErr, "回写汇报任务执行状态失败")
+			return errors.Join(sendErr, markErr)
+		}
+		return sendErr
 	}
-	_ = s.reports.InProjectTx(ctx, job.ProjectID, func(tx *gorm.DB) error {
-		return s.reports.MarkRunResultTx(ctx, tx, job.ProjectID, job.ID, now, runStatus, errMsg)
-	})
-	return sendErr
+
+	if s.locker == nil {
+		return exec(ctx)
+	}
+	acquired, err := s.locker.WithLock(ctx, reportJobLockKey(projectID, id), exec)
+	if err != nil {
+		return err
+	}
+	if !acquired {
+		if scheduled {
+			return nil
+		}
+		return imbotenums.Err(imbotenums.ErrImRptBusy)
+	}
+	return nil
 }
 
 // TickDueReports 扫描各工程到期的定时汇报任务并触发执行。
@@ -232,7 +300,7 @@ func (s *Service) TickDueReports(ctx context.Context, now time.Time) {
 			if !isReportDue(job, now) {
 				continue
 			}
-			if rerr := s.RunReportJob(ctx, p.ID, job.ID); rerr != nil {
+			if rerr := s.runReportJob(ctx, p.ID, job.ID, true, now); rerr != nil {
 				logger.Scene("imbot").With("job", job.ID).With("err", rerr).Warn("定时汇报发送失败")
 			}
 		}

@@ -15,19 +15,26 @@ import (
 )
 
 type stubActingIssuer struct {
-	token string
-	calls int
+	token   string
+	calls   int
+	revoked []int64
 }
 
 func (s *stubActingIssuer) IssueActingAs(_ context.Context, userID int64, projectID string, sessionID int64) (string, *aiservice.TokenIdentity, error) {
 	s.calls++
 	return s.token, &aiservice.TokenIdentity{
+		TokenID:   int64(s.calls),
 		UserID:    userID,
 		Kind:      "acting_as",
 		ProjectID: projectID,
 		SessionID: sessionID,
 		Scopes:    []string{"*"},
 	}, nil
+}
+
+func (s *stubActingIssuer) Revoke(_ context.Context, id int64, _ int64) error {
+	s.revoked = append(s.revoked, id)
+	return nil
 }
 
 func TestOpenAPITools_SpecsGuideAndWriteConfirmationLifecycle(t *testing.T) {
@@ -161,6 +168,9 @@ func TestOpenAPITools_SpecsGuideAndWriteConfirmationLifecycle(t *testing.T) {
 			t.Fatal("expected repeat Confirm to fail")
 		} else if status, ok := facing.StatusOf(err); !ok || status != http.StatusConflict {
 			t.Fatalf("expected 409 for repeat Confirm, got %v (status=%d)", err, status)
+		}
+		if len(issuer.revoked) != issuer.calls {
+			t.Fatalf("expected every acting_as token to be revoked immediately: issued=%d revoked=%d", issuer.calls, len(issuer.revoked))
 		}
 	})
 

@@ -1,6 +1,16 @@
 {* admin/ai/components/ai_models_appended.html — 追加模型成功的写回片段。
 
    ① 模型目录区换回服务端事实；
-   ② 清空候选弹窗宿主（弹窗在它里面，换空即关闭）。 *}
+   ② 同步刷新同卡片供应商保存与启停表单的 version，防止后续操作报 409 冲突（BUG-377）；
+   ③ 清空候选弹窗宿主（弹窗在它里面，换空即关闭）。 *}
 {{include "provider_models.html" .Models}}
+{{if isset(.Provider)}}
+{{p := .Provider}}
+{{if canAccess("/api/ai/provider/save", "POST")}}
+<input type="hidden" id="ai-provider-version-{{p.ID}}" name="version" value="{{p.Version}}" hx-swap-oob="outerHTML">
+{{end}}
+{{if canAccess("/api/ai/provider/status", "POST")}}
+<input type="hidden" id="ai-toggle-version-{{p.ID}}" name="version" value="{{p.Version}}" hx-swap-oob="outerHTML">
+{{end}}
+{{end}}
 <div id="ai-picker-host" hx-swap-oob="innerHTML"></div>

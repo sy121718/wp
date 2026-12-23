@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -60,6 +61,9 @@ type DraftInput struct {
 	ExpectedVersion int64
 	// ExpectedSourceHash 非空时要求与库内草稿源哈希一致（AI 迟到回调防覆盖）。
 	ExpectedSourceHash string
+	// AllowOverwrite 为 true 时（仅导入等显式覆盖场景）允许在已有槽位上以当前库内版本写入草稿，
+	// 仍受 AI 不覆盖人工草稿的保护约束。
+	AllowOverwrite bool
 }
 
 // ApproveInput 是审核通过动作，版本与草稿源哈希都必须匹配。
@@ -133,10 +137,14 @@ func (s *Service) SaveBatch(ctx context.Context, in *l10ndto.BatchSaveReq) (int,
 		for i, path := range in.Paths {
 			text := in.TextAt(i)
 			version := in.VersionAt(i)
-			existing, gerr := s.model.Store().GetTx(ctx, tx, in.ProjectID, l10n.Slot{
-				EntityType: in.EntityType, EntityID: in.EntityID,
-				Lang: in.Lang, SlotPath: path,
-			})
+			slot, _, rerr := s.resolveSlotTx(ctx, tx, in.ProjectID, in.EntityType, in.EntityID, path, in.Lang)
+			if rerr != nil {
+				return 0, fmt.Errorf("%w: %s", rerr, batchRowDetail(i+1, path, in.Lang))
+			}
+			existing, gerr := s.model.Store().GetTx(ctx, tx, in.ProjectID, slot)
+			if gerr != nil && !errors.Is(gerr, l10n.ErrNotFound) {
+				return 0, fmt.Errorf("%w: %s", gerr, batchRowDetail(i+1, path, in.Lang))
+			}
 			hasText := strings.TrimSpace(text) != ""
 			hasStored := gerr == nil && (existing.DraftText != nil || existing.ApprovedText != nil)
 			if !hasText && !hasStored {
@@ -185,6 +193,12 @@ func (s *Service) saveDraftTx(ctx context.Context, tx *gorm.DB, in DraftInput) (
 	if nerr != nil {
 		return l10n.Row{}, nerr
 	}
+	if verr := l10n.ValidateValue(l10n.FieldSpec{Kind: slot.FieldKind}, text); verr != nil {
+		if slot.FieldKind == l10n.KindSlug {
+			return l10n.Row{}, l10nenums.Err(l10nenums.ErrBadSlug)
+		}
+		return l10n.Row{}, l10nenums.Err(l10nenums.ErrInvalidParam)
+	}
 	draft := l10n.Draft{Text: text, SourceText: sourceText, Engine: engine, JobID: in.JobID}
 	existing, gerr := s.model.Store().GetTx(ctx, tx, in.ProjectID, slot)
 	var row l10n.Row
@@ -197,7 +211,7 @@ func (s *Service) saveDraftTx(ctx context.Context, tx *gorm.DB, in DraftInput) (
 	case gerr != nil:
 		return l10n.Row{}, mapWriteError(gerr)
 	default:
-		if in.ExpectedVersion == 0 || existing.Version != in.ExpectedVersion {
+		if !in.AllowOverwrite && (in.ExpectedVersion == 0 || existing.Version != in.ExpectedVersion) {
 			return l10n.Row{}, l10nenums.Err(l10nenums.ErrConflict)
 		}
 		if in.ExpectedSourceHash != "" && existing.DraftSourceHash != nil && *existing.DraftSourceHash != in.ExpectedSourceHash {
@@ -261,12 +275,16 @@ func (s *Service) approveDraftTx(ctx context.Context, tx *gorm.DB, in ApproveInp
 		}
 		row, aerr := s.model.Store().ApproveDraftTx(ctx, tx, in.ProjectID, slot, l10n.Seq{
 			RowToken: existing.RowToken, Version: existing.Version, SourceHash: sourceHash,
-		}, sourceText, l10n.EngineManual, existing.UpdateTime)
+		}, sourceText, l10n.EngineManual, time.Now().UTC())
 		if aerr != nil {
 			return l10n.Row{}, mapWriteError(aerr)
 		}
-		// 生效值变了：提交后失效该槽位的读缓存（读路径只看 approved 侧）。
-		s.invalidateSourceCacheAfterCommit(txCtxOf(tx, ctx), in.ProjectID, slot.Lang, in.SlotPath, sourceText)
+		// 生效值变了：提交后失效当前原文与旧已审原文对应的读缓存（读路径只看 approved 侧）。
+		txCtx := txCtxOf(tx, ctx)
+		s.invalidateSourceCacheAfterCommit(txCtx, in.ProjectID, slot.Lang, in.SlotPath, sourceText)
+		if existing.ApprovedSourceText != nil && *existing.ApprovedSourceText != "" && *existing.ApprovedSourceText != sourceText {
+			s.invalidateSourceCacheAfterCommit(txCtx, in.ProjectID, slot.Lang, in.SlotPath, *existing.ApprovedSourceText)
+		}
 		return row, nil
 	}
 }
@@ -324,38 +342,61 @@ func (s *Service) restoreDefault(ctx context.Context, projectID, entityType, ent
 		}); derr != nil {
 			return mapWriteError(derr)
 		}
-		// 恢复默认删掉了生效译文，构建期该回到主语言原文：提交后失效读缓存。
+		// 恢复默认删掉了生效译文，构建期该回到主语言原文：提交后失效当前与旧已审原文的读缓存。
 		s.invalidateSourceCacheAfterCommit(txCtx, projectID, slot.Lang, slotPath, sourceText)
+		if existing.ApprovedSourceText != nil && *existing.ApprovedSourceText != "" && *existing.ApprovedSourceText != sourceText {
+			s.invalidateSourceCacheAfterCommit(txCtx, projectID, slot.Lang, slotPath, *existing.ApprovedSourceText)
+		}
 		return nil
 	})
 }
 
 // PurgeEntity 删除实体全部槽位行（实体删除/还原入口统一调用）。
 func (s *Service) PurgeEntity(ctx context.Context, projectID, entityType, entityID string) (int64, error) {
-	n, err := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (int64, error) {
-		return s.model.PurgeEntityTx(ctx, tx, projectID, entityType, entityID)
+	rows, err := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) ([]l10n.Row, error) {
+		deleted, derr := s.model.PurgeEntityRowsTx(ctx, tx, projectID, entityType, entityID)
+		if derr != nil {
+			return nil, derr
+		}
+		txCtx := txCtxOf(tx, ctx)
+		for _, r := range deleted {
+			if r.ApprovedSourceText != nil && *r.ApprovedSourceText != "" {
+				s.invalidateSourceCacheAfterCommit(txCtx, projectID, r.Lang, r.SlotPath, *r.ApprovedSourceText)
+			}
+		}
+		return deleted, nil
 	})
 	if err != nil {
-		return n, err
+		return 0, err
 	}
-	if n > 0 {
+	if len(rows) > 0 {
 		s.invalidateEntity(ctx, entityType, entityID)
 	}
-	return n, nil
+	return int64(len(rows)), nil
 }
 
 // PurgeSlotPrefix 删除某前缀下的槽位（Repeater 删项级联）。
 func (s *Service) PurgeSlotPrefix(ctx context.Context, projectID, entityType, entityID, prefix string) (int64, error) {
-	n, err := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (int64, error) {
-		return s.model.PurgePrefixTx(ctx, tx, projectID, entityType, entityID, prefix)
+	rows, err := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) ([]l10n.Row, error) {
+		deleted, derr := s.model.PurgePrefixRowsTx(ctx, tx, projectID, entityType, entityID, prefix)
+		if derr != nil {
+			return nil, derr
+		}
+		txCtx := txCtxOf(tx, ctx)
+		for _, r := range deleted {
+			if r.ApprovedSourceText != nil && *r.ApprovedSourceText != "" {
+				s.invalidateSourceCacheAfterCommit(txCtx, projectID, r.Lang, r.SlotPath, *r.ApprovedSourceText)
+			}
+		}
+		return deleted, nil
 	})
 	if err != nil {
-		return n, err
+		return 0, err
 	}
-	if n > 0 {
+	if len(rows) > 0 {
 		s.invalidateEntity(ctx, entityType, entityID)
 	}
-	return n, nil
+	return int64(len(rows)), nil
 }
 
 // resolveSlotTx 校验实体归属与槽位白名单，返回带真实主语言源文本的槽位。

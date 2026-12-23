@@ -14,6 +14,7 @@ import (
 )
 
 const (
+	visitorMessageTemplate         = "fragments/visitor_message.txt"
 	mailTrackLinkInvalidText       = "链接无效或已过期"
 	mailUnsubscribeLinkInvalidText = "退订链接无效或已过期"
 )
@@ -51,8 +52,7 @@ func (h *trackingHandle) Click(c *web.Ctx) {
 	p, err := h.svc.ParseTrackToken(c.Param("token"))
 	if err != nil || p.Purpose != maildto.TrackPurposeClick || !isRedirectableURL(p.URL) {
 		mailVisitorLog(c, err, "邮件点击链路处理失败")
-		c.String(http.StatusBadRequest,
-			mailVisitorText(c, mailenums.ErrTrackLinkInvalid, mailTrackLinkInvalidText))
+		pageview.RenderFragmentStatus(c, http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrTrackLinkInvalid, Fallback: mailTrackLinkInvalidText})
 		return
 	}
 	h.svc.RecordClickEvent(c.Request().Context(), p, c.ClientIP(), c.Request().UserAgent())
@@ -82,8 +82,7 @@ func (h *trackingHandle) Unsubscribe(c *web.Ctx) {
 		mailVisitorLogError(c, err, "邮件退订链路处理失败")
 		// 验签/查不到联系人都是「链接无效」这一受控业务事实。
 		// 该端点与点击端点同形：访客拿到纯文本结论，不是 HTML 片段也不是 JSON。
-		c.String(http.StatusBadRequest,
-			mailVisitorText(c, mailenums.ErrUnsubscribeLinkInvalid, mailUnsubscribeLinkInvalidText))
+		pageview.RenderFragmentStatus(c, http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeLinkInvalid, Fallback: mailUnsubscribeLinkInvalidText})
 		return
 	}
 	// 退订成功是提示类响应：文案、结构与语言归公共成功组件与 Jet 取词，
@@ -95,15 +94,13 @@ func (h *trackingHandle) Unsubscribe(c *web.Ctx) {
 // 无二次确认页，直接退订并以 200 结束；缺少参数或令牌无效返回 4xx 且不泄漏内部信息。
 func (h *trackingHandle) UnsubscribeOneClick(c *web.Ctx) {
 	if !hasOneClickBody(c.Request()) {
-		c.String(http.StatusBadRequest,
-			mailVisitorText(c, mailenums.ErrUnsubscribeOneClickMissing, mailUnsubscribeOneClickMissingText))
+		pageview.RenderFragmentStatus(c, http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeOneClickMissing, Fallback: mailUnsubscribeOneClickMissingText})
 		return
 	}
 	email, err := h.svc.UnsubscribeByToken(c.Request().Context(), c.Param("token"), c.ClientIP(), c.Request().UserAgent())
 	if err != nil {
 		mailVisitorLogError(c, err, "邮件 One-Click 退订链路处理失败")
-		c.String(http.StatusBadRequest,
-			mailVisitorText(c, mailenums.ErrUnsubscribeLinkInvalid, mailUnsubscribeLinkInvalidText))
+		pageview.RenderFragmentStatus(c, http.StatusBadRequest, visitorMessageTemplate, mailMsg{Key: mailenums.ErrUnsubscribeLinkInvalid, Fallback: mailUnsubscribeLinkInvalidText})
 		return
 	}
 	c.String(http.StatusOK, email)

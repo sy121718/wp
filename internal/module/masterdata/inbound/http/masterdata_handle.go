@@ -199,10 +199,9 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) {
 	}
 	selected := projectcontract.PickSelected(query.Project, projects)
 	filter := masterDataFilterOf(query)
-	page, limit := pagination.ParsePageParams(query.Page, query.Limit)
 
 	rows := []masterdatadto.ChangeRowResp{}
-	var total int64
+	var pg pagination.Page
 	var current *masterdatadto.EntityTimelineHeadResp
 	entityRows := []masterdatadto.EntityRowResp{}
 	var entityTotal int64
@@ -212,21 +211,21 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) {
 			ProjectID: selected, EntityType: filter.EntityType, EntityTypes: filter.EntityTypes, EntityID: filter.EntityID,
 			Field: filter.Field, Action: filter.Action, Actions: filter.Actions, Keyword: filter.Keyword,
 			OperatorID: filter.OperatorID, Since: filter.Since, Until: filter.Until,
-			Page: page, Size: limit,
+			Page: query.Page, Size: query.Limit,
 		}
 		if masterDataFilterSpecific(filter) {
 
 			timeline, terr := h.svc.EntityTimeline(ctx, &masterdatadto.EntityTimelineReq{
 				ProjectID: selected, EntityType: filter.EntityType, EntityID: filter.EntityID,
-				Page: page, Size: limit,
+				Field: filter.Field, Action: filter.Action, Actions: filter.Actions,
+				Keyword: filter.Keyword, OperatorID: filter.OperatorID,
+				Since: filter.Since, Until: filter.Until,
+				Page: query.Page, Size: query.Limit,
 			})
 			if terr != nil {
 				pageErr = firstNonEmpty(pageErr, masterDataErrText(c, terr))
 			} else {
-				total = timeline.Total
-				if timeline.Limit > 0 {
-					page, limit = timeline.Page, timeline.Limit
-				}
+				pg = timeline.Pagination
 				timelinePair := masterdataenums.EntityTypeLabel(timeline.EntityType)
 				current = &masterdatadto.EntityTimelineHeadResp{
 					EntityType:         timeline.EntityType,
@@ -245,7 +244,7 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) {
 			if lerr != nil {
 				pageErr = firstNonEmpty(pageErr, masterDataErrText(c, lerr))
 			} else {
-				total, page, limit = res.Total, res.Page, res.Limit
+				pg = res.Pagination
 				for _, row := range res.List {
 					rows = append(rows, changeRow(row))
 				}
@@ -300,19 +299,17 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) {
 		EntitiesViewURL:   pagination.QueryURL(base, "view", masterDataViewEntities),
 		Current:           current,
 		Rows:              rows,
-		Total:             total,
-		Entities:          entityRows,
-		EntityTotal:       entityTotal,
-		EntityShown:       len(entityRows),
-		EntityPageSize:    masterDataEntityPageSize,
+		Total:             pg.Total, Pagination: pg,
+		Entities:       entityRows,
+		EntityTotal:    entityTotal,
+		EntityShown:    len(entityRows),
+		EntityPageSize: masterDataEntityPageSize,
 
 		EntityTruncated: entityTotal > int64(len(entityRows)),
 		Err:             pageErr,
 
 		LoadFailed: loadFailed,
 	}
-
-	view.Pagination = pagination.Page{Total: total, Page: page, Limit: limit, Base: base}
 
 	pageview.RenderPage(c, MasterDataChangesTemplate, view)
 }

@@ -35,10 +35,11 @@ type Service struct {
 
 	projects projectcontract.ProjectLister
 
-	collectMu    sync.Mutex
-	collectBuf   []*analyticsmodel.PageViewEntity
-	collectTimer *time.Timer
-	flushWg      sync.WaitGroup
+	collectMu     sync.Mutex
+	collectBuf    []*analyticsmodel.PageViewEntity
+	collectTimer  *time.Timer
+	collectClosed bool
+	flushWg       sync.WaitGroup
 
 	activeCache     atomic.Pointer[activeProjectsSnapshot]
 	activeRefreshMu sync.Mutex

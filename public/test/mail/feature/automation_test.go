@@ -5,6 +5,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"strings"
 	"testing"
+	"time"
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
@@ -183,6 +184,16 @@ func TestAutomationDelayParksAndResumes(t *testing.T) {
 	if err := f.svc.RunAutomation(ctx, run.ID); err != nil {
 		t.Fatal(err)
 	}
+	row, err := f.m.GetRun(ctx, run.ID)
+	if err != nil || row.Status != mailmodel.RunStatusWaiting {
+		t.Fatal("旧任务提前唤醒", row, err)
+	}
+	if err = f.m.UpdateRunFields(ctx, run.ID, map[string]any{"next_run_at": time.Now().Add(-time.Minute)}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.RunAutomation(ctx, run.ID); err != nil {
+		t.Fatal(err)
+	}
 	row, _ = f.m.GetRun(ctx, run.ID)
 	if row.Status != mailmodel.RunStatusCompleted {
 		t.Fatalf("唤醒后应完成，实际 %s", row.Status)
@@ -265,10 +276,8 @@ func TestAutomationSuppressionSkipsSend(t *testing.T) {
 	if err := f.m.CreateContact(ctx, contact); err != nil {
 		t.Fatal(err)
 	}
-	// 自动化默认走事务口径：unsubscribe 对事务放行，只有 hard_bounce/complaint 才拦截。
-	// 这里用 hard_bounce 验证「被抑制的地址在发送前被跳过」这一行为本身。
 	if err := f.m.AddSuppression(ctx, &mailmodel.MailSuppressionEntity{
-		Email: contact.Email, Reason: mailmodel.SuppressionReasonHardBounce,
+		Email: contact.Email, Reason: mailmodel.SuppressionReasonUnsubscribe,
 	}); err != nil {
 		t.Fatal(err)
 	}

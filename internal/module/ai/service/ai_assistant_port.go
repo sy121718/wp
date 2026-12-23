@@ -32,7 +32,7 @@ func (p *assistantPort) Ask(ctx context.Context, userID int64, sessionKey, input
 	}
 	var providerKey, model string
 	for _, item := range providers {
-		if item.Status == 1 && item.HasAPIKey && len(item.Models) > 0 {
+		if item.Status == 1 && item.HasAPIKey && aienums.IsSupportedProtocol(item.Protocol) && len(item.Models) > 0 {
 			k := strings.TrimSpace(item.ProviderKey)
 			m := strings.TrimSpace(item.Models[0].ID)
 			if k != "" && m != "" {
@@ -47,12 +47,13 @@ func (p *assistantPort) Ask(ctx context.Context, userID int64, sessionKey, input
 
 	var pending []aidto.ActionConfirmCardResp
 	res, err := p.sessions.SendMessageStream(ctx, aidto.SendMessageReq{
-		SessionKey:  strings.TrimSpace(sessionKey),
-		ProviderKey: providerKey,
-		Model:       model,
-		Input:       input,
-		UserText:    input,
-		UserID:      userID,
+		SessionKey:       strings.TrimSpace(sessionKey),
+		ProviderKey:      providerKey,
+		Model:            model,
+		AllowModelSwitch: true,
+		Input:            input,
+		UserText:         input,
+		UserID:           userID,
 	}, func(ev StreamEvent) {
 		if ev.Kind == streamEventActionConfirm && ev.ActionConfirm != nil {
 			pending = append(pending, *ev.ActionConfirm)

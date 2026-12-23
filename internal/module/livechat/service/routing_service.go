@@ -16,6 +16,7 @@ import (
 	livechatmodel "go_wp/internal/module/livechat/model"
 	"go_wp/pkg/clock"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/schedule"
 )
 
 func parseTriedAdmins(raw []byte) []uint64 {
@@ -176,10 +177,19 @@ func (s *Service) handoffInternal(ctx context.Context, st *livechatdto.SettingsR
 	botID, extUserID, imMsgID, sendErr := s.imBridge.SendDirectToAdmin(ctx, picked, notice)
 
 	if sendErr != nil {
-		// 若当前这位销售 IM 投递失败，记录到已尝试名单并递归/继续找下一位。
+		// 若当前这位销售 IM 投递失败，锁行合并已尝试名单后再继续找下一位，避免旧快照覆盖并发接管/结单。
 		conv.TriedAdminIDsJSON = triedRaw
 		_ = s.convs.InProjectTx(ctx, conv.ProjectID, func(tx *gorm.DB) error {
-			return s.convs.SaveStateTx(ctx, tx, conv)
+			cur, gerr := s.convs.GetForUpdateTx(ctx, tx, conv.ProjectID, conv.ID)
+			if gerr != nil || cur == nil || cur.Status == livechatenums.StatusClosed || cur.Status == livechatenums.StatusHumanHandoff {
+				return gerr
+			}
+			merged := appendUniqueAdmin(parseTriedAdmins(cur.TriedAdminIDsJSON), picked)
+			mergedRaw, _ := json.Marshal(merged)
+			cur.TriedAdminIDsJSON = mergedRaw
+			cur.UpdatedAt = now
+			conv.TriedAdminIDsJSON = mergedRaw
+			return s.convs.SaveStateTx(ctx, tx, cur)
 		})
 		return s.handoffInternal(ctx, st, conv, fallbackQuestion, now, explicitVisitorNotice, alreadyRepliedByAI)
 	}
@@ -196,16 +206,45 @@ func (s *Service) handoffInternal(ctx context.Context, st *livechatdto.SettingsR
 		agentLabel = fmt.Sprintf("客服 #%d", picked)
 	}
 
-	conv.Status = livechatenums.StatusPendingAgent
-	conv.AssignedAdminID = picked
-	conv.TriedAdminIDsJSON = triedRaw
-	conv.AssignDeadlineAt = deadline
-	conv.IMBotID = botID
-	conv.IMExternalUserID = extUserID
-	conv.UpdatedAt = now
-	_ = s.convs.InProjectTx(ctx, conv.ProjectID, func(tx *gorm.DB) error {
-		return s.convs.SaveStateTx(ctx, tx, conv)
+	aborted := false
+	finalStatus := livechatenums.StatusPendingAgent
+	saveErr := s.convs.InProjectTx(ctx, conv.ProjectID, func(tx *gorm.DB) error {
+		cur, gerr := s.convs.GetForUpdateTx(ctx, tx, conv.ProjectID, conv.ID)
+		if gerr != nil {
+			return gerr
+		}
+		if cur == nil {
+			aborted = true
+			return nil
+		}
+		// 外部 IM I/O 期间若会话已结单或已被真人接入，绝不覆盖状态或复活会话。
+		if cur.Status == livechatenums.StatusClosed || cur.Status == livechatenums.StatusHumanHandoff {
+			aborted = true
+			finalStatus = cur.Status
+			return nil
+		}
+		merged := appendUniqueAdmin(parseTriedAdmins(cur.TriedAdminIDsJSON), picked)
+		mergedRaw, _ := json.Marshal(merged)
+		if cur.AssignedAdminID != picked {
+			// 改派给不同客服时重置旧专属群路由，防止访客消息继续错发给原客服群。
+			cur.IMChatID = ""
+		}
+		cur.Status = livechatenums.StatusPendingAgent
+		cur.AssignedAdminID = picked
+		cur.TriedAdminIDsJSON = mergedRaw
+		cur.AssignDeadlineAt = deadline
+		cur.IMBotID = botID
+		cur.IMExternalUserID = extUserID
+		cur.UpdatedAt = now
+		*conv = *cur
+		return s.convs.SaveStateTx(ctx, tx, cur)
 	})
+	if saveErr != nil {
+		return out, finalStatus, saveErr
+	}
+	if aborted {
+		return out, finalStatus, nil
+	}
 
 	if explicitVisitorNotice {
 		sysText := fmt.Sprintf("已为您呼叫专属客服「%s」，接入前智能客服将继续为您提供解答。", agentLabel)
@@ -228,14 +267,36 @@ func (s *Service) handoffInternal(ctx context.Context, st *livechatdto.SettingsR
 
 func (s *Service) fallbackToAIOnUnavailable(ctx context.Context, st *livechatdto.SettingsResp, conv *livechatmodel.ConversationEntity, fallbackQuestion string, now time.Time, explicitVisitorNotice, alreadyRepliedByAI bool) ([]livechatdto.MessageResp, string, error) {
 	var out []livechatdto.MessageResp
-	conv.Status = livechatenums.StatusBotAuto
-	conv.AssignedAdminID = 0
-	conv.AssignDeadlineAt = nil
-	conv.TriedAdminIDsJSON, _ = json.Marshal([]uint64{})
-	conv.UpdatedAt = now
-	_ = s.convs.InProjectTx(ctx, conv.ProjectID, func(tx *gorm.DB) error {
-		return s.convs.SaveStateTx(ctx, tx, conv)
+	aborted := false
+	finalStatus := livechatenums.StatusBotAuto
+	saveErr := s.convs.InProjectTx(ctx, conv.ProjectID, func(tx *gorm.DB) error {
+		cur, gerr := s.convs.GetForUpdateTx(ctx, tx, conv.ProjectID, conv.ID)
+		if gerr != nil {
+			return gerr
+		}
+		if cur == nil {
+			aborted = true
+			return nil
+		}
+		if cur.Status == livechatenums.StatusClosed || cur.Status == livechatenums.StatusHumanHandoff {
+			aborted = true
+			finalStatus = cur.Status
+			return nil
+		}
+		cur.Status = livechatenums.StatusBotAuto
+		cur.AssignedAdminID = 0
+		cur.AssignDeadlineAt = nil
+		cur.TriedAdminIDsJSON, _ = json.Marshal([]uint64{})
+		cur.UpdatedAt = now
+		*conv = *cur
+		return s.convs.SaveStateTx(ctx, tx, cur)
 	})
+	if saveErr != nil {
+		return out, conv.Status, saveErr
+	}
+	if aborted {
+		return out, finalStatus, nil
+	}
 
 	if explicitVisitorNotice {
 		if sysMsg, err := s.appendMessage(ctx, conv.ProjectID, conv.ID, livechatenums.SenderSystem, "system", "系统通知", "当前暂无客服在线，智能客服将继续为您解答。", "", "", now); err == nil && sysMsg != nil {
@@ -312,7 +373,7 @@ func (s *Service) forwardVisitorMsgToIM(ctx context.Context, conv *livechatmodel
 			conv.IMBotID = botID
 			conv.IMExternalUserID = extID
 			_ = s.convs.InProjectTx(ctx, conv.ProjectID, func(tx *gorm.DB) error {
-				return s.convs.SaveStateTx(ctx, tx, conv)
+				return s.convs.BindDMRouteIfEmptyTx(ctx, tx, conv.ProjectID, conv.ID, botID, extID, now)
 			})
 		}
 	}
@@ -348,35 +409,70 @@ func (s *Service) latestVisitorMessage(ctx context.Context, projectID, convID st
 	return ""
 }
 
-// ProcessTimeouts 定时巡检首次响应超时的待接单会话：累计坐席超时自动下线，并重派或由 AI 兜底。
+// ProcessTimeouts 定时巡检首次响应超时的待接单会话：跨实例互斥锁 + 单会话行锁抢占，防止重复累计超时与重复发通知。
 func (s *Service) ProcessTimeouts(ctx context.Context) error {
 	if s == nil || s.projects == nil {
 		return nil
 	}
-	pids, err := s.projects.ListProjectIDs(ctx)
+	run := func(runCtx context.Context) error {
+		pids, err := s.projects.ListProjectIDs(runCtx)
+		if err != nil {
+			return err
+		}
+		now := clock.Now(runCtx)
+		for _, pid := range pids {
+			expired, lerr := s.convs.ListExpiredPending(runCtx, pid, now)
+			if lerr != nil || len(expired) == 0 {
+				continue
+			}
+			st, serr := s.GetSettings(runCtx, pid)
+			if serr != nil {
+				continue
+			}
+			for _, conv := range expired {
+				var claimedConv *livechatmodel.ConversationEntity
+				_ = s.convs.InProjectTx(runCtx, pid, func(tx *gorm.DB) error {
+					cur, gerr := s.convs.GetForUpdateTx(runCtx, tx, pid, conv.ID)
+					if gerr != nil || cur == nil {
+						return gerr
+					}
+					if cur.Status != livechatenums.StatusPendingAgent || cur.AssignDeadlineAt == nil || cur.AssignDeadlineAt.After(now) {
+						return nil
+					}
+					// 原子清空截止时间完成抢占，确保同一超时轮次只计一次超时。
+					cur.AssignDeadlineAt = nil
+					cur.UpdatedAt = now
+					if uerr := s.convs.SaveStateTx(runCtx, tx, cur); uerr != nil {
+						return uerr
+					}
+					claimedConv = cur
+					return nil
+				})
+				if claimedConv == nil {
+					continue
+				}
+				prevAdmin := claimedConv.AssignedAdminID
+				if prevAdmin > 0 {
+					autoOff, _ := s.agents.RecordTimeout(runCtx, prevAdmin, st.MaxConsecutiveTimeouts, now)
+					if autoOff && s.imBridge != nil {
+						_, _, _, _ = s.imBridge.SendDirectToAdmin(runCtx, prevAdmin, "您连续未及时响应访客咨询，系统已自动将您的客服状态切换为「下线」。恢复接单请发送 /online。")
+					}
+				}
+				_, _, _ = s.handoffInternal(runCtx, st, claimedConv, "", now, false, true)
+			}
+		}
+		return nil
+	}
+
+	if s.locker == nil {
+		return run(ctx)
+	}
+	acquired, err := s.locker.WithLock(ctx, schedule.AdvisoryKey("livechat:timeouts"), run)
 	if err != nil {
 		return err
 	}
-	now := clock.Now(ctx)
-	for _, pid := range pids {
-		expired, lerr := s.convs.ListExpiredPending(ctx, pid, now)
-		if lerr != nil || len(expired) == 0 {
-			continue
-		}
-		st, serr := s.GetSettings(ctx, pid)
-		if serr != nil {
-			continue
-		}
-		for _, conv := range expired {
-			prevAdmin := conv.AssignedAdminID
-			if prevAdmin > 0 {
-				autoOff, _ := s.agents.RecordTimeout(ctx, prevAdmin, st.MaxConsecutiveTimeouts, now)
-				if autoOff && s.imBridge != nil {
-					_, _, _, _ = s.imBridge.SendDirectToAdmin(ctx, prevAdmin, "您连续未及时响应访客咨询，系统已自动将您的客服状态切换为「下线」。恢复接单请发送 /online。")
-				}
-			}
-			_, _, _ = s.handoffInternal(ctx, st, conv, "", now, false, true)
-		}
+	if !acquired {
+		return nil
 	}
 	return nil
 }

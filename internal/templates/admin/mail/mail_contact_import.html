@@ -21,11 +21,11 @@
       <div class="form-grid">
         <div class="form-field">
           <label class="form-label" for="mk-import-tags">{{ t("mlImportTags", "批量标签（逗号分隔）") }}</label>
-          <input class="form-input" id="mk-import-tags" type="text" name="tags" placeholder="{{ t("mlImportTagsPh", "vip,华南") }}">
+          <x-input id="mk-import-tags" type="text" name="tags" :placeholder='t("mlImportTagsPh", "vip,华南")' />
         </div>
         <div class="form-field">
           <label class="form-label" for="mk-import-consent-source">{{ t("mlImportConsSrc", "同意来源") }}</label>
-          <input class="form-input" id="mk-import-consent-source" type="text" name="consent_source" placeholder="{{ t("mlImpConsSrcPh", "例如：2026-09 线下展会收集，已获口头同意") }}">
+          <x-input id="mk-import-consent-source" type="text" name="consent_source" :placeholder='t("mlImpConsSrcPh", "例如：2026-09 线下展会收集，已获口头同意")' />
         </div>
       </div>
       <div class="form-field">

@@ -1,5 +1,4 @@
 {* admin/livechat/components/conversation_detail.html — 在线客服会话详情与回复面板片段。 *}
-{{import "../../partials/csrf_field.html"}}
 {{if .Conversation}}
 {{conv := .Conversation}}
 <section class="card card-body stack" data-livechat-conv-id="{{conv.ID}}">
@@ -22,7 +21,7 @@
             <form data-write method="post" action="/api/livechat/takeover" class="form-inline"
                   hx-post="/api/livechat/takeover" hx-target="#livechat-detail" hx-swap="innerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
-                {{yield csrfField()}}
+                <x-csrf />
                 <input type="hidden" name="projectId" value="{{.ProjectID}}">
                 <input type="hidden" name="conversationId" value="{{conv.ID}}">
                 <button type="submit" class="btn btn-sm btn-primary">{{ t("lcTakeover", "人工接管") }}</button>
@@ -34,7 +33,7 @@
             <form data-write method="post" action="/api/livechat/release" class="form-inline"
                   hx-post="/api/livechat/release" hx-target="#livechat-detail" hx-swap="innerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
-                {{yield csrfField()}}
+                <x-csrf />
                 <input type="hidden" name="projectId" value="{{.ProjectID}}">
                 <input type="hidden" name="conversationId" value="{{conv.ID}}">
                 <button type="submit" class="btn btn-sm">{{ t("lcAgentAi", "交回 AI") }}</button>
@@ -46,7 +45,7 @@
             <form data-write method="post" action="/api/livechat/close" class="form-inline"
                   hx-post="/api/livechat/close" hx-target="#livechat-detail" hx-swap="innerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
-                {{yield csrfField()}}
+                <x-csrf />
                 <input type="hidden" name="projectId" value="{{.ProjectID}}">
                 <input type="hidden" name="conversationId" value="{{conv.ID}}">
                 <button type="submit" class="btn btn-sm btn-danger">{{ t("lcCloseBtn", "结束会话") }}</button>
@@ -58,7 +57,7 @@
             <form data-write method="post" action="/api/livechat/dissolve-room" class="form-inline"
                   hx-post="/api/livechat/dissolve-room" hx-target="#livechat-detail" hx-swap="innerHTML"
                   hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
-                {{yield csrfField()}}
+                <x-csrf />
                 <input type="hidden" name="projectId" value="{{.ProjectID}}">
                 <input type="hidden" name="conversationId" value="{{conv.ID}}">
                 <button type="submit" class="btn btn-sm">{{ t("lcDissolveBtn", "解散专属群") }}</button>
@@ -93,7 +92,7 @@
     <form data-write method="post" action="/api/livechat/reply" class="form-stack"
           hx-post="/api/livechat/reply" hx-target="#livechat-detail" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
-        {{yield csrfField()}}
+        <x-csrf />
         <input type="hidden" name="projectId" value="{{.ProjectID}}">
         <input type="hidden" name="conversationId" value="{{conv.ID}}">
         <textarea class="form-textarea" name="content" rows="2" required maxlength="4000"

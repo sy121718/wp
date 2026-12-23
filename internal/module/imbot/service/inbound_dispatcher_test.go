@@ -26,6 +26,10 @@ func newMemBindingStore() *memBindingStore {
 	return &memBindingStore{rows: make(map[int64]*imbotmodel.AdminBindingEntity)}
 }
 
+func (m *memBindingStore) InTx(_ context.Context, fn func(tx *gorm.DB) error) error {
+	return fn(nil)
+}
+
 func (m *memBindingStore) List(_ context.Context) ([]*imbotmodel.AdminBindingEntity, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -73,7 +77,23 @@ func (m *memBindingStore) GetByExternal(_ context.Context, botID, externalUserID
 	return nil, gorm.ErrRecordNotFound
 }
 
+func (m *memBindingStore) GetByExternalAnyTx(_ context.Context, _ *gorm.DB, botID, externalUserID string) (*imbotmodel.AdminBindingEntity, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, r := range m.rows {
+		if r.BotID == botID && r.ExternalUserID == externalUserID {
+			cp := *r
+			return &cp, nil
+		}
+	}
+	return nil, gorm.ErrRecordNotFound
+}
+
 func (m *memBindingStore) Upsert(_ context.Context, e *imbotmodel.AdminBindingEntity) error {
+	return m.UpsertTx(context.Background(), nil, e)
+}
+
+func (m *memBindingStore) UpsertTx(_ context.Context, _ *gorm.DB, e *imbotmodel.AdminBindingEntity) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for id, r := range m.rows {
@@ -101,15 +121,30 @@ func (m *memBindingStore) DeleteByID(_ context.Context, id int64) (int64, error)
 	return 1, nil
 }
 
+func (m *memBindingStore) DeleteByBotTx(_ context.Context, _ *gorm.DB, botID string) (int64, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var n int64
+	for id, r := range m.rows {
+		if r.BotID == botID {
+			delete(m.rows, id)
+			n++
+		}
+	}
+	return n, nil
+}
+
 type recordingDriver struct {
 	mu    sync.Mutex
 	sent  []im.OutboundMessage
 	cards []im.CardMessage
 }
 
-func (d *recordingDriver) Platform() im.Platform        { return im.PlatformFeishu }
+func (d *recordingDriver) Platform() im.Platform         { return im.PlatformFeishu }
 func (d *recordingDriver) Capabilities() im.Capabilities { return im.Capabilities{LongConn: true} }
-func (d *recordingDriver) Status() im.StatusSnapshot     { return im.StatusSnapshot{State: im.StateConnected} }
+func (d *recordingDriver) Status() im.StatusSnapshot {
+	return im.StatusSnapshot{State: im.StateConnected}
+}
 func (d *recordingDriver) Connect(ctx context.Context, _ im.EventHandler) error {
 	<-ctx.Done()
 	return nil
@@ -128,8 +163,11 @@ func (d *recordingDriver) SendCard(_ context.Context, card im.CardMessage) (im.S
 }
 
 type mockAssistant struct {
-	mu           sync.Mutex
-	asked        []struct{ userID int64; sessionKey, input string }
+	mu    sync.Mutex
+	asked []struct {
+		userID            int64
+		sessionKey, input string
+	}
 	confirmed    []string
 	cancelled    []string
 	pendingReply []aicontract.ActionConfirmCardResp
@@ -138,7 +176,10 @@ type mockAssistant struct {
 func (m *mockAssistant) Ask(_ context.Context, userID int64, sessionKey, input string) (*aicontract.AssistantReplyResp, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.asked = append(m.asked, struct{ userID int64; sessionKey, input string }{userID, sessionKey, input})
+	m.asked = append(m.asked, struct {
+		userID            int64
+		sessionKey, input string
+	}{userID, sessionKey, input})
 	return &aicontract.AssistantReplyResp{
 		SessionID:      11,
 		Answer:         "已为您预演发布首页。",

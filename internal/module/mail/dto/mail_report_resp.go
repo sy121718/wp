@@ -1,5 +1,7 @@
 package maildto
 
+import "go_wp/pkg/pagination"
+
 type LinkStat struct {
 	URL      string `json:"url"`
 	Total    int64  `json:"total"`
@@ -18,7 +20,8 @@ type RecipientItem struct {
 }
 
 type CampaignReport struct {
-	Campaign CampaignItem `json:"campaign"`
+	Pagination pagination.Page `json:"-"`
+	Campaign   CampaignItem    `json:"campaign"`
 
 	Sent   int `json:"sent"`
 	Failed int `json:"failed"`

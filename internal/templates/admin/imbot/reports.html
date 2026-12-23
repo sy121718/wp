@@ -36,7 +36,7 @@
             <th>{{ t("imRptLastRun", "最近执行") }}</th>
             <th class="col-actions">{{ t("uiColActions", "操作") }}</th></x-slot:head>
             {{if len(.Jobs) == 0}}
-            {{yield tableEmptyRow(cols=7, title=t("imRptEmpty", "还没有配置任何数据汇报任务。"), selectable=false)}}
+            <x-empty-row :cols='7' :title='t("imRptEmpty", "还没有配置任何数据汇报任务。")' :selectable='false' />
             {{else}}
             {{range _, j := .Jobs}}
             <tr>
@@ -118,7 +118,7 @@
             <th>{{ t("imLogColStat", "投递结果") }}</th>
             <th>{{ t("imLogColErr", "失败原因") }}</th></x-slot:head>
             {{if len(.Logs) == 0}}
-            {{yield tableEmptyRow(cols=7, title=t("imLogEmpty", "暂无投递记录。"), selectable=false)}}
+            <x-empty-row :cols='7' :title='t("imLogEmpty", "暂无投递记录。")' :selectable='false' />
             {{else}}
             {{range _, l := .Logs}}
             <tr>

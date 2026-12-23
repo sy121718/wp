@@ -176,51 +176,51 @@ type ReviewQuery struct {
 	VerifiedOnly bool
 
 	Keyword string
-
-	Limit  int
-	Offset int
 }
 
-func (m *Model) ListForReview(ctx context.Context, q ReviewQuery) (list []*Entity, total int64, err error) {
-	err = m.TransactionScoped(ctx, q.ProjectID, func(tx *gorm.DB) error {
-		base := func() *gorm.DB {
-			db := tx.WithContext(ctx).Model(&Entity{}).
-				Where("project_id = ? AND deleted_at IS NULL", q.ProjectID)
-			if len(q.IDs) > 0 {
-				db = db.Where("id IN ?", q.IDs)
-			}
-			if len(q.Statuses) > 0 {
-				db = db.Where("status IN ?", q.Statuses)
-			}
-			if len(q.EntityTypes) > 0 {
-				db = db.Where("entity_type IN ?", q.EntityTypes)
-			} else if q.EntityType != "" {
-				db = db.Where("entity_type = ?", q.EntityType)
-			}
-			if len(q.EntityIDs) > 0 {
-				db = db.Where("entity_id IN ?", q.EntityIDs)
-			}
-			if q.Rating != nil && *q.Rating >= 1 && *q.Rating <= 5 {
-				db = db.Where("rating = ?", *q.Rating)
-			}
-			if q.VerifiedOnly {
-				db = db.Where("verified_purchase = true")
-			}
-			if kw := strings.TrimSpace(q.Keyword); kw != "" {
+// reviewFilter 让同一工程事务中的计数和取数共用全部筛选条件。
+func reviewFilter(ctx context.Context, tx *gorm.DB, q ReviewQuery) *gorm.DB {
+	db := tx.WithContext(ctx).Model(&Entity{}).
+		Where("project_id = ? AND deleted_at IS NULL", q.ProjectID)
+	if len(q.IDs) > 0 {
+		db = db.Where("id IN ?", q.IDs)
+	}
+	if len(q.Statuses) > 0 {
+		db = db.Where("status IN ?", q.Statuses)
+	}
+	if len(q.EntityTypes) > 0 {
+		db = db.Where("entity_type IN ?", q.EntityTypes)
+	} else if q.EntityType != "" {
+		db = db.Where("entity_type = ?", q.EntityType)
+	}
+	if len(q.EntityIDs) > 0 {
+		db = db.Where("entity_id IN ?", q.EntityIDs)
+	}
+	if q.Rating != nil && *q.Rating >= 1 && *q.Rating <= 5 {
+		db = db.Where("rating = ?", *q.Rating)
+	}
+	if q.VerifiedOnly {
+		db = db.Where("verified_purchase = true")
+	}
+	if kw := strings.TrimSpace(q.Keyword); kw != "" {
 
-				db = db.Where("body ILIKE ? ESCAPE '\\'", "%"+escapeLike(kw)+"%")
-			}
-			return db
-		}
-		if cerr := base().Count(&total).Error; cerr != nil {
-			return cerr
-		}
-		return base().
-			Order("CASE WHEN status = '" + commentenums.StatusPending + "' THEN 0 ELSE 1 END ASC, create_time DESC, id DESC").
-			Limit(q.Limit).Offset(q.Offset).
-			Find(&list).Error
-	})
-	return list, total, err
+		db = db.Where("body ILIKE ? ESCAPE '\\'", "%"+escapeLike(kw)+"%")
+	}
+	return db
+}
+
+func (m *Model) CountForReviewTx(ctx context.Context, tx *gorm.DB, q ReviewQuery) (int64, error) {
+	var total int64
+	err := reviewFilter(ctx, tx, q).Count(&total).Error
+	return total, err
+}
+
+func (m *Model) ListForReviewTx(ctx context.Context, tx *gorm.DB, q ReviewQuery, limit, offset int) ([]*Entity, error) {
+	var list []*Entity
+	err := reviewFilter(ctx, tx, q).
+		Order("CASE WHEN status = '" + commentenums.StatusPending + "' THEN 0 ELSE 1 END ASC, create_time DESC, id DESC").
+		Limit(limit).Offset(offset).Find(&list).Error
+	return list, err
 }
 
 // CountApprovedByEntity 一次聚合出「每实体已通过评论数」，供内容/商品列表的评论列使用。

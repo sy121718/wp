@@ -1,6 +1,9 @@
 package commentdto
 
-import "go_wp/pkg/utils"
+import (
+	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
+)
 
 type Item struct {
 	ID int64 `json:"id"`
@@ -65,21 +68,6 @@ type CommentOptionResp struct {
 	Selected   bool
 }
 
-// CommentFilterValues 是当前列表的筛选范围，用于生成分页事实。
-type CommentFilterValues struct {
-	Project     string
-	Status      string
-	Statuses    []string
-	EntityType  string
-	EntityTypes []string
-	EntityID    string
-
-	// EntityKeyword 是用户手输的对象关键词：回填输入框，并随分页链接一起带走。
-	EntityKeyword string
-
-	Keyword string
-}
-
 type AdminItem struct {
 	ID               int64
 	Body             string
@@ -102,10 +90,16 @@ type AdminItem struct {
 }
 
 type AdminListResp struct {
-	Items    []AdminItem
-	Total    int64
-	Page     int
-	PageSize int
+	Pagination pagination.Page `json:"-"`
+	Items      []AdminItem
+	Total      int64
+	Page       int
+	PageSize   int
+}
+
+// Paging 直传业务层已确定的分页事实，保持原 JSON 字段不变。
+func (r *AdminListResp) Paging() pagination.Page {
+	return r.Pagination
 }
 
 type ReviewResp struct {

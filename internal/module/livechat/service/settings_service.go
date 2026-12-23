@@ -139,7 +139,7 @@ func (s *Service) SaveSettings(ctx context.Context, req *livechatdto.SettingsSav
 		maxTimeouts = def.MaxConsecutiveTimeouts
 	}
 	budget := req.DailyAIBudget
-	if budget <= 0 {
+	if budget < 0 {
 		budget = def.DailyAITokenBudget
 	}
 	keywords := splitKeywords(req.HandoffKeywordsRaw)

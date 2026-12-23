@@ -1,6 +1,7 @@
 package mailhttp
 
 import (
+	mailservice "go_wp/internal/module/mail/service"
 	"net/http"
 
 	maildto "go_wp/internal/module/mail/dto"
@@ -28,7 +29,7 @@ func (h *Handle) MailPage(c *web.Ctx) {
 		pageview.FailParam(c, "mail")
 		return
 	}
-	accountRows, accountTotal, accountPage, err := h.svc.ListAccountsPage(ctx, "", mailPageNumber(aq.AccountPage), mailListPageSize)
+	accountRows, pg, err := h.svc.ListAccountsPage(ctx, "", mailservice.ListPageNumber(aq.AccountPage), mailListPageSize)
 	if err != nil {
 		pageview.RenderPage(c, AccountsPageTemplate, mailPageErrData(c, err))
 		return
@@ -39,7 +40,7 @@ func (h *Handle) MailPage(c *web.Ctx) {
 		HasCipherSecret: h.svc.HasCipherSecret(),
 	}
 
-	view.Pagination = mailListPaginationFacts(accountTotal, accountPage, "account_page", "/admin/mail")
+	view.Pagination = pg
 	pageview.RenderPage(c, AccountsPageTemplate, view)
 }
 
@@ -124,6 +125,7 @@ func (h *Handle) MailAccountSave(c *web.Ctx) {
 		SESSecretKey:   form.SESSecretKey,
 		SESEndpointURL: form.SESEndpointURL,
 		WebhookKey:     form.WebhookKey,
+		SNSTopicARN:    form.SNSTopicARN,
 	}
 	if req.ID > 0 {
 		_, err = h.svc.UpdateAccount(c.Request().Context(), req)

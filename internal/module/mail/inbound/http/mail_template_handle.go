@@ -2,13 +2,15 @@ package mailhttp
 
 import (
 	"context"
+	mailservice "go_wp/internal/module/mail/service"
 	"net/http"
-	"net/url"
+
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 
+	"go_wp/internal/middleware/builtin"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
@@ -40,16 +42,22 @@ func (h *Handle) MailTemplatesPage(c *web.Ctx) {
 	pageview.RenderPage(c, TemplatesPageTemplate, view)
 }
 
+const templateLocaleCommonSentinel = "__common__"
+
 // templatesPageView 装配模板列表页：筛选 → 取页 → 语言清单 → 分页事实。
 func (h *Handle) templatesPageView(c *web.Ctx, tq *maildto.MailTemplateQuery) (*maildto.TemplatesPageResp, error) {
 	ctx := c.Request().Context()
-	// locale= 出现即按语言过滤（空串 = 只看「通用」模板）：用「参数是否出现」而不是
-	// 「是否为空」判定，否则「只看通用」没法表达。
+	// locale="" 表示「全部」（关键词搜索会随表单提交 locale=，不得误过滤掉多语言模板）；
+	// 仅显式传入 templateLocaleCommonSentinel 时过滤空语言「通用」模板。
 	filter := maildto.TemplateFilter{Keyword: tq.Keyword}
-	if c.QueryValue("locale") != "" || strings.Contains(c.Request().URL.RawQuery, "locale=") {
-		filter.Locale, filter.HasLocale = tq.Locale, true
+	switch strings.TrimSpace(tq.Locale) {
+	case "":
+	case templateLocaleCommonSentinel:
+		filter.Locale, filter.HasLocale = "", true
+	default:
+		filter.Locale, filter.HasLocale = strings.TrimSpace(tq.Locale), true
 	}
-	rows, total, page, err := h.svc.ListTemplatesPage(ctx, filter, mailPageNumber(tq.Page), mailListPageSize)
+	rows, pg, err := h.svc.ListTemplatesPage(ctx, filter, mailservice.ListPageNumber(tq.Page), mailListPageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -59,31 +67,15 @@ func (h *Handle) templatesPageView(c *web.Ctx, tq *maildto.MailTemplateQuery) (*
 	}
 	view := &maildto.TemplatesPageResp{
 		Templates:     utils.AnySlice(rows),
-		TemplateTotal: total,
+		TemplateTotal: pg.Total,
 		Keyword:       tq.Keyword,
 		Locale:        filter.Locale,
+		HasLocale:     filter.HasLocale,
 		LocaleOptions: locales,
 	}
 	view.HasFilter = view.ComputeHasFilter()
-	view.Pagination = mailListPaginationFacts(total, page, "page", "/admin/mail/templates")
-	view.Pagination.Base = mailTemplateFilterBase(*tq)
+	view.Pagination = pg
 	return view, nil
-}
-
-// mailTemplateFilterBase 让翻页保住当前筛选（关键词进 URL，语言仅在选中时出现）。
-func mailTemplateFilterBase(q maildto.MailTemplateQuery) string {
-	base := "/admin/mail/templates"
-	params := make([]string, 0, 2)
-	if kw := strings.TrimSpace(q.Keyword); kw != "" {
-		params = append(params, "keyword="+url.QueryEscape(kw))
-	}
-	if q.Locale != "" {
-		params = append(params, "locale="+url.QueryEscape(q.Locale))
-	}
-	if len(params) == 0 {
-		return base
-	}
-	return base + "?" + strings.Join(params, "&")
 }
 
 func mailTemplatesErrData(c *web.Ctx, err error) *maildto.TemplatesPageResp {
@@ -109,6 +101,7 @@ func (h *Handle) MailTemplateSave(c *web.Ctx) {
 		Variables:   splitTagInput(form.Variables),
 		BodyHTML:    form.BodyHTML,
 		BodyText:    form.BodyText,
+		OperatorID:  builtin.CurrentUserID(c),
 		BaseVersion: int64(int(mailIDOfText(form.BaseVersion))),
 	}
 	if _, err := h.svc.UpsertTemplate(c.Request().Context(), req); err != nil {

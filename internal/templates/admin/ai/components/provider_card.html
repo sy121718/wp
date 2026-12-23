@@ -1,4 +1,3 @@
-{{import "../../partials/badge_shell.html"}}
 {* admin/ai/components/provider_card.html — 单张供应商卡片（被整页 include，作用域是这张卡片自己的数据 map）。
 
    卡片体内两个并列 form：供应商（密钥 / 自定义设置）与模型目录（provider_models.html 片段）。
@@ -14,7 +13,7 @@
 <div id="ai-provider-{{p.ID}}" data-ai-provider="{{p.ID}}">
 <details class="card ai-provider">
     <summary class="card-header ai-provider-head">
-        {{yield badgeOpen(tone=(p.Status == 1) ? "ok" : "warn")}}{{if p.Status == 1}}{{t("aiStatusEnabled", "启用")}}{{else}}{{t("aiStDisabled", "停用")}}{{end}}{{yield badgeClose()}}
+        <x-badge :tone='(p.Status == 1) ? "ok" : "warn"'>{{if p.Status == 1}}{{t("aiStatusEnabled", "启用")}}{{else}}{{t("aiStDisabled", "停用")}}{{end}}</x-badge>
         <span class="card-title">{{p.DisplayName}}</span>
         <code class="move-meta">{{p.ProviderKey}}</code>
         <span class="ai-provider-actions">
@@ -37,11 +36,11 @@
             {* 字段名必须与 SaveProviderReq.ID 的 form tag（id）一致：服务端靠 req.ID == 0
                区分新建与更新，名字对不上会把一次编辑当成新建。 *}
             <input type="hidden" name="id" value="{{p.ID}}">
-            <input type="hidden" name="version" value="{{p.Version}}">
+            <input type="hidden" id="ai-provider-version-{{p.ID}}" name="version" value="{{p.Version}}">
             <div class="form-grid">
                 <div class="form-group">
                     <label class="form-label req">{{t("aiFieldDispName", "显示名称")}}</label>
-                    <input type="text" class="form-input" name="displayName" value="{{p.DisplayName}}" required autocomplete="off">
+                    <x-input type="text" name="displayName" :value='p.DisplayName' required autocomplete="off" />
                 </div>
                 <div class="form-group">
                     <label class="form-label">{{t("aiFieldStatus", "状态")}}</label>
@@ -52,7 +51,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">{{t("aiFieldSort", "排序")}}</label>
-                    <input type="number" class="form-input" name="sort" value="{{p.Sort}}" inputmode="numeric" step="1">
+                    <x-input type="number" name="sort" :value='p.Sort' inputmode="numeric" step="1" />
                 </div>
             </div>
             <div class="form-group">
@@ -65,7 +64,7 @@
                 <div class="form-grid">
                     <div class="form-group">
                         <label class="form-label">{{t("aiFieldBaseUrl", "API 地址")}}</label>
-                        <input type="text" class="form-input" name="baseUrl" value="{{p.BaseURL}}" placeholder="{{t("aiPhBaseUrl", "提供商默认")}}" autocomplete="off">
+                        <x-input type="text" name="baseUrl" :value='p.BaseURL' :placeholder='t("aiPhBaseUrl", "提供商默认")' autocomplete="off" />
                     </div>
                     <div class="form-group">
                         <label class="form-label">{{t("aiFieldProtocol", "API 协议")}}</label>
@@ -94,7 +93,7 @@
     {{csrfField()}}
     {* SetStatusReq.ID 的 form tag 是 id *}
     <input type="hidden" name="id" value="{{p.ID}}">
-    <input type="hidden" name="version" value="{{p.Version}}">
+    <input type="hidden" id="ai-toggle-version-{{p.ID}}" name="version" value="{{p.Version}}">
     <input type="hidden" name="status" value="{{if p.Status == 1}}0{{else}}1{{end}}">
 </form>
 {{end}}

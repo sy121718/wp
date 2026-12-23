@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	analyticsmodel "go_wp/internal/module/analytics/model"
@@ -77,6 +78,28 @@ func (s *Service) buildEntity(req *analyticsdto.CollectReq) (e *analyticsmodel.P
 	}, true
 }
 
+// cleanUTF8MaxBytes 过滤 NUL 字节与非法 UTF-8 序列，并按完整 rune 边界截断到不超过 maxBytes 字节。
+// PostgreSQL text 列会拒绝 0x00 与损坏的多字节序列，单条脏数据即可毒化整批插入。
+func cleanUTF8MaxBytes(s string, maxBytes int) string {
+	if s == "" || maxBytes <= 0 {
+		return ""
+	}
+	if strings.IndexByte(s, 0) >= 0 {
+		s = strings.ReplaceAll(s, "\x00", "")
+	}
+	if !utf8.ValidString(s) {
+		s = strings.ToValidUTF8(s, "")
+	}
+	if len(s) <= maxBytes {
+		return s
+	}
+	n := maxBytes
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return s[:n]
+}
+
 func sanitizeTrackPath(raw string) string {
 	path := strings.TrimSpace(raw)
 	if path == "" {
@@ -85,11 +108,9 @@ func sanitizeTrackPath(raw string) string {
 	if i := strings.IndexAny(path, "?#"); i >= 0 {
 		path = path[:i]
 	}
+	path = cleanUTF8MaxBytes(path, maxPathLen)
 	if !strings.HasPrefix(path, "/") {
 		return ""
-	}
-	if len(path) > maxPathLen {
-		path = path[:maxPathLen]
 	}
 	return path
 }
@@ -108,10 +129,7 @@ func normalizeReferrer(raw string) string {
 		host = host[:i]
 	}
 	host = strings.ToLower(host)
-	if len(host) > maxReferrerLen {
-		host = host[:maxReferrerLen]
-	}
-	return host
+	return cleanUTF8MaxBytes(host, maxReferrerLen)
 }
 
 var botMarkers = []string{

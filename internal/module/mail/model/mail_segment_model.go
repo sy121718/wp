@@ -301,6 +301,13 @@ type ListMembershipRow struct {
 	Status      string
 }
 
+func (m *MailModel) ConfirmPendingMemberTx(ctx context.Context, tx *gorm.DB, listID, contactID uint64, at time.Time) (bool, error) {
+	r := m.txOr(ctx, tx).Model(&MailListMemberEntity{}).
+		Where("list_id=? AND contact_id=? AND status=?", listID, contactID, ListMemberStatusPending).
+		Updates(map[string]any{"status": ListMemberStatusActive, "update_time": at, "subscribed_at": at, "unsubscribed_at": nil})
+	return r.RowsAffected == 1, r.Error
+}
+
 // UpdateListMemberStatusTx 是确认链接/偏好中心的事务内状态更新。
 func (m *MailModel) UpdateListMemberStatusTx(ctx context.Context, tx *gorm.DB, listID, contactID uint64, status string, at time.Time) error {
 	fields := map[string]any{"status": status, "update_time": at}

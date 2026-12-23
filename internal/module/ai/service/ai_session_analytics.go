@@ -9,6 +9,7 @@ import (
 	aienums "go_wp/internal/module/ai/enums"
 	aimodel "go_wp/internal/module/ai/model"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 	"gorm.io/gorm"
 	"slices"
@@ -23,17 +24,24 @@ const (
 	sessionTrendDaysMax = 90
 )
 
-func (s *SessionService) ListSessionsFiltered(ctx context.Context, f aidto.SessionQuery, page, size int) ([]aidto.Session, int64, error) {
+func (s *SessionService) ListSessionsFiltered(ctx context.Context, f aidto.SessionQuery, page, size int) (pagination.Result[aidto.Session], error) {
 	page, size = normalizeSessionPage(page, size)
-	rows, total, err := s.model.ListSessionsFiltered(ctx, sessionQueryOf(f), (page-1)*size, size)
+	rows, total, err := s.model.ListSessionsFiltered(ctx, sessionQueryOf(f), pagination.PageOffset(page, size), size)
 	if err != nil {
-		return nil, 0, err
+		return pagination.Result[aidto.Session]{}, err
+	}
+	if active := pagination.ClampPage(page, size, total); active != page && total > 0 {
+		page = active
+		rows, total, err = s.model.ListSessionsFiltered(ctx, sessionQueryOf(f), pagination.PageOffset(page, size), size)
+		if err != nil {
+			return pagination.Result[aidto.Session]{}, err
+		}
 	}
 	out := make([]aidto.Session, 0, len(rows))
 	for i := range rows {
 		out = append(out, sessionDTO(&rows[i]))
 	}
-	return out, total, nil
+	return pagination.NewResult(out, total, page, size), nil
 }
 
 func (s *SessionService) SessionUsageOf(ctx context.Context, f aidto.SessionQuery) (aidto.SessionUsage, error) {
@@ -68,8 +76,8 @@ func percentage(part, total int64) float64 {
 	return float64(part) * 100 / float64(total)
 }
 
-func (s *SessionService) SessionFilterOptions(ctx context.Context) (aidto.SessionFilterOptions, error) {
-	facets, err := s.model.SessionFacetsOf(ctx)
+func (s *SessionService) SessionFilterOptions(ctx context.Context, ownerID int64) (aidto.SessionFilterOptions, error) {
+	facets, err := s.model.SessionFacetsOf(ctx, ownerID)
 	if err != nil {
 		return aidto.SessionFilterOptions{}, err
 	}
@@ -173,15 +181,6 @@ func (s *SessionService) SessionTrend(ctx context.Context, f aidto.SessionQuery,
 		}
 	}
 
-	var peak int64
-	for _, key := range order {
-		for _, v := range groups[key].tokens {
-			if v > peak {
-				peak = v
-			}
-		}
-	}
-
 	slices.SortStableFunc(order, func(a, b string) int { return cmp.Compare(groups[b].total, groups[a].total) })
 
 	if len(order) > trendSeriesMax {
@@ -195,6 +194,16 @@ func (s *SessionService) SessionTrend(ctx context.Context, f aidto.SessionQuery,
 		}
 		order = append(order[:trendSeriesMax-1], "\x00other")
 		groups["\x00other"] = rest
+	}
+
+	// Peak 必须在合并尾部序列为 other 之后计算，避免 other 累加值突破峰值溢出图表上界（BUG-381）。
+	var peak int64
+	for _, key := range order {
+		for _, v := range groups[key].tokens {
+			if v > peak {
+				peak = v
+			}
+		}
 	}
 
 	// 只交事实：窗口（UTC 日）、峰值、每个系列逐日的 token 数组与总量。
@@ -420,4 +429,45 @@ func ToolErrorKeyOf(status aienums.ToolCallStatus) string {
 		return aienums.ErrToolRunFailed
 	}
 	return ""
+}
+
+// SessionFilter 把查询串 DTO 转成页码与筛选事实；缺省状态为「全部」。
+func SessionFilter(req *aidto.SessionListReq, ownerID int64) aidto.SessionQuery {
+	providers := utils.MergeTrimmed(req.Provider, req.Providers)
+	models := utils.MergeTrimmed(req.Model, req.Models)
+	creators := []int64{ownerID}
+	if ownerID == 0 {
+		creators = utils.MergePositive(req.User, req.Users)
+	}
+	var pSingle, mSingle string
+	var cSingle int64
+	if len(providers) == 1 {
+		pSingle = providers[0]
+	}
+	if len(models) == 1 {
+		mSingle = models[0]
+	}
+	if len(creators) == 1 {
+		cSingle = creators[0]
+	}
+	return aidto.SessionQuery{
+		Keyword:      strings.TrimSpace(req.Keyword),
+		Status:       sessionStatusOf(req.Status),
+		ProviderKey:  pSingle,
+		ProviderKeys: providers,
+		ModelID:      mSingle,
+		ModelIDs:     models,
+		CreateBy:     cSingle,
+		CreateBys:    creators,
+		From:         strings.TrimSpace(req.From),
+		To:           strings.TrimSpace(req.To),
+	}
+}
+
+// sessionStatusOf 把可选的会话状态转成服务层口径：未给即 -1（全部）。
+func sessionStatusOf(v *int) int {
+	if v == nil {
+		return -1
+	}
+	return *v
 }

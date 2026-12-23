@@ -54,7 +54,7 @@ func TestSaveLayoutKeepsVersionAndStructure(t *testing.T) {
 	for _, n := range after.Nodes {
 		byKey[n.Key] = n
 	}
-	if byKey["n1"].Next != "n2" || byKey["n2"].Next != "n3" {
+	if byKey["n1"].Out["next"] != "n2" || byKey["n2"].Out["next"] != "n3" {
 		t.Fatalf("连线应原样保留: %+v", after.Nodes)
 	}
 	if byKey["n2"].Type != "delay" {

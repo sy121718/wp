@@ -9,7 +9,6 @@
      · 列表是标准表格 + 首列勾选 + 末列 .col-actions，行内表单移到表格外用 form="<id>" 关联；
      · 空数据用 .empty-state；状态用徽章而非裸文字；列数 = 6（勾选 / 名称 / 触发方式 / 状态 / 版本 / 操作）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("mlAutoHeading", "自动化流程") }}{{end}}
 {{block body()}}
 
@@ -27,7 +26,7 @@
   {* Err 只来自**取数失败**分支（写动作的结论走 shell.RenderJump 提示页，见 mail_jump.go）——
      可选键一律 isset 包裹：直接比较会让整页在此中断（HTTP 仍 200、正文整块消失）。 *}
   {{if isset(.Err) && .Err.Key != ""}}
-  <p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback)}}</p>
+  <p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
   {{end}}
 
   <x-list-card>
@@ -58,14 +57,14 @@
         {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 按权限列动态计算）。 *}
         {{if len(.Automations) == 0}}
         <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-      {{yield emptyStateOpen()}}
+      <x-empty>
         <p class="empty-title">{{ t("mlAutoEmptyHead", "还没有流程") }}</p>
         {{if canSaveAutomation}}
         <div class="empty-actions">
           <a class="btn btn-primary" href="{{ route("admin.mail.automationCanvas") }}">＋ {{ t("mlAutoNewLink", "新建流程") }}</a>
         </div>
         {{end}}
-      {{yield emptyStateClose()}}
+      </x-empty>
         </td></tr>
         {{else}}
         {{range _, a := .Automations}}
@@ -142,5 +141,6 @@
   {{end}}
   {{end}}
   {{end}}
+<x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="" />
 </div>
 {{end}}

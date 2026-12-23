@@ -67,6 +67,10 @@ func (m *memBotStore) Get(_ context.Context, id string) (*imbotmodel.BotEntity, 
 	return &cp, nil
 }
 
+func (m *memBotStore) GetTx(ctx context.Context, _ *gorm.DB, id string) (*imbotmodel.BotEntity, error) {
+	return m.Get(ctx, id)
+}
+
 func (m *memBotStore) ExistsNameTx(_ context.Context, _ *gorm.DB, name, excludeID string) (bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -86,12 +90,16 @@ func (m *memBotStore) CreateTx(_ context.Context, _ *gorm.DB, e *imbotmodel.BotE
 	return nil
 }
 
-func (m *memBotStore) UpdateTx(_ context.Context, _ *gorm.DB, e *imbotmodel.BotEntity) error {
+func (m *memBotStore) UpdateTx(_ context.Context, _ *gorm.DB, e *imbotmodel.BotEntity) (int64, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	r, ok := m.rows[e.ID]
+	if !ok || r.DeletedAt != nil {
+		return 0, nil
+	}
 	cp := *e
 	m.rows[e.ID] = &cp
-	return nil
+	return 1, nil
 }
 
 func (m *memBotStore) UpdateStatusTx(_ context.Context, _ *gorm.DB, id string, status int, updatedAt time.Time) (int64, error) {
@@ -165,6 +173,21 @@ func (m *memReportStore) Get(_ context.Context, projectID, id string) (*imbotmod
 	return &cp, nil
 }
 
+func (m *memReportStore) GetTx(ctx context.Context, _ *gorm.DB, projectID, id string) (*imbotmodel.ReportJobEntity, error) {
+	return m.Get(ctx, projectID, id)
+}
+
+func (m *memReportStore) ExistsActiveByBot(_ context.Context, projectID, botID string) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, r := range m.rows {
+		if r.DeletedAt == nil && r.ProjectID == projectID && r.BotID == botID {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func (m *memReportStore) CreateTx(_ context.Context, _ *gorm.DB, e *imbotmodel.ReportJobEntity) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -225,7 +248,11 @@ func (m *memLogStore) ListPage(_ context.Context, projectID string, offset, limi
 	var filtered []*imbotmodel.DeliveryLogEntity
 	for i := len(m.rows) - 1; i >= 0; i-- {
 		r := m.rows[i]
-		if projectID == "" || r.ProjectID == nil || *r.ProjectID == projectID {
+		if projectID == "" {
+			if r.ProjectID == nil {
+				filtered = append(filtered, r)
+			}
+		} else if r.ProjectID != nil && *r.ProjectID == projectID {
 			filtered = append(filtered, r)
 		}
 	}
@@ -246,7 +273,7 @@ type fakeDriver struct {
 	connected chan struct{}
 }
 
-func (f *fakeDriver) Platform() im.Platform        { return im.PlatformFeishu }
+func (f *fakeDriver) Platform() im.Platform         { return im.PlatformFeishu }
 func (f *fakeDriver) Capabilities() im.Capabilities { return im.Capabilities{LongConn: true} }
 func (f *fakeDriver) Status() im.StatusSnapshot     { return im.StatusSnapshot{State: im.StateConnected} }
 func (f *fakeDriver) Connect(ctx context.Context, _ im.EventHandler) error {
@@ -267,10 +294,12 @@ func (f *fakeDriver) SendCard(_ context.Context, _ im.CardMessage) (im.SendResul
 	return im.SendResult{MessageID: "card-fake-1"}, nil
 }
 
+const testImbotProjectID = "11111111-1111-1111-1111-111111111111"
+
 type stubProjects struct{ projectcontract.ProjectReader }
 
 func (stubProjects) List(context.Context) ([]projectcontract.ProjectResp, error) {
-	return []projectcontract.ProjectResp{{ID: "proj-1", Name: "主站"}}, nil
+	return []projectcontract.ProjectResp{{ID: testImbotProjectID, Name: "主站"}}, nil
 }
 
 type stubTraffic struct{}
@@ -394,7 +423,7 @@ func TestReportCronTickAndGracefulAIFallback(t *testing.T) {
 
 	// 非法 Cron 应拒绝
 	if _, err := svc.SaveReportJob(context.Background(), &imbotdto.ReportJobFormReq{
-		ProjectID:  "proj-1",
+		ProjectID:  testImbotProjectID,
 		BotID:      bot.ID,
 		Name:       "坏任务",
 		TargetType: imbotenums.TargetChat,
@@ -407,7 +436,7 @@ func TestReportCronTickAndGracefulAIFallback(t *testing.T) {
 
 	// 每分钟触发的任务，即使 AI 挂掉也应降级发出纯数据日报
 	job, err := svc.SaveReportJob(context.Background(), &imbotdto.ReportJobFormReq{
-		ProjectID:       "proj-1",
+		ProjectID:       testImbotProjectID,
 		BotID:           bot.ID,
 		Name:            "每日经营日报",
 		TargetType:      imbotenums.TargetChat,
@@ -432,7 +461,7 @@ func TestReportCronTickAndGracefulAIFallback(t *testing.T) {
 	if !strings.Contains(md, "320") || !strings.Contains(md, "2580.00") || !strings.Contains(md, "880") {
 		t.Fatalf("日报内容缺少指标数据:\n%s", md)
 	}
-	gotJob, err := svc.GetReportJob(context.Background(), "proj-1", job.ID)
+	gotJob, err := svc.GetReportJob(context.Background(), testImbotProjectID, job.ID)
 	if err != nil || gotJob.LastStatus != imbotenums.DeliveryStatusOK {
 		t.Fatalf("汇报执行状态未更新: %+v err=%v", gotJob, err)
 	}

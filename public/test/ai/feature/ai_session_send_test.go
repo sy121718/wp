@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"crypto/tls"
 	pageview "go_wp/pkg/view"
 	"net"
 	"net/http"
@@ -28,7 +29,8 @@ import (
 	"go_wp/public/test/support"
 )
 
-const sessionSendBaseURL = "http://198.51.100.7"
+// 与供应商地址校验测试采用同一公网示例。请求由 DialContext 固定发往本地测试服务。
+const sessionSendBaseURL = "https://93.184.216.34"
 
 // newSessionSendServices 按显式构造形态装一遍「供应商服务 + 会话服务」：
 // 口令、对话端口与两类流水端口都是构造参数，装配期不再有 Set* 接线。
@@ -51,7 +53,7 @@ func newSessionSendEnv(t *testing.T) (*aihttp.SessionHandle, *aiservice.SessionS
 
 func sessionSendUpstream(t *testing.T, svc *aiservice.Service, reply string) {
 	t.Helper()
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"object":"response","output_text":"` + reply + `"}`))
@@ -60,6 +62,7 @@ func sessionSendUpstream(t *testing.T, svc *aiservice.Service, reply string) {
 
 	addr := srv.Listener.Addr().String()
 	svc.Link(aiservice.AILinkDeps{HTTPClient: &http.Client{Transport: &http.Transport{
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, network, addr)
 		},
@@ -124,7 +127,7 @@ func TestAISessionSendPageRedirectsAndAppendsTwoEvents(t *testing.T) {
 
 func sessionSendUpstreamJSON(t *testing.T, svc *aiservice.Service, status int, body string) {
 	t.Helper()
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(status)
 		_, _ = w.Write([]byte(body))
@@ -133,6 +136,7 @@ func sessionSendUpstreamJSON(t *testing.T, svc *aiservice.Service, status int, b
 
 	addr := srv.Listener.Addr().String()
 	svc.Link(aiservice.AILinkDeps{HTTPClient: &http.Client{Transport: &http.Transport{
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, network, addr)
 		},
@@ -193,6 +197,8 @@ func TestAISessionSendWritesCallLog(t *testing.T) {
 }
 
 func serveSessionsPage(t *testing.T, ph *aihttp.Handle) *httptest.ResponseRecorder {
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool { return method == "GET" && path == "/api/ai/session/list" }})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	t.Helper()
 	engine := web.New(nil)
 	engine.Use(func(c *web.Ctx) {

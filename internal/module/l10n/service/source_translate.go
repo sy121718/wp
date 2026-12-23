@@ -20,10 +20,11 @@ func (s *Service) TranslateSources(ctx context.Context, projectID, lang string, 
 	if len(items) == 0 || projectID == "" || lang == "" {
 		return out, nil
 	}
-	// 字段 → 哈希 → 原文，同一字段一次查询。
+	// 字段 → 哈希 → 原文列表（不同空白/换行形态可能同哈希，必须全部保留避免覆盖丢译文）。
 	type fieldBatch struct {
-		hashes map[string]bool
-		source map[string]string
+		hashes  map[string]bool
+		sources map[string][]string
+		seenSrc map[string]bool
 	}
 	batches := map[string]*fieldBatch{}
 	cached := s.sourceCache != nil
@@ -46,11 +47,18 @@ func (s *Service) TranslateSources(ctx context.Context, projectID, lang string, 
 		}
 		b := batches[it.Field]
 		if b == nil {
-			b = &fieldBatch{hashes: map[string]bool{}, source: map[string]string{}}
+			b = &fieldBatch{
+				hashes:  map[string]bool{},
+				sources: map[string][]string{},
+				seenSrc: map[string]bool{},
+			}
 			batches[it.Field] = b
 		}
 		b.hashes[hash] = true
-		b.source[hash] = it.Source
+		if !b.seenSrc[it.Source] {
+			b.seenSrc[it.Source] = true
+			b.sources[hash] = append(b.sources[hash], it.Source)
+		}
 	}
 	if len(batches) == 0 {
 		return out, nil
@@ -74,10 +82,12 @@ func (s *Service) TranslateSources(ctx context.Context, projectID, lang string, 
 			if err != nil {
 				return struct{}{}, err
 			}
-			for h, src := range b.source {
+			for h, srcs := range b.sources {
 				text := hits[h]
 				if text != "" {
-					out[l10n.SourceTranslation{Field: field, Source: src}] = text
+					for _, src := range srcs {
+						out[l10n.SourceTranslation{Field: field, Source: src}] = text
+					}
 				}
 				fill = append(fill, filled{field: field, hash: h, text: text})
 			}

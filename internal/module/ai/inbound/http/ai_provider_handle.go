@@ -233,7 +233,8 @@ func (h *Handle) AppendModels(c *web.Ctx) {
 		return
 	}
 	pageview.RenderFragment(c, aiModelsAppendedTemplate, map[string]any{
-		"Models": providerCardModels(c, *provider),
+		"Models":   providerCardModels(c, *provider),
+		"Provider": *provider,
 	})
 }
 

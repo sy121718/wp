@@ -7,7 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/pagination"
+
 	"strings"
 	"time"
 
@@ -174,6 +174,16 @@ func (m *MailModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error)
 	return m.db.WithContext(ctx).Transaction(fn)
 }
 
+// TryCreateDefaultAccount 以唯一索引为准，暂停的默认账号仍占有默认位置。
+func (m *MailModel) TryCreateDefaultAccount(ctx context.Context, e *MailAccountEntity) (bool, error) {
+	r := m.tx(ctx).Clauses(clause.OnConflict{
+		Columns:     []clause.Column{{Name: "purpose"}},
+		TargetWhere: clause.Where{Exprs: []clause.Expression{clause.Expr{SQL: "is_default"}}},
+		DoNothing:   true,
+	}).Create(e)
+	return r.RowsAffected == 1, r.Error
+}
+
 func (m *MailModel) CreateAccount(ctx context.Context, e *MailAccountEntity) (err error) {
 	return m.tx(ctx).Create(e).Error
 }
@@ -196,7 +206,7 @@ func (m *MailModel) ListAccounts(ctx context.Context, purpose string, onlyEnable
 	return list, err
 }
 
-func (m *MailModel) ListAccountsPage(ctx context.Context, purpose string, onlyEnabled bool, page, limit int) (list []*MailAccountEntity, total int64, current int, err error) {
+func (m *MailModel) filteredAccounts(ctx context.Context, purpose string, onlyEnabled bool) *gorm.DB {
 	q := m.tx(ctx).Model(&MailAccountEntity{})
 	if p := strings.TrimSpace(purpose); p != "" {
 		q = q.Where("purpose = ?", p)
@@ -204,32 +214,18 @@ func (m *MailModel) ListAccountsPage(ctx context.Context, purpose string, onlyEn
 	if onlyEnabled {
 		q = q.Where("status = ?", AccountStatusEnabled)
 	}
-	if err = q.Count(&total).Error; err != nil {
-		return nil, 0, 0, err
-	}
-	current = mailPageWithinTotal(page, limit, total)
-	if limit < 1 {
-		limit = 20
-	}
-	err = q.Order("is_default DESC, id ASC").Offset(pagination.PageOffset(current, limit)).Limit(limit).Find(&list).Error
-	return list, total, current, err
-}
 
-func mailPageWithinTotal(page, limit int, total int64) int {
-	if limit < 1 {
-		limit = 20
-	}
-	if page < 1 {
-		page = 1
-	}
-	pages := (total + int64(limit) - 1) / int64(limit)
-	if pages < 1 {
-		pages = 1
-	}
-	if int64(page) > pages {
-		return int(pages)
-	}
-	return page
+	return q
+}
+func (m *MailModel) CountAccounts(ctx context.Context, purpose string, onlyEnabled bool) (total int64, err error) {
+	err = m.filteredAccounts(ctx, purpose, onlyEnabled).Count(&total).Error
+	return
+}
+func (m *MailModel) ListAccountsPage(ctx context.Context, purpose string, onlyEnabled bool, offset, limit int) (list []*MailAccountEntity, err error) {
+	q := m.filteredAccounts(ctx, purpose, onlyEnabled)
+	err = q.Order("is_default DESC, id ASC").Offset(offset).Limit(limit).Find(&list).Error
+
+	return
 }
 
 func (m *MailModel) DefaultAccount(ctx context.Context, purpose string) (e *MailAccountEntity, err error) {
@@ -327,7 +323,7 @@ type TemplateListFilter struct {
 	IncludeLocale bool
 }
 
-func (m *MailModel) ListTemplatesPage(ctx context.Context, filter TemplateListFilter, page, limit int) (list []*MailTemplateEntity, total int64, current int, err error) {
+func (m *MailModel) filteredTemplates(ctx context.Context, filter TemplateListFilter) *gorm.DB {
 	q := m.tx(ctx).Model(&MailTemplateEntity{})
 	if k := strings.TrimSpace(filter.Keyword); k != "" {
 		like := "%" + k + "%"
@@ -336,15 +332,18 @@ func (m *MailModel) ListTemplatesPage(ctx context.Context, filter TemplateListFi
 	if filter.IncludeLocale {
 		q = q.Where("locale = ?", strings.TrimSpace(filter.Locale))
 	}
-	if err = q.Count(&total).Error; err != nil {
-		return nil, 0, 0, err
-	}
-	current = mailPageWithinTotal(page, limit, total)
-	if limit < 1 {
-		limit = 20
-	}
-	err = q.Order("template_key ASC, locale ASC, id ASC").Offset(pagination.PageOffset(current, limit)).Limit(limit).Find(&list).Error
-	return list, total, current, err
+
+	return q
+}
+func (m *MailModel) CountTemplates(ctx context.Context, filter TemplateListFilter) (total int64, err error) {
+	err = m.filteredTemplates(ctx, filter).Count(&total).Error
+	return
+}
+func (m *MailModel) ListTemplatesPage(ctx context.Context, filter TemplateListFilter, offset, limit int) (list []*MailTemplateEntity, err error) {
+	q := m.filteredTemplates(ctx, filter)
+	err = q.Order("template_key ASC, locale ASC, id ASC").Offset(offset).Limit(limit).Find(&list).Error
+
+	return
 }
 
 func (m *MailModel) UpsertTemplate(ctx context.Context, e *MailTemplateEntity) (err error) {
@@ -379,7 +378,7 @@ func (m *MailModel) DeleteNodeLogsBefore(ctx context.Context, cutoff time.Time, 
 		return 0, nil
 	}
 	sub := m.tx(ctx).Model(&MailAutomationNodeLogEntity{}).
-		Select("id").Where("create_time < ?", cutoff).Order("id").Limit(limit)
+		Select("id").Where("create_time < ? AND status <> ?", cutoff, NodeStatusWaiting).Order("id").Limit(limit)
 	res := m.tx(ctx).Model(&MailAutomationNodeLogEntity{}).
 		Where("id IN (?)", sub).Delete(&MailAutomationNodeLogEntity{})
 	return res.RowsAffected, res.Error
@@ -496,7 +495,19 @@ func (m *MailModel) AddSuppression(ctx context.Context, e *MailSuppressionEntity
 }
 
 func (m *MailModel) AddSuppressionTx(ctx context.Context, tx *gorm.DB, e *MailSuppressionEntity) (err error) {
-	return m.txOr(ctx, tx).Clauses(clause.OnConflict{DoNothing: true}).Create(e).Error
+	conflict := clause.OnConflict{DoNothing: true}
+	if e.Reason == SuppressionReasonHardBounce || e.Reason == SuppressionReasonComplaint {
+		conflict = clause.OnConflict{
+			Columns:   []clause.Column{{Name: "lower(email)", Raw: true}},
+			DoUpdates: clause.AssignmentColumns([]string{"reason", "source", "note", "create_time"}),
+			Where:     clause.Where{Exprs: []clause.Expression{clause.IN{Column: clause.Column{Table: "mail_suppressions", Name: "reason"}, Values: []any{SuppressionReasonUnsubscribe, SuppressionReasonManual}}}},
+		}
+	}
+	return m.txOr(ctx, tx).Clauses(conflict).Create(e).Error
+}
+
+func (m *MailModel) DeleteUnsubscribeTx(ctx context.Context, tx *gorm.DB, email string) error {
+	return m.txOr(ctx, tx).Where("lower(email)=lower(?) AND reason=?", email, SuppressionReasonUnsubscribe).Delete(&MailSuppressionEntity{}).Error
 }
 
 func (m *MailModel) FindSuppressionByEmailTx(ctx context.Context, tx *gorm.DB, email string) (e *MailSuppressionEntity, err error) {
@@ -662,21 +673,18 @@ func (m *MailModel) InsertProviderEventTx(ctx context.Context, tx *gorm.DB, e *M
 	return res.RowsAffected > 0, nil
 }
 
-// FirstLogForUpdate 按 provider_msg_id 或收件邮箱找最近一条待更新的发送日志（行锁）。
-func (m *MailModel) FirstLogForUpdate(ctx context.Context, tx *gorm.DB, msgID, email string) (e *MailLogEntity, err error) {
-	q := m.txOr(ctx, tx).Model(&MailLogEntity{}).
-		Clauses(clause.Locking{Strength: "UPDATE"})
-	if strings.TrimSpace(msgID) != "" {
-		q = q.Where("provider_msg_id = ?", strings.TrimSpace(msgID))
-	}
-	if strings.TrimSpace(email) != "" {
-		q = q.Where("lower(to_email) = lower(?)", strings.TrimSpace(email))
-	}
-	e = &MailLogEntity{}
-	if err = q.Order("id DESC").Limit(1).First(e).Error; err != nil {
-		return nil, err
-	}
-	return e, nil
+// FirstLogForUpdate 只锁定实际发出该消息的账号及对应收件人。
+func (m *MailModel) FirstLogForUpdate(ctx context.Context, tx *gorm.DB, accountID uint64, provider, msgID, email string) (*MailLogEntity, error) {
+	row := &MailLogEntity{}
+	err := m.txOr(ctx, tx).Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("account_id=? AND provider=? AND provider_msg_id=? AND lower(to_email)=lower(?)", accountID, provider, msgID, email).Order("id DESC").First(row).Error
+	return row, err
+}
+
+func (m *MailModel) HasProviderEventTx(ctx context.Context, tx *gorm.DB, accountID uint64, provider, msgID, kind, email string) (bool, error) {
+	var count int64
+	err := m.txOr(ctx, tx).Model(&MailProviderEventEntity{}).Where("account_id=? AND provider=? AND provider_msg_id=? AND event_type=? AND lower(email)=lower(?)", accountID, provider, msgID, kind, email).Count(&count).Error
+	return count > 0, err
 }
 
 // BumpSoftBounceTx 累计软退信：7 天内计数，达到 3 次转 bounced。
@@ -697,7 +705,16 @@ func (m *MailModel) BumpSoftBounceTx(ctx context.Context, tx *gorm.DB, email str
 	if count >= 3 {
 		fields["status"] = ContactStatusBounced
 	}
-	return m.UpdateContactFieldsTx(ctx, tx, contact.ID, fields)
+	if err = m.UpdateContactFieldsTx(ctx, tx, contact.ID, fields); err != nil {
+		return err
+	}
+	if count >= 3 {
+		src := "soft_bounce"
+		return m.AddSuppressionTx(ctx, tx, &MailSuppressionEntity{
+			Email: contact.Email, Reason: SuppressionReasonHardBounce, Source: &src,
+		})
+	}
+	return nil
 }
 
 func (m *MailModel) contactByEmailTx(ctx context.Context, tx *gorm.DB, email string) (c *MailContactEntity, err error) {

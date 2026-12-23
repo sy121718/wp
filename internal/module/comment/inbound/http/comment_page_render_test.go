@@ -65,6 +65,7 @@ func (s stubProjects) List(context.Context) ([]projectdto.ProjectResp, error) {
 func renderCommentsPage(t *testing.T, svc *stubCommentSvc, projects stubProjects, query string, withReviewPerm bool) string {
 	t.Helper()
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t / tf 依赖它。
@@ -76,7 +77,7 @@ func renderCommentsPage(t *testing.T, svc *stubCommentSvc, projects stubProjects
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	h := NewHandle(svc, projects, nil)
-	engine.GET("/admin/comments", pageview.Slot(CommentsPageTemplate, pageview.RenderPage), func(c *web.Ctx) {
+	engine.Group("/admin").Scene("comment").Page().GET("/comments", func(c *web.Ctx) {
 		perm := map[string]bool{"comment:list": true}
 		if withReviewPerm {
 			perm["comment:review"] = true
@@ -199,15 +200,51 @@ func TestCommentsPageRendersWithoutProjects(t *testing.T) {
 	}
 }
 
-func TestCommentsPageDegradesOnLoadFailure(t *testing.T) {
-	body := renderCommentsPage(t, &stubCommentSvc{err: errors.New(`pq: relation "comments" does not exist`)}, stubProjects{
-		list: []projectdto.ProjectResp{{ID: "p-1", Name: "演示站"}},
-	}, "", true)
-	if strings.Contains(body, `relation "comments"`) {
-		t.Fatalf("页面不该出现数据库原文：%s", body)
+type failedEntityLookup struct{ err error }
+
+func (f failedEntityLookup) MatchEntityIDs(context.Context, string, string, string, int) ([]string, error) {
+	return nil, f.err
+}
+
+func TestCommentsPageRejectsLoadFailure(t *testing.T) {
+	err := errors.New(`pq: relation "comments" does not exist`)
+	projects := stubProjects{list: []projectdto.ProjectResp{{ID: "p-1", Name: "演示站"}}}
+	for name, h := range map[string]*Handle{
+		"projects": NewHandle(pageFixture(), stubProjects{err: err}, nil),
+		"list":     NewHandle(&stubCommentSvc{err: err}, projects, nil),
+		"lookup":   NewHandle(pageFixture(), projects, failedEntityLookup{err}),
+	} {
+		t.Run(name, func(t *testing.T) {
+			engine := web.New(nil)
+			pageview.InstallOnRouter(engine)
+			engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+			engine.Group("/admin").Scene("comment").Page().GET("/comments", h.CommentsPage)
+			rec := httptest.NewRecorder()
+			path := "/admin/comments"
+			if name == "lookup" {
+				path += "?entityKw=one"
+			}
+			engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+			body := rec.Body.String()
+			if rec.Code != 500 || strings.Contains(body, "relation") || strings.Contains(body, "这条评论在等审核") || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") || !strings.Contains(body, "</html>") {
+				t.Fatalf("错误响应状态 %d，正文 %s", rec.Code, body)
+			}
+		})
 	}
-	if !strings.Contains(body, "</html>") {
-		t.Fatal("降级分支也要渲染完整页面（缺 key 会整页 500）")
+}
+
+func TestCommentsExportRejectsInvalidSelection(t *testing.T) {
+	projects := stubProjects{list: []projectdto.ProjectResp{{ID: "p-1"}}}
+	h := NewHandle(pageFixture(), projects, nil)
+	r := web.New(nil)
+	r.GET("/admin/comments/export", h.CommentsExport)
+	for _, ids := range []string{"", "bad", "0", "-1", "12,bad", "12&ids=bad", "12,"} {
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/comments/export?format=json&ids="+ids, nil))
+		if rec.Code != 400 || rec.Header().Get("Content-Disposition") != "" {
+			t.Fatalf("无效 ids=%q，状态 %d", ids, rec.Code)
+		}
 	}
 }
 

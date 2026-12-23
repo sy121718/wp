@@ -19,10 +19,10 @@ import (
 )
 
 const (
-	shortActionTTL         = 20 * time.Minute
-	imReplyChunkRunes      = 3500
-	groupReadOnlyIntro     = "[当前处于群聊会话：仅限只读查询与分析，严禁调用任何创建/修改/删除/发布等写操作。]\n"
-	bindingReadOnlyIntro   = "[当前绑定为只读委托：仅限只读查询与分析，严禁调用任何创建/修改/删除/发布等写操作。]\n"
+	shortActionTTL       = 20 * time.Minute
+	imReplyChunkRunes    = 3500
+	groupReadOnlyIntro   = "[当前处于群聊会话：仅限只读查询与分析，严禁调用任何创建/修改/删除/发布等写操作。]\n"
+	bindingReadOnlyIntro = "[当前绑定为只读委托：仅限只读查询与分析，严禁调用任何创建/修改/删除/发布等写操作。]\n"
 )
 
 type shortActionEntry struct {
@@ -35,7 +35,7 @@ func (s *Service) handleInboundEvent(ctx context.Context, botID string, ev im.In
 	if s == nil {
 		return nil
 	}
-	if ev.MessageID != "" && s.dedup != nil {
+	if ev.MessageID != "" && ev.Kind != im.EventCardAction && s.dedup != nil {
 		key := fmt.Sprintf("%s:%s:%s", botID, ev.Platform, ev.MessageID)
 		if s.dedup.SeenOrAdd(key) {
 			return nil
@@ -73,8 +73,8 @@ func (s *Service) handleCardAction(ctx context.Context, botID string, ev im.Inbo
 	if op == "" || actionID == "" {
 		return nil
 	}
-	if op == "confirm" && !binding.AllowWrite {
-		return s.replyInbound(ctx, botID, ev, "当前绑定为只读委托，无权确认写操作。")
+	if (op == "confirm" || op == "cancel") && !binding.AllowWrite {
+		return s.replyInbound(ctx, botID, ev, "当前绑定为只读委托，无权确认或取消写操作。")
 	}
 	return s.executePendingDecision(ctx, botID, ev, int64(binding.AdminUserID), op, actionID)
 }
@@ -130,7 +130,21 @@ func (s *Service) handleInboundMessage(ctx context.Context, botID string, ev im.
 			}
 		}
 	}
-	if !isGroup && binding.AllowWrite && len(reply.PendingActions) > 0 {
+	if (isGroup || !binding.AllowWrite) && len(reply.PendingActions) > 0 {
+		// 群聊或只读委托下严禁残留待确认写操作：主动尝试撤销，阻断 Prompt 注入落盘。
+		cancelCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		for _, act := range reply.PendingActions {
+			if strings.TrimSpace(act.ActionID) == "" {
+				continue
+			}
+			if _, cerr := s.assistant.CancelAction(cancelCtx, int64(binding.AdminUserID), act.ActionID); cerr != nil {
+				logger.Scene("imbot").With("botId", botID).With("actionId", act.ActionID).With("err", cerr).Warn("只读上下文自动撤销待确认写操作失败")
+			} else {
+				logger.Scene("imbot").With("botId", botID).With("actionId", act.ActionID).Warn("只读上下文已自动撤销 AI 生成的待确认写操作")
+			}
+		}
+		cancel()
+	} else if !isGroup && binding.AllowWrite && len(reply.PendingActions) > 0 {
 		for _, act := range reply.PendingActions {
 			s.sendActionConfirmCard(ctx, botID, ev, int64(binding.AdminUserID), act)
 		}
@@ -179,8 +193,8 @@ func (s *Service) handleCommand(ctx context.Context, botID string, ev im.Inbound
 		if ev.ChatType == im.TargetChat {
 			return s.replyInbound(ctx, botID, ev, "写操作确认仅允许在私聊中进行。")
 		}
-		if cmd == "confirm" && !binding.AllowWrite {
-			return s.replyInbound(ctx, botID, ev, "当前绑定为只读委托，无权确认写操作。")
+		if (cmd == "confirm" || cmd == "cancel") && !binding.AllowWrite {
+			return s.replyInbound(ctx, botID, ev, "当前绑定为只读委托，无权确认或取消写操作。")
 		}
 		actionID := s.resolveShortOrActionID(ctx, int64(binding.AdminUserID), arg)
 		if actionID == "" {

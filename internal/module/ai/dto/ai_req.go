@@ -29,10 +29,10 @@ type IDQuery struct {
 
 type SaveProviderReq struct {
 	ID          int64  `json:"id" form:"id"`
-	ProviderKey string `json:"providerKey" form:"providerKey"`
-	DisplayName string `json:"displayName" form:"displayName"`
-	BaseURL     string `json:"baseUrl" form:"baseUrl"`
-	Protocol    string `json:"protocol" form:"protocol"`
+	ProviderKey string `json:"providerKey" form:"providerKey" binding:"max=50"`
+	DisplayName string `json:"displayName" form:"displayName" binding:"max=100"`
+	BaseURL     string `json:"baseUrl" form:"baseUrl" binding:"max=500"`
+	Protocol    string `json:"protocol" form:"protocol" binding:"max=50"`
 	APIKey      string `json:"apiKey" form:"apiKey"`
 	Status      *int   `json:"status" form:"status"`
 	Sort        int    `json:"sort" form:"sort"`
@@ -97,7 +97,7 @@ type ProviderActionReq struct {
 
 type ChatReq struct {
 	ProviderKey     string `json:"provider_key" form:"provider_key" binding:"required,max=50"`
-	Model           string `json:"model"        form:"model"        binding:"required,max=200"`
+	Model           string `json:"model"        form:"model"        binding:"required,max=120"`
 	Input           string `json:"input"        form:"input"        binding:"required,max=200000"`
 	MaxOutputTokens int64  `json:"max_output_tokens" form:"max_output_tokens"`
 

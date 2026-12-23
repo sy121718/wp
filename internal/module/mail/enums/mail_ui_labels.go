@@ -79,11 +79,6 @@ var AutomationNodeTypes = []AutomationNodeTypeOption{
 	},
 }
 
-var AutomationCanvasEmailDisabled = LabelPair{
-	Key:      "mlCanvasMailOff",
-	Fallback: "先在「发信账号」里配置一个营销用途的 SMTP，再回来加发信节点",
-}
-
 type AutomationTriggerOption struct {
 	Value string
 	Label LabelPair

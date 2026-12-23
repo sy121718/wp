@@ -288,8 +288,8 @@ func TestMultiAgentFeishuPBBP2RoutingAndMutualReply(t *testing.T) {
 	bridge := &feishuTestBridge{
 		driver: drv,
 		bindings: []imbotcontract.AdminBindingResp{
-			{ID: 1, BotID: "bot-feishu-1", BotName: "Klnea", BotPlatform: "feishu", ExternalUserID: "ou_sales_wang", ExternalName: "销售小王", AdminUserID: 101, Status: 1},
-			{ID: 2, BotID: "bot-feishu-1", BotName: "Klnea", BotPlatform: "feishu", ExternalUserID: "ou_sales_li", ExternalName: "销售小李", AdminUserID: 102, Status: 1},
+			{ID: 1, BotID: "bot-feishu-1", BotName: "Klnea", BotPlatform: "feishu", ExternalUserID: "ou_sales_wang", ExternalName: "销售小王", AdminUserID: 101, AllowWrite: true, Status: 1},
+			{ID: 2, BotID: "bot-feishu-1", BotName: "Klnea", BotPlatform: "feishu", ExternalUserID: "ou_sales_li", ExternalName: "销售小李", AdminUserID: 102, AllowWrite: true, Status: 1},
 		},
 	}
 
@@ -302,7 +302,7 @@ func TestMultiAgentFeishuPBBP2RoutingAndMutualReply(t *testing.T) {
 		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
 			CookieSecret: "e2e-feishu-secret",
-			Projects:     stubLcProjects{id: "proj-1"},
+			Projects:     stubLcProjects{id: testLivechatProjectID},
 			AI:           &stubLcAI{},
 			Admins:       admins,
 			RoleMembers:  admins,
@@ -340,7 +340,7 @@ func TestMultiAgentFeishuPBBP2RoutingAndMutualReply(t *testing.T) {
 
 	// 开启在线客服并设置 roleCode=sales
 	_, err = svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{
-		ProjectID:            "proj-1",
+		ProjectID:            testLivechatProjectID,
 		Enabled:              true,
 		HandoffEnabled:       true,
 		RoleCode:             "sales",
@@ -390,13 +390,13 @@ func TestMultiAgentFeishuPBBP2RoutingAndMutualReply(t *testing.T) {
 	}
 
 	// 2. 访客-张三 & 访客-李四 几乎同时进线转人工 -> 分别派给 销售小王(ou_sales_wang) 与 销售小李(ou_sales_li)
-	sA, _ := svc.OpenOrResumeSession(ctx, "vis-zhangsan", &livechatdto.VisitorSessionReq{ProjectID: "proj-1", VisitorName: "访客-张三"})
-	sB, _ := svc.OpenOrResumeSession(ctx, "vis-lisi", &livechatdto.VisitorSessionReq{ProjectID: "proj-1", VisitorName: "访客-李四"})
-	_, _ = svc.VisitorSendMessage(ctx, "vis-zhangsan", sA.SessionID, &livechatdto.VisitorMessageReq{ProjectID: "proj-1", Content: "请转人工，我想问企业版套餐报价"})
-	_, _ = svc.VisitorSendMessage(ctx, "vis-lisi", sB.SessionID, &livechatdto.VisitorMessageReq{ProjectID: "proj-1", Content: "我要转人工，咨询商城多语言功能"})
+	sA, _ := svc.OpenOrResumeSession(ctx, "vis-zhangsan", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID, VisitorName: "访客-张三"})
+	sB, _ := svc.OpenOrResumeSession(ctx, "vis-lisi", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID, VisitorName: "访客-李四"})
+	_, _ = svc.VisitorSendMessage(ctx, "vis-zhangsan", sA.SessionID, &livechatdto.VisitorMessageReq{ProjectID: testLivechatProjectID, Content: "请转人工，我想问企业版套餐报价"})
+	_, _ = svc.VisitorSendMessage(ctx, "vis-lisi", sB.SessionID, &livechatdto.VisitorMessageReq{ProjectID: testLivechatProjectID, Content: "我要转人工，咨询商城多语言功能"})
 
-	cA, _ := svc.convs.Get(ctx, "proj-1", sA.SessionID)
-	cB, _ := svc.convs.Get(ctx, "proj-1", sB.SessionID)
+	cA, _ := svc.convs.Get(ctx, testLivechatProjectID, sA.SessionID)
+	cB, _ := svc.convs.Get(ctx, testLivechatProjectID, sB.SessionID)
 	if cA.AssignedAdminID == cB.AssignedAdminID {
 		t.Fatalf("两位并发访客应分配给两位不同销售，实际=%d", cA.AssignedAdminID)
 	}
@@ -417,8 +417,8 @@ func TestMultiAgentFeishuPBBP2RoutingAndMutualReply(t *testing.T) {
 	sendFromFeishuUser(openB, "om_in_b1", "你好李四，商城原生支持中英日等多语种自动切换。")
 
 	// 验证访客各自收到的客服回复精确隔离
-	msgsA, _ := svc.VisitorListMessages(ctx, "proj-1", "vis-zhangsan", sA.SessionID)
-	msgsB, _ := svc.VisitorListMessages(ctx, "proj-1", "vis-lisi", sB.SessionID)
+	msgsA, _ := svc.VisitorListMessages(ctx, testLivechatProjectID, "vis-zhangsan", sA.SessionID)
+	msgsB, _ := svc.VisitorListMessages(ctx, testLivechatProjectID, "vis-lisi", sB.SessionID)
 	lastA := msgsA.Messages[len(msgsA.Messages)-1]
 	lastB := msgsB.Messages[len(msgsB.Messages)-1]
 	if lastA.SenderType != livechatenums.SenderAdmin || !strings.Contains(lastA.Content, "你好张三") {
@@ -430,8 +430,8 @@ func TestMultiAgentFeishuPBBP2RoutingAndMutualReply(t *testing.T) {
 	t.Logf("[双向互回] 张三收到 -> %q | 李四收到 -> %q", lastA.Content, lastB.Content)
 
 	// 4. 两位访客继续各自追问 -> 精确投递给各自飞书账号（绝不交叉）
-	_, _ = svc.VisitorSendMessage(ctx, "vis-zhangsan", sA.SessionID, &livechatdto.VisitorMessageReq{ProjectID: "proj-1", Content: "能开专票吗？"})
-	_, _ = svc.VisitorSendMessage(ctx, "vis-lisi", sB.SessionID, &livechatdto.VisitorMessageReq{ProjectID: "proj-1", Content: "货币汇率会自动换算吗？"})
+	_, _ = svc.VisitorSendMessage(ctx, "vis-zhangsan", sA.SessionID, &livechatdto.VisitorMessageReq{ProjectID: testLivechatProjectID, Content: "能开专票吗？"})
+	_, _ = svc.VisitorSendMessage(ctx, "vis-lisi", sB.SessionID, &livechatdto.VisitorMessageReq{ProjectID: testLivechatProjectID, Content: "货币汇率会自动换算吗？"})
 
 	apiMu.Lock()
 	listA := strings.Join(deliveredToFeishu[openA], "\n")
@@ -446,9 +446,9 @@ func TestMultiAgentFeishuPBBP2RoutingAndMutualReply(t *testing.T) {
 	t.Logf("[零串线验证] %s 只收到张三的「能开专票吗？」; %s 只收到李四的「货币汇率会自动换算吗？」", openA, openB)
 
 	// 5. 第 3 位访客-王五 进来 -> 验证单人并发 2 客户时盲发防串线 & #短号 精准回复
-	sC, _ := svc.OpenOrResumeSession(ctx, "vis-wangwu", &livechatdto.VisitorSessionReq{ProjectID: "proj-1", VisitorName: "访客-王五"})
-	_, _ = svc.VisitorSendMessage(ctx, "vis-wangwu", sC.SessionID, &livechatdto.VisitorMessageReq{ProjectID: "proj-1", Content: "请转人工"})
-	cC, _ := svc.convs.Get(ctx, "proj-1", sC.SessionID)
+	sC, _ := svc.OpenOrResumeSession(ctx, "vis-wangwu", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID, VisitorName: "访客-王五"})
+	_, _ = svc.VisitorSendMessage(ctx, "vis-wangwu", sC.SessionID, &livechatdto.VisitorMessageReq{ProjectID: testLivechatProjectID, Content: "请转人工"})
+	cC, _ := svc.convs.Get(ctx, testLivechatProjectID, sC.SessionID)
 	openC := openIDOf(cC.AssignedAdminID)
 
 	sendFromFeishuUser(openC, "om_in_blind", "请问哪位？这句盲发测试会不会回错人")
@@ -459,7 +459,7 @@ func TestMultiAgentFeishuPBBP2RoutingAndMutualReply(t *testing.T) {
 		t.Fatalf("并发多客户时盲发应被拦截提示防串线，实际=%s", latestPrompt)
 	}
 	sendFromFeishuUser(openC, "om_in_c1", "#"+strconv.Itoa(cC.ShortCode)+" 王五您好，收到您的咨询。")
-	msgsC, _ := svc.VisitorListMessages(ctx, "proj-1", "vis-wangwu", sC.SessionID)
+	msgsC, _ := svc.VisitorListMessages(ctx, testLivechatProjectID, "vis-wangwu", sC.SessionID)
 	lastC := msgsC.Messages[len(msgsC.Messages)-1]
 	if !strings.Contains(lastC.Content, "王五您好") {
 		t.Fatalf("#短号 前缀精准回复未送达王五，实际=%+v", lastC)
@@ -483,9 +483,9 @@ func TestFeishuDedicatedRoomZeroCrosstalkLifecycle(t *testing.T) {
 
 	var apiMu sync.Mutex
 	var roomSeq, msgSeq int
-	createdRooms := make(map[string][]string)      // chat_id -> member open_ids
-	roomNames := make(map[string]string)         // chat_id -> name
-	dissolvedRooms := make([]string, 0)          // 已解散 chat_id
+	createdRooms := make(map[string][]string) // chat_id -> member open_ids
+	roomNames := make(map[string]string)      // chat_id -> name
+	dissolvedRooms := make([]string, 0)       // 已解散 chat_id
 	deliveredToFeishu := make(map[string][]string)
 
 	var srv *httptest.Server
@@ -591,7 +591,7 @@ func TestFeishuDedicatedRoomZeroCrosstalkLifecycle(t *testing.T) {
 		driver:      drv,
 		enableRooms: true,
 		bindings: []imbotcontract.AdminBindingResp{
-			{ID: 1, BotID: "bot-room-1", BotName: "Klnea", BotPlatform: "feishu", ExternalUserID: "ou_sales_wang", ExternalName: "销售小王", AdminUserID: 101, Status: 1},
+			{ID: 1, BotID: "bot-room-1", BotName: "Klnea", BotPlatform: "feishu", ExternalUserID: "ou_sales_wang", ExternalName: "销售小王", AdminUserID: 101, AllowWrite: true, Status: 1},
 		},
 	}
 	admins := stubLcAdmins{
@@ -602,7 +602,7 @@ func TestFeishuDedicatedRoomZeroCrosstalkLifecycle(t *testing.T) {
 		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
 			CookieSecret: "e2e-room-secret",
-			Projects:     stubLcProjects{id: "proj-1"},
+			Projects:     stubLcProjects{id: testLivechatProjectID},
 			AI:           &stubLcAI{},
 			Admins:       admins,
 			RoleMembers:  admins,
@@ -636,7 +636,7 @@ func TestFeishuDedicatedRoomZeroCrosstalkLifecycle(t *testing.T) {
 	}
 
 	_, err = svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{
-		ProjectID:            "proj-1",
+		ProjectID:            testLivechatProjectID,
 		Enabled:              true,
 		HandoffEnabled:       true,
 		RoleCode:             "sales",
@@ -709,13 +709,13 @@ func TestFeishuDedicatedRoomZeroCrosstalkLifecycle(t *testing.T) {
 	}
 
 	// 同一个销售同时接到两位客户 -> 先私聊派单询问确认（不提前建群）
-	sA, _ := svc.OpenOrResumeSession(ctx, "vis-room-a", &livechatdto.VisitorSessionReq{ProjectID: "proj-1", VisitorName: "访客-张三"})
-	sB, _ := svc.OpenOrResumeSession(ctx, "vis-room-b", &livechatdto.VisitorSessionReq{ProjectID: "proj-1", VisitorName: "访客-李四"})
-	_, _ = svc.VisitorSendMessage(ctx, "vis-room-a", sA.SessionID, &livechatdto.VisitorMessageReq{ProjectID: "proj-1", Content: "转人工，询价"})
-	_, _ = svc.VisitorSendMessage(ctx, "vis-room-b", sB.SessionID, &livechatdto.VisitorMessageReq{ProjectID: "proj-1", Content: "转人工，咨询售后"})
+	sA, _ := svc.OpenOrResumeSession(ctx, "vis-room-a", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID, VisitorName: "访客-张三"})
+	sB, _ := svc.OpenOrResumeSession(ctx, "vis-room-b", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID, VisitorName: "访客-李四"})
+	_, _ = svc.VisitorSendMessage(ctx, "vis-room-a", sA.SessionID, &livechatdto.VisitorMessageReq{ProjectID: testLivechatProjectID, Content: "转人工，询价"})
+	_, _ = svc.VisitorSendMessage(ctx, "vis-room-b", sB.SessionID, &livechatdto.VisitorMessageReq{ProjectID: testLivechatProjectID, Content: "转人工，咨询售后"})
 
-	cAPre, _ := svc.convs.Get(ctx, "proj-1", sA.SessionID)
-	cBPre, _ := svc.convs.Get(ctx, "proj-1", sB.SessionID)
+	cAPre, _ := svc.convs.Get(ctx, testLivechatProjectID, sA.SessionID)
+	cBPre, _ := svc.convs.Get(ctx, testLivechatProjectID, sB.SessionID)
 	apiMu.Lock()
 	roomsBeforeClaim := roomSeq
 	apiMu.Unlock()
@@ -727,8 +727,8 @@ func TestFeishuDedicatedRoomZeroCrosstalkLifecycle(t *testing.T) {
 	sendDMEvent("om_dm_claim_a", "#"+strconv.Itoa(cAPre.ShortCode)+" 接待")
 	sendDMEvent("om_dm_claim_b", "#"+strconv.Itoa(cBPre.ShortCode)+" 接待")
 
-	cA, _ := svc.convs.Get(ctx, "proj-1", sA.SessionID)
-	cB, _ := svc.convs.Get(ctx, "proj-1", sB.SessionID)
+	cA, _ := svc.convs.Get(ctx, testLivechatProjectID, sA.SessionID)
+	cB, _ := svc.convs.Get(ctx, testLivechatProjectID, sB.SessionID)
 	if cA.IMChatID == "" || cB.IMChatID == "" || cA.IMChatID == cB.IMChatID || cA.Status != livechatenums.StatusHumanHandoff {
 		t.Fatalf("确认接待后应为两位客户分别建专属群并切为 human_handoff: cA=%q(%s) cB=%q(%s)", cA.IMChatID, cA.Status, cB.IMChatID, cB.Status)
 	}
@@ -742,8 +742,8 @@ func TestFeishuDedicatedRoomZeroCrosstalkLifecycle(t *testing.T) {
 
 	// 1) 在群 A 直接发纯文本（无 #短号）-> 只发给张三，不会串线给李四
 	sendGroupEvent(cA.IMChatID, "om_room_1", "张三您好，企业版我直接报价给您。")
-	msgsA, _ := svc.VisitorListMessages(ctx, "proj-1", "vis-room-a", sA.SessionID)
-	msgsB, _ := svc.VisitorListMessages(ctx, "proj-1", "vis-room-b", sB.SessionID)
+	msgsA, _ := svc.VisitorListMessages(ctx, testLivechatProjectID, "vis-room-a", sA.SessionID)
+	msgsB, _ := svc.VisitorListMessages(ctx, testLivechatProjectID, "vis-room-b", sB.SessionID)
 	if last := msgsA.Messages[len(msgsA.Messages)-1]; last.Content != "张三您好，企业版我直接报价给您。" {
 		t.Fatalf("张三未收到群内直接回复: %+v", last)
 	}
@@ -755,7 +755,7 @@ func TestFeishuDedicatedRoomZeroCrosstalkLifecycle(t *testing.T) {
 
 	// 2) `//` 内部备注（含 @ 机器人前缀）不得发给访客
 	sendGroupEvent(cA.IMChatID, "om_room_2", "@_user_1 // 内部备注：报价给九折")
-	msgsA2, _ := svc.VisitorListMessages(ctx, "proj-1", "vis-room-a", sA.SessionID)
+	msgsA2, _ := svc.VisitorListMessages(ctx, testLivechatProjectID, "vis-room-a", sA.SessionID)
 	if len(msgsA2.Messages) != len(msgsA.Messages) {
 		t.Fatalf("// 内部备注不应发给访客: before=%d after=%d", len(msgsA.Messages), len(msgsA2.Messages))
 	}
@@ -763,7 +763,7 @@ func TestFeishuDedicatedRoomZeroCrosstalkLifecycle(t *testing.T) {
 	// 3) 群 A 发送 /close -> 结束本轮会话，但保留专属群聊以便访客回访复用（不自动解散）
 	origChatA := cA.IMChatID
 	sendGroupEvent(origChatA, "om_room_3", "/close")
-	cAClosed, _ := svc.convs.Get(ctx, "proj-1", sA.SessionID)
+	cAClosed, _ := svc.convs.Get(ctx, testLivechatProjectID, sA.SessionID)
 	if cAClosed.Status != livechatenums.StatusClosed || cAClosed.IMChatID != origChatA {
 		t.Fatalf("/close 后应结束会话但保留 IMChatID: status=%s chat=%q want=%q", cAClosed.Status, cAClosed.IMChatID, origChatA)
 	}
@@ -777,12 +777,12 @@ func TestFeishuDedicatedRoomZeroCrosstalkLifecycle(t *testing.T) {
 
 	// 4) 访客-张三 回访再次发起咨询并转人工 -> 私聊确认 #短号 接待后直接复用原群 origChatA，不另建新群
 	fakeClk.Advance(2 * time.Second)
-	sA2, _ := svc.OpenOrResumeSession(ctx, "vis-room-a", &livechatdto.VisitorSessionReq{ProjectID: "proj-1", VisitorName: "访客-张三"})
-	_, _ = svc.VisitorSendMessage(ctx, "vis-room-a", sA2.SessionID, &livechatdto.VisitorMessageReq{ProjectID: "proj-1", Content: "转人工，再问下发货周期"})
-	cA2Pre, _ := svc.convs.Get(ctx, "proj-1", sA2.SessionID)
+	sA2, _ := svc.OpenOrResumeSession(ctx, "vis-room-a", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID, VisitorName: "访客-张三"})
+	_, _ = svc.VisitorSendMessage(ctx, "vis-room-a", sA2.SessionID, &livechatdto.VisitorMessageReq{ProjectID: testLivechatProjectID, Content: "转人工，再问下发货周期"})
+	cA2Pre, _ := svc.convs.Get(ctx, testLivechatProjectID, sA2.SessionID)
 	sendDMEvent("om_dm_revisit", "#"+strconv.Itoa(cA2Pre.ShortCode)+" 接待")
-	cA2, _ := svc.convs.Get(ctx, "proj-1", sA2.SessionID)
-	cAOldAfter, _ := svc.convs.Get(ctx, "proj-1", sA.SessionID)
+	cA2, _ := svc.convs.Get(ctx, testLivechatProjectID, sA2.SessionID)
+	cAOldAfter, _ := svc.convs.Get(ctx, testLivechatProjectID, sA.SessionID)
 	apiMu.Lock()
 	roomSeqAfterRevisit := roomSeq
 	apiMu.Unlock()
@@ -793,7 +793,7 @@ func TestFeishuDedicatedRoomZeroCrosstalkLifecycle(t *testing.T) {
 
 	// 5) 群内主动发送 /dissolve -> 才真正调用飞书解散群接口并清空 IMChatID
 	sendGroupEvent(origChatA, "om_room_4", "/dissolve")
-	cA2After, _ := svc.convs.Get(ctx, "proj-1", sA2.SessionID)
+	cA2After, _ := svc.convs.Get(ctx, testLivechatProjectID, sA2.SessionID)
 	apiMu.Lock()
 	dissolvedCopy := append([]string(nil), dissolvedRooms...)
 	apiMu.Unlock()
@@ -913,8 +913,8 @@ func TestFeishuDedicatedRoomPoolClaimBackAndExclusivity(t *testing.T) {
 		driver:      drv,
 		enableRooms: true,
 		bindings: []imbotcontract.AdminBindingResp{
-			{ID: 1, BotID: "bot-pool-1", BotName: "Klnea", BotPlatform: "feishu", ExternalUserID: "ou_sales_wang", ExternalName: "销售小王", AdminUserID: 101, Status: 1},
-			{ID: 2, BotID: "bot-pool-1", BotName: "Klnea", BotPlatform: "feishu", ExternalUserID: "ou_sales_li", ExternalName: "销售小李", AdminUserID: 102, Status: 1},
+			{ID: 1, BotID: "bot-pool-1", BotName: "Klnea", BotPlatform: "feishu", ExternalUserID: "ou_sales_wang", ExternalName: "销售小王", AdminUserID: 101, AllowWrite: true, Status: 1},
+			{ID: 2, BotID: "bot-pool-1", BotName: "Klnea", BotPlatform: "feishu", ExternalUserID: "ou_sales_li", ExternalName: "销售小李", AdminUserID: 102, AllowWrite: true, Status: 1},
 		},
 	}
 	admins := stubLcAdmins{
@@ -925,7 +925,7 @@ func TestFeishuDedicatedRoomPoolClaimBackAndExclusivity(t *testing.T) {
 		newMemSettingsStore(), newMemAgentStore(), newMemConvStore(), newMemMsgStore(), newMemRoomStore(),
 		ServiceDeps{
 			CookieSecret: "e2e-pool-secret",
-			Projects:     stubLcProjects{id: "proj-1"},
+			Projects:     stubLcProjects{id: testLivechatProjectID},
 			AI:           &stubLcAI{},
 			Admins:       admins,
 			RoleMembers:  admins,
@@ -959,7 +959,7 @@ func TestFeishuDedicatedRoomPoolClaimBackAndExclusivity(t *testing.T) {
 	}
 
 	_, err = svc.SaveSettings(ctx, &livechatdto.SettingsSaveReq{
-		ProjectID:              "proj-1",
+		ProjectID:              testLivechatProjectID,
 		Enabled:                true,
 		HandoffEnabled:         true,
 		RoleCode:               "sales",
@@ -1040,9 +1040,9 @@ func TestFeishuDedicatedRoomPoolClaimBackAndExclusivity(t *testing.T) {
 	}
 
 	// 1. 访客转人工先私聊分配给 A（未确认不建群）
-	s1, _ := svc.OpenOrResumeSession(ctx, "vis-pool-1", &livechatdto.VisitorSessionReq{ProjectID: "proj-1", VisitorName: "访客-陈总"})
-	_, _ = svc.VisitorSendMessage(ctx, "vis-pool-1", s1.SessionID, &livechatdto.VisitorMessageReq{ProjectID: "proj-1", Content: "转人工，询价"})
-	c1, _ := svc.convs.Get(ctx, "proj-1", s1.SessionID)
+	s1, _ := svc.OpenOrResumeSession(ctx, "vis-pool-1", &livechatdto.VisitorSessionReq{ProjectID: testLivechatProjectID, VisitorName: "访客-陈总"})
+	_, _ = svc.VisitorSendMessage(ctx, "vis-pool-1", s1.SessionID, &livechatdto.VisitorMessageReq{ProjectID: testLivechatProjectID, Content: "转人工，询价"})
+	c1, _ := svc.convs.Get(ctx, testLivechatProjectID, s1.SessionID)
 	adminA := c1.AssignedAdminID
 	apiMu.Lock()
 	r1 := roomSeq
@@ -1056,7 +1056,7 @@ func TestFeishuDedicatedRoomPoolClaimBackAndExclusivity(t *testing.T) {
 	if err := svc.ProcessTimeouts(ctx); err != nil {
 		t.Fatalf("ProcessTimeouts 失败: %v", err)
 	}
-	c2, _ := svc.convs.Get(ctx, "proj-1", s1.SessionID)
+	c2, _ := svc.convs.Get(ctx, testLivechatProjectID, s1.SessionID)
 	adminB := c2.AssignedAdminID
 	apiMu.Lock()
 	r2 := roomSeq
@@ -1071,7 +1071,7 @@ func TestFeishuDedicatedRoomPoolClaimBackAndExclusivity(t *testing.T) {
 
 	// 3. 在 B 尚未认领前，A 在私聊发送 "#短号 接待" -> 原子抢单并拉起 1 个专属群 oc_pool_1
 	sendDMEvent(openIDOf(adminA), "om_pool_claim_a", "#"+strconv.Itoa(c2.ShortCode)+" 接待")
-	c3, _ := svc.convs.Get(ctx, "proj-1", s1.SessionID)
+	c3, _ := svc.convs.Get(ctx, testLivechatProjectID, s1.SessionID)
 	chatA := c3.IMChatID
 	apiMu.Lock()
 	r3 := roomSeq
@@ -1093,12 +1093,12 @@ func TestFeishuDedicatedRoomPoolClaimBackAndExclusivity(t *testing.T) {
 
 	// 5. A 在专属群 chatA 直接发言送达访客，随后发 /dissolve 主动解散
 	sendGroupEvent(openIDOf(adminA), chatA, "om_pool_reply_a", "陈总您好，已为您建立专属群，请随时沟通！")
-	msgs, _ := svc.VisitorListMessages(ctx, "proj-1", "vis-pool-1", s1.SessionID)
+	msgs, _ := svc.VisitorListMessages(ctx, testLivechatProjectID, "vis-pool-1", s1.SessionID)
 	if last := msgs.Messages[len(msgs.Messages)-1]; !strings.Contains(last.Content, "已为您建立专属群") {
 		t.Fatalf("访客应收到 A 在专属群内的回复，实际=%+v", last)
 	}
 	sendGroupEvent(openIDOf(adminA), chatA, "om_pool_dis_a", "/dissolve")
-	c4, _ := svc.convs.Get(ctx, "proj-1", s1.SessionID)
+	c4, _ := svc.convs.Get(ctx, testLivechatProjectID, s1.SessionID)
 	apiMu.Lock()
 	dissolvedCopy := append([]string(nil), dissolvedRooms...)
 	apiMu.Unlock()

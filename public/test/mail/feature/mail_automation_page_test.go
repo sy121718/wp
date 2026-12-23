@@ -153,6 +153,10 @@ func TestMailAutomationCanvasPageRenders(t *testing.T) {
 	if err != nil {
 		t.Fatalf("建流程失败: %v", err)
 	}
+	// 直接写回 v1 持久文档，避免 SaveAutomation 已规范化后掩盖旧数据读取问题。
+	if err := f.db.Model(&mailmodel.MailAutomationEntity{}).Where("id=?", item.ID).Update("definition", mailmodel.JSONMap(def)).Error; err != nil {
+		t.Fatal(err)
+	}
 	id := item.ID
 
 	router := web.New(nil)
@@ -175,7 +179,7 @@ func TestMailAutomationCanvasPageRenders(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, want := range []string{
-		"autoCanvas", "autoEdges", "autoNodes", "autoMeta",
+		"autoCanvas", "autoEdges", "autoNodes", "autoMeta", `"out":{"next":"n2"}`, `"out":{"next":"n3"}`,
 
 		`class="auto-palette"`, `id="autoMiniMap"`, `id="autoUndo"`, `id="autoRedo"`, `id="autoFit"`,
 
@@ -348,5 +352,35 @@ func TestMailAutomationSaveKeepsTriggerParams(t *testing.T) {
 	}
 	if got := after.TriggerParams["tag"]; got != "vip" {
 		t.Fatalf("画布保存抹掉了触发条件：tag=%v（期望 vip）。清空后该流程对任意标签都触发", got)
+	}
+}
+
+func TestMailAutomationCanvasMultiOutletRoundTrip(t *testing.T) {
+	f := newMailFeatureFixture(t)
+	id := createDraftAutomation(t, f, "多路流程", []map[string]any{
+		newNode("n1", "trigger", nil, "n2"),
+		{"key": "n2", "type": "list_status_branch", "out": map[string]string{"active": "n3", "non_active": "n4", "not_in_list": "n5"}},
+		{"key": "n3", "type": "ab_test", "params": map[string]any{"variants": []any{map[string]any{"id": "a", "weight": 50}, map[string]any{"id": "b", "weight": 50}}}, "out": map[string]string{"a": "n4", "b": "n5"}},
+		newNode("n4", "end", nil, ""), newNode("n5", "end", nil, ""),
+	})
+	r := newAutomationRouter(t, f)
+	for pass := 0; pass < 2; pass++ {
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/mail/automation/canvas?id="+strconv.FormatUint(id, 10), nil))
+		_, body, found := strings.Cut(rec.Body.String(), `id="autoNodes">`)
+		raw, _, _ := strings.Cut(body, "</script>")
+		var nodes []maildto.AutomationNodeItem
+		if !found || json.Unmarshal([]byte(raw), &nodes) != nil || len(nodes) != 5 || nodes[1].Out["active"] != "n3" || nodes[1].Out["non_active"] != "n4" || nodes[1].Out["not_in_list"] != "n5" || nodes[2].Out["a"] != "n4" || nodes[2].Out["b"] != "n5" {
+			t.Fatalf("第 %d 次加载 %d %q", pass, rec.Code, raw)
+		}
+		if pass == 0 {
+			def, err := json.Marshal(map[string]any{"schema": 2, "entry": "n1", "nodes": nodes})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err = f.svc.SaveAutomation(t.Context(), &maildto.SaveAutomationReq{ID: id, Name: "多路流程", TriggerType: mailmodel.TriggerManual, Definition: def}); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 }

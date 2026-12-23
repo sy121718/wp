@@ -1,6 +1,7 @@
 package mailenums
 
 import (
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"regexp"
 	"strings"
@@ -208,4 +209,23 @@ func decodeRunText(raw string) (key string, args map[string]string, ok bool) {
 		return "", nil, false
 	}
 	return payload.Key, payload.Args, true
+}
+
+// DecodeRunMessage 只解码已登记的运行记录，历史纯文本和普通参数保持原值。
+func DecodeRunMessage(raw string) facing.NamedMessage {
+	raw = strings.TrimSpace(raw)
+	key, args, ok := decodeRunText(raw)
+	if !ok {
+		return facing.NamedMessage{Fallback: raw}
+	}
+	msg := facing.NamedMessage{Key: key, Fallback: RunTextFallback(key), Args: make(map[string]any, len(args))}
+	for k, v := range args {
+		nested := DecodeRunMessage(v)
+		if nested.Key != "" {
+			msg.Args[k] = nested
+		} else {
+			msg.Args[k] = v
+		}
+	}
+	return msg
 }

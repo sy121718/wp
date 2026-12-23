@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	analyticsenums "go_wp/internal/module/analytics/enums"
@@ -35,9 +37,19 @@ func TestSanitizeTrackPath(t *testing.T) {
 			t.Errorf("sanitizeTrackPath(%q) = %q，期望 %q", c.in, got, c.want)
 		}
 	}
-	long := "/" + string(make([]byte, maxPathLen+50))
+	long := "/" + strings.Repeat("a", maxPathLen+50)
 	if got := sanitizeTrackPath(long); len(got) != maxPathLen {
 		t.Errorf("超长路径应截断到 %d，实际 %d", maxPathLen, len(got))
+	}
+	// BUG-177：过滤 NUL 与非法 UTF-8，且多字节字符必须在 rune 边界截断。
+	withNul := "/ab\x00cd\xffef"
+	if got := sanitizeTrackPath(withNul); got != "/abcdef" || strings.ContainsRune(got, 0) || !utf8.ValidString(got) {
+		t.Errorf("sanitizeTrackPath(%q) = %q，期望去除 NUL 与非法字节得到 /abcdef", withNul, got)
+	}
+	utf8Long := "/" + strings.Repeat("中", maxPathLen)
+	gotUTF8 := sanitizeTrackPath(utf8Long)
+	if !utf8.ValidString(gotUTF8) || len(gotUTF8) > maxPathLen {
+		t.Errorf("UTF-8 超长路径截断非法: valid=%v len=%d", utf8.ValidString(gotUTF8), len(gotUTF8))
 	}
 }
 

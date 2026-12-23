@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	json "go_wp/pkg/jsonx"
+	"net/url"
 	"strings"
 
 	maildto "go_wp/internal/module/mail/dto"
@@ -18,6 +19,7 @@ type ProviderConfig struct {
 	Region      string `json:"region,omitempty"`
 	AccessKey   string `json:"accessKey,omitempty"`
 	SecretKey   string `json:"secretKey,omitempty"`
+	SNSTopicARN string `json:"snsTopicArn,omitempty"`
 	WebhookKey  string `json:"webhookKey,omitempty"`
 	EndpointURL string `json:"endpointUrl,omitempty"`
 	Domain      string `json:"domain,omitempty"`
@@ -31,6 +33,9 @@ func (s *Service) encryptConfig(cfg *ProviderConfig) (string, error) {
 	}
 	if strings.TrimSpace(s.cipherSecret) == "" {
 		return "", errors.New("未配置加密密钥，无法保存投递商配置")
+	}
+	if cfg.SNSTopicARN != "" && !mailprovider.ValidSNSTopic(cfg.SNSTopicARN, cfg.Region) {
+		return "", mailenums.Err(mailenums.ErrInvalidParam)
 	}
 	raw, err := json.Marshal(cfg)
 	if err != nil {
@@ -65,6 +70,19 @@ func (s *Service) decryptConfigSecret(acc *mailmodel.MailAccountEntity) (webhook
 	return out.WebhookKey, out
 }
 
+// validateSESEndpointURL 校验自定义 SES 端点必须为合法 https URL，禁止明文 http 泄漏凭据与邮件内容。
+func validateSESEndpointURL(raw string) error {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil
+	}
+	u, err := url.Parse(trimmed)
+	if err != nil || !strings.EqualFold(u.Scheme, "https") || u.Host == "" || u.User != nil {
+		return mailenums.Err(mailenums.ErrInvalidParam)
+	}
+	return nil
+}
+
 // providerConfigOf 是新建账号时按 provider 组装投递商配置；SMTP 返回 nil。
 func (s *Service) providerConfigOf(req *maildto.SaveAccountReq) (*ProviderConfig, error) {
 	if strings.ToLower(strings.TrimSpace(req.Provider)) == "ses" {
@@ -72,7 +90,15 @@ func (s *Service) providerConfigOf(req *maildto.SaveAccountReq) (*ProviderConfig
 			strings.TrimSpace(req.SESSecretKey) == "" {
 			return nil, mailenums.Err(mailenums.ErrAccountIncomplete)
 		}
+		if err := validateSESEndpointURL(req.SESEndpointURL); err != nil {
+			return nil, err
+		}
+		var topic string
+		if req.SNSTopicARN != nil {
+			topic = strings.TrimSpace(*req.SNSTopicARN)
+		}
 		return &ProviderConfig{
+			SNSTopicARN: topic,
 			Region:      strings.TrimSpace(req.SESRegion),
 			AccessKey:   strings.TrimSpace(req.SESAccessKey),
 			SecretKey:   strings.TrimSpace(req.SESSecretKey),
@@ -94,15 +120,18 @@ func (s *Service) mergeProviderConfig(ctx context.Context, req *maildto.SaveAcco
 	hasSES := strings.TrimSpace(req.SESRegion) != "" || strings.TrimSpace(req.SESAccessKey) != "" ||
 		strings.TrimSpace(req.SESSecretKey) != "" || strings.TrimSpace(req.SESEndpointURL) != ""
 	hasKey := strings.TrimSpace(req.WebhookKey) != ""
-	if !hasSES && !hasKey {
+	if !hasSES && !hasKey && req.SNSTopicARN == nil {
 		return nil, nil
 	}
 	acc, err := s.m.GetAccount(ctx, req.ID)
 	if err != nil {
-		acc = nil
+		return nil, err
 	}
 	_, existing := s.decryptConfigSecret(acc)
 	if existing == nil {
+		if acc.ConfigCipher != nil && *acc.ConfigCipher != "" {
+			return nil, mailenums.Err(mailenums.ErrAccountIncomplete)
+		}
 		existing = &ProviderConfig{}
 	}
 	incomingRegion := strings.TrimSpace(req.SESRegion)
@@ -116,8 +145,12 @@ func (s *Service) mergeProviderConfig(ctx context.Context, req *maildto.SaveAcco
 		}
 	}
 	incomingEndpoint := strings.TrimSpace(req.SESEndpointURL)
-	if incomingEndpoint != "" && !strings.EqualFold(incomingEndpoint, strings.TrimSpace(existing.EndpointURL)) {
-		if existing.SecretKey != "" && strings.TrimSpace(req.SESSecretKey) == "" {
+	if incomingEndpoint != "" {
+		if err := validateSESEndpointURL(incomingEndpoint); err != nil {
+			return nil, err
+		}
+		if !strings.EqualFold(incomingEndpoint, strings.TrimSpace(existing.EndpointURL)) &&
+			existing.SecretKey != "" && strings.TrimSpace(req.SESSecretKey) == "" {
 			return nil, mailenums.Err(mailenums.ErrInvalidParam)
 		}
 	}
@@ -127,7 +160,12 @@ func (s *Service) mergeProviderConfig(ctx context.Context, req *maildto.SaveAcco
 		}
 		return old
 	}
+	topic := existing.SNSTopicARN
+	if req.SNSTopicARN != nil {
+		topic = strings.TrimSpace(*req.SNSTopicARN)
+	}
 	return &ProviderConfig{
+		SNSTopicARN: topic,
 		Region:      merge(existing.Region, req.SESRegion),
 		AccessKey:   merge(existing.AccessKey, req.SESAccessKey),
 		SecretKey:   merge(existing.SecretKey, req.SESSecretKey),

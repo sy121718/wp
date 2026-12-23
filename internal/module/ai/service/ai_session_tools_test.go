@@ -3,6 +3,7 @@ package aiservice_test
 import (
 	"cmp"
 	"context"
+	"crypto/tls"
 	"errors"
 	json "go_wp/pkg/jsonx"
 	"io"
@@ -66,7 +67,7 @@ func sessionChatUpstreamSeq(t *testing.T, svc *aiservice.Service, payloads ...st
 	t.Helper()
 	bodies := make(chan string, 16)
 	idx := 0
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
 		bodies <- string(raw)
 		body := payloads[len(payloads)-1]
@@ -82,6 +83,7 @@ func sessionChatUpstreamSeq(t *testing.T, svc *aiservice.Service, payloads ...st
 
 	addr := srv.Listener.Addr().String()
 	svc.Link(aiservice.AILinkDeps{HTTPClient: &http.Client{Transport: &http.Transport{
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, network, addr)
 		},

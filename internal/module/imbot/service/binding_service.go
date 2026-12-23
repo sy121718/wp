@@ -439,7 +439,7 @@ func (s *Service) ListBotDirectoryUsers(ctx context.Context, botID string) ([]im
 }
 
 // DirectBindAdmin 管理员在后台从飞书通讯录选中员工并直接完成绑定。
-// 非超管仅允许自助绑定本人账号，避免越权替其他管理员建立带写委托的机器人绑定。
+// 非超管仅允许自助绑定本人账号，且禁止劫持他人（含超管）已绑定的外部 IM 账号或自行把只读委托升为写委托。
 func (s *Service) DirectBindAdmin(ctx context.Context, operatorID uint64, isSuper bool, req *imbotdto.DirectBindReq) error {
 	if s == nil || s.bindings == nil || req == nil {
 		return imbotenums.Err(imbotenums.ErrImBadParam)
@@ -449,6 +449,14 @@ func (s *Service) DirectBindAdmin(ctx context.Context, operatorID uint64, isSupe
 	}
 	if operatorID == 0 || (!isSuper && req.AdminUserID != operatorID) {
 		return imbotenums.Err(imbotenums.ErrImBindDeny)
+	}
+	if s.bots != nil {
+		if _, err := s.bots.Get(ctx, req.BotID); err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return imbotenums.Err(imbotenums.ErrImNotFound)
+			}
+			return err
+		}
 	}
 	if s.adminStates != nil {
 		active, err := s.adminStates.AdminActive(ctx, req.AdminUserID)
@@ -472,14 +480,30 @@ func (s *Service) DirectBindAdmin(ctx context.Context, operatorID uint64, isSupe
 		allowWrite = *req.AllowWrite
 	}
 	now := clock.Now(ctx)
-	return s.bindings.Upsert(ctx, &imbotmodel.AdminBindingEntity{
-		BotID:          req.BotID,
-		ExternalUserID: req.ExternalUserID,
-		ExternalName:   extName,
-		AdminUserID:    req.AdminUserID,
-		AllowWrite:     allowWrite,
-		Status:         imbotenums.StatusEnabled,
-		CreatedAt:      now,
-		UpdatedAt:      now,
+	return s.bindings.InTx(ctx, func(tx *gorm.DB) error {
+		existing, gerr := s.bindings.GetByExternalAnyTx(ctx, tx, req.BotID, req.ExternalUserID)
+		if gerr != nil && !errors.Is(gerr, gorm.ErrRecordNotFound) {
+			return gerr
+		}
+		if existing != nil && !isSuper {
+			// 禁止非超管覆写他人（含超管）既有的外部 IM 绑定（无论启用或停用）。
+			if existing.AdminUserID != operatorID {
+				return imbotenums.Err(imbotenums.ErrImBindDeny)
+			}
+			// 禁止非超管自行将只读委托升级为可写委托。
+			if !existing.AllowWrite && allowWrite {
+				return imbotenums.Err(imbotenums.ErrImBindDeny)
+			}
+		}
+		return s.bindings.UpsertTx(ctx, tx, &imbotmodel.AdminBindingEntity{
+			BotID:          req.BotID,
+			ExternalUserID: req.ExternalUserID,
+			ExternalName:   extName,
+			AdminUserID:    req.AdminUserID,
+			AllowWrite:     allowWrite,
+			Status:         imbotenums.StatusEnabled,
+			CreatedAt:      now,
+			UpdatedAt:      now,
+		})
 	})
 }

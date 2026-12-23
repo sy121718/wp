@@ -4,8 +4,15 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/google/uuid"
+
 	livechatenums "go_wp/internal/module/livechat/enums"
 )
+
+func isValidUUID(raw string) bool {
+	_, err := uuid.Parse(strings.TrimSpace(raw))
+	return err == nil
+}
 
 var hexColorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{3,8}$`)
 
@@ -47,6 +54,16 @@ type ConvDetailQuery struct {
 	ID        string `query:"id" form:"id" json:"id"`
 }
 
+func (q *ConvDetailQuery) Validate() error {
+	if q == nil || !isValidUUID(q.ID) {
+		return livechatenums.Err(livechatenums.ErrLcBadParam)
+	}
+	if strings.TrimSpace(q.ProjectID) != "" && !isValidUUID(q.ProjectID) {
+		return livechatenums.Err(livechatenums.ErrLcBadParam)
+	}
+	return nil
+}
+
 // AgentReplyReq 是后台坐席回复访客表单/JSON 请求。
 type AgentReplyReq struct {
 	ProjectID      string `form:"projectId" json:"projectId"`
@@ -55,7 +72,10 @@ type AgentReplyReq struct {
 }
 
 func (r *AgentReplyReq) Validate() error {
-	if r == nil || strings.TrimSpace(r.ConversationID) == "" || strings.TrimSpace(r.Content) == "" {
+	if r == nil || !isValidUUID(r.ConversationID) || strings.TrimSpace(r.Content) == "" {
+		return livechatenums.Err(livechatenums.ErrLcBadParam)
+	}
+	if strings.TrimSpace(r.ProjectID) != "" && !isValidUUID(r.ProjectID) {
 		return livechatenums.Err(livechatenums.ErrLcBadParam)
 	}
 	if len([]rune(r.Content)) > 4000 {
@@ -71,7 +91,10 @@ type ConvActionReq struct {
 }
 
 func (r *ConvActionReq) Validate() error {
-	if r == nil || strings.TrimSpace(r.ConversationID) == "" {
+	if r == nil || !isValidUUID(r.ConversationID) {
+		return livechatenums.Err(livechatenums.ErrLcBadParam)
+	}
+	if strings.TrimSpace(r.ProjectID) != "" && !isValidUUID(r.ProjectID) {
 		return livechatenums.Err(livechatenums.ErrLcBadParam)
 	}
 	return nil
@@ -133,6 +156,15 @@ func (r *SettingsSaveReq) Validate() error {
 		return livechatenums.Err(livechatenums.ErrLcBadParam)
 	}
 	if r.DailyAIBudget < 0 || r.DailyAIBudget > 50000000 {
+		return livechatenums.Err(livechatenums.ErrLcBadParam)
+	}
+	if strings.TrimSpace(r.ProjectID) != "" && !isValidUUID(r.ProjectID) {
+		return livechatenums.Err(livechatenums.ErrLcBadParam)
+	}
+	if len([]rune(r.WidgetTitle)) > 80 || len([]rune(r.WelcomeText)) > 400 || len([]rune(r.RoleCode)) > 64 {
+		return livechatenums.Err(livechatenums.ErrLcBadParam)
+	}
+	if len([]rune(r.HandoffKeywordsRaw)) > 2000 {
 		return livechatenums.Err(livechatenums.ErrLcBadParam)
 	}
 	if len([]rune(r.SystemPrompt)) > 4000 {

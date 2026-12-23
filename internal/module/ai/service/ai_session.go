@@ -97,22 +97,58 @@ func NewSessionService(db *gorm.DB, chat ChatPort, tools ToolProvider,
 }
 
 func (s *SessionService) EnsureSession(ctx context.Context, key, providerKey, modelID, title string, userID int64) (*aimodel.AISessionEntity, error) {
+	return s.ensureSession(ctx, key, providerKey, modelID, title, userID, false)
+}
+
+func (s *SessionService) ensureSession(ctx context.Context, key, providerKey, modelID, title string, userID int64, allowModelSwitch bool) (*aimodel.AISessionEntity, error) {
 	key = strings.TrimSpace(key)
 	if key == "" {
 		return nil, ErrSessionKeyMissing
 	}
-	if cur, err := s.model.FindSessionByKey(ctx, key); err != nil {
-		return nil, err
-	} else if cur != nil {
-
+	pk := strings.TrimSpace(providerKey)
+	mid := strings.TrimSpace(modelID)
+	resolveExisting := func(cur *aimodel.AISessionEntity) (*aimodel.AISessionEntity, error) {
 		if cur.CreateBy != userID {
 			return nil, ErrSessionNotFound
 		}
-
+		if allowModelSwitch {
+			if (pk != "" && pk != cur.ProviderKey) || (mid != "" && mid != cur.ModelID) {
+				nextPK, nextMID := cur.ProviderKey, cur.ModelID
+				if pk != "" {
+					nextPK = pk
+				}
+				if mid != "" {
+					nextMID = mid
+				}
+				if err := s.model.Transaction(ctx, func(tx *gorm.DB) error {
+					locked, err := s.model.LockSessionByIDTx(tx, cur.ID)
+					if err != nil {
+						return err
+					}
+					if locked == nil {
+						return ErrSessionNotFound
+					}
+					if locked.CreateBy != userID {
+						return ErrSessionNotFound
+					}
+					return s.model.UpdateSessionBindingTx(tx, locked.ID, nextPK, nextMID, userID)
+				}); err != nil {
+					return nil, err
+				}
+				cur.ProviderKey = nextPK
+				cur.ModelID = nextMID
+			}
+			return cur, nil
+		}
 		if err := checkSessionBinding(cur, providerKey, modelID); err != nil {
 			return nil, err
 		}
 		return cur, nil
+	}
+	if cur, err := s.model.FindSessionByKey(ctx, key); err != nil {
+		return nil, err
+	} else if cur != nil {
+		return resolveExisting(cur)
 	}
 
 	title = strings.TrimSpace(title)
@@ -123,8 +159,8 @@ func (s *SessionService) EnsureSession(ctx context.Context, key, providerKey, mo
 	e := &aimodel.AISessionEntity{
 		SessionKey:  key,
 		Title:       title,
-		ProviderKey: strings.TrimSpace(providerKey),
-		ModelID:     strings.TrimSpace(modelID),
+		ProviderKey: pk,
+		ModelID:     mid,
 		Status:      int16(aienums.SessionActive),
 		NextSeq:     1,
 		Version:     1,
@@ -133,35 +169,11 @@ func (s *SessionService) EnsureSession(ctx context.Context, key, providerKey, mo
 	}
 	if err := s.model.CreateSession(ctx, e); err != nil {
 		if again, findErr := s.model.FindSessionByKey(ctx, key); findErr == nil && again != nil {
-			if again.CreateBy != userID {
-				return nil, ErrSessionNotFound
-			}
-			if berr := checkSessionBinding(again, providerKey, modelID); berr != nil {
-				return nil, berr
-			}
-			return again, nil
+			return resolveExisting(again)
 		}
 		return nil, err
 	}
 	return e, nil
-}
-
-func (s *SessionService) ListSessions(ctx context.Context, keyword string, status, page, size int) ([]aidto.Session, int64, error) {
-	if page < 1 {
-		page = 1
-	}
-	if size < 1 || size > 100 {
-		size = 20
-	}
-	rows, total, err := s.model.ListSessions(ctx, strings.TrimSpace(keyword), status, (page-1)*size, size)
-	if err != nil {
-		return nil, 0, err
-	}
-	out := make([]aidto.Session, 0, len(rows))
-	for i := range rows {
-		out = append(out, sessionDTO(&rows[i]))
-	}
-	return out, total, nil
 }
 
 func (s *SessionService) GetSession(ctx context.Context, id int64, ownerID int64) (*aidto.SessionDetail, error) {
@@ -187,6 +199,12 @@ func (s *SessionService) GetSession(ctx context.Context, id int64, ownerID int64
 	return detail, nil
 }
 
+// ArchiveSession 仅改变状态，不能借归档一并改动供应商或会话内容。
+func (s *SessionService) ArchiveSession(ctx context.Context, id, version, userID, ownerID int64) (*aidto.Session, error) {
+	status := int16(aienums.SessionArchived)
+	return s.RenameSession(ctx, aidto.RenameSessionReq{ID: id, Version: version, UserID: userID, Status: &status}, ownerID)
+}
+
 func (s *SessionService) RenameSession(ctx context.Context, req aidto.RenameSessionReq, ownerID int64) (*aidto.Session, error) {
 	if ownerID > 0 {
 		sess, err := s.model.FindSessionByID(ctx, req.ID)
@@ -207,7 +225,10 @@ func (s *SessionService) RenameSession(ctx context.Context, req aidto.RenameSess
 	if m := strings.TrimSpace(req.ModelID); m != "" {
 		fields["model_id"] = m
 	}
-	if req.Status != nil && *req.Status >= 0 {
+	if req.Status != nil {
+		if !aienums.IsValidSessionStatus(aienums.SessionStatus(*req.Status)) {
+			return nil, ErrInvalidParam
+		}
 		fields["status"] = *req.Status
 	}
 	if len(fields) == 0 {

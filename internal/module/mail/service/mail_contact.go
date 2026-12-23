@@ -55,7 +55,7 @@ func (s *Service) ListContacts(ctx context.Context, req *maildto.ContactFilterRe
 			return nil, err
 		}
 	}
-	res = &maildto.ContactListResp{Items: make([]maildto.ContactItem, 0, len(list)), Total: total, Page: page, PageSize: size}
+	res = &maildto.ContactListResp{Pagination: pagination.NewPage(total, page, size), Items: make([]maildto.ContactItem, 0, len(list)), Total: total, Page: page, PageSize: size}
 	for _, e := range list {
 		res.Items = append(res.Items, contactItemOf(e))
 	}
@@ -183,6 +183,25 @@ func contactStatusForSuppression(reason string) string {
 func (s *Service) applyContactStatusTx(ctx context.Context, tx *gorm.DB, contactID uint64, email, status, note string, at time.Time) error {
 	if err := s.m.UpdateContactFieldsTx(ctx, tx, contactID, contactStatusFields(status, note, at)); err != nil {
 		return err
+	}
+	if status == mailmodel.ContactStatusSubscribed {
+		// 明确同意只能撤销普通退订，不解除硬退信、投诉、人工与匿名化抑制。
+		if err := s.m.DeleteUnsubscribeTx(ctx, tx, email); err != nil {
+			return err
+		}
+		blocked, err := s.m.SuppressedEmailsTx(ctx, tx, []string{email})
+		if err != nil {
+			return err
+		}
+		if len(blocked) > 0 {
+			return mailenums.Err(mailenums.ErrSuppressed)
+		}
+		return nil
+	}
+	if status == mailmodel.ContactStatusUnsubscribed {
+		if err := s.m.UpdateListMembersStatusByContactTx(ctx, tx, contactID, mailmodel.ListMemberStatusUnsubscribed, at); err != nil {
+			return err
+		}
 	}
 	reason, need := suppressionReasonForStatus(status)
 	if !need {
@@ -718,6 +737,7 @@ func (s *Service) CreateContact(ctx context.Context, req *maildto.SaveContactReq
 		return 0, err
 	}
 
+	s.OnContactCreated(ctx, id)
 	s.fireContactSubscribedIfChanged(ctx, id, "", status)
 	s.fireContactTagsAdded(ctx, id, nil, tags)
 	return id, nil

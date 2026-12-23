@@ -156,14 +156,14 @@ func TestMailListDatabasePageFilters(t *testing.T) {
 	}
 	ctx := context.Background()
 	f.seedAccounts(t, 21)
-	m := mailmodel.NewMailModel(f.db)
-	accRows, accTotal, accPage, err := m.ListAccountsPage(ctx, mailmodel.AccountPurposeMarketing, false, 3, 20)
-	if err != nil || accTotal != 0 || accPage != 1 || len(accRows) != 0 {
-		t.Fatalf("空筛选应保持空态：total=%d page=%d rows=%d err=%v", accTotal, accPage, len(accRows), err)
+
+	accRows, accPG, err := f.svc.ListAccountsPage(ctx, mailmodel.AccountPurposeMarketing, 3, 20)
+	if err != nil || accPG.Total != 0 || accPG.Page != 1 || len(accRows) != 0 {
+		t.Fatalf("空筛选应保持空态：total=%d page=%d rows=%d err=%v", accPG.Total, accPG.Page, len(accRows), err)
 	}
-	accRows, accTotal, accPage, err = m.ListAccountsPage(ctx, mailmodel.AccountPurposeTransactional, false, 99, 20)
-	if err != nil || accTotal != 21 || accPage != 2 || len(accRows) != 1 {
-		t.Fatalf("账号筛选末页应与计数一致：total=%d page=%d rows=%d err=%v", accTotal, accPage, len(accRows), err)
+	accRows, accPG, err = f.svc.ListAccountsPage(ctx, mailmodel.AccountPurposeTransactional, 99, 20)
+	if err != nil || accPG.Total != 21 || accPG.Page != 2 || len(accRows) != 1 {
+		t.Fatalf("账号筛选末页应与计数一致：total=%d page=%d rows=%d err=%v", accPG.Total, accPG.Page, len(accRows), err)
 	}
 	for i := 0; i < 21; i++ {
 		key := "other"
@@ -176,13 +176,13 @@ func TestMailListDatabasePageFilters(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	tplRows, tplTotal, tplPage, err := m.ListTemplatesPage(ctx, mailmodel.TemplateListFilter{Keyword: "matched"}, 99, 1)
-	if err != nil || tplTotal != 2 || tplPage != 2 || len(tplRows) != 1 || tplRows[0].TemplateKey != "matched" {
-		t.Fatalf("模板筛选末页应与计数一致：total=%d page=%d rows=%v err=%v", tplTotal, tplPage, tplRows, err)
+	tplRows, tplPG, err := f.svc.ListTemplatesPage(ctx, maildto.TemplateFilter{Keyword: "matched"}, 99, 1)
+	if err != nil || tplPG.Total != 2 || tplPG.Page != 2 || len(tplRows) != 1 || tplRows[0].TemplateKey != "matched" {
+		t.Fatalf("模板筛选末页应与计数一致：total=%d page=%d rows=%v err=%v", tplPG.Total, tplPG.Page, tplRows, err)
 	}
-	tplRows, tplTotal, tplPage, err = m.ListTemplatesPage(ctx, mailmodel.TemplateListFilter{Keyword: "missing"}, 3, 1)
-	if err != nil || tplTotal != 0 || tplPage != 1 || len(tplRows) != 0 {
-		t.Fatalf("模板空筛选应保持空态：total=%d page=%d rows=%v err=%v", tplTotal, tplPage, tplRows, err)
+	tplRows, tplPG, err = f.svc.ListTemplatesPage(ctx, maildto.TemplateFilter{Keyword: "missing"}, 3, 1)
+	if err != nil || tplPG.Total != 0 || tplPG.Page != 1 || len(tplRows) != 0 {
+		t.Fatalf("模板空筛选应保持空态：total=%d page=%d rows=%v err=%v", tplPG.Total, tplPG.Page, tplRows, err)
 	}
 }
 

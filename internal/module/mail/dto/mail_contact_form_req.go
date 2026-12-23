@@ -24,27 +24,28 @@ type MailIDsForm struct {
 }
 
 type MailAccountSaveForm struct {
-	ID             string `form:"id"`
-	Name           string `form:"name"`
-	Purpose        string `form:"purpose"`
-	FromName       string `form:"from_name"`
-	FromEmail      string `form:"from_email"`
-	ReplyTo        string `form:"reply_to"`
-	Provider       string `form:"provider"`
-	Host           string `form:"host"`
-	Port           string `form:"port"`
-	Username       string `form:"username"`
-	Password       string `form:"password"`
-	Encryption     string `form:"encryption"`
-	RatePerHour    string `form:"rate_per_hour"`
-	DailyLimit     string `form:"daily_limit"`
-	BounceBreakPct string `form:"bounce_break_pct"`
-	DomainGapSec   string `form:"domain_gap_sec"`
-	SESRegion      string `form:"ses_region"`
-	SESAccessKey   string `form:"ses_access_key"`
-	SESSecretKey   string `form:"ses_secret_key"`
-	SESEndpointURL string `form:"ses_endpoint_url"`
-	WebhookKey     string `form:"webhook_key"`
+	ID             string  `form:"id"`
+	Name           string  `form:"name"`
+	Purpose        string  `form:"purpose"`
+	FromName       string  `form:"from_name"`
+	FromEmail      string  `form:"from_email"`
+	ReplyTo        string  `form:"reply_to"`
+	Provider       string  `form:"provider"`
+	Host           string  `form:"host"`
+	Port           string  `form:"port"`
+	Username       string  `form:"username"`
+	Password       string  `form:"password"`
+	Encryption     string  `form:"encryption"`
+	RatePerHour    string  `form:"rate_per_hour"`
+	DailyLimit     string  `form:"daily_limit"`
+	BounceBreakPct string  `form:"bounce_break_pct"`
+	DomainGapSec   string  `form:"domain_gap_sec"`
+	SESRegion      string  `form:"ses_region"`
+	SESAccessKey   string  `form:"ses_access_key"`
+	SESSecretKey   string  `form:"ses_secret_key"`
+	SESEndpointURL string  `form:"ses_endpoint_url"`
+	SNSTopicARN    *string `form:"sns_topic_arn"`
+	WebhookKey     string  `form:"webhook_key"`
 }
 
 type MailAccountTestForm struct {

@@ -17,6 +17,7 @@ import (
 	"go_wp/internal/module/comment/model"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/ratelimit"
 	"go_wp/pkg/utils"
 )
@@ -216,10 +217,24 @@ func (s *Service) AdminList(ctx context.Context, req *commentdto.AdminListReq) (
 	}
 	q.Keyword = kw
 
-	page, pageSize := normalizePaging(req.Page, req.PageSize)
-	q.Limit, q.Offset = pageSize, (page-1)*pageSize
-
-	rows, total, err := s.model.ListForReview(ctx, q)
+	page, pageSize := pagination.NormalizePageParams(req.Page, req.PageSize, commentenums.DefaultPageSize, commentenums.MaxPageSize)
+	var rows []*commentmodel.Entity
+	var total int64
+	var paging pagination.Page
+	err = s.model.TransactionScoped(ctx, q.ProjectID, func(tx *gorm.DB) error {
+		var err error
+		total, err = s.model.CountForReviewTx(ctx, tx, q)
+		if err != nil {
+			return err
+		}
+		paging = pagination.NewPage(total, page, pageSize)
+		page = paging.Page
+		if total == 0 {
+			return nil
+		}
+		rows, err = s.model.ListForReviewTx(ctx, tx, q, pageSize, pagination.PageOffset(page, pageSize))
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -228,7 +243,7 @@ func (s *Service) AdminList(ctx context.Context, req *commentdto.AdminListReq) (
 	for _, row := range rows {
 		items = append(items, adminItemOf(row, names))
 	}
-	return &commentdto.AdminListResp{
+	return &commentdto.AdminListResp{Pagination: paging,
 		Items:    items,
 		Total:    total,
 		Page:     page,
@@ -301,7 +316,7 @@ func (s *Service) Submit(ctx context.Context, req *commentdto.SubmitReq) (res *c
 		return nil, err
 	}
 
-	rating, err := normalizeRating(req.Rating, parentID)
+	rating, err := normalizeRating(req.Rating, req.EntityType, parentID)
 	if err != nil {
 		return nil, err
 	}
@@ -357,18 +372,31 @@ func (s *Service) resolveParent(ctx context.Context, req *commentdto.SubmitReq) 
 	if req.ParentID <= 0 {
 		return nil, nil
 	}
-	parentRow, err := s.model.GetByID(ctx, strings.TrimSpace(req.ProjectID), req.ParentID)
+	entityType := strings.TrimSpace(req.EntityType)
+	entityID := strings.TrimSpace(req.EntityID)
+	projectID := strings.TrimSpace(req.ProjectID)
+	parentRow, err := s.model.GetByID(ctx, projectID, req.ParentID)
 	if err != nil {
 		return nil, err
 	}
-	if parentRow == nil {
-		return nil, errParam(commentenums.ErrParentInvalid)
-	}
-	if parentRow.EntityType != strings.TrimSpace(req.EntityType) ||
-		parentRow.EntityID != strings.TrimSpace(req.EntityID) {
+	if parentRow == nil ||
+		parentRow.EntityType != entityType ||
+		parentRow.EntityID != entityID ||
+		parentRow.Status != commentenums.StatusApproved {
+		// 统一返回 ErrParentInvalid，避免通过不同错误码探测未过审或跨实体 commentId。
 		return nil, errParam(commentenums.ErrParentInvalid)
 	}
 	if parentRow.ParentID != nil {
+		rootRow, err := s.model.GetByID(ctx, projectID, *parentRow.ParentID)
+		if err != nil {
+			return nil, err
+		}
+		if rootRow == nil ||
+			rootRow.EntityType != entityType ||
+			rootRow.EntityID != entityID ||
+			rootRow.Status != commentenums.StatusApproved {
+			return nil, errParam(commentenums.ErrParentInvalid)
+		}
 		return parentRow.ParentID, nil
 	}
 	id := parentRow.ID
@@ -521,12 +549,12 @@ func (s *Service) notifyReviewedHook(ctx context.Context, projectID string, targ
 	}
 }
 
-func normalizeRating(raw *int, parentID *int64) (*int, error) {
+func normalizeRating(raw *int, entityType string, parentID *int64) (*int, error) {
 	if raw == nil {
 		return nil, nil
 	}
-	// 回复评论不支持附带星级；顶层评论星级必须在 1..5 之间。
-	if parentID != nil {
+	// 仅商品顶层评论支持星级评分；非商品实体或回复评论一律拒绝。
+	if strings.TrimSpace(entityType) != "product" || parentID != nil {
 		return nil, errParam(commentenums.ErrRatingInvalid)
 	}
 	if *raw < 1 || *raw > 5 {

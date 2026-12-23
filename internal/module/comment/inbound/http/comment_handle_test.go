@@ -45,6 +45,8 @@ func TestCommentReviewHTMLReceipt(t *testing.T) {
 	}{
 		{"通过", "approved", "已通过 2 条评论。", 2},
 		{"驳回", "rejected", "已驳回 1 条评论。", 1},
+		{"垃圾", "spam", "已将 3 条评论标记为垃圾。", 3},
+		{"混合", "", "已审核 4 条评论。", 4},
 		{"零行回执", "approved", "已通过 0 条评论。", 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

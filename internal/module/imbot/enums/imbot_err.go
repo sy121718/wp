@@ -10,12 +10,14 @@ const (
 	ErrImBadParam = "ErrImBadParam"
 	ErrImBindBad  = "ErrImBindBad"
 	ErrImBindDeny = "ErrImBindDeny"
+	ErrImBotInUse = "ErrImBotInUse"
 	ErrImBotOff   = "ErrImBotOff"
 	ErrImCipherNA = "ErrImCipherNA"
 	ErrImCronBad  = "ErrImCronBad"
 	ErrImDupName  = "ErrImDupName"
 	ErrImNotFound = "ErrImNotFound"
 	ErrImProjReq  = "ErrImProjReq"
+	ErrImRptBusy  = "ErrImRptBusy"
 	ErrImSendFail = "ErrImSendFail"
 )
 
@@ -40,7 +42,7 @@ func Err(key string) error {
 		return facing.WithStatus(facing.New(key), http.StatusForbidden)
 	case ErrImNotFound:
 		return facing.WithStatus(facing.New(key), http.StatusNotFound)
-	case ErrImDupName:
+	case ErrImDupName, ErrImBotInUse, ErrImRptBusy:
 		return facing.WithStatus(facing.New(key), http.StatusConflict)
 	case ErrImSendFail:
 		return facing.WithStatus(facing.New(key), http.StatusBadGateway)

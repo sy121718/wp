@@ -2,10 +2,12 @@ package feature
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -280,7 +282,8 @@ func TestAISessionConcurrentEnsureSameKeyKeepsSingleSession(t *testing.T) {
 		}
 	}
 
-	_, total, err := svc.ListSessions(ctx, "race-key", -1, 1, 50)
+	result, err := svc.ListSessionsFiltered(ctx, aidto.SessionQuery{Keyword: "race-key", Status: -1}, 1, 50)
+	total := result.Total
 	if err != nil {
 		t.Fatalf("列会话失败：%v", err)
 	}
@@ -346,5 +349,164 @@ func TestSessionIsolatedByOwner(t *testing.T) {
 	}
 	if count != 1 {
 		t.Fatalf("同一把 key 应只有 1 条会话，实际 %d", count)
+	}
+}
+
+// BUG-170：首次折叠后再次 FoldPlan 必须跳过已折叠摘要块，生成合法可执行的二次折叠区间。
+func TestAISessionSecondFoldPlanSkipsSummary(t *testing.T) {
+	svc, _ := newAISessionService(t)
+	ctx := context.Background()
+
+	sid := longSegment(t, svc, "fold-twice", 20)
+	firstPlan, err := svc.FoldPlan(ctx, aidto.FoldPlanReq{SessionID: sid, KeepRecent: 10}, 0)
+	if err != nil {
+		t.Fatalf("首次 FoldPlan 失败：%v", err)
+	}
+	if _, err := svc.Fold(ctx, aidto.FoldReq{
+		SessionID: sid, FromSeq: firstPlan.FromSeq, ToSeq: firstPlan.ToSeq,
+		Summary: "第一段摘要", SummaryTokens: 200, UserID: 1,
+	}, 0); err != nil {
+		t.Fatalf("首次 Fold 失败：%v", err)
+	}
+
+	// 追加 10 条新事件：未折叠事件为 11..30（共 20 条，跳过 21/22/23 三条折叠元数据）。
+	body := strings.Repeat("二次折叠测试。", 250)
+	for i := 1; i <= 10; i++ {
+		appendEvent(t, svc, aidto.AppendEventReq{
+			SessionID: sid, Kind: string(aienums.EventKindUser),
+			Content: fmt.Sprintf("%s#%d", body, i), UserID: 1,
+		})
+	}
+	secondPlan, err := svc.FoldPlan(ctx, aidto.FoldPlanReq{SessionID: sid, KeepRecent: 10}, 0)
+	if err != nil {
+		t.Fatalf("二次 FoldPlan 失败：%v", err)
+	}
+	if secondPlan.FromSeq <= firstPlan.ToSeq || secondPlan.ToSeq < secondPlan.FromSeq {
+		t.Fatalf("二次 FoldPlan 区间非法：first=%d..%d second=%d..%d",
+			firstPlan.FromSeq, firstPlan.ToSeq, secondPlan.FromSeq, secondPlan.ToSeq)
+	}
+	if _, err := svc.Fold(ctx, aidto.FoldReq{
+		SessionID: sid, FromSeq: secondPlan.FromSeq, ToSeq: secondPlan.ToSeq,
+		Summary: "第二段摘要", SummaryTokens: 200, UserID: 1,
+	}, 0); err != nil {
+		t.Fatalf("按二次 FoldPlan 执行 Fold 应成功，实际失败：%v", err)
+	}
+}
+
+// BUG-173：完全包络旧区间的折叠及并发相同区间折叠都必须被拦截。
+func TestAISessionFoldRejectsEnvelopingAndConcurrentOverlap(t *testing.T) {
+	svc, _ := newAISessionService(t)
+	ctx := context.Background()
+
+	sid := longSegment(t, svc, "fold-overlap", 12)
+	if _, err := svc.Fold(ctx, aidto.FoldReq{
+		SessionID: sid, FromSeq: 3, ToSeq: 5,
+		Summary: "中段摘要", SummaryTokens: 50, UserID: 1,
+	}, 0); err != nil {
+		t.Fatalf("前置折叠 3..5 失败：%v", err)
+	}
+	// 完全包络 3..5 的 1..7 必须被拒。
+	if _, err := svc.Fold(ctx, aidto.FoldReq{
+		SessionID: sid, FromSeq: 1, ToSeq: 7,
+		Summary: "包络摘要", SummaryTokens: 50, UserID: 1,
+	}, 0); !errors.Is(err, aiservice.ErrFoldRangeInvalid) {
+		t.Fatalf("包络区间应返回 ErrFoldRangeInvalid，实际 %v", err)
+	}
+
+	// 并发对同一未折叠区间 8..10 执行折叠，必须且只能成功一次。
+	var wg sync.WaitGroup
+	errs := make([]error, 6)
+	start := make(chan struct{})
+	for i := range errs {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			<-start
+			_, errs[i] = svc.Fold(ctx, aidto.FoldReq{
+				SessionID: sid, FromSeq: 8, ToSeq: 10,
+				Summary: fmt.Sprintf("并发摘要-%d", i), SummaryTokens: 50, UserID: 1,
+			}, 0)
+		}(i)
+	}
+	close(start)
+	wg.Wait()
+	okCount, invalidCount := 0, 0
+	for _, err := range errs {
+		switch {
+		case err == nil:
+			okCount++
+		case errors.Is(err, aiservice.ErrFoldRangeInvalid):
+			invalidCount++
+		default:
+			t.Fatalf("并发折叠出现意外错误：%v", err)
+		}
+	}
+	if okCount != 1 || invalidCount != len(errs)-1 {
+		t.Fatalf("并发同区间折叠应恰好成功 1 次、其余 ErrFoldRangeInvalid，实际 ok=%d invalid=%d", okCount, invalidCount)
+	}
+}
+
+// BUG-381：超过 8 个模型组合时，Peak 必须在合并 other 序列之后计算。
+func TestAISessionTrendPeakIncludesOtherBucket(t *testing.T) {
+	svc, db := newAISessionService(t)
+	ctx := context.Background()
+
+	today := time.Now().UTC().Truncate(24 * time.Hour)
+	// 插入 10 个模型：前 7 个各 100 token，后 3 个各 60 token -> 合并后 other 合计 180 > 单序列峰值 100。
+	for i := 0; i < 10; i++ {
+		toks := int64(100)
+		if i >= 7 {
+			toks = 60
+		}
+		res := appendEvent(t, svc, aidto.AppendEventReq{
+			SessionKey:  fmt.Sprintf("trend-sess-%d", i),
+			Kind:        string(aienums.EventKindUser),
+			Content:     "hi",
+			Tokens:      toks,
+			ProviderKey: "prov",
+			ModelID:     fmt.Sprintf("model-%02d", i),
+			UserID:      1,
+		})
+		if err := db.Model(&aimodel.AIEventEntity{}).
+			Where("session_id = ? AND seq = ?", res.Session.ID, res.Seq).
+			Update("create_time", today.Add(time.Hour)).Error; err != nil {
+			t.Fatalf("调整事件时间失败：%v", err)
+		}
+	}
+	trend, err := svc.SessionTrend(ctx, aidto.SessionQuery{Status: -1}, 7)
+	if err != nil {
+		t.Fatalf("SessionTrend 失败：%v", err)
+	}
+	if len(trend.Series) != 8 {
+		t.Fatalf("超过 8 个系列应合并为 8 条，实际 %d", len(trend.Series))
+	}
+	if trend.Peak != 180 {
+		t.Fatalf("Peak 应包含合并后的 other 桶峰值 180，实际 %d", trend.Peak)
+	}
+}
+
+// BUG-473：RenameSession 必须拒绝未声明的 status 枚举值。
+func TestAISessionRenameRejectsInvalidStatus(t *testing.T) {
+	svc, _ := newAISessionService(t)
+	ctx := context.Background()
+
+	sess, err := svc.EnsureSession(ctx, "rename-status-1", "openai", "gpt-4o", "状态校验", 1)
+	if err != nil {
+		t.Fatalf("建会话失败：%v", err)
+	}
+	for _, bad := range []int16{-1, 2, 99} {
+		v := bad
+		if _, err := svc.RenameSession(ctx, aidto.RenameSessionReq{
+			ID: sess.ID, Version: sess.Version, Status: &v, UserID: 1,
+		}, 1); !errors.Is(err, aiservice.ErrInvalidParam) {
+			t.Fatalf("非法 status=%d 应返回 ErrInvalidParam，实际 %v", bad, err)
+		}
+	}
+	archived := int16(aienums.SessionArchived)
+	updated, err := svc.RenameSession(ctx, aidto.RenameSessionReq{
+		ID: sess.ID, Version: sess.Version, Status: &archived, UserID: 1,
+	}, 1)
+	if err != nil || updated.Status != archived {
+		t.Fatalf("合法归档状态应成功，实际 status=%+v err=%v", updated, err)
 	}
 }

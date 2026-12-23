@@ -101,17 +101,16 @@ func (s *Service) StartWorkers(ctx context.Context) func() {
 	}
 }
 
-// RunOnce 同步跑一轮：领取并执行各工程待处理作业。测试与后台循环共用。
+// RunOnce 同步跑一轮：先领取各工程待处理作业，再按工程轮询调度并发执行，避免单工程阻塞饿死其他工程。
 func (s *Service) RunOnce(ctx context.Context) (RunStats, error) {
 	var stats RunStats
 	if s == nil || s.db == nil {
 		return stats, nil
 	}
 	projects := s.knownProjects(ctx)
-	sem := make(chan struct{}, s.maxConcurrency)
-	var mu sync.Mutex
-	var wg sync.WaitGroup
-	var firstErr error
+	queues := make(map[string][]l10nmodel.Job, len(projects))
+	projCaps := make(map[string]int, len(projects))
+	order := make([]string, 0, len(projects))
 
 	for _, projectID := range projects {
 		if strings.TrimSpace(projectID) == "" {
@@ -127,45 +126,84 @@ func (s *Service) RunOnce(ctx context.Context) (RunStats, error) {
 		}
 		// 领取即把 status 从 pending 改成 running，领取事务已提交，这里直接广播进度。
 		s.publishProgress(ctx, projectID)
-		mu.Lock()
 		stats.Claimed += len(jobs)
-		mu.Unlock()
 		projCap := setting.MaxConcurrency
 		if projCap <= 0 || projCap > s.maxConcurrency {
 			projCap = s.maxConcurrency
 		}
-		projSem := make(chan struct{}, projCap)
-		for _, job := range jobs {
-			wg.Add(1)
-			projSem <- struct{}{}
-			sem <- struct{}{}
-			go func(p string, j l10nmodel.Job) {
-				defer wg.Done()
-				defer func() { <-sem }()
-				defer func() { <-projSem }()
-				defer func() {
-					if r := recover(); r != nil {
-						logger.Scene("l10n").With("job", j.ID).With("panic", r).Error(nil, "AI 预译任务 panic")
-					}
-				}()
-				status, eerr := s.executeJob(ctx, p, j)
-				mu.Lock()
-				switch status {
-				case l10nmodel.JobDone:
-					stats.Done++
-				case l10nmodel.JobSkipped:
-					stats.Skipped++
-				default:
-					stats.Failed++
-				}
-				if eerr != nil && firstErr == nil {
-					firstErr = eerr
-				}
-				mu.Unlock()
-			}(projectID, job)
-		}
+		queues[projectID] = jobs
+		projCaps[projectID] = projCap
+		order = append(order, projectID)
 	}
-	wg.Wait()
+	if len(order) == 0 {
+		return stats, nil
+	}
+
+	var mu sync.Mutex
+	cond := sync.NewCond(&mu)
+	globalRunning := 0
+	projRunning := make(map[string]int, len(order))
+	var firstErr error
+	pendingCount := stats.Claimed
+
+	pickNext := func() (string, l10nmodel.Job, bool) {
+		if globalRunning >= s.maxConcurrency {
+			return "", l10nmodel.Job{}, false
+		}
+		for i := 0; i < len(order); i++ {
+			p := order[0]
+			// 轮转队尾，确保每次调度公平轮询各工程。
+			order = append(order[1:], p)
+			q := queues[p]
+			if len(q) == 0 || projRunning[p] >= projCaps[p] {
+				continue
+			}
+			job := q[0]
+			queues[p] = q[1:]
+			return p, job, true
+		}
+		return "", l10nmodel.Job{}, false
+	}
+
+	mu.Lock()
+	for pendingCount > 0 || globalRunning > 0 {
+		if pendingCount > 0 {
+			if p, j, ok := pickNext(); ok {
+				pendingCount--
+				globalRunning++
+				projRunning[p]++
+				go func(projectID string, job l10nmodel.Job) {
+					status := l10nmodel.JobFailed
+					var eerr error
+					defer func() {
+						if r := recover(); r != nil {
+							logger.Scene("l10n").With("job", job.ID).With("panic", r).Error(nil, "AI 预译任务 panic")
+						}
+						mu.Lock()
+						globalRunning--
+						projRunning[projectID]--
+						switch status {
+						case l10nmodel.JobDone:
+							stats.Done++
+						case l10nmodel.JobSkipped:
+							stats.Skipped++
+						default:
+							stats.Failed++
+						}
+						if eerr != nil && firstErr == nil {
+							firstErr = eerr
+						}
+						cond.Signal()
+						mu.Unlock()
+					}()
+					status, eerr = s.executeJob(ctx, projectID, job)
+				}(p, j)
+				continue
+			}
+		}
+		cond.Wait()
+	}
+	mu.Unlock()
 	return stats, firstErr
 }
 
@@ -297,9 +335,11 @@ func (s *Service) readJobFacts(ctx context.Context, projectID string, job l10nmo
 	})
 }
 
-// writeAIDraft 在第二个事务里重新校验并写草稿；作业收尾与写入同事务。
+// writeAIDraft 在第二个事务里重新校验并写草稿；作业成功收尾与写入同事务。
+// 写入或记录用量报错时立即回滚该事务，再开新事务把作业标为 failed，避免复用已中止的 PG 事务卡死 running。
 func (s *Service) writeAIDraft(ctx context.Context, projectID string, job l10nmodel.Job, facts jobFacts, text string, out l10n.TranslateOutput) (string, error) {
-	return rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (string, error) {
+	var writeCause error
+	status, err := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (string, error) {
 		provider, ok := s.registry.ProviderOf(job.EntityType)
 		if !ok {
 			return s.finishTx(ctx, tx, job, l10nmodel.JobSkipped, "l10nJobStale")
@@ -336,10 +376,12 @@ func (s *Service) writeAIDraft(ctx context.Context, projectID string, job l10nmo
 		switch {
 		case errors.Is(gerr, l10n.ErrNotFound):
 			if _, ierr := s.model.Store().InsertDraftTx(ctx, tx, projectID, slot, draft); ierr != nil {
-				return s.failTx(ctx, tx, job, ierr)
+				writeCause = ierr
+				return l10nmodel.JobFailed, ierr
 			}
 		case gerr != nil:
-			return s.failTx(ctx, tx, job, gerr)
+			writeCause = gerr
+			return l10nmodel.JobFailed, gerr
 		default:
 			// 版本被人工推进（保存/审核/清理）即视为人工已接手，丢弃迟到结果。
 			if !facts.hasRow || row.Version != facts.row.Version || row.RowToken != facts.row.RowToken {
@@ -351,16 +393,26 @@ func (s *Service) writeAIDraft(ctx context.Context, projectID string, job l10nmo
 			if _, werr := s.model.Store().WriteDraftTx(ctx, tx, projectID, slot, l10n.Seq{
 				RowToken: row.RowToken, Version: row.Version,
 			}, draft); werr != nil {
-				return s.failTx(ctx, tx, job, werr)
+				writeCause = werr
+				return l10nmodel.JobFailed, werr
 			}
 		}
 		if token := jobToken(job); token != "" {
 			if rerr := s.jobs.RecordUsageTx(ctx, tx, job.ID, token, out.ProviderKey, out.Model, len(text)); rerr != nil {
-				return l10nmodel.JobDone, rerr
+				writeCause = rerr
+				return l10nmodel.JobFailed, rerr
 			}
 		}
 		return s.finishTx(ctx, tx, job, l10nmodel.JobDone, "")
 	})
+	if writeCause != nil {
+		// 原事务已回滚，独立事务记录失败态，避免作业长期滞留 running。
+		if ferr := s.finish(ctx, projectID, job, l10nmodel.JobFailed, errorKeyOf(writeCause)); ferr != nil {
+			return l10nmodel.JobFailed, ferr
+		}
+		return l10nmodel.JobFailed, writeCause
+	}
+	return status, err
 }
 
 // finish 在独立事务中收尾（失败/跳过且没有可复用的写事务时用）。
@@ -394,11 +446,6 @@ func (s *Service) finishTx(ctx context.Context, tx *gorm.DB, job l10nmodel.Job, 
 		}
 	}
 	return status, nil
-}
-
-func (s *Service) failTx(ctx context.Context, tx *gorm.DB, job l10nmodel.Job, cause error) (string, error) {
-	_, ferr := s.finishTx(ctx, tx, job, l10nmodel.JobFailed, errorKeyOf(cause))
-	return l10nmodel.JobFailed, ferr
 }
 
 func jobToken(job l10nmodel.Job) string {

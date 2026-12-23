@@ -81,6 +81,9 @@ func (h *Handle) ConversationDetailFragment(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := q.Validate(); err != nil {
+		return nil, err
+	}
 	detail, err := h.svc.GetConversationDetail(c.Request().Context(), q.ProjectID, q.ID)
 	if err != nil {
 		return nil, err
@@ -162,7 +165,16 @@ func (h *Handle) SetPresence(c *web.Ctx) (web.Result, error) {
 	if _, err := h.svc.SetAgentPresence(c.Request().Context(), builtin.CurrentUserID(c), req); err != nil {
 		return nil, err
 	}
-	return web.SuccessMessage("lcAgentOn", "客服状态已更新"), nil
+	switch req.Presence {
+	case livechatenums.PresenceOnline:
+		return web.SuccessMessage("lcAgentOn", "在线"), nil
+	case livechatenums.PresenceBusy:
+		return web.SuccessMessage("lcAgentBusy", "忙碌"), nil
+	case livechatenums.PresenceOffline:
+		return web.SuccessMessage("lcAgentOff", "下线"), nil
+	default:
+		return web.SuccessMessage("lcAgentOn", "在线"), nil
+	}
 }
 
 func (h *Handle) GetSettings(c *web.Ctx) (web.Result, error) {

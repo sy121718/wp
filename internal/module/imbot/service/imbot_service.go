@@ -24,19 +24,36 @@ import (
 	"go_wp/pkg/crypto"
 	"go_wp/pkg/im"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/rls"
+	"go_wp/pkg/schedule"
 	"go_wp/pkg/utils"
 )
 
 var _ imbotcontract.Service = (*Service)(nil)
+
+func validateUUIDParam(raw string) error {
+	if _, err := uuid.Parse(strings.TrimSpace(raw)); err != nil {
+		return imbotenums.Err(imbotenums.ErrImBadParam)
+	}
+	return nil
+}
+
+func mapRLSErr(err error) error {
+	if errors.Is(err, rls.ErrInvalidProjectID) {
+		return imbotenums.Err(imbotenums.ErrImBadParam)
+	}
+	return err
+}
 
 type botStore interface {
 	InTx(ctx context.Context, fn func(tx *gorm.DB) error) error
 	List(ctx context.Context) ([]*imbotmodel.BotEntity, error)
 	ListEnabled(ctx context.Context) ([]*imbotmodel.BotEntity, error)
 	Get(ctx context.Context, id string) (*imbotmodel.BotEntity, error)
+	GetTx(ctx context.Context, tx *gorm.DB, id string) (*imbotmodel.BotEntity, error)
 	ExistsNameTx(ctx context.Context, tx *gorm.DB, name, excludeID string) (bool, error)
 	CreateTx(ctx context.Context, tx *gorm.DB, e *imbotmodel.BotEntity) error
-	UpdateTx(ctx context.Context, tx *gorm.DB, e *imbotmodel.BotEntity) error
+	UpdateTx(ctx context.Context, tx *gorm.DB, e *imbotmodel.BotEntity) (int64, error)
 	UpdateStatusTx(ctx context.Context, tx *gorm.DB, id string, status int, updatedAt time.Time) (int64, error)
 	SoftDeleteTx(ctx context.Context, tx *gorm.DB, id string, deletedAt time.Time) (int64, error)
 }
@@ -46,6 +63,8 @@ type reportStore interface {
 	List(ctx context.Context, projectID string) ([]*imbotmodel.ReportJobEntity, error)
 	ListEnabled(ctx context.Context, projectID string) ([]*imbotmodel.ReportJobEntity, error)
 	Get(ctx context.Context, projectID, id string) (*imbotmodel.ReportJobEntity, error)
+	GetTx(ctx context.Context, tx *gorm.DB, projectID, id string) (*imbotmodel.ReportJobEntity, error)
+	ExistsActiveByBot(ctx context.Context, projectID, botID string) (bool, error)
 	CreateTx(ctx context.Context, tx *gorm.DB, e *imbotmodel.ReportJobEntity) error
 	UpdateTx(ctx context.Context, tx *gorm.DB, e *imbotmodel.ReportJobEntity) (int64, error)
 	SoftDeleteTx(ctx context.Context, tx *gorm.DB, projectID, id string, deletedAt time.Time) (int64, error)
@@ -58,12 +77,16 @@ type logStore interface {
 }
 
 type bindingStore interface {
+	InTx(ctx context.Context, fn func(tx *gorm.DB) error) error
 	List(ctx context.Context) ([]*imbotmodel.AdminBindingEntity, error)
 	ListByAdmin(ctx context.Context, adminUserID uint64) ([]*imbotmodel.AdminBindingEntity, error)
 	GetByID(ctx context.Context, id int64) (*imbotmodel.AdminBindingEntity, error)
 	GetByExternal(ctx context.Context, botID, externalUserID string) (*imbotmodel.AdminBindingEntity, error)
+	GetByExternalAnyTx(ctx context.Context, tx *gorm.DB, botID, externalUserID string) (*imbotmodel.AdminBindingEntity, error)
 	Upsert(ctx context.Context, e *imbotmodel.AdminBindingEntity) error
+	UpsertTx(ctx context.Context, tx *gorm.DB, e *imbotmodel.AdminBindingEntity) error
 	DeleteByID(ctx context.Context, id int64) (int64, error)
+	DeleteByBotTx(ctx context.Context, tx *gorm.DB, botID string) (int64, error)
 }
 
 // SecondaryInboundHandler 允许下游模块（如客服桥接）优先消费入站事件；返回 true 表示已消费。
@@ -102,20 +125,23 @@ type Service struct {
 	inventory    inventorycontract.OverviewStatsReader
 
 	driverFactory func(im.DriverConfig) (im.Driver, error)
+	locker        schedule.Locker
 
-	rtMu            sync.RWMutex
-	rtCtx           context.Context
-	managed         map[string]*managedBot
-	inFn            func(ctx context.Context, botID string, ev im.InboundEvent) error
-	secondaryInFn   SecondaryInboundHandler
-	dedup           *im.DedupCache
-	bindMu          sync.Mutex
-	bindCodes       map[string]bindCodeEntry
-	sessMu          sync.Mutex
-	sessionLocks    map[string]*sync.Mutex
-	sessionEpochs   map[string]int
-	shortMu         sync.Mutex
-	shortActions    map[string]shortActionEntry
+	rtMu          sync.RWMutex
+	rtCtx         context.Context
+	managed       map[string]*managedBot
+	botOpMu       sync.Mutex
+	botLocks      map[string]*sync.Mutex
+	inFn          func(ctx context.Context, botID string, ev im.InboundEvent) error
+	secondaryInFn SecondaryInboundHandler
+	dedup         *im.DedupCache
+	bindMu        sync.Mutex
+	bindCodes     map[string]bindCodeEntry
+	sessMu        sync.Mutex
+	sessionLocks  map[string]*sync.Mutex
+	sessionEpochs map[string]int
+	shortMu       sync.Mutex
+	shortActions  map[string]shortActionEntry
 
 	srcMu   sync.RWMutex
 	sources []imbotcontract.ReportSource
@@ -137,6 +163,12 @@ func newServiceWithStores(bots botStore, reports reportStore, logs logStore, bin
 	if factory == nil {
 		factory = im.NewDriver
 	}
+	var locker schedule.Locker
+	if d.DB != nil {
+		locker = schedule.NewPostgresLocker(d.DB)
+	} else {
+		locker = schedule.NewMemoryLocker()
+	}
 	s := &Service{
 		bots:          bots,
 		reports:       reports,
@@ -152,7 +184,9 @@ func newServiceWithStores(bots botStore, reports reportStore, logs logStore, bin
 		orders:        d.Orders,
 		inventory:     d.Inventory,
 		driverFactory: factory,
+		locker:        locker,
 		managed:       make(map[string]*managedBot),
+		botLocks:      make(map[string]*sync.Mutex),
 		dedup:         im.NewDedupCache(5*time.Minute, 4096),
 		bindCodes:     make(map[string]bindCodeEntry),
 		sessionLocks:  make(map[string]*sync.Mutex),
@@ -206,6 +240,9 @@ func (s *Service) ListBots(ctx context.Context) ([]imbotdto.BotResp, error) {
 }
 
 func (s *Service) GetBot(ctx context.Context, id string) (*imbotdto.BotResp, error) {
+	if err := validateUUIDParam(id); err != nil {
+		return nil, err
+	}
 	row, err := s.bots.Get(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -262,7 +299,7 @@ func (s *Service) SaveBot(ctx context.Context, req *imbotdto.BotFormReq) (*imbot
 			return s.bots.CreateTx(ctx, tx, saved)
 		}
 
-		cur, err := s.bots.Get(ctx, req.ID)
+		cur, err := s.bots.GetTx(ctx, tx, req.ID)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return imbotenums.Err(imbotenums.ErrImNotFound)
@@ -292,7 +329,14 @@ func (s *Service) SaveBot(ctx context.Context, req *imbotdto.BotFormReq) (*imbot
 			CreatedAt:    cur.CreatedAt,
 			UpdatedAt:    now,
 		}
-		return s.bots.UpdateTx(ctx, tx, saved)
+		n, uerr := s.bots.UpdateTx(ctx, tx, saved)
+		if uerr != nil {
+			return uerr
+		}
+		if n == 0 {
+			return imbotenums.Err(imbotenums.ErrImNotFound)
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -330,8 +374,27 @@ func (s *Service) SetBotStatus(ctx context.Context, req *imbotdto.BotStatusReq) 
 
 func (s *Service) DeleteBot(ctx context.Context, id string) error {
 	id = strings.TrimSpace(id)
-	if id == "" {
-		return imbotenums.Err(imbotenums.ErrImBadParam)
+	if err := validateUUIDParam(id); err != nil {
+		return err
+	}
+	// 对齐 im_report_jobs 外键 ON DELETE RESTRICT：软删除前校验所有工程下是否仍存在未删除汇报任务。
+	if s.projects != nil && s.reports != nil {
+		projects, err := s.projects.List(ctx)
+		if err != nil {
+			return err
+		}
+		for _, p := range projects {
+			if strings.TrimSpace(p.ID) == "" {
+				continue
+			}
+			inUse, rerr := s.reports.ExistsActiveByBot(ctx, p.ID, id)
+			if rerr != nil {
+				return mapRLSErr(rerr)
+			}
+			if inUse {
+				return imbotenums.Err(imbotenums.ErrImBotInUse)
+			}
+		}
 	}
 	now := clock.Now(ctx)
 	err := s.bots.InTx(ctx, func(tx *gorm.DB) error {
@@ -341,6 +404,12 @@ func (s *Service) DeleteBot(ctx context.Context, id string) error {
 		}
 		if n == 0 {
 			return imbotenums.Err(imbotenums.ErrImNotFound)
+		}
+		// 对齐 im_admin_bindings 外键 ON DELETE CASCADE：软删除机器人时一并清理绑定关系。
+		if s.bindings != nil {
+			if _, derr := s.bindings.DeleteByBotTx(ctx, tx, id); derr != nil {
+				return derr
+			}
 		}
 		return nil
 	})
@@ -385,13 +454,26 @@ func (s *Service) SendAlert(ctx context.Context, req imbotdto.AlertReq) error {
 }
 
 func (s *Service) ListDeliveryLogs(ctx context.Context, projectID string, page, limit int) (pagination.Result[*imbotdto.DeliveryLogResp], error) {
+	projectID = strings.TrimSpace(projectID)
+	if projectID != "" {
+		if err := validateUUIDParam(projectID); err != nil {
+			return pagination.Result[*imbotdto.DeliveryLogResp]{}, err
+		}
+	}
 	page, limit = pagination.NormalizePageParams(page, limit, 20, 100)
-	offset := (page - 1) * limit
+	offset := pagination.PageOffset(page, limit)
 	rows, total, err := s.logs.ListPage(ctx, projectID, offset, limit)
 	if err != nil {
-		return pagination.Result[*imbotdto.DeliveryLogResp]{}, err
+		return pagination.Result[*imbotdto.DeliveryLogResp]{}, mapRLSErr(err)
 	}
 
+	pg := pagination.NewPage(total, page, limit)
+	if total > 0 && pg.Page != page {
+		rows, _, err = s.logs.ListPage(ctx, projectID, pg.Start-1, limit)
+		if err != nil {
+			return pagination.Result[*imbotdto.DeliveryLogResp]{}, mapRLSErr(err)
+		}
+	}
 	bots, _ := s.bots.List(ctx)
 	botNames := make(map[string]string, len(bots))
 	for _, b := range bots {
@@ -425,12 +507,7 @@ func (s *Service) ListDeliveryLogs(ctx context.Context, projectID string, page, 
 			CreatedAt:     r.CreatedAt,
 		})
 	}
-	return pagination.Result[*imbotdto.DeliveryLogResp]{
-		Items: items,
-		Total: total,
-		Page:  page,
-		Limit: limit,
-	}, nil
+	return pagination.Result[*imbotdto.DeliveryLogResp]{Items: items, PageFacts: pg}, nil
 }
 
 func (s *Service) toBotResp(e *imbotmodel.BotEntity) imbotdto.BotResp {

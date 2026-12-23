@@ -12,13 +12,13 @@ const (
 
 	MsgModelsFetchedDetail = "MsgAIModelList"
 
-	MsgFabNoModel     = "aiFabNoModel"
-	MsgFabEmptyInput  = "aiFabEmptyInput"
-	MsgFabFailed      = "aiFabFailed"
+	MsgFabNoModel    = "aiFabNoModel"
+	MsgFabEmptyInput = "aiFabEmptyInput"
+	MsgFabFailed     = "aiFabFailed"
 	MsgFabTruncated  = "aiFabTruncated"
 	MsgFabTools      = "aiFabTools"
 	MsgFabEmpty      = "aiFabEmpty"
-	MsgFabThinkLabel  = "aiFabThinkLabel"
+	MsgFabThinkLabel = "aiFabThinkLabel"
 
 	MsgFabImageBadFormat = "aiFabBadImage"
 	MsgFabImageTooMany   = "aiFabImgTooMany"
@@ -81,11 +81,10 @@ type ProtocolOption struct {
 	Label string
 }
 
+// ProtocolOptions 仅列出对话引擎已实现的协议，避免前台保存或默认选中未实现协议（BUG-172/174）。
 var ProtocolOptions = []ProtocolOption{
 	{ProtocolOpenAIChatCompletions, "OpenAI Chat Completions"},
 	{ProtocolOpenAIResponses, "OpenAI Responses"},
-	{ProtocolAnthropicMessages, "Anthropic Messages"},
-	{ProtocolGeminiGenerateContent, "Gemini Generate Content"},
 }
 
 func IsSupportedProtocol(p string) bool {
@@ -102,6 +101,12 @@ func ProtocolLabel(p string) string {
 		if o.Value == p {
 			return o.Label
 		}
+	}
+	switch p {
+	case ProtocolAnthropicMessages:
+		return "Anthropic Messages"
+	case ProtocolGeminiGenerateContent:
+		return "Gemini Generate Content"
 	}
 	return p
 }

@@ -8,6 +8,7 @@ import (
 
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	l10ndto "go_wp/internal/module/l10n/dto"
+	l10nenums "go_wp/internal/module/l10n/enums"
 	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/i18n"
@@ -75,6 +76,10 @@ func (h *Handle) TranslationsEditorPage(c *web.Ctx) {
 		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
 		return
 	}
+	if strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.EntityType) == "" || strings.TrimSpace(req.EntityID) == "" {
+		view.FailStatus(c, http.StatusBadRequest, translationErrScene, l10nenums.Err(l10nenums.ErrInvalidParam))
+		return
+	}
 	data, err := h.editorData(c, *req)
 	if err != nil {
 		h.fail(c, err)
@@ -88,6 +93,10 @@ func (h *Handle) TranslationsSlotList(c *web.Ctx) {
 	req, err := binding.ParseQuery[l10ndto.ListReq](c)
 	if err != nil {
 		view.FailStatus(c, http.StatusBadRequest, translationErrScene, err)
+		return
+	}
+	if strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.EntityType) == "" || strings.TrimSpace(req.EntityID) == "" {
+		view.FailStatus(c, http.StatusBadRequest, translationErrScene, l10nenums.Err(l10nenums.ErrInvalidParam))
 		return
 	}
 	data, err := h.editorData(c, *req)
@@ -217,6 +226,10 @@ func (h *Handle) TranslationsExport(c *web.Ctx) {
 }
 
 func (h *Handle) writeExport(c *web.Ctx, req l10ndto.ListReq) {
+	if strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.EntityType) == "" || strings.TrimSpace(req.EntityID) == "" {
+		view.FailStatus(c, http.StatusBadRequest, translationErrScene, l10nenums.Err(l10nenums.ErrInvalidParam))
+		return
+	}
 	data, err := h.editorData(c, req)
 	if err != nil {
 		h.fail(c, err)
@@ -280,7 +293,7 @@ func (h *Handle) saveImportedSlots(c *web.Ctx, req l10ndto.ImportReq, pairs []im
 		ins = append(ins, l10nservice.DraftInput{
 			ProjectID: req.ProjectID, EntityType: req.EntityType,
 			EntityID: req.EntityID, SlotPath: pair.Path, Lang: req.Lang,
-			Text: pair.Text, Engine: l10n.EngineImport,
+			Text: pair.Text, Engine: l10n.EngineImport, AllowOverwrite: true,
 		})
 	}
 	return h.svc.SaveDrafts(c.Request().Context(), ins)
@@ -292,7 +305,7 @@ func (h *Handle) listData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.ListPageView
 	out := l10ndto.ListPageView{
 		ProjectID: req.ProjectID, EntityType: req.EntityType, Lang: req.Lang,
 		Keyword: req.Keyword, Sync: strings.Join(syncs, ","), Syncs: syncs, Draft: req.Draft,
-		ReqPath: c.Request().URL.Path,
+		ReqPath: c.Request().URL.RequestURI(),
 	}
 	projects, err := h.projectOptions(ctx)
 	if err != nil {
@@ -305,16 +318,14 @@ func (h *Handle) listData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.ListPageView
 	if out.ProjectID == "" && len(projects) > 0 {
 		out.ProjectID = projects[0].ID
 	}
+	defaultLang := h.defaultLangOf(ctx, out.ProjectID)
 	langs, err := h.langOptions(ctx, out.ProjectID)
 	if err != nil {
 		return out, err
 	}
 	out.Langs = langs
-	if out.Lang == "" && len(langs) > 1 {
-		out.Lang = langs[1]
-	}
-	if out.Lang == "" && len(langs) == 1 {
-		out.Lang = langs[0]
+	if out.Lang == "" {
+		out.Lang = pickDefaultTargetLang(langs, defaultLang)
 	}
 	out.Types = h.availableTypes()
 	if out.EntityType == "" && len(out.Types) > 0 {
@@ -335,6 +346,7 @@ func (h *Handle) listData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.ListPageView
 	out.Total = res.Total
 	out.Page = res.Page
 	out.Limit = res.Limit
+	out.Pagination = res.PageFacts
 	return out, nil
 }
 
@@ -356,20 +368,18 @@ func (h *Handle) settingView(ctx context.Context, projectID string) l10ndto.Sett
 
 func (h *Handle) editorData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.EditorPageView, error) {
 	ctx := c.Request().Context()
+	defaultLang := h.defaultLangOf(ctx, req.ProjectID)
 	out := l10ndto.EditorPageView{
 		ProjectID: req.ProjectID, EntityType: req.EntityType,
-		DefaultLang: i18n.GetDefaultLang(), Lang: req.Lang,
+		DefaultLang: defaultLang, Lang: req.Lang,
 	}
 	langs, err := h.langOptions(ctx, req.ProjectID)
 	if err != nil {
 		return out, err
 	}
 	out.Langs = langs
-	if out.Lang == "" && len(langs) > 1 {
-		out.Lang = langs[1]
-	}
-	if out.Lang == "" && len(langs) == 1 {
-		out.Lang = langs[0]
+	if out.Lang == "" {
+		out.Lang = pickDefaultTargetLang(langs, defaultLang)
 	}
 	if req.EntityType == "" {
 		return out, nil
@@ -379,6 +389,7 @@ func (h *Handle) editorData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.EditorPage
 		return out, err
 	}
 	out.EntityID = detail.EntityID
+	out.EntityKind = detail.EntityKind
 	out.Lang = detail.Lang
 	out.Title = firstNonEmptyStr(detail.Title, detail.EntityID)
 	out.TypeKey, out.TypeFallb = entityTypeLabelOf(req.EntityType)
@@ -445,9 +456,33 @@ func (h *Handle) projectOptions(ctx context.Context) ([]l10ncontract.ProjectOpti
 	return h.projects(ctx)
 }
 
+// defaultLangOf 优先返回工程主语言；工程未配置主语言时回退系统默认语言。
+func (h *Handle) defaultLangOf(ctx context.Context, projectID string) string {
+	if h.svc != nil && strings.TrimSpace(projectID) != "" {
+		if _, def := h.svc.LocalesOf(ctx, projectID); strings.TrimSpace(def) != "" {
+			return strings.TrimSpace(def)
+		}
+	}
+	return i18n.GetDefaultLang()
+}
+
+// pickDefaultTargetLang 选出首个非主语言作为默认目标语种；只有主语言时退回首个可用语种。
+func pickDefaultTargetLang(langs []string, defaultLang string) string {
+	if len(langs) == 0 {
+		return ""
+	}
+	def := strings.TrimSpace(defaultLang)
+	for _, l := range langs {
+		if !strings.EqualFold(strings.TrimSpace(l), def) {
+			return l
+		}
+	}
+	return langs[0]
+}
+
 func (h *Handle) langOptions(ctx context.Context, projectID string) ([]string, error) {
-	defaultLang := i18n.GetDefaultLang()
-	// 默认语言先进 seen，否则合并工程语言时会把同一个 zh-CN 再放一遍。
+	defaultLang := h.defaultLangOf(ctx, projectID)
+	// 主语言先进 seen 并排在首位，否则合并工程语言时会重复或错位。
 	seen := map[string]bool{defaultLang: true}
 	out := []string{defaultLang}
 	appendLang := func(lang string) {
@@ -457,6 +492,13 @@ func (h *Handle) langOptions(ctx context.Context, projectID string) ([]string, e
 		}
 		seen[lang] = true
 		out = append(out, lang)
+	}
+	if h.svc != nil && strings.TrimSpace(projectID) != "" {
+		if svcLangs, _ := h.svc.LocalesOf(ctx, projectID); len(svcLangs) > 0 {
+			for _, lang := range svcLangs {
+				appendLang(lang)
+			}
+		}
 	}
 	if h.langs == nil || strings.TrimSpace(projectID) == "" {
 		return withAvailableLangs(out, seen), nil
@@ -518,12 +560,12 @@ func (h *Handle) attachment(c *web.Ctx, prefix, ext, body string) {
 
 func (h *Handle) attachmentJSON(c *web.Ctx, payload any) {
 	c.SetHeader("Content-Disposition", "attachment; filename=localization.json")
-	response.Success(c, payload)
+	c.JSON(http.StatusOK, payload)
 }
 
 type exportSlot struct {
-	Path string
-	Text string
+	Path string `json:"path"`
+	Text string `json:"text"`
 }
 
 func exportSlots(rows []l10ndto.EditorRow) []exportSlot {

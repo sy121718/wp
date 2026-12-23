@@ -39,12 +39,13 @@ func TestSEOPageTemplateRendersAvailableAndMissingData(t *testing.T) {
 			{ID: "p-1", Name: "演示站"}, {ID: "p-2", Name: "备用站"},
 		},
 		"SelectedProject": "p-1",
+		"Sites":           []projectcontract.SiteResp{{ID: "s1", Name: "主站", IsDefault: true}, {ID: "s2", Name: "分站"}},
 		"Paths": []analyticscontract.PathCount{
 			{Path: "/guides/seo", Views: 42, Visitors: 17},
 		},
 		"HasPaths": true,
 		"canAccess": func(path string, method ...string) bool {
-			return path == "/api/seo/audit" && len(method) == 1 && method[0] == http.MethodPost
+			return (path == "/api/seo/audit" || path == "/api/publication/seo-audit") && len(method) == 1 && method[0] == http.MethodPost
 		},
 	}
 	engine := web.New(nil)
@@ -61,7 +62,7 @@ func TestSEOPageTemplateRendersAvailableAndMissingData(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, want := range []string{
-		"SEO 控制台", "演示站", "/guides/seo", "42", "17",
+		"SEO 控制台", "演示站", `name="siteId"`, `value="s1" selected`, "分站", "/guides/seo", "42", "17",
 		"data-seo-audit-action", "data-seo-audit-result",
 		// 体检入口已改 HTMX 写基座：旧 data-write="custom"/data-write-url 等执行器属性已退役。
 		`data-write`, `hx-post="/api/publication/seo-audit"`,
@@ -87,12 +88,17 @@ func TestSEOPageTemplateRequiresAuditPermissionForAction(t *testing.T) {
 		"Projects": []projectcontract.ProjectResp{{ID: "p-1"}}, "SelectedProject": "p-1",
 		"Paths": []analyticscontract.PathCount{}, "HasPaths": false,
 	}
-	body := renderAdminTemplate(t, "admin/analytics/seo.html", base)
-	if strings.Contains(body, `hx-post="/api/publication/seo-audit"`) || strings.Contains(body, "data-seo-audit-action") {
-		t.Fatal("缺少 seo:audit 权限时不应渲染体检动作")
-	}
-	if !strings.Contains(body, "需要 SEO 体检权限") {
-		t.Fatal("缺少 seo:audit 权限时应解释动作不可用")
+	for _, granted := range []string{"", "/api/seo/audit", "/api/publication/seo-audit"} {
+		base["canAccess"] = func(path string, method ...string) bool {
+			return path == granted && len(method) == 1 && method[0] == http.MethodPost
+		}
+		body := renderAdminTemplate(t, "admin/analytics/seo.html", base)
+		if strings.Contains(body, `hx-post="/api/publication/seo-audit"`) || strings.Contains(body, "data-seo-audit-action") {
+			t.Fatalf("缺少任一权限时不应渲染体检动作，已授予 %q", granted)
+		}
+		if !strings.Contains(body, "需要 SEO 体检权限") {
+			t.Fatal("权限不足时应解释动作不可用")
+		}
 	}
 }
 

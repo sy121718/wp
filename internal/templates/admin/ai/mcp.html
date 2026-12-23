@@ -10,7 +10,6 @@
 
    上下文需要：Endpoint / ScopeOptions（Code + Label），以及共享渲染基础设施注入的 t 与 csrf_token。 *}
 {{extends "../layout.html"}}
-{{import "../partials/badge_shell.html"}}
 
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiTokens", "我的访问令牌") }}{{else}}{{ t("aiMcpTitle", "开放 API 令牌") }}{{end}}{{end}}
 {{block body()}}
@@ -33,7 +32,8 @@
        由调用方逐个传 HasRevoked 迟早漏一个（漏了就是渲染失败）。 *}
     {{include "components/mcp_tokens.html" map(
         "Tokens", .Tokens, "csrf_token", .["csrf_token"], "oob", false,
-        "MineOnly", .MineOnly)}}
+        "MineOnly", .MineOnly, "HasRevoked", .HasRevoked,
+        "HideRevoked", .HideRevoked, "PanelURL", .PanelURL)}}
     </x-list-card>
 </div>
 
@@ -61,7 +61,7 @@
         <input type="hidden" name="mine" value="{{if .MineOnly}}1{{else}}0{{end}}">
         <div class="form-group">
             <label class="form-label req" for="mcp-token-name">{{t("aiTokNewName", "用途备注")}}</label>
-            <input id="mcp-token-name" type="text" class="form-input" name="name" required maxlength="100" autocomplete="off" placeholder="{{t("aiTokNewNamePh", "例如：dsh 本地客户端")}}">
+            <x-input id="mcp-token-name" type="text" name="name" required maxlength="80" autocomplete="off" :placeholder='t("aiTokNewNamePh", "例如：dsh 本地客户端")' />
         </div>
         <div class="form-group">
             {{if .ScopeOptions}}

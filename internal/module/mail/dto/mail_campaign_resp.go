@@ -1,5 +1,7 @@
 package maildto
 
+import "go_wp/pkg/pagination"
+
 type CampaignItem struct {
 	ID         uint64 `json:"id"`
 	Name       string `json:"name"`
@@ -19,10 +21,11 @@ type CampaignItem struct {
 }
 
 type CampaignListResp struct {
-	Items    []CampaignItem `json:"items"`
-	Total    int64          `json:"total"`
-	Page     int            `json:"page"`
-	PageSize int            `json:"pageSize"`
+	Pagination pagination.Page `json:"-"`
+	Items      []CampaignItem  `json:"items"`
+	Total      int64           `json:"total"`
+	Page       int             `json:"page"`
+	PageSize   int             `json:"pageSize"`
 }
 
 type StartCampaignResp struct {

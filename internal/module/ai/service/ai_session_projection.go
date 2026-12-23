@@ -49,17 +49,23 @@ func (s *SessionService) FoldPlan(ctx context.Context, req aidto.FoldPlanReq, ow
 		keep = DefaultKeepRecent
 	}
 	out := &aidto.FoldPlanResult{SessionID: req.SessionID}
-	if len(items) <= keep {
+	// 仅对未折叠的常规事件计算下次折叠区间，避免把后追加的摘要块（Seq 更大）误选进来导致二次折叠恒失败（BUG-170）。
+	unfolded := make([]aidto.SessionItem, 0, len(items))
+	var visibleTokens int64
+	for i := range items {
+		visibleTokens += items[i].Tokens
+		if !items[i].Folded {
+			unfolded = append(unfolded, items[i])
+		}
+	}
+	if len(unfolded) <= keep {
 		out.Worthwhile = false
 		out.Reason = FoldReasonNoSegment
 		return out, nil
 	}
 
-	segment := items[:len(items)-keep]
-	var visibleTokens, segmentTokens int64
-	for i := range items {
-		visibleTokens += items[i].Tokens
-	}
+	segment := unfolded[:len(unfolded)-keep]
+	var segmentTokens int64
 	for i := range segment {
 		segmentTokens += segment[i].Tokens
 	}
@@ -107,7 +113,8 @@ func (s *SessionService) Fold(ctx context.Context, req aidto.FoldReq, ownerID in
 		sessionID = req.SessionID
 	)
 	err := s.model.Transaction(ctx, func(tx *gorm.DB) error {
-		sess, err := s.model.FindSessionByIDTx(tx, sessionID)
+		// 折叠前对会话行加 FOR UPDATE 锁，串行化并发折叠，避免重复/重叠区间破坏投影（BUG-173）。
+		sess, err := s.model.LockSessionByIDTx(tx, sessionID)
 		if err != nil {
 			return err
 		}
@@ -218,7 +225,8 @@ func foldRangeValid(events []aimodel.AIEventEntity, from, to int64) bool {
 		if e.SurfaceOp != string(aienums.SurfaceReplace) {
 			continue
 		}
-		if (from >= e.ReplaceFromSeq && from <= e.ReplaceToSeq) || (to >= e.ReplaceFromSeq && to <= e.ReplaceToSeq) {
+		// 只要新区间与既有替换区间有任何交集（含新区间完全包络旧区间），一律拒绝（BUG-173）。
+		if from <= e.ReplaceToSeq && to >= e.ReplaceFromSeq {
 			return false
 		}
 	}

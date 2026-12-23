@@ -54,11 +54,11 @@
                 </x-multiselect>
                 <div class="filter-field">
                     <label for="md-entity-id">{{ t("mdLabelEntityId", "实体 id") }}</label>
-                    <input class="form-input" id="md-entity-id" type="text" name="entityId" value="{{.FilterEntityID}}" placeholder="{{ t("mdPhEntityId", "uuid") }}" autocomplete="off">
+                    <x-input id="md-entity-id" type="text" name="entityId" :value='.FilterEntityID' :placeholder='t("mdPhEntityId", "uuid")' autocomplete="off" />
                 </div>
                 <div class="filter-field">
                     <label for="md-field">{{ t("mdColField", "字段") }}</label>
-                    <input class="form-input" id="md-field" type="text" name="field" value="{{.FilterField}}" placeholder="{{ t("mdPhField", "price / status") }}" autocomplete="off">
+                    <x-input id="md-field" type="text" name="field" :value='.FilterField' :placeholder='t("mdPhField", "price / status")' autocomplete="off" />
                 </div>
                 <x-multiselect name="action" id="md-action" :label='t("mdColAction", "动作")' :placeholder='t("mdActionAll", "（动作：全部）")'>
                     {{range _, a := .Actions}}
@@ -69,7 +69,7 @@
                 <x-search id="md-keyword" name="keyword" :value=".FilterKeyword" :label='t("mdLabelKeyword", "实体名")' :placeholder='t("mdPhKeyword", "关键词")' :ariaLabel='t("mdLabelKeyword", "实体名")' />
                 <div class="filter-field">
                     <label for="md-operator">{{ t("mdColOperator", "操作人") }}</label>
-                    <input class="form-input" id="md-operator" type="text" name="operatorId" value="{{.FilterOperatorID}}" placeholder="{{ t("mdPhOperator", "用户名") }}" autocomplete="off">
+                    <x-input id="md-operator" type="text" name="operatorId" :value='.FilterOperatorID' :placeholder='t("mdPhOperator", "用户名")' autocomplete="off" />
                 </div>
                 <x-filter-reset :href='("/admin/masterdata/changes?project=" + selectedProject)' :active="(.HasFilter ?? false)" />
         </form>

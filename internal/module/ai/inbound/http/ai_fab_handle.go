@@ -2,6 +2,7 @@ package aihttp
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -39,7 +40,7 @@ func (h *Handle) defaultModel(ctx context.Context) (providerKey, model string, o
 		return "", "", false
 	}
 	for _, p := range list {
-		if p.Status != aiProviderEnabled || !p.HasAPIKey || len(p.Models) == 0 {
+		if p.Status != aiProviderEnabled || !p.HasAPIKey || !aienums.IsSupportedProtocol(p.Protocol) || len(p.Models) == 0 {
 			continue
 		}
 		key := strings.TrimSpace(p.ProviderKey)
@@ -102,6 +103,10 @@ func (h *Handle) FabAskStream(c *web.Ctx) {
 func fabAskOf(c *web.Ctx) (*fabAsk, string) {
 	form, err := binding.ParseForm[aidto.FabAskFormReq](c)
 	if err != nil {
+		var maxBytesErr *http.MaxBytesError
+		if errors.As(err, &maxBytesErr) || strings.Contains(strings.ToLower(err.Error()), "request body too large") {
+			return nil, aienums.MsgFabImageTooLarge
+		}
 		return nil, aienums.MsgFabEmptyInput
 	}
 	input := strings.TrimSpace(form.Input)
@@ -132,14 +137,15 @@ type fabAsk struct {
 // streamFabAnswer 建立 SSE 响应并转发流式事件，最后补一条 done 提示。
 func (h *Handle) streamFabAnswer(c *web.Ctx, ask *fabAsk, providerKey, model string, flush func(aidto.FabStreamChunk)) {
 	res, err := h.sessions.SendMessageStream(c.Request().Context(), aidto.SendMessageReq{
-		SessionKey:  fabSessionKeyOf(int64(builtin.CurrentUserID(c))),
-		ProviderKey: providerKey,
-		Model:       model,
-		Input:       composeFabInput(ask.form, ask.input),
-		UserText:    ask.input,
-		Images:      ask.images,
-		ImageLabels: ask.labels,
-		UserID:      userID(c),
+		SessionKey:       fabSessionKeyOf(int64(builtin.CurrentUserID(c))),
+		ProviderKey:      providerKey,
+		Model:            model,
+		AllowModelSwitch: true,
+		Input:            composeFabInput(ask.form, ask.input),
+		UserText:         ask.input,
+		Images:           ask.images,
+		ImageLabels:      ask.labels,
+		UserID:           userID(c),
 	}, func(ev aiservice.StreamEvent) {
 		flush(aidto.FabStreamChunk{
 			Kind:          ev.Kind,

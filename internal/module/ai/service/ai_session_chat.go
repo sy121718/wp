@@ -116,7 +116,7 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 		if key == "" {
 			return nil, ErrSessionKeyMissing
 		}
-		head, err := s.EnsureSession(ctx, key, providerKey, model, chatTitleFromInput(input), req.UserID)
+		head, err := s.ensureSession(ctx, key, providerKey, model, chatTitleFromInput(input), req.UserID, req.AllowModelSwitch)
 		if err != nil {
 			return nil, err
 		}

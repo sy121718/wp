@@ -72,8 +72,11 @@ type SendMessageReq struct {
 	SessionID   int64  `json:"sessionId" form:"sessionId"`
 	SessionKey  string `json:"sessionKey" form:"sessionKey"`
 	ProviderKey string `json:"providerKey" form:"providerKey" binding:"max=50"`
-	Model       string `json:"model" form:"model" binding:"max=200"`
+	Model       string `json:"model" form:"model" binding:"max=120"`
 	Input       string `json:"input" form:"input" binding:"max=200000"`
+
+	// AllowModelSwitch 仅限服务端内部入口（悬浮球 / IM 机器人）使用：复用固定 sessionKey 时允许切换默认供应商与模型。
+	AllowModelSwitch bool `json:"-" form:"-"`
 
 	UserText string `json:"-"`
 

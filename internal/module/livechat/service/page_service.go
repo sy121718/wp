@@ -78,14 +78,23 @@ func (s *Service) ListConversations(ctx context.Context, q *livechatdto.ConvList
 	if err != nil {
 		return nil, "", err
 	}
-	total, rows, err := s.convs.ListPage(ctx, pid, livechatmodel.ConversationListFilter{
+	filter := livechatmodel.ConversationListFilter{
 		Status:  q.Status,
 		Keyword: q.Keyword,
 		Page:    q.GetPage(),
 		Limit:   q.GetLimit(),
-	})
+	}
+	total, rows, err := s.convs.ListPage(ctx, pid, filter)
 	if err != nil {
 		return nil, "", err
+	}
+	pg := pagination.NewPage(total, filter.Page, filter.Limit)
+	if total > 0 && pg.Page != filter.Page {
+		filter.Page = pg.Page
+		_, rows, err = s.convs.ListPage(ctx, pid, filter)
+		if err != nil {
+			return nil, "", err
+		}
 	}
 	adminIDs := make([]uint64, 0, len(rows))
 	for _, r := range rows {
@@ -98,12 +107,7 @@ func (s *Service) ListConversations(ctx context.Context, q *livechatdto.ConvList
 	for _, r := range rows {
 		items = append(items, toConversationResp(r, adminNames))
 	}
-	res := pagination.Result[livechatdto.ConversationResp]{
-		Items: items,
-		Total: total,
-		Page:  q.GetPage(),
-		Limit: q.GetLimit(),
-	}
+	res := pagination.Result[livechatdto.ConversationResp]{Items: items, PageFacts: pg}
 	return &res, pid, nil
 }
 
@@ -111,6 +115,9 @@ func (s *Service) ListConversations(ctx context.Context, q *livechatdto.ConvList
 func (s *Service) GetConversationDetail(ctx context.Context, projectID, convID string) (*livechatdto.ConversationDetailResp, error) {
 	pid, err := s.ResolveAdminProject(ctx, projectID)
 	if err != nil {
+		return nil, err
+	}
+	if err := validateUUIDParam(convID); err != nil {
 		return nil, err
 	}
 	conv, err := s.convs.Get(ctx, pid, convID)

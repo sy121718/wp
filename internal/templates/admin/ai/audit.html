@@ -91,7 +91,7 @@
                 </tbody>
             </table>
         </div>
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="size" />
     </x-list-card>
 </div>
 {{end}}

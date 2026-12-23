@@ -59,7 +59,8 @@ func toolCallAuditSeed(t *testing.T) (*aimodel.ToolCallLogModel, *aiservice.Sess
 
 func toolCallAuditPage(t *testing.T, svc *aiservice.SessionService, userID int64, q aidto.ToolCallQuery, page, size int) ([]aidto.ToolCallRow, int64, int, int, error) {
 	t.Helper()
-	return svc.ToolCallsOf(context.Background(), userID, q, page, size)
+	res, err := svc.ToolCallsOf(context.Background(), userID, q, page, size)
+	return res.Items, res.Total, res.Page, res.Limit, err
 }
 
 func TestAIToolCallAuditIsolatesUsers(t *testing.T) {
@@ -120,7 +121,7 @@ func TestAIToolCallAuditFiltersShareTotalAndListQuery(t *testing.T) {
 	}
 }
 
-func TestAIToolCallAuditPagingKeepsTotalOnGapPage(t *testing.T) {
+func TestAIToolCallAuditPagingReturnsLastPageOnOverflow(t *testing.T) {
 	_, svc := toolCallAuditSeed(t)
 
 	rows, total, page, size, err := toolCallAuditPage(t, svc, toolCallAuditUserA, aidto.ToolCallQuery{}, 9, 2)
@@ -130,11 +131,11 @@ func TestAIToolCallAuditPagingKeepsTotalOnGapPage(t *testing.T) {
 	if total != 3 {
 		t.Fatalf("越界页的 total 仍是命中总数：%d", total)
 	}
-	if len(rows) != 0 {
-		t.Fatalf("越界页不应返回行：%d", len(rows))
+	if len(rows) != 1 {
+		t.Fatalf("越界应返回末页剩余一行：%d", len(rows))
 	}
-	if page != 9 || size != 2 {
-		t.Fatalf("分页事实应回显请求值：page=%d size=%d", page, size)
+	if page != 2 || size != 2 {
+		t.Fatalf("分页事实应和末页对齐：page=%d size=%d", page, size)
 	}
 
 	// size 超上限按 100 夹住；page<1 归 1。
@@ -150,8 +151,17 @@ func TestAIToolCallAuditPagingKeepsTotalOnGapPage(t *testing.T) {
 func TestAIToolCallAuditRejectsUntrustedInput(t *testing.T) {
 	_, svc := toolCallAuditSeed(t)
 
-	if _, _, _, _, err := toolCallAuditPage(t, svc, 0, aidto.ToolCallQuery{}, 1, 20); err != nil {
+	// userID=0 为超管全站审计口径，应返回全部 4 条流水（BUG-168）。
+	allRows, allTotal, _, _, err := toolCallAuditPage(t, svc, 0, aidto.ToolCallQuery{}, 1, 20)
+	if err != nil {
 		t.Fatalf("userID=0 是共享审计的全站口径，不应报错：%v", err)
+	}
+	if allTotal != 4 || len(allRows) != 4 {
+		t.Fatalf("超管全站审计应返回全部 4 条流水，实际 total=%d len=%d", allTotal, len(allRows))
+	}
+	// 负数身份必须拒绝。
+	if _, _, _, _, err := toolCallAuditPage(t, svc, -1, aidto.ToolCallQuery{}, 1, 20); err == nil {
+		t.Fatal("负数 userID 必须被拒绝")
 	}
 	badQueries := []aidto.ToolCallQuery{
 		{Tool: "content write"},                // 空格不在允许字符集
