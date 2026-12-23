@@ -60,6 +60,7 @@ COMMENT ON COLUMN public.sys_config.update_by IS '最后修改人 ID';
 INSERT INTO public.sys_config VALUES
 	(1, 'i18n', '国际化', '{"default_lang": "zh-CN", "lang_url_codes": {"en-AU": "en"}, "site_lang_url_mode": "default_plain"}', '全局默认语言与站点语言 URL 方案（唯一来源；工程级覆盖在 projects.settings）', 1, 2, 0, '2026-11-15 20:36:55.969992+08', 0, '2026-11-15 20:36:55.972015+08'),
 	(2, 'trade', '交易默认值', '{"default_country": "CN", "default_currency": "CNY"}', '全局默认国家 / 货币（兜底；工程级覆盖走 projects.settings）', 1, 1, 0, '2026-11-15 20:36:55.977584+08', 0, '2026-11-15 20:36:55.977584+08'),
-	(3, 'ai', 'AI 与外部接入', '{}', 'AI 助手与开放 API 配置组（开放 API 默认对所有有效令牌开放，按令牌 scope ∩ 账号权限收口）。', 1, 1, 0, '2026-11-15 20:36:56.063747+08', 0, '2026-11-15 20:36:56.063747+08') ON CONFLICT DO NOTHING;
+	(3, 'ai', 'AI 与外部接入', '{}', 'AI 助手与开放 API 配置组（开放 API 默认对所有有效令牌开放，按令牌 scope ∩ 账号权限收口）。', 1, 1, 0, '2026-11-15 20:36:56.063747+08', 0, '2026-11-15 20:36:56.063747+08'),
+	(4, 'appearance', '外观与登录页', '{"brand_domain": "kilnea.com", "custom_primary": "", "login_preset": "orbit", "login_style": "dither", "theme_mode": "light", "theme_palette": "mono"}', '后台全局主题色板、默认明暗模式与登录页预设图案。', 1, 1, 0, '2026-12-22 14:00:00+08', 0, '2026-12-22 14:00:00+08') ON CONFLICT DO NOTHING;
 
-SELECT pg_catalog.setval('public.sys_config_id_seq', 3, true);
+SELECT pg_catalog.setval('public.sys_config_id_seq', 4, true);

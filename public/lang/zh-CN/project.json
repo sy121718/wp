@@ -332,7 +332,7 @@
     },
     {
       "key": "cfgDomain",
-      "value": "站点域名",
+      "value": "绑定域名",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

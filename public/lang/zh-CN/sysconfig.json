@@ -3,6 +3,38 @@
   "lang": "zh-CN",
   "entries": [
     {
+      "key": "ErrDiagCool",
+      "value": "黑匣子抓拍冷却中，请稍后再试",
+      "scope": "response",
+      "httpCode": 429,
+      "category": "error",
+      "remark": "internal/module/sysconfig/inbound/http/sysconfig_diagnostics_handle.go"
+    },
+    {
+      "key": "ErrDiagFail",
+      "value": "黑匣子抓拍失败",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/sysconfig/inbound/http/sysconfig_diagnostics_handle.go"
+    },
+    {
+      "key": "ErrDiagOff",
+      "value": "FlightRecorder 未启用",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "error",
+      "remark": "internal/module/sysconfig/inbound/http/sysconfig_diagnostics_handle.go"
+    },
+    {
+      "key": "ErrDiagSuper",
+      "value": "仅超级管理员可手动触发黑匣子抓拍",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "error",
+      "remark": "internal/module/sysconfig/inbound/http/sysconfig_diagnostics_handle.go"
+    },
+    {
       "key": "ErrGroupMissing",
       "value": "配置分组不存在",
       "scope": "response",
@@ -108,7 +140,7 @@
     },
     {
       "key": "cfgFieldName",
-      "value": "站点名称（工程名）",
+      "value": "工程名称",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -244,7 +276,7 @@
     },
     {
       "key": "cfgSectionSite",
-      "value": "站点信息",
+      "value": "工程信息",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -268,7 +300,7 @@
     },
     {
       "key": "cfgTitle",
-      "value": "站点设置",
+      "value": "工程设置",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

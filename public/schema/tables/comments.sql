@@ -17,6 +17,9 @@ CREATE TABLE public.comments (
     user_id bigint NOT NULL,
     parent_id bigint,
     body text NOT NULL,
+    rating smallint,
+    verified_purchase boolean DEFAULT false NOT NULL,
+    locale character varying(16) DEFAULT ''::character varying NOT NULL,
     status character varying(16) DEFAULT 'pending'::character varying NOT NULL,
     author_ip_hash character varying(64) DEFAULT ''::character varying NOT NULL,
     reviewed_by bigint,
@@ -25,6 +28,7 @@ CREATE TABLE public.comments (
     update_time timestamp with time zone DEFAULT now() NOT NULL,
     deleted_at timestamp with time zone,
     CONSTRAINT ck_comments_body_len CHECK (((char_length(body) >= 1) AND (char_length(body) <= 2000))),
+    CONSTRAINT ck_comments_rating CHECK (((rating IS NULL) OR ((rating >= 1) AND (rating <= 5)))),
     CONSTRAINT ck_comments_status CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'spam'::character varying])::text[])))
 );
 
@@ -46,6 +50,8 @@ ALTER TABLE ONLY public.comments
 CREATE INDEX idx_comments_author_recent ON public.comments USING btree (project_id, user_id, create_time DESC) WHERE (deleted_at IS NULL);
 
 CREATE INDEX idx_comments_entity_list ON public.comments USING btree (project_id, entity_type, entity_id, status, create_time DESC) WHERE (deleted_at IS NULL);
+
+CREATE INDEX idx_comments_entity_rating ON public.comments USING btree (project_id, entity_type, entity_id, rating) WHERE ((deleted_at IS NULL) AND ((status)::text = 'approved'::text) AND (rating IS NOT NULL));
 
 CREATE INDEX idx_comments_parent ON public.comments USING btree (parent_id) WHERE (deleted_at IS NULL);
 
@@ -75,3 +81,9 @@ COMMENT ON COLUMN public.comments.author_ip_hash IS '来源 IP 的带盐哈希�
 COMMENT ON COLUMN public.comments.reviewed_by IS '审核人 = sys_admin.id；未审核为 NULL。审核队列的追责依据';
 
 COMMENT ON COLUMN public.comments.reviewed_at IS '审核时刻；未审核为 NULL';
+
+COMMENT ON COLUMN public.comments.rating IS '星级评分（1..5，商品顶层评论可选填写；文章或回复为 NULL）';
+
+COMMENT ON COLUMN public.comments.verified_purchase IS '已购认证事实快照：提交评论时固化用户是否购买过该商品，便于后续画像与好评率分析';
+
+COMMENT ON COLUMN public.comments.locale IS '评论提交时的站点语言区（如 zh-CN / en-US），便于多语区反馈拆解';

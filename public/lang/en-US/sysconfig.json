@@ -3,6 +3,38 @@
   "lang": "en-US",
   "entries": [
     {
+      "key": "ErrDiagCool",
+      "value": "FlightRecorder capture is cooling down; please retry later",
+      "scope": "response",
+      "httpCode": 429,
+      "category": "error",
+      "remark": "internal/module/sysconfig/inbound/http/sysconfig_diagnostics_handle.go"
+    },
+    {
+      "key": "ErrDiagFail",
+      "value": "FlightRecorder capture failed",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "error",
+      "remark": "internal/module/sysconfig/inbound/http/sysconfig_diagnostics_handle.go"
+    },
+    {
+      "key": "ErrDiagOff",
+      "value": "FlightRecorder is disabled",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "error",
+      "remark": "internal/module/sysconfig/inbound/http/sysconfig_diagnostics_handle.go"
+    },
+    {
+      "key": "ErrDiagSuper",
+      "value": "Only superadmins can trigger FlightRecorder capture",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "error",
+      "remark": "internal/module/sysconfig/inbound/http/sysconfig_diagnostics_handle.go"
+    },
+    {
       "key": "ErrGroupMissing",
       "value": "Config group not found",
       "scope": "response",
@@ -108,7 +140,7 @@
     },
     {
       "key": "cfgFieldName",
-      "value": "Site name (project name)",
+      "value": "Project name",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -244,7 +276,7 @@
     },
     {
       "key": "cfgSectionSite",
-      "value": "Site information",
+      "value": "Project information",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -268,7 +300,7 @@
     },
     {
       "key": "cfgTitle",
-      "value": "Site settings",
+      "value": "Project settings",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

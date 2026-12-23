@@ -19,8 +19,24 @@
       "remark": "internal/module/comment/enums"
     },
     {
+      "key": "ErrCmtBadRate",
+      "value": "Rating must be an integer between 1 and 5 stars on top-level comments.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
       "key": "ErrCmtBodyNeed",
       "value": "The comment cannot be empty.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtClosed",
+      "value": "Comments are currently closed.",
       "scope": "response",
       "httpCode": 200,
       "category": "comment",
@@ -409,6 +425,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "cmtVerified",
+      "value": "Verified",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
     },
     {
       "key": "cmtWriteNoJs",

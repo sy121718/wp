@@ -7,6 +7,7 @@ CREATE TABLE public.product_ratings (
     product_id uuid NOT NULL,
     score numeric(3,2) NOT NULL,
     source text DEFAULT 'manual'::text NOT NULL,
+    comment_id bigint,
     create_time timestamp with time zone DEFAULT now() CONSTRAINT product_ratings_created_at_not_null NOT NULL,
     update_time timestamp with time zone DEFAULT now() CONSTRAINT product_ratings_updated_at_not_null NOT NULL,
     CONSTRAINT product_ratings_score_check CHECK (((score >= (0)::numeric) AND (score <= (5)::numeric)))
@@ -26,6 +27,8 @@ ALTER TABLE ONLY public.product_ratings
 CREATE INDEX idx_product_ratings_product_id ON public.product_ratings USING btree (product_id);
 
 CREATE INDEX idx_product_ratings_project_id ON public.product_ratings USING btree (project_id);
+
+CREATE UNIQUE INDEX uq_product_ratings_comment_id ON public.product_ratings USING btree (comment_id) WHERE (comment_id IS NOT NULL);
 
 -- @phase comment
 COMMENT ON TABLE public.product_ratings IS '商品评分明细（issue #30）：平均分与条数由明细投影，不在商品表上存列';

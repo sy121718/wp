@@ -131,7 +131,7 @@ INSERT INTO public.sys_menus VALUES
 	(106, 'navigation:list', '导航菜单', 97, 2, '/admin/navigations', '', '', '', 1, 0, 0, 1, 6, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, 'navMenusSite'),
 	(108, 'order:aftersale_list', '售后单', 96, 2, '/admin/returns', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, 'navReturns'),
 	(109, 'project:theme_list', '主题管理', 97, 2, '/admin/themes', '', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, 'navThemes'),
-	(110, 'project:detail', '站点设置', 97, 2, '/admin/settings', '', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, 'navSiteCfg'),
+	(110, 'project:detail', '工程设置', 97, 2, '/admin/settings', '', '', '', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, 'navSiteCfg'),
 	(111, 'seo:audit', 'SEO 控制台', 238, 2, '/admin/seo', '', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, 'navSeo'),
 	(55, 'product:pricing_rules', '定价工具', 95, 2, '/admin/product-pricing', 'view.product.pricing', '', '', 1, 0, 0, 1, 6, NULL, 0, '2026-11-15 20:36:55.212196+08', 0, '2026-11-15 20:36:55.599084+08', NULL, 'navProdPricing'),
 	(112, 'mail:campaign_list', '群发活动', 122, 2, '/admin/mail/campaigns', '', '', 'send', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:56.003241+08', NULL, 'navCampaigns'),
@@ -139,12 +139,12 @@ INSERT INTO public.sys_menus VALUES
 	(66, 'inventory:purchase_list', '采购入库', 2, 2, '/admin/inventory/purchases', 'view.inventory.purchases', '', '', 1, 0, 0, 1, 11, NULL, 0, '2026-11-15 20:36:55.231493+08', 0, '2026-11-15 20:36:56.217957+08', NULL, 'navPurchases'),
 	(115, NULL, '仪表盘', 0, 2, '/admin', '', '', 'layout-dashboard', 1, 0, 1, 1, 0, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, 'navDashboard'),
 	(118, 'comment:list', '评论审核', 5, 2, '/admin/comments', 'view.comments', '', '', 1, 0, 0, 1, 30, NULL, 0, '2026-11-15 20:36:55.90286+08', 0, '2026-11-15 20:36:55.90286+08', NULL, 'cmtMenu'),
-	(119, 'sysconfig:get', '系统设置', 239, 2, '/admin/system', '', '', 'settings', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:55.980196+08', 0, '2026-11-15 20:36:55.980196+08', NULL, 'navSysCfg'),
+	(119, 'sysconfig:get', '系统设置', 94, 2, '/admin/system', '', '', 'settings', 1, 0, 0, 1, 8, NULL, 0, '2026-11-15 20:36:55.980196+08', 0, '2026-11-15 20:36:55.980196+08', NULL, 'navSysCfg'),
 	(122, NULL, '营销', 0, 1, '', '', '', 'megaphone', 1, 0, 0, 1, 5, '营销模块一级目录：联系人 / 群发活动 / 邮件模板 / 自动化任务', 0, '2026-11-15 20:36:56.003241+08', 0, '2026-11-15 20:36:56.003241+08', NULL, 'navMarketing'),
 	(114, 'mail:automation_list', '自动化任务', 122, 2, '/admin/mail/automation', '', '', 'workflow', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:56.003241+08', NULL, 'navAutomation'),
 	(123, 'mail:contact_list', '联系人', 122, 2, '/admin/mail/contacts', '', '', 'users', 1, 0, 0, 1, 1, '联系人名单：筛选 / 改状态 / 导入', 0, '2026-11-15 20:36:56.003241+08', 0, '2026-11-15 20:36:56.003241+08', NULL, 'navContacts'),
 	(124, 'mail:template_list', '邮件模板', 122, 2, '/admin/mail/templates', '', '', 'mail', 1, 0, 0, 1, 3, '邮件模板：标识 / 语言 / 主题 / 变量', 0, '2026-11-15 20:36:56.003241+08', 0, '2026-11-15 20:36:56.003241+08', NULL, 'navMailTpls'),
-	(120, NULL, '大模型', 94, 1, '', '', '', 'sparkles', 1, 0, 0, 1, 9, NULL, 0, '2026-11-15 20:36:55.996319+08', 0, '2026-11-15 20:36:56.033054+08', NULL, 'navAiRoot'),
+	(120, NULL, '大模型', 94, 1, '', '', '', 'sparkles', 1, 0, 0, 1, 10, NULL, 0, '2026-11-15 20:36:55.996319+08', 0, '2026-11-15 20:36:56.033054+08', NULL, 'navAiRoot'),
 	(128, 'ai:token_list', '开放 API 令牌', 120, 2, '/admin/ai/tokens', '', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:56.048414+08', 0, '2026-11-15 20:36:56.048414+08', NULL, 'navAiMcp'),
 	(130, 'user:customer_list', '客户列表', 129, 2, '/admin/customers', '', '', 'users', 1, 0, 0, 1, 2, NULL, 0, '2026-11-15 20:36:56.077078+08', 0, '2026-11-15 20:36:56.077078+08', NULL, 'navCustList'),
 	(131, 'user:customer_list', '客户概览', 129, 2, '/admin/customers/overview', '', '', '', 1, 0, 0, 1, 1, NULL, 0, '2026-11-15 20:36:56.077078+08', 0, '2026-11-15 20:36:56.077078+08', NULL, 'navCustOv'),
@@ -292,7 +292,7 @@ INSERT INTO public.sys_menus VALUES
 	(238, NULL, '流量', 0, 1, '', '', '', 'chart-line', 1, 0, 0, 1, 7, '流量与搜索：GSC/GA4、访问统计、SEO 体检与重定向', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, 'navTraffic') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(239, NULL, '系统配置', 94, 1, '', '', '', 'sliders-horizontal', 1, 0, 0, 1, 8, '全局配置与外部服务连接（谷歌授权、DataForSEO 等）', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, 'navCfgGroup') ON CONFLICT DO NOTHING;
+	(239, NULL, '系统配置', 94, 1, '', '', '', 'sliders-horizontal', 1, 1, 0, 1, 8, '全局配置与外部服务连接（已收拢到系统设置页签）', 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, 'navCfgGroup') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
 	(240, 'ai:provider_list', '模型供应商', 120, 2, '/admin/ai/providers', '', '', 'sparkles', 1, 0, 0, 1, 1, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, 'navAiProviders'),
@@ -300,9 +300,9 @@ INSERT INTO public.sys_menus VALUES
 	(242, 'ai:session_list', 'AI 用量', 120, 2, '/admin/ai/overview', '', '', 'chart-line', 1, 0, 0, 1, 3, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, 'navAiOverview') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(243, 'sysconfig:get', 'Google 授权', 239, 2, '/admin/system/google', '', '', 'key-round', 1, 0, 0, 1, 2, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, 'navCfgGoogle'),
-	(244, 'sysconfig:get', 'DataForSEO', 239, 2, '/admin/system/dataforseo', '', '', 'plug-zap', 1, 0, 0, 1, 3, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, 'navCfgDfs'),
-	(245, 'sysconfig:get', '数据库扩展', 239, 2, '/admin/system/extensions', '', '', 'database', 1, 0, 0, 1, 4, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, 'navCfgDbExt') ON CONFLICT DO NOTHING;
+	(243, 'sysconfig:get', 'Google 授权', 239, 2, '/admin/system/google', '', '', 'key-round', 1, 1, 0, 1, 2, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, 'navCfgGoogle'),
+	(244, 'sysconfig:get', 'DataForSEO', 239, 2, '/admin/system/dataforseo', '', '', 'plug-zap', 1, 1, 0, 1, 3, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, 'navCfgDfs'),
+	(245, 'sysconfig:get', '数据库扩展', 239, 2, '/admin/system/extensions', '', '', 'database', 1, 1, 0, 1, 4, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, 'navCfgDbExt') ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
 	(246, 'analytics:view', '总览', 238, 2, '/admin/traffic', '', '', 'chart-line', 1, 0, 0, 1, 0, NULL, 0, '2026-11-23 00:00:00+00', 0, '2026-11-23 00:00:00+00', NULL, 'navTrafficOv') ON CONFLICT DO NOTHING;
@@ -375,7 +375,7 @@ INSERT INTO public.sys_menus VALUES
 	ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(268, 'fx:settings_view', '币种与汇率', 239, 2, '/admin/system/fx', '', '', 'coins', 1, 0, 0, 1, 5, '主币种 / 追加式汇率历史 / 每日自动同步与待确认', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'fxTitle')
+	(268, 'fx:settings_view', '币种与汇率', 239, 2, '/admin/system/fx', '', '', 'coins', 1, 1, 0, 1, 5, '主币种 / 追加式汇率历史 / 每日自动同步与待确认', 0, '2026-12-02 00:00:00+00', 0, '2026-12-02 00:00:00+00', NULL, 'fxTitle')
 	ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
@@ -446,7 +446,7 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
 	(324, 'user:customer_list', '活跃流失', 129, 2, '/admin/customers/activity', '', '', '', 1, 0, 0, 1, 5, '客户活跃度：活跃 / 流失分层与生命周期', 0, '2026-12-14 00:00:00+00', 0, '2026-12-14 00:00:00+00', NULL, 'navCustActivity'),
-	(327, 'system:diagnostics', '运行诊断', 239, 2, '/admin/system/diagnostics', '', '', 'activity', 1, 0, 0, 1, 6, '运行时诊断与飞行记录', 0, '2026-12-15 00:00:00+00', 0, '2026-12-15 00:00:00+00', NULL, 'navSysDiag'),
+	(327, 'system:diagnostics', '运行诊断', 239, 2, '/admin/system/diagnostics', '', '', 'activity', 1, 1, 0, 1, 6, '运行时诊断与飞行记录', 0, '2026-12-15 00:00:00+00', 0, '2026-12-15 00:00:00+00', NULL, 'navSysDiag'),
 	(328, 'content:list', '文章设置', 5, 2, '/admin/articles/settings', '', '', 'settings', 1, 0, 0, 1, 3, '文章模块设置与模板绑定', 0, '2026-12-15 00:00:00+00', 0, '2026-12-15 00:00:00+00', NULL, 'navArtSet')
 ON CONFLICT DO NOTHING;
 
@@ -476,8 +476,47 @@ INSERT INTO public.sys_menus VALUES
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.sys_menus VALUES
-	(351, 'project:site_list', '站点管理', 97, 2, '/admin/sites', '', '', 'globe', 1, 0, 0, 1, 0, '多前台站点管理、域名绑定与外观分配', 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00', NULL, 'navSites')
+	(351, 'project:site_list', '站点管理', 97, 2, '/admin/sites', '', '', 'globe', 1, 0, 0, 1, 0, '多前台站点管理、域名绑定与外观分配', 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00', NULL, 'navSites'),
+	(352, 'system:audit_view', '操作日志', 94, 2, '/admin/system/audit-logs', '', '', 'scroll-text', 1, 0, 0, 1, 9, '后台操作审计日志、设置变更与主数据变更记录', 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00', NULL, 'navAuditLog')
 ON CONFLICT DO NOTHING;
+
+-- 菜单收口（保留原路由与按钮权限树，仅隐藏被顶部路由标签收口后的重复入口）：
+--   · 流量/SEO：252（关键词与机会）→ 249（报告与机会）顶部标签
+--   · 审计/日志：70（变更记录）、309（回调日志）→ 352（操作日志）顶部标签（均为纯只读）
+--   · 库存设置：4（变动原因字典）→ 272（仓库设置）顶部标签
+--   · 206（工具调用审计）按需求保留在「大模型」子组内
+UPDATE public.sys_menus SET is_hidden = 1, update_time = '2026-12-22 00:00:00+00' WHERE id IN (4, 70, 252, 309) AND is_hidden <> 1;
+UPDATE public.sys_menus SET is_hidden = 0, update_time = '2026-12-22 00:00:00+00' WHERE id = 206 AND is_hidden <> 0;
+
+-- 命名微调（与英文 AI Review / AI Tasks 对齐）
+UPDATE public.sys_menus SET title = 'AI 审核', update_time = '2026-12-22 00:00:00+00' WHERE id = 251 AND title <> 'AI 审核';
+UPDATE public.sys_menus SET title = 'AI 任务', update_time = '2026-12-22 00:00:00+00' WHERE id = 250 AND title <> 'AI 任务';
+
+-- 二级菜单排序整理（高频业务 → 基础资料 → 分析报表 → 低频设置/日志；修复大模型子组 sort_order=8 重复）
+UPDATE public.sys_menus AS m SET sort_order = v.sort_order, update_time = '2026-12-22 00:00:00+00'
+FROM (VALUES
+	-- 内容 (5)
+	(92, 1), (313, 2), (9, 3), (310, 4), (118, 5), (253, 6), (328, 7),
+	-- 商品 (95)
+	(295, 0), (36, 1), (42, 2), (37, 3), (43, 4), (50, 5), (55, 6), (292, 7), (195, 8),
+	-- 订单 (96)：保留 待处理订单 / 已完结订单 独立入口
+	(293, 0), (89, 1), (304, 2), (305, 3), (108, 4), (266, 5), (308, 6), (294, 7), (307, 8),
+	-- 客户 (129)：保留三个分析维度独立入口
+	(131, 1), (130, 2), (116, 3), (117, 4), (132, 5), (133, 6), (324, 7),
+	-- 营销 (122)：促销 → 邮件 → 客服
+	(90, 1), (326, 2), (325, 3), (112, 4), (123, 5), (315, 6), (124, 7), (114, 8), (71, 9), (341, 10), (347, 11),
+	-- 站点 (97)：高频搭建页前置，工程设置置底
+	(7, 1), (8, 2), (105, 3), (106, 4), (314, 5), (109, 6), (351, 7), (110, 8),
+	-- 流量 (238)
+	(246, 0), (247, 1), (248, 2), (111, 3), (249, 4), (93, 5),
+	-- 库存 (2)：仓库作业 → 仓库配置 → 采购
+	(269, 0), (191, 1), (296, 2), (297, 3), (264, 4), (271, 5), (194, 6), (3, 7), (272, 8), (273, 9), (66, 10), (62, 11), (275, 12),
+	-- 管理 (94)
+	(99, 1), (100, 2), (101, 3), (102, 4), (104, 5), (1, 6), (119, 7), (352, 8), (120, 9),
+	-- 大模型 (120)
+	(242, 1), (241, 2), (240, 3), (254, 4), (128, 5), (251, 6), (250, 7), (206, 8), (330, 9), (335, 10)
+) AS v(id, sort_order)
+WHERE m.id = v.id AND m.sort_order <> v.sort_order;
 
 
 SELECT pg_catalog.setval('public.sys_menus_id_seq', (SELECT COALESCE(MAX(id), 1) FROM public.sys_menus), true);

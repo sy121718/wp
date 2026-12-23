@@ -547,6 +547,14 @@
       "remark": "pkg/builder/components/breadcrumb/jet.go"
     },
     {
+      "key": "dbgToggle",
+      "value": "Switch background style",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "pkg/builder/components/ditherbg/ditherbg.jet"
+    },
+    {
       "key": "dialogclose",
       "value": "Close",
       "scope": "site_ui",

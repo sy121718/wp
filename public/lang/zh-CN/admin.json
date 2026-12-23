@@ -992,19 +992,11 @@
     },
     {
       "key": "aiFabTools",
-      "value": "这轮查了数据",
+      "value": "这轮查了数据 {n} 次。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "partials/ai_fab.html: 悬浮球：工具次数前缀，后接数字（handler 侧）"
-    },
-    {
-      "key": "aiFabToolsUnit",
-      "value": " 次。",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "partials/ai_fab.html: 悬浮球：工具次数后缀，接在数字后（handler 侧）"
+      "remark": "partials/ai_fab.html: 悬浮球：本轮工具调用次数提示（handler 侧）"
     },
     {
       "key": "aiFabTruncated",
@@ -1149,6 +1141,46 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "我的 AI 页面"
+    },
+    {
+      "key": "auditLogTitle",
+      "value": "操作日志",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "审计与日志中心标题"
+    },
+    {
+      "key": "auditTabMd",
+      "value": "商品变更",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "审计与日志中心标签"
+    },
+    {
+      "key": "auditTabOps",
+      "value": "操作日志",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "审计与日志中心标签"
+    },
+    {
+      "key": "auditTabPay",
+      "value": "支付回调",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "审计与日志中心标签"
+    },
+    {
+      "key": "auditTabSet",
+      "value": "设置变更",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "审计与日志中心标签"
     },
     {
       "key": "catFindAncestor",
@@ -2375,6 +2407,62 @@
       "remark": "internal/templates/admin/login.html"
     },
     {
+      "key": "loginFxBlocks",
+      "value": "悬浮区块",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginFxContour",
+      "value": "等高线地形",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginFxOrbit",
+      "value": "回旋轨道",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginFxPreset",
+      "value": "切换背景预设",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginFxPrism",
+      "value": "切面棱柱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginFxSwitch",
+      "value": "切换背景风格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginFxWings",
+      "value": "折纸飞翼",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
       "key": "loginHidePwd",
       "value": "隐藏密码",
       "scope": "admin_ui",
@@ -2425,6 +2513,22 @@
     {
       "key": "loginSubmitting",
       "value": "登录中…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginTagMain",
+      "value": "精心编排，",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginTagSub",
+      "value": "定格为静态。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -3055,7 +3159,7 @@
     },
     {
       "key": "navAiReview",
-      "value": "审核",
+      "value": "AI 审核",
       "scope": "admin_ui",
       "remark": "admin/admin"
     },
@@ -3079,7 +3183,7 @@
     },
     {
       "key": "navAiTasks",
-      "value": "任务",
+      "value": "AI 任务",
       "scope": "admin_ui",
       "remark": "admin/admin"
     },
@@ -3445,7 +3549,7 @@
     },
     {
       "key": "navSiteCfg",
-      "value": "站点设置",
+      "value": "工程设置",
       "scope": "admin_ui",
       "remark": "admin/admin"
     },
@@ -6735,6 +6839,30 @@
       "remark": "seo score check benchmark"
     },
     {
+      "key": "sysAppearDesc",
+      "value": "全局控制后台品牌主色、新设备默认明暗模式以及登录页预设图案；点选即可实时预览，保存后全站生效。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysAppearSec",
+      "value": "外观与登录页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysBrandDom",
+      "value": "登录页角标域名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
       "key": "sysCountryHint",
       "value": "访客地址未填写国家时使用，也是运费与税费判断的默认国家。",
       "scope": "admin_ui",
@@ -6749,6 +6877,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "settings-tab"
+    },
+    {
+      "key": "sysCustomHex",
+      "value": "自定义主色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
     },
     {
       "key": "sysDefCountry",
@@ -6791,6 +6927,14 @@
       "remark": "字段：语言 URL 方案"
     },
     {
+      "key": "sysLivePrev",
+      "value": "登录页实时预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
       "key": "sysLocaleDesc",
       "value": "全站默认语言与多语言 URL 方案；工程站点设置可单独覆盖。",
       "scope": "admin_ui",
@@ -6813,6 +6957,110 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "分组标题：语言"
+    },
+    {
+      "key": "sysLoginPre",
+      "value": "登录页图案",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysLoginSty",
+      "value": "渲染风格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysModeDark",
+      "value": "深色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysModeLight",
+      "value": "浅色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysModeSys",
+      "value": "跟随系统",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysPalAmber",
+      "value": "琥珀",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysPalCobalt",
+      "value": "钴蓝",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysPalCustom",
+      "value": "自定义",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysPalMono",
+      "value": "黑白",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysPalOlive",
+      "value": "橄榄绿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysPalViolet",
+      "value": "暮紫",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysPalette",
+      "value": "全局主题色板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysPrevHint",
+      "value": "配色随主题令牌同步",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
     },
     {
       "key": "sysSaved",
@@ -6839,6 +7087,14 @@
       "remark": "保存按钮"
     },
     {
+      "key": "sysTabAppear",
+      "value": "外观与登录页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
       "key": "sysTabLocale",
       "value": "语言",
       "scope": "admin_ui",
@@ -6853,6 +7109,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "settings-tab"
+    },
+    {
+      "key": "sysThemeMode",
+      "value": "默认明暗模式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
     },
     {
       "key": "sysTitle",

@@ -644,5 +644,46 @@ INSERT INTO public.sys_permission VALUES
 	(815, 'blueprint:init_for_project', '按工程初始化蓝图', 'blueprint', '/api/blueprint/init-for-project', 'GET', 1, NULL, 0, '2026-12-20 00:00:00+00', 0, '2026-12-20 00:00:00+00')
 ON CONFLICT DO NOTHING;
 
+-- 后台列表通用导出权限点（按资源拆分，独立授权；与 sys_casbin_rule 8563..8598 对齐）
+INSERT INTO public.sys_permission VALUES
+	(821, 'product:export', '导出商品', 'product', '/api/product/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(822, 'product:category_export', '导出商品分类', 'product', '/api/product/category/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(823, 'product:brand_export', '导出商品品牌', 'product', '/api/product/brand/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(824, 'product:tag_export', '导出商品标签', 'product', '/api/product/tag/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(825, 'product:attribute_export', '导出商品属性', 'product', '/api/product/attribute/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(826, 'order:export', '导出订单', 'order', '/api/order/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(827, 'order:aftersale_export', '导出售后单', 'order', '/api/order/aftersale/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(828, 'order:coupon_export', '导出优惠码', 'order', '/api/order/coupon/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(829, 'order:discount_export', '导出折扣规则', 'order', '/api/order/discount/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(830, 'order:abandoned_export', '导出弃购购物车', 'order', '/api/order/abandoned/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(831, 'user:customer_export', '导出客户', 'user', '/api/user/customer/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(832, 'content:export', '导出文章', 'content', '/api/content/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(833, 'content:category_export', '导出文章分类', 'content', '/api/content/category/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(834, 'page:export', '导出页面', 'page', '/api/page/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(835, 'page:form_inbox_export', '导出表单收件', 'page', '/api/page/form-inbox/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(836, 'block:export', '导出区块', 'block', '/api/block/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(837, 'contenttemplate:export', '导出内容模板', 'contenttemplate', '/api/content-template/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(838, 'navigation:export', '导出导航菜单', 'navigation', '/api/navigation/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(839, 'comment:export', '导出评论', 'comment', '/api/comment/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(840, 'inventory:warehouse_export', '导出仓库', 'inventory', '/api/inventory/warehouse/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(841, 'inventory:stock_export', '导出库存 SKU', 'inventory', '/api/inventory/stock/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(842, 'inventory:movement_export', '导出库存流水', 'inventory', '/api/inventory/movement/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(843, 'inventory:transfer_export', '导出库存调拨', 'inventory', '/api/inventory/transfer/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(844, 'inventory:reason_export', '导出变动原因', 'inventory', '/api/inventory/reason/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(845, 'inventory:purchase_export', '导出采购单', 'inventory', '/api/inventory/purchase/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(846, 'inventory:source_export', '导出货源', 'inventory', '/api/inventory/source/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(847, 'mail:campaign_export', '导出群发活动', 'mail', '/api/mail/campaign/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(848, 'mail:segment_export', '导出联系人分群', 'mail', '/api/mail/segment/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(849, 'mail:template_export', '导出邮件模板', 'mail', '/api/mail/template/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(850, 'mail:automation_export', '导出自动化任务', 'mail', '/api/mail/automation/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(851, 'masterdata:change_export', '导出主数据变更记录', 'masterdata', '/api/masterdata/change/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(852, 'admin:export', '导出管理员', 'admin', '/api/admin/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(853, 'role:export', '导出角色', 'role', '/api/role/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(854, 'permission:export', '导出权限资源', 'permission', '/api/permission/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(855, 'menu:export', '导出菜单', 'menu', '/api/menu/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(856, 'datarule:export', '导出数据权限', 'datarule', '/api/datarule/export', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00'),
+	(857, 'system:audit_view', '查看操作与审计日志', 'admin', '/admin/system/audit-logs', 'GET', 1, NULL, 0, '2026-12-22 00:00:00+00', 0, '2026-12-22 00:00:00+00')
+ON CONFLICT DO NOTHING;
+
 
 SELECT pg_catalog.setval('public.sys_permission_id_seq', (SELECT MAX(id) FROM public.sys_permission), true);

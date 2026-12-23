@@ -4156,11 +4156,11 @@
     },
     {
       "key": "ordNewOptAvail",
-      "value": "%s available",
+      "value": "{n} available",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "admin/order/order_new.html: 变体下拉选项的可用量（Go 侧拼接，order_create_page_handle.go）"
+      "remark": "admin/order/order_new.html: 变体下拉选项的可用量"
     },
     {
       "key": "ordNewOptChoose",

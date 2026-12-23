@@ -19,8 +19,24 @@
       "remark": "internal/module/comment/enums"
     },
     {
+      "key": "ErrCmtBadRate",
+      "value": "评分仅支持 1 到 5 星整数，且回复评论不支持评分。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
       "key": "ErrCmtBodyNeed",
       "value": "评论内容不能为空。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "comment",
+      "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "ErrCmtClosed",
+      "value": "当前已关闭评论功能。",
       "scope": "response",
       "httpCode": 200,
       "category": "comment",
@@ -409,6 +425,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/module/comment/enums"
+    },
+    {
+      "key": "cmtVerified",
+      "value": "已购",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/comment/comments.html"
     },
     {
       "key": "cmtWriteNoJs",

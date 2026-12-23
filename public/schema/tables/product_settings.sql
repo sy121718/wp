@@ -8,6 +8,7 @@ CREATE TABLE public.product_settings (
     default_bundle_layout text DEFAULT 'list'::text NOT NULL,
     catalog_page_size integer DEFAULT 12 NOT NULL,
     default_product_status text DEFAULT 'draft'::text NOT NULL,
+    allow_comments boolean DEFAULT true NOT NULL,
     comment_purchase_required boolean DEFAULT true NOT NULL,
     catalog_mode boolean DEFAULT false NOT NULL,
     new_badge_days integer DEFAULT 0 NOT NULL,
@@ -45,6 +46,8 @@ COMMENT ON COLUMN public.product_settings.default_bundle_layout IS '套装默认
 COMMENT ON COLUMN public.product_settings.catalog_page_size IS '前台商品目录默认每页条数（1–60，仅 pageSize 缺省时生效）';
 
 COMMENT ON COLUMN public.product_settings.default_product_status IS '新建商品默认状态：draft（草稿）/ published（直接发布，需通过可发布校验）';
+
+COMMENT ON COLUMN public.product_settings.allow_comments IS '是否允许商品评论总开关（关闭后前台隐藏评价表单且接口拒绝提交）';
 
 COMMENT ON COLUMN public.product_settings.comment_purchase_required IS '商品评论是否要求购买过该商品（true=已购可评，false=登录即可评，仍进审核队列）';
 

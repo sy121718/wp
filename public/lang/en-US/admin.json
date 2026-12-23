@@ -1008,19 +1008,11 @@
     },
     {
       "key": "aiFabTools",
-      "value": "This turn queried data ",
+      "value": "This turn queried data {n} times.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
-      "remark": "partials/ai_fab.html: 悬浮球：工具次数前缀，后接数字（handler 侧）"
-    },
-    {
-      "key": "aiFabToolsUnit",
-      "value": " times.",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "partials/ai_fab.html: 悬浮球：工具次数后缀，接在数字后（handler 侧）"
+      "remark": "partials/ai_fab.html: 悬浮球：本轮工具调用次数提示（handler 侧）"
     },
     {
       "key": "aiFabTruncated",
@@ -1165,6 +1157,46 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "我的 AI 页面"
+    },
+    {
+      "key": "auditLogTitle",
+      "value": "Operation Logs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "审计与日志中心标题"
+    },
+    {
+      "key": "auditTabMd",
+      "value": "Product Changes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "审计与日志中心标签"
+    },
+    {
+      "key": "auditTabOps",
+      "value": "Operation Logs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "审计与日志中心标签"
+    },
+    {
+      "key": "auditTabPay",
+      "value": "Payment Webhooks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "审计与日志中心标签"
+    },
+    {
+      "key": "auditTabSet",
+      "value": "Setting Changes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "审计与日志中心标签"
     },
     {
       "key": "catFindAncestor",
@@ -2391,6 +2423,62 @@
       "remark": "internal/templates/admin/login.html"
     },
     {
+      "key": "loginFxBlocks",
+      "value": "Floating blocks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginFxContour",
+      "value": "Topographic contours",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginFxOrbit",
+      "value": "Orbital loop",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginFxPreset",
+      "value": "Switch visual preset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginFxPrism",
+      "value": "Faceted prism",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginFxSwitch",
+      "value": "Switch visual style",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginFxWings",
+      "value": "Origami wings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
       "key": "loginHidePwd",
       "value": "Hide password",
       "scope": "admin_ui",
@@ -2441,6 +2529,22 @@
     {
       "key": "loginSubmitting",
       "value": "Signing in…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginTagMain",
+      "value": "Crafted pages,",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/login.html"
+    },
+    {
+      "key": "loginTagSub",
+      "value": "fired to static.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -3461,7 +3565,7 @@
     },
     {
       "key": "navSiteCfg",
-      "value": "Site Settings",
+      "value": "Project Settings",
       "scope": "admin_ui",
       "remark": "admin/admin"
     },
@@ -6751,6 +6855,30 @@
       "remark": "seo score check benchmark"
     },
     {
+      "key": "sysAppearDesc",
+      "value": "Control global console accent palette, default color mode, and login visual preset. Preview updates live.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysAppearSec",
+      "value": "Appearance & Login",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysBrandDom",
+      "value": "Login badge domain",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
       "key": "sysCountryHint",
       "value": "Used when a visitor address has no country, and as the default for shipping and tax rules.",
       "scope": "admin_ui",
@@ -6765,6 +6893,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "settings-tab"
+    },
+    {
+      "key": "sysCustomHex",
+      "value": "Custom accent color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
     },
     {
       "key": "sysDefCountry",
@@ -6807,6 +6943,14 @@
       "remark": "field: language URL scheme"
     },
     {
+      "key": "sysLivePrev",
+      "value": "Live login preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
       "key": "sysLocaleDesc",
       "value": "Site-wide default language and multilingual URL scheme; each project can override them in site settings.",
       "scope": "admin_ui",
@@ -6829,6 +6973,110 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "section: language"
+    },
+    {
+      "key": "sysLoginPre",
+      "value": "Login visual preset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysLoginSty",
+      "value": "Render style",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysModeDark",
+      "value": "Dark",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysModeLight",
+      "value": "Light",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysModeSys",
+      "value": "System",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysPalAmber",
+      "value": "Amber",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysPalCobalt",
+      "value": "Cobalt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysPalCustom",
+      "value": "Custom",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysPalMono",
+      "value": "Mono",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysPalOlive",
+      "value": "Olive",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysPalViolet",
+      "value": "Violet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysPalette",
+      "value": "Global accent palette",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
+      "key": "sysPrevHint",
+      "value": "Synced with theme tokens",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
     },
     {
       "key": "sysSaved",
@@ -6855,6 +7103,14 @@
       "remark": "save button"
     },
     {
+      "key": "sysTabAppear",
+      "value": "Appearance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
+    },
+    {
       "key": "sysTabLocale",
       "value": "Language",
       "scope": "admin_ui",
@@ -6869,6 +7125,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "settings-tab"
+    },
+    {
+      "key": "sysThemeMode",
+      "value": "Default color mode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/templates/admin/system/settings.html"
     },
     {
       "key": "sysTitle",

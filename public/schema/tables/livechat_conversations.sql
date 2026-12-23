@@ -1,5 +1,13 @@
 -- table: livechat_conversations（访客在线客服会话表，带工程隔离 RLS）
 
+-- @phase pre
+CREATE SEQUENCE public.livechat_conversations_short_code_seq
+    START WITH 101
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 16;
+
 -- @phase ddl
 CREATE TABLE public.livechat_conversations (
     id uuid NOT NULL,
@@ -22,6 +30,8 @@ CREATE TABLE public.livechat_conversations (
     create_time timestamp with time zone DEFAULT now() NOT NULL,
     update_time timestamp with time zone DEFAULT now() NOT NULL
 );
+
+ALTER SEQUENCE public.livechat_conversations_short_code_seq OWNED BY public.livechat_conversations.short_code;
 
 ALTER TABLE ONLY public.livechat_conversations FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.livechat_conversations ENABLE ROW LEVEL SECURITY;

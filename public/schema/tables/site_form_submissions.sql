@@ -52,6 +52,8 @@ CREATE INDEX idx_site_form_submissions_page ON public.site_form_submissions USIN
 
 CREATE INDEX idx_site_form_submissions_status ON public.site_form_submissions USING btree (project_id, status, create_time DESC, id DESC);
 
+CREATE INDEX idx_site_form_submissions_ip_recent ON public.site_form_submissions USING btree (project_id, visitor_ip_hash, create_time DESC) WHERE ((visitor_ip_hash)::text <> ''::text);
+
 -- @phase fk
 ALTER TABLE ONLY public.site_form_submissions
     ADD CONSTRAINT site_form_submissions_source_site_project_fkey FOREIGN KEY (source_site_id, project_id) REFERENCES public.sites(id, project_id);
