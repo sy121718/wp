@@ -349,10 +349,23 @@ func (d Driver) Initiate(ctx context.Context, cfg outbound.ChannelRuntimeConfig,
 	if err != nil || !strings.EqualFold(currency, in.Currency) || minor != in.AmountMinor {
 		return nil, outbound.ErrGateway
 	}
+	status := strings.ToLower(strings.TrimSpace(val(data, "status")))
 	target := val(data, "redirect_url")
 	action := outbound.PaymentAction{Type: "redirect", RedirectURL: target}
-	if d.Card && target == "" {
-		action.Type = "none"
+	if d.Card {
+		switch status {
+		case "failed", "declined", "decline", "cancelled", "canceled", "rejected", "error", "voided", "expired":
+			return nil, outbound.ErrGateway
+		}
+		if target == "" {
+			// 无 3DS 跳转时仅允许明确的受理/成功态，拒付或缺失状态不得视为发起成功。
+			switch status {
+			case "paid", "succeeded", "processing", "pending", "authorized":
+				action.Type = "none"
+			default:
+				return nil, outbound.ErrGateway
+			}
+		}
 	}
 	if val(data, "id") == "" || outbound.ValidateAction(d.Driver(), action) != nil {
 		return nil, outbound.ErrGateway

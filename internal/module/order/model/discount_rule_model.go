@@ -150,7 +150,7 @@ func (m *OrderModel) CustomerOrderStats(ctx context.Context, projectID string, u
 	email = strings.TrimSpace(email)
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.WithContext(ctx).Table("orders").Where("project_id = ?", projectID).
-			Where("status IN ?", []string{"paid", "shipped", "completed"})
+			Where("status IN ?", []string{"paid", "ready_to_ship", "partial_shipped", "shipped", "reshipping", "completed"})
 		switch {
 		case userID != nil:
 			q = q.Where("user_id = ?", *userID)
@@ -159,7 +159,7 @@ func (m *OrderModel) CustomerOrderStats(ctx context.Context, projectID string, u
 		default:
 			return nil
 		}
-		return q.Select("COUNT(*) AS cnt, COALESCE(SUM(total),0) AS spent").
+		return q.Select("COUNT(*) AS cnt, COALESCE(SUM(COALESCE(NULLIF(base_total, 0), total)),0) AS spent").
 			Row().Scan(&count, &spent)
 	})
 	return count, spent, err

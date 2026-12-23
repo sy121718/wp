@@ -30,24 +30,46 @@ type Provider struct {
 
 var _ fxcontract.RateProvider = (*Provider)(nil)
 
+func newHTTPClient() *http.Client {
+	return &http.Client{
+		Timeout:       15 * time.Second,
+		Transport:     httpclient.NewSafeTransport(false, 15*time.Second),
+		CheckRedirect: checkRedirect,
+	}
+}
+
+// checkRedirect 限制重定向跳数、拒绝空目标与非 HTTP(S) 协议，并禁止从 HTTPS 降级到 HTTP。
+func checkRedirect(req *http.Request, via []*http.Request) error {
+	if req == nil || req.URL == nil {
+		return fmt.Errorf("%w: 目标地址为空", httpclient.ErrRedirect)
+	}
+	if len(via) > httpclient.DefaultMaxRedirects {
+		return fmt.Errorf("%w: 超过 %d 跳", httpclient.ErrRedirect, httpclient.DefaultMaxRedirects)
+	}
+	scheme := strings.ToLower(req.URL.Scheme)
+	if scheme != "https" && scheme != "http" {
+		return fmt.Errorf("%w: 不支持的协议 %s", httpclient.ErrRedirect, req.URL.Scheme)
+	}
+	for _, prev := range via {
+		if prev != nil && prev.URL != nil && strings.EqualFold(prev.URL.Scheme, "https") && scheme != "https" {
+			return fmt.Errorf("%w: 禁止 HTTPS 协议降级", httpclient.ErrRedirect)
+		}
+	}
+	return nil
+}
+
 func New() *Provider {
 	return &Provider{
-		client: &http.Client{
-			Timeout:   15 * time.Second,
-			Transport: httpclient.NewSafeTransport(false, 15*time.Second),
-		},
-		url: endpoint,
+		client: newHTTPClient(),
+		url:    endpoint,
 	}
 }
 
 // NewWithURL 供测试注入桩地址。
 func NewWithURL(url string) *Provider {
 	return &Provider{
-		client: &http.Client{
-			Timeout:   15 * time.Second,
-			Transport: httpclient.NewSafeTransport(false, 15*time.Second),
-		},
-		url: url,
+		client: newHTTPClient(),
+		url:    url,
 	}
 }
 

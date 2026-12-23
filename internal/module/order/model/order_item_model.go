@@ -96,11 +96,12 @@ func (m *OrderItemModel) ListByOrderIDs(ctx context.Context, orderIDs []uint64) 
 
 // WorkbenchItemRow 是工作台所需的商品快照投影。
 type WorkbenchItemRow struct {
-	ID          uint64
-	OrderID     uint64
-	ProductName string
-	SKU         string
-	Quantity    int
+	ParentItemID *uint64
+	ID           uint64
+	OrderID      uint64
+	ProductName  string
+	SKU          string
+	Quantity     int
 }
 
 // WorkbenchItems 读取指定工程内订单的商品快照。
@@ -113,7 +114,7 @@ func (m *OrderItemModel) WorkbenchItems(ctx context.Context, projectID string, i
 		return tx.Table(OrderItemEntity{}.TableName()+" AS i").
 			Joins("JOIN "+OrderEntity{}.TableName()+" AS o ON o.id = i.order_id").
 			Where("o.project_id = ? AND i.order_id IN ?", projectID, ids).
-			Select("i.id, i.order_id, i.product_name, i.sku, i.quantity").Order("i.id").Scan(&rows).Error
+			Select("i.id, i.order_id, i.product_name, i.sku, i.quantity, i.parent_item_id").Order("i.id").Scan(&rows).Error
 	})
 	return rows, err
 }

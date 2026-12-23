@@ -30,11 +30,11 @@ type CartSnapshot struct {
 	Currency  string      `json:"currency"`
 
 	// RuleDiscount / FreeShipping / PayableTotal 是折扣规则试算结果（下单时以订单实际算价为准）。
-	RuleDiscount int64 `json:"ruleDiscount"`
-	FreeShipping bool  `json:"freeShipping"`
-	PayableTotal int64 `json:"payableTotal"`
-	Empty     bool        `json:"empty"`
-	Cookie    string      `json:"-"`
+	RuleDiscount int64  `json:"ruleDiscount"`
+	FreeShipping bool   `json:"freeShipping"`
+	PayableTotal int64  `json:"payableTotal"`
+	Empty        bool   `json:"empty"`
+	Cookie       string `json:"-"`
 }
 
 type CheckoutResp struct {

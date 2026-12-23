@@ -21,12 +21,11 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/pagination"
+
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/actor"
-	"go_wp/pkg/web/safepath"
 )
 
 const orderOperatorTypeAdmin = "admin"
@@ -321,7 +320,7 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) {
 		}
 	}
 
-	page, limit := orderPageWindow(query.Page, query.Limit, query.Offset)
+	page, limit := orderservice.ListPageParams(query.Page, query.Limit, query.Offset)
 	filter := orderFilterOf(query)
 	var ids []uint64
 	if mineOnly {
@@ -336,12 +335,7 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) {
 	// 用回执里的生效区间重建链接：起止只给一端时不把另一端补成空参数，
 	// 分页 / 详情返回也不会丢失用户刚选的时间窗。
 	filter.From, filter.To = data.FilterFrom, data.FilterTo
-	if data.Page > 0 {
-		page = data.Page
-	}
-	if data.Limit > 0 {
-		limit = data.Limit
-	}
+	page, limit = data.Pagination.Page, data.Pagination.Limit
 	orders := data.Orders
 
 	view := &orderdto.OrderListPageResp{
@@ -385,15 +379,7 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) {
 	}
 	view.HasFilter = view.ComputeHasFilter()
 
-	view.Pagination = pagination.Page{
-		Total: data.Total, Page: page, Limit: limit,
-		Base: safepath.WithParams("/admin/orders", map[string]string{
-			"project": selected, "status": filter.Status, "keyword": filter.Keyword,
-			"paymentMethod": filter.PaymentMethod, "createdVia": filter.CreatedVia,
-			"sourceSiteId": filter.SourceSiteID,
-			"from":         filter.From, "to": filter.To, "productId": filter.ProductID,
-		}),
-	}
+	view.Pagination = data.Pagination
 	pageview.RenderPage(c, OrderListPageTemplate, view)
 }
 
@@ -482,7 +468,7 @@ func (h *Handle) ordersPageData(c *web.Ctx, selected string, filter orderdto.Ord
 	// 用服务端收敛后的区间回填：模板与链接只展示生效值。
 	out.FilterFrom, out.FilterTo = list.From, list.To
 	out.Orders, out.Total = list.List, list.Total
-	out.Page, out.Limit = list.Page, list.Limit
+	out.Pagination = list.Pagination
 	out.Counts = countsFilled(list.Counts, orderStatusValues)
 	out.CountsAll = list.CountsAll
 	return out
@@ -530,7 +516,7 @@ func countsFilled(counts map[string]int64, keys []string) map[string]int64 {
 	return out
 }
 
-// 筛选标签只交状态取值与色调线索；文案由模板按 enumTone 取词，业务层不产出界面句子。
+// 筛选标签只交状态取值，文案与颜色均由模板决定。
 func statusTabValues(values []string) []orderdto.StatusTabResp {
 	out := make([]orderdto.StatusTabResp, 0, len(values))
 	for _, v := range values {
@@ -577,28 +563,6 @@ func countryLabelFn(c *web.Ctx, dict sysconfigcontract.DictReader) func(string) 
 		}
 		return code
 	}
-}
-
-// orderPageWindow 解析页面分页事实：缺 page 时按 offset 回算页码。
-func orderPageWindow(pageRaw, limitRaw, offsetRaw string) (page, limit int) {
-	page, _ = strconv.Atoi(strings.TrimSpace(pageRaw))
-	limit, _ = strconv.Atoi(strings.TrimSpace(limitRaw))
-	if page < 1 {
-		page = 1
-	}
-	if limit < 1 {
-		limit = 20
-	}
-	if limit > 100 {
-		limit = 100
-	}
-	if strings.TrimSpace(pageRaw) != "" {
-		return page, limit
-	}
-	if offset, err := strconv.Atoi(strings.TrimSpace(offsetRaw)); err == nil && offset > 0 {
-		page = offset/limit + 1
-	}
-	return page, limit
 }
 
 func orderQueryID(raw string) uint64 {

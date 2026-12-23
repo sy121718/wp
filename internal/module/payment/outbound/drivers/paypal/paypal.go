@@ -161,7 +161,11 @@ type order struct {
 }
 
 func (d *Driver) Initiate(ctx context.Context, cfg outbound.ChannelRuntimeConfig, in *outbound.InitiateReq) (*outbound.InitiateResp, error) {
-	body := map[string]any{"intent": "CAPTURE", "purchase_units": []any{map[string]any{"custom_id": in.OrderNo, "amount": amount{Currency: in.Currency, Value: outbound.FormatDecimal(in.AmountMinor, in.Currency)}}}, "payment_source": map[string]any{"paypal": map[string]any{"experience_context": map[string]string{"return_url": in.ReturnURL, "cancel_url": in.CancelURL, "brand_name": text(cfg, "brand_name"), "user_action": "PAY_NOW"}}}}
+	experience := map[string]string{"return_url": in.ReturnURL, "cancel_url": in.CancelURL, "user_action": "PAY_NOW"}
+	if brand := strings.TrimSpace(text(cfg, "brand_name")); brand != "" {
+		experience["brand_name"] = brand
+	}
+	body := map[string]any{"intent": "CAPTURE", "purchase_units": []any{map[string]any{"custom_id": in.OrderNo, "amount": amount{Currency: in.Currency, Value: outbound.FormatDecimal(in.AmountMinor, in.Currency)}}}, "payment_source": map[string]any{"paypal": map[string]any{"experience_context": experience}}}
 	var result order
 	if err := d.call(ctx, cfg, http.MethodPost, "/v2/checkout/orders", in.IdempotencyKey, body, &result); err != nil {
 		return nil, err
@@ -251,6 +255,8 @@ func (d *Driver) VerifyWebhook(ctx context.Context, cfg outbound.ChannelRuntimeC
 		return nil, err
 	}
 	switch event.Type {
+	case "PAYMENT.CAPTURE.REFUNDED", "PAYMENT.REFUND.PENDING", "PAYMENT.REFUND.FAILED":
+		return d.QueryRefund(ctx, cfg, event.Resource.ID)
 	case "CHECKOUT.ORDER.APPROVED":
 		out, err := d.Query(ctx, cfg, &outbound.QueryReq{ProviderTradeNo: event.Resource.ID})
 		if err != nil {
@@ -292,18 +298,64 @@ func (d *Driver) Refund(ctx context.Context, cfg outbound.ChannelRuntimeConfig, 
 		return nil, outbound.ErrGateway
 	}
 	body := map[string]any{"amount": amount{Currency: in.Currency, Value: outbound.FormatDecimal(in.AmountMinor, in.Currency)}}
-	var result capture
+	if in.RefundID != "" {
+		body["invoice_id"] = in.RefundID
+	}
+	var result refundDetail
 	if err := d.call(ctx, cfg, http.MethodPost, "/v2/payments/captures/"+url.PathEscape(ref)+"/refund", in.RefundNo, body, &result); err != nil {
 		return nil, err
 	}
-	status := "pending"
-	if result.Status == "COMPLETED" {
-		status = "succeeded"
-	} else if result.Status == "FAILED" || result.Status == "CANCELLED" {
-		status = "failed"
+	e, err := result.event()
+	if err != nil || e.AmountMinor != in.AmountMinor || !strings.EqualFold(e.Currency, in.Currency) || e.RefundID != "" && e.RefundID != in.RefundID || e.ProviderRequestID != "" && e.ProviderRequestID != ref {
+		return nil, outbound.ErrGateway
 	}
-	return &outbound.RefundResp{Status: status, ProviderRefundNo: result.ID}, nil
+	return e.RefundResult(), nil
 }
 
-// InitiateReplayWindow 是发起超时后允许使用原操作键的保守时限。
-func (*Driver) InitiateReplayWindow() time.Duration { return 5 * time.Minute }
+type refundDetail struct {
+	capture
+	InvoiceID string `json:"invoice_id"`
+	Links     []struct{ Rel, Href string }
+}
+
+func (r refundDetail) event() (*outbound.WebhookEvent, error) {
+	value, err := outbound.ParseToMinor(r.Amount.Value, r.Amount.Currency)
+	if err != nil || value <= 0 || r.ID == "" {
+		return nil, outbound.ErrGateway
+	}
+	e := &outbound.WebhookEvent{IsRefund: true, RefundID: r.InvoiceID, ProviderTradeNo: r.ID, AmountMinor: value, Currency: r.Amount.Currency, AckBody: "ok"}
+	for _, link := range r.Links {
+		if link.Rel == "up" {
+			u, err := url.Parse(link.Href)
+			if err != nil || !strings.HasPrefix(u.Path, "/v2/payments/captures/") {
+				return nil, outbound.ErrGateway
+			}
+			e.ProviderRequestID = strings.TrimPrefix(u.Path, "/v2/payments/captures/")
+		}
+	}
+	switch r.Status {
+	case "COMPLETED":
+		e.EventType = outbound.EventRefunded
+	case "FAILED", "CANCELLED":
+		e.EventType = outbound.EventFailed
+	case "PENDING":
+		e.EventType = outbound.EventPending
+	default:
+		return nil, outbound.ErrGateway
+	}
+	return e, nil
+}
+
+func (d *Driver) QueryRefund(ctx context.Context, cfg outbound.ChannelRuntimeConfig, id string) (*outbound.WebhookEvent, error) {
+	if id == "" {
+		return nil, outbound.ErrGateway
+	}
+	var result refundDetail
+	if err := d.call(ctx, cfg, http.MethodGet, "/v2/payments/refunds/"+url.PathEscape(id), "", nil, &result); err != nil {
+		return nil, err
+	}
+	if result.ID != id {
+		return nil, outbound.ErrGateway
+	}
+	return result.event()
+}

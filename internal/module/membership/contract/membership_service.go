@@ -2,6 +2,7 @@ package membershipcontract
 
 import (
 	"context"
+	"gorm.io/gorm"
 
 	membershipdto "go_wp/internal/module/membership/dto"
 	"go_wp/pkg/utils"
@@ -55,7 +56,7 @@ type TierAdminPort interface {
 }
 
 type PurchaseSource interface {
-	SpentTotalsByUser(ctx context.Context, projectID string) (totals map[uint64]int64, err error)
+	SpentTotalsByUserTx(ctx context.Context, tx *gorm.DB, projectID string) (totals map[uint64]int64, err error)
 }
 
 // PurchaseSourceLink 由 order 模块在构造完成后调用，回接会员的消费额来源。

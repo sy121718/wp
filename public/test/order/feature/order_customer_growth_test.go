@@ -125,3 +125,21 @@ func TestCustomerGrowthNeedsExplicitRange(t *testing.T) {
 		}
 	}
 }
+
+func TestCustomerRepurchaseCohortsDoNotOverlap(t *testing.T) {
+	_, m, svc := newRangeFixture(t)
+	for i, day := range []int{-2, 1, 2} {
+		mkGrowthOrder(t, m, summaryProjectA, []string{"before", "first", "again"}[i], "paid", 500, rangeTime(day), growthUser(715))
+	}
+	req := &orderdto.CustomerGrowthReq{ProjectID: summaryProjectA, From: "2026-09-01", To: "2026-09-05"}
+	old, err := svc.CustomerGrowthByRange(t.Context(), req)
+	if err != nil || old.RepurchaseRatePct != 100 || old.NewRepurchasers != 0 || old.ReturningCustomers != 1 {
+		t.Fatalf("老客不能被重复计入 %+v %v", old, err)
+	}
+	mkGrowthOrder(t, m, summaryProjectA, "new", "paid", 500, rangeTime(1), growthUser(716))
+	mkGrowthOrder(t, m, summaryProjectA, "repeat", "paid", 500, rangeTime(2), growthUser(716))
+	both, err := svc.CustomerGrowthByRange(t.Context(), req)
+	if err != nil || both.RepurchaseRatePct != 100 || both.NewRepurchasers != 1 || both.ReturningCustomers != 1 {
+		t.Fatalf("两个群组应互斥 %+v %v", both, err)
+	}
+}

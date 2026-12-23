@@ -2,6 +2,7 @@ package orderservice
 
 import (
 	"context"
+	"math/big"
 	"strings"
 	"time"
 
@@ -195,7 +196,7 @@ func (s *Service) ListCoupons(ctx context.Context, req *orderdto.CouponListReq) 
 		}
 	}
 	now := time.Now()
-	res = &orderdto.CouponListResp{List: make([]*orderdto.CouponResp, 0, len(list)), Total: total}
+	res = &orderdto.CouponListResp{Pagination: pagination.NewPage(total, page, limit), List: make([]*orderdto.CouponResp, 0, len(list)), Total: total}
 	if req.Page > 0 {
 		res.Page, res.Limit = page, limit
 	}
@@ -306,16 +307,15 @@ func toCouponResp(e *ordermodel.CouponEntity, now time.Time) *orderdto.CouponRes
 		DiscountType: e.DiscountType, DiscountValue: e.DiscountValue,
 		MinSubtotal:  e.MinSubtotal,
 		MaxUses:      e.MaxUses,
-		UsedCount:        e.UsedCount,
-		PerUserLimit:     e.PerUserLimit,
-		StartsAt:         utils.NewJSONTimePtr(e.StartsAt),
-		EndsAt:           utils.NewJSONTimePtr(e.EndsAt),
-		Status:           e.Status,
-		State:            state,
-		StateTone:        orderenums.CouponStateTone(state),
-		Remark:           e.Remark,
-		CreateTime:       utils.NewJSONTime(e.CreateTime),
-		UpdateTime:       utils.NewJSONTime(e.UpdateTime),
+		UsedCount:    e.UsedCount,
+		PerUserLimit: e.PerUserLimit,
+		StartsAt:     utils.NewJSONTimePtr(e.StartsAt),
+		EndsAt:       utils.NewJSONTimePtr(e.EndsAt),
+		Status:       e.Status,
+		State:        state,
+		Remark:       e.Remark,
+		CreateTime:   utils.NewJSONTime(e.CreateTime),
+		UpdateTime:   utils.NewJSONTime(e.UpdateTime),
 	}
 }
 
@@ -393,6 +393,10 @@ func validateCouponRule(e *ordermodel.CouponEntity) error {
 }
 
 func couponDiscount(e *ordermodel.CouponEntity, subtotal int64) int64 {
+	return couponDiscountWithRate(e, subtotal, nil)
+}
+
+func couponDiscountWithRate(e *ordermodel.CouponEntity, subtotal int64, toOrderRate *big.Rat) int64 {
 	if e == nil || subtotal <= 0 {
 		return 0
 	}
@@ -402,6 +406,9 @@ func couponDiscount(e *ordermodel.CouponEntity, subtotal int64) int64 {
 		d = subtotal * e.DiscountValue / 100
 	case ordermodel.CouponTypeFixed:
 		d = e.DiscountValue
+		if toOrderRate != nil && toOrderRate.Sign() > 0 {
+			d = convertCents(d, toOrderRate)
+		}
 	default:
 		return 0
 	}
@@ -416,8 +423,16 @@ func couponDiscount(e *ordermodel.CouponEntity, subtotal int64) int64 {
 }
 
 func couponRuleCheck(e *ordermodel.CouponEntity, subtotal int64, now time.Time) string {
+	return couponRuleCheckWithRate(e, subtotal, now, nil)
+}
+
+func couponRuleCheckWithRate(e *ordermodel.CouponEntity, subtotal int64, now time.Time, toOrderRate *big.Rat) string {
 	if e == nil {
 		return orderenums.ErrCouponNotFound
+	}
+	minSubtotal := e.MinSubtotal
+	if toOrderRate != nil && toOrderRate.Sign() > 0 && minSubtotal > 0 {
+		minSubtotal = convertCents(minSubtotal, toOrderRate)
 	}
 	switch {
 	case e.Status != ordermodel.CouponStatusEnabled:
@@ -428,7 +443,7 @@ func couponRuleCheck(e *ordermodel.CouponEntity, subtotal int64, now time.Time) 
 		return orderenums.ErrCouponExpired
 	case e.MaxUses > 0 && e.UsedCount >= e.MaxUses:
 		return orderenums.ErrCouponExhausted
-	case subtotal < e.MinSubtotal:
+	case subtotal < minSubtotal:
 		return orderenums.ErrCouponMinSubtotal
 	}
 	return ""
@@ -451,7 +466,7 @@ func couponState(e *ordermodel.CouponEntity, now time.Time) string {
 	return orderenums.CouponStateEnabled
 }
 
-func (s *Service) redeemCouponTx(ctx context.Context, tx *gorm.DB, e *ordermodel.CouponEntity, orderID uint64, orderNo string, subtotal, discount int64, userID *uint64, now time.Time) (err error) {
+func (s *Service) redeemCouponTx(ctx context.Context, tx *gorm.DB, e *ordermodel.CouponEntity, orderID uint64, orderNo string, subtotal, discount int64, userID *uint64, now time.Time, toOrderRate *big.Rat) (err error) {
 	if e == nil {
 		return nil
 	}
@@ -463,7 +478,7 @@ func (s *Service) redeemCouponTx(ctx context.Context, tx *gorm.DB, e *ordermodel
 		return orderenums.Err(orderenums.ErrCouponNotFound)
 	}
 	e = locked
-	if reason := couponRuleCheck(e, subtotal, now); reason != "" {
+	if reason := couponRuleCheckWithRate(e, subtotal, now, toOrderRate); reason != "" {
 		return orderenums.Err(reason)
 	}
 	if e.PerUserLimit > 0 && userID != nil {

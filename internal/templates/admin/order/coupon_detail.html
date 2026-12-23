@@ -1,7 +1,6 @@
 {* admin/order/coupon_detail.html — 优惠码详情：券面事实 + 最近核销记录（只读）。
    编辑仍是列表页抽屉；本页只回答「这张券是什么、被谁用过」。 *}
 {{extends "../layout.html"}}
-{{import "../partials/badge_shell.html"}}
 {{block pageTitle()}}{{t("cpnUseHeading", "核销记录")}}{{end}}
 {{block topbarTitle()}}{{t("cpnUseHeading", "核销记录")}}{{if .Coupon}} · {{.Coupon.Code}}{{end}}{{end}}
 {{block body()}}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
+	orderservice "go_wp/internal/module/order/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
@@ -13,7 +14,7 @@ import (
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/safepath"
+
 	"net/http"
 	"net/url"
 	"strconv"
@@ -91,7 +92,7 @@ func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) {
 		selected = projectcontract.PickSelected(query.Project, projects)
 	}
 
-	page, limit := orderPageWindow(query.Page, query.Limit, query.Offset)
+	page, limit := orderservice.ListPageParams(query.Page, query.Limit, query.Offset)
 	filter := orderdto.CouponPageFilter{
 		Status:  strings.TrimSpace(query.Status),
 		Keyword: strings.TrimSpace(query.Keyword),
@@ -109,7 +110,7 @@ func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) {
 		}
 	}
 	var coupons []*orderdto.CouponResp
-	var total int64
+	var pg pagination.Page
 	if selected != "" {
 		list, lerr := h.svc.ListCoupons(ctx, &orderdto.CouponListReq{
 			ProjectID: selected,
@@ -122,13 +123,8 @@ func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) {
 		if lerr != nil {
 			loadErrText = firstNonEmpty(loadErrText, couponFacingError(c, lerr))
 		} else {
-			coupons, total = list.List, list.Total
-			if list.Page > 0 {
-				page = list.Page
-			}
-			if list.Limit > 0 {
-				limit = list.Limit
-			}
+			coupons, pg = list.List, list.Pagination
+			page, limit = pg.Page, pg.Limit
 		}
 	}
 
@@ -138,7 +134,7 @@ func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) {
 		Projects:        projects,
 		SelectedProject: selected,
 		Coupons:         coupons,
-		Total:           total,
+		Total:           pg.Total,
 
 		StatusValues:      couponStatusFilterValues,
 		StateLabels:       couponStateLabelFacts(),
@@ -156,12 +152,7 @@ func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) {
 		Limit:     limit,
 	}
 
-	view.Pagination = pagination.Page{
-		Total: total, Page: page, Limit: limit,
-		Base: safepath.WithParams("/admin/coupons", map[string]string{
-			"project": selected, "status": filter.Status, "keyword": filter.Keyword,
-		}),
-	}
+	view.Pagination = pg
 	pageview.RenderPage(c, CouponListPageTemplate, view)
 }
 

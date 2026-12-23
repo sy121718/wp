@@ -37,10 +37,10 @@ const (
 )
 
 var orderCustomerGrowthSelect = "COUNT(*) AS ordering_customers, " +
-	"COUNT(*) FILTER (WHERE f.first_at >= ?) AS new_customers, " +
-	"COUNT(*) FILTER (WHERE f.first_at < ? AND " + customerRepurchaseWhere(0) + ") AS new_repurchasers, " +
+	"COUNT(*) FILTER (WHERE " + customerSegmentWhereNew + ") AS new_customers, " +
+	"COUNT(*) FILTER (WHERE " + customerSegmentWhereNew + " AND " + customerRepurchaseWhere(0) + ") AS new_repurchasers, " +
 	"COUNT(*) FILTER (WHERE " + customerRepurchaseWhere(0) + ") AS repurchasers, " +
-	"COUNT(*) FILTER (WHERE f.first_at < ?) AS returning_customers"
+	"COUNT(*) FILTER (WHERE " + customerSegmentWhereReturning + ") AS returning_customers"
 
 type OrderCustomerGrowthRow struct {
 	OrderingCustomers int64 `gorm:"column:ordering_customers"`

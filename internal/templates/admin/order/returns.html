@@ -8,8 +8,7 @@
      · 显示判断写在用它的地方（哪些表单渲染、徽章什么颜色、状态说明说哪一句）；
      · 写动作经 JSON API 返回成品回执，成功后刷新页面；列表上下文由 .ListQuery 保留。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
-{{import "../partials/csrf_field.html"}}
+{{import "../partials/enum_badge_class.html"}}
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
@@ -44,7 +43,7 @@
                 {{range _, tab := statusTabs}}
                 {{sv := tab.Value}}
                 {{cnt := (sv == "" ? .CountsAll : .Counts[sv])}}
-                <a class="badge badge-{{enumTone("returnStatus", sv)}}{{if sv == .FilterStatus}} is-active{{end}}" href="{{ safeURL(sprintf("/admin/returns?%s&status=%s", listQuery, sv)) }}" {{if sv == .FilterStatus}}aria-current="page"{{end}}>{{if sv == .FilterStatus}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else}}{{label := returnLabels[sv]}}{{t(label.Key, label.Fallback)}}{{end}} {{if sv == "requested" || sv == "received"}}<strong>{{cnt}}</strong>{{else}}{{cnt}}{{end}}</a>
+                <a class="{{yield enumBadgeClass(statusKind="returnStatus", statusValue=sv, active=(sv == .FilterStatus))}}" href="{{ safeURL(sprintf("/admin/returns?%s&status=%s", listQuery, sv)) }}" {{if sv == .FilterStatus}}aria-current="page"{{end}}>{{if sv == .FilterStatus}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else}}{{label := returnLabels[sv]}}{{t(label.Key, label.Fallback)}}{{end}} {{if sv == "requested" || sv == "received"}}<strong>{{cnt}}</strong>{{else}}{{cnt}}{{end}}</a>
                 {{end}}
                             </div>
             <form method="get" action="/admin/returns" class="filter-fields" data-auto-filter>
@@ -96,7 +95,7 @@
             {* 批量条只在有权限且有数据时渲染：空表或只读用户不出现。 *}
             {{if canBulk && len(returns) > 0}}
             <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
-                <input type="text" class="form-input" name="remark" autocomplete="off" placeholder="{{t("retPhBulkRemark", "备注（同意时可选；批量拒绝时作为拒绝理由，必填）")}}">
+                <x-input type="text" name="remark" autocomplete="off" :placeholder='t("retPhBulkRemark", "备注（同意时可选；批量拒绝时作为拒绝理由，必填）")' />
                 {{if canApprove}}
                 <button type="button" class="btn btn-sm btn-primary" data-requires-js hidden data-write
                         form="ret-bulk-approve-form"
@@ -129,12 +128,12 @@
         {{if .LoadErr != ""}}
         {{include "../partials/empty_state.html" map("title", t("uiLoadFailTitle", "这一页的数据没能读出来"))}}
         {{else if len(.Projects) == 0}}
-        {{yield emptyStateOpen()}}
+        <x-empty>
             <p class="empty-title">{{t("retListNilNoPrj", "还没有站点工程")}}</p>
             <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{t("retNoProjLink", "页面管理")}}</a></div>
-        {{yield emptyStateClose()}}
+        </x-empty>
         {{else}}
-        {{yield emptyStateOpen()}}
+        <x-empty>
             <p class="empty-title">{{if selectedProject}}{{t("retListEmptyPrj", "这个工程还没有退货申请")}}{{else}}{{t("retListNilNoPrj", "还没有站点工程")}}{{end}}</p>
             {{if .FilterOrderID > 0 || .FilterStatus != ""}}
             <div class="empty-actions">
@@ -142,7 +141,7 @@
                 {{if .FilterStatus != ""}}<a class="btn" href="{{ safeURL(sprintf("/admin/returns?%s&status=", (listQuery))) }}">{{t("retColStatus", "状态")}} · {{t("ordtaball", "全部")}}</a>{{end}}
             </div>
             {{end}}
-        {{yield emptyStateClose()}}
+        </x-empty>
         {{end}}
             </td></tr>
             {{else}}
@@ -180,7 +179,7 @@
             <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         </form>
         {{end}}
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        <x-pagination :page='.["Pagination"]' :path='sprintf("/admin/returns?%s", listQuery)' />
     </x-list-card>
 </div>
 {{end}}

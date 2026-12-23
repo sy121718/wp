@@ -10,7 +10,7 @@
     <div class="form-grid">
         <input type="hidden" name="kind" value="fee">
         <x-field id="adj-amount" :label='t("oeOvValue", "金额")' required>
-        <input class="form-input" id="adj-amount" type="number" name="amount" step="0.01" min="0" required>
+        <x-input id="adj-amount" type="number" name="amount" step="0.01" min="0.01" required />
         </x-field>
         <x-field id="adj-day" :label='t("oeAdjDay", "记账日")'>
         <input class="form-input" id="adj-day" type="date" name="adjustDay">

@@ -68,8 +68,10 @@ func (f *ReplaceItemForm) ToReq() *ReplaceItemReq {
 		NewSKUCode: strings.TrimSpace(f.NewSKUCode), Quantity: f.Quantity, Reason: strings.TrimSpace(f.Reason),
 	}
 	for _, raw := range f.VoucherIDs {
-		if id := atoiU64(raw); id > 0 {
-			out.AttachmentIDs = append(out.AttachmentIDs, int64(id))
+		for _, part := range strings.Split(raw, ",") {
+			if id := atoiU64(part); id > 0 {
+				out.AttachmentIDs = append(out.AttachmentIDs, int64(id))
+			}
 		}
 	}
 	return out

@@ -6,7 +6,8 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
-	ordercontract "go_wp/internal/module/order/contract"
+	"errors"
+	"github.com/google/uuid"
 	orderdto "go_wp/internal/module/order/dto"
 	paymenthttp "go_wp/internal/module/payment/inbound/http"
 	"go_wp/pkg/facing"
@@ -191,14 +192,29 @@ func TestPaymentExternalReportLandsOrderAndFeeOnce(t *testing.T) {
 	}
 }
 
-type fixedRefundPort struct {
-	calls  atomic.Int32
-	status string
+type refundGateway struct {
+	outbound.Gateway
+	calls      atomic.Int32
+	queryCalls atomic.Int32
+	event      outbound.WebhookEvent
+	pendingID  string
 }
 
-func (f *fixedRefundPort) RefundOrder(_ context.Context, req *ordercontract.RefundRequest) (*ordercontract.RefundResult, error) {
-	f.calls.Add(1)
-	return &ordercontract.RefundResult{Status: f.status, ProviderRefundNo: "test-refund-1"}, nil
+func (g *refundGateway) Refund(_ context.Context, _ outbound.ChannelRuntimeConfig, _ *outbound.RefundReq) (*outbound.RefundResp, error) {
+	g.calls.Add(1)
+	if g.pendingID == "" {
+		return nil, context.DeadlineExceeded
+	}
+	return &outbound.RefundResp{Status: "pending", ProviderRefundNo: g.pendingID}, nil
+}
+func (g *refundGateway) QueryRefund(context.Context, outbound.ChannelRuntimeConfig, string) (*outbound.WebhookEvent, error) {
+	g.queryCalls.Add(1)
+	event := g.event
+	return &event, nil
+}
+func (g *refundGateway) VerifyWebhook(context.Context, outbound.ChannelRuntimeConfig, *outbound.RawWebhookReq) (*outbound.WebhookEvent, error) {
+	event := g.event
+	return &event, nil
 }
 
 func TestOriginalRefundWaitsForConfirmationAndSettlesOnce(t *testing.T) {
@@ -206,11 +222,53 @@ func TestOriginalRefundWaitsForConfirmationAndSettlesOnce(t *testing.T) {
 	const project = "1359eba1-6d27-4edc-8911-65172f611ab2"
 	support.SeedProjectRow(t, db, project, "退款测试")
 	orders := orderservice.NewService(orderservice.ServiceDeps{DB: db, Projects: fixedProjectIDs{project}})
-	port := &fixedRefundPort{status: "pending"}
-	orders.LinkRefund(port)
+	port := &refundGateway{Gateway: drivers.All()["mock"]}
+	gateways := map[string]outbound.Gateway{"mock": port}
+	pay := paymentservice.NewService(db, orders, gateways, "refund-fixture")
+	orders.LinkRefund(pay)
+	if err := pay.SaveChannel(t.Context(), &paymentdto.ChannelWriteReq{ProjectID: project, Code: "mock", Driver: "mock", Title: "Mock", Mode: "sandbox", Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	channels, err := model.NewStore(db).Channels(t.Context(), project)
+	if err != nil || len(channels) != 1 {
+		t.Fatal(err)
+	}
+	charge := func(id uint64, amount int64) {
+		no := "PAY-" + strconv.FormatUint(id, 10)
+		now := time.Now()
+		if err := db.Create(&model.Transaction{ID: uuid.NewString(), ProjectID: project, ChannelID: channels[0].ID, ChannelCode: "mock", Driver: "mock", Kind: "charge", Status: "succeeded", OrderID: id, OrderNo: no, Currency: "USD", AmountMinor: amount, ProviderTradeNo: "trade-" + no, IdempotencyKey: "charge:" + no, ActionPayload: map[string]any{}, CreateTime: now, UpdateTime: now}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	charge(100, 10000)
+	charge(102, 10000)
 	if err := db.Exec("INSERT INTO orders (id, project_id, order_no, currency, total, status) VALUES (100, ?, 'PAY-100', 'USD', 10000, 'paid')", project).Error; err != nil {
 		t.Fatal(err)
 	}
+	now := time.Now()
+	if err := db.Table("orders").Create(map[string]any{
+		"id": 101, "project_id": project, "order_no": "PAY-101", "currency": "USD", "total": 10000, "status": "completed", "completed_at": now, "frozen_at": now,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, original := range []bool{false, true} {
+		err := orders.RefundOrder(t.Context(), &orderdto.RefundOrderReq{OrderID: 101, Original: original, Reason: "冻结单"})
+		if status, _ := facing.StatusOf(err); status != 409 || port.calls.Load() != 0 {
+			t.Fatalf("冻结单应先拒绝、不得外发 %v 调用 %d", err, port.calls.Load())
+		}
+	}
+	if err := db.Table("orders").Create(map[string]any{
+		"id": 102, "project_id": project, "order_no": "PAY-102", "currency": "USD", "total": 10000, "status": "paid",
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := orders.RefundNoReturn(t.Context(), &orderdto.RefundNoReturnReq{OrderID: 102, ProjectID: project, Amount: 1, Reason: "已有退款"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := orders.RefundOrder(t.Context(), &orderdto.RefundOrderReq{OrderID: 102, Original: true, Reason: "再次全退"}); err == nil || port.calls.Load() != 0 {
+		t.Fatalf("超额全退不得外发 %v 调用 %d", err, port.calls.Load())
+	}
+
 	// 模拟先收到网关待确认，再收到同一个原路操作的明确结果。
 	original := &orderdto.RefundOrderReq{OrderID: 100, Original: true, Reason: "test"}
 	if status, _ := facing.StatusOf(orders.RefundOrder(t.Context(), original)); status != 409 {
@@ -219,19 +277,130 @@ func TestOriginalRefundWaitsForConfirmationAndSettlesOnce(t *testing.T) {
 	if status, _ := facing.StatusOf(orders.RefundOrder(t.Context(), &orderdto.RefundOrderReq{OrderID: 100, Reason: "manual"})); status != 409 {
 		t.Fatalf("待确认期间应禁止人工退款，实际 %d", status)
 	}
-	port.status = "succeeded"
+
+	if err := orders.RefundOrder(t.Context(), original); err == nil || port.calls.Load() != 1 {
+		t.Fatalf("未知退款不得重发 %v", err)
+	}
+	port.event = outbound.WebhookEvent{EventType: outbound.EventRefunded, RefundNo: "order-PAY-100", OrderNo: "PAY-100", ProviderTradeNo: "test-refund-1", Currency: "USD", AmountMinor: 10000}
+	webhook := func() error {
+		_, err := pay.HandleWebhook(t.Context(), project, "mock", &outbound.RawWebhookReq{})
+		return err
+	}
+	port.event.AmountMinor++
+	if err := webhook(); err == nil {
+		t.Fatal("不得接受错误金额")
+	}
+	port.event.AmountMinor--
+	port.event.Currency = "EUR"
+	if err := webhook(); err == nil {
+		t.Fatal("不得接受错误币种")
+	}
+	port.event.Currency = "USD"
+	fail := errors.New("ledger failure")
+	if err := db.Callback().Create().Before("gorm:create").Register("test:fail-ledger", func(tx *gorm.DB) {
+		if tx.Statement.Table == "order_fees" {
+			tx.AddError(fail)
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := webhook(); !errors.Is(err, fail) {
+		t.Fatalf("应返回订单入账错误 %v", err)
+	}
+	db.Callback().Create().Remove("test:fail-ledger")
+	var refund model.Transaction
+	if err := db.Where("order_id=? AND kind=?", 100, "refund").Take(&refund).Error; err != nil || refund.Status != "succeeded" || refund.ActionPayload["settled"] == true {
+		t.Fatalf("应保留未入账的成功结果 %+v %v", refund, err)
+	}
+	pay = paymentservice.NewService(db, orders, gateways, "refund-fixture")
+	orders.LinkRefund(pay)
+	done := make(chan error, 2)
 	for range 2 {
-		if err := orders.RefundOrder(t.Context(), original); err != nil {
+		go func() { done <- webhook() }()
+	}
+	for range 2 {
+		if err := <-done; err != nil {
 			t.Fatal(err)
 		}
 	}
-	if port.calls.Load() != 2 {
-		t.Fatalf("退款确认及重放次数 %d", port.calls.Load())
+	var count int64
+	if err := db.Table("order_fees").Where("order_id=? AND kind=?", 100, "refund").Count(&count).Error; err != nil || count != 1 {
+		t.Fatalf("重复回执应只入账一次 %d %v", count, err)
 	}
 	var got struct{ Status, OriginalRefundRef, TransactionID string }
 	if err := db.Table("orders").Where("id = ?", 100).Take(&got).Error; err != nil || got.Status != "refunded" || got.OriginalRefundRef != "" || got.TransactionID != "test-refund-1" {
 		t.Fatalf("退款结果 %v, %v", got, err)
 	}
+	if err := orders.RefundOrder(t.Context(), original); err != nil || port.calls.Load() != 1 {
+		t.Fatalf("终态重复请求 %v", err)
+	}
+	for _, id := range []uint64{103, 104, 105, 106, 107} {
+		if err := db.Table("orders").Create(map[string]any{"id": id, "project_id": project, "order_no": "PAY-" + strconv.FormatUint(id, 10), "currency": "USD", "total": 10000, "status": "paid"}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	charge(103, 8000)
+	charge(104, 10000)
+	charge(106, 10000)
+	for _, id := range []uint64{103, 105} {
+		if err := orders.RefundOrder(t.Context(), &orderdto.RefundOrderReq{OrderID: id, Original: true}); err == nil {
+			t.Fatal("额度不足或无支付流水应拒绝")
+		}
+		if err := db.Table("orders").Where("id=?", id).Take(&got).Error; err != nil || got.OriginalRefundRef != "" || got.Status != "paid" || port.calls.Load() != 1 {
+			t.Fatalf("预检拒绝不得锁单或外发 %+v %v", got, err)
+		}
+	}
+	for _, id := range []uint64{104, 106} {
+		no := "PAY-" + strconv.FormatUint(id, 10)
+		port.pendingID = "ref-" + no
+		req := &orderdto.RefundOrderReq{OrderID: id, Original: true, Reason: "pending"}
+		if err := orders.RefundOrder(t.Context(), req); err == nil {
+			t.Fatal("待确认不得成功")
+		}
+		port.event = outbound.WebhookEvent{IsRefund: true, EventType: outbound.EventFailed, RefundNo: "order-" + no, OrderNo: no, ProviderTradeNo: port.pendingID, Currency: "USD", AmountMinor: 10000}
+		want := "paid"
+		if id == 106 {
+			want = "refunded"
+			port.event.EventType = outbound.EventRefunded
+		}
+		for range 2 {
+			if err := orders.RefundOrder(t.Context(), req); (err == nil) != (id == 106) {
+				t.Fatalf("查询终态错误 %s %v", no, err)
+			}
+		}
+		if err := db.Table("orders").Where("id=?", id).Take(&got).Error; err != nil || got.OriginalRefundRef != "" || got.Status != want {
+			t.Fatalf("回查后未释放订单 %+v %v", got, err)
+		}
+	}
+	if port.calls.Load() != 3 || port.queryCalls.Load() != 2 {
+		t.Fatalf("退款/查询次数 %d/%d", port.calls.Load(), port.queryCalls.Load())
+	}
+
+	charge(107, 10000)
+	if err := db.Table("order_returns").Create(map[string]any{"id": 123, "order_id": 107, "order_no": "PAY-107", "project_id": project, "return_no": "RT-107", "status": "received", "refund_amount": 2400}).Error; err != nil {
+		t.Fatal(err)
+	}
+	port.pendingID = ""
+	if _, err := orders.ReceiveReturn(t.Context(), &orderdto.ReturnReceiveReq{ReturnID: 123, Original: true, OperatorID: 72, OperatorName: "operator"}); err == nil {
+		t.Fatal("部分退款待确认时不得结案")
+	}
+	port.event = outbound.WebhookEvent{EventType: outbound.EventRefunded, OrderNo: "PAY-107", RefundNo: "return-RT-107", ProviderTradeNo: "REFUND-107", Currency: "USD", AmountMinor: 2400}
+	for range 2 {
+		if err := webhook(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.Table("orders").Where("id=?", 107).Take(&got).Error; err != nil || got.Status != "paid" || got.OriginalRefundRef != "" {
+		t.Fatalf("部分退款主单 %+v %v", got, err)
+	}
+	var rt struct{ Status, TransactionID string }
+	if err := db.Table("order_returns").Where("id=?", 123).Take(&rt).Error; err != nil || rt.Status != "completed" || rt.TransactionID != "REFUND-107" {
+		t.Fatalf("异步退货未结案 %+v %v", rt, err)
+	}
+	if err := db.Table("order_fees").Where("order_id=? AND kind=? AND reason=? AND amount=? AND operator_name=?", 107, "refund", "RT-107", 2400, "operator").Count(&count).Error; err != nil || count != 1 {
+		t.Fatalf("退货单应保留原操作人并入账一次 %d %v", count, err)
+	}
+
 }
 
 type fixedProjectIDs []string
@@ -335,12 +504,39 @@ func TestPaymentMockCashierInstantAndRefundFlow(t *testing.T) {
 		t.Fatalf("支付手续费应为 70，实际 %v err=%v", fees, err)
 	}
 
+	// 配置损坏时未外发，修复后仅在原退款流水上恢复。
+	if err := db.Model(&model.Channel{}).Where("project_id = ?", project).Update("encrypted_secrets", "bad-config").Error; err != nil {
+		t.Fatal(err)
+	}
+	refundReq := &orderdto.RefundOrderReq{OrderID: 201, Original: true, Reason: "mock-refund"}
+	if err := ledger.RefundOrder(t.Context(), refundReq); err == nil {
+		t.Fatal("配置损坏应阻止退款")
+	}
+	refundRow := func() model.Transaction {
+		var row model.Transaction
+		if err := db.Where("project_id = ? AND idempotency_key = ?", project, "refund:order-MOCK-201").Take(&row).Error; err != nil {
+			t.Fatal(err)
+		}
+		return row
+	}
+	failed := refundRow()
+	if failed.Status != "failed" || failed.ErrorCode != "runtime_config_error" {
+		t.Fatalf("应记录尚未外发的配置错误 %+v", failed)
+	}
+	if err := db.Model(&model.Channel{}).Where("project_id = ?", project).Update("encrypted_secrets", channels[0].EncryptedSecrets).Error; err != nil {
+		t.Fatal(err)
+	}
+
 	// 4. 模拟原路退款（succeeded）。
-	if err := ledger.RefundOrder(t.Context(), &orderdto.RefundOrderReq{OrderID: 201, Original: true, Reason: "mock-refund"}); err != nil {
+	if err := ledger.RefundOrder(t.Context(), refundReq); err != nil {
 		t.Fatalf("模拟原路退款失败: %v", err)
 	}
 	if err := db.Table("orders").Where("id = ?", 201).Pluck("status", &orderStatus).Error; err != nil || orderStatus != "refunded" {
 		t.Fatalf("原路退款后订单应为 refunded，实际 %s err=%v", orderStatus, err)
+	}
+
+	if got := refundRow(); got.ID != failed.ID || got.Status != "succeeded" || got.ErrorCode != "" || got.ProviderTradeNo == "" {
+		t.Fatalf("同一退款应恢复成功 %+v", got)
 	}
 
 	// 5. 切换为 instant 模式 + refund_outcome=failed：下单即支付入账，退款按失败处理。

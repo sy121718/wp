@@ -3,10 +3,12 @@ package membershipservice
 import (
 	"context"
 	"errors"
+	"math"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	membershipcontract "go_wp/internal/module/membership/contract"
@@ -108,8 +110,19 @@ var (
 )
 
 func requireProject(projectID string) error {
-	if strings.TrimSpace(projectID) == "" {
+	pid := strings.TrimSpace(projectID)
+	if pid == "" {
 		return membershipenums.Err(membershipenums.ErrProjectRequired)
+	}
+	if _, err := uuid.Parse(pid); err != nil {
+		return membershipenums.Err(membershipenums.ErrInvalidParam)
+	}
+	return nil
+}
+
+func validateSortOrder(sortOrder int) error {
+	if sortOrder < math.MinInt32 || sortOrder > math.MaxInt32 {
+		return membershipenums.Err(membershipenums.ErrInvalidParam)
 	}
 	return nil
 }

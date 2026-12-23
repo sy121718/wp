@@ -2,6 +2,7 @@ package orderhttp
 
 import (
 	"context"
+	orderservice "go_wp/internal/module/order/service"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -18,7 +19,6 @@ import (
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/safepath"
 )
 
 // ReturnListPageTemplate 是退货列表页模板。
@@ -59,7 +59,7 @@ func (h *Handle) ReturnsPage(c *web.Ctx) {
 		selected = projectcontract.PickSelected(query.Project, projects)
 	}
 
-	page, limit := orderPageWindow(query.Page, query.Limit, query.Offset)
+	page, limit := orderservice.ListPageParams(query.Page, query.Limit, query.Offset)
 	filter := orderdto.ReturnPageFilter{
 		Status:    strings.TrimSpace(query.Status),
 		Keyword:   strings.TrimSpace(query.Keyword),
@@ -67,7 +67,7 @@ func (h *Handle) ReturnsPage(c *web.Ctx) {
 		ProductID: strings.TrimSpace(query.ProductID),
 	}
 
-	returns, counts, total, page, limit, loadErrText := h.loadReturnsPageData(
+	returns, counts, pg, loadErrText := h.loadReturnsPageData(
 		ctx, c, selected, filter, page, limit, loadErrText)
 
 	view := &orderdto.ReturnListPageResp{
@@ -77,7 +77,7 @@ func (h *Handle) ReturnsPage(c *web.Ctx) {
 
 		Returns: returns,
 		Counts:  counts,
-		Total:   total,
+		Total:   pg.Total, Pagination: pg,
 
 		CountsAll: countsAll(counts),
 
@@ -91,30 +91,23 @@ func (h *Handle) ReturnsPage(c *web.Ctx) {
 
 		LoadErr: loadErrText,
 
-		ListQuery: returnListQuery(selected, filter, page, limit),
+		ListQuery: returnListQuery(selected, filter, pg.Page, pg.Limit),
 
 		CountryLabel: countryLabelFunc(c, h.dict),
-		Page:         page,
-		Limit:        limit,
+		Page:         pg.Page,
+		Limit:        pg.Limit,
 	}
 
-	view.Pagination = pagination.Page{
-		Total: total, Page: page, Limit: limit,
-		Base: safepath.WithParams("/admin/returns", map[string]string{
-			"project": selected, "status": filter.Status, "keyword": filter.Keyword,
-			"productId": filter.ProductID,
-		}),
-	}
 	pageview.RenderPage(c, ReturnListPageTemplate, view)
 }
 
 func (h *Handle) loadReturnsPageData(ctx context.Context, c *web.Ctx, selected string,
 	filter orderdto.ReturnPageFilter, page, limit int, loadErrText string) (
-	returns []*orderdto.ReturnResp, counts map[string]int64, total int64, curPage, curLimit int, errText string) {
+	returns []*orderdto.ReturnResp, counts map[string]int64, pg pagination.Page, errText string) {
 	counts = countsFilled(nil, returnStatusValues)
-	curPage, curLimit, errText = page, limit, loadErrText
+	errText = loadErrText
 	if selected == "" {
-		return nil, counts, 0, curPage, curLimit, errText
+		return nil, counts, pg, errText
 	}
 	list, lerr := h.svc.ListReturns(ctx, &orderdto.ReturnListReq{
 		ProjectID: selected,
@@ -126,15 +119,9 @@ func (h *Handle) loadReturnsPageData(ctx context.Context, c *web.Ctx, selected s
 		Limit:     limit,
 	})
 	if lerr != nil {
-		return nil, counts, 0, curPage, curLimit, firstNonEmpty(errText, orderFacingError(c, lerr))
+		return nil, counts, pg, firstNonEmpty(errText, orderFacingError(c, lerr))
 	}
-	if list.Page > 0 {
-		curPage = list.Page
-	}
-	if list.Limit > 0 {
-		curLimit = list.Limit
-	}
-	return list.List, countsFilled(list.Counts, returnStatusValues), list.Total, curPage, curLimit, errText
+	return list.List, countsFilled(list.Counts, returnStatusValues), list.Pagination, errText
 }
 
 func returnFilterOf(query *orderdto.ReturnPageQuery) orderdto.ReturnPageFilter {

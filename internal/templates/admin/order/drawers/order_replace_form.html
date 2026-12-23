@@ -11,20 +11,23 @@
             {{end}}
         </select>
         </x-field>
+        <x-field id="rep-product" :label='t("odReplaceProd", "新商品 ID")' required>
+        <x-input id="rep-product" type="text" name="newProductId" required maxlength="64" />
+        </x-field>
         <x-field id="rep-sku" :label='t("odReplaceSku", "新 SKU")' required>
-        <input class="form-input" id="rep-sku" type="text" name="newSkuCode" required maxlength="64">
+        <x-input id="rep-sku" type="text" name="newSkuCode" required maxlength="64" />
         </x-field>
         <x-field id="rep-qty" :label='t("odReplaceQty", "数量")'>
-        <input class="form-input" id="rep-qty" type="number" name="quantity" min="1" value="1">
+        <x-input id="rep-qty" type="number" name="quantity" min="1" value="1" />
         </x-field>
         <x-field id="rep-variant" :label='t("odReplaceVar", "新变体 ID（可选）")'>
-        <input class="form-input" id="rep-variant" type="text" name="newVariantId" maxlength="64">
+        <x-input id="rep-variant" type="text" name="newVariantId" maxlength="64" />
         </x-field>
         <x-field id="rep-reason" :label='t("oeFeeReason", "原因")' required wide>
         <textarea class="form-textarea" id="rep-reason" name="reason" rows="3" required maxlength="255"></textarea>
         </x-field>
         <x-field id="rep-vouchers" :label='t("odVouchers", "凭证 ID（逗号分隔）")' required wide>
-        <input class="form-input" id="rep-vouchers" type="text" name="attachmentIds" required placeholder="1,2,3">
+        <x-input id="rep-vouchers" type="text" name="attachmentIds" required placeholder="1,2,3" />
         </x-field>
     </div>
     <p class="hint">{{ t("odReplaceHint", "换品会释放旧的预占并预占新 SKU，留一条不可改删的原购记录；不影响已发包裹。") }}</p>

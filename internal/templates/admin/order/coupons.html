@@ -16,9 +16,6 @@
 
    行内写操作按钮用 form="<id>" 关联表格外的 .hidden-form（HTML 不允许 form 嵌套）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/badge_shell.html"}}
-{{import "../partials/empty_state_shell.html"}}
-{{import "../partials/csrf_field.html"}}
 {{block pageTitle()}}{{t("cpnHeading", "优惠码")}}{{end}}
 {{block body()}}
 
@@ -138,7 +135,7 @@
         {{if .LoadErr != ""}}
         {{include "../partials/empty_state.html" map("title", t("uiLoadFailTitle", "这一页的数据没能读出来"))}}
         {{else}}
-        {{yield emptyStateOpen()}}
+        <x-empty>
             <p class="empty-title">{{if !selectedProject}}{{t("cpnListNilNoPrj", "还没有站点工程")}}{{else if .FilterKeyword}}{{t("cpnNoMatchLead", "没有匹配「")}}{{.FilterKeyword}}{{t("cpnNoMatchTail", "」的优惠码")}}{{else if .FilterStatus}}{{t("cpnNilByStatus", "这个状态下没有优惠码")}}{{else}}{{t("cpnListEmptyPrj", "这个工程还没有优惠码")}}{{end}}</p>
             <div class="empty-actions">
                 {{if !selectedProject}}
@@ -155,7 +152,7 @@
                 {{end}}
                 {{end}}
             </div>
-        {{yield emptyStateClose()}}
+        </x-empty>
         {{end}}
             </td></tr>
             {{else}}
@@ -216,7 +213,7 @@
             {{csrfField()}}
         </form>
         {{end}}
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        <x-pagination :page='.["Pagination"]' :path='sprintf("%s?%s", base, listQuery)' />
     </x-list-card>
 
     {* 行内写操作表单必须放在表格外：HTML 不允许 form 嵌套，

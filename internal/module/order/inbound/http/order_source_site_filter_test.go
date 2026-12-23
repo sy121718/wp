@@ -2,6 +2,7 @@ package orderhttp
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -26,7 +27,7 @@ func (s *orderSourceSiteStubService) ListOrders(_ context.Context, req *orderdto
 	cp := *req
 	s.gotReq = &cp
 	return &orderdto.OrderListResp{
-		Total: s.total,
+		Pagination: pagination.NewPage(s.total, req.Page, req.Limit), Total: s.total,
 		Page:  req.Page,
 		Limit: req.Limit,
 	}, nil

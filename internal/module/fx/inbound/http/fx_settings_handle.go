@@ -25,7 +25,7 @@ const FxRateFormTemplate = "admin/system/drawers/fx_rate_form.html"
 type PageService interface {
 	fxcontract.Service
 	SettingsPageData(ctx context.Context, q *fxdto.SettingsQuery) (*fxdto.SettingsPageResp, error)
-	RateFormData(ctx context.Context, projectID, quote string) (*fxdto.RateFormResp, error)
+	RateFormData(ctx context.Context, projectID, base, quote string) (*fxdto.RateFormResp, error)
 }
 
 type fxSettingsHandle struct {
@@ -58,7 +58,7 @@ func (h *fxSettingsHandle) FxRateForm(c *web.Ctx) {
 		pageview.FailParam(c, "fx")
 		return
 	}
-	data, serr := h.svc.RateFormData(c.Request().Context(), q.Project, q.Quote)
+	data, serr := h.svc.RateFormData(c.Request().Context(), q.Project, q.Base, q.Quote)
 	if serr != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, "fx", serr)
 		return

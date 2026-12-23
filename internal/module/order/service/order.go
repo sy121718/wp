@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"math/big"
 	"strings"
 	"time"
 
@@ -299,7 +300,19 @@ func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrder
 		return nil, err
 	}
 
-	appliedCoupon, discount, err := s.resolveCoupon(ctx, projectID, req.CouponCode, subtotal)
+	currency := orderCurrencyOf(req)
+	fx, err := s.orderFXSnapshot(ctx, projectID, currency, orderCurrency())
+	if err != nil {
+		return nil, err
+	}
+	var toOrderRate *big.Rat
+	if fx != nil {
+		if r, ok := new(big.Rat).SetString(strings.TrimSpace(fx.Rate)); ok && r.Sign() > 0 {
+			toOrderRate = new(big.Rat).Inv(r)
+		}
+	}
+
+	appliedCoupon, discount, err := s.resolveCoupon(ctx, projectID, req.CouponCode, subtotal, toOrderRate)
 	if err != nil {
 		return nil, err
 	}
@@ -313,12 +326,6 @@ func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrder
 	shipping := req.ShippingTotal
 	if shipping < 0 {
 		shipping = 0
-	}
-	var fxRatePtr *string
-
-	fxRate, fxBase := s.orderFXSnapshot(ctx, orderCurrencyOf(req), orderCurrency())
-	if fxRate != "" {
-		fxRatePtr = &fxRate
 	}
 
 	userID := s.resolveDraftUserID(ctx, req)
@@ -366,11 +373,9 @@ func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrder
 		CustomerName:  strings.TrimSpace(req.CustomerName),
 		CustomerPhone: strings.TrimSpace(req.CustomerPhone),
 
-		Currency: orderCurrencyOf(req),
+		Currency: currency,
 
-		FXRate:     fxRatePtr,
-		FXBaseCode: fxBase,
-		Subtotal:   subtotal,
+		Subtotal: subtotal,
 
 		DiscountTotal: discount,
 		ShippingTotal: shipping,
@@ -404,6 +409,10 @@ func (s *Service) buildOrderDraft(ctx context.Context, req *orderdto.CreateOrder
 		CreateTime:         now,
 		UpdateTime:         now,
 	}
+	if fx != nil {
+		head.FXRate, head.FXRateID, head.FXBaseCode = &fx.Rate, &fx.RateID, fx.QuoteCode
+	}
+
 	if head.Attribution, err = marshalAttribution(req.Attribution); err != nil {
 		return nil, err
 	}
@@ -542,7 +551,7 @@ func variantIDsOf(req *orderdto.CreateOrderReq) []string {
 	return out
 }
 
-func (s *Service) resolveCoupon(ctx context.Context, projectID, couponCode string, subtotal int64) (*ordermodel.CouponEntity, int64, error) {
+func (s *Service) resolveCoupon(ctx context.Context, projectID, couponCode string, subtotal int64, toOrderRate *big.Rat) (*ordermodel.CouponEntity, int64, error) {
 	code := normalizeCouponCode(couponCode)
 	if code == "" {
 		return nil, 0, nil
@@ -554,10 +563,10 @@ func (s *Service) resolveCoupon(ctx context.Context, projectID, couponCode strin
 	if ce == nil {
 		return nil, 0, orderenums.Err(orderenums.ErrCouponNotFound)
 	}
-	if reason := couponRuleCheck(ce, subtotal, time.Now()); reason != "" {
+	if reason := couponRuleCheckWithRate(ce, subtotal, time.Now(), toOrderRate); reason != "" {
 		return nil, 0, errors.New(reason)
 	}
-	return ce, couponDiscount(ce, subtotal), nil
+	return ce, couponDiscountWithRate(ce, subtotal, toOrderRate), nil
 }
 
 func (s *Service) provisionGuestAccountTx(ctx context.Context, tx *gorm.DB, req *orderdto.CreateOrderReq) (*uint64, *usercontract.GuestAccountMail, error) {
@@ -673,7 +682,13 @@ func (s *Service) persistOrderTx(ctx context.Context, tx *gorm.DB, d *orderDraft
 	}); lerr != nil {
 		return lerr
 	}
-	if rerr := s.redeemCouponTx(ctx, tx, d.appliedCoupon, d.head.ID, d.head.OrderNo, d.subtotal, d.couponDiscount, d.head.UserID, d.now); rerr != nil {
+	var toOrderRate *big.Rat
+	if d.head.FXRate != nil {
+		if r := s.orderBaseRate(d.head); r.Sign() > 0 {
+			toOrderRate = new(big.Rat).Inv(r)
+		}
+	}
+	if rerr := s.redeemCouponTx(ctx, tx, d.appliedCoupon, d.head.ID, d.head.OrderNo, d.subtotal, d.couponDiscount, d.head.UserID, d.now, toOrderRate); rerr != nil {
 		return rerr
 	}
 

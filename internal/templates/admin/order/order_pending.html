@@ -74,7 +74,7 @@
             </table>
         </div>
     </form>
-    {{pagerBar(.Pagination, "/admin/orders/pending")}}
+    {{pagerBar(.Pagination, .["req_path"])}}
     </x-list-card>
 </div>
 {{end}}

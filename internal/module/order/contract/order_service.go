@@ -58,6 +58,7 @@ type OrderService interface {
 
 	GetOrder(ctx context.Context, req *orderdto.GetOrderReq) (res *orderdto.OrderDetailResp, err error)
 
+	ExportOrders(ctx context.Context, project string, query *orderdto.OrderExportQuery) ([]orderdto.OrderExportRow, error)
 	ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (res *orderdto.OrderListResp, err error)
 
 	ChangeStatus(ctx context.Context, req *orderdto.ChangeStatusReq) (err error)

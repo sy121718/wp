@@ -23,6 +23,14 @@ type OrderListPageQuery struct {
 	Offset  string `form:"offset"`
 }
 
+// OrderExportQuery 缺省 IDs 才按筛选导出，显式空值也要校验。
+type OrderExportQuery struct {
+	OrderListPageQuery
+	IDs    []string `form:"ids"`
+	Format string   `form:"format"`
+	Fields []string `form:"fields"`
+}
+
 // OrderDetailPageQuery 是订单详情页的查询：列表上下文原样带回，便于返回列表。
 type OrderDetailPageQuery struct {
 	Origin        string `form:"from"`
@@ -111,7 +119,7 @@ type ReturnPageQuery struct {
 	Keyword string `form:"keyword"`
 	// ProductID 按商品筛选退货单（来自商品概览页的带参跳转）。
 	ProductID string `form:"productId"`
-	OrderID string `form:"orderId"`
+	OrderID   string `form:"orderId"`
 	// ReturnID 只用于把旧链接引导到独立详情页，列表本身不再加载详情。
 	ReturnID string `form:"returnId"`
 	Page     string `form:"page"`
@@ -121,22 +129,22 @@ type ReturnPageQuery struct {
 
 // ReturnDetailPageQuery 是退货详情页的查询：列表上下文原样带回。
 type ReturnDetailPageQuery struct {
-	Project  string `form:"project"`
-	ReturnID string `form:"returnId"`
-	Status   string `form:"status"`
-	Keyword  string `form:"keyword"`
-	OrderID  string `form:"orderId"`
+	Project   string `form:"project"`
+	ReturnID  string `form:"returnId"`
+	Status    string `form:"status"`
+	Keyword   string `form:"keyword"`
+	OrderID   string `form:"orderId"`
 	ProductID string `form:"productId"`
 }
 
 // ReturnActionPageQuery 是退货处置动作页的查询：退货单身份 + 列表上下文。
 type ReturnActionPageQuery struct {
-	Project  string `form:"project"`
-	Action   string `form:"action"`
-	ReturnID string `form:"returnId"`
-	Status   string `form:"status"`
-	Keyword  string `form:"keyword"`
-	OrderID  string `form:"orderId"`
+	Project   string `form:"project"`
+	Action    string `form:"action"`
+	ReturnID  string `form:"returnId"`
+	Status    string `form:"status"`
+	Keyword   string `form:"keyword"`
+	OrderID   string `form:"orderId"`
 	ProductID string `form:"productId"`
 }
 

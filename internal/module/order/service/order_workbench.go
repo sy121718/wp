@@ -95,7 +95,7 @@ func (s *Service) PendingWorkbench(ctx context.Context, projectID, filter string
 	const limit = 20
 	page = max(page, 1)
 	if projectID == "" {
-		return &orderdto.PendingWorkbenchView{Status: filter, Page: 1, Limit: limit}, nil
+		return &orderdto.PendingWorkbenchView{Pagination: pagination.NewPage(0, 1, limit), Status: filter, Page: 1, Limit: limit}, nil
 	}
 	rows, total, err := s.PendingWorkbenchOrders(ctx, projectID, filter, pagination.PageOffset(page, limit), limit)
 	if err != nil {
@@ -122,7 +122,7 @@ func (s *Service) PendingWorkbench(ctx context.Context, projectID, filter string
 		}
 		r.Overdue = r.Status == ordermodel.OrderStatusShipped && r.ShippedAt != nil && !r.ShippedAt.Time().After(cutoff)
 	}
-	return &orderdto.PendingWorkbenchView{SelectedProject: projectID, Orders: rows, Status: filter, Total: total, Page: page, Limit: limit}, nil
+	return &orderdto.PendingWorkbenchView{Pagination: pagination.NewPage(total, page, limit), SelectedProject: projectID, Orders: rows, Status: filter, Total: total, Page: page, Limit: limit}, nil
 }
 
 // WorkbenchCards 仅计算账号有权查看的工作台数据。
@@ -219,7 +219,7 @@ func (s *Service) AftersaleWorkbench(ctx context.Context, projectID string, quer
 	qCopy.ServiceType = singleType
 	qCopy.ServiceTypes = serviceTypes
 	if projectID == "" {
-		return &orderdto.AftersaleWorkbenchView{Query: qCopy, Page: pagination.Page{Page: 1, Limit: limit}, Counts: map[string]int64{
+		return &orderdto.AftersaleWorkbenchView{Query: qCopy, Page: pagination.NewPage(0, 1, limit), Counts: map[string]int64{
 			ordermodel.ReturnStatusRequested: 0, ordermodel.ReturnStatusApproved: 0, ordermodel.ReturnStatusReceived: 0,
 		}}, nil
 	}
@@ -228,6 +228,15 @@ func (s *Service) AftersaleWorkbench(ctx context.Context, projectID string, quer
 	if err != nil {
 		return nil, err
 	}
+	pg := pagination.NewPage(total, page, limit)
+	if pg.Page != page && total > 0 {
+		filter.Offset = pagination.PageOffset(pg.Page, limit)
+		rows, _, err = s.returns.List(ctx, filter)
+		if err != nil {
+			return nil, err
+		}
+	}
+	qCopy.Page = pg.Page
 	counts, err := s.returns.CountByStatus(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -236,7 +245,7 @@ func (s *Service) AftersaleWorkbench(ctx context.Context, projectID string, quer
 		counts[status] += 0
 	}
 	out := &orderdto.AftersaleWorkbenchView{SelectedProject: projectID, Query: qCopy, Counts: counts}
-	out.Page = pagination.Page{Total: total, Page: page, Limit: limit}
+	out.Page = pg
 	for _, r := range rows {
 		canCancel, canRefund, err := s.aftersaleActions(ctx, r)
 		if err != nil {
@@ -288,13 +297,16 @@ func (s *Service) fillPackageProgress(ctx context.Context, projectID string, row
 			return err
 		}
 		for _, plan := range plans {
+			if plan.Status == "cancelled" {
+				continue
+			}
 			row.Packages++
 			if plan.Status == "packed" {
 				row.ShippedPackages++
 			}
 		}
 		if slices.Contains(shippingWorkbenchStatuses, row.Status) {
-			allocated, err := s.allItemsAllocatedTx(ctx, tx, &ordermodel.OrderEntity{ID: row.ID, ProjectID: projectID}, plans)
+			allocated, err := s.allItemsAllocatedTx(ctx, tx, &ordermodel.OrderEntity{ID: row.ID, ProjectID: projectID})
 			if err != nil {
 				return err
 			}
@@ -306,25 +318,19 @@ func (s *Service) fillPackageProgress(ctx context.Context, projectID string, row
 
 // DispatchItems 交出尚未分配到包裹的订单行及剩余件数。
 func (s *Service) DispatchItems(ctx context.Context, projectID string, orderID uint64) (out []orderdto.WorkbenchItem, err error) {
-	err = s.orders.Transaction(ctx, func(tx *gorm.DB) error {
-		plans, err := s.orders.ListPackagePlansTx(ctx, tx, projectID, orderID)
-		if err != nil {
-			return err
+	items, err := s.items.WorkbenchItems(ctx, projectID, []uint64{orderID})
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.shipments.Progress(ctx, projectID, []uint64{orderID})
+	if err != nil {
+		return nil, err
+	}
+	progress := shipmentProgressOf(rows)
+	for _, item := range items {
+		if left := item.Quantity - progress.allocated[item.ID]; left > 0 && item.ParentItemID == nil {
+			out = append(out, orderdto.WorkbenchItem{ID: item.ID, ProductName: item.ProductName, Quantity: left, SKUCode: item.SKU})
 		}
-		quantities, err := s.orders.PackageQuantitiesTx(ctx, tx, projectID, plans)
-		if err != nil {
-			return err
-		}
-		items, err := s.items.ListByOrderIDTx(ctx, tx, orderID)
-		if err != nil {
-			return err
-		}
-		for _, item := range items {
-			if left := item.Quantity - quantities[item.ID]; left > 0 && item.ParentItemID == nil {
-				out = append(out, orderdto.WorkbenchItem{ID: item.ID, ProductName: item.ProductName, Quantity: left, SKUCode: item.SKU})
-			}
-		}
-		return nil
-	})
-	return out, err
+	}
+	return out, nil
 }

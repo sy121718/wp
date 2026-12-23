@@ -7,17 +7,20 @@ import (
 
 	"gorm.io/gorm"
 
+	"go_wp/pkg/i18n"
 	"go_wp/pkg/rls"
 )
 
 const orderBucketSelect = "COUNT(*) AS order_count, " +
 	"COUNT(*) FILTER (WHERE o.status = ANY(string_to_array(?, ',')::text[])) AS paid_order_count, " +
+	"BOOL_OR(" + invalidFXSQL + ") FILTER (WHERE o.status = ANY(string_to_array(?, ',')::text[])) AS invalid_fx, " +
 	"COALESCE(SUM(" + orderNetTotalSQLExpr + ") FILTER (WHERE o.status = ANY(string_to_array(?, ',')::text[])), 0) AS net_sales"
 
 const orderDailyBucketSelect = "date_trunc('day', o.create_time AT TIME ZONE 'UTC')::date AS day, " + orderBucketSelect
 
 type OrderDailyPoint struct {
-	Day time.Time `gorm:"column:day"`
+	InvalidFX bool      `gorm:"column:invalid_fx"`
+	Day       time.Time `gorm:"column:day"`
 
 	OrderCount int64 `gorm:"column:order_count"`
 
@@ -37,7 +40,7 @@ func (m *OrderModel) DailyByRange(ctx context.Context, projectID string, from, t
 		return tx.Table(OrderEntity{}.TableName()+" AS o").
 			Select(orderDailyBucketSelect,
 				strings.Join(DefaultSalesStatuses, ","),
-				strings.Join(ReturnedStatuses, ","),
+				strings.ToUpper(strings.TrimSpace(i18n.GetDefaultCurrency())), strings.Join(DefaultSalesStatuses, ","),
 				strings.Join(DefaultSalesStatuses, ",")).
 			Where("o.project_id = ?", projectID).
 			Where("o.create_time >= ?", from).
@@ -46,6 +49,11 @@ func (m *OrderModel) DailyByRange(ctx context.Context, projectID string, from, t
 			Order("day").
 			Scan(&rows).Error
 	})
+	for _, row := range rows {
+		if row.InvalidFX {
+			return nil, errMissingSnapshot
+		}
+	}
 	return rows, err
 }
 
@@ -62,7 +70,7 @@ func (m *OrderModel) HourlyByRange(ctx context.Context, projectID string, from, 
 		return tx.Table(OrderEntity{}.TableName()+" AS o").
 			Select(orderHourlyBucketSelect,
 				strings.Join(DefaultSalesStatuses, ","),
-				strings.Join(ReturnedStatuses, ","),
+				strings.ToUpper(strings.TrimSpace(i18n.GetDefaultCurrency())), strings.Join(DefaultSalesStatuses, ","),
 				strings.Join(DefaultSalesStatuses, ",")).
 			Where("o.project_id = ?", projectID).
 			Where("o.create_time >= ?", from).
@@ -71,5 +79,10 @@ func (m *OrderModel) HourlyByRange(ctx context.Context, projectID string, from, 
 			Order("day").
 			Scan(&rows).Error
 	})
+	for _, row := range rows {
+		if row.InvalidFX {
+			return nil, errMissingSnapshot
+		}
+	}
 	return rows, err
 }

@@ -1,6 +1,8 @@
 package membershipdto
 
 import (
+	"math"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -24,8 +26,8 @@ type AssignmentsPageQuery struct {
 	TierIDs []string `form:"tierId"`
 	Source  string   `form:"source"`
 	UserID  string   `form:"userId"`
-	Page    string   `form:"page"`
-	Limit   string   `form:"limit"`
+	Page    int      `form:"page"`
+	Limit   int      `form:"limit"`
 }
 
 type GetTierReq struct {
@@ -132,8 +134,15 @@ type TierFormReq struct {
 	SortOrder       string `form:"sortOrder"`
 	IsDefault       string `form:"isDefault"`
 	Remark          string `form:"remark"`
+	RemarkSet       bool   `form:"-"`
 	FreeShipping    string `form:"freeShipping"`
 	DiscountPercent string `form:"discountPercent"`
+}
+
+// BindForm 记录表单中是否显式提交了 remark 键，以区分「清空备注」与「未提交该字段」。
+func (f *TierFormReq) BindForm(v url.Values) error {
+	f.RemarkSet = v.Has("remark")
+	return nil
 }
 
 type EntitlementFormReq struct {
@@ -215,14 +224,14 @@ func (f *TierFormReq) UpdateReq() (*UpdateTierReq, error) {
 		name := f.Name
 		req.Name = &name
 	}
-	if strings.TrimSpace(f.Remark) != "" {
+	if f.RemarkSet || strings.TrimSpace(f.Remark) != "" {
 		remark := f.Remark
 		req.Remark = &remark
 	}
 	if strings.TrimSpace(f.SortOrder) != "" {
 		sortOrder, perr := ParseIntField(f.SortOrder)
-		if perr != nil {
-			return nil, perr
+		if perr != nil || sortOrder < math.MinInt32 || sortOrder > math.MaxInt32 {
+			return nil, membershipenums.Err(membershipenums.ErrInvalidParam)
 		}
 		v := int(sortOrder)
 		req.SortOrder = &v
@@ -270,6 +279,9 @@ func (f *TierFormReq) CreateReq() (*CreateTierReq, error) {
 	if strings.TrimSpace(f.SortOrder) != "" {
 		if sortOrder, err = ParseIntField(f.SortOrder); err != nil {
 			return nil, err
+		}
+		if sortOrder < math.MinInt32 || sortOrder > math.MaxInt32 {
+			return nil, membershipenums.Err(membershipenums.ErrInvalidParam)
 		}
 	}
 	return &CreateTierReq{

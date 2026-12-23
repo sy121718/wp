@@ -1,9 +1,11 @@
 package paypal
 
 import (
+	paymentdto "go_wp/internal/module/payment/dto"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -22,6 +24,10 @@ func TestOrdersWebhookCaptureAndRefund(t *testing.T) {
 		case "/v1/oauth2/token":
 			raw = `{"access_token":"test-token","expires_in":1200}`
 		case "/v2/checkout/orders":
+			body, _ := io.ReadAll(r.Body)
+			if strings.Contains(string(body), "brand_name") {
+				t.Errorf("未设置的品牌必须省略 %s", body)
+			}
 			if r.Header.Get("PayPal-Request-Id") != "stable-init" {
 				t.Error("缺少发起幂等键")
 			}
@@ -35,8 +41,8 @@ func TestOrdersWebhookCaptureAndRefund(t *testing.T) {
 				t.Error("缺少捕获幂等键")
 			}
 			raw = completed
-		case "/v2/payments/captures/CAP-1/refund":
-			raw = `{"id":"REFUND-1","status":"COMPLETED"}`
+		case "/v2/payments/captures/CAP-1/refund", "/v2/payments/refunds/REFUND-1":
+			raw = `{"id":"REFUND-1","status":"COMPLETED","amount":{"currency_code":"USD","value":"5.00"}}`
 		default:
 			t.Errorf("未预期 PayPal 地址 %s", r.URL.Path)
 			w.WriteHeader(404)
@@ -66,8 +72,13 @@ func TestOrdersWebhookCaptureAndRefund(t *testing.T) {
 	if err != nil || event.EventType != outbound.EventPaid || event.ProviderRequestID != "CAP-1" {
 		t.Fatalf("捕获: %v %v", event, err)
 	}
-	refund, err := d.Refund(t.Context(), cfg, &outbound.RefundReq{ProviderTradeNo: event.ProviderTradeNo, ProviderRequestID: event.ProviderRequestID})
+	refund, err := d.Refund(t.Context(), cfg, &outbound.RefundReq{RefundReq: paymentdto.RefundReq{AmountMinor: 500, Currency: "USD"}, ProviderTradeNo: event.ProviderTradeNo, ProviderRequestID: event.ProviderRequestID})
 	if err != nil || refund.Status != "succeeded" || refund.ProviderRefundNo != "REFUND-1" {
 		t.Fatalf("退款: %v %v", refund, err)
+	}
+
+	event, err = d.VerifyWebhook(t.Context(), cfg, &outbound.RawWebhookReq{Header: h, Body: []byte(`{"event_type":"PAYMENT.CAPTURE.REFUNDED","resource":{"id":"REFUND-1"}}`)})
+	if err != nil || !event.IsRefund || event.EventType != outbound.EventRefunded || event.AmountMinor != 500 || event.ProviderTradeNo != "REFUND-1" {
+		t.Fatalf("退款回查 %+v %v", event, err)
 	}
 }

@@ -360,6 +360,12 @@ func (m *ReturnModel) SumQuantityAndAmountByOrderItemsTx(ctx context.Context, tx
 
 func (m *ReturnModel) SumReceivedQuantityByOrderItemsTx(ctx context.Context, tx *gorm.DB,
 	projectID string, orderID uint64, orderItemIDs []uint64) (sums map[uint64]int, err error) {
+	return m.SumReceivedQuantityExcludingReturnTx(ctx, tx, projectID, orderID, 0, orderItemIDs)
+}
+
+// SumReceivedQuantityExcludingReturnTx 汇总订单行历史已收货/已完结退货量，可排除当前退货单自身。
+func (m *ReturnModel) SumReceivedQuantityExcludingReturnTx(ctx context.Context, tx *gorm.DB,
+	projectID string, orderID, excludeReturnID uint64, orderItemIDs []uint64) (sums map[uint64]int, err error) {
 	sums = map[uint64]int{}
 	if orderID == 0 || len(orderItemIDs) == 0 {
 		return sums, nil
@@ -367,6 +373,15 @@ func (m *ReturnModel) SumReceivedQuantityByOrderItemsTx(ctx context.Context, tx 
 	ids, ierr := m.IDsByOrderTx(ctx, tx, projectID, orderID, ReturnedStatuses)
 	if ierr != nil {
 		return nil, ierr
+	}
+	if excludeReturnID > 0 {
+		filtered := make([]uint64, 0, len(ids))
+		for _, id := range ids {
+			if id != excludeReturnID {
+				filtered = append(filtered, id)
+			}
+		}
+		ids = filtered
 	}
 	if len(ids) == 0 {
 		return sums, nil
@@ -385,6 +400,16 @@ func (m *ReturnModel) SumReceivedQuantityByOrderItemsTx(ctx context.Context, tx 
 		sums[r.OrderItemID] = int(r.Qty)
 	}
 	return sums, nil
+}
+
+// ListCompletedByOrderTx 读取订单下全部已完结退货单（含访客退货与后台售后）。
+func (m *ReturnModel) ListCompletedByOrderTx(ctx context.Context, tx *gorm.DB, projectID string, orderID uint64) ([]ReturnEntity, error) {
+	var rows []ReturnEntity
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	err := tx.WithContext(ctx).Where("project_id = ? AND order_id = ? AND status = ?", projectID, orderID, ReturnStatusCompleted).Find(&rows).Error
+	return rows, err
 }
 
 // FindByWarehouseRefTx 读取引用仓库单据的售后单。

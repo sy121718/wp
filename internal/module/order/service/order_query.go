@@ -2,15 +2,19 @@ package orderservice
 
 import (
 	"context"
-	json "go_wp/pkg/jsonx"
+	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
+	"go_wp/pkg/facing"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/export"
 )
 
 func (s *Service) GetOrder(ctx context.Context, req *orderdto.GetOrderReq) (res *orderdto.OrderDetailResp, err error) {
@@ -80,6 +84,48 @@ func resolveListOffset(page, offset, limit, defaultLimit int) (normLimit, resOff
 	return normLimit, offset
 }
 
+// ExportOrders 只按偏移量读取，整页恰好到达总数时不再请求下一页。
+func (s *Service) ExportOrders(ctx context.Context, project string, query *orderdto.OrderExportQuery) ([]orderdto.OrderExportRow, error) {
+	if query == nil {
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	req := orderdto.ListOrderReq{
+		ProjectID: project, Status: query.Status, Keyword: strings.TrimSpace(query.Keyword),
+		PaymentMethod: strings.TrimSpace(query.PaymentMethod), CreatedVia: strings.TrimSpace(query.CreatedVia),
+		SourceSiteID: query.SourceSiteID, ProductID: query.ProductID, From: query.From, To: query.To, Limit: 200,
+	}
+	for _, raw := range query.IDs {
+		for _, part := range strings.Split(raw, ",") {
+			id, err := strconv.ParseUint(strings.TrimSpace(part), 10, 63)
+			if err != nil || id == 0 {
+				return nil, orderenums.Err(orderenums.ErrInvalidParam)
+			}
+			req.IDs = append(req.IDs, id)
+		}
+	}
+	var rows []orderdto.OrderExportRow
+	for {
+		req.Offset = len(rows)
+		page, err := s.ListOrders(ctx, &req)
+		if err != nil {
+			return nil, err
+		}
+		if page.Total > export.MaxRows || len(rows)+len(page.List) > export.MaxRows {
+			return nil, facing.WithStatus(export.ErrTooManyRows, http.StatusBadRequest)
+		}
+		for _, o := range page.List {
+			rows = append(rows, orderdto.OrderExportRow{
+				OrderResp: o, SubtotalMajor: float64(o.Subtotal) / 100, DiscountMajor: float64(o.DiscountTotal) / 100,
+				ShippingMajor: float64(o.ShippingTotal) / 100, TotalMajor: float64(o.Total) / 100,
+				PaymentName: firstNonEmpty(o.PaymentMethodTitle, o.PaymentMethod), CreatedAt: o.CreateTime.String(),
+			})
+		}
+		if len(page.List) < req.Limit || int64(len(rows)) >= page.Total {
+			return rows, nil
+		}
+	}
+}
+
 func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (res *orderdto.OrderListResp, err error) {
 	if req == nil || req.ProjectID == "" {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
@@ -144,7 +190,7 @@ func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (r
 	if err != nil {
 		return nil, err
 	}
-	res = &orderdto.OrderListResp{
+	res = &orderdto.OrderListResp{Pagination: pagination.NewPage(total, page, limit),
 		List:      make([]*orderdto.OrderResp, 0, len(list)),
 		Total:     total,
 		Counts:    counts,
@@ -275,7 +321,7 @@ func (s *Service) GetVisitorOrder(ctx context.Context, req *orderdto.VisitorOrde
 func toOrderResp(e *ordermodel.OrderEntity) *orderdto.OrderResp {
 	r := &orderdto.OrderResp{
 		ID: e.ID, ProjectID: e.ProjectID, OrderNo: e.OrderNo, Status: e.Status,
-		UserID:        e.UserID, CustomerEmail: e.CustomerEmail, CustomerName: e.CustomerName,
+		UserID: e.UserID, CustomerEmail: e.CustomerEmail, CustomerName: e.CustomerName,
 		CustomerPhone: e.CustomerPhone, Currency: e.Currency,
 		Subtotal: e.Subtotal, DiscountTotal: e.DiscountTotal,
 		ShippingTotal: e.ShippingTotal, TaxTotal: e.TaxTotal, Total: e.Total,
@@ -391,4 +437,15 @@ func isOrderStatus(v string) bool {
 	default:
 		return false
 	}
+}
+
+// ListPageParams 兼容查询中的偏移量。显式页码优先，默认每页 20 条。
+func ListPageParams(rawPage, rawLimit, rawOffset string) (int, int) {
+	page, limit := pagination.ParsePageParams(rawPage, rawLimit)
+	if strings.TrimSpace(rawPage) == "" {
+		if offset, err := strconv.Atoi(strings.TrimSpace(rawOffset)); err == nil && offset > 0 {
+			page = offset/limit + 1
+		}
+	}
+	return page, limit
 }

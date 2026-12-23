@@ -74,7 +74,11 @@ func convertCents(cents int64, rate *big.Rat) int64 {
 	v := new(big.Rat).Mul(new(big.Rat).SetInt64(cents), rate)
 
 	half := big.NewRat(1, 2)
-	v.Add(v, half)
+	if v.Sign() < 0 {
+		v.Sub(v, half)
+	} else {
+		v.Add(v, half)
+	}
 	q := new(big.Int).Quo(v.Num(), v.Denom())
 	return q.Int64()
 }
@@ -93,21 +97,24 @@ func formatRate(r *big.Rat) string {
 	return strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.8f", f), "0"), ".")
 }
 
-func (s *Service) orderFXSnapshot(ctx context.Context, orderCurrency, baseCurrency string) (rate string, base string) {
-	orderCurrency = strings.ToUpper(strings.TrimSpace(orderCurrency))
-	baseCurrency = strings.ToUpper(strings.TrimSpace(baseCurrency))
-	if orderCurrency == "" || baseCurrency == "" || orderCurrency == baseCurrency {
-
-		return "", ""
+func (s *Service) orderFXSnapshot(ctx context.Context, projectID, currency, base string) (*fxcontract.Rate, error) {
+	if strings.EqualFold(currency, base) {
+		return nil, nil
 	}
 	if s.fx == nil {
-		return "", ""
+		return nil, fxenums.Err(fxenums.ErrRateNotFound)
 	}
-	e, err := s.fx.RateAt(ctx, &fxcontract.RateAtReq{Base: orderCurrency, Quote: baseCurrency})
-	if err != nil || e == nil || strings.TrimSpace(e.Rate) == "" {
-		return "", ""
+	r, err := s.fx.RateAt(ctx, &fxcontract.RateAtReq{ProjectID: projectID, Base: currency, Quote: base})
+	if err != nil {
+		return nil, err
 	}
-	return e.Rate, baseCurrency
+	if r == nil || !strings.EqualFold(r.BaseCode, currency) || !strings.EqualFold(r.QuoteCode, base) {
+		return nil, fxenums.Err(fxenums.ErrRateNotFound)
+	}
+	if rate, ok := new(big.Rat).SetString(r.Rate); !ok || rate.Sign() <= 0 {
+		return nil, fxenums.Err(fxenums.ErrRateInvalid)
+	}
+	return r, nil
 }
 
 func (s *Service) ConvertedOverview(ctx context.Context, req *orderdto.SalesOverviewReq,

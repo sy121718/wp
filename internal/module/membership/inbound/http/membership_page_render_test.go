@@ -60,7 +60,7 @@ func renderMembershipPage(t *testing.T, tpl string, over map[string]any) string 
 		c.HTML(http.StatusOK, tpl, data)
 	})
 	rec := httptest.NewRecorder()
-	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/membership", nil))
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/membership?lang="+data["lang"].(string), nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("页面渲染失败，状态 %d", rec.Code)
 	}
@@ -119,7 +119,7 @@ func tiersPageFixture(over map[string]any) map[string]any {
 		},
 		"HasTiers":              true,
 		"KindFreeShippingValue": "free_shipping", "KindDiscountValue": "discount",
-		"ListQuery": "", "LoadErr": "", "LoadFailed": false,
+		"ListQuery": "", "LoadErr": facing.Fact{}, "LoadFailed": false,
 	}
 	for k, v := range over {
 		data[k] = v
@@ -223,7 +223,7 @@ func TestMembershipTiersPageEmptyAndLoadFailed(t *testing.T) {
 	fallback := renderMembershipPage(t, "admin/membership/membership.html", tiersPageFixture(map[string]any{
 		"Projects": []projectcontract.ProjectResp{}, "SelectedProject": "",
 		"Tiers": []membershipdto.MembershipTierRow{}, "HasTiers": false,
-		"LoadFailed": true, "LoadErr": "工程列表没读出来",
+		"LoadFailed": true, "LoadErr": facing.Fact{Key: "ErrProjMissing", Fallback: "工程列表没读出来"},
 	}))
 	if !strings.Contains(fallback, "工程列表没读出来") {
 		t.Errorf("降级分支的提示缺失")
@@ -250,7 +250,7 @@ func assignmentsPageFixture(over map[string]any) map[string]any {
 				Source: membershipmodel.SourceManual, AssignedAt: membershipAssignTestTime()},
 		},
 		"Total":     int64(1),
-		"ListQuery": "", "LoadErr": "", "LoadFailed": false, "RecalcAvailable": false,
+		"ListQuery": "", "LoadErr": facing.Fact{}, "LoadFailed": false, "RecalcAvailable": false,
 
 		"Pagination": pagination.Page{},
 

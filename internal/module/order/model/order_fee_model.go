@@ -37,6 +37,18 @@ func (m *OrderModel) InsertFeeTx(ctx context.Context, tx *gorm.DB, e *FeeEntity)
 	return tx.WithContext(ctx).Create(e).Error
 }
 
+// HasReturnRefundTx 核实已退款订单是否已有对应退货单的退款流水。
+func (m *OrderModel) HasReturnRefundTx(ctx context.Context, tx *gorm.DB, rt *ReturnEntity) (bool, error) {
+	if err := rls.ScopeTx(tx, rt.ProjectID); err != nil {
+		return false, err
+	}
+	var n int64
+	err := tx.WithContext(ctx).Model(&FeeEntity{}).
+		Where("project_id = ? AND order_id = ? AND kind = ? AND reason = ? AND amount = ?", rt.ProjectID, rt.OrderID, "refund", rt.ReturnNo, rt.RefundAmount).
+		Count(&n).Error
+	return n == 1, err
+}
+
 // ListFees 列订单费用。
 func (m *OrderModel) ListFees(ctx context.Context, projectID string, orderID uint64) ([]*FeeEntity, error) {
 	out := make([]*FeeEntity, 0, 4)

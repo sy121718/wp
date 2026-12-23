@@ -7,8 +7,6 @@
        金额区间；密钥一律不出现（ChannelView 已是脱敏投影，密钥只显示掩码）。
      · 配置进右抽屉（GET /admin/payments/settings/form），测试连接是卡内的独立写表单。 *}
 {{extends "../layout.html"}}
-{{import "../partials/badge_shell.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{t("paySet", "支付设置")}}{{end}}
 {{block body()}}
 {{selectedProject := .Query.ProjectID}}

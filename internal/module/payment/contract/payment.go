@@ -27,25 +27,13 @@ type Customer = paymentdto.Customer
 // Item 是向网关提交的商品快照。
 type Item = paymentdto.Item
 
-// RefundReq 是原路退款输入。
-type RefundReq = paymentdto.RefundReq
-
-// RefundResp 是原路退款结果。
-type RefundResp = paymentdto.RefundResp
-
 // CheckoutPort 供结账服务发起支付。
 type CheckoutPort interface {
 	Initiate(context.Context, *InitiateReq) (*PaymentAction, error)
 }
 
-// RefundPort 供订单服务发起原路退款。
-type RefundPort interface {
-	Refund(context.Context, *RefundReq) (*RefundResp, error)
-}
-
 // PaymentService 是支付模块公开的业务能力。
 type PaymentService interface {
 	CheckoutPort
-	RefundPort
 	ListAvailableChannels(context.Context, *AvailableQuery) ([]AvailableChannel, error)
 }

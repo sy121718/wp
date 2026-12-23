@@ -276,14 +276,20 @@ func (s *Service) snapshotOf(ctx context.Context, projectID string, p cartPayloa
 }
 
 // fillRuleDiscount 用订单模块的同一评估器试算购物车可享的折扣规则（失败静默，不影响购物车）。
-func (s *Service) fillRuleDiscount(ctx context.Context, projectID string, userID *uint64, p cartPayload, res *cartdto.CartSnapshot) {
+// 仅传入有效且未标记 Missing 的商品行，避免失效/下架规格污染试算结果。
+func (s *Service) fillRuleDiscount(ctx context.Context, projectID string, userID *uint64, _ cartPayload, res *cartdto.CartSnapshot) {
 	if s == nil || s.orders == nil || res == nil || len(res.Items) == 0 {
 		return
 	}
-	lines := p.cartLines()
-	items := make([]ordercontract.OrderItemReq, 0, len(lines))
-	for _, l := range lines {
-		items = append(items, ordercontract.OrderItemReq{VariantID: l.VariantID, Quantity: l.Quantity})
+	items := make([]ordercontract.OrderItemReq, 0, len(res.Items))
+	for _, it := range res.Items {
+		if it == nil || it.Missing || it.Quantity <= 0 {
+			continue
+		}
+		items = append(items, ordercontract.OrderItemReq{VariantID: it.VariantID, Quantity: it.Quantity})
+	}
+	if len(items) == 0 {
+		return
 	}
 	quote, err := s.orders.QuoteDiscountRules(ctx, &ordercontract.DiscountQuoteReq{ProjectID: projectID, UserID: userID, Items: items})
 	if err != nil || quote == nil {
@@ -667,7 +673,7 @@ func (s *Service) cartSubtotalOf(ctx context.Context, projectID string, lines []
 		}
 		sn := byID[l.VariantID]
 
-		if sn == nil || !sn.Enabled || sn.Price <= 0 {
+		if sn == nil || !sn.Enabled || !sn.Published || sn.Price <= 0 {
 			continue
 		}
 		if sn.ProjectID != "" && sn.ProjectID != projectID {

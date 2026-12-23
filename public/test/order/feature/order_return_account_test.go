@@ -234,6 +234,10 @@ func TestFullReturnReceiveIsRetryable(t *testing.T) {
 	if got := f.stockOf(t, vid); got != stockBefore {
 		t.Fatalf("重试不该再动库存：%d → %d", stockBefore, got)
 	}
+	var n int64
+	if err := f.db.Model(&ordermodel.FeeEntity{}).Where("order_id = ? AND kind = ?", orderID, "refund").Count(&n).Error; err != nil || n != 1 {
+		t.Fatalf("已入账的中断现场只能补状态，实际退款流水 %d %v", n, err)
+	}
 }
 
 func TestUnshippedRefundRestocksStock(t *testing.T) {
@@ -343,4 +347,41 @@ func TestSpentTotalsConsistentAcrossPaths(t *testing.T) {
 		t.Fatalf("部分退货收货失败: %v", err)
 	}
 	assertSameNet("部分退货后", 50000)
+}
+
+func TestOfflineReturnSharesRefundLimitAndBooksOnce(t *testing.T) {
+	f := newOrderFixture(t)
+	_, variant := f.addProduct(t, "退款余额", 50, 10)
+	order, user, item := f.paidOrder(t, "refund-limit@example.com", variant, 2)
+	rt := f.requestReturn(t, order, user, item, 1)
+	// 一半额度已由退货申请预占，另两笔只能有一笔成功。
+	refund := func(amount float64) error {
+		return f.orders.RefundNoReturn(t.Context(), &orderdto.RefundNoReturnReq{
+			ProjectID: f.projectID, OrderID: order, Amount: amount, Reason: "差价",
+		})
+	}
+	done := make(chan error, 2)
+	for range 2 {
+		go func() { done <- refund(50) }()
+	}
+	a, b := <-done, <-done
+	if (a == nil) == (b == nil) {
+		t.Fatalf("两笔补差只能成功一笔，实际 %v、%v", a, b)
+	}
+	if _, err := f.orders.ApproveReturn(t.Context(), &orderdto.ReturnReviewReq{ReturnID: rt.ID, Remark: "同意", AutoReceive: true}); err != nil {
+		t.Fatalf("本次退货不得重复占额 %v", err)
+	}
+	if _, err := f.orders.ReceiveReturn(t.Context(), &orderdto.ReturnReceiveReq{ReturnID: rt.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := refund(0.01); err == nil {
+		t.Fatal("退货结案后额度不能重新释放")
+	}
+	var fees []ordermodel.FeeEntity
+	if err := f.db.Where("order_id = ? AND kind = ?", order, "refund").Find(&fees).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(fees) != 2 || fees[0].Amount+fees[1].Amount != 10000 || fees[0].BaseAmount+fees[1].BaseAmount != 10000 {
+		t.Fatalf("退款流水与实收不符 %+v", fees)
+	}
 }

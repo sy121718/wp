@@ -13,10 +13,10 @@ type SettingsPageResp struct {
 	QuoteCurrency   string
 	// Currencies 是币对切换器的候选（来自系统字典，不在模板里硬编码）。
 	Currencies []string
-	Settings        *fxcontract.Settings
-	Rates           []*fxcontract.Rate
-	SyncLogs        []*fxcontract.SyncLog
-	Audits          []*fxcontract.SettingAudit
+	Settings   *fxcontract.Settings
+	Rates      []*fxcontract.Rate
+	SyncLogs   []*fxcontract.SyncLog
+	Audits     []*fxcontract.SettingAudit
 }
 
 // RateFormResp 是「手工新增汇率」抽屉的渲染数据。

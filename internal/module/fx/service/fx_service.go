@@ -16,11 +16,17 @@ import (
 	fxmodel "go_wp/internal/module/fx/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
+	"go_wp/pkg/database"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
 )
 
-const defaultLimit = 100
+const (
+	defaultLimit      = 100
+	maxStaleAlertDays = 3650
+	maxRateIntDigits  = 10
+	maxRateFracDigits = 8
+)
 
 type Service struct {
 	m           *fxmodel.Model
@@ -84,13 +90,49 @@ func normalizeCode(raw string) (string, error) {
 	return code, nil
 }
 
+// validateRate 严格校验汇率字符串匹配 numeric(18,8) 且 > 0（拒绝分数、科学计数法、负号、超精度和会舍入为 0 的极小值）。
 func validateRate(raw string) (string, error) {
 	trimmed := strings.TrimSpace(raw)
-	rat, ok := new(big.Rat).SetString(trimmed)
-	if !ok || rat.Sign() <= 0 {
+	if trimmed == "" {
 		return "", fxenums.Err(fxenums.ErrRateInvalid)
 	}
-	return trimmed, nil
+	dotIdx := -1
+	for i := 0; i < len(trimmed); i++ {
+		ch := trimmed[i]
+		if ch == '.' {
+			if dotIdx >= 0 {
+				return "", fxenums.Err(fxenums.ErrRateInvalid)
+			}
+			dotIdx = i
+			continue
+		}
+		if ch < '0' || ch > '9' {
+			return "", fxenums.Err(fxenums.ErrRateInvalid)
+		}
+	}
+	intPart, fracPart := trimmed, ""
+	if dotIdx >= 0 {
+		intPart = trimmed[:dotIdx]
+		fracPart = trimmed[dotIdx+1:]
+		if intPart == "" || fracPart == "" {
+			return "", fxenums.Err(fxenums.ErrRateInvalid)
+		}
+	}
+	intPart = strings.TrimLeft(intPart, "0")
+	if intPart == "" {
+		intPart = "0"
+	}
+	fracPart = strings.TrimRight(fracPart, "0")
+	if len(intPart) > maxRateIntDigits || len(fracPart) > maxRateFracDigits {
+		return "", fxenums.Err(fxenums.ErrRateInvalid)
+	}
+	if intPart == "0" && fracPart == "" {
+		return "", fxenums.Err(fxenums.ErrRateInvalid)
+	}
+	if fracPart == "" {
+		return intPart, nil
+	}
+	return intPart + "." + fracPart, nil
 }
 
 func (s *Service) RateAt(ctx context.Context, req *fxcontract.RateAtReq) (*fxcontract.Rate, error) {
@@ -106,10 +148,12 @@ func (s *Service) RateAt(ctx context.Context, req *fxcontract.RateAtReq) (*fxcon
 		return nil, err
 	}
 	at := time.Now().UTC()
-	if strings.TrimSpace(req.At) != "" {
-		if parsed, perr := time.Parse(time.RFC3339, strings.TrimSpace(req.At)); perr == nil {
-			at = parsed.UTC()
+	if rawAt := strings.TrimSpace(req.At); rawAt != "" {
+		parsed, perr := time.Parse(time.RFC3339, rawAt)
+		if perr != nil {
+			return nil, fxenums.Err(fxenums.ErrCodeInvalid)
 		}
+		at = parsed.UTC()
 	}
 	row, gerr := s.m.LatestRateAt(ctx, base, quote, at)
 	if gerr != nil {
@@ -119,10 +163,14 @@ func (s *Service) RateAt(ctx context.Context, req *fxcontract.RateAtReq) (*fxcon
 		}
 		return nil, gerr
 	}
-	settings, _ := s.settingsFor(ctx, req.ProjectID)
+	settings, err := s.settingsFor(ctx, req.ProjectID)
+	if err != nil {
+		return nil, err
+	}
 	stale := false
-	if settings != nil && settings.StaleAlertDays >= 0 {
-		if time.Since(row.EffectiveAt) > time.Duration(settings.StaleAlertDays)*24*time.Hour {
+	// StaleAlertDays == 0 表示关闭过期告警；并按查询目标时刻 at 判定而非 time.Since，防止历史查价被误判过期。
+	if settings != nil && settings.StaleAlertDays > 0 && settings.StaleAlertDays <= maxStaleAlertDays {
+		if at.Sub(row.EffectiveAt) > time.Duration(settings.StaleAlertDays)*24*time.Hour {
 			stale = true
 		}
 	}
@@ -264,30 +312,38 @@ func (s *Service) SaveSettings(ctx context.Context, req *fxcontract.SaveSettings
 	if req.DeviationThresholdPct <= 0 || req.DeviationThresholdPct > 100 {
 		return nil, fxenums.Err(fxenums.ErrRateInvalid)
 	}
-	if req.StaleAlertDays < 0 {
+	if req.StaleAlertDays < 0 || req.StaleAlertDays > maxStaleAlertDays {
 		return nil, fxenums.Err(fxenums.ErrRateInvalid)
 	}
 	now := time.Now().UTC()
+	provider := strings.TrimSpace(req.Provider)
+	if provider == "" {
+		provider = "ecb"
+	}
+	if _, ok := s.providers[provider]; !ok {
+		return nil, fxenums.Err(fxenums.ErrCodeInvalid)
+	}
 	row := &fxmodel.SettingsEntity{
 		ID: uuid.NewString(), ProjectID: resolved,
-		AutoSyncEnabled: req.AutoSyncEnabled, Provider: strings.TrimSpace(req.Provider),
+		AutoSyncEnabled: req.AutoSyncEnabled, Provider: provider,
 		DeviationThresholdPct: req.DeviationThresholdPct, StaleAlertDays: req.StaleAlertDays,
 		BlockOnStale: req.BlockOnStale, CreateTime: now, UpdateTime: now,
 	}
-	if row.Provider == "" {
-		row.Provider = "ecb"
-	}
-	prev, _ := s.GetSettings(ctx, resolved)
 	if uerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		if werr := s.m.UpsertSettingsTx(ctx, tx, row); werr != nil {
+		prevEntity, werr := s.m.UpsertSettingsWithPrevTx(ctx, tx, row)
+		if werr != nil {
 			return werr
+		}
+		var prev *fxcontract.Settings
+		if prevEntity != nil {
+			prev = toSettings(prevEntity)
 		}
 		return s.m.InsertSettingAuditTx(ctx, tx, settingAuditDiffs(resolved, prev, toSettings(row),
 			strings.TrimSpace(req.OperatorID), strings.TrimSpace(req.OperatorName), now))
 	}); uerr != nil {
 		return nil, uerr
 	}
-	return s.GetSettings(ctx, resolved)
+	return toSettings(row), nil
 }
 
 func (s *Service) ListSyncLogs(ctx context.Context, req *fxcontract.ListSyncLogsReq) ([]*fxcontract.SyncLog, error) {
@@ -323,26 +379,30 @@ func (s *Service) ResolvePending(ctx context.Context, req *fxcontract.ResolvePen
 	if req == nil || strings.TrimSpace(req.LogID) == "" {
 		return fxenums.Err(fxenums.ErrCodeInvalid)
 	}
+	logID := strings.TrimSpace(req.LogID)
+	if _, uerr := uuid.Parse(logID); uerr != nil {
+		return fxenums.Err(fxenums.ErrCodeInvalid)
+	}
 	reqPID := strings.TrimSpace(req.ProjectID)
-	pending, err := s.m.GetSyncLog(ctx, strings.TrimSpace(req.LogID))
+	pending, err := s.m.GetSyncLog(ctx, reqPID, logID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return fxenums.Err(fxenums.ErrSyncFailed)
 		}
 		return err
 	}
-	// 防止跨工程审批/忽略：日志归属具体工程时必须与请求工程一致。
+	// 防止跨工程审批/忽略：日志归属具体工程时必须携带一致的非空工程 ID（空 projectId 不得绕过归属校验）。
 	if pending.ProjectID != nil && strings.TrimSpace(*pending.ProjectID) != "" {
-		if reqPID != "" && reqPID != strings.TrimSpace(*pending.ProjectID) {
+		owner := strings.TrimSpace(*pending.ProjectID)
+		if reqPID == "" || reqPID != owner {
 			return fxenums.Err(fxenums.ErrSyncFailed)
 		}
-		reqPID = strings.TrimSpace(*pending.ProjectID)
 	}
 	if pending.Status != fxenums.SyncStatusPendingReview {
 		return fxenums.Err(fxenums.ErrSyncFailed)
 	}
 	// 已被处理过就不再处理（结果行的部分唯一索引是最后一道防线）。
-	if done, derr := s.m.PendingResolved(ctx, pending.ID); derr != nil {
+	if done, derr := s.m.PendingResolved(ctx, reqPID, pending.ID); derr != nil {
 		return derr
 	} else if done {
 		return fxenums.Err(fxenums.ErrSyncFailed)
@@ -368,6 +428,9 @@ func (s *Service) ResolvePending(ctx context.Context, req *fxcontract.ResolvePen
 				OperatorName: strings.TrimSpace(req.OperatorName), CreateTime: now,
 			}
 			if ierr := s.m.InsertRateTx(ctx, tx, row); ierr != nil {
+				if database.IsUniqueViolation(ierr) {
+					return fxenums.Err(fxenums.ErrSyncFailed)
+				}
 				return ierr
 			}
 			id := row.ID
@@ -384,7 +447,13 @@ func (s *Service) ResolvePending(ctx context.Context, req *fxcontract.ResolvePen
 			ReviewedBy: strings.TrimSpace(req.OperatorName), ReviewedAt: &now,
 			ResolvedLogID: &pending.ID, CreateTime: now,
 		}
-		return s.m.InsertSyncLogTx(ctx, tx, result)
+		if ierr := s.m.InsertSyncLogTx(ctx, tx, result); ierr != nil {
+			if database.IsUniqueViolation(ierr) {
+				return fxenums.Err(fxenums.ErrSyncFailed)
+			}
+			return ierr
+		}
+		return nil
 	})
 }
 
@@ -419,6 +488,13 @@ func (s *Service) syncOnceWithSettings(ctx context.Context, projectID string, se
 	if exists {
 		return nil // 同日幂等
 	}
+	hasPending, perr := s.m.HasPendingReviewOnSyncDay(ctx, base, quote, fxenums.SourceAuto, day)
+	if perr != nil {
+		return perr
+	}
+	if hasPending {
+		return nil // 同日已有待确认记录，避免每小时重复拉取和重复待审批
+	}
 	rate, ferr := provider.Fetch(ctx, base, quote)
 	if ferr != nil {
 		if werr := s.writeSyncFailure(ctx, projectID, base, quote, day, ferr.Error()); werr != nil {
@@ -436,11 +512,19 @@ func (s *Service) syncOnceWithSettings(ctx context.Context, projectID string, se
 		return fxenums.Err(fxenums.ErrProviderFailed)
 	}
 	now := time.Now().UTC()
-	prev, perr := s.m.PreviousRate(ctx, base, quote)
+	prev, prevErr := s.m.PreviousRate(ctx, base, quote)
 	dayOnly := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC)
 	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		if perr == nil && prev != nil {
+		if prevErr == nil && prev != nil {
 			if dev, ok := deviationPct(prev.Rate, rate); ok && dev > float64(settings.DeviationThresholdPct) {
+				// 事务内再次去重，避免并发同步产生同日重复 pending_review。
+				dup, derr := s.m.HasPendingReviewOnSyncDayTx(ctx, tx, base, quote, fxenums.SourceAuto, dayOnly)
+				if derr != nil {
+					return derr
+				}
+				if dup {
+					return nil
+				}
 				// 偏离超阈值：暂不入表，转待人工确认。
 				e := &fxmodel.SyncLogEntity{
 					ID: uuid.NewString(), BaseCode: base, QuoteCode: quote,

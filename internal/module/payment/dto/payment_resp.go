@@ -54,6 +54,7 @@ type MockCashierResp struct {
 	OrderNo        string
 	Currency       string
 	AmountMinor    int64
+	AmountText     string
 	Status         string
 	Instructions   string
 	AlreadySettled bool

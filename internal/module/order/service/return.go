@@ -147,6 +147,12 @@ func (s *Service) RequestReturn(ctx context.Context, req *orderdto.ReturnRequest
 		if locked == nil || locked.UserID == nil || *locked.UserID != req.UserID {
 			return orderenums.Err(orderenums.ErrOrderNotFound)
 		}
+		if locked.FrozenAt != nil {
+			return orderenums.Err(orderenums.ErrOrderFrozen)
+		}
+		if locked.OriginalRefundRef != "" {
+			return orderenums.Err(orderenums.ErrOriginalRefundPending)
+		}
 		if !returnableOrderStatuses[locked.Status] {
 			return orderenums.Err(orderenums.ErrReturnOrderNotReturnable)
 		}
@@ -183,6 +189,9 @@ func (s *Service) RequestReturn(ctx context.Context, req *orderdto.ReturnRequest
 				RefundAmount: amount,
 				CreateTime:   now,
 			})
+		}
+		if err := s.checkRefundLimitTx(ctx, tx, locked, total); err != nil {
+			return err
 		}
 		head.RefundAmount = total
 		if cerr := s.returns.CreateTx(ctx, tx, head); cerr != nil {
@@ -510,7 +519,7 @@ func (s *Service) ReturnableOfOrder(ctx context.Context, req *orderdto.VisitorOr
 		})
 		res.ReturnableTotal += left
 	}
-	res.CanRequest = res.ReturnableTotal > 0 && returnableOrderStatuses[order.Status]
+	res.CanRequest = res.ReturnableTotal > 0 && order.FrozenAt == nil && order.OriginalRefundRef == "" && returnableOrderStatuses[order.Status]
 	return res, nil
 }
 
@@ -553,7 +562,7 @@ func (s *Service) ListReturns(ctx context.Context, req *orderdto.ReturnListReq) 
 		return nil, ierr
 	}
 	byReturn := groupReturnItems(items)
-	res = &orderdto.ReturnListResp{
+	res = &orderdto.ReturnListResp{Pagination: pagination.NewPage(total, page, limit),
 		List: make([]*orderdto.ReturnResp, 0, len(list)), Total: total, Counts: counts,
 	}
 	if req.Page > 0 {
@@ -806,72 +815,69 @@ func (s *Service) ReceiveReturn(ctx context.Context, req *orderdto.ReturnReceive
 		return s.returnRespOf(ctx, rt.ID)
 	}
 
+	// 实际收货已提交，仓库验货不应因渠道待确认而丢失；原路退款失败重试时按唯一 SourceRef 幂等补建缺失的入库单。
+	if admitted && len(inboundLines) > 0 {
+		s.createReturnInboundForReturn(ctx, projectID, rt.ID, inboundLines)
+	} else if !admitted && rt.Status == ordermodel.ReturnStatusReceived && s.inventory != nil {
+		s.ensureReturnInboundForReceivedReturn(ctx, projectID, rt)
+	}
 	if req.Original && rt.RefundAmount > 0 {
-		result, err := s.requestOriginalRefund(ctx, rt.ProjectID, rt.OrderID, "return-"+rt.ReturnNo, rt.RefundAmount, req.Remark)
-		if err != nil {
+		if err := s.requestOriginalRefund(ctx, rt.ProjectID, rt, &orderdto.RefundOrderReq{OrderID: rt.OrderID, Reason: req.Remark, OperatorType: req.OperatorType, OperatorID: req.OperatorID, OperatorName: req.OperatorName}); err != nil {
 			return nil, err
 		}
-		if result == nil {
-			return nil, orderenums.Err(orderenums.ErrOriginalRefundFailed)
-		}
-		submitted := *req
-		submitted.TransactionID = result.ProviderRefundNo
-		req = &submitted
+		return s.returnRespOf(ctx, rt.ID)
 	}
-	now := time.Now()
-	refundedFullOrder := false
+	var full bool
 	err = s.returns.Transaction(ctx, func(tx *gorm.DB) error {
-		e, lerr := s.returns.LockByIDTx(ctx, tx, rt.ProjectID, rt.ID)
-		if lerr != nil {
+		order, e, lerr := s.lockAftersaleTx(ctx, tx, rt)
+		if lerr != nil || e.Status == ordermodel.ReturnStatusCompleted {
 			return lerr
 		}
-		if e == nil {
-			return orderenums.Err(orderenums.ErrReturnNotFound)
-		}
-		if e.Status == ordermodel.ReturnStatusCompleted {
-			return nil
-		}
-		if rerr := s.refundReturnTx(ctx, tx, e, req.TransactionID, req.OperatorType, req.OperatorID, req.OperatorName, req.Original); rerr != nil {
-			return rerr
-		}
-		if ord, oerr := s.orders.LockByIDTx(ctx, tx, e.ProjectID, e.OrderID); oerr == nil && ord != nil && ord.Status == ordermodel.OrderStatusRefunded {
-			refundedFullOrder = true
-		}
-		fields := map[string]any{
-			"status":      ordermodel.ReturnStatusCompleted,
-			"refunded_at": now,
-			"update_time": now,
-		}
-		if tid := strings.TrimSpace(req.TransactionID); tid != "" {
-			fields["transaction_id"] = tid
-		}
-		if note := strings.TrimSpace(req.Remark); note != "" {
-			fields["admin_note"] = note
-		}
-		if uerr := s.returns.UpdateFieldsTx(ctx, tx, e.ProjectID, e.ID, fields); uerr != nil {
-			return uerr
-		}
-
-		if req.Original {
-			return s.orders.UpdateFieldsTx(ctx, tx, e.ProjectID, e.OrderID, map[string]any{"original_refund_ref": ""})
-		}
-		return nil
+		full, lerr = s.completeReturnTx(ctx, tx, order, e, req)
+		return lerr
 	})
 	if err != nil {
 		return nil, err
 	}
-	if refundedFullOrder {
-		s.notifyOrderStatusMail(ctx, rt.ProjectID, rt.OrderID, ordermodel.OrderStatusRefunded)
-	}
-	// 仅对实际已发货的退货行生成仓库退货入库单（由仓库验货判良品/报废后再单次加回库存，彻底避免未发货造库与双轨重复入库）。
-	if admitted && len(inboundLines) > 0 {
-		s.createReturnInboundForReturn(ctx, projectID, rt.ID, inboundLines)
+	if full {
+		s.DispatchOrderRefunded(ctx, rt.ProjectID, rt.OrderID)
 	}
 	return s.returnRespOf(ctx, rt.ID)
 }
 
+func (s *Service) completeReturnTx(ctx context.Context, tx *gorm.DB, order *ordermodel.OrderEntity, e *ordermodel.ReturnEntity, req *orderdto.ReturnReceiveReq) (bool, error) {
+	original := req.Original && e.RefundAmount > 0
+	if err := s.refundReturnTx(ctx, tx, order, e, req.TransactionID, req.OperatorType, req.OperatorID, req.OperatorName, original); err != nil {
+		return false, err
+	}
+	now := time.Now()
+	fields := map[string]any{"status": ordermodel.ReturnStatusCompleted, "refunded_at": now, "update_time": now}
+	if tid := strings.TrimSpace(req.TransactionID); tid != "" {
+		fields["transaction_id"] = tid
+	}
+	if note := strings.TrimSpace(req.Remark); note != "" {
+		fields["admin_note"] = note
+	}
+	if err := s.returns.UpdateFieldsTx(ctx, tx, e.ProjectID, e.ID, fields); err != nil {
+		return false, err
+	}
+	current, err := s.orders.LockByIDTx(ctx, tx, e.ProjectID, e.OrderID)
+	if err != nil {
+		return false, err
+	}
+	if current == nil {
+		return false, orderenums.Err(orderenums.ErrOrderNotFound)
+	}
+	if original && current.OriginalRefundRef != "" {
+		if err := s.orders.UpdateFieldsTx(ctx, tx, e.ProjectID, e.OrderID, map[string]any{"original_refund_ref": ""}); err != nil {
+			return false, err
+		}
+	}
+	return current.Status == ordermodel.OrderStatusRefunded, nil
+}
+
 // createReturnInboundForReturn 按已发货退货明细向仓库建退货入库单（良品/报废由仓库验货时定）。
-// 失败不阻断退货退款主流程（退款已完成，仓库单可另行人工补建），只记日志。
+// 仓库单失败只记日志，可另行人工补建。
 func (s *Service) createReturnInboundForReturn(ctx context.Context, projectID string, returnID uint64, lines []inventorycontract.ReturnInboundLine) {
 	if s.inventory == nil || len(lines) == 0 {
 		return
@@ -885,10 +891,41 @@ func (s *Service) createReturnInboundForReturn(ctx context.Context, projectID st
 		return
 	}
 	if _, berr := s.inventory.CreateReturnInbound(ctx, &inventorycontract.ReturnInboundDraft{
-		ProjectID: projectID, SourceRef: returnInboundSourceRef(order),
+		ProjectID: projectID, SourceRef: visitorReturnInboundSourceRef(order.OrderNo, rt.ReturnNo),
 		Remark: "退货 " + rt.ReturnNo, Lines: lines,
 	}); berr != nil {
 		logger.Scene("order").With("return_no", rt.ReturnNo).Error(berr, "退货收货后建退货入库单失败")
+	}
+}
+
+// ensureReturnInboundForReceivedReturn 在重试收货/退款时补建缺失的退货入库单（按单据唯一 SourceRef 幂等）。
+func (s *Service) ensureReturnInboundForReceivedReturn(ctx context.Context, projectID string, rt *ordermodel.ReturnEntity) {
+	if s.inventory == nil || rt == nil {
+		return
+	}
+	order, oerr := s.orders.GetByID(ctx, rt.OrderID, projectID)
+	if oerr != nil || order == nil {
+		return
+	}
+	ref := visitorReturnInboundSourceRef(order.OrderNo, rt.ReturnNo)
+	if facts, ferr := s.inventory.ReturnInboundFactsBySourceRef(ctx, projectID, ref); ferr == nil && facts != nil {
+		return
+	}
+	var lines []inventorycontract.ReturnInboundLine
+	_ = s.returns.Transaction(ctx, func(tx *gorm.DB) error {
+		if serr := rls.ScopeTx(tx, projectID); serr != nil {
+			return serr
+		}
+		items, ierr := s.returns.ItemsByReturnIDTx(ctx, tx, rt.ID)
+		if ierr != nil || len(items) == 0 {
+			return ierr
+		}
+		var cerr error
+		_, lines, cerr = s.splitReturnLinesTx(ctx, tx, rt, items)
+		return cerr
+	})
+	if len(lines) > 0 {
+		s.createReturnInboundForReturn(ctx, projectID, rt.ID, lines)
 	}
 }
 
@@ -919,6 +956,15 @@ func (s *Service) admitReceive(ctx context.Context, projectID string, returnID u
 			}
 			if order == nil {
 				return orderenums.Err(orderenums.ErrOrderNotFound)
+			}
+			if order.FrozenAt != nil {
+				return orderenums.Err(orderenums.ErrOrderFrozen)
+			}
+			if order.OriginalRefundRef != "" {
+				return orderenums.Err(orderenums.ErrOriginalRefundPending)
+			}
+			if err := s.checkRefundLimitTx(ctx, tx, order, 0); err != nil {
+				return err
 			}
 			if !returnableOrderStatuses[order.Status] {
 				return orderenums.Err(orderenums.ErrReturnOrderNotReturnable)
@@ -974,7 +1020,7 @@ func (s *Service) admitReceive(ctx context.Context, projectID string, returnID u
 	return rt, admitted, inboundLines, nil
 }
 
-// stockInReturnTx 按订单行实际发货数量拆分退货：
+// stockInReturnTx 按订单行实际发货数量扣除历史已退量后拆分退货：
 //   - 未发货部分：立即释放库存预占（不造退货入库单）；
 //   - 已发货部分：返回待验货的退货入库明细，由仓库 ReceiveReturnInbound 验货后判良品单次入库（不在此处提前 RestockStockTx）。
 func (s *Service) stockInReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermodel.ReturnEntity,
@@ -983,52 +1029,48 @@ func (s *Service) stockInReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermod
 		return nil, nil
 	}
 	_ = strings.TrimSpace(warehouseID)
-	orderItems, oerr := s.items.ListByOrderIDTx(ctx, tx, rt.OrderID)
-	if oerr != nil {
-		return nil, oerr
-	}
-	byID := make(map[uint64]*ordermodel.OrderItemEntity, len(orderItems))
-	itemIDs := make([]uint64, 0, len(orderItems))
-	for _, oit := range orderItems {
-		byID[oit.ID] = oit
-		itemIDs = append(itemIDs, oit.ID)
-	}
-	shippedByItem := map[uint64]int{}
-	if s.shipments != nil && len(itemIDs) > 0 {
-		m, serr := s.shipments.SumShippedQuantityTx(ctx, tx, rt.OrderID, itemIDs)
-		if serr != nil {
-			return nil, serr
-		}
-		shippedByItem = m
-	} else {
-		for _, oit := range orderItems {
-			shippedByItem[oit.ID] = oit.Quantity
-		}
-	}
-	if s.orders != nil {
-		plans, perr := s.orders.ListPackagePlansTx(ctx, tx, rt.ProjectID, rt.OrderID)
-		if perr != nil {
-			return nil, perr
-		}
-		var shippedPlans []*ordermodel.PackagePlanEntity
-		for _, p := range plans {
-			if p != nil && (p.Status == "packed" || p.Status == "shipped") {
-				shippedPlans = append(shippedPlans, p)
-			}
-		}
-		if len(shippedPlans) > 0 {
-			pkgQty, qerr := s.orders.PackageQuantitiesTx(ctx, tx, rt.ProjectID, shippedPlans)
-			if qerr != nil {
-				return nil, qerr
-			}
-			for id, qty := range pkgQty {
-				if qty > shippedByItem[id] {
-					shippedByItem[id] = qty
-				}
-			}
-		}
+	releaseLines, inboundLines, err := s.splitReturnLinesTx(ctx, tx, rt, items)
+	if err != nil {
+		return nil, err
 	}
 
+	if len(releaseLines) > 0 {
+		if rerr := s.inventory.ReleaseStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
+			ProjectID:  rt.ProjectID,
+			SourceType: "order",
+			SourceRef:  rt.OrderNo,
+			Remark:     "未发货退货释放预占，订单 " + rt.OrderNo,
+			Lines:      releaseLines,
+		}); rerr != nil {
+			return nil, mapStockError(rerr)
+		}
+	}
+	return inboundLines, nil
+}
+
+func (s *Service) splitReturnLinesTx(ctx context.Context, tx *gorm.DB, rt *ordermodel.ReturnEntity,
+	items []*ordermodel.ReturnItemEntity) ([]inventorycontract.ReserveStockLine, []inventorycontract.ReturnInboundLine, error) {
+	orderItems, oerr := s.items.ListByOrderIDTx(ctx, tx, rt.OrderID)
+	if oerr != nil {
+		return nil, nil, oerr
+	}
+	byID := make(map[uint64]*ordermodel.OrderItemEntity, len(orderItems))
+	itemIDs := make([]uint64, 0, len(items))
+	for _, oit := range orderItems {
+		byID[oit.ID] = oit
+	}
+	for _, it := range items {
+		itemIDs = append(itemIDs, it.OrderItemID)
+	}
+	progress, err := s.shipmentProgressTx(ctx, tx, rt.ProjectID, rt.OrderID)
+	if err != nil {
+		return nil, nil, err
+	}
+	// 扣除同订单下其他退货单已收货/已完结数量，避免分批退货重复计算已发货可退量。
+	priorReceived, err := s.returns.SumReceivedQuantityExcludingReturnTx(ctx, tx, rt.ProjectID, rt.OrderID, rt.ID, itemIDs)
+	if err != nil {
+		return nil, nil, err
+	}
 	releaseLines := make([]inventorycontract.ReserveStockLine, 0, len(items))
 	inboundLines := make([]inventorycontract.ReturnInboundLine, 0, len(items))
 	for _, it := range items {
@@ -1036,13 +1078,15 @@ func (s *Service) stockInReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermod
 		if oit == nil || it.Quantity <= 0 {
 			continue
 		}
-		shippedQty := shippedByItem[it.OrderItemID]
-		if shippedQty > it.Quantity {
-			shippedQty = it.Quantity
+		availShipped := progress.shipped[it.OrderItemID] - priorReceived[it.OrderItemID]
+		if availShipped < 0 {
+			availShipped = 0
 		}
-		if shippedQty < 0 {
-			shippedQty = 0
+		shippedQty := it.Quantity
+		if shippedQty > availShipped {
+			shippedQty = availShipped
 		}
+		priorReceived[it.OrderItemID] += shippedQty
 		unshippedQty := it.Quantity - shippedQty
 		for _, l := range ordermodel.DecodeSKULines(oit.SKULines) {
 			if unshippedQty > 0 {
@@ -1058,22 +1102,7 @@ func (s *Service) stockInReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermod
 			}
 		}
 	}
-
-	if len(releaseLines) > 0 {
-		if rerr := s.inventory.ReleaseStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
-			ProjectID:  rt.ProjectID,
-			SourceType: "order_return",
-			SourceRef:  rt.ReturnNo,
-			Remark:     "未发货退货释放预占，订单 " + rt.OrderNo,
-			Lines:      releaseLines,
-		}); rerr != nil {
-			if !strings.Contains(rerr.Error(), "ErrStockMissing") &&
-				!strings.Contains(rerr.Error(), "ErrReserveLow") {
-				return nil, mapStockError(rerr)
-			}
-		}
-	}
-	return inboundLines, nil
+	return releaseLines, inboundLines, nil
 }
 
 func (s *Service) returnReservationLinesTx(ctx context.Context, tx *gorm.DB, orderID uint64,
@@ -1102,18 +1131,6 @@ func (s *Service) returnReservationLinesTx(ctx context.Context, tx *gorm.DB, ord
 	return out
 }
 
-func (s *Service) orderShippedTx(ctx context.Context, tx *gorm.DB, orderID uint64) (bool, error) {
-	if s.shipments == nil {
-
-		return true, nil
-	}
-	list, err := s.shipments.ListByOrderTx(ctx, tx, orderID)
-	if err != nil {
-		return false, err
-	}
-	return len(list) > 0, nil
-}
-
 func (s *Service) receivedByItemTx(ctx context.Context, tx *gorm.DB, projectID string, orderID uint64,
 	items []*ordermodel.OrderItemEntity) (map[uint64]int, error) {
 	itemIDs := make([]uint64, 0, len(items))
@@ -1123,20 +1140,32 @@ func (s *Service) receivedByItemTx(ctx context.Context, tx *gorm.DB, projectID s
 	return s.returns.SumReceivedQuantityByOrderItemsTx(ctx, tx, projectID, orderID, itemIDs)
 }
 
-func (s *Service) refundReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermodel.ReturnEntity,
+func (s *Service) refundReturnTx(ctx context.Context, tx *gorm.DB, order *ordermodel.OrderEntity, rt *ordermodel.ReturnEntity,
 	transactionID, operatorType string, operatorID uint64, operatorName string, original bool) error {
-	order, lerr := s.orders.LockByIDTx(ctx, tx, rt.ProjectID, rt.OrderID)
-	if lerr != nil {
-		return lerr
+	if order.FrozenAt != nil {
+		return orderenums.Err(orderenums.ErrOrderFrozen)
 	}
-	if order == nil {
-		return orderenums.Err(orderenums.ErrOrderNotFound)
+	if rt.OrderID != order.ID || rt.Status != ordermodel.ReturnStatusReceived {
+		return orderenums.Err(orderenums.ErrReturnNotReceivable)
+	}
+	if order.Status == ordermodel.OrderStatusRefunded {
+		booked, err := s.orders.HasReturnRefundTx(ctx, tx, rt)
+		if err != nil || booked {
+			return err
+		}
+		return orderenums.Err(orderenums.ErrReturnNotReceivable)
+	}
+	if !returnableOrderStatuses[order.Status] {
+		return orderenums.Err(orderenums.ErrReturnNotReceivable)
+	}
+	if err := s.checkRefundLimitTx(ctx, tx, order, 0); err != nil {
+		return err
 	}
 	if order.OriginalRefundRef != "" && (!original || order.OriginalRefundRef != "return-"+rt.ReturnNo) {
 		return orderenums.Err(orderenums.ErrOriginalRefundPending)
 	}
-	if original && rt.RefundAmount > 0 {
-		if err := s.recordOriginalRefundFeeTx(ctx, tx, order, rt.RefundAmount, rt.ReturnNo, operatorID, operatorName, time.Now()); err != nil {
+	if rt.RefundAmount > 0 {
+		if err := s.recordRefundFeeTx(ctx, tx, order, rt.RefundAmount, rt.ReturnNo, operatorID, operatorName, time.Now()); err != nil {
 			return err
 		}
 	}
@@ -1171,9 +1200,10 @@ func (s *Service) refundReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermode
 		})
 	}
 
-	if order.Status == ordermodel.OrderStatusRefunded {
-
-		return nil
+	// 其他已收货的退款仍可能待确认，只有最后一笔入账才能关闭订单。
+	pending, err := s.returns.CountByOrderAndStatusesTx(ctx, tx, order.ProjectID, order.ID, []string{ordermodel.ReturnStatusReceived})
+	if err != nil || pending > 1 {
+		return err
 	}
 
 	return s.refundOrderTx(ctx, tx, rt.ProjectID, &orderdto.RefundOrderReq{

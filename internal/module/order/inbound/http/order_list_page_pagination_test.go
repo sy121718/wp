@@ -40,7 +40,7 @@ func (s *orderPaginationService) ListOrders(_ context.Context, req *orderdto.Lis
 	s.page, s.limit = req.Page, req.Limit
 	s.calls++
 	// 真实服务会回执收敛后的区间；桩原样回带，验证页面链接使用回执值。
-	return &orderdto.OrderListResp{
+	return &orderdto.OrderListResp{Pagination: pagination.NewPage(s.total, req.Page, req.Limit),
 		List: s.list, Total: s.total, Counts: s.counts, CountsAll: s.countsAll,
 		From: req.From, To: req.To, Page: req.Page, Limit: req.Limit,
 	}, s.err
@@ -50,14 +50,14 @@ func (s *orderPaginationService) ListCoupons(_ context.Context, req *orderdto.Co
 	s.project, s.status, s.keyword = req.ProjectID, req.Status, req.Keyword
 	s.page, s.limit = req.Page, req.Limit
 	s.calls++
-	return &orderdto.CouponListResp{Total: s.total, Page: req.Page, Limit: req.Limit}, s.err
+	return &orderdto.CouponListResp{Pagination: pagination.NewPage(s.total, req.Page, req.Limit), Total: s.total, Page: req.Page, Limit: req.Limit}, s.err
 }
 
 func (s *orderPaginationService) ListReturns(_ context.Context, req *orderdto.ReturnListReq) (*orderdto.ReturnListResp, error) {
 	s.project, s.status, s.keyword, s.orderID = req.ProjectID, req.Status, req.Keyword, req.OrderID
 	s.page, s.limit = req.Page, req.Limit
 	s.calls++
-	return &orderdto.ReturnListResp{Total: s.total, Page: req.Page, Limit: req.Limit}, s.err
+	return &orderdto.ReturnListResp{Pagination: pagination.NewPage(s.total, req.Page, req.Limit), Total: s.total, Page: req.Page, Limit: req.Limit}, s.err
 }
 
 type orderPaginationProjects struct {
@@ -148,12 +148,15 @@ func TestOrderListPagesPaginationBaseline(t *testing.T) {
 			if kind == "orders" {
 				q.Set("paymentMethod", "paypal")
 			}
+			if kind == "returns" {
+				q.Set("orderId", "42")
+			}
 			base := "/admin/" + kind + "?" + q.Encode()
 			pg, ok := fields["Pagination"].(pagination.Page)
 			if !ok {
 				t.Fatalf("Pagination = %T, want pagination.Page", fields["Pagination"])
 			}
-			if pg.Total != 45 || pg.Page != 2 || pg.Limit != 20 || pg.Base != base {
+			if pg.Total != 45 || pg.Page != 2 || pg.Limit != 20 || pg.PrevPage != 1 || pg.NextPage != 3 {
 				t.Fatalf("pagination facts = %+v", pg)
 			}
 			for _, key := range []string{"PaginationInfo", "PaginationLinks"} {
@@ -175,7 +178,7 @@ func TestOrderListPagesPaginationBaseline(t *testing.T) {
 			if pager == "" {
 				t.Fatalf("分页条缺失：%s", tailOf(body, 200))
 			}
-			if strings.Contains(pager, "orderId=") || strings.Contains(pager, "returnId=") || strings.Contains(pager, "couponId=") {
+			if (kind != "returns" && strings.Contains(pager, "orderId=")) || strings.Contains(pager, "returnId=") || strings.Contains(pager, "couponId=") {
 				t.Errorf("expanded IDs leaked into pagination: %s", pager)
 			}
 			if fields["LoadErr"] != "" {
@@ -319,19 +322,15 @@ func TestOrderListPagesPaginationWindowAndEmpty(t *testing.T) {
 					t.Fatalf("渲染数据不是 map：%T", renderer.data)
 				}
 				pg, ok := fields["Pagination"].(pagination.Page)
-				wantTotal, wantPage := tc.total, tc.page
+				wantPage, wantLimit := 1, tc.limit
 				if tc.listErr != nil || tc.projectErr != nil {
-					wantTotal = 0
+					wantPage, wantLimit = 0, 0
 				}
-				if wantTotal > 0 {
-					wantPage = 1
+				if !ok || pg.Total != tc.total || pg.Page != wantPage || pg.Limit != wantLimit || pg.HasPagination {
+					t.Fatalf("单页/空列表事实不一致：%+v", pg)
 				}
-				pager := templates.PagerOf(pg)
-				if !ok || pager.Total != wantTotal || pager.Page != wantPage || pager.Limit != tc.limit {
-					t.Fatalf("empty/single pagination facts = %+v（渲染值 %+v）", pg, pager)
-				}
-				if fields["Page"] != tc.page || fields["Limit"] != tc.limit {
-					t.Fatalf("window = %v/%v", fields["Page"], fields["Limit"])
+				if tc.listErr == nil && tc.projectErr == nil && (fields["Page"] != wantPage || fields["Limit"] != wantLimit) {
+					t.Fatalf("当前页未采用服务结果：%v/%v", fields["Page"], fields["Limit"])
 				}
 				if tc.projectErr != nil {
 					if svc.calls != 0 || fields["SelectedProject"] != "" {

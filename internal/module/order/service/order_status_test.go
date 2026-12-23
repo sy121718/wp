@@ -7,12 +7,12 @@ import (
 )
 
 var documentedEdges = map[string][]string{
-	ordermodel.OrderStatusPending:        {ordermodel.OrderStatusPaid, ordermodel.OrderStatusCancelled, ordermodel.OrderStatusFailed},
-	ordermodel.OrderStatusPaid:           {ordermodel.OrderStatusShipped, ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded, ordermodel.OrderStatusFailed},
+	ordermodel.OrderStatusPending:        {ordermodel.OrderStatusPaid, ordermodel.OrderStatusCancelled},
+	ordermodel.OrderStatusPaid:           {ordermodel.OrderStatusShipped, ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded},
 	ordermodel.OrderStatusReadyToShip:    {ordermodel.OrderStatusPartialShipped, ordermodel.OrderStatusShipped, ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded},
 	ordermodel.OrderStatusPartialShipped: {ordermodel.OrderStatusShipped, ordermodel.OrderStatusRefunded},
 	ordermodel.OrderStatusReshipping:     {ordermodel.OrderStatusShipped, ordermodel.OrderStatusRefunded},
-	ordermodel.OrderStatusShipped:        {ordermodel.OrderStatusCompleted, ordermodel.OrderStatusRefunded},
+	ordermodel.OrderStatusShipped:        {ordermodel.OrderStatusRefunded},
 	ordermodel.OrderStatusCompleted:      {ordermodel.OrderStatusRefunded},
 	ordermodel.OrderStatusCancelled:      {},
 	ordermodel.OrderStatusRefunded:       {},

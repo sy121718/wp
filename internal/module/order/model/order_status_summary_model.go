@@ -118,9 +118,7 @@ func (m *OrderModel) fillPackageFactsTx(ctx context.Context, tx *gorm.DB, projec
 	}
 	for _, r := range qtyRows {
 		cur := out[r.OrderID]
-		if r.PackedQty > cur.ShippedQty {
-			cur.ShippedQty = r.PackedQty
-		}
+		cur.ShippedQty += r.PackedQty
 		out[r.OrderID] = cur
 	}
 	return nil

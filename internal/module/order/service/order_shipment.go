@@ -33,16 +33,22 @@ func (s *Service) ShipOrder(ctx context.Context, req *orderdto.ShipOrderReq) (re
 	}
 	requestID := strings.TrimSpace(req.RequestID)
 
-	if existing, ferr := s.shipments.FindByRequestID(ctx, projectID, requestID); ferr != nil {
-		return nil, ferr
-	} else if existing != nil {
-		return s.shipmentResp(ctx, existing), nil
+	if requestID != "" {
+		if existing, ferr := s.shipments.FindByRequestID(ctx, projectID, requestID); ferr != nil {
+			return nil, ferr
+		} else if existing != nil {
+			// 幂等命中必须核验归属订单，禁止跨订单复用 requestId 静默返回其他订单发货单。
+			if existing.OrderID != req.OrderID {
+				return nil, orderenums.Err(orderenums.ErrInvalidParam)
+			}
+			return s.shipmentResp(ctx, existing), nil
+		}
 	}
 	now := time.Now().UTC()
 	var shipment *ordermodel.OrderShipmentEntity
 
 	var terr error
-	for attempt := 0; attempt < 2; attempt++ {
+	for attempt := 0; attempt < 5; attempt++ {
 		shipment = nil
 		terr = s.shipOnce(ctx, &shipOnceArgs{
 			req: req, projectID: projectID, requestID: requestID, now: now,
@@ -210,16 +216,12 @@ func (s *Service) planShipment(ctx context.Context, tx *gorm.DB, projectID strin
 		return nil, nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	byID := make(map[uint64]*ordermodel.OrderItemEntity, len(items))
-	itemIDs := make([]uint64, 0, len(items))
-	itemByID := make(map[uint64]bool, len(items))
 	for _, it := range items {
 		byID[it.ID] = it
-		itemIDs = append(itemIDs, it.ID)
-		itemByID[it.ID] = true
 	}
-	shipped, serr := s.shipments.SumShippedQuantityTx(ctx, tx, e.ID, itemIDs)
-	if serr != nil {
-		return nil, nil, serr
+	progress, err := s.shipmentProgressTx(ctx, tx, projectID, e.ID)
+	if err != nil {
+		return nil, nil, err
 	}
 	plan := make([]shipPlanLine, 0, len(reqLines))
 
@@ -231,13 +233,17 @@ func (s *Service) planShipment(ctx context.Context, tx *gorm.DB, projectID strin
 	order := make([]key, 0, len(reqLines))
 	for _, line := range reqLines {
 		item, ok := byID[line.OrderItemID]
-		if !ok || !itemByID[line.OrderItemID] {
+		if !ok {
 
 			return nil, nil, orderenums.Err(orderenums.ErrInvalidParam)
 		}
 		if line.Quantity <= 0 {
 			return nil, nil, orderenums.Err(orderenums.ErrQuantityInvalid)
 		}
+		if line.Quantity > item.Quantity-progress.allocated[item.ID] {
+			return nil, nil, orderenums.Err(orderenums.ErrShipQuantityExceeded)
+		}
+		progress.allocated[item.ID] += line.Quantity
 		whID, persist, werr := s.shipWarehouseOf(ctx, projectID, item, line.WarehouseID)
 		if werr != nil {
 			return nil, nil, werr
@@ -266,17 +272,10 @@ func (s *Service) planShipment(ctx context.Context, tx *gorm.DB, projectID strin
 			order = append(order, k)
 		}
 	}
-	totalByItem := make(map[uint64]int, len(order))
 	for _, k := range order {
-		entry := merged[k]
-		item := entry.item
-		totalByItem[item.ID] += entry.quantity
-		if shipped[item.ID]+totalByItem[item.ID] > item.Quantity {
-			return nil, nil, orderenums.Err(orderenums.ErrShipQuantityExceeded)
-		}
-		plan = append(plan, *entry)
+		plan = append(plan, *merged[k])
 	}
-	return plan, shipped, nil
+	return plan, progress.shipped, nil
 }
 
 func (s *Service) shipWarehouseOf(ctx context.Context, projectID string, item *ordermodel.OrderItemEntity,
@@ -325,7 +324,7 @@ func (s *Service) shipStockTx(ctx context.Context, tx *gorm.DB, e *ordermodel.Or
 		ProjectID:  e.ProjectID,
 		ReasonCode: "sale_out",
 
-		SourceType: "order_shipment",
+		SourceType: "order_shipment", ReservationRef: e.OrderNo,
 
 		SourceRef: shipmentNo,
 		Remark:    "订单发货",
@@ -342,11 +341,12 @@ func (s *Service) nextShipmentNoTx(ctx context.Context, tx *gorm.DB, projectID s
 	now time.Time) (string, error) {
 	dayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	dayEnd := dayStart.Add(24 * time.Hour)
-	n, err := s.shipments.CountShipmentsOnDayTx(ctx, tx, projectID, dayStart, dayEnd)
+	prefix := "SH" + now.Format("20060102")
+	seq, err := s.shipments.NextShipmentSeqTx(ctx, tx, projectID, prefix, dayStart, dayEnd)
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("SH%s%06d", now.Format("20060102"), n+1), nil
+	return fmt.Sprintf("%s%06d", prefix, seq), nil
 }
 
 func (s *Service) shipmentResp(ctx context.Context, e *ordermodel.OrderShipmentEntity) *orderdto.ShipmentResp {
@@ -389,7 +389,7 @@ func (s *Service) ListShipments(ctx context.Context, req *orderdto.ListShipmentR
 	if perr != nil {
 		return nil, perr
 	}
-	rows, err := s.shipments.ListByOrder(ctx, req.OrderID)
+	rows, err := s.shipments.ListByOrder(ctx, projectID, req.OrderID)
 	if err != nil {
 		return nil, err
 	}
@@ -404,3 +404,24 @@ func (s *Service) ListShipments(ctx context.Context, req *orderdto.ListShipmentR
 }
 
 const maxShipLines = 200
+
+// 已发只计直发与已发包，剩余可安排量还须扣除未取消的待发包。
+type shipmentProgress struct {
+	allocated, shipped map[uint64]int
+	latest             map[uint64]string
+}
+
+func shipmentProgressOf(rows []ordermodel.ShipmentProgress) shipmentProgress {
+	out := shipmentProgress{allocated: map[uint64]int{}, shipped: map[uint64]int{}, latest: map[uint64]string{}}
+	for _, row := range rows {
+		out.allocated[row.ItemID] = row.Direct + row.Planned
+		out.shipped[row.ItemID] = row.Direct + row.Packed
+		out.latest[row.OrderID] = row.LatestShipmentNo
+	}
+	return out
+}
+
+func (s *Service) shipmentProgressTx(ctx context.Context, tx *gorm.DB, project string, orderID uint64) (shipmentProgress, error) {
+	rows, err := s.shipments.ProgressTx(ctx, tx, project, []uint64{orderID})
+	return shipmentProgressOf(rows), err
+}

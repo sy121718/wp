@@ -145,17 +145,8 @@ func (s *Service) ConfirmAftersaleRefund(ctx context.Context, req *orderdto.Afte
 	if row.ServiceType != afterReturnRefund || row.ReturnInboundRef == "" || row.Status != ordermodel.ReturnStatusReceived {
 		return orderenums.Err(orderenums.ErrReturnNotReceivable)
 	}
-	refundRef := "return-" + row.ReturnNo
-	var transactionID string
 	if req.Original && row.RefundAmount > 0 {
-		outcome, err := s.requestOriginalRefund(ctx, row.ProjectID, row.OrderID, refundRef, row.RefundAmount, row.Reason)
-		if err != nil {
-			return err
-		}
-		if outcome == nil {
-			return orderenums.Err(orderenums.ErrOriginalRefundFailed)
-		}
-		transactionID = outcome.ProviderRefundNo
+		return s.requestOriginalRefund(ctx, row.ProjectID, row, &orderdto.RefundOrderReq{OrderID: row.OrderID, Reason: row.Reason, OperatorID: req.OperatorID, OperatorName: req.OperatorName})
 	}
 	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {
 		order, rt, err := s.lockAftersaleTx(ctx, tx, row)
@@ -165,30 +156,38 @@ func (s *Service) ConfirmAftersaleRefund(ctx context.Context, req *orderdto.Afte
 		if rt.Status == ordermodel.ReturnStatusCompleted {
 			return nil
 		}
-		if order.OriginalRefundRef != "" && (transactionID == "" || order.OriginalRefundRef != refundRef) {
-			return orderenums.Err(orderenums.ErrOriginalRefundPending)
-		}
-		if rt.ServiceType != afterReturnRefund || rt.ReturnInboundRef == "" || rt.Status != ordermodel.ReturnStatusReceived {
-			return orderenums.Err(orderenums.ErrReturnNotReceivable)
-		}
-		now := time.Now().UTC()
-		rt.ReviewerID, rt.ReviewerName = req.OperatorID, req.OperatorName
-		id, err := s.recordAftersaleRefundTx(ctx, tx, order, rt, now)
-		if err != nil {
+		return s.confirmAftersaleRefundTx(ctx, tx, order, rt, "", req.OperatorID, req.OperatorName)
+	})
+}
+
+func (s *Service) confirmAftersaleRefundTx(ctx context.Context, tx *gorm.DB, order *ordermodel.OrderEntity, rt *ordermodel.ReturnEntity, transactionID string, operatorID uint64, operatorName string) error {
+	refundRef := "return-" + rt.ReturnNo
+	if order.OriginalRefundRef != "" && (transactionID == "" || order.OriginalRefundRef != refundRef) {
+		return orderenums.Err(orderenums.ErrOriginalRefundPending)
+	}
+	if rt.ServiceType != afterReturnRefund || rt.ReturnInboundRef == "" || rt.Status != ordermodel.ReturnStatusReceived {
+		return orderenums.Err(orderenums.ErrReturnNotReceivable)
+	}
+	now := time.Now().UTC()
+	if err := s.checkRefundLimitTx(ctx, tx, order, 0); err != nil {
+		return err
+	}
+	rt.ReviewerID, rt.ReviewerName = operatorID, operatorName
+	id, err := s.recordAftersaleRefundTx(ctx, tx, order, rt, now)
+	if err != nil {
+		return err
+	}
+	fields := map[string]any{"status": ordermodel.ReturnStatusCompleted, "refunded_at": now, "update_time": now}
+	if id != nil && rt.PostAdjustmentID == nil {
+		fields["post_adjustment_id"], fields["adjust_day"] = id, rt.AdjustDay
+	}
+	if transactionID != "" {
+		fields["transaction_id"] = transactionID
+		if err := s.orders.UpdateFieldsTx(ctx, tx, order.ProjectID, order.ID, map[string]any{"original_refund_ref": ""}); err != nil {
 			return err
 		}
-		fields := map[string]any{"status": ordermodel.ReturnStatusCompleted, "refunded_at": now, "update_time": now}
-		if id != nil && rt.PostAdjustmentID == nil {
-			fields["post_adjustment_id"], fields["adjust_day"] = id, rt.AdjustDay
-		}
-		if transactionID != "" {
-			fields["transaction_id"] = transactionID
-			if err := s.orders.UpdateFieldsTx(ctx, tx, order.ProjectID, order.ID, map[string]any{"original_refund_ref": ""}); err != nil {
-				return err
-			}
-		}
-		return s.returns.UpdateFieldsTx(ctx, tx, rt.ProjectID, rt.ID, fields)
-	})
+	}
+	return s.returns.UpdateFieldsTx(ctx, tx, rt.ProjectID, rt.ID, fields)
 }
 
 // aftersaleActions 区分待处理与仍可作废的换货单：任一仓库方向开始结算后都不能作废。

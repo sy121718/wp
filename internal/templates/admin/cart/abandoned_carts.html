@@ -1,7 +1,5 @@
 {* admin/cart/abandoned_carts.html — 后台「弃购购物车」列表：筛选条 / 列表卡 / 抽屉配置 / 标准分页。 *}
 {{extends "../layout.html"}}
-{{import "../partials/badge_shell.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("crtAdvTitle", "弃购购物车") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -132,7 +130,7 @@
         </div>
         <div class="form-field">
             <label class="form-label" for="crt-adv-min">{{ t("crtSetMinutes", "判定弃购时长（分钟）") }}</label>
-            <input class="form-input" id="crt-adv-min" type="number" name="abandonAfterMinutes" min="5" max="10080" value="{{st.AbandonAfterMinutes}}" required>
+            <x-input id="crt-adv-min" type="number" name="abandonAfterMinutes" min="5" max="10080" :value='st.AbandonAfterMinutes' required />
             <p class="hint">{{ t("crtSetMinHint", "购物车最后活跃超过该分钟数仍未下单即视为弃购（5–10080）。") }}</p>
         </div>
         <div class="form-field form-field--wide">
@@ -150,11 +148,11 @@
         </div>
         <div class="form-field">
             <label class="form-label" for="crt-rec-amount">{{ t("crtSetRecAmount", "券面额") }}</label>
-            <input class="form-input" id="crt-rec-amount" type="number" name="recoveryCouponAmount" min="0" value="{{st.RecoveryCouponAmount}}">
+            <x-input id="crt-rec-amount" type="number" name="recoveryCouponAmount" min="0" :value='st.RecoveryCouponAmount' />
         </div>
         <div class="form-field">
             <label class="form-label" for="crt-rec-days">{{ t("crtSetRecDays", "有效期（天）") }}</label>
-            <input class="form-input" id="crt-rec-days" type="number" name="recoveryCouponExpireDays" min="1" max="365" value="{{st.RecoveryCouponExpireDays}}" required>
+            <x-input id="crt-rec-days" type="number" name="recoveryCouponExpireDays" min="1" max="365" :value='st.RecoveryCouponExpireDays' required />
         </div>
         <div class="form-field form-field--wide">
             <label class="checkbox"><input type="checkbox" name="recoveryEmailEnabled" value="1" {{if st.RecoveryEmailEnabled}}checked{{end}}> {{ t("crtSetRecEmail", "允许发挽回邮件") }}</label>

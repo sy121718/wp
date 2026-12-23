@@ -46,6 +46,7 @@ type CartDeps struct {
 	Membership       membershipcontract.Reader
 	ShippingPolicy   projectcontract.ShippingPolicyReader
 	ModuleSettings   projectcontract.ModuleSettingsPort
+	Sites            projectcontract.SiteReader
 	Projects         projectcontract.ProjectLister
 	Mail             mailcontract.MailService
 	UserEmail        func(ctx context.Context, userID uint64) (string, error)
@@ -77,6 +78,16 @@ func NewCartModule(d CartDeps) *CartModule {
 		d.Platform.DB, d.Mail,
 	)
 	svc.LinkModuleSettings(d.ModuleSettings)
+	if d.Sites != nil {
+		sites := d.Sites
+		svc.LinkSiteDomain(func(ctx context.Context, projectID, siteID string) (string, error) {
+			site, err := sites.GetSite(ctx, projectID, siteID)
+			if err != nil || site == nil {
+				return "", err
+			}
+			return site.PrimaryDomain, nil
+		})
+	}
 	svc.LinkUserEmail(d.UserEmail)
 	return &CartModule{
 		Service: svc,

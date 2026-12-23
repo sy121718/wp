@@ -2,10 +2,10 @@ package fxmodel
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"go_wp/pkg/rls"
 )
@@ -33,21 +33,29 @@ func (m *Model) GetSettings(ctx context.Context, projectID string) (*SettingsEnt
 	return e, err
 }
 
-func (m *Model) UpsertSettingsTx(ctx context.Context, tx *gorm.DB, e *SettingsEntity) error {
+// UpsertSettingsWithPrevTx 原子保存工程汇率设置并在同一事务内返回更新前旧值（首次创建返回 nil, nil）。
+// 通过 ON CONFLICT DO NOTHING + SELECT FOR UPDATE 消除并发首次保存的唯一冲突 500 与事务外读旧值竞态。
+func (m *Model) UpsertSettingsWithPrevTx(ctx context.Context, tx *gorm.DB, e *SettingsEntity) (*SettingsEntity, error) {
 	if serr := rls.ScopeTx(tx, e.ProjectID); serr != nil {
-		return serr
+		return nil, serr
+	}
+	ins := tx.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "project_id"}},
+		DoNothing: true,
+	}).Create(e)
+	if ins.Error != nil {
+		return nil, ins.Error
+	}
+	if ins.RowsAffected == 1 {
+		return nil, nil
 	}
 	var existing SettingsEntity
-	gerr := tx.WithContext(ctx).Model(&SettingsEntity{}).
-		Where("project_id = ?", e.ProjectID).First(&existing).Error
-	if errors.Is(gerr, gorm.ErrRecordNotFound) {
-		return tx.WithContext(ctx).Create(e).Error
-	}
-	if gerr != nil {
-		return gerr
+	if gerr := tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).
+		Model(&SettingsEntity{}).Where("project_id = ?", e.ProjectID).First(&existing).Error; gerr != nil {
+		return nil, gerr
 	}
 	e.ID = existing.ID
-	return tx.WithContext(ctx).Model(&SettingsEntity{}).
+	if uerr := tx.WithContext(ctx).Model(&SettingsEntity{}).
 		Where("project_id = ?", e.ProjectID).
 		Updates(map[string]any{
 			"auto_sync_enabled":       e.AutoSyncEnabled,
@@ -56,7 +64,10 @@ func (m *Model) UpsertSettingsTx(ctx context.Context, tx *gorm.DB, e *SettingsEn
 			"stale_alert_days":        e.StaleAlertDays,
 			"block_on_stale":          e.BlockOnStale,
 			"update_time":             e.UpdateTime,
-		}).Error
+		}).Error; uerr != nil {
+		return nil, uerr
+	}
+	return &existing, nil
 }
 
 // ListAllSettings 取所有工程的设置（后台同步任务用）。

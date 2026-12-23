@@ -222,9 +222,9 @@ type OrderOverviewPageResp struct {
 	To   string
 
 	// Settled 与 Estimated 是两组不相加的口径：已结算（完结）与预估（未完结）。
-	SettledOrderCount   int64
-	SettledRevenue      int64
-	SettledProfit       int64
+	SettledOrderCount int64
+	SettledRevenue    int64
+	SettledProfit     int64
 	// SettledUnits 是已结算订单的销量（件）；EstimatedUnits 是预估（未完结）的销量。
 	SettledUnits int64
 	// MarginPct 是已结算毛利率（利润 ÷ 收入 × 100）。
@@ -272,10 +272,10 @@ type OrderOverviewPageResp struct {
 type OverviewDimRow struct {
 	// ID 是维度值在商品目录里的 id（分类 / 品牌 / 标签），供跳商品列表带参筛选；
 	// 属性值与映射不到 id 的行留空，模板据此不生成筛选链接。
-	ID     string
-	Key    string
-	Label  string
-	Units  int64
+	ID    string
+	Key   string
+	Label string
+	Units int64
 	// SharePct 是该行销量占本组最大行销量的百分比（最大行 = 100）——与商品排行同一规则。
 	SharePct float64
 }

@@ -60,8 +60,8 @@ func TestCustomerScopeQueriesAfterGormRewrite(t *testing.T) {
 			t.Errorf("repurchasers = %d，期望 1（A 区间内两单）", row.Repurchasers)
 		}
 
-		if row.NewRepurchasers != 0 {
-			t.Errorf("new_repurchasers = %d，期望 0（该列实际是「老客复购数」，本用例无人满足）", row.NewRepurchasers)
+		if row.NewRepurchasers != 1 {
+			t.Errorf("new_repurchasers = %d，期望 1（A 首单在区间内且有两单）", row.NewRepurchasers)
 		}
 
 		if row.NewCustomers+row.ReturningCustomers != row.OrderingCustomers {

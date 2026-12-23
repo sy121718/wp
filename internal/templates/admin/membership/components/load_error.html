@@ -1,0 +1,3 @@
+{{fallback := t("uiInternalErr", "系统内部错误，请稍后重试")}}
+{{if .Fallback && .Fallback != .Key}}{{fallback = .Fallback}}{{end}}
+<p class="badge badge-warning" role="alert">{{t(.Key, fallback)}}{{if .Tail}}{{if lang == "zh-CN"}}：{{else}}: {{end}}{{.Tail}}{{end}}</p>

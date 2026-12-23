@@ -16,6 +16,7 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	orderdto "go_wp/internal/module/order/dto"
 	orderhttp "go_wp/internal/module/order/inbound/http"
+	ordermodel "go_wp/internal/module/order/model"
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
@@ -191,6 +192,36 @@ func TestWorkbenchCards(t *testing.T) {
 	all = workbenchGet(t, e, "/admin/orders/overview?"+pid, 200)
 	if strings.Contains(all, `href="/admin/orders/completed?`) {
 		t.Fatal("无权限时仍显示已完结卡")
+	}
+}
+
+func TestOrderBulkFinishRequiresOwnPermission(t *testing.T) {
+	f := newOrderFixture(t)
+	_, variant := f.addProduct(t, "完结权限", 50, 20)
+	f.workbenchOrder(t, variant, true)
+	user := int64(1)
+	e := workbenchEngine(t, f, &user)
+	path := "/admin/orders?project=" + f.projectID
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(c *web.Ctx, path, method string) bool {
+		ok, err := mw.EnforceForUser(mw.GetUserID(c), path, method)
+		return err == nil && ok
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+	for _, granted := range []bool{true, false} {
+		if !granted {
+			if removed, err := casbin.GetEnforcer().RemovePolicy("1", "/admin/orders/bulk-finish", "POST", "order:bulk_finish"); err != nil || !removed {
+				t.Fatalf("撤销完结权限失败 %v", err)
+			}
+		}
+		body := workbenchGet(t, e, path, 200)
+		if strings.Contains(body, `hx-post="/admin/orders/bulk-finish"`) != granted || !strings.Contains(body, `hx-post="/api/order/status"`) {
+			t.Fatalf("批量完结必须独立于通用流转权限 granted=%v", granted)
+		}
+		_, selectBody, found := strings.Cut(body, `name="toStatus"`)
+		options, _, closed := strings.Cut(selectBody, "</select>")
+		if !found || !closed || strings.Contains(options, `value="completed"`) || strings.Contains(options, `value="failed"`) {
+			t.Fatal("通用流转下拉必须存在且排除完结、失败")
+		}
 	}
 }
 
@@ -498,5 +529,109 @@ func TestWorkbenchSettlementGrainsAndRanking(t *testing.T) {
 		if len(r.Products) != 1 || r.Products[0].Units != 2 || r.Products[0].ProductName != "冻结排行商品" {
 			t.Fatalf("%s 商品排行范围不符：%+v", grain, r.Products)
 		}
+	}
+}
+
+func TestSettlementRevenueUsesFrozenBaseAndShippingDelta(t *testing.T) {
+	f := newOrderFixture(t)
+	_, variant := f.addProduct(t, "结算运费", 50, 20)
+	now := time.Now().UTC()
+	for _, tc := range []struct{ base, shipping int64 }{{8123, 99}, {0, 100}} {
+		order := f.workbenchOrder(t, variant, true)
+		if err := f.orderModel.UpdateFields(t.Context(), f.projectID, order.ID, map[string]any{
+			"status": "completed", "completed_at": now, "frozen_at": now, "total": 5001,
+			"base_total": tc.base, "shipping_total": 100, "customer_shipping_fee": tc.shipping, "fx_rate": "1.5", "refund_total": 10,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	from, to := now.Add(-time.Minute), now.Add(time.Minute)
+	rows, n, err := f.orderModel.SettlementOrders(t.Context(), f.projectID, "completed", from, to, 0, 10)
+	if err != nil || n != 2 || len(rows) != 2 || rows[0].Revenue != 7502-10 || rows[1].Revenue != 8123-2-10 {
+		t.Fatalf("主币快照、运费差额或退款口径错误 %+v %v", rows, err)
+	}
+	buckets, _, err := f.orderModel.SettlementBuckets(t.Context(), f.projectID, "completed", "day", from, to, ordermodel.OrderOverviewFilter{})
+	if err != nil || len(buckets) != 1 || buckets[0].Revenue != rows[0].Revenue+rows[1].Revenue {
+		t.Fatalf("结算汇总与明细不一致 %+v %v", buckets, err)
+	}
+}
+
+func TestDispatchAndShipmentShareOrderItemBudget(t *testing.T) {
+	f := newOrderFixture(t)
+	ctx := t.Context()
+	_, v := f.addProduct(t, "混合发货", 70, 10)
+	order, err := f.orders.CreateOrder(ctx, f.createBaseReq(v, 4))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.payOrder(t, order.ID)
+	item := f.orderItemIDs(t, order.ID)[0]
+	direct := func(n int) error {
+		_, err := f.orders.ShipOrder(ctx, &orderdto.ShipOrderReq{ProjectID: f.projectID, OrderID: order.ID, Lines: []orderdto.ShipLineReq{{OrderItemID: item, Quantity: n}}})
+		return err
+	}
+	dispatch := func(n int) error {
+		_, err := f.orders.DispatchPackages(ctx, &orderdto.DispatchPackagesReq{ProjectID: f.projectID, OrderID: order.ID, Packages: []orderdto.PackagePlanReq{{Lines: []orderdto.PackagePlanLine{{OrderItemID: item, Quantity: n}}}}})
+		return err
+	}
+	if err := direct(1); err != nil {
+		t.Fatal(err)
+	}
+	if err := dispatch(4); err == nil {
+		t.Fatal("分包未扣除直发")
+	}
+	if err := dispatch(1); err != nil {
+		t.Fatal(err)
+	}
+	if err := direct(3); err == nil {
+		t.Fatal("直发未扣除待发包")
+	}
+	req := &orderdto.ListShipmentReq{ProjectID: f.projectID, OrderID: order.ID}
+	form, err := f.orders.BuildShipForm(ctx, req)
+	if err != nil || len(form.Lines) != 1 || form.Lines[0].Remaining != 2 || form.Lines[0].Shipped != 1 {
+		t.Fatalf("待发包不能计入已发或剩余 %+v %v", form, err)
+	}
+	left, err := f.orders.DispatchItems(ctx, f.projectID, order.ID)
+	if err != nil || len(left) != 1 || left[0].Quantity != form.Lines[0].Remaining {
+		t.Fatalf("分包与直发口径不符 %+v %v", left, err)
+	}
+	if err := direct(2); err != nil {
+		t.Fatal(err)
+	}
+	if f.orderStatusOf(t, order.ID) != "partial_shipped" || f.reservedOf(t, v) != 1 {
+		t.Fatal("最后一包发货前不应结案")
+	}
+	shipPackage(t, f, order)
+	if err := f.orders.SyncFulfillment(ctx, f.projectID, order.ID); err != nil {
+		t.Fatal(err)
+	}
+	detail, err := f.orders.GetOrder(ctx, &orderdto.GetOrderReq{ProjectID: f.projectID, OrderID: order.ID})
+	if err != nil || detail.Head.Status != "shipped" || detail.Head.ShippedQty != 4 || f.stockOf(t, v) != 6 || f.reservedOf(t, v) != 0 {
+		t.Fatalf("混合履约件数、状态或库存不符 %+v %v", detail, err)
+	}
+}
+
+func TestAftersaleDuplicateItemRejectsBeforeWarehouse(t *testing.T) {
+	f := newOrderFixture(t)
+	_, variant := f.addProduct(t, "售后重复行", 80, 10)
+	order := f.workbenchOrder(t, variant, true)
+	item := f.orderItemIDs(t, order.ID)[0]
+	before := f.tableCount(t, "inventory_outbound_orders")
+	req := &orderdto.AftersaleCreateForm{ProjectID: f.projectID, OrderID: order.ID, ServiceType: "exchange", Reason: "换货", AttachmentIDs: []int64{stableAttachmentID(t, f)}, ReshipItemIDs: []uint64{item}, ReshipQuantities: []int{1}, ReturnItemIDs: []uint64{item, item}}
+	for _, q := range [][]int{{1, 0}, {0, 1}, {1, 1}} {
+		req.ReturnQuantities = q
+		if _, err := f.orders.CreateAftersale(t.Context(), req); err == nil {
+			t.Fatalf("重复行未拒绝 %v", q)
+		}
+	}
+	if f.tableCount(t, "order_returns") != 0 || f.tableCount(t, "inventory_return_inbounds") != 0 || f.tableCount(t, "inventory_outbound_orders") != before {
+		t.Fatal("重复行留下了售后或仓库单据")
+	}
+	req.ReturnItemIDs, req.ReturnQuantities = []uint64{item}, []int{1}
+	if _, err := f.orders.CreateAftersale(t.Context(), req); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.orders.CreateAftersale(t.Context(), req); err == nil || f.tableCount(t, "order_return_items") != 1 || f.tableCount(t, "inventory_return_inbounds") != 1 {
+		t.Fatal("同一商品行可重复退换")
 	}
 }

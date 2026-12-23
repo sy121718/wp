@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"go_wp/internal/module/payment/outbound"
+	"go_wp/pkg/httpclient"
 	"go_wp/pkg/httpclient/ssrf"
 	json "go_wp/pkg/jsonx"
 )
@@ -29,30 +30,10 @@ type Driver struct {
 func New() *Driver {
 	dialer := &net.Dialer{Timeout: 5 * time.Second}
 	transport := &http.Transport{
+		Proxy:               nil,
 		TLSHandshakeTimeout: 5 * time.Second,
 		IdleConnTimeout:     30 * time.Second,
-		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-			host, port, err := net.SplitHostPort(addr)
-			if err != nil {
-				return nil, err
-			}
-			ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
-			if err != nil || len(ips) == 0 {
-				return nil, ssrf.ErrUnresolvable
-			}
-			for _, ip := range ips {
-				if ip.Zone != "" || ssrf.IsForbiddenIP(ip.IP) {
-					return nil, ssrf.ErrForbidden
-				}
-			}
-			for _, ip := range ips {
-				conn, err := dialer.DialContext(ctx, network, net.JoinHostPort(ip.IP.String(), port))
-				if err == nil {
-					return conn, nil
-				}
-			}
-			return nil, outbound.ErrGateway
-		},
+		DialContext:         httpclient.SafeDialContext(dialer, false),
 	}
 	return &Driver{client: &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, now: time.Now}
 }

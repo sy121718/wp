@@ -68,7 +68,7 @@ type AftersaleWorkbenchQuery struct {
 	Keyword      string   `form:"keyword" binding:"max=100"`
 	// ProductID 按商品筛售后单（来自商品概览页的带参跳转）。
 	ProductID string `form:"productId"`
-	Page         int      `form:"page" binding:"omitempty,min=1"`
+	Page      int    `form:"page" binding:"omitempty,min=1"`
 }
 
 // HasFilter 判断售后工作台当前是否启用了任意筛选条件。
@@ -82,9 +82,9 @@ type AftersaleWorkbenchView struct {
 	Projects        []projectcontract.ProjectResp
 	Rows            []AftersaleRow
 	Counts          map[string]int64
-	Query     AftersaleWorkbenchQuery
-	HasFilter bool
-	Page      pagination.Page
+	Query           AftersaleWorkbenchQuery
+	HasFilter       bool
+	Page            pagination.Page
 }
 
 // AftersaleRow 是后台售后列表的业务事实。

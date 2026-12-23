@@ -2,6 +2,7 @@ package cartservice
 
 import (
 	"context"
+	"sync"
 
 	"gorm.io/gorm"
 
@@ -25,10 +26,12 @@ type Service struct {
 
 	shippingPolicy projectcontract.ShippingPolicyReader
 	moduleSettings projectcontract.ModuleSettingsPort
+	siteDomain     func(ctx context.Context, projectID, siteID string) (string, error)
 
 	codec cookieCodec
 
 	snapshots *cartmodel.Model
+	couponMu  sync.Map // key: projectID + ":" + snapshotID -> *sync.Mutex
 
 	mail      mailcontract.MailService
 	userEmail func(ctx context.Context, userID uint64) (string, error)
@@ -73,6 +76,13 @@ func (s *Service) LinkModuleSettings(port projectcontract.ModuleSettingsPort) {
 func (s *Service) LinkUserEmail(fn func(ctx context.Context, userID uint64) (string, error)) {
 	if s != nil && fn != nil {
 		s.userEmail = fn
+	}
+}
+
+// LinkSiteDomain 注入站点主域名解析函数（后台/定时挽回邮件解析快照所属站点主域名）。
+func (s *Service) LinkSiteDomain(fn func(ctx context.Context, projectID, siteID string) (string, error)) {
+	if s != nil && fn != nil {
+		s.siteDomain = fn
 	}
 }
 

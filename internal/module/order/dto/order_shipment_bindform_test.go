@@ -113,3 +113,18 @@ func TestShipOrderBindFormValuesComeFromStruct(t *testing.T) {
 		t.Fatalf("应只按已绑定字段装配，实际 %+v", req.Lines)
 	}
 }
+
+func TestReplaceItemFormToReqSplitsCommaVouchers(t *testing.T) {
+	form := &ReplaceItemForm{
+		ProjectID: "p-1", OrderID: 10, OrderItemID: 20,
+		NewProductID: " prod-2 ", NewVariantID: " var-2 ", NewSKUCode: " sku-2 ",
+		Quantity: 2, Reason: "换货", VoucherIDs: []string{"1, 2, 0, bad", "3"},
+	}
+	req := form.ToReq()
+	if req.NewProductID != "prod-2" || req.NewVariantID != "var-2" || req.NewSKUCode != "sku-2" {
+		t.Fatalf("未正确裁剪新商品标识: %+v", req)
+	}
+	if len(req.AttachmentIDs) != 3 || req.AttachmentIDs[0] != 1 || req.AttachmentIDs[1] != 2 || req.AttachmentIDs[2] != 3 {
+		t.Fatalf("多凭证逗号解析错误: got=%v want=[1 2 3]", req.AttachmentIDs)
+	}
+}

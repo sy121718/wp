@@ -104,9 +104,9 @@ const (
 	ErrShipRequestKeyConflict = "ErrShipKeyClash"
 	ErrShipWarehouseRequired  = "ErrOrdShipWhReq"
 
-	ErrCarrierNotFound  = "ErrCarrierMiss"
+	ErrCarrierNotFound = "ErrCarrierMiss"
 	// ErrCarrierInUse：历史发货单已引用该承运商，删除会让外键悬空 —— 应停用而不是删除。
-	ErrCarrierInUse = "ErrCarrierUsed"
+	ErrCarrierInUse     = "ErrCarrierUsed"
 	ErrCarrierCodeTaken = "ErrCarrierDup"
 
 	ErrCarrierTemplateInvalid = "ErrShipTplBad"
@@ -140,7 +140,7 @@ func Err(key string) error {
 	if key == ErrOrderNotFound {
 		return facing.WithStatus(err, http.StatusNotFound)
 	}
-	if key == ErrOrderFrozen {
+	if key == ErrOrderFrozen || key == ErrStatusTransition {
 		return facing.WithStatus(err, http.StatusConflict)
 	}
 	return err
@@ -324,19 +324,6 @@ func CouponStateLabel(state string) (key, fallback string) {
 	}
 }
 
-func CouponStateTone(state string) string {
-	switch strings.TrimSpace(state) {
-	case CouponStateEnabled:
-		return "ok"
-	case CouponStateExpired, CouponStateExhausted:
-		return "danger"
-	case CouponStateNotStarted:
-		return "warn"
-	default:
-		return "mute"
-	}
-}
-
 const (
 	OrderNewOptionAvailable = "ordNewOptAvail"
 
@@ -372,5 +359,5 @@ const (
 	OrderNewFieldCurrencyUse = "ordNewCurrDef"
 	// OrderNewFieldShipTotalInvalid 是运费不是合法金额时的字段级失败词条。
 	OrderNewFieldShipTotalInvalid = "ErrShipYuan"
-	OrderNewHintCurrency     = "ordNewHintCurr"
+	OrderNewHintCurrency          = "ordNewHintCurr"
 )

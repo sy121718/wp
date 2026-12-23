@@ -12,6 +12,8 @@ type RefundRequest struct {
 	OrderNo, RefundNo, Currency string
 	Reason                      string
 	AmountMinor                 int64
+	ReturnID, OperatorID        uint64
+	OperatorType, OperatorName  string
 }
 
 // RefundResult 是支付适配器确认的原路退款结果。

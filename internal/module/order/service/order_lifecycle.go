@@ -47,19 +47,28 @@ func canTransition(from, to string) bool {
 	return edges[to]
 }
 
-func (s *Service) ChangeStatus(ctx context.Context, req *orderdto.ChangeStatusReq) (err error) {
+// 通用变更不能替代专用结算、取消与退款流程。支付尝试失败不终止订单，
+// 保留原状态后可以重试支付、主动取消，或由待付款超时流程释放预占。
+func validateStatusChange(req *orderdto.ChangeStatusReq) (string, error) {
 	if req == nil || req.OrderID == 0 {
-		return orderenums.Err(orderenums.ErrInvalidParam)
+		return "", orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	to := strings.TrimSpace(req.ToStatus)
 	if !isKnownStatus(to) {
-		return orderenums.Err(orderenums.ErrStatusInvalid)
+		return "", orderenums.Err(orderenums.ErrStatusInvalid)
 	}
-
-	if to == ordermodel.OrderStatusCancelled || to == ordermodel.OrderStatusRefunded {
-		return orderenums.Err(orderenums.ErrStatusTransition)
+	switch to {
+	case ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded, ordermodel.OrderStatusCompleted, ordermodel.OrderStatusFailed:
+		return "", orderenums.Err(orderenums.ErrStatusTransition)
 	}
+	return to, nil
+}
 
+func (s *Service) ChangeStatus(ctx context.Context, req *orderdto.ChangeStatusReq) (err error) {
+	to, err := validateStatusChange(req)
+	if err != nil {
+		return err
+	}
 	projectID, perr := s.locateOrderProject(ctx, req.OrderID)
 	if perr != nil {
 		return perr
@@ -88,8 +97,11 @@ func (s *Service) changeStatusTx(ctx context.Context, tx *gorm.DB, projectID str
 		if e == nil {
 			return orderenums.Err(orderenums.ErrOrderNotFound)
 		}
+		if e.OriginalRefundRef != "" {
+			return orderenums.Err(orderenums.ErrOriginalRefundPending)
+		}
 		if !canTransition(e.Status, to) {
-			return errors.New(transitionError(e.Status, to))
+			return orderenums.Err(transitionError(e.Status, to))
 		}
 		fields := map[string]any{
 			"status":      to,
@@ -99,8 +111,6 @@ func (s *Service) changeStatusTx(ctx context.Context, tx *gorm.DB, projectID str
 		switch to {
 		case ordermodel.OrderStatusPaid:
 			fields["paid_at"] = now
-		case ordermodel.OrderStatusCompleted:
-			fields["completed_at"] = now
 		case ordermodel.OrderStatusShipped:
 			fields["completed_at"] = nil
 		}
@@ -143,15 +153,9 @@ func (s *Service) ChangeStatusBatch(ctx context.Context, reqs []*orderdto.Change
 	now := time.Now()
 	if terr := s.orders.Transaction(ctx, func(tx *gorm.DB) error {
 		for _, req := range sorted {
-			if req == nil || req.OrderID == 0 {
-				return orderenums.Err(orderenums.ErrInvalidParam)
-			}
-			to := strings.TrimSpace(req.ToStatus)
-			if !isKnownStatus(to) {
-				return orderenums.Err(orderenums.ErrStatusInvalid)
-			}
-			if to == ordermodel.OrderStatusCancelled || to == ordermodel.OrderStatusRefunded {
-				return orderenums.Err(orderenums.ErrStatusTransition)
+			to, err := validateStatusChange(req)
+			if err != nil {
+				return err
 			}
 			projectID, perr := s.locateOrderProject(ctx, req.OrderID)
 			if perr != nil {
@@ -208,6 +212,9 @@ func (s *Service) cancelOrderTx(ctx context.Context, tx *gorm.DB, scopeProjectID
 		}
 		if e == nil {
 			return orderenums.Err(orderenums.ErrOrderNotFound)
+		}
+		if e.OriginalRefundRef != "" {
+			return orderenums.Err(orderenums.ErrOriginalRefundPending)
 		}
 		if !canTransition(e.Status, ordermodel.OrderStatusCancelled) {
 			return errors.New(transitionError(e.Status, ordermodel.OrderStatusCancelled))
@@ -307,11 +314,7 @@ func (s *Service) RefundOrder(ctx context.Context, req *orderdto.RefundOrderReq)
 		return perr
 	}
 	if req.Original {
-		if oerr := s.refundThroughPayment(ctx, projectID, req); oerr != nil {
-			return oerr
-		}
-		s.notifyOrderStatusMail(ctx, projectID, req.OrderID, ordermodel.OrderStatusRefunded)
-		return nil
+		return s.requestOriginalRefund(ctx, projectID, nil, req)
 	}
 	if terr := s.orders.Transaction(ctx, func(tx *gorm.DB) error {
 		if serr := rls.ScopeTx(tx, projectID); serr != nil {
@@ -341,11 +344,20 @@ func (s *Service) refundOrderTx(ctx context.Context, tx *gorm.DB, projectID stri
 	if req.Original && e.Status == ordermodel.OrderStatusRefunded {
 		return nil
 	}
+	if e.FrozenAt != nil {
+		return orderenums.Err(orderenums.ErrOrderFrozen)
+	}
+	if restock {
+		if err := s.checkRefundLimitTx(ctx, tx, e, e.Total); err != nil {
+			return err
+		}
+	}
 	if !canTransition(e.Status, ordermodel.OrderStatusRefunded) {
 		return errors.New(transitionError(e.Status, ordermodel.OrderStatusRefunded))
 	}
 
-	unshipped := e.Status == ordermodel.OrderStatusPaid || e.Status == ordermodel.OrderStatusReadyToShip
+	hasUnshipped := e.Status == ordermodel.OrderStatusPaid || e.Status == ordermodel.OrderStatusReadyToShip ||
+		e.Status == ordermodel.OrderStatusPartialShipped || e.Status == ordermodel.OrderStatusReshipping
 	fields := map[string]any{
 		"status":              ordermodel.OrderStatusRefunded,
 		"original_refund_ref": "",
@@ -358,13 +370,13 @@ func (s *Service) refundOrderTx(ctx context.Context, tx *gorm.DB, projectID stri
 		return uerr
 	}
 
-	if req.Original && restock {
-		if err := s.recordOriginalRefundFeeTx(ctx, tx, e, e.Total, req.Reason, req.OperatorID, req.OperatorName, now); err != nil {
+	if restock && e.Total > 0 {
+		if err := s.recordRefundFeeTx(ctx, tx, e, e.Total, req.Reason, req.OperatorID, req.OperatorName, now); err != nil {
 			return err
 		}
 	}
 
-	if restock && unshipped {
+	if restock && hasUnshipped {
 		if cerr := s.cancelOrderOutboundsTx(ctx, tx, e); cerr != nil {
 			return cerr
 		}
@@ -398,18 +410,23 @@ func (s *Service) cancelOrderOutboundsTx(ctx context.Context, tx *gorm.DB, e *or
 		return nil
 	}
 	refs := make([]string, 0, len(plans))
+	toCancel := make([]*ordermodel.PackagePlanEntity, 0, len(plans))
 	for _, p := range plans {
+		// 已发包（packed）或已取消（cancelled）的包裹不再撤销出库单，仅撤销待发包。
+		if p.Status == "cancelled" || p.Status == "packed" {
+			continue
+		}
+		toCancel = append(toCancel, p)
 		if p.OutboundSourceRef != "" {
 			refs = append(refs, p.OutboundSourceRef)
 		}
 	}
-	if err := s.inventory.CancelOutboundDraftsTx(ctx, tx, e.ProjectID, refs); err != nil {
-		return err
-	}
-	for _, p := range plans {
-		if p.Status == "cancelled" {
-			continue
+	if len(refs) > 0 {
+		if err := s.inventory.CancelOutboundDraftsTx(ctx, tx, e.ProjectID, refs); err != nil {
+			return err
 		}
+	}
+	for _, p := range toCancel {
 		if err := s.orders.UpdatePackagePlanStatusTx(ctx, tx, e.ProjectID, p.ID, "cancelled"); err != nil {
 			return err
 		}
@@ -430,13 +447,9 @@ func (s *Service) releaseOrderReservationTx(ctx context.Context, tx *gorm.DB,
 	for _, it := range items {
 		itemIDs = append(itemIDs, it.ID)
 	}
-	shipped := map[uint64]int{}
-	if s.shipments != nil {
-		var serr error
-		shipped, serr = s.shipments.SumShippedQuantityTx(ctx, tx, e.ID, itemIDs)
-		if serr != nil {
-			return serr
-		}
+	progress, err := s.shipmentProgressTx(ctx, tx, e.ProjectID, e.ID)
+	if err != nil {
+		return err
 	}
 	// 已退货（received）的件数不再释放：其预占在退货收货时已释放/回库。
 	received := map[uint64]int{}
@@ -452,7 +465,7 @@ func (s *Service) releaseOrderReservationTx(ctx context.Context, tx *gorm.DB,
 	}
 	lines := make([]inventorycontract.ReserveStockLine, 0, len(items))
 	for _, it := range items {
-		remaining := it.Quantity - shipped[it.ID] - received[it.ID]
+		remaining := it.Quantity - progress.shipped[it.ID] - received[it.ID]
 		if remaining <= 0 {
 			continue
 		}
@@ -476,10 +489,6 @@ func (s *Service) releaseOrderReservationTx(ctx context.Context, tx *gorm.DB,
 		SourceType: "order", SourceRef: e.OrderNo, Remark: remark, Lines: lines,
 	}); rerr != nil {
 
-		if strings.Contains(rerr.Error(), "ErrStockMissing") ||
-			strings.Contains(rerr.Error(), "ErrReserveLow") {
-			return nil
-		}
 		return mapStockError(rerr)
 	}
 	return nil
@@ -638,12 +647,12 @@ func (s *Service) HasPurchasedProduct(ctx context.Context, projectID string, use
 
 var _ membershipcontract.PurchaseSource = (*Service)(nil)
 
-func (s *Service) SpentTotalsByUser(ctx context.Context, projectID string) (totals map[uint64]int64, err error) {
+func (s *Service) SpentTotalsByUserTx(ctx context.Context, tx *gorm.DB, projectID string) (totals map[uint64]int64, err error) {
 	pid := strings.TrimSpace(projectID)
 	if pid == "" {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
-	return s.orders.SpentTotalsByProject(ctx, pid)
+	return s.orders.SpentTotalsByProjectTx(ctx, tx, pid)
 }
 
 // encodeSnapshotSKULines 把契约快照构成编码为订单行 JSON。

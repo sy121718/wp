@@ -57,34 +57,37 @@ func manualUpsertStmt(ctx context.Context, tx *gorm.DB, projectID string, userID
 	}).Model(&AssignmentEntity{}).Create(row)
 }
 
-func (m *Model) UpsertAutoTx(ctx context.Context, tx *gorm.DB, projectID string, userID uint64, tierID int64) (changed bool, err error) {
-
-	res := autoUpsertStmt(ctx, tx, projectID, userID, tierID)
-	if res.Error != nil {
-		return false, res.Error
-	}
-	return res.RowsAffected > 0, nil
+func (m *Model) AutoUserIDsTx(ctx context.Context, tx *gorm.DB, projectID string) (ids []uint64, err error) {
+	err = tx.WithContext(ctx).Model(&AssignmentEntity{}).Where("project_id=? AND source=?", projectID, SourceAuto).Pluck("user_id", &ids).Error
+	return ids, err
 }
 
-func autoUpsertStmt(ctx context.Context, tx *gorm.DB, projectID string, userID uint64, tierID int64) *gorm.DB {
+func (m *Model) LockAssignmentsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []uint64) (rows []AssignmentEntity, err error) {
+	err = tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).
+		Select("user_id", "tier_id", "source").Where("project_id=? AND user_id IN ?", projectID, ids).
+		Order("user_id").Find(&rows).Error
+	return rows, err
+}
+
+func (m *Model) UpsertAutoBatchTx(ctx context.Context, tx *gorm.DB, rows []AssignmentEntity) (int, error) {
+	if len(rows) == 0 {
+		return 0, nil
+	}
+	res := autoUpsertStmt(ctx, tx, rows)
+	return int(res.RowsAffected), res.Error
+}
+
+func autoUpsertStmt(ctx context.Context, tx *gorm.DB, rows []AssignmentEntity) *gorm.DB {
 	now := time.Now()
-	row := &AssignmentEntity{
-		ProjectID: projectID, UserID: userID, TierID: tierID,
-		Source: SourceAuto, AssignedAt: now, CreateTime: now, UpdateTime: now,
+	for i := range rows {
+		rows[i].Source = SourceAuto
+		rows[i].AssignedAt, rows[i].CreateTime, rows[i].UpdateTime = now, now, now
 	}
 	return tx.WithContext(ctx).Clauses(clause.OnConflict{
-		Columns: []clause.Column{{Name: "project_id"}, {Name: "user_id"}},
-		DoUpdates: clause.Assignments(map[string]any{
-			"tier_id":     tierID,
-			"source":      SourceAuto,
-			"assigned_at": now,
-			"update_time": now,
-		}),
-
-		Where: clause.Where{Exprs: []clause.Expression{
-			clause.Expr{SQL: "membership_assignments.source <> ?", Vars: []interface{}{SourceManual}},
-		}},
-	}).Model(&AssignmentEntity{}).Create(row)
+		Columns:   []clause.Column{{Name: "project_id"}, {Name: "user_id"}},
+		DoUpdates: clause.AssignmentColumns([]string{"tier_id", "assigned_at", "update_time"}),
+		Where:     clause.Where{Exprs: []clause.Expression{clause.Expr{SQL: "membership_assignments.source <> ? AND membership_assignments.tier_id <> EXCLUDED.tier_id", Vars: []any{SourceManual}}}},
+	}).Create(&rows)
 }
 
 func (m *Model) UnlockManualTx(ctx context.Context, tx *gorm.DB, projectID string, userID uint64) (int64, error) {

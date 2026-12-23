@@ -58,34 +58,54 @@ func (m *OrderShipmentModel) CreateTx(ctx context.Context, tx *gorm.DB, e *Order
 	return tx.WithContext(ctx).Create(&items).Error
 }
 
-func (m *OrderShipmentModel) ListByOrder(ctx context.Context, orderID uint64) (list []*OrderShipmentEntity, err error) {
-	err = m.db.WithContext(ctx).Model(&OrderShipmentEntity{}).
-		Where("order_id = ?", orderID).Order("shipped_at ASC, create_time ASC").Find(&list).Error
+func (m *OrderShipmentModel) ListByOrder(ctx context.Context, projectID string, orderID uint64) (list []*OrderShipmentEntity, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&OrderShipmentEntity{}).Where("project_id = ? AND order_id = ?", projectID, orderID).
+			Order("shipped_at ASC, create_time ASC, id ASC").Find(&list).Error
+	})
 	return list, err
 }
 
-func (m *OrderShipmentModel) SumShippedQuantityTx(ctx context.Context, tx *gorm.DB,
-	orderID uint64, itemIDs []uint64) (sum map[uint64]int, err error) {
-	sum = make(map[uint64]int, len(itemIDs))
-	if len(itemIDs) == 0 {
-		return sum, nil
+// ShipmentProgress 将直发与分包分别聚合后关联，避免一行多次发货和多次分包互相放大。
+type ShipmentProgress struct {
+	OrderID, ItemID         uint64
+	Direct, Packed, Planned int
+	LatestShipmentNo        string
+}
+
+func (m *OrderShipmentModel) Progress(ctx context.Context, project string, ids []uint64) ([]ShipmentProgress, error) {
+	return rls.InProjectScopeTx(ctx, m.db, project, func(tx *gorm.DB) ([]ShipmentProgress, error) {
+		return m.ProgressTx(ctx, tx, project, ids)
+	})
+}
+
+func (m *OrderShipmentModel) ProgressTx(ctx context.Context, tx *gorm.DB, project string, ids []uint64) ([]ShipmentProgress, error) {
+	if len(ids) == 0 {
+		return nil, nil
 	}
-	var rows []struct {
-		OrderItemID uint64 `gorm:"column:order_item_id"`
-		Quantity    int    `gorm:"column:quantity"`
-	}
-	err = tx.WithContext(ctx).Model(&OrderShipmentItemEntity{}).
-		Select("order_shipment_items.order_item_id, SUM(order_shipment_items.quantity) AS quantity").
-		Joins("JOIN order_shipments AS s ON s.id = order_shipment_items.shipment_id").
-		Where("s.order_id = ? AND order_shipment_items.order_item_id IN ?", orderID, itemIDs).
-		Group("order_shipment_items.order_item_id").Scan(&rows).Error
-	if err != nil {
+	if err := rls.ScopeTx(tx, project); err != nil {
 		return nil, err
 	}
-	for _, r := range rows {
-		sum[r.OrderItemID] = r.Quantity
-	}
-	return sum, nil
+	var rows []ShipmentProgress
+	direct := tx.WithContext(ctx).Table("order_shipments AS sh").
+		Select("sh.order_id, si.order_item_id, SUM(si.quantity) AS direct").
+		Joins("JOIN order_shipment_items si ON si.shipment_id=sh.id").
+		Where("sh.project_id=? AND sh.order_id IN ?", project, ids).Group("sh.order_id, si.order_item_id")
+	packages := tx.WithContext(ctx).Table("order_package_plans AS p").
+		Select("p.order_id, pi.order_item_id, SUM(pi.quantity) AS planned, SUM(pi.quantity) FILTER (WHERE p.status='packed') AS packed").
+		Joins("JOIN order_package_plan_items pi ON pi.package_plan_id=p.id AND pi.project_id=p.project_id").
+		Where("p.project_id=? AND p.order_id IN ? AND p.status <> 'cancelled'", project, ids).Group("p.order_id, pi.order_item_id")
+	latest := tx.WithContext(ctx).Table("order_shipments").
+		Select("DISTINCT ON (order_id) order_id, shipment_no").Where("project_id=? AND order_id IN ?", project, ids).
+		Order("order_id, shipped_at DESC, create_time DESC, id DESC")
+	err := tx.WithContext(ctx).Table("order_items AS i").
+		Select("i.order_id, i.id AS item_id, d.direct, p.packed, p.planned, l.shipment_no AS latest_shipment_no").
+		Joins("JOIN orders o ON o.id=i.order_id").
+		Joins("LEFT JOIN (?) d ON d.order_id=i.order_id AND d.order_item_id=i.id", direct).
+		Joins("LEFT JOIN (?) p ON p.order_id=i.order_id AND p.order_item_id=i.id", packages).
+		Joins("LEFT JOIN (?) l ON l.order_id=i.order_id", latest).
+		Where("o.project_id=? AND i.order_id IN ?", project, ids).Scan(&rows).Error
+	return rows, err
 }
 
 func (m *OrderShipmentModel) FindByRequestID(ctx context.Context, projectID, requestID string) (e *OrderShipmentEntity, err error) {
@@ -114,6 +134,33 @@ func (m *OrderShipmentModel) CountShipmentsOnDayTx(ctx context.Context, tx *gorm
 	return n, err
 }
 
+// NextShipmentSeqTx 在事务级顾问锁下为当天发货单分配严格递增序号，避免并发 COUNT(*)+1 撞号。
+func (m *OrderShipmentModel) NextShipmentSeqTx(ctx context.Context, tx *gorm.DB,
+	projectID, prefix string, dayStart, dayEnd time.Time) (int64, error) {
+	if err := tx.WithContext(ctx).Exec("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))",
+		"order_shipment_no:"+projectID+":"+prefix).Error; err != nil {
+		return 0, err
+	}
+	var count int64
+	if err := tx.WithContext(ctx).Model(&OrderShipmentEntity{}).
+		Where("project_id = ? AND create_time >= ? AND create_time < ?", projectID, dayStart, dayEnd).
+		Count(&count).Error; err != nil {
+		return 0, err
+	}
+	var maxSeq int64
+	if err := tx.WithContext(ctx).Raw(`
+		SELECT COALESCE(MAX(CAST(SUBSTRING(shipment_no FROM ?) AS BIGINT)), 0)
+		FROM order_shipments
+		WHERE project_id = ? AND shipment_no LIKE ? AND SUBSTRING(shipment_no FROM ?) ~ '^[0-9]+$'
+	`, len(prefix)+1, projectID, prefix+"%", len(prefix)+1).Scan(&maxSeq).Error; err != nil {
+		return 0, err
+	}
+	if maxSeq > count {
+		return maxSeq + 1, nil
+	}
+	return count + 1, nil
+}
+
 func (m *OrderShipmentModel) WarehouseByOrderItem(ctx context.Context, orderItemIDs []uint64) (out map[uint64]string, err error) {
 	out = make(map[uint64]string, len(orderItemIDs))
 	if len(orderItemIDs) == 0 {
@@ -136,15 +183,4 @@ func (m *OrderShipmentModel) WarehouseByOrderItem(ctx context.Context, orderItem
 		}
 	}
 	return out, nil
-}
-
-func (m *OrderShipmentModel) SumShippedQuantity(ctx context.Context, orderID uint64,
-	itemIDs []uint64) (sum map[uint64]int, err error) {
-	return m.SumShippedQuantityTx(ctx, m.db.WithContext(ctx), orderID, itemIDs)
-}
-
-func (m *OrderShipmentModel) ListByOrderTx(ctx context.Context, tx *gorm.DB, orderID uint64) (list []*OrderShipmentEntity, err error) {
-	err = tx.WithContext(ctx).Model(&OrderShipmentEntity{}).
-		Where("order_id = ?", orderID).Find(&list).Error
-	return list, err
 }

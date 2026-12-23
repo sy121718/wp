@@ -107,37 +107,3 @@ func (m *OrderModel) UpdatePackagePlanStatusTx(ctx context.Context, tx *gorm.DB,
 	return tx.WithContext(ctx).Model(&PackagePlanEntity{}).Where("id = ?", planID).
 		Updates(map[string]any{"status": status, "update_time": time.Now().UTC()}).Error
 }
-
-// PackageQuantitiesTx 汇总指定订单已经分包的件数（单次 IN 查询，避免事务内 N+1）。
-func (m *OrderModel) PackageQuantitiesTx(ctx context.Context, tx *gorm.DB, projectID string, plans []*PackagePlanEntity) (map[uint64]int, error) {
-	out := make(map[uint64]int)
-	if len(plans) == 0 {
-		return out, nil
-	}
-	if err := rls.ScopeTx(tx, projectID); err != nil {
-		return nil, err
-	}
-	planIDs := make([]string, 0, len(plans))
-	for _, plan := range plans {
-		if plan != nil && plan.ID != "" {
-			planIDs = append(planIDs, plan.ID)
-		}
-	}
-	if len(planIDs) == 0 {
-		return out, nil
-	}
-	var rows []struct {
-		OrderItemID uint64 `gorm:"column:order_item_id"`
-		Qty         int    `gorm:"column:qty"`
-	}
-	if err := tx.WithContext(ctx).Model(&PackagePlanItemEntity{}).
-		Select("order_item_id, COALESCE(SUM(quantity), 0) AS qty").
-		Where("project_id = ? AND package_plan_id IN ?", projectID, planIDs).
-		Group("order_item_id").Scan(&rows).Error; err != nil {
-		return nil, err
-	}
-	for _, r := range rows {
-		out[r.OrderItemID] = r.Qty
-	}
-	return out, nil
-}

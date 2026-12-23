@@ -12,6 +12,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"go_wp/pkg/i18n"
 	"go_wp/pkg/rls"
 )
 
@@ -428,7 +429,9 @@ func (m *OrderModel) ListPendingShipPage(ctx context.Context, f PendingShipFilte
 
 const pendingShipRemainingSQL = "(SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items AS oi WHERE oi.order_id = orders.id)" +
 	" > (SELECT COALESCE(SUM(si.quantity), 0) FROM order_shipment_items AS si" +
-	" JOIN order_shipments AS sh ON sh.id = si.shipment_id WHERE sh.order_id = orders.id)"
+	" JOIN order_shipments AS sh ON sh.id = si.shipment_id WHERE sh.order_id = orders.id AND sh.project_id=orders.project_id)" +
+	" + (SELECT COALESCE(SUM(pi.quantity), 0) FROM order_package_plan_items pi JOIN order_package_plans p" +
+	" ON p.id=pi.package_plan_id AND p.project_id=pi.project_id WHERE p.order_id=orders.id AND p.project_id=orders.project_id AND p.status <> 'cancelled')"
 
 func (m *OrderModel) CountByStatus(ctx context.Context, projectID string, ids []uint64) (counts map[string]int64, err error) {
 	var rows []struct {
@@ -509,6 +512,7 @@ var DefaultSalesStatuses = []string{
 }
 
 type CustomerOrderSummaryRow struct {
+	InvalidFX       bool
 	OrderCount      int64      `gorm:"column:order_count"`
 	PaidOrderCount  int64      `gorm:"column:paid_order_count"`
 	TotalAmount     int64      `gorm:"column:total_amount"`
@@ -525,7 +529,7 @@ func selectExpr(tx *gorm.DB, expr string, args ...any) *gorm.DB {
 	return tx.Select(expr, args...)
 }
 
-const customerOrderSummarySelect = "COALESCE(w.order_count, 0) AS order_count, " +
+const customerOrderSummarySelect = "w.invalid_fx AS invalid_fx, COALESCE(w.order_count, 0) AS order_count, " +
 	"COALESCE(w.paid_order_count, 0) AS paid_order_count, " +
 	"COALESCE(w.total_amount, 0) AS total_amount, " +
 	"w.id AS last_order_id, w.order_no AS last_order_no, " +
@@ -534,6 +538,7 @@ const customerOrderSummarySelect = "COALESCE(w.order_count, 0) AS order_count, "
 const customerOrderSummaryInnerSelect = "o.id, o.order_no, o.status, o.create_time, " +
 	"COUNT(*) OVER () AS order_count, " +
 	"COUNT(*) FILTER (WHERE o.status = ANY(string_to_array(?, ',')::text[])) OVER () AS paid_order_count, " +
+	"BOOL_OR(" + invalidFXSQL + ") FILTER (WHERE o.status = ANY(string_to_array(?, ',')::text[])) OVER () AS invalid_fx, " +
 	"COALESCE(SUM(" + orderNetTotalSQLExpr + ") FILTER (WHERE o.status = ANY(string_to_array(?, ',')::text[])) OVER (), 0) AS total_amount"
 
 func (m *OrderModel) SummaryByUser(ctx context.Context, projectID string, userID uint64) (row CustomerOrderSummaryRow, err error) {
@@ -543,7 +548,7 @@ func (m *OrderModel) SummaryByUser(ctx context.Context, projectID string, userID
 			Select(customerOrderSummaryInnerSelect,
 
 				strings.Join(DefaultSalesStatuses, ","),
-				strings.Join(ReturnedStatuses, ","),
+				strings.ToUpper(strings.TrimSpace(i18n.GetDefaultCurrency())), strings.Join(DefaultSalesStatuses, ","),
 				strings.Join(DefaultSalesStatuses, ",")).
 			Where("o.project_id = ?", projectID).
 			Where("o.user_id = ?", userID).
@@ -555,6 +560,9 @@ func (m *OrderModel) SummaryByUser(ctx context.Context, projectID string, userID
 			Joins("LEFT JOIN (?) AS w ON TRUE", inner).
 			Scan(&row).Error
 	})
+	if err == nil && row.InvalidFX {
+		return CustomerOrderSummaryRow{}, errMissingSnapshot
+	}
 	return row, err
 }
 

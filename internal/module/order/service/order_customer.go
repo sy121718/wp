@@ -190,15 +190,16 @@ func (s *Service) CustomerRfmByRange(ctx context.Context, req *orderdto.Customer
 
 	end := to.AddDate(0, 0, -1)
 	res = &orderdto.CustomerRfmResp{
-		ProjectID: req.ProjectID,
-		From:      from.Format(utils.LayoutDay),
-		To:        end.Format(utils.LayoutDay),
-		Customers: summary.Customers,
-		Vip:       summary.Vip,
-		Potential: summary.Potential,
-		LowValue:  summary.LowValue,
-		Total:     total,
-		Items:     make([]orderdto.CustomerRfmItem, 0, len(rows)),
+		Pagination: pagination.NewPage(total, page, limit),
+		ProjectID:  req.ProjectID,
+		From:       from.Format(utils.LayoutDay),
+		To:         end.Format(utils.LayoutDay),
+		Customers:  summary.Customers,
+		Vip:        summary.Vip,
+		Potential:  summary.Potential,
+		LowValue:   summary.LowValue,
+		Total:      total,
+		Items:      make([]orderdto.CustomerRfmItem, 0, len(rows)),
 	}
 	if req.Page > 0 {
 		res.Page, res.Limit = page, limit
@@ -429,12 +430,15 @@ func (s *Service) CustomerGrowthTrendByRange(ctx context.Context, req *orderdto.
 		To:        to.AddDate(0, 0, -1).Format(utils.LayoutDay),
 		Grain:     grain,
 	}
-	points := s.customerGrowthPoints(ctx, req.ProjectID, grain, from, to)
-	if len(points) == 0 {
-		return out, nil
+	points, err := s.customerGrowthPoints(ctx, req.ProjectID, grain, from, to)
+	if err != nil {
+		return nil, err
 	}
 	prevFrom, prevTo := from.Add(-to.Sub(from)), from
-	prev := s.customerGrowthPoints(ctx, req.ProjectID, grain, prevFrom, prevTo)
+	prev, err := s.customerGrowthPoints(ctx, req.ProjectID, grain, prevFrom, prevTo)
+	if err != nil {
+		return nil, err
+	}
 	offset := len(points) - len(prev)
 	for i, p := range points {
 		j := i - offset
@@ -450,10 +454,10 @@ func (s *Service) CustomerGrowthTrendByRange(ctx context.Context, req *orderdto.
 
 // customerGrowthPoints 组装客户增长趋势点：按粒度补零，点按时间升序。
 func (s *Service) customerGrowthPoints(ctx context.Context, projectID, grain string,
-	from, to time.Time) []*orderdto.CustomerGrowthTrendPoint {
+	from, to time.Time) ([]*orderdto.CustomerGrowthTrendPoint, error) {
 	rows, err := s.orders.CustomerGrowthTrendByRange(ctx, projectID, grain, from, to, nil)
-	if err != nil || len(rows) == 0 {
-		return nil
+	if err != nil {
+		return nil, err
 	}
 	byKey := make(map[string]*ordermodel.CustomerGrowthTrendRow, len(rows))
 	for _, r := range rows {
@@ -469,5 +473,5 @@ func (s *Service) customerGrowthPoints(ctx context.Context, projectID, grain str
 		}
 		out = append(out, pt)
 	}
-	return out
+	return out, nil
 }

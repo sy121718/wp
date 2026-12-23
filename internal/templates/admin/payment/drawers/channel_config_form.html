@@ -46,23 +46,23 @@
         </div>
         <div class="form-field">
             <label class="form-label" for="pay-ch-sort">{{t("paySort", "排序")}}</label>
-            <input class="form-input" id="pay-ch-sort" type="number" name="sort" value="{{ch.Sort}}" inputmode="numeric" step="1">
+            <x-input id="pay-ch-sort" type="number" name="sort" :value='ch.Sort' inputmode="numeric" step="1" />
         </div>
         <div class="form-field">
             <label class="form-label" for="pay-ch-min">{{t("payMin", "最低金额（分）")}}</label>
-            <input class="form-input" id="pay-ch-min" type="number" name="minAmount" min="0" value="{{ch.MinAmount}}" inputmode="numeric" step="1">
+            <x-input id="pay-ch-min" type="number" name="minAmount" min="0" :value='ch.MinAmount' inputmode="numeric" step="1" />
         </div>
         <div class="form-field">
             <label class="form-label" for="pay-ch-max">{{t("payMax", "最高金额（分，0 = 不限）")}}</label>
-            <input class="form-input" id="pay-ch-max" type="number" name="maxAmount" min="0" value="{{ch.MaxAmount}}" inputmode="numeric" step="1">
+            <x-input id="pay-ch-max" type="number" name="maxAmount" min="0" :value='ch.MaxAmount' inputmode="numeric" step="1" />
         </div>
         <div class="form-field">
             <label class="form-label" for="pay-ch-bps">{{t("payBps", "费率（万分比）")}}</label>
-            <input class="form-input" id="pay-ch-bps" type="number" name="feeRateBps" min="0" max="10000" value="{{ch.FeeRateBPS}}" inputmode="numeric" step="1">
+            <x-input id="pay-ch-bps" type="number" name="feeRateBps" min="0" max="10000" :value='ch.FeeRateBPS' inputmode="numeric" step="1" />
         </div>
         <div class="form-field">
             <label class="form-label" for="pay-ch-fixed">{{t("payFixed", "固定手续费（分）")}}</label>
-            <input class="form-input" id="pay-ch-fixed" type="number" name="feeFixedCents" min="0" value="{{ch.FeeFixedCents}}" inputmode="numeric" step="1">
+            <x-input id="pay-ch-fixed" type="number" name="feeFixedCents" min="0" :value='ch.FeeFixedCents' inputmode="numeric" step="1" />
         </div>
         <div class="form-field form-field--wide">
             <label class="form-label" for="pay-ch-currencies">{{t("payCurrencies", "支持币种")}}</label>

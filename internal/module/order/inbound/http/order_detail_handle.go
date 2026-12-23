@@ -73,7 +73,7 @@ func (h *Handle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuer
 	}
 	view.AddressAllowed = routeAllowed(c, "/admin/orders/shipping-address", http.MethodPost)
 	view.AftersaleAllowed = routeAllowed(c, "/admin/returns/new", http.MethodGet) && routeAllowed(c, "/admin/returns/create", http.MethodPost)
-	view.CorrectionAllowed = profitAllowed && routeAllowed(c, "/admin/corrections/apply", http.MethodPost)
+	view.CorrectionAllowed = profitAllowed && routeAllowed(c, "/api/order/update", http.MethodPost) && routeAllowed(c, "/admin/corrections/apply", http.MethodPost)
 	view.Origin = query.Origin
 	return view, nil
 }
@@ -110,7 +110,7 @@ func orderDetailFilterOf(q *orderdto.OrderDetailPageQuery) orderdto.OrderPageFil
 		Status: strings.TrimSpace(q.Status), Keyword: strings.TrimSpace(q.Keyword),
 		PaymentMethod: strings.TrimSpace(q.PaymentMethod), CreatedVia: strings.TrimSpace(q.CreatedVia),
 		ProductID: strings.TrimSpace(q.ProductID),
-		From: strings.TrimSpace(q.From), To: strings.TrimSpace(q.To),
+		From:      strings.TrimSpace(q.From), To: strings.TrimSpace(q.To),
 	}
 }
 

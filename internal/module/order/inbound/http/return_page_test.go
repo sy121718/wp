@@ -53,6 +53,7 @@ func TestReturnApprovalRendersWarehouseCodeAndDefault(t *testing.T) {
 	t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
 	text.AttachScope(c)
 	svc := &returnLabelsService{detail: returnStatusSampleDetail("requested", "paid")}
+	svc.detail.Return.ProjectID = "p1"
 	warehouses := returnWarehouseFixture{rows: []*inventorycontract.WarehouseResp{{ID: "wh-1", Name: "主仓", Code: "HQ", IsDefault: true}}}
 	NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}, Inventory: warehouses, Dict: nil}).ReturnActionPage(c)
 	if cap.err != nil || rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `<option value="wh-1">主仓（HQ） · 默认仓</option>`) {
@@ -178,7 +179,7 @@ func tailOf(s string, n int) string {
 func returnStatusSampleDetail(returnStatus, orderStatus string) *orderdto.ReturnDetailResp {
 	return &orderdto.ReturnDetailResp{
 		Return: &orderdto.ReturnResp{
-			ID: 7, ReturnNo: "R-7", OrderID: 3, OrderNo: "O-3",
+			ID: 7, ProjectID: "p-1", ReturnNo: "R-7", OrderID: 3, OrderNo: "O-3",
 			Status: returnStatus,
 		},
 		Order: &orderdto.OrderResp{
@@ -348,6 +349,31 @@ func TestReturnsPageStatusLabelsHandleUnknownAndEmpty(t *testing.T) {
 		}
 		if strings.Contains(body, "<script>alert(1)</script>") {
 			t.Fatalf("未知状态被当成 HTML 直接输出（转义失效）")
+		}
+	})
+
+	t.Run("跨工程退货详情与动作页被拦截", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		c := webtest.Context(nil, rec)
+		cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
+		c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/returns/detail?project=p-other&returnId=7", nil))
+		c.SetRenderer(cap)
+		text.AttachScope(c)
+		svc := &returnLabelsService{detail: returnStatusSampleDetail("requested", "paid")}
+		NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}}).ReturnDetailPage(c)
+		if rec.Code == http.StatusOK || cap.name == ReturnDetailPageTemplate {
+			t.Fatalf("跨工程退货详情不得渲染目标页: status=%d template=%s", rec.Code, cap.name)
+		}
+
+		rec2 := httptest.NewRecorder()
+		c2 := webtest.Context(nil, rec2)
+		cap2 := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
+		c2.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/returns/action?action=approve&project=p-other&returnId=7", nil))
+		c2.SetRenderer(cap2)
+		text.AttachScope(c2)
+		NewHandle(svc, OrderPagePorts{Projects: orderPaginationProjects{}}).ReturnActionPage(c2)
+		if rec2.Code == http.StatusOK || cap2.name == ReturnActionPageTemplate {
+			t.Fatalf("跨工程退货动作页不得渲染目标页: status=%d template=%s", rec2.Code, cap2.name)
 		}
 	})
 

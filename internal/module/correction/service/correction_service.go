@@ -3,10 +3,11 @@ package correctionservice
 import (
 	"context"
 	"errors"
-	"sort"
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -16,7 +17,6 @@ import (
 	correctionmodel "go_wp/internal/module/correction/model"
 	"go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/rls"
 )
 
 // Service 实现更正框架；注册表在进程内按 doc_type 保存可冻结单据规格。
@@ -32,24 +32,14 @@ func NewService(db *gorm.DB) *Service {
 var _ correctioncontract.Service = (*Service)(nil)
 
 func (s *Service) Register(spec correctioncontract.DocSpec) {
-	if strings.TrimSpace(spec.Type) == "" || strings.TrimSpace(spec.Table) == "" {
-		panic("correction: DocSpec 必须给出 Type 与 Table")
+	if spec.Type == "" || spec.WritePath == "" || spec.Document == nil || len(spec.Fields) == 0 || s.specs[spec.Type].Document != nil {
+		panic("更正规格不完整或重复")
 	}
-	if spec.IDColumn == "" {
-		spec.IDColumn = "id"
-	}
-	if spec.FrozenColumn == "" {
-		spec.FrozenColumn = "frozen_at"
-	}
-	normalized := make([]string, 0, len(spec.AllowedFields))
-	for _, f := range spec.AllowedFields {
-		if v := strings.TrimSpace(f); v != "" {
-			normalized = append(normalized, v)
-		}
-	}
-	sort.Strings(normalized)
-	spec.AllowedFields = normalized
 	s.specs[spec.Type] = spec
+}
+
+func (s *Service) WritePath(docType string) string {
+	return s.specs[strings.TrimSpace(docType)].WritePath
 }
 
 func (s *Service) specOf(docType string) (correctioncontract.DocSpec, error) {
@@ -60,33 +50,63 @@ func (s *Service) specOf(docType string) (correctioncontract.DocSpec, error) {
 	return spec, nil
 }
 
-func isAllowed(spec correctioncontract.DocSpec, field string) bool {
-	for _, f := range spec.AllowedFields {
-		if f == field {
-			return true
-		}
+func validIdentity(spec correctioncontract.DocSpec, projectID, id string) bool {
+	if pid, err := uuid.Parse(projectID); err != nil || pid.String() != projectID || pid == uuid.Nil {
+		return false
 	}
-	return false
+	if spec.NumericID {
+		n, err := strconv.ParseInt(id, 10, 64)
+		return err == nil && n > 0 && strconv.FormatInt(n, 10) == id
+	}
+	uid, err := uuid.Parse(id)
+	return err == nil && uid != uuid.Nil && uid.String() == id
 }
 
-func (s *Service) IsFrozen(ctx context.Context, docType, docID string) (bool, error) {
-	spec, err := s.specOf(docType)
-	if err != nil {
-		return false, err
+func correctionValue(field correctioncontract.Field, v string) (any, bool) {
+	switch {
+	case field.Cents:
+		n, err := strconv.ParseInt(v, 10, 64)
+		return n, err == nil && n >= 0
+	case field.DecimalDigits > 0:
+		whole, fraction, has := strings.Cut(v, ".")
+		if whole == "" || len(whole) > field.DecimalDigits-2 || (has && (fraction == "" || len(fraction) > 2)) {
+			return nil, false
+		}
+		for _, r := range whole + fraction {
+			if r < '0' || r > '9' {
+				return nil, false
+			}
+		}
+		return v, true
+	case field.Timestamp:
+		if v == "" {
+			return nil, true
+		}
+		t, err := time.Parse(time.RFC3339, v)
+		if err != nil {
+			t, err = time.Parse(time.DateOnly, v)
+		}
+		return t, err == nil && t.Year() > 0
+	default:
+		return v, utf8.ValidString(v) && !strings.ContainsRune(v, 0) && (field.MaxLength == 0 || utf8.RuneCountInString(v) <= field.MaxLength)
 	}
-	var (
-		frozen bool
-		lerr   error
-	)
-	lerr = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		_, f, err := s.m.LoadRowTx(ctx, tx, spec.Table, spec.IDColumn, spec.FrozenColumn, docID, false)
-		frozen = f
-		return err
-	})
-	if errors.Is(lerr, gorm.ErrRecordNotFound) {
+}
+
+func (s *Service) IsFrozen(ctx context.Context, projectID, docType, docID string) (bool, error) {
+	spec, err := s.specOf(docType)
+	if err != nil || !validIdentity(spec, projectID, docID) {
 		return false, correctionenums.Err(correctionenums.ErrDocNotFound)
 	}
-	return frozen, lerr
+	var frozen bool
+	err = s.m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
+		row, err := spec.Document.ReadCorrectionTx(ctx, tx, projectID, docID, false)
+		frozen = row["frozen_at"] != nil
+		return err
+	})
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return false, correctionenums.Err(correctionenums.ErrDocNotFound)
+	}
+	return frozen, err
 }
 
 // Correct 执行一次更正：校验权限名由路由层负责；这里校验原因、白名单、
@@ -109,41 +129,41 @@ func (s *Service) Correct(ctx context.Context, req *correctioncontract.CorrectRe
 	if len(req.Changes) == 0 {
 		return nil, correctionenums.Err(correctionenums.ErrFieldNotAllowed)
 	}
-	for field := range req.Changes {
-		if !isAllowed(spec, field) {
-			return nil, correctionenums.Err(correctionenums.ErrFieldNotAllowed)
-		}
-	}
-
-	var out *correctioncontract.Version
-	pid := strings.TrimSpace(req.ProjectID)
-	if pid == "" {
-		// 项目隔离靠 RLS 作用域 + project_id 比对；缺工程号时不得放行跨工程改单。
+	pid := req.ProjectID
+	if !validIdentity(spec, pid, req.DocID) {
 		return nil, correctionenums.Err(correctionenums.ErrDocNotFound)
 	}
-	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		if serr := rls.ScopeTx(tx, pid); serr != nil {
-			return serr
+	changes := make(map[string]any, len(req.Changes))
+	for key, value := range req.Changes {
+		field, ok := spec.Fields[key]
+		v, valid := correctionValue(field, value)
+		if !ok || !valid {
+			return nil, correctionenums.Err(correctionenums.ErrFieldNotAllowed)
 		}
-		before, frozen, lerr := s.m.LoadRowTx(ctx, tx, spec.Table, spec.IDColumn, spec.FrozenColumn, req.DocID, true)
+		changes[key] = v
+	}
+	var out *correctioncontract.Version
+	err = s.m.TransactionScoped(ctx, pid, func(tx *gorm.DB) error {
+		before, lerr := spec.Document.ReadCorrectionTx(ctx, tx, pid, req.DocID, true)
 		if errors.Is(lerr, gorm.ErrRecordNotFound) {
 			return correctionenums.Err(correctionenums.ErrDocNotFound)
 		} else if lerr != nil {
 			return lerr
 		}
-		if pid != "" {
-			if rawProj, hasProj := before["project_id"]; hasProj && ofString(rawProj) != pid {
-				return correctionenums.Err(correctionenums.ErrDocNotFound)
-			}
-		}
-		if !frozen {
+		if before["frozen_at"] == nil {
 			// 只有已冻结单据才需要（也才允许）走更正；未冻结请走常规编辑。
 			return correctionenums.Err(correctionenums.ErrDocFrozen)
+		}
+		if spec.Derive != nil {
+			if err := spec.Derive(ctx, tx, pid, req.DocID, changes); err != nil {
+				return err
+			}
 		}
 		beforeJSON := jsonText(ofStringMap(before))
 		after := ofStringMap(before)
 		diff := map[string][2]string{}
-		for field, v := range req.Changes {
+		for field, val := range changes {
+			v := ofString(val)
 			oldV := ofString(before[field])
 			if oldV == v {
 				continue
@@ -154,20 +174,16 @@ func (s *Service) Correct(ctx context.Context, req *correctioncontract.CorrectRe
 		if len(diff) == 0 {
 			return correctionenums.Err(correctionenums.ErrFieldNotAllowed)
 		}
-		version, verr := s.m.NextVersionTx(ctx, tx, spec.Type, req.DocID)
+		version, verr := s.m.NextVersionTx(ctx, tx, pid, spec.Type, req.DocID)
 		if verr != nil {
 			return verr
 		}
 		ver := &correctionmodel.VersionEntity{
-			ID: uuid.NewString(), DocType: spec.Type, DocID: req.DocID, Version: version,
+			ID: uuid.NewString(), ProjectID: &pid, DocType: spec.Type, DocID: req.DocID, Version: version,
 			BeforeSnapshot: beforeJSON, AfterSnapshot: jsonText(after), Diff: jsonText(diff),
 			Reason: reason, AttachmentIDs: jsonText(req.AttachmentIDs),
 			OperatorID: strings.TrimSpace(req.OperatorID), OperatorName: strings.TrimSpace(req.OperatorName),
 			CreateTime: time.Now().UTC(),
-		}
-		if req.ProjectID != "" {
-			pid := req.ProjectID
-			ver.ProjectID = &pid
 		}
 		if ierr := s.m.InsertVersionTx(ctx, tx, ver); ierr != nil {
 			return ierr
@@ -176,14 +192,8 @@ func (s *Service) Correct(ctx context.Context, req *correctioncontract.CorrectRe
 		if cerr := s.m.SetCorrectionID(ctx, tx, ver.ID); cerr != nil {
 			return cerr
 		}
-		if uerr := s.m.UpdateRowTx(ctx, tx, spec.Table, spec.IDColumn, req.DocID, req.Changes); uerr != nil {
-			return uerr
-		}
-		// 派生字段重算（同事务）：订单改金额后利润必须跟着重算，不能留旧值。
-		if hook := spec.AfterCorrect; hook != nil {
-			if herr := hook.AfterCorrect(ctx, *tx, req); herr != nil {
-				return herr
-			}
+		if err := spec.Document.PatchCorrectionTx(ctx, tx, pid, req.DocID, changes); err != nil {
+			return err
 		}
 		out = &correctioncontract.Version{
 			ID: ver.ID, DocType: ver.DocType, DocID: ver.DocID, Version: ver.Version,
@@ -201,8 +211,17 @@ func (s *Service) Correct(ctx context.Context, req *correctioncontract.CorrectRe
 	return out, nil
 }
 
-func (s *Service) History(ctx context.Context, docType, docID string) ([]*correctioncontract.Version, error) {
-	rows, err := s.m.ListVersions(ctx, strings.TrimSpace(docType), strings.TrimSpace(docID))
+func (s *Service) History(ctx context.Context, projectID, docType, docID string) ([]*correctioncontract.Version, error) {
+	spec, err := s.specOf(docType)
+	if err != nil || !validIdentity(spec, projectID, docID) {
+		return nil, correctionenums.Err(correctionenums.ErrDocNotFound)
+	}
+	var rows []*correctionmodel.VersionEntity
+	err = s.m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
+		var qerr error
+		rows, qerr = s.m.ListVersionsTx(ctx, tx, projectID, spec.Type, docID)
+		return qerr
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -232,9 +251,12 @@ func ofString(v any) string {
 		return t
 	case nil:
 		return ""
+	case []byte:
+		return string(t)
+	case time.Time:
+		return t.Format(time.RFC3339Nano)
 	default:
-		b, _ := jsonx.Marshal(t)
-		return string(b)
+		return fmt.Sprint(t)
 	}
 }
 

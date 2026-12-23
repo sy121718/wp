@@ -40,7 +40,7 @@
     <section class="form-field form-field--wide">
         <div class="action-row">
             <label class="form-label">{{ t("discCond", "条件（全部满足生效，留空=全场）") }}</label>
-            <button type="button" class="btn btn-sm btn-ghost" data-dr-add="cond">＋ {{ t("discAddCond", "添加条件") }}</button>
+            <x-button class="btn btn-sm btn-ghost" data-dr-add="cond">＋ {{ t("discAddCond", "添加条件") }}</x-button>
         </div>
         <div class="stack" data-dr-list="cond">
             {{range _, c := .CondRows}}
@@ -49,8 +49,8 @@
                     <option value="">{{ t("discNone", "（不用）") }}</option>
                     {{range _, o := condOpts}}<option value="{{o.Value}}" data-ph="{{ t(o.PlaceholderKey, o.PlaceholderText) }}" {{if o.Value == c.Kind}}selected{{end}}>{{ t(o.LabelKey, o.LabelFallback) }}</option>{{end}}
                 </select>
-                <input class="form-input" type="text" name="condValues" data-dr-val value="{{c.Values}}" placeholder="{{ t("drPhDefault", "选择条件类型后按提示填写") }}">
-                <button type="button" class="btn btn-sm btn-ghost" data-dr-remove>{{ t("discDel", "删除") }}</button>
+                <x-input type="text" name="condValues" data-dr-val :value='c.Values' :placeholder='t("drPhDefault", "选择条件类型后按提示填写")' />
+                <x-button class="btn btn-sm btn-ghost" data-dr-remove>{{ t("discDel", "删除") }}</x-button>
             </div>
             {{end}}
         </div>
@@ -60,8 +60,8 @@
                     <option value="">{{ t("discNone", "（不用）") }}</option>
                     {{range _, o := condOpts}}<option value="{{o.Value}}" data-ph="{{ t(o.PlaceholderKey, o.PlaceholderText) }}">{{ t(o.LabelKey, o.LabelFallback) }}</option>{{end}}
                 </select>
-                <input class="form-input" type="text" name="condValues" data-dr-val value="" placeholder="{{ t("drPhDefault", "选择条件类型后按提示填写") }}" disabled>
-                <button type="button" class="btn btn-sm btn-ghost" data-dr-remove>{{ t("discDel", "删除") }}</button>
+                <x-input type="text" name="condValues" data-dr-val value="" :placeholder='t("drPhDefault", "选择条件类型后按提示填写")' disabled />
+                <x-button class="btn btn-sm btn-ghost" data-dr-remove>{{ t("discDel", "删除") }}</x-button>
             </div>
         </div>
     </section>
@@ -69,7 +69,7 @@
     <section class="form-field form-field--wide">
         <div class="action-row">
             <label class="form-label">{{ t("discAct", "优惠动作") }}</label>
-            <button type="button" class="btn btn-sm btn-ghost" data-dr-add="act">＋ {{ t("discAddAct", "添加动作") }}</button>
+            <x-button class="btn btn-sm btn-ghost" data-dr-add="act">＋ {{ t("discAddAct", "添加动作") }}</x-button>
         </div>
         <div class="stack" data-dr-list="act">
             {{range _, a := .ActRows}}
@@ -78,13 +78,13 @@
                     <option value="">{{ t("discNone", "（不用）") }}</option>
                     {{range _, o := actOpts}}<option value="{{o.Value}}" data-ph="{{ t(o.PlaceholderKey, o.PlaceholderText) }}" {{if o.Value == a.Kind}}selected{{end}}>{{ t(o.LabelKey, o.LabelFallback) }}</option>{{end}}
                 </select>
-                <input class="form-input" type="text" name="actValue" data-dr-val value="{{a.Value}}" placeholder="{{ t("drPhActVal", "折扣% / 金额（元）") }}">
+                <x-input type="text" name="actValue" data-dr-val :value='a.Value' :placeholder='t("drPhActVal", "折扣% / 金额（元）")' />
                 <span class="action-row" data-dr-bogo hidden>
-                    <input class="form-input" type="number" name="actBuy" min="1" value="{{a.BuyQty}}" placeholder="{{ t("drPhBuy", "买几件") }}">
-                    <input class="form-input" type="number" name="actGet" min="1" value="{{a.GetQty}}" placeholder="{{ t("drPhGet", "赠几件") }}">
-                    <input class="form-input" type="number" name="actGetPct" min="1" max="100" value="{{a.GetPct}}" placeholder="{{ t("drPhGetPct", "赠品折扣%（100=免单）") }}">
+                    <x-input type="number" name="actBuy" min="1" :value='a.BuyQty' :placeholder='t("drPhBuy", "买几件")' />
+                    <x-input type="number" name="actGet" min="1" :value='a.GetQty' :placeholder='t("drPhGet", "赠几件")' />
+                    <x-input type="number" name="actGetPct" min="1" max="100" :value='a.GetPct' :placeholder='t("drPhGetPct", "赠品折扣%（100=免单）")' />
                 </span>
-                <button type="button" class="btn btn-sm btn-ghost" data-dr-remove>{{ t("discDel", "删除") }}</button>
+                <x-button class="btn btn-sm btn-ghost" data-dr-remove>{{ t("discDel", "删除") }}</x-button>
             </div>
             {{end}}
         </div>
@@ -94,13 +94,13 @@
                     <option value="">{{ t("discNone", "（不用）") }}</option>
                     {{range _, o := actOpts}}<option value="{{o.Value}}" data-ph="{{ t(o.PlaceholderKey, o.PlaceholderText) }}">{{ t(o.LabelKey, o.LabelFallback) }}</option>{{end}}
                 </select>
-                <input class="form-input" type="text" name="actValue" data-dr-val value="" placeholder="{{ t("drPhActVal", "折扣% / 金额（元）") }}" disabled>
+                <x-input type="text" name="actValue" data-dr-val value="" :placeholder='t("drPhActVal", "折扣% / 金额（元）")' disabled />
                 <span class="action-row" data-dr-bogo hidden>
-                    <input class="form-input" type="number" name="actBuy" min="1" value="" placeholder="{{ t("drPhBuy", "买几件") }}" disabled>
-                    <input class="form-input" type="number" name="actGet" min="1" value="" placeholder="{{ t("drPhGet", "赠几件") }}" disabled>
-                    <input class="form-input" type="number" name="actGetPct" min="1" max="100" value="" placeholder="{{ t("drPhGetPct", "赠品折扣%（100=免单）") }}" disabled>
+                    <x-input type="number" name="actBuy" min="1" value="" :placeholder='t("drPhBuy", "买几件")' disabled />
+                    <x-input type="number" name="actGet" min="1" value="" :placeholder='t("drPhGet", "赠几件")' disabled />
+                    <x-input type="number" name="actGetPct" min="1" max="100" value="" :placeholder='t("drPhGetPct", "赠品折扣%（100=免单）")' disabled />
                 </span>
-                <button type="button" class="btn btn-sm btn-ghost" data-dr-remove>{{ t("discDel", "删除") }}</button>
+                <x-button class="btn btn-sm btn-ghost" data-dr-remove>{{ t("discDel", "删除") }}</x-button>
             </div>
         </div>
     </section>

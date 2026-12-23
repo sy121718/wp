@@ -13,7 +13,7 @@
         </select>
         </x-field>
         <x-field id="as-refund" :label='t("owRefundCents", "退款金额（原币分）")'>
-        <input class="form-input" id="as-refund" name="refundAmount" type="number" min="0" value="0">
+        <x-input id="as-refund" name="refundAmount" type="number" min="0" value="0" />
         </x-field>
         {{if o.Frozen}}
         <x-field id="as-date" :label='t("owBookDate", "记账日")'>
@@ -26,7 +26,7 @@
         <div class="form-field"><label>{{t("owVouchers", "凭证")}}</label>
             <div class="attach-pick" data-attach-pick>
                 <div data-attach-grid></div>
-                <button type="button" class="btn btn-sm" data-attach-add>{{t("owPickVoucher", "选择凭证")}}</button>
+                <x-button class="btn btn-sm" data-attach-add>{{t("owPickVoucher", "选择凭证")}}</x-button>
                 <div data-attach-values data-attach-name="attachmentIds"></div>
             </div>
         </div>
@@ -50,7 +50,7 @@
         <input type="hidden" name="project" value="{{.Project}}">
         <div class="form-field">
             <label for="as-lookup">{{t("owSearchOrder", "搜索订单")}}</label>
-            <input id="as-lookup" class="form-input" name="q" value="{{.Keyword}}" type="search" minlength="2" maxlength="100" autocomplete="off" aria-controls="as-lookup-results">
+            <x-input id="as-lookup" name="q" :value='.Keyword' type="search" minlength="2" maxlength="100" autocomplete="off" aria-controls="as-lookup-results" />
         </div>
     </form>
     {{project := .Project}}

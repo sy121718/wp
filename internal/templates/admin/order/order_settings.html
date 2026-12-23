@@ -1,7 +1,6 @@
 {* admin/order/order_settings.html — 订单设置：按主题分组的页签（交易与超时 / 售后与完结 / 订单编号 / 订单通知模板）。
    基础设置前三组共用同一保存表单，通知模板独立表单（避免 HTML 嵌套 form）；每个字段带影响说明。 *}
 {{extends "../layout.html"}}
-{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("oeSetTitle", "订单设置") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -30,13 +29,13 @@
     </form>
     {{end}}
 
-    {{yield tabsOpen(id="order-settings-tabs")}}
-        {{yield tabListOpen()}}
-        {{yield tabButton(panel="os-trade", label=t("oeSetTabTrade", "交易与超时"), active=true)}}
-        {{yield tabButton(panel="os-after", label=t("oeSetTabAfter", "售后与完结"))}}
-        {{yield tabButton(panel="os-number", label=t("oeSetTabNo", "订单编号"))}}
-        {{yield tabButton(panel="os-notify", label=t("oeNotifyTitle", "订单通知模板"))}}
-        {{yield tabListClose()}}
+    <x-tabs id="order-settings-tabs">
+        <x-tab-list>
+        <x-tab panel="os-trade" :label='t("oeSetTabTrade", "交易与超时")' active />
+        <x-tab panel="os-after" :label='t("oeSetTabAfter", "售后与完结")' />
+        <x-tab panel="os-number" :label='t("oeSetTabNo", "订单编号")' />
+        <x-tab panel="os-notify" :label='t("oeNotifyTitle", "订单通知模板")' />
+        </x-tab-list>
 
         <form data-dirty-guard id="order-settings-form" data-write method="post" action="/admin/orders/settings/save"
               hx-post="/admin/orders/settings/save" hx-target="find [data-write-result]"
@@ -47,19 +46,19 @@
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
 
-            {{yield tabPanelOpen(panel="os-trade", active=true)}}
+            <x-tab-panel panel="os-trade" active>
             <section class="card card-body">
                 <h2 class="card-title">{{ t("oeSetTiming", "支付与售后") }}</h2>
                 <p class="page-sub">{{ t("oeSetTradeDesc", "未支付订单的自动取消，以及待完结订单的提醒节奏。") }}</p>
                 <div class="form-grid">
                     <div class="form-field">
                         <label class="form-label req" for="oe-unpaid">{{ t("oeSetUnpaid", "未支付自动取消（分钟）") }}</label>
-                        <input class="form-input" id="oe-unpaid" type="number" name="unpaidCancelMinutes" min="1" required value="{{st.UnpaidCancelMinutes}}">
+                        <x-input id="oe-unpaid" type="number" name="unpaidCancelMinutes" min="1" required :value='st.UnpaidCancelMinutes' />
                         <p class="hint">{{ t("oeSetUnpaidHint", "下单后超过该分钟数仍未支付，订单自动取消并释放占用库存。") }}</p>
                     </div>
                     <div class="form-field">
                         <label class="form-label req" for="oe-remind">{{ t("oeSetRemind", "待完结提醒（天）") }}</label>
-                        <input class="form-input" id="oe-remind" type="number" name="pendingRemindDays" min="0" required value="{{st.PendingRemindDays}}">
+                        <x-input id="oe-remind" type="number" name="pendingRemindDays" min="0" required :value='st.PendingRemindDays' />
                         <p class="hint">{{ t("oeSetRemindHint", "待处理订单超过该天数后计入工作台提醒；0 表示不提醒。") }}</p>
                     </div>
                 </div>
@@ -69,21 +68,21 @@
                 </div>
                 {{end}}
             </section>
-            {{yield tabPanelClose()}}
+            </x-tab-panel>
 
-            {{yield tabPanelOpen(panel="os-after")}}
+            <x-tab-panel panel="os-after">
             <section class="card card-body">
                 <h2 class="card-title">{{ t("owAutoFinish", "发货后无售后自动完结") }}</h2>
                 <p class="page-sub">{{ t("oeSetAfterDesc", "退货窗口与发货后的自动完结规则；只影响之后发生的订单事件。") }}</p>
                 <div class="form-grid">
                     <div class="form-field">
                         <label class="form-label req" for="oe-window">{{ t("oeSetReturn", "退货窗口（天）") }}</label>
-                        <input class="form-input" id="oe-window" type="number" name="returnWindowDays" min="0" required value="{{st.ReturnWindowDays}}">
+                        <x-input id="oe-window" type="number" name="returnWindowDays" min="0" required :value='st.ReturnWindowDays' />
                         <p class="hint">{{ t("oeSetReturnHint", "订单完结后多少天内允许发起退货；0 表示不限制退货窗口。") }}</p>
                     </div>
                     <div class="form-field">
                         <label class="form-label" for="oe-auto-days">{{ t("owAutoDays", "自动完结天数（1–365 天）") }}</label>
-                        <input class="form-input" id="oe-auto-days" type="number" name="autoFinishDays" min="1" max="365" value="{{st.AutoFinishDays}}" required>
+                        <x-input id="oe-auto-days" type="number" name="autoFinishDays" min="1" max="365" :value='st.AutoFinishDays' required />
                     </div>
                     <div class="form-field form-field--wide">
                         <label class="checkbox"><input id="oe-auto-finish" name="autoFinishEnabled" type="checkbox" value="true" {{if st.AutoFinishEnabled}}checked{{end}}> {{ t("owAutoFinish", "发货后无售后自动完结") }}</label>
@@ -97,16 +96,16 @@
                 </div>
                 {{end}}
             </section>
-            {{yield tabPanelClose()}}
+            </x-tab-panel>
 
-            {{yield tabPanelOpen(panel="os-number")}}
+            <x-tab-panel panel="os-number">
             <section class="card card-body">
                 <h2 class="card-title">{{ t("oeSetTabNo", "订单编号") }}</h2>
                 <p class="page-sub">{{ t("oeSetNoDesc", "订单号生成规则；修改只影响此后创建的新订单。") }}</p>
                 <div class="form-grid">
                     <div class="form-field">
                         <label class="form-label" for="oe-prefix">{{ t("oeSetPrefix", "订单号前缀") }}</label>
-                        <input class="form-input" id="oe-prefix" type="text" name="orderNoPrefix" maxlength="8" value="{{st.OrderNoPrefix}}">
+                        <x-input id="oe-prefix" type="text" name="orderNoPrefix" maxlength="8" :value='st.OrderNoPrefix' />
                         <p class="hint">{{ t("oeSetPrefixHint", "新订单号的前缀，最多 8 个字符；留空时沿用系统默认值。") }}</p>
                     </div>
                 </div>
@@ -116,10 +115,10 @@
                 </div>
                 {{end}}
             </section>
-            {{yield tabPanelClose()}}
+            </x-tab-panel>
         </form>
 
-        {{yield tabPanelOpen(panel="os-notify")}}
+        <x-tab-panel panel="os-notify">
         <form data-dirty-guard id="order-notify-settings-form" data-write method="post" action="/admin/orders/settings/notify/save"
               hx-post="/admin/orders/settings/notify/save" hx-target="find [data-write-result]"
               hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
@@ -211,7 +210,7 @@
                 {{end}}
             </section>
         </form>
-        {{yield tabPanelClose()}}
-    {{yield tabsClose()}}
+        </x-tab-panel>
+    </x-tabs>
 </div>
 {{end}}

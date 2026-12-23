@@ -8,8 +8,8 @@
         <div class="kv-item"><dt>{{t("payChannel", "通道")}}</dt><dd>{{tx.ChannelCode}} <span class="hint">{{tx.Driver}}</span></dd></div>
         <div class="kv-item"><dt>{{t("payKind", "类型")}}</dt><dd>{{if tx.Kind == "charge"}}{{t("payKindCharge", "支付")}}{{else if tx.Kind == "refund"}}{{t("payKindRefund", "退款")}}{{else}}{{tx.Kind}}{{end}}</dd></div>
         <div class="kv-item"><dt>{{t("payStatus", "状态")}}</dt><dd>{{if tx.Status == "succeeded"}}{{t("payStOk", "成功")}}{{else if tx.Status == "pending"}}{{t("payStPending", "处理中")}}{{else if tx.Status == "failed"}}{{t("payStFail", "失败")}}{{else if tx.Status == "cancelled"}}{{t("payStCancel", "已取消")}}{{else}}{{tx.Status}}{{end}}</dd></div>
-        <div class="kv-item"><dt>{{t("payAmount", "金额")}}</dt><dd>{{money(tx.AmountMinor, tx.Currency)}}</dd></div>
-        <div class="kv-item"><dt>{{t("payFee", "手续费")}}</dt><dd>{{money(tx.FeeFixedCents, tx.Currency)}} · {{tx.FeeRateBPS}} ‱</dd></div>
+        <div class="kv-item"><dt>{{t("payAmount", "金额")}}</dt><dd>{{tx.Currency}} {{tx.AmountText}}</dd></div>
+        <div class="kv-item"><dt>{{t("payFee", "手续费")}}</dt><dd>{{tx.Currency}} {{tx.FeeFixedText}} · {{tx.FeeRateBPS}} ‱</dd></div>
         <div class="kv-item"><dt>{{t("payTradeNo", "网关交易号")}}</dt><dd>{{if tx.ProviderTradeNo}}<code>{{tx.ProviderTradeNo}}</code>{{else}}—{{end}}</dd></div>
         <div class="kv-item"><dt>{{t("payIdemKey", "幂等键")}}</dt><dd>{{if tx.IdempotencyKey}}<code>{{tx.IdempotencyKey}}</code>{{else}}—{{end}}</dd></div>
         <div class="kv-item"><dt>{{t("payTime", "时间")}}</dt><dd>{{formatTime(tx.CreateTime)}}</dd></div>

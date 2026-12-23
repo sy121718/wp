@@ -8,14 +8,12 @@ import (
 
 	"gorm.io/gorm"
 
+	"go_wp/pkg/i18n"
 	"go_wp/pkg/rls"
 )
 
-const orderRangeSummarySelect = "COUNT(*) AS order_count, " +
-	"COUNT(*) FILTER (WHERE o.status = ANY(string_to_array(?, ',')::text[])) AS paid_order_count, " +
-	"COALESCE(SUM(" + orderNetTotalSQLExpr + ") FILTER (WHERE o.status = ANY(string_to_array(?, ',')::text[])), 0) AS net_sales"
-
 type OrderRangeSummaryRow struct {
+	InvalidFX      bool
 	OrderCount     int64 `gorm:"column:order_count"`
 	PaidOrderCount int64 `gorm:"column:paid_order_count"`
 
@@ -33,15 +31,17 @@ func (m *OrderModel) SummaryByRange(ctx context.Context, projectID string, from,
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Table(OrderEntity{}.TableName()+" AS o").
-			Select(orderRangeSummarySelect,
-
+			Select(orderBucketSelect,
 				strings.Join(DefaultSalesStatuses, ","),
-				strings.Join(ReturnedStatuses, ","),
+				strings.ToUpper(strings.TrimSpace(i18n.GetDefaultCurrency())), strings.Join(DefaultSalesStatuses, ","),
 				strings.Join(DefaultSalesStatuses, ",")).
 			Where("o.project_id = ?", projectID).
 			Where("o.create_time >= ?", from).
 			Where("o.create_time < ?", to).
 			Scan(&row).Error
 	})
+	if err == nil && row.InvalidFX {
+		return OrderRangeSummaryRow{}, errMissingSnapshot
+	}
 	return row, err
 }

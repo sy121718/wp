@@ -2,6 +2,7 @@ package membershipdto
 
 import (
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
@@ -39,16 +40,16 @@ type MembershipTierEdit struct {
 
 // MembershipAssignRow 是会员归属列表的一行事实。
 type MembershipAssignRow struct {
-	ID       int64
-	UserID   uint64
+	ID     int64
+	UserID uint64
 	// CustomerName/CustomerEmail 由客户读口一次性批量取回；取不到时为空，
 	// 模板回落到 userId（不隐藏行，避免把「查不到名字」误读成「没有归属」）。
 	CustomerName  string
 	CustomerEmail string
-	TierID     int64
-	TierName   string
-	Source     string
-	AssignedAt utils.JSONTime
+	TierID        int64
+	TierName      string
+	Source        string
+	AssignedAt    utils.JSONTime
 }
 
 // MembershipTiersPageResp 是会员等级与权益整页的渲染数据。
@@ -63,9 +64,7 @@ type MembershipTiersPageResp struct {
 	KindFreeShippingValue string
 	KindDiscountValue     string
 
-	ListQuery string
-
-	LoadErr string
+	LoadErr facing.Fact
 
 	LoadFailed bool
 }
@@ -97,9 +96,7 @@ type MembershipAssignmentsPageResp struct {
 
 	SourceManual string
 
-	ListQuery string
-
-	LoadErr    string
+	LoadErr    facing.Fact
 	LoadFailed bool
 
 	RecalcAvailable bool

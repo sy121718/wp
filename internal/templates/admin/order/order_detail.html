@@ -356,7 +356,7 @@
             <thead><tr><th>{{ t("oeFeeKind", "类型") }}</th><th>{{ t("oeOvValue", "金额") }}</th><th>{{ t("oeAdjDay", "记账日") }}</th><th>{{ t("oeFeeReason", "原因") }}</th><th>{{ t("ordLogsColOper", "操作人") }}</th></tr></thead>
             <tbody>
             {{range _, a := b.PostAdjustments}}
-            <tr><td data-label="{{ t("oeFeeKind", "类型") }}">{{if a.Kind == "payment_fee"}}{{ t("oeFeePay", "支付手续费") }}{{else if a.Kind == "return_shipping"}}{{ t("oeFeeReturnShip", "退货运费") }}{{else if a.Kind == "refund"}}{{ t("oeFeeRefund", "退款") }}{{else}}{{ t("oeFeeOther", "其他费用") }}{{end}}</td><td data-label="{{ t("oeOvValue", "金额") }}">{{ money(a.Amount, cur) }}</td><td data-label="{{ t("oeAdjDay", "记账日") }}">{{a.AdjustDay}}</td><td data-label="{{ t("oeFeeReason", "原因") }}">{{a.Reason}}</td><td data-label="{{ t("ordLogsColOper", "操作人") }}">{{a.OperatorName}}</td></tr>
+            <tr><td data-label="{{ t("oeFeeKind", "类型") }}">{{if a.Kind == "fee"}}{{ t("oeFeePay", "支付手续费") }}{{else if a.Kind == "return_shipping"}}{{ t("oeFeeReturnShip", "退货运费") }}{{else if a.Kind == "refund"}}{{ t("oeFeeRefund", "退款") }}{{else}}{{ t("oeFeeOther", "其他费用") }}{{end}}</td><td data-label="{{ t("oeOvValue", "金额") }}">{{ money(a.Amount, cur) }}</td><td data-label="{{ t("oeAdjDay", "记账日") }}">{{a.AdjustDay}}</td><td data-label="{{ t("oeFeeReason", "原因") }}">{{a.Reason}}</td><td data-label="{{ t("ordLogsColOper", "操作人") }}">{{a.OperatorName}}</td></tr>
             {{end}}
             </tbody>
         </table>

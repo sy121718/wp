@@ -6,7 +6,6 @@
      · 更正差额与完结后调整单单列，不回写原订单利润（见订单详情）。
    整页只读：筛选是普通 GET 表单，趋势是服务端 SVG。 *}
 {{extends "../layout.html"}}
-{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("oeOvTitle", "订单概览") }}{{end}}
 {{block body()}}
 
@@ -73,18 +72,18 @@
              data-label-units="{{ t("poOvUnits", "销量") }}">
             <div class="compare-chart-bar">
                 <div class="compare-chart-legend" role="group" aria-label="{{ t("poTrend", "销售趋势") }}">
-                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="sales" aria-pressed="true">
+                    <x-button class="compare-chart-legend-btn" data-compare-toggle="sales" aria-pressed="true">
                         <span class="compare-chart-swatch compare-chart-swatch--sales" aria-hidden="true"></span>
                         <span>{{ t("owNetSales", "净销售额") }}</span>
-                    </button>
-                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="profit" aria-pressed="true">
+                    </x-button>
+                    <x-button class="compare-chart-legend-btn" data-compare-toggle="profit" aria-pressed="true">
                         <span class="compare-chart-swatch compare-chart-swatch--profit" aria-hidden="true"></span>
                         <span>{{ t("oeOvProfit", "利润") }}</span>
-                    </button>
-                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
+                    </x-button>
+                    <x-button class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
                         <span class="compare-chart-swatch compare-chart-swatch--units" aria-hidden="true"></span>
                         <span>{{ t("poOvUnits", "销量") }}</span>
-                    </button>
+                    </x-button>
                 </div>
             </div>
             <div class="compare-chart-stage">
@@ -104,41 +103,41 @@
     {{end}}
 
     {* 四块分析面按用途切 Tab：读者一次只看一类，避免 7 块纵向平铺。 *}
-    {{yield tabsOpen()}}
-    {{yield tabListOpen()}}
-        {{yield tabButton(panel="oe-period", label=t("oeTabPeriod", "周期结算"), active=true)}}
-        {{yield tabButton(panel="oe-wf", label=t("oeTabWf", "瀑布与来源"))}}
-        {{yield tabButton(panel="oe-risk", label=t("oeTabRisk", "预估与异常"))}}
-        {{yield tabButton(panel="oe-slow", label=t("oeTabSlow", "滞销商品"))}}
-    {{yield tabListClose()}}
+    <x-tabs>
+    <x-tab-list>
+        <x-tab panel="oe-period" :label='t("oeTabPeriod", "周期结算")' active />
+        <x-tab panel="oe-wf" :label='t("oeTabWf", "瀑布与来源")' />
+        <x-tab panel="oe-risk" :label='t("oeTabRisk", "预估与异常")' />
+        <x-tab panel="oe-slow" :label='t("oeTabSlow", "滞销商品")' />
+    </x-tab-list>
 
     {* ===== 周期结算：共轴趋势（服务端 SVG，与商品概览同一时间窗） ===== *}
-    {{yield tabPanelOpen(panel="oe-period", active=true)}}
+    <x-tab-panel panel="oe-period" active>
     <div class="stack">
     {{include "components/order_settlement_metrics.html" .Settlement}}
     {{include "components/order_settlement_periods.html" .Settlement}}
     </div>
-    {{yield tabPanelClose()}}
+    </x-tab-panel>
 
-    {{yield tabPanelOpen(panel="oe-wf")}}
+    <x-tab-panel panel="oe-wf">
     <x-widget id="oe-wf-widget"
               :src='queryURL("/admin/orders/overview/waterfall", "project", selectedProject, "from", .From, "to", .To, "grain", grain, "paymentMethod", .FilterPayment, "utmSource", .FilterSource)'
               trigger="tab" swap="innerHTML" authz="/admin/orders/overview" :lines="4" />
-    {{yield tabPanelClose()}}
+    </x-tab-panel>
 
     {* ===== 预估与异常：按需切 Tab 加载 ===== *}
-    {{yield tabPanelOpen(panel="oe-risk")}}
+    <x-tab-panel panel="oe-risk">
     <x-widget id="oe-risk-widget"
               :src='queryURL("/admin/orders/overview/risk", "project", selectedProject, "from", .From, "to", .To, "paymentMethod", .FilterPayment, "utmSource", .FilterSource)'
               trigger="tab" swap="innerHTML" authz="/admin/orders/overview" :lines="4" />
-    {{yield tabPanelClose()}}
+    </x-tab-panel>
 
     {* ===== 滞销：按需切 Tab 加载 ===== *}
-    {{yield tabPanelOpen(panel="oe-slow")}}
+    <x-tab-panel panel="oe-slow">
     <x-widget id="oe-slow-widget"
               :src='queryURL("/admin/orders/overview/slow", "project", selectedProject, "from", .From, "to", .To)'
               trigger="tab" swap="innerHTML" authz="/admin/orders/overview" :lines="4" />
-    {{yield tabPanelClose()}}
-    {{yield tabsClose()}}
+    </x-tab-panel>
+    </x-tabs>
 </div>
 {{end}}

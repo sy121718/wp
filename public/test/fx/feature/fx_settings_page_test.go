@@ -9,7 +9,7 @@ import (
 
 // 设置保存写审计；页面能渲染出三张卡片。
 func TestFxSettingsSaveWritesAudit(t *testing.T) {
-	svc, db, pid := newFXFixture(t, nil)
+	svc, db, pid := newFXFixture(t, &stubProvider{name: "ecb", rate: "7.10"})
 	ctx := context.Background()
 
 	before, err := svc.GetSettings(ctx, pid)

@@ -47,14 +47,18 @@ func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQu
 	}
 
 	filter := orderdto.ReturnPageFilter{
-		Status:  strings.TrimSpace(query.Status),
-		Keyword: strings.TrimSpace(query.Keyword),
-		OrderID: orderQueryID(query.OrderID),
+		Status:    strings.TrimSpace(query.Status),
+		Keyword:   strings.TrimSpace(query.Keyword),
+		OrderID:   orderQueryID(query.OrderID),
 		ProductID: strings.TrimSpace(query.ProductID),
 	}
 	listQuery := returnFilterQuery(projectID, filter)
 
 	det, loadErr := h.svc.GetReturn(c.Request().Context(), returnID)
+	if loadErr == nil && det != nil && det.Return != nil && det.Return.ProjectID != projectID {
+		pageview.FailScene(c, orderErrScene, orderenums.Err(orderenums.ErrReturnNotFound))
+		return nil
+	}
 
 	view := &orderdto.ReturnDetailPageResp{
 		Title:              orderenums.ReturnsHeading,
@@ -117,13 +121,17 @@ func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQu
 	}
 
 	filter := orderdto.ReturnPageFilter{
-		Status:  strings.TrimSpace(query.Status),
-		Keyword: strings.TrimSpace(query.Keyword),
-		OrderID: orderQueryID(query.OrderID),
+		Status:    strings.TrimSpace(query.Status),
+		Keyword:   strings.TrimSpace(query.Keyword),
+		OrderID:   orderQueryID(query.OrderID),
 		ProductID: strings.TrimSpace(query.ProductID),
 	}
 
 	det, loadErr := h.svc.GetReturn(c.Request().Context(), returnID)
+	if loadErr == nil && det != nil && det.Return != nil && det.Return.ProjectID != projectID {
+		pageview.FailScene(c, orderErrScene, orderenums.Err(orderenums.ErrReturnNotFound))
+		return nil
+	}
 
 	if det != nil && det.Return != nil && det.Return.Unified {
 		pageview.FailParam(c, orderErrScene)

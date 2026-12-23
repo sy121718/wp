@@ -12,6 +12,8 @@ import (
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryservice "go_wp/internal/module/inventory/service"
+	mediarender "go_wp/internal/module/media/render"
+	mediaservice "go_wp/internal/module/media/service"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
@@ -92,7 +94,7 @@ func newOrderFixtureWithStock(t *testing.T, stock inventorycontract.InventorySer
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	inv := inventoryservice.NewService(db, projects, "", nil)
+	inv := inventoryservice.NewService(db, projects, "", mediaservice.NewService(db, mediarender.Renderer{}))
 	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 	products.SetInventoryService(inv)
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
@@ -419,7 +421,7 @@ func TestOrderStatusFlowFollowsAllowedEdges(t *testing.T) {
 		t.Fatalf("pending → shipped 应被拒绝")
 	}
 
-	for _, to := range []string{ordermodel.OrderStatusPaid, ordermodel.OrderStatusShipped, ordermodel.OrderStatusCompleted} {
+	for _, to := range []string{ordermodel.OrderStatusPaid, ordermodel.OrderStatusShipped} {
 		if err := f.orders.ChangeStatus(ctx, &orderdto.ChangeStatusReq{
 			OrderID: res.ID, ToStatus: to, OperatorName: "tester",
 		}); err != nil {
@@ -427,6 +429,12 @@ func TestOrderStatusFlowFollowsAllowedEdges(t *testing.T) {
 		}
 	}
 
+	if err := f.orders.ChangeStatus(ctx, &orderdto.ChangeStatusReq{OrderID: res.ID, ToStatus: ordermodel.OrderStatusCompleted}); err == nil {
+		t.Fatal("通用流转不得绕过完结冻结")
+	}
+	if err := f.orders.FinishOrder(ctx, &orderdto.FinishOrderReq{ProjectID: f.projectID, OrderID: res.ID}); err != nil {
+		t.Fatal(err)
+	}
 	if err := f.orders.ChangeStatus(ctx, &orderdto.ChangeStatusReq{
 		OrderID: res.ID, ToStatus: ordermodel.OrderStatusPaid,
 	}); err == nil {

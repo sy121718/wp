@@ -139,7 +139,7 @@ func (s *Service) SaveDiscountRule(ctx context.Context, in *orderdto.DiscountRul
 		if (kind == "fixed" || kind == "set_price") && a.Value < 0 {
 			return orderenums.Err(orderenums.ErrInvalidParam)
 		}
-		if kind == "bogo" && (a.BuyQty <= 0 || a.GetQty <= 0) {
+		if kind == "bogo" && (a.BuyQty <= 0 || a.GetQty <= 0 || a.GetPct < 0 || a.GetPct > 100) {
 			return orderenums.Err(orderenums.ErrInvalidParam)
 		}
 		params := map[string]any{}

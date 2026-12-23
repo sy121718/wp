@@ -73,11 +73,11 @@
                 <th>{{t("carrierColSort", "排序")}}</th>
                 {{if hasActions}}<th class="col-actions">{{t("uiColActions", "操作")}}</th>{{end}}</x-slot:head>
             {{if len(carriers) == 0}}
-            {{yield tableEmptyRow(cols=dataCols, title=t("carrierNilHead", "还没有承运商"), selectable=canBulk)}}
+            <x-empty-row :cols='dataCols' :title='t("carrierNilHead", "还没有承运商")' :selectable='canBulk' />
             {{else}}
             {{range _, c := carriers}}
             <tr>
-                {{yield tableRowCheck(value=c.ID, selectable=canBulk)}}
+                <x-row-check :value='c.ID' :selectable='canBulk' />
                 <td data-label="{{t("carrierColName", "名称")}}">
                     {{if canManage}}
                     <button type="button" class="btn btn-sm btn-ghost" data-drawer-open

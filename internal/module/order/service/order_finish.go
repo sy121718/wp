@@ -4,6 +4,7 @@ import (
 	"context"
 	"math"
 	"math/big"
+	"strconv"
 	"strings"
 	"time"
 
@@ -34,6 +35,9 @@ func (s *Service) FinishOrder(ctx context.Context, req *orderdto.FinishOrderReq)
 		}
 		if e.FrozenAt != nil {
 			return orderenums.Err(orderenums.ErrOrderFrozen)
+		}
+		if e.OriginalRefundRef != "" {
+			return orderenums.Err(orderenums.ErrOriginalRefundPending)
 		}
 		if e.Status != ordermodel.OrderStatusShipped {
 			return orderenums.Err(orderenums.ErrFinishUnshipped)
@@ -120,7 +124,7 @@ func (s *Service) orderFulfilmentCostTx(ctx context.Context, tx *gorm.DB, order 
 		return 0, 0, err
 	}
 	if len(plans) > 0 {
-		complete, err := s.allItemsAllocatedTx(ctx, tx, order, plans)
+		complete, err := s.allItemsAllocatedTx(ctx, tx, order)
 		if err != nil {
 			return 0, 0, err
 		}
@@ -130,6 +134,9 @@ func (s *Service) orderFulfilmentCostTx(ctx context.Context, tx *gorm.DB, order 
 	}
 	refs := make([]string, 0, len(plans))
 	for _, plan := range plans {
+		if plan.Status == "cancelled" {
+			continue
+		}
 		if plan.Status != "packed" || s.inventory == nil {
 			return 0, 0, orderenums.Err(orderenums.ErrFinishUnshipped)
 		}
@@ -140,6 +147,9 @@ func (s *Service) orderFulfilmentCostTx(ctx context.Context, tx *gorm.DB, order 
 		return 0, 0, err
 	}
 	for _, plan := range plans {
+		if plan.Status == "cancelled" {
+			continue
+		}
 		facts := factsByRef[plan.OutboundSourceRef]
 		if facts == nil {
 			return 0, 0, orderenums.Err(orderenums.ErrFinishUnshipped)
@@ -168,6 +178,34 @@ func (s *Service) orderFulfilmentCostTx(ctx context.Context, tx *gorm.DB, order 
 			cost -= int64(math.Round(in.RestockedCost * 100))
 		}
 	}
+	allCompleted, err := s.returns.ListCompletedByOrderTx(ctx, tx, order.ProjectID, order.ID)
+	if err != nil {
+		return 0, 0, err
+	}
+	seenRefs := make(map[string]bool, len(rows))
+	for _, row := range rows {
+		if row.ReturnInboundRef != "" {
+			seenRefs[row.ReturnInboundRef] = true
+		}
+	}
+	for _, row := range allCompleted {
+		if row.ReturnInboundRef != "" {
+			continue
+		}
+		ref := visitorReturnInboundSourceRef(order.OrderNo, row.ReturnNo)
+		if seenRefs[ref] {
+			continue
+		}
+		seenRefs[ref] = true
+		in, err := s.inventory.ReturnInboundFactsTx(ctx, tx, order.ProjectID, ref)
+		if err != nil {
+			return 0, 0, err
+		}
+		if in != nil {
+			cost -= int64(math.Round(in.RestockedCost * 100))
+		}
+	}
+	// 兼容历史单笔访客退货沿用的旧引用号（orderNo + "/R"）。
 	legacy, err := s.inventory.ReturnInboundFactsTx(ctx, tx, order.ProjectID, returnInboundSourceRef(order))
 	if err != nil {
 		return 0, 0, err
@@ -178,8 +216,13 @@ func (s *Service) orderFulfilmentCostTx(ctx context.Context, tx *gorm.DB, order 
 	return cost, shipping, nil
 }
 
-// returnInboundSourceRef 是访客申请沿用的订单退货入库引用号。
+// returnInboundSourceRef 是历史单笔访客退货沿用的旧引用号。
 func returnInboundSourceRef(e *ordermodel.OrderEntity) string { return e.OrderNo + "/R" }
+
+// visitorReturnInboundSourceRef 为每张访客退货单分配唯一入库引用号，避免多次部分退货互相覆盖。
+func visitorReturnInboundSourceRef(orderNo, returnNo string) string {
+	return orderNo + "/R/" + returnNo
+}
 
 // EstimateProfit 未完结订单估算利润（显式标「预估」）：收入与成本统一折算至主币种分。
 func (s *Service) EstimateProfit(ctx context.Context, projectID string, orderID uint64) (int64, error) {
@@ -232,10 +275,22 @@ func (s *Service) CreatePostAdjustment(ctx context.Context, req *orderdto.PostAd
 	if req == nil || req.OrderID == 0 || strings.TrimSpace(req.Reason) == "" {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	switch strings.TrimSpace(req.Kind) {
+	kind := strings.TrimSpace(req.Kind)
+	switch kind {
 	case "refund", "fee", "other":
 	default:
 		return orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	cents := math.Round(req.Amount * 100)
+	if math.IsNaN(cents) || cents <= 0 || cents >= float64(math.MaxInt64) {
+		return orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	amount := int64(cents)
+	day := strings.TrimSpace(req.AdjustDay)
+	if day != "" {
+		if _, err := time.Parse(time.DateOnly, day); err != nil {
+			return orderenums.Err(orderenums.ErrInvalidParam)
+		}
 	}
 	pid, err := s.resolveOrderProject(ctx, req.OrderID, req.ProjectID)
 	if err != nil {
@@ -250,15 +305,25 @@ func (s *Service) CreatePostAdjustment(ctx context.Context, req *orderdto.PostAd
 		if e.FrozenAt == nil {
 			return orderenums.Err(orderenums.ErrStatusTransition)
 		}
-		day := strings.TrimSpace(req.AdjustDay)
 		if day == "" {
-			day = now.Format("2006-01-02")
+			day = now.Format(time.DateOnly)
 		}
-		amount := int64(math.Round(req.Amount * 100))
+		if currency := strings.TrimSpace(req.Currency); currency != "" && !strings.EqualFold(currency, e.Currency) {
+			return orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		rate := s.orderBaseRate(e)
+		if new(big.Rat).Mul(big.NewRat(amount, 1), rate).Cmp(big.NewRat(math.MaxInt64, 1)) > 0 {
+			return orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		if kind == "refund" {
+			if err := s.checkRefundLimitTx(ctx, tx, e, amount); err != nil {
+				return err
+			}
+		}
 		return s.orders.InsertPostAdjustmentTx(ctx, tx, &ordermodel.PostAdjustmentEntity{
-			ID: uuid.NewString(), ProjectID: pid, OrderID: e.ID, Kind: strings.TrimSpace(req.Kind),
-			Currency: orFallback(req.Currency, e.Currency),
-			Amount:   amount, BaseAmount: convertCents(amount, s.orderBaseRate(e)),
+			ID: uuid.NewString(), ProjectID: pid, OrderID: e.ID, Kind: kind,
+			Currency: e.Currency,
+			Amount:   amount, BaseAmount: convertCents(amount, rate),
 			Reason: req.Reason, VoucherAttachments: attachmentJSON(req.AttachmentIDs),
 			AdjustDay: day, OperatorID: operatorIDText(req.OperatorID), OperatorName: req.OperatorName,
 			CreateTime: now,
@@ -266,50 +331,119 @@ func (s *Service) CreatePostAdjustment(ctx context.Context, req *orderdto.PostAd
 	})
 }
 
-// recomputeFrozenProfitTx 在给定时钟内重算（事务由调用方持有）。
-func (s *Service) recomputeFrozenProfitTx(ctx context.Context, tx *gorm.DB, pid string, orderID uint64) error {
-	e, lerr := s.orders.LockByIDTx(ctx, tx, pid, orderID)
-	if lerr != nil || e == nil {
-		return orderenums.Err(orderenums.ErrOrderNotFound)
+func (s *Service) RegisterOrderCorrections(svc correctioncontract.Service) {
+	if svc == nil {
+		return
 	}
-	if e.FrozenAt == nil {
-		return nil
-	}
-	profit, costTotal, shipCost, feeTotal, refundTotal := s.computeOrderProfit(e)
-	return s.orders.UpdateFieldsTx(ctx, tx, pid, e.ID, map[string]any{
-		"profit_amount": profit, "cost_total": costTotal, "ship_cost_total": shipCost,
-		"fee_total": feeTotal, "refund_total": refundTotal, "profit_is_estimated": false,
-		"update_time": time.Now(),
+	cents := correctioncontract.Field{Cents: true}
+	svc.Register(correctioncontract.DocSpec{Type: "order", WritePath: "/api/order/update", NumericID: true, Document: ordermodel.CorrectionDocument{},
+		Fields: map[string]correctioncontract.Field{
+			"ship_name": {MaxLength: 60}, "ship_phone": {MaxLength: 40}, "ship_province": {MaxLength: 40}, "ship_city": {MaxLength: 40}, "ship_district": {MaxLength: 40},
+			"ship_address": {MaxLength: 255}, "ship_zip": {MaxLength: 20}, "remark": {MaxLength: 255},
+			"customer_shipping_fee": cents, "discount_amount": cents, "base_total": cents, "fee_total": cents, "refund_total": cents,
+		}, Derive: s.deriveFrozenOrderTx,
 	})
 }
 
-// AfterCorrect 订单服务实现更正框架的派生字段重算（同一事务内）。
-func (s *Service) AfterCorrect(ctx context.Context, tx gorm.DB, req *correctioncontract.CorrectReq) error {
-	if req == nil || req.DocType != "order" {
+// deriveFrozenOrderTx 保留支付原币 total，按同一冻结汇率换算折扣前后差额，不重写收付款和库存。
+func (s *Service) deriveFrozenOrderTx(ctx context.Context, tx *gorm.DB, pid, id string, changes map[string]any) error {
+	if changes["base_total"] == nil && changes["discount_amount"] == nil && changes["customer_shipping_fee"] == nil && changes["fee_total"] == nil && changes["refund_total"] == nil {
 		return nil
 	}
-	orderID, ok := parseUint64(req.DocID)
-	if !ok || orderID == 0 {
-		return nil
+	orderID, err := strconv.ParseUint(id, 10, 64)
+	if err != nil {
+		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	pid, err := s.settingsProjectID(ctx, req.ProjectID)
+	e, err := s.orders.LockByIDTx(ctx, tx, pid, orderID)
 	if err != nil {
 		return err
 	}
-	return s.recomputeFrozenProfitTx(ctx, &tx, pid, orderID)
+	if e == nil || e.FrozenAt == nil {
+		return orderenums.Err(orderenums.ErrOrderNotFound)
+	}
+	rate := s.orderBaseRate(e)
+	bad := orderenums.Err(orderenums.ErrInvalidParam)
+	convert := func(n int64) (int64, bool) {
+		value := new(big.Rat).Mul(new(big.Rat).SetInt64(n), rate)
+		if value.Cmp(new(big.Rat).SetInt64(math.MaxInt64)) > 0 {
+			return 0, false
+		}
+		return convertCents(n, rate), true
+	}
+	if v, ok := changes["base_total"].(int64); ok {
+		if v == 0 && e.Total > 0 {
+			return bad
+		}
+		e.BaseTotal = v
+	}
+	if v, ok := changes["discount_amount"].(int64); ok && v != e.DiscountAmount {
+		if _, explicit := changes["base_total"]; explicit || v > e.Subtotal || e.DiscountAmount > e.Subtotal || e.ShippingTotal < 0 || e.Subtotal > math.MaxInt64-e.ShippingTotal {
+			return bad
+		}
+		oldBase, ok := convert(e.Subtotal - e.DiscountAmount + e.ShippingTotal)
+		if !ok {
+			return bad
+		}
+		newBase, ok := convert(e.Subtotal - v + e.ShippingTotal)
+		if !ok {
+			return bad
+		}
+		if e.BaseTotal == 0 && e.Total != 0 && e.DiscountAmount != e.Subtotal {
+			e.BaseTotal = oldBase
+		}
+		corrected := new(big.Int).Add(big.NewInt(e.BaseTotal), big.NewInt(newBase-oldBase))
+		if !corrected.IsInt64() || corrected.Sign() < 0 || (corrected.Sign() == 0 && v != e.Subtotal) {
+			return bad
+		}
+		e.DiscountAmount, e.BaseTotal = v, corrected.Int64()
+		changes["base_total"] = e.BaseTotal
+	}
+	if v, ok := changes["customer_shipping_fee"].(int64); ok && v != e.CustomerShippingFee {
+		base, ok := convert(v)
+		if !ok {
+			return bad
+		}
+		e.CustomerShippingFee = v
+		changes["base_customer_shipping_fee"] = base
+	}
+	if v, ok := changes["fee_total"].(int64); ok {
+		e.FeeTotal = v
+	}
+	if v, ok := changes["refund_total"].(int64); ok {
+		e.RefundTotal = v
+	}
+	if e.CustomerShippingFee < 0 || e.ShippingTotal < 0 {
+		return bad
+	}
+	delta := e.CustomerShippingFee - e.ShippingTotal
+	if delta > 0 {
+		extra, ok := convert(delta)
+		if !ok || extra > math.MaxInt64-e.BaseTotal {
+			return bad
+		}
+	}
+	revenue := orderBaseRevenue(e, rate)
+	if revenue < 0 || e.RefundTotal > revenue {
+		return bad
+	}
+	profit, err := computeOrderProfit(e, revenue)
+	if err != nil {
+		return err
+	}
+	changes["profit_amount"] = profit
+	return nil
 }
 
-// computeOrderProfit 按已冻结的主币列核算利润（更正重算用；与完结同口径）。
-// 退款/费用直接用本单已冻结的主币列：更正可能改的就是这两列，重读 order_fees 会把
-// 更正结果覆盖回旧值。成本与运费使用完结时冻结的主币金额。
-func (s *Service) computeOrderProfit(e *ordermodel.OrderEntity) (profit, costTotal, shipCost, feeTotal, refundTotal int64) {
-	rate := s.orderBaseRate(e)
-	costTotal = e.CostTotal
-	shipCost = e.ShipCostTotal
-	feeTotal = e.FeeTotal
-	refundTotal = e.RefundTotal
-	profit = orderBaseRevenue(e, rate) - refundTotal - costTotal - shipCost - feeTotal
-	return
+// computeOrderProfit 只读冻结的主币列，不用旧费用明细覆盖更正结果。
+func computeOrderProfit(e *ordermodel.OrderEntity, revenue int64) (int64, error) {
+	profit := big.NewInt(revenue)
+	for _, amount := range []int64{e.RefundTotal, e.CostTotal, e.ShipCostTotal, e.FeeTotal} {
+		profit.Sub(profit, big.NewInt(amount))
+	}
+	if !profit.IsInt64() {
+		return 0, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	return profit.Int64(), nil
 }
 
 // orderBaseRevenue 取主币种实收基数：下单时 Total/BaseTotal 已含初始运费 ShippingTotal；
@@ -319,27 +453,11 @@ func orderBaseRevenue(e *ordermodel.OrderEntity, rate *big.Rat) int64 {
 		return 0
 	}
 	base := e.BaseTotal
-	if base == 0 && e.Total != 0 {
+	if base == 0 && e.Total != 0 && !(e.Subtotal > 0 && e.DiscountAmount == e.Subtotal && e.ShippingTotal == 0) {
 		base = convertCents(e.Total, rate)
 	}
 	if delta := e.CustomerShippingFee - e.ShippingTotal; delta != 0 {
 		base += convertCents(delta, rate)
 	}
 	return base
-}
-
-// parseUint64 解析十进制无符号整数。
-func parseUint64(raw string) (uint64, bool) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return 0, false
-	}
-	var v uint64
-	for _, r := range raw {
-		if r < '0' || r > '9' {
-			return 0, false
-		}
-		v = v*10 + uint64(r-'0')
-	}
-	return v, true
 }

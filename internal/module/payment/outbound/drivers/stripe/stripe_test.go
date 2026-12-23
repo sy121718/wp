@@ -43,3 +43,35 @@ func TestIsolatedClientsAndSignedWebhook(t *testing.T) {
 		}
 	}
 }
+
+func TestSignedRefundStatus(t *testing.T) {
+	d := Driver{}
+	cfg := outbound.ChannelRuntimeConfig{Mode: "sandbox", Secrets: map[string]string{"webhook_secret": "whsec_test"}}
+	for status, want := range map[string]string{"succeeded": outbound.EventRefunded, "canceled": outbound.EventFailed, "failed": outbound.EventFailed, "pending": outbound.EventPending} {
+		body := []byte(`{"id":"evt_ref","type":"refund.updated","api_version":"` + stripeapi.APIVersion + `","data":{"object":{"id":"re_123","status":"` + status + `","payment_intent":"pi_1","amount":500,"currency":"usd","metadata":{"refund_no":"order-1","refund_id":"id-1"}}}}`)
+		proof := webhook.GenerateTestSignedPayload(&webhook.UnsignedPayload{Payload: body, Secret: "whsec_test", Timestamp: time.Now()})
+		header := make(http.Header)
+		header.Set("Stripe-Signature", proof.Header)
+		e, err := d.VerifyWebhook(t.Context(), cfg, &outbound.RawWebhookReq{Body: body, Header: header})
+		if err != nil || !e.IsRefund || e.EventType != want || e.RefundNo != "order-1" || e.RefundID != "id-1" || e.ProviderRequestID != "pi_1" || e.AmountMinor != 500 || e.ProviderTradeNo != "re_123" {
+			t.Fatalf("退款状态 %s %+v %v", status, e, err)
+		}
+		body[0] = 'x'
+		if _, err := d.VerifyWebhook(t.Context(), cfg, &outbound.RawWebhookReq{Body: body, Header: header}); err == nil {
+			t.Fatal("篡改退款回执应拒绝")
+		}
+	}
+}
+
+func TestVerifyWebhookIgnoresAPIVersionMismatch(t *testing.T) {
+	d := Driver{}
+	cfg := outbound.ChannelRuntimeConfig{Mode: "sandbox", Secrets: map[string]string{"webhook_secret": "whsec_test"}}
+	body := []byte(`{"id":"evt_old_ver","type":"checkout.session.completed","api_version":"2020-08-27","data":{"object":{"id":"cs_old","payment_status":"paid","mode":"payment","amount_total":1234,"currency":"usd"}}}`)
+	proof := webhook.GenerateTestSignedPayload(&webhook.UnsignedPayload{Payload: body, Secret: "whsec_test", Timestamp: time.Now()})
+	header := make(http.Header)
+	header.Set("Stripe-Signature", proof.Header)
+	out, err := d.VerifyWebhook(t.Context(), cfg, &outbound.RawWebhookReq{Body: body, Header: header})
+	if err != nil || out == nil || out.EventType != outbound.EventPaid || out.ProviderTradeNo != "cs_old" || out.AmountMinor != 1234 {
+		t.Fatalf("期望忽略 API 版本差异并验签成功，得到 %+v %v", out, err)
+	}
+}

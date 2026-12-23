@@ -19,8 +19,8 @@
                 <td data-label="{{ t("ordColProduct", "商品") }}">{{it.ProductName}}</td>
                 <td data-label="SKU"><code>{{it.SKUCode}}</code></td>
                 <td data-label="{{ t("ordColQuantity", "数量") }}">{{it.Quantity}}</td>
-                <td data-label="{{ t("odDispatchPkg", "包裹序号") }}"><input type="hidden" name="lineItemId" value="{{it.ID}}"><input class="form-input" type="number" name="linePackage" value="1" min="1" step="1" aria-label="{{ t("odDispatchPkg", "包裹序号") }}"></td>
-                <td data-label="{{ t("odDispatchQty", "本包件数") }}"><input class="form-input" type="number" name="lineQuantity" value="{{it.Quantity}}" min="0" max="{{it.Quantity}}" step="1" aria-label="{{ t("odDispatchQty", "本包件数") }}"></td>
+                <td data-label="{{ t("odDispatchPkg", "包裹序号") }}"><input type="hidden" name="lineItemId" value="{{it.ID}}"><x-input type="number" name="linePackage" value="1" min="1" step="1" :aria-label='t("odDispatchPkg", "包裹序号")' /></td>
+                <td data-label="{{ t("odDispatchQty", "本包件数") }}"><x-input type="number" name="lineQuantity" :value='it.Quantity' min="0" :max='it.Quantity' step="1" :aria-label='t("odDispatchQty", "本包件数")' /></td>
             </tr>
             {{end}}
             </tbody>

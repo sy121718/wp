@@ -133,28 +133,19 @@ func TestMembershipJSONInternalErrorUsesFacingKey(t *testing.T) {
 func TestMembershipTextGivesLocalizedSentence(t *testing.T) {
 	i18n.InjectForTest(membershipFacingInjectedEntries, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-
-	err := membershipenums.ErrDetail(membershipenums.ErrDefaultTierMissing, "p-1")
-	if got, want := membershipText(membershipFacingCtx(t, "zh-CN"), err), "该工程没有默认等级：p-1"; got != want {
-		t.Fatalf("中文页面出口 = %q，期望 %q", got, want)
-	}
-	if got, want := membershipText(membershipFacingCtx(t, "en-US"), err), "EN-NO-DEFAULT-TIER: p-1"; got != want {
-		t.Fatalf("英文页面出口 = %q，期望 %q", got, want)
+	for _, tc := range []struct{ lang, want string }{{"zh-CN", "该工程没有默认等级：p-1"}, {"en-US", "EN-NO-DEFAULT-TIER: p-1"}} {
+		fact := pageview.PageErrorFact(membershipFacingCtx(t, tc.lang), membershipErrScene, membershipenums.ErrDetail(membershipenums.ErrDefaultTierMissing, "p-1"))
+		body := renderMembershipPage(t, "admin/membership/membership.html", tiersPageFixture(map[string]any{"lang": tc.lang, "LoadErr": fact}))
+		if !strings.Contains(body, tc.want) {
+			t.Errorf("%s 未显示 %q", tc.lang, tc.want)
+		}
 	}
 }
-
 func TestMembershipTextInternalErrorStaysGeneric(t *testing.T) {
-	i18n.InjectForTest(membershipFacingInjectedEntries, nil)
-	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-
-	got := membershipText(membershipFacingCtx(t, "en-US"),
-		errString(`pq: duplicate key value violates unique constraint "uq_membership_tiers_name"`))
-	if strings.Contains(got, "uq_membership_tiers_name") || strings.Contains(got, "pq:") {
-		t.Fatalf("内部原文泄漏到页面文案：%q", got)
-	}
-
-	if got != response.InternalFallback {
-		t.Errorf("页面出口 = %q，期望共享归口文案", got)
+	fact := pageview.PageErrorFact(membershipFacingCtx(t, "zh-CN"), membershipErrScene, errString("pq: secret"))
+	body := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(map[string]any{"LoadErr": fact}))
+	if strings.Contains(body, "secret") || !strings.Contains(body, response.InternalFallback) {
+		t.Errorf("内部错误未归口")
 	}
 }
 

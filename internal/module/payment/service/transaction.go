@@ -41,7 +41,7 @@ func (s *Service) Initiate(ctx context.Context, in *paymentdto.InitiateReq) (*pa
 	inserted := false
 	isRetry := false
 	err = s.store.Transaction(ctx, in.ProjectID, func(tx *gorm.DB) error {
-		now := time.Now()
+		now := time.Now().Truncate(time.Microsecond)
 		row = model.Transaction{ID: uuid.NewString(), ProjectID: in.ProjectID, OrderID: in.OrderID, OrderNo: in.OrderNo, ChannelID: channel.ID, ChannelCode: channel.Code, Driver: channel.Driver, Kind: "charge", Status: "pending", Currency: strings.ToUpper(in.Currency), AmountMinor: in.AmountMinor, IdempotencyKey: chargeKey(in.OrderNo), ActionPayload: map[string]any{}, FeeRateBPS: channel.FeeRateBPS, FeeFixedCents: channel.FeeFixedCents, CreateTime: now, UpdateTime: now}
 		inserted, err = s.store.InsertTransactionTx(tx, &row)
 		if err != nil || inserted {
@@ -54,7 +54,11 @@ func (s *Service) Initiate(ctx context.Context, in *paymentdto.InitiateReq) (*pa
 		if row.OrderID != in.OrderID || row.AmountMinor != in.AmountMinor || !strings.EqualFold(row.Currency, in.Currency) {
 			return paymentenums.Err(paymentenums.Conflict)
 		}
+		if row.Status == "failed" && row.ErrorCode == "gateway_failed" {
+			return paymentenums.Err(paymentenums.Conflict)
+		}
 		if row.Status == "failed" || row.Status == "cancelled" {
+			isRetry = row.ErrorCode != "runtime_config_error" && row.ErrorCode != "invalid_url"
 			row.ChannelID = channel.ID
 			row.ChannelCode = channel.Code
 			row.Driver = channel.Driver
@@ -69,16 +73,10 @@ func (s *Service) Initiate(ctx context.Context, in *paymentdto.InitiateReq) (*pa
 			row.FeeFixedCents = channel.FeeFixedCents
 			row.UpdateTime = now
 			inserted = true
-			isRetry = true
 			return s.store.UpdateTransactionTx(tx, &row)
 		}
 		if row.ChannelID != channel.ID {
 			return paymentenums.Err(paymentenums.Conflict)
-		}
-		if row.ActionType == "" && s.canRetryInitiate(channel.Driver, row, now) {
-			row.UpdateTime = now
-			inserted = true
-			return s.store.UpdateTransactionTx(tx, &row)
 		}
 		return nil
 	})
@@ -99,9 +97,10 @@ func (s *Service) Initiate(ctx context.Context, in *paymentdto.InitiateReq) (*pa
 		}
 		return &action, json.Unmarshal(raw, &action)
 	}
+	started := time.Now()
 	cfg, err := s.runtime(channel)
 	if err != nil {
-		return nil, err
+		return nil, s.logGatewayInitiateFailure(ctx, row, started, paymentenums.Err(paymentenums.Unavailable), "runtime_config_error")
 	}
 	req := *in
 	req.IdempotencyKey = row.ID
@@ -111,7 +110,7 @@ func (s *Service) Initiate(ctx context.Context, in *paymentdto.InitiateReq) (*pa
 	if channel.Driver == "external_app" && req.NotifyURL != "" {
 		target, err := url.Parse(req.NotifyURL)
 		if err != nil {
-			return nil, paymentenums.Err(paymentenums.Invalid)
+			return nil, s.logGatewayInitiateFailure(ctx, row, started, paymentenums.Err(paymentenums.Invalid), "invalid_url")
 		}
 		target.Path = "/api/site/payments/external/report"
 		target.RawPath = ""
@@ -120,24 +119,33 @@ func (s *Service) Initiate(ctx context.Context, in *paymentdto.InitiateReq) (*pa
 	if req.ReturnURL != "" {
 		target, err := url.Parse(req.ReturnURL)
 		if err != nil {
-			return nil, paymentenums.Err(paymentenums.Invalid)
+			return nil, s.logGatewayInitiateFailure(ctx, row, started, paymentenums.Err(paymentenums.Invalid), "invalid_url")
 		}
 		q := target.Query()
 		q.Set("ref", row.ID)
 		target.RawQuery = q.Encode()
 		req.ReturnURL = target.String()
 	}
-	started := time.Now()
 	out, err := s.gateways[channel.Driver].Initiate(ctx, cfg, &req)
 	if err != nil || out == nil || outbound.ValidateAction(channel.Driver, out.Action) != nil {
 		failure := paymentenums.Err(paymentenums.Unavailable)
 		return nil, s.logGatewayInitiateFailure(ctx, row, started, failure, "gateway_failed")
 	}
 	if channel.Driver == "wintopay_redirect" && (out.ProviderTradeNo == "" || out.ProviderRequestID == "" || out.Currency == "" || out.AmountMinor <= 0) {
-		return nil, paymentenums.Err(paymentenums.Mismatch)
+		return nil, s.logGatewayInitiateFailure(ctx, row, started, paymentenums.Err(paymentenums.Mismatch), "gateway_mismatch")
 	}
 	if out.Currency != "" && !strings.EqualFold(out.Currency, row.Currency) || out.AmountMinor != 0 && out.AmountMinor != row.AmountMinor {
-		return nil, paymentenums.Err(paymentenums.Mismatch)
+		return nil, s.logGatewayInitiateFailure(ctx, row, started, paymentenums.Err(paymentenums.Mismatch), "gateway_mismatch")
+	}
+	expectedUpdateTime := row.UpdateTime.Truncate(time.Microsecond)
+	if channel.Driver == "mock" && out.Action.RedirectURL != "" {
+		// 模拟收银台按交易主键 ID 定位；失败/取消重试使用新的 IdempotencyKey 仅用于区分上游交易号。
+		if target, perr := url.Parse(out.Action.RedirectURL); perr == nil {
+			q := target.Query()
+			q.Set("ref", row.ID)
+			target.RawQuery = q.Encode()
+			out.Action.RedirectURL = target.String()
+		}
 	}
 	raw, err := json.Marshal(out.Action)
 	if err != nil {
@@ -146,15 +154,16 @@ func (s *Service) Initiate(ctx context.Context, in *paymentdto.InitiateReq) (*pa
 	if err := json.Unmarshal(raw, &row.ActionPayload); err != nil {
 		return nil, err
 	}
-	row.ActionType, row.ProviderTradeNo, row.ProviderRequestID, row.Status, row.UpdateTime = out.Action.Type, out.ProviderTradeNo, out.ProviderRequestID, "requires_action", time.Now()
+	row.ActionType, row.ProviderTradeNo, row.ProviderRequestID, row.Status, row.UpdateTime = out.Action.Type, out.ProviderTradeNo, out.ProviderRequestID, "requires_action", time.Now().Truncate(time.Microsecond)
 	if out.Action.Type == paymentdto.ActionNone {
 		row.Status = "pending"
 	}
 	finish, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 	defer cancel()
 	alreadySucceeded := false
+	staleAttempt := false
 	if err := s.store.Transaction(finish, row.ProjectID, func(tx *gorm.DB) error {
-		// 二阶段写回先锁行：避免早到的支付成功 webhook 被滞后的 requires_action 覆盖回未支付。
+		// 二阶段写回先锁行：避免早到的支付成功 webhook 或并发新重试被滞后的发起响应覆盖。
 		cur, lerr := s.store.TransactionTx(tx, row.ProjectID, row.IdempotencyKey, true)
 		if lerr != nil {
 			return lerr
@@ -162,6 +171,10 @@ func (s *Service) Initiate(ctx context.Context, in *paymentdto.InitiateReq) (*pa
 		if cur.Status == "succeeded" {
 			alreadySucceeded = true
 			return s.store.AppendWebhookTx(tx, gatewayInitiateLog(cur, started, 200, ""))
+		}
+		if cur.Status != "pending" || cur.ChannelID != row.ChannelID || cur.ChannelCode != row.ChannelCode || cur.Driver != row.Driver || cur.ActionType != "" || cur.ProviderTradeNo != "" || !cur.UpdateTime.Truncate(time.Microsecond).Equal(expectedUpdateTime) {
+			staleAttempt = true
+			return s.store.AppendWebhookTx(tx, gatewayInitiateLog(row, started, 409, "stale_initiate"))
 		}
 		if err := s.store.UpdateTransactionTx(tx, &row); err != nil {
 			return err
@@ -172,6 +185,9 @@ func (s *Service) Initiate(ctx context.Context, in *paymentdto.InitiateReq) (*pa
 	}
 	if alreadySucceeded {
 		return &paymentdto.PaymentAction{Type: paymentdto.ActionNone}, nil
+	}
+	if staleAttempt {
+		return nil, paymentenums.Err(paymentenums.Conflict)
 	}
 	if channel.Driver == "mock" {
 		if flow, _ := channel.PublicConfig["flow"].(string); flow == "instant" {
@@ -210,8 +226,10 @@ func (s *Service) HandleWebhook(ctx context.Context, project, code string, in *o
 	}
 	var channel model.Channel
 	var outcome *ordercontract.PaymentSettlementResult
+	var refundKey string
 	defer func() {
-		if failure == nil {
+		if failure == nil || log.ChannelID == nil {
+			// 未通过工程/通道存在性校验的请求不得写入不可删除的回调日志表，防止垃圾日志灌爆。
 			return
 		}
 		log.ErrorMessage, log.HTTPStatus, log.LatencyMS = "payment_processing_failed", 500, int(time.Since(now).Milliseconds())
@@ -268,7 +286,11 @@ func (s *Service) HandleWebhook(ctx context.Context, project, code string, in *o
 	}
 	err = s.store.Transaction(ctx, project, func(tx *gorm.DB) error {
 		var err error
-		outcome, err = s.applyEventTx(ctx, tx, channel, event)
+		if event.IsRefund || event.EventType == outbound.EventRefunded || event.RefundNo != "" || event.RefundID != "" {
+			refundKey, err = s.applyRefundEventTx(tx, channel, event)
+		} else {
+			outcome, err = s.applyEventTx(ctx, tx, channel, event)
+		}
 		if err != nil {
 			return err
 		}
@@ -278,6 +300,11 @@ func (s *Service) HandleWebhook(ctx context.Context, project, code string, in *o
 	if err != nil {
 		return "", err
 	}
+	if refundKey != "" {
+		if _, err := s.settleRefund(ctx, project, refundKey); err != nil {
+			return "", err
+		}
+	}
 	if outcome != nil {
 		s.ledger.DispatchOrderPaid(ctx, outcome)
 	}
@@ -285,17 +312,7 @@ func (s *Service) HandleWebhook(ctx context.Context, project, code string, in *o
 }
 
 func (s *Service) applyEventTx(ctx context.Context, tx *gorm.DB, channel model.Channel, e *outbound.WebhookEvent) (*ordercontract.PaymentSettlementResult, error) {
-	kind := "charge"
-	if e.EventType == outbound.EventRefunded || (e.EventType == outbound.EventFailed && e.RefundNo != "") {
-		kind = "refund"
-	}
-	row, err := s.store.ProviderTransactionTx(tx, channel.ProjectID, channel.ID, kind, e.ProviderTradeNo, true)
-	if kind == "refund" && e.RefundNo != "" && len(e.RefundNo) <= 100 && errors.Is(err, gorm.ErrRecordNotFound) {
-		row, err = s.store.TransactionTx(tx, channel.ProjectID, "refund:"+e.RefundNo, true)
-		if err == nil && (row.Kind != "refund" || row.ChannelID != channel.ID || row.ProviderTradeNo != "" || row.Status != "pending") {
-			return nil, paymentenums.Err(paymentenums.Mismatch)
-		}
-	}
+	row, err := s.store.ProviderTransactionTx(tx, channel.ProjectID, channel.ID, "charge", e.ProviderTradeNo, true)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, paymentenums.Err(paymentenums.Missing)
 	}
@@ -332,8 +349,6 @@ func (s *Service) applyEventTx(ctx context.Context, tx *gorm.DB, channel model.C
 			now = time.Now()
 		}
 		row.PaidAt = &now
-	case outbound.EventRefunded:
-		row.Status, row.ProviderTradeNo = "succeeded", e.ProviderTradeNo
 	case outbound.EventFailed:
 		row.Status = "failed"
 	case outbound.EventCancelled:
@@ -389,12 +404,6 @@ func safeEventSummary(event *outbound.WebhookEvent) []byte {
 	return raw
 }
 
-func (s *Service) canRetryInitiate(driver string, row model.Transaction, now time.Time) bool {
-	replay, ok := s.gateways[driver].(outbound.IdempotentInitiator)
-	// 创建超时后先留出原 HTTP 请求的退出时间，且只复用仍在网关保护窗口内的键。
-	return ok && row.Status == "pending" && now.Sub(row.UpdateTime) >= 45*time.Second && now.Sub(row.CreateTime) < replay.InitiateReplayWindow()
-}
-
 func gatewayInitiateLog(row model.Transaction, started time.Time, status int, errorCode string) *model.WebhookLog {
 	return &model.WebhookLog{
 		ID: uuid.NewString(), ProjectID: row.ProjectID, ChannelID: &row.ChannelID, Driver: row.Driver,
@@ -408,17 +417,20 @@ func (s *Service) logGatewayInitiateFailure(ctx context.Context, row model.Trans
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 	defer cancel()
 	status, _ := facing.StatusOf(failure)
-	_, idempotent := s.gateways[row.Driver].(outbound.IdempotentInitiator)
 	err := s.store.Transaction(ctx, row.ProjectID, func(tx *gorm.DB) error {
-		if !idempotent {
-			// 非幂等驱动建单失败且尚未生成动作时，将交易置 failed 以便客户重试换新键，避免卡死在 pending。
-			if cur, lerr := s.store.TransactionTx(tx, row.ProjectID, row.IdempotencyKey, true); lerr == nil && cur.Status == "pending" && cur.ActionType == "" {
+		cur, err := s.store.TransactionTx(tx, row.ProjectID, row.IdempotencyKey, true)
+		if err != nil {
+			return err
+		}
+		if cur.Status == "pending" && cur.ActionType == "" && cur.ChannelID == row.ChannelID {
+			// 网关已调用后超时、动作异常或金额冲突都不能证明上游未建单。
+			if errorCode == "runtime_config_error" || errorCode == "invalid_url" {
 				cur.Status = "failed"
-				cur.ErrorCode = errorCode
-				cur.UpdateTime = time.Now()
-				if uerr := s.store.UpdateTransactionTx(tx, &cur); uerr != nil {
-					return uerr
-				}
+			}
+			cur.ErrorCode = errorCode
+			cur.UpdateTime = time.Now()
+			if err := s.store.UpdateTransactionTx(tx, &cur); err != nil {
+				return err
 			}
 		}
 		return s.store.AppendWebhookTx(tx, gatewayInitiateLog(row, started, status, errorCode))

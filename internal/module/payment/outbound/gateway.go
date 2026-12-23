@@ -66,9 +66,9 @@ type InitiateResp struct {
 	AmountMinor                        int64
 }
 
-// IdempotentInitiator 保证在指定时限内接受重复的创建键。
-type IdempotentInitiator interface {
-	InitiateReplayWindow() time.Duration
+// RefundQuerier 仅查询已有退款，不允许再次发起。
+type RefundQuerier interface {
+	QueryRefund(context.Context, ChannelRuntimeConfig, string) (*WebhookEvent, error)
 }
 
 // IframeGateway 为访客请求短时的收银台 SDK 令牌。
@@ -104,6 +104,8 @@ type CaptureGateway interface {
 
 // WebhookEvent 是网关认证后的事件事实。
 type WebhookEvent struct {
+	RefundID                                                         string
+	IsRefund                                                         bool
 	EventType, OrderNo, ProviderTradeNo, ProviderRequestID, RefundNo string
 	ProjectID, ChannelCode, Currency, AckBody                        string
 	AmountMinor                                                      int64
@@ -120,9 +122,22 @@ type QueryResp = WebhookEvent
 
 // RefundReq 向网关提供已预留的退款数据。
 type RefundReq struct {
+	RefundID string
 	paymentdto.RefundReq
 	ProviderTradeNo, ProviderRequestID string
 }
 
 // RefundResp 是网关确认的退款结果。
 type RefundResp = paymentdto.RefundResp
+
+// RefundResult 将驱动核验后的退款事件映射为同步响应。
+func (e *WebhookEvent) RefundResult() *RefundResp {
+	status := "pending"
+	switch e.EventType {
+	case EventRefunded:
+		status = "succeeded"
+	case EventFailed, EventCancelled:
+		status = "failed"
+	}
+	return &RefundResp{Status: status, ProviderRefundNo: e.ProviderTradeNo}
+}

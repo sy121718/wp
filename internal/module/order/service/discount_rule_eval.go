@@ -1,30 +1,39 @@
 package orderservice
 
 import (
+	"math/big"
 	"strconv"
 	"strings"
 	"time"
 
-	json "go_wp/pkg/jsonx"
 	ordermodel "go_wp/internal/module/order/model"
+	json "go_wp/pkg/jsonx"
 )
 
 // DiscountContext 是评估折扣规则所需的购物车与客户事实（由调用方一次性预取）。
 type DiscountContext struct {
-	ProjectID       string
-	Now             time.Time
-	UserID          uint64
-	LoggedIn        bool
-	UserRoles       []string
-	OrderCount      int
-	TotalSpent      int64
-	Subtotal        int64
-	PaymentMethod   string
-	ShippingCountry string
+	ProjectID        string
+	Now              time.Time
+	UserID           uint64
+	LoggedIn         bool
+	UserRoles        []string
+	OrderCount       int
+	TotalSpent       int64
+	Subtotal         int64
+	ToOrderRate      *big.Rat // 主币 -> 订单币换算率；nil 表示同币（1:1）。
+	PaymentMethod    string
+	ShippingCountry  string
 	ShippingProvince string
-	ShippingCity    string
-	ShippingZip     string
-	Items           []DiscountItem
+	ShippingCity     string
+	ShippingZip      string
+	Items            []DiscountItem
+}
+
+func (c *DiscountContext) fromBase(cents int64) int64 {
+	if c == nil || c.ToOrderRate == nil || c.ToOrderRate.Sign() <= 0 || cents == 0 {
+		return cents
+	}
+	return convertCents(cents, c.ToOrderRate)
 }
 
 // DiscountItem 是参与评估的一行商品。
@@ -134,7 +143,7 @@ func matchDiscountCondition(c *DiscountContext, cond *ordermodel.DiscountConditi
 	case "min_spent":
 		return c.TotalSpent >= valueInt(vals)
 	case "min_subtotal":
-		return c.Subtotal >= valueInt(vals)
+		return c.Subtotal >= c.fromBase(valueInt(vals))
 	case "min_items":
 		return int64(c.totalQty()) >= valueInt(vals)
 	case "payment_method":
@@ -246,6 +255,11 @@ func EvaluateDiscountRules(rules []*ordermodel.DiscountRuleEntity, c *DiscountCo
 		return nil
 	}
 	out := []AppliedDiscount{}
+	// 维护各行剩余应付金额，使多条 stackable 规则按折上折计算而非基于原价线性叠加超过 100%。
+	remaining := make([]int64, len(c.Items))
+	for i, it := range c.Items {
+		remaining[i] = it.LineTotal
+	}
 	for _, r := range rules {
 		if r == nil || r.Status != 1 {
 			continue
@@ -281,10 +295,11 @@ func EvaluateDiscountRules(rules []*ordermodel.DiscountRuleEntity, c *DiscountCo
 					continue
 				}
 				for _, i := range items {
-					d := c.Items[i].LineTotal * a.Value / 100
+					d := remaining[i] * a.Value / 100
 					if d > 0 {
 						ad.ItemDiscounts[i] += d
 						ad.Amount += d
+						remaining[i] -= d
 					}
 				}
 			case "fixed":
@@ -293,38 +308,54 @@ func EvaluateDiscountRules(rules []*ordermodel.DiscountRuleEntity, c *DiscountCo
 				}
 				var total int64
 				for _, i := range items {
-					total += c.Items[i].LineTotal
+					total += remaining[i]
 				}
-				amt := a.Value
+				amt := c.fromBase(a.Value)
 				if amt > total {
 					amt = total
 				}
-				// 按行金额比例摊分固定额，余数落到最后一行。
+				if amt <= 0 || total <= 0 {
+					continue
+				}
+				// 按行剩余金额比例摊分固定额，余数落到最后一个仍有剩余金额的行。
 				var left int64
-				for k, i := range items {
+				lastIdx := -1
+				for _, i := range items {
+					if remaining[i] > 0 {
+						lastIdx = i
+					}
+				}
+				for _, i := range items {
+					if remaining[i] <= 0 {
+						continue
+					}
 					var share int64
-					if k == len(items)-1 {
+					if i == lastIdx {
 						share = amt - left
-					} else if total > 0 {
-						share = amt * c.Items[i].LineTotal / total
+					} else {
+						share = amt * remaining[i] / total
+					}
+					if share > remaining[i] {
+						share = remaining[i]
 					}
 					left += share
 					ad.ItemDiscounts[i] += share
+					remaining[i] -= share
 				}
-				ad.Amount = amt
+				ad.Amount = left
 			case "free_shipping":
 				key := a.Params
 				_ = key
 				ad.FreeShipping = true
 			case "bogo":
-				// 买 X 件后，赠（或打折）Y 件；buy_qty/get_qty/get_percent（默认 100=免费）。
+				// 买 X 件后，赠（或打折）Y 件；buy_qty/get_qty/get_percent（默认 100=免费，上限 100）。
 				buy := paramInt(a.Params, "buy_qty")
 				get := paramInt(a.Params, "get_qty")
 				pct := paramInt(a.Params, "get_percent")
 				if buy <= 0 || get <= 0 {
 					continue
 				}
-				if pct <= 0 {
+				if pct <= 0 || pct > 100 {
 					pct = 100
 				}
 				var qty int
@@ -343,10 +374,14 @@ func EvaluateDiscountRules(rules []*ordermodel.DiscountRuleEntity, c *DiscountCo
 				if free > qty {
 					free = qty
 				}
-				// 用命中行里最便宜的单价的定额近似赠品金额。
+				// 用命中行里最便宜的单价的定额近似赠品金额，不超过该行剩余应付。
 				d := int64(free) * minUnit * pct / 100
+				if d > remaining[minIdx] {
+					d = remaining[minIdx]
+				}
 				ad.Amount = d
 				ad.ItemDiscounts[minIdx] = d
+				remaining[minIdx] -= d
 			case "cheapest":
 				pct := a.Value
 				if pct < 1 || pct > 100 {
@@ -355,25 +390,32 @@ func EvaluateDiscountRules(rules []*ordermodel.DiscountRuleEntity, c *DiscountCo
 				minIdx := -1
 				var minLine int64
 				for _, i := range items {
-					if minIdx < 0 || c.Items[i].LineTotal < minLine {
-						minIdx, minLine = i, c.Items[i].LineTotal
+					if minIdx < 0 || remaining[i] < minLine {
+						minIdx, minLine = i, remaining[i]
 					}
 				}
 				if minIdx >= 0 {
 					d := minLine * pct / 100
 					ad.Amount = d
 					ad.ItemDiscounts[minIdx] = d
+					remaining[minIdx] -= d
 				}
 			case "set_price":
-				price := a.Value
+				price := c.fromBase(a.Value)
 				if price < 0 {
 					continue
 				}
 				for _, i := range items {
 					if c.Items[i].UnitPrice > price {
 						d := (c.Items[i].UnitPrice - price) * int64(c.Items[i].Quantity)
-						ad.ItemDiscounts[i] += d
-						ad.Amount += d
+						if d > remaining[i] {
+							d = remaining[i]
+						}
+						if d > 0 {
+							ad.ItemDiscounts[i] += d
+							ad.Amount += d
+							remaining[i] -= d
+						}
 					}
 				}
 			default:

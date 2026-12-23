@@ -11,6 +11,7 @@ import (
 	"go_wp/pkg/view/engine/loaders/multi"
 
 	"go_wp/internal/module/payment/dto"
+	"go_wp/internal/module/payment/model"
 	"go_wp/internal/module/payment/outbound"
 	"go_wp/internal/module/payment/service"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -28,7 +29,33 @@ func TestPaymentPagesRender(t *testing.T) {
 			{ID: "project-2", Name: "工程二"},
 		},
 		Channels: []paymentservice.ChannelView{{Code: "cod", Title: "Cash on delivery", Mode: "live", Enabled: true}},
+		Transactions: []paymentservice.TransactionView{
+			{
+				Transaction:  model.Transaction{ID: "tx-jpy", OrderNo: "ORD-JPY", ChannelCode: "stripe", Driver: "stripe", Kind: "charge", Status: "succeeded", Currency: "JPY", AmountMinor: 1000},
+				AmountText:   outbound.FormatDecimal(1000, "JPY"),
+				FeeFixedText: outbound.FormatDecimal(50, "JPY"),
+			},
+			{
+				Transaction:  model.Transaction{ID: "tx-kwd", OrderNo: "ORD-KWD", ChannelCode: "stripe", Driver: "stripe", Kind: "charge", Status: "succeeded", Currency: "KWD", AmountMinor: 12345},
+				AmountText:   outbound.FormatDecimal(12345, "KWD"),
+				FeeFixedText: outbound.FormatDecimal(100, "KWD"),
+			},
+		},
 		Selected: paymentservice.ChannelView{Code: "ext_checkout", Driver: "external_app", Fields: []paymentservice.ChannelField{{ConfigField: outbound.ConfigField{Key: "shared_secret", LabelKey: "sharedsecret", Secret: true}, Value: "********"}}},
+	}
+	txDetailData := &paymentservice.AdminDetail{
+		Kind: "transaction",
+		Transaction: paymentservice.TransactionView{
+			Transaction:  model.Transaction{ID: "tx-jpy", OrderNo: "ORD-JPY", ChannelCode: "stripe", Driver: "stripe", Kind: "charge", Status: "succeeded", Currency: "JPY", AmountMinor: 1000, FeeFixedCents: 50},
+			AmountText:   outbound.FormatDecimal(1000, "JPY"),
+			FeeFixedText: outbound.FormatDecimal(50, "JPY"),
+		},
+	}
+	outboundLogDetail := &paymentservice.AdminDetail{
+		Kind: "webhook",
+		Webhook: model.WebhookLog{
+			ID: "log-1", OrderNo: "ORD-1", Driver: "stripe", Direction: "outbound_api", Verified: false, HTTPStatus: 200,
+		},
 	}
 	mockData := &paymentdto.MockCashierResp{
 		ProjectID:    "project-1",
@@ -36,8 +63,9 @@ func TestPaymentPagesRender(t *testing.T) {
 		ChannelTitle: "模拟支付",
 		Ref:          "tx-ref-1",
 		OrderNo:      "ORD-MOCK-1",
-		Currency:     "USD",
+		Currency:     "JPY",
 		AmountMinor:  2599,
+		AmountText:   outbound.FormatDecimal(2599, "JPY"),
 		Status:       "requires_action",
 		ConfirmSig:   "sig-placeholder",
 	}
@@ -54,15 +82,17 @@ func TestPaymentPagesRender(t *testing.T) {
 			`class="stat-grid payment-channel-grid"`,
 			`data-channel="cod"`,
 		}, false, data},
-		{"admin/payment/transactions.html", []string{"<th>订单号</th>", `<th class="col-actions">`, `colspan="7"`}, false, data},
+		{"admin/payment/transactions.html", []string{"<th>订单号</th>", `<th class="col-actions">`, `colspan="7"`, "JPY 1000", "KWD 12.345"}, false, data},
 		{"admin/payment/webhooks.html", []string{"<th>订单号</th>", `<th class="col-actions">`, `colspan="7"`}, false, data},
+		{"admin/payment/drawers/transaction_detail.html", []string{"JPY 1000", "JPY 50"}, true, txDetailData},
+		{"admin/payment/drawers/webhook_detail.html", []string{"调用成功", "HTTP 200"}, true, outboundLogDetail},
 		{"admin/payment/drawers/channel_config_form.html", []string{
 			`class="form-grid"`,
 			`name="fieldKey"`,
 			`id="pay-ch-field-shared_secret" name="fieldValue"`,
 		}, true, data},
 		{"fragments/site_payment_return.html", []string{"ORDER-42"}, true, &paymentdto.ReturnReceipt{OrderNo: "ORDER-42", Status: "pending"}},
-		{"fragments/site_payment_mock.html", []string{"ORD-MOCK-1", "/api/site/payments/mock/complete", `name="projectId" value="project-1"`, `name="channelCode" value="mock"`, `name="confirmSig" value="sig-placeholder"`}, true, mockData},
+		{"fragments/site_payment_mock.html", []string{"ORD-MOCK-1", "2599 (JPY)", "/api/site/payments/mock/complete", `name="projectId" value="project-1"`, `name="channelCode" value="mock"`, `name="confirmSig" value="sig-placeholder"`}, true, mockData},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()

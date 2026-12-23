@@ -41,9 +41,9 @@ type CustomerActivityResp struct {
 	To              string `json:"to"`
 	ObservationDate string `json:"observationDate"`
 
-	TotalBuyers int64                 `json:"totalBuyers"`
-	Active      CustomerActivityGroup `json:"active"`
-	Inactive    CustomerActivityGroup `json:"inactive"`
+	TotalBuyers int64                         `json:"totalBuyers"`
+	Active      CustomerActivityGroup         `json:"active"`
+	Inactive    CustomerActivityGroup         `json:"inactive"`
 	Churn       []*CustomerActivitySlice      `json:"churn"`
 	OrderDist   []*CustomerActivityOrderCount `json:"orderDistribution"`
 }

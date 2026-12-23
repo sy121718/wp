@@ -276,7 +276,7 @@ func TestRecalcReadyReflectsPort(t *testing.T) {
 
 func TestRecalcProjectWithoutPortFailsExplicitly(t *testing.T) {
 	svc := &Service{}
-	_, err := svc.RecalcProject(nil, &membershipdto.RecalcProjectReq{ProjectID: "p-1"})
+	_, err := svc.RecalcProject(nil, &membershipdto.RecalcProjectReq{ProjectID: "00000000-0000-0000-0000-000000000001"})
 	if err == nil || err.Error() != membershipenums.ErrRecalcUnavailable {
 		t.Fatalf("未注入端口应报 ErrRecalcUnavailable，实际 %v", err)
 	}

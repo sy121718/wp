@@ -20,7 +20,7 @@
     <noscript><p class="form-hint">{{t("mbrWriteNoJs", "本页的写操作需要 JavaScript，请开启 JavaScript 后重试。")}}</p></noscript>
 
     {{if .LoadFailed}}<p class="badge badge-warning" role="alert">{{ t("mbrLoadFailed", "工程列表没读出来，本页数据未加载，请稍后重试。") }}</p>{{end}}
-    {{if .LoadErr != ""}}<p class="badge badge-warning" role="alert">{{.LoadErr}}</p>{{end}}
+    {{if .LoadErr.Key}}{{include "components/load_error.html" .LoadErr}}{{end}}
     {{if !.RecalcAvailable}}<p class="badge" role="status">{{ t("mbrAsnRecalcNA", "自动升级尚未启用：消费额数据源（订单侧的批量聚合）还没接入，日结不会运行；这里的归属只能手工维护。") }}</p>{{end}}
 
     {* ===== 筛选 ===== *}
@@ -124,9 +124,11 @@
             </tbody>
         </table>
         </div>
-        {* 分页条：handler 只交事实（.Pagination = pagination.Page）—— 单页 / 装载失败时
-           HasPagination() 为假，片段自然不渲染；信息行与链接由 partial 用模板函数现算。 *}
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        {{assignBase := queryURL("/admin/membership/assignments", "project", selectedProject)}}
+        {{range _, tier := .FilterTiers}}{{assignBase = queryURL(assignBase, "tierId", tier)}}{{end}}
+        {{if .FilterSource}}{{assignBase = queryURL(assignBase, "source", .FilterSource)}}{{end}}
+        {{if .FilterUser > 0}}{{assignBase = queryURL(assignBase, "userId", .FilterUser)}}{{end}}
+        <x-pagination :page='.["Pagination"]' :path='assignBase' />
     </x-list-card>
 </div>
 
@@ -143,9 +145,7 @@
             <label class="form-label req" for="ma-user">{{ t("mbrAsnColUser", "访客账号") }}</label>
             <div class="customer-pick" data-customer-pick data-customer-empty="{{ t("mbrAsnPickEmpty", "没有匹配的客户") }}">
                 <input type="hidden" data-customer-value name="userId" required>
-                <input type="text" class="form-input" id="ma-user" data-customer-search autocomplete="off"
-                       role="combobox" aria-autocomplete="list" aria-expanded="false"
-                       placeholder="{{ t("mbrAsnPickPh", "按姓名 / 邮箱搜索客户") }}">
+                <x-input type="text" id="ma-user" data-customer-search autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" :placeholder='t("mbrAsnPickPh", "按姓名 / 邮箱搜索客户")' />
                 <div class="customer-pick-results wbs-menu" data-customer-results role="listbox" hidden></div>
             </div>
             <p class="hint">{{ t("mbrAsnPickHint", "先搜到人再指定等级：输入姓名或邮箱，从结果里选一个。") }}</p>

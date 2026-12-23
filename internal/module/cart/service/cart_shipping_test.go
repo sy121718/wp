@@ -213,15 +213,16 @@ func TestCartSubtotalOf(t *testing.T) {
 		{VariantID: "v5", Quantity: 1},
 	}
 	product := &stubShippingProduct{snaps: []*productcontract.VariantSnapshot{
-		{VariantID: "v1", ProjectID: "p-1", Price: 100, Enabled: true},
-		{VariantID: "v2", ProjectID: "p-1", Price: 50, Enabled: false},
-		{VariantID: "v3", ProjectID: "p-2", Price: 70, Enabled: true},
-		{VariantID: "v4", ProjectID: "p-1", Price: 30, Enabled: true},
+		{VariantID: "v1", ProjectID: "p-1", Price: 100, Enabled: true, Published: true},
+		{VariantID: "v2", ProjectID: "p-1", Price: 50, Enabled: false, Published: true},
+		{VariantID: "v3", ProjectID: "p-2", Price: 70, Enabled: true, Published: true},
+		{VariantID: "v4", ProjectID: "p-1", Price: 30, Enabled: true, Published: true},
+		{VariantID: "v5", ProjectID: "p-1", Price: 80, Enabled: true, Published: false},
 	}}
 	svc := &Service{product: product}
 
 	if got := svc.cartSubtotalOf(ctx, "p-1", lines); got != 200 {
-		t.Fatalf("小计应为 200（只计在售且属本工程的行），实际 %d", got)
+		t.Fatalf("小计应为 200（只计在售、已发布且属本工程的行），实际 %d", got)
 	}
 
 	failing := &Service{product: &stubShippingProduct{err: errors.New("db down")}}

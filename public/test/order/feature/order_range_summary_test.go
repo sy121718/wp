@@ -107,6 +107,7 @@ func TestOrderRangeSummaryNetSalesMatchesCustomerSummary(t *testing.T) {
 	if db == nil {
 		return
 	}
+	support.SeedProjectRow(t, db, summaryProjectA, "退款统计")
 	const userID = uint64(3101)
 	mkSummaryOrder(t, m, summaryProjectA, "N-1", ordermodel.OrderStatusPaid, userID, 10000, rangeTime(3))
 	head, err := m.GetByNo(context.Background(), summaryProjectA, "N-1")
@@ -122,6 +123,16 @@ func TestOrderRangeSummaryNetSalesMatchesCustomerSummary(t *testing.T) {
 		t.Fatalf("落退货单失败: %v", err)
 	}
 
+	pending, err := m.SummaryByUser(t.Context(), summaryProjectA, userID)
+	if err != nil || pending.TotalAmount != 10000 {
+		t.Fatalf("仅收到退货不能认定已经退款 %+v %v", pending, err)
+	}
+	if err := db.Table("order_fees").Create(map[string]any{"project_id": summaryProjectA, "order_id": head.ID, "kind": "refund", "currency": "CNY", "amount": 3000, "base_amount": 3000, "reason": "RT-N-1"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Table("order_returns").Where("order_id=?", head.ID).Update("status", "completed").Error; err != nil {
+		t.Fatal(err)
+	}
 	rangeRes, err := svc.SummaryByRange(context.Background(), &orderdto.OrderRangeSummaryReq{
 		ProjectID: summaryProjectA, From: "2026-09-01", To: "2026-09-30",
 	})
@@ -135,7 +146,7 @@ func TestOrderRangeSummaryNetSalesMatchesCustomerSummary(t *testing.T) {
 		t.Fatalf("取客户摘要失败: %v", err)
 	}
 	if rangeRes.NetSales != 7000 {
-		t.Fatalf("净销售额应为 7000 分（10000 − 已收货退款 3000），实得 %d", rangeRes.NetSales)
+		t.Fatalf("净销售额应为 7000 分（10000 − 已入账退款 3000），实得 %d", rangeRes.NetSales)
 	}
 	if rangeRes.NetSales != customerRes.TotalAmount {
 		t.Fatalf("区间净销售额与客户累计消费必须同源：区间 %d / 客户 %d",

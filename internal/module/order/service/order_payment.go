@@ -191,13 +191,11 @@ var allowedTransitions = map[string]map[string]bool{
 	ordermodel.OrderStatusPending: {
 		ordermodel.OrderStatusPaid:      true,
 		ordermodel.OrderStatusCancelled: true,
-		ordermodel.OrderStatusFailed:    true,
 	},
 	ordermodel.OrderStatusPaid: {
 		ordermodel.OrderStatusShipped:   true,
 		ordermodel.OrderStatusCancelled: true,
 		ordermodel.OrderStatusRefunded:  true,
-		ordermodel.OrderStatusFailed:    true,
 	},
 	ordermodel.OrderStatusReadyToShip: {
 		ordermodel.OrderStatusPartialShipped: true,
@@ -214,8 +212,7 @@ var allowedTransitions = map[string]map[string]bool{
 		ordermodel.OrderStatusRefunded: true,
 	},
 	ordermodel.OrderStatusShipped: {
-		ordermodel.OrderStatusCompleted: true,
-		ordermodel.OrderStatusRefunded:  true,
+		ordermodel.OrderStatusRefunded: true,
 	},
 	ordermodel.OrderStatusCompleted: {
 		ordermodel.OrderStatusRefunded: true,

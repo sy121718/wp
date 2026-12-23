@@ -170,6 +170,13 @@ func TestPostAdjustmentKeepsOriginalProfit(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("完结后调整单失败: %v", err)
 	}
+	for _, amount := range []float64{-1, float64(created.Total) / 100} {
+		if err := f.orders.CreatePostAdjustment(ctx, &orderdto.PostAdjustmentReq{
+			ProjectID: f.projectID, OrderID: created.ID, Kind: "refund", Amount: amount, Reason: "无效调整",
+		}); err == nil {
+			t.Fatalf("无效退款额 %v 不应写入", amount)
+		}
+	}
 	var profitAfter int64
 	if qerr := f.db.Raw("SELECT profit_amount FROM orders WHERE id = ?", created.ID).Scan(&profitAfter).Error; qerr != nil {
 		t.Fatalf("读利润失败: %v", qerr)

@@ -70,7 +70,9 @@ func (s *Service) OrderDetailBlocks(ctx context.Context, projectID string, order
 	}
 	if out.Frozen && finance {
 		out.PostAdjustments = s.postAdjustmentViews(ctx, pid, orderID)
-		s.fillOrderCorrection(ctx, out, head)
+		if err := s.fillOrderCorrection(ctx, out, head); err != nil {
+			return nil, err
+		}
 	}
 	return out, nil
 }
@@ -177,7 +179,7 @@ func (s *Service) postAdjustmentViews(ctx context.Context, projectID string, ord
 }
 
 // fillOrderCorrection 冻结态下补订单可更正字段白名单与版本历史。
-func (s *Service) fillOrderCorrection(ctx context.Context, out *orderdto.OrderEBlockViews, e *ordermodel.OrderEntity) {
+func (s *Service) fillOrderCorrection(ctx context.Context, out *orderdto.OrderEBlockViews, e *ordermodel.OrderEntity) error {
 	// 金额列是 bigint（分）：更正框必须提交整数分，不能格式化带小数点的元。
 	out.CorrectionFields = []*orderdto.OrderCorrectionFieldView{
 		{Key: "ship_name", Label: "oeCorrShipName", Value: e.ShipName},
@@ -188,11 +190,11 @@ func (s *Service) fillOrderCorrection(ctx context.Context, out *orderdto.OrderEB
 		{Key: "discount_amount", Label: "oeCorrDiscount", Value: strconv.FormatInt(e.DiscountAmount, 10)},
 	}
 	if s.corrections == nil {
-		return
+		return nil
 	}
-	versions, err := s.corrections.History(ctx, "order", strconv.FormatUint(e.ID, 10))
+	versions, err := s.corrections.History(ctx, e.ProjectID, "order", strconv.FormatUint(e.ID, 10))
 	if err != nil {
-		return
+		return err
 	}
 	for _, v := range versions {
 		out.CorrectionVers = append(out.CorrectionVers, &orderdto.OrderCorrectionVersionView{
@@ -200,6 +202,7 @@ func (s *Service) fillOrderCorrection(ctx context.Context, out *orderdto.OrderEB
 			Reason: v.Reason, Diff: v.Diff,
 		})
 	}
+	return nil
 }
 
 // centsText 分转「元」的两位文本（概览页金额展示用；更正输入框一律用整数分）。

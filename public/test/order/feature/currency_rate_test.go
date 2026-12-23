@@ -2,10 +2,14 @@ package feature
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
+	"gorm.io/gorm"
+
+	fxenums "go_wp/internal/module/fx/enums"
 	orderdto "go_wp/internal/module/order/dto"
 )
 
@@ -253,5 +257,55 @@ func TestConvertedOverviewGroupsByBaseCode(t *testing.T) {
 	if got, want := overview.Converted.ConvertedOrders+overview.Converted.UnconvertedOrders,
 		int64(3); got != want {
 		t.Fatalf("已折算 + 未折算应等于区间订单总数 %d，实际 %d", want, got)
+	}
+}
+
+func TestForeignOrderRequiresProjectRate(t *testing.T) {
+	f := newOrderFixture(t)
+	_, vid := f.addProduct(t, "外币快照", 35, 5)
+	req := f.createBaseReq(vid, 1)
+	req.Currency = "USD"
+	before := f.tableCount(t, "orders")
+	beforeFees := f.tableCount(t, "order_fees")
+	reject := func(want error) {
+		t.Helper()
+		if _, err := f.orders.CreateOrder(t.Context(), req); !errors.Is(err, want) {
+			t.Fatalf("期望 %v，实际 %v", want, err)
+		}
+		if f.reservedOf(t, vid) != 0 || f.tableCount(t, "orders") != before || f.tableCount(t, "order_fees") != beforeFees {
+			t.Fatal("缺失或过期汇率不能留订单、预占或费用")
+		}
+	}
+	reject(fxenums.Err(fxenums.ErrRateNotFound))
+	if err := f.db.Table("currency_rates").Create(map[string]any{"base_code": "USD", "quote_code": "CNY", "rate": "7.25", "effective_at": time.Now().Add(-72 * time.Hour)}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := f.db.Table("fx_settings").Create(map[string]any{"project_id": f.projectID, "stale_alert_days": 1, "block_on_stale": true}).Error; err != nil {
+		t.Fatal(err)
+	}
+	failed := errors.New("汇率策略读取失败")
+	const hook = "test:fx_settings_unavailable"
+	if err := f.db.Callback().Query().Before("gorm:query").Register(hook, func(tx *gorm.DB) {
+		if tx.Statement.Table == "fx_settings" {
+			tx.AddError(failed)
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	reject(failed)
+	if err := f.db.Callback().Query().Remove(hook); err != nil {
+		t.Fatal(err)
+	}
+	reject(fxenums.Err(fxenums.ErrRateStale))
+	if err := f.db.Table("fx_settings").Where("project_id=?", f.projectID).Update("block_on_stale", false).Error; err != nil {
+		t.Fatal(err)
+	}
+	created, err := f.orders.CreateOrder(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	head, err := f.orderModel.GetByID(t.Context(), created.ID, f.projectID)
+	if err != nil || head.FXRateID == nil || head.FXBaseCode != "CNY" || head.BaseTotal != 25375 {
+		t.Fatalf("汇率快照错误 %+v %v", head, err)
 	}
 }

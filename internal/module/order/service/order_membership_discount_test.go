@@ -167,7 +167,7 @@ func TestResolveMembershipDiscountAppliesBenefit(t *testing.T) {
 
 func TestSpentTotalsByUserRejectsEmptyProject(t *testing.T) {
 	svc := &Service{}
-	if _, err := svc.SpentTotalsByUser(context.Background(), "   "); err == nil || err.Error() != orderenums.ErrProjectRequired {
+	if _, err := svc.SpentTotalsByUserTx(context.Background(), nil, "   "); err == nil || err.Error() != orderenums.ErrProjectRequired {
 		t.Fatalf("空工程应返回 %s，实际 %v", orderenums.ErrProjectRequired, err)
 	}
 }

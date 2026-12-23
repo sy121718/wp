@@ -115,7 +115,7 @@ func (s *Service) CompletedWorkbench(ctx context.Context, projectID string, q *o
 	const limit = 20
 	page := pagination.ClampPage(max(q.Page, 1), limit, summary.Total.Orders)
 	if projectID == "" {
-		return &orderdto.CompletedWorkbenchView{Settlement: summary, Page: page, Limit: limit}, nil
+		return &orderdto.CompletedWorkbenchView{Pagination: pagination.NewPage(0, 1, limit), Settlement: summary, Page: page, Limit: limit}, nil
 	}
 	rows, total, err := s.orders.SettlementOrders(ctx, projectID, ordermodel.OrderStatusCompleted, from, to, pagination.PageOffset(page, limit), limit)
 	if err != nil {
@@ -130,7 +130,7 @@ func (s *Service) CompletedWorkbench(ctx context.Context, projectID string, q *o
 		return nil, err
 	}
 	out := &orderdto.CompletedWorkbenchView{
-		SelectedProject: projectID, Settlement: summary, Orders: orders, Total: total, Page: page, Limit: limit,
+		Pagination: pagination.NewPage(total, page, limit), SelectedProject: projectID, Settlement: summary, Orders: orders, Total: total, Page: page, Limit: limit,
 	}
 	for _, p := range products {
 		out.Products = append(out.Products, &orderdto.OverviewProductStats{ProductID: p.ProductID, ProductName: p.ProductName, Units: p.Units, Sales: p.Sales})

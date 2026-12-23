@@ -9,7 +9,7 @@ import (
 	correctionservice "go_wp/internal/module/correction/service"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
-	orderhttp "go_wp/internal/module/order/inbound/http"
+
 	ordermodel "go_wp/internal/module/order/model"
 )
 
@@ -113,7 +113,7 @@ func TestCorrectionRecomputesFrozenProfit(t *testing.T) {
 	}
 	// 装配更正框架并按订单真实规格注册（生产同一条注册代码）。
 	corr := correctionservice.NewService(f.db)
-	orderhttp.RegisterOrderCorrections(corr, f.orders)
+	f.orders.RegisterOrderCorrections(corr)
 	var profitBefore, feeBefore int64
 	if qerr := f.db.Raw(`SELECT profit_amount, customer_shipping_fee FROM orders WHERE id = ?`, created.ID).
 		Row().Scan(&profitBefore, &feeBefore); qerr != nil {

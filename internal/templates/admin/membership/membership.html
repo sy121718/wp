@@ -21,7 +21,7 @@
     <noscript><p class="form-hint">{{t("mbrWriteNoJs", "本页的写操作需要 JavaScript，请开启 JavaScript 后重试。")}}</p></noscript>
 
     {{if .LoadFailed}}<p class="badge badge-warning" role="alert">{{ t("mbrLoadFailed", "工程列表没读出来，本页数据未加载，请稍后重试。") }}</p>{{end}}
-    {{if .LoadErr != ""}}<p class="badge badge-warning" role="alert">{{.LoadErr}}</p>{{end}}
+    {{if .LoadErr.Key}}{{include "components/load_error.html" .LoadErr}}{{end}}
 
     {* ===== 列表 ===== *}
     <x-list-card>

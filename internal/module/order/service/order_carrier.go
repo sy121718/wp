@@ -386,27 +386,31 @@ func (s *Service) ListPendingShip(ctx context.Context, req *orderdto.PendingShip
 
 	rows := make([]*orderdto.PendingShipRow, 0, len(orders))
 	probes := make([]pendingShipProbeLine, 0, len(orders)*2)
+	ids := make([]uint64, 0, len(orders))
 	for _, o := range orders {
-		items, ierr := s.items.ListByOrderID(ctx, o.ID)
-		if ierr != nil {
-			return nil, ierr
-		}
-		if len(items) == 0 {
-			continue
-		}
-		itemIDs := make([]uint64, 0, len(items))
-		totalQty := 0
+		ids = append(ids, o.ID)
+	}
+	allItems, err := s.items.ListByOrderIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	byOrder := make(map[uint64][]*ordermodel.OrderItemEntity, len(orders))
+	for _, it := range allItems {
+		byOrder[it.OrderID] = append(byOrder[it.OrderID], it)
+	}
+	facts, err := s.shipments.Progress(ctx, projectID, ids)
+	if err != nil {
+		return nil, err
+	}
+	progress := shipmentProgressOf(facts)
+	for _, o := range orders {
+		items := byOrder[o.ID]
+		totalQty, shippedQty, remaining := 0, 0, 0
 		for _, it := range items {
-			itemIDs = append(itemIDs, it.ID)
 			totalQty += it.Quantity
+			shippedQty += progress.shipped[it.ID]
+			remaining += max(it.Quantity-progress.allocated[it.ID], 0)
 		}
-
-		shippedByItem := s.shippedByOrderItem(ctx, o.ID, itemIDs)
-		shippedQty := 0
-		for _, n := range shippedByItem {
-			shippedQty += n
-		}
-		remaining := totalQty - shippedQty
 		if remaining <= 0 {
 
 			continue
@@ -427,11 +431,9 @@ func (s *Service) ListPendingShip(ctx context.Context, req *orderdto.PendingShip
 			Shippable: true,
 		}
 
-		if list, serr := s.shipments.ListByOrder(ctx, o.ID); serr == nil && len(list) > 0 {
-			row.LatestShipmentNo = list[len(list)-1].ShipmentNo
-		}
+		row.LatestShipmentNo = progress.latest[o.ID]
 		for _, it := range items {
-			left := it.Quantity - shippedByItem[it.ID]
+			left := it.Quantity - progress.allocated[it.ID]
 			if left <= 0 {
 				continue
 			}
@@ -573,17 +575,6 @@ func (s *Service) shipAvailabilityByLine(ctx context.Context, projectID string,
 	return out, nil
 }
 
-func (s *Service) shippedByOrderItem(ctx context.Context, orderID uint64, itemIDs []uint64) map[uint64]int {
-	if s.shipments == nil || len(itemIDs) == 0 {
-		return map[uint64]int{}
-	}
-	out, err := s.shipments.SumShippedQuantity(ctx, orderID, itemIDs)
-	if err != nil {
-		return map[uint64]int{}
-	}
-	return out
-}
-
 func (s *Service) BuildShipForm(ctx context.Context, req *orderdto.ListShipmentReq) (form *orderdto.ShipForm, err error) {
 	if req == nil || req.OrderID == 0 {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
@@ -603,12 +594,11 @@ func (s *Service) BuildShipForm(ctx context.Context, req *orderdto.ListShipmentR
 	if ierr != nil {
 		return nil, ierr
 	}
-	itemIDs := make([]uint64, 0, len(items))
-	for _, it := range items {
-		itemIDs = append(itemIDs, it.ID)
+	facts, err := s.shipments.Progress(ctx, projectID, []uint64{e.ID})
+	if err != nil {
+		return nil, err
 	}
-	shipped := s.shippedByOrderItem(ctx, e.ID, itemIDs)
-
+	progress := shipmentProgressOf(facts)
 	form = &orderdto.ShipForm{
 		OrderID: e.ID, OrderNo: e.OrderNo, CustomerName: e.CustomerName, Total: e.Total,
 
@@ -618,8 +608,8 @@ func (s *Service) BuildShipForm(ctx context.Context, req *orderdto.ListShipmentR
 	for _, it := range items {
 		line := &orderdto.ShipFormLine{
 			OrderItemID: it.ID, ProductName: it.ProductName, VariantLabel: it.VariantLabel,
-			SKU: it.SKU, Quantity: it.Quantity, Shipped: shipped[it.ID],
-			Remaining: it.Quantity - shipped[it.ID],
+			SKU: it.SKU, Quantity: it.Quantity, Shipped: progress.shipped[it.ID],
+			Remaining: it.Quantity - progress.allocated[it.ID],
 		}
 
 		if line.Remaining > 0 {

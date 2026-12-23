@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	"go_wp/internal/module/payment/dto"
@@ -23,7 +24,7 @@ type AdminData struct {
 	Drivers      []outbound.DriverSpec
 	Channels     []ChannelView
 	Selected     ChannelView
-	Transactions []model.Transaction
+	Transactions []TransactionView
 	Logs         []model.WebhookLog
 	// Detail 是单条只读详情（流水 / 回调日志），由 Detail 分支填充。
 	Detail         *AdminDetail
@@ -34,12 +35,27 @@ type AdminData struct {
 	Start, End int64
 }
 
+// TransactionView 附带按币种小数位格式化后的金额文本，避免非两位小数币种显示错误。
+type TransactionView struct {
+	model.Transaction
+	AmountText   string
+	FeeFixedText string
+}
+
+func newTransactionView(row model.Transaction) TransactionView {
+	return TransactionView{
+		Transaction:  row,
+		AmountText:   outbound.FormatDecimal(row.AmountMinor, row.Currency),
+		FeeFixedText: outbound.FormatDecimal(row.FeeFixedCents, row.Currency),
+	}
+}
+
 // AdminDetail 是单条流水的只读详情：两种记录共用一份形状，
 // 模板按 Kind 分支决定显示哪些行，Go 侧不再各造一套。
 type AdminDetail struct {
 	// Kind 取 transaction | webhook。
 	Kind        string
-	Transaction model.Transaction
+	Transaction TransactionView
 	Webhook     model.WebhookLog
 }
 
@@ -91,32 +107,46 @@ func (s *Service) Admin(ctx context.Context, q *paymentdto.AdminQuery, projects 
 		return s.adminSettings(ctx, out, kind == "form")
 	}
 	err := s.store.Transaction(ctx, q.ProjectID, func(tx *gorm.DB) error {
-		var err error
-		if kind == "transactions" {
-			out.Transactions, out.Total, err = s.store.ListTransactionsTx(tx, q.ProjectID, q.OrderNo, q.Code, q.Status, (q.Page-1)*25, 25)
-		} else {
-			out.Logs, out.Total, err = s.store.ListWebhookLogsTx(tx, q.ProjectID, q.OrderNo, q.Driver, (q.Page-1)*25, 25)
+		load := func(page int) error {
+			var err error
+			offset := pagination.PageOffset(page, 25)
+			if kind == "transactions" {
+				rows, total, lerr := s.store.ListTransactionsTx(tx, q.ProjectID, q.OrderNo, q.Code, q.Status, offset, 25)
+				out.Total, err = total, lerr
+				out.Transactions = make([]TransactionView, 0, len(rows))
+				for _, row := range rows {
+					out.Transactions = append(out.Transactions, newTransactionView(row))
+				}
+			} else {
+				out.Logs, out.Total, err = s.store.ListWebhookLogsTx(tx, q.ProjectID, q.OrderNo, q.Driver, offset, 25)
+			}
+			return err
 		}
-		return err
+		if err := load(q.Page); err != nil {
+			return err
+		}
+		p := pagination.NewPage(out.Total, q.Page, 25)
+		if out.Total > 0 && q.Page != p.Page {
+			if err := load(p.Page); err != nil {
+				return err
+			}
+		}
+		out.Pagination = p
+		q.Page = p.Page
+		out.Previous, out.Next = p.PrevPage, p.NextPage
+		out.Start, out.End = int64(p.Start), int64(p.End)
+		return nil
 	})
-	if q.Page > 1 {
-		out.Previous = q.Page - 1
-	}
-	if int64(q.Page)*25 < out.Total {
-		out.Next = q.Page + 1
-	}
-	if out.Total > 0 {
-		out.Start = int64(q.Page-1)*25 + 1
-		out.End = min(out.Total, int64(q.Page)*25)
-	}
-	out.Pagination = pagination.Page{Total: out.Total, Page: q.Page, Limit: 25}
 	return out, err
 }
 
 // Detail 读单条流水 / 回调日志（后台只读详情抽屉）。
 // 工程作用域由事务内的 RLS 与显式 project_id 条件双重限定，id 不跨工程可见。
 func (s *Service) Detail(ctx context.Context, projectID, kind, id string) (*AdminDetail, error) {
-	if strings.TrimSpace(projectID) == "" || strings.TrimSpace(id) == "" {
+	if _, err := uuid.Parse(strings.TrimSpace(projectID)); err != nil {
+		return nil, paymentenums.Err(paymentenums.Invalid)
+	}
+	if _, err := uuid.Parse(strings.TrimSpace(id)); err != nil {
 		return nil, paymentenums.Err(paymentenums.Invalid)
 	}
 	out := &AdminDetail{Kind: kind}
@@ -124,7 +154,11 @@ func (s *Service) Detail(ctx context.Context, projectID, kind, id string) (*Admi
 		var err error
 		switch kind {
 		case "transaction":
-			out.Transaction, err = s.store.TransactionByIDTx(tx, projectID, id)
+			row, lerr := s.store.TransactionByIDTx(tx, projectID, id, false)
+			err = lerr
+			if err == nil {
+				out.Transaction = newTransactionView(row)
+			}
 		case "webhook":
 			out.Webhook, err = s.store.WebhookLogByIDTx(tx, projectID, id)
 		default:

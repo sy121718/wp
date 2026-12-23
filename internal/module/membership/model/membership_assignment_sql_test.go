@@ -24,7 +24,7 @@ func dryRunDB(t *testing.T) *gorm.DB {
 func TestUpsertAutoSQLCarriesManualGuard(t *testing.T) {
 	db := dryRunDB(t)
 	sql := db.ToSQL(func(tx *gorm.DB) *gorm.DB {
-		return autoUpsertStmt(context.Background(), tx, "p-1", 1024, 7)
+		return autoUpsertStmt(context.Background(), tx, []AssignmentEntity{{ProjectID: "p-1", UserID: 1024, TierID: 7}, {ProjectID: "p-1", UserID: 1025, TierID: 9}})
 	})
 	norm := strings.Join(strings.Fields(sql), " ")
 	if !strings.Contains(norm, "ON CONFLICT") {
@@ -33,8 +33,8 @@ func TestUpsertAutoSQLCarriesManualGuard(t *testing.T) {
 	if !strings.Contains(norm, `WHERE membership_assignments.source <> 'manual'`) {
 		t.Fatalf("缺失手工锁定的守卫（手工指定会被自动重算覆盖）：%s", norm)
 	}
-	if !strings.Contains(norm, `"source"='auto'`) && !strings.Contains(norm, `"source" = 'auto'`) {
-		t.Fatalf("自动重算应把来源写成 auto：%s", norm)
+	if !strings.Contains(norm, "membership_assignments.tier_id <> EXCLUDED.tier_id") || !strings.Contains(norm, `"excluded"."tier_id"`) {
+		t.Fatalf("批量更新必须按各行目标等级写，跳过未变化项 %s", norm)
 	}
 }
 

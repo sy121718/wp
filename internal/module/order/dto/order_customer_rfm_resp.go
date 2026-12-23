@@ -1,5 +1,7 @@
 package orderdto
 
+import "go_wp/pkg/pagination"
+
 type CustomerRfmItem struct {
 	UserID int64 `json:"userId"`
 
@@ -20,9 +22,10 @@ type CustomerRfmItem struct {
 }
 
 type CustomerRfmResp struct {
-	ProjectID string `json:"projectId"`
-	From      string `json:"from"`
-	To        string `json:"to"`
+	Pagination pagination.Page `json:"-"`
+	ProjectID  string          `json:"projectId"`
+	From       string          `json:"from"`
+	To         string          `json:"to"`
 
 	Customers int64 `json:"customers"`
 	Vip       int64 `json:"vip"`

@@ -41,7 +41,7 @@ func (s *mbPagSvc) ListAssignmentsPage(_ context.Context, req *membershipdto.Lis
 		size = 20
 	}
 	return &membershipdto.AssignmentPageResp{
-		Items: s.rows, Total: s.total, Page: pagination.ClampPage(req.Page, size, s.total), Size: size,
+		Pagination: pagination.NewPage(s.total, req.Page, size), Items: s.rows, Total: s.total, Page: pagination.ClampPage(req.Page, size, s.total), Size: size,
 	}, nil
 }
 
@@ -118,12 +118,12 @@ func TestMembershipAssignmentsPaginationIsFactsDriven(t *testing.T) {
 		{
 			name:  "无有效筛选",
 			query: "?project=p-1&tierId=0&source=&userId=0&page=2&limit=20",
-			base:  membershipAssignmentsPath + "?" + url.Values{"project": {"p-1"}}.Encode(),
+			base:  "/admin/membership/assignments" + "?" + url.Values{"project": {"p-1"}}.Encode(),
 		},
 		{
 			name:  "带等级来源与访客筛选",
 			query: "?project=p-1&tierId=7&source=manual&userId=1024&page=2&limit=20",
-			base: membershipAssignmentsPath + "?" + url.Values{
+			base: "/admin/membership/assignments" + "?" + url.Values{
 				"project": {"p-1"}, "tierId": {"7"}, "source": {"manual"}, "userId": {"1024"},
 			}.Encode(),
 		},

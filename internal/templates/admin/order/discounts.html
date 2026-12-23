@@ -1,7 +1,5 @@
 {* admin/order/discounts.html — 折扣规则列表：标准化 list_shell + .data-table，新建/编辑走右侧抽屉。 *}
 {{extends "../layout.html"}}
-{{import "../partials/badge_shell.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("discTitle", "折扣规则") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}

@@ -10,12 +10,11 @@
        不再经 ?ok= / ?err= / ?done=，也不再走整页提示页。
 
    状态机的显示投影（模板按它们决定渲染哪些按钮，**服务端仍是唯一裁决者**）：
-     · 通用流转：pending → paid → shipped → completed（取消与退款各有独立用例，
+     · 通用流转：pending → paid → shipped（取消与退款各有独立用例，
        走通用入口必被拒绝，所以只出现在各自的表单里）；
      · 可取消 = 未发货（pending / paid）；可退款 = paid / shipped / completed（退款不归还库存）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
-{{import "../partials/csrf_field.html"}}
+{{import "../partials/enum_badge_class.html"}}
 {{block body()}}
 
 {{selectedProject := .SelectedProject}}
@@ -28,7 +27,8 @@
 {{canBulkStatus := canAccess("/api/order/status", "POST")}}
 {{canBulkCancel := canAccess("/api/order/cancel", "POST")}}
 {{canDetailWrite := canBulkStatus || canBulkCancel || canCreate || canAccess("/api/order/refund", "POST") || canAccess("/api/order/note", "POST")}}
-{{canBulk := canBulkStatus || canBulkCancel}}
+{{canBulkFinish := canAccess("/admin/orders/bulk-finish", "POST")}}
+{{canBulk := canBulkStatus || canBulkCancel || canBulkFinish}}
 {{hasActions := canDetailWrite}}
 {{emptyCols := 7 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 <div class="stack orders-page">
@@ -47,7 +47,7 @@
                 {{sv := tab.Value}}
                 {{cnt := (sv == "" ? .CountsAll : .Counts[sv])}}
                 {{sl := statusLabels[sv]}}
-                <a class="{{ classList(sprintf("badge badge-%s", enumTone("orderStatus", sv)), "is-active", sv == .FilterStatus) }}" href="{{ safeURL(sprintf("%s?%s&status=%s", (base), (listQuery), (sv))) }}" {{if sv == .FilterStatus}}aria-current="page"{{end}}>{{if sv == .FilterStatus}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sv}}{{end}} {{cnt}}</a>
+                <a class="{{yield enumBadgeClass(statusKind="orderStatus", statusValue=sv, active=(sv == .FilterStatus))}}" href="{{ safeURL(sprintf("%s?%s&status=%s", (base), (listQuery), (sv))) }}" {{if sv == .FilterStatus}}aria-current="page"{{end}}>{{if sv == .FilterStatus}}✓ {{end}}{{if sv == ""}}{{t("ordtaball", "全部")}}{{else if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sv}}{{end}} {{cnt}}</a>
                 {{end}}
             </div>
             <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
@@ -95,7 +95,7 @@
                 </div>
                 <div class="filter-field">
                     <label for="orders-filter-payment">{{t("ordColPayment", "支付方式")}}</label>
-                    <input type="text" class="form-input" id="orders-filter-payment" name="paymentMethod" value="{{.FilterPayment}}" placeholder="{{t("ordPhPayShort", "如 paypal")}}" autocomplete="off">
+                    <x-input type="text" id="orders-filter-payment" name="paymentMethod" :value='.FilterPayment' :placeholder='t("ordPhPayShort", "如 paypal")' autocomplete="off" />
                 </div>
                 <x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active="(.HasFilter ?? false)" />
             </form>
@@ -128,49 +128,56 @@
 
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知。
            空态落在 tbody 的整行里（colspan = 8 列）。 *}
-        {* 两个批量动作共用一个勾选区，但各自是独立的写表单：目标状态 / 备注是流转与取消
-           各自要带的字段，所以每个按钮由自己的表单包住，各投各的端点。
-           `toStatus` 是字符串（paid / shipped / completed），服务端严格校枚举。
-           批量结果由 Jet 片段写进 data-write-result；全成功后整页刷新由 data-write-reload 声明
-           （失败不刷新，逐条原因留在页面上）。 *}
-        <form method="post" id="ord-list-form">
+        {* 勾选行归列表表单。完结只提交勾选项和提交按钮携带的工程；
+           流转和取消共享备注，备注与目标状态均不进入原生完结提交。 *}
+        <form method="post" id="ord-list-form"
+              {{if canBulkFinish}}data-write hx-post="/admin/orders/bulk-finish"
+              hx-target="#ord-bulk-result" hx-swap="innerHTML"
+              hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"{{end}}>
+            {{csrfField()}}
             {* 批量条只在有权限且有数据时渲染：空表或只读用户不出现。 *}
             {{if canBulk && len(orders) > 0}}
             <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
                 {{if canBulkStatus}}
                 <select class="form-select" name="toStatus" form="ord-bulk-status-form" aria-label="{{t("ordBulkTarget", "目标状态")}}">
-                    {* 通用流转的三个目标：取消与退款各有独立用例（走通用入口必被拒绝）。 *}
-                    {{slPaid := statusLabels["paid"]}}{{slShipped := statusLabels["shipped"]}}{{slDone := statusLabels["completed"]}}
+                    {* 通用流转不允许完结，取消与退款各有独立用例（走通用入口必被拒绝）。 *}
+                    {{slPaid := statusLabels["paid"]}}{{slShipped := statusLabels["shipped"]}}
                     <option value="paid">{{t(slPaid.Key, slPaid.Fallback)}}</option>
                     <option value="shipped">{{t(slShipped.Key, slShipped.Fallback)}}</option>
-                    <option value="completed">{{t(slDone.Key, slDone.Fallback)}}</option>
                 </select>
                 {{end}}
-                <input type="text" class="form-input" name="remark" autocomplete="off" placeholder="{{t("ordPhBulkRemark", "备注（可选；批量取消时作为取消原因，必填）")}}">
-                {* 两个批量动作是真实写入：data-write 交给写基座做 CSRF、HTML/状态校验与迟到隔离。
+                {{if canBulkStatus || canBulkCancel}}
+                <x-input type="text" name="remark" form="ord-bulk-remark-form" autocomplete="off" :placeholder='t("ordPhBulkRemark", "备注（可选；批量取消时作为取消原因，必填）")' />
+                {{end}}
+                {* 批量动作是真实写入：data-write 交给写基座做 CSRF、HTML/状态校验与迟到隔离。
                    批量动作是 action-only（只有勾选与备注，没有需要保留的编辑表单），失败由基座
                    toast 提示；它们的共同祖先在 list form 内，host 级 status 会被 closest('form')
                    过滤，不能在这里伪造一个“失败区”。成功片段仍换进结果区。 *}
                 {{if canBulkStatus}}
                 <button type="button" class="btn btn-sm btn-primary" data-requires-js hidden data-write
                         form="ord-bulk-status-form"
-                        hx-post="/api/order/status" hx-include="#ord-list-form, #ord-bulk-status-form"
+                        hx-post="/api/order/status" hx-include="#ord-list-form, #ord-bulk-remark-form, #ord-bulk-status-form"
                         hx-target="#ord-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
-                        data-confirm="{{t("ordBulkConfirm", "把选中的订单流转成上面选的状态？状态机不允许这条边的会被跳过。")}}">{{t("ordBulkStatus", "批量流转")}}</button>
+                        data-confirm="{{t("ordBulkConfirm", "确认批量流转订单？任一订单不允许流转时，整批都不会变更。")}}">{{t("ordBulkStatus", "批量流转")}}</button>
                 {{end}}
                 {{if canBulkCancel}}
                 <button type="button" class="btn btn-sm btn-danger" data-requires-js hidden data-write
-                        form="ord-bulk-cancel-form"
-                        hx-post="/api/order/cancel" hx-include="#ord-list-form, #ord-bulk-cancel-form"
+                        form="ord-bulk-remark-form"
+                        hx-post="/api/order/cancel" hx-include="#ord-list-form, #ord-bulk-remark-form"
                         hx-target="#ord-bulk-result" hx-swap="innerHTML"
                         hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
                         data-confirm="{{t("ordBulkVoidAsk", "取消选中的订单？尚未发货的那部分库存会归还，已发货 / 已完成的会被跳过。")}}">{{t("ordBulkCancel", "批量取消")}}</button>
                 {{end}}
+                {{if canBulkFinish}}
+                <button type="submit" class="btn btn-sm" data-requires-js hidden
+                        name="projectId" value="{{selectedProject}}"
+                        data-confirm="{{t("owBulkConfirm", "确认完结选中的订单？")}}">{{t("owBulkFinish", "批量确认完结")}}</button>
+                {{end}}
             </x-bulk-bar>
             {{end}}
             {{if canBulk}}
-            {* 批量结果区（两个动作共用）：全成功 / 部分成功 / 全跳过的摘要 + **逐条原因**写在这儿。
+            {* 批量结果区（三个动作共用）：全成功 / 部分成功 / 全跳过的摘要 + **逐条原因**写在这儿。
                刻意不自动刷新 —— 自动刷新会让「谁失败、为什么」一闪而过看不完；刷新入口由基座追加。 *}
             <div id="ord-bulk-result" role="status"></div>
             <noscript><p class="form-hint">{{t("ordWriteNoJs", "本页的流转、取消、退款、备注与两个批量动作需要 JavaScript。请开启 JavaScript 后重试。")}}</p></noscript>
@@ -186,12 +193,12 @@
                 {{if .LoadErr != ""}}
                 {{include "../partials/empty_state.html" map("title", t("uiLoadFailTitle", "这一页的数据没能读出来"))}}
                 {{else if len(.Projects) == 0}}
-                {{yield emptyStateOpen()}}
+                <x-empty>
                     <p class="empty-title">{{t("ordNoPrjHeading", "还没有站点工程")}}</p>
                     <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{t("ordNoProjLink", "页面管理")}}</a></div>
-                {{yield emptyStateClose()}}
+                </x-empty>
                 {{else}}
-                {{yield emptyStateOpen()}}
+                <x-empty>
                     <p class="empty-title">{{if selectedProject}}{{t("ordListEmptyPrj", "这个工程还没有订单")}}{{else}}{{t("ordListNilNoPrj", "还没有站点工程")}}{{end}}</p>
                     {{if canCreate || .FilterStatus != "" || .FilterKeyword != "" || .FilterPayment != "" || .FilterCreatedVia != "" || selectedSiteID != ""}}
                     <div class="empty-actions">
@@ -203,7 +210,7 @@
                         {{end}}
                     </div>
                     {{end}}
-                {{yield emptyStateClose()}}
+                </x-empty>
                 {{end}}
             </td></tr>
             {{else}}
@@ -246,16 +253,12 @@
         </div>
         </form>
         {{if canBulkStatus}}
-        <form id="ord-bulk-status-form" hidden>
-            <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
-        </form>
+        <form id="ord-bulk-status-form" hidden></form>
         {{end}}
-        {{if canBulkCancel}}
-        <form id="ord-bulk-cancel-form" hidden>
-            <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
-        </form>
+        {{if canBulkStatus || canBulkCancel}}
+        <form id="ord-bulk-remark-form" hidden></form>
         {{end}}
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        <x-pagination :page='.["Pagination"]' :path='queryURL(sprintf("%s?%s", base, listQuery), "status", .FilterStatus)' />
     </x-list-card>
 
 </div>

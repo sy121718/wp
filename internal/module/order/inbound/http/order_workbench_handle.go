@@ -13,7 +13,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/pagination"
+
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -68,7 +68,6 @@ func (h *orderWorkbenchHandle) pendingWorkbenchData(c *web.Ctx, q *orderdto.Pend
 		}
 	}
 	data.Projects = projects
-	data.Pagination = pagination.Page{Base: c.Request().URL.RequestURI(), Total: data.Total, Page: data.Page, Limit: data.Limit}
 	data.StatusLabels = statusLabelFacts([]string{"pending", "paid", "ready_to_ship", "partial_shipped", "shipped", "reshipping"}, orderenums.OrderStatusLabel)
 	data.CanFinish = routeAllowed(c, "/api/order/update", http.MethodPost)
 	data.CanDispatch, data.CanReplace = data.CanFinish, data.CanFinish
@@ -111,7 +110,6 @@ func (h *orderWorkbenchHandle) completedWorkbenchData(c *web.Ctx, q *orderdto.Ov
 		}
 	}
 	data.Projects = projects
-	data.Pagination = pagination.Page{Base: c.Request().URL.RequestURI(), Total: data.Total, Page: data.Page, Limit: data.Limit}
 	data.CanAftersale = routeAllowed(c, "/admin/returns/new", http.MethodGet) && routeAllowed(c, "/admin/returns/create", http.MethodPost)
 	data.CanCorrect = routeAllowed(c, "/admin/orders/profit", http.MethodGet) && routeAllowed(c, "/admin/corrections/apply", http.MethodPost)
 	return data, nil
@@ -176,7 +174,6 @@ func (h *orderWorkbenchHandle) aftersaleWorkbenchData(c *web.Ctx, q *orderdto.Af
 	}
 	data.Projects = projects
 	data.HasFilter = data.Query.HasFilter()
-	data.Page.Base = c.Request().URL.RequestURI()
 	return data, nil
 }
 

@@ -84,6 +84,7 @@ func (s *Service) MockCashier(ctx context.Context, project, code, ref string) (*
 		OrderNo:        row.OrderNo,
 		Currency:       row.Currency,
 		AmountMinor:    row.AmountMinor,
+		AmountText:     outbound.FormatDecimal(row.AmountMinor, row.Currency),
 		Status:         status,
 		Instructions:   instructions,
 		AlreadySettled: row.Status == "succeeded",

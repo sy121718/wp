@@ -74,9 +74,9 @@ func (s *Service) OrderOverview(ctx context.Context, projectID, fromRaw, toRaw, 
 			out.EstimatedUnits += r.OpenUnits
 		}
 	}
-	// 环比：上一周期是紧邻当前区间、长度相同的前一段。
+	// 环比：上一周期是紧邻当前区间、长度相同的前一段；settlementSummaryWith 接收闭区间末日。
 	prevFrom, prevTo := from.Add(-to.Sub(from)), from
-	if prev, perr := s.settlementSummaryWith(ctx, pid, prevFrom.Format(utils.LayoutDay), prevTo.Format(utils.LayoutDay), grain, filter); perr == nil && prev != nil {
+	if prev, perr := s.settlementSummaryWith(ctx, pid, prevFrom.Format(utils.LayoutDay), prevTo.AddDate(0, 0, -1).Format(utils.LayoutDay), grain, filter); perr == nil && prev != nil {
 		out.SettledRevenueChg = overviewChange(out.SettledRevenue, prev.Total.Revenue)
 		out.SettledProfitChg = overviewChange(out.SettledProfit, prev.Total.Profit)
 		out.SettledOrderCountChg = overviewChange(out.SettledOrderCount, prev.Total.Orders)

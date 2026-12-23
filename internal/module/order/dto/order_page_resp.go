@@ -130,9 +130,7 @@ type OrderNewPageResp struct {
 
 	CurrencyOptions []CountryOptionResp
 
-
 	Err string
-
 
 	Form any
 	Echo any
@@ -306,9 +304,9 @@ type ReturnListPageResp struct {
 	ReturnStatusLabels map[string]StatusLabelFact
 	OrderStatusLabels  map[string]StatusLabelFact
 
-	FilterStatus  string
-	FilterKeyword string
-	FilterOrderID uint64
+	FilterStatus    string
+	FilterKeyword   string
+	FilterOrderID   uint64
 	FilterProductID string
 
 	LoadErr string

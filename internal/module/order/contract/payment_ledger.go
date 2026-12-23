@@ -29,4 +29,7 @@ type PaymentSettlementResult struct {
 type PaymentLedger interface {
 	ApplyPaymentTx(context.Context, *gorm.DB, *PaymentSettlement) (*PaymentSettlementResult, error)
 	DispatchOrderPaid(context.Context, *PaymentSettlementResult)
+	ReserveRefundTx(context.Context, *gorm.DB, *RefundRequest) error
+	ApplyRefundTx(context.Context, *gorm.DB, *RefundRequest, *RefundResult) (bool, error)
+	DispatchOrderRefunded(context.Context, string, uint64)
 }

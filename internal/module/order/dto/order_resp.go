@@ -3,8 +3,17 @@ package orderdto
 import json "go_wp/pkg/jsonx"
 
 import (
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
+
+// OrderExportRow 导出金额使用主货币单位，订单原始金额仍为分。
+type OrderExportRow struct {
+	*OrderResp
+	SubtotalMajor, DiscountMajor, ShippingMajor, TotalMajor float64
+	PaymentName                                             string
+	CreatedAt                                               string
+}
 
 type OrderResp struct {
 	ID        uint64 `json:"id"`
@@ -19,23 +28,23 @@ type OrderResp struct {
 	ReturnedQty         int   `json:"returnedQty,omitempty"`
 	RefundedAmount      int64 `json:"refundedAmount,omitempty"`
 
-	UserID          *uint64 `json:"userId"`
-	CustomerEmail   string  `json:"customerEmail"`
-	CustomerName    string  `json:"customerName"`
-	CustomerPhone   string  `json:"customerPhone"`
-	Currency        string  `json:"currency"`
-	Subtotal        int64   `json:"subtotal"`
-	DiscountTotal   int64   `json:"discountTotal"`
-	ShippingTotal   int64   `json:"shippingTotal"`
-	TaxTotal        int64   `json:"taxTotal"`
-	Total           int64   `json:"total"`
-	ShipName        string  `json:"shipName"`
-	ShipPhone       string  `json:"shipPhone"`
-	ShipProvince    string  `json:"shipProvince"`
-	ShipCity        string  `json:"shipCity"`
-	ShipDistrict    string  `json:"shipDistrict"`
-	ShipAddress     string  `json:"shipAddress"`
-	ShipZip         string  `json:"shipZip"`
+	UserID        *uint64 `json:"userId"`
+	CustomerEmail string  `json:"customerEmail"`
+	CustomerName  string  `json:"customerName"`
+	CustomerPhone string  `json:"customerPhone"`
+	Currency      string  `json:"currency"`
+	Subtotal      int64   `json:"subtotal"`
+	DiscountTotal int64   `json:"discountTotal"`
+	ShippingTotal int64   `json:"shippingTotal"`
+	TaxTotal      int64   `json:"taxTotal"`
+	Total         int64   `json:"total"`
+	ShipName      string  `json:"shipName"`
+	ShipPhone     string  `json:"shipPhone"`
+	ShipProvince  string  `json:"shipProvince"`
+	ShipCity      string  `json:"shipCity"`
+	ShipDistrict  string  `json:"shipDistrict"`
+	ShipAddress   string  `json:"shipAddress"`
+	ShipZip       string  `json:"shipZip"`
 
 	ShipCountry        string          `json:"shipCountry"`
 	BillName           string          `json:"billName"`
@@ -142,10 +151,11 @@ type OrderDetailResp struct {
 }
 
 type OrderListResp struct {
-	List  []*OrderResp `json:"list"`
-	Total int64        `json:"total"`
-	Page  int          `json:"page,omitempty"`
-	Limit int          `json:"limit,omitempty"`
+	Pagination pagination.Page `json:"-"`
+	List       []*OrderResp    `json:"list"`
+	Total      int64           `json:"total"`
+	Page       int             `json:"page,omitempty"`
+	Limit      int             `json:"limit,omitempty"`
 
 	// From / To 是生效后的下单日区间（含首尾）；空串表示没有时间筛选。
 	From string `json:"from"`
@@ -156,35 +166,35 @@ type OrderListResp struct {
 }
 
 type CouponResp struct {
-	ID               uint64          `json:"id"`
-	ProjectID        string          `json:"projectId"`
-	Code             string          `json:"code"`
-	Name             string          `json:"name"`
+	ID            uint64          `json:"id"`
+	ProjectID     string          `json:"projectId"`
+	Code          string          `json:"code"`
+	Name          string          `json:"name"`
 	DiscountType  string          `json:"discountType"`
 	DiscountValue int64           `json:"discountValue"`
 	MinSubtotal   int64           `json:"minSubtotal"`
 	MaxUses       int             `json:"maxUses"`
-	UsedCount        int             `json:"usedCount"`
-	PerUserLimit     int             `json:"perUserLimit"`
-	StartsAt         *utils.JSONTime `json:"startsAt"`
-	EndsAt           *utils.JSONTime `json:"endsAt"`
+	UsedCount     int             `json:"usedCount"`
+	PerUserLimit  int             `json:"perUserLimit"`
+	StartsAt      *utils.JSONTime `json:"startsAt"`
+	EndsAt        *utils.JSONTime `json:"endsAt"`
 
 	TimeZone string `json:"timeZone"`
 	Status   int    `json:"status"`
 
 	State string `json:"state"`
 
-	StateTone  string         `json:"-"`
 	Remark     string         `json:"remark"`
 	CreateTime utils.JSONTime `json:"createTime"`
 	UpdateTime utils.JSONTime `json:"updateTime"`
 }
 
 type CouponListResp struct {
-	List  []*CouponResp `json:"list"`
-	Total int64         `json:"total"`
-	Page  int           `json:"page,omitempty"`
-	Limit int           `json:"limit,omitempty"`
+	Pagination pagination.Page `json:"-"`
+	List       []*CouponResp   `json:"list"`
+	Total      int64           `json:"total"`
+	Page       int             `json:"page,omitempty"`
+	Limit      int             `json:"limit,omitempty"`
 }
 
 type CouponValidateResp struct {

@@ -7,7 +7,10 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
+
+	"gorm.io/gorm"
 
 	cartdto "go_wp/internal/module/cart/dto"
 	cartenums "go_wp/internal/module/cart/enums"
@@ -15,10 +18,10 @@ import (
 	mailcontract "go_wp/internal/module/mail/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/seo"
 	"go_wp/pkg/utils"
 )
 
@@ -28,6 +31,7 @@ const (
 	maxAbandonAfterMinutes     = 10080
 	defaultAbandonedPageSize   = 20
 	maxAbandonedPageSize       = 100
+	maxRecoveryAttempts        = 5
 	cartSettingsNamespace      = "cart"
 )
 
@@ -114,9 +118,18 @@ func (s *Service) ListAbandonedCarts(ctx context.Context, projectID, status stri
 		settings = &cartdto.CartSettingsResp{TrackingEnabled: true, AbandonAfterMinutes: defaultAbandonAfterMinutes}
 	}
 	cutoff := time.Now().UTC().Add(-time.Duration(settings.AbandonAfterMinutes) * time.Minute)
-	rows, total, err := s.snapshots.ListSnapshots(ctx, projectID, status, cutoff, (page-1)*limit, limit)
+	rows, total, err := s.snapshots.ListSnapshots(ctx, projectID, status, cutoff, pagination.PageOffset(page, limit), limit)
 	if err != nil {
 		return nil, err
+	}
+	if effective := pagination.ClampPage(page, limit, total); effective != page {
+		page = effective
+		if total > 0 {
+			rows, _, err = s.snapshots.ListSnapshots(ctx, projectID, status, cutoff, pagination.PageOffset(page, limit), limit)
+			if err != nil {
+				return nil, err
+			}
+		}
 	}
 	out.Total, out.Page, out.Limit, out.Status = total, page, limit, status
 	for _, r := range rows {
@@ -133,7 +146,7 @@ func (s *Service) ListAbandonedCarts(ctx context.Context, projectID, status stri
 			ID: r.ID, VisitorKey: r.VisitorKey, Items: items, LineCount: r.LineCount, ItemCount: r.ItemCount,
 			Total: r.Total, Currency: r.Currency, Status: display,
 			LastActiveAt: utils.NewJSONTime(r.LastActiveAt), CreateTime: utils.NewJSONTime(r.CreateTime),
-			Email: r.Email,
+			Email:              r.Email,
 			RecoveryCouponCode: r.RecoveryCouponCode, RecoveryAttempts: r.RecoveryAttempts,
 		}
 		if r.RecoveryEmailSentAt != nil {
@@ -156,7 +169,17 @@ func (s *Service) SaveCartSettings(ctx context.Context, projectID string, in *ca
 	if in.RecoveryCouponType != "" && in.RecoveryCouponType != "fixed" && in.RecoveryCouponType != "percent" {
 		return cartenums.Err(cartenums.ErrInvalidParam)
 	}
-	if in.RecoveryCouponAmount < 0 || in.RecoveryCouponExpireDays < 1 || in.RecoveryCouponExpireDays > 365 {
+	couponType := in.RecoveryCouponType
+	if couponType == "" {
+		couponType = "fixed"
+	}
+	if in.RecoveryCouponAmount < 0 || (couponType == "percent" && in.RecoveryCouponAmount > 100) {
+		return cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	if in.RecoveryCouponEnabled && in.RecoveryCouponAmount <= 0 {
+		return cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	if in.RecoveryCouponExpireDays < 1 || in.RecoveryCouponExpireDays > 365 {
 		return cartenums.Err(cartenums.ErrInvalidParam)
 	}
 	tplKey := strings.TrimSpace(in.RecoveryEmailTemplateKey)
@@ -170,10 +193,6 @@ func (s *Service) SaveCartSettings(ctx context.Context, projectID string, in *ca
 	projectID = strings.TrimSpace(projectID)
 	if projectID == "" {
 		return cartenums.Err(cartenums.ErrProjectRequired)
-	}
-	couponType := in.RecoveryCouponType
-	if couponType == "" {
-		couponType = "fixed"
 	}
 	raw, err := json.Marshal(cartModuleSettingsPayload{
 		TrackingEnabled:          in.TrackingEnabled,
@@ -189,13 +208,21 @@ func (s *Service) SaveCartSettings(ctx context.Context, projectID string, in *ca
 	if err != nil {
 		return err
 	}
-	if err := s.moduleSettings.SaveModuleSettings(ctx, projectID, cartSettingsNamespace, raw); err != nil {
-		return err
+	if s.snapshots == nil {
+		return s.moduleSettings.SaveModuleSettings(ctx, projectID, cartSettingsNamespace, raw)
 	}
-	if s.snapshots != nil {
-		return s.snapshots.InsertCartSettingAudit(ctx, projectID, operatorID, operatorName, time.Now().UTC())
+	var oldRaw string
+	if prev, gerr := s.moduleSettings.GetModuleSettings(ctx, projectID, cartSettingsNamespace); gerr == nil && len(prev) > 0 {
+		oldRaw = string(prev)
 	}
-	return nil
+	now := time.Now().UTC()
+	return s.snapshots.InProjectScopeTx(ctx, projectID, func(tx *gorm.DB) error {
+		txCtx := database.WithTxCtx(ctx, tx, projectID)
+		if err := s.moduleSettings.SaveModuleSettings(txCtx, projectID, cartSettingsNamespace, raw); err != nil {
+			return err
+		}
+		return s.snapshots.InsertCartSettingAuditTx(txCtx, tx, projectID, oldRaw, string(raw), operatorID, operatorName, now)
+	})
 }
 
 var _ = cartmodel.SnapshotEntity{}
@@ -224,6 +251,7 @@ func (s *Service) CreateRecoveryCoupon(ctx context.Context, projectID, snapshotI
 }
 
 // createRecoveryCouponFor 用已加载的快照与设置生成召回券，避免批量挽回时每张快照重复查库。
+// 通过实例内互斥 + DB 条件更新 SetRecoveryCouponIfEmpty + 失败补偿删券，防止并发或部分失败产生孤儿优惠券。
 func (s *Service) createRecoveryCouponFor(ctx context.Context, projectID string, snap *cartmodel.SnapshotEntity, st *cartdto.CartSettingsResp, operatorID uint64, operatorName string) (string, error) {
 	if s == nil || s.snapshots == nil || s.orders == nil || snap == nil || st == nil {
 		return "", cartenums.Err(cartenums.ErrInvalidParam)
@@ -237,20 +265,51 @@ func (s *Service) createRecoveryCouponFor(ctx context.Context, projectID string,
 	if strings.TrimSpace(snap.RecoveryCouponCode) != "" {
 		return snap.RecoveryCouponCode, nil
 	}
+	muVal, _ := s.couponMu.LoadOrStore(projectID+":"+snap.ID, &sync.Mutex{})
+	mu := muVal.(*sync.Mutex)
+	mu.Lock()
+	defer mu.Unlock()
+
+	latest, gerr := s.snapshots.GetSnapshot(ctx, projectID, snap.ID)
+	if gerr != nil || latest == nil {
+		return "", cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	if latest.Status != "active" {
+		return "", cartenums.Err(cartenums.ErrInvalidParam)
+	}
+	if code := strings.TrimSpace(latest.RecoveryCouponCode); code != "" {
+		snap.RecoveryCouponCode = code
+		return code, nil
+	}
 	now := time.Now().UTC()
 	req := &ordercontract.CouponSaveReq{
-		ProjectID: projectID, Code: recoveryCouponCode(snap.VisitorKey), Name: "弃购召回券",
+		ProjectID: projectID, Code: recoveryCouponCode(latest.VisitorKey), Name: "弃购召回券",
 		DiscountType: st.RecoveryCouponType, DiscountValue: int64(st.RecoveryCouponAmount),
 		MaxUses: 1, PerUserLimit: 1, StartsAt: now.Format("2006-01-02 15:04:05"),
-		EndsAt:  now.AddDate(0, 0, st.RecoveryCouponExpireDays).Format("2006-01-02 15:04:05"),
-		Status:  1, Remark: "弃购挽回自动生成",
+		EndsAt: now.AddDate(0, 0, st.RecoveryCouponExpireDays).Format("2006-01-02 15:04:05"),
+		Status: 1, Remark: "弃购挽回自动生成",
 		OperatorID: operatorID, OperatorName: operatorName,
 	}
-	if _, cerr := s.orders.CreateCoupon(ctx, req); cerr != nil {
+	created, cerr := s.orders.CreateCoupon(ctx, req)
+	if cerr != nil {
 		return "", cerr
 	}
-	if uerr := s.snapshots.SetRecoveryCoupon(ctx, projectID, snap.ID, req.Code, now); uerr != nil {
-		return "", uerr
+	applied, currentCode, uerr := s.snapshots.SetRecoveryCouponIfEmpty(ctx, projectID, latest.ID, req.Code, now)
+	if uerr != nil || !applied {
+		if created != nil && created.ID > 0 {
+			if derr := s.orders.DeleteCoupon(ctx, created.ID); derr != nil {
+				logger.Scene("cart").With("project_id", projectID).With("snapshot_id", latest.ID).
+					With("coupon_id", created.ID).Error(derr, "清理孤儿召回优惠券失败")
+			}
+		}
+		if uerr != nil {
+			return "", uerr
+		}
+		if currentCode != "" {
+			snap.RecoveryCouponCode = currentCode
+			return currentCode, nil
+		}
+		return "", cartenums.Err(cartenums.ErrInvalidParam)
 	}
 	snap.RecoveryCouponCode = req.Code
 	return req.Code, nil
@@ -314,8 +373,16 @@ func (s *Service) sendRecoveryEmailFor(ctx context.Context, projectID string, sn
 	if to == "" {
 		return cartenums.Err(cartenums.ErrInvalidParam)
 	}
-	// 同一快照 24 小时内不重复发挽回邮件。
-	if snap.RecoveryEmailSentAt != nil && time.Since(*snap.RecoveryEmailSentAt) < 24*time.Hour {
+	// 先原子占位挽回邮件发送资格（加行锁校验状态、邮箱和 24h 冷却，同时累加尝试次数），避免并发重复发信与吞掉 DB 错误。
+	now := time.Now().UTC()
+	claimed, prevSentAt, cerr := s.snapshots.ClaimRecoveryEmail(ctx, projectID, snap.ID, now, now.Add(-24*time.Hour))
+	if cerr != nil {
+		return cerr
+	}
+	if !claimed {
+		if snap.RecoveryEmailSentAt != nil && now.Sub(*snap.RecoveryEmailSentAt) < 24*time.Hour {
+			return cartenums.Err(cartenums.ErrRecoveryCool)
+		}
 		return cartenums.Err(cartenums.ErrRecoveryCool)
 	}
 	var items []*cartdto.CartItem
@@ -336,7 +403,7 @@ func (s *Service) sendRecoveryEmailFor(ctx context.Context, projectID string, sn
 		tplKey = "cart_abandoned"
 	}
 	cartURL := "/cart"
-	if base := seo.SiteBaseURL(); base != "" {
+	if base := s.resolveSiteOrigin(ctx, projectID, snap.SiteID); base != "" {
 		cartURL = base + cartURL
 	}
 	if _, merr := s.mail.SendTemplate(ctx, &mailcontract.SendTemplateReq{
@@ -347,11 +414,13 @@ func (s *Service) sendRecoveryEmailFor(ctx context.Context, projectID string, sn
 		},
 		OperatorID: operatorID,
 	}); merr != nil {
+		if rerr := s.snapshots.ReleaseRecoveryEmail(ctx, projectID, snap.ID, prevSentAt, time.Now().UTC()); rerr != nil {
+			logger.Scene("cart").With("project_id", projectID).With("snapshot_id", snap.ID).Error(rerr, "回滚弃购挽回邮件占位失败")
+		}
 		return merr
 	}
-	if merr := s.snapshots.MarkRecoveryEmail(ctx, projectID, snap.ID, time.Now().UTC()); merr != nil {
-		logger.Scene("cart").With("project_id", projectID).With("snapshot_id", snap.ID).Error(merr, "记录弃购挽回邮件发送时间失败")
-	}
+	snap.RecoveryEmailSentAt = &now
+	snap.RecoveryAttempts++
 	return nil
 }
 
@@ -380,7 +449,7 @@ func (s *Service) AbandonedCartsPageData(ctx context.Context, projects []project
 	return &cartdto.AbandonedCartsPageResp{
 		Projects: projects, SelectedProject: selected,
 		Rows: res.Rows, Total: res.Total, Page: res.Page, Limit: res.Limit,
-		Pagination: pagination.Page{Total: res.Total, Page: res.Page, Limit: res.Limit},
+		Pagination: pagination.NewPage(res.Total, res.Page, res.Limit),
 		Status:     res.Status,
 		Settings:   settings, TemplateOptions: s.RecoveryTemplateOptions(ctx), Stats: stats,
 	}, nil
@@ -395,12 +464,23 @@ func (s *Service) SaveCartSettingsFromForm(ctx context.Context, form *cartdto.Ca
 	if err != nil {
 		return cartenums.Err(cartenums.ErrInvalidParam)
 	}
-	amount, _ := strconv.Atoi(strings.TrimSpace(form.RecoveryCouponAmount))
-	days, _ := strconv.Atoi(strings.TrimSpace(form.RecoveryCouponExpireDays))
+	rawAmount := strings.TrimSpace(form.RecoveryCouponAmount)
+	amount := 0
+	if rawAmount != "" {
+		var aerr error
+		amount, aerr = strconv.Atoi(rawAmount)
+		if aerr != nil {
+			return cartenums.Err(cartenums.ErrInvalidParam)
+		}
+	}
+	days, derr := strconv.Atoi(strings.TrimSpace(form.RecoveryCouponExpireDays))
+	if derr != nil {
+		return cartenums.Err(cartenums.ErrInvalidParam)
+	}
 	return s.SaveCartSettings(ctx, strings.TrimSpace(form.ProjectID), &cartdto.CartSettingsResp{
 		TrackingEnabled: form.TrackingEnabled == "1", AbandonAfterMinutes: size,
 		RecoveryEnabled: form.RecoveryEnabled == "1", RecoveryCouponEnabled: form.RecoveryCouponEnabled == "1",
-		RecoveryCouponType: strings.TrimSpace(form.RecoveryCouponType),
+		RecoveryCouponType:   strings.TrimSpace(form.RecoveryCouponType),
 		RecoveryCouponAmount: amount, RecoveryCouponExpireDays: days,
 		RecoveryEmailEnabled:     form.RecoveryEmailEnabled == "1",
 		RecoveryEmailTemplateKey: strings.TrimSpace(form.RecoveryEmailTemplateKey),
@@ -440,7 +520,7 @@ func (s *Service) RunAbandonedRecovery(ctx context.Context, projects []projectco
 			continue
 		}
 		cutoff := now.Add(-time.Duration(st.AbandonAfterMinutes) * time.Minute)
-		snaps, err := s.snapshots.ListPendingRecovery(ctx, p.ID, cutoff, 50)
+		snaps, err := s.snapshots.ListPendingRecovery(ctx, p.ID, cutoff, maxRecoveryAttempts, 50)
 		if err != nil {
 			continue
 		}

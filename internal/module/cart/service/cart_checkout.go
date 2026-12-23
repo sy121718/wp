@@ -2,16 +2,16 @@ package cartservice
 
 import (
 	"context"
+	"net/url"
 	"strings"
 	"time"
 
 	"go_wp/internal/module/cart/dto"
 	"go_wp/internal/module/cart/enums"
 	"go_wp/internal/module/order/contract"
+	orderdto "go_wp/internal/module/order/dto"
 	paymentcontract "go_wp/internal/module/payment/contract"
-	"go_wp/pkg/seo"
 	"go_wp/pkg/web/safepath"
-	"net/url"
 )
 
 func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (res *cartdto.CheckoutResp, err error) {
@@ -67,11 +67,41 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 
 	policy := s.shippingPolicyOf(ctx, projectID)
 	subtotal := int64(0)
+	ruleFreeShipping := false
 	if policy.BaseFeeCents > 0 && policy.FreeThresholdCents > 0 {
-
 		subtotal = s.cartSubtotalOf(ctx, projectID, lines)
+		if s.orders != nil && subtotal > 0 {
+			var discount int64
+			if code := strings.TrimSpace(req.CouponCode); code != "" {
+				var uid uint64
+				if req.UserID != nil {
+					uid = *req.UserID
+				}
+				if cv, cerr := s.orders.ValidateCoupon(ctx, &orderdto.CouponValidateReq{
+					ProjectID: projectID, Code: code, Subtotal: subtotal, UserID: uid,
+				}); cerr == nil && cv != nil && cv.Usable && cv.DiscountAmount > 0 {
+					discount += cv.DiscountAmount
+				}
+			}
+			if quote, qerr := s.orders.QuoteDiscountRules(ctx, &ordercontract.DiscountQuoteReq{
+				ProjectID: projectID, CustomerEmail: email, PaymentMethod: strings.TrimSpace(req.PaymentMethod),
+				UserID: req.UserID, Items: items,
+			}); qerr == nil && quote != nil {
+				if quote.Amount > 0 {
+					discount += quote.Amount
+				}
+				ruleFreeShipping = quote.FreeShipping
+			}
+			subtotal -= discount
+			if subtotal < 0 {
+				subtotal = 0
+			}
+		}
 	}
-	shippingTotal := s.shippingTotalOf(ctx, projectID, req.UserID, subtotal, policy)
+	shippingTotal := int64(0)
+	if !ruleFreeShipping {
+		shippingTotal = s.shippingTotalOf(ctx, projectID, req.UserID, subtotal, policy)
+	}
 	siteScope := SiteScopeFromContext(ctx)
 	created, err := s.orders.CreateOrder(ctx, &ordercontract.CreateOrderReq{
 		ProjectID:     projectID,
@@ -147,7 +177,7 @@ func (s *Service) Checkout(ctx context.Context, req *cartdto.CartCheckoutReq) (r
 	billing := billingOrShipping(req.Billing, shipping)
 	callback := "/api/site/payments/"
 	scope := url.PathEscape(projectID) + "/" + url.PathEscape(strings.TrimSpace(req.PaymentMethod))
-	origin := strings.TrimRight(seo.SiteBaseURL(), "/")
+	origin := s.resolveSiteOrigin(ctx, projectID, siteScope.SiteID)
 	action, err := s.pay.Initiate(ctx, &paymentcontract.InitiateReq{
 		ProjectID: projectID, ChannelCode: strings.TrimSpace(req.PaymentMethod), OrderID: created.ID, OrderNo: created.OrderNo, Currency: created.Currency, AmountMinor: created.Total,
 		Customer: paymentcontract.Customer{Name: name, Email: email, Phone: phone}, Billing: paymentAddress(billing), Shipping: paymentAddress(shipping),

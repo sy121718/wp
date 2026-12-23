@@ -79,16 +79,13 @@ func (s *Service) createAftersaleTx(ctx context.Context, tx *gorm.DB, order *ord
 	} else if order.FrozenAt != nil || !aftersaleOrderEligible(order.Status) {
 		return 0, orderenums.Err(orderenums.ErrStatusTransition)
 	}
-	maxRefund := order.Total
-	if delta := order.CustomerShippingFee - order.ShippingTotal; delta > 0 {
-		maxRefund += delta
-	}
-	alreadyRefunded, rerr := s.orders.SumOrderCommittedRefundTx(ctx, tx, order.ProjectID, order.ID)
-	if rerr != nil {
-		return 0, rerr
-	}
-	if req.RefundAmount > 0 && alreadyRefunded+req.RefundAmount > maxRefund {
-		return 0, orderenums.Err(orderenums.ErrInvalidParam)
+	if req.RefundAmount > 0 {
+		if order.OriginalRefundRef != "" {
+			return 0, orderenums.Err(orderenums.ErrOriginalRefundPending)
+		}
+		if err := s.checkRefundLimitTx(ctx, tx, order, req.RefundAmount); err != nil {
+			return 0, err
+		}
 	}
 	now := time.Now().UTC()
 	vouchers, err := json.Marshal(req.AttachmentIDs)
@@ -106,21 +103,39 @@ func (s *Service) createAftersaleTx(ctx context.Context, tx *gorm.DB, order *ord
 	if stage == afterPostComplete {
 		rt.AdjustDay = req.AdjustDay
 	}
+	var returns []aftersaleLine
 	if req.ServiceType == afterRefundOnly {
 		rt.Status, rt.RefundedAt = ordermodel.ReturnStatusCompleted, &now
 		if rt.PostAdjustmentID, err = s.recordAftersaleRefundTx(ctx, tx, order, rt, now); err != nil {
 			return 0, err
 		}
 	} else {
-		if err := s.createAftersaleWarehouseTx(ctx, tx, order, rt, req); err != nil {
+		items, err := s.items.ListByOrderIDTx(ctx, tx, order.ID)
+		if err != nil {
+			return 0, err
+		}
+		var reship []aftersaleLine
+		if req.ServiceType == afterReturnRefund || req.ServiceType == afterExchange {
+			returns, err = aftersaleSelection(items, req.ReturnItemIDs, req.ReturnQuantities)
+			if err != nil {
+				return 0, err
+			}
+		}
+		if req.ServiceType != afterReturnRefund {
+			reship, err = aftersaleSelection(items, req.ReshipItemIDs, req.ReshipQuantities)
+			if err != nil {
+				return 0, err
+			}
+		}
+		if err := s.createAftersaleWarehouseTx(ctx, tx, order, rt, req, items, returns, reship); err != nil {
 			return 0, err
 		}
 	}
 	if err := s.returns.CreateTx(ctx, tx, rt); err != nil {
 		return 0, err
 	}
-	if req.ServiceType == afterReturnRefund || req.ServiceType == afterExchange {
-		if err := s.createAftersaleReturnItemsTx(ctx, tx, order, rt, req); err != nil {
+	if len(returns) > 0 {
+		if err := s.createAftersaleReturnItemsTx(ctx, tx, rt, returns); err != nil {
 			return 0, err
 		}
 	}
@@ -135,16 +150,12 @@ func aftersaleOrderEligible(status string) bool {
 	return false
 }
 
-func (s *Service) createAftersaleWarehouseTx(ctx context.Context, tx *gorm.DB, order *ordermodel.OrderEntity, rt *ordermodel.ReturnEntity, req *orderdto.AftersaleCreateForm) error {
+func (s *Service) createAftersaleWarehouseTx(ctx context.Context, tx *gorm.DB, order *ordermodel.OrderEntity, rt *ordermodel.ReturnEntity, req *orderdto.AftersaleCreateForm, items []*ordermodel.OrderItemEntity, returns, reship []aftersaleLine) error {
 	if s.inventory == nil {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	items, err := s.items.ListByOrderIDTx(ctx, tx, order.ID)
-	if err != nil {
-		return err
-	}
-	if req.ServiceType == afterReturnRefund || req.ServiceType == afterExchange {
-		lines, err := s.aftersaleInboundLinesTx(ctx, tx, order, items, req)
+	if len(returns) > 0 {
+		lines, err := s.aftersaleInboundLinesTx(ctx, tx, order, items, returns)
 		if err != nil {
 			return err
 		}
@@ -159,7 +170,7 @@ func (s *Service) createAftersaleWarehouseTx(ctx context.Context, tx *gorm.DB, o
 	if req.ServiceType == afterReturnRefund {
 		return nil
 	}
-	lines, err := aftersaleOutboundLines(items, req.ReshipItemIDs, req.ReshipQuantities)
+	lines, err := aftersaleOutboundLines(reship)
 	if err != nil {
 		return err
 	}
@@ -178,7 +189,13 @@ func (s *Service) createAftersaleWarehouseTx(ctx context.Context, tx *gorm.DB, o
 	return err
 }
 
-func aftersaleOutboundLines(items []*ordermodel.OrderItemEntity, ids []uint64, qty []int) ([]inventorycontract.OutboundLine, error) {
+// 仓库明细与退货记录共用同一组已验证的订单行，零数量也不能覆盖前一行。
+type aftersaleLine struct {
+	item     *ordermodel.OrderItemEntity
+	quantity int
+}
+
+func aftersaleSelection(items []*ordermodel.OrderItemEntity, ids []uint64, qty []int) ([]aftersaleLine, error) {
 	if len(ids) == 0 || len(ids) != len(qty) {
 		return nil, orderenums.Err(orderenums.ErrReturnItemsRequired)
 	}
@@ -186,38 +203,49 @@ func aftersaleOutboundLines(items []*ordermodel.OrderItemEntity, ids []uint64, q
 	for _, item := range items {
 		byID[item.ID] = item
 	}
-	var lines []inventorycontract.OutboundLine
+	var selected []aftersaleLine
 	for i, id := range ids {
-		if qty[i] == 0 {
-			continue
-		}
 		item := byID[id]
-		if item == nil || qty[i] < 0 || qty[i] > item.Quantity {
-			return nil, orderenums.Err(orderenums.ErrReturnQuantityInvalid)
+		if item == nil {
+			return nil, orderenums.Err(orderenums.ErrInvalidParam)
 		}
 		delete(byID, id)
-		lines = append(lines, skuLinesToOutbound(item, qty[i])...)
+		if qty[i] < 0 || qty[i] > item.Quantity {
+			return nil, orderenums.Err(orderenums.ErrReturnQuantityInvalid)
+		}
+		if qty[i] > 0 {
+			selected = append(selected, aftersaleLine{item: item, quantity: qty[i]})
+		}
 	}
-	if len(lines) == 0 {
+	if len(selected) == 0 {
 		return nil, orderenums.Err(orderenums.ErrReturnItemsRequired)
+	}
+	return selected, nil
+}
+
+func aftersaleOutboundLines(selected []aftersaleLine) ([]inventorycontract.OutboundLine, error) {
+	var lines []inventorycontract.OutboundLine
+	for _, line := range selected {
+		parts := skuLinesToOutbound(line.item, line.quantity)
+		if len(parts) == 0 {
+			return nil, orderenums.Err(orderenums.ErrReturnItemsRequired)
+		}
+		lines = append(lines, parts...)
 	}
 	return lines, nil
 }
 
-func (s *Service) aftersaleInboundLinesTx(ctx context.Context, tx *gorm.DB, order *ordermodel.OrderEntity, items []*ordermodel.OrderItemEntity, req *orderdto.AftersaleCreateForm) ([]inventorycontract.ReturnInboundLine, error) {
+func (s *Service) aftersaleInboundLinesTx(ctx context.Context, tx *gorm.DB, order *ordermodel.OrderEntity, items []*ordermodel.OrderItemEntity, selected []aftersaleLine) ([]inventorycontract.ReturnInboundLine, error) {
 	left, err := s.returnableByItemTx(ctx, tx, order.ProjectID, order.ID, items)
 	if err != nil {
 		return nil, err
 	}
-	if len(req.ReturnItemIDs) != len(req.ReturnQuantities) {
-		return nil, orderenums.Err(orderenums.ErrInvalidParam)
-	}
-	for i, id := range req.ReturnItemIDs {
-		if req.ReturnQuantities[i] > left[id] {
+	for _, line := range selected {
+		if line.quantity > left[line.item.ID] {
 			return nil, orderenums.Err(orderenums.ErrReturnQuantityExceeded)
 		}
 	}
-	lines, err := aftersaleOutboundLines(items, req.ReturnItemIDs, req.ReturnQuantities)
+	lines, err := aftersaleOutboundLines(selected)
 	if err != nil {
 		return nil, err
 	}
@@ -272,24 +300,15 @@ func (s *Service) originalShippedCostsTx(ctx context.Context, tx *gorm.DB, order
 	return costs, nil
 }
 
-func (s *Service) createAftersaleReturnItemsTx(ctx context.Context, tx *gorm.DB, order *ordermodel.OrderEntity, rt *ordermodel.ReturnEntity, req *orderdto.AftersaleCreateForm) error {
-	items, err := s.items.ListByOrderIDTx(ctx, tx, order.ID)
-	if err != nil {
-		return err
-	}
-	quantities := make(map[uint64]int, len(req.ReturnItemIDs))
-	for i, id := range req.ReturnItemIDs {
-		quantities[id] = req.ReturnQuantities[i]
-	}
-	var rows []*ordermodel.ReturnItemEntity
-	for _, item := range items {
-		if qty := quantities[item.ID]; qty > 0 {
-			rows = append(rows, &ordermodel.ReturnItemEntity{
-				ReturnID: rt.ID, OrderItemID: item.ID, ProductID: item.ProductID, VariantID: item.VariantID,
-				ProductName: item.ProductName, VariantLabel: item.VariantLabel, SKU: item.SKU,
-				Quantity: qty, UnitPrice: item.UnitPrice, CreateTime: rt.CreateTime,
-			})
-		}
+func (s *Service) createAftersaleReturnItemsTx(ctx context.Context, tx *gorm.DB, rt *ordermodel.ReturnEntity, selected []aftersaleLine) error {
+	rows := make([]*ordermodel.ReturnItemEntity, 0, len(selected))
+	for _, line := range selected {
+		item, qty := line.item, line.quantity
+		rows = append(rows, &ordermodel.ReturnItemEntity{
+			ReturnID: rt.ID, OrderItemID: item.ID, ProductID: item.ProductID, VariantID: item.VariantID,
+			ProductName: item.ProductName, VariantLabel: item.VariantLabel, SKU: item.SKU,
+			Quantity: qty, UnitPrice: item.UnitPrice, CreateTime: rt.CreateTime,
+		})
 	}
 	return s.returns.CreateItemsTx(ctx, tx, rows)
 }

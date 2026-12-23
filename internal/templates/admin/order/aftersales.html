@@ -64,7 +64,7 @@
             </td></tr>
         {{else}}<tr><td colspan="7">{{emptyState(t("owNoAftersales", "没有符合条件的售后单"))}}</td></tr>{{end}}</tbody></table>
     </div>
-    {{pagerBar(.Page, "/admin/returns")}}
+    {{pagerBar(.Page, .["req_path"])}}
     </x-list-card>
 </div>
 {{end}}

@@ -2,6 +2,7 @@ package orderservice
 
 import (
 	"context"
+	"math/big"
 	"strings"
 	"time"
 
@@ -73,13 +74,20 @@ func (s *Service) evaluateDiscountRules(ctx context.Context, projectID string, r
 	if len(rules) == 0 {
 		return nil, nil
 	}
+	var toOrderRate *big.Rat
+	if fx, ferr := s.orderFXSnapshot(ctx, projectID, orderCurrencyOf(req), orderCurrency()); ferr == nil && fx != nil {
+		if r, ok := new(big.Rat).SetString(strings.TrimSpace(fx.Rate)); ok && r.Sign() > 0 {
+			toOrderRate = new(big.Rat).Inv(r)
+		}
+	}
 	c := &DiscountContext{
 		ProjectID: projectID, Now: now, Subtotal: subtotal,
-		PaymentMethod: strings.TrimSpace(req.PaymentMethod),
-		ShippingCountry: strings.TrimSpace(req.Shipping.Country),
+		ToOrderRate:      toOrderRate,
+		PaymentMethod:    strings.TrimSpace(req.PaymentMethod),
+		ShippingCountry:  strings.TrimSpace(req.Shipping.Country),
 		ShippingProvince: strings.TrimSpace(req.Shipping.Province),
-		ShippingCity: strings.TrimSpace(req.Shipping.City),
-		ShippingZip: strings.TrimSpace(req.Shipping.Zip),
+		ShippingCity:     strings.TrimSpace(req.Shipping.City),
+		ShippingZip:      strings.TrimSpace(req.Shipping.Zip),
 	}
 	if userID != nil {
 		c.UserID, c.LoggedIn = *userID, true

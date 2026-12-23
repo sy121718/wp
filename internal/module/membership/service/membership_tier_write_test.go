@@ -68,6 +68,11 @@ func TestUpdateTierSavesBasicsAndEntitlementsTogether(t *testing.T) {
 	svc, projectID := newTierTestService(t)
 	ctx := context.Background()
 
+	if _, err := svc.CreateTier(ctx, &membershipdto.CreateTierReq{
+		ProjectID: projectID, Name: "普通会员", IsDefault: true,
+	}); err != nil {
+		t.Fatalf("建默认等级失败：%v", err)
+	}
 	tier, err := svc.CreateTier(ctx, &membershipdto.CreateTierReq{
 		ProjectID: projectID, Name: "黄金会员", ThresholdAmount: 500000,
 		Entitlements: []membershipdto.EntitlementReq{

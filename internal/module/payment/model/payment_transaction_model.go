@@ -82,8 +82,11 @@ func (s *Store) ListTransactionsTx(tx *gorm.DB, project, order, channel, status 
 	return rows, total, err
 }
 
-// TransactionByIDTx 按工程读单条支付流水（后台只读详情用）。
-func (s *Store) TransactionByIDTx(tx *gorm.DB, project, id string) (Transaction, error) {
+// TransactionByIDTx 按工程读取流水，处理验签回执时锁定该行。
+func (s *Store) TransactionByIDTx(tx *gorm.DB, project, id string, lock bool) (Transaction, error) {
+	if lock {
+		tx = tx.Clauses(clause.Locking{Strength: "UPDATE"})
+	}
 	var row Transaction
 	err := tx.Where("project_id = ? AND id = ?", project, id).Take(&row).Error
 	return row, err

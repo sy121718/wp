@@ -1,8 +1,8 @@
 package correctionhttp
 
 import (
-	"strconv"
-	"strings"
+	"go_wp/pkg/enums"
+	"net/http"
 
 	"go_wp/internal/middleware/builtin"
 	correctioncontract "go_wp/internal/module/correction/contract"
@@ -57,12 +57,10 @@ func (h *correctionHandle) Apply(c *web.Ctx) {
 		pageview.FailParam(c, "correction")
 		return
 	}
-	req := &correctioncontract.CorrectReq{
-		ProjectID: strings.TrimSpace(form.ProjectID), DocType: strings.TrimSpace(form.DocType),
-		DocID: strings.TrimSpace(form.DocID), Reason: strings.TrimSpace(form.Reason),
-		Changes: form.Changes(), AttachmentIDs: form.AttachmentIDs,
-		OperatorID: operatorIDOf(c), OperatorName: builtin.OperatorName(c),
+	if !h.authorizeDocument(c, form.DocType) {
+		return
 	}
+	req := form.Request(builtin.CurrentUserIDText(c), builtin.OperatorName(c))
 	if _, cerr := h.svc.Correct(c.Request().Context(), req); cerr != nil {
 		pageview.FailScene(c, "correction", cerr)
 		return
@@ -70,6 +68,16 @@ func (h *correctionHandle) Apply(c *web.Ctx) {
 	pageview.Success(c)
 }
 
-func operatorIDOf(c *web.Ctx) string {
-	return strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10)
+// authorizeDocument 与通用路由权限取交集。空路径不能传给 CasbinDecide，否则会回退到当前路由。
+func (h *correctionHandle) authorizeDocument(c *web.Ctx, docType string) bool {
+	path := h.svc.WritePath(docType)
+	if path == "" {
+		pageview.FailParam(c, "correction")
+		return false
+	}
+	if status, key := mw.CasbinDecide(c, path, http.MethodPost); status != 0 {
+		pageview.FailScene(c, "correction", enums.AuthError(key))
+		return false
+	}
+	return true
 }

@@ -29,8 +29,8 @@ func (s *Service) AssignManual(ctx context.Context, req *membershipdto.AssignMan
 		return nil, err
 	}
 	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
-
-		tier, gerr := s.model.GetTierTx(ctx, tx, req.ProjectID, req.TierID)
+		// 对目标等级加 FOR UPDATE 锁，避免与 DeleteTier 并发形成 TOCTOU 产生孤儿归属。
+		tier, gerr := s.model.GetTierForUpdateTx(ctx, tx, req.ProjectID, req.TierID)
 		if gerr != nil {
 			return gerr
 		}
@@ -129,10 +129,12 @@ func (s *Service) ListAssignmentsPage(ctx context.Context, req *membershipdto.Li
 			return cerr
 		}
 		res.Total = total
+		res.Pagination = pagination.NewPage(total, page, size)
+		res.Page = res.Pagination.Page
 		if total == 0 {
 			return nil
 		}
-		res.Page = pagination.ClampPage(page, size, total)
+
 		rows, lerr := s.model.ListAssignmentsTx(ctx, tx, req.ProjectID, tierIDs, req.Source, req.UserID, res.Page, size)
 		if lerr != nil {
 			return lerr
@@ -179,6 +181,9 @@ const (
 )
 
 func (s *Service) RecalcProject(ctx context.Context, req *membershipdto.RecalcProjectReq) (res *membershipdto.RecalcResult, err error) {
+	if req == nil {
+		return nil, membershipenums.Err(membershipenums.ErrInvalidParam)
+	}
 	if err = requireProject(req.ProjectID); err != nil {
 		return nil, err
 	}
@@ -187,91 +192,79 @@ func (s *Service) RecalcProject(ctx context.Context, req *membershipdto.RecalcPr
 
 func (s *Service) recalcProject(ctx context.Context, projectID string) (res *membershipdto.RecalcResult, err error) {
 	if s.purchases == nil {
-
 		return nil, membershipenums.Err(membershipenums.ErrRecalcUnavailable)
 	}
 
-	totals, terr := s.purchases.SpentTotalsByUser(ctx, projectID)
-	if terr != nil {
-		return nil, terr
-	}
-
-	var tiers []*membershipmodel.TierEntity
-	if lerr := s.model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		var ierr error
-		tiers, ierr = s.model.ListTiersTx(ctx, tx, projectID)
-		return ierr
-	}); lerr != nil {
-		return nil, lerr
-	}
-	defaultTier := pickDefaultTier(tiers)
-	if defaultTier == nil {
-
-		return nil, membershipenums.ErrDetail(membershipenums.ErrDefaultTierMissing, projectID)
-	}
-
-	result := &membershipdto.RecalcResult{Scanned: len(totals)}
-
-	batch := make([]recalcCandidate, 0, recalcBatchSize)
-	flush := func() error {
-		if len(batch) == 0 {
-			return nil
+	result := &membershipdto.RecalcResult{}
+	err = s.model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
+		tiers, err := s.model.LockTiersTx(ctx, tx, projectID)
+		if err != nil {
+			return err
 		}
-		changed, skipped, ferr := s.applyRecalcBatch(ctx, projectID, batch)
-		if ferr != nil {
-			return ferr
+		def := pickDefaultTier(tiers)
+		if def == nil {
+			return membershipenums.ErrDetail(membershipenums.ErrDefaultTierMissing, projectID)
 		}
-		result.Changed += changed
-		result.Skipped += skipped
-		batch = batch[:0]
-		return nil
-	}
-
-	userIDs := make([]uint64, 0, len(totals))
-	for userID := range totals {
-		userIDs = append(userIDs, userID)
-	}
-	sort.Slice(userIDs, func(i, j int) bool { return userIDs[i] < userIDs[j] })
-	for _, userID := range userIDs {
-		tier := resolveSpendTier(tiers, defaultTier, totals[userID])
-		batch = append(batch, recalcCandidate{userID: userID, tierID: tier.ID})
-		if len(batch) >= recalcBatchSize {
-			if ferr := flush(); ferr != nil {
-				return nil, ferr
+		totals, err := s.purchases.SpentTotalsByUserTx(ctx, tx, projectID)
+		if err != nil {
+			return err
+		}
+		automatic, err := s.model.AutoUserIDsTx(ctx, tx, projectID)
+		if err != nil {
+			return err
+		}
+		ids := make([]uint64, 0, len(totals)+len(automatic))
+		for id := range totals {
+			ids = append(ids, id)
+		}
+		for _, id := range automatic {
+			if _, ok := totals[id]; !ok {
+				ids = append(ids, id)
 			}
 		}
-	}
-	if ferr := flush(); ferr != nil {
-		return nil, ferr
+		sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+		result.Scanned = len(ids)
+		for start := 0; start < len(ids); start += recalcBatchSize {
+			group := ids[start:min(start+recalcBatchSize, len(ids))]
+			rows, err := s.model.LockAssignmentsTx(ctx, tx, projectID, group)
+			if err != nil {
+				return err
+			}
+			existing := make(map[uint64]membershipmodel.AssignmentEntity, len(rows))
+			for _, row := range rows {
+				existing[row.UserID] = row
+			}
+			batch := make([]membershipmodel.AssignmentEntity, 0, len(group))
+			for _, id := range group {
+				tier := resolveSpendTier(tiers, def, totals[id])
+				if row, ok := existing[id]; ok && (row.Source == membershipmodel.SourceManual || row.TierID == tier.ID) {
+					result.Skipped++
+					continue
+				}
+				batch = append(batch, membershipmodel.AssignmentEntity{ProjectID: projectID, UserID: id, TierID: tier.ID})
+			}
+			changed, err := s.model.UpsertAutoBatchTx(ctx, tx, batch)
+			if err != nil {
+				return err
+			}
+			if changed != len(batch) {
+				// 并发新增了手工指派，撤销本轮并允许按新事实重算。
+				return membershipenums.Err(membershipenums.ErrRecalcUnavailable)
+			}
+			result.Changed += changed
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	return result, nil
 }
 
-type recalcCandidate struct {
-	userID uint64
-	tierID int64
-}
-
-func (s *Service) applyRecalcBatch(ctx context.Context, projectID string, batch []recalcCandidate) (changed, skipped int, err error) {
-	err = s.model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		for _, item := range batch {
-
-			ok, uerr := s.model.UpsertAutoTx(ctx, tx, projectID, item.userID, item.tierID)
-			if uerr != nil {
-				return uerr
-			}
-			if ok {
-				changed++
-			} else {
-				skipped++
-			}
-		}
-		return nil
-	})
-	return changed, skipped, err
-}
-
 func resolveSpendTier(tiers []*membershipmodel.TierEntity, defaultTier *membershipmodel.TierEntity, spent int64) *membershipmodel.TierEntity {
+	if spent <= 0 {
+		return defaultTier
+	}
 	if tier := selectTierBySpend(tiers, spent); tier != nil {
 		return tier
 	}

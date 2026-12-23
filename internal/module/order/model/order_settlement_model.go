@@ -21,7 +21,12 @@ type SettlementBucketRow struct {
 	Adjustments  int64
 }
 
-const settlementRevenue = "(CASE WHEN o.fx_rate > 0 THEN ROUND((o.total::numeric + o.customer_shipping_fee) * o.fx_rate) ELSE o.total::numeric + o.customer_shipping_fee END - o.refund_total)"
+// 与 orderBaseRevenue 一致：冻结主币总额已含初始运费，只有更正差额单独换汇。
+const settlementRate = "(CASE WHEN o.fx_rate > 0 THEN o.fx_rate ELSE 1 END)"
+const baseRevenueSQL = `(CASE WHEN o.base_total = 0 AND o.total <> 0 AND NOT (o.subtotal > 0 AND o.discount_amount=o.subtotal AND o.shipping_total=0)
+	THEN ROUND(o.total::numeric * ` + settlementRate + `) ELSE o.base_total END
+	+ ROUND((o.customer_shipping_fee::numeric - o.shipping_total) * ` + settlementRate + `))`
+const settlementRevenue = "(" + baseRevenueSQL + " - o.refund_total)"
 
 // SettlementBuckets 按完成时刻统计冻结订单，按记账日独立统计售后调整。
 func (m *OrderModel) SettlementBuckets(ctx context.Context, projectID, status, grain string, from, to time.Time,
@@ -35,10 +40,13 @@ func (m *OrderModel) SettlementBuckets(ctx context.Context, projectID, status, g
 			Group("bucket").Order("bucket").Scan(&settlements).Error; err != nil {
 			return err
 		}
-		return tx.Model(&PostAdjustmentEntity{}).
-			Where("project_id = ? AND adjust_day >= CAST(? AS date) AND adjust_day < CAST(? AS date)", projectID, from.Format(time.DateOnly), to.Format(time.DateOnly)).
-			Where("kind IN ?", []string{"refund", "after_sale_cost"}).
-			Select("date_trunc(?, CAST(adjust_day AS timestamp)) AT TIME ZONE 'UTC' AS bucket, SUM(base_amount) AS adjustments", grain).
+		// 调整按自己的记账日入桶，不能再按原单完结日截断。按订单维度下钻时
+		// 复用相同的支付与来源条件。费用为正，售后冲正的负数也保持原符号。
+		q := tx.Table(PostAdjustmentEntity{}.TableName()+" AS a").
+			Joins("JOIN orders AS o ON o.id = a.order_id AND o.project_id = a.project_id").
+			Where("a.project_id = ? AND a.adjust_day >= CAST(? AS date) AND a.adjust_day < CAST(? AS date)", projectID, from.Format(time.DateOnly), to.Format(time.DateOnly))
+		return f.Apply(q).
+			Select("date_trunc(?, CAST(a.adjust_day AS timestamp)) AT TIME ZONE 'UTC' AS bucket, SUM(a.base_amount) AS adjustments", grain).
 			Group("bucket").Order("bucket").Scan(&adjustments).Error
 	})
 	return settlements, adjustments, err

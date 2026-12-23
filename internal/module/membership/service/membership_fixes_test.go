@@ -1,0 +1,161 @@
+package membershipservice_test
+
+import (
+	"context"
+	"sync"
+	"testing"
+
+	"github.com/google/uuid"
+
+	membershipdto "go_wp/internal/module/membership/dto"
+	membershipenums "go_wp/internal/module/membership/enums"
+	membershipservice "go_wp/internal/module/membership/service"
+)
+
+func TestListTiersTieBreaksByThresholdForAutoUpgrade(t *testing.T) {
+	svc, projectID := newTierTestService(t)
+	ctx := context.Background()
+
+	// 默认等级先创建（id 较小，sort_order=0, threshold=0）。
+	def, err := svc.CreateTier(ctx, &membershipdto.CreateTierReq{
+		ProjectID: projectID, Name: "普通", SortOrder: 0, ThresholdAmount: 0, IsDefault: true,
+	})
+	if err != nil {
+		t.Fatalf("建默认等级失败: %v", err)
+	}
+	// 白银等级后创建（id 较大，同 sort_order=0, threshold=10000）。
+	silver, err := svc.CreateTier(ctx, &membershipdto.CreateTierReq{
+		ProjectID: projectID, Name: "白银", SortOrder: 0, ThresholdAmount: 10000,
+	})
+	if err != nil {
+		t.Fatalf("建白银等级失败: %v", err)
+	}
+	tiers, err := svc.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: projectID})
+	if err != nil {
+		t.Fatalf("ListTiers 失败: %v", err)
+	}
+	if len(tiers) != 2 || tiers[0].ID != silver.ID || tiers[1].ID != def.ID {
+		t.Fatalf("同 sort_order 时高门槛非默认等级必须排在默认等级之前，实际: %+v", tiers)
+	}
+}
+
+func TestSwitchDefaultTierPreservesInvariantAndNoThresholdConflict(t *testing.T) {
+	svc, projectID := newTierTestService(t)
+	ctx := context.Background()
+
+	oldDef, err := svc.CreateTier(ctx, &membershipdto.CreateTierReq{
+		ProjectID: projectID, Name: "默认A", ThresholdAmount: 5000, IsDefault: true,
+	})
+	if err != nil {
+		t.Fatalf("建默认等级失败: %v", err)
+	}
+	if oldDef.ThresholdAmount != 0 {
+		t.Fatalf("默认等级门槛必须恒为 0，实际 %d", oldDef.ThresholdAmount)
+	}
+	// 创建一个非默认且门槛为 0 的等级 C，故意制造 ClearDefaultTx 冲突场景。
+	if _, err := svc.CreateTier(ctx, &membershipdto.CreateTierReq{
+		ProjectID: projectID, Name: "体验C", SortOrder: 1, ThresholdAmount: 0,
+	}); err != nil {
+		t.Fatalf("建等级C失败: %v", err)
+	}
+	silver, err := svc.CreateTier(ctx, &membershipdto.CreateTierReq{
+		ProjectID: projectID, Name: "白银B", SortOrder: 2, ThresholdAmount: 10000,
+	})
+	if err != nil {
+		t.Fatalf("建等级B失败: %v", err)
+	}
+
+	// 将 B 设为默认等级：不应触发 uq_membership_tiers_threshold 冲突，且 B 门槛必须归 0。
+	isDef := true
+	updated, err := svc.UpdateTier(ctx, &membershipdto.UpdateTierReq{
+		ProjectID: projectID, TierID: silver.ID, IsDefault: &isDef,
+	})
+	if err != nil {
+		t.Fatalf("切换默认等级失败: %v", err)
+	}
+	if !updated.IsDefault || updated.ThresholdAmount != 0 {
+		t.Fatalf("新默认等级必须 is_default=true 且 threshold=0，实际 %+v", updated)
+	}
+	afterOld, err := svc.GetTier(ctx, &membershipdto.GetTierReq{ProjectID: projectID, TierID: oldDef.ID})
+	if err != nil {
+		t.Fatalf("读回原默认等级失败: %v", err)
+	}
+	if afterOld.IsDefault || afterOld.ThresholdAmount != 10000 {
+		t.Fatalf("原默认等级应失去默认并承接旧门槛 10000，实际 %+v", afterOld)
+	}
+}
+
+func TestUpdateTierEntitlementsOnlySucceeds(t *testing.T) {
+	svc, projectID := newTierTestService(t)
+	ctx := context.Background()
+
+	tier, err := svc.CreateTier(ctx, &membershipdto.CreateTierReq{
+		ProjectID: projectID, Name: "黄金", ThresholdAmount: 20000,
+	})
+	if err != nil {
+		t.Fatalf("建等级失败: %v", err)
+	}
+	// 仅传入 Entitlements（基本字段全部 nil），不得误报 404。
+	updated, err := svc.UpdateTier(ctx, &membershipdto.UpdateTierReq{
+		ProjectID: projectID,
+		TierID:    tier.ID,
+		Entitlements: []membershipdto.EntitlementReq{
+			{Kind: membershipenums.KindFreeShipping, ValueInt: 1},
+		},
+	})
+	if err != nil {
+		t.Fatalf("仅更新权益不应报错: %v", err)
+	}
+	if v, ok := entitlementOf(updated, membershipenums.KindFreeShipping); !ok || v != 1 {
+		t.Fatalf("权益未落库: %+v", updated.Entitlements)
+	}
+}
+
+func TestSaveEntitlementsConcurrentNoConflict(t *testing.T) {
+	svc, projectID := newTierTestService(t)
+	ctx := context.Background()
+
+	tier, err := svc.CreateTier(ctx, &membershipdto.CreateTierReq{
+		ProjectID: projectID, Name: "铂金", ThresholdAmount: 50000,
+	})
+	if err != nil {
+		t.Fatalf("建等级失败: %v", err)
+	}
+	var wg sync.WaitGroup
+	errs := make(chan error, 6)
+	for i := 0; i < 6; i++ {
+		wg.Add(1)
+		go func(pct int64) {
+			defer wg.Done()
+			_, err := svc.SaveEntitlements(ctx, &membershipdto.SaveEntitlementsReq{
+				ProjectID: projectID, TierID: tier.ID,
+				Items: []membershipdto.EntitlementReq{
+					{Kind: membershipenums.KindFreeShipping, ValueInt: 1},
+					{Kind: membershipenums.KindDiscount, ValueInt: pct},
+				},
+			})
+			if err != nil {
+				errs <- err
+			}
+		}(int64(5 + i))
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatalf("并发 SaveEntitlements 不应触发唯一冲突: %v", err)
+	}
+}
+
+func TestRequireProjectAndSortOrderBounds(t *testing.T) {
+	svc := &membershipservice.Service{}
+	ctx := context.Background()
+
+	if _, err := svc.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: "not-a-uuid"}); err == nil || err.Error() != membershipenums.ErrInvalidParam {
+		t.Fatalf("非 UUID projectId 应返回 ErrInvalidParam，实际 %v", err)
+	}
+	if _, err := svc.CreateTier(ctx, &membershipdto.CreateTierReq{
+		ProjectID: uuid.NewString(), Name: "越界", SortOrder: 2147483648,
+	}); err == nil || err.Error() != membershipenums.ErrInvalidParam {
+		t.Fatalf("超 int32 范围的 sortOrder 应返回 ErrInvalidParam，实际 %v", err)
+	}
+}

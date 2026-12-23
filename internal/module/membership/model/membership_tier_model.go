@@ -37,9 +37,14 @@ func (m *Model) ListTiers(ctx context.Context, projectID string) (list []*TierEn
 func (m *Model) ListTiersTx(ctx context.Context, tx *gorm.DB, projectID string) (list []*TierEntity, err error) {
 	err = tx.WithContext(ctx).Model(&TierEntity{}).
 		Where("project_id = ? AND deleted_at IS NULL", projectID).
-		Order("sort_order DESC, id ASC").
+		Order("sort_order DESC, threshold_amount DESC, is_default ASC, id ASC").
 		Find(&list).Error
 	return list, err
+}
+
+// LockTiersTx 串行化同工程重算，并保持等级优先级与名单读取一致。
+func (m *Model) LockTiersTx(ctx context.Context, tx *gorm.DB, projectID string) ([]*TierEntity, error) {
+	return m.ListTiersTx(ctx, tx.Clauses(clause.Locking{Strength: "UPDATE"}), projectID)
 }
 
 func (m *Model) GetTier(ctx context.Context, projectID string, tierID int64) (e *TierEntity, err error) {
@@ -79,6 +84,29 @@ func (m *Model) GetDefaultTierTx(ctx context.Context, tx *gorm.DB, projectID str
 		return nil, err
 	}
 	return &row, nil
+}
+
+// GetDefaultTierForUpdateTx 加行锁读取当前工程的默认等级（供切换默认等级串行化）。
+func (m *Model) GetDefaultTierForUpdateTx(ctx context.Context, tx *gorm.DB, projectID string) (e *TierEntity, err error) {
+	var row TierEntity
+	if err = tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Model(&TierEntity{}).
+		Where("project_id = ? AND is_default AND deleted_at IS NULL", projectID).
+		First(&row).Error; err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+// NextTempThresholdTx 返回当前工程内严格大于现有所有门槛的临时值（供切换默认等级原子腾挪唯一索引）。
+func (m *Model) NextTempThresholdTx(ctx context.Context, tx *gorm.DB, projectID string) (int64, error) {
+	var maxVal int64
+	if err := tx.WithContext(ctx).Model(&TierEntity{}).
+		Select("COALESCE(MAX(threshold_amount), 0)").
+		Where("project_id = ? AND deleted_at IS NULL", projectID).
+		Scan(&maxVal).Error; err != nil {
+		return 0, err
+	}
+	return maxVal + 1, nil
 }
 
 func (m *Model) CreateTierTx(ctx context.Context, tx *gorm.DB, e *TierEntity) error {

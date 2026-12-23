@@ -53,7 +53,7 @@ func (m *OrderModel) SoldQuantityByRange(ctx context.Context, projectID string, 
 			Select(orderSoldQuantitySelect).
 			Scan(&row).Error
 	})
-	return row, nil
+	return row, err
 }
 
 func orderSalesItemsJoin(tx *gorm.DB) *gorm.DB {
@@ -79,5 +79,5 @@ func (m *OrderModel) TopProductsByRange(ctx context.Context, projectID string, f
 			Limit(limit).
 			Scan(&rows).Error
 	})
-	return rows, nil
+	return rows, err
 }

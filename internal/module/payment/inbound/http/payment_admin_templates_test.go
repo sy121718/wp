@@ -30,10 +30,11 @@ func TestPaymentAdminTemplatesContract(t *testing.T) {
 			file: "transactions.html",
 			contains: []string{
 				`<th class="col-actions">`, `colspan="7"`,
-				`{{money(row.AmountMinor, row.Currency)}}`,
+				`{{row.Currency}} {{row.AmountText}}`,
 				`{{formatTime(row.CreateTime)}}`,
 				`/admin/payments/transactions/detail?project=`,
 			},
+			absent: []string{`money(row.AmountMinor`},
 		},
 		{
 			file: "webhooks.html",
@@ -46,12 +47,12 @@ func TestPaymentAdminTemplatesContract(t *testing.T) {
 		},
 		{
 			file:     "drawers/transaction_detail.html",
-			contains: []string{`data-drawer-fragment`, `data-drawer-readonly`, `{{money(tx.AmountMinor, tx.Currency)}}`},
-			absent:   []string{`data-write`, `<form`},
+			contains: []string{`data-drawer-fragment`, `data-drawer-readonly`, `{{tx.Currency}} {{tx.AmountText}}`, `{{tx.Currency}} {{tx.FeeFixedText}}`},
+			absent:   []string{`data-write`, `<form`, `money(tx.AmountMinor`},
 		},
 		{
 			file:     "drawers/webhook_detail.html",
-			contains: []string{`data-drawer-fragment`, `data-drawer-readonly`, `{{log.PayloadText}}`},
+			contains: []string{`data-drawer-fragment`, `data-drawer-readonly`, `{{log.PayloadText}}`, `log.Direction == "outbound_api"`},
 			absent:   []string{`data-write`, `<form`},
 		},
 		{

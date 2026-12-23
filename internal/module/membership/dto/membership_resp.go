@@ -1,6 +1,9 @@
 package membershipdto
 
-import "go_wp/pkg/utils"
+import (
+	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
+)
 
 type EntitlementResp struct {
 	Kind string `json:"kind"`
@@ -41,10 +44,11 @@ type AssignmentResp struct {
 
 // AssignmentPageResp 是会员归属分页结果：Total 与本页行出自同一事务，Page 已夹到有效范围。
 type AssignmentPageResp struct {
-	Items []*AssignmentResp `json:"list"`
-	Total int64             `json:"total"`
-	Page  int               `json:"page"`
-	Size  int               `json:"size"`
+	Pagination pagination.Page   `json:"-"`
+	Items      []*AssignmentResp `json:"list"`
+	Total      int64             `json:"total"`
+	Page       int               `json:"page"`
+	Size       int               `json:"size"`
 }
 
 type SaveEntitlementsResp struct {

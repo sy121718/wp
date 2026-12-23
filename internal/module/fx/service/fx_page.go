@@ -117,7 +117,7 @@ func defaultQuoteFor(base string) string {
 }
 
 // RateFormData 聚合「手工新增汇率」抽屉所需事实。
-func (s *Service) RateFormData(ctx context.Context, projectID, quote string) (*fxdto.RateFormResp, error) {
-	base, q := s.resolvePair(ctx, strings.TrimSpace(projectID), "", quote)
-	return &fxdto.RateFormResp{Project: strings.TrimSpace(projectID), Base: base, Quote: q}, nil
+func (s *Service) RateFormData(ctx context.Context, projectID, base, quote string) (*fxdto.RateFormResp, error) {
+	resolvedBase, resolvedQuote := s.resolvePair(ctx, strings.TrimSpace(projectID), base, quote)
+	return &fxdto.RateFormResp{Project: strings.TrimSpace(projectID), Base: resolvedBase, Quote: resolvedQuote}, nil
 }

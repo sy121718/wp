@@ -72,11 +72,22 @@ func (Driver) VerifyWebhook(_ context.Context, cfg outbound.ChannelRuntimeConfig
 	if cfg.Secrets["webhook_secret"] == "" {
 		return nil, outbound.ErrSignature
 	}
-	signed, err := webhook.ConstructEvent(in.Body, in.Header.Get("Stripe-Signature"), cfg.Secrets["webhook_secret"])
+	// 端点 API 版本可能与 SDK 内置版本不同步，验签时忽略版本差异但保留时间戳容差校验。
+	signed, err := webhook.ConstructEventWithOptions(in.Body, in.Header.Get("Stripe-Signature"), cfg.Secrets["webhook_secret"], webhook.ConstructEventOptions{IgnoreAPIVersionMismatch: true})
 	if err != nil || signed.Livemode != (cfg.Mode == "live") {
 		return nil, outbound.ErrSignature
 	}
+	if signed.Data == nil {
+		return nil, outbound.ErrGateway
+	}
 	switch signed.Type {
+	case stripeapi.EventTypeRefundCreated, stripeapi.EventTypeRefundUpdated, stripeapi.EventTypeRefundFailed, stripeapi.EventTypeChargeRefundUpdated:
+		var refund stripeapi.Refund
+		if err := json.Unmarshal(signed.Data.Raw, &refund); err != nil {
+			return nil, err
+		}
+		return refundEvent(&refund)
+
 	case "checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed", "checkout.session.expired":
 	default:
 		return &outbound.WebhookEvent{AckBody: "ok"}, nil
@@ -119,13 +130,52 @@ func (d Driver) Refund(ctx context.Context, cfg outbound.ChannelRuntimeConfig, i
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	params := &stripeapi.RefundCreateParams{PaymentIntent: stripeapi.String(ref), Amount: stripeapi.Int64(in.AmountMinor)}
+	params.Metadata = map[string]string{"refund_id": in.RefundID, "refund_no": in.RefundNo, "order_no": in.OrderNo}
 	params.SetIdempotencyKey(in.RefundNo)
 	refund, err := d.client(cfg.Secrets["secret_key"]).V1Refunds.Create(ctx, params)
 	if err != nil {
 		return nil, err
 	}
-	return &outbound.RefundResp{Status: string(refund.Status), ProviderRefundNo: refund.ID}, nil
+	if refund.Amount != in.AmountMinor || !strings.EqualFold(string(refund.Currency), in.Currency) || refund.PaymentIntent == nil || refund.PaymentIntent.ID != ref {
+		return nil, outbound.ErrGateway
+	}
+	event, err := refundEvent(refund)
+	if err != nil {
+		return nil, err
+	}
+	return event.RefundResult(), nil
 }
 
-// InitiateReplayWindow 是发起超时后允许使用原操作键的保守时限。
-func (Driver) InitiateReplayWindow() time.Duration { return 5 * time.Minute }
+func refundEvent(refund *stripeapi.Refund) (*outbound.WebhookEvent, error) {
+	if refund.ID == "" || refund.Amount <= 0 || refund.Currency == "" {
+		return nil, outbound.ErrGateway
+	}
+	e := &outbound.WebhookEvent{IsRefund: true, RefundID: refund.Metadata["refund_id"], RefundNo: refund.Metadata["refund_no"], OrderNo: refund.Metadata["order_no"], ProviderTradeNo: refund.ID, Currency: string(refund.Currency), AmountMinor: refund.Amount, AckBody: "ok"}
+	if refund.PaymentIntent != nil {
+		e.ProviderRequestID = refund.PaymentIntent.ID
+	}
+	switch refund.Status {
+	case stripeapi.RefundStatusSucceeded:
+		e.EventType = outbound.EventRefunded
+	case stripeapi.RefundStatusFailed, stripeapi.RefundStatusCanceled:
+		e.EventType = outbound.EventFailed
+	case stripeapi.RefundStatusPending, stripeapi.RefundStatusRequiresAction:
+		e.EventType = outbound.EventPending
+	default:
+		return nil, outbound.ErrGateway
+	}
+	return e, nil
+}
+
+func (d Driver) QueryRefund(ctx context.Context, cfg outbound.ChannelRuntimeConfig, id string) (*outbound.WebhookEvent, error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	refund, err := d.client(cfg.Secrets["secret_key"]).V1Refunds.Retrieve(ctx, id, nil)
+	if err != nil {
+		return nil, err
+	}
+	if refund.ID != id {
+		return nil, outbound.ErrGateway
+	}
+	return refundEvent(refund)
+}

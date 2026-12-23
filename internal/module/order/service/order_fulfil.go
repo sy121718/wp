@@ -61,7 +61,7 @@ func (s *Service) DispatchPackages(ctx context.Context, req *orderdto.DispatchPa
 		if err != nil {
 			return err
 		}
-		allocated, err := s.orders.PackageQuantitiesTx(ctx, tx, pid, previous)
+		progress, err := s.shipmentProgressTx(ctx, tx, pid, e.ID)
 		if err != nil {
 			return err
 		}
@@ -83,10 +83,10 @@ func (s *Service) DispatchPackages(ctx context.Context, req *orderdto.DispatchPa
 			lines := make([]inventorycontract.OutboundLine, 0, len(p.Lines))
 			for _, l := range p.Lines {
 				it := byItem[l.OrderItemID]
-				if it == nil || l.Quantity <= 0 || l.Quantity > it.Quantity-allocated[l.OrderItemID] {
+				if it == nil || l.Quantity <= 0 || l.Quantity > it.Quantity-progress.allocated[l.OrderItemID] {
 					return orderenums.Err(orderenums.ErrInvalidParam)
 				}
-				allocated[l.OrderItemID] += l.Quantity
+				progress.allocated[l.OrderItemID] += l.Quantity
 				planItems = append(planItems, &ordermodel.PackagePlanItemEntity{
 					ID: uuid.NewString(), ProjectID: pid, PackagePlanID: planID,
 					OrderItemID: l.OrderItemID, Quantity: l.Quantity, CreateTime: now,
@@ -96,7 +96,7 @@ func (s *Service) DispatchPackages(ctx context.Context, req *orderdto.DispatchPa
 			}
 			// 为每包经仓库契约建出库单（不扣库存，仓库发包时才扣）。
 			if _, berr := s.inventory.CreateOutboundTx(ctx, tx, &inventorycontract.OutboundDraft{
-				ProjectID: pid, SourceRef: plan.OutboundSourceRef,
+				ProjectID: pid, SourceRef: plan.OutboundSourceRef, ReservationRef: e.OrderNo,
 				ReceiverName: e.ShipName, ReceiverPhone: e.ShipPhone, ReceiverCountry: e.ShipCountry,
 				ReceiverProvince: e.ShipProvince, ReceiverCity: e.ShipCity, ReceiverDistrict: e.ShipDistrict,
 				ReceiverAddress: e.ShipAddress, ReceiverZip: e.ShipZip,
@@ -155,9 +155,10 @@ func (s *Service) SyncFulfillment(ctx context.Context, projectID string, orderID
 		}
 		refs := make([]string, 0, len(plans))
 		for _, p := range plans {
-			if p.OutboundSourceRef != "" {
-				refs = append(refs, p.OutboundSourceRef)
+			if p.Status == "cancelled" || p.OutboundSourceRef == "" {
+				continue
 			}
+			refs = append(refs, p.OutboundSourceRef)
 		}
 		factsByRef, ferr := s.inventory.OutboundFactsByRefsTx(ctx, tx, projectID, refs)
 		if ferr != nil {
@@ -165,6 +166,9 @@ func (s *Service) SyncFulfillment(ctx context.Context, projectID string, orderID
 		}
 		shipped, total := 0, 0
 		for _, p := range plans {
+			if p.Status == "cancelled" {
+				continue
+			}
 			total++
 			facts := factsByRef[p.OutboundSourceRef]
 			if facts != nil {
@@ -181,7 +185,7 @@ func (s *Service) SyncFulfillment(ctx context.Context, projectID string, orderID
 		case shipped == 0:
 			next = orderStatusReadyToShip
 		case shipped == total:
-			complete, err := s.allItemsAllocatedTx(ctx, tx, e, plans)
+			complete, err := s.allItemsAllocatedTx(ctx, tx, e)
 			if err != nil {
 				return err
 			}
@@ -276,16 +280,11 @@ func (s *Service) RefundNoReturn(ctx context.Context, req *orderdto.RefundNoRetu
 		}
 		currency := orFallback(e.Currency, "CNY")
 		amount := int64(math.Round(req.Amount * 100))
-		maxRefund := e.Total
-		if delta := e.CustomerShippingFee - e.ShippingTotal; delta > 0 {
-			maxRefund += delta
-		}
-		alreadyRefunded, rerr := s.orders.SumOrderCommittedRefundTx(ctx, tx, pid, e.ID)
-		if rerr != nil {
-			return rerr
-		}
-		if amount <= 0 || alreadyRefunded+amount > maxRefund {
+		if amount <= 0 {
 			return orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		if err := s.checkRefundLimitTx(ctx, tx, e, amount); err != nil {
+			return err
 		}
 		if ferr := s.orders.InsertFeeTx(ctx, tx, &ordermodel.FeeEntity{
 			ID: uuid.NewString(), ProjectID: pid, OrderID: e.ID, Kind: "refund",
@@ -327,7 +326,7 @@ func (s *Service) ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceIte
 			return orderenums.Err(orderenums.ErrOrderFrozen)
 		}
 		switch e.Status {
-		case ordermodel.OrderStatusPaid, orderStatusReadyToShip, orderStatusPartialShipped, orderStatusReshipping:
+		case ordermodel.OrderStatusPaid, orderStatusReadyToShip:
 		default:
 			return orderenums.Err(orderenums.ErrStatusTransition)
 		}
@@ -345,12 +344,50 @@ func (s *Service) ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceIte
 		if old == nil {
 			return orderenums.Err(orderenums.ErrInvalidParam)
 		}
+		// 已分配分包或已发货的订单行禁止整行换品，避免与出库/预占账本失配。
+		progress, perr := s.shipmentProgressTx(ctx, tx, pid, e.ID)
+		if perr != nil {
+			return perr
+		}
+		if progress.allocated[old.ID] > 0 || progress.shipped[old.ID] > 0 {
+			return orderenums.Err(orderenums.ErrStatusTransition)
+		}
 		newCode := strings.ToUpper(strings.TrimSpace(req.NewSKUCode))
 		newVariantID := strings.TrimSpace(req.NewVariantID)
 		newProductID := strings.TrimSpace(req.NewProductID)
-		// 换品直接改写整行 SKU 与预占：必须提供完整新 SKU/变体且数量与原行一致，防止部分换品破坏预占账。
-		if newCode == "" || newVariantID == "" || req.Quantity != old.Quantity {
+		// 换品直接改写整行 SKU 与预占：必须提供完整新商品/变体/SKU 且数量与原行一致，防止部分换品破坏预占账。
+		if newCode == "" || newVariantID == "" || newProductID == "" || req.Quantity != old.Quantity {
 			return orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		// 校验新变体快照并按组合商品 SKU 构成展开预占与订单行快照。
+		newSKULines := []ordermodel.SKULine{{SKUCode: newCode, Qty: 1}}
+		if s.product != nil {
+			snaps, serr := s.product.VariantSnapshots(ctx, []string{newVariantID}, pid)
+			if serr != nil {
+				return serr
+			}
+			if len(snaps) == 0 || snaps[0] == nil {
+				return orderenums.Err(orderenums.ErrInvalidParam)
+			}
+			sn := snaps[0]
+			if sn.ProductID != "" && sn.ProductID != newProductID {
+				return orderenums.Err(orderenums.ErrInvalidParam)
+			}
+			if sn.SKU != "" && !strings.EqualFold(sn.SKU, newCode) {
+				return orderenums.Err(orderenums.ErrInvalidParam)
+			}
+			if len(sn.SKULines) > 0 {
+				expanded := make([]ordermodel.SKULine, 0, len(sn.SKULines))
+				for _, l := range sn.SKULines {
+					if strings.TrimSpace(l.SKUCode) == "" || l.Qty <= 0 {
+						continue
+					}
+					expanded = append(expanded, ordermodel.SKULine{SKUCode: strings.ToUpper(strings.TrimSpace(l.SKUCode)), Qty: l.Qty})
+				}
+				if len(expanded) > 0 {
+					newSKULines = expanded
+				}
+			}
 		}
 		// 释放旧预占（按旧 SKU 构成，必须带 VariantID）。
 		oldReserveLines := make([]inventorycontract.ReserveStockLine, 0)
@@ -368,14 +405,18 @@ func (s *Service) ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceIte
 				return rerr
 			}
 		}
-		// 预占新品（按新 SKU + 新变体，必须带 NewVariantID）。
+		// 预占新品（按展开后的 SKU 构成逐行预占）。
+		newReserveLines := make([]inventorycontract.ReserveStockLine, 0, len(newSKULines))
+		for _, l := range newSKULines {
+			newReserveLines = append(newReserveLines, inventorycontract.ReserveStockLine{
+				ProductID: newProductID, VariantID: newVariantID,
+				SKUCode: l.SKUCode, Quantity: l.Qty * req.Quantity,
+			})
+		}
 		if s.inventory != nil {
 			if rerr := s.inventory.ReserveStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
 				ProjectID: pid, SourceType: "order", SourceRef: e.OrderNo,
-				Remark: "换品预占新品", Lines: []inventorycontract.ReserveStockLine{{
-					ProductID: newProductID, VariantID: newVariantID,
-					SKUCode: newCode, Quantity: req.Quantity,
-				}},
+				Remark: "换品预占新品", Lines: newReserveLines,
 			}); rerr != nil {
 				return rerr
 			}
@@ -394,9 +435,7 @@ func (s *Service) ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceIte
 		// 同步当前展示与分包使用的 SKU 构成（原购历史留在 item_replacements 不可删）。
 		updateFields := map[string]any{
 			"sku": newCode, "variant_id": newVariantID, "product_id": newProductID,
-		}
-		if newCode != "" {
-			updateFields["sku_lines"] = ordermodel.EncodeSKULines([]ordermodel.SKULine{{SKUCode: newCode, Qty: 1}})
+			"sku_lines": ordermodel.EncodeSKULines(newSKULines),
 		}
 		return s.items.UpdateFieldsTx(ctx, tx, old.ID, updateFields)
 	})
@@ -464,17 +503,17 @@ func uint64Ptr(v uint64) *uint64 { return &v }
 
 func stringPtr(v string) *string { return &v }
 
-func (s *Service) allItemsAllocatedTx(ctx context.Context, tx *gorm.DB, e *ordermodel.OrderEntity, plans []*ordermodel.PackagePlanEntity) (bool, error) {
+func (s *Service) allItemsAllocatedTx(ctx context.Context, tx *gorm.DB, e *ordermodel.OrderEntity) (bool, error) {
 	items, err := s.items.ListByOrderIDTx(ctx, tx, e.ID)
 	if err != nil {
 		return false, err
 	}
-	allocated, err := s.orders.PackageQuantitiesTx(ctx, tx, e.ProjectID, plans)
+	progress, err := s.shipmentProgressTx(ctx, tx, e.ProjectID, e.ID)
 	if err != nil {
 		return false, err
 	}
 	for _, item := range items {
-		if item.ParentItemID == nil && allocated[item.ID] < item.Quantity {
+		if item.ParentItemID == nil && progress.allocated[item.ID] < item.Quantity {
 			return false, nil
 		}
 	}

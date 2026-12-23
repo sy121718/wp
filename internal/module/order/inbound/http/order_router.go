@@ -43,7 +43,7 @@ func setupOrderRoutes(api *web.Router, svc ordercontract.OrderService) {
 	g.JSON().GET("/item/list", h.ListItems)
 	g.JSON().GET("/log/list", h.ListLogs)
 
-	g.Fragment().POST("/create", h.CreateOrder)
+	g.JSON().POST("/create", h.CreateOrder)
 	g.Fragment().POST("/status", h.ChangeStatus)
 	g.Fragment().POST("/cancel", h.CancelOrder)
 	g.Fragment().POST("/refund", h.RefundOrder)
@@ -73,7 +73,7 @@ func setupOrderRoutes(api *web.Router, svc ordercontract.OrderService) {
 	carg.Fragment().POST("/update", h.UpdateCarrier)
 
 	g.JSON().GET("/currency/rate", h.GetCurrencyRate)
-	g.Fragment().POST("/currency/rate", h.SetCurrencyRate)
+	g.JSON().POST("/currency/rate", h.SetCurrencyRate)
 
 	rgp := g.Group("/return")
 	rgp.JSON().GET("/list", h.ListReturns)
@@ -203,7 +203,7 @@ func (m *OrderModule) Setup() {
 	setupOrderPages(p.AdminPages, m.Service, m.Deps.Projects, m.Deps.Sites, m.Deps.Products,
 		m.Deps.Inventory, m.Deps.Dict, m.Deps.Assignables, assignment.NewStore(p.DB), m.Deps.StockAlerts)
 	setupOrderPublicRoutes(p.Router, m.Service, m.Deps.PublicMiddleware...)
-	RegisterOrderCorrections(m.Deps.Corrections, m.Service)
+	m.Service.RegisterOrderCorrections(m.Deps.Corrections)
 }
 
 // setupOrderPages 挂订单后台页面组；它只由 Setup 调用。
@@ -366,7 +366,7 @@ func setupOrderWorkbenchPages(pages *web.Router, h *orderWorkbenchHandle) {
 	pages.Fragment().POST("/orders/shipping-address", mw.CasbinMiddlewareForPath("/admin/orders/shipping-address"), h.SaveShippingAddress).Name("admin.order.shippingAddress")
 	pages.Fragment().POST("/orders/bulk-finish", mw.CasbinMiddlewareForPath("/admin/orders/bulk-finish"), h.BulkFinish).Name("admin.order.bulkFinish")
 	pages.Page().GET("/returns", mw.PageAuthz("/admin/returns"), h.AftersaleWorkbench).Name("admin.order.returns")
-	pages.Page().GET("/returns/order-lookup", mw.CasbinMiddlewareForPath("/admin/returns/order-lookup"), h.WorkbenchOrderLookup).Name("admin.order.returnOrderLookup")
+	pages.JSON().GET("/returns/order-lookup", mw.CasbinMiddlewareForPath("/admin/returns/order-lookup"), h.WorkbenchOrderLookup).Name("admin.order.returnOrderLookup")
 	pages.Fragment().GET("/returns/new", mw.PageAuthz("/admin/returns/new"), h.AftersaleDrawer).Name("admin.order.returnNew")
 	pages.Fragment().POST("/returns/create", mw.CasbinMiddlewareForPath("/admin/returns/create"), h.CreateAftersale).Name("admin.order.returnCreate")
 	pages.Fragment().POST("/returns/refund", mw.CasbinMiddlewareForPath("/admin/returns/refund"), h.ConfirmAftersaleRefund).Name("admin.order.returnRefund")
