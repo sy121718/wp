@@ -392,10 +392,10 @@ func mergeSEOFields(entityType string, data map[string]any) {
 	if entityType != "article" || data == nil {
 		return
 	}
-	if v, ok := data["title"]; ok {
+	if v, ok := data["title"]; ok && strings.TrimSpace(scalarString(data["seoTitle"])) == "" {
 		data["seoTitle"] = v
 	}
-	if v, ok := data["excerpt"]; ok {
+	if v, ok := data["excerpt"]; ok && strings.TrimSpace(scalarString(data["seoDescription"])) == "" {
 		data["seoDescription"] = v
 	}
 }
@@ -426,6 +426,8 @@ func (r *entityResolver) ResolveString(field string) (string, error) {
 
 func scalarString(v any) string {
 	switch x := v.(type) {
+	case nil:
+		return ""
 	case string:
 		return x
 	case float64:
@@ -482,12 +484,12 @@ var _ core.EntityFieldSource = (*entityFieldSource)(nil)
 
 var _ contentcontract.SearchPort = (*Service)(nil)
 
-func (s *Service) SearchArticles(ctx context.Context, projectID, keyword string, limit int) (hits []*contentcontract.ArticleSearchHit, err error) {
+func (s *Service) SearchArticles(ctx context.Context, projectID, keyword string, allowedIDs []string, limit int) (hits []*contentcontract.ArticleSearchHit, err error) {
 	keyword = strings.TrimSpace(keyword)
 	if keyword == "" {
 		return nil, nil
 	}
-	rows, err := s.m.SearchArticles(ctx, projectID, contentcontract.EntityTypeArticle, keyword, limit)
+	rows, err := s.m.SearchArticles(ctx, projectID, contentcontract.EntityTypeArticle, keyword, allowedIDs, limit)
 	if err != nil {
 		return nil, err
 	}

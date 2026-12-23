@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	"go_wp/internal/module/navigation/dto"
@@ -30,6 +31,19 @@ func (s *Service) SwapMove(ctx context.Context, req *navigationdto.SwapMoveReq) 
 	if id == "" || (dir != dirUp && dir != dirDown) {
 		return nil, navigationenums.Err(navigationenums.ErrInvalidParam)
 	}
+	parsedID, perr := uuid.Parse(id)
+	if perr != nil {
+		return nil, navigationenums.Err(navigationenums.ErrInvalidParam)
+	}
+	id = parsedID.String()
+	wantProject := strings.TrimSpace(req.ProjectID)
+	if wantProject != "" {
+		parsedProj, pperr := uuid.Parse(wantProject)
+		if pperr != nil {
+			return nil, navigationenums.Err(navigationenums.ErrInvalidParam)
+		}
+		wantProject = parsedProj.String()
+	}
 
 	item, err := s.locateNavigation(ctx, id)
 	if err != nil {
@@ -38,8 +52,7 @@ func (s *Service) SwapMove(ctx context.Context, req *navigationdto.SwapMoveReq) 
 		}
 		return nil, err
 	}
-	if want := strings.TrimSpace(req.ProjectID); want != "" && want != item.ProjectID {
-
+	if wantProject != "" && wantProject != item.ProjectID {
 		return nil, navigationenums.Err(navigationenums.ErrInvalidParam)
 	}
 	var (

@@ -33,8 +33,8 @@ const (
 )
 
 func (h *Handle) navEditFailure(c *web.Ctx, err error, echo navigationdto.NavigationEditEcho) {
-	// 失败只交结果事实：页面不再静默跳转，也不携带后端导航头。
-	navNotify(c, false, navigationErrMsg(c, err))
+	// 保留错误真实状态码（409 冲突 / 500 内部错误等），避免经 FailMessage 全部降级为 400。
+	pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
 }
 
 func (h *Handle) navEditOwnedRow(c *web.Ctx, echo navigationdto.NavigationEditEcho) bool {
@@ -316,7 +316,7 @@ func navEditEchoOf(form *navigationdto.PanelForm) navigationdto.NavigationEditEc
 	}
 	return navigationdto.NavigationEditEcho{
 		ID: strings.TrimSpace(form.ID), ProjectID: strings.TrimSpace(form.ProjectID), SiteID: strings.TrimSpace(form.SiteID),
-		Kind: strings.TrimSpace(form.Kind),
+		Kind:  strings.TrimSpace(form.Kind),
 		Title: form.Title, Path: form.Path, Target: form.Target, UpdatedAt: form.ExpectedUpdatedAt,
 		PanelBlockID: form.PanelBlockID, PanelWidth: form.PanelWidth,
 	}
@@ -444,7 +444,7 @@ func (h *Handle) PanelCreate(c *web.Ctx) {
 	}
 	if h.blocks == nil {
 		logger.Scene("page").With("project", projectID).Error(errPanelUnavailable, "新建面板块失败：块能力未装配")
-		navNotify(c, false, pageview.InternalMsg())
+		pageview.FailStatus(c, http.StatusInternalServerError, navigationErrScene, facing.New(navigationInternalKey))
 		return
 	}
 	name := panelBlockName(navTr(c), kind, title)
@@ -453,7 +453,7 @@ func (h *Handle) PanelCreate(c *web.Ctx) {
 	})
 	if err != nil {
 		logger.Scene("page").With("project_id", projectID).Error(err, "新建面板块失败")
-		navNotify(c, false, navigationErrMsg(c, err))
+		pageview.FailStatus(c, navigationErrorStatus(err), navigationErrScene, navigationFailure(c, err))
 		return
 	}
 

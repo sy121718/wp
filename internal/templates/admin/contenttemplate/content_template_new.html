@@ -11,7 +11,7 @@
     <x-form id="ct-template-create-form" action="/admin/content-templates/create" :next='cancel' :cancelHref='cancel' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("tplNewBtn", "新建模板")' :allowed="true">
         <input type="hidden" name="project" value="{{.SelectedProject}}">
         <x-field id="ct-template-name" :label='t("tplNameLabel", "新模板名")' required>
-        <input type="text" class="form-input" id="ct-template-name" name="name" maxlength="100" required autocomplete="off">
+        <x-input type="text" id="ct-template-name" name="name" maxlength="100" required autocomplete="off" />
         </x-field>
         <x-field id="ct-template-type" :label='t("tplTypeLabel", "模板类型")' required>
         <select class="form-select" id="ct-template-type" name="entityType">
@@ -23,12 +23,13 @@
             </optgroup>
             <optgroup label="{{t("tplCatProd", "商品模板")}}">
                 <option value="product">{{t("tplEntityProd", "商品模板")}}</option>
-                <option value="category">{{t("tplEntityCat", "分类归档")}}</option>
-                <option value="brand">{{t("tplEntityBrand", "品牌归档")}}</option>
+                <option value="product_category">{{t("tplEntityCat", "分类归档")}}</option>
+                <option value="product_brand">{{t("tplEntityBrand", "品牌归档")}}</option>
+                <option value="product_tag">{{t("tplEntityTag", "标签归档")}}</option>
             </optgroup>
             <optgroup label="{{t("tplCatArt", "文章模板")}}">
                 <option value="article" selected>{{t("tplEntityArt", "文章模板")}}</option>
-                <option value="tag">{{t("tplEntityTag", "标签归档")}}</option>
+                <option value="article_category">{{t("ctEntArtCat", "文章分类")}}</option>
             </optgroup>
             <optgroup label="{{t("tplCatCom", "电商与系统页")}}">
                 <option value="commerce">{{t("tplEntCom", "电商核心页")}}</option>

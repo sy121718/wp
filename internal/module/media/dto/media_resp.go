@@ -1,6 +1,7 @@
 package mediadto
 
 import (
+	"go_wp/pkg/pagination"
 	"strings"
 
 	json "go_wp/pkg/jsonx"
@@ -63,10 +64,11 @@ type DownloadPlan struct {
 }
 
 type ListResp struct {
-	Total int64            `json:"total"`
-	Page  int              `json:"page"`
-	Limit int              `json:"limit"`
-	List  []AttachmentResp `json:"list"`
+	Pagination pagination.Page  `json:"pagination"`
+	Total      int64            `json:"total"`
+	Page       int              `json:"page"`
+	Limit      int              `json:"limit"`
+	List       []AttachmentResp `json:"list"`
 
 	NextCursor string `json:"next_cursor,omitempty"`
 }

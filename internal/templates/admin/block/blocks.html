@@ -1,7 +1,6 @@
 {* admin/blocks.html — 全局块列表：一张表、筛选、批量、行操作。
    新建走 /admin/blocks/new，编辑走 /admin/blocks/edit；待重建影响面统一在页面域的全站清单里看。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{import "components/block_row.html"}}
 {{block pageTitle()}}{{t("blkHeading", "全局块")}}{{end}}
 {{block body()}}
@@ -19,12 +18,12 @@
 <div class="stack">
     {{if len(.Projects) == 0}}
     <section class="card list-card">
-        {{yield emptyStateOpen()}}
+        <x-empty>
             <p class="empty-title">{{t("blkNoProjectTtl", "还没有站点工程")}}</p>
             <div class="empty-actions">
                 <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{t("uiActionPages", "页面管理")}}</a>
             </div>
-        {{yield emptyStateClose()}}
+        </x-empty>
     </section>
     {{else}}
     {{if isset(.StaleImpact)}}
@@ -42,8 +41,7 @@
     <div class="filter-fields">
         <div class="filter-field">
             <label for="block-filter-keyword">{{t("blkFltKeyword", "关键词")}}</label>
-            <input type="text" class="form-input filter-search" id="block-filter-keyword" data-filter-input
-                   placeholder="{{t("blkFilterHint", "名称 / 类型 / 复用方式")}}" autocomplete="off">
+            <x-input type="text" class="form-input filter-search" id="block-filter-keyword" data-filter-input :placeholder='t("blkFilterHint", "名称 / 类型 / 复用方式")' autocomplete="off" />
         </div>
     </div>
     </x-list-filter>
@@ -92,12 +90,12 @@
                 <tbody>
                 {{if !hasData}}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                    {{yield emptyStateOpen()}}
+                    <x-empty>
                         <p class="empty-title">{{ t("blkListEmpty", "还没有全局块。") }}</p>
                         {{if canCreate}}
                         <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.block.blocksNew", "project", selectedProject) }}">＋ {{t("blkCreate", "新建并编辑")}}</a></div>
                         {{end}}
-                    {{yield emptyStateClose()}}
+                    </x-empty>
                 </td></tr>
                 {{else}}
                 {{range _, b := .Headers}}{{yield blockRow(b=b, canBulk=canBulk, canUpdate=canUpdate, canDelete=canDelete, hasActions=hasActions, canViewMeta=canViewMeta)}}{{end}}

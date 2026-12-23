@@ -7,6 +7,7 @@ import (
 
 	"gorm.io/gorm"
 
+	contentcontract "go_wp/internal/module/content/contract"
 	contentmodel "go_wp/internal/module/content/model"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/l10n"
@@ -46,11 +47,15 @@ func (s *Service) L10nProvider() l10n.Provider {
 func (p *articleL10nProvider) EntityType() string { return l10n.EntityArticle }
 
 func (p *articleL10nProvider) VerifyOwner(ctx context.Context, tx *gorm.DB, projectID, entityID string) error {
-	if _, err := p.m.GetTx(ctx, tx, projectID, entityID); err != nil {
+	e, err := p.m.GetTx(ctx, tx, projectID, entityID)
+	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return l10n.ErrNotFound
 		}
 		return err
+	}
+	if e.EntityType != contentcontract.EntityTypeArticle {
+		return l10n.ErrNotFound
 	}
 	return nil
 }
@@ -62,6 +67,9 @@ func (p *articleL10nProvider) Slots(ctx context.Context, tx *gorm.DB, projectID,
 			return nil, l10n.ErrNotFound
 		}
 		return nil, err
+	}
+	if e.EntityType != contentcontract.EntityTypeArticle {
+		return nil, l10n.ErrNotFound
 	}
 	return extractArticleSlots(e)
 }
@@ -77,7 +85,7 @@ func (p *articleL10nProvider) SlotsBatch(ctx context.Context, tx *gorm.DB, proje
 		return nil, err
 	}
 	for _, e := range rows {
-		if e == nil {
+		if e == nil || e.EntityType != contentcontract.EntityTypeArticle {
 			continue
 		}
 		slots, uerr := extractArticleSlots(e)

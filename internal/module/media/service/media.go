@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"go_wp/pkg/pagination"
 	"io"
 	"mime/multipart"
 	"net/url"
@@ -21,6 +22,7 @@ import (
 	mediadto "go_wp/internal/module/media/dto"
 	mediaenums "go_wp/internal/module/media/enums"
 	mediamodel "go_wp/internal/module/media/model"
+	"go_wp/pkg/database"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/storage/upload"
 )
@@ -32,16 +34,63 @@ func (s *Service) compensateDelete(ctx context.Context, id uint64) {
 	}
 }
 
+func (s *Service) removeLocalObjectBestEffort(key string, attachmentID uint64) {
+	if strings.TrimSpace(key) == "" {
+		return
+	}
+	abs, err := localObjectPath(key)
+	if err != nil || abs == "" {
+		return
+	}
+	if rerr := os.Remove(abs); rerr != nil && !errors.Is(rerr, os.ErrNotExist) {
+		logger.Scene("media").With("attachmentId", attachmentID).With("path", key).
+			Error(rerr, "上传事务回滚后清理已落盘文件失败")
+	}
+}
+
+const maxMIMETypeLen = 100
+
+func normalizeContentMIME(raw string) string {
+	v := strings.TrimSpace(raw)
+	if i := strings.IndexByte(v, ';'); i >= 0 {
+		v = strings.TrimSpace(v[:i])
+	}
+	v = strings.ToLower(v)
+	if len(v) > maxMIMETypeLen {
+		v = v[:maxMIMETypeLen]
+	}
+	return v
+}
+
 func detectContentMIME(src multipart.File, declared string) string {
 	head := make([]byte, 512)
 	n, _ := src.Read(head)
 	if _, err := src.Seek(0, io.SeekStart); err != nil {
-		return declared
+		return normalizeContentMIME(declared)
 	}
 	if detected := upload.DetectMIME(head[:n]); detected != "" {
-		return detected
+		return normalizeContentMIME(detected)
 	}
-	return declared
+	return normalizeContentMIME(declared)
+}
+
+func classifyUploadError(err error) error {
+	if err == nil {
+		return nil
+	}
+	msg := err.Error()
+	switch {
+	case strings.Contains(msg, "上传文件大小超限"):
+		return mediaenums.ErrDetail(mediaenums.ErrUploadTooLarge, msg)
+	case strings.Contains(msg, "上传文件为空"):
+		return mediaenums.Err(mediaenums.ErrUploadEmpty)
+	case strings.Contains(msg, "上传扩展名不允许"),
+		strings.Contains(msg, "上传 MIME 类型"),
+		strings.Contains(msg, "上传内容被拒绝"):
+		return mediaenums.ErrDetail(mediaenums.ErrUploadRejected, msg)
+	default:
+		return mediaenums.ErrDetail(mediaenums.ErrUploadFailed, msg)
+	}
 }
 
 func (s *Service) Upload(ctx context.Context, file *multipart.FileHeader, categoryID *uint64) (*mediadto.AttachmentResp, error) {
@@ -107,7 +156,7 @@ func (s *Service) Upload(ctx context.Context, file *multipart.FileHeader, catego
 	}, upload.Request{ObjectKey: objectKey})
 	if err != nil {
 		s.compensateDelete(ctx, entity.ID)
-		return nil, mediaenums.ErrDetail(mediaenums.ErrUploadFailed, err.Error())
+		return nil, classifyUploadError(err)
 	}
 
 	entity.FilePath = result.Key
@@ -137,8 +186,19 @@ func (s *Service) Upload(ctx context.Context, file *multipart.FileHeader, catego
 		}
 		return s.vm.CreateBatchTx(ctx, tx, variantRecordsFor(entity, variantStatus))
 	}); terr != nil {
-
+		if result.Provider == "local" || result.Provider == "" {
+			s.removeLocalObjectBestEffort(result.Key, entity.ID)
+		}
 		s.compensateDelete(ctx, entity.ID)
+		if database.IsUniqueViolation(terr) {
+			if existing, derr := s.am.GetByMD5AndType(ctx, md5hex, fileType); derr == nil && existing != nil {
+				resp := entityToResp(existing)
+				resp.Duplicate = true
+				list := []mediadto.AttachmentResp{*resp}
+				s.fillVariants(ctx, list)
+				return &list[0], nil
+			}
+		}
 		return nil, mediaenums.ErrDetail(mediaenums.ErrUploadFailed, terr.Error())
 	}
 
@@ -166,7 +226,7 @@ func (s *Service) List(ctx context.Context, req *mediadto.ListReq) (*mediadto.Li
 	var total int64
 	var err error
 	if req.Cursor == "" {
-		list, total, err = s.am.List(ctx, req.FileType, req.CategoryID, req.Uncategorized, req.Search, req.GetOffset(), limit)
+		list, total, err = s.am.List(ctx, req.FileType, req.CategoryID, req.Uncategorized, req.Search, pagination.PageOffset(req.GetPage(), limit), limit)
 	} else {
 		after, afterID, decodeErr := decodeMediaCursor(req.Cursor)
 		if decodeErr != nil {
@@ -178,6 +238,13 @@ func (s *Service) List(ctx context.Context, req *mediadto.ListReq) (*mediadto.Li
 		return nil, err
 	}
 
+	pg := pagination.NewPage(total, req.GetPage(), limit)
+	if req.Cursor == "" && total > 0 && req.GetPage() != pg.Page {
+		list, _, err = s.am.List(ctx, req.FileType, req.CategoryID, req.Uncategorized, req.Search, pg.Start-1, limit)
+		if err != nil {
+			return nil, err
+		}
+	}
 	resps := make([]mediadto.AttachmentResp, 0, len(list))
 	for _, e := range list {
 		resps = append(resps, *entityToResp(&e))
@@ -185,7 +252,7 @@ func (s *Service) List(ctx context.Context, req *mediadto.ListReq) (*mediadto.Li
 
 	s.fillVariants(ctx, resps)
 
-	res := &mediadto.ListResp{Total: total, Page: req.GetPage(), Limit: limit, List: resps}
+	res := &mediadto.ListResp{Pagination: pg, Total: total, Page: pg.Page, Limit: limit, List: resps}
 	if len(resps) == limit && len(resps) > 0 {
 		last := list[len(list)-1]
 		res.NextCursor = encodeMediaCursor(last.CreateTime, last.ID)
@@ -264,6 +331,8 @@ func (s *Service) Delete(ctx context.Context, req *mediadto.DeleteReq) error {
 	if req == nil || req.ID == 0 {
 		return mediaenums.Err(mediaenums.MsgBadRequest)
 	}
+	unlock := s.lockAttachment(req.ID)
+	defer unlock()
 	_, err := s.am.GetByID(ctx, req.ID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -384,31 +453,37 @@ func (s *Service) CreateCategory(ctx context.Context, req *mediadto.CategoryCrea
 	if name == "" {
 		return nil, mediaenums.Err(mediaenums.ErrFileCategoryNameRequired)
 	}
-	if req.ParentID > 0 {
-		if _, err := s.cm.GetCategory(ctx, req.ParentID); err != nil {
-			return nil, mediaenums.Err(mediaenums.ErrFileCategoryParentNotFound)
+	var entity *mediamodel.FileCategoryEntity
+	if err := s.cm.Transaction(ctx, func(tx *gorm.DB) error {
+		if lerr := s.cm.LockTreeTx(ctx, tx); lerr != nil {
+			return lerr
 		}
-	}
-	siblings, err := s.cm.ListAll(ctx)
-	if err != nil {
-		return nil, err
-	}
-	for _, c := range siblings {
-		if c.ParentID == req.ParentID && strings.EqualFold(c.CategoryName, name) {
-			return nil, mediaenums.Err(mediaenums.ErrFileCategoryNameDuplicated)
+		if req.ParentID > 0 {
+			if _, err := s.cm.GetCategoryTx(ctx, tx, req.ParentID); err != nil {
+				return mediaenums.Err(mediaenums.ErrFileCategoryParentNotFound)
+			}
 		}
-	}
-	now := time.Now()
-	entity := &mediamodel.FileCategoryEntity{
-		CategoryName: name,
-		CategoryCode: fmt.Sprintf("cat_%d", now.UnixNano()),
-		ParentID:     req.ParentID,
-		SortOrder:    req.SortOrder,
-		Status:       1,
-		CreateTime:   &now,
-		UpdateTime:   &now,
-	}
-	if err := s.cm.CreateCategory(ctx, entity); err != nil {
+		siblings, err := s.cm.ListAllTx(ctx, tx)
+		if err != nil {
+			return err
+		}
+		for _, c := range siblings {
+			if c.ParentID == req.ParentID && strings.EqualFold(c.CategoryName, name) {
+				return mediaenums.Err(mediaenums.ErrFileCategoryNameDuplicated)
+			}
+		}
+		now := time.Now()
+		entity = &mediamodel.FileCategoryEntity{
+			CategoryName: name,
+			CategoryCode: fmt.Sprintf("cat_%d", now.UnixNano()),
+			ParentID:     req.ParentID,
+			SortOrder:    req.SortOrder,
+			Status:       1,
+			CreateTime:   &now,
+			UpdateTime:   &now,
+		}
+		return s.cm.CreateCategoryTx(ctx, tx, entity)
+	}); err != nil {
 		return nil, err
 	}
 	return &mediadto.CategoryTreeNode{
@@ -422,53 +497,67 @@ func (s *Service) CreateCategory(ctx context.Context, req *mediadto.CategoryCrea
 }
 
 func (s *Service) UpdateCategory(ctx context.Context, req *mediadto.CategoryUpdateReq) error {
-	current, err := s.cm.GetCategory(ctx, req.ID)
-	if err != nil {
-		return mediaenums.Err(mediaenums.ErrFileCategoryNotFound)
-	}
-
-	newParent := current.ParentID
-	if req.ParentID != nil {
-		newParent = *req.ParentID
-	}
-	patch := mediamodel.CategoryPatch{UpdatedAt: time.Now()}
-	if req.CategoryName != nil && strings.TrimSpace(*req.CategoryName) != "" {
-		name := strings.TrimSpace(*req.CategoryName)
-
-		siblings, err := s.cm.ListAll(ctx)
+	return s.cm.Transaction(ctx, func(tx *gorm.DB) error {
+		if lerr := s.cm.LockTreeTx(ctx, tx); lerr != nil {
+			return lerr
+		}
+		current, err := s.cm.GetCategoryTx(ctx, tx, req.ID)
 		if err != nil {
-			return err
+			return mediaenums.Err(mediaenums.ErrFileCategoryNotFound)
 		}
-		for _, c := range siblings {
-			if c.ID != req.ID && c.ParentID == newParent && strings.EqualFold(c.CategoryName, name) {
-				return mediaenums.Err(mediaenums.ErrFileCategoryNameDuplicated)
-			}
-		}
-		patch.CategoryName = &name
-	}
-	if req.SortOrder != nil {
-		patch.SortOrder = req.SortOrder
-	}
-	if req.ParentID != nil {
-		if newParent == req.ID {
-			return mediaenums.Err(mediaenums.ErrFileCategoryCycle)
-		}
-		if newParent > 0 {
-			if _, err := s.cm.GetCategory(ctx, newParent); err != nil {
-				return mediaenums.Err(mediaenums.ErrFileCategoryParentNotFound)
-			}
 
-			all, err := s.cm.ListAll(ctx)
-			if err != nil {
-				return err
+		newParent := current.ParentID
+		if req.ParentID != nil {
+			newParent = *req.ParentID
+		}
+		targetName := strings.TrimSpace(current.CategoryName)
+		nameProvided := req.CategoryName != nil && strings.TrimSpace(*req.CategoryName) != ""
+		if nameProvided {
+			targetName = strings.TrimSpace(*req.CategoryName)
+		}
+		parentChanged := newParent != current.ParentID
+
+		patch := mediamodel.CategoryPatch{UpdatedAt: time.Now()}
+		if nameProvided {
+			patch.CategoryName = &targetName
+		}
+		if req.SortOrder != nil {
+			patch.SortOrder = req.SortOrder
+		}
+
+		var all []mediamodel.FileCategoryEntity
+		if nameProvided || parentChanged || req.ParentID != nil {
+			var lerr error
+			all, lerr = s.cm.ListAllTx(ctx, tx)
+			if lerr != nil {
+				return lerr
 			}
-			if isDescendant(all, req.ID, newParent) {
+		}
+
+		if nameProvided || parentChanged {
+			for _, c := range all {
+				if c.ID != req.ID && c.ParentID == newParent && strings.EqualFold(c.CategoryName, targetName) {
+					return mediaenums.Err(mediaenums.ErrFileCategoryNameDuplicated)
+				}
+			}
+		}
+
+		if req.ParentID != nil {
+			if newParent == req.ID {
 				return mediaenums.Err(mediaenums.ErrFileCategoryCycle)
 			}
+			if newParent > 0 {
+				if _, err := s.cm.GetCategoryTx(ctx, tx, newParent); err != nil {
+					return mediaenums.Err(mediaenums.ErrFileCategoryParentNotFound)
+				}
+				if isDescendant(all, req.ID, newParent) {
+					return mediaenums.Err(mediaenums.ErrFileCategoryCycle)
+				}
+			}
+			patch.ParentID = &newParent
 		}
-		patch.ParentID = &newParent
-	}
-	return s.cm.UpdateCategory(ctx, req.ID, patch)
+		return s.cm.UpdateCategoryTx(ctx, tx, req.ID, patch)
+	})
 }
 
 func isDescendant(all []mediamodel.FileCategoryEntity, root, target uint64) bool {
@@ -476,6 +565,7 @@ func isDescendant(all []mediamodel.FileCategoryEntity, root, target uint64) bool
 	for _, c := range all {
 		childrenOf[c.ParentID] = append(childrenOf[c.ParentID], c.ID)
 	}
+	visited := map[uint64]bool{root: true}
 	stack := []uint64{root}
 	for len(stack) > 0 {
 		cur := stack[len(stack)-1]
@@ -484,6 +574,10 @@ func isDescendant(all []mediamodel.FileCategoryEntity, root, target uint64) bool
 			if child == target {
 				return true
 			}
+			if visited[child] {
+				continue
+			}
+			visited[child] = true
 			stack = append(stack, child)
 		}
 	}
@@ -491,20 +585,25 @@ func isDescendant(all []mediamodel.FileCategoryEntity, root, target uint64) bool
 }
 
 func (s *Service) DeleteCategory(ctx context.Context, req *mediadto.CategoryDeleteReq) error {
-	if _, err := s.cm.GetCategory(ctx, req.ID); err != nil {
-		return mediaenums.Err(mediaenums.ErrFileCategoryNotFound)
-	}
-	hasChildren, err := s.cm.HasChildren(ctx, req.ID)
-	if err != nil {
-		return err
-	}
-	if hasChildren {
-		return mediaenums.Err(mediaenums.ErrFileCategoryHasChildren)
-	}
-	if err := s.am.DetachAttachments(ctx, req.ID); err != nil {
-		return err
-	}
-	return s.cm.DeleteCategory(ctx, req.ID)
+	return s.cm.Transaction(ctx, func(tx *gorm.DB) error {
+		if lerr := s.cm.LockTreeTx(ctx, tx); lerr != nil {
+			return lerr
+		}
+		if _, err := s.cm.GetCategoryTx(ctx, tx, req.ID); err != nil {
+			return mediaenums.Err(mediaenums.ErrFileCategoryNotFound)
+		}
+		hasChildren, err := s.cm.HasChildrenTx(ctx, tx, req.ID)
+		if err != nil {
+			return err
+		}
+		if hasChildren {
+			return mediaenums.Err(mediaenums.ErrFileCategoryHasChildren)
+		}
+		if err := s.am.DetachAttachmentsTx(ctx, tx, req.ID); err != nil {
+			return err
+		}
+		return s.cm.DeleteCategoryTx(ctx, tx, req.ID)
+	})
 }
 
 func (s *Service) UpdateAttachment(ctx context.Context, req *mediadto.AttachmentUpdateReq) error {
@@ -560,6 +659,9 @@ func (s *Service) Replace(ctx context.Context, id uint64, file *multipart.FileHe
 	if file == nil {
 		return nil, mediaenums.Err(mediaenums.ErrUploadEmpty)
 	}
+	unlock := s.lockAttachment(id)
+	defer unlock()
+
 	att, err := s.am.GetByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -596,11 +698,19 @@ func (s *Service) Replace(ctx context.Context, id uint64, file *multipart.FileHe
 		return &list[0], nil
 	}
 
+	// 落盘覆盖前先校验与其他启用附件的 MD5 唯一约束，避免磁盘被覆盖后触发 23505 造成盘库分裂。
+	if existing, derr := s.am.GetByMD5AndType(ctx, md5hex, att.FileType); derr == nil && existing != nil && existing.ID != att.ID {
+		return nil, mediaenums.Err(mediaenums.ErrReplaceMD5Duplicated)
+	}
+
 	src, err := file.Open()
 	if err != nil {
 		return nil, mediaenums.ErrDetail(mediaenums.ErrReplaceFailed, err.Error())
 	}
 	defer src.Close()
+
+	// 嗅探并规范化实际 MIME（去参数、转小写、截断至列宽 100），避免写原始请求头导致失真或超长。
+	mimeType := detectContentMIME(src, file.Header.Get("Content-Type"))
 
 	tempKey := fmt.Sprintf("tmp/replace_%d_%d%s", id, time.Now().UnixNano(), newExt)
 	staged, err := upload.Upload(ctx, upload.File{
@@ -610,12 +720,12 @@ func (s *Service) Replace(ctx context.Context, id uint64, file *multipart.FileHe
 		ContentType: file.Header.Get("Content-Type"),
 	}, upload.Request{ObjectKey: tempKey})
 	if err != nil {
-		return nil, mediaenums.ErrDetail(mediaenums.ErrReplaceFailed, err.Error())
+		return nil, classifyUploadError(err)
 	}
 
 	stagedAbs, err := localObjectPath(staged.Key)
 	if err != nil {
-		_ = os.Remove(stagedAbs)
+		s.removeLocalObjectBestEffort(staged.Key, id)
 		return nil, err
 	}
 	targetAbs, err := localObjectPath(currentKey)
@@ -630,8 +740,8 @@ func (s *Service) Replace(ctx context.Context, id uint64, file *multipart.FileHe
 
 	var backupAbs string
 	if _, statErr := os.Stat(targetAbs); statErr == nil {
-		backupAbs = targetAbs + ".replace-bak"
-		_ = os.Remove(backupAbs)
+		// 每次换图使用独立备份路径，防止共享固定 .replace-bak 导致并发相互覆盖或删除。
+		backupAbs = fmt.Sprintf("%s.replace-bak.%d", targetAbs, time.Now().UnixNano())
 		if rerr := os.Rename(targetAbs, backupAbs); rerr != nil {
 			_ = os.Remove(stagedAbs)
 			return nil, mediaenums.ErrDetail(mediaenums.ErrReplaceFailed, rerr.Error())
@@ -647,13 +757,17 @@ func (s *Service) Replace(ctx context.Context, id uint64, file *multipart.FileHe
 		return nil, mediaenums.ErrDetail(mediaenums.ErrReplaceFailed, err.Error())
 	}
 
-	mimeType := file.Header.Get("Content-Type")
 	gen, err := s.am.ReplaceContentMeta(ctx, id, md5hex, staged.Size, mimeType, time.Now())
 	if err != nil {
 		if backupAbs != "" {
 			if rbErr := os.Rename(backupAbs, targetAbs); rbErr != nil {
 				logger.Scene("media").With("attachment_id", id).Error(rbErr, "换图元数据回填失败且恢复原文件失败")
 			}
+		} else {
+			_ = os.Remove(targetAbs)
+		}
+		if database.IsUniqueViolation(err) {
+			return nil, mediaenums.Err(mediaenums.ErrReplaceMD5Duplicated)
 		}
 		logger.Scene("media").With("attachment_id", id).
 			Error(err, "换图元数据回填失败：已尝试回滚磁盘原文件")
@@ -669,7 +783,7 @@ func (s *Service) Replace(ctx context.Context, id uint64, file *multipart.FileHe
 	att.Generation = gen
 
 	if variantEligible(att.FileType, att.FileName) {
-		if _, gerr := s.GenerateVariants(ctx, id); gerr != nil {
+		if _, gerr := s.generateVariantsUnlocked(ctx, id); gerr != nil {
 			logger.Scene("media").With("attachment_id", id).Error(gerr, "换图后变体重建失败（已降级）")
 		}
 	}
@@ -694,7 +808,7 @@ const (
 )
 
 func sanitizeZipName(name string) string {
-	replacer := strings.NewReplacer("/", "_", "\\\\", "_", ":", "_", "*", "_", "?", "_", "\"", "_", "<", "_", ">", "_", "|", "_")
+	replacer := strings.NewReplacer("/", "_", "\\", "_", ":", "_", "*", "_", "?", "_", "\"", "_", "<", "_", ">", "_", "|", "_")
 	var b strings.Builder
 	for _, r := range replacer.Replace(name) {
 		if r < 0x20 {
@@ -807,6 +921,17 @@ func (s *Service) appendAttachmentEntries(ctx context.Context, plan *mediadto.Do
 		}
 		absPath, perr := localObjectPath(v.FilePath)
 		if perr != nil {
+			content, renderErr := s.readme.VariantReadme(dir, mediamodel.VariantStatusFailed, lang)
+			if renderErr != nil {
+				return renderErr
+			}
+			plan.Entries = append(plan.Entries, mediadto.DownloadEntry{
+				Name:    join(prefix, dir, "README.txt"),
+				Content: content,
+			})
+			continue
+		}
+		if fi, statErr := os.Stat(absPath); statErr != nil || !fi.Mode().IsRegular() {
 			content, renderErr := s.readme.VariantReadme(dir, mediamodel.VariantStatusFailed, lang)
 			if renderErr != nil {
 				return renderErr

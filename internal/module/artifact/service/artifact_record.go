@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	artifactdto "go_wp/internal/module/artifact/dto"
@@ -137,7 +138,11 @@ func (s *Service) Detail(ctx context.Context, req *artifactdto.DetailReq) (res *
 	if req == nil || strings.TrimSpace(req.PageID) == "" || strings.TrimSpace(req.Hash) == "" {
 		return nil, artifactenums.Err(artifactenums.ErrInvalidParam)
 	}
-	entity, exists, err := s.findByHash(ctx, req.PageID, req.Hash)
+	pageID := strings.TrimSpace(req.PageID)
+	if _, perr := uuid.Parse(pageID); perr != nil {
+		return nil, artifactenums.Err(artifactenums.ErrInvalidParam)
+	}
+	entity, exists, err := s.findByHash(ctx, pageID, strings.TrimSpace(req.Hash))
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +156,11 @@ func (s *Service) DetailByID(ctx context.Context, req *artifactdto.DetailByIDReq
 	if req == nil || strings.TrimSpace(req.ID) == "" {
 		return nil, artifactenums.Err(artifactenums.ErrInvalidParam)
 	}
-	entity, err := s.model.GetByID(ctx, req.ID)
+	id := strings.TrimSpace(req.ID)
+	if _, perr := uuid.Parse(id); perr != nil {
+		return nil, artifactenums.Err(artifactenums.ErrInvalidParam)
+	}
+	entity, err := s.model.GetByID(ctx, id)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, artifactenums.Err(artifactenums.ErrArtifactNotFound)
 	}
@@ -301,10 +310,15 @@ const (
 
 type ExternalContentRefs func(ctx context.Context, hashes []string) (referenced []string, err error)
 
+// ExternalContentRefsTx 在删除事务内复核外部模块引用，避免检查与 DELETE 之间的 TOCTOU 窗口。
+type ExternalContentRefsTx func(ctx context.Context, tx *gorm.DB, hashes []string) (referenced []string, err error)
+
 // ArtifactLinkDeps 是产物服务的晚接依赖。
 type ArtifactLinkDeps struct {
 	// ExternalContent 反查内容对象被哪些产物引用（GC 用）。
 	ExternalContent ExternalContentRefs
+	// ExternalContentTx 可选：支持在删除事务内复核外部引用，消除检查与 DELETE 之间的竞态。
+	ExternalContentTx ExternalContentRefsTx
 }
 
 // Link 接齐产物服务的晚接端口。
@@ -313,6 +327,7 @@ func (s *Service) Link(d ArtifactLinkDeps) {
 		return
 	}
 	s.externalRefs = d.ExternalContent
+	s.externalRefsTx = d.ExternalContentTx
 }
 
 const (
@@ -362,7 +377,7 @@ func (s *Service) GarbageCollectContentObjects(ctx context.Context, req *artifac
 	for _, row := range rows {
 		hashes = append(hashes, row.ContentHash)
 	}
-	if !dryRun && s.externalRefs == nil {
+	if !dryRun && s.externalRefs == nil && s.externalRefsTx == nil {
 		return nil, fmt.Errorf("%s: 外部引用核查端口未装配，拒绝实际删除", artifactenums.ErrContentRefQueryFailed)
 	}
 	keptExternal, eerr := s.externalKept(ctx, hashes)
@@ -392,8 +407,14 @@ func (s *Service) GarbageCollectContentObjects(ctx context.Context, req *artifac
 			deletable = append(deletable, row.ContentHash)
 		}
 	}
-	deletedSet, derr := s.deleteOrphans(ctx, deletable, before)
+	deletedSet, recheckedExternal, derr := s.deleteOrphansWithRecheck(ctx, deletable, before)
+	for h := range recheckedExternal {
+		keptExternal[h] = true
+	}
 	if derr != nil {
+		if strings.Contains(derr.Error(), artifactenums.ErrContentRefQueryFailed) {
+			return nil, derr
+		}
 		for _, row := range rows {
 			item := orphanItem(row)
 			if keptExternal[row.ContentHash] {
@@ -411,11 +432,16 @@ func (s *Service) GarbageCollectContentObjects(ctx context.Context, req *artifac
 		return res, nil
 	}
 
-	stillOrphan, rerr := s.stillOrphanAfterDelete(ctx, deletable, deletedSet, before)
+	finalDeletable := make([]string, 0, len(deletable))
+	for _, h := range deletable {
+		if !keptExternal[h] {
+			finalDeletable = append(finalDeletable, h)
+		}
+	}
+	stillOrphan, rerr := s.stillOrphanAfterDelete(ctx, finalDeletable, deletedSet, before)
 	if rerr != nil {
-
-		logger.Scene("artifact").With("undecided", len(deletable)-len(deletedSet)).
-			Error(rerr, "删除后复查失败：本轮无法区分并发认领与删除未生效")
+		logger.Scene("artifact").With("undecided", len(finalDeletable)-len(deletedSet)).
+			Error(rerr, "删除后复查失败：无法区分并发认领与删除未生效，按失败计入告警")
 	}
 
 	for _, row := range rows {
@@ -427,12 +453,13 @@ func (s *Service) GarbageCollectContentObjects(ctx context.Context, req *artifac
 		case deletedSet[row.ContentHash]:
 			item.Action = objectActionDeleted
 			res.Deleted++
+		case rerr != nil:
+			item.Action, item.Reason = objectActionDeleteFailed, "删除后复查失败，无法确认删除结果"
+			res.Failed++
 		case stillOrphan[row.ContentHash]:
-
 			item.Action, item.Reason = objectActionDeleteFailed, "删除未生效：复查确认该行仍存在且仍无引用"
 			res.Failed++
 		default:
-
 			item.Action, item.Reason = objectActionKeptReclaimed, "删除前已被新产物引用，本轮保留"
 		}
 		res.Items = append(res.Items, item)
@@ -486,7 +513,26 @@ func failedRate(failed, scanned int) float64 {
 
 func (s *Service) externalKept(ctx context.Context, hashes []string) (kept map[string]bool, err error) {
 	kept = map[string]bool{}
-	if s.externalRefs == nil || len(hashes) == 0 {
+	if len(hashes) == 0 {
+		return kept, nil
+	}
+	if s.externalRefsTx != nil {
+		err = s.model.Transaction(ctx, func(tx *gorm.DB) error {
+			referenced, rerr := s.externalRefsTx(ctx, tx, hashes)
+			if rerr != nil {
+				return fmt.Errorf("%s: %w", artifactenums.ErrContentRefQueryFailed, rerr)
+			}
+			for _, h := range referenced {
+				kept[h] = true
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+		return kept, nil
+	}
+	if s.externalRefs == nil {
 		return kept, nil
 	}
 	referenced, err := s.externalRefs(ctx, hashes)
@@ -499,19 +545,79 @@ func (s *Service) externalKept(ctx context.Context, hashes []string) (kept map[s
 	return kept, nil
 }
 
-func (s *Service) deleteOrphans(ctx context.Context, hashes []string, before time.Time) (deleted map[string]bool, err error) {
+// deleteOrphansWithRecheck 在真正 DELETE 前再次核对外部引用，收窄并闭合 TOCTOU 窗口：
+// 若装配了 ExternalContentTx，则在锁定候选孤儿行的同一事务内复核并删除；
+// 否则在删除事务前紧邻复核一次（避免跨连接调用导致单连接池死锁）。
+func (s *Service) deleteOrphansWithRecheck(ctx context.Context, hashes []string, before time.Time) (deleted map[string]bool, recheckedExternal map[string]bool, err error) {
 	deleted = map[string]bool{}
+	recheckedExternal = map[string]bool{}
 	if len(hashes) == 0 {
-		return deleted, nil
+		return deleted, recheckedExternal, nil
 	}
-	rows, err := s.model.DeleteOrphanContentObjects(ctx, hashes, before)
-	if err != nil {
-		return nil, err
+	if s.externalRefsTx != nil {
+		err = s.model.Transaction(ctx, func(tx *gorm.DB) error {
+			locked, lerr := s.model.LockOrphanContentObjectsTx(ctx, tx, hashes, before)
+			if lerr != nil {
+				return lerr
+			}
+			if len(locked) == 0 {
+				return nil
+			}
+			referenced, rerr := s.externalRefsTx(ctx, tx, locked)
+			if rerr != nil {
+				return fmt.Errorf("%s: %w", artifactenums.ErrContentRefQueryFailed, rerr)
+			}
+			for _, h := range referenced {
+				recheckedExternal[h] = true
+			}
+			stillDeletable := make([]string, 0, len(locked))
+			for _, h := range locked {
+				if !recheckedExternal[h] {
+					stillDeletable = append(stillDeletable, h)
+				}
+			}
+			rows, derr := s.model.DeleteOrphanContentObjectsTx(ctx, tx, stillDeletable, before)
+			if derr != nil {
+				return derr
+			}
+			for _, h := range rows {
+				deleted[h] = true
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, recheckedExternal, err
+		}
+		return deleted, recheckedExternal, nil
+	}
+
+	if s.externalRefs != nil {
+		referenced, rerr := s.externalRefs(ctx, hashes)
+		if rerr != nil {
+			return nil, recheckedExternal, fmt.Errorf("%s: %w", artifactenums.ErrContentRefQueryFailed, rerr)
+		}
+		for _, h := range referenced {
+			recheckedExternal[h] = true
+		}
+		filtered := make([]string, 0, len(hashes))
+		for _, h := range hashes {
+			if !recheckedExternal[h] {
+				filtered = append(filtered, h)
+			}
+		}
+		hashes = filtered
+	}
+	if len(hashes) == 0 {
+		return deleted, recheckedExternal, nil
+	}
+	rows, derr := s.model.DeleteOrphanContentObjects(ctx, hashes, before)
+	if derr != nil {
+		return nil, recheckedExternal, derr
 	}
 	for _, h := range rows {
 		deleted[h] = true
 	}
-	return deleted, nil
+	return deleted, recheckedExternal, nil
 }
 
 func orphanItem(row artifactmodel.ContentObjectEntity) artifactdto.OrphanContentObjectResp {

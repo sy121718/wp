@@ -84,7 +84,7 @@ func (h *Handle) ensureArticleCategoryInstance(ctx context.Context, projectID, s
 	if h.publishInstances == nil {
 		return nil, contentenums.Err(contentenums.PublishErrUnavailable)
 	}
-	siteID = strings.TrimSpace(siteID)
+	siteID = h.resolveSiteID(ctx, projectID, siteID)
 	if siteID == "" {
 		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
@@ -318,7 +318,7 @@ func (h *Handle) resetArticleCategoryArchive(ctx context.Context, req *contentdt
 	}
 	inst, err := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
 		ProjectID:    req.ProjectID,
-		SiteID:       req.SiteID,
+		SiteID:       h.resolveSiteID(ctx, req.ProjectID, req.SiteID),
 		EntityType:   contentcontract.EntityTypeArticleCategory,
 		EntityID:     req.ID,
 		InstanceRole: "archive",
@@ -586,7 +586,7 @@ func (h *Handle) ArticleCategoryEditPage(c *web.Ctx) {
 		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
-	resp.Landing.SelectedSiteID = strings.TrimSpace(c.QueryValue("siteId"))
+	resp.Landing.SelectedSiteID = h.resolveSiteID(c.Request().Context(), resp.ProjectID, c.QueryValue("siteId"))
 	pageview.RenderPage(c, ArticleCategoryEditPageTemplate, resp)
 }
 

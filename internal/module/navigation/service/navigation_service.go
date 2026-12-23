@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	blockcontract "go_wp/internal/module/block/contract"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
@@ -52,6 +53,7 @@ type Service struct {
 
 	projects projectcontract.ProjectLister
 	sites    projectcontract.SiteReader
+	blocks   blockcontract.BlockReader
 
 	sources navigationcontract.SourceResolver
 
@@ -87,6 +89,7 @@ type NavigationWriteDeps struct {
 // NavigationLinkDeps 是导航的晚接依赖：写端口、来源解析与渲染端口。
 type NavigationLinkDeps struct {
 	Sites      projectcontract.SiteReader
+	Blocks     blockcontract.BlockReader
 	WritePorts NavigationWriteDeps
 	Source     navigationcontract.SourceResolver
 	// L10nEnqueuer 接主语言内容变更的异步预译端口。
@@ -102,6 +105,9 @@ func (s *Service) Link(d NavigationLinkDeps) {
 	}
 	if d.Sites != nil {
 		s.sites = d.Sites
+	}
+	if d.Blocks != nil {
+		s.blocks = d.Blocks
 	}
 	// 写端口是一组完整能力：只要给了任意一个，就按整组替换，
 	// 让缺项（含显式 nil）保留 fail-closed 判定；整组为空则不动已有端口。
@@ -175,6 +181,52 @@ func (s *Service) resolveSiteID(ctx context.Context, projectID, explicit string)
 	return strings.TrimSpace(site.ID)
 }
 
+func (s *Service) validateSiteOwnership(ctx context.Context, projectID, explicit string) (string, error) {
+	raw := strings.TrimSpace(explicit)
+	if raw == "" {
+		return s.resolveSiteID(ctx, projectID, ""), nil
+	}
+	parsed, err := uuid.Parse(raw)
+	if err != nil {
+		return "", navigationenums.Err(navigationenums.ErrInvalidParam)
+	}
+	canonical := parsed.String()
+	if s != nil && s.sites != nil {
+		site, serr := s.sites.GetSite(ctx, projectID, canonical)
+		if serr != nil || site == nil {
+			return "", navigationenums.Err(navigationenums.ErrInvalidParam)
+		}
+	}
+	return canonical, nil
+}
+
+// validatePanelBlock 核验面板块 UUID、工程归属及 global 复用模式，禁止跨工程引用或绑定 template 块。
+func (s *Service) validatePanelBlock(ctx context.Context, projectID string, panelBlockID *string) error {
+	if panelBlockID == nil {
+		return nil
+	}
+	parsed, err := uuid.Parse(strings.TrimSpace(*panelBlockID))
+	if err != nil {
+		return navigationenums.Err(navigationenums.ErrInvalidParam)
+	}
+	canonical := parsed.String()
+	*panelBlockID = canonical
+	if s == nil || s.blocks == nil {
+		return nil
+	}
+	blk, derr := s.blocks.Detail(ctx, &blockcontract.DetailReq{ProjectID: projectID, ID: canonical})
+	if derr != nil || blk == nil {
+		return navigationenums.Err(navigationenums.ErrInvalidParam)
+	}
+	if strings.TrimSpace(blk.ProjectID) != projectID {
+		return navigationenums.Err(navigationenums.ErrInvalidParam)
+	}
+	if strings.TrimSpace(blk.ReuseMode) != "global" {
+		return navigationenums.Err(navigationenums.ErrInvalidParam)
+	}
+	return nil
+}
+
 func (s *Service) projectIDs(ctx context.Context) ([]string, error) {
 	if s == nil || s.m == nil {
 		return nil, navigationenums.Err(navigationenums.ErrProjectRequired)
@@ -240,19 +292,19 @@ func (s *Service) validateParentTx(ctx context.Context, tx *gorm.DB, projectID, 
 	if parentID == nil {
 		return nil
 	}
-	rows, err := s.m.ListBySiteTx(ctx, tx, projectID, siteID, kind)
+	// 全 kind 读取同站点导航行：既校验父子 kind 一致，也防止跨 kind 历史边隐藏闭环。
+	rows, err := s.m.ListBySiteTx(ctx, tx, projectID, siteID, "")
 	if err != nil {
 		return err
 	}
-	found := false
+	var parent *navigationmodel.NavigationEntity
 	for _, r := range rows {
 		if r.ID == *parentID {
-			found = true
+			parent = r
 			break
 		}
 	}
-	if !found {
-
+	if parent == nil || parent.Kind != kind {
 		return navigationenums.Err(navigationenums.ErrInvalidParent)
 	}
 	if selfID == "" {
@@ -265,6 +317,15 @@ func (s *Service) validateParentTx(ctx context.Context, tx *gorm.DB, projectID, 
 		}
 	}
 	return nil
+}
+
+func hasNavChild(rows []*navigationmodel.NavigationEntity, parentID string) bool {
+	for _, r := range rows {
+		if r.ParentID != nil && *r.ParentID == parentID {
+			return true
+		}
+	}
+	return false
 }
 
 func staleVersionMessage(title string) error {

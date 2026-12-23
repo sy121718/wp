@@ -12,7 +12,9 @@ type ArticleSearchHit struct {
 }
 
 type SearchPort interface {
-	SearchArticles(ctx context.Context, projectID, keyword string, limit int) (hits []*ArticleSearchHit, err error)
+	// SearchArticles 在指定工程内检索文章；allowedIDs 非空时先按该集合裁剪再截断，
+	// 避免大量未发布草稿挤掉已发布结果。
+	SearchArticles(ctx context.Context, projectID, keyword string, allowedIDs []string, limit int) (hits []*ArticleSearchHit, err error)
 }
 
 // EntitySearchHit 是外部已发布实体向公开搜索提交的单条候选命中（AGENTS.md 不变量 9）。

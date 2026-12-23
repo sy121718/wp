@@ -116,6 +116,15 @@ func (s *Service) AddSources(ctx context.Context, req *navigationdto.AddSourceRe
 	if projectID == "" || strings.TrimSpace(req.SourceType) == "" {
 		return 0, navigationenums.Err(navigationenums.ErrInvalidParam)
 	}
+	parsedProj, perr := uuid.Parse(projectID)
+	if perr != nil {
+		return 0, navigationenums.Err(navigationenums.ErrInvalidParam)
+	}
+	projectID = parsedProj.String()
+	siteID, serr := s.validateSiteOwnership(ctx, projectID, req.SiteID)
+	if serr != nil {
+		return 0, serr
+	}
 	if !isValidKind(kind) {
 		return 0, navigationenums.Err(navigationenums.ErrInvalidKind)
 	}
@@ -136,6 +145,7 @@ func (s *Service) AddSources(ctx context.Context, req *navigationdto.AddSourceRe
 
 	at := time.Now().UTC()
 	targets := make([]sourceTarget, 0, len(entries))
+	createdIDs := make([]string, 0, len(entries))
 	if werr := s.withMenuWriteTx(ctx, projectID, func(tx *gorm.DB) error {
 		groups, cerr := s.SourceGroups(ctx, projectID)
 		if cerr != nil {
@@ -153,7 +163,6 @@ func (s *Service) AddSources(ctx context.Context, req *navigationdto.AddSourceRe
 			}
 		}
 
-		siteID := s.resolveSiteID(ctx, projectID, req.SiteID)
 		rows, lerr := s.m.ListBySiteTx(ctx, tx, projectID, siteID, kind)
 		if lerr != nil {
 			return lerr
@@ -223,6 +232,7 @@ func (s *Service) AddSources(ctx context.Context, req *navigationdto.AddSourceRe
 			if cerr := s.m.CreateTx(ctx, tx, entity); cerr != nil {
 				return cerr
 			}
+			createdIDs = append(createdIDs, entity.ID)
 			if nerr := s.markNavigationStaleInTx(ctx, tx, projectID, entity.ID); nerr != nil {
 				return nerr
 			}
@@ -230,6 +240,9 @@ func (s *Service) AddSources(ctx context.Context, req *navigationdto.AddSourceRe
 		return s.markMenuStaleInTx(ctx, tx, projectID, kind, at)
 	}); werr != nil {
 		return 0, werr
+	}
+	for _, id := range createdIDs {
+		s.enqueueAutoL10n(ctx, projectID, id)
 	}
 	return len(targets), nil
 }

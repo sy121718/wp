@@ -63,6 +63,7 @@ type ContentModule struct {
 	instances         presentationcontract.PresentationService
 	searchEntities    contentcontract.EntitySearchSource
 	publishedEntities presentationcontract.PublishedEntityIndex
+	publishedLocator  presentationcontract.PublishedEntityLocator
 	sites             projectcontract.SiteReader
 	targets           ArticlePublishTargetPort
 	publicMiddleware  []web.Middleware
@@ -101,6 +102,7 @@ func NewContentModule(d ContentDeps) (*ContentModule, error) {
 		instances:         d.Instances,
 		searchEntities:    d.SearchEntities,
 		publishedEntities: d.PublishedEntities,
+		publishedLocator:  d.PublishedLocator,
 		sites:             d.Sites,
 		targets:           d.Targets,
 		publicMiddleware:  d.PublicMiddleware,
@@ -128,6 +130,7 @@ func (m *ContentModule) Link(d ContentDeps) {
 		m.searchEntities = d.SearchEntities
 	}
 	if d.PublishedLocator != nil {
+		m.publishedLocator = d.PublishedLocator
 		m.Service.Link(contentservice.ContentLinkDeps{PublishedLocator: d.PublishedLocator})
 	}
 	if d.TargetService != nil {
@@ -156,7 +159,7 @@ func (m *ContentModule) Setup() {
 	registerContentAPI(p.API, m.Service, m.Collections)
 	setupContentOpenAPI(p.OpenAPI, m.Service)
 	registerContentPages(p.AdminPages, m.Service, m.projects, m.templates, m.pages, m.blocks,
-		m.instances, m.l10n, m.publishedEntities, m.sites, m.targets)
+		m.instances, m.l10n, m.publishedEntities, m.publishedLocator, m.sites, m.targets)
 	setupContentPublicRoutes(p.Router,
 		contentservice.NewPublicSearchService(m.Service, m.searchEntities, m.publishedEntities),
 		m.publicMiddleware...)
@@ -200,6 +203,7 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 	instances presentationcontract.PresentationService,
 	l10nEditor l10ncontract.EditReader,
 	publishedEntities presentationcontract.PublishedEntityIndex,
+	linkLocator presentationcontract.PublishedEntityLocator,
 	sites projectcontract.SiteReader,
 	targets ArticlePublishTargetPort) {
 	if pages == nil {
@@ -208,7 +212,7 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 
 	articlePages := NewHandle(contents, nil, ArticlePagePorts{
 		Projects: projects, Templates: templates, PublishInstances: instances,
-		Pages: pageSvc, Blocks: blocks, L10n: l10nEditor,
+		Pages: pageSvc, Blocks: blocks, LinkLocator: linkLocator, L10n: l10nEditor,
 		PublishedEntities: publishedEntities,
 		Sites:             sites, Targets: targets,
 	})

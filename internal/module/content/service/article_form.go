@@ -1,0 +1,146 @@
+package contentservice
+
+import (
+	"context"
+	blockcontract "go_wp/internal/module/block/contract"
+	blockdto "go_wp/internal/module/block/dto"
+	contentcontract "go_wp/internal/module/content/contract"
+	contentdto "go_wp/internal/module/content/dto"
+	contentenums "go_wp/internal/module/content/enums"
+	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/builder/richdoc"
+	"strings"
+)
+
+func articleProject(ctx context.Context, projects projectcontract.ProjectReader, id string) (string, error) {
+	if id != "" || projects == nil {
+		return id, nil
+	}
+	list, err := projects.List(ctx)
+	if err != nil {
+		return "", err
+	}
+	return projectcontract.PickSelected("", list), nil
+}
+
+// prepareArticleForm 根据工程内有效分类重建名称与路径，不接受客户端回传的分类元数据。
+func prepareArticleForm(ctx context.Context, reader contentcontract.ContentService, projects projectcontract.ProjectReader, form *contentdto.ArticleFormReq) error {
+	if form.Title == "" {
+		return contentenums.Err(contentenums.ErrMissingTitle)
+	}
+	pid, err := articleProject(ctx, projects, form.ProjectID)
+	if err != nil {
+		return err
+	}
+	form.ProjectID = pid
+	wantIDs := form.CategoryIDs
+	if len(wantIDs) == 0 && form.CategoryID != "" {
+		wantIDs = []string{form.CategoryID}
+	}
+	form.CategoryID, form.Category, form.CategorySlug = "", "", ""
+	form.CategoryIDs, form.Categories, form.CategorySlugs = nil, nil, nil
+	if len(wantIDs) == 0 {
+		return nil
+	}
+	list, err := reader.ListAllArticleCategories(ctx, pid)
+	if err != nil {
+		return err
+	}
+	byID := make(map[string]*contentdto.ContentResp, len(list))
+	for _, cat := range list {
+		if cat != nil {
+			byID[cat.ID] = cat
+		}
+	}
+	for _, cid := range wantIDs {
+		got, ok := byID[cid]
+		if !ok || got == nil {
+			return contentenums.Err(contentenums.ErrInvalidParam)
+		}
+		form.CategoryIDs = append(form.CategoryIDs, got.ID)
+		form.Categories = append(form.Categories, scalarString(got.Data["title"]))
+		form.CategorySlugs = append(form.CategorySlugs, got.Slug)
+	}
+	if len(form.CategoryIDs) > 0 {
+		form.CategoryID = form.CategoryIDs[0]
+		form.Category = form.Categories[0]
+		form.CategorySlug = form.CategorySlugs[0]
+	}
+	return nil
+}
+
+func CreateArticle(ctx context.Context, svc contentcontract.ContentService, projects projectcontract.ProjectReader, blocks blockcontract.BlockService, form *contentdto.ArticleFormReq) (*contentdto.ArticleCreatedView, error) {
+	if form.OpenVisual == "1" && blocks == nil {
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	if err := prepareArticleForm(ctx, svc, projects, form); err != nil {
+		return nil, err
+	}
+	item, err := svc.Create(ctx, &contentdto.CreateReq{ProjectID: form.ProjectID, EntityType: contentcontract.EntityTypeArticle, Slug: form.Slug, Data: form.Data(), TargetSitesPresent: form.TargetSitesPresent, TargetSiteIDs: form.TargetSiteIDs})
+	if err != nil {
+		return nil, err
+	}
+	result := &contentdto.ArticleCreatedView{ID: item.ID, ProjectID: form.ProjectID}
+	if form.OpenVisual == "1" {
+		result.BlockID, err = OpenArticleVisualBody(ctx, svc, blocks, form.ProjectID, item.ID)
+	}
+	return result, err
+}
+func UpdateArticle(ctx context.Context, svc contentcontract.ContentService, projects projectcontract.ProjectReader, form *contentdto.ArticleFormReq) error {
+	form.Normalize()
+	if form.ID == "" {
+		return contentenums.Err(contentenums.ErrMissingID)
+	}
+	if err := prepareArticleForm(ctx, svc, projects, form); err != nil {
+		return err
+	}
+	_, err := svc.Update(ctx, &contentdto.UpdateReq{ProjectID: form.ProjectID, ID: form.ID, Slug: form.Slug, Data: form.Data(), TargetSitesPresent: form.TargetSitesPresent, TargetSiteIDs: form.TargetSiteIDs})
+	return err
+}
+func visualBodyBlockName(title, slug string) string {
+	base := strings.TrimSpace(title)
+	if base == "" {
+		base = strings.TrimSpace(slug)
+	}
+	if base == "" {
+		base = "未命名"
+	}
+	runes := []rune("文章正文 · " + base)
+	if len(runes) > 90 {
+		runes = runes[:90]
+	}
+	return string(runes)
+}
+
+func OpenArticleVisualBody(ctx context.Context, svc contentcontract.ContentService, blocks blockcontract.BlockService, projectID, articleID string) (string, error) {
+	if blocks == nil {
+		return "", contentenums.Err(contentenums.ErrInvalidParam)
+	}
+	item, err := svc.Get(ctx, &contentdto.GetReq{ProjectID: projectID, ID: articleID})
+	if err != nil {
+		return "", err
+	}
+	if item.EntityType != contentcontract.EntityTypeArticle {
+		return "", contentenums.Err(contentenums.ErrNotFound)
+	}
+	blockID := strings.TrimSpace(scalarString(item.Data["bodyBlockId"]))
+	if blockID == "" {
+		docRaw, derr := richdoc.BuildVisualBodyDocument(scalarString(item.Data["body"]))
+		if derr != nil {
+			return "", derr
+		}
+		created, cerr := blocks.Create(ctx, &blockdto.CreateReq{
+			ProjectID: projectID,
+			Name:      visualBodyBlockName(scalarString(item.Data["title"]), item.Slug),
+			Document:  docRaw,
+		})
+		if cerr != nil {
+			return "", cerr
+		}
+		blockID = created.ID
+	}
+	if _, err := svc.Update(ctx, &contentdto.UpdateReq{PatchArticle: true, ProjectID: projectID, ID: articleID, Data: map[string]any{"bodyMode": "visual", "bodyBlockId": blockID}}); err != nil {
+		return "", err
+	}
+	return blockID, nil
+}

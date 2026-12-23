@@ -177,6 +177,10 @@ func TestNavigationMenuIsolation(t *testing.T) {
 		return
 	}
 	ctx := context.Background()
+	site, err := projectservice.NewSiteService(db, nil).GetDefaultSite(ctx, projectID)
+	if err != nil || site == nil {
+		t.Fatalf("读取测试站点失败: %v", err)
+	}
 
 	if got := (navigationmodel.NavigationEntity{}).TableName(); got != "navigations" {
 		t.Fatalf("导航实体应绑定 navigations 表: %q", got)
@@ -191,10 +195,10 @@ func TestNavigationMenuIsolation(t *testing.T) {
 		}
 	})
 
-	if _, err := svc.Create(ctx, &navigationdto.CreateReq{ProjectID: projectID, Title: "首页", Path: "/", Kind: "header"}); err != nil {
+	if _, err := svc.Create(ctx, &navigationdto.CreateReq{ProjectID: projectID, SiteID: site.ID, Title: "首页", Path: "/", Kind: "header"}); err != nil {
 		t.Fatalf("sys_resource 不可见时创建导航应成功（说明写路径不依赖后台菜单）: %v", err)
 	}
-	if _, err := svc.List(ctx, &navigationdto.ListReq{ProjectID: projectID, Kind: "header"}); err != nil {
+	if _, err := svc.List(ctx, &navigationdto.ListReq{ProjectID: projectID, SiteID: site.ID, Kind: "header"}); err != nil {
 		t.Fatalf("sys_resource 不可见时列出导航应成功: %v", err)
 	}
 }

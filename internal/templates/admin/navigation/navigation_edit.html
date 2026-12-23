@@ -58,10 +58,10 @@
             </div>
             {{end}}
             <x-field id="nav-edit-title" :label='t("navFieldTitle", "菜单文字")' required>
-            <input type="text" id="nav-edit-title" name="title" class="form-input" value="{{f.Title}}" required>
+            <x-input type="text" id="nav-edit-title" name="title" :value='f.Title' required />
             </x-field>
             <x-field id="nav-edit-path" :label='t("navFieldPath", "链接")' required>
-            <input type="text" id="nav-edit-path" name="path" class="form-input" value="{{f.Path}}" required>
+            <x-input type="text" id="nav-edit-path" name="path" :value='f.Path' required />
             </x-field>
             <x-field id="nav-edit-target" :label='t("navFieldTarget", "打开方式")'>
             {{yield nativeSelect(name="target", id="nav-edit-target", current=f.Target, className="form-select") content}}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	json "go_wp/pkg/jsonx"
 	publish "go_wp/pkg/publish"
+	"maps"
 	"sort"
 	"strings"
 	"time"
@@ -130,9 +131,12 @@ func (s *Service) Link(d ContentLinkDeps) {
 	}
 }
 
-// enqueueAutoL10n 交异步预译派发，工程开关与限额在 l10n 服务内判定。
-func (s *Service) enqueueAutoL10n(ctx context.Context, projectID, entityID string) {
+// enqueueAutoL10n 交异步预译派发，仅对文章派发；工程开关与限额在 l10n 服务内判定。
+func (s *Service) enqueueAutoL10n(ctx context.Context, projectID, entityType, entityID string) {
 	if s == nil || s.enqueuer == nil || projectID == "" || entityID == "" {
+		return
+	}
+	if entityType != contentcontract.EntityTypeArticle {
 		return
 	}
 	s.enqueuer.EnqueueAuto(ctx, projectID, l10n.EntityArticle, entityID)
@@ -166,11 +170,6 @@ func (s *Service) Create(ctx context.Context, req *contentdto.CreateReq) (res *c
 	if err != nil {
 		return nil, err
 	}
-	if req.EntityType == contentcontract.EntityTypeArticleCategory {
-		if cerr := s.validateCategoryParent(ctx, req.ProjectID, "", categoryParentOfData(data)); cerr != nil {
-			return nil, cerr
-		}
-	}
 	raw, _ := json.Marshal(data)
 	now := time.Now().UTC()
 	e := &contentmodel.Entity{
@@ -178,20 +177,35 @@ func (s *Service) Create(ctx context.Context, req *contentdto.CreateReq) (res *c
 		Revision: 1, Data: raw, CreatedAt: now, UpdatedAt: now,
 	}
 	var withdrawReceipts []presentationcontract.TargetWithdrawReceipt
-	if strings.TrimSpace(req.TargetSitesPresent) == "1" && s.targets != nil {
+	replaceTargets := strings.TrimSpace(req.TargetSitesPresent) == "1" && s.targets != nil
+	if req.EntityType == contentcontract.EntityTypeArticleCategory || replaceTargets {
 		if err = s.m.Transaction(ctx, req.ProjectID, func(tx *gorm.DB) error {
+			if req.EntityType == contentcontract.EntityTypeArticleCategory {
+				rows, lerr := s.m.LockArticleCategoriesTx(ctx, tx, req.ProjectID, contentcontract.EntityTypeArticleCategory)
+				if lerr != nil {
+					return lerr
+				}
+				if cerr := validateCategoryParentFromRows(rows, "", categoryParentOfData(data)); cerr != nil {
+					return cerr
+				}
+			}
 			if cerr := s.m.CreateTx(ctx, tx, e); cerr != nil {
 				return cerr
 			}
-			var rerr error
-			withdrawReceipts, rerr = s.targets.ReplaceTargetsTx(ctx, tx, req.ProjectID, req.EntityType, e.ID, req.TargetSiteIDs)
-			return rerr
+			if replaceTargets {
+				var rerr error
+				withdrawReceipts, rerr = s.targets.ReplaceTargetsTx(ctx, tx, req.ProjectID, req.EntityType, e.ID, req.TargetSiteIDs)
+				return rerr
+			}
+			return nil
 		}); err != nil {
 			return nil, err
 		}
-		if werr := s.targets.FinalizeWithdrawReceipts(ctx, req.ProjectID, withdrawReceipts); werr != nil {
-			logger.Scene("content").With("projectId", req.ProjectID).With("entityId", e.ID).
-				Error(werr, "创建内容已提交，但撤回物理清理失败（回执保持 pending 待重试）")
+		if replaceTargets {
+			if werr := s.targets.FinalizeWithdrawReceipts(ctx, req.ProjectID, withdrawReceipts); werr != nil {
+				logger.Scene("content").With("projectId", req.ProjectID).With("entityId", e.ID).
+					Error(werr, "创建内容已提交，但撤回物理清理失败（回执保持 pending 待重试）")
+			}
 		}
 	} else {
 		if err = s.m.Create(ctx, e); err != nil {
@@ -200,7 +214,7 @@ func (s *Service) Create(ctx context.Context, req *contentdto.CreateReq) (res *c
 	}
 
 	s.notifyContentChanged(ctx, e)
-	s.enqueueAutoL10n(ctx, e.ProjectID, e.ID)
+	s.enqueueAutoL10n(ctx, e.ProjectID, e.EntityType, e.ID)
 	return toResp(e, data), nil
 }
 
@@ -227,11 +241,6 @@ func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *c
 	if err != nil {
 		return nil, err
 	}
-	if e.EntityType == contentcontract.EntityTypeArticleCategory {
-		if cerr := s.validateCategoryParent(ctx, req.ProjectID, e.ID, categoryParentOfData(data)); cerr != nil {
-			return nil, cerr
-		}
-	}
 	// 路径可改：只有传入非空且与旧值不同才动 slug 列，且必须在同工程同类型下唯一。
 	slug := strings.Trim(strings.TrimSpace(req.Slug), "/")
 	if slug != "" && slug != e.Slug {
@@ -243,47 +252,79 @@ func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *c
 			return nil, gerr
 		}
 	}
-	raw, _ := json.Marshal(data)
+	var raw json.RawMessage
 	now := time.Now().UTC()
-	var (
-		revision         int64
-		rows             int64
-		withdrawReceipts []presentationcontract.TargetWithdrawReceipt
-	)
-	if strings.TrimSpace(req.TargetSitesPresent) == "1" && s.targets != nil {
-		uerr := s.m.Transaction(ctx, req.ProjectID, func(tx *gorm.DB) error {
+	var revision int64
+	var withdrawReceipts []presentationcontract.TargetWithdrawReceipt
+	replaceTargets := strings.TrimSpace(req.TargetSitesPresent) == "1" && s.targets != nil
+	uerr := s.m.Transaction(ctx, req.ProjectID, func(tx *gorm.DB) error {
+		var current *contentmodel.Entity
+		if e.EntityType == contentcontract.EntityTypeArticleCategory {
+			rows, lerr := s.m.LockArticleCategoriesTx(ctx, tx, req.ProjectID, contentcontract.EntityTypeArticleCategory)
+			if lerr != nil {
+				return lerr
+			}
+			for _, r := range rows {
+				if r.ID == req.ID {
+					current = r
+					break
+				}
+			}
+			if current == nil {
+				return gorm.ErrRecordNotFound
+			}
+			if cerr := validateCategoryParentFromRows(rows, current.ID, categoryParentOfData(data)); cerr != nil {
+				return cerr
+			}
+		} else {
 			var terr error
-			revision, rows, terr = s.m.UpdateDataInTx(ctx, tx, req.ProjectID, e.ID, raw, slug, now)
+			current, terr = s.m.LockTx(ctx, tx, req.ProjectID, req.ID)
 			if terr != nil {
 				return terr
 			}
-			if rows != 1 {
+		}
+		e = current
+		if req.PatchArticle {
+			if e.EntityType != contentcontract.EntityTypeArticle {
 				return contentenums.Err(contentenums.ErrNotFound)
 			}
-			withdrawReceipts, terr = s.targets.ReplaceTargetsTx(ctx, tx, req.ProjectID, e.EntityType, e.ID, req.TargetSiteIDs)
-			return terr
-		})
-		if uerr != nil {
-			if errors.Is(uerr, gorm.ErrRecordNotFound) {
-				return nil, contentenums.Err(contentenums.ErrNotFound)
+			var merged map[string]any
+			if err := json.Unmarshal(e.Data, &merged); err != nil {
+				return err
 			}
-			return nil, uerr
+			if merged != nil {
+				maps.Copy(merged, data)
+				data = merged
+			}
 		}
+		var terr error
+		raw, terr = json.Marshal(data)
+		if terr != nil {
+			return terr
+		}
+		var rows int64
+		revision, rows, terr = s.m.UpdateDataInTx(ctx, tx, req.ProjectID, e.ID, raw, slug, now)
+		if terr != nil {
+			return terr
+		}
+		if rows != 1 {
+			return contentenums.Err(contentenums.ErrNotFound)
+		}
+		if replaceTargets {
+			withdrawReceipts, terr = s.targets.ReplaceTargetsTx(ctx, tx, req.ProjectID, e.EntityType, e.ID, req.TargetSiteIDs)
+		}
+		return terr
+	})
+	if errors.Is(uerr, gorm.ErrRecordNotFound) {
+		return nil, contentenums.Err(contentenums.ErrNotFound)
+	}
+	if uerr != nil {
+		return nil, uerr
+	}
+	if replaceTargets {
 		if werr := s.targets.FinalizeWithdrawReceipts(ctx, req.ProjectID, withdrawReceipts); werr != nil {
 			logger.Scene("content").With("projectId", req.ProjectID).With("entityId", e.ID).
 				Error(werr, "更新内容已提交，但撤回物理清理失败（回执保持 pending 待重试）")
-		}
-	} else {
-		var uerr error
-		revision, rows, uerr = s.m.UpdateDataTx(ctx, req.ProjectID, e.ID, raw, slug, now)
-		if uerr != nil {
-			if errors.Is(uerr, gorm.ErrRecordNotFound) {
-				return nil, contentenums.Err(contentenums.ErrNotFound)
-			}
-			return nil, uerr
-		}
-		if rows != 1 {
-			return nil, contentenums.Err(contentenums.ErrNotFound)
 		}
 	}
 	e.Data = raw
@@ -293,7 +334,7 @@ func (s *Service) Update(ctx context.Context, req *contentdto.UpdateReq) (res *c
 		e.Slug = slug
 	}
 	s.notifyContentChanged(ctx, e)
-	s.enqueueAutoL10n(ctx, e.ProjectID, e.ID)
+	s.enqueueAutoL10n(ctx, e.ProjectID, e.EntityType, e.ID)
 	return toResp(e, data), nil
 }
 
@@ -371,9 +412,10 @@ func (s *Service) ListPage(ctx context.Context, req *contentdto.ListPageReq) (*c
 	if err != nil {
 		return nil, err
 	}
-	page := pagination.ClampPage(req.Page, limit, total)
+	paging := pagination.NewPage(total, req.Page, limit)
+	page := paging.Page
 	if total == 0 {
-		return &contentdto.ListPageResp{
+		return &contentdto.ListPageResp{Pagination: paging,
 			Items: []*contentdto.ContentResp{},
 			Total: 0,
 			Page:  1,
@@ -384,7 +426,7 @@ func (s *Service) ListPage(ctx context.Context, req *contentdto.ListPageReq) (*c
 	if err != nil {
 		return nil, err
 	}
-	return &contentdto.ListPageResp{
+	return &contentdto.ListPageResp{Pagination: paging,
 		Items: decodeContentRows(rows),
 		Total: total,
 		Page:  page,
@@ -435,7 +477,7 @@ func articleListFilterOf(req *contentdto.ListPageReq, keyword string) (contentmo
 			catIDs = append(catIDs, catID)
 		}
 	}
-	filter := contentmodel.ArticleListFilter{
+	filter := contentmodel.ArticleListFilter{SelectedIDs: req.SelectedIDs,
 		Keyword:      keyword,
 		CategoryID:   catID,
 		CategoryIDs:  catIDs,
@@ -450,9 +492,9 @@ func articleListFilterOf(req *contentdto.ListPageReq, keyword string) (contentmo
 	if terr != nil {
 		return filter, terr
 	}
-	filter.CreatedFrom = from
+	filter.UpdatedFrom = from
 	if !to.IsZero() {
-		filter.CreatedTo = to.AddDate(0, 0, 1)
+		filter.UpdatedTo = to.AddDate(0, 0, 1)
 	}
 	return filter, nil
 }
@@ -707,20 +749,16 @@ func categoryParentOfEntity(e *contentmodel.Entity) string {
 	return categoryParentOfData(data)
 }
 
-// validateCategoryParent 校验分类层级：上级必须已存在，且不能指回自身或自身后代。
+// validateCategoryParentFromRows 在已锁定（FOR UPDATE）的分类行快照上校验父分类存在性与防环。
 //
 // 环检查沿上级链上溯，步数以分类总数封顶：存量数据若已经有环，这里也不会无限循环。
-func (s *Service) validateCategoryParent(ctx context.Context, projectID, selfID, parentID string) error {
+func validateCategoryParentFromRows(rows []*contentmodel.Entity, selfID, parentID string) error {
 	parentID = strings.TrimSpace(parentID)
 	if parentID == "" {
 		return nil
 	}
 	if selfID != "" && parentID == selfID {
 		return contentenums.Err(contentenums.ErrCatCycle)
-	}
-	rows, err := s.m.ListAllByType(ctx, projectID, contentcontract.EntityTypeArticleCategory)
-	if err != nil {
-		return err
 	}
 	parentOf := make(map[string]string, len(rows))
 	for _, r := range rows {
@@ -1004,7 +1042,7 @@ func (s *Service) BulkUpdateArticleCategory(ctx context.Context, projectID strin
 			catID = cat.ID
 		}
 		for _, id := range ids {
-			e, gerr := s.m.GetTx(ctx, tx, projectID, id)
+			e, gerr := s.m.LockTx(ctx, tx, projectID, id)
 			if gerr != nil {
 				if errors.Is(gerr, gorm.ErrRecordNotFound) {
 					return facing.WithBlockedItems(contentenums.Err(contentenums.ErrNotFound), []facing.BlockedItem{{ID: id, ReasonKey: contentenums.ErrNotFound}})

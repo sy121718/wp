@@ -12,6 +12,8 @@ const (
 	ErrAttachmentNotFound = "ErrAttMissing"
 	ErrUploadFailed       = "ErrUploadFailed"
 	ErrUploadEmpty        = "ErrUploadEmpty"
+	ErrUploadTooLarge     = "ErrUploadBig"
+	ErrUploadRejected     = "ErrUploadDeny"
 
 	ErrAttachmentNotImage      = "ErrAttNotImage"
 	ErrVariantStorageNotLocal  = "ErrVarNonLocal"
@@ -21,6 +23,7 @@ const (
 
 	ErrReplaceFailed        = "ErrReplaceFail"
 	ErrReplaceExtMismatch   = "ErrSwapExtDiff"
+	ErrReplaceMD5Duplicated = "ErrSwapMd5Dup"
 	ErrAttachmentReferenced = "ErrAttInUse"
 
 	ErrReplaceStaleNotifyFailed = "ErrSwapNoNotify"
@@ -94,10 +97,13 @@ func StatusOf(key string) int {
 	case ErrAttachmentNotFound:
 		return http.StatusNotFound
 
-	case ErrAttachmentReferenced:
+	case ErrAttachmentReferenced, ErrReplaceMD5Duplicated:
 		return http.StatusConflict
 
-	case ErrUploadEmpty, ErrAttachmentNotImage,
+	case ErrUploadTooLarge:
+		return http.StatusRequestEntityTooLarge
+
+	case ErrUploadEmpty, ErrUploadRejected, ErrAttachmentNotImage,
 		ErrVariantStorageNotLocal, ErrDownloadEmpty, ErrDownloadStorageNotLocal,
 		ErrReplaceExtMismatch, ErrFileCategoryNameRequired, ErrFileCategoryCycle:
 		return http.StatusBadRequest

@@ -68,6 +68,11 @@ func newContentTemplateErrorLeakEnv(t *testing.T) *contentTemplateEnv {
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 与生产装配一致：失败出口、成功出口与请求级取词都在场。
 	pageview.InstallOnRouter(engine)
+	// 样例提示位于编辑操作列，测试仅授予对应操作权限。
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return path == "/api/contenttemplate/update" && method == http.MethodPost
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := contenttemplatehttp.NewHandle(templatesSvc, contenttemplatehttp.ContentTemplatePagePorts{Projects: projects, Products: products, Contents: nil})

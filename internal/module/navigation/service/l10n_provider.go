@@ -41,5 +41,5 @@ func (p *L10nProvider) Slots(ctx context.Context, tx *gorm.DB, projectID, entity
 	if row.Title == "" {
 		return nil, nil
 	}
-	return []l10n.SourceSlot{{Path: "title", Text: row.Title, Kind: l10n.KindPlain}}, nil
+	return []l10n.SourceSlot{{Path: "label", Text: row.Title, Kind: l10n.KindPlain}}, nil
 }

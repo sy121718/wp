@@ -1,0 +1,123 @@
+package mediahttp
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	mediacontract "go_wp/internal/module/media/contract"
+	mediadto "go_wp/internal/module/media/dto"
+	mediaenums "go_wp/internal/module/media/enums"
+	"go_wp/pkg/web"
+)
+
+type statusContractMediaStub struct {
+	mediacontract.MediaService
+	listErr    error
+	replaceErr error
+}
+
+func (s *statusContractMediaStub) List(context.Context, *mediadto.ListReq) (*mediadto.ListResp, error) {
+	return nil, s.listErr
+}
+
+func (s *statusContractMediaStub) Replace(context.Context, uint64, *multipart.FileHeader) (*mediadto.AttachmentResp, error) {
+	return nil, s.replaceErr
+}
+
+func (s *statusContractMediaStub) Upload(context.Context, *multipart.FileHeader, *uint64) (*mediadto.AttachmentResp, error) {
+	return &mediadto.AttachmentResp{ID: 1}, nil
+}
+
+// BUG-283：Handle.List 与 Handle.Replace 必须保留错误声明状态码，不再硬编码覆盖。
+func TestMediaListAndReplacePreserveDeclaredStatus(t *testing.T) {
+	listCases := []struct {
+		name string
+		err  error
+		want int
+	}{
+		{"invalid cursor 400", mediaenums.Err(mediaenums.ErrMediaCursorInvalid), http.StatusBadRequest},
+		{"db error 500", errors.New("db down"), http.StatusInternalServerError},
+	}
+	for _, tc := range listCases {
+		t.Run("list/"+tc.name, func(t *testing.T) {
+			r := web.New(nil)
+			r.GET("/api/media/list", NewHandle(&statusContractMediaStub{listErr: tc.err}).List)
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/media/list?cursor=bad", nil))
+			if rec.Code != tc.want {
+				t.Fatalf("status=%d want=%d body=%s", rec.Code, tc.want, rec.Body.String())
+			}
+		})
+	}
+
+	replaceCases := []struct {
+		name string
+		err  error
+		want int
+	}{
+		{"not found 404", mediaenums.Err(mediaenums.ErrAttachmentNotFound), http.StatusNotFound},
+		{"md5 dup 409", mediaenums.Err(mediaenums.ErrReplaceMD5Duplicated), http.StatusConflict},
+		{"ext diff 400", mediaenums.Err(mediaenums.ErrReplaceExtMismatch), http.StatusBadRequest},
+		{"io error 500", mediaenums.Err(mediaenums.ErrReplaceFailed), http.StatusInternalServerError},
+	}
+	for _, tc := range replaceCases {
+		t.Run("replace/"+tc.name, func(t *testing.T) {
+			var body bytes.Buffer
+			w := multipart.NewWriter(&body)
+			_ = w.WriteField("id", "42")
+			part, _ := w.CreateFormFile("file", "a.png")
+			_, _ = io.WriteString(part, "pngdata")
+			_ = w.Close()
+
+			r := web.New(nil)
+			r.POST("/api/media/replace", NewHandle(&statusContractMediaStub{replaceErr: tc.err}).Replace)
+			req := httptest.NewRequest(http.MethodPost, "/api/media/replace", &body)
+			req.Header.Set("Content-Type", w.FormDataContentType())
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Fatalf("status=%d want=%d body=%s", rec.Code, tc.want, rec.Body.String())
+			}
+		})
+	}
+}
+
+// BUG-288：Upload / Replace 请求体超过 MaxBytesReader 上限时必须返回 413 而非 400。
+func TestMediaUploadAndReplaceReturn413OnMaxBytesError(t *testing.T) {
+	for _, path := range []string{"/api/media/upload", "/api/media/replace"} {
+		t.Run(path, func(t *testing.T) {
+			var body bytes.Buffer
+			w := multipart.NewWriter(&body)
+			_ = w.WriteField("id", "1")
+			part, _ := w.CreateFormFile("file", "big.png")
+			_, _ = io.WriteString(part, strings.Repeat("x", 2048))
+			_ = w.Close()
+
+			h := NewHandle(&statusContractMediaStub{})
+			r := web.New(nil)
+			r.Use(func(c *web.Ctx) {
+				c.Request().Body = http.MaxBytesReader(c.Writer(), c.Request().Body, 256)
+				c.Next()
+			})
+			if path == "/api/media/upload" {
+				r.POST(path, h.Upload)
+			} else {
+				r.POST(path, h.Replace)
+			}
+			req := httptest.NewRequest(http.MethodPost, path, &body)
+			req.Header.Set("Content-Type", w.FormDataContentType())
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, req)
+			if rec.Code != http.StatusRequestEntityTooLarge {
+				t.Fatalf("%s 超限应返回 413，实际 %d body=%s", path, rec.Code, rec.Body.String())
+			}
+		})
+	}
+}

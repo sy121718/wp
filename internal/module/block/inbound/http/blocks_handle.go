@@ -181,9 +181,7 @@ func (h *Handle) BlocksList(c *web.Ctx) {
 		data.Footers = toBlockRows(blocks, "footer")
 		data.Blocks = toOtherBlockRows(blocks)
 
-		h.fillRefCounts(c.Request().Context(), data.Headers)
-		h.fillRefCounts(c.Request().Context(), data.Footers)
-		h.fillRefCounts(c.Request().Context(), data.Blocks)
+		h.fillRefCounts(c.Request().Context(), data.SelectedProject, data.Headers, data.Footers, data.Blocks)
 	}
 
 	data.StaleImpact = h.blockStaleImpact(c, c.Request().Context())
@@ -278,25 +276,49 @@ func (h *Handle) blockStaleImpact(c *web.Ctx, ctx context.Context) blockdto.Stal
 	}
 }
 
-func (h *Handle) fillRefCounts(ctx context.Context, rows []blockdto.BlockRow) {
-	for i := range rows {
-		rows[i].RefCount = h.blockRefCount(ctx, rows[i])
-	}
+// blockBatchRefCounter 是按工程批量统计块引用数的可选端口：
+// 当 page 模块尚未提供批量端口时，列表页不逐行调用全站扇出的 CountBlockReference，
+// 避免产生 B×P 级事务与 JSONB 全表扫描风暴，统一显示为未知（-1）。
+type blockBatchRefCounter interface {
+	CountBlockReferences(ctx context.Context, projectID string, blockIDs []string) (map[string]int64, error)
 }
 
-func (h *Handle) blockRefCount(ctx context.Context, b blockdto.BlockRow) int64 {
-	if h == nil || h.pages == nil {
-		return -1
+func (h *Handle) fillRefCounts(ctx context.Context, projectID string, groups ...[]blockdto.BlockRow) {
+	var ids []string
+	for g := range groups {
+		rows := groups[g]
+		for i := range rows {
+			rows[i].RefCount = -1
+			if rows[i].ReuseMode == blockenums.ReuseGlobal {
+				ids = append(ids, rows[i].ID)
+			}
+		}
 	}
-	if b.ReuseMode != blockenums.ReuseGlobal {
-		return -1
+	if len(ids) == 0 || h == nil || h.pages == nil {
+		return
 	}
-	n, err := h.pages.CountBlockReference(ctx, b.ID)
+	batch, ok := h.pages.(blockBatchRefCounter)
+	if !ok {
+		return
+	}
+	counts, err := batch.CountBlockReferences(ctx, projectID, ids)
 	if err != nil {
-		logger.Scene("block").With("block_id", b.ID).Error(err, "统计块引用页面数失败（影响面显示为未知）")
-		return -1
+		logger.Scene("block").With("project_id", projectID).Error(err, "批量统计块引用页面数失败（影响面显示为未知）")
+		return
 	}
-	return n
+	for g := range groups {
+		rows := groups[g]
+		for i := range rows {
+			if rows[i].ReuseMode != blockenums.ReuseGlobal {
+				continue
+			}
+			if n, exists := counts[rows[i].ID]; exists {
+				rows[i].RefCount = n
+			} else {
+				rows[i].RefCount = 0
+			}
+		}
+	}
 }
 
 func (h *Handle) BlocksStaleDrawer(c *web.Ctx) {

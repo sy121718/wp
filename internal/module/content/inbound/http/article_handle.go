@@ -3,6 +3,9 @@ package contenthttp
 import (
 	"context"
 	"errors"
+	contentservice "go_wp/internal/module/content/service"
+	"go_wp/pkg/enums"
+	mw "go_wp/pkg/middleware"
 	"net/http"
 	"net/url"
 	"sort"
@@ -11,7 +14,6 @@ import (
 	"time"
 
 	blockenums "go_wp/internal/module/block/enums"
-	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	contentenums "go_wp/internal/module/content/enums"
 	l10ncontract "go_wp/internal/module/l10n/contract"
@@ -133,18 +135,19 @@ func (h *Handle) articleListPage(c *web.Ctx, q *contentdto.ArticleListQuery) *co
 		Page:         q.Page,
 		Limit:        q.Limit,
 	}
-	list, total, page, limit, pageErr := h.articleListRows(c, req, pageErr)
+	list, paging, pageErr := h.articleListRows(c, req, pageErr)
 
 	data := articleListPageData(list, published, pageErr, projectID, projects,
 		articleCategoryOptionsOf(ctx, h, projectID))
 	data.Projects = projects
-	h.fillArticleListFacts(ctx, data, q, req, total, page, limit)
+	h.fillArticleListFacts(ctx, data, q, req, paging)
 	return data
 }
 
-// fillArticleListFacts 把筛选回显、分页基址与失效提示写进页面数据。
+// fillArticleListFacts 把筛选回显、分页结果与失效提示写进页面数据。
 func (h *Handle) fillArticleListFacts(ctx context.Context, data *contentdto.ArticleListPageResp,
-	q *contentdto.ArticleListQuery, req *contentdto.ListPageReq, total int64, page, limit int) {
+	q *contentdto.ArticleListQuery, req *contentdto.ListPageReq, paging pagination.Page) {
+	limit := paging.Limit
 	projectID := req.ProjectID
 	data.Keyword = q.Keyword
 	data.CategoryID = req.CategoryID
@@ -174,37 +177,24 @@ func (h *Handle) fillArticleListFacts(ctx context.Context, data *contentdto.Arti
 		}
 	}
 	data.FilterQuery = filter.Encode()
-	data.Total = int(total)
-	// 分页链接带走同一份筛选串：翻页不该丢分类 / 状态 / 日期条件。
-	// limit 不进 Base —— 分页组件自己追加 limit，重复带上只会出现两个 limit=。
-	pageFilter := url.Values{}
-	for key, values := range filter {
-		if key == "limit" {
-			continue
-		}
-		pageFilter[key] = values
-	}
-	base := "/admin/articles?"
-	if encoded := pageFilter.Encode(); encoded != "" {
-		base += encoded
-	}
-	data.Pagination = pagination.Page{Total: total, Page: page, Limit: limit, Base: base}
+	data.Total = int(paging.Total)
+	data.Pagination = paging
 	data.StaleImpact = articleStaleImpact(ctx, h)
 }
 
 // articleListRows 取本页文章并把读取失败收敛成页面错误事实。
 func (h *Handle) articleListRows(c *web.Ctx, req *contentdto.ListPageReq, pageErr facing.Msg,
-) (list []*contentdto.ContentResp, total int64, page, limit int, out facing.Msg) {
+) (list []*contentdto.ContentResp, paging pagination.Page, out facing.Msg) {
 	out = pageErr
-	page, limit = req.Page, req.Limit
+
 	res, err := h.svc.ListPage(c.Request().Context(), req)
 	if err != nil {
-		return nil, 0, page, limit, firstNonEmptyMsg(out, articlePageErr(c, err))
+		return nil, paging, firstNonEmptyMsg(out, articlePageErr(c, err))
 	}
 	if res == nil {
-		return nil, 0, page, limit, out
+		return nil, paging, out
 	}
-	return res.Items, res.Total, res.Page, res.Limit, out
+	return res.Items, res.Pagination, out
 }
 
 func (h *Handle) ArticleEditPage(c *web.Ctx) {
@@ -257,74 +247,11 @@ func (h *Handle) articleDetailView(c *web.Ctx, q *contentdto.ArticleIDQuery) *co
 		item = nil
 	}
 	view := articleDetailPageData(ctx, h, item, q.ID, pageErr, projectID)
-	if siteID := strings.TrimSpace(c.QueryValue("siteId")); siteID != "" {
+	siteID := h.resolveSiteID(ctx, view.ProjectID, c.QueryValue("siteId"))
+	if siteID != "" {
 		view.SelectedSiteID, view.SiteID = siteID, siteID
 	}
 	return view
-}
-
-func articleApplyCategorySelection(ctx context.Context, h *Handle, form *contentdto.ArticleFormReq) {
-	if form == nil || h == nil || h.svc == nil || form.ProjectID == "" {
-		return
-	}
-	wantIDs := form.CategoryIDs
-	if len(wantIDs) == 0 && form.CategoryID != "" {
-		wantIDs = []string{form.CategoryID}
-	}
-	form.CategoryID, form.Category, form.CategorySlug = "", "", ""
-	form.CategoryIDs, form.Categories, form.CategorySlugs = nil, nil, nil
-	if len(wantIDs) == 0 {
-		return
-	}
-	list, err := h.svc.List(ctx, &contentdto.ListReq{
-		ProjectID:  form.ProjectID,
-		EntityType: contentcontract.EntityTypeArticleCategory,
-	})
-	if err != nil || len(list) == 0 {
-		return
-	}
-	byID := make(map[string]*contentdto.ContentResp, len(list))
-	for _, cat := range list {
-		if cat != nil {
-			byID[cat.ID] = cat
-		}
-	}
-	for _, cid := range wantIDs {
-		got, ok := byID[cid]
-		if !ok || got == nil {
-			continue
-		}
-		form.CategoryIDs = append(form.CategoryIDs, got.ID)
-		form.Categories = append(form.Categories, articleStr(got.Data, "title"))
-		form.CategorySlugs = append(form.CategorySlugs, got.Slug)
-	}
-	if len(form.CategoryIDs) > 0 {
-		form.CategoryID = form.CategoryIDs[0]
-		form.Category = form.Categories[0]
-		form.CategorySlug = form.CategorySlugs[0]
-	}
-}
-
-func (h *Handle) createArticleWithOptionalVisual(ctx context.Context, form *contentdto.ArticleFormReq) (*contentdto.ContentResp, string, error) {
-	if form.ProjectID == "" {
-		form.ProjectID = articleProjectOrDefault("", articleProjectOptions(ctx, h))
-	}
-	articleApplyCategorySelection(ctx, h, form)
-	res, err := h.svc.Create(ctx, &contentdto.CreateReq{
-		ProjectID: form.ProjectID, EntityType: articleEntityType, Slug: form.Slug, Data: form.Data(),
-		TargetSitesPresent: form.TargetSitesPresent, TargetSiteIDs: form.TargetSiteIDs,
-	})
-	if err != nil {
-		return nil, "", err
-	}
-	if form.OpenVisual != "1" || h.blocks == nil {
-		return res, "", nil
-	}
-	redirectURL, err := h.openArticleVisualBody(ctx, form.ProjectID, res.ID)
-	if err != nil {
-		return nil, "", err
-	}
-	return res, redirectURL, nil
 }
 
 func (h *Handle) ArticleCreate(c *web.Ctx) {
@@ -334,18 +261,20 @@ func (h *Handle) ArticleCreate(c *web.Ctx) {
 		return
 	}
 	form.Normalize()
-	if form.Title == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrMissingTitle))
-		return
+	if form.OpenVisual == "1" {
+		if status, key := mw.CasbinDecide(c, "/api/block/create", http.MethodPost); status != 0 {
+			pageview.FailStatus(c, status, articleErrScene, enums.AuthError(key))
+			return
+		}
 	}
-	res, redirectURL, err := h.createArticleWithOptionalVisual(c.Request().Context(), form)
+	created, err := contentservice.CreateArticle(c.Request().Context(), h.svc, h.projects, h.blocks, form)
 	if err != nil {
 		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
 	// 成功交业务视图：结论与「打开编辑器」的真实链接都由 Jet 生成，
 	// 发起表单按 data-write-nav 声明的节点导航（与商品新建同一契约）。
-	pageview.RenderFragment(c, ArticleCreatedTemplate, contentdto.ArticleCreatedView{ID: res.ID, ProjectID: form.ProjectID, RedirectURL: redirectURL})
+	pageview.RenderFragment(c, ArticleCreatedTemplate, created)
 }
 
 func (h *Handle) ArticleUpdate(c *web.Ctx) {
@@ -355,21 +284,7 @@ func (h *Handle) ArticleUpdate(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
 		return
 	}
-	form.Normalize()
-	if form.ID == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrMissingID))
-		return
-	}
-	if form.Title == "" {
-		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrMissingTitle))
-		return
-	}
-	ctx := c.Request().Context()
-	articleApplyCategorySelection(ctx, h, form)
-	if _, err := h.svc.Update(ctx, &contentdto.UpdateReq{
-		ProjectID: form.ProjectID, ID: form.ID, Slug: form.Slug, Data: form.Data(),
-		TargetSitesPresent: form.TargetSitesPresent, TargetSiteIDs: form.TargetSiteIDs,
-	}); err != nil {
+	if err := contentservice.UpdateArticle(c.Request().Context(), h.svc, h.projects, form); err != nil {
 		pageview.FailScene(c, articleErrScene, err)
 		return
 	}
@@ -706,9 +621,9 @@ func articleEditPageData(ctx context.Context, h *Handle, item *contentdto.Conten
 		IsNew: item == nil && id == "", Form: form, Categories: articleCategoriesOf(ctx, h, projectID),
 		CategoryOptions: catOptions, Err: pageErr, ListURL: "/admin/articles", TemplateEditURL: "",
 		VisualBodyAvailable: h != nil && h.blocks != nil && item != nil && id != "",
-		VisualBodyURL:       articleVisualBodyWorkbenchURL(bodyBlockID, id, projectID),
-		Score:               articleScoreViewOf(data, articlePreviewURLOf(catSlug, articleSlugOf(item)), lang),
-		L10n:                l10nFacts,
+
+		Score: articleScoreViewOf(data, articlePreviewURLOf(catSlug, articleSlugOf(item)), lang),
+		L10n:  l10nFacts,
 	}
 	projects := articleProjectOptions(ctx, h)
 	out.Sites, out.TargetSiteIDs, out.TargetSites = articleSitesAndTargets(ctx, h, projectID, id)

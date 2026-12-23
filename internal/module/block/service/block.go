@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -26,19 +25,25 @@ import (
 )
 
 func (s *Service) List(ctx context.Context, req *blockdto.ListReq) (res []blockdto.BlockResp, err error) {
-
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
 		return nil, blockcontract.ErrParamRequired
+	}
+	projectID := strings.TrimSpace(req.ProjectID)
+	if _, perr := uuid.Parse(projectID); perr != nil {
+		return nil, facing.WithStatus(blockcontract.ErrParamRequired, http.StatusBadRequest)
 	}
 	category := strings.TrimSpace(req.Category)
 	if category != "" && !categoryPattern.MatchString(category) {
 		return nil, blockcontract.ErrInvalidCategory
 	}
-	reuseMode, err := normalizeReuseMode(req.ReuseMode)
-	if err != nil {
-		return nil, err
+	reuseMode := ""
+	if strings.TrimSpace(req.ReuseMode) != "" {
+		reuseMode, err = normalizeReuseMode(req.ReuseMode)
+		if err != nil {
+			return nil, err
+		}
 	}
-	entities, err := s.model.ListByProject(ctx, req.ProjectID, strings.TrimSpace(req.Kind), category, reuseMode)
+	entities, err := s.model.ListByProject(ctx, projectID, strings.TrimSpace(req.Kind), category, reuseMode)
 	if err != nil {
 		return nil, err
 	}
@@ -50,21 +55,28 @@ func (s *Service) List(ctx context.Context, req *blockdto.ListReq) (res []blockd
 }
 
 func (s *Service) Detail(ctx context.Context, req *blockdto.DetailReq) (res *blockdto.BlockResp, err error) {
-
 	if req == nil || strings.TrimSpace(req.ID) == "" {
 		return nil, blockcontract.ErrParamRequired
 	}
-	if strings.TrimSpace(req.ProjectID) == "" {
-		entity, lerr := s.getExistingBlock(ctx, req.ID)
+	id := strings.TrimSpace(req.ID)
+	if _, perr := uuid.Parse(id); perr != nil {
+		return nil, blockcontract.ErrNotFound
+	}
+	projectID := strings.TrimSpace(req.ProjectID)
+	if projectID == "" {
+		entity, lerr := s.getExistingBlock(ctx, id)
 		if lerr != nil {
 			return nil, lerr
 		}
 		return blockRespPtr(entity), nil
 	}
-	if err = s.requireProject(ctx, req.ProjectID); err != nil {
+	if _, perr := uuid.Parse(projectID); perr != nil {
+		return nil, facing.WithStatus(blockcontract.ErrParamRequired, http.StatusBadRequest)
+	}
+	if err = s.requireProject(ctx, projectID); err != nil {
 		return nil, err
 	}
-	entity, err := s.model.GetByID(ctx, strings.TrimSpace(req.ID), req.ProjectID)
+	entity, err := s.model.GetByID(ctx, id, projectID)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, blockcontract.ErrNotFound
 	}
@@ -78,7 +90,11 @@ func (s *Service) Create(ctx context.Context, req *blockdto.CreateReq) (res *blo
 	if req == nil || strings.TrimSpace(req.Name) == "" {
 		return nil, blockcontract.ErrNameRequired
 	}
-	if err = s.requireProject(ctx, req.ProjectID); err != nil {
+	projectID := strings.TrimSpace(req.ProjectID)
+	if _, perr := uuid.Parse(projectID); perr != nil {
+		return nil, facing.WithStatus(blockcontract.ErrParamRequired, http.StatusBadRequest)
+	}
+	if err = s.requireProject(ctx, projectID); err != nil {
 		return nil, err
 	}
 	kind, err := normalizeKind(req.Kind)
@@ -98,7 +114,7 @@ func (s *Service) Create(ctx context.Context, req *blockdto.CreateReq) (res *blo
 		return nil, err
 	}
 
-	exists, err := s.model.ExistsByName(ctx, req.ProjectID, strings.TrimSpace(req.Name))
+	exists, err := s.model.ExistsByName(ctx, projectID, strings.TrimSpace(req.Name))
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +125,7 @@ func (s *Service) Create(ctx context.Context, req *blockdto.CreateReq) (res *blo
 
 	entity := &blockmodel.BlockEntity{
 		ID:        uuid.NewString(),
-		ProjectID: req.ProjectID,
+		ProjectID: projectID,
 		Name:      strings.TrimSpace(req.Name), Kind: kind, Category: category, ReuseMode: reuseMode, Document: document,
 		CreateTime: now, UpdatedAt: now,
 	}
@@ -171,7 +187,14 @@ func (s *Service) Update(ctx context.Context, req *blockdto.UpdateReq) (res *blo
 	}
 	now := time.Now().UTC()
 
-	// 全局块转模板会放开「可被删除」的约束：引用复核必须与写入同事务、共享工程内容锁，
+	// 跨模块引用反查放到事务锁之外，避免持锁期间跨连接全库扇出导致连接池死锁。
+	if entity.ReuseMode == blockmodel.ReuseGlobal && reuseMode == blockmodel.ReuseTemplate {
+		if usages, inUse := s.blockRefState(ctx, entity.ID); inUse {
+			return nil, blockcontract.NewBlockInUseError(usages)
+		}
+	}
+
+	// 全局块转模板会放开「可被删除」的约束：同工程块文档引用复核必须与写入同事务、共享工程内容锁，
 	// 否则检查通过到提交之间仍可能新增引用。
 	var affected int64
 	err = s.model.Transaction(ctx, entity.ProjectID, func(tx *gorm.DB) error {
@@ -189,6 +212,9 @@ func (s *Service) Update(ctx context.Context, req *blockdto.UpdateReq) (res *blo
 		return uerr
 	})
 	if err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) || database.IsUniqueViolation(err) {
+			return nil, blockcontract.ErrDuplicate
+		}
 		return nil, err
 	}
 	if affected == 0 {
@@ -254,27 +280,18 @@ func blockResp(e *blockmodel.BlockEntity) blockdto.BlockResp {
 
 func (s *Service) versionConflict(ctx context.Context, projectID, id string) error {
 	cur, cerr := s.model.GetByID(ctx, id, projectID)
-	if cerr != nil || cur == nil {
-		return facing.WithStatus(blockenums.Err(blockenums.ErrBlockVersionConflict), http.StatusConflict)
+	if errors.Is(cerr, gorm.ErrRecordNotFound) {
+		return blockcontract.ErrNotFound
+	}
+	if cerr != nil {
+		return cerr
+	}
+	if cur == nil {
+		return blockcontract.ErrNotFound
 	}
 
-	return facing.WithStatus(&versionConflictError{version: cur.Version}, http.StatusConflict)
+	return facing.WithStatus(blockcontract.NewVersionConflictError(cur.Version), http.StatusConflict)
 }
-
-type versionConflictError struct{ version int64 }
-
-func (e *versionConflictError) Error() string { return blockenums.ErrBlockVersionConflict }
-
-func (e *versionConflictError) Is(target error) bool {
-	return target != nil && target.Error() == blockenums.ErrBlockVersionConflict
-}
-
-// Facing 交「key|参数」：版本号是位置参数，由失败片段取词填进完整句。
-func (e *versionConflictError) Facing() (string, string) {
-	return blockenums.ErrBlockVersionConflict + "|" + strconv.FormatInt(e.version, 10), ""
-}
-
-func (e *versionConflictError) Version() string { return strconv.FormatInt(e.version, 10) }
 
 func blockRespPtr(e *blockmodel.BlockEntity) *blockdto.BlockResp {
 	r := blockResp(e)
@@ -437,7 +454,7 @@ func (s *Service) locateTargets(ctx context.Context, rawIDs []string) ([]blockTa
 		})
 	}
 	if len(blocked) > 0 {
-		return nil, &bulkBlockedError{items: blocked}
+		return nil, newBulkBlockedError(blocked)
 	}
 	if len(targets) == 0 {
 		return nil, blockcontract.ErrParamRequired
@@ -445,9 +462,28 @@ func (s *Service) locateTargets(ctx context.Context, rawIDs []string) ([]blockTa
 	return targets, nil
 }
 
-// deleteTargetsTx 把所有目标放进同一个事务：按工程稳定排序逐段切换 RLS 作用域，
-// 段内按 id 升序锁定、复核存在性与引用、逐条核对受影响行数；任一失败整批回滚。
+// deleteTargetsTx 把所有目标放进同一个事务：先在事务外做跨模块引用反查（避免持锁期间跨连接死锁），
+// 再按工程稳定排序逐段切换 RLS 作用域、锁行、复核存在性与同工程引用、逐条核对受影响行数；任一失败整批回滚。
 func (s *Service) deleteTargetsTx(ctx context.Context, targets []blockTarget) ([]blockTarget, error) {
+	preBlocked := make([]facing.BlockedItem, 0)
+	var preBlockedUsages []blockcontract.BlockUsage
+	checkedGlobal := make(map[string]bool, len(targets))
+	for _, t := range targets {
+		if t.reuseMode != blockmodel.ReuseGlobal {
+			continue
+		}
+		checkedGlobal[t.id] = true
+		if usages, inUse := s.blockRefState(ctx, t.id); inUse {
+			preBlocked = append(preBlocked, facing.BlockedItem{
+				ID: t.id, ReasonKey: blockenums.ErrBlockInUse,
+			})
+			preBlockedUsages = append(preBlockedUsages, usages...)
+		}
+	}
+	if len(preBlocked) > 0 {
+		return nil, blockedErrorFor(targets, preBlocked, preBlockedUsages)
+	}
+
 	groups := map[string][]blockTarget{}
 	order := make([]string, 0, len(targets))
 	for _, t := range targets {
@@ -494,9 +530,15 @@ func (s *Service) deleteTargetsTx(ctx context.Context, targets []blockTarget) ([
 					blocked = append(blocked, facing.BlockedItem{ID: t.id, ReasonKey: blockenums.ErrBlockNotFound})
 					continue
 				}
-				// 全局块的引用检查必须在锁内复核：定位阶段的检查到删除之间可能有新引用。
-				// 同工程块文档引用用事务内读取；跨模块引用由注入端口回答（端口自身不在事务内）。
+				// 全局块的引用检查必须在锁内复核同工程块文档引用；
+				// 若并发从 template 切换为 global 且预查未覆盖，按被引用拒绝避免漏查与锁内扇出。
 				if entity.ReuseMode == blockmodel.ReuseGlobal {
+					if !checkedGlobal[t.id] {
+						blocked = append(blocked, facing.BlockedItem{
+							ID: t.id, Name: entity.Name, ReasonKey: blockenums.ErrBlockInUse,
+						})
+						continue
+					}
 					if usages, inUse := s.blockRefStateTx(ctx, tx, projectID, t.id); inUse {
 						blocked = append(blocked, facing.BlockedItem{
 							ID: t.id, Name: entity.Name, ReasonKey: blockenums.ErrBlockInUse,
@@ -514,9 +556,9 @@ func (s *Service) deleteTargetsTx(ctx context.Context, targets []blockTarget) ([
 					return derr
 				}
 				if affected != 1 {
-					return &bulkBlockedError{items: []facing.BlockedItem{
+					return newBulkBlockedError([]facing.BlockedItem{
 						{ID: t.id, ReasonKey: blockenums.ErrBlockNotFound},
-					}}
+					})
 				}
 			}
 		}
@@ -534,18 +576,49 @@ func blockedErrorFor(targets []blockTarget, items []facing.BlockedItem, usages [
 	if len(targets) == 1 && len(items) == 1 && items[0].ReasonKey == blockenums.ErrBlockInUse {
 		return blockcontract.NewBlockInUseError(usages)
 	}
-	return &bulkBlockedError{items: items}
+	return newBulkBlockedError(items)
 }
 
-// bulkBlockedError 携带整批被拒的逐条原因；由共享失败出口放进 data.items。
+// bulkBlockedError 携带整批被拒的逐条原因；由共享失败出口放进 data.items，
+// 并按实际原因推导主错误 key 与 HTTP 状态码。
 type bulkBlockedError struct {
-	items []facing.BlockedItem
+	key    string
+	status int
+	items  []facing.BlockedItem
 }
 
-func (e *bulkBlockedError) Error() string { return blockenums.ErrBlockInUse }
-
-func (e *bulkBlockedError) Facing() (string, string) {
-	return blockenums.ErrBlockInUse, ""
+func newBulkBlockedError(items []facing.BlockedItem) *bulkBlockedError {
+	hasInternal := false
+	hasInUse := false
+	hasNotFound := false
+	for _, it := range items {
+		switch it.ReasonKey {
+		case blockenums.MsgInternalError:
+			hasInternal = true
+		case blockenums.ErrBlockInUse:
+			hasInUse = true
+		case blockenums.ErrBlockNotFound:
+			hasNotFound = true
+		}
+	}
+	key, status := blockenums.ErrBlockInUse, http.StatusConflict
+	switch {
+	case hasInternal:
+		key, status = blockenums.MsgInternalError, http.StatusInternalServerError
+	case hasNotFound && !hasInUse:
+		key, status = blockenums.ErrBlockNotFound, http.StatusNotFound
+	}
+	return &bulkBlockedError{key: key, status: status, items: items}
 }
+
+func (e *bulkBlockedError) Error() string { return e.key }
+
+func (e *bulkBlockedError) Is(target error) bool {
+	return target != nil && target.Error() == e.key
+}
+
+func (e *bulkBlockedError) HTTPStatus() int { return e.status }
+
+func (e *bulkBlockedError) Facing() (string, string) { return e.key, "" }
 
 func (e *bulkBlockedError) BlockedItems() []facing.BlockedItem { return e.items }

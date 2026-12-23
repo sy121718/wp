@@ -3,6 +3,7 @@ package contentservice
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strings"
 	"unicode/utf8"
 
@@ -43,17 +44,26 @@ func (s *PublicSearchService) PublicSearch(ctx context.Context, req *contentdto.
 	if err != nil {
 		return nil, err
 	}
-	articles, err := s.articles.SearchArticles(ctx, req.ProjectID, query, 20)
-	if err != nil {
-		return nil, err
-	}
-	for _, hit := range articles {
-		if hit == nil || strings.TrimSpace(articlePaths[hit.ID]) == "" {
-			continue
+	publishedArticleIDs := make([]string, 0, len(articlePaths))
+	for id, path := range articlePaths {
+		if strings.TrimSpace(id) != "" && strings.TrimSpace(path) != "" {
+			publishedArticleIDs = append(publishedArticleIDs, id)
 		}
-		out.Articles = append(out.Articles, contentcontract.PublicArticleHit{ID: hit.ID, Title: hit.Title, Excerpt: hit.Excerpt, URL: seo.AbsoluteSiteURL(articlePaths[hit.ID])})
-		if len(out.Articles) >= limit {
-			break
+	}
+	if len(publishedArticleIDs) > 0 {
+		sort.Strings(publishedArticleIDs)
+		articles, err := s.articles.SearchArticles(ctx, req.ProjectID, query, publishedArticleIDs, limit)
+		if err != nil {
+			return nil, err
+		}
+		for _, hit := range articles {
+			if hit == nil || strings.TrimSpace(articlePaths[hit.ID]) == "" {
+				continue
+			}
+			out.Articles = append(out.Articles, contentcontract.PublicArticleHit{ID: hit.ID, Title: hit.Title, Excerpt: hit.Excerpt, URL: seo.AbsoluteSiteURL(articlePaths[hit.ID])})
+			if len(out.Articles) >= limit {
+				break
+			}
 		}
 	}
 	kind := strings.TrimSpace(s.entitySource.EntityKind())

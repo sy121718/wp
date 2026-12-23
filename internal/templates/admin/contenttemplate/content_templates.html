@@ -2,8 +2,6 @@
    工程 / 实体类型筛选、设为生效、批量删除、引用影响面都在本页；列表里不再混排创建抽屉。
    商品模板的创建入口只保留链接与权限说明，不跨模块调用商品接口。 *}
 {{extends "../layout.html"}}
-{{import "../partials/badge_shell.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myTplsTitle", "我的内容模板") }}{{else}}{{ t("tplHeading", "内容模板") }}{{end}}{{end}}
 {{block topbarTitle()}}{{ t("tplHeading", "内容模板") }}{{end}}
 {{block body()}}
@@ -45,7 +43,6 @@
     </div>
     <x-list-filter>
     <form method="get" action="{{ safeURL((base)) }}" class="filter-fields" data-auto-filter>
-        <input type="hidden" name="project" value="{{selectedProject}}">
         {{if cat != ""}}<input type="hidden" name="category" value="{{cat}}">{{end}}
         {{if len(.Projects) > 1}}
         <div class="filter-field">
@@ -56,6 +53,8 @@
                 {{end}}
             </select>
         </div>
+        {{else}}
+        <input type="hidden" name="project" value="{{selectedProject}}">
         {{end}}
         <div class="filter-field">
             <label for="ct-entity-type">{{t("tplEntityLabel", "实体类型")}}</label>
@@ -69,10 +68,11 @@
                 </optgroup>
                 <optgroup label="{{ t("tplEntityCnt", "内容实体") }}">
                     <option value="product" {{if .EntityType == "product"}}selected{{end}}>{{ t("tplEntityProd", "商品模板") }}</option>
+                    <option value="product_category" {{if .EntityType == "product_category"}}selected{{end}}>{{ t("tplEntityCat", "分类归档") }}</option>
+                    <option value="product_brand" {{if .EntityType == "product_brand"}}selected{{end}}>{{ t("tplEntityBrand", "品牌归档") }}</option>
+                    <option value="product_tag" {{if .EntityType == "product_tag"}}selected{{end}}>{{ t("tplEntityTag", "标签归档") }}</option>
                     <option value="article" {{if .EntityType == "article"}}selected{{end}}>{{ t("tplEntityArt", "文章模板") }}</option>
-                    <option value="category" {{if .EntityType == "category"}}selected{{end}}>{{ t("tplEntityCat", "分类归档") }}</option>
-                    <option value="brand" {{if .EntityType == "brand"}}selected{{end}}>{{ t("tplEntityBrand", "品牌归档") }}</option>
-                    <option value="tag" {{if .EntityType == "tag"}}selected{{end}}>{{ t("tplEntityTag", "标签归档") }}</option>
+                    <option value="article_category" {{if .EntityType == "article_category"}}selected{{end}}>{{ t("ctEntArtCat", "文章分类") }}</option>
                     <option value="commerce" {{if .EntityType == "commerce"}}selected{{end}}>{{ t("tplEntCom", "电商核心页") }}</option>
                     <option value="system" {{if .EntityType == "system"}}selected{{end}}>{{ t("tplEntSys", "系统功能页") }}</option>
                 </optgroup>
@@ -80,8 +80,7 @@
         </div>
         <div class="filter-field">
             <label for="ct-filter-keyword">{{t("tplFltKw", "关键词")}}</label>
-            <input type="search" class="form-input filter-search" id="ct-filter-keyword" data-filter-input
-                   placeholder="{{t("tplFltKwPh", "模板名称 / 实体类型")}}" autocomplete="off">
+            <x-input type="search" class="form-input filter-search" id="ct-filter-keyword" data-filter-input :placeholder='t("tplFltKwPh", "模板名称 / 实体类型")' autocomplete="off" />
         </div>
     </form>
     </x-list-filter>
@@ -128,13 +127,13 @@
                 <tbody>
                 {{if .TemplateCount == 0}}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                    {{yield emptyStateOpen()}}
+                    <x-empty>
                         {{if isset(.Err) && !.Err.Empty()}}
                         <p class="empty-title">{{t("tplLoadFailTtl", "列表没读出来")}}</p>
                         {{else}}
                         <p class="empty-title">{{t("tplEmptyTitle", "还没有内容模板")}}</p>
                         {{end}}
-                    {{yield emptyStateClose()}}
+                    </x-empty>
                 </td></tr>
                 {{else}}
                 {{range _, tpl := .Templates}}
@@ -178,10 +177,10 @@
                                 <summary class="text-sm">{{t("tplRefPages", "页面")}} {{tpl.RefPageCount}} · {{t("tplRefInstances", "实例")}} {{tpl.RefInstanceCount}}</summary>
                                 <ul class="text-sm">
                                     {{range _, p := tpl.RefPages}}
-                                    <li><a href="{{ safeURL((p.URL)) }}">{{p.Label}}</a>{{if len(p.Slots) > 0}} {{yield badgeOpen(tone="mute")}}{{range i, sl := p.Slots}}{{if i > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}{{yield badgeClose()}}{{end}}{{if p.Path != ""}} <code>{{p.Path}}</code>{{end}}</li>
+                                    <li><a href="{{ safeURL((p.URL)) }}">{{p.Label}}</a>{{if len(p.Slots) > 0}} <x-badge tone="mute">{{range i, sl := p.Slots}}{{if i > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}</x-badge>{{end}}{{if p.Path != ""}} <code>{{p.Path}}</code>{{end}}</li>
                                     {{end}}
                                     {{range _, i := tpl.RefInstances}}
-                                    <li>{{i.Entity}} <code>{{i.Path}}</code>{{if len(i.Slots) > 0}} {{yield badgeOpen(tone="mute")}}{{range k, sl := i.Slots}}{{if k > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}{{yield badgeClose()}}{{end}}</li>
+                                    <li>{{i.Entity}} <code>{{i.Path}}</code>{{if len(i.Slots) > 0}} <x-badge tone="mute">{{range k, sl := i.Slots}}{{if k > 0}} · {{end}}{{if sl.Key}}{{t(sl.Key, sl.Fallback)}}{{else}}{{sl.Fallback}}{{end}}{{end}}</x-badge>{{end}}</li>
                                     {{end}}
                                 </ul>
                             </details>
@@ -200,14 +199,14 @@
                         <a class="btn btn-sm" href="{{ safeURL((tpl.EditURL)) }}">{{t("tplVisualOpen", "可视化编辑")}}</a>
                         <a class="btn btn-sm btn-ghost" href="{{ route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", selectedProject) }}">{{t("tplEditEntry", "编辑入口")}}</a>
                         {{end}}
+                        {{else if canUpdate}}
+                        <span class="text-mute text-sm" title="{{if tpl.SampleNote.Key}}{{t(tpl.SampleNote.Key, tpl.SampleNote.Fallback)}}{{end}}">{{t("tplNoVisualEdit", "无可视化编辑入口")}}</span>
+                        {{end}}
                         {{if canAssign}}
                         <button type="button" class="btn btn-sm btn-ghost" data-drawer-open
                                 hx-get="/admin/content-templates/assign-form?projectId={{selectedProject}}&amp;recordId={{tpl.ID}}"
                                 hx-target="#admin-drawer-body" hx-swap="innerHTML"
                                 data-drawer-title="{{t("asnTitle", "分配")}}">{{t("asnAction", "分配")}}</button>
-                        {{end}}
-                        {{else if canUpdate}}
-                        <span class="text-mute text-sm" title="{{if tpl.SampleNote.Key}}{{t(tpl.SampleNote.Key, tpl.SampleNote.Fallback)}}{{end}}">{{t("tplNoVisualEdit", "无可视化编辑入口")}}</span>
                         {{end}}
                         {{if canUpdate && !tpl.IsStructure}}
                         <button type="button" class="btn btn-sm btn-ghost" data-drawer-open

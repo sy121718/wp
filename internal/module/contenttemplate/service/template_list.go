@@ -54,11 +54,11 @@ func filterTemplatesByCategory(list []*contenttemplatedto.TemplateResp, category
 				out = append(out, item)
 			}
 		case "product":
-			if item.EntityType == "product" || item.EntityType == "category" || item.EntityType == "brand" {
+			if item.EntityType == "product" || item.EntityType == "product_category" || item.EntityType == "product_brand" || item.EntityType == "product_tag" {
 				out = append(out, item)
 			}
 		case "article":
-			if item.EntityType == "article" || item.EntityType == "tag" {
+			if item.EntityType == "article" || item.EntityType == "article_category" {
 				out = append(out, item)
 			}
 		case "commerce":

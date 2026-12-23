@@ -252,8 +252,17 @@ func (m *AttachmentModel) UpdateMetadata(ctx context.Context, id uint64, meta At
 }
 
 func (m *AttachmentModel) ListForAudit(ctx context.Context, limit int) ([]AttachmentEntity, error) {
+	return m.ListForAuditAfter(ctx, 0, limit)
+}
+
+// ListForAuditAfter 按主键游标分批读取附件供巡检与变体补偿使用，避免固定 LIMIT 截断导致新附件永久失检。
+func (m *AttachmentModel) ListForAuditAfter(ctx context.Context, afterID uint64, limit int) ([]AttachmentEntity, error) {
 	var list []AttachmentEntity
-	err := m.attrDB(ctx).Order("id ASC").Limit(limit).Find(&list).Error
+	q := m.attrDB(ctx)
+	if afterID > 0 {
+		q = q.Where("id > ?", afterID)
+	}
+	err := q.Order("id ASC").Limit(limit).Find(&list).Error
 	return list, err
 }
 
@@ -292,6 +301,11 @@ func (m *AttachmentModel) MergeAttachmentExtra(ctx context.Context, id uint64, s
 
 func (m *AttachmentModel) DetachAttachments(ctx context.Context, categoryID uint64) error {
 	return m.attrDB(ctx).Where("category_id = ?", categoryID).Update("category_id", nil).Error
+}
+
+// DetachAttachmentsTx 在调用方事务内解除附件与指定分类的关联。
+func (m *AttachmentModel) DetachAttachmentsTx(ctx context.Context, tx *gorm.DB, categoryID uint64) error {
+	return tx.WithContext(ctx).Model(&AttachmentEntity{}).Where("category_id = ?", categoryID).Update("category_id", nil).Error
 }
 
 // ListByFilePaths 按文件路径批量读取启用的附件（路径含 / 前缀两种形态；消除 URL 反查 N+1）。

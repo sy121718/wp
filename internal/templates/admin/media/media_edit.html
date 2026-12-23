@@ -31,8 +31,8 @@
         <p class="text-mute">{{t("medNoPreview", "该类型不支持内嵌预览，可点右上「查看原文件」。")}}</p>
         {{end}}
         <div class="media-detail-url">
-            <input class="form-input" id="media-edit-url" type="text" readonly value="{{.URL}}">
-            <button type="button" class="btn" data-copy="#media-edit-url" data-copy-done="{{t("medCopied", "已复制")}}">{{t("medCopyLink", "复制链接")}}</button>
+            <x-input id="media-edit-url" type="text" readonly :value='.URL' />
+            <x-button data-copy="#media-edit-url" :data-copy-done='t("medCopied", "已复制")'>{{t("medCopyLink", "复制链接")}}</x-button>
         </div>
     </section>
     {{end}}

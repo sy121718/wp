@@ -49,6 +49,6 @@ func artifactDetailResponse(c *web.Ctx, res *artifactdto.ArtifactResp, err error
 		pageview.FailStatus(c, http.StatusBadRequest, "artifact", facing.New(artifactenums.ErrInvalidParam))
 	default:
 		logger.Scene("artifact").With("path", c.Request().URL.Path).Error(err, "产物详情查询失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "artifact", facing.New(artifactenums.ErrArtifactNotFound))
+		pageview.FailStatus(c, http.StatusInternalServerError, "artifact", facing.New(response.InternalKey))
 	}
 }

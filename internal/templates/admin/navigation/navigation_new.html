@@ -33,10 +33,10 @@
             </x-field>
             {{end}}
             <x-field id="nav-new-title" :label='t("navFieldTitle", "菜单文字")' required>
-            <input type="text" id="nav-new-title" name="title" class="form-input" placeholder="{{t("navTitleHint", "菜单文字，如：关于我们")}}" required>
+            <x-input type="text" id="nav-new-title" name="title" :placeholder='t("navTitleHint", "菜单文字，如：关于我们")' required />
             </x-field>
             <x-field id="nav-new-path" :label='t("navFieldPath", "链接")' required>
-            <input type="text" id="nav-new-path" name="path" class="form-input" placeholder="{{t("navPathHint", "链接，如 /about")}}" required>
+            <x-input type="text" id="nav-new-path" name="path" :placeholder='t("navPathHint", "链接，如 /about")' required />
             </x-field>
             <x-field id="nav-new-target" :label='t("navFieldTarget", "打开方式")'>
             <select id="nav-new-target" name="target" class="form-select">

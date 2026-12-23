@@ -37,8 +37,9 @@ import (
 )
 
 var variantExcludedExts = map[string]struct{}{
-	".svg": {},
-	".gif": {},
+	".svg":  {},
+	".gif":  {},
+	".avif": {},
 }
 
 func variantEligible(fileType string, fileName string) bool {
@@ -270,6 +271,12 @@ func (s *Service) EnsureVariantRecords(ctx context.Context, att *mediamodel.Atta
 }
 
 func (s *Service) GenerateVariants(ctx context.Context, attachmentID uint64) (res []mediato.VariantResp, err error) {
+	unlock := s.lockAttachment(attachmentID)
+	defer unlock()
+	return s.generateVariantsUnlocked(ctx, attachmentID)
+}
+
+func (s *Service) generateVariantsUnlocked(ctx context.Context, attachmentID uint64) (res []mediato.VariantResp, err error) {
 	att, err := s.am.GetByID(ctx, attachmentID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -299,6 +306,9 @@ func (s *Service) GenerateVariants(ctx context.Context, attachmentID uint64) (re
 		})
 	}
 	if terr := s.vm.Transaction(ctx, func(tx *gorm.DB) error {
+		if lerr := s.vm.LockAttachmentTx(ctx, tx, attachmentID); lerr != nil {
+			return lerr
+		}
 		if derr := s.vm.DeleteByAttachmentTx(ctx, tx, attachmentID); derr != nil {
 			return derr
 		}
@@ -307,71 +317,90 @@ func (s *Service) GenerateVariants(ctx context.Context, attachmentID uint64) (re
 		return nil, terr
 	}
 
-	failAll := func(reason error) {
+	failAll := func(reason error) error {
 		logger.Scene("media").With("attachment_id", attachmentID).Error(reason, "变体生成整体跳过")
 		at := time.Now()
 
-		if uerr := s.vm.Transaction(ctx, func(tx *gorm.DB) error {
+		uerr := s.vm.Transaction(ctx, func(tx *gorm.DB) error {
 			for _, rec := range records {
 				if xerr := s.vm.MarkFailedTx(ctx, tx, rec.ID, at); xerr != nil {
 					return xerr
 				}
 			}
 			return nil
-		}); uerr != nil {
+		})
+		if uerr != nil {
 			logger.Scene("media").With("attachment_id", attachmentID).Error(uerr, "变体整体跳过状态回写失败")
 		}
 		for _, rec := range records {
 			rec.Status = mediamodel.VariantStatusFailed
 			res = append(res, variantEntityToResp(rec))
 		}
+		return uerr
 	}
 
 	if f, oerr := os.Open(srcPath); oerr != nil {
-		failAll(oerr)
-		return res, nil
+		return res, failAll(oerr)
 	} else {
 		_, _, perr := probeImage(f)
 		_ = f.Close()
 		if perr != nil {
-			failAll(perr)
-			return res, nil
+			return res, failAll(perr)
 		}
 	}
 
 	src, derr := decodeFile(srcPath)
 	if derr != nil {
-		failAll(derr)
-		return res, nil
+		return res, failAll(derr)
 	}
 
+	var firstErr error
 	for _, rec := range records {
 		vt := rec.VariantType
 		produced, gerr := produceVariant(src, vt, sourceKey, att.Generation)
 		if gerr != nil {
-			_ = s.vm.MarkFailed(ctx, rec.ID, time.Now())
+			if ferr := s.vm.MarkFailed(ctx, rec.ID, time.Now()); ferr != nil {
+				logger.Scene("media").With("attachment_id", attachmentID).With("variant", vt).Error(ferr, "变体失败状态回写失败")
+				if firstErr == nil {
+					firstErr = ferr
+				}
+			}
 			logger.Scene("media").With("attachment_id", attachmentID).With("variant", vt).Error(gerr, "变体生成失败")
 			rec.Status = mediamodel.VariantStatusFailed
 		} else {
-
 			mime := produced.Mime
 			if mime == "" {
 				mime = "image/jpeg"
 			}
-			_ = s.vm.MarkReady(ctx, rec.ID, mediamodel.VariantReady{
+			if merr := s.vm.MarkReady(ctx, rec.ID, mediamodel.VariantReady{
 				FilePath:  produced.Key,
 				Width:     produced.Width,
 				Height:    produced.Height,
 				FileSize:  produced.Size,
 				MimeType:  mime,
 				UpdatedAt: time.Now(),
-			})
-			rec.Status = mediamodel.VariantStatusReady
-			rec.FilePath = produced.Key
+			}); merr != nil {
+				logger.Scene("media").With("attachment_id", attachmentID).With("variant", vt).Error(merr, "变体就绪状态回写失败")
+				if ferr := s.vm.MarkFailed(ctx, rec.ID, time.Now()); ferr != nil {
+					logger.Scene("media").With("attachment_id", attachmentID).With("variant", vt).Error(ferr, "变体回退失败状态回写失败")
+				}
+				rec.Status = mediamodel.VariantStatusFailed
+				if firstErr == nil {
+					firstErr = merr
+				}
+			} else {
+				w, h := produced.Width, produced.Height
+				rec.Status = mediamodel.VariantStatusReady
+				rec.FilePath = produced.Key
+				rec.Width = &w
+				rec.Height = &h
+				rec.FileSize = produced.Size
+				rec.MimeType = &mime
+			}
 		}
 		res = append(res, variantEntityToResp(rec))
 	}
-	return res, nil
+	return res, firstErr
 }
 
 func decodeFile(srcPath string) (image.Image, error) {

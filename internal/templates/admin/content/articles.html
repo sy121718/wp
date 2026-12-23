@@ -5,7 +5,6 @@
 {* Jet 方言：extends 相对本目录；range 用 range 关键字；map 取值用 ["key"]； *}
 {* range 内访问外层值先在 block 顶部存变量（Jet 的 dot 会被 range 改写）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("artsHeading", "文章") }}{{end}}
 {{block body()}}
 
@@ -178,8 +177,8 @@
                     {{if hasActions}}<th class="col-actions">{{ t("artsColActions", "操作") }}</th>{{end}}</x-slot:head>
                 {{if .Empty}}
                 {* 空态整行：7 个业务列（有操作列时 +1） + selectable=canBulk 自动扩展勾选列。 *}
-                {{yield tableEmptyOpen(cols=dataCols, selectable=canBulk)}}
-                    {{yield emptyStateOpen()}}
+                <x-empty-cell :cols='dataCols' :selectable='canBulk'>
+                    <x-empty>
                         {{if keyword != ""}}
                         <p class="empty-title">{{ t("artsFilterEmpty", "没有匹配的文章。换一个关键词，或清空关键词看全部。") }}</p>
                         <div class="empty-actions"><a class="btn" href="{{ safeURL((clearFilterURL)) }}">{{t("uiActionReset", "重置")}}</a></div>
@@ -187,17 +186,17 @@
                         <p class="empty-title">{{ t("artsEmptyTitle", "还没有文章") }}</p>
                         {{if canCreate}}
                         <div class="empty-actions">
-                            <a class="btn btn-primary" href="{{ route("admin.content.new") }}">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
+                            <a class="btn btn-primary" href="{{ queryURL(route("admin.content.new"), "projectId", projectID) }}">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
                         </div>
                         {{end}}
                         {{end}}
-                    {{yield emptyStateClose()}}
-                {{yield tableEmptyClose()}}
+                    </x-empty>
+                </x-empty-cell>
                 {{else}}
                 {{range _, r := rows}}
                 <tr>
-                    {{yield tableRowCheck(value=r.ID, selectable=canBulk)}}
-                    <td><a class="row-title-link" href="{{if canUpdate}}{{ safeURL((r.EditURL)) }}{{else}}{{ route("admin.content.detail", "id", r.ID) }}{{end}}">{{if r.Title}}{{r.Title}}{{else}}—{{end}}</a></td>
+                    <x-row-check :value='r.ID' :selectable='canBulk' />
+                    <td><a class="row-title-link" href="{{if canUpdate}}{{ safeURL((r.EditURL)) }}{{else}}{{ route("admin.content.detail", "projectId", projectID, "id", r.ID) }}{{end}}">{{if r.Title}}{{r.Title}}{{else}}—{{end}}</a></td>
                     <td class="text-mono">{{if r.Slug}}{{r.Slug}}{{else}}—{{end}}</td>
                     <td>{{if r.CategoryName}}{{r.CategoryName}}{{else}}—{{end}}</td>
                     <td>{{if r.Excerpt}}{{r.Excerpt}}{{else}}—{{end}}</td>
@@ -208,7 +207,7 @@
                     <td class="text-mute text-sm">{{r.UpdatedAt}}</td>
                     {{if hasActions}}
                     <td class="col-actions">
-                        <a class="btn btn-sm" href="{{ route("admin.content.detail", "id", r.ID) }}">{{ t("pRowDetail", "详情") }}</a>
+                        <a class="btn btn-sm" href="{{ route("admin.content.detail", "projectId", projectID, "id", r.ID) }}">{{ t("pRowDetail", "详情") }}</a>
                         {{if canUpdate}}
                         <a class="btn btn-sm btn-ghost" href="{{ safeURL((r.EditURL)) }}">{{ t("artsEdit", "编辑") }}</a>
                         {{end}}
@@ -230,11 +229,11 @@
         </form>
 
         {* 分页条（审计 02-L P1-14）：服务端分页，总数来自内容契约的 Count（真源），
-           翻页链接保留在同一个页面路径上（基地址由 handler 注入）。
+           模板沿用当前筛选，分页目标由业务层提供。
            单页或空数据时 handler 交出的 Pagination 事实 HasPagination 为假，片段自然不渲染。
            位置抄 product_tags.html：在表格滚动容器与批量表单**之外**、list-card 之内 ——
            放进 .table-scroll 会跟着表格横向滚走，放进 <form> 会被批量勾选一起提交。 *}
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        <x-pagination :page='.["Pagination"]' :path='sprintf("/admin/articles?%s", .FilterQuery)' />
 
     </x-list-card>
 

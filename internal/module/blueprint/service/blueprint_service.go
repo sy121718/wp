@@ -42,10 +42,12 @@ func (s *Service) Create(ctx context.Context, req *blueprintdto.CreateReq) (res 
 	e := &blueprintmodel.BlueprintEntity{
 		ID: uuid.NewString(), Name: req.Name, Kind: req.Kind,
 		DraftDocument: doc, DraftVersion: 1, CreatedAt: now, UpdatedAt: now,
+		ProjectID: nil, Visibility: "public", Status: "active",
 	}
 
 	if err = s.m.CreateWithVersion(ctx, e, &blueprintmodel.VersionEntity{
 		ID: uuid.NewString(), BlueprintID: e.ID, Version: 1, Document: doc, CreatedAt: now,
+		ProjectID: nil, Visibility: "public",
 	}); err != nil {
 		return nil, err
 	}
@@ -77,6 +79,7 @@ func (s *Service) Update(ctx context.Context, req *blueprintdto.UpdateReq) (res 
 
 	if err = s.m.SaveWithVersion(ctx, expectedVersion, e, &blueprintmodel.VersionEntity{
 		ID: uuid.NewString(), BlueprintID: e.ID, Version: e.DraftVersion, Document: doc, CreatedAt: e.UpdatedAt,
+		ProjectID: e.ProjectID, Visibility: e.Visibility,
 	}); err != nil {
 		if errors.Is(err, blueprintmodel.ErrDraftVersionConflict) {
 			return nil, blueprintenums.DraftVersionConflict()
@@ -107,6 +110,7 @@ func (s *Service) Publish(ctx context.Context, req *blueprintdto.PublishReq) (re
 	now := time.Now().UTC()
 	if err = s.m.CreateVersion(ctx, &blueprintmodel.VersionEntity{
 		ID: uuid.NewString(), BlueprintID: e.ID, Version: e.DraftVersion, Document: e.DraftDocument, CreatedAt: now,
+		ProjectID: e.ProjectID, Visibility: e.Visibility,
 	}); err != nil {
 		return nil, err
 	}
@@ -149,13 +153,14 @@ func (s *Service) Delete(ctx context.Context, req *blueprintdto.DeleteReq) (err 
 	if req == nil || req.ID == "" {
 		return blueprintenums.Err(blueprintenums.ErrInvalidParam)
 	}
-	if _, err = s.m.Get(ctx, req.ID); err != nil {
+	e, err := s.m.Get(ctx, req.ID)
+	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return blueprintenums.Err(blueprintenums.ErrNotFound)
 		}
 		return err
 	}
-	return s.m.Delete(ctx, req.ID)
+	return s.m.DeleteScoped(ctx, e.ID, e.Visibility, e.ProjectID)
 }
 
 func (s *Service) InitPageDocument(ctx context.Context, blueprintID string) (doc json.RawMessage, err error) {

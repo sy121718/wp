@@ -369,12 +369,18 @@ func (m *Model) ListStillOrphanHashes(ctx context.Context, hashes []string, befo
 }
 
 func (m *Model) DeleteOrphanContentObjects(ctx context.Context, hashes []string, before time.Time) (deleted []string, err error) {
+	return m.DeleteOrphanContentObjectsTx(ctx, m.db, hashes, before)
+}
+
+func (m *Model) DeleteOrphanContentObjectsTx(ctx context.Context, tx *gorm.DB, hashes []string, before time.Time) (deleted []string, err error) {
 	if len(hashes) == 0 {
 		return nil, nil
 	}
-
 	var gone []ContentObjectEntity
-	err = m.orphanContentObjectScope(ctx, before, hashes).
+	err = tx.WithContext(ctx).Table(tableNameContentObjects).
+		Where("content_objects.create_time < ?", before).
+		Where(orphanContentObjectFilter, PayloadStateDeleted).
+		Where("content_objects.content_hash IN ?", hashes).
 		Clauses(clause.Returning{Columns: []clause.Column{{Name: "content_hash"}}}).
 		Delete(&gone).Error
 	if err != nil {
@@ -384,6 +390,33 @@ func (m *Model) DeleteOrphanContentObjects(ctx context.Context, hashes []string,
 		deleted = append(deleted, gone[i].ContentHash)
 	}
 	return deleted, nil
+}
+
+// LockOrphanContentObjectsTx 在调用方事务内锁定候选孤儿内容对象，供同事务外部引用复核与删除复用。
+func (m *Model) LockOrphanContentObjectsTx(ctx context.Context, tx *gorm.DB, hashes []string, before time.Time) (locked []string, err error) {
+	if len(hashes) == 0 {
+		return nil, nil
+	}
+	type hashRow struct {
+		ContentHash string `gorm:"column:content_hash"`
+	}
+	var rows []hashRow
+	err = tx.WithContext(ctx).Table(tableNameContentObjects).
+		Select("content_objects.content_hash").
+		Where("content_objects.create_time < ?", before).
+		Where(orphanContentObjectFilter, PayloadStateDeleted).
+		Where("content_objects.content_hash IN ?", hashes).
+		Order("content_objects.content_hash ASC").
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	locked = make([]string, 0, len(rows))
+	for i := range rows {
+		locked = append(locked, rows[i].ContentHash)
+	}
+	return locked, nil
 }
 
 func (m *Model) MarkPayloadState(ctx context.Context, ids []string, state string, at time.Time) (n int64, err error) {

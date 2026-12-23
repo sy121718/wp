@@ -1,7 +1,6 @@
 {* admin/navigation/navigations.html — 前台导航菜单列表：树结构、排序、打开方式。
    新建 / 编辑各走独立页；列表页只做浏览、排序、批量与删除。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{t("navHeading", "导航菜单")}}{{end}}
 {{block body()}}
 
@@ -25,20 +24,19 @@
     </section>
     {{else if len(.Projects) == 0}}
     <section class="card list-card">
-        {{yield emptyStateOpen()}}
+        <x-empty>
             <p class="empty-title">{{t("navNoProjectTtl", "还没有站点工程")}}</p>
             <div class="empty-actions">
                 <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{t("uiActionPages", "页面管理")}}</a>
             </div>
-        {{yield emptyStateClose()}}
+        </x-empty>
     </section>
     {{else}}
     <x-list-filter>
     <div class="filter-fields">
         <div class="filter-field">
             <label for="nav-filter-keyword">{{t("navFltKeyword", "关键词")}}</label>
-            <input type="text" class="form-input filter-search" id="nav-filter-keyword" data-filter-input
-                   placeholder="{{t("navFilterHint", "菜单项 / 链接 / 打开方式")}}" autocomplete="off">
+            <x-input type="text" class="form-input filter-search" id="nav-filter-keyword" data-filter-input :placeholder='t("navFilterHint", "菜单项 / 链接 / 打开方式")' autocomplete="off" />
         </div>
     </div>
     </x-list-filter>

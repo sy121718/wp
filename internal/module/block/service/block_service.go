@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	blockcontract "go_wp/internal/module/block/contract"
@@ -141,20 +142,18 @@ func (s *Service) propagateStale(ctx context.Context, blockID, reuseMode string)
 	}
 }
 
-// blockRefStateTx 是删除事务内的引用复核：同工程块文档引用读事务快照，
-// 跨模块引用（页面 / 模板 / 主题）由注入端口回答。
+// blockRefStateTx 是删除与切换事务内的同工程块文档引用复核，仅读传入事务句柄 tx。
+// 跨模块引用（页面 / 模板 / 主题）必须在加锁前于事务外通过 blockRefState 预查，
+// 避免持锁事务内跨连接全库扇出引发连接池死锁。
 //
-// 端口失败一律按「被引用」处理，删除整批拒绝；不能因为查不出来就放行。
+// 失败一律按「被引用」处理，拒绝写入/删除。
 func (s *Service) blockRefStateTx(ctx context.Context, tx *gorm.DB, projectID, blockID string) ([]blockcontract.BlockUsage, bool) {
-	usages, referenced := s.blockRefState(ctx, blockID)
-	if referenced {
-		return usages, true
-	}
 	rows, err := s.model.ListBlockDocumentRefsTx(ctx, tx, projectID, blockID)
 	if err != nil {
 		logger.Scene("block").With("block_id", blockID).Error(err, "块文档引用检查失败，按被引用处理")
 		return nil, true
 	}
+	var usages []blockcontract.BlockUsage
 	for i := range rows {
 		usages = append(usages, blockcontract.BlockUsage{
 			Kind: blockcontract.UsageKindBlockDocument, ProjectID: projectID,
@@ -185,13 +184,17 @@ func (s *Service) blockRefState(ctx context.Context, blockID string) (usages []b
 }
 
 func (s *Service) ListBlockSourceRefs(ctx context.Context, blockID string) (out []blockcontract.BlockUsage, err error) {
+	blockID = strings.TrimSpace(blockID)
+	if _, perr := uuid.Parse(blockID); perr != nil {
+		return nil, nil
+	}
 	ids, err := s.projectIDs(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, projectID := range ids {
 		if ctx.Err() != nil {
-			break
+			return nil, ctx.Err()
 		}
 		rows, rerr := s.model.ListBlockDocumentRefs(ctx, projectID, blockID)
 		if rerr != nil {

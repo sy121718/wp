@@ -191,3 +191,44 @@ func TestBlueprintUpdateRejectsStaleExpectedVersion(t *testing.T) {
 		t.Fatal("过期 expectedVersion 应被拒绝")
 	}
 }
+
+func TestBlueprintPrivateVersionsInheritScope(t *testing.T) {
+	svc, db := newService(t)
+	if svc == nil {
+		return
+	}
+	ctx := context.Background()
+	projectID := uuid.NewString()
+	priv, err := svc.CreatePrivateFromPage(ctx, projectID, "私有蓝图", "page", json.RawMessage(pageDocument))
+	if err != nil {
+		t.Fatalf("创建私有蓝图失败: %v", err)
+	}
+	updated, err := svc.Update(ctx, &blueprintdto.UpdateReq{
+		ID: priv.ID, ExpectedVersion: priv.DraftVersion, DraftDocument: json.RawMessage(nestedDocument),
+	})
+	if err != nil {
+		t.Fatalf("更新私有蓝图失败: %v", err)
+	}
+	var v2 blueprintmodel.VersionEntity
+	if err := db.Where("blueprint_id = ? AND version = ?", priv.ID, updated.DraftVersion).First(&v2).Error; err != nil {
+		t.Fatalf("查询 v2 失败: %v", err)
+	}
+	if v2.Visibility != "private" || v2.ProjectID == nil || *v2.ProjectID != projectID {
+		t.Fatalf("Update 新版本未继承私有作用域: visibility=%q project_id=%v", v2.Visibility, v2.ProjectID)
+	}
+
+	// 删除 v2 版本行以强制 Publish 重建该版本，验证 Publish 同样继承作用域。
+	if err := db.Where("id = ?", v2.ID).Delete(&blueprintmodel.VersionEntity{}).Error; err != nil {
+		t.Fatalf("删除 v2 失败: %v", err)
+	}
+	if _, err := svc.Publish(ctx, &blueprintdto.PublishReq{ID: priv.ID}); err != nil {
+		t.Fatalf("Publish 私有蓝图失败: %v", err)
+	}
+	var republished blueprintmodel.VersionEntity
+	if err := db.Where("blueprint_id = ? AND version = ?", priv.ID, updated.DraftVersion).First(&republished).Error; err != nil {
+		t.Fatalf("查询重建版本失败: %v", err)
+	}
+	if republished.Visibility != "private" || republished.ProjectID == nil || *republished.ProjectID != projectID {
+		t.Fatalf("Publish 新版本未继承私有作用域: visibility=%q project_id=%v", republished.Visibility, republished.ProjectID)
+	}
+}

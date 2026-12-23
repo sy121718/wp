@@ -17,6 +17,41 @@ import (
 	"go_wp/pkg/web/bulkids"
 )
 
+func validateUUIDPtr(p *string) (*string, error) {
+	if p == nil {
+		return nil, nil
+	}
+	parsed, err := uuid.Parse(strings.TrimSpace(*p))
+	if err != nil {
+		return nil, navigationenums.Err(navigationenums.ErrInvalidParam)
+	}
+	v := parsed.String()
+	return &v, nil
+}
+
+func sameParentPtr(a, b *string) bool {
+	as, bs := "", ""
+	if a != nil {
+		as = strings.TrimSpace(*a)
+	}
+	if b != nil {
+		bs = strings.TrimSpace(*b)
+	}
+	return as == bs
+}
+
+func hasSiblingSortOrder(rows []*navigationmodel.NavigationEntity, parentID *string, sortOrder int, excludeID string) bool {
+	for _, r := range rows {
+		if r == nil || r.ID == excludeID {
+			continue
+		}
+		if sameParentPtr(r.ParentID, parentID) && r.SortOrder == sortOrder {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Service) Create(ctx context.Context, req *navigationdto.CreateReq) (res *navigationdto.NavigationResp, err error) {
 	if req == nil {
 		return nil, navigationenums.Err(navigationenums.ErrInvalidParam)
@@ -25,15 +60,24 @@ func (s *Service) Create(ctx context.Context, req *navigationdto.CreateReq) (res
 	title := strings.TrimSpace(req.Title)
 	path := strings.TrimSpace(req.Path)
 	kind := strings.TrimSpace(req.Kind)
-	if projectID == "" {
+	parsedProj, perr := uuid.Parse(projectID)
+	if perr != nil {
 		return nil, navigationenums.Err(navigationenums.ErrInvalidParam)
 	}
+	projectID = parsedProj.String()
 	if err = validateField(title, path, kind); err != nil {
 		return nil, err
 	}
-	parentID := normalizeParentID(req.ParentID)
+	parentID, err := validateUUIDPtr(normalizeParentID(req.ParentID))
+	if err != nil {
+		return nil, err
+	}
 
 	sourceType, sourceID, target, err := normalizeSource(req.SourceType, req.SourceID, req.Target)
+	if err != nil {
+		return nil, err
+	}
+	sourceID, err = validateUUIDPtr(sourceID)
 	if err != nil {
 		return nil, err
 	}
@@ -41,10 +85,17 @@ func (s *Service) Create(ctx context.Context, req *navigationdto.CreateReq) (res
 	if perr != nil {
 		return nil, perr
 	}
+	if err = s.validatePanelBlock(ctx, projectID, panelBlockID); err != nil {
+		return nil, err
+	}
+	siteID, serr := s.validateSiteOwnership(ctx, projectID, req.SiteID)
+	if serr != nil {
+		return nil, serr
+	}
 
 	now := time.Now().UTC()
 	e := &navigationmodel.NavigationEntity{
-		ID: uuid.NewString(), ProjectID: projectID, SiteID: s.resolveSiteID(ctx, projectID, req.SiteID),
+		ID: uuid.NewString(), ProjectID: projectID, SiteID: siteID,
 		Title: title, Path: path,
 		Kind: kind, ParentID: parentID, SortOrder: req.SortOrder,
 		SourceType: sourceType, SourceID: sourceID, Target: target,
@@ -73,6 +124,14 @@ func (s *Service) Create(ctx context.Context, req *navigationdto.CreateReq) (res
 				return merr
 			}
 			e.SortOrder = maxOrder + 1
+		} else {
+			siblings, lerr := s.m.ListBySiteTx(ctx, tx, projectID, e.SiteID, kind)
+			if lerr != nil {
+				return lerr
+			}
+			if hasSiblingSortOrder(siblings, parentID, e.SortOrder, "") {
+				return navigationenums.Err(navigationenums.ErrSortTied)
+			}
 		}
 		if cerr := s.m.CreateTx(ctx, tx, e); cerr != nil {
 			return cerr
@@ -106,8 +165,12 @@ func (s *Service) Update(ctx context.Context, req *navigationdto.UpdateReq) (res
 	if req == nil || strings.TrimSpace(req.ID) == "" {
 		return nil, navigationenums.Err(navigationenums.ErrInvalidParam)
 	}
+	parsedID, perr := uuid.Parse(strings.TrimSpace(req.ID))
+	if perr != nil {
+		return nil, navigationenums.Err(navigationenums.ErrInvalidParam)
+	}
 
-	located, err := s.locateNavigation(ctx, strings.TrimSpace(req.ID))
+	located, err := s.locateNavigation(ctx, parsedID.String())
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, navigationenums.Err(navigationenums.ErrNotFound)
 	}
@@ -137,7 +200,11 @@ func (s *Service) Update(ctx context.Context, req *navigationdto.UpdateReq) (res
 	}
 	if req.ParentID != nil {
 		parentGiven = true
-		newParent = normalizeParentID(req.ParentID)
+		var verr error
+		newParent, verr = validateUUIDPtr(normalizeParentID(req.ParentID))
+		if verr != nil {
+			return nil, verr
+		}
 	}
 
 	sourceGiven := req.SourceType != nil || req.SourceID != nil || req.Target != nil
@@ -145,6 +212,9 @@ func (s *Service) Update(ctx context.Context, req *navigationdto.UpdateReq) (res
 	var panelBlockID *string
 	if req.PanelBlockID != nil {
 		panelBlockID = normalizePanelBlockID(req.PanelBlockID)
+		if verr := s.validatePanelBlock(ctx, projectID, panelBlockID); verr != nil {
+			return nil, verr
+		}
 	}
 	var panelWidth *string
 	if req.PanelWidth != nil {
@@ -189,9 +259,13 @@ func (s *Service) Update(ctx context.Context, req *navigationdto.UpdateReq) (res
 		if verr := validateField(title, path, kind); verr != nil {
 			return verr
 		}
+		effectiveParent := cur.ParentID
 		if parentGiven {
+			effectiveParent = newParent
 			updates["parent_id"] = newParent
 		}
+		kindChanged := cur.Kind != kind
+		parentChanged := parentGiven && !sameParentPtr(cur.ParentID, newParent)
 		if req.SortOrder != nil {
 			updates["sort_order"] = *req.SortOrder
 		}
@@ -211,6 +285,10 @@ func (s *Service) Update(ctx context.Context, req *navigationdto.UpdateReq) (res
 			if serr != nil {
 				return serr
 			}
+			sid, serr = validateUUIDPtr(sid)
+			if serr != nil {
+				return serr
+			}
 			updates["source_type"], updates["source_id"], updates["target"] = st, sid, tg
 		}
 		if req.PanelBlockID != nil {
@@ -225,9 +303,34 @@ func (s *Service) Update(ctx context.Context, req *navigationdto.UpdateReq) (res
 			updates["panel_width"] = *panelWidth
 		}
 
-		if parentGiven {
-			if verr := s.validateParentTx(ctx, tx, projectID, cur.SiteID, kind, navID, newParent); verr != nil {
+		if kindChanged {
+			// 修改 kind 前必须确认没有子项，防止父子跨 kind 失配或形成跨 kind 环。
+			allRows, lerr := s.m.ListBySiteTx(ctx, tx, projectID, cur.SiteID, "")
+			if lerr != nil {
+				return lerr
+			}
+			if hasNavChild(allRows, navID) {
+				return navigationenums.Err(navigationenums.ErrInvalidParent)
+			}
+		}
+		if parentGiven || kindChanged {
+			if verr := s.validateParentTx(ctx, tx, projectID, cur.SiteID, kind, navID, effectiveParent); verr != nil {
 				return verr
+			}
+		}
+		if req.SortOrder == nil && (parentChanged || kindChanged) {
+			maxOrder, merr := s.m.MaxSortOrderTx(ctx, tx, projectID, cur.SiteID, kind, effectiveParent)
+			if merr != nil {
+				return merr
+			}
+			updates["sort_order"] = maxOrder + 1
+		} else if req.SortOrder != nil {
+			siblings, lerr := s.m.ListBySiteTx(ctx, tx, projectID, cur.SiteID, kind)
+			if lerr != nil {
+				return lerr
+			}
+			if hasSiblingSortOrder(siblings, effectiveParent, *req.SortOrder, navID) {
+				return navigationenums.Err(navigationenums.ErrSortTied)
 			}
 		}
 		if reqPath != nil || reqKind != nil {
@@ -289,8 +392,12 @@ func (s *Service) Get(ctx context.Context, req *navigationdto.GetReq) (res *navi
 	if req == nil || strings.TrimSpace(req.ID) == "" {
 		return nil, navigationenums.Err(navigationenums.ErrInvalidParam)
 	}
+	parsedID, perr := uuid.Parse(strings.TrimSpace(req.ID))
+	if perr != nil {
+		return nil, navigationenums.Err(navigationenums.ErrInvalidParam)
+	}
 
-	e, err := s.locateNavigation(ctx, strings.TrimSpace(req.ID))
+	e, err := s.locateNavigation(ctx, parsedID.String())
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, navigationenums.Err(navigationenums.ErrNotFound)
 	}
@@ -304,11 +411,24 @@ func (s *Service) List(ctx context.Context, req *navigationdto.ListReq) (list []
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
 		return nil, navigationenums.Err(navigationenums.ErrInvalidParam)
 	}
+	parsedProj, perr := uuid.Parse(strings.TrimSpace(req.ProjectID))
+	if perr != nil {
+		return nil, navigationenums.Err(navigationenums.ErrInvalidParam)
+	}
+	projectID := parsedProj.String()
+	siteID := strings.TrimSpace(req.SiteID)
+	if siteID != "" {
+		var serr error
+		siteID, serr = s.validateSiteOwnership(ctx, projectID, siteID)
+		if serr != nil {
+			return nil, serr
+		}
+	}
 	kind := strings.TrimSpace(req.Kind)
 	if kind != "" && !isValidKind(kind) {
 		return nil, navigationenums.Err(navigationenums.ErrInvalidKind)
 	}
-	rows, err := s.m.ListBySite(ctx, strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.SiteID), kind)
+	rows, err := s.m.ListBySite(ctx, projectID, siteID, kind)
 	if err != nil {
 		return nil, err
 	}
@@ -588,7 +708,7 @@ func (s *Service) TreeByID(ctx context.Context, projectID, navigationID string) 
 			children[*r.ParentID] = append(children[*r.ParentID], r)
 		}
 	}
-	node := buildNode(item, children)
+	node := buildNode(item, children, map[string]bool{})
 	if node == nil {
 		return nil, navigationenums.Err(navigationenums.ErrNotFound)
 	}
@@ -598,7 +718,7 @@ func (s *Service) TreeByID(ctx context.Context, projectID, navigationID string) 
 }
 
 func (s *Service) Tree(ctx context.Context, projectID, kind string) (nodes []*navigationdto.NavigationNode, err error) {
-	return s.TreeBySite(ctx, projectID, "", kind)
+	return s.TreeBySite(ctx, projectID, s.resolveSiteID(ctx, projectID, ""), kind)
 }
 
 func (s *Service) TreeBySite(ctx context.Context, projectID, siteID, kind string) (nodes []*navigationdto.NavigationNode, err error) {
@@ -611,6 +731,9 @@ func (s *Service) TreeBySite(ctx context.Context, projectID, siteID, kind string
 	if !isValidKind(kind) {
 		return nil, navigationenums.Err(navigationenums.ErrInvalidKind)
 	}
+	if siteID == "" {
+		siteID = s.resolveSiteID(ctx, projectID, "")
+	}
 	rows, err := s.m.ListBySite(ctx, projectID, siteID, kind)
 	if err != nil {
 		return nil, err
@@ -621,10 +744,14 @@ func (s *Service) TreeBySite(ctx context.Context, projectID, siteID, kind string
 }
 
 func (s *Service) Render(ctx context.Context, projectID, kind string) (htmlStr string, err error) {
+	return s.RenderBySite(ctx, projectID, "", kind)
+}
+
+func (s *Service) RenderBySite(ctx context.Context, projectID, siteID, kind string) (htmlStr string, err error) {
 	if s.renderer == nil {
 		return "", errors.New("导航渲染端口未接线")
 	}
-	nodes, err := s.Tree(ctx, projectID, kind)
+	nodes, err := s.TreeBySite(ctx, projectID, siteID, kind)
 	if err != nil {
 		return "", err
 	}
@@ -647,12 +774,19 @@ func buildTree(rows []*navigationmodel.NavigationEntity) []*navigationdto.Naviga
 	}
 	out := make([]*navigationdto.NavigationNode, 0, len(roots))
 	for _, root := range roots {
-		out = append(out, buildNode(root, children))
+		if node := buildNode(root, children, map[string]bool{}); node != nil {
+			out = append(out, node)
+		}
 	}
 	return out
 }
 
-func buildNode(n *navigationmodel.NavigationEntity, children map[string][]*navigationmodel.NavigationEntity) *navigationdto.NavigationNode {
+func buildNode(n *navigationmodel.NavigationEntity, children map[string][]*navigationmodel.NavigationEntity, visited map[string]bool) *navigationdto.NavigationNode {
+	if n == nil || visited[n.ID] {
+		return nil
+	}
+	visited[n.ID] = true
+	defer delete(visited, n.ID)
 	node := &navigationdto.NavigationNode{
 		ID: n.ID, Title: n.Title, Path: n.Path,
 		SourceType: n.SourceType, SourceID: n.SourceID, Target: n.Target,
@@ -662,7 +796,9 @@ func buildNode(n *navigationmodel.NavigationEntity, children map[string][]*navig
 		UpdatedAt: n.UpdatedAt.Format(time.RFC3339Nano),
 	}
 	for _, k := range children[n.ID] {
-		node.Children = append(node.Children, buildNode(k, children))
+		if child := buildNode(k, children, visited); child != nil {
+			node.Children = append(node.Children, child)
+		}
 	}
 	return node
 }

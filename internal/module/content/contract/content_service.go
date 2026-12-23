@@ -20,6 +20,7 @@ var fieldWhitelist = map[string][]string{
 		"categories", "categoryIds", "categorySlugs",
 		"tags", "author", "authorAvatar", "authorBio",
 		"publishedAt", "updatedAt", "readingMinutes", "wordCount", "toc",
+		"prevPost", "nextPost",
 	},
 	"article_category": {
 		"id", "slug", "title", "description", "featuredImage", "featuredImageAlt",
@@ -162,6 +163,8 @@ var collectionExcludedFields = map[string]bool{
 	"body":         true,
 	"focusKeyword": true,
 	"toc":          true,
+	"prevPost":     true,
+	"nextPost":     true,
 }
 
 func CollectionFieldWhitelist(entityType string) []string {

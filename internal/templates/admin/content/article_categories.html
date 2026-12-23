@@ -1,6 +1,5 @@
 {* admin/content/article_categories.html — 文章分类列表页：顶栏新建走右抽屉，行内编辑直达完整编辑页（含落地页模板、可视化画布与发布）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("artCatHeading", "文章分类") }}{{end}}
 {{block body()}}
 
@@ -74,15 +73,15 @@
                     <th>{{ t("artsColState", "状态") }}</th>
                     {{if hasActions}}<th class="col-actions">{{ t("artsColActions", "操作") }}</th>{{end}}</x-slot:head>
                 {{if .Empty}}
-                {{yield tableEmptyOpen(cols=dataCols, selectable=canBulk)}}
-                    {{yield emptyStateOpen()}}
+                <x-empty-cell :cols='dataCols' :selectable='canBulk'>
+                    <x-empty>
                         <p class="empty-title">{{ t("artCatEmpty", "还没有文章分类，点右上角新建分类。") }}</p>
-                    {{yield emptyStateClose()}}
-                {{yield tableEmptyClose()}}
+                    </x-empty>
+                </x-empty-cell>
                 {{else}}
                 {{range _, r := rows}}
                 <tr>
-                    {{yield tableRowCheck(value=r.ID, selectable=canBulk)}}
+                    <x-row-check :value='r.ID' :selectable='canBulk' />
                     <td>
                         <span class="tree-cell-label" data-depth="{{r.Depth}}"><strong>{{r.Title}}</strong></span>
                         {{if r.Description != ""}}<div class="text-mute text-sm">{{r.Description}}</div>{{end}}

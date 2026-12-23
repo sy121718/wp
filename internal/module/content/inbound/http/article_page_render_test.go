@@ -128,9 +128,9 @@ func (s *articleSearchContentStub) ListPage(_ context.Context, req *contentdto.L
 	}
 	page := pagination.ClampPage(req.Page, limit, s.total)
 	if s.total == 0 {
-		return &contentdto.ListPageResp{Items: []*contentdto.ContentResp{}, Total: 0, Page: 1, Limit: limit}, nil
+		return &contentdto.ListPageResp{Pagination: pagination.NewPage(0, 1, limit), Items: []*contentdto.ContentResp{}, Total: 0, Page: 1, Limit: limit}, nil
 	}
-	return &contentdto.ListPageResp{
+	return &contentdto.ListPageResp{Pagination: pagination.NewPage(s.total, page, limit),
 		Items: []*contentdto.ContentResp{{ID: "a2", Slug: "needle-two", Data: map[string]any{"title": "第二篇匹配"}}},
 		Total: s.total,
 		Page:  page,
@@ -630,5 +630,5 @@ func (s *articleStatusFilterStub) CountPage(_ context.Context, _ *contentdto.Lis
 
 func (s *articleStatusFilterStub) ListPage(_ context.Context, req *contentdto.ListPageReq) (*contentdto.ListPageResp, error) {
 	s.lastListReq = req
-	return &contentdto.ListPageResp{Items: []*contentdto.ContentResp{}, Total: s.published, Page: 1, Limit: articleListPageSize}, nil
+	return &contentdto.ListPageResp{Pagination: pagination.NewPage(s.published, 1, articleListPageSize), Items: []*contentdto.ContentResp{}, Total: s.published, Page: 1, Limit: articleListPageSize}, nil
 }

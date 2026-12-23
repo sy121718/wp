@@ -94,17 +94,62 @@ type contentSourceProvider struct {
 	instances  presentationcontract.PresentationService
 }
 
-func (p contentSourceProvider) ResolveBatch(ctx context.Context, _ string, ids []string) (map[string]navigationcontract.ResolvedSource, error) {
+const (
+	contentSourcePageSize = 100
+	contentSourceMaxPages = 10
+)
+
+func contentEntityType(navSourceType string) (string, bool) {
+	switch strings.TrimSpace(navSourceType) {
+	case "article":
+		return "article", true
+	case "category":
+		return contentcontract.EntityTypeArticleCategory, true
+	default:
+		// product 等独立业务域不在 contents 表中，不能用非法 entityType 调用 content.List。
+		return "", false
+	}
+}
+
+func (p contentSourceProvider) listAllContents(ctx context.Context, projectID, entityType string) ([]*contentdto.ContentResp, error) {
+	projectID = strings.TrimSpace(projectID)
+	if projectID == "" {
+		return nil, nil
+	}
+	var all []*contentdto.ContentResp
+	for page := 0; page < contentSourceMaxPages; page++ {
+		batch, err := p.contents.List(ctx, &contentdto.ListReq{
+			ProjectID:  projectID,
+			EntityType: entityType,
+			Limit:      contentSourcePageSize,
+			Offset:     page * contentSourcePageSize,
+		})
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, batch...)
+		if len(batch) < contentSourcePageSize {
+			break
+		}
+	}
+	return all, nil
+}
+
+func (p contentSourceProvider) ResolveBatch(ctx context.Context, projectID string, ids []string) (map[string]navigationcontract.ResolvedSource, error) {
+	out := make(map[string]navigationcontract.ResolvedSource, len(ids))
+	entityType, ok := contentEntityType(p.entityType)
+	if !ok {
+		return out, nil
+	}
 	want := make(map[string]struct{}, len(ids))
 	for _, id := range ids {
 		want[id] = struct{}{}
 	}
-	list, err := p.contents.List(ctx, &contentdto.ListReq{EntityType: p.entityType, Limit: 1000})
+	list, err := p.listAllContents(ctx, projectID, entityType)
 	if err != nil {
 		return nil, err
 	}
-	urlByID := contentURLMap(ctx, p.instances, p.entityType)
-	out := make(map[string]navigationcontract.ResolvedSource, len(ids))
+	urlByID := contentURLMap(ctx, p.instances, projectID, entityType)
 	for _, c := range list {
 		if c == nil {
 			continue
@@ -117,13 +162,17 @@ func (p contentSourceProvider) ResolveBatch(ctx context.Context, _ string, ids [
 	return out, nil
 }
 
-func (p contentSourceProvider) Candidates(ctx context.Context, _ string) (navigationcontract.SourceGroup, error) {
+func (p contentSourceProvider) Candidates(ctx context.Context, projectID string) (navigationcontract.SourceGroup, error) {
 	group := navigationcontract.SourceGroup{Type: p.entityType, Title: sourceGroupTitleKey(p.entityType)}
-	list, err := p.contents.List(ctx, &contentdto.ListReq{EntityType: p.entityType, Limit: 1000})
+	entityType, ok := contentEntityType(p.entityType)
+	if !ok {
+		return group, nil
+	}
+	list, err := p.listAllContents(ctx, projectID, entityType)
 	if err != nil {
 		return group, nil
 	}
-	urlByID := contentURLMap(ctx, p.instances, p.entityType)
+	urlByID := contentURLMap(ctx, p.instances, projectID, entityType)
 	for _, c := range list {
 		if c == nil {
 			continue
@@ -196,12 +245,12 @@ func contentTitle(c *contentdto.ContentResp) string {
 	return ""
 }
 
-func contentURLMap(ctx context.Context, instances presentationcontract.PresentationService, entityType string) map[string]string {
+func contentURLMap(ctx context.Context, instances presentationcontract.PresentationService, projectID, entityType string) map[string]string {
 	out := make(map[string]string)
-	if instances == nil {
+	if instances == nil || strings.TrimSpace(projectID) == "" || strings.TrimSpace(entityType) == "" {
 		return out
 	}
-	list, err := instances.List(ctx, &presentationdto.ListReq{EntityType: entityType})
+	list, err := instances.List(ctx, &presentationdto.ListReq{ProjectID: strings.TrimSpace(projectID), EntityType: entityType})
 	if err != nil {
 		return out
 	}

@@ -2,6 +2,7 @@ package blockhttp
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"go_wp/internal/builder/extensions/presets"
@@ -9,6 +10,7 @@ import (
 	blockdto "go_wp/internal/module/block/dto"
 	blockservice "go_wp/internal/module/block/service"
 	projectcontract "go_wp/internal/module/project/contract"
+	json "go_wp/pkg/jsonx"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
@@ -61,9 +63,25 @@ func setupBlockPages(adminPages *web.Router, blocks blockcontract.BlockService,
 	adminPages.Fragment().POST("/blocks/save-content", mw.CasbinMiddlewareForPath("/api/block/update"), h.SaveBlockContent).Name("admin.block.blocksSaveContent")
 }
 
-// BusinessPresetResolver 交出构建期受控预设解析器：区块服务只认 blockcontract.PresetResolver。
+// BusinessPresetResolver 交出构建期受控预设解析器：区块服务只认 blockcontract.PresetResolver，
+// 并在此边界把底层 presets.ErrPresetUnavailable 映射为模块业务错误（400）。
 func BusinessPresetResolver() blockcontract.PresetResolver {
-	return presets.BusinessPresetRegistry{}
+	return businessPresetResolver{inner: presets.BusinessPresetRegistry{}}
+}
+
+type businessPresetResolver struct {
+	inner presets.BusinessPresetRegistry
+}
+
+func (r businessPresetResolver) ResolvePreset(ctx context.Context, key string, version int) (json.RawMessage, error) {
+	doc, err := r.inner.ResolvePreset(ctx, key, version)
+	if err != nil {
+		if errors.Is(err, presets.ErrPresetUnavailable) {
+			return nil, blockcontract.ErrPresetUnavailable
+		}
+		return nil, err
+	}
+	return doc, nil
 }
 
 // BlockDeps 是 block 模块唯一的装配依赖声明（覆盖构造、晚接、挂载三个阶段）。

@@ -19,6 +19,10 @@ import (
 var _ contenttemplatecontract.DraftDocumentWriterTx = (*Service)(nil)
 
 func (s *Service) LockDraftTx(ctx context.Context, tx *gorm.DB, projectID, id string) (*contenttemplatecontract.LockedDraft, error) {
+	// 与 BulkDelete 保持一致的锁序：先取工程内容写锁，再取模板行锁，避免 SaveDraftDocumentTx 时发生 AB-BA 死锁。
+	if err := rls.LockProjectContentWrite(ctx, tx, projectID); err != nil {
+		return nil, err
+	}
 	e, err := s.m.LockDraftTx(ctx, tx, projectID, id)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, contenttemplateenums.Err(contenttemplateenums.ErrNotFound)
@@ -34,6 +38,10 @@ func (s *Service) LockDraftsTx(ctx context.Context, tx *gorm.DB, projectID strin
 	out := make(map[string]*contenttemplatecontract.LockedDraft, len(ids))
 	if len(ids) == 0 {
 		return out, nil
+	}
+	// 与 BulkDelete 保持一致的锁序：先取工程内容写锁，再取模板行锁。
+	if err := rls.LockProjectContentWrite(ctx, tx, projectID); err != nil {
+		return nil, err
 	}
 	rows, err := s.m.LockDraftsTx(ctx, tx, projectID, ids)
 	if err != nil {

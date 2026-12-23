@@ -73,6 +73,13 @@ func TestBlockListFilterReuseMode(t *testing.T) {
 			t.Fatalf("reuseMode=%s 期望仅 %q，实际 %v", tc.mode, tc.name, list)
 		}
 	}
+	all, err := e.svc.List(context.Background(), &blockdto.ListReq{ProjectID: e.projectID})
+	if err != nil {
+		t.Fatalf("List 空 reuseMode 失败: %v", err)
+	}
+	if len(all) != 2 {
+		t.Fatalf("空 reuseMode 应同时返回 global 与 template 共 2 条，实际 %d: %+v", len(all), all)
+	}
 }
 
 func TestBlockStalePropagationBranch(t *testing.T) {

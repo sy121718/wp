@@ -111,8 +111,9 @@ type CreateReq struct {
 }
 
 type UpdateReq struct {
-	ProjectID string `json:"projectId" form:"projectId" binding:"required,uuid"`
-	ID        string `json:"id" form:"id" binding:"required"`
+	PatchArticle bool   `json:"-" form:"-"`
+	ProjectID    string `json:"projectId" form:"projectId" binding:"required,uuid"`
+	ID           string `json:"id" form:"id" binding:"required"`
 	// Data 只由服务端按表单事实重建，JSON 出口才需要它，表单入口不绑定。
 	Data map[string]any `json:"data" form:"-"`
 	// Slug 非空且与旧值不同时改路径；空串表示「只改 data」，既有调用方不受影响。
@@ -136,9 +137,10 @@ type ListReq struct {
 
 // ListPageReq 是按页码读取内容列表的请求（Service 内完成总数统计与页码夹页）。
 type ListPageReq struct {
-	ProjectID  string
-	EntityType string
-	Keyword    string
+	SelectedIDs []string `form:"-" json:"-"`
+	ProjectID   string
+	EntityType  string
+	Keyword     string
 
 	// CategoryID / CategoryIDs 按分类 id 匹配（data 的 categoryId / categoryIds 任一命中）。
 	CategoryID  string

@@ -33,6 +33,8 @@ func newArticlePagingEnv(t *testing.T) (*web.Router, *gorm.DB, contentcontract.C
 	support.SeedProjectRow(t, db, projectID, "文章列表站点")
 	svc := contentservice.NewService(db, nil, nil)
 	engine := web.New(nil)
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(*web.Ctx, string, string) bool { return false }})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -77,7 +79,7 @@ func articlePageBody(t *testing.T, engine *web.Router, projectID, query string) 
 }
 
 func articleRowCount(body string) int {
-	return strings.Count(body, `name="ids"`)
+	return strings.Count(body, `class="row-title-link"`)
 }
 
 func paginationText(body string) string {
@@ -100,6 +102,9 @@ func TestArticlesListPagingUsesSourceCountAndClampsPage(t *testing.T) {
 	seedArticles(t, db, projectID, 45)
 
 	first := articlePageBody(t, engine, projectID, "")
+	if strings.Contains(first, `name="ids"`) {
+		t.Fatal("只读角色不应显示批量勾选控件")
+	}
 	if got := articleRowCount(first); got != 20 {
 		t.Fatalf("第 1 页应渲染 20 行，实际 %d 行", got)
 	}

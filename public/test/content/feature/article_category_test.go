@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -56,6 +57,9 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 	}
 	catReview := mkCat("cat-review", "评测")
 	catGuide := mkCat("cat-guide", "教程")
+	for i := 0; i < 21; i++ {
+		mkCat(fmt.Sprintf("later-%d", i), fmt.Sprintf("新分类%d", i))
+	}
 
 	items, err := svc.ResolveCollection(ctx, "content:article", map[string]string{"category": "评测"})
 	if err != nil {

@@ -124,6 +124,10 @@ func TestMediaListFilters(t *testing.T) {
 		t.Fatalf("按分类筛选应命中 2 项: total=%d err=%v", byCat.Total, err)
 	}
 
+	last, err := svc.List(ctx, &mediadto.ListReq{Page: 99, Limit: 1, CategoryID: &cid})
+	if err != nil || last.Total != 2 || last.Page != 2 || len(last.List) != 1 || last.List[0].ID != byCat.List[1].ID || last.Pagination.Start != 2 || last.Pagination.End != 2 || last.Pagination.PrevPage != 1 || last.Pagination.HasNext {
+		t.Fatalf("越界分页未返回筛选后的末页与目标：%+v err=%v", last, err)
+	}
 	byType, err := svc.List(ctx, &mediadto.ListReq{Page: 1, Limit: 20, FileType: "video"})
 	if err != nil || byType.Total != 1 {
 		t.Fatalf("按类型筛选应命中 1 项: total=%d err=%v", byType.Total, err)

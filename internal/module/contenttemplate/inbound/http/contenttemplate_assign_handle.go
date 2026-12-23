@@ -58,7 +58,7 @@ func (h *Handle) ContentTemplateAssignForm(c *web.Ctx) {
 		pageview.FailParam(c, contentTemplateErrScene)
 		return
 	}
-	tpl, gerr := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: recordID})
+	tpl, gerr := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: recordID, ProjectID: projectID})
 	if gerr != nil {
 		pageview.FailScene(c, contentTemplateErrScene, gerr)
 		return
@@ -103,7 +103,7 @@ func (h *Handle) ContentTemplateAssignSave(c *web.Ctx) {
 			facing.New(contenttemplateenums.ErrInvalidParam))
 		return
 	}
-	tpl, gerr := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: recordID})
+	tpl, gerr := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: recordID, ProjectID: projectID})
 	if gerr != nil {
 		pageview.FailScene(c, contentTemplateErrScene, gerr)
 		return

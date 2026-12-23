@@ -2,6 +2,7 @@ package blockhttp
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,6 +14,7 @@ import (
 	blockdto "go_wp/internal/module/block/dto"
 	blockenums "go_wp/internal/module/block/enums"
 	"go_wp/internal/templates"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
@@ -144,4 +146,14 @@ func injectBlockWords(t *testing.T, entries map[string]map[string]string) {
 	t.Helper()
 	i18n.InjectForTest(entries, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
+}
+
+func TestBusinessPresetResolverMapsUnavailable(t *testing.T) {
+	_, err := BusinessPresetResolver().ResolvePreset(context.Background(), "nonexistent.preset", 1)
+	if !errors.Is(err, blockcontract.ErrPresetUnavailable) {
+		t.Fatalf("未知预设应映射为 ErrPresetUnavailable，实际 %v", err)
+	}
+	if status, ok := facing.StatusOf(err); !ok || status != http.StatusBadRequest {
+		t.Fatalf("未知预设应返回 400，实际 status=%d ok=%v err=%v", status, ok, err)
+	}
 }

@@ -177,11 +177,6 @@ type ArticleEditFormResp struct {
 	UpdatedAt        string
 }
 
-// ArticleVisualBodyView 是创建/打开文章可视化正文成功后的跳转视图。
-type ArticleVisualBodyView struct {
-	WorkbenchURL string
-}
-
 // ArticleDetailPageResp 是文章详情（只读 + 发布状态 / 预览）整页的渲染数据。
 type ArticleDetailPageResp struct {
 	IsNew bool
@@ -219,7 +214,6 @@ type ArticleEditPageResp struct {
 	TemplateEditURL string
 
 	VisualBodyAvailable bool
-	VisualBodyURL       string
 
 	Score any
 
@@ -367,11 +361,11 @@ type PreviewNoticeResp struct {
 	Lang     string
 }
 
-// ArticleCreatedView 是新建成功的业务视图：只带实体事实与可选跳转地址。
+// ArticleCreatedView 是新建成功的业务视图：只带实体事实与可选正文区块 ID。
 type ArticleCreatedView struct {
-	ID          string
-	ProjectID   string
-	RedirectURL string
+	ID        string
+	ProjectID string
+	BlockID   string
 }
 
 // ArticleImportedView 是导入成功的结论事实：只带新页面 id。

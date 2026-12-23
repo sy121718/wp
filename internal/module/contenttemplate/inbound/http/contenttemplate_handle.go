@@ -59,7 +59,7 @@ func (h *Handle) Create(c *web.Ctx) {
 	}
 	res, err := h.svc.Create(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "contenttemplate", err)
+		pageview.FailScene(c, "contenttemplate", err)
 		return
 	}
 	response.SuccessWithMessage(c, contenttemplateenums.MsgCreateSuccess, res)
@@ -89,7 +89,7 @@ func (h *Handle) ContentTemplateConditionsForm(c *web.Ctx) {
 		pageview.FailParam(c, contentTemplateErrScene)
 		return
 	}
-	tpl, err := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: strings.TrimSpace(q.ID)})
+	tpl, err := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: strings.TrimSpace(q.ID), ProjectID: strings.TrimSpace(q.ProjectID)})
 	if err != nil {
 		pageview.FailScene(c, contentTemplateErrScene, err)
 		return
@@ -145,7 +145,7 @@ func (h *Handle) Update(c *web.Ctx) {
 	}
 	res, err := h.svc.Update(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "contenttemplate", err)
+		pageview.FailScene(c, "contenttemplate", err)
 		return
 	}
 	response.SuccessWithMessage(c, contenttemplateenums.MsgUpdateSuccess, res)
@@ -222,7 +222,7 @@ func (h *Handle) Get(c *web.Ctx) {
 	}
 	res, err := h.svc.Get(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusNotFound, "contenttemplate", err)
+		pageview.FailScene(c, "contenttemplate", err)
 		return
 	}
 	response.SuccessWithMessage(c, contenttemplateenums.MsgDetailSuccess, res)
@@ -236,7 +236,7 @@ func (h *Handle) List(c *web.Ctx) {
 	}
 	list, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "contenttemplate", err)
+		pageview.FailScene(c, "contenttemplate", err)
 		return
 	}
 	response.SuccessWithMessage(c, contenttemplateenums.MsgListSuccess, list)

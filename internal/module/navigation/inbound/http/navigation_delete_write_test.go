@@ -18,8 +18,8 @@ import (
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
-	bulkids "go_wp/pkg/web/bulkids"
 	"go_wp/pkg/web"
+	bulkids "go_wp/pkg/web/bulkids"
 )
 
 // 导航删除是标准表单：单条用 id，批量用重复的 ids。

@@ -81,16 +81,41 @@ func (m *Model) TransactionScoped(ctx context.Context, projectID string, fn func
 	})
 }
 
+// TransactionPublicScoped 在公共蓝图写作用域内执行事务，满足 blueprints_write_public RLS 策略。
+func (m *Model) TransactionPublicScoped(ctx context.Context, fn func(tx *gorm.DB) error) error {
+	return m.Transaction(ctx, func(tx *gorm.DB) error {
+		if err := tx.Exec("SELECT set_config('app.blueprint_scope', 'public', true)").Error; err != nil {
+			return err
+		}
+		return fn(tx)
+	})
+}
+
+// TransactionForScope 按蓝图可见性与归属工程选择事务 RLS 作用域：
+// 私有蓝图绑定 app.project_id，公共蓝图显式绑定 app.blueprint_scope='public'。
+func (m *Model) TransactionForScope(ctx context.Context, visibility string, projectID *string, fn func(tx *gorm.DB) error) error {
+	if visibility == "private" && projectID != nil && strings.TrimSpace(*projectID) != "" {
+		return m.TransactionScoped(ctx, *projectID, fn)
+	}
+	return m.TransactionPublicScoped(ctx, fn)
+}
+
 func (m *Model) Create(ctx context.Context, e *BlueprintEntity) error {
-	return m.DB(ctx).Create(e).Error
+	return m.TransactionForScope(ctx, e.Visibility, e.ProjectID, func(tx *gorm.DB) error {
+		return tx.Create(e).Error
+	})
 }
 
 func (m *Model) CreateWithVersion(ctx context.Context, e *BlueprintEntity, v *VersionEntity) error {
-	pid := ""
-	if e != nil && e.ProjectID != nil {
-		pid = *e.ProjectID
+	vis := "public"
+	var pid *string
+	if e != nil {
+		if e.Visibility != "" {
+			vis = e.Visibility
+		}
+		pid = e.ProjectID
 	}
-	return m.TransactionScoped(ctx, pid, func(tx *gorm.DB) error {
+	return m.TransactionForScope(ctx, vis, pid, func(tx *gorm.DB) error {
 		if err := tx.Create(e).Error; err != nil {
 			return err
 		}
@@ -107,7 +132,7 @@ func (m *Model) Get(ctx context.Context, id string) (e *BlueprintEntity, err err
 }
 
 func (m *Model) List(ctx context.Context, kind string) (list []*BlueprintEntity, err error) {
-	q := m.db.WithContext(ctx).Order("update_time DESC, id DESC")
+	q := m.db.WithContext(ctx).Where("visibility = 'public'").Order("update_time DESC, id DESC")
 	if kind != "" {
 		q = q.Where("kind = ?", kind)
 	}
@@ -116,21 +141,25 @@ func (m *Model) List(ctx context.Context, kind string) (list []*BlueprintEntity,
 }
 
 func (m *Model) Save(ctx context.Context, e *BlueprintEntity) error {
-	return m.DB(ctx).Where("id = ?", e.ID).Updates(map[string]any{
-		"draft_document": e.DraftDocument,
-		"draft_version":  e.DraftVersion,
-		"update_time":    e.UpdatedAt,
-	}).Error
+	return m.TransactionForScope(ctx, e.Visibility, e.ProjectID, func(tx *gorm.DB) error {
+		return tx.Model(&BlueprintEntity{}).Where("id = ?", e.ID).Updates(map[string]any{
+			"draft_document": e.DraftDocument,
+			"draft_version":  e.DraftVersion,
+			"update_time":    e.UpdatedAt,
+		}).Error
+	})
 }
 
 func (m *Model) CreateVersion(ctx context.Context, v *VersionEntity) error {
-	return m.DBVersion(ctx).Create(v).Error
+	return m.TransactionForScope(ctx, v.Visibility, v.ProjectID, func(tx *gorm.DB) error {
+		return tx.Create(v).Error
+	})
 }
 
 var ErrDraftVersionConflict = errors.New("blueprint draft version conflict")
 
 func (m *Model) SaveWithVersion(ctx context.Context, expectedVersion int64, e *BlueprintEntity, v *VersionEntity) error {
-	return m.Transaction(ctx, func(tx *gorm.DB) error {
+	return m.TransactionForScope(ctx, e.Visibility, e.ProjectID, func(tx *gorm.DB) error {
 		res := tx.Model(&BlueprintEntity{}).Where("id = ? AND draft_version = ?", e.ID, expectedVersion).Updates(map[string]any{
 			"draft_document": e.DraftDocument,
 			"draft_version":  e.DraftVersion,
@@ -168,7 +197,13 @@ func (m *Model) GetVersion(ctx context.Context, blueprintID string, version int6
 }
 
 func (m *Model) Delete(ctx context.Context, id string) error {
-	return m.db.WithContext(ctx).Where("id = ?", id).Delete(&BlueprintEntity{}).Error
+	return m.DeleteScoped(ctx, id, "public", nil)
+}
+
+func (m *Model) DeleteScoped(ctx context.Context, id, visibility string, projectID *string) error {
+	return m.TransactionForScope(ctx, visibility, projectID, func(tx *gorm.DB) error {
+		return tx.Where("id = ?", id).Delete(&BlueprintEntity{}).Error
+	})
 }
 
 // ListVisible 按工程作用域列出可见蓝图（公共蓝图 + 当前工程私有蓝图），禁止越工程读取。

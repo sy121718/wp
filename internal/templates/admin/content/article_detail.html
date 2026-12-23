@@ -117,7 +117,7 @@
             <div class="field-label-row">
                 <label class="form-label" for="article-url-path">{{t("artPathLabel", "修改访问路径")}}</label>
             </div>
-            <input class="form-input" id="article-url-path" type="text" name="newPath" value="{{.URLPath}}" required>
+            <x-input id="article-url-path" type="text" name="newPath" :value='.URLPath' required />
             <label class="checkbox">
                 <input type="checkbox" name="withRedirect" value="1"{{if .Published}} checked{{end}}>
                 {{t("artKeepRedirect", "旧链接保留 301 跳转（不勾则旧链接直接失效）")}}
@@ -138,7 +138,7 @@
             {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
             {{range _, p := .Projects}}{{if p.ID==.ProjectID}}<p class="form-hint">{{t("artProjectLabel", "站点工程")}}：{{p.Name}}</p>{{end}}{{end}}
             <label class="form-label" for="article-publish-url">{{t("artUrlPathLabel", "访问路径")}}</label>
-            <input class="form-input" id="article-publish-url" type="text" name="urlPath" value="{{.DefaultURLPath}}" required>
+            <x-input id="article-publish-url" type="text" name="urlPath" :value='.DefaultURLPath' required />
             <label class="form-label" for="article-publish-template">{{t("artTemplateLbl", "详情模板")}}</label>
             <select class="form-select" id="article-publish-template" name="templateId">
                 {{range _, tpl := .Templates}}

@@ -109,7 +109,8 @@ func (s *Service) ReconcileStorage(ctx context.Context, req *ReconcileReq) (*Rec
 	if req == nil {
 		req = &ReconcileReq{}
 	}
-	limit := normalizeLimit(req.Limit)
+	fullScan := req.Limit <= 0
+	itemLimit := normalizeLimit(req.Limit)
 	root := filepath.Clean(upload.LocalDir())
 	report := &ReconcileReport{
 		StorageRoot:        root,
@@ -125,75 +126,108 @@ func (s *Service) ReconcileStorage(ctx context.Context, req *ReconcileReq) (*Rec
 	}
 	report.AttachmentsTotal = total
 
-	truncatedAttachments := total > int64(limit)
-	attachments, err := s.am.ListForAudit(ctx, limit)
-	if err != nil {
-		return nil, err
-	}
-	report.AttachmentsScanned = len(attachments)
+	known := make(map[string]struct{}, itemLimit*2)
+	attachmentIDs := make(map[uint64]struct{}, itemLimit)
+	var afterID uint64
+	truncatedAttachments := false
 
-	known := make(map[string]struct{}, len(attachments)*2)
-	attachmentIDs := make(map[uint64]struct{}, len(attachments))
-	for i := range attachments {
-		att := &attachments[i]
-		attachmentIDs[att.ID] = struct{}{}
-		key := normalizeStorageKey(attachmentStorageKey(att))
-		if key != "" {
-			known[key] = struct{}{}
+	for {
+		if ctx.Err() != nil {
+			truncatedAttachments = true
+			break
 		}
-		if att.StorageType != "" && att.StorageType != "local" {
-			continue
+		batchLimit := itemLimit
+		if !fullScan {
+			remaining := itemLimit - report.AttachmentsScanned
+			if remaining <= 0 {
+				truncatedAttachments = total > int64(report.AttachmentsScanned)
+				break
+			}
+			batchLimit = remaining
 		}
-		if att.Status == mediamodel.AttachmentStatusDisabled && key == "" {
-			report.DraftRows = appendItem(report.DraftRows, ReconcileItem{
-				Kind: ReconcileKindDraftRow, Table: "sys_attachment", ID: att.ID, Name: att.FileName,
-				Detail: "草稿态且无路径：上传两阶段登记未走完（或换图前的老草稿）",
-			}, limit, &report.Truncated)
-			continue
+		attachments, aerr := s.am.ListForAuditAfter(ctx, afterID, batchLimit)
+		if aerr != nil {
+			return nil, aerr
 		}
-		if att.Status != mediamodel.AttachmentStatusEnabled {
-			continue
+		if len(attachments) == 0 {
+			break
 		}
-		if key == "" {
-			continue
+		report.AttachmentsScanned += len(attachments)
+		batchIDs := make([]uint64, 0, len(attachments))
+		for i := range attachments {
+			att := &attachments[i]
+			afterID = att.ID
+			batchIDs = append(batchIDs, att.ID)
+			attachmentIDs[att.ID] = struct{}{}
+			key := normalizeStorageKey(attachmentStorageKey(att))
+			if key != "" {
+				known[key] = struct{}{}
+			}
+			if att.StorageType != "" && att.StorageType != "local" {
+				continue
+			}
+			if att.Status == mediamodel.AttachmentStatusDisabled && key == "" {
+				report.DraftRows = appendItem(report.DraftRows, ReconcileItem{
+					Kind: ReconcileKindDraftRow, Table: "sys_attachment", ID: att.ID, Name: att.FileName,
+					Detail: "草稿态且无路径：上传两阶段登记未走完（或换图前的老草稿）",
+				}, itemLimit, &report.Truncated)
+				continue
+			}
+			if att.Status != mediamodel.AttachmentStatusEnabled {
+				continue
+			}
+			if key == "" {
+				continue
+			}
+			abs, perr := localObjectPath(key)
+			if perr != nil {
+				report.MissingFiles = appendItem(report.MissingFiles, ReconcileItem{
+					Kind: ReconcileKindMissingFile, Table: "sys_attachment", ID: att.ID, Name: att.FileName,
+					Path: key, Detail: "存储路径非法（越界或为空）：" + perr.Error(),
+				}, itemLimit, &report.Truncated)
+				continue
+			}
+			if !fileExists(abs) {
+				report.MissingFiles = appendItem(report.MissingFiles, ReconcileItem{
+					Kind: ReconcileKindMissingFile, Table: "sys_attachment", ID: att.ID, Name: att.FileName,
+					Path: key, Detail: "启用中的附件记录指向的文件不存在（访问面会 404）",
+				}, itemLimit, &report.Truncated)
+			}
 		}
-		abs, perr := localObjectPath(key)
-		if perr != nil {
-			report.MissingFiles = appendItem(report.MissingFiles, ReconcileItem{
-				Kind: ReconcileKindMissingFile, Table: "sys_attachment", ID: att.ID, Name: att.FileName,
-				Path: key, Detail: "存储路径非法（越界或为空）：" + perr.Error(),
-			}, limit, &report.Truncated)
-			continue
-		}
-		if !fileExists(abs) {
-			report.MissingFiles = appendItem(report.MissingFiles, ReconcileItem{
-				Kind: ReconcileKindMissingFile, Table: "sys_attachment", ID: att.ID, Name: att.FileName,
-				Path: key, Detail: "启用中的附件记录指向的文件不存在（访问面会 404）",
-			}, limit, &report.Truncated)
-		}
-	}
 
-	variants, verr := s.vm.ListForAudit(ctx, limit*len(mediamodel.VariantTypes()))
-	if verr != nil {
-		return nil, verr
-	}
-	report.VariantsScanned = len(variants)
-	for i := range variants {
-		v := &variants[i]
-		key := normalizeStorageKey(v.FilePath)
-		if key == "" {
-			continue
+		byAttachment, verr := s.vm.ListByAttachmentIDs(ctx, batchIDs)
+		if verr != nil {
+			return nil, verr
 		}
-		known[key] = struct{}{}
-		if v.Status != mediamodel.VariantStatusReady {
-			continue
+		for _, attID := range batchIDs {
+			variants := byAttachment[attID]
+			report.VariantsScanned += len(variants)
+			for i := range variants {
+				v := &variants[i]
+				key := normalizeStorageKey(v.FilePath)
+				if key == "" {
+					continue
+				}
+				known[key] = struct{}{}
+				if v.Status != mediamodel.VariantStatusReady {
+					continue
+				}
+				abs, perr := localObjectPath(key)
+				if perr != nil || !fileExists(abs) {
+					report.MissingFiles = appendItem(report.MissingFiles, ReconcileItem{
+						Kind: ReconcileKindMissingFile, Table: "sys_media_variant", ID: v.ID,
+						Name: v.VariantType, Path: key, Detail: "变体标记为 ready 但文件不存在（srcset 会给出打不开的地址）",
+					}, itemLimit, &report.Truncated)
+				}
+			}
 		}
-		abs, perr := localObjectPath(key)
-		if perr != nil || !fileExists(abs) {
-			report.MissingFiles = appendItem(report.MissingFiles, ReconcileItem{
-				Kind: ReconcileKindMissingFile, Table: "sys_media_variant", ID: v.ID,
-				Name: v.VariantType, Path: key, Detail: "变体标记为 ready 但文件不存在（srcset 会给出打不开的地址）",
-			}, limit, &report.Truncated)
+
+		if len(attachments) < batchLimit {
+			break
+		}
+		if !fullScan && report.AttachmentsScanned >= itemLimit {
+			truncatedAttachments = total > int64(report.AttachmentsScanned)
+			break
 		}
 	}
 
@@ -219,7 +253,7 @@ func (s *Service) ReconcileStorage(ctx context.Context, req *ReconcileReq) (*Rec
 			report.OrphanFiles = appendItem(report.OrphanFiles, ReconcileItem{
 				Kind: ReconcileKindOrphanFile, Table: "文件系统", Path: rel,
 				Detail: "换图暂存残留（tmp/replace_*）：正常流程会在 rename 后清掉，留下的说明那次换图中断了",
-			}, limit, &report.Truncated)
+			}, itemLimit, &report.Truncated)
 			return
 		}
 		id, ok := mediaFileAttachmentID(rel)
@@ -233,13 +267,13 @@ func (s *Service) ReconcileStorage(ctx context.Context, req *ReconcileReq) (*Rec
 				Kind: ReconcileKindSupersededVariant, Table: "文件系统", ID: id, Path: rel,
 				Detail: "被取代的历史产物（换图 / 重新生成变体后的旧文件名）：**可能仍被已发布产物引用，" +
 					"删除会让线上图片 404**。先确认引用它的页面 / 实例都已重建（后台「待重建」清空），再逐个删。",
-			}, limit, &report.Truncated)
+			}, itemLimit, &report.Truncated)
 			return
 		}
 		report.OrphanFiles = appendItem(report.OrphanFiles, ReconcileItem{
 			Kind: ReconcileKindOrphanFile, Table: "文件系统", ID: id, Path: rel,
 			Detail: "文件名里的附件 id 在 sys_attachment 中不存在（两阶段登记中断留下的孤儿文件？）",
-		}, limit, &report.Truncated)
+		}, itemLimit, &report.Truncated)
 	})
 	if walkErr != nil {
 		return nil, walkErr
@@ -339,17 +373,20 @@ type VariantBackfillReport struct {
 	Truncated bool                  `json:"truncated"`
 }
 
+const variantInFlightGrace = 15 * time.Minute
+
 func (s *Service) ReplayVariantBackfill(ctx context.Context, req *VariantBackfillReq) (*VariantBackfillReport, error) {
 	if req == nil {
 		req = &VariantBackfillReq{}
 	}
 
-	limit := req.Limit
-	if limit <= 0 {
-		limit = variantBackfillDefaultLimit
+	fullScan := req.Limit <= 0
+	batchSize := req.Limit
+	if batchSize <= 0 {
+		batchSize = variantBackfillDefaultLimit
 	}
-	if limit > reconcileMaxLimit {
-		limit = reconcileMaxLimit
+	if batchSize > reconcileMaxLimit {
+		batchSize = reconcileMaxLimit
 	}
 	report := &VariantBackfillReport{Items: []VariantBackfillItem{}}
 
@@ -357,57 +394,88 @@ func (s *Service) ReplayVariantBackfill(ctx context.Context, req *VariantBackfil
 	if err != nil {
 		return nil, err
 	}
-	report.Truncated = total > int64(limit)
-	attachments, err := s.am.ListForAudit(ctx, limit)
-	if err != nil {
-		return nil, err
-	}
-	report.Scanned = len(attachments)
-	if len(attachments) == 0 {
-		return report, nil
-	}
-
-	ids := make([]uint64, 0, len(attachments))
-	for i := range attachments {
-		ids = append(ids, attachments[i].ID)
-	}
-	byAttachment, verr := s.vm.ListByAttachmentIDs(ctx, ids)
-	if verr != nil {
-		return nil, verr
-	}
-
-	for i := range attachments {
+	var afterID uint64
+	for {
 		if ctx.Err() != nil {
+			report.Truncated = true
 			break
 		}
-		att := &attachments[i]
-		if att.Status != mediamodel.AttachmentStatusEnabled || !variantEligible(att.FileType, att.FileName) {
-			report.Skipped++
-			continue
+		limit := batchSize
+		if !fullScan {
+			remaining := batchSize - report.Scanned
+			if remaining <= 0 {
+				report.Truncated = total > int64(report.Scanned)
+				break
+			}
+			limit = remaining
 		}
-		if att.StorageType != "" && att.StorageType != "local" {
-			report.Skipped++
-			continue
+		attachments, aerr := s.am.ListForAuditAfter(ctx, afterID, limit)
+		if aerr != nil {
+			return nil, aerr
 		}
-		reason := variantBackfillReason(byAttachment[att.ID])
-		if reason == "" {
-			report.Skipped++
-			continue
+		if len(attachments) == 0 {
+			break
+		}
+		report.Scanned += len(attachments)
+
+		ids := make([]uint64, 0, len(attachments))
+		for i := range attachments {
+			afterID = attachments[i].ID
+			ids = append(ids, attachments[i].ID)
+		}
+		byAttachment, verr := s.vm.ListByAttachmentIDs(ctx, ids)
+		if verr != nil {
+			return nil, verr
 		}
 
-		s.scheduleVariants(ctx, att.ID)
-		report.Fixed++
-		report.Items = append(report.Items, VariantBackfillItem{
-			AttachmentID: att.ID, FileName: att.FileName, Reason: reason,
-			Result: "已重新投递变体生成（幂等：生成前先清旧记录）",
-		})
-		logger.Scene("media").With("attachment_id", att.ID).With("reason", reason).
-			Info("变体补偿重放：已重新投递生成任务")
+		for i := range attachments {
+			if ctx.Err() != nil {
+				report.Truncated = true
+				break
+			}
+			att := &attachments[i]
+			if att.Status != mediamodel.AttachmentStatusEnabled || !variantEligible(att.FileType, att.FileName) {
+				report.Skipped++
+				continue
+			}
+			if att.StorageType != "" && att.StorageType != "local" {
+				report.Skipped++
+				continue
+			}
+			reason := variantBackfillReason(byAttachment[att.ID])
+			if reason == "" {
+				report.Skipped++
+				continue
+			}
+
+			s.scheduleVariants(ctx, att.ID)
+			report.Fixed++
+			if len(report.Items) < reconcileMaxLimit {
+				report.Items = append(report.Items, VariantBackfillItem{
+					AttachmentID: att.ID, FileName: att.FileName, Reason: reason,
+					Result: "已重新投递变体生成（幂等：生成前先清旧记录）",
+				})
+			}
+			logger.Scene("media").With("attachment_id", att.ID).With("reason", reason).
+				Info("变体补偿重放：已重新投递生成任务")
+		}
+
+		if len(attachments) < limit {
+			break
+		}
+		if !fullScan && report.Scanned >= batchSize {
+			report.Truncated = total > int64(report.Scanned)
+			break
+		}
 	}
 	return report, nil
 }
 
 func variantBackfillReason(rows []mediamodel.MediaVariantEntity) string {
+	return variantBackfillReasonAt(rows, time.Now())
+}
+
+func variantBackfillReasonAt(rows []mediamodel.MediaVariantEntity, now time.Time) string {
 	if len(rows) == 0 {
 		return "没有任何变体记录"
 	}
@@ -420,6 +488,14 @@ func variantBackfillReason(rows []mediamodel.MediaVariantEntity) string {
 		case mediamodel.VariantStatusFailed:
 			return "存在 failed 变体"
 		default:
+			// 在途任务（最近 update_time/create_time 在宽限期内）不误重投，避免打断正常生成。
+			ts := rows[i].CreateTime
+			if rows[i].UpdateTime != nil && !rows[i].UpdateTime.IsZero() {
+				ts = *rows[i].UpdateTime
+			}
+			if !ts.IsZero() && now.Sub(ts) < variantInFlightGrace {
+				continue
+			}
 			return "存在未就绪（pending/processing）变体"
 		}
 	}

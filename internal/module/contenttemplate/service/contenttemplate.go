@@ -21,6 +21,8 @@ import (
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/rls"
+	"go_wp/pkg/task"
 )
 
 func (s *Service) Create(ctx context.Context, req *contenttemplatedto.CreateReq) (res *contenttemplatedto.TemplateResp, err error) {
@@ -154,22 +156,50 @@ func (s *Service) Activate(ctx context.Context, req *contenttemplatedto.Activate
 	if req == nil || strings.TrimSpace(req.ID) == "" {
 		return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
 	}
-	e, err := s.locateTemplate(ctx, req.ID)
+	var e *contenttemplatemodel.TemplateEntity
+	scope := req.Scope
+	if scope == nil {
+		e, err = s.locateTemplate(ctx, req.ID)
+	} else {
+		if strings.TrimSpace(scope.ProjectID) == "" || scope.EntityType == "" ||
+			(scope.TemplateRole != contenttemplatecontract.TemplateRoleDetail && scope.TemplateRole != contenttemplatecontract.TemplateRoleArchive) {
+			return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
+		}
+		pid, resolveErr := s.resolveProjectID(ctx, scope.ProjectID)
+		if resolveErr != nil {
+			return nil, resolveErr
+		}
+		e, err = s.m.Get(ctx, pid, req.ID)
+	}
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, contenttemplateenums.Err(contenttemplateenums.ErrNotFound)
 		}
 		return nil, err
 	}
+	if scope != nil && (e.EntityType != scope.EntityType || e.TemplateRole != scope.TemplateRole) {
+		return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
+	}
 	now := time.Now().UTC()
-	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+	if err = s.m.ProjectTransaction(ctx, e.ProjectID, func(tx *gorm.DB) error {
+		// 与 BulkDelete / SaveDraftDocumentTx 共用工程内容写锁：
+		// 串行化同工程同角色默认模板切换，避免并发激活撞唯一索引 500 或并发删除清空默认。
+		if lerr := rls.LockProjectContentWrite(ctx, tx, e.ProjectID); lerr != nil {
+			return lerr
+		}
 		return s.m.SetDefaultTx(tx, e.ProjectID, e.EntityType, e.TemplateRole, e.ID, now)
 	}); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, contenttemplateenums.Err(contenttemplateenums.ErrNotFound)
+		}
 		return nil, err
 	}
 	e.IsDefault = true
 	e.UpdatedAt = now
-	s.notifyTemplateChanged(ctx, e.ID)
+	// 商品设置的外层事务还要追加审计，回滚时不能触发失效。
+	if !task.AfterCommit(ctx, func() { s.notifyTemplateChanged(context.Background(), e.ID) }) {
+		s.notifyTemplateChanged(ctx, e.ID)
+	}
 	return toResp(e), nil
 }
 
@@ -322,6 +352,9 @@ func (s *Service) ListBlockSourceRefs(ctx context.Context, blockID string) (out 
 func (s *Service) Get(ctx context.Context, req *contenttemplatedto.GetReq) (res *contenttemplatedto.TemplateResp, err error) {
 	if req == nil || req.ID == "" {
 		return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
+	}
+	if req.ProjectID != "" {
+		return s.GetScoped(ctx, req.ProjectID, req.ID)
 	}
 	e, err := s.locateTemplate(ctx, req.ID)
 	if err != nil {

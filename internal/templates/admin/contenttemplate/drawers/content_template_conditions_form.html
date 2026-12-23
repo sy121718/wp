@@ -5,19 +5,19 @@
     <div class="form-grid">
         <div class="form-field form-field--wide">
             <label class="form-label" for="ct-cond-cat">{{t("tplCondCat", "分类 ID（逗号分隔）")}}</label>
-            <input type="text" class="form-input" id="ct-cond-cat" name="categoryIds" value="{{.CategoryIDsRaw}}" autocomplete="off">
+            <x-input type="text" id="ct-cond-cat" name="categoryIds" :value='.CategoryIDsRaw' autocomplete="off" />
         </div>
         <div class="form-field form-field--wide">
             <label class="form-label" for="ct-cond-brand">{{t("tplCondBrand", "品牌 ID（逗号分隔）")}}</label>
-            <input type="text" class="form-input" id="ct-cond-brand" name="brandIds" value="{{.BrandIDsRaw}}" autocomplete="off">
+            <x-input type="text" id="ct-cond-brand" name="brandIds" :value='.BrandIDsRaw' autocomplete="off" />
         </div>
         <div class="form-field form-field--wide">
             <label class="form-label" for="ct-cond-tags">{{t("tplCondTags", "标签（逗号分隔）")}}</label>
-            <input type="text" class="form-input" id="ct-cond-tags" name="tags" value="{{.TagsRaw}}" autocomplete="off">
+            <x-input type="text" id="ct-cond-tags" name="tags" :value='.TagsRaw' autocomplete="off" />
         </div>
         <div class="form-field">
             <label class="form-label" for="ct-cond-prio">{{t("tplCondPrio", "优先级（越大越优先）")}}</label>
-            <input type="number" class="form-input" id="ct-cond-prio" name="priority" value="{{.Priority}}">
+            <x-input type="number" id="ct-cond-prio" name="priority" :value='.Priority' />
         </div>
     </div>
 </x-drawer>

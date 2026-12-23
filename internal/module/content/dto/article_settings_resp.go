@@ -40,7 +40,7 @@ type ArticleSettingsQuery struct {
 
 // ArticleTemplateBindFormReq 是把某个文章类云模板设为角色默认值的表单。
 type ArticleTemplateBindFormReq struct {
-	ProjectID  string `form:"projectId"`
-	Role       string `form:"role"`
+	ProjectID  string `form:"projectId" binding:"required"`
+	Role       string `form:"role" binding:"required,oneof=detail archive"`
 	TemplateID string `form:"templateId" binding:"required"`
 }

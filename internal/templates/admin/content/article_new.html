@@ -15,7 +15,7 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="/admin/articles">{{t("uiActionCancel", "取消")}}</a>
-            {{if isset(.VisualBodyAvailable) && .VisualBodyAvailable}}
+            {{if isset(.VisualBodyAvailable) && .VisualBodyAvailable && canAccess("/api/block/create", "POST")}}
             <button type="submit" form="article-new-form" name="openVisual" value="1" class="btn">{{t("artNewVisualBtn", "保存并用可视化编辑正文")}}</button>
             {{end}}
             <button type="submit" form="article-new-form" class="btn btn-primary" data-requires-js hidden disabled>{{t("artNewSubmit", "保存并继续编辑")}}</button>

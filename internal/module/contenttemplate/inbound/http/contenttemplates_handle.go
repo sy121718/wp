@@ -259,39 +259,31 @@ func (h *Handle) ContentTemplateEditPage(c *web.Ctx) {
 		contentTemplateJump(c, false, contentTemplateMissingIDMsg)
 		return
 	}
-	entityID := strings.TrimSpace(req.EntityID)
-	entityType := strings.TrimSpace(req.EntityType)
 	projectID := strings.TrimSpace(req.ProjectID)
 	if projectID == "" {
 		projectID = strings.TrimSpace(req.Project)
 	}
-	if h.svc != nil {
-		tpl, err := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: templateID})
-		if err != nil {
-			contentTemplateJump(c, false, contentTemplateNotFoundMsg)
-			return
-		}
-		if contenttemplatecontract.IsEntitylessTemplate(tpl.EntityType, tpl.TemplateRole) {
-			c.Redirect(http.StatusFound, workbenchTemplateURL(templateID, tpl.EntityType, "", projectID))
-			return
-		}
-		if entityType == "" {
-			entityType = tpl.EntityType
-		}
-		if entityID == "" {
-			sampleID, hint, serr := h.sampleEntityID(c.Request().Context(), projectID, entityType)
-			if serr != nil || strings.TrimSpace(hint.Key) != "" {
-				contentTemplateJump(c, false, sampleErrMsg(c, hint, serr))
-				return
-			}
-			entityID = sampleID
-		}
-	}
-	if entityID == "" || entityType == "" {
-		contentTemplateJump(c, false, contentTemplateSampleMissingMsg)
+	tpl, err := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: templateID, ProjectID: projectID})
+	if err != nil {
+		contentTemplateJump(c, false, contentTemplateNotFoundMsg)
 		return
 	}
-	c.Redirect(http.StatusFound, workbenchTemplateURL(templateID, entityType, entityID, projectID))
+	entityID := strings.TrimSpace(req.EntityID)
+	if contenttemplatecontract.IsEntitylessTemplate(tpl.EntityType, tpl.TemplateRole) {
+		entityID = ""
+	} else if entityID == "" {
+		sampleID, hint, serr := h.sampleEntityID(c.Request().Context(), tpl.ProjectID, tpl.EntityType)
+		if serr != nil || hint.Key != "" {
+			contentTemplateJump(c, false, sampleErrMsg(c, hint, serr))
+			return
+		}
+		if sampleID == "" {
+			contentTemplateJump(c, false, contentTemplateSampleMissingMsg)
+			return
+		}
+		entityID = sampleID
+	}
+	c.Redirect(http.StatusFound, workbenchTemplateURL(tpl.ID, tpl.EntityType, entityID, tpl.ProjectID))
 }
 
 func workbenchTemplateURL(templateID, entityType, entityID, projectID string) string {
@@ -329,7 +321,7 @@ func (h *Handle) sampleEntityID(ctx context.Context, projectID, entityType strin
 		if h.contents == nil {
 			return "", contentTemplateHintContentNoMod, nil
 		}
-		list, lerr := h.contents.List(ctx, &contentdto.ListReq{EntityType: "article", Limit: 1})
+		list, lerr := h.contents.List(ctx, &contentdto.ListReq{ProjectID: projectID, EntityType: "article", Limit: 1})
 		if lerr != nil {
 			return "", facing.Msg{}, lerr
 		}

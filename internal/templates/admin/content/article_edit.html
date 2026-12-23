@@ -176,7 +176,7 @@
             <div class="article-visual-card">
                 <p class="text-mute">{{t("artVisualHint", "当前文章正文已启用可视化区块排版，保留原富文本用于 SEO 与检索。")}}</p>
                 <div class="action-row">
-                    <a class="btn btn-primary" href="{{ safeURL((.VisualBodyURL)) }}">{{t("artVisualEdit", "打开可视化编辑器")}}</a>
+                    <a class="btn btn-primary" href="{{ queryURL("/workbench", "block", bodyBlockID, "entityType", "article", "entityId", form.ID, "projectId", form.ProjectID, "returnUrl", route("admin.content.edit", "projectId", form.ProjectID, "id", form.ID)) }}">{{t("artVisualEdit", "打开可视化编辑器")}}</a>
                     {{if canBodyMode}}<button type="submit" form="article-body-mode-rich-form" class="btn btn-ghost">{{t("artBackRichBtn", "切回普通富文本")}}</button>{{end}}
                 </div>
             </div>
@@ -228,6 +228,7 @@
         {{end}}
         <form method="post" action="/admin/articles/import-preview" data-write hx-post="/admin/articles/import-preview" hx-target="#article-import-result" hx-swap="innerHTML" hx-sync="this:drop">
             {{csrfField()}}
+            <input type="hidden" name="projectId" value="{{form.ProjectID}}">
             <input type="hidden" name="id" value="{{form.ID}}">
             <button type="submit" class="btn">{{t("artImportPrev", "预览转换结果")}}</button>
             <div data-write-status role="status" hidden></div>
@@ -235,12 +236,11 @@
         {{if canAccess("/api/page/create", "POST")}}
         <form method="post" action="/admin/articles/import-page" id="article-import-form" data-write hx-post="/admin/articles/import-page" hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-article-imported-link]">
             {{csrfField()}}
-            <input type="hidden" name="projectId" value="{{form.ProjectID}}">
             <input type="hidden" name="id" value="{{form.ID}}">
             <label class="form-label" for="article-import-project">{{t("artImportPrjLbl", "目标工程")}}</label>
             <select class="form-select" id="article-import-project" name="projectId" required>
                 {{range _, p := .ImportProjects}}
-                <option value="{{p.ID}}">{{p.Name}}</option>
+                <option value="{{p.ID}}"{{if p.ID == form.ProjectID}} selected{{end}}>{{p.Name}}</option>
                 {{end}}
             </select>
             <label class="form-label" for="article-import-path">{{t("artImpPathLabel", "新页面路径")}}</label>

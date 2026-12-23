@@ -2,19 +2,19 @@ package contenthttp
 
 import (
 	"context"
+	contentdto "go_wp/internal/module/content/dto"
+	l10ncontract "go_wp/internal/module/l10n/contract"
+	"go_wp/internal/templates"
+	"go_wp/pkg/facing"
+	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
-	mw "go_wp/pkg/middleware"
-	contentdto "go_wp/internal/module/content/dto"
-	l10ncontract "go_wp/internal/module/l10n/contract"
-	"go_wp/internal/templates"
-	"go_wp/pkg/facing"
-	text "go_wp/pkg/view/jet"
-	"go_wp/pkg/web"
 )
 
 func articleNewPageData() map[string]any {

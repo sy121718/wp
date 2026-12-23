@@ -1,6 +1,10 @@
 package blueprintenums
 
-import "go_wp/pkg/facing"
+import (
+	"net/http"
+
+	"go_wp/pkg/facing"
+)
 
 const (
 	MsgCreateSuccess  = "MsgCreateOk"
@@ -17,8 +21,19 @@ const (
 	ErrDraftClash   = "ErrDraftClash"
 )
 
-func Err(key string) error { return facing.New(key) }
+func Err(key string) error {
+	err := facing.New(key)
+	switch key {
+	case ErrNotFound:
+		return facing.WithStatus(err, http.StatusNotFound)
+	case ErrDraftClash:
+		return facing.WithStatus(err, http.StatusConflict)
+	case ErrInvalidParam, ErrInvalidKind, ErrDataInvalid:
+		return facing.WithStatus(err, http.StatusBadRequest)
+	}
+	return err
+}
 
 func DraftVersionConflict() error {
-	return facing.WithStatus(Err(ErrDraftClash), 409)
+	return facing.WithStatus(Err(ErrDraftClash), http.StatusConflict)
 }

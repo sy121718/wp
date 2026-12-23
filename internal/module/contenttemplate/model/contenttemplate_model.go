@@ -80,9 +80,16 @@ func (m *Model) SetDefaultTx(tx *gorm.DB, projectID, entityType, templateRole, t
 		Updates(map[string]any{"is_default": false, "update_time": at}).Error; err != nil {
 		return err
 	}
-	return tx.Model(&TemplateEntity{}).
-		Where("id = ? AND project_id = ?", templateID, projectID).
-		Updates(map[string]any{"is_default": true, "update_time": at}).Error
+	result := tx.Model(&TemplateEntity{}).
+		Where("id = ? AND project_id = ? AND entity_type = ? AND template_role = ?", templateID, projectID, entityType, templateRole).
+		Updates(map[string]any{"is_default": true, "update_time": at})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
 type TemplateEntity struct {
@@ -129,6 +136,10 @@ type StructureRefRow struct {
 	ID            string          `gorm:"column:id"`
 	Name          string          `gorm:"column:name"`
 	DraftDocument json.RawMessage `gorm:"column:draft_document"`
+}
+
+func (m *Model) ProjectTransaction(ctx context.Context, projectID string, fn func(tx *gorm.DB) error) error {
+	return rls.InProjectScope(ctx, m.db, projectID, fn)
 }
 
 func (m *Model) DB(ctx context.Context) *gorm.DB {

@@ -113,7 +113,7 @@ func (h *contentOpenAPIHandle) execUpdateArticle(ctx context.Context, id string,
 		}, nil
 	}
 	return h.svc.Update(ctx, &contentdto.UpdateReq{
-		ProjectID: req.ProjectID, ID: id, Slug: req.Slug, Data: req.Data,
+		PatchArticle: true, ProjectID: req.ProjectID, ID: id, Slug: req.Slug, Data: req.Data,
 	})
 }
 

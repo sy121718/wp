@@ -54,8 +54,16 @@ type BulkDeleteReq struct {
 	IDs []string `json:"ids" form:"ids"`
 }
 
+// ActivationScope 由设置入口指定，普通模板管理入口不接收客户端提供的作用域。
+type ActivationScope struct {
+	ProjectID    string
+	EntityType   string
+	TemplateRole string
+}
+
 type ActivateReq struct {
-	ID string `json:"id" form:"id" binding:"required"`
+	Scope *ActivationScope `json:"-" form:"-"`
+	ID    string           `json:"id" form:"id" binding:"required"`
 }
 
 // ArticleTemplateCreateReq 是内容模板页「新建文章详情模板」的表单：
@@ -76,7 +84,8 @@ type TemplateCreateFormReq struct {
 }
 
 type GetReq struct {
-	ID string `form:"id" binding:"required"`
+	ProjectID string `form:"projectId"`
+	ID        string `form:"id" binding:"required"`
 }
 
 // ContentTemplateAssignFormReq 是内容模板分配表单：管理员与角色都可多选。
@@ -109,11 +118,10 @@ type ContentTemplatesPageQueryReq struct {
 
 // ContentTemplateEditPageQueryReq 是内容模板编辑入口的查询串。
 type ContentTemplateEditPageQueryReq struct {
-	ID         string `form:"id"`
-	EntityID   string `form:"entityId"`
-	EntityType string `form:"entityType"`
-	ProjectID  string `form:"projectId"`
-	Project    string `form:"project"`
+	ID        string `form:"id"`
+	EntityID  string `form:"entityId"`
+	ProjectID string `form:"projectId"`
+	Project   string `form:"project"`
 }
 
 // ContentTemplateAssignQueryReq 是内容模板分配抽屉的查询参数。

@@ -119,7 +119,7 @@ func TestCreateTemplateSupportsAllCategories(t *testing.T) {
 		{"popup", "", "detail", "新客专属礼遇"},
 		{"product", "archive", "archive", `"core.collectionLoop"`},
 		{"article", "archive", "archive", `"core.collectionLoop"`},
-		{"commerce", "cart", "cart", `"core.cartSection"`},
+		{"commerce", "cart", "cart", `"core.cartIcon"`},
 		{"commerce", "checkout", "checkout", `"core.checkoutForm"`},
 		{"system", "404", "404", `"404 页面未找到"`},
 		{"system", "search", "search", `"core.searchResults"`},

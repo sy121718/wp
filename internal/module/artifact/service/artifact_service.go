@@ -19,7 +19,8 @@ var (
 type Service struct {
 	model *artifactmodel.Model
 
-	externalRefs ExternalContentRefs
+	externalRefs   ExternalContentRefs
+	externalRefsTx ExternalContentRefsTx
 }
 
 // NewService 接数据库句柄，在本模块内组合 Model：构造是显式的，调用方只需交出连接。

@@ -212,13 +212,13 @@ func TestNavigationUpdateFailureKeepsPageContract(t *testing.T) {
 
 	svc.updateErr = navigationenums.Err(navigationenums.ErrStaleVersion)
 	rec := post(base)
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), staleText) {
-		t.Fatalf("乐观锁失败应给出业务原因: %d %s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), staleText) {
+		t.Fatalf("乐观锁失败应保留 409 并给出业务原因: %d %s", rec.Code, rec.Body.String())
 	}
 	svc.updateErr = errors.New("database private detail")
 	rec = post(base)
-	if rec.Code < 400 || strings.Contains(rec.Body.String(), "database private detail") || strings.Contains(rec.Body.String(), "库中标题") {
-		t.Fatalf("内部失败不应泄露错误或覆盖输入: %d %s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusInternalServerError || strings.Contains(rec.Body.String(), "database private detail") || strings.Contains(rec.Body.String(), "库中标题") {
+		t.Fatalf("内部失败应保留 500 且不泄露错误或覆盖输入: %d %s", rec.Code, rec.Body.String())
 	}
 
 	svc.updateErr = nil

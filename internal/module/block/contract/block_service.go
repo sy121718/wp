@@ -2,9 +2,10 @@ package blockcontract
 
 import (
 	"context"
-	blockenums "go_wp/internal/module/block/enums"
+	"strconv"
 
 	blockdto "go_wp/internal/module/block/dto"
+	blockenums "go_wp/internal/module/block/enums"
 )
 
 type (
@@ -75,3 +76,23 @@ type BlockWriter interface {
 	Update(ctx context.Context, req *blockdto.UpdateReq) (res *blockdto.BlockResp, err error)
 	Delete(ctx context.Context, req *blockdto.DeleteReq) (err error)
 }
+
+// VersionConflictError 携带当前真实版本号，供共享出口填充 ErrBlkVerClash 的 %s 占位符。
+type VersionConflictError struct{ version int64 }
+
+func NewVersionConflictError(version int64) error {
+	return &VersionConflictError{version: version}
+}
+
+func (e *VersionConflictError) Error() string { return blockenums.ErrBlockVersionConflict }
+
+func (e *VersionConflictError) Is(target error) bool {
+	return target != nil && target.Error() == blockenums.ErrBlockVersionConflict
+}
+
+// Facing 交「key|参数」：版本号是位置参数，由失败片段取词填进完整句。
+func (e *VersionConflictError) Facing() (string, string) {
+	return blockenums.ErrBlockVersionConflict + "|" + strconv.FormatInt(e.version, 10), ""
+}
+
+func (e *VersionConflictError) Version() string { return strconv.FormatInt(e.version, 10) }

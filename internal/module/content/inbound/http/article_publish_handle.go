@@ -19,13 +19,28 @@ import (
 	"go_wp/pkg/web"
 )
 
+// resolveSiteID 返回显式传入的 siteId；留空时回退为当前工程的默认站点。
+func (h *Handle) resolveSiteID(ctx context.Context, projectID, siteID string) string {
+	if s := strings.TrimSpace(siteID); s != "" {
+		return s
+	}
+	if h == nil || h.sites == nil || strings.TrimSpace(projectID) == "" {
+		return ""
+	}
+	defSite, err := h.sites.GetDefaultSite(ctx, projectID)
+	if err != nil || defSite == nil {
+		return ""
+	}
+	return strings.TrimSpace(defSite.ID)
+}
+
 func (h *Handle) ArticlePublish(c *web.Ctx) {
 	form, err := binding.ParseForm[contentdto.ArticlePublishReq](c)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.ErrInvalidParam))
 		return
 	}
-	id, projectID, siteID, urlPath, templateID := form.ID, form.ProjectID, strings.TrimSpace(form.SiteID), articleURLPath(form.URLPath), form.TemplateID
+	id, projectID, siteID, urlPath, templateID := form.ID, form.ProjectID, h.resolveSiteID(c.Request().Context(), form.ProjectID, form.SiteID), articleURLPath(form.URLPath), form.TemplateID
 
 	if h.publishInstances == nil {
 		pageview.FailStatus(c, http.StatusBadRequest, articleErrScene, contentenums.Err(contentenums.PublishErrUnavailable))
@@ -169,7 +184,7 @@ func (h *Handle) ArticleSwitchTemplate(c *web.Ctx) {
 // articleSwitchTemplate 找到文章详情实例并按所选模板重新发布。
 func articleSwitchTemplate(ctx context.Context, h *Handle, form *contentdto.ArticleSwitchTemplateReq) error {
 	inst, err := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
-		EntityType: articleEntityType, EntityID: form.ID, ProjectID: form.ProjectID, SiteID: strings.TrimSpace(form.SiteID),
+		EntityType: articleEntityType, EntityID: form.ID, ProjectID: form.ProjectID, SiteID: h.resolveSiteID(ctx, form.ProjectID, form.SiteID),
 	})
 	if err != nil || inst == nil {
 		return presentationenums.Err(presentationenums.ErrNotFound)
@@ -225,7 +240,8 @@ func articlePublishView(ctx context.Context, h *Handle, id, slug, projectID stri
 	if out.ProjectID == "" {
 		return out
 	}
-	inst, err := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{EntityType: articleEntityType, EntityID: id, ProjectID: out.ProjectID})
+	defSiteID := h.resolveSiteID(ctx, out.ProjectID, "")
+	inst, err := h.publishInstances.GetByEntity(ctx, &presentationdto.GetByEntityReq{EntityType: articleEntityType, EntityID: id, ProjectID: out.ProjectID, SiteID: defSiteID})
 	if err == nil && inst != nil {
 		out.InstanceExists = true
 		out.URLPath, out.Stale, out.Status = inst.URLPath, inst.Stale, inst.Status

@@ -10,6 +10,7 @@ import (
 	blockdto "go_wp/internal/module/block/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
@@ -65,12 +66,19 @@ func (h *blockOpenAPIHandle) execUpdateBlock(ctx context.Context, id string, req
 	if scope != "" && projectID != "" && projectID != scope {
 		return nil, false, nil
 	}
-	if scope != "" {
-		if projectID == "" {
-			projectID = scope
-		}
-		if _, err := h.svc.Detail(ctx, &blockdto.DetailReq{ProjectID: projectID, ID: id}); err != nil {
+	if scope != "" && projectID == "" {
+		projectID = scope
+	}
+	if projectID != "" || dryRun {
+		cur, err := h.svc.Detail(ctx, &blockdto.DetailReq{ProjectID: projectID, ID: id})
+		if err != nil {
 			return nil, true, err
+		}
+		if cur == nil {
+			return nil, true, blockcontract.ErrNotFound
+		}
+		if dryRun && uint64(cur.Version) != req.ExpectedVersion {
+			return nil, true, facing.WithStatus(blockcontract.NewVersionConflictError(cur.Version), http.StatusConflict)
 		}
 	}
 	if dryRun {

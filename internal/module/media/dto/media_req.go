@@ -58,10 +58,6 @@ func (r *ListReq) GetLimit() int {
 	return r.Limit
 }
 
-func (r *ListReq) GetOffset() int {
-	return (r.GetPage() - 1) * r.GetLimit()
-}
-
 // DetailReq / DeleteReq 的 ProjectID 保留但不强制：sys_attachment 不是工程隔离表，
 // 前端删除请求本来就不带它，强制必填只会让批量删除整体 400。
 type DetailReq struct {

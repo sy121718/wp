@@ -2,6 +2,7 @@ package buildservice
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"strings"
 	"sync"
@@ -110,10 +111,16 @@ func (s *Service) Enqueue(ctx context.Context, req *builddto.EnqueueReq) (job *b
 	if !ok {
 		return nil, false, buildenums.Err(buildenums.ErrInvalidParam)
 	}
+	projectID := strings.TrimSpace(req.ProjectID)
+	if projectID != "" {
+		if _, perr := uuid.Parse(projectID); perr != nil {
+			return nil, false, buildenums.Err(buildenums.ErrInvalidParam)
+		}
+	}
 	e := &buildmodel.Entity{
 		SourceType: sourceType, SourceID: sourceID,
 
-		ProjectID:      nullableString(req.ProjectID),
+		ProjectID:      nullableString(projectID),
 		Lang:           strings.TrimSpace(req.Lang),
 		Intent:         intent,
 		DraftVersion:   req.DraftVersion,
@@ -177,10 +184,16 @@ func (s *Service) EnqueueBatch(ctx context.Context, reqs []*builddto.EnqueueReq)
 		if !ok {
 			return 0, buildenums.Err(buildenums.ErrInvalidParam)
 		}
+		projectID := strings.TrimSpace(req.ProjectID)
+		if projectID != "" {
+			if _, perr := uuid.Parse(projectID); perr != nil {
+				return 0, buildenums.Err(buildenums.ErrInvalidParam)
+			}
+		}
 		entities = append(entities, &buildmodel.Entity{
 			SourceType:     sourceType,
 			SourceID:       sourceID,
-			ProjectID:      nullableString(req.ProjectID),
+			ProjectID:      nullableString(projectID),
 			Lang:           strings.TrimSpace(req.Lang),
 			Intent:         intent,
 			DraftVersion:   req.DraftVersion,
@@ -236,6 +249,11 @@ func (s *Service) List(ctx context.Context, req *builddto.ListReq) (list []*buil
 	if req != nil {
 		projectID, status, limit = strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.Status), req.Limit
 	}
+	if projectID != "" {
+		if _, perr := uuid.Parse(projectID); perr != nil {
+			return nil, buildenums.Err(buildenums.ErrInvalidParam)
+		}
+	}
 	rows, err := s.m.ListRecent(ctx, projectID, status, limit)
 	if err != nil {
 		return nil, err
@@ -252,12 +270,21 @@ func (s *Service) Retry(ctx context.Context, projectID, id string) error {
 	if id == "" {
 		return buildenums.Err(buildenums.ErrInvalidParam)
 	}
+	projectID = strings.TrimSpace(projectID)
+	if projectID != "" {
+		if _, perr := uuid.Parse(projectID); perr != nil {
+			return buildenums.Err(buildenums.ErrInvalidParam)
+		}
+	}
 	jid, perr := strconv.ParseInt(id, 10, 64)
 	if perr != nil {
 		return buildenums.Err(buildenums.ErrJobNotFound)
 	}
-	ok, err := s.m.RetryFailed(ctx, jid, strings.TrimSpace(projectID))
+	ok, err := s.m.RetryFailed(ctx, jid, projectID)
 	if err != nil {
+		if errors.Is(err, buildmodel.ErrPendingDuplicate) {
+			return buildenums.Err(buildenums.ErrJobPending)
+		}
 		return err
 	}
 	if !ok {
@@ -292,6 +319,11 @@ func (s *Service) Stats(ctx context.Context, projectID string) (res *builddto.Qu
 		return res, nil
 	}
 	projectID = strings.TrimSpace(projectID)
+	if projectID != "" {
+		if _, perr := uuid.Parse(projectID); perr != nil {
+			return nil, buildenums.Err(buildenums.ErrInvalidParam)
+		}
+	}
 	rows, err := s.m.CountByStatus(ctx, projectID)
 	if err != nil {
 		return nil, err

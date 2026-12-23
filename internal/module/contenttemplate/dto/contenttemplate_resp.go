@@ -38,6 +38,7 @@ type ImpactResp struct {
 }
 
 type TemplateResp struct {
+	ProjectID  string `json:"-"`
 	ID         string `json:"id"`
 	Name       string `json:"name"`
 	EntityType string `json:"entityType"`

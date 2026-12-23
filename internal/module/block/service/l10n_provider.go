@@ -2,7 +2,9 @@ package blockservice
 
 import (
 	"context"
+	"strings"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	blockmodel "go_wp/internal/module/block/model"
@@ -42,6 +44,14 @@ func (p *L10nProvider) Slots(ctx context.Context, tx *gorm.DB, projectID, entity
 }
 
 func lockBlockTx(ctx context.Context, tx *gorm.DB, model *blockmodel.Model, projectID, entityID string) (*blockmodel.BlockEntity, error) {
+	projectID = strings.TrimSpace(projectID)
+	entityID = strings.TrimSpace(entityID)
+	if _, err := uuid.Parse(projectID); err != nil {
+		return nil, l10n.ErrNotFound
+	}
+	if _, err := uuid.Parse(entityID); err != nil {
+		return nil, l10n.ErrNotFound
+	}
 	rows, err := model.LockByIDsTx(ctx, tx, projectID, []string{entityID})
 	if err != nil {
 		return nil, err

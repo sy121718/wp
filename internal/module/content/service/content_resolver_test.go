@@ -3,18 +3,13 @@ package contentservice
 import "testing"
 
 func TestMergeSEOFields(t *testing.T) {
-	data := map[string]any{
-		"title":          "新标题",
-		"excerpt":        "新摘要",
-		"seoTitle":       "旧 SEO 标题",
-		"seoDescription": "旧 SEO 描述",
-	}
+	data := map[string]any{"title": "新标题", "excerpt": "新摘要", "seoDescription": ""}
 	mergeSEOFields("article", data)
 	if data["seoTitle"] != "新标题" {
-		t.Errorf("seoTitle 应归一为新标题，实际 %v", data["seoTitle"])
+		t.Errorf("seoTitle 未设置时应回退到新标题，实际 %v", data["seoTitle"])
 	}
 	if data["seoDescription"] != "新摘要" {
-		t.Errorf("seoDescription 应归一为新摘要，实际 %v", data["seoDescription"])
+		t.Errorf("seoDescription 未设置时应回退到新摘要，实际 %v", data["seoDescription"])
 	}
 }
 

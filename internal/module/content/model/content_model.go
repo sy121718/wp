@@ -242,7 +242,8 @@ func dedupNonEmptyStrings(raw []string) []string {
 // 发布时间 / 分类都属于「内容以外的判定依据」：分类来自 data 内的 id 数组，
 // 发布态来自发布侧算好的 id 集合 —— 这里只做包含 / 排除，不在本模块推导发布语义。
 type ArticleListFilter struct {
-	Keyword string
+	SelectedIDs []string
+	Keyword     string
 
 	// CategoryID / CategoryIDs 非空时按 data 的 categoryId / categoryIds 任一命中筛选。
 	CategoryID  string
@@ -253,9 +254,9 @@ type ArticleListFilter struct {
 	Status       string
 	PublishedIDs []string
 
-	// CreatedFrom / CreatedTo 是创建时间区间，零值表示该端不限；CreatedTo 含当日。
-	CreatedFrom time.Time
-	CreatedTo   time.Time
+	// UpdatedFrom / UpdatedTo 是更新时间区间，零值表示该端不限；UpdatedTo 含当日。
+	UpdatedFrom time.Time
+	UpdatedTo   time.Time
 }
 
 func contentListQuery(tx *gorm.DB, projectID, entityType string, f ArticleListFilter) *gorm.DB {
@@ -266,6 +267,9 @@ func contentListQuery(tx *gorm.DB, projectID, entityType string, f ArticleListFi
 	if f.Keyword != "" {
 		pattern := "%" + database.EscapeLikePattern(f.Keyword) + "%"
 		q = q.Where("(title ILIKE ? ESCAPE '\\' OR slug ILIKE ? ESCAPE '\\')", pattern, pattern)
+	}
+	if len(f.SelectedIDs) > 0 {
+		q = q.Where("id IN ?", f.SelectedIDs)
 	}
 	catIDs := f.CategoryIDs
 	if len(catIDs) == 0 && f.CategoryID != "" {
@@ -280,11 +284,11 @@ func contentListQuery(tx *gorm.DB, projectID, entityType string, f ArticleListFi
 		}
 		q = q.Where("("+strings.Join(clauses, " OR ")+")", args...)
 	}
-	if !f.CreatedFrom.IsZero() {
-		q = q.Where("create_time >= ?", f.CreatedFrom)
+	if !f.UpdatedFrom.IsZero() {
+		q = q.Where("update_time >= ?", f.UpdatedFrom)
 	}
-	if !f.CreatedTo.IsZero() {
-		q = q.Where("create_time < ?", f.CreatedTo)
+	if !f.UpdatedTo.IsZero() {
+		q = q.Where("update_time < ?", f.UpdatedTo)
 	}
 	// 发布态只按发布侧给出的 id 集合裁剪；集合为空时两种筛选都要给出确定结果，
 	// 不能退化成「不筛」—— 那会让「已发布」Tab 显示全部草稿。
@@ -338,7 +342,7 @@ func (m *Model) Delete(ctx context.Context, projectID, id string) error {
 
 const maxSearchLimit = 50
 
-func (m *Model) SearchArticles(ctx context.Context, projectID, entityType, keyword string, limit int) (list []*Entity, err error) {
+func (m *Model) SearchArticles(ctx context.Context, projectID, entityType, keyword string, allowedIDs []string, limit int) (list []*Entity, err error) {
 	keyword = strings.TrimSpace(keyword)
 	if keyword == "" {
 		return nil, nil
@@ -348,10 +352,13 @@ func (m *Model) SearchArticles(ctx context.Context, projectID, entityType, keywo
 	}
 	pattern := "%" + database.EscapeLikePattern(keyword) + "%"
 	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&Entity{}).
+		q := tx.Model(&Entity{}).
 			Where("project_id = ? AND entity_type = ?", projectID, entityType).
-			Where("(title ILIKE ? ESCAPE '\\' OR data->>'excerpt' ILIKE ? ESCAPE '\\')", pattern, pattern).
-			Order("update_time DESC, id DESC").
+			Where("(title ILIKE ? ESCAPE '\\' OR data->>'excerpt' ILIKE ? ESCAPE '\\')", pattern, pattern)
+		if len(allowedIDs) > 0 {
+			q = q.Where("id IN ?", allowedIDs)
+		}
+		return q.Order("update_time DESC, id DESC").
 			Limit(limit).
 			Find(&list).Error
 	})
@@ -515,29 +522,18 @@ func (m *Model) DeleteTx(ctx context.Context, tx *gorm.DB, projectID, id string)
 	return tx.WithContext(ctx).Where("id = ? AND project_id = ?", id, projectID).Delete(&Entity{}).Error
 }
 
-// UpdateDataTx 在一个事务里锁定目标行、原子递增 revision 并写入新数据。
-//
-// 读-改-写在行锁内完成：先读 revision 再 Save 会让两个并发更新写入同一个
-// revision，后提交者静默覆盖前者。「递增」由数据库表达式完成，不依赖读到的值。
-// slug 为空表示不改路径，只改 data。
-func (m *Model) UpdateDataTx(ctx context.Context, projectID, id string, data json.RawMessage,
-	slug string, updatedAt time.Time) (revision int64, rows int64, err error) {
-	err = m.scoped(ctx, projectID, func(tx *gorm.DB) error {
-		var uerr error
-		revision, rows, uerr = m.UpdateDataInTx(ctx, tx, projectID, id, data, slug, updatedAt)
-		return uerr
-	})
-	return revision, rows, err
+// LockTx 锁定当前版本，供部分更新在同一事务内读取、合并、写回。
+func (m *Model) LockTx(ctx context.Context, tx *gorm.DB, projectID, id string) (*Entity, error) {
+	var row Entity
+	if err := tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ? AND project_id = ?", id, projectID).First(&row).Error; err != nil {
+		return nil, err
+	}
+	return &row, nil
 }
 
-// UpdateDataInTx 在调用方的工程作用域事务内锁定目标行、原子递增 revision 并写入新数据。
+// UpdateDataInTx 写入已锁定行并递增版本。
 func (m *Model) UpdateDataInTx(ctx context.Context, tx *gorm.DB, projectID, id string, data json.RawMessage,
 	slug string, updatedAt time.Time) (revision int64, rows int64, err error) {
-	var row Entity
-	if lerr := tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).
-		Where("id = ? AND project_id = ?", id, projectID).First(&row).Error; lerr != nil {
-		return 0, 0, lerr
-	}
 	patch := map[string]any{
 		"revision":    gorm.Expr("revision + 1"),
 		"data":        data,

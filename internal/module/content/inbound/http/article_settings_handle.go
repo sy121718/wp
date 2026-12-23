@@ -38,25 +38,22 @@ func (h *Handle) ArticleSettingsPage(c *web.Ctx) {
 }
 
 // ArticleSettingsTemplateBind 把选中的文章类云模板设为该角色的默认模板。
-func (h *Handle) ArticleSettingsTemplateBind(c *web.Ctx) {
-	form, err := binding.ParseForm[contentdto.ArticleTemplateBindFormReq](c)
-	if err != nil || (form.Role != contenttemplatecontract.TemplateRoleDetail &&
-		form.Role != contenttemplatecontract.TemplateRoleArchive) {
-		pageview.FailStatus(c, http.StatusBadRequest, articleSettingsErrScene,
-			contentenums.Err(contentenums.ErrInvalidParam))
-		return
+func (h *Handle) ArticleSettingsTemplateBind(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[contentdto.ArticleTemplateBindFormReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if h.tpl == nil {
-		pageview.FailStatus(c, http.StatusBadRequest, articleSettingsErrScene,
-			contentenums.Err(contentenums.ErrInvalidParam))
-		return
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
-	if _, aerr := h.tpl.Activate(c.Request().Context(),
-		&contenttemplatedto.ActivateReq{ID: form.TemplateID}); aerr != nil {
-		pageview.FailScene(c, articleSettingsErrScene, aerr)
-		return
+	if _, err := h.tpl.Activate(c.Request().Context(), &contenttemplatedto.ActivateReq{
+		ID: form.TemplateID, Scope: &contenttemplatedto.ActivationScope{
+			ProjectID: form.ProjectID, EntityType: articleEntityType, TemplateRole: form.Role,
+		},
+	}); err != nil {
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 // ArticleSettingsSave 保存文章设置（文章列表默认每页条数）。

@@ -338,3 +338,41 @@ func TestRetryFailedJob(t *testing.T) {
 		t.Fatalf("成功态不应可重试: %v", err)
 	}
 }
+
+func TestRetryFailedPendingConflictReturns409(t *testing.T) {
+	db, svc := newBuildFixture(t)
+	if svc == nil {
+		return
+	}
+	ctx := context.Background()
+	projectID := uuid.NewString()
+	sourceID := uuid.NewString()
+
+	first, created, err := svc.Enqueue(ctx, &builddto.EnqueueReq{
+		SourceType: "page", SourceID: sourceID, ProjectID: projectID,
+		DraftVersion: 1, BuildInputHash: "same-hash", Lang: "zh-CN", Intent: buildmodel.IntentDependency,
+	})
+	if err != nil || !created {
+		t.Fatalf("首次入队失败: created=%v err=%v", created, err)
+	}
+	svc.RegisterExecutor("page", func(_ context.Context, _ *buildcontract.Job) error {
+		return fmt.Errorf("暂时性失败")
+	})
+	if _, err := svc.RunOnce(ctx); err != nil {
+		t.Fatalf("消费失败: %v", err)
+	}
+	// 同来源同输入再次入队产生 pending 行，再重试旧的 failed 行将撞 uq_build_jobs_pending。
+	if _, created, err := svc.Enqueue(ctx, &builddto.EnqueueReq{
+		SourceType: "page", SourceID: sourceID, ProjectID: projectID,
+		DraftVersion: 1, BuildInputHash: "same-hash", Lang: "zh-CN", Intent: buildmodel.IntentDependency,
+	}); err != nil || !created {
+		t.Fatalf("二次入队失败: created=%v err=%v", created, err)
+	}
+	err = svc.Retry(ctx, projectID, first.ID)
+	if err == nil || err.Error() != buildenums.ErrJobPending {
+		t.Fatalf("撞唯一索引应返回 ErrJobPending(409)，实际 %v", err)
+	}
+	if status, _ := jobStatus(t, db, first.ID); status != buildmodel.StatusFailed {
+		t.Fatalf("冲突后原任务应保持 failed，实际 %q", status)
+	}
+}

@@ -2,6 +2,7 @@ package mediahttp
 
 import (
 	"archive/zip"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -173,7 +174,16 @@ func mediaLibJsVer() string {
 
 func (h *Handle) Upload(c *web.Ctx) {
 	var form mediadto.UploadReq
-	if err := c.FormMultipart(&form); err != nil || form.File == nil {
+	if err := c.FormMultipart(&form); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			pageview.FailStatus(c, http.StatusRequestEntityTooLarge, "media", mediaenums.Err(mediaenums.ErrUploadTooLarge))
+			return
+		}
+		pageview.FailMessage(c, "media", mediaenums.ErrUploadEmpty, "")
+		return
+	}
+	if form.File == nil {
 		pageview.FailMessage(c, "media", mediaenums.ErrUploadEmpty, "")
 		return
 	}
@@ -194,7 +204,7 @@ func (h *Handle) List(c *web.Ctx) {
 
 	resp, err := h.svc.List(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, "media", err)
+		pageview.FailScene(c, "media", err)
 		return
 	}
 	response.Success(c, resp)
@@ -233,6 +243,11 @@ func (h *Handle) Replace(c *web.Ctx) {
 	// 替换是明确的 multipart 上传：文件头与 id 一起绑定，只解析一次请求体。
 	var form mediadto.ReplaceReq
 	if err := c.FormMultipart(&form); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			pageview.FailStatus(c, http.StatusRequestEntityTooLarge, "media", mediaenums.Err(mediaenums.ErrUploadTooLarge))
+			return
+		}
 		pageview.FailMessage(c, "media", mediaenums.MsgBadRequest, "")
 		return
 	}
@@ -248,7 +263,7 @@ func (h *Handle) Replace(c *web.Ctx) {
 	file := form.File
 	att, err := h.svc.Replace(c.Request().Context(), id, file)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "media", err)
+		pageview.FailScene(c, "media", err)
 		return
 	}
 	response.SuccessWithMessage(c, mediaenums.MsgSuccess, att)

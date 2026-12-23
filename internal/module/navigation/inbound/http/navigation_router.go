@@ -75,6 +75,7 @@ func (m *NavigationModule) Link(d NavigationDeps) error {
 	}
 	m.Service.Link(navigationservice.NavigationLinkDeps{
 		Sites:      d.Sites,
+		Blocks:     d.Blocks,
 		Source:     NewSourceResolver(d.Pages, d.Contents, d.Instances, d.Blocks),
 		WritePorts: navigationservice.NewWriteDepsFromServices(d.Pages, d.Instances, d.Builds),
 	})

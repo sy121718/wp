@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"go_wp/pkg/database"
+	"go_wp/pkg/rls"
 )
 
 const tableNameBuildJobs = "build_jobs"
@@ -37,6 +38,9 @@ const (
 )
 
 var ErrLeaseLost = fmt.Errorf("构建任务租约已失效（任务已被回收或合并）")
+
+// ErrPendingDuplicate 表示重试失败任务时队列中已存在同来源同输入版本的 pending 任务（uq_build_jobs_pending）。
+var ErrPendingDuplicate = fmt.Errorf("构建任务唯一键冲突：相同待办已在队列中")
 
 type Entity struct {
 	ID         int64  `gorm:"column:id;primaryKey"`
@@ -78,12 +82,38 @@ func (m *Model) DB(ctx context.Context) *gorm.DB {
 	return m.db.WithContext(ctx).Model(&Entity{})
 }
 
-func (m *Model) Enqueue(ctx context.Context, e *Entity) (created bool, err error) {
-	res := m.DB(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(e)
-	if res.Error != nil {
-		return false, res.Error
+// inWorkerScope 在后台构建队列 worker 作用域内执行事务，满足 build_jobs_worker_access RLS 策略。
+func (m *Model) inWorkerScope(ctx context.Context, fn func(tx *gorm.DB) error) error {
+	return m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("SELECT set_config('app.build_worker', 'true', true)").Error; err != nil {
+			return err
+		}
+		return fn(tx)
+	})
+}
+
+// inScope 按工程作用域执行事务；仅内部无工程上下文调用（worker / 系统统计）回退至 worker 作用域。
+func (m *Model) inScope(ctx context.Context, projectID string, fn func(tx *gorm.DB) error) error {
+	if pid := strings.TrimSpace(projectID); pid != "" {
+		return rls.InProjectScope(ctx, m.db, pid, fn)
 	}
-	return res.RowsAffected > 0, nil
+	return m.inWorkerScope(ctx, fn)
+}
+
+func (m *Model) Enqueue(ctx context.Context, e *Entity) (created bool, err error) {
+	pid := ""
+	if e != nil && e.ProjectID != nil {
+		pid = *e.ProjectID
+	}
+	err = m.inScope(ctx, pid, func(tx *gorm.DB) error {
+		res := tx.WithContext(ctx).Model(&Entity{}).Clauses(clause.OnConflict{DoNothing: true}).Create(e)
+		if res.Error != nil {
+			return res.Error
+		}
+		created = res.RowsAffected > 0
+		return nil
+	})
+	return created, err
 }
 
 // EnqueueBatch 批量入队（冲突去重 DoNothing + 分批写入，消除循环逐条 Enqueue）。
@@ -91,8 +121,31 @@ func (m *Model) EnqueueBatch(ctx context.Context, rows []*Entity) (int64, error)
 	if len(rows) == 0 {
 		return 0, nil
 	}
-	res := m.DB(ctx).Clauses(clause.OnConflict{DoNothing: true}).CreateInBatches(rows, 100)
-	return res.RowsAffected, res.Error
+	singlePID := ""
+	sameProject := true
+	for i, r := range rows {
+		pid := ""
+		if r != nil && r.ProjectID != nil {
+			pid = strings.TrimSpace(*r.ProjectID)
+		}
+		if i == 0 {
+			singlePID = pid
+		} else if pid != singlePID {
+			sameProject = false
+			break
+		}
+	}
+	var affected int64
+	scopePID := ""
+	if sameProject {
+		scopePID = singlePID
+	}
+	err := m.inScope(ctx, scopePID, func(tx *gorm.DB) error {
+		res := tx.WithContext(ctx).Model(&Entity{}).Clauses(clause.OnConflict{DoNothing: true}).CreateInBatches(rows, 100)
+		affected = res.RowsAffected
+		return res.Error
+	})
+	return affected, err
 }
 
 func (m *Model) CreateTx(tx *gorm.DB, e *Entity) error {
@@ -136,8 +189,8 @@ func requireTx(tx *gorm.DB) error {
 	}
 }
 
-func (m *Model) claimCandidates(ctx context.Context) *gorm.DB {
-	return m.DB(ctx).
+func (m *Model) claimCandidates(tx *gorm.DB) *gorm.DB {
+	return tx.Model(&Entity{}).
 		Select("id").
 		Where("status = ?", StatusPending).
 		Where("NOT EXISTS (SELECT 1 FROM build_jobs r WHERE r.status = ? AND r.source_type = build_jobs.source_type AND r.source_id = build_jobs.source_id)", StatusRunning).
@@ -155,21 +208,20 @@ func (m *Model) Claim(ctx context.Context, leaseTTL time.Duration) (e *Entity, e
 	var lastErr error
 	for i := 0; i < claimMaxRetries; i++ {
 		var row Entity
-
-		res := m.db.WithContext(ctx).Model(&row).
-			Where("id IN (?)", m.claimCandidates(ctx)).
-			Clauses(clause.Returning{}).
-			Updates(map[string]any{
-				"status":     StatusRunning,
-				"started_at": gorm.Expr("now()"),
-
-				"lease_token": gorm.Expr("gen_random_uuid()"),
-
-				"lease_expires_time": gorm.Expr("now() + make_interval(secs => ?)", leaseTTL.Seconds()),
-				"attempt":            gorm.Expr("attempt + 1"),
-				"error_message":      nil,
-			})
-		serr := res.Error
+		serr := m.inWorkerScope(ctx, func(tx *gorm.DB) error {
+			res := tx.WithContext(ctx).Model(&row).
+				Where("id IN (?)", m.claimCandidates(tx)).
+				Clauses(clause.Returning{}).
+				Updates(map[string]any{
+					"status":             StatusRunning,
+					"started_at":         gorm.Expr("now()"),
+					"lease_token":        gorm.Expr("gen_random_uuid()"),
+					"lease_expires_time": gorm.Expr("now() + make_interval(secs => ?)", leaseTTL.Seconds()),
+					"attempt":            gorm.Expr("attempt + 1"),
+					"error_message":      nil,
+				})
+			return res.Error
+		})
 		if serr == nil {
 			if row.ID == 0 {
 				return nil, nil
@@ -184,74 +236,88 @@ func (m *Model) Claim(ctx context.Context, leaseTTL time.Duration) (e *Entity, e
 	return nil, lastErr
 }
 
-func (m *Model) leaseGuard(ctx context.Context, id int64, leaseToken string) (*gorm.DB, error) {
+func (m *Model) leaseGuard(tx *gorm.DB, id int64, leaseToken string) (*gorm.DB, error) {
 	if strings.TrimSpace(leaseToken) == "" {
 		return nil, ErrLeaseLost
 	}
-	return m.DB(ctx).Where("id = ? AND status = ? AND lease_token = ?", id, StatusRunning, leaseToken), nil
+	return tx.Model(&Entity{}).Where("id = ? AND status = ? AND lease_token = ?", id, StatusRunning, leaseToken), nil
 }
 
 func (m *Model) MarkSucceeded(ctx context.Context, id int64, leaseToken, artifactID string, at time.Time) error {
-	q, err := m.leaseGuard(ctx, id, leaseToken)
-	if err != nil {
-		return err
-	}
-	updates := map[string]any{
-		"status": StatusSucceeded, "completed_at": at, "error_message": nil,
-
-		"lease_token": nil, "lease_expires_time": nil,
-	}
-	if artifactID != "" {
-		updates["artifact_id"] = artifactID
-	}
-	res := q.Updates(updates)
-	if res.Error != nil {
-		return res.Error
-	}
-	if res.RowsAffected == 0 {
+	if strings.TrimSpace(leaseToken) == "" {
 		return ErrLeaseLost
 	}
-	return nil
+	return m.inWorkerScope(ctx, func(tx *gorm.DB) error {
+		q, err := m.leaseGuard(tx.WithContext(ctx), id, leaseToken)
+		if err != nil {
+			return err
+		}
+		updates := map[string]any{
+			"status": StatusSucceeded, "completed_at": at, "error_message": nil,
+			"lease_token": nil, "lease_expires_time": nil,
+		}
+		if artifactID != "" {
+			updates["artifact_id"] = artifactID
+		}
+		res := q.Updates(updates)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return ErrLeaseLost
+		}
+		return nil
+	})
 }
 
 func (m *Model) MarkFailed(ctx context.Context, id int64, leaseToken, message string, at time.Time) error {
-	q, err := m.leaseGuard(ctx, id, leaseToken)
-	if err != nil {
-		return err
-	}
-	res := q.Updates(map[string]any{
-		"status": StatusFailed, "error_message": message, "completed_at": at,
-		"lease_token": nil, "lease_expires_time": nil,
-	})
-	if res.Error != nil {
-		return res.Error
-	}
-	if res.RowsAffected == 0 {
+	if strings.TrimSpace(leaseToken) == "" {
 		return ErrLeaseLost
 	}
-	return nil
+	return m.inWorkerScope(ctx, func(tx *gorm.DB) error {
+		q, err := m.leaseGuard(tx.WithContext(ctx), id, leaseToken)
+		if err != nil {
+			return err
+		}
+		res := q.Updates(map[string]any{
+			"status": StatusFailed, "error_message": message, "completed_at": at,
+			"lease_token": nil, "lease_expires_time": nil,
+		})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return ErrLeaseLost
+		}
+		return nil
+	})
 }
 
 func (m *Model) MarkSuperseded(ctx context.Context, id int64, leaseToken, reason string, at time.Time) error {
-	q, err := m.leaseGuard(ctx, id, leaseToken)
-	if err != nil {
-		return err
-	}
-	updates := map[string]any{
-		"status": StatusSuperseded, "completed_at": at,
-		"lease_token": nil, "lease_expires_time": nil,
-	}
-	if strings.TrimSpace(reason) != "" {
-		updates["error_message"] = reason
-	}
-	res := q.Updates(updates)
-	if res.Error != nil {
-		return res.Error
-	}
-	if res.RowsAffected == 0 {
+	if strings.TrimSpace(leaseToken) == "" {
 		return ErrLeaseLost
 	}
-	return nil
+	return m.inWorkerScope(ctx, func(tx *gorm.DB) error {
+		q, err := m.leaseGuard(tx.WithContext(ctx), id, leaseToken)
+		if err != nil {
+			return err
+		}
+		updates := map[string]any{
+			"status": StatusSuperseded, "completed_at": at,
+			"lease_token": nil, "lease_expires_time": nil,
+		}
+		if strings.TrimSpace(reason) != "" {
+			updates["error_message"] = reason
+		}
+		res := q.Updates(updates)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return ErrLeaseLost
+		}
+		return nil
+	})
 }
 
 const reclaimStaleSQL = `WITH stale AS (
@@ -298,7 +364,9 @@ func (m *Model) ReclaimStale(ctx context.Context, at time.Time) (res ReclaimResu
 		var rows []struct {
 			Status string `gorm:"column:status"`
 		}
-		serr := m.db.WithContext(ctx).Raw(reclaimStaleSQL, at, at).Scan(&rows).Error
+		serr := m.inWorkerScope(ctx, func(tx *gorm.DB) error {
+			return tx.WithContext(ctx).Raw(reclaimStaleSQL, at, at).Scan(&rows).Error
+		})
 		if serr == nil {
 			var out ReclaimResult
 			for _, r := range rows {
@@ -325,50 +393,67 @@ type StatusCount struct {
 }
 
 func (m *Model) CountByStatus(ctx context.Context, projectID string) (rows []StatusCount, err error) {
-	q := m.DB(ctx).Select("status, COUNT(*) AS count")
-	if pid := strings.TrimSpace(projectID); pid != "" {
-		q = q.Where("project_id = ?", pid)
-	}
-	err = q.Group("status").Scan(&rows).Error
+	pid := strings.TrimSpace(projectID)
+	err = m.inScope(ctx, pid, func(tx *gorm.DB) error {
+		q := tx.WithContext(ctx).Model(&Entity{}).Select("status, COUNT(*) AS count")
+		if pid != "" {
+			q = q.Where("project_id = ?", pid)
+		}
+		return q.Group("status").Scan(&rows).Error
+	})
 	return rows, err
 }
 
 func (m *Model) ListRecent(ctx context.Context, projectID, status string, limit int) (list []*Entity, err error) {
-	q := m.DB(ctx).Order("create_time DESC")
-	if pid := strings.TrimSpace(projectID); pid != "" {
-		q = q.Where("project_id = ?", pid)
-	}
-	if status != "" {
-		q = q.Where("status = ?", status)
-	}
+	pid := strings.TrimSpace(projectID)
 	if limit <= 0 {
 		limit = 20
 	} else if limit > 200 {
 		limit = 200
 	}
-	err = q.Limit(limit).Find(&list).Error
+	err = m.inScope(ctx, pid, func(tx *gorm.DB) error {
+		q := tx.WithContext(ctx).Model(&Entity{}).Order("create_time DESC")
+		if pid != "" {
+			q = q.Where("project_id = ?", pid)
+		}
+		if status != "" {
+			q = q.Where("status = ?", status)
+		}
+		return q.Limit(limit).Find(&list).Error
+	})
 	return list, err
 }
 
 func (m *Model) Get(ctx context.Context, id string) (e *Entity, err error) {
 	var row Entity
-	if err = m.DB(ctx).Where("id = ?", id).First(&row).Error; err != nil {
+	err = m.inWorkerScope(ctx, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&Entity{}).Where("id = ?", id).First(&row).Error
+	})
+	if err != nil {
 		return nil, err
 	}
 	return &row, nil
 }
 
 func (m *Model) RetryFailed(ctx context.Context, id int64, projectID string) (ok bool, err error) {
-	q := m.DB(ctx).Where("id = ? AND status = ?", id, StatusFailed)
-	if pid := strings.TrimSpace(projectID); pid != "" {
-		q = q.Where("project_id = ?", pid)
-	}
-	res := q.Updates(map[string]any{
-		"status": StatusPending, "started_at": nil, "completed_at": nil, "error_message": nil,
-		"lease_token": nil, "lease_expires_time": nil,
+	pid := strings.TrimSpace(projectID)
+	err = m.inScope(ctx, pid, func(tx *gorm.DB) error {
+		q := tx.WithContext(ctx).Model(&Entity{}).Where("id = ? AND status = ?", id, StatusFailed)
+		if pid != "" {
+			q = q.Where("project_id = ?", pid)
+		}
+		res := q.Updates(map[string]any{
+			"status": StatusPending, "started_at": nil, "completed_at": nil, "error_message": nil,
+			"lease_token": nil, "lease_expires_time": nil,
+		})
+		if res.Error != nil {
+			if database.IsUniqueViolation(res.Error) {
+				return ErrPendingDuplicate
+			}
+			return res.Error
+		}
+		ok = res.RowsAffected > 0
+		return nil
 	})
-	if res.Error != nil {
-		return false, res.Error
-	}
-	return res.RowsAffected > 0, nil
+	return ok, err
 }

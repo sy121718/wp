@@ -176,6 +176,7 @@ func toResp(e *contenttemplatemodel.TemplateEntity) *contenttemplatedto.Template
 		cond = json.RawMessage(`{}`)
 	}
 	return &contenttemplatedto.TemplateResp{
+		ProjectID:     e.ProjectID,
 		ID:            e.ID,
 		Name:          e.Name,
 		EntityType:    e.EntityType,

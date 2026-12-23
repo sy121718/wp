@@ -132,7 +132,16 @@ func TestArticleSettingsTemplateBindRepublishesDetail(t *testing.T) {
 		t.Fatalf("首次发布应使用绑定前的默认模板，实际: %s", html)
 	}
 
-	if _, err := f.templates.Activate(ctx, &contenttemplatedto.ActivateReq{ID: after.ID}); err != nil {
+	activation := &contenttemplatedto.ActivateReq{ID: after.ID, Scope: &contenttemplatedto.ActivationScope{ProjectID: f.projectID, EntityType: "product", TemplateRole: "detail"}}
+	if _, err := f.templates.Activate(ctx, activation); err == nil {
+		t.Fatal("商品设置不能激活文章模板")
+	}
+	got, err := f.templates.ResolveTemplateScoped(ctx, f.projectID, "article")
+	if err != nil || got.TemplateID != before.ID {
+		t.Fatalf("实体类型错配后默认模板被改变 %v %v", got, err)
+	}
+	activation.Scope.EntityType = "article"
+	if _, err := f.templates.Activate(ctx, activation); err != nil {
 		t.Fatalf("切换默认文章详情模板失败: %v", err)
 	}
 	// 工程级解析：库里有多个工程时（defaults.sql 会补默认站点），无工程上下文的

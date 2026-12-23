@@ -2,6 +2,7 @@ package mediamodel
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	"gorm.io/gorm"
@@ -63,6 +64,14 @@ func (m *MediaVariantModel) varDB(ctx context.Context) *gorm.DB {
 
 func (m *MediaVariantModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
 	return m.db.WithContext(ctx).Transaction(fn)
+}
+
+// LockAttachmentTx 在事务内获取单个附件的变体写咨询锁，防止跨进程并发重建触发唯一键冲突。
+func (m *MediaVariantModel) LockAttachmentTx(ctx context.Context, tx *gorm.DB, attachmentID uint64) error {
+	return tx.WithContext(ctx).Exec(
+		"SELECT pg_advisory_xact_lock(hashtext('sys_media_variant'), hashtext(?))",
+		strconv.FormatUint(attachmentID, 10),
+	).Error
 }
 
 func (m *MediaVariantModel) Create(ctx context.Context, e *MediaVariantEntity) error {

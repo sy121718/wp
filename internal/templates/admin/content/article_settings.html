@@ -3,19 +3,18 @@
    模板绑定走公共片段（自带写表单），文章列表设置走 /admin/articles/settings/save。 *}
 {{extends "../layout.html"}}
 {{import "../partials/template_binding.html"}}
-{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("aSetTitle", "文章设置") }}{{end}}
 {{block body()}}
 {{b := .Binding}}
 {{selectedProject := .SelectedProject}}
 <div class="stack settings-page">
-    {{yield tabsOpen(id="article-settings-tabs")}}
-    {{yield tabListOpen()}}
-    {{yield tabButton(panel="art-s-tpl", label=t("aSetTabTpl", "模板绑定"), active=true)}}
-    {{yield tabButton(panel="art-s-list", label=t("aSetTabList", "文章列表"))}}
-    {{yield tabListClose()}}
+    <x-tabs id="article-settings-tabs">
+    <x-tab-list>
+    <x-tab panel="art-s-tpl" :label='t("aSetTabTpl", "模板绑定")' active />
+    <x-tab panel="art-s-list" :label='t("aSetTabList", "文章列表")' />
+    </x-tab-list>
 
-    {{yield tabPanelOpen(panel="art-s-tpl", active=true)}}
+    <x-tab-panel panel="art-s-tpl" active>
     {{detailLabel := t("aSetTplDetail", "默认文章详情模板")}}
     {{archiveLabel := t("aSetTplArchive", "默认文章列表模板")}}
     {{yield templateBinding(detailLabel=detailLabel, archiveLabel=archiveLabel,
@@ -25,9 +24,9 @@
         dispatchURL=route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "article"),
         projectID=selectedProject,
         allowed=canAccess("/api/content/update", "POST"))}}
-    {{yield tabPanelClose()}}
+    </x-tab-panel>
 
-    {{yield tabPanelOpen(panel="art-s-list")}}
+    <x-tab-panel panel="art-s-list">
     <form data-write method="post" action="/admin/articles/settings/save"
           hx-post="/admin/articles/settings/save" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write-reload>
@@ -56,7 +55,7 @@
             {{end}}
         </section>
     </form>
-    {{yield tabPanelClose()}}
-    {{yield tabsClose()}}
+    </x-tab-panel>
+    </x-tabs>
 </div>
 {{end}}

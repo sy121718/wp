@@ -4,14 +4,13 @@ import (
 	"testing"
 
 	contentdto "go_wp/internal/module/content/dto"
-	"go_wp/internal/templates"
 	"go_wp/pkg/pagination"
 	view "go_wp/pkg/view"
+	"reflect"
 )
 
 func TestArticleTranslationsMapperCarriesPaginationFacts(t *testing.T) {
-	pg := pagination.Page{Total: 45, Page: 2, Limit: 20}
-	pg.Base = "/admin/articles/translations?lang=zh-CN&project=p1&keyword=&limit=20"
+	pg := pagination.NewPage(45, 2, 20)
 	d := &contentdto.ArticleTranslationsData{
 		Title: "译文工作台", Lang: "zh-CN",
 		Page: 2, Limit: 20, Total: 45, HasData: true,
@@ -24,15 +23,15 @@ func TestArticleTranslationsMapperCarriesPaginationFacts(t *testing.T) {
 	if !ok {
 		t.Fatalf("模板键 Pagination 不是 pagination.Page 事实：%T", m["Pagination"])
 	}
-	if got != pg {
+	if !reflect.DeepEqual(got, pg) {
 		t.Errorf("交出的事实与 handler 构造的不一致：%+v", got)
 	}
-	if !templates.PagerOf(got).HasPagination() {
+	if !got.HasPagination {
 		t.Errorf("45 条 / 每页 20 ⇒ 三页，事实应判定为多页：%+v", got)
 	}
 
-	if got.Base != pg.Base {
-		t.Errorf("基址应原样带出（含 limit）：%q", got.Base)
+	if got.PrevPage != 1 || got.NextPage != 3 {
+		t.Fatal("翻页目标丢失")
 	}
 	for _, legacy := range []string{"PaginationInfo", "PaginationLinks"} {
 		if v, exists := m[legacy]; exists {
@@ -50,7 +49,7 @@ func TestArticleTranslationsMapperNoDataRendersNoPagination(t *testing.T) {
 	if !ok {
 		t.Fatalf("模板键 Pagination 不是 pagination.Page 事实：%T", m["Pagination"])
 	}
-	if templates.PagerOf(pg).HasPagination() {
+	if pg.HasPagination {
 		t.Errorf("零值事实不该判定为多页：%+v", pg)
 	}
 }
