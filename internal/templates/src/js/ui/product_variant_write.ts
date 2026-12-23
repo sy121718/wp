@@ -14,7 +14,11 @@
  * 脚本里不写死文案。清单全页唯一（一页只编辑一个商品），查询都用 document 作用域。
  */
 
-type VariantWriteRowReq = import('./application-json.generated.d.ts').VariantWriteRowReq;
+type SaveVariantListReq = import('./application-json.generated.d.ts').SaveVariantListReq;
+type VariantWriteRowReq = NonNullable<SaveVariantListReq['rows']>[number];
+// 清单没有相应控件时不提交修改指令，保留原值。显式的 0、false 和清空对比价仍须提交。
+type VariantPatchKeys = 'price' | 'comparePrice' | 'clearCompare' | 'enabled';
+type VariantRowPayload = Omit<VariantWriteRowReq, VariantPatchKeys> & Partial<Pick<VariantWriteRowReq, VariantPatchKeys>>;
 type VariantPreviewRow = import('./browser-contracts.generated.d.ts').VariantPreviewResp;
 
 /** 预览接口的 JSON 回执（只读取本表消费的字段）。 */
@@ -45,8 +49,8 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
     }
 
     // 清单顺序即提交顺序。已有行携带变体 ID，新行携带生成的规格值。
-    function variantRows(): VariantWriteRowReq[] {
-        var rows: VariantWriteRowReq[] = [];
+    function variantRows(): VariantRowPayload[] {
+        var rows: VariantRowPayload[] = [];
         variantRowEls().forEach(function (tr) {
             var sku = tr.querySelector<HTMLInputElement>('[data-variant-sku]');
             var priceEl = tr.querySelector<HTMLInputElement>('[data-variant-price]');
@@ -54,7 +58,7 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
             var enabledEl = tr.querySelector<HTMLSelectElement>('[data-variant-enabled]');
             var opts: Record<string, unknown> = {};
             try { opts = JSON.parse(tr.getAttribute('data-option-values') || '{}') || {}; } catch (err) { opts = {}; }
-            var row: VariantWriteRowReq & { price?: number; comparePrice?: number; clearCompare?: boolean; enabled?: boolean } = {
+            var row: VariantRowPayload = {
                 variantId: tr.getAttribute('data-variant-id') || '',
                 skuCode: sku ? sku.value : '',
                 optionValues: opts
@@ -291,6 +295,6 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
             projectId: String(fields.get('projectId') || ''),
             productId: String(fields.get('productId') || ''),
             rows: variantRows()
-        } satisfies Pick<import('./application-json.generated.d.ts').SaveVariantListReq, 'projectId' | 'productId' | 'rows'>;
+        } satisfies Pick<SaveVariantListReq, 'projectId' | 'productId'> & { rows: VariantRowPayload[] };
     });
 })(window as WBUITemplatesHost);

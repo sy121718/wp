@@ -19,6 +19,7 @@ import (
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
+	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -87,7 +88,7 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 		fontCORSHeadersMiddleware(),
 		builtin.StorageCacheMiddleware(),
 	)
-	storage.StaticFS("/", builtin.NoDirListFS("public/storage"))
+	storage.StaticFS("/", builtin.NoDirListFS(upload.LocalDir()))
 
 	a.setupStaticFace(router)
 

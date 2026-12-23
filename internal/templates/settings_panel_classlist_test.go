@@ -304,7 +304,7 @@ func TestT61AdminTemplatesUseClassList(t *testing.T) {
 			"admin/dashboard.html",
 			`class="gran-btn{{if`,
 			[]string{
-				`class="{{ classList("gran-btn", "is-active", g.Active) }}"`,
+				`class="{{ classList("gran-btn", "is-active", r.Granularity == g) }}"`,
 				`class="{{ classList("stat-delta", "is-up", .Overview.KPI.SalesChg.Pct >= 0, "is-down", .Overview.KPI.SalesChg.Pct < 0) }}"`,
 			},
 		},
@@ -312,7 +312,7 @@ func TestT61AdminTemplatesUseClassList(t *testing.T) {
 			"admin/order/orders.html",
 			`class="badge badge-success{{if`,
 			[]string{
-				`class="{{ classList(sprintf("badge badge-%s", enumTone("orderStatus", sv)), "is-active", sv == .FilterStatus) }}"`,
+				`class="{{yield enumBadgeClass(statusKind="orderStatus", statusValue=sv, active=(sv == .FilterStatus))}}"`,
 			},
 		},
 	} {

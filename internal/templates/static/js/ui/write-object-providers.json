@@ -3,7 +3,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateReq",
     "provider": "product-edit",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "60426b6d20414fd5",
+    "sourceHash": "6dba9c6211b77dd3",
     "fields": [
       "id",
       "projectId",
@@ -157,7 +157,7 @@
     "dto": "go_wp/internal/module/product/dto.CreateTagReq",
     "provider": "product-tag",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "60426b6d20414fd5",
+    "sourceHash": "6dba9c6211b77dd3",
     "fields": [
       "projectId",
       "name",
@@ -200,7 +200,7 @@
     "dto": "go_wp/internal/module/product/dto.UpdateTagReq",
     "provider": "product-tag",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "60426b6d20414fd5",
+    "sourceHash": "6dba9c6211b77dd3",
     "fields": [
       "id",
       "projectId",
@@ -246,9 +246,10 @@
     "dto": "go_wp/internal/module/product/dto.CreateCategoryReq",
     "provider": "product-category",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "60426b6d20414fd5",
+    "sourceHash": "6dba9c6211b77dd3",
     "fields": [
       "projectId",
+      "siteId",
       "parentId",
       "name",
       "slug",
@@ -258,11 +259,12 @@
       "seoDescription",
       "sort"
     ],
-    "fieldsHash": "f522ed389f609490",
+    "fieldsHash": "8201143066c909a2",
     "cases": [
       {
         "name": "新建（无 id）",
         "keys": [
+          "siteId",
           "projectId",
           "name",
           "slug",
@@ -274,7 +276,7 @@
         "endpoint": "POST /api/product/category/create"
       }
     ],
-    "caseShape": "073af9c3abd5ffbc",
+    "caseShape": "8004e7d232b4b513",
     "driver": "scripts/write-object-keys.js",
     "driverHash": "d4d428fbdf23083f",
     "keys": [
@@ -283,6 +285,7 @@
       "name",
       "parentId",
       "projectId",
+      "siteId",
       "slug",
       "sort"
     ]
@@ -291,10 +294,11 @@
     "dto": "go_wp/internal/module/product/dto.UpdateCategoryReq",
     "provider": "product-category",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "60426b6d20414fd5",
+    "sourceHash": "6dba9c6211b77dd3",
     "fields": [
       "id",
       "projectId",
+      "siteId",
       "parentId",
       "name",
       "slug",
@@ -304,11 +308,12 @@
       "seoDescription",
       "sort"
     ],
-    "fieldsHash": "de22d8b448f4878c",
+    "fieldsHash": "067af0ddae2da83d",
     "cases": [
       {
         "name": "编辑（有 id）",
         "keys": [
+          "siteId",
           "projectId",
           "name",
           "slug",
@@ -321,7 +326,7 @@
         "endpoint": "POST /api/product/category/update"
       }
     ],
-    "caseShape": "db91d1273a481c1e",
+    "caseShape": "af2e4c710bb33f41",
     "driver": "scripts/write-object-keys.js",
     "driverHash": "d4d428fbdf23083f",
     "keys": [
@@ -331,6 +336,7 @@
       "name",
       "parentId",
       "projectId",
+      "siteId",
       "slug",
       "sort"
     ]
@@ -339,7 +345,7 @@
     "dto": "go_wp/internal/module/product/dto.BulkPricingJSONReq",
     "provider": "product-bulk-pricing",
     "source": "internal/templates/static/js/ui/product-edit.js",
-    "sourceHash": "60426b6d20414fd5",
+    "sourceHash": "6dba9c6211b77dd3",
     "fields": [
       "ids",
       "projectId",
@@ -405,13 +411,11 @@
       "fromWarehouseId",
       "toWarehouseId",
       "remark",
-      "operatorId",
-      "operatorName",
       "requestId",
       "lines",
       "attachmentIds"
     ],
-    "fieldsHash": "98e0ac36aecef14b",
+    "fieldsHash": "3d43a6f6493d4b59",
     "cases": [
       {
         "name": "无明细行",
@@ -783,7 +787,7 @@
     "dto": "go_wp/internal/module/product/dto.SaveVariantListReq",
     "provider": "product-variant-rows",
     "source": "internal/templates/static/js/ui/product_variant_write.js",
-    "sourceHash": "038ce3e63c0a8d9b",
+    "sourceHash": "6c09b55b32e92172",
     "fields": [
       "productId",
       "projectId",

@@ -21,9 +21,7 @@ export interface AutomationNodeItem {
     key: string;
     type: string;
     params?: Record<string, unknown>;
-    next?: string;
-    yes?: string;
-    no?: string;
+    out: Record<string, string> | null;
     x: number;
     y: number;
 }
@@ -118,8 +116,6 @@ export interface CreateTransferReq {
     fromWarehouseId: string;
     toWarehouseId: string;
     remark: string;
-    operatorId: number;
-    operatorName: string;
     requestId: string;
     lines: Array<TransferLineReq> | null;
     attachmentIds: Array<number> | null;
@@ -201,6 +197,7 @@ export interface UpdateTagReq {
 
 export interface CreateCategoryReq {
     projectId: string;
+    siteId: string;
     parentId: string;
     name: string;
     slug: string;
@@ -214,6 +211,7 @@ export interface CreateCategoryReq {
 export interface UpdateCategoryReq {
     id: string;
     projectId: string;
+    siteId: string;
     parentId: string | null;
     name: string | null;
     slug: string | null;
@@ -268,11 +266,7 @@ export interface UpdateAttributeReq {
 
 export interface AutomationNodeType {
     value: string;
-    label: string;
-    hint: string;
     outlets: Array<string> | null;
-    disabled?: boolean;
-    disabledReason?: string;
 }
 
 export interface AutomationTemplateOption {

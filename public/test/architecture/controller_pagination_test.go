@@ -9,7 +9,7 @@ import (
 )
 
 // TestControllerNoPaginationMath 守住「分页计数、越界夹页与偏移计算归 Service，Controller 只传页码与页大小并消费结果」：
-// internal/module/*/inbound/http/*.go（排除 *_test.go）一律禁止直接调用 pagination.ClampPage / PageOffset / Slice
+// internal/module/*/inbound/http/*.go（排除 *_test.go）禁止调用共享分页计算入口
 // 或手写 `(page - 1) * ...` / `(total + int64(...)` 页数换算，避免控制层重复分叉分页口径。
 func TestControllerNoPaginationMath(t *testing.T) {
 	root := repoRoot(t)
@@ -26,6 +26,8 @@ func TestControllerNoPaginationMath(t *testing.T) {
 		name string
 		re   *regexp.Regexp
 	}{
+		{"共享分页结果与窗口", regexp.MustCompile(`\bpagination\.(NewPage|NewResult|Window)\(`)},
+		{"共享页参数归一", regexp.MustCompile(`\bpagination\.(ParsePageParams(With)?|NormalizePageParams|NormalizePaging)\(`)},
 		{"pagination.ClampPage", regexp.MustCompile(`\bpagination\.ClampPage\(`)},
 		{"pagination.PageOffset", regexp.MustCompile(`\bpagination\.PageOffset\(`)},
 		{"pagination.Slice", regexp.MustCompile(`\bpagination\.Slice\(`)},

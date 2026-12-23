@@ -17,6 +17,7 @@ import (
 	paymenthttp "go_wp/internal/module/payment/inbound/http"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
+	purchaseservice "go_wp/internal/module/purchase/service"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	"go_wp/pkg/web"
 )
@@ -110,7 +111,8 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		ShippedListener: w.orders.Service,
 	})
 	// 采购可冻结单据（采购单/收货单/账单/付款）注册进更正框架：录错只走白名单更正。
-	purchasehttp.RegisterPurchaseCorrections(w.corrections.Service)
+	inventoryservice.RegisterOutboundCorrections(w.corrections.Service)
+	purchaseservice.RegisterPurchaseCorrections(w.corrections.Service)
 	w.purchases.Link(purchasehttp.PurchaseDeps{
 		FX:          w.fx.Service,
 		Corrections: w.corrections.Service,
@@ -141,6 +143,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		ShippingPolicy: projects,
 		ModuleSettings: projects,
 		Projects:       projects,
+		Sites:          w.projects.Sites,
 		Mail:           w.mail.Service,
 		UserEmail: func(ctx context.Context, userID uint64) (string, error) {
 			basic, err := users.GetBasic(ctx, userID)

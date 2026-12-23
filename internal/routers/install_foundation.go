@@ -42,7 +42,7 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 		Platform: w.platform, Knowledge: w.knowledge.Service, Projects: w.projects.Service,
 	})
 	w.artifacts = artifacthttp.NewArtifactModule(artifacthttp.ArtifactDeps{Platform: w.platform})
-	w.publications = publicationhttp.NewPublicationModule(publicationhttp.PublicationDeps{Platform: w.platform})
+	w.publications = publicationhttp.NewPublicationModule(publicationhttp.PublicationDeps{Platform: w.platform, Sites: w.projects.Sites})
 	w.media = mediahttp.NewMediaModule(mediahttp.MediaDeps{Platform: w.platform})
 	w.blueprints = blueprinthttp.NewBlueprintModule(blueprinthttp.BlueprintDeps{Platform: w.platform})
 	w.builds = buildhttp.NewBuildModule(buildhttp.BuildDeps{Platform: w.platform})

@@ -89,12 +89,32 @@ func TestSEOAuditHasNoPageExit(t *testing.T) {
 			t.Errorf("%s: import 了已清退的后台渲染包", seoAuditHandleFile)
 		}
 	}
-	for path, why := range map[string]string{
-		`"go_wp/pkg/view"`: "片段出口",
-	} {
-		if !hasImport(handler, path) {
-			t.Errorf("%s: 没有 import %s（%s）", seoAuditHandleFile, path, why)
+	fragment := false
+	ast.Inspect(handler, func(n ast.Node) bool {
+		ret, ok := n.(*ast.ReturnStmt)
+		if !ok || len(ret.Results) == 0 {
+			return true
 		}
+		call, ok := ret.Results[0].(*ast.CallExpr)
+		if !ok || len(call.Args) == 0 {
+			return true
+		}
+		fn, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok {
+			return true
+		}
+		if fn.Sel.Name == "View" {
+			t.Errorf("%s: 体检结果不能返回整页", seoAuditHandleFile)
+		}
+		if fn.Sel.Name == "Fragment" {
+			if tpl, ok := call.Args[0].(*ast.BasicLit); ok && tpl.Value == `"admin/analytics/components/seo_audit_result.html"` {
+				fragment = true
+			}
+		}
+		return true
+	})
+	if !fragment {
+		t.Errorf("%s: 体检必须返回真实 Jet 结果片段", seoAuditHandleFile)
 	}
 
 	router := mustParseFile(t, filepath.Join(root, seoAuditRouterFile), seoAuditRouterFile)
@@ -103,7 +123,7 @@ func TestSEOAuditHasNoPageExit(t *testing.T) {
 		t.Errorf("%s: POST /seo-audit 注册数为 %d，预期恰好一个", seoAuditRouterFile, count)
 	}
 	if pageExit {
-		t.Errorf("%s: 体检路由挂了页面槽，审计应统一返回事实 JSON", seoAuditRouterFile)
+		t.Errorf("%s: 体检路由必须声明片段协议且不得挂载整页槽", seoAuditRouterFile)
 	}
 }
 
@@ -126,6 +146,12 @@ func seoAuditRouteShape(file *ast.File) (count int, pageExit bool) {
 			return true
 		}
 		count++
+		group, ok := method.X.(*ast.CallExpr)
+		if !ok {
+			pageExit = true
+		} else if protocol, ok := group.Fun.(*ast.SelectorExpr); !ok || protocol.Sel.Name != "Fragment" {
+			pageExit = true
+		}
 		ast.Inspect(call, func(child ast.Node) bool {
 			selector, ok := child.(*ast.SelectorExpr)
 			if ok && (selector.Sel.Name == "BareSlot" || selector.Sel.Name == "PageSlot") {
@@ -146,11 +172,11 @@ func TestSEOAuditRouteShape(t *testing.T) {
 		pageExit bool
 	}{
 		{name: "missing"},
-		{name: "json", body: `g.POST("/seo-audit", audit())`, count: 1},
-		{name: "other_page", body: `g.POST("/other", ui.BareSlot(tpl)); g.POST("/seo-audit", audit())`, count: 1},
-		{name: "duplicate", body: `g.POST("/seo-audit", audit()); g.POST("/seo-audit", audit())`, count: 2},
+		{name: "json", body: `g.JSON().POST("/seo-audit", audit())`, count: 1, pageExit: true},
+		{name: "other_page", body: `g.POST("/other", ui.BareSlot(tpl)); g.Fragment().POST("/seo-audit", audit())`, count: 1},
+		{name: "duplicate", body: `g.Fragment().POST("/seo-audit", audit()); g.Fragment().POST("/seo-audit", audit())`, count: 2},
 		{name: "multiline_slot", body: "g.POST(\"/seo-audit\",\n guard(),\n ui.BareSlot(tpl),\n audit(),\n)", count: 1, pageExit: true},
-		{name: "page_slot", body: `routes.POST("/seo-audit", ui.PageSlot(tpl), audit())`, count: 1, pageExit: true},
+		{name: "page_slot", body: `routes.Fragment().POST("/seo-audit", ui.PageSlot(tpl), audit())`, count: 1, pageExit: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			file, err := parser.ParseFile(token.NewFileSet(), "fixture.go", "package fixture\nfunc routes() {\n"+tt.body+"\n}", 0)

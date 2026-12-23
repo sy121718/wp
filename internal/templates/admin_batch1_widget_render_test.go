@@ -14,7 +14,7 @@ import (
 // Batch 1：三页四处懒加载占位改为声明式 <x-widget> 后的真实渲染契约。
 func TestBatch1WidgetPagesRenderAuthzAndRequest(t *testing.T) {
 	seoData := func() map[string]any {
-		return defectPageData(&analyticsdto.SEOPageResp{
+		return defectPageData(&analyticsdto.SEOOverview{
 			Projects:        []projectcontract.ProjectResp{{ID: "p1", Name: "站点"}},
 			SelectedProject: "p1",
 			Paths:           []analyticsdto.PathCount{},
@@ -209,7 +209,7 @@ func TestBatch1WidgetPagesRespectProjectGuard(t *testing.T) {
 	}{
 		{
 			name: "SEO 无工程", tpl: "admin/analytics/seo.html", path: "/admin/traffic/index/crawl/evidence",
-			data: defectPageData(&analyticsdto.SEOPageResp{Projects: []projectcontract.ProjectResp{}, Paths: []analyticsdto.PathCount{}, HasPaths: false}),
+			data: defectPageData(&analyticsdto.SEOOverview{Projects: []projectcontract.ProjectResp{}, Paths: []analyticsdto.PathCount{}, HasPaths: false}),
 		},
 		{
 			name: "站点设置无工程", tpl: "admin/project/settings.html", path: "/admin/system/traffic-bindings",
@@ -327,7 +327,9 @@ func TestBatch1ReadonlyFragmentsStripWriteForms(t *testing.T) {
 		if forms := peAll(root, func(n *html.Node) bool { return n.Type == html.ElementNode && n.Data == "form" }); len(forms) != 0 {
 			t.Fatalf("只读用户不应收到流量绑定保存表单，实际 %d 个", len(forms))
 		}
-		if inputs := peAll(root, func(n *html.Node) bool { return n.Type == html.ElementNode && (n.Data == "input" || n.Data == "select") }); len(inputs) != 0 {
+		if inputs := peAll(root, func(n *html.Node) bool {
+			return n.Type == html.ElementNode && (n.Data == "input" || n.Data == "select")
+		}); len(inputs) != 0 {
 			t.Fatalf("只读用户不应收到编辑控件，实际 %d 个", len(inputs))
 		}
 		data["canAccess"] = func(raw string, method ...string) bool { return raw == "/admin/system/traffic-bindings/save" }
@@ -347,7 +349,9 @@ func TestBatch1ReadonlyFragmentsStripWriteForms(t *testing.T) {
 		if tabs := peAll(root, func(n *html.Node) bool { return n.Type == html.ElementNode && peAttr(n, "aria-controls") == "ix-crawl" }); len(tabs) != 0 {
 			t.Fatalf("无抓取读权限时不应留下空页签，实际 %d 个", len(tabs))
 		}
-		if btns := peAll(root, func(n *html.Node) bool { return n.Type == html.ElementNode && n.Data == "button" && peHasAttr(n, "hx-get") }); len(btns) != 0 {
+		if btns := peAll(root, func(n *html.Node) bool {
+			return n.Type == html.ElementNode && n.Data == "button" && peHasAttr(n, "hx-get")
+		}); len(btns) != 0 {
 			t.Fatalf("无写权限时不应输出快照/抓取抽屉按钮，实际 %d 个", len(btns))
 		}
 	})

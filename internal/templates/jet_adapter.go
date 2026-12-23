@@ -72,7 +72,6 @@ var (
 	InjectGlobalsForTest       = jet.InjectGlobalsForTest
 	TranslateFunc              = jet.TranslateFunc
 	LanguageOptions            = jet.LanguageOptions
-	PagerOf                    = jet.PagerOf
 )
 
 type LanguageOption = jet.LanguageOption
@@ -85,5 +84,3 @@ func injectGlobals(set *jetengine.Set) { jet.InjectGlobalsForTest(set) }
 func formatTime(raw any) string { return jet.FormatTime(raw) }
 
 func isNil(v any) bool { return jet.IsNil(v) }
-
-type Pager = jet.Pager

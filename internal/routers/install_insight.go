@@ -26,9 +26,9 @@ func (a *assembly) installInsight(w *moduleWiring) {
 			contenthttp.CommentEntityType(),
 			producthttp.CommentEntityType(),
 		},
-		Policy:     commentcontract.NewCompositePolicy(products, w.content.Service),
-		ReviewHook: products,
-		Authors:    w.users.Service,
+		Policy:               commentcontract.NewCompositePolicy(products, w.content.Service),
+		ReviewHook:           products,
+		Authors:              w.users.Service,
 		PublicReadMiddleware: []web.Middleware{a.hostScopeMiddleware()},
 		PublicMiddleware: []web.Middleware{
 			a.hostScopeMiddleware(),
@@ -39,10 +39,11 @@ func (a *assembly) installInsight(w *moduleWiring) {
 		Pepper:   w.secret,
 	})
 	analyticsMod := analyticshttp.NewAnalyticsModule(analyticshttp.AnalyticsDeps{
+		Sites:            w.projects.Sites,
 		Platform:         w.platform,
 		Pepper:           w.secret,
 		Projects:         w.projects.Service,
-		PublicMiddleware: []web.Middleware{a.hostScopeMiddleware()},
+		PublicMiddleware: []web.Middleware{collectHostScopeMiddleware(a.hostRegistry)},
 	})
 	w.analytics = analyticsMod
 	seoMod := seohttp.NewSeoModule(seohttp.SeoDeps{
@@ -71,12 +72,12 @@ func (a *assembly) installInsight(w *moduleWiring) {
 		PermDirectory: w.admin.Service,
 	})
 	w.livechat = livechathttp.NewLivechatModule(livechathttp.LivechatDeps{
-		Platform:       w.platform,
-		Secret:         w.secret,
-		Projects:       w.projects.Service,
-		ModuleSettings: w.projects.Service,
-		AI:             w.ai.Service,
-		Knowledge:      w.knowledge.Service,
+		Platform:         w.platform,
+		Secret:           w.secret,
+		Projects:         w.projects.Service,
+		ModuleSettings:   w.projects.Service,
+		AI:               w.ai.Service,
+		Knowledge:        w.knowledge.Service,
 		Admins:           w.admin.Service,
 		RoleMembers:      w.admin.Service,
 		PermDirectory:    w.admin.Service,

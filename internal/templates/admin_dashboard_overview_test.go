@@ -6,105 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	workbenchdto "go_wp/internal/module/workbench/dto"
 	"go_wp/pkg/i18n"
 )
-
-type tmplOverviewChange struct {
-	HasPrev bool
-	Pct     float64
-}
-
-type tmplOverviewKPI struct {
-	RangeOrders        int64
-	RangeSalesCents    int64
-	AOVCents           int64
-	SalesChg           tmplOverviewChange
-	OrdersChg          tmplOverviewChange
-	RangeItems         int64
-	PageViews          int64
-	UniqueVisitors     int64
-	ArticleViews       int64
-	ConversionRatePct  float64
-	ViewsChg           tmplOverviewChange
-	OrderingCustomers  int64
-	NewCustomers       int64
-	ReturningCustomers int64
-	RepurchaseRatePct  float64
-	CustomersChg       tmplOverviewChange
-	ShipPendingCount   int64
-	PendingCount       int64
-	PaidOrders         int64
-	TotalOrders        int64
-}
-
-type tmplTrendPoint struct {
-	Day          string
-	DayLabel     string
-	Orders       int64
-	NetSales     int64
-	SalesLabel   string
-	Views        int64
-	PrevOrders   int64
-	PrevNetSales int64
-	PrevViews    int64
-}
-
-type tmplTopProduct struct {
-	Rank        int
-	ProductName string
-	SKU         string
-	Quantity    int64
-	AmountLabel string
-}
-
-type tmplRange struct {
-	Key  string
-	From string
-	To   string
-	Days int
-
-	Granularity         string
-	GranularityTitleKey string
-	GranularityTitle    string
-	Clamped             bool
-}
-
-type tmplGranularityPreset struct {
-	Key      string
-	LabelKey string
-	Label    string
-	URL      string
-	Active   bool
-}
-
-type tmplRangePreset struct {
-	Key      string
-	LabelKey string
-	Label    string
-	URL      string
-	Active   bool
-}
-
-type tmplTopPage struct {
-	Rank    int
-	Path    string
-	Kind    string
-	Views   int64
-	KindKey string
-}
-
-type tmplOverview struct {
-	PortsReady         bool
-	CurrencySymbol     string
-	Range              tmplRange
-	Presets            []tmplRangePreset
-	GranularityPresets []tmplGranularityPreset
-	KPI                tmplOverviewKPI
-	Trend              []tmplTrendPoint
-	CustomerTrend      []int64
-	Top                []tmplTopProduct
-	TopPages           []tmplTopPage
-}
 
 func TestDashboardRendersOverviewBlocks(t *testing.T) {
 
@@ -125,51 +29,39 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 	data["PageDraft"] = 2
 	data["PageStale"] = 1
 	data["RecentPages"] = []map[string]any{}
-	data["Overview"] = tmplOverview{
-		PortsReady:     true,
+	data["Overview"] = workbenchdto.OverviewSnapshot{
+		OrdersReady: true, CustomersReady: true, AnalyticsReady: true,
 		CurrencySymbol: "¥",
-		Range: tmplRange{
+		Range: workbenchdto.OverviewRange{
 			Key: "week", From: "2026-09-29", To: "2026-10-05", Days: 7,
-			Granularity:         "day",
-			GranularityTitleKey: "dashTrendTtlDay",
-			GranularityTitle:    "趋势（按天）",
+			Granularity: "day",
 		},
-		Presets: []tmplRangePreset{
-			{Key: "week", LabelKey: "dashRangeWeek", Label: "本周", URL: "/admin?range=week", Active: true},
-			{Key: "month", LabelKey: "dashRangeMonth", Label: "本月", URL: "/admin?range=month"},
-		},
-		GranularityPresets: []tmplGranularityPreset{
-			{Key: "hour", LabelKey: "dashTrendGranHr", Label: "小时", URL: "/admin?range=week&granularity=hour"},
-			{Key: "day", LabelKey: "dashGranDay", Label: "天", URL: "/admin?range=week&granularity=day", Active: true},
-			{Key: "week", LabelKey: "dashGranWeek", Label: "周", URL: "/admin?range=week&granularity=week"},
-			{Key: "month", LabelKey: "dashGranMonth", Label: "月", URL: "/admin?range=week&granularity=month"},
-		},
-		KPI: tmplOverviewKPI{
+		KPI: workbenchdto.OverviewKPI{
 			RangeOrders: 12, RangeSalesCents: 123450, AOVCents: 10288,
-			SalesChg: tmplOverviewChange{HasPrev: true, Pct: 12.5},
+			SalesChg:   workbenchdto.OverviewChange{HasPrev: true, Pct: 12.5},
 			RangeItems: 23, PageViews: 456, UniqueVisitors: 120,
 			ArticleViews: 88, ConversionRatePct: 10.0,
-			ViewsChg:           tmplOverviewChange{HasPrev: true, Pct: -5.2},
+			ViewsChg:           workbenchdto.OverviewChange{HasPrev: true, Pct: -5.2},
 			OrderingCustomers:  10,
 			NewCustomers:       7,
 			ReturningCustomers: 3,
 			RepurchaseRatePct:  30.0,
-			CustomersChg:       tmplOverviewChange{HasPrev: true, Pct: 25.0},
+			CustomersChg:       workbenchdto.OverviewChange{HasPrev: true, Pct: 25.0},
 			ShipPendingCount:   3,
 			PendingCount:       2,
 			PaidOrders:         12,
 			TotalOrders:        99,
 		},
-		Trend: []tmplTrendPoint{
-			{Day: "2026-09-29", DayLabel: "09-29", Orders: 1, NetSales: 10000, SalesLabel: "¥100.00", Views: 40, PrevOrders: 2, PrevNetSales: 8000, PrevViews: 30},
-			{Day: "2026-10-05", DayLabel: "10-05", Orders: 12, NetSales: 123450, SalesLabel: "¥1,234.50", Views: 60, PrevOrders: 8, PrevNetSales: 90000, PrevViews: 50},
+		Trend: []workbenchdto.OverviewTrendPoint{
+			{Day: "2026-09-29", Orders: 1, NetSales: 10000, Views: 40, PrevOrders: 2, PrevNetSales: 8000, PrevViews: 30},
+			{Day: "2026-10-05", Orders: 12, NetSales: 123450, Views: 60, PrevOrders: 8, PrevNetSales: 90000, PrevViews: 50},
 		},
 		CustomerTrend: []int64{4, 9},
-		Top: []tmplTopProduct{
-			{Rank: 1, ProductName: "TEO 香水 50ml", SKU: "TEO-50-01", Quantity: 5, AmountLabel: "CNY 400.00"},
+		Top: []workbenchdto.OverviewTopProduct{
+			{Rank: 1, ProductName: "TEO 香水 50ml", SKU: "TEO-50-01", Quantity: 5, Amount: 40000},
 		},
-		TopPages: []tmplTopPage{
-			{Rank: 1, Path: "/blog/teo-50", Kind: "article", Views: 40, KindKey: "dashKindArticle"},
+		TopPages: []workbenchdto.OverviewTopPage{
+			{Rank: 1, Path: "/blog/teo-50", Kind: "article", Views: 40},
 			{Rank: 2, Path: "/about", Views: 7},
 		},
 	}
@@ -180,7 +72,7 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 
 	for _, want := range []string{
 
-		"订单数", "销售额", "¥1,234.50", "¥102.88", "售出件数",
+		"订单数", "销售额", "¥1234.50", "¥102.88", "售出件数",
 		"履约待办", "待发货", "待付款", "已付款", "历史总单", "99",
 		"下单客户", "新客户", "7", "回头客", "30.0%",
 		"流量与内容", "页面浏览", "456", "独立访客", "120", "文章浏览", "88", "10.0%",
@@ -207,7 +99,7 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 		`action="/admin"`,
 
 		`/admin/orders?from=2026-09-29`, `/admin/orders?status=paid`,
-		`/admin/customers/overview?range=week`, `/admin/traffic`,
+		`/admin/customers/overview?`, `/admin/traffic`,
 
 		`data-tabs`, `role="tablist"`, "dash-tab-sales", "dash-tab-views",
 		`id="dash-panel-sales"`, `id="dash-panel-views"`,
@@ -254,17 +146,17 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 		t.Error("页面排行应渲染路径")
 	}
 	if !strings.Contains(out, `class="badge badge-mute"`) {
-		t.Error("KindKey 非空的行应渲染类型标签（空 Key 的行不渲染，见下一条）")
+		t.Error("页面类型 非空的行应渲染类型标签（空 Key 的行不渲染，见下一条）")
 	}
 	if strings.Contains(out, `class="badge badge-mute">`+"/about") {
-		t.Error("KindKey 为空的行不该渲染类型标签")
+		t.Error("页面类型 为空的行不该渲染类型标签")
 	}
-	if strings.Contains(out, "暂不可用") {
-		t.Error("端口已就绪时不该显示「暂不可用」提示")
+	if strings.Contains(out, "系统内部错误") {
+		t.Error("端口已就绪时不该显示「系统内部错误」提示")
 	}
 }
 
-func TestDashboardOverviewDegradesWhenPortsMissing(t *testing.T) {
+func TestDashboardOverviewDegradesWhenOrderFails(t *testing.T) {
 	data := adminShellData()
 	data["ProjectCount"] = 1
 	data["PageTotal"] = 0
@@ -272,18 +164,18 @@ func TestDashboardOverviewDegradesWhenPortsMissing(t *testing.T) {
 	data["PageDraft"] = 0
 	data["PageStale"] = 0
 	data["RecentPages"] = []map[string]any{}
-	data["Overview"] = tmplOverview{PortsReady: false}
+	data["Overview"] = workbenchdto.OverviewSnapshot{FailedBlocks: []string{"order"}}
 	out, err := render(t, newAdminTestSet(), "admin/dashboard", data)
 	if err != nil {
 		t.Fatalf("渲染失败：%v", err)
 	}
-	if !strings.Contains(out, "暂不可用") {
-		t.Error("端口未接线时应显示「暂不可用」提示")
+	if !strings.Contains(out, "系统内部错误") {
+		t.Error("端口失败时应显示「系统内部错误」提示")
 	}
 
 	for _, bad := range []string{"今日订单", "今日销售额", "文章浏览", "待发货"} {
 		if strings.Contains(out, bad) {
-			t.Errorf("端口未接线时不该渲染 KPI 卡 %q（一片 0 会被当成真实统计）", bad)
+			t.Errorf("端口失败时不该渲染 KPI 卡 %q（一片 0 会被当成真实统计）", bad)
 		}
 	}
 }
@@ -294,7 +186,7 @@ func TestAdminDashboardFormActionMatchesRoute(t *testing.T) {
 		t.Fatalf("读取模板失败：%v", err)
 	}
 	src0 := src
-	if !strings.Contains(string(src0), `"formAction", "/admin"`) {
+	if !strings.Contains(string(src0), `action="/admin"`) {
 		t.Error(`筛选条的 formAction 应为 "/admin"（仪表盘的真实路由）`)
 	}
 

@@ -119,8 +119,24 @@ var zoomInBtn = document.getElementById('autoZoomIn') as HTMLButtonElement | nul
 var zoomOutBtn = document.getElementById('autoZoomOut') as HTMLButtonElement | null;
 var zoomResetBtn = document.getElementById('autoZoomReset') as HTMLButtonElement | null;
 
+// 面板、画布与边菜单复用 Jet 已按本次请求语言渲染的节点说明。
+const paletteButtons = new Map<string, HTMLButtonElement>();
+document.querySelectorAll<HTMLButtonElement>('#autoPalette [data-palette-type]').forEach(button => {
+    paletteButtons.set(button.dataset.paletteType || '', button);
+});
+const nodeTypes = (meta.nodeTypes || []).map(node => {
+    const button = paletteButtons.get(node.value);
+    return {
+        value: node.value,
+        outlets: node.outlets || undefined,
+        label: button?.querySelector('.auto-palette-name')?.textContent || node.value,
+        hint: button?.dataset.hint || '',
+        disabled: button?.disabled || false,
+        disabledReason: button?.disabled ? button.title : ''
+    };
+});
 var disabledTypes: Record<string, string | boolean> = {};
-(meta.nodeTypes || []).forEach(function (t) {
+nodeTypes.forEach(function (t) {
     if (t.disabled) { disabledTypes[t.value] = t.disabledReason || true; }
 });
 var templateNames: Record<string, string> = {};
@@ -130,16 +146,7 @@ var templateNames: Record<string, string> = {};
 var state: AutoState = createState({
     entry: meta.entry || 'n1',
     nodes: rawNodes,
-    nodeTypes: (meta.nodeTypes || []).map(function (t) {
-        return {
-            value: t.value,
-            label: t.label,
-            hint: t.hint,
-            outlets: t.outlets || undefined,
-            disabled: t.disabled,
-            disabledReason: t.disabledReason || undefined
-        };
-    })
+    nodeTypes
 });
 var existingPos: Record<string, { x: number; y: number }> = {};
 state.nodes.forEach(function (n) {
@@ -1004,7 +1011,7 @@ function select(key: string | null): void {
 /* ---------- 建节点 / 出口圆钮 / 边菜单 ---------- */
 
 function paletteTypes(): Array<{ value: string; label?: string; hint?: string; disabled: boolean; disabledReason: string }> {
-    return (meta.nodeTypes || []).map(function (t) {
+    return nodeTypes.map(function (t) {
         return {
             value: t.value,
             label: t.label,
@@ -1532,6 +1539,7 @@ function saveStructure(): void {
         return;
     }
     var triggerType = (triggerEl && triggerEl.value) || meta.triggerType || 'manual';
+    var triggerFrequency = (freqEl && freqEl.value) || meta.triggerFrequency || 'every_time';
     if (saveBarBtn) { saveBarBtn.disabled = true; }
     setStatus('保存中…', true);
     fetch('/api/mail/automation/save', {
@@ -1544,8 +1552,9 @@ function saveStructure(): void {
             description: meta.description || '',
             triggerType: triggerType,
             triggerParams: triggerType === (meta.triggerType || 'manual') ? (meta.triggerParams || {}) : {},
+            triggerFrequency: triggerFrequency,
             definition: toDefinition(state)
-        } satisfies Pick<SaveAutomationReq, 'id' | 'name' | 'description' | 'triggerType' | 'triggerParams' | 'definition'>)
+        } satisfies Pick<SaveAutomationReq, 'id' | 'name' | 'description' | 'triggerType' | 'triggerParams' | 'triggerFrequency' | 'definition'>)
     }).then(function (r) {
         return r.json().catch(function () { return null; }) as Promise<AutoSaveBody | null>;
     }).then(function (body) {
@@ -1603,6 +1612,7 @@ function adoptSaved(item: Partial<AutoSaveReceipt>): void {
     if (item.status) { meta.status = item.status; }
     if (item.name) { meta.name = item.name; }
     if (item.triggerType) { meta.triggerType = item.triggerType; }
+    if (item.triggerFrequency) { meta.triggerFrequency = item.triggerFrequency; }
     var badge = document.getElementById('autoVersionBadge');
     if (badge) { badge.textContent = 'v' + (item.version || 1) + ' · ' + (item.status || 'draft'); }
     savedDef = snapshot(state);

@@ -645,6 +645,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         credentials: "same-origin",
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
+          projectId: meta.projectId || "",
           q: query.q || "",
           limit: query.limit || 0,
           ids: query.ids || [],

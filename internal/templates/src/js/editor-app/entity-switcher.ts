@@ -23,8 +23,7 @@ export function initTemplateEntitySwitcher(meta: EditorMeta, csrfHeaders: CsrfHe
     var lastSeq = 0;
 
     function search(q: string, ids?: string[]): Promise<EntityHit[]> {
-        var payload: Record<string, unknown> = { q: q, limit: 12, ids: ids || [] };
-        if (meta.entityType === 'product') payload.projectId = meta.projectId || '';
+        var payload: Record<string, unknown> = { q: q, limit: 12, ids: ids || [], projectId: meta.projectId || '' };
         return fetch(endpoint, {
             method: 'POST',
             credentials: 'same-origin',

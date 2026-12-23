@@ -70,15 +70,12 @@ export interface AutoStateOptions {
     nodeTypes?: AutoNodeType[];
 }
 
-/** 服务端 / 存量数据里的节点（v1 投影也认）。 */
+/** 服务端已统一为 v2 的节点。 */
 export interface AutoRawNode {
     key?: string;
     type?: string;
     params?: unknown;
-    out?: Record<string, string>;
-    next?: string;
-    yes?: string;
-    no?: string;
+    out?: Record<string, string> | null;
     x?: number;
     y?: number;
 }
@@ -130,20 +127,11 @@ export function createState(opts: AutoStateOptions | null | undefined): AutoStat
 
 /** normalizeNode 把服务端 / 存量数据规整成画布用的形状（不改入参）。 */
 function normalizeNode(n: AutoRawNode): AutoNode {
-    var out: Record<string, string> = {};
-    var src = n.out || {};
-    // 服务端下发的是 v1 投影（next / yes / no）——画布内部一律用 out。
-    Object.keys(src).forEach(function (k) { out[k] = src[k]; });
-    if (!Object.keys(out).length) {
-        if (n.next) { out.next = n.next; }
-        if (n.yes) { out.yes = n.yes; }
-        if (n.no) { out.no = n.no; }
-    }
     return {
         key: String(n.key || ''),
         type: String(n.type || ''),
         params: shallow(n.params),
-        out: out,
+        out: shallowOut(n.out || {}),
         x: typeof n.x === 'number' ? n.x : 0,
         y: typeof n.y === 'number' ? n.y : 0
     };

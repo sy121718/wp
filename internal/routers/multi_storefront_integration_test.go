@@ -66,7 +66,7 @@ func TestMultiStorefrontEndToEndDB(t *testing.T) {
 	skin, err := projSvc.CreateTheme(ctx, &projectdto.ThemeCreateReq{
 		ProjectID: projA.ID,
 		Name:      "基础白-" + uuid.NewString()[:6],
-		Settings:  json.RawMessage(`{"themeId":"legacy","mobileToolbar":{"enabled":"on"},"colors":{"primary":"#ffffff"}}`),
+		Settings:  json.RawMessage(`{"themeId":"legacy","mobileToolbar":{"enabled":"mobile"},"colors":{"primary":"#ffffff"}}`),
 	})
 	if err != nil {
 		t.Fatalf("create skin failed: %v", err)

@@ -101,6 +101,7 @@ export interface PublicVariantResp {
 }
 
 export interface PublicCatalogResp {
+    pagination: Page;
     items: Array<PublicCatalogItemResp> | null;
     total: number;
     page: number;
@@ -120,6 +121,7 @@ export interface PublicSearchData {
 }
 
 export interface MediaListResp {
+    pagination: Page;
     total: number;
     page: number;
     limit: number;
@@ -218,6 +220,7 @@ export interface CategoryResp {
 }
 
 export interface TagProductsListResp {
+    pagination: Page;
     tagId: string;
     tagName: string;
     total: number;
@@ -441,6 +444,21 @@ export interface VisitorReturnResp {
     createTime: number | null;
 }
 
+export interface Page {
+    Total: number;
+    Page: number;
+    Limit: number;
+    Pages: number;
+    Start: number;
+    End: number;
+    HasPagination: boolean;
+    HasPrev: boolean;
+    HasNext: boolean;
+    PrevPage: number;
+    NextPage: number;
+    window: Array<Item> | null;
+}
+
 export interface PublicCatalogItemResp {
     id: string;
     name: string;
@@ -637,9 +655,7 @@ export interface AutomationNodeItem {
     key: string;
     type: string;
     params?: Record<string, unknown>;
-    next?: string;
-    yes?: string;
-    no?: string;
+    out: Record<string, string> | null;
     x?: number;
     y?: number;
 }
@@ -660,6 +676,12 @@ export interface VisitorReturnItemResp {
     receivedQuantity: number;
     unitPrice: number;
     refundAmount: number;
+}
+
+export interface Item {
+    Gap: boolean;
+    Page: number;
+    Current: boolean;
 }
 
 export interface PublicProductOptionValueResp {

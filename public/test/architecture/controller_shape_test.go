@@ -40,7 +40,6 @@ var pendingControllerMethods = map[string]bool{
 	"internal/module/workbench/inbound/http/canvas_handle.go:Workbench":                        true,
 	"internal/module/workbench/inbound/http/canvas_handle.go:workbenchTemplate":                true,
 	"internal/module/workbench/inbound/http/canvas_preview_handle.go:workbenchInstance":        true,
-	"internal/module/workbench/inbound/http/dashboard_handle.go:collectOrderOverview":          true,
 	"internal/module/inventory/inbound/http/inventory_page_handle.go:InventoryStockDetailPage": true,
 	"internal/module/mail/inbound/http/mail_router.go:setupMailPagesWithDeps":                  true,
 	"internal/module/order/inbound/http/coupon_handle.go:couponsPage":                          true,

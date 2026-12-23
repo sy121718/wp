@@ -1,6 +1,7 @@
 package routers
 
 import (
+	"context"
 	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
 	admincontract "go_wp/internal/module/admin/contract"
@@ -9,6 +10,7 @@ import (
 	pageview "go_wp/pkg/view"
 	jetpkg "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/reqscope"
 )
 
 // wireViewPorts 把渲染与后台页面需要的应用侧事实交给共享视图出口。
@@ -19,7 +21,24 @@ func wireViewPorts(router *web.Router, debug bool) {
 	jetpkg.InstallRenderScope()
 	// 模板 route() 的反查端口：只拿 Router.URL 这个只读函数值，不把路由表交给模板层。
 	jetpkg.SetRoutePort(router.URL, debug)
+	// 只复用同一请求、同一身份和同一授权目标的视图判断。实际请求的守卫始终独立执行。
+	type decision struct {
+		uid          int64
+		path, method string
+	}
+	enforce := reqscope.OnceFor(func(_ context.Context, k decision) (bool, error) { return mw.EnforceForUser(k.uid, k.path, k.method) })
 	pageview.SetAdminPort(pageview.AdminPort{
+		Resource: func(c *web.Ctx, path, method string) *pageview.Resource {
+			pattern, _, ok := router.MatchRouteMeta(method, path, mw.RouteAuthzMetaKey)
+			if !ok {
+				return nil
+			}
+			item, ok := adminctx.ResourceLabel(c, pattern, method)
+			if !ok {
+				return nil
+			}
+			return &pageview.Resource{Title: item.Title, TitleKey: item.TitleKey, Icon: item.Icon}
+		},
 		AssetVersion: templates.StaticJSVersion,
 		CSRFToken: func(c *web.Ctx) string {
 			tok, err := builtin.EnsureCSRFToken(c)
@@ -49,7 +68,7 @@ func wireViewPorts(router *web.Router, debug bool) {
 			if pattern, rawMeta, ok := router.MatchRouteMeta(method, path, mw.RouteAuthzMetaKey); ok {
 				if _, raw, _ := router.MatchRouteMeta(method, path, mw.AdditionalAuthzKey); raw != nil {
 					for _, extra := range *raw.(*[]mw.AuthzTarget) {
-						if allowed, err := mw.EnforceForUser(uid, extra.Obj, extra.Act); err != nil || !allowed {
+						if allowed, err := enforce(c.Request().Context(), decision{uid, extra.Obj, extra.Act}); err != nil || !allowed {
 							return false
 						}
 					}
@@ -60,7 +79,7 @@ func wireViewPorts(router *web.Router, debug bool) {
 					path = pattern
 				}
 			}
-			ok, err := mw.EnforceForUser(uid, path, method)
+			ok, err := enforce(c.Request().Context(), decision{uid, path, method})
 			return err == nil && ok
 		},
 	})

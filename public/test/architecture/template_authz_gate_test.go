@@ -68,7 +68,6 @@ var allowedTrueWriteGatedTemplates = map[string]bool{
 	"internal/templates/admin/system/drawers/datarule_form.html":                             true,
 	"internal/templates/admin/system/drawers/fx_rate_form.html":                              true,
 	"internal/templates/admin/system/drawers/menu_form.html":                                 true,
-	"internal/templates/admin/system/drawers/permission_form.html":                           true,
 	"internal/templates/admin/system/drawers/role_form.html":                                 true,
 	"internal/templates/admin/system/i18n_form.html":                                         true,
 }

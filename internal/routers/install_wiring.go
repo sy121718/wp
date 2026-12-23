@@ -30,7 +30,6 @@ import (
 	l10nhttp "go_wp/internal/module/l10n/inbound/http"
 	l10ntasks "go_wp/internal/module/l10n/inbound/tasks"
 	l10nservice "go_wp/internal/module/l10n/service"
-	presentationcontract "go_wp/internal/module/presentation/contract"
 	livechathttp "go_wp/internal/module/livechat/inbound/http"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
@@ -43,6 +42,7 @@ import (
 	pagehttp "go_wp/internal/module/page/inbound/http"
 	pageservice "go_wp/internal/module/page/service"
 	paymenthttp "go_wp/internal/module/payment/inbound/http"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationhttp "go_wp/internal/module/presentation/inbound/http"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	projecthttp "go_wp/internal/module/project/inbound/http"
@@ -57,6 +57,7 @@ import (
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/assignment"
+	"go_wp/pkg/builder/source"
 	"go_wp/pkg/captcha"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
@@ -182,6 +183,11 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		articleTargets = targetsAdapter
 		productTargets = targetsAdapter
 	}
+	w.pageSvc.Link(pageservice.PageLinkDeps{
+		ActionReferences: compositeActionTargetRefReader{
+			readers: []source.ActionTargetReferenceReader{pageSvc, instances, blocks, templates},
+		},
+	})
 	w.content.Link(contenthttp.ContentDeps{
 		Templates: templates, Pages: pageSvc, Blocks: w.blocks.Service,
 		Instances: instances, SearchEntities: products, PublishedEntities: instances,
@@ -211,7 +217,8 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		Assignables:     w.assignables,
 	})
 	w.artifacts.Service.Link(artifactservice.ArtifactLinkDeps{
-		ExternalContent: PresentationExternalContentRefs(w.platform.DB),
+		ExternalContent:   PresentationExternalContentRefs(w.platform.DB),
+		ExternalContentTx: PresentationExternalContentRefsTx(w.platform.DB),
 	})
 	w.projects.Link(projecthttp.ProjectDeps{
 		StructureTemplates: templates,
@@ -312,6 +319,7 @@ func (a *assembly) registerTasks(w *moduleWiring) {
 	w.knowledge.RegisterTaskHandlers()
 	a.tasks = append(a.tasks, w.projects.Tasks()...)
 	a.tasks = append(a.tasks, w.analytics.Tasks()...)
+	a.tasks = append(a.tasks, w.ai.Tasks()...)
 	a.tasks = append(a.tasks, w.seo.Tasks()...)
 	a.tasks = append(a.tasks, w.membership.Tasks()...)
 	a.tasks = append(a.tasks, w.admin.Tasks()...)
@@ -343,4 +351,23 @@ func (a publishTargetAdapter) ListTargetSiteIDs(ctx context.Context, projectID, 
 
 func (a publishTargetAdapter) ReplaceTargets(ctx context.Context, projectID, entityType, entityID string, siteIDs []string) ([]string, error) {
 	return a.svc.ReplaceTargets(ctx, projectID, entityType, entityID, siteIDs)
+}
+
+type compositeActionTargetRefReader struct {
+	readers []source.ActionTargetReferenceReader
+}
+
+func (c compositeActionTargetRefReader) ListActionTargetReferences(ctx context.Context, projectID, targetKind, targetID string) ([]source.ActionTargetReference, error) {
+	var out []source.ActionTargetReference
+	for _, r := range c.readers {
+		if r == nil {
+			continue
+		}
+		items, err := r.ListActionTargetReferences(ctx, projectID, targetKind, targetID)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, items...)
+	}
+	return out, nil
 }

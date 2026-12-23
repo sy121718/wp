@@ -63,11 +63,12 @@ func (a *Assembly) ReloadHosts(ctx context.Context, siteHTTPS bool) ([]string, e
 	if a == nil || a.inner == nil || a.inner.hostRegistry == nil || a.inner.db == nil {
 		return nil, nil
 	}
-	bindings, err := projectservice.LoadHostBindings(ctx, a.inner.db, siteHTTPS)
+	err := a.inner.hostRegistry.Reload(ctx, func(ctx context.Context) (map[string]projectcontract.HostBinding, error) {
+		return projectservice.LoadHostBindings(ctx, a.inner.db, siteHTTPS)
+	})
 	if err != nil {
 		return nil, err
 	}
-	a.inner.hostRegistry.Replace(0, bindings)
 	certDomains, cerr := projectservice.LoadCertEligibleDomains(ctx, a.inner.db)
 	if cerr != nil {
 		return nil, cerr

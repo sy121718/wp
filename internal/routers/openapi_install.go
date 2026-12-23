@@ -1,13 +1,11 @@
 package routers
 
 import (
-	"context"
-
 	"go_wp/pkg/web"
 
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	aihttp "go_wp/internal/module/ai/inbound/http"
-	aiservice "go_wp/internal/module/ai/service"
+
 	mw "go_wp/pkg/middleware"
 )
 
@@ -32,7 +30,7 @@ func (a *assembly) installOpenAPIGateway(w *moduleWiring) {
 	if w.admin != nil && w.admin.Service != nil {
 		openAPIMW = append(openAPIMW, adminhttp.AuditMiddleware(w.admin.Service))
 	}
-	openAPIMW = append(openAPIMW, mw.HTTPIdempotencyMiddleware(openAPIIdempotencyAdapter{w.ai.OpenAPIIdem}, false))
+	openAPIMW = append(openAPIMW, mw.HTTPIdempotencyMiddleware(w.ai.OpenAPIIdem, false))
 	p.OpenAPI = root.Group("", openAPIMW...).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{}).JSON()
 }
 
@@ -47,21 +45,4 @@ func (a *assembly) installOpenAPIDiscovery(w *moduleWiring) {
 	capabilities, openapi := mw.OpenAPIDiscoveryHandlers(entries)
 	w.platform.OpenAPIRoot.JSON().GET("/capabilities.json", capabilities).OpenAPI(web.APIMeta{Domain: "openapi", Summary: "列出当前令牌可访问的开放 API 领域"})
 	w.platform.OpenAPIRoot.JSON().GET("/openapi/{file...}", openapi).OpenAPI(web.APIMeta{Domain: "openapi", Summary: "读取指定领域的 OpenAPI 3.1 端点定义"})
-}
-
-// openAPIIdempotencyAdapter 把 ai 服务层幂等台账适配为 pkg/middleware.IdempotencyStore。
-type openAPIIdempotencyAdapter struct {
-	store *aiservice.OpenAPIIdempotencyStore
-}
-
-func (a openAPIIdempotencyAdapter) Lookup(ctx context.Context, actor int64, method, route, key string) (mw.IdempotencyRecord, bool, error) {
-	rec, ok, err := a.store.Lookup(ctx, actor, method, route, key)
-	if err != nil || !ok {
-		return mw.IdempotencyRecord{}, ok, err
-	}
-	return mw.IdempotencyRecord{RequestHash: rec.RequestHash, StatusCode: rec.StatusCode, ResponseBody: rec.ResponseBody}, true, nil
-}
-
-func (a openAPIIdempotencyAdapter) Save(ctx context.Context, actor int64, method, route, key, hash string, status int, body []byte) error {
-	return a.store.Save(ctx, actor, method, route, key, hash, status, body)
 }

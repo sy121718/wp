@@ -3,6 +3,7 @@ package templates
 import (
 	"io/fs"
 	"os"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
@@ -41,9 +42,9 @@ func renderPropsPartial(t *testing.T, name string, data any) string {
 }
 
 func TestPaginationPropsFromFacts(t *testing.T) {
-	p := pagination.Page{Total: 120, Page: 3, Limit: 20, Base: "/admin/x?k=v", PageParam: "p", DropLimit: true}
+	p := pagination.NewPage(120, 3, 20)
 	props := pageviewui.NewPagination(p, "/admin/x?page=3&limit=20")
-	if props.Page != p {
+	if !reflect.DeepEqual(props.Page, p) {
 		t.Fatalf("构造器应原样搬运分页事实（不改档位、不派生），得到 %+v", props.Page)
 	}
 	if props.ReqPath != "/admin/x?page=3&limit=20" {
@@ -54,72 +55,28 @@ func TestPaginationPropsFromFacts(t *testing.T) {
 	}
 
 	ptr := pageviewui.NewPagination(&p, "")
-	if ptr.Page != p {
+	if !reflect.DeepEqual(ptr.Page, p) {
 		t.Fatalf("指针入参应解引用，得到 %+v", ptr.Page)
 	}
 }
 
-func TestPaginationPropsBaseFallback(t *testing.T) {
-	// Base 非空：优先用 Page.Base，req_path 不覆盖。
-	explicit := pageviewui.NewPagination(pagination.Page{Total: 40, Page: 2, Limit: 20, Base: "/admin/explicit"}, "/admin/req?page=2&limit=20&keep=1")
-	if got := explicit.Pager().Base; got != "/admin/explicit" {
-		t.Fatalf("Page.Base 非空时应优先，得到 %q", got)
+func TestPaginationPropsCustomKeysAndFilters(t *testing.T) {
+	p := pagination.NewPage(60, 2, 20)
+	props := pageviewui.NewPagination(p, "/admin/mail?account_page=2&q=a&q=b&other_page=7", "account_page", "")
+	html := renderPropsPartial(t, "admin/partials/pagination.html", props)
+	if !strings.Contains(html, `href="/admin/mail?other_page=7&amp;q=a&amp;q=b&amp;account_page=3"`) || strings.Contains(html, "limit=") {
+		t.Fatalf("未按模板参数保留筛选 %s", html)
 	}
-	if explicit.Pager().KeepLimit != true {
-		t.Fatal("默认 DropLimit=false 时应保留 limit 参数")
-	}
-
-	// Base 为空：从 req_path 去掉 page 与 limit，其它筛选参数保留。
-	fallback := pageviewui.NewPagination(pagination.Page{Total: 40, Page: 2, Limit: 20}, "/admin/req?keep=1&page=2&limit=20")
-	want := "/admin/req?keep=1"
-	if got := fallback.Pager().Base; got != want {
-		t.Fatalf("Base 为空时应从 req_path 回退为 %q，得到 %q", want, got)
-	}
-
-	// 自定义页码参数名：从 req_path 摘除的是同一个参数。
-	custom := pageviewui.NewPagination(pagination.Page{Total: 40, Page: 2, Limit: 20, PageParam: "account_page", DropLimit: true}, "/admin/mail?account_page=2&limit=20&q=x")
-	if got := custom.Pager().Base; got != "/admin/mail?q=x" {
-		t.Fatalf("应摘除自定义页码参数与 limit，得到 %q", got)
-	}
-	if got := custom.Pager().PageURL(3); got != "/admin/mail?q=x&account_page=3" {
-		t.Fatalf("DropLimit 时页码链接不应带 limit，得到 %q", got)
-	}
-
-	// 无 req_path 且无 Base：Base 留空，链接为空串（与改造前空 base 行为一致）。
-	bare := pageviewui.NewPagination(pagination.Page{Total: 40, Page: 2, Limit: 20}, "")
-	if got := bare.Pager().Base; got != "" {
-		t.Fatalf("既无 Base 也无 req_path 时应留空，得到 %q", got)
-	}
-
-	// nil / 缺失：零值 + Present 假，片段因此整段不渲染。
-	for name, v := range map[string]any{"nil interface": nil, "nil pointer": (*pagination.Page)(nil)} {
-		props := pageviewui.NewPagination(v, "/admin/x?page=2")
-		if props.Present {
-			t.Fatalf("%s：不应记为有事实", name)
+	for _, v := range []any{nil, (*pagination.Page)(nil), "not-a-page"} {
+		if missing := pageviewui.NewPagination(v, "/admin/x"); missing.Present || !reflect.DeepEqual(missing.Page, pagination.Page{}) {
+			t.Fatalf("无效分页 %v", missing)
 		}
-		if props.Page != (pagination.Page{}) {
-			t.Fatalf("%s：应给零值 Page，得到 %+v", name, props.Page)
-		}
-		if html := renderPropsPartial(t, "admin/partials/pagination.html", props); strings.Contains(html, "<nav") {
-			t.Fatalf("%s：无事实时不该渲染分页条，得到 %q", name, html)
-		}
-	}
-
-	// 陌生类型同样按「没有分页事实」处理：不据此派生 Base（不把任意值当成分页输入）。
-	if props := pageviewui.NewPagination("not-a-page", "/admin/x?page=2"); props.Present || props.Page != (pagination.Page{}) {
-		t.Fatalf("陌生类型应给「无事实 + 零值」，得到 %+v", props)
 	}
 }
 
-// 目录页沿用 size 作为每页条数参数：统一片段必须夹取越界页码、保留 size 且不重复。
 func TestCatalogPaginationUsesSizeParameter(t *testing.T) {
-	p := pagination.Page{
-		Total: 120, Page: 99, Limit: 20, LimitParam: "size",
-	}
-	props := pageviewui.NewPagination(p, "/admin/products?size=20&page=99")
-	if got := props.Pager().Base; got != "/admin/products" {
-		t.Fatalf("size 也应从 req_path 摘除，得到 %q", got)
-	}
+	p := pagination.NewPage(120, 99, 20)
+	props := pageviewui.NewPagination(p, "/admin/products?size=20&page=99", "page", "size")
 	html := renderPropsPartial(t, "admin/partials/pagination.html", props)
 	for _, want := range []string{
 		"共 120 条，第 101-120 条",
@@ -139,8 +96,8 @@ func TestCatalogPaginationUsesSizeParameter(t *testing.T) {
 }
 
 func TestPaginationPartialExecutesPropsStruct(t *testing.T) {
-	p := pagination.Page{Total: 120, Page: 3, Limit: 20, Base: "/admin/x"}
-	html := renderPropsPartial(t, "admin/partials/pagination.html", pageviewui.NewPagination(p, ""))
+	p := pagination.NewPage(120, 3, 20)
+	html := renderPropsPartial(t, "admin/partials/pagination.html", pageviewui.NewPagination(p, "/admin/x"))
 
 	for _, want := range []string{
 		`<nav class="pagination" aria-label="分页">`,
@@ -164,17 +121,17 @@ func TestPaginationPartialBoundaries(t *testing.T) {
 	}{
 		{
 			name: "空集不渲染",
-			page: pagination.Page{Total: 0, Page: 1, Limit: 20, Base: "/x"},
+			page: pagination.NewPage(0, 1, 20),
 			deny: []string{"<nav", "pagination-btn"},
 		},
 		{
 			name: "单页不渲染",
-			page: pagination.Page{Total: 20, Page: 1, Limit: 20, Base: "/x"},
+			page: pagination.NewPage(20, 1, 20),
 			deny: []string{"<nav", "pagination-btn"},
 		},
 		{
 			name: "首页：上一页禁用、下一页可达",
-			page: pagination.Page{Total: 120, Page: 1, Limit: 20, Base: "/x"},
+			page: pagination.NewPage(120, 1, 20),
 			want: []string{
 				`<span class="pagination-btn is-disabled">上一页</span>`,
 				`<span class="pagination-btn is-active">1</span>`,
@@ -183,7 +140,7 @@ func TestPaginationPartialBoundaries(t *testing.T) {
 		},
 		{
 			name: "末页：下一页禁用、上一页可达",
-			page: pagination.Page{Total: 120, Page: 6, Limit: 20, Base: "/x"},
+			page: pagination.NewPage(120, 6, 20),
 			want: []string{
 				`<a class="pagination-btn" href="/x?page=5&amp;limit=20">上一页</a>`,
 				`<span class="pagination-btn is-active">6</span>`,
@@ -193,18 +150,18 @@ func TestPaginationPartialBoundaries(t *testing.T) {
 		},
 		{
 			name: "中段有省略号槽",
-			page: pagination.Page{Total: 999, Page: 20, Limit: 20, Base: "/x"},
+			page: pagination.NewPage(999, 20, 20),
 			want: []string{`<span class="pagination-btn is-disabled">…</span>`},
 		},
 		{
 			name: "页码超上界夹到末页",
-			page: pagination.Page{Total: 120, Page: 99, Limit: 20, Base: "/x"},
+			page: pagination.NewPage(120, 99, 20),
 			want: []string{`<span class="pagination-btn is-active">6</span>`, `共 120 条，第 101-120 条`},
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			html := renderPropsPartial(t, "admin/partials/pagination.html", pageviewui.NewPagination(tc.page, ""))
+			html := renderPropsPartial(t, "admin/partials/pagination.html", pageviewui.NewPagination(tc.page, "/x"))
 			for _, want := range tc.want {
 				if !strings.Contains(html, want) {
 					t.Fatalf("缺少 %q\n%s", want, html)
@@ -224,12 +181,12 @@ func TestPaginationPartialBoundaries(t *testing.T) {
 //   - 取词走执行期 t；不靠调用点传取词函数。
 func TestPaginationPartialNoArithmeticOrKeyLeak(t *testing.T) {
 	src := stripJetComments(layeredTemplateSource(t, "admin/partials/pagination.html"))
-	for _, banned := range []string{"pageNumbers", "n-prev", "prev = n", "queryURL", `.["t"]`, `.["req_path"]`, "pager(.Pagination)", ".Pagination"} {
+	for _, banned := range []string{"pageNumbers", "n-prev", "prev = n", "pg.Page +", "pg.Page -", `.["t"]`, `.["req_path"]`, "pager(.Pagination)", ".Pagination"} {
 		if strings.Contains(src, banned) {
-			t.Fatalf("片段里仍出现 %q：入参应是 PaginationProps，窗口与取址在 pkg/pagination，取词用执行期 t", banned)
+			t.Fatalf("片段里仍出现 %q：入参应是 PaginationProps，窗口来自业务层，路径由模板声明，取词用执行期 t", banned)
 		}
 	}
-	for _, want := range []string{".Pager()", "pg.Items()", "it.Gap", "pg.PrevURL()", "pg.NextURL()"} {
+	for _, want := range []string{"pg.Items", "it.Gap", "it.Current", "pg.PrevPage", "pg.NextPage", "queryURL"} {
 		if !strings.Contains(src, want) {
 			t.Fatalf("片段缺少 %q：应直接消费派生视图的槽位与链接", want)
 		}
@@ -411,7 +368,7 @@ func TestPaginationBadgeThroughRealPages(t *testing.T) {
 			"ArgumentsSummary": "{}", "ResultSummary": "{}",
 		},
 	}
-	data["Pagination"] = pagination.Page{Total: 45, Page: 2, Limit: 20}
+	data["Pagination"] = pagination.NewPage(45, 2, 20)
 
 	out, err := render(t, set, "admin/ai/audit.html", data, titleScope(tr, titleLangZh))
 	if err != nil {
@@ -432,7 +389,7 @@ func TestPaginationBadgeThroughRealPages(t *testing.T) {
 
 // TestComponentPropsCallSitesAreExplicit 扫全部真实调用点：
 //   - badge / taskBadge 走全局短标签（不再保留 include "...partials/badge.html" / task_status_badge.html）；
-//   - pagination 的每个 include 都显式传 paginationProps(...) / catalogPaginationProps(...)；
+//   - 分页统一通过 x-pagination 显式绑定分页结果和请求地址；
 //   - 不允许回流 map("tone"…)、map("t"…) 或裸 include。
 //
 // 数量下限按全仓实测（badge ≥190、pagination ≥33）；只增不减是本轮之后的常态，
@@ -450,6 +407,12 @@ func TestComponentPropsCallSitesAreExplicit(t *testing.T) {
 	var bad []string
 	for _, f := range files {
 		src := stripJetComments(readFileString(t, f))
+		for _, call := range regexp.MustCompile(`<x-pagination\b[^>]*>`).FindAllString(src, -1) {
+			pagCalls++
+			if !strings.Contains(call, ":page=") || !strings.Contains(call, ":path=") {
+				bad = append(bad, f+": "+call)
+			}
+		}
 		for _, tag := range scanTemplateTags(src) {
 			switch {
 			case strings.Contains(tag, "partials/badge.html"),
@@ -462,11 +425,8 @@ func TestComponentPropsCallSitesAreExplicit(t *testing.T) {
 				aiJobBadgeShort.MatchString(tag),
 				severityBadgeShort.MatchString(tag):
 				badgeCalls++
-			case strings.HasPrefix(tag, `include "../partials/pagination.html"`), strings.HasPrefix(tag, `include "partials/pagination.html"`):
-				pagCalls++
-				if !regexp.MustCompile(`include\s+"[^"]*partials/pagination\.html"\s+(?:paginationProps|catalogPaginationProps)\(`).MatchString(tag) {
-					bad = append(bad, f+": "+tag)
-				}
+			case strings.Contains(tag, "partials/pagination.html"):
+				bad = append(bad, f+"（请改用 x-pagination）: "+tag)
 			}
 			if strings.Contains(tag, `map("tone"`) {
 				bad = append(bad, f+"（badge 仍用 map 传参）: "+tag)
@@ -678,7 +638,7 @@ func TestPagerBarShortTagThroughRealLoader(t *testing.T) {
 	vars := jet.VarMap{}
 	vars.Set("t", func(_ string, fallback string) string { return fallback })
 	var buf strings.Builder
-	page := pagination.Page{Total: 45, Page: 2, Limit: 20, Base: "/admin/ai/audit"}
+	page := pagination.NewPage(45, 2, 20)
 	if err := tpl.Execute(&buf, vars, map[string]any{
 		"Pagination": page, "req_path": "/admin/ai/audit?page=2",
 	}); err != nil {

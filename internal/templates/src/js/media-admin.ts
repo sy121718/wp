@@ -5,6 +5,7 @@
 
 /** 媒体库页面状态。 */
 interface MediaAdminState {
+    paging?: MediaListResult["pagination"];
     page: number;
     limit: number;
     type: string;
@@ -158,7 +159,9 @@ interface MediaAdminState {
         }).then(function (res) {
             if (requestId !== state.requestId) return;
             var list = res.list || [];
-            var total = res.total || 0;
+            state.page = res.pagination.Page;
+            state.limit = res.pagination.Limit;
+            state.paging = res.pagination;
             state.items = list;
             var visibleIds = new Set(list.map(function (item) { return String(item.id); }));
             Object.keys(state.checked).forEach(function (id) {
@@ -173,7 +176,7 @@ interface MediaAdminState {
             if (empty) empty.hidden = has;
             var gridSel = document.querySelector<HTMLElement>('.media-grid-select');
             if (gridSel) gridSel.hidden = !has || state.view !== 'grid';
-            renderPager(total);
+            renderPager(res.pagination);
         }).catch(function (err: Error) {
             if (requestId !== state.requestId) return;
             state.items = [];
@@ -339,14 +342,13 @@ interface MediaAdminState {
         return find(state.tree) || '未分类';
     }
 
-    function renderPager(total: number) {
+    function renderPager(paging: MediaListResult["pagination"]) {
         var pager = document.getElementById('ml-pager');
         if (!pager) return;
-        var pages = Math.max(1, Math.ceil(total / state.limit));
-        pager.hidden = pages <= 1;
-        byId<HTMLElement>('ml-page-info').textContent = '第 ' + state.page + ' / ' + pages + ' 页 · 共 ' + total + ' 项';
-        byId<HTMLButtonElement>('ml-prev').disabled = state.page <= 1;
-        byId<HTMLButtonElement>('ml-next').disabled = state.page >= pages;
+        pager.hidden = !paging.HasPagination;
+        byId<HTMLElement>('ml-page-info').textContent = '第 ' + paging.Page + ' / ' + paging.Pages + ' 页 · 共 ' + paging.Total + ' 项';
+        byId<HTMLButtonElement>('ml-prev').disabled = !paging.HasPrev;
+        byId<HTMLButtonElement>('ml-next').disabled = !paging.HasNext;
     }
 
     // ---------- 详情侧栏 ----------
@@ -448,8 +450,8 @@ interface MediaAdminState {
         // 树搜索（过滤节点，不请求）。
         byId<HTMLInputElement>('ml-tree-search').addEventListener('input', function () { renderTree(); });
         // 分页。
-        byId<HTMLButtonElement>('ml-prev').addEventListener('click', function () { if (state.page > 1) { state.page--; clearSelection(); loadList(); } });
-        byId<HTMLButtonElement>('ml-next').addEventListener('click', function () { state.page++; clearSelection(); loadList(); });
+        byId<HTMLButtonElement>('ml-prev').addEventListener('click', function () { if (state.paging?.HasPrev) { state.page = state.paging.PrevPage; clearSelection(); loadList(); } });
+        byId<HTMLButtonElement>('ml-next').addEventListener('click', function () { if (state.paging?.HasNext) { state.page = state.paging.NextPage; clearSelection(); loadList(); } });
         // 视图切换。
         byId<HTMLButtonElement>('ml-view-grid').addEventListener('click', function () { state.view = 'grid'; refreshView(); });
         byId<HTMLButtonElement>('ml-view-list').addEventListener('click', function () { state.view = 'list'; refreshView(); });

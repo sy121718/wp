@@ -48,8 +48,8 @@
                 {* 收起回答：把这一页交还给概览数据（清空轮次 + 去掉 .is-asking，
                    那三块数据随之展开回来）。它只在提问之后显示 —— 没有回答时
                    没有可关的东西。会话不删，再问一句就是接着上一轮。 *}
-                <button type="button" class="dash-ai-resume" data-ai-fab-resume>{{ t("dashAiResume", "继续上次对话") }}</button>
-                <button type="button" class="dash-ai-dismiss" data-ai-fab-dismiss>{{ t("dashAiDismiss", "收起回答") }}</button>
+                <x-button class="dash-ai-resume" data-ai-fab-resume>{{ t("dashAiResume", "继续上次对话") }}</x-button>
+                <x-button class="dash-ai-dismiss" data-ai-fab-dismiss>{{ t("dashAiDismiss", "收起回答") }}</x-button>
             </div>
             <div class="ai-fab-body" data-ai-fab-body>
                 <div class="ai-fab-turns" data-ai-fab-turns></div>
@@ -62,28 +62,26 @@
                    空着时就是一行 42px —— 之前固定两行加上 34vh 的居中占位，
                    把下面的卡片整个挤出了视口。 *}
                 <div class="dash-ai-row">
-                    <button type="button" class="ai-fab-pick" data-ai-fab-pick
-                            title="{{ t("aiFabPickImage", "加图片") }}"
-                            aria-label="{{ t("aiFabPickImage", "加图片") }}"><span aria-hidden="true">📎</span></button>
+                    <x-button class="ai-fab-pick" data-ai-fab-pick :title='t("aiFabPickImage", "加图片")' :aria-label='t("aiFabPickImage", "加图片")'><span aria-hidden="true">📎</span></x-button>
                     <input type="file" accept="image/*" multiple hidden data-ai-fab-file
                            aria-hidden="true" tabindex="-1">
                     <textarea class="form-textarea dash-ai-input" name="input" rows="1" required
                               data-ai-fab-input
                               placeholder="{{ t("dashAiHint", "问点什么：这两周卖得怎么样？哪几单还没发货？") }}"
                               aria-label="{{ t("dashAiHint", "问点什么：这两周卖得怎么样？哪几单还没发货？") }}"></textarea>
-                    <button type="button" class="btn btn-primary" data-ai-fab-send>{{ t("aiFabSend", "发送") }}</button>
+                    <x-button class="btn btn-primary" data-ai-fab-send>{{ t("aiFabSend", "发送") }}</x-button>
                 </div>
                 <div class="ai-fab-actions">
-                    <button type="button" class="btn" data-ai-fab-stop hidden>{{ t("aiFabStop", "停止") }}</button>
+                    <x-button data-ai-fab-stop hidden>{{ t("aiFabStop", "停止") }}</x-button>
                 </div>
                 {* 快捷提问（设计稿的 .suggestions）。四条都对应真实存在的工具，
                    点了就填进输入框（不直接提交 —— 用户应当能改措辞再发）。 *}
                 <div class="dash-ai-chips">
-                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskSales", "这两周卖得怎么样？") }}</button>
-                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskShipDue", "哪几单还没发货？") }}</button>
-                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskCusts", "这个后台有多少客户？") }}</button>
-                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskTraffic", "这周流量怎么样？") }}</button>
-                    <button type="button" class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskReviews", "有哪些评论在等审核？") }}</button>
+                    <x-button class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskSales", "这两周卖得怎么样？") }}</x-button>
+                    <x-button class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskShipDue", "哪几单还没发货？") }}</x-button>
+                    <x-button class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskCusts", "这个后台有多少客户？") }}</x-button>
+                    <x-button class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskTraffic", "这周流量怎么样？") }}</x-button>
+                    <x-button class="dash-ai-chip" data-ai-fab-chip>{{ t("dashAskReviews", "有哪些评论在等审核？") }}</x-button>
                 </div>
             </form>
         </div>
@@ -92,21 +90,25 @@
     {* 概览数据块整体用 isset 守卫：本模板也被「只渲染外壳」的测试直接加载，
        那些数据里没有统计键 —— 直接取用缺失键会让整页在此中断（HTTP 仍 200）。 *}
     {{if isset(.Overview)}}
-    {{if .Overview.PortsReady}}
-    {* 时间筛选条排在三块之前：「这一页的数字是哪一段的」必须比数字本身先读到。
-        三块（KPI / 趋势 / 榜单）共用同一个窗口，所以它属于页面而不是某一块。
-        形态是后台统一的时间筛选条（admin/partials/date_filter.html）：快捷区间下拉
-        + 两个原生 date + 应用。原先这里是一排胶囊 <a>（服务端按预设拼好 URL），
-        换成下拉后区间由前端算，不必再让服务端为每个预设拼一条带着全部其它筛选的链。 *}
-    {{include "partials/date_filter.html" map(
-
-        "idPrefix", "dash",
-        "formAction", "/admin",
-        "fromName", "from", "toName", "to",
-        "from", .Overview.Range.From, "to", .Overview.Range.To,
-        "presetName", "range",
-        "resetHref", "/admin",
-        "hint", "")}}
+    {{if len(.Overview.FailedBlocks) > 0}}
+    <p class="badge badge-warning" role="alert">
+        {{range _, failure := .Overview.FailedBlocks}}
+        {{if failure == "order"}}{{t("dashTabSales","销售额与订单")}}{{else if failure == "customer"}}{{t("dashKpiCusts","下单客户")}}{{else}}{{t("dashKpiTraffic","流量与内容")}}{{end}}
+        {{end}}
+        {{t("uiInternalErr","系统内部错误，请稍后重试")}}
+    </p>
+    {{end}}
+    {{if .Overview.OrdersReady || .Overview.AnalyticsReady || .Overview.CustomersReady}}
+    {{project := .Overview.Project}}
+    {{reset := project ? queryURL("/admin", "project", project) : "/admin"}}
+    <form method="get" action="/admin" data-auto-filter>
+        {{if project}}<input type="hidden" name="project" value="{{project}}">{{end}}
+        {{include "partials/date_filter.html" map(
+            "idPrefix", "dash", "formAction", "",
+            "fromName", "from", "toName", "to",
+            "from", .Overview.Range.From, "to", .Overview.Range.To,
+            "presetName", "range", "resetHref", reset, "hint", "")}}
+    </form>
     <p class="text-mute text-sm dash-range-note">
         {{.Overview.Range.From}} ~ {{.Overview.Range.To}}
         {{if .Overview.Range.Clamped}}{{ t("dashClamped", "（区间已按上限截取）") }}{{end}}
@@ -114,10 +116,11 @@
 
     {* 四张经营全景卡：销售额 / 履约待办 / 下单客户 / 流量与内容（均带副指标、迷你趋势与快捷跳转，对齐概览视觉节奏）。 *}
     <div class="stat-grid">
+        {{if .Overview.OrdersReady}}
         <div class="card stat-card">
             <div class="stat-head">
                 <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("shopping-bag") }}</span>{{ t("dashKpiSales", "销售额") }}</div>
-                <a class="hint" href="{{ queryURL("/admin/orders", "from", .Overview.Range.From, "to", .Overview.Range.To) }}">{{ t("dashSeeAll", "查看全部 →") }}</a>
+                <a class="hint" href="{{ queryURL("/admin/orders", "from", .Overview.Range.From, "to", .Overview.Range.To, "project", project) }}">{{ t("dashSeeAll", "查看全部 →") }}</a>
             </div>
             <div class="stat-main">
                 <div class="stat-value"><span data-dash-count>{{ money(.Overview.KPI.RangeSalesCents, .Overview.CurrencySymbol) }}</span>{{if .Overview.KPI.SalesChg.HasPrev}}<span class="{{ classList("stat-delta", "is-up", .Overview.KPI.SalesChg.Pct >= 0, "is-down", .Overview.KPI.SalesChg.Pct < 0) }}" title="{{ t("dashVsPrev", "较上一周期") }}">{{if .Overview.KPI.SalesChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.Overview.KPI.SalesChg.Pct, 1) }}%</span>{{end}}</div>
@@ -141,7 +144,7 @@
         <div class="card stat-card">
             <div class="stat-head">
                 <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("truck") }}</span>{{ t("dashKpiFulfill", "履约待办") }}</div>
-                <a class="hint" href="/admin/orders?status=paid">{{ t("dashSeeAll", "查看全部 →") }}</a>
+                <a class="hint" href="{{queryURL("/admin/orders","status","paid","project",project)}}">{{ t("dashSeeAll", "查看全部 →") }}</a>
             </div>
             <div class="stat-main">
                 <div class="stat-value"><span data-dash-count>{{.Overview.KPI.ShipPendingCount}}</span> <span class="stat-note">{{ t("dashKpiShipPend", "待发货") }}</span></div>
@@ -162,10 +165,12 @@
                 </div>
             </div>
         </div>
+        {{end}}
+        {{if .Overview.CustomersReady}}
         <div class="card stat-card">
             <div class="stat-head">
                 <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("users") }}</span>{{ t("dashKpiCusts", "下单客户") }}</div>
-                <a class="hint" href="{{ route("admin.user.customersOverview", "range", .Overview.Range.Key) }}">{{ t("dashSeeAll", "查看全部 →") }}</a>
+                <a class="hint" href="{{ route("admin.user.customersOverview", "range", .Overview.Range.Key, "project", project, "from", .Overview.Range.From, "to", .Overview.Range.To) }}">{{ t("dashSeeAll", "查看全部 →") }}</a>
             </div>
             <div class="stat-main">
                 <div class="stat-value"><span data-dash-count>{{.Overview.KPI.OrderingCustomers}}</span>{{if .Overview.KPI.CustomersChg.HasPrev}}<span class="{{ classList("stat-delta", "is-up", .Overview.KPI.CustomersChg.Pct >= 0, "is-down", .Overview.KPI.CustomersChg.Pct < 0) }}" title="{{ t("dashVsPrev", "较上一周期") }}">{{if .Overview.KPI.CustomersChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.Overview.KPI.CustomersChg.Pct, 1) }}%</span>{{end}}</div>
@@ -186,10 +191,12 @@
                 </div>
             </div>
         </div>
+        {{end}}
+        {{if .Overview.AnalyticsReady}}
         <div class="card stat-card">
             <div class="stat-head">
                 <div class="stat-label"><span class="stat-icon" data-tone="c5" aria-hidden="true">{{ icon("chart-no-axes-column") }}</span>{{ t("dashKpiTraffic", "流量与内容") }}</div>
-                <a class="hint" href="/admin/traffic">{{ t("dashSeeAll", "查看全部 →") }}</a>
+                <a class="hint" href="{{queryURL("/admin/traffic","project",project)}}">{{ t("dashSeeAll", "查看全部 →") }}</a>
             </div>
             <div class="stat-main">
                 <div class="stat-value"><span data-dash-count>{{.Overview.KPI.PageViews}}</span>{{if .Overview.KPI.ViewsChg.HasPrev}}<span class="{{ classList("stat-delta", "is-up", .Overview.KPI.ViewsChg.Pct >= 0, "is-down", .Overview.KPI.ViewsChg.Pct < 0) }}" title="{{ t("dashVsPrev", "较上一周期") }}">{{if .Overview.KPI.ViewsChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.Overview.KPI.ViewsChg.Pct, 1) }}%</span>{{end}}</div>
@@ -206,27 +213,32 @@
                 </div>
                 <div class="stat-card-inline">
                     <div class="stat-label">{{ t("dashKpiConv", "访客转化") }}</div>
-                    <div class="stat-value-sm">{{if .Overview.KPI.UniqueVisitors > 0}}{{ fixed(.Overview.KPI.ConversionRatePct, 1) }}%{{else}}—{{end}}</div>
+                    <div class="stat-value-sm">{{if .Overview.OrdersReady && .Overview.KPI.UniqueVisitors > 0}}{{ fixed(.Overview.KPI.ConversionRatePct, 1) }}%{{else}}—{{end}}</div>
                 </div>
             </div>
         </div>
+        {{end}}
     </div>
 
+    {{if .Overview.OrdersReady || .Overview.AnalyticsReady}}
     {* 趋势图与排行榜并排：图表占七成、榜单占三成 —— 趋势是「看形状」，榜单是「看名字」，
        形状需要横向空间（柱子多了挤在一起就读不出峰谷），名字只需要一列宽。
        窄屏（<960px）落成上下两块（见 theme.css 的 .grid-split 媒体查询）。 *}
     <div class="grid-split">
         <section class="card">
             <div class="card-header">
-                <span class="card-title">{{ t(.Overview.Range.GranularityTitleKey, "") }}</span>
-                {* 粒度切换：默认跟着区间走（短区间按小时、长区间按周），这排按钮是**覆盖**。
-                   每个链接都带着当前区间（自定义区间带上 from/to），所以换粒度不换窗口。
-                   区间按钮则相反 —— 它不保留粒度，见 rangePresetURL 的注释。 *}
+                {{r := .Overview.Range}}
+                <span class="card-title">
+                    {{if r.Granularity == "hour"}}{{t("dashTrendTtlHr","趋势（按小时）")}}
+                    {{else if r.Granularity == "day"}}{{t("dashTrendTtlDay","趋势（按天）")}}
+                    {{else if r.Granularity == "week"}}{{t("dashTitleWeek","趋势（按周）")}}
+                    {{else}}{{t("dashTitleMonth","趋势（按月）")}}{{end}}
+                </span>
                 <div class="gran-bar" role="group" aria-label="{{ t("dashTrendGran", "聚合粒度") }}">
-                    {{range _, g := .Overview.GranularityPresets}}
-                    {{gFallback := g.Key == "hour" ? "小时" : (g.Key == "day" ? "天" : (g.Key == "week" ? "周" : (g.Key == "month" ? "月" : g.Key)))}}
-                    <a class="{{ classList("gran-btn", "is-active", g.Active) }}" href="{{ safeURL((g.URL)) }}"
-                       {{if g.Active}}aria-current="true"{{end}}>{{ t(g.LabelKey, gFallback) }}</a>
+                    {{range _, g := slice("hour","day","week","month")}}
+                    {{link := queryURL("/admin","range",r.Key,"granularity",g,"project",project,"from",r.From,"to",r.To)}}
+                    <a class="{{ classList("gran-btn", "is-active", r.Granularity == g) }}" href="{{link}}"
+                       {{if r.Granularity == g}}aria-current="true"{{end}}>{{if g == "hour"}}{{t("dashTrendGranHr","小时")}}{{else if g == "day"}}{{t("dashGranDay","天")}}{{else if g == "week"}}{{t("dashGranWeek","周")}}{{else}}{{t("dashGranMonth","月")}}{{end}}</a>
                     {{end}}
                 </div>
                 <span class="text-mute text-sm">{{.Overview.Range.From}} ~ {{.Overview.Range.To}}</span>
@@ -239,12 +251,11 @@
                    与上期对比虚线；面板均由服务端写好数据项，切 Tab 零请求并由 ResizeObserver 重绘。 *}
                 <div class="tabs" data-tabs>
                     <div class="tab-list" role="tablist" aria-label="{{ t("dashChartTabs", "图表维度") }}">
-                        <button type="button" class="tab" role="tab" id="dash-tab-sales" aria-controls="dash-panel-sales"
-                                aria-selected="true" tabindex="0">{{ t("dashTabSales", "销售额与订单") }}</button>
-                        <button type="button" class="tab" role="tab" id="dash-tab-views" aria-controls="dash-panel-views"
-                                aria-selected="false" tabindex="-1">{{ t("dashTabViews", "页面浏览") }}</button>
-                    </div>
-                    <div class="tab-panel" id="dash-panel-sales" role="tabpanel" aria-labelledby="dash-tab-sales">
+                        {{if .Overview.OrdersReady}}<x-button class="tab" role="tab" id="dash-tab-sales" aria-controls="dash-panel-sales" aria-selected="true" tabindex="0">{{ t("dashTabSales", "销售额与订单") }}</x-button>
+                        {{end}}{{if .Overview.AnalyticsReady}}<button type="button" class="tab" role="tab" id="dash-tab-views" aria-controls="dash-panel-views"
+                                {{if .Overview.OrdersReady}}aria-selected="false" tabindex="-1"{{else}}aria-selected="true" tabindex="0"{{end}}>{{ t("dashTabViews", "页面浏览") }}</button>
+                    {{end}}</div>
+                    {{if .Overview.OrdersReady}}<div class="tab-panel" id="dash-panel-sales" role="tabpanel" aria-labelledby="dash-tab-sales">
                         <div class="compare-chart" data-compare-chart data-compare-order="time" data-compare-prev="1" data-max-items="400"
                              data-currency="{{.Overview.CurrencySymbol}}"
                              data-label-sales="{{ t("dashKpiSales", "销售额") }}"
@@ -252,14 +263,14 @@
                              data-label-margin="">
                             <div class="compare-chart-bar">
                                 <div class="compare-chart-legend" role="group" aria-label="{{ t("dashTabSales", "销售额与订单") }}">
-                                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="sales" aria-pressed="true">
+                                    <x-button class="compare-chart-legend-btn" data-compare-toggle="sales" aria-pressed="true">
                                         <span class="compare-chart-swatch compare-chart-swatch--sales" aria-hidden="true"></span>
                                         <span>{{ t("dashKpiSales", "销售额") }}</span>
-                                    </button>
-                                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
+                                    </x-button>
+                                    <x-button class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
                                         <span class="compare-chart-swatch compare-chart-swatch--units" aria-hidden="true"></span>
                                         <span>{{ t("dashKpiOrders", "订单数") }}</span>
-                                    </button>
+                                    </x-button>
                                 </div>
                             </div>
                             <div class="compare-chart-stage">
@@ -268,39 +279,41 @@
                             </div>
                             <ul class="sr-only" data-compare-chart-items>
                                 {{range _, p := .Overview.Trend}}
-                                <li data-label="{{p.DayLabel}}" data-sales="{{p.NetSales}}" data-units="{{p.Orders}}"
+                                {{label := len(p.Day) == 16 ? p.Day[11:16] : (len(p.Day) == 10 ? p.Day[5:10] : p.Day)}}
+                                <li data-label="{{label}}" data-sales="{{p.NetSales}}" data-units="{{p.Orders}}"
                                     data-prev-sales="{{p.PrevNetSales}}" data-prev-units="{{p.PrevOrders}}"
-                                    data-sales-text="{{p.SalesLabel}}">{{p.DayLabel}}</li>
+                                    data-sales-text="{{money(p.NetSales,.Overview.CurrencySymbol)}}">{{label}}</li>
                                 {{end}}
                             </ul>
                         </div>
                         <p class="form-hint">{{ t("dashPrevHint", "虚线为上一等长周期同位置的值。") }}</p>
                     </div>
-                    <div class="tab-panel" id="dash-panel-views" role="tabpanel" aria-labelledby="dash-tab-views" hidden>
+                    {{end}}{{if .Overview.AnalyticsReady}}<div class="tab-panel" id="dash-panel-views" role="tabpanel" aria-labelledby="dash-tab-views"{{if .Overview.OrdersReady}} hidden{{end}}>
                         <div class="compare-chart" data-compare-chart data-compare-order="time" data-compare-prev="1" data-max-items="400"
                              data-label-units="{{ t("dashKpiPgViews", "页面浏览") }}"
                              data-label-margin="">
                             <div class="compare-chart-bar">
                                 <div class="compare-chart-legend" role="group" aria-label="{{ t("dashTabViews", "页面浏览") }}">
-                                    <button type="button" class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
+                                    <x-button class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
                                         <span class="compare-chart-swatch compare-chart-swatch--units" aria-hidden="true"></span>
                                         <span>{{ t("dashKpiPgViews", "页面浏览") }}</span>
-                                    </button>
+                                    </x-button>
                                 </div>
                             </div>
                             <div class="compare-chart-stage">
                                 <svg class="compare-chart-svg" role="img" aria-label="{{ t("dashViewsAria", "页面浏览柱状图") }}"></svg>
-                                <div class="compare-chart-tooltip" hidden></div>
+                                <div class="compare-chart-tooltip"{{if .Overview.OrdersReady}} hidden{{end}}></div>
                             </div>
                             <ul class="sr-only" data-compare-chart-items>
                                 {{range _, p := .Overview.Trend}}
-                                <li data-label="{{p.DayLabel}}" data-units="{{p.Views}}"
-                                    data-prev-units="{{p.PrevViews}}">{{p.DayLabel}}</li>
+                                {{label := len(p.Day) == 16 ? p.Day[11:16] : (len(p.Day) == 10 ? p.Day[5:10] : p.Day)}}
+                                <li data-label="{{label}}" data-units="{{p.Views}}"
+                                    data-prev-units="{{p.PrevViews}}">{{label}}</li>
                                 {{end}}
                             </ul>
                         </div>
                         <p class="form-hint">{{ t("dashPrevHint", "虚线为上一等长周期同位置的值。") }}</p>
-                    </div>
+                    </div>{{end}}
                 </div>
                 {{end}}
             </div>
@@ -314,12 +327,11 @@
                两张表是不同的事实（卖了多少件 / 哪些地址被看得最多），服务端两份都渲染好。 *}
             <div class="tabs" data-tabs>
                 <div class="tab-list" role="tablist" aria-label="{{ t("dashRankTabs", "排行维度") }}">
-                    <button type="button" class="tab" role="tab" id="dash-tab-topprod" aria-controls="dash-panel-topprod"
-                            aria-selected="true" tabindex="0">{{ t("dashRankProds", "热销商品") }}</button>
-                    <button type="button" class="tab" role="tab" id="dash-tab-toppage" aria-controls="dash-panel-toppage"
-                            aria-selected="false" tabindex="-1">{{ t("dashRankTabPgs", "热门页面") }}</button>
-                </div>
-                <div class="tab-panel" id="dash-panel-topprod" role="tabpanel" aria-labelledby="dash-tab-topprod">
+                    {{if .Overview.OrdersReady}}<x-button class="tab" role="tab" id="dash-tab-topprod" aria-controls="dash-panel-topprod" aria-selected="true" tabindex="0">{{ t("dashRankProds", "热销商品") }}</x-button>
+                    {{end}}{{if .Overview.AnalyticsReady}}<button type="button" class="tab" role="tab" id="dash-tab-toppage" aria-controls="dash-panel-toppage"
+                            {{if .Overview.OrdersReady}}aria-selected="false" tabindex="-1"{{else}}aria-selected="true" tabindex="0"{{end}}>{{ t("dashRankTabPgs", "热门页面") }}</button>
+                {{end}}</div>
+                {{if .Overview.OrdersReady}}<div class="tab-panel" id="dash-panel-topprod" role="tabpanel" aria-labelledby="dash-tab-topprod">
                     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("dashRankProds", "热销商品") }}">
                         <table class="data-table dash-rank-table">
                             <thead>
@@ -344,7 +356,7 @@
                                     <div class="text-mute text-sm text-mono">{{it.SKU}}</div>
                                 </td>
                                 <td class="col-num" data-label="{{ t("dashTopQuantity", "销量") }}">{{it.Quantity}}</td>
-                                <td class="col-num" data-label="{{ t("dashTopAmount", "销售额") }}">{{it.AmountLabel}}</td>
+                                <td class="col-num" data-label="{{ t("dashTopAmount", "销售额") }}">{{money(it.Amount,.Overview.CurrencySymbol)}}</td>
                             </tr>
                             {{end}}
                             {{end}}
@@ -352,7 +364,7 @@
                         </table>
                     </div>
                 </div>
-                <div class="tab-panel" id="dash-panel-toppage" role="tabpanel" aria-labelledby="dash-tab-toppage" hidden>
+                {{end}}{{if .Overview.AnalyticsReady}}<div class="tab-panel" id="dash-panel-toppage" role="tabpanel" aria-labelledby="dash-tab-toppage"{{if .Overview.OrdersReady}} hidden{{end}}>
                     <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{ t("dashRankTabPgs", "热门页面") }}">
                         <table class="data-table dash-rank-table">
                             <thead>
@@ -373,7 +385,13 @@
                                 <td class="text-mute" data-label="{{ t("dashTopColRank", "名次") }}">{{it.Rank}}</td>
                                 <td class="cell-path" data-label="{{ t("dashPgsColPath", "路径") }}">
                                     <div class="text-mono">{{it.Path}}</div>
-                                    {{if it.KindKey}}{{kindLabel := t(it.KindKey, it.Kind)}}{{badge("mute", kindLabel)}}{{end}}
+                                    {{if it.Kind == "home"}}{{badge("mute",t("dashKindHome","首页"))}}{{end}}
+                                    {{if it.Kind == "page"}}{{badge("mute",t("dashKindPage","单页"))}}{{end}}
+                                    {{if it.Kind == "article"}}{{badge("mute",t("dashKindArticle","文章"))}}{{end}}
+                                    {{if it.Kind == "tag"}}{{badge("mute",t("dashKindTag","标签页"))}}{{end}}
+                                    {{if it.Kind == "archive"}}{{badge("mute",t("dashKindArchive","归档页"))}}{{end}}
+                                    {{if it.Kind == "search"}}{{badge("mute",t("dashKindSearch","搜索结果"))}}{{end}}
+                                    {{if it.Kind == "notFound"}}{{badge("mute",t("dashKindNotSeen","未找到"))}}{{end}}
                                 </td>
                                 <td class="col-num" data-label="{{ t("dashPgsColViews", "浏览量") }}">{{it.Views}}</td>
                             </tr>
@@ -381,13 +399,12 @@
                             {{end}}
                             </tbody>
                         </table>
-                    </div>
+                    </div>{{end}}
                 </div>
             </div>
         </section>
     </div>
-    {{else}}
-    <p class="badge badge-warning">{{ t("dashOvwUnavail", "部分概览数据暂不可用（对应模块未接线）。") }}</p>
+    {{end}}
     {{end}}
     {{end}}
 </div>

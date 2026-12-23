@@ -191,10 +191,13 @@ function productFormText(fields: FormData, key: string): string | null {
         };
         var id = productFormText(fields, 'id');
         if (id) payload.id = id;
-        var params: Record<string, string> = {};
+        var params: Record<string, number> = {};
         ['days', 'minPrice', 'maxPrice'].forEach(function (name) {
             var value = fields.get(name);
-            if (value !== null && String(value).trim() !== '') params[name] = String(value).trim();
+            if (value !== null && String(value).trim() !== '') {
+                var num = Number(String(value).trim());
+                if (Number.isFinite(num)) params[name] = num;
+            }
         });
         payload.ruleParams = payload.kind === 'rule' ? params : {};
         return payload;
@@ -227,6 +230,7 @@ function productFormText(fields: FormData, key: string): string | null {
     ui.writeBase.registerPayloadBuilder('product-category', function (form: HTMLFormElement) {
         var fields = new FormData(form);
         var payload: Omit<CreateCategoryReq, 'seoTitle' | 'seoDescription'> & Partial<Pick<UpdateCategoryReq, 'id'>> = {
+            siteId: productFormText(fields, 'siteId') || '',
             projectId: productFormText(fields, 'projectId') || '',
             name: productFormText(fields, 'name') || '',
             slug: productFormText(fields, 'slug') || '',

@@ -438,7 +438,7 @@ func TestTransactionsFooterSlotCarriesPagerButtons(t *testing.T) {
 		"AmountMinor": int64(1999), "Currency": "CNY", "CreateTime": "2026-01-02 03:04:05",
 	}}
 	data["Query"] = map[string]any{"ProjectID": "p1", "OrderNo": "", "Code": "", "Status": ""}
-	data["Pagination"] = pagination.Page{Total: 120, Page: 3, Limit: 25}
+	data["Pagination"] = pagination.NewPage(120, 3, 25)
 
 	out, err := render(t, set, "admin/payment/transactions", data)
 	if err != nil {
@@ -458,7 +458,7 @@ func TestTransactionsFooterSlotCarriesPagerButtons(t *testing.T) {
 	first["Projects"] = data["Projects"]
 	first["Transactions"] = []map[string]any{}
 	first["Query"] = data["Query"]
-	first["Pagination"] = pagination.Page{Total: 0, Page: 1, Limit: 25}
+	first["Pagination"] = pagination.NewPage(0, 1, 25)
 	out, err = render(t, set, "admin/payment/transactions", first)
 	if err != nil {
 		t.Fatalf("空结果渲染失败：%v", err)

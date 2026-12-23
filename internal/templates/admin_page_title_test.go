@@ -103,7 +103,7 @@ func adminTitleData(translate func(key, fallback string) string, lang string) ma
 		// 各页筛选栏与列表的真实键（用 grep 从模板里抽的，不是猜的）。
 		"Rows":          []any{},
 		"Total":         0,
-		"Pagination":    pagination.Page{Total: 0, Page: 1, Limit: 20, PageParam: "page"},
+		"Pagination":    pagination.NewPage(0, 1, 20),
 		"ListQuery":     "",
 		"FilterName":    "",
 		"FilterEmail":   "",

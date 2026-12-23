@@ -172,6 +172,7 @@ func (a *assembly) siteFaceChain(prefix string) []web.Middleware {
 		a.hostSpaceMiddleware(),
 		builtin.SiteRedirectMiddleware(prefix),
 		builtin.AccessGuardMiddleware(prefix),
+		siteCanonicalRedirectMiddleware(prefix),
 		builtin.SiteCacheMiddlewareWithProvider(func() int { return int(a.cdnEdgeMaxAge.Load()) }),
 		builtin.PrecompressedAssetMiddleware(prefix),
 		mw.StaticGzipMiddleware(),
@@ -193,16 +194,28 @@ func (a *assembly) hostSpaceMiddleware() web.Middleware {
 
 // HostScopeMiddleware 仅按请求 Host 解析不可变快照并写入可信站点归属上下文，
 // 不解析发布空间目录（publish.SpaceRoot），供访客业务 API 路由组使用。
-// 未命中已启用/已验证站点时不写入归属并直接放行，由各端点按自身协议处理。
+// 未命中、未就绪或不完整的快照都不能把请求交给业务端点。
 func HostScopeMiddleware(resolver projectcontract.HostResolver) web.Middleware {
+	return requireHostScope(resolver, func(c *web.Ctx) {
+		view.FailStatus(c, http.StatusNotFound, "router", facing.New(enums.ErrNotFound))
+		c.Abort()
+	})
+}
+
+// 采集协议对无法归属的请求也返回空响应，不进入采集链。
+func collectHostScopeMiddleware(resolver projectcontract.HostResolver) web.Middleware {
+	return requireHostScope(resolver, func(c *web.Ctx) { c.AbortWithStatus(http.StatusNoContent) })
+}
+
+func requireHostScope(resolver projectcontract.HostResolver, missing web.Middleware) web.Middleware {
 	return func(c *web.Ctx) {
 		if resolver == nil {
-			c.Next()
+			missing(c)
 			return
 		}
 		b, ok := resolver.ResolveHost(c.Request().Host)
-		if !ok {
-			c.Next()
+		if !ok || strings.TrimSpace(b.ProjectID) == "" || strings.TrimSpace(b.SiteID) == "" {
+			missing(c)
 			return
 		}
 		domain := b.PrimaryHost
@@ -222,13 +235,10 @@ func HostScopeMiddleware(resolver projectcontract.HostResolver) web.Middleware {
 // hostScopeMiddleware 在访客业务 API 上仅解析可信 Host 写入站点归属上下文，
 // 不套用静态发布空间链（不调 publish.SpaceRoot，也不接管整页 GET 静态响应）。
 func (a *assembly) hostScopeMiddleware() web.Middleware {
-	return func(c *web.Ctx) {
-		if a == nil || a.hostRegistry == nil || a.hostRegistry.Generation() == 0 {
-			c.Next()
-			return
-		}
-		HostScopeMiddleware(a.hostRegistry)(c)
+	if a == nil {
+		return HostScopeMiddleware(nil)
 	}
+	return HostScopeMiddleware(a.hostRegistry)
 }
 
 // allowVisitorPaymentSDK 把托管支付组件的来源限制在发布访问面。
@@ -243,9 +253,11 @@ func allowVisitorPaymentSDK(c *web.Ctx) {
 	c.Next()
 }
 
-func siteFileServeMiddleware(prefix string) web.Middleware {
+// siteCanonicalRedirectMiddleware 在缓存与预压缩响应之前处理 /site 下目录与显式 index.html 的规范 301，
+// 避免带 Accept-Encoding: gzip 的请求被 PrecompressedAssetMiddleware 直接以 200 拦截。
+func siteCanonicalRedirectMiddleware(prefix string) web.Middleware {
 	return func(c *web.Ctx) {
-		if c.Request().Method != http.MethodGet && c.Request().Method != http.MethodHead {
+		if prefix == "" || (c.Request().Method != http.MethodGet && c.Request().Method != http.MethodHead) {
 			c.Next()
 			return
 		}
@@ -254,9 +266,8 @@ func siteFileServeMiddleware(prefix string) web.Middleware {
 			c.Next()
 			return
 		}
-		// 保持 /site 下目录和显式 index.html 的规范地址行为。
 		u := *c.Request().URL
-		if prefix != "" && (index && !strings.HasSuffix(u.Path, "/") || strings.HasSuffix(u.Path, "/index.html")) {
+		if index && !strings.HasSuffix(u.Path, "/") || strings.HasSuffix(u.Path, "/index.html") {
 			if index {
 				u.Path += "/"
 			} else {
@@ -264,6 +275,21 @@ func siteFileServeMiddleware(prefix string) web.Middleware {
 			}
 			c.Redirect(http.StatusMovedPermanently, u.RequestURI())
 			c.Abort()
+			return
+		}
+		c.Next()
+	}
+}
+
+func siteFileServeMiddleware(prefix string) web.Middleware {
+	return func(c *web.Ctx) {
+		if c.Request().Method != http.MethodGet && c.Request().Method != http.MethodHead {
+			c.Next()
+			return
+		}
+		file, _ := builtin.SiteResponseFile(c, prefix)
+		if file == "" {
+			c.Next()
 			return
 		}
 		serveArtifactFile(c, file)
@@ -307,14 +333,23 @@ func notFoundHandler() web.Middleware {
 }
 
 var controlPlanePrefixes = []string{
-	"/api/", "/api", "/admin/", "/admin", "/workbench/", "/workbench",
-	"/storage/", "/storage", "/static/", "/static",
-	"/livez", "/readyz", "/analytics/", "/payment/",
+	"/api", "/admin", "/workbench",
+	"/storage", "/static",
+	"/livez", "/readyz",
+}
+
+var controlPlaneSubtrees = []string{
+	"/analytics/", "/payment/",
 }
 
 func isControlPlanePath(p string) bool {
-	for _, prefix := range controlPlanePrefixes {
-		if p == prefix || strings.HasPrefix(p, prefix) {
+	for _, root := range controlPlanePrefixes {
+		if p == root || strings.HasPrefix(p, root+"/") {
+			return true
+		}
+	}
+	for _, sub := range controlPlaneSubtrees {
+		if strings.HasPrefix(p, sub) {
 			return true
 		}
 	}

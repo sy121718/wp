@@ -131,16 +131,21 @@
 
     // filterTree(nodes, keyword)：按名称过滤树（命中或后代命中保留整条链路）。
     MediaLib.filterTree = function (nodes: MediaCategoryNode[], keyword: string): MediaCategoryNode[] {
-        if (!keyword) return nodes;
-        function hit(n: MediaCategoryNode): boolean {
-            var self = (n.category_name).toLowerCase().indexOf(keyword) >= 0;
-            if (n.children && n.children.length) {
-                var kids = n.children.filter(hit);
-                if (kids.length) { n = Object.assign({}, n, { children: kids }); return true; }
+        var kw = (keyword || '').trim().toLowerCase();
+        if (!kw) return nodes;
+        function filterNodes(list: MediaCategoryNode[]): MediaCategoryNode[] {
+            var out: MediaCategoryNode[] = [];
+            for (var i = 0; i < list.length; i++) {
+                var n = list[i];
+                var self = (n.category_name || '').toLowerCase().indexOf(kw) >= 0;
+                var kids = (n.children && n.children.length) ? filterNodes(n.children) : [];
+                if (self || kids.length) {
+                    out.push(Object.assign({}, n, { children: kids }));
+                }
             }
-            return self;
+            return out;
         }
-        return nodes.filter(hit);
+        return filterNodes(nodes || []);
     };
 
     // ---------- 附件 ----------

@@ -52,6 +52,7 @@ func (r *compositeTemplateRefReader) ListTemplateReferencesTx(ctx context.Contex
 	}
 
 	if len(query.TemplateIDs) > 0 {
+		// 硬外键未设 ON DELETE，即使展示实例已软删仍会阻塞模板删除，因此不按 deleted_at 过滤（BUG-063）。
 		var instances []struct {
 			ID         string
 			TemplateID string
@@ -60,7 +61,7 @@ func (r *compositeTemplateRefReader) ListTemplateReferencesTx(ctx context.Contex
 		}
 		if err := tx.WithContext(ctx).Table("presentation_instances").
 			Select("id, template_id, url_path, entity_type").
-			Where("project_id = ? AND deleted_at IS NULL AND template_id IN ?", projectID, query.TemplateIDs).
+			Where("project_id = ? AND template_id IN ?", projectID, query.TemplateIDs).
 			Order("id ASC").Scan(&instances).Error; err != nil {
 			return nil, err
 		}
@@ -71,6 +72,45 @@ func (r *compositeTemplateRefReader) ListTemplateReferencesTx(ctx context.Contex
 				EntityID:   inst.ID,
 				Label:      inst.URLPath,
 				Detail:     inst.EntityType,
+			})
+		}
+
+		// 检查工程主题 settings 中绑定的结构模板（headerTemplateId / footerTemplateId / slotTemplates.*）（BUG-062）。
+		var themeRefs []struct {
+			ID         string
+			Name       string
+			Slot       string
+			TemplateID string
+		}
+		if err := tx.WithContext(ctx).Raw(`
+			SELECT t.id, t.name, ref.slot, ref.template_id
+			FROM public.themes t
+			CROSS JOIN LATERAL (
+				SELECT 'headerTemplateId' AS slot, t.settings->>'headerTemplateId' AS template_id
+				UNION ALL
+				SELECT 'footerTemplateId' AS slot, t.settings->>'footerTemplateId' AS template_id
+				UNION ALL
+				SELECT kv.key AS slot, kv.value AS template_id
+				FROM jsonb_each_text(
+					CASE WHEN jsonb_typeof(t.settings->'slotTemplates') = 'object'
+						THEN t.settings->'slotTemplates' ELSE '{}'::jsonb END
+				) AS kv(key, value)
+			) AS ref
+			WHERE t.project_id = ?
+			  AND ref.template_id IS NOT NULL
+			  AND ref.template_id <> ''
+			  AND ref.template_id IN ?
+			ORDER BY t.id ASC, ref.slot ASC
+		`, projectID, query.TemplateIDs).Scan(&themeRefs).Error; err != nil {
+			return nil, err
+		}
+		for _, tr := range themeRefs {
+			out = append(out, contenttemplatecontract.TemplateReferenceRow{
+				TemplateID: tr.TemplateID,
+				Kind:       contenttemplatecontract.TemplateReferenceKindTheme,
+				EntityID:   tr.ID,
+				Label:      tr.Name,
+				Detail:     tr.Slot,
 			})
 		}
 
@@ -107,7 +147,7 @@ func (r *compositeTemplateRefReader) ListTemplateReferencesTx(ctx context.Contex
 			Select("s.id, s.presentation_instance_id, v.template_id").
 			Joins("JOIN content_template_versions AS v ON v.id = s.source_template_version_id").
 			Where("s.source_template_version_id IN ?", query.VersionIDs).
-			Where("EXISTS (SELECT 1 FROM presentation_instances AS p WHERE p.id = s.presentation_instance_id AND p.project_id = ? AND p.deleted_at IS NULL)", projectID).
+			Where("EXISTS (SELECT 1 FROM presentation_instances AS p WHERE p.id = s.presentation_instance_id AND p.project_id = ?)", projectID).
 			Order("s.id ASC").Scan(&snaps).Error; err != nil {
 			return nil, err
 		}

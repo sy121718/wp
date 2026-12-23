@@ -62,7 +62,7 @@ func htmlEscapeUndo(s string) string {
 	return strings.ReplaceAll(s, "&amp;", "&")
 }
 
-func expectedSlots(t *testing.T, p pagination.Page) []slot {
+func expectedSlots(t *testing.T, p pagination.Page, base string, dropLimit bool) []slot {
 	t.Helper()
 
 	limit := p.Limit
@@ -81,7 +81,7 @@ func expectedSlots(t *testing.T, p pagination.Page) []slot {
 		cur = pages
 	}
 	win := pagination.Window(cur, pages)
-	param := p.PageParam
+	param := "page"
 	if param == "" {
 		param = "page"
 	}
@@ -97,11 +97,11 @@ func expectedSlots(t *testing.T, p pagination.Page) []slot {
 		}
 
 		sep := "?"
-		if strings.Contains(p.Base, "?") {
+		if strings.Contains(base, "?") {
 			sep = "&"
 		}
-		href := p.Base + sep + url.QueryEscape(param) + "=" + url.QueryEscape(strconv.Itoa(it.Page))
-		if !p.DropLimit {
+		href := base + sep + url.QueryEscape(param) + "=" + url.QueryEscape(strconv.Itoa(it.Page))
+		if !dropLimit {
 			href += "&limit=" + url.QueryEscape(strconv.Itoa(limit))
 		}
 		out = append(out, slot{Page: it.Page, URL: href})
@@ -118,13 +118,14 @@ func TestPagerItemsSlotSequence(t *testing.T) {
 		for _, base := range bases {
 			for pages := 2; pages <= 24; pages++ {
 				for page := 1; page <= pages; page++ {
-					p := pagination.Page{
-						Total: int64(pages * 20), Page: page, Limit: 20,
-						Base: base, DropLimit: dropLimit,
+					p := pagination.NewPage(int64(pages*20), page, 20)
+					key := "limit"
+					if dropLimit {
+						key = ""
 					}
-					html := renderPagerPartial(t, p)
+					html := renderPagerPartial(t, pageviewui.NewPagination(p, base, "page", key))
 					got := extractSlots(t, html)
-					want := expectedSlots(t, p)
+					want := expectedSlots(t, p, base, dropLimit)
 					if len(got) != len(want) {
 						t.Fatalf("dropLimit=%v base=%q pages=%d page=%d：槽位数 %d，期望 %d\n实际 %v\n期望 %v",
 							dropLimit, base, pages, page, len(got), len(want), got, want)
@@ -143,11 +144,11 @@ func TestPagerItemsSlotSequence(t *testing.T) {
 
 func TestPagerItemsSinglePageRendersNothing(t *testing.T) {
 	for _, p := range []pagination.Page{
-		{Total: 0, Page: 1, Limit: 20, Base: "/x"},
-		{Total: 20, Page: 1, Limit: 20, Base: "/x"},
-		{Total: 5, Page: 1, Limit: 20, Base: "/x"},
+		pagination.NewPage(0, 1, 20),
+		pagination.NewPage(20, 1, 20),
+		pagination.NewPage(5, 1, 20),
 	} {
-		html := renderPagerPartial(t, p)
+		html := renderPagerPartial(t, pageviewui.NewPagination(p, "/admin/x"))
 		if strings.Contains(html, "<nav") {
 			t.Fatalf("total=%d 不该渲染分页条，实际 %q", p.Total, html)
 		}
@@ -155,8 +156,8 @@ func TestPagerItemsSinglePageRendersNothing(t *testing.T) {
 }
 
 func TestPagerItemsPrevNextURLs(t *testing.T) {
-	p := pagination.Page{Total: 120, Page: 3, Limit: 20, Base: "/admin/x"}
-	html := renderPagerPartial(t, p)
+	p := pagination.NewPage(120, 3, 20)
+	html := renderPagerPartial(t, pageviewui.NewPagination(p, "/admin/x"))
 	for _, want := range []string{
 		`href="/admin/x?page=2&amp;limit=20">上一页</a>`,
 		`href="/admin/x?page=4&amp;limit=20">下一页</a>`,
@@ -166,7 +167,7 @@ func TestPagerItemsPrevNextURLs(t *testing.T) {
 		}
 	}
 
-	first := renderPagerPartial(t, pagination.Page{Total: 120, Page: 1, Limit: 20, Base: "/admin/x"})
+	first := renderPagerPartial(t, pageviewui.NewPagination(pagination.NewPage(120, 1, 20), "/admin/x"))
 	if strings.Contains(first, "上一页</a>") {
 		t.Fatalf("首页的上一页不该是链接：%s", first)
 	}
@@ -175,7 +176,7 @@ func TestPagerItemsPrevNextURLs(t *testing.T) {
 	}
 }
 
-func renderPagerPartial(t *testing.T, p pagination.Page) string {
+func renderPagerPartial(t *testing.T, p pageviewui.PaginationProps) string {
 	t.Helper()
 	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
@@ -187,7 +188,7 @@ func renderPagerPartial(t *testing.T, p pagination.Page) string {
 	vars := jet.VarMap{}
 	vars.Set("t", func(_ string, fallback string) string { return fallback })
 	var buf strings.Builder
-	if err := tpl.Execute(&buf, vars, pageviewui.NewPagination(p, "")); err != nil {
+	if err := tpl.Execute(&buf, vars, p); err != nil {
 		t.Fatalf("渲染 partial 失败: %v", err)
 	}
 	return buf.String()

@@ -167,7 +167,7 @@ func TestJetContractTranslatorMustNotBeASetGlobal(t *testing.T) {
 			t.Fatalf("Set 级全局 %q 被注册（%T）—— 请求级状态不能走 Set.AddGlobal", name, v)
 		}
 	}
-	for _, name := range []string{"money", "pageNumbers", "siteDateTime"} {
+	for _, name := range []string{"money", "paginationProps", "siteDateTime"} {
 		if _, found := set.LookupGlobal(name); !found {
 			t.Fatalf("生产全局 %q 未注册 —— injectGlobals 没生效，本用例前半不成立", name)
 		}
