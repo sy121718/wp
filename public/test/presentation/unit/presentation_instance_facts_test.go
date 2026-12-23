@@ -11,7 +11,7 @@ import (
 	"go_wp/public/test/support"
 )
 
-func seedPublishInstances(t *testing.T, f *presFixture, projectID string, entityIDs []string, role string) map[string]string {
+func seedPublishInstances(t *testing.T, f *presFixture, projectID, siteID string, entityIDs []string, role string) map[string]string {
 	t.Helper()
 	var templateID string
 	if err := f.db.Raw("SELECT id FROM content_templates WHERE project_id = ? LIMIT 1", f.projectID).
@@ -25,9 +25,9 @@ func seedPublishInstances(t *testing.T, f *presFixture, projectID string, entity
 	for i, entityID := range entityIDs {
 		id := uuid.NewString()
 		if err := f.db.Exec(`INSERT INTO presentation_instances
-			(id, project_id, entity_type, entity_id, instance_role, url_path, template_id, stale, create_time, update_time)
-			VALUES (?, ?, 'product', ?, ?, ?, ?, true, now(), now())`,
-			id, projectID, entityID, role, fmt.Sprintf("/p/%s/%s/%d", projectID, role, i), templateID).Error; err != nil {
+			(id, project_id, site_id, entity_type, entity_id, instance_role, url_path, template_id, stale, create_time, update_time)
+			VALUES (?, ?, ?, 'product', ?, ?, ?, ?, true, now(), now())`,
+			id, projectID, siteID, entityID, role, fmt.Sprintf("/p/%s/%s/%d", projectID, role, i), templateID).Error; err != nil {
 			t.Fatalf("夹具备料失败：%v", err)
 		}
 		out[entityID] = id
@@ -45,14 +45,19 @@ func TestListInstanceFactsByEntitiesPushesEntityFilterDown(t *testing.T) {
 	m := presentationmodel.NewModel(f.db)
 
 	a, b := uuid.NewString(), uuid.NewString()
-	seedPublishInstances(t, f, f.projectID, []string{a, b}, presentationmodel.InstanceRoleDetail)
+	seedPublishInstances(t, f, f.projectID, f.siteID, []string{a, b}, presentationmodel.InstanceRoleDetail)
 
-	seedPublishInstances(t, f, f.projectID, []string{a}, presentationmodel.InstanceRoleArchive)
+	seedPublishInstances(t, f, f.projectID, f.siteID, []string{a}, presentationmodel.InstanceRoleArchive)
 
 	otherProject := uuid.NewString()
 	support.SeedProjectRow(t, f.db, otherProject, "另一个工程")
+	otherSite := uuid.NewString()
+	if err := f.db.Exec(`INSERT INTO sites (id, project_id, code, name, status, is_default, create_time, update_time)
+		VALUES (?, ?, 'default', '另一默认站', 'active', true, now(), now())`, otherSite, otherProject).Error; err != nil {
+		t.Fatalf("准备另一工程站点失败：%v", err)
+	}
 	foreign := uuid.NewString()
-	seedPublishInstances(t, f, otherProject, []string{foreign}, presentationmodel.InstanceRoleDetail)
+	seedPublishInstances(t, f, otherProject, otherSite, []string{foreign}, presentationmodel.InstanceRoleDetail)
 
 	t.Run("按实体集合命中且投影不含大字段", func(t *testing.T) {
 		rows, err := m.ListInstanceFactsByEntities(ctx, f.projectID, "product", []string{a})

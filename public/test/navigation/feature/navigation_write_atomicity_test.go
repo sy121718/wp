@@ -248,7 +248,7 @@ func TestNavigationBulkDeleteSecondKindFailureRollsBackFirst(t *testing.T) {
 	footerRoot := addNavItemKind(t, navSvc, projectID, "footer", "页脚根", "/rb-f", nil)
 
 	pages := newAtomicityPageService(t, db, projects, navSvc)
-	pageID := createNavPage(t, pages, projectID, "home", "/rb-page", customNavDocument)
+	pageID := createNavPage(t, db, pages, projectID, "home", "/rb-page", customNavDocument)
 	artifactID := insertAtomicityArtifact(t, db, pageID)
 	if err := db.Exec(`INSERT INTO page_dependencies
 		(page_id, artifact_id, dependency_kind, dependency_key, last_checked)
@@ -806,7 +806,9 @@ func newAtomicityPageService(t *testing.T, db *gorm.DB,
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)
 	blocks := blockservice.NewService(db, projects, nil)
-	return pageservice.NewService(db, artifacts, routes, projects, blocks, nil, navSvc, nil)
+	svc := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, navSvc, nil)
+	svc.Link(pageservice.PageLinkDeps{Sites: projectservice.NewSiteService(db, nil)})
+	return svc
 }
 
 func createProjectForAtomicity(t *testing.T, db *gorm.DB) string {

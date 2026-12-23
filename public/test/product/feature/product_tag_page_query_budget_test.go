@@ -24,6 +24,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
 	"go_wp/public/test/support"
@@ -88,16 +89,17 @@ func newTagQueryFixture(t *testing.T) *tagPageFixture {
 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
+	pageview.InstallOnRouter(engine)
 
 	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{
 			"product:tag_create": true, "product:tag_update": true, "product:tag_delete": true,
 		})
-
+		c.Next()
 	})
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: svc, Reader: svc})
-	engine.GET("/admin/product-tags", h.ProductTagsPage)
+	engine.Group("").Scene("product").Page().GET("/admin/product-tags", h.ProductTagsPage)
 	engine.Group("").Scene("product").JSON().GET("/api/product/tag/products", producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: svc, DetailDeps: productservice.DetailTemplateDeps{}}).ListTagProducts)
 	return &tagPageFixture{engine: engine, db: db, projects: projects, counter: counter}
 }
@@ -178,6 +180,9 @@ func TestTagPageFirstPaintQueryCountIsConstant(t *testing.T) {
 	}
 	projectID := f.newProject(t, "查询预算工程")
 	seedTags(t, f.db, projectID, 1000)
+
+	// 预热进程内短 TTL 工程缓存，确保三档规模在同等热缓存条件下比较首屏 SQL 条数。
+	_ = httptestGet(f.engine, "/admin/product-tags?project="+projectID)
 
 	measured := map[int]int{}
 	for _, n := range []int{1000, 100, 1} {

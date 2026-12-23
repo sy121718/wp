@@ -121,3 +121,66 @@ func TestOrderCreateNeverResetsExistingAccountPassword(t *testing.T) {
 		}
 	}
 }
+
+func TestOrderCreateProvisionsGuestProfileFromBilling(t *testing.T) {
+	f := newOrderFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	_, vid := f.addProduct(t, "账单建号商品", 30, 5)
+
+	req := f.createBaseReq(vid, 1)
+	req.CustomerEmail = "billing-guest@example.com"
+	req.CustomerName = "下单客户"
+	req.CustomerPhone = "13900001111"
+	req.Shipping = orderdto.OrderAddress{
+		Name: "收货张三", Phone: "13800002222", Country: "CN", Province: "江苏", City: "南京", District: "鼓楼区", Address: "中山路 1 号", Zip: "210000",
+	}
+	req.Billing = orderdto.OrderAddress{
+		Name: "Jane Doe", Phone: "13600003333", Country: "US", Province: "NY", City: "New York", District: "Apt 4B", Address: "500 Fifth Ave", Zip: "10110",
+	}
+
+	res, err := f.orders.CreateOrder(ctx, req)
+	if err != nil {
+		t.Fatalf("访客带账单地址下单失败: %v", err)
+	}
+	if !res.AccountMailed {
+		t.Fatalf("新建访客账号发信成功后应回执 AccountMailed=true")
+	}
+	detail, err := f.orders.GetOrder(ctx, &orderdto.GetOrderReq{ProjectID: f.projectID, OrderID: res.ID})
+	if err != nil || detail.Head.UserID == nil {
+		t.Fatalf("读订单或关联账号失败: err=%v userID=%v", err, detail)
+	}
+
+	var prof struct {
+		FirstName string
+		LastName  string
+		Phone     string
+		Country   string
+		Province  string
+		City      string
+		Address   string
+		Postcode  string
+	}
+	if err := f.db.Raw(
+		"SELECT COALESCE(first_name,'') AS first_name, COALESCE(last_name,'') AS last_name, COALESCE(phone,'') AS phone, COALESCE(country,'') AS country, COALESCE(province,'') AS province, COALESCE(city,'') AS city, COALESCE(address,'') AS address, COALESCE(postcode,'') AS postcode FROM user_profiles WHERE user_id = ?",
+		*detail.Head.UserID,
+	).Scan(&prof).Error; err != nil {
+		t.Fatalf("查询 user_profiles 失败: %v", err)
+	}
+	if prof.FirstName != "Jane" || prof.LastName != "Doe" ||
+		prof.Phone != "13600003333" || prof.Country != "US" ||
+		prof.Province != "NY" || prof.City != "New York" ||
+		prof.Address != "Apt 4B 500 Fifth Ave" || prof.Postcode != "10110" {
+		t.Fatalf("访客 user_profiles 未按账单地址落库: %+v", prof)
+	}
+
+	mail := f.mail.findTemplate("guest_account")
+	if mail == nil || mail.To != "billing-guest@example.com" {
+		t.Fatalf("未向账单访客发送 guest_account 邮件: %+v", mail)
+	}
+	if mail.Vars["name"] != "Jane Doe" {
+		t.Fatalf("访客欢迎邮件称呼应优先使用账单姓名，实际 %v", mail.Vars["name"])
+	}
+}

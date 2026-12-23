@@ -62,7 +62,7 @@ func prepareRollbackFixture(t *testing.T, slug, urlPath string) (*presFixture, s
 		t.Fatalf("创建实体失败: %v", err)
 	}
 	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID, URLPath: urlPath,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID, URLPath: urlPath,
 	})
 	if err != nil {
 		t.Fatalf("CreateInstance 失败: %v", err)

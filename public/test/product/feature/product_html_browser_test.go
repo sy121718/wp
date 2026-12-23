@@ -41,7 +41,7 @@ func TestProductHTMLRealBrowser(t *testing.T) {
 		}
 		return token
 	}})
-	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+	t.Cleanup(restoreDefaultProductAdminPort)
 	engine, f := newCreateFlowEngine(t, builtin.CSRFMiddleware(), func(c *web.Ctx) {
 		if c.Request().Method == "POST" && c.GetHeader("X-Product-Test-Delay") == "1" {
 			time.Sleep(350 * time.Millisecond)

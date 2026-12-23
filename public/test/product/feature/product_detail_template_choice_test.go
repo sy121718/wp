@@ -204,7 +204,7 @@ func TestProductDetailMultiNamedTemplatesVersioned(t *testing.T) {
 		t.Fatalf("未被修改的模板应保持 v1，实际 v%d", untouched.DraftVersion)
 	}
 
-	got, err := f.templates.ResolveTemplateByID(ctx, minimal.ID)
+	got, err := f.templates.ResolveTemplateByIDScoped(ctx, f.projectID, minimal.ID)
 	if err != nil {
 		t.Fatalf("ResolveTemplateByID 失败: %v", err)
 	}
@@ -215,7 +215,7 @@ func TestProductDetailMultiNamedTemplatesVersioned(t *testing.T) {
 		t.Fatalf("按 ID 解析应取该模板自己的文档: %s", got.Document)
 	}
 
-	if _, err = f.templates.ResolveTemplateByID(ctx, uuid.NewString()); err == nil {
+	if _, err = f.templates.ResolveTemplateByIDScoped(ctx, f.projectID, uuid.NewString()); err == nil {
 		t.Fatalf("不存在的模板 ID 应报错")
 	} else if !strings.Contains(err.Error(), contenttemplateenums.ErrNotFound) {
 		t.Fatalf("错误应为未找到: %v", err)
@@ -304,7 +304,7 @@ func TestProductPreviewBeforePublish(t *testing.T) {
 		t.Fatal("预览仍应输出结构化数据（只是不含 URL）")
 	}
 
-	def, err := f.templates.ResolveTemplate(ctx, "product")
+	def, err := f.templates.ResolveTemplateScoped(ctx, f.projectID, "product")
 	if err != nil {
 		t.Fatalf("解析类型默认模板失败: %v", err)
 	}
@@ -425,7 +425,7 @@ func TestProductPublishFallsBackToTypeDefault(t *testing.T) {
 		return
 	}
 	ctx := context.Background()
-	seeded, err := f.templates.ResolveTemplate(ctx, "product")
+	seeded, err := f.templates.ResolveTemplateScoped(ctx, f.projectID, "product")
 	if err != nil {
 		t.Fatalf("解析类型默认模板失败: %v", err)
 	}
@@ -445,7 +445,7 @@ func TestProductPublishFallsBackToTypeDefault(t *testing.T) {
 		t.Fatalf("默认模板产物应含商品数据")
 	}
 
-	if now, rerr := f.templates.ResolveTemplate(ctx, "product"); rerr != nil || now.TemplateID != seeded.TemplateID {
+	if now, rerr := f.templates.ResolveTemplateScoped(ctx, f.projectID, "product"); rerr != nil || now.TemplateID != seeded.TemplateID {
 		t.Fatalf("未新增模板时默认解析应保持同一套: %v / %+v", rerr, now)
 	}
 }
@@ -475,7 +475,7 @@ func newDetailTemplatePageEngine(t *testing.T) (*web.Router, *detailFixture) {
 			return false
 		},
 	})
-	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+	t.Cleanup(restoreDefaultProductAdminPort)
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 

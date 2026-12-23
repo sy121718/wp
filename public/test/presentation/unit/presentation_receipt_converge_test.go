@@ -22,7 +22,7 @@ func seedPartialPublish(t *testing.T, f *presFixture, _ *routeFaultInjector, slu
 		t.Fatalf("创建实体失败: %v", err)
 	}
 	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID, URLPath: logicalPath,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID, URLPath: logicalPath,
 	})
 	if err != nil {
 		t.Fatalf("正常发布失败（收敛用例的前置是「发布成功过」）: %v", err)
@@ -176,7 +176,7 @@ func TestPresentationConvergeFastPathWithoutTicker(t *testing.T) {
 	}
 	const logicalPath = "/products/converge-wake-shirt"
 	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID, URLPath: logicalPath,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID, URLPath: logicalPath,
 	})
 	if err != nil {
 		t.Fatalf("CreateInstance 失败: %v", err)

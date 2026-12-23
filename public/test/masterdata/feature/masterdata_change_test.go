@@ -234,8 +234,8 @@ func TestMasterDataChangeCreateCoversWarehouseAndSKU(t *testing.T) {
 		t.Fatalf("阶段 D 起 SKU 不再带归属仓短码，实际 %q", v.SKUCode)
 	}
 
-	if skuRow.FieldLabel != "SKU 编码" {
-		t.Fatalf("sku_code 的展示名应是「SKU 编码」，实际 %q", skuRow.FieldLabel)
+	if skuRow.Field != "sku_code" {
+		t.Fatalf("字段编码应是 sku_code，实际 %q", skuRow.Field)
 	}
 	mustChange(t, variantRows, masterdataenums.ActionCreate, "price", "", "0.00")
 
@@ -355,8 +355,8 @@ func TestMasterDataChangeSourceLifecycle(t *testing.T) {
 	mustChange(t, rows, masterdataenums.ActionCreate, "settle_price", "", "3.50")
 	mustChange(t, rows, masterdataenums.ActionCreate, "config", "", `{"erp":"sap"}`)
 	for _, r := range rows {
-		if r.EntityTypeLabel != "货源" {
-			t.Fatalf("实体类型展示名应是「货源」，实际 %q", r.EntityTypeLabel)
+		if r.EntityType != masterdataenums.EntityInventorySource {
+			t.Fatalf("实体类型应是 %q，实际 %q", masterdataenums.EntityInventorySource, r.EntityType)
 		}
 	}
 

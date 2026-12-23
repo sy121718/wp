@@ -130,6 +130,10 @@ func orderChainEngine(t *testing.T, listPage, detailPage web.Middleware, routes 
 		RouteRegistrar: func(e *web.Router) {
 			e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			pageview.InstallOnRouter(e)
+			pageview.SetAdminPort(pageview.AdminPort{
+				CanAccess: func(_ *web.Ctx, _, _ string) bool { return true },
+			})
+			t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 			e.Use(func(c *web.Ctx) {
 				c.Next()

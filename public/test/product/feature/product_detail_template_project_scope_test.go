@@ -30,10 +30,29 @@ const (
 type projectScopeFixture struct {
 	*detailFixture
 	projectB string
+	siteB    string
 
 	productA, productB          string
 	tplAFirst, tplASwitch, tplB string
 	instA, instB                string
+}
+
+func (f *projectScopeFixture) siteIDOf(t *testing.T, projectID string) string {
+	t.Helper()
+	if projectID == f.projectID {
+		return f.siteID
+	}
+	if projectID == f.projectB && f.siteB != "" {
+		return f.siteB
+	}
+	var sid string
+	if err := f.db.Raw(`SELECT id FROM sites WHERE project_id = ? AND is_default = true LIMIT 1`, projectID).Scan(&sid).Error; err != nil || sid == "" {
+		t.Fatalf("查询工程 %s 默认站点失败: siteID=%q err=%v", projectID, sid, err)
+	}
+	if projectID == f.projectB {
+		f.siteB = sid
+	}
+	return sid
 }
 
 func newProjectScopeEngine(t *testing.T) (*web.Router, *projectScopeFixture) {
@@ -117,7 +136,7 @@ func (f *projectScopeFixture) scopeProduct(t *testing.T, projectID, name, slug s
 func (f *projectScopeFixture) scopeInstance(t *testing.T, projectID, productID, urlPath, templateID string) *presentationdto.InstanceResp {
 	t.Helper()
 	inst, err := f.pres.CreateInstance(context.Background(), &presentationdto.CreateInstanceReq{
-		ProjectID: projectID, EntityType: "product", EntityID: productID,
+		ProjectID: projectID, SiteID: f.siteIDOf(t, projectID), EntityType: "product", EntityID: productID,
 		URLPath: urlPath, TemplateID: templateID,
 	})
 	if err != nil {
@@ -153,14 +172,14 @@ func TestProductDetailTemplateUpdateURLKeepsProjectScope(t *testing.T) {
 	}
 
 	rec := postForm(engine, "/api/product/detail-template/update-url", url.Values{
-		"projectId": {f.projectID}, "productId": {f.productA}, "newPath": {scopePathANew},
+		"projectId": {f.projectID}, "siteId": {f.siteID}, "productId": {f.productA}, "newPath": {scopePathANew},
 	})
 	assertHTMLSuccess(t, rec, "改 URL")
 
 	if got := f.instanceOf(t, f.projectID, f.productA).URLPath; got != scopePathANew {
 		t.Fatalf("A 站实例路径应改为 %s，实际 %s", scopePathANew, got)
 	}
-	if !activeFileExists(scopePathANew) {
+	if !activeSiteFileExists(t, f.siteID, scopePathANew) {
 		t.Fatalf("A 站新路径 %s 上没有激活产物", scopePathANew)
 	}
 	if html := activeHTML(t, scopePathANew); !strings.Contains(html, "A站初版") {
@@ -192,7 +211,7 @@ func TestProductDetailTemplateApplyKeepsProjectScope(t *testing.T) {
 	}
 
 	rec := postForm(engine, "/api/product/detail-template/apply", url.Values{
-		"projectId": {f.projectID}, "productId": {f.productA}, "templateId": {f.tplASwitch},
+		"projectId": {f.projectID}, "siteId": {f.siteID}, "productId": {f.productA}, "templateId": {f.tplASwitch},
 	})
 	assertHTMLSuccess(t, rec, "切换模板")
 
@@ -232,7 +251,7 @@ func TestProductDetailTemplatePublishKeepsProjectScope(t *testing.T) {
 	}
 
 	rec := postForm(engine, "/api/product/detail-template/publish", url.Values{
-		"projectId": {f.projectID}, "productId": {pubA}, "templateId": {f.tplAFirst},
+		"projectId": {f.projectID}, "siteId": {f.siteID}, "productId": {pubA}, "templateId": {f.tplAFirst},
 	})
 	assertHTMLSuccess(t, rec, "首次发布")
 
@@ -244,7 +263,7 @@ func TestProductDetailTemplatePublishKeepsProjectScope(t *testing.T) {
 	if got := f.instanceOf(t, f.projectID, pubA).URLPath; got != want {
 		t.Fatalf("A 站新实例的 URLPath = %q，want %q（空 urlPath 时应按站点规则派生）", got, want)
 	}
-	if !activeFileExists(want) {
+	if !activeSiteFileExists(t, f.siteID, want) {
 		t.Fatalf("A 站派生路径 %s 上没有激活产物", want)
 	}
 

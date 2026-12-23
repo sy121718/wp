@@ -2,7 +2,6 @@ package unit
 
 import (
 	"context"
-	publish "go_wp/pkg/publish"
 	"os"
 	"path/filepath"
 	"strings"
@@ -25,7 +24,7 @@ func TestPublishedInstanceActionTargetIsScopedExactAndReadable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	instance, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID, URLPath: "/selected-detail"})
+	instance, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID, URLPath: "/selected-detail"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +73,7 @@ func TestPublishedInstanceActionTargetIsScopedExactAndReadable(t *testing.T) {
 	if _, err := f.pres.List(ctx, &presentationdto.ListReq{ProjectID: f.projectID, ActionTargetsOnly: true}); err == nil {
 		t.Fatal("动作候选必须指定精确语言")
 	}
-	if err := os.Remove(filepath.Join(publish.ActiveRoot(), strings.TrimPrefix(pub.ActivePath, "/"), "index.html")); err != nil {
+	if err := os.Remove(filepath.Join(f.activeRoot(t), strings.TrimPrefix(pub.ActivePath, "/"), "index.html")); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.pres.PublishedInstancePath(ctx, f.projectID, instance.ID, pub.Lang); err == nil {

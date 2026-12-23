@@ -96,6 +96,10 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 		RouteRegistrar: func(engine *web.Router) {
 			engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			// 生产装配在基础层挂请求取词与成功出口；缺了它们成功/失败片段都会渲染失败。
+			pageview.SetAdminPort(pageview.AdminPort{
+				CanAccess: func(_ *web.Ctx, _ string, _ string) bool { return true },
+			})
+			t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 			pageview.InstallOnRouter(engine)
 			engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -115,6 +119,7 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 			adminhttp.SetupRoutes(p, adminAuthz, false)
 
 			navImpl = navigationservice.NewService(db, projects)
+			navImpl.Link(navigationservice.NavigationLinkDeps{Sites: projectservice.NewSiteService(db, nil)})
 			navSvc = navImpl
 			navHandle = navigationhttp.NewHandle(navSvc, nil, nil)
 

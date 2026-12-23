@@ -88,7 +88,7 @@ func TestRLS_ContentTemplate_LocateAcrossProjects(t *testing.T) {
 		t.Fatalf("应取到模板 %s，实际 %s", tA, got.ID)
 	}
 
-	resolved, err := svc.ResolveTemplateByID(ctx, tB)
+	resolved, err := svc.ResolveTemplateByIDScoped(ctx, pB, tB)
 	if err != nil {
 		t.Fatalf("多工程下按 id 解析模板版本应成功，实际: %v", err)
 	}
@@ -123,10 +123,6 @@ func TestRLS_ContentTemplate_ListAndResolveRequireExplicitProject(t *testing.T) 
 		!strings.Contains(err.Error(), contenttemplateenums.ErrProjectRequired) {
 		t.Fatalf("多工程下列表应显式要求工程（ErrProjRequired），实际: %v", err)
 	}
-	if _, err := svc.ResolveTemplate(ctx, "article"); err == nil ||
-		!strings.Contains(err.Error(), contenttemplateenums.ErrProjectRequired) {
-		t.Fatalf("多工程下解析模板应显式要求工程（ErrProjRequired），实际: %v", err)
-	}
 }
 
 func TestRLS_ContentTemplate_SingleProjectUnchanged(t *testing.T) {
@@ -147,7 +143,7 @@ func TestRLS_ContentTemplate_SingleProjectUnchanged(t *testing.T) {
 	if err != nil || len(list) != 1 {
 		t.Fatalf("单工程下列表应返回 1 条，实际 %d（err=%v）", len(list), err)
 	}
-	resolved, err := svc.ResolveTemplate(ctx, "article")
+	resolved, err := svc.ResolveTemplateScoped(ctx, pOnly, "article")
 	if err != nil {
 		t.Fatalf("单工程下解析模板应成功: %v", err)
 	}

@@ -22,6 +22,10 @@ import (
 
 func renderNavigationsPage(t *testing.T, page web.Middleware, projectID string, perms map[string]bool) string {
 	t.Helper()
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, _ string, _ string) bool { return len(perms) > 0 },
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -41,6 +45,10 @@ func renderNavigationsPage(t *testing.T, page web.Middleware, projectID string, 
 
 func renderNavigationNewPage(t *testing.T, page web.Middleware, projectID string, perms map[string]bool) string {
 	t.Helper()
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, _ string, _ string) bool { return len(perms) > 0 },
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -102,7 +110,7 @@ func TestNavigationsPageShowsSourceCandidates(t *testing.T) {
 	db, pages, navSvc, projectID := newNavigationEnv(t)
 	ctx := context.Background()
 	if _, err := pages.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultNavSiteID(t, db, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/about", DraftDocument: json.RawMessage(aboutDocument),
 	}); err != nil {
 		t.Fatalf("创建页面失败: %v", err)

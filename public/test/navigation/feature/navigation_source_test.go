@@ -15,11 +15,11 @@ import (
 const aboutDocument = `{"settings":{"layout":{"mode":"full"},"seo":{"title":"关于我们"}},"root":[]}`
 
 func TestNavigationSourcePageResolved(t *testing.T) {
-	_, pages, navSvc, projectID := newNavigationEnv(t)
+	db, pages, navSvc, projectID := newNavigationEnv(t)
 	ctx := context.Background()
 
 	page, err := pages.Create(ctx, &pagedto.CreateReq{
-		ProjectID: projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultNavSiteID(t, db, projectID), Kind: "home", ContentTargetType: "none",
 		DraftPath: "/about", DraftDocument: json.RawMessage(aboutDocument),
 	})
 	if err != nil {

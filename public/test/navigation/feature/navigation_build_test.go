@@ -47,6 +47,7 @@ func newNavigationEnvPorts(t *testing.T) (*gorm.DB, pagecontract.PageService, *n
 	routes := pubservice.NewService(db)
 	blocks := blockservice.NewService(db, projects, nil)
 	pages := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, navSvc, nil)
+	pages.Link(pageservice.PageLinkDeps{Sites: projectservice.NewSiteService(db, nil)})
 	return db, pages, navSvc, project.ID, ports
 }
 

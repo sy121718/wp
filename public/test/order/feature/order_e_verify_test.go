@@ -139,15 +139,19 @@ func TestCorrectionRecomputesFrozenProfit(t *testing.T) {
 	if profitAfter != profitBefore+int64(newFee-feeBefore) {
 		t.Fatalf("更正后利润应同步重算：前 %d 后 %d（运费差 %d）", profitBefore, profitAfter, newFee-feeBefore)
 	}
-	// 概览：已结算利润 == 利润瀑布终点。
+	// 概览：已结算利润 == 利润瀑布终点（按需懒加载 waterfall Tab）。
 	view, verr := f.orders.OrderOverview(ctx, f.projectID, "", "", "day", "", "")
 	if verr != nil {
 		t.Fatalf("读订单概览失败: %v", verr)
 	}
-	if len(view.ProfitWaterfall) == 0 {
+	wfView, werr := f.orders.OrderOverviewTab(ctx, "waterfall", f.projectID, "", "", "day", "", "")
+	if werr != nil {
+		t.Fatalf("读订单概览瀑布 Tab 失败: %v", werr)
+	}
+	if len(wfView.ProfitWaterfall) == 0 {
 		t.Fatalf("利润瀑布为空")
 	}
-	if end := view.ProfitWaterfall[len(view.ProfitWaterfall)-1].Value; end != view.SettledProfit {
+	if end := wfView.ProfitWaterfall[len(wfView.ProfitWaterfall)-1].Value; end != view.SettledProfit {
 		t.Fatalf("利润瀑布终点 %d 应等于已结算利润 %d", end, view.SettledProfit)
 	}
 }

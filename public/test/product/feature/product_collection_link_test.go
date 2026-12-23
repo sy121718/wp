@@ -94,7 +94,7 @@ func TestCollectionLoopProductLinksFollowPublishedPaths(t *testing.T) {
 		t.Fatalf("启用集合模板失败：%v", err)
 	}
 	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "product", EntityID: first, URLPath: "/p/中文商品",
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "product", EntityID: first, URLPath: "/p/中文商品",
 	})
 	if err != nil {
 		t.Fatalf("按新模板发布商品详情失败：%v", err)

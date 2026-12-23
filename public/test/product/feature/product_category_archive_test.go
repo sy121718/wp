@@ -38,7 +38,7 @@ func TestCategoryCreateEnsuresArchivePage(t *testing.T) {
 	f.svc.Link(productservice.ProductLinkDeps{Presentations: stub})
 
 	cat, err := f.svc.CreateCategory(ctx, &productdto.CreateCategoryReq{
-		ProjectID: f.projectID, Name: "电子设备", Slug: "electronics",
+		ProjectID: f.projectID, SiteID: "site-test-1", Name: "电子设备", Slug: "electronics",
 	})
 	if err != nil {
 		t.Fatalf("创建分类失败: %v", err)
@@ -48,13 +48,13 @@ func TestCategoryCreateEnsuresArchivePage(t *testing.T) {
 	}
 	call := stub.calls[0]
 
-	if call.EntityType != productcontract.EntityTypeCategory || call.EntityID != cat.ID || call.Slug != "electronics" {
-		t.Fatalf("同步入参应带上分类身份（注册表口径的实体类型）与 slug，实际 %+v", call)
+	if call.EntityType != productcontract.EntityTypeCategory || call.EntityID != cat.ID || call.Slug != "electronics" || call.SiteID != "site-test-1" {
+		t.Fatalf("同步入参应带上分类身份（注册表口径的实体类型）、站点与 slug，实际 %+v", call)
 	}
 
 	newSlug := "electronics-pro"
 	if _, err = f.svc.UpdateCategory(ctx, &productdto.UpdateCategoryReq{
-		ID: cat.ID, Slug: &newSlug,
+		ID: cat.ID, SiteID: "site-test-1", Slug: &newSlug,
 	}); err != nil {
 		t.Fatalf("更新分类失败: %v", err)
 	}

@@ -74,7 +74,8 @@ func newDetailFixture(t *testing.T) *detailFixture {
 	blocks := blockservice.NewService(db, projects, nil)
 	pres := presentationservice.NewService(db, templates, registry, projects, blocks,
 		pubservice.NewService(db))
-	pres.Link(presentationservice.PresentationLinkDeps{Collections: collections})
+	siteSvc := projectservice.NewSiteService(db, nil)
+	pres.Link(presentationservice.PresentationLinkDeps{Sites: siteSvc, Collections: collections})
 	products.Link(productservice.ProductLinkDeps{
 		Templates:     templates,
 		Presentations: pres,
@@ -130,11 +131,20 @@ func (f *detailFixture) publish(t *testing.T, productID, urlPath string) *presen
 func activeHTML(t *testing.T, urlPath string) string {
 	t.Helper()
 	rel := strings.TrimPrefix(urlPath, "/")
-	b, err := os.ReadFile(filepath.Join(publish.ActiveRoot(), rel, "index.html"))
-	if err != nil {
-		t.Fatalf("读取激活产物 %s 失败: %v", urlPath, err)
+	candidates := []string{filepath.Join(publish.ActiveRoot(), rel, "index.html")}
+	if matches, _ := filepath.Glob(filepath.Join(publish.ActiveRoot(), "spaces", "*", rel, "index.html")); len(matches) > 0 {
+		candidates = append(matches, candidates...)
 	}
-	return string(b)
+	var lastErr error
+	for _, p := range candidates {
+		b, err := os.ReadFile(p)
+		if err == nil {
+			return string(b)
+		}
+		lastErr = err
+	}
+	t.Fatalf("读取激活产物 %s 失败: %v", urlPath, lastErr)
+	return ""
 }
 
 func TestProductDetailTemplateSeeded(t *testing.T) {
@@ -142,7 +152,7 @@ func TestProductDetailTemplateSeeded(t *testing.T) {
 	if f == nil {
 		return
 	}
-	tpl, err := f.templates.ResolveTemplate(context.Background(), "product")
+	tpl, err := f.templates.ResolveTemplateScoped(context.Background(), f.projectID, "product")
 	if err != nil {
 		t.Fatalf("应按实体类型解析到默认商品详情模板: %v", err)
 	}
@@ -195,7 +205,7 @@ func TestProductDetailTemplateReusedForAnyProduct(t *testing.T) {
 	}
 	first := f.createProduct(t, "夏季衬衫", "summer-shirt", "纯棉", 99, 199)
 	second := f.createProduct(t, "冬季外套", "winter-coat", "加厚", 299, 499)
-	tplBefore, err := f.templates.ResolveTemplate(context.Background(), "product")
+	tplBefore, err := f.templates.ResolveTemplateScoped(context.Background(), f.projectID, "product")
 	if err != nil {
 		t.Fatalf("解析模板失败: %v", err)
 	}
@@ -212,7 +222,7 @@ func TestProductDetailTemplateReusedForAnyProduct(t *testing.T) {
 		t.Fatalf("第二个产物应只含自己的数据: %s", secondHTML)
 	}
 
-	tplAfter, err := f.templates.ResolveTemplate(context.Background(), "product")
+	tplAfter, err := f.templates.ResolveTemplateScoped(context.Background(), f.projectID, "product")
 	if err != nil {
 		t.Fatalf("再次解析模板失败: %v", err)
 	}
@@ -308,7 +318,7 @@ func TestProductPublishRejectsForeignFieldBinding(t *testing.T) {
 	}
 	productID := f.createProduct(t, "夏季衬衫", "summer-shirt", "纯棉", 99, 99)
 	_, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "product", EntityID: productID, URLPath: "/products/summer-shirt",
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "product", EntityID: productID, URLPath: "/products/summer-shirt",
 	})
 	if err == nil {
 		t.Fatalf("越界字段绑定应在构建期被拒绝")

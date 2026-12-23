@@ -70,7 +70,7 @@ func instancePointer(t *testing.T, f *presFixture, instanceID string) (activeArt
 
 func activeHash(t *testing.T, path string) string {
 	t.Helper()
-	store := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	store := &publish.LocalPublicationStore{ActiveRoot: findActiveSiteRoot(t)}
 	state, err := store.Inspect(path)
 	if err != nil || state == nil || state.Locator == nil {
 		return ""
@@ -117,7 +117,7 @@ func TestPresentationMultiLangPartialFailureNeverClaimsUnpublished(t *testing.T)
 
 	injector.setFailPath(enPath)
 	_, err = f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID, URLPath: logicalPath,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID, URLPath: logicalPath,
 	})
 	injector.setFailPath("")
 	if err == nil {
@@ -270,7 +270,7 @@ func TestPresentationMultiLangRebuildIdempotent(t *testing.T) {
 		t.Fatalf("创建实体失败: %v", err)
 	}
 	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID,
 		URLPath: "/products/i18n-idempotent-shirt",
 	})
 	if err != nil {

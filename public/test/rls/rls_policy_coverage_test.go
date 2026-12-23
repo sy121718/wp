@@ -19,6 +19,12 @@ var noRLSPolicyTables = map[string]string{
 	// 不在进入任一工程作用域之前使用；project_id 是 varchar(64) 的可选绑定范围（允许为空），不是租户归属列，
 	// 无法套用 uuid 工程策略。因此登记为豁免并说明理由，不把令牌表放进工程 RLS。
 	"ai_access_token": "平台级访问令牌：按全局 token_hash 鉴权，project_id 为可选绑定范围（varchar）而非租户归属列",
+	// domain_claims 是平台级域名全局排他占用表（管理域名与访客域名共用主键裁决并发冲突），project_id 可空。
+	"domain_claims": "平台级域名全局排他占用表：管理域名与访客域名共用主键裁决并发冲突，不开启工程 RLS",
+	// im_delivery_logs 是平台级 IM 机器人投递审计流水表（归属 im_bots），project_id 可空供筛选。
+	"im_delivery_logs": "平台级 IM 投递审计流水表：归属平台级 im_bots，project_id 可空供按工程筛选",
+	// sys_audit_logs 是控制面平台级操作审计日志表，project_id 可空供筛选，不属单一业务工程。
+	"sys_audit_logs": "控制面平台级操作审计日志：记录全局管理员写操作/登录/导出，project_id 可空供筛选",
 }
 
 func TestProjectIDTablesHaveRLSPolicy(t *testing.T) {

@@ -19,11 +19,12 @@ import (
 func seedPage(t *testing.T, db *gorm.DB, projectID, path, doc string) string {
 	t.Helper()
 	id := uuid.NewString()
+	siteID := ensureDefaultSite(t, db, projectID)
 	err := rls.InProjectScope(context.Background(), db, projectID, func(tx *gorm.DB) error {
-		return tx.Exec(`INSERT INTO pages (id, project_id, kind, content_target_type, draft_path,
+		return tx.Exec(`INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path,
 			draft_document, draft_version, stale, create_time, update_time)
-			VALUES (?, ?, 'home', 'none', ?, ?::jsonb, 1, false, NOW(), NOW())`,
-			id, projectID, path, doc).Error
+			VALUES (?, ?, ?, 'home', 'none', ?, ?::jsonb, 1, false, NOW(), NOW())`,
+			id, projectID, siteID, path, doc).Error
 	})
 	if err != nil {
 		t.Fatalf("写入页面失败（RLS 生效时写入必须带工程作用域）: %v", err)

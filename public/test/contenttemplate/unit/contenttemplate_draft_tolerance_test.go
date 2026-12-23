@@ -13,7 +13,7 @@ import (
 const halfBakedDocument = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"sld1","type":"core.slider","props":{},"children":[]}]}`
 
 func TestContentTemplateDraftIsTolerantButResolveIsStrict(t *testing.T) {
-	svc, _, _ := newService(t)
+	svc, _, projectID := newService(t)
 	if svc == nil {
 		return
 	}
@@ -31,7 +31,7 @@ func TestContentTemplateDraftIsTolerantButResolveIsStrict(t *testing.T) {
 		t.Fatalf("草稿保存应返回模板 id")
 	}
 
-	if _, err = svc.ResolveTemplateByID(ctx, resp.ID); err == nil {
+	if _, err = svc.ResolveTemplateByIDScoped(ctx, projectID, resp.ID); err == nil {
 		t.Fatalf("发布取用半成品模板应被拒绝")
 	} else if !strings.Contains(err.Error(), contenttemplateenums.ErrDataInvalid) {
 		t.Fatalf("拒绝原因应是文档非法（%s），实际: %v", contenttemplateenums.ErrDataInvalid, err)

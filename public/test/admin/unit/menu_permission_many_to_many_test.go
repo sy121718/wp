@@ -111,19 +111,19 @@ func TestPermissionReferenceCountDedupesByMenuAndDeleteClearsLinks(t *testing.T)
 		t.Fatalf("查询菜单失败: %v", err)
 	}
 
-	n, err := e.svc.CountByPermissionCodes(ctx, []string{codeA, codeB})
+	ids, err := e.svc.GetIDsByPermissionCodes(ctx, []string{codeA, codeB})
 	wantErr(t, err, "")
-	if n != 1 {
-		t.Fatalf("引用计数应按菜单去重，期望 1，实际 %d", n)
+	if len(ids) != 1 {
+		t.Fatalf("引用计数应按菜单去重，期望 1，实际 %d", len(ids))
 	}
 
 	wantErr(t, e.svc.MenuDelete(ctx, &admindto.MenuDeleteReq{IDs: []uint64{menu.ID}}), "")
 	if left := menuPermissionCodes(t, e, menu.ID); len(left) != 0 {
 		t.Fatalf("软删菜单后关联行应清空，实际 %v", left)
 	}
-	n, err = e.svc.CountByPermissionCodes(ctx, []string{codeA})
+	ids, err = e.svc.GetIDsByPermissionCodes(ctx, []string{codeA})
 	wantErr(t, err, "")
-	if n != 0 {
-		t.Fatalf("软删后引用计数应为 0，实际 %d", n)
+	if len(ids) != 0 {
+		t.Fatalf("软删后引用计数应为 0，实际 %d", len(ids))
 	}
 }

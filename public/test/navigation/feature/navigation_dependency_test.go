@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/internal/builder/publish"
 	artifactservice "go_wp/internal/module/artifact/service"
 	blockservice "go_wp/internal/module/block/service"
 	navigationcontract "go_wp/internal/module/navigation/contract"
@@ -44,18 +43,26 @@ func newNavDependencyEnv(t *testing.T) (db *gorm.DB, pages pagecontract.PageServ
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)
 	blocks := blockservice.NewService(db, projects, nil)
-	pages = pageservice.NewService(db, artifacts, routes, projects, blocks, nil, navSvc, nil)
+	pagesSvc := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, navSvc, nil)
+	pagesSvc.Link(pageservice.PageLinkDeps{Sites: projectservice.NewSiteService(db, nil)})
+	pages = pagesSvc
 
-	fanout := publish.NewFanout()
-	fanout.Register(publish.SourceTypePage, pages)
-	nav.Link(navigationservice.NavigationLinkDeps{StaleMenu: pipeline.NewMenuStaleAdapter(fanout)})
 	return db, pages, navSvc, projects, project.ID
 }
 
-func createNavPage(t *testing.T, svc pagecontract.PageService, projectID, kind, path, doc string) string {
+func defaultNavSiteID(t *testing.T, db *gorm.DB, projectID string) string {
+	t.Helper()
+	site, err := projectservice.NewSiteService(db, nil).GetDefaultSite(context.Background(), projectID)
+	if err != nil || site == nil || site.ID == "" {
+		t.Fatalf("获取工程 %s 默认站点失败: %v", projectID, err)
+	}
+	return site.ID
+}
+
+func createNavPage(t *testing.T, db *gorm.DB, svc pagecontract.PageService, projectID, kind, path, doc string) string {
 	t.Helper()
 	created, err := svc.Create(context.Background(), &pagedto.CreateReq{
-		ProjectID: projectID, Kind: kind, ContentTargetType: "none",
+		ProjectID: projectID, SiteID: defaultNavSiteID(t, db, projectID), Kind: kind, ContentTargetType: "none",
 		DraftPath: path, DraftDocument: []byte(doc),
 	})
 	if err != nil {
@@ -113,8 +120,8 @@ func TestNavigationMenuDependencyRegistered(t *testing.T) {
 	db, pages, navSvc, _, projectID := newNavDependencyEnv(t)
 	addNavItem(t, navSvc, projectID, "首页", "/", nil, "self")
 
-	bound := createNavPage(t, pages, projectID, "home", "/nav-bound", navDocument)
-	plain := createNavPage(t, pages, projectID, "search", "/nav-plain", customNavDocument)
+	bound := createNavPage(t, db, pages, projectID, "home", "/nav-bound", navDocument)
+	plain := createNavPage(t, db, pages, projectID, "search", "/nav-plain", customNavDocument)
 	buildNavPage(t, pages, bound)
 	buildNavPage(t, pages, plain)
 
@@ -135,8 +142,8 @@ func TestNavigationChangeMarksOnlyBoundPages(t *testing.T) {
 	db, pages, navSvc, _, projectID := newNavDependencyEnv(t)
 	itemID := addNavItem(t, navSvc, projectID, "首页", "/", nil, "self")
 
-	bound := createNavPage(t, pages, projectID, "home", "/dep-bound", navDocument)
-	plain := createNavPage(t, pages, projectID, "search", "/dep-plain", customNavDocument)
+	bound := createNavPage(t, db, pages, projectID, "home", "/dep-bound", navDocument)
+	plain := createNavPage(t, db, pages, projectID, "search", "/dep-plain", customNavDocument)
 	buildNavPage(t, pages, bound)
 	buildNavPage(t, pages, plain)
 	for _, id := range []string{bound, plain} {
@@ -172,8 +179,8 @@ func TestNavigationChangeIsolatedByProject(t *testing.T) {
 	}
 	addNavItem(t, navSvc, other.ID, "首页", "/", nil, "self")
 
-	boundA := createNavPage(t, pages, projectA, "home", "/proj-a", navDocument)
-	boundB := createNavPage(t, pages, other.ID, "home", "/proj-b", navDocument)
+	boundA := createNavPage(t, db, pages, projectA, "home", "/proj-a", navDocument)
+	boundB := createNavPage(t, db, pages, other.ID, "home", "/proj-b", navDocument)
 	buildNavPage(t, pages, boundA)
 	buildNavPage(t, pages, boundB)
 	markPageActivated(t, db, boundA)
@@ -204,7 +211,7 @@ func TestNavigationRebuildReflectsMenuChange(t *testing.T) {
 	ctx := context.Background()
 
 	itemID := addNavItem(t, navSvc, projectID, "旧菜单", "/old-menu", nil, "self")
-	pageID := createNavPage(t, pages, projectID, "home", "/nav-e2e", navDocument)
+	pageID := createNavPage(t, db, pages, projectID, "home", "/nav-e2e", navDocument)
 
 	before := buildNavPage(t, pages, pageID)
 	beforeHTML := readStagedHTML(t, before)
@@ -240,7 +247,11 @@ func TestNavigationRebuildReflectsMenuChange(t *testing.T) {
 	if _, err := pages.Publish(ctx, &pagedto.PublishReq{ID: pageID}); err != nil {
 		t.Fatalf("发布失败: %v", err)
 	}
-	activeBytes, aerr := os.ReadFile(filepath.Join(os.Getenv("GO_WP_ARTIFACT_ROOT"), "public", "active", "nav-e2e", "index.html"))
+	spaceRoot, serr := publish.SpaceRoot(publish.ActiveRoot(), defaultNavSiteID(t, db, projectID))
+	if serr != nil {
+		t.Fatalf("计算站点发布目录失败: %v", serr)
+	}
+	activeBytes, aerr := os.ReadFile(filepath.Join(spaceRoot, "nav-e2e", "index.html"))
 	if aerr != nil {
 		t.Fatalf("读取激活产物失败: %v", aerr)
 	}

@@ -8,12 +8,9 @@ import (
 	contentdto "go_wp/internal/module/content/dto"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	navigationdto "go_wp/internal/module/navigation/dto"
-	navigationservice "go_wp/internal/module/navigation/service"
 
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationservice "go_wp/internal/module/presentation/service"
-
-	"go_wp/internal/builder/publish"
 )
 
 const presNavDocument = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"nav1","type":"core.nav","props":{"menu":"header"}}]}`
@@ -46,7 +43,7 @@ func TestPresentationMenuDependencyAndStale(t *testing.T) {
 		t.Fatalf("创建实体失败: %v", err)
 	}
 	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID, URLPath: "/nav-instance",
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID, URLPath: "/nav-instance",
 	})
 	if err != nil {
 		t.Fatalf("创建实例失败: %v", err)
@@ -62,9 +59,6 @@ func TestPresentationMenuDependencyAndStale(t *testing.T) {
 		t.Fatalf("绑定页眉导航的实例应声明恰好 1 条 menu:{pid}:header 依赖，实际 %d 条", n)
 	}
 
-	fanout := publish.NewFanout()
-	fanout.Register(publish.SourceTypePresentation, f.pres)
-	navSvc.Link(navigationservice.NavigationLinkDeps{StaleMenu: pipeline.NewMenuStaleAdapter(fanout)})
 	newPath := "/new-menu"
 	var itemID string
 	rows, err := navSvc.List(ctx, &navigationdto.ListReq{ProjectID: f.projectID, Kind: "header"})

@@ -24,7 +24,7 @@ func mkArticle(t *testing.T, f *presFixture, slug, title, urlPath string) (entit
 		t.Fatalf("创建实体 %s 失败: %v", slug, err)
 	}
 	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID, URLPath: urlPath,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID, URLPath: urlPath,
 	})
 	if err != nil {
 		t.Fatalf("发布 %s 到 %s 失败: %v", slug, urlPath, err)
@@ -57,7 +57,7 @@ func routeOwnedByInstance(t *testing.T, f *presFixture, path, instanceID string)
 
 func activeState(t *testing.T, urlPath string) *publish.PublicationState {
 	t.Helper()
-	state, err := (&publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}).Inspect(urlPath)
+	state, err := (&publish.LocalPublicationStore{ActiveRoot: findActiveSiteRoot(t)}).Inspect(urlPath)
 	if err != nil {
 		t.Fatalf("读取 %s 的激活状态失败: %v", urlPath, err)
 	}

@@ -348,7 +348,7 @@ func TestOrderCouponTemplatesDeclareHTMXWriteForms(t *testing.T) {
 		}
 		if tc.drawer {
 			body := string(raw)
-			for _, want := range []string{"{{yield drawerOpen(", `action=action`, "{{yield drawerClose("} {
+			for _, want := range []string{"<x-drawer", `:action='action'`, "</x-drawer>"} {
 				if !strings.Contains(body, want) {
 					t.Errorf("%s：抽屉片段缺少 %s", tc.file, want)
 				}
@@ -375,7 +375,7 @@ func TestOrderCouponTemplatesDeclareHTMXWriteForms(t *testing.T) {
 			}
 		}
 		// 退役属性不得回流。
-		for _, retired := range []string{"data-write-url", "data-write-outcome", "data-write-extra", "data-msg-failed", "data-confirm"} {
+		for _, retired := range []string{"data-write-url", "data-write-outcome", "data-write-extra", "data-msg-failed"} {
 			if strings.Contains(block, retired) {
 				t.Errorf("%s：表单仍带已退役属性 %s", tc.file, retired)
 			}

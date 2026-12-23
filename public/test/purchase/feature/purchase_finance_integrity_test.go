@@ -175,11 +175,12 @@ func TestPurchaseFinanceExactJSONBAndOverCap(t *testing.T) {
 		t.Fatalf("批量插入噪音付款失败: %v", err)
 	}
 
-	// 1. 验证 OrderFinanceRecords（超过旧 500 上限 + 精确成员匹配 + 跨工程隔离 + 冲销排除 + 稳定排序）
-	bills, pays, err := f.purchase.OrderFinanceRecords(ctx, f.projectID, targetOrder.ID)
+	// 1. 验证 OrderFinancePanel（超过旧 500 上限 + 精确成员匹配 + 跨工程隔离 + 冲销排除 + 稳定排序）
+	panel, err := f.purchase.OrderFinancePanel(ctx, f.projectID, targetOrder.ID)
 	if err != nil {
-		t.Fatalf("OrderFinanceRecords 失败: %v", err)
+		t.Fatalf("OrderFinancePanel 失败: %v", err)
 	}
+	bills, pays := panel.Bills, panel.Payments
 	if len(bills) != 3 || bills[0].BillNo != "B-PAID-FULL" || bills[1].BillNo != "B-OLD-Z" || bills[2].BillNo != "B-OLD-A" {
 		t.Fatalf("目标单账单结果/稳定排序不符（期望 [B-PAID-FULL, B-OLD-Z, B-OLD-A]）: %+v", bills)
 	}
@@ -187,9 +188,9 @@ func TestPurchaseFinanceExactJSONBAndOverCap(t *testing.T) {
 		t.Fatalf("目标单付款结果不符（期望 [P-PAID-FULL, P-OLD-TARGET]）: %+v", pays)
 	}
 	// 多单关联：第二张单也能查到 B-OLD-A。
-	otherBills, otherPays, err := f.purchase.OrderFinanceRecords(ctx, f.projectID, otherOrder.ID)
-	if err != nil || len(otherBills) != 1 || otherBills[0].BillNo != "B-OLD-A" || len(otherPays) != 0 {
-		t.Fatalf("多单关联账单查询不符: bills=%+v pays=%+v err=%v", otherBills, otherPays, err)
+	otherPanel, err := f.purchase.OrderFinancePanel(ctx, f.projectID, otherOrder.ID)
+	if err != nil || len(otherPanel.Bills) != 1 || otherPanel.Bills[0].BillNo != "B-OLD-A" || len(otherPanel.Payments) != 0 {
+		t.Fatalf("多单关联账单查询不符: panel=%+v err=%v", otherPanel, err)
 	}
 
 	// 2. 验证 ThreeWayCompare（超过旧 5000 上限，billedBase 必须正好 400+200+50=650，订单额 10*100=1000 → BilledQty=6）
@@ -219,9 +220,13 @@ func TestPurchaseFinanceExactJSONBAndOverCap(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PurchaseOverview 失败: %v", err)
 	}
-	if ov.PayableTotal != wantAging || ov.FXDiffTotal != wantFX || len(ov.UnpaidBills) != 4+noiseBills {
+	unpaidBills, berr := f.purchase.PurchaseOverviewUnpaidBills(ctx, f.projectID)
+	if berr != nil {
+		t.Fatalf("PurchaseOverviewUnpaidBills 失败: %v", berr)
+	}
+	if ov.PayableTotal != wantAging || ov.FXDiffTotal != wantFX || len(unpaidBills) != 4+noiseBills {
 		t.Fatalf("采购概览聚合不符: payable=%v (want %d) fx=%v (want %d) unpaidCount=%d (want %d)",
-			ov.PayableTotal, wantAging, ov.FXDiffTotal, wantFX, len(ov.UnpaidBills), 4+noiseBills)
+			ov.PayableTotal, wantAging, ov.FXDiffTotal, wantFX, len(unpaidBills), 4+noiseBills)
 	}
 
 	// 4b. 验证多单关联账单的付款候选（UnpaidBillOptions）：
@@ -277,7 +282,7 @@ func TestPurchaseFinanceExactJSONBAndOverCap(t *testing.T) {
 	}
 
 	// 4c. 验证 OrderFinancePanel 单次聚合与跨工程拒绝。
-	panel, err := f.purchase.OrderFinancePanel(ctx, f.projectID, targetOrder.ID)
+	panel, err = f.purchase.OrderFinancePanel(ctx, f.projectID, targetOrder.ID)
 	if err != nil || panel.SourceID != srcID || len(panel.Bills) != 3 || len(panel.Payments) != 2 {
 		t.Fatalf("OrderFinancePanel 结果不符: panel=%+v err=%v", panel, err)
 	}
@@ -299,9 +304,6 @@ func TestPurchaseFinanceExactJSONBAndOverCap(t *testing.T) {
 	}
 
 	// 6. 验证跨工程访问目标单被明确拒绝（不能返回空结果冒充无记录）。
-	if _, _, err := f.purchase.OrderFinanceRecords(ctx, otherProj, targetOrder.ID); err == nil {
-		t.Fatal("跨工程查询 OrderFinanceRecords 应返回错误")
-	}
 	if _, err := f.purchase.OrderReturnViews(ctx, otherProj, targetOrder.ID); err == nil {
 		t.Fatal("跨工程查询 OrderReturnViews 应返回错误")
 	}

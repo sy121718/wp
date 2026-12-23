@@ -198,7 +198,7 @@ func TestContentTemplateUpdate(t *testing.T) {
 }
 
 func TestContentTemplateResolve(t *testing.T) {
-	svc, _, _ := newService(t)
+	svc, _, projectID := newService(t)
 	if svc == nil {
 		return
 	}
@@ -219,9 +219,9 @@ func TestContentTemplateResolve(t *testing.T) {
 		t.Fatalf("更新失败: %v", err)
 	}
 
-	got, err := svc.ResolveTemplate(ctx, "article")
+	got, err := svc.ResolveTemplateScoped(ctx, projectID, "article")
 	if err != nil {
-		t.Fatalf("ResolveTemplate 失败: %v", err)
+		t.Fatalf("ResolveTemplateScoped 失败: %v", err)
 	}
 	if got.Version != 2 {
 		t.Fatalf("应解析到最新版本 2: %d", got.Version)
@@ -241,7 +241,7 @@ func TestContentTemplateResolve(t *testing.T) {
 }
 
 func TestContentTemplateRejectInvalidType(t *testing.T) {
-	svc, _, _ := newService(t)
+	svc, _, projectID := newService(t)
 	if svc == nil {
 		return
 	}
@@ -255,8 +255,8 @@ func TestContentTemplateRejectInvalidType(t *testing.T) {
 		t.Fatalf("非法类型应拒绝")
 	}
 
-	if _, err := svc.ResolveTemplate(ctx, "tag"); err == nil {
-		t.Fatalf("ResolveTemplate 非法类型应拒绝")
+	if _, err := svc.ResolveTemplateScoped(ctx, projectID, "tag"); err == nil {
+		t.Fatalf("ResolveTemplateScoped 非法类型应拒绝")
 	}
 }
 

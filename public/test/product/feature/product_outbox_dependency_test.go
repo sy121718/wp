@@ -58,6 +58,7 @@ type outboxFixture struct {
 	pages       *pageservice.Service
 	projects    *projectservice.Service
 	projectID   string
+	siteID      string
 }
 
 func newOutboxFixture(t *testing.T) *outboxFixture {
@@ -102,10 +103,16 @@ func newOutboxFixture(t *testing.T) *outboxFixture {
 	templates := contenttemplateservice.NewService(db, projects, registry)
 	blocks := blockservice.NewService(db, projects, nil)
 	pub := pubservice.NewService(db)
+	siteSvc := projectservice.NewSiteService(db, nil)
+	site, err := siteSvc.GetDefaultSite(ctx, project.ID)
+	if err != nil || site == nil || site.ID == "" {
+		t.Fatalf("获取测试工程默认站点失败: %v", err)
+	}
 	pres := presentationservice.NewService(db, templates, registry, projects, blocks, pub)
-	pres.Link(presentationservice.PresentationLinkDeps{Collections: collections})
+	pres.Link(presentationservice.PresentationLinkDeps{Sites: siteSvc, Collections: collections})
 	artifacts := artifactservice.NewService(db)
 	pages := pageservice.NewService(db, artifacts, pub, projects, blocks, collections, nil, nil)
+	pages.Link(pageservice.PageLinkDeps{Sites: siteSvc})
 
 	fanout := publish.NewFanout()
 	fanout.SetSyncRebuild(true)
@@ -117,7 +124,7 @@ func newOutboxFixture(t *testing.T) *outboxFixture {
 
 	return &outboxFixture{
 		db: db, products: products, templates: templates, pres: pres, pages: pages,
-		projects: projects, projectID: project.ID, invalidator: fanout,
+		projects: projects, projectID: project.ID, siteID: site.ID, invalidator: fanout,
 	}
 }
 
@@ -151,7 +158,7 @@ func (f *outboxFixture) createProduct(t *testing.T, name, slug string) string {
 func (f *outboxFixture) createCategory(t *testing.T, name, slug string) string {
 	t.Helper()
 	res, err := f.products.CreateCategory(context.Background(), &productdto.CreateCategoryReq{
-		ProjectID: f.projectID, Name: name, Slug: slug,
+		ProjectID: f.projectID, SiteID: f.siteID, Name: name, Slug: slug,
 	})
 	if err != nil {
 		t.Fatalf("创建分类失败: %v", err)
@@ -168,7 +175,7 @@ func (f *outboxFixture) publishListPageWithDoc(t *testing.T, path, doc string) s
 	t.Helper()
 	ctx := context.Background()
 	page, err := f.pages.Create(ctx, &pagedto.CreateReq{
-		ProjectID: f.projectID, Kind: "home", ContentTargetType: "none",
+		ProjectID: f.projectID, SiteID: f.siteID, Kind: "home", ContentTargetType: "none",
 		DraftPath: path, DraftDocument: []byte(doc),
 	})
 	if err != nil {
@@ -196,7 +203,7 @@ func (f *outboxFixture) publishCollectionInstance(t *testing.T, productID, urlPa
 		t.Fatalf("创建商品集合模板失败: %v", err)
 	}
 	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: productcontract.EntityTypeProduct, EntityID: productID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: productcontract.EntityTypeProduct, EntityID: productID,
 		URLPath: urlPath, TemplateID: tpl.ID,
 	})
 	if err != nil {
@@ -208,7 +215,7 @@ func (f *outboxFixture) publishCollectionInstance(t *testing.T, productID, urlPa
 func (f *outboxFixture) publishDetailInstance(t *testing.T, productID, urlPath string) *presentationdto.InstanceResp {
 	t.Helper()
 	inst, err := f.pres.CreateInstance(context.Background(), &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: productcontract.EntityTypeProduct, EntityID: productID, URLPath: urlPath,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: productcontract.EntityTypeProduct, EntityID: productID, URLPath: urlPath,
 	})
 	if err != nil {
 		t.Fatalf("创建商品详情实例失败: %v", err)
@@ -258,11 +265,17 @@ func activeHTMLAt(activePath string) string {
 	if strings.TrimSpace(activePath) == "" {
 		return ""
 	}
-	b, err := os.ReadFile(filepath.Join(publish.ActiveRoot(), strings.TrimPrefix(activePath, "/"), "index.html"))
-	if err != nil {
-		return ""
+	rel := strings.TrimPrefix(activePath, "/")
+	candidates := []string{filepath.Join(publish.ActiveRoot(), rel, "index.html")}
+	if matches, _ := filepath.Glob(filepath.Join(publish.ActiveRoot(), "spaces", "*", rel, "index.html")); len(matches) > 0 {
+		candidates = append(matches, candidates...)
 	}
-	return string(b)
+	for _, p := range candidates {
+		if b, err := os.ReadFile(p); err == nil {
+			return string(b)
+		}
+	}
+	return ""
 }
 
 func pageDependencyKeys(t *testing.T, db *gorm.DB, pageID string) map[string]bool {
@@ -704,7 +717,7 @@ func TestAttributeChangeRebuildsBoundAttributePage(t *testing.T) {
 		t.Fatalf("创建属性模板失败: %v", err)
 	}
 	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: productcontract.EntityTypeAttribute, EntityID: attr.ID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: productcontract.EntityTypeAttribute, EntityID: attr.ID,
 		URLPath: "/attributes/color", TemplateID: tpl.ID,
 	})
 	if err != nil {
@@ -754,7 +767,7 @@ func TestTagRecalcRebuildsBoundProductDetailPage(t *testing.T) {
 		t.Fatalf("创建标签详情模板失败: %v", err)
 	}
 	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: productcontract.EntityTypeProduct, EntityID: xID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: productcontract.EntityTypeProduct, EntityID: xID,
 		URLPath: "/products/tag-item", TemplateID: tpl.ID,
 	})
 	if err != nil {
@@ -976,7 +989,7 @@ func TestEntityRenameRebuildsReferencingProductPages(t *testing.T) {
 				t.Fatalf("创建详情模板失败: %v", err)
 			}
 			inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-				ProjectID: f.projectID, EntityType: productcontract.EntityTypeProduct, EntityID: product.ID,
+				ProjectID: f.projectID, SiteID: f.siteID, EntityType: productcontract.EntityTypeProduct, EntityID: product.ID,
 				URLPath: "/products/rename-item", TemplateID: tpl.ID,
 			})
 			if err != nil {

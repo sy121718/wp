@@ -50,11 +50,19 @@ func TestOrderOverviewKeepsSettledAndEstimatedSeparate(t *testing.T) {
 	if view.SettledRevenue <= 0 {
 		t.Fatalf("已结算收入应为正，实际 %d", view.SettledRevenue)
 	}
-	// 利润瀑布最后一行等于已结算利润。
-	if len(view.ProfitWaterfall) == 0 || view.ProfitWaterfall[len(view.ProfitWaterfall)-1].Value != view.SettledProfit {
-		t.Fatalf("利润瀑布终点应等于已结算利润: %+v vs %d", view.ProfitWaterfall, view.SettledProfit)
+	// 利润瀑布最后一行等于已结算利润（按需懒加载 waterfall Tab）。
+	wfView, werr := f.orders.OrderOverviewTab(ctx, "waterfall", f.projectID, "", "", "day", "", "")
+	if werr != nil {
+		t.Fatalf("读订单概览瀑布 Tab 失败: %v", werr)
 	}
-	for _, row := range view.EstimatedOrders {
+	if len(wfView.ProfitWaterfall) == 0 || wfView.ProfitWaterfall[len(wfView.ProfitWaterfall)-1].Value != view.SettledProfit {
+		t.Fatalf("利润瀑布终点应等于已结算利润: %+v vs %d", wfView.ProfitWaterfall, view.SettledProfit)
+	}
+	riskView, rerr := f.orders.OrderOverviewTab(ctx, "risk", f.projectID, "", "", "day", "", "")
+	if rerr != nil {
+		t.Fatalf("读订单概览风险 Tab 失败: %v", rerr)
+	}
+	for _, row := range riskView.EstimatedOrders {
 		if row.OrderID != open.ID {
 			t.Fatalf("预估清单只应含未完结订单，出现 %d", row.OrderID)
 		}
@@ -213,7 +221,7 @@ func TestOrderSettingsPageDataRoundTrips(t *testing.T) {
 	if page.Settings.UnpaidCancelMinutes != 15 || page.Settings.ReturnWindowDays != 9 || page.Settings.OrderNoPrefix != "EE" {
 		t.Fatalf("设置页读回不对: %+v", page.Settings)
 	}
-	if page.CarrierHref == "" || page.CouponHref == "" {
-		t.Fatalf("入口收口链接缺失: %+v", page)
+	if page.SelectedProject != f.projectID {
+		t.Fatalf("设置页工程 ID 不对: %+v", page)
 	}
 }

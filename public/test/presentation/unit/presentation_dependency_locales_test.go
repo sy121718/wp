@@ -23,7 +23,7 @@ func TestPresentationDependencyIncludesOtherPublishedLocale(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{ProjectID: f.projectID, EntityType: "article", EntityID: e.ID, URLPath: "/locale-dep"})
+	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: e.ID, URLPath: "/locale-dep"})
 	if err != nil {
 		t.Fatal(err)
 	}

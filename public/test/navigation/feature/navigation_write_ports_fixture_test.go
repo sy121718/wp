@@ -16,6 +16,7 @@ import (
 	pageservice "go_wp/internal/module/page/service"
 	presentationservice "go_wp/internal/module/presentation/service"
 	projectcontract "go_wp/internal/module/project/contract"
+	projectservice "go_wp/internal/module/project/service"
 	pubservice "go_wp/internal/module/publication/service"
 )
 
@@ -32,13 +33,16 @@ type navWritePortFixture struct {
 }
 
 func navWritePortsFor(db *gorm.DB, projects projectcontract.ProjectService) navWritePortFixture {
+	sites := projectservice.NewSiteService(db, nil)
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)
 	blocks := blockservice.NewService(db, projects, nil)
 	pages := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nil, nil)
+	pages.Link(pageservice.PageLinkDeps{Sites: sites})
 
 	instances := presentationservice.NewService(db,
 		nil, nil, projects, blocks, routes)
+	instances.Link(presentationservice.PresentationLinkDeps{Sites: sites})
 	queue := buildservice.NewService(db)
 	return navWritePortFixture{
 		Pages:        pages,
@@ -60,11 +64,14 @@ func attachNavWritePorts(t *testing.T, svc *navigationservice.Service,
 		t.Fatal("attachNavWritePorts 需要真实迁移库（端口要往同一事务里写）")
 	}
 	fx := navWritePortsFor(db, projects)
-	svc.Link(navigationservice.NavigationLinkDeps{WritePorts: navigationservice.NavigationWriteDeps{
-		Pages:     fx.Pages,
-		Instances: fx.Instances,
-		Queue:     fx.Queue,
-	}})
+	svc.Link(navigationservice.NavigationLinkDeps{
+		Sites: projectservice.NewSiteService(db, nil),
+		WritePorts: navigationservice.NavigationWriteDeps{
+			Pages:     fx.Pages,
+			Instances: fx.Instances,
+			Queue:     fx.Queue,
+		},
+	})
 	return fx
 }
 

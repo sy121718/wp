@@ -17,6 +17,16 @@ import (
 	"go_wp/pkg/web"
 )
 
+func restoreDefaultProductAdminPort() {
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, _ string, _ string) bool { return true },
+	})
+}
+
+func init() {
+	restoreDefaultProductAdminPort()
+}
+
 func grantProductPerms(engine *web.Router) {
 	engine.Use(func(c *web.Ctx) {
 		c.Set(adminctx.PermSetKey, map[string]bool{
@@ -99,12 +109,11 @@ func TestProductsPageRendersVariantGeneratePanel(t *testing.T) {
 
 	body := getProductEditPage(engine, f.projectID, product.ID)
 	for _, want := range []string{
-
-		"生成组合", "生成勾选组合", "生成全部组合",
-		`name="attr:` + color.ID + `"`,
+		"按属性生成变体", "data-generate-selected", "属性与变体",
+		`data-attr-val="` + color.ID + `"`,
 		`value="` + color.Values[0].ID + `"`,
 		`value="` + color.Values[1].ID + `"`,
-		"参与变体", "规格",
+		"参与变体",
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("页面缺少 %q", want)

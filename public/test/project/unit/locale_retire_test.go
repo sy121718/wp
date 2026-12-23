@@ -17,21 +17,6 @@ type stubRetire struct {
 	retired   []string
 }
 
-func (s *stubRetire) LocaleRetireImpact(_ context.Context, _, lang string) (int, error) {
-	if s.impactErr != nil {
-		return 0, s.impactErr
-	}
-	return s.impact[lang], nil
-}
-
-func (s *stubRetire) RetireLocale(_ context.Context, _, lang string) (int, error) {
-	if s.retireErr != nil {
-		return 0, s.retireErr
-	}
-	s.retired = append(s.retired, lang)
-	return s.impact[lang], nil
-}
-
 func (s *stubRetire) LocaleRetireImpacts(_ context.Context, _ string, langs []string) (map[string]int, error) {
 	if s.impactErr != nil {
 		return nil, s.impactErr

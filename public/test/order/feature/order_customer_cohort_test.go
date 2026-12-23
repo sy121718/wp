@@ -108,9 +108,9 @@ func TestCustomerCohortMatrixCells(t *testing.T) {
 		}
 	}
 
-	if row.Cells[0].RetentionLabel != "100.0%" || row.Cells[0].ActiveCustomers != 1 {
-		t.Errorf("首月应为 100.0%%（1 人），实得 %s（%d 人）",
-			row.Cells[0].RetentionLabel, row.Cells[0].ActiveCustomers)
+	if row.Cells[0].RetentionRatePct != 100 || row.Cells[0].ActiveCustomers != 1 {
+		t.Errorf("首月应为 100.0%%（1 人），实得 %.1f%%（%d 人）",
+			row.Cells[0].RetentionRatePct, row.Cells[0].ActiveCustomers)
 	}
 
 	for _, idx := range []int{1, 2} {

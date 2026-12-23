@@ -12,6 +12,7 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	projectdto "go_wp/internal/module/project/dto"
+	projectservice "go_wp/internal/module/project/service"
 	pubservice "go_wp/internal/module/publication/service"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/publish"
@@ -22,7 +23,7 @@ import (
 func publishForCatalog(t *testing.T, f *detailFixture, productID, urlPath, role string) string {
 	t.Helper()
 	inst, err := f.pres.CreateInstance(context.Background(), &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "product", EntityID: productID, URLPath: urlPath, InstanceRole: role,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "product", EntityID: productID, URLPath: urlPath, InstanceRole: role,
 	})
 	if err != nil {
 		t.Fatalf("创建发布实例失败：%v", err)
@@ -103,9 +104,9 @@ func TestPublicCatalogPublicationCandidates(t *testing.T) {
 	if again.Total != 1 || len(again.Items) != 1 {
 		t.Fatalf("同一实体两个发布实例时 total 不能翻倍，实际 total=%d items=%d", again.Total, len(again.Items))
 	}
-	// 两条路径都在候选内时取确定的最小值，与旧全集 map 的无序取值对齐。
-	if want := seo.AbsoluteSiteURL("/archive/visible"); again.Items[0].URL != want {
-		t.Fatalf("多路径时应取 MIN(active_path)=%s，实际 %q", want, again.Items[0].URL)
+	// 公开目录只认 detail 角色，新增 archive 实例后 total 仍为 1 且路径仍指向 detail 路径。
+	if want := seo.AbsoluteSiteURL("/catalog/visible"); again.Items[0].URL != want {
+		t.Fatalf("多角色共存时应保持 detail 路径 %s，实际 %q", want, again.Items[0].URL)
 	}
 
 	// 语言隔离：只发布了默认语言，用任何别的语言查都为空。
@@ -168,10 +169,14 @@ func TestProductCatalogWaitsForActivation(t *testing.T) {
 	}
 	id := f.createProduct(t, "双语商品", "two-langs", "", 19, 21)
 	setPublished(t, f, id)
-	fs := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	spaceRoot, serr := publish.SpaceRoot(publish.ActiveRoot(), f.siteID)
+	if serr != nil {
+		t.Fatal(serr)
+	}
+	fs := &publish.LocalPublicationStore{ActiveRoot: spaceRoot}
 	fail := &productSwitchFailure{}
 	f.pres.Link(presentationservice.PresentationLinkDeps{PathLocker: fail})
-	_, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{ProjectID: f.projectID, EntityType: "product", EntityID: id, URLPath: "/two-langs"})
+	_, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{ProjectID: f.projectID, SiteID: f.siteID, EntityType: "product", EntityID: id, URLPath: "/two-langs"})
 	if fact, ok := facing.FactOf(err); !ok || fact.Key != presentationenums.ErrAccessPending {
 		t.Fatalf("未收到访问面待恢复状态：%v", err)
 	}
@@ -246,7 +251,7 @@ func TestProductCatalogCommitRecovery(t *testing.T) {
 	ctx := t.Context()
 	id := f.createProduct(t, "恢复商品", "recover-item", "", 12, 13)
 	setPublished(t, f, id)
-	req := &presentationdto.CreateInstanceReq{ProjectID: f.projectID, EntityType: "product", EntityID: id, URLPath: "/recover-item"}
+	req := &presentationdto.CreateInstanceReq{ProjectID: f.projectID, SiteID: f.siteID, EntityType: "product", EntityID: id, URLPath: "/recover-item"}
 	exec := func(sql string) {
 		t.Helper()
 		if err := f.db.Exec(sql).Error; err != nil {
@@ -262,7 +267,11 @@ func TestProductCatalogCommitRecovery(t *testing.T) {
 	if err := f.db.Table("presentation_instances").Where("entity_id=?", id).Count(&n).Error; err != nil || n != 0 {
 		t.Fatalf("首发提交失败残留实例 %d: %v", n, err)
 	}
-	fs := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	spaceRoot, serr := publish.SpaceRoot(publish.ActiveRoot(), f.siteID)
+	if serr != nil {
+		t.Fatal(serr)
+	}
+	fs := &publish.LocalPublicationStore{ActiveRoot: spaceRoot}
 	if st, err := fs.Inspect(req.URLPath); err != nil || st.Kind == publish.PublicationPage {
 		t.Fatalf("提交失败残留入口：%+v %v", st, err)
 	}
@@ -279,6 +288,7 @@ func TestProductCatalogCommitRecovery(t *testing.T) {
 	}
 	exec(`DROP TRIGGER block_finish ON publication_receipts`)
 	restarted := presentationservice.NewService(f.db, f.templates, nil, f.projects, f.blocks, pubservice.NewService(f.db))
+	restarted.Link(presentationservice.PresentationLinkDeps{Sites: projectservice.NewSiteService(f.db, nil)})
 	for _, want := range []int{1, 0} {
 		if got, err := restarted.ConvergePendingReceipts(ctx); err != nil || got != want {
 			t.Fatalf("恢复数量 %d 预期 %d：%v", got, want, err)

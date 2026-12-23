@@ -36,7 +36,7 @@ func TestPresentationBilingualSiteOnline(t *testing.T) {
 
 	logicalPath := "/products/bilingual-shirt"
 	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID, URLPath: logicalPath,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID, URLPath: logicalPath,
 	})
 	if err != nil {
 		t.Fatalf("CreateInstance 失败: %v", err)

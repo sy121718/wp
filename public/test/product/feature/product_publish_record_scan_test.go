@@ -91,14 +91,25 @@ func seedProductTemplateVersion(t *testing.T, db *gorm.DB, templateID string) st
 // 模板 → 模板版本 → 实例（active NULL）→ 快照 → 产物 → 回填 active，不能塞假 uuid。
 func seedInstance(t *testing.T, db *gorm.DB, projectID, entityID string, online bool) {
 	t.Helper()
+	var siteID string
+	if err := db.Raw(`SELECT id FROM sites WHERE project_id = ? LIMIT 1`, projectID).Scan(&siteID).Error; err != nil {
+		t.Fatalf("查询工程默认站点失败：%v", err)
+	}
+	if siteID == "" {
+		siteID = uuid.NewString()
+		if err := db.Exec(`INSERT INTO sites (id, project_id, code, name, status, is_default, create_time, update_time)
+			VALUES (?, ?, 'default', '默认站', 'active', true, now(), now())`, siteID, projectID).Error; err != nil {
+			t.Fatalf("补建工程默认站点失败：%v", err)
+		}
+	}
 	templateID := seedProductTemplate(t, db, projectID, "商品模板 "+entityID)
 	templateVersionID := seedProductTemplateVersion(t, db, templateID)
 	instanceID := uuid.NewString()
 	if err := db.Exec(
-		`INSERT INTO presentation_instances (id, project_id, entity_type, entity_id, instance_role, url_path,
+		`INSERT INTO presentation_instances (id, project_id, site_id, entity_type, entity_id, instance_role, url_path,
 			template_id, stale, published_at, create_time, update_time)
-		 VALUES (?, ?, 'product', ?, 'detail', ?, ?, false, now(), now(), now())`,
-		instanceID, projectID, entityID, "/products/"+entityID, templateID).Error; err != nil {
+		 VALUES (?, ?, ?, 'product', ?, 'detail', ?, ?, false, now(), now(), now())`,
+		instanceID, projectID, siteID, entityID, "/products/"+entityID, templateID).Error; err != nil {
 		t.Fatalf("建发布实例失败：%v", err)
 	}
 	if !online {

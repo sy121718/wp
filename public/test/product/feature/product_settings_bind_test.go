@@ -33,7 +33,7 @@ func TestProductSettingsTemplateBindRepublishesDetail(t *testing.T) {
 	if _, err := f.templates.Activate(ctx, &contenttemplatedto.ActivateReq{ID: after.ID}); err != nil {
 		t.Fatalf("切换默认商品详情模板失败: %v", err)
 	}
-	resolved, err := f.templates.ResolveTemplate(ctx, "product")
+	resolved, err := f.templates.ResolveTemplateScoped(ctx, f.projectID, "product")
 	if err != nil {
 		t.Fatalf("解析默认商品详情模板失败: %v", err)
 	}

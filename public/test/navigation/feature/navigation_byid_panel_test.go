@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/internal/builder/publish"
 	artifactservice "go_wp/internal/module/artifact/service"
 	blockdto "go_wp/internal/module/block/dto"
 	blockservice "go_wp/internal/module/block/service"
@@ -43,11 +42,12 @@ func newNavPanelEnv(t *testing.T) (db *gorm.DB, pages pagecontract.PageService,
 	artifacts := artifactservice.NewService(db)
 	routes := pubservice.NewService(db)
 	blocks = blockservice.NewService(db, projects, nil)
-	pages = pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nav, nil)
+	pagesSvc := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, nav, nil)
+	pagesSvc.Link(pageservice.PageLinkDeps{Sites: projectservice.NewSiteService(db, nil)})
+	pages = pagesSvc
 
 	fanout := publish.NewFanout()
 	fanout.Register(publish.SourceTypePage, pages)
-	nav.Link(navigationservice.NavigationLinkDeps{StaleMenu: pipeline.NewMenuStaleAdapter(fanout)})
 
 	blocks.Link(blockservice.BlockLinkDeps{
 		StalePropagator: func(ctx context.Context, blockID string) error {
@@ -81,7 +81,7 @@ func TestNavigationByItemDependencyAndInvalidation(t *testing.T) {
 	ctx := context.Background()
 	itemID := addNavItem(t, navSvc, projectID, "产品", "/products", nil, "self")
 
-	pageID := createNavPage(t, pages, projectID, "home", "/by-item", navByItemDoc(itemID, "按项引用"))
+	pageID := createNavPage(t, db, pages, projectID, "home", "/by-item", navByItemDoc(itemID, "按项引用"))
 	buildNavPage(t, pages, pageID)
 
 	if n := navDepCount(t, db, pageID, publish.DepKindNavigation, "navigation:"+itemID); n != 1 {
@@ -121,7 +121,7 @@ func TestNavigationPanelBlockDependencyAndInvalidation(t *testing.T) {
 		t.Fatalf("给菜单项挂面板失败: %v", err)
 	}
 
-	pageID := createNavPage(t, pages, projectID, "home", "/panel", navByItemDoc(itemID, "面板页面"))
+	pageID := createNavPage(t, db, pages, projectID, "home", "/panel", navByItemDoc(itemID, "面板页面"))
 	hash := buildNavPage(t, pages, pageID)
 
 	if html := readStagedHTML(t, hash); !strings.Contains(html, "面板标记文本") {

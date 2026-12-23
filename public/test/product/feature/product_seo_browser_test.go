@@ -56,7 +56,7 @@ func TestProductSEORealBrowser(t *testing.T) {
 			return false
 		},
 	})
-	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+	t.Cleanup(restoreDefaultProductAdminPort)
 
 	engine, f := newCreateFlowEngine(t, builtin.CSRFMiddleware(), func(c *web.Ctx) {
 		if c.Request().Method == "POST" {

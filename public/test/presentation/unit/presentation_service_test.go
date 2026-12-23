@@ -40,6 +40,7 @@ type presFixture struct {
 
 	routes    pubcontract.PublicationService
 	projectID string
+	siteID    string
 }
 
 func newPresFixture(t *testing.T) *presFixture {
@@ -95,10 +96,25 @@ func newPresFixtureWith(t *testing.T,
 		presRegistry = wrapRegistry(presRegistry)
 	}
 	presSvc := presentationservice.NewService(db, tplSvc, presRegistry, projects, nil, routes)
+	siteSvc := projectservice.NewSiteService(db, nil)
+	presSvc.Link(presentationservice.PresentationLinkDeps{Sites: siteSvc})
+	site, err := siteSvc.GetDefaultSite(ctx, project.ID)
+	if err != nil || site == nil || site.ID == "" {
+		t.Fatalf("获取测试工程默认站点失败: %v", err)
+	}
 	return &presFixture{
 		db: db, content: contentSvc, templates: tplSvc, pres: presSvc,
-		routes: routes, projectID: project.ID,
+		routes: routes, projectID: project.ID, siteID: site.ID,
 	}
+}
+
+func (f *presFixture) activeRoot(t *testing.T) string {
+	t.Helper()
+	dir, err := publish.SpaceRoot(publish.ActiveRoot(), f.siteID)
+	if err != nil {
+		t.Fatalf("计算站点发布目录失败: %v", err)
+	}
+	return dir
 }
 
 func (f *presFixture) buildService() *buildservice.Service {
@@ -108,6 +124,7 @@ func (f *presFixture) buildService() *buildservice.Service {
 func (f *presFixture) navWriteDeps() navigationservice.NavigationWriteDeps {
 	pages := pageservice.NewService(f.db, nil, nil,
 		projectservice.NewService(f.db), nil, nil, nil, nil)
+	pages.Link(pageservice.PageLinkDeps{Sites: projectservice.NewSiteService(f.db, nil)})
 	return navigationservice.NavigationWriteDeps{
 		Pages: pages, Instances: f.pres, Queue: f.buildService(),
 	}
@@ -115,7 +132,10 @@ func (f *presFixture) navWriteDeps() navigationservice.NavigationWriteDeps {
 
 func (f *presFixture) newNavService() *navigationservice.Service {
 	navSvc := navigationservice.NewService(f.db, projectservice.NewService(f.db))
-	navSvc.Link(navigationservice.NavigationLinkDeps{WritePorts: f.navWriteDeps()})
+	navSvc.Link(navigationservice.NavigationLinkDeps{
+		Sites:      projectservice.NewSiteService(f.db, nil),
+		WritePorts: f.navWriteDeps(),
+	})
 	return navSvc
 }
 
@@ -150,14 +170,32 @@ func runtimeScriptOf(t *testing.T, doc string) string {
 	return string(data)
 }
 
+func findActiveSiteRoot(t *testing.T) string {
+	t.Helper()
+	matches, _ := filepath.Glob(filepath.Join(publish.ActiveRoot(), "spaces", "*"))
+	if len(matches) == 1 {
+		return matches[0]
+	}
+	return publish.ActiveRoot()
+}
+
 func activeHTML(t *testing.T, urlPath string) string {
 	t.Helper()
 	rel := strings.TrimPrefix(urlPath, "/")
-	b, err := os.ReadFile(filepath.Join(publish.ActiveRoot(), rel, "index.html"))
-	if err != nil {
-		t.Fatalf("读取激活产物 %s 失败: %v", urlPath, err)
+	candidates := []string{filepath.Join(publish.ActiveRoot(), rel, "index.html")}
+	if matches, _ := filepath.Glob(filepath.Join(publish.ActiveRoot(), "spaces", "*", rel, "index.html")); len(matches) > 0 {
+		candidates = append(matches, candidates...)
 	}
-	return string(b)
+	var lastErr error
+	for _, p := range candidates {
+		b, err := os.ReadFile(p)
+		if err == nil {
+			return string(b)
+		}
+		lastErr = err
+	}
+	t.Fatalf("读取激活产物 %s 失败: %v", urlPath, lastErr)
+	return ""
 }
 
 func TestCreateInstanceEndToEnd(t *testing.T) {
@@ -177,7 +215,7 @@ func TestCreateInstanceEndToEnd(t *testing.T) {
 	}
 
 	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID,
 		URLPath: "/products/summer-shirt",
 	})
 	if err != nil {
@@ -222,7 +260,7 @@ func TestCreateInstanceIdempotent(t *testing.T) {
 		t.Fatalf("创建实体失败: %v", err)
 	}
 	req := &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID,
 		URLPath: "/articles/summer",
 	}
 	a, err := f.pres.CreateInstance(ctx, req)
@@ -263,7 +301,7 @@ func TestPresentationPreviewAndPublishedAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID, URLPath: "/interactive-assets",
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID, URLPath: "/interactive-assets",
 	})
 	if err != nil {
 		t.Fatal(err)

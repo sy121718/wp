@@ -123,7 +123,7 @@ func TestPresentationSEOArticleUsesEntityFields(t *testing.T) {
 	})
 	const urlPath = "/articles/summer-shirt"
 	if _, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entityID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entityID,
 		URLPath: urlPath, TemplateID: tplID,
 	}); err != nil {
 		t.Fatalf("创建文章发布实例失败: %v", err)
@@ -185,7 +185,7 @@ func TestPresentationSEOArticleFallsBackToMainFields(t *testing.T) {
 	})
 	const urlPath = "/articles/fallback"
 	if _, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entityID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entityID,
 		URLPath: urlPath, TemplateID: tplID,
 	}); err != nil {
 		t.Fatalf("创建文章发布实例失败: %v", err)
@@ -208,7 +208,7 @@ func TestPresentationSEOArticleKeepsTemplateValuesWhenEntityEmpty(t *testing.T) 
 	entityID := createSEOArticle(t, f, "seo-keep-template", map[string]any{"focusKeyword": "衬衫"})
 	const urlPath = "/articles/instance-path"
 	if _, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entityID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entityID,
 		URLPath: urlPath, TemplateID: tplID,
 	}); err != nil {
 		t.Fatalf("创建文章发布实例失败: %v", err)
@@ -228,7 +228,7 @@ func TestPresentationSEOArticleKeepsTemplateValuesWhenEntityEmpty(t *testing.T) 
 	const otherPath = "/articles/other-path"
 	entity2 := createSEOArticle(t, f, "seo-second", map[string]any{"title": "第二篇"})
 	if _, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity2,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity2,
 		URLPath: otherPath, TemplateID: tplID,
 	}); err != nil {
 		t.Fatalf("创建第二个发布实例失败: %v", err)
@@ -244,6 +244,7 @@ type seoProductFixture struct {
 	templates contenttemplatecontract.ContentTemplateService
 	pres      *presentationservice.Service
 	projectID string
+	siteID    string
 }
 
 func newSEOProductFixture(t *testing.T) *seoProductFixture {
@@ -271,8 +272,14 @@ func newSEOProductFixture(t *testing.T) *seoProductFixture {
 	tplSvc := contenttemplateservice.NewService(db, projects, registry)
 	presSvc := presentationservice.NewService(db, tplSvc, registry, projects, nil,
 		pubservice.NewService(db))
+	siteSvc := projectservice.NewSiteService(db, nil)
+	presSvc.Link(presentationservice.PresentationLinkDeps{Sites: siteSvc})
+	site, err := siteSvc.GetDefaultSite(ctx, project.ID)
+	if err != nil || site == nil || site.ID == "" {
+		t.Fatalf("获取测试工程默认站点失败: %v", err)
+	}
 	return &seoProductFixture{
-		db: db, products: products, templates: tplSvc, pres: presSvc, projectID: project.ID,
+		db: db, products: products, templates: tplSvc, pres: presSvc, projectID: project.ID, siteID: site.ID,
 	}
 }
 
@@ -303,7 +310,7 @@ func TestPresentationSEOProductUsesEntityFields(t *testing.T) {
 	productID := f.createSEOProduct(t, "summer-shirt")
 	const urlPath = "/products/summer-shirt"
 	if _, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "product", EntityID: productID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "product", EntityID: productID,
 		URLPath: urlPath, TemplateID: tplID,
 	}); err != nil {
 		t.Fatalf("创建商品发布实例失败: %v", err)
@@ -344,7 +351,7 @@ func TestPresentationSEOProductJSONLDContainsOffers(t *testing.T) {
 	productID := f.createSEOProduct(t, "offer-shirt")
 	const urlPath = "/products/offer-shirt"
 	if _, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "product", EntityID: productID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "product", EntityID: productID,
 		URLPath: urlPath, TemplateID: tplID,
 	}); err != nil {
 		t.Fatalf("创建商品发布实例失败: %v", err)

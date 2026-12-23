@@ -24,8 +24,9 @@ import (
 func seedNavigation(t *testing.T, db *gorm.DB, projectID, title, path string) string {
 	t.Helper()
 	id := uuid.NewString()
+	siteID := ensureDefaultSite(t, db, projectID)
 	err := navigationmodel.NewModel(db).Create(context.Background(), &navigationmodel.NavigationEntity{
-		ID: id, ProjectID: projectID, Title: title, Path: path,
+		ID: id, ProjectID: projectID, SiteID: siteID, Title: title, Path: path,
 		Kind: "header", SourceType: "custom", Target: "self",
 		CreatedAt: timeNow(), UpdatedAt: timeNow(),
 	})

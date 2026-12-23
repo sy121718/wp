@@ -311,13 +311,13 @@ func TestPurchasePageMultiDeviceContract(t *testing.T) {
 	}
 	if raw, rerr := os.ReadFile(purchaseAdminTemplatePath("drawers/purchase_receipt.html")); rerr != nil {
 		t.Fatalf("读收货抽屉模板失败: %v", rerr)
-	} else if !strings.Contains(string(raw), "drawerOpen(") {
-		t.Fatalf("收货抽屉应迁到公共 drawer_shell")
+	} else if !strings.Contains(string(raw), "<x-drawer") {
+		t.Fatalf("收货抽屉应迁到公共 <x-drawer>")
 	}
 	if raw, rerr := os.ReadFile(purchaseAdminTemplatePath("purchase_production.html")); rerr != nil {
 		t.Fatalf("读生产入库模板失败: %v", rerr)
-	} else if !strings.Contains(string(raw), "formOpen(") {
-		t.Fatalf("生产入库页应迁到公共 form_shell")
+	} else if !strings.Contains(string(raw), "<x-form") {
+		t.Fatalf("生产入库页应迁到公共 <x-form>")
 	}
 	if got := strings.Count(string(tplRaw), "method=\"get\""); got != 2 {
 		t.Fatalf("工程切换 + 采购单筛选都用 GET，模板里有 %d 处", got)

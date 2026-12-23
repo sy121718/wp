@@ -58,14 +58,14 @@ func TestCustomerRfmScoresAndSegments(t *testing.T) {
 		if it.TotalScore != it.RScore+it.FScore+it.MScore {
 			t.Errorf("客户 %d 总分 %d != R+F+M %d", it.UserID, it.TotalScore, it.RScore+it.FScore+it.MScore)
 		}
-		if it.SegmentLabel == "" || it.Segment == "" {
-			t.Errorf("客户 %d 缺少分段或分段文案", it.UserID)
+		if it.Segment == "" {
+			t.Errorf("客户 %d 缺少分段", it.UserID)
 		}
 		if it.RecencyDays < 0 {
 			t.Errorf("客户 %d 的 RecencyDays 为负（%d）", it.UserID, it.RecencyDays)
 		}
-		if it.MonetaryLabel == "" {
-			t.Errorf("客户 %d 缺金额展示串", it.UserID)
+		if it.MonetaryCents < 0 {
+			t.Errorf("客户 %d 金额为负（%d）", it.UserID, it.MonetaryCents)
 		}
 	}
 

@@ -38,10 +38,12 @@ func seedPresentationTemplate(t *testing.T, db *gorm.DB, projectID string) strin
 func seedPresentationInstance(t *testing.T, db *gorm.DB, projectID, templateID string) (string, string) {
 	t.Helper()
 	id, entityID := uuid.NewString(), uuid.NewString()
+	siteID := ensureDefaultSite(t, db, projectID)
 	now := time.Now()
 	err := presentationmodel.NewModel(db).CreateInstance(context.Background(), &presentationmodel.InstanceEntity{
 		ID:         id,
 		ProjectID:  projectID,
+		SiteID:     siteID,
 		EntityType: "article",
 		EntityID:   entityID,
 

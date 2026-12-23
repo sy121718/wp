@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	contentdto "go_wp/internal/module/content/dto"
+	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	presentationdto "go_wp/internal/module/presentation/dto"
 )
 
@@ -12,6 +13,12 @@ func TestInstanceRolesCoexistForSameEntity(t *testing.T) {
 	f := newPresFixture(t)
 	ctx := context.Background()
 	f.createTemplate(t)
+	if _, err := f.templates.Create(ctx, &contenttemplatedto.CreateReq{
+		ProjectID: f.projectID, EntityType: "article", TemplateRole: "archive", Name: "文章归档模板",
+		DraftDocument: []byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"h1","type":"core.heading","props":{"binding":{"field":"article.title"},"tag":"h2"}}]}`),
+	}); err != nil {
+		t.Fatalf("创建归档模板失败: %v", err)
+	}
 	entity, err := f.content.Create(ctx, &contentdto.CreateReq{
 		ProjectID: f.projectID, EntityType: "article", Slug: "role-coexist",
 		Data: map[string]any{"title": "角色共存", "excerpt": "摘要"},
@@ -21,7 +28,7 @@ func TestInstanceRolesCoexistForSameEntity(t *testing.T) {
 	}
 
 	detail, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID,
 		URLPath: "/roles/detail",
 	})
 	if err != nil {
@@ -32,7 +39,7 @@ func TestInstanceRolesCoexistForSameEntity(t *testing.T) {
 	}
 
 	archive, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID,
 		URLPath: "/roles/archive", InstanceRole: "archive",
 	})
 	if err != nil {
@@ -46,7 +53,7 @@ func TestInstanceRolesCoexistForSameEntity(t *testing.T) {
 	}
 
 	again, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID,
 		URLPath: "/roles/archive", InstanceRole: "archive",
 	})
 	if err != nil {
@@ -57,7 +64,7 @@ func TestInstanceRolesCoexistForSameEntity(t *testing.T) {
 	}
 
 	if _, err = f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID,
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID,
 		URLPath: "/roles/bogus", InstanceRole: "nonsense",
 	}); err == nil {
 		t.Fatalf("非法实例角色应被拒绝")

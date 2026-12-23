@@ -63,6 +63,10 @@ func newTradePageEnv(t *testing.T) *tradePageEnv {
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们失败会落成空响应。
 	pageview.InstallOnRouter(engine)
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, _, _ string) bool { return true },
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pages := orderhttp.NewHandle(orders, orderhttp.OrderPagePorts{Projects: projects, Dict: nil})
 	returns := orderhttp.NewHandle(orders, orderhttp.OrderPagePorts{Projects: projects, Inventory: nil, Dict: nil})
@@ -381,6 +385,10 @@ func newOrderCreatePageEnv(t *testing.T) *orderCreatePageEnv {
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们失败会落成空响应。
 	pageview.InstallOnRouter(engine)
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, _, _ string) bool { return true },
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	// 生产装配的 order service 带币种字典；页面提交的币种白名单校验依赖它。

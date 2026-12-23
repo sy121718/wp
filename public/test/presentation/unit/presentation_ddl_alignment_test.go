@@ -52,7 +52,7 @@ func TestCreateInstancePersistsRealColumns(t *testing.T) {
 		t.Fatalf("创建内容实体失败: %v", err)
 	}
 	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID, URLPath: "/ddl/shirt",
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID, URLPath: "/ddl/shirt",
 	})
 	if err != nil {
 		t.Fatalf("CreateInstance 在真实 DDL 上失败: %v", err)
@@ -157,13 +157,13 @@ func TestContentChangeAutoRebuildAndPublish(t *testing.T) {
 		t.Fatalf("创建实体 B 失败: %v", err)
 	}
 	instA, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entityA.ID, URLPath: "/auto/a",
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entityA.ID, URLPath: "/auto/a",
 	})
 	if err != nil {
 		t.Fatalf("创建实例 A 失败: %v", err)
 	}
 	instB, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entityB.ID, URLPath: "/auto/b",
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entityB.ID, URLPath: "/auto/b",
 	})
 	if err != nil {
 		t.Fatalf("创建实例 B 失败: %v", err)
@@ -240,7 +240,7 @@ func TestDeleteInstanceCascadesOnRealDDL(t *testing.T) {
 		t.Fatalf("创建内容实体失败: %v", err)
 	}
 	inst, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID, URLPath: "/del/shirt",
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID, URLPath: "/del/shirt",
 	})
 	if err != nil {
 		t.Fatalf("CreateInstance 失败: %v", err)
@@ -262,7 +262,7 @@ func TestDeleteInstanceCascadesOnRealDDL(t *testing.T) {
 			t.Errorf("删除后 %s 残留 %d 行", q.table, n)
 		}
 	}
-	if _, err = os.Lstat(filepath.Join(publish.ActiveRoot(), "del/shirt")); !os.IsNotExist(err) {
+	if _, err = os.Lstat(filepath.Join(f.activeRoot(t), "del/shirt")); !os.IsNotExist(err) {
 		t.Errorf("删除实例后访问面链接应被移除，Lstat err=%v", err)
 	}
 }

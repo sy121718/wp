@@ -28,7 +28,7 @@ func TestRetireInstanceKeepsHistoryAndReplay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	instance, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID, TemplateID: tmpl.ID, URLPath: "/retire-history"})
+	instance, err := f.pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID, TemplateID: tmpl.ID, URLPath: "/retire-history"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func TestRetireInstanceKeepsHistoryAndReplay(t *testing.T) {
 	}
 	files := map[string][]byte{}
 	for _, pub := range pubs {
-		path := filepath.Join(publish.ActiveRoot(), pub.ActivePath, "index.html")
+		path := filepath.Join(f.activeRoot(t), pub.ActivePath, "index.html")
 		raw, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
@@ -81,7 +81,7 @@ func TestRetireInstanceKeepsHistoryAndReplay(t *testing.T) {
 			t.Fatalf("路由需在同事务释放: %d %v", routes, err)
 		}
 		for _, pub := range pubs {
-			if _, err := os.Lstat(filepath.Join(publish.ActiveRoot(), pub.ActivePath)); !os.IsNotExist(err) {
+			if _, err := os.Lstat(filepath.Join(f.activeRoot(t), pub.ActivePath)); !os.IsNotExist(err) {
 				t.Fatalf("激活路径未撤销: %s %v", pub.ActivePath, err)
 			}
 		}

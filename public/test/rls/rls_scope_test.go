@@ -45,6 +45,29 @@ func seedProject(t *testing.T, db *gorm.DB, id, name string) {
 	}
 }
 
+func ensureDefaultSite(t *testing.T, db *gorm.DB, projectID string) string {
+	t.Helper()
+	var siteID string
+	err := rls.InProjectScope(context.Background(), db, projectID, func(tx *gorm.DB) error {
+		if qerr := tx.Raw("SELECT id FROM sites WHERE project_id = ? LIMIT 1", projectID).Scan(&siteID).Error; qerr != nil {
+			return qerr
+		}
+		if siteID != "" {
+			return nil
+		}
+		siteID = uuid.NewString()
+		return tx.Exec(
+			`INSERT INTO sites (id, project_id, code, name, status, is_default, appearance, settings, create_time, update_time)
+			 VALUES (?, ?, 'default', 'Default Site', 'active', true, '{}'::jsonb, '{}'::jsonb, NOW(), NOW())`,
+			siteID, projectID,
+		).Error
+	})
+	if err != nil {
+		t.Fatalf("准备工程默认站点失败：%v", err)
+	}
+	return siteID
+}
+
 func rlsFixture(t *testing.T) (*gorm.DB, string) {
 	t.Helper()
 	admin, err := gorm.Open(postgres.Open(pgDSN(pgEnv("PGDATABASE", "wp_test"))), &gorm.Config{})

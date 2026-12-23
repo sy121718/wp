@@ -21,7 +21,7 @@ func TestEnsureArchiveInstance(t *testing.T) {
 		t.Fatalf("创建实体失败: %v", err)
 	}
 	req := &presentationdto.EnsureArchiveReq{
-		ProjectID: f.projectID, EntityType: "article", EntityID: entity.ID, Slug: "electronics",
+		ProjectID: f.projectID, SiteID: f.siteID, EntityType: "article", EntityID: entity.ID, Slug: "electronics",
 	}
 
 	resp, err := f.pres.EnsureArchiveInstance(ctx, req)
