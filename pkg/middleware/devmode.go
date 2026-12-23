@@ -14,5 +14,5 @@ func DevMode() bool {
 	case "dev", "development", "test", "local":
 		return true
 	}
-	return DebugHeadersEnabled()
+	return false
 }

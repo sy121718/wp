@@ -210,7 +210,9 @@ func SaveCookieSession(c *web.Ctx, cs *CookieSession, rememberMe bool) error {
 		return errors.New("会话信息不能为空")
 	}
 	session, err := sessionStart(c)
-	if err != nil {
+	// gorilla/sessions 遇到旧密钥或坏 cookie 时会返回 (newEmptySession, decodeErr)；
+	// 只要拿到了新 session，覆盖写入即可自愈，不能把用户永久锁死。
+	if session == nil {
 		return err
 	}
 
@@ -230,8 +232,7 @@ func SaveCookieSession(c *web.Ctx, cs *CookieSession, rememberMe bool) error {
 
 func GetCookieSession(c *web.Ctx) (*CookieSession, error) {
 	session, err := sessionStart(c)
-	if err != nil {
-
+	if err != nil || session == nil {
 		return nil, nil
 	}
 
@@ -248,9 +249,8 @@ func GetCookieSession(c *web.Ctx) (*CookieSession, error) {
 }
 
 func ClearSession(c *web.Ctx) error {
-	session, err := sessionStart(c)
-	if err != nil {
-
+	session, _ := sessionStart(c)
+	if session == nil {
 		return nil
 	}
 	session.Values = make(map[interface{}]interface{})
@@ -261,7 +261,7 @@ func ClearSession(c *web.Ctx) error {
 
 func GetSessionValue(c *web.Ctx, key string) (interface{}, bool) {
 	session, err := sessionStart(c)
-	if err != nil {
+	if err != nil || session == nil {
 		return nil, false
 	}
 	v, ok := session.Values[key]
@@ -273,7 +273,7 @@ func GetSessionValue(c *web.Ctx, key string) (interface{}, bool) {
 
 func SetSessionValue(c *web.Ctx, key string, value interface{}) error {
 	session, err := sessionStart(c)
-	if err != nil {
+	if session == nil {
 		return err
 	}
 	session.Values[key] = value

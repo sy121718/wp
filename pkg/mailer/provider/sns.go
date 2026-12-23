@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto"
 	"crypto/rsa"
-	"crypto/sha1"
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
@@ -19,6 +18,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -40,13 +40,15 @@ type SNSEnvelope struct {
 // SNSCertFetcher 拉取 SNS 签名证书的 PEM；可由测试注入。
 type SNSCertFetcher func(ctx context.Context, certURL string) ([]byte, error)
 
-// SNSVerifier 以真实 SNS 证书验签（SignatureVersion 1=SHA1，2=SHA256）。
+// SNSVerifier 以真实 SNS 证书验签（仅接受 SignatureVersion=2 / SHA-256）。
 type SNSVerifier struct {
 	// AllowedHosts 是允许拉取证书的主机（默认 sns.<region>.amazonaws.com 及其变体）。
 	AllowedHosts []string
 	// Fetch 拉证书；默认走 net/http（限 3 秒）。
-	Fetch  SNSCertFetcher
-	client *http.Client
+	Fetch       SNSCertFetcher
+	client      *http.Client
+	certCacheMu sync.RWMutex
+	certCache   map[string][]byte
 }
 
 // NewSNSVerifier 构造默认验签器：只允许 amazonaws.com 的 SNS 证书地址。
@@ -92,9 +94,6 @@ func (v *SNSVerifier) VerifySNS(env *SNSEnvelope) error {
 	}
 	canonical := buildSNSCanonicalString(env)
 	switch env.SignatureVersion {
-	case "1":
-		digest := sha1.Sum([]byte(canonical))
-		return rsa.VerifyPKCS1v15(pub, crypto.SHA1, digest[:], sig)
 	case "", "2":
 		digest := sha256.Sum256([]byte(canonical))
 		return rsa.VerifyPKCS1v15(pub, crypto.SHA256, digest[:], sig)
@@ -138,6 +137,13 @@ func (v *SNSVerifier) fetchCert(certURL string) ([]byte, error) {
 	if v.Fetch != nil {
 		return v.Fetch(context.Background(), certURL)
 	}
+	v.certCacheMu.RLock()
+	if cached, ok := v.certCache[certURL]; ok {
+		v.certCacheMu.RUnlock()
+		return cached, nil
+	}
+	v.certCacheMu.RUnlock()
+
 	client := v.client
 	if client == nil {
 		client = &http.Client{
@@ -157,7 +163,17 @@ func (v *SNSVerifier) fetchCert(certURL string) ([]byte, error) {
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("证书响应状态 %d", resp.StatusCode)
 	}
-	return io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	pemBytes, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return nil, err
+	}
+	v.certCacheMu.Lock()
+	if v.certCache == nil || len(v.certCache) >= 64 {
+		v.certCache = make(map[string][]byte)
+	}
+	v.certCache[certURL] = pemBytes
+	v.certCacheMu.Unlock()
+	return pemBytes, nil
 }
 
 func parseCertPublicKey(pemBytes []byte) (*rsa.PublicKey, error) {

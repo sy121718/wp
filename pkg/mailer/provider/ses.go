@@ -12,10 +12,20 @@ import (
 	json "go_wp/pkg/jsonx"
 	"io"
 	"net/http"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
 )
+
+// sesRegionRe 严格匹配 AWS 区域格式（如 us-east-1、cn-north-1、us-gov-west-1），
+// 防止通过 Region 注入路径或主机名把 SigV4 凭据外发到第三方域名。
+var sesRegionRe = regexp.MustCompile(`^[a-z]{2}(-[a-z]+)+-\d+$`)
+
+// IsValidSESRegion 校验 AWS SES 区域标识符格式。
+func IsValidSESRegion(region string) bool {
+	return sesRegionRe.MatchString(strings.TrimSpace(region))
+}
 
 // SESConfig 是 AWS SES v2 的发信配置（只有 HTTP API，不依赖 AWS SDK）。
 type SESConfig struct {
@@ -38,9 +48,13 @@ type SESSender struct {
 
 // NewSESSender 校验并构造 SES 发信器；缺少区域或凭据时返回 ErrNotConfigured。
 func NewSESSender(cfg SESConfig) (*SESSender, error) {
-	if strings.TrimSpace(cfg.Region) == "" || strings.TrimSpace(cfg.AccessKey) == "" ||
+	cfg.Region = strings.TrimSpace(cfg.Region)
+	if cfg.Region == "" || strings.TrimSpace(cfg.AccessKey) == "" ||
 		strings.TrimSpace(cfg.SecretKey) == "" || strings.TrimSpace(cfg.From.Email) == "" {
 		return nil, ErrNotConfigured
+	}
+	if !IsValidSESRegion(cfg.Region) {
+		return nil, &Error{Kind: KindConfiguration, Provider: "ses", Message: "SES 区域格式非法"}
 	}
 	if cfg.Timeout <= 0 {
 		cfg.Timeout = 20 * time.Second
@@ -52,8 +66,11 @@ func NewSESSender(cfg SESConfig) (*SESSender, error) {
 		cfg: cfg,
 		client: &http.Client{
 			Timeout: cfg.Timeout,
-			// 默认客户端走安全拨号：先解析、只拨已校验 IP，且不继承环境变量代理。
+			// 默认客户端走安全拨号且禁止重定向，防止 SigV4 签名头随 3xx 外泄。
 			Transport: httpclient.NewSafeTransport(false, cfg.Timeout),
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
 		},
 		now: time.Now,
 	}, nil

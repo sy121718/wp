@@ -1,0 +1,159 @@
+package export
+
+import (
+	"bytes"
+	"encoding/csv"
+	"errors"
+	json "go_wp/pkg/jsonx"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/xuri/excelize/v2"
+)
+
+type sampleRow struct {
+	ID     string
+	Title  string
+	Price  float64
+	Stock  int
+	Images []string
+}
+
+func sampleCols() []Column[sampleRow] {
+	return []Column[sampleRow]{
+		{Key: "id", Label: "ID", Extract: func(r sampleRow) any { return r.ID }},
+		{Key: "title", Label: "标题", Extract: func(r sampleRow) any { return r.Title }},
+		{Key: "price", Label: "价格", Extract: func(r sampleRow) any { return r.Price }},
+		{Key: "stock", Label: "库存", Extract: func(r sampleRow) any { return r.Stock }},
+		{Key: "images", Label: "图片", Extract: func(r sampleRow) any { return r.Images }},
+	}
+}
+
+func TestResolveColumns(t *testing.T) {
+	all := sampleCols()
+
+	// 空参数默认全选
+	got, err := ResolveColumns(all, nil)
+	if err != nil || len(got) != len(all) {
+		t.Fatalf("默认应返回全部列: got=%d err=%v", len(got), err)
+	}
+
+	// 支持逗号分隔、去重、保留顺序并忽略未知列
+	got, err = ResolveColumns(all, []string{"title,unknown", "price,title"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(got) != 2 || got[0].Key != "title" || got[1].Key != "price" {
+		t.Fatalf("意外的列顺序: %+v", got)
+	}
+
+	// 全是未知列应明确报错
+	if _, err := ResolveColumns(all, []string{"nope"}); !errors.Is(err, ErrEmptyFields) {
+		t.Fatalf("期望 ErrEmptyFields, got %v", err)
+	}
+}
+
+func TestWriteXLSXRoundTripAndFormulaGuard(t *testing.T) {
+	cols := sampleCols()
+	rows := []sampleRow{
+		{ID: "p1", Title: "=SUM(A1:A2)", Price: 19.5, Stock: 42, Images: []string{"https://example.com/a.jpg", "https://example.com/b.jpg"}},
+	}
+	var buf bytes.Buffer
+	if err := WriteXLSX(&buf, "商品/导出:清单", cols, rows); err != nil {
+		t.Fatalf("WriteXLSX failed: %v", err)
+	}
+
+	f, err := excelize.OpenReader(&buf)
+	if err != nil {
+		t.Fatalf("OpenReader failed: %v", err)
+	}
+	defer func() { _ = f.Close() }()
+
+	sheet := f.GetSheetName(0)
+	gotRows, err := f.GetRows(sheet)
+	if err != nil {
+		t.Fatalf("GetRows failed: %v", err)
+	}
+	if len(gotRows) != 2 {
+		t.Fatalf("期望 2 行（表头+1数据行），got %d", len(gotRows))
+	}
+	if gotRows[0][1] != "标题" {
+		t.Fatalf("表头不符: %q", gotRows[0][1])
+	}
+	if gotRows[1][1] != "'=SUM(A1:A2)" {
+		t.Fatalf("公式注入应被前置单引号转义: %q", gotRows[1][1])
+	}
+	if gotRows[1][4] != "https://example.com/a.jpg, https://example.com/b.jpg" {
+		t.Fatalf("多图 URL 应以逗号拼接: %q", gotRows[1][4])
+	}
+}
+
+func TestWriteJSONPreservesTypesAndImagesArray(t *testing.T) {
+	cols, _ := ResolveColumns(sampleCols(), []string{"id", "price", "images"})
+	rows := []sampleRow{
+		{ID: "p1", Price: 19.5, Images: []string{"https://example.com/a.jpg"}},
+	}
+	var buf bytes.Buffer
+	if err := WriteJSON(&buf, cols, rows); err != nil {
+		t.Fatalf("WriteJSON failed: %v", err)
+	}
+	var decoded []map[string]any
+	if err := json.Unmarshal(buf.Bytes(), &decoded); err != nil {
+		t.Fatalf("invalid json: %v\n%s", err, buf.String())
+	}
+	if len(decoded) != 1 || decoded[0]["id"] != "p1" || decoded[0]["price"] != 19.5 {
+		t.Fatalf("unexpected decoded payload: %+v", decoded)
+	}
+	imgs, ok := decoded[0]["images"].([]any)
+	if !ok || len(imgs) != 1 || imgs[0] != "https://example.com/a.jpg" {
+		t.Fatalf("JSON 图片字段应保持数组: %+v", decoded[0]["images"])
+	}
+}
+
+func TestSetDownloadHeaders(t *testing.T) {
+	rec := httptest.NewRecorder()
+	SetDownloadHeaders(rec, "商品列表", FormatXLSX)
+	ct := rec.Header().Get("Content-Type")
+	cd := rec.Header().Get("Content-Disposition")
+	if !strings.Contains(ct, "spreadsheetml") {
+		t.Fatalf("unexpected Content-Type: %q", ct)
+	}
+	if !strings.Contains(cd, "attachment;") || !strings.Contains(cd, "filename*=UTF-8''") {
+		t.Fatalf("unexpected Content-Disposition: %q", cd)
+	}
+	if rec.Header().Get("Cache-Control") != "no-store" || rec.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatalf("缺少安全下载响应头")
+	}
+}
+
+func TestWriteCSVAndFormulaGuard(t *testing.T) {
+	if f, err := ParseFormat("csv"); err != nil || f != FormatCSV {
+		t.Fatalf("ParseFormat(csv) 异常: f=%q err=%v", f, err)
+	}
+	rec := httptest.NewRecorder()
+	SetDownloadHeaders(rec, "评论列表", FormatCSV)
+	if !strings.Contains(rec.Header().Get("Content-Type"), "text/csv") {
+		t.Fatalf("unexpected CSV Content-Type: %q", rec.Header().Get("Content-Type"))
+	}
+
+	cols := sampleCols()
+	rows := []sampleRow{
+		{ID: "c1", Title: "=SUM(A1:A2)", Price: 5, Stock: 1, Images: []string{"a", "b"}},
+	}
+	var buf bytes.Buffer
+	if err := WriteCSV(&buf, cols, rows); err != nil {
+		t.Fatalf("WriteCSV failed: %v", err)
+	}
+	raw := buf.Bytes()
+	if !bytes.HasPrefix(raw, []byte{0xEF, 0xBB, 0xBF}) {
+		t.Fatalf("WriteCSV 应写入 UTF-8 BOM")
+	}
+	parsed, err := csv.NewReader(bytes.NewReader(raw[3:])).ReadAll()
+	if err != nil {
+		t.Fatalf("CSV parse failed: %v", err)
+	}
+	if len(parsed) != 2 || parsed[0][1] != "标题" || parsed[1][1] != "'=SUM(A1:A2)" {
+		t.Fatalf("CSV 内容或公式防护不符: %+v", parsed)
+	}
+}

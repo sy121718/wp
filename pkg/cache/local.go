@@ -468,6 +468,11 @@ func (c *LocalCache[K, V]) Remember(ctx context.Context, key K, loader func(cont
 	go func() {
 		defer c.loadWG.Done()
 		defer c.release(key, call)
+		defer func() {
+			if r := recover(); r != nil {
+				call.err = errors.New("cache loader panic")
+			}
+		}()
 
 		loadCtx, cancel := c.loadContext(ctx)
 		defer cancel()
@@ -537,6 +542,11 @@ func (c *LocalCache[K, V]) revalidateAsync(ctx context.Context, key K, loader fu
 	go func() {
 		defer c.loadWG.Done()
 		defer c.release(key, call)
+		defer func() {
+			if r := recover(); r != nil {
+				call.err = errors.New("cache loader panic")
+			}
+		}()
 
 		loadCtx, cancel := c.loadContext(ctx)
 		defer cancel()
@@ -671,6 +681,11 @@ func (c *LocalCache[K, V]) refreshBatchAsync(
 			c.groupMu.Lock()
 			delete(c.batchInflight, sig)
 			c.groupMu.Unlock()
+		}()
+		defer func() {
+			if r := recover(); r != nil {
+				c.revalidationErrors.Add(1)
+			}
 		}()
 
 		loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), c.revalidateTO)

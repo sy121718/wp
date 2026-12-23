@@ -3,6 +3,7 @@ package middleware
 import (
 	"net/http"
 	"os"
+	"path"
 	"strings"
 
 	"github.com/unrolled/secure"
@@ -98,17 +99,17 @@ func SecurityHeadersMiddleware(opts ...SecurityHeaderOption) web.Middleware {
 		}
 
 		req := c.Request()
-		path := req.URL.Path
+		cleanedPath := path.Clean("/" + strings.TrimPrefix(req.URL.Path, "/"))
 		switch {
-		case IsPreviewDocumentPath(path):
+		case IsPreviewDocumentPath(cleanedPath):
 			// 编辑器/后台预览文档与发布产物共用 document.jet 与组件模板（内联 style 属性、
 			// <style> 与增强脚本内联），改动会破坏确定性产物字节，沿用访客策略。
 			c.SetHeader("Content-Security-Policy", csp.VisitorPolicy)
-		case path == "/admin/mail/templates/editor":
+		case cleanedPath == "/admin/mail/templates/editor":
 			// 邮件模板编辑器通过 srcdoc 嵌入编译后的邮件 HTML（内联样式为主），
 			// 父页样式策略需放宽；脚本仍保持 'self'。
 			c.SetHeader("Content-Security-Policy", csp.PreviewParentPolicy)
-		case IsControlPlanePath(path):
+		case IsControlPlanePath(cleanedPath):
 			nonce := csp.NewNonce()
 			if nonce != "" {
 				req = req.WithContext(csp.WithNonce(req.Context(), nonce))

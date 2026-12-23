@@ -105,6 +105,9 @@ func (w *gzipResponseWriter) Flush() {
 }
 
 func (w *gzipResponseWriter) close() {
+	if !w.started && w.status == 0 {
+		return
+	}
 	w.start()
 	if w.compressed && w.zw != nil {
 		_ = w.zw.Close()

@@ -191,6 +191,10 @@ type Driver interface {
 	Status() StatusSnapshot
 }
 
+func noRedirect(_ *http.Request, _ []*http.Request) error {
+	return http.ErrUseLastResponse
+}
+
 // NewHTTPClient 返回用于 REST 调用的 HTTP 客户端；测试可注入自定义客户端。
 func NewHTTPClient(override *http.Client, timeout time.Duration) *http.Client {
 	if override != nil {
@@ -200,8 +204,9 @@ func NewHTTPClient(override *http.Client, timeout time.Duration) *http.Client {
 		timeout = 15 * time.Second
 	}
 	return &http.Client{
-		Transport: httpclient.NewSafeTransport(false, timeout),
-		Timeout:   timeout,
+		Transport:     httpclient.NewSafeTransport(false, timeout),
+		Timeout:       timeout,
+		CheckRedirect: noRedirect,
 	}
 }
 
@@ -211,7 +216,8 @@ func NewWSHTTPClient(override *http.Client) *http.Client {
 		return override
 	}
 	return &http.Client{
-		Transport: httpclient.NewSafeTransport(false, 15*time.Second),
+		Transport:     httpclient.NewSafeTransport(false, 15*time.Second),
+		CheckRedirect: noRedirect,
 	}
 }
 

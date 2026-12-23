@@ -38,6 +38,9 @@ func (c *Ctx) ProtocolDeclared() bool { return c.protocolDeclared }
 // view.RenderFragment 这类绕过 Router 的渲染入口时，渲染器只能挂在上下文上。
 func (c *Ctx) SetRenderer(r Renderer) { c.renderer = r }
 
+// Renderer 返回本次请求绑定的模板渲染器（供 pkg/view 已完成准备的渲染路径直出，避免二次触发 viewPreparer）。
+func (c *Ctx) Renderer() Renderer { return c.renderer }
+
 // String 便于日志与诊断页显示。
 func (p Protocol) String() string {
 	switch p {

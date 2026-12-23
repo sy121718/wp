@@ -3,6 +3,8 @@ package database
 import (
 	"context"
 	"fmt"
+	"log"
+	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -279,7 +281,12 @@ func initDB(in Config) (*gorm.DB, error) {
 		sqlScene = "sql"
 	}
 
-	gormBaseLogger := gormlogger.Default.LogMode(resolveLogLevel(cfg.ServerMode, cfg.LogLevel))
+	isRelease := strings.EqualFold(cfg.ServerMode, "release") || strings.EqualFold(cfg.ServerMode, "prod") || strings.EqualFold(cfg.ServerMode, "production")
+	gormBaseLogger := gormlogger.New(log.New(os.Stdout, "\r\n", log.LstdFlags), gormlogger.Config{
+		SlowThreshold:             runtimeCfg.slowThreshold,
+		LogLevel:                  resolveLogLevel(cfg.ServerMode, cfg.LogLevel),
+		IgnoreRecordNotFoundError: isRelease,
+	})
 	gormDB, err := gorm.Open(dialector, &gorm.Config{
 		Logger: newSceneGormLogger(gormBaseLogger, sqlScene, runtimeCfg.slowThreshold),
 

@@ -127,11 +127,13 @@ func (s *wsSession) run(parent context.Context) {
 	s.wg.Add(2)
 	go func() {
 		defer s.wg.Done()
+		defer func() { _ = recover() }()
 		s.readLoop(ctx, cancel)
 	}()
 	go func() {
 		defer s.wg.Done()
-		s.writeLoop(ctx)
+		defer func() { _ = recover() }()
+		s.writeLoop(ctx, cancel)
 	}()
 
 	s.wg.Wait()
@@ -205,6 +207,7 @@ func (s *wsSession) subscribe(ctx context.Context, channel string) {
 	s.forwardWg.Add(1)
 	go func() {
 		defer s.forwardWg.Done()
+		defer func() { _ = recover() }()
 		for {
 			select {
 			case <-ctx.Done():
@@ -247,7 +250,9 @@ func (s *wsSession) unsubscribeAll() {
 	}
 }
 
-func (s *wsSession) writeLoop(ctx context.Context) {
+func (s *wsSession) writeLoop(ctx context.Context, cancel context.CancelFunc) {
+	// 写入或心跳失败时必须取消会话 ctx，及时唤醒半开连接上阻塞的 readLoop，防止协程与连接泄漏。
+	defer cancel()
 	ticker := time.NewTicker(s.pingEvery)
 	defer ticker.Stop()
 

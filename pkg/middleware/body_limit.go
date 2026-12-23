@@ -5,7 +5,6 @@ import (
 	"reflect"
 	"runtime"
 	"slices"
-	"strings"
 
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
@@ -52,10 +51,6 @@ func resolveRequestBodyLimit(c *web.Ctx, requestBodyLimit int64, uploadBodyLimit
 		if name == allowUploadBodyHandler {
 			return uploadBodyLimit
 		}
-	}
-	path := strings.ToLower(strings.TrimSpace(c.Request().URL.Path))
-	if strings.Contains(path, "/upload") {
-		return uploadBodyLimit
 	}
 	return requestBodyLimit
 }

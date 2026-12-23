@@ -45,8 +45,11 @@ func (p *qiniuProvider) Init(_ Config) error {
 
 	p.client = &http.Client{
 		Timeout: 60 * time.Second,
-		// 上传端点是厂商公网域名，默认走安全拨号（拒绝私网、不走环境变量代理）。
+		// 上传端点是厂商公网域名，默认走安全拨号并禁止自动重定向，避免上传 token 随 3xx 外泄。
 		Transport: httpclient.NewSafeTransport(false, 60*time.Second),
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
 	}
 	p.inited = true
 	return nil
@@ -113,7 +116,7 @@ func (p *qiniuProvider) Upload(ctx context.Context, cfg RuntimeConfig, file File
 	}
 	defer response.Body.Close()
 
-	responseBody, err := io.ReadAll(response.Body)
+	responseBody, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
 	if err != nil {
 		return Result{}, fmt.Errorf("读取七牛响应失败: %w", err)
 	}

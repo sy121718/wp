@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"go_wp/pkg/httpclient"
@@ -13,6 +14,24 @@ import (
 )
 
 const indexNowEndpoint = "https://api.indexnow.org/indexnow"
+
+var (
+	indexNowClientOnce sync.Once
+	indexNowClient     *http.Client
+)
+
+func sharedIndexNowClient() *http.Client {
+	indexNowClientOnce.Do(func() {
+		indexNowClient = &http.Client{
+			Timeout:   10 * time.Second,
+			Transport: httpclient.NewSafeTransport(false, 10*time.Second),
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		}
+	})
+	return indexNowClient
+}
 
 func NotifyIndexNowAsync(baseURL, key string, paths []string) {
 	key = strings.TrimSpace(key)
@@ -63,13 +82,7 @@ func pingIndexNow(host, key, baseURL string, urls []string) {
 		return
 	}
 	req.Header.Set("Content-Type", "application/json; charset=utf-8")
-	client := &http.Client{
-		Timeout:   10 * time.Second,
-		Transport: httpclient.NewSafeTransport(false, 10*time.Second),
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
+	client := sharedIndexNowClient()
 	resp, err := client.Do(req)
 	if err != nil {
 		logger.Scene("seo").With("count", len(urls)).Error(err, "IndexNow ping 失败")

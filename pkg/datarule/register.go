@@ -3,25 +3,34 @@ package datarule
 import (
 	"context"
 	"fmt"
+	"sync"
 
 	"gorm.io/gorm"
 )
 
 var _ context.Context
 
-var ruleProvider RuleProvider
+var (
+	ruleProviderMu sync.RWMutex
+	ruleProvider   RuleProvider
+)
 
 func SetProvider(provider RuleProvider) {
+	ruleProviderMu.Lock()
 	ruleProvider = provider
+	ruleProviderMu.Unlock()
 }
 
 func GetProvider() RuleProvider {
-	return ruleProvider
+	ruleProviderMu.RLock()
+	p := ruleProvider
+	ruleProviderMu.RUnlock()
+	return p
 }
 
 func RegisterPluginWithDB(db *gorm.DB) error {
 	if db == nil {
 		return fmt.Errorf("数据库实例为 nil")
 	}
-	return db.Use(NewDataRulePlugin(ruleProvider))
+	return db.Use(NewDataRulePlugin(GetProvider()))
 }

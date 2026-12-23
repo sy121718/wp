@@ -29,6 +29,8 @@ func ParseStatus(s string) int {
 	return v
 }
 
+// ParseStatusPtr 解析状态字段：空串视为未传（nil）；非法非数字输入 fail-safe 降级为 &0（停用），
+// 避免退化成 nil 后被调用方误判为「未传」而默认启用。
 func ParseStatusPtr(s string) *int {
 	t := strings.TrimSpace(s)
 	if t == "" {

@@ -5,11 +5,16 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"go_wp/pkg/enums"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
@@ -40,8 +45,9 @@ const idempotencyKeyMaxLen = 128
 // idempotencyWriter 捕获处理器写出的状态码与响应体，待成功后与幂等记录一起落库。
 type idempotencyWriter struct {
 	http.ResponseWriter
-	status int
-	body   bytes.Buffer
+	status   int
+	body     bytes.Buffer
+	overflow bool
 }
 
 func (w *idempotencyWriter) WriteHeader(code int) {
@@ -55,8 +61,13 @@ func (w *idempotencyWriter) Write(b []byte) (int, error) {
 	if w.status == 0 {
 		w.status = http.StatusOK
 	}
-	if w.body.Len()+len(b) <= 1<<20 {
-		_, _ = w.body.Write(b)
+	if !w.overflow {
+		if w.body.Len()+len(b) <= 1<<20 {
+			_, _ = w.body.Write(b)
+		} else {
+			w.overflow = true
+			w.body.Reset()
+		}
 	}
 	return w.ResponseWriter.Write(b)
 }
@@ -74,6 +85,7 @@ func (w *idempotencyWriter) Flush() {
 // required=true 时缺 Idempotency-Key 返回 400；同 key 同摘要（请求体 SHA-256）直接回放并加
 // Idempotency-Replayed: true；同 key 异摘要返回 409。只有 2xx 落台账。
 func HTTPIdempotencyMiddleware(store IdempotencyStore, required bool) web.Middleware {
+	var inFlight sync.Map
 	return func(c *web.Ctx) {
 		method := c.Request().Method
 		if method == http.MethodGet || method == http.MethodHead || method == http.MethodOptions {
@@ -118,6 +130,12 @@ func HTTPIdempotencyMiddleware(store IdempotencyStore, required bool) web.Middle
 
 		raw, rerr := io.ReadAll(c.Request().Body)
 		if rerr != nil {
+			var maxErr *http.MaxBytesError
+			if errors.As(rerr, &maxErr) {
+				response.OpenAPIError(c, http.StatusRequestEntityTooLarge, enums.ErrRequestEntityTooLarge, "request body too large", nil)
+				c.Abort()
+				return
+			}
 			response.OpenAPIInvalidParams(c, "读取请求体失败", nil)
 			c.Abort()
 			return
@@ -131,6 +149,7 @@ func HTTPIdempotencyMiddleware(store IdempotencyStore, required bool) web.Middle
 			route = c.Request().URL.Path
 		}
 		actor := GetUserID(c)
+		flightKey := strconv.FormatInt(actor, 10) + "|" + method + "|" + route + "|" + key
 		if store != nil {
 			rec, ok, err := store.Lookup(c.Request().Context(), actor, method, route, key)
 			if err != nil {
@@ -153,6 +172,15 @@ func HTTPIdempotencyMiddleware(store IdempotencyStore, required bool) web.Middle
 				c.Abort()
 				return
 			}
+			// 阻止相同 Idempotency-Key 并发穿透 Lookup 同时执行写操作。
+			if _, loaded := inFlight.LoadOrStore(flightKey, struct{}{}); loaded {
+				response.OpenAPIError(c, http.StatusConflict, enums.ErrIdemKeyConflict, "request with the same Idempotency-Key is currently in progress", []response.FieldDetail{
+					{Field: IdempotencyKeyHeader, Code: "in_progress", Message: "Idempotency-Key is already being processed"},
+				})
+				c.Abort()
+				return
+			}
+			defer inFlight.Delete(flightKey)
 		}
 
 		// 包装写出器捕获响应；若处理器中止（鉴权/校验失败已写出），不落台账。
@@ -160,7 +188,7 @@ func HTTPIdempotencyMiddleware(store IdempotencyStore, required bool) web.Middle
 		c.SetWriter(capture)
 		c.Next()
 
-		if store == nil || c.Aborted() || !c.Written() {
+		if store == nil || c.Aborted() || !c.Written() || capture.overflow {
 			return
 		}
 		status := capture.status
@@ -170,7 +198,11 @@ func HTTPIdempotencyMiddleware(store IdempotencyStore, required bool) web.Middle
 		if status < 200 || status >= 300 {
 			return
 		}
-		_ = store.Save(c.Request().Context(), actor, method, route, key, hash, status, capture.body.Bytes())
+		saveCtx, cancel := context.WithTimeout(context.WithoutCancel(c.Request().Context()), 3*time.Second)
+		defer cancel()
+		if serr := store.Save(saveCtx, actor, method, route, key, hash, status, capture.body.Bytes()); serr != nil {
+			logger.Scene("middleware").With("route", route).With("method", method).Error(serr, "写入 Open API 幂等台账失败")
+		}
 	}
 }
 

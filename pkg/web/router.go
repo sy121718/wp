@@ -490,9 +490,6 @@ func (r *Router) register(method, path string, p Protocol, mws []Middleware, h H
 	if r.index != nil {
 		r.index.add(rt)
 	}
-	if r.apiRoutes != nil && rt.apiMeta != nil {
-		r.apiRoutes.add(APIRoute{Method: rt.method, Pattern: rt.pattern, Meta: *rt.apiMeta, Handler: name})
-	}
 	return rt
 }
 
@@ -509,6 +506,13 @@ func compileMiddlewareChain(mws []Middleware, h Handler) []Handler {
 	}
 	chain = append(chain, h)
 	return chain
+}
+
+func cloneRequestWithPath(req *http.Request, cleaned string) *http.Request {
+	cp := req.Clone(req.Context())
+	cp.URL.Path = cleaned
+	cp.URL.RawPath = ""
+	return cp
 }
 
 func ensureLeadingSlash(path string) string {
@@ -633,10 +637,16 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	r.index.lookup(req.Method, cleaned, &res)
 
 	if res.rt != nil {
+		if pathDirty {
+			req = cloneRequestWithPath(req, cleaned)
+		}
 		r.dispatch(w, req, res.rt, &res, false)
 		return
 	}
 	if res.headRoute != nil {
+		if pathDirty {
+			req = cloneRequestWithPath(req, cleaned)
+		}
 		r.dispatch(w, req, res.headRoute, &res, true)
 		return
 	}

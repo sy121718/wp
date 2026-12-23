@@ -3,6 +3,7 @@ package middleware
 import (
 	"math"
 	"net/http"
+	"path"
 	"strconv"
 	"strings"
 	"time"
@@ -121,6 +122,6 @@ func isStaticAssetRequest(c *web.Ctx) bool {
 	if c == nil || c.Request() == nil || c.Request().URL == nil {
 		return false
 	}
-	path := c.Request().URL.Path
-	return strings.HasPrefix(path, "/static/") || strings.HasPrefix(path, "/storage/")
+	cleaned := path.Clean("/" + strings.TrimPrefix(c.Request().URL.Path, "/"))
+	return strings.HasPrefix(cleaned, "/static/") || strings.HasPrefix(cleaned, "/storage/")
 }

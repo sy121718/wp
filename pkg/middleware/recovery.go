@@ -24,8 +24,7 @@ func Recovery() web.Middleware {
 			}
 
 			if rec == http.ErrAbortHandler {
-				c.Abort()
-				return
+				panic(http.ErrAbortHandler)
 			}
 
 			if isBrokenPipe(rec) {

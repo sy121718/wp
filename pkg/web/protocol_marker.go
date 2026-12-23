@@ -1,6 +1,9 @@
 package web
 
-import "reflect"
+import (
+	"reflect"
+	"sync"
+)
 
 // protocolMarkers 记录「哪个中间件代表哪种协议」。
 //
@@ -9,7 +12,10 @@ import "reflect"
 // Ctx，于是提前拒绝（还没跑路由级中间件）也能落到正确的失败出口。
 //
 // 用函数身份而不是运行时名字：名字会被包装闭包改掉，也不该成为跨包约定。
-var protocolMarkers = map[uintptr]Protocol{}
+var (
+	protocolMarkersMu sync.RWMutex
+	protocolMarkers   = map[uintptr]Protocol{}
+)
 
 // MarkProtocol 把一个中间件登记为某种协议的声明者（装配期调用一次）。
 func MarkProtocol(mw Middleware, p Protocol) {
@@ -20,7 +26,9 @@ func MarkProtocol(mw Middleware, p Protocol) {
 	if v.Kind() != reflect.Func || v.IsNil() {
 		return
 	}
+	protocolMarkersMu.Lock()
 	protocolMarkers[v.Pointer()] = p
+	protocolMarkersMu.Unlock()
 }
 
 // protocolOf 返回中间件声明的协议。
@@ -32,6 +40,8 @@ func protocolOf(mw Middleware) (Protocol, bool) {
 	if v.Kind() != reflect.Func || v.IsNil() {
 		return 0, false
 	}
+	protocolMarkersMu.RLock()
 	p, ok := protocolMarkers[v.Pointer()]
+	protocolMarkersMu.RUnlock()
 	return p, ok
 }

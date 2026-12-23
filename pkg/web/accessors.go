@@ -1,6 +1,7 @@
 package web
 
 import (
+	"net"
 	"net/http"
 	"reflect"
 	"runtime"
@@ -248,8 +249,20 @@ func (c *Ctx) Value(key any) any {
 // FullPath 返回命中的路由模式（`/admin/products/{id}`），供日志与审计使用。
 func (c *Ctx) FullPath() string { return c.pattern }
 
-// RemoteIP 返回连接对端地址（不经代理头判定）。
-func (c *Ctx) RemoteIP() string { return c.ClientIP() }
+// RemoteIP 返回连接对端地址（直接解析 RemoteAddr，不信任任何代理头）。
+func (c *Ctx) RemoteIP() string {
+	if c == nil || c.req == nil {
+		return ""
+	}
+	addr := strings.TrimSpace(c.req.RemoteAddr)
+	if addr == "" {
+		return ""
+	}
+	if host, _, err := net.SplitHostPort(addr); err == nil {
+		return host
+	}
+	return addr
+}
 
 // funcName 返回任意函数值的 runtime 全名。
 func funcName(fn any) string {

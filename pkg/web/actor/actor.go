@@ -1,6 +1,9 @@
 package actor
 
-import "context"
+import (
+	"context"
+	"sync"
+)
 
 type Actor struct {
 	ID int64
@@ -32,17 +35,25 @@ func From(ctx context.Context) Actor {
 // RoleCodesFunc 由应用在装配期注入：按用户 id 返回角色码。
 type RoleCodesFunc func(ctx context.Context, userID string) ([]string, error)
 
-var roleCodesProvider RoleCodesFunc
+var (
+	roleCodesMu       sync.RWMutex
+	roleCodesProvider RoleCodesFunc
+)
 
 // SetRoleCodesProvider 注入角色码读口（装配期一次）。
 func SetRoleCodesProvider(fn RoleCodesFunc) {
+	roleCodesMu.Lock()
 	roleCodesProvider = fn
+	roleCodesMu.Unlock()
 }
 
 // RoleCodes 返回某用户的角色码；读口未注入时返回空。
 func RoleCodes(ctx context.Context, userID string) ([]string, error) {
-	if roleCodesProvider == nil {
+	roleCodesMu.RLock()
+	fn := roleCodesProvider
+	roleCodesMu.RUnlock()
+	if fn == nil {
 		return nil, nil
 	}
-	return roleCodesProvider(ctx, userID)
+	return fn(ctx, userID)
 }

@@ -165,7 +165,7 @@ func DetachBefore(ctx context.Context, db *gorm.DB, table string, cutoff time.Ti
 
 const maintenanceInterval = 24 * time.Hour
 
-// 返回的 stop 等待循环退出：调用方必须在关闭数据库之前调用它。
+// 返回的 stop 主动取消调度循环并等待退出：调用方必须在关闭数据库之前调用它。
 func StartScheduler(ctx context.Context, db *gorm.DB, opts Options) func() {
 	if db == nil {
 		return func() {}
@@ -173,11 +173,17 @@ func StartScheduler(ctx context.Context, db *gorm.DB, opts Options) func() {
 	if ctx == nil {
 		ctx = context.Background()
 	}
+	loopCtx, stopLoop := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		run := func() {
-			runCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+			defer func() {
+				if r := recover(); r != nil {
+					logger.Scene("partition").With("panic", r).Error(nil, "分区维护协程 panic")
+				}
+			}()
+			runCtx, cancel := context.WithTimeout(loopCtx, 2*time.Minute)
 			defer cancel()
 			created, err := EnsureAhead(runCtx, db, opts, AheadMonths)
 			if err != nil {
@@ -205,14 +211,17 @@ func StartScheduler(ctx context.Context, db *gorm.DB, opts Options) func() {
 		defer ticker.Stop()
 		for {
 			select {
-			case <-ctx.Done():
+			case <-loopCtx.Done():
 				return
 			case <-ticker.C:
 				run()
 			}
 		}
 	}()
-	return func() { <-done }
+	return func() {
+		stopLoop()
+		<-done
+	}
 }
 
 type RLSGap struct {

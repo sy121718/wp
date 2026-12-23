@@ -108,6 +108,7 @@ type Aggregator struct {
 type aggBucket struct {
 	events []InboundEvent
 	timer  *time.Timer
+	gen    uint64
 }
 
 // NewAggregator 构造连发消息聚合器。
@@ -141,18 +142,20 @@ func (a *Aggregator) Push(sessionKey string, ev InboundEvent) {
 		a.buckets[sessionKey] = b
 	}
 	b.events = append(b.events, ev)
+	b.gen++
+	myGen := b.gen
 	if b.timer != nil {
 		b.timer.Stop()
 	}
 	b.timer = time.AfterFunc(a.window, func() {
-		a.flush(sessionKey)
+		a.flush(sessionKey, myGen)
 	})
 }
 
-func (a *Aggregator) flush(sessionKey string) {
+func (a *Aggregator) flush(sessionKey string, expectedGen uint64) {
 	a.mu.Lock()
 	b, ok := a.buckets[sessionKey]
-	if !ok || a.stopped {
+	if !ok || a.stopped || b.gen != expectedGen {
 		a.mu.Unlock()
 		return
 	}
@@ -162,6 +165,7 @@ func (a *Aggregator) flush(sessionKey string) {
 	a.mu.Unlock()
 
 	defer a.wg.Done()
+	defer func() { _ = recover() }()
 	a.handler(a.ctx, sessionKey, events)
 }
 
