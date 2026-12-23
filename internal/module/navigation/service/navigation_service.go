@@ -64,8 +64,6 @@ type Service struct {
 
 	enqueuer l10ncontract.PreTranslateEnqueuer
 
-	staleMenu navigationcontract.MenuStaleDispatcher
-
 	renderer NavigationRenderer
 }
 
@@ -86,12 +84,11 @@ type NavigationWriteDeps struct {
 	Queue navigationcontract.MenuStaleEnqueuePort
 }
 
-// NavigationLinkDeps 是导航的晚接依赖：写端口、来源解析与菜单失效派发。
+// NavigationLinkDeps 是导航的晚接依赖：写端口、来源解析与渲染端口。
 type NavigationLinkDeps struct {
 	Sites      projectcontract.SiteReader
 	WritePorts NavigationWriteDeps
 	Source     navigationcontract.SourceResolver
-	StaleMenu  navigationcontract.MenuStaleDispatcher
 	// L10nEnqueuer 接主语言内容变更的异步预译端口。
 	L10nEnqueuer l10ncontract.PreTranslateEnqueuer
 	// Renderer 接导航片段渲染端口（由展示层实现注入）。
@@ -118,9 +115,6 @@ func (s *Service) Link(d NavigationLinkDeps) {
 	}
 	if d.Source != nil {
 		s.sources = d.Source
-	}
-	if d.StaleMenu != nil {
-		s.staleMenu = d.StaleMenu
 	}
 	if d.Renderer != nil {
 		s.renderer = d.Renderer
@@ -242,11 +236,11 @@ func parseExpectedUpdatedAt(raw *string) (*time.Time, error) {
 	return nil, navigationenums.Err(navigationenums.ErrInvalidParam)
 }
 
-func (s *Service) validateParentTx(ctx context.Context, tx *gorm.DB, projectID, kind, selfID string, parentID *string) error {
+func (s *Service) validateParentTx(ctx context.Context, tx *gorm.DB, projectID, siteID, kind, selfID string, parentID *string) error {
 	if parentID == nil {
 		return nil
 	}
-	rows, err := s.m.ListTx(ctx, tx, projectID, kind)
+	rows, err := s.m.ListBySiteTx(ctx, tx, projectID, siteID, kind)
 	if err != nil {
 		return err
 	}

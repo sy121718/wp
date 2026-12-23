@@ -51,5 +51,6 @@ type RedirectDeleteReq struct {
 
 type RedirectMergeReq struct {
 	ProjectID string `form:"project" json:"projectId" binding:"required"`
+	SiteID    string `form:"siteId" json:"siteId" binding:"omitempty,uuid"`
 	Path      string `form:"path" json:"path" binding:"required"`
 }

@@ -904,6 +904,25 @@ func (s *Service) RollbackArtifact(ctx context.Context, req *presentationdto.Rol
 	}
 
 	var receiptID string
+	alreadyActiveBeforeTx := current.ArtifactHash == art.ArtifactHash
+	if alreadyActiveBeforeTx && *current.ArtifactID != art.ID {
+		return nil, presentationenums.ErrDetail(presentationenums.ErrRollbackFailed, errPublishStateMoved.Error())
+	}
+	if !alreadyActiveBeforeTx {
+		// 独立提交回执放在业务事务之外登记，避免事务持连接期间再借第二条连接导致连接池死锁。
+		receiptCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		var rerr error
+		receiptID, rerr = s.beginPublishReceipt(receiptCtx, beginReceiptInput{inst: inst, path: current.ActivePath, lang: art.Lang,
+			action: pubcontract.ReceiptActionRollback, fromArtifactID: *current.ArtifactID, toArtifactID: art.ID,
+			capturedInputVersion: inst.InputVersion, fromReceiptID: receiptIDText(current.ReceiptID)})
+		cancel()
+		if rerr != nil {
+			return nil, presentationenums.ErrDetail(presentationenums.ErrRollbackFailed, rerr.Error())
+		}
+		if receiptID == "" {
+			return nil, presentationenums.ErrDetail(presentationenums.ErrRollbackFailed, "回滚回执未登记，不能切换访问面")
+		}
+	}
 	switched := false
 	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		locked, lerr := s.m.LockInstanceForActivationTx(ctx, tx, projectID, inst.ID)
@@ -925,19 +944,8 @@ func (s *Service) RollbackArtifact(ctx context.Context, req *presentationdto.Rol
 		if alreadyActive && *current.ArtifactID != art.ID {
 			return errPublishStateMoved
 		}
-		if !alreadyActive {
-			// 独立提交的回执才能越过业务事务失败存活；登记时已持实例行锁，且不占路径锁等连接。
-			receiptCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-			receiptID, lerr = s.beginPublishReceipt(receiptCtx, beginReceiptInput{inst: inst, path: current.ActivePath, lang: art.Lang,
-				action: pubcontract.ReceiptActionRollback, fromArtifactID: *current.ArtifactID, toArtifactID: art.ID,
-				capturedInputVersion: inst.InputVersion, fromReceiptID: receiptIDText(current.ReceiptID)})
-			cancel()
-			if lerr != nil {
-				return lerr
-			}
-			if receiptID == "" {
-				return errors.New("回滚回执未登记，不能切换访问面")
-			}
+		if !alreadyActive && receiptID == "" {
+			return errPublishStateMoved
 		}
 		if err := s.withPath(inst.SiteID+":"+current.ActivePath, func() error {
 			if current.ArtifactHash == "" || s.activeArtifactHashForSite(inst.SiteID, current.ActivePath) != current.ArtifactHash {

@@ -12,6 +12,7 @@ import (
 	l10nenums "go_wp/internal/module/l10n/enums"
 	l10nmodel "go_wp/internal/module/l10n/model"
 	"go_wp/pkg/l10n"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
 )
 
@@ -75,6 +76,11 @@ func (s *Service) StartWorkers(ctx context.Context) func() {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
+		defer func() {
+			if r := recover(); r != nil {
+				logger.Scene("l10n").With("panic", r).Error(nil, "AI 预译主循环 panic")
+			}
+		}()
 		ticker := time.NewTicker(3 * time.Second)
 		defer ticker.Stop()
 		for {
@@ -137,6 +143,11 @@ func (s *Service) RunOnce(ctx context.Context) (RunStats, error) {
 				defer wg.Done()
 				defer func() { <-sem }()
 				defer func() { <-projSem }()
+				defer func() {
+					if r := recover(); r != nil {
+						logger.Scene("l10n").With("job", j.ID).With("panic", r).Error(nil, "AI 预译任务 panic")
+					}
+				}()
 				status, eerr := s.executeJob(ctx, p, j)
 				mu.Lock()
 				switch status {

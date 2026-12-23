@@ -3,7 +3,7 @@ package contenttemplatemodel
 import (
 	"context"
 	"errors"
-	"go_wp/pkg/database"
+	"go_wp/pkg/rls"
 	"time"
 
 	"gorm.io/gorm"
@@ -41,23 +41,27 @@ func (m *SiteTemplateBindingModel) UpsertTx(ctx context.Context, tx *gorm.DB, e 
 }
 
 func (m *SiteTemplateBindingModel) Get(ctx context.Context, projectID, siteID, entityType, role string) (*SiteTemplateBindingEntity, error) {
-	var e SiteTemplateBindingEntity
-	err := database.DB(ctx, m.db).
-		Where("project_id = ? AND site_id = ? AND entity_type = ? AND template_role = ?", projectID, siteID, entityType, role).
-		First(&e).Error
-	if err != nil {
-		return nil, err
-	}
-	return &e, nil
+	return rls.InProjectScopeTx(ctx, m.db, projectID, func(tx *gorm.DB) (*SiteTemplateBindingEntity, error) {
+		var e SiteTemplateBindingEntity
+		err := tx.WithContext(tx.Statement.Context).
+			Where("project_id = ? AND site_id = ? AND entity_type = ? AND template_role = ?", projectID, siteID, entityType, role).
+			First(&e).Error
+		if err != nil {
+			return nil, err
+		}
+		return &e, nil
+	})
 }
 
 func (m *SiteTemplateBindingModel) ListBySite(ctx context.Context, projectID, siteID string) ([]SiteTemplateBindingEntity, error) {
-	var list []SiteTemplateBindingEntity
-	err := database.DB(ctx, m.db).
-		Where("project_id = ? AND site_id = ?", projectID, siteID).
-		Order("entity_type ASC, template_role ASC").
-		Find(&list).Error
-	return list, err
+	return rls.InProjectScopeTx(ctx, m.db, projectID, func(tx *gorm.DB) ([]SiteTemplateBindingEntity, error) {
+		var list []SiteTemplateBindingEntity
+		err := tx.WithContext(tx.Statement.Context).
+			Where("project_id = ? AND site_id = ?", projectID, siteID).
+			Order("entity_type ASC, template_role ASC").
+			Find(&list).Error
+		return list, err
+	})
 }
 
 func (m *SiteTemplateBindingModel) DeleteTx(ctx context.Context, tx *gorm.DB, projectID, siteID, entityType, role string) error {
@@ -68,6 +72,18 @@ func (m *SiteTemplateBindingModel) DeleteTx(ctx context.Context, tx *gorm.DB, pr
 
 // ResolveTemplateID 按「实例显式指定 → 本站默认模板 → 工程默认模板」顺序解析。
 // 三者全部缺失时返回空字符串与 nil，由上层阻止构建并指出缺少的角色（不回退到其他站点）。
+// FindTemplateMetaTx 在当前事务内按工程校验内容模板归属并返回实体类型与角色元数据。
+func (m *SiteTemplateBindingModel) FindTemplateMetaTx(ctx context.Context, tx *gorm.DB, projectID, templateID string) (*TemplateEntity, error) {
+	var tpl TemplateEntity
+	if err := tx.WithContext(ctx).
+		Select("id", "project_id", "entity_type", "template_role").
+		Where("id = ? AND project_id = ?", templateID, projectID).
+		First(&tpl).Error; err != nil {
+		return nil, err
+	}
+	return &tpl, nil
+}
+
 func (m *SiteTemplateBindingModel) ResolveTemplateID(
 	ctx context.Context,
 	projectID, siteID, entityType, role string,

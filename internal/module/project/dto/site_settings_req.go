@@ -70,6 +70,3 @@ type LocalesForm struct {
 	NewLang     string `form:"newLang"`
 	RemoveIndex string `form:"removeIndex"`
 }
-
-// LocaleRowsForm 是语言行片段的表单：同一张 locale-form 加上行操作的三个字段。
-type LocaleRowsForm = LocalesForm

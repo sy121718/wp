@@ -179,34 +179,6 @@ func (m *Model) ListDraftDocuments(ctx context.Context, projectID string) (list 
 	return list, err
 }
 
-type ThemePageSnapshot struct {
-	ID       string
-	Override json.RawMessage
-}
-
-func (m *Model) ListThemePageSnapshots(ctx context.Context, projectID, themeID string) (rows []ThemePageSnapshot, err error) {
-	if strings.TrimSpace(projectID) == "" {
-		return nil, ErrProjectRequired
-	}
-	type row struct {
-		ID         string
-		ThemeOverr json.RawMessage `gorm:"column:theme_override"`
-	}
-	var raw []row
-	if err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&PageEntity{}).
-			Select("id", "draft_document #> '{settings,themeOverride}' AS theme_override").
-			Where("project_id = ? AND theme_id = ? AND deleted_at IS NULL", projectID, themeID).
-			Find(&raw).Error
-	}); err != nil {
-		return nil, err
-	}
-	for _, r := range raw {
-		rows = append(rows, ThemePageSnapshot{ID: r.ID, Override: r.ThemeOverr})
-	}
-	return rows, nil
-}
-
 func (m *Model) UpdateThemeSnapshot(ctx context.Context, projectID, pageID string, themeJSON []byte) (err error) {
 	if strings.TrimSpace(projectID) == "" {
 		return ErrProjectRequired
@@ -218,34 +190,6 @@ func (m *Model) UpdateThemeSnapshot(ctx context.Context, projectID, pageID strin
 				"draft_document": gorm.Expr("jsonb_set(draft_document, '{settings,theme}', ?, true)", themeJSON),
 			}, time.Now().UTC())).Error
 	})
-}
-
-type ThemePageStructureSnapshot struct {
-	ID        string
-	Structure json.RawMessage
-}
-
-func (m *Model) ListThemePageStructureSnapshots(ctx context.Context, projectID, themeID string) (rows []ThemePageStructureSnapshot, err error) {
-	if strings.TrimSpace(projectID) == "" {
-		return nil, ErrProjectRequired
-	}
-	type row struct {
-		ID        string
-		Structure json.RawMessage `gorm:"column:page_structure"`
-	}
-	var raw []row
-	if err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&PageEntity{}).
-			Select("id", "draft_document #> '{settings,structure}' AS page_structure").
-			Where("project_id = ? AND theme_id = ? AND deleted_at IS NULL", projectID, themeID).
-			Find(&raw).Error
-	}); err != nil {
-		return nil, err
-	}
-	for _, r := range raw {
-		rows = append(rows, ThemePageStructureSnapshot{ID: r.ID, Structure: r.Structure})
-	}
-	return rows, nil
 }
 
 func (m *Model) UpdateStructureSnapshot(ctx context.Context, projectID, pageID string, structureJSON []byte) (err error) {

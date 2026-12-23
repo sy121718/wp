@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	projectdto "go_wp/internal/module/project/dto"
 	projectmodel "go_wp/internal/module/project/model"
@@ -47,8 +48,9 @@ func LoadHostBindings(ctx context.Context, db *gorm.DB, siteHTTPS bool) (map[str
 
 	out := make(map[string]projectdto.HostBinding)
 	for _, p := range projectList {
-		err := rls.InProjectScope(ctx, db, p.ID, func(_ *gorm.DB) error {
-			sites, serr := siteModel.ListActiveSitesByProject(ctx, p.ID)
+		err := rls.InProjectScope(ctx, db, p.ID, func(tx *gorm.DB) error {
+			txCtx := tx.Statement.Context
+			sites, serr := siteModel.ListActiveSitesByProject(txCtx, p.ID)
 			if serr != nil {
 				return fmt.Errorf("加载工程 %s 启用站点失败: %w", p.ID, serr)
 			}
@@ -59,7 +61,7 @@ func LoadHostBindings(ctx context.Context, db *gorm.DB, siteHTTPS bool) (map[str
 			for _, st := range sites {
 				siteByID[st.ID] = st
 			}
-			domains, derr := siteModel.ListSiteDomainsWithClaims(ctx, p.ID, "")
+			domains, derr := siteModel.ListSiteDomainsWithClaims(txCtx, p.ID, "")
 			if derr != nil {
 				return fmt.Errorf("加载工程 %s 站点域名失败: %w", p.ID, derr)
 			}
@@ -122,4 +124,50 @@ func LoadCertEligibleDomains(ctx context.Context, db *gorm.DB) ([]string, error)
 		}
 	}
 	return out, nil
+}
+
+// SyncDomainCertStatuses 将证书目录扫描结果回写到 domain_claims（跳过 external 托管域名，仅在状态变化时更新）。
+func SyncDomainCertStatuses(ctx context.Context, db *gorm.DB, certExpiry map[string]time.Time, caddyManaged bool, now time.Time) (int, error) {
+	if db == nil {
+		return 0, nil
+	}
+	siteModel := projectmodel.NewSiteModel(db)
+	claims, err := siteModel.ListActiveDomainCertClaims(ctx)
+	if err != nil {
+		return 0, err
+	}
+
+	updated := 0
+	for _, cl := range claims {
+		if cl.CertStatus == projectdto.CertStatusExternal {
+			continue
+		}
+		var wantStatus, wantErr string
+		var wantExp *time.Time
+		if rawExp, ok := certExpiry[strings.ToLower(strings.TrimSpace(cl.Domain))]; ok && !rawExp.IsZero() {
+			exp := rawExp.UTC()
+			wantExp = &exp
+			if now.Before(exp) {
+				wantStatus = projectdto.CertStatusReady
+			} else {
+				wantStatus = projectdto.CertStatusError
+				wantErr = "certificate expired"
+			}
+		} else if caddyManaged && cl.VerifyStatus == projectdto.DomainVerifyVerified {
+			wantStatus = projectdto.CertStatusPending
+		} else {
+			wantStatus = projectdto.CertStatusUnmanaged
+		}
+
+		sameExp := (cl.CertExpiresAt == nil && wantExp == nil) ||
+			(cl.CertExpiresAt != nil && wantExp != nil && cl.CertExpiresAt.UTC().Equal(*wantExp))
+		if cl.CertStatus == wantStatus && sameExp && cl.LastError == wantErr {
+			continue
+		}
+		if err := siteModel.UpdateDomainCertStatus(ctx, cl.Domain, wantStatus, wantExp, wantErr, now); err != nil {
+			return updated, err
+		}
+		updated++
+	}
+	return updated, nil
 }

@@ -6,12 +6,6 @@ import (
 	navigationdto "go_wp/internal/module/navigation/dto"
 )
 
-type MenuStaleDispatcher interface {
-	InvalidateMenu(ctx context.Context, projectID, kind string) error
-
-	InvalidateNavigation(ctx context.Context, projectID, navigationID string) error
-}
-
 // SourceRef 是待解析的导航来源引用键。
 type SourceRef struct {
 	Type string

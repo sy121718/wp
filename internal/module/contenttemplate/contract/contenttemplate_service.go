@@ -80,12 +80,6 @@ type ContentTemplateService interface {
 
 	UpdateConditions(ctx context.Context, req *contenttemplatedto.UpdateConditionsReq) (res *contenttemplatedto.TemplateResp, err error)
 
-	ResolveTemplate(ctx context.Context, entityType string) (res *ResolvedTemplate, err error)
-
-	ResolveTemplateByID(ctx context.Context, templateID string) (res *ResolvedTemplate, err error)
-
-	ResolveTemplateByRole(ctx context.Context, entityType, role string) (res *ResolvedTemplate, err error)
-
 	ResolveTemplateScoped(ctx context.Context, projectID, entityType string) (res *ResolvedTemplate, err error)
 
 	ResolveTemplateByRoleScoped(ctx context.Context, projectID, entityType, role string) (res *ResolvedTemplate, err error)

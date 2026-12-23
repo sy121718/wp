@@ -120,6 +120,12 @@ func TestTrafficOverviewStandaloneSiteModeVsGoogleBoundMode(t *testing.T) {
 	})
 
 	t.Run("绑定 Google（双源对比模式）与多工程切换", func(t *testing.T) {
+		view.SetAdminPort(view.AdminPort{
+			CanAccess: func(_ *web.Ctx, path, method string) bool {
+				return method == http.MethodPost && path == "/admin/traffic/sync"
+			},
+		})
+		t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
 		body := renderTrafficTemplate(t, "/admin/traffic", "admin/traffic/overview.html", true, &seodto.TrafficPageResp{
 			Projects: []seodto.ProjectOption{
 				{ID: "p-1", Name: "主站"},

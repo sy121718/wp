@@ -247,7 +247,7 @@ func TestBlocksWriteFormsAreHTMXWired(t *testing.T) {
 	if err != nil {
 		t.Fatalf("读新建页模板失败: %v", err)
 	}
-	for _, want := range []string{`formOpen(`, `action="/api/block/create"`, `nav="[data-block-created-link]"`} {
+	for _, want := range []string{`<x-form`, `action="/api/block/create"`, `nav="[data-block-created-link]"`} {
 		if !strings.Contains(string(newPage), want) {
 			t.Errorf("新建页缺少 %q", want)
 		}

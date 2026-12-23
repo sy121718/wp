@@ -65,6 +65,7 @@ type oauthStatePayload struct {
 	State       string `json:"state"`
 	Verifier    string `json:"verifier"`
 	RedirectURI string `json:"redirect_uri"`
+	UserID      uint64 `json:"user_id,omitempty"`
 	ExpiresAt   int64  `json:"expires_at"`
 }
 
@@ -76,8 +77,8 @@ type googleTokenResponse struct {
 	TokenType    string `json:"token_type"`
 }
 
-// BeginGoogleOAuth 生成带 PKCE 的授权地址，并返回加密后的 state Cookie。
-func (s *Service) BeginGoogleOAuth(ctx context.Context, redirectURI string) (*OAuthBegin, error) {
+// BeginGoogleOAuth 生成带 PKCE 的授权地址，并返回加密后的 state Cookie（绑定当前操作人 ID）。
+func (s *Service) BeginGoogleOAuth(ctx context.Context, redirectURI string, userID ...uint64) (*OAuthBegin, error) {
 	conn, err := s.m.GetConnection(ctx, seoenums.ProviderGoogle)
 	if err != nil {
 		return nil, err
@@ -107,8 +108,12 @@ func (s *Service) BeginGoogleOAuth(ctx context.Context, redirectURI string) (*OA
 	challengeSum := sha256.Sum256([]byte(verifier))
 	challenge := base64.RawURLEncoding.EncodeToString(challengeSum[:])
 
+	var uid uint64
+	if len(userID) > 0 {
+		uid = userID[0]
+	}
 	payload := oauthStatePayload{
-		State: state, Verifier: verifier, RedirectURI: redirectURI,
+		State: state, Verifier: verifier, RedirectURI: redirectURI, UserID: uid,
 		ExpiresAt: s.now().Add(googleStateTTL).Unix(),
 	}
 	encrypted, err := s.encrypt(payload)
@@ -134,8 +139,8 @@ func (s *Service) BeginGoogleOAuth(ctx context.Context, redirectURI string) (*OA
 	}, nil
 }
 
-// CompleteGoogleOAuth 校验 state/PKCE 并换取 refresh token。
-func (s *Service) CompleteGoogleOAuth(ctx context.Context, code, state, cookieValue string) error {
+// CompleteGoogleOAuth 校验 state/PKCE 与操作人绑定并换取 refresh token。
+func (s *Service) CompleteGoogleOAuth(ctx context.Context, code, state, cookieValue string, userID ...uint64) error {
 	if strings.TrimSpace(code) == "" || strings.TrimSpace(state) == "" || strings.TrimSpace(cookieValue) == "" {
 		return seoenums.Err(seoenums.ErrOAuthState)
 	}
@@ -151,7 +156,12 @@ func (s *Service) CompleteGoogleOAuth(ctx context.Context, code, state, cookieVa
 	if err := json.Unmarshal([]byte(plain), &payload); err != nil {
 		return seoenums.Err(seoenums.ErrOAuthState)
 	}
-	if payload.State != state || payload.ExpiresAt < s.now().Unix() || payload.RedirectURI == "" {
+	var uid uint64
+	if len(userID) > 0 {
+		uid = userID[0]
+	}
+	if payload.State != state || payload.ExpiresAt < s.now().Unix() || payload.RedirectURI == "" ||
+		(payload.UserID != 0 && payload.UserID != uid) {
 		return seoenums.Err(seoenums.ErrOAuthState)
 	}
 

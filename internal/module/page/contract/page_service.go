@@ -3,7 +3,6 @@ package pagecontract
 import (
 	"context"
 	"errors"
-	json "go_wp/pkg/jsonx"
 	"time"
 
 	"gorm.io/gorm"
@@ -227,8 +226,6 @@ type PageService interface {
 
 	AttachThemeToUnassigned(ctx context.Context, projectID, themeID string) error
 
-	ReskinProjectForTheme(ctx context.Context, projectID, themeID string, theme, structure json.RawMessage) error
-
 	ListRedirects(ctx context.Context, req *pagedto.RedirectListReq) (res *pagedto.RedirectListResp, err error)
 
 	CreateRedirect(ctx context.Context, req *pagedto.RedirectCreateReq) (res *pagedto.RedirectItemResp, err error)
@@ -240,10 +237,6 @@ type PageService interface {
 	DeleteRedirect(ctx context.Context, req *pagedto.RedirectDeleteReq) (err error)
 
 	MergeRedirectChain(ctx context.Context, req *pagedto.RedirectMergeReq) (res *pagedto.RedirectItemResp, err error)
-}
-
-type PageQueryReader interface {
-	ListPageTitles(ctx context.Context, projectID string) (res []pagedto.PageTitleResp, err error)
 }
 
 // ArticleCopyReader 是「文章复制出的独立页面」的只读查询端口：

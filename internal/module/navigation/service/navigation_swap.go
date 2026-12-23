@@ -51,7 +51,7 @@ func (s *Service) SwapMove(ctx context.Context, req *navigationdto.SwapMoveReq) 
 
 	err = s.withMenuWriteTx(ctx, item.ProjectID, func(tx *gorm.DB) error {
 
-		rows, lerr := s.m.ListTx(ctx, tx, item.ProjectID, item.Kind)
+		rows, lerr := s.m.ListBySiteTx(ctx, tx, item.ProjectID, item.SiteID, item.Kind)
 		if lerr != nil {
 			return lerr
 		}

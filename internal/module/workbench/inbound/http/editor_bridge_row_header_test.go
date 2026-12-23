@@ -21,6 +21,7 @@ window.addEventListener("message", function (e) {
   if (d.type === "wb-bridge-ready" || d.type === "wb-bridge-init") return;
   if (d.wb === "editor-bridge" && d.type) window.__msgs.push(d);
 });
+window.postMessage({wb: "editor-bridge", v: 1, token: "test-token", type: "wb-bridge-init"}, "*");
 function fire(el, type) { el.dispatchEvent(new MouseEvent(type, {bubbles: true, cancelable: true})); }
 try {
   var rowHeader = document.querySelector("th[scope=\"row\"]");

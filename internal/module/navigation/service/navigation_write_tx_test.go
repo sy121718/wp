@@ -263,7 +263,7 @@ func TestMarkNavigationStaleInTxInstanceZeroHitStillCalled(t *testing.T) {
 func TestValidateParentTxRejectsCycleAndStranger(t *testing.T) {
 	svc := &Service{m: navigationmodel.NewModel(nil)}
 
-	if err := svc.validateParentTx(context.Background(), nil, uuid.NewString(), "header", "", nil); err != nil {
+	if err := svc.validateParentTx(context.Background(), nil, uuid.NewString(), "", "header", "", nil); err != nil {
 		t.Fatalf("无父级（根节点）应直接放行: %v", err)
 	}
 }

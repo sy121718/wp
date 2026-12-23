@@ -100,7 +100,7 @@ func (h *pageOpenAPIHandle) execUpdatePage(ctx context.Context, id string, req *
 				Summary:          fmt.Sprintf("Would update page %s at v%d", req.DraftPath, current.DraftVersion),
 				WouldAffectCount: 1,
 				DiffPreview:      map[string]any{"id": id, "draftPath": req.DraftPath, "expectedVersion": req.ExpectedVersion},
-				PreviewURL:       fmt.Sprintf("/admin/workbench?projectId=%s&pageId=%s", req.ProjectID, id),
+				PreviewURL:       fmt.Sprintf("/workbench?projectId=%s&pageId=%s", req.ProjectID, id),
 			}, nil
 		}
 	} else if dryRun {
@@ -116,7 +116,7 @@ func (h *pageOpenAPIHandle) execUpdatePage(ctx context.Context, id string, req *
 			Summary:          fmt.Sprintf("Would update page %s at v%d", req.DraftPath, current.DraftVersion),
 			WouldAffectCount: 1,
 			DiffPreview:      map[string]any{"id": id, "draftPath": req.DraftPath, "expectedVersion": req.ExpectedVersion},
-			PreviewURL:       fmt.Sprintf("/admin/workbench?projectId=%s&pageId=%s", req.ProjectID, id),
+			PreviewURL:       fmt.Sprintf("/workbench?projectId=%s&pageId=%s", req.ProjectID, id),
 		}, nil
 	}
 	return h.svc.SaveDraft(ctx, &pagedto.SaveDraftReq{
@@ -193,7 +193,7 @@ func (h *pageOpenAPIHandle) execBuildPage(ctx context.Context, id string, req *p
 			Summary:          fmt.Sprintf("Would build page %s (lang=%q)", id, req.Lang),
 			WouldAffectCount: 1,
 			DiffPreview:      map[string]any{"pageId": id, "lang": req.Lang, "expectedVersion": req.ExpectedVersion},
-			PreviewURL:       fmt.Sprintf("/admin/workbench?projectId=%s&pageId=%s", req.ProjectID, id),
+			PreviewURL:       fmt.Sprintf("/workbench?projectId=%s&pageId=%s", req.ProjectID, id),
 		}, nil
 	}
 	return h.svc.Build(ctx, &pagedto.BuildReq{ID: id, ExpectedVersion: req.ExpectedVersion, Lang: req.Lang})
@@ -229,7 +229,7 @@ func (h *pageOpenAPIHandle) execPublishPage(ctx context.Context, id string, req 
 			Summary:          fmt.Sprintf("Would publish page %s (allLangs=%v, lang=%q)", id, req.AllLangs, req.Lang),
 			WouldAffectCount: 1,
 			DiffPreview:      map[string]any{"pageId": id, "lang": req.Lang, "allLangs": req.AllLangs},
-			PreviewURL:       fmt.Sprintf("/admin/workbench?projectId=%s&pageId=%s", req.ProjectID, id),
+			PreviewURL:       fmt.Sprintf("/workbench?projectId=%s&pageId=%s", req.ProjectID, id),
 		}, nil
 	}
 	return h.svc.Publish(ctx, &pagedto.PublishReq{ID: id, Lang: req.Lang, AllLangs: req.AllLangs})

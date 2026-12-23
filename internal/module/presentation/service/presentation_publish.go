@@ -247,6 +247,9 @@ func (s *Service) compileLangs(ctx context.Context, inst *presentationmodel.Inst
 	start := time.Now()
 	defer func() { work = time.Since(start) }()
 	ctx = pipeline.WithReferenceSnapshot(ctx, frozen.references)
+	if frozen.routes != nil {
+		ctx = withFrozenRouteMap(ctx, frozen.routes)
+	}
 	results = make([]langBuildResult, 0, len(frozen.langs))
 	for _, lang := range frozen.langs {
 		accessPath, perr := frozen.pathForLang(inst, lang)

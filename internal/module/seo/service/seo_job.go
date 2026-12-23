@@ -509,6 +509,9 @@ func (s *Service) launchJob(projectID, jobID string) {
 	s.jobMu.Unlock()
 	go func() {
 		defer func() {
+			if r := recover(); r != nil {
+				logger.Scene("seo.job").With("job", jobID).With("panic", r).Error(nil, "SEO 任务执行 panic")
+			}
 			s.jobMu.Lock()
 			if run := s.jobRuns[key]; run != nil && run.token == token {
 				delete(s.jobRuns, key)

@@ -154,8 +154,6 @@ func (h *pagesAdminHandle) projectCreatePort() projectcontract.ProjectCreator {
 	return c
 }
 
-type PagesAdminHandle = pagesAdminHandle
-
 func (h *pagesAdminHandle) blueprintOptions(ctx context.Context) []pagedto.BlueprintOption {
 	if h.blueprints == nil {
 		return nil

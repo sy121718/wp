@@ -302,6 +302,25 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 			return ferr
 		}
 
+		if merr := s.model.MarkPublishedLangTx(ctx, tx, page.ProjectID, pagemodel.PublicationRecord{
+			PageID: page.ID, Lang: lang, ActivePath: path,
+			ArtifactID: stagedArt.ID, ArtifactHash: stagedArt.ArtifactHash, PublishedAt: now,
+			InputVersion: page.InputVersion,
+
+			ReceiptID: receiptSeq,
+		}, requiredLangs...); merr != nil {
+			return merr
+		}
+		if activationPlan != nil {
+			if perr := s.model.UpdatePublicationPlanRecordTx(ctx, tx, page.ID, lang, *activationPlan, page.DraftVersion, now); perr != nil {
+				return perr
+			}
+		}
+		// 路由唯一性裁决必须在切换磁盘符号链接之前完成，避免同路径并发发布时后到者短暂覆盖线上产物。
+		if err := s.activatePageRouteTx(ctx, tx, page, oldPath, path, stagedArt.ID); err != nil {
+			return err
+		}
+
 		pub, perr := s.publicationForSite(page.SiteID)
 		if perr != nil {
 			return fmt.Errorf("解析站点发布空间失败: %w", perr)
@@ -314,24 +333,6 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 		}
 		activated = true
 		hash = stagedArt.ArtifactHash
-
-		if merr := s.model.MarkPublishedLangTx(ctx, tx, page.ProjectID, pagemodel.PublicationRecord{
-			PageID: page.ID, Lang: lang, ActivePath: path,
-			ArtifactID: stagedArt.ID, ArtifactHash: hash, PublishedAt: now,
-			InputVersion: page.InputVersion,
-
-			ReceiptID: receiptSeq,
-		}, requiredLangs...); merr != nil {
-			return merr
-		}
-		if activationPlan != nil {
-			if perr := s.model.UpdatePublicationPlanRecordTx(ctx, tx, page.ID, lang, *activationPlan, page.DraftVersion, now); perr != nil {
-				return perr
-			}
-		}
-		if err := s.activatePageRouteTx(ctx, tx, page, oldPath, path, stagedArt.ID); err != nil {
-			return err
-		}
 		if ferr := s.postSwitchFaultHit(); ferr != nil {
 			return ferr
 		}

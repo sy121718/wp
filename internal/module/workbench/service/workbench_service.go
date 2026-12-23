@@ -17,8 +17,6 @@ import (
 	"go_wp/pkg/utils"
 )
 
-type Translate func(key string) string
-
 type NavigationPickerPort interface {
 	List(ctx context.Context, req *navigationdto.ListReq) (list []*navigationdto.NavigationResp, err error)
 	Create(ctx context.Context, req *navigationdto.CreateReq) (res *navigationdto.NavigationResp, err error)

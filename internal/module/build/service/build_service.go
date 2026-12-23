@@ -292,11 +292,6 @@ func (s *Service) Stats(ctx context.Context, projectID string) (res *builddto.Qu
 		return res, nil
 	}
 	projectID = strings.TrimSpace(projectID)
-
-	if r, rerr := s.reclaimStale(ctx); rerr == nil {
-		res.StaleReclaimed = int(r.Reclaimed)
-		res.StaleMerged = int(r.Merged)
-	}
 	rows, err := s.m.CountByStatus(ctx, projectID)
 	if err != nil {
 		return nil, err

@@ -1,6 +1,7 @@
 package projecthttp
 
 import (
+	"context"
 	"strings"
 
 	"go_wp/config"
@@ -8,6 +9,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/binding"
+	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -15,6 +17,10 @@ import (
 const SiteManagePageTemplate = "admin/project/sites"
 
 const siteManagePanelTemplate = "admin/project/components/sites_panel"
+const siteNewDrawerTemplate = "admin/project/drawers/site_new"
+const siteEditDrawerTemplate = "admin/project/drawers/site_edit"
+const siteDomainsDrawerTemplate = "admin/project/drawers/site_domains"
+const siteDomainCheckTemplate = "admin/project/components/site_domain_check"
 
 type siteAdminHandle struct {
 	projects projectcontract.ProjectService
@@ -45,6 +51,88 @@ func (h *siteAdminHandle) renderSites(c *web.Ctx, projectID string) {
 
 func (h *siteAdminHandle) SiteListPage(c *web.Ctx) {
 	h.renderSites(c, queryParam(c, "projectId"))
+}
+
+func (h *siteAdminHandle) NewSiteDrawer(c *web.Ctx) {
+	data := h.buildNewSiteDrawerData(c.Request().Context(), queryParam(c, "projectId"))
+	pageview.RenderFragment(c, siteNewDrawerTemplate, data)
+}
+
+func (h *siteAdminHandle) buildNewSiteDrawerData(ctx context.Context, projectID string) *projectdto.SiteManagePageResp {
+	data := &projectdto.SiteManagePageResp{CaddyBuiltIn: config.CaddyBuiltIn}
+	if projects, err := h.projects.List(ctx); err == nil {
+		data.Projects = projects
+	}
+	selected := projectcontract.PickSelected(projectID, data.Projects)
+	data.SelectedProjectID = selected
+	if selected != "" {
+		data.Themes, _ = h.projects.ListThemes(ctx, selected)
+	}
+	return data
+}
+
+func (h *siteAdminHandle) EditSiteDrawer(c *web.Ctx) {
+	site, ok := h.loadSiteFromQuery(c)
+	if !ok {
+		return
+	}
+	pageview.RenderFragment(c, siteEditDrawerTemplate, map[string]any{
+		"Site":             site,
+		"EnabledLangsText": strings.Join(site.EnabledLangs, ","),
+	})
+}
+
+func (h *siteAdminHandle) loadSiteFromQuery(c *web.Ctx) (*projectdto.SiteResp, bool) {
+	projectID, siteID := strings.TrimSpace(queryParam(c, "projectId")), strings.TrimSpace(queryParam(c, "siteId"))
+	if projectID == "" || siteID == "" {
+		pageview.FailParam(c, projectErrScene)
+		return nil, false
+	}
+	site, err := h.sites.GetSite(c.Request().Context(), projectID, siteID)
+	if err != nil || site == nil {
+		pageview.FailScene(c, projectErrScene, err)
+		return nil, false
+	}
+	return site, true
+}
+
+func (h *siteAdminHandle) UpdateSite(c *web.Ctx) {
+	form, err := binding.ParseForm[projectdto.SiteUpdateForm](c)
+	if err != nil {
+		pageview.FailParam(c, projectErrScene)
+		return
+	}
+	rawSettings, merr := json.Marshal(map[string]any{
+		"siteDesc": strings.TrimSpace(form.SiteDesc),
+	})
+	if merr != nil {
+		pageview.FailParam(c, projectErrScene)
+		return
+	}
+	if _, uerr := h.sites.UpdateSite(c.Request().Context(), &projectdto.SiteUpdateReq{
+		ID:              strings.TrimSpace(form.SiteID),
+		ProjectID:       strings.TrimSpace(form.ProjectID),
+		Name:            strings.TrimSpace(form.Name),
+		DefaultLang:     strings.TrimSpace(form.DefaultLang),
+		EnabledLangs:    splitLangsCSV(form.EnabledLangs),
+		Settings:        rawSettings,
+		ExpectedVersion: form.ExpectedVersion,
+	}); uerr != nil {
+		pageview.FailScene(c, projectErrScene, uerr)
+		return
+	}
+	pageview.Success(c)
+}
+
+func (h *siteAdminHandle) SiteDomainsDrawer(c *web.Ctx) {
+	site, ok := h.loadSiteFromQuery(c)
+	if !ok {
+		return
+	}
+	pageview.RenderFragment(c, siteDomainsDrawerTemplate, map[string]any{
+		"Site":         site,
+		"CaddyBuiltIn": config.CaddyBuiltIn,
+	})
 }
 
 func splitLangsCSV(raw string) []string {
@@ -143,6 +231,22 @@ func (h *siteAdminHandle) BindDomain(c *web.Ctx) {
 		return
 	}
 	h.renderSites(c, form.ProjectID)
+}
+
+func (h *siteAdminHandle) CheckDomain(c *web.Ctx) {
+	form, err := binding.ParseForm[projectdto.SiteActionForm](c)
+	if err != nil {
+		pageview.FailParam(c, projectErrScene)
+		return
+	}
+	res, cerr := h.sites.CheckDomainDNS(c.Request().Context(), form.ProjectID, form.SiteID, form.Domain, c.Request().Host, nil)
+	if cerr != nil {
+		pageview.FailScene(c, projectErrScene, cerr)
+		return
+	}
+	pageview.RenderFragment(c, siteDomainCheckTemplate, map[string]any{
+		"Check": res,
+	})
 }
 
 func (h *siteAdminHandle) VerifyDomain(c *web.Ctx) {

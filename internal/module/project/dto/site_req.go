@@ -114,6 +114,17 @@ type SiteCreateForm struct {
 	EnabledLangs  string `form:"enabledLangs"`
 }
 
+// SiteUpdateForm 后台编辑站点基本信息与语言表单。
+type SiteUpdateForm struct {
+	ProjectID       string `form:"projectId"`
+	SiteID          string `form:"siteId"`
+	Name            string `form:"name"`
+	SiteDesc        string `form:"siteDesc"`
+	DefaultLang     string `form:"defaultLang"`
+	EnabledLangs    string `form:"enabledLangs"`
+	ExpectedVersion int64  `form:"expectedVersion"`
+}
+
 // SiteActionForm 后台站点启停/默认切换/域名操作表单。
 type SiteActionForm struct {
 	ProjectID string `form:"projectId"`

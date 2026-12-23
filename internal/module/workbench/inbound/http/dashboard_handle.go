@@ -143,16 +143,11 @@ func (h *Handle) collectOverview(ctx context.Context, projectIDs []string, rng w
 	symbol := h.currencySymbol(ctx)
 	snap.CurrencySymbol = symbol
 	snap.Trend = buildTrend(byDay, viewsByDay, prevByDay, prevViewsByDay, rng.Days, rng.Granularity, symbol)
-	snap.KPI.RangeSalesLabel = moneyLabel(snap.KPI.RangeSalesCents, symbol)
 	if snap.KPI.RangeOrders > 0 {
-		snap.KPI.AOVLabel = moneyLabel(snap.KPI.RangeSalesCents/snap.KPI.RangeOrders, symbol)
-	} else {
-		snap.KPI.AOVLabel = "—"
+		snap.KPI.AOVCents = snap.KPI.RangeSalesCents / snap.KPI.RangeOrders
 	}
 	if snap.KPI.UniqueVisitors > 0 {
-		snap.KPI.ConversionRateLabel = fmt.Sprintf("%.1f%%", float64(snap.KPI.RangeOrders)*100/float64(snap.KPI.UniqueVisitors))
-	} else {
-		snap.KPI.ConversionRateLabel = "—"
+		snap.KPI.ConversionRatePct = float64(snap.KPI.RangeOrders) * 100 / float64(snap.KPI.UniqueVisitors)
 	}
 	snap.KPI.SalesChg = overviewChange(snap.KPI.RangeSalesCents, prevOrderKPI.salesCents)
 	snap.KPI.OrdersChg = overviewChange(snap.KPI.RangeOrders, prevOrderKPI.orders)
@@ -240,7 +235,7 @@ func (h *Handle) collectPrevViews(ctx context.Context, projectIDs []string, rng 
 	for _, pid := range projectIDs {
 		res, err := h.overviewAnalytics.Summary(ctx, &analyticsdto.SummaryReq{
 			ProjectID: pid, From: rng.From, To: rng.To, PathLimit: 1,
-			Granularity: rng.Granularity,
+			Granularity: rng.Granularity, SkipBreakdown: true, SkipPaths: true,
 		})
 		if err != nil || res == nil {
 			continue
@@ -347,9 +342,7 @@ func (h *Handle) collectOrderOverview(ctx context.Context, projectIDs []string, 
 		}
 	}
 	if snap.KPI.OrderingCustomers > 0 {
-		snap.KPI.RepurchaseRateLabel = fmt.Sprintf("%.1f%%", float64(repurchasers)*100/float64(snap.KPI.OrderingCustomers))
-	} else {
-		snap.KPI.RepurchaseRateLabel = "0.0%"
+		snap.KPI.RepurchaseRatePct = float64(repurchasers) * 100 / float64(snap.KPI.OrderingCustomers)
 	}
 	if len(custOrder) > 0 {
 		snap.CustomerTrend = make([]int64, 0, len(custOrder))
@@ -388,8 +381,7 @@ func (h *Handle) collectViews(ctx context.Context, projectIDs []string, rng work
 	for _, pid := range projectIDs {
 		res, err := h.overviewAnalytics.Summary(ctx, &analyticsdto.SummaryReq{
 			ProjectID: pid, From: rng.From, To: rng.To, PathLimit: overviewPathLimit,
-
-			Granularity: rng.Granularity,
+			Granularity: rng.Granularity, SkipBreakdown: true,
 		})
 		if err != nil {
 			failOverviewBlock(snap, "analytics", pid, err)
@@ -934,27 +926,11 @@ func granularityPresets(c *web.Ctx, active workbenchdto.OverviewRange) []workben
 		out = append(out, workbenchdto.GranularityPreset{
 			Key:      g,
 			LabelKey: granularityLabelKey(g),
-			Label:    granularityLabel(g),
 			URL:      granularityPresetURL(c, g, active),
 			Active:   active.Granularity == g,
 		})
 	}
 	return out
-}
-
-func granularityLabel(g string) string {
-	switch g {
-	case trendGranularityHour:
-		return "小时"
-	case trendGranularityDay:
-		return "天"
-	case trendGranularityWeek:
-		return "周"
-	case trendGranularityMonth:
-		return "月"
-	default:
-		return g
-	}
 }
 
 func rangePresetURL(c *web.Ctx, key, from, to string) string {
@@ -1000,31 +976,11 @@ func rangePresets(c *web.Ctx, active workbenchdto.OverviewRange) []workbenchdto.
 		out = append(out, workbenchdto.RangePreset{
 			Key:      k,
 			LabelKey: rangeLabelKey(k),
-			Label:    rangePresetLabel(k),
 			URL:      rangePresetURL(c, k, active.From, active.To),
 			Active:   active.Key == k,
 		})
 	}
 	return out
-}
-
-func rangePresetLabel(key string) string {
-	switch key {
-	case rangeToday:
-		return "今日"
-	case rangeYesterday:
-		return "昨日"
-	case rangeWeek:
-		return "本周"
-	case rangeMonth:
-		return "本月"
-	case rangeYear:
-		return "本年"
-	case rangeCustom:
-		return "自定义"
-	default:
-		return key
-	}
 }
 
 // dashboardProject 读概览页的项目筛选；绑定失败按无筛选处理（与旧的空值语义一致）。

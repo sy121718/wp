@@ -153,7 +153,8 @@ func (s *Service) AddSources(ctx context.Context, req *navigationdto.AddSourceRe
 			}
 		}
 
-		rows, lerr := s.m.ListTx(ctx, tx, projectID, kind)
+		siteID := s.resolveSiteID(ctx, projectID, req.SiteID)
+		rows, lerr := s.m.ListBySiteTx(ctx, tx, projectID, siteID, kind)
 		if lerr != nil {
 			return lerr
 		}
@@ -210,7 +211,6 @@ func (s *Service) AddSources(ctx context.Context, req *navigationdto.AddSourceRe
 		}
 
 		sortOrder := maxSortOrder
-		siteID := s.resolveSiteID(ctx, projectID, req.SiteID)
 		for _, target := range targets {
 			sortOrder++
 			sourceID := target.sourceID

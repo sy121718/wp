@@ -9,6 +9,10 @@ import (
 )
 
 func (m *Model) ListTx(ctx context.Context, tx *gorm.DB, projectID, kind string) (list []*NavigationEntity, err error) {
+	return m.ListBySiteTx(ctx, tx, projectID, "", kind)
+}
+
+func (m *Model) ListBySiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID, kind string) (list []*NavigationEntity, err error) {
 	if tx == nil {
 
 		return nil, ErrTransactionRequired
@@ -17,6 +21,9 @@ func (m *Model) ListTx(ctx context.Context, tx *gorm.DB, projectID, kind string)
 		return nil, err
 	}
 	q := tx.WithContext(ctx).Model(&NavigationEntity{}).Where("project_id = ?", projectID)
+	if siteID != "" {
+		q = q.Where("site_id = ?", siteID)
+	}
 	if kind != "" {
 		q = q.Where("kind = ?", kind)
 	}

@@ -641,10 +641,11 @@ func (s *Service) MergeRedirectChain(ctx context.Context, req *pagedto.RedirectM
 	if err != nil {
 		return nil, err
 	}
+	wantSiteID := strings.TrimSpace(req.SiteID)
 	var recKey string
 	var rec *redirectRecord
 	for _, k := range order {
-		if r := records[k]; r != nil && r.sourcePath == path {
+		if r := records[k]; r != nil && r.sourcePath == path && (wantSiteID == "" || r.siteID == wantSiteID) {
 			recKey = k
 			rec = r
 			break

@@ -51,10 +51,12 @@ type BlockSummary struct {
 
 // CanvasPageResp 是画布布局模板的渲染数据：页面、块、模板与实例四种模式共用。
 type CanvasPageResp struct {
-	Title      string `view:"title"`
-	PageID     string `view:"pageId"`
-	IsBlock    bool   `view:"isBlock"`
-	IsTemplate bool   `view:"isTemplate"`
+	Title        string `view:"title"`
+	TitleKind    string `view:"titleKind"`
+	TitleSubject string `view:"titleSubject"`
+	PageID       string `view:"pageId"`
+	IsBlock      bool   `view:"isBlock"`
+	IsTemplate   bool   `view:"isTemplate"`
 
 	IsStructureTemplate bool   `view:"isStructureTemplate"`
 	DraftPath           string `view:"draftPath"`
@@ -75,9 +77,8 @@ type CanvasPageResp struct {
 	// 工具布局只消费这个事实。
 	PreviewURL string `view:"previewURL"`
 
-	InstanceMode    bool   `view:"instanceMode"`
-	RenderMode      string `view:"renderMode"`
-	RenderModeLabel string `view:"renderModeLabel"`
+	InstanceMode bool   `view:"instanceMode"`
+	RenderMode   string `view:"renderMode"`
 
 	// 顶栏语种切换器的事实：工程启用语种、主语言与当前编辑语种。
 	Langs       []string `view:"projectLangs"`

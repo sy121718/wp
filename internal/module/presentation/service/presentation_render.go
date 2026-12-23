@@ -258,6 +258,23 @@ type previewBlockOverride struct {
 	document json.RawMessage
 }
 
+type frozenRouteMapKey struct{}
+
+func withFrozenRouteMap(ctx context.Context, routes *publish.RouteMapSnapshot) context.Context {
+	if routes == nil {
+		return ctx
+	}
+	return context.WithValue(ctx, frozenRouteMapKey{}, routes)
+}
+
+func frozenRouteMapFromContext(ctx context.Context) (*publish.RouteMapSnapshot, bool) {
+	if ctx == nil {
+		return nil, false
+	}
+	r, ok := ctx.Value(frozenRouteMapKey{}).(*publish.RouteMapSnapshot)
+	return r, ok && r != nil
+}
+
 func withPreviewBlockOverride(ctx context.Context, blockID string, document json.RawMessage) context.Context {
 	blockID = strings.TrimSpace(blockID)
 	if blockID == "" || len(document) == 0 {
@@ -284,7 +301,7 @@ func (s *Service) renderHTML(ctx context.Context, entityType, entityID string, r
 func (s *Service) renderHTMLForSite(ctx context.Context, siteID, entityType, entityID string, routeRef l10n.EntityRef, entityPath, urlPath, projectID, lang string,
 	targetLangs []string, tpl *contenttemplatecontract.ResolvedTemplate, usage *publish.CompileUsage,
 	mode builder.CompileMode, diags *builder.DegradeCollector, forms *publish.FormRecorder) (html []byte, err error) {
-	docBytes := s.effectiveDocument(ctx, projectID, tpl.Document)
+	docBytes := s.effectiveDocumentForSite(ctx, projectID, siteID, tpl.Document)
 	page, err := builder.ParsePage(docBytes)
 	if err != nil {
 		return nil, err
@@ -314,7 +331,9 @@ func (s *Service) renderHTMLForSite(ctx context.Context, siteID, entityType, ent
 	if routeRef.Empty() {
 		routeRef = entityRef
 	}
-	if routesReader, ok := s.l10n.(l10ncontract.RouteReader); ok && routesReader != nil && strings.TrimSpace(logicalPath) != "" {
+	if frozenRoutes, ok := frozenRouteMapFromContext(ctx); ok {
+		routes = frozenRoutes
+	} else if routesReader, ok := s.l10n.(l10ncontract.RouteReader); ok && routesReader != nil && strings.TrimSpace(logicalPath) != "" {
 		if langs := pipeline.EnabledLangs(ctx, s.project, projectID); len(langs) > 0 {
 			own, rerr := routesReader.RoutesFor(ctx, projectID, routeRef, logicalPath, langs)
 			if rerr == nil {

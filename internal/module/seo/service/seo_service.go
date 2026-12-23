@@ -60,7 +60,13 @@ func NewService(db *gorm.DB, cipherSecret string, projects projectcontract.Proje
 		m:            seomodel.New(db),
 		projects:     projects,
 		cipherSecret: cipherSecret,
-		httpClient:   &http.Client{Timeout: 30 * time.Second, Transport: httpclient.NewSafeTransport(false, 10*time.Second)},
+		httpClient: &http.Client{
+			Timeout:   30 * time.Second,
+			Transport: httpclient.NewSafeTransport(false, 10*time.Second),
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		},
 		authURL:      "https://accounts.google.com/o/oauth2/v2/auth",
 		tokenURL:     "https://oauth2.googleapis.com/token",
 		gscSitesURL:  "https://www.googleapis.com/webmasters/v3/sites",

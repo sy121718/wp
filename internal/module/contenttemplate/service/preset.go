@@ -38,26 +38,6 @@ func PresetRequestOf(form *contenttemplatedto.TemplateCreateFormReq) (*contentte
 // ArticleDetailPreset 返回新建文章详情模板的初始文档。
 func ArticleDetailPreset() json.RawMessage { return json.RawMessage(defaultArticleDetailDocument) }
 
-// ArticleCategoryArchivePreset 返回文章分类默认归档模板初始文档。
-func ArticleCategoryArchivePreset() json.RawMessage {
-	return json.RawMessage(defaultArticleCatArchiveDoc)
-}
-
-// ProductCategoryArchivePreset 返回商品分类默认归档模板初始文档。
-func ProductCategoryArchivePreset() json.RawMessage {
-	return json.RawMessage(defaultProductCatArchiveDoc)
-}
-
-// ProductBrandArchivePreset 返回商品品牌默认归档模板初始文档。
-func ProductBrandArchivePreset() json.RawMessage {
-	return json.RawMessage(defaultProductBrandArchiveDoc)
-}
-
-// ProductTagArchivePreset 返回商品标签默认归档模板初始文档。
-func ProductTagArchivePreset() json.RawMessage {
-	return json.RawMessage(defaultProductTagArchiveDoc)
-}
-
 // defaultArticleDetailDocument 与 public/schema/defaults.sql 的文章默认详情模板一致
 // （seed 159 等价物）：新建工程在下次 schema.Apply 之前没有默认模板，本入口用它作为起点。
 const defaultArticleDetailDocument = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"art-section","type":"core.container","props":{"tag":"article","layout":{"engine":"flex","flex":{"direction":"column","gap":"2rem"}}},"children":[{"id":"art-crumb","type":"core.breadcrumb","props":{"homeLabel":"首页","jsonLd":true}},{"id":"art-title","type":"core.heading","props":{"text":"文章标题","tag":"h1"},"bindings":{"text":{"field":"article.title"}}},{"id":"art-excerpt","type":"core.text","props":{"mode":"plaintext","plainTag":"p","text":"","typography":{"size":"1.125rem"}},"bindings":{"text":{"field":"article.excerpt","hideWhenEmpty":true}}},{"id":"art-meta-row","type":"core.container","props":{"tag":"div","layout":{"engine":"flex","flex":{"direction":"row","gap":"1rem","wrap":true,"align":"center"}}},"children":[{"id":"art-author","type":"core.text","props":{"mode":"plaintext","plainTag":"p","text":""},"bindings":{"text":{"field":"article.author","before":"作者 ","hideWhenEmpty":true}}},{"id":"art-date","type":"core.text","props":{"mode":"plaintext","plainTag":"p","text":""},"bindings":{"text":{"field":"article.publishedAt","hideWhenEmpty":true}}},{"id":"art-reading","type":"core.text","props":{"mode":"plaintext","plainTag":"p","text":""},"bindings":{"text":{"field":"article.readingMinutes","before":"阅读 ","after":" 分钟","hideWhenEmpty":true}}}]},{"id":"art-cover","type":"core.image","props":{"src":{"desktop":"/static/brand/placeholder.png"},"alt":"封面图"},"bindings":{"src":{"field":"article.featuredImage","hideWhenEmpty":true}}},{"id":"art-body-grid","type":"core.container","props":{"tag":"div","layout":{"engine":"grid","grid":{"columns":{"desktop":2,"tablet":1,"mobile":1},"columnGap":"2rem","rowGap":"2rem"}}},"children":[{"id":"art-content","type":"core.articleContent","props":{"dataMode":"current","showReadingBar":true}},{"id":"art-toc","type":"core.articleToc","props":{"dataMode":"current","sticky":true,"maxDepth":3}}]},{"id":"art-tags","type":"core.articleTags","props":{"dataMode":"current"}},{"id":"art-postnav","type":"core.postNav","props":{"dataMode":"current","showThumb":true}},{"id":"art-author-divider","type":"core.divider","props":{"kind":"text","text":"关于作者"}},{"id":"art-author-box","type":"core.container","props":{"tag":"div","layout":{"engine":"flex","flex":{"direction":"column","gap":"0.5rem"}}},"children":[{"id":"art-author-avatar","type":"core.image","props":{"src":{"desktop":"/static/brand/placeholder.png"},"alt":"作者头像"},"bindings":{"src":{"field":"article.authorAvatar","hideWhenEmpty":true}}},{"id":"art-author-name","type":"core.text","props":{"mode":"plaintext","plainTag":"p","text":"","typography":{"weight":"600"}},"bindings":{"text":{"field":"article.author","hideWhenEmpty":true}}},{"id":"art-author-bio","type":"core.text","props":{"mode":"richtext","text":""},"bindings":{"text":{"field":"article.authorBio","hideWhenEmpty":true}}}]},{"id":"art-related-title","type":"core.heading","props":{"text":"延伸阅读","tag":"h2"}},{"id":"art-related","type":"core.collectionLoop","props":{"source":"content:article","columns":3,"limit":3,"emptyMode":"hide","emptyText":"暂无相关文章","filter":{"category":"current"},"pageSize":0},"children":[{"id":"aa-card","type":"core.container","props":{"tag":"article","layout":{"engine":"flex","flex":{"direction":"column","gap":"0.75rem"}}},"children":[{"id":"aa-card-img","type":"core.image","props":{"src":{"desktop":"/static/brand/placeholder.png"},"alt":"文章封面"},"bindings":{"src":{"field":"article.featuredImage","hideWhenEmpty":true}}},{"id":"aa-card-cat","type":"core.text","props":{"mode":"plaintext","plainTag":"p","text":"分类"},"bindings":{"text":{"field":"article.category","hideWhenEmpty":true}}},{"id":"aa-card-title","type":"core.heading","props":{"text":"文章标题","tag":"h3"},"bindings":{"text":{"field":"article.title"}}},{"id":"aa-card-excerpt","type":"core.text","props":{"mode":"plaintext","plainTag":"p","text":"摘要","lineClamp":3},"bindings":{"text":{"field":"article.excerpt","hideWhenEmpty":true}}}]}]},{"id":"art-comments","type":"core.entityComments","props":{"dataMode":"current"}}]}]}`

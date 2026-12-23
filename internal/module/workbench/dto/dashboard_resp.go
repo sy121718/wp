@@ -17,24 +17,23 @@ type OverviewChange struct {
 type OverviewKPI struct {
 	RangeOrders     int64
 	RangeSalesCents int64
-	RangeSalesLabel string
-	AOVLabel        string
+	AOVCents        int64
 	SalesChg        OverviewChange
 	OrdersChg       OverviewChange
 
 	RangeItems int64
 
-	PageViews           int64
-	UniqueVisitors      int64
-	ArticleViews        int64
-	ConversionRateLabel string
-	ViewsChg            OverviewChange
+	PageViews         int64
+	UniqueVisitors    int64
+	ArticleViews      int64
+	ConversionRatePct float64
+	ViewsChg          OverviewChange
 
-	OrderingCustomers   int64
-	NewCustomers        int64
-	ReturningCustomers  int64
-	RepurchaseRateLabel string
-	CustomersChg        OverviewChange
+	OrderingCustomers  int64
+	NewCustomers       int64
+	ReturningCustomers int64
+	RepurchaseRatePct  float64
+	CustomersChg       OverviewChange
 
 	ShipPendingCount int64
 	PendingCount     int64
@@ -142,7 +141,6 @@ type RangePreset struct {
 	Key string
 
 	LabelKey string
-	Label    string
 
 	URL    string
 	Active bool
@@ -152,7 +150,6 @@ type RangePreset struct {
 type GranularityPreset struct {
 	Key      string
 	LabelKey string
-	Label    string
 	URL      string
 	Active   bool
 }

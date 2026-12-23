@@ -851,11 +851,19 @@ func (s *Service) BuildDownloadPlan(ctx context.Context, attachmentID uint64, la
 	return plan, nil
 }
 
+const (
+	maxBatchDownloadFiles = 100
+	maxBatchDownloadBytes = 512 << 20
+)
+
 func (s *Service) BuildBatchDownloadPlan(ctx context.Context, ids []uint64, langs ...string) (plan *mediadto.DownloadPlan, err error) {
 	lang := mediaDownloadLang(langs)
 	ids = normalizeIDs(ids)
 	if len(ids) == 0 {
 		return nil, mediaenums.Err(mediaenums.ErrDownloadEmpty)
+	}
+	if len(ids) > maxBatchDownloadFiles {
+		return nil, mediaenums.Err(mediaenums.MsgBadRequest)
 	}
 	plan = &mediadto.DownloadPlan{
 		FileName: "media_export_" + time.Now().Format("20060102") + ".zip",
@@ -867,8 +875,13 @@ func (s *Service) BuildBatchDownloadPlan(ctx context.Context, ids []uint64, lang
 		return nil, err
 	}
 	attachmentMap := make(map[uint64]*mediamodel.AttachmentEntity, len(attachments))
+	var totalBytes int64
 	for i := range attachments {
 		attachmentMap[attachments[i].ID] = &attachments[i]
+		totalBytes += attachments[i].FileSize
+		if totalBytes > maxBatchDownloadBytes {
+			return nil, mediaenums.Err(mediaenums.MsgBadRequest)
+		}
 	}
 	variantsByAttachment, err := s.vm.ListByAttachmentIDs(ctx, ids)
 	if err != nil {

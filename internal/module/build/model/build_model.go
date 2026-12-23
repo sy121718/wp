@@ -343,6 +343,8 @@ func (m *Model) ListRecent(ctx context.Context, projectID, status string, limit 
 	}
 	if limit <= 0 {
 		limit = 20
+	} else if limit > 200 {
+		limit = 200
 	}
 	err = q.Limit(limit).Find(&list).Error
 	return list, err

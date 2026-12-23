@@ -7,8 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"gorm.io/gorm"
-
 	"go_wp/internal/builder/publish"
 	blockcontract "go_wp/internal/module/block/contract"
 	"go_wp/pkg/logger"
@@ -183,15 +181,6 @@ func (s *Service) ListBlockSourceRefs(ctx context.Context, blockID string) ([]bl
 
 func (s *Service) AttachThemeToUnassigned(ctx context.Context, projectID, themeID string) error {
 	return s.model.AttachThemeToUnassigned(ctx, projectID, themeID)
-}
-
-func (s *Service) ReskinProjectForTheme(ctx context.Context, projectID, themeID string, _, _ json.RawMessage) error {
-	return s.model.Transaction(ctx, func(tx *gorm.DB) error {
-		if err := s.model.ReattachProjectPagesToThemeTx(ctx, tx, projectID, themeID); err != nil {
-			return err
-		}
-		return s.model.MarkStaleForThemeTx(ctx, tx, projectID, themeID, time.Now().UTC())
-	})
 }
 
 func (s *Service) pageContextOfWithDefault(ctx context.Context, pageID, lang, defaultLang string) (projectID, logicalPath string) {

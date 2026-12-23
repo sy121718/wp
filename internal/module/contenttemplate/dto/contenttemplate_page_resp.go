@@ -40,7 +40,9 @@ type TemplateListRowResp struct {
 
 	Priority          int
 	HasConditions     bool
-	ConditionsSummary string
+	CondCategoryCount int
+	CondBrandCount    int
+	CondTagCount      int
 	CategoryIDsRaw    string
 	BrandIDsRaw       string
 	TagsRaw           string

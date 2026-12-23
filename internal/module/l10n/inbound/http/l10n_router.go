@@ -53,12 +53,17 @@ func (m *Module) Setup() {
 	h := NewHandle(m.deps.Service, m.deps.ListProjects, m.deps.EnabledLangs)
 	p := m.deps.Platform
 
-	api := p.BaseAPI.Group("/translations")
-	api.Use(
-		mw.SessionAuthMiddleware(),
-		builtin.CSRFMiddleware(),
-		mw.CasbinMiddleware(),
-	)
+	var api *web.Router
+	if p.API != nil {
+		api = p.API.Group("/translations")
+	} else {
+		api = p.BaseAPI.Group("/translations")
+		api.Use(
+			mw.SessionAuthMiddleware(),
+			builtin.CSRFMiddleware(),
+			mw.CasbinMiddleware(),
+		)
+	}
 	api.GET("/list", h.TranslationsListJSON)
 	api.GET("/export", h.TranslationsExport)
 	api.Group("").Fragment().POST("/save", h.TranslationsWrite)

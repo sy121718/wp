@@ -50,7 +50,6 @@ type TemplateReferenceTxReader interface {
 // 「校验时存在、提交时已被删除」的 TOCTOU。
 type TemplateExistenceTxReader interface {
 	MissingTemplateIDsTx(ctx context.Context, tx *gorm.DB, projectID string, templateIDs []string) ([]string, error)
-	MissingTemplateVersionIDsTx(ctx context.Context, tx *gorm.DB, projectID string, versionIDs []string) ([]string, error)
 }
 
 // ErrTemplateGone 返回 409 的引用失效事实：写者提交的文档仍引用已删除模板。

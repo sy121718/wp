@@ -25,7 +25,6 @@ const ThemeManagePageTemplate = "admin/project/theme"
 // PageThemePort 是工程主题管理对页面模块的最小端口。
 type PageThemePort interface {
 	AttachThemeToUnassigned(ctx context.Context, projectID, themeID string) error
-	ReskinProjectForTheme(ctx context.Context, projectID, themeID string, theme, structure json.RawMessage) error
 	MarkStaleForTheme(ctx context.Context, themeID string) (ids []string, err error)
 	RebuildStale(ctx context.Context, ids []string) error
 }

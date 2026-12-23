@@ -86,8 +86,10 @@ func (h *Handle) Workbench(c *web.Ctx) {
 		return
 	}
 	pageview.RenderPage(c, CanvasLayoutTemplate, &workbenchdto.CanvasPageResp{
-		Title:     workbenchservice.WorkbenchTitle(page, workbenchTrFunc(c)),
-		PageID:    page.ID,
+		Title:        workbenchservice.PageSEOTitle(page),
+		TitleKind:    "page",
+		TitleSubject: page.DraftPath,
+		PageID:       page.ID,
 		IsBlock:   false,
 		DraftPath: page.DraftPath,
 		Version:   page.DraftVersion,
@@ -161,8 +163,9 @@ func (h *Handle) workbenchBlock(c *web.Ctx, blockID, returnURL, rawEntityType, r
 		return
 	}
 	pageview.RenderPage(c, CanvasLayoutTemplate, &workbenchdto.CanvasPageResp{
-		Title:   workbenchShortText(c, workbenchenums.TitleBlockPrefix) + block.Name,
-		PageID:  block.ID,
+		TitleKind:    "block",
+		TitleSubject: block.Name,
+		PageID:       block.ID,
 		IsBlock: true,
 		Version: block.Version,
 		Langs:   langs, DefaultLang: defaultLang, CurrentLang: currentLang,
@@ -226,8 +229,8 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID, rawEntityType, rawEnt
 
 		entityID = ""
 	} else if entityID == "" {
-
-		entityMsg := strings.ReplaceAll(workbenchShortText(c, workbenchenums.ErrPreviewEntityIDRequired), "{type}", entityType)
+		entityMsg := response.FillText(c, workbenchenums.ErrPreviewEntityIDRequired,
+			workbenchShortFallbacks[workbenchenums.ErrPreviewEntityIDRequired], map[string]string{"type": entityType})
 		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.NewText(entityMsg))
 		return
 	}
@@ -281,8 +284,9 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID, rawEntityType, rawEnt
 		return
 	}
 	pageview.RenderPage(c, CanvasLayoutTemplate, &workbenchdto.CanvasPageResp{
-		Title:      workbenchShortText(c, workbenchenums.TitleTemplatePrefix) + tpl.Name,
-		PageID:     tpl.ID,
+		TitleKind:    "template",
+		TitleSubject: tpl.Name,
+		PageID:       tpl.ID,
 		IsBlock:    false,
 		IsTemplate: true,
 		Langs:      langs, DefaultLang: defaultLang, CurrentLang: currentLang,

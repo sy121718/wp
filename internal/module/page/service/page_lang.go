@@ -88,6 +88,7 @@ func (s *Service) siteRouteEntriesForLangs(ctx context.Context, projectID, logic
 
 type renameReservedInput struct {
 	ProjectID string
+	SiteID    string
 	PageID    string
 
 	OldLogical string
@@ -121,7 +122,7 @@ func (s *Service) renameReservedAllLangsTx(ctx context.Context, tx *gorm.DB, in 
 		}
 		onlyReserved := in.TargetLang != "" && oldEntries[i].Lang != in.TargetLang
 		if rerr := s.routes.RenameReservedTx(ctx, tx, &pubcontract.RenameReservedReq{
-			ProjectID: in.ProjectID, PageID: in.PageID, OldPath: oldPath, NewPath: newPath,
+			ProjectID: in.ProjectID, SiteID: in.SiteID, PageID: in.PageID, OldPath: oldPath, NewPath: newPath,
 			OnlyReserved: onlyReserved,
 		}); rerr != nil {
 			return rerr
@@ -640,14 +641,6 @@ type localeActiveRoute struct {
 	PublishedAt time.Time
 }
 
-func (s *Service) LocaleRetireImpact(ctx context.Context, projectID, lang string) (affected int, err error) {
-	byLang, err := s.LocaleRetireImpacts(ctx, projectID, []string{lang})
-	if err != nil {
-		return 0, err
-	}
-	return byLang[strings.TrimSpace(lang)], nil
-}
-
 // LocaleRetireImpacts 一次性统计多个退役语种各自影响的激活路径数量。
 func (s *Service) LocaleRetireImpacts(ctx context.Context, projectID string, langs []string) (map[string]int, error) {
 	byLangRoutes, err := s.localeActiveRoutesByLangs(ctx, projectID, langs)
@@ -663,10 +656,6 @@ func (s *Service) LocaleRetireImpacts(ctx context.Context, projectID string, lan
 		out[lang] = len(byLangRoutes[lang])
 	}
 	return out, nil
-}
-
-func (s *Service) RetireLocale(ctx context.Context, projectID, lang string) (retired int, err error) {
-	return s.RetireLocales(ctx, projectID, []string{lang})
 }
 
 const localeRetireIntentPath = "/__locale_retire__"

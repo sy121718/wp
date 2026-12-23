@@ -69,23 +69,6 @@ func (m *Model) MissingTemplateIDsTx(ctx context.Context, tx *gorm.DB, projectID
 	return missing, nil
 }
 
-// ExistingVersionIDsTx 在调用方事务内返回确实存在的模板版本 id。
-func (m *Model) ExistingVersionIDsTx(ctx context.Context, tx *gorm.DB, projectID string, versionIDs []string) ([]string, error) {
-	if err := rls.ScopeTx(tx, projectID); err != nil {
-		return nil, err
-	}
-	if len(versionIDs) == 0 {
-		return nil, nil
-	}
-	var out []string
-	err := tx.WithContext(ctx).
-		Table(tableNameContentTemplateVersions+" AS v").
-		Joins("JOIN "+tableNameContentTemplates+" AS t ON t.id = v.template_id").
-		Where("t.project_id = ? AND v.id IN ?", projectID, versionIDs).
-		Order("v.id ASC").Pluck("v.id", &out).Error
-	return out, err
-}
-
 // LockByIDsTx 在已切换到工程作用域的事务内按 id 升序锁定模板行。
 func (m *Model) LockByIDsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) (rows []TemplateEntity, err error) {
 	if err := rls.ScopeTx(tx, projectID); err != nil {

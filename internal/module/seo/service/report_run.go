@@ -95,8 +95,13 @@ func (s *Service) StartReport(ctx context.Context, req *seodto.ReportRunReq) (in
 	if err := s.m.CreateReportRun(ctx, projectID, run); err != nil {
 		return 0, err
 	}
-	runCtx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	const maxConcurrentReports = 8
 	s.reportMu.Lock()
+	if len(s.reportCancels) >= maxConcurrentReports {
+		s.reportMu.Unlock()
+		return 0, seoenums.Err(seoenums.ErrReportInvalid)
+	}
+	runCtx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	s.reportCancels[run.ID] = cancel
 	s.reportMu.Unlock()
 	go s.executeReport(runCtx, projectID, run, card, params)

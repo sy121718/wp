@@ -1,7 +1,6 @@
 package workbenchhttp
 
 import (
-	"errors"
 	"net/http"
 	"strings"
 
@@ -22,35 +21,47 @@ import (
 
 func (h *Handle) InspectorNavigationCreate(c *web.Ctx) {
 	if h == nil || h.svc == nil || h.svc.NavigationPicker() == nil {
-
 		pageview.FailStatus(c, http.StatusServiceUnavailable, workbenchErrScene, facing.New(response.InternalKey))
 		return
 	}
 	// 检查器发起的是 urlencoded 表单（editor-app/host.js），只读 body、不合并 query。
-	req, err := binding.ParseForm[workbenchdto.NavigationCreateReq](c)
-	if err != nil {
+	createReq, ok := parseInspectorNavCreate(c)
+	if !ok {
 		pageview.FailParam(c, workbenchErrScene)
 		return
 	}
-	projectID, title := strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.Title)
-	path, kind := strings.TrimSpace(req.Path), strings.TrimSpace(req.Kind)
-	if projectID == "" || title == "" || path == "" || kind == "" {
-		pageview.FailParam(c, workbenchErrScene)
-		return
-	}
-	created, err := h.svc.NavigationPicker().Create(c.Request().Context(), &navigationdto.CreateReq{
-		ProjectID: projectID, Title: title, Path: path, Kind: kind,
-	})
+	created, err := h.svc.NavigationPicker().Create(c.Request().Context(), createReq)
 	if err != nil || created == nil {
 		logger.Scene("workbench").With("user_id", builtin.CurrentUserID(c)).
-			With("project_id", projectID).Error(err, "检查器新建菜单项失败")
+			With("project_id", createReq.ProjectID).Error(err, "检查器新建菜单项失败")
 		pageview.FailStatus(c, http.StatusBadRequest, workbenchErrScene, err)
 		return
 	}
 	response.Success(c, workbenchdto.NavigationCreateResp{
 		ID: created.ID, Title: created.Title, Path: created.Path, Kind: created.Kind,
-		Label: workbenchservice.NavigationKindLabel(created.Kind, workbenchTrFunc(c)) + " · " + created.Title,
+		Label: navigationCreateLabel(c, created.Kind, created.Title),
 	})
+}
+
+func parseInspectorNavCreate(c *web.Ctx) (*navigationdto.CreateReq, bool) {
+	req, err := binding.ParseForm[workbenchdto.NavigationCreateReq](c)
+	if err != nil {
+		return nil, false
+	}
+	projectID, title := strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.Title)
+	path, kind := strings.TrimSpace(req.Path), strings.TrimSpace(req.Kind)
+	if projectID == "" || title == "" || path == "" || kind == "" {
+		return nil, false
+	}
+	return &navigationdto.CreateReq{ProjectID: projectID, Title: title, Path: path, Kind: kind}, true
+}
+
+func navigationCreateLabel(c *web.Ctx, kind, title string) string {
+	kindLabel := kind
+	if key := workbenchservice.NavigationKindKey(kind); key != "" {
+		kindLabel = response.MsgText(c, facing.Msg{Key: key, Fallback: workbenchShortFallbacks[key]})
+	}
+	return kindLabel + " · " + title
 }
 
 func (h *Handle) SEOScore(c *web.Ctx) {
@@ -126,25 +137,10 @@ var workbenchShortFallbacks = map[string]string{
 	workbenchenums.InspectorNavKindFooterMobile: "页脚（移动端）",
 }
 
-func workbenchShortText(c *web.Ctx, key string) string {
-	fallback, ok := workbenchShortFallbacks[key]
-	if !ok {
-		logger.Scene(workbenchErrScene).
-			With("path", c.Request().URL.Path).
-			Error(errors.New("workbench 短句未登记中文兜底"), "受控短句表缺条目")
-		return response.InternalText(c)
-	}
-	return response.MsgText(c, facing.Msg{Key: key, Fallback: fallback})
-}
-
 // workbenchShortError 把受控短句的 key + 中文兜底交给统一失败出口取词。
 func workbenchShortError(key string) error {
 	if fallback, ok := workbenchShortFallbacks[key]; ok {
 		return facing.NewMessage(key, fallback)
 	}
 	return facing.New(response.InternalKey)
-}
-
-func workbenchTrFunc(c *web.Ctx) func(key string) string {
-	return func(key string) string { return workbenchShortText(c, key) }
 }

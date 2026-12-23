@@ -25,6 +25,7 @@ window.addEventListener("message", function (e) {
   if (d.type === "wb-bridge-ready" || d.type === "wb-bridge-init") return;
   if (d.wb === "editor-bridge" && d.type === "wb-select") window.__msgs.push(d.id);
 });
+window.postMessage({wb: "editor-bridge", v: 1, token: "test-token", type: "wb-bridge-init"}, "*");
 window.addEventListener("load", function () {
 try {
   var root = document.querySelector("[data-imgcarousel]");

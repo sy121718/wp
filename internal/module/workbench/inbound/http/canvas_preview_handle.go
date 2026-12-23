@@ -215,10 +215,6 @@ func (h *Handle) workbenchInstance(c *web.Ctx, instanceID, projectID string) {
 	if renderMode != presentationdto.RenderModeDocument {
 		renderMode = presentationdto.RenderModeTemplate
 	}
-	renderModeLabel := workbenchShortText(c, workbenchenums.ModeFollowTemplate)
-	if renderMode == presentationdto.RenderModeDocument {
-		renderModeLabel = workbenchShortText(c, workbenchenums.ModeDocument)
-	}
 	langs, defaultLang, currentLang := h.canvasLangFacts(c, inst.ProjectID, queryLang(c))
 	meta := h.canvasMeta(c, EditTargetInstance, inst.ID, inst.ProjectID)
 	meta.Lang = currentLang
@@ -254,9 +250,9 @@ func (h *Handle) workbenchInstance(c *web.Ctx, instanceID, projectID string) {
 	}
 
 	pageview.RenderPage(c, CanvasLayoutTemplate, &workbenchdto.CanvasPageResp{
-		Title:  workbenchShortText(c, workbenchenums.TitleInstance),
-		PageID: inst.ID,
-		Langs:  langs, DefaultLang: defaultLang, CurrentLang: currentLang,
+		TitleKind: "instance",
+		PageID:    inst.ID,
+		Langs:     langs, DefaultLang: defaultLang, CurrentLang: currentLang,
 		IsBlock:    false,
 		IsTemplate: true,
 		Document:   utils.JsonSafe(string(documentJSON)),
@@ -269,9 +265,8 @@ func (h *Handle) workbenchInstance(c *web.Ctx, instanceID, projectID string) {
 		PreviewURL: "/workbench/template/preview?" + "instance=" + inst.ID + "&entityType=" + inst.EntityType +
 			"&entityId=" + inst.EntityID + "&editor=1&projectId=" + inst.ProjectID,
 
-		InstanceMode:    true,
-		RenderMode:      renderMode,
-		RenderModeLabel: renderModeLabel,
+		InstanceMode: true,
+		RenderMode:   renderMode,
 	})
 }
 

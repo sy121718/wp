@@ -39,7 +39,19 @@ func (s *SiteTemplateBindingService) BindSiteDefault(ctx context.Context, projec
 	}
 	now := time.Now().UTC()
 	return rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
-		return s.bindings.UpsertTx(ctx, tx, &contenttemplatemodel.SiteTemplateBindingEntity{
+		txCtx := tx.Statement.Context
+		// 校验目标模板属于当前工程且实体类型、角色一致，防止跨工程引用越权。
+		tpl, err := s.bindings.FindTemplateMetaTx(txCtx, tx, projectID, templateID)
+		if err != nil {
+			if err == gorm.ErrRecordNotFound {
+				return facing.WithStatus(gorm.ErrRecordNotFound, 404)
+			}
+			return err
+		}
+		if tpl.EntityType != entityType || tpl.TemplateRole != role {
+			return facing.WithStatus(gorm.ErrInvalidData, 400)
+		}
+		return s.bindings.UpsertTx(txCtx, tx, &contenttemplatemodel.SiteTemplateBindingEntity{
 			ProjectID:    projectID,
 			SiteID:       siteID,
 			EntityType:   entityType,

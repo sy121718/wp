@@ -41,13 +41,14 @@ func (s *Service) SubmitSiteForm(ctx context.Context, req *presentationdto.SiteF
 		return presentationenums.SiteFormStale()
 	}
 	var formInstance string
+	var filteredFields map[string]string
 	lockKey := siteID + ":" + path
 	siteRoot, perr := publish.SpaceRoot(publish.ActiveRoot(), siteID)
 	if perr != nil {
 		return presentationenums.SiteFormStale()
 	}
 	pub := &publish.LocalPublicationStore{ActiveRoot: siteRoot}
-	if err := s.withPath(lockKey, func() error {
+	if err := s.withPathRead(lockKey, func() error {
 		art, guard, err := pub.ActiveArtifact(s.store, path)
 		if err != nil {
 			return err
@@ -70,7 +71,7 @@ func (s *Service) SubmitSiteForm(ctx context.Context, req *presentationdto.SiteF
 				return enums.AuthError(enums.ErrPermissionDenied)
 			}
 		}
-		payload, err := filterSiteFormFields(decl.Fields, req.Fields)
+		payload, cleanFields, err := filterSiteFormFields(decl.Fields, req.Fields)
 		if err != nil {
 			return err
 		}
@@ -89,12 +90,13 @@ func (s *Service) SubmitSiteForm(ctx context.Context, req *presentationdto.SiteF
 		}
 		if err == nil {
 			formInstance = decl.Instance
+			filteredFields = cleanFields
 		}
 		return err
 	}); err != nil {
 		return err
 	}
-	s.notifySiteFormContact(ctx, req.ProjectID, path, formInstance, req.Fields)
+	s.notifySiteFormContact(ctx, req.ProjectID, path, formInstance, filteredFields)
 	return nil
 }
 
@@ -128,8 +130,8 @@ func formSubmissionSource(m *publish.Manifest) presentationmodel.FormSubmissionS
 	return presentationmodel.FormSubmissionSource{ProjectID: m.References.ProjectID, SourceType: m.SourceType, SourceID: m.SourceID, Locale: m.Lang}
 }
 
-// filterSiteFormFields 仅遍历选中的表单；未声明和未启用的键永不入库。
-func filterSiteFormFields(decl []publish.FormField, fields map[string]string) (json.RawMessage, error) {
+// filterSiteFormFields 仅遍历选中的表单；未声明和未启用的键永不入库，也绝不进入通知邮件。
+func filterSiteFormFields(decl []publish.FormField, fields map[string]string) (json.RawMessage, map[string]string, error) {
 	byName := make(map[string]publish.FormField, len(decl))
 	for _, f := range decl {
 		byName[f.Name] = f
@@ -142,23 +144,27 @@ func filterSiteFormFields(decl []publish.FormField, fields map[string]string) (j
 		v := strings.TrimSpace(fields[f.Name])
 		if v == "" {
 			if f.Required {
-				return nil, presentationenums.SiteFormFieldRequired(f.Name)
+				return nil, nil, presentationenums.SiteFormFieldRequired(f.Name)
 			}
 			continue
 		}
 		if f.Options != nil && !slices.Contains(f.Options, v) {
-			return nil, presentationenums.SiteFormOptionInvalid(f.Name)
+			return nil, nil, presentationenums.SiteFormOptionInvalid(f.Name)
 		}
 		n := utf8.RuneCountInString(v)
 		if n > siteFormValueMaxLen || (f.MaxLength > 0 && n > f.MaxLength) {
-			return nil, presentationenums.SiteFormValueTooLong(f.Name)
+			return nil, nil, presentationenums.SiteFormValueTooLong(f.Name)
 		}
 		payload[f.Name] = v
 	}
 	if len(payload) == 0 {
-		return nil, facing.WithStatus(presentationenums.Err(presentationenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, nil, facing.WithStatus(presentationenums.Err(presentationenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	return json.Marshal(payload)
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return nil, nil, err
+	}
+	return raw, payload, nil
 }
 
 // 条件链只沿本表单的声明求值；控制字段不可用时不接受其下游，未选中的复选框值为空。

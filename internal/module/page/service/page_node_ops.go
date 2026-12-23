@@ -52,7 +52,7 @@ func (s *Service) commitOrPreviewNodeOp(ctx context.Context, page *pagedto.PageR
 	if err != nil {
 		return nil, err
 	}
-	previewURL := fmt.Sprintf("/admin/workbench?projectId=%s&pageId=%s", page.ProjectID, page.ID)
+	previewURL := fmt.Sprintf("/workbench?projectId=%s&pageId=%s", page.ProjectID, page.ID)
 	if dryRun {
 		return &pagedto.NodeOpPreviewResp{
 			DryRun:       true,

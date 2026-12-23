@@ -263,7 +263,7 @@ func (s *Service) SaveDraft(ctx context.Context, req *pagedto.SaveDraftReq) (res
 		}
 		if changedPath {
 			if rerr := s.renameReservedAllLangsTx(ctx, tx, renameReservedInput{
-				ProjectID: page.ProjectID, PageID: page.ID,
+				ProjectID: page.ProjectID, SiteID: page.SiteID, PageID: page.ID,
 				OldLogical: page.DraftPath, NewLogical: path, Langs: routeLangs,
 			}); rerr != nil {
 				return rerr

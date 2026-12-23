@@ -120,7 +120,7 @@ func (h *Handle) ContentTemplateNewPage(c *web.Ctx) {
 	}
 	projectID := strings.TrimSpace(req.Project)
 	if projectID == "" {
-		c.Redirect(http.StatusFound, contentTemplatesListPath)
+		pageview.FailParam(c, contentTemplateErrScene)
 		return
 	}
 	pageview.RenderPage(c, ContentTemplateNewPageTemplate, &contenttemplatedto.ContentTemplateFormPageResp{
@@ -229,7 +229,9 @@ func (h *Handle) templateRows(c *web.Ctx,
 
 			Priority:          t.Priority,
 			HasConditions:     !cond.IsEmpty(),
-			ConditionsSummary: formatTemplateConditionsSummary(cond),
+			CondCategoryCount: len(cond.CategoryIDs),
+			CondBrandCount:    len(cond.BrandIDs),
+			CondTagCount:      len(cond.Tags),
 			CategoryIDsRaw:    strings.Join(cond.CategoryIDs, ", "),
 			BrandIDsRaw:       strings.Join(cond.BrandIDs, ", "),
 			TagsRaw:           strings.Join(cond.Tags, ", "),
@@ -400,23 +402,6 @@ func contentTemplateSlotsLabel(slots []string) []contenttemplateenums.LabelPair 
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Fallback < out[j].Fallback })
 	return out
-}
-
-func formatTemplateConditionsSummary(cond contenttemplatecontract.TemplateConditions) string {
-	if cond.IsEmpty() {
-		return ""
-	}
-	parts := make([]string, 0, 3)
-	if len(cond.CategoryIDs) > 0 {
-		parts = append(parts, fmt.Sprintf("分类(%d)", len(cond.CategoryIDs)))
-	}
-	if len(cond.BrandIDs) > 0 {
-		parts = append(parts, fmt.Sprintf("品牌(%d)", len(cond.BrandIDs)))
-	}
-	if len(cond.Tags) > 0 {
-		parts = append(parts, fmt.Sprintf("标签(%d)", len(cond.Tags)))
-	}
-	return strings.Join(parts, " · ")
 }
 
 // contentTemplateImpactNote 返回引用面提示的**事实**（key + 兜底 + 参数）；

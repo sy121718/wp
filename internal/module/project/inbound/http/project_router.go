@@ -155,12 +155,17 @@ func setupSitePages(adminPages *web.Router, svc projectcontract.ProjectService, 
 	}
 	sa := &siteAdminHandle{projects: svc, sites: sites}
 	adminPages.Page().GET("/sites", mw.PageAuthz("/api/project/list"), sa.SiteListPage).Name("admin.project.sites")
+	adminPages.Fragment().GET("/sites/new", mw.PageAuthzAs("/api/project/update", "POST"), sa.NewSiteDrawer).Name("admin.project.sitesNew")
+	adminPages.Fragment().GET("/sites/edit", mw.PageAuthzAs("/api/project/update", "POST"), sa.EditSiteDrawer).Name("admin.project.sitesEdit")
+	adminPages.Fragment().GET("/sites/domains", mw.PageAuthzAs("/api/project/update", "POST"), sa.SiteDomainsDrawer).Name("admin.project.sitesDomains")
 	adminPages.Fragment().POST("/sites/create", mw.CasbinMiddlewareForPath("/api/project/update"), sa.CreateSite).Name("admin.project.sitesCreate")
+	adminPages.Fragment().POST("/sites/update", mw.CasbinMiddlewareForPath("/api/project/update"), sa.UpdateSite).Name("admin.project.sitesUpdate")
 	adminPages.Fragment().POST("/sites/activate", mw.CasbinMiddlewareForPath("/api/project/update"), sa.ActivateSite).Name("admin.project.sitesActivate")
 	adminPages.Fragment().POST("/sites/disable", mw.CasbinMiddlewareForPath("/api/project/update"), sa.DisableSite).Name("admin.project.sitesDisable")
 	adminPages.Fragment().POST("/sites/default", mw.CasbinMiddlewareForPath("/api/project/update"), sa.SetDefaultSite).Name("admin.project.sitesDefault")
 	adminPages.Fragment().POST("/sites/delete", mw.CasbinMiddlewareForPath("/api/project/update"), sa.DeleteDraftSite).Name("admin.project.sitesDelete")
 	adminPages.Fragment().POST("/sites/domains/bind", mw.CasbinMiddlewareForPath("/api/project/update"), sa.BindDomain).Name("admin.project.sitesDomainBind")
+	adminPages.Fragment().POST("/sites/domains/check", mw.CasbinMiddlewareForPath("/api/project/update"), sa.CheckDomain).Name("admin.project.sitesDomainCheck")
 	adminPages.Fragment().POST("/sites/domains/verify", mw.CasbinMiddlewareForPath("/api/project/update"), sa.VerifyDomain).Name("admin.project.sitesDomainVerify")
 	adminPages.Fragment().POST("/sites/domains/unbind", mw.CasbinMiddlewareForPath("/api/project/update"), sa.UnbindDomain).Name("admin.project.sitesDomainUnbind")
 	adminPages.Fragment().POST("/sites/appearance", mw.CasbinMiddlewareForPath("/api/project/update"), sa.ApplyAppearance).Name("admin.project.sitesAppearance")
@@ -188,10 +193,10 @@ func setupProjectPages(adminPages, workbenchPages *web.Router,
 		adminPages.Fragment().POST("/themes/settings/save", mw.CasbinMiddlewareForPath("/api/theme/update"),
 			themes.SaveThemeSettings).Name("admin.project.themesSettingsSave")
 
-		adminPages.GET("/themes/export", mw.PageAuthz("/api/theme/list"), themes.ExportTheme).Name("admin.project.themesExport")
-		adminPages.Fragment().POST("/themes/import", mw.CasbinMiddlewareForPath("/api/theme/update"), themes.ImportTheme).Name("admin.project.themesImport")
-		adminPages.Fragment().POST("/themes/copy", mw.CasbinMiddlewareForPath("/api/theme/create"), themes.CopyTheme).Name("admin.project.themesCopy")
-		adminPages.Fragment().POST("/themes/preset", mw.CasbinMiddlewareForPath("/api/theme/update"), themes.PresetTheme).Name("admin.project.themesPreset")
+		adminPages.GET("/themes/export", mw.PageAuthz("/api/theme/export"), themes.ExportTheme).Name("admin.project.themesExport")
+		adminPages.Fragment().POST("/themes/import", mw.CasbinMiddlewareForPath("/api/theme/import"), themes.ImportTheme).Name("admin.project.themesImport")
+		adminPages.Fragment().POST("/themes/copy", mw.CasbinMiddlewareForPath("/api/theme/copy"), themes.CopyTheme).Name("admin.project.themesCopy")
+		adminPages.Fragment().POST("/themes/preset", mw.CasbinMiddlewareForPath("/api/theme/preset"), themes.PresetTheme).Name("admin.project.themesPreset")
 		adminPages.Page().GET("/theme", themes.ThemeRedirect).Name("admin.project.theme")
 
 		settings := &siteSettingsAdminHandle{projects: svc, pages: pages, dict: dict}

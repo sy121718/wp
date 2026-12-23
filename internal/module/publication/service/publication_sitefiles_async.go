@@ -14,6 +14,7 @@ const siteFilesDebounce = 150 * time.Millisecond
 type siteFilesTimer struct {
 	run   func()
 	timer *time.Timer
+	gen   uint64
 }
 
 type siteFilesRequest struct {
@@ -50,26 +51,47 @@ func (s *Service) ScheduleRefreshSiteFiles(_ context.Context, projectID, baseURL
 		s.siteFilesPending = map[string]*siteFilesTimer{}
 	}
 	if pending, ok := s.siteFilesPending[key]; ok {
+		pending.gen++
+		myGen := pending.gen
 		pending.run = func() { s.runScheduledSiteFiles(req) }
-		pending.timer.Reset(siteFilesDebounce)
+		pending.timer.Stop()
+		pending.timer = time.AfterFunc(siteFilesDebounce, func() {
+			s.fireScheduledSiteFiles(key, pending, myGen)
+		})
 		return
 	}
-	entry := &siteFilesTimer{}
+	entry := &siteFilesTimer{gen: 1}
 	entry.run = func() { s.runScheduledSiteFiles(req) }
 	entry.timer = time.AfterFunc(siteFilesDebounce, func() {
-		s.siteFilesMu.Lock()
-		cur := s.siteFilesPending[key]
-		delete(s.siteFilesPending, key)
-		s.siteFilesMu.Unlock()
-		if cur != nil && cur.run != nil {
-			cur.run()
-		}
+		s.fireScheduledSiteFiles(key, entry, 1)
 	})
 	s.siteFilesPending[key] = entry
 }
 
+func (s *Service) fireScheduledSiteFiles(key string, entry *siteFilesTimer, expectedGen uint64) {
+	s.siteFilesMu.Lock()
+	cur := s.siteFilesPending[key]
+	if cur != entry || cur.gen != expectedGen {
+		s.siteFilesMu.Unlock()
+		return
+	}
+	delete(s.siteFilesPending, key)
+	run := cur.run
+	s.siteFilesMu.Unlock()
+	if run != nil {
+		run()
+	}
+}
+
 func (s *Service) runScheduledSiteFiles(req siteFilesRequest) {
-	if err := s.RefreshSiteFiles(context.Background(), req.projectID, req.baseURL, req.dir,
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Scene("publication").With("project", req.projectID).With("panic", r).Error(nil, "异步刷新站点文件 panic")
+		}
+	}()
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	if err := s.RefreshSiteFiles(ctx, req.projectID, req.baseURL, req.dir,
 		req.langs, req.defaultLang, req.siteLangMode, req.sitemapMode, req.notFoundHTML); err != nil {
 		logger.Scene("publication").With("project", req.projectID).Error(err, "异步刷新站点文件失败")
 	}

@@ -1,7 +1,6 @@
 package presentationhttp
 
 import (
-	"net/http"
 	"time"
 
 	"go_wp/internal/middleware/builtin"
@@ -136,10 +135,10 @@ func (m *PresentationModule) Setup() {
 	if p.AdminPages != nil {
 		formHandle := NewHandle(m.Service)
 		p.AdminPages.GET("/pages/form-inbox", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), formHandle.FormInbox)
-		p.AdminPages.Fragment().POST("/pages/form-inbox/status", mw.CasbinMiddlewareForPathAs("/admin/pages/form-inbox", http.MethodGet), builtin.DataRuleContextMiddleware(), formHandle.FormInboxUpdateStatus)
-		p.AdminPages.Fragment().POST("/pages/form-inbox/bulk-status", mw.CasbinMiddlewareForPathAs("/admin/pages/form-inbox", http.MethodGet), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkStatus)
-		p.AdminPages.GET("/pages/form-inbox/export", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxExport)
-		p.AdminPages.Fragment().POST("/pages/form-inbox/bulk-delete", mw.CasbinMiddlewareForPathAs("/admin/pages/form-inbox", http.MethodGet), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkDelete)
+		p.AdminPages.Fragment().POST("/pages/form-inbox/status", mw.CasbinMiddlewareForPath("/api/page/update"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxUpdateStatus)
+		p.AdminPages.Fragment().POST("/pages/form-inbox/bulk-status", mw.CasbinMiddlewareForPath("/api/page/update"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkStatus)
+		p.AdminPages.GET("/pages/form-inbox/export", mw.PageAuthz("/api/page/form-inbox/export"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxExport)
+		p.AdminPages.Fragment().POST("/pages/form-inbox/bulk-delete", mw.CasbinMiddlewareForPath("/api/page/delete"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkDelete)
 	}
 	// 站点表单提交（core.form 收件）：访客面，独立于后台 /api/presentation 组。
 	// 模板里的提交地址是常量 /api/site/form/submit（components/form 的 SubmitPath）。

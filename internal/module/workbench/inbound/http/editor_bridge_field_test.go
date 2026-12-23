@@ -84,6 +84,7 @@ window.addEventListener('message', function (e) {
   if (d.type === 'wb-bridge-ready' || d.type === 'wb-bridge-init') return;
   if (d.wb === 'editor-bridge' && d.type) window.__msgs.push(d);
 });
+window.postMessage({wb: 'editor-bridge', v: 1, token: 'test-token', type: 'wb-bridge-init'}, '*');
 function fire(el, type, init) { el.dispatchEvent(new (type === 'keydown' ? KeyboardEvent : MouseEvent)(type, Object.assign({bubbles: true, cancelable: true}, init))); }
 try {
   var cell = document.querySelector('[data-wb-field="cell:0:1"]');

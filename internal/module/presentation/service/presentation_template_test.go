@@ -64,18 +64,6 @@ func (s *stubTemplateService) ListBlockSourceRefs(context.Context, string) ([]bl
 	return nil, nil
 }
 
-func (s *stubTemplateService) ResolveTemplate(context.Context, string) (*contenttemplatecontract.ResolvedTemplate, error) {
-	return s.resolved, s.resolveErr
-}
-
-func (s *stubTemplateService) ResolveTemplateByRole(context.Context, string, string) (*contenttemplatecontract.ResolvedTemplate, error) {
-	return nil, gorm.ErrRecordNotFound
-}
-
-func (s *stubTemplateService) ResolveTemplateByID(context.Context, string) (*contenttemplatecontract.ResolvedTemplate, error) {
-	return s.resolved, s.byIDErr
-}
-
 func (s *stubTemplateService) GetScoped(context.Context, string, string) (*contenttemplatedto.TemplateResp, error) {
 	return s.meta, s.metaErr
 }

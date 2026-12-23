@@ -74,6 +74,7 @@ html,body{margin:0;padding:0;font:14px system-ui;}
       window.postMessage({ wb: "editor-bridge", v: 1, token: token, type: "wb-bridge-init" }, "*");
     }
   });
+  window.postMessage({ wb: "editor-bridge", v: 1, token: token, type: "wb-bridge-init" }, "*");
   function mark(id) { window.postMessage({ wb: "editor-bridge", v: 1, token: token, type: "wb-mark-selected", id: id }, "*"); }
   function step(n) {
     if (n === 0) { mark("slider"); }

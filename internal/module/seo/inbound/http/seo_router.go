@@ -93,8 +93,8 @@ func setupSeoRoutes(pages *web.Router, svc *seoservice.Service, sites projectcon
 
 	pages.GET("/system/google", mw.PageAuthz("/api/sysconfig/get"), h.GooglePage).Name("admin.seo.systemGoogle")
 	pages.Group("").Fragment().POST("/system/google/save", mw.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.GoogleSave).Name("admin.seo.systemGoogleSave")
-	pages.GET("/system/google/connect", mw.PageAuthz("/api/sysconfig/get"), h.GoogleConnect).Name("admin.seo.systemGoogleConnect")
-	pages.GET("/system/google/callback", mw.PageAuthz("/api/sysconfig/get"), h.GoogleCallback).Name("admin.seo.systemGoogleCallback")
+	pages.GET("/system/google/connect", mw.PageAuthzAs("/api/sysconfig/system/save", "POST"), h.GoogleConnect).Name("admin.seo.systemGoogleConnect")
+	pages.GET("/system/google/callback", mw.PageAuthzAs("/api/sysconfig/system/save", "POST"), h.GoogleCallback).Name("admin.seo.systemGoogleCallback")
 	pages.Group("").Fragment().POST("/system/google/disconnect", mw.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.GoogleDisconnect).Name("admin.seo.systemGoogleDisconnect")
 	// 连通性自检复用保存策略：能改配置的人才有必要测它通不通，不新增权限码。
 	pages.Group("").Fragment().POST("/system/google/test", mw.CasbinMiddlewareForPath("/api/sysconfig/system/save"), h.GoogleTest).Name("admin.seo.systemGoogleTest")

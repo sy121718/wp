@@ -29,7 +29,7 @@ func TestFilterSiteFormFields(t *testing.T) {
 		{"超全局长度", map[string]string{"name": "张", "topic": "mail", "note": strings.Repeat("字", 2001)}, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := filterSiteFormFields(decl, tc.values)
+			got, _, err := filterSiteFormFields(decl, tc.values)
 			if string(got) != tc.want || (err != nil) != (tc.want == "") {
 				t.Fatalf("payload=%s err=%v want=%s", got, err, tc.want)
 			}

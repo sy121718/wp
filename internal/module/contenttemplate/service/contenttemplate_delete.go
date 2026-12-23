@@ -75,29 +75,6 @@ func (s *Service) MissingTemplateIDsTx(ctx context.Context, tx *gorm.DB, project
 	return s.m.MissingTemplateIDsTx(ctx, tx, projectID, ids)
 }
 
-// MissingTemplateVersionIDsTx 在调用方事务内复核这些模板版本仍存在。
-func (s *Service) MissingTemplateVersionIDsTx(ctx context.Context, tx *gorm.DB, projectID string, versionIDs []string) ([]string, error) {
-	ids := cleanIDList(versionIDs)
-	if len(ids) == 0 {
-		return nil, nil
-	}
-	found, err := s.m.ExistingVersionIDsTx(ctx, tx, projectID, ids)
-	if err != nil {
-		return nil, err
-	}
-	have := make(map[string]bool, len(found))
-	for _, id := range found {
-		have[id] = true
-	}
-	missing := make([]string, 0, len(ids))
-	for _, id := range ids {
-		if !have[id] {
-			missing = append(missing, id)
-		}
-	}
-	return missing, nil
-}
-
 // errDeleteRollback 把「已收集到拒绝原因」带回事务外，让整批写入回滚。
 var errDeleteRollback = errors.New("contenttemplate: 批量删除被拒绝")
 

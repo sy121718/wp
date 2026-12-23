@@ -361,22 +361,47 @@ func (s *Service) GarbageCollectArtifacts(ctx context.Context, req *pagedto.GCAr
 	if herr != nil {
 		return nil, herr
 	}
+	// 同时查询跨模块（presentation）正在引用的内容哈希，禁止误删实例共享产物。
+	externalHashSet := map[string]bool{}
+	if lister, ok := s.blockStaleInstances.(interface {
+		ListArtifactHashes(ctx context.Context) ([]string, error)
+	}); ok && lister != nil {
+		extHashes, eerr := lister.ListArtifactHashes(ctx)
+		if eerr != nil {
+			return nil, fmt.Errorf("查询实例活跃产物哈希失败，中止 GC（fail-closed）: %w", eerr)
+		}
+		for _, h := range extHashes {
+			if h = strings.TrimSpace(h); h != "" {
+				externalHashSet[h] = true
+			}
+		}
+	}
+
+	candIDSet := make(map[string]bool, len(cands))
+	for _, c := range cands {
+		candIDSet[c.ID] = true
+	}
 
 	gcPendingIDs := make([]string, 0, len(cands))
 	deletedIDs := make([]string, 0, len(cands))
 	deletedItemIdx := make([]int, 0, len(cands))
+	deletedHashes := make(map[string]bool, len(cands))
 
 	for _, c := range cands {
 		item := pagedto.GCRecoveredArtifactResp{ID: c.ID, ArtifactHash: c.ArtifactHash, Lang: c.Lang}
 		others := 0
 		for _, availID := range availByHash[c.ArtifactHash] {
-			if availID != c.ID {
+			if !candIDSet[availID] {
 				others++
 			}
 		}
-		if others > 0 {
+		if others > 0 || externalHashSet[c.ArtifactHash] {
 			item.Action = "kept_shared"
-			item.Reason = fmt.Sprintf("同 hash 仍被 %d 条产物行引用，文件保留", others)
+			if externalHashSet[c.ArtifactHash] {
+				item.Reason = "同 hash 仍被呈现实例产物引用，文件保留"
+			} else {
+				item.Reason = fmt.Sprintf("同 hash 仍被 %d 条存活产物行引用，文件保留", others)
+			}
 			res.SkippedShared++
 			if !dryRun {
 				gcPendingIDs = append(gcPendingIDs, c.ID)
@@ -389,12 +414,15 @@ func (s *Service) GarbageCollectArtifacts(ctx context.Context, req *pagedto.GCAr
 			res.Items = append(res.Items, item)
 			continue
 		}
-		if derr := s.store.DeleteArtifact(publish.ArtifactLocator(c.ArtifactHash), c.ArtifactHash); derr != nil {
-			item.Action, item.Reason = "delete_failed", derr.Error()
-			res.Failed++
-			logger.Scene("artifact").With("id", c.ID).With("hash", c.ArtifactHash).Error(derr, "产物文件删除失败")
-			res.Items = append(res.Items, item)
-			continue
+		if !deletedHashes[c.ArtifactHash] {
+			if derr := s.store.DeleteArtifact(publish.ArtifactLocator(c.ArtifactHash), c.ArtifactHash); derr != nil {
+				item.Action, item.Reason = "delete_failed", derr.Error()
+				res.Failed++
+				logger.Scene("artifact").With("id", c.ID).With("hash", c.ArtifactHash).Error(derr, "产物文件删除失败")
+				res.Items = append(res.Items, item)
+				continue
+			}
+			deletedHashes[c.ArtifactHash] = true
 		}
 		item.Action = "deleted"
 		deletedIDs = append(deletedIDs, c.ID)
@@ -415,7 +443,12 @@ func (s *Service) GarbageCollectArtifacts(ctx context.Context, req *pagedto.GCAr
 			res.Deleted += len(deletedIDs)
 		}
 	}
-	knownHashes := s.collectKnownArtifactHashes(ctx)
+	knownHashes, kerr := s.collectKnownArtifactHashes(ctx)
+	if kerr != nil {
+		// fail-closed：任一活跃引用查询失败即中止跨模块回收与孤儿目录清扫，杜绝误删存活目录。
+		logger.Scene("artifact").Error(kerr, "汇总存活产物哈希失败，已中止孤儿目录清扫（fail-closed）")
+		return res, nil
+	}
 	if gc, ok := s.blockStaleInstances.(interface {
 		PurgePresentationGarbage(ctx context.Context, before time.Time, protectedHashes []string, dryRun bool) (int, int, error)
 	}); ok && gc != nil {
@@ -433,8 +466,9 @@ func (s *Service) GarbageCollectArtifacts(ctx context.Context, req *pagedto.GCAr
 	return res, nil
 }
 
-// collectKnownArtifactHashes 汇总所有仍可能被引用的内容 hash，避免孤儿目录清扫误删。
-func (s *Service) collectKnownArtifactHashes(ctx context.Context) []string {
+// collectKnownArtifactHashes 汇总所有仍可能被引用的内容 hash，避免孤儿目录清扫误删；
+// 任一来源查询报错必须返回 error（fail-closed），绝不拿着残缺集合去清理磁盘目录。
+func (s *Service) collectKnownArtifactHashes(ctx context.Context) ([]string, error) {
 	seen := map[string]bool{}
 	add := func(list []string) {
 		for _, h := range list {
@@ -446,22 +480,34 @@ func (s *Service) collectKnownArtifactHashes(ctx context.Context) []string {
 	if lister, ok := s.artifacts.(interface {
 		ListAllHashes(ctx context.Context) ([]string, error)
 	}); ok && lister != nil {
-		if hashes, err := lister.ListAllHashes(ctx); err == nil {
-			add(hashes)
+		hashes, err := lister.ListAllHashes(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("查询 page_artifacts 哈希失败: %w", err)
 		}
+		add(hashes)
 	}
 	if lister, ok := s.blockStaleInstances.(interface {
 		ListArtifactHashes(ctx context.Context) ([]string, error)
 	}); ok && lister != nil {
-		if hashes, err := lister.ListArtifactHashes(ctx); err == nil {
-			add(hashes)
+		hashes, err := lister.ListArtifactHashes(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("查询 presentation_artifacts 哈希失败: %w", err)
 		}
+		add(hashes)
 	}
 	if s.routes != nil {
-		if refs, err := s.routes.ListReferencedArtifactIDs(ctx); err == nil {
-			for _, id := range refs {
-				if h, herr := s.pageArtifactHashByID(ctx, id); herr == nil && h != "" {
-					seen[h] = true
+		refs, err := s.routes.ListReferencedArtifactIDs(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("查询路由引用产物 ID 失败: %w", err)
+		}
+		if len(refs) > 0 && s.artifacts != nil {
+			artsByID, derr := s.artifacts.DetailsByIDs(ctx, refs)
+			if derr != nil {
+				return nil, fmt.Errorf("批量查询路由引用产物哈希失败: %w", derr)
+			}
+			for _, art := range artsByID {
+				if art != nil && strings.TrimSpace(art.ArtifactHash) != "" {
+					seen[strings.TrimSpace(art.ArtifactHash)] = true
 				}
 			}
 		}
@@ -470,7 +516,7 @@ func (s *Service) collectKnownArtifactHashes(ctx context.Context) []string {
 	for h := range seen {
 		out = append(out, h)
 	}
-	return out
+	return out, nil
 }
 
 // sweepOrphanArtifactDirs 清理 artifacts/ 下超过宽限期且不在已知 hash 集合里的孤儿目录。

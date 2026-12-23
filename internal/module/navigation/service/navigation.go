@@ -56,10 +56,10 @@ func (s *Service) Create(ctx context.Context, req *navigationdto.CreateReq) (res
 	var out *navigationmodel.NavigationEntity
 	if werr := s.withMenuWriteTx(ctx, e.ProjectID, func(tx *gorm.DB) error {
 
-		if verr := s.validateParentTx(ctx, tx, projectID, kind, "", parentID); verr != nil {
+		if verr := s.validateParentTx(ctx, tx, projectID, e.SiteID, kind, "", parentID); verr != nil {
 			return verr
 		}
-		exists, xerr := s.m.ExistsPathTx(ctx, tx, projectID, kind, path, "")
+		exists, xerr := s.m.ExistsPathTx(ctx, tx, projectID, e.SiteID, kind, path, "")
 		if xerr != nil {
 			return xerr
 		}
@@ -68,7 +68,7 @@ func (s *Service) Create(ctx context.Context, req *navigationdto.CreateReq) (res
 		}
 
 		if e.SortOrder == 0 {
-			maxOrder, merr := s.m.MaxSortOrderTx(ctx, tx, projectID, kind, parentID)
+			maxOrder, merr := s.m.MaxSortOrderTx(ctx, tx, projectID, e.SiteID, kind, parentID)
 			if merr != nil {
 				return merr
 			}
@@ -226,12 +226,12 @@ func (s *Service) Update(ctx context.Context, req *navigationdto.UpdateReq) (res
 		}
 
 		if parentGiven {
-			if verr := s.validateParentTx(ctx, tx, projectID, kind, navID, newParent); verr != nil {
+			if verr := s.validateParentTx(ctx, tx, projectID, cur.SiteID, kind, navID, newParent); verr != nil {
 				return verr
 			}
 		}
 		if reqPath != nil || reqKind != nil {
-			exists, xerr := s.m.ExistsPathTx(ctx, tx, projectID, kind, path, navID)
+			exists, xerr := s.m.ExistsPathTx(ctx, tx, projectID, cur.SiteID, kind, path, navID)
 			if xerr != nil {
 				return xerr
 			}
@@ -578,7 +578,7 @@ func (s *Service) TreeByID(ctx context.Context, projectID, navigationID string) 
 		}
 		return nil, err
 	}
-	rows, err := s.m.List(ctx, projectID, item.Kind)
+	rows, err := s.m.ListBySite(ctx, projectID, item.SiteID, item.Kind)
 	if err != nil {
 		return nil, err
 	}

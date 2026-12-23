@@ -46,7 +46,7 @@ func (s *Service) Create(ctx context.Context, req *contenttemplatedto.CreateReq)
 		return nil, contenttemplateenums.Err(contenttemplateenums.ErrDataInvalid)
 	}
 
-	merged, err := pipeline.MergeActiveThemeIntoDocument(ctx, s.project, projectID, draftDoc)
+	merged, err := pipeline.MergeAppearanceIntoDocument(draftDoc, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -113,7 +113,7 @@ func (s *Service) Update(ctx context.Context, req *contenttemplatedto.UpdateReq)
 	if !json.Valid(req.DraftDocument) {
 		return nil, contenttemplateenums.Err(contenttemplateenums.ErrDataInvalid)
 	}
-	merged, err := pipeline.MergeActiveThemeIntoDocument(ctx, s.project, e.ProjectID, req.DraftDocument)
+	merged, err := pipeline.MergeAppearanceIntoDocument(req.DraftDocument, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -131,10 +131,15 @@ func (s *Service) Update(ctx context.Context, req *contenttemplatedto.UpdateReq)
 	verID := uuid.NewString()
 	e.CurrentVersionID = &verID
 
-	if err = s.m.SaveWithVersion(ctx, e.ProjectID, expectedVersion, &contenttemplatemodel.VersionEntity{
-		ID: verID, TemplateID: e.ID, Version: e.DraftVersion, Document: doc,
-		SourceHash: hashDocument(doc), CreatedBy: systemCreator, CreatedAt: e.UpdatedAt,
-	}, e); err != nil {
+	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if lerr := s.LockAndCheckTemplateRefsTx(ctx, tx, e.ProjectID, doc); lerr != nil {
+			return lerr
+		}
+		return s.m.SaveWithVersionTx(ctx, tx, e.ProjectID, expectedVersion, &contenttemplatemodel.VersionEntity{
+			ID: verID, TemplateID: e.ID, Version: e.DraftVersion, Document: doc,
+			SourceHash: hashDocument(doc), CreatedBy: systemCreator, CreatedAt: e.UpdatedAt,
+		}, e)
+	}); err != nil {
 		if errors.Is(err, contenttemplatemodel.ErrDraftVersionConflict) {
 			return nil, contenttemplateenums.DraftVersionConflict()
 		}
@@ -362,28 +367,12 @@ func (s *Service) List(ctx context.Context, req *contenttemplatedto.ListReq) (li
 	return out, nil
 }
 
-func (s *Service) ResolveTemplate(ctx context.Context, entityType string) (res *contenttemplatecontract.ResolvedTemplate, err error) {
-	projectID, err := s.resolveProjectID(ctx, "")
-	if err != nil {
-		return nil, err
-	}
-	return s.ResolveTemplateScoped(ctx, projectID, entityType)
-}
-
 func (s *Service) ResolveTemplateScoped(ctx context.Context, projectID, entityType string) (res *contenttemplatecontract.ResolvedTemplate, err error) {
 	if entityType == "" || !s.validEntityType(entityType) {
 		return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidType)
 	}
 
 	return s.ResolveTemplateByRoleScoped(ctx, projectID, entityType, contenttemplatemodel.TemplateRoleDetail)
-}
-
-func (s *Service) ResolveTemplateByRole(ctx context.Context, entityType, role string) (res *contenttemplatecontract.ResolvedTemplate, err error) {
-	projectID, err := s.resolveProjectID(ctx, "")
-	if err != nil {
-		return nil, err
-	}
-	return s.ResolveTemplateByRoleScoped(ctx, projectID, entityType, role)
 }
 
 func (s *Service) ResolveTemplateByRoleScoped(ctx context.Context, projectID, entityType, role string) (res *contenttemplatecontract.ResolvedTemplate, err error) {
@@ -455,28 +444,6 @@ func SelectTemplateForAttributes(rows []*contenttemplatemodel.TemplateEntity, at
 		}
 	}
 	return nil
-}
-
-func (s *Service) ResolveTemplateByID(ctx context.Context, templateID string) (res *contenttemplatecontract.ResolvedTemplate, err error) {
-	if strings.TrimSpace(templateID) == "" {
-		return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
-	}
-
-	tpl, err := s.locateTemplate(ctx, templateID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, contenttemplateenums.Err(contenttemplateenums.ErrNotFound)
-		}
-		return nil, err
-	}
-	ver, err := s.m.LatestVersion(ctx, tpl.ID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, contenttemplateenums.Err(contenttemplateenums.ErrNotFound)
-		}
-		return nil, err
-	}
-	return s.resolvedTemplateFromVersion(tpl, ver)
 }
 
 func (s *Service) ResolveTemplateByIDScoped(ctx context.Context, projectID, templateID string) (res *contenttemplatecontract.ResolvedTemplate, err error) {

@@ -49,12 +49,20 @@ func (s *Service) execute(ctx context.Context, job *buildmodel.Entity) {
 
 	runCtx, cancel := context.WithTimeout(ctx, s.jobTimeout)
 	defer cancel()
-	if err := fn(runCtx, payload); err != nil {
-		if merr := s.m.MarkFailed(ctx, job.ID, leaseToken, err.Error(), s.now()); merr != nil {
+	execErr := func() (err error) {
+		defer func() {
+			if r := recover(); r != nil {
+				err = errors.New("build executor panic")
+			}
+		}()
+		return fn(runCtx, payload)
+	}()
+	if execErr != nil {
+		if merr := s.m.MarkFailed(ctx, job.ID, leaseToken, execErr.Error(), s.now()); merr != nil {
 			s.noteMarkRejected(job, "失败结论", merr)
 		} else {
 			logger.Scene("build").With("jobId", job.ID).With("sourceId", job.SourceID).
-				Error(err, "构建任务执行失败")
+				Error(execErr, "构建任务执行失败")
 		}
 		return
 	}

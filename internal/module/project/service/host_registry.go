@@ -2,6 +2,8 @@ package projectservice
 
 import (
 	"context"
+	"sort"
+	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -21,6 +23,7 @@ type hostSnapshot struct {
 type HostRegistry struct {
 	snap atomic.Pointer[hostSnapshot]
 
+	reloadMu   sync.Mutex
 	mu         sync.Mutex
 	gen        uint64
 	revokedSet map[string]struct{}
@@ -147,11 +150,13 @@ func (r *HostRegistry) Replace(gen uint64, bindings map[string]projectdto.HostBi
 	return true
 }
 
-// Reload 通过专用装载函数重建完整快照；失败时保留上一份已验证快照并原样返回错误。
+// Reload 通过专用装载函数串行重建完整快照；失败时保留上一份已验证快照并原样返回错误。
 func (r *HostRegistry) Reload(ctx context.Context, loader func(ctx context.Context) (map[string]projectdto.HostBinding, error)) error {
 	if r == nil || loader == nil {
 		return nil
 	}
+	r.reloadMu.Lock()
+	defer r.reloadMu.Unlock()
 	bindings, err := loader(ctx)
 	if err != nil {
 		return err
@@ -185,5 +190,35 @@ func (r *HostRegistry) ManagedDomains() []string {
 	for host := range s.bindings {
 		out = append(out, host)
 	}
+	return out
+}
+
+// DomainsForSpace 无锁返回指定发布空间（PublicationSpace / SiteID）下全部未撤销的访客域名，供边缘 CDN 精准刷新。
+func (r *HostRegistry) DomainsForSpace(spaceID string) []string {
+	if r == nil {
+		return nil
+	}
+	space := strings.TrimSpace(spaceID)
+	if space == "" {
+		return nil
+	}
+	s := r.snap.Load()
+	if s == nil || len(s.bindings) == 0 {
+		return nil
+	}
+	rev := r.revokedSnapshot.Load()
+	out := make([]string, 0, 2)
+	for host, b := range s.bindings {
+		if b.PublicationSpace != space && b.SiteID != space {
+			continue
+		}
+		if rev != nil {
+			if _, blocked := (*rev)[host]; blocked {
+				continue
+			}
+		}
+		out = append(out, host)
+	}
+	sort.Strings(out)
 	return out
 }

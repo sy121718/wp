@@ -202,6 +202,7 @@ func (m *SiteModel) ListSiteDomains(ctx context.Context, projectID, siteID strin
 func (m *SiteModel) ListSiteDomainsWithClaims(ctx context.Context, projectID, siteID string) ([]struct {
 	SiteDomainEntity
 	VerifyStatus  string     `gorm:"column:verify_status"`
+	VerifyToken   string     `gorm:"column:verify_token"`
 	CertStatus    string     `gorm:"column:cert_status"`
 	CertExpiresAt *time.Time `gorm:"column:cert_expires_at"`
 	ApplyState    string     `gorm:"column:apply_state"`
@@ -210,6 +211,7 @@ func (m *SiteModel) ListSiteDomainsWithClaims(ctx context.Context, projectID, si
 	type row struct {
 		SiteDomainEntity
 		VerifyStatus  string     `gorm:"column:verify_status"`
+		VerifyToken   string     `gorm:"column:verify_token"`
 		CertStatus    string     `gorm:"column:cert_status"`
 		CertExpiresAt *time.Time `gorm:"column:cert_expires_at"`
 		ApplyState    string     `gorm:"column:apply_state"`
@@ -218,7 +220,7 @@ func (m *SiteModel) ListSiteDomainsWithClaims(ctx context.Context, projectID, si
 	var rows []row
 	q := database.DB(ctx, m.db).
 		Table(tableNameSiteDomains+" AS sd").
-		Select("sd.*, dc.verify_status, dc.cert_status, dc.cert_expires_at, dc.apply_state, dc.last_error").
+		Select("sd.*, dc.verify_status, dc.verify_token, dc.cert_status, dc.cert_expires_at, dc.apply_state, dc.last_error").
 		Joins("JOIN "+tableNameDomainClaims+" AS dc ON dc.domain = sd.domain AND dc.purpose = sd.purpose").
 		Where("sd.project_id = ?", projectID)
 	if siteID != "" {
@@ -231,6 +233,7 @@ func (m *SiteModel) ListSiteDomainsWithClaims(ctx context.Context, projectID, si
 	out := make([]struct {
 		SiteDomainEntity
 		VerifyStatus  string     `gorm:"column:verify_status"`
+		VerifyToken   string     `gorm:"column:verify_token"`
 		CertStatus    string     `gorm:"column:cert_status"`
 		CertExpiresAt *time.Time `gorm:"column:cert_expires_at"`
 		ApplyState    string     `gorm:"column:apply_state"`
@@ -240,6 +243,7 @@ func (m *SiteModel) ListSiteDomainsWithClaims(ctx context.Context, projectID, si
 		out[i] = struct {
 			SiteDomainEntity
 			VerifyStatus  string     `gorm:"column:verify_status"`
+			VerifyToken   string     `gorm:"column:verify_token"`
 			CertStatus    string     `gorm:"column:cert_status"`
 			CertExpiresAt *time.Time `gorm:"column:cert_expires_at"`
 			ApplyState    string     `gorm:"column:apply_state"`
@@ -262,14 +266,15 @@ func (m *SiteModel) DeleteDomainClaimTx(ctx context.Context, tx *gorm.DB, domain
 		Delete(&DomainClaimEntity{}).Error
 }
 
-func (m *SiteModel) MarkDomainVerifiedTx(ctx context.Context, tx *gorm.DB, domain string, verifiedAt time.Time) error {
-	return tx.WithContext(ctx).Model(&DomainClaimEntity{}).
-		Where("domain = ?", domain).
+func (m *SiteModel) MarkDomainVerifiedTx(ctx context.Context, tx *gorm.DB, projectID, domain string, claimRevision int64, verifiedAt time.Time) (int64, error) {
+	res := tx.WithContext(ctx).Model(&DomainClaimEntity{}).
+		Where("domain = ? AND project_id = ? AND claim_revision = ?", domain, projectID, claimRevision).
 		Updates(map[string]any{
 			"verify_status": "verified",
 			"verified_at":   verifiedAt,
 			"update_time":   verifiedAt,
-		}).Error
+		})
+	return res.RowsAffected, res.Error
 }
 
 func (m *SiteModel) UpdateDomainClaimApplyTx(ctx context.Context, tx *gorm.DB, domain string, claimRevision int64, state string, lastErr string, now time.Time) error {
@@ -292,4 +297,27 @@ func (m *SiteModel) ListCertEligibleDomains(ctx context.Context) ([]DomainClaimE
 		Order("domain ASC").
 		Find(&claims).Error
 	return claims, err
+}
+
+// ListActiveDomainCertClaims 查询未撤销域名的证书同步所需字段。
+func (m *SiteModel) ListActiveDomainCertClaims(ctx context.Context) ([]DomainClaimEntity, error) {
+	var claims []DomainClaimEntity
+	err := m.db.WithContext(ctx).
+		Select("domain, verify_status, cert_status, cert_expires_at, last_error").
+		Where("revoked_at IS NULL").
+		Find(&claims).Error
+	return claims, err
+}
+
+// UpdateDomainCertStatus 回写域名的证书状态与过期时间。
+func (m *SiteModel) UpdateDomainCertStatus(ctx context.Context, domain, certStatus string, certExpiresAt *time.Time, lastError string, now time.Time) error {
+	return m.db.WithContext(ctx).
+		Model(&DomainClaimEntity{}).
+		Where("domain = ?", domain).
+		Updates(map[string]any{
+			"cert_status":     certStatus,
+			"cert_expires_at": certExpiresAt,
+			"last_error":      lastError,
+			"update_time":     now,
+		}).Error
 }

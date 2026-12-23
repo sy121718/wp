@@ -3,7 +3,6 @@ package workbenchhttp
 import (
 	"context"
 	"errors"
-	"strings"
 	"testing"
 
 	analyticsdto "go_wp/internal/module/analytics/dto"
@@ -193,18 +192,14 @@ func TestCollectOverviewAggregatesAcrossProjects(t *testing.T) {
 	if snap.KPI.RangeSalesCents != 30050 {
 		t.Errorf("区间销售额 = %d 分，期望 30050", snap.KPI.RangeSalesCents)
 	}
-
-	if snap.KPI.RangeSalesLabel != "CNY300.50" && snap.KPI.RangeSalesLabel != "300.50" {
-		t.Errorf("销售额展示串 = %q（货币由站点默认货币决定）", snap.KPI.RangeSalesLabel)
-	}
 	if snap.KPI.ShipPendingCount != 5 || snap.KPI.PendingCount != 1 {
 		t.Errorf("待发货/待付款 = %d/%d，期望 5/1", snap.KPI.ShipPendingCount, snap.KPI.PendingCount)
 	}
 	if snap.KPI.PaidOrders != 7 || snap.KPI.TotalOrders != 30 {
 		t.Errorf("已付款/历史总单 = %d/%d，期望 7/30", snap.KPI.PaidOrders, snap.KPI.TotalOrders)
 	}
-	if snap.KPI.AOVLabel == "" || snap.KPI.AOVLabel == "—" {
-		t.Errorf("有单时应算出客单价，实得 %q", snap.KPI.AOVLabel)
+	if snap.KPI.AOVCents <= 0 {
+		t.Errorf("有单时应算出客单价，实得 %d", snap.KPI.AOVCents)
 	}
 	if snap.KPI.RangeItems != 14 {
 		t.Errorf("商品销售总量应跨工程累加 = 14，实得 %d", snap.KPI.RangeItems)
@@ -405,8 +400,8 @@ func TestOverviewSalesLabelUsesDictSymbol(t *testing.T) {
 		{Code: "CNY", Label: "CNY ¥", Symbol: "¥"},
 	}})
 	snap := h.collectOverview(context.Background(), []string{"p1"}, testRange())
-	if snap.KPI.RangeSalesLabel != "¥123.45" {
-		t.Fatalf("销售额应用字典里的符号，实得 %q", snap.KPI.RangeSalesLabel)
+	if snap.CurrencySymbol != "¥" || snap.KPI.RangeSalesCents != 12345 {
+		t.Fatalf("销售额应用字典里的符号且保留分值，实得 symbol=%q cents=%d", snap.CurrencySymbol, snap.KPI.RangeSalesCents)
 	}
 }
 
@@ -417,11 +412,8 @@ func TestOverviewSalesLabelSurvivesDictFailure(t *testing.T) {
 	h := &Handle{}
 	h.SetOverviewPorts(orders, nil, nil, &stubCurrencyPort{err: errors.New("字典暂时读不到")})
 	snap := h.collectOverview(context.Background(), []string{"p1"}, testRange())
-	if snap.KPI.RangeSalesLabel == "" {
-		t.Fatal("字典失败不该让销售额为空")
-	}
-	if !strings.Contains(snap.KPI.RangeSalesLabel, "123.45") {
-		t.Errorf("金额本身要照常显示，实得 %q", snap.KPI.RangeSalesLabel)
+	if snap.KPI.RangeSalesCents != 12345 {
+		t.Errorf("字典失败不该丢失金额分值，实得 %d", snap.KPI.RangeSalesCents)
 	}
 }
 

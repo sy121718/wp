@@ -46,6 +46,7 @@ type SiteResp struct {
 	ProjectID     string           `json:"projectId"`
 	Code          string           `json:"code"`
 	Name          string           `json:"name"`
+	SiteDesc      string           `json:"siteDesc,omitempty"`
 	Status        string           `json:"status"`
 	IsDefault     bool             `json:"isDefault"`
 	Appearance    json.RawMessage  `json:"appearance"`
@@ -67,10 +68,31 @@ type SiteDomainResp struct {
 	IsPrimary     bool       `json:"isPrimary"`
 	ClaimRevision int64      `json:"claimRevision"`
 	VerifyStatus  string     `json:"verifyStatus"`
+	VerifyToken   string     `json:"verifyToken,omitempty"`
 	CertStatus    string     `json:"certStatus"`
 	CertExpiresAt *time.Time `json:"certExpiresAt,omitempty"`
 	ApplyState    string     `json:"applyState"`
 	LastError     string     `json:"lastError,omitempty"`
 	CreatedAt     time.Time  `json:"createdAt"`
 	UpdatedAt     time.Time  `json:"updatedAt"`
+}
+
+// SiteDomainCheckResp 是「检测解析与指向」的实时诊断结果。
+type SiteDomainCheckResp struct {
+	Domain        string     `json:"domain"`
+	CNAME         string     `json:"cname,omitempty"`
+	ResolvedIPs   []string   `json:"resolvedIps,omitempty"`
+	ServerIPs     []string   `json:"serverIps,omitempty"`
+	MatchedServer bool       `json:"matchedServer"`
+	IsLoopback    bool       `json:"isLoopback"`
+	TXTHost       string     `json:"txtHost"`
+	ExpectedToken string     `json:"expectedToken"`
+	TXTRecords    []string   `json:"txtRecords,omitempty"`
+	TXTMatched    bool       `json:"txtMatched"`
+	VerifyStatus  string     `json:"verifyStatus"`
+	CertStatus    string     `json:"certStatus"`
+	CertExpiresAt *time.Time `json:"certExpiresAt,omitempty"`
+	LookupErr     string     `json:"lookupErr,omitempty"`
+	TXTErr        string     `json:"txtErr,omitempty"`
+	CheckedAt     time.Time  `json:"checkedAt"`
 }

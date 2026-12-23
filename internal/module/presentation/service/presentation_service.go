@@ -104,6 +104,17 @@ func (s *Service) withPath(path string, fn func() error) error {
 	return s.withPaths([]string{path}, fn)
 }
 
+func (s *Service) withPathRead(path string, fn func() error) error {
+	if fn == nil {
+		return nil
+	}
+	locker := s.pathLock
+	if locker == nil {
+		return publish.ErrPathLockerUnavailable
+	}
+	return publish.WithPathReadLock(locker, []string{path}, fn)
+}
+
 func (s *Service) lockInstance(entityType, entityID string) *sync.Mutex {
 	h := fnv.New32a()
 	_, _ = h.Write([]byte(entityType + ":" + entityID))

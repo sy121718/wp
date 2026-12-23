@@ -129,7 +129,7 @@ func (m *Model) SwapSortOrdersTx(ctx context.Context, tx *gorm.DB, projectID str
 	return nil
 }
 
-func (m *Model) MaxSortOrderTx(ctx context.Context, tx *gorm.DB, projectID, kind string, parentID *string) (maxOrder int, err error) {
+func (m *Model) MaxSortOrderTx(ctx context.Context, tx *gorm.DB, projectID, siteID, kind string, parentID *string) (maxOrder int, err error) {
 	if tx == nil {
 		return 0, ErrTransactionRequired
 	}
@@ -137,6 +137,9 @@ func (m *Model) MaxSortOrderTx(ctx context.Context, tx *gorm.DB, projectID, kind
 		return 0, err
 	}
 	q := tx.WithContext(ctx).Model(&NavigationEntity{}).Where("project_id = ? AND kind = ?", projectID, kind)
+	if siteID != "" {
+		q = q.Where("site_id = ?", siteID)
+	}
 	if parentID == nil || *parentID == "" {
 		q = q.Where("parent_id IS NULL")
 	} else {
@@ -148,7 +151,7 @@ func (m *Model) MaxSortOrderTx(ctx context.Context, tx *gorm.DB, projectID, kind
 	return maxOrder, nil
 }
 
-func (m *Model) ExistsPathTx(ctx context.Context, tx *gorm.DB, projectID, kind, path, excludeID string) (bool, error) {
+func (m *Model) ExistsPathTx(ctx context.Context, tx *gorm.DB, projectID, siteID, kind, path, excludeID string) (bool, error) {
 	if tx == nil {
 		return false, ErrTransactionRequired
 	}
@@ -158,6 +161,9 @@ func (m *Model) ExistsPathTx(ctx context.Context, tx *gorm.DB, projectID, kind, 
 	var count int64
 	q := tx.WithContext(ctx).Model(&NavigationEntity{}).
 		Where("project_id = ? AND kind = ? AND path = ?", projectID, kind, path)
+	if siteID != "" {
+		q = q.Where("site_id = ?", siteID)
+	}
 	if excludeID != "" {
 		q = q.Where("id <> ?", excludeID)
 	}

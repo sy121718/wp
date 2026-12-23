@@ -32,7 +32,7 @@ func (s *Service) updateDraftURLOnly(ctx context.Context, page *pagemodel.PageEn
 			return merr
 		}
 		return s.renameReservedAllLangsTx(ctx, tx, renameReservedInput{
-			ProjectID: page.ProjectID, PageID: page.ID,
+			ProjectID: page.ProjectID, SiteID: page.SiteID, PageID: page.ID,
 			OldLogical: oldPath, NewLogical: newPath, TargetLang: lang, Langs: routeLangs,
 		})
 	}); err != nil {
@@ -108,7 +108,15 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 
 		var owner *pubcontract.RouteOwnerResp
 		oerr := s.model.TransactionScoped(ctx, page.ProjectID, func(tx *gorm.DB) error {
-			row, rerr := s.routes.RouteOwnerTx(ctx, tx, page.ProjectID, publishedPath)
+			var (
+				row  *pubcontract.RouteOwnerResp
+				rerr error
+			)
+			if strings.TrimSpace(page.SiteID) != "" {
+				row, rerr = s.routes.RouteOwnerForSiteTx(ctx, tx, page.ProjectID, page.SiteID, publishedPath)
+			} else {
+				row, rerr = s.routes.RouteOwnerTx(ctx, tx, page.ProjectID, publishedPath)
+			}
 			owner = row
 			return rerr
 		})
@@ -170,7 +178,8 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 	var deps []publish.Dependency
 	var updated bool
 	var txErr error
-	lockErr := s.withPaths([]string{kernelNewPath, publishedPath}, func() error {
+	lockPaths := []string{sitePathLockKey(page.SiteID, kernelNewPath), sitePathLockKey(page.SiteID, publishedPath)}
+	lockErr := s.withPaths(lockPaths, func() error {
 		compiled, cerr := s.compilePageArtifact(ctx, page, kernelNewPath, "", srcDoc, &plan)
 		if cerr != nil {
 			s.abortPublishReceipt(ctx, receiptID, "访问面切换失败")
@@ -482,7 +491,7 @@ func (s *Service) applyUpdateURL(ctx context.Context, tx *gorm.DB, in updateURLA
 			return nil
 		}
 		if rerr := s.renameReservedAllLangsTx(ctx, tx, renameReservedInput{
-			ProjectID: in.Page.ProjectID, PageID: in.Page.ID,
+			ProjectID: in.Page.ProjectID, SiteID: in.Page.SiteID, PageID: in.Page.ID,
 			OldLogical: in.OldLogicalPath, NewLogical: in.NewLogicalPath,
 			TargetLang: in.Lang, Langs: in.RouteLangs,
 		}); rerr != nil {
@@ -500,7 +509,7 @@ func (s *Service) applyUpdateURL(ctx context.Context, tx *gorm.DB, in updateURLA
 		if in.WithRedirect {
 
 			res, rerr := s.routes.RedirectTx(ctx, tx, &pubcontract.RedirectReq{
-				ProjectID: in.Page.ProjectID, OldPath: in.OldKernelPath, PageID: in.Page.ID,
+				ProjectID: in.Page.ProjectID, SiteID: in.Page.SiteID, OldPath: in.OldKernelPath, PageID: in.Page.ID,
 			})
 			if rerr != nil {
 				return rerr
@@ -511,7 +520,7 @@ func (s *Service) applyUpdateURL(ctx context.Context, tx *gorm.DB, in updateURLA
 			return nil
 		}
 		return s.routes.DeactivateTx(ctx, tx, &pubcontract.DeactivateReq{
-			ProjectID: in.Page.ProjectID, Path: in.OldKernelPath, PageID: in.Page.ID,
+			ProjectID: in.Page.ProjectID, SiteID: in.Page.SiteID, Path: in.OldKernelPath, PageID: in.Page.ID,
 		})
 	}
 }
@@ -525,7 +534,7 @@ func (s *Service) applyRollbackTx(ctx context.Context, tx *gorm.DB, projectID, s
 	}
 	if oldPath != "" && oldPath != rec.ActivePath {
 		if derr := s.routes.DeactivateTx(ctx, tx, &pubcontract.DeactivateReq{
-			ProjectID: projectID, Path: oldPath, PageID: rec.PageID,
+			ProjectID: projectID, SiteID: siteID, Path: oldPath, PageID: rec.PageID,
 		}); derr != nil {
 			return derr
 		}
@@ -563,7 +572,7 @@ func (s *Service) settleOldPathLockedForSite(ctx context.Context, pageID, projec
 		if _, lerr := s.model.LockPageForActivationTx(ctx, tx, projectID, pageID); lerr != nil {
 			return lerr
 		}
-		return s.withPaths([]string{newPath, oldPath}, func() error {
+		return s.withPaths([]string{sitePathLockKey(siteID, newPath), sitePathLockKey(siteID, oldPath)}, func() error {
 
 			ledgerPaths, cerr := s.model.PublicationActivePathsTx(ctx, tx, pageID)
 			if cerr != nil {
@@ -584,7 +593,7 @@ func (s *Service) settleOldPathLockedForSite(ctx context.Context, pageID, projec
 					Warn("旧路径处置复核：账本已不指向本次目标，不处置")
 				return errOldPathTaken
 			}
-			if werr := s.writeOldPathSettleTx(ctx, tx, projectID, pageID, oldPath, withRedirect); werr != nil {
+			if werr := s.writeOldPathSettleTx(ctx, tx, projectID, siteID, pageID, oldPath, withRedirect); werr != nil {
 				return werr
 			}
 			if withRedirect && s.routes != nil {
@@ -656,20 +665,31 @@ func containsPath(paths []string, path string) bool {
 	return false
 }
 
-func (s *Service) writeOldPathSettleTx(ctx context.Context, tx *gorm.DB, projectID, pageID, oldPath string,
+func sitePathLockKey(siteID, path string) string {
+	path = strings.TrimSpace(path)
+	if path == "" {
+		return ""
+	}
+	if siteID = strings.TrimSpace(siteID); siteID != "" {
+		return siteID + ":" + path
+	}
+	return path
+}
+
+func (s *Service) writeOldPathSettleTx(ctx context.Context, tx *gorm.DB, projectID, siteID, pageID, oldPath string,
 	withRedirect bool) error {
 	if strings.TrimSpace(oldPath) == "" {
 		return nil
 	}
-	return s.settleRouteWrite(ctx, tx, projectID, pageID, oldPath, withRedirect)
+	return s.settleRouteWrite(ctx, tx, projectID, siteID, pageID, oldPath, withRedirect)
 }
 
-func (s *Service) settleRouteWrite(ctx context.Context, tx *gorm.DB, projectID, pageID, oldPath string, withRedirect bool) error {
+func (s *Service) settleRouteWrite(ctx context.Context, tx *gorm.DB, projectID, siteID, pageID, oldPath string, withRedirect bool) error {
 	if s.routes != nil {
 		if withRedirect {
 
 			res, rerr := s.routes.RedirectTx(ctx, tx, &pubcontract.RedirectReq{
-				ProjectID: projectID, OldPath: oldPath, PageID: pageID,
+				ProjectID: projectID, SiteID: siteID, OldPath: oldPath, PageID: pageID,
 			})
 			if isRouteOccupiedErr(rerr) {
 				return fmt.Errorf("%w: %s（redirect 未命中本页占用行，已归他人）", errOldPathTaken, oldPath)
@@ -692,7 +712,7 @@ func (s *Service) settleRouteWrite(ctx context.Context, tx *gorm.DB, projectID, 
 				return fmt.Errorf("%w: %s", errOldPathTaken, oldPath)
 			}
 			if derr := s.routes.DeactivateTx(ctx, tx, &pubcontract.DeactivateReq{
-				ProjectID: projectID, Path: oldPath, PageID: pageID,
+				ProjectID: projectID, SiteID: siteID, Path: oldPath, PageID: pageID,
 			}); derr != nil {
 				return derr
 			}

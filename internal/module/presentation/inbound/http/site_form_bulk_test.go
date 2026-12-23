@@ -63,8 +63,8 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
-			return (method == http.MethodGet && path == "/admin/pages/form-inbox") ||
-				(method == http.MethodPost && (path == "/admin/pages/form-inbox/bulk-status" || path == "/admin/pages/form-inbox/bulk-delete"))
+			return (method == http.MethodGet && (path == "/admin/pages/form-inbox" || path == "/api/page/form-inbox/export")) ||
+				(method == http.MethodPost && (path == "/api/page/update" || path == "/api/page/delete"))
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })

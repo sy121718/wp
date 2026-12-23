@@ -7,6 +7,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -36,6 +37,35 @@ type Service struct {
 
 	// templateCheck 是主题写事务内的模板存在性复核端口；设置引用结构模板时必需。
 	templateCheck projectcontract.TemplateExistenceTxReader
+
+	cacheMu             sync.RWMutex
+	detailCache         map[string]cachedProjectDetail
+	moduleSettingsCache map[string]cachedModuleSettings
+}
+
+const projectCacheTTL = 15 * time.Second
+
+type cachedProjectDetail struct {
+	resp    projectdto.ProjectResp
+	expires time.Time
+}
+
+type cachedModuleSettings struct {
+	raw     json.RawMessage
+	expires time.Time
+}
+
+func (s *Service) invalidateProjectCache(projectID string) {
+	pid := strings.TrimSpace(projectID)
+	s.cacheMu.Lock()
+	delete(s.detailCache, pid)
+	prefix := pid + ":"
+	for k := range s.moduleSettingsCache {
+		if strings.HasPrefix(k, prefix) {
+			delete(s.moduleSettingsCache, k)
+		}
+	}
+	s.cacheMu.Unlock()
 }
 
 // ProjectLinkDeps 是工程的晚接依赖：结构模板选项、模板存在性复核与语言退役。
@@ -127,14 +157,37 @@ func (s *Service) Detail(ctx context.Context, req *projectdto.DetailReq) (res *p
 	if req == nil || strings.TrimSpace(req.ID) == "" {
 		return nil, ErrProjectNotFound
 	}
-	e, err := s.model.GetByID(ctx, req.ID)
+	id := strings.TrimSpace(req.ID)
+	now := time.Now()
+	s.cacheMu.RLock()
+	if entry, ok := s.detailCache[id]; ok && now.Before(entry.expires) {
+		cp := entry.resp
+		if len(cp.Settings) > 0 {
+			cp.Settings = append(json.RawMessage(nil), cp.Settings...)
+		}
+		s.cacheMu.RUnlock()
+		return &cp, nil
+	}
+	s.cacheMu.RUnlock()
+	e, err := s.model.GetByID(ctx, id)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, ErrProjectNotFound
 	}
 	if err != nil {
 		return nil, err
 	}
-	return toResp(e), nil
+	out := toResp(e)
+	cp := *out
+	if len(cp.Settings) > 0 {
+		cp.Settings = append(json.RawMessage(nil), cp.Settings...)
+	}
+	s.cacheMu.Lock()
+	if s.detailCache == nil {
+		s.detailCache = make(map[string]cachedProjectDetail)
+	}
+	s.detailCache[id] = cachedProjectDetail{resp: cp, expires: now.Add(projectCacheTTL)}
+	s.cacheMu.Unlock()
+	return out, nil
 }
 
 func (s *Service) Update(ctx context.Context, req *projectdto.UpdateReq) (res *projectdto.ProjectResp, err error) {
@@ -162,6 +215,7 @@ func (s *Service) Update(ctx context.Context, req *projectdto.UpdateReq) (res *p
 	if err = s.model.Update(ctx, req.ID, name, settings, time.Now().UTC()); err != nil {
 		return nil, err
 	}
+	s.invalidateProjectCache(req.ID)
 	e, err := s.model.GetByID(ctx, req.ID)
 	if err != nil {
 		return nil, err
@@ -216,11 +270,36 @@ func (s *Service) GetModuleSettings(ctx context.Context, projectID, namespace st
 	if pid == "" || !isValidModuleNamespace(ns) {
 		return nil, ErrInvalidParam
 	}
+	key := pid + ":" + ns
+	now := time.Now()
+	s.cacheMu.RLock()
+	if entry, ok := s.moduleSettingsCache[key]; ok && now.Before(entry.expires) {
+		var cp json.RawMessage
+		if len(entry.raw) > 0 {
+			cp = append(json.RawMessage(nil), entry.raw...)
+		}
+		s.cacheMu.RUnlock()
+		return cp, nil
+	}
+	s.cacheMu.RUnlock()
 	raw, err := s.model.GetModuleSettings(ctx, pid, ns)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, ErrProjectNotFound
 	}
-	return raw, err
+	if err != nil {
+		return nil, err
+	}
+	var cp json.RawMessage
+	if len(raw) > 0 {
+		cp = append(json.RawMessage(nil), raw...)
+	}
+	s.cacheMu.Lock()
+	if s.moduleSettingsCache == nil {
+		s.moduleSettingsCache = make(map[string]cachedModuleSettings)
+	}
+	s.moduleSettingsCache[key] = cachedModuleSettings{raw: cp, expires: now.Add(projectCacheTTL)}
+	s.cacheMu.Unlock()
+	return raw, nil
 }
 
 // SaveModuleSettings 原子保存指定工程下某模块的 JSON 配置对象。
@@ -238,14 +317,18 @@ func (s *Service) SaveModuleSettings(ctx context.Context, projectID, namespace s
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return ErrProjectNotFound
 	}
+	if err == nil {
+		s.invalidateProjectCache(pid)
+	}
 	return err
 }
 
 func (s *Service) Exists(ctx context.Context, id string) (exists bool, err error) {
-	if strings.TrimSpace(id) == "" {
+	trimmed := strings.TrimSpace(id)
+	if trimmed == "" {
 		return false, nil
 	}
-	if _, err = s.model.GetByID(ctx, id); errors.Is(err, gorm.ErrRecordNotFound) {
+	if _, err = s.Detail(ctx, &projectdto.DetailReq{ID: trimmed}); errors.Is(err, ErrProjectNotFound) {
 		return false, nil
 	} else if err != nil {
 		return false, err
@@ -353,8 +436,8 @@ func (s *Service) ShippingPolicyOf(ctx context.Context, projectID string) (polic
 	if id == "" {
 		return projectdto.ShippingPolicy{}, nil
 	}
-	e, gerr := s.model.GetByID(ctx, id)
-	if errors.Is(gerr, gorm.ErrRecordNotFound) {
+	e, gerr := s.Detail(ctx, &projectdto.DetailReq{ID: id})
+	if errors.Is(gerr, ErrProjectNotFound) {
 		logger.Scene("project").With("project", id).
 			Warn("读站点运费规则时工程不存在，本次结算按不收运费处理")
 		return projectdto.ShippingPolicy{}, nil
@@ -689,6 +772,7 @@ func (s *Service) SaveLocales(ctx context.Context, req *projectdto.LocalesSaveRe
 	}); err != nil {
 		return nil, err
 	}
+	s.invalidateProjectCache(projectID)
 
 	if len(retireTargets) > 0 {
 		if s.retire == nil {

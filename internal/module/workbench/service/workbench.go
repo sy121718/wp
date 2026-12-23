@@ -106,9 +106,10 @@ func EditorEntryURL(release bool) string {
 	return "/static/js/editor-app/index.js"
 }
 
-func WorkbenchTitle(page *pagecontract.PageResp, tr Translate) string {
+// PageSEOTitle 提取页面草稿显式配置的 SEO 标题；空字符串由模板回退到路径/默认标题。
+func PageSEOTitle(page *pagecontract.PageResp) string {
 	if page == nil || strings.TrimSpace(page.ID) == "" {
-		return tr(workbenchenums.TitleEditor)
+		return ""
 	}
 	var doc struct {
 		Settings struct {
@@ -118,10 +119,7 @@ func WorkbenchTitle(page *pagecontract.PageResp, tr Translate) string {
 		} `json:"settings"`
 	}
 	_ = json.Unmarshal(page.DraftDocument, &doc)
-	if doc.Settings.SEO.Title != "" {
-		return doc.Settings.SEO.Title
-	}
-	return tr(workbenchenums.TitleEditorPrefix) + page.DraftPath
+	return doc.Settings.SEO.Title
 }
 
 type OutlineNode = editor.OutlineNode
@@ -348,16 +346,17 @@ func navigationKindOptions() []InspectorOption {
 	}
 }
 
-func NavigationKindLabel(kind string, tr Translate) string {
+// NavigationKindKey 返回导航位置对应的词条 key（取词由调用侧消费协议完成）。
+func NavigationKindKey(kind string) string {
 	switch kind {
 	case "header":
-		return tr(workbenchenums.InspectorNavKindHeader)
+		return workbenchenums.InspectorNavKindHeader
 	case "header_mobile":
-		return tr(workbenchenums.InspectorNavKindHeaderMobile)
+		return workbenchenums.InspectorNavKindHeaderMobile
 	case "footer":
-		return tr(workbenchenums.InspectorNavKindFooter)
+		return workbenchenums.InspectorNavKindFooter
 	case "footer_mobile":
-		return tr(workbenchenums.InspectorNavKindFooterMobile)
+		return workbenchenums.InspectorNavKindFooterMobile
 	}
-	return kind
+	return ""
 }

@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"go_wp/internal/middleware/builtin"
 	seodto "go_wp/internal/module/seo/dto"
 	seoenums "go_wp/internal/module/seo/enums"
 	seoservice "go_wp/internal/module/seo/service"
@@ -128,7 +129,7 @@ func (h *SettingsHandle) ExtensionsPage(c *web.Ctx) {
 
 // GoogleConnect 发起 Google OAuth：state/PKCE 放短期 Cookie，浏览器跳转授权页。
 func (h *SettingsHandle) GoogleConnect(c *web.Ctx) {
-	begin, err := h.svc.BeginGoogleOAuth(c.Request().Context(), oauthRedirectURI(c))
+	begin, err := h.svc.BeginGoogleOAuth(c.Request().Context(), oauthRedirectURI(c), builtin.CurrentUserID(c))
 	if err != nil {
 		view.FailScene(c, "seo", err)
 		return
@@ -173,7 +174,7 @@ func (h *SettingsHandle) completeOAuth(c *web.Ctx, req *seodto.OAuthCallbackReq)
 		return seoenums.Err(seoenums.ErrOAuthFail)
 	}
 	cookieValue, _ := c.Cookie(seoservice.GoogleStateCookie)
-	if err := h.svc.CompleteGoogleOAuth(c.Request().Context(), req.Code, req.State, cookieValue); err != nil {
+	if err := h.svc.CompleteGoogleOAuth(c.Request().Context(), req.Code, req.State, cookieValue, builtin.CurrentUserID(c)); err != nil {
 		h.clearGoogleStateCookie(c)
 		return err
 	}
