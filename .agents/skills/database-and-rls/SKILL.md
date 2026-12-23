@@ -46,6 +46,9 @@ description: 改 go_wp 数据库结构、RLS 工程作用域、事务与分页�
    ```
    它满足 `pkg/view.PageList`，渲染时自动注入 `Pagination`。
 10. 时间列 `create_time/update_time`、业务时刻 `*_at`、软删除 `deleted_at`，统一 `timestamptz`。
+11. 高并发编号与高频查询索引：并发递增编号优先使用 PostgreSQL Sequence（如 `livechat_conversations` 会话序号序列）替代应用层 `MAX()+1`；高频限流或热点条件查询（如 `site_form_submissions` 按 IP 限流）须配齐对应组合索引。
+12. 审计与敏感字段：`sys_audit_logs` 记录后台写操作审计；系统配置变更审计（`setting_audit_logs`）由 `sysconfig_audit_model.go` 对 `*_enc` / `token` / `secret` / `password` 自动脱敏为 `[REDACTED]`。
+13. 评论与评分聚合：`comments` 与 `product_ratings` / `product_settings` 联动维护商品评分汇总、已购认证与多语言维度，禁止在模板侧二次计算。
 
 ## 边界红线
 

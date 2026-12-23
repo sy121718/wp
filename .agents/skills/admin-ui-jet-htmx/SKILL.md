@@ -26,11 +26,12 @@ description: 写 go_wp 后台页面与局部界面时使用：list_shell/form_sh
    - 筛选组件：`<x-search>`、`<x-segmented>`（内嵌 `<option value="..." t="...">` 自动比对 `:value`）、`<x-multiselect :options="..." :value="...">`、`<x-select>`、`<x-filter-reset>`；
    - 属性糖：`:href`/`:action`（自动包裹 `safeURL`）、`:disabled`/`:hidden`（布尔条件输出）、`t="key">中文兜底<`、`t:placeholder="key|中文兜底"`、`x-if="cond"`、缺键安全 `??`。
 3. 列表与表格只读收敛：`import "../partials/list_shell.html"` → `listFilterOpen/Close`、`listCardOpen()`（单列表页不传 `title`，仅多卡/分区页传分段子标题）；表格复用 `import "../partials/table_shell.html"`（`tableOpen(..., selectable=...)` / `tableHeadClose` / `tableRowCheck` / `tableEmptyRow` / `tableClose`）。
-   - 用 `canCheck := isset(canAccess)` 配合 `.Buttons["..."]` 计算行内写操作（`canUpdate`/`canDelete`/各动作）与 `canBulk` / `hasActions`；
+   - **纯接口权限探针（已全面退役 `.Buttons` / `data-perm` / `hasPerm` / `perm=`）**：统一用 `canAccess("/api/...", "POST")` 计算行内写操作（`canUpdate`/`canDelete`/各动作）与 `canBulk` / `hasActions`；
    - 无任何操作权时隐藏 `<th class="col-actions">` 与 `<td class="col-actions">`，无批量权时隐藏 `col-check`、`<x-bulk-bar>` 与隐藏写表单，并按可见业务列动态计算 `colspan`（禁止硬编码静态列数或留空操作列）；
-   - 详情页/概览页写操作卡片同样按 `canAccess` / `.Buttons` 整卡或按按钮隐藏。
+   - 详情页/概览页写操作卡片同样按 `canAccess(...)` 整卡或按按钮隐藏；
+   - 读门禁页面/抽屉中禁止在 `formClose`/`drawerClose` 写死 `allowed=true`，必须传 `allowed=canAccess(...)`（仅 GET 路由已挂 `PageAuthzAs`/`GuardPageAs`/`GuardFragmentAs` 的专页写抽屉允许 `allowed=true`，受 `template_authz_gate_test.go` 守卫）。
 4. 按需拉取（`<x-widget>` + `PrepareFragment`）vs 首屏直出决策：
-   - 满足「跨页复用 / 独立数据源 / 独立权限 / 耗时慢查询」任一条件的区块，拆分独立 `c.Fragment(...)` 端点（自动经 `PrepareFragment` 注入 `Buttons`、`canAccess`、CSRF、CSP nonce、资产版本），外层用 `{{if canAccess(...)}}` + `<x-widget>` 按需加载；
+   - 满足「跨页复用 / 独立数据源 / 独立权限 / 耗时慢查询」任一条件的区块，拆分独立 `c.Fragment(...)` 端点（自动经 `PrepareFragment` 注入 `canAccess`、CSRF、CSP nonce、资产版本），外层用 `{{if canAccess(...)}}` + `<x-widget>` 按需加载；嵌套页签中的隐藏子页签组件切勿提前预取，只在页签可见时触发；
    - 主列表表格、页顶 KPI 及与主表同查同构的轻量小块保持首屏同步直出（避免 CLS 与无效请求），跨模板复用拆入 `components/*.html` 通过 `{{include}}` 组合。
 5. 表单：`form_shell.html` + `form_field.html`（词条 key 为 1–15 字符扁平 ASCII，不写点分路径）
    ```jet
@@ -40,7 +41,7 @@ description: 写 go_wp 后台页面与局部界面时使用：list_shell/form_sh
            <input class="form-input" id="rs-new-code" type="text" name="code" required>
            {{yield fieldClose()}}
        </div>
-   {{yield formClose(cancelHref=cancelHref, cancelLabel=t("uiActionCancel", "取消"), saveLabel=t("uiActionSave", "保存"), allowed=isset(.Buttons["inventory.reason_create"]))}}
+   {{yield formClose(cancelHref=cancelHref, cancelLabel=t("uiActionCancel", "取消"), saveLabel=t("uiActionSave", "保存"), allowed=canAccess("/api/inventory/reason/create", "POST"))}}
    ```
 6. 抽屉片段：`drawer_shell.html` 的 `drawerOpen` / `drawerClose`；标题栏与关闭按钮由 layout 全局抽屉提供，片段不重复。
 7. 新建成功：一行 `{{createdLink(message, href, label, link)}}`；`link` 只允许 `data-[a-z0-9-]+`，发起表单用 `data-write-nav="[data-...]"` 声明。
@@ -71,8 +72,8 @@ description: 写 go_wp 后台页面与局部界面时使用：list_shell/form_sh
 go run ./cmd/assetbuild && go run ./cmd/assetbuild -check   # 改了 CSS/TS 源时
 bash scripts/check-ts-typecheck.sh
 go test ./internal/templates/... ./public/test/viewtest/...
-go test ./internal/templates -run TestAdminReadonlyTablesHideActionsAndChecksAcrossDomains
-go test ./public/test/architecture -run TestControlPlaneHasNoInlineStyle
+go test ./internal/templates -run 'TestAdminReadonlyTablesHideActionsAndChecksAcrossDomains|TestTemplatesDoNot|TestDrawerFragments'
+go test ./public/test/architecture -run 'TestControlPlaneHasNoInlineStyle|TestAdminTemplate'
 go run ./cmd/jetcheck -dir pkg/view/ui/templates -lang-dir=
 bash scripts/check-write-attributes.sh
 bash scripts/check-htmx-api.sh

@@ -46,7 +46,9 @@ description: 新增或扩展 go_wp 业务模块时使用：目录六件套、单
 7. 数据库：`public/schema/tables/<mod>.sql`；系统词条唯一默认源放在 `public/lang/{zh-CN,en-US}/<module>.json`（`public/schema` 不承载 `sys_i18n` 数据，改动后执行 `go run ./cmd/lang-seed --accept --write`）。
    在 router 里声明 `Manifest() modulekit.Manifest`（表与 `I18nShards` 分组名；共享表不声明）与 `ModuleManifest()` 方法。
 8. 权限：`sys_permission.sql` 与 `sys_casbin_rule.sql` 各补入口行；需要菜单补 `sys_menus.sql`。
-9. 页面按 [docs/ui-components.md](../../../docs/ui-components.md) 标准部件写；写端点用 `binding.Form/JSON` + `func(c *web.Ctx) (web.Result, error)` 出口；同一模块只留一个主 Handle。
+9. 页面按 [docs/ui-components.md](../../../docs/ui-components.md) 标准部件写；写端点用 `binding.Form/JSON` + `func(c *web.Ctx) (web.Result, error)` 出口；同一模块只留一个主 Handle；列表流式导出复用 `pkg/utils/export` 并拆独立 `<subresource>_export_handle.go`（如 `order`/`product`/`user`/`content`/`comment`）。
+10. 系统级运行态敏感配置（如 `sysconfig` 的 `cdn` 分组）使用 AES-256-GCM 加密落库、审计脱敏、页面仅下发布尔存在标记，并在 `sysconfig` 缓存失效后经 `onChanged` 回调触发热更新（如 `CloudflarePurger.Reconfigure`、`SiteCacheMiddlewareWithProvider`）。
+11. 高并发公开写链路（访客下单自动建号发信、评论提交、表单提交、在线客服）须配齐 PG Sequence/路径锁防竞态、`pkg/crypto/password.go` bcrypt 并发限流与显式 429 速率限制。
 
 ## 套件与裁剪
 

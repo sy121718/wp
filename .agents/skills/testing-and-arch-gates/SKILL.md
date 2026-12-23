@@ -67,6 +67,8 @@ bash scripts/check-all.sh --with-db
 | `TestModelGormTags` | model tag 是否写了列型 |
 | `TestTemplatesDoNotComputeMoney/Accumulate` | 模板里是否做金额/求和 |
 | `TestAdminReadonlyTablesHideActionsAndChecksAcrossDomains` | 后台列表在无写权限时是否隐藏 `col-actions` / `col-check` / 批量条并动态对齐空态 `colspan` |
+| `TestAdminTemplateWriteActionsRequireAuthz` / `TestAdminWriteShellAllowedTrueOnlyOnWriteGatedTemplates` / `TestAdminTemplatesForbidPermCodes` | 后台模板写动作是否全量经 `canAccess` 门控、读门禁页是否误写 `allowed=true`、是否残留旧权限码（`data-perm`/`hasPerm`/`perm=`） |
+| `admin_ui_defect_regression_test.go`（`TestTemplatesDoNot*` / `TestDrawerFragments*`） | 模板是否拼接裸 query、双重 `safeURL(route(...))`、`sprintf` 数字动词或抽屉缺少根标记/含禁标签 |
 | `TestControlPlaneHasNoInlineStyle` | 控制面模板是否出现 `style=` / `<style>` 内联样式（CSP 禁用 `unsafe-inline`） |
 | `TestNoDanglingDocsPointers` / `TestDocsPointerGateCatchesRelativeMarkdown` | `docs/*.md` 及 Markdown 相对链接是否存在死指针 |
 | `TestHTTPClientSafetyRejectsUnlistedCustomTransport` | 出站 HTTP 客户端自定义 Transport 是否在白名单内 |

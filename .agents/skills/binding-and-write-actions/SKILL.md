@@ -50,10 +50,11 @@ description: 写 go_wp 后端写端点时使用：pkg/binding 三对入口、控
 5. `ValidatePresence` 在绑定前检查「出现/清空」；`Validate` 在绑定后执行。六个绑定入口都自动执行两者，直调 `ShouldBind*` 才需要自己调（且不该直调）。
 6. 出口：
    - 页面：`c.View(tpl, data)` / `c.ViewStatus(status, tpl, data)`；
-   - 片段：`c.Fragment(tpl, data)` / `c.FragmentStatus(...)` / `c.Block(tpl, name, data)`（经 `PrepareFragment` 自动注入 `Buttons`、`canAccess`、CSRF、CSP nonce 与资产版本，供抽屉片段与 `<x-widget>` 按需加载复用）；
+   - 片段：`c.Fragment(tpl, data)` / `c.FragmentStatus(...)` / `c.Block(tpl, name, data)`（经 `PrepareFragment` 自动注入 `canAccess`、CSRF、CSP nonce 与资产版本，供抽屉片段与 `<x-widget>` 按需加载复用）；
    - 成功：`web.Success()` / `web.SuccessMessage(key, fallback, args...)`（交换目标由模板声明）；
    - 失败：`return nil, err`（装配期注入的 `FailScene` 出真实状态码 + Jet 错误模板）；
-   - JSON 消费者：`web.OK(data)` 或 `pkg/response`。
+   - JSON 消费者：`web.OK(data)` 或 `pkg/response`；
+   - 流式导出：列表导出统一复用 `pkg/utils/export`（支持 XLSX / CSV / JSON）并拆独立 `<subresource>_export_handle.go`，路由以 `.Stream()` 声明，写完流返回 `nil, response.ErrHandled`。
 7. 成功导航/刷新/关闭只由发起模板声明（`data-write-next` / `data-write-reload` / `data-write-close`）；后端不发导航头。取消链接与写动作端点用模板 `route("<路由名>", …)` 生成，Go 不拼界面 URL。
 8. 改完写端点后刷新静态契约：
    ```bash
