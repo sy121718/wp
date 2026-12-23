@@ -2,6 +2,7 @@ package inventoryservice
 
 import (
 	"context"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -71,14 +72,14 @@ func (s *Service) UpdateStock(ctx context.Context, req *inventorydto.UpdateStock
 		if uerr := s.m.UpdateStockFieldsTx(ctx, tx, req.ID, projectID, patch); uerr != nil {
 			return uerr
 		}
-		// 名称 / 图片 / 条码与预警阈值属于 SKU 主档：编辑库存行时一并落库，
+		// 名称 / 图片 / 条码与预警阈值属于 SKU 主档：编辑库存行时一并覆写非空字段，
 		// 否则「编辑里能填、列表里不变」。
 		if kerr := s.upsertSKUMasterTx(ctx, tx, projectID, row.SKUCode, skuMasterWrite{
 			Name:           strings.TrimSpace(req.Name),
 			ImageURL:       strings.TrimSpace(req.ImageURL),
 			Barcode:        strings.TrimSpace(req.Barcode),
 			AlertThreshold: req.AlertThreshold,
-		}); kerr != nil {
+		}, true); kerr != nil {
 			return kerr
 		}
 		row2, gerr := s.m.GetStockScopedTx(ctx, tx, req.ID, projectID)
@@ -195,8 +196,13 @@ func (s *Service) CountWarehouseSKUsByFilter(ctx context.Context, req *inventory
 	if projectID, err = s.resolveProjectID(ctx, listWarehouseSKUProjectID(req)); err != nil {
 		return 0, err
 	}
+	id := ""
+	if req != nil {
+		id = strings.TrimSpace(req.ID)
+	}
 	return s.m.CountWarehouseSKUs(ctx, inventorymodel.WarehouseSKUFilter{
 		ProjectID:    projectID,
+		ID:           id,
 		WarehouseID:  strings.TrimSpace(listWarehouseSKUWarehouseID(req)),
 		WarehouseIDs: listWarehouseSKUWarehouseIDs(req),
 		Keyword:      strings.TrimSpace(listWarehouseSKUKeyword(req)),
@@ -209,7 +215,7 @@ func normalizeFreight(p *float64) (*float64, error) {
 	if p == nil {
 		return nil, nil
 	}
-	if *p < 0 {
+	if math.IsNaN(*p) || math.IsInf(*p, 0) || *p < 0 {
 		return nil, inventoryenums.Err(inventoryenums.ErrStockFreightInvalid)
 	}
 	return p, nil
@@ -233,13 +239,15 @@ func (s *Service) ListStockSKURowsPage(ctx context.Context, req *inventorydto.Li
 	if err != nil {
 		return nil, err
 	}
-	page = pagination.ClampPage(page, size, total)
+	pg := pagination.NewPage(total, page, size)
+	page = pg.Page
 	if total == 0 {
 		return &inventorydto.StockSKUPageResult{
-			Rows:  []inventorydto.StockSKURowResp{},
-			Total: 0,
-			Page:  1,
-			Limit: size,
+			Pagination: pg,
+			Rows:       []inventorydto.StockSKURowResp{},
+			Total:      0,
+			Page:       1,
+			Limit:      size,
 		}, nil
 	}
 	scoped := *req
@@ -249,10 +257,11 @@ func (s *Service) ListStockSKURowsPage(ctx context.Context, req *inventorydto.Li
 		return nil, err
 	}
 	return &inventorydto.StockSKUPageResult{
-		Rows:  rows,
-		Total: total,
-		Page:  page,
-		Limit: size,
+		Pagination: pg,
+		Rows:       rows,
+		Total:      total,
+		Page:       page,
+		Limit:      size,
 	}, nil
 }
 
@@ -263,6 +272,7 @@ func (s *Service) ListStockSKURows(ctx context.Context, req *inventorydto.ListWa
 	}
 	scoped := inventorydto.ListWarehouseSKUReq{
 		ProjectID:    projectID,
+		ID:           strings.TrimSpace(req.ID),
 		WarehouseID:  listWarehouseSKUWarehouseID(req),
 		WarehouseIDs: listWarehouseSKUWarehouseIDs(req),
 		Keyword:      listWarehouseSKUKeyword(req),

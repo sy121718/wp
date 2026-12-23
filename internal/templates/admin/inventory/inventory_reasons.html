@@ -60,11 +60,11 @@
         <x-table cls="data-table data-table-wide" :selectable='canBulk'>
 <x-slot:head><th>{{ t("invWhyColDir", "方向") }}</th><th>{{ t("invWhyColName", "名称") }}</th><th>code</th><th>{{ t("invWhyColOrigin", "来源") }}</th><th>{{ t("invWhyColState", "状态") }}</th><th>{{ t("invPhSort", "排序") }}</th>{{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}</x-slot:head>
             {{if len(.Reasons) == 0}}
-            {{yield tableEmptyRow(cols=dataCols, title=t("invWhyEmptyHead", "还没有变动原因"), selectable=canBulk)}}
+            <x-empty-row :cols='dataCols' :title='t("invWhyEmptyHead", "还没有变动原因")' :selectable='canBulk' />
             {{else}}
             {{range _, r := .Reasons}}
             <tr>
-                {{yield tableRowCheck(value=r.ID, selectable=canBulk)}}
+                <x-row-check :value='r.ID' :selectable='canBulk && !r.IsBuiltin' />
                 <td>{{if r.Direction == "in"}}{{ t("invDirectionIn", "入库") }}{{else if r.Direction == "out"}}{{ t("invDirectionOut", "出库") }}{{else if r.Direction == "adjust"}}{{ t("invDirectionAdj", "调整") }}{{else}}{{r.Direction}}{{end}}</td>
                 <td>{{ t(r.Name, r.Code) }}</td>
                 <td><code>{{r.Code}}</code></td>
@@ -73,7 +73,7 @@
                 <td>{{r.Sort}}</td>
                 {{if hasActions}}
                 <td class="col-actions" data-label="{{ t("uiColActions", "操作") }}">
-                    {{if canUpdate}}
+                    {{if canUpdate && !r.IsBuiltin}}
                     <button type="button" class="btn btn-sm" data-drawer-open
                             data-drawer-title="{{ t(r.Name, r.Code) }}"
                             hx-get="{{ route("admin.inventory.reasonsEdit", "project", selectedProject, "id", r.ID, "drawer", "1") }}"
@@ -125,13 +125,13 @@
         {{if canUpdate}}
         <div data-write-host>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        {{range _, r := .Reasons}}
+        {{range _, r := .Reasons}}{{if !r.IsBuiltin}}
         <form data-write id="reason-status-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/reason/update?%s", (.ListQuery))) }}" hidden hx-post="/admin/inventory/reason/update?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             {{csrfField()}}<input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{r.ID}}"><input type="hidden" name="status" value="{{if r.Status == "active"}}disabled{{else}}active{{end}}">
             <div data-write-result></div>
         </form>
-        {{end}}
+        {{end}}{{end}}
         </div>
         {{end}}
     </x-list-card>

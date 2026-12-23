@@ -107,7 +107,7 @@ func TestStockAlertsLevels(t *testing.T) {
 	}
 	w1 := seedWarehouse(t, db, pid, "WH1", true, 1)
 	// 建 SKU 主档
-	for _, code := range []string{"OUT", "LOW", "QUIET"} {
+	for _, code := range []string{"OUT", "LOW", "QUIET", "OLD", "ACTIVE", "NEW"} {
 		if err := db.Exec(`INSERT INTO inventory_skus (id, project_id, sku_code, name, alert_disabled, status, create_time, update_time)
 			VALUES (gen_random_uuid(), ?, ?, ?, false, 'active', now(), now())`, pid, code, code).Error; err != nil {
 			t.Fatalf("建 SKU: %v", err)
@@ -120,6 +120,15 @@ func TestStockAlertsLevels(t *testing.T) {
 	seedStock(t, db, pid, w1, "OUT", 0, 0)
 	seedStock(t, db, pid, w1, "LOW", 2, 0)
 	seedStock(t, db, pid, w1, "QUIET", 0, 0)
+	for _, code := range []string{"OLD", "ACTIVE", "NEW"} {
+		seedStock(t, db, pid, w1, code, 100, 0)
+	}
+	for code, age := range map[string]int{"old": 90, "active": 90, "ACTIVE": 1} {
+		if err := db.Exec(`INSERT INTO inventory_stock_movements (id, project_id, warehouse_id, sku_code, direction, reason_code, quantity, delta, quantity_before, quantity_after, batch_id, create_time)
+ VALUES (gen_random_uuid(), ?, ?, ?, 'out', 'manual_out', 1, -1, 101, 100, gen_random_uuid(), ?)`, pid, w1, code, time.Now().UTC().AddDate(0, 0, -age)).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
 	// 给 LOW 造 30 天出库历史，使动态补货点生效。
 	for i := 0; i < 30; i++ {
 		if err := db.Exec(`INSERT INTO inventory_stock_movements (id, project_id, warehouse_id, sku_code, direction, reason_code, quantity, delta, quantity_before, quantity_after, batch_id, create_time)
@@ -135,6 +144,9 @@ func TestStockAlertsLevels(t *testing.T) {
 	byCode := map[string]string{}
 	for _, a := range alerts {
 		byCode[a.SKUCode] = a.Level
+	}
+	if byCode["OLD"] != "over" || byCode["NEW"] != "" || byCode["ACTIVE"] != "" {
+		t.Fatalf("积压只取真实历史末次出库，实际 %+v", byCode)
 	}
 	if byCode["OUT"] != "out" {
 		t.Fatalf("OUT 应为缺货，实际 %q", byCode["OUT"])
@@ -289,5 +301,32 @@ func TestDailyOutRebuildIsIdempotent(t *testing.T) {
 	}
 	if n2 != 3 {
 		t.Fatalf("清空重建结果应与原一致（3），实际 %d", n2)
+	}
+}
+
+func TestLegacyMixedCaseSKUIsOneStock(t *testing.T) {
+	svc, db, pid := newFixture(t)
+	wh := seedWarehouse(t, db, pid, "WH1", true, 1)
+	seedStock(t, db, pid, wh, "mix-A", 10, 1)
+	ctx := t.Context()
+	ref := inventorycontract.Ref{ProjectID: pid, RefID: "sku-ref"}
+	if _, err := svc.Reserve(ctx, ref, []inventorycontract.SKULine{{SKUCode: "Mix-a", Quantity: 3}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.DeductStock(ctx, &inventorydto.DeductStockReq{ProjectID: pid, ReasonCode: "sale_out", SourceType: "outbound_order", SourceRef: "unreserved", Lines: []inventorydto.StockChangeLineReq{{SKUCode: "MIX-A", WarehouseID: wh, Quantity: 6}}}); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := svc.Release(ctx, ref); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := svc.AvailableBySKU(ctx, pid, []string{"mix-a"})
+	if err != nil || len(got) != 1 || got[0].Available != 3 || got[0].OnHand != 4 || got[0].Reserved != 1 {
+		t.Fatalf("可售与库存不一致 %+v %v", got, err)
+	}
+	var count int64
+	if err := db.Table("inventory_stocks").Where("warehouse_id = ?", wh).Count(&count).Error; err != nil || count != 1 {
+		t.Fatalf("出现影子行 %d %v", count, err)
 	}
 }

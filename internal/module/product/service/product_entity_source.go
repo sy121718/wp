@@ -182,26 +182,24 @@ var seoAliasFields = map[string]map[string]string{
 
 func (s *Service) categoryValues(ctx context.Context, lang string, e *productmodel.ProductCategoryEntity) map[string]string {
 	values := map[string]string{
-		"name":        e.Name,
-		"slug":        e.Slug,
-		"description": e.Description,
-		"image":       e.Image,
-
-		"seoTitle":       e.Name,
-		"seoDescription": e.Description,
+		"name":           e.Name,
+		"slug":           e.Slug,
+		"description":    e.Description,
+		"image":          e.Image,
+		"seoTitle":       firstNonEmpty(e.SEOTitle, e.Name),
+		"seoDescription": firstNonEmpty(e.SEODescription, e.Description),
 	}
 	return s.translateFields(ctx, lang, productcontract.EntityTypeCategory, values)
 }
 
 func (s *Service) brandValues(ctx context.Context, lang string, e *productmodel.ProductBrandEntity) map[string]string {
 	values := map[string]string{
-		"name":        e.Name,
-		"slug":        e.Slug,
-		"logo":        e.Logo,
-		"description": e.Description,
-
-		"seoTitle":       e.Name,
-		"seoDescription": e.Description,
+		"name":           e.Name,
+		"slug":           e.Slug,
+		"logo":           e.Logo,
+		"description":    e.Description,
+		"seoTitle":       firstNonEmpty(e.SEOTitle, e.Name),
+		"seoDescription": firstNonEmpty(e.SEODescription, e.Description),
 	}
 	return s.translateFields(ctx, lang, productcontract.EntityTypeBrand, values)
 }
@@ -302,6 +300,9 @@ func applySEOAliases(entityType string, batches []map[string]string) {
 	}
 	for _, values := range batches {
 		for alias, source := range aliases {
+			if strings.TrimSpace(values[alias]) != "" {
+				continue
+			}
 			if v, ok := values[source]; ok {
 				values[alias] = v
 			}

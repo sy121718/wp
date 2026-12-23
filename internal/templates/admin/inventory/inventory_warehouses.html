@@ -133,6 +133,7 @@
         {{if not w.IsDefault}}
         <form data-write id="wh-default-{{w.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouse/default?%s", (.ListQuery))) }}" class="hidden-form" hx-post="/admin/inventory/warehouse/default?{{ .ListQuery }}" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
             {{csrfField()}}
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{w.ID}}">
             <div data-write-result></div>
         </form>

@@ -14,21 +14,14 @@ import (
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	"go_wp/pkg/binding"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/pagination"
+
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	bulkids "go_wp/pkg/web/bulkids"
-	"go_wp/pkg/web/reqparams"
 )
 
 const (
 	sourceStatusFilterAll = "all"
-
-	sourcePageSize = 200
-
-	sourceMaxPageSize = 200
-
-	sourcesPath = "/admin/inventory/sources"
 
 	// SourcesPageTemplate 是采购来源列表整页模板。
 	SourcesPageTemplate = "admin/purchase/sources.html"
@@ -121,8 +114,7 @@ func (h *Handle) sourcesPageFacts(c *web.Ctx, q *purchasedto.SourceListQueryReq)
 	if !ok {
 		return d
 	}
-	page, limit := pagination.NormalizePageParams(q.Page, q.Limit, sourcePageSize, sourceMaxPageSize)
-	filter := sourcePageFilter{d: d, projectID: selected, page: page, limit: limit}
+	filter := sourcePageFilter{d: d, projectID: selected, page: q.Page, limit: q.Limit}
 	filter.type_, filter.status = strings.TrimSpace(q.Type), strings.TrimSpace(q.Status)
 	filter.relatedParty, filter.keyword = strings.TrimSpace(q.RelatedParty), strings.TrimSpace(q.Keyword)
 
@@ -179,31 +171,19 @@ func (h *Handle) fillSourceRows(c *web.Ctx, f *sourcePageFilter) {
 		Status: f.status, Keyword: f.keyword, IncludeDisabled: f.includeDisabled,
 		Page: f.page, Size: f.limit,
 	})
-	var total int64
+
 	if err != nil {
 		if f.d.Err == "" {
 			f.d.Err = purchaseErrText(c, err)
 		}
 	} else {
-		total, f.page, f.limit = res.Total, res.Page, res.Limit
+		f.d.Pagination = res.Pagination
 		for _, item := range res.List {
 			f.d.Sources = append(f.d.Sources, sourceRow(item))
 		}
 	}
 	f.d.Summary, f.d.HasSummary = h.sourceSummary(c, ctx, f.projectID, &f.d.Err)
 
-	statusForLink := f.status
-	if f.includeDisabled {
-		statusForLink = sourceStatusFilterAll
-	}
-	f.d.Pagination = pagination.Page{Total: total, Page: f.page, Limit: f.limit}
-	f.d.Pagination.Base = reqparams.FilterBaseURL(sourcesPath, map[string]string{
-		"project":      f.projectID,
-		"type":         f.type_,
-		"relatedParty": f.relatedParty,
-		"status":       statusForLink,
-		"keyword":      f.keyword,
-	})
 }
 
 func (h *Handle) SourceCreate(c *web.Ctx) {
@@ -217,6 +197,7 @@ func (h *Handle) SourceCreate(c *web.Ctx) {
 		purchaseFail(c, ferr)
 		return
 	}
+	req.OperatorID = operatorFromContext(c)
 	if _, err := h.svc.CreateSource(c.Request().Context(), req); err != nil {
 		purchaseFail(c, err)
 		return
@@ -236,6 +217,7 @@ func (h *Handle) SourceUpdate(c *web.Ctx) {
 		purchaseFail(c, ferr)
 		return
 	}
+	req.OperatorID = operatorFromContext(c)
 	if _, err := h.svc.UpdateSource(c.Request().Context(), req); err != nil {
 		purchaseFail(c, err)
 		return
@@ -250,7 +232,7 @@ func (h *Handle) SourceDelete(c *web.Ctx) {
 		return
 	}
 	if err := h.svc.DeleteSource(c.Request().Context(), &purchasedto.DeleteSourceReq{
-		ID: form.ID, ProjectID: form.ProjectID,
+		ID: form.ID, ProjectID: form.ProjectID, OperatorID: operatorFromContext(c),
 	}); err != nil {
 		purchaseFail(c, err)
 		return
@@ -270,7 +252,7 @@ func (h *Handle) SourcesBulkDelete(c *web.Ctx) {
 		return
 	}
 	if err := h.svc.BulkDeleteSources(c.Request().Context(), &purchasedto.BulkDeleteSourceReq{
-		IDs: form.IDs, ProjectID: form.ProjectID,
+		IDs: form.IDs, ProjectID: form.ProjectID, OperatorID: operatorFromContext(c),
 	}); err != nil {
 		var tooMany *bulkids.IDsError
 		if errors.As(err, &tooMany) {

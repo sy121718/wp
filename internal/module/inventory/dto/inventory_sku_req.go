@@ -34,7 +34,6 @@ type UpdateSKUReq struct {
 	Remark              string `form:"remark" json:"remark"`
 }
 
-
 // ListSKUReq 列 SKU 主档。
 type ListSKUReq struct {
 	ProjectID string `form:"project" json:"projectId"`

@@ -33,15 +33,15 @@
         <div class="transfer-lines" data-transfer-lines data-transfer-lines-name="lines" data-transfer-options-url="/api/inventory/transfer/stock-options">
             <div data-transfer-lines-body></div>
             <p class="hint" data-transfer-lines-empty hidden>{{t("invTrLinesEmpty", "这个仓里没有可调的货（可售为 0）")}}</p>
-            <button type="button" class="btn btn-sm" data-transfer-line-add>{{t("invTrLineAdd", "加一行")}}</button>
+            <x-button class="btn btn-sm" data-transfer-line-add>{{t("invTrLineAdd", "加一行")}}</x-button>
         </div>
     </div>
     <div class="form-group">
         <label class="form-label" for="tr-create-remark">{{t("invTrRemark", "备注")}}</label>
-        <input class="form-input" id="tr-create-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+        <x-input id="tr-create-remark" type="text" name="remark" maxlength="200" autocomplete="off" />
     </div>
     <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
+        <x-button class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</x-button>
         <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("invTrCreateSend", "提交申请")}}</button>
     </div>
 </form>

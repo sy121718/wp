@@ -11,7 +11,7 @@ import (
 type ReasonFormReq struct {
 	ProjectID string `form:"projectId"`
 	ID        string `form:"id"`
-	Builtin   string `form:"builtin"`
+
 	Code      string `form:"code"`
 	Name      string `form:"name"`
 	Direction string `form:"direction"`

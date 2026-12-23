@@ -98,7 +98,7 @@ func pfCreateProduct(t *testing.T, f *pricingFixture, name string, price, cost f
 	}
 	pv := price
 	if _, err = f.svc.UpdateVariant(ctx, &productdto.UpdateVariantReq{
-		ID: created.Variants[0].ID, Price: &pv,
+		ProjectID: f.projectID, ID: created.Variants[0].ID, Price: &pv,
 	}); err != nil {
 		t.Fatalf("设置首个变体价格失败: %v", err)
 	}
@@ -108,7 +108,7 @@ func pfCreateProduct(t *testing.T, f *pricingFixture, name string, price, cost f
 
 func pfAddVariant(t *testing.T, f *pricingFixture, productID, sku string, price, cost float64) *productdto.VariantResp {
 	t.Helper()
-	req := &productdto.CreateVariantReq{ProductID: productID, SKUCode: sku}
+	req := &productdto.CreateVariantReq{ProjectID: f.projectID, ProductID: productID, SKUCode: sku}
 	if price >= 0 {
 		req.Price = &price
 	}
@@ -744,6 +744,28 @@ func TestPricingRecalculatesAutoTags(t *testing.T) {
 	if hits := tagHitIDs(t, f, tag.ID); !containsString(hits, p.ID) {
 		t.Fatalf("改价到 150 后应命中价格区间标签，实际 %v", hits)
 	}
+	count := func(table, where string, args ...any) int64 {
+		t.Helper()
+		var n int64
+		if err := f.db.Table(table).Where(where, args...).Count(&n).Error; err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	before := count("product_outbox_events", "entity_id=?", p.ID)
+	if err := f.svc.BulkUpdateVariantPrices(ctx, &productdto.BulkVariantPriceReq{ProjectID: f.projectID, ProductID: p.ID, VariantIDs: []string{p.Variants[0].ID}, Price: 500, OperatorID: "bulk-operator"}); err != nil {
+		t.Fatal(err)
+	}
+	if hits := tagHitIDs(t, f, tag.ID); containsString(hits, p.ID) {
+		t.Fatal("批量改价应移除区间标签")
+	}
+	if count("product_outbox_events", "entity_id=?", p.ID) <= before {
+		t.Fatal("未登记静态内容失效")
+	}
+	if count("master_data_changes", "entity_id=? AND operator_id=? AND origin=?", p.Variants[0].ID, "bulk-operator", "pricing") == 0 {
+		t.Fatal("未记录实际变更人与来源")
+	}
+
 }
 
 func tagHitIDs(t *testing.T, f *pricingFixture, tagID string) []string {
@@ -899,5 +921,38 @@ func assertHTMLSuccess(t *testing.T, rec *httptest.ResponseRecorder, action stri
 	t.Helper()
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Content-Type"), "text/html") || !strings.Contains(rec.Body.String(), `role="status"`) {
 		t.Fatalf("%s应返回 HTML 成功片段，实际 %d：%s", action, rec.Code, rec.Body.String())
+	}
+}
+
+func TestBulkVariantPricingOwnershipAndHistory(t *testing.T) {
+	f := newPricingFixture(t)
+	ctx := context.Background()
+	p := pfCreateProduct(t, f, "组合", 90, 10)
+	v := pfAddVariant(t, f, p.ID, "variant-extra", 120, 12)
+	other, err := f.projects.Create(ctx, &projectdto.CreateReq{Name: "无归属"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := []string{v.ID}
+	if got, err := f.svc.VariantProductIDs(ctx, other.ID, ids); err != nil || len(got) != 0 {
+		t.Fatalf("跨工程归属: %v %v", got, err)
+	}
+	q := pfCreateProduct(t, f, "其它", 80, 20)
+	req := &productdto.BulkVariantPriceReq{ProjectID: f.projectID, ProductID: p.ID, VariantIDs: []string{v.ID, q.Variants[0].ID}, Price: 111}
+	if err := f.svc.BulkUpdateVariantPrices(ctx, req); err == nil || pfCountAdjustments(t, f) != 0 {
+		t.Fatalf("混入其它商品应整体拒绝: %v", err)
+	}
+	req.VariantIDs = []string{v.ID, v.ID}
+	if err := f.svc.BulkUpdateVariantPrices(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.BulkUpdateVariantPrices(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	if pfCountAdjustments(t, f) != 1 || pfPriceOf(t, f, v.SKUCode) != 111 {
+		t.Fatal("同一变体应只有一次实际调价")
+	}
+	if err := f.svc.DeleteVariant(ctx, &productdto.DeleteVariantReq{ProjectID: f.projectID, ID: v.ID}); err == nil {
+		t.Fatal("不能删除有历史的变体")
 	}
 }

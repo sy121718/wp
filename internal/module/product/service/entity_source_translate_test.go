@@ -8,47 +8,66 @@ import (
 	productmodel "go_wp/internal/module/product/model"
 )
 
-func TestCategoryAndBrandSEOFieldsFollowMergedSource(t *testing.T) {
+func TestCategoryAndBrandSEOFieldsPreferCustomValues(t *testing.T) {
 	s := &Service{}
 	ctx := context.Background()
 
 	category := &productmodel.ProductCategoryEntity{
 		Name: "夏季", Description: "<p>透气亲肤</p>",
-		SEOTitle: "旧 SEO 标题", SEODescription: "旧 SEO 描述",
+		SEOTitle: "自定义 SEO 标题", SEODescription: "自定义 SEO 描述",
 	}
 	values := s.categoryValues(ctx, "", category)
-	if values["seoTitle"] != "夏季" {
-		t.Errorf("分类 seoTitle 应等于分类名，实际 %q", values["seoTitle"])
+	if values["seoTitle"] != "自定义 SEO 标题" {
+		t.Errorf("分类 seoTitle 应优先取自定义值，实际 %q", values["seoTitle"])
+	}
+	if values["seoDescription"] != "自定义 SEO 描述" {
+		t.Errorf("分类 seoDescription 应优先取自定义值，实际 %q", values["seoDescription"])
 	}
 
-	if values["seoDescription"] != "<p>透气亲肤</p>" {
-		t.Errorf("分类 seoDescription 应取分类描述，实际 %q", values["seoDescription"])
+	emptyCategory := &productmodel.ProductCategoryEntity{Name: "冬季", Description: "<p>保暖</p>"}
+	emptyValues := s.categoryValues(ctx, "", emptyCategory)
+	if emptyValues["seoTitle"] != "冬季" || emptyValues["seoDescription"] != "<p>保暖</p>" {
+		t.Errorf("分类未填 SEO 字段时应回落名称/描述，实际 %q / %q", emptyValues["seoTitle"], emptyValues["seoDescription"])
 	}
 
 	brand := &productmodel.ProductBrandEntity{
 		Name: "山野", Description: "户外品牌",
-		SEOTitle: "旧品牌 SEO 标题", SEODescription: "旧品牌 SEO 描述",
+		SEOTitle: "自定义品牌 SEO 标题", SEODescription: "自定义品牌 SEO 描述",
 	}
 	brandValues := s.brandValues(ctx, "", brand)
-	if brandValues["seoTitle"] != "山野" {
-		t.Errorf("品牌 seoTitle 应等于品牌名，实际 %q", brandValues["seoTitle"])
+	if brandValues["seoTitle"] != "自定义品牌 SEO 标题" {
+		t.Errorf("品牌 seoTitle 应优先取自定义值，实际 %q", brandValues["seoTitle"])
 	}
-	if brandValues["seoDescription"] != "户外品牌" {
-		t.Errorf("品牌 seoDescription 应取品牌描述，实际 %q", brandValues["seoDescription"])
+	if brandValues["seoDescription"] != "自定义品牌 SEO 描述" {
+		t.Errorf("品牌 seoDescription 应优先取自定义值，实际 %q", brandValues["seoDescription"])
 	}
 }
 
-func TestApplySEOAliases(t *testing.T) {
+func TestApplySEOAliasesPreservesCustomValues(t *testing.T) {
 	batches := []map[string]string{{
 		"name": "Summer Shirt", "description": "Breathable",
-		"seoTitle": "旧标题", "seoDescription": "旧描述",
+		"seoTitle": "自定义标题", "seoDescription": "自定义描述",
+	}}
+	applySEOAliases(productcontract.EntityTypeCategory, batches)
+	if batches[0]["seoTitle"] != "自定义标题" {
+		t.Errorf("分类已有自定义 seoTitle 时不应被覆盖，实际 %q", batches[0]["seoTitle"])
+	}
+	if batches[0]["seoDescription"] != "自定义描述" {
+		t.Errorf("分类已有自定义 seoDescription 时不应被覆盖，实际 %q", batches[0]["seoDescription"])
+	}
+}
+
+func TestApplySEOAliasesFillsEmptyCategoryFields(t *testing.T) {
+	batches := []map[string]string{{
+		"name": "Summer Shirt", "description": "Breathable",
+		"seoTitle": "", "seoDescription": "   ",
 	}}
 	applySEOAliases(productcontract.EntityTypeCategory, batches)
 	if batches[0]["seoTitle"] != "Summer Shirt" {
-		t.Errorf("分类 seoTitle 应同步为 name，实际 %q", batches[0]["seoTitle"])
+		t.Errorf("分类 seoTitle 为空时应回落 name，实际 %q", batches[0]["seoTitle"])
 	}
 	if batches[0]["seoDescription"] != "Breathable" {
-		t.Errorf("分类 seoDescription 应同步为 description，实际 %q", batches[0]["seoDescription"])
+		t.Errorf("分类 seoDescription 为空时应回落 description，实际 %q", batches[0]["seoDescription"])
 	}
 }
 

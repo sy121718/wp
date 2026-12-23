@@ -39,7 +39,8 @@ func TestPurchaseBusinessErrorStillVisible(t *testing.T) {
 
 	rec := postForm(engine, "/admin/inventory/purchases/receipt", url.Values{
 		"csrf_token": {"t"}, "projectId": {f.projectID}, "orderId": {order.ID},
-		"lineId": {order.Lines[0].ID}, "quantity": {"1"}, "requestId": {"ERR-LEAK-2"},
+		"unitPrice": {""},
+		"lineId":    {order.Lines[0].ID}, "quantity": {"1"}, "requestId": {"ERR-LEAK-2"},
 	})
 
 	assertInventoryJump(t, rec, "err", "采购单已全部入库，无需再收")

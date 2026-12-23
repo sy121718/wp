@@ -19,7 +19,7 @@
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-label req" for="po-new-code">{{ t("purColCode", "采购单号") }}</label>
-                    <input class="form-input" id="po-new-code" type="text" name="code" placeholder="{{ t("purPhCode", "如 PO-20260101-001") }}" required autocomplete="off">
+                    <x-input id="po-new-code" type="text" name="code" :placeholder='t("purPhCode", "如 PO-20260101-001")' required autocomplete="off" />
                 </div>
                 <div class="form-field">
                     <label class="form-label req" for="po-new-source">{{ t("purCreateOptSrc", "来源") }}</label>
@@ -41,19 +41,19 @@
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="po-new-remark">{{ t("purPhRemark", "备注") }}</label>
-                    <input class="form-input" id="po-new-remark" type="text" name="remark" placeholder="{{ t("purPhRemark", "合同号 / 到货批次") }}" autocomplete="off">
+                    <x-input id="po-new-remark" type="text" name="remark" :placeholder='t("purPhRemark", "合同号 / 到货批次")' autocomplete="off" />
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="po-new-shipping">{{ t("poFeeShip", "整单运费") }}</label>
-                    <input class="form-input" id="po-new-shipping" type="number" name="shippingFee" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+                    <x-input id="po-new-shipping" type="number" name="shippingFee" inputmode="decimal" step="0.01" min="0" placeholder="0.00" />
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="po-new-tax">{{ t("poFeeTax", "整单税费") }}</label>
-                    <input class="form-input" id="po-new-tax" type="number" name="taxFee" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+                    <x-input id="po-new-tax" type="number" name="taxFee" inputmode="decimal" step="0.01" min="0" placeholder="0.00" />
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="po-new-other">{{ t("poFeeOther", "其他费用") }}</label>
-                    <input class="form-input" id="po-new-other" type="number" name="otherFee" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+                    <x-input id="po-new-other" type="number" name="otherFee" inputmode="decimal" step="0.01" min="0" placeholder="0.00" />
                     <p class="hint">{{ t("poFeeHint", "整单费用，收货时按整单订购件数摊进每件的单位到岸成本。") }}</p>
                 </div>
                 <div class="form-field form-field--wide">
@@ -80,14 +80,14 @@
                         <option value="{{o.VariantID}}|{{o.ProductID}}|{{o.BareSKU}}"{{if o.BareSKU == row.PrefillSKU}} selected{{end}}>{{o.Label}}{{if o.Cost}} {{ t("purOptionCost", "（成本") }}{{o.Cost}}{{ t("purOptCostTail", "）") }}{{else}} {{ t("purOptCostUnset", "（成本未填）") }}{{end}}</option>
                         {{end}}
                     </select>
-                    <input type="number" class="form-input" name="lineQuantity" value="{{row.PrefillQty}}" placeholder="{{ t("purPhLineQty", "采购数量") }}" inputmode="numeric" step="1" min="1">
-                    <input type="number" class="form-input" name="lineUnitPrice" placeholder="{{ t("purUnitCostHint", "采购单价") }}" inputmode="decimal" step="0.01" min="0.01">
-                    <button type="button" class="btn btn-sm btn-ghost" data-po-line-remove aria-label="{{ t("purLineRemove", "删除这一行") }}">－</button>
+                    <x-input type="number" name="lineQuantity" :value='row.PrefillQty' :placeholder='t("purPhLineQty", "采购数量")' inputmode="numeric" step="1" min="1" />
+                    <x-input type="number" name="lineUnitPrice" :placeholder='t("purUnitCostHint", "采购单价")' inputmode="decimal" step="0.01" min="0.01" />
+                    <x-button class="btn btn-sm btn-ghost" data-po-line-remove :aria-label='t("purLineRemove", "删除这一行")'>－</x-button>
                 </div>
                 {{end}}
             </div>
             <div class="form-inline">
-                <button type="button" class="btn btn-sm" data-po-line-add>＋ {{ t("purLineAdd", "加一行") }}</button>
+                <x-button class="btn btn-sm" data-po-line-add>＋ {{ t("purLineAdd", "加一行") }}</x-button>
                 <p class="hint">{{ t("purLineAddHint", "行数不设上限；空行会被忽略。") }}</p>
             </div>
             {* 新增行的模板：克隆这一行即可拿到同一套下拉选项，不必在 JS 里拼 option。 *}
@@ -99,9 +99,9 @@
                         <option value="{{o.VariantID}}|{{o.ProductID}}|{{o.BareSKU}}">{{o.Label}}{{if o.Cost}} {{ t("purOptionCost", "（成本") }}{{o.Cost}}{{ t("purOptCostTail", "）") }}{{else}} {{ t("purOptCostUnset", "（成本未填）") }}{{end}}</option>
                         {{end}}
                     </select>
-                    <input type="number" class="form-input" name="lineQuantity" placeholder="{{ t("purPhLineQty", "采购数量") }}" inputmode="numeric" step="1" min="1">
-                    <input type="number" class="form-input" name="lineUnitPrice" placeholder="{{ t("purUnitCostHint", "采购单价") }}" inputmode="decimal" step="0.01" min="0.01">
-                    <button type="button" class="btn btn-sm btn-ghost" data-po-line-remove aria-label="{{ t("purLineRemove", "删除这一行") }}">－</button>
+                    <x-input type="number" name="lineQuantity" :placeholder='t("purPhLineQty", "采购数量")' inputmode="numeric" step="1" min="1" />
+                    <x-input type="number" name="lineUnitPrice" :placeholder='t("purUnitCostHint", "采购单价")' inputmode="decimal" step="0.01" min="0.01" />
+                    <x-button class="btn btn-sm btn-ghost" data-po-line-remove :aria-label='t("purLineRemove", "删除这一行")'>－</x-button>
                 </div>
             </template>
 

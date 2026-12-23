@@ -177,8 +177,8 @@ func TestCrossWarehouseUsesAvailableNotOnHand(t *testing.T) {
 	if got := f.stockQty(t, v.ID, a.ID); got != 6 {
 		t.Fatalf("A 仓只能按可售扣 2 件（8→6），实际 %d", got)
 	}
-	if got := f.stockReserved(t, v.ID, a.ID); got != 4 {
-		t.Fatalf("A 仓预占应被释放 2 件（6→4），实际 %d", got)
+	if got := f.stockReserved(t, v.ID, a.ID); got != 6 {
+		t.Fatalf("只给发货来源没有对应预占凭据，不得释放 A 仓的 6 件，实际 %d", got)
 	}
 	if got := f.stockQty(t, v.ID, b.ID); got != 5 {
 		t.Fatalf("剩余 3 件应扣在 B 仓（8→5），实际 %d", got)
@@ -214,7 +214,7 @@ func TestPurchaseTerminalStates(t *testing.T) {
 	}
 
 	// 阶段 C：收齐即自动完结冻结，提前关单只能发生在未收齐的 partial 单上。
-	if _, err := f.purchase.RegisterReceipt(ctx, &purchasedto.RegisterReceiptReq{
+	if _, err := f.purchase.RegisterReceipt(ctx, &purchasedto.RegisterReceiptReq{AttachmentIDs: []int64{f.voucher(t)},
 		ProjectID: f.projectID, OrderID: order.ID, RequestID: "req-term-1",
 		Lines: []purchasedto.ReceiptLineReq{{LineID: order.Lines[0].ID, Quantity: 3}},
 	}); err != nil {
@@ -306,7 +306,7 @@ func TestPurchaseCancelPendingAndPartial(t *testing.T) {
 	if err != nil {
 		t.Fatalf("建第二张采购单失败: %v", err)
 	}
-	if _, err := f.purchase.RegisterReceipt(ctx, &purchasedto.RegisterReceiptReq{
+	if _, err := f.purchase.RegisterReceipt(ctx, &purchasedto.RegisterReceiptReq{AttachmentIDs: []int64{f.voucher(t)},
 		ProjectID: f.projectID, OrderID: order2.ID, RequestID: "req-cancel-2",
 		Lines: []purchasedto.ReceiptLineReq{{LineID: order2.Lines[0].ID, Quantity: 1}},
 	}); err != nil {

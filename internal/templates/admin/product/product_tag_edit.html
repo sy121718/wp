@@ -15,7 +15,8 @@
         {{end}}
         <div class="page-actions">
             {{if tag.ID != ""}}
-            <a class="btn btn-ghost" href="{{ safeURL(queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "kind", "tag", "id", tag.ID)) }}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
+            {{previewSite := ""}}{{if isset(.Landing)}}{{previewSite = .Landing.SelectedSiteID}}{{end}}
+            <a class="btn btn-ghost" href="{{if previewSite != ""}}{{ safeURL(queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "siteId", previewSite, "kind", "tag", "id", tag.ID)) }}{{else}}{{ safeURL(queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "kind", "tag", "id", tag.ID)) }}{{end}}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
             {{end}}
             <a class="btn btn-ghost" href="{{ safeURL((cancel)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
@@ -31,7 +32,7 @@
     </section>
 
     {{if isset(.Landing)}}
-    {{include "components/taxonomy_landing_card.html" map("Landing", .Landing, "ProjectID", selectedProject, "SelectedSiteID", .Landing.SelectedSiteID)}}
+    {{include "components/taxonomy_landing_card.html" map("Landing", .Landing, "ProjectID", selectedProject, "SelectedSiteID", .Landing.SelectedSiteID, "Sites", isset(.Sites) ? .Sites : nil, "EditPath", "/admin/product-tags/edit")}}
     {{end}}
 </div>
 {{end}}

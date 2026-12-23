@@ -4,10 +4,10 @@
     <input type="hidden" name="projectId" value="{{selectedProject}}">
     <div class="form-grid">
         <x-field id="rs-new-code" :label='t("invWhyLabelCode", "原因 code")' required>
-        <input class="form-input" id="rs-new-code" type="text" name="code" placeholder="{{ t("invWhyPhCode", "如 vip_gift_out") }}" required autocomplete="off">
+        <x-input id="rs-new-code" type="text" name="code" :placeholder='t("invWhyPhCode", "如 vip_gift_out")' required autocomplete="off" />
         </x-field>
         <x-field id="rs-new-name" :label='t("invWhyLabelName", "原因名称")' required>
-        <input class="form-input" id="rs-new-name" type="text" name="name" placeholder="{{ t("invWhyPhName", "如 会员赠品出库") }}" required>
+        <x-input id="rs-new-name" type="text" name="name" :placeholder='t("invWhyPhName", "如 会员赠品出库")' required />
         </x-field>
         <x-field id="rs-new-direction" :label='t("invMoveColDir", "方向")' required>
         <select class="form-select" id="rs-new-direction" name="direction" required>
@@ -17,7 +17,7 @@
         </select>
         </x-field>
         <x-field id="rs-new-sort" :label='t("invPhSort", "排序")'>
-        <input class="form-input" id="rs-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1">
+        <x-input id="rs-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1" />
         </x-field>
     </div>
 </x-drawer>

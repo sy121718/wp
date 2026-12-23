@@ -1,6 +1,5 @@
 {* admin/inventory/inventory_return_inbound.html — 退货入库：筛选 + 分页 + 宽抽屉逐行处置，办结后可回看只读详情。 *}
 {{extends "../layout.html"}}
-{{import "../partials/pagination.html"}}
 {{block pageTitle()}}{{ t("odRetTitle", "退货入库") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -73,7 +72,7 @@
                             data-drawer-open data-drawer-size="wide"
                             hx-get="/admin/inventory/return-inbound/detail?projectId={{selectedProject}}&amp;id={{e.ID}}"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                            data-drawer-title="{{ t("odDetTitle", "出库单详情") }}">{{ t("commonDetail", "详情") }}</button>
+                            data-drawer-title="{{ t("odRetTitle", "退货入库") }}">{{ t("commonDetail", "详情") }}</button>
                     {{end}}
                     {{end}}
                 </td>
@@ -85,6 +84,6 @@
         </table>
     </div>
     </x-list-card>
-    {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+    <x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="size" />
 </div>
 {{end}}

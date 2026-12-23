@@ -160,7 +160,7 @@ func TestInventoryBulkTemplatesRenderCheckboxesAndBar(t *testing.T) {
 	}
 	router := newTransferPageRenderRouter(t, stub)
 	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/inventory/transfers?project=project-1", nil))
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/inventory/transfers?projectId=project-1", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("调拨列表渲染失败：%d", rec.Code)
 	}

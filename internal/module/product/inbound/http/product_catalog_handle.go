@@ -2,7 +2,6 @@ package producthttp
 
 import (
 	"context"
-	"strings"
 
 	"go_wp/internal/middleware/builtin"
 	productdto "go_wp/internal/module/product/dto"
@@ -534,12 +533,13 @@ func (h *ProductHandle) ProductCategoryEditPage(c *web.Ctx) (web.Result, error) 
 			"Scope": scope, "ProjectID": scope.ProjectID,
 			"Category": category, "Categories": categories}), nil
 	}
-	landing := h.taxonomyLandingView(ctx, scope.ProjectID, "category", category.ID, category.Slug)
-	landing.SelectedSiteID = strings.TrimSpace(c.QueryValue("siteId"))
+	sites, selectedSiteID := h.resolveTaxonomyLandingSite(ctx, scope.ProjectID, c.QueryValue("siteId"))
+	landing := h.taxonomyLandingViewForSite(ctx, scope.ProjectID, selectedSiteID, "category", category.ID, category.Slug)
 	return c.View(ProductCategoryEditPageTemplate, web.Data{
 		"Scope":      scope,
 		"Category":   category,
 		"Categories": categories,
+		"Sites":      sites,
 		"Landing":    landing}), nil
 }
 
@@ -604,11 +604,12 @@ func (h *ProductHandle) ProductBrandEditPage(c *web.Ctx) (web.Result, error) {
 			"Scope": scope, "ProjectID": scope.ProjectID,
 			"Brand": brand, "FormAllowed": true}), nil
 	}
-	landing := h.taxonomyLandingView(ctx, scope.ProjectID, "brand", brand.ID, brand.Slug)
-	landing.SelectedSiteID = strings.TrimSpace(c.QueryValue("siteId"))
+	sites, selectedSiteID := h.resolveTaxonomyLandingSite(ctx, scope.ProjectID, c.QueryValue("siteId"))
+	landing := h.taxonomyLandingViewForSite(ctx, scope.ProjectID, selectedSiteID, "brand", brand.ID, brand.Slug)
 	return c.View(ProductBrandEditPageTemplate, web.Data{
 		"Scope":   scope,
 		"Brand":   brand,
+		"Sites":   sites,
 		"Landing": landing}), nil
 }
 
@@ -745,12 +746,13 @@ func (h *ProductHandle) ProductTagEditPage(c *web.Ctx) (web.Result, error) {
 			"Scope": scope, "ProjectID": scope.ProjectID,
 			"Tag": tag, "RuleTypes": h.svc.ListTagRuleTypes(ctx)}), nil
 	}
-	landing := h.taxonomyLandingView(ctx, scope.ProjectID, "tag", tag.ID, tag.Slug)
-	landing.SelectedSiteID = strings.TrimSpace(c.QueryValue("siteId"))
+	sites, selectedSiteID := h.resolveTaxonomyLandingSite(ctx, scope.ProjectID, c.QueryValue("siteId"))
+	landing := h.taxonomyLandingViewForSite(ctx, scope.ProjectID, selectedSiteID, "tag", tag.ID, tag.Slug)
 	return c.View(ProductTagEditPageTemplate, web.Data{
 		"Scope":     scope,
 		"Tag":       tag,
 		"RuleTypes": h.svc.ListTagRuleTypes(ctx),
+		"Sites":     sites,
 		"Landing":   landing}), nil
 }
 

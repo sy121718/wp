@@ -9,6 +9,7 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
+	"go_wp/pkg/database"
 
 	"gorm.io/gorm"
 )
@@ -26,6 +27,10 @@ func (s *Service) CalibrateVariantStocksTx(ctx context.Context, tx *gorm.DB, pro
 	}
 	if len(targets) > maxBatchLines {
 		return inventoryenums.Err(inventoryenums.ErrStockLinesTooMany)
+	}
+	// 复用调用方事务，避免在外部事务内另借连接读库引发池耗尽或读取不到未提交数据。
+	if tx != nil && !database.InTx(ctx) {
+		ctx = database.WithTxCtx(ctx, tx, "")
 	}
 	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {

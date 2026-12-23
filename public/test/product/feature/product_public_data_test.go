@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"go_wp/internal/routers"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -19,6 +20,13 @@ import (
 	"github.com/google/uuid"
 	"go_wp/pkg/web"
 )
+
+type productHosts map[string]projectdto.HostBinding
+
+func (h productHosts) ResolveHost(host string) (projectdto.HostBinding, bool) {
+	b, ok := h[host]
+	return b, ok
+}
 
 type publicAvailability struct {
 	seen    []string
@@ -58,6 +66,8 @@ func TestPublicVariantData(t *testing.T) {
 	stock := &publicAvailability{}
 	f.products.Link(productservice.ProductLinkDeps{Availability: stock})
 	engine := web.New(nil)
+	hosts := productHosts{"example.com": {ProjectID: f.projectID, SiteID: f.siteID}}
+	engine.Use(routers.HostScopeMiddleware(hosts))
 	engine.Group("").Scene("product").JSON().GET("/api/site/product/variants", producthttp.NewProductPublicHandle(f.products, f.products, f.products).Variants)
 	read := func(project, ids string, status int) []productdto.PublicVariantResp {
 		t.Helper()
@@ -112,10 +122,21 @@ func TestPublicVariantData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cross := read(other.ID, id, 200); len(cross) != 1 || cross[0].Known || cross[0].Price != nil || cross[0].Available != nil {
+	if spoof := read(other.ID, id, 200); len(spoof) != 1 || !spoof[0].Known {
+		t.Fatal("不得用查询参数覆盖站点")
+	}
+	read("", id, 200)
+	var site string
+	if err := f.db.Table("sites").Select("id").Where("project_id=? AND is_default", other.ID).Scan(&site).Error; err != nil || site == "" {
+		t.Fatalf("站点: %v", err)
+	}
+	hosts["example.com"] = projectdto.HostBinding{ProjectID: other.ID, SiteID: site}
+	if cross := read(f.projectID, id, 200); len(cross) != 1 || cross[0].Known || cross[0].Price != nil || cross[0].Available != nil {
 		t.Fatalf("跨工程不得返回事实: %+v", cross)
 	}
 	read(f.projectID, "not-a-uuid", 400)
-	read("", id, 400)
+	delete(hosts, "example.com")
+	read(f.projectID, id, 404)
+	hosts["example.com"] = projectdto.HostBinding{ProjectID: f.projectID, SiteID: f.siteID}
 	read(f.projectID, strings.TrimSuffix(strings.Repeat(id+",", 101), ","), 400)
 }

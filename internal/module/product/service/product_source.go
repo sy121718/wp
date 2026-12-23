@@ -600,8 +600,8 @@ func productFieldValues(p *productmodel.ProductEntity, variants []*productmodel.
 		"subtitle":    p.Subtitle,
 		"description": descriptionHTML(p.Description),
 
-		"seoTitle":       p.Name,
-		"seoDescription": p.Subtitle,
+		"seoTitle":       firstNonEmpty(p.SEOTitle, p.Name),
+		"seoDescription": firstNonEmpty(p.SEODescription, p.Subtitle),
 		"imageAlts":      imageAltsJSON(p, loc),
 		"slug":           p.Slug,
 		"unit":           p.Unit,

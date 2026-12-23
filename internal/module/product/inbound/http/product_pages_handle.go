@@ -450,9 +450,9 @@ func (h *ProductHandle) ProductPublishAttempts(c *web.Ctx) (web.Result, error) {
 	if c.QueryValue("drawer") == "1" {
 		return c.Fragment(publishAttemptDrawerTemplate, web.Data{
 			"Attempts": res, "ProjectID": req.ProjectID,
-			"ProductID": req.ProductID, "NextPage": req.Page + 1}), nil
+			"ProductID": req.ProductID, "NextPage": res.Page + 1}), nil
 	}
 	return c.Fragment(publishAttemptRowsTemplate, web.Data{
 		"Attempts": res, "ProjectID": req.ProjectID,
-		"ProductID": req.ProductID, "NextPage": req.Page + 1}), nil
+		"ProductID": req.ProductID, "NextPage": res.Page + 1}), nil
 }

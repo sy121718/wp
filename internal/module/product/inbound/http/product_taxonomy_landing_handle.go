@@ -2,9 +2,11 @@ package producthttp
 
 import (
 	"context"
+	"strings"
 
 	productdto "go_wp/internal/module/product/dto"
 	productservice "go_wp/internal/module/product/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
 )
@@ -57,6 +59,19 @@ func (h *ProductHandle) taxonomyEditAttribute(ctx context.Context, projectID, ed
 
 func (h *ProductHandle) taxonomyLandingView(ctx context.Context, projectID, kind, entityID, slug string) productdto.TaxonomyLandingResp {
 	return productservice.QueryTaxonomyLanding(ctx, h.templateDeps, projectID, kind, entityID, slug)
+}
+
+func (h *ProductHandle) taxonomyLandingViewForSite(ctx context.Context, projectID, siteID, kind, entityID, slug string) productdto.TaxonomyLandingResp {
+	return productservice.QueryTaxonomyLandingForSite(ctx, h.templateDeps, projectID, siteID, kind, entityID, slug)
+}
+
+// resolveTaxonomyLandingSite 校验 ?siteId= 归属；未传且工程仅有单一站点时自动选中该站点，多站工程交由页面显式选择。
+func (h *ProductHandle) resolveTaxonomyLandingSite(ctx context.Context, projectID, rawSiteID string) ([]projectcontract.SiteResp, string) {
+	list, selected := resolveTemplatePageSites(ctx, h.sites, projectID, rawSiteID)
+	if selected == "" && strings.TrimSpace(rawSiteID) == "" && len(list) == 1 {
+		selected = strings.TrimSpace(list[0].ID)
+	}
+	return list, selected
 }
 
 // TaxonomyLandingPreview 实时预览分类/品牌/标签归档落地页（真前台编译结果）。

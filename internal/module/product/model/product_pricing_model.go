@@ -196,3 +196,12 @@ func (m *Model) listProductsForPricing(tx *gorm.DB, ctx context.Context, f Prici
 	}
 	return q.Order("sort ASC, create_time ASC, id ASC").Find(out).Error
 }
+
+func (m *Model) HasVariantPricingHistoryTx(ctx context.Context, tx *gorm.DB, productID string, ids []string) (bool, error) {
+	if len(ids) == 0 {
+		return false, nil
+	}
+	var found []string
+	err := tx.WithContext(ctx).Model(&PriceAdjustmentItemEntity{}).Where("product_id = ? AND variant_id IN ?", productID, ids).Limit(1).Pluck("id", &found).Error
+	return len(found) > 0, err
+}

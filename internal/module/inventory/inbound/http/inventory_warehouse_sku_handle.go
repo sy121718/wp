@@ -2,9 +2,10 @@ package inventoryhttp
 
 import (
 	"net/http"
-	"net/url"
+
 	"strings"
 
+	"go_wp/internal/middleware/builtin"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -13,7 +14,6 @@ import (
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/reqparams"
 )
 
 const inventorySKUsPath = "/admin/inventory/skus"
@@ -53,10 +53,10 @@ func (h *Handle) stockSKUsData(c *web.Ctx, query *inventorydto.StockSKUPageReq) 
 	if err != nil {
 		return nil, err
 	}
-	page, limit := inventoryPageWindow(query.Page, query.Limit)
+
 	warehouseIDs := utils.MergeTrimmed(query.WarehouseID, query.WarehouseIDs)
 	rows := []inventorydto.StockSKURowResp{}
-	var total int64
+	var pg pagination.Page
 	if selected != "" {
 		res, serr := h.svc.ListStockSKURowsPage(ctx, &inventorydto.ListWarehouseSKUReq{
 			ProjectID:    selected,
@@ -64,16 +64,15 @@ func (h *Handle) stockSKUsData(c *web.Ctx, query *inventorydto.StockSKUPageReq) 
 			Keyword:      strings.TrimSpace(query.Keyword),
 			Status:       strings.TrimSpace(query.Status),
 			ProductID:    strings.TrimSpace(query.ProductID),
-			Page:         page,
-			Size:         limit,
+			Page:         query.Page,
+			Size:         query.Limit,
 		})
 		if serr != nil {
 			return nil, serr
 		}
-		rows, total, page, limit = res.Rows, res.Total, res.Page, res.Limit
+		rows, pg = res.Rows, res.Pagination
 	}
 
-	pg := stockSKUsPagination(selected, query, warehouseIDs, total, page, limit)
 	resp := &inventorydto.StockSKUListPageResp{
 		Projects:         projectOptions(projects),
 		SelectedProject:  selected,
@@ -90,29 +89,6 @@ func (h *Handle) stockSKUsData(c *web.Ctx, query *inventorydto.StockSKUPageReq) 
 	}
 	resp.HasFilter = resp.ComputeHasFilter()
 	return resp, nil
-}
-
-func stockSKUsPagination(selected string, query *inventorydto.StockSKUPageReq, warehouseIDs []string, total int64, page, limit int) pagination.Page {
-	qVals := url.Values{}
-	if selected != "" {
-		qVals.Set("project", selected)
-	}
-	for _, wh := range warehouseIDs {
-		qVals.Add("warehouseId", wh)
-	}
-	if kw := strings.TrimSpace(query.Keyword); kw != "" {
-		qVals.Set("keyword", kw)
-	}
-	if st := strings.TrimSpace(query.Status); st != "" {
-		qVals.Set("status", st)
-	}
-	if pid := strings.TrimSpace(query.ProductID); pid != "" {
-		qVals.Set("productId", pid)
-	}
-	return pagination.Page{
-		Total: total, Page: page, Limit: limit,
-		Base: reqparams.FilterBaseURLValues(inventorySKUsPath, qVals),
-	}
 }
 
 // stockSKUFormPage 取工程、仓库上下文，供仓库 SKU 新建 / 编辑页共用。
@@ -165,9 +141,9 @@ func (h *Handle) InventoryStockSKUEditPage(c *web.Ctx) {
 		pageview.FailParam(c, "inventory")
 		return
 	}
-	// 行事实复用列表读口：展示文案只由 service 算一次，控制器不另写一份。
+	// 按主键精确查询单行，避免默认分页上限与模糊 Keyword 匹配导致编辑抽屉误报 404。
 	rows, err := h.svc.ListStockSKURows(c.Request().Context(), &inventorydto.ListWarehouseSKUReq{
-		ProjectID: selected, WarehouseID: warehouseID, Keyword: sku,
+		ProjectID: selected, ID: id, WarehouseID: warehouseID,
 	})
 	if err != nil {
 		inventoryFail(c, err)
@@ -192,7 +168,9 @@ func (h *Handle) InventoryStockCreate(c *web.Ctx) {
 		return
 	}
 
-	if _, err := h.svc.CreateStock(c.Request().Context(), form.CreateReq()); err != nil {
+	req := form.CreateReq()
+	req.OperatorID, req.OperatorName = builtin.CurrentUserIDText(c), builtin.OperatorName(c)
+	if _, err := h.svc.CreateStock(c.Request().Context(), req); err != nil {
 		inventoryFail(c, err)
 		return
 	}

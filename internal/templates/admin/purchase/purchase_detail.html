@@ -1,6 +1,5 @@
 {* 采购单详情：只读事实 + 按状态可用的动作，表单只在动作块内。 *}
 {{extends "../layout.html"}}
-{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ .Order.Code }}{{end}}
 {{block topbarTitle()}}{{if .Order.Code != ""}}{{.Order.Code}}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
 {{block body()}}
@@ -49,14 +48,14 @@
         </dl>
     </section>
 
-    {{yield tabsOpen()}}
-    {{yield tabListOpen()}}
-    {{yield tabButton(panel="pd-lines", label=t("pdTabLines", "采购明细与收货"), active=true)}}
-    {{yield tabButton(panel="pd-finance", label=t("pdTabFinance", "账单与付款"), active=false)}}
-    {{yield tabButton(panel="pd-extra", label=t("pdTabExtra", "附件与退货"), active=false)}}
-    {{yield tabListClose()}}
+    <x-tabs>
+    <x-tab-list>
+    <x-tab panel="pd-lines" :label='t("pdTabLines", "采购明细与收货")' active />
+    <x-tab panel="pd-finance" :label='t("pdTabFinance", "账单与付款")' :active='false' />
+    <x-tab panel="pd-extra" :label='t("pdTabExtra", "附件与退货")' :active='false' />
+    </x-tab-list>
 
-    {{yield tabPanelOpen(panel="pd-lines", active=true)}}
+    <x-tab-panel panel="pd-lines" active>
 
     <section class="card list-card">
         <div class="card-header">
@@ -160,19 +159,19 @@
         {{end}}
     </section>
 
-    {{yield tabPanelClose()}}
+    </x-tab-panel>
 
-    {{yield tabPanelOpen(panel="pd-finance", active=false)}}
+    <x-tab-panel panel="pd-finance" :active='false'>
     <x-widget id="pd-finance-widget" :src='queryURL("/admin/inventory/purchases/detail/finance", "project", selectedProject, "id", o.ID)' trigger="tab" swap="innerHTML" :lines="3" />
-    {{yield tabPanelClose()}}
+    </x-tab-panel>
 
-    {{yield tabPanelOpen(panel="pd-extra", active=false)}}
+    <x-tab-panel panel="pd-extra" :active='false'>
     <x-widget id="pd-extra-widget" :src='queryURL("/admin/inventory/purchases/detail/returns", "project", selectedProject, "id", o.ID)' trigger="tab" swap="innerHTML" :lines="3" />
-    {{yield tabPanelClose()}}
-    {{yield tabsClose()}}
+    </x-tab-panel>
+    </x-tabs>
 
     {{if .Frozen}}
-    {{if canAccess("/admin/corrections/apply", "POST")}}
+    {{if canAccess("/admin/corrections/apply", "POST") && canAccess("/api/inventory/purchase/update", "POST")}}
     <section class="card card-body">
         <h2 class="card-title">{{ t("corrTitle", "更正") }}</h2>
         <p class="page-sub">{{ t("corrFrozenHint", "单据已完结冻结，录错请走更正；更正会留版本快照，不改变库存成本。") }}</p>

@@ -95,6 +95,9 @@ func TestGenerateVariantsCartesianProduct(t *testing.T) {
 		if seen[v.SKUCode] {
 			t.Fatalf("SKU 编码重复：%s", v.SKUCode)
 		}
+		if len(v.SKULines) != 1 || v.SKULines[0].SKUCode != v.SKUCode || v.SKULines[0].Qty != 1 {
+			t.Fatalf("生成编码与构成不一致: %+v", v)
+		}
 		seen[v.SKUCode] = true
 	}
 

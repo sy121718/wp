@@ -310,6 +310,9 @@ func (s *Service) GetInventorySettings(ctx context.Context, projectID string) (*
 		return nil, err
 	}
 	row, gerr := s.m.GetInventorySettings(ctx, pid)
+	if gerr != nil && !errors.Is(gerr, gorm.ErrRecordNotFound) {
+		return nil, gerr
+	}
 	if gerr != nil || row == nil {
 		return &inventorycontract.InventorySettings{
 			AlertEnabled: true, DefaultLeadDays: 7, DefaultSafetyDays: 7,
@@ -369,7 +372,8 @@ func (s *Service) SaveInventorySettings(ctx context.Context, projectID string, i
 	})
 }
 
-// upsertSKUMasterTx 在建仓 SKU 时同步 SKU 主档：不存在则建，存在则只补空字段（不覆盖已有主档值）。
+// upsertSKUMasterTx 同步 SKU 主档：不存在则建；存在时 overwrite=true 覆盖非空提交值，
+// overwrite=false 仅补空字段（不覆盖已有主档值）。
 // skuMasterWrite 是「库存行带出 SKU 主档」的一组字段：展示字段 + 低库存预警阈值。
 type skuMasterWrite struct {
 	Name     string
@@ -380,17 +384,17 @@ type skuMasterWrite struct {
 }
 
 func (s *Service) upsertSKUMasterTx(ctx context.Context, tx *gorm.DB, projectID, skuCode string,
-	w skuMasterWrite) error {
+	w skuMasterWrite, overwrite bool) error {
 	existing, err := s.m.GetSKUTx(ctx, tx, projectID, skuCode)
 	if err == nil && existing != nil {
 		var patch inventorymodel.SKUPatch
-		if existing.Name == "" && w.Name != "" {
+		if w.Name != "" && ((overwrite && w.Name != existing.Name) || (!overwrite && existing.Name == "")) {
 			patch.Name = &w.Name
 		}
-		if existing.ImageURL == "" && w.ImageURL != "" {
+		if w.ImageURL != "" && ((overwrite && w.ImageURL != existing.ImageURL) || (!overwrite && existing.ImageURL == "")) {
 			patch.ImageURL = &w.ImageURL
 		}
-		if existing.Barcode == "" && w.Barcode != "" {
+		if w.Barcode != "" && ((overwrite && w.Barcode != existing.Barcode) || (!overwrite && existing.Barcode == "")) {
 			patch.Barcode = &w.Barcode
 		}
 		if w.AlertThreshold != nil && *w.AlertThreshold != existing.AlertFixedThreshold {

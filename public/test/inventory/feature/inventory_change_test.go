@@ -449,6 +449,12 @@ func TestInventoryReasonDictionaryCoversDirections(t *testing.T) {
 			builtinID = r.ID
 		}
 	}
+	disabledStatus, sortOnly := "disabled", 99
+	for _, patch := range []*inventorydto.UpdateReasonReq{{ID: builtinID, ProjectID: f.projectID, Status: &disabledStatus}, {ID: builtinID, ProjectID: f.projectID, Sort: &sortOnly}} {
+		if _, err := f.inventory.UpdateReason(ctx, patch); err == nil || err.Error() != inventoryenums.ErrReasonBuiltin {
+			t.Fatalf("内置原因不允许改状态或排序：%v", err)
+		}
+	}
 	newName := "改名"
 	if _, err = f.inventory.UpdateReason(ctx, &inventorydto.UpdateReasonReq{ID: builtinID, Name: &newName}); err == nil ||
 		err.Error() != inventoryenums.ErrReasonBuiltin {

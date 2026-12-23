@@ -92,7 +92,7 @@ func (s *Service) CreateStock(ctx context.Context, req *inventorydto.CreateStock
 			ImageURL:       strings.TrimSpace(req.ImageURL),
 			Barcode:        strings.TrimSpace(req.Barcode),
 			AlertThreshold: &threshold,
-		}); kerr != nil {
+		}, false); kerr != nil {
 			return kerr
 		}
 		if cerr := s.m.CreateStockRowTx(ctx, tx, row); cerr != nil {
@@ -105,14 +105,12 @@ func (s *Service) CreateStock(ctx context.Context, req *inventorydto.CreateStock
 				return merr
 			}
 		}
-
-		res = s.toStockResp(ctx, row)
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	return res, nil
+	return s.toStockResp(ctx, row), nil
 }
 
 // recordInitialStockMovementTx 为「建仓 SKU 时就带的初始数量」写一条入库流水。

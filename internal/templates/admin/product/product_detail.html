@@ -1,6 +1,4 @@
 {{extends "../layout.html"}}
-{{import "../partials/badge_shell.html"}}
-{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{.Product.Name}}{{end}}
 {{block topbarTitle()}}{{if .Product && .Product.Name != ""}}{{.Product.Name}}{{else}}{{ t("pdTitle", "商品详情") }}{{end}}{{end}}
 {{block body()}}
@@ -58,7 +56,7 @@
             <div class="kv-item"><dt>{{ t("pStatus", "状态") }}</dt><dd>{{badge(statusTone, statusLabel)}}</dd></div>
             <div class="kv-item"><dt>{{ t("pVars", "变体数") }}</dt><dd>{{p.VariantCount}}</dd></div>
             <div class="kv-item"><dt>{{ t("pPriceRange", "价格区间") }}</dt><dd>{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</dd></div>
-            <div class="kv-item"><dt>{{ t("pAttrsTitle", "属性引用") }}</dt><dd>{{if len(p.Attributes) == 0}}<span class="text-mute">—</span>{{else}}{{range _, a := p.Attributes}}{{yield badgeOpen(tone=(a.IsVariation) ? "info" : "mute")}}{{if a.IsVariation}}{{t("pAttrVarBadge", "{name}（参与变体） × {count}", map("name", a.Name, "count", a.ValueCount))}}{{else}}{{t("pAttrBadge", "{name} × {count}", map("name", a.Name, "count", a.ValueCount))}}{{end}}{{yield badgeClose()}}{{end}}{{end}}</dd></div>
+            <div class="kv-item"><dt>{{ t("pAttrsTitle", "属性引用") }}</dt><dd>{{if len(p.Attributes) == 0}}<span class="text-mute">—</span>{{else}}{{range _, a := p.Attributes}}<x-badge :tone='(a.IsVariation) ? "info" : "mute"'>{{if a.IsVariation}}{{t("pAttrVarBadge", "{name}（参与变体） × {count}", map("name", a.Name, "count", a.ValueCount))}}{{else}}{{t("pAttrBadge", "{name} × {count}", map("name", a.Name, "count", a.ValueCount))}}{{end}}</x-badge>{{end}}{{end}}</dd></div>
             <div class="kv-item"><dt>{{ t("pCats", "分类") }}</dt><dd>{{if len(p.Categories) > 0}}{{range i, c := p.Categories}}{{if i > 0}}、{{end}}{{c.Name}}{{end}}{{else}}—{{end}}</dd></div>
             <div class="kv-item"><dt>{{ t("pBrand", "品牌") }}</dt><dd>{{if isset(p.Brand)}}{{p.Brand.Name}}{{else}}—{{end}}</dd></div>
         </dl>
@@ -112,13 +110,13 @@
     </section>
 
     {* 明细区用同一套 tabs_shell：变体 / 评分 / 调价历史三块记录型内容，零脚本切换。 *}
-    {{yield tabsOpen()}}
-        {{yield tabListOpen()}}
-            {{yield tabButton(panel="pd-vars", label=t("pVarsTitle", "变体"), active=true)}}
-            {{yield tabButton(panel="pd-rating", label=t("pRating", "评分"))}}
-            {{yield tabButton(panel="pd-pricehist", label=t("pdPriceHistTab", "调价历史"))}}
-        {{yield tabListClose()}}
-        {{yield tabPanelOpen(panel="pd-vars", active=true)}}
+    <x-tabs>
+        <x-tab-list>
+            <x-tab panel="pd-vars" :label='t("pVarsTitle", "变体")' active />
+            <x-tab panel="pd-rating" :label='t("pRating", "评分")' />
+            <x-tab panel="pd-pricehist" :label='t("pdPriceHistTab", "调价历史")' />
+        </x-tab-list>
+        <x-tab-panel panel="pd-vars" active>
     <section class="card list-card">
         <div class="list-toolbar">
             <span class="card-title">{{ t("pVarsTitle", "变体") }}</span>
@@ -155,12 +153,12 @@
         </div>
     </section>
 
-        {{yield tabPanelClose()}}
-        {{yield tabPanelOpen(panel="pd-rating")}}
+        </x-tab-panel>
+        <x-tab-panel panel="pd-rating">
     <section class="card list-card">
         <div class="list-toolbar">
             <span class="card-title">{{ t("pRating", "评分") }}</span>
-            {{yield badgeOpen(tone="mute")}}{{if p.Rating.HasRating}}<span data-product-rating="{{p.Rating.Rating}}">{{amount(p.Rating.Rating)}}</span>{{t("pRatingCount", "· {count} 条", map("count", p.Rating.RatingCount))}}{{else}}—{{end}}{{yield badgeClose()}}
+            <x-badge tone="mute">{{if p.Rating.HasRating}}<span data-product-rating="{{p.Rating.Rating}}">{{amount(p.Rating.Rating)}}</span>{{t("pRatingCount", "· {count} 条", map("count", p.Rating.RatingCount))}}{{else}}—{{end}}</x-badge>
             <span class="toolbar-spacer"></span>
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.rating", "project", selectedProject, "product", p.ID) }}">{{ t("pdManageRating", "维护评分") }}</a>
         </div>
@@ -183,11 +181,11 @@
         </div>
     </section>
 
-        {{yield tabPanelClose()}}
-        {{yield tabPanelOpen(panel="pd-pricehist")}}
+        </x-tab-panel>
+        <x-tab-panel panel="pd-pricehist">
         <x-widget id="pd-pricehist-widget" :src='queryURL("/admin/products/detail/price-history", "project", selectedProject, "product", p.ID)' trigger="tab" swap="innerHTML" :lines="3" />
-        {{yield tabPanelClose()}}
-    {{yield tabsClose()}}
+        </x-tab-panel>
+    </x-tabs>
 
     {{if canSEO}}
     <section class="card card-body">

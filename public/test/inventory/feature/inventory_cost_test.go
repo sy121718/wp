@@ -86,7 +86,7 @@ func TestInventoryStockCostFromReceipt(t *testing.T) {
 
 	order3 := mustPurchaseOrder(t, f, "PO-COST-3", source.ID, wh.ID,
 		[]purchasedto.PurchaseLineReq{purchaseLine(p, v, 2, 15.25)})
-	if _, err := f.purchase.RegisterReceipt(ctx, &purchasedto.RegisterReceiptReq{
+	if _, err := f.purchase.RegisterReceipt(ctx, &purchasedto.RegisterReceiptReq{AttachmentIDs: []int64{f.voucher(t)},
 		ProjectID: f.projectID, OrderID: order3.ID, RequestID: "cost-receipt-3",
 		Lines: []purchasedto.ReceiptLineReq{{
 			LineID: order3.Lines[0].ID, Quantity: 2, UnitPrice: floatPtr(20.50),

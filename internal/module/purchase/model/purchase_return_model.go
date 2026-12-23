@@ -67,44 +67,61 @@ func (m *Model) InsertPurchaseReturnItemsTx(ctx context.Context, tx *gorm.DB, ro
 	return tx.WithContext(ctx).Create(&rows).Error
 }
 
-// SumReceivedQtyByOrderTx 在事务内按 SKU 汇总指定采购单已收货数量。
-func (m *Model) SumReceivedQtyByOrderTx(ctx context.Context, tx *gorm.DB, projectID, orderID string) (map[string]int, error) {
-	var rows []struct {
-		SKUCode string `gorm:"column:sku_code"`
-		Qty     int    `gorm:"column:qty"`
-	}
-	err := tx.WithContext(ctx).Table("inventory_purchase_receipt_items AS i").
-		Select("UPPER(i.sku_code) AS sku_code, COALESCE(SUM(i.quantity), 0) AS qty").
-		Joins("JOIN inventory_purchase_receipts AS r ON r.id = i.receipt_id").
-		Where("r.order_id = ? AND r.project_id = ?", orderID, projectID).
-		Group("UPPER(i.sku_code)").Scan(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string]int, len(rows))
-	for _, r := range rows {
-		out[r.SKUCode] = r.Qty
-	}
-	return out, nil
+// ReturnReceiptLine 保留实际收货仓与每次收货的冻结成本。
+type ReturnReceiptLine struct {
+	WarehouseID  string
+	SKUCode      string `gorm:"column:sku_code"`
+	Quantity     int
+	BaseUnitCost *float64
 }
 
-// SumReturnedQtyByOrderTx 在事务内按 SKU 汇总指定采购单历史已退货数量。
-func (m *Model) SumReturnedQtyByOrderTx(ctx context.Context, tx *gorm.DB, projectID, orderID string) (map[string]int, error) {
-	var rows []struct {
-		SKUCode string `gorm:"column:sku_code"`
-		Qty     int    `gorm:"column:qty"`
-	}
+func (m *Model) ReturnReceiptLinesTx(ctx context.Context, tx *gorm.DB, projectID, orderID, status string) ([]ReturnReceiptLine, error) {
+	var rows []ReturnReceiptLine
+	err := tx.WithContext(ctx).Table("inventory_purchase_receipt_items AS i").
+		Select("r.warehouse_id, i.sku_code, i.quantity, i.base_unit_cost").
+		Joins("JOIN inventory_purchase_receipts AS r ON r.id = i.receipt_id AND r.project_id = i.project_id").
+		Where("r.order_id = ? AND r.project_id = ? AND r.status = ?", orderID, projectID, status).
+		Order("i.create_time ASC, i.id ASC").Scan(&rows).Error
+	return rows, err
+}
+
+type ReturnedQuantity struct {
+	WarehouseID string
+	SKUCode     string `gorm:"column:sku_code"`
+	Quantity    int
+}
+
+func (m *Model) SumReturnedQtyByOrderTx(ctx context.Context, tx *gorm.DB, projectID, orderID string) ([]ReturnedQuantity, error) {
+	var rows []ReturnedQuantity
 	err := tx.WithContext(ctx).Table("inventory_purchase_return_items AS i").
-		Select("UPPER(i.sku_code) AS sku_code, COALESCE(SUM(i.quantity), 0) AS qty").
-		Joins("JOIN inventory_purchase_returns AS r ON r.id = i.return_id").
+		Select("r.warehouse_id, i.sku_code, SUM(i.quantity) AS quantity").
+		Joins("JOIN inventory_purchase_returns AS r ON r.id = i.return_id AND r.project_id = i.project_id").
 		Where("r.order_id = ? AND r.project_id = ?", orderID, projectID).
-		Group("UPPER(i.sku_code)").Scan(&rows).Error
+		Group("r.warehouse_id, i.sku_code").Scan(&rows).Error
+	return rows, err
+}
+
+// ReturnCreditByOrder 按关联采购单汇总已冻结退货的主币种金额，供冲减应付余额与账龄。
+func (m *Model) ReturnCreditByOrder(ctx context.Context, projectID string) (map[string]float64, error) {
+	type creditRow struct {
+		OrderID   string  `gorm:"column:order_id"`
+		BaseTotal float64 `gorm:"column:base_total"`
+	}
+	var rows []creditRow
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Table("inventory_purchase_returns").
+			Select("order_id::text AS order_id, COALESCE(SUM(base_total), 0) AS base_total").
+			Where("project_id = ? AND order_id IS NOT NULL", projectID).
+			Group("order_id").Scan(&rows).Error
+	})
 	if err != nil {
 		return nil, err
 	}
-	out := make(map[string]int, len(rows))
+	out := make(map[string]float64, len(rows))
 	for _, r := range rows {
-		out[r.SKUCode] = r.Qty
+		if r.OrderID != "" && r.BaseTotal > 0 {
+			out[r.OrderID] = r.BaseTotal
+		}
 	}
 	return out, nil
 }

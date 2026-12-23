@@ -6,6 +6,7 @@ import (
 	"fmt"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/utils"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -327,12 +328,13 @@ func (s *Service) ListTagProducts(ctx context.Context, req *productdto.ListTagPr
 		return nil, cerr
 	}
 
-	page = pagination.ClampPage(page, size, total)
+	paging := pagination.NewPage(total, page, size)
+	page = paging.Page
 	rows, lerr := s.m.ListProductsByTagPage(ctx, tag.ID, projectID, (page-1)*size, size)
 	if lerr != nil {
 		return nil, lerr
 	}
-	return &productdto.TagProductsListResp{
+	return &productdto.TagProductsListResp{Pagination: paging,
 		TagID: tag.ID, TagName: tag.Name,
 		Total: int(total), Page: page, PageSize: size,
 		Items: toTagProductResps(rows),
@@ -347,22 +349,28 @@ func (s *Service) DeleteTag(ctx context.Context, req *productdto.DeleteTagReq) (
 	if err != nil {
 		return err
 	}
-	tag, gerr := s.m.GetTag(ctx, req.ID, projectID)
-	if gerr != nil {
-		return mapTagNotFound(gerr)
-	}
-	ref, rerr := s.crossProjectRefs(ctx, func(ids []string) (*productmodel.CrossProjectRef, error) {
-		return s.m.ProductRefsByTag(ctx, req.ID, ids)
-	})
-	if rerr != nil {
-		return rerr
-	}
-	if others := ref.Outside(tag.ProjectID); others.Referenced() {
-		return crossProjectRefBlocked(productenums.ErrTagCrossProject, others)
+	scope, err := s.crossProjectRefScope(ctx)
+	if err != nil {
+		return err
 	}
 	now := time.Now().UTC()
 	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
-
+		if serr := s.productWriteScopeTx(ctx, tx, projectID); serr != nil {
+			return serr
+		}
+		scoped := *s
+		scoped.m = productmodel.NewModel(tx)
+		tag, gerr := scoped.m.GetTagTx(ctx, tx, req.ID, projectID)
+		if gerr != nil {
+			return mapTagNotFound(gerr)
+		}
+		ref, rerr := scoped.m.ProductRefsByTag(ctx, req.ID, scope)
+		if rerr != nil {
+			return rerr
+		}
+		if others := ref.Outside(tag.ProjectID); others.Referenced() {
+			return crossProjectRefBlocked(productenums.ErrTagCrossProject, others)
+		}
 		if serr := s.productWriteScopeTx(ctx, tx, tag.ProjectID); serr != nil {
 			return serr
 		}
@@ -762,7 +770,7 @@ var tagRules = []*tagRule{
 				}
 				maxV = &v
 			}
-			return m.ListProductIDsByVariantPrice(ctx, minV, maxV)
+			return m.ListProductIDsByVariantPrice(ctx, projectID, minV, maxV)
 		},
 	},
 	{
@@ -779,7 +787,7 @@ var tagRules = []*tagRule{
 			return json.RawMessage("{}"), nil
 		},
 		Evaluate: func(ctx context.Context, m *productmodel.Model, projectID string, params json.RawMessage) ([]string, error) {
-			return m.ListProductIDsWithDiscount(ctx)
+			return m.ListProductIDsWithDiscount(ctx, projectID)
 		},
 	},
 }
@@ -884,8 +892,19 @@ func ruleFloat(raw json.RawMessage, key string) (v float64, err error) {
 	if s == "" {
 		return 0, ruleParamsErr(i18n.ErrorDetail(productenums.DetailTagParamNotNumber, "field", key))
 	}
+	// 前端表单序列化可能产生 JSON 字符串数字（如 "7" / "19.9"），先解引用再解析。
+	if len(s) >= 2 && s[0] == '"' && s[len(s)-1] == '"' {
+		var unquoted string
+		if uerr := json.Unmarshal(raw, &unquoted); uerr != nil {
+			return 0, ruleParamsErr(i18n.ErrorDetail(productenums.DetailTagParamNotNumber, "field", key))
+		}
+		s = strings.TrimSpace(unquoted)
+		if s == "" {
+			return 0, ruleParamsErr(i18n.ErrorDetail(productenums.DetailTagParamNotNumber, "field", key))
+		}
+	}
 	f, ferr := strconv.ParseFloat(s, 64)
-	if ferr != nil {
+	if ferr != nil || math.IsNaN(f) || math.IsInf(f, 0) {
 		return 0, ruleParamsErr(i18n.ErrorDetail(productenums.DetailTagParamNotNumber, "field", key))
 	}
 	return f, nil

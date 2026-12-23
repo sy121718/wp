@@ -345,21 +345,28 @@ func (m *Model) ListProductIDsPublishedSince(ctx context.Context, projectID, sta
 	return ids, err
 }
 
-func (m *Model) ListProductIDsByVariantPrice(ctx context.Context, min, max *float64) (ids []string, err error) {
-	q := m.VariantDB(ctx).Where("enabled = ?", true)
-	if min != nil {
-		q = q.Where("price >= ?", *min)
-	}
-	if max != nil {
-		q = q.Where("price <= ?", *max)
-	}
-	err = q.Distinct().Pluck("product_id", &ids).Error
+func (m *Model) ListProductIDsByVariantPrice(ctx context.Context, projectID string, min, max *float64) (ids []string, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := tx.WithContext(ctx).Model(&VariantEntity{}).
+			Joins("JOIN products ON products.id = product_variants.product_id").
+			Where("products.project_id = ? AND product_variants.enabled = ?", projectID, true)
+		if min != nil {
+			q = q.Where("product_variants.price >= ?", *min)
+		}
+		if max != nil {
+			q = q.Where("product_variants.price <= ?", *max)
+		}
+		return q.Distinct().Pluck("product_variants.product_id", &ids).Error
+	})
 	return ids, err
 }
 
-func (m *Model) ListProductIDsWithDiscount(ctx context.Context) (ids []string, err error) {
-	err = m.VariantDB(ctx).
-		Where("enabled = ? AND compare_price IS NOT NULL AND compare_price > price", true).
-		Distinct().Pluck("product_id", &ids).Error
+func (m *Model) ListProductIDsWithDiscount(ctx context.Context, projectID string) (ids []string, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&VariantEntity{}).
+			Joins("JOIN products ON products.id = product_variants.product_id").
+			Where("products.project_id = ? AND product_variants.enabled = ? AND product_variants.compare_price IS NOT NULL AND product_variants.compare_price > product_variants.price", projectID, true).
+			Distinct().Pluck("product_variants.product_id", &ids).Error
+	})
 	return ids, err
 }

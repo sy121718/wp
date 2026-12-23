@@ -24,7 +24,7 @@
         <div class="attach-pick" data-attach-pick>
             <div class="attach-grid" data-attach-grid></div>
             <p class="attach-empty" data-attach-empty>{{ t("invTrAttachNil", "还没有选凭证") }}</p>
-            <button type="button" class="btn btn-sm" data-attach-add>{{ t("impSheetPick", "从媒体库选表格") }}</button>
+            <x-button class="btn btn-sm" data-attach-add>{{ t("impSheetPick", "从媒体库选表格") }}</x-button>
             {* 只接受一张表：attachmentId 单值。 *}
             <div data-attach-values data-attach-name="attachmentId"></div>
         </div>
@@ -34,7 +34,7 @@
     </div>
 
     <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
+        <x-button class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</x-button>
         <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("impPreview", "解析并核对") }}</button>
     </div>
 </form>

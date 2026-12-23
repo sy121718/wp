@@ -19,10 +19,10 @@
     </div>
     <div class="form-group">
         <label class="form-label" for="tr-approve-remark">{{t("invTrRemark", "备注")}}</label>
-        <input class="form-input" id="tr-approve-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+        <x-input id="tr-approve-remark" type="text" name="remark" maxlength="200" autocomplete="off" />
     </div>
     <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
+        <x-button class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</x-button>
         {{if canAccess("/api/inventory/transfer/approve", "POST")}}
         <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("invTrApprSubmit", "确认同意")}}</button>
         {{end}}
@@ -40,7 +40,7 @@
         <textarea class="form-textarea" id="tr-reject-reason" name="reason" rows="3" required maxlength="500" placeholder="{{t("trRejectWhyHint", "写清楚为什么调不了：库存不够 / 目标仓满了 / 换个仓再提……")}}"></textarea>
     </div>
     <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
+        <x-button class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</x-button>
         {{if canAccess("/api/inventory/transfer/reject", "POST")}}
         <button type="submit" class="btn btn-danger" data-requires-js hidden disabled>{{t("invTrRejectSend", "确认驳回")}}</button>
         {{end}}
@@ -59,16 +59,16 @@
         <div class="attach-pick" data-attach-pick>
             <div class="attach-grid" data-attach-grid></div>
             <p class="attach-empty" data-attach-empty>{{t("invTrAttachNil", "还没有选凭证")}}</p>
-            <button type="button" class="btn btn-sm" data-attach-add>{{t("invTrAttachAdd", "从媒体库选凭证")}}</button>
+            <x-button class="btn btn-sm" data-attach-add>{{t("invTrAttachAdd", "从媒体库选凭证")}}</x-button>
             <div data-attach-values data-attach-name="attachmentIds"></div>
         </div>
     </div>
     <div class="form-group">
         <label class="form-label" for="tr-ship-remark">{{t("invTrRemark", "备注")}}</label>
-        <input class="form-input" id="tr-ship-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+        <x-input id="tr-ship-remark" type="text" name="remark" maxlength="200" autocomplete="off" />
     </div>
     <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
+        <x-button class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</x-button>
         {{if canAccess("/api/inventory/transfer/ship", "POST")}}
         <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("invTrShipSubmit", "确认出货")}}</button>
         {{end}}
@@ -103,16 +103,16 @@
         <div class="attach-pick" data-attach-pick>
             <div class="attach-grid" data-attach-grid></div>
             <p class="attach-empty" data-attach-empty>{{t("invTrAttachNil", "还没有选凭证")}}</p>
-            <button type="button" class="btn btn-sm" data-attach-add>{{t("invTrAttachAdd", "从媒体库选凭证")}}</button>
+            <x-button class="btn btn-sm" data-attach-add>{{t("invTrAttachAdd", "从媒体库选凭证")}}</x-button>
             <div data-attach-values data-attach-name="attachmentIds"></div>
         </div>
     </div>
     <div class="form-group">
         <label class="form-label" for="tr-receive-remark">{{t("invTrRemark", "备注")}}</label>
-        <input class="form-input" id="tr-receive-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+        <x-input id="tr-receive-remark" type="text" name="remark" maxlength="200" autocomplete="off" />
     </div>
     <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
+        <x-button class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</x-button>
         {{if canAccess("/api/inventory/transfer/receive", "POST")}}
         <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("invTrRecvSubmit", "确认签收")}}</button>
         {{end}}

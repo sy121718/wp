@@ -14,8 +14,8 @@
             {{if len(cfWarehouses) == 0}}
             <p class="form-hint">{{t("errNoDefaultWh", "该工程没有默认仓可兜底，请先建一个仓库并设为默认仓")}} {{if canAccess("/api/inventory/warehouse/create", "POST")}}<a href="{{ queryURL("/admin/inventory/warehouses", "project", cfProject) }}" target="_blank" rel="noopener">{{t("whTitle", "仓库管理")}}</a>{{end}}</p>
             {{end}}
-            <input type="text" class="form-input" name="name" placeholder="{{ t("pNamePh", "商品名称") }}" required>
-            <input type="text" class="form-input" name="slug" placeholder="{{ t("pSlugPh", "URL 段（留空自动生成）") }}">
+            <x-input type="text" name="name" :placeholder='t("pNamePh", "商品名称")' required />
+            <x-input type="text" name="slug" :placeholder='t("pSlugPh", "URL 段（留空自动生成）")' />
 
             <label class="form-label" for="create-sku">{{ t("pSkuLabel", "SKU 编码") }}</label>
             <div class="form-inline">
@@ -45,8 +45,7 @@
             <label class="var-value">
                 <input type="checkbox" data-default-price-switch> {{t("pNewSetDefPrice", "设置默认价格")}}
             </label>
-            <input type="number" class="form-input" name="defaultPrice" data-default-price-input min="0" step="any" disabled
-                   placeholder="{{t("pDefPrice", "默认价格（首个变体继承）")}}">
+            <x-input type="number" name="defaultPrice" data-default-price-input min="0" step="any" disabled :placeholder='t("pDefPrice", "默认价格（首个变体继承）")' />
 
             {{if isset(.Attributes)}}
             {{if len(.Attributes) > 0}}

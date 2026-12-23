@@ -13,7 +13,6 @@ type deductCandidate struct {
 	warehouseID   string
 	skuCode       string
 	available     int
-	reserved      int
 	trackQuantity bool
 	take          int
 }
@@ -90,7 +89,7 @@ func (s *Service) assignDeductWarehouses(ctx context.Context, projectID, directi
 		return nil, err
 	}
 
-	byVar, bySKU := indexDeductCandidates(candidates, 1)
+	byVar, bySKU := indexDeductCandidates(candidates)
 	out := make([]inventorydto.StockChangeLineReq, len(lines))
 	copy(out, lines)
 
@@ -122,7 +121,7 @@ func (s *Service) assignDeductWarehouses(ctx context.Context, projectID, directi
 	return out, nil
 }
 
-func indexDeductCandidates(candidates []*deductCandidate, sign int) (byVar, bySKU map[string][]deductCandidate) {
+func indexDeductCandidates(candidates []*deductCandidate) (byVar, bySKU map[string][]deductCandidate) {
 	byVar = make(map[string][]deductCandidate, len(candidates))
 	bySKU = make(map[string][]deductCandidate, len(candidates))
 	for _, c := range candidates {
@@ -130,9 +129,6 @@ func indexDeductCandidates(candidates []*deductCandidate, sign int) (byVar, bySK
 			continue
 		}
 		entry := *c
-		if sign < 0 {
-			entry.available = c.reserved
-		}
 		if entry.variantID != "" {
 			byVar[entry.variantID] = append(byVar[entry.variantID], entry)
 		}
@@ -145,15 +141,12 @@ func indexDeductCandidates(candidates []*deductCandidate, sign int) (byVar, bySK
 
 func pickDeductCandidates(variantID, skuCode string, byVar, bySKU map[string][]deductCandidate) ([]deductCandidate, string) {
 	sku := strings.ToUpper(strings.TrimSpace(skuCode))
-	if sku != "" && len(bySKU[sku]) > 0 {
+	if sku != "" {
 		return bySKU[sku], "sku:" + sku
 	}
 	v := strings.TrimSpace(variantID)
 	if v != "" && len(byVar[v]) > 0 {
 		return byVar[v], "var:" + v
-	}
-	if sku != "" {
-		return nil, "sku:" + sku
 	}
 	return nil, "var:" + v
 }
@@ -177,7 +170,7 @@ func (s *Service) deductCandidatesOf(ctx context.Context, projectID string, vari
 		}
 		out = append(out, &deductCandidate{
 			variantID: vid, warehouseID: r.WarehouseID, skuCode: sku,
-			available: availableOf(r.Quantity, r.ReservedQuantity), reserved: r.ReservedQuantity,
+			available:     availableOf(r.Quantity, r.ReservedQuantity),
 			trackQuantity: r.TrackQuantity,
 		})
 	}

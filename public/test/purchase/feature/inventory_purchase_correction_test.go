@@ -8,13 +8,13 @@ import (
 	correctionservice "go_wp/internal/module/correction/service"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
-	purchasehttp "go_wp/internal/module/purchase/inbound/http"
+	purchaseservice "go_wp/internal/module/purchase/service"
 )
 
 // 阶段 C：采购单收齐即冻结，录错只能走更正框架白名单；
 // 更正运费只生成新版本、不回改库存成本，也不提供解冻入口。
 func TestPurchaseOrderCorrectionKeepsStockCost(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -34,7 +34,12 @@ func TestPurchaseOrderCorrectionKeepsStockCost(t *testing.T) {
 	beforeCost := purchaseStockCost(t, f, v.ID, wh.ID)
 
 	corr := correctionservice.NewService(f.db)
-	purchasehttp.RegisterPurchaseCorrections(corr)
+	purchaseservice.RegisterPurchaseCorrections(corr)
+	for key, invalid := range map[string]string{"shipping_fee": "-9", "tax_fee": "0.123", "other_fee": "99999999999.99", "expected_at": "2026-02-31"} {
+		if _, err := corr.Correct(ctx, &correctioncontract.CorrectReq{ProjectID: f.projectID, DocType: "purchase_order", DocID: order.ID, Reason: "更正", Changes: map[string]string{key: invalid}}); err == nil {
+			t.Fatalf("无效更正 %s=%s", key, invalid)
+		}
+	}
 	v0, err := corr.Correct(ctx, &correctioncontract.CorrectReq{ProjectID: f.projectID, DocType: "purchase_order", DocID: order.ID,
 		Reason: "运费录入有误", Changes: map[string]string{"shipping_fee": "88.00"}})
 	if err != nil {

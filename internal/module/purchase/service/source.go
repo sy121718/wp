@@ -41,6 +41,9 @@ func (s *Service) CreateSource(ctx context.Context, req *purchasedto.CreateSourc
 	if err != nil {
 		return nil, err
 	}
+	if req.PaymentTermDays < 0 {
+		return nil, purchaseenums.Err(purchaseenums.ErrInvalidParam)
+	}
 	sourceType, err := normalizeSourceType(req.Type)
 	if err != nil {
 		return nil, err
@@ -293,6 +296,11 @@ func (s *Service) CountSources(ctx context.Context, req *purchasedto.ListSourceR
 }
 
 func (s *Service) ListSourcesPage(ctx context.Context, req *purchasedto.ListSourceReq) (*purchasedto.SourcePageResp, error) {
+	if req != nil && req.Size <= 0 {
+		copyReq := *req
+		copyReq.Size = 200
+		req = &copyReq
+	}
 	filter, page, size, err := s.sourceFilter(ctx, req)
 	if err != nil {
 		return nil, err
@@ -301,13 +309,15 @@ func (s *Service) ListSourcesPage(ctx context.Context, req *purchasedto.ListSour
 	if err != nil {
 		return nil, err
 	}
-	page = pagination.ClampPage(page, size, total)
+	pg := pagination.NewPage(total, page, size)
+	page = pg.Page
 	if total == 0 {
 		return &purchasedto.SourcePageResp{
-			List:  []*purchasedto.SourceResp{},
-			Total: 0,
-			Page:  1,
-			Limit: size,
+			Pagination: pg,
+			List:       []*purchasedto.SourceResp{},
+			Total:      0,
+			Page:       1,
+			Limit:      size,
 		}, nil
 	}
 	rows, err := s.m.ListSources(ctx, filter, size, pagination.PageOffset(page, size))
@@ -319,10 +329,11 @@ func (s *Service) ListSourcesPage(ctx context.Context, req *purchasedto.ListSour
 		list = append(list, toSourceResp(e))
 	}
 	return &purchasedto.SourcePageResp{
-		List:  list,
-		Total: total,
-		Page:  page,
-		Limit: size,
+		Pagination: pg,
+		List:       list,
+		Total:      total,
+		Page:       page,
+		Limit:      size,
 	}, nil
 }
 

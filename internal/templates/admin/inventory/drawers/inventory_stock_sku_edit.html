@@ -14,19 +14,19 @@
     <div class="form-grid">
         <div class="form-field">
             <label class="form-label" for="sku-edit-name">{{ t("skuName", "商品名称") }}</label>
-            <input class="form-input" id="sku-edit-name" type="text" name="name" value="{{r.Name}}" autocomplete="off" maxlength="200">
+            <x-input id="sku-edit-name" type="text" name="name" :value='r.Name' autocomplete="off" maxlength="200" />
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-edit-external">{{ t("skuColExtSku", "外部编码") }}</label>
-            <input class="form-input" id="sku-edit-external" type="text" name="externalSku" value="{{r.ExternalSKU}}" autocomplete="off" maxlength="128">
+            <x-input id="sku-edit-external" type="text" name="externalSku" :value='r.ExternalSKU' autocomplete="off" maxlength="128" />
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-edit-barcode">{{ t("skuBarcode", "条码") }}</label>
-            <input class="form-input" id="sku-edit-barcode" type="text" name="barcode" value="{{r.Barcode}}" autocomplete="off" maxlength="64">
+            <x-input id="sku-edit-barcode" type="text" name="barcode" :value='r.Barcode' autocomplete="off" maxlength="64" />
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-edit-image">{{ t("skuImageUrl", "图片地址") }}</label>
-            <input class="form-input" id="sku-edit-image" type="text" name="imageUrl" value="{{r.ImageURL}}" autocomplete="off" maxlength="512">
+            <x-input id="sku-edit-image" type="text" name="imageUrl" :value='r.ImageURL' autocomplete="off" maxlength="512" />
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-edit-alert">{{ t("invAlert", "预警阈值") }}</label>
@@ -35,7 +35,7 @@
         </div>
 <div class="form-field">
             <label class="form-label" for="sku-edit-freight">{{ t("skuColFreight", "运费") }}</label>
-            <input class="form-input" id="sku-edit-freight" type="text" name="freightPrice" value="{{r.FreightText}}" inputmode="decimal" autocomplete="off">
+            <x-input id="sku-edit-freight" type="text" name="freightPrice" :value='r.FreightText' inputmode="decimal" autocomplete="off" />
         </div>
 <div class="form-field">
             <label class="form-label" for="sku-edit-status">{{ t("invColStatus", "状态") }}</label>
@@ -51,7 +51,7 @@
         </div>
     </div>
     <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
+        <x-button class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</x-button>
         {{if canAccess("/api/inventory/stock/change", "POST")}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("uiActionSave", "保存") }}</button>{{end}}
     </div>
 </form>

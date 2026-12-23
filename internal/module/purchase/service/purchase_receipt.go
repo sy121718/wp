@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -20,6 +21,40 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 )
+
+// SubmitReceipt 接收已通过绑定校验的整组收货行。空数量或零数量表示本批不收该行。
+func (s *Service) SubmitReceipt(ctx context.Context, form *purchasedto.PurchaseReceiptFormReq, operatorID string) error {
+	req, err := receiptRequest(form, operatorID)
+	if err != nil {
+		return err
+	}
+	_, err = s.RegisterReceipt(ctx, req)
+	return err
+}
+
+func receiptRequest(form *purchasedto.PurchaseReceiptFormReq, operatorID string) (*purchasedto.RegisterReceiptReq, error) {
+	if err := form.Validate(); err != nil {
+		return nil, err
+	}
+	req := &purchasedto.RegisterReceiptReq{
+		ProjectID: strings.TrimSpace(form.ProjectID), OrderID: strings.TrimSpace(form.OrderID),
+		WarehouseID: strings.TrimSpace(form.WarehouseID), RequestID: strings.TrimSpace(form.RequestID),
+		Remark: strings.TrimSpace(form.Remark), OperatorID: operatorID, AttachmentIDs: form.AttachmentIDs,
+	}
+	for i, id := range form.LineID {
+		qty, _ := strconv.Atoi(strings.TrimSpace(form.Quantity[i]))
+		if qty == 0 {
+			continue
+		}
+		line := purchasedto.ReceiptLineReq{LineID: strings.TrimSpace(id), Quantity: qty}
+		if raw := strings.TrimSpace(form.UnitPrice[i]); raw != "" {
+			price, _ := strconv.ParseFloat(raw, 64)
+			line.UnitPrice = &price
+		}
+		req.Lines = append(req.Lines, line)
+	}
+	return req, nil
+}
 
 // 采购入库：收货登记、生产入库、成本回写与收货记录查询。
 func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.RegisterReceiptReq) (res *purchasedto.ReceiptResp, err error) {
@@ -54,12 +89,16 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 	if req.ReceivedAt != nil {
 		receivedAt = req.ReceivedAt.Time().UTC()
 	}
-	if ps, serr := s.m.GetPurchaseSettings(ctx, projectID); serr == nil && ps != nil && ps.RequireReceiptVoucher && len(req.AttachmentIDs) == 0 {
-		return nil, purchaseenums.Err(purchaseenums.ErrAttachmentRequired)
+	ps, serr := s.purchaseSettingsOf(ctx, projectID)
+	if serr != nil {
+		return nil, serr
 	}
-	attachmentIDs, aerr := s.resolveReceiptAttachments(ctx, projectID, req.AttachmentIDs)
+	attachmentIDs, aerr := s.resolveReceiptAttachments(ctx, req.AttachmentIDs)
 	if aerr != nil {
 		return nil, aerr
+	}
+	if ps.RequireReceiptVoucher && len(attachmentIDs) == 0 {
+		return nil, purchaseenums.Err(purchaseenums.ErrAttachmentRequired)
 	}
 
 	var (
@@ -568,9 +607,8 @@ func feeOrZero(v *float64) float64 {
 }
 
 // resolveReceiptAttachments 校验收货凭证：给了就必须在媒体库里真实存在。
-// 本批不强制「至少一张」（任务书把强制凭证放在订单出库那一环）；
-// 采购收货允许先录数量、凭证后补，这里只保证写进单据的引用都真的指向一张图。
-func (s *Service) resolveReceiptAttachments(ctx context.Context, projectID string, ids []int64) ([]int64, error) {
+// 工程设置决定是否必填，媒体库是全局资源。只对校验后的有效凭证集合判空。
+func (s *Service) resolveReceiptAttachments(ctx context.Context, ids []int64) ([]int64, error) {
 	out := make([]int64, 0, len(ids))
 	seen := make(map[int64]bool, len(ids))
 	for _, id := range ids {

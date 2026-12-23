@@ -210,7 +210,7 @@ func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.Invent
 	pages.Fragment().POST("/inventory/outbound/ship", mw.CasbinMiddlewareForPath("/api/inventory/outbound/ship"), outboundPages.ShipOutbound).Name("admin.inventory.outboundShip")
 	// 只读详情挂在两个列表页各自的授权下：从哪个页面点开，就按那个页面的权限判。
 	pages.Fragment().GET("/inventory/outbound/detail", mw.PageAuthz("/admin/inventory/outbound"), outboundPages.OutboundDetailForm).Name("admin.inventory.outboundDetail")
-	pages.Fragment().GET("/inventory/return-inbound/detail", mw.PageAuthz("/admin/inventory/return-inbound"), outboundPages.OutboundDetailForm).Name("admin.inventory.returnInboundDetail")
+	pages.Fragment().GET("/inventory/return-inbound/detail", mw.PageAuthz("/admin/inventory/return-inbound"), outboundPages.ReturnInboundDetailForm).Name("admin.inventory.returnInboundDetail")
 	pages.Fragment().GET("/inventory/return-inbound/receive-form", mw.PageAuthzAs("/api/inventory/return-inbound/receive", "POST"), outboundPages.ReturnInboundReceiveForm).Name("admin.inventory.returnInboundReceiveForm")
 	pages.Fragment().POST("/inventory/return-inbound/receive", mw.CasbinMiddlewareForPath("/api/inventory/return-inbound/receive"), outboundPages.ReceiveReturnInbound).Name("admin.inventory.returnInboundReceive")
 
@@ -245,6 +245,7 @@ func Manifest() modulekit.Manifest {
 			"inventory_stock_movements",
 			"inventory_stock_movements_default",
 			"inventory_stocks",
+			"inventory_reservations",
 			"inventory_transfer_attachments",
 			"inventory_transfer_items",
 			"inventory_transfers",

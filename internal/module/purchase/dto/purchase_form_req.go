@@ -1,8 +1,11 @@
 package purchasedto
 
 import (
+	"math"
 	"strconv"
 	"strings"
+
+	purchaseenums "go_wp/internal/module/purchase/enums"
 )
 
 type PurchaseCreateFormReq struct {
@@ -84,33 +87,25 @@ type PurchaseReceiptFormReq struct {
 	AttachmentIDs []int64 `form:"attachmentIds"`
 }
 
-func (r *PurchaseReceiptFormReq) RegisterReq(operatorID string) *RegisterReceiptReq {
-	lines := make([]ReceiptLineReq, 0, len(r.LineID))
-	for i, rawLineID := range r.LineID {
-		lineID := strings.TrimSpace(rawLineID)
-		if lineID == "" {
-			continue
-		}
-		quantity := formInt(formArrayAt(r.Quantity, i), 0)
-		if quantity <= 0 {
-			continue
-		}
-		line := ReceiptLineReq{LineID: lineID, Quantity: quantity}
-		if price, ok := parseFloatOK(formArrayAt(r.UnitPrice, i)); ok {
-			line.UnitPrice = &price
-		}
-		lines = append(lines, line)
+func (r *PurchaseReceiptFormReq) Validate() error {
+	if r == nil || len(r.LineID) != len(r.Quantity) || len(r.LineID) != len(r.UnitPrice) {
+		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
-	return &RegisterReceiptReq{
-		ProjectID:     strings.TrimSpace(r.ProjectID),
-		OrderID:       strings.TrimSpace(r.OrderID),
-		WarehouseID:   strings.TrimSpace(r.WarehouseID),
-		RequestID:     strings.TrimSpace(r.RequestID),
-		Remark:        strings.TrimSpace(r.Remark),
-		OperatorID:    operatorID,
-		AttachmentIDs: r.AttachmentIDs,
-		Lines:         lines,
+	for i, id := range r.LineID {
+		if strings.TrimSpace(id) == "" {
+			return purchaseenums.Err(purchaseenums.ErrInvalidParam)
+		}
+		if strings.TrimSpace(r.Quantity[i]) != "" && formInt(r.Quantity[i], -1) < 0 {
+			return purchaseenums.Err(purchaseenums.ErrReceiptQuantityInvalid)
+		}
+		if strings.TrimSpace(r.UnitPrice[i]) != "" {
+			price, ok := parseFloatOK(r.UnitPrice[i])
+			if !ok || price <= 0 || math.IsNaN(price) || math.IsInf(price, 0) {
+				return purchaseenums.Err(purchaseenums.ErrPurchasePriceInvalid)
+			}
+		}
 	}
+	return nil
 }
 
 type ProductionFormReq struct {

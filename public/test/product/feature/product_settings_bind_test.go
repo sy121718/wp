@@ -7,10 +7,11 @@ import (
 
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	presentationdto "go_wp/internal/module/presentation/dto"
+	productdto "go_wp/internal/module/product/dto"
+	projectdto "go_wp/internal/module/project/dto"
 )
 
 // 设置页勾选默认详情模板 → 新建实例按新默认发布；已有实例走单条切换后重发布换排版。
-// handler 侧只做 ParseForm→Activate→设置审计（渲染与角色校验见同模块单测），
 // 这里验证勾选真正生效的链路：默认模板解析、重新发布、产物字节变化。
 func TestProductSettingsTemplateBindRepublishesDetail(t *testing.T) {
 	f := newDetailFixture(t)
@@ -30,7 +31,25 @@ func TestProductSettingsTemplateBindRepublishesDetail(t *testing.T) {
 		t.Fatalf("首次发布应使用绑定前的默认模板，实际: %s", html)
 	}
 
-	if _, err := f.templates.Activate(ctx, &contenttemplatedto.ActivateReq{ID: after.ID}); err != nil {
+	other, err := f.projects.Create(ctx, &projectdto.CreateReq{Name: "另一个工程"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ pid, role, name string }{
+		{other.ID, "detail", "跨工程"},
+		{f.projectID, "archive", "角色错配"},
+		{"", "detail", "工程缺失"},
+		{f.projectID, "detail", "审计写入失败\x00"},
+	} {
+		if err := f.products.BindFrontTemplate(ctx, &productdto.ProductTemplateBindFormReq{ProjectID: tc.pid, Role: tc.role, TemplateID: after.ID}, 1, tc.name); err == nil {
+			t.Fatalf("应拒绝 %q", tc.name)
+		}
+		got, err := f.templates.ResolveTemplateScoped(ctx, f.projectID, "product")
+		if err != nil || got.TemplateID != before.ID {
+			t.Fatalf("%q 失败后默认模板被改变 %v %v", tc.name, got, err)
+		}
+	}
+	if err := f.products.BindFrontTemplate(ctx, &productdto.ProductTemplateBindFormReq{ProjectID: f.projectID, Role: "detail", TemplateID: after.ID}, 1, "管理员"); err != nil {
 		t.Fatalf("切换默认商品详情模板失败: %v", err)
 	}
 	resolved, err := f.templates.ResolveTemplateScoped(ctx, f.projectID, "product")

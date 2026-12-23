@@ -49,8 +49,8 @@ type ProductSettingsFormReq struct {
 
 // ProductTemplateBindForm 是「前端模板绑定」切换表单。
 type ProductTemplateBindFormReq struct {
-	ProjectID  string `form:"projectId"`
-	Role       string `form:"role"`
+	ProjectID  string `form:"projectId" binding:"required"`
+	Role       string `form:"role" binding:"required,oneof=detail archive"`
 	TemplateID string `form:"templateId" binding:"required"`
 }
 

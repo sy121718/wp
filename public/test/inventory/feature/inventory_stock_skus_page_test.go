@@ -200,3 +200,34 @@ func TestStockSKUsPageEmptyState(t *testing.T) {
 }
 
 var _ = httptest.NewRecorder
+
+func TestInventoryStockActorFromSession(t *testing.T) {
+	router, f := newStockSKUsPageEngine(t)
+	if router == nil {
+		return
+	}
+	wh := f.createWarehouse(t, "SZ", "苏州仓", true)
+	group := router.Group("/actor")
+	group.Use(func(c *web.Ctx) { c.Set("user_id", int64(123)); c.Set("username", "仓管"); c.Next() })
+	h := inventoryhttp.NewHandle(f.inventory)
+	group.Group("").Fragment().POST("/create", h.InventoryStockCreate)
+	group.Group("").JSON().POST("/change", h.ChangeStock)
+	group.Group("").JSON().POST("/deduct", h.DeductStock)
+	rec := postForm(router, "/actor/create", url.Values{"projectId": {f.projectID}, "warehouseId": {wh.ID}, "skuCode": {"ACTOR"}, "quantity": {"3"}, "trackQuantity": {"1"}, "operatorId": {"666"}, "operatorName": {"其他人"}})
+	if rec.Code != 200 {
+		t.Fatalf("创建失败 %d %s", rec.Code, rec.Body.String())
+	}
+	for _, op := range []struct{ action, dir, reason string }{{"change", "in", "purchase_in"}, {"deduct", "out", "transfer_out"}} {
+		r := postJSON(t, router, "/actor/"+op.action, map[string]any{
+			"projectId": f.projectID, "warehouseId": wh.ID, "direction": op.dir, "operatorId": "666", "operatorName": "其他人", "reasonCode": op.reason,
+			"lines": []map[string]any{{"skuCode": "ACTOR", "quantity": 1, "warehouseId": wh.ID}},
+		})
+		if r.Code != 200 {
+			t.Fatalf("库存操作 %s 失败 %d %s", op.action, r.Code, r.Body.String())
+		}
+	}
+	var n int
+	if err := f.db.Raw("SELECT COUNT(*) FROM inventory_stock_movements WHERE warehouse_id=? AND sku_code='ACTOR' AND operator_id='123' AND operator_name='仓管'", wh.ID).Row().Scan(&n); err != nil || n != 3 {
+		t.Fatalf("流水未使用会话身份 %v %d", err, n)
+	}
+}

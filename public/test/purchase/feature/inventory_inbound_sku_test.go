@@ -11,7 +11,7 @@ import (
 )
 
 func TestInboundCreatesStockRowWithBareWarehouseSKU(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}

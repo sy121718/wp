@@ -710,7 +710,7 @@ func TestSourcePermissionsAndMenuSeeded(t *testing.T) {
 			t.Fatalf("查询操作资源 %s 失败: %v", code, err)
 		}
 		if hit != 1 {
-			t.Fatalf("货源按钮 %s 应已 seed，实际 %d 条", code, hit)
+			t.Fatalf("货源操作资源 %s 应已 seed，实际 %d 条", code, hit)
 		}
 	}
 
@@ -741,6 +741,7 @@ func newSourcePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 			return method == "POST" && (path == "/api/inventory/source/create" || path == "/api/inventory/source/update" || path == "/api/inventory/source/delete")
 		},
 	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	handle := purchasehttp.NewHandle(f.purchase, purchasehttp.PurchasePagePorts{Projects: f.projects})
 	engine.GET("/admin/inventory/sources", pageview.Slot(purchasehttp.SourcesPageTemplate, pageview.RenderPage), handle.SourcesPage)
 	engine.GET("/admin/inventory/sources/new", pageview.Slot(purchasehttp.SourceNewPageTemplate, pageview.RenderPage), handle.SourceNewPage)
@@ -779,4 +780,47 @@ func postSourceJSON(engine *web.Router, path string, body interface{}) *httptest
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, req)
 	return rec
+}
+
+func TestSourceFormNonDefaultProject(t *testing.T) {
+	engine, f := newSourcePageEngine(t)
+	if engine == nil {
+		return
+	}
+	ctx := context.Background()
+	other, err := f.projects.Create(ctx, &projectdto.CreateReq{Name: "货源专用工程"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	form := url.Values{"projectId": {other.ID}, "code": {"SUPTEST"}, "type": {"external"}, "name": {"供货测试"}, "status": {"active"}, "paymentTermDays": {"15"}, "defaultCurrency": {"cny"}, "contactName": {"甲"}, "contactPhone": {"10001"}}
+	assertInventoryJump(t, postForm(engine, "/admin/inventory/sources/create", form), "ok")
+	check := func(days int, currency, name, phone string) string {
+		list, err := f.purchase.ListSources(ctx, &purchasedto.ListSourceReq{ProjectID: other.ID})
+		if err != nil || len(list) != 1 {
+			t.Fatalf("货源读取 %v %v", list, err)
+		}
+		r := list[0]
+		if r.PaymentTermDays != days || r.DefaultCurrency != currency || r.ContactName != name || r.ContactPhone != phone {
+			t.Fatalf("货源字段未保存：%+v", r)
+		}
+		return r.ID
+	}
+	id := check(15, "CNY", "甲", "10001")
+	form.Set("id", id)
+	form.Set("paymentTermDays", "30")
+	form.Set("defaultCurrency", "usd")
+	form.Set("contactName", "乙")
+	form.Set("contactPhone", "10002")
+	assertInventoryJump(t, postForm(engine, "/admin/inventory/sources/update", form), "ok")
+	check(30, "USD", "乙", "10002")
+	form.Set("paymentTermDays", "x")
+	if rec := postForm(engine, "/admin/inventory/sources/update", form); rec.Code != 400 {
+		t.Fatalf("非法账期：%d", rec.Code)
+	}
+	form.Set("projectId", f.projectID)
+	form.Set("paymentTermDays", "45")
+	if rec := postForm(engine, "/admin/inventory/sources/update", form); rec.Code != 404 {
+		t.Fatalf("跨工程修改：%d", rec.Code)
+	}
+	check(30, "USD", "乙", "10002")
 }

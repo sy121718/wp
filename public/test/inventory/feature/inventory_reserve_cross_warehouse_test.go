@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"strconv"
 	"testing"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
@@ -114,5 +115,56 @@ func TestReserveExplicitWarehouseIgnoresPriority(t *testing.T) {
 	}
 	if got := f.stockReserved(t, v.ID, a.ID); got != 0 {
 		t.Fatalf("优先级更高的 A 仓不该被占用，实际 %d", got)
+	}
+}
+
+func TestOutboundConsumesOnlyOwnedReservation(t *testing.T) {
+	f := newInvFixture(t)
+	ctx := t.Context()
+	a := f.createWarehouse(t, "A1", "甲仓", true)
+	b := f.createWarehouseWithPriority(t, "B1", "乙仓", 20)
+	p := mustProduct(t, f, "预占归属")
+	v := f.firstVariant(t, p.ID)
+	for _, wh := range []string{a.ID, b.ID} {
+		changeIn(t, f, p, v, wh, 10, "purchase_in")
+	}
+	reserve := func(wh, ref string, n int) {
+		if _, err := f.inventory.ReserveStock(ctx, &inventorydto.ReserveStockReq{ProjectID: f.projectID, SourceType: "order", SourceRef: ref, Lines: []inventorydto.ReserveStockLine{{VariantID: v.ID, SKUCode: v.SKUCode, WarehouseID: wh, Quantity: n}}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := f.inventory.ReserveStock(ctx, &inventorydto.ReserveStockReq{ProjectID: f.projectID, SourceType: "order", Lines: []inventorydto.ReserveStockLine{{VariantID: v.ID, WarehouseID: a.ID, Quantity: 1}}}); err == nil {
+		t.Fatal("来源为空不能混入同一笔预占")
+	}
+	reserve(a.ID, "A", 3)
+	reserve(b.ID, "B", 5)
+	ship := func(source, owner string, n int) error {
+		order, err := f.inventory.CreateOutboundOrder(ctx, &inventorydto.CreateOutboundReq{ProjectID: f.projectID, SourceRef: source, ReservationRef: owner, Lines: []inventorydto.OutboundLineReq{{SKUCode: v.SKUCode, Quantity: n}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = f.inventory.ShipOutbound(ctx, &inventorydto.ShipOutboundReq{
+			ProjectID: f.projectID, ID: order.ID, CarrierName: "快递", TrackingNo: source, AttachmentIDs: []int64{f.voucher(t)},
+			ItemID: []string{order.Items[0].ID}, ItemShipQty: []string{strconv.Itoa(n)}, ItemWarehouse: []string{b.ID},
+		})
+		return err
+	}
+	if err := ship("gift", "", 2); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.stockReserved(t, v.ID, b.ID); got != 5 {
+		t.Fatalf("赠品挤占了其他订单 %d", got)
+	}
+	if err := ship("reship", "", 4); err == nil {
+		t.Fatal("补发不能扣减预占")
+	}
+	if err := ship("no-ownership", "missing", 1); err == nil {
+		t.Fatal("无归属凭据不能消费预占")
+	}
+	if err := ship("package", "A", 3); err != nil {
+		t.Fatal(err)
+	}
+	if f.stockQty(t, v.ID, a.ID) != 10 || f.stockReserved(t, v.ID, a.ID) != 0 || f.stockQty(t, v.ID, b.ID) != 5 || f.stockReserved(t, v.ID, b.ID) != 5 {
+		t.Fatal("跨仓出库没有按归属核销，或错误释放其他订单预占")
 	}
 }

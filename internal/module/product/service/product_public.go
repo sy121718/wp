@@ -12,6 +12,7 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/seo"
 	"go_wp/pkg/utils"
 	"strings"
@@ -175,14 +176,13 @@ func (s *Service) PublicCatalog(ctx context.Context, req *productdto.PublicCatal
 	f.ProjectID, f.SiteID, f.Order, f.Keyword = req.ProjectID, siteID, order, strings.TrimSpace(req.Query)
 	lang := s.publicCatalogLang(ctx, req.ProjectID, req.Lang)
 
-	offset := (page - 1) * size
 	if s.runtime == nil {
-		return s.loadPublicCatalogPage(ctx, req, f, lang, page, size, offset)
+		return s.loadPublicCatalogPage(ctx, req, f, lang, page, size)
 	}
 	// 合并并发相同的公开目录读请求（无缓存过期延迟，防热点读风暴击穿连接池）。
 	sfKey := fmt.Sprintf("%s|%s|%s|%s|%s|%s|%d|%d", req.ProjectID, siteID, lang, order, f.Keyword, req.Filter, page, size)
 	v, err, _ := s.runtime.catalogSF.Do(sfKey, func() (any, error) {
-		return s.loadPublicCatalogPage(context.WithoutCancel(ctx), req, f, lang, page, size, offset)
+		return s.loadPublicCatalogPage(context.WithoutCancel(ctx), req, f, lang, page, size)
 	})
 	if err != nil {
 		return nil, err
@@ -190,20 +190,31 @@ func (s *Service) PublicCatalog(ctx context.Context, req *productdto.PublicCatal
 	return v.(*productdto.PublicCatalogResp), nil
 }
 
-func (s *Service) loadPublicCatalogPage(ctx context.Context, req *productdto.PublicCatalogReq, f productmodel.CollectionFilter, lang string, page, size, offset int) (*productdto.PublicCatalogResp, error) {
+func (s *Service) loadPublicCatalogPage(ctx context.Context, req *productdto.PublicCatalogReq, f productmodel.CollectionFilter, lang string, page, size int) (*productdto.PublicCatalogResp, error) {
 	out := &productdto.PublicCatalogResp{Items: []productdto.PublicCatalogItemResp{}, Page: page, PageSize: size}
-	rows, paths, total, err := s.m.ListPublicCatalogPageWithTotal(ctx, f, lang, size, offset)
+	// 首页直接随首行取窗口计数。深页先计数，以有效页取行，避免越界时多查一次空页。
+	var total int64
+	var err error
+	if page > 1 {
+		total, err = s.m.CountPublicCatalog(ctx, f, lang)
+		if err != nil {
+			return nil, err
+		}
+		out.Pagination = pagination.NewPage(total, page, size)
+		out.Total, out.Page = total, out.Pagination.Page
+		if total == 0 {
+			return out, nil
+		}
+	}
+	rows, paths, count, err := s.m.ListPublicCatalogPage(ctx, f, lang, size, pagination.PageOffset(out.Page, size), page == 1)
 	if err != nil {
 		return nil, err
 	}
-	out.Total = total
+	if page == 1 {
+		out.Pagination = pagination.NewPage(count, page, size)
+		out.Total = count
+	}
 	if len(rows) == 0 {
-		// 越界页：与列表完全同一套发布筛选，只补一次精确总数。
-		if page > 1 {
-			if out.Total, err = s.m.CountPublicCatalog(ctx, f, lang); err != nil {
-				return nil, err
-			}
-		}
 		return out, nil
 	}
 	ids := make([]string, 0, len(rows))

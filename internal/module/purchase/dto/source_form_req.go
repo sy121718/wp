@@ -58,12 +58,29 @@ func (r *SourceFormReq) ConfigValue() json.RawMessage {
 	return json.RawMessage(raw)
 }
 
+func (r *SourceFormReq) paymentTerm() (int, error) {
+	raw := strings.TrimSpace(r.PaymentTermDays)
+	if raw == "" {
+		return 0, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 0 {
+		return 0, purchaseenums.Err(purchaseenums.ErrInvalidParam)
+	}
+	return n, nil
+}
+
 func (r *SourceFormReq) CreateReq() (*CreateSourceReq, error) {
 	price, err := r.Settle()
 	if err != nil {
 		return nil, err
 	}
+	days, err := r.paymentTerm()
+	if err != nil {
+		return nil, err
+	}
 	return &CreateSourceReq{
+		PaymentTermDays: days, DefaultCurrency: r.DefaultCurrency, ContactName: r.ContactName, ContactPhone: r.ContactPhone,
 		ProjectID:    strings.TrimSpace(r.ProjectID),
 		Code:         strings.TrimSpace(r.Code),
 		Name:         strings.TrimSpace(r.Name),
@@ -80,7 +97,13 @@ func (r *SourceFormReq) UpdateReq() (*UpdateSourceReq, error) {
 	code, name := strings.TrimSpace(r.Code), strings.TrimSpace(r.Name)
 	sourceType, status := strings.TrimSpace(r.Type), strings.TrimSpace(r.Status)
 	sort := formInt(r.Sort, 0)
+	days, err := r.paymentTerm()
+	if err != nil {
+		return nil, err
+	}
 	req := &UpdateSourceReq{
+		ProjectID:       strings.TrimSpace(r.ProjectID),
+		PaymentTermDays: &days, DefaultCurrency: &r.DefaultCurrency, ContactName: &r.ContactName, ContactPhone: &r.ContactPhone,
 		ID:           strings.TrimSpace(r.ID),
 		Code:         &code,
 		Name:         &name,

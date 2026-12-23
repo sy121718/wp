@@ -89,6 +89,25 @@ func newPurchaseFixture(t *testing.T) *purchaseFixture {
 	}
 }
 
+// newVoucherOptionalFixture 为不涉及附件的收货场景显式关闭凭证要求。
+func newVoucherOptionalFixture(t *testing.T) *purchaseFixture {
+	t.Helper()
+	f := newPurchaseFixture(t)
+	if f == nil {
+		return nil
+	}
+	ctx := context.Background()
+	ps, err := f.purchase.GetPurchaseSettings(ctx, f.projectID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ps.RequireReceiptVoucher = false
+	if err := f.purchase.SavePurchaseSettings(ctx, f.projectID, ps, "1", "tester"); err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
 func assertInventoryJump(t *testing.T, rec *httptest.ResponseRecorder, state string, wants ...string) {
 	t.Helper()
 	if state == "ok" {
@@ -212,7 +231,7 @@ func mustProduct(t *testing.T, f *purchaseFixture, name string) *productdto.Prod
 
 func (f *purchaseFixture) firstVariant(t *testing.T, productID string) *productdto.VariantResp {
 	t.Helper()
-	detail, err := f.products.Get(context.Background(), &productdto.GetReq{ID: productID})
+	detail, err := f.products.Get(context.Background(), &productdto.GetReq{ID: productID, ProjectID: f.projectID})
 	if err != nil {
 		t.Fatalf("读商品失败: %v", err)
 	}

@@ -218,13 +218,20 @@ func queryTaxonomyTemplates(ctx context.Context, templates contenttemplatecontra
 
 // QueryTaxonomyLanding 查询商品分类/品牌/标签的落地页模板、发布状态与工作台地址；端口未装配时返回 Available=false。
 func QueryTaxonomyLanding(ctx context.Context, deps DetailTemplateDeps, projectID, kind, entityID, slug string) productdto.TaxonomyLandingResp {
+	return QueryTaxonomyLandingForSite(ctx, deps, projectID, "", kind, entityID, slug)
+}
+
+// QueryTaxonomyLandingForSite 按指定站点查询落地页状态；siteID 为空时不限定站点。
+func QueryTaxonomyLandingForSite(ctx context.Context, deps DetailTemplateDeps, projectID, siteID, kind, entityID, slug string) productdto.TaxonomyLandingResp {
+	siteID = strings.TrimSpace(siteID)
 	entityType, ok := resolveTaxonomyEntityType(kind)
 	normKind := taxonomyKindOf(entityType)
 	view := productdto.TaxonomyLandingResp{
-		EntityType:  entityType,
-		EntityID:    strings.TrimSpace(entityID),
-		Kind:        normKind,
-		ArchivePath: taxonomyArchivePath(entityType, slug),
+		EntityType:     entityType,
+		EntityID:       strings.TrimSpace(entityID),
+		Kind:           normKind,
+		ArchivePath:    taxonomyArchivePath(entityType, slug),
+		SelectedSiteID: siteID,
 	}
 	if !ok || deps.Instances == nil || deps.Templates == nil || strings.TrimSpace(entityID) == "" {
 		return view
@@ -235,7 +242,7 @@ func QueryTaxonomyLanding(ctx context.Context, deps DetailTemplateDeps, projectI
 		view.DefaultTemplateID = defID
 	}
 	inst, err := deps.Instances.GetByEntity(ctx, &presentationcontract.GetByEntityReq{
-		ProjectID: projectID, EntityType: entityType, EntityID: entityID,
+		ProjectID: projectID, SiteID: siteID, EntityType: entityType, EntityID: entityID,
 	})
 	if err != nil || inst == nil {
 		return view

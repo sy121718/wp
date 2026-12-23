@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"go_wp/internal/middleware/builtin"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
@@ -181,6 +182,7 @@ func (h *Handle) ChangeStock(c *web.Ctx) {
 		pageview.FailParam(c, "inventory")
 		return
 	}
+	req.OperatorID, req.OperatorName = builtin.CurrentUserIDText(c), builtin.OperatorName(c)
 	res, err := h.svc.ChangeStock(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "inventory", err)
@@ -195,6 +197,7 @@ func (h *Handle) DeductStock(c *web.Ctx) {
 		pageview.FailParam(c, "inventory")
 		return
 	}
+	req.OperatorID, req.OperatorName = builtin.CurrentUserIDText(c), builtin.OperatorName(c)
 	res, err := h.svc.DeductStock(c.Request().Context(), req)
 	if err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, "inventory", err)
@@ -282,7 +285,7 @@ var (
 
 	inventorySKUBackKeys = []string{"project", "warehouseId", "keyword", "status", "page", "limit"}
 
-	inventoryTransferBackKeys = []string{"project", "status", "keyword", "page", "limit"}
+	inventoryTransferBackKeys = []string{"projectId", "status", "keyword", "page", "limit"}
 )
 
 func inventoryMsgText(c *web.Ctx, m facing.Msg) string { return response.MsgText(c, m) }

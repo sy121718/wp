@@ -15,7 +15,7 @@
     {{else}}
     <x-list-filter>
             <form method="get" action="/admin/inventory/transfers" class="filter-fields" data-auto-filter>
-                <input type="hidden" name="project" value="{{selectedProject}}">
+                <input type="hidden" name="projectId" value="{{selectedProject}}">
                 <x-multiselect name="status" id="tr-status" :label='t("invTrColStatus", "状态")' :placeholder='t("invFilterAll", "（全部）")'>
                     {{range _, o := .StatusOptions}}
                     {{if o.Value != ""}}
@@ -25,7 +25,7 @@
                     {{end}}
                 </x-multiselect>
                 <x-search id="tr-keyword" name="keyword" :value=".Keyword" :label='t("invFltKeyword", "关键词")' :placeholder='t("invTrFilterKwPh", "单号或备注")' :ariaLabel='t("invFltKeyword", "关键词")' />
-                <x-filter-reset :href='route("admin.inventory.transfers", "project", selectedProject)' :active="(.HasFilter ?? false)" />
+                <x-filter-reset :href='route("admin.inventory.transfers", "projectId", selectedProject)' :active="(.HasFilter ?? false)" />
             </form>
     </x-list-filter>
 
@@ -44,14 +44,14 @@
                 {{if canCreate}}
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-size="wide"
-                        hx-get="/admin/inventory/transfers/new?project={{selectedProject}}"
+                        hx-get="/admin/inventory/transfers/new?projectId={{selectedProject}}"
                         hx-target="#admin-drawer-body" hx-swap="innerHTML"
                         data-drawer-title="{{ t("invTrCreate", "发起调拨申请") }}">＋ {{ t("invTrCreate", "发起调拨申请") }}</button>
                 {{end}}
                 {{if len(.Projects) > 1}}
                 <form class="page-context form-inline" method="get" action="/admin/inventory/transfers">
                     <label class="sr-only" for="tr-project">{{ t("invFieldProject", "站点工程") }}</label>
-                    <select class="form-select" id="tr-project" name="project" data-auto-submit>
+                    <select class="form-select" id="tr-project" name="projectId" data-auto-submit>
                         {{range _, p := .Projects}}
                         <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
                         {{end}}
@@ -88,12 +88,12 @@
                 <th>{{t("invTrColReject", "驳回原因")}}</th>
                 {{if hasActions}}<th class="col-actions">{{t("uiColActions", "操作")}}</th>{{end}}</x-slot:head>
             {{if len(rows) == 0}}
-            {{yield tableEmptyRow(cols=dataCols, title=t("invTrNilHeading", "还没有调拨单"), selectable=canBulk)}}
+            <x-empty-row :cols='dataCols' :title='t("invTrNilHeading", "还没有调拨单")' :selectable='canBulk' />
             {{else}}
             {{range _, r := rows}}
             <tr>
-                {{yield tableRowCheck(value=r.ID, selectable=canBulk)}}
-                <td data-label="{{t("invTrColNo", "单号")}}">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.inventory.transfersDetail", "project", selectedProject, "id", r.ID) }}"><code>{{r.TransferNo}}</code></a>{{else}}<code>{{r.TransferNo}}</code>{{end}}</td>
+                <x-row-check :value='r.ID' :selectable='canBulk' />
+                <td data-label="{{t("invTrColNo", "单号")}}">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.inventory.transfersDetail", "projectId", selectedProject, "id", r.ID) }}"><code>{{r.TransferNo}}</code></a>{{else}}<code>{{r.TransferNo}}</code>{{end}}</td>
                 <td data-label="{{t("invTrColRoute", "仓库")}}">
                     <code>{{r.FromCode}}</code> → <code>{{r.ToCode}}</code>
                 </td>
@@ -113,20 +113,20 @@
                 {{if hasActions}}
                 <td class="col-actions" data-label="{{t("uiColActions", "操作")}}">
                     {{if canViewDetail}}
-                    <a class="btn btn-sm" href="{{ route("admin.inventory.transfersDetail", "project", selectedProject, "id", r.ID) }}">{{t("ordActionView", "查看详情")}}</a>
+                    <a class="btn btn-sm" href="{{ route("admin.inventory.transfersDetail", "projectId", selectedProject, "id", r.ID) }}">{{t("ordActionView", "查看详情")}}</a>
                     {{end}}
                     {{if r.Status == "requested"}}
                     {{if canApprove}}
                     <button type="button" class="btn btn-sm btn-primary"
                             data-drawer-open data-drawer-size="wide"
-                            hx-get="/admin/inventory/transfers/action/approve?project={{selectedProject}}&amp;id={{r.ID}}"
+                            hx-get="/admin/inventory/transfers/action/approve?projectId={{selectedProject}}&amp;id={{r.ID}}"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
                             data-drawer-title="{{t("invTrApprove", "同意")}}">{{t("invTrApprove", "同意")}}</button>
                     {{end}}
                     {{if canReject}}
                     <button type="button" class="btn btn-sm btn-danger"
                             data-drawer-open data-drawer-size="wide"
-                            hx-get="/admin/inventory/transfers/action/reject?project={{selectedProject}}&amp;id={{r.ID}}"
+                            hx-get="/admin/inventory/transfers/action/reject?projectId={{selectedProject}}&amp;id={{r.ID}}"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
                             data-drawer-title="{{t("invTrReject", "驳回")}}">{{t("invTrReject", "驳回")}}</button>
                     {{end}}
@@ -134,14 +134,14 @@
                     {{if r.Status == "pending" && canShip}}
                     <button type="button" class="btn btn-sm btn-primary"
                             data-drawer-open data-drawer-size="wide"
-                            hx-get="/admin/inventory/transfers/action/ship?project={{selectedProject}}&amp;id={{r.ID}}"
+                            hx-get="/admin/inventory/transfers/action/ship?projectId={{selectedProject}}&amp;id={{r.ID}}"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
                             data-drawer-title="{{t("invTrShip", "出货")}}">{{t("invTrShip", "出货")}}</button>
                     {{end}}
                     {{if r.Status == "in_transit" && canReceive}}
                     <button type="button" class="btn btn-sm btn-primary"
                             data-drawer-open data-drawer-size="wide"
-                            hx-get="/admin/inventory/transfers/action/receive?project={{selectedProject}}&amp;id={{r.ID}}"
+                            hx-get="/admin/inventory/transfers/action/receive?projectId={{selectedProject}}&amp;id={{r.ID}}"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
                             data-drawer-title="{{t("invTrReceive", "签收")}}">{{t("invTrReceive", "签收")}}</button>
                     {{end}}
@@ -167,7 +167,7 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
         {{end}}
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="size" />
     </x-list-card>
     {{end}}
 </div>

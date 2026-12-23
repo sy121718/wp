@@ -13,7 +13,7 @@ import (
 
 // TestReceiptReplaySequence 将乱序重复送达与独立的按请求去重账本逐步对照。
 func TestReceiptReplaySequence(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}

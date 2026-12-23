@@ -18,8 +18,8 @@ type CreateTransferReq struct {
 	// ToWarehouseID 可留空：留空 = 目标仓签收时再定。
 	ToWarehouseID string            `form:"toWarehouseId" json:"toWarehouseId"`
 	Remark        string            `form:"remark" json:"remark"`
-	OperatorID    int64             `form:"operatorId" json:"operatorId"`
-	OperatorName  string            `form:"operatorName" json:"operatorName"`
+	OperatorID    int64             `form:"-" json:"-"`
+	OperatorName  string            `form:"-" json:"-"`
 	RequestID     string            `form:"requestId" json:"requestId"`
 	Lines         []TransferLineReq `form:"lines" json:"lines" binding:"required"`
 
@@ -58,8 +58,8 @@ type TransferShipReq struct {
 	ProjectID     string  `form:"projectId" json:"projectId"`
 	ID            string  `form:"id" json:"id" binding:"required"`
 	Remark        string  `form:"remark" json:"remark"`
-	OperatorID    int64   `form:"operatorId" json:"operatorId"`
-	OperatorName  string  `form:"operatorName" json:"operatorName"`
+	OperatorID    int64   `form:"-" json:"-"`
+	OperatorName  string  `form:"-" json:"-"`
 	AttachmentIDs []int64 `form:"attachmentIds" json:"attachmentIds"`
 }
 
@@ -69,8 +69,8 @@ type TransferReceiveReq struct {
 	// ToWarehouseID 是签收落仓：发起时没定目标仓就必须在这里给出。
 	ToWarehouseID string  `form:"toWarehouseId" json:"toWarehouseId"`
 	Remark        string  `form:"remark" json:"remark"`
-	OperatorID    int64   `form:"operatorId" json:"operatorId"`
-	OperatorName  string  `form:"operatorName" json:"operatorName"`
+	OperatorID    int64   `form:"-" json:"-"`
+	OperatorName  string  `form:"-" json:"-"`
 	AttachmentIDs []int64 `form:"attachmentIds" json:"attachmentIds"`
 }
 
@@ -80,8 +80,8 @@ type TransferApproveReq struct {
 	ToWarehouseID string `form:"toWarehouseId" json:"toWarehouseId"`
 	Remark        string `form:"remark" json:"remark"`
 
-	OperatorID   int64  `form:"operatorId" json:"operatorId"`
-	OperatorName string `form:"operatorName" json:"operatorName"`
+	OperatorID   int64  `form:"-" json:"-"`
+	OperatorName string `form:"-" json:"-"`
 }
 
 type TransferRejectReq struct {
@@ -89,8 +89,8 @@ type TransferRejectReq struct {
 	ID        string `form:"id" json:"id" binding:"required"`
 	Reason    string `form:"reason" json:"reason" binding:"required"`
 
-	OperatorID   int64  `form:"operatorId" json:"operatorId"`
-	OperatorName string `form:"operatorName" json:"operatorName"`
+	OperatorID   int64  `form:"-" json:"-"`
+	OperatorName string `form:"-" json:"-"`
 }
 
 type TransferCancelReq struct {

@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"go_wp/internal/routers"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -63,6 +64,8 @@ func TestPublicCatalogFactsAndPaging(t *testing.T) {
 		t.Fatal(err)
 	}
 	engine := web.New(nil)
+	hosts := productHosts{"example.com": {ProjectID: f.projectID, SiteID: f.siteID}}
+	engine.Use(routers.HostScopeMiddleware(hosts))
 	engine.Group("").Scene("product").JSON().GET("/api/site/product/catalog", producthttp.NewProductPublicHandle(f.products, f.products, f.products).List)
 	read := func(q url.Values, status int) productdto.PublicCatalogResp {
 		t.Helper()
@@ -89,9 +92,8 @@ func TestPublicCatalogFactsAndPaging(t *testing.T) {
 		}
 		return body.Data
 	}
-	// 缺少 siteId 的访客目录请求必须被拒绝（400），不得扩大为全工程查询。
-	read(url.Values{"projectId": {f.projectID}, "sort": {"priceAsc"}, "pageSize": {"1"}}, 400)
-
+	// 站点由可信 Host 决定。
+	read(url.Values{"sort": {"priceAsc"}, "pageSize": {"1"}}, 200)
 	query := url.Values{"projectId": {f.projectID}, "siteId": {f.siteID}, "sort": {"priceAsc"}, "pageSize": {"1"}}
 	first := read(query, 200)
 	query.Set("page", "2")
@@ -126,8 +128,8 @@ func TestPublicCatalogFactsAndPaging(t *testing.T) {
 		t.Errorf("排序归一前后结果应相等: %+v / %+v", spaced, first)
 	}
 	query.Set("page", "99")
-	if out := read(query, 200); out.Total != first.Total || len(out.Items) != 0 {
-		t.Fatalf("越界页不能伪造总数: %+v", out)
+	if out := read(query, 200); !reflect.DeepEqual(out, second) || out.Pagination.Start != 2 || out.Pagination.End != 2 || out.Pagination.Pages != 2 || out.Pagination.PrevPage != 1 || out.Pagination.HasNext {
+		t.Fatalf("越界请求应与实际末页及其翻页目标一致: %+v", out)
 	}
 	query.Del("page")
 	query.Set("q", "50%")
@@ -152,8 +154,9 @@ func TestPublicCatalogFactsAndPaging(t *testing.T) {
 	}
 	query.Del("lang")
 	query.Set("projectId", other.ID)
-	if out := read(query, 200); out.Total != 0 || len(out.Items) != 0 {
-		t.Fatalf("空候选不能退成全库: %+v", out)
+	query.Set("siteId", other.ID)
+	if out := read(query, 200); out.Total != first.Total {
+		t.Fatalf("请求参数不得改变可信工程与站点: %+v", out)
 	}
 	query.Set("projectId", f.projectID)
 	query.Set("pageSize", "61")
@@ -165,10 +168,10 @@ func TestPublicCatalogFactsAndPaging(t *testing.T) {
 	query.Set("page", "-1")
 	read(query, 400)
 	query.Set("page", "100")
-	if out := read(query, 200); out.Page != 100 || len(out.Items) != 0 || out.Total != first.Total {
-		t.Fatalf("第 100 页是合法页码，应返回空列表但总数不变: %+v", out)
+	if out := read(query, 200); out.Page != 1 || len(out.Items) != 2 || out.Total != first.Total || out.Pagination.HasPagination || out.Pagination.Start != 1 || out.Pagination.End != 2 {
+		t.Fatalf("第 100 页为合法请求，应夹到唯一有效页并返回全部两条: %+v", out)
 	}
 	query.Del("page")
 	query.Set("projectId", "invalid")
-	read(query, 400)
+	read(query, 200)
 }

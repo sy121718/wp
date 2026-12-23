@@ -34,7 +34,7 @@ func TestPublicCatalogPageBounds(t *testing.T) {
 		wantPage, wantSz int
 	}{
 		{name: "默认页大小", page: 0, pageSize: 0, wantPage: 1, wantSz: 12},
-		{name: "页码上限允许", page: 100, pageSize: 12, wantPage: 100, wantSz: 12},
+		{name: "页码上限允许", page: 100, pageSize: 12, wantPage: 1, wantSz: 12},
 		{name: "页码超上限拒绝", page: 101, pageSize: 12, wantErr: true},
 		{name: "页大小上限允许", page: 1, pageSize: 60, wantPage: 1, wantSz: 60},
 		{name: "页大小超上限拒绝", page: 1, pageSize: 61, wantErr: true},

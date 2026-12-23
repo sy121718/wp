@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
@@ -117,7 +118,7 @@ func TestTransferTargetChosenAtReceive(t *testing.T) {
 		t.Fatalf("审批未定目标仓的调拨应成功（签收再定），实际 %v", err)
 	}
 	if _, err := f.inventory.ShipTransfer(ctx, &inventorydto.TransferShipReq{
-		ProjectID: f.projectID, ID: created.ID, AttachmentIDs: []int64{1},
+		ProjectID: f.projectID, ID: created.ID, AttachmentIDs: []int64{f.voucher(t)},
 	}); err != nil {
 		t.Fatalf("出货失败: %v", err)
 	}
@@ -127,7 +128,7 @@ func TestTransferTargetChosenAtReceive(t *testing.T) {
 
 	// 签收不带目标仓：必须拒绝，且货不能落到任何仓。
 	if _, err := f.inventory.ReceiveTransfer(ctx, &inventorydto.TransferReceiveReq{
-		ProjectID: f.projectID, ID: created.ID, AttachmentIDs: []int64{1},
+		ProjectID: f.projectID, ID: created.ID, AttachmentIDs: []int64{f.voucher(t)},
 	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrTransferToWarehouseRequired)) {
 		t.Fatalf("未指定目标仓的签收应报 ErrTransferToWarehouseRequired，实际 %v", err)
 	}
@@ -137,7 +138,7 @@ func TestTransferTargetChosenAtReceive(t *testing.T) {
 
 	// 签收选目标仓：货进该仓，单据落 completed。
 	done, err := f.inventory.ReceiveTransfer(ctx, &inventorydto.TransferReceiveReq{
-		ProjectID: f.projectID, ID: created.ID, ToWarehouseID: to.ID, AttachmentIDs: []int64{1},
+		ProjectID: f.projectID, ID: created.ID, ToWarehouseID: to.ID, AttachmentIDs: []int64{f.voucher(t)},
 	})
 	if err != nil {
 		t.Fatalf("带目标仓的签收应成功，实际 %v", err)
@@ -244,6 +245,9 @@ func TestTransferRequiresVoucherOnShipAndReceive(t *testing.T) {
 	}
 
 	mustApproveTransfer(t, f, created.ID)
+	if _, err := f.inventory.ShipTransfer(ctx, &inventorydto.TransferShipReq{ProjectID: f.projectID, ID: created.ID, AttachmentIDs: []int64{0, -1}}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrAttachmentRequired)) {
+		t.Fatalf("无有效凭证：%v", err)
+	}
 	if _, err := f.inventory.ShipTransfer(ctx, &inventorydto.TransferShipReq{
 		ProjectID: f.projectID, ID: created.ID,
 	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrAttachmentRequired)) {
@@ -554,5 +558,123 @@ func TestTransferCancelOnlyPending(t *testing.T) {
 		ProjectID: f.projectID, ID: shipped.ID,
 	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)) {
 		t.Fatalf("in_transit 的单取消应报 ErrTrfStatusBad，实际 %v", err)
+	}
+}
+
+func TestTransferUnclaimedRechecksReservedAndAuditsActors(t *testing.T) {
+	f, from, to := newTransferFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	f.inventory = inventoryservice.NewService(f.db, f.projects, "", &stubAttachments{known: map[int64]bool{1: true, 2: true}})
+	f.inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.products})
+	f.products.SetInventoryService(f.inventory)
+	src := createStock(t, f, from.ID, "TR-LOOSE", 6, true)
+	dst := createStock(t, f, to.ID, "TR-LOOSE", 3, true)
+	v := f.firstVariant(t, mustProduct(t, f, "目标归属").ID)
+	if err := f.db.Exec("UPDATE inventory_stocks SET variant_id=?, cost_price=2 WHERE id=?", v.ID, dst.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	tr, err := f.inventory.CreateTransfer(ctx, &inventorydto.CreateTransferReq{ProjectID: f.projectID, FromWarehouseID: from.ID, ToWarehouseID: to.ID, Lines: []inventorydto.TransferLineReq{{StockID: src.ID, Quantity: 3}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustApproveTransfer(t, f, tr.ID)
+	if err := f.db.Exec("UPDATE inventory_stocks SET reserved_quantity=4,cost_price=4 WHERE id=?", src.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	before := f.movementCount(t)
+	ship := &inventorydto.TransferShipReq{ProjectID: f.projectID, ID: tr.ID, OperatorID: 41, OperatorName: "发货人", AttachmentIDs: []int64{1}}
+	if _, err := f.inventory.ShipTransfer(ctx, ship); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrStockNotEnough)) {
+		t.Fatalf("发货必须复核预占 %v", err)
+	}
+	if f.movementCount(t) != before {
+		t.Fatal("拒绝后不应有流水")
+	}
+	if err := f.db.Exec("UPDATE inventory_stocks SET reserved_quantity=3 WHERE id=?", src.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.inventory.ShipTransfer(ctx, ship); err != nil {
+		t.Fatal(err)
+	}
+	if f.movementCount(t) != before+1 {
+		t.Fatal("发货后应立即记录一条出库流水")
+	}
+	receive := &inventorydto.TransferReceiveReq{ProjectID: f.projectID, ID: tr.ID, OperatorID: 42, OperatorName: "签收人", AttachmentIDs: []int64{2}}
+	if _, err := f.inventory.ReceiveTransfer(ctx, receive); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.inventory.ReceiveTransfer(ctx, receive); err == nil {
+		t.Fatal("重复签收应拒绝")
+	}
+	if f.movementCount(t) != before+2 {
+		t.Fatal("应有且仅有两条调拨流水")
+	}
+	var qty, reserved int
+	if err := f.db.Raw("SELECT quantity,reserved_quantity FROM inventory_stocks WHERE id=?", src.ID).Row().Scan(&qty, &reserved); err != nil || qty != 3 || reserved != 3 {
+		t.Fatalf("源仓预占异常 %d %d %v", qty, reserved, err)
+	}
+	var cost float64
+	if err := f.db.Raw("SELECT quantity,cost_price FROM inventory_stocks WHERE id=? AND variant_id=?", dst.ID, v.ID).Row().Scan(&qty, &cost); err != nil || qty != 6 || cost != 3 {
+		t.Fatalf("目标仓未合并或丢失归属 %d %v %v", qty, cost, err)
+	}
+	for _, want := range []struct {
+		id, operator, name string
+		delta              int
+	}{{src.ID, "41", "发货人", -3}, {dst.ID, "42", "签收人", 3}} {
+		var n int
+		err := f.db.Raw("SELECT COUNT(*) FROM inventory_stock_movements WHERE stock_id=? AND source_type='transfer' AND source_ref=? AND operator_id=? AND operator_name=? AND delta=? AND total_cost=?", want.id, tr.TransferNo, want.operator, want.name, want.delta, want.delta*4).Row().Scan(&n)
+		if err != nil || n != 1 {
+			t.Fatalf("调拨流水错误 %+v %d %v", want, n, err)
+		}
+	}
+}
+
+func TestCreateTransferConcurrent(t *testing.T) {
+	f, from, to := newTransferFixture(t)
+	if f == nil {
+		return
+	}
+	p := mustProduct(t, f, "并发调拨")
+	v := f.firstVariant(t, p.ID)
+	changeIn(t, f, p, v, from.ID, 100, "purchase_in")
+	stock := f.transferStockID(t, v.ID, from.ID)
+	type result struct {
+		request string
+		resp    *inventorydto.TransferResp
+		err     error
+	}
+	const requests = 6
+	ch := make(chan result, requests*2)
+	start := make(chan struct{})
+	for i := range requests * 2 {
+		go func() {
+			<-start
+			id := fmt.Sprintf("req-%d", i%requests)
+			r, err := f.inventory.CreateTransfer(context.Background(), &inventorydto.CreateTransferReq{ProjectID: f.projectID, RequestID: id, FromWarehouseID: from.ID, ToWarehouseID: to.ID, Lines: []inventorydto.TransferLineReq{{StockID: stock, Quantity: 1}}})
+			ch <- result{id, r, err}
+		}()
+	}
+	close(start)
+	seen := map[string]string{}
+	numbers := map[string]string{}
+	for range requests * 2 {
+		x := <-ch
+		if x.err != nil {
+			t.Error(x.err)
+			continue
+		}
+		if old := seen[x.request]; old != "" && old != x.resp.ID {
+			t.Errorf("请求重复建单：%s", x.request)
+		}
+		if old := numbers[x.resp.TransferNo]; old != "" && old != x.request {
+			t.Errorf("调拨号冲突：%s", x.resp.TransferNo)
+		}
+		seen[x.request] = x.resp.ID
+		numbers[x.resp.TransferNo] = x.request
+	}
+	if len(seen) != requests || len(numbers) != requests {
+		t.Fatalf("并发建单结果不符 %v %v", seen, numbers)
 	}
 }

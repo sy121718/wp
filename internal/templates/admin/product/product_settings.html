@@ -3,7 +3,6 @@
    顶部页签分组（WooCommerce 式）：每组一个主题面板 + 字段说明 + 底部保存。 *}
 {{extends "../layout.html"}}
 {{import "../partials/template_binding.html"}}
-{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("pSetTitle", "商品设置") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -41,13 +40,13 @@
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
 
-        {{yield tabsOpen(id="product-settings-tabs")}}
-        {{yield tabListOpen()}}
-        {{yield tabButton(panel="p-set-beh", label=t("pSetTabBeh", "商品行为"), active=true)}}
-        {{yield tabButton(panel="p-set-cat", label=t("pSetTabCat", "前台目录"))}}
-        {{yield tabListClose()}}
+        <x-tabs id="product-settings-tabs">
+        <x-tab-list>
+        <x-tab panel="p-set-beh" :label='t("pSetTabBeh", "商品行为")' active />
+        <x-tab panel="p-set-cat" :label='t("pSetTabCat", "前台目录")' />
+        </x-tab-list>
 
-        {{yield tabPanelOpen(panel="p-set-beh", active=true)}}
+        <x-tab-panel panel="p-set-beh" active>
         <section class="card card-body">
             <h2 class="card-title">{{ t("pSetBehavior", "商品行为") }}</h2>
             <p class="page-sub">{{ t("setBehHint", "商品行为开关；保存即生效并写设置审计。") }}</p>
@@ -75,7 +74,7 @@
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="set-new-badge">{{ t("pSetNewBadge", "新品标天数（0 关闭）") }}</label>
-                    <input class="form-input" id="set-new-badge" type="number" name="newBadgeDays" min="0" max="365" value="{{st.NewBadgeDays}}">
+                    <x-input id="set-new-badge" type="number" name="newBadgeDays" min="0" max="365" :value='st.NewBadgeDays' />
                     <p class="hint">{{ t("setBadgeHint", "上架 N 天内前台显示新品标。") }}</p>
                 </div>
                 <div class="form-field form-field--wide">
@@ -97,16 +96,16 @@
             </div>
             {{end}}
         </section>
-        {{yield tabPanelClose()}}
+        </x-tab-panel>
 
-        {{yield tabPanelOpen(panel="p-set-cat")}}
+        <x-tab-panel panel="p-set-cat">
         <section class="card card-body">
             <h2 class="card-title">{{ t("pSetTabCat", "前台目录") }}</h2>
             <p class="page-sub">{{ t("pSetCatalogSub", "前台商品列表的展示与分页口径；保存即生效并写设置审计。") }}</p>
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-label" for="set-page-size">{{ t("pSetPageSize", "每页条数（1–60）") }}</label>
-                    <input class="form-input" id="set-page-size" type="number" name="catalogPageSize" min="1" max="60" value="{{st.CatalogPageSize}}">
+                    <x-input id="set-page-size" type="number" name="catalogPageSize" min="1" max="60" :value='st.CatalogPageSize' />
                     <p class="hint">{{ t("setPageHint", "前台商品目录未显式指定每页条数时使用。") }}</p>
                 </div>
             </div>
@@ -116,8 +115,8 @@
             </div>
             {{end}}
         </section>
-        {{yield tabPanelClose()}}
-        {{yield tabsClose()}}
+        </x-tab-panel>
+        </x-tabs>
     </form>
 </div>
 {{end}}

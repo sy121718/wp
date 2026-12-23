@@ -217,3 +217,30 @@ func (f *invFixture) stockSKUOf(t *testing.T, variantID, warehouseID string) str
 	}
 	return sku
 }
+
+func TestStockImportRejectsForeignWarehouseStockID(t *testing.T) {
+	f, from, to := newTransferFixture(t)
+	if f == nil {
+		return
+	}
+	first := createStock(t, f, from.ID, "SAME", 6, true)
+	other := createStock(t, f, to.ID, "SAME", 8, true)
+	before := f.movementCount(t)
+	_, err := f.inventory.CommitStockImport(context.Background(), &inventorydto.StockImportCommitReq{
+		ProjectID: f.projectID, WarehouseID: from.ID, Rows: []inventorydto.StockImportCommitRow{
+			{StockID: first.ID, TargetQuantity: 3}, {StockID: other.ID, TargetQuantity: 1},
+		},
+	})
+	if !errors.Is(err, inventoryenums.Err(inventoryenums.ErrItemNotInSourceWarehouse)) {
+		t.Fatalf("应拒绝跨仓货行 %v", err)
+	}
+	if f.movementCount(t) != before {
+		t.Fatal("失败导入不应新建流水")
+	}
+	for id, want := range map[string]int{first.ID: 6, other.ID: 8} {
+		var qty int
+		if err := f.db.Raw("SELECT quantity FROM inventory_stocks WHERE id = ?", id).Row().Scan(&qty); err != nil || qty != want {
+			t.Fatalf("跨仓导入未回滚 %d %v", qty, err)
+		}
+	}
+}

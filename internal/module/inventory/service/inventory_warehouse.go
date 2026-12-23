@@ -84,8 +84,10 @@ func (s *Service) CreateWarehouse(ctx context.Context, req *inventorydto.CreateW
 			return cerr
 		}
 		asDefault := req.IsDefault || count == 0
-		if asDefault && typ == inventoryenums.WarehouseTypeVirtual {
-			return inventoryenums.Err(inventoryenums.ErrWarehouseTypeVirtualDefault)
+		if asDefault {
+			if err := validateDefaultWarehouse(e); err != nil {
+				return err
+			}
 		}
 		e.IsDefault = asDefault
 		return s.m.CreateWarehouseTx(ctx, tx, e, asDefault)
@@ -97,6 +99,16 @@ func (s *Service) CreateWarehouse(ctx context.Context, req *inventorydto.CreateW
 		return nil, err
 	}
 	return toWarehouseResp(e), nil
+}
+
+func validateDefaultWarehouse(e *inventorymodel.WarehouseEntity) error {
+	if e.Type == inventoryenums.WarehouseTypeVirtual {
+		return inventoryenums.Err(inventoryenums.ErrWarehouseTypeVirtualDefault)
+	}
+	if e.Status != inventoryenums.StatusActive {
+		return inventoryenums.Err(inventoryenums.ErrWarehouseDisabled)
+	}
+	return nil
 }
 
 func normalizeDeductPriority(raw int) (int, error) {
@@ -114,99 +126,106 @@ func (s *Service) UpdateWarehouse(ctx context.Context, req *inventorydto.UpdateW
 	if err != nil {
 		return nil, err
 	}
-	e, err := s.m.GetWarehouse(ctx, req.ID, projectID)
-	if err != nil {
-		return nil, mapWarehouseNotFound(err)
-	}
-	if req.Code != nil {
-		code, cerr := normalizeCode(*req.Code)
-		if cerr != nil {
-			return nil, cerr
-		}
-		if taken, xerr := s.m.CodeExists(ctx, e.ProjectID, code, e.ID); xerr != nil {
-			return nil, xerr
-		} else if taken {
-			return nil, inventoryenums.Err(inventoryenums.ErrWarehouseCodeTaken)
-		}
-		e.Code = code
-	}
-	if req.Name != nil {
-		name := strings.TrimSpace(*req.Name)
-		if name == "" {
-			return nil, inventoryenums.Err(inventoryenums.ErrWarehouseNameRequired)
-		}
-		e.Name = name
-	}
-	if req.DeductPriority != nil {
-		priority, perr := normalizeDeductPriority(*req.DeductPriority)
-		if perr != nil {
-			return nil, perr
-		}
-		e.DeductPriority = priority
-	}
-	if req.Sellable != nil {
-		e.Sellable = *req.Sellable
-	}
-	if req.Status != nil {
-		status, serr := normalizeStatus(*req.Status)
-		if serr != nil {
-			return nil, serr
-		}
-
-		if e.IsDefault && status != inventoryenums.StatusActive {
-			return nil, inventoryenums.Err(inventoryenums.ErrWarehouseIsDefault)
-		}
-		e.Status = status
-	}
-	if req.Sort != nil {
-		e.Sort = *req.Sort
-	}
-	if req.Type != nil {
-		typ, terr := normalizeWarehouseType(*req.Type)
-		if terr != nil {
-			return nil, terr
-		}
-
-		if e.IsDefault && typ == inventoryenums.WarehouseTypeVirtual {
-			return nil, inventoryenums.Err(inventoryenums.ErrWarehouseTypeVirtualDefault)
-		}
-		e.Type = typ
-	}
-
-	config, cerr := s.applyThirdPartyConfig(e.Type, req.ThirdParty, e.Config)
-	if cerr != nil {
-		return nil, cerr
-	}
-	e.Config = config
-	if req.Metadata != nil {
-		e.Metadata = json.Or(req.Metadata, "{}")
-	}
-
-	if req.IsDefault != nil && !*req.IsDefault && e.IsDefault {
-		return nil, inventoryenums.Err(inventoryenums.ErrWarehouseIsDefault)
-	}
-	e.UpdatedAt = time.Now().UTC()
-	promoteDefault := req.IsDefault != nil && *req.IsDefault && !e.IsDefault
-	// 整行保存与设默认必须同事务：分开提交会在中间态留下「旧默认已清、新默认未置」。
+	var e *inventorymodel.WarehouseEntity
+	// 锁定最新仓库状态后再合并字段、判断默认资格，防止并发的普通更新覆盖默认标记。
 	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		if serr := rls.ScopeTx(tx, e.ProjectID); serr != nil {
-			return serr
+		if err := rls.ScopeTx(tx, projectID); err != nil {
+			return err
+		}
+		var lockErr error
+		e, lockErr = s.m.LockWarehouseTx(ctx, tx, req.ID, projectID)
+		if lockErr != nil {
+			return mapWarehouseNotFound(lockErr)
+		}
+		if req.Code != nil {
+			code, cerr := normalizeCode(*req.Code)
+			if cerr != nil {
+				return cerr
+			}
+			if taken, xerr := s.m.CodeExistsTx(ctx, tx, e.ProjectID, code, e.ID); xerr != nil {
+				return xerr
+			} else if taken {
+				return inventoryenums.Err(inventoryenums.ErrWarehouseCodeTaken)
+			}
+			e.Code = code
+		}
+		if req.Name != nil {
+			name := strings.TrimSpace(*req.Name)
+			if name == "" {
+				return inventoryenums.Err(inventoryenums.ErrWarehouseNameRequired)
+			}
+			e.Name = name
+		}
+		if req.DeductPriority != nil {
+			priority, perr := normalizeDeductPriority(*req.DeductPriority)
+			if perr != nil {
+				return perr
+			}
+			e.DeductPriority = priority
+		}
+		if req.Sellable != nil {
+			e.Sellable = *req.Sellable
+		}
+		if req.Status != nil {
+			status, serr := normalizeStatus(*req.Status)
+			if serr != nil {
+				return serr
+			}
+
+			if e.IsDefault && status != inventoryenums.StatusActive {
+				return inventoryenums.Err(inventoryenums.ErrWarehouseIsDefault)
+			}
+			e.Status = status
+		}
+		if req.Sort != nil {
+			e.Sort = *req.Sort
+		}
+		if req.Type != nil {
+			typ, terr := normalizeWarehouseType(*req.Type)
+			if terr != nil {
+				return terr
+			}
+
+			if e.IsDefault && typ == inventoryenums.WarehouseTypeVirtual {
+				return inventoryenums.Err(inventoryenums.ErrWarehouseTypeVirtualDefault)
+			}
+			e.Type = typ
+		}
+
+		config, cerr := s.applyThirdPartyConfig(e.Type, req.ThirdParty, e.Config)
+		if cerr != nil {
+			return cerr
+		}
+		e.Config = config
+		if req.Metadata != nil {
+			e.Metadata = json.Or(req.Metadata, "{}")
+		}
+
+		if req.IsDefault != nil && !*req.IsDefault && e.IsDefault {
+			return inventoryenums.Err(inventoryenums.ErrWarehouseIsDefault)
+		}
+		e.UpdatedAt = time.Now().UTC()
+		promoteDefault := req.IsDefault != nil && *req.IsDefault && !e.IsDefault
+		if promoteDefault {
+			if err := validateDefaultWarehouse(e); err != nil {
+				return err
+			}
 		}
 		if uerr := s.m.UpdateWarehouseTx(ctx, tx, e); uerr != nil {
 			return uerr
 		}
-		if !promoteDefault {
-			return nil
+		if promoteDefault {
+			if err := s.m.SetDefaultWarehouseTx(ctx, tx, e.ProjectID, e.ID); err != nil {
+				return err
+			}
+			e.IsDefault = true
 		}
-		return s.m.SetDefaultWarehouseTx(ctx, tx, e.ProjectID, e.ID)
+		return nil
 	}); err != nil {
 		if database.IsUniqueViolation(err) {
 			return nil, inventoryenums.Err(inventoryenums.ErrWarehouseCodeTaken)
 		}
 		return nil, err
-	}
-	if promoteDefault {
-		e.IsDefault = true
 	}
 	return toWarehouseResp(e), nil
 }
@@ -574,7 +593,7 @@ func (s *Service) BulkDeleteWarehouses(ctx context.Context, req *inventorydto.Bu
 			return serr
 		}
 		for _, raw := range req.IDs {
-			e, gerr := s.m.GetWarehouseTx(ctx, tx, raw, pid)
+			e, gerr := s.m.LockWarehouseTx(ctx, tx, raw, pid)
 			if gerr != nil {
 				return mapWarehouseNotFound(gerr)
 			}

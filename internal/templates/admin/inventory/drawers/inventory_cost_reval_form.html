@@ -7,10 +7,10 @@
     <div class="form-grid">
         <div class="form-field form-field--wide">
             <label class="form-label">{{ t("skuColCode", "SKU 编码") }}</label>
-            <input class="form-input" type="text" value="{{ .SKUCode }}" readonly>
+            <x-input type="text" :value='.SKUCode' readonly />
         </div>
         <x-field id="reval-cost" :label='t("revalCost", "新成本（主币种）")' required>
-        <input class="form-input" id="reval-cost" type="text" name="afterCost" inputmode="decimal" required autocomplete="off">
+        <x-input id="reval-cost" type="text" name="afterCost" inputmode="decimal" required autocomplete="off" />
         </x-field>
         <x-field id="reval-reason" :label='t("corrReason", "原因")' required wide>
         <textarea class="form-textarea" id="reval-reason" name="reason" rows="3" required maxlength="500"></textarea>
@@ -20,7 +20,7 @@
             <div class="attach-pick" data-attach-pick>
                 <div class="attach-grid" data-attach-grid></div>
                 <p class="attach-empty" data-attach-empty>{{ t("invTrAttachNil", "还没有选凭证") }}</p>
-                <button type="button" class="btn btn-sm" data-attach-add>{{ t("revalPick", "从媒体库选凭证") }}</button>
+                <x-button class="btn btn-sm" data-attach-add>{{ t("revalPick", "从媒体库选凭证") }}</x-button>
                 <div data-attach-values data-attach-name="attachmentIds"></div>
             </div>
         </div>

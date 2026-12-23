@@ -169,7 +169,7 @@ func latestMovement(t *testing.T, f *purchaseFixture, variantID string) purchase
 }
 
 func TestPurchaseOrderCreateWithAtomicReceive(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -336,7 +336,7 @@ func TestPurchaseOrderCreateWithAtomicReceive(t *testing.T) {
 }
 
 func TestPurchaseReceiptIncreasesStockAndWritesMovement(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -400,7 +400,7 @@ func TestPurchaseReceiptIncreasesStockAndWritesMovement(t *testing.T) {
 }
 
 func TestPurchaseReceiptUpdatesVariantCost(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -517,7 +517,7 @@ func TestProductionInboundFromOwnFactory(t *testing.T) {
 }
 
 func TestPurchaseHistoryBySKU(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -602,7 +602,7 @@ func TestPurchaseHistoryBySKU(t *testing.T) {
 }
 
 func TestPurchaseReceiptIdempotency(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -669,7 +669,7 @@ func TestPurchaseReceiptIdempotency(t *testing.T) {
 }
 
 func TestPurchaseReceiptConcurrentNoDoubleReceive(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -731,7 +731,7 @@ func TestPurchaseReceiptConcurrentNoDoubleReceive(t *testing.T) {
 }
 
 func TestFinishedAndCancelledPurchaseOrderAreNotEditable(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}

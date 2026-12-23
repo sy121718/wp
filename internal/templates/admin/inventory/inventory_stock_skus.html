@@ -77,7 +77,7 @@
                 {{if canTransferCreate}}
                 <button type="button" class="btn btn-sm btn-ghost"
                         data-drawer-open data-drawer-size="wide"
-                        hx-get="/admin/inventory/transfers/new?project={{selectedProject}}"
+                        hx-get="/admin/inventory/transfers/new?projectId={{selectedProject}}"
                         hx-target="#admin-drawer-body" hx-swap="innerHTML"
                         data-drawer-title="{{ t("invTrCreate", "发起调拨单") }}">{{ t("invTrCreate", "发起调拨单") }}</button>
                 {{end}}
@@ -109,7 +109,7 @@
         {{if len(rows) > 0}}
         <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
             <label class="sr-only" for="sk-bulk-alert">{{ t("invColAlert", "预警阈值") }}</label>
-            <input id="sk-bulk-alert" type="number" class="form-input" name="alertThreshold" min="0" step="1" value="0" aria-label="{{ t("invColAlert", "预警阈值") }}">
+            <x-input id="sk-bulk-alert" type="number" name="alertThreshold" min="0" step="1" value="0" :aria-label='t("invColAlert", "预警阈值")' />
             <button data-requires-js hidden type="submit" class="btn btn-sm btn-primary">{{ t("skuBulkAlert", "批量设置预警") }}</button>
         </x-bulk-bar>
         {{end}}
@@ -125,11 +125,11 @@
                 <th>{{ t("invColStatus", "状态") }}</th>
                 {{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}</x-slot:head>
             {{if len(rows) == 0}}
-            {{yield tableEmptyRow(cols=dataCols, title=t("skuEmptyHeading", "这个仓里还没有货"), selectable=canBulk)}}
+            <x-empty-row :cols='dataCols' :title='t("skuEmptyHeading", "这个仓里还没有货")' :selectable='canBulk' />
             {{else}}
             {{range _, r := rows}}
             <tr>
-                {{yield tableRowCheck(value=r.ID, selectable=canBulk)}}
+                <x-row-check :value='r.ID' :selectable='canBulk' />
                 <td data-label="{{ t("skuColItem", "货品") }}">
                     <div class="cell-stack">
                         {{if r.ImageURL}}<img class="cell-thumb" src="{{ safeURL((r.ImageURL)) }}" alt="" loading="lazy">{{end}}
@@ -176,7 +176,7 @@
                             data-drawer-title="{{ t("uiActionEdit", "编辑") }}">{{ t("uiActionEdit", "编辑") }}</button>
                     <button type="button" class="btn btn-sm btn-ghost"
                             data-drawer-open data-drawer-size="wide"
-                            hx-get="/admin/inventory/cost-reval/new?project={{selectedProject}}&amp;warehouseId={{r.WarehouseID}}&amp;skuCode={{r.SKUCode}}"
+                            hx-get="/admin/inventory/cost-reval/new?projectId={{selectedProject}}&amp;warehouseId={{r.WarehouseID}}&amp;skuCode={{r.SKUCode}}"
                             hx-target="#admin-drawer-body" hx-swap="innerHTML"
                             data-drawer-title="{{ t("revalTitle", "成本重估") }}">{{ t("revalTitle", "成本重估") }}</button>
                     <button type="submit" form="sk-toggle-{{r.ID}}" class="btn btn-sm">
@@ -194,7 +194,7 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
         {{end}}
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
 
         {{if canStockUpdate}}
         {{range _, r := rows}}

@@ -30,7 +30,8 @@ type ReceiptEntity struct {
 	// AttachmentIDs 是收货凭证（媒体库附件 id 数组）；空数组 = 无凭证。
 	AttachmentIDs json.RawMessage `gorm:"column:attachment_ids;type:jsonb;not null"`
 
-	CreatedAt time.Time `gorm:"column:create_time;not null"`
+	FrozenAt  *time.Time `gorm:"column:frozen_at"`
+	CreatedAt time.Time  `gorm:"column:create_time;not null"`
 }
 
 func (ReceiptEntity) TableName() string { return "inventory_purchase_receipts" }
@@ -110,8 +111,13 @@ func (m *Model) SetReceiptMovementTx(ctx context.Context, tx *gorm.DB, receiptID
 	if serr := rls.ScopeTx(tx, projectID); serr != nil {
 		return serr
 	}
+	updates := map[string]any{"movement_batch_id": batchID, "status": status}
+	// 入库单过账即冻结，确保防篡改触发器与更正白名单生效。
+	if status == "posted" {
+		updates["frozen_at"] = time.Now().UTC()
+	}
 	return tx.WithContext(ctx).Model(&ReceiptEntity{}).Where("id = ?", receiptID).
-		Updates(map[string]any{"movement_batch_id": batchID, "status": status}).Error
+		Updates(updates).Error
 }
 
 func (m *Model) UpdateReceiptItemCost(ctx context.Context, itemID string, updated bool, errText, projectID string) (err error) {
@@ -134,18 +140,6 @@ func (m *Model) ListReceiptItems(ctx context.Context, receiptID, projectID strin
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Model(&ReceiptItemEntity{}).Where("receipt_id = ?", receiptID).
 			Order("create_time ASC, id ASC").Find(&list).Error
-	})
-	return list, err
-}
-
-// ReceiptItemsByOrder 取某采购单所有收货行（带冻结的主币种单位成本），供采购退货按原成本出库。
-func (m *Model) ReceiptItemsByOrder(ctx context.Context, orderID, projectID string) (list []*ReceiptItemEntity, err error) {
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Table("inventory_purchase_receipt_items AS i").
-			Select("i.*").
-			Joins("JOIN inventory_purchase_receipts AS r ON r.id = i.receipt_id").
-			Where("r.order_id = ? AND r.project_id = ?", orderID, projectID).
-			Order("i.create_time ASC, i.id ASC").Find(&list).Error
 	})
 	return list, err
 }

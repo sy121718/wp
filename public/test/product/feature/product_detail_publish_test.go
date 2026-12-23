@@ -110,7 +110,7 @@ func (f *detailFixture) createProduct(t *testing.T, name, slug, desc string, pri
 	}
 
 	if _, err := f.products.CreateVariant(ctx, &productdto.CreateVariantReq{
-		ProductID: res.ID, SKUCode: slug + "-L", Price: &highPrice,
+		ProjectID: f.projectID, ProductID: res.ID, SKUCode: slug + "-L", Price: &highPrice,
 	}); err != nil {
 		t.Fatalf("新增变体失败: %v", err)
 	}

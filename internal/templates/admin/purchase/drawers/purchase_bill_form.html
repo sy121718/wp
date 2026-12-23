@@ -9,7 +9,7 @@
         <input type="hidden" name="sourceId" value="{{ .SourceID }}">
         </x-field>
         <x-field id="bill-no" :label='t("billNo", "账单号")'>
-        <input class="form-input" id="bill-no" type="text" name="billNo" autocomplete="off">
+        <x-input id="bill-no" type="text" name="billNo" autocomplete="off" />
         </x-field>
         <x-field id="bill-cur" :label='t("poSetCur", "币种")'>
         <select class="form-select" id="bill-cur" name="currency">
@@ -19,14 +19,14 @@
         </select>
         </x-field>
         <x-field id="bill-amt" :label='t("billAmount", "金额")' required>
-        <input class="form-input" id="bill-amt" type="text" name="amount" inputmode="decimal" required autocomplete="off">
+        <x-input id="bill-amt" type="text" name="amount" inputmode="decimal" required autocomplete="off" />
         </x-field>
         <div class="form-field form-field--wide">
             <label class="form-label">{{ t("billVoucher", "凭证") }}</label>
             <div class="attach-pick" data-attach-pick>
                 <div class="attach-grid" data-attach-grid></div>
                 <p class="attach-empty" data-attach-empty>{{ t("invTrAttachNil", "还没有选凭证") }}</p>
-                <button type="button" class="btn btn-sm" data-attach-add>{{ t("revalPick", "从媒体库选凭证") }}</button>
+                <x-button class="btn btn-sm" data-attach-add>{{ t("revalPick", "从媒体库选凭证") }}</x-button>
                 <div data-attach-values data-attach-name="attachmentIds"></div>
             </div>
         </div>

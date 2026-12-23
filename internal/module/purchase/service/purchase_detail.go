@@ -11,9 +11,9 @@ import (
 )
 
 // PurchaseDetailPage 聚合采购首屏事实；财务与退货明细由独立片段读取。
-func (s *Service) PurchaseDetailPage(ctx context.Context, req *purchasedto.GetPurchaseOrderReq,
+func (s *Service) PurchaseDetailPage(ctx context.Context, id string,
 	projectID string, projects []projectcontract.ProjectResp, listQuery string) (*purchasedto.PurchaseDetailPageResp, error) {
-	order, lines, err := s.purchaseOrderWithLines(ctx, projectID, req.ID)
+	order, lines, err := s.purchaseOrderWithLines(ctx, projectID, id)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +77,7 @@ func (s *Service) OrderFinancePanel(ctx context.Context, projectID, orderID stri
 	}
 	order, oerr := s.m.GetPurchaseOrder(ctx, orderID, pid)
 	if oerr != nil {
-		return nil, oerr
+		return nil, mapPurchaseOrderNotFound(oerr)
 	}
 	bills, pays, rerr := s.orderFinanceRecordsOf(ctx, pid, order.ID)
 	if rerr != nil {
@@ -138,12 +138,13 @@ func (s *Service) OrderReturnViews(ctx context.Context, projectID, orderID strin
 		return nil, err
 	}
 	if _, oerr := s.m.GetPurchaseOrder(ctx, orderID, pid); oerr != nil {
-		return nil, oerr
+		return nil, mapPurchaseOrderNotFound(oerr)
 	}
 	rows, err := s.m.ListReturnsByOrder(ctx, pid, orderID)
 	if err != nil {
 		return nil, err
 	}
+	baseCurrency := s.defaultBaseCurrency(ctx, pid)
 	out := make([]purchasedto.OrderReturnView, 0, len(rows))
 	for _, r := range rows {
 		if r == nil {
@@ -151,11 +152,23 @@ func (s *Service) OrderReturnViews(ctx context.Context, projectID, orderID strin
 		}
 		out = append(out, purchasedto.OrderReturnView{
 			ID: r.ID, ReturnNo: r.ReturnNo, WarehouseID: r.WarehouseID,
-			Currency: r.Currency, BaseTotal: r.BaseTotal, Reason: r.Reason,
+			Currency: r.Currency, BaseCurrency: baseCurrency, BaseTotal: r.BaseTotal, Reason: r.Reason,
 			OperatorName: r.OperatorName, CreateTime: r.CreateTime.Format("2006-01-02 15:04"),
 		})
 	}
 	return out, nil
+}
+
+// OrderAttachmentCount 统计某采购单关联的收货、账单、付款与退货单上的去重凭证附件数。
+func (s *Service) OrderAttachmentCount(ctx context.Context, projectID, orderID string) (int, error) {
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return 0, err
+	}
+	if _, oerr := s.m.GetPurchaseOrder(ctx, orderID, pid); oerr != nil {
+		return 0, mapPurchaseOrderNotFound(oerr)
+	}
+	return s.m.CountOrderAttachments(ctx, pid, orderID)
 }
 
 // fillCorrectionView 在冻结态下补更正字段白名单与版本历史；未冻结不下发（走常规编辑）。
@@ -174,7 +187,7 @@ func (s *Service) fillCorrectionView(ctx context.Context, d *purchasedto.Purchas
 		{Key: "tax_fee", Label: "corrTax", Value: purchasedto.FormatMoney(order.TaxFee)},
 		{Key: "other_fee", Label: "corrOther", Value: purchasedto.FormatMoney(order.OtherFee)},
 	}
-	versions, herr := s.corrections.History(ctx, "purchase_order", order.ID)
+	versions, herr := s.corrections.History(ctx, order.ProjectID, "purchase_order", order.ID)
 	if herr != nil {
 		return herr
 	}
@@ -188,9 +201,9 @@ func (s *Service) fillCorrectionView(ctx context.Context, d *purchasedto.Purchas
 }
 
 // PurchaseReceiptPage 聚合登记入库抽屉所需的业务事实：可收货校验、落仓候选。
-func (s *Service) PurchaseReceiptPage(ctx context.Context, req *purchasedto.GetPurchaseOrderReq,
+func (s *Service) PurchaseReceiptPage(ctx context.Context, id string,
 	projectID string, projects []projectcontract.ProjectResp, listQuery string) (*purchasedto.PurchaseReceiptPageResp, error) {
-	q := &purchasedto.GetPurchaseOrderReq{ProjectID: projectID, ID: req.ID}
+	q := &purchasedto.GetPurchaseOrderReq{ProjectID: projectID, ID: id}
 	order, err := s.GetPurchaseOrder(ctx, q)
 	if err != nil {
 		return nil, err

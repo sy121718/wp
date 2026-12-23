@@ -20,32 +20,32 @@
         </div>
         <div class="form-field">
             <label class="form-label req" for="sku-new-code">{{ t("skuSkuCode", "仓库 SKU 编码") }}</label>
-            <input class="form-input" id="sku-new-code" type="text" name="skuCode" required autocomplete="off" placeholder="{{ t("skuSkuCodePh", "这个仓里的货号（不带仓码前缀）") }}">
+            <x-input id="sku-new-code" type="text" name="skuCode" required autocomplete="off" :placeholder='t("skuSkuCodePh", "这个仓里的货号（不带仓码前缀）")' />
             <p class="hint">{{ t("skuSkuCodeHint", "同一仓里编码唯一。带不带仓码前缀都可以，服务端会归一（剥掉前缀后按「仓 + 编码」判重）。") }}</p>
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-new-name">{{ t("skuName", "商品名称") }}</label>
-            <input class="form-input" id="sku-new-name" type="text" name="name" autocomplete="off" maxlength="200" placeholder="{{ t("skuNamePh", "运营看得懂的名字（如 红茶 500ml）") }}">
+            <x-input id="sku-new-name" type="text" name="name" autocomplete="off" maxlength="200" :placeholder='t("skuNamePh", "运营看得懂的名字（如 红茶 500ml）")' />
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-new-external">{{ t("skuColExtSku", "外部编码") }}</label>
-            <input class="form-input" id="sku-new-external" type="text" name="externalSku" autocomplete="off" maxlength="128" placeholder="{{ t("skuExtSkuPh", "留空 = 该仓用我们的 SKU") }}">
+            <x-input id="sku-new-external" type="text" name="externalSku" autocomplete="off" maxlength="128" :placeholder='t("skuExtSkuPh", "留空 = 该仓用我们的 SKU")' />
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-new-barcode">{{ t("skuBarcode", "条码") }}</label>
-            <input class="form-input" id="sku-new-barcode" type="text" name="barcode" autocomplete="off" maxlength="64">
+            <x-input id="sku-new-barcode" type="text" name="barcode" autocomplete="off" maxlength="64" />
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-new-image">{{ t("skuImageUrl", "图片地址") }}</label>
-            <input class="form-input" id="sku-new-image" type="text" name="imageUrl" autocomplete="off" maxlength="512">
+            <x-input id="sku-new-image" type="text" name="imageUrl" autocomplete="off" maxlength="512" />
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-new-qty">{{ t("skuInitialQty", "初始数量") }}</label>
-            <input class="form-input" id="sku-new-qty" type="number" name="quantity" value="0" inputmode="numeric" step="1" min="0">
+            <x-input id="sku-new-qty" type="number" name="quantity" value="0" inputmode="numeric" step="1" min="0" />
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-new-alert">{{ t("invAlert", "预警阈值") }}</label>
-            <input class="form-input" id="sku-new-alert" type="number" name="alertThreshold" value="0" inputmode="numeric" step="1" min="0">
+            <x-input id="sku-new-alert" type="number" name="alertThreshold" value="0" inputmode="numeric" step="1" min="0" />
             <p class="hint">{{ t("invAlertHint", "可售数量降到该值或以下时计入低库存预警；填 0 表示不按阈值预警。") }}</p>
         </div>
         <div class="form-field">
@@ -53,11 +53,11 @@
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-new-cost">{{ t("skuCost", "成本价") }}</label>
-            <input class="form-input" id="sku-new-cost" type="text" name="costPrice" inputmode="decimal" autocomplete="off" placeholder="{{ t("skuCostPh", "留空 = 尚未核算（不是 0）") }}">
+            <x-input id="sku-new-cost" type="text" name="costPrice" inputmode="decimal" autocomplete="off" :placeholder='t("skuCostPh", "留空 = 尚未核算（不是 0）")' />
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-new-freight">{{ t("skuColFreight", "运费") }}</label>
-            <input class="form-input" id="sku-new-freight" type="text" name="freightPrice" inputmode="decimal" autocomplete="off" placeholder="70">
+            <x-input id="sku-new-freight" type="text" name="freightPrice" inputmode="decimal" autocomplete="off" placeholder="70" />
         </div>
         <div class="form-field">
             <label class="form-label" for="sku-new-status">{{ t("invColStatus", "状态") }}</label>
@@ -73,7 +73,7 @@
         </div>
     </div>
     <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
+        <x-button class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</x-button>
         {{if canAccess("/api/inventory/stock/ensure", "POST")}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("skuCreateSubmit", "新建") }}</button>{{end}}
     </div>
 </form>

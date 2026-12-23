@@ -1,7 +1,6 @@
 {* admin/product/product_pricing_history.html — 调价留痕（只读台账）。
    改价动作在 /admin/product-pricing；本页只展示每次应用的规则、范围、改动数量与逐变体明细。 *}
 {{extends "../layout.html"}}
-{{import "../partials/badge_shell.html"}}
 {{block pageTitle()}}{{ t("prHistTitle", "调价留痕") }}{{end}}
 {{block topbarTitle()}}{{ t("prTitle", "定价工具") }}{{end}}
 {{block body()}}
@@ -43,19 +42,19 @@
                         {{t("prRuleUnknown", "未知定价规则：{type}", map("type", rt))}}
                     {{end}}
                 </strong>
-                {{scope := a.Scope}}{{yield badgeOpen(tone="mute")}}
+                {{scope := a.Scope}}<x-badge tone="mute">
                     {{if scope == "sku"}}{{t("prScopeSku", "单个 SKU")}}
                     {{else if scope == "product"}}{{t("prScopeProd", "单个商品的全部变体")}}
                     {{else if scope == "filter"}}{{t("prScopeFlt", "筛选出的商品集")}}
                     {{else}}{{t("prScopeUnknown", "未知作用范围")}}{{end}}
-                {{yield badgeClose()}}
-                {{rounding := a.Rounding}}{{yield badgeOpen(tone="mute")}}
+                </x-badge>
+                {{rounding := a.Rounding}}<x-badge tone="mute">
                     {{if rounding == "none"}}{{t("prRoundNone", "不舍入（四舍五入到分）")}}
                     {{else if rounding == "integer"}}{{t("prRoundInt", "向上取整到元")}}
                     {{else if rounding == "end_9"}}{{t("prRoundEnd9", "尾数 9（向上取到角位为 9）")}}
                     {{else if rounding == "end_99"}}{{t("prRoundEnd99", "尾数 99（向上取到分为 99）")}}
                     {{else}}{{t("prRoundUnknown", "未知尾数处理：{value}", map("value", rounding))}}{{end}}
-                {{yield badgeClose()}}
+                </x-badge>
                 <span class="hint">{{if a.OperatorID != ""}}{{t("prHistChangedOp", "改动 {changed}/{total} 个变体 · {time} · 操作人 {id}", map("changed", a.ChangedCount, "total", a.VariantCount, "time", formatTime(a.CreatedAt), "id", a.OperatorID))}}{{else}}{{t("prHistChanged", "改动 {changed}/{total} 个变体 · {time}", map("changed", a.ChangedCount, "total", a.VariantCount, "time", formatTime(a.CreatedAt)))}}{{end}}</span>
             </summary>
             {{if len(a.FilterParts) > 0}}<p class="hint">{{t("prFilterLabel", "筛选条件：")}}

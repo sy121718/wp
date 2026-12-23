@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	purchasedto "go_wp/internal/module/purchase/dto"
+	purchaseenums "go_wp/internal/module/purchase/enums"
 )
 
 // mustPurchaseOrderWithFees 建一张带整单额外费用的采购单。
@@ -49,7 +50,7 @@ func receiptItemUnitPrice(t *testing.T, f *purchaseFixture, receiptCode string) 
 // 到岸成本：整单运费/税费/其他费按本批到货件数平摊进「库存行成本」，
 // 入库单行的成交单价保持供货商报价不变。
 func TestReceiptAllocatesLandedCostByPiece(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -76,7 +77,7 @@ func TestReceiptAllocatesLandedCostByPiece(t *testing.T) {
 
 // 分批到货时按本批件数分摊：整单费用不会在第一批就被全部摊掉。
 func TestLandedCostSpreadAcrossPartialReceipts(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -118,6 +119,15 @@ func TestReceiptStoresVoucher(t *testing.T) {
 	v := f.firstVariant(t, p.ID)
 	order := mustPurchaseOrder(t, f, "PO-VOUCHER-1", source.ID, wh.ID,
 		[]purchasedto.PurchaseLineReq{purchaseLine(p, v, 2, 10)})
+	for _, ids := range [][]int64{nil, {0, -1}} {
+		_, err := f.purchase.RegisterReceipt(ctx, &purchasedto.RegisterReceiptReq{
+			ProjectID: f.projectID, OrderID: order.ID, RequestID: "PO-VOUCHER-1-R1", AttachmentIDs: ids,
+			Lines: []purchasedto.ReceiptLineReq{{LineID: order.Lines[0].ID, Quantity: 2}},
+		})
+		if err == nil || err.Error() != purchaseenums.ErrAttachmentRequired || orderReceiptCount(t, f, order.ID) != 0 {
+			t.Fatalf("默认强制有效凭证 %v，实际 %v", ids, err)
+		}
+	}
 	att1, att2 := mustAttachmentID(t, f.db), mustAttachmentID(t, f.db)
 
 	res, err := f.purchase.RegisterReceipt(ctx, &purchasedto.RegisterReceiptReq{

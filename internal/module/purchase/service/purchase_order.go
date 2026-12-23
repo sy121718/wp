@@ -139,55 +139,44 @@ func (s *Service) UpdatePurchaseOrder(ctx context.Context, req *purchasedto.Upda
 
 	projectID = order.ProjectID
 
+	if order.FrozenAt != nil {
+		return nil, purchaseenums.Err(purchaseenums.ErrPurchaseOrderFrozen)
+	}
 	if prr := assertPurchaseEditable(order.Status); prr != nil {
 		return nil, prr
 	}
+	var resolvedSourceID *string
 	if req.SourceID != nil {
 		source, serr := s.resolvePurchaseSource(ctx, projectID, *req.SourceID)
 		if serr != nil {
 			return nil, serr
 		}
-		order.SourceID = source.ID
+		sid := source.ID
+		resolvedSourceID = &sid
 	}
+	var resolvedWarehouseID *string
+	var resolvedWarehouseCode string
 	if req.WarehouseID != nil {
 		wh, werr := s.inventory.ResolveWarehouse(ctx, projectID, *req.WarehouseID)
 		if werr != nil {
 			return nil, werr
 		}
-		order.WarehouseID = wh.ID
+		wid := wh.ID
+		resolvedWarehouseID = &wid
+		resolvedWarehouseCode = wh.Code
 	}
 
 	var orderWarehouseCode string
 	if req.ReplaceLines {
-		orderWarehouse, werr := s.inventory.ResolveWarehouse(ctx, projectID, order.WarehouseID)
-		if werr != nil {
-			return nil, werr
+		if resolvedWarehouseCode != "" {
+			orderWarehouseCode = resolvedWarehouseCode
+		} else {
+			orderWarehouse, werr := s.inventory.ResolveWarehouse(ctx, projectID, order.WarehouseID)
+			if werr != nil {
+				return nil, werr
+			}
+			orderWarehouseCode = orderWarehouse.Code
 		}
-		orderWarehouseCode = orderWarehouse.Code
-	}
-	if req.ExpectedAt != nil {
-		order.ExpectedAt = normalizeTime(req.ExpectedAt.TimePtr())
-	}
-	if req.ClearExpectedAt {
-		order.ExpectedAt = nil
-	}
-	if req.Remark != nil {
-		order.Remark = strings.TrimSpace(*req.Remark)
-	}
-	if req.OperatorID != nil {
-		order.OperatorID = strings.TrimSpace(*req.OperatorID)
-	}
-	if req.Metadata != nil {
-		order.Metadata = json.Or(req.Metadata, "{}")
-	}
-	if req.ShippingFee != nil {
-		order.ShippingFee = feeOrZero(req.ShippingFee)
-	}
-	if req.TaxFee != nil {
-		order.TaxFee = feeOrZero(req.TaxFee)
-	}
-	if req.OtherFee != nil {
-		order.OtherFee = feeOrZero(req.OtherFee)
 	}
 
 	var lines []*purchasemodel.PurchaseLineEntity
@@ -198,12 +187,44 @@ func (s *Service) UpdatePurchaseOrder(ctx context.Context, req *purchasedto.Upda
 		if lerr != nil {
 			return mapPurchaseOrderNotFound(lerr)
 		}
-		// 加锁后以最新状态复查可编辑性，并以锁内状态为推导基准（外层读取可能已过期）。
+		// 加锁后以最新冻结态与状态复查可编辑性，并直接基于 locked 应用变更，避免锁前旧快照覆盖并发修改。
+		if locked.FrozenAt != nil {
+			return purchaseenums.Err(purchaseenums.ErrPurchaseOrderFrozen)
+		}
 		if prr := assertPurchaseEditable(locked.Status); prr != nil {
 			return prr
 		}
-		order.Status = locked.Status
-		current, lerr := s.m.ListPurchaseLinesTx(ctx, tx, order.ID, projectID)
+		if resolvedSourceID != nil {
+			locked.SourceID = *resolvedSourceID
+		}
+		if resolvedWarehouseID != nil {
+			locked.WarehouseID = *resolvedWarehouseID
+		}
+		if req.ExpectedAt != nil {
+			locked.ExpectedAt = normalizeTime(req.ExpectedAt.TimePtr())
+		}
+		if req.ClearExpectedAt {
+			locked.ExpectedAt = nil
+		}
+		if req.Remark != nil {
+			locked.Remark = strings.TrimSpace(*req.Remark)
+		}
+		if req.OperatorID != nil {
+			locked.OperatorID = strings.TrimSpace(*req.OperatorID)
+		}
+		if req.Metadata != nil {
+			locked.Metadata = json.Or(req.Metadata, "{}")
+		}
+		if req.ShippingFee != nil {
+			locked.ShippingFee = feeOrZero(req.ShippingFee)
+		}
+		if req.TaxFee != nil {
+			locked.TaxFee = feeOrZero(req.TaxFee)
+		}
+		if req.OtherFee != nil {
+			locked.OtherFee = feeOrZero(req.OtherFee)
+		}
+		current, lerr := s.m.ListPurchaseLinesTx(ctx, tx, locked.ID, projectID)
 		if lerr != nil {
 			return lerr
 		}
@@ -215,25 +236,29 @@ func (s *Service) UpdatePurchaseOrder(ctx context.Context, req *purchasedto.Upda
 					return purchaseenums.Err(purchaseenums.ErrPurchaseLinesLocked)
 				}
 			}
-			replaced, berr := buildPurchaseLines(projectID, order.ID, orderWarehouseCode, req.Lines)
+			replaced, berr := buildPurchaseLines(projectID, locked.ID, orderWarehouseCode, req.Lines)
 			if berr != nil {
 				return berr
 			}
-			if rerr := s.m.ReplacePurchaseLinesTx(ctx, tx, order.ID, projectID, replaced); rerr != nil {
+			if rerr := s.m.ReplacePurchaseLinesTx(ctx, tx, locked.ID, projectID, replaced); rerr != nil {
 				return rerr
 			}
 			lines = replaced
 		}
 
-		order.Status = statusAfterDerive(order.Status, derivePurchaseStatus(lines))
+		locked.Status = statusAfterDerive(locked.Status, derivePurchaseStatus(lines))
 		fxRate, fxID, baseTotal, ferr := s.computeOrderBase(
-			ctx, projectID, order.Currency, order.ShippingFee, order.TaxFee, order.OtherFee, lines)
+			ctx, projectID, locked.Currency, locked.ShippingFee, locked.TaxFee, locked.OtherFee, lines)
 		if ferr != nil {
 			return ferr
 		}
-		order.FXRate, order.FXRateID, order.BaseTotal = fxRate, fxID, baseTotal
-		order.UpdatedAt = now
-		return s.m.UpdatePurchaseOrderEditTx(ctx, tx, order)
+		locked.FXRate, locked.FXRateID, locked.BaseTotal = fxRate, fxID, baseTotal
+		locked.UpdatedAt = now
+		if uerr := s.m.UpdatePurchaseOrderEditTx(ctx, tx, locked); uerr != nil {
+			return uerr
+		}
+		order = locked
+		return nil
 	}); err != nil {
 		return nil, err
 	}
@@ -530,6 +555,11 @@ func (s *Service) CountPurchaseOrders(ctx context.Context, req *purchasedto.List
 }
 
 func (s *Service) ListPurchaseOrdersPage(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (*purchasedto.PurchaseOrderPageResp, error) {
+	if req != nil && req.Size <= 0 {
+		copyReq := *req
+		copyReq.Size = 100
+		req = &copyReq
+	}
 	filter, page, size, err := s.purchaseOrderFilter(ctx, req)
 	if err != nil {
 		return nil, err
@@ -538,13 +568,15 @@ func (s *Service) ListPurchaseOrdersPage(ctx context.Context, req *purchasedto.L
 	if err != nil {
 		return nil, err
 	}
-	page = pagination.ClampPage(page, size, total)
+	pg := pagination.NewPage(total, page, size)
+	page = pg.Page
 	if total == 0 {
 		return &purchasedto.PurchaseOrderPageResp{
-			List:  []*purchasedto.PurchaseOrderResp{},
-			Total: 0,
-			Page:  1,
-			Limit: size,
+			Pagination: pg,
+			List:       []*purchasedto.PurchaseOrderResp{},
+			Total:      0,
+			Page:       1,
+			Limit:      size,
 		}, nil
 	}
 	scoped := *req
@@ -554,10 +586,11 @@ func (s *Service) ListPurchaseOrdersPage(ctx context.Context, req *purchasedto.L
 		return nil, err
 	}
 	return &purchasedto.PurchaseOrderPageResp{
-		List:  list,
-		Total: total,
-		Page:  page,
-		Limit: size,
+		Pagination: pg,
+		List:       list,
+		Total:      total,
+		Page:       page,
+		Limit:      size,
 	}, nil
 }
 
@@ -600,19 +633,22 @@ func buildPurchaseLines(projectID, orderID, warehouseCode string, rows []purchas
 	seen := make(map[string]bool, len(rows))
 	lines = make([]*purchasemodel.PurchaseLineEntity, 0, len(rows))
 	for i, row := range rows {
-		// 阶段 C 起采购行只认 SKU 编码，变体/商品只是可选线索。
-		lineKey := strings.ToUpper(strings.TrimSpace(row.SKUCode))
-		if lineKey == "" {
+		// 阶段 C 起采购行只认 SKU 编码，变体/商品只是可选线索；先剥仓前缀归一再判重。
+		if strings.TrimSpace(row.SKUCode) == "" {
 			// 给了变体却没给 SKU：这是「缺仓库侧 SKU 编码」，比「行缺失」更精确。
 			if strings.TrimSpace(row.VariantID) != "" {
 				return nil, inventoryenums.Err(inventoryenums.ErrStockSKURequired)
 			}
 			return nil, purchaseenums.Err(purchaseenums.ErrPurchaseLineRequired)
 		}
-		if seen[lineKey] {
+		skuCode, serr := normalizeStockSKU(row.SKUCode, warehouseCode)
+		if serr != nil {
+			return nil, serr
+		}
+		if seen[skuCode] {
 			return nil, purchaseenums.Err(purchaseenums.ErrPurchaseLineDuplicate)
 		}
-		seen[lineKey] = true
+		seen[skuCode] = true
 		if row.Quantity <= 0 {
 			return nil, purchaseenums.Err(purchaseenums.ErrPurchaseQuantityInvalid)
 		}
@@ -622,11 +658,6 @@ func buildPurchaseLines(projectID, orderID, warehouseCode string, rows []purchas
 		sortValue := row.Sort
 		if sortValue == 0 {
 			sortValue = i
-		}
-
-		skuCode, serr := normalizeStockSKU(row.SKUCode, warehouseCode)
-		if serr != nil {
-			return nil, serr
 		}
 		lines = append(lines, &purchasemodel.PurchaseLineEntity{
 			ID: uuid.NewString(), OrderID: orderID, ProjectID: projectID,

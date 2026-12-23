@@ -11,8 +11,8 @@ import (
 	"go_wp/public/test/support"
 )
 
-// TestPublicCatalogPageBudget 守住公开目录的查询预算：本页与总数同一条语句，
-// 越界页只多一次共用同一发布筛选的 count，没有候选时同样只有一条查询并返回 0。
+// TestPublicCatalogPageBudget 守住公开目录的查询预算：首页与总数同一条语句，
+// 深页只多一次共用同一发布筛选的 count，没有候选时同样只有一条查询并返回 0。
 func TestPublicCatalogPageBudget(t *testing.T) {
 	const defaultLang = "zh-CN"
 	db := support.NewMigratedPGTestDB(t)
@@ -58,16 +58,13 @@ func TestPublicCatalogPageBudget(t *testing.T) {
 		}
 	})
 
-	t.Run("越界页返回空列表且总数仍准确", func(t *testing.T) {
+	t.Run("越界页返回准确的末页与总数", func(t *testing.T) {
 		out, reads := read(t, projectID, 100, 12)
-		if len(out.Items) != 0 {
-			t.Fatalf("越界页不该有行，实际 %d 条", len(out.Items))
-		}
-		if out.Total != total || out.Page != 100 {
-			t.Fatalf("越界页的页号与总数应原样回：%+v", out)
+		if len(out.Items) != 6 || out.Total != total || out.Page != 3 || out.Pagination.Start != 25 || out.Pagination.End != 30 || out.Pagination.NextPage != 0 || out.Pagination.PrevPage != 2 {
+			t.Fatalf("越界页应返回准确的页码、范围与末页 6 行：%+v", out)
 		}
 		if reads != 2 {
-			t.Fatalf("越界页应是本页查询 + 一次 count，实际 %d 次：\n%s",
+			t.Fatalf("越界页应是一次 count + 末页查询，实际 %d 次：\n%s",
 				reads, probe.dumpProductTableReads())
 		}
 	})

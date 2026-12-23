@@ -9,6 +9,7 @@ import (
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/pagination"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -16,8 +17,9 @@ import (
 
 type transferPageRenderStub struct {
 	inventorycontract.InventoryService
-	rows  []*inventorydto.TransferRowResp
-	total int64
+	rows     []*inventorydto.TransferRowResp
+	total    int64
+	selected string
 }
 
 func (s *transferPageRenderStub) ListTransfers(context.Context, *inventorydto.ListTransferReq) ([]*inventorydto.TransferRowResp, error) {
@@ -31,6 +33,7 @@ func (s *transferPageRenderStub) CountTransfers(context.Context, *inventorydto.L
 func (s *transferPageRenderStub) ListTransfersPage(_ context.Context, req *inventorydto.ListTransferReq) (*inventorydto.TransferPageResp, error) {
 	page, size := 1, 20
 	if req != nil {
+		s.selected = req.ProjectID
 		if req.Page > 0 {
 			page = req.Page
 		}
@@ -41,12 +44,13 @@ func (s *transferPageRenderStub) ListTransfersPage(_ context.Context, req *inven
 	return &inventorydto.TransferPageResp{
 		List:  s.rows,
 		Total: s.total,
-		Page:  pagination.ClampPage(page, size, s.total),
+		Page:  pagination.ClampPage(page, size, s.total), Pagination: pagination.NewPage(s.total, page, size),
 		Limit: size,
 	}, nil
 }
 
-func (s *transferPageRenderStub) GetTransfer(context.Context, *inventorydto.GetTransferReq) (*inventorydto.TransferDetailResp, error) {
+func (s *transferPageRenderStub) GetTransfer(_ context.Context, req *inventorydto.GetTransferReq) (*inventorydto.TransferDetailResp, error) {
+	s.selected = req.ProjectID
 	return &inventorydto.TransferDetailResp{Transfer: &inventorydto.TransferResp{
 		TransferRowResp: inventorydto.TransferRowResp{
 			ID: "1", TransferNo: "TR-0001", Status: "requested", FromCode: "SZ", ToCode: "SH", TotalQuantity: 2,
@@ -64,14 +68,19 @@ func warehouseRowLister(_ *web.Ctx, projectID string) ([]inventorydto.WarehouseR
 	}, nil
 }
 
+type transferProjects struct{}
+
+func (transferProjects) List(context.Context) ([]projectcontract.ProjectResp, error) {
+	return []projectcontract.ProjectResp{{ID: "project-1", Name: "默认工程"}, {ID: "project-2", Name: "二号工程"}}, nil
+}
 func newTransferPageRenderRouter(t *testing.T, stub *transferPageRenderStub) *web.Router {
 	t.Helper()
-	router := newInventoryPageTestRouter(t, stub, &inventoryPageRenderProjects{})
+	router := newInventoryPageTestRouter(t, stub, transferProjects{})
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(*web.Ctx, string, string) bool { return true },
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-	handle := NewHandle(nil, InventoryPagePorts{Projects: &inventoryPageRenderProjects{}, Transfers: stub, Warehouses: warehouseRowLister})
+	handle := NewHandle(nil, InventoryPagePorts{Projects: transferProjects{}, Transfers: stub, Warehouses: warehouseRowLister})
 	router.GET("/admin/inventory/transfers",
 		handle.InventoryTransfersPage)
 	return router
@@ -81,7 +90,7 @@ func TestTransfersPageTemplateParses(t *testing.T) {
 	router := newTransferPageRenderRouter(t, &transferPageRenderStub{})
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
-		"/admin/inventory/transfers?project=project-1", nil))
+		"/admin/inventory/transfers?projectId=project-1", nil))
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("调拨页应 200（模板必须能解析），实际 %d：%s", rec.Code, clipBody(rec.Body.String()))
@@ -107,12 +116,15 @@ func TestTransfersPageApproveLinksToActionPage(t *testing.T) {
 	router := newTransferPageRenderRouter(t, stub)
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
-		"/admin/inventory/transfers?project=project-1", nil))
+		"/admin/inventory/transfers?projectId=project-2", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("应 200，实际 %d：%s", rec.Code, clipBody(rec.Body.String()))
 	}
 
 	body := rec.Body.String()
+	if stub.selected != "project-2" || !strings.Contains(body, "/inventory/transfers/new?projectId=project-2") || !strings.Contains(body, "/inventory/transfers/action/approve?projectId=project-2") {
+		t.Fatalf("调拨列表或抽屉丢失请求工程 %s", stub.selected)
+	}
 	if !strings.Contains(body, "TR-0001") {
 		t.Fatalf("调拨单号没有出现在页面上")
 	}
@@ -128,16 +140,19 @@ func TestTransfersPageApproveLinksToActionPage(t *testing.T) {
 func TestTransferActionPageRendersWarehouses(t *testing.T) {
 	stub := &transferPageRenderStub{total: 1}
 	router := newTransferPageRenderRouter(t, stub)
-	handle := NewHandle(nil, InventoryPagePorts{Projects: &inventoryPageRenderProjects{}, Transfers: stub, Warehouses: warehouseRowLister})
+	handle := NewHandle(nil, InventoryPagePorts{Projects: transferProjects{}, Transfers: stub, Warehouses: warehouseRowLister})
 	router.GET("/admin/inventory/transfers/action/:action", handle.InventoryTransferActionPage)
 
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
-		"/admin/inventory/transfers/action/approve?project=project-1&id=1", nil))
+		"/admin/inventory/transfers/action/approve?projectId=project-2&id=1", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("应 200，实际 %d：%s", rec.Code, clipBody(rec.Body.String()))
 	}
 	body := rec.Body.String()
+	if stub.selected != "project-2" || !strings.Contains(body, `name="projectId" value="project-2"`) {
+		t.Fatalf("调拨审批没有保留非默认工程 %s", stub.selected)
+	}
 	for _, code := range []string{"SZ", "SH"} {
 		if !strings.Contains(body, code) {
 			t.Errorf("同意动作页的目标仓下拉里没有 %q", code)

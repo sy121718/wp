@@ -11,19 +11,19 @@
             <span class="badge">{{if tr.Status == "completed"}}{{t("invTrCompleted", "已完成")}}{{else if tr.Status == "in_transit"}}{{t("invTrInTransit", "在途")}}{{else if tr.Status == "pending"}}{{t("invTrStatusPend", "待出货")}}{{else if tr.Status == "requested"}}{{t("invTrRequested", "待审批")}}{{else if tr.Status == "rejected"}}{{t("invTrRejected", "已驳回")}}{{else}}{{t("invTrCancelled", "已取消")}}{{end}}</span>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ route("admin.inventory.transfers", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.inventory.transfers", "projectId", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
             {{if tr.Status == "requested"}}
             {{if canAccess("/api/inventory/transfer/approve", "POST")}}
             <button type="button" class="btn btn-primary"
                     data-drawer-open data-drawer-size="wide"
-                    hx-get="/admin/inventory/transfers/action/approve?project={{selectedProject}}&amp;id={{tr.ID}}"
+                    hx-get="/admin/inventory/transfers/action/approve?projectId={{selectedProject}}&amp;id={{tr.ID}}"
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     data-drawer-title="{{t("invTrApprove", "同意")}}">{{t("invTrApprove", "同意")}}</button>
             {{end}}
             {{if canAccess("/api/inventory/transfer/reject", "POST")}}
             <button type="button" class="btn btn-danger"
                     data-drawer-open data-drawer-size="wide"
-                    hx-get="/admin/inventory/transfers/action/reject?project={{selectedProject}}&amp;id={{tr.ID}}"
+                    hx-get="/admin/inventory/transfers/action/reject?projectId={{selectedProject}}&amp;id={{tr.ID}}"
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     data-drawer-title="{{t("invTrReject", "驳回")}}">{{t("invTrReject", "驳回")}}</button>
             {{end}}
@@ -31,14 +31,14 @@
             {{if tr.Status == "pending" && canAccess("/api/inventory/transfer/ship", "POST")}}
             <button type="button" class="btn btn-primary"
                     data-drawer-open data-drawer-size="wide"
-                    hx-get="/admin/inventory/transfers/action/ship?project={{selectedProject}}&amp;id={{tr.ID}}"
+                    hx-get="/admin/inventory/transfers/action/ship?projectId={{selectedProject}}&amp;id={{tr.ID}}"
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     data-drawer-title="{{t("invTrShip", "出货")}}">{{t("invTrShip", "出货")}}</button>
             {{end}}
             {{if tr.Status == "in_transit" && canAccess("/api/inventory/transfer/receive", "POST")}}
             <button type="button" class="btn btn-primary"
                     data-drawer-open data-drawer-size="wide"
-                    hx-get="/admin/inventory/transfers/action/receive?project={{selectedProject}}&amp;id={{tr.ID}}"
+                    hx-get="/admin/inventory/transfers/action/receive?projectId={{selectedProject}}&amp;id={{tr.ID}}"
                     hx-target="#admin-drawer-body" hx-swap="innerHTML"
                     data-drawer-title="{{t("invTrReceive", "签收")}}">{{t("invTrReceive", "签收")}}</button>
             {{end}}

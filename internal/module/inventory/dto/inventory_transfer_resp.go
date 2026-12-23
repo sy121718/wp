@@ -1,5 +1,7 @@
 package inventorydto
 
+import "go_wp/pkg/pagination"
+
 type TransferRowResp struct {
 	ID         string `json:"id"`
 	TransferNo string `json:"transferNo"`
@@ -27,10 +29,11 @@ type TransferRowResp struct {
 }
 
 type TransferPageResp struct {
-	List  []*TransferRowResp `json:"list"`
-	Total int64              `json:"total"`
-	Page  int                `json:"page"`
-	Limit int                `json:"limit"`
+	Pagination pagination.Page    `json:"-"`
+	List       []*TransferRowResp `json:"list"`
+	Total      int64              `json:"total"`
+	Page       int                `json:"page"`
+	Limit      int                `json:"limit"`
 }
 
 type TransferItemResp struct {

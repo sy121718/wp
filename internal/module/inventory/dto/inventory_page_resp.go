@@ -277,7 +277,7 @@ type ReasonFormPageResp struct {
 	SelectedProject string
 
 	IsEdit bool
-	Row    ReasonRowResp
+	Row    *ReasonResp
 	HasRow bool
 
 	Directions []OptionResp

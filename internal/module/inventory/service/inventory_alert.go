@@ -9,6 +9,7 @@ import (
 
 	"gorm.io/gorm"
 
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventorymodel "go_wp/internal/module/inventory/model"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -24,46 +25,17 @@ const (
 // alertWindowDays 是计算日均出库的回看窗口。
 const alertWindowDays = 30
 
-type alertSettings struct {
-	LeadDays          int
-	SafetyDays        int
-	ReplenishDays     int
-	OverstockDays     int
-	StatWindowDays    int
-	MinHistoryDays    int
-	InTransitIncluded bool
-	FallbackThreshold int
-	Enabled           bool
-}
-
-func (s *Service) alertSettingsOf(ctx context.Context, projectID string) alertSettings {
-	def := alertSettings{LeadDays: 7, SafetyDays: 7, ReplenishDays: 30, OverstockDays: 60,
-		StatWindowDays: 30, MinHistoryDays: 7, InTransitIncluded: true, FallbackThreshold: 0, Enabled: true}
-	row, err := s.m.GetInventorySettings(ctx, projectID)
-	if err != nil || row == nil {
-		return def
-	}
-	statWindow := row.StatWindowDays
-	if statWindow <= 0 {
-		statWindow = alertWindowDays
-	}
-	return alertSettings{
-		LeadDays: row.DefaultLeadDays, SafetyDays: row.DefaultSafetyDays,
-		ReplenishDays: row.ReplenishCycleDays, OverstockDays: row.OverstockDays,
-		StatWindowDays: statWindow, MinHistoryDays: row.MinHistoryDays,
-		InTransitIncluded: row.InTransitIncluded, FallbackThreshold: row.FallbackThreshold,
-		Enabled: row.AlertEnabled,
-	}
-}
-
 // StockAlerts 实时计算三级库存预警。
 func (s *Service) StockAlerts(ctx context.Context, projectID string) ([]*inventorydto.StockAlertRow, error) {
 	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
-	settings := s.alertSettingsOf(ctx, pid)
-	if !settings.Enabled {
+	settings, err := s.GetInventorySettings(ctx, pid)
+	if err != nil {
+		return nil, err
+	}
+	if !settings.AlertEnabled {
 		return []*inventorydto.StockAlertRow{}, nil
 	}
 	skus, err := s.m.ListSKUSimple(ctx, pid)
@@ -78,9 +50,14 @@ func (s *Service) StockAlerts(ctx context.Context, projectID string) ([]*invento
 	if window <= 0 {
 		window = alertWindowDays
 	}
-	avgOut, firstOut, lastOut, err := s.m.SKUAvgDailyOut(ctx, pid, time.Now().UTC().AddDate(0, 0, -window), window)
+	now := time.Now().UTC()
+	stats, err := s.m.SKUOutboundHistory(ctx, pid, now.AddDate(0, 0, -window))
 	if err != nil {
 		return nil, err
+	}
+	history := make(map[string]inventorymodel.SKUOutboundStats, len(stats))
+	for _, item := range stats {
+		history[item.SKUCode] = item
 	}
 	codes := make([]string, 0, len(skus))
 	for _, k := range skus {
@@ -92,13 +69,15 @@ func (s *Service) StockAlerts(ctx context.Context, projectID string) ([]*invento
 		if k.AlertDisabled {
 			continue
 		}
-		daily := avgOut[k.SKUCode]
-		if settings.MinHistoryDays > 0 && !firstOut[k.SKUCode].IsZero() &&
-			time.Since(firstOut[k.SKUCode]) < time.Duration(settings.MinHistoryDays)*24*time.Hour {
+		code := strings.ToUpper(k.SKUCode)
+		stat := history[code]
+		daily := float64(stat.Total) / float64(window)
+		if settings.MinHistoryDays > 0 && !stat.FirstAt.IsZero() &&
+			now.Sub(stat.FirstAt) < time.Duration(settings.MinHistoryDays)*24*time.Hour {
 			daily = 0
 		}
-		row, ok := s.evaluateAlert(k, sums[strings.ToUpper(k.SKUCode)], daily,
-			lastOut[k.SKUCode], inTransit[strings.ToUpper(k.SKUCode)], settings)
+		row, ok := s.evaluateAlert(k, sums[code], daily,
+			stat.LastAt, now, inTransit[code], settings)
 		if ok {
 			out = append(out, row)
 		}
@@ -125,8 +104,8 @@ func alertRank(level string) int {
 
 // evaluateAlert 按「SKU 固定阈值 > 动态补货点 > 无历史兜底阈值」判定等级。
 func (s *Service) evaluateAlert(k *inventorymodel.SKUSimpleRow, sum inventorymodel.SKUStockSum,
-	daily float64, lastOut time.Time, inTransit int, settings alertSettings) (*inventorydto.StockAlertRow, bool) {
-	lead, safety := settings.LeadDays, settings.SafetyDays
+	daily float64, lastOut, now time.Time, inTransit int, settings *inventorycontract.InventorySettings) (*inventorydto.StockAlertRow, bool) {
+	lead, safety := settings.DefaultLeadDays, settings.DefaultSafetyDays
 	if k.AlertLeadDays > 0 {
 		lead = k.AlertLeadDays
 	}
@@ -157,8 +136,8 @@ func (s *Service) evaluateAlert(k *inventorymodel.SKUSimpleRow, sum inventorymod
 		// 历史不足（无日均出库）时走兜底阈值：避免新 SKU 永久不预警。
 		level = AlertLowStock
 		basis = "fixed"
-	case sum.OnHand > 0 && daily == 0 && !lastOut.IsZero() &&
-		lastOut.Before(time.Now().UTC().AddDate(0, 0, -settings.OverstockDays)):
+	case sum.OnHand > 0 && !lastOut.IsZero() &&
+		lastOut.Before(now.AddDate(0, 0, -settings.OverstockDays)):
 		level = AlertOverstock
 	}
 	if level == "" {
@@ -167,7 +146,7 @@ func (s *Service) evaluateAlert(k *inventorymodel.SKUSimpleRow, sum inventorymod
 	reorderPoint := math.Ceil(daily * float64(lead+safety))
 	suggest := 0.0
 	if daily > 0 && level != AlertOverstock {
-		suggest = math.Max(0, math.Ceil(daily*float64(lead+safety+settings.ReplenishDays)-float64(availableWithTransit)))
+		suggest = math.Max(0, math.Ceil(daily*float64(lead+safety+settings.ReplenishCycleDays)-float64(availableWithTransit)))
 	}
 	return &inventorydto.StockAlertRow{
 		SKUCode: k.SKUCode, Name: k.Name, Level: level,

@@ -1,6 +1,5 @@
 {* 生产入库页（自家工厂）：无采购单，成本价手工填。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("purProdTitle", "生产入库（自家工厂）") }}{{end}}
 {{block body()}}
 {{cancel := route("admin.purchase.purchases", "project", .SelectedProject)}}
@@ -14,10 +13,10 @@
 
     {{if len(.InternalSources) == 0}}
     <section class="card card-body">
-        {{yield emptyStateOpen()}}
+        <x-empty>
             <p class="empty-title">{{ t("purNoInnerTitle", "还没有启用中的内部货源") }}</p>
             <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.purchase.sources", "project", selectedProject) }}">{{ t("srcTitle", "货源管理") }}</a></div>
-        {{yield emptyStateClose()}}
+        </x-empty>
     </section>
     {{else}}
     <x-form id="production-form" :action='sprintf("/admin/inventory/purchases/production?%s", .ListQuery)' reload :cancelHref='cancel' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("purProdSubmit", "登记生产入库")' :allowed='canAccess("/api/inventory/purchase/production", "POST")'>
@@ -49,13 +48,13 @@
             </select>
             </x-field>
             <x-field id="prod-qty" :label='t("purProdLabelQty", "本次入库数量")' required>
-            <input class="form-input" id="prod-qty" type="number" name="quantity" inputmode="numeric" step="1" min="1" required>
+            <x-input id="prod-qty" type="number" name="quantity" inputmode="numeric" step="1" min="1" required />
             </x-field>
             <x-field id="prod-cost" :label='t("purProdLblCost", "单元成本价")' required>
-            <input class="form-input" id="prod-cost" type="number" name="unitCost" inputmode="decimal" step="0.01" min="0" required>
+            <x-input id="prod-cost" type="number" name="unitCost" inputmode="decimal" step="0.01" min="0" required />
             </x-field>
             <x-field id="prod-remark" :label='t("purPhRemark", "备注")'>
-            <input class="form-input" id="prod-remark" type="text" name="remark" autocomplete="off">
+            <x-input id="prod-remark" type="text" name="remark" autocomplete="off" />
             </x-field>
         </div>
     </x-form>

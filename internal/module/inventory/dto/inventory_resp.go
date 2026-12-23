@@ -1,5 +1,7 @@
 package inventorydto
 
+import "go_wp/pkg/pagination"
+
 import json "go_wp/pkg/jsonx"
 
 type SourceResp struct {
@@ -210,10 +212,11 @@ type MovementResp struct {
 }
 
 type MovementPageResp struct {
-	List  []*MovementResp `json:"list"`
-	Total int64           `json:"total"`
-	Page  int             `json:"page"`
-	Limit int             `json:"limit"`
+	Pagination pagination.Page `json:"-"`
+	List       []*MovementResp `json:"list"`
+	Total      int64           `json:"total"`
+	Page       int             `json:"page"`
+	Limit      int             `json:"limit"`
 }
 
 type StockChangeResp struct {

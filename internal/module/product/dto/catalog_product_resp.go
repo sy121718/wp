@@ -1,10 +1,13 @@
 package productdto
 
+import "go_wp/pkg/pagination"
+
 type ProductListResp struct {
-	Items []*ProductResp `json:"items"`
-	Total int64          `json:"total"`
-	Page  int            `json:"page"`
-	Size  int            `json:"size"`
+	Pagination pagination.Page `json:"-"`
+	Items      []*ProductResp  `json:"items"`
+	Total      int64           `json:"total"`
+	Page       int             `json:"page"`
+	Size       int             `json:"size"`
 }
 
 type EntityTemplateCatalogResp struct {

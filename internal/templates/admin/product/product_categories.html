@@ -1,6 +1,5 @@
 {* admin/product/product_categories.html — 分类树列表：顶栏新建走右抽屉，行内编辑直达完整编辑页（含 SEO 与落地页设置）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{import "../partials/media_field.html"}}
 {{block pageTitle()}}{{ t("catTitle", "商品分类") }}{{end}}
 {{block body()}}
@@ -80,7 +79,7 @@
                         <tbody>
                         {{if len(.Result.Items) == 0}}
                         <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                            {{yield emptyStateOpen()}}
+                            <x-empty>
                                 {{if .Query.Keyword != ""}}
                                 <p class="empty-title">{{ t("catNoMatches", "没有匹配的分类") }}</p>
                                 <div class="empty-actions">
@@ -89,7 +88,7 @@
                                 {{else}}
                                 <p class="empty-title">{{ t("catEmptyTitle", "还没有分类") }}</p>
                                 {{end}}
-                            {{yield emptyStateClose()}}
+                            </x-empty>
                         </td></tr>
                         {{else}}
                         {{range _, row := .Result.Items}}
@@ -123,7 +122,7 @@
                 </div>
             </form>
 
-            {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
+            <x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size" />
         </x-list-card>
 
         <div data-write-host>

@@ -246,13 +246,15 @@ type ThreeWayMatchView struct {
 
 // PurchaseReturnRow 是退货抽屉里可退的一行（带原收货成本与已收数量）。
 type PurchaseReturnRow struct {
-	SKUCode      string
-	ReceivedQty  int
-	BaseUnitCost string
+	ReturnableQty int
+	SKUCode       string
+	ReceivedQty   int
+	BaseUnitCost  string
 }
 
 // PurchaseReturnPageResp 是采购退货抽屉的渲染数据。
 type PurchaseReturnPageResp struct {
+	Warehouses      []ReceiptWarehouseOption
 	SelectedProject string
 	OrderID         string
 	WarehouseID     string
@@ -265,6 +267,7 @@ type OrderReturnView struct {
 	ReturnNo     string
 	WarehouseID  string
 	Currency     string
+	BaseCurrency string
 	BaseTotal    float64
 	Reason       string
 	OperatorName string

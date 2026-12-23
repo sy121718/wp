@@ -1,8 +1,6 @@
 package producthttp
 
 import (
-	"strings"
-
 	"github.com/google/uuid"
 	"go_wp/internal/middleware/builtin"
 	productcontract "go_wp/internal/module/product/contract"
@@ -12,24 +10,13 @@ import (
 	"go_wp/pkg/web"
 )
 
-func applyPublicProjectScope(c *web.Ctx, projectID *string) {
-	if trustedProjectID, _, _, _, ok := builtin.SiteScopeFromCtx(c); ok && trustedProjectID != "" {
-		*projectID = trustedProjectID
+// 访客端点只接受 Host 路由提供的完整工程和站点。
+func publicProductScope(c *web.Ctx) (string, string, error) {
+	project, site, _, _, ok := builtin.SiteScopeFromCtx(c)
+	if !ok || uuid.Validate(project) != nil || uuid.Validate(site) != nil {
+		return "", "", productenums.Err(productenums.ErrNotFound)
 	}
-}
-
-func applyCatalogScope(c *web.Ctx, req *productdto.PublicCatalogReq) error {
-	if trustedProjectID, trustedSiteID, _, _, ok := builtin.SiteScopeFromCtx(c); ok {
-		if trustedProjectID != "" {
-			req.ProjectID = trustedProjectID
-		}
-		req.SiteID = trustedSiteID
-	}
-	req.SiteID = strings.TrimSpace(req.SiteID)
-	if req.SiteID == "" || uuid.Validate(req.SiteID) != nil {
-		return productenums.Err(productenums.ErrInvalidParam)
-	}
-	return nil
+	return project, site, nil
 }
 
 // ProductPublicHandle 是访客面商品数据接口控制器（变体、目录、选项）。
@@ -54,7 +41,10 @@ func (h *ProductPublicHandle) Variants(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	applyPublicProjectScope(c, &req.ProjectID)
+	req.ProjectID, _, err = publicProductScope(c)
+	if err != nil {
+		return nil, err
+	}
 	data, err := h.variants.PublicVariants(c.Request().Context(), req)
 	if err != nil {
 		return nil, err
@@ -68,7 +58,8 @@ func (h *ProductPublicHandle) List(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := applyCatalogScope(c, req); err != nil {
+	req.ProjectID, req.SiteID, err = publicProductScope(c)
+	if err != nil {
 		return nil, err
 	}
 	data, err := h.catalog.PublicCatalog(c.Request().Context(), req)
@@ -84,7 +75,10 @@ func (h *ProductPublicHandle) Get(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	applyPublicProjectScope(c, &req.ProjectID)
+	req.ProjectID, _, err = publicProductScope(c)
+	if err != nil {
+		return nil, err
+	}
 	data, err := h.options.PublicProductOptions(c.Request().Context(), req)
 	if err != nil {
 		return nil, err

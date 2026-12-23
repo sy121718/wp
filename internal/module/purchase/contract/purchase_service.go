@@ -29,17 +29,20 @@ type PurchaseService interface {
 
 	// PurchaseDetailPage / PurchaseReceiptPage 聚合详情页与收货抽屉所需的页面数据：
 	// 控制器只做绑定 → 调这里 → 出口，状态判定与取数不在控制器。
-	PurchaseDetailPage(ctx context.Context, req *purchasedto.GetPurchaseOrderReq, projectID string,
+	PurchaseDetailPage(ctx context.Context, id string, projectID string,
 		projects []projectcontract.ProjectResp, listQuery string) (*purchasedto.PurchaseDetailPageResp, error)
 	// OrderFinancePanel 单次校验归属并返回关联非冲销账单与付款（按需页签加载）。
 	OrderFinancePanel(ctx context.Context, projectID, orderID string) (*purchasedto.OrderFinancePanelResp, error)
 	// OrderReturnViews 返回某采购单关联的退货记录（按需页签加载）。
 	OrderReturnViews(ctx context.Context, projectID, orderID string) ([]purchasedto.OrderReturnView, error)
-	PurchaseReceiptPage(ctx context.Context, req *purchasedto.GetPurchaseOrderReq, projectID string,
+	// OrderAttachmentCount 返回某采购单关联单据上的去重凭证附件数。
+	OrderAttachmentCount(ctx context.Context, projectID, orderID string) (int, error)
+	PurchaseReceiptPage(ctx context.Context, id string, projectID string,
 		projects []projectcontract.ProjectResp, listQuery string) (*purchasedto.PurchaseReceiptPageResp, error)
 	ListPurchaseOrders(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (list []*purchasedto.PurchaseOrderResp, err error)
 	CountPurchaseOrders(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (n int64, err error)
 	ListPurchaseOrdersPage(ctx context.Context, req *purchasedto.ListPurchaseOrderReq) (res *purchasedto.PurchaseOrderPageResp, err error)
+	SubmitReceipt(ctx context.Context, form *purchasedto.PurchaseReceiptFormReq, operatorID string) error
 	RegisterReceipt(ctx context.Context, req *purchasedto.RegisterReceiptReq) (res *purchasedto.ReceiptResp, err error)
 
 	PlacePurchaseOrder(ctx context.Context, req *purchasedto.PurchaseStatusReq) (res *purchasedto.PurchaseOrderResp, err error)

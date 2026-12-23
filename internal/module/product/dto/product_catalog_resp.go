@@ -1,8 +1,10 @@
 package productdto
 
+import "go_wp/pkg/pagination"
+
 type PublicCatalogReq struct {
-	ProjectID string `form:"projectId" binding:"required,uuid"`
-	SiteID    string `form:"siteId" json:"siteId" binding:"omitempty,uuid"`
+	ProjectID string `form:"-"`
+	SiteID    string `form:"-" json:"siteId"`
 	Query     string `form:"q" binding:"max=64"`
 	Lang      string `form:"lang" binding:"max=35"`
 	Filter    string `form:"filter" binding:"max=4000"`
@@ -30,8 +32,9 @@ type PublicCatalogItemResp struct {
 }
 
 type PublicCatalogResp struct {
-	Items    []PublicCatalogItemResp `json:"items"`
-	Total    int64                   `json:"total"`
-	Page     int                     `json:"page"`
-	PageSize int                     `json:"pageSize"`
+	Pagination pagination.Page         `json:"pagination"`
+	Items      []PublicCatalogItemResp `json:"items"`
+	Total      int64                   `json:"total"`
+	Page       int                     `json:"page"`
+	PageSize   int                     `json:"pageSize"`
 }

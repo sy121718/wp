@@ -36,7 +36,7 @@ func statusAction(t *testing.T, f *purchaseFixture, orderID string,
 }
 
 func TestPurchaseDraftLifecycle(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -81,7 +81,7 @@ func TestPurchaseDraftLifecycle(t *testing.T) {
 }
 
 func TestPurchaseExceptionPausesReceipt(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -134,7 +134,7 @@ func TestPurchaseExceptionPausesReceipt(t *testing.T) {
 }
 
 func TestPurchaseCancelMatrix(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -219,7 +219,7 @@ func TestPurchaseFinishRequiresReceived(t *testing.T) {
 
 // 混选正常、冻结和不存在的单据时，任何单据都不能被取消。
 func TestPurchaseBulkCancelIsAtomic(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}

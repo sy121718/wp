@@ -1,7 +1,5 @@
 {* admin/product/product_brands.html — 品牌列表：顶栏新建走右抽屉，行内编辑直达完整编辑页（含 SEO 与落地页设置）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
-{{import "../partials/table_shell.html"}}
 {{import "../partials/media_field.html"}}
 {{block pageTitle()}}{{ t("brandTitle", "商品品牌") }}{{end}}
 {{block body()}}
@@ -80,7 +78,7 @@
                         <tbody>
                         {{if len(.Result.Items) == 0}}
                         <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                            {{yield emptyStateOpen()}}
+                            <x-empty>
                                 {{if .Query.Keyword != ""}}
                                 <p class="empty-title">{{ t("brandNoMatches", "没有匹配的品牌") }}</p>
                                 <div class="empty-actions">
@@ -89,7 +87,7 @@
                                 {{else}}
                                 <p class="empty-title">{{ t("brandEmptyTitle", "还没有品牌") }}</p>
                                 {{end}}
-                            {{yield emptyStateClose()}}
+                            </x-empty>
                         </td></tr>
                         {{else}}
                         {{range _, b := .Result.Items}}
@@ -101,7 +99,7 @@
                             {{end}}
                             <td data-label="{{ t("brandNameCol", "品牌") }}">
                                 <div class="list-row-media">
-                                    {{yield tableThumb(src=b.Logo, alt=b.Name, size="sm")}}
+                                    <x-thumb :src='b.Logo' :alt='b.Name' size="sm" />
                                     <div class="list-row-media-body">
                                         {{if canUpdate}}<a class="row-title-link" href="{{ queryURL("/admin/product-brands", "project", selectedProject, "edit", b.ID) }}"><strong>{{b.Name}}</strong></a>{{else}}<strong>{{b.Name}}</strong>{{end}}
                                     </div>
@@ -128,7 +126,7 @@
                 </div>
             </form>
 
-            {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
+            <x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size" />
         </x-list-card>
 
         <div data-write-host>

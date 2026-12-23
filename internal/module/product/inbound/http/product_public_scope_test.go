@@ -111,8 +111,8 @@ func TestProductPublicScopeCatalogRejectsMissingOrInvalidSiteID(t *testing.T) {
 			}
 			rec := httptest.NewRecorder()
 			engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/site/product/catalog?"+q.Encode(), nil))
-			if rec.Code != http.StatusBadRequest {
-				t.Fatalf("期望 400，实际 %d body=%s", rec.Code, rec.Body.String())
+			if rec.Code != http.StatusNotFound {
+				t.Fatalf("期望 404，实际 %d body=%s", rec.Code, rec.Body.String())
 			}
 			if spy.catalogCalled {
 				t.Fatal("缺少合法 SiteID 时不得扩大并调用 PublicCatalog")
@@ -121,20 +121,16 @@ func TestProductPublicScopeCatalogRejectsMissingOrInvalidSiteID(t *testing.T) {
 	}
 }
 
-func TestProductPublicScopeCatalogAllowsExplicitValidSiteIDWithoutScope(t *testing.T) {
-	projectID := uuid.NewString()
-	siteID := uuid.NewString()
-	spy := &spyPublicProductReaders{}
-	engine := newPublicScopeTestEngine(spy, false, "", "")
-
-	q := url.Values{"projectId": {projectID}, "siteId": {siteID}}
-	rec := httptest.NewRecorder()
-	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/site/product/catalog?"+q.Encode(), nil))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("期望 200，实际 %d body=%s", rec.Code, rec.Body.String())
-	}
-	if !spy.catalogCalled || spy.catalogReq.ProjectID != projectID || spy.catalogReq.SiteID != siteID {
-		t.Fatalf("参数未正确透传: called=%v req=%+v", spy.catalogCalled, spy.catalogReq)
+func TestProductPublicScopeRejectsClientOnlyIdentifiers(t *testing.T) {
+	for _, kind := range []string{"catalog", "variants", "options"} {
+		spy := &spyPublicProductReaders{}
+		engine := newPublicScopeTestEngine(spy, false, "", "")
+		q := url.Values{"projectId": {uuid.NewString()}, "siteId": {uuid.NewString()}, "variantIds": {uuid.NewString()}, "productId": {uuid.NewString()}}
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/site/product/"+kind+"?"+q.Encode(), nil))
+		if rec.Code != http.StatusNotFound || spy.catalogCalled || spy.variantsCalled || spy.optionsCalled {
+			t.Errorf("无站点上下文不应查商品 %s：%d %s", kind, rec.Code, rec.Body.String())
+		}
 	}
 }
 

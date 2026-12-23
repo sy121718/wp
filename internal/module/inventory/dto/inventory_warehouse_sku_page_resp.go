@@ -1,5 +1,7 @@
 package inventorydto
 
+import "go_wp/pkg/pagination"
+
 type StockVariantUsage struct {
 	VariantID string
 	SKUCode   string
@@ -56,13 +58,14 @@ type StockSKUPageReq struct {
 	Status string `form:"status"`
 	// ProductID 按商品筛库存 SKU（来自商品概览页的带参跳转）。
 	ProductID string `form:"productId"`
-	Page   int    `form:"page"`
-	Limit  int    `form:"limit"`
+	Page      int    `form:"page"`
+	Limit     int    `form:"limit"`
 }
 
 type StockSKUPageResult struct {
-	Rows  []StockSKURowResp
-	Total int64
-	Page  int
-	Limit int
+	Pagination pagination.Page `json:"-"`
+	Rows       []StockSKURowResp
+	Total      int64
+	Page       int
+	Limit      int
 }

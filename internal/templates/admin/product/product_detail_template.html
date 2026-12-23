@@ -106,7 +106,7 @@
             {{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}
             <input type="hidden" name="productId" value="{{.Product.ID}}">
             <label>{{ t("tplEditUrl", "改 URL") }}
-                <input type="text" class="form-input" name="newPath" value="{{boundURL}}" required>
+                <x-input type="text" name="newPath" :value='boundURL' required />
             </label>
             <label class="checkbox"><input type="checkbox" name="withRedirect" value="1"{{if boundStatus == "active" || boundStatus == "published"}} checked{{end}}> {{ t("tplKeepRedirect", "旧链接 301") }}</label>
             <p class="form-hint" data-write-status role="status" hidden></p>

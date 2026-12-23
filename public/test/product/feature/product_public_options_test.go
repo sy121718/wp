@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"go_wp/internal/routers"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -38,6 +39,8 @@ func TestPublicProductOptionsOnlyExposesEnabledFacts(t *testing.T) {
 		t.Fatal(err)
 	}
 	engine := web.New(nil)
+	hosts := productHosts{"example.com": {ProjectID: f.projectID, SiteID: f.siteID}}
+	engine.Use(routers.HostScopeMiddleware(hosts))
 	engine.Group("").Scene("product").JSON().GET("/api/site/product/options", producthttp.NewProductPublicHandle(f.products, f.products, f.products).Get)
 	read := func(project, productID string, status int) *productdto.PublicProductOptionsResp {
 		t.Helper()
@@ -69,6 +72,6 @@ func TestPublicProductOptionsOnlyExposesEnabledFacts(t *testing.T) {
 		t.Fatalf("公开规格事实错误: %+v", data)
 	}
 	read(f.projectID, draft, 404)
-	read(uuid.NewString(), id, 404)
+	read(uuid.NewString(), id, 200)
 	read(f.projectID, "bad", 400)
 }

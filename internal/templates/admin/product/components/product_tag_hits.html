@@ -7,7 +7,7 @@
  <div data-tag-result hidden>
  <div class="hits-head"><strong data-tag-name></strong><span class="hint"><span data-tag-total></span></span></div>
  <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("tagListHitAria", "命中的商品")}}"><table class="data-table data-table-wide"><thead><tr><th>{{t("tagProd", "商品")}}</th><th>{{t("tagSlugCol", "URL 段")}}</th><th>{{t("tagState", "状态")}}</th></tr></thead><tbody data-tag-rows></tbody></table></div>
- <nav class="pagination" aria-label="{{t("pager", "分页")}}"><div class="pagination-info" data-tag-page-info></div><div class="pagination-pages"><button type="button" class="pagination-btn" data-tag-page="-1">{{t("pagerPrev", "上一页")}}</button><button type="button" class="pagination-btn" data-tag-page="1">{{t("pagerNext", "下一页")}}</button></div></nav>
+ <nav class="pagination" aria-label="{{t("pager", "分页")}}"><div class="pagination-info" data-tag-page-info></div><div class="pagination-pages"><x-button class="pagination-btn" data-tag-page="prev">{{t("pagerPrev", "上一页")}}</x-button><x-button class="pagination-btn" data-tag-page="next">{{t("pagerNext", "下一页")}}</x-button></div></nav>
  </div>
  <template data-tag-row><tr><td><strong data-tag-product-name></strong></td><td><code data-tag-product-slug></code></td><td><span class="badge" data-tag-product-status></span></td></tr></template>
  <template data-tag-empty><tr><td colspan="3"><p class="hint">{{t("tagListHitEmpty", "当前没有商品命中这个标签。")}}</p></td></tr></template>

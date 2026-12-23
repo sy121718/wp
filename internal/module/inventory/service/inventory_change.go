@@ -41,9 +41,10 @@ type stockKey struct {
 }
 
 type changeItem struct {
-	key       stockKey
-	variantID string
-	direction string
+	expectedStockID string
+	key             stockKey
+	variantID       string
+	direction       string
 
 	quantity int
 
@@ -82,6 +83,7 @@ const (
 	stockPolicyExplicit stockPolicy = iota
 
 	stockPolicyRestore
+	stockPolicyReservedShipment
 )
 
 type changeMeta struct {
@@ -161,6 +163,9 @@ func (s *Service) changeStockTrackingPolicyTx(ctx context.Context, tx *gorm.DB, 
 		return nil, "", "", err
 	}
 	if tx != nil {
+		if err := rls.ScopeTx(tx, projectID); err != nil {
+			return nil, "", "", err
+		}
 		ctx = database.WithTxCtx(ctx, tx, projectID)
 	}
 
@@ -209,6 +214,9 @@ func (s *Service) deductStockTx(ctx context.Context, tx *gorm.DB, req *inventory
 		return nil, "", err
 	}
 	if tx != nil {
+		if err := rls.ScopeTx(tx, projectID); err != nil {
+			return nil, "", err
+		}
 		ctx = database.WithTxCtx(ctx, tx, projectID)
 	}
 	reason, err := s.resolveReason(ctx, projectID, req.ReasonCode, inventoryenums.DirectionOut)
@@ -219,6 +227,20 @@ func (s *Service) deductStockTx(ctx context.Context, tx *gorm.DB, req *inventory
 		remark: req.Remark, operatorID: req.OperatorID, operatorName: req.OperatorName,
 		attachmentIDs: req.AttachmentIDs}
 
+	policy := stockPolicyExplicit
+	if req.ReservationRef != "" {
+		policy = stockPolicyReservedShipment
+		if tx == nil {
+			return nil, "", inventoryenums.Err(inventoryenums.ErrInvalidParam)
+		}
+		claims := make([]inventorydto.ReserveStockLine, 0, len(req.Lines))
+		for _, line := range req.Lines {
+			claims = append(claims, inventorydto.ReserveStockLine{SKUCode: line.SKUCode, VariantID: line.VariantID, WarehouseID: line.WarehouseID, Quantity: line.Quantity})
+		}
+		if _, err := s.consumeReservationsTx(ctx, tx, projectID, "order", req.ReservationRef, claims, true); err != nil {
+			return nil, "", err
+		}
+	}
 	lines, aerr := s.assignDeductWarehouses(ctx, projectID, inventoryenums.DirectionOut, req.WarehouseID, req.Lines)
 	if aerr != nil {
 		return nil, "", aerr
@@ -227,7 +249,7 @@ func (s *Service) deductStockTx(ctx context.Context, tx *gorm.DB, req *inventory
 	if err != nil {
 		return nil, "", err
 	}
-	if out, err = s.applyStockChangesOn(ctx, tx, projectID, items, nil, stockPolicyExplicit, req.WeightedCost); err != nil {
+	if out, err = s.applyStockChangesOn(ctx, tx, projectID, items, nil, policy, req.WeightedCost); err != nil {
 		return nil, "", err
 	}
 	return out, projectID, nil
@@ -259,6 +281,11 @@ func (s *Service) CountMovements(ctx context.Context, req *inventorydto.ListMove
 }
 
 func (s *Service) ListMovementsPage(ctx context.Context, req *inventorydto.ListMovementReq) (*inventorydto.MovementPageResp, error) {
+	if req != nil && req.Size <= 0 {
+		copyReq := *req
+		copyReq.Size = 50
+		req = &copyReq
+	}
 	if req == nil {
 		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
@@ -267,13 +294,15 @@ func (s *Service) ListMovementsPage(ctx context.Context, req *inventorydto.ListM
 	if err != nil {
 		return nil, err
 	}
-	page = pagination.ClampPage(page, size, total)
+	pg := pagination.NewPage(total, page, size)
+	page = pg.Page
 	if total == 0 {
 		return &inventorydto.MovementPageResp{
-			List:  []*inventorydto.MovementResp{},
-			Total: 0,
-			Page:  1,
-			Limit: size,
+			Pagination: pg,
+			List:       []*inventorydto.MovementResp{},
+			Total:      0,
+			Page:       1,
+			Limit:      size,
 		}, nil
 	}
 	scoped := *req
@@ -283,10 +312,11 @@ func (s *Service) ListMovementsPage(ctx context.Context, req *inventorydto.ListM
 		return nil, err
 	}
 	return &inventorydto.MovementPageResp{
-		List:  list,
-		Total: total,
-		Page:  page,
-		Limit: size,
+		Pagination: pg,
+		List:       list,
+		Total:      total,
+		Page:       page,
+		Limit:      size,
 	}, nil
 }
 
@@ -454,17 +484,11 @@ func (s *Service) resolveLineStockKey(ctx context.Context, projectID string, wh 
 		bare = ""
 	}
 	if bare != "" {
-		row, gerr := s.m.GetStockByWarehouseSKU(ctx, wh.ID, bare, projectID)
-		if gerr == nil && row != nil {
-			return stockKey{warehouseID: wh.ID, skuCode: row.SKUCode}, nil
-		}
-		if gerr != nil && !errors.Is(gerr, gorm.ErrRecordNotFound) {
-			return stockKey{}, gerr
-		}
+		return stockKey{warehouseID: wh.ID, skuCode: bare}, nil
 	}
 	row, gerr := s.m.GetStockByVariantWarehouse(ctx, variantID, wh.ID, projectID)
 	if gerr == nil && row != nil {
-		return stockKey{warehouseID: wh.ID, skuCode: row.SKUCode}, nil
+		return stockKey{warehouseID: wh.ID, skuCode: strings.ToUpper(row.SKUCode)}, nil
 	}
 	if gerr != nil && !errors.Is(gerr, gorm.ErrRecordNotFound) {
 		return stockKey{}, gerr
@@ -540,7 +564,11 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 		for _, e := range existing {
 			// 空 SKU 的行无法按 (仓, SKU) 定位，不能进 byKey（否则会与真实键错配）。
 			if strings.TrimSpace(e.SKUCode) != "" {
-				byKey[stockKey{warehouseID: e.WarehouseID, skuCode: e.SKUCode}] = e
+				k := stockKey{warehouseID: e.WarehouseID, skuCode: strings.ToUpper(e.SKUCode)}
+				if prev := byKey[k]; prev != nil && prev.ID != e.ID {
+					return inventoryenums.Err(inventoryenums.ErrWarehouseSKUCodeTaken)
+				}
+				byKey[k] = e
 			}
 			if variantID := inventorymodel.PtrString(e.VariantID); variantID != "" {
 				if _, ok := meta[variantID]; !ok {
@@ -565,6 +593,9 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 				continue
 			}
 			item := firstItemOf(items, k)
+			if item.direction == inventoryenums.DirectionOut {
+				return inventoryenums.Err(inventoryenums.ErrStockNotFound)
+			}
 			productID, skuCode := item.productID, orString(item.skuCode, k.skuCode)
 			variantID := item.variantID
 			if src, ok := meta[variantID]; ok && productID == "" {
@@ -639,7 +670,18 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 		changed := make(map[stockKey]bool, len(keys))
 		for _, it := range sortItems(items) {
 			e := locked[it.key]
+			if it.expectedStockID != "" {
+				if e.ID != it.expectedStockID {
+					return inventoryenums.Err(inventoryenums.ErrItemNotInSourceWarehouse)
+				}
+				if !e.TrackQuantity || availableOf(e.Quantity, e.ReservedQuantity) < it.quantity {
+					return inventoryenums.Err(inventoryenums.ErrStockNotEnough)
+				}
+			}
 			if !e.TrackQuantity && it.direction == inventoryenums.DirectionOut {
+				if it.sourceType == "purchase_return" || policy == stockPolicyReservedShipment {
+					return inventoryenums.Err(inventoryenums.ErrStockInsufficient)
+				}
 				continue
 			}
 
@@ -660,8 +702,8 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 			if after < 0 {
 				return inventoryenums.Err(inventoryenums.ErrStockInsufficient)
 			}
-			// 非发货出库（如手动出库、采购退货出库）与手动盘点调库存，不能把在库量压到已预占数量之下。
-			if !isShipOut(it) && (it.direction == inventoryenums.DirectionOut || it.direction == inventoryenums.DirectionAdjust) && after < e.ReservedQuantity {
+			// 订单发货已在同一事务内核销本单预占，剩余预占一律不可动。
+			if (it.direction == inventoryenums.DirectionOut || it.direction == inventoryenums.DirectionAdjust) && after < e.ReservedQuantity {
 				return inventoryenums.Err(inventoryenums.ErrStockInsufficient)
 			}
 			switched := false
@@ -677,15 +719,6 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 				continue
 			}
 
-			if isShipOut(it) {
-				if derr := s.deductOnShip(ctx, tx, e.ID, abs(delta), now); derr != nil {
-					return derr
-				}
-				e.Quantity = after
-				out.variants[it.variantID] = e.SKUCode
-				out.movements = append(out.movements, movementOf(it, e, before, after, delta, out.batchID, now))
-				continue
-			}
 			e.Quantity = after
 			changed[it.key] = true
 			out.variants[it.variantID] = e.SKUCode
@@ -738,8 +771,12 @@ func (s *Service) writeStockCostsTx(ctx context.Context, tx *gorm.DB, items []ch
 		prev := locked[k]
 		final := cost
 		if weighted {
-			inQty := inboundQuantityOf(items, k)
-			final = movingAverageUnitCost(qtyBeforeOf(prev, items, k), prev.CostPrice, inQty, cost)
+			inQty, inCost, ok := weightedInboundCost(items, k)
+			if ok {
+				final = movingAverageUnitCost(qtyBeforeOf(prev, items, k), prev.CostPrice, inQty, inCost)
+			} else {
+				final = movingAverageUnitCost(qtyBeforeOf(prev, items, k), prev.CostPrice, inboundQuantityOf(items, k), cost)
+			}
 		}
 		if err := s.m.UpdateStockCostTx(ctx, tx, prev.ID, final, now); err != nil {
 			return err
@@ -809,6 +846,10 @@ func movementOf(it changeItem, e *inventorymodel.StockEntity, before, after, del
 		value := *e.CostPrice
 		m.UnitCost = &value
 	}
+	if it.sourceType == inventoryenums.MovementSourceTransfer && m.UnitCost != nil {
+		total := float64(delta) * (*m.UnitCost)
+		m.TotalCost = &total
+	}
 	return m
 }
 
@@ -867,6 +908,21 @@ func inboundQuantityOf(items []changeItem, k stockKey) int {
 		}
 	}
 	return n
+}
+
+// weightedInboundCost 按同批次同 (仓, SKU) 所有带单价入库行计算加权入库总量与均价。
+func weightedInboundCost(items []changeItem, k stockKey) (qty int, unitCost float64, ok bool) {
+	var total float64
+	for _, it := range items {
+		if it.key == k && it.direction == inventoryenums.DirectionIn && it.cost != nil && it.quantity > 0 {
+			qty += it.quantity
+			total += float64(it.quantity) * (*it.cost)
+		}
+	}
+	if qty <= 0 {
+		return 0, 0, false
+	}
+	return qty, total / float64(qty), true
 }
 
 // movingAverageUnitCost 计算移动加权平均单位成本。
@@ -1000,22 +1056,6 @@ func parseMovementTime(raw string, endOfDay bool) (out *time.Time, err error) {
 		return &t, nil
 	}
 	return nil, inventoryenums.Err(inventoryenums.ErrMovementTimeRangeInvalid)
-}
-
-func isShipOut(it changeItem) bool {
-	return it.direction == inventoryenums.DirectionOut &&
-		(it.sourceType == inventoryenums.MovementSourceOrderShipment || it.sourceType == "outbound_order")
-}
-
-func (s *Service) deductOnShip(ctx context.Context, tx *gorm.DB, stockID string, quantity int, at time.Time) error {
-	affected, err := s.m.DeductStockOnShipTx(ctx, tx, stockID, quantity, at)
-	if err != nil {
-		return err
-	}
-	if affected == 0 {
-		return inventoryenums.Err(inventoryenums.ErrStockInsufficient)
-	}
-	return nil
 }
 
 func abs(v int) int {
@@ -1181,15 +1221,12 @@ func (s *Service) CreateReason(ctx context.Context, req *inventorydto.CreateReas
 	return toReasonResp(e), nil
 }
 
-func (s *Service) UpdateReason(ctx context.Context, req *inventorydto.UpdateReasonReq) (res *inventorydto.ReasonResp, err error) {
-	if req == nil || strings.TrimSpace(req.ID) == "" {
-		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
-	}
-	rid, perr := strconv.ParseInt(strings.TrimSpace(req.ID), 10, 64)
+func (s *Service) editableReason(ctx context.Context, project, id string) (*inventorymodel.ReasonEntity, error) {
+	rid, perr := strconv.ParseInt(strings.TrimSpace(id), 10, 64)
 	if perr != nil {
 		return nil, inventoryenums.Err(inventoryenums.ErrReasonNotFound)
 	}
-	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
+	projectID, err := s.resolveProjectID(ctx, project)
 	if err != nil {
 		return nil, err
 	}
@@ -1198,8 +1235,27 @@ func (s *Service) UpdateReason(ctx context.Context, req *inventorydto.UpdateReas
 		return nil, mapReasonNotFound(err)
 	}
 
-	if e.IsBuiltin && req.Name != nil {
+	if e.IsBuiltin || e.ProjectID == nil || *e.ProjectID != projectID {
 		return nil, inventoryenums.Err(inventoryenums.ErrReasonBuiltin)
+	}
+	return e, nil
+}
+
+func (s *Service) EditableReason(ctx context.Context, project, id string) (*inventorydto.ReasonResp, error) {
+	e, err := s.editableReason(ctx, project, id)
+	if err != nil {
+		return nil, err
+	}
+	return toReasonResp(e), nil
+}
+
+func (s *Service) UpdateReason(ctx context.Context, req *inventorydto.UpdateReasonReq) (res *inventorydto.ReasonResp, err error) {
+	if req == nil || strings.TrimSpace(req.ID) == "" {
+		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	e, err := s.editableReason(ctx, req.ProjectID, req.ID)
+	if err != nil {
+		return nil, err
 	}
 	if req.Name != nil {
 		name := strings.TrimSpace(*req.Name)
@@ -1350,7 +1406,7 @@ func (s *Service) BulkUpdateReasonStatus(ctx context.Context, req *inventorydto.
 			}
 			e.Status = status
 			e.UpdatedAt = at
-			if uerr := s.m.SaveReasonTx(ctx, tx, e); uerr != nil {
+			if uerr := s.m.PatchReasonTx(ctx, tx, e); uerr != nil {
 				return uerr
 			}
 		}

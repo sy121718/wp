@@ -67,14 +67,17 @@ type TransferAttachmentEntity struct {
 
 func (TransferAttachmentEntity) TableName() string { return "inventory_transfer_attachments" }
 
-func (m *Model) CreateTransferTx(ctx context.Context, tx *gorm.DB, e *TransferEntity,
+// TryCreateTransferTx 由唯一索引裁定单号与请求号归属，冲突时事务仍可回读原单。
+func (m *Model) TryCreateTransferTx(ctx context.Context, tx *gorm.DB, e *TransferEntity) (bool, error) {
+	if err := rls.ScopeTx(tx, e.ProjectID); err != nil {
+		return false, err
+	}
+	res := tx.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(e)
+	return res.RowsAffected == 1, res.Error
+}
+
+func (m *Model) CreateTransferDetailsTx(ctx context.Context, tx *gorm.DB, e *TransferEntity,
 	items []*TransferItemEntity, attachments []*TransferAttachmentEntity) (err error) {
-	if serr := rls.ScopeTx(tx, e.ProjectID); serr != nil {
-		return serr
-	}
-	if err = tx.WithContext(ctx).Create(e).Error; err != nil {
-		return err
-	}
 	for _, it := range items {
 		it.TransferID = e.ID
 	}
@@ -142,22 +145,18 @@ func (m *Model) FindTransferByRequestID(ctx context.Context, projectID, requestI
 	if requestID == "" {
 		return nil, nil
 	}
-	e = &TransferEntity{}
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		ferr := tx.WithContext(ctx).Model(&TransferEntity{}).
-			Where("project_id = ? AND request_id = ?", projectID, requestID).First(e).Error
-		if ferr == gorm.ErrRecordNotFound {
-			return nil
-		}
-		return ferr
+	return rls.InProjectScopeTx(ctx, m.db, projectID, func(tx *gorm.DB) (*TransferEntity, error) {
+		return m.FindTransferByRequestIDTx(ctx, tx, projectID, requestID)
 	})
-	if err != nil {
-		return nil, err
-	}
-	if e.ID == "" {
+}
+
+func (m *Model) FindTransferByRequestIDTx(ctx context.Context, tx *gorm.DB, projectID, requestID string) (*TransferEntity, error) {
+	e := &TransferEntity{}
+	err := tx.WithContext(ctx).Where("project_id = ? AND request_id = ?", projectID, requestID).First(e).Error
+	if err == gorm.ErrRecordNotFound {
 		return nil, nil
 	}
-	return e, nil
+	return e, err
 }
 
 func (m *Model) CountTransfersOnDayTx(ctx context.Context, tx *gorm.DB, projectID string,
@@ -286,26 +285,10 @@ func (m *Model) ListTransferAttachments(ctx context.Context, projectID, transfer
 	return list, err
 }
 
-func (m *Model) DeductUnclaimedStockTx(ctx context.Context, tx *gorm.DB, projectID, stockID string,
-	quantity int, at time.Time) (affected int64, err error) {
-	if serr := rls.ScopeTx(tx, projectID); serr != nil {
-		return 0, serr
-	}
-	res := tx.WithContext(ctx).Model(&StockEntity{}).
-		Where("id = ? AND variant_id IS NULL AND quantity >= ?", stockID, quantity).
-		Updates(map[string]any{
-			"quantity":    gorm.Expr("quantity - ?", quantity),
-			"update_time": at,
-		})
-	return res.RowsAffected, res.Error
-}
-
-func (m *Model) IncreaseStockQuantityTx(ctx context.Context, tx *gorm.DB, stockID string,
-	quantity int, at time.Time) (err error) {
-	return tx.WithContext(ctx).Model(&StockEntity{}).Where("id = ?", stockID).
-		Updates(map[string]any{
-			"quantity":       gorm.Expr("quantity + ?", quantity),
-			"track_quantity": true,
-			"update_time":    at,
-		}).Error
+// TransferSourceStocksTx 仅读本次调拨涉及的源库存。扣减时由变更原语统一按仓库、SKU 顺序加锁。
+func (m *Model) TransferSourceStocksTx(ctx context.Context, tx *gorm.DB, projectID, warehouseID string, ids []string) ([]*StockEntity, error) {
+	var rows []*StockEntity
+	err := tx.WithContext(ctx).Model(&StockEntity{}).Select("id, sku_code, product_id, variant_id, cost_price").
+		Where("project_id = ? AND warehouse_id = ? AND id IN ?", projectID, warehouseID, ids).Find(&rows).Error
+	return rows, err
 }

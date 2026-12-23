@@ -3,6 +3,7 @@ package inventoryservice
 import (
 	"context"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -20,7 +21,7 @@ func (s *Service) RevalueCost(ctx context.Context, req *inventorycontract.CostRe
 	if req == nil || strings.TrimSpace(req.Reason) == "" {
 		return "", inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
-	if req.AfterCost < 0 {
+	if math.IsNaN(req.AfterCost) || math.IsInf(req.AfterCost, 0) || req.AfterCost < 0 {
 		return "", inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
 	pid, err := s.resolveProjectID(ctx, req.ProjectID)
@@ -28,14 +29,16 @@ func (s *Service) RevalueCost(ctx context.Context, req *inventorycontract.CostRe
 		return "", err
 	}
 	// 凭证要求由仓库设置决定；附件必须真实存在于媒体库。
-	settings, _ := s.GetInventorySettings(ctx, pid)
-	if settings != nil && settings.RequireRevalVoucher && len(req.AttachmentIDs) == 0 {
-		return "", inventoryenums.Err(inventoryenums.ErrAttachmentRequired)
+	settings, serr := s.GetInventorySettings(ctx, pid)
+	if serr != nil {
+		return "", serr
 	}
-	if len(req.AttachmentIDs) > 0 {
-		if _, aerr := s.resolveAttachmentIDs(ctx, pid, req.AttachmentIDs); aerr != nil {
-			return "", aerr
-		}
+	ids, aerr := s.resolveAttachmentIDs(ctx, req.AttachmentIDs)
+	if aerr != nil {
+		return "", aerr
+	}
+	if settings.RequireRevalVoucher && len(ids) == 0 {
+		return "", inventoryenums.Err(inventoryenums.ErrAttachmentRequired)
 	}
 	wh, err := s.resolveWarehouse(ctx, pid, req.WarehouseID)
 	if err != nil {
@@ -53,7 +56,7 @@ func (s *Service) RevalueCost(ctx context.Context, req *inventorycontract.CostRe
 		if ierr := s.m.InsertCostRevaluationTx(ctx, tx, &inventorymodel.CostRevaluationEntity{
 			ID: revalID, ProjectID: pid, RevalNo: no, WarehouseSKUID: row.ID,
 			SKUCode: code, WarehouseID: wh.ID, BeforeCost: row.CostPrice, AfterCost: req.AfterCost,
-			Reason: strings.TrimSpace(req.Reason), AttachmentIDs: attachmentJSON(req.AttachmentIDs),
+			Reason: strings.TrimSpace(req.Reason), AttachmentIDs: attachmentJSON(ids),
 			OperatorID: strings.TrimSpace(req.OperatorID), OperatorName: strings.TrimSpace(req.OperatorName),
 			FrozenAt: &now, CreateTime: now,
 		}); ierr != nil {

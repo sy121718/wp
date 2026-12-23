@@ -26,6 +26,9 @@ func (s *Service) SaveVariantList(ctx context.Context, req *productdto.SaveVaria
 	if req == nil || strings.TrimSpace(req.ProductID) == "" {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
+	if err := req.Validate(); err != nil {
+		return nil, err
+	}
 	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
@@ -118,14 +121,14 @@ func (s *Service) saveVariantListTx(ctx context.Context, tx *gorm.DB, projectID 
 				v.SKUCode = code
 				changed = true
 			}
-			if row.Price != nil && *row.Price >= 0 && *row.Price != v.Price {
+			if row.Price != nil && *row.Price != v.Price {
 				v.Price = *row.Price
 				changed = true
 			}
 			if row.ClearCompare && v.ComparePrice != nil {
 				v.ComparePrice = nil
 				changed = true
-			} else if row.ComparePrice != nil && *row.ComparePrice >= 0 {
+			} else if row.ComparePrice != nil {
 				if v.ComparePrice == nil || *v.ComparePrice != *row.ComparePrice {
 					cp := *row.ComparePrice
 					v.ComparePrice = &cp
@@ -168,19 +171,18 @@ func (s *Service) saveVariantListTx(ctx context.Context, tx *gorm.DB, projectID 
 			return nil, variantListRejected(fmt.Sprintf("row:%d", i+1), code, productenums.ErrSkuTaken)
 		}
 		v, verr := s.newVariantFromDefaults(ctx, p, &productdto.CreateVariantReq{
-			ProductID: p.ID, OptionValues: raw,
+			ProductID: p.ID, OptionValues: raw, SKUCode: code, Sort: i,
 		})
 		if verr != nil {
 			return nil, verr
 		}
-		v.SKUCode = code
-		v.Sort = i
-		if row.Price != nil && *row.Price >= 0 {
+
+		if row.Price != nil {
 			v.Price = *row.Price
 		}
 		if row.ClearCompare {
 			v.ComparePrice = nil
-		} else if row.ComparePrice != nil && *row.ComparePrice >= 0 {
+		} else if row.ComparePrice != nil {
 			cp := *row.ComparePrice
 			v.ComparePrice = &cp
 		}
@@ -204,6 +206,9 @@ func (s *Service) saveVariantListTx(ctx context.Context, tx *gorm.DB, projectID 
 		if !kept[v.ID] {
 			removedIDs = append(removedIDs, v.ID)
 		}
+	}
+	if err := s.guardVariantPricingHistoryTx(ctx, tx, p.ID, removedIDs); err != nil {
+		return nil, err
 	}
 	facts, err := s.variantDeletionFactsTx(ctx, tx, p.ProjectID, removedIDs, nil)
 	if err != nil {

@@ -3,6 +3,8 @@ package feature
 import (
 	"bytes"
 	"context"
+	mediarender "go_wp/internal/module/media/render"
+	mediaservice "go_wp/internal/module/media/service"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
@@ -82,13 +84,14 @@ func newInvFixture(t *testing.T) *invFixture {
 	if err != nil {
 		t.Fatalf("创建测试工程失败: %v", err)
 	}
-	inv := inventoryservice.NewService(db, projects, "", nil)
+	media := mediaservice.NewService(db, mediarender.Renderer{})
+	inv := inventoryservice.NewService(db, projects, "", media)
 	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
 	products.SetInventoryService(inv)
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
 	purchase := purchaseservice.NewService(db, projects, inv, nil)
-	purchase.Link(purchaseservice.PurchaseLinkDeps{
+	purchase.Link(purchaseservice.PurchaseLinkDeps{Media: media,
 		FX: fxservice.NewService(fxservice.Deps{DB: db, Projects: projects}),
 	})
 	return &invFixture{
@@ -680,3 +683,52 @@ func countVariants(t *testing.T, f *invFixture, productID string) int64 {
 }
 
 func strPtr(s string) *string { return &s }
+
+func TestInventoryWarehouseNonDefaultProject(t *testing.T) {
+	engine, f := newInventoryPageEngine(t)
+	if engine == nil {
+		return
+	}
+	ctx := context.Background()
+	first := f.projectID
+	f.createWarehouse(t, "DF", "默认工程仓", true)
+	other, err := f.projects.Create(ctx, &projectdto.CreateReq{Name: "仓库专用工程"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.projectID = other.ID
+	f.createWarehouse(t, "A", "原默认仓", true)
+	wh := f.createWarehouse(t, "B", "备用仓", false)
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return method == "POST" && path == "/api/inventory/warehouse/update"
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+	rec := httptestGet(engine, "/admin/inventory/warehouses?project="+other.ID)
+	_, part, ok := strings.Cut(rec.Body.String(), `id="wh-default-`+wh.ID+`"`)
+	form, _, _ := strings.Cut(part, "</form>")
+	if rec.Code != 200 || !ok || !strings.Contains(form, `name="projectId" value="`+other.ID+`"`) {
+		t.Fatalf("默认仓缺少工程：%d %.320s", rec.Code, form)
+	}
+	fields := url.Values{"projectId": {other.ID}, "id": {wh.ID}, "code": {"B"}, "name": {"新默认仓"}}
+	assertInventoryJump(t, postForm(engine, "/admin/inventory/warehouse/update", fields), "ok")
+	fields.Del("code")
+	fields.Del("name")
+	assertInventoryJump(t, postForm(engine, "/admin/inventory/warehouse/default", fields), "ok")
+	fields.Set("projectId", first)
+	if rec := postForm(engine, "/admin/inventory/warehouse/default", fields); rec.Code != 404 {
+		t.Fatalf("跨工程设默认：%d", rec.Code)
+	}
+	got, err := f.inventory.GetWarehouse(ctx, &inventorydto.GetWarehouseReq{ProjectID: other.ID, ID: wh.ID})
+	if err != nil || !got.IsDefault || got.Name != "新默认仓" {
+		t.Fatalf("非默认工程更新失败 %+v %v", got, err)
+	}
+}
+
+func (f *invFixture) voucher(t *testing.T) int64 {
+	t.Helper()
+	var id int64
+	if err := f.db.Raw("INSERT INTO sys_attachment (file_name, file_path, file_size, file_type, mime_type) VALUES ('v.jpg','/storage/v.jpg',1,'image','image/jpeg') RETURNING id").Scan(&id).Error; err != nil {
+		t.Fatal(err)
+	}
+	return id
+}

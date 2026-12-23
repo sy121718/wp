@@ -1,7 +1,6 @@
 {* admin/inventory/inventory_settings.html — 仓库设置：动态预警参数 / 统计口径 / 凭证要求 / 试算预览。
    顶部页签分组（WooCommerce 式），每组带字段说明与底部保存；保存写设置审计。 *}
 {{extends "../layout.html"}}
-{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("invSetTitle", "仓库设置") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -17,15 +16,15 @@
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
 
-        {{yield tabsOpen(id="inventory-settings-tabs")}}
-        {{yield tabListOpen()}}
-        {{yield tabButton(panel="inv-s-alert", label=t("invSetTabAlarm", "预警参数"), active=true)}}
-        {{yield tabButton(panel="inv-s-stat", label=t("invSetTabStat", "统计口径"))}}
-        {{yield tabButton(panel="inv-s-vouch", label=t("invSetTabVouch", "凭证要求"))}}
-        {{yield tabButton(panel="inv-s-prev", label=t("invSetTabPrev", "试算预览"))}}
-        {{yield tabListClose()}}
+        <x-tabs id="inventory-settings-tabs">
+        <x-tab-list>
+        <x-tab panel="inv-s-alert" :label='t("invSetTabAlarm", "预警参数")' active />
+        <x-tab panel="inv-s-stat" :label='t("invSetTabStat", "统计口径")' />
+        <x-tab panel="inv-s-vouch" :label='t("invSetTabVouch", "凭证要求")' />
+        <x-tab panel="inv-s-prev" :label='t("invSetTabPrev", "试算预览")' />
+        </x-tab-list>
 
-        {{yield tabPanelOpen(panel="inv-s-alert", active=true)}}
+        <x-tab-panel panel="inv-s-alert" active>
         <section class="card card-body">
             <h2 class="card-title">{{ t("invSetAlert", "动态预警") }}</h2>
             <p class="page-sub">{{ t("invSetAlertDesc", "补货点与建议补货量的基础参数；保存即生效并写设置审计。") }}</p>
@@ -36,22 +35,22 @@
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="set-lead">{{ t("invSetLead", "默认提前期（天）") }}</label>
-                    <input class="form-input" id="set-lead" type="number" name="defaultLeadDays" value="{{st.DefaultLeadDays}}" min="0">
+                    <x-input id="set-lead" type="number" name="defaultLeadDays" :value='st.DefaultLeadDays' min="0" />
                     <p class="hint">{{ t("invSetLeadHint", "采购从下单到入库的平均天数，参与补货点计算。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="set-safety">{{ t("invSetSafety", "默认安全天数") }}</label>
-                    <input class="form-input" id="set-safety" type="number" name="defaultSafetyDays" value="{{st.DefaultSafetyDays}}" min="0">
+                    <x-input id="set-safety" type="number" name="defaultSafetyDays" :value='st.DefaultSafetyDays' min="0" />
                     <p class="hint">{{ t("invSetSafeHint", "在提前期之外额外保留的缓冲天数，防止需求波动。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="set-cycle">{{ t("invSetCycle", "补货周期（天）") }}</label>
-                    <input class="form-input" id="set-cycle" type="number" name="replenishCycleDays" value="{{st.ReplenishCycleDays}}" min="1">
+                    <x-input id="set-cycle" type="number" name="replenishCycleDays" :value='st.ReplenishCycleDays' min="1" />
                     <p class="hint">{{ t("invSetCycleHint", "两次补货之间的间隔天数，用于换算建议补货量。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="set-over">{{ t("invSetOver", "积压判定天数") }}</label>
-                    <input class="form-input" id="set-over" type="number" name="overstockDays" value="{{st.OverstockDays}}" min="1">
+                    <x-input id="set-over" type="number" name="overstockDays" :value='st.OverstockDays' min="1" />
                     <p class="hint">{{ t("invSetOverHint", "近该天数内零出库且有待售库存即判定为积压。") }}</p>
                 </div>
             </div>
@@ -61,26 +60,26 @@
             </div>
             {{end}}
         </section>
-        {{yield tabPanelClose()}}
+        </x-tab-panel>
 
-        {{yield tabPanelOpen(panel="inv-s-stat")}}
+        <x-tab-panel panel="inv-s-stat">
         <section class="card card-body">
             <h2 class="card-title">{{ t("invSetTabStat", "统计口径") }}</h2>
             <p class="page-sub">{{ t("invSetStatDesc", "日均出库量与可用量的算法口径；保存即生效并写设置审计。") }}</p>
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-label" for="set-window">{{ t("invSetWindow", "日均统计窗口（天）") }}</label>
-                    <input class="form-input" id="set-window" type="number" name="statWindowDays" value="{{st.StatWindowDays}}" min="1">
+                    <x-input id="set-window" type="number" name="statWindowDays" :value='st.StatWindowDays' min="1" />
                     <p class="hint">{{ t("invSetWinHint", "用过去多少天的出库量计算日均出库速度。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="set-mindays">{{ t("invSetMinDays", "最少历史天数") }}</label>
-                    <input class="form-input" id="set-mindays" type="number" name="minHistoryDays" value="{{st.MinHistoryDays}}" min="0">
+                    <x-input id="set-mindays" type="number" name="minHistoryDays" :value='st.MinHistoryDays' min="0" />
                     <p class="hint">{{ t("invSetMinHint", "出库历史不足该天数时改用无历史兜底阈值。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="set-fallback">{{ t("invSetFallback", "无历史兜底阈值") }}</label>
-                    <input class="form-input" id="set-fallback" type="number" name="fallbackThreshold" value="{{st.FallbackThreshold}}" min="0">
+                    <x-input id="set-fallback" type="number" name="fallbackThreshold" :value='st.FallbackThreshold' min="0" />
                     <p class="hint">{{ t("invSetFbHint", "没有出库历史时使用的补货阈值；0 表示不兜底。") }}</p>
                 </div>
                 <div class="form-field form-field--wide">
@@ -94,9 +93,9 @@
             </div>
             {{end}}
         </section>
-        {{yield tabPanelClose()}}
+        </x-tab-panel>
 
-        {{yield tabPanelOpen(panel="inv-s-vouch")}}
+        <x-tab-panel panel="inv-s-vouch">
         <section class="card card-body">
             <h2 class="card-title">{{ t("invSetVoucher", "凭证要求") }}</h2>
             <p class="page-sub">{{ t("invSetVouchDesc", "哪些库存动作必须附上凭证才能提交。") }}</p>
@@ -112,9 +111,9 @@
             </div>
             {{end}}
         </section>
-        {{yield tabPanelClose()}}
+        </x-tab-panel>
 
-        {{yield tabPanelOpen(panel="inv-s-prev")}}
+        <x-tab-panel panel="inv-s-prev">
         <section class="card card-body">
             <h2 class="card-title">{{ t("invSetPreview", "试算预览") }}</h2>
             {{p := .Preview}}
@@ -126,8 +125,8 @@
                 <div class="kv-item"><dt>{{ t("alertColSuggest", "建议补货") }}</dt><dd>{{ p.SuggestWithTransit }}</dd></div>
             </dl>
         </section>
-        {{yield tabPanelClose()}}
-        {{yield tabsClose()}}
+        </x-tab-panel>
+        </x-tabs>
     </form>
 </div>
 {{end}}

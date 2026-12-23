@@ -6,6 +6,7 @@ import (
 
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchasemodel "go_wp/internal/module/purchase/model"
+	"go_wp/pkg/jsonx"
 )
 
 // AgingBuckets 是应付账龄分档（未到期 / 逾期 1–30 / 31–60 / 60+）。
@@ -33,17 +34,49 @@ func (s *Service) PayableAging(ctx context.Context, projectID string) (*AgingBuc
 	if rerr != nil {
 		return nil, rerr
 	}
-	return agingBucketsOf(rows, settings.DueAlertDays, time.Now().UTC()), nil
+	credits, cerr := s.m.ReturnCreditByOrder(ctx, pid)
+	if cerr != nil {
+		return nil, cerr
+	}
+	return agingBucketsOf(rows, settings.DueAlertDays, time.Now().UTC(), credits), nil
 }
 
-func agingBucketsOf(rows []purchasemodel.UnpaidBillRow, alertDays int, now time.Time) *AgingBuckets {
+func agingBucketsOf(rows []purchasemodel.UnpaidBillRow, alertDays int, now time.Time,
+	returnCredits ...map[string]float64) *AgingBuckets {
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	credits := map[string]float64{}
+	if len(returnCredits) > 0 {
+		for k, v := range returnCredits[0] {
+			if v > 0 {
+				credits[k] = v
+			}
+		}
+	}
 	out := &AgingBuckets{}
 	for _, b := range rows {
 		if b.IsReversal {
 			continue
 		}
 		remain := float64(amountCents(b.BaseAmount)-appliedBookCents(b)) / 100
+		if remain <= 0 {
+			continue
+		}
+		// 采购退货按关联采购单冲减应付余额（主币种口径，不改冻结账单原行）。
+		if len(credits) > 0 && b.OrderIDs != "" && b.OrderIDs != "[]" {
+			var oids []string
+			if err := jsonx.Unmarshal([]byte(b.OrderIDs), &oids); err == nil {
+				for _, oid := range oids {
+					if c := credits[oid]; c > 0 {
+						take := min(remain, c)
+						remain -= take
+						credits[oid] -= take
+						if remain <= 0 {
+							break
+						}
+					}
+				}
+			}
+		}
 		if remain <= 0 {
 			continue
 		}
@@ -90,10 +123,6 @@ func (s *Service) threeWayMatchOf(ctx context.Context, order *purchasemodel.Purc
 		out.OrderedQty += l.Quantity
 		out.ReceivedQty += l.ReceivedQuantity
 	}
-	settings, err := s.purchaseSettingsOf(ctx, order.ProjectID)
-	if err != nil {
-		return nil, err
-	}
 	// 账单数：在数据库侧精确汇总该单关联的非冲销账单主币种金额，无固定行数截断。
 	billedBase, berr := s.m.SumBillBaseByOrder(ctx, order.ProjectID, order.ID)
 	if berr != nil {
@@ -103,9 +132,10 @@ func (s *Service) threeWayMatchOf(ctx context.Context, order *purchasemodel.Purc
 	if out.OrderedQty > 0 && orderBase > 0 {
 		out.BilledQty = int(float64(out.OrderedQty) * billedBase / orderBase)
 	}
+	// 使用建单固化的容差快照，避免修改全局采购设置回溯历史单据。
 	if out.OrderedQty > 0 && billedBase > 0 && orderBase > 0 {
 		diffPct := abs64((billedBase - orderBase) / orderBase * 100)
-		out.OverTolerance = diffPct > float64(settings.MatchTolerancePct)
+		out.OverTolerance = diffPct > float64(order.MatchTolerancePctSnapshot)
 	}
 	return out, nil
 }

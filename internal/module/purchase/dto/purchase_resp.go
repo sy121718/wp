@@ -1,6 +1,7 @@
 package purchasedto
 
 import (
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
@@ -100,8 +101,9 @@ type PurchaseHistoryResp struct {
 }
 
 type PurchaseOrderPageResp struct {
-	List  []*PurchaseOrderResp `json:"list"`
-	Total int64                `json:"total"`
-	Page  int                  `json:"page"`
-	Limit int                  `json:"limit"`
+	Pagination pagination.Page      `json:"-"`
+	List       []*PurchaseOrderResp `json:"list"`
+	Total      int64                `json:"total"`
+	Page       int                  `json:"page"`
+	Limit      int                  `json:"limit"`
 }

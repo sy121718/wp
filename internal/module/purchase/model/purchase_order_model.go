@@ -316,13 +316,13 @@ func (m *Model) UpdatePurchaseOrderRemarkTx(ctx context.Context, tx *gorm.DB, id
 		Updates(map[string]any{"remark": remark, "update_time": at}).Error
 }
 
-// ListOrdersInRange 列出区间内创建的采购单（采购概览用）。
+// ListOrdersInRange 列出区间内创建的有效采购单（排除草稿与已取消，供采购概览统计）。
 func (m *Model) ListOrdersInRange(ctx context.Context, projectID string, from, to time.Time) (
 	[]*PurchaseOrderEntity, error) {
 	out := make([]*PurchaseOrderEntity, 0, 64)
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Model(&PurchaseOrderEntity{}).
-			Where("project_id = ? AND create_time >= ? AND create_time < ?", projectID, from, to).
+			Where("project_id = ? AND status NOT IN ('draft','cancelled') AND create_time >= ? AND create_time < ?", projectID, from, to).
 			Find(&out).Error
 	})
 	return out, err
@@ -365,12 +365,14 @@ type SKUPriceRow struct {
 func (m *Model) SKUPriceSpread(ctx context.Context, projectID string, from, to time.Time) ([]SKUPriceRow, error) {
 	var out []SKUPriceRow
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		// 过滤草稿/已取消单据，并按订单冻结汇率统一折算为主币种单价，避免多币种原币混算。
+		const baseUnitPrice = "l.unit_price * COALESCE(NULLIF(o.fx_rate, 0), 1)"
 		return tx.WithContext(ctx).Table("inventory_purchase_order_lines AS l").
-			Select(`upper(l.sku_code) AS sku_code, MIN(l.unit_price) AS min_price,
-				MAX(l.unit_price) AS max_price,
-				(ARRAY_AGG(l.unit_price ORDER BY l.create_time DESC))[1] AS last_price`).
-			Joins("JOIN inventory_purchase_orders AS o ON o.id = l.order_id").
-			Where("l.project_id = ? AND o.create_time >= ? AND o.create_time < ?", projectID, from, to).
+			Select(`upper(l.sku_code) AS sku_code, MIN(`+baseUnitPrice+`) AS min_price,
+				MAX(`+baseUnitPrice+`) AS max_price,
+				(ARRAY_AGG(`+baseUnitPrice+` ORDER BY l.create_time DESC))[1] AS last_price`).
+			Joins("JOIN inventory_purchase_orders AS o ON o.id = l.order_id AND o.project_id = l.project_id").
+			Where("l.project_id = ? AND o.status NOT IN ('draft','cancelled') AND o.create_time >= ? AND o.create_time < ?", projectID, from, to).
 			Group("upper(l.sku_code)").Order("sku_code ASC").Limit(20).Scan(&out).Error
 	})
 	return out, err

@@ -50,7 +50,7 @@ func (s *Service) createOutboundOrderTx(ctx context.Context, tx *gorm.DB, pid st
 	now := time.Now().UTC()
 	e := &inventorymodel.OutboundOrderEntity{
 		ID: uuid.NewString(), ProjectID: pid, Code: "OUT-" + uuid.NewString()[:8], SourceRef: req.SourceRef,
-		Status:       outboundStatusPending,
+		Status: outboundStatusPending, ReservationRef: req.ReservationRef,
 		ReceiverName: req.ReceiverName, ReceiverPhone: req.ReceiverPhone, ReceiverCountry: req.ReceiverCountry,
 		ReceiverProvince: req.ReceiverProvince, ReceiverCity: req.ReceiverCity, ReceiverDistrict: req.ReceiverDistrict,
 		ReceiverAddress: req.ReceiverAddress, ReceiverZip: req.ReceiverZip,
@@ -83,13 +83,16 @@ func (s *Service) ShipOutbound(ctx context.Context, req *inventorydto.ShipOutbou
 	if err != nil {
 		return nil, err
 	}
-	settings, _ := s.GetInventorySettings(ctx, pid)
-	if (settings == nil || settings.RequireShipVoucher) && len(req.AttachmentIDs) == 0 {
-		return nil, inventoryenums.Err(inventoryenums.ErrOutboundVoucherRequired)
+	settings, serr := s.GetInventorySettings(ctx, pid)
+	if serr != nil {
+		return nil, serr
 	}
-	attIDs, aerr := s.resolveAttachmentIDs(ctx, pid, req.AttachmentIDs)
+	attIDs, aerr := s.resolveAttachmentIDs(ctx, req.AttachmentIDs)
 	if aerr != nil {
 		return nil, aerr
+	}
+	if settings.RequireShipVoucher && len(attIDs) == 0 {
+		return nil, inventoryenums.Err(inventoryenums.ErrOutboundVoucherRequired)
 	}
 	now := time.Now().UTC()
 	if err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
@@ -202,8 +205,12 @@ func outboundShipLines(req *inventorydto.ShipOutboundReq, byID map[string]*inven
 		if qty <= 0 || qty != it.Quantity {
 			return nil, inventoryenums.Err(inventoryenums.ErrStockQuantityInvalid)
 		}
+		wh := strings.TrimSpace(warehouseAt(req.ItemWarehouse, i))
+		if _, uerr := uuid.Parse(wh); uerr != nil {
+			return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+		}
 		lines = append(lines, inventorydto.StockChangeLineReq{
-			SKUCode: it.SKUCode, WarehouseID: strings.TrimSpace(warehouseAt(req.ItemWarehouse, i)), Quantity: qty,
+			SKUCode: it.SKUCode, WarehouseID: wh, Quantity: qty,
 		})
 	}
 	return lines, nil
@@ -214,7 +221,7 @@ func (s *Service) applyOutboundStockTx(ctx context.Context, tx *gorm.DB, project
 	e *inventorymodel.OutboundOrderEntity, lines []inventorydto.StockChangeLineReq) (map[string]float64, error) {
 	if _, _, cerr := s.deductStockTx(ctx, tx, &inventorydto.DeductStockReq{
 		ProjectID: projectID, ReasonCode: reasonCodeOutboundShip, SourceType: "outbound_order",
-		SourceRef: e.SourceRef, Remark: "仓库出库单 " + e.Code, Lines: lines,
+		SourceRef: e.SourceRef, ReservationRef: e.ReservationRef, Remark: "仓库出库单 " + e.Code, Lines: lines,
 	}); cerr != nil {
 		return nil, cerr
 	}
@@ -227,13 +234,16 @@ func (s *Service) ReceiveReturnInbound(ctx context.Context, req *inventorydto.Re
 	if err != nil {
 		return nil, err
 	}
-	settings, _ := s.GetInventorySettings(ctx, pid)
-	if (settings == nil || settings.RequireReturnVoucher) && len(req.AttachmentIDs) == 0 {
-		return nil, inventoryenums.Err(inventoryenums.ErrAttachmentRequired)
+	settings, serr := s.GetInventorySettings(ctx, pid)
+	if serr != nil {
+		return nil, serr
 	}
-	attIDs, aerr := s.resolveAttachmentIDs(ctx, pid, req.AttachmentIDs)
+	attIDs, aerr := s.resolveAttachmentIDs(ctx, req.AttachmentIDs)
 	if aerr != nil {
 		return nil, aerr
+	}
+	if settings.RequireReturnVoucher && len(attIDs) == 0 {
+		return nil, inventoryenums.Err(inventoryenums.ErrAttachmentRequired)
 	}
 	now := time.Now().UTC()
 	if err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
@@ -451,7 +461,7 @@ func (s *Service) CreateOutboundDraftTx(ctx context.Context, tx *gorm.DB, in *in
 
 func outboundDraftReq(in *inventorycontract.OutboundDraft) *inventorydto.CreateOutboundReq {
 	req := &inventorydto.CreateOutboundReq{
-		ProjectID: in.ProjectID, SourceRef: in.SourceRef,
+		ProjectID: in.ProjectID, SourceRef: in.SourceRef, ReservationRef: in.ReservationRef,
 		ReceiverName: in.ReceiverName, ReceiverPhone: in.ReceiverPhone, ReceiverCountry: in.ReceiverCountry,
 		ReceiverProvince: in.ReceiverProvince, ReceiverCity: in.ReceiverCity, ReceiverDistrict: in.ReceiverDistrict,
 		ReceiverAddress: in.ReceiverAddress, ReceiverZip: in.ReceiverZip,
@@ -575,16 +585,19 @@ func (s *Service) OutboundFactsByRefsTx(ctx context.Context, tx *gorm.DB, projec
 			v := *e.ShippingBaseCost
 			facts.ShippingBaseCost = &v
 		}
+		costQtyBySKU := map[string]int{}
 		for _, it := range itemsByOrder[e.ID] {
 			key := strings.ToUpper(it.SKUCode)
 			facts.ShippedQtyBySKU[key] += it.ShippedQuantity
-			if it.UnitCostSnapshot != nil {
+			// 仅对有成本快照的实发数量计入加权分母，未核算成本的行不得按 0 元拉低单位成本。
+			if it.UnitCostSnapshot != nil && it.ShippedQuantity > 0 {
 				facts.UnitCostBySKU[key] += *it.UnitCostSnapshot * float64(it.ShippedQuantity)
+				costQtyBySKU[key] += it.ShippedQuantity
 			}
 		}
-		for sku, qty := range facts.ShippedQtyBySKU {
-			if qty > 0 {
-				facts.UnitCostBySKU[sku] /= float64(qty)
+		for sku, costQty := range costQtyBySKU {
+			if costQty > 0 {
+				facts.UnitCostBySKU[sku] /= float64(costQty)
 			}
 		}
 		out[e.SourceRef] = facts

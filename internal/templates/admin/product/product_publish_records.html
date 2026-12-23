@@ -123,7 +123,7 @@
                     <div class="cell-stack">
                     {{if r.ArtifactVersion}}<span>v{{r.ArtifactVersion}}</span>{{else}}—{{end}}
                     {{if r.ArtifactHash}}<code class="move-meta">{{truncateWidth(r.ArtifactHash, 10)}}</code>
-                    <button type="button" class="btn btn-sm btn-ghost" data-copy="{{r.ArtifactHash}}" aria-label="{{t("pPubCopyHash", "复制完整哈希")}}">{{t("pPubCopy", "复制")}}</button>{{end}}
+                    <x-button class="btn btn-sm btn-ghost" :data-copy='r.ArtifactHash' :aria-label='t("pPubCopyHash", "复制完整哈希")'>{{t("pPubCopy", "复制")}}</x-button>{{end}}
                     </div>
                 </td>
                 {{if hasActions}}
@@ -162,7 +162,7 @@
         </table>
         </div>
         {* 分页条基址带当前筛选（工程 / 关键词 / 状态）：翻页不丢条件。 *}
-        {{include "../partials/pagination.html" catalogPaginationProps(.Records.Total, .Records.Page, .Records.Limit, .["req_path"])}}
+        <x-pagination :page='.Records.Pagination' :path='.["req_path"]' page-param="page" limit-param="size" />
     </x-list-card>
 
 </div>

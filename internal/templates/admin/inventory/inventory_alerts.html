@@ -1,6 +1,5 @@
 {* admin/inventory/inventory_alerts.html — 库存预警三 Tab 清单（缺货 / 低库存 / 积压）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("alertsTitle", "库存预警") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -34,22 +33,22 @@
     </section>
     {{end}}
     <section class="card card-body">
-        {{yield tabsOpen()}}
-            {{yield tabListOpen()}}
-                {{yield tabButton(panel="alerts-out", label=sprintf("%s（%s）", t("alertsOut", "缺货"), len(.OutOfStock)), active=true)}}
-                {{yield tabButton(panel="alerts-low", label=sprintf("%s（%s）", t("alertsLow", "低库存"), len(.Low)))}}
-                {{yield tabButton(panel="alerts-over", label=sprintf("%s（%s）", t("alertsOver", "积压"), len(.Over)))}}
-            {{yield tabListClose()}}
-            {{yield tabPanelOpen(panel="alerts-out", active=true)}}
+        <x-tabs>
+            <x-tab-list>
+                <x-tab panel="alerts-out" :label='sprintf("%s（%s）", t("alertsOut", "缺货"), len(.OutOfStock))' active />
+                <x-tab panel="alerts-low" :label='sprintf("%s（%s）", t("alertsLow", "低库存"), len(.Low))' />
+                <x-tab panel="alerts-over" :label='sprintf("%s（%s）", t("alertsOver", "积压"), len(.Over))' />
+            </x-tab-list>
+            <x-tab-panel panel="alerts-out" active>
                 {{include "../partials/alert_table.html" map("Rows", .OutOfStock, "SelectedProject", selectedProject, "EmptyText", t("alertsOutEmpty", "没有缺货 SKU"))}}
-            {{yield tabPanelClose()}}
-            {{yield tabPanelOpen(panel="alerts-low")}}
+            </x-tab-panel>
+            <x-tab-panel panel="alerts-low">
                 {{include "../partials/alert_table.html" map("Rows", .Low, "SelectedProject", selectedProject, "EmptyText", t("alertsLowEmpty", "没有低库存 SKU"))}}
-            {{yield tabPanelClose()}}
-            {{yield tabPanelOpen(panel="alerts-over")}}
+            </x-tab-panel>
+            <x-tab-panel panel="alerts-over">
                 {{include "../partials/alert_table.html" map("Rows", .Over, "SelectedProject", selectedProject, "EmptyText", t("alertsOverEmpty", "没有积压 SKU"))}}
-            {{yield tabPanelClose()}}
-        {{yield tabsClose()}}
+            </x-tab-panel>
+        </x-tabs>
     </section>
 </div>
 {{end}}

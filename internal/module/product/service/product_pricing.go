@@ -57,6 +57,10 @@ func (s *Service) PreviewPricing(ctx context.Context, req *productdto.PricingPre
 	if err != nil {
 		return nil, err
 	}
+	pr.projectID, err = s.resolveProjectID(ctx, pr.projectID)
+	if err != nil {
+		return nil, err
+	}
 	targets, err := resolvePricingTargets(ctx, s.m, pr)
 	if err != nil {
 		return nil, err
@@ -476,7 +480,7 @@ func pricingFilterJSON(f productmodel.PricingFilter) json.RawMessage {
 func resolvePricingTargets(ctx context.Context, m *productmodel.Model, pr *pricingRequest) (targets []*pricingTarget, err error) {
 	switch pr.scope {
 	case productenums.PricingScopeSKU:
-		v, gerr := m.GetVariantScopedQuery(ctx, pr.targetID, pr.projectID)
+		v, gerr := m.GetVariantScoped(ctx, pr.targetID, pr.projectID)
 		if gerr != nil {
 			if errors.Is(gerr, gorm.ErrRecordNotFound) {
 				return nil, productenums.Err(productenums.ErrPricingTargetNotFound)
@@ -662,7 +666,7 @@ const (
 	pricingMarginMin = 0.0001
 	pricingMarginMax = 0.95
 
-	pricingAmountMax = 9999999999.99
+	pricingAmountMax = productdto.PriceMax
 )
 
 type pricingRule struct {
@@ -989,8 +993,22 @@ func pricingRoundingErr(rounding string) error {
 		i18n.ErrorDetail(productenums.DetailPricingUnknownRounding, "value", rounding))
 }
 
-// currentCostsBySKU 按变体的 SKU 构成取当前主币种加权成本。
-// 变量成本 = 各构成项（成本×数量）之和 / 构成总数量；全员无成本项时不计入。
+// variantCost 售出一件变体要扣减所有构成项。任一项无有效成本时，整件均视为缺成本。
+func variantCost(lines []productdto.VariantSKULineResp, unit map[string]float64) (float64, bool) {
+	var total float64
+	for _, line := range lines {
+		cost, ok := unit[strings.ToUpper(strings.TrimSpace(line.SKUCode))]
+		if !ok || line.Qty < 1 || cost < 0 || math.IsNaN(cost) {
+			return 0, false
+		}
+		total += cost * float64(line.Qty)
+	}
+	if len(lines) == 0 || math.IsInf(total, 0) {
+		return 0, false
+	}
+	return total, true
+}
+
 func (s *Service) currentCostsBySKU(ctx context.Context, projectID string, targets []*pricingTarget) map[string]float64 {
 	out := map[string]float64{}
 	if s.invSvc == nil || len(targets) == 0 {
@@ -998,12 +1016,12 @@ func (s *Service) currentCostsBySKU(ctx context.Context, projectID string, targe
 	}
 	codes := make([]string, 0)
 	seen := map[string]bool{}
-	linesByVariant := make(map[string][]productmodel.SKULine, len(targets))
+	linesByVariant := make(map[string][]productdto.VariantSKULineResp, len(targets))
 	for _, t := range targets {
 		if t == nil || t.variant == nil {
 			continue
 		}
-		lines := productmodel.DecodeSKULines(t.variant.SKULines)
+		lines := variantSKULines(t.variant)
 		linesByVariant[t.variant.ID] = lines
 		for _, l := range lines {
 			if !seen[strings.ToUpper(l.SKUCode)] {
@@ -1020,16 +1038,8 @@ func (s *Service) currentCostsBySKU(ctx context.Context, projectID string, targe
 		return out
 	}
 	for vid, lines := range linesByVariant {
-		var sumCost float64
-		var sumQty int
-		for _, l := range lines {
-			if c, ok := unit[strings.ToUpper(l.SKUCode)]; ok {
-				sumCost += c * float64(l.Qty)
-				sumQty += l.Qty
-			}
-		}
-		if sumQty > 0 {
-			out[vid] = sumCost / float64(sumQty)
+		if total, ok := variantCost(lines, unit); ok {
+			out[vid] = total
 		}
 	}
 	return out

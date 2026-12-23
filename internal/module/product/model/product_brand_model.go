@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"go_wp/pkg/rls"
 )
@@ -36,6 +37,14 @@ func (m *Model) GetBrand(ctx context.Context, id, projectID string) (e *ProductB
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Model(&ProductBrandEntity{}).Where("id = ?", id).First(e).Error
 	})
+	return e, err
+}
+
+func (m *Model) GetBrandForUpdateTx(ctx context.Context, tx *gorm.DB, id, projectID string) (e *ProductBrandEntity, err error) {
+	e = &ProductBrandEntity{}
+	err = tx.WithContext(ctx).Model(&ProductBrandEntity{}).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("project_id = ? AND id = ?", projectID, id).First(e).Error
 	return e, err
 }
 

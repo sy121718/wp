@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
-	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
@@ -64,9 +63,6 @@ func (h *ProductHandle) ProductSettingsTemplateBind(c *web.Ctx) (web.Result, err
 	form, err := binding.Form[productdto.ProductTemplateBindFormReq](c)
 	if err != nil {
 		return nil, err
-	}
-	if form.Role != contenttemplatecontract.TemplateRoleDetail && form.Role != contenttemplatecontract.TemplateRoleArchive {
-		return nil, paramErr()
 	}
 	if err := h.svc.BindFrontTemplate(c.Request().Context(), form, builtin.CurrentUserID(c), builtin.OperatorName(c)); err != nil {
 		return nil, err

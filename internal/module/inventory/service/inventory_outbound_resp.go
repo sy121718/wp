@@ -3,6 +3,7 @@ package inventoryservice
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/pagination"
 	"strconv"
 	"strings"
 
@@ -140,7 +141,7 @@ func (s *Service) buildReturnInboundResp(ctx context.Context, projectID string,
 		resp.Items = append(resp.Items, &inventorydto.OutboundItemResp{
 			ID: it.ID, SKUCode: it.SKUCode, Quantity: it.Quantity, ShippedQuantity: it.Quantity,
 			WarehouseID: wh, WarehouseName: names[wh], UnitCostSnapshotText: costText,
-			VariantLabel: it.Disposition,
+			Disposition: it.Disposition,
 		})
 	}
 	return resp, nil
@@ -152,16 +153,22 @@ func (s *Service) ListOutboundOrders(ctx context.Context, req *inventorydto.Outb
 	if err != nil {
 		return nil, err
 	}
-	limit, offset := outboundPageArgs(req.Page, req.Size)
-	rows, total, lerr := s.m.ListOutboundRows(ctx, inventorymodel.OutboundRowFilter{
+	page, limit := pagination.NormalizePageParams(req.Page, req.Size, 20, 200)
+	filter := inventorymodel.OutboundRowFilter{
 		ProjectID: pid, Status: strings.TrimSpace(req.Status), Keyword: strings.TrimSpace(req.Keyword),
 		WarehouseID: strings.TrimSpace(req.WarehouseID),
-	}, limit, offset)
+	}
+	total, lerr := s.m.CountOutboundRows(ctx, filter)
+	if lerr != nil {
+		return nil, lerr
+	}
+	pg := pagination.NewPage(total, page, limit)
+	rows, lerr := s.m.ListOutboundRows(ctx, filter, limit, pagination.PageOffset(pg.Page, limit))
 	if lerr != nil {
 		return nil, lerr
 	}
 	out := &inventorydto.OutboundOrderPageResp{
-		ProjectID: pid, SelectedProject: pid, Total: total, Page: req.Page, Size: limit,
+		ProjectID: pid, SelectedProject: pid, Total: total, Page: pg.Page, Size: limit, Pagination: pg,
 		Status: strings.TrimSpace(req.Status), Keyword: strings.TrimSpace(req.Keyword),
 		WarehouseID: strings.TrimSpace(req.WarehouseID),
 		List:        make([]*inventorydto.OutboundOrderResp, 0, len(rows)),
@@ -180,16 +187,22 @@ func (s *Service) ListReturnInboundOrders(ctx context.Context, req *inventorydto
 	if err != nil {
 		return nil, err
 	}
-	limit, offset := outboundPageArgs(req.Page, req.Size)
-	rows, total, lerr := s.m.ListReturnInboundRows(ctx, inventorymodel.OutboundRowFilter{
+	page, limit := pagination.NormalizePageParams(req.Page, req.Size, 20, 200)
+	filter := inventorymodel.OutboundRowFilter{
 		ProjectID: pid, Status: strings.TrimSpace(req.Status), Keyword: strings.TrimSpace(req.Keyword),
 		WarehouseID: strings.TrimSpace(req.WarehouseID),
-	}, limit, offset)
+	}
+	total, lerr := s.m.CountReturnInboundRows(ctx, filter)
+	if lerr != nil {
+		return nil, lerr
+	}
+	pg := pagination.NewPage(total, page, limit)
+	rows, lerr := s.m.ListReturnInboundRows(ctx, filter, limit, pagination.PageOffset(pg.Page, limit))
 	if lerr != nil {
 		return nil, lerr
 	}
 	out := &inventorydto.OutboundOrderPageResp{
-		ProjectID: pid, SelectedProject: pid, Total: total, Page: req.Page, Size: limit,
+		ProjectID: pid, SelectedProject: pid, Total: total, Page: pg.Page, Size: limit, Pagination: pg,
 		Status: strings.TrimSpace(req.Status), Keyword: strings.TrimSpace(req.Keyword),
 		WarehouseID: strings.TrimSpace(req.WarehouseID),
 		List:        make([]*inventorydto.OutboundOrderResp, 0, len(rows)),
@@ -229,22 +242,14 @@ func (s *Service) GetReturnInboundOrder(ctx context.Context, req *inventorydto.O
 	if lerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		var xerr error
 		e, xerr = s.m.LockReturnInboundTx(ctx, tx, pid, req.ID)
+		if errors.Is(xerr, gorm.ErrRecordNotFound) {
+			return inventoryenums.Err(inventoryenums.ErrReturnInboundNotFound)
+		}
 		return xerr
 	}); lerr != nil {
 		return nil, lerr
 	}
 	return s.buildReturnInboundResp(ctx, pid, e)
-}
-
-func outboundPageArgs(page, size int) (limit, offset int) {
-	limit = 20
-	if size > 0 && size <= 200 {
-		limit = size
-	}
-	if page < 1 {
-		page = 1
-	}
-	return limit, (page - 1) * limit
 }
 
 func receiverAddress(e *inventorymodel.OutboundOrderEntity) string {

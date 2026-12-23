@@ -150,7 +150,7 @@ func (m *Model) CreateWarehouse(ctx context.Context, e *WarehouseEntity, asDefau
 func (m *Model) GetWarehouse(ctx context.Context, id, projectID string) (e *WarehouseEntity, err error) {
 	e = &WarehouseEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&WarehouseEntity{}).Where("id = ?", id).First(e).Error
+		return tx.WithContext(ctx).Model(&WarehouseEntity{}).Where("id = ? AND project_id = ?", id, projectID).First(e).Error
 	})
 	return e, err
 }
@@ -196,10 +196,10 @@ func (m *Model) UpdateWarehouse(ctx context.Context, e *WarehouseEntity) (err er
 	})
 }
 
-// GetWarehouseTx 在调用方事务内读取仓库（工程作用域已由事务持有者设置）。
-func (m *Model) GetWarehouseTx(ctx context.Context, tx *gorm.DB, id, projectID string) (*WarehouseEntity, error) {
+// LockWarehouseTx 在调用方事务内读取仓库（工程作用域已由事务持有者设置）。
+func (m *Model) LockWarehouseTx(ctx context.Context, tx *gorm.DB, id, projectID string) (*WarehouseEntity, error) {
 	e := &WarehouseEntity{}
-	if err := tx.WithContext(ctx).Model(&WarehouseEntity{}).
+	if err := tx.WithContext(ctx).Model(&WarehouseEntity{}).Clauses(clause.Locking{Strength: "UPDATE"}).
 		Where("id = ? AND project_id = ?", id, projectID).First(e).Error; err != nil {
 		return nil, err
 	}
@@ -310,7 +310,7 @@ func (m *Model) GetStockByWarehouseSKU(ctx context.Context, warehouseID, skuCode
 	e = &StockEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Model(&StockEntity{}).
-			Where("warehouse_id = ? AND sku_code = ?", warehouseID, skuCode).First(e).Error
+			Where("warehouse_id = ? AND upper(sku_code) = ?", warehouseID, strings.ToUpper(strings.TrimSpace(skuCode))).First(e).Error
 	})
 	return e, err
 }
@@ -367,7 +367,7 @@ func (m *Model) GetStockByWarehouseSKUTx(ctx context.Context, tx *gorm.DB, proje
 		return nil, serr
 	}
 	err = tx.WithContext(ctx).Model(&StockEntity{}).
-		Where("warehouse_id = ? AND sku_code = ?", warehouseID, skuCode).First(e).Error
+		Where("warehouse_id = ? AND upper(sku_code) = ?", warehouseID, strings.ToUpper(strings.TrimSpace(skuCode))).First(e).Error
 	return e, err
 }
 
@@ -391,7 +391,7 @@ func (m *Model) LockStockByWarehouseSKUTx(ctx context.Context, tx *gorm.DB, proj
 	}
 	e = &StockEntity{}
 	err = tx.WithContext(ctx).Model(&StockEntity{}).Clauses(clause.Locking{Strength: "UPDATE"}).
-		Where("warehouse_id = ? AND sku_code = ?", warehouseID, skuCode).First(e).Error
+		Where("warehouse_id = ? AND upper(sku_code) = ?", warehouseID, strings.ToUpper(strings.TrimSpace(skuCode))).First(e).Error
 	return e, err
 }
 
@@ -448,8 +448,8 @@ type StockFactRow struct {
 	ReservedQuantity int      `gorm:"column:reserved_quantity"`
 	CostPrice        *float64 `gorm:"column:cost_price"`
 
-	Name     string `gorm:"column:name"`
-	ImageURL string `gorm:"column:image_url"`
+	Name     string `gorm:"column:sku_name"`
+	ImageURL string `gorm:"column:sku_image_url"`
 }
 
 type ProductWarehouseStockRow struct {
@@ -511,7 +511,7 @@ func applyStockFilter(q *gorm.DB, f StockFilter) *gorm.DB {
 		q = q.Where("s.variant_id IN ?", f.VariantIDs)
 	}
 	if f.SKUCode != "" {
-		q = q.Where("s.sku_code = ?", f.SKUCode)
+		q = q.Where("upper(s.sku_code) = ?", strings.ToUpper(f.SKUCode))
 	}
 	if f.ExternalSKU != "" {
 		q = q.Where("s.external_sku = ?", f.ExternalSKU)
@@ -564,6 +564,7 @@ type WarehouseSKURow struct {
 
 type WarehouseSKUFilter struct {
 	ProjectID    string
+	ID           string
 	WarehouseID  string
 	WarehouseIDs []string
 
@@ -594,6 +595,9 @@ func warehouseSKUsQuery(ctx context.Context, db *gorm.DB) *gorm.DB {
 func applyWarehouseSKUFilter(q *gorm.DB, f WarehouseSKUFilter) *gorm.DB {
 	if f.ProjectID != "" {
 		q = q.Where("s.project_id = ?", f.ProjectID)
+	}
+	if id := strings.TrimSpace(f.ID); id != "" {
+		q = q.Where("s.id = ?", id)
 	}
 	if whs := utils.MergeTrimmed(f.WarehouseID, f.WarehouseIDs); len(whs) == 1 {
 		q = q.Where("s.warehouse_id = ?", whs[0])
@@ -637,7 +641,7 @@ func (m *Model) FindStockByWarehouseSKU(ctx context.Context, projectID, warehous
 	e = &StockEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Model(&StockEntity{}).
-			Where("warehouse_id = ? AND sku_code = ?", warehouseID, skuCode).First(e).Error
+			Where("warehouse_id = ? AND upper(sku_code) = ?", warehouseID, strings.ToUpper(strings.TrimSpace(skuCode))).First(e).Error
 	})
 	return e, err
 }
@@ -659,7 +663,7 @@ func (m *Model) SetExternalSKUByVariantWarehouse(ctx context.Context, projectID,
 func (m *Model) StockSKUCodeExists(ctx context.Context, projectID, warehouseID, skuCode, excludeVariantID string) (exists bool, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.WithContext(ctx).Model(&StockEntity{}).
-			Where("warehouse_id = ? AND sku_code = ?", warehouseID, skuCode)
+			Where("warehouse_id = ? AND upper(sku_code) = ?", warehouseID, strings.ToUpper(strings.TrimSpace(skuCode)))
 		if excludeVariantID != "" {
 			q = q.Where("variant_id <> ?", excludeVariantID)
 		}

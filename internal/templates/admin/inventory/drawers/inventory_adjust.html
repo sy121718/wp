@@ -29,7 +29,7 @@
         </select>
         </x-field>
         <x-field id="adj-qty" :label='t("invChangeLblQty", "数量")' required>
-        <input class="form-input" id="adj-qty" type="number" name="quantity" placeholder="{{ t("invChangePhQty", "调整填目标量") }}" inputmode="numeric" step="1" min="0" required>
+        <x-input id="adj-qty" type="number" name="quantity" :placeholder='t("invChangePhQty", "调整填目标量")' inputmode="numeric" step="1" min="0" required />
         </x-field>
         <x-field id="adj-reason" :label='t("invChangeLblWhy", "变动原因")' required>
         <select class="form-select" id="adj-reason" name="reasonCode" required>
@@ -40,7 +40,7 @@
         </select>
         </x-field>
         <x-field id="adj-source" :label='t("invChangeSrcRef", "来源引用")'>
-        <input class="form-input" id="adj-source" type="text" name="sourceRef" placeholder="{{ t("invSrcRefHint", "单据号等") }}" autocomplete="off">
+        <x-input id="adj-source" type="text" name="sourceRef" :placeholder='t("invSrcRefHint", "单据号等")' autocomplete="off" />
         </x-field>
         <div class="form-field form-field--wide">
             <label class="form-label req">{{ t("invTrAttach", "凭证") }}</label>
@@ -48,12 +48,12 @@
             <div class="attach-pick" data-attach-pick>
                 <div class="attach-grid" data-attach-grid></div>
                 <p class="attach-empty" data-attach-empty>{{ t("invTrAttachNil", "还没有选凭证") }}</p>
-                <button type="button" class="btn btn-sm" data-attach-add>{{ t("invTrAttachAdd", "从媒体库选凭证") }}</button>
+                <x-button class="btn btn-sm" data-attach-add>{{ t("invTrAttachAdd", "从媒体库选凭证") }}</x-button>
                 <div data-attach-values data-attach-name="attachmentIds"></div>
             </div>
         </div>
         <x-field id="adj-remark" :label='t("invChangeRemark", "备注")' required wide>
-        <input class="form-input" id="adj-remark" type="text" name="remark" placeholder="{{ t("adjPhRemark", "必填：说明这次调整的依据") }}" required autocomplete="off">
+        <x-input id="adj-remark" type="text" name="remark" :placeholder='t("adjPhRemark", "必填：说明这次调整的依据")' required autocomplete="off" />
         </x-field>
     </div>
 </x-drawer>

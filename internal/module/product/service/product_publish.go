@@ -2,11 +2,13 @@ package productservice
 
 import (
 	"context"
+	"fmt"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 	publish "go_wp/pkg/publish"
 	"go_wp/pkg/utils"
 	"gorm.io/gorm"
@@ -182,6 +184,12 @@ func (s *Service) runOutboxLoop(ctx context.Context, interval time.Duration) {
 }
 
 func (s *Service) dispatchOutboxBatch(ctx context.Context) {
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Scene("product").With("panic", r).
+				Error(fmt.Errorf("outbox worker panic: %v", r), "商品依赖事件消费发生 panic（已捕获，等待下一轮重试）")
+		}
+	}()
 	n, err := s.DispatchOutbox(ctx, outboxBatchMax)
 	if err != nil {
 		logger.Scene("product").Error(err, "商品依赖事件消费失败（事件保留待重试）")
@@ -235,6 +243,7 @@ func (s *Service) QueryPublishRecords(ctx context.Context, req *productdto.Produ
 	if err != nil {
 		return nil, err
 	}
+	result.Pagination = pagination.NewPage(page.Total, page.Page, result.Limit)
 	result.Total = page.Total
 	result.Page = page.Page
 	result.Records = publishRowsOf(page.Rows)
@@ -341,26 +350,34 @@ func (s *Service) ProductPublishAttempts(ctx context.Context, req *productdto.Pu
 		size = publishAttemptMaxSize
 	}
 
-	want := publishAttemptMaxSize
-	if pageNo <= publishAttemptMaxSize/size {
-		want = pageNo * size
-	}
-
+	offset := (pageNo - 1) * size
 	res := &productdto.PublishAttemptListResp{
 		Rows:  []productdto.PublishAttemptRowResp{},
 		Page:  pageNo,
 		Size:  size,
 		Ready: s.presentations != nil,
 	}
-	if !res.Ready {
+	if !res.Ready || offset >= publishAttemptMaxSize {
 		return res, nil
+	}
+	want := pageNo * size
+	if want > publishAttemptMaxSize {
+		want = publishAttemptMaxSize
 	}
 	pg, err := s.presentations.PublishAttempts(ctx, scope.ProjectID, productcontract.EntityTypeProduct, productID, want)
 	if err != nil {
 		return nil, err
 	}
-	rows := make([]productdto.PublishAttemptRowResp, 0, len(pg.Rows))
-	for _, r := range pg.Rows {
+	res.Total = pg.Total
+	if offset >= len(pg.Rows) {
+		return res, nil
+	}
+	pageRows := pg.Rows[offset:]
+	if len(pageRows) > size {
+		pageRows = pageRows[:size]
+	}
+	rows := make([]productdto.PublishAttemptRowResp, 0, len(pageRows))
+	for _, r := range pageRows {
 		rows = append(rows, productdto.PublishAttemptRowResp{
 			ID:              r.ID,
 			CreatedAt:       utils.NewJSONTime(r.CreatedAt),
@@ -376,7 +393,6 @@ func (s *Service) ProductPublishAttempts(ctx context.Context, req *productdto.Pu
 		})
 	}
 	res.Rows = rows
-	res.Total = pg.Total
-	res.HasMore = pg.HasMore
+	res.HasMore = (pg.HasMore && offset+len(pageRows) < publishAttemptMaxSize) || len(pg.Rows) > offset+len(pageRows)
 	return res, nil
 }

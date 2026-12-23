@@ -9,10 +9,9 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/pagination"
+
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/reqparams"
 )
 
 // 阶段 E：仓库「待出库」「退货入库」页面与宽抽屉。
@@ -80,8 +79,6 @@ func (h *inventoryOutboundHandle) renderList(c *web.Ctx, tpl string, outbound bo
 	res.Projects, res.SelectedProject = list, selected
 	res.StatusOptions = outboundStatusOptions(outbound)
 	res.Warehouses = warehouseOptionsOf(h.warehouses(c, selected))
-	res.Pagination = outboundPagination(c, tpl, res)
-	res.FilterQuery = res.Pagination.Base
 	pageview.RenderPage(c, tpl, res)
 }
 
@@ -103,29 +100,6 @@ func warehouseOptionsOf(list []*inventorydto.WarehouseResp) []inventorydto.Outbo
 		out = append(out, inventorydto.OutboundOptionResp{Value: w.ID, Label: w.Name})
 	}
 	return out
-}
-
-// outboundPagination 造分页事实：Base 里保留当前筛选，翻页不丢条件。
-func outboundPagination(c *web.Ctx, tpl string, res *inventorydto.OutboundOrderPageResp) pagination.Page {
-	page, limit := res.Page, res.Size
-	if page <= 0 {
-		page = 1
-	}
-	if limit <= 0 {
-		limit = 20
-	}
-	base := outboundPath
-	if strings.Contains(tpl, "return_inbound") {
-		base = returnInboundPath
-	}
-	pg := pagination.Page{Total: res.Total, Page: page, Limit: limit}
-	pg.Base = reqparams.FilterBaseURL(base, map[string]string{
-		"projectId":   res.SelectedProject,
-		"status":      res.Status,
-		"keyword":     res.Keyword,
-		"warehouseId": res.WarehouseID,
-	})
-	return pg
 }
 
 // OutboundShipForm 渲染发包宽抽屉。
@@ -161,6 +135,21 @@ func (h *inventoryOutboundHandle) OutboundDetailForm(c *web.Ctx) {
 	pageview.RenderFragment(c, outboundDetailTemplate, &inventorydto.OutboundFormResp{
 		SelectedProject: q.ProjectID, Outbound: detail,
 	})
+}
+
+// ReturnInboundDetailForm 退货入库单只读详情。
+func (h *inventoryOutboundHandle) ReturnInboundDetailForm(c *web.Ctx) {
+	q, err := binding.ParseQuery[inventorydto.OutboundOrderIDReq](c)
+	if err != nil {
+		pageview.FailParam(c, "inventory")
+		return
+	}
+	detail, err := h.svc.GetReturnInboundOrder(c.Request().Context(), q)
+	if err != nil {
+		pageview.FailScene(c, "inventory", err)
+		return
+	}
+	pageview.RenderFragment(c, "admin/inventory/drawers/inventory_return_inbound_detail.html", detail)
 }
 
 // ShipOutbound 提交发包（必带凭证）。

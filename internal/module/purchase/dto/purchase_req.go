@@ -22,7 +22,7 @@ type CreatePurchaseOrderReq struct {
 	WarehouseID string            `json:"warehouseId" form:"warehouseId"`
 	ExpectedAt  *utils.JSONTime   `json:"expectedAt" form:"expectedAt"`
 	Remark      string            `json:"remark" form:"remark"`
-	OperatorID  string            `json:"operatorId" form:"operatorId"`
+	OperatorID  string            `json:"-" form:"-"`
 	AsDraft     bool              `json:"asDraft" form:"asDraft"`
 	Metadata    json.RawMessage   `json:"metadata" form:"metadata"`
 	Lines       []PurchaseLineReq `json:"lines" form:"lines"`
@@ -43,7 +43,7 @@ type UpdatePurchaseOrderReq struct {
 	ExpectedAt      *utils.JSONTime   `json:"expectedAt" form:"expectedAt"`
 	ClearExpectedAt bool              `json:"clearExpectedAt" form:"clearExpectedAt"`
 	Remark          *string           `json:"remark" form:"remark"`
-	OperatorID      *string           `json:"operatorId" form:"operatorId"`
+	OperatorID      *string           `json:"-" form:"-"`
 	Metadata        json.RawMessage   `json:"metadata" form:"metadata"`
 	ReplaceLines    bool              `json:"replaceLines" form:"replaceLines"`
 	Lines           []PurchaseLineReq `json:"lines" form:"lines"`
@@ -60,6 +60,11 @@ type PurchaseAssignFormReq struct {
 	RecordID  string   `form:"recordId"`
 	AdminIDs  []uint64 `form:"adminIds"`
 	RoleCodes []string `form:"roleCodes"`
+}
+
+type PurchaseOrderPageQuery struct {
+	ID        string `form:"id" binding:"required"`
+	ProjectID string `form:"project"`
 }
 
 type GetPurchaseOrderReq struct {
@@ -92,7 +97,7 @@ type RegisterReceiptReq struct {
 	WarehouseID string           `json:"warehouseId" form:"warehouseId"`
 	RequestID   string           `json:"requestId" form:"requestId"`
 	Remark      string           `json:"remark" form:"remark"`
-	OperatorID  string           `json:"operatorId" form:"operatorId"`
+	OperatorID  string           `json:"-" form:"-"`
 	ReceivedAt  *utils.JSONTime  `json:"receivedAt" form:"receivedAt"`
 	Lines       []ReceiptLineReq `json:"lines" form:"lines" binding:"required"`
 
@@ -112,7 +117,7 @@ type ProductionInboundReq struct {
 	UnitCost   *float64        `json:"unitCost" form:"unitCost"`
 	RequestID  string          `json:"requestId" form:"requestId"`
 	Remark     string          `json:"remark" form:"remark"`
-	OperatorID string          `json:"operatorId" form:"operatorId"`
+	OperatorID string          `json:"-" form:"-"`
 	ReceivedAt *utils.JSONTime `json:"receivedAt" form:"receivedAt"`
 }
 
@@ -218,6 +223,7 @@ type PurchaseReturnForm struct {
 
 // PurchaseReturnQuery 是采购退货抽屉的查询参数。
 type PurchaseReturnQuery struct {
-	ProjectID string `form:"projectId"`
-	OrderID   string `form:"orderId"`
+	WarehouseID string `form:"warehouseId"`
+	ProjectID   string `form:"projectId"`
+	OrderID     string `form:"orderId" binding:"required"`
 }

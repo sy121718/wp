@@ -55,7 +55,7 @@ func mustProductPriced(t *testing.T, f *invFixture, name string, price float64) 
 func mustReceiveLine(t *testing.T, f *invFixture, orderID, lineID string, quantity int,
 	requestID string) *purchasedto.ReceiptResp {
 	t.Helper()
-	res, err := f.purchase.RegisterReceipt(context.Background(), &purchasedto.RegisterReceiptReq{
+	res, err := f.purchase.RegisterReceipt(context.Background(), &purchasedto.RegisterReceiptReq{AttachmentIDs: []int64{f.voucher(t)},
 		ProjectID: f.projectID, OrderID: orderID, RequestID: requestID,
 		Lines: []purchasedto.ReceiptLineReq{{LineID: lineID, Quantity: quantity}},
 	})

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -73,7 +74,7 @@ func TestTaxonomyPagesPaginationFactsRenderLinks(t *testing.T) {
 	for _, name := range []string{"attributes", "categories", "brands", "tags"} {
 		for _, total := range []int64{0, 3, 25} {
 			t.Run(name+strconv.Itoa(int(total)), func(t *testing.T) {
-				stub := &productPageReaderStub{attributeResult: &productdto.TaxonomyListResp[*productdto.AttributeResp]{Page: 1, Size: 20, Total: total}, categoryResult: &productdto.CategorySearchResp{Page: 1, Size: 20, Total: total}, brandResult: &productdto.TaxonomyListResp[*productdto.BrandResp]{Page: 1, Size: 20, Total: total}, tagResult: &productdto.TaxonomyListResp[*productdto.TagResp]{Page: 1, Size: 20, Total: total}}
+				stub := &productPageReaderStub{attributeResult: &productdto.TaxonomyListResp[*productdto.AttributeResp]{Pagination: pagination.NewPage(total, 1, 20), Page: 1, Size: 20, Total: total}, categoryResult: &productdto.CategorySearchResp{Pagination: pagination.NewPage(total, 1, 20), Page: 1, Size: 20, Total: total}, brandResult: &productdto.TaxonomyListResp[*productdto.BrandResp]{Pagination: pagination.NewPage(total, 1, 20), Page: 1, Size: 20, Total: total}, tagResult: &productdto.TaxonomyListResp[*productdto.TagResp]{Pagination: pagination.NewPage(total, 1, 20), Page: 1, Size: 20, Total: total}}
 				route := "/admin/product-" + name
 				rec := productPageRequestFor(t, &ProductHandle{svc: stub}, route, route+"?project=p1&keyword=pg&variation=1")
 				if rec.Code != 200 {
@@ -97,7 +98,7 @@ func TestTaxonomyPagesPaginationFactsRenderLinks(t *testing.T) {
 }
 
 func TestProductsPagePaginationFactsRenderLinks(t *testing.T) {
-	h := &ProductHandle{svc: &productPageReaderStub{result: &productdto.ProductListResp{Items: []*productdto.ProductResp{}, Total: 25, Page: 1, Size: 20}}}
+	h := &ProductHandle{svc: &productPageReaderStub{result: &productdto.ProductListResp{Items: []*productdto.ProductResp{}, Pagination: pagination.NewPage(25, 1, 20), Total: 25, Page: 1, Size: 20}}}
 	rec := productPageRequest(t, h, "/admin/products?project=p1&keyword=abc&status=draft")
 	if rec.Code != 200 {
 		t.Fatalf("渲染失败: %s", rec.Body.String())
@@ -107,7 +108,7 @@ func TestProductsPagePaginationFactsRenderLinks(t *testing.T) {
 	}
 }
 func TestProductsPagePaginationClampsOutOfRange(t *testing.T) {
-	h := &ProductHandle{svc: &productPageReaderStub{result: &productdto.ProductListResp{Items: []*productdto.ProductResp{}, Total: 25, Page: 99, Size: 20}}}
+	h := &ProductHandle{svc: &productPageReaderStub{result: &productdto.ProductListResp{Items: []*productdto.ProductResp{}, Pagination: pagination.NewPage(25, 99, 20), Total: 25, Page: 2, Size: 20}}}
 	rec := productPageRequest(t, h, "/admin/products?project=p1&page=99")
 	if rec.Code != 200 {
 		t.Fatalf("渲染失败: %s", rec.Body.String())

@@ -3,6 +3,7 @@ package feature
 import (
 	"bytes"
 	"context"
+	"go_wp/pkg/response"
 	"net/http"
 	"net/http/httptest"
 	"sort"
@@ -248,5 +249,33 @@ func seedSkuCostRow(t *testing.T, db *gorm.DB, projectID, sku string, cost float
 		ON CONFLICT (warehouse_id, sku_code) DO UPDATE SET cost_price = EXCLUDED.cost_price, track_quantity = true`,
 		projectID, warehouseID, sku, cost).Error; err != nil {
 		t.Fatalf("写库存成本行失败: %v", err)
+	}
+}
+
+func TestVariantListCompositionAndPricingGuard(t *testing.T) {
+	f := newVariantListFixture(t)
+	attr := f.mkAttr(t, "规格", "size", []string{"s", "m"})
+	p := f.mkProduct(t, "规格商品", "sized", []string{attr.ID})
+	rows := []productdto.VariantWriteRowReq{
+		{SKUCode: "SIZE-S", OptionValues: json.RawMessage(`{"size":"s"}`)},
+		{SKUCode: "SIZE-M", OptionValues: json.RawMessage(`{"size":"m"}`)},
+	}
+	f.save(t, p.ID, rows)
+	items := f.variantsOf(t, p.ID)
+	if len(items) != 2 {
+		t.Fatalf("条数 %d", len(items))
+	}
+	for _, v := range items {
+		if len(v.SKULines) != 1 || v.SKULines[0].SKUCode != v.SKUCode || v.SKULines[0].Qty != 1 {
+			t.Fatalf("构成不一致: %+v", v)
+		}
+	}
+	ctx := context.Background()
+	if err := f.products.BulkUpdateVariantPrices(ctx, &productdto.BulkVariantPriceReq{ProductID: p.ID, ProjectID: f.projectID, VariantIDs: []string{items[1].ID}, Price: 50}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := f.products.SaveVariantList(ctx, &productdto.SaveVariantListReq{ProductID: p.ID, ProjectID: f.projectID, Rows: []productdto.VariantWriteRowReq{{VariantID: items[0].ID, SKUCode: items[0].SKUCode}}})
+	if err == nil || response.ErrorStatus(err) != 409 || len(f.variantsOf(t, p.ID)) != 2 {
+		t.Fatalf("应拒绝删除已调价变体: %v", err)
 	}
 }

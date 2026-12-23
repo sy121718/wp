@@ -141,7 +141,7 @@ func (h *Handle) InventoryWarehouseDefault(c *web.Ctx) {
 	}
 
 	yes := true
-	req := &inventorydto.UpdateWarehouseReq{ID: form.ID, IsDefault: &yes}
+	req := &inventorydto.UpdateWarehouseReq{ProjectID: form.ProjectID, ID: form.ID, IsDefault: &yes}
 	if _, err := h.svc.UpdateWarehouse(c.Request().Context(), req); err != nil {
 		inventoryFail(c, err)
 		return

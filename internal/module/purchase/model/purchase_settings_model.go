@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"go_wp/pkg/rls"
 )
@@ -38,16 +39,21 @@ func (m *Model) UpsertPurchaseSettingsTx(ctx context.Context, tx *gorm.DB, e *Pu
 	if serr := rls.ScopeTx(tx, e.ProjectID); serr != nil {
 		return serr
 	}
-	var existing PurchaseSettingsEntity
-	gerr := tx.WithContext(ctx).Model(&PurchaseSettingsEntity{}).Where("project_id = ?", e.ProjectID).First(&existing).Error
-	if gerr != nil {
-		return tx.WithContext(ctx).Create(e).Error
+	now := time.Now().UTC()
+	if e.UpdateTime.IsZero() {
+		e.UpdateTime = now
 	}
-	return tx.WithContext(ctx).Model(&PurchaseSettingsEntity{}).Where("project_id = ?", e.ProjectID).
-		Updates(map[string]any{
-			"default_currency": e.DefaultCurrency, "default_term_days": e.DefaultTermDays,
-			"alloc_method": e.AllocMethod, "match_tolerance_pct": e.MatchTolerancePct,
-			"due_alert_days": e.DueAlertDays, "code_prefix": e.CodePrefix,
-			"require_receipt_voucher": e.RequireReceiptVoucher, "update_time": time.Now().UTC(),
-		}).Error
+	return tx.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns: []clause.Column{{Name: "project_id"}},
+		DoUpdates: clause.Assignments(map[string]any{
+			"default_currency":        e.DefaultCurrency,
+			"default_term_days":       e.DefaultTermDays,
+			"alloc_method":            e.AllocMethod,
+			"match_tolerance_pct":     e.MatchTolerancePct,
+			"due_alert_days":          e.DueAlertDays,
+			"code_prefix":             e.CodePrefix,
+			"require_receipt_voucher": e.RequireReceiptVoucher,
+			"update_time":             now,
+		}),
+	}).Create(e).Error
 }

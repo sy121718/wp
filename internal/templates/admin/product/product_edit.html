@@ -1,5 +1,4 @@
 {{extends "../layout.html"}}
-{{import "../partials/badge_shell.html"}}
 {{import "../partials/media_gallery.html"}}
 {{import "../partials/media_field.html"}}
 {{import "../partials/rich_editor.html"}}
@@ -25,7 +24,7 @@
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">
 {{typeKey := p.ProductType}}
 <nav class="page-anchor-nav" aria-label="{{ t("pEditNav", "页面导航") }}">
-    {{yield badgeOpen(tone="mute")}}{{if typeKey == "simple"}}{{ t("pTypeSimple", "简单商品") }}{{else if typeKey == "bundle"}}{{ t("pTypeBundle", "套装") }}{{else}}{{ t("pTypeVariable", "可变商品") }}{{end}}{{yield badgeClose()}}
+    <x-badge tone="mute">{{if typeKey == "simple"}}{{ t("pTypeSimple", "简单商品") }}{{else if typeKey == "bundle"}}{{ t("pTypeBundle", "套装") }}{{else}}{{ t("pTypeVariable", "可变商品") }}{{end}}</x-badge>
     <a class="btn btn-sm btn-ghost" href="#pd-basic">{{ t("pdBasicTitle", "基本信息") }}</a>
     <a class="btn btn-sm btn-ghost" href="#pd-media">{{ t("pTaxMediaTitle", "分类与媒体") }}</a>
     <a class="btn btn-sm btn-ghost" href="#pd-desc">{{ t("pDesc", "商品描述") }}</a>
@@ -145,7 +144,13 @@
                 {{else}}
                 <p class="text-mute text-sm">{{ t("pEditNoCat", "这个工程还没有分类，先建一个。") }} <a href="{{ route("admin.product.categories", "project", selectedProject) }}">{{ t("pCatLink", "商品分类") }}</a></p>
                 {{end}}
-                <input type="hidden" name="primaryCategoryId" value="{{p.PrimaryCategoryID}}">
+                <div class="form-field">
+                    <label class="form-label" for="product-edit-primary-category">{{ t("pTaxPrimaryCat", "主分类") }}</label>
+                    <select class="form-select" id="product-edit-primary-category" name="primaryCategoryId">
+                        <option value="" {{if p.PrimaryCategoryID == ""}}selected{{end}}>{{t("pOptNoPrimary", "（不指定主分类）")}}</option>
+                        {{range _, c := .Categories}}<option value="{{c.ID}}" {{if c.ID == p.PrimaryCategoryID}}selected{{end}}>{{repeat("　", c.Depth)}}{{c.Name}}</option>{{end}}
+                    </select>
+                </div>
                 <input type="hidden" name="extraBlockId" value="{{if isset(p.ExtraBlockID)}}{{p.ExtraBlockID}}{{end}}">
                 {{yield mediaGallery(field="images", altField="imageAlts", key="product", values=imagesInput, alts=imageAltsInput,
                     heading=t("pImages", "图集"),

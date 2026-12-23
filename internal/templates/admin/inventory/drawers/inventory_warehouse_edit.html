@@ -12,10 +12,10 @@
     <input type="hidden" name="id" value="{{w.ID}}">
     <div class="form-grid">
         <x-field id="wh-edit-name" :label='t("invLabelName", "仓库名称")' required>
-        <input class="form-input" id="wh-edit-name" type="text" name="name" value="{{w.Name}}" required>
+        <x-input id="wh-edit-name" type="text" name="name" :value='w.Name' required />
         </x-field>
         <x-field id="wh-edit-code" :label='t("invLabelCode", "仓库短码")' required>
-        <input class="form-input" id="wh-edit-code" type="text" name="code" value="{{w.Code}}" required autocomplete="off">
+        <x-input id="wh-edit-code" type="text" name="code" :value='w.Code' required autocomplete="off" />
         </x-field>
         <x-field id="wh-edit-type" :label='t("invColType", "类型")'>
         <select class="form-select" id="wh-edit-type" name="type">
@@ -31,10 +31,10 @@
         </select>
         </x-field>
         <x-field id="wh-edit-sort" :label='t("invPhSort", "排序")'>
-        <input class="form-input" id="wh-edit-sort" type="number" name="sort" value="{{w.Sort}}" inputmode="numeric" step="1">
+        <x-input id="wh-edit-sort" type="number" name="sort" :value='w.Sort' inputmode="numeric" step="1" />
         </x-field>
         <x-field id="wh-edit-priority" :label='t("whDeductOrder", "扣减优先级")'>
-        <input class="form-input" id="wh-edit-priority" type="number" name="deductPriority" value="{{w.DeductPriority}}" inputmode="numeric" step="1" min="0">
+        <x-input id="wh-edit-priority" type="number" name="deductPriority" :value='w.DeductPriority' inputmode="numeric" step="1" min="0" />
         </x-field>
         <div class="form-field form-field--wide">
             <label class="checkbox"><input type="checkbox" name="sellable" value="1" {{if w.Sellable}}checked{{end}}> {{ t("whSellable", "参与销售（可售与预占只计入参与销售的仓）") }}</label>

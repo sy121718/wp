@@ -2,7 +2,6 @@ package productservice
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"github.com/google/uuid"
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -31,6 +30,9 @@ func firstNonEmpty(values ...string) string {
 func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *productdto.ProductResp, err error) {
 	if req == nil || strings.TrimSpace(req.Name) == "" {
 		return nil, productenums.Err(productenums.ErrNameRequired)
+	}
+	if err := req.Validate(); err != nil {
+		return nil, err
 	}
 	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
 	if err != nil {
@@ -184,6 +186,9 @@ func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *p
 func (s *Service) Update(ctx context.Context, req *productdto.UpdateReq) (res *productdto.ProductResp, err error) {
 	if req == nil || req.ID == "" || (req.ClearDefaultPrice && req.DefaultPrice != nil) || (req.ClearWeight && req.Weight != nil) {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
+	}
+	if err := req.Validate(); err != nil {
+		return nil, err
 	}
 	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
 	if err != nil {
@@ -641,12 +646,12 @@ func mapContainerSKUConflict(err error) error {
 	if err == nil {
 		return nil
 	}
-	if errors.Is(err, gorm.ErrDuplicatedKey) {
+	msg := err.Error()
+	if strings.Contains(msg, "uq_products_project_sku_code") {
 		return productenums.Err(productenums.ErrContainerSKUTaken)
 	}
-	msg := err.Error()
-	if strings.Contains(msg, "23505") || strings.Contains(msg, "uq_products_project_sku_code") {
-		return productenums.Err(productenums.ErrContainerSKUTaken)
+	if strings.Contains(msg, "uq_products_project_slug") {
+		return productenums.Err(productenums.ErrSlugTaken)
 	}
 	return err
 }
@@ -716,6 +721,12 @@ func preserveUntouchedFields(e, locked *productmodel.ProductEntity, req *product
 	}
 	if req.DefaultImage == nil {
 		e.DefaultImage = locked.DefaultImage
+	}
+	if len(req.CustomAttributes) == 0 {
+		e.CustomAttributes = locked.CustomAttributes
+	}
+	if len(req.BundleConfig) == 0 {
+		e.BundleConfig = locked.BundleConfig
 	}
 	if len(req.Metadata) == 0 {
 		e.Metadata = locked.Metadata
@@ -1109,7 +1120,7 @@ func (s *Service) toListResp(e *productmodel.ProductEntity) *productdto.ProductR
 	resp := &productdto.ProductResp{
 		ID: e.ID, ProjectID: e.ProjectID, Name: e.Name, Slug: e.Slug,
 
-		SKUCode: e.SKUCode,
+		SKUCode: e.SKUCode, ProductType: e.ProductType,
 
 		DefaultPrice: e.DefaultPrice, DefaultImage: mediaURL(e.DefaultImage),
 		Status: e.Status, Sort: e.Sort, Images: mediaURLs(decodeStrings(e.Images)),
@@ -1145,19 +1156,23 @@ func applyPriceRange(resp *productdto.ProductResp, variants []*productmodel.Vari
 	resp.PriceMin, resp.PriceMax = summary.MinPrice, summary.MaxPrice
 }
 
-func toVariantResp(v *productmodel.VariantEntity) *productdto.VariantResp {
+func variantSKULines(v *productmodel.VariantEntity) []productdto.VariantSKULineResp {
 	lines := productmodel.DecodeSKULines(v.SKULines)
 	skuLines := make([]productdto.VariantSKULineResp, 0, len(lines))
 	for _, l := range lines {
 		skuLines = append(skuLines, productdto.VariantSKULineResp{SKUCode: l.SKUCode, Qty: l.Qty})
 	}
+	return skuLines
+}
+
+func toVariantResp(v *productmodel.VariantEntity) *productdto.VariantResp {
 	return &productdto.VariantResp{
 		ID: v.ID, ProductID: v.ProductID, SKUCode: v.SKUCode, Barcode: v.Barcode,
 		Price: v.Price, ComparePrice: v.ComparePrice,
 		Image: v.Image, OptionValues: json.Or(v.OptionValues, "{}"),
-		SKULines: skuLines,
+		SKULines:   variantSKULines(v),
 		StockLimit: v.StockLimit,
-		Enabled:  v.Enabled, Sort: v.Sort,
+		Enabled:    v.Enabled, Sort: v.Sort,
 		CreatedAt: utils.NewJSONTime(v.CreatedAt), UpdatedAt: utils.NewJSONTime(v.UpdatedAt),
 	}
 }

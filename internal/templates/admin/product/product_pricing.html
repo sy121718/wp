@@ -6,7 +6,6 @@
    键盘（Tab 进组、回车提交）都可用。 *}
 {* Jet 方言：range 用 range 关键字；extends 相对本目录；range 内访问外层值先存变量。 *}
 {{extends "../layout.html"}}
-{{import "../partials/badge_shell.html"}}
 {{block pageTitle()}}{{ t("prTitle", "定价工具") }}{{end}}
 {{block body()}}
 {{selectedProject := .Scope.ProjectID}}
@@ -60,12 +59,12 @@
                     <option value="product">{{ t("prScopeProduct", "单个商品的全部变体") }}</option>
                     <option value="filter" selected>{{ t("prApplyScopeFlt", "筛选出的商品集") }}</option>
                 </select>
-                <input type="text" class="form-input" name="targetId" placeholder="{{ t("prApplyTgtId", "目标 id（SKU 范围填变体 id，商品范围填商品 id）") }}" autocomplete="off">
+                <x-input type="text" name="targetId" :placeholder='t("prApplyTgtId", "目标 id（SKU 范围填变体 id，商品范围填商品 id）")' autocomplete="off" />
             </div>
             <div class="form-inline">
                 <label class="form-label" for="pricing-filter-status">{{ t("prApplyFlt", "筛选集") }}</label>
-                <input type="text" class="form-input" id="pricing-filter-status" name="status" placeholder="{{ t("prApplyStatus", "status（draft / published / archived）") }}" autocomplete="off">
-                <input type="text" class="form-input" name="keyword" placeholder="{{ t("prApplyKw", "关键词（商品名）") }}" autocomplete="off">
+                <x-input type="text" id="pricing-filter-status" name="status" :placeholder='t("prApplyStatus", "status（draft / published / archived）")' autocomplete="off" />
+                <x-input type="text" name="keyword" :placeholder='t("prApplyKw", "关键词（商品名）")' autocomplete="off" />
                 <select class="form-select" name="categoryId" aria-label="{{ t("prApplyCat", "分类") }}">
                     <option value="">{{ t("prApplyCatAll", "（分类：全部）") }}</option>
                     {{if isset(.Categories)}}{{range _, c := .Categories}}<option value="{{c.ID}}">{{c.Name}}</option>{{end}}{{end}}
@@ -80,7 +79,7 @@
                 </select>
             </div>
             <div class="form-inline">
-                <input type="text" class="form-input" name="note" placeholder="{{ t("prApplyNote", "备注（写进留痕台账，如「国庆前提价」）") }}" autocomplete="off">
+                <x-input type="text" name="note" :placeholder='t("prApplyNote", "备注（写进留痕台账，如「国庆前提价」）")' autocomplete="off" />
             </div>
             <div class="action-row">
                 {{if canPreview}}<button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("prApplyPrev", "预览试算（不落库）") }}</button>{{end}}

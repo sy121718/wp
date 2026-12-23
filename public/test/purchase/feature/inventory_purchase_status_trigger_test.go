@@ -78,7 +78,7 @@ func TestPurchaseStatusTriggerFollowsLineWrites(t *testing.T) {
 }
 
 func TestPurchaseStatusTriggerKeepsServicePathIntact(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}

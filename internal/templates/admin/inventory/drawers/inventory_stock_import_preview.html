@@ -54,8 +54,7 @@
                     {{if r.MatchedStockID}}{{ r.CurrentQuantity }}{{else}}—{{end}}
                 </td>
                 <td data-label="{{ t("impColTarget", "目标在库") }}">
-                    <input type="number" class="form-input" name="targetQuantity"
-                           value="{{ r.RawQuantity }}" inputmode="numeric" step="1" min="0">
+                    <x-input type="number" name="targetQuantity" :value='r.RawQuantity' inputmode="numeric" step="1" min="0" />
                 </td>
                 <td data-label="{{ t("impColDelta", "差额") }}">
                     {{if r.MatchedStockID}}
@@ -70,6 +69,6 @@
 
     <div class="form-group">
         <label class="form-label" for="imp-remark">{{ t("impRemark", "盘点备注") }}</label>
-        <input class="form-input" id="imp-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+        <x-input id="imp-remark" type="text" name="remark" maxlength="200" autocomplete="off" />
     </div>
 </x-drawer>

@@ -155,6 +155,7 @@ type ListStockReq struct {
 
 type ListWarehouseSKUReq struct {
 	ProjectID    string   `form:"projectId"`
+	ID           string   `form:"id"`
 	WarehouseID  string   `form:"-"`
 	WarehouseIDs []string `form:"warehouseId"`
 	Keyword      string   `form:"keyword"`
@@ -263,9 +264,9 @@ type ChangeStockReq struct {
 	SourceType  string `json:"sourceType" form:"sourceType"`
 	SourceRef   string `json:"sourceRef" form:"sourceRef"`
 	Remark      string `json:"remark" form:"remark"`
-	OperatorID  string `json:"operatorId" form:"operatorId"`
+	OperatorID  string `json:"-" form:"-"`
 	// OperatorName 是操作人姓名快照，写进流水留痕（人离职 / 改名后仍能读懂当时是谁）。
-	OperatorName string `json:"operatorName" form:"operatorName"`
+	OperatorName string `json:"-" form:"-"`
 	// AttachmentIDs 是本次变动的凭证（媒体库附件 id）；手工出入库 / 盘点要求至少一张。
 	AttachmentIDs []int64 `json:"attachmentIds" form:"attachmentIds"`
 	// WeightedCost 为 true 时显式成本按移动加权平均合并到库存行；
@@ -275,17 +276,18 @@ type ChangeStockReq struct {
 }
 
 type DeductStockReq struct {
-	ProjectID     string               `json:"projectId" form:"projectId"`
-	WarehouseID   string               `json:"warehouseId" form:"warehouseId"`
-	ReasonCode    string               `json:"reasonCode" form:"reasonCode" binding:"required"`
-	SourceType    string               `json:"sourceType" form:"sourceType"`
-	SourceRef     string               `json:"sourceRef" form:"sourceRef"`
-	Remark        string               `json:"remark" form:"remark"`
-	OperatorID    string               `json:"operatorId" form:"operatorId"`
-	OperatorName  string               `json:"operatorName" form:"operatorName"`
-	AttachmentIDs []int64              `json:"attachmentIds" form:"attachmentIds"`
-	WeightedCost  bool                 `json:"weightedCost" form:"weightedCost"`
-	Lines         []StockChangeLineReq `json:"lines" form:"lines" binding:"required"`
+	ReservationRef string               `json:"-" form:"-"`
+	ProjectID      string               `json:"projectId" form:"projectId"`
+	WarehouseID    string               `json:"warehouseId" form:"warehouseId"`
+	ReasonCode     string               `json:"reasonCode" form:"reasonCode" binding:"required"`
+	SourceType     string               `json:"sourceType" form:"sourceType"`
+	SourceRef      string               `json:"sourceRef" form:"sourceRef"`
+	Remark         string               `json:"remark" form:"remark"`
+	OperatorID     string               `json:"-" form:"-"`
+	OperatorName   string               `json:"-" form:"-"`
+	AttachmentIDs  []int64              `json:"attachmentIds" form:"attachmentIds"`
+	WeightedCost   bool                 `json:"weightedCost" form:"weightedCost"`
+	Lines          []StockChangeLineReq `json:"lines" form:"lines" binding:"required"`
 }
 
 type ListMovementReq struct {

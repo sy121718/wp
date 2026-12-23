@@ -36,9 +36,9 @@ func (m *Model) publicCatalogQuery(tx *gorm.DB, ctx context.Context, f Collectio
 		Joins("JOIN (?) AS catalog_publications ON catalog_publications.entity_id = products.id", publications)
 }
 
-// ListPublicCatalogPageWithTotal 在一次只读查询里交出本页行、精确总数与该语言的发布路径。
+// ListPublicCatalogPage 返回本页行与发布路径，按需附带窗口计数。
 // 候选资格（工程、语言、有产物、路径非空）全由 SQL 判定；路径原值返回，不做二次裁剪。
-func (m *Model) ListPublicCatalogPageWithTotal(ctx context.Context, f CollectionFilter, lang string, limit, offset int) (list []*ProductEntity, paths map[string]string, total int64, err error) {
+func (m *Model) ListPublicCatalogPage(ctx context.Context, f CollectionFilter, lang string, limit, offset int, withTotal bool) (list []*ProductEntity, paths map[string]string, total int64, err error) {
 	// 与 collectionPageRow 同形但字段独立：匿名嵌入未导出类型时 GORM 的 Scan 可能整段忽略。
 	type publicCatalogRow struct {
 		ProductEntity
@@ -52,7 +52,11 @@ func (m *Model) ListPublicCatalogPageWithTotal(ctx context.Context, f Collection
 		if limit > 0 {
 			q = q.Limit(limit).Offset(offset)
 		}
-		if ferr := q.Select(collectionSelectFor(f.Order) + ", catalog_publications.active_path, COUNT(*) OVER() AS total_count").
+		cols := collectionSelectFor(f.Order) + ", catalog_publications.active_path"
+		if withTotal {
+			cols += ", COUNT(*) OVER() AS total_count"
+		}
+		if ferr := q.Select(cols).
 			Find(&rows).Error; ferr != nil {
 			return ferr
 		}
@@ -72,7 +76,7 @@ func (m *Model) ListPublicCatalogPageWithTotal(ctx context.Context, f Collection
 	return list, paths, total, nil
 }
 
-// CountPublicCatalog 与列表共用同一 builder 与同一发布筛选，供越界页补总数。
+// CountPublicCatalog 与列表共用同一 builder 与同一发布筛选，供深页定位有效查询范围。
 func (m *Model) CountPublicCatalog(ctx context.Context, f CollectionFilter, lang string) (n int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
 		return m.publicCatalogQuery(tx, ctx, f, lang).Count(&n).Error

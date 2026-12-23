@@ -122,13 +122,12 @@ func (s *Service) GenerateVariants(ctx context.Context, req *productdto.Generate
 		}
 
 		v, verr := s.newVariantFromDefaults(ctx, p, &productdto.CreateVariantReq{
-			ProductID: p.ID, OptionValues: raw, Sort: i,
+			ProductID: p.ID, OptionValues: raw, Sort: i, SKUCode: uniqueVariantSKU(variantSKUCode(container, raw, groupOrder), skus),
 		})
 		if verr != nil {
 			return nil, verr
 		}
 
-		v.SKUCode = uniqueVariantSKU(variantSKUCode(container, raw, groupOrder), skus)
 		skus[v.SKUCode] = true
 		created = append(created, v)
 	}

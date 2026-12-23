@@ -65,7 +65,7 @@ func (h *Handle) CreateSource(c *web.Ctx) {
 	req.OperatorID = operatorFromContext(c)
 	res, err := h.svc.CreateSource(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
+		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, purchaseenums.MsgCreateSuccess, res)
@@ -80,7 +80,7 @@ func (h *Handle) UpdateSource(c *web.Ctx) {
 	req.OperatorID = operatorFromContext(c)
 	res, err := h.svc.UpdateSource(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
+		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, purchaseenums.MsgUpdateSuccess, res)
@@ -94,7 +94,7 @@ func (h *Handle) GetSource(c *web.Ctx) {
 	}
 	res, err := h.svc.GetSource(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusNotFound, purchaseErrScene, err)
+		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, purchaseenums.MsgDetailSuccess, res)
@@ -108,7 +108,7 @@ func (h *Handle) ListSources(c *web.Ctx) {
 	}
 	list, err := h.svc.ListSources(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
+		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, purchaseenums.MsgListSuccess, list)
@@ -122,7 +122,7 @@ func (h *Handle) DeleteSource(c *web.Ctx) {
 	}
 	req.OperatorID = operatorFromContext(c)
 	if err := h.svc.DeleteSource(c.Request().Context(), req); err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
+		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, purchaseenums.MsgDeleteSuccess, nil)
@@ -136,7 +136,7 @@ func (h *Handle) SourceSummary(c *web.Ctx) {
 	}
 	res, err := h.svc.SourceSummary(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
+		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, purchaseenums.MsgListSuccess, res)
@@ -148,9 +148,10 @@ func (h *Handle) CreatePurchaseOrder(c *web.Ctx) {
 		pageview.FailParam(c, "purchase")
 		return
 	}
+	req.OperatorID = operatorFromContext(c)
 	res, err := h.svc.CreatePurchaseOrder(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
+		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, purchaseenums.MsgCreateSuccess, res)
@@ -162,9 +163,11 @@ func (h *Handle) UpdatePurchaseOrder(c *web.Ctx) {
 		pageview.FailParam(c, "purchase")
 		return
 	}
+	op := operatorFromContext(c)
+	req.OperatorID = &op
 	res, err := h.svc.UpdatePurchaseOrder(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
+		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, purchaseenums.MsgUpdateSuccess, res)
@@ -178,7 +181,7 @@ func (h *Handle) GetPurchaseOrder(c *web.Ctx) {
 	}
 	res, err := h.svc.GetPurchaseOrder(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusNotFound, purchaseErrScene, err)
+		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, purchaseenums.MsgDetailSuccess, res)
@@ -192,7 +195,7 @@ func (h *Handle) ListPurchaseOrders(c *web.Ctx) {
 	}
 	list, err := h.svc.ListPurchaseOrders(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
+		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, purchaseenums.MsgListSuccess, list)
@@ -204,9 +207,10 @@ func (h *Handle) RegisterReceipt(c *web.Ctx) {
 		pageview.FailParam(c, "purchase")
 		return
 	}
+	req.OperatorID = operatorFromContext(c)
 	res, err := h.svc.RegisterReceipt(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
+		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, purchaseenums.MsgReceiptSuccess, res)
@@ -218,9 +222,10 @@ func (h *Handle) RegisterProductionInbound(c *web.Ctx) {
 		pageview.FailParam(c, "purchase")
 		return
 	}
+	req.OperatorID = operatorFromContext(c)
 	res, err := h.svc.RegisterProductionInbound(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
+		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, purchaseenums.MsgReceiptSuccess, res)
@@ -261,7 +266,7 @@ func (h *Handle) ListPurchaseHistory(c *web.Ctx) {
 	}
 	list, err := h.svc.ListPurchaseHistory(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, err)
+		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
 		return
 	}
 	response.SuccessWithMessage(c, purchaseenums.MsgListSuccess, list)
@@ -364,7 +369,7 @@ func setupSourceRoutes(pages *web.Router, h *Handle) {
 func setupPurchasePageRoutes(pages *web.Router, h *Handle) {
 	pages.Page().GET("/my/purchases", mw.PageAuthz("/admin/my/purchases"), h.MyPurchasesPage).Name("admin.purchase.myPurchases")
 	pages.Page().GET("/inventory/purchases", mw.PageAuthz("/api/inventory/purchase/list"), h.PurchasesPage).Name("admin.purchase.purchases")
-	pages.Page().GET("/inventory/purchases/assign-form",
+	pages.Fragment().GET("/inventory/purchases/assign-form",
 		mw.CasbinMiddlewareForPathAs("/admin/inventory/purchases/assign", http.MethodPost),
 		h.PurchaseAssignForm).Name("admin.purchase.purchasesAssignForm")
 	pages.Fragment().POST("/inventory/purchases/assign",

@@ -177,10 +177,10 @@ func TestMissingDependencyFailClosed(t *testing.T) {
 	if _, _, _, err := svc.freezeFX(context.Background(), "p1", "CNY", 10); err == nil || errKey(err) != enums.ErrSystemError {
 		t.Fatalf("缺 FX 依赖应拒绝汇率冻结，实际 %v", err)
 	}
-	if _, err := svc.resolveReceiptAttachments(context.Background(), "p1", []int64{1}); err == nil || errKey(err) != enums.ErrSystemError {
+	if _, err := svc.resolveReceiptAttachments(context.Background(), []int64{1}); err == nil || errKey(err) != enums.ErrSystemError {
 		t.Fatalf("缺媒体依赖时带凭证收货应失败，实际 %v", err)
 	}
-	if got, err := svc.resolveReceiptAttachments(context.Background(), "p1", nil); err != nil || len(got) != 0 {
+	if got, err := svc.resolveReceiptAttachments(context.Background(), nil); err != nil || len(got) != 0 {
 		t.Fatalf("无凭证收货无需媒体校验，实际 (%v, %v)", got, err)
 	}
 	if err := svc.fillCorrectionView(context.Background(), &purchasedto.PurchaseDetailPageResp{},

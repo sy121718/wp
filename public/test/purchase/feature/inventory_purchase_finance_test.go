@@ -18,7 +18,7 @@ import (
 
 // 收齐全部订购行后采购单自动完结并冻结；冻结后 service 拒绝再写。
 func TestReceiptAutoFinishesAndFreezes(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -52,7 +52,7 @@ func TestReceiptAutoFinishesAndFreezes(t *testing.T) {
 
 // 关单：未收完时置 cancelled 并冻结。
 func TestCloseOrderFreezes(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -221,7 +221,7 @@ func TestPayableAgingBuckets(t *testing.T) {
 
 // 采购退货：按原成本出库并写退货单。
 func TestPurchaseReturnWritesReturnAndDecrementsStock(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -258,7 +258,7 @@ func TestPurchaseReturnWritesReturnAndDecrementsStock(t *testing.T) {
 
 // 采购在途：ordered 状态未收部分计入在途。
 func TestInTransitBySKU(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}

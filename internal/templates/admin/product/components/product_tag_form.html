@@ -12,11 +12,11 @@
     <div class="form-grid">
         <div class="form-field">
             <label class="form-label req" for="tag-name">{{t("tagNameLabel", "标签名称")}}</label>
-            <input class="form-input" id="tag-name" type="text" name="name" value="{{entity.Name}}" placeholder="{{t("tagNameLabel", "标签名称")}}" required>
+            <x-input id="tag-name" type="text" name="name" :value='entity.Name' :placeholder='t("tagNameLabel", "标签名称")' required />
         </div>
         <div class="form-field">
             <label class="form-label" for="tag-slug">{{t("tagSlugLabel", "URL 段")}}</label>
-            <input class="form-input" id="tag-slug" type="text" name="slug" value="{{entity.Slug}}" placeholder="{{t("tagSlugLabel", "URL 段")}}" autocomplete="off">
+            <x-input id="tag-slug" type="text" name="slug" :value='entity.Slug' :placeholder='t("tagSlugLabel", "URL 段")' autocomplete="off" />
         </div>
         <div class="form-field">
             <label class="form-label" for="tag-kind">{{t("tagKindLabel", "类型")}}</label>
@@ -27,7 +27,7 @@
         </div>
         <div class="form-field">
             <label class="form-label" for="tag-sort">{{t("tagSort", "排序")}}</label>
-            <input class="form-input" id="tag-sort" type="number" name="sort" value="{{entity.Sort}}" inputmode="numeric" step="1">
+            <x-input id="tag-sort" type="number" name="sort" :value='entity.Sort' inputmode="numeric" step="1" />
         </div>
     </div>
 

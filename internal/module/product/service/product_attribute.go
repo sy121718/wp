@@ -219,20 +219,30 @@ func (s *Service) DeleteAttribute(ctx context.Context, req *productdto.DeleteAtt
 	if err != nil {
 		return err
 	}
-	if _, gerr := s.m.GetAttribute(ctx, req.ID, projectID); gerr != nil {
-		return mapNotFound(gerr)
-	}
-
-	ref, rerr := s.crossProjectRefs(ctx, func(ids []string) (*productmodel.CrossProjectRef, error) {
-		return s.m.ProductRefsByAttribute(ctx, req.ID, ids)
-	})
-	if rerr != nil {
-		return rerr
-	}
-	if ref.Referenced() {
-		return crossProjectRefBlocked(productenums.ErrAttrInUse, ref)
+	scope, err := s.crossProjectRefScope(ctx)
+	if err != nil {
+		return err
 	}
 	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if serr := s.productWriteScopeTx(ctx, tx, projectID); serr != nil {
+			return serr
+		}
+		scoped := *s
+		scoped.m = productmodel.NewModel(tx)
+		row, gerr := scoped.m.GetAttributeForUpdateTx(ctx, tx, req.ID, projectID)
+		if gerr != nil {
+			return mapNotFound(gerr)
+		}
+		if !strings.EqualFold(row.ProjectID, projectID) {
+			return productenums.Err(productenums.ErrNotFound)
+		}
+		ref, rerr := scoped.m.ProductRefsByAttribute(ctx, req.ID, scope)
+		if rerr != nil {
+			return rerr
+		}
+		if ref.Referenced() {
+			return crossProjectRefBlocked(productenums.ErrAttrInUse, ref)
+		}
 		if serr := rls.ScopeTx(tx, projectID); serr != nil {
 			return serr
 		}
@@ -464,7 +474,8 @@ func (s *Service) QueryAttributes(ctx context.Context, query *productdto.Catalog
 	if err != nil {
 		return nil, err
 	}
-	req.Page, req.Size = pagination.ClampPage(q.Page, q.Size, total), q.Size
+	result.Pagination = pagination.NewPage(total, q.Page, q.Size)
+	req.Page, req.Size = result.Pagination.Page, q.Size
 	result.Items, err = s.ListAttributes(ctx, req)
 	if err != nil {
 		return nil, err

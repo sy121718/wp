@@ -18,7 +18,7 @@ import (
 )
 
 func (s *Service) ReserveStock(ctx context.Context, req *inventorydto.ReserveStockReq) (res *inventorydto.StockReserveResp, err error) {
-	out, err := s.reserveStockOn(ctx, nil, req, resolveReserveOp)
+	out, err := s.reserveStockOn(ctx, nil, req, false)
 	if err != nil {
 		return nil, err
 	}
@@ -26,33 +26,22 @@ func (s *Service) ReserveStock(ctx context.Context, req *inventorydto.ReserveSto
 }
 
 func (s *Service) ReserveStockTx(ctx context.Context, tx *gorm.DB, req *inventorydto.ReserveStockReq) (err error) {
-	_, err = s.reserveStockOn(ctx, tx, req, resolveReserveOp)
+	_, err = s.reserveStockOn(ctx, tx, req, false)
 	return err
 }
 
 func (s *Service) ReleaseStock(ctx context.Context, req *inventorydto.ReserveStockReq) (res *inventorydto.StockReserveResp, err error) {
-	return s.reserveStockOn(ctx, nil, req, resolveReleaseOp)
+	return s.reserveStockOn(ctx, nil, req, true)
 }
 
 func (s *Service) ReleaseStockTx(ctx context.Context, tx *gorm.DB, req *inventorydto.ReserveStockReq) (err error) {
-	_, err = s.reserveStockOn(ctx, tx, req, resolveReleaseOp)
+	_, err = s.reserveStockOn(ctx, tx, req, true)
 	return err
 }
 
-type reserveOp struct {
-	sign int
-
-	insufficient string
-}
-
-var (
-	resolveReserveOp = reserveOp{sign: +1, insufficient: inventoryenums.ErrStockInsufficient}
-	resolveReleaseOp = reserveOp{sign: -1, insufficient: inventoryenums.ErrReserveUnderflow}
-)
-
 func (s *Service) reserveStockOn(ctx context.Context, tx *gorm.DB,
-	req *inventorydto.ReserveStockReq, op reserveOp) (out *inventorydto.StockReserveResp, err error) {
-	if req == nil {
+	req *inventorydto.ReserveStockReq, release bool) (out *inventorydto.StockReserveResp, err error) {
+	if req == nil || strings.TrimSpace(req.SourceRef) == "" || strings.TrimSpace(req.SourceType) == "" {
 		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
 	if len(req.Lines) == 0 {
@@ -69,20 +58,21 @@ func (s *Service) reserveStockOn(ctx context.Context, tx *gorm.DB,
 	if err != nil {
 		return nil, err
 	}
-	targets, err := s.reserveTargets(ctx, projectID, req.Lines, op.sign)
-	if err != nil {
-		return nil, err
-	}
 	apply := func(t *gorm.DB) error {
-		res, aerr := s.applyReservations(ctx, t, projectID, targets, op)
-		if aerr != nil {
-			return aerr
+		if release {
+			out, err = s.consumeReservationsTx(ctx, t, projectID, req.SourceType, req.SourceRef, req.Lines, false)
+			return err
 		}
-		out = res
-		return nil
+		targets, terr := s.reserveTargets(database.WithTxCtx(ctx, t, ""), projectID, req.Lines)
+		if terr != nil {
+			return terr
+		}
+		out, err = s.applyReservations(ctx, t, projectID, targets, req)
+		return err
 	}
 	if tx != nil {
-		return out, apply(tx)
+		err = apply(tx)
+		return out, err
 	}
 	if err = s.m.Transaction(ctx, apply); err != nil {
 		return nil, err
@@ -99,7 +89,7 @@ type reserveTarget struct {
 }
 
 func (s *Service) reserveTargets(ctx context.Context, projectID string,
-	lines []inventorydto.ReserveStockLine, sign int) (targets []*reserveTarget, err error) {
+	lines []inventorydto.ReserveStockLine) (targets []*reserveTarget, err error) {
 	for i := range lines {
 		if strings.TrimSpace(lines[i].VariantID) == "" {
 			return nil, inventoryenums.Err(inventoryenums.ErrStockVariantRequired)
@@ -109,9 +99,7 @@ func (s *Service) reserveTargets(ctx context.Context, projectID string,
 		}
 	}
 	// 未指定仓库的行按扣减优先级跨仓拆分；这里拿到的是带仓的行。
-	// 释放方向必须按「已预占的量」在仓间摊回，而不是按新可用量重新分配
-	// （可用量已扣掉预占，按可用量摊会误报不足）。
-	lines, err = s.assignReserveWarehousesBySign(ctx, projectID, lines, sign)
+	lines, err = s.assignReserveWarehouses(ctx, projectID, lines)
 	if err != nil {
 		return nil, err
 	}
@@ -160,14 +148,8 @@ func (s *Service) reserveTargets(ctx context.Context, projectID string,
 // 为什么必须支持未指定：订单抓单 / 代客建单只认变体，不先选仓；
 // 让调用方先查默认仓再填进来，等于把「默认仓」重新升级成硬依赖 ——
 // 默认仓停用或缺失时整单预占失败，而货明明摆在别的仓里。
-// assignReserveWarehousesBySign 按方向挑摊回口径：预占(+1)按可用量，释放(-1)按已预占量。
-func (s *Service) assignReserveWarehousesBySign(ctx context.Context, projectID string,
-	lines []inventorydto.ReserveStockLine, sign int) (out []inventorydto.ReserveStockLine, err error) {
-	return s.assignReserveWarehousesWith(ctx, projectID, lines, sign)
-}
-
-func (s *Service) assignReserveWarehousesWith(ctx context.Context, projectID string,
-	lines []inventorydto.ReserveStockLine, sign int) (out []inventorydto.ReserveStockLine, err error) {
+func (s *Service) assignReserveWarehouses(ctx context.Context, projectID string,
+	lines []inventorydto.ReserveStockLine) (out []inventorydto.ReserveStockLine, err error) {
 	hasPending := false
 	variantIDs := make([]string, 0, len(lines))
 	skuCodes := make([]string, 0, len(lines))
@@ -196,7 +178,7 @@ func (s *Service) assignReserveWarehousesWith(ctx context.Context, projectID str
 	if err != nil {
 		return nil, err
 	}
-	byVar, bySKU := indexDeductCandidates(candidates, sign)
+	byVar, bySKU := indexDeductCandidates(candidates)
 	out = make([]inventorydto.ReserveStockLine, len(lines))
 	copy(out, lines)
 
@@ -232,7 +214,7 @@ func (s *Service) assignReserveWarehousesWith(ctx context.Context, projectID str
 }
 
 func (s *Service) applyReservations(ctx context.Context, tx *gorm.DB, projectID string,
-	targets []*reserveTarget, op reserveOp) (out *inventorydto.StockReserveResp, err error) {
+	targets []*reserveTarget, req *inventorydto.ReserveStockReq) (out *inventorydto.StockReserveResp, err error) {
 	now := time.Now().UTC()
 	out = &inventorydto.StockReserveResp{
 		ProjectID: projectID,
@@ -252,14 +234,17 @@ func (s *Service) applyReservations(ctx context.Context, tx *gorm.DB, projectID 
 
 			continue
 		}
-		delta := op.sign * t.delta
+		delta := t.delta
 		affected, uerr := s.m.UpdateStockReservedTx(ctx, tx, projectID, row.ID, delta, now)
 		if uerr != nil {
 			return nil, uerr
 		}
 		if affected == 0 {
 
-			return nil, inventoryenums.Err(op.insufficient)
+			return nil, inventoryenums.Err(inventoryenums.ErrStockInsufficient)
+		}
+		if err := s.m.AddReservationTx(ctx, tx, inventorymodel.Reservation{ProjectID: projectID, StockID: row.ID, SourceType: req.SourceType, SourceRef: req.SourceRef, Quantity: delta, UpdateTime: now}); err != nil {
+			return nil, err
 		}
 		remaining := row.ReservedQuantity + delta
 		out.Lines = append(out.Lines, &inventorydto.StockReserveLineResp{
@@ -297,4 +282,68 @@ func (s *Service) StockAlert(ctx context.Context, projectID string) (res *invent
 		OutOfStock: row.OutOfStock, LowStock: row.LowStock,
 		Alert: row.OutOfStock + row.LowStock,
 	}, nil
+}
+
+// consumeReservationsTx 仅核销这一来源的预占。发包先用实发仓份额，不足再释放本单其他仓份额。
+// 直接释放指定仓时不跨仓。所有行先分配后写入，旧库只有汇总而无归属的额度不能挪用。
+func (s *Service) consumeReservationsTx(ctx context.Context, tx *gorm.DB, project, source, ref string, lines []inventorydto.ReserveStockLine, shipment bool) (*inventorydto.StockReserveResp, error) {
+	rows, err := s.m.LockReservationsTx(ctx, tx, project, source, ref)
+	if err != nil {
+		return nil, err
+	}
+	used := make([]int, len(rows))
+	if lines == nil {
+		for i, row := range rows {
+			used[i] = row.Quantity
+		}
+	}
+	for _, line := range lines {
+		sku := strings.ToUpper(strings.TrimSpace(line.SKUCode))
+		wh := strings.TrimSpace(line.WarehouseID)
+		need := line.Quantity
+		if need <= 0 || sku == "" && line.VariantID == "" {
+			return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+		}
+		for pass := 0; pass < 2 && need > 0; pass++ {
+			for i, row := range rows {
+				if sku != "" && !strings.EqualFold(row.SKUCode, sku) || sku == "" && inventorymodel.PtrString(row.VariantID) != line.VariantID {
+					continue
+				}
+				other := wh != "" && wh != row.WarehouseID
+				if other != (pass == 1) || other && !shipment {
+					continue
+				}
+				take := min(need, row.Quantity-used[i])
+				used[i] += take
+				need -= take
+				if need == 0 {
+					break
+				}
+			}
+		}
+		if need != 0 {
+			return nil, inventoryenums.Err(inventoryenums.ErrReserveUnderflow)
+		}
+	}
+	now := time.Now().UTC()
+	out := &inventorydto.StockReserveResp{ProjectID: project}
+	for i, row := range rows {
+		n := used[i]
+		if n == 0 {
+			continue
+		}
+		affected, err := s.m.ConsumeReservationTx(ctx, tx, row.Reservation, n, now)
+		if err != nil {
+			return nil, err
+		}
+		if affected != 1 {
+			return nil, inventoryenums.Err(inventoryenums.ErrReserveUnderflow)
+		}
+		out.Lines = append(out.Lines, &inventorydto.StockReserveLineResp{
+			StockID: row.StockID, WarehouseID: row.WarehouseID, WarehouseCode: row.WarehouseCode,
+			VariantID: inventorymodel.PtrString(row.VariantID), SKUCode: row.SKUCode, Delta: -n,
+			ReservedQuantity: row.Reserved - n, Quantity: row.OnHand, AvailableQuantity: availableOf(row.OnHand, row.Reserved-n),
+		})
+	}
+	return out, nil
 }

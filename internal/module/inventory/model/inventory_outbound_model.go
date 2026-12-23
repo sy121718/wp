@@ -14,6 +14,7 @@ import (
 
 // OutboundOrderEntity 是 inventory_outbound_orders 的一行（仓库出库单）。
 type OutboundOrderEntity struct {
+	ReservationRef     string          `gorm:"column:reservation_ref"`
 	ID                 string          `gorm:"column:id;primaryKey"`
 	ProjectID          string          `gorm:"column:project_id;not null"`
 	Code               string          `gorm:"column:code;not null"`
@@ -131,28 +132,34 @@ type OutboundRowFilter struct {
 	WarehouseID string
 }
 
-func (m *Model) ListOutboundRows(ctx context.Context, f OutboundRowFilter, limit, offset int) (
-	list []*OutboundOrderEntity, total int64, err error) {
+func outboundRowsQuery(tx *gorm.DB, f OutboundRowFilter) *gorm.DB {
 	projectID, status, keyword := f.ProjectID, f.Status, f.Keyword
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.WithContext(ctx).Model(&OutboundOrderEntity{}).Where("project_id = ?", projectID)
-		if status != "" {
-			q = q.Where("status = ?", status)
-		}
-		if keyword != "" {
-			like := "%" + keyword + "%"
-			q = q.Where("(code ILIKE ? OR source_ref ILIKE ? OR tracking_no ILIKE ? OR receiver_name ILIKE ?)",
-				like, like, like, like)
-		}
-		if f.WarehouseID != "" {
-			q = q.Where("EXISTS (SELECT 1 FROM inventory_outbound_order_items i WHERE i.outbound_order_id = inventory_outbound_orders.id AND i.warehouse_id = ?)", f.WarehouseID)
-		}
-		if cerr := q.Count(&total).Error; cerr != nil {
-			return cerr
-		}
+	q := tx.Model(&OutboundOrderEntity{}).Where("project_id = ?", projectID)
+	if status != "" {
+		q = q.Where("status = ?", status)
+	}
+	if keyword != "" {
+		like := "%" + keyword + "%"
+		q = q.Where("(code ILIKE ? OR source_ref ILIKE ? OR tracking_no ILIKE ? OR receiver_name ILIKE ?)",
+			like, like, like, like)
+	}
+	if f.WarehouseID != "" {
+		q = q.Where("EXISTS (SELECT 1 FROM inventory_outbound_order_items i WHERE i.outbound_order_id = inventory_outbound_orders.id AND i.warehouse_id = ?)", f.WarehouseID)
+	}
+	return q
+}
+func (m *Model) CountOutboundRows(ctx context.Context, f OutboundRowFilter) (total int64, err error) {
+	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error { return outboundRowsQuery(tx.WithContext(ctx), f).Count(&total).Error })
+	return
+}
+func (m *Model) ListOutboundRows(ctx context.Context, f OutboundRowFilter, limit, offset int) (
+	list []*OutboundOrderEntity, err error) {
+
+	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
+		q := outboundRowsQuery(tx.WithContext(ctx), f)
 		return q.Order("create_time DESC, id DESC").Limit(limit).Offset(offset).Find(&list).Error
 	})
-	return list, total, err
+	return
 }
 
 // OutboundSourceRefExistsTx 判断事务内出库单引用号是否已使用。

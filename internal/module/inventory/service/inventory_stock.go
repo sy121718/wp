@@ -57,7 +57,7 @@ func (s *Service) ensureStockRowWithExternalTx(ctx context.Context, tx *gorm.DB,
 	row := &inventorymodel.StockEntity{
 		ID: uuid.NewString(), ProjectID: wh.ProjectID, WarehouseID: wh.ID,
 		ProductID: inventorymodel.StringPtr(productID), VariantID: inventorymodel.StringPtr(variantID),
-		SKUCode:     skuCode,
+		SKUCode:     strings.ToUpper(strings.TrimSpace(skuCode)),
 		ExternalSKU: externalSKU,
 
 		TrackQuantity: false,
@@ -316,7 +316,7 @@ func (s *Service) UpdateStockTracking(ctx context.Context, req *inventorydto.Upd
 	}
 
 	if row.Quantity != 0 || row.TrackQuantity {
-		key := stockKey{skuCode: skuCode, warehouseID: warehouseID}
+		key := stockKey{skuCode: strings.ToUpper(skuCode), warehouseID: warehouseID}
 		if err = adjustTo(0, map[stockKey]bool{key: false}); err != nil {
 			return nil, err
 		}
@@ -422,7 +422,7 @@ func stripWarehousePrefix(code, warehouseCode string) string {
 }
 
 func normalizeStockSKU(code, warehouseCode string) (bare string, err error) {
-	bare = stripWarehousePrefix(code, warehouseCode)
+	bare = strings.ToUpper(strings.TrimSpace(stripWarehousePrefix(code, warehouseCode)))
 	if bare == "" {
 		return "", inventoryenums.Err(inventoryenums.ErrStockSKURequired)
 	}
@@ -603,8 +603,13 @@ func (s *Service) ListWarehouseSKUs(ctx context.Context, req *inventorydto.ListW
 	if projectID, err = s.resolveProjectID(ctx, listWarehouseSKUProjectID(req)); err != nil {
 		return nil, err
 	}
+	id := ""
+	if req != nil {
+		id = strings.TrimSpace(req.ID)
+	}
 	rows, err := s.m.ListWarehouseSKUs(ctx, inventorymodel.WarehouseSKUFilter{
 		ProjectID:    projectID,
+		ID:           id,
 		WarehouseID:  strings.TrimSpace(listWarehouseSKUWarehouseID(req)),
 		WarehouseIDs: listWarehouseSKUWarehouseIDs(req),
 		Keyword:      strings.TrimSpace(listWarehouseSKUKeyword(req)),

@@ -1,7 +1,6 @@
 package productdto
 
 import (
-	"math"
 	"net/url"
 	"strconv"
 	"strings"
@@ -135,12 +134,12 @@ func (f *BulkVariantPriceFormReq) Validate() error {
 		return productenums.Err(productenums.ErrInvalidParam)
 	}
 	price, err := strconv.ParseFloat(rawPrice, 64)
-	if err != nil || math.IsNaN(price) || math.IsInf(price, 0) || price < 0 {
+	if err != nil || !inRange(&price, PriceMax) {
 		return productenums.Err(productenums.ErrInvalidParam)
 	}
 	if rawCmp := strings.TrimSpace(f.ComparePrice); rawCmp != "" {
 		cp, cerr := strconv.ParseFloat(rawCmp, 64)
-		if cerr != nil || math.IsNaN(cp) || math.IsInf(cp, 0) || cp < 0 {
+		if cerr != nil || !inRange(&cp, PriceMax) {
 			return productenums.Err(productenums.ErrInvalidParam)
 		}
 	}
@@ -163,19 +162,68 @@ func (f *BulkVariantPriceFormReq) ToReq() *BulkVariantPriceReq {
 	return req
 }
 
+func (r *SaveVariantListReq) Validate() error {
+	for _, row := range r.Rows {
+		if err := validateVariantPrices(row.Price, row.ComparePrice); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *BulkVariantPriceReq) Validate() error {
+	return validateVariantPrices(&r.Price, r.ComparePrice)
+}
+
 // VariantQuickEditFormReq 是商品编辑页单行变体抽屉表单请求。
 type VariantQuickEditFormReq struct {
-	ID           string `form:"id" binding:"required"`
-	ProjectID    string `form:"projectId"`
-	SKUCode      string `form:"skuCode"`
-	Price        string `form:"price"`
-	ComparePrice string `form:"comparePrice"`
-	Image        string `form:"image"`
-	Enabled      string `form:"enabled"`
-	ManageStock  string `form:"manageStock"`
-	WarehouseSKU string `form:"warehouseSku"`
-	SKUQty       string `form:"skuQty"`
-	StockLimit   string `form:"stockLimit"`
+	ID              string   `form:"id" binding:"required"`
+	ProjectID       string   `form:"projectId"`
+	SKUCode         string   `form:"skuCode"`
+	Price           *float64 `form:"price"`
+	ComparePrice    *float64 `form:"comparePrice"`
+	Image           *string  `form:"image"`
+	Enabled         string   `form:"enabled"`
+	ManageStock     string   `form:"manageStock"`
+	WarehouseSKU    string   `form:"warehouseSku"`
+	SKUQty          *int     `form:"skuQty"`
+	ClearCompare    bool     `form:"-"`
+	ClearStockLimit bool     `form:"-"`
+	StockLimit      *int     `form:"stockLimit"`
+}
+
+// BindForm 区分只切换启用状态、清除可选字段和显式零值。
+func (f *VariantQuickEditFormReq) BindForm(vals url.Values) error {
+	if vals.Has("price") && strings.TrimSpace(vals.Get("price")) == "" {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
+	if vals.Has("comparePrice") && strings.TrimSpace(vals.Get("comparePrice")) == "" {
+		f.ComparePrice = nil
+		f.ClearCompare = true
+	}
+	if !vals.Has("image") {
+		f.Image = nil
+	}
+	if strings.TrimSpace(vals.Get("skuQty")) == "" {
+		f.SKUQty = nil
+	}
+	if vals.Has("stockLimit") {
+		if strings.TrimSpace(vals.Get("stockLimit")) == "" {
+			f.StockLimit = nil
+			f.ClearStockLimit = true
+		}
+	} else {
+		f.StockLimit = nil
+		f.ClearStockLimit = false
+	}
+	return nil
+}
+
+func (f *VariantQuickEditFormReq) Validate() error {
+	if f.ManageStock == "1" && ((f.SKUQty != nil && *f.SKUQty < 1) || (f.StockLimit != nil && *f.StockLimit < 0)) {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
+	return validateVariantPrices(f.Price, f.ComparePrice)
 }
 
 // ToReq 组装单变体更新请求。
@@ -187,16 +235,13 @@ func (f *VariantQuickEditFormReq) ToReq() *UpdateVariantReq {
 	if code := strings.TrimSpace(f.SKUCode); code != "" {
 		req.SKUCode = &code
 	}
-	if raw := strings.TrimSpace(f.Price); raw != "" {
-		p := atofSafe(raw)
-		req.Price = &p
+	req.Price = f.Price
+	req.ComparePrice = f.ComparePrice
+	req.ClearCompare = f.ClearCompare
+	if f.Image != nil {
+		img := strings.TrimSpace(*f.Image)
+		req.Image = &img
 	}
-	if raw := strings.TrimSpace(f.ComparePrice); raw != "" {
-		cp := atofSafe(raw)
-		req.ComparePrice = &cp
-	}
-	img := strings.TrimSpace(f.Image)
-	req.Image = &img
 	if raw := strings.TrimSpace(f.Enabled); raw == "1" || raw == "0" {
 		en := raw == "1"
 		req.Enabled = &en
@@ -208,54 +253,15 @@ func (f *VariantQuickEditFormReq) ToReq() *UpdateVariantReq {
 		req.ClearStockLimit = true
 	case "1":
 		if sku := strings.TrimSpace(f.WarehouseSKU); sku != "" {
-			qty := int(atofSafe(strings.TrimSpace(f.SKUQty)))
-			if qty < 1 {
-				qty = 1
+			qty := 1
+			if f.SKUQty != nil {
+				qty = *f.SKUQty
 			}
 			req.SKULines = []SKULineReq{{SKUCode: sku, Qty: qty}}
 		}
-		if raw := strings.TrimSpace(f.StockLimit); raw == "" {
-			req.ClearStockLimit = true
-		} else {
-			limit := int(atofSafe(raw))
-			if limit < 0 {
-				limit = 0
-			}
-			req.StockLimit = &limit
-		}
+		// 仅当表单实际提交了 stockLimit 时才更新或清空，避免未包含该字段的编辑表单误清空上限。
+		req.StockLimit = f.StockLimit
+		req.ClearStockLimit = f.ClearStockLimit
 	}
 	return req
-}
-
-func atofSafe(raw string) float64 {
-	var out float64
-	neg := false
-	seen := false
-	var frac float64 = 1
-	for _, r := range strings.TrimSpace(raw) {
-		if r == '-' && !seen {
-			neg = true
-			continue
-		}
-		if r == '.' {
-			if seen {
-				break
-			}
-			seen = true
-			continue
-		}
-		if r < '0' || r > '9' {
-			break
-		}
-		if seen {
-			frac /= 10
-			out += float64(r-'0') * frac
-		} else {
-			out = out*10 + float64(r-'0')
-		}
-	}
-	if neg {
-		return -out
-	}
-	return out
 }

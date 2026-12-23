@@ -3,7 +3,7 @@ package inventoryhttp
 import (
 	"context"
 	"net/http"
-	"net/url"
+
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
@@ -16,7 +16,6 @@ import (
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/reqparams"
 )
 
 const inventoryTransfersPath = "/admin/inventory/transfers"
@@ -65,8 +64,7 @@ func (h *Handle) transfersData(c *web.Ctx,
 	selected := projectcontract.PickSelected(query.ProjectID, projects)
 	statuses := utils.MergeTrimmed(query.Status, query.Statuses)
 	list := []*inventorydto.TransferRowResp{}
-	var total int64
-	page, size := 1, 0
+	var pg pagination.Page
 	if selected != "" {
 		query.ProjectID = selected
 		query.Statuses = statuses
@@ -74,21 +72,8 @@ func (h *Handle) transfersData(c *web.Ctx,
 		if lerr != nil {
 			return nil, lerr
 		}
-		list, total, page, size = res.List, res.Total, res.Page, res.Limit
+		list, pg = res.List, res.Pagination
 	}
-	pg := pagination.Page{Total: total, Page: page, Limit: size}
-	qVals := url.Values{}
-	if selected != "" {
-		qVals.Set("project", selected)
-	}
-	for _, st := range statuses {
-		qVals.Add("status", st)
-	}
-	if kw := strings.TrimSpace(query.Keyword); kw != "" {
-		qVals.Set("keyword", kw)
-	}
-	pg.Base = reqparams.FilterBaseURLValues(inventoryTransfersPath, qVals)
-
 	warehouses, werr := h.warehouses(c, selected)
 	if werr != nil {
 		return nil, werr

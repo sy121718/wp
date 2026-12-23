@@ -18,7 +18,7 @@
             <tr>
                 <td data-label="{{ t("retNo", "退货单号") }}"><code>{{r.ReturnNo}}</code></td>
                 <td data-label="{{ t("retReason", "原因") }}">{{if r.Reason}}{{ t(r.Reason, r.Reason) }}{{else}}—{{end}}</td>
-                <td data-label="{{ t("billAmount", "金额") }}">{{r.Currency}} {{ fixed(r.BaseTotal, 2) }}</td>
+                <td data-label="{{ t("billAmount", "金额") }}">{{if r.BaseCurrency}}{{r.BaseCurrency}}{{else}}{{r.Currency}}{{end}} {{ fixed(r.BaseTotal, 2) }}</td>
                 <td data-label="{{ t("purColOperator", "操作人") }}">{{if r.OperatorName}}{{r.OperatorName}}{{else}}—{{end}}</td>
                 <td data-label="{{ t("retCreatedAt", "退货时间") }}">{{r.CreateTime}}</td>
             </tr>

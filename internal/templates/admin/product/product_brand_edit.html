@@ -18,7 +18,8 @@
         {{end}}
         <div class="page-actions">
             {{if b.ID != ""}}
-            <a class="btn btn-ghost" href="{{ safeURL(queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "kind", "brand", "id", b.ID)) }}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
+            {{previewSite := ""}}{{if isset(.Landing)}}{{previewSite = .Landing.SelectedSiteID}}{{end}}
+            <a class="btn btn-ghost" href="{{if previewSite != ""}}{{ safeURL(queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "siteId", previewSite, "kind", "brand", "id", b.ID)) }}{{else}}{{ safeURL(queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "kind", "brand", "id", b.ID)) }}{{end}}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
             {{end}}
             <a class="btn btn-ghost" href="{{ safeURL((cancel)) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
@@ -38,7 +39,7 @@
     {{end}}
 
     {{if isset(.Landing)}}
-    {{include "components/taxonomy_landing_card.html" map("Landing", .Landing, "ProjectID", selectedProject, "SelectedSiteID", .Landing.SelectedSiteID)}}
+    {{include "components/taxonomy_landing_card.html" map("Landing", .Landing, "ProjectID", selectedProject, "SelectedSiteID", .Landing.SelectedSiteID, "Sites", isset(.Sites) ? .Sites : nil, "EditPath", "/admin/product-brands/edit")}}
     {{end}}
 </div>
 <script src="{{ safeURL(sprintf("/static/vendor/trix/trix.umd.min.js?v=%s", (.["jsVer"]))) }}" defer></script>

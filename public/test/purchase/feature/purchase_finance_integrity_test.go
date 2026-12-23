@@ -291,7 +291,7 @@ func TestPurchaseFinanceExactJSONBAndOverCap(t *testing.T) {
 	}
 
 	// 5. 验证 PurchaseDetailPage 首屏不再预取 Bills/Payments/Returns，且顶部三单匹配仍准确。
-	detail, err := f.purchase.PurchaseDetailPage(ctx, &purchasedto.GetPurchaseOrderReq{ProjectID: f.projectID, ID: targetOrder.ID}, f.projectID, nil, "")
+	detail, err := f.purchase.PurchaseDetailPage(ctx, targetOrder.ID, f.projectID, nil, "")
 	if err != nil {
 		t.Fatalf("PurchaseDetailPage 失败: %v", err)
 	}

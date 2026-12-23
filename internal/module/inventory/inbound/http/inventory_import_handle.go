@@ -6,7 +6,7 @@ import (
 	"go_wp/internal/middleware/builtin"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	"go_wp/pkg/binding"
-	mw "go_wp/pkg/middleware"
+
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -67,7 +67,7 @@ func (h *Handle) InventoryStockImportCommit(c *web.Ctx) {
 		return
 	}
 	// 操作人身份只从会话取，不接受客户端绑定。
-	req.OperatorID = mw.GetUsername(c)
+	req.OperatorID = builtin.CurrentUserIDText(c)
 	req.OperatorName = builtin.OperatorName(c)
 	if _, cerr := h.svc.CommitStockImport(c.Request().Context(), req); cerr != nil {
 		inventoryFail(c, cerr)

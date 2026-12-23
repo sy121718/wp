@@ -49,18 +49,16 @@
                 <td data-label="{{ t("purColReceived", "已入库") }}">{{ l.ReceivedQuantity }}</td>
                 <td data-label="{{ t("purOutstanding", "未入库") }}">{{ l.OutstandingQuantity }}</td>
                 <td data-label="{{ t("purReceiptPhQty", "本次数量") }}">
-                    <input type="hidden" name="lineId" value="{{ l.ID }}">
                     {{if l.Open}}
-                    <input type="number" class="form-input" name="quantity" value="{{ l.OutstandingQuantity }}"
-                           inputmode="numeric" step="1" min="0" max="{{ l.OutstandingQuantity }}">
+                    <input type="hidden" name="lineId" value="{{ l.ID }}">
+                    <x-input type="number" name="quantity" :value='l.OutstandingQuantity' inputmode="numeric" step="1" min="0" :max='l.OutstandingQuantity' />
                     {{else}}
                     <span class="move-meta">{{ t("purReceiptFull", "已收满") }}</span>
                     {{end}}
                 </td>
                 <td data-label="{{ t("purRecvCostHint", "本次到货价") }}">
                     {{if l.Open}}
-                    <input type="number" class="form-input input-wide" name="unitPrice" placeholder="{{ fixed(l.UnitPrice, 2) }}"
-                           inputmode="decimal" step="0.01" min="0.01">
+                    <x-input type="number" class="form-input input-wide" name="unitPrice" :placeholder='fixed(l.UnitPrice, 2)' inputmode="decimal" step="0.01" min="0.01" />
                     {{end}}
                 </td>
             </tr>
@@ -74,14 +72,14 @@
         <div class="attach-pick" data-attach-pick>
             <div class="attach-grid" data-attach-grid></div>
             <p class="attach-empty" data-attach-empty>{{ t("invTrAttachNil", "还没有选凭证") }}</p>
-            <button type="button" class="btn btn-sm" data-attach-add>{{ t("invTrAttachAdd", "从媒体库选凭证") }}</button>
+            <x-button class="btn btn-sm" data-attach-add>{{ t("invTrAttachAdd", "从媒体库选凭证") }}</x-button>
             <div data-attach-values data-attach-name="attachmentIds"></div>
         </div>
     </div>
 
     <div class="form-group">
         <label class="form-label" for="prc-remark">{{ t("poRemark", "备注") }}</label>
-        <input class="form-input" id="prc-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+        <x-input id="prc-remark" type="text" name="remark" maxlength="200" autocomplete="off" />
     </div>
 
     <p class="hint">{{ t("purRcptSendHint", "本次到货默认填满剩余量；留 0 的行本次不收。整单运费/税费/其他费按本批件数摊进单位成本。") }}</p>

@@ -26,7 +26,7 @@ func twoLines(t *testing.T, f *purchaseFixture, code, sourceID, warehouseID stri
 }
 
 func TestReceiptMultiLineOneSubmit(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -81,7 +81,7 @@ func TestReceiptMultiLineOneSubmit(t *testing.T) {
 }
 
 func TestReceiptPartialPerLine(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -142,7 +142,7 @@ func TestReceiptPartialPerLine(t *testing.T) {
 }
 
 func TestReceiptZeroQuantityLineSkipped(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -173,7 +173,7 @@ func TestReceiptZeroQuantityLineSkipped(t *testing.T) {
 }
 
 func TestReceiptOverReceivePerLine(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -211,7 +211,7 @@ func TestReceiptOverReceivePerLine(t *testing.T) {
 }
 
 func TestReceiptMultiLineIdempotency(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}

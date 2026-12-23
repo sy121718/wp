@@ -3,6 +3,7 @@ package productcontract
 import (
 	"context"
 	productdto "go_wp/internal/module/product/dto"
+	"go_wp/pkg/pagination"
 )
 
 type ProductPageReader interface {
@@ -15,8 +16,9 @@ type ProductPageReader interface {
 }
 
 type PublishRecordList struct {
-	Records []productdto.PublishRecordRowResp
-	Total   int64
-	Page    int
-	Limit   int
+	Pagination pagination.Page `json:"-"`
+	Records    []productdto.PublishRecordRowResp
+	Total      int64
+	Page       int
+	Limit      int
 }

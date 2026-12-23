@@ -12,6 +12,7 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	productdto "go_wp/internal/module/product/dto"
+	projectdto "go_wp/internal/module/project/dto"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
@@ -25,7 +26,7 @@ import (
 
 func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	t.Helper()
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return nil, nil
 	}
@@ -58,10 +59,13 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	engine.GET("/admin/inventory/purchases", pageview.Slot(purchasehttp.PurchasesPageTemplate, pageview.RenderPage), handle.PurchasesPage)
 	engine.GET("/admin/inventory/purchases/new", pageview.Slot(purchasehttp.PurchaseNewPageTemplate, pageview.RenderPage), handle.PurchaseNewPage)
 	engine.GET("/admin/inventory/purchases/detail", pageview.Slot(purchasehttp.PurchaseDetailPageTemplate, pageview.RenderPage), handle.PurchaseDetailPage)
+	engine.Group("").Fragment().GET("/admin/inventory/purchases/detail/finance", handle.PurchaseFinanceFragment)
+	engine.Group("").Fragment().GET("/admin/inventory/purchases/detail/returns", handle.PurchaseReturnsFragment)
 	engine.GET("/admin/inventory/purchases/receipt", pageview.Slot(purchasehttp.PurchaseReceiptPageTemplate, pageview.RenderPage), handle.PurchaseReceiptPage)
 	engine.GET("/admin/inventory/purchases/production", pageview.Slot(purchasehttp.PurchaseProductionPageTemplate, pageview.RenderPage), handle.PurchaseProductionPage)
 	engine.Group("").Fragment().POST("/admin/inventory/purchases/create", handle.PurchaseCreate)
 	engine.Group("").Fragment().POST("/admin/inventory/purchases/receipt", handle.PurchaseReceipt)
+	engine.Group("").Fragment().GET("/admin/inventory/purchases/return-form", handle.PurchaseReturnForm)
 	engine.Group("").Fragment().POST("/admin/inventory/purchases/production", handle.PurchaseProduction)
 
 	pageHandle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
@@ -187,7 +191,8 @@ func TestPurchasePageRendersAndWrites(t *testing.T) {
 
 	receiptForm := url.Values{
 		"csrf_token": {"test-csrf"}, "projectId": {f.projectID}, "orderId": {order.ID},
-		"lineId": {order.Lines[0].ID}, "quantity": {"4"}, "requestId": {"PAGE-RECV-1"},
+		"unitPrice": {""},
+		"lineId":    {order.Lines[0].ID}, "quantity": {"4"}, "requestId": {"PAGE-RECV-1"},
 	}
 	rec = postForm(engine, "/admin/inventory/purchases/receipt", receiptForm)
 	assertInventoryJump(t, rec, "ok")
@@ -218,9 +223,11 @@ func TestPurchasePageRendersAndWrites(t *testing.T) {
 	if got := f.stockQty(t, v.ID, wh.ID); got != 6 {
 		t.Fatalf("生产入库 2 后真源应为 6，实际 %d", got)
 	}
-	// 阶段 C：成本写进库存行（主币种），商品变体不再存成本。
-	if got := stockCostOfSKU(t, f, bareSKU(v.SKUCode, wh.Code), wh.ID); got == nil || *got != 3.5 {
-		t.Fatalf("生产入库应把手工成本价 3.5 写进库存行，实际 %v", got)
+	// 采购与生产均按移动加权成本入库，前 4 件单价 6.5，本批 2 件单价 3.5。
+	if got := stockCostOfSKU(t, f, bareSKU(v.SKUCode, wh.Code), wh.ID); got == nil {
+		t.Fatal("生产入库后库存行成本为空")
+	} else if *got != 5.5 {
+		t.Fatalf("生产入库后库存加权成本应为 5.5，实际 %v", *got)
 	}
 
 	rec = httptestGet(engine, "/admin/inventory/movements?project="+f.projectID+"&sku="+url.QueryEscape(bare))
@@ -236,7 +243,8 @@ func TestPurchasePageRendersAndWrites(t *testing.T) {
 
 	rec = postForm(engine, "/admin/inventory/purchases/receipt", url.Values{
 		"csrf_token": {"test-csrf"}, "projectId": {f.projectID}, "orderId": {order.ID},
-		"lineId": {order.Lines[0].ID}, "quantity": {"1"}, "requestId": {"PAGE-RECV-2"},
+		"unitPrice": {""},
+		"lineId":    {order.Lines[0].ID}, "quantity": {"1"}, "requestId": {"PAGE-RECV-2"},
 	})
 	assertInventoryJump(t, rec, "err", "采购单已全部入库，无需再收")
 }
@@ -300,7 +308,7 @@ func TestPurchasePageMultiDeviceContract(t *testing.T) {
 		if rerr != nil {
 			t.Fatalf("读模板 %s 失败: %v", name, rerr)
 		}
-		if got := strings.Count(string(raw), "name=\"csrf_token\""); got != want {
+		if got := strings.Count(string(raw), "{{csrfField()}}"); got != want {
 			t.Fatalf("%s 的 csrf_token 隐藏域数 = %d，期望 %d", name, got, want)
 		}
 	}
@@ -356,7 +364,7 @@ func purchaseAdminTemplatePath(name string) string {
 }
 
 func TestPurchasePermissionsAndMenuSeeded(t *testing.T) {
-	f := newPurchaseFixture(t)
+	f := newVoucherOptionalFixture(t)
 	if f == nil {
 		return
 	}
@@ -398,10 +406,10 @@ func TestPurchasePermissionsAndMenuSeeded(t *testing.T) {
 		var hit int64
 		if err := f.db.Raw("SELECT COUNT(*) FROM sys_resource WHERE type = 2 AND is_hidden = 1 AND permission_code = ? AND deleted_at IS NULL", code).
 			Scan(&hit).Error; err != nil {
-			t.Fatalf("查询菜单按钮 %s 失败: %v", code, err)
+			t.Fatalf("查询操作资源 %s 失败: %v", code, err)
 		}
 		if hit != 1 {
-			t.Fatalf("采购按钮 %s 应已 seed，实际 %d 条", code, hit)
+			t.Fatalf("采购操作资源 %s 应已 seed，实际 %d 条", code, hit)
 		}
 	}
 
@@ -416,6 +424,34 @@ func TestPurchasePermissionsAndMenuSeeded(t *testing.T) {
 		}
 		if exists != 1 {
 			t.Fatalf("迁移 108 应建出表 %s", table)
+		}
+	}
+}
+
+func TestPurchaseDetailNonDefaultProject(t *testing.T) {
+	engine, f := newPurchasePageEngine(t)
+	if engine == nil {
+		return
+	}
+	ctx := context.Background()
+	other, err := f.projects.Create(ctx, &projectdto.CreateReq{Name: "专用采购工程"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	original := f.projectID
+	f.projectID = other.ID
+	wh, src, _, p, v := seedPurchasePage(t, f)
+	order := mustPurchaseOrder(t, f, "PO-CROSS", src.ID, wh.ID, []purchasedto.PurchaseLineReq{purchaseLine(p, v, 3, 2)})
+	for _, path := range []string{"detail", "detail/finance", "detail/returns", "receipt"} {
+		get := func(pid string) (int, string) {
+			r := httptestGet(engine, "/admin/inventory/purchases/"+path+"?project="+pid+"&id="+order.ID)
+			return r.Code, r.Body.String()
+		}
+		if code, body := get(other.ID); code != 200 || len(body) == 0 || ((path == "detail" || path == "receipt") && !strings.Contains(body, other.ID)) {
+			t.Errorf("工程内 %s：%d %.280s", path, code, body)
+		}
+		if code, body := get(original); code != 404 || strings.Contains(body, "PO-CROSS") {
+			t.Errorf("跨工程 %s：%d %.280s", path, code, body)
 		}
 	}
 }

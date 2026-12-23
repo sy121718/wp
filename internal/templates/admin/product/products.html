@@ -1,6 +1,4 @@
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
-{{import "../partials/table_shell.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myProductsTitle", "我的商品") }}{{else}}{{ t("pTitle", "商品") }}{{end}}{{end}}
 {{block body()}}
 
@@ -152,7 +150,7 @@
                 <tbody>
                 {{if len(.Result.Items) == 0}}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                    {{yield emptyStateOpen()}}
+                    <x-empty>
                         {{if hasActiveFilter}}
                         <p class="empty-title">{{ t("pNoMatchesTitle", "没有符合条件的商品") }}</p>
                         {{else}}
@@ -163,7 +161,7 @@
                         </div>
                         {{end}}
                         {{end}}
-                    {{yield emptyStateClose()}}
+                    </x-empty>
                 </td></tr>
                 {{else}}
                 {{range _, p := .Result.Items}}
@@ -176,7 +174,7 @@
                     {{pThumb := p.DefaultImage}}{{if pThumb == "" && len(p.Images) > 0}}{{pThumb = p.Images[0]}}{{end}}
                     <td data-label="{{ t("pNameCol", "商品") }}">
                         <div class="list-row-media">
-                            {{yield tableThumb(src=pThumb, alt=p.Name)}}
+                            <x-thumb :src='pThumb' :alt='p.Name' />
                             <div class="list-row-media-body">
                                 <a class="row-title-link" href="{{ route("admin.product.detail", "project", selectedProject, "product", p.ID) }}"><strong>{{p.Name}}</strong></a>
                             </div>
@@ -199,7 +197,7 @@
                                     <div class="peek-head">
                                         <span class="peek-title">{{ t("pVars", "变体数") }}</span>
                                         <span class="peek-count">{{p.VariantCount}}</span>
-                                        <button type="button" class="peek-close" data-wb-hover-close aria-label="{{ t("uiActClose", "关闭") }}">×</button>
+                                        <x-button class="peek-close" data-wb-hover-close :aria-label='t("uiActClose", "关闭")'>×</x-button>
                                     </div>
                                     <ul class="peek-list">
                                         {{range idx, v := p.Variants}}
@@ -235,15 +233,15 @@
                         {{badge("warning", t("pStockUnknown", "库存读取失败"))}}
                         {{else}}
                         <span class="peek-host" data-wb-hover="pin">
-                            <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false" aria-label="{{ t("pStock", "库存") }}">
+                            <x-button class="wb-hover-trigger peek-trigger" aria-expanded="false" :aria-label='t("pStock", "库存")'>
                                 {{if p.StockState == "infinite"}}{{t("pStockInf", "∞ 无限")}}{{else if p.StockState == "tracked"}}{{p.StockTotal}}{{else}}<span class="text-mute">{{t("pStockNone", "未入库")}}</span>{{end}}
-                            </button>
+                            </x-button>
                             <template class="wb-hover-panel">
                                 <div class="peek-panel peek-panel--stock">
                                     <div class="peek-head">
                                         <span class="peek-title">{{ t("pStock", "库存") }}</span>
                                         <span class="peek-count">{{if p.StockState == "infinite"}}{{t("pStockInfShort", "∞")}}{{else if p.StockState == "tracked"}}{{p.StockTotal}}{{else}}{{t("pStockNone", "未入库")}}{{end}}</span>
-                                        <button type="button" class="peek-close" data-wb-hover-close aria-label="{{ t("uiActClose", "关闭") }}">×</button>
+                                        <x-button class="peek-close" data-wb-hover-close :aria-label='t("uiActClose", "关闭")'>×</x-button>
                                     </div>
                                     <ul class="peek-list">
                                     {{range _, w := warehouseOptions}}
@@ -314,7 +312,7 @@
         {{if canBulkDelete}}
         <form id="products-bulk-del" hidden>{{csrfField()}}<input type="hidden" name="projectId" value="{{selectedProject}}"></form>
         {{end}}
-        {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
+        <x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size" />
     </x-list-card>
 
     {{if hasActions}}

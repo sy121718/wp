@@ -366,13 +366,20 @@ func (s *Service) CommitStockImport(ctx context.Context, req *inventorydto.Stock
 				return uerr
 			}
 			stockID := stockRow.ID
+			stockName := skuNames[stockRow.SKUCode]
+			if stockName == "" {
+				if rawName := strings.TrimSpace(row.Name); rawName != "" {
+					stockName = rawName
+					skuNames[stockRow.SKUCode] = rawName
+				}
+			}
 			movement := &inventorymodel.MovementEntity{
 				ID: utils.NewTimeOrderedID(), ProjectID: pid, WarehouseID: wh.ID,
 				ProductID: stockRow.ProductID, VariantID: stockRow.VariantID, SKUCode: stockRow.SKUCode,
 				Direction: inventoryenums.DirectionAdjust, Quantity: abs(delta), Delta: delta,
 				QuantityBefore: stockRow.Quantity, QuantityAfter: row.TargetQuantity,
 				ReasonID: &reason.ID, ReasonCode: reason.Code, StockID: &stockID,
-				StockName: skuNames[stockRow.SKUCode], StockImageURL: skuImages[stockRow.SKUCode],
+				StockName: stockName, StockImageURL: skuImages[stockRow.SKUCode],
 				SourceType: inventoryenums.MovementSourceBatchImport, SourceRef: stockRow.SKUCode,
 				Remark: strings.TrimSpace(req.Remark), OperatorID: req.OperatorID, OperatorName: req.OperatorName,
 				AttachmentIDs: json.RawMessage("[]"),
@@ -404,6 +411,9 @@ func (s *Service) importCommitStockRow(ctx context.Context, tx *gorm.DB, project
 		if err != nil {
 			return nil, mapStockNotFound(err)
 		}
+		if e.WarehouseID != wh.ID {
+			return nil, inventoryenums.Err(inventoryenums.ErrItemNotInSourceWarehouse)
+		}
 		return e, nil
 	}
 	bare, berr := normalizeStockSKU(strings.TrimSpace(row.SKUCode), wh.Code)
@@ -419,6 +429,12 @@ func (s *Service) importCommitStockRow(ctx context.Context, tx *gorm.DB, project
 	}
 	if !row.CreateNew {
 		return nil, inventoryenums.Err(inventoryenums.ErrWarehouseSKUNotFound)
+	}
+	// 同步创建 SKU 主档（已存在时只补空字段），避免导入表里的商品名称丢失。
+	if kerr := s.upsertSKUMasterTx(ctx, tx, projectID, bare, skuMasterWrite{
+		Name: strings.TrimSpace(row.Name),
+	}, false); kerr != nil {
+		return nil, kerr
 	}
 	created := &inventorymodel.StockEntity{
 		ID: uuid.NewString(), ProjectID: projectID, WarehouseID: wh.ID,

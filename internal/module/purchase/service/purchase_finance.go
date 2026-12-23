@@ -43,13 +43,28 @@ func (s *Service) RecordBill(ctx context.Context, req *BillReq) (string, error) 
 	if err != nil {
 		return "", err
 	}
+	sourceID := strings.TrimSpace(req.SourceID)
+	if _, serr := s.m.GetSource(ctx, sourceID, pid); serr != nil {
+		return "", mapSourceNotFound(serr)
+	}
+	orderIDs, firstOrder, oerr := s.validateFinanceOrderIDs(ctx, pid, req.OrderIDs)
+	if oerr != nil {
+		return "", oerr
+	}
+	attIDs, aerr := s.resolveReceiptAttachments(ctx, req.AttachmentIDs)
+	if aerr != nil {
+		return "", aerr
+	}
 	settings, err := s.purchaseSettingsOf(ctx, pid)
 	if err != nil {
 		return "", err
 	}
 	currency := strings.ToUpper(strings.TrimSpace(req.Currency))
 	if currency == "" {
-		currency = strings.ToUpper(settings.DefaultCurrency)
+		currency = strings.ToUpper(strings.TrimSpace(settings.DefaultCurrency))
+	}
+	if currency == "" {
+		currency = s.defaultBaseCurrency(ctx, pid)
 	}
 	fxRate, fxID, base, ferr := s.freezeFX(ctx, pid, currency, req.Amount)
 	if ferr != nil {
@@ -59,14 +74,19 @@ func (s *Service) RecordBill(ctx context.Context, req *BillReq) (string, error) 
 	if booked.IsZero() {
 		booked = time.Now().UTC()
 	}
-	due := booked.AddDate(0, 0, settings.DefaultTermDays)
+	// 关联采购单时优先使用建单固化的账期快照，避免修改全局设置回溯历史单据。
+	termDays := settings.DefaultTermDays
+	if firstOrder != nil {
+		termDays = firstOrder.PaymentTermDaysSnapshot
+	}
+	due := booked.AddDate(0, 0, termDays)
 	billID := uuid.NewString()
 	e := &purchasemodel.BillEntity{
 		ID: billID, ProjectID: pid, BillNo: strings.TrimSpace(req.BillNo),
-		SourceID: strings.TrimSpace(req.SourceID), Currency: currency,
+		SourceID: sourceID, Currency: currency,
 		Amount: req.Amount, FXRate: fxRate, FXRateID: fxID, BaseAmount: base,
-		BookedAt: booked, DueAt: &due, OrderIDs: jsonIDs(req.OrderIDs),
-		AttachmentIDs: jsonIDs64(req.AttachmentIDs), Remark: strings.TrimSpace(req.Remark),
+		BookedAt: booked, DueAt: &due, OrderIDs: jsonIDs(orderIDs),
+		AttachmentIDs: jsonIDs64(attIDs), Remark: strings.TrimSpace(req.Remark),
 		OperatorID: strings.TrimSpace(req.OperatorID), OperatorName: strings.TrimSpace(req.OperatorName),
 		FrozenAt: &booked, CreateTime: time.Now().UTC(),
 	}
@@ -109,6 +129,18 @@ func (s *Service) RecordPayment(ctx context.Context, req *PaymentReq) (string, e
 	if err != nil {
 		return "", err
 	}
+	sourceID := strings.TrimSpace(req.SourceID)
+	if _, serr := s.m.GetSource(ctx, sourceID, pid); serr != nil {
+		return "", mapSourceNotFound(serr)
+	}
+	orderIDs, _, oerr := s.validateFinanceOrderIDs(ctx, pid, req.OrderIDs)
+	if oerr != nil {
+		return "", oerr
+	}
+	attIDs, aerr := s.resolveReceiptAttachments(ctx, req.AttachmentIDs)
+	if aerr != nil {
+		return "", aerr
+	}
 	currency := strings.ToUpper(strings.TrimSpace(req.Currency))
 	billID := strings.TrimSpace(req.BillID)
 	if billID == "" && req.BillAppliedAmount != 0 {
@@ -128,6 +160,8 @@ func (s *Service) RecordPayment(ctx context.Context, req *PaymentReq) (string, e
 			}
 			currency = bill.Currency
 		}
+	} else if currency == "" {
+		currency = s.defaultBaseCurrency(ctx, pid)
 	}
 	fxRate, fxID, base, ferr := s.freezeFX(ctx, pid, currency, req.Amount)
 	if ferr != nil {
@@ -149,11 +183,11 @@ func (s *Service) RecordPayment(ctx context.Context, req *PaymentReq) (string, e
 	payID := uuid.NewString()
 	e := &purchasemodel.PaymentEntity{
 		ID: payID, ProjectID: pid, PaymentNo: strings.TrimSpace(req.PaymentNo),
-		SourceID: strings.TrimSpace(req.SourceID), BillID: optional(billID),
-		OrderIDs: jsonIDs(req.OrderIDs), Currency: currency, Amount: req.Amount,
+		SourceID: sourceID, BillID: optional(billID),
+		OrderIDs: jsonIDs(orderIDs), Currency: currency, Amount: req.Amount,
 		FXRate: fxRate, FXRateID: fxID, BaseAmount: float64(baseCents) / 100,
 		Method: strings.TrimSpace(req.Method), PaidAt: paidAt,
-		AttachmentIDs: jsonIDs64(req.AttachmentIDs), Remark: strings.TrimSpace(req.Remark),
+		AttachmentIDs: jsonIDs64(attIDs), Remark: strings.TrimSpace(req.Remark),
 		OperatorID: strings.TrimSpace(req.OperatorID), OperatorName: strings.TrimSpace(req.OperatorName),
 		FrozenAt: &paidAt, CreateTime: time.Now().UTC(),
 	}
@@ -374,6 +408,48 @@ func optional(raw string) *string {
 		return nil
 	}
 	return &v
+}
+
+// validateFinanceOrderIDs 归一去重并逐一校验关联采购单属于当前工程，返回首张订单供账期快照读取。
+func (s *Service) validateFinanceOrderIDs(ctx context.Context, projectID string, raw []string) (
+	[]string, *purchasemodel.PurchaseOrderEntity, error) {
+	if len(raw) == 0 {
+		return nil, nil, nil
+	}
+	out := make([]string, 0, len(raw))
+	seen := make(map[string]struct{}, len(raw))
+	var first *purchasemodel.PurchaseOrderEntity
+	for _, id := range raw {
+		oid := strings.TrimSpace(id)
+		if oid == "" {
+			continue
+		}
+		if _, dup := seen[oid]; dup {
+			continue
+		}
+		seen[oid] = struct{}{}
+		order, err := s.m.GetPurchaseOrder(ctx, oid, projectID)
+		if err != nil {
+			return nil, nil, mapPurchaseOrderNotFound(err)
+		}
+		if first == nil {
+			first = order
+		}
+		out = append(out, order.ID)
+	}
+	return out, first, nil
+}
+
+// defaultBaseCurrency 读取工程主币种，未配置 FX 端口或为空时回退到 CNY。
+func (s *Service) defaultBaseCurrency(ctx context.Context, projectID string) string {
+	if s.fx != nil {
+		if base, err := s.fx.BaseCurrency(ctx, projectID); err == nil {
+			if cur := strings.ToUpper(strings.TrimSpace(base)); cur != "" {
+				return cur
+			}
+		}
+	}
+	return "CNY"
 }
 
 // CloseOrder 关单：中途不再收货时走此入口，置 cancelled 并冻结。

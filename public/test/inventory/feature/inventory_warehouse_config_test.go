@@ -316,7 +316,7 @@ func TestMovementTimeFilterService(t *testing.T) {
 	}
 }
 
-func TestBuiltinReasonReadOnlyButDisableable(t *testing.T) {
+func TestBuiltinReasonReadOnlyAndCustomDisableable(t *testing.T) {
 	f := newInvFixture(t)
 	if f == nil {
 		return
@@ -350,10 +350,12 @@ func TestBuiltinReasonReadOnlyButDisableable(t *testing.T) {
 	updated, err := f.inventory.UpdateReason(ctx, &inventorydto.UpdateReasonReq{
 		ID: builtinID, ProjectID: f.projectID, Status: &disabled,
 	})
-	if err != nil || updated.Status != inventoryenums.StatusDisabled {
-		t.Fatalf("内置原因应可停用：%v %+v", err, updated)
+	if err == nil || err.Error() != inventoryenums.ErrReasonBuiltin || updated != nil {
+		t.Fatalf("内置原因不可停用：%v %+v", err, updated)
 	}
-
+	if _, err := f.inventory.EditableReason(ctx, f.projectID, builtinID); err == nil || err.Error() != inventoryenums.ErrReasonBuiltin {
+		t.Fatalf("内置原因不提供编辑数据：%v", err)
+	}
 	custom, err := f.inventory.CreateReason(ctx, &inventorydto.CreateReasonReq{
 		ProjectID: f.projectID, Code: "Gift_Out", Name: "赠品出库", Direction: inventoryenums.DirectionOut,
 	})
@@ -366,12 +368,62 @@ func TestBuiltinReasonReadOnlyButDisableable(t *testing.T) {
 	}
 	renamed := "会员赠品出库"
 	after, err := f.inventory.UpdateReason(ctx, &inventorydto.UpdateReasonReq{
-		ID: customID, ProjectID: f.projectID, Name: &renamed,
+		ID: customID, ProjectID: f.projectID, Name: &renamed, Status: &disabled,
 	})
 	if err != nil {
 		t.Fatalf("自定义原因改名失败: %v", err)
 	}
+	rows, err := f.inventory.ListReasons(ctx, &inventorydto.ListReasonReq{ProjectID: f.projectID, IncludeDisabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	statuses := map[string]string{}
+	for _, r := range rows {
+		statuses[r.ID] = r.Status
+	}
+	if statuses[builtinID] != inventoryenums.StatusActive || statuses[customID] != disabled {
+		t.Fatalf("变动原因落库状态错误：%+v", statuses)
+	}
 	if after.Name != custom.Name {
 		t.Fatalf("改名不应改动 i18n key（文案进 sys_i18n）：前 %q 后 %q", custom.Name, after.Name)
+	}
+}
+
+func TestWarehouseDefaultRequiresActivePhysicalWarehouse(t *testing.T) {
+	f := newInvFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	disabled, active, virtual := inventoryenums.StatusDisabled, inventoryenums.StatusActive, inventoryenums.WarehouseTypeVirtual
+	if _, err := f.inventory.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{ProjectID: f.projectID, Code: "OFF", Name: "停用", Status: disabled}); err == nil {
+		t.Fatal("首仓不能默认停用")
+	}
+	org := f.createWarehouse(t, "A1", "原仓", true)
+	for _, wh := range []*inventorydto.CreateWarehouseReq{
+		{ProjectID: f.projectID, Code: "A2", Name: "停用仓", Status: disabled},
+		{ProjectID: f.projectID, Code: "A3", Name: "虚拟仓", Type: virtual},
+	} {
+		created, err := f.inventory.CreateWarehouse(ctx, wh)
+		if err != nil {
+			t.Fatal(err)
+		}
+		yes := true
+		if _, err = f.inventory.UpdateWarehouse(ctx, &inventorydto.UpdateWarehouseReq{ProjectID: f.projectID, ID: created.ID, IsDefault: &yes}); err == nil {
+			t.Fatalf("不应设为默认 %s", created.Name)
+		}
+		if got, err := f.inventory.ResolveWarehouse(ctx, f.projectID, ""); err != nil || got.ID != org.ID {
+			t.Fatalf("默认仓被篡改 %v %v", got, err)
+		}
+	}
+	next := f.createWarehouse(t, "A4", "候选仓", false)
+	yes := true
+	req := &inventorydto.UpdateWarehouseReq{ProjectID: f.projectID, ID: next.ID, Status: &disabled, IsDefault: &yes}
+	if _, err := f.inventory.UpdateWarehouse(ctx, req); err == nil {
+		t.Fatal("同次提交不能同时停用并设为默认")
+	}
+	req.Status = &active
+	if w, err := f.inventory.UpdateWarehouse(ctx, req); err != nil || !w.IsDefault {
+		t.Fatalf("合法晋升失败 %v %v", w, err)
 	}
 }

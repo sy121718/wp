@@ -9,11 +9,10 @@ func TestDeductCandidatesMatchBySKUCodeWithoutVariantID(t *testing.T) {
 			warehouseID:   "wh-1",
 			skuCode:       "UX-SKU-001",
 			available:     80,
-			reserved:      5,
 			trackQuantity: true,
 		},
 	}
-	byVar, bySKU := indexDeductCandidates(candidates, 1)
+	byVar, bySKU := indexDeductCandidates(candidates)
 	cands, ckey := pickDeductCandidates("var-1", "ux-sku-001", byVar, bySKU)
 	if ckey != "sku:UX-SKU-001" {
 		t.Fatalf("ckey = %q, want sku:UX-SKU-001", ckey)
@@ -26,10 +25,7 @@ func TestDeductCandidatesMatchBySKUCodeWithoutVariantID(t *testing.T) {
 		t.Fatalf("pieces = %+v", pieces)
 	}
 
-	// 释放方向应使用 reserved 数量
-	byVarRel, bySKURel := indexDeductCandidates(candidates, -1)
-	candsRel, _ := pickDeductCandidates("var-1", "UX-SKU-001", byVarRel, bySKURel)
-	if len(candsRel) != 1 || candsRel[0].available != 5 {
-		t.Fatalf("release available = %+v, want 5", candsRel)
+	if got, _ := pickDeductCandidates("var-1", "missing", map[string][]deductCandidate{"var-1": cands}, bySKU); len(got) != 0 {
+		t.Fatal("明确 SKU 缺失时不能改扣变体下其他 SKU")
 	}
 }

@@ -179,7 +179,7 @@ func (m *Model) LockStockBySKUTx(ctx context.Context, tx *gorm.DB, projectID, wa
 	}
 	err = tx.WithContext(ctx).Model(&StockEntity{}).
 		Clauses(clause.Locking{Strength: "UPDATE"}).
-		Where("warehouse_id = ? AND sku_code = ?", warehouseID, skuCode).First(e).Error
+		Where("project_id = ? AND warehouse_id = ? AND upper(sku_code) = ?", projectID, warehouseID, strings.ToUpper(strings.TrimSpace(skuCode))).First(e).Error
 	return e, err
 }
 
@@ -331,7 +331,7 @@ func (m *Model) ListReasons(ctx context.Context, f ReasonFilter) (list []*Reason
 func (m *Model) GetReason(ctx context.Context, id int64, projectID string) (e *ReasonEntity, err error) {
 	e = &ReasonEntity{}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ReasonEntity{}).Where("id = ?", id).First(e).Error
+		return tx.WithContext(ctx).Model(&ReasonEntity{}).Where("id = ? AND (project_id = ? OR project_id IS NULL)", id, projectID).First(e).Error
 	})
 	return e, err
 }
@@ -344,9 +344,13 @@ func (m *Model) GetReasonTx(ctx context.Context, tx *gorm.DB, id int64, projectI
 	return e, err
 }
 
-// SaveReasonTx 在调用方的事务里整行保存一条变动原因。
-func (m *Model) SaveReasonTx(ctx context.Context, tx *gorm.DB, e *ReasonEntity) error {
-	return tx.WithContext(ctx).Model(&ReasonEntity{}).Where("id = ?", e.ID).Save(e).Error
+// PatchReasonTx 只更新本工程的自定义原因，不允许改写共享行或插入新行。
+func (m *Model) PatchReasonTx(ctx context.Context, tx *gorm.DB, e *ReasonEntity) error {
+	res := tx.WithContext(ctx).Model(&ReasonEntity{}).Where("id = ? AND project_id = ? AND NOT is_builtin", e.ID, e.ProjectID).Select("status", "sort", "update_time").Updates(e)
+	if res.Error == nil && res.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return res.Error
 }
 
 func (m *Model) FindReasonByCode(ctx context.Context, projectID, code string) (e *ReasonEntity, err error) {
@@ -420,10 +424,10 @@ func (m *Model) DeleteReasonTx(ctx context.Context, tx *gorm.DB, id int64, proje
 
 func (m *Model) UpdateReason(ctx context.Context, e *ReasonEntity) (err error) {
 	if e.ProjectID == nil || strings.TrimSpace(*e.ProjectID) == "" {
-		return m.reasonDB(ctx).Where("id = ?", e.ID).Save(e).Error
+		return gorm.ErrRecordNotFound
 	}
 	return rls.InProjectScope(ctx, m.db, *e.ProjectID, func(tx *gorm.DB) error {
-		return tx.Model(&ReasonEntity{}).Where("id = ?", e.ID).Save(e).Error
+		return m.PatchReasonTx(ctx, tx, e)
 	})
 }
 

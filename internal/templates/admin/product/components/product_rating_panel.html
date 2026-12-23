@@ -1,11 +1,10 @@
-{{import "../../partials/badge_shell.html"}}
 {{rating := .Rating}}
 {{canAdd := canAccess("/api/product/rating/add", "POST")}}
 {{canDelete := canAccess("/api/product/rating/delete", "POST")}}
 <section id="product-ratings-{{rating.ProductID}}" class="card list-card" data-write-host>
     <div class="list-toolbar">
         <span class="card-title">{{t("pRating", "评分")}}</span>
-        {{yield badgeOpen(tone="mute")}}{{if rating.HasRating}}<span data-product-rating="{{rating.Rating}}">{{amount(rating.Rating)}}</span>{{t("pRatingCount", "· {count} 条", map("count", rating.RatingCount))}}{{else}}—{{end}}{{yield badgeClose()}}
+        <x-badge tone="mute">{{if rating.HasRating}}<span data-product-rating="{{rating.Rating}}">{{amount(rating.Rating)}}</span>{{t("pRatingCount", "· {count} 条", map("count", rating.RatingCount))}}{{else}}—{{end}}</x-badge>
         <span class="toolbar-spacer"></span>
         {{if canAdd}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-rating-add-{{rating.ProductID}}" data-drawer-title="{{t("pRatingAdd", "添加评分")}}">{{t("pRatingAdd", "添加评分")}}</button>
@@ -48,10 +47,10 @@
             <input type="hidden" name="projectId" value="{{rating.ProjectID}}">
             <input type="hidden" name="productId" value="{{rating.ProductID}}">
             <label class="form-label">{{t("pRating", "评分")}}
-                <input type="number" class="form-input" name="score" min="0" max="5" step="0.01" inputmode="decimal" placeholder="{{t("pRatingScore", "评分 0~5")}}" required>
+                <x-input type="number" name="score" min="0" max="5" step="0.01" inputmode="decimal" :placeholder='t("pRatingScore", "评分 0~5")' required />
             </label>
             <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActCancel", "取消")}}</button>
+                <x-button class="btn btn-ghost" data-drawer-close>{{t("uiActCancel", "取消")}}</x-button>
                 <button type="submit" class="btn btn-primary" data-requires-js hidden>{{t("pRatingAdd", "添加评分")}}</button>
             </div>
         </form>

@@ -90,21 +90,15 @@ func (h *Handle) InventoryReasonEditPage(c *web.Ctx) {
 		pageview.FailParam(c, "inventory")
 		return
 	}
-	rows, err := h.listReasons(c, selected)
+	row, err := h.svc.EditableReason(c.Request().Context(), selected, id)
 	if err != nil {
 		inventoryFail(c, err)
 		return
 	}
-	for _, r := range rows {
-		if r.ID == id {
-			d.IsEdit = true
-			d.HasRow = true
-			d.Row = r
-			pageview.RenderFragment(c, InventoryReasonEditPageTemplate, d)
-			return
-		}
-	}
-	inventoryFail(c, inventoryenums.Err(inventoryenums.ErrReasonNotFound))
+	d.IsEdit = true
+	d.HasRow = true
+	d.Row = row
+	pageview.RenderFragment(c, InventoryReasonEditPageTemplate, d)
 }
 
 func (h *Handle) InventoryReasonCreate(c *web.Ctx) {

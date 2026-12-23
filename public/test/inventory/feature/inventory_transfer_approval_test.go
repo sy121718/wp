@@ -41,7 +41,7 @@ func TestTransferCreateLandsRequested(t *testing.T) {
 	}
 
 	if _, err := f.inventory.ShipTransfer(ctx, &inventorydto.TransferShipReq{
-		ProjectID: f.projectID, ID: created.ID, AttachmentIDs: []int64{1},
+		ProjectID: f.projectID, ID: created.ID, AttachmentIDs: []int64{f.voucher(t)},
 	}); !errors.Is(err, inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)) {
 		t.Fatalf("未审批出货应报 ErrTrfStatusBad，实际 %v", err)
 	}
@@ -161,7 +161,7 @@ func TestTransferApproveRechecksAvailable(t *testing.T) {
 	}
 
 	if _, err := f.inventory.ReserveStock(ctx, &inventorydto.ReserveStockReq{
-		ProjectID: f.projectID, SourceRef: "ORD-1",
+		ProjectID: f.projectID, SourceType: "order", SourceRef: "ORD-1",
 		Lines: []inventorydto.ReserveStockLine{{
 			WarehouseID: from.ID, VariantID: v.ID, SKUCode: v.SKUCode, Quantity: 3,
 		}},

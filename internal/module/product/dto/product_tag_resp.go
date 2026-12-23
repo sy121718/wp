@@ -2,6 +2,7 @@ package productdto
 
 import (
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
@@ -37,8 +38,9 @@ type TagProductResp struct {
 }
 
 type TagProductsListResp struct {
-	TagID   string `json:"tagId"`
-	TagName string `json:"tagName"`
+	Pagination pagination.Page `json:"pagination"`
+	TagID      string          `json:"tagId"`
+	TagName    string          `json:"tagName"`
 
 	Total int `json:"total"`
 

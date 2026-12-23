@@ -2,23 +2,11 @@ package inventorymodel
 
 import (
 	"context"
-	"time"
 
 	"gorm.io/gorm"
 
 	"go_wp/pkg/rls"
 )
-
-func (m *Model) DeductStockOnShipTx(ctx context.Context, tx *gorm.DB, id string, quantity int, at time.Time) (affected int64, err error) {
-	res := tx.WithContext(ctx).Model(&StockEntity{}).
-		Where("id = ? AND quantity >= ?", id, quantity).
-		Updates(map[string]any{
-			"quantity":          gorm.Expr("quantity - ?", quantity),
-			"reserved_quantity": gorm.Expr("reserved_quantity - LEAST(reserved_quantity, ?)", quantity),
-			"update_time":       at,
-		})
-	return res.RowsAffected, res.Error
-}
 
 type StockCandidatesRow struct {
 	ID               string  `gorm:"column:id"`

@@ -1,6 +1,5 @@
 {* admin/product/product_attributes.html — 属性组列表：顶栏新建走右抽屉，行内编辑直达完整编辑页（含组字段与属性值管理）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("attrTitle", "商品属性") }}{{end}}
 {{block body()}}
 
@@ -86,7 +85,7 @@
                         <tbody>
                         {{if len(.Result.Items) == 0}}
                         <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                            {{yield emptyStateOpen()}}
+                            <x-empty>
                                 {{if .Query.Keyword != "" || .Query.Variation != ""}}
                                 <p class="empty-title">{{ t("attrNoMatches", "没有匹配的属性组") }}</p>
                                 <div class="empty-actions">
@@ -95,7 +94,7 @@
                                 {{else}}
                                 <p class="empty-title">{{ t("attrEmptyTitle", "还没有属性组") }}</p>
                                 {{end}}
-                            {{yield emptyStateClose()}}
+                            </x-empty>
                         </td></tr>
                         {{else}}
                         {{range _, a := .Result.Items}}
@@ -133,7 +132,7 @@
                 </div>
             </form>
 
-            {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
+            <x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size" />
         </x-list-card>
 
         {{range _, a := .Result.Items}}
@@ -142,6 +141,7 @@
               data-msg-ok="{{ t("attrListDeleted", "属性组已删除。") }}"
               data-msg-failed="{{ t("uiInternalErr", "系统内部错误，请稍后重试") }}"
               data-confirm="{{ t("attrDelConfirm", "删除该属性组及其全部属性值？被商品引用时会拒绝删除。") }}">
+            <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="id" value="{{a.ID}}">
             <div data-write-result></div>
         </form>

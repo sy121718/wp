@@ -403,7 +403,7 @@ func (s *Service) SaveBundleItems(ctx context.Context, req *productdto.SaveBundl
 		if itemID == bundle.ID {
 			return productenums.Err(productenums.ErrBundleSelf)
 		}
-		if it.MinQty < 0 || it.DefaultQty < it.MinQty || (it.MaxQty != nil && *it.MaxQty < it.MinQty) {
+		if it.MinQty < 0 || it.DefaultQty < it.MinQty || (it.MaxQty != nil && (*it.MaxQty < it.MinQty || it.DefaultQty > *it.MaxQty)) {
 			return productenums.Err(productenums.ErrBundleQtyBad)
 		}
 		allowed := make([]string, 0, len(it.AllowedVariantIDs))
@@ -438,7 +438,13 @@ func (s *Service) SaveBundleItems(ctx context.Context, req *productdto.SaveBundl
 		}
 	}
 	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		return s.m.ReplaceBundleItemsTx(ctx, tx, pid, bundle.ID, items)
+		if serr := s.productWriteScopeTx(ctx, tx, pid); serr != nil {
+			return serr
+		}
+		if rerr := s.m.ReplaceBundleItemsTx(ctx, tx, pid, bundle.ID, items); rerr != nil {
+			return rerr
+		}
+		return s.enqueueProductInvalidationTx(ctx, tx, pid, bundle.ID)
 	})
 }
 
@@ -471,13 +477,15 @@ func ptrStr(p *string) string {
 	return *p
 }
 
+const maxBundleCandidates = 1000
+
 // BundleCandidates 列出可作为套装明细的商品（排除套装自身与任何套装）。
 func (s *Service) BundleCandidates(ctx context.Context, projectID, excludeProductID string) ([]*productdto.BundleCandidateResp, error) {
 	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
-	rows, lerr := s.m.List(ctx, productmodel.ProductListFilter{ProjectID: pid}, 0, 0)
+	rows, lerr := s.m.List(ctx, productmodel.ProductListFilter{ProjectID: pid}, maxBundleCandidates, 0)
 	if lerr != nil {
 		return nil, lerr
 	}
@@ -729,38 +737,11 @@ func (s *Service) BelowCostWarning(ctx context.Context, projectID string, varian
 		if v == nil || !v.Enabled {
 			continue
 		}
-		var sumCost float64
-		var sumQty int
-		for _, l := range v.SKULines {
-			if c, ok := costs[strings.ToUpper(l.SKUCode)]; ok {
-				sumCost += c * float64(l.Qty)
-				sumQty += l.Qty
-			}
-		}
-		if sumQty == 0 {
-			continue
-		}
-		if v.Price < sumCost/float64(sumQty) {
+		if cost, ok := variantCost(v.SKULines, costs); ok && v.Price < cost {
 			out = append(out, v.SKUCode)
 		}
 	}
 	return out
-}
-
-// RecordSettingAudit 写一条商品设置变更审计（供前端模板绑定等设置动作复用）。
-func (s *Service) RecordSettingAudit(ctx context.Context, projectID, settingKey, operatorID, operatorName string) error {
-	pid, err := s.resolveProjectID(ctx, projectID)
-	if err != nil {
-		return err
-	}
-	now := time.Now().UTC()
-	pidCopy := pid
-	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		return s.m.InsertProductSettingAuditTx(ctx, tx, &productmodel.SettingAuditEntity{
-			ID: uuid.NewString(), ProjectID: &pidCopy, Module: "product", SettingKey: settingKey,
-			NewValue: "saved", OperatorID: operatorID, OperatorName: operatorName, CreateTime: now,
-		})
-	})
 }
 
 // buildFrontTemplateBindingResp 按角色拆分商品类模板并标出各自默认项。
@@ -824,9 +805,25 @@ func (s *Service) BindFrontTemplate(ctx context.Context, req *productdto.Product
 	if req == nil || s.settingsTemplates == nil {
 		return productenums.Err(productenums.ErrInvalidParam)
 	}
-	if _, err := s.settingsTemplates.Activate(ctx, &contenttemplatedto.ActivateReq{ID: req.TemplateID}); err != nil {
+	if strings.TrimSpace(req.ProjectID) == "" {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
+	pid, err := s.resolveProjectID(ctx, req.ProjectID)
+	if err != nil {
 		return err
 	}
-	return s.RecordSettingAudit(ctx, req.ProjectID, "template:"+req.Role,
-		strconv.FormatInt(int64(operatorID), 10), operatorName)
+	return s.m.ProjectTransaction(ctx, pid, func(tx *gorm.DB) error {
+		txCtx := tx.Statement.Context
+		if _, err := s.settingsTemplates.Activate(txCtx, &contenttemplatedto.ActivateReq{
+			ID: req.TemplateID, Scope: &contenttemplatedto.ActivationScope{
+				ProjectID: pid, EntityType: productcontract.EntityTypeProduct, TemplateRole: req.Role,
+			},
+		}); err != nil {
+			return err
+		}
+		return s.m.InsertProductSettingAuditTx(txCtx, tx, &productmodel.SettingAuditEntity{
+			ID: uuid.NewString(), ProjectID: &pid, Module: "product", SettingKey: "template:" + req.Role,
+			NewValue: "saved", OperatorID: strconv.FormatUint(operatorID, 10), OperatorName: operatorName, CreateTime: time.Now().UTC(),
+		})
+	})
 }

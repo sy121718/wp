@@ -10,6 +10,7 @@ import (
 
 // OutboundDraft 是订单侧请仓库出库的请求（不透明 source_ref，仓库不解析订单语义）。
 type OutboundDraft struct {
+	ReservationRef   string
 	ProjectID        string
 	SourceRef        string
 	ReceiverName     string

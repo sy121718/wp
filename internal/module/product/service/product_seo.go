@@ -117,7 +117,7 @@ func SeoScoreInputOf(ctx context.Context, r ProductReadPort, insts SeoInstancePa
 		}
 		entityType = productcontract.EntityTypeCategory
 		in = &scoring.EntityPageInput{Kind: kind, Name: node.Name, Description: StripEntityTags(node.Description),
-			SEOTitle: node.Name, SEODescription: StripEntityTags(node.Description), Slug: node.Slug,
+			SEOTitle: firstNonEmpty(node.SEOTitle, node.Name), SEODescription: firstNonEmpty(StripEntityTags(node.SEODescription), StripEntityTags(node.Description)), Slug: node.Slug,
 			Images: singleImage(node.Image, "hero"), ChildNames: children, Locale: lang}
 	case scoring.KindBrand:
 		brand, err := r.GetBrand(ctx, &productdto.GetBrandReq{ID: id, ProjectID: projectID})
@@ -129,7 +129,7 @@ func SeoScoreInputOf(ctx context.Context, r ProductReadPort, insts SeoInstancePa
 		}
 		entityType = productcontract.EntityTypeBrand
 		in = &scoring.EntityPageInput{Kind: kind, Name: brand.Name, Description: StripEntityTags(brand.Description),
-			SEOTitle: brand.Name, SEODescription: StripEntityTags(brand.Description), Slug: brand.Slug,
+			SEOTitle: firstNonEmpty(brand.SEOTitle, brand.Name), SEODescription: firstNonEmpty(StripEntityTags(brand.SEODescription), StripEntityTags(brand.Description)), Slug: brand.Slug,
 			Images: singleImage(brand.Logo, "hero"), Locale: lang}
 	case scoring.KindProduct:
 		detail, err := r.Get(ctx, &productdto.GetReq{ID: id, ProjectID: projectID})
@@ -141,7 +141,7 @@ func SeoScoreInputOf(ctx context.Context, r ProductReadPort, insts SeoInstancePa
 		}
 		entityType = productcontract.EntityTypeProduct
 		in = &scoring.EntityPageInput{Kind: kind, Name: detail.Name, Subtitle: detail.Subtitle,
-			Description: EntityPlainText(detail.Description), SEOTitle: detail.Name, SEODescription: detail.Subtitle,
+			Description: EntityPlainText(detail.Description), SEOTitle: firstNonEmpty(detail.SEOTitle, detail.Name), SEODescription: firstNonEmpty(detail.SEODescription, detail.Subtitle),
 			Slug: detail.Slug, Images: ProductPageImages(detail), SpecNames: VariationSpecNames(detail),
 			ChildNames: ProductCategoryNames(detail), Locale: lang}
 	default:

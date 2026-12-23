@@ -46,6 +46,7 @@ type OutboundItemResp struct {
 	ID                   string
 	ProductName          string
 	VariantLabel         string
+	Disposition          string
 	SKUCode              string
 	Quantity             int
 	ShippedQuantity      int
@@ -119,6 +120,7 @@ type ReceiveReturnInboundReq struct {
 
 // CreateOutboundReq 是订单侧创建出库单的请求。
 type CreateOutboundReq struct {
+	ReservationRef   string            `json:"-" form:"-"`
 	ProjectID        string            `form:"projectId"`
 	SourceRef        string            `form:"sourceRef"`
 	ReceiverName     string            `form:"receiverName"`

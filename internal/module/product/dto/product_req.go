@@ -1,7 +1,9 @@
 package productdto
 
 import (
+	productenums "go_wp/internal/module/product/enums"
 	"net/url"
+	"strings"
 
 	json "go_wp/pkg/jsonx"
 )
@@ -163,14 +165,15 @@ type UpdateVariantReq struct {
 	Barcode      *string  `json:"barcode" form:"barcode"`
 	Price        *float64 `json:"price" form:"price"`
 	ComparePrice *float64 `json:"comparePrice" form:"comparePrice"`
+	ClearCompare bool     `json:"clearCompare" form:"-"`
 	Image        *string  `json:"image" form:"image"`
 
-	OptionValues json.RawMessage `json:"optionValues" form:"-"`
-	SKULines        []SKULineReq `json:"skuLines" form:"skuLines"`
-	StockLimit      *int         `json:"stockLimit" form:"stockLimit"`
-	ClearStockLimit bool         `json:"clearStockLimit" form:"clearStockLimit"`
-	Enabled         *bool        `json:"enabled" form:"enabled"`
-	Sort         *int            `json:"sort" form:"sort"`
+	OptionValues    json.RawMessage `json:"optionValues" form:"-"`
+	SKULines        []SKULineReq    `json:"skuLines" form:"skuLines"`
+	StockLimit      *int            `json:"stockLimit" form:"stockLimit"`
+	ClearStockLimit bool            `json:"clearStockLimit" form:"clearStockLimit"`
+	Enabled         *bool           `json:"enabled" form:"enabled"`
+	Sort            *int            `json:"sort" form:"sort"`
 
 	OperatorID string `json:"-" form:"-"`
 }
@@ -197,11 +200,61 @@ type GenerateVariantsReq struct {
 	OperatorID string `json:"-" form:"-"`
 }
 
+// 金额与重量分别对应 numeric(12,2) 和 numeric(12,3)，比较同时拒绝非有限数。
+const PriceMax = 9999999999.99
+const weightMax = 999999999.999
+
+func inRange(v *float64, max float64) bool {
+	return v == nil || (*v >= 0 && *v <= max)
+}
+
+func validateProductNumbers(price, weight *float64) error {
+	if !inRange(price, PriceMax) || !inRange(weight, weightMax) {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
+	return nil
+}
+
+func (r *CreateReq) Validate() error { return validateProductNumbers(r.DefaultPrice, r.Weight) }
+func (r *UpdateReq) Validate() error { return validateProductNumbers(r.DefaultPrice, r.Weight) }
+func (r *OpenAPIProductPatchReq) Validate() error {
+	return validateProductNumbers(r.DefaultPrice, r.Weight)
+}
+
+func validateVariantPrices(price, compare *float64) error {
+	if !inRange(price, PriceMax) || !inRange(compare, PriceMax) {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
+	return nil
+}
+
+func (r *CreateVariantReq) Validate() error { return validateVariantPrices(r.Price, r.ComparePrice) }
+func (r *UpdateVariantReq) Validate() error {
+	if r.ClearCompare && r.ComparePrice != nil {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
+	return validateVariantPrices(r.Price, r.ComparePrice)
+}
+
 func (r *CreateVariantReq) BindForm(vals url.Values) error {
+	// 表单空值会绑定为零值指针，留空应继承默认价格，显式 0 则保留。
+	if strings.TrimSpace(vals.Get("price")) == "" {
+		r.Price = nil
+	}
+	if strings.TrimSpace(vals.Get("comparePrice")) == "" {
+		r.ComparePrice = nil
+	}
 	return bindRawJSONField(vals, "optionValues", &r.OptionValues)
 }
 
 func (r *UpdateVariantReq) BindForm(vals url.Values) error {
+	if vals.Has("price") && strings.TrimSpace(vals.Get("price")) == "" {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
+	if vals.Has("comparePrice") && strings.TrimSpace(vals.Get("comparePrice")) == "" {
+		r.ComparePrice = nil
+		r.ClearCompare = true
+	}
 	return bindRawJSONField(vals, "optionValues", &r.OptionValues)
 }
 

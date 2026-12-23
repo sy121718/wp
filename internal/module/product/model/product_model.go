@@ -80,7 +80,7 @@ type VariantEntity struct {
 	SKULines   json.RawMessage `gorm:"column:sku_lines;type:jsonb;not null"`
 	StockLimit *int            `gorm:"column:stock_limit"`
 	CreatedAt  time.Time       `gorm:"column:create_time;not null"`
-	UpdatedAt time.Time       `gorm:"column:update_time;not null"`
+	UpdatedAt  time.Time       `gorm:"column:update_time;not null"`
 }
 
 func (e *ProductEntity) BeforeCreate(tx *gorm.DB) error {
@@ -108,6 +108,10 @@ func (e *VariantEntity) BeforeCreate(tx *gorm.DB) error {
 type Model struct{ db *gorm.DB }
 
 func NewModel(db *gorm.DB) *Model { return &Model{db: db} }
+
+func (m *Model) ProjectTransaction(ctx context.Context, projectID string, fn func(tx *gorm.DB) error) error {
+	return rls.InProjectScope(ctx, m.db, projectID, fn)
+}
 
 func (m *Model) DB(ctx context.Context) *gorm.DB {
 	return m.db.WithContext(ctx).Model(&ProductEntity{})
@@ -203,9 +207,18 @@ func (m *Model) ListIDFactsByIDs(ctx context.Context, ids []string, projectID st
 		return nil, nil
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&ProductEntity{}).
-			Select(productIDFactColumns).
-			Where("project_id = ? AND id IN ?", projectID, ids).Find(&list).Error
+		for start := 0; start < len(ids); start += idBatchSize {
+			end := min(start+idBatchSize, len(ids))
+			var chunk []*ProductEntity
+			if qerr := tx.WithContext(ctx).Model(&ProductEntity{}).
+				Select(productIDFactColumns).
+				Where("project_id = ? AND id IN ?", projectID, ids[start:end]).
+				Find(&chunk).Error; qerr != nil {
+				return qerr
+			}
+			list = append(list, chunk...)
+		}
+		return nil
 	})
 	return list, err
 }
@@ -350,8 +363,15 @@ func (m *Model) List(ctx context.Context, f ProductListFilter, limit, offset int
 	}
 	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
 		q := tx.WithContext(ctx).Model(&ProductEntity{}).
-			Select("id, project_id, name, slug, sku_code, status, images, images_alt, attribute_ids, category_ids, primary_category_id, brand_id, tag_ids, sort, default_image, default_price, create_time, update_time")
-		return f.apply(q).Order("sort ASC, create_time DESC, id ASC").Limit(limit).Offset(offset).Find(&list).Error
+			Select("id, project_id, name, slug, sku_code, product_type, status, images, images_alt, attribute_ids, category_ids, primary_category_id, brand_id, tag_ids, sort, default_image, default_price, create_time, update_time")
+		q = f.apply(q).Order("sort ASC, create_time DESC, id ASC")
+		if limit > 0 {
+			q = q.Limit(limit)
+		}
+		if offset > 0 {
+			q = q.Offset(offset)
+		}
+		return q.Find(&list).Error
 	})
 	return list, err
 }
@@ -448,7 +468,7 @@ func whereJsonbAnyOrAll(q *gorm.DB, column string, ids []string, all bool) *gorm
 
 const collectionBaseColumns = "id, project_id, name, subtitle, description, slug, status, sort, unit, " +
 	"images, images_alt, attribute_ids, category_ids, tag_ids, brand_id, related_ids, " +
-	"default_image, create_time, update_time"
+	"default_image, published_at, create_time, update_time"
 
 const collectionMinPriceSubquery = "(SELECT MIN(v.price) FROM product_variants v WHERE v.product_id = products.id AND v.enabled) AS min_price"
 
@@ -760,12 +780,14 @@ func (m *Model) ListVariantsByIDs(ctx context.Context, ids []string, projectID s
 		return nil, nil
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&VariantEntity{}).Where("id IN ?", ids).Find(&list).Error
+		return tx.WithContext(ctx).Model(&VariantEntity{}).
+			Joins("JOIN products AS p ON p.id = product_variants.product_id").
+			Where("product_variants.id IN ? AND p.project_id = ?", ids, projectID).Find(&list).Error
 	})
 	return list, err
 }
 
-const variantPublicFactColumns = "id, product_id, price, enabled"
+const variantPublicFactColumns = "product_variants.id, product_variants.product_id, product_variants.price, product_variants.enabled"
 
 func (m *Model) ListVariantPublicFacts(ctx context.Context, ids []string, projectID string) (list []*VariantEntity, err error) {
 	if len(ids) == 0 {
@@ -773,7 +795,9 @@ func (m *Model) ListVariantPublicFacts(ctx context.Context, ids []string, projec
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Model(&VariantEntity{}).
-			Select(variantPublicFactColumns).Where("id IN ?", ids).Find(&list).Error
+			Select(variantPublicFactColumns).
+			Joins("JOIN products AS p ON p.id = product_variants.product_id").
+			Where("product_variants.id IN ? AND p.project_id = ?", ids, projectID).Find(&list).Error
 	})
 	return list, err
 }
@@ -809,29 +833,6 @@ func (m *Model) GetVariantScoped(ctx context.Context, id, projectID string) (e *
 			Where("product_variants.id = ? AND p.project_id = ?", id, projectID).
 			First(e).Error
 	})
-	return e, err
-}
-
-// GetVariantScopedQuery 在当前连接/事务上按工程读取变体（JOIN 本模块 products 表确认归属）。
-// 用于已在事务内或已由外层包好工程作用域的调用点；跨工程一律查不到。
-func (m *Model) GetVariantScopedQuery(ctx context.Context, id, projectID string) (e *VariantEntity, err error) {
-	e = &VariantEntity{}
-	err = m.db.WithContext(ctx).Model(&VariantEntity{}).
-		Joins("JOIN products AS p ON p.id = product_variants.product_id").
-		Where("product_variants.id = ? AND p.project_id = ?", id, projectID).
-		First(e).Error
-	return e, err
-}
-
-func (m *Model) GetVariantScopedTx(ctx context.Context, tx *gorm.DB, id, projectID string) (e *VariantEntity, err error) {
-	e = &VariantEntity{}
-	if serr := rls.ScopeTx(tx, projectID); serr != nil {
-		return nil, serr
-	}
-	err = tx.WithContext(ctx).Model(&VariantEntity{}).
-		Joins("JOIN products AS p ON p.id = product_variants.product_id").
-		Where("product_variants.id = ? AND p.project_id = ?", id, projectID).
-		First(e).Error
 	return e, err
 }
 
@@ -1066,24 +1067,6 @@ func (m *Model) ListVariantsByProductIDs(ctx context.Context, projectID string, 
 			Order("v.sort ASC, v.id ASC").Find(&list).Error
 	})
 	return list, err
-}
-
-// UpdateVariantPriceTx 在事务内设置变体价格（可选划线价，ClearCompare 清空划线价）。
-func (m *Model) UpdateVariantPriceTx(ctx context.Context, tx *gorm.DB, productID, variantID string, price float64, compare *float64, clearCompare bool) error {
-	updates := map[string]any{"price": price, "update_time": time.Now().UTC()}
-	if clearCompare {
-		updates["compare_price"] = nil
-	} else if compare != nil {
-		updates["compare_price"] = compare
-	}
-	res := tx.WithContext(ctx).Model(&VariantEntity{}).Where("id = ? AND product_id = ?", variantID, productID).Updates(updates)
-	if res.Error != nil {
-		return res.Error
-	}
-	if res.RowsAffected == 0 {
-		return gorm.ErrRecordNotFound
-	}
-	return nil
 }
 
 // ProductSnapshotFacts 是下单快照需要的商品事实（类型/主图/分类/品牌）。

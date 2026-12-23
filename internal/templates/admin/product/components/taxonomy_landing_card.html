@@ -21,6 +21,20 @@
         {{end}}
     </div>
 
+    {{if isset(.Sites) && len(.Sites) > 1 && isset(.EditPath) && .EditPath != ""}}
+    <form method="get" action="{{.EditPath}}" class="form-inline mb-sm">
+        <input type="hidden" name="project" value="{{pid}}">
+        <input type="hidden" name="id" value="{{l.EntityID}}">
+        <label class="form-label" for="tax-landing-site">{{ t("uiFieldSite", "站点") }}</label>
+        <select class="form-select" id="tax-landing-site" name="siteId" data-auto-submit>
+            <option value="">{{ t("taxPickSite", "请选择站点") }}</option>
+            {{range _, st := .Sites}}
+            <option value="{{st.ID}}"{{if st.ID == sid}} selected{{end}}>{{st.Name}}</option>
+            {{end}}
+        </select>
+    </form>
+    {{end}}
+
     {{if canRebuildPres}}
     <form data-write data-dirty-guard hx-post="/admin/product-taxonomy/apply-template" hx-target="find [data-write-result]"
           hx-swap="innerHTML" hx-sync="this:drop" data-write-reload class="form-inline">
@@ -43,7 +57,7 @@
     {{end}}
 
     <div class="taxonomy-landing-actions">
-        <a class="btn btn-sm" href="{{ queryURL("/admin/product-taxonomy/preview", "project", pid, "kind", l.Kind, "id", l.EntityID) }}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
+        <a class="btn btn-sm" href="{{if sid != ""}}{{ queryURL("/admin/product-taxonomy/preview", "project", pid, "siteId", sid, "kind", l.Kind, "id", l.EntityID) }}{{else}}{{ queryURL("/admin/product-taxonomy/preview", "project", pid, "kind", l.Kind, "id", l.EntityID) }}{{end}}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
         {{if canCreatePres}}
         <form data-write data-dirty-guard hx-post="/admin/product-taxonomy/visual" hx-target="find [data-write-result]"
               hx-swap="innerHTML" hx-sync="this:drop" data-write-nav="[data-taxonomy-visual-link]" class="form-inline">

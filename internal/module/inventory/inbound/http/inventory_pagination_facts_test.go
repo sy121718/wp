@@ -52,7 +52,7 @@ func (s *b3bInventoryFactsStub) ListMovementsPage(_ context.Context, req *invent
 	return &inventorydto.MovementPageResp{
 		List:  s.movements,
 		Total: s.movementsTotal,
-		Page:  pagination.ClampPage(page, size, s.movementsTotal),
+		Page:  pagination.ClampPage(page, size, s.movementsTotal), Pagination: pagination.NewPage(s.movementsTotal, page, size),
 		Limit: size,
 	}, nil
 }

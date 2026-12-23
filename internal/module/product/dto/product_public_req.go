@@ -8,7 +8,7 @@ import (
 )
 
 type PublicVariantsReq struct {
-	ProjectID  string `form:"projectId" binding:"required,uuid"`
+	ProjectID  string `form:"-"`
 	VariantIDs string `form:"variantIds" binding:"required,max=3699"`
 }
 

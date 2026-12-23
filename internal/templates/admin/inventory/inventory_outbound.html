@@ -1,6 +1,5 @@
 {* admin/inventory/inventory_outbound.html — 仓库待出库：筛选 + 分页 + 宽抽屉发包，办结后可回看只读详情。 *}
 {{extends "../layout.html"}}
-{{import "../partials/pagination.html"}}
 {{block pageTitle()}}{{ t("odOutTitle", "待出库") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -89,6 +88,6 @@
         </table>
     </div>
     </x-list-card>
-    {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+    <x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="size" />
 </div>
 {{end}}

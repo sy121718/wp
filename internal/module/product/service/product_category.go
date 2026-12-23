@@ -688,20 +688,30 @@ func (s *Service) DeleteBrand(ctx context.Context, req *productdto.DeleteBrandRe
 	if err != nil {
 		return err
 	}
-	if _, gerr := s.m.GetBrand(ctx, req.ID, projectID); gerr != nil {
-		return mapNotFound(gerr)
-	}
-
-	ref, rerr := s.crossProjectRefs(ctx, func(ids []string) (*productmodel.CrossProjectRef, error) {
-		return s.m.ProductRefsByBrand(ctx, req.ID, ids)
-	})
-	if rerr != nil {
-		return rerr
-	}
-	if ref.Referenced() {
-		return crossProjectRefBlocked(productenums.ErrBrandInUse, ref)
+	scope, err := s.crossProjectRefScope(ctx)
+	if err != nil {
+		return err
 	}
 	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if serr := s.productWriteScopeTx(ctx, tx, projectID); serr != nil {
+			return serr
+		}
+		scoped := *s
+		scoped.m = productmodel.NewModel(tx)
+		row, gerr := scoped.m.GetBrandForUpdateTx(ctx, tx, req.ID, projectID)
+		if gerr != nil {
+			return mapNotFound(gerr)
+		}
+		if !strings.EqualFold(row.ProjectID, projectID) {
+			return productenums.Err(productenums.ErrNotFound)
+		}
+		ref, rerr := scoped.m.ProductRefsByBrand(ctx, req.ID, scope)
+		if rerr != nil {
+			return rerr
+		}
+		if ref.Referenced() {
+			return crossProjectRefBlocked(productenums.ErrBrandInUse, ref)
+		}
 		if serr := rls.ScopeTx(tx, projectID); serr != nil {
 			return serr
 		}
@@ -798,7 +808,8 @@ func (s *Service) QueryCategories(ctx context.Context, query *productdto.Catalog
 	if err != nil {
 		return nil, err
 	}
-	page := pagination.ClampPage(q.Page, q.Size, found.Total)
+	result.Pagination = pagination.NewPage(found.Total, q.Page, q.Size)
+	page := result.Pagination.Page
 	result.Items, result.Total, result.MatchTotal, result.Page = FlattenCategoryTree(found.Items), found.Total, found.MatchTotal, page
 	return result, nil
 }
@@ -839,7 +850,8 @@ func (s *Service) QueryBrands(ctx context.Context, query *productdto.CatalogTaxo
 	if err != nil {
 		return nil, err
 	}
-	req.Page, req.Size = pagination.ClampPage(q.Page, q.Size, total), q.Size
+	result.Pagination = pagination.NewPage(total, q.Page, q.Size)
+	req.Page, req.Size = result.Pagination.Page, q.Size
 	result.Items, err = s.ListBrands(ctx, req)
 	if err != nil {
 		return nil, err
@@ -860,7 +872,8 @@ func (s *Service) QueryTags(ctx context.Context, query *productdto.CatalogTaxono
 	if err != nil {
 		return nil, err
 	}
-	req.Page, req.Size = pagination.ClampPage(q.Page, q.Size, total), q.Size
+	result.Pagination = pagination.NewPage(total, q.Page, q.Size)
+	req.Page, req.Size = result.Pagination.Page, q.Size
 	result.Items, err = s.ListTags(ctx, req)
 	if err != nil {
 		return nil, err

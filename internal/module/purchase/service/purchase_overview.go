@@ -33,7 +33,11 @@ func (s *Service) PurchaseOverview(ctx context.Context, projectID, from, to stri
 	if err != nil {
 		return nil, err
 	}
-	aging := agingBucketsOf(unpaidRows, settings.DueAlertDays, time.Now().UTC())
+	credits, cerr := s.m.ReturnCreditByOrder(ctx, pid)
+	if cerr != nil {
+		return nil, cerr
+	}
+	aging := agingBucketsOf(unpaidRows, settings.DueAlertDays, time.Now().UTC(), credits)
 	out.PayableTotal, out.PayableNotDue = aging.Total, aging.NotDue
 	out.PayableOver30, out.PayableOver60, out.PayableOver90 = aging.Over30, aging.Over60, aging.Over90
 	out.DueSoon, out.Overdue = aging.DueSoon, aging.Overdue

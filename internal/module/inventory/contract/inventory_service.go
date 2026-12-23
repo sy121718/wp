@@ -105,6 +105,7 @@ type InventoryService interface {
 
 	ListMovementsPage(ctx context.Context, req *inventorydto.ListMovementReq) (res *inventorydto.MovementPageResp, err error)
 
+	EditableReason(ctx context.Context, project, id string) (*inventorydto.ReasonResp, error)
 	ListReasons(ctx context.Context, req *inventorydto.ListReasonReq) (list []*inventorydto.ReasonResp, err error)
 	CreateReason(ctx context.Context, req *inventorydto.CreateReasonReq) (res *inventorydto.ReasonResp, err error)
 	UpdateReason(ctx context.Context, req *inventorydto.UpdateReasonReq) (res *inventorydto.ReasonResp, err error)

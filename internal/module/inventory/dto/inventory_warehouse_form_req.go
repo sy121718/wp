@@ -87,6 +87,7 @@ func (r *WarehouseFormReq) UpdateReq() *UpdateWarehouseReq {
 	priority := formInt(r.DeductPriority, DefaultDeductPriority)
 	sellable := formBoolDefault(r.Sellable)
 	return &UpdateWarehouseReq{
+		ProjectID:      strings.TrimSpace(r.ProjectID),
 		ID:             strings.TrimSpace(r.ID),
 		Code:           &code,
 		Name:           &name,
@@ -100,7 +101,8 @@ func (r *WarehouseFormReq) UpdateReq() *UpdateWarehouseReq {
 }
 
 type WarehouseDefaultFormReq struct {
-	ID string `form:"id"`
+	ProjectID string `form:"projectId" binding:"required"`
+	ID        string `form:"id"`
 }
 
 type WarehouseDeleteFormReq struct {

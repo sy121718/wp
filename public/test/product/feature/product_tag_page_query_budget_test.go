@@ -356,6 +356,10 @@ func TestTagProductsPagesWithinProjectScope(t *testing.T) {
 		for _, item := range data.Items {
 			names = append(names, item.Name)
 		}
+		pg := data.Pagination
+		if pg.Start != want[1] || pg.End != want[2] || pg.Page != page || pg.Pages != 3 || pg.HasNext != (page < 3) || pg.HasPrev != (page > 1) || len(pg.Items) != 3 || !pg.Items[page-1].Current {
+			t.Fatalf("标签窗口错误：%+v", pg)
+		}
 		if len(names) != wantCount || data.Page != page || data.Total != 120 || data.PageSize != 50 {
 			t.Fatalf("第 %d 页事实不符：%+v", page, data)
 		}

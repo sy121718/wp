@@ -1,7 +1,5 @@
 {* admin/product/product_tags.html — 商品标签列表：顶栏新建走右抽屉，行内编辑直达完整编辑页（含落地页与规则配置）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/badge_shell.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("tagTitle", "商品标签") }}{{end}}
 {{block body()}}
 
@@ -94,7 +92,7 @@
                             <tbody>
                             {{if len(.Result.Items) == 0}}
                             <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                                {{yield emptyStateOpen()}}
+                                <x-empty>
                                     {{if .Query.Keyword != ""}}
                                     <p class="empty-title">{{ t("tagNoMatches", "没有匹配的标签") }}</p>
                                     <div class="empty-actions">
@@ -103,7 +101,7 @@
                                     {{else}}
                                     <p class="empty-title">{{ t("tagEmptyTitle", "还没有标签") }}</p>
                                     {{end}}
-                                {{yield emptyStateClose()}}
+                                </x-empty>
                             </td></tr>
                             {{else}}
                             {{range _, tag := .Result.Items}}
@@ -115,7 +113,7 @@
                                 {{end}}
                                 <td data-label="{{ t("tagNameCol", "标签") }}">{{if canUpdate}}<a class="row-title-link" href="{{ queryURL("/admin/product-tags", "project", selectedProject, "edit", tag.ID) }}"><strong>{{tag.Name}}</strong></a>{{else}}<strong>{{tag.Name}}</strong>{{end}}</td>
                                 <td data-label="{{ t("tagSlugCol", "URL 段") }}">{{if tag.Slug != ""}}<code>{{tag.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</td>
-                                <td data-label="{{ t("tagKindCol", "类型") }}">{{yield badgeOpen(tone=(tag.Kind == "rule") ? "info" : "mute")}}{{if tag.Kind == "rule"}}{{t("tagRuleKind", "自动")}}{{else if tag.Kind == "manual"}}{{t("tagManualKind", "手工")}}{{else}}{{tag.Kind}}{{end}}{{yield badgeClose()}}</td>
+                                <td data-label="{{ t("tagKindCol", "类型") }}"><x-badge :tone='(tag.Kind == "rule") ? "info" : "mute"'>{{if tag.Kind == "rule"}}{{t("tagRuleKind", "自动")}}{{else if tag.Kind == "manual"}}{{t("tagManualKind", "手工")}}{{else}}{{tag.Kind}}{{end}}</x-badge></td>
                                 <td data-label="{{ t("tagRuleCol", "规则") }}">{{if tag.Kind == "rule"}}{{include "components/tag_rule_text.html" map("rt", tag.RuleType, "rv", tag.RuleValues)}}{{else}}<span class="text-mute">—</span>{{end}}</td>
                                 <td data-label="{{ t("tagHits", "命中") }}">
                                     {{if tag.ProductCount > 0}}
@@ -145,7 +143,7 @@
                     </div>
                 </form>
 
-                {{include "../partials/pagination.html" catalogPaginationProps(.Result.Total, .Result.Page, .Result.Size, .["req_path"])}}
+                <x-pagination :page='.Result.Pagination' :path='.["req_path"]' page-param="page" limit-param="size" />
             </x-list-card>
 
             {{include "components/product_tag_hits.html"}}

@@ -105,27 +105,33 @@ func (m *Model) UpdateReturnInboundItemTx(ctx context.Context, tx *gorm.DB, proj
 }
 
 // ListReturnInboundRows 列出退货入库单。
-func (m *Model) ListReturnInboundRows(ctx context.Context, f OutboundRowFilter, limit, offset int) (
-	list []*ReturnInboundEntity, total int64, err error) {
+func returnInboundRowsQuery(tx *gorm.DB, f OutboundRowFilter) *gorm.DB {
 	projectID, status, keyword := f.ProjectID, f.Status, f.Keyword
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.WithContext(ctx).Model(&ReturnInboundEntity{}).Where("project_id = ?", projectID)
-		if status != "" {
-			q = q.Where("status = ?", status)
-		}
-		if keyword != "" {
-			like := "%" + keyword + "%"
-			q = q.Where("(code ILIKE ? OR source_ref ILIKE ?)", like, like)
-		}
-		if f.WarehouseID != "" {
-			q = q.Where("EXISTS (SELECT 1 FROM inventory_return_inbound_items i WHERE i.return_inbound_id = inventory_return_inbounds.id AND i.warehouse_id = ?)", f.WarehouseID)
-		}
-		if cerr := q.Count(&total).Error; cerr != nil {
-			return cerr
-		}
+	q := tx.Model(&ReturnInboundEntity{}).Where("project_id = ?", projectID)
+	if status != "" {
+		q = q.Where("status = ?", status)
+	}
+	if keyword != "" {
+		like := "%" + keyword + "%"
+		q = q.Where("(code ILIKE ? OR source_ref ILIKE ?)", like, like)
+	}
+	if f.WarehouseID != "" {
+		q = q.Where("EXISTS (SELECT 1 FROM inventory_return_inbound_items i WHERE i.return_inbound_id = inventory_return_inbounds.id AND i.warehouse_id = ?)", f.WarehouseID)
+	}
+	return q
+}
+func (m *Model) CountReturnInboundRows(ctx context.Context, f OutboundRowFilter) (total int64, err error) {
+	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error { return returnInboundRowsQuery(tx.WithContext(ctx), f).Count(&total).Error })
+	return
+}
+func (m *Model) ListReturnInboundRows(ctx context.Context, f OutboundRowFilter, limit, offset int) (
+	list []*ReturnInboundEntity, err error) {
+
+	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
+		q := returnInboundRowsQuery(tx.WithContext(ctx), f)
 		return q.Order("create_time DESC, id DESC").Limit(limit).Offset(offset).Find(&list).Error
 	})
-	return list, total, err
+	return
 }
 
 // FindReturnInboundBySourceRef 按引用号读退货入库单（订单回读良品回库成本用）。

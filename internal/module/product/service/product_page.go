@@ -290,7 +290,8 @@ func (s *Service) QueryProducts(ctx context.Context, req *productdto.ListReq) (*
 	if err != nil {
 		return nil, err
 	}
-	query.Page = pagination.ClampPage(query.Page, query.Size, total)
+	result.Pagination = pagination.NewPage(total, query.Page, query.Size)
+	query.Page = result.Pagination.Page
 	result.Page, result.Total = query.Page, total
 	result.Items, err = s.List(ctx, &query)
 	if err != nil {
@@ -376,11 +377,16 @@ func (s *Service) fillProductSkuFacts(ctx context.Context, projectID string, ids
 			if v.Enabled && len(lines) == 0 {
 				item.SKUUnconfigured = true
 			}
-			vAvail := variantAvailable(lines, avail)
+			whAvail := variantAvailable(lines, avail)
+			vAvail := whAvail
+			if v.StockLimit != nil && *v.StockLimit < vAvail {
+				vAvail = *v.StockLimit
+			}
 			if v.Enabled {
 				total += vAvail
 			}
 			vr := toVariantResp(v)
+			vr.WarehouseAvailable = whAvail
 			vr.Available = vAvail
 			summaries = append(summaries, vr)
 		}

@@ -2,6 +2,7 @@ package inventoryhttp
 
 import (
 	"errors"
+	"go_wp/pkg/pagination"
 	"net/http"
 	"strconv"
 	"strings"
@@ -28,11 +29,7 @@ const InventoryAdjustPageTemplate = "admin/inventory/drawers/inventory_adjust.ht
 // InventoryStockDetailPageTemplate 是某 SKU 各仓库存编辑页模板。
 const InventoryStockDetailPageTemplate = "admin/inventory/inventory_stock_detail.html"
 
-const (
-	inventoryMovementPageSize = 50
-
-	inventoryMovementMaxPageSize = 200
-)
+const ()
 
 // InventoryStockDetailPage 渲染某 SKU 的各仓库存页：外部编码与跟踪开关按仓维护。
 func (h *Handle) InventoryStockDetailPage(c *web.Ctx) {
@@ -176,11 +173,11 @@ func (h *Handle) InventoryAdjustPage(c *web.Ctx) {
 }
 
 func (h *Handle) listMovements(c *web.Ctx, projectID, sku string, warehouseIDs []string,
-	direction string, reasonCodes []string, timeFrom, timeTo string, page, limit int) (out []inventorydto.MovementRowResp, total int64, curPage int, err error) {
+	direction string, reasonCodes []string, timeFrom, timeTo string, page, limit int) (out []inventorydto.MovementRowResp, pg pagination.Page, err error) {
 	ctx := c.Request().Context()
 	out = []inventorydto.MovementRowResp{}
 	if projectID == "" {
-		return out, 0, 1, nil
+		return out, pg, nil
 	}
 
 	res, err := h.svc.ListMovementsPage(ctx, &inventorydto.ListMovementReq{
@@ -190,27 +187,13 @@ func (h *Handle) listMovements(c *web.Ctx, projectID, sku string, warehouseIDs [
 		Page: page, Size: limit,
 	})
 	if err != nil {
-		return nil, 0, 0, err
+		return nil, pg, err
 	}
 
 	for _, m := range res.List {
 		out = append(out, movementRowResp(m))
 	}
-	return out, res.Total, res.Page, nil
-}
-
-// inventoryPageWindow 解析页面分页事实：缺失或非法值回落默认窗口。
-func inventoryPageWindow(page, limit int) (int, int) {
-	if page < 1 {
-		page = 1
-	}
-	if limit < 1 {
-		limit = inventoryMovementPageSize
-	}
-	if limit > inventoryMovementMaxPageSize {
-		limit = inventoryMovementMaxPageSize
-	}
-	return page, limit
+	return out, res.Pagination, nil
 }
 
 func isHXRequest(c *web.Ctx) bool {

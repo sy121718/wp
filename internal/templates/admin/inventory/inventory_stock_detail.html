@@ -29,7 +29,7 @@
             <input type="hidden" name="project" value="{{selectedProject}}">
             <div class="filter-field">
                 <label for="stock-sku-lookup">{{ t("skuColCode", "SKU 编码") }}</label>
-                <input id="stock-sku-lookup" type="text" class="form-input" name="sku" value="" autocomplete="off" placeholder="{{ t("invPhSku", "或直接填 SKU 编码") }}" required>
+                <x-input id="stock-sku-lookup" type="text" name="sku" value="" autocomplete="off" :placeholder='t("invPhSku", "或直接填 SKU 编码")' required />
             </div>
             <div class="filter-actions">
                 <button type="submit" class="btn btn-sm btn-primary">{{ t("invFilterSubmit", "筛选") }}</button>

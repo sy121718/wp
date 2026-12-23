@@ -2,18 +2,17 @@ package inventoryhttp
 
 import (
 	"context"
-	"net/url"
+
 	"strings"
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/pagination"
+
 	"go_wp/pkg/utils"
 	"go_wp/pkg/utils/money"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/reqparams"
 )
 
 const inventoryMovementsPath = "/admin/inventory/movements"
@@ -51,17 +50,16 @@ func (h *Handle) movementsData(c *web.Ctx, query *inventorydto.MovementPageReq) 
 	if err != nil {
 		return nil, err
 	}
-	page, limit := inventoryPageWindow(query.Page, query.Limit)
+
 	warehouseIDs := utils.MergeTrimmed(query.WarehouseID, query.WarehouseIDs)
 	reasonCodes := utils.MergeTrimmed(query.ReasonCode, query.ReasonCodes)
-	rows, total, page, err := h.listMovements(c, selected, strings.TrimSpace(query.SKUCode),
+	rows, pg, err := h.listMovements(c, selected, strings.TrimSpace(query.SKUCode),
 		warehouseIDs, strings.TrimSpace(query.Direction),
 		reasonCodes, strings.TrimSpace(query.TimeFrom),
-		strings.TrimSpace(query.TimeTo), page, limit)
+		strings.TrimSpace(query.TimeTo), query.Page, query.Limit)
 	if err != nil {
 		return nil, err
 	}
-	pg := movementsPagination(selected, query, warehouseIDs, reasonCodes, total, page, limit)
 	resp := &inventorydto.InventoryPageResp{
 		Projects:         projectOptions(projects),
 		SelectedProject:  selected,
@@ -94,35 +92,6 @@ func (h *Handle) movementsData(c *web.Ctx, query *inventorydto.MovementPageReq) 
 		}
 	}
 	return resp, nil
-}
-
-func movementsPagination(selected string, query *inventorydto.MovementPageReq, warehouseIDs, reasonCodes []string, total int64, page, limit int) pagination.Page {
-	qVals := url.Values{}
-	if selected != "" {
-		qVals.Set("project", selected)
-	}
-	if kw := strings.TrimSpace(query.SKUCode); kw != "" {
-		qVals.Set("sku", kw)
-	}
-	for _, wh := range warehouseIDs {
-		qVals.Add("warehouseId", wh)
-	}
-	if dir := strings.TrimSpace(query.Direction); dir != "" {
-		qVals.Set("direction", dir)
-	}
-	for _, rc := range reasonCodes {
-		qVals.Add("reasonCode", rc)
-	}
-	if tf := strings.TrimSpace(query.TimeFrom); tf != "" {
-		qVals.Set("timeFrom", tf)
-	}
-	if tt := strings.TrimSpace(query.TimeTo); tt != "" {
-		qVals.Set("timeTo", tt)
-	}
-	return pagination.Page{
-		Total: total, Page: page, Limit: limit,
-		Base: reqparams.FilterBaseURLValues(inventoryMovementsPath, qVals),
-	}
 }
 
 func singleInventoryString(vals []string) string {

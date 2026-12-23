@@ -1,28 +1,47 @@
 {* admin/purchase/drawers/purchase_return_form.html — 采购退货宽抽屉：按已收 SKU 与原成本退货、冲减应付。 *}
+{{selectedProject := .SelectedProject}}
+{{orderID := .OrderID}}
+{{warehouseID := .WarehouseID}}
 <x-drawer id="purchase-return-form" action="/admin/inventory/purchases/return" :saveLabel='t("retSubmit", "提交退货")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
     <input type="hidden" name="orderId" value="{{ .OrderID }}">
     <input type="hidden" name="warehouseId" value="{{ .WarehouseID }}">
+    {{if len(.Warehouses) > 0}}
+    <div class="form-actions">
+        <span>{{ t("prWarehouse", "收货仓") }}</span>
+        {{range _, w := .Warehouses}}
+        {{if w.ID == warehouseID}}
+        <strong>{{ w.Name }}（{{ w.Code }}）</strong>
+        {{else}}
+        <button type="button" class="btn btn-sm btn-ghost"
+                hx-get="/admin/inventory/purchases/return-form?projectId={{selectedProject}}&amp;orderId={{orderID}}&amp;warehouseId={{w.ID}}"
+                hx-target="#admin-drawer-body" hx-swap="innerHTML">{{ w.Name }}（{{ w.Code }}）</button>
+        {{end}}
+        {{end}}
+    </div>
+    {{end}}
     <p class="hint">{{ t("retHint", "采购退货按原收货成本出库并冲减应付（运费不退）；录错请走更正。") }}</p>
     <div class="table-wrap table-scroll" tabindex="0">
         <table class="data-table">
             <thead><tr>
                 <th>{{ t("skuColCode", "SKU 编码") }}</th>
                 <th>{{ t("retColReceived", "已收") }}</th>
+                <th>{{ t("retReturnable", "可退数量") }}</th>
                 <th>{{ t("retColCost", "原成本") }}</th>
                 <th>{{ t("retColQty", "退货数量") }}</th>
             </tr></thead>
             <tbody>
             {{if len(.Rows) == 0}}
-            <tr><td colspan="4" class="cell-wrap">{{ t("retEmpty", "本单还没有已收的 SKU") }}</td></tr>
+            <tr><td colspan="5" class="cell-wrap">{{ t("retEmpty", "本单还没有已收的 SKU") }}</td></tr>
             {{else}}
             {{range _, r := .Rows}}
             <tr>
                 <td data-label="{{ t("skuColCode", "SKU 编码") }}"><code>{{ r.SKUCode }}</code>
                     <input type="hidden" name="skuCode" value="{{ r.SKUCode }}"></td>
                 <td data-label="{{ t("retColReceived", "已收") }}">{{ r.ReceivedQty }}</td>
+                <td data-label="{{ t("retReturnable", "可退数量") }}">{{ r.ReturnableQty }}</td>
                 <td data-label="{{ t("retColCost", "原成本") }}">{{ r.BaseUnitCost }}</td>
-                <td data-label="{{ t("retColQty", "退货数量") }}"><input class="form-input" type="number" name="quantity" value="0" min="0" max="{{ r.ReceivedQty }}" step="1"></td>
+                <td data-label="{{ t("retColQty", "退货数量") }}"><x-input type="number" name="quantity" value="0" min="0" :max='r.ReturnableQty' step="1" /></td>
             </tr>
             {{end}}
             {{end}}

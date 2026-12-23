@@ -1,5 +1,7 @@
 package purchasedto
 
+import "go_wp/pkg/pagination"
+
 import json "go_wp/pkg/jsonx"
 
 type SourceResp struct {
@@ -39,8 +41,9 @@ type SourceSummaryResp struct {
 }
 
 type SourcePageResp struct {
-	List  []*SourceResp `json:"list"`
-	Total int64         `json:"total"`
-	Page  int           `json:"page"`
-	Limit int           `json:"limit"`
+	Pagination pagination.Page `json:"-"`
+	List       []*SourceResp   `json:"list"`
+	Total      int64           `json:"total"`
+	Page       int             `json:"page"`
+	Limit      int             `json:"limit"`
 }

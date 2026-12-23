@@ -77,9 +77,9 @@ func (m *Model) SKUOutOverviewRows(ctx context.Context, projectID string, from, 
 
 // StockMovementTrendRow 是出入库趋势的一个时间桶：入库件数与出库件数。
 type StockMovementTrendRow struct {
-	Bucket  time.Time `gorm:"column:bucket"`
-	InQty   int       `gorm:"column:in_qty"`
-	OutQty  int       `gorm:"column:out_qty"`
+	Bucket time.Time `gorm:"column:bucket"`
+	InQty  int       `gorm:"column:in_qty"`
+	OutQty int       `gorm:"column:out_qty"`
 }
 
 // StockMovementTrendRows 按时间桶汇总库存流水的入库 / 出库件数（direction in / out）。

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math"
+
 	"github.com/google/uuid"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
 	productcontract "go_wp/internal/module/product/contract"
@@ -28,6 +28,9 @@ const (
 func (s *Service) CreateVariant(ctx context.Context, req *productdto.CreateVariantReq) (res *productdto.VariantResp, err error) {
 	if req == nil || req.ProductID == "" {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
+	}
+	if err := req.Validate(); err != nil {
+		return nil, err
 	}
 	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
 	if err != nil {
@@ -77,6 +80,9 @@ func (s *Service) UpdateVariant(ctx context.Context, req *productdto.UpdateVaria
 	if req == nil || req.ID == "" {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
+	if err := req.Validate(); err != nil {
+		return nil, err
+	}
 	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
@@ -123,7 +129,9 @@ func (s *Service) UpdateVariant(ctx context.Context, req *productdto.UpdateVaria
 		if req.Price != nil {
 			v.Price = *req.Price
 		}
-		if req.ComparePrice != nil {
+		if req.ClearCompare {
+			v.ComparePrice = nil
+		} else if req.ComparePrice != nil {
 			v.ComparePrice = req.ComparePrice
 		}
 		if req.SKULines != nil {
@@ -233,6 +241,9 @@ func (s *Service) DeleteVariant(ctx context.Context, req *productdto.DeleteVaria
 		}
 		v = locked
 		before := variantChangeSnapshot(v, nil)
+		if err := s.guardVariantPricingHistoryTx(ctx, tx, v.ProductID, []string{v.ID}); err != nil {
+			return err
+		}
 		if derr := s.m.DeleteVariantTx(ctx, tx, req.ID); derr != nil {
 			return derr
 		}
@@ -422,16 +433,24 @@ func encodeSKULinesReq(req []productdto.SKULineReq) json.RawMessage {
 	return productmodel.EncodeSKULines(lines)
 }
 
+func (s *Service) guardVariantPricingHistoryTx(ctx context.Context, tx *gorm.DB, productID string, ids []string) error {
+	found, err := s.m.HasVariantPricingHistoryTx(ctx, tx, productID, ids)
+	if err != nil {
+		return err
+	}
+	if found {
+		return productenums.Err(productenums.ErrProductInUse)
+	}
+	return nil
+}
+
 // BulkUpdateVariantPrices 一次给多个变量设价（全成或全败，同事务）。
 func (s *Service) BulkUpdateVariantPrices(ctx context.Context, req *productdto.BulkVariantPriceReq) error {
 	if req == nil || strings.TrimSpace(req.ProductID) == "" || len(req.VariantIDs) == 0 {
 		return productenums.Err(productenums.ErrInvalidParam)
 	}
-	if math.IsNaN(req.Price) || math.IsInf(req.Price, 0) || req.Price < 0 {
-		return productenums.Err(productenums.ErrInvalidParam)
-	}
-	if req.ComparePrice != nil && (math.IsNaN(*req.ComparePrice) || math.IsInf(*req.ComparePrice, 0) || *req.ComparePrice < 0) {
-		return productenums.Err(productenums.ErrInvalidParam)
+	if err := req.Validate(); err != nil {
+		return err
 	}
 	pid, err := s.resolveProjectID(ctx, req.ProjectID)
 	if err != nil {
@@ -441,48 +460,69 @@ func (s *Service) BulkUpdateVariantPrices(ctx context.Context, req *productdto.B
 		if serr := s.productWriteScopeTx(ctx, tx, pid); serr != nil {
 			return serr
 		}
-		now := time.Now()
-		items := make([]*productmodel.PriceAdjustmentItemEntity, 0, len(req.VariantIDs))
-		for _, vid := range req.VariantIDs {
-			vid = strings.TrimSpace(vid)
-			if vid == "" {
-				continue
-			}
-			before, gerr := s.m.GetVariantScopedTx(ctx, tx, vid, pid)
-			if gerr != nil {
-				return gerr
-			}
-			if before == nil || before.ProductID != req.ProductID {
-				// 目标变体不属于请求声明的商品/工程：整事务拒绝，不静默跳过。
-				return productenums.Err(productenums.ErrNotFound)
-			}
-			if uerr := s.m.UpdateVariantPriceTx(ctx, tx, req.ProductID, vid, req.Price, req.ComparePrice, req.ClearCompare); uerr != nil {
-				return uerr
-			}
-			// 手工批量设价同样进调价台账：价格变了就要有留痕，不能只有规则调价才记账。
-			if before != nil && before.Price != req.Price {
-				items = append(items, &productmodel.PriceAdjustmentItemEntity{
-					ID: uuid.NewString(), ProductID: before.ProductID, VariantID: vid,
-					SKUCode: before.SKUCode, OldPrice: before.Price, NewPrice: req.Price,
-					CreatedAt: now,
-				})
-			}
+		if err := s.m.LockPricingTagsTx(ctx, tx, pid, productenums.TagKindRule); err != nil {
+			return err
 		}
-		if len(items) == 0 {
-			return nil
+		p, err := s.m.GetForUpdateTx(ctx, tx, req.ProductID, pid)
+		if err != nil {
+			return mapNotFound(err)
+		}
+		rows, err := s.m.ListVariantsForUpdateTx(ctx, tx, p.ID)
+		if err != nil {
+			return err
+		}
+		selected := map[string]bool{}
+		for _, id := range req.VariantIDs {
+			id = strings.TrimSpace(id)
+			if id == "" {
+				return productenums.Err(productenums.ErrInvalidParam)
+			}
+			selected[id] = true
+		}
+		now := time.Now().UTC()
+		params, err := json.Marshal(map[string]any{"amount": req.Price, "comparePrice": req.ComparePrice, "clearCompare": req.ClearCompare})
+		if err != nil {
+			return err
 		}
 		adj := &productmodel.PriceAdjustmentEntity{
-			ID: uuid.NewString(), ProjectID: pid,
-			RuleType: productenums.PricingRuleFixedPrice, RuleParams: json.RawMessage(`{"amount":0}`),
-			Rounding: "none", Scope: "variant", Filter: json.RawMessage(`{}`),
-			VariantCount: len(items), ChangedCount: len(items),
-			Note: strings.TrimSpace(req.Note), OperatorID: strings.TrimSpace(req.OperatorID),
-			CreatedAt: now,
+			ID: uuid.NewString(), ProjectID: pid, RuleType: productenums.PricingRuleFixedPrice, RuleParams: params, Rounding: "none", Scope: productenums.PricingScopeSKU, Filter: json.RawMessage(`{}`), VariantCount: len(selected),
+			Note: strings.TrimSpace(req.Note), OperatorID: strings.TrimSpace(req.OperatorID), CreatedAt: now,
 		}
-		for _, it := range items {
-			it.AdjustmentID = adj.ID
+		plan := &pricingPlan{projectID: pid, adj: adj}
+		for _, v := range rows {
+			if !selected[v.ID] {
+				continue
+			}
+			delete(selected, v.ID)
+			old := *v
+			v.Price = req.Price
+			if req.ClearCompare {
+				v.ComparePrice = nil
+			} else if req.ComparePrice != nil {
+				v.ComparePrice = req.ComparePrice
+			}
+			if old.Price == v.Price && (old.ComparePrice == v.ComparePrice || (old.ComparePrice != nil && v.ComparePrice != nil && *old.ComparePrice == *v.ComparePrice)) {
+				continue
+			}
+			v.UpdatedAt = now
+			plan.updated = append(plan.updated, v)
+			plan.changeInputs = append(plan.changeInputs, variantChangeInput(pid, v, masterdataenums.ActionUpdate, masterdataenums.OriginPricing, req.OperatorID, variantChangeSnapshot(&old, nil), variantChangeSnapshot(v, nil)))
+			plan.items = append(plan.items, &productmodel.PriceAdjustmentItemEntity{
+				ID: uuid.NewString(), AdjustmentID: adj.ID, ProductID: p.ID, VariantID: v.ID, SKUCode: v.SKUCode, OldPrice: old.Price, NewPrice: v.Price, CreatedAt: now,
+			})
 		}
-		return s.m.CreateAdjustmentWithItemsTx(tx, adj, items)
+		if len(selected) > 0 {
+			return productenums.Err(productenums.ErrNotFound)
+		}
+		if len(plan.updated) == 0 {
+			return nil
+		}
+		adj.ChangedCount = len(plan.updated)
+		if err := s.writePricingPlansTx(ctx, tx, []*pricingPlan{plan}); err != nil {
+			return err
+		}
+		_, err = s.recalcAutoTagsTx(ctx, tx, pid)
+		return err
 	})
 }
 

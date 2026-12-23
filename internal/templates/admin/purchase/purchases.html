@@ -1,6 +1,5 @@
 {* admin/purchase/purchases.html — 采购单列表：只做筛选与浏览，详情与动作在独立路由。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
 {{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
 {{block body()}}
@@ -88,8 +87,8 @@
                 <th>{{ t("purColOrderedAt", "下单时间") }}</th>
                 {{if hasActions}}<th class="col-actions">{{ t("uiColActions", "操作") }}</th>{{end}}</x-slot:head>
             {{if len(.Sources) == 0}}
-            {{yield tableEmptyOpen(cols=dataCols, selectable=canBulk)}}
-                {{yield emptyStateOpen()}}
+            <x-empty-cell :cols='dataCols' :selectable='canBulk'>
+                <x-empty>
                     {{if isset(.LoadFailed) && .LoadFailed}}
                     <p class="empty-title">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
                     {{else}}
@@ -98,23 +97,23 @@
                     <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.purchase.sources", "project", selectedProject) }}">{{ t("purNoSrcsLink", "货源管理") }}</a></div>
                     {{end}}
                     {{end}}
-                {{yield emptyStateClose()}}
-            {{yield tableEmptyClose()}}
+                </x-empty>
+            </x-empty-cell>
             {{else if len(orders) == 0}}
-            {{yield tableEmptyOpen(cols=dataCols, selectable=canBulk)}}
-                {{yield emptyStateOpen()}}
+            <x-empty-cell :cols='dataCols' :selectable='canBulk'>
+                <x-empty>
                     <p class="empty-title">{{ t("purEmptyHeading", "没有符合条件的采购单") }}</p>
                     {{if canCreate}}
                     <div class="empty-actions">
                         <a class="btn btn-primary" href="{{ route("admin.purchase.purchasesNew", "project", selectedProject) }}">＋ {{ t("purCreateTitle", "新建采购单") }}</a>
                     </div>
                     {{end}}
-                {{yield emptyStateClose()}}
-            {{yield tableEmptyClose()}}
+                </x-empty>
+            </x-empty-cell>
             {{else}}
             {{range _, o := .Orders}}
             <tr>
-                {{yield tableRowCheck(value=o.ID, selectable=canBulk)}}
+                <x-row-check :value='o.ID' :selectable='canBulk' />
                 <td data-label="{{ t("purColCode", "采购单号") }}">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.purchase.purchasesDetail", "project", selectedProject, "id", o.ID) }}"><code>{{o.Code}}</code></a>{{else}}<code>{{o.Code}}</code>{{end}}</td>
                 <td data-label="{{ t("purColSource", "货源") }}">{{o.SourceName}}</td>
                 <td data-label="{{ t("srcStatsColType", "类型") }}">{{if o.SourceType == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if o.SourceType == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{o.SourceType}}{{end}}</td>
@@ -151,7 +150,7 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
         {{end}}
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
     </x-list-card>
 </div>
 {{end}}

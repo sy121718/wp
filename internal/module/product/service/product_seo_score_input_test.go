@@ -199,7 +199,7 @@ func TestSeoScoreInputOfFillsProductFacts(t *testing.T) {
 		t.Fatalf("描述应去标签并压缩空白（标签算进字数会让 300 字看起来像 900），实际 %q", in.Description)
 	}
 	if in.SEOTitle != detail.Name || in.SEODescription != detail.Subtitle {
-		t.Fatalf("评分标题必须与前台发布口径一致（商品名 / 副标题），实际 %q / %q", in.SEOTitle, in.SEODescription)
+		t.Fatalf("未填自定义 SEO 字段时应回落商品名 / 副标题，实际 %q / %q", in.SEOTitle, in.SEODescription)
 	}
 	if in.URL != "/products/water" || !in.HasCanonical || !in.HasSchema {
 		t.Fatalf("已发布实体的 URL 用实例路径且 canonical/JSON-LD 判真，实际 URL=%q canonical=%v schema=%v",
@@ -249,7 +249,7 @@ func TestSeoScoreInputOfFillsCategoryFacts(t *testing.T) {
 		t.Fatalf("Kind 应落成 scoring.KindCategory，实际 %q", in.Kind)
 	}
 	if in.Name != cat.Name || in.SEOTitle != cat.Name || in.SEODescription != "分类描述" || in.Description != "分类描述" {
-		t.Fatalf("分类名即标题、描述去标签后同时进正文与 meta，实际 %+v", in)
+		t.Fatalf("分类未填自定义 SEO 字段时回落分类名与去标签描述，实际 %+v", in)
 	}
 	if in.URL != "/kitchen" || in.HasCanonical || in.HasSchema {
 		t.Fatalf("未发布分类回落 slug 近似路径且 canonical/JSON-LD 判假，实际 URL=%q canonical=%v schema=%v",
