@@ -39,14 +39,14 @@ go test ./public/test/<mod>/feature
 | 门禁 | 命令 | 典型失败 → 修法 |
 |---|---|---|
 | DTO 文件命名 | `go test ./public/test/architecture -run TestDTO` | 文件名不是 `<mod>_req.go`/`<mod>_resp.go` → 改名，不拆包 |
-| Controller 形状/语句数 | `-run 'TestControllerShape|TestControllerMethodSize|TestControllerHandlersStayOrchestrationOnly'` | handler 超 6 条语句 / 方法超 60 行 → 取数下沉 service，展示归模板；台账类改动需同步登记 |
+| Controller 形状/语句数 | `-run 'Test(ControllerFileNames\|ControllerMethodSize\|ControllerHandlersStayOrchestrationOnly)'` | handler 超 6 条语句 / 方法超 60 行 → 取数下沉 service，展示归模板；台账类改动需同步登记 |
 | 写表单属性 | `bash scripts/check-write-attributes.sh` | 旧 `data-write-*` / 多个 hx 方法 / 缺 target+swap → 按 [docs/ui-components.md](../ui-components.md) 标准写 |
 | htmx API | `bash scripts/check-htmx-api.sh` | v2 属性/驼峰事件/未登记 hx-* → 用 vendored 4.0.0 真实属性与冒号事件 |
 | 模板文案 key | `bash scripts/check-i18n-keys-seeded.sh` | key 超 15 字符 / 缺 zh-CN 或 en-US / 动态拼接 → 改短语义 key 并补 seed |
-| 裸 SQL | `go test ./public/test/architecture -run TestRawSQL` | 新增 `db.Raw/Exec` → 用 GORM 链式；只减不增 |
-| 事务边界 | `-run TestTxBoundary` | 两次以上写入不在同一事务 → service 内 `database.WithTx`/`…Tx` |
-| model 列型 | `-run TestModelGormTags` | model tag 写了 `type:` → 类型只存在于 schema |
-| 模板逻辑 | `-run 'TestTemplatesDoNotComputeMoney|TestTemplatesDoNotAccumulate'` | 模板里求和/金额计算 → 归 service |
+| 裸 SQL | `go test ./public/test/architecture -run TestNoNewRawSQL` | 新增 `db.Raw/Exec` → 用 GORM 链式；只减不增 |
+| 事务边界 | `-run TestServiceWritePathsHaveTransactionBoundary` | 两次以上写入不在同一事务 → service 内 `database.WithTx`/`…Tx` |
+| model 列型 | `-run TestModelMustNotDeclareInferableColumnType` | model tag 写了 `type:` → 类型只存在于 schema |
+| 模板逻辑 | `-run 'TestTemplatesDoNotComputeMoney\|TestTemplatesDoNotAccumulate'` | 模板里求和/金额计算 → 归 service |
 | 模板指针 | `-run TestNoDanglingDocsPointers` | 引用了不存在的 `docs/*.md` → 建文件或删指针 |
 | 契约方向 | `go test ./public/test/architecture -run TestContractPackagesDoNotReachForbiddenBuilderPackages` | contract 反向 import builder/core → 用窄接口 |
 | 契约复制 | `-run TestContractStructsAliasDTO` | contract 结构体与 dto 同形 → `type X = <mod>dto.Y` |

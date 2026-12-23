@@ -3,7 +3,7 @@
 本目录是 `go_wp` 的**落地开发手册**：给二开开发者与新会话 AI 使用，按主题给出真实签名、最小可复制模板与验收命令。
 
 **规则源只有一份**：[AGENTS.md](../../AGENTS.md)。本目录只回答「怎么正确写」，不复制、不派生架构判据；判据冲突时以 AGENTS.md 为准。
-后端模板写法见 [后台 UI 部件手册](../ui-components.md)；首次上手见 [二开快速上手](../quickstart.md)；框架契约摘要见 [framework-contracts.md](../framework-contracts.md)。
+后台模板写法见 [后台 UI 部件手册](../ui-components.md)；首次上手见 [二开快速上手](../quickstart.md)；按调用链查 [框架入口索引](../framework-contracts.md)。
 
 ## 适用角色
 
@@ -16,7 +16,7 @@
 
 | 手册 | 内容 |
 |---|---|
-| [modules.md](modules.md) | 模块目录、单一 `Deps`、`New`/`Link`/`Setup`/`Tasks`、contract = dto 别名、组合根接线、5k–20k 黄金粒度 |
+| [modules.md](modules.md) | 模块目录、单一 `Deps`、`New`/`Link`/`Setup`/`Tasks`、contract = dto 别名、组合根接线、模块职责与粒度 |
 | [database.md](database.md) | `public/schema` 分段、模块词条分片、model 无列型 tag、`rls` 与泛型事务、`pagination.Result[T]` |
 | [http-and-writes.md](http-and-writes.md) | `pkg/binding` 三对绑定入口、控制器 `(web.Result, error)` 出口、成功/失败与协议声明、`cmd/write-contracts` |
 | [auth-and-site-face.md](auth-and-site-face.md) | 后台 Casbin 数据库策略、`/api/site/**` 访客面、`guard.json` 访问守卫 |
@@ -26,27 +26,20 @@
 ## 配套资源
 
 - [docs/ui-components.md](../ui-components.md)：后台列表壳、表单壳、字段、抽屉、短标签与 HTMX 标准配对。
-- [docs/quickstart.md](../quickstart.md)：三个高频配方（组件、跨模块依赖、后台页面）。
+- [docs/quickstart.md](../quickstart.md)：组件、跨模块依赖、后台页面与已有库受控升级。
 - [internal/module/CLAUDE.md](../../internal/module/CLAUDE.md)：模块目录的真实局部约定。
 - [internal/templates/CLAUDE.md](../../internal/templates/CLAUDE.md)：模板侧落地契约。
 - [pkg/CLAUDE.md](../../pkg/CLAUDE.md)、[public/CLAUDE.md](../../public/CLAUDE.md)、[public/test/CLAUDE.md](../../public/test/CLAUDE.md)：对应目录细则。
 
 ## 通用工作流
 
-```bash
-# 1) 首次克隆 / 改动 TS/CSS 源后先生成前端资产（go:embed 依赖）
-go run ./cmd/assetbuild
+先读 [AGENTS.md](../../AGENTS.md) 的「流程」「测试」，再按改动寻找真实入口和对应的用例。首次准备前端资产见 [快速开始](../../README.md)。比如核对表单输入来源时，可单独运行以下已登记的用例。
 
-# 2) 每次改动后：定向测试 → 本次相关门禁 → 收尾
-go build ./...
-go test ./internal/module/<mod>/... ./public/test/<mod>/...
-bash scripts/check-write-attributes.sh
-bash scripts/check-i18n-keys-seeded.sh
+```bash
+go test ./pkg/binding -run '^TestParseFormDoesNotMergeQueryString$' -count=1 -v
 ```
 
-- 日常只为本次改动跑定向用例；**不要**随手 `go test ./...`（全量只在明确要求时执行）。
-- 真实 PG feature 测试很贵：开发期用 `-run` 指到具体用例，整包每模块收尾跑一次。
-- 门禁是「会变红的判据」：先修根因，不放宽判据、不加兼容层。
+检查目标是否实际执行。涉及数据库时，另选对应模块的真实 PG 业务用例。
 
 ## 按角色阅读路径
 
@@ -65,7 +58,9 @@ internal/module/<mod>/   模块（contract/dto/enums/model/service/inbound[/outb
 internal/routers/        组合根：显式 New/Link/Setup、路由注册
 pkg/web/                 请求底座与 Result 出口（Ctx.View/Fragment/Block、OK/Success/Err）
 pkg/view/                视图装配（InstallOnRouter）与 Jet 失败出口
-pkg/view/ui/             公共后台模板、控件与资产（唯一 UI 实现）
+pkg/view/engine/         内化 Jet 引擎
+pkg/view/jet/            应用渲染适配与请求作用域
+pkg/view/ui/             公共后台模板、控件与资产
 pkg/builder/             可视化组件与构建期编译
 pkg/publish/             发布存储、产物、访问守卫元数据
 internal/templates/      Jet 模板与静态资产（前端层）

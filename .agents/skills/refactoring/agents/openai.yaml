@@ -1,0 +1,4 @@
+interface:
+  display_name: "跨层重构"
+  short_description: "按职责追踪真实消费者，替换旧实现并验证需要保持的业务行为"
+  default_prompt: "请用 $refactoring 按项目分层完成指定重构并核对真实调用方。"

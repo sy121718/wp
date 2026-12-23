@@ -1,0 +1,4 @@
+interface:
+  display_name: "上线就绪检查"
+  short_description: "根据当前版本的实际变化核验上线条件、环境证据与恢复能力"
+  default_prompt: "请用 $production-readiness 只读评估目标版本的上线与回退准备情况。"

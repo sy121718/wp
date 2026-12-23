@@ -29,12 +29,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS reason_codes_project_code_uq
 ```
 
 - 系统数据（权限 / 菜单 / 字典 / 默认配置）写在各表 `data` 段；业务数据与 `sys_i18n` 数据不进 schema。
-- 模块词条默认源只维护在 `public/lang/{zh-CN,en-US}/<module>.json`；key 是扁平短标识（≤15 字符），种子必须 zh-CN + en-US 成对（改动后执行 `go run ./cmd/lang-seed --accept --write`）。
+- 模块词条默认源只维护在 `public/lang/{zh-CN,en-US}/<module>.json`；key 是扁平短标识（≤15 字符），种子必须 zh-CN + en-US 成对（本地核验用 `go run ./cmd/lang-seed --check`，部署切换见 [词库升级说明](../i18n-l10n-upgrade.md)）。
 - 改结构直接改表文件；**不新增逐版本迁移链**。空库一次事务建完并写 `sys_baseline` 水位，摘要不符拒绝重放。
 - 时间列：新表 `create_time`/`update_time`；业务时刻 `*_at`；统一 `timestamptz` + `time.Time`；软删除 `deleted_at`。
 - 门禁：`raw_sql_boundary_test.go`（裸 SQL 只减不增）、`model_gorm_tag_test.go`（model 不声明列型）、`public/test/architecture/service_db_boundary_gate_test.go`。
 
-## Model 只做本表访问
+## Model 访问本模块的表
 
 ```go
 type Reason struct {
@@ -50,7 +50,7 @@ func (Reason) TableName() string { return "reason_codes" }
 
 - 只写列名与约束语义，**不写类型**（`type:varchar(64)` 之类交给 schema）。
 - 跨模块不读别人的表；聚合内原子组合可以在本 model 内 join，跨聚合事务归 service。
-- 分页筛选 / count / limit 与 offset 在 model/service 完成（见下）。
+- 分页的职责和迁移范围见下文。
 
 ## RLS：工程作用域
 
@@ -74,9 +74,12 @@ func (m *Model) List(ctx context.Context, projectID string, limit, offset int) (
 ```go
 // 返回值的工程内事务（Go 1.27 泛型；Paging/Result 自动满足分页接口）
 res, err := rls.InProjectScopeTx(ctx, db, projectID, func(tx *gorm.DB) (*pagination.Result[*Reason], error) {
-	items, err := listTx(tx)
+	total, err := model.CountTx(tx, filter)
 	if err != nil { return nil, err }
-	return &pagination.Result[*Reason]{Items: items, Total: total, Page: page, Limit: size}, nil
+	paging := pagination.NewPage(total, page, size)
+	items, err := model.ListTx(tx, filter, paging.Limit, pagination.PageOffset(paging.Page, paging.Limit))
+	if err != nil { return nil, err }
+	return &pagination.Result[*Reason]{Items: items, PageFacts: paging}, nil
 })
 
 // 不带 RLS 的通用事务
@@ -90,34 +93,16 @@ out, err := database.WithTx(ctx, db, func(tx *gorm.DB) (SomeResult, error) { …
 
 ## 分页
 
-后端（service/model）只用数据库分页工具：
+职责与入口见 [AGENTS.md](../../AGENTS.md)「分层判据」。从 [共享分页工具](../../pkg/pagination/) 追到 service 和 model，再从公共部件反查结果来源。核对筛选后的总数与实际明细是否同口径，分页计算是否在 service 返回前已经完成。
 
-```go
-page, limit := pagination.ParsePageParams(query.Page, query.Limit)
-total := m.Count(ctx, filter)
-page = pagination.ClampPage(page, limit, total)        // 越界夹页
-rows := m.List(ctx, filter, limit, pagination.PageOffset(page, limit))
-// 或内存切片：pagination.Slice(all, page, size)
-```
-
-统一容器（自动满足 `pkg/view.PageList`）：
-
-```go
-type ReasonPageResp struct {
-	Rows []*ReasonResp
-	pagination.Result[*ReasonResp] // 提供 Paging() pagination.Page
-}
-```
-
-- 页面渲染时 `pageview.RenderPage` 会经 `AttachPagination` 注入 `Pagination`，模板用 `{{pagerBar(.Pagination, .["req_path"])}}`。
-- 前端职责（`pagination.Window`/`Derive`/`PageBase`/`QueryURL` 与金额显示）不在 service 做；金额求和、库存合计归 service。
+选空集、单页、跨窗口或越界请求验证业务结果。渲染验收关注部件是否直接呈现给定项目，点击后是否带上给定目标参数并保留筛选。
 
 ## 验收
 
 ```bash
 go test ./internal/module/<mod>/... 
 go test ./public/test/<mod>/feature -run <Case>   # 真实 PG，按用例下探
-go test ./public/test/architecture -run 'TestModelGormTags|TestRawSQL|TestTxBoundary'
+go test ./public/test/architecture -run 'TestModelMustNotDeclareInferableColumnType|TestNoNewRawSQL|TestServiceWritePathsHaveTransactionBoundary'
 go test ./public/test/architecture -run TestServiceDBBoundaryGate
 bash scripts/check-i18n-keys-seeded.sh
 ```

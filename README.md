@@ -2,7 +2,7 @@
 
 [中文贡献指南](CONTRIBUTING.md)
 
-go_wp 是 CMS、可视化建站工具与静态发布引擎。后台编辑页面文档和内容，构建器把它们编译为不可变 HTML/CSS/JS，发布存储负责激活 URL。普通静态访问不执行模板、不查数据库；需要实时数据的访客能力经**明确注册的访客业务 API**（JSON）提供，不再走运行时 HTML 片段出口。
+go_wp 是 CMS、可视化建站工具与静态发布引擎。后台编辑页面文档和内容，构建器把它们编译为不可变 HTML/CSS/JS，发布存储负责激活 URL。同一工程可管理多个前台站点。访客整页来自各站已激活的静态产物，购物车、会话等实时交互走对应业务入口。
 
 项目处于开发阶段，协议和扩展接口仍在整理。上面这些能力的成熟度与接入范围各不相同，不能把「模块存在」等同于已具备完整的开源发行。
 
@@ -13,14 +13,14 @@ go_wp 是 CMS、可视化建站工具与静态发布引擎。后台编辑页面�
 - **可视化建站**：组件库 + Page Document 文档协议 + 工作台画布；组件自带模板、样式与增强资产，经 `go:embed` 打进二进制。
 - **自动发布实例**：内容与展示模板组合成 PresentationInstance，与手工 Page 共用同一编译与发布管线。
 - **静态发布引擎**：不可变 Artifact + 内容寻址资源 + URL 激活与回滚；发布前可预览，且预览字节 == 发布字节。
-- **访客业务 API**：购物车、商品筛选、实时可用量、站内搜索等能力以 JSON 端点提供（白名单只读或纯计算），不把访客请求带进页面渲染主链路。运行时 HTML 片段出口已退役。
+- **访客业务**涵盖商品筛选、实时可用量、站内搜索和交易操作。普通页面加载无需解释文档或查询控制面数据库。
 - **CMS**：文章、媒体库、复用区块、分类与标签。
 - **商品与库存**：商品 / 变体 / 属性 / 分类 / 品牌 / 标签 / 定价工具 / 捆绑配置；仓库、库存真源、流水、物料清单、货源、采购入库。
 - **交易链路**：购物车（客户端签名 cookie）、结算、订单状态机、优惠码、退货入库、访客订单自助查询。
 - **站点运营**：SEO 评分、sitemap、结构化数据、内链建议、多语言站、多主题、访问统计、邮件、访客账号。
 - **治理**：Casbin 三层鉴权链、权限点与菜单 seed、主数据字段级审计（append-only）、构建任务队列。
 
-各模块的完整职责与边界见 [`AGENTS.md`](AGENTS.md)、[`docs/framework-contracts.md`](docs/framework-contracts.md)（现行框架契约摘要）、[`docs/quickstart.md`](docs/quickstart.md)（二开快速上手）、[`docs/guide/README.md`](docs/guide/README.md)（分主题框架开发手册）与各模块目录下的 `CLAUDE.md`。
+架构判据见 [AGENTS.md](AGENTS.md)。按问题查 [框架入口索引](docs/framework-contracts.md)，旧做法的来龙去脉见 [架构演进与重构复盘](docs/architecture-evolution.md)。
 
 ## 架构
 
@@ -33,20 +33,20 @@ Publish Compiler → 不可变 Artifact
               ↓
 ArtifactStore → PublicationStore 激活 → Static Server / CDN
 
-实时交互 → 明确注册的访客业务 API → 业务数据（JSON）
+实时交互 → 明确注册的访客业务端点 → 模块服务
 ```
 
 Page 是手工页面；PresentationInstance 是由内容与展示模板生成的自动发布实例。两者共享编译与发布管线。Blueprint 只初始化页面，后续修改不传播。
 
-技术栈为 Go 1.27、Gin、Jet、PostgreSQL、Redis、Session + Cookie 和 Casbin。后台是 **MVC + Service**：控制器选模板并带业务 data，Jet 渲染；Service 承载业务规则与事务；交互用原生 JavaScript 与 HTMX，没有独立前端打包工程。Redis 是必需的关键组件。
-
-响应协议见 [`AGENTS.md`](AGENTS.md) 的「响应协议」一节（页面 GET 成功回模板，其余回 JSON `{code, message, data}`），本文不复制判据。
+技术栈包括 Go 1.27、仓内 HTTP 底座 `pkg/web`、内化 Jet 引擎、PostgreSQL、Redis 与 Casbin。后台采用 MVC + Service，Jet 与 HTMX 协作完成整页和局部交互。输入编码和响应形态分别见 [请求与响应指南](docs/guide/http-and-writes.md)。
 
 ## 快速开始
 
-需要 Go 1.27+、本机 PostgreSQL 与 Redis。开发阶段不依赖 Docker。两条命令：
+准备 Go 1.27+、本机 PostgreSQL 与 Redis。首次运行从 `config.yaml.example` 创建本地 `config.yaml`，配置连接和会话密钥，保留已有配置。以下以新的本地开发库为例。
 
 ```bash
+go mod download
+go run ./cmd/assetbuild
 go run ./cmd -migrate-only   # 载入结构、系统数据与月分区后退出
 # 幂等初始化管理员账号（密码经环境变量传入，禁止命令行明文；重复执行不覆盖已有账号）
 GOWP_INIT_ADMIN_PASSWORD='<强密码≥12位含字母与数字/符号>' \
@@ -68,11 +68,7 @@ bash scripts/dev.sh          # 开发模式，air 热重载；没有 air 时用 
 
 - **当前入口**：`dev.sh`（本地起服务）、`check-*.sh`（CI 门禁，由 `scripts/check-all.sh` 统一调用）。
 - **发行与部署辅助**：`build-release.sh`（通用单实例打包）、`deploy.sh` 与 `server-deploy.sh`（无硬编码默认值的参数化切版脚本；目标主机/路径/配置/进程管理须显式传入）。
-- **已删除**（2026-11）：`build-all.*`、`build-frontend.*`、`prepare-embed.*`。它们依赖的 `web/`
-  前端工程与 `internal/embed/dist` 在本仓不存在，打包步骤早已被 `go build ./...` 与 CI 覆盖，
-  留着只会让人以为存在一条前端打包链路。直接编译就是全部步骤。
-- **已删除**（2026-11-16）：`Makefile`（它的目标都可用上面的直接命令等价执行）、
-  `visual-baseline.py` 与 `testdata/visual-baseline/`（基线目录已不存在，脚本无法运行）。
+首次构建及修改前端源码后的资产准备见上方快速开始。
 
 ## 目录
 
@@ -83,24 +79,19 @@ bash scripts/dev.sh          # 开发模式，air 热重载；没有 air 时用 
 | `pkg/builder/components/` | 通用组件实现及就近嵌入的模板、样式、增强资产 |
 | `internal/builder/extensions/` | 业务组件、预设与数据适配，装配时注册接入 |
 | `internal/module/` | CMS、页面、发布、后台及业务模块；跨模块经契约协作 |
-| `internal/templates/` | 后台与工作台模板、公共控件和静态资产 |
+| `internal/templates/` | 应用模板、专用资产及嵌入适配 |
+| `pkg/view/ui/`、`pkg/builder/editor/` | 公共 UI 与编辑器资源 |
+| `internal/routers/` | 模块构造与接线、路由挂载与生命周期 |
 | `pkg/` | 基础设施能力 |
 | `public/schema/` | 数据库结构与系统初始数据（一表一文件） |
+| `public/lang/` | 系统词条默认值 |
 | `public/test/` | 功能、集成测试与测试支撑 |
 
-组件模板与样式、后台与工作台模板（`internal/templates/admin_embed.go`）及应用/公共静态资产清单（`internal/templates/static_embed_manifest.go`）在非开发模式下通过 `go:embed` 打入二进制；`config.yaml`、上传媒体（`public/storage`）以及构建产物与激活目录（`GO_WP_ARTIFACT_ROOT` 默认 `public/runtime`，激活根为 `<root>/public/active`）属于持久运行目录，必须独立配置与备份。
+应用静态资源由 [资产入口](internal/templates/static_embed.go) 组合。配置、上传媒体与发布产物需要独立持久化和备份。`GO_WP_ARTIFACT_ROOT` 默认 `public/runtime/artifacts`，激活根为 `<root>/public/active`，下分站点发布空间，见 [发布根目录](pkg/publish/root.go)。
 
-## 本地运行
+## 本地构建
 
-准备 PostgreSQL 与 Redis，然后配置本地连接及会话密钥：
-
-```bash
-cp config.yaml.example config.yaml
-go mod download
-go run ./cmd
-```
-
-健康检查为 `GET /livez` 和 `GET /readyz`。生产构建在 Git 工作区执行包路径命令，保留 VCS 构建信息供组件变更识别：
+生产构建在 Git 工作区执行包路径命令，保留 VCS 构建信息供组件变更识别：
 
 ```bash
 go build -o app ./cmd
@@ -110,30 +101,23 @@ go build -o app ./cmd
 
 ## 生产部署检查清单
 
-debug 模式带三处放宽 —— 一键登录入口、CORS 反射任意 Origin、信任所有代理，
-所以下面几条不是建议而是发布前必须核对的取值：
+开发模式包含便捷登录和宽松的跨域回退。生产部署前核对实际生效的配置。
 
 | 配置 | 生产取值 | 误配的表现 |
 |---|---|---|
-| `server.mode` | `release` | debug 实例注册 `/admin/dev-login`（无需凭据的登录入口）、所有响应带 `X-GOWP-Debug: 1`、未配白名单时反射任意 Origin |
+| `server.mode` | `release` | debug 实例注册 `/admin/dev-login`（无需凭据的登录入口）、未配白名单时反射任意 Origin |
 | `server.cors_allowed_origins` | 显式列出后台域名 | release 下白名单为空会拒绝一切跨域（fail-closed，不会静默放开），需要跨域访问的运维台连不上 |
 | `server.site_https` | `true` | 站点对外的协议真源。未显式配置时 release 默认 `true`；只有明确声明纯 HTTP 站点才写 `false`。错写 `false` 会让会话 cookie 丢掉 `Secure` |
 | `server.debug_allow_public` | `false` | 为 `true` 时 debug/test 绑定全部网络接口（默认只绑 `127.0.0.1`），启动日志会有一条醒目警告 |
 | `auth.session_secret` | ≥32 字符随机值 | release 下弱密钥直接拒绝启动 |
 
-反向代理必须正确传递 `Host`（否则产物里的绝对链接指向错误域名）。
-`X-Forwarded-For` 与 `X-Forwarded-Proto` 当前**不参与任何安全判定**：release 模式
-`SetTrustedProxies(nil)`，`c.ClientIP()` 恒取直连对端，cookie 的 `Secure` 由
-`server.site_https` 决定。也就是说伪造这两个头影响不了 cookie 安全属性；
-代价是前置反代时审计日志记到的是反代地址而不是真实访客 IP。
+反向代理需传递正确的 Host，供站点解析使用。`server.trusted_proxies` 显式配置可信代理 CIDR，未配置时使用直连地址。客户端地址解析见 [ClientIP](pkg/web/context.go)，代理信任的装配见 [进程入口](cmd/main.go)。
 
 ## 验证与契约生成
 
-```bash
-go test ./...
-go vet ./...
-go build ./...
+按 [AGENTS.md](AGENTS.md)「测试」「流程」选择范围。以下命令按任务选用。
 
+```bash
 # 工作台完整检查：要求 Node，只用于开发验证，不参与生产打包
 bash scripts/check-workbench.sh
 
@@ -162,11 +146,11 @@ GOWP_ADMIN_UI_BROWSER=1 GOWP_ADMIN_UI_BROWSER_DURATION=10m \
 
 ## 阅读入口
 
-第一次进入这个仓库，先读 [`AGENTS.md`](AGENTS.md)：分层判据、架构不变量与开发红线都在那里。准备动手改代码，再读 [`CONTRIBUTING.md`](CONTRIBUTING.md) 与各目录下的 `CLAUDE.md`（模块分层、模板约定、测试组织）。
+[AGENTS.md](AGENTS.md) 是唯一规则源。开发入口按用途选择。
 
-- `AGENTS.md`：**唯一规则源** —— 架构（MVC + Service）、层判据、响应协议、取词规则、架构不变量、迁移与 seed 纪律。
-- `CONTRIBUTING.md`：本地起步、门禁、测试与提交约定（面向首次接触本仓库的开发者）。
-- `internal/module/CLAUDE.md`、`internal/templates/CLAUDE.md`、`pkg/CLAUDE.md`、`public/test/CLAUDE.md`：目录级规则。
+- [贡献指南](CONTRIBUTING.md) 和 [二开速查](docs/quickstart.md) 提供起步方法。
+- [架构概览](architecture.md) 展示部署形态，[专题手册](docs/guide/README.md) 和各目录的 CLAUDE.md 用于定位实现。
+
 - [`docs/seo-traffic.md`](docs/seo-traffic.md)：流量采集、SEO 报告、知识库、技能与 AI 任务工作流的运行口径与验收记录。
 ## 许可与贡献
 

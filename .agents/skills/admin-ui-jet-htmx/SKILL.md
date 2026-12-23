@@ -1,43 +1,22 @@
 ---
 name: admin-ui-jet-htmx
-description: 编写 go_wp 后台页面与局部界面：声明式 <x-*> 部件、canAccess 权限门控、<x-widget> 按需加载与 HTMX 4 写表单配对。
+description: 实现 go_wp 后台 Jet 页面、抽屉、局部更新与 HTMX 表单，处理模板复用和界面权限。
 ---
 
-# 后台 UI：Jet + HTMX
+# 后台 Jet 与 HTMX
 
-## 先读
+## 从渲染结果反推模板
 
-- [docs/ui-components.md](../../../docs/ui-components.md)：部件字典与 `<x-...>` 声明式标签用法。
-- [internal/templates/CLAUDE.md](../../../internal/templates/CLAUDE.md)：模板目录三分层（顶层整页、`drawers/`、`components/`）与契约。
-- 样板：`internal/templates/admin/ai/sessions.html`、`internal/templates/admin/inventory/drawers/inventory_reason_{new,edit}.html`。
+沿目标路由找控制器实际选用的模板，再跟进继承、包含与部件展开。对照 `internal/templates/admin/` 同类界面和 [部件字典](../../../docs/ui-components.md)，优先复用公共骨架。完整页面与局部响应共用区域结构，避免为同一界面各写一份。
 
-## 核心规则
+沿模板和公共部件反查计算来源。分页能否直接遍历给定窗口、沿用筛选并用给定目标参数触发请求？金额、比例与动作资格能否直接显示？缺少结果回到 service 补齐。Jet 保留取词、纯格式和路由声明。
 
-1. **声明式部件优先**：整页 `{{extends "../layout.html"}}`，优先使用编译期标签 `<x-list-filter>`、`<x-list-card>`、`<x-table>`、`<x-bulk-bar>`、`<x-form>`、`<x-drawer>`、`<x-field>`、`<x-modal>`、`<x-widget>`、`<x-search>`、`<x-segmented>`、`<x-multiselect>`，以及 `:href`/`:action`（自动 `safeURL`）、`t="key"`、`x-if`、`??`；日期统一 `include` `partials/date_filter.html`；短标签复用 `badge` / `emptyState` / `pagerBar` / `csrfField` / `createdLink`。
-2. **纯 `canAccess` 权限门控与只读收敛**：
-   - 统一用 `canAccess("/api/...", "POST")` 判定行内动作、批量操作与写表单；模板禁止任何权限码写法。
-   - 无行内写权时隐藏 `.col-actions`，无批量权时隐藏 `.col-check` 与 `<x-bulk-bar>`，空态 `colspan` 按实际可见列动态计算，表头常驻。
-   - 读门禁页面/抽屉的 `formClose`/`drawerClose` 必须传 `allowed=canAccess(...)`；仅 GET 已挂 `PageAuthzAs`/`GuardPageAs`/`GuardFragmentAs` 的专页写抽屉允许 `allowed=true`。
-3. **按需加载 vs 首屏直出**：
-   - 跨页复用、独立数据源/权限或慢查询区块拆独立 `c.Fragment(...)`（`PrepareFragment` 自动注入 `canAccess`/CSRF/nonce/资产版本），外层 `{{if canAccess(...)}}` + `<x-widget>` 懒加载；隐藏子页签禁止提前预取。
-   - 主列表与轻量 KPI 保持首屏直出，复用片段拆进 `components/*.html` 用 `{{include}}`。
-4. **写表单标准配对**：
-   - 唯一 `hx-post`，带 `data-write`、`hx-target="find [data-write-result]"`、`hx-swap="innerHTML"`、`hx-sync="this:drop"`、`hx-disable="findAll button:not(:disabled)"`。
-   - 失败只进 `[data-write-status]`；成功去向由模板 `next` / `reload` / `close` 声明，新建成功用 `{{createdLink(...)}}`。
-   - 抽屉标题栏由 layout 统一提供，片段只放 `drawerOpen`/`drawerClose` 与根标记。
-5. **多站点上下文**：站点作用域页面按当前站点（`project`）显式隔离读写，列表筛选、写表单与按需 `<x-widget>` 一致透传当前站点参数；无站点时页面 GET 安全回退空态。
-6. **样式与 CSP 红线**：
-   - 零内联样式（禁止 `style="..."` 与 `<style>`）；CSS 消费 `theme.css` 的 `--c-*` / `--sky-c-*` 令牌以适配亮/暗双主题。
-   - 列宽与分栏用 `%` / `fr` / `clamp()`；`.data-table .col-actions` 固定 `width: 20%` 并允许操作按钮换行。
-   - Jet 管界面、文案与 URL（`route(...)`）；Go 不拼 HTML/属性/界面 URL，不做 SPA 或 JSON→DOM 解释器。
+从前端查颜色、徽标视觉分档、图标、布局与动效。拿到动作资格与权限结果后，控件显隐或置灰由前端选择。若换一套样式还要改业务返回值或共享 Go 辅助函数，沿调用链找出越界的视觉决策。
 
-## 验收
+## 按发起区域组织交互
 
-```bash
-go run ./cmd/assetbuild && go run ./cmd/assetbuild -check   # 改动 CSS/TS 时
-bash scripts/check-ts-typecheck.sh
-go test ./internal/templates/... ./public/test/viewtest/...
-go test ./public/test/architecture -run 'TestControlPlaneHasNoInlineStyle|TestAdminTemplate'
-bash scripts/check-write-attributes.sh && bash scripts/check-htmx-api.sh
-bash scripts/check-empty-state-table-head.sh && bash scripts/check-i18n-keys-seeded.sh
-```
+- 跨页复用优先查共享 Jet 部件，模块专用区域就近维护。主内容随页输出。只有独立权限、独立数据源或确有加载成本时才拆按需区域。沿筛选、分页、打开编辑、提交和刷新核对工程与站点范围。
+- 从实际写入所需权限反查模板的 `canAccess`。按可见动作检查行操作、批量区、表头及空态。页面可读不等于可以提交。
+- 检查公共表单壳已经生成的属性和区域。用渲染后的 HTML 验证局部失败能保留输入，成功才执行发起模板声明的动作。共享交互问题先定位协议层，避免逐页补脚本。
+
+[AGENTS.md](../../../AGENTS.md) · 前端层与入口、响应协议、取词与文案

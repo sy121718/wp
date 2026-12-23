@@ -1,0 +1,4 @@
+interface:
+  display_name: "代码审查"
+  short_description: "按变更范围核对职责、真实调用路径、行为回归与验证证据"
+  default_prompt: "请用 $code-review 独立审查本次变更并按影响列出发现。"

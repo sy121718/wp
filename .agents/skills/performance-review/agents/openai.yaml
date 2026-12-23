@@ -1,0 +1,4 @@
+interface:
+  display_name: "性能诊断"
+  short_description: "沿真实调用定位性能瓶颈，在同等输入与环境下复核优化收益"
+  default_prompt: "请用 $performance-review 测量目标路径的开销并提出有依据的优化建议。"

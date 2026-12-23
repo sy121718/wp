@@ -1,0 +1,4 @@
+interface:
+  display_name: "业务一致性"
+  short_description: "从一笔操作追踪跨模块数据真源、事务范围、并发与恢复结果"
+  default_prompt: "请用 $business-consistency 核对当前业务流程在失败和重试后的数据一致性。"

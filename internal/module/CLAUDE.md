@@ -22,14 +22,14 @@
 - 历史：`common/captcha` 单文件模块已删除（零挂载死模块，能力在 `pkg/captcha`），路由挂载在组合根 `installModules`（登录页验证码刷新的生产 404 随之修复）。
 
 ## 本目录真实局部约定
-- 文件名只有两种：`<mod>_router.go`、`<domain>_handle.go`；类型 `<Module>Handle` / `<Module><Domain>PageHandle`。
+- 路由装配看 `<mod>_router.go`，按业务子域组织 `*_handle.go`。同一模块使用主 Handle，入口返回形式按根规则「响应协议」选择。
 - 本模块内部按根规则的单向分层依赖（`inbound/http → service → model`，只往下不往回，model 不 import service）；**跨模块**只经对方的 `contract`，不 import 别人的 model/service，也不直接读别人的表。
 - service 不持有 `*gorm.DB`、不调 model 的 `DB(ctx)`/`RevisionDB(ctx)`（`public/test/architecture/service_db_boundary_gate_test.go`）；事务句柄从 model 下传。
 - 开放 API v1 入口挂在 `internal/module/<mod>/inbound/http` 的 `*_v1_handle.go`（由模块路由器挂到 `p.OpenAPI`）。
 - 控制器不 import 已清退的 `internal/adminui`；页面渲染与取词经 `pkg/view` / `pkg/view/jet`，业务语义仍归 service。
 - 模块内 unit 只测纯逻辑与装配；接口链路走 `public/test/<mod>/feature`（真实 PG）。
-- **反向端口是正常接线**，不算反向依赖：调用方持接口、被调方实现——`inventory/outbound/orderstock` 实现 `order` 的 `StockOperator`；`inventory/outbound/purchasestock` 实现 `purchase` 的 `StockPort` 与 `VariantCatalog`；`page` 与 `presentation` 各自实现 `media` 的 `StaleMarker`。
-- 带 FORCE 策略的表在缺工程作用域时表现为「不存在」：只有 id 的入口必须**逐工程探测归属**再进事务，不得退化成「不限工程」。
-- 存量重构债（控制器侧取词、展示分档在后端、手工读参、旧转发层等）是**待实施清单，不是许可**。
+- 反向端口从定义方、具体实现和 `internal/routers` 的实际接线核对。优先由拥有能力的服务直接满足窄契约，真实依赖环按根规则「架构不变量 8/9」处理。
+- 仅持有实体 ID 时，在已授权工程范围内确定归属，再带工程作用域访问。涉及站点时另核对站点属于该工程。查无结果不能放宽范围重查。
+- 存量重构债（控制器侧取词、业务计算留在界面、手工读参、旧转发层等）是**待实施清单，不是许可**。
 
 渲染写法、取词出口、分页归属、错误声明位置、测试判据等一律见 [AGENTS.md](../../AGENTS.md)。

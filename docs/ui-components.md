@@ -134,11 +134,18 @@
 |---|---|---|
 | `emptyState(title)` | 已取词标题 | 空态容器（`role=status`），不写说明文案 |
 | `emptyState(title, actionHref, actionLabel)` | 已取词 | 带一个自解释动作 |
-| `pagerBar(page, reqPath)` | `pagination.Page` / 路径 | 无事实或单页时不输出任何字节 |
+| `pagerBar(page, reqPath)` | 已计算的分页事实、请求路径 | 使用 `page` / `limit`，保留其它筛选条件，职责见 [AGENTS.md](../AGENTS.md)「分层判据」 |
 
 ```jet
-{{emptyState(t("admin.inventory.reasons.emptyHeading", "还没有变动原因"), emptyHref, emptyLabel)}}
+{{emptyState(t("invWhyEmptyHead", "还没有变动原因"), emptyHref, emptyLabel)}}
 {{pagerBar(.Pagination, .["req_path"])}}
+```
+
+自定义参数名时直接传给同一片段。下例分别使用商品目录的 `size` 和独立页码键 `setPage`，后者不附带页大小。
+
+```jet
+{{include "../partials/pagination.html" paginationProps(.Result.Pagination, .["req_path"], "page", "size")}}
+{{include "../partials/pagination.html" paginationProps(.SetsPagination.Paging(), .["req_path"], "setPage", "")}}
 ```
 
 ### 1.5 内联提示 / 指标卡 / 详情键值（`alert_shell` / `stat_shell` / `data_list_shell`）

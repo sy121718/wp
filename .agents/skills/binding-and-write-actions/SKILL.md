@@ -1,46 +1,20 @@
 ---
 name: binding-and-write-actions
-description: 编写 go_wp 后端读写端点：pkg/binding 协议入口、(web.Result, error) 出口、DTO 校验、流式导出与 write-contracts 对账。
+description: 设计或调整 go_wp HTTP 请求绑定、DTO 字段语义、写动作、文件上传和响应出口。
 ---
 
 # 绑定与写动作
 
-## 先读
+## 先看两端的真实消费者
 
-- [AGENTS.md](../../../AGENTS.md)「响应协议」「基础设施（pkg/binding）」。
-- [docs/guide/http-and-writes.md](../../../docs/guide/http-and-writes.md)。
-- `pkg/binding/binding.go`、`pkg/web/result.go`、`pkg/view/failure.go`。
+从原生表单、编辑器或外部调用方取得实际请求，再沿路由找到处理器。分别说明输入如何编码、响应由谁处理。复杂 JSON 输入也可能对应 HTML 局部更新。
 
-## 核心规则
+按 `pkg/binding/` 当前入口对照 DTO 与实际提交值。上传另查 `pkg/web/` 中请求上下文的严格 multipart 实现和同类处理器，确认绑定错误、文件缺失与请求体限制。遇到文档示例和当前接收者不一致，先查签名与调用点。
 
-1. **按路由协议选唯一绑定入口（不按 Content-Type 猜、不直调 `ShouldBind*`）**：
+## 从业务结果辨认字段语义
 
-   | 场景 | 入口 |
-   |---|---|
-   | 查询串 | `binding.Query[T](c)` / `binding.ParseQuery[T](c)` |
-   | 表单（urlencoded/multipart） | `binding.Form[T](c)` / `binding.ParseForm[T](c)` |
-   | JSON | `binding.JSON[T](c)` / `binding.ParseJSON[T](c)` |
-   | 文件上传 | `builtin.AllowUploadBody` + `c.ShouldBindWith(&req, ginbinding.FormMultipart)` |
+- 找会改变持久结果的差别，如缺失与清空、未勾选与显式否、零与默认值、追加与完整替换。按实际编码验证，避免让查询串或同名展示字段补齐写入值。
+- 确认统一绑定触发 DTO 校验，可信上下文由服务端转交。控制器只编排服务调用并按协议转交结果或错误，检查失败分支有没有混入业务判断或计算。已开始写流时核对后续错误是否会重复写响应。
+- 改字段沿模板、DTO、绑定入口和生成契约双向核对。用成功和被拒绝的请求比较实际写入及客户端行为，避免只看响应状态。
 
-   六个 `binding.*` 入口均自动设置 `no-store` 并依次执行 `ValidatePresence` 与 `Validate`。
-2. **控制器统一出口与协议链**：
-   - 同一模块统一主 Handle，写动作返回 `(web.Result, error)`；路由链用 `g.Scene("<mod>")` 接 `.Page()` / `.Fragment()` / `.JSON()` / `.Stream()`。
-   - DTO 只做基础校验（优先 `pkg/validate.Check` 返回 `enums.Err(...)`）；业务规则、归属、事务与锁归 service。操作人与授权范围由服务端注入，不开放客户端绑定。
-3. **标准出口**：
-   - 页面：`c.View(tpl, data)` / `c.ViewStatus(...)`；
-   - 片段：`c.Fragment(tpl, data)` / `c.Block(tpl, name, data)`（自动经 `PrepareFragment` 注入 `canAccess`/CSRF/nonce/资产版本）；
-   - 写成功：`web.Success()` / `web.SuccessMessage(key, fallback, args...)`（导航/刷新/关闭由模板 `data-write-*` 声明，后端不发跳转头）；
-   - 失败：`return nil, err`（由 `FailScene` 出真实状态码 + Jet 错误模板，不泄漏内部原文）；
-   - JSON：`web.OK(data)` 或 `pkg/response`；
-   - 流式导出：复用 `pkg/utils/export`（XLSX/CSV/JSON），拆独立 `<subresource>_export_handle.go` 挂 `.Stream()`，写完返回 `nil, response.ErrHandled`。
-4. **写契约同步**：改动写表单字段或接口后运行 `go run ./cmd/write-contracts`。
-
-## 验收
-
-```bash
-go build ./internal/module/<mod>/...
-go test ./internal/module/<mod>/inbound/http/...
-go run ./cmd/write-contracts -check
-bash scripts/check-write-attributes.sh && bash scripts/check-write-fields.sh <模块>
-bash scripts/check-no-internal-error-leak.sh
-```
+[AGENTS.md](../../../AGENTS.md) · 响应协议、写操作、基础设施

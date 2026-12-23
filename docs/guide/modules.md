@@ -91,33 +91,15 @@ func (m *InventoryModule) Tasks() []lifecycle.BackgroundTask {
 
 - `New<Mod>Module` 只构造本模块 service 与句柄；**不**查找服务、不注册全局工厂。
 - `Link(Deps)` 接「后构造模块」或真实环；`Config` 的必填回接函数由组合根显式赋值。
-- `Setup()` 是唯一挂载出口：路由、后台任务、副作用都由模块自己完成。
-- 组合根 `internal/routers` 按顺序调用 `New*Module`、`Link` 与 `Setup()`：
-
-```go
-// internal/routers/install_wiring.go（节选）
-w.products.Setup()
-w.inventory.Setup()
-w.purchases.Setup()
-w.orders.Setup()
-```
+- 组合根沿 [模块安装顺序](../../internal/routers/routes.go) 调用构造、晚接与 `Setup()`。模块挂载自己的路由与副作用，任务由组合根统一注册和启停。
 
 ## 路由注册
 
-```go
-func setupInventoryRoutes(api *mw.RouteGroup, svc inventorycontract.InventoryService, project projectcontract.ProjectLister) {
-	g := api.Group("/inventory")
-	g.POST("/reason/create", handle.CreateReason) // /api/inventory/reason/create
-	g.POST("/reason/update", handle.UpdateReason)
-}
+路由组是 `*web.Router`。从 [库存模块路由](../../internal/module/inventory/inbound/http/inventory_router.go) 对照同一业务动作的实际消费者。下面摘取不同注册函数中的两行，分别对应数据和界面出口。
 
-func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryService, project projectcontract.ProjectLister) {
-	pages.Page().GET("/inventory/reasons", mw.PageAuthz("/api/inventory/reason/list"), h.InventoryReasonsPage).
-		Name("admin.inventory.reasons")
-	pages.Fragment().POST("/inventory/reason/create",
-		builtin.CasbinMiddlewareForPath("/api/inventory/reason/create"),
-		h.InventoryReasonCreate).Name("admin.inventory.reasonCreate")
-}
+```go
+g.JSON().POST("/reason/create", handle.CreateReason)
+pages.Fragment().POST("/inventory/reason/create", mw.CasbinMiddlewareForPath("/api/inventory/reason/create"), inventoryPages.InventoryReasonCreate).Name("admin.inventory.reasonCreate")
 ```
 
 - 后台页面：`mw.PageAuthz(obj)` / `mw.PageAuthzAs(obj, act)`；API：`mw.CasbinMiddlewareForPath(obj)`。
@@ -237,14 +219,15 @@ Redis 侧的两个补强原语：
 
 1. 运行 `go run ./cmd/make-module <name>` 生成六件套、后台列表/表单模板桩与 schema/词条分片；再按命令打印的接线与权限提示补齐组合根与 `sys_*` 数据。
 2. `internal/routers` 显式 `New`/`Link`/`Setup` 接线（不反射、不全局单例）。
-3. `public/schema/tables/<mod>.sql` 建表；`public/lang/{zh-CN,en-US}/<mod>.json` 维护系统词条默认源（改动后执行 `go run ./cmd/lang-seed --accept --write`）。
+3. `public/schema/tables/<mod>.sql` 建表；`public/lang/{zh-CN,en-US}/<mod>.json` 维护系统词条默认源（本地核验用 `go run ./cmd/lang-seed --check`，部署切换见 [词库升级说明](../i18n-l10n-upgrade.md)）。
 4. 权限：`sys_resource.sql` + `sys_casbin_rule.sql` 登记资源与策略。可见导航与授权共用资源定义。
 5. 后台页面按 [docs/ui-components.md](../ui-components.md) 写；写端点用 `binding.Form/JSON` + `(web.Result, error)` 出口。
 6. 验收：
 
 ```bash
 go build ./...
-go test ./internal/module/<mod>/... ./public/test/<mod>/...
+go test ./internal/module/<mod>/...
+go test ./public/test/<mod>/feature -run <Case>
 go test ./public/test/architecture -run 'TestContractStructsAliasDTO|TestModule'
 bash scripts/check-permission-gaps.sh
 go test ./public/test/architecture -run TestContractPackagesDoNotReachForbiddenBuilderPackages

@@ -1,19 +1,19 @@
 # internal/templates 约定
 
-**本目录是前端层**：结构、样式、文案取值、显示形态只写在这里。后台页面、工作台外壳、访客账号页、公共 partial、静态资产（CSS/JS/vendor）都在本目录。
+本目录提供应用模板与专用资产。公共 UI 在 `pkg/view/ui`，编辑器在 `pkg/builder/editor`。应用侧资产合成见 [static_embed.go](static_embed.go)。
 架构判据、响应协议、取词规则的唯一来源是 [AGENTS.md](../../AGENTS.md)；本文件只写模板侧的落地契约。
 
 - **访客账号页刻意不引后台主题与控件基座**，要求无脚本可用。
 - **一份源两个出口**：静态资产运行时经 `/static` 提供、构建期部分内联进产物，不维持两套源。
-- **通用 UI 形态只有一份实现**：空态、徽标、批量条、日期筛选、抽屉、下拉一律走 partial 或 `static/js/ui/`，不在每页各写一次。
+- 通用控件及交互查 `pkg/view/ui/templates/` 和 `pkg/view/ui/src/`，业务专用区域就近维护。
 - **公共 partial 实体属主在 `pkg/view/ui/templates`**：`admin/partials/{sidebar,nav-nodes,badge,bulk_bar,csrf_field,date_filter,empty_state,pagination,write_success}.html` 与根 `partials/ui_scripts.html`。应用侧不保留副本；两条源按同一逻辑键挂进一个复合 FS（先 pkg 后应用），同名即装配期报错。业务专用片段（media_field、rich_editor、stale_pages_drawer、locale_rows、media_gallery、ai_fab）仍在本目录。
 
 ## 取词
-- 页面与页面内部的 `include` 直接调用 `t(key, fallback)`、`tf`（字符串参数）与 `tn`（命名参数）；无需从业务 data 读取翻译函数。
-- 请求级接线为 `pkg/view/jet.AttachScope` → 携带 `RenderScope` 的响应 writer → Jet 执行期 `VarMap`；直接 `c.HTML` 与共享页面渲染调用使用同一接线。语言与翻译闭包按请求隔离，不放进共享 Jet Set。
+- 页面和 include 使用同一全局 `t`，位置和具名参数见 [RenderScope](../../pkg/view/jet/render_scope.go)。
+- 请求语言和取词闭包由 `pkg/view/jet` 在执行期注入 VarMap。通过共享视图出口使用，不放进共享 Jet Set。
 - `pkg/view/jet` 的请求取词层只组装语言与翻译作用域，不读模型、不带业务语义。JSON 错误消息仍归 `pkg/response` 出口；具体判据见根规则。
-- 界面 key 直接写在模板里，例如 `{{t("admin.orders.title", "订单管理")}}`，不从模块传翻译函数或预先翻译的句子。
-- `include` 的点上下文可为 struct；字段从点上下文读取，`t` / `tf` / `tn` 与 `lang` 从执行期变量读取，嵌套 include 同样可用。
+- 界面 key 直接写在模板里，按根规则「取词与文案」核对两种语言的词库和实际显示。
+- include 的点上下文可为 struct，字段从点上下文读取，`t` 和 `lang` 从执行期变量读取。
 - 可选 map 键先做存在性判断；struct 字段按真实类型读取。
 
 ## 缺键与 isset
@@ -22,9 +22,9 @@
 - 错误分支与空态也必须给齐模板必需键（空列表而不是缺失）。
 
 ## 判断与计算
-- **归前端**：结构、样式、显示格式、徽标分档、空态、状态文案分支、选中态、分页按钮与链接窗口、时间/金额的显示形态。模板用 eq/ne/isset/len 自己判。
-- **归后端**：业务规则、数据库分页筛选 / count / limit / offset、金额求和、库存合计、聚合口径。这些**不许**在模板做（`template_logic_test.go` 守门）。
-- **`pkg/utils/money` / `pkg/pagination` 按函数分工**：模板侧调用金额显示与页码窗口链接（`money(...)`、`pager(...)`、`pageNumbers(...)`，封装在 `funcs.go` / `pager.go`，底层是 `money.*` 与 `pagination.Window`/`Derive`/`PageBase`/`QueryURL`）。同包的 `pagination.ClampPage`/`Slice` 是 service/model 的数据库分页工具，不属模板职责。
+
+按 [AGENTS.md](../../AGENTS.md)「分层判据」区分结果和显示。检查模板能否直接遍历、选取样式、取词和格式化。分页沿用筛选与给定目标参数，禁止借模板函数或 JS 再算。缺少业务结果时回查 service 的交付内容。
+
 - range 调函数用 `{{range _, r := .Rows}}` 形式。
 
 ## 片段与复用
@@ -44,8 +44,8 @@
 
 ### 字段与编码
 
-- 普通字段使用真实控件，名称与 Gin 原生 form tag 一致；集合按真实字段重复提交。Gin 不自动理解任意嵌套对象/明细下标，复杂结构用明确 JSON 请求。
-- 明确 checkbox 未选、集合全取消、空数字与 0、缺失与清空的业务语义；同名 hidden + checkbox 会受 Gin 首值绑定影响，不能未经验证使用。
+- 普通控件的 name 对照请求 DTO 的 form tag，集合按字段重复提交。嵌套明细按实际绑定能力选择明确的结构化输入。
+- 结合 [字段绑定实现](../../pkg/web/binding.go) 和真实请求检查未勾选、同名重复值、空数字与零、缺失与清空的语义。
 - ID 保持字符串，不经 JavaScript Number；金额不在 JS 做业务浮点运算。不全局删空值，不把结构 stringify 后藏普通字段，不引入通用表单 Schema。
 - 旧 `data-write-url` / `-confirm` / `-extra` / `-outcome`、`-json*` / `-lines` / `-keep-empty` / `-ids-scope` / `-rows` / `-object`、`-number` / `-float` / `-bool` / `-array` / `-skip-empty`、`-api` / `-mode` / `-html` / `-flash*`、`data-close-on-ok` / `data-reload-on-ok` 均已删除；不提供旧执行器或别名回退。
 

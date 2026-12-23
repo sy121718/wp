@@ -1,37 +1,22 @@
 ---
 name: database-and-rls
-description: 修改 go_wp 数据库表结构、RLS 工程作用域、事务、高并发索引与分页：schema 分段、model 约束、泛型事务与 pagination.Result。
+description: 设计 go_wp 表结构、模型查询、事务、分页与工程作用域，核对 RLS 和跨站点数据隔离。
 ---
 
 # 数据库与 RLS
 
-## 先读
+## 从表归属和查询范围入手
 
-- [AGENTS.md](../../../AGENTS.md)「数据库」。
-- [docs/guide/database.md](../../../docs/guide/database.md)。
-- `pkg/rls/rls.go`、`pkg/database/tx.go`、`pkg/pagination/`。
+沿 `public/schema/` 的表定义找到所属 model，确认实际过滤条件、约束和引用方。结构调整分别考虑空库载入与存量数据。核验现有结构和登记水位是不同动作，修改表定义不自动授权改库或刷新水位。
 
-## 核心规则
+固定列更新在 model 中用表达业务动作的写原语承接，由 service 决定何时执行，避免向上泄露列名与更新映射。
 
-1. **Schema 唯一来源**：
-   - 一表一文件 `public/schema/tables/<表>.sql`，分段顺序：`pre → ddl → constr → idx → fk → comment → data`（不写逐版本迁移链）。
-   - 系统词条唯一默认源在 `public/lang/{zh-CN,en-US}/<module>.json`，不进 schema；改表结构后本地库执行 `bash scripts/schema-adopt.sh --db <库> --refresh --apply`。
-2. **Model 与写原语**：
-   - Model tag 只声明列名与约束，**不写列型**（`TestModelGormTags`）；时间列统一 `timestamptz`（`create_time/update_time`、`*_at`、`deleted_at`）；JSON 统一走 `pkg/jsonx`；裸 `Raw/Exec` 只减不增。
-   - 基础写原语按语义拆分（`CreateTx`/`CreateBatchTx`/`PatchTx`/`DeleteTx`/`DeleteBatchTx`），固定列更新下沉为语义写原语，禁止 `service` 拼裸列名 `map[string]any` 调泛 `Update(map)`（动态 JSONB 字段除外）。
-   - 本模块内多表鼓励 SQL `JOIN`；**跨模块禁止直连或 `JOIN` 他表**，一律走对方 `contract` 批量取数。
-3. **RLS 与事务**：
-   - 工程内读写必包 `rls.InProjectScope` / `rls.InProjectScopeTx[R]`（事务内补作用域用 `rls.ScopeTx`）；`server.mode=release` 启动探针强制校验非超管 RLS 角色。
-   - 多写同事务用 `database.WithTx[R]` / `rls.InProjectScopeTx[R]`，接 `tx` 的方法以 `Tx` 结尾、不自开事务；读-改-写用行锁或原子 SQL。
-4. **高并发与分页**：
-   - 并发递增编号用 PostgreSQL Sequence 替代应用层 `MAX()+1`；高频按 IP/时间窗口限流或热点过滤必建组合索引。
-   - 后端分页走 `ParsePageParams → ClampPage → PageOffset`，返回嵌入 `pagination.Result[T]` 的列表结构（自动满足 `view.PageList`）；统计/金额求和归后端，页码窗口与金额显示归模板。
+由业务问题决定数据形状。轻量批量读只投影必要字段，重分页和统计核对明细、总数、排序和聚合粒度。针对分页核对 service 是否复用共享计算，并在返回前按需给齐目标页参数与可直接遍历的窗口。空集、末页和越界时用实际行验证范围。索引以真实过滤、排序与计划为依据。同模块关联与跨模块取数按数据所有权区分。
 
-## 验收
+## 沿同一连接验证写入
 
-```bash
-go test ./internal/module/<mod>/...
-go test ./public/test/<mod>/feature -run <Case>
-go test ./public/test/architecture -run 'TestModelGormTags|TestRawSQL|TestTxBoundary'
-bash scripts/check-service-db-boundary.sh && bash scripts/check-i18n-keys-seeded.sh
-```
+- 从 service 的事务边界追踪每个 model 调用实际收到的句柄，检查嵌套路径是否退回原连接。读改写定位锁或原子更新，核对并发冲突时受影响的行。
+- 结合 `pkg/rls/` 的作用域与角色探针判断测试连接能否绕过策略。跨工程隔离与同工程跨站点筛选分别取证。
+- 用隔离数据库构造会越界的数据和中途失败的写入，另开事务读回最终状态。角色绕过策略时明确哪些行为仍无证据。
+
+[AGENTS.md](../../../AGENTS.md) · 数据库、写操作、测试

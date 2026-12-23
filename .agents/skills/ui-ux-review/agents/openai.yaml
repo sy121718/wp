@@ -1,0 +1,4 @@
+interface:
+  display_name: "界面体验评审"
+  short_description: "根据用户任务评审界面层次、操作反馈与不同使用场景下的体验"
+  default_prompt: "请用 $ui-ux-review 从目标用户的实际操作评审当前界面。"

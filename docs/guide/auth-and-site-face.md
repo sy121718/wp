@@ -14,11 +14,11 @@
 
 ```go
 // API 端点：显式鉴权对象（默认为真实路径 + 方法）
-g.POST("/reason/create", mw.CasbinMiddlewareForPath("/api/inventory/reason/create"), handle.CreateReason)
+g.JSON().POST("/reason/create", mw.CasbinMiddlewareForPath("/api/inventory/reason/create"), handle.CreateReason)
 
 // 后台页面：GET 鉴权；复用别的操作权限时用 PageAuthzAs
-pages.GET("/inventory/reasons", mw.PageAuthz("/api/inventory/reason/list"), h.InventoryReasonsPage)
-pages.GET("/inventory/reasons/new",
+pages.Page().GET("/inventory/reasons", mw.PageAuthz("/api/inventory/reason/list"), h.InventoryReasonsPage)
+pages.Fragment().GET("/inventory/reasons/new",
 	mw.PageAuthzAs("/api/inventory/reason/create", http.MethodPost), h.InventoryReasonNewPage)
 ```
 
@@ -45,9 +45,9 @@ bash scripts/check-permission-gaps.sh
 
 ## 访客面 `/api/site/**`
 
-- 访问面与控制面分离：访客请求不查控制面数据库、不运行 Jet 渲染任意页面文档；明确注册的访客业务端点按自身鉴权、CSRF、限流与模块契约处理。
+- 访问面与控制面分离：普通访客整页请求不查控制面数据库、不运行 Jet 渲染任意页面文档；明确注册的访客业务端点按自身鉴权、CSRF、限流与模块契约处理。
 - 访客会话与后台管理员会话隔离：不得仅按 URL 前缀混用身份。
-- 界面写请求遵循 `write-base` 的访客会话声明：发起元素写 `data-write-session="visitor"`，CSRF 从访客会话取并消费轮换。
+- 界面写请求遵循 `wp-htmx` 的访客会话声明：发起元素写 `data-write-session="visitor"`，CSRF 从访客会话取并消费轮换。
 - 数据消费者输出 JSON `{code,message,data}` + 真实状态码；实时业务区域只执行固定受控 Jet 模板，不回读页面/区块 AST。
 - `POST /analytics/collect` 是既有特例（只写一条、恒 204），不是新例外的许可。
 

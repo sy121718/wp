@@ -1,0 +1,4 @@
+interface:
+  display_name: "浏览器验收"
+  short_description: "根据目标流程选择真实浏览器场景，验证界面变化与最终业务结果"
+  default_prompt: "请用 $browser-e2e 按当前项目的真实入口验收指定用户流程。"

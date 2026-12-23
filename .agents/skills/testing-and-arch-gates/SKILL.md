@@ -1,45 +1,20 @@
 ---
 name: testing-and-arch-gates
-description: 为 go_wp 改动补测试或排查 public/test/architecture 与 scripts/check-*.sh 门禁失败：选层、定向命令与高频门禁定位。
+description: 为 go_wp 变更选择定向验证、编写回归测试或解释架构门禁与生成物检查结果。
 ---
 
 # 测试与门禁排错
 
-## 选层与原则
+## 从要证明的行为选测试
 
-| 目标 | 位置 |
-|---|---|
-| 纯逻辑 / 装配 / DTO 校验 | `internal/module/<mod>/...` |
-| 页面与模板真实渲染 | `internal/templates/...`、`public/test/viewtest` |
-| 真实 PG 业务链路 | `public/test/<mod>/feature`（`support.NewMigratedPGTestDB(t)`） |
-| 分层 / 形状 / 契约静态门禁 | `public/test/architecture` |
+纯计算看所属包，Jet 实际输出查渲染测试，交互依赖脚本时用浏览器。事务、隔离和真实持久化用模块的 PG 夹具。架构门禁证明约束的特定形状，另用真实调用验证用户可见结果。
 
-- 表结构来自 `public/schema`（不手抄 `CREATE TABLE`），PG 不可用时 `t.Skip` 不 mock；无外部中间件优先用内存替身：`cache.UseMemory(t)`、`queue.UseMemory(t)`、`mailer.NewMemorySender()`、`clock.NewFake(t0)`。
-- 先改实现再按新契约更新测试；按批验证节奏：改模块 → 改测试 → `go build ./internal/module/<mod>/...` → 模块单测 → `feature -run` 定向 → 模块 feature 整包（日常不顺手全仓 `go test ./...`）。
+从受影响目录查现有用例与夹具，例如 `rg -n '^func (Test|Benchmark)' 路径`。在 `public/test/architecture/` 和 `scripts/` 按职责查对应门禁，阅读全文确认覆盖范围、参数与副作用。运行范围按仓库「测试」和「流程」确定。
 
-## 高频门禁速查
+## 让断言指向需求
 
-| 门禁 | 排查要点 |
-|---|---|
-| `TestDTO*` | 文件名须为 `<域>_req.go` / `<域>_resp.go` |
-| `TestContractStructsAliasDTO` | `contract` 须用 `type X = dto.X` 别名，禁复制结构体 |
-| `TestCrossModuleOutboundAllowlist` / `TestServiceDownstreamContractFieldCap` | 禁假 `outbound` 二传手；单 Service 对同一下游 contract 字段 ≤ 2 |
-| `TestModelGormTags` / `TestRawSQL` / `TestTxBoundary` | model 不写列型、不增 `Raw/Exec`、多写同事务 |
-| `TestAdminTemplate*`（`template_authz_gate_test.go`） | 写动作须 `canAccess` 门控、读门禁页禁 `allowed=true`、禁残留权限码 |
-| `TestControlPlaneHasNoInlineStyle` | 控制面模板零 `style=` / `<style>` |
-| `TestHTTPClientSafetyRejectsUnlistedCustomTransport` / `TestNoBareHTTPClient` | 外部 HTTP 请求须用 `pkg/httpclient` 安全 Transport |
-| `check-write-attributes.sh` / `check-htmx-api.sh` / `check-write-fields.sh` | 写表单单 `hx-*` + target/swap；先 `go run ./cmd/write-contracts` |
-| `check-i18n-keys-seeded.sh` | key 为 1–15 字符扁平 ASCII，zh-CN / en-US 成对 |
-| `check-permission-gaps.sh` | 后台路由与 `sys_permission.sql` / `sys_casbin_rule.sql` 对齐 |
-| `check-service-db-boundary.sh` | `service` 不拼裸列名 `Update(map)`、不持 `*gorm.DB` |
-| `go run ./cmd/assetbuild -check` / `check-ts-typecheck.sh` | TS 零诊断、嵌入静态产物与源码一致 |
+- 用可独立观察的结果作比较，避免测试复写实现。失败分支同时看对外状态、内容与未发生的副作用。新增边界要能识别反例。
+- 门禁报错回到实际命中代码，区分职责越界、扫描器遗漏和台账漂移。生成物差异先查来源，避免为通过检查直接改输出或扩白名单。
+- 需要限定用例时使用 `go test 包路径 -run '用例表达式' -count=1 -v`，替换为实际包和函数。确认目标确实执行，分别说明跳过、未命中、环境限制与已验证行为。
 
-## 常用命令
-
-```bash
-go build ./internal/module/<mod>/...
-go test ./internal/module/<mod>/...
-go test ./public/test/<mod>/feature -run '<Case>'
-go test ./public/test/architecture -run '<Gate>'
-bash scripts/check-all.sh            # 明确需要全量门禁时（--with-db 含数据库组）
-```
+[AGENTS.md](../../../AGENTS.md) · 测试、流程、门禁

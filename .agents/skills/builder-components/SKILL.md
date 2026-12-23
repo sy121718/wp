@@ -1,36 +1,16 @@
 ---
 name: builder-components
-description: 新增或修改 go_wp 可视化组件：cmd/make-component、core.AtomSpec[P]、Jet/CSS、enhance.ts 资产构建与组件门禁。
+description: 新增或调整 go_wp 可视化组件、绑定与编辑器契约，核对预览、静态编译和交互增强。
 ---
 
 # 可视化组件
 
-## 先读
+## 先决定组件属于哪一层
 
-- [AGENTS.md](../../../AGENTS.md)「架构不变量 1/2/4/5」。
-- [docs/guide/builder-and-publishing.md](../../../docs/guide/builder-and-publishing.md)。
-- `pkg/builder/core/atom.go`、`cmd/make-component/main.go`。
+通用结构与渲染能力查 `pkg/builder/`，依赖应用业务的数据与扩展查 `internal/builder/`。沿同类组件追踪注册、属性、模板、样式和编辑器声明。需要新骨架或生成目录时，从 `cmd/` 查当前生成器及参数，先确认哪些产物由命令自动维护。
 
-## 核心规则
+- 从最终输出反推必要属性与绑定。动态数据查已有白名单来源和构建期契约，避免把查询逻辑写进文档或组件。区分初始蓝图与持续参与构建的模板。
+- 静态结构先独立成立。确有交互才引入增强，按实际加载方式检查重复挂载、隔离画布通信和资源归属。修改源文件后只刷新对应生成物。
+- 固定文档、站点、语言和资源快照，比较重复编译的字节。对照预览与发布，验证缺失绑定、默认值及交互未加载时仍有合理结果。若变化来自应用数据，回查依赖记录与失效范围。
 
-1. **脚手架与规范**：用 `go run ./cmd/make-component [-display "..."] [-hint "..."] [-interactive] [-ext] <name>` 生成骨架（小写字母开头、仅小写字母/数字、2–31 字符），定义 `core.Atom[P]` + `core.AtomSpec[P]` 并在 `init()` 注册组件与 `//go:embed` 模板；`jet.go` 只负责 `CompileCSS` / `BuildView`。
-2. **动态绑定与文案**：
-   - 动态字段经 `Node.Bindings` 存白名单字段/集合/媒体绑定（不是 Query DSL）；
-   - 模板用 `t("key", "中文兜底")`（≤15 字符扁平 ASCII），同步登记 `public/lang/{zh-CN,en-US}/<module>.json` 并跑 `go run ./cmd/lang-seed --accept --write`。
-3. **交互脚本与沙箱**：
-   - 交互逻辑写 `enhance.ts`（默认 `DeferViewport` 幂等导出），由 `cmd/assetbuild` 打包并自动维护 `.gitignore`；组件脚本不得直调 `htmx.*`。
-   - 编辑器画布预览 `iframe` 启用 `sandbox`（不透明源），父子通信仅走 `postMessage`（`TestIframeSandboxGate`）。
-4. **边界红线**：
-   - 构建期确定性输出（不写当前时间、随机数或不稳定 map 遍历），不做控制面 DB 写、不处理访客请求；
-   - 媒体统一走 `ctx.self.openMediaPicker(...)`；宽度用 `min()/clamp()` 防越界，hover 包 `@media (hover: hover)`。
-
-## 刷新与验收
-
-```bash
-go run ./cmd/gen-components
-go generate ./pkg/builder/... ./internal/builder/...
-go run ./cmd/assetbuild && go run ./cmd/assetbuild -check
-go test ./pkg/builder/... ./public/test/architecture -run TestIframeSandbox
-bash scripts/check-components-generated.sh && bash scripts/check-component-colors.sh
-bash scripts/check-frontend-naming.sh && bash scripts/check-static-scans.sh
-```
+[AGENTS.md](../../../AGENTS.md) · 架构不变量 1–7、取词与文案

@@ -1,39 +1,26 @@
 ---
 name: writing-gowp-modules
-description: 新增或扩展 go_wp 业务模块：目录六件套、单一 Deps、contract=dto 别名、组合根显式接线与边界红线。
+description: 新增或拆分 go_wp 业务域、设计模块契约、调整装配与依赖方向。
 ---
 
 # 编写 go_wp 模块
 
-## 先读
+## 按业务归属划边界
 
-- [AGENTS.md](../../../AGENTS.md)「分层判据」「架构不变量 8/9」。
-- [docs/guide/modules.md](../../../docs/guide/modules.md)、[internal/module/CLAUDE.md](../../../internal/module/CLAUDE.md)。
-- 装配样板：[inventory_router.go](../../../internal/module/inventory/inbound/http/inventory_router.go)。
+从用户动作找数据的拥有者、决策者和消费者。层归属表写清每处修改承担的职责。能在现有子域表达的变更就近完成，不因增加一个页面或动作拆一套包。
 
-## 操作清单
+在 `internal/module/` 找同职责实现，沿入口追到 service、model，再回看 `internal/routers/` 的实际构造顺序。旧代码与仓库规则冲突时，以规则确定目标形状。
 
-1. **目录六件套**：`contract/ dto/ enums/ model/ service/ inbound/http/`，按需加 `inbound/mcp`、`inbound/tasks`、`outbound/`。
-2. **契约直透**：`contract` 只放接口与 `type X = dto.X` 类型别名，禁止复制结构体与逐字段转换（`TestContractStructsAliasDTO`）。
-3. **单一 `<Mod>Deps` 与入口四件套**：
-   - `Deps` 直接声明 `Platform *platform.Platform` 与跨模块窄契约接口（不 import 他模块 `service`/`model`）；
-   - `inbound/http/<mod>_router.go` 暴露 `New<Mod>Module(d)`、`Link(d)`（晚接关键依赖缺失须 fail-closed）、`Setup()`、`Tasks()` 与 `Manifest() modulekit.Manifest`；
-   - 在 `internal/routers` 按依赖顺序显式装配（不反射、无全局单例）。
-4. **路由、数据与权限**：
-   - 同一模块一个主 Handle，按协议链注册 `.Page()` / `.Fragment()` / `.JSON()` / `.Stream()`；非 CRUD 动作拆 `<subresource>_handle.go`，列表流式导出复用 `pkg/utils/export` 拆 `*_export_handle.go`。
-   - 表放 `public/schema/tables/<mod>.sql`，词条放 `public/lang/{zh-CN,en-US}/<mod>.json`（`go run ./cmd/lang-seed --accept --write`），权限登记 `sys_permission.sql` / `sys_casbin_rule.sql`（及 `sys_menus.sql`）。
+拆控制器时逐项问哪一层有权决定结果。换语言或样式就要重算的界面成品由 Jet 生成，用户录入的真实译文仍是业务数据。检查 service 返回时分页、金额、比例和业务允许的动作是否已按需给齐。model 负责实际查询与聚合 SQL。别把整段页面加工搬进 service。
 
-## 边界红线
+多个结果可以各自原样交付时，控制器可直接编排多个服务，无需加一层转发。若必须跨结果匹配、合并计算或共享事务，定位负责该业务的 service，由它统筹。
 
-- **分层与数据访问**：`service` 不持 `*gorm.DB`、不取词、不拼 HTML；跨模块一次性批量取数本地计算（`ByIDs`/`ListAllBasic`，Fetch-First），单 `Service` 对同一下游 `contract` 字段 ≤ 2，不建假 `outbound` 二传手。
-- **类型复用**：请求/列表行与 `dto` 同形状时 `service` 直接复用 `dto`；仅当存在真实语义差异或加工转换（如掩码、外部解码、领域行为）时另建类型，替换后立即删除零引用旧类型。
-- **运行态与高并发**：业务时间用 `clock.Now(ctx)`，同请求复用查用 `reqscope.Once`；敏感配置加密存库并在缓存失效后经 `onChanged` 热刷新；公开高并发写入口配齐 PG Sequence/路径锁、`pkg/crypto/password.go` 限流与 429 速率限制。
+检查分级字段离开界面后还有什么业务意义。按来源和用途判断，别把视觉分档改名成状态塞进后端或共享 Go 函数。用户保存的主题与设计配置按业务输入处理，构建器按配置编译。
 
-## 验收
+## 用调用关系决定接口
 
-```bash
-go build ./internal/module/<mod>/...
-go test ./internal/module/<mod>/... ./public/test/<mod>/feature -run <Case>
-go test ./public/test/architecture -run 'TestContractStructsAliasDTO|TestModule|TestCrossModuleOutbound|TestServiceDownstreamContractFieldCap'
-bash scripts/check-contract-deps.sh && bash scripts/check-permission-gaps.sh
-```
+- 同域数据关联留在本模块。跨域从调用方实际需要的业务事实反推窄契约，优先复用轻量投影和批量读口。核对空集合、重复项与缺失关联的含义。
+- 沿依赖方向检查引擎是否认识了具体业务。需要扩展时看已有登记口，在组合根显式接线。画出真实依赖环后再考虑晚接，避免引入只有转发作用的适配层。
+- 新入口沿实际装配查到可达的路由、任务或其他消费者。验证调用方能拿到所需事实，依赖缺失时的行为也符合预期。
+
+[AGENTS.md](../../../AGENTS.md) · 分层判据、架构不变量 8/9、流程
