@@ -66,3 +66,45 @@ func (m *Model) InsertPurchaseReturnItemsTx(ctx context.Context, tx *gorm.DB, ro
 	}
 	return tx.WithContext(ctx).Create(&rows).Error
 }
+
+// SumReceivedQtyByOrderTx 在事务内按 SKU 汇总指定采购单已收货数量。
+func (m *Model) SumReceivedQtyByOrderTx(ctx context.Context, tx *gorm.DB, projectID, orderID string) (map[string]int, error) {
+	var rows []struct {
+		SKUCode string `gorm:"column:sku_code"`
+		Qty     int    `gorm:"column:qty"`
+	}
+	err := tx.WithContext(ctx).Table("inventory_purchase_receipt_items AS i").
+		Select("UPPER(i.sku_code) AS sku_code, COALESCE(SUM(i.quantity), 0) AS qty").
+		Joins("JOIN inventory_purchase_receipts AS r ON r.id = i.receipt_id").
+		Where("r.order_id = ? AND r.project_id = ?", orderID, projectID).
+		Group("UPPER(i.sku_code)").Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]int, len(rows))
+	for _, r := range rows {
+		out[r.SKUCode] = r.Qty
+	}
+	return out, nil
+}
+
+// SumReturnedQtyByOrderTx 在事务内按 SKU 汇总指定采购单历史已退货数量。
+func (m *Model) SumReturnedQtyByOrderTx(ctx context.Context, tx *gorm.DB, projectID, orderID string) (map[string]int, error) {
+	var rows []struct {
+		SKUCode string `gorm:"column:sku_code"`
+		Qty     int    `gorm:"column:qty"`
+	}
+	err := tx.WithContext(ctx).Table("inventory_purchase_return_items AS i").
+		Select("UPPER(i.sku_code) AS sku_code, COALESCE(SUM(i.quantity), 0) AS qty").
+		Joins("JOIN inventory_purchase_returns AS r ON r.id = i.return_id").
+		Where("r.order_id = ? AND r.project_id = ?", orderID, projectID).
+		Group("UPPER(i.sku_code)").Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]int, len(rows))
+	for _, r := range rows {
+		out[r.SKUCode] = r.Qty
+	}
+	return out, nil
+}

@@ -3,7 +3,9 @@ package paymenthttp
 import (
 	"io"
 	"net/http"
+	"strings"
 
+	"go_wp/internal/middleware/builtin"
 	paymentdto "go_wp/internal/module/payment/dto"
 	"go_wp/internal/module/payment/enums"
 	"go_wp/internal/module/payment/outbound"
@@ -14,10 +16,24 @@ import (
 	"go_wp/pkg/web"
 )
 
+func enforcePaymentSiteProject(c *web.Ctx, projectID *string) bool {
+	if trustedProjectID, _, _, _, ok := builtin.SiteScopeFromCtx(c); ok && trustedProjectID != "" {
+		if strings.TrimSpace(*projectID) != "" && *projectID != trustedProjectID {
+			c.AbortWithStatus(http.StatusForbidden)
+			return false
+		}
+		*projectID = trustedProjectID
+	}
+	return true
+}
+
 func (h *paymentHandle) Methods(c *web.Ctx) {
 	q, err := binding.ParseQuery[paymentdto.AvailableQuery](c)
 	if err != nil {
 		view.FailScene(c, "payment", paymentenums.Err(paymentenums.Invalid))
+		return
+	}
+	if !enforcePaymentSiteProject(c, &q.ProjectID) {
 		return
 	}
 	data, err := h.service.ListAvailableChannels(c.Request().Context(), q)

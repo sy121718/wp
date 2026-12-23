@@ -2,7 +2,6 @@ package orderservice
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"time"
 
@@ -241,7 +240,6 @@ func (s *Service) ListCouponRedemptions(ctx context.Context, req *orderdto.Coupo
 			ID: e.ID, CouponID: e.CouponID, Code: e.Code,
 			OrderID: e.OrderID, OrderNo: e.OrderNo,
 			DiscountAmount: e.DiscountAmount,
-			DiscountLabel:  fmt.Sprintf("%s 元", centsToYuanLabel(e.DiscountAmount)),
 			UserID:         e.UserID,
 			CreateTime:     utils.NewJSONTime(e.CreateTime),
 		})
@@ -272,7 +270,7 @@ func (s *Service) ValidateCoupon(ctx context.Context, req *orderdto.CouponValida
 	res = &orderdto.CouponValidateResp{
 		CouponID: e.ID, Code: e.Code, Name: e.Name,
 		DiscountType: e.DiscountType, DiscountValue: e.DiscountValue,
-		Subtotal: subtotal, Total: subtotal, TotalLabel: centsToYuanLabel(subtotal),
+		Subtotal: subtotal, Total: subtotal,
 	}
 	if reason := couponRuleCheck(e, subtotal, now); reason != "" {
 		res.Message = reason
@@ -291,10 +289,7 @@ func (s *Service) ValidateCoupon(ctx context.Context, req *orderdto.CouponValida
 	d := couponDiscount(e, subtotal)
 	res.Usable = true
 	res.DiscountAmount = d
-	res.DiscountLabel = couponDiscountLabel(e)
 	res.Total = subtotal - d
-	res.TotalLabel = centsToYuanLabel(res.Total)
-	res.Message = fmt.Sprintf("优惠码可用，已抵扣 %s 元", centsToYuanLabel(d))
 	return res, nil
 }
 
@@ -309,10 +304,8 @@ func toCouponResp(e *ordermodel.CouponEntity, now time.Time) *orderdto.CouponRes
 		ID:       e.ID, ProjectID: e.ProjectID,
 		Code: e.Code, Name: e.Name,
 		DiscountType: e.DiscountType, DiscountValue: e.DiscountValue,
-		DiscountLabel:    couponDiscountLabel(e),
-		MinSubtotal:      e.MinSubtotal,
-		MinSubtotalLabel: fmt.Sprintf("%s 元", centsToYuanLabel(e.MinSubtotal)),
-		MaxUses:          e.MaxUses,
+		MinSubtotal:  e.MinSubtotal,
+		MaxUses:      e.MaxUses,
 		UsedCount:        e.UsedCount,
 		PerUserLimit:     e.PerUserLimit,
 		StartsAt:         utils.NewJSONTimePtr(e.StartsAt),
@@ -441,16 +434,6 @@ func couponRuleCheck(e *ordermodel.CouponEntity, subtotal int64, now time.Time) 
 	return ""
 }
 
-func couponDiscountLabel(e *ordermodel.CouponEntity) string {
-	if e == nil {
-		return ""
-	}
-	if e.DiscountType == ordermodel.CouponTypePercent {
-		return fmt.Sprintf("减 %d%%", e.DiscountValue)
-	}
-	return fmt.Sprintf("减 %s 元", centsToYuanLabel(e.DiscountValue))
-}
-
 func couponState(e *ordermodel.CouponEntity, now time.Time) string {
 	if e == nil {
 		return ""
@@ -468,7 +451,7 @@ func couponState(e *ordermodel.CouponEntity, now time.Time) string {
 	return orderenums.CouponStateEnabled
 }
 
-func (s *Service) redeemCouponTx(ctx context.Context, tx *gorm.DB, e *ordermodel.CouponEntity, orderID uint64, orderNo string, discount int64, userID *uint64, now time.Time) (err error) {
+func (s *Service) redeemCouponTx(ctx context.Context, tx *gorm.DB, e *ordermodel.CouponEntity, orderID uint64, orderNo string, subtotal, discount int64, userID *uint64, now time.Time) (err error) {
 	if e == nil {
 		return nil
 	}
@@ -480,7 +463,7 @@ func (s *Service) redeemCouponTx(ctx context.Context, tx *gorm.DB, e *ordermodel
 		return orderenums.Err(orderenums.ErrCouponNotFound)
 	}
 	e = locked
-	if reason := couponRuleCheck(e, e.MinSubtotal, now); reason != "" {
+	if reason := couponRuleCheck(e, subtotal, now); reason != "" {
 		return orderenums.Err(reason)
 	}
 	if e.PerUserLimit > 0 && userID != nil {

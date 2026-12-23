@@ -1,6 +1,10 @@
 package orderhttp
 
 import (
+	"net/http"
+	"strings"
+
+	"go_wp/internal/middleware/builtin"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	usercontract "go_wp/internal/module/user/contract"
@@ -10,6 +14,17 @@ import (
 
 	"go_wp/pkg/web"
 )
+
+func enforceVisitorSiteProject(c *web.Ctx, projectID *string) bool {
+	if trustedProjectID, _, _, _, ok := builtin.SiteScopeFromCtx(c); ok && trustedProjectID != "" {
+		if strings.TrimSpace(*projectID) != "" && *projectID != trustedProjectID {
+			c.AbortWithStatus(http.StatusForbidden)
+			return false
+		}
+		*projectID = trustedProjectID
+	}
+	return true
+}
 
 type PublicHandle struct {
 	svc ordercontract.VisitorOrderPort
@@ -23,6 +38,9 @@ func (h *PublicHandle) VisitorList(c *web.Ctx) {
 	req, err := binding.ParseQuery[orderdto.VisitorOrderListReq](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
+		return
+	}
+	if !enforceVisitorSiteProject(c, &req.ProjectID) {
 		return
 	}
 	req.UserID = visitorOrderUserID(c)
@@ -39,6 +57,9 @@ func (h *PublicHandle) VisitorDetail(c *web.Ctx) {
 		pageview.FailParam(c, "order")
 		return
 	}
+	if !enforceVisitorSiteProject(c, &req.ProjectID) {
+		return
+	}
 	req.UserID = visitorOrderUserID(c)
 	data, err := h.svc.GetVisitorOrder(c.Request().Context(), req)
 	if err != nil {
@@ -51,6 +72,9 @@ func (h *PublicHandle) VisitorReturnable(c *web.Ctx) {
 	req, err := binding.ParseQuery[orderdto.VisitorOrderDetailReq](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
+		return
+	}
+	if !enforceVisitorSiteProject(c, &req.ProjectID) {
 		return
 	}
 	req.UserID = visitorOrderUserID(c)
@@ -67,6 +91,9 @@ func (h *PublicHandle) VisitorReturns(c *web.Ctx) {
 		pageview.FailParam(c, "order")
 		return
 	}
+	if !enforceVisitorSiteProject(c, &req.ProjectID) {
+		return
+	}
 	req.UserID = visitorOrderUserID(c)
 	data, err := h.svc.ListVisitorReturns(c.Request().Context(), req)
 	if err != nil {
@@ -79,6 +106,9 @@ func (h *PublicHandle) VisitorRequestReturn(c *web.Ctx) {
 	req, err := binding.ParseForm[orderdto.ReturnRequestReq](c)
 	if err != nil {
 		pageview.FailParam(c, "order")
+		return
+	}
+	if !enforceVisitorSiteProject(c, &req.ProjectID) {
 		return
 	}
 	req.UserID = visitorOrderUserID(c)

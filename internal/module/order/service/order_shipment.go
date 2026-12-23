@@ -266,10 +266,12 @@ func (s *Service) planShipment(ctx context.Context, tx *gorm.DB, projectID strin
 			order = append(order, k)
 		}
 	}
+	totalByItem := make(map[uint64]int, len(order))
 	for _, k := range order {
 		entry := merged[k]
 		item := entry.item
-		if shipped[item.ID]+entry.quantity > item.Quantity {
+		totalByItem[item.ID] += entry.quantity
+		if shipped[item.ID]+totalByItem[item.ID] > item.Quantity {
 			return nil, nil, orderenums.Err(orderenums.ErrShipQuantityExceeded)
 		}
 		plan = append(plan, *entry)

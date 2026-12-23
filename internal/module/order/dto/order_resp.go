@@ -12,8 +12,6 @@ type OrderResp struct {
 	OrderNo   string `json:"orderNo"`
 	Status    string `json:"status"`
 
-	StatusTone string `json:"-"`
-
 	ItemQty             int   `json:"itemQty,omitempty"`
 	ShippedQty          int   `json:"shippedQty,omitempty"`
 	PackageCount        int   `json:"packageCount,omitempty"`
@@ -162,12 +160,10 @@ type CouponResp struct {
 	ProjectID        string          `json:"projectId"`
 	Code             string          `json:"code"`
 	Name             string          `json:"name"`
-	DiscountType     string          `json:"discountType"`
-	DiscountValue    int64           `json:"discountValue"`
-	DiscountLabel    string          `json:"discountLabel"`
-	MinSubtotal      int64           `json:"minSubtotal"`
-	MinSubtotalLabel string          `json:"minSubtotalLabel"`
-	MaxUses          int             `json:"maxUses"`
+	DiscountType  string          `json:"discountType"`
+	DiscountValue int64           `json:"discountValue"`
+	MinSubtotal   int64           `json:"minSubtotal"`
+	MaxUses       int             `json:"maxUses"`
 	UsedCount        int             `json:"usedCount"`
 	PerUserLimit     int             `json:"perUserLimit"`
 	StartsAt         *utils.JSONTime `json:"startsAt"`
@@ -198,11 +194,9 @@ type CouponValidateResp struct {
 	DiscountType   string `json:"discountType"`
 	DiscountValue  int64  `json:"discountValue"`
 	DiscountAmount int64  `json:"discountAmount"`
-	DiscountLabel  string `json:"discountLabel"`
 	Subtotal       int64  `json:"subtotal"`
 
-	Total      int64  `json:"total"`
-	TotalLabel string `json:"totalLabel"`
+	Total int64 `json:"total"`
 
 	Message string `json:"message"`
 	Usable  bool   `json:"usable"`
@@ -215,7 +209,6 @@ type CouponRedemptionResp struct {
 	OrderID        uint64         `json:"orderId"`
 	OrderNo        string         `json:"orderNo"`
 	DiscountAmount int64          `json:"discountAmount"`
-	DiscountLabel  string         `json:"discountLabel"`
 	UserID         *uint64        `json:"userId"`
 	CreateTime     utils.JSONTime `json:"createTime"`
 }

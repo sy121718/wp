@@ -3,7 +3,6 @@ package orderhttp
 import (
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 
 	orderdto "go_wp/internal/module/order/dto"
@@ -105,11 +104,6 @@ func orderListHref(listQuery string) string {
 	return "/admin/orders?" + listQuery
 }
 
-func orderDetailHref(projectID string, filter orderdto.OrderPageFilter, orderID uint64) string {
-	href := "/admin/orders/detail?" + orderFilterQuery(projectID, filter)
-	return href + "&orderId=" + strconv.FormatUint(orderID, 10)
-}
-
 // orderDetailFilterOf 把详情查询还原成列表筛选（返回列表时回到同一批行）。
 func orderDetailFilterOf(q *orderdto.OrderDetailPageQuery) orderdto.OrderPageFilter {
 	return orderdto.OrderPageFilter{
@@ -126,10 +120,10 @@ func (h *Handle) newDetailPageResp(c *web.Ctx, projectID string,
 	listQuery := orderFilterQuery(projectID, filter)
 	return &orderdto.OrderDetailPageResp{
 		Title: orderenums.OrdersHeading, SelectedProject: projectID,
-		OrderStatusLabel: orderStatusLabelFunc(c),
-		CreatedViaFacts:  statusLabelFacts(createdViaValues, orderenums.CreatedViaLabel),
-		CountryLabel:     countryLabelFunc(c, h.dict),
-		ListQuery:        listQuery, ListHref: orderListHref(listQuery),
+		OrderStatusLabels: orderAllStatusLabelFacts(nil),
+		CreatedViaFacts:   statusLabelFacts(createdViaValues, orderenums.CreatedViaLabel),
+		CountryLabel:      countryLabelFunc(c, h.dict),
+		ListQuery:         listQuery, ListHref: orderListHref(listQuery),
 	}
 }
 

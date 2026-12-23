@@ -56,7 +56,7 @@ func TestPaymentAdminTemplatesContract(t *testing.T) {
 		},
 		{
 			file:     "drawers/channel_config_form.html",
-			contains: []string{`{{yield drawerOpen(`, `{{yield drawerClose(`, `name="fieldKey"`, `name="fieldValue"`},
+			contains: []string{`<x-drawer`, `</x-drawer>`, `name="fieldKey"`, `name="fieldValue"`},
 			// 抽屉片段必须单根 form（drawer_shell 提供），模板里不再自己写 <form>。
 			absent: []string{`<form`},
 		},

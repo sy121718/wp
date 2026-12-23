@@ -76,17 +76,13 @@ type PurchaseOrderViewResp struct {
 	ReceivedQuantity    int
 	OutstandingQuantity int
 	ProgressPercent     int
+	Lines               []PurchaseOrderLineViewResp
 
-	OutstandingTone string
-
-	ProgressLabel string
-	Lines         []PurchaseOrderLineViewResp
-
-	// 整单额外费用（已格式化）：详情页展示，收货时按整单件数摊进单位到岸成本。
-	ShippingFeeText string
-	TaxFeeText      string
-	OtherFeeText    string
-	HasFees         bool
+	// 整单额外费用：详情页展示，收货时按整单件数摊进单位到岸成本。
+	ShippingFee float64
+	TaxFee      float64
+	OtherFee    float64
+	HasFees     bool
 
 	RequestID string
 }
@@ -99,12 +95,10 @@ type PurchaseOrderLineViewResp struct {
 	Quantity            int
 	ReceivedQuantity    int
 	OutstandingQuantity int
-	UnitPrice           string
+	UnitPrice           float64
 	Remark              string
 
 	Open bool
-
-	OutstandingTone string
 }
 
 // SourceOptionViewResp 只交货源事实；选项文案由模板按请求语言组合。
@@ -143,7 +137,7 @@ type DraftLineViewResp struct {
 	UnitPrice  string
 }
 
-// BuildOrderView 把订单响应映射成渲染视图（纯格式转换，不含业务规则）。
+// BuildOrderView 把订单响应映射成渲染视图（纯数据投影，展示格式归模板）。
 func BuildOrderView(o *PurchaseOrderResp) PurchaseOrderViewResp {
 	lines := make([]PurchaseOrderLineViewResp, 0, len(o.Lines))
 	for _, l := range o.Lines {
@@ -151,10 +145,9 @@ func BuildOrderView(o *PurchaseOrderResp) PurchaseOrderViewResp {
 			ID: l.ID, SKUCode: l.SKUCode,
 			Quantity: l.Quantity, ReceivedQuantity: l.ReceivedQuantity,
 			OutstandingQuantity: l.OutstandingQuantity,
-			UnitPrice:           FormatMoney(l.UnitPrice),
+			UnitPrice:           l.UnitPrice,
 			Remark:              l.Remark,
 			Open:                l.OutstandingQuantity > 0,
-			OutstandingTone:     OutstandingTone(l.OutstandingQuantity),
 		})
 	}
 	return PurchaseOrderViewResp{
@@ -166,31 +159,17 @@ func BuildOrderView(o *PurchaseOrderResp) PurchaseOrderViewResp {
 		Remark: o.Remark, OperatorID: o.OperatorID,
 		TotalQuantity: o.TotalQuantity, ReceivedQuantity: o.ReceivedQuantity,
 		OutstandingQuantity: o.OutstandingQuantity, ProgressPercent: o.ProgressPercent,
-		OutstandingTone: OutstandingTone(o.OutstandingQuantity),
-
-		ProgressLabel:   FormatInt(o.ProgressPercent) + "%",
-		Lines:           lines,
-		ShippingFeeText: FormatMoney(o.ShippingFee),
-		TaxFeeText:      FormatMoney(o.TaxFee),
-		OtherFeeText:    FormatMoney(o.OtherFee),
-		HasFees:         o.ShippingFee > 0 || o.TaxFee > 0 || o.OtherFee > 0,
-		RequestID:       NewRequestID(),
+		Lines:       lines,
+		ShippingFee: o.ShippingFee,
+		TaxFee:      o.TaxFee,
+		OtherFee:    o.OtherFee,
+		HasFees:     o.ShippingFee > 0 || o.TaxFee > 0 || o.OtherFee > 0,
+		RequestID:   NewRequestID(),
 	}
-}
-
-// OutstandingTone 是未收数量的显示分档（纯展示）。
-func OutstandingTone(outstanding int) string {
-	if outstanding > 0 {
-		return "warn"
-	}
-	return "ok"
 }
 
 // FormatMoney 是金额的定点两位显示（纯展示，不做运算）。
 func FormatMoney(v float64) string { return strconv.FormatFloat(v, 'f', 2, 64) }
-
-// FormatInt 是整数的十进制显示。
-func FormatInt(v int) string { return strconv.Itoa(v) }
 
 // NewRequestID 生成幂等请求号（给收货等写操作的前端表单用）。
 func NewRequestID() string { return uuid.NewString() }

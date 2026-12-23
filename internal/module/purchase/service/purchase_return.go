@@ -19,6 +19,7 @@ import (
 type PurchaseReturnReq struct {
 	ProjectID     string
 	OrderID       string
+	SourceID      string
 	WarehouseID   string
 	Reason        string
 	Lines         []PurchaseReturnLine
@@ -71,19 +72,42 @@ func (s *Service) ReturnPurchase(ctx context.Context, req *PurchaseReturnReq) (s
 				fxID = order.FXRateID
 			}
 		}
+		sourceID := sourceOf(order, req)
+		if sourceID == "" {
+			return purchaseenums.Err(purchaseenums.ErrInvalidParam)
+		}
+		reqBySKU := make(map[string]int, len(req.Lines))
 		for _, l := range req.Lines {
-			if l.Quantity <= 0 {
+			code := strings.ToUpper(strings.TrimSpace(l.SKUCode))
+			if code == "" || l.Quantity <= 0 {
 				return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 			}
+			reqBySKU[code] += l.Quantity
 			unit := 0.0
 			if l.UnitCost != nil {
 				unit = *l.UnitCost
 			}
 			baseTotal += unit * float64(l.Quantity)
 		}
+		if order != nil {
+			receivedBySKU, rerr := s.m.SumReceivedQtyByOrderTx(ctx, tx, pid, order.ID)
+			if rerr != nil {
+				return rerr
+			}
+			returnedBySKU, rerr := s.m.SumReturnedQtyByOrderTx(ctx, tx, pid, order.ID)
+			if rerr != nil {
+				return rerr
+			}
+			for code, qty := range reqBySKU {
+				remaining := receivedBySKU[code] - returnedBySKU[code]
+				if qty > remaining {
+					return purchaseenums.Err(purchaseenums.ErrInvalidParam)
+				}
+			}
+		}
 		ret := &purchasemodel.PurchaseReturnEntity{
 			ID: returnID, ProjectID: pid, ReturnNo: "RET-" + returnID[:8],
-			SourceID: sourceOf(order, req), WarehouseID: wh.ID,
+			SourceID: sourceID, WarehouseID: wh.ID,
 			Currency: currency, FXRate: fxRate, FXRateID: fxID, BaseTotal: baseTotal,
 			Reason: strings.TrimSpace(req.Reason), AttachmentIDs: jsonIDs64(req.AttachmentIDs),
 			OperatorID: strings.TrimSpace(req.OperatorID), OperatorName: strings.TrimSpace(req.OperatorName),
@@ -98,10 +122,15 @@ func (s *Service) ReturnPurchase(ctx context.Context, req *PurchaseReturnReq) (s
 		items := make([]*purchasemodel.PurchaseReturnItemEntity, 0, len(req.Lines))
 		stockLines := make([]inventorydto.StockChangeLineReq, 0, len(req.Lines))
 		for _, l := range req.Lines {
+			unit := 0.0
+			if l.UnitCost != nil {
+				unit = *l.UnitCost
+			}
+			lineBase := unit * float64(l.Quantity)
 			items = append(items, &purchasemodel.PurchaseReturnItemEntity{
 				ID: uuid.NewString(), ReturnID: returnID, ProjectID: pid,
 				SKUCode: strings.ToUpper(strings.TrimSpace(l.SKUCode)), Quantity: l.Quantity,
-				UnitCost: l.UnitCost, BaseAmount: baseTotal, CreateTime: now,
+				UnitCost: l.UnitCost, BaseAmount: lineBase, CreateTime: now,
 			})
 			stockLines = append(stockLines, inventorydto.StockChangeLineReq{
 				SKUCode: l.SKUCode, WarehouseID: wh.ID, Quantity: l.Quantity, CostPrice: l.UnitCost,
@@ -130,7 +159,7 @@ func sourceOf(order *purchasemodel.PurchaseOrderEntity, req *PurchaseReturnReq) 
 	if order != nil {
 		return order.SourceID
 	}
-	return strings.TrimSpace(req.ProjectID)
+	return strings.TrimSpace(req.SourceID)
 }
 
 func atoiSafe(raw string) int {

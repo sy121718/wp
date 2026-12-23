@@ -27,22 +27,20 @@ func (s *Service) Initiate(ctx context.Context, in *paymentdto.InitiateReq) (*pa
 	if in == nil || in.ProjectID == "" || in.OrderID == 0 || in.OrderNo == "" || in.AmountMinor <= 0 || !outbound.KnownCurrency(in.Currency) {
 		return nil, paymentenums.Err(paymentenums.Invalid)
 	}
-	var channel model.Channel
+	channel, err := s.channelCached(ctx, in.ProjectID, in.ChannelCode)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, paymentenums.Err(paymentenums.Missing)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !available(channel, in.Currency, in.AmountMinor) || !countryAllowed(channel, in.Shipping.Country) || s.gateways[channel.Driver] == nil {
+		return nil, paymentenums.Err(paymentenums.Invalid)
+	}
 	var row model.Transaction
 	inserted := false
 	isRetry := false
-	err := s.store.Transaction(ctx, in.ProjectID, func(tx *gorm.DB) error {
-		var err error
-		channel, err = s.store.ChannelTx(tx, in.ProjectID, in.ChannelCode, false)
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return paymentenums.Err(paymentenums.Missing)
-		}
-		if err != nil {
-			return err
-		}
-		if !available(channel, in.Currency, in.AmountMinor) || !countryAllowed(channel, in.Shipping.Country) || s.gateways[channel.Driver] == nil {
-			return paymentenums.Err(paymentenums.Invalid)
-		}
+	err = s.store.Transaction(ctx, in.ProjectID, func(tx *gorm.DB) error {
 		now := time.Now()
 		row = model.Transaction{ID: uuid.NewString(), ProjectID: in.ProjectID, OrderID: in.OrderID, OrderNo: in.OrderNo, ChannelID: channel.ID, ChannelCode: channel.Code, Driver: channel.Driver, Kind: "charge", Status: "pending", Currency: strings.ToUpper(in.Currency), AmountMinor: in.AmountMinor, IdempotencyKey: chargeKey(in.OrderNo), ActionPayload: map[string]any{}, FeeRateBPS: channel.FeeRateBPS, FeeFixedCents: channel.FeeFixedCents, CreateTime: now, UpdateTime: now}
 		inserted, err = s.store.InsertTransactionTx(tx, &row)
@@ -154,13 +152,26 @@ func (s *Service) Initiate(ctx context.Context, in *paymentdto.InitiateReq) (*pa
 	}
 	finish, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 	defer cancel()
+	alreadySucceeded := false
 	if err := s.store.Transaction(finish, row.ProjectID, func(tx *gorm.DB) error {
+		// 二阶段写回先锁行：避免早到的支付成功 webhook 被滞后的 requires_action 覆盖回未支付。
+		cur, lerr := s.store.TransactionTx(tx, row.ProjectID, row.IdempotencyKey, true)
+		if lerr != nil {
+			return lerr
+		}
+		if cur.Status == "succeeded" {
+			alreadySucceeded = true
+			return s.store.AppendWebhookTx(tx, gatewayInitiateLog(cur, started, 200, ""))
+		}
 		if err := s.store.UpdateTransactionTx(tx, &row); err != nil {
 			return err
 		}
 		return s.store.AppendWebhookTx(tx, gatewayInitiateLog(row, started, 200, ""))
 	}); err != nil {
 		return nil, err
+	}
+	if alreadySucceeded {
+		return &paymentdto.PaymentAction{Type: paymentdto.ActionNone}, nil
 	}
 	if channel.Driver == "mock" {
 		if flow, _ := channel.PublicConfig["flow"].(string); flow == "instant" {
@@ -397,7 +408,19 @@ func (s *Service) logGatewayInitiateFailure(ctx context.Context, row model.Trans
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 	defer cancel()
 	status, _ := facing.StatusOf(failure)
+	_, idempotent := s.gateways[row.Driver].(outbound.IdempotentInitiator)
 	err := s.store.Transaction(ctx, row.ProjectID, func(tx *gorm.DB) error {
+		if !idempotent {
+			// 非幂等驱动建单失败且尚未生成动作时，将交易置 failed 以便客户重试换新键，避免卡死在 pending。
+			if cur, lerr := s.store.TransactionTx(tx, row.ProjectID, row.IdempotencyKey, true); lerr == nil && cur.Status == "pending" && cur.ActionType == "" {
+				cur.Status = "failed"
+				cur.ErrorCode = errorCode
+				cur.UpdateTime = time.Now()
+				if uerr := s.store.UpdateTransactionTx(tx, &cur); uerr != nil {
+					return uerr
+				}
+			}
+		}
 		return s.store.AppendWebhookTx(tx, gatewayInitiateLog(row, started, status, errorCode))
 	})
 	if err != nil {

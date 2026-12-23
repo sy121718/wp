@@ -111,11 +111,6 @@ func (h *ProductHandle) UpdateDetailTemplateURL(c *web.Ctx) (web.Result, error) 
 	return web.Success(), nil
 }
 
-// ProductDetailTemplatePage 渲染商品详情页模板管理页。
-func (h *ProductHandle) ProductDetailTemplatePage(c *web.Ctx) (web.Result, error) {
-	return h.renderProductDetailTemplatePage(c, nil)
-}
-
 // ProductDetailTemplatePageWithSites 返回注入工程站点读口的商品详情页模板管理页处理器。
 func (h *ProductHandle) ProductDetailTemplatePageWithSites(sites projectcontract.SiteReader) web.ResultHandler {
 	return func(c *web.Ctx) (web.Result, error) {

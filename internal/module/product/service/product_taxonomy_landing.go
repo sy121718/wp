@@ -63,14 +63,6 @@ func taxonomyArchivePath(entityType, slug string) string {
 	return "/" + entityType + "/" + s
 }
 
-func taxonomyPreviewURL(projectID, kind, entityID string) string {
-	q := url.Values{}
-	q.Set("project", projectID)
-	q.Set("kind", kind)
-	q.Set("id", entityID)
-	return "/admin/product-taxonomy/preview?" + q.Encode()
-}
-
 func taxonomyWorkbenchURL(instanceID, entityType, entityID, projectID string) string {
 	instanceID = strings.TrimSpace(instanceID)
 	if instanceID == "" {
@@ -233,11 +225,6 @@ func QueryTaxonomyLanding(ctx context.Context, deps DetailTemplateDeps, projectI
 		EntityID:    strings.TrimSpace(entityID),
 		Kind:        normKind,
 		ArchivePath: taxonomyArchivePath(entityType, slug),
-		PreviewURL:  taxonomyPreviewURL(projectID, normKind, entityID),
-		ApplyURL:    "/admin/product-taxonomy/apply-template",
-		PublishURL:  "/admin/product-taxonomy/publish",
-		VisualURL:   "/admin/product-taxonomy/visual",
-		ResetURL:    "/admin/product-taxonomy/reset",
 	}
 	if !ok || deps.Instances == nil || deps.Templates == nil || strings.TrimSpace(entityID) == "" {
 		return view

@@ -203,9 +203,12 @@ func TestProductSQLBaselineCasesMatchProduction(t *testing.T) {
 	ids := baselineProductIDs(t, db, projectID, 10)
 
 	var capturedSQL string
+	var capturedSQLs []string
 	var capturedVars []any
 	capture := func(tx *gorm.DB) {
-		capturedSQL = tx.Statement.SQL.String()
+		sqlStr := tx.Statement.SQL.String()
+		capturedSQL = sqlStr
+		capturedSQLs = append(capturedSQLs, sqlStr)
 		capturedVars = append([]any(nil), tx.Statement.Vars...)
 	}
 	if err := db.Callback().Query().After("gorm:query").Register("baseline:capture", capture); err != nil {
@@ -263,7 +266,7 @@ func TestProductSQLBaselineCasesMatchProduction(t *testing.T) {
 	} {
 		t.Run(tc.label+" 排序同源", func(t *testing.T) {
 			c := baselineCaseByLabel(t, cases, tc.label)
-			capturedSQL, capturedVars = "", nil
+			capturedSQL, capturedSQLs, capturedVars = "", nil, nil
 			if err := tc.run(); err != nil {
 				t.Fatalf("生产查询失败：%v", err)
 			}
@@ -271,13 +274,21 @@ func TestProductSQLBaselineCasesMatchProduction(t *testing.T) {
 			if len(aliases) == 0 {
 				aliases = []string{""}
 			}
+			// 主分页查询之后可能跟按页批量聚合回填 SQL，优先挑出包含 ORDER BY 的主查询语句核对。
+			targetSQL := capturedSQL
+			for _, s := range capturedSQLs {
+				if strings.Contains(s, "ORDER BY "+aliases[0]) {
+					targetSQL = s
+					break
+				}
+			}
 			// 分页层和最终输出层都要保留同一组排序键，不能只核对其中一处。
 			for _, alias := range aliases {
-				start := strings.Index(capturedSQL, "ORDER BY "+alias)
+				start := strings.Index(targetSQL, "ORDER BY "+alias)
 				if start < 0 {
-					t.Fatalf("没抓到生产 ORDER BY %s：%s", alias, capturedSQL)
+					t.Fatalf("没抓到生产 ORDER BY %s：%s", alias, targetSQL)
 				}
-				want, got := orderClause(c.sql), strings.ReplaceAll(orderClause(capturedSQL[start:]), alias, "")
+				want, got := orderClause(c.sql), strings.ReplaceAll(orderClause(targetSQL[start:]), alias, "")
 				if want == "" || got == "" {
 					t.Fatalf("ORDER BY 子句没解析出来：基线 %q / 生产 %q", want, got)
 				}

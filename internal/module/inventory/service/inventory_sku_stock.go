@@ -12,6 +12,7 @@ import (
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
+	"go_wp/pkg/rls"
 )
 
 var _ inventorycontract.SKUStockContract = (*Service)(nil)
@@ -77,6 +78,9 @@ func (s *Service) Reserve(ctx context.Context, ref inventorycontract.Ref, lines 
 	}
 	var out []*inventorycontract.ReserveResult
 	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if serr := rls.ScopeTx(tx, pid); serr != nil {
+			return serr
+		}
 		rows, terr := s.sellableStockRowsTx(ctx, tx, pid, normalizeSKUCodes(codes), sellable)
 		if terr != nil {
 			return terr
@@ -87,7 +91,7 @@ func (s *Service) Reserve(ctx context.Context, ref inventorycontract.Ref, lines 
 		}
 		now := time.Now().UTC()
 		for _, p := range plan {
-			affected, uerr := s.m.UpdateStockReservedTx(ctx, tx, p.stockID, p.quantity, now)
+			affected, uerr := s.m.UpdateStockReservedTx(ctx, tx, pid, p.stockID, p.quantity, now)
 			if uerr != nil {
 				return uerr
 			}
@@ -122,12 +126,14 @@ func (s *Service) ReleaseLines(ctx context.Context, projectID string, lines []*i
 	}
 	now := time.Now().UTC()
 	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if serr := rls.ScopeTx(tx, pid); serr != nil {
+			return serr
+		}
 		for _, l := range lines {
-			if _, uerr := s.m.UpdateStockReservedTx(ctx, tx, l.StockID, -l.Quantity, now); uerr != nil {
+			if _, uerr := s.m.UpdateStockReservedTx(ctx, tx, pid, l.StockID, -l.Quantity, now); uerr != nil {
 				return uerr
 			}
 		}
-		_ = pid
 		return nil
 	})
 }

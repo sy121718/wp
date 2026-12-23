@@ -265,7 +265,8 @@ func (m *OrderModel) GetByRequestID(ctx context.Context, projectID string, reque
 	}
 	e = &OrderEntity{}
 	if err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&OrderEntity{}).Where("project_id = ? AND request_id = ?", projectID, requestID).First(e).Error
+		// 显式带上 request_id <> '' 匹配部分唯一索引 uk_orders_request_id。
+		return tx.Model(&OrderEntity{}).Where("request_id <> '' AND project_id = ? AND request_id = ?", projectID, requestID).First(e).Error
 	}); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil

@@ -83,7 +83,11 @@ func (s *Service) createAftersaleTx(ctx context.Context, tx *gorm.DB, order *ord
 	if delta := order.CustomerShippingFee - order.ShippingTotal; delta > 0 {
 		maxRefund += delta
 	}
-	if req.RefundAmount > maxRefund {
+	alreadyRefunded, rerr := s.orders.SumOrderCommittedRefundTx(ctx, tx, order.ProjectID, order.ID)
+	if rerr != nil {
+		return 0, rerr
+	}
+	if req.RefundAmount > 0 && alreadyRefunded+req.RefundAmount > maxRefund {
 		return 0, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	now := time.Now().UTC()

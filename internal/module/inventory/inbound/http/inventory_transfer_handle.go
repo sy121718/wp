@@ -49,7 +49,7 @@ func (h *Handle) InventoryTransfersPage(c *web.Ctx) {
 	}
 	data, err := h.transfersData(c, query)
 	if err != nil {
-		pageview.RenderPage(c, InventoryTransfersPageTemplate, inventoryPageErrorData(c, inventoryMetaTransfers, err))
+		pageview.RenderPage(c, InventoryTransfersPageTemplate, inventoryPageErrorData(c, err))
 		return
 	}
 	pageview.RenderPage(c, InventoryTransfersPageTemplate, data)

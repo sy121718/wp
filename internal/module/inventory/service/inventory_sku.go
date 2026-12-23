@@ -47,6 +47,9 @@ func (s *Service) CreateSKU(ctx context.Context, req *inventorydto.CreateSKUReq)
 		CreateTime: now, UpdateTime: now,
 	}
 	if uerr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if serr := rls.ScopeTx(tx, projectID); serr != nil {
+			return serr
+		}
 		if _, gerr := s.m.GetSKUTx(ctx, tx, projectID, code); gerr == nil {
 			return inventoryenums.Err(inventoryenums.ErrWarehouseSKUCodeTaken)
 		} else if !errors.Is(gerr, gorm.ErrRecordNotFound) {

@@ -71,6 +71,9 @@ func (s *Service) CreateWarehouse(ctx context.Context, req *inventorydto.CreateW
 	// 查重、是否首个仓（默认）、建行与清旧默认必须在同一事务：
 	// 事务外查重会在并发建同编码时把唯一冲突裸露成 500。
 	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if serr := rls.ScopeTx(tx, projectID); serr != nil {
+			return serr
+		}
 		if taken, cerr := s.m.CodeExistsTx(ctx, tx, projectID, code, ""); cerr != nil {
 			return cerr
 		} else if taken {
@@ -186,6 +189,9 @@ func (s *Service) UpdateWarehouse(ctx context.Context, req *inventorydto.UpdateW
 	promoteDefault := req.IsDefault != nil && *req.IsDefault && !e.IsDefault
 	// 整行保存与设默认必须同事务：分开提交会在中间态留下「旧默认已清、新默认未置」。
 	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if serr := rls.ScopeTx(tx, e.ProjectID); serr != nil {
+			return serr
+		}
 		if uerr := s.m.UpdateWarehouseTx(ctx, tx, e); uerr != nil {
 			return uerr
 		}

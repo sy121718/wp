@@ -30,7 +30,7 @@ func (h *Handle) InventoryMovementsPage(c *web.Ctx) {
 	}
 	data, err := h.movementsData(c, query)
 	if err != nil {
-		pageview.RenderPage(c, InventoryMovementsPageTemplate, inventoryPageErrorData(c, inventoryMetaMovements, err))
+		pageview.RenderPage(c, InventoryMovementsPageTemplate, inventoryPageErrorData(c, err))
 		return
 	}
 	pageview.RenderPage(c, InventoryMovementsPageTemplate, data)

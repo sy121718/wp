@@ -253,7 +253,7 @@ func (s *Service) applyReservations(ctx context.Context, tx *gorm.DB, projectID 
 			continue
 		}
 		delta := op.sign * t.delta
-		affected, uerr := s.m.UpdateStockReservedTx(ctx, tx, row.ID, delta, now)
+		affected, uerr := s.m.UpdateStockReservedTx(ctx, tx, projectID, row.ID, delta, now)
 		if uerr != nil {
 			return nil, uerr
 		}

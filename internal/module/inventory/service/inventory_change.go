@@ -658,7 +658,10 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 			}
 			after := before + delta
 			if after < 0 {
-
+				return inventoryenums.Err(inventoryenums.ErrStockInsufficient)
+			}
+			// 非发货出库（如手动出库、采购退货出库）与手动盘点调库存，不能把在库量压到已预占数量之下。
+			if !isShipOut(it) && (it.direction == inventoryenums.DirectionOut || it.direction == inventoryenums.DirectionAdjust) && after < e.ReservedQuantity {
 				return inventoryenums.Err(inventoryenums.ErrStockInsufficient)
 			}
 			switched := false
@@ -719,13 +722,17 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 	return out, nil
 }
 
-// writeStockCostsTx 回写库存成本：默认显式覆盖；加权调用按移动加权平均合并，避免高价进货冲掉旧成本。
+// writeStockCostsTx 回写库存成本：只对入库/盘点调整生效，出库流水（如采购退货）绝不覆写全仓加权平均成本；
+// 加权调用按移动加权平均合并，避免高价进货冲掉旧成本。
 func (s *Service) writeStockCostsTx(ctx context.Context, tx *gorm.DB, items []changeItem,
 	keys []stockKey, locked map[stockKey]*inventorymodel.StockEntity,
 	costs map[stockKey]float64, weighted bool, now time.Time) error {
 	for _, k := range keys {
 		cost, ok := costs[k]
 		if !ok {
+			continue
+		}
+		if !hasCostUpdatingDirection(items, k) {
 			continue
 		}
 		prev := locked[k]
@@ -740,6 +747,15 @@ func (s *Service) writeStockCostsTx(ctx context.Context, tx *gorm.DB, items []ch
 		prev.CostPrice = &final
 	}
 	return nil
+}
+
+func hasCostUpdatingDirection(items []changeItem, k stockKey) bool {
+	for _, it := range items {
+		if it.key == k && it.direction != inventoryenums.DirectionOut {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Service) finishChange(ctx context.Context, projectID, direction string, out *changeOutcome) *inventorydto.StockChangeResp {

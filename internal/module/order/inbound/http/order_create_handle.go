@@ -1,7 +1,6 @@
 package orderhttp
 
 import (
-	"fmt"
 	"sort"
 	"strconv"
 	"strings"
@@ -69,7 +68,7 @@ func (h *Handle) OrderCreateSubmit(c *web.Ctx) {
 		return
 	}
 	form.Normalize()
-	req, fieldErrs := orderCreateReqFromForm(c, form)
+	req, fieldErrs := orderCreateReqFromForm(form)
 	if len(fieldErrs) > 0 {
 		orderWriteFail(c, createFormFieldError(fieldErrs))
 		return
@@ -139,10 +138,9 @@ func (h *Handle) render(c *web.Ctx, form orderdto.OrderNewFormResp, pageErr stri
 		form.Items = []orderdto.OrderNewItemRow{{}}
 	}
 
-	tr := orderTr(c)
 	countries := h.countryList(c)
-	shipCountries := countryOptionViews(tr, countries, form.Ship.Country)
-	billCountries := countryOptionViews(tr, countries, form.Bill.Country)
+	shipCountries := countryOptionViews(countries, form.Ship.Country)
+	billCountries := countryOptionViews(countries, form.Bill.Country)
 
 	view := &orderdto.OrderNewPageResp{
 		Projects:        projects,
@@ -161,7 +159,7 @@ func (h *Handle) render(c *web.Ctx, form orderdto.OrderNewFormResp, pageErr stri
 		ShipCountries: shipCountries,
 		BillCountries: billCountries,
 
-		CurrencyOptions: currencyOptionViews(tr, h.currencyList(c), form.Currency),
+		CurrencyOptions: currencyOptionViews(h.currencyList(c), form.Currency),
 
 		Err: pageErr,
 
@@ -170,8 +168,6 @@ func (h *Handle) render(c *web.Ctx, form orderdto.OrderNewFormResp, pageErr stri
 	}
 	pageview.RenderPage(c, OrderNewPageTemplate, view)
 }
-
-const countryNoneLabelKey = orderenums.OrderNewFieldCountryNone
 
 func (h *Handle) countryList(c *web.Ctx) []sysconfigcontract.CountryOption {
 	if h.dict == nil {
@@ -197,7 +193,7 @@ func (h *Handle) currencyList(c *web.Ctx) []sysconfigcontract.DictOption {
 
 const currencyDictType = "currency"
 
-func currencyOptionViews(tr translate, currencies []sysconfigcontract.DictOption, submitted string) []orderdto.CountryOptionResp {
+func currencyOptionViews(currencies []sysconfigcontract.DictOption, submitted string) []orderdto.CountryOptionResp {
 	def := strings.ToUpper(strings.TrimSpace(i18n.GetDefaultCurrency()))
 	selected := strings.ToUpper(strings.TrimSpace(submitted))
 	if selected == "" {
@@ -205,8 +201,9 @@ func currencyOptionViews(tr translate, currencies []sysconfigcontract.DictOption
 	}
 	out := make([]orderdto.CountryOptionResp, 0, len(currencies)+2)
 	out = append(out, orderdto.CountryOptionResp{
-		Label:    tr(orderenums.OrderNewFieldCurrencyUse, "用站点默认币") + "（" + def + "）",
-		Selected: selected == "" || selected == def,
+		Label:     def,
+		Selected:  selected == "" || selected == def,
+		IsDefault: true,
 	})
 	hit := false
 	for _, o := range currencies {
@@ -230,13 +227,13 @@ func currencyOptionViews(tr translate, currencies []sysconfigcontract.DictOption
 	return out
 }
 
-func countryOptionViews(tr translate, countries []sysconfigcontract.CountryOption, submitted string) []orderdto.CountryOptionResp {
+func countryOptionViews(countries []sysconfigcontract.CountryOption, submitted string) []orderdto.CountryOptionResp {
 	selected := orderdto.NormalizeCountryCode(submitted)
 	if selected == "" {
 		selected = orderdto.NormalizeCountryCode(i18n.GetDefaultCountry())
 	}
 	out := make([]orderdto.CountryOptionResp, 0, len(countries)+2)
-	out = append(out, orderdto.CountryOptionResp{Label: tr(countryNoneLabelKey, "（不填写）"), Selected: selected == ""})
+	out = append(out, orderdto.CountryOptionResp{Selected: selected == ""})
 	hit := false
 	for _, o := range countries {
 		code := strings.TrimSpace(o.Code)
@@ -259,7 +256,6 @@ func countryOptionViews(tr translate, countries []sysconfigcontract.CountryOptio
 
 func (h *Handle) candidateViews(c *web.Ctx, projectID string,
 	skus []*productdto.VariantOptionResp) []orderdto.SkuOptionResp {
-	tr := orderTr(c)
 	avail := map[string]int{}
 	if h.availability != nil && len(skus) > 0 {
 		ids := make([]string, 0, len(skus))
@@ -281,12 +277,15 @@ func (h *Handle) candidateViews(c *web.Ctx, projectID string,
 		if sku == nil || sku.VariantID == "" {
 			continue
 		}
-
-		label := fmt.Sprintf("%s · %s · ¥%.2f", sku.ProductName, sku.SKUCode, sku.Price)
-		if n, ok := avail[sku.VariantID]; ok {
-			label += "（" + fmt.Sprintf(tr(orderenums.OrderNewOptionAvailable, "可用 %s"), strconv.Itoa(n)) + "）"
-		}
-		out = append(out, orderdto.SkuOptionResp{ID: sku.VariantID, Label: label})
+		n, hasAvail := avail[sku.VariantID]
+		out = append(out, orderdto.SkuOptionResp{
+			ID:           sku.VariantID,
+			ProductName:  sku.ProductName,
+			SKUCode:      sku.SKUCode,
+			Price:        sku.Price,
+			HasAvailable: hasAvail,
+			Available:    n,
+		})
 	}
 	return out
 }
@@ -302,27 +301,25 @@ func orderCreateRowCount(raw string) int {
 	return n
 }
 
-// orderCreateReqFromForm 把已绑定的表单投影成 service 请求，并收集字段级错误。
-// 字段级错误的词条按请求语言取词，所以留在控制器；service 侧的业务校验不重复。
-func orderCreateReqFromForm(c *web.Ctx, form *orderdto.AdminOrderCreateFormReq) (*orderdto.CreateOrderReq, map[string]string) {
+// orderCreateReqFromForm 把已绑定的表单投影成 service 请求，并收集字段级错误词条 key。
+func orderCreateReqFromForm(form *orderdto.AdminOrderCreateFormReq) (*orderdto.CreateOrderReq, map[string]string) {
 	fieldErrs := map[string]string{}
-	tr := orderTr(c)
 
 	if form.CustomerEmail == "" {
-		fieldErrs["customerEmail"] = tr(orderenums.ErrCustomerEmailRequired, orderenums.ErrCustomerEmailRequired)
+		fieldErrs["customerEmail"] = orderenums.ErrCustomerEmailRequired
 	} else if !strings.Contains(form.CustomerEmail, "@") || len(form.CustomerEmail) < 3 {
-		fieldErrs["customerEmail"] = tr(orderenums.ErrCustomerEmailInvalid, orderenums.ErrCustomerEmailInvalid)
+		fieldErrs["customerEmail"] = orderenums.ErrCustomerEmailInvalid
 	}
 
 	if form.ItemsTooMany {
-		fieldErrs["items"] = tr(orderenums.ErrItemLimitExceeded, orderenums.ErrItemLimitExceeded)
+		fieldErrs["items"] = orderenums.ErrItemLimitExceeded
 	} else if len(form.Items) == 0 {
-		fieldErrs["items"] = tr(orderenums.ErrItemsRequired, orderenums.ErrItemsRequired)
+		fieldErrs["items"] = orderenums.ErrItemsRequired
 	}
 
 	shippingTotal, shipErr := orderdto.ParseYuanCents(form.ShippingTotal)
 	if shipErr != nil {
-		fieldErrs["shippingTotal"] = tr(orderenums.OrderNewFieldShipTotalInvalid, orderenums.OrderNewFieldShipTotalInvalid)
+		fieldErrs["shippingTotal"] = orderenums.OrderNewFieldShipTotalInvalid
 	}
 
 	billing := form.Billing

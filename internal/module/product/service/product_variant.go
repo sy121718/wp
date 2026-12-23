@@ -77,14 +77,13 @@ func (s *Service) UpdateVariant(ctx context.Context, req *productdto.UpdateVaria
 	if req == nil || req.ID == "" {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
-	v, err := s.m.GetVariant(ctx, req.ID)
-	if err != nil {
-		return nil, mapNotFound(err)
-	}
-
 	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
+	}
+	v, err := s.m.GetVariantScoped(ctx, req.ID, projectID)
+	if err != nil {
+		return nil, mapNotFound(err)
 	}
 	if req.SKUCode != nil {
 		code := strings.TrimSpace(*req.SKUCode)
@@ -691,27 +690,6 @@ func (s *Service) VariantSKUCodes(ctx context.Context, projectID string, variant
 	}
 	for _, v := range entities {
 		out[v.ID] = v.SKUCode
-	}
-	return out, nil
-}
-
-// VariantSKULines 返回变体 → SKU 构成（sku_code → 每件用量）。
-func (s *Service) VariantSKULines(ctx context.Context, projectID string, variantIDs []string) (map[string]map[string]int, error) {
-	out := make(map[string]map[string]int, len(variantIDs))
-	if len(variantIDs) == 0 {
-		return out, nil
-	}
-	entities, err := s.m.ListVariantsByIDs(ctx, variantIDs, projectID)
-	if err != nil {
-		return nil, err
-	}
-	for _, v := range entities {
-		lines := productmodel.DecodeSKULines(v.SKULines)
-		bySKU := make(map[string]int, len(lines))
-		for _, l := range lines {
-			bySKU[l.SKUCode] = l.Qty
-		}
-		out[v.ID] = bySKU
 	}
 	return out, nil
 }

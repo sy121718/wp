@@ -2,10 +2,13 @@ package orderservice
 
 import (
 	"context"
+	"math"
+	"math/big"
 	"sort"
 	"strings"
 	"time"
 
+	inventorycontract "go_wp/internal/module/inventory/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	ordermodel "go_wp/internal/module/order/model"
 	productcontract "go_wp/internal/module/product/contract"
@@ -34,7 +37,8 @@ func overviewRange(fromRaw, toRaw string) (string, string) {
 	return fromRaw, toRaw
 }
 
-// OrderOverview 组装订单概览页（已结算 / 预估两组 + 利润瀑布 + 拆解 + 趋势 + 清单）。
+// OrderOverview 组装订单概览首屏数据（KPI + 销售趋势 + 默认周期结算 Tab），
+// 利润瀑布、拆解、风险明细与滞销榜由 OrderOverviewTab 在切入非默认 Tab 时按需加载。
 func (s *Service) OrderOverview(ctx context.Context, projectID, fromRaw, toRaw, grain, paymentMethod, utmSource string) (*orderdto.OrderOverviewPageResp, error) {
 	pid, err := s.settingsProjectID(ctx, projectID)
 	if err != nil {
@@ -46,10 +50,6 @@ func (s *Service) OrderOverview(ctx context.Context, projectID, fromRaw, toRaw, 
 		return nil, rerr
 	}
 	filter := ordermodel.OrderOverviewFilter{PaymentMethod: paymentMethod, UTMSource: utmSource}
-	settled, serr := s.orders.OverviewOrders(ctx, pid, from, to, true, 2000, filter)
-	if serr != nil {
-		return nil, serr
-	}
 	open, oerr := s.orders.OverviewOrders(ctx, pid, from, to, false, 2000, filter)
 	if oerr != nil {
 		return nil, oerr
@@ -81,37 +81,70 @@ func (s *Service) OrderOverview(ctx context.Context, projectID, fromRaw, toRaw, 
 		out.SettledProfitChg = overviewChange(out.SettledProfit, prev.Total.Profit)
 		out.SettledOrderCountChg = overviewChange(out.SettledOrderCount, prev.Total.Orders)
 	}
+	s.batchEstimateOverviewProfits(ctx, pid, open)
 	var estRevenue, estProfit int64
 	for _, r := range open {
-		estRevenue += r.Total + r.CustomerShipping
-		estProfit += r.ProfitAmount
-	}
-	// 预估利润未终结：用订单行成本估算并回填到行，供清单与商品概览读取。
-	for _, r := range open {
-		if est, eerr := s.EstimateProfit(ctx, pid, r.OrderID); eerr == nil {
-			r.ProfitAmount = est
-		}
-	}
-	estProfit = 0
-	for _, r := range open {
+		estRevenue += overviewRowRevenue(r)
 		estProfit += r.ProfitAmount
 	}
 	out.EstimatedOrderCount, out.EstimatedRevenue, out.EstimatedProfit = int64(len(open)), estRevenue, estProfit
 	if prevOpen, perr := s.orders.OverviewOrders(ctx, pid, prevFrom, prevTo, false, 2000, filter); perr == nil {
 		var prevEstimated int64
 		for _, r := range prevOpen {
-			prevEstimated += r.Total + r.CustomerShipping
+			prevEstimated += overviewRowRevenue(r)
 		}
 		out.EstimatedRevenueChg = overviewChange(out.EstimatedRevenue, prevEstimated)
 	}
-	out.ProfitWaterfall = settlementWaterfall(out.Settlement.Total)
-	out.ByPayment = breakdownBy(settled, func(r *ordermodel.OrderOverviewRow) string { return r.PaymentMethod }, "oePayAll")
-	out.BySource = breakdownBy(settled, func(r *ordermodel.OrderOverviewRow) string { return r.CreatedVia }, "oeSourceAll")
-	out.EstimatedOrders = rankByProfit(open, 10)
 	out.TrendGrain, out.TrendPoints = s.productTrendPoints(ctx, pid, from, to)
 	s.fillTrendPrev(ctx, pid, fromRaw, toRaw, out.TrendPoints)
-	out.LossOrders = lossOrders(settled)
-	out.SlowProducts = s.slowProducts(ctx, pid, from, to)
+	return out, nil
+}
+
+// OrderOverviewTab 按需组装订单概览单个懒加载 Tab（waterfall / risk / slow）。
+func (s *Service) OrderOverviewTab(ctx context.Context, tab, projectID, fromRaw, toRaw, grain, paymentMethod, utmSource string) (*orderdto.OrderOverviewPageResp, error) {
+	pid, err := s.settingsProjectID(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	fromRaw, toRaw = overviewRange(fromRaw, toRaw)
+	from, to, rerr := normalizeRangeWindow(fromRaw, toRaw, time.Now())
+	if rerr != nil {
+		return nil, rerr
+	}
+	filter := ordermodel.OrderOverviewFilter{PaymentMethod: paymentMethod, UTMSource: utmSource}
+	out := &orderdto.OrderOverviewPageResp{
+		SelectedProject: pid, From: fromRaw, To: toRaw, Currency: orderCurrency(),
+		FilterPayment: strings.TrimSpace(paymentMethod), FilterSource: strings.TrimSpace(utmSource),
+	}
+	switch strings.TrimSpace(tab) {
+	case "waterfall":
+		settled, serr := s.orders.OverviewOrders(ctx, pid, from, to, true, 2000, filter)
+		if serr != nil {
+			return nil, serr
+		}
+		summary, err := s.settlementSummaryWith(ctx, pid, fromRaw, toRaw, grain, filter)
+		if err != nil {
+			return nil, err
+		}
+		out.SettledRevenue = summary.Total.Revenue
+		out.ProfitWaterfall = settlementWaterfall(summary.Total)
+		out.ByPayment = breakdownBy(settled, func(r *ordermodel.OrderOverviewRow) string { return r.PaymentMethod }, "oePayAll")
+		out.BySource = breakdownBy(settled, func(r *ordermodel.OrderOverviewRow) string { return r.CreatedVia }, "oeSourceAll")
+	case "risk":
+		settled, serr := s.orders.OverviewOrders(ctx, pid, from, to, true, 2000, filter)
+		if serr != nil {
+			return nil, serr
+		}
+		open, oerr := s.orders.OverviewOrders(ctx, pid, from, to, false, 2000, filter)
+		if oerr != nil {
+			return nil, oerr
+		}
+		s.batchEstimateOverviewProfits(ctx, pid, open)
+		out.EstimatedOrders = rankByProfit(open, 10)
+		out.LossOrders = lossOrders(settled)
+	case "slow":
+		out.SlowProducts = s.slowProducts(ctx, pid, from, to)
+	}
 	return out, nil
 }
 
@@ -634,17 +667,17 @@ func (s *Service) attributeDictionary(ctx context.Context, projectID string) (ma
 	return names, labels
 }
 
-// settlementWaterfall 展示同一份冻结结算数据的利润分解。
+// settlementWaterfall 展示同一份冻结结算数据的利润分解（只交词条键与数值事实，中文兜底归模板）。
 func settlementWaterfall(total orderdto.SettlementPeriod) []*orderdto.OverviewRankRow {
 	items := []struct {
-		label, sub string
-		value      int64
+		label string
+		value int64
 	}{
-		{"owNetSales", "净销售额", total.Revenue},
-		{"oeWfCost", "出库成本", -total.OutboundCost},
-		{"oeWfShip", "实际运费", -total.ShippingCost},
-		{"oeWfFee", "手续费及其他", -total.Fees},
-		{"oeWfProfit", "利润", total.Profit},
+		{"owNetSales", total.Revenue},
+		{"oeWfCost", -total.OutboundCost},
+		{"oeWfShip", -total.ShippingCost},
+		{"oeWfFee", -total.Fees},
+		{"oeWfProfit", total.Profit},
 	}
 	var maxAbs int64
 	for _, it := range items {
@@ -663,7 +696,7 @@ func settlementWaterfall(total orderdto.SettlementPeriod) []*orderdto.OverviewRa
 			v = -v
 		}
 		out = append(out, &orderdto.OverviewRankRow{
-			Label: it.label, Sub: it.sub, Value: it.value, ValueText: centsText(it.value),
+			Label: it.label, Value: it.value, ValueText: centsText(it.value),
 			SharePct: utils.ShareBarWidth(float64(v), float64(maxAbs)),
 		})
 	}
@@ -686,8 +719,9 @@ func breakdownBy(rows []*ordermodel.OrderOverviewRow, key func(*ordermodel.Order
 			by[k] = row
 		}
 		row.Orders++
-		row.Sales += r.Total + r.CustomerShipping
-		total += r.Total + r.CustomerShipping
+		rev := overviewRowRevenue(r)
+		row.Sales += rev
+		total += rev
 	}
 	out := make([]*orderdto.OverviewDimensionRow, 0, len(by))
 	for _, row := range by {
@@ -698,6 +732,82 @@ func breakdownBy(rows []*ordermodel.OrderOverviewRow, key func(*ordermodel.Order
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Sales > out[j].Sales })
 	return out
+}
+
+// overviewRowRevenue 按主币种实收基数口径计算单笔订单收入：Total/BaseTotal 已含初始运费，
+// 仅叠加 customer_shipping_fee 与 shipping_total 的更正差额，绝不双算运费。
+func overviewRowRevenue(r *ordermodel.OrderOverviewRow) int64 {
+	if r == nil {
+		return 0
+	}
+	rate := big.NewRat(1, 1)
+	if r.FXRate != nil && *r.FXRate > 0 {
+		if parsed := new(big.Rat).SetFloat64(*r.FXRate); parsed != nil {
+			rate = parsed
+		}
+	}
+	base := r.BaseTotal
+	if base == 0 && r.Total != 0 {
+		base = convertCents(r.Total, rate)
+	}
+	if delta := r.CustomerShipping - r.ShippingTotal; delta != 0 {
+		base += convertCents(delta, rate)
+	}
+	return base
+}
+
+// batchEstimateOverviewProfits 一次性批量加载在途订单行与 SKU 加权单位成本，避免概览页循环 N+1。
+func (s *Service) batchEstimateOverviewProfits(ctx context.Context, projectID string, open []*ordermodel.OrderOverviewRow) {
+	if len(open) == 0 {
+		return
+	}
+	orderIDs := make([]uint64, 0, len(open))
+	for _, r := range open {
+		orderIDs = append(orderIDs, r.OrderID)
+	}
+	allItems, err := s.items.ListByOrderIDs(ctx, orderIDs)
+	if err != nil {
+		for _, r := range open {
+			r.ProfitAmount = overviewRowRevenue(r)
+		}
+		return
+	}
+	itemsByOrder := make(map[uint64][]*ordermodel.OrderItemEntity, len(open))
+	seenSKU := make(map[string]struct{})
+	skuLines := make([]inventorycontract.SKULine, 0, len(allItems))
+	for _, it := range allItems {
+		itemsByOrder[it.OrderID] = append(itemsByOrder[it.OrderID], it)
+		for _, l := range ordermodel.DecodeSKULines(it.SKULines) {
+			key := strings.ToUpper(strings.TrimSpace(l.SKUCode))
+			if key == "" {
+				continue
+			}
+			if _, ok := seenSKU[key]; !ok {
+				seenSKU[key] = struct{}{}
+				skuLines = append(skuLines, inventorycontract.SKULine{SKUCode: key, Quantity: 1})
+			}
+		}
+	}
+	var unitCosts map[string]float64
+	if s.inventory != nil && len(skuLines) > 0 {
+		if m, cerr := s.inventory.EstimateCost(ctx, inventorycontract.Ref{ProjectID: projectID, RefID: "overview"}, skuLines); cerr == nil {
+			unitCosts = m
+		}
+	}
+	for _, r := range open {
+		var cost float64
+		for _, it := range itemsByOrder[r.OrderID] {
+			for _, l := range ordermodel.DecodeSKULines(it.SKULines) {
+				key := strings.ToUpper(strings.TrimSpace(l.SKUCode))
+				if unit, ok := unitCosts[key]; ok {
+					cost += unit * float64(l.Qty*it.Quantity)
+				} else if unit, ok := unitCosts[l.SKUCode]; ok {
+					cost += unit * float64(l.Qty*it.Quantity)
+				}
+			}
+		}
+		r.ProfitAmount = overviewRowRevenue(r) - int64(math.Round(cost*100))
+	}
 }
 
 // rankByProfit 预估利润清单（预估口径）：低利润在前。

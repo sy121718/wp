@@ -46,32 +46,45 @@ func cleanNotifyTemplate(raw string) string {
 // GetOrderNotifySettings 读订单通知设置；无行或未配置通知模板时给默认映射。
 func (s *Service) GetOrderNotifySettings(ctx context.Context, projectID string) (*orderdto.OrderNotifySettingsResp, error) {
 	out := defaultOrderNotifySettings()
-	if s == nil || s.orders == nil || strings.TrimSpace(projectID) == "" {
+	pid := strings.TrimSpace(projectID)
+	if s == nil || s.orders == nil || pid == "" {
 		return out, nil
 	}
-	row, err := s.orders.GetSettings(ctx, projectID)
+	now := time.Now()
+	s.settingsMu.RLock()
+	if entry, ok := s.notifySettingsCache[pid]; ok && now.Before(entry.expires) {
+		v := entry.val
+		s.settingsMu.RUnlock()
+		return &v, nil
+	}
+	s.settingsMu.RUnlock()
+	row, err := s.orders.GetSettings(ctx, pid)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return out, nil
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, err
 		}
-		return nil, err
+	} else {
+		var rawMap map[string]any
+		if len(row.NotifyTemplates) > 0 && json.Unmarshal(row.NotifyTemplates, &rawMap) == nil && len(rawMap) > 0 {
+			var p orderNotifyTemplatesPayload
+			if json.Unmarshal(row.NotifyTemplates, &p) == nil {
+				out.PendingTemplate = p.PendingTemplate
+				out.PaidTemplate = p.PaidTemplate
+				out.ProcessingTemplate = p.ProcessingTemplate
+				out.ShippedTemplate = p.ShippedTemplate
+				out.CompletedTemplate = p.CompletedTemplate
+				out.CancelledTemplate = p.CancelledTemplate
+				out.RefundedTemplate = p.RefundedTemplate
+				out.NoteTemplate = p.NoteTemplate
+			}
+		}
 	}
-	var rawMap map[string]any
-	if len(row.NotifyTemplates) == 0 || json.Unmarshal(row.NotifyTemplates, &rawMap) != nil || len(rawMap) == 0 {
-		return out, nil
+	s.settingsMu.Lock()
+	if s.notifySettingsCache == nil {
+		s.notifySettingsCache = make(map[string]cachedOrderNotifySettings)
 	}
-	var p orderNotifyTemplatesPayload
-	if err := json.Unmarshal(row.NotifyTemplates, &p); err != nil {
-		return out, nil
-	}
-	out.PendingTemplate = p.PendingTemplate
-	out.PaidTemplate = p.PaidTemplate
-	out.ProcessingTemplate = p.ProcessingTemplate
-	out.ShippedTemplate = p.ShippedTemplate
-	out.CompletedTemplate = p.CompletedTemplate
-	out.CancelledTemplate = p.CancelledTemplate
-	out.RefundedTemplate = p.RefundedTemplate
-	out.NoteTemplate = p.NoteTemplate
+	s.notifySettingsCache[pid] = cachedOrderNotifySettings{val: *out, expires: now.Add(orderSettingsCacheTTL)}
+	s.settingsMu.Unlock()
 	return out, nil
 }
 
@@ -100,12 +113,18 @@ func (s *Service) SaveOrderNotifySettings(ctx context.Context, projectID string,
 		return err
 	}
 	now := time.Now().UTC()
-	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {
+	if err := s.orders.Transaction(ctx, func(tx *gorm.DB) error {
 		if err := s.orders.UpsertNotifyTemplatesTx(ctx, tx, projectID, raw, now); err != nil {
 			return err
 		}
 		return s.orders.InsertOrderSettingAuditTx(ctx, tx, projectID, "order_notify", operatorID, operatorName, now)
-	})
+	}); err != nil {
+		return err
+	}
+	s.settingsMu.Lock()
+	delete(s.notifySettingsCache, projectID)
+	s.settingsMu.Unlock()
+	return nil
 }
 
 // OrderNotifyTemplateOptions 交可选的通知模板清单（来自 mail 模板库，按 key 去重）。

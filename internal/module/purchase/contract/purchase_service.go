@@ -33,8 +33,6 @@ type PurchaseService interface {
 		projects []projectcontract.ProjectResp, listQuery string) (*purchasedto.PurchaseDetailPageResp, error)
 	// OrderFinancePanel 单次校验归属并返回关联非冲销账单与付款（按需页签加载）。
 	OrderFinancePanel(ctx context.Context, projectID, orderID string) (*purchasedto.OrderFinancePanelResp, error)
-	// OrderFinanceRecords 精确返回某采购单关联的非冲销账单与付款（按需页签加载）。
-	OrderFinanceRecords(ctx context.Context, projectID, orderID string) ([]purchasedto.OrderBillView, []purchasedto.OrderPaymentView, error)
 	// OrderReturnViews 返回某采购单关联的退货记录（按需页签加载）。
 	OrderReturnViews(ctx context.Context, projectID, orderID string) ([]purchasedto.OrderReturnView, error)
 	PurchaseReceiptPage(ctx context.Context, req *purchasedto.GetPurchaseOrderReq, projectID string,

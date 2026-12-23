@@ -11,9 +11,6 @@ type VariantWarehouseStockPort interface {
 	// VariantSKUCodes 返回变体 → 主 SKU 编码（变体自身编码）。
 	VariantSKUCodes(ctx context.Context, projectID string, variantIDs []string) (byVariant map[string]string, err error)
 
-	// VariantSKULines 返回变体 → SKU 构成（sku_code → 每件用量）。
-	VariantSKULines(ctx context.Context, projectID string, variantIDs []string) (byVariant map[string]map[string]int, err error)
-
 	// VariantIDsBySKUCode 返回引用该 SKU 编码的变体 id（按 sku_lines 反查）。
 	VariantIDsBySKUCode(ctx context.Context, projectID, skuCode string) (variantIDs []string, err error)
 

@@ -95,7 +95,7 @@ func (h *CustomerHandle) ListCustomers(c *web.Ctx) {
 
 	res, err := h.svc.ListCustomers(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "user", err)
+		pageview.FailScene(c, userCustomerErrScene, err)
 		return
 	}
 	response.Success(c, res)
@@ -114,7 +114,7 @@ func (h *CustomerHandle) GetCustomer(c *web.Ctx) {
 	}
 	res, err := h.svc.GetCustomer(c.Request().Context(), id)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "user", err)
+		pageview.FailScene(c, userCustomerErrScene, err)
 		return
 	}
 	response.Success(c, res)

@@ -33,7 +33,7 @@ type OrderListPageResp struct {
 	StatusTabs []StatusTabResp
 	CountsAll  int64
 
-	OrderStatusLabel func(string) string
+	OrderStatusLabels map[string]StatusLabelFact
 
 	CountryLabel func(string) string
 
@@ -81,8 +81,8 @@ type OrderDetailPageResp struct {
 	SelectedProject string
 	Order           *OrderDetailResp
 
-	OrderStatusLabel func(string) string
-	CreatedViaFacts  map[string]StatusLabelFact
+	OrderStatusLabels map[string]StatusLabelFact
+	CreatedViaFacts   map[string]StatusLabelFact
 
 	CountryLabel func(string) string
 
@@ -140,15 +140,20 @@ type OrderNewPageResp struct {
 
 // SkuOptionResp 是建单页可选 SKU 的渲染数据。
 type SkuOptionResp struct {
-	ID    string
-	Label string
+	ID           string
+	ProductName  string
+	SKUCode      string
+	Price        float64
+	HasAvailable bool
+	Available    int
 }
 
 // CountryOptionResp 是国家 / 币种下拉项的渲染数据。
 type CountryOptionResp struct {
-	Code     string
-	Label    string
-	Selected bool
+	Code      string
+	Label     string
+	Selected  bool
+	IsDefault bool
 }
 
 // OrderNewItemRowResp 是建单页明细行的渲染数据。

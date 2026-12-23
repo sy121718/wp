@@ -126,22 +126,6 @@ func (s *Service) packageViews(ctx context.Context, projectID string, orderID ui
 	return out
 }
 
-// orderFeeLabel 费用类型 → 词条 key + 中文兜底（key 交给模板取词）。
-func orderFeeLabel(kind string) [2]string {
-	if v, ok := orderFeeLabels[kind]; ok {
-		return v
-	}
-	return [2]string{"oeFeeOther", "其他费用"}
-}
-
-// orderFeeLabels 费用类型 → 词条 key + 中文兜底。
-var orderFeeLabels = map[string][2]string{
-	"payment_fee":     {"oeFeePay", "支付手续费"},
-	"return_shipping": {"oeFeeReturnShip", "退货运费"},
-	"refund":          {"oeFeeRefund", "退款"},
-	"other":           {"oeFeeOther", "其他费用"},
-}
-
 // feeViews 列订单费用（支付手续费 / 退货运费 / 退款 / 其他）。
 func (s *Service) feeViews(ctx context.Context, projectID string, orderID uint64) []*orderdto.OrderFeeView {
 	rows, err := s.orders.ListFees(ctx, projectID, orderID)
@@ -150,9 +134,8 @@ func (s *Service) feeViews(ctx context.Context, projectID string, orderID uint64
 	}
 	out := make([]*orderdto.OrderFeeView, 0, len(rows))
 	for _, r := range rows {
-		label := orderFeeLabel(r.Kind)
 		out = append(out, &orderdto.OrderFeeView{
-			Kind: label[0], KindFallback: label[1], Amount: r.Amount, BaseAmount: r.BaseAmount,
+			Kind: r.Kind, Amount: r.Amount, BaseAmount: r.BaseAmount,
 			Reason: r.Reason, OperatorName: r.OperatorName, CreateTime: r.CreateTime.Format("2006-01-02 15:04"),
 		})
 	}
@@ -184,9 +167,8 @@ func (s *Service) postAdjustmentViews(ctx context.Context, projectID string, ord
 	}
 	out := make([]*orderdto.OrderPostAdjustmentView, 0, len(rows))
 	for _, r := range rows {
-		label := orderFeeLabel(r.Kind)
 		out = append(out, &orderdto.OrderPostAdjustmentView{
-			Kind: label[0], KindFallback: label[1], Amount: r.Amount, BaseAmount: r.BaseAmount,
+			Kind: r.Kind, Amount: r.Amount, BaseAmount: r.BaseAmount,
 			AdjustDay: r.AdjustDay, Reason: r.Reason, OperatorName: r.OperatorName,
 			CreateTime: r.CreateTime.Format("2006-01-02 15:04"),
 		})
@@ -246,8 +228,6 @@ func (s *Service) OrderSettingsPageData(ctx context.Context, projectID string) (
 	}
 	return &orderdto.OrderSettingsPageResp{
 		SelectedProject: pid, Settings: settings,
-		CarrierHref: "/admin/order-carriers?project=" + pid,
-		CouponHref:  "/admin/coupons?project=" + pid,
 	}, nil
 }
 

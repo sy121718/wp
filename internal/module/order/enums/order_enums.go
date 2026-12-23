@@ -252,21 +252,6 @@ func OrderStatusLabel(status string) (key, fallback string) {
 	}
 }
 
-func OrderStatusTone(status string) string {
-	switch strings.TrimSpace(status) {
-	case "pending":
-		return "warn"
-	case "paid", "ready_to_ship", "partial_shipped", "shipped", "reshipping", "returned":
-		return "info"
-	case "completed":
-		return "ok"
-	case "refunded", "failed":
-		return "danger"
-	default:
-		return "mute"
-	}
-}
-
 func CreatedViaLabel(v string) (key, fallback string) {
 	switch strings.TrimSpace(v) {
 	case "checkout":
@@ -309,17 +294,6 @@ func ReturnStatusLabel(status string) (key, fallback string) {
 		return "", "—"
 	default:
 		return "", status
-	}
-}
-
-func ReturnStatusTone(status string) string {
-	switch strings.TrimSpace(status) {
-	case "requested", "approved", "received":
-		return "warn"
-	case "completed":
-		return "ok"
-	default:
-		return "mute"
 	}
 }
 

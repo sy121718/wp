@@ -224,13 +224,16 @@ func (s *Service) ChangePassword(ctx context.Context, req *userdto.ChangePasswor
 
 		return userenums.Err(userenums.ErrPasswordLoginUnavailable)
 	}
-	if cerr := bcrypt.CompareHashAndPassword([]byte(u.Password), []byte(req.OldPassword)); cerr != nil {
+	if cerr := crypto.ComparePasswordContext(ctx, []byte(u.Password), []byte(req.OldPassword)); cerr != nil {
+		if errors.Is(cerr, context.Canceled) || errors.Is(cerr, context.DeadlineExceeded) {
+			return cerr
+		}
 		return userenums.Err(userenums.ErrOldPasswordWrong)
 	}
 	if req.OldPassword == req.NewPassword {
 		return userenums.Err(userenums.ErrNewPasswordSame)
 	}
-	hashed, herr := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+	hashed, herr := crypto.HashPasswordContext(ctx, req.NewPassword, bcrypt.DefaultCost)
 	if herr != nil {
 		return herr
 	}
@@ -307,14 +310,11 @@ func (s *Service) ResetPassword(ctx context.Context, req *userdto.ResetPasswordR
 	if e.Status != usermodel.UserStatusActive {
 		return userenums.Err(userenums.ErrActivationInvalid)
 	}
-	hashed, herr := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+	hashed, herr := crypto.HashPasswordContext(ctx, req.NewPassword, bcrypt.DefaultCost)
 	if herr != nil {
 		return herr
 	}
 
-	if err := s.RevokeAllSessions(ctx, e.ID); err != nil {
-		return err
-	}
 	now := time.Now()
 	if uerr := s.m.UpdateFields(ctx, e.ID, map[string]any{
 		"password":              string(hashed),
@@ -327,11 +327,16 @@ func (s *Service) ResetPassword(ctx context.Context, req *userdto.ResetPasswordR
 	}); uerr != nil {
 		return uerr
 	}
+	// 先持久化新口令并作废一次性密钥，再吊销全部既有会话，避免落库失败误伤有效会话或漏吊销竞态登录。
+	if err := s.RevokeAllSessions(ctx, e.ID); err != nil {
+		return err
+	}
 	return nil
 }
 
 const (
-	guestAccountPasswordLen = 12
+	// 随机高熵访客初始密码（22 位字母数字 ≈ 129 bit 熵），配合 bcrypt.MinCost 避免结账事务内 CPU 阻塞。
+	guestAccountPasswordLen = 22
 
 	guestUsernameMaxLen = 24
 
@@ -408,7 +413,9 @@ func (s *Service) ensureGuestAccountOn(ctx context.Context, tx *gorm.DB, in *use
 	if perr != nil {
 		return nil, perr
 	}
-	hashed, herr := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	// 仅随机高熵访客密码使用 MinCost（2^129 不可暴力破解），消除下单事务内的 ~60ms CPU 阻塞；
+	// 用户自设密码路径仍保持 bcrypt.DefaultCost。
+	hashed, herr := bcrypt.GenerateFromPassword([]byte(password), bcrypt.MinCost)
 	if herr != nil {
 		return nil, herr
 	}
@@ -422,7 +429,10 @@ func (s *Service) ensureGuestAccountOn(ctx context.Context, tx *gorm.DB, in *use
 		RegisteredAt: &now,
 	}
 	if name := strings.TrimSpace(in.Name); name != "" {
-		e.Nickname = &name
+		nick := truncateRunes(name, 60)
+		disp := truncateRunes(name, 250)
+		e.Nickname = &nick
+		e.DisplayName = &disp
 	}
 	if ip := strings.TrimSpace(in.RegisterIP); ip != "" {
 		e.RegisterIP = &ip
@@ -443,15 +453,97 @@ func (s *Service) ensureGuestAccountOn(ctx context.Context, tx *gorm.DB, in *use
 		}
 		return nil, err
 	}
+	if perr := s.saveGuestProfile(ctx, tx, e.ID, in, now); perr != nil {
+		if tx != nil {
+			_ = tx.RollbackTo("sp_guest_user").Error
+		}
+		return nil, perr
+	}
 
 	return &usercontract.GuestAccountResult{
 		UserID: e.ID, Username: e.Username, Created: true,
 
 		PendingMail: &usercontract.GuestAccountMail{
 			Email: email, Name: displayName(e), Username: e.Username,
-			Password: password, Locale: in.Locale,
+			Password: password, Locale: in.Locale, SiteName: strings.TrimSpace(in.SiteName),
 		},
 	}, nil
+}
+
+func (s *Service) saveGuestProfile(ctx context.Context, tx *gorm.DB, userID uint64, in *usercontract.GuestAccountInput, now time.Time) error {
+	if s.pm == nil || in == nil || userID == 0 {
+		return nil
+	}
+	firstName, lastName := splitGuestName(in.Name)
+	address := joinBillingAddress(in.District, in.Address)
+	profile := &usermodel.UserProfileEntity{
+		UserID:     userID,
+		FirstName:  optTruncatedString(firstName, 60),
+		LastName:   optTruncatedString(lastName, 60),
+		Locale:     optTruncatedString(in.Locale, 16),
+		Country:    optTruncatedString(in.Country, 64),
+		Province:   optTruncatedString(in.Province, 64),
+		City:       optTruncatedString(in.City, 64),
+		Address:    optTruncatedString(address, 255),
+		Postcode:   optTruncatedString(in.Postcode, 20),
+		Phone:      optTruncatedString(in.Phone, 20),
+		UpdateTime: &now,
+	}
+	if profile.FirstName == nil && profile.LastName == nil && profile.Locale == nil &&
+		profile.Country == nil && profile.Province == nil && profile.City == nil &&
+		profile.Address == nil && profile.Postcode == nil && profile.Phone == nil {
+		return nil
+	}
+	if tx != nil {
+		return s.pm.UpsertTx(ctx, tx, profile)
+	}
+	return s.pm.Upsert(ctx, profile)
+}
+
+func splitGuestName(raw string) (first, last string) {
+	v := strings.TrimSpace(raw)
+	if v == "" {
+		return "", ""
+	}
+	if i := strings.IndexAny(v, " \t"); i > 0 {
+		return strings.TrimSpace(v[:i]), strings.TrimSpace(v[i+1:])
+	}
+	return v, ""
+}
+
+func joinBillingAddress(district, address string) string {
+	d := strings.TrimSpace(district)
+	a := strings.TrimSpace(address)
+	if d == "" {
+		return a
+	}
+	if a == "" {
+		return d
+	}
+	if strings.Contains(a, d) {
+		return a
+	}
+	return d + " " + a
+}
+
+func truncateRunes(s string, max int) string {
+	if max <= 0 || len(s) <= max {
+		return s
+	}
+	r := []rune(s)
+	if len(r) <= max {
+		return s
+	}
+	return string(r[:max])
+}
+
+func optTruncatedString(raw string, max int) *string {
+	v := strings.TrimSpace(raw)
+	if v == "" {
+		return nil
+	}
+	v = truncateRunes(v, max)
+	return &v
 }
 
 func (s *Service) findUserByEmail(ctx context.Context, tx *gorm.DB, email string) (*usermodel.UserEntity, error) {
@@ -480,6 +572,10 @@ func (s *Service) sendGuestAccountMailOf(ctx context.Context, mail *usercontract
 	if name == "" {
 		name = mail.Username
 	}
+	siteName := strings.TrimSpace(mail.SiteName)
+	if siteName == "" {
+		siteName = s.siteName
+	}
 	_, err := s.mail.SendTransactional(ctx, &mailcontract.SendInput{
 		TemplateKey: guestAccountTemplate,
 		Locale:      mail.Locale,
@@ -488,7 +584,7 @@ func (s *Service) sendGuestAccountMailOf(ctx context.Context, mail *usercontract
 			"name":      name,
 			"username":  mail.Username,
 			"password":  mail.Password,
-			"site_name": s.siteName,
+			"site_name": siteName,
 		},
 	})
 	return err == nil
@@ -596,7 +692,7 @@ func (s *Service) Register(ctx context.Context, req *userdto.RegisterReq) (res *
 	if err != nil {
 		return nil, err
 	}
-	hashed, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	hashed, err := crypto.HashPasswordContext(ctx, req.Password, bcrypt.DefaultCost)
 	if err != nil {
 		return nil, err
 	}

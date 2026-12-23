@@ -92,17 +92,6 @@ func (s *Service) OrderFinancePanel(ctx context.Context, projectID, orderID stri
 	}, nil
 }
 
-// OrderFinanceRecords 在数据库侧精确查询某采购单关联的非冲销账单与付款，区分空结果与查询失败。
-// 先验证采购单归属当前工程，再按 jsonb 成员关系过滤与稳定排序（无 500 行截断）。
-func (s *Service) OrderFinanceRecords(ctx context.Context, projectID, orderID string) (
-	[]purchasedto.OrderBillView, []purchasedto.OrderPaymentView, error) {
-	panel, err := s.OrderFinancePanel(ctx, projectID, orderID)
-	if err != nil {
-		return nil, nil, err
-	}
-	return panel.Bills, panel.Payments, nil
-}
-
 func (s *Service) orderFinanceRecordsOf(ctx context.Context, pid, orderID string) (
 	[]purchasedto.OrderBillView, []purchasedto.OrderPaymentView, error) {
 	bills, berr := s.m.ListBillsByOrder(ctx, pid, orderID)

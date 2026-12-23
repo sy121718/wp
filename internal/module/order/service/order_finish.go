@@ -181,7 +181,7 @@ func (s *Service) orderFulfilmentCostTx(ctx context.Context, tx *gorm.DB, order 
 // returnInboundSourceRef 是访客申请沿用的订单退货入库引用号。
 func returnInboundSourceRef(e *ordermodel.OrderEntity) string { return e.OrderNo + "/R" }
 
-// EstimateProfit 未完结订单估算利润（显式标「预估」）。
+// EstimateProfit 未完结订单估算利润（显式标「预估」）：收入与成本统一折算至主币种分。
 func (s *Service) EstimateProfit(ctx context.Context, projectID string, orderID uint64) (int64, error) {
 	pid, err := s.resolveOrderProject(ctx, orderID, projectID)
 	if err != nil {
@@ -192,11 +192,11 @@ func (s *Service) EstimateProfit(ctx context.Context, projectID string, orderID 
 		return 0, orderenums.Err(orderenums.ErrOrderNotFound)
 	}
 	cost := s.estimateOutboundCost(ctx, pid, e)
-	profit := e.Total - cost
+	profit := orderBaseRevenue(e, s.orderBaseRate(e)) - cost
 	return profit, nil
 }
 
-// estimateOutboundCost 未完结订单预估成本：按订单行 SKU 构成经库存 EstimateCost。
+// estimateOutboundCost 未完结订单预估成本：按订单行 SKU 构成经库存 EstimateCost 取加权单位成本后乘数量。
 func (s *Service) estimateOutboundCost(ctx context.Context, projectID string, e *ordermodel.OrderEntity) int64 {
 	items, err := s.items.ListByOrderID(ctx, e.ID)
 	if err != nil {
@@ -211,13 +211,18 @@ func (s *Service) estimateOutboundCost(ctx context.Context, projectID string, e 
 	if len(lines) == 0 || s.inventory == nil {
 		return 0
 	}
-	costs, cerr := s.inventory.EstimateCost(ctx, inventorycontract.Ref{ProjectID: projectID, RefID: e.OrderNo}, lines)
+	unitCosts, cerr := s.inventory.EstimateCost(ctx, inventorycontract.Ref{ProjectID: projectID, RefID: e.OrderNo}, lines)
 	if cerr != nil {
 		return 0
 	}
 	var total float64
-	for _, c := range costs {
-		total += c
+	for _, l := range lines {
+		key := strings.ToUpper(strings.TrimSpace(l.SKUCode))
+		if unit, ok := unitCosts[key]; ok {
+			total += unit * float64(l.Quantity)
+		} else if unit, ok := unitCosts[l.SKUCode]; ok {
+			total += unit * float64(l.Quantity)
+		}
 	}
 	return int64(math.Round(total * 100))
 }
@@ -259,20 +264,6 @@ func (s *Service) CreatePostAdjustment(ctx context.Context, req *orderdto.PostAd
 			CreateTime: now,
 		})
 	})
-}
-
-// RecomputeFrozenProfit 更正订单金额/运费后（同事务）按本单冻结输入重算利润。
-// 由更正框架 AfterCorrect 回调；不改出库单与库存流水，只重算派生字段。
-func (s *Service) RecomputeFrozenProfit(ctx context.Context, tx *gorm.DB, projectID, docID string) error {
-	orderID, ok := parseUint64(docID)
-	if !ok || orderID == 0 {
-		return nil
-	}
-	pid, err := s.settingsProjectID(ctx, projectID)
-	if err != nil {
-		return err
-	}
-	return s.recomputeFrozenProfitTx(ctx, tx, pid, orderID)
 }
 
 // recomputeFrozenProfitTx 在给定时钟内重算（事务由调用方持有）。

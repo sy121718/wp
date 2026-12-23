@@ -7,9 +7,9 @@ import (
 	"gorm.io/gorm"
 )
 
-func (m *Model) UpdateStockReservedTx(ctx context.Context, tx *gorm.DB, id string, delta int, at time.Time) (affected int64, err error) {
+func (m *Model) UpdateStockReservedTx(ctx context.Context, tx *gorm.DB, projectID, id string, delta int, at time.Time) (affected int64, err error) {
 	res := tx.WithContext(ctx).Model(&StockEntity{}).
-		Where("id = ?", id).
+		Where("id = ? AND project_id = ?", id, projectID).
 		Where("reserved_quantity + ? >= 0", delta).
 		Where("reserved_quantity + ? <= quantity", delta).
 		Updates(map[string]any{

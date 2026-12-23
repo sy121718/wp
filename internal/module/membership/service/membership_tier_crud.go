@@ -136,6 +136,7 @@ func (s *Service) CreateTier(ctx context.Context, req *membershipdto.CreateTierR
 	if err != nil {
 		return nil, err
 	}
+	s.invalidateTierCache(req.ProjectID)
 	logger.Scene(errScene).
 		With("projectId", req.ProjectID).With("tierId", res.ID).With("name", name).
 		Info("会员等级已创建")
@@ -234,6 +235,7 @@ func (s *Service) UpdateTier(ctx context.Context, req *membershipdto.UpdateTierR
 	if err != nil {
 		return nil, err
 	}
+	s.invalidateTierCache(req.ProjectID)
 	return res, nil
 }
 
@@ -272,6 +274,7 @@ func (s *Service) DeleteTier(ctx context.Context, req *membershipdto.DeleteTierR
 	if err != nil {
 		return err
 	}
+	s.invalidateTierCache(req.ProjectID)
 	logger.Scene(errScene).With("projectId", req.ProjectID).With("tierId", req.TierID).
 		Info("会员等级已删除")
 	return nil
@@ -305,6 +308,7 @@ func (s *Service) SaveEntitlements(ctx context.Context, req *membershipdto.SaveE
 	if err != nil {
 		return nil, err
 	}
+	s.invalidateTierCache(req.ProjectID)
 	return res, nil
 }
 

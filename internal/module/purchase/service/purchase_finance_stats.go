@@ -2,12 +2,10 @@ package purchaseservice
 
 import (
 	"context"
-	"slices"
 	"time"
 
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchasemodel "go_wp/internal/module/purchase/model"
-	"go_wp/pkg/jsonx"
 )
 
 // AgingBuckets 是应付账龄分档（未到期 / 逾期 1–30 / 31–60 / 60+）。
@@ -110,18 +108,6 @@ func (s *Service) threeWayMatchOf(ctx context.Context, order *purchasemodel.Purc
 		out.OverTolerance = diffPct > float64(settings.MatchTolerancePct)
 	}
 	return out, nil
-}
-
-// containsID 按 JSON 字符串数组精确判断 orderID 成员关系，避免子串误命中（如 po-1 命中 po-10）。
-func containsID(rawJSON, id string) bool {
-	if rawJSON == "" || id == "" {
-		return false
-	}
-	var ids []string
-	if err := jsonx.Unmarshal([]byte(rawJSON), &ids); err != nil {
-		return false
-	}
-	return slices.Contains(ids, id)
 }
 
 func abs64(v float64) float64 {

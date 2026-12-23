@@ -36,7 +36,7 @@ func (h *Handle) InventoryStockSKUsPage(c *web.Ctx) {
 	}
 	data, err := h.stockSKUsData(c, query)
 	if err != nil {
-		pageview.RenderPage(c, InventoryStockSKUsPageTemplate, inventoryPageErrorData(c, inventoryMetaStockSKUs, err))
+		pageview.RenderPage(c, InventoryStockSKUsPageTemplate, inventoryPageErrorData(c, err))
 		return
 	}
 	pageview.RenderPage(c, InventoryStockSKUsPageTemplate, data)

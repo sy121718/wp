@@ -14,10 +14,11 @@ import (
 
 // PaymentDeps 定义支付模块的装配依赖。
 type PaymentDeps struct {
-	Platform     *platform.Platform
-	Projects     projectcontract.ProjectReader
-	CipherSecret string
-	Orders       ordercontract.PaymentLedger
+	Platform         *platform.Platform
+	Projects         projectcontract.ProjectReader
+	CipherSecret     string
+	Orders           ordercontract.PaymentLedger
+	PublicMiddleware []web.Middleware
 }
 
 // PaymentModule 包含支付服务和入口依赖。
@@ -41,7 +42,12 @@ func (m *PaymentModule) Setup() {
 	h := &paymentHandle{service: m.Service, projects: m.Deps.Projects}
 	limit := mw.RequestRateLimitMiddleware(90, time.Minute)
 	g := p.Router.Group("/api/site")
-	g.GET("/checkout/payment-methods", limit, h.Methods)
+	methodsChain := make([]any, 0, len(m.Deps.PublicMiddleware)+2)
+	for _, mid := range m.Deps.PublicMiddleware {
+		methodsChain = append(methodsChain, mid)
+	}
+	methodsChain = append(methodsChain, limit, h.Methods)
+	g.GET("/checkout/payment-methods", methodsChain...)
 	g.POST("/payments/webhook/:projectId/:channelCode", limit, h.Webhook)
 	g.Group("").Page().GET("/payments/return/:projectId/:channelCode", limit, h.Return)
 	g.Group("").Page().GET("/payments/mock/:projectId/:channelCode", limit, h.MockCashier)

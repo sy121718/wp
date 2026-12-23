@@ -70,6 +70,17 @@ func shouldTouch(sessionHash string) bool {
 				delete(touchSeen, id)
 			}
 		}
+		// 10 分钟内独立会话数超过上限时硬淘汰，防止内存无界增长与高频全表扫描。
+		if len(touchSeen) > 4096 {
+			for id := range touchSeen {
+				if id != sessionHash {
+					delete(touchSeen, id)
+					if len(touchSeen) <= 2048 {
+						break
+					}
+				}
+			}
+		}
 	}
 	return true
 }

@@ -4,7 +4,10 @@ import (
 	"context"
 	"strings"
 
+	"gorm.io/gorm"
+
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/rls"
 )
 
 // skuLineProbe 构造 sku_lines 的包含探针：按 sku_code 命中。
@@ -33,14 +36,16 @@ func (m *Model) VariantsBySKUCodes(ctx context.Context, projectID string, skuCod
 		marks = append(marks, "?::jsonb")
 		args = append(args, p)
 	}
-	err = m.db.WithContext(ctx).
-		Table("product_variants AS v").
-		Select("v.*").
-		Joins("JOIN products AS p ON p.id = v.product_id").
-		Where("p.project_id = ?", projectID).
-		Where("v.sku_lines @> ANY(ARRAY["+strings.Join(marks, ", ")+"])", args[1:]...).
-		Order("v.id ASC").
-		Find(&rows).Error
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).
+			Table("product_variants AS v").
+			Select("v.*").
+			Joins("JOIN products AS p ON p.id = v.product_id").
+			Where("p.project_id = ?", projectID).
+			Where("v.sku_lines @> ANY(ARRAY["+strings.Join(marks, ", ")+"])", args[1:]...).
+			Order("v.id ASC").
+			Find(&rows).Error
+	})
 	return rows, err
 }
 
@@ -50,14 +55,16 @@ func (m *Model) VariantIDsBySKUCode(ctx context.Context, projectID, skuCode stri
 	if perr != nil {
 		return nil, perr
 	}
-	err = m.db.WithContext(ctx).
-		Table("product_variants AS v").
-		Select("v.id").
-		Joins("JOIN products AS p ON p.id = v.product_id").
-		Where("p.project_id = ?", projectID).
-		Where("v.sku_lines @> ?::jsonb", probe).
-		Order("v.id ASC").
-		Pluck("v.id", &ids).Error
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).
+			Table("product_variants AS v").
+			Select("v.id").
+			Joins("JOIN products AS p ON p.id = v.product_id").
+			Where("p.project_id = ?", projectID).
+			Where("v.sku_lines @> ?::jsonb", probe).
+			Order("v.id ASC").
+			Pluck("v.id", &ids).Error
+	})
 	return ids, err
 }
 

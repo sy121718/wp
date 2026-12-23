@@ -48,12 +48,3 @@ type CheckoutSnapshotPort interface {
 	VariantSnapshotPort
 	CheckoutSnapshotsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) (map[string]*VariantSnapshot, error)
 }
-
-type VariantSnapshotByWarehousePort interface {
-	VariantSnapshotsInWarehouse(ctx context.Context, refs []VariantWarehouseRef, projectID string) (list []*VariantSnapshot, err error)
-}
-
-type VariantWarehouseRef struct {
-	VariantID   string
-	WarehouseID string
-}

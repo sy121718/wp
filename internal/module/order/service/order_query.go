@@ -275,7 +275,6 @@ func (s *Service) GetVisitorOrder(ctx context.Context, req *orderdto.VisitorOrde
 func toOrderResp(e *ordermodel.OrderEntity) *orderdto.OrderResp {
 	r := &orderdto.OrderResp{
 		ID: e.ID, ProjectID: e.ProjectID, OrderNo: e.OrderNo, Status: e.Status,
-		StatusTone:    orderenums.OrderStatusTone(e.Status),
 		UserID:        e.UserID, CustomerEmail: e.CustomerEmail, CustomerName: e.CustomerName,
 		CustomerPhone: e.CustomerPhone, Currency: e.Currency,
 		Subtotal: e.Subtotal, DiscountTotal: e.DiscountTotal,
@@ -305,50 +304,6 @@ func toOrderResp(e *ordermodel.OrderEntity) *orderdto.OrderResp {
 		}
 	}
 	return r
-}
-
-const (
-	findOrderDefaultLimit = 10
-	findOrderMaxLimit     = 50
-)
-
-func (s *Service) FindOrders(ctx context.Context, req *orderdto.FindOrderReq) (res *orderdto.FindOrderResp, err error) {
-	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
-		return nil, orderenums.Err(orderenums.ErrProjectRequired)
-	}
-
-	filter := ordermodel.OrderFilter{
-		ProjectID: strings.TrimSpace(req.ProjectID),
-		Status:    strings.TrimSpace(req.Status),
-		Keyword:   strings.TrimSpace(req.Keyword),
-		Limit:     req.Limit,
-	}
-	if filter.Limit <= 0 || filter.Limit > findOrderMaxLimit {
-		filter.Limit = findOrderDefaultLimit
-	}
-
-	res = &orderdto.FindOrderResp{List: make([]*orderdto.OrderResp, 0, filter.Limit)}
-	if strings.TrimSpace(req.From) != "" || strings.TrimSpace(req.To) != "" {
-		from, to, rerr := normalizeRangeWindow(req.From, req.To, time.Now())
-		if rerr != nil {
-			return nil, rerr
-		}
-		toInclusive := to.Add(-time.Nanosecond)
-		filter.CreatedFrom = &from
-		filter.CreatedTo = &toInclusive
-		res.From = from.Format(utils.LayoutDay)
-		res.To = toInclusive.Format(utils.LayoutDay)
-	}
-
-	list, total, err := s.orders.List(ctx, filter)
-	if err != nil {
-		return nil, err
-	}
-	res.Total = total
-	for _, e := range list {
-		res.List = append(res.List, toOrderResp(e))
-	}
-	return res, nil
 }
 
 func (s *Service) GetOrderDetailByNo(ctx context.Context, req *orderdto.GetOrderByNoReq) (res *orderdto.OrderDetailResp, err error) {

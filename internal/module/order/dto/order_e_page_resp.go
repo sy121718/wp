@@ -73,7 +73,6 @@ type OrderPackageView struct {
 // OrderFeeView 是订单费用一行（Kind 即词条 key，模板按请求语言取词）。
 type OrderFeeView struct {
 	Kind         string
-	KindFallback string
 	Amount       int64
 	BaseAmount   int64
 	Reason       string
@@ -81,10 +80,9 @@ type OrderFeeView struct {
 	CreateTime   string
 }
 
-// OrderPostAdjustmentView 是完结后调整单一行（Kind 即词条 key，模板取词）。
+// OrderPostAdjustmentView 是完结后调整单一行（Kind 是原始费用类型码，模板按语言取词）。
 type OrderPostAdjustmentView struct {
 	Kind         string
-	KindFallback string
 	Amount       int64
 	BaseAmount   int64
 	AdjustDay    string
@@ -145,8 +143,8 @@ type OrderFulfilDrawerResp struct {
 	SelectedProject    string
 	Order              *OrderDetailResp
 	EstimateProfitText string
-	// OrderStatusLabel 把订单状态码翻成界面文案，由模板以 let 绑定后调用。
-	OrderStatusLabel func(string) string
+	// OrderStatusLabels 是订单状态码到词条事实的映射，由模板按请求语言取词。
+	OrderStatusLabels map[string]StatusLabelFact
 }
 
 // OrderSettingsFormReq 是订单设置页的保存表单（与控件逐字一致）。
@@ -172,10 +170,6 @@ type OrderSettingsPageResp struct {
 	// NotifySettings / TemplateOptions 是「订单通知模板」页签的数据。
 	NotifySettings  *OrderNotifySettingsResp
 	TemplateOptions []*OrderNotifyTemplateOption
-
-	// 入口收口：承运商 / 支付方式 / 优惠码。
-	CarrierHref string
-	CouponHref  string
 
 	LoadErr string
 }

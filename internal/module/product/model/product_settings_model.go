@@ -16,6 +16,7 @@ type SettingsEntity struct {
 	DefaultBundleLayout     string    `gorm:"column:default_bundle_layout;not null"`
 	CatalogPageSize         int       `gorm:"column:catalog_page_size;not null"`
 	DefaultProductStatus    string    `gorm:"column:default_product_status;not null"`
+	AllowComments           bool      `gorm:"column:allow_comments;not null"`
 	CommentPurchaseRequired bool      `gorm:"column:comment_purchase_required;not null"`
 	CatalogMode             bool      `gorm:"column:catalog_mode;not null"`
 	NewBadgeDays            int       `gorm:"column:new_badge_days;not null"`
@@ -48,6 +49,7 @@ func (m *Model) UpsertProductSettingsTx(ctx context.Context, tx *gorm.DB, e *Set
 			"default_bundle_layout":     e.DefaultBundleLayout,
 			"catalog_page_size":         e.CatalogPageSize,
 			"default_product_status":    e.DefaultProductStatus,
+			"allow_comments":            e.AllowComments,
 			"comment_purchase_required": e.CommentPurchaseRequired,
 			"catalog_mode":              e.CatalogMode,
 			"new_badge_days":            e.NewBadgeDays,

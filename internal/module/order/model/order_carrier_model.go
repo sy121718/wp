@@ -32,54 +32,70 @@ type OrderCarrierModel struct{ db *gorm.DB }
 func NewOrderCarrierModel(db *gorm.DB) *OrderCarrierModel { return &OrderCarrierModel{db: db} }
 
 func (m *OrderCarrierModel) List(ctx context.Context, projectID string, includeDisabled bool) (list []*OrderCarrierEntity, err error) {
-	q := m.db.WithContext(ctx).Model(&OrderCarrierEntity{}).Where("project_id = ?", projectID)
-	if !includeDisabled {
-		q = q.Where("status = ?", "active")
-	}
-	err = q.Order("sort ASC, code ASC").Find(&list).Error
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := tx.WithContext(ctx).Model(&OrderCarrierEntity{}).Where("project_id = ?", projectID)
+		if !includeDisabled {
+			q = q.Where("status = ?", "active")
+		}
+		return q.Order("sort ASC, code ASC").Find(&list).Error
+	})
 	return list, err
 }
 
 func (m *OrderCarrierModel) Get(ctx context.Context, id, projectID string) (e *OrderCarrierEntity, err error) {
 	e = &OrderCarrierEntity{}
-	err = m.db.WithContext(ctx).Model(&OrderCarrierEntity{}).
-		Where("id = ? AND project_id = ?", id, projectID).First(e).Error
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&OrderCarrierEntity{}).
+			Where("id = ? AND project_id = ?", id, projectID).First(e).Error
+	})
 	return e, err
 }
 
 func (m *OrderCarrierModel) CodeExists(ctx context.Context, projectID, code, excludeID string) (exists bool, err error) {
-	q := m.db.WithContext(ctx).Model(&OrderCarrierEntity{}).
-		Where("project_id = ? AND upper(code) = upper(?)", projectID, code)
-	if excludeID != "" {
-		q = q.Where("id <> ?", excludeID)
-	}
 	var n int64
-	if err = q.Count(&n).Error; err != nil {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		q := tx.WithContext(ctx).Model(&OrderCarrierEntity{}).
+			Where("project_id = ? AND upper(code) = upper(?)", projectID, code)
+		if excludeID != "" {
+			q = q.Where("id <> ?", excludeID)
+		}
+		return q.Count(&n).Error
+	})
+	if err != nil {
 		return false, err
 	}
 	return n > 0, nil
 }
 
 func (m *OrderCarrierModel) Create(ctx context.Context, e *OrderCarrierEntity) error {
-	return m.db.WithContext(ctx).Create(e).Error
+	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Create(e).Error
+	})
 }
 
 func (m *OrderCarrierModel) Update(ctx context.Context, e *OrderCarrierEntity) error {
-	return m.db.WithContext(ctx).Model(&OrderCarrierEntity{}).Where("id = ?", e.ID).Save(e).Error
+	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&OrderCarrierEntity{}).
+			Where("id = ? AND project_id = ?", e.ID, e.ProjectID).Save(e).Error
+	})
 }
 
 // CountShipmentsByCarrier 数历史发货单对该承运商的引用：有引用就不许删（外键悬空）。
 func (m *OrderCarrierModel) CountShipmentsByCarrier(ctx context.Context, projectID, carrierID string) (int64, error) {
 	var n int64
-	err := m.db.WithContext(ctx).Model(&OrderShipmentEntity{}).
-		Where("project_id = ? AND carrier_id = ?", projectID, carrierID).
-		Count(&n).Error
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&OrderShipmentEntity{}).
+			Where("project_id = ? AND carrier_id = ?", projectID, carrierID).
+			Count(&n).Error
+	})
 	return n, err
 }
 
 func (m *OrderCarrierModel) Delete(ctx context.Context, id, projectID string) error {
-	return m.db.WithContext(ctx).Where("id = ? AND project_id = ?", id, projectID).
-		Delete(&OrderCarrierEntity{}).Error
+	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Where("id = ? AND project_id = ?", id, projectID).
+			Delete(&OrderCarrierEntity{}).Error
+	})
 }
 
 func (m *OrderCarrierModel) InTx(ctx context.Context, projectID string, fn func(tx *gorm.DB) error) error {

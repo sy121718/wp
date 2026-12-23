@@ -47,7 +47,7 @@ func TestCustomerCreateTemplatesContract(t *testing.T) {
 	}
 	body := string(drawer)
 	for _, want := range []string{
-		`{{yield drawerOpen(`, `{{yield drawerClose(`,
+		`<x-drawer`, `</x-drawer>`,
 		`action="/api/customer/create"`,
 		`name="email"`, `name="username"`, `name="displayName"`, `name="phone"`, `name="password"`, `name="remark"`,
 	} {

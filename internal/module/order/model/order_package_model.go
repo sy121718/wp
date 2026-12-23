@@ -58,17 +58,6 @@ func (m *OrderModel) CreatePackagePlansTx(ctx context.Context, tx *gorm.DB, plan
 	return tx.WithContext(ctx).Create(&items).Error
 }
 
-// ListPackagePlans 列订单分包方案（只读，非事务）。
-func (m *OrderModel) ListPackagePlans(ctx context.Context, projectID string, orderID uint64) ([]*PackagePlanEntity, error) {
-	out := make([]*PackagePlanEntity, 0, 4)
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&PackagePlanEntity{}).
-			Where("project_id = ? AND order_id = ?", projectID, orderID).
-			Order("package_no ASC, id ASC").Find(&out).Error
-	})
-	return out, err
-}
-
 // ListPackagePlansTx 列订单分包方案。
 func (m *OrderModel) ListPackagePlansTx(ctx context.Context, tx *gorm.DB, projectID string, orderID uint64) (
 	[]*PackagePlanEntity, error) {
@@ -119,17 +108,36 @@ func (m *OrderModel) UpdatePackagePlanStatusTx(ctx context.Context, tx *gorm.DB,
 		Updates(map[string]any{"status": status, "update_time": time.Now().UTC()}).Error
 }
 
-// PackageQuantitiesTx 汇总指定订单已经分包的件数和包裹数。
+// PackageQuantitiesTx 汇总指定订单已经分包的件数（单次 IN 查询，避免事务内 N+1）。
 func (m *OrderModel) PackageQuantitiesTx(ctx context.Context, tx *gorm.DB, projectID string, plans []*PackagePlanEntity) (map[uint64]int, error) {
 	out := make(map[uint64]int)
+	if len(plans) == 0 {
+		return out, nil
+	}
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	planIDs := make([]string, 0, len(plans))
 	for _, plan := range plans {
-		lines, err := m.ListPackagePlanItemsTx(ctx, tx, projectID, plan.ID)
-		if err != nil {
-			return nil, err
+		if plan != nil && plan.ID != "" {
+			planIDs = append(planIDs, plan.ID)
 		}
-		for _, line := range lines {
-			out[line.OrderItemID] += line.Quantity
-		}
+	}
+	if len(planIDs) == 0 {
+		return out, nil
+	}
+	var rows []struct {
+		OrderItemID uint64 `gorm:"column:order_item_id"`
+		Qty         int    `gorm:"column:qty"`
+	}
+	if err := tx.WithContext(ctx).Model(&PackagePlanItemEntity{}).
+		Select("order_item_id, COALESCE(SUM(quantity), 0) AS qty").
+		Where("project_id = ? AND package_plan_id IN ?", projectID, planIDs).
+		Group("order_item_id").Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		out[r.OrderItemID] = r.Qty
 	}
 	return out, nil
 }

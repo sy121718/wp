@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -29,16 +30,72 @@ func releaseRuntime() bool {
 	return strings.EqualFold(strings.TrimSpace(snap.Server.Mode), "release")
 }
 
+const paymentChannelCacheTTL = 15 * time.Second
+
+type cachedPaymentChannel struct {
+	ch      model.Channel
+	found   bool
+	expires time.Time
+}
+
 type Service struct {
 	store    *model.Store
 	ledger   ordercontract.PaymentLedger
 	gateways map[string]outbound.Gateway
 	secret   string
+
+	channelMu    sync.RWMutex
+	channelCache map[string]cachedPaymentChannel
 }
 
 // NewService 显式注入支付网关与订单账务端口。
 func NewService(db *gorm.DB, ledger ordercontract.PaymentLedger, gateways map[string]outbound.Gateway, secret string) *Service {
-	return &Service{model.NewStore(db), ledger, gateways, secret}
+	return &Service{store: model.NewStore(db), ledger: ledger, gateways: gateways, secret: secret}
+}
+
+func (s *Service) invalidateChannelCache(projectID, code string) {
+	s.channelMu.Lock()
+	delete(s.channelCache, projectID+"\x00"+code)
+	s.channelMu.Unlock()
+}
+
+func (s *Service) channelCached(ctx context.Context, projectID, code string) (model.Channel, error) {
+	key := projectID + "\x00" + code
+	now := time.Now()
+	s.channelMu.RLock()
+	if entry, ok := s.channelCache[key]; ok && now.Before(entry.expires) {
+		s.channelMu.RUnlock()
+		if !entry.found {
+			return model.Channel{}, gorm.ErrRecordNotFound
+		}
+		return entry.ch, nil
+	}
+	s.channelMu.RUnlock()
+
+	var ch model.Channel
+	err := s.store.Transaction(ctx, projectID, func(tx *gorm.DB) error {
+		var cerr error
+		ch, cerr = s.store.ChannelTx(tx, projectID, code, false)
+		return cerr
+	})
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			s.channelMu.Lock()
+			if s.channelCache == nil {
+				s.channelCache = make(map[string]cachedPaymentChannel)
+			}
+			s.channelCache[key] = cachedPaymentChannel{found: false, expires: now.Add(paymentChannelCacheTTL)}
+			s.channelMu.Unlock()
+		}
+		return model.Channel{}, err
+	}
+	s.channelMu.Lock()
+	if s.channelCache == nil {
+		s.channelCache = make(map[string]cachedPaymentChannel)
+	}
+	s.channelCache[key] = cachedPaymentChannel{ch: ch, found: true, expires: now.Add(paymentChannelCacheTTL)}
+	s.channelMu.Unlock()
+	return ch, nil
 }
 
 func (s *Service) runtime(c model.Channel) (outbound.ChannelRuntimeConfig, error) {
@@ -93,7 +150,7 @@ func (s *Service) SaveChannel(ctx context.Context, in *paymentdto.ChannelWriteRe
 	if g == nil {
 		return paymentenums.Err(paymentenums.Invalid)
 	}
-	return s.store.Transaction(ctx, in.ProjectID, func(tx *gorm.DB) error {
+	if err := s.store.Transaction(ctx, in.ProjectID, func(tx *gorm.DB) error {
 		old, err := s.store.ChannelTx(tx, in.ProjectID, in.Code, true)
 		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
@@ -107,6 +164,7 @@ func (s *Service) SaveChannel(ctx context.Context, in *paymentdto.ChannelWriteRe
 		}
 		public := map[string]any{}
 		changed := false
+		endpointChanged := false
 		for _, field := range g.Spec().Fields {
 			value := strings.TrimSpace(in.Values[field.Key])
 			if field.Secret {
@@ -123,6 +181,16 @@ func (s *Service) SaveChannel(ctx context.Context, in *paymentdto.ChannelWriteRe
 				value = field.Default
 			}
 			public[field.Key] = value
+			if isEndpointConfigKey(field.Key) {
+				oldVal, _ := old.PublicConfig[field.Key].(string)
+				if strings.TrimSpace(oldVal) != "" && !strings.EqualFold(strings.TrimSpace(oldVal), value) {
+					endpointChanged = true
+				}
+			}
+		}
+		// 修改外部网关端点地址时禁止静默沿用旧密文凭据，防止把已有签名密钥外发到新主机。
+		if endpointChanged && old.EncryptedSecrets != "" && !changed {
+			return paymentenums.Err(paymentenums.Invalid)
 		}
 		if in.Enabled {
 			if err := g.ValidateConfig(public, cfg.Secrets); err != nil {
@@ -155,7 +223,11 @@ func (s *Service) SaveChannel(ctx context.Context, in *paymentdto.ChannelWriteRe
 			return err
 		}
 		return s.store.AppendSettingAuditTx(tx, &model.SettingAuditLog{ID: uuid.NewString(), ProjectID: in.ProjectID, Module: "payment", SettingKey: "channel:" + in.Code, NewValue: "updated", OperatorID: in.OperatorID, OperatorName: in.OperatorName, CreateTime: now})
-	})
+	}); err != nil {
+		return err
+	}
+	s.invalidateChannelCache(in.ProjectID, in.Code)
+	return nil
 }
 
 func available(c model.Channel, currency string, amount int64) bool {
@@ -208,6 +280,11 @@ func (s *Service) ListAvailableChannels(ctx context.Context, q *paymentdto.Avail
 		result = append(result, ch)
 	}
 	return result, nil
+}
+
+func isEndpointConfigKey(key string) bool {
+	k := strings.ToLower(strings.TrimSpace(key))
+	return strings.Contains(k, "url") || strings.Contains(k, "endpoint") || strings.Contains(k, "host")
 }
 
 func countryAllowed(channel model.Channel, country string) bool {

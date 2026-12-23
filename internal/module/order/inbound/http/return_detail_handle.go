@@ -42,7 +42,7 @@ func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQu
 	projectID := strings.TrimSpace(query.Project)
 	returnID := orderQueryID(query.ReturnID)
 	if projectID == "" || returnID == 0 {
-		c.Redirect(http.StatusFound, "/admin/returns")
+		pageview.FailParam(c, orderErrScene)
 		return nil
 	}
 
@@ -112,7 +112,7 @@ func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQu
 	projectID := strings.TrimSpace(query.Project)
 	returnID := orderQueryID(query.ReturnID)
 	if projectID == "" || returnID == 0 {
-		c.Redirect(http.StatusFound, "/admin/returns")
+		pageview.FailParam(c, orderErrScene)
 		return nil
 	}
 
@@ -126,7 +126,7 @@ func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQu
 	det, loadErr := h.svc.GetReturn(c.Request().Context(), returnID)
 
 	if det != nil && det.Return != nil && det.Return.Unified {
-		c.Redirect(http.StatusFound, returnDetailHref(projectID, filter, returnID))
+		pageview.FailParam(c, orderErrScene)
 		return nil
 	}
 

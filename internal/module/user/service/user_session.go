@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
-	"golang.org/x/crypto/bcrypt"
 
 	"go_wp/internal/module/user/dto"
 	"go_wp/internal/module/user/enums"
@@ -120,7 +119,10 @@ func (s *Service) Login(ctx context.Context, req *userdto.LoginReq, meta Session
 		return nil, userenums.Err(userenums.ErrPasswordLoginUnavailable)
 	}
 
-	if cerr := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)); cerr != nil {
+	if cerr := crypto.ComparePasswordContext(ctx, []byte(user.Password), []byte(password)); cerr != nil {
+		if errors.Is(cerr, context.Canceled) || errors.Is(cerr, context.DeadlineExceeded) {
+			return nil, cerr
+		}
 		if uerr := s.m.IncrLoginFailure(ctx, user.ID, loginFailureLockThreshold, loginFailureLockDuration); uerr != nil {
 
 			logger.Scene("user").Error(uerr, "记录登录失败状态失败")

@@ -22,7 +22,10 @@ type OrderOverviewRow struct {
 	PaymentMethod    string    `gorm:"column:payment_method"`
 	CreatedVia       string    `gorm:"column:created_via"`
 	Total            int64     `gorm:"column:total"`
+	BaseTotal        int64     `gorm:"column:base_total"`
+	ShippingTotal    int64     `gorm:"column:shipping_total"`
 	CustomerShipping int64     `gorm:"column:customer_shipping_fee"`
+	FXRate           *float64  `gorm:"column:fx_rate"`
 	RefundTotal      int64     `gorm:"column:refund_total"`
 	CostTotal        int64     `gorm:"column:cost_total"`
 	ShipCostTotal    int64     `gorm:"column:ship_cost_total"`
@@ -43,7 +46,8 @@ func orderOverviewOpen(q *gorm.DB, projectID string, from, to time.Time) *gorm.D
 }
 
 const orderOverviewOrderSelect = `o.id AS order_id, o.order_no, o.status, o.payment_method, o.created_via,
-       o.total, o.customer_shipping_fee, o.refund_total, o.cost_total, o.ship_cost_total, o.fee_total,
+       o.total, o.base_total, o.shipping_total, o.customer_shipping_fee, o.fx_rate,
+       o.refund_total, o.cost_total, o.ship_cost_total, o.fee_total,
        o.profit_amount, (o.frozen_at IS NOT NULL) AS frozen, o.create_time`
 
 // OverviewOrders 取一组订单行（已结算 / 预估各一档），供概览页在内存中汇总而不逐单回查。
@@ -120,19 +124,6 @@ func (m *OrderModel) OverviewFilterOptions(ctx context.Context, projectID string
 		return nil
 	})
 	return payments, sources, err
-}
-
-// OverviewOrdersByID 取指定订单行（亏损 / 待完结清单点入用）。
-func (m *OrderModel) OverviewOrdersByID(ctx context.Context, projectID string, ids []uint64) ([]*OrderOverviewRow, error) {
-	out := make([]*OrderOverviewRow, 0, len(ids))
-	if len(ids) == 0 {
-		return out, nil
-	}
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Table(OrderEntity{}.TableName()+" AS o").Select(orderOverviewOrderSelect).
-			Where("o.project_id = ? AND o.id IN ?", projectID, ids).Scan(&out).Error
-	})
-	return out, err
 }
 
 // overviewSalesRowCap 是概览聚合一次取回的行数上限。

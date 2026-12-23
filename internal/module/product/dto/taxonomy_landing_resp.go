@@ -24,12 +24,7 @@ type TaxonomyLandingResp struct {
 	HasCustomLanding  bool
 	Published         bool
 	PublicURL         string
-	PreviewURL        string
 	WorkbenchURL      string
-	ApplyURL          string
-	PublishURL        string
-	VisualURL         string
-	ResetURL          string
 	SelectedSiteID    string
 }
 

@@ -6,6 +6,7 @@ import (
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	"strings"
 	"sync"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -13,6 +14,7 @@ import (
 	mailcontract "go_wp/internal/module/mail/contract"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
+	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 	productcontract "go_wp/internal/module/product/contract"
@@ -22,6 +24,21 @@ import (
 	webhookcontract "go_wp/internal/module/webhook/contract"
 	"go_wp/pkg/logger"
 )
+
+type cachedOrderSettings struct {
+	val     orderdto.OrderSettingsReq
+	expires time.Time
+}
+
+type cachedOrderNotifySettings struct {
+	val     orderdto.OrderNotifySettingsResp
+	expires time.Time
+}
+
+type cachedDiscountRules struct {
+	rows    []*ordermodel.DiscountRuleEntity
+	expires time.Time
+}
 
 type Service struct {
 	refunds   ordercontract.RefundPort
@@ -60,6 +77,11 @@ type Service struct {
 
 	// users 是用户角色读取端口（折扣规则 user_roles 条件用）。
 	users usercontract.UserRoleReader
+
+	settingsMu          sync.RWMutex
+	settingsCache       map[string]cachedOrderSettings
+	notifySettingsCache map[string]cachedOrderNotifySettings
+	discountRulesCache  map[string]cachedDiscountRules
 }
 
 // OrderLinkDeps 是订单域的晚接依赖。

@@ -20,7 +20,7 @@ type CustomerRfmRowResp struct {
 	LastOrderAt   string
 	RecencyDays   int
 	Frequency     int64
-	MonetaryLabel string
+	MonetaryCents int64
 	RScore        int
 	FScore        int
 	MScore        int
@@ -173,11 +173,11 @@ type CustomerRfmPageResp struct {
 
 // RfmScoreRowResp 是 R / F / M 分段分布的一行。
 type RfmScoreRowResp struct {
-	Score          int
-	Recency        int64
-	Frequency      int64
-	Monetary       int64
-	MonetaryMinLab string
+	Score       int
+	Recency     int64
+	Frequency   int64
+	Monetary    int64
+	MonetaryMin int64
 }
 
 // MembershipTierOptionResp 是会员等级筛选项。
@@ -212,10 +212,8 @@ type CustomerListRowResp struct {
 	LockedUntil       any
 	LoginFailureCount int
 
-	Actionable        bool
-	NextStatus        int
-	StatusActionKey   string
-	StatusActionLabel string
+	Actionable bool
+	NextStatus int
 
 	PendingHintKey      string
 	PendingHintFallback string
@@ -308,8 +306,6 @@ type CustomerDetailPageResp struct {
 	PendingHintFallback   string
 	LockHintKey           string
 	LockHintFallback      string
-	StatusActionKey       string
-	StatusActionLabel     string
 
 	OrderCount              int64
 	PaidOrderCount          int64

@@ -42,17 +42,6 @@ func (m *Model) InsertPaymentTx(ctx context.Context, tx *gorm.DB, e *PaymentEnti
 	return tx.WithContext(ctx).Create(e).Error
 }
 
-func (m *Model) ListPayments(ctx context.Context, projectID string, limit, offset int) ([]*PaymentEntity, error) {
-	out := make([]*PaymentEntity, 0, limit)
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&PaymentEntity{}).
-			Where("project_id = ?", projectID).
-			Order("paid_at DESC, id DESC").
-			Limit(limit).Offset(offset).Find(&out).Error
-	})
-	return out, err
-}
-
 // ListPaymentsByOrder 精确查询关联某采购单的付款（不含冲销），先按工程与 jsonb 成员关系过滤再稳定排序。
 func (m *Model) ListPaymentsByOrder(ctx context.Context, projectID, orderID string) ([]*PaymentEntity, error) {
 	out := make([]*PaymentEntity, 0)

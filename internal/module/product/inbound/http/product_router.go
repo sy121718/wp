@@ -198,6 +198,7 @@ func registerProductPages(pages *web.Router, handle *ProductHandle, sites projec
 
 func registerProductListPages(pages *web.Router, h *ProductHandle) {
 	pages.GET("/products", mw.PageAuthz("/api/product/list"), h.ProductsPage).Name("admin.product.index")
+	pages.GET("/products/export", mw.PageAuthz("/api/product/export"), h.ProductsExport).Name("admin.product.export")
 	pages.GET("/products/new", mw.PageAuthzAs("/api/product/create", http.MethodPost), h.ProductNewPage).Name("admin.product.new")
 	pages.GET("/products/detail", mw.PageAuthz("/api/product/list"), h.ProductDetailPage).Name("admin.product.detail")
 	pages.GET("/my/products", mw.PageAuthz("/admin/my/products"), h.MyProductsPage).Name("admin.product.mine")

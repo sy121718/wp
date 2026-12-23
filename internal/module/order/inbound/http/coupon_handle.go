@@ -77,17 +77,6 @@ func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) {
 		pageview.FailParam(c, "order")
 		return
 	}
-	// 旧链接把 couponId 挂在列表上：引导到独立核销详情页。
-	if couponID := orderQueryID(query.CouponID); couponID != 0 {
-		if projectID := strings.TrimSpace(query.Project); projectID != "" {
-			c.Redirect(http.StatusFound, couponDetailHref(projectID, orderdto.CouponPageFilter{
-				Status: strings.TrimSpace(query.Status), Keyword: strings.TrimSpace(query.Keyword),
-			}, couponID))
-			return
-		}
-		c.Redirect(http.StatusFound, "/admin/coupons")
-		return
-	}
 
 	projects, loadErr := h.couponProjects.List(ctx)
 
@@ -288,7 +277,7 @@ func (h *Handle) CouponDetailPage(c *web.Ctx) {
 	projectID := strings.TrimSpace(query.Project)
 	couponID := orderQueryID(query.ID)
 	if projectID == "" || couponID == 0 {
-		c.Redirect(http.StatusFound, "/admin/coupons")
+		pageview.FailParam(c, "order")
 		return
 	}
 	ctx := c.Request().Context()
@@ -332,14 +321,7 @@ func (h *Handle) CouponDetailPage(c *web.Ctx) {
 }
 
 func couponListHref(listQuery string) string {
-	if listQuery == "" {
-	}
 	return "/admin/coupons?" + listQuery
-}
-
-func couponDetailHref(projectID string, filter orderdto.CouponPageFilter, couponID uint64) string {
-	href := "/admin/coupons/detail?" + couponListQuery(projectID, filter, 0, 0)
-	return href + "&id=" + strconv.FormatUint(couponID, 10)
 }
 
 func couponFilterStatusValue(raw string) (value string, ok bool) {

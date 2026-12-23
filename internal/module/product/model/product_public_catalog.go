@@ -52,19 +52,22 @@ func (m *Model) ListPublicCatalogPageWithTotal(ctx context.Context, f Collection
 		if limit > 0 {
 			q = q.Limit(limit).Offset(offset)
 		}
-		return q.Select(collectionSelectColumns + ", catalog_publications.active_path, COUNT(*) OVER() AS total_count").
-			Find(&rows).Error
+		if ferr := q.Select(collectionSelectFor(f.Order) + ", catalog_publications.active_path, COUNT(*) OVER() AS total_count").
+			Find(&rows).Error; ferr != nil {
+			return ferr
+		}
+		list = make([]*ProductEntity, 0, len(rows))
+		for i := range rows {
+			list = append(list, &rows[i].ProductEntity)
+			paths[rows[i].ID] = rows[i].ActivePath
+			if rows[i].TotalCount > total {
+				total = rows[i].TotalCount
+			}
+		}
+		return hydrateCollectionStatsTx(tx, list, f.Order)
 	})
 	if err != nil {
 		return nil, nil, 0, err
-	}
-	list = make([]*ProductEntity, 0, len(rows))
-	for i := range rows {
-		list = append(list, &rows[i].ProductEntity)
-		paths[rows[i].ID] = rows[i].ActivePath
-		if rows[i].TotalCount > total {
-			total = rows[i].TotalCount
-		}
 	}
 	return list, paths, total, nil
 }

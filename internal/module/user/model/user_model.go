@@ -127,7 +127,8 @@ func (m *UserModel) GetByEmailTx(ctx context.Context, tx *gorm.DB, email string)
 		return nil, gorm.ErrRecordNotFound
 	}
 	e = &UserEntity{}
-	err = tx.WithContext(ctx).Where("lower(email) = lower(?)", addr).First(e).Error
+	// 显式带上 email <> '' 匹配部分唯一索引 idx_users_email，避免退化为全表扫描。
+	err = tx.WithContext(ctx).Where("email <> '' AND lower(email) = lower(?)", addr).First(e).Error
 	return e, err
 }
 
@@ -155,7 +156,8 @@ func (m *UserModel) GetByEmail(ctx context.Context, email string) (e *UserEntity
 		return nil, gorm.ErrRecordNotFound
 	}
 	e = &UserEntity{}
-	err = m.DB(ctx).Where("lower(email) = lower(?)", addr).First(e).Error
+	// 显式带上 email <> '' 匹配部分唯一索引 idx_users_email，避免退化为全表扫描。
+	err = m.DB(ctx).Where("email <> '' AND lower(email) = lower(?)", addr).First(e).Error
 	return e, err
 }
 

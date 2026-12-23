@@ -48,17 +48,6 @@ type UnpaidBillRow struct {
 	PaidBookBase     float64 `gorm:"column:paid_book_base"`
 }
 
-func (m *Model) ListBills(ctx context.Context, projectID string, limit, offset int) ([]*BillEntity, error) {
-	out := make([]*BillEntity, 0, limit)
-	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.WithContext(ctx).Model(&BillEntity{}).
-			Where("project_id = ?", projectID).
-			Order("booked_at DESC, id DESC").
-			Limit(limit).Offset(offset).Find(&out).Error
-	})
-	return out, err
-}
-
 // ListBillsByOrder 精确查询关联某采购单的账单（不含冲销），先按工程与 jsonb 成员关系过滤再稳定排序。
 func (m *Model) ListBillsByOrder(ctx context.Context, projectID, orderID string) ([]*BillEntity, error) {
 	out := make([]*BillEntity, 0)

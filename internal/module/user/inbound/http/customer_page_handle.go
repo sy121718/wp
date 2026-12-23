@@ -514,9 +514,6 @@ func customerDetailPageData(listURL string, detail *userdto.CustomerResp, projec
 		view.PendingHintKey = row.PendingHintKey
 		view.PendingHintFallback = row.PendingHintFallback
 
-		view.StatusActionKey = row.StatusActionKey
-		view.StatusActionLabel = row.StatusActionLabel
-
 		view.LockHintKey = row.LockHintKey
 		view.LockHintFallback = row.LockHintFallback
 	}
@@ -570,13 +567,9 @@ func customerRow(item *userdto.CustomerResp) userdto.CustomerListRowResp {
 	case userenums.StatusActive:
 		row.Actionable = true
 		row.NextStatus = userenums.StatusDisabled
-		row.StatusActionKey = userenums.KeyCustomerActionDisable
-		row.StatusActionLabel = "停用"
 	case userenums.StatusDisabled:
 		row.Actionable = true
 		row.NextStatus = userenums.StatusActive
-		row.StatusActionKey = userenums.KeyCustomerActionEnable
-		row.StatusActionLabel = "启用"
 	case userenums.StatusPending:
 
 		row.PendingHintKey = userenums.LabelKeyPendingHint

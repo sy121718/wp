@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"go_wp/internal/module/payment/outbound"
@@ -32,6 +33,29 @@ const (
 type Driver struct {
 	Card   bool
 	client *http.Client
+}
+
+var (
+	defaultWintopayClientOnce sync.Once
+	defaultWintopayClient     *http.Client
+)
+
+func sharedWintopayClient() *http.Client {
+	defaultWintopayClientOnce.Do(func() {
+		defaultWintopayClient = &http.Client{
+			Timeout:   15 * time.Second,
+			Transport: httpclient.NewSafeTransport(false, 15*time.Second),
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		}
+	})
+	return defaultWintopayClient
+}
+
+// New 构造带共享连接池安全客户端的 Wintopay 驱动。
+func New(card bool) Driver {
+	return Driver{Card: card, client: sharedWintopayClient()}
 }
 
 func (d Driver) Driver() string {
@@ -219,13 +243,7 @@ func (d Driver) request(ctx context.Context, cfg outbound.ChannelRuntimeConfig, 
 	}
 	client := d.client
 	if client == nil {
-		client = &http.Client{
-			Timeout:   15 * time.Second,
-			Transport: httpclient.NewSafeTransport(false, 15*time.Second),
-			CheckRedirect: func(*http.Request, []*http.Request) error {
-				return http.ErrUseLastResponse
-			},
-		}
+		client = sharedWintopayClient()
 	}
 	res, err := client.Do(req)
 	if err != nil {

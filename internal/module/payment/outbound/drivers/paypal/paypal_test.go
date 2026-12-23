@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"go_wp/internal/module/payment/outbound"
 )
@@ -53,9 +54,10 @@ func TestOrdersWebhookCaptureAndRefund(t *testing.T) {
 		t.Fatalf("发起: %v %v", init, err)
 	}
 	h := make(http.Header)
-	for _, k := range []string{"PayPal-Transmission-Id", "PayPal-Transmission-Time", "PayPal-Cert-Url", "PayPal-Auth-Algo", "PayPal-Transmission-Sig"} {
+	for _, k := range []string{"PayPal-Transmission-Id", "PayPal-Cert-Url", "PayPal-Auth-Algo", "PayPal-Transmission-Sig"} {
 		h.Set(k, "fixture")
 	}
+	h.Set("PayPal-Transmission-Time", time.Now().UTC().Format(time.RFC3339))
 	event, err := d.VerifyWebhook(t.Context(), cfg, &outbound.RawWebhookReq{Header: h, Body: []byte(`{"event_type":"CHECKOUT.ORDER.APPROVED","resource":{"id":"ORDER-1"}}`)})
 	if err != nil || event.EventType != outbound.EventApproved || event.AmountMinor != 500 {
 		t.Fatalf("验签: %v %v", event, err)

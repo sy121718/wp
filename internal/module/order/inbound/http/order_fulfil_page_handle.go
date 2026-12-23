@@ -81,7 +81,7 @@ func (h *Handle) fulfilDrawerData(c *web.Ctx, q *orderdto.OrderActionPageQuery) 
 	}
 	return &orderdto.OrderFulfilDrawerResp{
 		SelectedProject: projectID, Order: detail, EstimateProfitText: estimateText,
-		OrderStatusLabel: orderStatusLabelFunc(c),
+		OrderStatusLabels: orderAllStatusLabelFacts(nil),
 	}
 }
 

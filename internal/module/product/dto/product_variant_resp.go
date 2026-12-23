@@ -12,17 +12,6 @@ type VariantOptionResp struct {
 	Enabled     bool     `json:"enabled"`
 }
 
-type VariantListResp struct {
-	VariantID    string          `json:"variantId"`
-	SKUCode      string          `json:"skuCode"`
-	OptionValues json.RawMessage `json:"optionValues"`
-
-	Price        float64              `json:"price"`
-	ComparePrice *float64             `json:"comparePrice"`
-	SKULines     []VariantSKULineResp `json:"skuLines"`
-	Enabled      bool                 `json:"enabled"`
-}
-
 type VariantPreviewResp struct {
 	OptionValues json.RawMessage `json:"optionValues"`
 

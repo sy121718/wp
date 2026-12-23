@@ -76,7 +76,7 @@ func (s *Service) CreateCategory(ctx context.Context, req *productdto.CreateCate
 		return nil, err
 	}
 
-	s.syncCategoryArchive(ctx, e.ProjectID, "", e.ID, e.Slug)
+	s.syncCategoryArchive(ctx, e.ProjectID, req.SiteID, e.ID, e.Slug)
 	s.enqueueAutoCategory(ctx, e.ProjectID, e.ID)
 	return toCategoryResp(e), nil
 }
@@ -194,7 +194,7 @@ func (s *Service) UpdateCategory(ctx context.Context, req *productdto.UpdateCate
 		return nil, err
 	}
 
-	s.syncCategoryArchive(ctx, e.ProjectID, "", e.ID, e.Slug)
+	s.syncCategoryArchive(ctx, e.ProjectID, req.SiteID, e.ID, e.Slug)
 	s.enqueueAutoCategory(ctx, e.ProjectID, e.ID)
 	return toCategoryResp(e), nil
 }

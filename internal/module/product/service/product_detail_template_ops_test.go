@@ -67,14 +67,6 @@ type fakeDetailTemplates struct {
 	createErr  error
 }
 
-func (f *fakeDetailTemplates) ResolveTemplate(_ context.Context, entityType string) (*contenttemplatecontract.ResolvedTemplate, error) {
-	f.resolveEntityTypes = append(f.resolveEntityTypes, entityType)
-	if f.resolveErr != nil {
-		return nil, f.resolveErr
-	}
-	return &contenttemplatecontract.ResolvedTemplate{TemplateID: f.resolveTemplateID, EntityType: entityType}, nil
-}
-
 func (f *fakeDetailTemplates) ResolveTemplateScoped(_ context.Context, projectID, entityType string) (*contenttemplatecontract.ResolvedTemplate, error) {
 	f.resolveScopedProjects = append(f.resolveScopedProjects, projectID)
 	f.resolveScopedEntityTypes = append(f.resolveScopedEntityTypes, entityType)

@@ -237,25 +237,6 @@ type CouponRedemptionListReq struct {
 	Limit     int    `form:"limit" json:"limit"`
 }
 
-type FindOrderReq struct {
-	ProjectID string `json:"projectId" form:"projectId"`
-
-	Keyword string `json:"keyword" form:"keyword"`
-	Status  string `json:"status" form:"status"`
-
-	From  string `json:"from" form:"from"`
-	To    string `json:"to" form:"to"`
-	Limit int    `json:"limit" form:"limit"`
-}
-
-type FindOrderResp struct {
-	List  []*OrderResp `json:"list"`
-	Total int64        `json:"total"`
-
-	From string `json:"from"`
-	To   string `json:"to"`
-}
-
 // OpenAPIOrderProjectQuery 是 Open API v1 订单查询可选工程筛选参数。
 type OpenAPIOrderProjectQuery struct {
 	ProjectID string `form:"projectId"`

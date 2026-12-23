@@ -18,6 +18,7 @@ import (
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
 	usermodel "go_wp/internal/module/user/model"
+	"go_wp/pkg/crypto"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
@@ -80,7 +81,7 @@ func (s *Service) CreateCustomer(ctx context.Context, req *userdto.CustomerCreat
 		return nil, userenums.Err(userenums.ErrEmailTaken)
 	}
 
-	hashed, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	hashed, err := crypto.HashPasswordContext(ctx, password, bcrypt.DefaultCost)
 	if err != nil {
 		return nil, err
 	}

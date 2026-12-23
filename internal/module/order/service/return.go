@@ -400,7 +400,6 @@ func toReturnResp(e *ordermodel.ReturnEntity, items []*ordermodel.ReturnItemEnti
 		ServiceType:   e.ServiceType,
 		Stage:         e.OrderStage,
 		Unified:       e.ReturnInboundRef != "" || e.OutboundSourceRef != "" || e.ServiceType == afterRefundOnly,
-		StatusTone:    orderenums.ReturnStatusTone(e.Status),
 		Reason:        e.Reason,
 		RefundAmount:  e.RefundAmount,
 		RefundLabel:   yuanText(e.RefundAmount),
@@ -798,7 +797,7 @@ func (s *Service) ReceiveReturn(ctx context.Context, req *orderdto.ReturnReceive
 		return nil, perr
 	}
 
-	rt, admitted, aerr := s.admitReceive(ctx, projectID, req.ReturnID, req.WarehouseID, req.Remark)
+	rt, admitted, inboundLines, aerr := s.admitReceive(ctx, projectID, req.ReturnID, req.WarehouseID, req.Remark)
 	if aerr != nil {
 		return nil, aerr
 	}
@@ -864,15 +863,17 @@ func (s *Service) ReceiveReturn(ctx context.Context, req *orderdto.ReturnReceive
 	if refundedFullOrder {
 		s.notifyOrderStatusMail(ctx, rt.ProjectID, rt.OrderID, ordermodel.OrderStatusRefunded)
 	}
-	// 退货已收货：请求仓库生成退货入库单（待验货），形成「订单退货 → 仓库验货」闭环。
-	s.createReturnInboundForReturn(ctx, projectID, rt.ID)
+	// 仅对实际已发货的退货行生成仓库退货入库单（由仓库验货判良品/报废后再单次加回库存，彻底避免未发货造库与双轨重复入库）。
+	if admitted && len(inboundLines) > 0 {
+		s.createReturnInboundForReturn(ctx, projectID, rt.ID, inboundLines)
+	}
 	return s.returnRespOf(ctx, rt.ID)
 }
 
-// createReturnInboundForReturn 按退货单明细向仓库建退货入库单（良品/报废由仓库验货时定）。
+// createReturnInboundForReturn 按已发货退货明细向仓库建退货入库单（良品/报废由仓库验货时定）。
 // 失败不阻断退货退款主流程（退款已完成，仓库单可另行人工补建），只记日志。
-func (s *Service) createReturnInboundForReturn(ctx context.Context, projectID string, returnID uint64) {
-	if s.inventory == nil {
+func (s *Service) createReturnInboundForReturn(ctx context.Context, projectID string, returnID uint64, lines []inventorycontract.ReturnInboundLine) {
+	if s.inventory == nil || len(lines) == 0 {
 		return
 	}
 	rt, gerr := s.returns.GetByID(ctx, projectID, returnID)
@@ -881,33 +882,6 @@ func (s *Service) createReturnInboundForReturn(ctx context.Context, projectID st
 	}
 	order, oerr := s.orders.GetByID(ctx, rt.OrderID, projectID)
 	if oerr != nil || order == nil {
-		return
-	}
-	items, ierr := s.returns.ItemsByReturnID(ctx, returnID)
-	if ierr != nil || len(items) == 0 {
-		return
-	}
-	orderItems, _ := s.items.ListByOrderID(ctx, rt.OrderID)
-	skuByItem := make(map[uint64]string, len(orderItems))
-	for _, it := range orderItems {
-		skuByItem[it.ID] = it.SKU
-	}
-	lines := make([]inventorycontract.ReturnInboundLine, 0, len(items))
-	for _, it := range items {
-		qty := it.Quantity
-		if qty <= 0 {
-			continue
-		}
-		sku := strings.TrimSpace(skuByItem[it.OrderItemID])
-		if sku == "" {
-			sku = it.SKU
-		}
-		if sku == "" {
-			continue
-		}
-		lines = append(lines, inventorycontract.ReturnInboundLine{SKUCode: sku, Quantity: qty})
-	}
-	if len(lines) == 0 {
 		return
 	}
 	if _, berr := s.inventory.CreateReturnInbound(ctx, &inventorycontract.ReturnInboundDraft{
@@ -919,7 +893,7 @@ func (s *Service) createReturnInboundForReturn(ctx context.Context, projectID st
 }
 
 func (s *Service) admitReceive(ctx context.Context, projectID string, returnID uint64, warehouseID, remark string) (
-	rt *ordermodel.ReturnEntity, admitted bool, err error) {
+	rt *ordermodel.ReturnEntity, admitted bool, inboundLines []inventorycontract.ReturnInboundLine, err error) {
 	now := time.Now()
 	err = s.returns.Transaction(ctx, func(tx *gorm.DB) error {
 		if serr := rls.ScopeTx(tx, projectID); serr != nil {
@@ -970,7 +944,9 @@ func (s *Service) admitReceive(ctx context.Context, projectID string, returnID u
 				return orderenums.Err(orderenums.ErrReturnItemsRequired)
 			}
 
-			if serr := s.stockInReturnTx(ctx, tx, e, items, warehouseID); serr != nil {
+			var serr error
+			inboundLines, serr = s.stockInReturnTx(ctx, tx, e, items, warehouseID)
+			if serr != nil {
 				return serr
 			}
 
@@ -993,94 +969,111 @@ func (s *Service) admitReceive(ctx context.Context, projectID string, returnID u
 		}
 	})
 	if err != nil {
-		return nil, false, err
+		return nil, false, nil, err
 	}
-	return rt, admitted, nil
+	return rt, admitted, inboundLines, nil
 }
 
+// stockInReturnTx 按订单行实际发货数量拆分退货：
+//   - 未发货部分：立即释放库存预占（不造退货入库单）；
+//   - 已发货部分：返回待验货的退货入库明细，由仓库 ReceiveReturnInbound 验货后判良品单次入库（不在此处提前 RestockStockTx）。
 func (s *Service) stockInReturnTx(ctx context.Context, tx *gorm.DB, rt *ordermodel.ReturnEntity,
-	items []*ordermodel.ReturnItemEntity, warehouseID string) error {
+	items []*ordermodel.ReturnItemEntity, warehouseID string) ([]inventorycontract.ReturnInboundLine, error) {
 	if s.inventory == nil {
-		return nil
+		return nil, nil
 	}
-	wh := strings.TrimSpace(warehouseID)
-	lines := make([]inventorycontract.StockChangeLineReq, 0, len(items))
-	// 退货入库：把退回来的件数按订单行冻结的 SKU 构成摊回库存（仓库侧按扣减优先级定位）。
+	_ = strings.TrimSpace(warehouseID)
 	orderItems, oerr := s.items.ListByOrderIDTx(ctx, tx, rt.OrderID)
 	if oerr != nil {
-		return oerr
+		return nil, oerr
 	}
 	byID := make(map[uint64]*ordermodel.OrderItemEntity, len(orderItems))
+	itemIDs := make([]uint64, 0, len(orderItems))
 	for _, oit := range orderItems {
 		byID[oit.ID] = oit
+		itemIDs = append(itemIDs, oit.ID)
 	}
-	for _, it := range items {
-		oit := byID[it.OrderItemID]
-		if oit == nil {
-			continue
+	shippedByItem := map[uint64]int{}
+	if s.shipments != nil && len(itemIDs) > 0 {
+		m, serr := s.shipments.SumShippedQuantityTx(ctx, tx, rt.OrderID, itemIDs)
+		if serr != nil {
+			return nil, serr
 		}
-		for _, l := range ordermodel.DecodeSKULines(oit.SKULines) {
-			lines = append(lines, inventorycontract.StockChangeLineReq{
-				ProductID: it.ProductID, VariantID: it.VariantID, SKUCode: l.SKUCode,
-				Quantity: l.Qty * it.Quantity,
-			})
+		shippedByItem = m
+	} else {
+		for _, oit := range orderItems {
+			shippedByItem[oit.ID] = oit.Quantity
+		}
+	}
+	if s.orders != nil {
+		plans, perr := s.orders.ListPackagePlansTx(ctx, tx, rt.ProjectID, rt.OrderID)
+		if perr != nil {
+			return nil, perr
+		}
+		var shippedPlans []*ordermodel.PackagePlanEntity
+		for _, p := range plans {
+			if p != nil && (p.Status == "packed" || p.Status == "shipped") {
+				shippedPlans = append(shippedPlans, p)
+			}
+		}
+		if len(shippedPlans) > 0 {
+			pkgQty, qerr := s.orders.PackageQuantitiesTx(ctx, tx, rt.ProjectID, shippedPlans)
+			if qerr != nil {
+				return nil, qerr
+			}
+			for id, qty := range pkgQty {
+				if qty > shippedByItem[id] {
+					shippedByItem[id] = qty
+				}
+			}
 		}
 	}
 
-	_ = wh
-	shipped, serr := s.orderShippedTx(ctx, tx, rt.OrderID)
-	if serr != nil {
-		return serr
-	}
-	if !shipped {
-		// 未发货的退货没有“入库”可做，实质是释放这批货的预占（与取消同一条账）。
-		// 释放按订单行固化的发货仓、退货件数；行已无预占（已被取消释放）视为幂等成功，
-		// 其余失败必须上抛，否则会留下“退了货但预占一直占着”的静默不一致。
-		reservedLines := s.returnReservationLinesTx(ctx, tx, rt.OrderID, items)
-		if len(reservedLines) == 0 {
-			return nil
+	releaseLines := make([]inventorycontract.ReserveStockLine, 0, len(items))
+	inboundLines := make([]inventorycontract.ReturnInboundLine, 0, len(items))
+	for _, it := range items {
+		oit := byID[it.OrderItemID]
+		if oit == nil || it.Quantity <= 0 {
+			continue
 		}
+		shippedQty := shippedByItem[it.OrderItemID]
+		if shippedQty > it.Quantity {
+			shippedQty = it.Quantity
+		}
+		if shippedQty < 0 {
+			shippedQty = 0
+		}
+		unshippedQty := it.Quantity - shippedQty
+		for _, l := range ordermodel.DecodeSKULines(oit.SKULines) {
+			if unshippedQty > 0 {
+				releaseLines = append(releaseLines, inventorycontract.ReserveStockLine{
+					ProductID: it.ProductID, VariantID: it.VariantID, SKUCode: l.SKUCode,
+					Quantity: l.Qty * unshippedQty,
+				})
+			}
+			if shippedQty > 0 {
+				inboundLines = append(inboundLines, inventorycontract.ReturnInboundLine{
+					SKUCode: l.SKUCode, Quantity: l.Qty * shippedQty,
+				})
+			}
+		}
+	}
+
+	if len(releaseLines) > 0 {
 		if rerr := s.inventory.ReleaseStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
 			ProjectID:  rt.ProjectID,
 			SourceType: "order_return",
 			SourceRef:  rt.ReturnNo,
 			Remark:     "未发货退货释放预占，订单 " + rt.OrderNo,
-			Lines:      reservedLines,
+			Lines:      releaseLines,
 		}); rerr != nil {
-			if strings.Contains(rerr.Error(), "ErrStockMissing") ||
-				strings.Contains(rerr.Error(), "ErrReserveLow") {
-				return nil
+			if !strings.Contains(rerr.Error(), "ErrStockMissing") &&
+				!strings.Contains(rerr.Error(), "ErrReserveLow") {
+				return nil, mapStockError(rerr)
 			}
-			return mapStockError(rerr)
 		}
-		return nil
 	}
-	if err := s.inventory.RestockStockTx(ctx, tx, &inventorycontract.ChangeStockReq{
-		ProjectID:  rt.ProjectID,
-		Direction:  "in",
-		ReasonCode: "return_in",
-		SourceType: "order_return",
-		SourceRef:  rt.ReturnNo,
-		Remark:     "退货入库，订单 " + rt.OrderNo,
-		Lines:      lines,
-	}); err != nil {
-		return orderenums.Err(orderenums.ErrStockUnavailable)
-	}
-
-	releaseLines := make([]inventorycontract.ReserveStockLine, 0, len(lines))
-	for _, l := range lines {
-		releaseLines = append(releaseLines, inventorycontract.ReserveStockLine{
-			ProductID: l.ProductID, VariantID: l.VariantID, SKUCode: l.SKUCode, Quantity: l.Quantity,
-		})
-	}
-	_ = s.inventory.ReleaseStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
-		ProjectID:  rt.ProjectID,
-		SourceType: "order_return",
-		SourceRef:  rt.ReturnNo,
-		Remark:     "退货入库释放预占，订单 " + rt.OrderNo,
-		Lines:      releaseLines,
-	})
-	return nil
+	return inboundLines, nil
 }
 
 func (s *Service) returnReservationLinesTx(ctx context.Context, tx *gorm.DB, orderID uint64,

@@ -149,6 +149,35 @@ type ItemReplacementEntity struct {
 
 func (ItemReplacementEntity) TableName() string { return "order_item_replacements" }
 
+// SumOrderCommittedRefundTx 在事务中汇总某订单已入账（order_fees + order_post_adjustments）及进行中售后单的累计退款金额（订单原币种分）。
+func (m *OrderModel) SumOrderCommittedRefundTx(ctx context.Context, tx *gorm.DB, projectID string, orderID uint64) (int64, error) {
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return 0, err
+	}
+	var feeSum, postSum, activeReturnSum int64
+	if err := tx.WithContext(ctx).Model(&FeeEntity{}).
+		Select("COALESCE(SUM(amount), 0)").
+		Where("project_id = ? AND order_id = ? AND kind = ?", projectID, orderID, "refund").
+		Scan(&feeSum).Error; err != nil {
+		return 0, err
+	}
+	if err := tx.WithContext(ctx).Model(&PostAdjustmentEntity{}).
+		Select("COALESCE(SUM(amount), 0)").
+		Where("project_id = ? AND order_id = ? AND kind = ?", projectID, orderID, "refund").
+		Scan(&postSum).Error; err != nil {
+		return 0, err
+	}
+	if err := tx.WithContext(ctx).Model(&ReturnEntity{}).
+		Select("COALESCE(SUM(refund_amount), 0)").
+		Where("project_id = ? AND order_id = ? AND status IN ?", projectID, orderID, []string{
+			ReturnStatusRequested, ReturnStatusApproved, ReturnStatusReceived,
+		}).
+		Scan(&activeReturnSum).Error; err != nil {
+		return 0, err
+	}
+	return feeSum + postSum + activeReturnSum, nil
+}
+
 // InsertItemReplacementTx 追加换品留痕。
 func (m *OrderModel) InsertItemReplacementTx(ctx context.Context, tx *gorm.DB, e *ItemReplacementEntity) error {
 	if err := rls.ScopeTx(tx, e.ProjectID); err != nil {

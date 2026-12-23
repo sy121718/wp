@@ -15,6 +15,9 @@ type ProductSettingsResp struct {
 	// DefaultProductStatus 是新建商品的默认状态：draft / published。
 	DefaultProductStatus string
 
+	// AllowComments 为真时允许商品评论；关闭后前台隐藏评论表单且接口拒绝提交。
+	AllowComments bool
+
 	// CommentPurchaseRequired 为真时商品评论要求已购买该商品。
 	CommentPurchaseRequired bool
 
@@ -38,6 +41,7 @@ type ProductSettingsFormReq struct {
 
 	CatalogPageSize         string `form:"catalogPageSize"`
 	DefaultProductStatus    string `form:"defaultProductStatus"`
+	AllowComments           string `form:"allowComments"`
 	CommentPurchaseRequired string `form:"commentPurchaseRequired"`
 	CatalogMode             string `form:"catalogMode"`
 	NewBadgeDays            string `form:"newBadgeDays"`

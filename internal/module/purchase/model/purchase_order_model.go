@@ -292,17 +292,6 @@ func (m *Model) IncrPurchaseLineReceivedTx(ctx context.Context, tx *gorm.DB, lin
 	return res.RowsAffected, res.Error
 }
 
-// VariantBySKU 查某 SKU 是否仍关联某个商品变体（阶段 C 起采购行只认 SKU，变体是可选线索）。
-func (m *Model) VariantBySKU(ctx context.Context, projectID, skuCode string) (string, error) {
-	var id string
-	err := m.db.WithContext(ctx).Table("product_variants AS v").
-		Select("v.id::text").
-		Joins("JOIN products AS p ON p.id = v.product_id").
-		Where("p.project_id = ? AND upper(v.sku_code) = upper(?)", projectID, skuCode).
-		Limit(1).Scan(&id).Error
-	return id, err
-}
-
 // FreezePurchaseOrderTx 完结冻结采购单：写入 frozen_at。触发器只在 OLD.frozen_at 已非空时拒绝，
 // 因此首次冻结（未冻结 → 已冻结）是允许的一次性动作，之后再改一律被拒。
 func (m *Model) FreezePurchaseOrderTx(ctx context.Context, tx *gorm.DB, id, projectID string, at time.Time) error {

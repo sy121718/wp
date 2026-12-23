@@ -20,10 +20,13 @@ import (
 // 阶段 E：订单设置页、订单概览页、商品概览页（只读报表 + 设置表单）。
 
 const (
-	orderSettingsPageTemplate = "admin/order/order_settings.html"
-	orderOverviewPageTemplate = "admin/order/order_overview.html"
-	productOverviewTemplate   = "admin/product/product_overview.html"
-	productOverviewSplitTmpl  = "admin/product/components/product_overview_split.html"
+	orderSettingsPageTemplate      = "admin/order/order_settings.html"
+	orderOverviewPageTemplate      = "admin/order/order_overview.html"
+	orderOverviewWaterfallTemplate = "admin/order/components/order_overview_waterfall.html"
+	orderOverviewRiskTemplate      = "admin/order/components/order_overview_risk.html"
+	orderOverviewSlowTemplate      = "admin/order/components/order_overview_slow.html"
+	productOverviewTemplate        = "admin/product/product_overview.html"
+	productOverviewSplitTmpl       = "admin/product/components/product_overview_split.html"
 )
 
 // orderEPageService 是本 handle 需要的报表 / 设置页读口与设置写口（依赖在构造时一次给齐）。
@@ -37,6 +40,7 @@ type orderEPageService interface {
 	SaveOrderNotifySettings(ctx context.Context, projectID string, in *orderdto.OrderNotifySettingsResp, operatorID, operatorName string) error
 	OrderNotifyTemplateOptions(ctx context.Context) []*orderdto.OrderNotifyTemplateOption
 	OrderOverview(ctx context.Context, projectID, from, to, grain, paymentMethod, utmSource string) (*orderdto.OrderOverviewPageResp, error)
+	OrderOverviewTab(ctx context.Context, tab, projectID, from, to, grain, paymentMethod, utmSource string) (*orderdto.OrderOverviewPageResp, error)
 	ProductOverview(ctx context.Context, projectID, from, to, dim string, newOnly bool) (*orderdto.ProductOverviewPageResp, error)
 }
 
@@ -71,6 +75,35 @@ func (h *Handle) OrderOverviewPage(c *web.Ctx) {
 		view.WorkbenchCards = h.workbenchCards(c, view.SelectedProject)
 	}
 	pageview.RenderPage(c, orderOverviewPageTemplate, view)
+}
+
+// OrderOverviewWaterfallFragment 按需渲染订单概览「瀑布与来源」Tab 片段。
+func (h *Handle) OrderOverviewWaterfallFragment(c *web.Ctx) {
+	h.renderOrderOverviewTab(c, "waterfall", orderOverviewWaterfallTemplate)
+}
+
+// OrderOverviewRiskFragment 按需渲染订单概览「预估与异常」Tab 片段。
+func (h *Handle) OrderOverviewRiskFragment(c *web.Ctx) {
+	h.renderOrderOverviewTab(c, "risk", orderOverviewRiskTemplate)
+}
+
+// OrderOverviewSlowFragment 按需渲染订单概览「滞销商品」Tab 片段。
+func (h *Handle) OrderOverviewSlowFragment(c *web.Ctx) {
+	h.renderOrderOverviewTab(c, "slow", orderOverviewSlowTemplate)
+}
+
+func (h *Handle) renderOrderOverviewTab(c *web.Ctx, tab, tpl string) {
+	q, err := binding.ParseQuery[orderdto.OverviewQuery](c)
+	if err != nil {
+		pageview.FailParam(c, orderErrScene)
+		return
+	}
+	view, verr := h.overviewTabData(c.Request().Context(), tab, q)
+	if verr != nil {
+		pageview.FailScene(c, orderErrScene, verr)
+		return
+	}
+	pageview.RenderFragment(c, tpl, view)
 }
 
 // ProductOverviewPage 渲染商品概览页。
@@ -112,11 +145,9 @@ func (h *Handle) settingsData(ctx context.Context, project string) (*orderdto.Or
 	selected := projectcontract.PickSelected(project, list)
 	if selected == "" {
 		return &orderdto.OrderSettingsPageResp{
-			Title:       orderenums.OrderSettingsTitle,
-			Projects:    list,
-			Settings:    &orderdto.OrderSettingsReq{},
-			CarrierHref: "/admin/order-carriers",
-			CouponHref:  "/admin/coupons",
+			Title:    orderenums.OrderSettingsTitle,
+			Projects: list,
+			Settings: &orderdto.OrderSettingsReq{},
 		}, nil
 	}
 	view, serr := h.svc.OrderSettingsPageData(ctx, selected)
@@ -178,6 +209,26 @@ func (h *Handle) overviewData(ctx context.Context, q *orderdto.OverviewQuery) (*
 	}
 	view.Title, view.Projects = orderenums.OrderOverviewTitle, list
 	return view, nil
+}
+
+func (h *Handle) overviewTabData(ctx context.Context, tab string, q *orderdto.OverviewQuery) (*orderdto.OrderOverviewPageResp, error) {
+	list, lerr := h.projects.List(ctx)
+	if lerr != nil {
+		return nil, lerr
+	}
+	from, to := strings.TrimSpace(q.From), strings.TrimSpace(q.To)
+	if from == "" && to == "" {
+		from, to = defaultWeekRange(time.Now())
+	}
+	grain := strings.TrimSpace(q.Grain)
+	if grain == "" {
+		grain = "day"
+	}
+	selected := projectcontract.PickSelected(q.Project, list)
+	if selected == "" {
+		return &orderdto.OrderOverviewPageResp{From: from, To: to}, nil
+	}
+	return h.svc.OrderOverviewTab(ctx, tab, selected, from, to, grain, q.PaymentMethod, q.UTMSource)
 }
 
 // productOverviewData 装配商品概览页。

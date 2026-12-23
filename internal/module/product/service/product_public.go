@@ -2,6 +2,7 @@ package productservice
 
 import (
 	"context"
+	"fmt"
 	"github.com/google/uuid"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
@@ -171,11 +172,26 @@ func (s *Service) PublicCatalog(ctx context.Context, req *productdto.PublicCatal
 		// 未显式给 pageSize 时用工程设置（1–60），读设置失败回退内置默认。
 		size = s.CatalogPageSize(ctx, req.ProjectID)
 	}
-	out := &productdto.PublicCatalogResp{Items: []productdto.PublicCatalogItemResp{}, Page: page, PageSize: size}
 	f.ProjectID, f.SiteID, f.Order, f.Keyword = req.ProjectID, siteID, order, strings.TrimSpace(req.Query)
 	lang := s.publicCatalogLang(ctx, req.ProjectID, req.Lang)
 
 	offset := (page - 1) * size
+	if s.runtime == nil {
+		return s.loadPublicCatalogPage(ctx, req, f, lang, page, size, offset)
+	}
+	// 合并并发相同的公开目录读请求（无缓存过期延迟，防热点读风暴击穿连接池）。
+	sfKey := fmt.Sprintf("%s|%s|%s|%s|%s|%s|%d|%d", req.ProjectID, siteID, lang, order, f.Keyword, req.Filter, page, size)
+	v, err, _ := s.runtime.catalogSF.Do(sfKey, func() (any, error) {
+		return s.loadPublicCatalogPage(context.WithoutCancel(ctx), req, f, lang, page, size, offset)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return v.(*productdto.PublicCatalogResp), nil
+}
+
+func (s *Service) loadPublicCatalogPage(ctx context.Context, req *productdto.PublicCatalogReq, f productmodel.CollectionFilter, lang string, page, size, offset int) (*productdto.PublicCatalogResp, error) {
+	out := &productdto.PublicCatalogResp{Items: []productdto.PublicCatalogItemResp{}, Page: page, PageSize: size}
 	rows, paths, total, err := s.m.ListPublicCatalogPageWithTotal(ctx, f, lang, size, offset)
 	if err != nil {
 		return nil, err

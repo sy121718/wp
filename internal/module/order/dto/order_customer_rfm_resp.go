@@ -11,16 +11,12 @@ type CustomerRfmItem struct {
 
 	MonetaryCents int64 `json:"monetaryCents"`
 
-	MonetaryLabel string `json:"monetaryLabel"`
-
 	RScore     int `json:"rScore"`
 	FScore     int `json:"fScore"`
 	MScore     int `json:"mScore"`
 	TotalScore int `json:"totalScore"`
 
 	Segment string `json:"segment"`
-
-	SegmentLabel string `json:"segmentLabel"`
 }
 
 type CustomerRfmResp struct {
@@ -58,8 +54,6 @@ type CustomerRfmBucket struct {
 	Score       int   `json:"score"`
 	Customers   int64 `json:"customers"`
 	MinMonetary int64 `json:"minMonetary"`
-
-	MinMonetaryLabel string `json:"minMonetaryLabel"`
 }
 
 // CustomerRfmDimension 是一个维度的分段分布：key 是 recency / frequency / monetary。

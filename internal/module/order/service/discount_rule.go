@@ -156,12 +156,16 @@ func (s *Service) SaveDiscountRule(ctx context.Context, in *orderdto.DiscountRul
 			Kind: kind, Value: a.Value, Params: raw,
 		})
 	}
-	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {
+	if err := s.orders.Transaction(ctx, func(tx *gorm.DB) error {
 		if strings.TrimSpace(in.ID) == "" {
 			return s.orders.CreateDiscountRuleTx(ctx, tx, e)
 		}
 		return s.orders.UpdateDiscountRuleTx(ctx, tx, e)
-	})
+	}); err != nil {
+		return err
+	}
+	s.invalidateDiscountRules(projectID)
+	return nil
 }
 
 // DeleteDiscountRule 删除一条折扣规则。
@@ -170,9 +174,13 @@ func (s *Service) DeleteDiscountRule(ctx context.Context, projectID, id string) 
 	if projectID == "" || id == "" {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	return s.orders.Transaction(ctx, func(tx *gorm.DB) error {
+	if err := s.orders.Transaction(ctx, func(tx *gorm.DB) error {
 		return s.orders.DeleteDiscountRuleTx(ctx, tx, projectID, id)
-	})
+	}); err != nil {
+		return err
+	}
+	s.invalidateDiscountRules(projectID)
+	return nil
 }
 
 // OrderDiscountDetails 读订单的折扣规则命中明细（只读展示）。

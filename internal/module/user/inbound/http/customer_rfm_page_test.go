@@ -51,14 +51,14 @@ func rfmSample() *orderdto.CustomerRfmResp {
 		Items: []orderdto.CustomerRfmItem{
 			{
 				UserID: 106, LastOrderAt: "2026-10-04", RecencyDays: 1,
-				Frequency: 5, MonetaryCents: 123450, MonetaryLabel: "CNY 1,234.50",
+				Frequency: 5, MonetaryCents: 123450,
 				RScore: 5, FScore: 5, MScore: 4, TotalScore: 14,
 
 				Segment: "vip",
 			},
 			{
 				UserID: 107, LastOrderAt: "2026-09-20", RecencyDays: 15,
-				Frequency: 1, MonetaryCents: 20000, MonetaryLabel: "CNY 200.00",
+				Frequency: 1, MonetaryCents: 20000,
 				RScore: 3, FScore: 2, MScore: 2, TotalScore: 7,
 				Segment: "low_value",
 			},
@@ -82,7 +82,7 @@ func TestCustomerRfmPageRendersRows(t *testing.T) {
 		t.Fatal("响应体为空 —— handler 里的模板名很可能与模板文件对不上")
 	}
 	for _, want := range []string{
-		"RFM 分析", "CNY 1,234.50", "2026-10-04", "高价值", "一般",
+		"RFM 分析", "1234.50", "2026-10-04", "高价值", "一般",
 		"5 / 5 / 4", "14", "/admin/customers/detail?id=106",
 	} {
 		if !strings.Contains(body, want) {

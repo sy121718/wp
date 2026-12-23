@@ -301,6 +301,9 @@ func setupCustomerPages(pages *web.Router,
 	pages.GET("/customers",
 		mw.PageAuthz("/api/customer/list"),
 		h.CustomersPage).Name("admin.user.customers")
+	pages.GET("/customers/export",
+		mw.PageAuthz("/api/user/customer/export"),
+		h.CustomersExport).Name("admin.user.customersExport")
 
 	pages.GET("/customers/overview",
 		mw.PageAuthz("/api/customer/list"),
@@ -324,9 +327,9 @@ func setupCustomerPages(pages *web.Router,
 		mw.PageAuthz("/api/customer/list"),
 		h.CustomerDetailPage).Name("admin.user.customersDetail")
 
-	// 新建客户抽屉：只读片段，与列表页同一个鉴权对象。
+	// 新建客户抽屉：绑定建客写权限，与列表页新建按钮一致。
 	pages.Group("").Fragment().GET("/customers/new",
-		mw.PageAuthz("/api/customer/list"),
+		mw.PageAuthzAs("/api/customer/create", http.MethodPost),
 		h.CustomerNewDrawer).Name("admin.user.customersNew")
 }
 

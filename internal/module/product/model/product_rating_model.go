@@ -16,6 +16,7 @@ type ProductRatingEntity struct {
 	ProductID string    `gorm:"column:product_id;not null"`
 	Score     float64   `gorm:"column:score;not null"`
 	Source    string    `gorm:"column:source;not null"`
+	CommentID *int64    `gorm:"column:comment_id"`
 	CreatedAt time.Time `gorm:"column:create_time;not null"`
 	UpdatedAt time.Time `gorm:"column:update_time;not null"`
 }
@@ -136,4 +137,32 @@ func (m *Model) ListRatingsTx(ctx context.Context, tx *gorm.DB, productID, proje
 		Where("project_id = ? AND product_id = ?", projectID, productID).
 		Order("create_time DESC, id DESC").Find(&list).Error
 	return list, err
+}
+
+// UpsertCommentRatingTx 按 comment_id 幂等写入/更新由评论过审同步的商品评分。
+func (m *Model) UpsertCommentRatingTx(ctx context.Context, tx *gorm.DB, e *ProductRatingEntity) error {
+	if e == nil || e.CommentID == nil || *e.CommentID <= 0 {
+		return gorm.ErrInvalidData
+	}
+	var existing ProductRatingEntity
+	gerr := tx.WithContext(ctx).Model(&ProductRatingEntity{}).
+		Where("project_id = ? AND comment_id = ?", e.ProjectID, *e.CommentID).
+		Take(&existing).Error
+	if gerr == nil {
+		return tx.WithContext(ctx).Model(&ProductRatingEntity{}).
+			Where("id = ? AND project_id = ?", existing.ID, e.ProjectID).
+			Updates(map[string]any{"score": e.Score, "update_time": e.UpdatedAt}).Error
+	}
+	if gerr != gorm.ErrRecordNotFound {
+		return gerr
+	}
+	return tx.WithContext(ctx).Model(&ProductRatingEntity{}).Create(e).Error
+}
+
+// DeleteCommentRatingTx 删除指定评论同步产生的评分行，返回是否确实删除。
+func (m *Model) DeleteCommentRatingTx(ctx context.Context, tx *gorm.DB, projectID string, commentID int64) (bool, error) {
+	res := tx.WithContext(ctx).Model(&ProductRatingEntity{}).
+		Where("project_id = ? AND comment_id = ?", projectID, commentID).
+		Delete(&ProductRatingEntity{})
+	return res.RowsAffected > 0, res.Error
 }

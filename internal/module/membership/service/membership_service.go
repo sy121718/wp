@@ -49,6 +49,37 @@ type Service struct {
 	// 重复 Start 返回同一幂等句柄，Stop 只等任务真正退出。
 	recalcMu   sync.Mutex
 	recalcStop func()
+
+	noTiersMu    sync.RWMutex
+	noTiersCache map[string]time.Time
+}
+
+const noTiersCacheTTL = 15 * time.Second
+
+func (s *Service) invalidateTierCache(projectID string) {
+	pid := strings.TrimSpace(projectID)
+	s.noTiersMu.Lock()
+	delete(s.noTiersCache, pid)
+	s.noTiersMu.Unlock()
+}
+
+func (s *Service) hasNoTiersCached(projectID string) bool {
+	pid := strings.TrimSpace(projectID)
+	now := time.Now()
+	s.noTiersMu.RLock()
+	exp, ok := s.noTiersCache[pid]
+	s.noTiersMu.RUnlock()
+	return ok && now.Before(exp)
+}
+
+func (s *Service) markNoTiers(projectID string) {
+	pid := strings.TrimSpace(projectID)
+	s.noTiersMu.Lock()
+	if s.noTiersCache == nil {
+		s.noTiersCache = make(map[string]time.Time)
+	}
+	s.noTiersCache[pid] = time.Now().Add(noTiersCacheTTL)
+	s.noTiersMu.Unlock()
 }
 
 // NewService 组合会员模型与跨模块端口。
@@ -260,6 +291,9 @@ func (s *Service) Resolve(ctx context.Context, projectID string, userID uint64) 
 	if err = requireUser(userID); err != nil {
 		return nil, err
 	}
+	if s.hasNoTiersCached(projectID) {
+		return nil, membershipenums.ErrDetail(membershipenums.ErrDefaultTierMissing, projectID)
+	}
 
 	var (
 		tier       *membershipmodel.TierEntity
@@ -282,6 +316,11 @@ func (s *Service) Resolve(ctx context.Context, projectID string, userID uint64) 
 		return nil
 	})
 	if err != nil {
+		if errors.Is(err, membershipenums.Err(membershipenums.ErrDefaultTierMissing)) {
+			if tiers, lerr := s.model.ListTiers(ctx, projectID); lerr == nil && len(tiers) == 0 {
+				s.markNoTiers(projectID)
+			}
+		}
 		return nil, err
 	}
 

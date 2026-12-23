@@ -26,7 +26,7 @@ func AllForMode(mode string) map[string]outbound.Gateway {
 	if ModeAllowsMock(mode) {
 		list = append(list, mock.New())
 	}
-	list = append(list, externalapp.New(), stripe.Driver{}, paypal.New(), wintopay.Driver{}, wintopay.Driver{Card: true})
+	list = append(list, externalapp.New(), stripe.Driver{}, paypal.New(), wintopay.New(false), wintopay.New(true))
 	registered := make(map[string]outbound.Gateway, len(list))
 	for _, driver := range list {
 		registered[driver.Driver()] = driver

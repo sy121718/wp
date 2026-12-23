@@ -73,7 +73,7 @@ func (s *Service) RecordBill(ctx context.Context, req *BillReq) (string, error) 
 	if e.BillNo == "" {
 		e.BillNo = "BILL-" + billID[:8]
 	}
-	if ierr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+	if ierr := s.m.ProjectTransaction(ctx, pid, func(tx *gorm.DB) error {
 		return s.m.InsertBillTx(ctx, tx, e)
 	}); ierr != nil {
 		return "", ierr

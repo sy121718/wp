@@ -476,8 +476,14 @@ func (s *Service) recordTransferMovementsTx(ctx context.Context, tx *gorm.DB, e 
 		}
 		unitCost := src.CostPrice
 		// 目标仓成本按移动加权平均合并：（旧在库 × 旧成本 + 本次数量 × 源成本）/（旧 + 本次）。
+		// 注意：dstRows 是在 IncreaseStockQuantityTx / CreateStockRowTx 之后读取的，
+		// dst.Quantity 已经包含了本次调入数量 it.Quantity，因此旧在库量必须先减回 it.Quantity。
 		if dst := dstByKey[it.SKUCode]; dst != nil && unitCost != nil && src.CostPrice != nil {
-			if merged := weightedAvgCost(dst.Quantity, dst.CostPrice, it.Quantity, *src.CostPrice); merged != nil {
+			oldQty := dst.Quantity - it.Quantity
+			if oldQty < 0 {
+				oldQty = 0
+			}
+			if merged := weightedAvgCost(oldQty, dst.CostPrice, it.Quantity, *src.CostPrice); merged != nil {
 				if uerr := s.m.UpdateStockCostTx(ctx, tx, dst.ID, *merged, now); uerr != nil {
 					return uerr
 				}

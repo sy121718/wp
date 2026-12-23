@@ -74,16 +74,18 @@ func (s *Service) createOrder(ctx context.Context, req *orderdto.CreateOrderReq,
 			return err
 		}
 		ctx := database.WithTxCtx(ctx, tx, projectID)
-		userID, mail, perr := s.provisionGuestAccountTx(ctx, tx, req)
-		if perr != nil {
-			return perr
+		// 若外层草稿已关联登录用户或既有邮箱账号，跳过重复查库（也不覆盖老账号资料）。
+		if draft.head.UserID == nil {
+			userID, mail, perr := s.provisionGuestAccountTx(ctx, tx, req)
+			if perr != nil {
+				return perr
+			}
+			if !sameUserID(userID, draft.head.UserID) {
+				draft.head.UserID = userID
+				s.applyLineMoney(ctx, draft, userID)
+			}
+			pendingMail = mail
 		}
-		if !sameUserID(userID, draft.head.UserID) {
-
-			draft.head.UserID = userID
-			s.applyLineMoney(ctx, draft, userID)
-		}
-		pendingMail = mail
 		if createdVia == ordermodel.CreatedViaCheckout {
 			// 草稿在事务外生成；成交前再按共享锁下的状态核对，不能让旧购物车按旧价或已下架规格成交。
 			current, err := s.product.CheckoutSnapshotsTx(ctx, tx, projectID, variantIDsOf(req))
@@ -113,7 +115,7 @@ func (s *Service) createOrder(ctx context.Context, req *orderdto.CreateOrderReq,
 		draft.accountMailed = true
 	}
 	if draft.head != nil && draft.head.ID > 0 {
-		s.notifyOrderStatusMail(ctx, projectID, draft.head.ID, ordermodel.OrderStatusPending)
+		s.notifyOrderStatusMailHead(ctx, draft.head, ordermodel.OrderStatusPending)
 	}
 
 	return draft.response(), nil
@@ -221,28 +223,19 @@ func (s *Service) orderByRequestID(ctx context.Context, projectID, requestID str
 const orderNoDefaultPrefix = "GWP"
 
 func (s *Service) newOrderNo(ctx context.Context, projectID string) (no string, err error) {
-	const attempts = 5
 	prefix := orderNoDefaultPrefix
 	if settings, serr := s.GetOrderSettings(ctx, projectID); serr == nil && settings != nil {
 		if p := strings.TrimSpace(settings.OrderNoPrefix); p != "" {
 			prefix = p
 		}
 	}
-	buf := make([]byte, 4)
-	for i := 0; i < attempts; i++ {
-		if _, rerr := rand.Read(buf); rerr != nil {
-			return "", rerr
-		}
-		no = fmt.Sprintf("%s%s%08X", prefix, time.Now().Format("20060102"), uint32(buf[0])<<24|uint32(buf[1])<<16|uint32(buf[2])<<8|uint32(buf[3]))
-		existing, gerr := s.orders.GetByNo(ctx, projectID, no)
-		if gerr != nil {
-			return "", gerr
-		}
-		if existing == nil {
-			return no, nil
-		}
+	// 6 字节 CSPRNG（48 bit = 2.81e14 空间）+ uk_orders_no 唯一约束兜底，省去每次下单前的查重 SQL 往返。
+	var buf [6]byte
+	if _, rerr := rand.Read(buf[:]); rerr != nil {
+		return "", rerr
 	}
-	return "", orderenums.Err(orderenums.ErrOrderNoTaken)
+	return fmt.Sprintf("%s%s%012X", prefix, time.Now().Format("20060102"),
+		uint64(buf[0])<<40|uint64(buf[1])<<32|uint64(buf[2])<<24|uint64(buf[3])<<16|uint64(buf[4])<<8|uint64(buf[5])), nil
 }
 
 func operatorTypeOf(createdVia string) string {
@@ -578,15 +571,11 @@ func (s *Service) provisionGuestAccountTx(ctx context.Context, tx *gorm.DB, req 
 	if req.ProvisionGuestAccount != nil && !*req.ProvisionGuestAccount {
 		return req.UserID, nil, nil
 	}
+	in := guestAccountInputFromOrder(req, s.orderMailSiteName(ctx, req.ProjectID))
 	// 开号失败不应污染外层下单事务（PG 事务内任意 SQL 错误都会置为 25P02 aborted），用保存点隔离。
 	const sp = "sp_order_guest_provision"
 	hasSP := tx != nil && tx.SavePoint(sp).Error == nil
-	gres, gerr := s.guest.EnsureGuestAccountTx(ctx, tx, &usercontract.GuestAccountInput{
-		Email:      strings.TrimSpace(req.CustomerEmail),
-		Name:       strings.TrimSpace(req.CustomerName),
-		Locale:     req.Locale,
-		RegisterIP: req.IPAddress,
-	})
+	gres, gerr := s.guest.EnsureGuestAccountTx(ctx, tx, in)
 	if gerr != nil || gres == nil || gres.UserID == 0 {
 		if hasSP {
 			_ = tx.RollbackTo(sp).Error
@@ -598,6 +587,42 @@ func (s *Service) provisionGuestAccountTx(ctx context.Context, tx *gorm.DB, req 
 	}
 	id := gres.UserID
 	return &id, gres.PendingMail, nil
+}
+
+// guestAccountInputFromOrder 按账单地址优先组装访客开号资料（账单地址整体留空时回退收货地址与客户联系信息）。
+func guestAccountInputFromOrder(req *orderdto.CreateOrderReq, siteName string) *usercontract.GuestAccountInput {
+	bill := req.Billing
+	if strings.TrimSpace(bill.Name) == "" && strings.TrimSpace(bill.Phone) == "" &&
+		strings.TrimSpace(bill.Address) == "" && strings.TrimSpace(bill.City) == "" &&
+		strings.TrimSpace(bill.Province) == "" && strings.TrimSpace(bill.Country) == "" &&
+		strings.TrimSpace(bill.Zip) == "" {
+		bill = req.Shipping
+	}
+	name := firstNonEmpty(bill.Name, req.CustomerName, req.Shipping.Name)
+	phone := firstNonEmpty(bill.Phone, req.CustomerPhone, req.Shipping.Phone)
+	return &usercontract.GuestAccountInput{
+		Email:      strings.TrimSpace(req.CustomerEmail),
+		Name:       name,
+		Phone:      phone,
+		Country:    strings.TrimSpace(bill.Country),
+		Province:   strings.TrimSpace(bill.Province),
+		City:       strings.TrimSpace(bill.City),
+		District:   strings.TrimSpace(bill.District),
+		Address:    strings.TrimSpace(bill.Address),
+		Postcode:   strings.TrimSpace(bill.Zip),
+		SiteName:   strings.TrimSpace(siteName),
+		Locale:     strings.TrimSpace(req.Locale),
+		RegisterIP: strings.TrimSpace(req.IPAddress),
+	}
+}
+
+func firstNonEmpty(vals ...string) string {
+	for _, v := range vals {
+		if s := strings.TrimSpace(v); s != "" {
+			return s
+		}
+	}
+	return ""
 }
 
 func orderCurrencyOf(req *orderdto.CreateOrderReq) string {
@@ -648,7 +673,7 @@ func (s *Service) persistOrderTx(ctx context.Context, tx *gorm.DB, d *orderDraft
 	}); lerr != nil {
 		return lerr
 	}
-	if rerr := s.redeemCouponTx(ctx, tx, d.appliedCoupon, d.head.ID, d.head.OrderNo, d.head.DiscountTotal, d.head.UserID, d.now); rerr != nil {
+	if rerr := s.redeemCouponTx(ctx, tx, d.appliedCoupon, d.head.ID, d.head.OrderNo, d.subtotal, d.couponDiscount, d.head.UserID, d.now); rerr != nil {
 		return rerr
 	}
 

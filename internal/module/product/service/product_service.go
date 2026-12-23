@@ -2,6 +2,10 @@ package productservice
 
 import (
 	"context"
+	"sync"
+	"time"
+
+	"golang.org/x/sync/singleflight"
 	"gorm.io/gorm"
 
 	analyticscontract "go_wp/internal/module/analytics/contract"
@@ -12,10 +16,24 @@ import (
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
+	productdto "go_wp/internal/module/product/dto"
 	productmodel "go_wp/internal/module/product/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/l10n"
 )
+
+type cachedProductSettings struct {
+	val     productdto.ProductSettingsResp
+	expires time.Time
+}
+
+// productRuntimeCache 持有商品服务的并发原语与短 TTL 缓存；
+// 以指针挂在 Service 上，避免事务内 `scoped := *s` 值拷贝触发锁拷贝。
+type productRuntimeCache struct {
+	settingsMu    sync.RWMutex
+	settingsCache map[string]cachedProductSettings
+	catalogSF     singleflight.Group
+}
 
 // I18nStaleMarker 标记本模块的发布产物受词条变更影响（页面端口实现）。
 type I18nStaleMarker interface {
@@ -51,6 +69,8 @@ type Service struct {
 
 	// pathViews 是按访问路径查 PV/UV 的分析读口（晚接）；未接线时列表浏览量保持 0。
 	pathViews analyticscontract.PathViewReader
+
+	runtime *productRuntimeCache
 }
 
 // ProductLinkDeps 是商品模块的晚接依赖：库存、订单、模板、实例与翻译端口。
@@ -129,6 +149,7 @@ func NewService(db *gorm.DB, project projectcontract.ProjectReader,
 		project:    project,
 		changes:    changes,
 		translator: translator,
+		runtime:    &productRuntimeCache{},
 	}
 }
 

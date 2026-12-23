@@ -2,6 +2,7 @@ package orderservice
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"strings"
@@ -142,7 +143,7 @@ func (s *Service) SyncFulfillment(ctx context.Context, projectID string, orderID
 		if lerr != nil || e == nil {
 			return orderenums.Err(orderenums.ErrOrderNotFound)
 		}
-		if e.FrozenAt != nil || e.Status == ordermodel.OrderStatusCancelled || e.Status == ordermodel.OrderStatusRefunded {
+		if e.FrozenAt != nil || e.Status == ordermodel.OrderStatusCompleted || e.Status == ordermodel.OrderStatusCancelled || e.Status == ordermodel.OrderStatusRefunded {
 			return nil
 		}
 		plans, perr := s.orders.ListPackagePlansTx(ctx, tx, projectID, orderID)
@@ -233,103 +234,16 @@ func (s *Service) OutboundShipped(ctx context.Context, projectID, sourceRef stri
 		return nil
 	}
 	e, gerr := s.orders.GetByNo(ctx, projectID, orderNo)
-	if gerr != nil || e == nil || e.ID == 0 {
+	if gerr != nil {
+		if errors.Is(gerr, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		return gerr
+	}
+	if e == nil || e.ID == 0 {
 		return nil
 	}
 	return s.SyncFulfillment(ctx, projectID, e.ID)
-}
-
-// Reship 补发：按订单行指定件数生成补发出库单（不扣库存、仓库发包时才扣），订单转补发中。
-func (s *Service) Reship(ctx context.Context, req *orderdto.ReshipReq) error {
-	if req == nil || req.OrderID == 0 || len(req.Lines) == 0 {
-		return orderenums.Err(orderenums.ErrInvalidParam)
-	}
-	pid, err := s.resolveOrderProject(ctx, req.OrderID, req.ProjectID)
-	if err != nil {
-		return err
-	}
-	if s.inventory == nil {
-		return orderenums.Err(orderenums.ErrInvalidParam)
-	}
-	now := time.Now()
-	if err := s.orders.Transaction(ctx, func(tx *gorm.DB) error {
-		e, lerr := s.orders.LockByIDTx(ctx, tx, pid, req.OrderID)
-		if lerr != nil || e == nil {
-			return orderenums.Err(orderenums.ErrOrderNotFound)
-		}
-		if e.FrozenAt != nil {
-			return orderenums.Err(orderenums.ErrOrderFrozen)
-		}
-		switch e.Status {
-		case ordermodel.OrderStatusPending, ordermodel.OrderStatusCancelled, ordermodel.OrderStatusRefunded, ordermodel.OrderStatusFailed:
-			return orderenums.Err(orderenums.ErrStatusTransition)
-		}
-		items, ierr := s.items.ListByOrderIDTx(ctx, tx, e.ID)
-		if ierr != nil {
-			return ierr
-		}
-		byItem := make(map[uint64]*ordermodel.OrderItemEntity, len(items))
-		for _, it := range items {
-			byItem[it.ID] = it
-		}
-		plans, perr := s.orders.ListPackagePlansTx(ctx, tx, pid, e.ID)
-		if perr != nil {
-			return perr
-		}
-		nextNo := 1
-		for _, p := range plans {
-			if p.PackageNo >= nextNo {
-				nextNo = p.PackageNo + 1
-			}
-		}
-		planID := uuid.NewString()
-		plan := &ordermodel.PackagePlanEntity{
-			ID: planID, ProjectID: pid, OrderID: e.ID, PackageNo: nextNo, Sort: len(plans), Status: "planned",
-			OutboundSourceRef: fmt.Sprintf("%s/P%d", e.OrderNo, nextNo), CreateTime: now, UpdateTime: now,
-		}
-		lines := make([]inventorycontract.OutboundLine, 0, len(req.Lines))
-		planItems := make([]*ordermodel.PackagePlanItemEntity, 0, len(req.Lines))
-		for _, l := range req.Lines {
-			it := byItem[l.OrderItemID]
-			if it == nil || l.Quantity <= 0 {
-				return orderenums.Err(orderenums.ErrInvalidParam)
-			}
-			planItems = append(planItems, &ordermodel.PackagePlanItemEntity{
-				ID: uuid.NewString(), ProjectID: pid, PackagePlanID: planID,
-				OrderItemID: l.OrderItemID, Quantity: l.Quantity, CreateTime: now,
-			})
-			lines = append(lines, skuLinesToOutbound(it, l.Quantity)...)
-		}
-		if _, berr := s.inventory.CreateOutboundTx(ctx, tx, &inventorycontract.OutboundDraft{
-			ProjectID: pid, SourceRef: plan.OutboundSourceRef,
-			ReceiverName: e.ShipName, ReceiverPhone: e.ShipPhone, ReceiverCountry: e.ShipCountry,
-			ReceiverProvince: e.ShipProvince, ReceiverCity: e.ShipCity, ReceiverDistrict: e.ShipDistrict,
-			ReceiverAddress: e.ShipAddress, ReceiverZip: e.ShipZip,
-			Currency: e.Currency, Remark: req.Remark,
-			OperatorID: operatorIDText(req.OperatorID), OperatorName: req.OperatorName,
-			Lines: lines,
-		}); berr != nil {
-			return berr
-		}
-		if cerr := s.orders.CreatePackagePlansTx(ctx, tx, []*ordermodel.PackagePlanEntity{plan}, planItems); cerr != nil {
-			return cerr
-		}
-		fields := map[string]any{
-			"status": orderStatusReshipping, "update_time": now,
-		}
-		if uerr := s.orders.UpdateFieldsTx(ctx, tx, pid, e.ID, fields); uerr != nil {
-			return uerr
-		}
-		return s.logs.CreateTx(ctx, tx, &ordermodel.OrderStatusLogEntity{
-			OrderID: e.ID, FromStatus: e.Status, ToStatus: orderStatusReshipping,
-			OperatorType: ordermodel.OperatorTypeAdmin, OperatorID: req.OperatorID,
-			OperatorName: req.OperatorName, Remark: "补发第 " + fmt.Sprint(nextNo) + " 包", CreateTime: now,
-		})
-	}); err != nil {
-		return err
-	}
-	s.notifyOrderStatusMail(ctx, pid, req.OrderID, orderStatusReshipping)
-	return nil
 }
 
 // RefundNoReturn 退款不退货：金额 + 必填原因，记 order_fees(refund) 并追加备注，不动库存。
@@ -362,7 +276,15 @@ func (s *Service) RefundNoReturn(ctx context.Context, req *orderdto.RefundNoRetu
 		}
 		currency := orFallback(e.Currency, "CNY")
 		amount := int64(math.Round(req.Amount * 100))
-		if amount <= 0 || amount > e.Total {
+		maxRefund := e.Total
+		if delta := e.CustomerShippingFee - e.ShippingTotal; delta > 0 {
+			maxRefund += delta
+		}
+		alreadyRefunded, rerr := s.orders.SumOrderCommittedRefundTx(ctx, tx, pid, e.ID)
+		if rerr != nil {
+			return rerr
+		}
+		if amount <= 0 || alreadyRefunded+amount > maxRefund {
 			return orderenums.Err(orderenums.ErrInvalidParam)
 		}
 		if ferr := s.orders.InsertFeeTx(ctx, tx, &ordermodel.FeeEntity{
@@ -423,6 +345,13 @@ func (s *Service) ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceIte
 		if old == nil {
 			return orderenums.Err(orderenums.ErrInvalidParam)
 		}
+		newCode := strings.ToUpper(strings.TrimSpace(req.NewSKUCode))
+		newVariantID := strings.TrimSpace(req.NewVariantID)
+		newProductID := strings.TrimSpace(req.NewProductID)
+		// 换品直接改写整行 SKU 与预占：必须提供完整新 SKU/变体且数量与原行一致，防止部分换品破坏预占账。
+		if newCode == "" || newVariantID == "" || req.Quantity != old.Quantity {
+			return orderenums.Err(orderenums.ErrInvalidParam)
+		}
 		// 释放旧预占（按旧 SKU 构成，必须带 VariantID）。
 		oldReserveLines := make([]inventorycontract.ReserveStockLine, 0)
 		for _, l := range ordermodel.DecodeSKULines(old.SKULines) {
@@ -440,10 +369,7 @@ func (s *Service) ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceIte
 			}
 		}
 		// 预占新品（按新 SKU + 新变体，必须带 NewVariantID）。
-		newCode := strings.ToUpper(strings.TrimSpace(req.NewSKUCode))
-		newVariantID := strings.TrimSpace(req.NewVariantID)
-		newProductID := strings.TrimSpace(req.NewProductID)
-		if s.inventory != nil && newCode != "" {
+		if s.inventory != nil {
 			if rerr := s.inventory.ReserveStockTx(ctx, tx, &inventorycontract.ReserveStockReq{
 				ProjectID: pid, SourceType: "order", SourceRef: e.OrderNo,
 				Remark: "换品预占新品", Lines: []inventorycontract.ReserveStockLine{{

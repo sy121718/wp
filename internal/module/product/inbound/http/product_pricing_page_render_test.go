@@ -64,14 +64,21 @@ func pricingPageRequest(t *testing.T, h *ProductHandle, target string) *httptest
 	t.Helper()
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/product-pricing", pageview.UseRenderer(pageview.RenderPage), h.ProductPricingPage)
+	engine.Group("").Page().GET("/admin/product-pricing", pageview.UseRenderer(pageview.RenderPage), h.ProductPricingPage)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
 	return rec
 }
 
 func TestProductPricingPageUsesBusinessObjectsAndHTMLWrites(t *testing.T) {
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return method == http.MethodPost && (path == "/api/product/pricing/preview" || path == "/api/product/pricing/apply")
+		},
+	})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	service := &pricingCatalogStub{}
 	rec := pricingPageRequest(t, &ProductHandle{svc: service}, "/admin/product-pricing?project=p1")
 	if rec.Code != http.StatusOK {

@@ -85,6 +85,15 @@ func (m *OrderItemModel) ListByOrderIDTx(ctx context.Context, tx *gorm.DB, order
 	return list, err
 }
 
+// ListByOrderIDs 按订单 ID 列表批量读取订单行，供概览批量估算利润使用。
+func (m *OrderItemModel) ListByOrderIDs(ctx context.Context, orderIDs []uint64) (list []*OrderItemEntity, err error) {
+	if len(orderIDs) == 0 {
+		return nil, nil
+	}
+	err = m.DB(ctx).Where("order_id IN ?", orderIDs).Order("order_id ASC, id ASC").Find(&list).Error
+	return list, err
+}
+
 // WorkbenchItemRow 是工作台所需的商品快照投影。
 type WorkbenchItemRow struct {
 	ID          uint64

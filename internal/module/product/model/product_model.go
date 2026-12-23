@@ -446,18 +446,32 @@ func whereJsonbAnyOrAll(q *gorm.DB, column string, ids []string, all bool) *gorm
 	return q.Where("("+strings.Join(conds, join)+")", args...)
 }
 
-const collectionSelectColumns = "id, project_id, name, subtitle, description, slug, status, sort, unit, " +
+const collectionBaseColumns = "id, project_id, name, subtitle, description, slug, status, sort, unit, " +
 	"images, images_alt, attribute_ids, category_ids, tag_ids, brand_id, related_ids, " +
-	"default_image, create_time, update_time, " +
+	"default_image, create_time, update_time"
 
-	"(SELECT MIN(v.price) FROM product_variants v WHERE v.product_id = products.id AND v.enabled) AS min_price, " +
+const collectionMinPriceSubquery = "(SELECT MIN(v.price) FROM product_variants v WHERE v.product_id = products.id AND v.enabled) AS min_price"
 
-	"(SELECT AVG(r.score) FROM product_ratings r WHERE r.product_id = products.id) AS rating_avg, " +
+const collectionRatingSubqueries = "(SELECT AVG(r.score) FROM product_ratings r WHERE r.product_id = products.id) AS rating_avg, " +
 	"(SELECT COUNT(*)::int FROM product_ratings r WHERE r.product_id = products.id) AS rating_count"
+
+const collectionSelectColumns = collectionBaseColumns + ", " + collectionMinPriceSubquery + ", " + collectionRatingSubqueries
+
+// collectionSelectFor 按排序口径最小化相关子查询：未按价格/评分排序时不扫描 variants/ratings。
+func collectionSelectFor(order string) string {
+	switch order {
+	case "priceAsc", "priceDesc":
+		return collectionBaseColumns + ", " + collectionMinPriceSubquery
+	case "ratingDesc":
+		return collectionBaseColumns + ", " + collectionRatingSubqueries
+	default:
+		return collectionBaseColumns
+	}
+}
 
 func (m *Model) collectionQuery(tx *gorm.DB, ctx context.Context, f CollectionFilter) *gorm.DB {
 
-	q := tx.WithContext(ctx).Model(&ProductEntity{}).Select(collectionSelectColumns)
+	q := tx.WithContext(ctx).Model(&ProductEntity{}).Select(collectionSelectFor(f.Order))
 	if f.ProjectID != "" {
 		q = q.Where("project_id = ?", f.ProjectID)
 	}
@@ -542,9 +556,77 @@ func (m *Model) ListForCollection(ctx context.Context, f CollectionFilter, limit
 		if limit > 0 {
 			q = q.Limit(limit).Offset(offset)
 		}
-		return q.Find(&list).Error
+		if ferr := q.Find(&list).Error; ferr != nil {
+			return ferr
+		}
+		return hydrateCollectionStatsTx(tx, list, f.Order)
 	})
 	return list, err
+}
+
+// hydrateCollectionStatsTx 对已分页的结果集做按页批量聚合回填（替代主查询里的逐行相关子查询）。
+func hydrateCollectionStatsTx(tx *gorm.DB, list []*ProductEntity, order string) error {
+	if len(list) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(list))
+	byID := make(map[string]*ProductEntity, len(list))
+	for _, p := range list {
+		if p == nil || p.ID == "" {
+			continue
+		}
+		ids = append(ids, p.ID)
+		byID[p.ID] = p
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	if order != "priceAsc" && order != "priceDesc" {
+		var rows []struct {
+			ProductID string   `gorm:"column:product_id"`
+			MinPrice  *float64 `gorm:"column:min_price"`
+		}
+		if err := tx.Table("product_variants").
+			Select("product_id, MIN(price) AS min_price").
+			Where("product_id IN ? AND enabled", ids).
+			Group("product_id").
+			Scan(&rows).Error; err != nil {
+			return err
+		}
+		for _, r := range rows {
+			if p := byID[r.ProductID]; p != nil {
+				p.MinPrice = r.MinPrice
+			}
+		}
+	}
+	if order != "ratingDesc" {
+		var rows []struct {
+			ProductID   string   `gorm:"column:product_id"`
+			RatingAvg   *float64 `gorm:"column:rating_avg"`
+			RatingCount int      `gorm:"column:rating_count"`
+		}
+		if err := tx.Table("product_ratings").
+			Select("product_id, AVG(score) AS rating_avg, COUNT(*)::int AS rating_count").
+			Where("product_id IN ?", ids).
+			Group("product_id").
+			Scan(&rows).Error; err != nil {
+			return err
+		}
+		for _, p := range list {
+			if p != nil && p.RatingCount == nil {
+				z := 0
+				p.RatingCount = &z
+			}
+		}
+		for _, r := range rows {
+			if p := byID[r.ProductID]; p != nil {
+				p.RatingAvg = r.RatingAvg
+				c := r.RatingCount
+				p.RatingCount = &c
+			}
+		}
+	}
+	return nil
 }
 
 func orderCollectionQuery(q *gorm.DB, order string) *gorm.DB {

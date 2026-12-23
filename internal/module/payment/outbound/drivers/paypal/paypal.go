@@ -216,6 +216,13 @@ func (d *Driver) VerifyWebhook(ctx context.Context, cfg outbound.ChannelRuntimeC
 		}
 		data[p[0]] = value
 	}
+	// 先校验回调时间戳新鲜度（±10 分钟），防止历史捕获载荷被无限重放并触发出站 API 调用。
+	rawTS, _ := data["transmission_time"].(string)
+	if ts, err := time.Parse(time.RFC3339, rawTS); err != nil {
+		return nil, outbound.ErrSignature
+	} else if delta := time.Since(ts); delta > 10*time.Minute || delta < -10*time.Minute {
+		return nil, outbound.ErrSignature
+	}
 	metadata, err := json.Marshal(data)
 	if err != nil {
 		return nil, err

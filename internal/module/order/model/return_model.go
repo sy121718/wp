@@ -333,27 +333,6 @@ func (m *ReturnModel) SumQuantityByOrderItems(ctx context.Context, returnIDs []u
 	return sums, nil
 }
 
-func (m *ReturnModel) SumQuantityByOrderItemsTx(ctx context.Context, tx *gorm.DB, returnIDs []uint64, orderItemIDs []uint64) (sums map[uint64]int, err error) {
-	sums = map[uint64]int{}
-	if len(returnIDs) == 0 || len(orderItemIDs) == 0 {
-		return sums, nil
-	}
-	var rows []struct {
-		OrderItemID uint64 `gorm:"column:order_item_id"`
-		Qty         int64  `gorm:"column:qty"`
-	}
-	if err = tx.WithContext(ctx).Model(&ReturnItemEntity{}).
-		Select("order_item_id, SUM(quantity) AS qty").
-		Where("return_id IN ? AND order_item_id IN ?", returnIDs, orderItemIDs).
-		Group("order_item_id").Scan(&rows).Error; err != nil {
-		return nil, err
-	}
-	for _, r := range rows {
-		sums[r.OrderItemID] = int(r.Qty)
-	}
-	return sums, nil
-}
-
 // SumQuantityAndAmountByOrderItemsTx 在事务内按订单行汇总已申请退货件数与累计退款金额（分）。
 func (m *ReturnModel) SumQuantityAndAmountByOrderItemsTx(ctx context.Context, tx *gorm.DB, returnIDs []uint64, orderItemIDs []uint64) (qtys map[uint64]int, amounts map[uint64]int64, err error) {
 	qtys = map[uint64]int{}

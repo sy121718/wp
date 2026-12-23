@@ -15,17 +15,21 @@ type fakeGuestAccountProvisioner struct {
 	calls int
 
 	mails int
+
+	lastIn *usercontract.GuestAccountInput
 }
 
 func (f *fakeGuestAccountProvisioner) EnsureGuestAccount(_ context.Context,
-	_ *usercontract.GuestAccountInput) (*usercontract.GuestAccountResult, error) {
+	in *usercontract.GuestAccountInput) (*usercontract.GuestAccountResult, error) {
 	f.calls++
+	f.lastIn = in
 	return &usercontract.GuestAccountResult{UserID: 9, Username: "guest9", Created: true, PasswordMailed: true}, nil
 }
 
 func (f *fakeGuestAccountProvisioner) EnsureGuestAccountTx(_ context.Context, _ *gorm.DB,
-	_ *usercontract.GuestAccountInput) (*usercontract.GuestAccountResult, error) {
+	in *usercontract.GuestAccountInput) (*usercontract.GuestAccountResult, error) {
 	f.calls++
+	f.lastIn = in
 	return &usercontract.GuestAccountResult{
 		UserID: 9, Username: "guest9", Created: true,
 		PendingMail: &usercontract.GuestAccountMail{Email: "customer@example.com", Username: "guest9", Password: "pw"},
@@ -130,5 +134,45 @@ func TestEnsureGuestAccountShortCircuits(t *testing.T) {
 	})
 	if id != nil || mail != nil {
 		t.Fatalf("未接用户模块时不该关联账号：id=%v mail=%v", id, mail)
+	}
+}
+
+func TestGuestAccountUsesBillingAddressPreferentially(t *testing.T) {
+	guest := &fakeGuestAccountProvisioner{}
+	s := &Service{guest: guest}
+	_, _, _ = s.provisionGuestAccountTx(context.Background(), nil, &orderdto.CreateOrderReq{
+		CustomerEmail: "buyer@example.com",
+		CustomerName:  "客户名",
+		CustomerPhone: "13900000000",
+		Shipping: orderdto.OrderAddress{
+			Name: "收货人", Phone: "13800000001", Country: "CN", Province: "广东", City: "深圳", District: "南山区", Address: "科技园 1 号", Zip: "518000",
+		},
+		Billing: orderdto.OrderAddress{
+			Name: "账单人", Phone: "13700000002", Country: "US", Province: "CA", City: "San Jose", District: "Suite 8", Address: "100 Billing Ave", Zip: "95110",
+		},
+	})
+	if guest.lastIn == nil {
+		t.Fatalf("应调用 EnsureGuestAccountTx 并传入账单资料")
+	}
+	if guest.lastIn.Name != "账单人" || guest.lastIn.Phone != "13700000002" ||
+		guest.lastIn.Country != "US" || guest.lastIn.Province != "CA" ||
+		guest.lastIn.City != "San Jose" || guest.lastIn.District != "Suite 8" ||
+		guest.lastIn.Address != "100 Billing Ave" || guest.lastIn.Postcode != "95110" {
+		t.Fatalf("访客注册应优先使用账单地址，实际 %+v", guest.lastIn)
+	}
+
+	guest2 := &fakeGuestAccountProvisioner{}
+	s2 := &Service{guest: guest2}
+	_, _, _ = s2.provisionGuestAccountTx(context.Background(), nil, &orderdto.CreateOrderReq{
+		CustomerEmail: "fallback@example.com",
+		CustomerName:  "客户名",
+		CustomerPhone: "13900000000",
+		Shipping: orderdto.OrderAddress{
+			Name: "收货人", Phone: "13800000001", Country: "CN", Province: "浙江", City: "杭州", District: "西湖区", Address: "文三路 88 号", Zip: "310000",
+		},
+	})
+	if guest2.lastIn == nil || guest2.lastIn.Country != "CN" || guest2.lastIn.City != "杭州" ||
+		guest2.lastIn.Address != "文三路 88 号" || guest2.lastIn.Postcode != "310000" {
+		t.Fatalf("账单地址留空时应回退收货地址，实际 %+v", guest2.lastIn)
 	}
 }

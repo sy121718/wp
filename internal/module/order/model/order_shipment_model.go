@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+
+	"go_wp/pkg/rls"
 )
 
 type OrderShipmentEntity struct {
@@ -91,8 +93,10 @@ func (m *OrderShipmentModel) FindByRequestID(ctx context.Context, projectID, req
 		return nil, nil
 	}
 	e = &OrderShipmentEntity{}
-	err = m.db.WithContext(ctx).Model(&OrderShipmentEntity{}).
-		Where("project_id = ? AND request_id = ?", projectID, requestID).First(e).Error
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&OrderShipmentEntity{}).
+			Where("project_id = ? AND request_id = ?", projectID, requestID).First(e).Error
+	})
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
 			return nil, nil

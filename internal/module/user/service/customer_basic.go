@@ -3,6 +3,7 @@ package userservice
 import (
 	"context"
 	"errors"
+	"strings"
 
 	usercontract "go_wp/internal/module/user/contract"
 	userdto "go_wp/internal/module/user/dto"
@@ -79,4 +80,50 @@ func derefUserString(p *string) string {
 		return ""
 	}
 	return *p
+}
+
+// DisplayNamesByIDs 批量返回面向公开面的脱敏展示名（优先 DisplayName / Nickname / Username，绝不暴露邮箱或手机号）。
+func (s *Service) DisplayNamesByIDs(ctx context.Context, userIDs []uint64) (map[uint64]string, error) {
+	out := make(map[uint64]string, len(userIDs))
+	if s == nil || s.m == nil || len(userIDs) == 0 {
+		return out, nil
+	}
+	rows, err := s.m.ListBasicByIDs(ctx, userIDs)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		if r == nil || r.ID == 0 {
+			continue
+		}
+		out[r.ID] = maskPublicAuthorName(derefUserString(r.DisplayName), derefUserString(r.Nickname), r.Username)
+	}
+	return out, nil
+}
+
+func maskPublicAuthorName(displayName, nickname, username string) string {
+	raw := strings.TrimSpace(displayName)
+	if raw == "" {
+		raw = strings.TrimSpace(nickname)
+	}
+	if raw == "" {
+		raw = strings.TrimSpace(username)
+	}
+	if raw == "" {
+		return ""
+	}
+	if strings.Contains(raw, "@") {
+		raw = strings.TrimSpace(strings.SplitN(raw, "@", 2)[0])
+	}
+	runes := []rune(raw)
+	switch len(runes) {
+	case 0:
+		return ""
+	case 1:
+		return raw
+	case 2:
+		return string(runes[0]) + "*"
+	default:
+		return string(runes[0]) + strings.Repeat("*", min(len(runes)-2, 3)) + string(runes[len(runes)-1])
+	}
 }

@@ -221,6 +221,9 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	pages.Page().GET("/orders",
 		mw.PageAuthz("/admin/orders"),
 		orderPages.OrdersPage).Name("admin.order.index")
+	pages.GET("/orders/export",
+		mw.PageAuthz("/api/order/export"),
+		orderPages.OrdersExport).Name("admin.order.export")
 	pages.Page().GET("/my/orders",
 		mw.PageAuthz("/admin/my/orders"),
 		orderPages.MyOrdersPage).Name("admin.order.mine")
@@ -250,6 +253,9 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	// 订单概览（阶段 E 报表替换旧销售概览，不做双轨）：/admin/orders/overview 只此一处。
 	ePages := NewHandle(svc, OrderPagePorts{Projects: projects, Settings: svc})
 	pages.Page().GET("/orders/overview", mw.PageAuthz("/admin/orders/overview"), ePages.OrderOverviewPage).Name("admin.order.overview")
+	pages.Fragment().GET("/orders/overview/waterfall", mw.PageAuthz("/admin/orders/overview"), ePages.OrderOverviewWaterfallFragment).Name("admin.order.overviewWaterfall")
+	pages.Fragment().GET("/orders/overview/risk", mw.PageAuthz("/admin/orders/overview"), ePages.OrderOverviewRiskFragment).Name("admin.order.overviewRisk")
+	pages.Fragment().GET("/orders/overview/slow", mw.PageAuthz("/admin/orders/overview"), ePages.OrderOverviewSlowFragment).Name("admin.order.overviewSlow")
 	pages.Page().GET("/orders/settings", mw.PageAuthz("/admin/orders/settings"), ePages.OrderSettingsPage).Name("admin.order.settings")
 	pages.Fragment().POST("/orders/settings/save", mw.CasbinMiddlewareForPath("/api/order/update"), ePages.OrderSettingsSave).Name("admin.order.settingsSave")
 	pages.Fragment().POST("/orders/settings/notify/save", mw.CasbinMiddlewareForPath("/admin/orders/settings/notify/save"), ePages.OrderNotifySettingsSave).Name("admin.order.settingsNotifySave")
@@ -263,7 +269,7 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	avail, _ := product.(productcontract.VariantAvailabilityLookupPort)
 	orderCreate := NewHandle(svc, OrderPagePorts{Projects: projects, Catalog: product, Availability: avail, Dict: dict})
 	pages.Page().GET("/orders/new",
-		mw.PageAuthz("/api/order/list"),
+		mw.PageAuthzAs("/api/order/create", http.MethodPost),
 		orderCreate.OrderCreatePage).Name("admin.order.new")
 
 	pages.Fragment().POST("/orders/create",

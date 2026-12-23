@@ -16,6 +16,7 @@ import (
 	ordercontract "go_wp/internal/module/order/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/seo"
 	"go_wp/pkg/utils"
@@ -240,7 +241,7 @@ func (s *Service) createRecoveryCouponFor(ctx context.Context, projectID string,
 	req := &ordercontract.CouponSaveReq{
 		ProjectID: projectID, Code: recoveryCouponCode(snap.VisitorKey), Name: "弃购召回券",
 		DiscountType: st.RecoveryCouponType, DiscountValue: int64(st.RecoveryCouponAmount),
-		PerUserLimit: 1, StartsAt: now.Format("2006-01-02 15:04:05"),
+		MaxUses: 1, PerUserLimit: 1, StartsAt: now.Format("2006-01-02 15:04:05"),
 		EndsAt:  now.AddDate(0, 0, st.RecoveryCouponExpireDays).Format("2006-01-02 15:04:05"),
 		Status:  1, Remark: "弃购挽回自动生成",
 		OperatorID: operatorID, OperatorName: operatorName,
@@ -251,6 +252,7 @@ func (s *Service) createRecoveryCouponFor(ctx context.Context, projectID string,
 	if uerr := s.snapshots.SetRecoveryCoupon(ctx, projectID, snap.ID, req.Code, now); uerr != nil {
 		return "", uerr
 	}
+	snap.RecoveryCouponCode = req.Code
 	return req.Code, nil
 }
 
@@ -347,7 +349,9 @@ func (s *Service) sendRecoveryEmailFor(ctx context.Context, projectID string, sn
 	}); merr != nil {
 		return merr
 	}
-	_ = s.snapshots.MarkRecoveryEmail(ctx, projectID, snap.ID, time.Now().UTC())
+	if merr := s.snapshots.MarkRecoveryEmail(ctx, projectID, snap.ID, time.Now().UTC()); merr != nil {
+		logger.Scene("cart").With("project_id", projectID).With("snapshot_id", snap.ID).Error(merr, "记录弃购挽回邮件发送时间失败")
+	}
 	return nil
 }
 
@@ -449,7 +453,9 @@ func (s *Service) RunAbandonedRecovery(ctx context.Context, projects []projectco
 				continue
 			}
 			if st.RecoveryCouponEnabled && strings.TrimSpace(snap.RecoveryCouponCode) == "" && s.orders != nil {
-				_, _ = s.createRecoveryCouponFor(ctx, p.ID, snap, st, 0, "system")
+				if code, cerr := s.createRecoveryCouponFor(ctx, p.ID, snap, st, 0, "system"); cerr == nil && code != "" {
+					snap.RecoveryCouponCode = code
+				}
 			}
 			if err := s.sendRecoveryEmailFor(ctx, p.ID, snap, st, 0, siteName); err == nil {
 				sent++

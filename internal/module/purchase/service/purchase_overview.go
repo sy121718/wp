@@ -85,8 +85,7 @@ func (s *Service) PurchaseOverview(ctx context.Context, projectID, from, to stri
 		}
 	}
 
-	// 未结账单明细：复用上面同一份聚合结果。
-	out.UnpaidBills = buildUnpaidBills(unpaidRows, names, time.Now().UTC())
+	// 未结账单明细由「未结与逾期账单」懒加载页签（PurchaseOverviewUnpaidBills）按需拉取，首屏不重复拼装。
 
 	// 汇兑差异合计（付款）：数据库侧精确 SUM，无 5000 行截断。
 	fxDiff, ferr := s.m.SumPaymentFXDiff(ctx, pid)
@@ -106,6 +105,23 @@ func (s *Service) PurchaseOverview(ctx context.Context, projectID, from, to stri
 		})
 	}
 	return out, nil
+}
+
+// PurchaseOverviewUnpaidBills 按需查询采购概览「未结与逾期账单」页签所需的未结账单明细。
+func (s *Service) PurchaseOverviewUnpaidBills(ctx context.Context, projectID string) ([]purchasecontract.UnpaidBill, error) {
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	unpaidRows, uerr := s.m.ListUnpaidBillsWithPaid(ctx, pid)
+	if uerr != nil {
+		return nil, uerr
+	}
+	names, nerr := s.m.SourceNames(ctx, pid)
+	if nerr != nil {
+		return nil, nerr
+	}
+	return buildUnpaidBills(unpaidRows, names, time.Now().UTC()), nil
 }
 
 // UnpaidBillOptions 交「某供应商 / 某采购单」当前的未结账单，供付款抽屉下拉。

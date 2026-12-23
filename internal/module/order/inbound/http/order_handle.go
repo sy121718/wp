@@ -298,15 +298,6 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) {
 		pageview.FailParam(c, orderErrScene)
 		return
 	}
-	// 旧链接把 orderId 挂在列表上：引导到独立详情页，列表本身不再加载详情。
-	if orderID := orderQueryID(query.OrderID); orderID != 0 {
-		if projectID := strings.TrimSpace(query.Project); projectID != "" {
-			c.Redirect(http.StatusFound, orderDetailHref(projectID, orderFilterOf(query), orderID))
-			return
-		}
-		c.Redirect(http.StatusFound, "/admin/orders")
-		return
-	}
 
 	projects, loadErr := h.projects.List(ctx)
 
@@ -368,8 +359,8 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) {
 
 		CountsAll: data.CountsAll,
 
-		OrderStatusLabel: orderStatusLabelFunc(c),
-		FilterStatus:     filter.Status,
+		OrderStatusLabels: orderAllStatusLabelFacts(orders),
+		FilterStatus:      filter.Status,
 
 		CreatedViaValues: createdViaValues,
 		FilterCreatedVia: filter.CreatedVia,
@@ -554,21 +545,20 @@ func returnStatusTabs() []orderdto.StatusTabResp { return statusTabValues(return
 
 var createdViaValues = []string{"", "checkout", "admin", "api"}
 
-type translate = func(key, fallback string) string
-
-func orderTr(c *web.Ctx) translate {
-	return func(key, fallback string) string {
-		return response.ArgsText(c, key, fallback, nil)
-	}
+var allKnownOrderStatuses = []string{
+	"", "pending", "paid", "ready_to_ship", "partial_shipped", "shipped", "reshipping",
+	"completed", "returned", "refunded", "cancelled", "failed",
 }
 
-type orderLabel struct{ key, fallback string }
-
-func orderLabelOf(tr translate, l orderLabel) string {
-	if tr == nil {
-		return l.fallback
+func orderAllStatusLabelFacts(orders []*orderdto.OrderResp, extra ...string) map[string]orderdto.StatusLabelFact {
+	statuses := append([]string(nil), allKnownOrderStatuses...)
+	for _, o := range orders {
+		if o != nil && o.Status != "" {
+			statuses = append(statuses, o.Status)
+		}
 	}
-	return tr(l.key, l.fallback)
+	statuses = append(statuses, extra...)
+	return statusLabelFacts(statuses, orderenums.OrderStatusLabel)
 }
 
 func countryLabelFn(c *web.Ctx, dict sysconfigcontract.DictReader) func(string) string {
@@ -692,10 +682,13 @@ func orderWriteFailure(c *web.Ctx, err error, message string) {
 // 统一失败出口按错误状态码渲染，明细仍由 orderBulkRejectedError 携带。
 func orderBulkRejected(c *web.Ctx, err error, message, firstID string) error {
 	orderLogWriteError(c, err, message)
+	reasonKey := orderenums.ErrInternal
+	if key := orderFacingText(err.Error()); key != "" {
+		reasonKey = key
+	}
 	return facing.WithStatus(&orderBulkRejectedError{items: []facing.BlockedItem{{
 		ID:        firstID,
-		ReasonKey: orderenums.ErrBulkRejected,
-		Fallback:  orderFacingFallback(c, err),
+		ReasonKey: reasonKey,
 	}}}, http.StatusConflict)
 }
 
@@ -740,16 +733,6 @@ func orderBulkFormIDs(c *web.Ctx) []string {
 // orderLogWriteError 记录写失败的内部原因，对外只给声明词条。
 func orderLogWriteError(c *web.Ctx, err error, message string) {
 	logger.Scene(orderErrScene).With("user_id", c.GetInt64("user_id")).Error(err, message)
-}
-
-// orderFacingFallback 取一条业务错误按请求语言取词后的兜底文案；非业务错误统一给内部错误。
-func orderFacingFallback(c *web.Ctx, err error) string {
-	if key := orderFacingText(err.Error()); key != "" {
-		if text := response.TranslateMessage(c, key); text != key {
-			return text
-		}
-	}
-	return response.TranslateMessage(c, orderenums.ErrInternal)
 }
 
 // ------------------------------------------------------------ 批量写

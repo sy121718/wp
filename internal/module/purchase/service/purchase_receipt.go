@@ -347,6 +347,7 @@ func (s *Service) RegisterProductionInbound(ctx context.Context, req *purchasedt
 			ReasonCode: reasonCodeProductionIn,
 			SourceType: purchaseenums.MovementSourceProduction, SourceRef: code,
 			Remark: strings.TrimSpace(req.Remark), OperatorID: strings.TrimSpace(req.OperatorID),
+			WeightedCost: true,
 			Lines: []inventorydto.StockChangeLineReq{{
 				VariantID: variantID, ProductID: strings.TrimSpace(req.ProductID),
 				SKUCode: skuCode, WarehouseID: wh.ID, Quantity: req.Quantity,

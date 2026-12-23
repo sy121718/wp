@@ -34,7 +34,6 @@ type ReturnResp struct {
 	Unified     bool   `json:"-"`
 	CanRefund   bool   `json:"-"`
 	CanCancel   bool   `json:"-"`
-	StatusTone  string `json:"-"`
 	Reason      string `json:"reason"`
 
 	RefundAmount  int64           `json:"refundAmount"`

@@ -17,6 +17,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/rls"
 )
 
 const defaultLimit = 100
@@ -322,12 +323,20 @@ func (s *Service) ResolvePending(ctx context.Context, req *fxcontract.ResolvePen
 	if req == nil || strings.TrimSpace(req.LogID) == "" {
 		return fxenums.Err(fxenums.ErrCodeInvalid)
 	}
+	reqPID := strings.TrimSpace(req.ProjectID)
 	pending, err := s.m.GetSyncLog(ctx, strings.TrimSpace(req.LogID))
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return fxenums.Err(fxenums.ErrSyncFailed)
 		}
 		return err
+	}
+	// 防止跨工程审批/忽略：日志归属具体工程时必须与请求工程一致。
+	if pending.ProjectID != nil && strings.TrimSpace(*pending.ProjectID) != "" {
+		if reqPID != "" && reqPID != strings.TrimSpace(*pending.ProjectID) {
+			return fxenums.Err(fxenums.ErrSyncFailed)
+		}
+		reqPID = strings.TrimSpace(*pending.ProjectID)
 	}
 	if pending.Status != fxenums.SyncStatusPendingReview {
 		return fxenums.Err(fxenums.ErrSyncFailed)
@@ -340,6 +349,11 @@ func (s *Service) ResolvePending(ctx context.Context, req *fxcontract.ResolvePen
 	}
 	now := time.Now().UTC()
 	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		if reqPID != "" {
+			if serr := rls.ScopeTx(tx, reqPID); serr != nil {
+				return serr
+			}
+		}
 		var rateID *int64
 		status := fxenums.SyncStatusIgnored
 		if req.Approve {
@@ -544,9 +558,9 @@ func (s *Service) SyncAllProjects(ctx context.Context, day time.Time) error {
 			return err
 		}
 	}
-	// 没有任何工程的 settings 时，按「站点主币种对 USD」补跑一轮，保证默认也有数据。
+	// 没有任何工程配置自动同步时直接结束（fx_settings 开启 FORCE RLS，空 projectID 无法写入）。
 	if len(rows) == 0 {
-		return s.SyncOnce(ctx, "", day)
+		return nil
 	}
 	var firstErr error
 	for _, r := range rows {

@@ -292,7 +292,7 @@ func (s *Service) ReceiveReturnInbound(ctx context.Context, req *inventorydto.Re
 			if cerr := s.ChangeStockTx(ctx, tx, &inventorydto.ChangeStockReq{
 				ProjectID: pid, Direction: inventoryenums.DirectionIn, ReasonCode: reasonCodeReturnIn,
 				SourceType: "return_inbound", SourceRef: e.SourceRef,
-				Remark: "退货入库 " + e.Code, Lines: goodLines,
+				Remark: "退货入库 " + e.Code, WeightedCost: true, Lines: goodLines,
 			}); cerr != nil {
 				return cerr
 			}

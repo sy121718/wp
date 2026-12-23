@@ -290,32 +290,13 @@ func inventoryBulkIDsMsg(c *web.Ctx, err error) facing.Msg {
 
 func inventoryErrFallback(key string) string { return key }
 
-type inventoryPageMeta struct {
-	titleKey      string
-	titleFallback string
-}
-
-var (
-	inventoryMetaTransfers = inventoryPageMeta{
-		titleKey: inventoryenums.InventoryTransfersTitle, titleFallback: "调拨单",
-	}
-	inventoryMetaMovements = inventoryPageMeta{
-		titleKey: inventoryenums.InventoryMovementsTitle, titleFallback: "库存流水",
-	}
-	inventoryMetaStockSKUs = inventoryPageMeta{
-		titleKey: inventoryenums.InventoryStockSKUsTitle, titleFallback: "仓库商品 SKU",
-	}
-)
-
 type inventoryLoadFailedView map[string]any
 
 func (inventoryLoadFailedView) PageStatus() int   { return http.StatusInternalServerError }
 func (inventoryLoadFailedView) PageNoStore() bool { return true }
 
-func inventoryPageErrorData(c *web.Ctx, meta inventoryPageMeta, err error) inventoryLoadFailedView {
+func inventoryPageErrorData(c *web.Ctx, err error) inventoryLoadFailedView {
 	return inventoryLoadFailedView{
-		"title": response.MsgText(c, facing.Msg{Key: meta.titleKey, Fallback: meta.titleFallback}),
-
 		"Projects":        []projectcontract.ProjectResp{},
 		"SelectedProject": "",
 

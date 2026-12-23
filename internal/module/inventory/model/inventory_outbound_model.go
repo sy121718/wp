@@ -145,7 +145,7 @@ func (m *Model) ListOutboundRows(ctx context.Context, f OutboundRowFilter, limit
 				like, like, like, like)
 		}
 		if f.WarehouseID != "" {
-			q = q.Where("EXISTS (SELECT 1 FROM inventory_outbound_items i WHERE i.outbound_id = inventory_outbound_orders.id AND i.warehouse_id = ?)", f.WarehouseID)
+			q = q.Where("EXISTS (SELECT 1 FROM inventory_outbound_order_items i WHERE i.outbound_order_id = inventory_outbound_orders.id AND i.warehouse_id = ?)", f.WarehouseID)
 		}
 		if cerr := q.Count(&total).Error; cerr != nil {
 			return cerr

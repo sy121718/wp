@@ -104,6 +104,13 @@ func (s *Service) Refund(ctx context.Context, in *paymentdto.RefundReq) (*paymen
 	}
 	cfg, err := s.runtime(channel)
 	if err != nil {
+		// 解密通道配置失败且尚未发往上游网关时，立即释放预占退款额度，避免同 RefundNo 永久卡死在 pending。
+		failCtx, cancelFail := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+		_ = s.store.Transaction(failCtx, in.ProjectID, func(tx *gorm.DB) error {
+			row.Status, row.ErrorCode, row.UpdateTime = "failed", "runtime_config_error", time.Now()
+			return s.store.UpdateTransactionTx(tx, &row)
+		})
+		cancelFail()
 		return nil, err
 	}
 	result, err := gateway.Refund(ctx, cfg, &outbound.RefundReq{RefundReq: *in, ProviderTradeNo: charge.ProviderTradeNo, ProviderRequestID: charge.ProviderRequestID})

@@ -124,7 +124,9 @@ func (m *Model) ListSKUsByCodes(ctx context.Context, projectID string, codes []s
 }
 
 func (m *Model) CreateSKU(ctx context.Context, e *SKUEntity) error {
-	return m.db.WithContext(ctx).Create(e).Error
+	return rls.InProjectScope(ctx, m.db, e.ProjectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Create(e).Error
+	})
 }
 
 // SKUPatch 是 SKU 主档的语义化补丁：nil 表示本次不改该列。

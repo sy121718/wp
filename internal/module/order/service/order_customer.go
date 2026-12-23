@@ -142,10 +142,10 @@ const (
 	customerRfmMaxLimit     = 200
 )
 
-var knownRfmSegments = map[string]string{
-	ordermodel.RfmSegmentVip:       "高价值",
-	ordermodel.RfmSegmentPotential: "潜力",
-	ordermodel.RfmSegmentLowValue:  "一般",
+var knownRfmSegments = map[string]bool{
+	ordermodel.RfmSegmentVip:       true,
+	ordermodel.RfmSegmentPotential: true,
+	ordermodel.RfmSegmentLowValue:  true,
 }
 
 func (s *Service) CustomerRfmByRange(ctx context.Context, req *orderdto.CustomerRfmReq) (res *orderdto.CustomerRfmResp, err error) {
@@ -210,7 +210,6 @@ func (s *Service) CustomerRfmByRange(ctx context.Context, req *orderdto.Customer
 				item := &orderdto.CustomerRfmBucket{Score: b.Score, Customers: b.Customers}
 				if withMoney {
 					item.MinMonetary = b.MinMonetary
-					item.MinMonetaryLabel = centsToYuanLabel(b.MinMonetary)
 				}
 				out = append(out, item)
 			}
@@ -229,13 +228,11 @@ func (s *Service) CustomerRfmByRange(ctx context.Context, req *orderdto.Customer
 			RecencyDays:   recencyDaysOf(r.LastAt, end),
 			Frequency:     r.Freq,
 			MonetaryCents: r.Monetary,
-			MonetaryLabel: centsToYuanLabel(r.Monetary),
 			RScore:        r.RScore,
 			FScore:        r.FScore,
 			MScore:        r.MScore,
 			TotalScore:    r.TotalScore,
 			Segment:       r.Segment,
-			SegmentLabel:  segmentLabelOf(r.Segment),
 		})
 	}
 	return res, nil
@@ -247,13 +244,6 @@ func recencyDaysOf(lastAt, end time.Time) int {
 		return 0
 	}
 	return days
-}
-
-func segmentLabelOf(segment string) string {
-	if label, ok := knownRfmSegments[segment]; ok {
-		return label
-	}
-	return segment
 }
 
 func (s *Service) CustomerRfmSegmentIDsByRange(ctx context.Context, req *orderdto.CustomerRfmSegmentIDsReq) (res *orderdto.CustomerRfmSegmentIDsResp, err error) {
@@ -330,7 +320,6 @@ func (s *Service) CustomerCohortByRange(ctx context.Context, req *orderdto.Custo
 		if cur == nil || cur.CohortMonth != cm.Format(layoutMonth) {
 			out.Rows = append(out.Rows, orderdto.CustomerCohortRow{
 				CohortMonth: cm.Format(layoutMonth),
-				CohortLabel: fmt.Sprintf("%d年%02d月", cm.Year(), int(cm.Month())),
 				CohortSize:  r.CohortSize,
 				Cells:       make([]orderdto.CustomerCohortCell, 0, months),
 			})
@@ -338,7 +327,8 @@ func (s *Service) CustomerCohortByRange(ctx context.Context, req *orderdto.Custo
 			out.Cohorts++
 			out.Customers += r.CohortSize
 		}
-		idx := monthsBetween(cm, monthStartUTC(r.ActivityMonth))
+		actMonth := monthStartUTC(r.ActivityMonth)
+		idx := monthsBetween(cm, actMonth)
 
 		if idx < 0 || idx >= months {
 			continue
@@ -346,10 +336,9 @@ func (s *Service) CustomerCohortByRange(ctx context.Context, req *orderdto.Custo
 		pct := retentionPct(r.ActiveCustomers, r.CohortSize)
 		cur.Cells = append(cur.Cells, orderdto.CustomerCohortCell{
 			MonthIndex:       idx,
-			MonthLabel:       fmt.Sprintf("%d年%02d月", monthStartUTC(r.ActivityMonth).Year(), int(monthStartUTC(r.ActivityMonth).Month())),
+			Month:            actMonth.Format(layoutMonth),
 			ActiveCustomers:  r.ActiveCustomers,
 			RetentionRatePct: pct,
-			RetentionLabel:   retentionLabel(pct),
 		})
 	}
 
@@ -381,19 +370,17 @@ func (s *Service) CustomerCohortByRange(ctx context.Context, req *orderdto.Custo
 			}
 
 			start, perr := time.Parse(layoutMonth, row.CohortMonth)
-			label := ""
+			monthStr := ""
 			reached := false
 			if perr == nil {
 				cm := addMonths(monthStartUTC(start), k)
-				label = fmt.Sprintf("%d年%02d月", cm.Year(), int(cm.Month()))
+				monthStr = cm.Format(layoutMonth)
 				reached = !cm.After(thisMonth)
 			}
 			full = append(full, orderdto.CustomerCohortCell{
-				MonthIndex:     k,
-				MonthLabel:     label,
-				RetentionLabel: retentionLabel(0),
-				Reached:        reached,
-
+				MonthIndex:      k,
+				Month:           monthStr,
+				Reached:         reached,
 				ActiveCustomers: 0,
 			})
 		}
@@ -420,10 +407,6 @@ func retentionPct(active, size int64) float64 {
 		return 0
 	}
 	return math.Round(float64(active)/float64(size)*1000) / 10
-}
-
-func retentionLabel(pct float64) string {
-	return fmt.Sprintf("%.1f%%", pct)
 }
 
 // CustomerGrowthTrendByRange 按时间桶给出客户增长（下单客户 / 新客 / 回头客），

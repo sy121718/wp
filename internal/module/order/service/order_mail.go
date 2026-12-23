@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	mailcontract "go_wp/internal/module/mail/contract"
+	ordermodel "go_wp/internal/module/order/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/seo"
 )
@@ -19,7 +20,34 @@ func (s *Service) notifyOrderStatusMail(ctx context.Context, projectID string, o
 	if err != nil {
 		return
 	}
-	s.sendOrderMail(ctx, projectID, orderID, notifyTemplateOf(st, status), nil)
+	key := notifyTemplateOf(st, status)
+	if key == "" {
+		return
+	}
+	s.sendOrderMail(ctx, projectID, orderID, key, nil)
+}
+
+// notifyOrderStatusMailHead 复用内存中的订单头发送状态通知邮件，省去重复查库。
+func (s *Service) notifyOrderStatusMailHead(ctx context.Context, head *ordermodel.OrderEntity, status string) {
+	if s == nil || s.mail == nil || head == nil || head.ID == 0 || head.ProjectID == "" {
+		return
+	}
+	st, err := s.GetOrderNotifySettings(ctx, head.ProjectID)
+	if err != nil {
+		return
+	}
+	key := notifyTemplateOf(st, status)
+	if key == "" {
+		return
+	}
+	to := strings.TrimSpace(head.CustomerEmail)
+	if to == "" {
+		return
+	}
+	vars := buildOrderMailVars(s.orderMailSiteName(ctx, head.ProjectID), head.OrderNo, head.CustomerName, head.CancelReason, nil)
+	_, _ = s.mail.SendTemplate(ctx, &mailcontract.SendTemplateReq{
+		TemplateKey: key, To: to, Vars: vars, Purpose: "transactional",
+	})
 }
 
 func (s *Service) orderMailSiteName(ctx context.Context, projectID string) string {

@@ -45,15 +45,6 @@ func (h *Handle) ReturnsPage(c *web.Ctx) {
 		pageview.FailParam(c, "order")
 		return
 	}
-	// 旧链接把 returnId 挂在列表上：引导到独立详情页，列表本身不再加载详情。
-	if returnID := orderQueryID(query.ReturnID); returnID != 0 {
-		if projectID := strings.TrimSpace(query.Project); projectID != "" {
-			c.Redirect(http.StatusFound, returnDetailHref(projectID, returnFilterOf(query), returnID))
-			return
-		}
-		c.Redirect(http.StatusFound, "/admin/returns")
-		return
-	}
 
 	projects, loadErr := h.projects.List(ctx)
 
@@ -208,14 +199,6 @@ func countsAll(counts map[string]int64) int64 {
 		all += v
 	}
 	return all
-}
-
-func orderStatusLabelFunc(c *web.Ctx) func(string) string {
-	tr := orderTr(c)
-	return func(status string) string {
-		key, fallback := orderenums.OrderStatusLabel(status)
-		return tr(key, fallback)
-	}
 }
 
 func (h *Handle) enabledWarehouses(ctx context.Context, projectID string) []*inventorycontract.WarehouseResp {

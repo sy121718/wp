@@ -34,7 +34,7 @@ func TestOrderReportPagesUseTabsShell(t *testing.T) {
 		{
 			file:   "../../../../templates/admin/order/order_overview.html",
 			panels: []string{"oe-wf", "oe-period", "oe-risk", "oe-slow"},
-			keys:   []string{"oeTabWf", "oeTabPeriod", "oeTabRisk", "oeTabSlow", "oeEstEmpty", "oeSlowEmpty"},
+			keys:   []string{"oeTabWf", "oeTabPeriod", "oeTabRisk", "oeTabSlow"},
 		},
 		{
 			file:   "../../../../templates/admin/order/order_completed.html",
@@ -64,21 +64,40 @@ func TestOrderReportPagesUseTabsShell(t *testing.T) {
 	}
 }
 
-// 预估利润与滞销榜不能再借用「已结算订单」的空态句。
+// 预估利润与滞销榜已拆为按需懒加载组件，且不能借用「已结算订单」的空态句。
 func TestOrderOverviewEmptyStatesAreSpecific(t *testing.T) {
-	raw, err := os.ReadFile("../../../../templates/admin/order/order_overview.html")
+	overviewRaw, err := os.ReadFile("../../../../templates/admin/order/order_overview.html")
 	if err != nil {
 		t.Fatalf("read overview: %v", err)
 	}
-	body := string(raw)
-	estStart := strings.Index(body, `t("oeOvEstList"`)
-	slowStart := strings.Index(body, `t("oeOvSlow"`)
-	if estStart < 0 || slowStart < 0 || slowStart < estStart {
-		t.Fatalf("未找到预估利润 / 滞销榜标题")
+	overview := string(overviewRaw)
+	for _, want := range []string{
+		"/admin/orders/overview/waterfall",
+		"/admin/orders/overview/risk",
+		"/admin/orders/overview/slow",
+		`trigger="tab"`,
+	} {
+		if !strings.Contains(overview, want) {
+			t.Fatalf("order_overview.html 缺少按需懒加载声明 %q", want)
+		}
 	}
-	for _, section := range []string{body[estStart:slowStart], body[slowStart:]} {
-		if strings.Contains(section, `t("oeOvEmpty"`) {
-			t.Fatal("预估利润或滞销榜仍在用「已结算订单」的空态文案")
+	for _, tc := range []struct {
+		file string
+		want string
+	}{
+		{"../../../../templates/admin/order/components/order_overview_risk.html", `t("oeEstEmpty"`},
+		{"../../../../templates/admin/order/components/order_overview_slow.html", `t("oeSlowEmpty"`},
+	} {
+		raw, rerr := os.ReadFile(tc.file)
+		if rerr != nil {
+			t.Fatalf("read %s: %v", tc.file, rerr)
+		}
+		body := string(raw)
+		if !strings.Contains(body, tc.want) {
+			t.Fatalf("%s 缺少专属空态词条 %q", tc.file, tc.want)
+		}
+		if strings.Contains(body, `t("oeOvEmpty"`) {
+			t.Fatalf("%s 仍在借用「已结算订单」的空态文案", tc.file)
 		}
 	}
 }

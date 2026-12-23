@@ -41,10 +41,24 @@ func isShowcaseOnly(c *web.Ctx) bool {
 	return ok && salesMode == "showcase"
 }
 
+func enforceCartSiteProject(c *web.Ctx, projectID *string) bool {
+	if trustedProjectID, _, _, _, ok := builtin.SiteScopeFromCtx(c); ok && trustedProjectID != "" {
+		if strings.TrimSpace(*projectID) != "" && *projectID != trustedProjectID {
+			c.AbortWithStatus(http.StatusForbidden)
+			return false
+		}
+		*projectID = trustedProjectID
+	}
+	return true
+}
+
 func (h *CartPublicHandle) View(c *web.Ctx) {
 	req, err := binding.ParseQuery[cartdto.CartViewReq](c)
 	if err != nil {
 		pageview.FailParam(c, "cart")
+		return
+	}
+	if !enforceCartSiteProject(c, &req.ProjectID) {
 		return
 	}
 	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
@@ -66,6 +80,9 @@ func (h *CartPublicHandle) Add(c *web.Ctx) {
 		pageview.FailParam(c, "cart")
 		return
 	}
+	if !enforceCartSiteProject(c, &req.ProjectID) {
+		return
+	}
 	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
 	data, err := h.svc.Add(cartCtx(c), req)
 	if err != nil {
@@ -85,6 +102,9 @@ func (h *CartPublicHandle) SetQuantity(c *web.Ctx) {
 		pageview.FailParam(c, "cart")
 		return
 	}
+	if !enforceCartSiteProject(c, &req.ProjectID) {
+		return
+	}
 	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
 	data, err := h.svc.SetQuantity(cartCtx(c), req)
 	if err != nil {
@@ -98,6 +118,9 @@ func (h *CartPublicHandle) Clear(c *web.Ctx) {
 	req, err := binding.ParseForm[cartdto.CartViewReq](c)
 	if err != nil {
 		pageview.FailParam(c, "cart")
+		return
+	}
+	if !enforceCartSiteProject(c, &req.ProjectID) {
 		return
 	}
 	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
@@ -117,6 +140,9 @@ func (h *CartPublicHandle) Checkout(c *web.Ctx) {
 	req, err := binding.ParseForm[cartdto.CartCheckoutReq](c)
 	if err != nil {
 		pageview.FailParam(c, "cart")
+		return
+	}
+	if !enforceCartSiteProject(c, &req.ProjectID) {
 		return
 	}
 	data, err := h.svc.Checkout(checkoutCtxWithMeta(c, req), req)

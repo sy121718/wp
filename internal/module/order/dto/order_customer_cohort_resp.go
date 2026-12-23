@@ -3,21 +3,17 @@ package orderdto
 type CustomerCohortCell struct {
 	MonthIndex int `json:"monthIndex"`
 
-	MonthLabel string `json:"monthLabel"`
+	Month string `json:"month"`
 
 	ActiveCustomers int64 `json:"activeCustomers"`
 
 	RetentionRatePct float64 `json:"retentionRatePct"`
-
-	RetentionLabel string `json:"retentionLabel"`
 
 	Reached bool `json:"reached"`
 }
 
 type CustomerCohortRow struct {
 	CohortMonth string `json:"cohortMonth"`
-
-	CohortLabel string `json:"cohortLabel"`
 
 	CohortSize int64 `json:"cohortSize"`
 

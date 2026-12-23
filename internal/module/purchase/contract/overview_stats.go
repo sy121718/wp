@@ -20,8 +20,6 @@ type PurchaseOverviewStats struct {
 	FXDiffTotal        float64
 	SupplierShares     []SupplierShare
 	SKUPriceSpread     []SKUPriceSpread
-	// UnpaidBills 是未结（含部分已付）的供应商账单明细，供概览页「未结账单」页签与直达付款。
-	UnpaidBills []UnpaidBill
 }
 
 // UnpaidBill 是未结账单事实；金额、已核销本金及未结余额均使用账单原币。
@@ -59,4 +57,5 @@ type SKUPriceSpread struct {
 // OverviewStatsReader 是采购域对外提供的只读统计口。
 type OverviewStatsReader interface {
 	PurchaseOverview(ctx context.Context, projectID, from, to string) (*PurchaseOverviewStats, error)
+	PurchaseOverviewUnpaidBills(ctx context.Context, projectID string) ([]UnpaidBill, error)
 }

@@ -48,6 +48,15 @@ type GuestAccountInput struct {
 
 	Name string
 
+	Phone    string
+	Country  string
+	Province string
+	City     string
+	District string
+	Address  string
+	Postcode string
+	SiteName string
+
 	Locale string
 
 	RegisterIP string
@@ -70,6 +79,7 @@ type GuestAccountMail struct {
 	Username string
 	Password string
 	Locale   string
+	SiteName string
 }
 
 type MailSender interface {

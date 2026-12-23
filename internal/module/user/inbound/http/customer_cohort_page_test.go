@@ -33,19 +33,19 @@ func cohortSample() *orderdto.CustomerCohortResp {
 		Months: 3, Cohorts: 2, Customers: 3,
 		Rows: []orderdto.CustomerCohortRow{
 			{
-				CohortMonth: "2026-07", CohortLabel: "2026年07月", CohortSize: 2,
+				CohortMonth: "2026-07", CohortSize: 2,
 				Cells: []orderdto.CustomerCohortCell{
-					{MonthIndex: 0, MonthLabel: "2026年07月", ActiveCustomers: 2, RetentionRatePct: 100, RetentionLabel: "100.0%", Reached: true},
-					{MonthIndex: 1, MonthLabel: "2026年08月", ActiveCustomers: 1, RetentionRatePct: 50, RetentionLabel: "50.0%", Reached: true},
-					{MonthIndex: 2, MonthLabel: "2026年09月", ActiveCustomers: 0, RetentionRatePct: 0, RetentionLabel: "0.0%", Reached: true},
+					{MonthIndex: 0, Month: "2026-07", ActiveCustomers: 2, RetentionRatePct: 100, Reached: true},
+					{MonthIndex: 1, Month: "2026-08", ActiveCustomers: 1, RetentionRatePct: 50, Reached: true},
+					{MonthIndex: 2, Month: "2026-09", ActiveCustomers: 0, RetentionRatePct: 0, Reached: true},
 				},
 			},
 			{
-				CohortMonth: "2026-08", CohortLabel: "2026年08月", CohortSize: 1,
+				CohortMonth: "2026-08", CohortSize: 1,
 				Cells: []orderdto.CustomerCohortCell{
-					{MonthIndex: 0, MonthLabel: "2026年08月", ActiveCustomers: 1, RetentionRatePct: 100, RetentionLabel: "100.0%", Reached: true},
-					{MonthIndex: 1, MonthLabel: "2026年09月", ActiveCustomers: 1, RetentionRatePct: 100, RetentionLabel: "100.0%", Reached: true},
-					{MonthIndex: 2, MonthLabel: "2026年10月", ActiveCustomers: 0, RetentionRatePct: 0, RetentionLabel: "0.0%", Reached: false},
+					{MonthIndex: 0, Month: "2026-08", ActiveCustomers: 1, RetentionRatePct: 100, Reached: true},
+					{MonthIndex: 1, Month: "2026-09", ActiveCustomers: 1, RetentionRatePct: 100, Reached: true},
+					{MonthIndex: 2, Month: "2026-10", ActiveCustomers: 0, RetentionRatePct: 0, Reached: false},
 				},
 			},
 		},
@@ -64,7 +64,7 @@ func TestCustomerCohortPageRendersMatrix(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, want := range []string{
-		"群组留存", "2026年07月", "2026年08月", "100.0%", "50.0%",
+		"群组留存", "2026-07", "2026-08", "100.0%", "50.0%",
 		"首月", "+1月", "+2月",
 
 		"3",

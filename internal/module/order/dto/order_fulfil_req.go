@@ -44,17 +44,6 @@ type DispatchPackagesResp struct {
 	PackageCount int
 }
 
-// ReshipReq 是补发：按订单行指定件数生成补发出库单，订单转 reshipping。
-type ReshipReq struct {
-	ProjectID string            `form:"projectId"`
-	OrderID   uint64            `form:"orderId" binding:"required"`
-	Remark    string            `form:"remark"`
-	Lines     []PackagePlanLine `json:"lines" form:"-"`
-
-	OperatorID   uint64 `form:"-" json:"-"`
-	OperatorName string `form:"-" json:"-"`
-}
-
 // ReplaceItemForm 是凭证换品抽屉表单（单行：旧订单行 + 新 SKU + 数量 + 凭证）。
 type ReplaceItemForm struct {
 	ProjectID    string   `form:"projectId"`
@@ -82,35 +71,6 @@ func (f *ReplaceItemForm) ToReq() *ReplaceItemReq {
 		if id := atoiU64(raw); id > 0 {
 			out.AttachmentIDs = append(out.AttachmentIDs, int64(id))
 		}
-	}
-	return out
-}
-
-// ReshipForm 是补发抽屉表单（每行订单项 + 本包件数）。
-type ReshipForm struct {
-	ProjectID    string   `form:"projectId"`
-	OrderID      uint64   `form:"orderId" binding:"required"`
-	Remark       string   `form:"remark"`
-	LineItemID   []string `form:"lineItemId"`
-	LineQuantity []string `form:"lineQuantity"`
-}
-
-// ToReq 把平行数组按订单行归并成补发请求。
-func (f *ReshipForm) ToReq() *ReshipReq {
-	if f == nil {
-		return nil
-	}
-	out := &ReshipReq{ProjectID: f.ProjectID, OrderID: f.OrderID, Remark: strings.TrimSpace(f.Remark)}
-	for i, raw := range f.LineItemID {
-		id := atoiU64(raw)
-		qty := atoiInt(strAt(f.LineQuantity, i))
-		if id == 0 || qty <= 0 {
-			continue
-		}
-		out.Lines = append(out.Lines, PackagePlanLine{OrderItemID: id, Quantity: qty})
-	}
-	if len(out.Lines) == 0 {
-		return nil
 	}
 	return out
 }

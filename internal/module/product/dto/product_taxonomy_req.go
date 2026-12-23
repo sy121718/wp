@@ -2,6 +2,7 @@ package productdto
 
 type CreateCategoryReq struct {
 	ProjectID      string `json:"projectId" form:"projectId"`
+	SiteID         string `json:"siteId" form:"siteId"`
 	ParentID       string `json:"parentId" form:"parentId"`
 	Name           string `json:"name" form:"name" binding:"required"`
 	Slug           string `json:"slug" form:"slug"`
@@ -15,6 +16,7 @@ type CreateCategoryReq struct {
 type UpdateCategoryReq struct {
 	ID             string  `json:"id" form:"id" binding:"required"`
 	ProjectID      string  `json:"projectId" form:"projectId"`
+	SiteID         string  `json:"siteId" form:"siteId"`
 	ParentID       *string `json:"parentId" form:"parentId"`
 	Name           *string `json:"name" form:"name"`
 	Slug           *string `json:"slug" form:"slug"`

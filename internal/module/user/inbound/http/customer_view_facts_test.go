@@ -40,7 +40,7 @@ func TestCustomerRowCarriesFactsNotPresentation(t *testing.T) {
 
 		"StatusLabelKey", "StatusLabelFallback", "EmailVerifiedKey", "EmailVerifiedFallback",
 
-		"Actionable", "NextStatus", "StatusActionKey", "StatusActionLabel",
+		"Actionable", "NextStatus",
 	} {
 		if _, ok := typ.FieldByName(want); !ok {
 			t.Errorf("customerRow 缺少事实字段 %q", want)

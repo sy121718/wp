@@ -369,15 +369,22 @@ func (s *Service) fillProductSkuFacts(ctx context.Context, projectID string, ids
 			continue
 		}
 		total := 0
-		for _, v := range byProduct[item.ID] {
+		vs := byProduct[item.ID]
+		summaries := make([]*productdto.VariantResp, 0, len(vs))
+		for _, v := range vs {
 			lines := productmodel.DecodeSKULines(v.SKULines)
 			if v.Enabled && len(lines) == 0 {
 				item.SKUUnconfigured = true
 			}
+			vAvail := variantAvailable(lines, avail)
 			if v.Enabled {
-				total += variantAvailable(lines, avail)
+				total += vAvail
 			}
+			vr := toVariantResp(v)
+			vr.Available = vAvail
+			summaries = append(summaries, vr)
 		}
+		item.Variants = summaries
 		item.AvailableTotal = total
 	}
 	return nil

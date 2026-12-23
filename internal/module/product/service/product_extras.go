@@ -213,11 +213,46 @@ func (s *Service) SearchPublishedProducts(ctx context.Context, projectID, keywor
 	return hits, nil
 }
 
-var _ commentcontract.EntityPolicy = (*Service)(nil)
+var (
+	_ commentcontract.EntityPolicy       = (*Service)(nil)
+	_ commentcontract.EntitySwitchPolicy = (*Service)(nil)
+	_ commentcontract.PurchaseVerifier   = (*Service)(nil)
+	_ commentcontract.ReviewHook         = (*Service)(nil)
+)
+
+// CommentsEnabled 返回商品评论总开关；非商品类型或未配置时放行。
+func (s *Service) CommentsEnabled(ctx context.Context, projectID, entityType string) bool {
+	if strings.TrimSpace(entityType) != productcontract.EntityTypeProduct {
+		return true
+	}
+	if s == nil || s.m == nil {
+		return true
+	}
+	settings, err := s.GetProductSettings(ctx, projectID)
+	if err != nil || settings == nil {
+		return true
+	}
+	return settings.AllowComments
+}
+
+// VerifyPurchase 查询用户是否买过指定商品，用于固化评论已购认证快照。
+func (s *Service) VerifyPurchase(ctx context.Context, projectID, entityType, entityID string, userID uint64) bool {
+	if strings.TrimSpace(entityType) != productcontract.EntityTypeProduct || userID == 0 || s == nil || s.purchases == nil {
+		return false
+	}
+	purchased, err := s.purchases.HasPurchasedProduct(ctx, projectID, userID, entityID)
+	return err == nil && purchased
+}
 
 func (s *Service) AllowComment(ctx context.Context, req *commentcontract.PolicyReq) (denial *commentcontract.PolicyDenial, err error) {
 	if req == nil || strings.TrimSpace(req.EntityType) != productcontract.EntityTypeProduct {
 		return nil, nil
+	}
+	if !s.CommentsEnabled(ctx, req.ProjectID, req.EntityType) {
+		return &commentcontract.PolicyDenial{
+			Message:  "ErrCmtClosed",
+			Fallback: "当前未开启商品评论",
+		}, nil
 	}
 	// 设置关闭购买门槛时，登录即可评论（仍进审核队列）。
 	if !s.CommentPurchaseRequired(ctx, req.ProjectID) {
@@ -240,6 +275,65 @@ func (s *Service) AllowComment(ctx context.Context, req *commentcontract.PolicyR
 		Message:  productenums.ErrCommentPurchaseRequired,
 		Fallback: "购买过该商品才能发表评论",
 	}, nil
+}
+
+// OnCommentReviewed 在商品评论审核落定后幂等同步或撤回 product_ratings 明细，并触发页面产物失效。
+func (s *Service) OnCommentReviewed(ctx context.Context, events []commentcontract.ReviewedEvent) error {
+	if s == nil || s.m == nil || len(events) == 0 {
+		return nil
+	}
+	now := time.Now().UTC()
+	for _, ev := range events {
+		if strings.TrimSpace(ev.EntityType) != productcontract.EntityTypeProduct || ev.CommentID <= 0 {
+			continue
+		}
+		projectID := strings.TrimSpace(ev.ProjectID)
+		productID := strings.TrimSpace(ev.EntityID)
+		if projectID == "" || productID == "" {
+			continue
+		}
+		if ev.Status == "approved" {
+			if ev.Rating == nil || *ev.Rating < 1 || *ev.Rating > 5 {
+				continue
+			}
+			cid := ev.CommentID
+			row := &productmodel.ProductRatingEntity{
+				ID:        uuid.NewString(),
+				ProjectID: projectID,
+				ProductID: productID,
+				Score:     float64(*ev.Rating),
+				Source:    "comment",
+				CommentID: &cid,
+				CreatedAt: now,
+				UpdatedAt: now,
+			}
+			if err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+				if serr := s.productWriteScopeTx(ctx, tx, projectID); serr != nil {
+					return serr
+				}
+				if uerr := s.m.UpsertCommentRatingTx(ctx, tx, row); uerr != nil {
+					return uerr
+				}
+				return s.enqueueProductInvalidationTx(ctx, tx, projectID, productID)
+			}); err != nil {
+				logger.Scene("product").With("comment_id", ev.CommentID).Error(err, "过审评论同步商品评分失败")
+			}
+			continue
+		}
+		if err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
+			if serr := s.productWriteScopeTx(ctx, tx, projectID); serr != nil {
+				return serr
+			}
+			deleted, derr := s.m.DeleteCommentRatingTx(ctx, tx, projectID, ev.CommentID)
+			if derr != nil || !deleted {
+				return derr
+			}
+			return s.enqueueProductInvalidationTx(ctx, tx, projectID, productID)
+		}); err != nil {
+			logger.Scene("product").With("comment_id", ev.CommentID).Error(err, "驳回评论撤回商品评分失败")
+		}
+	}
+	return nil
 }
 
 // BundleItems 读取套装明细（带条目商品名与类型）。
@@ -411,6 +505,7 @@ func defaultProductSettings() *productdto.ProductSettingsResp {
 		DefaultBundleLayout:     "list",
 		CatalogPageSize:         12,
 		DefaultProductStatus:    productenums.StatusDraft,
+		AllowComments:           true,
 		CommentPurchaseRequired: true,
 		CatalogMode:             false,
 		NewBadgeDays:            0,
@@ -444,27 +539,51 @@ func normalizeNewBadgeDays(v int) int {
 }
 
 // GetProductSettings 读商品设置；无行时给默认值。
+const productSettingsCacheTTL = 15 * time.Second
+
 func (s *Service) GetProductSettings(ctx context.Context, projectID string) (*productdto.ProductSettingsResp, error) {
+	if explicit := strings.TrimSpace(projectID); explicit != "" && s.runtime != nil {
+		now := time.Now()
+		s.runtime.settingsMu.RLock()
+		if entry, ok := s.runtime.settingsCache[explicit]; ok && now.Before(entry.expires) {
+			v := entry.val
+			s.runtime.settingsMu.RUnlock()
+			return &v, nil
+		}
+		s.runtime.settingsMu.RUnlock()
+	}
 	pid, err := s.resolveProjectID(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
 	row, gerr := s.m.GetProductSettings(ctx, pid)
+	var out *productdto.ProductSettingsResp
 	if gerr != nil {
-		if errors.Is(gerr, gorm.ErrRecordNotFound) {
-			return defaultProductSettings(), nil
+		if !errors.Is(gerr, gorm.ErrRecordNotFound) {
+			return nil, gerr
 		}
-		return nil, gerr
+		out = defaultProductSettings()
+	} else {
+		out = &productdto.ProductSettingsResp{
+			WarnBelowCost:           row.WarnBelowCost,
+			DefaultBundleLayout:     row.DefaultBundleLayout,
+			CatalogPageSize:         normalizeCatalogPageSize(row.CatalogPageSize),
+			DefaultProductStatus:    normalizeDefaultProductStatus(row.DefaultProductStatus),
+			AllowComments:           row.AllowComments,
+			CommentPurchaseRequired: row.CommentPurchaseRequired,
+			CatalogMode:             row.CatalogMode,
+			NewBadgeDays:            normalizeNewBadgeDays(row.NewBadgeDays),
+		}
 	}
-	return &productdto.ProductSettingsResp{
-		WarnBelowCost:           row.WarnBelowCost,
-		DefaultBundleLayout:     row.DefaultBundleLayout,
-		CatalogPageSize:         normalizeCatalogPageSize(row.CatalogPageSize),
-		DefaultProductStatus:    normalizeDefaultProductStatus(row.DefaultProductStatus),
-		CommentPurchaseRequired: row.CommentPurchaseRequired,
-		CatalogMode:             row.CatalogMode,
-		NewBadgeDays:            normalizeNewBadgeDays(row.NewBadgeDays),
-	}, nil
+	if s.runtime != nil {
+		s.runtime.settingsMu.Lock()
+		if s.runtime.settingsCache == nil {
+			s.runtime.settingsCache = make(map[string]cachedProductSettings)
+		}
+		s.runtime.settingsCache[pid] = cachedProductSettings{val: *out, expires: time.Now().Add(productSettingsCacheTTL)}
+		s.runtime.settingsMu.Unlock()
+	}
+	return out, nil
 }
 
 // SaveProductSettings 保存商品设置并写设置审计。
@@ -490,12 +609,13 @@ func (s *Service) SaveProductSettings(ctx context.Context, projectID string, in 
 		DefaultBundleLayout:     layout,
 		CatalogPageSize:         normalizeCatalogPageSize(in.CatalogPageSize),
 		DefaultProductStatus:    normalizeDefaultProductStatus(in.DefaultProductStatus),
+		AllowComments:           in.AllowComments,
 		CommentPurchaseRequired: in.CommentPurchaseRequired,
 		CatalogMode:             in.CatalogMode,
 		NewBadgeDays:            normalizeNewBadgeDays(in.NewBadgeDays),
 		CreatedAt:               now, UpdatedAt: now,
 	}
-	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+	if err := s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		if uerr := s.m.UpsertProductSettingsTx(ctx, tx, row); uerr != nil {
 			return uerr
 		}
@@ -504,7 +624,15 @@ func (s *Service) SaveProductSettings(ctx context.Context, projectID string, in 
 			ID: uuid.NewString(), ProjectID: &pidCopy, Module: "product", SettingKey: "product",
 			NewValue: "saved", OperatorID: operatorID, OperatorName: operatorName, CreateTime: now,
 		})
-	})
+	}); err != nil {
+		return err
+	}
+	if s.runtime != nil {
+		s.runtime.settingsMu.Lock()
+		delete(s.runtime.settingsCache, pid)
+		s.runtime.settingsMu.Unlock()
+	}
+	return nil
 }
 
 // CatalogPageSize 返回前台商品目录默认每页条数；读设置失败时回退 12，不阻断访客请求。

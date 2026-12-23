@@ -38,6 +38,7 @@ func (h *ProductHandle) ProductSettingsSave(c *web.Ctx) (web.Result, error) {
 		DefaultBundleLayout:     strings.TrimSpace(form.DefaultBundleLayout),
 		CatalogPageSize:         formInt(form.CatalogPageSize),
 		DefaultProductStatus:    strings.TrimSpace(form.DefaultProductStatus),
+		AllowComments:           form.AllowComments == "1",
 		CommentPurchaseRequired: form.CommentPurchaseRequired == "1",
 		CatalogMode:             form.CatalogMode == "1",
 		NewBadgeDays:            formInt(form.NewBadgeDays),

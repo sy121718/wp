@@ -211,7 +211,7 @@ func customerRfmScoreRows(res *orderdto.CustomerRfmResp) []*userdto.RfmScoreRowR
 				row.Frequency = b.Customers
 			case "monetary":
 				row.Monetary = b.Customers
-				row.MonetaryMinLab = b.MinMonetaryLabel
+				row.MonetaryMin = b.MinMonetary
 			}
 		}
 	}
@@ -354,7 +354,7 @@ func (h *CustomerHandle) customerRfmRows(ctx context.Context, res *orderdto.Cust
 			LastOrderAt:   it.LastOrderAt,
 			RecencyDays:   it.RecencyDays,
 			Frequency:     it.Frequency,
-			MonetaryLabel: it.MonetaryLabel,
+			MonetaryCents: it.MonetaryCents,
 			RScore:        it.RScore,
 			FScore:        it.FScore,
 			MScore:        it.MScore,
