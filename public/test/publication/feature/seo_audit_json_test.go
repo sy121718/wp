@@ -109,7 +109,7 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 
 			adminPages := engine.Group("/admin",
 				mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
-				adminctx.PermContextMiddleware(adminAuthz))
+				adminctx.Navigation(adminAuthz))
 
 			authorizedAPI := api.Group("", mw.SessionAuthMiddleware(), builtin.ActorContextMiddleware(),
 				builtin.CSRFMiddleware(), mw.CasbinMiddleware())
@@ -618,7 +618,7 @@ func TestSEOAuditRequiresSessionCSRFAndBothPermissions(t *testing.T) {
 	} {
 		var n int64
 		if err := chain.DB.Raw(
-			`SELECT COUNT(*) FROM sys_permission
+			`SELECT COUNT(*) FROM sys_resource
 			  WHERE permission_code = ? AND api_path = ? AND api_method = 'POST' AND status = 1`,
 			item.code, item.path).Scan(&n).Error; err != nil || n != 1 {
 			t.Fatalf("权限点 %s 路径 %s 缺失: count=%d err=%v —— 生产 seed 没落这条（本用例不重写台账）",

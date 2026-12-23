@@ -49,14 +49,14 @@ func assertEmptyKeepsTableHead(t *testing.T, label, out, colspan string, wants [
 func TestAdminEmptyStateKeepsTableHead(t *testing.T) {
 	t.Run("menus/无删除与编辑权限→colspan7", func(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/system/menus", map[string]any{"Rows": []any{}, "Parents": []any{}})
-		assertEmptyKeepsTableHead(t, "menus", out, "7", []string{"还没有菜单"})
+		assertEmptyKeepsTableHead(t, "menus", out, "7", []string{"还没有资源"})
 	})
 
 	t.Run("menus/有删除权限→colspan9", func(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/system/menus", map[string]any{
 			"Rows": []any{}, "Parents": []any{}, "canAccess": func(path string, method ...string) bool { return path == "/api/menu/delete" },
 		})
-		assertEmptyKeepsTableHead(t, "menus+delete", out, "9", []string{"还没有菜单", "data-check-all"})
+		assertEmptyKeepsTableHead(t, "menus+delete", out, "9", []string{"还没有资源", "data-check-all"})
 	})
 
 	t.Run("i18n→colspan8", func(t *testing.T) {
@@ -82,7 +82,7 @@ func TestAdminEmptyStateKeepsTableHead(t *testing.T) {
 func TestAdminDataFormUnchanged(t *testing.T) {
 	t.Run("menus", func(t *testing.T) {
 		row := map[string]any{"ID": "m1", "Title": "首页", "Type": 2, "Path": "/", "Status": 1, "SortOrder": 1, "Indent": "", "Icon": "home", "Remark": "",
-			"PermissionCodes": []string{"menu:list", "menu:create"}}
+			"Method": "GET", "ExternalURL": "", "IsHidden": 0}
 		out := renderAdminEmptyProbe(t, "admin/system/menus", map[string]any{"Rows": []any{row}, "Parents": []any{row}})
 		if strings.Contains(out, `class="empty-state"`) {
 			t.Error("menus 有数据时不应出现空态")

@@ -135,8 +135,8 @@ func (m *PresentationModule) Setup() {
 	if p.AdminPages != nil {
 		formHandle := NewHandle(m.Service)
 		p.AdminPages.GET("/pages/form-inbox", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), formHandle.FormInbox)
-		p.AdminPages.Fragment().POST("/pages/form-inbox/status", mw.CasbinMiddlewareForPath("/api/page/update"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxUpdateStatus)
-		p.AdminPages.Fragment().POST("/pages/form-inbox/bulk-status", mw.CasbinMiddlewareForPath("/api/page/update"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkStatus)
+		p.AdminPages.Fragment().POST("/pages/form-inbox/status", mw.CasbinMiddlewareForPath("/admin/pages/form-inbox/status"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxUpdateStatus)
+		p.AdminPages.Fragment().POST("/pages/form-inbox/bulk-status", mw.CasbinMiddlewareForPath("/admin/pages/form-inbox/status"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkStatus)
 		p.AdminPages.GET("/pages/form-inbox/export", mw.PageAuthz("/api/page/form-inbox/export"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxExport)
 		p.AdminPages.Fragment().POST("/pages/form-inbox/bulk-delete", mw.CasbinMiddlewareForPath("/api/page/delete"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkDelete)
 	}

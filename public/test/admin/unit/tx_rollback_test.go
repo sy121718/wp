@@ -36,90 +36,31 @@ func installFailTrigger(t *testing.T, e *env, table, event, whenExpr string) {
 	})
 }
 
-func mustPermRow(t *testing.T, e *env, id uint64) adminmodel.PermissionEntity {
-	t.Helper()
-	var perm adminmodel.PermissionEntity
-	if err := e.db.First(&perm, id).Error; err != nil {
-		t.Fatalf("查询权限点失败: %v", err)
-	}
-	return perm
-}
-
-func TestPermUpdatePolicyFailureRollsBackPermissionRow(t *testing.T) {
+func TestResourceAssignedRejectsTargetChanges(t *testing.T) {
 	e := setupEnv(t)
 	ctx := context.Background()
-
-	code := "perm_txfail:" + uniq("")
-	const roleCode = "txfail_role"
-	permID := createPerm(t, e, code, "/api/tx_old")
-	if err := pkgcasbin.ReplaceRolePermissions(roleCode, [][3]string{{"/api/tx_old", "GET", code}}); err != nil {
-		t.Fatalf("写入 Casbin 分配失败: %v", err)
-	}
-	before := mustPermRow(t, e, permID)
-
-	installPolicyFailTrigger(t, e, "INSERT",
-		fmt.Sprintf("NEW.ptype = 'p' AND NEW.v3 = '%s'", code))
-
-	_, err := e.svc.PermUpdate(ctx, &admindto.PermUpdateReq{
-		ID: permID, PermissionCode: code, PermissionName: "改名后", Module: "console",
-		APIPath: "/api/tx_new", APIMethod: "POST", Status: 1,
-	})
-	wantErr(t, err, "回滚")
-
-	after := mustPermRow(t, e, permID)
-	if after.PermissionName != before.PermissionName || after.Module != before.Module ||
-		after.APIPath != before.APIPath || after.APIMethod != before.APIMethod ||
-		after.Status != before.Status {
-		t.Fatalf("策略写失败时权限点行应整体回滚：before=%+v after=%+v", before, after)
-	}
-	if after.APIPath != "/api/tx_old" || after.APIMethod != "GET" {
-		t.Fatalf("权限点定义应保持旧值: %+v", after)
-	}
-
-	perms, err := pkgcasbin.GetRolePermissions(roleCode)
+	code := uniq("protected")
+	id := createPerm(t, e, code, "/test/old")
+	setPageRoutes(e, "/test/old", "/test/new")
+	roleID := createRole(t, e, uniq("role"), "测试角色")
+	_, err := e.svc.RoleMenuSave(ctx, &admindto.RoleMenuSaveReq{RoleID: roleID, MenuIDs: []uint64{id}})
 	wantErr(t, err, "")
-	if len(perms) != 1 || perms[0][0] != "/api/tx_old" || perms[0][1] != "GET" {
-		t.Fatalf("回滚后策略应保持旧定义: %v", perms)
+	for _, req := range []admindto.MenuUpdateReq{{ID: id, Title: "清空", Type: 2, Status: 1}, {ID: id, Title: "换目标", Type: 2, Route: "GET /test/new", Status: 1}, {ID: id, Title: "停用", Type: 2, Route: "GET /test/old", Status: 0}} {
+		if err := e.svc.MenuUpdate(ctx, &req); err == nil {
+			t.Fatal("已授予资源不应允许修改授权目标或停用")
+		}
 	}
-	var policyRows int64
-	if err := e.db.Table("sys_casbin_rule").
-		Where("ptype = 'p' AND v3 = ?", code).Count(&policyRows).Error; err != nil {
-		t.Fatalf("统计策略行失败: %v", err)
+	if err := e.svc.MenuDelete(ctx, &admindto.MenuDeleteReq{ID: id}); err == nil {
+		t.Fatal("已授予资源不应允许删除")
 	}
-	if policyRows != 1 {
-		t.Fatalf("回滚后该权限点应仍恰好一行旧策略: got=%d", policyRows)
+	wantErr(t, e.svc.MenuUpdate(ctx, &admindto.MenuUpdateReq{ID: id, Title: "新名称", Icon: "house", Type: 2, Route: "GET /test/old", Status: 1, IsHidden: 1}), "")
+	var row adminmodel.MenuEntity
+	wantErr(t, e.db.First(&row, id).Error, "")
+	if row.Title != "新名称" || row.Icon != "house" || row.APIPath != "/test/old" || row.Status != 1 || row.PermissionCode == nil || *row.PermissionCode != code || row.IsHidden != 1 {
+		t.Fatalf("资源修改破坏授权：%+v", row)
 	}
-}
-
-func TestPermUpdatePolicyWriteCommitsWithRow(t *testing.T) {
-	e := setupEnv(t)
-	ctx := context.Background()
-
-	code := "perm_txok:" + uniq("")
-	const roleCode = "txok_role"
-	permID := createPerm(t, e, code, "/api/ok_old")
-	if err := pkgcasbin.ReplaceRolePermissions(roleCode, [][3]string{{"/api/ok_old", "GET", code}}); err != nil {
-		t.Fatalf("写入 Casbin 分配失败: %v", err)
-	}
-
-	_, err := e.svc.PermUpdate(ctx, &admindto.PermUpdateReq{
-		ID: permID, PermissionCode: code, PermissionName: "新名", Module: "admin",
-		APIPath: "/api/ok_new", APIMethod: "POST", Status: 1,
-	})
-	wantErr(t, err, "")
-
-	after := mustPermRow(t, e, permID)
-	if after.APIPath != "/api/ok_new" || after.APIMethod != "POST" {
-		t.Fatalf("权限点新定义未落库: %+v", after)
-	}
-	perms, err := pkgcasbin.GetRolePermissions(roleCode)
-	wantErr(t, err, "")
-	if len(perms) != 1 || perms[0][0] != "/api/ok_new" || perms[0][1] != "POST" {
-		t.Fatalf("权限策略未随权限点一起提交: %v", perms)
-	}
-
-	if _, hit := pkgcasbin.GetCodeByURL("/api/ok_new", "POST"); !hit {
-		t.Fatalf("提交后内存 URL→code 映射未刷新")
+	if got := rolePermissionCodes(t, e, roleID); !sameStrings(got, []string{code}) {
+		t.Fatalf("隐藏菜单应保留授权 %v", got)
 	}
 }
 

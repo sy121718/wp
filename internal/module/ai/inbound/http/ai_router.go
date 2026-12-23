@@ -1,7 +1,6 @@
 package aihttp
 
 import (
-	"go_wp/internal/middleware/adminctx"
 	admincontract "go_wp/internal/module/admin/contract"
 	aicontract "go_wp/internal/module/ai/contract"
 	aiservice "go_wp/internal/module/ai/service"
@@ -93,12 +92,7 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	tokenHandle := NewTokenHandle(tokenSvc)
 
 	g := p.API.Group("/ai")
-	var frag *web.Router
-	if dir != nil {
-		frag = g.Group("", adminctx.PermContextMiddleware(dir)).Fragment()
-	} else {
-		frag = g.Group("").Fragment()
-	}
+	frag := g.Fragment()
 
 	g.GET("/provider/list", handle.ListProviders)
 	g.GET("/provider/get", handle.GetProvider)

@@ -57,7 +57,7 @@ func (m *Module) Setup() {
 	if p.API != nil {
 		api = p.API.Group("/translations")
 	} else {
-		api = p.BaseAPI.Group("/translations")
+		api = p.BaseAPI.Group("/translations").WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 		api.Use(
 			mw.SessionAuthMiddleware(),
 			builtin.CSRFMiddleware(),
@@ -78,12 +78,11 @@ func (m *Module) Setup() {
 	progress.Use(
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
-		mw.CasbinMiddlewareForPath("/api/translations/list"),
 	)
 	ph := newProgressHandle(m.deps.Service, m.deps.ResolveProject, m.deps.Hub)
-	progress.Group("").Fragment().GET("/ai/progress", ph.AIProgressPanel)
+	progress.Group("").Fragment().GET("/ai/progress", mw.CasbinMiddlewareForPath("/api/translations/list"), ph.AIProgressPanel)
 	progress.HandleWithProtocol(http.MethodGet, "/ai/progress/stream", web.ProtocolStream,
-		mw.NoWriteTimeout, ph.AIProgressStream)
+		mw.CasbinMiddlewareForPath("/api/translations/list"), mw.NoWriteTimeout, ph.AIProgressStream)
 
 	if p.AdminPages == nil {
 		return

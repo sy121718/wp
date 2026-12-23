@@ -31,8 +31,6 @@ var gormHookLedger = map[string]bool{
 	"internal/module/admin/model/admin_model.go:AdminEntity.BeforeUpdate":                       true,
 	"internal/module/admin/model/menu_model.go:MenuEntity.BeforeCreate":                         true,
 	"internal/module/admin/model/menu_model.go:MenuEntity.BeforeUpdate":                         true,
-	"internal/module/admin/model/permission_model.go:PermissionEntity.BeforeCreate":             true,
-	"internal/module/admin/model/permission_model.go:PermissionEntity.BeforeUpdate":             true,
 	"internal/module/admin/model/role_model.go:RoleEntity.BeforeCreate":                         true,
 	"internal/module/admin/model/role_model.go:RoleEntity.BeforeUpdate":                         true,
 	"internal/module/admin/model/rule_assignment_model.go:SysRuleAssignmentEntity.BeforeCreate": true,

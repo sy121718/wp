@@ -12,15 +12,14 @@ import (
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
-	"go_wp/internal/middleware/adminctx"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/internal/templates"
-	text "go_wp/pkg/view/jet"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 
 	"go_wp/public/test/support"
 )
@@ -40,9 +39,6 @@ func newBrandPagingEnv(t *testing.T) (*web.Router, *gorm.DB, *projectservice.Ser
 	pageview.InstallOnRouter(engine)
 
 	engine.Use(func(c *web.Ctx) {
-		c.Set(adminctx.PermSetKey, map[string]bool{
-			"product:brand_create": true, "product:brand_update": true, "product:brand_delete": true,
-		})
 
 	})
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

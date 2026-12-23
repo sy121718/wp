@@ -2,6 +2,7 @@ package adminmodel
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"time"
 
 	"go_wp/pkg/database"
@@ -10,15 +11,11 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-const tableNameSysMenus = "sys_menus"
-
-const tableNameSysMenuPermission = "sys_menu_permission"
+const tableNameSysResource = "sys_resource"
 
 const (
 	MenuTypeDirectory = 1
 	MenuTypeMenu      = 2
-	MenuTypeButton    = 3
-	MenuTypeIframe    = 4
 	MenuTypeExternal  = 5
 )
 
@@ -32,14 +29,17 @@ type MenuEntity struct {
 
 	PermissionCode *string `gorm:"column:permission_code"`
 
-	PermissionCodes []string `gorm:"-"`
-	Title           string   `gorm:"column:title"`
-	TitleKey        *string  `gorm:"column:title_key"`
-	ParentID        uint64   `gorm:"column:parent_id;default:0"`
-	Type            int      `gorm:"column:type;default:2"`
-	Path            string   `gorm:"column:path"`
-	ExternalURL     string   `gorm:"column:external_url"`
-	Icon            string   `gorm:"column:icon"`
+	Method      string  `gorm:"column:method"`
+	Module      string  `gorm:"column:module"`
+	APIPath     string  `gorm:"column:api_path"`
+	APIMethod   string  `gorm:"column:api_method"`
+	Title       string  `gorm:"column:title"`
+	TitleKey    *string `gorm:"column:title_key"`
+	ParentID    uint64  `gorm:"column:parent_id;default:0"`
+	Type        int     `gorm:"column:type;default:2"`
+	Path        string  `gorm:"column:path"`
+	ExternalURL string  `gorm:"column:external_url"`
+	Icon        string  `gorm:"column:icon"`
 
 	Status     int        `gorm:"column:status"`
 	IsHidden   int        `gorm:"column:is_hidden;default:0"`
@@ -55,7 +55,7 @@ type MenuEntity struct {
 }
 
 func (MenuEntity) TableName() string {
-	return tableNameSysMenus
+	return tableNameSysResource
 }
 
 type MenuModel struct {
@@ -70,9 +70,6 @@ func (m *MenuModel) DB(ctx context.Context) *gorm.DB {
 	return m.db.WithContext(ctx).Model(&MenuEntity{})
 }
 
-// Transaction 在菜单库连接上起事务。
-//
-// 菜单的「软删 + 清权限绑定」必须和引用校验同事务，所以调用方需要在这里开事务。
 func (m *MenuModel) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
 	return m.db.WithContext(ctx).Transaction(fn)
 }
@@ -91,18 +88,7 @@ func (e *MenuEntity) BeforeUpdate(tx *gorm.DB) error {
 }
 
 func (m *MenuModel) GetByID(ctx context.Context, id uint64) (*MenuEntity, error) {
-	return m.getByID(ctx, m.DB(ctx), id)
-}
-
-// GetByIDTx 在调用方事务内读一条菜单（含权限编码）。
-//
-// 删除端必须用事务版：非事务版走的是另一条连接，看不到本事务已加的行锁，
-// 校验与删除就会落进两个不同的快照。
-func (m *MenuModel) GetByIDTx(ctx context.Context, tx *gorm.DB, id uint64) (*MenuEntity, error) {
-	return m.getByID(ctx, tx.WithContext(ctx).Model(&MenuEntity{}), id)
-}
-
-func (m *MenuModel) getByID(ctx context.Context, db *gorm.DB, id uint64) (*MenuEntity, error) {
+	db := m.DB(ctx)
 	var entity MenuEntity
 	err := db.Where("id = ? AND deleted_at IS NULL", id).First(&entity).Error
 	if err != nil {
@@ -111,11 +97,7 @@ func (m *MenuModel) getByID(ctx context.Context, db *gorm.DB, id uint64) (*MenuE
 		}
 		return nil, err
 	}
-	rows := []MenuEntity{entity}
-	if err := m.fillPermissionCodes(ctx, rows); err != nil {
-		return nil, err
-	}
-	return &rows[0], nil
+	return &entity, nil
 }
 
 func (m *MenuModel) ListAll(ctx context.Context) ([]MenuEntity, error) {
@@ -124,25 +106,16 @@ func (m *MenuModel) ListAll(ctx context.Context) ([]MenuEntity, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := m.fillPermissionCodes(ctx, list); err != nil {
-		return nil, err
-	}
 	return list, nil
 }
 
-// ListAllTx 在调用方事务内读全量菜单（授予端算祖先闭包要用同一事务的快照）。
-func (m *MenuModel) ListAllTx(ctx context.Context, tx *gorm.DB) ([]MenuEntity, error) {
-	var rows []MenuEntity
-	err := tx.WithContext(ctx).Where("deleted_at IS NULL").Order("sort_order ASC, id ASC").Find(&rows).Error
-	return rows, err
-}
-
 type MenuParentOption struct {
-	ID        uint64
-	ParentID  uint64
-	Title     string
-	Type      int
-	SortOrder int
+	ExternalURL string
+	ID          uint64
+	ParentID    uint64
+	Title       string
+	Type        int
+	SortOrder   int
 }
 
 type MenuPageRow struct {
@@ -154,8 +127,8 @@ type MenuPageRow struct {
 }
 
 const menuRootFilter = `deleted_at IS NULL AND (parent_id = 0 OR NOT EXISTS (
-				SELECT 1 FROM sys_menus p
-				WHERE p.id = sys_menus.parent_id AND p.deleted_at IS NULL
+				SELECT 1 FROM sys_resource p
+				WHERE p.id = sys_resource.parent_id AND p.deleted_at IS NULL
 			))`
 
 func (m *MenuModel) ListMenuRootsPage(ctx context.Context, page, limit int) (rows []MenuPageRow, total int64, err error) {
@@ -168,9 +141,7 @@ func (m *MenuModel) ListMenuRootsPage(ctx context.Context, page, limit int) (row
 	if err = m.DB(ctx).Where(menuRootFilter).Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	if total > 0 && int64(page-1) > (total-1)/int64(limit) {
-		page = int((total-1)/int64(limit)) + 1
-	}
+	page = pagination.ClampPage(page, limit, total)
 	var roots []MenuEntity
 	if err = m.DB(ctx).Where(menuRootFilter).Order("sort_order ASC, id ASC").
 		Offset((page - 1) * limit).Limit(limit).Find(&roots).Error; err != nil {
@@ -181,9 +152,6 @@ func (m *MenuModel) ListMenuRootsPage(ctx context.Context, page, limit int) (row
 		return nil, 0, err
 	}
 	rows = menuRowsOf(all, nil)
-	if err = m.fillRowPermissionCodes(ctx, rows); err != nil {
-		return nil, 0, err
-	}
 	return rows, total, nil
 }
 
@@ -245,12 +213,10 @@ func (m *MenuModel) ListSubtreeIDs(ctx context.Context, rootID uint64) (map[uint
 
 func (m *MenuModel) ListMenuSearchForest(ctx context.Context, keyword string) ([]MenuPageRow, error) {
 	pattern := "%" + database.EscapeLikePattern(keyword) + "%"
-	perm := m.db.WithContext(ctx).Table(tableNameSysMenuPermission).Select("menu_id").
-		Where(`permission_code LIKE ? ESCAPE '\'`, pattern)
 	var picked []MenuEntity
 	if err := m.DB(ctx).Where("deleted_at IS NULL").
-		Where(`(title LIKE ? ESCAPE '\' OR path LIKE ? ESCAPE '\' OR remark LIKE ? ESCAPE '\' OR id IN (?))`,
-			pattern, pattern, pattern, perm).
+		Where(`(title LIKE ? ESCAPE '\' OR path LIKE ? ESCAPE '\' OR remark LIKE ? ESCAPE '\' OR external_url LIKE ? ESCAPE '\')`,
+			pattern, pattern, pattern, pattern).
 		Order("sort_order ASC, id ASC").Find(&picked).Error; err != nil {
 		return nil, err
 	}
@@ -300,9 +266,6 @@ func (m *MenuModel) ListMenuSearchForest(ctx context.Context, keyword string) ([
 		}
 	}
 	rows := menuRowsOf(all, matched)
-	if err := m.fillRowPermissionCodes(ctx, rows); err != nil {
-		return nil, err
-	}
 	return rows, nil
 }
 
@@ -325,26 +288,9 @@ func menuRowsOf(all []MenuEntity, matched map[uint64]bool) []MenuPageRow {
 	return out
 }
 
-func (m *MenuModel) fillRowPermissionCodes(ctx context.Context, rows []MenuPageRow) error {
-	if len(rows) == 0 {
-		return nil
-	}
-	entities := make([]MenuEntity, len(rows))
-	for i := range rows {
-		entities[i] = rows[i].MenuEntity
-	}
-	if err := m.fillPermissionCodes(ctx, entities); err != nil {
-		return err
-	}
-	for i := range rows {
-		rows[i].MenuEntity = entities[i]
-	}
-	return nil
-}
-
 func (m *MenuModel) ListParentOptions(ctx context.Context) ([]MenuParentOption, error) {
 	var options []MenuParentOption
-	err := m.DB(ctx).Select("id, parent_id, title, type, sort_order").
+	err := m.DB(ctx).Select("id, parent_id, title, type, external_url, sort_order").
 		Where("deleted_at IS NULL").Order("sort_order ASC, id ASC").Find(&options).Error
 	return options, err
 }
@@ -358,19 +304,7 @@ func (m *MenuModel) ListEnabled(ctx context.Context) ([]MenuEntity, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := m.fillPermissionCodes(ctx, list); err != nil {
-		return nil, err
-	}
 	return list, nil
-}
-
-func (m *MenuModel) ListByIDs(ctx context.Context, ids []uint64) ([]MenuEntity, error) {
-	if len(ids) == 0 {
-		return nil, nil
-	}
-	var list []MenuEntity
-	err := m.DB(ctx).Where("id IN ? AND deleted_at IS NULL", ids).Order("sort_order ASC, id ASC").Find(&list).Error
-	return list, err
 }
 
 // LockByIDsTx 在调用方事务内按 id 升序锁住这批菜单行。
@@ -394,7 +328,7 @@ var menuUpdateColumns = []string{
 	"title_key",
 	"parent_id",
 	"type",
-	"path",
+	"path", "method", "api_path", "api_method", "permission_code", "module",
 	"external_url",
 	"icon",
 	"status",
@@ -405,227 +339,35 @@ var menuUpdateColumns = []string{
 	"update_time",
 }
 
-// CountByParentIDsTx 在调用方事务内一次统计多个父节点的子节点数（批量删除消除逐 id 计数）。
-func (m *MenuModel) CountByParentIDsTx(ctx context.Context, tx *gorm.DB, parentIDs []uint64) (map[uint64]int64, error) {
-	out := make(map[uint64]int64, len(parentIDs))
-	if len(parentIDs) == 0 {
-		return out, nil
-	}
-	type row struct {
-		ParentID uint64 `gorm:"column:parent_id"`
-		N        int64  `gorm:"column:n"`
-	}
-	var rows []row
-	if err := tx.WithContext(ctx).Model(&MenuEntity{}).
-		Select("parent_id, COUNT(*) AS n").
-		Where("parent_id IN ? AND deleted_at IS NULL", parentIDs).
-		Group("parent_id").Find(&rows).Error; err != nil {
-		return nil, err
-	}
-	for _, r := range rows {
-		out[r.ParentID] = r.N
-	}
-	return out, nil
+func (m *MenuModel) CreateTx(ctx context.Context, tx *gorm.DB, e *MenuEntity) error {
+	return tx.WithContext(ctx).Create(e).Error
 }
 
-func (m *MenuModel) ListPermissionCodesByMenuIDs(ctx context.Context, menuIDs []uint64) (map[uint64][]string, error) {
-	if len(menuIDs) == 0 {
-		return nil, nil
-	}
-	type row struct {
-		MenuID         uint64
-		PermissionCode string
-	}
-	var rows []row
-	err := m.db.WithContext(ctx).Table(tableNameSysMenuPermission).
-		Select("menu_id", "permission_code").
-		Where("menu_id IN ?", menuIDs).
-		Order("menu_id ASC, permission_code ASC").
-		Find(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[uint64][]string, len(rows))
-	for _, r := range rows {
-		out[r.MenuID] = append(out[r.MenuID], r.PermissionCode)
-	}
-	return out, nil
+func (m *MenuModel) ReplaceTx(ctx context.Context, tx *gorm.DB, e *MenuEntity) error {
+	return tx.WithContext(ctx).Model(&MenuEntity{}).Where("id = ? AND deleted_at IS NULL", e.ID).Select(menuUpdateColumns).Updates(e).Error
 }
 
-func (m *MenuModel) fillPermissionCodes(ctx context.Context, list []MenuEntity) error {
-	if len(list) == 0 {
-		return nil
+func (m *MenuModel) DeleteBatchTx(ctx context.Context, tx *gorm.DB, ids []uint64) (int64, error) {
+	res := tx.WithContext(ctx).Model(&MenuEntity{}).Where("id IN ? AND deleted_at IS NULL", ids).Update("deleted_at", time.Now())
+	return res.RowsAffected, res.Error
+}
+
+// 结构调整持有资源目录的行锁，确保并发移动不会制造环。
+func (m *MenuModel) LockResourcesTx(ctx context.Context, tx *gorm.DB) ([]MenuEntity, error) {
+	// 先锁固定的首行，再读取最新快照，避免在等待并发插入提交后仍使用旧快照。
+	var rows []MenuEntity
+	if err := tx.WithContext(ctx).Select("id").Clauses(clause.Locking{Strength: "UPDATE"}).Order("id ASC").Limit(1).Find(&rows).Error; err != nil {
+		return nil, err
 	}
-	ids := make([]uint64, 0, len(list))
-	for _, e := range list {
-		ids = append(ids, e.ID)
-	}
-	byMenu, err := m.ListPermissionCodesByMenuIDs(ctx, ids)
-	if err != nil {
-		return err
-	}
-	for i := range list {
-		if codes, ok := byMenu[list[i].ID]; ok {
-			list[i].PermissionCodes = codes
-		}
-	}
-	return nil
+	err := tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Where("deleted_at IS NULL").Order("id ASC").Find(&rows).Error
+	return rows, err
 }
 
 func (m *MenuModel) ListMenuIDsByPermissionCodes(ctx context.Context, codes []string) ([]uint64, error) {
-	if len(codes) == 0 {
-		return nil, nil
-	}
 	var ids []uint64
-	err := m.db.WithContext(ctx).Table(tableNameSysMenuPermission).
-		Where("permission_code IN ?", codes).
-		Distinct("menu_id").
-		Order("menu_id ASC").
-		Pluck("menu_id", &ids).Error
-	return ids, err
-}
-
-// ListMenuIDsByPermissionCodesTx 在调用方事务内查「哪些菜单引用了这些权限码」。
-//
-// 权限点删除前的引用校验必须读本事务：非事务版看不到本事务里刚建立的绑定。
-func (m *MenuModel) ListMenuIDsByPermissionCodesTx(ctx context.Context, tx *gorm.DB, codes []string) ([]uint64, error) {
 	if len(codes) == 0 {
 		return nil, nil
 	}
-	var ids []uint64
-	err := tx.WithContext(ctx).Table(tableNameSysMenuPermission).
-		Where("permission_code IN ?", codes).
-		Distinct("menu_id").
-		Order("menu_id ASC").
-		Pluck("menu_id", &ids).Error
+	err := m.DB(ctx).Where("deleted_at IS NULL AND permission_code IN ?", codes).Order("id ASC").Pluck("id", &ids).Error
 	return ids, err
-}
-func (m *MenuModel) CreateWithPermissionCodes(ctx context.Context, e *MenuEntity, codes []string) error {
-	return m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		return m.CreateWithPermissionCodesTx(ctx, tx, e, codes)
-	})
-}
-
-// CreateWithPermissionCodesTx 在调用方事务内建菜单并落权限码绑定。
-//
-// 调用方要在这同一个事务里先锁父行、再校验层级，所以插入不能开自己的事务：
-// 另开一个事务等于换一条连接，看不到也不参与调用方持有的行锁。
-func (m *MenuModel) CreateWithPermissionCodesTx(ctx context.Context, tx *gorm.DB, e *MenuEntity, codes []string) error {
-	unique := DedupePermissionCodes(codes)
-
-	e.PermissionCode = nil
-	if err := tx.WithContext(ctx).Create(e).Error; err != nil {
-		return err
-	}
-	return replaceMenuPermissionCodes(tx, e.ID, unique)
-}
-
-// UpdateWithPermissionCodesTx 在调用方事务内更新菜单并重写权限码绑定。
-//
-// 与 CreateWithPermissionCodesTx 同理：重挂要在同一事务里先锁自己与新父两行，
-// 另开事务会换连接、看不到调用方持有的行锁。
-func (m *MenuModel) UpdateWithPermissionCodesTx(ctx context.Context, tx *gorm.DB, e *MenuEntity, codes []string) error {
-	unique := DedupePermissionCodes(codes)
-
-	e.PermissionCode = nil
-	if err := tx.WithContext(ctx).Model(&MenuEntity{}).Where("id = ?", e.ID).
-		Select(menuUpdateColumns).Updates(e).Error; err != nil {
-		return err
-	}
-	return replaceMenuPermissionCodes(tx, e.ID, unique)
-}
-
-func (m *MenuModel) SoftDeleteWithPermissionCodes(ctx context.Context, ids []uint64) (int64, error) {
-	var affected int64
-	err := m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var inner int64
-		inner, err := m.SoftDeleteWithPermissionCodesTx(ctx, tx, ids)
-		affected = inner
-		return err
-	})
-	return affected, err
-}
-
-// SoftDeleteWithPermissionCodesTx 在调用方事务内软删菜单及其权限绑定。
-//
-// 去掉了「affected == 0 就跳过清绑定」那条捷径：批量里若有一行已被别人软删，
-// 它的绑定仍要清掉，否则留下悬挂记录；同事务内一次条件写 + 一次绑定删，语义更直白。
-func (m *MenuModel) SoftDeleteWithPermissionCodesTx(ctx context.Context, tx *gorm.DB, ids []uint64) (int64, error) {
-	if len(ids) == 0 {
-		return 0, nil
-	}
-	res := tx.WithContext(ctx).Model(&MenuEntity{}).Where("id IN ? AND deleted_at IS NULL", ids).Update("deleted_at", time.Now())
-	if res.Error != nil {
-		return 0, res.Error
-	}
-	if err := tx.WithContext(ctx).Table(tableNameSysMenuPermission).Where("menu_id IN ?", ids).Delete(nil).Error; err != nil {
-		return res.RowsAffected, err
-	}
-	return res.RowsAffected, nil
-}
-
-type menuPermissionRow struct {
-	MenuID         uint64    `gorm:"column:menu_id"`
-	PermissionCode string    `gorm:"column:permission_code"`
-	CreateTime     time.Time `gorm:"column:create_time"`
-	UpdateTime     time.Time `gorm:"column:update_time"`
-}
-
-func replaceMenuPermissionCodes(tx *gorm.DB, menuID uint64, codes []string) error {
-	if err := tx.Table(tableNameSysMenuPermission).Where("menu_id = ?", menuID).Delete(nil).Error; err != nil {
-		return err
-	}
-	if len(codes) == 0 {
-		return nil
-	}
-	now := time.Now()
-	rows := make([]menuPermissionRow, 0, len(codes))
-	for _, code := range codes {
-		rows = append(rows, menuPermissionRow{MenuID: menuID, PermissionCode: code, CreateTime: now, UpdateTime: now})
-	}
-	return tx.Table(tableNameSysMenuPermission).Create(&rows).Error
-}
-
-func DedupePermissionCodes(codes []string) []string {
-	seen := make(map[string]struct{}, len(codes))
-	out := make([]string, 0, len(codes))
-	for _, code := range codes {
-		if code == "" {
-			continue
-		}
-		if _, ok := seen[code]; ok {
-			continue
-		}
-		seen[code] = struct{}{}
-		out = append(out, code)
-	}
-	return out
-}
-
-// ListPermissionCodesByMenuIDsTx 在调用方事务内读这批菜单挂的权限码。
-//
-// 授予端先锁菜单行、再在**同一事务**里读权限码：非事务版走另一条连接，
-// 看不到本事务的锁，可能读到别的连接刚提交的改绑，授予就落到了已经变化的实体上。
-func (m *MenuModel) ListPermissionCodesByMenuIDsTx(ctx context.Context, tx *gorm.DB, menuIDs []uint64) (map[uint64][]string, error) {
-	if len(menuIDs) == 0 {
-		return nil, nil
-	}
-	type row struct {
-		MenuID         uint64
-		PermissionCode string
-	}
-	var rows []row
-	err := tx.WithContext(ctx).Table(tableNameSysMenuPermission).
-		Select("menu_id", "permission_code").
-		Where("menu_id IN ?", menuIDs).
-		Order("menu_id ASC, permission_code ASC").
-		Find(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[uint64][]string, len(rows))
-	for _, r := range rows {
-		out[r.MenuID] = append(out[r.MenuID], r.PermissionCode)
-	}
-	return out, nil
 }

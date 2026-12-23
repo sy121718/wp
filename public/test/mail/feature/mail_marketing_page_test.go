@@ -2,7 +2,7 @@ package feature
 
 import (
 	"context"
-	"go_wp/internal/middleware/adminctx"
+
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
@@ -35,10 +35,7 @@ func newMarketingPageRouter(t *testing.T) (*web.Router, *mailFixture) {
 	setMailTestAdminAccess(t, func(*web.Ctx, string, string) bool { return true })
 	router := web.New(nil)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.Use(func(c *web.Ctx) {
-		c.Set(adminctx.PermSetKey, marketingPagePerms)
-		c.Next()
-	})
+
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	handle := mailhttp.NewHandle(f.svc, nil, nil)
 	router.GET("/admin/mail/contacts",

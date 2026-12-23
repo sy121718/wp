@@ -24,9 +24,6 @@ import (
 // 页面渲染因此分裂成两套入口；合并到这里后只有一套。
 
 const (
-	// PermSetKey / NavTreeKey 是应用中间件写入请求上下文的键名。
-	// 值必须与中间件一致，否则页面权限集会恒为空 map（静默失效）。
-	PermSetKey = "perm_set"
 	NavTreeKey = "nav_tree"
 
 	// 会话身份事实：会话中间件写入，页面渲染只读，用于顶栏用户菜单。
@@ -48,13 +45,14 @@ type CurrentUser struct {
 
 // AdminNavNode 是导航原始事实：只带渲染所需字段，不做激活 / 展开 / 首链接派生。
 type AdminNavNode struct {
-	ID       uint64
-	Title    string
-	TitleKey string
-	Path     string
-	Icon     string
-	Hidden   bool
-	Children []AdminNavNode
+	Placeholder bool
+	ID          uint64
+	Title       string
+	TitleKey    string
+	Path        string
+	Icon        string
+	Hidden      bool
+	Children    []AdminNavNode
 }
 
 // ConsoleAppearance 是后台全局主题与登录页视觉事实快照（纯数据，不拼 HTML/CSS 串）。
@@ -231,29 +229,22 @@ func CSRF(c *web.Ctx) string {
 type Facts struct {
 	CSRFToken    string
 	T            func(key, fallback string) string
-	PermSet      map[string]bool
 	LangRedirect string
 	RequestPath  string
 }
 
-// PageFacts 返回本次请求的取词函数、CSRF 与权限集合。
+// PageFacts 返回本次请求的取词函数、CSRF 。
 func PageFacts(c *web.Ctx) Facts {
 	f := Facts{
 		T:            ScopeTranslate(c),
 		CSRFToken:    CSRF(c),
-		PermSet:      map[string]bool{},
 		LangRedirect: ScopeLangRedirect(c),
 		RequestPath:  ScopeRequestURI(c),
-	}
-	if v, ok := c.Get(PermSetKey); ok {
-		if m, ok := v.(map[string]bool); ok {
-			f.PermSet = m
-		}
 	}
 	return f
 }
 
-// PrepareFragment 只注入片段渲染所需的请求事实（取词、CSRF、CSP nonce、资产版本与权限集），
+// PrepareFragment 只注入片段渲染所需的请求事实（取词、CSRF、CSP nonce、资产版本），
 // 跳过整页壳才会用到的侧栏导航树、命令面板 JSON 与顶栏当前用户事实。
 func PrepareFragment(c *web.Ctx, data map[string]any) map[string]any {
 	if data == nil {
@@ -268,13 +259,6 @@ func PrepareFragment(c *web.Ctx, data map[string]any) map[string]any {
 		}
 	}
 
-	set := map[string]bool{}
-	if v, ok := c.Get(PermSetKey); ok {
-		if m, ok := v.(map[string]bool); ok {
-			set = m
-		}
-	}
-	data["PermSet"] = set
 	if _, ok := data["canAccess"]; !ok {
 		data["canAccess"] = func(rawURL string, method ...string) bool { return CanAccess(c, rawURL, method...) }
 	}
@@ -657,13 +641,12 @@ func adminCommandJSON(nodes []AdminNavNode) string {
 				zh = i18n.Translate(n.TitleKey, n.Title, "zh-CN")
 				en = i18n.Translate(n.TitleKey, n.Title, "en-US")
 			}
-			if n.Path != "" {
-				out = append(out, adminCommandItem{ID: n.ID, Title: zh, Zh: zh, En: en, Path: n.Path, Group: group})
-				continue
-			}
+			item := adminCommandItem{ID: n.ID, Title: zh, Zh: zh, En: en, Path: n.Path, Group: group}
 			if len(n.Children) > 0 {
-				children := convert(n.Children, zh)
-				out = append(out, adminCommandItem{ID: n.ID, Title: zh, Zh: zh, En: en, Group: group, Children: children})
+				item.Children = convert(n.Children, zh)
+			}
+			if n.Path != "" || len(item.Children) > 0 {
+				out = append(out, item)
 			}
 		}
 		return out

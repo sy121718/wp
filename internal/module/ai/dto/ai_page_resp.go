@@ -85,7 +85,6 @@ type ModelRowResp struct {
 // 取词不走这里：共享渲染已按请求注入全局 t / tf / tn，模板不再从 data 读翻译函数。
 type ProviderCardBase struct {
 	CSRFToken string
-	PermSet   any
 }
 
 type ProviderCardResp struct {
@@ -96,6 +95,4 @@ type ProviderCardResp struct {
 	BuiltinKeys     any
 
 	CSRFToken string `view:"csrf_token"`
-
-	PermSet any `view:"PermSet"`
 }

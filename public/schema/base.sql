@@ -152,20 +152,6 @@ BEGIN
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.sys_menus_sync_menu_permission()
- RETURNS trigger
- LANGUAGE plpgsql
-AS $function$
-BEGIN
-    IF NEW.permission_code IS NOT NULL AND NEW.permission_code <> '' THEN
-        INSERT INTO sys_menu_permission (menu_id, permission_code, create_time, update_time)
-        VALUES (NEW.id, NEW.permission_code, now(), now())
-        ON CONFLICT (menu_id, permission_code) DO NOTHING;
-    END IF;
-    RETURN NEW;
-END;
-$function$;
-
 CREATE SEQUENCE public.sys_baseline_id_seq
     START WITH 1
     INCREMENT BY 1

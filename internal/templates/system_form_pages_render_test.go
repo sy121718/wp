@@ -15,7 +15,7 @@ func systemFormData(extra map[string]any) map[string]any {
 	return data
 }
 
-// 四张系统表单已迁入右抽屉：渲染的是片段（data-drawer-fragment 根表单），
+// 系统表单已迁入右抽屉：渲染的是片段（data-drawer-fragment 根表单），
 // 因此断言字段与提交地址，但**不再**断言整页骨架 </html>。
 func TestSystemFormDrawersRender(t *testing.T) {
 	cases := []struct {
@@ -39,38 +39,22 @@ func TestSystemFormDrawersRender(t *testing.T) {
 			want: []string{`hx-post="/admin/roles/update"`, `name="id" value="7"`, `value="编辑者"`, `value="旧备注"`},
 		},
 		{
-			name: "system/drawers/permission_form.html", drawer: true,
-			data: systemFormData(map[string]any{"CancelHref": "/admin/permissions", "Perm": nil}),
-			want: []string{`id="permission-form"`, `hx-post="/admin/permissions/create"`, `name="permission_code"`, `name="api_method"`},
-		},
-		{
-			name: "system/drawers/permission_form.html", drawer: true,
+			name: "system/drawers/menu_form.html", drawer: true,
 			data: systemFormData(map[string]any{
-				"CancelHref": "/admin/permissions",
-				"Perm": map[string]any{
-					"ID": uint64(9), "PermissionCode": "role:list", "PermissionName": "角色列表",
-					"Module": "admin", "APIPath": "/api/role/list", "APIMethod": "GET", "Status": 1, "Remark": "",
-				},
+				"RouteMissing": false, "CancelHref": "/admin/menus", "Parents": []any{}, "Routes": []any{}, "Detail": nil,
 			}),
-			want: []string{`hx-post="/admin/permissions/update"`, `name="id" value="9"`, `value="role:list"`, `value="角色列表"`, `value="GET" selected`},
+			want: []string{`id="menu-form"`, `hx-post="/admin/menus/create"`, `name="title"`, `name="parent_id"`, `name="route"`, `name="external_url"`, `name="is_hidden"`},
 		},
 		{
 			name: "system/drawers/menu_form.html", drawer: true,
 			data: systemFormData(map[string]any{
-				"CancelHref": "/admin/menus", "Parents": []any{}, "PermChoices": []any{}, "Menu": nil,
-			}),
-			want: []string{`id="menu-form"`, `hx-post="/admin/menus/create"`, `name="title"`, `name="parent_id"`},
-		},
-		{
-			name: "system/drawers/menu_form.html", drawer: true,
-			data: systemFormData(map[string]any{
-				"CancelHref": "/admin/menus", "Parents": []any{}, "PermChoices": []any{},
-				"Menu": map[string]any{
+				"RouteMissing": false, "CancelHref": "/admin/menus", "Parents": []any{}, "Routes": []any{map[string]any{"Path": "/admin/orders", "Method": "GET", "Navigable": true}},
+				"Detail": map[string]any{
 					"ID": uint64(3), "Title": "订单管理", "ParentID": uint64(0), "Type": 2,
-					"Path": "/admin/orders", "Status": 1, "SortOrder": 4, "Remark": "", "Icon": "orders",
+					"Path": "/admin/orders", "Method": "GET", "ExternalURL": "", "IsHidden": 0, "Status": 1, "SortOrder": 4, "Remark": "", "Icon": "orders",
 				},
 			}),
-			want: []string{`hx-post="/admin/menus/update"`, `name="id" value="3"`, `value="订单管理"`, `value="/admin/orders"`, `value="orders"`},
+			want: []string{`hx-post="/admin/menus/update"`, `name="id" value="3"`, `value="订单管理"`, `value="GET /admin/orders" selected`, `value="orders"`},
 		},
 		{
 			name: "system/i18n_form.html",
@@ -142,10 +126,10 @@ func TestSeoConnTestIsWriteForm(t *testing.T) {
 		{
 			tpl: "admin/system/google",
 			data: systemFormData(map[string]any{
-				"Projects":   []any{map[string]any{"ID": "pr1", "Name": "官网"}},
-				"Selected":   "",
-				"Bindings":   map[string]any{},
-				"ClientID":   "", "CallbackURI": "https://example.test/cb",
+				"Projects": []any{map[string]any{"ID": "pr1", "Name": "官网"}},
+				"Selected": "",
+				"Bindings": map[string]any{},
+				"ClientID": "", "CallbackURI": "https://example.test/cb",
 				"HasSecret": false, "Configured": false, "Connected": false, "Status": "",
 				"canAccess": func(path string, method ...string) bool {
 					return len(method) > 0 && method[0] == "POST" && path == "/api/sysconfig/system/save"

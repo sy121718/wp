@@ -78,6 +78,7 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("navIsOwner", NavIsOwner)
 	set.AddGlobal("navIsCurrent", NavIsCurrent)
 	set.AddGlobal("navFirstURL", NavFirstURL)
+	set.AddGlobal("navExternal", NavExternal)
 	// 默认 fail-closed：请求期由 jet_render.go 经 VarMap 覆盖为真实授权函数；
 	// 缺请求上下文（如独立渲染单测）一律返回 false，同时消除模板内 67 处 isset(canAccess) 探测。
 	set.AddGlobal("canAccess", func(string, ...string) bool { return false })

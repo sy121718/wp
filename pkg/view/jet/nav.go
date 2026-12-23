@@ -9,12 +9,13 @@ import (
 // 它不携带 Active / Open / FirstURL 这类展示派生 —— 那些由模板函数按当前路径算，
 // 模板决定摆在侧边还是顶部、如何分组与显隐。
 type NavItem struct {
-	ID       uint64
-	Title    string
-	TitleKey string
-	Path     string
-	Icon     string
-	Children []NavItem
+	Placeholder bool
+	ID          uint64
+	Title       string
+	TitleKey    string
+	Path        string
+	Icon        string
+	Children    []NavItem
 }
 
 // navMatchKey 归一化路径：去掉查询串与末尾斜杠，保留大小写。
@@ -189,10 +190,16 @@ func NavHasSubnav(roots []NavItem, currentPath string) bool {
 	return false
 }
 
-// NavFirstURL 返回该分支里第一个可导航路径（目录按钮点击时用）。
+// NavExternal 只用于标记已经通过资源校验的外链展示方式。
+func NavExternal(path string) bool {
+	lower := strings.ToLower(path)
+	return strings.HasPrefix(lower, "https://") || strings.HasPrefix(lower, "http://")
+}
+
+// NavFirstURL 返回第一个可打开二级栏的站内页面。纯外链分组直接展开链接列表。
 func NavFirstURL(item NavItem) string {
 	for _, child := range item.Children {
-		if p := strings.TrimSpace(child.Path); p != "" {
+		if p := strings.TrimSpace(child.Path); p != "" && !NavExternal(p) {
 			return p
 		}
 		if p := NavFirstURL(child); p != "" {

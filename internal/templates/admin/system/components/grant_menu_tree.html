@@ -4,8 +4,8 @@
 {{showInherited := .ShowInherited}}
 <div class="perm-toolbar">
     <input type="search" data-perm-search class="form-input" autocomplete="off"
-           placeholder="{{t("rolePermPhFind", "搜索菜单名称或权限码")}}"
-           aria-label="{{t("rolePermPhFind", "搜索菜单名称或权限码")}}">
+           placeholder="{{t("rolePermPhFind", "搜索资源名称或路径")}}"
+           aria-label="{{t("rolePermPhFind", "搜索资源名称或路径")}}">
     <div class="perm-tools">
         <button type="button" class="btn btn-sm btn-ghost" data-perm-all>{{t("rolePermActAll", "全选")}}</button>
         <button type="button" class="btn btn-sm btn-ghost" data-perm-none>{{t("rolePermActNone", "清空")}}</button>
@@ -16,8 +16,8 @@
 </div>
 {{if len(.Rows) == 0}}
 {{yield emptyStateOpen()}}
-    <p class="empty-title">{{t("rolePermEmpty", "没有可分配的菜单，先去「菜单管理」建目录与菜单。")}}</p>
-    <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.system.menus") }}">{{t("rolePermNilAct", "去菜单管理")}}</a></div>
+    <p class="empty-title">{{t("rolePermEmpty", "没有可分配的资源。")}}</p>
+    {{if canAccess("/api/menu/tree","GET")}}<div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.system.menus") }}">{{t("rolePermNilAct", "去资源管理")}}</a></div>{{end}}
 {{yield emptyStateClose()}}
 {{else}}
 {* 按顶层模块分组：扁平的百来行缩进列表看不出「有哪几类权限」，
@@ -29,7 +29,7 @@
     {{curGroup := 0}}
     {{range _, n := .Rows}}
     {{if n.Depth == topDepth}}
-    {{if curGroup != 0}}</div></section>{{end}}
+    {{if curGroup != 0}}</section>{{end}}
     {{curGroup = n.ID}}
     <section class="perm-group" data-perm-group="{{n.ID}}">
         <header class="perm-group-head">
@@ -39,17 +39,17 @@
             <button type="button" class="btn btn-sm btn-ghost" data-perm-group-none>{{t("rolePermGrpNone", "本组清空")}}</button>
         </header>
     {{end}}
-    <div class="perm-node{{if n.Type == 3}} is-button{{end}}" data-perm-row="{{n.ID}}" data-depth="{{n.Depth}}" data-parent="{{n.ParentID}}">
+    <div class="perm-node" data-perm-row="{{n.ID}}" data-depth="{{n.Depth}}" data-parent="{{n.ParentID}}">
         {{if n.HasChildren}}<button type="button" class="perm-toggle" data-perm-toggle aria-expanded="true" aria-label="{{t("rolePermToggle", "展开 / 收起子项")}}"><span class="caret"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}
         <label class="perm-label">
-            <input type="checkbox" class="perm-box" name="menu_ids" value="{{n.ID}}" data-perm-node data-id="{{n.ID}}" data-parent="{{n.ParentID}}" data-depth="{{n.Depth}}"{{if n.Checked}} checked{{end}}{{if showInherited}}{{if n.Inherited}} disabled{{end}}{{end}}>
+            {{if n.Grantable}}<input type="checkbox" class="perm-box" name="menu_ids" value="{{n.ID}}" data-perm-node data-id="{{n.ID}}" data-parent="{{n.ParentID}}" data-depth="{{n.Depth}}"{{if n.Checked}} checked{{end}}{{if showInherited}}{{if n.Inherited}} disabled{{end}}{{end}}>{{end}}
             <span class="perm-title">{{n.Title}}</span>
-            {{range _, code := n.PermissionCodes}}<code class="perm-code">{{code}}</code>{{end}}
-            <span class="perm-type">{{if n.Type == 1}}{{t("menuTypeDir", "目录")}}{{else if n.Type == 2}}{{t("menuTypeMenu", "菜单")}}{{else if n.Type == 3}}{{t("menuTypeButton", "按钮")}}{{else if n.Type == 4}}iframe{{else if n.Type == 5}}{{t("menuTypeLink", "外链")}}{{else}}{{t("menuTypeUnknown", "未知")}}{{end}}</span>
+            {{if n.Grantable}}<code class="perm-code">{{n.Method}} {{n.Path}}</code>{{end}}
+            <span class="perm-type">{{if n.Type == 1}}{{t("menuTypeDir", "目录")}}{{else if n.Type == 2}}{{t("menuTypeMenu", "内部路由")}}{{else if n.Type == 5}}{{t("menuTypeLink", "外链")}}{{else}}{{t("menuTypeUnknown", "未知")}}{{end}}</span>
             {{if showInherited}}{{if n.Inherited}}{{badge("mute", t("admMenuInherit", "来自角色"))}}{{end}}{{end}}
         </label>
     </div>
     {{end}}
-    {{if curGroup != 0}}</div></section>{{end}}
+    {{if curGroup != 0}}</section>{{end}}
 </div>
 {{end}}

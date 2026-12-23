@@ -15,7 +15,7 @@ import (
 	adminmodel "go_wp/internal/module/admin/model"
 	"go_wp/pkg/casbin"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/logger"
+
 	"go_wp/pkg/web/bulkids"
 )
 
@@ -249,106 +249,6 @@ func (s *Service) RoleDelete(ctx context.Context, req *admindto.RoleDeleteReq) e
 	return nil
 }
 
-// PermDelete 在单个事务里批量删除权限点（单条与批量同一条路径）。
-//
-// 原有两条保护：已被角色引用、已被菜单引用。两者都在本事务内判定，
-// 任一不满足即整体打回并列出明细。
-func (s *Service) PermDelete(ctx context.Context, req *admindto.PermDeleteReq) (*admindto.PermDeleteResp, error) {
-	ids := uniqueIDs(req.IDList())
-	if err := checkBulkDeleteLimit(ids); err != nil {
-		return nil, err
-	}
-	if len(ids) == 0 {
-		return nil, facing.WithStatus(facing.New(adminenums.ErrBulkDeleteEmpty), statusBadInput)
-	}
-
-	var blocked []facing.BlockedItem
-	var deleted int64
-
-	err := s.pm.Transaction(ctx, func(tx *gorm.DB) error {
-		// 按 id 升序锁住这批权限点行。锁序必须与授予端一致：授予端的
-		// LockByCodesTx 同样是 ORDER BY id —— 两端在同一批行上按同一顺序排队，
-		// 「A 读到没人引用 → B 授予提交 → A 删掉」才挡得住。
-		entities, err := s.pm.LockByIDsTx(ctx, tx, ids)
-		if err != nil {
-			return err
-		}
-		byID := make(map[uint64]adminmodel.PermissionEntity, len(entities))
-		for _, entity := range entities {
-			byID[entity.ID] = entity
-		}
-
-		codes := make([]string, 0, len(ids))
-		for _, id := range ids {
-			entity, ok := byID[id]
-			if !ok {
-				blocked = append(blocked, facing.BlockedItem{
-					ID: fmt.Sprint(id), ReasonKey: adminenums.ErrPermissionNotFound, Fallback: adminenums.ErrPermissionNotFound,
-				})
-				continue
-			}
-			codes = append(codes, entity.PermissionCode)
-		}
-		// 角色绑定读事务内的政策表：内存 enforcer 是副本，看不到本事务刚写入的绑定。
-		// 一次批量查询全部待删权限码，避免循环 N 次查 sys_casbin_rule。
-		if len(codes) > 0 {
-			assignedMap, err := casbin.HasPermissionsPoliciesTx(ctx, tx, codes)
-			if err != nil {
-				return err
-			}
-			for _, id := range ids {
-				entity, ok := byID[id]
-				if !ok {
-					continue
-				}
-				if assignedMap[entity.PermissionCode] {
-					blocked = append(blocked, facing.BlockedItem{
-						ID: fmt.Sprint(id), Name: entity.PermissionName,
-						ReasonKey: adminenums.ErrPermissionAssigned, Fallback: adminenums.ErrPermissionAssigned,
-					})
-				}
-			}
-		}
-		if len(blocked) > 0 {
-			key, status := blockSummary(blocked)
-			return newBlockedError(key, status, blocked)
-		}
-
-		// 菜单引用同样读本事务，不用缓存。
-		menuIDs, err := s.mm.ListMenuIDsByPermissionCodesTx(ctx, tx, codes)
-		if err != nil {
-			return err
-		}
-		if len(menuIDs) > 0 {
-			for _, id := range ids {
-				entity := byID[id]
-				blocked = append(blocked, facing.BlockedItem{
-					ID: fmt.Sprint(id), Name: entity.PermissionName,
-					ReasonKey: adminenums.ErrMenuReferenced, Fallback: adminenums.ErrMenuReferenced,
-				})
-			}
-			key, status := blockSummary(blocked)
-			return newBlockedError(key, status, blocked)
-		}
-
-		deleted, err = s.pm.DeleteByIDsTx(ctx, tx, ids)
-		if err != nil {
-			return err
-		}
-		if deleted != int64(len(ids)) {
-			return facing.WithStatus(facing.New(adminenums.ErrPermissionNotFound), statusConflict)
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	if ierr := s.pm.InvalidateEnabledAllCache(ctx); ierr != nil {
-		logger.Scene("admin").With("err", ierr).Warn("权限点批量删除后清理权限缓存失败")
-	}
-	return &admindto.PermDeleteResp{DeletedCount: deleted}, nil
-}
-
 // MenuDelete 在单个事务里批量软删菜单（单条与批量同一条路径）。
 //
 // 保护语义沿用单条删除：系统菜单打回、有子节点打回。
@@ -365,17 +265,32 @@ func (s *Service) MenuDelete(ctx context.Context, req *admindto.MenuDeleteReq) e
 	var blocked []facing.BlockedItem
 
 	err := s.mm.Transaction(ctx, func(tx *gorm.DB) error {
-		entities, lerr := s.mm.LockByIDsTx(ctx, tx, ids)
-		if lerr != nil {
-			return lerr
+		entities, err := s.mm.LockResourcesTx(ctx, tx)
+		if err != nil {
+			return err
 		}
-		byID := make(map[uint64]adminmodel.MenuEntity, len(entities))
+		selected := make(map[uint64]bool, len(ids))
+		for _, id := range ids {
+			selected[id] = true
+		}
+		byID := make(map[uint64]adminmodel.MenuEntity, len(ids))
+		childCounts := make(map[uint64]int)
+		shared := make(map[[2]string]bool)
+		var codes []string
 		for _, entity := range entities {
-			byID[entity.ID] = entity
+			childCounts[entity.ParentID]++
+			if selected[entity.ID] {
+				byID[entity.ID] = entity
+				if entity.PermissionCode != nil {
+					codes = append(codes, *entity.PermissionCode)
+				}
+			} else if entity.PermissionCode == nil && entity.APIPath != "" {
+				shared[[2]string{entity.APIPath, entity.APIMethod}] = true
+			}
 		}
-		childCounts, cerr := s.mm.CountByParentIDsTx(ctx, tx, ids)
-		if cerr != nil {
-			return cerr
+		assigned, err := casbin.HasPermissionsPoliciesTx(ctx, tx, codes)
+		if err != nil {
+			return err
 		}
 		for _, id := range ids {
 			entity, ok := byID[id]
@@ -392,6 +307,14 @@ func (s *Service) MenuDelete(ctx context.Context, req *admindto.MenuDeleteReq) e
 				})
 				continue
 			}
+			if entity.PermissionCode != nil && assigned[*entity.PermissionCode] {
+				blocked = append(blocked, facing.BlockedItem{ID: fmt.Sprint(id), Name: entity.Title, ReasonKey: adminenums.ErrPermissionAssigned, Fallback: adminenums.ErrPermissionAssigned})
+				continue
+			}
+			if entity.PermissionCode != nil && shared[[2]string{entity.APIPath, entity.APIMethod}] {
+				blocked = append(blocked, facing.BlockedItem{ID: fmt.Sprint(id), Name: entity.Title, ReasonKey: adminenums.ErrMenuReferenced, Fallback: adminenums.ErrMenuReferenced})
+				continue
+			}
 			if childCounts[id] > 0 {
 				blocked = append(blocked, facing.BlockedItem{
 					ID: fmt.Sprint(id), Name: entity.Title,
@@ -404,7 +327,7 @@ func (s *Service) MenuDelete(ctx context.Context, req *admindto.MenuDeleteReq) e
 			return newBlockedError(key, status, blocked)
 		}
 
-		deleted, err := s.mm.SoftDeleteWithPermissionCodesTx(ctx, tx, ids)
+		deleted, err := s.mm.DeleteBatchTx(ctx, tx, ids)
 		if err != nil {
 			return err
 		}

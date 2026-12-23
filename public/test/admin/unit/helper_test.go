@@ -136,21 +136,17 @@ func createAdminDB(t *testing.T, db *gorm.DB, username, email string) uint64 {
 
 func createPerm(t *testing.T, e *env, code, path string) uint64 {
 	t.Helper()
-	return createPermInModule(t, e, code, path, "admin")
+	row := adminmodel.MenuEntity{PermissionCode: &code, Title: code, Type: adminmodel.MenuTypeMenu, Path: path, Method: "GET", APIPath: path, APIMethod: "GET", Status: 1}
+	wantErr(t, e.db.Create(&row).Error, "")
+	return row.ID
 }
 
-func createPermInModule(t *testing.T, e *env, code, path, module string) uint64 {
-	t.Helper()
-	res, err := e.svc.PermCreate(context.Background(), &admindto.PermCreateReq{
-		PermissionCode: code,
-		PermissionName: "测试权限 " + code,
-		Module:         module,
-		APIPath:        path,
-		APIMethod:      "GET",
-		Status:         1,
-	})
-	wantErr(t, err, "")
-	return res.ID
+func setPageRoutes(e *env, paths ...string) {
+	var routes []admindto.ResourceRoute
+	for _, p := range paths {
+		routes = append(routes, admindto.ResourceRoute{Path: p, Method: "GET", APIPath: p, APIMethod: "GET", Navigable: true})
+	}
+	e.svc.SetResourceRoutes(routes)
 }
 
 func createRole(t *testing.T, e *env, code, name string) uint64 {

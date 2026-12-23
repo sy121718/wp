@@ -18,7 +18,6 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
 
-	"go_wp/internal/middleware/adminctx"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aihttp "go_wp/internal/module/ai/inbound/http"
@@ -198,9 +197,6 @@ func serveSessionsPage(t *testing.T, ph *aihttp.Handle) *httptest.ResponseRecord
 	engine := web.New(nil)
 	engine.Use(func(c *web.Ctx) {
 		c.Set("user_id", sessionSendUserID)
-		c.Set(adminctx.PermSetKey, map[string]bool{
-			"ai:provider_list": true, "ai:session_list": true, "ai:chat": true,
-		})
 
 		c.Next()
 	})

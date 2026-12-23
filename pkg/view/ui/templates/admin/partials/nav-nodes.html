@@ -9,16 +9,18 @@
     {{if len(n.Children) > 0}}
     <div class="tree-node has-children{{if navBranchActive(n, owner)}} is-open{{end}}" data-depth="{{depth}}">
         {{if n.Path != ""}}
-        <a class="tree-link{{if navIsOwner(n, owner)}} is-active{{end}}" href="{{ safeURL((n.Path)) }}" data-tree-depth="{{depth}}"{{if navIsCurrent(n, currentPath)}} aria-current="page"{{end}}><span class="dot"></span>{{if n.TitleKey}}{{t(n.TitleKey, n.Title)}}{{else}}{{n.Title}}{{end}}</a>
+        <a class="tree-link{{if navIsOwner(n, owner)}} is-active{{end}}" href="{{ safeURL((n.Path)) }}"{{if navExternal(n.Path)}} target="_blank" rel="noopener noreferrer"{{end}} data-tree-depth="{{depth}}"{{if navIsCurrent(n, currentPath)}} aria-current="page"{{end}}>{{if n.Icon}}{{icon(n.Icon)}}{{else}}<span class="dot"></span>{{end}}{{if n.TitleKey}}{{t(n.TitleKey, n.Title)}}{{else}}{{n.Title}}{{end}}</a>
         {{else}}
-        <span class="tree-link is-group" data-tree-depth="{{depth}}"><span class="dot"></span>{{if n.TitleKey}}{{t(n.TitleKey, n.Title)}}{{else}}{{n.Title}}{{end}}</span>
+        <span class="tree-link is-group" data-tree-depth="{{depth}}">{{if n.Icon}}{{icon(n.Icon)}}{{else}}<span class="dot"></span>{{end}}{{if n.TitleKey}}{{t(n.TitleKey, n.Title)}}{{else}}{{n.Title}}{{end}}</span>
         {{end}}
         {* 文案走 sys_i18n（shell.nav.*）：block 内直接使用执行期 t(...)。 *}
         <button type="button" class="tree-toggle" title="{{ t("navFlipChildren", "展开 / 收起子菜单") }}"><span class="caret"></span></button>
         <div class="tree-branch-body">{{yield navNodes(nodes=n.Children, depth=depth + 1, owner=owner, currentPath=currentPath)}}</div>
     </div>
+    {{else if n.Path == ""}}
+    <span class="tree-link" data-tree-depth="{{depth}}" aria-disabled="true">{{if n.Icon}}{{icon(n.Icon)}}{{else}}<span class="dot"></span>{{end}}{{if n.TitleKey}}{{t(n.TitleKey, n.Title)}}{{else}}{{n.Title}}{{end}}</span>
     {{else}}
-    <a class="tree-link{{if navIsOwner(n, owner)}} is-active{{end}}" href="{{ safeURL((n.Path)) }}" data-depth="{{depth}}" data-tree-depth="{{depth}}"{{if navIsCurrent(n, currentPath)}} aria-current="page"{{end}}><span class="dot"></span>{{if n.TitleKey}}{{t(n.TitleKey, n.Title)}}{{else}}{{n.Title}}{{end}}</a>
+    <a class="tree-link{{if navIsOwner(n, owner)}} is-active{{end}}" href="{{ safeURL((n.Path)) }}"{{if navExternal(n.Path)}} target="_blank" rel="noopener noreferrer"{{end}} data-depth="{{depth}}" data-tree-depth="{{depth}}"{{if navIsCurrent(n, currentPath)}} aria-current="page"{{end}}>{{if n.Icon}}{{icon(n.Icon)}}{{else}}<span class="dot"></span>{{end}}{{if n.TitleKey}}{{t(n.TitleKey, n.Title)}}{{else}}{{n.Title}}{{end}}</a>
     {{end}}
     {{end}}
 {{end}}

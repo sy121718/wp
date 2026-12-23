@@ -17,7 +17,6 @@ import (
 	"golang.org/x/net/html"
 	"gorm.io/gorm"
 
-	"go_wp/internal/middleware/adminctx"
 	fxservice "go_wp/internal/module/fx/service"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
@@ -451,7 +450,7 @@ func TestInventoryPermissionsAndMenusSeeded(t *testing.T) {
 	}
 	// 夹具已 Apply（并清掉默认站点），这里只读权限点，不再重复 Apply。
 	var n int64
-	if err := f.db.Raw("SELECT COUNT(*) FROM sys_permission WHERE module = 'inventory'").Scan(&n).Error; err != nil {
+	if err := f.db.Raw("SELECT COUNT(*) FROM sys_resource WHERE permission_code IS NOT NULL AND module = 'inventory'").Scan(&n).Error; err != nil {
 		t.Fatalf("查询权限点失败: %v", err)
 	}
 
@@ -464,7 +463,7 @@ func TestInventoryPermissionsAndMenusSeeded(t *testing.T) {
 	for _, code := range []string{"inventory:stock_change", "inventory:stock_deduct", "inventory:movement_list",
 		"inventory:reason_list", "inventory:reason_create", "inventory:reason_update"} {
 		var hit int64
-		if err := f.db.Raw("SELECT COUNT(*) FROM sys_permission WHERE permission_code = ?", code).Scan(&hit).Error; err != nil {
+		if err := f.db.Raw("SELECT COUNT(*) FROM sys_resource WHERE permission_code = ?", code).Scan(&hit).Error; err != nil {
 			t.Fatalf("查询权限点 %s 失败: %v", code, err)
 		}
 		if hit != 1 {
@@ -474,14 +473,14 @@ func TestInventoryPermissionsAndMenusSeeded(t *testing.T) {
 
 	for _, code := range []string{"inventory:cache_sync", "inventory:cache_reconcile"} {
 		var hit int64
-		if err := f.db.Raw("SELECT COUNT(*) FROM sys_permission WHERE permission_code = ?", code).Scan(&hit).Error; err != nil {
+		if err := f.db.Raw("SELECT COUNT(*) FROM sys_resource WHERE permission_code = ?", code).Scan(&hit).Error; err != nil {
 			t.Fatalf("查询权限点 %s 失败: %v", code, err)
 		}
 		if hit != 0 {
 			t.Fatalf("权限点 %s 已随库存缓存下线（迁移 122 删除），不该再出现，实际 %d 条 —— 检查 104 的 seed 与幂等条件是否又把它加了回来", code, hit)
 		}
 	}
-	if err := f.db.Raw("SELECT COUNT(*) FROM sys_menus WHERE type = 2 AND title = '库存概览' AND deleted_at IS NULL").Scan(&n).Error; err != nil {
+	if err := f.db.Raw("SELECT COUNT(*) FROM sys_resource WHERE type = 2 AND title = '库存概览' AND deleted_at IS NULL").Scan(&n).Error; err != nil {
 		t.Fatalf("查询菜单失败: %v", err)
 	}
 	if n != 0 {
@@ -499,12 +498,7 @@ func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	engine.SetRenderer(templates.NewJetHTMLRender(templateRoot(), true))
 
 	engine.Use(func(c *web.Ctx) {
-		c.Set(adminctx.PermSetKey, map[string]bool{
-			"inventory:warehouse_create": true, "inventory:warehouse_update": true,
-			"inventory:warehouse_delete": true, "inventory:reason_create": true,
 
-			"inventory:stock_change": true, "inventory:reason_update": true,
-		})
 	})
 	// 生产装配在基础层挂成功/失败出口与请求取词；缺了它们写响应会落成 JSON 或空响应。
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))

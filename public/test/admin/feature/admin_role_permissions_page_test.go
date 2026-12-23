@@ -31,8 +31,8 @@ func newAdminRolePermissionsEngine(t *testing.T, svc *fakeRoleService) *web.Rout
 
 func newAdminRolePermissionsEngineWithUser(t *testing.T, svc *fakeRoleService, userID uint64) *web.Router {
 	t.Helper()
-	handle := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil)
-	api := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil)
+	handle := adminhttp.NewHandleWithDeps(nil, svc, nil, nil)
+	api := adminhttp.NewHandleWithDeps(nil, svc, nil, nil)
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),
 		InitComponents: true,
@@ -58,19 +58,19 @@ func newAdminRolePermissionsEngineWithUser(t *testing.T, svc *fakeRoleService, u
 func permTreeFixture() *admindto.RolePermissionTreeResp {
 	return &admindto.RolePermissionTreeResp{
 		RoleID: 7, RoleCode: "editor", RoleName: "编辑",
-		MenuIDs: []uint64{1, 2, 3},
+		MenuIDs: []uint64{2, 3},
 		Tree: []admindto.MenuTreeNode{
 			{
 				ID: 1, Title: "内容", Type: adminmodel.MenuTypeDirectory, Status: 1,
 				Children: []admindto.MenuTreeNode{
 					{
 						ID: 2, ParentID: 1, Title: "文章", Type: adminmodel.MenuTypeMenu,
-						Path: "/admin/articles", PermissionCodes: []string{"content:list"}, Status: 1,
+						Path: "/admin/articles", Method: "GET", Grantable: true, Status: 1,
 						Children: []admindto.MenuTreeNode{
-							{ID: 3, ParentID: 2, Title: "删除文章", Type: adminmodel.MenuTypeButton, PermissionCodes: []string{"content:delete"}, Status: 1},
+							{ID: 3, ParentID: 2, Title: "删除文章", Type: adminmodel.MenuTypeMenu, Path: "/api/articles/delete", Method: "POST", Grantable: true, Status: 1},
 						},
 					},
-					{ID: 4, ParentID: 1, Title: "分类", Type: adminmodel.MenuTypeMenu, Path: "/admin/categories", PermissionCodes: []string{"content:category"}, Status: 1},
+					{ID: 4, ParentID: 1, Title: "分类", Type: adminmodel.MenuTypeMenu, Path: "/admin/categories", Method: "GET", Grantable: true, Status: 1},
 				},
 			},
 		},
@@ -100,16 +100,16 @@ func postRolePermissions(t *testing.T, engine *web.Router, form url.Values, hx b
 func TestAdminRolePermissionsDrawerRendersCheckedNodes(t *testing.T) {
 	engine := newAdminRolePermissionsEngine(t, &fakeRoleService{permTree: permTreeFixture()})
 	code, body := fetchRolePermissionsDrawer(t, engine, "/admin/roles/permissions/drawer?role_id=7")
-	if code != http.StatusOK || !strings.Contains(body, `data-drawer-fragment`) || strings.Count(body, `data-perm-node`) != 4 {
+	if code != http.StatusOK || !strings.Contains(body, `data-drawer-fragment`) || strings.Count(body, `data-perm-node`) != 3 || strings.Contains(body, `name="menu_ids" value="1"`) {
 		t.Fatalf("Jet 权限树错误: status=%d body=%s", code, body)
 	}
-	for _, id := range []uint64{1, 2, 3, 4} {
+	for _, id := range []uint64{2, 3, 4} {
 		if got := drawerCheckboxChecked(t, body, "menu_ids", itoa(id)); got != (id <= 3) {
 			t.Fatalf("节点 %d 勾选错误: %v", id, got)
 		}
 	}
 	// 缩进不再写内联 padding，由 CSS 按 data-depth 取值（data-* + attr()，无 style 属性）：
-	for _, want := range []string{`data-id="3" data-parent="2" data-depth="3"`, "content:delete"} {
+	for _, want := range []string{`data-id="3" data-parent="2" data-depth="3"`, "POST /api/articles/delete"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("权限树缺少父级、权限或缩进 %q: %s", want, body)
 		}

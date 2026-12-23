@@ -44,7 +44,7 @@ func workbenchEngine(t *testing.T, f *orderFixture, user *int64, middleware ...w
 		}
 	})
 	e.Use(middleware...)
-	p := &platform.Platform{DB: f.db, Router: e, API: e.Group("/api", mw.CasbinMiddlewareForPath("")), AdminPages: e.Group("/admin").Page()}
+	p := &platform.Platform{DB: f.db, Router: e, API: e.Group("/api", mw.CasbinMiddleware()), AdminPages: e.Group("/admin").Page()}
 	m := &orderhttp.OrderModule{Service: f.orders, Deps: orderhttp.OrderDeps{Platform: p, Projects: f.projects}}
 	m.Setup()
 	return e

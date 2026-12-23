@@ -1,0 +1,112 @@
+package routers_test
+
+import (
+	"go_wp/internal/middleware/adminctx"
+	"go_wp/internal/middleware/builtin"
+	adminhttp "go_wp/internal/module/admin/inbound/http"
+	adminservice "go_wp/internal/module/admin/service"
+	"go_wp/internal/routers"
+	"go_wp/internal/templates"
+	"go_wp/pkg/auth"
+	"go_wp/pkg/casbin"
+	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/platform"
+	"go_wp/pkg/view"
+	jet "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
+	"go_wp/public/test/support"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+)
+
+func TestResourceNavigationHTTP(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	if err := auth.Init(auth.Config{SessionSecret: "integration-resource-session-secret"}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = auth.Close() })
+	svc := adminservice.NewService(db)
+	e, err := casbin.NewMemoryEnforcerForTest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(casbin.InstallEnforcerForTest(e))
+	for _, p := range [][]string{{"11", "/api/menu/tree", "GET", "menu:tree"}, {"11", "/api/menu/create", "POST", "menu:create"}, {"12", "/api/menu/tree", "GET", "menu:tree"}} {
+		if _, err := e.AddPolicy(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := web.New(nil)
+	prior, strict := jet.RoutePort()
+	t.Cleanup(func() { jet.SetRoutePort(prior, strict); view.SetAdminPort(view.AdminPort{}) })
+	routers.WireResourceViewForTest(r, false)
+	r.SetRenderer(templates.NewJetHTMLRender("../templates", true))
+	view.InstallOnRouter(r)
+	fs, err := templates.EmbeddedStaticFS()
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.StaticFS("/static", fs)
+	r.Use(func(c *web.Ctx) {
+		jet.AttachScope(c)
+		uid := int64(11)
+		if c.Request().Header.Get("X-Test-Reader") != "" {
+			uid = 12
+		}
+		c.Set("user_id", uid)
+		c.Next()
+	})
+	p := &platform.Platform{DB: db, Router: r, BaseAPI: r.Group("/api"), AdminPages: r.Group("/admin", builtin.CSRFMiddleware(), adminctx.Navigation(svc)).Page()}
+	adminhttp.SetupRoutes(p, svc, false)
+	p.AdminPages.GET("/probe", mw.PageAuthz("/api/probe"), func(c *web.Ctx) { c.WriteHeader(204) })
+	svc.SetResourceRoutes(routers.ResourceRoutesForTest(r))
+	for _, reader := range []bool{false, true} {
+		req := httptest.NewRequest(http.MethodGet, "/admin/menus", nil)
+		if reader {
+			req.Header.Set("X-Test-Reader", "1")
+		}
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		body := rec.Body.String()
+		if rec.Code != 200 || strings.Contains(body, `hx-get="/admin/menus/new"`) == reader {
+			t.Fatalf("资源页授权异常 %v %d %s", reader, rec.Code, body[:min(len(body), 380)])
+		}
+		nav, _, ok := strings.Cut(body, "</nav>")
+		if !ok || strings.Contains(nav, "/admin/roles") || strings.Contains(nav, "/admin/administrators") {
+			t.Fatal("侧栏包含未授权资源")
+		}
+		_, commands, ok := strings.Cut(body, `id="admin-command-data">`)
+		commands, _, _ = strings.Cut(commands, "</script>")
+		if !ok || !strings.Contains(commands, "/admin/menus") || strings.Contains(commands, "/admin/roles") || strings.Contains(commands, "menu:tree") {
+			t.Fatalf("命令搜索包含未授权资源或缺少可见资源 %s", commands)
+		}
+	}
+	for _, path := range []string{"/admin/menus/new", "/admin/probe"} {
+		req := httptest.NewRequest("GET", path, nil)
+		req.Header.Set("X-Test-Reader", "1")
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("无权用户直接请求 %s 得到 %d", path, rec.Code)
+		}
+	}
+	if os.Getenv("GOWP_HTML_UI_BROWSER") == "1" {
+		srv := httptest.NewServer(r)
+		defer srv.Close()
+		out, err := exec.Command("python3", "../templates/testdata/html-ui/admin-resources.py", srv.URL).CombinedOutput()
+		t.Log(string(out))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, title := range []string{"留空内部资源", "留空外链资源", "空目录测试", "资料入口", "无权入口"} {
+			var count int64
+			if err := db.Table("sys_resource").Where("title = ?", title).Count(&count).Error; err != nil || count != 1 {
+				t.Fatalf("资源 %s 未正确落库，数量 %d，错误 %v", title, count, err)
+			}
+		}
+	}
+}

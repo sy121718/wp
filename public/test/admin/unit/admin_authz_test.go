@@ -2,11 +2,17 @@ package unit
 
 import (
 	"context"
+	"net/http/httptest"
 	"testing"
 
 	admindto "go_wp/internal/module/admin/dto"
+	adminenums "go_wp/internal/module/admin/enums"
+	adminhttp "go_wp/internal/module/admin/inbound/http"
 	adminmodel "go_wp/internal/module/admin/model"
 	pkgcasbin "go_wp/pkg/casbin"
+	"go_wp/pkg/platform"
+	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 func TestEffectivePermissionCodesMergesRoleAndDirect(t *testing.T) {
@@ -15,23 +21,12 @@ func TestEffectivePermissionCodesMergesRoleAndDirect(t *testing.T) {
 
 	menuCode := "eff_menu_" + uniq("")
 	btnCode := "eff_btn_" + uniq("")
-	createPerm(t, e, menuCode, "/api/eff_menu")
+	menuID := createPerm(t, e, menuCode, "/api/eff_menu")
 	createPerm(t, e, btnCode, "/api/eff_btn")
-
-	if err := e.svc.MenuCreate(ctx, &admindto.MenuCreateReq{
-		Title: "有效码菜单", Type: adminmodel.MenuTypeMenu, Path: "/eff/a",
-		PermissionCodes: []string{menuCode}, Status: 1,
-	}); err != nil {
-		t.Fatalf("创建菜单失败: %v", err)
-	}
-	var menu adminmodel.MenuEntity
-	if err := e.db.Where("title = ?", "有效码菜单").First(&menu).Error; err != nil {
-		t.Fatalf("查询菜单失败: %v", err)
-	}
 
 	roleCode := "eff_role_" + uniq("")
 	roleID := createRole(t, e, roleCode, "有效码角色")
-	if _, err := e.svc.RoleMenuSave(ctx, &admindto.RoleMenuSaveReq{RoleID: roleID, MenuIDs: []uint64{menu.ID}}); err != nil {
+	if _, err := e.svc.RoleMenuSave(ctx, &admindto.RoleMenuSaveReq{RoleID: roleID, MenuIDs: []uint64{menuID}}); err != nil {
 		t.Fatalf("角色授权失败: %v", err)
 	}
 	userID := uint64(5252)
@@ -80,34 +75,13 @@ func TestAdminMenuListDirectAndEffective(t *testing.T) {
 
 	codeA := "am_a_" + uniq("")
 	codeB := "am_b_" + uniq("")
-	createPerm(t, e, codeA, "/api/am_a")
-	createPerm(t, e, codeB, "/api/am_b")
+	idA := createPerm(t, e, codeA, "/api/am_a")
+	idB := createPerm(t, e, codeB, "/api/am_b")
 
-	if err := e.svc.MenuCreate(ctx, &admindto.MenuCreateReq{
-		Title: "AM菜单A", Type: adminmodel.MenuTypeMenu, Path: "/am/a",
-		PermissionCodes: []string{codeA}, Status: 1,
-	}); err != nil {
-		t.Fatalf("创建菜单失败: %v", err)
-	}
-	var menuA adminmodel.MenuEntity
-	if err := e.db.Where("title = ?", "AM菜单A").First(&menuA).Error; err != nil {
-		t.Fatalf("查询菜单失败: %v", err)
-	}
-	if err := e.svc.MenuCreate(ctx, &admindto.MenuCreateReq{
-		Title: "AM菜单B", Type: adminmodel.MenuTypeMenu, Path: "/am/b",
-		PermissionCodes: []string{codeB}, Status: 1,
-	}); err != nil {
-		t.Fatalf("创建菜单失败: %v", err)
-	}
-	var menuB adminmodel.MenuEntity
-	if err := e.db.Where("title = ?", "AM菜单B").First(&menuB).Error; err != nil {
-		t.Fatalf("查询菜单失败: %v", err)
-	}
-
-	userID := uint64(777)
+	userID := createWriteProbeAdmin(t, e, adminmodel.AdminStatusActive, uniq("user"))
 
 	roleID := createRole(t, e, "am_role_"+uniq(""), "AM角色")
-	if _, err := e.svc.RoleMenuSave(ctx, &admindto.RoleMenuSaveReq{RoleID: roleID, MenuIDs: []uint64{menuA.ID}}); err != nil {
+	if _, err := e.svc.RoleMenuSave(ctx, &admindto.RoleMenuSaveReq{RoleID: roleID, MenuIDs: []uint64{idA}}); err != nil {
 		t.Fatalf("角色授权失败: %v", err)
 	}
 	if err := pkgcasbin.ReplaceUserRoleBindings(idStr(userID), []string{codeOfRole(t, e, roleID)}); err != nil {
@@ -120,7 +94,7 @@ func TestAdminMenuListDirectAndEffective(t *testing.T) {
 
 	res, err := e.svc.AdminMenuList(ctx, &admindto.AdminMenuListReq{UserID: userID})
 	wantErr(t, err, "")
-	if len(res.DirectMenuIDs) != 1 || res.DirectMenuIDs[0] != menuB.ID {
+	if len(res.DirectMenuIDs) != 1 || res.DirectMenuIDs[0] != idB {
 		t.Fatalf("直接菜单不符: %v", res.DirectMenuIDs)
 	}
 	if len(res.EffectiveMenuIDs) != 2 {
@@ -152,11 +126,9 @@ func TestBuildAuthorizedTree(t *testing.T) {
 	e := setupEnv(t)
 	ctx := context.Background()
 
-	code := "tree_" + uniq("")
-	createPerm(t, e, code, "/api/tree2")
-
+	setPageRoutes(e, "/authz/m", "/noauth")
 	if err := e.svc.MenuCreate(ctx, &admindto.MenuCreateReq{
-		Title: "授权目录", Type: adminmodel.MenuTypeDirectory, Path: "/authz", Status: 1,
+		Title: "授权目录", Type: adminmodel.MenuTypeDirectory,
 	}); err != nil {
 		t.Fatalf("创建目录失败: %v", err)
 	}
@@ -165,22 +137,19 @@ func TestBuildAuthorizedTree(t *testing.T) {
 		t.Fatalf("查询目录失败: %v", err)
 	}
 	if err := e.svc.MenuCreate(ctx, &admindto.MenuCreateReq{
-		Title: "授权菜单", Type: adminmodel.MenuTypeMenu, Path: "/authz/m",
-		PermissionCodes: []string{code}, ParentID: dir.ID, Status: 1,
+		Title: "授权菜单", Type: adminmodel.MenuTypeMenu, Route: "GET /authz/m",
+		ParentID: dir.ID,
 	}); err != nil {
 		t.Fatalf("创建菜单失败: %v", err)
 	}
 
-	otherCode := "tree_noauth_" + uniq("")
-	createPerm(t, e, otherCode, "/api/noauth")
 	if err := e.svc.MenuCreate(ctx, &admindto.MenuCreateReq{
-		Title: "未授权菜单", Type: adminmodel.MenuTypeMenu, Path: "/noauth",
-		PermissionCodes: []string{otherCode}, Status: 1,
+		Title: "未授权菜单", Type: adminmodel.MenuTypeMenu, Route: "GET /noauth",
 	}); err != nil {
 		t.Fatalf("创建菜单失败: %v", err)
 	}
 
-	tree, err := e.svc.BuildAuthorizedTree(ctx, []string{code})
+	tree, err := e.svc.BuildAuthorizedTree(ctx, func(p, m string) bool { return p == "/authz/m" && m == "GET" })
 	wantErr(t, err, "")
 
 	root := findMenuNodeByTitle(tree, "授权目录")
@@ -211,4 +180,63 @@ func hasMenuNodeTitle(nodes []admindto.MenuTreeNode, title string) bool {
 		}
 	}
 	return false
+}
+
+func TestAdminGrantTargetScope(t *testing.T) {
+	x := setupWriteCase(t)
+	for _, id := range []uint64{x.invisible, 777777} {
+		if err := pkgcasbin.ReplaceUserPermissions(idStr(id), [][3]string{{"/api/probe", "GET", "probe"}}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := x.env.svc.AdminMenuSave(x.userCtx, &admindto.AdminMenuSaveReq{UserID: id}); err == nil {
+			t.Fatal("不应允许清空不可见管理员权限")
+		}
+		if perms, err := pkgcasbin.GetUserDirectPermissions(idStr(id)); err != nil || len(perms) != 1 || perms[0][2] != "probe" {
+			t.Fatalf("授权被改写 %v %v", perms, err)
+		}
+		if _, err := x.env.svc.AdminMenuList(x.userCtx, &admindto.AdminMenuListReq{UserID: id}); err == nil {
+			t.Fatal("越界菜单读取")
+		}
+		if _, err := x.env.svc.AdminRoleList(x.userCtx, &admindto.AdminRoleListReq{UserID: id}); err == nil {
+			t.Fatal("越界角色读取")
+		}
+		if active, err := x.env.svc.AdminActive(x.userCtx, id); err != nil || active {
+			t.Fatalf("不可见管理员应视为无效 %v %v", active, err)
+		}
+	}
+	if _, err := x.env.svc.AdminMenuSave(x.userCtx, &admindto.AdminMenuSaveReq{UserID: x.visible}); err != nil {
+		t.Fatal(err)
+	}
+	makeSuperAdmin(t, x.env, x.visible)
+	_, err := x.env.svc.AdminMenuSave(x.userCtx, &admindto.AdminMenuSaveReq{UserID: x.visible, OperatorID: 100})
+	wantErr(t, err, adminenums.ErrSuperAdminOnly)
+}
+
+func TestAdministratorRoutesRequireDataRuleContext(t *testing.T) {
+	e := setupEnv(t)
+	r := web.New(nil)
+	r.Use(view.FailureMiddleware(func(c *web.Ctx, status int, scene string, err error) {
+		if scene != "datarule" {
+			t.Errorf("错误来源 %s %d %v", scene, status, err)
+		}
+		c.AbortWithStatus(status)
+	}))
+	pages := r.Group("/admin").Page()
+	pages.Use(func(c *web.Ctx) { c.Set("user_id", int64(12345)); c.Next() })
+	adminhttp.SetupRoutes(&platform.Platform{Router: r, BaseAPI: r.Group("/api"), AdminPages: pages}, e.svc, false)
+	cases := [][4]string{
+		{"GET", "", "list", "GET"}, {"GET", "/new", "create", "POST"}, {"GET", "/edit", "edit", "POST"},
+		{"POST", "/create", "create", "POST"}, {"POST", "/update", "edit", "POST"}, {"POST", "/delete", "delete", "POST"}, {"POST", "/bulk-delete", "delete", "POST"},
+		{"GET", "/roles/drawer", "role/list", "GET"}, {"GET", "/menus/drawer", "menu/list", "GET"},
+	}
+	for _, c := range cases {
+		if err := pkgcasbin.ReplaceUserPermissions("12345", [][3]string{{"/api/admin/" + c[2], c[3], "probe"}}); err != nil {
+			t.Fatal(err)
+		}
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(c[0], "/admin/administrators"+c[1], nil))
+		if rec.Code != 503 {
+			t.Fatalf("%s 缺少会话应拒绝请求，实际 %d %s", c[1], rec.Code, rec.Body.String())
+		}
+	}
 }

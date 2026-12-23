@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -17,53 +16,6 @@ const (
 )
 
 const roleActiveMarker = "active"
-
-func ReplacePermissionDefinitionTx(ctx context.Context, tx *gorm.DB, code, path, method string) (changed bool, err error) {
-	if tx == nil {
-		return false, errors.New("事务句柄不能为空")
-	}
-	if code == "" || path == "" || method == "" {
-		return false, errors.New("权限编码、请求路径和方法不能为空")
-	}
-	method = strings.ToUpper(method)
-
-	var existing []CasbinRule
-	if err = tx.WithContext(ctx).
-		Where("ptype = ? AND v3 = ?", policyTypePermission, code).
-		Order("id ASC").Find(&existing).Error; err != nil {
-		return false, fmt.Errorf("查询权限策略失败: %w", err)
-	}
-
-	subjects := make([]string, 0, len(existing))
-	seen := make(map[string]struct{}, len(existing))
-	for _, row := range existing {
-		if row.V0 == "" {
-			continue
-		}
-		if _, ok := seen[row.V0]; ok {
-			continue
-		}
-		seen[row.V0] = struct{}{}
-		subjects = append(subjects, row.V0)
-	}
-	if len(subjects) == 0 {
-		return false, nil
-	}
-
-	if err = tx.WithContext(ctx).
-		Where("ptype = ? AND v3 = ?", policyTypePermission, code).
-		Delete(&CasbinRule{}).Error; err != nil {
-		return false, fmt.Errorf("删除权限旧策略失败: %w", err)
-	}
-	for _, sub := range subjects {
-		line := CasbinRule{Ptype: policyTypePermission, V0: sub, V1: path, V2: method, V3: code}
-		if err = tx.WithContext(ctx).
-			Clauses(clause.OnConflict{DoNothing: true}).Create(&line).Error; err != nil {
-			return false, fmt.Errorf("写入权限新策略失败（%s %s）：%w", method, path, err)
-		}
-	}
-	return true, nil
-}
 
 func ActivateRoleTx(ctx context.Context, tx *gorm.DB, roleCode string) (changed bool, err error) {
 	if tx == nil {

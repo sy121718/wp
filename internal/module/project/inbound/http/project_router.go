@@ -154,7 +154,7 @@ func setupSitePages(adminPages *web.Router, svc projectcontract.ProjectService, 
 		return
 	}
 	sa := &siteAdminHandle{projects: svc, sites: sites}
-	adminPages.Page().GET("/sites", mw.PageAuthz("/api/project/list"), sa.SiteListPage).Name("admin.project.sites")
+	adminPages.Page().GET("/sites", mw.PageAuthz("/api/sites/list"), sa.SiteListPage).Name("admin.project.sites")
 	adminPages.Fragment().GET("/sites/new", mw.PageAuthzAs("/api/project/update", "POST"), sa.NewSiteDrawer).Name("admin.project.sitesNew")
 	adminPages.Fragment().GET("/sites/edit", mw.PageAuthzAs("/api/project/update", "POST"), sa.EditSiteDrawer).Name("admin.project.sitesEdit")
 	adminPages.Fragment().GET("/sites/domains", mw.PageAuthzAs("/api/project/update", "POST"), sa.SiteDomainsDrawer).Name("admin.project.sitesDomains")

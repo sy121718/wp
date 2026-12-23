@@ -165,8 +165,7 @@ func Apply(db *gorm.DB) error {
 					}
 				}
 			}
-			// 系统数据是终态快照：装载期关掉用户触发器，避免插入再触发一遍业务写入
-			// （例如 sys_menus 会写 sys_menu_permission，既抢主键又空推序列）。
+			// 系统数据是终态快照：装载期关掉用户触发器，避免插入再触发一遍业务写入。
 			// 触发器在数据装载完成后立即恢复（SET LOCAL 随事务结束）。
 			if err := tx.Exec("SET LOCAL session_replication_role = replica").Error; err != nil {
 				return fmt.Errorf("关闭触发器装载系统数据失败: %w", err)

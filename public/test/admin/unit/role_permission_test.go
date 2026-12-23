@@ -12,25 +12,13 @@ import (
 
 func createPermMenu(t *testing.T, e *env, parent uint64, typ int, code string) uint64 {
 	t.Helper()
-	req := &admindto.MenuCreateReq{
-		Title:     "权限树 " + uniq(""),
-		ParentID:  parent,
-		Type:      typ,
-		Status:    1,
-		SortOrder: 1,
-	}
-	if code != "" {
-		req.PermissionCodes = []string{code}
-	}
-
-	if typ == adminmodel.MenuTypeMenu {
-		req.Path = "/test/perm-tree"
-	}
-	wantErr(t, e.svc.MenuCreate(context.Background(), req), "")
-
 	var menu adminmodel.MenuEntity
-	if err := e.db.Where("title = ?", req.Title).First(&menu).Error; err != nil {
-		t.Fatalf("查询刚建的菜单失败: %v", err)
+	if typ == adminmodel.MenuTypeDirectory {
+		menu = adminmodel.MenuEntity{Title: uniq("目录"), ParentID: parent, Type: typ, Status: 1}
+		wantErr(t, e.db.Create(&menu).Error, "")
+	} else {
+		wantErr(t, e.db.Where("permission_code = ?", code).First(&menu).Error, "")
+		wantErr(t, e.db.Model(&menu).Update("parent_id", parent).Error, "")
 	}
 	return menu.ID
 }
@@ -85,7 +73,7 @@ func findMenuNodeID(nodes []admindto.MenuTreeNode, id uint64) *admindto.MenuTree
 	return nil
 }
 
-func TestRoleMenuSaveCompletesAncestorMenus(t *testing.T) {
+func TestRoleMenuSaveOnlyGrantsSelectedResources(t *testing.T) {
 	e := setupEnv(t)
 	ctx := context.Background()
 
@@ -98,7 +86,7 @@ func TestRoleMenuSaveCompletesAncestorMenus(t *testing.T) {
 
 	dirID := createPermMenu(t, e, 0, adminmodel.MenuTypeDirectory, "")
 	menuID := createPermMenu(t, e, dirID, adminmodel.MenuTypeMenu, menuCode)
-	btnID := createPermMenu(t, e, menuID, adminmodel.MenuTypeButton, btnCode)
+	btnID := createPermMenu(t, e, menuID, adminmodel.MenuTypeMenu, btnCode)
 
 	roleID := createRole(t, e, "rp_"+uniq(""), "权限角色")
 
@@ -106,21 +94,21 @@ func TestRoleMenuSaveCompletesAncestorMenus(t *testing.T) {
 		t.Fatalf("保存角色权限失败: %v", err)
 	}
 
-	wantCodes := []string{btnCode, menuCode}
+	wantCodes := []string{btnCode}
 	sort.Strings(wantCodes)
 	if got := rolePermissionCodes(t, e, roleID); !sameStrings(got, wantCodes) {
-		t.Fatalf("祖先菜单的权限码没有一起落库: got=%v want=%v", got, wantCodes)
+		t.Fatalf("不应隐式授予父页面: got=%v want=%v", got, wantCodes)
 	}
 
 	list, err := e.svc.RoleMenuList(ctx, &admindto.RoleMenuListReq{RoleID: roleID})
 	wantErr(t, err, "")
-	if want := []uint64{dirID, menuID, btnID}; !sameUint64(list.MenuIDs, want) {
-		t.Fatalf("角色菜单反查没有补齐祖先: got=%v want=%v", list.MenuIDs, want)
+	if want := []uint64{btnID}; !sameUint64(list.MenuIDs, want) {
+		t.Fatalf("角色授权反查不符: got=%v want=%v", list.MenuIDs, want)
 	}
 
 	tree, err := e.svc.RolePermissionTree(ctx, roleID)
 	wantErr(t, err, "")
-	if want := []uint64{dirID, menuID, btnID}; !sameUint64(tree.MenuIDs, want) {
+	if want := []uint64{btnID}; !sameUint64(tree.MenuIDs, want) {
 		t.Fatalf("分配树勾选集合不符: got=%v want=%v", tree.MenuIDs, want)
 	}
 	for _, id := range []uint64{dirID, menuID, btnID} {
@@ -130,7 +118,7 @@ func TestRoleMenuSaveCompletesAncestorMenus(t *testing.T) {
 	}
 }
 
-func TestRoleMenuSaveUnknownMenuIDsIgnored(t *testing.T) {
+func TestRoleMenuSaveUnknownMenuIDsRejected(t *testing.T) {
 	e := setupEnv(t)
 	ctx := context.Background()
 
@@ -142,16 +130,16 @@ func TestRoleMenuSaveUnknownMenuIDsIgnored(t *testing.T) {
 
 	if _, err := e.svc.RoleMenuSave(ctx, &admindto.RoleMenuSaveReq{
 		RoleID: roleID, MenuIDs: []uint64{menuID, 999999999},
-	}); err != nil {
-		t.Fatalf("混入未知 id 不应报错: %v", err)
+	}); err == nil {
+		t.Fatal("未知 id 应整批拒绝")
 	}
 
-	if got := rolePermissionCodes(t, e, roleID); !sameStrings(got, []string{code}) {
+	if got := rolePermissionCodes(t, e, roleID); len(got) != 0 {
 		t.Fatalf("未知 id 不应产生任何策略: got=%v", got)
 	}
 	list, err := e.svc.RoleMenuList(ctx, &admindto.RoleMenuListReq{RoleID: roleID})
 	wantErr(t, err, "")
-	if !sameUint64(list.MenuIDs, []uint64{menuID}) {
+	if len(list.MenuIDs) != 0 {
 		t.Fatalf("未知 id 不应出现在反查结果里: got=%v", list.MenuIDs)
 	}
 }

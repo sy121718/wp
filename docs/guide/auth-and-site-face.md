@@ -5,10 +5,12 @@
 
 ## 后台鉴权只读数据库
 
-- 策略表 `sys_casbin_rule` 的 p 策略：`p = sub, obj, act, code`；`obj` 是请求路径，`act` 是方法。
-  `mw.CasbinMiddleware` 用 `(路径, 方法)` enforce，`code` 只供后台界面展示。
-- `sys_permission` 是权限码目录：`code, api_path, api_method`；后台授权界面读它。
-- **代码里不写权限码**：路由注册只声明 handler 与中间件，`middleware.RouteGroup` 不带权限参数。
+在后台「资源管理」中维护名称、图标、排序、上级和导航显隐。目录、内部路由和外链都可以没有地址。内部路由和外链留空时保留原类型，无子项时仅显示名称与图标，有子项时可以展开。没有可见子项的目录自动隐藏。
+
+- 内部路由从已注册入口选择。服务端校验方法和路径并解析守卫，只有可导航的 GET 页面能成为链接。隐藏导航不撤销已有授权。
+- 外链允许完整的 HTTP 或 HTTPS 地址。可见外链对已登录的后台用户展示，第三方服务独立鉴权。
+- 角色和用户只勾选需要的授权资源。父项不会随子项自动获权。共享同一目标的入口共用授权。已经授予的目标需要先撤销授权才能变更。
+- `sys_resource` 保存资源，`sys_casbin_rule` 的策略按实际目标与方法执行。内部标识仍用于令牌范围和既有业务契约，浏览器不接收权限码集合。
 
 ```go
 // API 端点：显式鉴权对象（默认为真实路径 + 方法）
@@ -20,17 +22,7 @@ pages.GET("/inventory/reasons/new",
 	mw.PageAuthzAs("/api/inventory/reason/create", http.MethodPost), h.InventoryReasonNewPage)
 ```
 
-新入口必须在数据库补两行（缺了就是所有角色 403，含超管）：
-
-```sql
--- public/schema/tables/sys_permission.sql（data 段）
--- (code, api_path, api_method, …)
-('inventory.reason_create', '/api/inventory/reason/create', 'POST', …)
-
--- public/schema/tables/sys_casbin_rule.sql（data 段）
--- p = sub, obj, act, code
-('role:admin', '/api/inventory/reason/create', 'POST', 'inventory.reason_create')
-```
+新增独立授权目标时，按 [AGENTS.md](../../AGENTS.md) 在资源和策略种子里登记。旧库升级先备份并停写，在目标库执行 [资源转换脚本](../../scripts/merge-admin-resources.sql)，再按 [结构核验脚本](../../scripts/schema-adopt.sh) 核对摘要和水位。遇到无法转换的旧节点，脚本会回滚整批操作。词库变更另按 [词库升级说明](../i18n-l10n-upgrade.md) 处理。
 
 - 失败按已声明协议输出：401/403 不跳转，不把登录页塞进局部界面。
 - 访客面与认证/自助端点不挂 Casbin：
@@ -47,7 +39,7 @@ bash scripts/check-permission-gaps.sh
 判据（两条都硬失败，需本地库）：
 
 - A. 受保护面每条运行时路由必须命中策略 `(obj, act)`，或在源码里由 `CasbinMiddlewareForPath` 显式指向别的鉴权对象；
-- B. `sys_permission` 每条 `(api_method, api_path)` 必须指向真实运行时路由。
+- B. `sys_resource` 中带地址的内部入口必须匹配已注册的路由及其实际授权目标。
 
 > 典型失败：接口在、点一下 403 → 库里缺策略行；目录里有权限码但端点已删 → B 报红。
 
@@ -114,7 +106,7 @@ pages.Fragment().POST("/inventory/reason/create",
 | 现象 | 根因 | 修法 |
 |---|---|---|
 | 接口在、一点就 403（含超管） | `sys_casbin_rule` 缺 `(obj, act)` 行 | 补 p 策略行；重跑 `check-permission-gaps.sh` |
-| 授权界面能勾但无效 | `sys_permission` 指向已删端点 | 删目录行或修正 `api_path/api_method` |
+| 授权界面能勾但无效 | `sys_resource` 指向已删端点 | 删目录行或修正 `api_path/api_method` |
 | 页面能打开但接口 403 | 页面与接口用了不同的鉴权对象 | 用 `PageAuthzAs` 指到接口同一对象 |
 | 访客端点被后台策略拦截 | 误用了 `CasbinMiddlewareForPath` | 访客面走访客会话/CSRF/限流，不挂 Casbin |
 | 守卫页循环跳转 | `guard.json` 路径/指纹不一致或损坏 | 重新发布；守卫元数据损坏按 fail-closed 处理 |

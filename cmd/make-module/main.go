@@ -64,8 +64,8 @@ func printWiring(o options) {
 	fmt.Println("  1. 组合根 internal/routers 显式接线：")
 	fmt.Printf("       %sModule := %shttp.New%sModule(%shttp.%sDeps{Platform: w.platform, Projects: w.projects.Service})\n", o.name, o.name, o.pascal, o.name, o.pascal)
 	fmt.Printf("       %sModule.Setup()\n", o.name)
-	fmt.Println("  2. 权限与菜单（缺了就是所有角色 403，含超管）：")
-	fmt.Printf("       sys_permission: (%s.list, %s, GET)；再补 %s.create / .update / .delete\n", o.name, base, o.name)
+	fmt.Println("  2. 资源与授权（缺了就是所有角色 403，含超管）：")
+	fmt.Printf("       sys_resource: 登记 %s 的 GET %s 页面及 %s 的写操作\n", o.name, base, o.name)
 	fmt.Printf("       sys_casbin_rule: p 策略覆盖 %s 及其 /create /update /delete\n", base)
 	fmt.Println("  3. 运行：go build ./... && go test ./internal/module/" + o.name + "/...")
 }

@@ -17,9 +17,7 @@ var groupFTemplates = []string{
 	"admin/login.html",
 	"admin/system/administrators.html",
 	"admin/system/roles.html",
-
-	"admin/system/permissions.html",
-	"admin/system/drawers/permission_form.html",
+	"admin/system/menus.html",
 
 	"admin/system/i18n.html",
 	"admin/system/i18n_form.html",

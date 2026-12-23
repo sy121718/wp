@@ -2,7 +2,7 @@ package feature
 
 import (
 	"context"
-	"go_wp/internal/middleware/adminctx"
+
 	navigationenums "go_wp/internal/module/navigation/enums"
 	navigationhttp "go_wp/internal/module/navigation/inbound/http"
 	navigationservice "go_wp/internal/module/navigation/service"
@@ -30,7 +30,7 @@ func renderNavigationsPage(t *testing.T, page web.Middleware, projectID string, 
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/navigations", pageview.Slot(navigationhttp.NavigationsPageTemplate, pageview.RenderPage), func(c *web.Ctx) {
-		c.Set(adminctx.PermSetKey, perms)
+
 		page(c)
 	})
 
@@ -53,7 +53,7 @@ func renderNavigationNewPage(t *testing.T, page web.Middleware, projectID string
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/navigations/new", pageview.Slot(navigationhttp.NavigationsNewPageTemplate, pageview.RenderPage), func(c *web.Ctx) {
-		c.Set(adminctx.PermSetKey, perms)
+
 		page(c)
 	})
 	recorder := httptest.NewRecorder()

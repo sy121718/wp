@@ -2,9 +2,10 @@ package feature
 
 import (
 	"errors"
+	adminservice "go_wp/internal/module/admin/service"
+	"go_wp/pkg/platform"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 
@@ -19,7 +20,7 @@ import (
 
 func newAdminPageWriteEngine(t *testing.T, svcErr error) *web.Router {
 	t.Helper()
-	handle := adminhttp.NewHandleWithDeps(nil, &fakeRoleService{err: svcErr}, nil, nil, nil)
+	handle := adminhttp.NewHandleWithDeps(nil, &fakeRoleService{err: svcErr}, nil, nil)
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(engine)
@@ -126,32 +127,30 @@ func keyOfErr(err error) string {
 // TestAdminFormPageWritesDeclareHTMLFragment 钉住系统表单页的 POST 协议：
 // 页面是整页，但表单提交是 HTMX 局部写入；失败必须按片段渲染。
 func TestAdminFormPageWritesDeclareHTMLFragment(t *testing.T) {
-	src, err := os.ReadFile("../../../../internal/module/admin/inbound/http/admin_router.go")
-	if err != nil {
-		t.Fatal(err)
+	r := web.New(nil)
+	adminhttp.SetupRoutes(&platform.Platform{Router: r, BaseAPI: r.Group("/api"), AdminPages: r.Group("/admin").Page()}, &adminservice.Service{}, false)
+	post := make(map[string]web.Protocol)
+	for _, rt := range r.Routes() {
+		if rt.Method == http.MethodPost {
+			post[rt.Path] = rt.Protocol
+		}
 	}
-	source := string(src)
 	paths := []string{
 		"/my/profile/update",
 		"/administrators/create", "/administrators/update", "/administrators/delete", "/administrators/bulk-delete",
 		"/roles/create", "/roles/update", "/roles/delete", "/roles/bulk-delete",
 		"/menus/create", "/menus/update", "/menus/delete", "/menus/bulk-delete",
-		"/permissions/create", "/permissions/update", "/permissions/delete", "/permissions/bulk-delete",
+
 		"/datarules/create", "/datarules/update", "/datarules/delete", "/datarules/bulk-delete",
 	}
 	for _, path := range paths {
-		marker := `adminPages.Group("").Fragment().POST("` + path + `"`
-		idx := strings.Index(source, marker)
-		if idx < 0 {
-			t.Errorf("找不到路由 %s", path)
-			continue
+		if proto, ok := post["/admin"+path]; !ok || proto != web.ProtocolHTMLFragment {
+			t.Errorf("%s 未挂载为局部写操作，实际 %v", path, proto)
 		}
-		line := source[idx:]
-		if end := strings.IndexByte(line, '\n'); end >= 0 {
-			line = line[:end]
-		}
-		if !strings.Contains(line, "") {
-			t.Errorf("%s 未声明 .Fragment() 协议：失败会走整页协议", path)
+	}
+	for path := range post {
+		if strings.HasPrefix(path, "/admin/permissions/") || strings.HasPrefix(path, "/api/permission/") {
+			t.Errorf("权限维护旧入口仍存在 %s", path)
 		}
 	}
 }

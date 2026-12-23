@@ -124,7 +124,7 @@
     },
     {
       "key": "ErrCodeExists",
-      "value": "权限编码已存在",
+      "value": "此路由已添加",
       "scope": "response",
       "httpCode": 409,
       "category": "error",
@@ -244,7 +244,7 @@
     },
     {
       "key": "ErrMenuCircle",
-      "value": "不能将菜单移动到自身或其子级下",
+      "value": "不能将资源移动到自身或其子级下",
       "scope": "response",
       "httpCode": 400,
       "category": "error",
@@ -252,7 +252,7 @@
     },
     {
       "key": "ErrMenuDepthHit",
-      "value": "菜单层级超过上限（3 级）",
+      "value": "导航最多展示 3 级，资源最多嵌套 4 级。",
       "scope": "response",
       "httpCode": 400,
       "category": "error",
@@ -260,7 +260,7 @@
     },
     {
       "key": "ErrMenuHasKids",
-      "value": "该菜单下有子菜单，无法删除",
+      "value": "请先移走或删除下级资源。",
       "scope": "response",
       "httpCode": 400,
       "category": "error",
@@ -268,7 +268,7 @@
     },
     {
       "key": "ErrMenuInUse",
-      "value": "该权限被菜单引用，无法删除",
+      "value": "其他资源仍在使用此授权目标。",
       "scope": "response",
       "httpCode": 409,
       "category": "error",
@@ -276,7 +276,7 @@
     },
     {
       "key": "ErrMenuIsSystem",
-      "value": "系统内置菜单不可删除或修改类型",
+      "value": "系统内置资源不能删除或更换类型、路由。",
       "scope": "response",
       "httpCode": 400,
       "category": "error",
@@ -292,7 +292,7 @@
     },
     {
       "key": "ErrMenuNoParent",
-      "value": "父级菜单不存在",
+      "value": "上级资源不存在",
       "scope": "response",
       "httpCode": 404,
       "category": "error",
@@ -300,7 +300,7 @@
     },
     {
       "key": "ErrMenuNotFound",
-      "value": "菜单不存在",
+      "value": "资源不存在",
       "scope": "response",
       "httpCode": 404,
       "category": "error",
@@ -786,7 +786,7 @@
     },
     {
       "key": "admMenuAction",
-      "value": "菜单权限",
+      "value": "资源授权",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -802,7 +802,7 @@
     },
     {
       "key": "admMenuIntro",
-      "value": "勾选该管理员额外需要的菜单入口（超出角色已有的部分）。标着「来自角色」的项由角色授权，在这里取消不会生效，要去角色里改。保存按整棵树的当前勾选做全量替换。",
+      "value": "勾选额外授权的资源。继承的权限需在对应角色中修改。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -810,7 +810,7 @@
     },
     {
       "key": "admMenuSave",
-      "value": "保存菜单权限",
+      "value": "保存资源授权",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -818,7 +818,7 @@
     },
     {
       "key": "admMenuTitle",
-      "value": "菜单权限：",
+      "value": "资源授权：",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -881,7 +881,7 @@
     },
     {
       "key": "admRoleIntro",
-      "value": "勾选该管理员拥有的角色。保存按当前勾选做全量替换：没勾的会被解除绑定。角色带来的权限在「菜单权限」抽屉里显示为「来自角色」且不可在那里取消。",
+      "value": "勾选该管理员拥有的角色。保存按当前勾选做全量替换：没勾的会被解除绑定。角色带来的权限在「资源授权」抽屉里显示为「来自角色」且不可在那里取消。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2664,7 +2664,7 @@
     },
     {
       "key": "menuCreate",
-      "value": "新建菜单",
+      "value": "新建资源",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2680,7 +2680,7 @@
     },
     {
       "key": "menuEditPrefix",
-      "value": "编辑菜单：",
+      "value": "编辑资源：",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2688,7 +2688,7 @@
     },
     {
       "key": "menuEmpty",
-      "value": "还没有菜单，点右上「新建菜单」创建一个。",
+      "value": "还没有资源。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2712,7 +2712,7 @@
     },
     {
       "key": "menuFieldParent",
-      "value": "上级菜单",
+      "value": "上级资源",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2768,7 +2768,7 @@
     },
     {
       "key": "menuFieldTitle",
-      "value": "菜单标题",
+      "value": "资源名称",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2776,7 +2776,7 @@
     },
     {
       "key": "menuFieldTtlPh",
-      "value": "如：菜单管理",
+      "value": "例如仓库管理",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2792,7 +2792,7 @@
     },
     {
       "key": "menuFilterEmpty",
-      "value": "没有匹配的菜单项。",
+      "value": "没有匹配的资源。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2800,7 +2800,7 @@
     },
     {
       "key": "menuFilterHint",
-      "value": "筛选：标题 / 路径 / 备注 / 权限点…",
+      "value": "筛选：标题 / 路径 / 备注",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2840,7 +2840,7 @@
     },
     {
       "key": "menuNewTitle",
-      "value": "新建菜单",
+      "value": "新建资源",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2848,7 +2848,7 @@
     },
     {
       "key": "menuParentRoot",
-      "value": "（根菜单）",
+      "value": "顶层",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2920,7 +2920,7 @@
     },
     {
       "key": "menuTypeMenu",
-      "value": "菜单",
+      "value": "内部路由",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -3409,7 +3409,7 @@
     },
     {
       "key": "navMenus",
-      "value": "菜单管理",
+      "value": "资源管理",
       "scope": "admin_ui",
       "remark": "admin/admin"
     },
@@ -5146,6 +5146,72 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
+      "key": "resAction",
+      "value": "仅授权",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resBlankHint",
+      "value": "地址留空时只显示名称和图标，点击不会跳转。可单独显示，也可添加下级资源。",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resGoneHint",
+      "value": "原路由已失效。请重新选择路由或明确选择不跳转。",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resHidden",
+      "value": "隐藏",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resLink",
+      "value": "第三方地址",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resNav",
+      "value": "导航",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resNoJump",
+      "value": "不跳转",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resRoute",
+      "value": "已注册路由",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resRouteGone",
+      "value": "路由已失效",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resRouteHint",
+      "value": "可留空。只有能直接打开的页面可以作为导航链接。",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resShown",
+      "value": "显示",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
       "key": "roleActCreate",
       "value": "新建角色",
       "scope": "admin_ui",
@@ -5371,7 +5437,7 @@
     },
     {
       "key": "rolePermEmpty",
-      "value": "没有可分配的菜单，先去「菜单管理」建目录与菜单。",
+      "value": "没有可分配的资源。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5416,7 +5482,7 @@
     },
     {
       "key": "rolePermIntro",
-      "value": "勾选该角色可用的目录、菜单与按钮。勾选子项会自动补齐它所属的菜单与目录（不补齐会出现「接口能调、侧栏却没有入口」的分裂授权）；取消父项会同时取消其下全部子项。保存按整棵树的当前勾选做全量替换。",
+      "value": "只授予勾选的资源。保存后将替换该角色的全部授权。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5424,7 +5490,7 @@
     },
     {
       "key": "rolePermNilAct",
-      "value": "去菜单管理",
+      "value": "去资源管理",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5432,7 +5498,7 @@
     },
     {
       "key": "rolePermPhFind",
-      "value": "搜索菜单名称或权限码",
+      "value": "搜索资源名称或路径",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

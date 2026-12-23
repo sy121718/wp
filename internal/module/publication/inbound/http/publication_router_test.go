@@ -34,7 +34,7 @@ func TestSEOAuditRequiresBothExistingPermissions(t *testing.T) {
 		{"seo:audit", "/api/seo/audit"},
 	} {
 		var n int64
-		if err := db.Raw("SELECT COUNT(*) FROM sys_permission WHERE permission_code = ? AND api_path = ? AND api_method = 'POST' AND status = 1", item.code, item.path).Scan(&n).Error; err != nil || n != 1 {
+		if err := db.Raw("SELECT COUNT(*) FROM sys_resource WHERE permission_code = ? AND api_path = ? AND api_method = 'POST' AND status = 1", item.code, item.path).Scan(&n).Error; err != nil || n != 1 {
 			t.Fatalf("权限点 %s 路径 %s 缺失: count=%d err=%v", item.code, item.path, n, err)
 		}
 	}

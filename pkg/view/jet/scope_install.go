@@ -37,9 +37,9 @@ func NavItemsFor(nodes []pageview.AdminNavNode) []NavItem {
 		if n.Hidden {
 			continue
 		}
-		item := NavItem{ID: n.ID, Title: n.Title, TitleKey: n.TitleKey, Path: n.Path, Icon: n.Icon}
+		item := NavItem{Placeholder: n.Placeholder, ID: n.ID, Title: n.Title, TitleKey: n.TitleKey, Path: n.Path, Icon: n.Icon}
 		item.Children = NavItemsFor(n.Children)
-		if len(item.Children) == 0 && item.Path == "" {
+		if !item.Placeholder && len(item.Children) == 0 && item.Path == "" {
 			continue
 		}
 		out = append(out, item)

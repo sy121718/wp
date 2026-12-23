@@ -53,8 +53,8 @@ func seedMaterializedBorrows(t *testing.T, db *gorm.DB) []mailDeclaredBorrow {
 	out := make([]mailDeclaredBorrow, 0)
 	for _, b := range mailPageDeclaredBorrows(t) {
 		var n int64
-		if err := db.Table("sys_permission").Where("api_path = ? AND api_method = ?", b.Obj, b.Act).Count(&n).Error; err != nil {
-			t.Fatalf("统计 sys_permission（%s %s）失败：%v", b.Act, b.Obj, err)
+		if err := db.Table("sys_resource").Where("permission_code IS NOT NULL").Where("api_path = ? AND api_method = ?", b.Obj, b.Act).Count(&n).Error; err != nil {
+			t.Fatalf("统计 sys_resource（%s %s）失败：%v", b.Act, b.Obj, err)
 		}
 		if n > 0 {
 			out = append(out, b)
@@ -81,14 +81,14 @@ func TestMailPageDeclaredBorrowsHaveEnabledPermissionRows(t *testing.T) {
 			APIMethod string `gorm:"column:api_method"`
 			Status    int16  `gorm:"column:status"`
 		}
-		if err := db.Table("sys_permission").
+		if err := db.Table("sys_resource").Where("permission_code IS NOT NULL").
 			Select("permission_code, api_method, status").
 			Where("api_path = ?", b.Obj).
 			Find(&rows).Error; err != nil {
-			t.Fatalf("查 sys_permission（api_path=%s）失败：%v", b.Obj, err)
+			t.Fatalf("查 sys_resource（api_path=%s）失败：%v", b.Obj, err)
 		}
 		if len(rows) == 0 {
-			t.Errorf("注册处声明的借用对象 %s 在 sys_permission 里没有任何行 —— 角色授权勾不上，页面写操作对任何账号（含超管）都是 403", b.Obj)
+			t.Errorf("注册处声明的借用对象 %s 在 sys_resource 里没有任何行 —— 角色授权勾不上，页面写操作对任何账号（含超管）都是 403", b.Obj)
 			continue
 		}
 		if len(rows) > 1 {
@@ -161,7 +161,7 @@ func TestMailPageDeclaredBorrowPolicyAuthorizesPagePost(t *testing.T) {
 		var row struct {
 			Code string `gorm:"column:permission_code"`
 		}
-		if err := db.Table("sys_permission").Select("permission_code").Where("api_path = ? AND api_method = ?", b.Obj, b.Act).Take(&row).Error; err != nil {
+		if err := db.Table("sys_resource").Where("permission_code IS NOT NULL").Select("permission_code").Where("api_path = ? AND api_method = ?", b.Obj, b.Act).Take(&row).Error; err != nil {
 			t.Fatalf("取 %s %s 的权限点失败：%v", b.Act, b.Obj, err)
 		}
 		policies = append(policies, [3]string{b.Obj, b.Act, row.Code})

@@ -1,11 +1,11 @@
-{* admin/menus.html — 菜单管理：列表页标准骨架（评审规则 admin-ui-logic §7）。
+{* admin/menus.html — 资源管理。
     · 列表卡一行：标题 + 右侧主行动；筛选独立成筛选卡；行内表单放表格外。 *}
 {* 文案走 t(key, 中文兜底)：range 内不能写赋值语句，先把 t 存成变量 tr 再取词。 *}
 {{extends "../layout.html"}}
 {{import "../partials/empty_state_shell.html"}}
 {* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
    交给控制器就是把 Msg* 裸 key 上屏（换语言也不会变）。 *}
-{{block pageTitle()}}{{ t("MsgMenusTitle", "菜单管理") }}{{end}}
+{{block pageTitle()}}{{ t("MsgMenusTitle", "资源管理") }}{{end}}
 {{block body()}}
 
 {* 写动作表单的 action 上带的筛选上下文（服务端渲染时拼、POST 回来由 shell.BackPath 读回）。
@@ -21,7 +21,7 @@
 <div class="stack">
     <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/menus" data-auto-filter>
-        <x-search id="menu-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("menuFilterHint", "筛选：标题 / 路径 / 备注 / 权限点…")' :ariaLabel='t("menuFilterHint", "筛选：标题 / 路径 / 备注 / 权限点…")' />
+        <x-search id="menu-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("menuFilterHint", "筛选：标题 / 路径 / 备注")' :ariaLabel='t("menuFilterHint", "筛选：标题 / 路径 / 备注")' />
         <x-filter-reset :href='route("admin.system.menus")' :active='(fKeyword != "")' />
         {* 展开 / 折叠全部：列表默认只显示顶级（子行折叠），一次看全树的唯一入口就是这里。
            有数据时才渲染 —— 空表上这两个按钮点了什么都不会发生。
@@ -37,12 +37,12 @@
 
     <x-list-card>
     <x-slot:actions>
-        {* 标题行右侧的「新建菜单」：与空态里那颗是同一份抽屉按钮。
+        {* 标题行右侧的「新建资源」：与空态里那颗是同一份抽屉按钮。
            动作区在 listCardOpen 之后仍未闭合，所以按钮就写在这里；不再为插槽拼 HTML 字符串。 *}
         {{if canCreate}}
-        <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{t("menuNewTitle", "新建菜单")}}"
+        <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{t("menuNewTitle", "新建资源")}}"
                 hx-get="{{ route("admin.system.menusNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                hx-sync="this:drop">＋ {{t("menuCreate", "新建菜单")}}</button>
+                hx-sync="this:drop">＋ {{t("menuCreate", "新建资源")}}</button>
         {{end}}
     </x-slot:actions>
 
@@ -50,12 +50,12 @@
            「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canBulk/hasActions 动态计算）。
            批量动作与勾选框同属一个 form：<form> 包 <table> 是合法的，提交时浏览器直接带上所有勾中的 ids，
            不需要在提交前注入隐藏域。行内删除表单留在表格外（HTML 不允许 form 嵌套），按钮用 form="<id>" 关联。 *}
-        <form data-write hx-post="/admin/menus/bulk-delete" hx-target="#menu-write-result"
+        {{if canBulk}}<form data-write hx-post="/admin/menus/bulk-delete" hx-target="#menu-write-result"
               hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
               hx-disable="findAll button:not(:disabled)">
         <div id="menu-write-result" role="status"></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        {{csrfField()}}
+        {{csrfField()}}{{end}}
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if canBulk}}{{if len(.Rows) > 0}}
         <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
@@ -67,23 +67,23 @@
                与批量选择模块（admin.js）认的「隐藏行不参与全选」是同一个约定。 *}
             <table class="data-table" data-tree-table{{if canBulk}} data-selectable{{end}}>
                 <thead>
-                <tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th class="col-icon">{{ t("menuColIcon", "图标") }}</th><th>{{ t("menuColTitle", "标题") }}</th><th>{{ t("menuColType", "类型") }}</th><th>{{ t("menuColPerms", "权限点") }}</th><th>{{ t("menuColPath", "路径") }}</th><th>{{ t("menuColStatus", "状态") }}</th><th>{{ t("menuColSort", "排序") }}</th>{{if hasActions}}<th class="col-actions">{{ t("menuColActions", "操作") }}</th>{{end}}</tr>
+                <tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th class="col-icon">{{ t("menuColIcon", "图标") }}</th><th>{{ t("menuColTitle", "标题") }}</th><th>{{ t("menuColType", "类型") }}</th><th>{{ t("resNav", "导航") }}</th><th>{{ t("menuColPath", "路径") }}</th><th>{{ t("menuColStatus", "状态") }}</th><th>{{ t("menuColSort", "排序") }}</th>{{if hasActions}}<th class="col-actions">{{ t("menuColActions", "操作") }}</th>{{end}}</tr>
                 </thead>
                 <tbody>
                 {{if len(.Rows) == 0}}
-                {* 空态整行：colspan = 7 个业务列（图标 / 标题 / 类型 / 权限点 / 路径 / 状态 / 排序）
+                {* 空态整行：colspan = 7 个业务列（图标 / 标题 / 类型 / 导航 / 路径 / 状态 / 排序）
                    + 操作列（有编辑/删除权限时）+ 勾选框列（有删除权限时）。备注只在编辑页展示。
                    没有「上级菜单」列：树状列表里父级就是上一行，缩进已经说明了从属关系。 *}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
                     {{yield emptyStateOpen()}}
                         {{keyword := .FilterKeyword ?? ""}}
-                        {{if keyword}}<p class="empty-title">{{t("menuFilterEmpty", "没有匹配的菜单项。")}}</p>{{else}}<p class="empty-title">{{ t("menuEmpty", "还没有菜单，点右上「新建菜单」创建一个。") }}</p>{{end}}
+                        {{if keyword}}<p class="empty-title">{{t("menuFilterEmpty", "没有匹配的资源。")}}</p>{{else}}<p class="empty-title">{{ t("menuEmpty", "还没有资源。") }}</p>{{end}}
                         {* 空态动作：与列表卡主行动同一件事，窄屏下头部按钮会被滚出视口，空态里再给一次。 *}
                         {{if canCreate}}
                         <div class="empty-actions">
-                            <button type="button" class="btn btn-primary" data-drawer-open data-drawer-title="{{t("menuNewTitle", "新建菜单")}}"
+                            <button type="button" class="btn btn-primary" data-drawer-open data-drawer-title="{{t("menuNewTitle", "新建资源")}}"
                                     hx-get="{{ route("admin.system.menusNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                                    hx-sync="this:drop">＋ {{t("menuCreate", "新建菜单")}}</button>
+                                    hx-sync="this:drop">＋ {{t("menuCreate", "新建资源")}}</button>
                         </div>
                         {{end}}
                     {{yield emptyStateClose()}}
@@ -101,22 +101,17 @@
                 {{if canBulk}}<td class="col-check"><input type="checkbox" name="ids" value="{{m.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
                 {* 服务端直接内联图标 SVG；data-icon-static 告知 iconfield 不得为它触发图标整包下载。 *}
                 <td class="col-icon" data-label="{{ t("menuColIcon", "图标") }}"><span class="menu-icon{{if !m.Icon}} is-empty{{end}}"{{if m.Icon}} data-icon-name="{{m.Icon}}" data-icon-static="1"{{end}}>{{if m.Icon}}{{ icon(m.Icon) }}{{end}}</span></td>
-                <td data-label="{{ t("menuColTitle", "标题") }}"><div class="tree-cell" data-tree-depth="{{rowDepth}}">{{if rowHasKids}}<button type="button" class="perm-toggle" data-tree-toggle aria-expanded="{{if rowExpanded}}true{{else}}false{{end}}" aria-label="{{t("rolePermToggle", "展开 / 收起子项")}}"><span class="caret" aria-hidden="true"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}{{if rowDepth > 0}}<span class="tree-elbow" aria-hidden="true">└</span>{{end}}{{if canUpdate}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("menuEditPrefix", "编辑菜单：") }}{{m.Title}}"
+                <td data-label="{{ t("menuColTitle", "标题") }}"><div class="tree-cell" data-tree-depth="{{rowDepth}}">{{if rowHasKids}}<button type="button" class="perm-toggle" data-tree-toggle aria-expanded="{{if rowExpanded}}true{{else}}false{{end}}" aria-label="{{t("rolePermToggle", "展开 / 收起子项")}}"><span class="caret" aria-hidden="true"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}{{if rowDepth > 0}}<span class="tree-elbow" aria-hidden="true">└</span>{{end}}{{if canUpdate}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("menuEditPrefix", "编辑资源：") }}{{m.Title}}"
                         hx-get="{{ route("admin.system.menusEdit", "id", m.ID) }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                         hx-sync="this:drop">{{m.Title}}</button>{{else}}{{m.Title}}{{end}}{{if isset(.SearchMode)}}{{if .SearchMode}}{{if isset(m.Matched)}}{{if m.Matched}} {{badge("info", t("menuFindMatched", "匹配"))}}{{else}} <span class="text-mute">{{t("menuFindParent", "上级路径")}}</span>{{end}}{{end}}{{end}}{{end}}</div></td>
-                <td data-label="{{ t("menuColType", "类型") }}">{{if m.Type == 1}}{{badge("mute", t("menuTypeDir", "目录"))}}{{else if m.Type == 2}}<span class="badge">{{t("menuTypeMenu", "菜单")}}</span>{{else if m.Type == 3}}{{badge("mute", t("menuTypeButton", "按钮"))}}{{else if m.Type == 4}}{{badge("mute", "iframe")}}{{else if m.Type == 5}}{{badge("mute", t("menuTypeLink", "外链"))}}{{else}}{{badge("mute", t("menuTypeUnknown", "未知"))}}{{end}}</td>
-                {* 权限点：一个菜单可以挂多个码（迁移 470），逐个渲染成 code 徽标；
-                   没绑的显示破折号（目录 / iframe / 外链是常态，不是缺陷）。 *}
-                {* isset 包裹是硬要求：直接渲染模板的单测用手写 map 造行数据，缺这个键时
-                   len() 会让整页渲染中断（Jet: argument is not a valid value），
-                   而它的表现是 500 / htmx 不 swap —— 与「这一列没显示」完全不是一个量级。 *}
-                <td class="cell-perms" data-label="{{ t("menuColPerms", "权限点") }}">{{if isset(m.PermissionCodes) && len(m.PermissionCodes) > 0}}{{range _, code := m.PermissionCodes}}<code class="perm-code">{{code}}</code>{{end}}{{else}}<span class="text-mute">—</span>{{end}}</td>
-                <td class="text-mute" data-label="{{ t("menuColPath", "路径") }}">{{if m.Path}}{{m.Path}}{{end}}</td>
+                <td data-label="{{ t("menuColType", "类型") }}">{{if m.Type == 1}}{{badge("mute", t("menuTypeDir", "目录"))}}{{else if m.Type == 2}}<span class="badge">{{t("menuTypeMenu", "内部路由")}}</span>{{else if m.Type == 5}}{{badge("mute", t("menuTypeLink", "外链"))}}{{else}}{{badge("mute", t("menuTypeUnknown", "未知"))}}{{end}}</td>
+                <td data-label="{{t("resNav", "导航")}}">{{if (m.IsHidden ?? 0) == 1}}{{t("resHidden", "隐藏")}}{{else}}{{t("resShown", "显示")}}{{end}}</td>
+                <td class="text-mute" data-label="{{t("menuColPath", "路径")}}">{{if m.Type == 5 && m.ExternalURL}}{{m.ExternalURL}}{{else if m.Type == 2 && m.Path}}<code>{{m.Method ?? ""}} {{m.Path}}</code>{{else if m.Type == 1}}—{{else}}{{t("resNoJump", "不跳转")}}{{end}}</td>
                 <td data-label="{{ t("menuColStatus", "状态") }}">{{if m.Status == 1}}{{badge("success", t("menuStatusOn", "启用"))}}{{else}}{{badge("mute", t("menuStatusOff", "禁用"))}}{{end}}</td>
                 <td data-label="{{ t("menuColSort", "排序") }}">{{m.SortOrder}}</td>
                 {{if hasActions}}
                 <td class="col-actions">
-                    {{if canUpdate}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-title="{{ t("menuEditPrefix", "编辑菜单：") }}{{m.Title}}"
+                    {{if canUpdate}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-title="{{ t("menuEditPrefix", "编辑资源：") }}{{m.Title}}"
                             hx-get="{{ route("admin.system.menusEdit", "id", m.ID) }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                             hx-sync="this:drop">{{t("menuActionEdit", "编辑")}}</button>{{end}}
                     {{if canDelete}}<button type="submit" form="menu-del-{{m.ID}}" class="btn btn-sm btn-danger">{{t("menuActDelete", "删除")}}</button>{{end}}
@@ -128,7 +123,7 @@
                 </tbody>
             </table>
         </div>
-        </form>
+        {{if canBulk}}</form>{{end}}
         {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
     </x-list-card>
 

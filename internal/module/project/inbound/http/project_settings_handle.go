@@ -35,10 +35,6 @@ const (
 	siteLocalesSavedFallback = "语言清单已保存。"
 )
 
-// siteScriptsPermCode 是站点自定义脚本写入的独立高权限码；
-// 它不在普通项目更新权限内，避免普通运营写入的脚本在超管预览时执行。
-const siteScriptsPermCode = "project:script_update"
-
 func buildURLPatternRows(configured map[string]string) []projectdto.URLPatternRowResp {
 	rows := make([]projectdto.URLPatternRowResp, 0, len(projectcontract.KnownURLKinds))
 	for _, kind := range projectcontract.KnownURLKinds {
@@ -80,7 +76,7 @@ func (h *siteSettingsAdminHandle) SiteSettings(c *web.Ctx) {
 
 func (h *siteSettingsAdminHandle) buildSiteSettingsData(c *web.Ctx, selected string) *projectdto.SiteSettingsPageResp {
 	data := &projectdto.SiteSettingsPageResp{}
-	data.CanEditScripts = pageview.PageFacts(c).PermSet[siteScriptsPermCode]
+	data.CanEditScripts = pageview.CanAccess(c, "/admin/settings/scripts/save", "POST")
 	projects, err := h.projects.List(c.Request().Context())
 	if err != nil {
 

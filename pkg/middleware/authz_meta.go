@@ -41,7 +41,7 @@ func GuardPageAs(h *web.RouteHandle, obj, act string) *web.RouteHandle {
 		panic("middleware: GuardPageAs 收到空路由句柄")
 	}
 	t := normalizeTarget(h.Method(), obj, act)
-	return h.SetMeta(RouteAuthzMetaKey, t).Use(PageAuthzAs(t.Obj, t.Act))
+	return h.SetMeta(RouteAuthzMetaKey, t).Use(PageAuthzAs(t.Obj, t.Act).Run)
 }
 
 // GuardFragment 为片段/写接口路由一次性声明并挂载鉴权中间件与渲染侧授权目标。
@@ -59,5 +59,24 @@ func GuardFragmentAs(h *web.RouteHandle, obj, act string) *web.RouteHandle {
 		panic("middleware: GuardFragmentAs 收到空路由句柄")
 	}
 	t := normalizeTarget(h.Method(), obj, act)
-	return h.SetMeta(RouteAuthzMetaKey, t).Use(CasbinMiddlewareForPathAs(t.Obj, t.Act))
+	return h.SetMeta(RouteAuthzMetaKey, t).Use(CasbinMiddlewareForPathAs(t.Obj, t.Act).Run)
+}
+
+// 多个独立守卫要求同时通过，不能把其中任意一个当成完整授权。
+const AdditionalAuthzKey = "authz.additional"
+
+func guarded(run web.Middleware, obj, act string) web.RouteMiddleware {
+	return web.RouteMiddleware{Run: run, Bind: func(h *web.RouteHandle) {
+		target := normalizeTarget(h.Method(), obj, act)
+		if prior, ok := h.Meta(RouteAuthzMetaKey).(AuthzTarget); ok && prior != target {
+			extra, _ := h.Meta(AdditionalAuthzKey).(*[]AuthzTarget)
+			if extra == nil {
+				extra = new([]AuthzTarget)
+				h.SetMeta(AdditionalAuthzKey, extra)
+			}
+			*extra = append(*extra, target)
+			return
+		}
+		h.SetMeta(RouteAuthzMetaKey, target)
+	}}
 }

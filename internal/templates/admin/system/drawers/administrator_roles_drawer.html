@@ -7,7 +7,7 @@
     <p data-write-status role="status" aria-live="polite" hidden></p>
     <div data-write-result hidden></div>
     <input type="hidden" name="user_id" value="{{.Account.ID}}">
-    <p class="perm-intro">{{t("admRoleIntro", "勾选该管理员拥有的角色。保存按当前勾选做全量替换：没勾的会被解除绑定。角色带来的权限在「菜单权限」抽屉里显示为「来自角色」且不可在那里取消。")}}</p>
+    <p class="perm-intro">{{t("admRoleIntro", "勾选该管理员拥有的角色。保存按当前勾选做全量替换：没勾的会被解除绑定。角色带来的权限在「资源授权」抽屉里显示为「来自角色」且不可在那里取消。")}}</p>
     {{if len(.Rows) == 0}}
     {{yield emptyStateOpen()}}
         <p class="empty-title">{{t("admRoleEmpty", "还没有可分配的角色，先去「角色管理」建一个。")}}</p>

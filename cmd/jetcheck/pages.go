@@ -389,12 +389,12 @@ func typeDisplay(named *types.Named) string {
 // requestFactKeys 是渲染期由共享基础设施注入的键，不属于任何 DTO。
 //
 // 来源（改动这些地方时同步这里，否则会变成误报或漏报）：
-//   - pkg/view/admin_page.go 的 PreparePage：csrf_token / PermSet / Buttons /
+//   - pkg/view/admin_page.go 的 PreparePage：csrf_token / Buttons /
 //     NavItems / NavCurrentPath / SidebarPinned / CurrentUser；
 //   - pkg/view/map.go 的 AttachPagination：Pagination；
 //   - pkg/view/jet/request_text.go 的 Inject：lang / t / langs / req_path / lang_redirect。
 var requestFactKeys = map[string]struct{}{
-	"csrf_token": {}, "PermSet": {}, "Buttons": {}, "NavItems": {}, "NavCurrentPath": {},
+	"csrf_token": {}, "Buttons": {}, "NavItems": {}, "NavCurrentPath": {},
 	"SidebarPinned": {}, "CurrentUser": {}, "Pagination": {},
 	"lang": {}, "t": {}, "langs": {}, "req_path": {}, "lang_redirect": {},
 }

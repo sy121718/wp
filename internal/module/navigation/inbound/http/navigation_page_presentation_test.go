@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/internal/middleware/adminctx"
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
@@ -136,7 +135,6 @@ func newNavigationsPageTestRouter(t *testing.T,
 			t.Fatal(err)
 		}
 
-		c.Set(adminctx.PermSetKey, map[string]bool{"navigation.update": true, "navigation.delete": true})
 		c.Next()
 	})
 	pageview.SetAdminPort(pageview.AdminPort{

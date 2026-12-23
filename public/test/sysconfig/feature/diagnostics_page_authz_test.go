@@ -68,7 +68,7 @@ func TestDiagnosticsPageAuthz(t *testing.T) {
 			adminAuthz := adminservice.NewService(db)
 			adminPages := engine.Group("/admin",
 				mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
-				adminctx.PermContextMiddleware(adminAuthz))
+				adminctx.Navigation(adminAuthz))
 
 			p := &platform.Platform{
 				Router:     engine,

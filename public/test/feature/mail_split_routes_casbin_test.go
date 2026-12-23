@@ -63,7 +63,7 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 		t.Fatal("NewMigratedPGTestDB 返回 nil：没有拿到真实 PostgreSQL 库")
 	}
 	for _, table := range []string{
-		"sys_admin", "sys_menus", "sys_casbin_rule",
+		"sys_admin", "sys_resource", "sys_casbin_rule",
 		"mail_accounts", "mail_templates", "mail_contacts", "mail_campaigns", "mail_automations",
 	} {
 		var regclass *string
@@ -133,7 +133,7 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 
 			adminPages := engine.Group("/admin",
 				mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
-				adminctx.PermContextMiddleware(adminAuthz))
+				adminctx.Navigation(adminAuthz))
 
 			authorizedAPI := api.Group("", mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(), mw.CasbinMiddleware())
 

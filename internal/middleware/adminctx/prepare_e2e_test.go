@@ -36,8 +36,8 @@ func (s *sidebarStub) ListByPathMethod(context.Context, string, string) ([]admin
 func (s *sidebarStub) EffectivePermissionCodes(context.Context, uint64) ([]string, error) {
 	return []string{"page:view"}, s.permissionErr
 }
-func (s *sidebarStub) BuildAuthorizedTree(context.Context, []string) ([]admindto.MenuTreeNode, error) {
-	return s.tree, nil
+func (s *sidebarStub) BuildAuthorizedTree(context.Context, func(string, string) bool) ([]admindto.MenuTreeNode, error) {
+	return s.tree, s.permissionErr
 }
 
 // navNodesForTest 复刻应用装配层的投影（routers.view_admin_port.go）：
@@ -49,9 +49,9 @@ func navItemsForTest(nodes []view.AdminNavNode) []jetpkg.NavItem {
 		if n.Hidden {
 			continue
 		}
-		item := jetpkg.NavItem{ID: n.ID, Title: n.Title, TitleKey: n.TitleKey, Path: n.Path, Icon: n.Icon}
+		item := jetpkg.NavItem{Placeholder:n.Placeholder, ID: n.ID, Title: n.Title, TitleKey: n.TitleKey, Path: n.Path, Icon: n.Icon}
 		item.Children = navItemsForTest(n.Children)
-		if len(item.Children) == 0 && item.Path == "" {
+		if !item.Placeholder && len(item.Children) == 0 && item.Path == "" {
 			continue
 		}
 		out = append(out, item)
@@ -83,15 +83,15 @@ func TestMiddlewareErrorReachesPrepareAsEmptyPermissions(t *testing.T) {
 		c.Set("user_id", int64(7))
 		c.Next()
 	})
-	r.Use(adminctx.PermContextMiddleware(st))
-	r.GET("/admin/pages", func(c *web.Ctx) {
-		facts := view.PageFacts(c)
+	r.Use(adminctx.Navigation(st))
+	r.Page().GET("/admin/pages", func(c *web.Ctx) {
+
 		var tree []admindto.MenuTreeNode
 		if v, ok := c.Get(adminctx.NavTreeKey); ok {
 			tree, _ = v.([]admindto.MenuTreeNode)
 		}
 		items := navItemsForTest(navNodesForTest(tree))
-		data = map[string]any{"PermSet": facts.PermSet,
+		data = map[string]any{
 			"NavItems": items, "HasSubnav": len(items) > 0}
 		c.WriteHeader(http.StatusNoContent)
 	})
@@ -99,9 +99,7 @@ func TestMiddlewareErrorReachesPrepareAsEmptyPermissions(t *testing.T) {
 	if data == nil {
 		t.Fatal("handler was not reached")
 	}
-	if set, ok := data["PermSet"].(map[string]bool); !ok || len(set) != 0 {
-		t.Fatalf("PermSet must stay empty after permission error: %#v", data["PermSet"])
-	}
+
 	items, ok := data["NavItems"].([]jetpkg.NavItem)
 	if !ok || len(items) != 0 || data["HasSubnav"] != false {
 		t.Fatalf("sidebar must stay empty after permission error: %#v", data)
@@ -120,15 +118,15 @@ func TestMiddlewareTreeReachesAdminuiSidebar(t *testing.T) {
 		c.Set("user_id", int64(7))
 		c.Next()
 	})
-	r.Use(adminctx.PermContextMiddleware(st))
-	r.GET("/admin/pages", func(c *web.Ctx) {
-		facts := view.PageFacts(c)
+	r.Use(adminctx.Navigation(st))
+	r.Page().GET("/admin/pages", func(c *web.Ctx) {
+
 		var tree []admindto.MenuTreeNode
 		if v, ok := c.Get(adminctx.NavTreeKey); ok {
 			tree, _ = v.([]admindto.MenuTreeNode)
 		}
 		items := navItemsForTest(navNodesForTest(tree))
-		data = map[string]any{"PermSet": facts.PermSet, "NavItems": items}
+		data = map[string]any{"NavItems": items}
 		c.WriteHeader(http.StatusNoContent)
 	})
 	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin/pages", nil))
@@ -147,7 +145,5 @@ func TestMiddlewareTreeReachesAdminuiSidebar(t *testing.T) {
 	if !jetpkg.NavIsOwner(items[0].Children[0], owner) || !jetpkg.NavBranchActive(items[0], owner) {
 		t.Fatalf("当前页 /admin/pages 未被标记高亮：%#v", items[0])
 	}
-	if set, ok := data["PermSet"].(map[string]bool); !ok || !set["page:view"] {
-		t.Fatalf("Prepare 没读到权限码集合：%#v", data["PermSet"])
-	}
+
 }

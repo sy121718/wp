@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	adminmodel "go_wp/internal/module/admin/model"
@@ -42,9 +43,15 @@ func newDrawerEngine(t *testing.T, db *gorm.DB) *web.Router {
 	i18n.InjectForTest(lexicon, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	svc := adminservice.NewService(db)
-	h := adminhttp.NewHandleWithDeps(svc, svc, svc, svc, nil)
+	var routes []admindto.ResourceRoute
+	for _, path := range []string{"/dr/lang", "/drawer/save", "/drawer/other", "/drawer/account/menu"} {
+		routes = append(routes, admindto.ResourceRoute{Path: path, Method: "GET", APIPath: path, APIMethod: "GET", Navigable: true})
+	}
+	svc.SetResourceRoutes(routes)
+	h := adminhttp.NewHandleWithDeps(svc, svc, svc, nil)
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	view.InstallOnRouter(engine)
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
 	engine.Use(view.UseSuccess(view.NewSuccessWriter()))
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
@@ -52,6 +59,8 @@ func newDrawerEngine(t *testing.T, db *gorm.DB) *web.Router {
 	engine.Group("").Fragment().GET("/admin/administrators/roles/drawer", h.AdministratorRolesDrawer)
 	engine.Group("").Fragment().GET("/admin/administrators/menus/drawer", h.AdministratorMenusDrawer)
 	engine.Group("").Fragment().GET("/admin/roles/permissions/drawer", h.RolePermissionsDrawer)
+	engine.Group("").Fragment().GET("/admin/menus/new", h.MenusNewDrawer)
+	engine.Group("").Fragment().GET("/admin/menus/edit", h.MenusEditDrawer)
 	api := adminhttp.NewHandle(svc)
 	engine.Group("").Fragment().POST("/api/role/menu/save", func(c *web.Ctx) { c.Set("user_id", int64(123)); api.RoleMenuSave(c) })
 	engine.Group("").Fragment().POST("/api/admin/role/save", func(c *web.Ctx) { c.Set("user_id", int64(123)); api.AdminRoleSave(c) })
@@ -138,17 +147,13 @@ func TestAdminDrawerGetFollowsRequestLanguage(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	engine := newDrawerEngine(t, db)
 	role := &adminmodel.RoleEntity{RoleCode: "dr_role_lang", RoleName: "语言角色", IsSystem: 0}
-	menu := &adminmodel.MenuEntity{Title: "语言菜单", Type: 2, Status: 1}
-	perm := &adminmodel.PermissionEntity{PermissionCode: "dr.perm.lang", PermissionName: "语言权限", Module: "admin", APIPath: "/dr/lang", APIMethod: "GET", Status: 1}
-	for _, entity := range []any{role, menu, perm} {
+	menu := drawerResource("语言菜单", "dr.perm.lang", "/dr/lang")
+	for _, entity := range []any{role, &menu} {
 		if err := db.Create(entity).Error; err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := db.Table("sys_menu_permission").Create(map[string]any{"menu_id": menu.ID, "permission_code": perm.PermissionCode}).Error; err != nil {
-		t.Fatal(err)
-	}
-	if err := db.Create(&casbin.CasbinRule{Ptype: "p", V0: role.RoleCode, V1: perm.APIPath, V2: perm.APIMethod, V3: perm.PermissionCode}).Error; err != nil {
+	if err := db.Create(&casbin.CasbinRule{Ptype: "p", V0: role.RoleCode, V1: menu.APIPath, V2: menu.APIMethod, V3: *menu.PermissionCode}).Error; err != nil {
 		t.Fatal(err)
 	}
 	if err := casbin.ReloadPolicy(); err != nil {
@@ -158,14 +163,14 @@ func TestAdminDrawerGetFollowsRequestLanguage(t *testing.T) {
 	var first []byte
 	for _, lang := range []string{"zh-CN", "en-US", "zh-CN"} {
 		var want string
-		if err := db.Table("sys_i18n").Select("item_value").Where("item_key = ? AND lang = ?", "rolePermActSave", lang).Scan(&want).Error; err != nil {
+		if err := db.Table("sys_i18n").Select("item_value").Where("item_key = ? AND lang = ?", "rolePermIntro", lang).Scan(&want).Error; err != nil {
 			t.Fatal(err)
 		}
 		code, body := fetchDrawer(t, engine, path, lang)
-		if code != http.StatusOK || want == "" || !strings.Contains(string(body), want) {
+		if code != http.StatusOK || want == "" || !strings.Contains(string(body), want) || strings.Contains(string(body), `type="submit"`) {
 			t.Fatalf("lang=%s status=%d want=%q body=%s", lang, code, want, body)
 		}
-		if !drawerCheckboxChecked(t, string(body), "menu_ids", itoa(menu.ID)) || !strings.Contains(string(body), menu.Title) || !strings.Contains(string(body), perm.PermissionCode) {
+		if !drawerCheckboxChecked(t, string(body), "menu_ids", itoa(menu.ID)) || !strings.Contains(string(body), menu.Title) || strings.Contains(string(body), *menu.PermissionCode) || !strings.Contains(string(body), menu.Path) {
 			t.Fatalf("切换语言改变业务事实: %s", body)
 		}
 		if first == nil {
@@ -213,20 +218,12 @@ func TestAdminDrawerSaveThenGetUsesPersistedPermissions(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	engine := newDrawerEngine(t, db)
 	role := adminmodel.RoleEntity{RoleCode: "drawer_save", RoleName: "抽屉保存"}
-	menu := adminmodel.MenuEntity{Title: "保存菜单", Type: 2, Status: 1}
-	for _, entity := range []any{&role, &menu} {
+	menu := drawerResource("保存菜单", "drawer.save", "/drawer/save")
+	other := drawerResource("其他资源", "drawer.other", "/drawer/other")
+	for _, entity := range []any{&role, &menu, &other} {
 		if err := db.Create(entity).Error; err != nil {
 			t.Fatal(err)
 		}
-	}
-	for _, code := range []string{"drawer.save", "drawer.other"} {
-		perm := adminmodel.PermissionEntity{PermissionCode: code, PermissionName: code, Module: "admin", APIPath: "/" + code, APIMethod: "GET", Status: 1}
-		if err := db.Create(&perm).Error; err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := db.Table("sys_menu_permission").Create(map[string]any{"menu_id": menu.ID, "permission_code": "drawer.save"}).Error; err != nil {
-		t.Fatal(err)
 	}
 	for _, selected := range []bool{true, false} {
 		form := url.Values{"role_id": {itoa(role.ID)}}
@@ -254,18 +251,11 @@ func TestAdminAccountDrawerFormSaveThenClear(t *testing.T) {
 	engine := newDrawerEngine(t, db)
 	account := adminmodel.AdminEntity{Username: "drawer_form_account", Password: "x", Status: 1}
 	role := adminmodel.RoleEntity{RoleCode: "drawer_form_role", RoleName: "角色", Status: 1}
-	menu := adminmodel.MenuEntity{Title: "菜单", Type: 2, Status: 1}
+	menu := drawerResource("菜单", "drawer.account.menu", "/drawer/account/menu")
 	for _, entity := range []any{&account, &role, &menu} {
 		if err := db.Create(entity).Error; err != nil {
 			t.Fatal(err)
 		}
-	}
-	perm := adminmodel.PermissionEntity{PermissionCode: "drawer.account.menu", PermissionName: "drawer.account.menu", Module: "admin", APIPath: "/drawer/account/menu", APIMethod: "GET", Status: 1}
-	if err := db.Create(&perm).Error; err != nil {
-		t.Fatal(err)
-	}
-	if err := db.Table("sys_menu_permission").Create(map[string]any{"menu_id": menu.ID, "permission_code": perm.PermissionCode}).Error; err != nil {
-		t.Fatal(err)
 	}
 	for _, tc := range []struct{ name, endpoint, field, value, drawer string }{
 		{"role", "/api/admin/role/save", "role_codes", role.RoleCode, "/admin/administrators/roles/drawer"},
@@ -288,5 +278,50 @@ func TestAdminAccountDrawerFormSaveThenClear(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func drawerResource(title, code, path string) adminmodel.MenuEntity {
+	return adminmodel.MenuEntity{Title: title, Type: adminmodel.MenuTypeMenu, Status: 1, PermissionCode: &code, Module: "admin", Path: path, Method: "GET", APIPath: path, APIMethod: "GET"}
+}
+
+// 验证真实 DTO、Jet 与抽屉协议之间的路由值，防止把授权码或自由路径输入框重新交给浏览器。
+func TestAdminResourceDrawerUsesRegisteredRoutes(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	engine := newDrawerEngine(t, db)
+	row := drawerResource("资源回显", "drawer.choice", "/drawer/save")
+	if err := db.Create(&row).Error; err != nil {
+		t.Fatal(err)
+	}
+	gone := drawerResource("失效入口", "drawer.gone", "/drawer/not-registered")
+	blankRoute := adminmodel.MenuEntity{Title: "内部标题", Type: adminmodel.MenuTypeMenu, Status: 1}
+	blankLink := adminmodel.MenuEntity{Title: "外链标题", Type: adminmodel.MenuTypeExternal, Status: 1}
+	for _, e := range []*adminmodel.MenuEntity{&gone, &blankRoute, &blankLink} {
+		if err := db.Create(e).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct{ path, want string }{
+		{"/admin/menus/new", `<option value="">不跳转</option>`},
+		{"/admin/menus/edit?id=" + itoa(gone.ID), `value="GET /drawer/not-registered" selected`},
+		{"/admin/menus/edit?id=" + itoa(blankRoute.ID), `value="2" selected>内部路由`},
+		{"/admin/menus/edit?id=" + itoa(blankLink.ID), `value="5" selected>外链`},
+		{"/admin/menus/edit?id=" + itoa(row.ID), `value="GET /drawer/save" selected`},
+	} {
+		code, body := fetchDrawer(t, engine, tc.path, "zh-CN")
+		html := string(body)
+		if tc.path == "/admin/menus/new" {
+			for _, parent := range []adminmodel.MenuEntity{blankRoute, blankLink} {
+				if !strings.Contains(html, `value="`+itoa(parent.ID)+`" data-type="`+strconv.Itoa(parent.Type)+`">`+parent.Title+`</option>`) {
+					t.Fatalf("空地址资源未作为可选上级呈现 %s", parent.Title)
+				}
+			}
+		}
+		if !strings.Contains(html, "地址留空") || strings.Contains(html, `form-label req" for="resource-`) || strings.Contains(html, `type="url" required`) || strings.Contains(html, `name="route" class="form-select" required`) {
+			t.Fatalf("输入框未声明为可选 %s", tc.path)
+		}
+		if code != http.StatusOK || !strings.Contains(html, tc.want) || !strings.Contains(html, `name="external_url"`) || strings.Contains(html, `name="path"`) || strings.Contains(html, *row.PermissionCode) || strings.Contains(html, `name="permission_codes"`) {
+			t.Fatalf("资源抽屉状态或可编辑字段异常 %s %d %s", tc.path, code, html)
+		}
 	}
 }

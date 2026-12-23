@@ -182,19 +182,19 @@ func TestNavigationMenuIsolation(t *testing.T) {
 		t.Fatalf("导航实体应绑定 navigations 表: %q", got)
 	}
 
-	if err := db.Exec("ALTER TABLE sys_menus RENAME TO sys_menus_hidden_for_isolation").Error; err != nil {
-		t.Fatalf("临时改名 sys_menus 失败: %v", err)
+	if err := db.Exec("ALTER TABLE sys_resource RENAME TO sys_resource_hidden_for_isolation").Error; err != nil {
+		t.Fatalf("临时改名 sys_resource 失败: %v", err)
 	}
 	t.Cleanup(func() {
-		if e := db.Exec("ALTER TABLE sys_menus_hidden_for_isolation RENAME TO sys_menus").Error; e != nil {
-			t.Errorf("恢复 sys_menus 表名失败（后续用例会受影响）: %v", e)
+		if e := db.Exec("ALTER TABLE sys_resource_hidden_for_isolation RENAME TO sys_resource").Error; e != nil {
+			t.Errorf("恢复 sys_resource 表名失败（后续用例会受影响）: %v", e)
 		}
 	})
 
 	if _, err := svc.Create(ctx, &navigationdto.CreateReq{ProjectID: projectID, Title: "首页", Path: "/", Kind: "header"}); err != nil {
-		t.Fatalf("sys_menus 不可见时创建导航应成功（说明写路径不依赖后台菜单）: %v", err)
+		t.Fatalf("sys_resource 不可见时创建导航应成功（说明写路径不依赖后台菜单）: %v", err)
 	}
 	if _, err := svc.List(ctx, &navigationdto.ListReq{ProjectID: projectID, Kind: "header"}); err != nil {
-		t.Fatalf("sys_menus 不可见时列出导航应成功: %v", err)
+		t.Fatalf("sys_resource 不可见时列出导航应成功: %v", err)
 	}
 }

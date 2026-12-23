@@ -10,6 +10,7 @@ import (
 // TestAdminUserMenuRendersThreeAccountEntries 钉住顶栏用户菜单的三项与身份展示。
 func TestAdminUserMenuRendersThreeAccountEntries(t *testing.T) {
 	data := adminShellData()
+	data["canAccess"] = func(string, ...string) bool { return true }
 	data["CurrentUser"] = view.CurrentUser{
 		Username: "admin",
 		Name:     "超级管理员",
@@ -70,5 +71,18 @@ func TestMyPasswordPageRendersForm(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("改密页缺少 %q", want)
 		}
+	}
+}
+
+func TestAdminUserMenuOmitsDeniedLinks(t *testing.T) {
+	data := adminShellData()
+	data["canAccess"] = func(path string, _ ...string) bool { return path == "/admin/my/profile" }
+	data["CurrentUser"] = view.CurrentUser{Username: "reader"}
+	out, err := render(t, newAdminTestSet(), "admin/dashboard", data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, `href="/admin/my/profile"`) || strings.Contains(out, `href="/admin/my/password"`) || strings.Contains(out, `href="/admin/my/ai-tokens"`) {
+		t.Fatal("用户菜单未按授权结果裁剪")
 	}
 }

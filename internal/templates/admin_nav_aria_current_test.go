@@ -149,3 +149,16 @@ func TestNavAriaCurrentKeepsOwnerHighlight(t *testing.T) {
 		t.Fatal("父栏目应仍处于展开态（is-open）")
 	}
 }
+
+func TestNavExternalOnlyGroup(t *testing.T) {
+	tree := []jetpkg.NavItem{{ID: 2, Title: "常用工具", Children: []jetpkg.NavItem{{ID: 3, Title: "资料库", Path: "https://docs.example.org", Icon: "warehouse"}}}}
+	out, err := render(t, newAdminTestSet(), "admin/partials/sidebar", map[string]any{"NavItems": tree, "NavCurrentPath": "/admin", "lang": "zh-CN"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range []string{`popovertarget="nav-links-2"`, `href="https://docs.example.org"`, `target="_blank" rel="noopener noreferrer"`, "资料库"} {
+		if !strings.Contains(out, v) {
+			t.Errorf("外链分组缺少 %s", v)
+		}
+	}
+}

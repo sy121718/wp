@@ -124,6 +124,7 @@ func (a *assembly) installModules() error {
 	}
 	// 发现端点依赖全部 /api/v1 路由的 .OpenAPI 元数据，必须在 Setup 之后挂。
 	a.installOpenAPIDiscovery(w)
+	w.admin.Service.SetResourceRoutes(resourceRoutes(a.router))
 	if w.ai != nil {
 		w.ai.LinkOpenAPIRuntime(a.router)
 	}

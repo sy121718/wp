@@ -155,7 +155,7 @@ func allowOrderDetailPage(c *web.Ctx) {
 		c.Next()
 		return
 	}
-	mw.PageAuthz("/admin/orders")(c)
+	mw.PageAuthz("/admin/orders").Run(c)
 }
 
 // OrderProfitFragment 返回受独立路径权限保护的订单利润片段。

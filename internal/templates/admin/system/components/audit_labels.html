@@ -5,7 +5,7 @@
 {{- else if mod == "admin" || mod == "login" || mod == "logout"}}{{ t("auditModAdmin", "管理员与登录") }}
 {{- else if mod == "role"}}{{ t("auditModRole", "角色管理") }}
 {{- else if mod == "permission"}}{{ t("auditModPerm", "权限资源") }}
-{{- else if mod == "menu"}}{{ t("auditModMenu", "菜单管理") }}
+{{- else if mod == "menu"}}{{ t("MsgMenusTitle", "资源管理") }}
 {{- else if mod == "datarule"}}{{ t("auditModData", "数据权限") }}
 {{- else if mod == "product"}}{{ t("auditModProd", "商品") }}
 {{- else if mod == "order"}}{{ t("auditModOrder", "订单") }}
@@ -47,7 +47,7 @@
 {{- else if mod == "admin" || mod == "login" || mod == "logout"}}{{badge("mute", t("auditModAdmin", "管理员与登录"))}}
 {{- else if mod == "role"}}{{badge("mute", t("auditModRole", "角色管理"))}}
 {{- else if mod == "permission"}}{{badge("mute", t("auditModPerm", "权限资源"))}}
-{{- else if mod == "menu"}}{{badge("mute", t("auditModMenu", "菜单管理"))}}
+{{- else if mod == "menu"}}{{badge("mute", t("MsgMenusTitle", "资源管理"))}}
 {{- else if mod == "datarule"}}{{badge("mute", t("auditModData", "数据权限"))}}
 {{- else if mod == "product"}}{{badge("mute", t("auditModProd", "商品"))}}
 {{- else if mod == "order"}}{{badge("mute", t("auditModOrder", "订单"))}}

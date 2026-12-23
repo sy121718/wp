@@ -11,13 +11,12 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/internal/middleware/adminctx"
-	mw "go_wp/pkg/middleware"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/internal/templates"
 	pkgcasbin "go_wp/pkg/casbin"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"
 )
 
@@ -34,7 +33,7 @@ func newExternalSKUEditEngine(t *testing.T) (*web.Router, *invFixture) {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Use(func(c *web.Ctx) {
-		c.Set(adminctx.PermSetKey, map[string]bool{"inventory:stock_change": true})
+
 	})
 	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, Products: f.products})
 	engine.GET("/admin/inventory/stock", pageview.Slot(inventoryhttp.InventoryStockDetailPageTemplate, pageview.RenderPage), handle.InventoryStockDetailPage)

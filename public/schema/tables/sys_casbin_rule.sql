@@ -109,12 +109,6 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(82, 'p', '1', '/api/role/menu/save', 'POST', 'role:menu_save', NULL, NULL),
 	(83, 'p', '1', '/api/role/user/list', 'GET', 'role:user_list', NULL, NULL),
 	(84, 'p', '1', '/api/role/user/save', 'POST', 'role:user_save', NULL, NULL),
-	(85, 'p', '1', '/api/permission/list', 'GET', 'permission:list', NULL, NULL),
-	(86, 'p', '1', '/api/permission/detail', 'GET', 'permission:detail', NULL, NULL),
-	(87, 'p', '1', '/api/permission/options', 'GET', 'permission:options', NULL, NULL),
-	(88, 'p', '1', '/api/permission/create', 'POST', 'permission:create', NULL, NULL),
-	(89, 'p', '1', '/api/permission/update', 'POST', 'permission:update', NULL, NULL),
-	(90, 'p', '1', '/api/permission/delete', 'POST', 'permission:delete', NULL, NULL),
 	(91, 'p', '1', '/api/menu/tree', 'GET', 'menu:list', NULL, NULL),
 	(92, 'p', '1', '/api/menu/detail', 'GET', 'menu:detail', NULL, NULL),
 	(93, 'p', '1', '/api/menu/create', 'POST', 'menu:create', NULL, NULL),
@@ -663,7 +657,7 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8538, 'p', '1', '/api/livechat/dissolve-room', 'POST', 'livechat:dissolve_room', NULL, NULL)
 ON CONFLICT DO NOTHING;
 
--- 多前台站点、发布目标、站点默认内容模板与蓝图可见性 API 策略（与 sys_permission 797..815 对齐）
+-- 多前台站点、发布目标、站点默认内容模板与蓝图可见性 API 策略
 INSERT INTO public.sys_casbin_rule VALUES
 	(8539, 'p', '1', '/api/sites/list', 'GET', 'project:site_list', NULL, NULL),
 	(8540, 'p', '1', '/api/sites/{id}', 'GET', 'project:site_get', NULL, NULL),
@@ -686,44 +680,15 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8557, 'p', '1', '/api/blueprint/init-for-project', 'GET', 'blueprint:init_for_project', NULL, NULL)
 ON CONFLICT DO NOTHING;
 
--- 后台列表通用导出 API 策略（与 sys_permission 821..856 对齐）
+-- 后台列表通用导出 API 策略
 INSERT INTO public.sys_casbin_rule VALUES
 	(8563, 'p', '1', '/api/product/export', 'GET', 'product:export', NULL, NULL),
-	(8564, 'p', '1', '/api/product/category/export', 'GET', 'product:category_export', NULL, NULL),
-	(8565, 'p', '1', '/api/product/brand/export', 'GET', 'product:brand_export', NULL, NULL),
-	(8566, 'p', '1', '/api/product/tag/export', 'GET', 'product:tag_export', NULL, NULL),
-	(8567, 'p', '1', '/api/product/attribute/export', 'GET', 'product:attribute_export', NULL, NULL),
 	(8568, 'p', '1', '/api/order/export', 'GET', 'order:export', NULL, NULL),
-	(8569, 'p', '1', '/api/order/aftersale/export', 'GET', 'order:aftersale_export', NULL, NULL),
-	(8570, 'p', '1', '/api/order/coupon/export', 'GET', 'order:coupon_export', NULL, NULL),
-	(8571, 'p', '1', '/api/order/discount/export', 'GET', 'order:discount_export', NULL, NULL),
-	(8572, 'p', '1', '/api/order/abandoned/export', 'GET', 'order:abandoned_export', NULL, NULL),
 	(8573, 'p', '1', '/api/user/customer/export', 'GET', 'user:customer_export', NULL, NULL),
 	(8574, 'p', '1', '/api/content/export', 'GET', 'content:export', NULL, NULL),
-	(8575, 'p', '1', '/api/content/category/export', 'GET', 'content:category_export', NULL, NULL),
-	(8576, 'p', '1', '/api/page/export', 'GET', 'page:export', NULL, NULL),
 	(8577, 'p', '1', '/api/page/form-inbox/export', 'GET', 'page:form_inbox_export', NULL, NULL),
-	(8578, 'p', '1', '/api/block/export', 'GET', 'block:export', NULL, NULL),
-	(8579, 'p', '1', '/api/content-template/export', 'GET', 'contenttemplate:export', NULL, NULL),
-	(8580, 'p', '1', '/api/navigation/export', 'GET', 'navigation:export', NULL, NULL),
+	(8600, 'p', '1', '/admin/pages/form-inbox/status', 'POST', 'page:form_inbox_status', NULL, NULL),
 	(8581, 'p', '1', '/api/comment/export', 'GET', 'comment:export', NULL, NULL),
-	(8582, 'p', '1', '/api/inventory/warehouse/export', 'GET', 'inventory:warehouse_export', NULL, NULL),
-	(8583, 'p', '1', '/api/inventory/stock/export', 'GET', 'inventory:stock_export', NULL, NULL),
-	(8584, 'p', '1', '/api/inventory/movement/export', 'GET', 'inventory:movement_export', NULL, NULL),
-	(8585, 'p', '1', '/api/inventory/transfer/export', 'GET', 'inventory:transfer_export', NULL, NULL),
-	(8586, 'p', '1', '/api/inventory/reason/export', 'GET', 'inventory:reason_export', NULL, NULL),
-	(8587, 'p', '1', '/api/inventory/purchase/export', 'GET', 'inventory:purchase_export', NULL, NULL),
-	(8588, 'p', '1', '/api/inventory/source/export', 'GET', 'inventory:source_export', NULL, NULL),
-	(8589, 'p', '1', '/api/mail/campaign/export', 'GET', 'mail:campaign_export', NULL, NULL),
-	(8590, 'p', '1', '/api/mail/segment/export', 'GET', 'mail:segment_export', NULL, NULL),
-	(8591, 'p', '1', '/api/mail/template/export', 'GET', 'mail:template_export', NULL, NULL),
-	(8592, 'p', '1', '/api/mail/automation/export', 'GET', 'mail:automation_export', NULL, NULL),
-	(8593, 'p', '1', '/api/masterdata/change/export', 'GET', 'masterdata:change_export', NULL, NULL),
-	(8594, 'p', '1', '/api/admin/export', 'GET', 'admin:export', NULL, NULL),
-	(8595, 'p', '1', '/api/role/export', 'GET', 'role:export', NULL, NULL),
-	(8596, 'p', '1', '/api/permission/export', 'GET', 'permission:export', NULL, NULL),
-	(8597, 'p', '1', '/api/menu/export', 'GET', 'menu:export', NULL, NULL),
-	(8598, 'p', '1', '/api/datarule/export', 'GET', 'datarule:export', NULL, NULL),
 	(8599, 'p', '1', '/admin/system/audit-logs', 'GET', 'system:audit_view', NULL, NULL)
 ON CONFLICT DO NOTHING;
 

@@ -19,8 +19,8 @@ func makeSuperAdmin(t *testing.T, e *env, id uint64) {
 
 func grantAllPermissions(t *testing.T, e *env, roleCode string) {
 	t.Helper()
-	var perms []adminmodel.PermissionEntity
-	if err := e.db.Where("status = ?", adminmodel.PermissionStatusEnabled).Find(&perms).Error; err != nil {
+	perms, err := adminmodel.NewMenuModel(e.db).EnabledPermissions(context.Background())
+	if err != nil {
 		t.Fatalf("查询权限点失败: %v", err)
 	}
 	if len(perms) == 0 {

@@ -60,16 +60,11 @@ type RoleService interface {
 	RoleUserSave(ctx context.Context, req *admindto.RoleUserSaveReq) (*admindto.RoleUserSaveResp, error)
 }
 
-type PermService interface {
-	PermList(ctx context.Context, req *admindto.PermListReq) (*admindto.PermListResp, error)
-	PermDetail(ctx context.Context, req *admindto.PermDetailReq) (*admindto.PermDetailResp, error)
-	PermOptions(ctx context.Context, req *admindto.PermOptionsReq) (*admindto.PermOptionsResp, error)
-	PermCreate(ctx context.Context, req *admindto.PermCreateReq) (*admindto.PermCreateResp, error)
-	PermUpdate(ctx context.Context, req *admindto.PermUpdateReq) (*admindto.PermUpdateResp, error)
-	PermDelete(ctx context.Context, req *admindto.PermDeleteReq) (*admindto.PermDeleteResp, error)
-}
+type ResourceRoute = admindto.ResourceRoute
 
 type MenuService interface {
+	ResourceRoutes() []admindto.ResourceRoute
+	MenuFormData(ctx context.Context, id uint64) (*admindto.MenuFormData, error)
 	MenuPage(ctx context.Context, page, limit int, keyword string) (*admindto.MenuPageResp, error)
 
 	MenuParentOptions(ctx context.Context, excludeID uint64) ([]admindto.MenuParentChoice, error)
@@ -96,7 +91,7 @@ type AuthzContextService interface {
 
 	EffectivePermissionCodes(ctx context.Context, userID uint64) ([]string, error)
 
-	BuildAuthorizedTree(ctx context.Context, codes []string) ([]admindto.MenuTreeNode, error)
+	BuildAuthorizedTree(ctx context.Context, canAccess func(string, string) bool) ([]admindto.MenuTreeNode, error)
 }
 
 type RuleService interface {

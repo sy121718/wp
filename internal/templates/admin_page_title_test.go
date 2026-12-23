@@ -62,8 +62,7 @@ type adminTitledPage struct {
 var adminTitledPages = []adminTitledPage{
 	{template: "admin/system/administrators.html", key: "adminTitle", zh: "管理员", en: "Administrators"},
 	{template: "admin/system/roles.html", key: "MsgRolesTitle", zh: "角色管理", en: "Roles"},
-	{template: "admin/system/menus.html", key: "MsgMenusTitle", zh: "菜单管理", en: "Menus"},
-	{template: "admin/system/permissions.html", key: "permTitle", zh: "权限资源", en: "Permissions"},
+	{template: "admin/system/menus.html", key: "MsgMenusTitle", zh: "资源管理", en: "Resources"},
 	{template: "admin/system/datarules.html", key: "dataruleTitle", zh: "数据权限", en: "Data rules"},
 	// 表单页已迁入右抽屉：抽屉没有整页骨架与 <title>，标题归发起按钮的
 	// data-drawer-title（由列表页断言），因此不在本表的整页标题清单里。

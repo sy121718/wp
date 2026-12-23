@@ -415,7 +415,7 @@ func TestVariantGeneratePermissionSeeded(t *testing.T) {
 		t.Fatalf("载入 schema 失败：%v", err)
 	}
 	var n int64
-	if err := f.db.Raw(`SELECT COUNT(*) FROM sys_permission
+	if err := f.db.Raw(`SELECT COUNT(*) FROM sys_resource
 		WHERE permission_code = 'product:variant_generate'
 		  AND api_path = '/api/product/variant/generate' AND api_method = 'POST'`).Scan(&n).Error; err != nil {
 		t.Fatalf("查询权限点失败: %v", err)

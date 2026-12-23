@@ -17,15 +17,15 @@ func CasbinMiddleware() web.Middleware {
 	return casbinMiddleware("", "")
 }
 
-func CasbinMiddlewareForPath(obj string) web.Middleware {
-	return casbinMiddleware(obj, "")
+func CasbinMiddlewareForPath(obj string) web.RouteMiddleware {
+	return guarded(casbinMiddleware(obj, ""), obj, "")
 }
 
-func CasbinMiddlewareForPathAs(obj, act string) web.Middleware {
+func CasbinMiddlewareForPathAs(obj, act string) web.RouteMiddleware {
 	if act != "" && !validHTTPMethod(act) {
 		panic("CasbinMiddlewareForPathAs 收到非法 HTTP 方法：" + act + "（期望 GET/POST/PUT/DELETE/PATCH/HEAD/OPTIONS）")
 	}
-	return casbinMiddleware(obj, act)
+	return guarded(casbinMiddleware(obj, act), obj, act)
 }
 
 func validHTTPMethod(m string) bool {

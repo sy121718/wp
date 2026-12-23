@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/internal/middleware/adminctx"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	productdto "go_wp/internal/module/product/dto"
@@ -53,10 +52,6 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	engine.Use(func(c *web.Ctx) {
-		c.Set(adminctx.PermSetKey, map[string]bool{
-			"inventory:purchase_create":     true,
-			"inventory:purchase_production": true,
-		})
 
 	})
 	handle := purchasehttp.NewHandle(f.purchase, purchasehttp.PurchasePagePorts{Inventory: f.inventory, Projects: f.projects, Products: f.products})
@@ -374,7 +369,7 @@ func TestPurchasePermissionsAndMenuSeeded(t *testing.T) {
 	}
 	for _, code := range codes {
 		var hit int64
-		if err := f.db.Raw("SELECT COUNT(*) FROM sys_permission WHERE permission_code = ?", code).Scan(&hit).Error; err != nil {
+		if err := f.db.Raw("SELECT COUNT(*) FROM sys_resource WHERE permission_code = ?", code).Scan(&hit).Error; err != nil {
 			t.Fatalf("查询权限点 %s 失败: %v", code, err)
 		}
 		if hit != 1 {
@@ -383,7 +378,7 @@ func TestPurchasePermissionsAndMenuSeeded(t *testing.T) {
 	}
 
 	var apiPath, apiMethod string
-	if err := f.db.Raw("SELECT api_path, api_method FROM sys_permission WHERE permission_code = 'inventory:purchase_receipt'").
+	if err := f.db.Raw("SELECT api_path, api_method FROM sys_resource WHERE permission_code = 'inventory:purchase_receipt'").
 		Row().Scan(&apiPath, &apiMethod); err != nil {
 		t.Fatalf("查询权限点路径失败: %v", err)
 	}
@@ -392,7 +387,7 @@ func TestPurchasePermissionsAndMenuSeeded(t *testing.T) {
 	}
 
 	var menus int64
-	if err := f.db.Raw("SELECT COUNT(*) FROM sys_menus WHERE type = 2 AND title = '采购入库' AND deleted_at IS NULL").
+	if err := f.db.Raw("SELECT COUNT(*) FROM sys_resource WHERE type = 2 AND is_hidden = 0 AND title = '采购入库' AND deleted_at IS NULL").
 		Scan(&menus).Error; err != nil {
 		t.Fatalf("查询菜单失败: %v", err)
 	}
@@ -401,7 +396,7 @@ func TestPurchasePermissionsAndMenuSeeded(t *testing.T) {
 	}
 	for _, code := range []string{"inventory:purchase_create", "inventory:purchase_receipt", "inventory:purchase_production"} {
 		var hit int64
-		if err := f.db.Raw("SELECT COUNT(*) FROM sys_menus WHERE type = 3 AND permission_code = ? AND deleted_at IS NULL", code).
+		if err := f.db.Raw("SELECT COUNT(*) FROM sys_resource WHERE type = 2 AND is_hidden = 1 AND permission_code = ? AND deleted_at IS NULL", code).
 			Scan(&hit).Error; err != nil {
 			t.Fatalf("查询菜单按钮 %s 失败: %v", code, err)
 		}

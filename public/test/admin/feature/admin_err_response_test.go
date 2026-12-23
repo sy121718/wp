@@ -109,7 +109,7 @@ func (f *fakeRoleService) RoleUserSave(context.Context, *admindto.RoleUserSaveRe
 func newRoleErrEngine(t *testing.T, svcErr error) *web.Router {
 	injectAdminErrorLexicon(t)
 	t.Helper()
-	handle := adminhttp.NewHandleWithDeps(nil, &fakeRoleService{err: svcErr}, nil, nil, nil)
+	handle := adminhttp.NewHandleWithDeps(nil, &fakeRoleService{err: svcErr}, nil, nil)
 	engine := web.New(nil)
 	engine.POST("/api/admin/role/create", handle.RoleCreate)
 	return engine

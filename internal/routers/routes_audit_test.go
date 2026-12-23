@@ -71,5 +71,8 @@ func assembleRouteDump() ([]string, []string, error) {
 			}
 		}
 	}
+	for _, r := range resourceRoutes(router) {
+		handlers = append(handlers, fmt.Sprintf("RESOURCE %s %s %s %s %t", r.Method, r.Path, r.APIMethod, r.APIPath, r.Navigable))
+	}
 	return lines, handlers, nil
 }

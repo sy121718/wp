@@ -100,6 +100,7 @@ type routerHooks struct {
 }
 
 type Router struct {
+	defaults        map[string]any
 	routes          *[]*route
 	index           *routeIndex
 	middleware      []Middleware
@@ -162,6 +163,7 @@ func (r *Router) Group(prefix string, mw ...Middleware) *Router {
 	chain = append(chain, r.middleware...)
 	chain = append(chain, mw...)
 	sub := &Router{
+		defaults:        r.defaults,
 		routes:          r.routes, // 共享同一份路由表：子组注册的路由父组同样可见
 		index:           r.index,  // 共享同一份路由加速索引
 		middleware:      chain,
@@ -334,7 +336,16 @@ func (r *Router) HandleWithProtocol(method, path string, p Protocol, args ...any
 // handleMixed 解析「中间件… + 处理器」并注册。
 func (r *Router) handleMixed(method, path string, p Protocol, args ...any) *RouteHandle {
 	mws, h, name := r.splitHandlers(path, args)
-	return &RouteHandle{router: r, route: r.register(method, path, p, mws, h, name)}
+	rh := &RouteHandle{router: r, route: r.register(method, path, p, mws, h, name)}
+	for k, v := range r.defaults {
+		rh.SetMeta(k, v)
+	}
+	for _, a := range args {
+		if m, ok := a.(RouteMiddleware); ok {
+			m.Bind(rh)
+		}
+	}
+	return rh
 }
 
 // Chain 把「中间件切片 + 处理器」拼成注册参数，供调用点展开成变参。
@@ -408,6 +419,8 @@ func (r *Router) splitHandlers(path string, args []any) ([]Middleware, Handler, 
 	}
 	for _, arg := range args[:len(args)-1] {
 		switch v := arg.(type) {
+		case RouteMiddleware:
+			mws = append(mws, v.Run)
 		case Middleware:
 			mws = append(mws, v)
 		case func(*Ctx):

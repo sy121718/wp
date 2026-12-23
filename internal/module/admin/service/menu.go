@@ -3,54 +3,34 @@ package adminservice
 import (
 	"cmp"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
+	"net/url"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
 	"go_wp/internal/module/admin/dto"
 	"go_wp/internal/module/admin/enums"
 	"go_wp/internal/module/admin/model"
-
 	"go_wp/pkg/cache"
+	"go_wp/pkg/casbin"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils/tree"
-	"go_wp/pkg/web/safepath"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
-func validateMenuLinks(path, externalURL string) error {
-	if p := strings.TrimSpace(path); p != "" {
-		if !safepath.IsSameOriginPath(p) {
-			return adminenums.Err(adminenums.MsgBadRequest)
-		}
-	}
-	if ext := strings.TrimSpace(externalURL); ext != "" {
-		lower := strings.ToLower(ext)
-		if !strings.HasPrefix(lower, "http://") && !strings.HasPrefix(lower, "https://") {
-			return adminenums.Err(adminenums.MsgBadRequest)
-		}
-	}
-	return nil
-}
-
 func (s *Service) MenuPage(ctx context.Context, page, limit int, keyword string) (*admindto.MenuPageResp, error) {
-	parents, err := s.mm.ListParentOptions(ctx)
-	if err != nil {
-		return nil, err
-	}
-	resp := &admindto.MenuPageResp{
-		Rows:    []admindto.MenuPageRow{},
-		Parents: buildMenuParentChoices(parents, nil),
-	}
+	page, limit = pagination.NormalizePageParams(page, limit, 20, 100)
+	keyword = strings.TrimSpace(keyword)
+	resp := &admindto.MenuPageResp{FilterKeyword: keyword, SearchMode: keyword != "", Rows: []admindto.MenuPageRow{}}
 	if keyword == "" {
 		rows, total, err := s.mm.ListMenuRootsPage(ctx, page, limit)
 		if err != nil {
 			return nil, err
 		}
 		resp.Total = total
+		resp.Pagination = pagination.Page{Total: total, Page: page, Limit: limit}
 		resp.Rows = flattenMenuPageRows(buildMenuPageForest(rows, nil))
 		return resp, nil
 	}
@@ -66,8 +46,31 @@ func (s *Service) MenuPage(ctx context.Context, page, limit int, keyword string)
 	}
 	roots := buildMenuPageForest(rows, matched)
 	resp.Total = int64(len(roots))
+	resp.Pagination = pagination.Page{Total: resp.Total, Page: page, Limit: limit}
 	resp.Rows = flattenMenuPageRows(paginateMenuRoots(roots, page, limit))
 	return resp, nil
+}
+
+func paginateMenuRoots(roots []*menuPageNode, page, limit int) []*menuPageNode {
+	if limit < 1 {
+		limit = 1
+	}
+	if page < 1 {
+		page = 1
+	}
+	total := len(roots)
+	if total == 0 {
+		return nil
+	}
+	if last := (total-1)/limit + 1; page > last {
+		page = last
+	}
+	lo := (page - 1) * limit
+	hi := lo + limit
+	if hi > total {
+		hi = total
+	}
+	return roots[lo:hi]
 }
 
 func buildMenuParentChoices(parents []adminmodel.MenuParentOption, disabled map[uint64]bool) []admindto.MenuParentChoice {
@@ -91,7 +94,7 @@ func buildMenuParentChoices(parents []adminmodel.MenuParentOption, disabled map[
 		}
 		out = append(out, admindto.MenuParentChoice{
 			ID: p.ID, Title: p.Title, Type: p.Type, Indent: strings.Repeat("　", depth),
-			Disabled: disabled[p.ID],
+			Disabled: disabled[p.ID] || (p.Type == adminmodel.MenuTypeExternal && p.ExternalURL != "") || depth >= maxNavDepth,
 		})
 	}
 	return out
@@ -174,28 +177,6 @@ func menuPageParentCyclic(nodes map[uint64]*menuPageNode, r adminmodel.MenuPageR
 	return false
 }
 
-func paginateMenuRoots(roots []*menuPageNode, page, limit int) []*menuPageNode {
-	if limit < 1 {
-		limit = 1
-	}
-	if page < 1 {
-		page = 1
-	}
-	total := len(roots)
-	if total == 0 {
-		return nil
-	}
-	if last := (total-1)/limit + 1; page > last {
-		page = last
-	}
-	lo := (page - 1) * limit
-	hi := lo + limit
-	if hi > total {
-		hi = total
-	}
-	return roots[lo:hi]
-}
-
 func flattenMenuPageRows(roots []*menuPageNode) []admindto.MenuPageRow {
 	out := make([]admindto.MenuPageRow, 0, len(roots))
 	var walk func(nodes []*menuPageNode, depth int, hiddenByAncestor bool)
@@ -221,8 +202,8 @@ func menuPageRowDTO(r adminmodel.MenuPageRow, depth int, hasChildren, hidden, ex
 	return admindto.MenuPageRow{
 		ID: r.ID, ParentID: r.ParentID, Title: r.Title, Path: r.Path, Type: r.Type,
 		Status: r.Status, SortOrder: r.SortOrder, Remark: remark, Icon: r.Icon,
-		PermissionCodes: r.PermissionCodes,
-		Depth:           depth, HasChildren: hasChildren, Hidden: hidden,
+		Method: r.Method, ExternalURL: r.ExternalURL, IsHidden: r.IsHidden,
+		Depth: depth, HasChildren: hasChildren, Hidden: hidden,
 		Expanded: expanded, Matched: matched,
 	}
 }
@@ -239,252 +220,218 @@ func (s *Service) MenuDetail(ctx context.Context, req *admindto.MenuDetailReq) (
 	return menuEntityToDetailResp(entity), nil
 }
 
-func (s *Service) MenuCreate(ctx context.Context, req *admindto.MenuCreateReq) error {
-	if err := validateMenuLinks(req.Path, req.ExternalURL); err != nil {
-		return err
+// SetResourceRoutes 在路由注册完成后、对外服务前装载只读路由快照。
+func (s *Service) SetResourceRoutes(routes []admindto.ResourceRoute) {
+	s.routes = slices.Clone(routes)
+	s.routeIndex = make(map[string]admindto.ResourceRoute, len(routes))
+	for _, r := range routes {
+		s.routeIndex[r.Method+" "+r.Path] = r
 	}
-	if err := s.validatePermissionBinding(req.Type, req.PermissionCodes, ctx); err != nil {
-		return err
-	}
+}
 
-	entity := &adminmodel.MenuEntity{
-		Title:       req.Title,
-		TitleKey:    req.TitleKey,
-		ParentID:    req.ParentID,
-		Type:        req.Type,
-		Path:        req.Path,
-		ExternalURL: req.ExternalURL,
-		Icon:        req.Icon,
-		Status:      menuDefaultStatus(req.Status),
-		IsHidden:    req.IsHidden,
-		IsPublic:    req.IsPublic,
-		SortOrder:   req.SortOrder,
+func (s *Service) ResourceRoutes() []admindto.ResourceRoute { return slices.Clone(s.routes) }
+
+func (s *Service) MenuFormData(ctx context.Context, id uint64) (*admindto.MenuFormData, error) {
+	parents, err := s.MenuParentOptions(ctx, id)
+	if err != nil {
+		return nil, err
 	}
+	data := &admindto.MenuFormData{Routes: s.ResourceRoutes(), Parents: parents}
+	if id != 0 {
+		data.Detail, err = s.MenuDetail(ctx, &admindto.MenuDetailReq{ID: id})
+		if err != nil {
+			return nil, err
+		}
+		if m := data.Detail; m.Type == adminmodel.MenuTypeMenu && m.Path != "" {
+			_, ok := s.routeIndex[m.Method+" "+m.Path]
+			data.RouteMissing = !ok
+		}
+	}
+	return data, nil
+}
+
+func validExternalURL(raw string) bool {
+	u, err := url.Parse(raw)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != "" && u.User == nil && !strings.ContainsAny(raw, "\\ \t\n\r")
+}
+
+// 入口与授权目标均来自已注册路由，客户端不能指定授权目标。
+func (s *Service) resolveResource(e *adminmodel.MenuEntity, route string) error {
+	invalid := adminenums.Err(adminenums.MsgBadRequest)
+	switch e.Type {
+	case adminmodel.MenuTypeDirectory:
+		if route != "" || e.ExternalURL != "" {
+			return invalid
+		}
+	case adminmodel.MenuTypeExternal:
+		if route != "" || (e.ExternalURL != "" && !validExternalURL(e.ExternalURL)) {
+			return invalid
+		}
+	case adminmodel.MenuTypeMenu:
+		if e.ExternalURL != "" {
+			return invalid
+		}
+		if route == "" {
+			return nil
+		}
+		r, ok := s.routeIndex[route]
+		if !ok || r.Path == "" || r.Method == "" || (r.APIPath == "") != (r.APIMethod == "") {
+			return invalid
+		}
+		e.Path, e.Method, e.APIPath, e.APIMethod = r.Path, r.Method, r.APIPath, r.APIMethod
+		if r.APIPath == "" {
+			e.IsPublic = 1
+		}
+		if !r.Navigable || r.Method != "GET" {
+			e.IsHidden = 1
+		}
+	default:
+		return invalid
+	}
+	return nil
+}
+
+func (s *Service) MenuCreate(ctx context.Context, req *admindto.MenuCreateReq) error {
+	entity := adminmodel.MenuEntity{Title: req.Title, ParentID: req.ParentID, Type: req.Type, ExternalURL: strings.TrimSpace(req.ExternalURL), Icon: req.Icon, Status: menuDefaultStatus(req.Status), IsHidden: req.IsHidden, SortOrder: req.SortOrder}
 	if req.Remark != "" {
 		entity.Remark = &req.Remark
 	}
-
-	// 建子菜单要在事务里先锁父行再校验层级：
-	// 校验读的是父链，若父链在「校验完 → 插入」之间被改挂或删掉，建出来的菜单
-	// 就落进了一条已经不成立的父链。锁父行让校验与插入看到同一份状态。
-	err := s.mm.Transaction(ctx, func(tx *gorm.DB) error {
-		if err := s.lockMenuParentTx(ctx, tx, req.ParentID, 0); err != nil {
-			return err
-		}
-		if err := s.validateMenuPlacementTx(ctx, tx, req.ParentID, req.Type); err != nil {
-			return err
-		}
-		return s.mm.CreateWithPermissionCodesTx(ctx, tx, entity, req.PermissionCodes)
-	})
-	if err != nil {
-		return err
-	}
-	s.invalidateMenuCache()
-	return nil
-}
-
-// lockMenuParentTx 在调用方事务内锁住目标父菜单行（parentID 为 0 表示根级，无需锁）。
-//
-// 锁序与删除端一致：都按主键 id 加锁。selfID 是重挂场景下正在改的那一行 ——
-// 它自己也在这批行里，提前锁住可以避免「改挂自己」与「别人改挂它」交叉。
-func (s *Service) lockMenuParentTx(ctx context.Context, tx *gorm.DB, parentID, selfID uint64) error {
-	ids := make([]uint64, 0, 2)
-	if selfID > 0 {
-		ids = append(ids, selfID)
-	}
-	if parentID > 0 && parentID != selfID {
-		ids = append(ids, parentID)
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-	locked, err := s.mm.LockByIDsTx(ctx, tx, ids)
-	if err != nil {
-		return err
-	}
-	if len(locked) != len(ids) {
-		// 锁不到 = 目标行在并发里被删掉了，这条改挂/新建已经不成立。
-		return adminenums.Err(adminenums.ErrMenuParentNotFound)
-	}
-	return nil
-}
-
-// validateMenuPlacementTx 是 validateMenuPlacement 的事务版：父链读本事务的锁内状态。
-func (s *Service) validateMenuPlacementTx(ctx context.Context, tx *gorm.DB, parentID uint64, menuType int) error {
-	if parentID == 0 {
-		return nil
-	}
-	_ = menuType
-	depth := 1
-	cur, err := s.mm.GetByIDTx(ctx, tx, parentID)
-	if err != nil {
-		return err
-	}
-	for cur != nil {
-		depth++
-		if depth > maxNavDepth {
-			return adminenums.Err(adminenums.ErrMenuDepthExceeded)
-		}
-		if cur.ParentID == 0 {
-			break
-		}
-		cur, err = s.mm.GetByIDTx(ctx, tx, cur.ParentID)
-		if err != nil {
-			return err
-		}
-	}
-	return nil
+	return s.saveResource(ctx, &entity, req.Route)
 }
 
 func (s *Service) MenuUpdate(ctx context.Context, req *admindto.MenuUpdateReq) error {
-	entity, err := s.mm.GetByID(ctx, req.ID)
-	if err != nil {
-		return err
-	}
-	if entity == nil {
+	if req.ID == 0 {
 		return adminenums.Err(adminenums.ErrMenuNotFound)
 	}
-
-	if entity.IsSystem == 1 && entity.Type != req.Type {
-		return adminenums.Err(adminenums.ErrMenuIsSystem)
-	}
-
-	if req.ParentID == req.ID {
-		return adminenums.Err(adminenums.ErrMenuCircle)
-	}
-	if req.ParentID != entity.ParentID && req.ParentID != 0 {
-		if err := s.menuCheckCircle(ctx, req.ID, req.ParentID); err != nil {
-			return err
-		}
-	}
-
-	if err := validateMenuLinks(req.Path, req.ExternalURL); err != nil {
-		return err
-	}
-	if err := s.validatePermissionBinding(req.Type, req.PermissionCodes, ctx); err != nil {
-		return err
-	}
-	if err := s.validateMenuPlacement(ctx, req.ParentID, req.Type); err != nil {
-		return err
-	}
-
-	entity.Title = req.Title
-	entity.TitleKey = req.TitleKey
-	entity.ParentID = req.ParentID
-	entity.Type = req.Type
-	entity.Path = req.Path
-	entity.ExternalURL = req.ExternalURL
-	entity.Icon = req.Icon
-	entity.Status = req.Status
-	entity.IsHidden = req.IsHidden
-	entity.IsPublic = req.IsPublic
-	entity.SortOrder = req.SortOrder
+	entity := adminmodel.MenuEntity{ID: req.ID, Title: req.Title, ParentID: req.ParentID, Type: req.Type, ExternalURL: strings.TrimSpace(req.ExternalURL), Icon: req.Icon, Status: req.Status, IsHidden: req.IsHidden, SortOrder: req.SortOrder}
 	if req.Remark != "" {
 		entity.Remark = &req.Remark
-	} else {
-		entity.Remark = nil
 	}
-
-	// 重挂同样在事务里锁「自己 + 新父」两行再校验：
-	// 只锁自己挡不住别人同时在改挂它，只锁父挡不住自己这一行被别人改。
-	err = s.mm.Transaction(ctx, func(tx *gorm.DB) error {
-		if err := s.lockMenuParentTx(ctx, tx, req.ParentID, req.ID); err != nil {
-			return err
-		}
-		if err := s.validateMenuPlacementTx(ctx, tx, req.ParentID, req.Type); err != nil {
-			return err
-		}
-		return s.mm.UpdateWithPermissionCodesTx(ctx, tx, entity, req.PermissionCodes)
-	})
-	if err != nil {
-		return err
-	}
-	s.invalidateMenuCache()
-	return nil
+	return s.saveResource(ctx, &entity, req.Route)
 }
 
-func (s *Service) validatePermissionBinding(menuType int, codes []string, ctx context.Context) error {
-	unique := adminmodel.DedupePermissionCodes(codes)
-
-	if menuType == adminmodel.MenuTypeDirectory ||
-		menuType == adminmodel.MenuTypeIframe ||
-		menuType == adminmodel.MenuTypeExternal {
-		if len(unique) > 0 {
-			return adminenums.Err(adminenums.ErrCodeNotBindable)
-		}
-		return nil
+func (s *Service) saveResource(ctx context.Context, e *adminmodel.MenuEntity, route string) error {
+	if err := s.resolveResource(e, route); err != nil {
+		return err
 	}
-
-	if menuType == adminmodel.MenuTypeMenu || menuType == adminmodel.MenuTypeButton {
-		if len(unique) == 0 {
-			return adminenums.Err(adminenums.ErrCodeRequired)
+	err := s.mm.Transaction(ctx, func(tx *gorm.DB) error {
+		rows, err := s.mm.LockResourcesTx(ctx, tx)
+		if err != nil {
+			return err
 		}
-
-		for _, code := range unique {
-			ok, err := s.ExistsEnabledCode(ctx, code)
+		byID := make(map[uint64]adminmodel.MenuEntity, len(rows))
+		for _, r := range rows {
+			byID[r.ID] = r
+		}
+		old, exists := byID[e.ID]
+		if e.ID != 0 && !exists {
+			return adminenums.Err(adminenums.ErrMenuNotFound)
+		}
+		if err := validateResourcePlacement(byID, *e); err != nil {
+			return err
+		}
+		changed := old.Type != e.Type || old.Path != e.Path || old.Method != e.Method || old.APIPath != e.APIPath || old.APIMethod != e.APIMethod
+		if old.IsSystem == 1 && changed {
+			return adminenums.Err(adminenums.ErrMenuIsSystem)
+		}
+		if old.PermissionCode != nil && (changed || e.Status == adminmodel.MenuStatusDisabled) {
+			for _, other := range rows {
+				if other.ID != e.ID && other.APIPath == old.APIPath && other.APIMethod == old.APIMethod && other.PermissionCode == nil {
+					return adminenums.Err(adminenums.ErrMenuReferenced)
+				}
+			}
+			assigned, err := casbin.HasPermissionPoliciesTx(ctx, tx, *old.PermissionCode)
 			if err != nil {
 				return err
 			}
-			if !ok {
-				return adminenums.Err(adminenums.ErrCodeNotEnabled)
+			if assigned {
+				return adminenums.Err(adminenums.ErrPermissionAssigned)
 			}
 		}
+		if old.Title == e.Title {
+			e.TitleKey = old.TitleKey
+		}
+		if !changed {
+			e.PermissionCode, e.Module, e.IsPublic = old.PermissionCode, old.Module, old.IsPublic
+		} else if e.Type == adminmodel.MenuTypeMenu && e.Path != "" {
+			// 多个页面可以复用同一个授权目标，只给该目标创建一个可授予资源。
+			shared := false
+			for _, r := range rows {
+				if r.ID == e.ID {
+					continue
+				}
+				if r.Method == e.Method && r.Path == e.Path {
+					return adminenums.Err(adminenums.ErrCodeExists)
+				}
+				if r.APIPath == e.APIPath && r.APIMethod == e.APIMethod && r.PermissionCode != nil {
+					if r.Status != adminmodel.MenuStatusEnabled {
+						return adminenums.Err(adminenums.ErrPermissionNotFound)
+					}
+					shared = true
+				}
+			}
+			if !shared && e.APIPath != "" {
+				code := "resource:" + uuid.NewString()
+				e.PermissionCode = &code
+			}
+		}
+		if e.ID == 0 {
+			return s.mm.CreateTx(ctx, tx, e)
+		}
+		return s.mm.ReplaceTx(ctx, tx, e)
+	})
+	if err == nil {
+		s.invalidateMenuCache()
 	}
-	return nil
+	return err
 }
 
 const maxNavDepth = 3
 
-func (s *Service) validateMenuPlacement(ctx context.Context, parentID uint64, menuType int) error {
-	if parentID == 0 {
-		return nil
-	}
-	_ = menuType
+func validateResourcePlacement(byID map[uint64]adminmodel.MenuEntity, e adminmodel.MenuEntity) error {
 	depth := 1
-	cur, err := s.mm.GetByID(ctx, parentID)
-	if err != nil {
-		return err
-	}
-	for cur != nil {
-		depth++
-		if depth > maxNavDepth {
-			return adminenums.Err(adminenums.ErrMenuDepthExceeded)
-		}
-		if cur.ParentID == 0 {
-			break
-		}
-		cur, err = s.mm.GetByID(ctx, cur.ParentID)
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (s *Service) menuCheckCircle(ctx context.Context, targetID, newParentID uint64) error {
-
-	cursor := newParentID
-	for cursor != 0 {
-		if cursor == targetID {
+	seen := map[uint64]bool{e.ID: true}
+	for id := e.ParentID; id != 0; {
+		if seen[id] {
 			return adminenums.Err(adminenums.ErrMenuCircle)
 		}
-		parent, err := s.mm.GetByID(ctx, cursor)
-		if err != nil {
-			return err
+		seen[id] = true
+		parent, ok := byID[id]
+		if !ok {
+			return adminenums.Err(adminenums.ErrMenuParentNotFound)
 		}
-		if parent == nil {
-			break
+		if parent.Type == adminmodel.MenuTypeExternal && parent.ExternalURL != "" {
+			return adminenums.Err(adminenums.ErrMenuParentMustBeDir)
 		}
-		cursor = parent.ParentID
+		id = parent.ParentID
+		depth++
+	}
+	if depth > maxNavDepth+1 || depth > maxNavDepth && e.IsHidden == 0 {
+		return adminenums.Err(adminenums.ErrMenuDepthExceeded)
+	}
+	if e.ID == 0 {
+		return nil
+	}
+	for _, row := range byID {
+		if row.ParentID == e.ID && e.Type == adminmodel.MenuTypeExternal && e.ExternalURL != "" {
+			return adminenums.Err(adminenums.ErrMenuHasChildren)
+		}
+		id := row.ParentID
+		for extra := 1; id != 0 && extra <= menuParentMaxDepth; extra++ {
+			if id == e.ID && (depth+extra > maxNavDepth+1 || depth+extra > maxNavDepth && row.IsHidden == 0) {
+				return adminenums.Err(adminenums.ErrMenuDepthExceeded)
+			}
+			id = byID[id].ParentID
+		}
 	}
 	return nil
 }
 
-func menuDefaultStatus(status int) int {
-	if status == 0 {
+func menuDefaultStatus(status *int) int {
+	if status == nil {
 		return adminmodel.MenuStatusEnabled
 	}
-	return status
+	return *status
 }
 
 func menuEntityToDetailResp(e *adminmodel.MenuEntity) *admindto.MenuDetailResp {
@@ -493,21 +440,21 @@ func menuEntityToDetailResp(e *adminmodel.MenuEntity) *admindto.MenuDetailResp {
 		remark = *e.Remark
 	}
 	return &admindto.MenuDetailResp{
-		ID:              e.ID,
-		PermissionCodes: e.PermissionCodes,
-		Title:           e.Title,
-		TitleKey:        e.TitleKey,
-		ParentID:        e.ParentID,
-		Type:            e.Type,
-		Path:            e.Path,
-		ExternalURL:     e.ExternalURL,
-		Icon:            e.Icon,
-		Status:          e.Status,
-		IsHidden:        e.IsHidden,
-		IsPublic:        e.IsPublic,
-		IsSystem:        e.IsSystem,
-		SortOrder:       e.SortOrder,
-		Remark:          remark,
+		ID:          e.ID,
+		Method:      e.Method,
+		Title:       e.Title,
+		TitleKey:    e.TitleKey,
+		ParentID:    e.ParentID,
+		Type:        e.Type,
+		Path:        e.Path,
+		ExternalURL: e.ExternalURL,
+		Icon:        e.Icon,
+		Status:      e.Status,
+		IsHidden:    e.IsHidden,
+		IsPublic:    e.IsPublic,
+		IsSystem:    e.IsSystem,
+		SortOrder:   e.SortOrder,
+		Remark:      remark,
 	}
 }
 
@@ -550,6 +497,12 @@ func buildMenuTree(list []adminmodel.MenuEntity) []admindto.MenuTreeNode {
 	return out
 }
 
+// 仅完整的空白记录可以跳过路由鉴权。已失效或残留授权目标的资源不会被降级为占位项。
+func resourcePlaceholder(r adminmodel.MenuEntity) bool {
+	return (r.Type == adminmodel.MenuTypeMenu || r.Type == adminmodel.MenuTypeExternal) &&
+		r.Path == "" && r.Method == "" && r.ExternalURL == "" && r.APIPath == "" && r.APIMethod == "" && r.PermissionCode == nil && r.IsPublic == 0
+}
+
 func menuEntityToNode(m adminmodel.MenuEntity) admindto.MenuTreeNode {
 	remark := ""
 	if m.Remark != nil {
@@ -560,94 +513,24 @@ func menuEntityToNode(m adminmodel.MenuEntity) admindto.MenuTreeNode {
 		titleKey = *m.TitleKey
 	}
 	return admindto.MenuTreeNode{
-		ID:              m.ID,
-		PermissionCodes: m.PermissionCodes,
-		Title:           m.Title,
-		TitleKey:        titleKey,
-		ParentID:        m.ParentID,
-		Type:            m.Type,
-		Path:            m.Path,
-		ExternalURL:     m.ExternalURL,
-		Icon:            m.Icon,
-		Status:          m.Status,
-		IsHidden:        m.IsHidden,
-		IsPublic:        m.IsPublic,
-		IsSystem:        m.IsSystem,
-		SortOrder:       m.SortOrder,
-		Remark:          remark,
+		Placeholder: resourcePlaceholder(m),
+		ID:          m.ID,
+		Method:      m.Method,
+		Grantable:   m.Type == adminmodel.MenuTypeMenu && m.PermissionCode != nil && m.Status == adminmodel.MenuStatusEnabled,
+		Title:       m.Title,
+		TitleKey:    titleKey,
+		ParentID:    m.ParentID,
+		Type:        m.Type,
+		Path:        m.Path,
+		ExternalURL: m.ExternalURL,
+		Icon:        m.Icon,
+		Status:      m.Status,
+		IsHidden:    m.IsHidden,
+		IsPublic:    m.IsPublic,
+		IsSystem:    m.IsSystem,
+		SortOrder:   m.SortOrder,
+		Remark:      remark,
 	}
-}
-
-// menuPermissionCodesTx 在事务内读取这些菜单当前挂载的权限码，供授予端在同一事务里取码。
-func (s *Service) menuPermissionCodesTx(ctx context.Context, tx *gorm.DB, menuIDs []uint64) ([]string, error) {
-	byMenu, err := s.mm.ListPermissionCodesByMenuIDsTx(ctx, tx, menuIDs)
-	if err != nil {
-		return nil, err
-	}
-	return flattenMenuPermissionCodes(byMenu), nil
-}
-
-// flattenMenuPermissionCodes 把「菜单 → 权限码」按菜单 id 升序、码首次出现顺序摊平去重。
-func flattenMenuPermissionCodes(byMenu map[uint64][]string) []string {
-	ids := make([]uint64, 0, len(byMenu))
-	for id := range byMenu {
-		ids = append(ids, id)
-	}
-	slices.Sort(ids)
-
-	seen := make(map[string]struct{})
-	codes := make([]string, 0, len(ids))
-	for _, id := range ids {
-		for _, code := range byMenu[id] {
-			if _, ok := seen[code]; ok {
-				continue
-			}
-			seen[code] = struct{}{}
-			codes = append(codes, code)
-		}
-	}
-	return codes
-}
-
-func matchedMenuCodes(codes []string, codeSet map[string]struct{}) []string {
-	var hit []string
-	for _, code := range codes {
-		if _, ok := codeSet[code]; ok {
-			hit = append(hit, code)
-		}
-	}
-	return hit
-}
-
-func withAncestorMenuIDs(all []adminmodel.MenuEntity, ids []uint64) []uint64 {
-	if len(ids) == 0 {
-		return nil
-	}
-	byID := make(map[uint64]adminmodel.MenuEntity, len(all))
-	for _, m := range all {
-		byID[m.ID] = m
-	}
-
-	seen := make(map[uint64]struct{}, len(ids))
-	out := make([]uint64, 0, len(ids))
-	for _, id := range ids {
-		cursor := id
-
-		for cursor != 0 {
-			if _, ok := seen[cursor]; ok {
-				break
-			}
-			m, ok := byID[cursor]
-			if !ok {
-				break
-			}
-			seen[cursor] = struct{}{}
-			out = append(out, cursor)
-			cursor = m.ParentID
-		}
-	}
-	slices.Sort(out)
-	return out
 }
 
 func buildPermissionTree(all []adminmodel.MenuEntity, checkedIDs []uint64) []admindto.MenuTreeNode {
@@ -691,117 +574,58 @@ func buildPermissionTree(all []adminmodel.MenuEntity, checkedIDs []uint64) []adm
 	return buildMenuTree(filtered)
 }
 
-func (s *Service) GetIDsByPermissionCodes(ctx context.Context, codes []string) ([]uint64, error) {
-	candidates, err := s.mm.ListMenuIDsByPermissionCodes(ctx, codes)
+func (s *Service) BuildAuthorizedTree(ctx context.Context, canAccess func(string, string) bool) ([]admindto.MenuTreeNode, error) {
+	rows, err := s.listEnabledMenusCached(ctx)
 	if err != nil {
 		return nil, err
 	}
-	menus, err := s.mm.ListByIDs(ctx, candidates)
-	if err != nil {
-		return nil, err
-	}
-
-	ids := make([]uint64, 0, len(menus))
-	for _, m := range menus {
-		ids = append(ids, m.ID)
-	}
-	return ids, nil
+	return s.buildAuthorizedTree(rows, canAccess), nil
 }
 
-func (s *Service) BuildAuthorizedTree(ctx context.Context, codes []string) ([]admindto.MenuTreeNode, error) {
-	load := func(loadCtx context.Context) ([]admindto.MenuTreeNode, error) {
-		all, err := s.listEnabledMenusCached(loadCtx)
-		if err != nil {
-			return nil, err
-		}
-		return buildAuthorizedTree(all, codes), nil
-	}
-	if s.treeCache == nil {
-		return load(ctx)
-	}
-	return s.treeCache.Remember(ctx, "tree:"+codesCacheKey(codes), load)
-}
-
-// codesCacheKey 把权限码集合排序后折成稳定缓存键：同权限集命中同一棵授权树。
-func codesCacheKey(codes []string) string {
-	sorted := append([]string(nil), codes...)
-	sort.Strings(sorted)
-	h := sha256.Sum256([]byte(strings.Join(sorted, "\x00")))
-	return hex.EncodeToString(h[:8])
-}
-
-func buildAuthorizedTree(all []adminmodel.MenuEntity, codes []string) []admindto.MenuTreeNode {
-	codeSet := make(map[string]struct{}, len(codes))
-	for _, c := range codes {
-		codeSet[c] = struct{}{}
-	}
-
-	visibleIDs := make(map[uint64]struct{})
-	for _, m := range all {
-		if m.Status != adminmodel.MenuStatusEnabled || m.Type != adminmodel.MenuTypeMenu {
-			continue
-		}
-		if m.IsPublic == 1 {
-			visibleIDs[m.ID] = struct{}{}
-			continue
-		}
-		if len(matchedMenuCodes(m.PermissionCodes, codeSet)) > 0 {
-			visibleIDs[m.ID] = struct{}{}
+// 从根向下过滤，避免隐藏、无权、失效或缺失父项的后代成为独立入口。
+func (s *Service) buildAuthorizedTree(rows []adminmodel.MenuEntity, canAccess func(string, string) bool) []admindto.MenuTreeNode {
+	byParent := make(map[uint64][]adminmodel.MenuEntity)
+	for _, r := range rows {
+		if r.Status == adminmodel.MenuStatusEnabled && r.IsHidden == 0 {
+			byParent[r.ParentID] = append(byParent[r.ParentID], r)
 		}
 	}
-
-	byID := make(map[uint64]adminmodel.MenuEntity, len(all))
-	for _, m := range all {
-		if m.Status == adminmodel.MenuStatusEnabled {
-			byID[m.ID] = m
-		}
-	}
-
-	for id := range visibleIDs {
-		cursor := byID[id].ParentID
-		for cursor != 0 {
-			parent, ok := byID[cursor]
-			if !ok {
-				break
+	var walk func(uint64) []admindto.MenuTreeNode
+	walk = func(parent uint64) []admindto.MenuTreeNode {
+		var out []admindto.MenuTreeNode
+		for _, r := range byParent[parent] {
+			switch r.Type {
+			case adminmodel.MenuTypeDirectory:
+			case adminmodel.MenuTypeMenu:
+				// 显式留空的资源可作为分组或占位。失效路由必须继续按失效处理。
+				if resourcePlaceholder(r) {
+					break
+				}
+				entry, ok := s.routeIndex[r.Method+" "+r.Path]
+				if !ok || !entry.Navigable || r.Method != "GET" {
+					continue
+				}
+				if !(r.IsPublic == 1 && entry.APIPath == "") && (canAccess == nil || !canAccess(r.Path, r.Method)) {
+					continue
+				}
+			case adminmodel.MenuTypeExternal:
+				if !resourcePlaceholder(r) && !validExternalURL(r.ExternalURL) {
+					continue
+				}
+				r.Path = r.ExternalURL
+			default:
+				continue
 			}
-			if _, exists := visibleIDs[cursor]; exists {
-				break
+			node := menuEntityToNode(r)
+			node.Children = walk(r.ID)
+			if r.Type == adminmodel.MenuTypeDirectory && len(node.Children) == 0 {
+				continue
 			}
-			visibleIDs[cursor] = struct{}{}
-			cursor = parent.ParentID
+			out = append(out, node)
 		}
+		return out
 	}
-
-	// isHidden 连同隐藏项的后代一起排除：父级隐藏后子项不能变成孤立根节点。
-	// is_hidden 是菜单自身的展示事实（sys_menus），导航树是它唯一的消费者。
-	isHidden := func(m adminmodel.MenuEntity) bool {
-		for {
-			if m.IsHidden == 1 {
-				return true
-			}
-			if m.ParentID == 0 {
-				return false
-			}
-			parent, ok := byID[m.ParentID]
-			if !ok {
-				return false
-			}
-			m = parent
-		}
-	}
-
-	filtered := make([]adminmodel.MenuEntity, 0, len(visibleIDs))
-	for _, m := range all {
-		if m.Type != adminmodel.MenuTypeDirectory && m.Type != adminmodel.MenuTypeMenu {
-			continue
-		}
-		if _, ok := visibleIDs[m.ID]; !ok || isHidden(m) {
-			continue
-		}
-		filtered = append(filtered, m)
-	}
-
-	return buildMenuTree(filtered)
+	return walk(0)
 }
 
 const menuCacheTTL = 30 * time.Second
@@ -838,15 +662,12 @@ func cacheEnabledMenus(
 	})
 }
 
-// invalidateMenuCache 让启用菜单、角色启停与授权树缓存一并失效（写路径事务提交后调用）。
+// invalidateMenuCache 让启用资源与角色缓存一并失效（写路径事务提交后调用）。
 func (s *Service) invalidateMenuCache() {
 	if s.menuCache != nil {
 		s.menuCache.Delete(menuCacheKey)
 	}
 	if s.roleCache != nil {
 		s.roleCache.Clear()
-	}
-	if s.treeCache != nil {
-		s.treeCache.Clear()
 	}
 }

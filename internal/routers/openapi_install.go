@@ -33,7 +33,7 @@ func (a *assembly) installOpenAPIGateway(w *moduleWiring) {
 		openAPIMW = append(openAPIMW, adminhttp.AuditMiddleware(w.admin.Service))
 	}
 	openAPIMW = append(openAPIMW, mw.HTTPIdempotencyMiddleware(openAPIIdempotencyAdapter{w.ai.OpenAPIIdem}, false))
-	p.OpenAPI = root.Group("", openAPIMW...).JSON()
+	p.OpenAPI = root.Group("", openAPIMW...).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{}).JSON()
 }
 
 // installOpenAPIDiscovery 在全部 /api/v1 路由注册完成后挂载两个只读发现端点。

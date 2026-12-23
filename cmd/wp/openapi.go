@@ -64,11 +64,11 @@ func buildOpenAPIJSON(root string) ([]byte, error) {
 	spec := openapi.New(openapi.Info{
 		Title:       "go_wp API (Path Catalog)",
 		Version:     "1.0.0",
-		Description: "go_wp API 路径目录（由平台固定入口与 public/schema/tables/sys_permission.sql 汇总；不包含完整 DTO/错误码/鉴权契约，统一 {code, message, data} 响应信封）。",
+		Description: "go_wp API 路径目录（由平台固定入口与 public/schema/tables/sys_resource.sql 汇总；不包含完整 DTO/错误码/鉴权契约，统一 {code, message, data} 响应信封）。",
 	})
 
 	endpoints := basePlatformOpenAPIEndpoints()
-	permFile := filepath.Join(root, "public", "schema", "tables", "sys_permission.sql")
+	permFile := filepath.Join(root, "public", "schema", "tables", "sys_resource.sql")
 	raw, err := os.ReadFile(permFile)
 	if err != nil {
 		return nil, fmt.Errorf("读取权限目录 %s 失败（拒绝静默降级输出不完整路径目录）: %w", permFile, err)

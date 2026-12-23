@@ -11,7 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/internal/middleware/adminctx"
 	projectdto "go_wp/internal/module/project/dto"
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
@@ -681,7 +680,7 @@ func TestSourcePermissionsAndMenuSeeded(t *testing.T) {
 	}
 	for _, code := range codes {
 		var hit int64
-		if err := f.db.Raw("SELECT COUNT(*) FROM sys_permission WHERE permission_code = ?", code).Scan(&hit).Error; err != nil {
+		if err := f.db.Raw("SELECT COUNT(*) FROM sys_resource WHERE permission_code = ?", code).Scan(&hit).Error; err != nil {
 			t.Fatalf("查询权限点 %s 失败: %v", code, err)
 		}
 		if hit != 1 {
@@ -689,7 +688,7 @@ func TestSourcePermissionsAndMenuSeeded(t *testing.T) {
 		}
 	}
 	var n int64
-	if err := f.db.Raw("SELECT COUNT(*) FROM sys_permission WHERE module = 'inventory'").Scan(&n).Error; err != nil {
+	if err := f.db.Raw("SELECT COUNT(*) FROM sys_resource WHERE permission_code IS NOT NULL AND module = 'inventory'").Scan(&n).Error; err != nil {
 		t.Fatalf("查询 inventory 权限点失败: %v", err)
 	}
 
@@ -699,7 +698,7 @@ func TestSourcePermissionsAndMenuSeeded(t *testing.T) {
 	if n < 39 {
 		t.Fatalf("inventory 模块权限点不应少于 39 个，实际 %d", n)
 	}
-	if err := f.db.Raw("SELECT COUNT(*) FROM sys_menus WHERE type = 2 AND title = '货源管理' AND deleted_at IS NULL").Scan(&n).Error; err != nil {
+	if err := f.db.Raw("SELECT COUNT(*) FROM sys_resource WHERE type = 2 AND is_hidden = 0 AND title = '货源管理' AND deleted_at IS NULL").Scan(&n).Error; err != nil {
 		t.Fatalf("查询菜单失败: %v", err)
 	}
 	if n != 1 {
@@ -707,8 +706,8 @@ func TestSourcePermissionsAndMenuSeeded(t *testing.T) {
 	}
 	for _, code := range []string{"inventory:source_create", "inventory:source_update", "inventory:source_delete"} {
 		var hit int64
-		if err := f.db.Raw("SELECT COUNT(*) FROM sys_menus WHERE type = 3 AND permission_code = ? AND deleted_at IS NULL", code).Scan(&hit).Error; err != nil {
-			t.Fatalf("查询菜单按钮 %s 失败: %v", code, err)
+		if err := f.db.Raw("SELECT COUNT(*) FROM sys_resource WHERE type = 2 AND is_hidden = 1 AND permission_code = ? AND deleted_at IS NULL", code).Scan(&hit).Error; err != nil {
+			t.Fatalf("查询操作资源 %s 失败: %v", code, err)
 		}
 		if hit != 1 {
 			t.Fatalf("货源按钮 %s 应已 seed，实际 %d 条", code, hit)
@@ -716,7 +715,7 @@ func TestSourcePermissionsAndMenuSeeded(t *testing.T) {
 	}
 
 	var apiPath, apiMethod string
-	if err := f.db.Raw("SELECT api_path, api_method FROM sys_permission WHERE permission_code = 'inventory:source_summary'").
+	if err := f.db.Raw("SELECT api_path, api_method FROM sys_resource WHERE permission_code = 'inventory:source_summary'").
 		Row().Scan(&apiPath, &apiMethod); err != nil {
 		t.Fatalf("查询权限点路径失败: %v", err)
 	}
@@ -737,11 +736,10 @@ func newSourcePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-	engine.Use(func(c *web.Ctx) {
-		c.Set(adminctx.PermSetKey, map[string]bool{
-			"inventory:source_create": true, "inventory:source_update": true, "inventory:source_delete": true,
-		})
-
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			return method == "POST" && (path == "/api/inventory/source/create" || path == "/api/inventory/source/update" || path == "/api/inventory/source/delete")
+		},
 	})
 	handle := purchasehttp.NewHandle(f.purchase, purchasehttp.PurchasePagePorts{Projects: f.projects})
 	engine.GET("/admin/inventory/sources", pageview.Slot(purchasehttp.SourcesPageTemplate, pageview.RenderPage), handle.SourcesPage)

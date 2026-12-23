@@ -113,7 +113,7 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 	api := router.Group("/api")
 	a.api = api
 	a.authorizedAPI = api.Group("", mw.SessionAuthMiddleware(), builtin.ActorContextMiddleware(),
-		builtin.CSRFMiddleware(), mw.CasbinMiddleware())
+		builtin.CSRFMiddleware(), mw.CasbinMiddleware()).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 
 	// 业务权限策略从数据库装载到内存；执行期只读这份内存策略。
 	if err := casbin.ReloadPolicy(); err != nil {

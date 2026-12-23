@@ -4,12 +4,12 @@
 
 ## 结构
 
-- `base.sql`：扩展（`ext_shared` / `pg_trgm`）、schema、4 个触发器函数、`sys_baseline` 水位表。
+- `base.sql`：扩展（`ext_shared` / `pg_trgm`）、schema、触发器函数、`sys_baseline` 水位表。
 - `defaults.sql`：启动期补齐脚本，给每个工程补 product / article 默认内容模板（等价旧 seed 085/159）。不是表数据段，不参与 order.txt。
 - `tables/<表>.sql`：一张表的全部 DDL 与系统数据，按 `-- @phase` 分段：
   `pre`（序列）→ `ddl`（建表）→ `constr`（约束/触发器/策略）→ `idx`（索引）→
   `fk`（外键）→ `comment`（注释）→ `data`（系统数据）。
-- `order.txt`：系统数据装载顺序；只列有 data 段的表，父表在前（`sys_menus` 先于 `sys_menu_permission`）。
+- `order.txt`：系统数据装载顺序；只列有 data 段的表，父表在前。
 
 `schema.Apply` 按固定段序执行：全部表的 pre → ddl → constr → idx → fk → comment，再按
 `order.txt` 装数据，最后写 `sys_baseline` 水位。系统数据装载期 `SET LOCAL session_replication_role = replica`，
@@ -22,9 +22,16 @@
 - 摘要不符或已有表但没有水位：**拒绝执行**，提示走 `scripts/schema-adopt.sh`。历史结构不可可靠回退，不能在存量库上重放。
 - 现有库接入：`bash scripts/schema-adopt.sh --db <库> [--refresh] --apply`，默认只核验（混库、结构、必需业务键）。
 
+## 后台资源合并
+
+旧库先备份、停写并在副本上运行 `psql -X -d <库> -f scripts/merge-admin-resources.sql`。
+脚本把菜单、操作与授权目录合并为 `sys_resource`，删除已退役的入口及其策略，保留有效授权目标和方法。
+旧 iframe 或无法确定授权目标的记录会使事务回滚。核对自定义入口后，用 `scripts/check-permission-gaps.sh`
+和 `scripts/check-menu-page-binding.sh` 对照实际路由。转换不会修改结构水位，核验并刷新水位仍按上节执行。
+
 ## 系统数据范围
 
-只放启动与界面必需的系统数据：`sys_i18n` / `sys_permission` / `sys_menus` / `sys_menu_permission` /
+只放启动与界面必需的系统数据：`sys_resource` /
 `sys_casbin_rule` / `sys_dict` / `sys_area` / `sys_config` / `sys_admin` / `sys_i18n_revision`、
 字典 `inventory_change_reasons`、系统邮件模板 `mail_templates`、showcase `blueprints` / `blueprint_versions`。
 业务数据（订单、商品、会员、邮件联系人、访问流水等）不在这里；对应表只保留 DDL。

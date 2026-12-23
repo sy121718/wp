@@ -98,3 +98,22 @@ func (r *Router) RouteMeta(method, pattern, key string) (any, bool) {
 	}
 	return nil, false
 }
+
+// RouteMiddleware 让内联中间件在注册时记录声明，同时保持原来的执行顺序。
+type RouteMiddleware struct {
+	Run  Middleware
+	Bind func(*RouteHandle)
+}
+
+// WithMeta 将元数据限定在返回的路由组，子组继承，兄弟组互不影响。
+func (r *Router) WithMeta(key string, value any) *Router {
+	cp := r.clone()
+	cp.defaults = make(map[string]any, len(r.defaults)+1)
+	for k, v := range r.defaults {
+		cp.defaults[k] = v
+	}
+	cp.defaults[key] = value
+	return cp
+}
+
+func (h *RouteHandle) Meta(key string) any { return h.route.meta[key] }

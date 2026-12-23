@@ -10,8 +10,7 @@ func Manifest() modulekit.Manifest {
 		Tables: []string{
 			"admin_side_effect_tasks",
 			"sys_admin",
-			"sys_menus",
-			"sys_permission",
+			"sys_resource",
 			"sys_role",
 			"sys_rule",
 			"sys_rule_assignment",

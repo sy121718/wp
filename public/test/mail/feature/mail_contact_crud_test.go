@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/internal/middleware/adminctx"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	mailmodel "go_wp/internal/module/mail/model"
 	mailservice "go_wp/internal/module/mail/service"
@@ -37,10 +36,7 @@ func newMailContactCrudRouter(t *testing.T, svc *mailservice.Service, perms map[
 	})
 	if perms != nil {
 		setMailTestAdminAccess(t, func(*web.Ctx, string, string) bool { return true })
-		router.Use(func(c *web.Ctx) {
-			c.Set(adminctx.PermSetKey, perms)
-			c.Next()
-		})
+
 	}
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(router)

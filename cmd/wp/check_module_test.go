@@ -22,7 +22,7 @@ func TestCheckModuleRealCompleteModules(t *testing.T) {
 				t.Fatalf("完整模块 %s 应返回 0，实际 %d\nstdout:\n%s\nstderr:\n%s", mod, code, stdout.String(), stderr.String())
 			}
 			out := stdout.String()
-			for _, want := range []string{"module_dir", "manifest", "lang_zh_CN", "lang_en_US", "router_wiring", "sql_sys_permission", "sql_sys_casbin_rule", "sql_sys_menus", "missing=0"} {
+			for _, want := range []string{"module_dir", "manifest", "lang_zh_CN", "lang_en_US", "router_wiring", "sql_sys_resource", "sql_sys_casbin_rule", "missing=0"} {
 				if !strings.Contains(out, want) {
 					t.Fatalf("输出缺少 %q：\n%s", want, out)
 				}
@@ -43,9 +43,8 @@ func TestCheckModuleDetectsMissingItems(t *testing.T) {
 	mustWriteFile(t, filepath.Join(root, "public/lang/zh-CN/demo.json"), "{}\n")
 	// 放置一个相似名模块 demo_extra 的引用与 SQL 行，验证不会误命中 demo。
 	mustWriteFile(t, filepath.Join(root, "internal/routers/install_demo.go"), "package routers\nimport _ \"go_wp/internal/module/demo_extra/inbound/http\"\n")
-	mustWriteFile(t, filepath.Join(root, "public/schema/tables/sys_permission.sql"), "INSERT INTO public.sys_permission VALUES (1, 'demo_extra:list', 'x', 'demo_extra', '/api/demo_extra/list', 'GET');\n")
+	mustWriteFile(t, filepath.Join(root, "public/schema/tables/sys_resource.sql"), "INSERT INTO public.sys_resource VALUES (1, 'demo_extra:list', 'x', 'demo_extra', '/api/demo_extra/list', 'GET');\n")
 	mustWriteFile(t, filepath.Join(root, "public/schema/tables/sys_casbin_rule.sql"), "INSERT INTO public.sys_casbin_rule VALUES (1, 'p', '1', '/api/demo_extra/list', 'GET', 'demo_extra:list', NULL, NULL);\n")
-	mustWriteFile(t, filepath.Join(root, "public/schema/tables/sys_menus.sql"), "INSERT INTO public.sys_menus VALUES (1, 'demo_extra:list', 'x', 0, 1, '/admin/demo_extra');\n")
 
 	d, stdout, stderr := newTestDispatcher(t, nil)
 	d.root = root
@@ -63,10 +62,9 @@ func TestCheckModuleDetectsMissingItems(t *testing.T) {
 		"[missing] (必需) lang_en_US",
 		"public/lang/en-US/demo.json",
 		"[missing] (必需) router_wiring",
-		"[warn   ] (建议) sql_sys_permission",
+		"[warn   ] (建议) sql_sys_resource",
 		"[warn   ] (建议) sql_sys_casbin_rule",
-		"[warn   ] (建议) sql_sys_menus",
-		"pass=2 warn=3 missing=3",
+		"pass=2 warn=2 missing=3",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("输出未精确定位 %q：\n%s", want, out)

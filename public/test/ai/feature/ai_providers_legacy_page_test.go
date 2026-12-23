@@ -19,7 +19,6 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/internal/middleware/adminctx"
 	aihttp "go_wp/internal/module/ai/inbound/http"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/internal/templates"
@@ -41,10 +40,7 @@ func newLegacyProvidersEngine(t *testing.T) *web.Router {
 	engine.Use(func(c *web.Ctx) {
 		// 生产链上这两样都由中间件提供：语言/取词作用域，与权限位集合。
 		text.AttachScope(c)
-		c.Set(adminctx.PermSetKey, map[string]bool{
-			"ai:provider_list": true,
-			"ai:session_list":  true,
-		})
+
 		c.Next()
 	})
 	engine.GET("/admin/ai/providers", pageview.Slot(aihttp.SessionsPageTemplate, pageview.RenderPage), sessionPage.ProvidersPage)

@@ -1,6 +1,9 @@
 package admindto
 
-import "go_wp/pkg/utils/tree"
+import (
+	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils/tree"
+)
 
 type MenuPageRow struct {
 	ID        uint64
@@ -13,7 +16,8 @@ type MenuPageRow struct {
 	Remark    string
 	Icon      string
 
-	PermissionCodes []string
+	Method, ExternalURL string
+	IsHidden            int
 
 	Depth int
 
@@ -35,62 +39,64 @@ type MenuParentChoice struct {
 	Disabled bool
 }
 
-// MenuEditView 是菜单编辑抽屉的数据：当前菜单、权限点候选与上级菜单候选。
-type MenuEditView struct {
-	MenuEdit    *MenuDetailResp
-	PermChoices []PermChoiceGroup
-	Parents     []MenuParentChoice
+// ResourceRoute 由应用完成路由注册后提供，授权目标与实际访问入口可能不同。
+type ResourceRoute struct {
+	Path, Method, APIPath, APIMethod string
+	Navigable                        bool
 }
 
-// MenuFormPageResp 是菜单新建 / 编辑页的数据：Menu 为 nil 表示新建。
-type MenuFormPageResp struct {
-	Menu        *MenuDetailResp
-	PermChoices []PermChoiceGroup
-	Parents     []MenuParentChoice
+type MenuFormData struct {
+	RouteMissing bool
+	Detail       *MenuDetailResp
+	Parents      []MenuParentChoice
+	Routes       []ResourceRoute
 }
 
 type MenuPageResp struct {
-	Total int64
-	Rows  []MenuPageRow
-
-	Parents []MenuParentChoice
+	FilterKeyword string
+	SearchMode    bool
+	Pagination    pagination.Page `json:"-"`
+	Total         int64
+	Rows          []MenuPageRow
 }
 
 type MenuTreeNode struct {
-	ID              uint64         `json:"id"`
-	PermissionCodes []string       `json:"permission_codes"`
-	Title           string         `json:"title"`
-	TitleKey        string         `json:"title_key,omitempty"`
-	ParentID        uint64         `json:"parent_id"`
-	Type            int            `json:"type"`
-	Path            string         `json:"path"`
-	ExternalURL     string         `json:"external_url"`
-	Icon            string         `json:"icon"`
-	Status          int            `json:"status"`
-	IsHidden        int            `json:"is_hidden"`
-	IsPublic        int            `json:"is_public"`
-	IsSystem        int            `json:"is_system"`
-	SortOrder       int            `json:"sort_order"`
-	Remark          string         `json:"remark"`
-	Children        []MenuTreeNode `json:"children,omitempty"`
+	Placeholder bool           `json:"placeholder"`
+	Grantable   bool           `json:"grantable"`
+	ID          uint64         `json:"id"`
+	Method      string         `json:"method"`
+	Title       string         `json:"title"`
+	TitleKey    string         `json:"title_key,omitempty"`
+	ParentID    uint64         `json:"parent_id"`
+	Type        int            `json:"type"`
+	Path        string         `json:"path"`
+	ExternalURL string         `json:"external_url"`
+	Icon        string         `json:"icon"`
+	Status      int            `json:"status"`
+	IsHidden    int            `json:"is_hidden"`
+	IsPublic    int            `json:"is_public"`
+	IsSystem    int            `json:"is_system"`
+	SortOrder   int            `json:"sort_order"`
+	Remark      string         `json:"remark"`
+	Children    []MenuTreeNode `json:"children,omitempty"`
 }
 
 type MenuDetailResp struct {
-	ID              uint64   `json:"id"`
-	PermissionCodes []string `json:"permission_codes"`
-	Title           string   `json:"title"`
-	TitleKey        *string  `json:"title_key,omitempty"`
-	ParentID        uint64   `json:"parent_id"`
-	Type            int      `json:"type"`
-	Path            string   `json:"path"`
-	ExternalURL     string   `json:"external_url"`
-	Icon            string   `json:"icon"`
-	Status          int      `json:"status"`
-	IsHidden        int      `json:"is_hidden"`
-	IsPublic        int      `json:"is_public"`
-	IsSystem        int      `json:"is_system"`
-	SortOrder       int      `json:"sort_order"`
-	Remark          string   `json:"remark"`
+	ID          uint64  `json:"id"`
+	Method      string  `json:"method"`
+	Title       string  `json:"title"`
+	TitleKey    *string `json:"title_key,omitempty"`
+	ParentID    uint64  `json:"parent_id"`
+	Type        int     `json:"type"`
+	Path        string  `json:"path"`
+	ExternalURL string  `json:"external_url"`
+	Icon        string  `json:"icon"`
+	Status      int     `json:"status"`
+	IsHidden    int     `json:"is_hidden"`
+	IsPublic    int     `json:"is_public"`
+	IsSystem    int     `json:"is_system"`
+	SortOrder   int     `json:"sort_order"`
+	Remark      string  `json:"remark"`
 }
 
 func (n *MenuTreeNode) TreeID() uint64       { return n.ID }

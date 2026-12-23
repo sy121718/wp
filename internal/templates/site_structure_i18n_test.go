@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"go_wp/pkg/utils"
+	"go_wp/pkg/web"
 
 	jet "go_wp/pkg/view/engine"
 	viewjet "go_wp/pkg/view/jet"
@@ -40,6 +41,16 @@ func TestSiteStructureTemplatesParse(t *testing.T) {
 	}
 }
 
+func useResourceRoutes(t *testing.T) {
+	t.Helper()
+	old, strict := viewjet.RoutePort()
+	t.Cleanup(func() { viewjet.SetRoutePort(old, strict) })
+	r := web.New(nil)
+	for suffix, name := range map[string]string{"": "menus", "/new": "menusNew", "/edit": "menusEdit"} {
+		r.GET("/admin/menus"+suffix, func(c *web.Ctx) {}).Name("admin.system." + name)
+	}
+	viewjet.SetRoutePort(r.URL, false)
+}
 func TestSiteStructureTemplatesRender(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -170,13 +181,13 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 					{
 						"ID": "m1", "ParentID": "0", "Title": "内容管理", "Path": "/admin/pages",
 						"Remark": "站点结构", "Icon": "folder", "Type": 1, "Status": 1,
-						"SortOrder": 1, "Indent": "", "PermissionCodes": []string{"page:list"},
+						"SortOrder": 1, "Indent": "", "Method": "GET",
 						"Depth": 0, "HasChildren": true, "Hidden": false, "Expanded": false, "Matched": false,
 					},
 					{
 						"ID": "m2", "ParentID": "m1", "Title": "页面管理", "Path": "/admin/pages/list",
 						"Remark": "", "Icon": "", "Type": 2, "Status": 1,
-						"SortOrder": 2, "Indent": "", "PermissionCodes": []string{"page:list"},
+						"SortOrder": 2, "Indent": "", "Method": "GET",
 						"Depth": 1, "HasChildren": false, "Hidden": true, "Expanded": false, "Matched": false,
 					},
 				},
@@ -186,7 +197,7 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				},
 			},
 
-			wants: []string{"菜单管理", "新建菜单", "筛选：", "图标", "标题", "类型", "权限点", "路径", "状态", "排序", "备注", "操作", "目录", "启用", "确认删除？", "hx-get=\"/admin/menus/edit?id=", "page:list"},
+			wants: []string{"资源管理", "新建资源", "筛选：", "图标", "标题", "类型", "导航", "路径", "状态", "排序", "备注", "操作", "目录", "启用", "确认删除？", "hx-get=\"/admin/menus/edit?id="},
 		},
 		{
 			name: "admin/project/settings.html",
@@ -215,6 +226,9 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			if tc.name == "admin/system/menus" {
+				useResourceRoutes(t)
+			}
 			data := siteStructureData()
 			for k, v := range tc.data {
 				data[k] = v

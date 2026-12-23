@@ -136,10 +136,10 @@ func (a *assembly) attachAdminGroups(w *moduleWiring) {
 	}
 	p.AdminPages = a.router.Group("/admin",
 		mw.SessionAuthMiddleware(), builtin.ActorContextMiddleware(), builtin.CSRFMiddleware(),
-		adminctx.PermContextMiddleware(admins), auditMW).Page()
+		adminctx.Navigation(admins), auditMW).Page()
 	p.WorkbenchPages = a.router.Group("",
 		mw.SessionAuthMiddleware(), builtin.ActorContextMiddleware(), builtin.CSRFMiddleware(),
-		adminctx.PermContextMiddleware(admins), auditMW)
+		adminctx.Navigation(admins), auditMW)
 }
 
 func (a *assembly) linkModules(w *moduleWiring) error {

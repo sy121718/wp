@@ -110,7 +110,7 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 
 			adminPages := engine.Group("/admin",
 				mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
-				adminctx.PermContextMiddleware(adminAuthz))
+				adminctx.Navigation(adminAuthz))
 
 			authorizedAPI := api.Group("", mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(), mw.CasbinMiddleware())
 

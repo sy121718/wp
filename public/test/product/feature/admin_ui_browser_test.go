@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"go_wp/internal/middleware/adminctx"
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	productservice "go_wp/internal/module/product/service"
@@ -64,12 +63,6 @@ func newTaxonomyUIFixture(t *testing.T) *web.Router {
 	router.Use(templates.FailedRenderMiddleware(pageview.Fail))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.Use(func(c *web.Ctx) {
-		c.Set(adminctx.PermSetKey, map[string]bool{
-			"product:brand_create": true, "product:brand_update": true, "product:brand_delete": true,
-			"product:category_create": true, "product:category_update": true, "product:category_delete": true,
-			"product:tag_create": true, "product:tag_update": true, "product:tag_delete": true,
-			"product:category_seo_score": true, "product:brand_seo_score": true,
-		})
 
 	})
 	router.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))

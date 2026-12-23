@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/internal/middleware/adminctx"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	productmodel "go_wp/internal/module/product/model"
 	productservice "go_wp/internal/module/product/service"
@@ -35,10 +34,6 @@ func newAttrPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 
 	engine.Use(func(c *web.Ctx) {
-		c.Set(adminctx.PermSetKey, map[string]bool{
-			"product:attribute_create": true, "product:attribute_update": true, "product:attribute_delete": true,
-			"product:attribute_set_values": true,
-		})
 
 	})
 	pageview.InstallOnRouter(engine)

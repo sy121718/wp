@@ -31,7 +31,6 @@ const (
 type Handle struct {
 	admin admincontract.AdminService
 	role  admincontract.RoleService
-	perm  admincontract.PermService
 	menu  admincontract.MenuService
 	rule  admincontract.RuleService
 	audit auditReader
@@ -41,7 +40,6 @@ func NewHandle(svc *adminservice.Service) *Handle {
 	return &Handle{
 		admin: svc,
 		role:  svc,
-		perm:  svc,
 		menu:  svc,
 		rule:  svc,
 		audit: svc,
@@ -51,11 +49,10 @@ func NewHandle(svc *adminservice.Service) *Handle {
 func NewHandleWithDeps(
 	admin admincontract.AdminService,
 	role admincontract.RoleService,
-	perm admincontract.PermService,
 	menu admincontract.MenuService,
 	rule admincontract.RuleService,
 ) *Handle {
-	return &Handle{admin: admin, role: role, perm: perm, menu: menu, rule: rule}
+	return &Handle{admin: admin, role: role, menu: menu, rule: rule}
 }
 
 // SetupRoutes 是 admin 模块唯一的装配入口：API、后台页面、登录页与调试入口都从这里挂。
@@ -86,7 +83,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		auth.GET("/profile", h.AdminProfile)
 	}
 
-	authorized := admin.Group("")
+	authorized := admin.Group("").WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 	authorized.Use(
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
@@ -106,7 +103,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		authorized.Group("").Fragment().POST("/menu/save", h.AdminMenuSave)
 	}
 
-	role := g.Group("/role")
+	role := g.Group("/role").WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 	role.Use(
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
@@ -125,23 +122,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		role.POST("/user/save", h.RoleUserSave)
 	}
 
-	perm := g.Group("/permission")
-	perm.Use(
-		mw.SessionAuthMiddleware(),
-		builtin.CSRFMiddleware(),
-		mw.CasbinMiddleware(),
-		AuditMiddleware(svc),
-	)
-	{
-		perm.GET("/list", h.PermList)
-		perm.GET("/detail", h.PermDetail)
-		perm.GET("/options", h.PermOptions)
-		perm.POST("/create", h.PermCreate)
-		perm.POST("/update", h.PermUpdate)
-		perm.POST("/delete", h.PermDelete)
-	}
-
-	menu := g.Group("/menu")
+	menu := g.Group("/menu").WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 	menu.Use(
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
@@ -156,7 +137,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		menu.POST("/delete", h.MenuDelete)
 	}
 
-	datarule := g.Group("/datarule")
+	datarule := g.Group("/datarule").WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 	datarule.Use(
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
@@ -218,10 +199,10 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 	adminPages.Group("").Fragment().POST("/administrators/bulk-delete", mw.CasbinMiddlewareForPath("/api/admin/delete"), h.AdministratorsBulkDelete).Name("admin.system.administratorsBulkDelete")
 
 	adminPages.Group("").Fragment().GET("/administrators/roles/drawer", mw.CasbinMiddlewareForPath("/api/admin/role/list"),
-		h.AdministratorRolesDrawer).Name("admin.system.administratorsRolesDrawer")
+		builtin.DataRuleContextMiddleware(), h.AdministratorRolesDrawer).Name("admin.system.administratorsRolesDrawer")
 
 	adminPages.Group("").Fragment().GET("/administrators/menus/drawer", mw.CasbinMiddlewareForPath("/api/admin/menu/list"),
-		h.AdministratorMenusDrawer).Name("admin.system.administratorsMenusDrawer")
+		builtin.DataRuleContextMiddleware(), h.AdministratorMenusDrawer).Name("admin.system.administratorsMenusDrawer")
 
 	adminPages.GET("/roles",
 		mw.PageAuthz("/api/role/list"),
@@ -246,44 +227,14 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 	adminPages.Group("").Fragment().GET("/roles/permissions/drawer", mw.CasbinMiddlewareForPath("/api/role/menu/list"),
 		h.RolePermissionsDrawer).Name("admin.system.rolesPermissionsDrawer")
 
-	adminPages.GET("/menus",
-		mw.PageAuthz("/api/menu/tree"),
-		h.MenusPage).Name("admin.system.menus")
-
-	adminPages.Group("").Fragment().GET("/menus/new",
-		mw.PageAuthzAs("/api/menu/create", "POST"),
-		h.MenusNewDrawer).Name("admin.system.menusNew")
-
-	adminPages.Group("").Fragment().GET("/menus/edit",
-		mw.PageAuthzAs("/api/menu/update", "POST"),
-		h.MenusEditDrawer).Name("admin.system.menusEdit")
-
-	adminPages.Group("").Fragment().POST("/menus/create", mw.CasbinMiddlewareForPath("/api/menu/create"), h.MenusCreate).Name("admin.system.menusCreate")
-
-	adminPages.Group("").Fragment().POST("/menus/update", mw.CasbinMiddlewareForPath("/api/menu/update"), h.MenusUpdate).Name("admin.system.menusUpdate")
-
-	adminPages.Group("").Fragment().POST("/menus/delete", mw.CasbinMiddlewareForPath("/api/menu/delete"), h.MenusDelete).Name("admin.system.menusDelete")
-
-	adminPages.Group("").Fragment().POST("/menus/bulk-delete", mw.CasbinMiddlewareForPath("/api/menu/delete"), h.MenusBulkDelete).Name("admin.system.menusBulkDelete")
-
-	adminPages.GET("/permissions", mw.PageAuthz("/api/permission/list"),
-		h.PermissionsPage).Name("admin.system.permissions")
-
-	adminPages.Group("").Fragment().GET("/permissions/new",
-		mw.PageAuthzAs("/api/permission/create", "POST"),
-		h.PermissionsNewDrawer).Name("admin.system.permissionsNew")
-
-	adminPages.Group("").Fragment().GET("/permissions/edit",
-		mw.PageAuthzAs("/api/permission/update", "POST"),
-		h.PermissionsEditDrawer).Name("admin.system.permissionsEdit")
-
-	adminPages.Group("").Fragment().POST("/permissions/create", mw.CasbinMiddlewareForPath("/api/permission/create"), h.PermissionsCreate).Name("admin.system.permissionsCreate")
-
-	adminPages.Group("").Fragment().POST("/permissions/update", mw.CasbinMiddlewareForPath("/api/permission/update"), h.PermissionsUpdate).Name("admin.system.permissionsUpdate")
-
-	adminPages.Group("").Fragment().POST("/permissions/delete", mw.CasbinMiddlewareForPath("/api/permission/delete"), h.PermissionsDelete).Name("admin.system.permissionsDelete")
-
-	adminPages.Group("").Fragment().POST("/permissions/bulk-delete", mw.CasbinMiddlewareForPath("/api/permission/delete"), h.PermissionsBulkDelete).Name("admin.system.permissionsBulkDelete")
+	mw.GuardPage(adminPages.GET("/menus", h.MenusPage).Name("admin.system.menus"), "/api/menu/tree")
+	forms := adminPages.Group("").Fragment()
+	mw.GuardPageAs(forms.GET("/menus/new", h.MenusNewDrawer).Name("admin.system.menusNew"), "/api/menu/create", http.MethodPost)
+	mw.GuardPageAs(forms.GET("/menus/edit", h.MenusEditDrawer).Name("admin.system.menusEdit"), "/api/menu/update", http.MethodPost)
+	mw.GuardFragment(forms.POST("/menus/create", h.MenusCreate).Name("admin.system.menusCreate"), "/api/menu/create")
+	mw.GuardFragment(forms.POST("/menus/update", h.MenusUpdate).Name("admin.system.menusUpdate"), "/api/menu/update")
+	mw.GuardFragment(forms.POST("/menus/delete", h.MenusDelete).Name("admin.system.menusDelete"), "/api/menu/delete")
+	mw.GuardFragment(forms.POST("/menus/bulk-delete", h.MenusDelete).Name("admin.system.menusBulkDelete"), "/api/menu/delete")
 
 	adminPages.GET("/datarules",
 		mw.PageAuthz("/api/datarule/list"),

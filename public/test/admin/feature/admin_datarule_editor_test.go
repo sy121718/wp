@@ -45,7 +45,7 @@ func TestAdminDataruleEditorPageUsesLocalTemplates(t *testing.T) {
 		t.Fatal(err)
 	}
 	svc := adminservice.NewService(db)
-	h := adminhttp.NewHandleWithDeps(svc, svc, svc, svc, svc)
+	h := adminhttp.NewHandleWithDeps(svc, svc, svc, svc)
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })

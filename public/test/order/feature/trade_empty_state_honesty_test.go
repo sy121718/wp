@@ -14,7 +14,6 @@ import (
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 
-	"go_wp/internal/middleware/adminctx"
 	orderenums "go_wp/internal/module/order/enums"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	orderservice "go_wp/internal/module/order/service"
@@ -56,10 +55,6 @@ func newTradePageEnv(t *testing.T) *tradePageEnv {
 
 	engine := web.New(nil)
 
-	engine.Use(func(c *web.Ctx) {
-		c.Set(adminctx.PermSetKey, map[string]bool{"order:create": true})
-		c.Next()
-	})
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们失败会落成空响应。
 	pageview.InstallOnRouter(engine)
@@ -378,10 +373,7 @@ func newOrderCreatePageEnv(t *testing.T) *orderCreatePageEnv {
 	}
 	projects := projectservice.NewService(f.db)
 	engine := web.New(nil)
-	engine.Use(func(c *web.Ctx) {
-		c.Set(adminctx.PermSetKey, map[string]bool{"order:create": true})
-		c.Next()
-	})
+
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "internal/templates"), true))
 	// 生产装配在基础层挂失败出口与请求取词；缺了它们失败会落成空响应。
 	pageview.InstallOnRouter(engine)

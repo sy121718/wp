@@ -123,7 +123,7 @@ func TestPrepareFragmentSkipsNavTreeAndUserShell(t *testing.T) {
 		rec := httptest.NewRecorder()
 		c := webtest.Context(nil, rec)
 		c.SetRequest(httptest.NewRequest(http.MethodGet, path, nil))
-		c.Set(PermSetKey, map[string]bool{"order.view": true})
+
 		if isFrag {
 			c.Protocol = web.ProtocolHTMLFragment
 			c.Set(ctxFragment, true)
@@ -145,8 +145,9 @@ func TestPrepareFragmentSkipsNavTreeAndUserShell(t *testing.T) {
 	if frag["csrf_token"] != "csrf-frag" || frag["jsVer"] != "v-test" {
 		t.Fatalf("PrepareFragment 缺少 csrf_token 或 jsVer: %#v", frag)
 	}
-	if perms, _ := frag["PermSet"].(map[string]bool); !perms["order.view"] {
-		t.Fatalf("PrepareFragment 缺少 PermSet: %#v", frag["PermSet"])
+
+	if _, ok := frag["PermSet"]; ok {
+		t.Fatal("片段不应暴露权限码集合")
 	}
 	if _, ok := frag["t"].(func(string, string, ...any) string); !ok {
 		t.Fatalf("PrepareFragment 缺少取词函数 t: %#v", frag["t"])

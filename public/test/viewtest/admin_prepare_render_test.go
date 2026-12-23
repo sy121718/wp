@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/internal/middleware/adminctx"
 	admindto "go_wp/internal/module/admin/dto"
 	"go_wp/internal/templates"
 	view "go_wp/pkg/view"
@@ -34,7 +33,6 @@ func TestPrepareInjectsShellFactsWithRealPipeline(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRenderWithSet(set))
 	engine.GET("/admin/products", func(c *web.Ctx) {
 
-		c.Set(adminctx.PermSetKey, map[string]bool{"product.list": true})
 		c.Set(view.NavTreeKey, navNodes(prepareRenderNavTree()))
 		c.SetHeader("Cache-Control", "no-store")
 		c.HTML(http.StatusOK, "probe.html", view.PreparePage(c, map[string]any{"Title": "商品"}))

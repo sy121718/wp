@@ -3,18 +3,19 @@
 #
 # 现状：代码里**不写权限码**。鉴权只由数据库决定 ——
 #   · sys_casbin_rule 的 p 策略：p = sub, obj, act, code；obj 是请求路径，act 是方法。
-#     mw.CasbinMiddleware 用 (路径, 方法) enforce，code 不参与判定，只供后台界面展示。
-#   · sys_permission 是权限码目录（code, api_path, api_method），后台授权界面读它。
+#     mw.CasbinMiddleware 用 (路径, 方法) enforce，code 不参与判定，用于内部授权范围。
+#   · sys_resource 统一保存导航入口和授权目标。
 #
 # 于是唯一会静默失败的位置是「路由注册了，但库里没有对应策略行」：那条入口对任何角色都 403
 # （含超管），表现是「接口明明在，点一下就是无权限」。反向同样要防：目录里指向
 # 不存在端点的权限码，授权界面上勾得上、勾了没用。
 #
-# 判据（两条都硬失败）：
+# 判据：
 #   A. 受保护面（/api 下除访客前缀）每条运行时路由都必须命中策略 (obj, act)，
 #      或在源码里由 CasbinMiddlewareForPath 显式指向别的鉴权对象；
-#   B. sys_permission 每条 (api_method, api_path) 必须指向真实运行时路由
+#   B. sys_resource 每条 (api_method, api_path) 必须指向真实运行时路由
 #      （或一个被显式引用的鉴权对象）。
+#   C. 填写了路径的启用内部资源必须有真实入口，具体导航资格由 check-menu-page-binding.sh 核对。
 #
 # 用法：bash scripts/check-permission-gaps.sh
 # 依赖：本地数据库可连（config.yaml 的 database 段）、psql、库结构已按 public/schema 建好。
@@ -188,7 +189,7 @@ if [ -s "$tmp_gap" ]; then
     echo "✗ 以下入口在 /api 下注册，但数据库里没有对应策略行 —— 任何角色（含超管）访问都是 403："
     sed "s/^/    /" "$tmp_gap"
     echo
-    echo "  修法：在 sys_casbin_rule 与 sys_permission 各加一行（一条迁移），"
+    echo "  修法：在 sys_casbin_rule 与 sys_resource 补齐目标，"
     echo "  obj/v1 = 真实路径，act/v2 = 方法，code/v3 = 权限码；后台授权界面据此列出可勾选项。"
     echo "  若这是访客面或认证自助端点（不该走后台鉴权），把前缀加进 VISITOR_PREFIX / AUTH_SELF_PREFIX 并写明理由。"
     exit 1
@@ -207,8 +208,9 @@ fi
 echo "✓ 受保护路由与显式鉴权对象全部有策略行"
 
 # 方向 B：目录里的权限码必须指向真实端点（或一个被显式引用的鉴权对象）。
-psql_q "SELECT DISTINCT upper(api_method) || ' ' || api_path FROM sys_permission
-        WHERE api_path IS NOT NULL AND btrim(api_path) <> '';" | sort -u > "$tmp_perm"
+#   C. 填写了路径的启用内部资源必须有真实入口，具体导航资格由 check-menu-page-binding.sh 核对。
+psql_q "SELECT DISTINCT upper(api_method) || ' ' || api_path FROM sys_resource
+        WHERE type = 2 AND deleted_at IS NULL AND btrim(api_path) <> '';" | sort -u > "$tmp_perm"
 if [ ! -s "$tmp_perm" ]; then
     echo "权限目录为空 —— 无法做方向 B 检查（先确认迁移已执行）。" >&2
     exit 1
@@ -220,9 +222,18 @@ if [ -s "$tmp_gap" ]; then
     echo "✗ 以下权限点指向的路径不在运行时路由表里 —— 授权界面勾了也没用（端点不存在）："
     sed "s/^/    /" "$tmp_gap"
     echo
-    echo "  修法：路由改名/搬走后同步改 sys_permission.api_path 与 sys_casbin_rule.v1（一条迁移），"
+    echo "  修法：路由改名/搬走后同步改 sys_resource.api_path 与 sys_casbin_rule.v1，"
     echo "  或者删掉这条权限点（功能已经下线）。"
     exit 1
 fi
 
-echo "✓ 权限目录与运行时路由双向同源"
+# 方向 C：实际入口与借用的授权对象分开校验，后者可与入口方法、路径均不同。
+psql_q "SELECT DISTINCT upper(method) || ' ' || path FROM sys_resource
+        WHERE type = 2 AND path <> '' AND deleted_at IS NULL AND status = 1;" | sort -u > "$tmp_perm"
+comm -23 "$tmp_perm" "$tmp_routes" > "$tmp_gap"
+if [ -s "$tmp_gap" ]; then
+    echo "✗ 以下内部资源没有已注册入口，请重新选择路由或停用资源："
+    sed 's/^/    /' "$tmp_gap"
+    exit 1
+fi
+echo "✓ 资源入口和授权目标均在运行时注册"

@@ -37,7 +37,7 @@ func (s *Service) AdminActive(ctx context.Context, id uint64) (bool, error) {
 		}
 		return false, err
 	}
-	return row.Status == adminmodel.AdminStatusActive, nil
+	return row != nil && row.Status == adminmodel.AdminStatusActive, nil
 }
 
 // AdminsByIDs 按主键批量读取管理员轻量投影，优先返回非空姓名，其次回落登录账号名。
@@ -397,7 +397,7 @@ func (s *Service) roleHasSuperAdminPermission(ctx context.Context, roleCodes []s
 	if len(roleCodes) == 0 {
 		return false, nil
 	}
-	all, err := s.pm.IsEnabledAll(ctx)
+	all, err := s.mm.EnabledPermissions(ctx)
 	if err != nil {
 		return false, err
 	}
@@ -424,7 +424,7 @@ func (s *Service) roleHasSuperAdminPermission(ctx context.Context, roleCodes []s
 }
 
 func (s *Service) codesCoverAllEnabled(ctx context.Context, codes []string) (bool, error) {
-	all, err := s.pm.IsEnabledAll(ctx)
+	all, err := s.mm.EnabledPermissions(ctx)
 	if err != nil {
 		return false, err
 	}
@@ -684,6 +684,9 @@ func (s *Service) DevLogin(ctx context.Context, username string) (*admindto.Admi
 }
 
 func (s *Service) AdminRoleList(ctx context.Context, req *admindto.AdminRoleListReq) (res *admindto.AdminRoleListResp, err error) {
+	if err := s.requireVisibleAdmin(ctx, req.UserID); err != nil {
+		return nil, err
+	}
 	roleCodes, err := casbin.GetRoleCodesByUserID(strconv.FormatUint(req.UserID, 10))
 	if err != nil {
 		return nil, err
@@ -757,6 +760,9 @@ func (s *Service) AdminRoleSave(ctx context.Context, req *admindto.AdminRoleSave
 }
 
 func (s *Service) AdminMenuList(ctx context.Context, req *admindto.AdminMenuListReq) (res *admindto.AdminMenuListResp, err error) {
+	if err := s.requireVisibleAdmin(ctx, req.UserID); err != nil {
+		return nil, err
+	}
 	userIDStr := strconv.FormatUint(req.UserID, 10)
 
 	directPerms, err := casbin.GetUserDirectPermissions(userIDStr)
@@ -771,7 +777,7 @@ func (s *Service) AdminMenuList(ctx context.Context, req *admindto.AdminMenuList
 
 	var directMenuIDs []uint64
 	if len(directCodes) > 0 {
-		directMenuIDs, err = s.GetIDsByPermissionCodes(ctx, directCodes)
+		directMenuIDs, err = s.mm.ListMenuIDsByPermissionCodes(ctx, directCodes)
 		if err != nil {
 			return nil, err
 		}
@@ -802,7 +808,7 @@ func (s *Service) AdminMenuList(ctx context.Context, req *admindto.AdminMenuList
 		for c := range effectiveCodes {
 			uniqueCodes = append(uniqueCodes, c)
 		}
-		effectiveMenuIDs, err = s.GetIDsByPermissionCodes(ctx, uniqueCodes)
+		effectiveMenuIDs, err = s.mm.ListMenuIDsByPermissionCodes(ctx, uniqueCodes)
 		if err != nil {
 			return nil, err
 		}
@@ -815,60 +821,29 @@ func (s *Service) AdminMenuList(ctx context.Context, req *admindto.AdminMenuList
 }
 
 func (s *Service) AdminMenuSave(ctx context.Context, req *admindto.AdminMenuSaveReq) (res *admindto.AdminMenuSaveResp, err error) {
-	// 授予与本事务的写在同一事务里：先锁住这次要授予的菜单与权限点行，再落 p 策略。
-	//
-	// READ COMMITTED 下「A 读菜单还在 → B 授予后提交 → A 删菜单」是真实反例，
-	// 只在删除端加锁挡不住它 —— 授予端必须锁同一批实体，双方才在同一个锁上排队。
-	// 锁序：菜单与权限点都按各自的 id 升序（见 LockByIDsTx / LockByCodesTx 里的 ORDER BY id），
-	// 与删除端 PermBulkDelete / MenuBulkDelete 一致，两端在同一批行上排同一个队。
-	menuIDs := uniqueIDs(req.MenuIDs)
-
-	var policies [][3]string
 	var changed bool
 	var reloadTaskID int64
 
 	err = s.mm.Transaction(ctx, func(tx *gorm.DB) error {
-		if len(menuIDs) > 0 {
-			lockedMenus, err := s.mm.LockByIDsTx(ctx, tx, menuIDs)
-			if err != nil {
-				return err
-			}
-			if len(lockedMenus) != len(menuIDs) {
-				// 锁不到 = 有菜单在并发里被删掉了。授予这批已经不成立，整体打回。
-				return adminenums.Err(adminenums.ErrMenuNotFound)
-			}
-		}
-
-		codes, err := s.menuPermissionCodesTx(ctx, tx, menuIDs)
+		policies, codes, err := s.resourcePoliciesTx(ctx, tx, req.MenuIDs)
 		if err != nil {
 			return err
 		}
-
 		willBeSuper, err := s.codesCoverAllEnabled(ctx, codes)
 		if err != nil {
 			return err
 		}
-		targetSuper, err := s.IsSuperAdmin(ctx, req.UserID)
+		lockedAdmins, err := s.am.LockByIDsTx(ctx, tx, []uint64{req.UserID})
 		if err != nil {
 			return err
 		}
-		if err = s.requireSuperAdminForSensitiveTarget(ctx, req.OperatorID, willBeSuper || targetSuper); err != nil {
-			return err
+		if len(lockedAdmins) != 1 {
+			return adminenums.Err(adminenums.ErrAdminNotFound)
 		}
 
-		if len(codes) > 0 {
-			// 权限点行也锁住：删除权限点端要能看到「这条码刚被授予」，
-			// 靠的就是同一批 sys_permission 行上的锁，而不是内存 enforcer 的旧副本。
-			lockedPerms, err := s.pm.LockByCodesTx(ctx, tx, codes)
-			if err != nil {
-				return err
-			}
-			if len(lockedPerms) != len(codes) {
-				return adminenums.Err(adminenums.ErrPermissionNotFound)
-			}
-			for _, b := range lockedPerms {
-				policies = append(policies, [3]string{b.APIPath, b.APIMethod, b.PermissionCode})
-			}
+		targetSuper := lockedAdmins[0].IsSuperAdmin()
+		if err = s.requireSuperAdminForSensitiveTarget(ctx, req.OperatorID, willBeSuper || targetSuper); err != nil {
+			return err
 		}
 
 		userIDStr := strconv.FormatUint(req.UserID, 10)
@@ -947,4 +922,15 @@ func stringOrEmpty(v *string) string {
 		return ""
 	}
 	return *v
+}
+
+func (s *Service) requireVisibleAdmin(ctx context.Context, id uint64) error {
+	target, err := s.am.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if target == nil {
+		return adminenums.Err(adminenums.ErrAdminNotFound)
+	}
+	return nil
 }

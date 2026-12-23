@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
@@ -47,9 +46,6 @@ const (
 
 	sessionTabSessions = "sessions"
 	sessionTabModels   = "models"
-
-	permProviderList = "ai:provider_list"
-	permSessionList  = "ai:session_list"
 )
 
 // sessionDetailEventSize 是会话详情先取多少条事件（与列表页的首屏口径一致）。
@@ -97,7 +93,7 @@ func (h *Handle) OverviewPage(c *web.Ctx) {
 	_, filter := sessionPageQueryOf(req)
 	view := &aidto.SessionListPageResp{Filter: filter, Keyword: filter.Keyword, Status: filter.Status}
 	facts := pageview.PageFacts(c)
-	view.CSRFToken, view.PermSet = facts.CSRFToken, facts.PermSet
+	view.CSRFToken = facts.CSRFToken
 	if err := h.attachSessionUsage(c.Request().Context(), view, filter); err != nil {
 		aiPageFail(c, err)
 		return
@@ -110,9 +106,9 @@ func (h *Handle) ProvidersPage(c *web.Ctx) {
 	ctx := c.Request().Context()
 	view := &aidto.SessionListPageResp{}
 	facts := pageview.PageFacts(c)
-	view.CSRFToken, view.PermSet = facts.CSRFToken, facts.PermSet
-	view.CanViewModels = sessionCan(c, permProviderList)
-	view.CanViewSessions = sessionCan(c, permSessionList)
+	view.CSRFToken = facts.CSRFToken
+	view.CanViewModels = pageview.CanAccess(c, "/api/ai/provider/list", "GET")
+	view.CanViewSessions = pageview.CanAccess(c, "/api/ai/session/list", "GET")
 	if err := h.attachProviderCards(ctx, view); err != nil {
 		aiPageFail(c, err)
 		return
@@ -197,8 +193,8 @@ func (h *Handle) sessionsPageView(c *web.Ctx, req *aidto.SessionListReq,
 	forcedTab string, page int, filter aidto.SessionQuery, rows []aidto.Session, total int64,
 	ownerID int64, basePath string, mineOnly bool) *aidto.SessionListPageResp {
 	ctx := c.Request().Context()
-	canModels := sessionCan(c, permProviderList)
-	canSessions := sessionCan(c, permSessionList)
+	canModels := pageview.CanAccess(c, "/api/ai/provider/list", "GET")
+	canSessions := pageview.CanAccess(c, "/api/ai/session/list", "GET")
 	if mineOnly {
 		canModels = false
 		canSessions = true
@@ -304,18 +300,6 @@ func sessionTabOf(raw string) string {
 	return sessionTabModels
 }
 
-func sessionCan(c *web.Ctx, code string) bool {
-	v, ok := c.Get(adminctx.PermSetKey)
-	if !ok {
-		return false
-	}
-	set, ok := v.(map[string]bool)
-	if !ok {
-		return false
-	}
-	return set[code]
-}
-
 // attachSessionsBlocks 逐块补齐列表页事实；任一步失败都交回调用方统一出口。
 func (h *Handle) attachSessionsBlocks(c *web.Ctx, ctx context.Context,
 	v *aidto.SessionListPageResp, rows []aidto.Session, total int64, page int,
@@ -325,7 +309,7 @@ func (h *Handle) attachSessionsBlocks(c *web.Ctx, ctx context.Context,
 
 	// 请求事实由 adminctx 提供，这里只取不派生。
 	facts := pageview.PageFacts(c)
-	v.CSRFToken, v.PermSet = facts.CSRFToken, facts.PermSet
+	v.CSRFToken = facts.CSRFToken
 
 	if err := h.attachSessionUsage(ctx, v, filter); err != nil {
 		return err
@@ -439,7 +423,7 @@ func (h *Handle) attachProviders(ctx context.Context, v *aidto.SessionListPageRe
 	cards := make([]any, 0, len(list))
 	for i := range list {
 		cards = append(cards, pageview.ViewMap(cardData(aidto.ProviderCardBase{
-			CSRFToken: v.CSRFToken, PermSet: v.PermSet,
+			CSRFToken: v.CSRFToken,
 		}, list[i], aiservice.BuiltinBaseURL(list[i].ProviderKey))))
 	}
 	v.ProviderCards = cards

@@ -1,24 +1,4 @@
-/* ui/perm-tree.js — 控件：角色权限分配树（父子联动 / 折叠 / 搜索 / 勾选计数）。
- *
- * 权限树由 HTMX 按需读取 Jet 片段，抽屉片段禁止携带脚本。
- * 交换完成后共享桥广播内容就绪事件，由 WBUI 扫描认领本控件。
- *
- * 锚点是 data-perm-tree 而不是固定 id：抽屉关一次就把 DOM 全丢了，再打开是全新的一棵，
- * 用属性锚点才能在同一页里反复初始化。幂等标记**落在树容器上** —— 容器每次重建
- * （抽屉 body 被 innerHTML 清空），所以不会漏初始化；这点与「htmx 复用容器只换内容」
- * 的场景不同（那种情况必须把标记落在内容节点上）。
- *
- * 不变式只有一条：**子勾 ⇒ 父勾**。服务端保存时同样补齐（withAncestorMenuIDs），
- * 所以这里的联动是即时反馈而不是唯一防线 —— 脚本没跑（禁用 JS / 加载失败）时片段
- * 仍然显示正确的勾选态，提交上去的数据也会被服务端补正。
- *
- * 两个方向的动作不对称，这是刻意的：
- *   - 勾选子项 → 向上补齐祖先（补的是「入口」，不是新能力，安全）；
- *   - 取消父项 → 整棵子树一起取消（不这么做就会造出「子勾着、父没勾」的非法状态，
- *     提交后又被服务端补齐回来，表现为「取消父级点了没反应」）。
- * 反方向的「勾父项自动勾全部子项」不实现：那等于一次「页面管理」顺手给出
- * 「删除页面 / 发布页面」—— 权限系统最不该有的默认行为。
- */
+/* 资源授权逐项选择，层级仅用于展示与搜索。 */
 (function (global: WBUIGlobalHost) {
     'use strict';
 
@@ -36,51 +16,10 @@
             var boxes = Array.prototype.slice.call(tree.querySelectorAll<HTMLInputElement>('[data-perm-node]')) as HTMLInputElement[];
             if (!boxes.length) { return; }
 
-            // 三张查找表都以 data-* 文本为键。
-            var boxById: Record<string, HTMLInputElement> = Object.create(null);
             var rowById: Record<string, HTMLElement> = Object.create(null);
-            var childBoxes: Record<string, HTMLInputElement[]> = Object.create(null);
-            boxes.forEach(function (box) {
-                var id = box.getAttribute('data-id') as string;
-                var parent = box.getAttribute('data-parent') as string;
-                boxById[id] = box;
-                (childBoxes[parent] = childBoxes[parent] || []).push(box);
-            });
             rows.forEach(function (row) { rowById[row.getAttribute('data-perm-row') as string] = row; });
 
-            /* disabled 的勾选框（管理员的「来自角色」继承项）不参与任何联动：
-               它们**不提交**，勾了也不产生授权、取消了也不撤销任何东西 —— 让它们跟着联动
-               只会制造「看起来取消了、其实没有」的假象。 */
-            function checkAncestors(box: HTMLInputElement) {
-                var parent = box.getAttribute('data-parent');
-                while (parent && parent !== '0' && boxById[parent]) {
-                    if (!boxById[parent].disabled) { boxById[parent].checked = true; }
-                    parent = boxById[parent].getAttribute('data-parent');
-                }
-            }
-
-            function uncheckSubtree(box: HTMLInputElement) {
-                if (box.disabled) { return; }
-                box.checked = false;
-                (childBoxes[box.getAttribute('data-id') as string] || []).forEach(uncheckSubtree);
-            }
-
-            /* 部分选中标记：父项自己在授权集合里（check 为真），但还有子项没勾。
-               刻意不用 checkbox 的 indeterminate：那会让一个「确实已授权」的父项看起来没勾，
-               而它保存后不仅保留，还会把权限码写进策略。小圆点只表示「没选全」。 */
-            function refreshPartial() {
-                rows.forEach(function (row) { row.removeAttribute('data-partial'); });
-                rows.slice().sort(function (a, b) {
-                    return Number(b.getAttribute('data-depth')) - Number(a.getAttribute('data-depth'));
-                }).forEach(function (row) {
-                    var box = row.querySelector<HTMLInputElement>('[data-perm-node]');
-                    if (!box || !box.checked) { return; }
-                    var kids = childBoxes[box.getAttribute('data-id') as string] || [];
-                    if (!kids.length) { return; }
-                    for (var i = 0; i < kids.length; i++) {
-                        if (!kids[i].checked) { row.setAttribute('data-partial', '1'); return; }
-                    }
-                });
+            function refreshSelection() {
                 refreshCount();
                 refreshGroupCounts();
             }
@@ -90,7 +29,7 @@
             var countEl = form.querySelector<HTMLElement>('[data-selected-count]');
 
             /* 勾选计数：与权限树同源，任何改变勾选的路径都必须过这里
-               （父子联动的 change、全选 / 清空、初始渲染）。{n} 由 data-selected-template 提供，
+               （单项 change、全选 / 清空、初始渲染）。{n} 由 data-selected-template 提供，
                与列表页批量条（admin.js 的 refresh）同一约定。
                aria-live="polite" 让勾选变化被读屏播报，用户不必回头去找计数。 */
             function refreshCount() {
@@ -158,13 +97,10 @@
 
             boxes.forEach(function (box) {
                 box.addEventListener('change', function () {
-                    if (box.checked) { checkAncestors(box); } else { uncheckSubtree(box); }
-                    refreshPartial();
+                    refreshSelection();
                 });
             });
 
-            // 组全选 / 组清空走同一套联动入口：全选后仍补祖先（组内目录已经是祖先，跨组不会漏），
-            // 清空直接整组置 false 再 refreshPartial —— 不逐个走 uncheckSubtree，避免 O(n²)。
             tree.addEventListener('click', function (e) {
                 var target = e.target instanceof Element ? e.target : null;
                 var btn = target && target.closest ? target.closest('[data-perm-group-all], [data-perm-group-none]') : null;
@@ -175,9 +111,8 @@
                 boxesIn(group as HTMLElement).forEach(function (box) {
                     if (box.disabled) { return; }
                     box.checked = check;
-                    if (check) { checkAncestors(box); }
                 });
-                refreshPartial();
+                refreshSelection();
             });
 
             // elementOf 事件目标收窄：只有 Element 才有 closest。
@@ -196,7 +131,7 @@
 
             function setAll(checked: boolean) {
                 boxes.forEach(function (box) { if (!box.disabled) { box.checked = checked; } });
-                refreshPartial();
+                refreshSelection();
             }
 
             function collapseAll(on: boolean) {
@@ -245,7 +180,7 @@
             });
             applyVisibility();
 
-            refreshPartial();
+            refreshSelection();
         });
     }
 

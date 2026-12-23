@@ -122,7 +122,7 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 
 - 后台页面：`mw.PageAuthz(obj)` / `mw.PageAuthzAs(obj, act)`；API：`mw.CasbinMiddlewareForPath(obj)`。
 - 协议由路由链式声明：`.Page()`（整页 HTML）/`.Fragment()`（局部 HTML）/`.JSON()`（数据消费者）/`.Stream()`；Handler 统一 `func(c *web.Ctx) (web.Result, error)`。
-- **代码里不写权限码**：新入口在 `public/schema/tables/sys_permission.sql` 与 `sys_casbin_rule.sql` 各补一行。
+- **代码里不写权限码**：新入口在 `public/schema/tables/sys_resource.sql` 与 `sys_casbin_rule.sql` 各补一行。
 - 门禁：`bash scripts/check-permission-gaps.sh`（需要本地库）。
 
 ### 后台路由命名与模板 `route()`
@@ -238,7 +238,7 @@ Redis 侧的两个补强原语：
 1. 运行 `go run ./cmd/make-module <name>` 生成六件套、后台列表/表单模板桩与 schema/词条分片；再按命令打印的接线与权限提示补齐组合根与 `sys_*` 数据。
 2. `internal/routers` 显式 `New`/`Link`/`Setup` 接线（不反射、不全局单例）。
 3. `public/schema/tables/<mod>.sql` 建表；`public/lang/{zh-CN,en-US}/<mod>.json` 维护系统词条默认源（改动后执行 `go run ./cmd/lang-seed --accept --write`）。
-4. 权限：`sys_permission.sql` + `sys_casbin_rule.sql` 各补入口行；必要时补 `sys_menus.sql`。
+4. 权限：`sys_resource.sql` + `sys_casbin_rule.sql` 登记资源与策略。可见导航与授权共用资源定义。
 5. 后台页面按 [docs/ui-components.md](../ui-components.md) 写；写端点用 `binding.Form/JSON` + `(web.Result, error)` 出口。
 6. 验收：
 

@@ -1,6 +1,6 @@
 {{import "nav-nodes.html"}}
 {* admin/partials/sidebar.html — 后台侧边栏：一级图标栏（顶层分组）+ 二级递归树。
-   数据：.NavItems（原始授权菜单树，真源是 sys_menus 表）与 .NavCurrentPath（当前路径）；
+   数据：.NavItems（原始授权菜单树，真源是 sys_resource 表）与 .NavCurrentPath（当前路径）；
    激活、展开、首链接由公共模板函数 navActive / navOpen / navFirstURL 计算，
    后端只交原始菜单、身份、权限与请求事实。.SidebarPinned 来自 cookie；初始态始终展开。
    一级项两种形态：有 Nodes 即目录（点击直接落到该分组第一个可导航的二级菜单；点当前所在分组 = 收起/展开侧栏），无 Nodes 有 Path 即直接链接（点击导航）。
@@ -12,18 +12,31 @@
     <div class="rail-brand">go_wp</div>
     {{if .["NavItems"]}}
     {{range _, g := .["NavItems"]}}
-    {{if len(g.Children) > 0}}
+    {{if len(g.Children) > 0 && (g.Placeholder || navFirstURL(g) == "")}}
+    <button type="button" class="rail-btn" popovertarget="nav-links-{{g.ID}}">
+        {{if g.Icon}}{{icon(g.Icon)}}{{else}}{{icon("link")}}{{end}}
+        {{if g.TitleKey}}{{t(g.TitleKey, g.Title)}}{{else}}{{g.Title}}{{end}}
+    </button>
+    <div popover id="nav-links-{{g.ID}}" class="nav-links">
+        {{yield navNodes(nodes=g.Children, depth=0, owner="", currentPath=.["NavCurrentPath"])}}
+    </div>
+    {{else if len(g.Children) > 0}}
     {* 目录：点击展开/收起二级栏 *}
     <button type="button" class="rail-btn{{if navBranchActive(g, navOwner(.["NavItems"], .["NavCurrentPath"]))}} is-active{{end}}" data-group="{{g.ID}}" data-first-url="{{navFirstURL(g)}}" aria-expanded="{{if navBranchActive(g, navOwner(.["NavItems"], .["NavCurrentPath"]))}}true{{else}}false{{end}}" title="{{if g.TitleKey}}{{t(g.TitleKey, g.Title)}}{{else}}{{g.Title}}{{end}}">
-        {* 图标名来自 sys_menus.icon（Lucide 名，与 static/js/icons.js 同源的表）。
+        {* 图标名来自 sys_resource.icon（Lucide 名，与 static/js/icons.js 同源的表）。
            公共 icon() 只输出受控 SVG，未知名返回空，这里显式退回目录里的固定图标。 *}
         {{if g.Icon}}{{ icon(g.Icon) }}{{else}}{{ icon("settings") }}{{end}}
         {{if g.TitleKey}}{{t(g.TitleKey, g.Title)}}{{else}}{{g.Title}}{{end}}
     </button>
+    {{else if g.Path == ""}}
+    <span class="rail-btn" aria-disabled="true">
+        {{if g.Icon}}{{icon(g.Icon)}}{{else}}{{icon("settings")}}{{end}}
+        {{if g.TitleKey}}{{t(g.TitleKey, g.Title)}}{{else}}{{g.Title}}{{end}}
+    </span>
     {{else}}
     {* 直接链接：一级项直接导航（如仪表盘），不展开二级栏 *}
-    <a class="rail-btn{{if navBranchActive(g, navOwner(.["NavItems"], .["NavCurrentPath"]))}} is-active{{end}}" href="{{ safeURL((g.Path)) }}"{{if navActive(g, .["NavCurrentPath"])}} aria-current="page"{{end}} title="{{if g.TitleKey}}{{t(g.TitleKey, g.Title)}}{{else}}{{g.Title}}{{end}}">
-        {* 图标名来自 sys_menus.icon（Lucide 名，与 static/js/icons.js 同源的表）。
+    <a class="rail-btn{{if navBranchActive(g, navOwner(.["NavItems"], .["NavCurrentPath"]))}} is-active{{end}}" href="{{ safeURL((g.Path)) }}"{{if navExternal(g.Path)}} target="_blank" rel="noopener noreferrer"{{end}}{{if navActive(g, .["NavCurrentPath"])}} aria-current="page"{{end}} title="{{if g.TitleKey}}{{t(g.TitleKey, g.Title)}}{{else}}{{g.Title}}{{end}}">
+        {* 图标名来自 sys_resource.icon（Lucide 名，与 static/js/icons.js 同源的表）。
            公共 icon() 只输出受控 SVG，未知名返回空，这里显式退回目录里的固定图标。 *}
         {{if g.Icon}}{{ icon(g.Icon) }}{{else}}{{ icon("settings") }}{{end}}
         {{if g.TitleKey}}{{t(g.TitleKey, g.Title)}}{{else}}{{g.Title}}{{end}}

@@ -8,7 +8,7 @@
 #   1. 库必须可连，sys_baseline 不存在或只有一行（一行时需 --refresh）；
 #   2. 结构与「空库载入 public/schema 再跑 -migrate-only 的临时库」一致
 #      （两侧都是 pg_dump 输出，月分区与 deparse 差异已归一；现有库多出的表会被点名）；
-#   3. 必需业务键齐备：词条 (item_key, lang)、权限 (permission_code)、菜单 (非空 permission_code)
+#   3. 必需业务键齐备：词条 (item_key, lang)、资源 (非空 permission_code)
 #      在仓库系统数据里的每一个键都必须存在于现有库。
 #
 # 用法：
@@ -241,8 +241,7 @@ SQL
   echo "  ✓ $tbl：仓库键全部存在"
 }
 check_required_keys sys_i18n item_key,lang || true
-check_required_keys sys_permission permission_code || true
-check_required_keys sys_menus permission_code 'AND b.permission_code IS NOT NULL' || true
+check_required_keys sys_resource permission_code 'AND b.permission_code IS NOT NULL' || true
 check_required_keys sys_role role_code || true
 check_required_keys sys_casbin_rule ptype,v0,v1,v2 'AND b.v0 IS NOT NULL AND b.v1 IS NOT NULL AND b.v2 IS NOT NULL' || true
 if [ "$key_check_failed" -ne 0 ]; then

@@ -106,9 +106,8 @@ func checkModuleWiring(root, module string) moduleCheckReport {
 
 	report.Items = append(report.Items, checkRouterWiring(root, module))
 
-	report.Items = append(report.Items, checkSQLModulePrefix(root, "sql_sys_permission", "public/schema/tables/sys_permission.sql", module))
+	report.Items = append(report.Items, checkSQLModulePrefix(root, "sql_sys_resource", "public/schema/tables/sys_resource.sql", module))
 	report.Items = append(report.Items, checkSQLModulePrefix(root, "sql_sys_casbin_rule", "public/schema/tables/sys_casbin_rule.sql", module))
-	report.Items = append(report.Items, checkSQLModulePrefix(root, "sql_sys_menus", "public/schema/tables/sys_menus.sql", module))
 
 	return report
 }

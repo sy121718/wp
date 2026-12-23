@@ -288,10 +288,9 @@ func TestRoleMenuSaveSuccess(t *testing.T) {
 
 	code := "rolemenu_" + uniq("")
 	roleID := createRole(t, e, "rm_"+uniq(""), "菜单角色")
-	permID := createPerm(t, e, code, "/api/rolemenu")
+	menuID := createPerm(t, e, code, "/api/rolemenu")
 
 	createPerm(t, e, "bg_"+uniq(""), "/api/background")
-	menuID := createMenuWithPerm(t, e, permID, code)
 
 	res, err := e.svc.RoleMenuSave(ctx, &admindto.RoleMenuSaveReq{
 		RoleID: roleID, MenuIDs: []uint64{menuID},
@@ -395,21 +394,4 @@ func (e *env) dbGetRole(id uint64) (*adminmodel.RoleEntity, error) {
 	var role adminmodel.RoleEntity
 	err := e.db.First(&role, id).Error
 	return &role, err
-}
-
-func createMenuWithPerm(t *testing.T, e *env, _ uint64, code string) uint64 {
-	t.Helper()
-	err := e.svc.MenuCreate(context.Background(), &admindto.MenuCreateReq{
-		Title:           "测试菜单 " + uniq(""),
-		Type:            adminmodel.MenuTypeMenu,
-		Path:            "/test/menu",
-		PermissionCodes: []string{code},
-		Status:          1,
-	})
-	wantErr(t, err, "")
-	var menu adminmodel.MenuEntity
-	if err := e.db.Where("title LIKE ?", "测试菜单%").Order("id DESC").First(&menu).Error; err != nil {
-		t.Fatalf("查询菜单失败: %v", err)
-	}
-	return menu.ID
 }

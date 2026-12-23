@@ -114,9 +114,9 @@ func TestAdminBulkDeleteAllOrNothingAcrossEntities(t *testing.T) {
 	})
 
 	t.Run("菜单：全成 / 混不存在整批回滚 / 系统菜单打回", func(t *testing.T) {
-		menuOK := &adminmodel.MenuEntity{Title: "可删菜单", Type: 2, Status: 1}
-		menuKeep := &adminmodel.MenuEntity{Title: "保留菜单", Type: 2, Status: 1}
-		menuSys := &adminmodel.MenuEntity{Title: "系统菜单", Type: 2, Status: 1, IsSystem: 1}
+		menuOK := &adminmodel.MenuEntity{Title: "可删菜单", Type: 1, Status: 1}
+		menuKeep := &adminmodel.MenuEntity{Title: "保留菜单", Type: 1, Status: 1}
+		menuSys := &adminmodel.MenuEntity{Title: "系统菜单", Type: 1, Status: 1, IsSystem: 1}
 		p.create(menuOK)
 		p.create(menuKeep)
 		p.create(menuSys)
@@ -124,83 +124,38 @@ func TestAdminBulkDeleteAllOrNothingAcrossEntities(t *testing.T) {
 		if err := p.svc.MenuDelete(p.ctx, &admindto.MenuDeleteReq{IDs: []uint64{menuOK.ID}}); err != nil {
 			t.Fatalf("全成路径删除失败: %v", err)
 		}
-		if left := p.count("sys_menus", "id = ? AND deleted_at IS NULL", menuOK.ID); left != 0 {
+		if left := p.count("sys_resource", "id = ? AND deleted_at IS NULL", menuOK.ID); left != 0 {
 			t.Fatalf("删除后仍有 %d 行（软删未生效）", left)
 		}
 
 		err := p.svc.MenuDelete(p.ctx, &admindto.MenuDeleteReq{IDs: []uint64{menuKeep.ID, missing}})
 		requireBlockedOne(t, err, adminenums.ErrMenuNotFound, http.StatusNotFound)
-		if left := p.count("sys_menus", "id = ? AND deleted_at IS NULL", menuKeep.ID); left != 1 {
+		if left := p.count("sys_resource", "id = ? AND deleted_at IS NULL", menuKeep.ID); left != 1 {
 			t.Fatalf("整批回滚后合法菜单应仍在，实际 %d 行", left)
 		}
 
 		err = p.svc.MenuDelete(p.ctx, &admindto.MenuDeleteReq{IDs: []uint64{menuSys.ID}})
 		requireBlockedOne(t, err, adminenums.ErrMenuIsSystem, http.StatusConflict)
-		if left := p.count("sys_menus", "id = ? AND deleted_at IS NULL", menuSys.ID); left != 1 {
+		if left := p.count("sys_resource", "id = ? AND deleted_at IS NULL", menuSys.ID); left != 1 {
 			t.Fatalf("系统菜单应保留，实际 %d 行", left)
 		}
 	})
 
-	t.Run("权限点：全成 / 混不存在整批回滚 / 被角色绑定打回 / 被菜单引用打回", func(t *testing.T) {
-		permOK := &adminmodel.PermissionEntity{
-			PermissionCode: "bk.perm.ok", PermissionName: "可删权限", Module: "admin",
-			APIPath: "/bk/ok", APIMethod: "GET", Status: 1,
-		}
-		permKeep := &adminmodel.PermissionEntity{
-			PermissionCode: "bk.perm.keep", PermissionName: "保留权限", Module: "admin",
-			APIPath: "/bk/keep", APIMethod: "GET", Status: 1,
-		}
-		p.create(permOK)
-		p.create(permKeep)
-
-		if _, err := p.svc.PermDelete(p.ctx, &admindto.PermDeleteReq{IDs: []uint64{permOK.ID}}); err != nil {
-			t.Fatalf("全成路径删除失败: %v", err)
-		}
-		if left := p.count("sys_permission", "id = ?", permOK.ID); left != 0 {
-			t.Fatalf("删除后仍有 %d 行", left)
-		}
-
-		_, err := p.svc.PermDelete(p.ctx, &admindto.PermDeleteReq{IDs: []uint64{permKeep.ID, missing}})
-		requireBlockedOne(t, err, adminenums.ErrPermissionNotFound, http.StatusNotFound)
-		if left := p.count("sys_permission", "id = ?", permKeep.ID); left != 1 {
-			t.Fatalf("整批回滚后合法权限应仍在，实际 %d 行", left)
-		}
-
-		// 被角色绑定：写一条真实的 p 策略指向这个权限码，删除必须 409。
-		permAssigned := &adminmodel.PermissionEntity{
-			PermissionCode: "bk.perm.assigned", PermissionName: "被绑定权限", Module: "admin",
-			APIPath: "/bk/assigned", APIMethod: "POST", Status: 1,
-		}
+	t.Run("已授权资源不能删除", func(t *testing.T) {
+		code := "bk.perm.assigned"
+		permAssigned := &adminmodel.MenuEntity{PermissionCode: &code, Title: "已授权", Type: 2, Path: "/bk/assigned", Method: "POST", APIPath: "/bk/assigned", APIMethod: "POST", Status: 1, IsHidden: 1}
 		p.create(permAssigned)
 		p.create(&adminmodel.RoleEntity{RoleCode: "bk_role_holder", RoleName: "持有角色", IsSystem: 0})
 		p.create(&casbin.CasbinRule{
 			Ptype: "p", V0: "bk_role_holder",
-			V1: permAssigned.APIPath, V2: permAssigned.APIMethod, V3: permAssigned.PermissionCode,
+			V1: permAssigned.APIPath, V2: permAssigned.APIMethod, V3: code,
 		})
-		_, err = p.svc.PermDelete(p.ctx, &admindto.PermDeleteReq{IDs: []uint64{permAssigned.ID}})
+		err := p.svc.MenuDelete(p.ctx, &admindto.MenuDeleteReq{IDs: []uint64{permAssigned.ID}})
 		requireBlockedOne(t, err, adminenums.ErrPermissionAssigned, http.StatusConflict)
-		if left := p.count("sys_permission", "id = ?", permAssigned.ID); left != 1 {
+		if left := p.count("sys_resource", "id = ? AND deleted_at IS NULL", permAssigned.ID); left != 1 {
 			t.Fatalf("被角色绑定的权限应保留，实际 %d 行", left)
 		}
 
-		// 被菜单引用：写一行 sys_menu_permission，删除必须 409。
-		permInMenu := &adminmodel.PermissionEntity{
-			PermissionCode: "bk.perm.inmenu", PermissionName: "菜单引用权限", Module: "admin",
-			APIPath: "/bk/inmenu", APIMethod: "GET", Status: 1,
-		}
-		p.create(permInMenu)
-		menuHolder := &adminmodel.MenuEntity{Title: "引用菜单", Type: 2, Status: 1}
-		p.create(menuHolder)
-		if err := p.db.WithContext(p.ctx).Table("sys_menu_permission").Create(map[string]any{
-			"menu_id": menuHolder.ID, "permission_code": permInMenu.PermissionCode,
-		}).Error; err != nil {
-			t.Fatalf("写菜单权限绑定失败: %v", err)
-		}
-		_, err = p.svc.PermDelete(p.ctx, &admindto.PermDeleteReq{IDs: []uint64{permInMenu.ID}})
-		requireBlockedOne(t, err, adminenums.ErrMenuReferenced, http.StatusConflict)
-		if left := p.count("sys_permission", "id = ?", permInMenu.ID); left != 1 {
-			t.Fatalf("被菜单引用的权限应保留，实际 %d 行", left)
-		}
 	})
 
 	t.Run("数据规则：全成 / 混不存在整批回滚", func(t *testing.T) {
@@ -264,7 +219,7 @@ func TestAdminBulkDeleteAllOrNothingAcrossEntities(t *testing.T) {
 func TestAdminBulkDeleteIllegalIDsRejectedWholeBatch(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	svc := adminservice.NewService(db)
-	h := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil)
+	h := adminhttp.NewHandleWithDeps(nil, svc, nil, nil)
 
 	engine := web.New(nil)
 	engine.POST("/admin/roles/bulk-delete", h.RolesBulkDelete)

@@ -13,8 +13,6 @@ import (
 	"go_wp/internal/module/admin/enums"
 	"go_wp/internal/module/admin/model"
 	"go_wp/pkg/casbin"
-	"go_wp/pkg/logger"
-	"go_wp/pkg/utils"
 )
 
 var pureNumericPattern = regexp.MustCompile(`^[0-9]+$`)
@@ -236,16 +234,10 @@ func (s *Service) RoleMenuList(ctx context.Context, req *admindto.RoleMenuListRe
 		codes = append(codes, p[2])
 	}
 
-	menuIDs, err := s.GetIDsByPermissionCodes(ctx, codes)
+	menuIDs, err := s.mm.ListMenuIDsByPermissionCodes(ctx, codes)
 	if err != nil {
 		return nil, err
 	}
-
-	all, err := s.mm.ListAll(ctx)
-	if err != nil {
-		return nil, err
-	}
-	menuIDs = withAncestorMenuIDs(all, menuIDs)
 
 	return &admindto.RoleMenuListResp{MenuIDs: menuIDs}, nil
 }
@@ -266,28 +258,10 @@ func (s *Service) RoleMenuSave(ctx context.Context, req *admindto.RoleMenuSaveRe
 			return adminenums.Err(adminenums.ErrRoleNotFound)
 		}
 
-		// 祖先菜单要一并授予，算它需要看全量菜单；锁的是本事务里真正会受影响的那批。
-		all, err := s.mm.ListAllTx(ctx, tx)
+		policies, codes, err := s.resourcePoliciesTx(ctx, tx, req.MenuIDs)
 		if err != nil {
 			return err
 		}
-		menuIDs := withAncestorMenuIDs(all, req.MenuIDs)
-
-		if len(menuIDs) > 0 {
-			lockedMenus, err := s.mm.LockByIDsTx(ctx, tx, menuIDs)
-			if err != nil {
-				return err
-			}
-			if len(lockedMenus) != len(menuIDs) {
-				return adminenums.Err(adminenums.ErrMenuNotFound)
-			}
-		}
-
-		codes, err := s.menuPermissionCodesTx(ctx, tx, menuIDs)
-		if err != nil {
-			return err
-		}
-
 		willBeSuper, err := s.codesCoverAllEnabled(ctx, codes)
 		if err != nil {
 			return err
@@ -298,20 +272,6 @@ func (s *Service) RoleMenuSave(ctx context.Context, req *admindto.RoleMenuSaveRe
 		}
 		if err = s.requireSuperAdminForSensitiveTarget(ctx, req.OperatorID, willBeSuper || roleSuper); err != nil {
 			return err
-		}
-
-		var policies [][3]string
-		if len(codes) > 0 {
-			lockedPerms, err := s.pm.LockByCodesTx(ctx, tx, codes)
-			if err != nil {
-				return err
-			}
-			if len(lockedPerms) != len(codes) {
-				return adminenums.Err(adminenums.ErrPermissionNotFound)
-			}
-			for _, b := range lockedPerms {
-				policies = append(policies, [3]string{b.APIPath, b.APIMethod, b.PermissionCode})
-			}
 		}
 
 		changed, err := casbin.ReplaceRolePermissionsTx(ctx, tx, role.RoleCode, policies)
@@ -494,11 +454,11 @@ func (s *Service) RolePermissionTree(ctx context.Context, roleID uint64) (res *a
 		codes = append(codes, p[2])
 	}
 
-	ids, err := s.GetIDsByPermissionCodes(ctx, codes)
+	ids, err := s.mm.ListMenuIDsByPermissionCodes(ctx, codes)
 	if err != nil {
 		return nil, err
 	}
-	checked := withAncestorMenuIDs(all, ids)
+	checked := ids
 
 	return &admindto.RolePermissionTreeResp{
 		RoleID:   role.ID,
@@ -509,194 +469,8 @@ func (s *Service) RolePermissionTree(ctx context.Context, roleID uint64) (res *a
 	}, nil
 }
 
-func (s *Service) PermList(ctx context.Context, req *admindto.PermListReq) (res *admindto.PermListResp, err error) {
-	total, entities, err := s.pm.ListPage(ctx, adminmodel.PermListFilter{
-		Module:  req.Module,
-		Code:    req.Code,
-		APIPath: req.APIPath,
-		Status:  req.Status,
-		Page:    req.GetPage(),
-		Limit:   req.GetLimit(),
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	list := make([]admindto.PermItem, 0, len(entities))
-	for _, e := range entities {
-		list = append(list, admindto.PermItem{
-			ID:             e.ID,
-			PermissionCode: e.PermissionCode,
-			PermissionName: e.PermissionName,
-			Module:         e.Module,
-			APIPath:        e.APIPath,
-			APIMethod:      e.APIMethod,
-			Status:         e.Status,
-			Remark:         stringOrEmpty(e.Remark),
-			CreateTime:     utils.NewJSONTimePtr(e.CreateTime),
-		})
-	}
-
-	// 反查列：本页权限码一次性取菜单引用数与主体授权数（批量，不逐行查）。
-	if len(list) > 0 {
-		codes := make([]string, 0, len(list))
-		for i := range list {
-			codes = append(codes, list[i].PermissionCode)
-		}
-		if menuRefs, rerr := s.pm.MenuRefCounts(ctx, codes); rerr == nil {
-			roleRefs, _ := casbin.PermissionRoleCount(ctx, codes)
-			for i := range list {
-				list[i].MenuRefs = menuRefs[list[i].PermissionCode]
-				list[i].RoleRefs = roleRefs[list[i].PermissionCode]
-			}
-		}
-	}
-
-	return &admindto.PermListResp{Total: total, List: list}, nil
-}
-
-func (s *Service) PermDetail(ctx context.Context, req *admindto.PermDetailReq) (res *admindto.PermDetailResp, err error) {
-	entity, err := s.pm.DetailByID(ctx, req.ID)
-	if err != nil {
-		return nil, err
-	}
-	if entity == nil {
-		return nil, adminenums.Err(adminenums.ErrPermissionNotFound)
-	}
-	return &admindto.PermDetailResp{
-		ID:             entity.ID,
-		PermissionCode: entity.PermissionCode,
-		PermissionName: entity.PermissionName,
-		Module:         entity.Module,
-		APIPath:        entity.APIPath,
-		APIMethod:      entity.APIMethod,
-		Status:         entity.Status,
-		Remark:         stringOrEmpty(entity.Remark),
-		CreateTime:     utils.NewJSONTimePtr(entity.CreateTime),
-		UpdateTime:     utils.NewJSONTimePtr(entity.UpdateTime),
-	}, nil
-}
-
-func (s *Service) PermOptions(ctx context.Context, req *admindto.PermOptionsReq) (res *admindto.PermOptionsResp, err error) {
-	entities, err := s.pm.ListEnabledForOptions(ctx, req.Module)
-	if err != nil {
-		return nil, err
-	}
-
-	list := make([]admindto.PermOptionItem, 0, len(entities))
-	for _, e := range entities {
-		list = append(list, admindto.PermOptionItem{
-			ID:             e.ID,
-			PermissionCode: e.PermissionCode,
-			PermissionName: e.PermissionName,
-			Module:         e.Module,
-			APIPath:        e.APIPath,
-			APIMethod:      e.APIMethod,
-		})
-	}
-	return &admindto.PermOptionsResp{List: list}, nil
-}
-
-func (s *Service) PermCreate(ctx context.Context, req *admindto.PermCreateReq) (res *admindto.PermCreateResp, err error) {
-
-	existing, err := s.pm.GetByCode(ctx, req.PermissionCode)
-	if err != nil {
-		return nil, err
-	}
-	if existing != nil {
-		return nil, adminenums.Err(adminenums.ErrCodeExists)
-	}
-
-	entity := &adminmodel.PermissionEntity{
-		PermissionCode: req.PermissionCode,
-		PermissionName: req.PermissionName,
-		Module:         req.Module,
-		APIPath:        req.APIPath,
-		APIMethod:      req.APIMethod,
-		Status:         req.Status,
-	}
-	if entity.Status == 0 {
-		entity.Status = adminmodel.PermissionStatusEnabled
-	}
-	if req.Remark != "" {
-		entity.Remark = &req.Remark
-	}
-
-	if err = s.pm.Create(ctx, entity); err != nil {
-		return nil, err
-	}
-	if ierr := s.pm.InvalidateEnabledAllCache(ctx); ierr != nil {
-		logger.Scene("admin").With("err", ierr).Warn("权限点创建后清理权限缓存失败")
-	}
-
-	return &admindto.PermCreateResp{ID: entity.ID}, nil
-}
-
-func (s *Service) PermUpdate(ctx context.Context, req *admindto.PermUpdateReq) (res *admindto.PermUpdateResp, err error) {
-	var reloadTaskID int64
-	err = s.pm.Transaction(ctx, func(tx *gorm.DB) error {
-		entity, err := s.pm.LockByIDTx(ctx, tx, req.ID)
-		if err != nil {
-			return err
-		}
-		if entity == nil {
-			return adminenums.Err(adminenums.ErrPermissionNotFound)
-		}
-		if req.PermissionCode != entity.PermissionCode {
-			return adminenums.Err(adminenums.ErrCodeImmutable)
-		}
-
-		assigned, err := casbin.HasPermissionPolicies(entity.PermissionCode)
-		if err != nil {
-			return err
-		}
-		if req.Status == adminmodel.PermissionStatusDisabled && assigned {
-			return adminenums.Err(adminenums.ErrPermissionAssigned)
-		}
-
-		definitionChanged := req.APIPath != entity.APIPath || req.APIMethod != entity.APIMethod
-		entity.PermissionName = req.PermissionName
-		entity.Module = req.Module
-		entity.APIPath = req.APIPath
-		entity.APIMethod = req.APIMethod
-		entity.Status = req.Status
-		if req.Remark != "" {
-			entity.Remark = &req.Remark
-		} else {
-			entity.Remark = nil
-		}
-
-		if err = s.pm.UpdateTx(ctx, tx, entity); err != nil {
-			return err
-		}
-		if !definitionChanged || !assigned {
-			return nil
-		}
-		changed, err := casbin.ReplacePermissionDefinitionTx(ctx, tx, entity.PermissionCode, entity.APIPath, entity.APIMethod)
-		if err != nil {
-			return fmt.Errorf("权限点已改但策略同步失败，本次修改已整体回滚: %w", err)
-		}
-		if changed {
-			reloadTaskID, err = s.appendPolicyReloadTx(ctx, tx)
-			if err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	if ierr := s.pm.InvalidateEnabledAllCache(ctx); ierr != nil {
-		logger.Scene("admin").With("err", ierr).Warn("权限点更新后清理权限缓存失败")
-	}
-	s.FlushSideEffect(ctx, reloadTaskID)
-	return &admindto.PermUpdateResp{ID: req.ID}, nil
-}
-
-// ListEnabledPermissions 列出全部已启用权限点（供令牌 scope 候选与 OpenAPI 展示）。本题
 func (s *Service) ListEnabledPermissions(ctx context.Context) ([]admindto.PermBrief, error) {
-	entities, err := s.pm.ListEnabledForOptions(ctx, "")
+	entities, err := s.mm.EnabledPermissions(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -714,7 +488,7 @@ func (s *Service) ListEnabledPermissions(ctx context.Context) ([]admindto.PermBr
 }
 
 func (s *Service) ListByCodes(ctx context.Context, codes []string) ([]admindto.PermBrief, error) {
-	entities, err := s.pm.ListByCodes(ctx, codes)
+	entities, err := s.mm.ListByCodes(ctx, codes)
 	if err != nil {
 		return nil, err
 	}
@@ -735,7 +509,7 @@ func (s *Service) ListByCodes(ctx context.Context, codes []string) ([]admindto.P
 // ListByPathMethod 返回 api_path/api_method 命中的目录项（含被停用的）。
 // 供启动核对检查「页面/写入口复用的鉴权对象是否确有对应策略行」。
 func (s *Service) ListByPathMethod(ctx context.Context, path, method string) ([]admindto.PermBrief, error) {
-	entities, err := s.pm.ListByPathMethod(ctx, path, method)
+	entities, err := s.mm.ListByPathMethod(ctx, path, method)
 	if err != nil {
 		return nil, err
 	}
@@ -753,7 +527,7 @@ func (s *Service) ListByPathMethod(ctx context.Context, path, method string) ([]
 }
 
 func (s *Service) ExistsEnabledCode(ctx context.Context, code string) (bool, error) {
-	return s.pm.ExistsEnabledCode(ctx, code)
+	return s.mm.ExistsEnabledCode(ctx, code)
 }
 
 // listEnabledRolesCached 把启用角色快照并入统一缓存（角色启停变化时随菜单缓存一起失效）。
@@ -810,4 +584,26 @@ func (s *Service) ActiveAdminIDsByRoleCode(ctx context.Context, roleCode string)
 		return nil, nil
 	}
 	return s.am.FilterActiveIDs(ctx, ids)
+}
+
+// resourcePoliciesTx 只授予显式勾选的资源。目录和父页面只表达层级，不能隐式扩大授权。
+func (s *Service) resourcePoliciesTx(ctx context.Context, tx *gorm.DB, ids []uint64) ([][3]string, []string, error) {
+	ids = uniqueIDs(ids)
+	rows, err := s.mm.LockByIDsTx(ctx, tx, ids)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(rows) != len(ids) {
+		return nil, nil, adminenums.Err(adminenums.ErrMenuNotFound)
+	}
+	var policies [][3]string
+	var codes []string
+	for _, r := range rows {
+		if r.Type != adminmodel.MenuTypeMenu || r.PermissionCode == nil || r.Status != adminmodel.MenuStatusEnabled || r.APIPath == "" || r.APIMethod == "" {
+			return nil, nil, adminenums.Err(adminenums.ErrPermissionNotFound)
+		}
+		policies = append(policies, [3]string{r.APIPath, r.APIMethod, *r.PermissionCode})
+		codes = append(codes, *r.PermissionCode)
+	}
+	return policies, codes, nil
 }

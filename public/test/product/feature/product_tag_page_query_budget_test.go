@@ -17,7 +17,6 @@ import (
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
 
-	"go_wp/internal/middleware/adminctx"
 	masterdataservice "go_wp/internal/module/masterdata/service"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	productservice "go_wp/internal/module/product/service"
@@ -91,12 +90,6 @@ func newTagQueryFixture(t *testing.T) *tagPageFixture {
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 	pageview.InstallOnRouter(engine)
 
-	engine.Use(func(c *web.Ctx) {
-		c.Set(adminctx.PermSetKey, map[string]bool{
-			"product:tag_create": true, "product:tag_update": true, "product:tag_delete": true,
-		})
-		c.Next()
-	})
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: svc, Reader: svc})
 	engine.Group("").Scene("product").Page().GET("/admin/product-tags", h.ProductTagsPage)

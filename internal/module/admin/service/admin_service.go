@@ -17,19 +17,21 @@ var _ datarule.RuleProvider = (*Service)(nil)
 var (
 	_ admincontract.AdminService = (*Service)(nil)
 	_ admincontract.RoleService  = (*Service)(nil)
-	_ admincontract.PermService  = (*Service)(nil)
-	_ admincontract.MenuService  = (*Service)(nil)
-	_ admincontract.RuleService  = (*Service)(nil)
+
+	_ admincontract.MenuService = (*Service)(nil)
+	_ admincontract.RuleService = (*Service)(nil)
 
 	_ admincontract.AuthzContextService = (*Service)(nil)
 )
 
 type Service struct {
-	am   *adminmodel.AdminModel
-	rm   *adminmodel.RoleModel
-	pm   *adminmodel.PermissionModel
-	mm   *adminmodel.MenuModel
-	drm  *adminmodel.SysRuleModel
+	routes     []admindto.ResourceRoute
+	routeIndex map[string]admindto.ResourceRoute
+	am         *adminmodel.AdminModel
+	rm         *adminmodel.RoleModel
+
+	mm    *adminmodel.MenuModel
+	drm   *adminmodel.SysRuleModel
 	dram  *adminmodel.SysRuleAssignmentModel
 	st    *adminmodel.SideEffectTaskModel
 	audit *adminmodel.AuditLogModel
@@ -43,7 +45,6 @@ type Service struct {
 	menuCache *cache.LocalCache[string, []adminmodel.MenuEntity]
 
 	roleCache *cache.LocalCache[string, []adminmodel.RoleEntity]
-	treeCache *cache.LocalCache[string, []admindto.MenuTreeNode]
 }
 
 // menuCacheKey 是启用菜单快照的缓存键。
@@ -51,9 +52,9 @@ const menuCacheKey = "enabled"
 
 func NewService(db *gorm.DB) *Service {
 	s := &Service{
-		am:           adminmodel.NewAdminModel(db),
-		rm:           adminmodel.NewRoleModel(db),
-		pm:           adminmodel.NewPermissionModel(db),
+		am: adminmodel.NewAdminModel(db),
+		rm: adminmodel.NewRoleModel(db),
+
 		mm:           adminmodel.NewMenuModel(db),
 		drm:          adminmodel.NewSysRuleModel(db),
 		dram:         adminmodel.NewSysRuleAssignmentModel(db),
@@ -67,10 +68,6 @@ func NewService(db *gorm.DB) *Service {
 		RevalidateErrorPolicy: cache.KeepOnError,
 		CopyOnRead:            func(in []adminmodel.RoleEntity) []adminmodel.RoleEntity { return slices.Clone(in) },
 		CopyOnWrite:           func(in []adminmodel.RoleEntity) []adminmodel.RoleEntity { return slices.Clone(in) },
-	})
-	s.treeCache = cache.NewLocalCache(cache.LocalOptions[string, []admindto.MenuTreeNode]{
-		Capacity: 64, Shards: 1, TTL: menuCacheTTL, Stale: menuCacheTTL,
-		RevalidateErrorPolicy: cache.KeepOnError,
 	})
 	return s
 }

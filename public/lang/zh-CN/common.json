@@ -796,7 +796,7 @@
     },
     {
       "key": "MsgMenusTitle",
-      "value": "菜单管理",
+      "value": "资源管理",
       "scope": "response",
       "httpCode": 200,
       "category": "ui",

@@ -30,12 +30,12 @@ func TestSystemSettingsMenuRendersInSidebar(t *testing.T) {
 		IsHidden int
 	}
 	if err := db.Raw(`SELECT id, parent_id, title, path, icon, type, is_hidden
-	                     FROM sys_menus WHERE path = '/admin/system' AND deleted_at IS NULL`).
+	                     FROM sys_resource WHERE path = '/admin/system' AND deleted_at IS NULL`).
 		Scan(&row).Error; err != nil {
 		t.Fatalf("读菜单行失败: %v", err)
 	}
 	if row.ID == 0 {
-		t.Fatal("迁移 498 之后 sys_menus 里仍没有 /admin/system")
+		t.Fatal("迁移 498 之后 sys_resource 里仍没有 /admin/system")
 	}
 	parent := admindto.MenuTreeNode{ID: row.ParentID, Title: "站点", Type: 1}
 	leaf := admindto.MenuTreeNode{

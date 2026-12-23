@@ -42,9 +42,10 @@ type AdminMenuTreeRow struct {
 
 	Checked bool
 
-	Inherited       bool
-	HasChildren     bool
-	PermissionCodes []string
+	Inherited    bool
+	HasChildren  bool
+	Method, Path string
+	Grantable    bool
 }
 
 type AdminListPageResp struct {
@@ -61,19 +62,6 @@ type RuleListPageResp struct {
 	Total        int64
 	Domains      any
 	FilterDomain string
-
-	Pagination pagination.Page
-}
-
-type MenuListPageResp struct {
-	Rows          any
-	Parents       any
-	Total         int64
-	FilterKeyword string
-
-	SearchMode bool
-
-	PermChoices any
 
 	Pagination pagination.Page
 }
@@ -100,14 +88,4 @@ type LoginPageResp struct {
 	JSVer string `view:"jsVer"`
 
 	DevLogin bool `view:"DevLogin"`
-}
-
-type PermListPageResp struct {
-	Rows  any
-	Total int64
-
-	FilterCode   string
-	FilterModule string
-
-	Pagination pagination.Page
 }

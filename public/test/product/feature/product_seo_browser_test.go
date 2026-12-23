@@ -12,7 +12,6 @@ import (
 
 	"github.com/chromedp/chromedp"
 
-	"go_wp/internal/middleware/adminctx"
 	"go_wp/internal/middleware/builtin"
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/inbound/http"
@@ -98,14 +97,6 @@ func TestProductSEORealBrowser(t *testing.T) {
 		beforeWrites[table] = countRows(t, f.db, table, "")
 	}
 
-	engine.Use(func(c *web.Ctx) {
-		c.Set(adminctx.PermSetKey, map[string]bool{
-			"product:update": true, "product:seo_score": true,
-			"product:category_seo_score": true, "product:brand_seo_score": true,
-		})
-		c.Next()
-	})
-
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
 	engine.Group("").Page().GET("/admin/products/seo", handle.ProductSEOPage).Name("admin.product.seo")
 	engine.Group("").Page().GET("/admin/products/detail", handle.ProductDetailPage).Name("admin.product.detail")
@@ -131,17 +122,17 @@ func TestProductSEORealBrowser(t *testing.T) {
 		{
 			kind: "product", path: "/api/product/seo-score",
 			pageURL: fmt.Sprintf("/admin/products/seo?project=%s&product=%s", f.projectID, p.ID),
-			id: p.ID, autoLoad: true,
+			id:      p.ID, autoLoad: true,
 		},
 		{
 			kind: "category", path: "/api/product/category/seo-score", editPath: "/api/product/category/update",
 			pageURL: fmt.Sprintf("/admin/product-categories/edit?project=%s&id=%s", f.projectID, category.ID),
-			id: category.ID, autoLoad: false,
+			id:      category.ID, autoLoad: false,
 		},
 		{
 			kind: "brand", path: "/api/product/brand/seo-score", editPath: "/api/product/brand/update",
 			pageURL: fmt.Sprintf("/admin/product-brands/edit?project=%s&id=%s", f.projectID, brand.ID),
-			id: brand.ID, autoLoad: false,
+			id:      brand.ID, autoLoad: false,
 		},
 	}
 

@@ -16,7 +16,6 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/pkg/web"
 
-	"go_wp/internal/middleware/adminctx"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	"go_wp/internal/templates"
 	text "go_wp/pkg/view/jet"
@@ -412,7 +411,7 @@ func TestTagPermissionsAndMenusSeeded(t *testing.T) {
 		t.Fatalf("载入 schema 失败：%v", err)
 	}
 	var n int64
-	if err := f.db.Raw(`SELECT COUNT(*) FROM sys_permission
+	if err := f.db.Raw(`SELECT COUNT(*) FROM sys_resource
 		WHERE module = 'product' AND permission_code LIKE 'product:tag_%'`).Scan(&n).Error; err != nil {
 		t.Fatalf("查询权限点失败: %v", err)
 	}
@@ -421,8 +420,8 @@ func TestTagPermissionsAndMenusSeeded(t *testing.T) {
 	if n != 10 {
 		t.Fatalf("商品标签应有 10 个权限点，实际 %d", n)
 	}
-	if err := f.db.Raw(`SELECT COUNT(*) FROM sys_menus
-		WHERE type = 2 AND title = '商品标签' AND deleted_at IS NULL`).Scan(&n).Error; err != nil {
+	if err := f.db.Raw(`SELECT COUNT(*) FROM sys_resource
+		WHERE type = 2 AND is_hidden = 0 AND title = '商品标签' AND deleted_at IS NULL`).Scan(&n).Error; err != nil {
 		t.Fatalf("查询菜单失败: %v", err)
 	}
 	if n != 1 {
@@ -440,10 +439,6 @@ func newTagPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 	engine.SetRenderer(templates.NewJetHTMLRender(attrTemplateRoot(), true))
 
 	engine.Use(func(c *web.Ctx) {
-		c.Set(adminctx.PermSetKey, map[string]bool{
-			"product:tag_create": true, "product:tag_update": true, "product:tag_delete": true,
-			"product:update": true, "product:variant_create": true, "product:variant_generate": true,
-		})
 
 	})
 	pageview.InstallOnRouter(engine)

@@ -24,7 +24,7 @@ func newAdminRolesPageEngine(t *testing.T) *web.Router {
 
 func newAdminRolesPageEngineWith(t *testing.T, svc *fakeRoleService) *web.Router {
 	t.Helper()
-	handle := adminhttp.NewHandleWithDeps(nil, svc, nil, nil, nil)
+	handle := adminhttp.NewHandleWithDeps(nil, svc, nil, nil)
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath:     support.NewComponentTestConfig(t),
 		InitComponents: true,

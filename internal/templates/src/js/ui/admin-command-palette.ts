@@ -129,7 +129,12 @@ interface PaletteEntry {
         }
     }
     function go(path: string): void {
-        if (!isSafeSameOriginPath(path)) return;
+        if (!isSafeSameOriginPath(path)) {
+            if (!/^https?:\/\//i.test(path) || !entries.some(function (item) { return item.path === path; })) return;
+            window.open(path, '_blank', 'noopener,noreferrer');
+            dlg.close();
+            return;
+        }
         saveRecent(path);
         if (dlg && dlg.open) dlg.close();
         location.href = path;

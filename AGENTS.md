@@ -173,8 +173,8 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
   - **权限 / 菜单 / 字典 / 默认配置**仍写在各表的 `data` 段。装载期关闭用户触发器，避免插入再触发业务写入。工程级默认内容模板由 `defaults.sql` 在每次 `schema.Apply` 末尾按工程补齐（等价旧 seed 085/159），不是表数据段。业务数据不进 `public/schema`。
 - 裸 SQL 只减不增（`raw_sql_boundary_test.go`）；唯一 JSON 入口 `pkg/jsonx`（`json_import_boundary_test.go`）。
 - 主键：对外实体 uuid（应用层生成）；纯内部流水与字典 bigint identity；只增分区流水用 UUIDv7。
-- 鉴权只读数据库：`pkg/casbin` 的 p 策略用 (路径, 方法) enforce，`sys_permission` 是权限码目录（后台授权界面读它）。**代码里不写权限码**——路由注册只声明 handler 与中间件，`*web.Router` 不带权限参数（协议由 `.Scene()/.Page()/.Fragment()/.JSON()` 链式声明），也没有 Declare* / 启动期核对链。
-  - 新入口的权限由数据库数据决定：人工（或 AI 开发时自己）在 `sys_permission` + `sys_casbin_rule` 各补一行；漏了就是该入口对所有角色 403（含超管），由 `check-permission-gaps.sh` 拦住。
+- 鉴权只读数据库：`pkg/casbin` 的 p 策略用 (路径, 方法) enforce，`sys_resource` 统一管理后台导航和授权资源。目录、外链和空地址不产生授权，内部入口只能选择已注册路由，服务端按实际授权目标过滤导航。**代码里不写权限码**——路由注册只声明 handler 与中间件，`*web.Router` 不带权限参数（`.Scene()` 归组，`.Page()/.Fragment()/.JSON()/.Stream()` 声明协议），也没有 Declare* / 启动期核对链。
+  - 新增需要独立策略的后台入口，权限由数据库数据决定。人工（或 AI 开发时自己）在 `sys_resource` + `sys_casbin_rule` 补齐资源和策略；漏了就是该入口对所有角色 403（含超管），由 `check-permission-gaps.sh` 拦住。
   - Open API v1 入口用 Bearer 令牌鉴权，按令牌 scope ∩ 账号权限判定；`/api/site/**` 是访客面，走访客会话、CSRF 与限流。
 - RLS 顺序：先包 `pkg/rls.InProjectScope` → 再把连接角色换成非超级 → 最后 `require_rls_role=true`。
 - 聚合口径：同一屏上的两个数字若回答同一批行，筛选条件抽成共享常量；多序列共用横轴时聚合粒度必须一致且由调用方统一传；桶键读回来必须还是同一时刻（`AT TIME ZONE 'UTC'` 写两遍，`::date` 不用）。

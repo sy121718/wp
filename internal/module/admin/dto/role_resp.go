@@ -61,10 +61,11 @@ type PermTreeRow struct {
 
 	ParentID uint64
 
-	PermissionCodes []string
-	Status          int
-	Checked         bool
-	HasChildren     bool
+	Method, Path string
+	Grantable    bool
+	Status       int
+	Checked      bool
+	HasChildren  bool
 }
 
 type RoleUserItem struct {

@@ -112,11 +112,12 @@ func marketingProbeData(over map[string]any) map[string]any {
 }
 
 func TestAdminEmptyStateHasActions(t *testing.T) {
+	useResourceRoutes(t)
 	t.Run("menus/有新建权限→空态抽屉新建入口", func(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/system/menus", map[string]any{
 			"Rows": []any{}, "Parents": []any{}, "canAccess": func(path string, method ...string) bool { return path == "/api/menu/create" },
 		})
-		assertEmptyKeepsTableHead(t, "menus", out, "7", []string{"还没有菜单"})
+		assertEmptyKeepsTableHead(t, "menus", out, "7", []string{"还没有资源"})
 		assertEmptyActions(t, "menus", out, 1, "")
 		// 新建入口是抽屉（GET 片段进 #admin-drawer-body），不再是整页跳转的 <a href>：
 		// 空态里必须有一颗能用的抽屉按钮。
@@ -139,7 +140,7 @@ func TestAdminEmptyStateHasActions(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/system/menus", map[string]any{
 			"Rows": []any{}, "Parents": []any{}, "Buttons": map[string]any{},
 		})
-		assertEmptyKeepsTableHead(t, "menus", out, "7", []string{"还没有菜单"})
+		assertEmptyKeepsTableHead(t, "menus", out, "7", []string{"还没有资源"})
 		if got := countEmptyActions(out); got != 0 {
 			t.Errorf("menus：无菜单权限时空态不该有动作区，实际 %d 处", got)
 		}

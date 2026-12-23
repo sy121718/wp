@@ -25,9 +25,7 @@ import (
 func productPageLayoutData(base map[string]any) map[string]any {
 	lang := "zh-CN"
 	base["csrf_token"] = "test-token"
-	if _, ok := base["PermSet"]; !ok {
-		base["PermSet"] = map[string]bool{}
-	}
+
 	base["lang"] = lang
 	base["t"] = templates.TranslateFunc(lang)
 	base["langs"] = templates.LanguageOptions(lang)

@@ -93,7 +93,7 @@ func newAdminErrEngine(t *testing.T, svcErr error) *web.Router {
 	if err := pkgvalidate.RegisterCustomRules(); err != nil {
 		t.Fatalf("注册自定义校验规则失败: %v", err)
 	}
-	handle := adminhttp.NewHandleWithDeps(&fakeAdminService{err: svcErr}, nil, nil, nil, nil)
+	handle := adminhttp.NewHandleWithDeps(&fakeAdminService{err: svcErr}, nil, nil, nil)
 	engine := web.New(nil)
 	engine.POST("/api/admin/create", handle.AdminCreate)
 	engine.GET("/api/admin/list", handle.AdminList)

@@ -768,14 +768,14 @@ func TestPricingPermissionsAndMenusSeeded(t *testing.T) {
 		t.Fatalf("载入 schema 失败：%v", err)
 	}
 	var n int64
-	permSQL := "SELECT COUNT(*) FROM sys_permission WHERE module = 'product' AND permission_code LIKE 'product:pricing_%'"
+	permSQL := "SELECT COUNT(*) FROM sys_resource WHERE module = 'product' AND permission_code LIKE 'product:pricing_%'"
 	if err := f.db.Raw(permSQL).Scan(&n).Error; err != nil {
 		t.Fatalf("查询权限点失败: %v", err)
 	}
 	if n != 6 {
 		t.Fatalf("迁移 096 应 seed 6 个定价权限点，实际 %d", n)
 	}
-	menuSQL := "SELECT COUNT(*) FROM sys_menus WHERE type = 2 AND title = '定价工具' AND deleted_at IS NULL"
+	menuSQL := "SELECT COUNT(*) FROM sys_resource WHERE type = 2 AND is_hidden = 0 AND title = '定价工具' AND deleted_at IS NULL"
 	if err := f.db.Raw(menuSQL).Scan(&n).Error; err != nil {
 		t.Fatalf("查询菜单失败: %v", err)
 	}

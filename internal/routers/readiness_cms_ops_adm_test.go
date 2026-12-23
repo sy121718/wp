@@ -334,9 +334,9 @@ func TestADM001DataRuleSaveMissingRuleNoOrphan(t *testing.T) {
 	}
 }
 
-// TestADM002RoleAndPermUpdateEnqueueReplayablePolicyReload 真实 PG 验证
-// RoleCreate/RoleUpdate/PermUpdate 均在事务内写入 admin_side_effect_tasks(policy_reload)。
-func TestADM002RoleAndPermUpdateEnqueueReplayablePolicyReload(t *testing.T) {
+// TestADM002RoleUpdateEnqueueReplayablePolicyReload 真实 PG 验证
+// RoleCreate/RoleUpdate 均在事务内写入 admin_side_effect_tasks(policy_reload)。
+func TestADM002RoleUpdateEnqueueReplayablePolicyReload(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	ctx := context.Background()
 	if err := casbin.InitCasbin(db); err != nil {
@@ -384,38 +384,22 @@ func TestADM002RoleAndPermUpdateEnqueueReplayablePolicyReload(t *testing.T) {
 		t.Fatalf("RoleUpdate 停用角色应再写入 1 条 policy_reload 待办，实际 delta=%d", afterUpdate-afterCreate)
 	}
 
-	// PermUpdate：先建一个已授权给该角色的权限点，再改其 APIPath 触发 ReplacePermissionDefinitionTx。
-	permCode := "adm002.perm." + uuid.NewString()[:6]
-	perm := &adminmodel.PermissionEntity{
-		PermissionCode: permCode,
-		PermissionName: "ADM002 Perm",
-		Module:         "admin",
-		APIPath:        "/api/adm002/old",
-		APIMethod:      "GET",
-		Status:         adminmodel.PermissionStatusEnabled,
-	}
+	// 已授权的资源不能通过编辑路由转移已有策略。
+	code := "adm002." + uuid.NewString()
+	perm := &adminmodel.MenuEntity{Title: "权限", PermissionCode: &code, Type: 2, Path: "/admin/old", Method: "GET", APIPath: "/api/old", APIMethod: "GET", Status: 1}
 	if err := db.Create(perm).Error; err != nil {
-		t.Fatalf("seed permission: %v", err)
+		t.Fatal(err)
 	}
-	if err := casbin.ReplaceRolePermissions(roleCode, [][3]string{{perm.APIPath, perm.APIMethod, perm.PermissionCode}}); err != nil {
-		t.Fatalf("ReplaceRolePermissions: %v", err)
+	if err := casbin.ReplaceRolePermissions(roleCode, [][3]string{{perm.APIPath, perm.APIMethod, code}}); err != nil {
+		t.Fatal(err)
 	}
-	if _, err := svc.PermUpdate(ctx, &admindto.PermUpdateReq{
-		ID:             perm.ID,
-		PermissionCode: perm.PermissionCode,
-		PermissionName: perm.PermissionName,
-		Module:         perm.Module,
-		APIPath:        "/api/adm002/new",
-		APIMethod:      "POST",
-		Status:         adminmodel.PermissionStatusEnabled,
-	}); err != nil {
-		t.Fatalf("PermUpdate: %v", err)
+	svc.SetResourceRoutes([]admindto.ResourceRoute{{Path: "/admin/new", Method: "GET", APIPath: "/api/new", APIMethod: "GET", Navigable: true}})
+	if err := svc.MenuUpdate(ctx, &admindto.MenuUpdateReq{ID: perm.ID, Title: perm.Title, Type: 2, Route: "GET /admin/new", Status: 1}); err == nil {
+		t.Fatal("已分配的授权不应被转移")
 	}
-	afterPerm := countTasks()
-	if afterPerm != afterUpdate+1 {
-		t.Fatalf("PermUpdate 修改已分配权限点应再写入 1 条 policy_reload 待办，实际 delta=%d", afterPerm-afterUpdate)
+	if countTasks() != afterUpdate {
+		t.Fatal("失败的修改不能触发策略重载")
 	}
-
 	// 核验待办可被幂等执行并标 processed_time。
 	var unprocessed int64
 	_ = db.Raw(`SELECT COUNT(*) FROM admin_side_effect_tasks WHERE kind = ? AND processed_time IS NULL`, adminmodel.SideEffectPolicyReload).Scan(&unprocessed)

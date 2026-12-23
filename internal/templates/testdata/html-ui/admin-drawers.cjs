@@ -4,7 +4,7 @@ const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || 'puppeteer-core')
 const { tabTo, activate } = require('./input-matrix.cjs');
 
 // 不替换 fetch、不注入响应 HTML；所有片段都由真实 Controller 与 Jet 返回。
-test('菜单与权限编辑抽屉的真实 HTML 闭环', async t => {
+test('资源编辑抽屉的真实 HTML 闭环', async t => {
     const origin = process.env.GOWP_HTML_UI_BASE_URL;
     assert.ok(origin, '必须由 Go 测试提供服务地址');
     const browser = await puppeteer.launch({ executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome',
@@ -29,7 +29,7 @@ test('菜单与权限编辑抽屉的真实 HTML 闭环', async t => {
                 });
                 await page.goto(origin, { waitUntil: 'networkidle0' });
                 for (const [opener, path, field, label] of [
-                    ['menu', 'menus', 'title', '菜单'], ['permission', 'permissions', 'permission_name', '权限']
+                    ['menu', 'menus', 'title', '资源']
                 ]) {
                     const selector = '#admin-drawer-body form';
                     const value = `${label} ${width}`;
@@ -47,7 +47,7 @@ test('菜单与权限编辑抽屉的真实 HTML 闭环', async t => {
                     if (opener === 'menu') {
                         assert.equal(await page.$eval(selector + ' [name=parent_id]', el => el.value), '7');
                         assert.equal(await page.$eval(selector + ' [name=parent_id] [value="42"]', el => el.disabled), true);
-                        await page.tap(selector + ' [data-perm-picker-none]');
+                        assert.ok(await page.$(selector + ' select[name=route]'));
                         assert.equal(await page.$$eval(selector + ' [name=permission_codes]:checked', els => els.length), 0);
                         await page.waitForSelector(selector + ' [data-icon-field][data-icon-ready="1"]');
                     }

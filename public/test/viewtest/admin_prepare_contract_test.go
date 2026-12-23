@@ -41,15 +41,13 @@ func contractNavTree() []admindto.MenuTreeNode {
 
 func TestPrepareReadsAdminctxKeys(t *testing.T) {
 	c := newPrepareContext(t, "/admin/products", "", "")
-	c.Set(adminctx.PermSetKey, map[string]bool{"product.list": true})
+
 	c.Set(view.NavTreeKey, contractNavTreeNodes())
 
 	data := view.PreparePage(c, map[string]any{"title": "admin.products.title"})
 
-	perms, ok := data["PermSet"].(map[string]bool)
-	if !ok || !perms["product.list"] {
-		t.Fatalf("Prepare 没认出 adminctx.PermSetKey（=%q）—— 键名漂移会让模板看不到权限码，data=%v",
-			adminctx.PermSetKey, data["PermSet"])
+	if _, ok := data["PermSet"]; ok {
+		t.Fatal("页面不应暴露权限码集合")
 	}
 	items, ok := data["NavItems"].([]jetpkg.NavItem)
 	if !ok || len(items) != 2 {
@@ -79,12 +77,9 @@ func TestPrepareFailsClosedOnInvalidContextValues(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			c := newPrepareContext(t, "/admin/products", "", "")
-			c.Set(adminctx.PermSetKey, tc.value)
 			c.Set(adminctx.NavTreeKey, tc.value)
 			data := view.PreparePage(c, nil)
-			if set, ok := data["PermSet"].(map[string]bool); !ok || len(set) != 0 {
-				t.Fatalf("PermSet must fail closed: %#v", data["PermSet"])
-			}
+
 			items, ok := data["NavItems"].([]jetpkg.NavItem)
 			if !ok || len(items) != 0 {
 				t.Fatalf("navigation must fail closed: %#v", data)

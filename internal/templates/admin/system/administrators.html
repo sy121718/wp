@@ -80,7 +80,7 @@
                 {{if hasActions}}
                 <td class="col-actions">
                     {{if canRoleList}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open hx-get="/admin/administrators/roles/drawer?user_id={{a.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("admRoleTitle", "分配角色：")}}{{a.Username}}">{{t("admRoleAction", "分配角色")}}</button>{{end}}
-                    {{if canMenuList}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open hx-get="/admin/administrators/menus/drawer?user_id={{a.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("admMenuTitle", "菜单权限：")}}{{a.Username}}">{{t("admMenuAction", "菜单权限")}}</button>{{end}}
+                    {{if canMenuList}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open hx-get="/admin/administrators/menus/drawer?user_id={{a.ID}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("admMenuTitle", "资源授权：")}}{{a.Username}}">{{t("admMenuAction", "资源授权")}}</button>{{end}}
                     {{if canEdit}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-title="{{ t("admEditTitle", "编辑管理员：") }}{{a.Username}}"
                             hx-get="{{ route("admin.system.administratorsEdit", "id", a.ID) }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
                             hx-sync="this:drop">{{t("admActionEdit", "编辑")}}</button>{{end}}

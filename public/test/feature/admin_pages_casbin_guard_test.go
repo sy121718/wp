@@ -51,7 +51,7 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 		t.Fatal("NewMigratedPGTestDB 返回 nil：没有拿到真实 PostgreSQL 库")
 	}
 
-	for _, table := range []string{"sys_admin", "sys_role", "sys_permission", "sys_casbin_rule"} {
+	for _, table := range []string{"sys_admin", "sys_role", "sys_resource", "sys_casbin_rule"} {
 		var regclass *string
 		if err := db.Raw("SELECT to_regclass(?::text)::text", table).Scan(&regclass).Error; err != nil {
 			t.Fatalf("检查表 %s 是否存在失败: %v", table, err)
@@ -140,7 +140,7 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 			adminPages := engine.Group("/admin",
 
 				mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
-				adminctx.PermContextMiddleware(adminAuthzSvc)).Page()
+				adminctx.Navigation(adminAuthzSvc)).Page()
 			p := &platform.Platform{
 				Router: engine, BaseAPI: api, AdminPages: adminPages,
 			}

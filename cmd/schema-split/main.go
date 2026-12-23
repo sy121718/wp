@@ -359,33 +359,5 @@ func loadOrder(o opts, tables []string, withData map[string]bool) []string {
 	sort.Strings(rest)
 	ordered = append(ordered, rest...)
 
-	// sys_menus 的插入触发器会写 sys_menu_permission；它必须先装，
-	// 否则显式权限行会先占满序列，触发器再空推一轮 nextval。
-	return ensureBefore(ordered, "sys_menus", "sys_menu_permission")
-}
-
-func ensureBefore(order []string, before, after string) []string {
-	bi, ai := -1, -1
-	for i, name := range order {
-		switch name {
-		case before:
-			bi = i
-		case after:
-			ai = i
-		}
-	}
-	if bi < 0 || ai < 0 || bi < ai {
-		return order
-	}
-	out := make([]string, 0, len(order))
-	for _, name := range order {
-		if name == before {
-			continue
-		}
-		if name == after {
-			out = append(out, before)
-		}
-		out = append(out, name)
-	}
-	return out
+	return ordered
 }

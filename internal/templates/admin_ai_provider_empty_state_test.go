@@ -119,7 +119,7 @@ func providerCardFixture() map[string]any {
 		"StatusTone":      "ok",
 		"CSRFToken":       "tok",
 		"T":               TranslateFunc("zh-CN"),
-		"PermSet":         map[string]bool{},
+
 		"Buttons": map[string]bool{
 			"ai.provider_save": true, "ai.provider_status": true, "ai.provider_delete": true,
 			"ai.provider_models_save": true, "ai.provider_models_restore": true,

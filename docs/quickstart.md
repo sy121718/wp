@@ -34,7 +34,7 @@
 
 1. 在 `internal/module/<mod>/dto/` 定义强类型 `Query` 与 `*PageResp`，在 `internal/templates/admin/<mod>/` 新增 Jet 模板（文案直接用 `t("key", "中文兜底")`）。
 2. 在 `internal/module/<mod>/inbound/http/` 建页面 handler，使用 `binding.ParseQuery[T]` + `projectcontract.PickSelected` 选工程，调 `pageview.RenderPage(c, Tpl, data)`。
-3. 在 `<mod>_router.go` 的 `Setup` 挂 `adminPages.GET("/...", mw.PageAuthz("/api/..."), h.Page)`，并在 `public/schema/tables/sys_permission.sql` / `sys_casbin_rule.sql` / `sys_menus.sql` 补权限与菜单行。
+3. 在 `<mod>_router.go` 的 `Setup` 挂 `adminPages.GET("/...", mw.PageAuthz("/api/..."), h.Page)`，并在 `public/schema/tables/sys_resource.sql` / `sys_casbin_rule.sql` 补资源与策略。
 4. 验证页面渲染与权限对账：
    ```bash
    go test ./internal/module/<mod>/... ./public/test/<mod>/...

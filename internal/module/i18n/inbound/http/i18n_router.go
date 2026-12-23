@@ -37,7 +37,7 @@ func setupRoutes(p *platform.Platform, h *Handle) {
 	if p.API != nil {
 		api = p.API.Group("/i18n")
 	} else {
-		api = p.BaseAPI.Group("/i18n")
+		api = p.BaseAPI.Group("/i18n").WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 		api.Use(
 			mw.SessionAuthMiddleware(),
 			builtin.CSRFMiddleware(),

@@ -68,6 +68,6 @@ func TestOpenAPICommandWritesFile(t *testing.T) {
 
 func TestBuildOpenAPIJSONFailsWhenPermissionCatalogMissing(t *testing.T) {
 	if _, err := buildOpenAPIJSON(t.TempDir()); err == nil {
-		t.Fatal("缺少 sys_permission.sql 时必须明确报错，不得静默输出残缺路径目录")
+		t.Fatal("缺少 sys_resource.sql 时必须明确报错，不得静默输出残缺路径目录")
 	}
 }

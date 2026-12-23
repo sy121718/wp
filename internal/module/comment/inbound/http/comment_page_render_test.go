@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"go_wp/internal/middleware/adminctx"
 	commentdto "go_wp/internal/module/comment/dto"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/internal/templates"
@@ -83,7 +82,6 @@ func renderCommentsPage(t *testing.T, svc *stubCommentSvc, projects stubProjects
 			perm["comment:review"] = true
 		}
 
-		c.Set(adminctx.PermSetKey, perm)
 		h.CommentsPage(c)
 	})
 	rec := httptest.NewRecorder()

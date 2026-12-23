@@ -340,7 +340,7 @@ func TestCustomerAdminPermissionSeed(t *testing.T) {
 			APIMethod string `gorm:"column:api_method"`
 			Status    int    `gorm:"column:status"`
 		}
-		if err := db.WithContext(ctx).Table("sys_permission").
+		if err := db.WithContext(ctx).Table("sys_resource").
 			Select("api_path, api_method, status").
 			Where("permission_code = ?", code).Take(&point).Error; err != nil {
 			t.Errorf("权限点 %s 没有 seed（%v）—— 该接口会对含超管在内的所有人 403", code, err)
@@ -356,7 +356,7 @@ func TestCustomerAdminPermissionSeed(t *testing.T) {
 	}
 
 	var missing []string
-	if err := db.WithContext(ctx).Table("sys_permission AS p").
+	if err := db.WithContext(ctx).Table("sys_resource AS p").
 		Select("p.permission_code").
 		Where("p.permission_code IN ?", []string{"user:customer_list", "user:customer_detail", "user:customer_status", "user:customer_unlock"}).
 		Where("NOT EXISTS (SELECT 1 FROM sys_casbin_rule r WHERE r.ptype = 'p' AND r.v3 = p.permission_code)").
@@ -368,7 +368,7 @@ func TestCustomerAdminPermissionSeed(t *testing.T) {
 	}
 
 	var menus int64
-	if err := db.WithContext(ctx).Table("sys_menus").
+	if err := db.WithContext(ctx).Table("sys_resource").
 		Where("path = ? AND type = 2 AND deleted_at IS NULL", "/admin/customers").
 		Count(&menus).Error; err != nil {
 		t.Fatalf("查询菜单失败: %v", err)

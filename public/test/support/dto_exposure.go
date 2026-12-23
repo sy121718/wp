@@ -42,7 +42,7 @@ var defaultDTOExposureAllow = map[string]string{
 	"ModelRowResp.MaxOutputTokens": "计量字段：模型声明的最大输出 token 数（整型），不是凭据（同 ModelEntry 同名字段）",
 
 	"ProviderCardResp.CSRFToken":        "CSRF 防护令牌：由服务端渲染时注入、随表单回传校验，本来就该出现在页面里；不是 API 凭据",
-	"ProviderCardBase.CSRFToken":        "同上：卡片视图的壳键（csrf_token / t / PermSet / Buttons），从页面基座借来给 include 进来的卡片用，不是 API 凭据",
+	"ProviderCardBase.CSRFToken":        "同上：卡片视图的壳键（csrf_token / t / Buttons），从页面基座借来给 include 进来的卡片用，不是 API 凭据",
 	"NavigationEditFormResp.CSRFToken":  "同上：导航编辑抽屉片段的壳键，随表单回传校验；不是 API 凭据",
 	"ShipFormFragmentResp.CSRFToken":    "同上：发货表单片段的壳键，随表单回传校验；不是 API 凭据",
 	"SessionListPageResp.CSRFToken":     "同上：会话列表页基座的壳键，供应商卡片从这里借 csrf_token；不是 API 凭据",

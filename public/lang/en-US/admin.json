@@ -124,7 +124,7 @@
     },
     {
       "key": "ErrCodeExists",
-      "value": "Permission code already exists",
+      "value": "This route has already been added.",
       "scope": "response",
       "httpCode": 409,
       "category": "error",
@@ -244,7 +244,7 @@
     },
     {
       "key": "ErrMenuCircle",
-      "value": "Cannot move menu under itself or its descendants",
+      "value": "A resource cannot be moved under itself or its descendants.",
       "scope": "response",
       "httpCode": 400,
       "category": "error",
@@ -252,7 +252,7 @@
     },
     {
       "key": "ErrMenuDepthHit",
-      "value": "The menu nesting limit of 3 levels has been reached.",
+      "value": "Navigation supports up to 3 levels and resources up to 4 levels.",
       "scope": "response",
       "httpCode": 400,
       "category": "error",
@@ -260,7 +260,7 @@
     },
     {
       "key": "ErrMenuHasKids",
-      "value": "Menu has child menus, cannot delete",
+      "value": "Move or delete child resources first.",
       "scope": "response",
       "httpCode": 400,
       "category": "error",
@@ -268,7 +268,7 @@
     },
     {
       "key": "ErrMenuInUse",
-      "value": "Permission is referenced by a menu, cannot delete",
+      "value": "Other resources still use this authorization target.",
       "scope": "response",
       "httpCode": 409,
       "category": "error",
@@ -276,7 +276,7 @@
     },
     {
       "key": "ErrMenuIsSystem",
-      "value": "System built-in menus cannot be deleted or modified",
+      "value": "Built-in resources cannot be deleted or have their type or route changed.",
       "scope": "response",
       "httpCode": 400,
       "category": "error",
@@ -292,7 +292,7 @@
     },
     {
       "key": "ErrMenuNoParent",
-      "value": "The parent menu does not exist.",
+      "value": "Parent resource not found.",
       "scope": "response",
       "httpCode": 404,
       "category": "error",
@@ -300,7 +300,7 @@
     },
     {
       "key": "ErrMenuNotFound",
-      "value": "Menu not found",
+      "value": "Resource not found.",
       "scope": "response",
       "httpCode": 404,
       "category": "error",
@@ -508,7 +508,7 @@
     },
     {
       "key": "MsgMenusTitle",
-      "value": "Menus",
+      "value": "Resources",
       "scope": "response",
       "httpCode": 200,
       "category": "ui",
@@ -802,7 +802,7 @@
     },
     {
       "key": "admMenuAction",
-      "value": "Menu permissions",
+      "value": "Resource grants",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -818,7 +818,7 @@
     },
     {
       "key": "admMenuIntro",
-      "value": "Tick the menu entries this administrator needs on top of what the roles already grant. Items marked \"From role\" come from roles and cannot be removed here — change the role instead. Saving replaces the whole ticked set.",
+      "value": "Select additional resources. Edit the corresponding role to change inherited grants.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -826,7 +826,7 @@
     },
     {
       "key": "admMenuSave",
-      "value": "Save menu permissions",
+      "value": "Save resource grants",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -834,7 +834,7 @@
     },
     {
       "key": "admMenuTitle",
-      "value": "Menu permissions: ",
+      "value": "Resource grants: ",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -897,7 +897,7 @@
     },
     {
       "key": "admRoleIntro",
-      "value": "Tick the roles this administrator holds. Saving replaces the whole set: unticked roles are unbound. Permissions coming from roles show as \"From role\" in the menu permissions drawer and cannot be removed there.",
+      "value": "Tick the roles this administrator holds. Saving replaces the whole set: unticked roles are unbound. Permissions coming from roles show as \"From role\" in the resource grants drawer and cannot be removed there.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2680,7 +2680,7 @@
     },
     {
       "key": "menuCreate",
-      "value": "New menu",
+      "value": "New resource",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2696,7 +2696,7 @@
     },
     {
       "key": "menuEditPrefix",
-      "value": "Edit menu: ",
+      "value": "Edit resource: ",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2704,7 +2704,7 @@
     },
     {
       "key": "menuEmpty",
-      "value": "No menus yet. Use New menu in the top right to create one.",
+      "value": "No resources yet.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2728,7 +2728,7 @@
     },
     {
       "key": "menuFieldParent",
-      "value": "Parent menu",
+      "value": "Parent resource",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2784,7 +2784,7 @@
     },
     {
       "key": "menuFieldTitle",
-      "value": "Menu title",
+      "value": "Resource name",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2792,7 +2792,7 @@
     },
     {
       "key": "menuFieldTtlPh",
-      "value": "e.g. Menu management",
+      "value": "For example, Warehouses",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2808,7 +2808,7 @@
     },
     {
       "key": "menuFilterEmpty",
-      "value": "No menu items match.",
+      "value": "No matching resources.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2816,7 +2816,7 @@
     },
     {
       "key": "menuFilterHint",
-      "value": "Filter: title / path / remark / permission code…",
+      "value": "Filter by title, path or notes",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2856,7 +2856,7 @@
     },
     {
       "key": "menuNewTitle",
-      "value": "New menu",
+      "value": "New resource",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2864,7 +2864,7 @@
     },
     {
       "key": "menuParentRoot",
-      "value": "(root menu)",
+      "value": "Top level",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -2936,7 +2936,7 @@
     },
     {
       "key": "menuTypeMenu",
-      "value": "Menu",
+      "value": "Internal route",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -3425,7 +3425,7 @@
     },
     {
       "key": "navMenus",
-      "value": "Menus",
+      "value": "Resources",
       "scope": "admin_ui",
       "remark": "admin/admin"
     },
@@ -5162,6 +5162,72 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
+      "key": "resAction",
+      "value": "Authorization only",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resBlankHint",
+      "value": "Leave the address blank to show a name and icon without a link. The item can stand alone or contain other resources.",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resGoneHint",
+      "value": "The previous route is unavailable. Choose another route or select No link.",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resHidden",
+      "value": "Hidden",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resLink",
+      "value": "External URL",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resNav",
+      "value": "Navigation",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resNoJump",
+      "value": "No link",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resRoute",
+      "value": "Registered route",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resRouteGone",
+      "value": "Route unavailable",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resRouteHint",
+      "value": "Optional. Only directly accessible pages can be navigation links.",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
+      "key": "resShown",
+      "value": "Visible",
+      "scope": "admin_ui",
+      "remark": "admin/admin"
+    },
+    {
       "key": "roleActCreate",
       "value": "New role",
       "scope": "admin_ui",
@@ -5387,7 +5453,7 @@
     },
     {
       "key": "rolePermEmpty",
-      "value": "No menus to assign yet. Create directories and menus under Menu Management first.",
+      "value": "No resources to assign.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5432,7 +5498,7 @@
     },
     {
       "key": "rolePermIntro",
-      "value": "Tick the directories, menus and buttons this role may use. Ticking a child also ticks its parent menu and directory (otherwise the role can call the API but has no sidebar entry); unticking a parent untickes its whole subtree. Saving replaces the entire permission set with the current selection.",
+      "value": "Select each resource to grant. Saving replaces all grants for this role.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5440,7 +5506,7 @@
     },
     {
       "key": "rolePermNilAct",
-      "value": "Go to menu management",
+      "value": "Manage resources",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -5448,7 +5514,7 @@
     },
     {
       "key": "rolePermPhFind",
-      "value": "Search by menu name or permission code",
+      "value": "Search by resource name or path",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

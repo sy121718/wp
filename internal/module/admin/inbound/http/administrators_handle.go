@@ -443,7 +443,7 @@ func flattenGrantMenuTree(nodes []admindto.MenuTreeNode, depth int, direct, effe
 			ID: n.ID, Title: n.Title, Type: n.Type,
 			Depth: depth, ParentID: n.ParentID,
 			Checked: isDirect || isEffective, Inherited: !isDirect && isEffective,
-			HasChildren: len(n.Children) > 0, PermissionCodes: n.PermissionCodes,
+			HasChildren: len(n.Children) > 0, Method: n.Method, Path: n.Path, Grantable: n.Grantable,
 		})
 		if len(n.Children) > 0 {
 			flattenGrantMenuTree(n.Children, depth+1, direct, effective, out)

@@ -1208,6 +1208,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
     padding: 12px 8px 0; display: flex; flex-direction: column; overflow: hidden;
     transition: flex-basis 220ms cubic-bezier(.4, 0, .2, 1), opacity 160ms ease;
 }
+.nav-links[popover] { min-width: 14rem; max-width: 90vw; max-height: 80vh; padding: 12px; background: var(--sky-c-bg); border: 1px solid var(--sky-c-border); border-radius: var(--r-lg); }
+.nav-links .tree-branch-body { display: block; }
+.nav-links .tree-toggle { display: none; }
+.rail-btn[aria-disabled="true"], .tree-link[aria-disabled="true"] { cursor: default; pointer-events: none; }
+.tree-link > svg { width: 16px; height: 16px; flex-shrink: 0; }
 .subnav-scroll { flex: 1; overflow-y: auto; padding-bottom: 12px; }
 body.sidebar-collapsed .subnav { flex-basis: 0; width: 0; padding-inline: 0; border-right: 0; opacity: 0; pointer-events: none; }
 .subnav-group { display: none; }

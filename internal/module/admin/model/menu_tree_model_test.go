@@ -2,22 +2,35 @@ package adminmodel_test
 
 import (
 	"context"
+	"gorm.io/gorm"
 	"testing"
 
 	adminmodel "go_wp/internal/module/admin/model"
 	"go_wp/public/test/support"
 )
 
-func newMenu(t *testing.T, m *adminmodel.MenuModel, title string, parentID uint64, sort int, path string, codes ...string) uint64 {
+func newMenu(t *testing.T, m *adminmodel.MenuModel, title string, parentID uint64, sort int, path string) uint64 {
 	t.Helper()
 	e := &adminmodel.MenuEntity{
 		Title: title, ParentID: parentID, Type: adminmodel.MenuTypeMenu,
 		Path: path, Status: adminmodel.MenuStatusEnabled, SortOrder: sort,
 	}
-	if err := m.CreateWithPermissionCodes(context.Background(), e, codes); err != nil {
+	if path == "" {
+		e.Type = adminmodel.MenuTypeDirectory
+	} else {
+		e.Method = "GET"
+		e.APIPath = path
+		e.APIMethod = "GET"
+	}
+	ctx := context.Background()
+	if err := m.Transaction(ctx, func(tx *gorm.DB) error { return m.CreateTx(ctx, tx, e) }); err != nil {
 		t.Fatalf("插入菜单 %s 失败: %v", title, err)
 	}
 	return e.ID
+}
+
+func deleteTestResources(ctx context.Context, m *adminmodel.MenuModel, ids []uint64) error {
+	return m.Transaction(ctx, func(tx *gorm.DB) error { _, err := m.DeleteBatchTx(ctx, tx, ids); return err })
 }
 
 func clearSeededMenus(t *testing.T, m *adminmodel.MenuModel) {
@@ -34,7 +47,7 @@ func clearSeededMenus(t *testing.T, m *adminmodel.MenuModel) {
 	for _, e := range all {
 		ids = append(ids, e.ID)
 	}
-	if _, err := m.SoftDeleteWithPermissionCodes(ctx, ids); err != nil {
+	if err := deleteTestResources(ctx, m, ids); err != nil {
 		t.Fatalf("清理种子菜单: %v", err)
 	}
 }
@@ -53,7 +66,7 @@ func TestMenuRootsPageCarriesWholeSubtree(t *testing.T) {
 	clearSeededMenus(t, m)
 	ctx := context.Background()
 
-	root := newMenu(t, m, "目录甲", 0, 1, "", "dir:read")
+	root := newMenu(t, m, "目录甲", 0, 1, "")
 	child := newMenu(t, m, "菜单甲", root, 2, "/admin/a")
 	grand := newMenu(t, m, "按钮甲", child, 3, "")
 	root2 := newMenu(t, m, "目录乙", 0, 9, "")
@@ -81,17 +94,8 @@ func TestMenuRootsPageCarriesWholeSubtree(t *testing.T) {
 		}
 	}
 
-	if got := byID[root].PermissionCodes; len(got) != 1 || got[0] != "dir:read" {
-		t.Errorf("目录甲的权限码应为 [dir:read]，实际 %v", got)
-	}
-	if got := byID[grand].PermissionCodes; len(got) != 0 {
-		t.Errorf("未绑权限码的行应为空集合，实际 %v", got)
-	}
-
-	for _, r := range rows {
-		if r.Matched {
-			t.Errorf("浏览态行 %d 不该带 Matched", r.ID)
-		}
+	if byID[child].Method != "GET" || byID[child].Path != "/admin/a" {
+		t.Error("资源行缺少路由信息")
 	}
 }
 
@@ -137,7 +141,7 @@ func TestMenuRootsPageKeepsSubtreeIntactAndClampsPage(t *testing.T) {
 		t.Fatalf("越界页码应回落到最后一页（目录三），实际 %d 行", len(clamped))
 	}
 
-	if _, err := m.SoftDeleteWithPermissionCodes(ctx, []uint64{root2}); err != nil {
+	if err := deleteTestResources(ctx, m, []uint64{root2}); err != nil {
 		t.Fatalf("软删目录二: %v", err)
 	}
 	_, total2, err := m.ListMenuRootsPage(ctx, 1, 10)
@@ -158,7 +162,7 @@ func TestMenuRootsPageTreatsOrphanAsRoot(t *testing.T) {
 	parent := newMenu(t, m, "会被删掉的目录", 0, 1, "")
 	orphan := newMenu(t, m, "留下来的菜单", parent, 2, "/admin/kept")
 
-	if _, err := m.SoftDeleteWithPermissionCodes(ctx, []uint64{parent}); err != nil {
+	if err := deleteTestResources(ctx, m, []uint64{parent}); err != nil {
 		t.Fatalf("软删父级: %v", err)
 	}
 	rows, total, err := m.ListMenuRootsPage(ctx, 1, 10)
@@ -179,18 +183,18 @@ func TestMenuSearchForestBringsAncestorsOnly(t *testing.T) {
 
 	root := newMenu(t, m, "目录甲", 0, 1, "")
 	dir := newMenu(t, m, "子目录", root, 2, "")
-	leaf := newMenu(t, m, "内容模板", dir, 3, "/admin/content-templates", "contenttemplate:list")
+	leaf := newMenu(t, m, "内容模板", dir, 3, "/admin/content-templates")
 
-	button := newMenu(t, m, "内容模板删除", leaf, 4, "", "contenttemplate:delete")
+	button := newMenu(t, m, "内容模板删除", leaf, 4, "/delete")
 
 	other := newMenu(t, m, "无关目录", 0, 9, "")
 
-	rows, err := m.ListMenuSearchForest(ctx, "contenttemplate:list")
+	rows, err := m.ListMenuSearchForest(ctx, "/content-")
 	if err != nil {
-		t.Fatalf("ListMenuSearchForest(权限码): %v", err)
+		t.Fatalf("ListMenuSearchForest(路径前缀): %v", err)
 	}
 	if got := matchedIDs(rows); len(got) != 1 || got[0] != leaf {
-		t.Fatalf("按权限码只应命中内容模板一行，实际命中 %v", got)
+		t.Fatalf("按路径前缀只应命中内容模板一行，实际命中 %v", got)
 	}
 	byID := menuRowsByID(rows)
 	for _, id := range []uint64{root, dir, leaf} {

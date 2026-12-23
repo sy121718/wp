@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -61,5 +62,24 @@ func TestI18nDataMovedToLangPackages(t *testing.T) {
 	}
 	if shards := tableDataFiles("sys_i18n"); len(shards) != 0 {
 		t.Fatalf("sys_i18n 不应再有数据分片：%v", shards)
+	}
+}
+
+// 资源直接保存展示路径与授权目标，旧菜单表与关联触发器不能重新参与种子装载。
+func TestResourceCatalogOwnsNavigationAndAuthorization(t *testing.T) {
+	for _, name := range tableFiles() {
+		switch name {
+		case "tables/sys_menus.sql", "tables/sys_menu_permission.sql", "tables/sys_permission.sql":
+			t.Errorf("旧表仍参与装载：%s", name)
+		}
+	}
+	if strings.Contains(mustRead("base.sql"), "sys_menus_sync_menu_permission") {
+		t.Error("不再需要菜单关联同步触发器")
+	}
+	rows := TableDataSQL("sys_resource")
+	for _, sample := range []string{"/admin/inventory/warehouses", "/api/inventory/warehouse/list", "/admin/menus"} {
+		if !strings.Contains(rows, sample) {
+			t.Errorf("统一资源种子中缺少 %s", sample)
+		}
 	}
 }

@@ -280,7 +280,7 @@ func flattenPermissionTree(nodes []admindto.MenuTreeNode, depth int, checked map
 		*out = append(*out, admindto.PermTreeRow{
 			ID: n.ID, Title: n.Title, Type: n.Type,
 			Depth:    depth,
-			ParentID: n.ParentID, PermissionCodes: n.PermissionCodes,
+			ParentID: n.ParentID, Method: n.Method, Path: n.Path, Grantable: n.Grantable,
 			Status: n.Status, Checked: ok, HasChildren: len(n.Children) > 0,
 		})
 		if len(n.Children) > 0 {

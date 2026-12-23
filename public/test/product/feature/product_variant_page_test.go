@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"go_wp/internal/middleware/adminctx"
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	"go_wp/internal/templates"
@@ -28,17 +27,7 @@ func init() {
 }
 
 func grantProductPerms(engine *web.Router) {
-	engine.Use(func(c *web.Ctx) {
-		c.Set(adminctx.PermSetKey, map[string]bool{
-			"product:create": true, "product:update": true,
-			"product:variant_create": true, "product:variant_generate": true,
-			"product:variant_delete": true, "product:delete": true,
-			"product:rating_add": true, "product:rating_delete": true,
-			"product:seo_score": true,
-		})
 
-		c.Next()
-	})
 }
 
 func newVariantPageEngine(t *testing.T) (*web.Router, *attrFixture) {
