@@ -23,12 +23,11 @@ type Captcha struct {
 
 type Store interface {
 	Set(id string, captcha *Captcha)
-	Get(id string) *Captcha
-	Delete(id string)
+	Take(id string) *Captcha
 }
 
 type MemoryStore struct {
-	mu         sync.RWMutex
+	mu         sync.Mutex
 	captchas   map[string]*Captcha
 	maxEntries int
 	stopCh     chan struct{}
@@ -58,23 +57,33 @@ func (s *MemoryStore) Set(id string, captcha *Captcha) {
 				delete(s.captchas, k)
 			}
 		}
-		if len(s.captchas) >= s.maxEntries {
-			return
+		if len(s.captchas) >= s.maxEntries && s.maxEntries > 0 {
+			// 清理过期条目后仍满表时淘汰最早过期的条目，避免静默丢弃新验证码导致返回无效 ID。
+			var oldestKey string
+			var oldestExp time.Time
+			first := true
+			for k, v := range s.captchas {
+				if first || v.ExpiresAt.Before(oldestExp) {
+					oldestKey = k
+					oldestExp = v.ExpiresAt
+					first = false
+				}
+			}
+			if !first {
+				delete(s.captchas, oldestKey)
+			}
 		}
 	}
 	s.captchas[id] = captcha
 }
 
-func (s *MemoryStore) Get(id string) *Captcha {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return s.captchas[id]
-}
-
-func (s *MemoryStore) Delete(id string) {
+// Take 在同一临界区取走验证码，答错和过期也只允许这一次尝试。
+func (s *MemoryStore) Take(id string) *Captcha {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	entry := s.captchas[id]
 	delete(s.captchas, id)
+	return entry
 }
 
 func (s *MemoryStore) cleanup() {
@@ -176,9 +185,7 @@ func (s *CaptchaService) GenerateByType(captchaType CaptchaType) (id, display, a
 }
 
 func (s *CaptchaService) Generate() (id string, code string) {
-	idBytes := make([]byte, 16)
-	rand.Read(idBytes)
-	id = fmt.Sprintf("%x", idBytes)
+	id = newCaptchaID()
 
 	code = s.generateDigitCode(s.config.Length)
 
@@ -191,9 +198,7 @@ func (s *CaptchaService) Generate() (id string, code string) {
 }
 
 func (s *CaptchaService) GenerateWithPrefix(prefix string) (id string, code string) {
-	idBytes := make([]byte, 16)
-	rand.Read(idBytes)
-	id = prefix + "_" + fmt.Sprintf("%x", idBytes)
+	id = prefix + "_" + newCaptchaID()
 
 	code = s.generateDigitCode(s.config.Length)
 
@@ -206,15 +211,12 @@ func (s *CaptchaService) GenerateWithPrefix(prefix string) (id string, code stri
 }
 
 func (s *CaptchaService) GenerateAlphanumeric() (id string, code string) {
-	idBytes := make([]byte, 16)
-	rand.Read(idBytes)
-	id = fmt.Sprintf("%x", idBytes)
+	id = newCaptchaID()
 
 	chars := "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"
 	codeBytes := make([]byte, s.config.Length)
 	for i := 0; i < s.config.Length; i++ {
-		n, _ := rand.Int(rand.Reader, big.NewInt(int64(len(chars))))
-		codeBytes[i] = chars[n.Int64()]
+		codeBytes[i] = chars[randInt(0, len(chars))]
 	}
 	code = string(codeBytes)
 
@@ -227,9 +229,7 @@ func (s *CaptchaService) GenerateAlphanumeric() (id string, code string) {
 }
 
 func (s *CaptchaService) GenerateMath() (id, expression, answer string) {
-	idBytes := make([]byte, 16)
-	rand.Read(idBytes)
-	id = fmt.Sprintf("%x", idBytes)
+	id = newCaptchaID()
 
 	a := randInt(1, 20)
 	b := randInt(1, 20)
@@ -264,28 +264,9 @@ func (s *CaptchaService) GenerateMath() (id, expression, answer string) {
 	return id, expression, answer
 }
 
-func (s *CaptchaService) Verify(id, code string, clear bool) bool {
-	captcha := s.store.Get(id)
-	if captcha == nil {
-		return false
-	}
-
-	if captcha.ExpiresAt.Before(time.Now()) {
-		s.store.Delete(id)
-		return false
-	}
-
-	if captcha.Code != code {
-		// 校验失败即销毁：同一 captcha ID 不允许被反复猜测。
-		s.store.Delete(id)
-		return false
-	}
-
-	if clear {
-		s.store.Delete(id)
-	}
-
-	return true
+func (s *CaptchaService) Verify(id, code string) bool {
+	entry := s.store.Take(id)
+	return entry != nil && time.Now().Before(entry.ExpiresAt) && entry.Code == code
 }
 
 func Close() error {
@@ -304,13 +285,23 @@ func (s *CaptchaService) generateDigitCode(length int) string {
 	digits := "0123456789"
 	code := make([]byte, length)
 	for i := 0; i < length; i++ {
-		n, _ := rand.Int(rand.Reader, big.NewInt(int64(len(digits))))
-		code[i] = digits[n.Int64()]
+		code[i] = digits[randInt(0, len(digits))]
 	}
 	return string(code)
 }
 
+func newCaptchaID() string {
+	idBytes := make([]byte, 16)
+	if _, err := rand.Read(idBytes); err != nil {
+		panic(fmt.Errorf("captcha: 生成随机 ID 失败: %w", err))
+	}
+	return fmt.Sprintf("%x", idBytes)
+}
+
 func randInt(min, max int) int {
-	n, _ := rand.Int(rand.Reader, big.NewInt(int64(max-min)))
+	n, err := rand.Int(rand.Reader, big.NewInt(int64(max-min)))
+	if err != nil {
+		panic(fmt.Errorf("captcha: 生成随机验证码失败: %w", err))
+	}
 	return int(n.Int64()) + min
 }

@@ -13,6 +13,7 @@
 {{block skeletonBlock(height="md")}}{{- if height != "sm" && height != "md" && height != "lg" }}{{ height = "md" }}{{- end -}}
 <div class="ui-skeleton ui-skeleton-block ui-skeleton-block--{{height}}" data-slot="skeleton" aria-hidden="true"></div>{{end}}
 
+{* @component x-skeleton skeletonCard *}
 {{block skeletonCard(lines=3)}}<div class="ui-skeleton-card" data-slot="skeleton" aria-hidden="true">
     <span class="ui-skeleton ui-skeleton-line ui-skeleton-line--md"></span>{{if lines >= 2}}
     <span class="ui-skeleton ui-skeleton-line ui-skeleton-line--full"></span>{{end}}{{if lines >= 3}}

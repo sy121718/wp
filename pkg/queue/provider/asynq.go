@@ -14,12 +14,13 @@ import (
 )
 
 type asynqProvider struct {
-	client   *asynq.Client
-	server   *asynq.Server
-	serveMux *asynq.ServeMux
-	handlers map[string]Handler
-	muxBound map[string]bool
-	mu       sync.RWMutex
+	client       *asynq.Client
+	server       *asynq.Server
+	serveMux     *asynq.ServeMux
+	handlers     map[string]Handler
+	muxBound     map[string]bool
+	shuttingDown bool
+	mu           sync.RWMutex
 }
 
 const (
@@ -179,20 +180,32 @@ func (p *asynqProvider) IsInited() bool {
 
 func (p *asynqProvider) Shutdown() error {
 	p.mu.Lock()
-	defer p.mu.Unlock()
-
-	if p.server != nil {
-		p.server.Shutdown()
+	if p.shuttingDown {
+		p.mu.Unlock()
+		return nil
 	}
-	if p.client != nil {
-		p.client.Close()
-	}
-
-	p.client = nil
+	s := p.server
 	p.server = nil
+	p.shuttingDown = true
+	p.mu.Unlock()
+
+	// 不持锁阻塞等待 server.Shutdown()，避免与在途 worker 的 dispatchTask / Enqueue（均需 RLock）死锁。
+	if s != nil {
+		s.Shutdown()
+	}
+
+	p.mu.Lock()
+	c := p.client
+	p.client = nil
 	p.serveMux = nil
 	p.handlers = nil
 	p.muxBound = nil
+	p.shuttingDown = false
+	p.mu.Unlock()
+
+	if c != nil {
+		return c.Close()
+	}
 	return nil
 }
 

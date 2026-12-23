@@ -106,11 +106,16 @@ func validateSlug(value string) error {
 	if strings.HasPrefix(trimmed, "/") || strings.HasSuffix(trimmed, "/") {
 		return errors.New("slug 只存局部片段，不含首尾斜杠")
 	}
-	for _, r := range trimmed {
-		switch {
-		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '-', r == '_':
-		default:
-			return fmt.Errorf("slug 含非法字符 %q", r)
+	for _, seg := range strings.Split(trimmed, "/") {
+		if seg == "" {
+			return errors.New("slug 含空路径段")
+		}
+		for _, r := range seg {
+			switch {
+			case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '-', r == '_':
+			default:
+				return fmt.Errorf("slug 含非法字符 %q", r)
+			}
 		}
 	}
 	return nil

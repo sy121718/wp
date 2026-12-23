@@ -260,3 +260,22 @@ func TestSMTPSendSSLRespectsCanceledContext(t *testing.T) {
 		t.Fatalf("SSL TLS 握手未响应 ctx 超时，实际耗时 %v", elapsed)
 	}
 }
+
+func TestMIMERejectsInvalidFieldsBeforeDial(t *testing.T) {
+	from := Address{Email: "sender@example.org"}
+	for _, msg := range []Message{
+		{Subject: "notice\r\nX-Other: value"}, {Subject: "通知\n"},
+		{Headers: map[string]string{"X-Note": "a\rb"}}, {Headers: map[string]string{"X-Note: invalid": "a"}},
+		{Headers: map[string]string{"sUBjeCt": "override"}},
+		{ReplyTo: &Address{Name: "a\nb"}}, {Bcc: []Address{{Email: "a\rb"}}},
+		{Attachments: []Attachment{{Filename: "a\rb"}}}, {Attachments: []Attachment{{ContentType: "a\nb"}}},
+	} {
+		if _, err := buildMIME(&msg, from); err == nil {
+			t.Fatalf("接受了非法字段 %+v", msg)
+		}
+	}
+	body, err := buildMIME(&Message{Subject: "正常主题", Headers: map[string]string{"List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}, Text: "a\r\nb"}, from)
+	if err != nil || !strings.Contains(string(body), "List-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n") {
+		t.Fatalf("合法邮件 %s %v", body, err)
+	}
+}

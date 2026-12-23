@@ -132,9 +132,9 @@ func generatedFiles(o options) map[string]string {
 		fmt.Sprintf("internal/templates/admin/%s/%s_list.html", n, n):         render(listTpl, o),
 		fmt.Sprintf("internal/templates/admin/%s/drawers/%s_form.html", n, n): render(formTpl, o),
 		fmt.Sprintf("public/schema/tables/%s_items.sql", n):                   render(schemaTpl, o),
-		fmt.Sprintf("public/lang/zh-CN/%s.json", n):                          render(i18nZhJSONTpl, o),
-		fmt.Sprintf("public/lang/en-US/%s.json", n):                          render(i18nEnJSONTpl, o),
-		fmt.Sprintf("public/test/%s/rls_%s_scope_test.go", n, n):             render(rlsTestTpl, o),
+		fmt.Sprintf("public/lang/zh-CN/%s.json", n):                           render(i18nZhJSONTpl, o),
+		fmt.Sprintf("public/lang/en-US/%s.json", n):                           render(i18nEnJSONTpl, o),
+		fmt.Sprintf("public/test/%s/rls_%s_scope_test.go", n, n):              render(rlsTestTpl, o),
 	}
 	return out
 }
@@ -155,7 +155,7 @@ type ItemBasic = __NAME__dto.ItemBasic
 // 契约结构体直接引用 dto（不复制、不做字段转换）：改 dto 自动透传。
 // 跨模块读口优先提供 GetBasic / ByIDs / ListAllBasic，禁止在调用方循环内 N+1 查表。
 type Service interface {
-	List(ctx context.Context, projectID, keyword string, page, limit int) (*__NAME__dto.PageResp, error)
+	List(ctx context.Context, projectID, keyword, rawPage, rawLimit string) (*__NAME__dto.PageResp, error)
 
 	Get(ctx context.Context, projectID, id string) (*__NAME__dto.RowResp, error)
 
@@ -509,8 +509,6 @@ import (
 	"go_wp/pkg/pagination"
 )
 
-const defaultLimit = 20
-
 // Service 承载 __NAME__ 模块的业务规则；不持有 *gorm.DB（数据库句柄在 model 内）。
 type Service struct{ m *__NAME__model.Model }
 
@@ -518,19 +516,17 @@ func NewService(db *gorm.DB) *Service { return &Service{m: __NAME__model.NewMode
 
 var _ __NAME__contract.Service = (*Service)(nil)
 
-func (s *Service) List(ctx context.Context, projectID, keyword string, page, limit int) (*__NAME__dto.PageResp, error) {
+func (s *Service) List(ctx context.Context, projectID, keyword, rawPage, rawLimit string) (*__NAME__dto.PageResp, error) {
 	if strings.TrimSpace(projectID) == "" {
 		return nil, __NAME__enums.WithStatus(__NAME__enums.ErrProjRequired)
 	}
-	if limit <= 0 {
-		limit = defaultLimit
-	}
+	page, limit := pagination.ParsePageParams(rawPage, rawLimit)
 	total, err := s.m.Count(ctx, projectID, keyword)
 	if err != nil {
 		return nil, err
 	}
-	page = pagination.ClampPage(page, limit, total)
-	rows, err := s.m.List(ctx, projectID, keyword, limit, pagination.PageOffset(page, limit))
+	paging := pagination.NewPage(total, page, limit)
+	rows, err := s.m.List(ctx, projectID, keyword, limit, pagination.PageOffset(paging.Page, paging.Limit))
 	if err != nil {
 		return nil, err
 	}
@@ -540,7 +536,7 @@ func (s *Service) List(ctx context.Context, projectID, keyword string, page, lim
 	}
 	return &__NAME__dto.PageResp{
 		Result: pagination.Result[*__NAME__dto.RowResp]{
-			Items: items, Total: total, Page: page, Limit: limit,
+			Items: items, PageFacts: paging,
 		},
 	}, nil
 }
@@ -728,7 +724,6 @@ import (
 	__NAME__dto "go_wp/internal/module/__NAME__/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/pagination"
 )
 
 const (
@@ -816,8 +811,7 @@ func (h *Handle) listView(ctx context.Context, req *__NAME__dto.ListReq) (*__NAM
 		return nil, err
 	}
 	selected := projectcontract.PickSelected(req.ProjectID, projects)
-	page, limit := pagination.ParsePageParams(req.Page, req.Limit)
-	view, err := h.svc.List(ctx, selected, req.Keyword, page, limit)
+	view, err := h.svc.List(ctx, selected, req.Keyword, req.Page, req.Limit)
 	if err != nil {
 		return nil, err
 	}
@@ -1134,7 +1128,7 @@ func TestRLS___Name___ProjectIsolation(t *testing.T) {
 	if err := svc.Delete(ctx, &__NAME__dto.DeleteReq{ProjectID: pB, ID: created.ID}); err == nil {
 		t.Fatalf("工程 B 不应删除工程 A 的记录")
 	}
-	listB, err := svc.List(ctx, pB, "", 1, 20)
+	listB, err := svc.List(ctx, pB, "", "1", "20")
 	if err != nil || listB.Total != 0 {
 		t.Fatalf("工程 B 列表应为空: total=%d err=%v", listB.Total, err)
 	}
@@ -1149,7 +1143,7 @@ func TestRLS___Name___ProjectIsolation(t *testing.T) {
 	}
 
 	// 4. 空工程参数按契约拒绝。
-	if _, err := svc.List(ctx, "", "", 1, 20); err == nil || !strings.Contains(err.Error(), __NAME__enums.ErrProjRequired) {
+	if _, err := svc.List(ctx, "", "", "1", "20"); err == nil || !strings.Contains(err.Error(), __NAME__enums.ErrProjRequired) {
 		t.Fatalf("空 projectId 应返回 %s，实际 err=%v", __NAME__enums.ErrProjRequired, err)
 	}
 	_ = fmt.Sprint(created.ID)

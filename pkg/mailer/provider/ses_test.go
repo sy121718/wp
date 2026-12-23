@@ -206,7 +206,7 @@ func TestSESBounceClassSamples(t *testing.T) {
 func TestSNSVerifyWithCert(t *testing.T) {
 	key, certPEM := makeTestCert(t)
 	env := &SNSEnvelope{
-		Type: "Notification", MessageID: "m1", TopicArn: "arn:aws:sns:us-east-1:1:topic",
+		Type: "Notification", MessageID: "m1", TopicArn: "arn:aws:sns:us-east-1:123456789012:topic",
 		Message: `{"eventType":"Delivery"}`, Timestamp: "2026-12-02T00:00:00.000Z",
 		SignatureVersion: "2", SigningCertURL: "https://sns.us-east-1.amazonaws.com/cert.pem",
 	}
@@ -220,19 +220,24 @@ func TestSNSVerifyWithCert(t *testing.T) {
 
 	v := NewSNSVerifier()
 	v.Fetch = func(_ context.Context, _ string) ([]byte, error) { return certPEM, nil }
-	if err := v.VerifySNS(env); err != nil {
+	if err := v.VerifySNS(env, env.TopicArn); err != nil {
 		t.Fatalf("合法 SNS 签名应通过: %v", err)
 	}
 
+	for _, topic := range []string{"", "arn:aws:sns:us-east-1:123456789012:other"} {
+		if err := v.VerifySNS(env, topic); err == nil {
+			t.Fatal("有效签名不能替代主题归属")
+		}
+	}
 	tampered := *env
 	tampered.Message = `{"eventType":"Bounce"}`
-	if err := v.VerifySNS(&tampered); err == nil {
+	if err := v.VerifySNS(&tampered, env.TopicArn); err == nil {
 		t.Fatal("篡改 Message 后验签应失败")
 	}
 
 	evil := *env
 	evil.SigningCertURL = "https://evil.example.com/cert.pem"
-	if err := v.VerifySNS(&evil); err == nil {
+	if err := v.VerifySNS(&evil, env.TopicArn); err == nil {
 		t.Fatal("非 amazonaws.com 证书主机应被拒绝")
 	}
 
@@ -243,14 +248,14 @@ func TestSNSVerifyWithCert(t *testing.T) {
 	expiredEnv.SigningCertURL = "https://sns.us-east-1.amazonaws.com/cert.pem"
 	vexp := NewSNSVerifier()
 	vexp.Fetch = func(_ context.Context, _ string) ([]byte, error) { return expiredPEM, nil }
-	if err := vexp.VerifySNS(&expiredEnv); err == nil {
+	if err := vexp.VerifySNS(&expiredEnv, env.TopicArn); err == nil {
 		t.Fatal("未生效证书应被拒绝")
 	}
 
 	// 高危绕过：S3 桶主机含 sns 但不是 SNS 官方证书主机，必须拒绝。
 	s3 := *env
 	s3.SigningCertURL = "https://evil-sns.s3.amazonaws.com/cert.pem"
-	if err := v.VerifySNS(&s3); err == nil {
+	if err := v.VerifySNS(&s3, env.TopicArn); err == nil {
 		t.Fatal("S3 桶主机不得被当作 SNS 证书主机")
 	}
 }

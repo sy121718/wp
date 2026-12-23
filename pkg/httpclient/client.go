@@ -121,8 +121,8 @@ func (c *Client) AllowPrivateNet() bool { return c.allowPrivate }
 //
 // 返回的 response.Body 已被包装成截断型读取器：超过上限时返回 ErrBodyTooLarge。
 func (c *Client) Do(ctx context.Context, req *http.Request) (*http.Response, error) {
-	if req == nil {
-		return nil, errors.New("httpclient: 请求为空")
+	if req == nil || req.URL == nil {
+		return nil, errors.New("httpclient: 请求为空或缺少 URL")
 	}
 	if ctx != nil {
 		req = req.WithContext(ctx)
@@ -170,6 +170,9 @@ func (c *Client) Do(ctx context.Context, req *http.Request) (*http.Response, err
 
 // maxRedirects 在构造期写入（保持结构体字段最小）。
 func (c *Client) checkRedirect(req *http.Request, via []*http.Request) error {
+	if req == nil || req.URL == nil {
+		return fmt.Errorf("%w: 目标地址为空", ErrRedirect)
+	}
 	if c.maxRedirects >= 0 && len(via) > c.maxRedirects {
 		return fmt.Errorf("%w: 超过 %d 跳", ErrRedirect, c.maxRedirects)
 	}
@@ -255,7 +258,13 @@ type limitedBody struct {
 
 func (b *limitedBody) Read(p []byte) (int, error) {
 	if b.limit > 0 && b.consumed >= b.limit {
-		return 0, ErrBodyTooLarge
+		// 恰好读满上限时先探测 1 字节：只有底层仍有数据才报 ErrBodyTooLarge，避免误报 EOF。
+		var probe [1]byte
+		n, err := b.rc.Read(probe[:])
+		if n > 0 {
+			return 0, ErrBodyTooLarge
+		}
+		return 0, err
 	}
 	if b.limit > 0 {
 		remaining := b.limit - b.consumed
@@ -265,10 +274,6 @@ func (b *limitedBody) Read(p []byte) (int, error) {
 	}
 	n, err := b.rc.Read(p)
 	b.consumed += int64(n)
-	if b.limit > 0 && b.consumed >= b.limit {
-		// 已经读满上限：这次先返回数据，下一次读取才报超限，语义与 io.Reader 一致。
-		return n, err
-	}
 	return n, err
 }
 

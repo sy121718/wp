@@ -1,0 +1,26 @@
+{* 默认采用资源名称和图标。显式文案由调用模板取词。 *}
+{{block resourceLabel(item, label="", iconName="")}}{{if iconName}}{{icon(iconName)}}{{else if item.Icon}}{{icon(item.Icon)}}{{end}}{{if label}}{{label}}{{else if item.TitleKey}}{{t(item.TitleKey,item.Title)}}{{else}}{{item.Title}}{{end}}{{end}}
+
+{* @component x-link resourceLink +attrs *}
+{{block resourceLink(href, label="", iconName="", className="")}}
+{{if item := resource(href,"GET"); item}}<a href="{{safeURL((href))}}"{{if className}} class="{{className}}"{{end}}{{yield content}}>{{yield resourceLabel(item=item,label=label,iconName=iconName)}}</a>{{end}}
+{{end}}
+
+{* @component x-drawer-trigger drawerTrigger +attrs *}
+{{block drawerTrigger(src, label="", title="", iconName="", className="btn btn-sm", size="")}}
+{{if item := resource(src,"GET"); item}}
+<button type="button" class="{{className}}" data-drawer-open{{if size}} data-drawer-size="{{size}}"{{end}} data-drawer-title="{{if title}}{{title}}{{else if label}}{{label}}{{else if item.TitleKey}}{{t(item.TitleKey,item.Title)}}{{else}}{{item.Title}}{{end}}" hx-get="{{safeURL((src))}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop"{{yield content}}>{{yield resourceLabel(item=item,label=label,iconName=iconName)}}</button>
+{{end}}
+{{end}}
+
+{* @component x-action resourceAction *}
+{{block resourceAction(action, label="", iconName="", className="btn btn-sm", params=nil, confirm="", reload=false, target="find [data-write-result]")}}
+{{if item := resource(action,"POST"); item}}
+<form data-write method="post" action="{{safeURL((action))}}" hx-post="{{safeURL((action))}}" hx-target="{{target}}" hx-swap="innerHTML" hx-sync="this:drop"{{if confirm}} data-confirm="{{confirm}}"{{end}}{{if reload}} data-write-reload{{end}}>
+    {{csrfField()}}
+    {{if params}}{{range key, value := params}}<input type="hidden" name="{{key}}" value="{{value}}">{{end}}{{end}}
+    <button type="submit" class="{{className}}">{{yield resourceLabel(item=item,label=label,iconName=iconName)}}</button>
+    <span data-write-result></span><span data-write-status role="status" hidden></span>
+</form>
+{{end}}
+{{end}}

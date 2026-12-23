@@ -720,6 +720,14 @@ func parseServerFromRaw(raw *rawConfigFile, problems *[]error) ServerConfig {
 	}
 	if out.Mode == "" {
 		out.Mode = def.Mode
+	} else {
+		mode := strings.ToLower(out.Mode)
+		switch mode {
+		case "debug", "test", "release":
+			out.Mode = mode
+		default:
+			*problems = append(*problems, fmt.Errorf("解析 server.mode 失败: 不支持的运行模式 %q（仅允许 debug、test、release）", out.Mode))
+		}
 	}
 	if s.RateLimitEnabled != nil {
 		out.RateLimitEnabled = *s.RateLimitEnabled

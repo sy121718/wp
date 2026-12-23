@@ -467,12 +467,18 @@ RETURNING j.id, j.kind, j.payload, j.attempt, j.max_attempts, j.lease_epoch`
 }
 
 // heartbeat 定期续租；写回条件带 lease_owner + lease_epoch，租约被回收后旧 worker 立即停止续租。
+// 单次 DB 瞬时错误只记日志并在下一周期重试，绝不因一次抖动永久退出续租。
 func (p *PostgresProvider) heartbeat(ctx context.Context, job *claimedJob, owner string, stop <-chan struct{}) {
 	if p.cfg.heartbeatInterval <= 0 {
 		return
 	}
+	hbTimeout := p.cfg.heartbeatInterval
+	if hbTimeout > 5*time.Second {
+		hbTimeout = 5 * time.Second
+	}
 	ticker := time.NewTicker(p.cfg.heartbeatInterval)
 	defer ticker.Stop()
+	consecutiveFailures := 0
 	for {
 		select {
 		case <-stop:
@@ -480,27 +486,53 @@ func (p *PostgresProvider) heartbeat(ctx context.Context, job *claimedJob, owner
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			now := clock.Now(ctx)
-			res := p.db.WithContext(ctx).Exec(
-				`UPDATE public.sys_jobs
-				 SET lease_until = ?, update_time = ?
-				 WHERE id = ? AND state = 'running' AND lease_owner = ? AND lease_epoch = ?`,
-				now.Add(p.cfg.leaseTTL), now, job.ID, owner, job.LeaseEpoch,
-			)
-			if res.Error != nil {
-				logger.Scene("queue").
-					WithFields(map[string]any{"job_id": job.ID, "kind": job.Kind}).
-					Error(res.Error, "队列续租失败")
-				return
-			}
-			if res.RowsAffected == 0 {
-				logger.Scene("queue").
-					WithFields(map[string]any{"job_id": job.ID, "kind": job.Kind, "worker": owner}).
-					Warn("队列租约已丢失，停止续租并放弃写回")
+			if !p.renewLeaseOnce(ctx, job, owner, hbTimeout, &consecutiveFailures) {
 				return
 			}
 		}
 	}
+}
+
+// renewLeaseOnce 执行单次续租；返回 false 表示租约已确认丢失或上下文结束，应停止续租。
+func (p *PostgresProvider) renewLeaseOnce(ctx context.Context, job *claimedJob, owner string, timeout time.Duration, consecutiveFailures *int) bool {
+	if ctx.Err() != nil {
+		return false
+	}
+	hbCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	now := clock.Now(hbCtx)
+	res := p.db.WithContext(hbCtx).Exec(
+		`UPDATE public.sys_jobs
+		 SET lease_until = ?, update_time = ?
+		 WHERE id = ? AND state = 'running' AND lease_owner = ? AND lease_epoch = ?`,
+		now.Add(p.cfg.leaseTTL), now, job.ID, owner, job.LeaseEpoch,
+	)
+	if res.Error != nil {
+		if ctx.Err() != nil {
+			return false
+		}
+		if consecutiveFailures != nil {
+			*consecutiveFailures++
+		}
+		fields := map[string]any{"job_id": job.ID, "kind": job.Kind}
+		if consecutiveFailures != nil {
+			fields["consecutive_failures"] = *consecutiveFailures
+		}
+		logger.Scene("queue").
+			WithFields(fields).
+			Error(res.Error, "队列续租失败，将在下一周期重试")
+		return true
+	}
+	if consecutiveFailures != nil {
+		*consecutiveFailures = 0
+	}
+	if res.RowsAffected == 0 {
+		logger.Scene("queue").
+			WithFields(map[string]any{"job_id": job.ID, "kind": job.Kind, "worker": owner}).
+			Warn("队列租约已丢失，停止续租并放弃写回")
+		return false
+	}
+	return true
 }
 
 // finish 把执行结果写回，成功 / 重试 / 死信三条路径都必须匹配 owner + epoch。

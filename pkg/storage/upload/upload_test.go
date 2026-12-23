@@ -2,6 +2,8 @@ package upload
 
 import (
 	"bytes"
+	"context"
+	"io"
 	"strings"
 	"testing"
 )
@@ -43,26 +45,73 @@ func TestDetectDangerousContentRejectsSVGExtensionBypass(t *testing.T) {
 var webpHead = []byte{'R', 'I', 'F', 'F', 0x1a, 0x00, 0x00, 0x00, 'W', 'E', 'B', 'P', 'V', 'P', '8', ' '}
 
 func TestEffectiveMIMEPrefersSniffedContent(t *testing.T) {
+	avifHead := []byte{0x00, 0x00, 0x00, 0x1c, 'f', 't', 'y', 'p', 'a', 'v', 'i', 'f', 0x00, 0x00, 0x00, 0x00}
+	woff2Head := []byte{'w', 'O', 'F', '2', 0x00, 0x01, 0x00, 0x00}
+	zipHead := []byte{'P', 'K', 0x03, 0x04, 0x14, 0x00, 0x00, 0x00}
+
 	cases := []struct {
 		name     string
+		filename string
 		declared string
 		head     []byte
 		want     string
 	}{
-
-		{"webp 被声明为 octet-stream", "application/octet-stream", webpHead, "image/webp"},
-		{"webp 声明正确", "image/webp", webpHead, "image/webp"},
-		{"png 头优先于错误声明", "text/plain", []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A}, "image/png"},
-		{"嗅探不出时回落声明值", "application/pdf", []byte{0x00, 0x00, 0x00, 0x00}, "application/pdf"},
-		{"无文件头时回落声明值", "image/gif", nil, "image/gif"},
+		{"webp 被声明为 octet-stream", "a.webp", "application/octet-stream", webpHead, "image/webp"},
+		{"webp 声明正确", "a.webp", "image/webp", webpHead, "image/webp"},
+		{"png 头优先于错误声明", "a.png", "text/plain", []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A}, "image/png"},
+		{"未知二进制不回落信任客户端声明", "a.pdf", "application/pdf", []byte{0x00, 0x00, 0x00, 0x00}, ""},
+		{"无文件头不回落信任客户端声明", "a.gif", "image/gif", nil, ""},
+		{"avif 魔数识别", "a.avif", "application/octet-stream", avifHead, "image/avif"},
+		{"woff2 魔数识别", "a.woff2", "application/octet-stream", woff2Head, "font/woff2"},
+		{"xlsx zip 识别", "a.xlsx", "application/octet-stream", zipHead, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := effectiveMIME(File{ContentType: tc.declared}, tc.head)
+			got := effectiveMIME(File{Filename: tc.filename, ContentType: tc.declared}, tc.head)
 			if got != tc.want {
-				t.Fatalf("effectiveMIME(声明=%q, head=%v) = %q，期望 %q", tc.declared, tc.head, got, tc.want)
+				t.Fatalf("effectiveMIME(file=%q, 声明=%q, head=%v) = %q，期望 %q", tc.filename, tc.declared, tc.head, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestUploadRejectsNilReader(t *testing.T) {
+	if err := Init(Config{DefaultProvider: "local", LocalDir: t.TempDir(), BaseURL: "https://media.example.test"}); err != nil {
+		t.Fatalf("Init 失败: %v", err)
+	}
+	t.Cleanup(func() { _ = Close() })
+
+	if _, err := Upload(context.Background(), File{Filename: "a.png", ContentType: "image/png"}, Request{}); err == nil {
+		t.Fatal("nil Reader 必须返回错误而非 panic")
+	}
+}
+
+func TestDetectDangerousContentBeyond512Bytes(t *testing.T) {
+	payload := append(bytes.Repeat([]byte(" "), 600), []byte(`<svg onload="alert(1)"></svg>`)...)
+	if got := detectDangerousContent(payload); got == "" {
+		t.Fatal("超过 512 字节前导空白后的 <svg> 应被拒绝")
+	}
+
+	textBody := append(bytes.Repeat([]byte("a"), 1024), []byte(`<script>alert(1)</script>`)...)
+	if got := detectDangerousTextBody(textBody); got == "" {
+		t.Fatal("纯文本中 512 字节后的 <script> 应被拒绝")
+	}
+
+	// 验证滑动窗口可拦截跨越 Read 分片边界的 <script> 标签。
+	guard := newDangerousTextGuardReader(bytes.NewReader([]byte("safe<scr" + "ipt>alert(1)</script>")))
+	buf := make([]byte, 8)
+	var gotErr error
+	for {
+		_, err := guard.Read(buf)
+		if err != nil {
+			if err != io.EOF {
+				gotErr = err
+			}
+			break
+		}
+	}
+	if gotErr == nil {
+		t.Fatal("跨 Read 边界的 <script> 应被流式守卫拦截")
 	}
 }
 

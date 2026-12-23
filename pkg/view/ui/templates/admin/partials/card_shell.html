@@ -20,6 +20,7 @@
      · header / actions → 写在 {{yield cardOpen(...)}} 之前
      · footer           → 写在 {{yield cardClose()}} 之前（content 区里即可）
    插槽内容是字符串：slot() 会转义；只有受信任的本站 HTML 才用 slotRaw()。 *}
+{* @component x-card cardOpen cardClose +open:header +open:actions +close:footer *}
 {{block cardOpen(title="", hint="")}}<section class="card" data-slot="card">{{if title != "" || hasSlot("header") || hasSlot("actions")}}
     <header class="card-header" data-slot="card-header">{{if title != ""}}
         <h2 class="card-title" data-slot="card-title">{{title}}</h2>{{end}}{{if hint != ""}}

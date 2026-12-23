@@ -17,15 +17,10 @@ func newTestCtx() *web.Ctx {
 
 type pageListView struct {
 	Rows  int
-	Total int64
-	Page  int
-	Limit int
-	Base  string
+	Facts pagination.Page
 }
 
-func (v pageListView) Paging() pagination.Page {
-	return pagination.Page{Total: v.Total, Page: v.Page, Limit: v.Limit, Base: v.Base}
-}
+func (v pageListView) Paging() pagination.Page { return v.Facts }
 
 type plainView struct {
 	Rows int
@@ -33,7 +28,7 @@ type plainView struct {
 
 func TestPrepareViewInjectsPaginationFromContract(t *testing.T) {
 	c := newTestCtx()
-	data := prepareView(c, pageListView{Rows: 2, Total: 120, Page: 3, Limit: 20, Base: "/admin/x?keyword=a"})
+	data := prepareView(c, pageListView{Rows: 2, Facts: pagination.NewPage(120, 3, 20)})
 
 	raw, ok := data[PaginationKey]
 	if !ok {
@@ -43,7 +38,7 @@ func TestPrepareViewInjectsPaginationFromContract(t *testing.T) {
 	if !ok {
 		t.Fatalf("%q 的值应是 pagination.Page，实际 %T", PaginationKey, raw)
 	}
-	if got.Total != 120 || got.Page != 3 || got.Limit != 20 || got.Base != "/admin/x?keyword=a" {
+	if got.Total != 120 || got.Page != 3 || got.Limit != 20 || got.Start != 41 || got.NextPage != 4 {
 		t.Fatalf("分页事实不对：%+v", got)
 	}
 }
@@ -57,13 +52,13 @@ func TestPrepareViewNoPaginationWithoutContract(t *testing.T) {
 
 func TestPrepareViewKeepsExplicitPagination(t *testing.T) {
 	c := newTestCtx()
-	explicit := pagination.Page{Total: 7, Page: 1, Limit: 5, Base: "/hand-written"}
+	explicit := pagination.NewPage(7, 1, 5)
 	data := prepareView(c, map[string]any{
 		PaginationKey: explicit,
 		"Rows":        0,
 	})
 	got, ok := data[PaginationKey].(pagination.Page)
-	if !ok || got.Base != "/hand-written" || got.Total != 7 {
+	if !ok || got.NextPage != 2 || got.Total != 7 {
 		t.Fatalf("显式给的分页事实被覆盖了：%+v", data[PaginationKey])
 	}
 }

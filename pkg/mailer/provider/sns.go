@@ -73,9 +73,21 @@ func ParseSNSEnvelope(body []byte) (*SNSEnvelope, error) {
 }
 
 // VerifySNS 对 SNS 消息按规范串与证书验签；证书地址必须是 https 的 amazonaws.com SNS 地址。
-func (v *SNSVerifier) VerifySNS(env *SNSEnvelope) error {
+func (v *SNSVerifier) VerifySNS(env *SNSEnvelope, expectedTopic string) error {
 	if env == nil || strings.TrimSpace(env.Signature) == "" || strings.TrimSpace(env.SigningCertURL) == "" {
 		return errors.New("SNS 消息缺少签名或证书地址")
+	}
+	if expectedTopic == "" || env.TopicArn != expectedTopic || env.SignatureVersion != "2" || env.MessageID == "" || env.Message == "" || env.Timestamp == "" {
+		return errors.New("SNS 回调身份不匹配")
+	}
+	switch env.Type {
+	case "Notification":
+	case "SubscriptionConfirmation", "UnsubscribeConfirmation":
+		if env.SubscribeURL == "" || env.Token == "" {
+			return errors.New("SNS 确认参数缺失")
+		}
+	default:
+		return errors.New("SNS 回调类型无效")
 	}
 	if err := v.checkCertURL(env.SigningCertURL); err != nil {
 		return err
@@ -93,12 +105,8 @@ func (v *SNSVerifier) VerifySNS(env *SNSEnvelope) error {
 		return errors.New("SNS 签名不是合法 base64")
 	}
 	canonical := buildSNSCanonicalString(env)
-	switch env.SignatureVersion {
-	case "", "2":
-		digest := sha256.Sum256([]byte(canonical))
-		return rsa.VerifyPKCS1v15(pub, crypto.SHA256, digest[:], sig)
-	}
-	return fmt.Errorf("不支持的 SNS 签名版本: %s", env.SignatureVersion)
+	digest := sha256.Sum256([]byte(canonical))
+	return rsa.VerifyPKCS1v15(pub, crypto.SHA256, digest[:], sig)
 }
 
 // snsCertHostRe 只允许 SNS 官方证书主机：sns.<region>.amazonaws.com(.cn)。
@@ -108,7 +116,7 @@ var snsCertHostRe = regexp.MustCompile(`^sns\.[a-z0-9-]+\.amazonaws\.com(\.cn)?$
 // checkCertURL 只允许 https 的 SNS 官方证书主机；要求端口为空/443 且路径以 .pem 结尾。
 func (v *SNSVerifier) checkCertURL(raw string) error {
 	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Scheme != "https" {
+	if err != nil || u.Scheme != "https" || u.User != nil {
 		return errors.New("SNS 证书地址必须为 https")
 	}
 	if p := u.Port(); p != "" && p != "443" {
@@ -239,7 +247,7 @@ func buildSNSCanonicalString(env *SNSEnvelope) string {
 // VerifySNSHost 是供服务层复用的同一套严格主机校验（订阅确认 URL 用）。
 func VerifySNSHost(raw string) error {
 	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Scheme != "https" {
+	if err != nil || u.Scheme != "https" || u.User != nil {
 		return errors.New("不是合法的 https 地址")
 	}
 	if p := u.Port(); p != "" && p != "443" {
@@ -257,4 +265,22 @@ func IsSubscriptionConfirmation(env *SNSEnvelope) (string, bool) {
 		return "", false
 	}
 	return strings.TrimSpace(env.SubscribeURL), true
+}
+
+var snsTopicPattern = regexp.MustCompile(`^arn:(aws|aws-cn|aws-us-gov):sns:([a-z0-9-]+):[0-9]{12}:[A-Za-z0-9_-]{1,256}$`)
+
+// ValidSNSTopic 仅接受本账号 SES 区域对应分区的标准 SNS 主题。
+func ValidSNSTopic(arn, region string) bool {
+	match := snsTopicPattern.FindStringSubmatch(arn)
+	if match == nil || !IsValidSESRegion(region) || match[2] != region {
+		return false
+	}
+	switch {
+	case strings.HasPrefix(region, "cn-"):
+		return match[1] == "aws-cn"
+	case strings.HasPrefix(region, "us-gov-"):
+		return match[1] == "aws-us-gov"
+	default:
+		return match[1] == "aws"
+	}
 }

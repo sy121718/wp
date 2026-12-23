@@ -14,13 +14,16 @@
 
    · density 支持 ""（默认）/ "compact"（紧凑间距）；
    · bordered=true 给每一项底部加分割线；wide=true 在网格中占满整行。 *}
+{* @component x-data-list dataListOpen dataListClose *}
 {{block dataListOpen(density="", bordered=false)}}<dl class="{{classList("kv", "kv--compact", density == "compact", "kv--bordered", bordered)}}">{{end}}
 
+{* @component x-data-item dataListItem *}
 {{block dataListItem(label, value="", wide=false)}}<div class="{{classList("kv-item", "kv-item--wide", wide)}}">
     <dt>{{label}}</dt>
     <dd>{{value}}</dd>
 </div>{{end}}
 
+{* @component x-data-cell dataListItemOpen dataListItemClose *}
 {{block dataListItemOpen(label, wide=false)}}<div class="{{classList("kv-item", "kv-item--wide", wide)}}">
     <dt>{{label}}</dt>
     <dd>{{end}}

@@ -817,9 +817,12 @@ func (st *Runtime) evalPrimaryExpressionGroup(node Expression) reflect.Value {
 		return st.evalPrimaryExpressionGroup(node.Right)
 	case NodeCallExpr:
 		node := node.(*CallExprNode)
-		baseExpr := st.evalBaseExpressionGroup(node.BaseExpr)
+		baseExpr := st.evalPrimaryExpressionGroup(node.BaseExpr)
+		if baseExpr.Kind() == reflect.Interface && !baseExpr.IsNil() {
+			baseExpr = baseExpr.Elem()
+		}
 		if baseExpr.Kind() != reflect.Func {
-			node.errorf("node %q is not func kind %q", node.BaseExpr, baseExpr.Type())
+			node.errorf("node %q is not func kind %q", node.BaseExpr, getTypeString(baseExpr))
 		}
 		ret, err := st.evalCallExpression(baseExpr, node.CallArgs)
 		if err != nil {

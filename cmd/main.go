@@ -162,9 +162,10 @@ func run(configPath string, migrateOnly bool) error {
 	shutdown := &shutdownChain{
 		stopBackground: stopBackground,
 		waitTasks: func() {
-			assembly.Stop()
+			assembly.StopBackground()
 			stopInfraScheduler(sched)
 		},
+		waitAfterHTTP:      assembly.WaitAfterHTTP,
 		cancelRequests:     func() { cancelRequests(errServerShutdown) },
 		inflight:           inflight.Count,
 		waitInflight:       inflight.Wait,

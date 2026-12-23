@@ -102,9 +102,6 @@ func resolveTargetAt(root, clean string) siteTarget {
 		if !ok {
 			continue
 		}
-		if !strings.HasPrefix(dir, filepath.Join(publish.DefaultArtifactRoot(), "artifacts")+string(filepath.Separator)) {
-			return siteTarget{}
-		}
 		rest := strings.TrimPrefix(strings.TrimPrefix(clean, entry), "/")
 		index := rest == ""
 		// 白名单：产物目录下只对外公开 index.html（预压缩伴生文件由协商层内部读取）。

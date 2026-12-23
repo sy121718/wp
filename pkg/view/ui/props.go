@@ -1,8 +1,6 @@
 package ui
 
 import (
-	"strings"
-
 	"go_wp/pkg/pagination"
 )
 
@@ -16,10 +14,6 @@ import (
 //   - 不取词：界面文案仍由执行期 t 生成，片段不接收 label 以外的文本来源；
 //   - 不做档位归一：tone 是模板选定的展示档，构造器不映射、不改写。
 //
-// 商品目录沿用 size 作为每页条数参数：pagination.Page.LimitParam 让同一份公共片段
-// 生成 size 链接，目录不再维护第二套算术模板。状态徽标已收敛到 badge()；裸计数徽标、
-// 带额外类或动态拼接的片段不是徽标形态，保留为显式例外（收口预算见架构测试）。
-
 // BadgeProps 是 admin/partials/badge.html 的唯一入参。
 //
 // Tone 是展示档位（success / warning / mute / info / danger，以及 ui.css 另有的
@@ -48,51 +42,23 @@ func NewEnumBadge(kind, value, label string) EnumBadgeProps {
 	return EnumBadgeProps{Kind: kind, Value: value, Label: label}
 }
 
-// PaginationProps 是 admin/partials/pagination.html 的唯一入参。
-//
-// Page 是分页事实（pkg/pagination.Page），Base 已按「Page.Base 优先、否则从 ReqPath
-// 回退」在构造期定好；ReqPath 保留原值，供片段与测试核对回退来源。
-//
-// Present 记录「调用方真的交了分页事实」。模板据此保留改造前 isset(.Pagination) 的
-// 空输出边界：没有事实时整段不输出（零值 Page 与缺键同形），有事实但只有一页时
-// 输出空行——两者是页面上看不见的空白差异，但它是逐字节回归的一部分。它不是业务
-// 语义，只是「入参是否存在」的事实位。
+// PaginationProps 仅把已有分页事实与模板声明的链接参数交给公共片段。
 type PaginationProps struct {
-	Page    pagination.Page
-	ReqPath string
-	Present bool
+	Page                           pagination.Page
+	ReqPath, PageParam, LimitParam string
+	Present                        bool
 }
 
-// NewPagination 把分页事实与回退路径组装成片段入参。
-//
-// v 接受 pagination.Page / *pagination.Page；nil 或其它类型给零值（片段因此不渲染，
-// 与「单页 / 空集」同一形态）。回退口径与改造前模板一致：Page.Base 为空时用
-// ReqPath 去掉 page 与 limit 得到链接基址（参数名默认 page，与 pagination.Derive 同口径）。
-//
-// 构造器不取词、不派生窗口：窗口与链接仍在 pkg/pagination（Pager 方法给 Derived）。
-func NewPagination(v any, reqPath string) PaginationProps {
+func NewPagination(v any, reqPath string, params ...string) PaginationProps {
 	page, present := pageOf(v)
-	if present && page.Base == "" && strings.TrimSpace(reqPath) != "" {
-		param := page.PageParam
-		if param == "" {
-			// 与 pagination.Derive 的默认页码参数同名；这里只用于从 req_path 摘除旧参数。
-			param = "page"
-		}
-		limitParam := page.LimitParam
-		if limitParam == "" {
-			limitParam = "limit"
-		}
-		page.Base = pagination.PageBase(reqPath, param, limitParam)
+	p := PaginationProps{Page: page, Present: present, ReqPath: reqPath, PageParam: "page", LimitParam: "limit"}
+	if len(params) > 0 && params[0] != "" {
+		p.PageParam = params[0]
 	}
-	return PaginationProps{Page: page, ReqPath: reqPath, Present: present}
-}
-
-// Pager 返回分页片段直接消费的派生视图（窗口槽位、上一页/下一页链接）。
-//
-// 模板写作 {{pg := .Pager()}}；派生逻辑全部在 pkg/pagination.Derive，
-// 模板只判断「省略号 / 当前页 / 普通页」三个分支。
-func (p PaginationProps) Pager() pagination.Derived {
-	return pagination.Derive(p.Page)
+	if len(params) > 1 {
+		p.LimitParam = params[1]
+	}
+	return p
 }
 
 func pageOf(v any) (pagination.Page, bool) {

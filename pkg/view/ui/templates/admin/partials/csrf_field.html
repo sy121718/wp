@@ -20,4 +20,5 @@
    而不是字面符号），写了会让注释提前终止、文件尾解析报 unexpected EOF，
    而 i18n 门禁按「非贪婪」剥注释，也会因此把注释后半段当成未 key 化的中文文案。 *}
 
+{* @component x-csrf csrfField *}
 {{block csrfField()}}<input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">{{end}}

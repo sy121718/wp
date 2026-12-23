@@ -17,7 +17,7 @@ let geometryInspector;
 const originalDocument = global.document;
 const originalDOMParser = global.DOMParser;
 test.before(async () => {
-  global.document = {
+  global.document = { querySelector() { return null; },
     getElementById() { return null; },
     body: { append() {} },
     createElement() {

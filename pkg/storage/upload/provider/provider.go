@@ -107,3 +107,8 @@ type Provider interface {
 	Close() error
 	Upload(ctx context.Context, cfg RuntimeConfig, file File, req Request) (Result, error)
 }
+
+// ObjectDeleter 是可选的对象删除能力，供上层在上传后校验失败（如超限）时回滚已写入对象。
+type ObjectDeleter interface {
+	Delete(ctx context.Context, cfg RuntimeConfig, objectKey string) error
+}

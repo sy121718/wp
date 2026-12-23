@@ -310,7 +310,7 @@ func UpdateEntry(ctx context.Context, e Entry) (err error) {
 		return result.Error
 	}
 	if result.RowsAffected == 0 {
-		return gorm.ErrRecordNotFound
+		return ErrEntryNotFound
 	}
 	reloadCacheAfterWrite()
 	return nil
@@ -442,7 +442,7 @@ func RestoreDefault(ctx context.Context, key, langCode string) (value string, er
 		return "", result.Error
 	}
 	if result.RowsAffected == 0 {
-		return "", gorm.ErrRecordNotFound
+		return "", ErrEntryNotFound
 	}
 	reloadCacheAfterWrite()
 	return want.Value, nil

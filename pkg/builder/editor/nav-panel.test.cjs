@@ -31,7 +31,7 @@ function findAll(el, pred, out = []) {
 
 test('navPanel 在副本上编辑并提交后触发快照与 dirty', async () => {
   const originalDocument = global.document;
-  global.document = { createElement: makeEl, getElementById() { return null; }, body: { append() {} } };
+  global.document = { querySelector() { return null; }, createElement: makeEl, getElementById() { return null; }, body: { append() {} } };
   try {
     const { navPanel } = await import('./src/js/editor/methods/controls/repeater.ts');
     const node = { id: 'nav-1', type: 'core.nav', props: { items: [{ label: '旧名', url: '/a' }] } };

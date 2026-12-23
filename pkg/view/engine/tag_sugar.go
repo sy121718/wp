@@ -48,8 +48,7 @@ func expandSugarWith(templateName, src string, reg *SugarRegistry, exts []string
 // mightContainSugar 快速短路不含任何语法糖特征的存量模板，保持零额外分配。
 func mightContainSugar(src string) bool {
 	return strings.Contains(src, "<x-") ||
-		strings.Contains(src, "x-if=") ||
-		strings.Contains(src, "x-if ") ||
+		strings.Contains(src, "x-") ||
 		strings.Contains(src, "t:") ||
 		strings.Contains(src, `t="`) ||
 		strings.Contains(src, `t='`) ||
@@ -234,7 +233,7 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 		}
 
 		// 普通 HTML 标签：检查是否携带 x-if / t / t:* / :attr 语法糖
-		if !attrsHaveSugar(attrs) {
+		if !p.attrsHaveSugar(attrs) {
 			out.WriteString(p.src[i:openEnd])
 			i = openEnd
 			continue
@@ -249,9 +248,9 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 	return out.String(), nil
 }
 
-func attrsHaveSugar(attrs []parsedAttr) bool {
+func (p *sugarParser) attrsHaveSugar(attrs []parsedAttr) bool {
 	for _, a := range attrs {
-		if a.rawName == "x-if" || a.rawName == "t" || strings.HasPrefix(a.rawName, "t:") || strings.HasPrefix(a.rawName, ":") {
+		if a.rawName == "x-for" || (p.reg != nil && p.reg.directives[a.rawName].Compile != nil) || a.rawName == "x-if" || a.rawName == "t" || strings.HasPrefix(a.rawName, "t:") || strings.HasPrefix(a.rawName, ":") {
 			return true
 		}
 	}
@@ -261,6 +260,10 @@ func attrsHaveSugar(attrs []parsedAttr) bool {
 // expandHTMLSugarElement 展开带 `x-if`、`t="key"`、`t:attr="key|兜底"` 或 `:attr="expr"` 的普通 HTML 元素。
 // 对普通 HTML 属性不做白名单限制，但严格拦截重复/冲突的同名属性（静态与动态、静态与 t:、重复 x-if/t）。
 func (p *sugarParser) expandHTMLSugarElement(tagStart, openEnd, limit int, tagName, lowerTag string, attrs []parsedAttr, selfClosing bool, optCtx *parentOptionCtx) (string, int, error) {
+	sc, attrs, scopeErr := p.elementScope(tagName, attrs)
+	if scopeErr != nil {
+		return "", 0, scopeErr
+	}
 	var xIfExpr string
 	var hasXIf bool
 	var innerTKey string
@@ -361,17 +364,12 @@ func (p *sugarParser) expandHTMLSugarElement(tagStart, openEnd, limit int, tagNa
 	builtOpen := "<" + tagName + attrBuf.String() + closeBracket
 	builtOpen = alignNewlineCount(builtOpen, strings.Count(openTagOrig, "\n"))
 
-	if isVoid {
-		if hasXIf {
-			return fmt.Sprintf("{{if (%s)}}%s{{end}}", xIfExpr, builtOpen), openEnd, nil
-		}
-		return builtOpen, openEnd, nil
+	if isVoid && sc.guard.BodyBlock != "" {
+		return "", 0, p.syntaxErr(tagStart, "<%s> 需要正文", tagName)
 	}
-
-	if !hasXIf && !hasInnerT {
-		return builtOpen, openEnd, nil
+	if isVoid || (!hasXIf && !hasInnerT && sc.loop == "" && sc.guard.Condition == "") {
+		return sc.wrap(builtOpen, xIfExpr), openEnd, nil
 	}
-
 	bodyEnd, closeEnd, found := p.findMatchingElementEnd(openEnd, limit, lowerTag)
 	if !found {
 		return "", 0, p.syntaxErr(tagStart, "<%s> 缺少对应的闭合标签 </%s>", tagName, tagName)
@@ -380,7 +378,12 @@ func (p *sugarParser) expandHTMLSugarElement(tagStart, openEnd, limit int, tagNa
 	rawClose := p.src[bodyEnd:closeEnd]
 
 	var innerRendered string
-	if hasInnerT {
+	if sc.guard.BodyBlock != "" {
+		if hasInnerT || strings.TrimSpace(rawBody) != "" {
+			return "", 0, p.syntaxErr(tagStart, "<%s> 指令已提供正文，不可重复指定", tagName)
+		}
+		innerRendered = "{{yield " + sc.guard.BodyBlock + "(" + sc.guard.BodyArg + ")}}" + preserveNewlinesOnly(rawBody)
+	} else if hasInnerT {
 		if strings.Contains(rawBody, "<") || strings.Contains(rawBody, "{{") {
 			return "", 0, p.lineErr(innerTLine, `<%s t=%q> 标签体内只允许纯文本默认兜底文案，不可嵌套子标签或模板表达式`, tagName, innerTKey)
 		}
@@ -397,11 +400,7 @@ func (p *sugarParser) expandHTMLSugarElement(tagStart, openEnd, limit int, tagNa
 		}
 	}
 
-	full := builtOpen + innerRendered + rawClose
-	if hasXIf {
-		full = fmt.Sprintf("{{if (%s)}}%s{{end}}", xIfExpr, full)
-	}
-	return full, closeEnd, nil
+	return sc.wrap(builtOpen+innerRendered+rawClose, xIfExpr), closeEnd, nil
 }
 
 // expandBoundOption 在绑定选项容器（segmented / multiselect / select）内部展开 `<option>` 子标签。
@@ -587,11 +586,26 @@ func (p *sugarParser) extractStrictProps(
 
 // expandComponentElement 严格按 SugarRegistry 中的声明式组件定义展开 `<x-...>`。
 func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagName string, attrs []parsedAttr, selfClosing bool) (string, int, error) {
+	sc, attrs, scopeErr := p.elementScope(tagName, attrs)
+	if scopeErr != nil {
+		return "", 0, scopeErr
+	}
 	cc, ok := p.reg.lookupCompiled(tagName)
 	if !ok {
 		return "", 0, p.syntaxErr(tagStart, "未知或未注册的组件标签 <%s>", tagName)
 	}
 	spec := cc.spec
+	attrs, forwarded, ferr := p.forwardAttrs(attrs, cc)
+	if ferr != nil {
+		return "", 0, ferr
+	}
+	callOpen := func(props map[string]string, names []string) string {
+		call := buildYieldCall(spec.Block, props, names)
+		if spec.ForwardAttrs {
+			return strings.TrimSuffix(call, "}}") + " content}}" + forwarded + "{{end}}"
+		}
+		return call
+	}
 	tagLabel := "<" + tagName + ">"
 
 	props, xIfExpr, innerTKey, innerTLine, err := p.extractStrictProps(
@@ -606,6 +620,16 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		return "", 0, err
 	}
 
+	for _, key := range spec.BoolProps {
+		if raw, ok := props[key]; ok {
+			if value, e := strconv.Unquote(strings.TrimSpace(raw)); e == nil {
+				if value != "true" && value != "false" {
+					return "", 0, p.syntaxErr(tagStart, "%s 属性 %s 需要布尔值", tagLabel, key)
+				}
+				props[key] = preserveNewlinesOnly(raw) + value
+			}
+		}
+	}
 	// 检查静态整数属性归一化
 	for pName := range cc.intPropSet {
 		if rawVal, exists := props[pName]; exists {
@@ -614,6 +638,8 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 			if unquoted, uerr := strconv.Unquote(trimmed); uerr == nil {
 				if n, nerr := strconv.Atoi(strings.TrimSpace(unquoted)); nerr == nil {
 					props[pName] = strings.Repeat("\n", nlCount) + strconv.Itoa(n)
+				} else {
+					return "", 0, p.syntaxErr(tagStart, "%s 属性 %s 需要整数", tagLabel, pName)
 				}
 			}
 		}
@@ -636,13 +662,7 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		closeNL = strings.Count(p.src[bodyRawEnd:closeEnd], "\n")
 	}
 
-	wrapXIf := func(s string) string {
-		if xIfExpr == "" {
-			return s
-		}
-		return fmt.Sprintf("{{if (%s)}}%s{{end}}", xIfExpr, s)
-	}
-
+	wrapXIf := func(s string) string { return sc.wrap(s, xIfExpr) }
 	applyLabelFromBody := func() error {
 		if innerTKey == "" {
 			return nil
@@ -725,7 +745,7 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 			} else if _, ok := props["label"]; !ok {
 				props["label"] = `""`
 			}
-			call := buildYieldCall(spec.Block, props, spec.Props)
+			call := callOpen(props, spec.Props)
 			totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
 			return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
 		}
@@ -746,7 +766,7 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 			}
 			return "", 0, p.syntaxErr(tagStart, "%s 是叶子组件，不支持内部子内容", tagLabel)
 		}
-		call := buildYieldCall(spec.Block, props, spec.Props)
+		call := callOpen(props, spec.Props)
 		totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
 		return alignJetActionNewlines(wrapXIf(call), totalNL), closeEnd, nil
 	}
@@ -842,7 +862,7 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 	if len(spec.SharedProps) > 0 {
 		closeProps = append(append([]string(nil), spec.CloseProps...), spec.SharedProps...)
 	}
-	openSeq := beforeOpen.String() + buildYieldCall(spec.Block, props, openProps) + afterOpen.String() + spec.OpenSuffix
+	openSeq := beforeOpen.String() + callOpen(props, openProps) + afterOpen.String() + spec.OpenSuffix
 	openCall := alignJetActionNewlines(openSeq, openNL+beforeOpenNL+afterOpenNL)
 	closeSeq := beforeClose.String() + buildYieldCall(spec.CloseBlock, props, closeProps)
 	closeCall := alignJetActionNewlines(closeSeq, closeNL+beforeCloseNL)

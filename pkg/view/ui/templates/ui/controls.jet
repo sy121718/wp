@@ -1,0 +1,9 @@
+{* @component x-button controlButton controlButtonClose +attrs *}
+{{block controlButton(type="button", id="", className="btn", name="", value="", disabled=false, hidden=false)}}<button type="{{type}}"{{if id}} id="{{id}}"{{end}}{{if className}} class="{{className}}"{{end}}{{if name}} name="{{name}}" value="{{value}}"{{end}}{{if disabled}} disabled{{end}}{{if hidden}} hidden{{end}}{{yield content}}>{{end}}
+{{block controlButtonClose()}}</button>{{end}}
+
+{* @component x-input controlInput +attrs *}
+{{block controlInput(type="text", name="", id="", className="form-input", value=nil, placeholder="", required=false, disabled=false, checked=false)}}<input type="{{type}}"{{if className}} class="{{className}}"{{end}}{{if id}} id="{{id}}"{{end}}{{if name}} name="{{name}}"{{end}}{{if value != nil}} value="{{value}}"{{end}}{{yield content}}{{if placeholder}} placeholder="{{placeholder}}"{{end}}{{if required}} required{{end}}{{if disabled}} disabled{{end}}{{if checked}} checked{{end}}>{{end}}
+
+{* @component x-icon controlIcon *}
+{{block controlIcon(name)}}{{icon(name)}}{{end}}

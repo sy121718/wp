@@ -3,9 +3,9 @@ package pagination
 const WindowSize = 7
 
 type Item struct {
-	Gap  bool
-	Page int
-	URL  string
+	Gap     bool
+	Page    int
+	Current bool
 }
 
 func Window(page, pages int) []Item {
@@ -32,7 +32,7 @@ func Window(page, pages int) []Item {
 	if lo < 2 {
 		lo, hi = 2, lo+WindowSize-3
 	}
-	if hi > pages-1 {
+	if page > pages-1-half || hi > pages-1 {
 		hi, lo = pages-1, pages-1-(WindowSize-3)
 	}
 

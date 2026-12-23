@@ -19,6 +19,8 @@ const (
 // DefaultRetentionDays 是运行记录默认保留天数。
 const DefaultRetentionDays = 30
 
+const finishRunTimeout = 5 * time.Second
+
 // RunRecord 是一次调度执行的持久事实。
 type RunRecord struct {
 	ID          int64
@@ -65,7 +67,10 @@ func (s *Scheduler) finishRun(ctx context.Context, id int64, started, finished t
 	if duration < 0 {
 		duration = 0
 	}
-	err := s.db.WithContext(ctx).Exec(
+	// 回填运行记录脱离原 ctx 取消信号，避免停机超时取消后状态永久卡在 running。
+	finishCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishRunTimeout)
+	defer cancel()
+	err := s.db.WithContext(finishCtx).Exec(
 		`UPDATE public.sys_schedule_runs
 		 SET finished_at = ?, duration_ms = ?, status = ?, error = ?
 		 WHERE id = ?`,

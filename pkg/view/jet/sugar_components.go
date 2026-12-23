@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	engine "go_wp/pkg/view/engine"
+	"go_wp/pkg/view/ui"
 )
 
 var (
@@ -18,7 +19,11 @@ var (
 // 通用引擎 pkg/view/engine 只按 SugarComponent 规则执行展开与校验。
 func AdminSugarRegistry() *engine.SugarRegistry {
 	adminSugarOnce.Do(func() {
-		reg, err := engine.NewSugarRegistry(adminSugarComponents())
+		defs, err := engine.DiscoverComponents(ui.TemplatesFS())
+		if err != nil {
+			panic(err)
+		}
+		reg, err := engine.NewSugarRegistry(append(adminSugarComponents(), defs...), engine.ElementDirective{Name: "x-can", Compile: compileAccess}, engine.ElementDirective{Name: "x-resource", Compile: compileAccess})
 		if err != nil {
 			panic(fmt.Errorf("初始化内置组件标签注册表失败: %w", err))
 		}
@@ -111,19 +116,6 @@ func adminSugarComponents() []engine.SugarComponent {
 			Slots: []engine.SugarSlotSpec{
 				{Name: "actions", Placement: engine.SlotBeforeOpen},
 				{Name: "toolbar", Placement: engine.SlotAfterOpen},
-				{Name: "footer", Placement: engine.SlotBeforeClose},
-			},
-		},
-		{
-			Tag:        "x-card",
-			Import:     "/admin/partials/card_shell.html",
-			Kind:       engine.SugarPair,
-			Block:      "cardOpen",
-			CloseBlock: "cardClose",
-			Props:      []string{"title", "hint"},
-			Slots: []engine.SugarSlotSpec{
-				{Name: "header", Placement: engine.SlotBeforeOpen},
-				{Name: "actions", Placement: engine.SlotBeforeOpen},
 				{Name: "footer", Placement: engine.SlotBeforeClose},
 			},
 		},

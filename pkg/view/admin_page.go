@@ -11,10 +11,8 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/jsonx"
-	"go_wp/pkg/pagination"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/reqparams"
 )
 
 // 后台页面渲染的公共事实在这里装配一次；应用只在装配期把请求事实的来源注入。
@@ -80,6 +78,7 @@ func defaultConsoleAppearance() ConsoleAppearance {
 // 每个字段只回答一件事；缺失时页面照常渲染，只是对应的事实为空
 // （权限按钮不可见、菜单为空），不会编造或回落到放行。
 type AdminPort struct {
+	Resource func(*web.Ctx, string, string) *Resource
 	// CSRFToken 返回本请求可用的 CSRF token；失败返回空串。
 	CSRFToken func(c *web.Ctx) string
 	// NavTree 返回本次请求已授权的菜单原始树。
@@ -176,6 +175,8 @@ func injectAppearance(data map[string]any) {
 	}
 }
 
+type Resource struct{ URL, Title, TitleKey, Icon string }
+
 // CanAccess 判定当前请求用户是否可访问站内指定路径；method 可省略（默认 GET），支持 GET/POST/PUT/PATCH/DELETE。
 func CanAccess(c *web.Ctx, rawURL string, method ...string) bool {
 	raw := strings.Trim(rawURL, " ")
@@ -188,7 +189,7 @@ func CanAccess(c *web.Ctx, rawURL string, method ...string) bool {
 		}
 	}
 	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "" || u.Host != "" || !strings.HasPrefix(u.Path, "/") || strings.HasPrefix(u.Path, "//") {
+	if err != nil || u.Scheme != "" || u.Host != "" || strings.HasPrefix(u.Path, "//") || strings.Contains(u.Path, "\\") || !strings.HasPrefix(u.Path, "/") {
 		return false
 	}
 	act := http.MethodGet
@@ -261,6 +262,23 @@ func PrepareFragment(c *web.Ctx, data map[string]any) map[string]any {
 
 	if _, ok := data["canAccess"]; !ok {
 		data["canAccess"] = func(rawURL string, method ...string) bool { return CanAccess(c, rawURL, method...) }
+	}
+	data["resource"] = func(raw, method string) *Resource {
+		p := currentAdminPort()
+		if p.Resource == nil || !CanAccess(c, raw, method) {
+			return nil
+		}
+		u, err := url.Parse(raw)
+		if err != nil {
+			return nil
+		}
+		item := p.Resource(c, u.Path, method)
+		if item == nil {
+			return nil
+		}
+		result := *item
+		result.URL = raw
+		return &result
 	}
 	return data
 }
@@ -573,28 +591,6 @@ func FailureKey() ErrFact {
 func InternalMsg() facing.Msg {
 	k := FailureKey()
 	return facing.Msg{Key: k.Key, Fallback: k.Fallback}
-}
-
-// AttachPaginationView 把分页事实写回视图对象的分页字段；写不上返回 false。
-func AttachPaginationView(viewResult any, path string, filters map[string]string, p pagination.Page) bool {
-	if viewResult == nil {
-		return false
-	}
-	if path != "" {
-		p.Base = reqparams.FilterBaseURL(path, filters)
-	}
-	return AttachPage(viewResult, p)
-}
-
-// AttachPaginationViewValues 支持将多值 url.Values 筛选参数拼进分页基址并写回视图对象。
-func AttachPaginationViewValues(viewResult any, path string, filters url.Values, p pagination.Page) bool {
-	if viewResult == nil {
-		return false
-	}
-	if path != "" {
-		p.Base = reqparams.FilterBaseURLValues(path, filters)
-	}
-	return AttachPage(viewResult, p)
 }
 
 // SuccessTemplate 是唯一共享的成功提示组件（只输出一条消息，不解释业务 data）。

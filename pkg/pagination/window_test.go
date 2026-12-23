@@ -158,8 +158,8 @@ func TestWindowNoDuplicatePages(t *testing.T) {
 
 func TestWindowItemsStartEmpty(t *testing.T) {
 	for _, it := range Window(5, 20) {
-		if it.URL != "" {
-			t.Fatalf("Window 不该拼 URL，实际 %+v", it)
+		if it.Current {
+			t.Fatalf("原始窗口不应预设当前项，实际 %+v", it)
 		}
 	}
 }

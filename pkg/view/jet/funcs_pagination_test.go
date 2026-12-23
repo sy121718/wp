@@ -2,8 +2,9 @@ package jet
 
 import (
 	"fmt"
+	"go_wp/pkg/pagination"
 	"net/url"
-	"strconv"
+
 	"strings"
 	"testing"
 )
@@ -11,7 +12,7 @@ import (
 func TestPaginationGlobalsAreRegisteredByInjectGlobals(t *testing.T) {
 	set := memSet(t, map[string]string{"probe/probe.html": "x"})
 	injectGlobals(set)
-	for _, name := range []string{"sprintf", "queryURL", "pageNumbers"} {
+	for _, name := range []string{"sprintf", "queryURL", "paginationProps"} {
 		if _, ok := set.LookupGlobal(name); !ok {
 			t.Fatalf("全局 %q 未被 injectGlobals 注册 —— 模板里会渲染成函数地址而不是调用结果", name)
 		}
@@ -94,7 +95,7 @@ func TestSprintfFillsPositionalPlaceholders(t *testing.T) {
 	out, err := p0plusRenderData(t,
 		`{{pg := .["Pagination"]}}{{sprintf(t("pagerPageInfo", "共 %s 条，第 %s-%s 条"), pg.Total, pg.Start, pg.End)}}`,
 		map[string]any{
-			"Pagination": probePage{Total: 120, Page: 2, Limit: 20, Pages: 6, Start: 21, End: 40},
+			"Pagination": pagination.NewPage(120, 2, 20),
 		})
 	if err != nil {
 		t.Fatalf("渲染失败: %v", err)
@@ -127,129 +128,12 @@ func TestSprintfHazardPredicate(t *testing.T) {
 	}
 }
 
-func legacyNumberLabels(page, pages int) []string {
-	win := 7
-	var out []string
-	if pages <= win {
-		for p := 1; p <= pages; p++ {
-			out = append(out, strconv.Itoa(p))
-		}
-		return out
-	}
-	half := (win - 3) / 2
-	lo := page - half
-	hi := page + half
-	if lo < 2 {
-		lo, hi = 2, lo+win-3
-	}
-	if hi > pages-1 {
-		hi, lo = pages-1, pages-1-(win-3)
-	}
-	out = append(out, "1")
-	if lo > 2 {
-		out = append(out, "…")
-	}
-	for p := lo; p <= hi; p++ {
-		if p < 2 || p > pages-1 {
-			continue
-		}
-		out = append(out, strconv.Itoa(p))
-	}
-	if hi < pages-1 {
-		out = append(out, "…")
-	}
-	return append(out, strconv.Itoa(pages))
-}
-
-func renderedNumberLabels(page, pages int) []string {
-	var out []string
-	prev := 0
-	for _, n := range pageNumbers(page, pages, 7) {
-		if prev > 0 && n-prev > 1 {
-			out = append(out, "…")
-		}
-		out = append(out, strconv.Itoa(n))
-		prev = n
-	}
-	return out
-}
-
-func TestPageNumbersMatchesLegacyWindow(t *testing.T) {
-	for pages := 2; pages <= 20; pages++ {
-		for page := 1; page <= pages; page++ {
-			got := renderedNumberLabels(page, pages)
-			want := legacyNumberLabels(page, pages)
-			if strings.Join(got, ",") != strings.Join(want, ",") {
-				t.Fatalf("pages=%d page=%d：窗口 %v，旧实现 %v", pages, page, got, want)
-			}
+func TestNoPagingCalculationInJet(t *testing.T) {
+	set := memSet(t, map[string]string{"probe/probe.html": "x"})
+	injectGlobals(set)
+	for _, name := range []string{"pageNumbers", "pager", "catalogPaginationProps"} {
+		if _, ok := set.LookupGlobal(name); ok {
+			t.Fatalf("Jet 不再派生分页 %s", name)
 		}
 	}
-}
-
-func TestPageNumbersEdges(t *testing.T) {
-	for _, pages := range []int{0, 1, -3} {
-		if got := pageNumbers(1, pages, 7); len(got) != 0 {
-			t.Fatalf("pages=%d 应回空窗口，实际 %v", pages, got)
-		}
-	}
-	if got := pageNumbers(99, 6, 7); strings.Join(itoaAll(got), ",") != strings.Join(legacyNumberLabels(6, 6), ",") {
-		t.Fatalf("页码越界应先夹到末页，实际 %v", got)
-	}
-	if got := pageNumbers(0, 5, 7); strings.Join(itoaAll(got), ",") != strings.Join(legacyNumberLabels(1, 5), ",") {
-		t.Fatalf("页码下界应先夹到首页，实际 %v", got)
-	}
-	if got := pageNumbers(3, 100, 1); len(got) == 0 {
-		t.Fatalf("win 过窄应退化成确定性的最小形态，实际 %v", got)
-	}
-	if got := pageNumbers(1, 1, 0); len(got) != 0 {
-		t.Fatalf("单页应回空窗口，实际 %v", got)
-	}
-}
-
-func TestPageNumbersRendersInTemplate(t *testing.T) {
-	out, err := p0plusRenderData(t, `{{range _, n := pageNumbers(2, 3, 7)}}[{{n}}]{{end}}`, nil)
-	if err != nil {
-		t.Fatalf("渲染失败: %v", err)
-	}
-	if out != "[1][2][3]" {
-		t.Fatalf("窗口渲染得到 %q", out)
-	}
-
-	out, err = p0plusRenderData(t, `{{if len(pageNumbers(1, 1, 7)) > 0}}X{{else}}EMPTY{{end}}`, nil)
-	if err != nil {
-		t.Fatalf("渲染失败: %v", err)
-	}
-	if out != "EMPTY" {
-		t.Fatalf("空窗口必须走 else，实际 %q", out)
-	}
-
-	out, err = p0plusRenderData(t,
-		`{{prev := 0}}{{range _, n := pageNumbers(5, 20, 7)}}{{if prev > 0}}{{if n - prev > 1}}…{{end}}{{end}}[{{n}}]{{prev = n}}{{end}}`, nil)
-	if err != nil {
-		t.Fatalf("渲染失败: %v", err)
-	}
-	want := "[1]…[3][4][5][6][7]…[20]"
-	if out != want {
-		t.Fatalf("窗口与省略号渲染得到 %q，期望 %q", out, want)
-	}
-}
-
-type probePage struct {
-	Total     int64
-	Page      int
-	Limit     int
-	Pages     int
-	Start     int
-	End       int
-	PageParam string
-	KeepLimit bool
-	Base      string
-}
-
-func itoaAll(in []int) []string {
-	out := make([]string, len(in))
-	for i, v := range in {
-		out[i] = strconv.Itoa(v)
-	}
-	return out
 }

@@ -3,7 +3,7 @@
    品牌、后台链接、发布按钮与页面/块/模板/实例模式差异也归应用布局。 *}
 <div class="wb-main" id="wb-main">
     <aside class="wb-inspector" id="wb-inspector">
-        <div class="wb-sidebar-top"><button type="button" class="wb-back-lib" id="wb-back-library" hidden>← {{ .["t"]("wbLibraryHead", "组件库") }}</button><span>{{ .["t"]("wbLibraryHead", "组件库") }}</span><button type="button" class="wb-collapse" id="wb-library-close" aria-controls="wb-inspector">‹ {{ .["t"]("wbActCollapse", "收起") }}</button></div>
+        <div class="wb-sidebar-top"><x-button class="wb-back-lib" id="wb-back-library" hidden>← {{ t("wbLibraryHead", "组件库") }}</x-button><span>{{ t("wbLibraryHead", "组件库") }}</span><x-button class="wb-collapse" id="wb-library-close" aria-controls="wb-inspector">‹ {{ t("wbActCollapse", "收起") }}</x-button></div>
         {{include "library_panel.html"}}
         {{include "edit_panel.html"}}
     </aside>
@@ -12,89 +12,89 @@
     {{include "navigator.html"}}
 </div>
 
-<button type="button" id="wb-sidebar-restore" class="wb-sidebar-restore" hidden aria-label="{{ .["t"]("wbRestorePanel", "恢复编辑面板") }}">›</button>
+<x-button id="wb-sidebar-restore" class="wb-sidebar-restore" hidden :aria-label='t("wbRestorePanel", "恢复编辑面板")'>›</x-button>
 
 <div id="wb-editor-labels" hidden
-    data-destinations="{{ .["t"]("wbEditorDests", "跳转到") }}"
-    data-heading-link="{{ .["t"]("pageHeadingLink", "选择本页标题") }}"
-    data-preview-first="{{ .["t"]("wbPreviewFirst", "画布就绪后可选择目标") }}"
-    data-action-list="{{ .["t"]("wbEditorActList", "查看全部") }}"
-    data-action-authenticated="{{ .["t"]("wbActionAuthed", "登录后跳转") }}"
-    data-action-back="{{ .["t"]("wbEditorActBack", "返回购物车") }}"
-    data-action-checkout="{{ .["t"]("wbActCheckout", "前往结账") }}"
-    data-action-login="{{ .["t"]("wbActionLogin", "前往登录") }}"
-    data-default-flow="{{ .["t"]("wbEditorDefFlow", "默认流程") }}"
-    data-current-flow="{{ .["t"]("wbCurrentFlow", "当前区块内流程") }}"
-    data-target-unavailable="{{ .["t"]("wbTargetUnavail", "当前目标不可用，请重新选择") }}"
-    data-target-reselect="{{ .["t"]("wbTgtReselect", "当前跳转目标不可用，请重新选择已发布目标或恢复默认流程。") }}"
-    data-current-target="{{ .["t"]("wbCurrentTarget", "当前已选目标") }}"
-    data-targets-loading="{{ .["t"]("wbTargetsLoad", "正在读取已发布目标…") }}"
-    data-targets-failed="{{ .["t"]("wbTargetsFailed", "目标读取失败，请重试") }}"
-    data-targets-empty="{{ .["t"]("wbEditorTgtsNil", "尚无已发布目标，请先发布目标页面") }}"
-    data-targets-partial="{{ .["t"]("wbTargetsPart", "部分目标无法读取；仍可选择已列出的页面。") }}"
-    data-page="{{ .["t"]("wbEditorPage", "页面") }}"
-    data-presentation="{{ .["t"]("wbEditorPres", "展示页") }}"
-    data-retry="{{ .["t"]("wbEditorRetry", "重试") }}"
-    data-preview-label="{{ .["t"]("wbEditorPrevLbl", "模拟预览") }}"></div>
+    data-destinations="{{ t("wbEditorDests", "跳转到") }}"
+    data-heading-link="{{ t("pageHeadingLink", "选择本页标题") }}"
+    data-preview-first="{{ t("wbPreviewFirst", "画布就绪后可选择目标") }}"
+    data-action-list="{{ t("wbEditorActList", "查看全部") }}"
+    data-action-authenticated="{{ t("wbActionAuthed", "登录后跳转") }}"
+    data-action-back="{{ t("wbEditorActBack", "返回购物车") }}"
+    data-action-checkout="{{ t("wbActCheckout", "前往结账") }}"
+    data-action-login="{{ t("wbActionLogin", "前往登录") }}"
+    data-default-flow="{{ t("wbEditorDefFlow", "默认流程") }}"
+    data-current-flow="{{ t("wbCurrentFlow", "当前区块内流程") }}"
+    data-target-unavailable="{{ t("wbTargetUnavail", "当前目标不可用，请重新选择") }}"
+    data-target-reselect="{{ t("wbTgtReselect", "当前跳转目标不可用，请重新选择已发布目标或恢复默认流程。") }}"
+    data-current-target="{{ t("wbCurrentTarget", "当前已选目标") }}"
+    data-targets-loading="{{ t("wbTargetsLoad", "正在读取已发布目标…") }}"
+    data-targets-failed="{{ t("wbTargetsFailed", "目标读取失败，请重试") }}"
+    data-targets-empty="{{ t("wbEditorTgtsNil", "尚无已发布目标，请先发布目标页面") }}"
+    data-targets-partial="{{ t("wbTargetsPart", "部分目标无法读取；仍可选择已列出的页面。") }}"
+    data-page="{{ t("wbEditorPage", "页面") }}"
+    data-presentation="{{ t("wbEditorPres", "展示页") }}"
+    data-retry="{{ t("wbEditorRetry", "重试") }}"
+    data-preview-label="{{ t("wbEditorPrevLbl", "模拟预览") }}"></div>
 
-    {* 编辑器脚本取词源：Jet 按请求语言渲染，前端 wbText 优先读这里，缺项回落 meta.i18n 与调用处兜底。 *}
+    {* 编辑器脚本取词源：Jet 按请求语言渲染，前端 wbText 优先读这里，缺项回落调用处兜底。 *}
     <template id="wb-editor-texts" hidden>
-        <span data-wb-text="wbStBusy">{{ .["t"]("wbStBusy", "处理中…") }}</span>
-        <span data-wb-text="wbStSaved">{{ .["t"]("wbStSaved", "已保存") }}</span>
-        <span data-wb-text="wbStDirty">{{ .["t"]("wbStDirty", "有未保存修改") }}</span>
-        <span data-wb-text="wbStError">{{ .["t"]("wbStError", "操作失败") }}</span>
-        <span data-wb-text="wbStReady">{{ .["t"]("wbStReady", "就绪") }}</span>
-        <span data-wb-text="wbSaving">{{ .["t"]("wbSaving", "正在保存，已排队，稍后自动提交最新修改。") }}</span>
-        <span data-wb-text="wbSavedVer">{{ .["t"]("wbSavedVer", "已保存 · 版本 {version}") }}</span>
-        <span data-wb-text="wbSaveFail">{{ .["t"]("wbSaveFail", "操作失败，请重试。") }}</span>
-        <span data-wb-text="wbSaveNet">{{ .["t"]("wbSaveNet", "网络连接失败，请重试；当前修改仍保留。") }}</span>
-        <span data-wb-text="wbBadResp">{{ .["t"]("wbBadResp", "服务返回了无法识别的结果，请重试。") }}</span>
-        <span data-wb-text="wbOrphanTip">{{ .["t"]("wbOrphanTip", "游离节点（children 与内容数组不一致，保存会丢失）：") }}</span>
-        <span data-wb-text="wbOrphanFix">{{ .["t"]("wbOrphanFix", "一键修复") }}</span>
-        <span data-wb-text="wbOrphanNoFix">{{ .["t"]("wbOrphanNoFix", "无法自动补齐默认条目，请在检查器中手动调整。") }}</span>
-        <span data-wb-text="wbOrphanDone">{{ .["t"]("wbOrphanDone", "已修复 {count} 个游离节点。") }}</span>
-        <span data-wb-text="wbOrphanPart">{{ .["t"]("wbOrphanPart", "已修复 {done} 个节点；{skipped} 个需手动处理。") }}</span>
-        <span data-wb-text="wbBackupFound">{{ .["t"]("wbBackupFound", "检测到未保存的草稿备份（{time}）") }}</span>
-        <span data-wb-text="wbBackupStale">{{ .["t"]("wbBackupStale", "检测到未保存的草稿备份（{time}）。服务端已有更新版本（版本 {version}），恢复将回退到备份版本。") }}</span>
-        <span data-wb-text="wbBackupRestore">{{ .["t"]("wbBackupRestore", "恢复备份") }}</span>
-        <span data-wb-text="wbBackupDiscard">{{ .["t"]("wbBackupDiscard", "丢弃") }}</span>
-        <span data-wb-text="wbBackupTitle">{{ .["t"]("wbBackupTitle", "恢复草稿备份") }}</span>
-        <span data-wb-text="wbBackupConfirm">{{ .["t"]("wbBackupConfirm", "服务端已有更新版本（版本 {version}），恢复备份版本 {backup} 会覆盖当前编辑内容，确定继续？") }}</span>
-        <span data-wb-text="wbPanLib">{{ .["t"]("wbPanLib", "组件库") }}</span>
-        <span data-wb-text="wbPanEdit">{{ .["t"]("wbPanEdit", "元素属性") }}</span>
-        <span data-wb-text="wbPanSettings">{{ .["t"]("wbPanSettings", "页面设置") }}</span>
-        <span data-wb-text="wbPanGlobal">{{ .["t"]("wbPanGlobal", "全局设置") }}</span>
-        <span data-wb-text="wbPanHistory">{{ .["t"]("wbPanHistory", "修订历史") }}</span>
-        <span data-wb-text="wbPanDiag">{{ .["t"]("wbPanDiag", "检查") }}</span>
-        <span data-wb-text="wbSlotCannot">{{ .["t"]("wbSlotCannot", "当前槽位不可编辑。") }}</span>
-        <span data-wb-text="wbExpandTree">{{ .["t"]("wbExpandTree", "展开结构树") }}</span>
-        <span data-wb-text="wbFoldTree">{{ .["t"]("wbFoldTree", "折叠结构树") }}</span>
-        <span data-wb-text="wbNeedTwo">{{ .["t"]("wbNeedTwo", "请选择至少两个同父且可见的组件。") }}</span>
-        <span data-wb-text="wbDelNote">{{ .["t"]("wbDelNote", "结构型容器的顺序请用排序模式拖动调整。") }}</span>
-        <span data-wb-text="wbNestLimit">{{ .["t"]("wbNestLimit", "嵌套层级超出限制，已取消拖放") }}</span>
-        <span data-wb-text="wbGeomReject">{{ .["t"]("wbGeomReject", "内容将超出画布，请减小尺寸或调整定位。") }}</span>
-        <span data-wb-text="wbSlotLeft">{{ .["t"]("wbSlotLeft", "当前内容：") }}</span>
-        <span data-wb-text="wbSlotEdit">{{ .["t"]("wbSlotEdit", "编辑") }}</span>
-        <span data-wb-text="wbSlotEmpty">{{ .["t"]("wbSlotEmpty", "这份内容当前没能展开（引用可能已失效），页面上这个槽位是空的。") }}</span>
-        <span data-wb-text="wbSlotUnbound">{{ .["t"]("wbSlotUnbound", "本页还没有绑定该槽位，可在「页面设置 → 站点外壳与页眉」单页选择或到「主题设置」配置。") }}</span>
-        <span data-wb-text="wbSlotToggle">{{ .["t"]("wbSlotToggle", "切换 / 本页隐藏") }}</span>
-        <span data-wb-text="wbSlotFrom">{{ .["t"]("wbSlotFrom", "来自站点结构，本页只是引用它：这一份不在页面文档里，删除 / 拖动 / 改文字都改不到它。") }}</span>
-        <span data-wb-text="pageHeadingLink">{{ .["t"]("pageHeadingLink", "选择本页标题") }}</span>
-        <span data-wb-text="wbEditorDests">{{ .["t"]("wbEditorDests", "跳转到") }}</span>
-        <span data-wb-text="wbEditorDefFlow">{{ .["t"]("wbEditorDefFlow", "默认流程") }}</span>
-        <span data-wb-text="wbCurrentFlow">{{ .["t"]("wbCurrentFlow", "当前区块内流程") }}</span>
-        <span data-wb-text="wbCurrentTarget">{{ .["t"]("wbCurrentTarget", "当前已选目标") }}</span>
-        <span data-wb-text="wbTargetsLoad">{{ .["t"]("wbTargetsLoad", "正在读取已发布目标…") }}</span>
-        <span data-wb-text="wbPreviewFirst">{{ .["t"]("wbPreviewFirst", "画布就绪后可选择目标") }}</span>
-        <span data-wb-text="wbTargetUnavail">{{ .["t"]("wbTargetUnavail", "当前目标不可用，请重新选择") }}</span>
-        <span data-wb-text="wbTgtReselect">{{ .["t"]("wbTgtReselect", "当前跳转目标不可用，请重新选择已发布目标或恢复默认流程。") }}</span>
-        <span data-wb-text="wbTargetsPart">{{ .["t"]("wbTargetsPart", "部分目标无法读取；仍可选择已列出的页面。") }}</span>
-        <span data-wb-text="wbEditorTgtsNil">{{ .["t"]("wbEditorTgtsNil", "尚无已发布目标，请先发布目标页面") }}</span>
-        <span data-wb-text="wbTargetsFailed">{{ .["t"]("wbTargetsFailed", "目标读取失败，请重试") }}</span>
-        <span data-wb-text="ufRetry">{{ .["t"]("ufRetry", "重试") }}</span>
-        <span data-wb-text="wbCanvasPage">{{ .["t"]("wbCanvasPage", "页面") }}</span>
-        <span data-wb-text="wbEditorPres">{{ .["t"]("wbEditorPres", "展示页") }}</span>
-        <span data-wb-text="wbThemeUndo">{{ .["t"]("wbThemeUndo", "撤销主题修改") }}</span>
-        <span data-wb-text="wbThemeRevert">{{ .["t"]("wbThemeRevert", "恢复默认主题") }}</span>
-        <span data-wb-text="wbThemeDiff">{{ .["t"]("wbThemeDiff", "查看主题改动") }}</span>
+        <span data-wb-text="wbStBusy">{{ t("wbStBusy", "处理中…") }}</span>
+        <span data-wb-text="wbStSaved">{{ t("wbStSaved", "已保存") }}</span>
+        <span data-wb-text="wbStDirty">{{ t("wbStDirty", "有未保存修改") }}</span>
+        <span data-wb-text="wbStError">{{ t("wbStError", "操作失败") }}</span>
+        <span data-wb-text="wbStReady">{{ t("wbStReady", "就绪") }}</span>
+        <span data-wb-text="wbSaving">{{ t("wbSaving", "正在保存，已排队，稍后自动提交最新修改。") }}</span>
+        <span data-wb-text="wbSavedVer">{{ t("wbSavedVer", "已保存 · 版本 {version}") }}</span>
+        <span data-wb-text="wbSaveFail">{{ t("wbSaveFail", "操作失败，请重试。") }}</span>
+        <span data-wb-text="wbSaveNet">{{ t("wbSaveNet", "网络连接失败，请重试；当前修改仍保留。") }}</span>
+        <span data-wb-text="wbBadResp">{{ t("wbBadResp", "服务返回了无法识别的结果，请重试。") }}</span>
+        <span data-wb-text="wbOrphanTip">{{ t("wbOrphanTip", "游离节点（children 与内容数组不一致，保存会丢失）：") }}</span>
+        <span data-wb-text="wbOrphanFix">{{ t("wbOrphanFix", "一键修复") }}</span>
+        <span data-wb-text="wbOrphanNoFix">{{ t("wbOrphanNoFix", "无法自动补齐默认条目，请在检查器中手动调整。") }}</span>
+        <span data-wb-text="wbOrphanDone">{{ t("wbOrphanDone", "已修复 {count} 个游离节点。") }}</span>
+        <span data-wb-text="wbOrphanPart">{{ t("wbOrphanPart", "已修复 {done} 个节点；{skipped} 个需手动处理。") }}</span>
+        <span data-wb-text="wbBackupFound">{{ t("wbBackupFound", "检测到未保存的草稿备份（{time}）") }}</span>
+        <span data-wb-text="wbBackupStale">{{ t("wbBackupStale", "检测到未保存的草稿备份（{time}）。服务端已有更新版本（版本 {version}），恢复将回退到备份版本。") }}</span>
+        <span data-wb-text="wbBackupRestore">{{ t("wbBackupRestore", "恢复备份") }}</span>
+        <span data-wb-text="wbBackupDiscard">{{ t("wbBackupDiscard", "丢弃") }}</span>
+        <span data-wb-text="wbBackupTitle">{{ t("wbBackupTitle", "恢复草稿备份") }}</span>
+        <span data-wb-text="wbBackupConfirm">{{ t("wbBackupConfirm", "服务端已有更新版本（版本 {version}），恢复备份版本 {backup} 会覆盖当前编辑内容，确定继续？") }}</span>
+        <span data-wb-text="wbPanLib">{{ t("wbPanLib", "组件库") }}</span>
+        <span data-wb-text="wbPanEdit">{{ t("wbPanEdit", "元素属性") }}</span>
+        <span data-wb-text="wbPanSettings">{{ t("wbPanSettings", "页面设置") }}</span>
+        <span data-wb-text="wbPanGlobal">{{ t("wbPanGlobal", "全局设置") }}</span>
+        <span data-wb-text="wbPanHistory">{{ t("wbPanHistory", "修订历史") }}</span>
+        <span data-wb-text="wbPanDiag">{{ t("wbPanDiag", "检查") }}</span>
+        <span data-wb-text="wbSlotCannot">{{ t("wbSlotCannot", "当前槽位不可编辑。") }}</span>
+        <span data-wb-text="wbExpandTree">{{ t("wbExpandTree", "展开结构树") }}</span>
+        <span data-wb-text="wbFoldTree">{{ t("wbFoldTree", "折叠结构树") }}</span>
+        <span data-wb-text="wbNeedTwo">{{ t("wbNeedTwo", "请选择至少两个同父且可见的组件。") }}</span>
+        <span data-wb-text="wbDelNote">{{ t("wbDelNote", "结构型容器的顺序请用排序模式拖动调整。") }}</span>
+        <span data-wb-text="wbNestLimit">{{ t("wbNestLimit", "嵌套层级超出限制，已取消拖放") }}</span>
+        <span data-wb-text="wbGeomReject">{{ t("wbGeomReject", "内容将超出画布，请减小尺寸或调整定位。") }}</span>
+        <span data-wb-text="wbSlotLeft">{{ t("wbSlotLeft", "当前内容：") }}</span>
+        <span data-wb-text="wbSlotEdit">{{ t("wbSlotEdit", "编辑") }}</span>
+        <span data-wb-text="wbSlotEmpty">{{ t("wbSlotEmpty", "这份内容当前没能展开（引用可能已失效），页面上这个槽位是空的。") }}</span>
+        <span data-wb-text="wbSlotUnbound">{{ t("wbSlotUnbound", "本页还没有绑定该槽位，可在「页面设置 → 站点外壳与页眉」单页选择或到「主题设置」配置。") }}</span>
+        <span data-wb-text="wbSlotToggle">{{ t("wbSlotToggle", "切换 / 本页隐藏") }}</span>
+        <span data-wb-text="wbSlotFrom">{{ t("wbSlotFrom", "来自站点结构，本页只是引用它：这一份不在页面文档里，删除 / 拖动 / 改文字都改不到它。") }}</span>
+        <span data-wb-text="pageHeadingLink">{{ t("pageHeadingLink", "选择本页标题") }}</span>
+        <span data-wb-text="wbEditorDests">{{ t("wbEditorDests", "跳转到") }}</span>
+        <span data-wb-text="wbEditorDefFlow">{{ t("wbEditorDefFlow", "默认流程") }}</span>
+        <span data-wb-text="wbCurrentFlow">{{ t("wbCurrentFlow", "当前区块内流程") }}</span>
+        <span data-wb-text="wbCurrentTarget">{{ t("wbCurrentTarget", "当前已选目标") }}</span>
+        <span data-wb-text="wbTargetsLoad">{{ t("wbTargetsLoad", "正在读取已发布目标…") }}</span>
+        <span data-wb-text="wbPreviewFirst">{{ t("wbPreviewFirst", "画布就绪后可选择目标") }}</span>
+        <span data-wb-text="wbTargetUnavail">{{ t("wbTargetUnavail", "当前目标不可用，请重新选择") }}</span>
+        <span data-wb-text="wbTgtReselect">{{ t("wbTgtReselect", "当前跳转目标不可用，请重新选择已发布目标或恢复默认流程。") }}</span>
+        <span data-wb-text="wbTargetsPart">{{ t("wbTargetsPart", "部分目标无法读取；仍可选择已列出的页面。") }}</span>
+        <span data-wb-text="wbEditorTgtsNil">{{ t("wbEditorTgtsNil", "尚无已发布目标，请先发布目标页面") }}</span>
+        <span data-wb-text="wbTargetsFailed">{{ t("wbTargetsFailed", "目标读取失败，请重试") }}</span>
+        <span data-wb-text="ufRetry">{{ t("ufRetry", "重试") }}</span>
+        <span data-wb-text="wbCanvasPage">{{ t("wbCanvasPage", "页面") }}</span>
+        <span data-wb-text="wbEditorPres">{{ t("wbEditorPres", "展示页") }}</span>
+        <span data-wb-text="wbThemeUndo">{{ t("wbThemeUndo", "撤销主题修改") }}</span>
+        <span data-wb-text="wbThemeRevert">{{ t("wbThemeRevert", "恢复默认主题") }}</span>
+        <span data-wb-text="wbThemeDiff">{{ t("wbThemeDiff", "查看主题改动") }}</span>
     </template>

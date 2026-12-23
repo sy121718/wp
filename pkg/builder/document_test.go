@@ -4,7 +4,10 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"go_wp/pkg/view/engine"
 )
 
 var updateDocumentGolden = flag.Bool("update-document-golden", false, "更新 RenderDocument golden 文件")
@@ -39,5 +42,33 @@ func TestRenderDocumentGolden(t *testing.T) {
 	}
 	if got != string(want) {
 		t.Errorf("RenderDocument 输出与 golden 不一致（产物字节漂移）:\n--- got  ---\n%q\n--- want ---\n%q", got, string(want))
+	}
+}
+
+func TestRenderDocumentUsesCompileTimeSkipLink(t *testing.T) {
+	page := &Page{Settings: PageSettings{Layout: PageLayout{Mode: LayoutFull}, SEO: SEO{Title: "SkipLink"}}}
+	set := engine.NewSet(engine.NewInMemLoader())
+	compiled, err := Compile(page,
+		WithComponentSet(set),
+		WithLanguage("en-US"),
+		WithTranslator(func(key, fallback string) string {
+			if key == "skipLink" {
+				return "Skip snapshot text"
+			}
+			return fallback
+		}),
+	)
+	if err != nil {
+		t.Fatalf("Compile 失败: %v", err)
+	}
+	if compiled.SkipLink != "Skip snapshot text" {
+		t.Fatalf("CompiledPage.SkipLink 应冻结编译期译文，实际 %q", compiled.SkipLink)
+	}
+	doc, err := RenderDocument(compiled)
+	if err != nil {
+		t.Fatalf("RenderDocument 失败: %v", err)
+	}
+	if !strings.Contains(doc, `>Skip snapshot text</a>`) {
+		t.Fatalf("RenderDocument 未输出编译期 SkipLink:\n%s", doc)
 	}
 }

@@ -13,11 +13,16 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	uploadprovider "go_wp/pkg/storage/upload/provider"
 )
 
-const localProviderDefaultDir = "public/storage"
+const (
+	localProviderDefaultDir  = "public/storage"
+	mimeSniffBytes           = 512
+	dangerousScanPrefixBytes = 64 * 1024
+)
 
 type Config = uploadprovider.Config
 
@@ -363,22 +368,42 @@ func uploadWithProvider(ctx context.Context, providerName string, runtime Runtim
 		return Result{}, fmt.Errorf("上传配置缺失")
 	}
 
-	sniffed := make([]byte, 512)
-	n, _ := io.ReadFull(file.Reader, sniffed)
-	var head []byte
+	if file.Reader == nil {
+		return Result{}, fmt.Errorf("上传文件为空")
+	}
+
+	sniffed := make([]byte, dangerousScanPrefixBytes)
+	n, readErr := io.ReadFull(file.Reader, sniffed)
+	if readErr != nil && !errors.Is(readErr, io.EOF) && !errors.Is(readErr, io.ErrUnexpectedEOF) {
+		return Result{}, fmt.Errorf("读取上传文件失败: %w", readErr)
+	}
+	var prefix, head []byte
 	if n > 0 {
-		head = sniffed[:n]
-		if reason := detectDangerousContent(head); reason != "" {
+		prefix = sniffed[:n]
+		if n > mimeSniffBytes {
+			head = prefix[:mimeSniffBytes]
+		} else {
+			head = prefix
+		}
+		if reason := detectDangerousContent(prefix); reason != "" {
 			return Result{}, fmt.Errorf("上传内容被拒绝（疑似 %s 脚本文件）", reason)
 		}
-		file.Reader = io.MultiReader(bytes.NewReader(head), file.Reader)
+		file.Reader = io.MultiReader(bytes.NewReader(prefix), file.Reader)
 	}
 	if err := validateFile(file, head); err != nil {
 		return Result{}, err
 	}
+	// 纯文本类在流式写入时继续检查后续内容，防止攻击者把危险标签藏在前 512/64KB 之后。
+	if mime := effectiveMIME(file, head); isTextMIME(mime) {
+		if reason := detectDangerousTextBody(prefix); reason != "" {
+			return Result{}, fmt.Errorf("上传内容被拒绝（疑似 %s 脚本文件）", reason)
+		}
+		file.Reader = newDangerousTextGuardReader(file.Reader)
+	}
 
-	sizeUnknown := uploadRules.maxSize > 0 && file.Size <= 0
-	if sizeUnknown {
+	enforceMaxSize := uploadRules.maxSize > 0
+	if enforceMaxSize {
+		// 不信任调用方传入的 file.Size，统一在读取侧加 LimitReader(maxSize+1)。
 		file.Reader = io.LimitReader(file.Reader, uploadRules.maxSize+1)
 	}
 
@@ -386,7 +411,12 @@ func uploadWithProvider(ctx context.Context, providerName string, runtime Runtim
 	if err != nil {
 		return Result{}, err
 	}
-	if sizeUnknown && result.Size > uploadRules.maxSize {
+	if enforceMaxSize && result.Size > uploadRules.maxSize {
+		if deleter, ok := provider.(uploadprovider.ObjectDeleter); ok && strings.TrimSpace(result.Key) != "" {
+			cleanCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			_ = deleter.Delete(cleanCtx, runtime, result.Key)
+			cancel()
+		}
 		return Result{}, fmt.Errorf("上传文件大小超限: max=%d current=%d", uploadRules.maxSize, result.Size)
 	}
 	if strings.TrimSpace(result.Provider) == "" {
@@ -564,17 +594,91 @@ func normalizeMIME(raw string) string {
 }
 
 func effectiveMIME(file File, head []byte) string {
-	if len(head) > 0 {
-		detected := normalizeMIME(http.DetectContentType(head))
-		if detected != "" && detected != "application/octet-stream" {
-			return detected
+	if len(head) == 0 {
+		return ""
+	}
+	detected := normalizeMIME(http.DetectContentType(head))
+	if detected == "application/zip" {
+		if ext := strings.ToLower(filepath.Ext(strings.TrimSpace(file.Filename))); ext == ".xlsx" {
+			return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 		}
 	}
-	return normalizeMIME(file.ContentType)
+	if detected != "" && detected != "application/octet-stream" {
+		return detected
+	}
+	// 仅信任已知魔数识别结果，不再在 octet-stream 时回退信任客户端声明的 Content-Type。
+	return detectMagicMIME(head)
+}
+
+func detectMagicMIME(head []byte) string {
+	if len(head) >= 4 && bytes.Equal(head[:4], []byte("wOF2")) {
+		return "font/woff2"
+	}
+	if len(head) >= 12 && bytes.Equal(head[4:8], []byte("ftyp")) {
+		brand := string(head[8:12])
+		if brand == "avif" || brand == "avis" || brand == "mif1" {
+			return "image/avif"
+		}
+	}
+	return ""
+}
+
+func isTextMIME(mime string) bool {
+	return mime == "text/plain" || mime == "text/csv"
+}
+
+var dangerousTextMarkers = [][]byte{
+	[]byte("<script"),
+	[]byte("<svg"),
+	[]byte("<!doctype html"),
+	[]byte("<html"),
+}
+
+func detectDangerousTextBody(data []byte) string {
+	lower := bytes.ToLower(data)
+	for _, marker := range dangerousTextMarkers {
+		if bytes.Contains(lower, marker) {
+			return "html/svg/script"
+		}
+	}
+	return ""
+}
+
+// dangerousTextGuardReader 在流式读取时保留跨分片边界的尾巴，防止危险标记被拆跨 Read 边界绕过。
+type dangerousTextGuardReader struct {
+	r    io.Reader
+	tail []byte
+}
+
+func newDangerousTextGuardReader(r io.Reader) *dangerousTextGuardReader {
+	return &dangerousTextGuardReader{r: r}
+}
+
+func (g *dangerousTextGuardReader) Read(p []byte) (int, error) {
+	n, err := g.r.Read(p)
+	if n > 0 {
+		const keep = 32
+		combined := make([]byte, len(g.tail)+n)
+		copy(combined, g.tail)
+		copy(combined[len(g.tail):], p[:n])
+		if reason := detectDangerousTextBody(combined); reason != "" {
+			return 0, fmt.Errorf("上传内容被拒绝（疑似 %s 脚本文件）", reason)
+		}
+		if len(combined) > keep {
+			g.tail = append(g.tail[:0], combined[len(combined)-keep:]...)
+		} else {
+			g.tail = append(g.tail[:0], combined...)
+		}
+	}
+	return n, err
 }
 
 func detectDangerousContent(head []byte) string {
-	detected := http.DetectContentType(head)
+	sniff := head
+	if len(sniff) > mimeSniffBytes {
+		sniff = sniff[:mimeSniffBytes]
+	}
+	detected := http.DetectContentType(sniff)
 	mediaType := detected
 	if i := strings.Index(mediaType, ";"); i >= 0 {
 		mediaType = strings.TrimSpace(mediaType[:i])
@@ -584,7 +688,7 @@ func detectDangerousContent(head []byte) string {
 		return mediaType
 	}
 
-	trimmed := bytes.TrimLeft(head, " \t\r\n\xEF\xBB\xBF")
+	trimmed := bytes.TrimLeft(head, " \t\r\n\x00\xEF\xBB\xBF")
 	lower := bytes.ToLower(trimmed)
 	switch {
 	case bytes.HasPrefix(lower, []byte("<?xml")),

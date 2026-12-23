@@ -42,8 +42,10 @@ func partialVars(r *jet.Runtime) jet.VarMap {
 	if cv := r.Resolve("csrf_token"); cv.IsValid() && cv.CanInterface() {
 		vars.Set("csrf_token", cv.Interface())
 	}
-	if av := r.Resolve("canAccess"); av.IsValid() && av.CanInterface() {
-		vars.Set("canAccess", av.Interface())
+	for _, key := range []string{"canAccess", "resource"} {
+		if av := r.Resolve(key); av.IsValid() && av.CanInterface() {
+			vars.Set(key, av.Interface())
+		}
 	}
 	return vars
 }

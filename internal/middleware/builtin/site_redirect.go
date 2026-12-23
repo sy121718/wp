@@ -68,6 +68,9 @@ func indexAliasRedirectOf(prefix, fullPath string) (target string, ok bool) {
 	if !safepath.IsSameOriginPath(canon) {
 		return "", false
 	}
+	if prefix != "" {
+		return strings.TrimSuffix(prefix, "/") + canon, true
+	}
 	return canon, true
 }
 
@@ -81,13 +84,16 @@ func redirectTargetOf(targetFile siteTarget) (target string, code int, ok bool) 
 		return "", 0, false
 	}
 	directive, perr := publish.ParseRedirectEntry(data)
-	if perr != nil || directive == nil || strings.TrimSpace(directive.TargetPath) == "" {
+	if perr != nil || directive == nil {
+		return "", 0, false
+	}
+	target, nerr := publish.NormalizeRedirectTarget(directive.TargetPath)
+	if nerr != nil {
 		return "", 0, false
 	}
 	code = directive.StatusCode
 	if code != http.StatusMovedPermanently && code != http.StatusFound {
-
-		code = http.StatusMovedPermanently
+		return "", 0, false
 	}
-	return directive.TargetPath, code, true
+	return target, code, true
 }

@@ -4,9 +4,14 @@ import (
 	"context"
 	"hash/fnv"
 	"sync"
+	"time"
+
+	"go_wp/pkg/logger"
 
 	"gorm.io/gorm"
 )
+
+const advisoryUnlockTimeout = 5 * time.Second
 
 // Locker 是「多实例同一任务不重复执行」的互斥原语。
 //
@@ -49,8 +54,17 @@ func (l *pgLocker) WithLock(ctx context.Context, key int64, fn func(context.Cont
 			return nil
 		}
 		// 同一连接的会话级锁：必须在本连接上释放，否则锁会跟着连接一直挂着。
+		// 释放时脱离原 ctx 的取消信号并设独立短超时，避免任务超时/停机取消导致解锁失败而泄漏锁。
 		defer func() {
-			_ = conn.Exec(`SELECT pg_advisory_unlock(?)`, key).Error
+			unlockCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), advisoryUnlockTimeout)
+			defer cancel()
+			var unlocked bool
+			unlockErr := conn.WithContext(unlockCtx).Raw(`SELECT pg_advisory_unlock(?)`, key).Scan(&unlocked).Error
+			if unlockErr != nil || !unlocked {
+				logger.Scene("schedule").
+					WithFields(map[string]any{"lock_key": key, "unlocked": unlocked}).
+					Error(unlockErr, "释放 PostgreSQL advisory lock 失败")
+			}
 		}()
 		return fn(ctx)
 	})

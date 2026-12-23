@@ -4,6 +4,7 @@ import (
 	publish "go_wp/pkg/publish"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -109,5 +110,103 @@ func TestLocalStoreGetMissing(t *testing.T) {
 	s := &publish.LocalStore{Root: t.TempDir()}
 	if _, err := s.GetArtifact(publish.Locator{Provider: "local", Key: "artifacts/none"}); err == nil {
 		t.Error("读取不存在产物应报错")
+	}
+}
+
+func TestLocalStoreVerifiesExtraAndPrecompressedFiles(t *testing.T) {
+	root := t.TempDir()
+	s := &publish.LocalStore{Root: root}
+	html := []byte("<html><body>" + strings.Repeat("hello world ", 200) + "</body></html>")
+	extra := map[string][]byte{
+		publish.GuardPageFileName: []byte("<html>guard</html>"),
+		publish.GuardMetaFileName: []byte(`{"type":"password"}`),
+	}
+	a, err := publish.NewArtifactWithEntries(html, baseManifest(), extra)
+	if err != nil {
+		t.Fatalf("构造带附属文件产物失败: %v", err)
+	}
+	loc, err := s.PutArtifact(a)
+	if err != nil {
+		t.Fatalf("PutArtifact 失败: %v", err)
+	}
+	got, err := s.GetArtifact(loc)
+	if err != nil {
+		t.Fatalf("正常产物 GetArtifact 应成功: %v", err)
+	}
+	if string(got.Entries[publish.GuardPageFileName]) != string(extra[publish.GuardPageFileName]) {
+		t.Fatalf("GetArtifact 未带回 %s", publish.GuardPageFileName)
+	}
+
+	dir := filepath.Join(root, filepath.FromSlash(loc.Key))
+	// 1. 篡改 guard.html
+	guardPath := filepath.Join(dir, publish.GuardPageFileName)
+	if err := os.WriteFile(guardPath, []byte("<html>evil</html>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.VerifyArtifact(loc, a.Hash); err == nil {
+		t.Fatal("guard.html 被篡改后 VerifyArtifact 必须失败")
+	}
+	if err := os.WriteFile(guardPath, extra[publish.GuardPageFileName], 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// 2. 缺失 guard.json
+	metaPath := filepath.Join(dir, publish.GuardMetaFileName)
+	if err := os.Remove(metaPath); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.GetArtifact(loc); err == nil {
+		t.Fatal("guard.json 缺失后 GetArtifact 必须失败")
+	}
+	if err := os.WriteFile(metaPath, extra[publish.GuardMetaFileName], 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// 3. 篡改 index.html.gz
+	gzPath := filepath.Join(dir, "index.html"+publish.PrecompressedSuffix)
+	origGZ, err := os.ReadFile(gzPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	badGZ, err := publish.GzipDeterministic([]byte("<html>tampered</html>"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(gzPath, badGZ, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.VerifyArtifact(loc, a.Hash); err == nil {
+		t.Fatal("index.html.gz 被篡改后 VerifyArtifact 必须失败")
+	}
+
+	// 4. 删除可预压缩 index.html 的 .gz
+	if err := os.Remove(gzPath); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.VerifyArtifact(loc, a.Hash); err == nil {
+		t.Fatal("可预压缩文件缺少 .gz 时 VerifyArtifact 必须失败")
+	}
+	if err := os.WriteFile(gzPath, origGZ, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.VerifyArtifact(loc, a.Hash); err != nil {
+		t.Fatalf("恢复后 VerifyArtifact 应通过: %v", err)
+	}
+}
+
+func TestListDiskArtifactHashesSkipsTempDirs(t *testing.T) {
+	root := t.TempDir()
+	base := filepath.Join(root, "artifacts")
+	for _, name := range []string{"abc123", "abc123.tmp-987654", "redirects"} {
+		if err := os.MkdirAll(filepath.Join(base, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	hashes, err := publish.ListDiskArtifactHashes(root)
+	if err != nil {
+		t.Fatalf("ListDiskArtifactHashes 失败: %v", err)
+	}
+	if len(hashes) != 1 || hashes[0] != "abc123" {
+		t.Fatalf("应只返回 [abc123]，实际 %v", hashes)
 	}
 }

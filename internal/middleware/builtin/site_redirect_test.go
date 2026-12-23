@@ -4,6 +4,8 @@ import (
 	publish "go_wp/pkg/publish"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"go_wp/pkg/web"
@@ -67,8 +69,9 @@ func TestSiteRedirectMiddleware(t *testing.T) {
 
 		{"未激活路径放行", "/site/never-activated/", http.StatusOK, ""},
 
-		{"index 别名 301", "/site/index", http.StatusMovedPermanently, "/"},
-		{"index 带尾斜杠 301", "/site/index/", http.StatusMovedPermanently, "/"},
+		{"index 别名 301", "/site/index", http.StatusMovedPermanently, "/site/"},
+		{"index 带尾斜杠 301", "/site/index/", http.StatusMovedPermanently, "/site/"},
+		{"子目录 index.html 别名 301", "/site/about/index.html", http.StatusMovedPermanently, "/site/about"},
 
 		{"规整后站内旧路径 301", "/site/../site/old-path", http.StatusMovedPermanently, "/new-path"},
 		{"真正越界路径放行", "/site/../../etc/passwd", http.StatusOK, ""},
@@ -86,5 +89,32 @@ func TestSiteRedirectMiddleware(t *testing.T) {
 				t.Fatalf("%s Location 应为 %q，实际 %q", tc.path, tc.wantLoc, w.Header().Get("Location"))
 			}
 		})
+	}
+}
+
+func TestIndexAliasRedirectRootPrefix(t *testing.T) {
+	if target, ok := indexAliasRedirectOf("", "/index"); !ok || target != "/" {
+		t.Fatalf("根前缀 /index 应重定向到 /，实际 (%q, %v)", target, ok)
+	}
+	if target, ok := indexAliasRedirectOf("", "/about/index.html"); !ok || target != "/about" {
+		t.Fatalf("根前缀 /about/index.html 应重定向到 /about，实际 (%q, %v)", target, ok)
+	}
+}
+
+func TestRedirectTargetOfRejectsTamperedEntry(t *testing.T) {
+	for _, payload := range []string{
+		`{"targetPath":"javascript:alert(1)","statusCode":301}`,
+		`{"targetPath":"//evil.example/phish","statusCode":302}`,
+		`{"targetPath":"/admin","statusCode":301}`,
+		`{"targetPath":"/ok","statusCode":307}`,
+		`{"targetPath":"no-slash","statusCode":301}`,
+	} {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, "redirect.json"), []byte(payload), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if target, code, ok := redirectTargetOf(siteTarget{index: true, dir: dir}); ok {
+			t.Fatalf("非法 redirect.json %s 不应放行，实际 (%q, %d)", payload, target, code)
+		}
 	}
 }

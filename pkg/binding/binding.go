@@ -100,31 +100,35 @@ type QueryBinder interface {
 
 // JSON 绑定并校验 JSON 请求体（自动设 Cache-Control: no-store 与执行 Validate，并将绑定错包装为 400 参数事实）。
 func JSON[T any](c *web.Ctx) (*T, error) {
-	if c == nil {
-		var req T
-		return &req, wrapBindErr(web.ErrEmptyJSONBody)
-	}
-	c.SetHeader("Cache-Control", "no-store")
-	req, err := c.BindJSON[T]()
+	req, err := parseJSONRaw[T](c)
 	if err != nil {
 		return req, wrapBindErr(err)
-	}
-	if v, ok := any(req).(Validator); ok {
-		if err := v.Validate(); err != nil {
-			return req, wrapBindErr(err)
-		}
 	}
 	return req, nil
 }
 
-// ParseJSON 是显式 JSON 绑定入口：与 JSON[T] 同样执行 no-store、ValidatePresence 与 Validate，
-// 供需要显式错误处理的调用点使用（JSON[T] 用于控制器的 Result 出口）。
+// ParseJSON 是显式 JSON 绑定入口：与 JSON[T] 同样设置 Cache-Control: no-store 并执行 Validate，
+// 供需要显式错误处理的调用点使用（不包装原始绑定错）。
 func ParseJSON[T any](c *web.Ctx) (*T, error) {
+	return parseJSONRaw[T](c)
+}
+
+func parseJSONRaw[T any](c *web.Ctx) (*T, error) {
 	if c == nil {
 		var req T
 		return &req, web.ErrEmptyJSONBody
 	}
-	return c.BindJSON[T]()
+	c.SetHeader("Cache-Control", "no-store")
+	req, err := c.BindJSON[T]()
+	if err != nil {
+		return req, err
+	}
+	if v, ok := any(req).(Validator); ok {
+		if err := v.Validate(); err != nil {
+			return req, err
+		}
+	}
+	return req, nil
 }
 
 // Query 绑定并校验查询串（只读 URL query，自动执行 Validate，并将绑定错包装为 400 参数事实）。
@@ -133,15 +137,10 @@ func Query[T any](c *web.Ctx) (*T, error) {
 	if err != nil {
 		return req, wrapBindErr(err)
 	}
-	if v, ok := any(req).(Validator); ok {
-		if err := v.Validate(); err != nil {
-			return req, wrapBindErr(err)
-		}
-	}
 	return req, nil
 }
 
-// ParseQuery 是旧的查询串绑定入口（供未迁移调用点过渡使用，T65-E 移除）。
+// ParseQuery 是旧的查询串绑定入口（与 Query[T] 同样执行 Validate，供未迁移调用点过渡使用）。
 func ParseQuery[T any](c *web.Ctx) (*T, error) {
 	return parseQueryRaw[T](c)
 }
@@ -165,6 +164,11 @@ func parseQueryRaw[T any](c *web.Ctx) (*T, error) {
 	// 不能把非法值放进去让 service 事后猜。
 	if err := validate.Validate(req); err != nil {
 		return req, err
+	}
+	if v, ok := any(req).(Validator); ok {
+		if err := v.Validate(); err != nil {
+			return req, err
+		}
 	}
 	return req, nil
 }
@@ -208,16 +212,14 @@ func Form[T any](c *web.Ctx) (*T, error) {
 	if err != nil {
 		return req, wrapBindErr(err)
 	}
-	if v, ok := any(req).(Validator); ok {
-		if err := v.Validate(); err != nil {
-			return req, wrapBindErr(err)
-		}
-	}
 	return req, nil
 }
 
-// ParseForm 是显式表单绑定入口：与 Form[T] 同样执行 no-store、ValidatePresence 与 Validate。
+// ParseForm 是显式表单绑定入口：与 Form[T] 同样设置 Cache-Control: no-store、执行 ValidatePresence 与 Validate。
 func ParseForm[T any](c *web.Ctx) (*T, error) {
+	if c != nil {
+		c.SetHeader("Cache-Control", "no-store")
+	}
 	return parseFormRaw[T](c)
 }
 
@@ -248,6 +250,11 @@ func parseFormRaw[T any](c *web.Ctx) (*T, error) {
 	}
 	if err := validate.Validate(req); err != nil {
 		return req, err
+	}
+	if v, ok := any(req).(Validator); ok {
+		if err := v.Validate(); err != nil {
+			return req, err
+		}
 	}
 	return req, nil
 }

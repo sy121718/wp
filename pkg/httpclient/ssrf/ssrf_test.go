@@ -20,7 +20,9 @@ func TestIsForbiddenIPTables(t *testing.T) {
 		"fc00::1",
 		"fe80::1",
 		"224.0.0.1",
-		"0.0.0.0",
+		"0.0.0.0", "0.1.2.3", "100.64.0.0", "100.127.255.255", "100.100.100.200",
+		"::ffff:100.100.100.200", "192.0.0.1", "192.0.2.1", "192.88.99.1", "198.19.255.255",
+		"198.51.100.1", "203.0.113.1", "240.0.0.1", "2001:db8::1",
 		"::",
 	}
 	for _, raw := range forbidden {
@@ -33,7 +35,7 @@ func TestIsForbiddenIPTables(t *testing.T) {
 		}
 	}
 
-	allowed := []string{"93.184.216.34", "8.8.8.8", "2606:2800:220:1:248:1893:25c8:1946"}
+	allowed := []string{"100.63.255.255", "100.128.0.0", "93.184.216.34", "8.8.8.8", "2606:2800:220:1:248:1893:25c8:1946"}
 	for _, raw := range allowed {
 		ip := net.ParseIP(raw)
 		if ip == nil {
@@ -113,5 +115,12 @@ func TestCheckSchemeWhitelist(t *testing.T) {
 func TestCheckRejectsEmptyHost(t *testing.T) {
 	if err := ssrf.Check(context.Background(), "https:///path"); !errors.Is(err, ssrf.ErrHostMissing) {
 		t.Fatalf("空主机名应被拒，实际 %v", err)
+	}
+}
+
+func TestCheckRejectsIPv6ZoneLiteral(t *testing.T) {
+	err := ssrf.Check(context.Background(), "http://[fe80::1%25eth0]/", "http", "https")
+	if !errors.Is(err, ssrf.ErrForbidden) {
+		t.Fatalf("带 zone 的 IPv6 字面地址应返回 ErrForbidden，实际 %v", err)
 	}
 }

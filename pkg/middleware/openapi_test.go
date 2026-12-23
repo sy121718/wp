@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -23,30 +24,40 @@ func newMemIdemStore() *memIdemStore {
 }
 
 func (s *memIdemStore) key(actor int64, method, route, k string) string {
-	return strings.Join([]string{method, route, k, string(rune('0' + actor%10))}, "|")
+	return strings.Join([]string{method, route, k, strconv.FormatInt(actor, 10)}, "|")
 }
 
-func (s *memIdemStore) Lookup(_ context.Context, actor int64, method, route, key string) (IdempotencyRecord, bool, error) {
+func (s *memIdemStore) Claim(_ context.Context, actor int64, method, route, key, hash string) (IdempotencyRecord, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if method == "ERR" {
-		return IdempotencyRecord{}, false, errors.New("boom")
+	k := s.key(actor, method, route, key)
+	if rec, ok := s.rows[k]; ok {
+		return rec, false, nil
 	}
-	rec, ok := s.rows[s.key(actor, method, route, key)]
-	return rec, ok, nil
+	rec := IdempotencyRecord{ID: int64(len(s.rows) + 1), RequestHash: hash}
+	s.rows[k] = rec
+	return rec, true, nil
 }
 
-func (s *memIdemStore) Save(_ context.Context, actor int64, method, route, key, hash string, status int, body []byte) error {
+func (s *memIdemStore) Finish(_ context.Context, id int64, status int, body []byte) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.rows[s.key(actor, method, route, key)] = IdempotencyRecord{RequestHash: hash, StatusCode: status, ResponseBody: append([]byte(nil), body...)}
-	s.save++
-	return nil
+	for k, r := range s.rows {
+		if r.ID == id {
+			r.StatusCode = status
+			r.ResponseBody = append([]byte(nil), body...)
+			s.rows[k] = r
+			s.save++
+			return nil
+		}
+	}
+	return errors.New("missing claim")
 }
 
 func withUserID(uid int64) web.Middleware {
 	return func(c *web.Ctx) {
 		c.Set("user_id", uid)
+		c.Set(CtxKeyOpenAPIIdentity, &OpenAPIIdentity{UserID: uid, TokenID: 10})
 		c.Next()
 	}
 }

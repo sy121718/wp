@@ -10,56 +10,6 @@ import (
 	"go_wp/pkg/pagination"
 )
 
-func p0plusStandInPageNumbers(page, pages, win int) []int {
-	if pages <= 1 {
-		return nil
-	}
-	out := []int{1}
-	for i := 2; i <= pages; i++ {
-		out = append(out, i)
-	}
-	return out
-}
-
-func p0plusStandInSprintf(pattern string, args ...any) string {
-	vals := make([]any, len(args))
-	for i, a := range args {
-		vals[i] = stringify(a)
-	}
-	return fmt.Sprintf(pattern, vals...)
-}
-
-func p0plusStandInQueryURL(base string, kv ...any) string {
-	if strings.TrimSpace(base) == "" {
-		return ""
-	}
-	sep := "?"
-	if strings.Contains(base, "?") {
-		sep = "&"
-	}
-	vals := make([]string, 0, len(kv)/2)
-	for i := 0; i+1 < len(kv); i += 2 {
-		key, ok := kv[i].(string)
-		if !ok {
-			panic(fmt.Sprintf("queryURL: 键必须是字符串，得到 %T", kv[i]))
-		}
-		vals = append(vals, key+"="+strings.ReplaceAll(stringify(kv[i+1]), " ", "+"))
-	}
-	if len(vals) == 0 {
-		return base
-	}
-	return base + sep + strings.Join(vals, "&")
-}
-
-func p0plusGlobal(t *testing.T, set *jet.Set, name string, impl any) {
-	t.Helper()
-	if _, found := set.LookupGlobal(name); found {
-		t.Logf("全局 %q 已由生产注册，探针直接测真实实现（不覆盖）", name)
-		return
-	}
-	set.AddGlobal(name, impl)
-}
-
 func p0plusRenderData(t *testing.T, tpl string, data map[string]any) (out string, err error) {
 	t.Helper()
 	l := jet.NewInMemLoader()
@@ -68,9 +18,6 @@ func p0plusRenderData(t *testing.T, tpl string, data map[string]any) (out string
 	injectGlobals(set)
 	// 模板只保留 t；测试探针也走执行期变量，不再依赖 data 里的 .["t"]。
 	set.AddGlobal("t", TranslateFunc("zh-CN"))
-	p0plusGlobal(t, set, "pageNumbers", p0plusStandInPageNumbers)
-	p0plusGlobal(t, set, "sprintf", p0plusStandInSprintf)
-	p0plusGlobal(t, set, "queryURL", p0plusStandInQueryURL)
 	tmpl, cerr := set.GetTemplate("probe/globals.html")
 	if cerr != nil {
 		t.Fatalf("编译探针模板失败: %v", cerr)
@@ -97,19 +44,9 @@ func TestP0PlusGlobalsAreCallableInExpressions(t *testing.T) {
 		want []string
 	}{
 		{
-			name: "pageNumbers 结果直接 range",
-			tpl:  `{{range _, n := pageNumbers(2, 3, 7)}}[{{n}}]{{end}}`,
-			want: []string{"[1]", "[2]", "[3]"},
-		},
-		{
-			name: "pageNumbers 先绑变量再取长度",
-			tpl:  `{{xs := pageNumbers(1, 4, 7)}}len={{len(xs)}}`,
-			want: []string{"len=4"},
-		},
-		{
-			name: "pageNumbers 结果进 if 条件",
-			tpl:  `{{if len(pageNumbers(1, 0, 7)) > 0}}HAS{{else}}NONE{{end}}`,
-			want: []string{"NONE"},
+			name: "真实分页窗口直接遍历",
+			tpl:  `{{range _, it := .Pagination.Items}}[{{it.Page}}]{{if it.Current}}*{{end}}{{end}}`,
+			want: []string{"[1][2]*[3][4][5][6]"},
 		},
 		{
 			name: "sprintf 用真词条造句（字面量入参）",
@@ -118,7 +55,7 @@ func TestP0PlusGlobalsAreCallableInExpressions(t *testing.T) {
 		},
 		{
 			name: "sprintf 用结构体字段造句（真 int 入参）",
-			tpl:  `{{pg := pager(.Pagination)}}{{sprintf("共 %s 条，第 %s-%s 条", pg.Total, pg.Start, pg.End)}}`,
+			tpl:  `{{pg := .Pagination}}{{sprintf("共 %s 条，第 %s-%s 条", pg.Total, pg.Start, pg.End)}}`,
 			want: []string{"共 120 条，第 21-40 条"},
 		},
 		{
@@ -151,7 +88,7 @@ func TestP0PlusGlobalsAreCallableInExpressions(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			var data map[string]any
 			if strings.Contains(tc.tpl, ".Pagination") {
-				data = map[string]any{"Pagination": pagination.Page{Total: 120, Page: 2, Limit: 20}}
+				data = map[string]any{"Pagination": pagination.NewPage(120, 2, 20)}
 			}
 			out, err := p0plusRenderData(t, tc.tpl, data)
 			if err != nil {
@@ -196,7 +133,7 @@ func TestP0PlusSprintfNeedsStringifyStep(t *testing.T) {
 }
 
 func TestP0PlusEmptyAndMissingReturnsStayQuiet(t *testing.T) {
-	out, err := p0plusRender(t, `{{range _, n := pageNumbers(1, 0, 7)}}[{{n}}]{{end}}<end>`)
+	out, err := p0plusRenderData(t, `{{range _, n := .Pagination.Items}}[{{n.Page}}]{{end}}<end>`, map[string]any{"Pagination": pagination.NewPage(0, 1, 20)})
 	if err != nil {
 		t.Fatalf("空窗口不该报错: %v", err)
 	}
@@ -230,7 +167,7 @@ func TestP0PlusSprintfHazardsAreDetectableByWarnPredicate(t *testing.T) {
 }
 
 func TestP0PlusQueryURLMustNotPreEscape(t *testing.T) {
-	got := p0plusStandInQueryURL("/admin/mail", "page", 2, "limit", 20)
+	got := queryURL("/admin/mail", "page", 2, "limit", 20)
 	if !strings.Contains(got, "&") || strings.Contains(got, "&amp;") {
 		t.Fatalf("Go 侧应返回未转义的 & ，实际: %q", got)
 	}
@@ -248,7 +185,7 @@ func TestP0PlusQueryURLMustNotPreEscape(t *testing.T) {
 }
 
 func TestP0PlusBareGlobalNameIsNotACall(t *testing.T) {
-	out, err := p0plusRender(t, `bare=[{{pageNumbers}}] {{if pageNumbers}}ENTERED{{end}}`)
+	out, err := p0plusRender(t, `bare=[{{queryURL}}] {{if queryURL}}ENTERED{{end}}`)
 	if err != nil {
 		t.Fatalf("渲染失败: %v", err)
 	}
@@ -259,11 +196,11 @@ func TestP0PlusBareGlobalNameIsNotACall(t *testing.T) {
 		t.Fatalf("裸名应渲染成函数地址，实际: %q", out)
 	}
 
-	out, err = p0plusRender(t, `{{if len(pageNumbers(1, 0, 7)) > 0}}ENTERED{{else}}EMPTY{{end}}`)
+	out, err = p0plusRender(t, `{{if queryURL("", "page", 1)}}ENTERED{{else}}EMPTY{{end}}`)
 	if err != nil {
 		t.Fatalf("渲染失败: %v", err)
 	}
 	if out != "EMPTY" {
-		t.Fatalf("空窗口必须走 else，实际: %q", out)
+		t.Fatalf("空链接必须走 else，实际: %q", out)
 	}
 }

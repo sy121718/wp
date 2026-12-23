@@ -54,6 +54,9 @@ func New(cfg provider.DriverConfig) (*Driver, error) {
 	}
 	wsURL := strings.TrimSpace(cfg.WSURL)
 	if wsURL == "" {
+		wsURL = strings.TrimSpace(cfg.BaseURL)
+	}
+	if wsURL == "" {
 		wsURL = defaultWSURL
 	}
 	return &Driver{
@@ -102,11 +105,14 @@ func (d *Driver) Connect(ctx context.Context, handler provider.EventHandler) err
 	d.setConn(conn)
 	d.status.SetConnected()
 
+	var readErr error
 	defer func() {
 		d.clearConn(conn)
 		_ = conn.Close(websocket.StatusNormalClosure, "closed")
 		d.clearAllPending()
-		d.status.SetDisconnected()
+		if readErr == nil || ctx.Err() != nil {
+			d.status.SetDisconnected()
+		}
 	}()
 
 	loopCtx, cancel := context.WithCancel(ctx)
@@ -119,7 +125,7 @@ func (d *Driver) Connect(ctx context.Context, handler provider.EventHandler) err
 		d.heartbeatLoop(loopCtx, conn)
 	}()
 
-	readErr := d.readLoop(loopCtx, conn, handler, &wg)
+	readErr = d.readLoop(loopCtx, conn, handler, &wg)
 	cancel()
 	wg.Wait()
 	if readErr != nil && ctx.Err() == nil {

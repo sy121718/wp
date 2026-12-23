@@ -87,7 +87,7 @@ func TestSafeURLWiringPartialShortTags(t *testing.T) {
 		t.Fatalf("createdLink 未拦截危险协议：%q", out)
 	}
 
-	page := pagination.Page{Total: 120, Page: 5, Limit: 20}
+	page := pagination.NewPage(120, 5, 20)
 	out = executeShortTag(t, shortTagSet(t, `{{pagerBar(.Pagination, .["req_path"])}}`), map[string]any{
 		"Pagination": page,
 		"req_path":   "javascript:alert(1)",

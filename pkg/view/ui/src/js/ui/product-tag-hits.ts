@@ -9,7 +9,7 @@
     interface TagState {
         id: string;
         project: string;
-        page: number;
+        paging?: TagData["pagination"];
         size: number;
         abort: AbortController;
     }
@@ -38,14 +38,13 @@
             rows.appendChild(row);
         });
         if (!items.length) rows.appendChild(panel.querySelector<HTMLTemplateElement>('[data-tag-empty]')!.content.cloneNode(true));
-        var from = items.length > 0 ? (data.page - 1) * data.pageSize + 1 : 0;
-        var to = items.length ? from + items.length - 1 : 0;
-        var values = [data.total, from, to];
+        var pg = data.pagination;
+        var values = [pg.Total, pg.Start, pg.End];
         text(panel, '[data-tag-page-info]', (panel.getAttribute('data-page-info') as string).replace(/%s/g, function () { return String(values.shift()); }));
-        (panel.querySelector('[data-tag-page="-1"]') as HTMLButtonElement).disabled = data.page <= 1;
-        (panel.querySelector('[data-tag-page="1"]') as HTMLButtonElement).disabled = data.page * data.pageSize >= data.total;
-        state.page = data.page;
-        state.size = data.pageSize;
+        (panel.querySelector('[data-tag-page="prev"]') as HTMLButtonElement).disabled = !pg.HasPrev;
+        (panel.querySelector('[data-tag-page="next"]') as HTMLButtonElement).disabled = !pg.HasNext;
+        state.paging = pg;
+        state.size = pg.Limit;
         var trigger = document.getElementById('tag-hit-count-' + data.tagId);
         if (trigger) trigger.textContent = (panel.getAttribute('data-count-text') as string).replace(/\{count\}/g, String(data.total));
         (panel.querySelector('[data-tag-result]') as HTMLElement).hidden = false;
@@ -54,7 +53,7 @@
         const panel = document.querySelector<HTMLElement>('[data-product-tag-panel]');
         if (!panel) return;
         if (active) active.abort.abort();
-        var state: TagState = {id: id, project: project, page: page, size: size || 20, abort: new AbortController()};
+        var state: TagState = {id: id, project: project, size: size || 20, abort: new AbortController()};
         active = state;
         panel.hidden = false;
         panel.setAttribute('aria-busy', 'true');
@@ -88,7 +87,10 @@
         var trigger = target.closest('[data-product-tag-hits]');
         if (trigger) { load(trigger.getAttribute('data-product-tag-hits') as string, trigger.getAttribute('data-project-id') as string, 1, 20); return; }
         var next = target.closest('[data-tag-page]') as HTMLButtonElement | null;
-        if (next && active && !next.disabled) load(active.id, active.project, active.page + Number(next.getAttribute('data-tag-page')), active.size);
+        if (next && active?.paging && !next.disabled) {
+            var targetPage = next.dataset.tagPage === 'prev' ? active.paging.PrevPage : active.paging.NextPage;
+            load(active.id, active.project, targetPage, active.size);
+        }
     });
     (global.WBUI as WBUIRuntime).productTagHits = {render: render};
 })(window as WBUIGlobalHost);

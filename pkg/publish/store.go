@@ -1,8 +1,11 @@
 package publish
 
 import (
+	"bytes"
+	"compress/gzip"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -128,15 +131,96 @@ func (s *LocalStore) GetArtifact(loc Locator) (*Artifact, error) {
 	if got := artifactPayloadHash(mJSON, html); got != hash {
 		return nil, fmt.Errorf("产物内容哈希校验失败（期望 %s 实际 %s）", hash, got)
 	}
+	entries := map[string][]byte{
+		"index.html":    html,
+		"manifest.json": mJSON,
+	}
+	if wantHTML, ok := m.Files["index.html"]; ok {
+		if gotHTML := SHA256(html); gotHTML != wantHTML {
+			return nil, fmt.Errorf("产物文件 %q 哈希校验失败（期望 %s 实际 %s）", "index.html", wantHTML, gotHTML)
+		}
+	}
+	for name, wantHash := range m.Files {
+		if name == "" || !filepath.IsLocal(name) || strings.ContainsAny(name, "\\\x00") || strings.Contains(name, "..") {
+			return nil, fmt.Errorf("manifest 包含非法文件路径: %q", name)
+		}
+		if name == "index.html" {
+			continue
+		}
+		if name == "manifest.json" {
+			return nil, fmt.Errorf("manifest 不应自引用 manifest.json")
+		}
+		fullPath := filepath.Join(dir, filepath.FromSlash(name))
+		info, serr := os.Lstat(fullPath)
+		if serr != nil {
+			return nil, fmt.Errorf("读取产物附属文件 %q 失败: %w", name, serr)
+		}
+		if !info.Mode().IsRegular() {
+			return nil, fmt.Errorf("产物附属文件 %q 不是常规文件", name)
+		}
+		data, rerr := os.ReadFile(fullPath)
+		if rerr != nil {
+			return nil, fmt.Errorf("读取产物附属文件 %q 失败: %w", name, rerr)
+		}
+		if gotFile := SHA256(data); gotFile != wantHash {
+			return nil, fmt.Errorf("产物附属文件 %q 哈希校验失败（期望 %s 实际 %s）", name, wantHash, gotFile)
+		}
+		entries[name] = data
+	}
+	// 校验构建期预压缩伴生文件（.gz）：存在时必须解压后与明文逐字节一致；可预压缩文件缺失 .gz 也视为损坏。
+	baseNames := make([]string, 0, len(entries))
+	for name := range entries {
+		baseNames = append(baseNames, name)
+	}
+	for _, name := range baseNames {
+		data := entries[name]
+		gzName := name + PrecompressedSuffix
+		gzPath := filepath.Join(dir, filepath.FromSlash(gzName))
+		info, serr := os.Lstat(gzPath)
+		if serr != nil {
+			if os.IsNotExist(serr) {
+				if IsPrecompressible(name, len(data)) {
+					return nil, fmt.Errorf("产物缺少预压缩伴生文件: %q", gzName)
+				}
+				continue
+			}
+			return nil, fmt.Errorf("检查预压缩伴生文件 %q 失败: %w", gzName, serr)
+		}
+		if !info.Mode().IsRegular() {
+			return nil, fmt.Errorf("预压缩伴生文件 %q 不是常规文件", gzName)
+		}
+		gzData, rerr := os.ReadFile(gzPath)
+		if rerr != nil {
+			return nil, fmt.Errorf("读取预压缩伴生文件 %q 失败: %w", gzName, rerr)
+		}
+		if verr := verifyPrecompressedGzip(gzData, data); verr != nil {
+			return nil, fmt.Errorf("预压缩伴生文件 %q 校验失败: %w", gzName, verr)
+		}
+		entries[gzName] = gzData
+	}
 	return &Artifact{
 		Hash:          hash,
 		CanonicalPath: m.CanonicalPath,
 		Manifest:      m,
-		Entries: map[string][]byte{
-			"index.html":    html,
-			"manifest.json": mJSON,
-		},
+		Entries:       entries,
 	}, nil
+}
+
+func verifyPrecompressedGzip(gzData, wantPlain []byte) error {
+	zr, err := gzip.NewReader(bytes.NewReader(gzData))
+	if err != nil {
+		return fmt.Errorf("gzip 头非法: %w", err)
+	}
+	defer func() { _ = zr.Close() }()
+	// 限制读取长度，避免恶意篡改的 .gz 触发解压炸弹。
+	plain, err := io.ReadAll(io.LimitReader(zr, int64(len(wantPlain))+1))
+	if err != nil {
+		return fmt.Errorf("gzip 解压失败: %w", err)
+	}
+	if !bytes.Equal(plain, wantPlain) {
+		return fmt.Errorf("解压内容与明文不一致")
+	}
+	return nil
 }
 
 func (s *LocalStore) VerifyArtifact(loc Locator, expectedHash string) error {

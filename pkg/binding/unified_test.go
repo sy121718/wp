@@ -137,3 +137,31 @@ func TestUnifiedJSONAndQueryRunValidateAndWrapErrors(t *testing.T) {
 		t.Fatalf("Query Validate() 业务错误未保留，实际 err=%v", err)
 	}
 }
+
+func TestParseEntrancesSetNoStoreAndRunValidate(t *testing.T) {
+	c, rec := newContext(http.MethodPost, "/x", `{"title":"forbidden"}`)
+	c.Request().Header.Set("Content-Type", "application/json")
+	_, err := ParseJSON[unifiedJSONDTO](c)
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Fatalf("ParseJSON 必须设置 Cache-Control: no-store，实际 %q", cc)
+	}
+	if fact, ok := facing.FactOf(err); !ok || fact.Key != "test.forbiddenTitle" {
+		t.Fatalf("ParseJSON 必须执行 Validate()，实际 err=%v", err)
+	}
+
+	c, rec = newContext(http.MethodPost, "/x", "name=ok&count=-1")
+	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	_, err = ParseForm[unifiedFormDTO](c)
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Fatalf("ParseForm 必须设置 Cache-Control: no-store，实际 %q", cc)
+	}
+	if st, ok := facing.StatusOf(err); !ok || st != http.StatusUnprocessableEntity {
+		t.Fatalf("ParseForm 必须执行 Validate()，实际 st=%d ok=%v err=%v", st, ok, err)
+	}
+
+	c, _ = newContext(http.MethodGet, "/x?page=-2", "")
+	_, err = ParseQuery[unifiedQueryDTO](c)
+	if fact, ok := facing.FactOf(err); !ok || fact.Key != "test.badPage" {
+		t.Fatalf("ParseQuery 必须执行 Validate()，实际 err=%v", err)
+	}
+}

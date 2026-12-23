@@ -34,7 +34,7 @@ func ClampPage(page, size int, total int64) int {
 	if page < 1 {
 		page = 1
 	}
-	pages := int((total + int64(size) - 1) / int64(size))
+	pages := pageCount(total, size)
 	if pages < 1 {
 		return 1
 	}

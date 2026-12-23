@@ -105,9 +105,12 @@ func (d *Driver) Connect(ctx context.Context, handler provider.EventHandler) err
 	conn.SetReadLimit(4 << 20)
 	d.status.SetConnected()
 
+	var readErr error
 	defer func() {
 		_ = conn.Close(websocket.StatusNormalClosure, "closed")
-		d.status.SetDisconnected()
+		if readErr == nil || ctx.Err() != nil {
+			d.status.SetDisconnected()
+		}
 	}()
 
 	loopCtx, cancel := context.WithCancel(ctx)
@@ -125,7 +128,7 @@ func (d *Driver) Connect(ctx context.Context, handler provider.EventHandler) err
 		d.pingLoop(loopCtx, conn, serviceID, pingEvery, &writeMu)
 	}()
 
-	readErr := d.readLoop(loopCtx, conn, handler, &writeMu, &wg)
+	readErr = d.readLoop(loopCtx, conn, handler, &writeMu, &wg)
 	cancel()
 	wg.Wait()
 	if readErr != nil && ctx.Err() == nil {

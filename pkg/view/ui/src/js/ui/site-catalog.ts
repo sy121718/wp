@@ -263,11 +263,15 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
         if(payload.items.length===0) {var empty=global.document.createElement('p');empty.className='sky-product-list-empty';empty.textContent=root.getAttribute('data-catalog-empty')||'';host.replaceChildren(empty);}
         var pager=root.querySelector<HTMLElement>('[data-catalog-pager]');
         if(pager) {
-            pager.replaceChildren();pager.hidden=payload.total<=payload.pageSize && payload.page<=1;
+            var paging = payload.pagination;
+            pager.replaceChildren();
+            pager.hidden = !paging?.HasPagination;
             function pageLink(page: number,label: string | null) {var a=global.document.createElement('a'),q=current(root);q.set('page',String(page));a.className='sky-product-list-page';a.href='?'+q.toString();a.setAttribute('data-catalog-page',String(page));a.textContent=label;pager!.appendChild(a);}
-            if(payload.page>1) pageLink(payload.page-1,root.getAttribute('data-catalog-prev'));
-            var count=global.document.createElement('span');count.className='sky-product-list-page-current';count.setAttribute('aria-current','page');count.textContent=String(payload.page)+' / '+String(Math.max(1,Math.ceil(payload.total/payload.pageSize)));pager.appendChild(count);
-            if(payload.page*payload.pageSize<payload.total) pageLink(payload.page+1,root.getAttribute('data-catalog-next'));
+            if(paging?.HasPrev) pageLink(paging.PrevPage,root.getAttribute('data-catalog-prev'));
+            if (paging?.HasPagination) {
+                var count=global.document.createElement('span');count.className='sky-product-list-page-current';count.setAttribute('aria-current','page');count.textContent=String(paging.Page)+' / '+String(paging.Pages);pager.appendChild(count);
+            }
+            if(paging?.HasNext) pageLink(paging.NextPage,root.getAttribute('data-catalog-next'));
         }
         var status=root.querySelector('[data-site-status]');if(status) status.textContent='';
         prepareCatalog(root);
@@ -324,9 +328,8 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
             return !Array.from(q).some(([key,value])=>value && /^(?:brandIds?|tagIds?|minRating$|option\.)/.test(key));
         });
         if(['priceDesc','newest'].includes(q.get('orderBy') as string)) items.reverse();
-        var u=base(root), size=Number(root.querySelector('[data-catalog-pager]')&&q.get('pageSize'))||Number(u.searchParams.get('pageSize'))||items.length||1;
-        var page=root.querySelector('[data-catalog-pager]') ? Number(q.get('page'))||1 : 1;
-        catalog(root,{items:items.slice((page-1)*size,page*size),total:items.length,page:page,pageSize:size});
+        // 预览只展示本地样本，实际分页来自站点目录接口。
+        catalog(root,{items:items,total:items.length});
         previewStatus(root,state,items.length?'模拟预览：示例商品':'模拟预览：没有匹配的商品');
     },readStates);
     global.WPSiteData!.registerPreview('search',function(rootEl,state){

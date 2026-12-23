@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"html"
 	"net/http"
 	"reflect"
+	"strings"
 	"sync"
 
 	"go_wp/pkg/logger"
@@ -123,7 +125,7 @@ func (i *jetInstance) Render(w http.ResponseWriter) (err error) {
 	if scope, ok := renderScopeOf(w); ok {
 		vars = scope.VarMap()
 	}
-	vars = attachCSRFVar(vars, i.data)
+	vars = attachRequestVars(vars, i.data)
 
 	buf := renderBufferPool.Get().(*bytes.Buffer)
 	buf.Reset()
@@ -145,6 +147,16 @@ func (i *jetInstance) Render(w http.ResponseWriter) (err error) {
 	}
 	if err != nil {
 		return i.renderError(err)
+	}
+	// 纯文本模板仍用同一个自动转义引擎，输出前还原该层转义。
+	if strings.HasSuffix(i.name, ".txt") {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		if i.status > 0 {
+			w.WriteHeader(i.status)
+		}
+		_, err = w.Write([]byte(html.UnescapeString(buf.String())))
+		return err
 	}
 	i.WriteContentType(w)
 	if i.status > 0 {
@@ -208,7 +220,7 @@ func InjectGlobalsForTest(set *jet.Set) {
 	injectGlobals(set)
 }
 
-func attachCSRFVar(vars jet.VarMap, data any) jet.VarMap {
+func attachRequestVars(vars jet.VarMap, data any) jet.VarMap {
 	rv := reflect.ValueOf(data)
 	for rv.IsValid() && (rv.Kind() == reflect.Interface || rv.Kind() == reflect.Pointer) {
 		if rv.IsNil() {
@@ -219,7 +231,7 @@ func attachCSRFVar(vars jet.VarMap, data any) jet.VarMap {
 	if !rv.IsValid() || rv.Kind() != reflect.Map || rv.Type().Key().Kind() != reflect.String {
 		return vars
 	}
-	for _, key := range []string{"csrf_token", "canAccess"} {
+	for _, key := range []string{"csrf_token", "canAccess", "resource"} {
 		if vars != nil {
 			if _, ok := vars[key]; ok {
 				continue

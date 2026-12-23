@@ -99,4 +99,24 @@ func TestLocalProviderUpload_RejectsTraversalAndSymlinkEscape(t *testing.T) {
 	}, Request{ObjectKey: "escape/pwn.png"}); err == nil {
 		t.Fatal("指向根目录外的符号链接目录应被拒绝")
 	}
+
+	if _, err := p.Upload(context.Background(), RuntimeConfig{}, File{
+		Filename: "a.png",
+		Reader:   strings.NewReader("png"),
+	}, Request{ObjectKey: "escape/nested/deep/pwn.png"}); err == nil {
+		t.Fatal("经符号链接逃逸到根目录外的嵌套路径应被拒绝")
+	}
+	if _, statErr := os.Stat(filepath.Join(outside, "nested")); !os.IsNotExist(statErr) {
+		t.Fatalf("拒绝符号链接逃逸前不得在根目录外创建目录: statErr=%v", statErr)
+	}
+}
+
+func TestEnsureParentSymlinkInsideRoot_FailClosed(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "broken-root")
+	if err := os.Symlink(filepath.Join(t.TempDir(), "missing-target"), root); err != nil {
+		t.Skipf("当前环境不支持创建符号链接: %v", err)
+	}
+	if err := ensureParentSymlinkInsideRoot(root, filepath.Join(root, "sub")); err == nil {
+		t.Fatal("根目录 EvalSymlinks 失败时必须 fail-closed 报错")
+	}
 }

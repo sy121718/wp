@@ -6,14 +6,15 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"go_wp/pkg/enums"
+	"go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
@@ -21,6 +22,7 @@ import (
 
 // IdempotencyRecord 是一条写请求幂等记录。
 type IdempotencyRecord struct {
+	ID           int64
 	RequestHash  string
 	StatusCode   int
 	ResponseBody []byte
@@ -28,10 +30,9 @@ type IdempotencyRecord struct {
 
 // IdempotencyStore 是幂等台账端口（表归 ai 模块 / api_idempotency；横切中间件只认这个接口）。
 type IdempotencyStore interface {
-	// Lookup 查同键记录；未命中或超过 24h 窗口返回 ok=false。
-	Lookup(ctx context.Context, actor int64, method, route, key string) (IdempotencyRecord, bool, error)
-	// Save 落首次响应；同键已存在时静默忽略（唯一约束冲突由调用方按既有记录回放）。
-	Save(ctx context.Context, actor int64, method, route, key, requestHash string, status int, body []byte) error
+	// Claim 返回当前记录和是否取得执行权。
+	Claim(ctx context.Context, actor int64, method, route, key, requestHash string) (IdempotencyRecord, bool, error)
+	Finish(ctx context.Context, id int64, status int, body []byte) error
 }
 
 // IdempotencyKeyHeader 是写请求幂等键请求头。
@@ -82,10 +83,10 @@ func (w *idempotencyWriter) Flush() {
 
 // HTTPIdempotencyMiddleware 对 Open API v1 的写请求做 Idempotency-Key 幂等控制。
 //
-// required=true 时缺 Idempotency-Key 返回 400；同 key 同摘要（请求体 SHA-256）直接回放并加
-// Idempotency-Replayed: true；同 key 异摘要返回 409。只有 2xx 落台账。
+// required=true 时缺 Idempotency-Key 返回 400；在当前令牌和工程内同 key 同目标与正文直接回放并加
+// Idempotency-Replayed: true；同 key 异摘要返回 409。写入前必须取得持久占位，仅回放可确认的响应。
 func HTTPIdempotencyMiddleware(store IdempotencyStore, required bool) web.Middleware {
-	var inFlight sync.Map
+
 	return func(c *web.Ctx) {
 		method := c.Request().Method
 		if method == http.MethodGet || method == http.MethodHead || method == http.MethodOptions {
@@ -141,69 +142,73 @@ func HTTPIdempotencyMiddleware(store IdempotencyStore, required bool) web.Middle
 			return
 		}
 		c.Request().Body = io.NopCloser(bytes.NewReader(raw))
-		sum := sha256.Sum256(raw)
-		hash := hex.EncodeToString(sum[:])
-
+		identity := OpenAPIIdentityOf(c)
+		if identity == nil || identity.UserID <= 0 || identity.TokenID <= 0 || identity.UserID != GetUserID(c) {
+			openAPIAuthFail(c, http.StatusUnauthorized, enums.ErrUnauthorized)
+			return
+		}
+		if store == nil {
+			response.OpenAPIError(c, http.StatusServiceUnavailable, enums.ErrDBQueryError, "idempotency store unavailable", nil)
+			c.Abort()
+			return
+		}
+		// 身份与请求意图分开编码，不保存令牌、幂等键或请求原文。保留重复查询参数的顺序。
+		key = idemDigest(nil, strconv.FormatInt(identity.TokenID, 10), identity.ProjectID, key)
+		hash := idemDigest(raw, c.Request().URL.EscapedPath(), c.Request().URL.RawQuery, c.GetHeader("Content-Type"))
 		route := c.FullPath()
 		if route == "" {
 			route = c.Request().URL.Path
 		}
-		actor := GetUserID(c)
-		flightKey := strconv.FormatInt(actor, 10) + "|" + method + "|" + route + "|" + key
-		if store != nil {
-			rec, ok, err := store.Lookup(c.Request().Context(), actor, method, route, key)
-			if err != nil {
-				response.OpenAPIError(c, http.StatusServiceUnavailable, enums.ErrDBQueryError, "idempotency store unavailable", nil)
-				c.Abort()
-				return
-			}
-			if ok {
-				if rec.RequestHash != hash {
-					response.OpenAPIError(c, http.StatusConflict, enums.ErrIdemKeyConflict, "same Idempotency-Key with a different request payload", []response.FieldDetail{
-						{Field: IdempotencyKeyHeader, Code: "conflict", Message: "Idempotency-Key reused with a different request body"},
-					})
-					c.Abort()
-					return
-				}
+		rec, acquired, err := store.Claim(c.Request().Context(), identity.UserID, method, route, key, hash)
+		if err != nil || rec.ID <= 0 {
+			response.OpenAPIError(c, http.StatusServiceUnavailable, enums.ErrDBQueryError, "idempotency store unavailable", nil)
+			c.Abort()
+			return
+		}
+		if !acquired {
+			switch {
+			case rec.RequestHash != hash:
+				response.OpenAPIError(c, http.StatusConflict, enums.ErrIdemKeyConflict, "same Idempotency-Key with a different request", []response.FieldDetail{{Field: IdempotencyKeyHeader, Code: "conflict", Message: "Idempotency-Key reused with a different request"}})
+			case !ReplayableStatus(rec.StatusCode):
+				response.OpenAPIError(c, http.StatusConflict, enums.ErrIdemKeyConflict, "request pending confirmation", []response.FieldDetail{{Field: IdempotencyKeyHeader, Code: "in_progress", Message: "Idempotency-Key is already being processed"}})
+			case rec.StatusCode != http.StatusNoContent && !jsonx.Valid(rec.ResponseBody):
+				response.OpenAPIError(c, http.StatusConflict, enums.ErrIdemKeyConflict, "completed response unavailable", nil)
+			default:
 				c.SetHeader(HeaderIdempotencyReplayed, "true")
 				c.SetHeader("Content-Type", "application/json; charset=utf-8")
 				c.Writer().WriteHeader(rec.StatusCode)
-				_, _ = c.Writer().Write(rec.ResponseBody)
-				c.Abort()
-				return
+				if len(rec.ResponseBody) > 0 {
+					_, _ = c.Writer().Write(rec.ResponseBody)
+				}
 			}
-			// 阻止相同 Idempotency-Key 并发穿透 Lookup 同时执行写操作。
-			if _, loaded := inFlight.LoadOrStore(flightKey, struct{}{}); loaded {
-				response.OpenAPIError(c, http.StatusConflict, enums.ErrIdemKeyConflict, "request with the same Idempotency-Key is currently in progress", []response.FieldDetail{
-					{Field: IdempotencyKeyHeader, Code: "in_progress", Message: "Idempotency-Key is already being processed"},
-				})
-				c.Abort()
-				return
-			}
-			defer inFlight.Delete(flightKey)
+			c.Abort()
+			return
 		}
-
-		// 包装写出器捕获响应；若处理器中止（鉴权/校验失败已写出），不落台账。
 		capture := &idempotencyWriter{ResponseWriter: c.Writer()}
 		c.SetWriter(capture)
 		c.Next()
-
-		if store == nil || c.Aborted() || !c.Written() || capture.overflow {
+		if !c.Written() {
 			return
 		}
-		status := capture.status
-		if status == 0 {
-			status = http.StatusOK
-		}
-		if status < 200 || status >= 300 {
-			return
+		var body []byte
+		if ReplayableStatus(capture.status) && !capture.overflow && jsonx.Valid(capture.body.Bytes()) {
+			body = capture.body.Bytes()
 		}
 		saveCtx, cancel := context.WithTimeout(context.WithoutCancel(c.Request().Context()), 3*time.Second)
 		defer cancel()
-		if serr := store.Save(saveCtx, actor, method, route, key, hash, status, capture.body.Bytes()); serr != nil {
-			logger.Scene("middleware").With("route", route).With("method", method).Error(serr, "写入 Open API 幂等台账失败")
+		if err := store.Finish(saveCtx, rec.ID, capture.status, body); err != nil {
+			logger.Scene("middleware").With("route", route).With("recordID", rec.ID).Warn("幂等台账未能确认结果，保留占位等待核对")
 		}
 	}
+}
+
+func idemDigest(body []byte, fields ...string) string {
+	h := sha256.New()
+	for _, field := range fields {
+		fmt.Fprintf(h, "%d:%s", len(field), field)
+	}
+	_, _ = h.Write(body)
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 // IsDryRun 判断请求是否为 ?dryRun=true 预演（参数名与值均忽略大小写）。
@@ -228,4 +233,9 @@ func isDryRunQuery(c *web.Ctx) bool {
 		}
 	}
 	return false
+}
+
+// ReplayableStatus 判定可登记的 HTTP 结果，超时、重定向与服务错误保留待核。
+func ReplayableStatus(status int) bool {
+	return (status >= 200 && status < 300) || (status >= 400 && status < 500 && status != http.StatusRequestTimeout)
 }

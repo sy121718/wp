@@ -10,12 +10,15 @@
 
    · align 支持 "start" / "end"（表格右侧操作列推荐 "end"）；
    · dropdownItem 有 href 输出 <a role="menuitem">，无 href 输出 <button type="button" role="menuitem">。 *}
+{* @component x-dropdown dropdownOpen dropdownClose *}
 {{block dropdownOpen(id, label, triggerCls="btn btn-sm", align="end")}}<div class="wb-dropdown" data-dropdown data-slot="dropdown" data-state="closed" data-align="{{align}}">
     <button type="button" class="{{triggerCls}}" data-dropdown-trigger data-slot="dropdown-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="{{id}}">{{label}}</button>
     <div id="{{id}}" class="wb-menu-panel" role="menu" data-dropdown-panel data-slot="dropdown-content" data-state="closed" hidden>{{end}}
 
+{* @component x-dropdown-item dropdownItem *}
 {{block dropdownItem(label, href="", danger=false)}}{{if href != ""}}<a class="{{classList("wb-menu-item", "is-danger", danger)}}" role="menuitem" data-slot="dropdown-item" href="{{safeURL(href)}}">{{label}}</a>{{else}}<button type="button" class="{{classList("wb-menu-item", "is-danger", danger)}}" role="menuitem" data-slot="dropdown-item">{{label}}</button>{{end}}{{end}}
 
+{* @component x-dropdown-separator dropdownSep *}
 {{block dropdownSep()}}<div class="wb-menu-sep" role="separator" data-slot="dropdown-separator"></div>{{end}}
 
 {{block dropdownClose()}}</div>

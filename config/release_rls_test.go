@@ -96,3 +96,23 @@ func TestReleaseRLSGateRespectsEnvOverride(t *testing.T) {
 		t.Fatal("环境变量 GOWP_DATABASE_ALLOW_RLS_BYPASS_IN_RELEASE 未生效")
 	}
 }
+
+func TestServerModeRejectsUnknownValuesAndNormalizesCase(t *testing.T) {
+	for _, bad := range []string{"prod", "production", "relase", "dev", "staging"} {
+		t.Run("reject-"+bad, func(t *testing.T) {
+			isolateEnvOverrides(t)
+			if _, err := LoadBytes([]byte("server:\n  mode: " + bad + "\n")); err == nil {
+				t.Fatalf("非法 server.mode=%q 应拒绝加载", bad)
+			}
+		})
+	}
+
+	isolateEnvOverrides(t)
+	cfg, err := LoadBytes([]byte("server:\n  mode: RELEASE\ndatabase:\n  require_rls_role: true\n"))
+	if err != nil {
+		t.Fatalf("大写合法模式 RELEASE 应通过: %v", err)
+	}
+	if cfg.Server.Mode != "release" {
+		t.Fatalf("server.mode 应归一化为小写 release，实际 %q", cfg.Server.Mode)
+	}
+}

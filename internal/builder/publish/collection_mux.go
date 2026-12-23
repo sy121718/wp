@@ -40,14 +40,7 @@ func (m *collectionMux) ResolveCollection(ctx context.Context, source string, fi
 	if r == nil {
 		return nil, nil
 	}
-	items, err := r.ResolveCollection(ctx, source, filter)
-	if err != nil && r != m.primary && m.primary != nil {
-		return m.primary.ResolveCollection(ctx, source, filter)
-	}
-	if err != nil && r != m.product && m.product != nil {
-		return m.product.ResolveCollection(ctx, source, filter)
-	}
-	return items, err
+	return r.ResolveCollection(ctx, source, filter)
 }
 
 func (m *collectionMux) ResolveCollectionPage(ctx context.Context, source string, q core.CollectionQuery) (core.CollectionPage, error) {

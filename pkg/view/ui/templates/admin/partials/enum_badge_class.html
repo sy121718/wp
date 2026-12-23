@@ -1,0 +1,12 @@
+{* 状态徽标与筛选链接共用颜色，未知值保持中性。 *}
+{{block enumBadgeClass(statusKind, statusValue, active=false)}}
+{{- order := statusKind == "orderStatus" -}}
+{{- rma := statusKind == "returnStatus" -}}
+{{- coupon := statusKind == "couponState" -}}
+{{- ok := ((order || rma) && statusValue == "completed") || (coupon && statusValue == "enabled") -}}
+{{- warn := (order && statusValue == "pending") || (rma && (statusValue == "requested" || statusValue == "approved" || statusValue == "received")) || (coupon && statusValue == "not_started") -}}
+{{- danger := (order && (statusValue == "refunded" || statusValue == "failed")) || (coupon && (statusValue == "expired" || statusValue == "exhausted")) -}}
+{{- info := order && (statusValue == "paid" || statusValue == "ready_to_ship" || statusValue == "partial_shipped" || statusValue == "shipped" || statusValue == "reshipping" || statusValue == "returned") -}}
+{{- tone := ok ? "ok" : (warn ? "warn" : (danger ? "danger" : (info ? "info" : "mute"))) -}}
+{{classList(sprintf("badge badge-%s", tone), "is-active", active)}}
+{{- end}}

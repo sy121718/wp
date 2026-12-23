@@ -21,6 +21,8 @@ import (
 )
 
 func injectGlobals(set *jet.Set) {
+	// 独立语言的模板片段可在局部绑定 t，不改变外层的请求语言。
+	set.AddGlobal("tFor", TranslateFunc)
 	set.AddGlobal("money", money)
 	set.AddGlobal("fixed", fixed)
 	set.AddGlobal("percent", percent)
@@ -48,14 +50,11 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("formatTime", formatTime)
 	set.AddGlobal("truncateWidth", truncateWidth)
 	set.AddGlobal("icon", iconGlobal())
-	set.AddGlobal("pageNumbers", pageNumbers)
-	set.AddGlobal("pager", PagerOf)
 	set.AddGlobal("badge", badgeGlobal(set))
 	set.AddGlobal("taskBadge", taskBadgeGlobal(set))
 	set.AddGlobal("aiJobBadge", aiJobBadgeGlobal(set))
 	set.AddGlobal("severityBadge", severityBadgeGlobal(set))
 	set.AddGlobal("enumBadge", enumBadgeGlobal(set))
-	set.AddGlobal("enumTone", enumTone)
 	set.AddGlobal("emptyState", emptyStateGlobal(set))
 	set.AddGlobal("pagerBar", pagerBarGlobal(set))
 	set.AddGlobal("csrfField", csrfFieldGlobal(set))
@@ -64,7 +63,6 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("createdLink", createdLinkGlobal(set))
 	set.AddGlobal("statSpark", statSparkGlobal(set))
 	set.AddGlobal("paginationProps", paginationPropsGlobal())
-	set.AddGlobal("catalogPaginationProps", catalogPaginationPropsGlobal())
 	set.AddGlobal("amount", amount)
 	set.AddGlobal("amountDash", amountDash)
 	set.AddGlobal("tokens", tokens)
@@ -81,53 +79,26 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("navExternal", NavExternal)
 	// 默认 fail-closed：请求期由 jet_render.go 经 VarMap 覆盖为真实授权函数；
 	// 缺请求上下文（如独立渲染单测）一律返回 false，同时消除模板内 67 处 isset(canAccess) 探测。
+	set.AddGlobal("resource", func(string, string) any { return nil })
 	set.AddGlobal("canAccess", func(string, ...string) bool { return false })
 }
 
-// paginationPropsGlobal 是模板 paginationProps(page, req_path) 的执行期入口。
-//
-// 它必须是 jet.Func 而不是直接挂 ui.NewPagination：模板实参里的 .Pagination 与
-// .["req_path"] 都可能缺键（单页 / 片段渲染 / 旧页面没有注入 req_path 时），
-// 普通函数调用会在求值实参阶段就报「不是有效值」。jet.Func 能先用 IsSet 判空，
-// 缺键按零值交给构造器（片段于是不渲染），与改造前 isset 守卫的边界一致。
+// paginationPropsGlobal 允许未装载分页的页面省略参数。可选参数由 Jet 指定页码和页大小的查询键。
 func paginationPropsGlobal() jet.Func {
 	return func(a jet.Arguments) reflect.Value {
 		var page any
 		if a.IsSet(0) {
 			page = a.Get(0).Interface()
 		}
-		var reqPath string
+		var path string
 		if a.IsSet(1) {
-			reqPath = stringify(a.Get(1).Interface())
+			path = safeURL(a.Get(1).Interface())
 		}
-		return reflect.ValueOf(ui.NewPagination(page, reqPath))
-	}
-}
-
-// catalogPaginationPropsGlobal 是商品目录的统一分页适配器：
-// 目录结果仍以 Total / Page / Size 三列交事实，这里转成公共 PaginationProps，
-// 并保留 size 作为每页条数参数名。模板不再维护第二套窗口与算术。
-func catalogPaginationPropsGlobal() jet.Func {
-	return func(a jet.Arguments) reflect.Value {
-		var total int64
-		if a.IsSet(0) {
-			total = toInt64("catalogPaginationProps", a.Get(0).Interface())
+		var keys []string
+		for i := 2; i < a.NumOfArguments(); i++ {
+			keys = append(keys, stringify(a.Get(i).Interface()))
 		}
-		page := 1
-		if a.IsSet(1) {
-			page = int(toInt64("catalogPaginationProps", a.Get(1).Interface()))
-		}
-		size := pagination.DefaultPageSize
-		if a.IsSet(2) {
-			size = int(toInt64("catalogPaginationProps", a.Get(2).Interface()))
-		}
-		var reqPath string
-		if a.IsSet(3) {
-			reqPath = stringify(a.Get(3).Interface())
-		}
-		return reflect.ValueOf(ui.NewPagination(pagination.Page{
-			Total: total, Page: page, Limit: size, LimitParam: "size",
-		}, reqPath))
+		return reflect.ValueOf(ui.NewPagination(page, path, keys...))
 	}
 }
 
@@ -628,66 +599,6 @@ func formatTime(raw any) string {
 	return s
 }
 
-func pageNumbers(page, pages, win int) []int {
-	if win != pagination.WindowSize {
-
-		return legacyWindowNumbers(page, pages, win)
-	}
-	win2 := pagination.Window(page, pages)
-	out := make([]int, 0, len(win2))
-	for _, it := range win2 {
-		if !it.Gap {
-			out = append(out, it.Page)
-		}
-	}
-	return out
-}
-
-func legacyWindowNumbers(page, pages, win int) []int {
-	if pages <= 1 {
-		return nil
-	}
-	if win < 3 {
-		win = 3
-	}
-	if page < 1 {
-		page = 1
-	}
-	if page > pages {
-		page = pages
-	}
-	if pages <= win {
-		out := make([]int, 0, pages)
-		for p := 1; p <= pages; p++ {
-			out = append(out, p)
-		}
-		return out
-	}
-	half := (win - 3) / 2
-	lo := page - half
-	hi := page + half
-	if lo < 2 {
-		lo, hi = 2, lo+win-3
-	}
-	if hi > pages-1 {
-		hi, lo = pages-1, pages-1-(win-3)
-	}
-	out := make([]int, 0, win)
-	out = append(out, 1)
-	for p := lo; p <= hi; p++ {
-		if p < 2 || p > pages-1 {
-			continue
-		}
-		out = append(out, p)
-	}
-	out = append(out, pages)
-	return out
-}
-
-// slotKey 把 l10n 槽位路径映射成词条 key：模板再用 t(key, fallback) 取词。
-//
-// 只做「显示名」这一件事，不含业务语义：未知路径原样返回空 key，
-// 模板退回显示路径本身。
 func slotKey(path string) string {
 	switch path {
 	case "title":

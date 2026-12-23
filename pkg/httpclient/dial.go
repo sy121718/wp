@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 	"time"
 
 	"go_wp/pkg/httpclient/ssrf"
@@ -43,21 +44,21 @@ func SafeDialContext(dialer *net.Dialer, allowPrivate bool) func(ctx context.Con
 		if err != nil {
 			return nil, fmt.Errorf("httpclient: 目标地址非法: %w", err)
 		}
-		ips, err := resolveHost(ctx, host)
+		addrs, err := resolveHost(ctx, host)
 		if err != nil {
 			return nil, err
 		}
 		if !allowPrivate {
-			for _, ip := range ips {
-				if ssrf.IsForbiddenIP(ip) {
-					return nil, fmt.Errorf("%w: %s 解析到受禁地址 %s", ssrf.ErrForbidden, host, ip)
+			for _, ipAddr := range addrs {
+				if ipAddr.Zone != "" || ssrf.IsForbiddenIP(ipAddr.IP) {
+					return nil, fmt.Errorf("%w: %s 解析到受禁地址 %s", ssrf.ErrForbidden, host, ipAddr.String())
 				}
 			}
 		}
 
 		var lastErr error
-		for _, ip := range ips {
-			conn, derr := dialer.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
+		for _, ipAddr := range addrs {
+			conn, derr := dialer.DialContext(ctx, network, net.JoinHostPort(ipAddr.String(), port))
 			if derr == nil {
 				return conn, nil
 			}
@@ -70,9 +71,12 @@ func SafeDialContext(dialer *net.Dialer, allowPrivate bool) func(ctx context.Con
 	}
 }
 
-func resolveHost(ctx context.Context, host string) ([]net.IP, error) {
+func resolveHost(ctx context.Context, host string) ([]net.IPAddr, error) {
+	if addr, err := netip.ParseAddr(host); err == nil {
+		return []net.IPAddr{{IP: net.IP(addr.AsSlice()), Zone: addr.Zone()}}, nil
+	}
 	if ip := net.ParseIP(host); ip != nil {
-		return []net.IP{ip}, nil
+		return []net.IPAddr{{IP: ip}}, nil
 	}
 	if ctx == nil {
 		ctx = context.Background()
@@ -84,11 +88,7 @@ func resolveHost(ctx context.Context, host string) ([]net.IP, error) {
 	if err != nil || len(addrs) == 0 {
 		return nil, fmt.Errorf("%w: %s", ssrf.ErrUnresolvable, host)
 	}
-	ips := make([]net.IP, 0, len(addrs))
-	for _, addr := range addrs {
-		ips = append(ips, addr.IP)
-	}
-	return ips, nil
+	return addrs, nil
 }
 
 // checkTarget 在发起请求/重定向时对 URL 做一次完整校验（scheme + 地址）。

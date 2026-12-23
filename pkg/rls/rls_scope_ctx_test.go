@@ -490,6 +490,66 @@ func TestInProjectScopeBackgroundRespectsCommit(t *testing.T) {
 	}
 }
 
+// 外层普通事务（database.WithTx，初始 projectID=""）在补设 pidA 后必须回写共享槽位：
+// 同一事务后续再进 pidA 复用且不重复 set_config；尝试切到 pidB 必须硬失败 ErrProjectScopeMismatch。
+func TestInProjectScopeTxLocksOuterPlainTxAndRejectsSwitch(t *testing.T) {
+	db := newScopeDB(t)
+
+	resetScopeSQL()
+	defer resetScopeSQL()
+
+	err := InProjectScope(context.Background(), db, pidA, func(tx *gorm.DB) error {
+		plainCtx := txctx.With(context.Background(), tx, "")
+
+		if err := InProjectScope(plainCtx, db, pidA, func(*gorm.DB) error { return nil }); err != nil {
+			return fmt.Errorf("首次补设 pidA 应成功: %w", err)
+		}
+		if _, gotPID, ok := txctx.Active(plainCtx); !ok || gotPID != pidA {
+			return fmt.Errorf("补设后外层 plainCtx 应读回 pidA，实际 ok=%v pid=%q", ok, gotPID)
+		}
+
+		if err := InProjectScope(plainCtx, db, pidA, func(*gorm.DB) error { return nil }); err != nil {
+			return fmt.Errorf("同工程 pidA 再次进入应复用: %w", err)
+		}
+
+		var switched bool
+		switchErr := InProjectScope(plainCtx, db, pidB, func(*gorm.DB) error {
+			switched = true
+			return nil
+		})
+		if !errors.Is(switchErr, ErrProjectScopeMismatch) {
+			return fmt.Errorf("跨工程切换应返回 ErrProjectScopeMismatch，实际 %v", switchErr)
+		}
+		if switched {
+			return errors.New("跨工程切换不得进入内层回调")
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var pidACalls, pidBCalls int
+	for _, c := range scopeSQLCalls() {
+		if !strings.Contains(c.Query, "set_config('app.project_id'") || len(c.Args) != 1 {
+			continue
+		}
+		switch fmt.Sprint(c.Args[0]) {
+		case pidA:
+			pidACalls++
+		case pidB:
+			pidBCalls++
+		}
+	}
+	if pidBCalls != 0 {
+		t.Fatalf("不得向数据库写入 pidB，实际 %d 次", pidBCalls)
+	}
+	// 外层 InProjectScope(pidA) 1 次 + plainCtx 首次补设 pidA 1 次 = 2 次；第二次同工程 pidA 不重复。
+	if pidACalls != 2 {
+		t.Fatalf("pidA 应仅设置 2 次（外层 + plainCtx 首次补设），实际 %d 次", pidACalls)
+	}
+}
+
 // ErrProjectScopeMismatch 是稳定的哨兵错误，文案不得泄露实现细节。
 func TestErrProjectScopeMismatchIsSentinel(t *testing.T) {
 	if ErrProjectScopeMismatch == nil {

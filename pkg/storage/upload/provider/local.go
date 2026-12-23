@@ -100,10 +100,15 @@ func (p *localProvider) Upload(_ context.Context, _ RuntimeConfig, file File, re
 		return Result{}, err
 	}
 
-	if err := os.MkdirAll(filepath.Dir(targetPath), 0o755); err != nil {
+	parentDir := filepath.Dir(targetPath)
+	// 先校验已存在祖先目录是否发生符号链接逃逸，再执行 MkdirAll，避免在根目录外提前建目录。
+	if err := ensureExistingAncestorsInsideRoot(rootDir, parentDir); err != nil {
+		return Result{}, err
+	}
+	if err := os.MkdirAll(parentDir, 0o755); err != nil {
 		return Result{}, fmt.Errorf("创建上传目录失败: %w", err)
 	}
-	if err := ensureParentSymlinkInsideRoot(rootDir, filepath.Dir(targetPath)); err != nil {
+	if err := ensureParentSymlinkInsideRoot(rootDir, parentDir); err != nil {
 		return Result{}, err
 	}
 
@@ -144,6 +149,31 @@ func (p *localProvider) Upload(_ context.Context, _ RuntimeConfig, file File, re
 		URL:      buildURL(baseURL, objectKey),
 		Size:     written,
 	}, nil
+}
+
+func (p *localProvider) Delete(_ context.Context, _ RuntimeConfig, objectKey string) error {
+	clean := sanitizeObjectKey(strings.TrimSpace(objectKey))
+	if clean == "" {
+		return fmt.Errorf("上传对象键非法")
+	}
+	p.mu.RLock()
+	if !p.inited {
+		p.mu.RUnlock()
+		return fmt.Errorf("上传组件未初始化")
+	}
+	rootDir := p.rootDir
+	p.mu.RUnlock()
+	targetPath := filepath.Clean(filepath.Join(rootDir, filepath.FromSlash(clean)))
+	if err := ensureInsideRoot(rootDir, targetPath); err != nil {
+		return err
+	}
+	if err := ensureExistingAncestorsInsideRoot(rootDir, filepath.Dir(targetPath)); err != nil {
+		return err
+	}
+	if err := os.Remove(targetPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("删除上传文件失败: %w", err)
+	}
+	return nil
 }
 
 func openExclusive(target string) (*os.File, error) {
@@ -274,10 +304,56 @@ func ensureInsideRoot(rootDir, targetPath string) error {
 	return nil
 }
 
+func ensureExistingAncestorsInsideRoot(rootDir, parentDir string) error {
+	cleanRoot := filepath.Clean(rootDir)
+	cleanParent := filepath.Clean(parentDir)
+	rel, err := filepath.Rel(cleanRoot, cleanParent)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
+		return fmt.Errorf("上传路径越界")
+	}
+
+	if _, err := os.Lstat(cleanRoot); errors.Is(err, os.ErrNotExist) {
+		if mkErr := os.MkdirAll(cleanRoot, 0o755); mkErr != nil {
+			return fmt.Errorf("创建上传根目录失败: %w", mkErr)
+		}
+	}
+	rootReal, err := filepath.EvalSymlinks(cleanRoot)
+	if err != nil {
+		return fmt.Errorf("上传根目录校验失败: %w", err)
+	}
+	if rel == "." {
+		return nil
+	}
+
+	cur := cleanRoot
+	for _, part := range strings.Split(rel, string(os.PathSeparator)) {
+		if part == "" || part == "." {
+			continue
+		}
+		cur = filepath.Join(cur, part)
+		if _, err := os.Lstat(cur); err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				// 后续层级尚未存在，MkdirAll 只会在已校验的普通目录内创建新目录。
+				return nil
+			}
+			return fmt.Errorf("上传路径校验失败: %w", err)
+		}
+		curReal, err := filepath.EvalSymlinks(cur)
+		if err != nil {
+			return fmt.Errorf("上传路径越界")
+		}
+		r, err := filepath.Rel(rootReal, curReal)
+		if err != nil || r == ".." || strings.HasPrefix(r, ".."+string(os.PathSeparator)) {
+			return fmt.Errorf("上传路径越界（符号链接逃逸）")
+		}
+	}
+	return nil
+}
+
 func ensureParentSymlinkInsideRoot(rootDir, parentDir string) error {
 	rootReal, err := filepath.EvalSymlinks(filepath.Clean(rootDir))
 	if err != nil {
-		return nil
+		return fmt.Errorf("上传根目录校验失败: %w", err)
 	}
 	parentReal, err := filepath.EvalSymlinks(filepath.Clean(parentDir))
 	if err != nil {

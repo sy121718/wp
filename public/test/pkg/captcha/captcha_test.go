@@ -39,12 +39,12 @@ func TestCaptchaGenerateImageReturnsPNG(t *testing.T) {
 
 func TestCaptchaVerifyWithInProcessGenerate(t *testing.T) {
 	id, code := captcha.Get().Generate()
-	if !captcha.Get().Verify(id, code, true) {
+	if !captcha.Get().Verify(id, code) {
 		t.Fatal("同进程直调 Generate 获取的答案应校验通过")
 	}
 
 	id2, code2 := captcha.Get().Generate()
-	if captcha.Get().Verify(id2, code2+"0", true) {
+	if captcha.Get().Verify(id2, code2+"0") {
 		t.Fatal("错误答案不应校验通过")
 	}
 }

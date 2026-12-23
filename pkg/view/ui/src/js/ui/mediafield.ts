@@ -51,7 +51,7 @@
     interface MediaPickerState {
         page: number;
         search: string;
-        total: number;
+        paging?: MediaListResult["pagination"];
         limit: number;
         multi?: boolean;
         fileType?: string;
@@ -124,7 +124,7 @@
     // 「分类加载失败」，看上去像接口或权限问题（实际接口 200、数据也在）。
     var tree: MediaCategoryNode[] | null = null;
     var pickHandler: MediaPickFn | null = null;
-    var state: MediaPickerState = { page: 1, search: '', total: 0, limit: 48 };
+    var state: MediaPickerState = { page: 1, search: '', limit: 48 };
     // pickedItems 按 url 记住被选中的完整 item（含 id / file_name / file_size）。
     // 为什么需要：多选回调原来只给 url 数组，而「附件」这类字段要的是**媒体 id**
     // （后端存 attachment_id，不是地址）。多给一个 items 参数是对既有回调的兼容扩展：
@@ -209,10 +209,10 @@
             }
         });
         wrap.querySelector('[data-pick-prev]')!.addEventListener('click', function () {
-            if (state.page > 1) { state.page -= 1; loadGrid(); }
+            if (state.paging?.HasPrev) { state.page = state.paging.PrevPage; loadGrid(); }
         });
         wrap.querySelector('[data-pick-next]')!.addEventListener('click', function () {
-            if (state.page * state.limit < state.total) { state.page += 1; loadGrid(); }
+            if (state.paging?.HasNext) { state.page = state.paging.NextPage; loadGrid(); }
         });
         var search = wrap.querySelector<HTMLInputElement>('[data-pick-search]')!;
         var timer: number | undefined;
@@ -371,6 +371,9 @@
         if (!modal) { return; }
         var grid = modal.querySelector<HTMLElement>('[data-pick-grid]')!;
         var info = modal.querySelector<HTMLElement>('[data-pick-info]')!;
+        var prev = modal.querySelector<HTMLButtonElement>('[data-pick-prev]')!;
+        var next = modal.querySelector<HTMLButtonElement>('[data-pick-next]')!;
+        prev.disabled = next.disabled = true;
         var seq = ++gridReqSeq;
         grid.innerHTML = '<p class="media-pick-empty">…</p>';
         var qs = 'page=' + state.page + '&limit=' + state.limit;
@@ -390,7 +393,13 @@
             .then(function (j: WPHTTP<MediaListResult> | null) {
                 if (seq !== gridReqSeq) { return; }
                 var list = Array.isArray(j?.data?.list) ? j.data.list : [];
-                state.total = j?.data?.total || 0;
+                var paging = j?.data?.pagination;
+                if (!paging) throw new Error('Missing pagination');
+                state.paging = paging;
+                state.page = paging.Page;
+                state.limit = paging.Limit;
+                prev.disabled = !paging.HasPrev;
+                next.disabled = !paging.HasNext;
                 grid.innerHTML = '';
                 if (!list.length) {
                     var emptyWrap = document.createElement('div');
@@ -455,8 +464,7 @@
                     });
                     grid.appendChild(cell);
                 });
-                var pages = Math.max(1, Math.ceil(state.total / state.limit));
-                info.textContent = state.total + ' 张 · 第 ' + state.page + '/' + pages + ' 页';
+                info.textContent = paging.Total + ' 张 · 第 ' + paging.Page + '/' + paging.Pages + ' 页';
             })
             .catch(function () {
                 if (seq !== gridReqSeq) { return; }

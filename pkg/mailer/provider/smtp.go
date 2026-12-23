@@ -17,6 +17,8 @@ import (
 	"time"
 	"unicode"
 
+	"golang.org/x/net/http/httpguts"
+
 	"go_wp/pkg/httpclient/ssrf"
 )
 
@@ -406,7 +408,41 @@ func (s *SMTPSender) Send(ctx context.Context, msg *Message) (res *Result, err e
 	return &Result{Provider: "smtp", Accepted: recipients}, nil
 }
 
+// 在 MIME 编码前校验原字段，避免编码器对纯 ASCII 和非 ASCII 采用不同路径。
+func validateMIMEHeaders(msg *Message, from Address) error {
+	valid := httpguts.ValidHeaderFieldValue
+	invalid := errors.New("邮件头字段不合法")
+	if !valid(msg.Subject) {
+		return invalid
+	}
+	addresses := []Address{from}
+	if msg.ReplyTo != nil {
+		addresses = append(addresses, *msg.ReplyTo)
+	}
+	for _, group := range [][]Address{addresses, msg.To, msg.Cc, msg.Bcc} {
+		for _, a := range group {
+			if !valid(a.Name) || !valid(a.Email) {
+				return invalid
+			}
+		}
+	}
+	for k, v := range msg.Headers {
+		if !httpguts.ValidHeaderFieldName(k) || !valid(v) || isCanonicalHeader(k) || strings.EqualFold(k, "Bcc") {
+			return invalid
+		}
+	}
+	for _, a := range msg.Attachments {
+		if !valid(a.Filename) || !valid(a.ContentType) {
+			return invalid
+		}
+	}
+	return nil
+}
+
 func buildMIME(msg *Message, from Address) ([]byte, error) {
+	if err := validateMIMEHeaders(msg, from); err != nil {
+		return nil, err
+	}
 	var buf bytes.Buffer
 	hdr := textproto.MIMEHeader{}
 	hdr.Set("From", from.String())

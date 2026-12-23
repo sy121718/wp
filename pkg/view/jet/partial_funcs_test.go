@@ -117,7 +117,7 @@ func TestCSRFShortTagRendersFromContext(t *testing.T) {
 }
 
 func TestPagerBarShortTag(t *testing.T) {
-	page := pagination.Page{Total: 120, Page: 5, Limit: 20, Base: "/admin/x"}
+	page := pagination.NewPage(120, 5, 20)
 	out := executeShortTag(t, shortTagSet(t, `{{pagerBar(.Pagination, .["req_path"])}}`), map[string]any{
 		"Pagination": page,
 		"req_path":   "/admin/x?page=5",

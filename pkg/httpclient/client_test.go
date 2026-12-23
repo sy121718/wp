@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"go_wp/pkg/logger"
 	"go_wp/pkg/httpclient/ssrf"
+	"go_wp/pkg/logger"
 )
 
 // TestRejectsForbiddenTargets 环回、私网与云元数据地址在拨号阶段被拒。
@@ -87,6 +87,55 @@ func TestBodyTooLargeIsReported(t *testing.T) {
 
 	if _, err := io.ReadAll(resp.Body); !errors.Is(err, ErrBodyTooLarge) {
 		t.Fatalf("超限读取应报 ErrBodyTooLarge, got=%v", err)
+	}
+}
+
+func TestBodyExactLimitDoesNotError(t *testing.T) {
+	payload := make([]byte, 100)
+	for i := range payload {
+		payload[i] = 'x'
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write(payload)
+	}))
+	defer server.Close()
+
+	client := New(Config{AllowPrivateNet: true, MaxBodyBytes: 100})
+	resp, err := client.Do(context.Background(), mustRequest(t, http.MethodGet, server.URL))
+	if err != nil {
+		t.Fatalf("请求: %v", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	got, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("响应体恰好等于上限时不应报 ErrBodyTooLarge, got=%v", err)
+	}
+	if len(got) != 100 {
+		t.Fatalf("期望读取 100 字节，实际 %d", len(got))
+	}
+}
+
+func TestDoRejectsNilURL(t *testing.T) {
+	client := New(Config{})
+	if _, err := client.Do(context.Background(), &http.Request{}); err == nil {
+		t.Fatal("req.URL 为 nil 时应返回错误而非 panic")
+	}
+}
+
+func TestSafeDialRejectsIPv6Zone(t *testing.T) {
+	original := ssrf.LookupIP
+	t.Cleanup(func() { ssrf.LookupIP = original })
+	ssrf.LookupIP = func(*net.Resolver, context.Context, string) ([]net.IPAddr, error) {
+		return []net.IPAddr{{IP: net.ParseIP("93.184.216.34"), Zone: "eth0"}}, nil
+	}
+
+	dial := SafeDialContext(nil, false)
+	if _, err := dial(context.Background(), "tcp", "zone.example:443"); !errors.Is(err, ssrf.ErrForbidden) {
+		t.Fatalf("带 Zone 的 IPv6/IP 解析结果应被拒, got=%v", err)
+	}
+	if _, err := dial(context.Background(), "tcp", "[fe80::1%eth0]:443"); !errors.Is(err, ssrf.ErrForbidden) {
+		t.Fatalf("带 Zone 的字面 IPv6 地址应被拒, got=%v", err)
 	}
 }
 

@@ -223,9 +223,14 @@ func ParseRedirectEntry(data []byte) (*RedirectDirective, error) {
 	if err := json.Unmarshal(data, &d); err != nil {
 		return nil, fmt.Errorf("重定向指令解析失败: %w", err)
 	}
-	if d.TargetPath == "" {
-		return nil, fmt.Errorf("重定向指令缺少目标路径")
+	target, err := NormalizeRedirectTarget(d.TargetPath)
+	if err != nil {
+		return nil, fmt.Errorf("重定向指令目标非法: %w", err)
 	}
+	if d.StatusCode != 301 && d.StatusCode != 302 {
+		return nil, fmt.Errorf("重定向状态码仅支持 301/302: %d", d.StatusCode)
+	}
+	d.TargetPath = target
 	return &d, nil
 }
 

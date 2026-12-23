@@ -99,7 +99,23 @@ func activeEntryDirAt(root, entry string) (dir string, ok bool) {
 	if err != nil {
 		return "", false
 	}
-	return filepath.Clean(filepath.Join(filepath.Dir(link), target)), true
+	// 站点空间使用绝对路径，传统入口和默认产物根可能是相对路径。
+	if !filepath.IsAbs(target) {
+		target = filepath.Join(filepath.Dir(link), target)
+	}
+	dir, err = filepath.Abs(target)
+	if err != nil {
+		return "", false
+	}
+	base, err := filepath.Abs(filepath.Join(publish.DefaultArtifactRoot(), "artifacts"))
+	if err != nil {
+		return "", false
+	}
+	rel, err := filepath.Rel(base, dir)
+	if err != nil || rel == "." || !filepath.IsLocal(rel) {
+		return "", false
+	}
+	return dir, true
 }
 
 func isInternalArtifactRequest(clean string) bool {

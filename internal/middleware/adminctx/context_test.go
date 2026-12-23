@@ -50,7 +50,7 @@ func (s *authzStub) BuildAuthorizedTree(_ context.Context, canAccess func(string
 	return s.tree, s.terr
 }
 
-func servePermContext(t *testing.T, authz admincontract.AuthzContextService, before web.Middleware) *web.Ctx {
+func servePermContext(t *testing.T, authz admincontract.NavigationService, before web.Middleware) *web.Ctx {
 	t.Helper()
 	var reached bool
 	snapshot := web.NewContext(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin/pages", nil))
@@ -97,4 +97,8 @@ func TestNavigationOnlyBuildsAuthenticatedPages(t *testing.T) {
 	if st.treeCalls != 1 || st.effectiveCalls != 0 {
 		t.Fatalf("导航查询 %d 次，权限码查询 %d 次", st.treeCalls, st.effectiveCalls)
 	}
+}
+
+func (*authzStub) ResourceLabels(context.Context) (map[admincontract.ResourceKey]admincontract.ResourceLabel, error) {
+	return nil, nil
 }

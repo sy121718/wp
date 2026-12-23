@@ -3,6 +3,7 @@ package jet
 import (
 	"errors"
 	"fmt"
+	"go_wp/pkg/facing"
 
 	jet "go_wp/pkg/view/engine"
 )
@@ -59,7 +60,14 @@ func (s RenderScope) translate(key, fallback string, args ...any) string {
 			}
 		case map[string]any:
 			if s.TranslateNamed != nil {
-				return s.TranslateNamed(key, fallback, v)
+				named := make(map[string]any, len(v))
+				for name, value := range v {
+					if msg, ok := value.(facing.NamedMessage); ok {
+						value = s.translate(msg.Key, msg.Fallback, msg.Args)
+					}
+					named[name] = value
+				}
+				return s.TranslateNamed(key, fallback, named)
 			}
 		case map[string]string:
 			if s.TranslateNamed != nil {

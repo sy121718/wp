@@ -50,10 +50,11 @@ type KeyFilter struct {
 
 // KeyPageResult 是 key 级分页结果（Total 是 key 数，不是行数）。
 type KeyPageResult struct {
-	Items []KeyRow
-	Total int64
-	Page  int
-	Limit int
+	Pagination pagination.Page `json:"-"`
+	Items      []KeyRow
+	Total      int64
+	Page       int
+	Limit      int
 }
 
 // ListKeysPage 按 item_key 聚合分页，并把每种语言的译文/缺译/是否运营改过填进 Cells。
@@ -70,9 +71,10 @@ func ListKeysPage(ctx context.Context, f KeyFilter, langs []string) (res KeyPage
 	if err = db.WithContext(ctx).Raw(countSQL, args...).Scan(&total).Error; err != nil {
 		return KeyPageResult{}, err
 	}
-	page := pagination.ClampPage(f.Page, limit, total)
+	paging := pagination.NewPage(total, f.Page, limit)
+	page := paging.Page
 	if total == 0 {
-		return KeyPageResult{Items: []KeyRow{}, Total: 0, Page: 1, Limit: limit}, nil
+		return KeyPageResult{Pagination: pagination.NewPage(0, 1, limit), Items: []KeyRow{}, Total: 0, Page: 1, Limit: limit}, nil
 	}
 	listSQL := "SELECT item_key, MAX(scope) AS scope, MAX(category) AS category, MAX(remark) AS remark," +
 		" bool_or(customized) AS customized, MAX(update_time) AS update_time" +
@@ -85,7 +87,7 @@ func ListKeysPage(ctx context.Context, f KeyFilter, langs []string) (res KeyPage
 	if err = fillKeyCells(ctx, db.WithContext(ctx), rows, langs); err != nil {
 		return KeyPageResult{}, err
 	}
-	return KeyPageResult{Items: rows, Total: total, Page: page, Limit: limit}, nil
+	return KeyPageResult{Pagination: paging, Items: rows, Total: total, Page: page, Limit: limit}, nil
 }
 
 // KeyPageFacts 是聚合对照页一次装配所需的三份事实（同源同请求，读失败按整页失败）。

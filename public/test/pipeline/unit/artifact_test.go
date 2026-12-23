@@ -105,7 +105,22 @@ func TestParseRedirectEntry(t *testing.T) {
 	if d.TargetPath != "/b" || d.StatusCode != 301 {
 		t.Errorf("解析结果错误: %+v", d)
 	}
-	if _, err := publish.ParseRedirectEntry([]byte(`{"statusCode":301}`)); err == nil {
-		t.Error("缺目标路径应被拒绝")
+	for _, raw := range []string{
+		`{"statusCode":301}`,
+		`{"targetPath":"javascript:alert(1)","statusCode":301}`,
+		`{"targetPath":"//evil.example/x","statusCode":302}`,
+		`{"targetPath":"/admin","statusCode":301}`,
+		`{"targetPath":"no-slash","statusCode":301}`,
+		`{"targetPath":"/b","statusCode":303}`,
+		`{"targetPath":"/b","statusCode":200}`,
+		`{"targetPath":"/b","statusCode":0}`,
+	} {
+		if _, err := publish.ParseRedirectEntry([]byte(raw)); err == nil {
+			t.Errorf("非法重定向指令 %s 应被拒绝", raw)
+		}
+	}
+	ext, err := publish.ParseRedirectEntry([]byte(`{"targetPath":"https://example.com/ok","statusCode":302}`))
+	if err != nil || ext.TargetPath != "https://example.com/ok" || ext.StatusCode != 302 {
+		t.Errorf("合法外链重定向应放行，实际 %+v, err=%v", ext, err)
 	}
 }

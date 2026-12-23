@@ -103,9 +103,14 @@ func InProjectScopeTx[R any](ctx context.Context, db *gorm.DB, projectID string,
 			// 外层是普通事务（database.WithTx 绑定 projectID=""）：事务里从来没有执行过
 			// set_config，RLS 谓词的 current_setting('app.project_id', true) 为 NULL 会
 			// fail-closed 把全部行判为不匹配。静默跳过作用域设置同样不可接受，必须在本事务内
-			// 先设作用域再交给 fn。set_config(..., true) 是事务本地，提交即失效，不污染连接。
+			// 先设作用域再交给 fn，并回写到外层事务共享的 scopeSlot，防止后续嵌套调用静默
+			// 切换到另一工程（AGENTS.md 不变量：禁止跨工程复用事务）。
+			// set_config(..., true) 是事务本地，提交即失效，不污染连接。
 			if serr := ScopeTx(activeTx, projectID); serr != nil {
 				return zero, serr
+			}
+			if !txctx.BindProject(ctx, projectID) {
+				return zero, ErrProjectScopeMismatch
 			}
 			scoped := txctx.With(ctx, activeTx, projectID)
 			return fn(activeTx.WithContext(scoped))

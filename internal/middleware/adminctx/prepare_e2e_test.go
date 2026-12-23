@@ -3,6 +3,7 @@ package adminctx_test
 import (
 	"context"
 	"errors"
+	admincontract "go_wp/internal/module/admin/contract"
 	jetpkg "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
@@ -49,7 +50,7 @@ func navItemsForTest(nodes []view.AdminNavNode) []jetpkg.NavItem {
 		if n.Hidden {
 			continue
 		}
-		item := jetpkg.NavItem{Placeholder:n.Placeholder, ID: n.ID, Title: n.Title, TitleKey: n.TitleKey, Path: n.Path, Icon: n.Icon}
+		item := jetpkg.NavItem{Placeholder: n.Placeholder, ID: n.ID, Title: n.Title, TitleKey: n.TitleKey, Path: n.Path, Icon: n.Icon}
 		item.Children = navItemsForTest(n.Children)
 		if !item.Placeholder && len(item.Children) == 0 && item.Path == "" {
 			continue
@@ -146,4 +147,8 @@ func TestMiddlewareTreeReachesAdminuiSidebar(t *testing.T) {
 		t.Fatalf("当前页 /admin/pages 未被标记高亮：%#v", items[0])
 	}
 
+}
+
+func (*sidebarStub) ResourceLabels(context.Context) (map[admincontract.ResourceKey]admincontract.ResourceLabel, error) {
+	return nil, nil
 }

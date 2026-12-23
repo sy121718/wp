@@ -68,6 +68,8 @@ type CompiledPage struct {
 
 	Lang string
 
+	SkipLink string
+
 	Title string
 
 	MetaDescription string
@@ -785,6 +787,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		PreviewReadOnly:     cfg.mode != CompileModePublish,
 		PreviewState:        source.PreviewStateFrom(cfg.ctx),
 		Lang:                lang,
+		SkipLink:            ctx.Text("skipLink", "跳到主要内容"),
 		Title:               seoTitle,
 		MetaDescription:     seoDescription,
 		SEOHead:             seoHead,
@@ -892,6 +895,11 @@ func renderDocumentWith(c *CompiledPage, runtimeURL string) (string, error) {
 		}
 		fullCSS += "@layer sky-plugin {\n" + uiCSS + "\n}"
 	}
+	skipLink := c.SkipLink
+	if skipLink == "" {
+		// 仅使用静态兜底，不在 RenderDocument 阶段回查全局词库以保持确定性构建。
+		skipLink = "跳到主要内容"
+	}
 	v := documentView{
 		PreviewNotice:     c.PreviewNotice,
 		PreviewReadOnly:   c.PreviewReadOnly,
@@ -899,7 +907,7 @@ func renderDocumentWith(c *CompiledPage, runtimeURL string) (string, error) {
 		Lang:              lang,
 		Dir:               DirAttr(lang),
 		Title:             c.Title,
-		SkipLink:          i18n.Translate("skipLink", "跳到主要内容", lang),
+		SkipLink:          skipLink,
 		MetaDescription:   c.MetaDescription,
 		SEOHead:           c.SEOHead,
 		GA4Head:           ga4Head,

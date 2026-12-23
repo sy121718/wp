@@ -7,6 +7,7 @@
      {{yield popoverOpen(id="pop-kpi-1", label="?", title=t("kpiHelp", "口径说明"))}}
          <p>统计仅含已支付订单。</p>
      {{yield popoverClose()}} *}
+{* @component x-popover popoverOpen popoverClose *}
 {{block popoverOpen(id, label, triggerCls="btn btn-sm btn-ghost", title="", align="start")}}<span class="wb-popover" data-popover data-slot="popover" data-state="closed" data-align="{{align}}">
     <button type="button" class="{{triggerCls}}" data-popover-trigger data-slot="popover-trigger" aria-expanded="false" aria-controls="{{id}}">{{label}}</button>
     <div id="{{id}}" class="wb-popover-panel" data-popover-panel data-slot="popover-content" data-state="closed" hidden>{{if title != ""}}

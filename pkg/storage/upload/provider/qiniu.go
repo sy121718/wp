@@ -11,6 +11,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -90,6 +91,9 @@ func (p *qiniuProvider) Upload(ctx context.Context, cfg RuntimeConfig, file File
 	}
 
 	uploadHost := resolveQiniuUploadHost(cfg)
+	if u, perr := url.Parse(uploadHost); perr != nil || !strings.EqualFold(u.Scheme, "https") || strings.TrimSpace(u.Host) == "" {
+		return Result{}, fmt.Errorf("七牛上传端点必须使用 HTTPS")
+	}
 	token, err := buildQiniuUploadToken(accessKey, secretKey, bucket, objectKey)
 	if err != nil {
 		return Result{}, fmt.Errorf("生成上传 token 失败: %w", err)

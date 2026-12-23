@@ -17,15 +17,19 @@
    · 标签 id 由面板名推导成 <panel>-tab，标签与面板不会错位，调用点不必写两遍 id。
    · active 只表达初始态：切换后 aria-selected 与 hidden 由控件改，模板不参与。
    · 标签文案由调用点取好词传入，本片段不取词。 *}
+{* @component x-tabs tabsOpen tabsClose *}
 {{block tabsOpen(id="", persist=false)}}<div class="tabs" data-tabs{{if persist}} data-tabs-persist{{end}} data-slot="tabs"{{if id != ""}} id="{{id}}"{{end}}>{{end}}
 
+{* @component x-tab-list tabListOpen tabListClose *}
 {{block tabListOpen()}}
     <div class="tab-list" role="tablist" data-slot="tabs-list">{{end}}
 
+{* @component x-tab tabButton *}
 {{block tabButton(panel, label, active=false)}}<button type="button" role="tab" data-slot="tabs-trigger" id="{{panel}}-tab" aria-controls="{{panel}}" aria-selected="{{active}}"{{if !active}} tabindex="-1"{{end}}>{{label}}</button>{{end}}
 
 {{block tabListClose()}}</div>{{end}}
 
+{* @component x-tab-panel tabPanelOpen tabPanelClose *}
 {{block tabPanelOpen(panel, active=false)}}<div class="tab-panel" data-slot="tabs-content" id="{{panel}}" role="tabpanel" aria-labelledby="{{panel}}-tab"{{if !active}} hidden{{end}}>{{end}}
 
 {{block tabPanelClose()}}</div>{{end}}

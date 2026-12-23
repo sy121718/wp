@@ -43,6 +43,7 @@ type SugarSlotSpec struct {
 // 通用引擎只按本结构做属性校验、别名归一化、插槽提取与 import 注入，
 // 不包含具体业务/UI 组件名或模板路径。
 type SugarComponent struct {
+	ForwardAttrs bool
 	// Tag 为组件标签名（必须以 "x-" 开头，且在同一个 Registry 内唯一）。
 	Tag string
 	// Import 为展开后自动补齐的模板路径（按加载器路径语义去重）。
@@ -79,7 +80,8 @@ type SugarComponent struct {
 	// RequireLabel 为 true 时要求 label 通过 label / :label / t:label / t=... 之一提供。
 	RequireLabel bool
 	// IntProps 列出需将静态十进制字符串字面量转成整数字面量的属性（如 lines="4" -> lines=4）。
-	IntProps []string
+	IntProps  []string
+	BoolProps []string
 	// AutoIDPrefix 非空时，若未传入 id 属性，则自动补 id="<AutoIDPrefix>" + name。
 	AutoIDPrefix string
 	// OptionKind 非空时启用 <option> 子项自动绑定（"segmented" | "multiselect" | "select"），
@@ -101,7 +103,8 @@ type SugarComponent struct {
 
 // SugarRegistry 是不可变的组件定义表，构造后并发安全、可被多个 Set 共享。
 type SugarRegistry struct {
-	byTag map[string]*compiledSugarComponent
+	directives map[string]ElementDirective
+	byTag      map[string]*compiledSugarComponent
 }
 
 type compiledSugarComponent struct {
@@ -118,7 +121,7 @@ type compiledSugarComponent struct {
 
 // NewSugarRegistry 校验组件定义并构造不可变注册表。
 // 重复标签、空字段、非法插槽或别名目标不在允许列表内均直接返回错误。
-func NewSugarRegistry(defs []SugarComponent) (*SugarRegistry, error) {
+func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*SugarRegistry, error) {
 	byTag := make(map[string]*compiledSugarComponent, len(defs))
 	for i := range defs {
 		d := defs[i]
@@ -240,7 +243,11 @@ func NewSugarRegistry(defs []SugarComponent) (*SugarRegistry, error) {
 		}
 		byTag[d.Tag] = cc
 	}
-	return &SugarRegistry{byTag: byTag}, nil
+	ds, err := compileDirectives(directives)
+	if err != nil {
+		return nil, err
+	}
+	return &SugarRegistry{byTag: byTag, directives: ds}, nil
 }
 
 // Lookup 返回指定标签的组件定义。
@@ -293,6 +300,7 @@ func cloneSugarComponent(d SugarComponent) SugarComponent {
 	d.CloseProps = append([]string(nil), d.CloseProps...)
 	d.SharedProps = append([]string(nil), d.SharedProps...)
 	d.Required = append([]string(nil), d.Required...)
+	d.BoolProps = append([]string(nil), d.BoolProps...)
 	d.IntProps = append([]string(nil), d.IntProps...)
 	d.OptionProps = append([]string(nil), d.OptionProps...)
 	d.Slots = append([]SugarSlotSpec(nil), d.Slots...)

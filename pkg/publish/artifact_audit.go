@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 type OrphanArtifactResp struct {
@@ -27,10 +28,12 @@ func ListDiskArtifactHashes(root string) (hashes []string, err error) {
 		return nil, rerr
 	}
 	for _, e := range entries {
-		if !e.IsDir() || e.Name() == "redirects" {
+		name := e.Name()
+		// 排除 PutArtifact 并发写入时创建的临时目录（<hash>.tmp-*），避免误报为孤立产物。
+		if !e.IsDir() || name == "redirects" || strings.Contains(name, ".tmp-") {
 			continue
 		}
-		hashes = append(hashes, e.Name())
+		hashes = append(hashes, name)
 	}
 	return hashes, nil
 }
