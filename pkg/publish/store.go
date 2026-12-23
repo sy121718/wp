@@ -49,8 +49,8 @@ func (s *LocalStore) redirectDir(hash string) string {
 }
 
 func (s *LocalStore) PutArtifact(a *Artifact) (Locator, error) {
-	if a == nil || a.Hash == "" {
-		return Locator{}, fmt.Errorf("产物为空或缺少内容哈希")
+	if a == nil || !isSafeHashSegment(a.Hash) {
+		return Locator{}, fmt.Errorf("产物为空或内容哈希不合法")
 	}
 	dir := s.artifactDir(a.Hash)
 	loc := ArtifactLocator(a.Hash)
@@ -108,8 +108,8 @@ func (s *LocalStore) PutArtifact(a *Artifact) (Locator, error) {
 
 func (s *LocalStore) GetArtifact(loc Locator) (*Artifact, error) {
 	hash := locatorHash(loc)
-	if hash == "" {
-		return nil, fmt.Errorf("定位器缺少内容哈希: %q", loc.Key)
+	if !isSafeHashSegment(hash) {
+		return nil, fmt.Errorf("定位器内容哈希不合法: %q", loc.Key)
 	}
 	dir := s.artifactDir(hash)
 
@@ -140,7 +140,11 @@ func (s *LocalStore) GetArtifact(loc Locator) (*Artifact, error) {
 }
 
 func (s *LocalStore) VerifyArtifact(loc Locator, expectedHash string) error {
-	if _, err := os.Stat(s.artifactDir(locatorHash(loc))); err != nil {
+	hash := locatorHash(loc)
+	if !isSafeHashSegment(hash) {
+		return fmt.Errorf("定位器内容哈希不合法: %q", loc.Key)
+	}
+	if _, err := os.Stat(s.artifactDir(hash)); err != nil {
 		if os.IsNotExist(err) {
 			return fmt.Errorf("产物不存在: %q", loc.Key)
 		}
@@ -158,6 +162,9 @@ func (s *LocalStore) VerifyArtifact(loc Locator, expectedHash string) error {
 
 func (s *LocalStore) DeleteArtifact(loc Locator, expectedHash string) error {
 	hash := locatorHash(loc)
+	if !isSafeHashSegment(hash) {
+		return fmt.Errorf("定位器内容哈希不合法: %q", loc.Key)
+	}
 	dir := s.artifactDir(hash)
 	if _, err := os.Stat(dir); err != nil {
 		if os.IsNotExist(err) {
@@ -172,10 +179,14 @@ func (s *LocalStore) DeleteArtifact(loc Locator, expectedHash string) error {
 }
 
 func (s *LocalStore) DeleteArtifactObject(loc Locator, relPath string) error {
-	if relPath == "" || strings.Contains(relPath, "..") || strings.HasPrefix(relPath, "/") {
+	hash := locatorHash(loc)
+	if !isSafeHashSegment(hash) {
+		return fmt.Errorf("定位器内容哈希不合法: %q", loc.Key)
+	}
+	if relPath == "" || !filepath.IsLocal(relPath) || strings.ContainsAny(relPath, "\\\x00") || strings.Contains(relPath, "..") {
 		return fmt.Errorf("非法文件路径: %q", relPath)
 	}
-	p := filepath.Join(s.artifactDir(locatorHash(loc)), relPath)
+	p := filepath.Join(s.artifactDir(hash), relPath)
 	if _, err := os.Stat(p); err != nil {
 		if os.IsNotExist(err) {
 			return nil
@@ -186,8 +197,8 @@ func (s *LocalStore) DeleteArtifactObject(loc Locator, relPath string) error {
 }
 
 func (s *LocalStore) PutRedirect(r *RedirectArtifact) (Locator, error) {
-	if r == nil || r.Hash == "" {
-		return Locator{}, fmt.Errorf("重定向产物为空或缺少内容哈希")
+	if r == nil || !isSafeHashSegment(r.Hash) {
+		return Locator{}, fmt.Errorf("重定向产物为空或内容哈希不合法")
 	}
 	dir := s.redirectDir(r.Hash)
 	loc := Locator{Provider: "local", Key: "artifacts/redirects/" + r.Hash}
@@ -229,6 +240,9 @@ func (s *LocalStore) PutRedirect(r *RedirectArtifact) (Locator, error) {
 
 func (s *LocalStore) GetRedirect(loc Locator) (*RedirectArtifact, error) {
 	hash := locatorHash(loc)
+	if !isSafeHashSegment(hash) {
+		return nil, fmt.Errorf("重定向定位器哈希不合法: %q", loc.Key)
+	}
 	entry, err := os.ReadFile(filepath.Join(s.redirectDir(hash), "redirect.json"))
 	if err != nil {
 		return nil, fmt.Errorf("读取 redirect.json 失败: %w", err)
@@ -245,6 +259,9 @@ func (s *LocalStore) GetRedirect(loc Locator) (*RedirectArtifact, error) {
 
 func (s *LocalStore) DeleteRedirect(loc Locator, expectedHash string) error {
 	hash := locatorHash(loc)
+	if !isSafeHashSegment(hash) {
+		return fmt.Errorf("重定向定位器哈希不合法: %q", loc.Key)
+	}
 	dir := s.redirectDir(hash)
 	if _, err := os.Stat(dir); err != nil {
 		if os.IsNotExist(err) {
@@ -260,6 +277,16 @@ func (s *LocalStore) DeleteRedirect(loc Locator, expectedHash string) error {
 		return fmt.Errorf("重定向哈希不一致（期望 %s 实际 %s）", expectedHash, got.Hash)
 	}
 	return os.RemoveAll(dir)
+}
+
+func isSafeHashSegment(hash string) bool {
+	if hash == "" || hash == "." || hash == ".." {
+		return false
+	}
+	if strings.ContainsAny(hash, "/\\\x00") || strings.Contains(hash, "..") {
+		return false
+	}
+	return filepath.IsLocal(hash) && filepath.Base(hash) == hash
 }
 
 func locatorHash(loc Locator) string {

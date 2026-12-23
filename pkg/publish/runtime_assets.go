@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 )
 
 const (
@@ -98,9 +97,4 @@ func writeContentAddressed(path string, data []byte) error {
 		return err
 	}
 	return nil
-}
-
-// IsRuntimeAssetURL 判断路径是否属于 /_assets/ 共享资产池路径。
-func IsRuntimeAssetURL(urlPath string) bool {
-	return strings.HasPrefix(urlPath, "/_assets/")
 }

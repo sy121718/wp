@@ -40,5 +40,5 @@ func PublicationStoreForSpace(baseDir, spaceID string) (*LocalPublicationStore, 
 	if err != nil {
 		return nil, err
 	}
-	return &LocalPublicationStore{ActiveRoot: dir}, nil
+	return &LocalPublicationStore{ActiveRoot: dir, SpaceID: strings.TrimSpace(spaceID)}, nil
 }

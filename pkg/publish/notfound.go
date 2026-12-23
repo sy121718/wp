@@ -64,9 +64,24 @@ func SyncNotFoundPage(activeRoot, html string) error {
 		return serr
 	}
 	target := NotFoundPagePath(activeRoot)
-	tmp := target + ".tmp"
-	if werr := os.WriteFile(tmp, []byte(html), 0o644); werr != nil {
+	f, cerr := os.CreateTemp(activeRoot, "404.html.tmp-*")
+	if cerr != nil {
+		return fmt.Errorf("创建自定义 404 临时文件失败: %w", cerr)
+	}
+	tmp := f.Name()
+	if _, werr := f.WriteString(html); werr != nil {
+		_ = f.Close()
+		_ = os.Remove(tmp)
 		return fmt.Errorf("写入自定义 404 页失败: %w", werr)
+	}
+	if cerr := f.Chmod(0o644); cerr != nil {
+		_ = f.Close()
+		_ = os.Remove(tmp)
+		return fmt.Errorf("设置自定义 404 权限失败: %w", cerr)
+	}
+	if cerr := f.Close(); cerr != nil {
+		_ = os.Remove(tmp)
+		return fmt.Errorf("关闭自定义 404 临时文件失败: %w", cerr)
 	}
 	if rerr := os.Rename(tmp, target); rerr != nil {
 		_ = os.Remove(tmp)

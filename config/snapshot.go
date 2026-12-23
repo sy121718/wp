@@ -19,6 +19,7 @@ import (
 	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/publish"
 	"go_wp/pkg/queue"
 	"go_wp/pkg/storage/upload"
 	"net/netip"
@@ -41,7 +42,14 @@ type Config struct {
 	Captcha     CaptchaConfig
 	Cart        CartConfig
 	Analytics   AnalyticsConfig
+	CDN         CDNConfig
 	Diagnostics DiagnosticsConfig
+}
+
+// CDNConfig 描述访客静态 HTML 的边缘缓存与 CDN 主动刷新配置（默认关闭，未配置不影响运行）。
+type CDNConfig struct {
+	EdgeMaxAge int
+	Cloudflare publish.CloudflareConfig
 }
 
 type CasbinConfig struct {
@@ -130,6 +138,7 @@ type rawConfigFile struct {
 			HTTPPort  *int   `yaml:"http_port"`
 			HTTPSPort *int   `yaml:"https_port"`
 			DataDir   string `yaml:"data_dir"`
+			Email     string `yaml:"email"`
 		} `yaml:"caddy"`
 	} `yaml:"server"`
 
@@ -152,6 +161,18 @@ type rawConfigFile struct {
 
 	Cart      CartConfig      `yaml:"cart"`
 	Analytics AnalyticsConfig `yaml:"analytics"`
+
+	CDN struct {
+		EdgeMaxAge int `yaml:"edge_max_age"`
+		Cloudflare struct {
+			Enabled  bool              `yaml:"enabled"`
+			APIToken string            `yaml:"api_token"`
+			ZoneID   string            `yaml:"zone_id"`
+			ZoneMap  map[string]string `yaml:"zone_map"`
+			Scheme   string            `yaml:"scheme"`
+			Debounce string            `yaml:"debounce"`
+		} `yaml:"cloudflare"`
+	} `yaml:"cdn"`
 
 	Diagnostics struct {
 		FlightRecorderEnabled  *bool  `yaml:"flight_recorder_enabled"`
@@ -213,6 +234,7 @@ func LoadBytes(data []byte) (*Config, error) {
 	}
 
 	diagCfg := parseDiagnosticsFromRaw(&raw, &problems)
+	cdnCfg := parseCDNFromRaw(&raw, srv, &problems)
 
 	// release 模式下 RLS 身份校验必须闭环：未要求 require_rls_role 直接拒绝启动，
 	// 只有显式声明管理连接（allow_rls_bypass_in_release）才放行；非 release 行为不变。
@@ -292,8 +314,70 @@ func LoadBytes(data []byte) (*Config, error) {
 		Analytics: AnalyticsConfig{
 			Pepper: strings.TrimSpace(raw.Analytics.Pepper),
 		},
+		CDN:         cdnCfg,
 		Diagnostics: diagCfg,
 	}, nil
+}
+
+func parseCDNFromRaw(raw *rawConfigFile, srv ServerConfig, problems *[]error) CDNConfig {
+	out := CDNConfig{
+		EdgeMaxAge: raw.CDN.EdgeMaxAge,
+	}
+	if out.EdgeMaxAge < 0 {
+		*problems = append(*problems, fmt.Errorf("解析 cdn.edge_max_age 失败: 不能为负数 (%d)", out.EdgeMaxAge))
+	}
+	cf := raw.CDN.Cloudflare
+	scheme := strings.ToLower(strings.TrimSpace(cf.Scheme))
+	if scheme != "" && scheme != "http" && scheme != "https" {
+		*problems = append(*problems, fmt.Errorf("解析 cdn.cloudflare.scheme 失败: 仅支持 http 或 https，实际 %q", cf.Scheme))
+	}
+	if scheme == "" {
+		if srv.SiteHTTPS != nil {
+			if *srv.SiteHTTPS {
+				scheme = "https"
+			} else {
+				scheme = "http"
+			}
+		} else if strings.EqualFold(strings.TrimSpace(srv.Mode), "release") {
+			scheme = "https"
+		} else {
+			scheme = "http"
+		}
+	}
+	debounce := time.Second
+	if s := strings.TrimSpace(cf.Debounce); s != "" {
+		d, err := time.ParseDuration(s)
+		if err != nil || d <= 0 {
+			*problems = append(*problems, fmt.Errorf("解析 cdn.cloudflare.debounce 失败: %q", s))
+		} else {
+			debounce = d
+		}
+	}
+	zoneMap := make(map[string]string, len(cf.ZoneMap))
+	for k, v := range cf.ZoneMap {
+		host := strings.ToLower(strings.TrimSpace(k))
+		zid := strings.TrimSpace(v)
+		if host != "" && zid != "" {
+			zoneMap[host] = zid
+		}
+	}
+	out.Cloudflare = publish.CloudflareConfig{
+		Enabled:  cf.Enabled,
+		APIToken: strings.TrimSpace(cf.APIToken),
+		ZoneID:   strings.TrimSpace(cf.ZoneID),
+		ZoneMap:  zoneMap,
+		Scheme:   scheme,
+		Debounce: debounce,
+	}
+	if out.Cloudflare.Enabled {
+		if out.Cloudflare.APIToken == "" {
+			*problems = append(*problems, errors.New("cdn.cloudflare.enabled=true 时必须配置 cdn.cloudflare.api_token（或环境变量 GOWP_CDN_CLOUDFLARE_API_TOKEN）"))
+		}
+		if out.Cloudflare.ZoneID == "" && len(out.Cloudflare.ZoneMap) == 0 {
+			*problems = append(*problems, errors.New("cdn.cloudflare.enabled=true 时至少需配置 cdn.cloudflare.zone_id 或 cdn.cloudflare.zone_map"))
+		}
+	}
+	return out
 }
 
 // unknownConfigKeyPaths 按 rawConfigFile 的 yaml tag 结构遍历 YAML 文档，
@@ -688,6 +772,9 @@ func parseServerFromRaw(raw *rawConfigFile, problems *[]error) ServerConfig {
 	}
 	if dir := strings.TrimSpace(s.Caddy.DataDir); dir != "" {
 		caddyCfg.DataDir = dir
+	}
+	if email := strings.TrimSpace(s.Caddy.Email); email != "" {
+		caddyCfg.Email = email
 	}
 
 	if !CaddyBuiltIn && caddyCfg.Enabled {

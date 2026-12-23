@@ -51,6 +51,7 @@ type CaddyConfig struct {
 	HTTPPort  int
 	HTTPSPort int
 	DataDir   string
+	Email     string // ACME 证书续签与异常告警邮箱（可选）
 }
 
 // envBindableKeys 返回全部可被 GOWP_* 环境变量覆盖的键名（大写下划线形式，不含 GOWP_ 前缀）。

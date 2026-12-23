@@ -326,10 +326,6 @@ func NewPublisher(store Store, pub PublicationStore, guard PageGuardFunc, opts .
 	return p
 }
 
-func (p *Publisher) SetPublicationPathLocker(locker PublicationPathLocker) {
-	p.paths = locker
-}
-
 func (p *Publisher) withPaths(paths []string, fn func() error) error {
 	if fn == nil {
 		return nil

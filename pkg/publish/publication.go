@@ -40,10 +40,15 @@ type PublicationStore interface {
 
 type LocalPublicationStore struct {
 	ActiveRoot string
+	SpaceID    string
 }
 
 func (s *LocalPublicationStore) Activate(path string, loc Locator) error {
-	return WithRootWrite(s.ActiveRoot, func() error { return s.activate(path, loc) })
+	if err := WithRootWrite(s.ActiveRoot, func() error { return s.activate(path, loc) }); err != nil {
+		return err
+	}
+	s.notifyChanged(path)
+	return nil
 }
 
 func (s *LocalPublicationStore) activate(path string, loc Locator) error {
@@ -119,7 +124,11 @@ func (s *LocalPublicationStore) ensureAncestorsAreDirs(rel string) error {
 }
 
 func (s *LocalPublicationStore) Deactivate(path string) error {
-	return WithRootWrite(s.ActiveRoot, func() error { return s.deactivate(path) })
+	if err := WithRootWrite(s.ActiveRoot, func() error { return s.deactivate(path) }); err != nil {
+		return err
+	}
+	s.notifyChanged(path)
+	return nil
 }
 
 func (s *LocalPublicationStore) deactivate(path string) error {
@@ -289,7 +298,7 @@ func (s *LocalPublicationStore) AuditActiveLinks() (issues []ActiveLinkIssue, ch
 			return nil
 		}
 
-		if rel, rerr := filepath.Rel(s.ActiveRoot, path); rerr == nil && IsSiteRootFile(rel) {
+		if rel, rerr := filepath.Rel(s.ActiveRoot, path); rerr == nil && isAuditExemptActiveFile(rel) {
 			return nil
 		}
 
@@ -315,6 +324,23 @@ func (s *LocalPublicationStore) AuditActiveLinks() (issues []ActiveLinkIssue, ch
 		return issues, checked, walkErr
 	}
 	return issues, checked, nil
+}
+
+func isAuditExemptActiveFile(rel string) bool {
+	slashed := filepath.ToSlash(rel)
+	if IsSiteRootFile(slashed) {
+		return true
+	}
+	// 多站点空间目录：spaces/<siteID>/<siteRootFile> 或 .exchange 原子交换元数据。
+	if strings.HasPrefix(slashed, "spaces/") {
+		rest := strings.TrimPrefix(slashed, "spaces/")
+		if _, after, ok := strings.Cut(rest, "/"); ok {
+			if IsSiteRootFile(after) || after == ".exchange" || strings.HasPrefix(after, ".exchange/") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func activeRelToURL(root, path string) string {

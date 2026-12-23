@@ -29,6 +29,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -181,20 +182,39 @@ func run(configPath string, migrateOnly bool) error {
 		shutdown.run()
 		return fmt.Errorf("首次加载站点域名快照失败: %w", err)
 	}
+	isReleaseCaddy := serverCfg.Caddy.Enabled && strings.EqualFold(strings.TrimSpace(serverCfg.Mode), "release")
+	syncCerts := func(ctx context.Context) error {
+		certs, serr := scanCaddyCerts(serverCfg.Caddy.DataDir)
+		if serr != nil {
+			logger.Scene("init").With("err", serr).Warn("扫描 Caddy 证书目录失败")
+			return serr
+		}
+		updated, uerr := assembly.SyncDomainCertStatuses(ctx, certs, isReleaseCaddy, time.Now())
+		if uerr != nil {
+			logger.Scene("init").With("err", uerr).Warn("回写域名证书状态失败")
+			return uerr
+		}
+		if updated > 0 {
+			logger.Scene("init").With("updated", updated).Info("已同步域名证书状态")
+		}
+		return nil
+	}
 	assembly.SetHostReloadHook(func(ctx context.Context) error {
 		domains, rerr := assembly.ReloadHosts(ctx, siteHTTPS)
 		if rerr != nil {
 			return rerr
 		}
 		if serverCfg.Caddy.Enabled {
-			return reloadCaddyDomains(serverCfg, domains)
+			if err := reloadCaddyDomains(serverCfg, domains); err != nil {
+				return err
+			}
+			_ = syncCerts(ctx)
 		}
 		return nil
 	})
 
 	// 先准备并真正监听端口，拿稳端口后再启动后台任务，避免端口冲突时后台空跑一轮。
 	// 内嵌 Caddy 生产模式不占用 server.port，因此跳过对它的检查/释放。
-	isReleaseCaddy := serverCfg.Caddy.Enabled && strings.EqualFold(strings.TrimSpace(serverCfg.Mode), "release")
 	if !isReleaseCaddy {
 		if err := utils.EnsurePortReadyWithStrategy(serverCfg.PortStrategy, serverCfg.Mode, serverCfg.Port); err != nil {
 			shutdown.run()
@@ -208,6 +228,17 @@ func run(configPath string, migrateOnly bool) error {
 		return err
 	}
 	shutdown.shutdownHTTP = entry.shutdown
+	if isReleaseCaddy {
+		_ = syncCerts(bgCtx)
+		stopCertSync := startCaddyCertSyncLoop(bgCtx, syncCerts)
+		prevWait := shutdown.waitTasks
+		shutdown.waitTasks = func() {
+			stopCertSync()
+			if prevWait != nil {
+				prevWait()
+			}
+		}
+	}
 
 	assembly.StartBackground()
 	if err := queue.StartConfiguredWorker(); err != nil {
@@ -549,11 +580,13 @@ func slowRequestFlightRecorderMiddleware(fr *lifecycle.FlightRecorder, threshold
 	if fr == nil || threshold <= 0 {
 		return func(c *web.Ctx) { c.Next() }
 	}
+	var capturing atomic.Bool
 	return func(c *web.Ctx) {
 		start := time.Now()
 		c.Next()
-		if time.Since(start) >= threshold {
+		if time.Since(start) >= threshold && capturing.CompareAndSwap(false, true) {
 			go func() {
+				defer capturing.Store(false)
 				defer func() { _ = recover() }()
 				if path, err := fr.Capture("slow-http"); err != nil && !errors.Is(err, lifecycle.ErrFlightRecorderCooldown) && !errors.Is(err, lifecycle.ErrFlightRecorderDisabled) {
 					logger.Scene("diagnostics").With("err", err).Warn("慢请求黑匣子抓拍失败")

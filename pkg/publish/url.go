@@ -31,7 +31,10 @@ func NormalizeURL(raw string) (string, error) {
 }
 
 func CleanSiteRel(raw string) (rel string, ok bool) {
-	rel = strings.Trim(raw, "/")
+	if strings.ContainsAny(raw, "\\\x00") {
+		return "", false
+	}
+	rel = strings.Trim(strings.TrimSpace(raw), "/")
 	if rel == "" {
 		return "", true
 	}
@@ -43,7 +46,10 @@ func CleanSiteRel(raw string) (rel string, ok bool) {
 }
 
 func ResolveActiveEntry(root, rel string) (entry string, ok bool) {
-	clean := strings.Trim(strings.TrimSpace(rel), "/")
+	clean, valid := CleanSiteRel(rel)
+	if !valid {
+		return "", false
+	}
 
 	direct := clean
 	if direct == "" {

@@ -90,7 +90,7 @@ type gowpCaddyHandler struct {
 	slot       atomic.Pointer[caddyHandlerSlot]
 }
 
-func (gowpCaddyHandler) CaddyModule() caddy.ModuleInfo {
+func (*gowpCaddyHandler) CaddyModule() caddy.ModuleInfo {
 	return caddy.ModuleInfo{
 		ID:  "http.handlers.gowp",
 		New: func() caddy.Module { return new(gowpCaddyHandler) },
@@ -134,7 +134,7 @@ var (
 
 func ensureCaddyModuleRegistered() {
 	caddyRegisterOnce.Do(func() {
-		caddy.RegisterModule(gowpCaddyHandler{})
+		caddy.RegisterModule(new(gowpCaddyHandler))
 	})
 }
 
@@ -255,15 +255,38 @@ func buildCaddyConfig(serverCfg config.ServerConfig, managedDomains []string, in
 	}
 
 	persistAutosave := false
+	apps := caddy.ModuleMap{
+		"http": httpAppRaw,
+	}
+	if !devMode {
+		if email := strings.TrimSpace(serverCfg.Caddy.Email); email != "" {
+			tlsRaw, terr := json.Marshal(map[string]any{
+				"automation": map[string]any{
+					"policies": []map[string]any{
+						{
+							"issuers": []map[string]any{
+								{
+									"module": "acme",
+									"email":  email,
+								},
+							},
+						},
+					},
+				},
+			})
+			if terr != nil {
+				return nil, "", fmt.Errorf("序列化 Caddy TLS App 配置失败: %w", terr)
+			}
+			apps["tls"] = tlsRaw
+		}
+	}
 	cfg := &caddy.Config{
 		Admin: &caddy.AdminConfig{
 			Disabled: true,
 			Config:   &caddy.ConfigSettings{Persist: &persistAutosave},
 		},
 		StorageRaw: storageRaw,
-		AppsRaw: caddy.ModuleMap{
-			"http": httpAppRaw,
-		},
+		AppsRaw:    apps,
 	}
 	return cfg, primaryAddr, nil
 }
@@ -321,13 +344,12 @@ func startCaddyEntry(
 				caddyConfigMu.Lock()
 				defer caddyConfigMu.Unlock()
 				defer close(errCh)
-				unregisterCaddyHandler(slot.instanceID, slot)
-				if !caddyRunning || caddyActiveInstanceID != slot.instanceID {
-					return
+				if caddyRunning && caddyActiveInstanceID == slot.instanceID {
+					stopErr = caddy.Stop()
+					caddyRunning = false
+					caddyActiveInstanceID = 0
 				}
-				stopErr = caddy.Stop()
-				caddyRunning = false
-				caddyActiveInstanceID = 0
+				unregisterCaddyHandler(slot.instanceID, slot)
 			})
 			return stopErr
 		},

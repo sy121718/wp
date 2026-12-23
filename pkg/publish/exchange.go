@@ -50,9 +50,13 @@ func (s *LocalPublicationStore) Switch(ctx context.Context, changes []PathChange
 	if err := s.ValidateSwitchPaths(paths); err != nil {
 		return err
 	}
-	return withRootLock(ctx, root, func() error {
+	if err := withRootLock(ctx, root, func() error {
 		return s.switchLocked(ctx, root, changes, exchangeActive)
-	})
+	}); err != nil {
+		return err
+	}
+	s.notifyChanged(paths...)
+	return nil
 }
 
 // ValidateSwitchPaths 在业务提交前识别物理入口别名、父子冲突和已有的非目录祖先。
