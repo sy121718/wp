@@ -59,7 +59,11 @@ func BuildView(p *Props) View {
 		attrs.WriteString(`"`)
 	}
 
-	v := View{Tag: p.Tag}
+	tag := p.Tag
+	if !allowedContainerTags[tag] {
+		tag = "div"
+	}
+	v := View{Tag: tag}
 	cssImage := bgUsesCSSImage(p)
 	interval := strconv.Itoa(slideInterval(p.Visual.BgSlideInterval))
 	for _, d := range bgDevices {

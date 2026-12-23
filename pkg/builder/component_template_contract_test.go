@@ -522,6 +522,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "interactivepad", typ: "core.interactivepad", props: `{"variant":"magnet","title":"磁吸实验","hint":"移动鼠标"}`, want: []string{"sky-interactivepad", "data-interactivepad", "磁吸实验"}},
 	{name: "matrixdigits", typ: "core.matrixdigits", props: `{"readings":"99%\n60FPS","caption":"实时节点"}`, want: []string{"sky-matrixdigits", "data-matrixdigits", "实时节点"}},
 	{name: "motionart", typ: "core.motionart", props: `{"variant":"infinity","caption":"无限轨迹","showCard":true}`, want: []string{"sky-motionart", "data-motionart", "无限轨迹"}},
+	{name: "ditherbg", typ: "core.ditherbg", props: `{"preset":"prism","style":"dither","tone":"olive","showToggle":true,"caption":"kilnea"}`, want: []string{"sky-ditherbg", "data-ditherbg", "kilnea"}},
 	{name: "reaction", typ: "core.reaction", props: `{"items":[{"emoji":"👍","label":"赞赏","count":10}],"showLabel":true,"showTotal":true}`, want: []string{"sky-reaction", "赞赏", "10"}},
 	{name: "scramble", typ: "core.scramble", props: `{"phrases":"灵动\n克制","tag":"h2"}`, want: []string{"data-scramble", "灵动"}},
 	{name: "statusbadgefx", typ: "core.statusbadgefx", props: `{"variant":"faceid","label":"已识别","subLabel":"点击切换","active":true}`, want: []string{"sky-statusbadgefx", "data-statusbadgefx", "已识别"}},

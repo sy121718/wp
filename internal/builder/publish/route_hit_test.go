@@ -17,7 +17,7 @@ func TestLookupLocalizedMenuURLReportsRouteHit(t *testing.T) {
 		{EntityType: l10n.EntityPage, EntityID: "about", Lang: "en-US", Path: "/en/about-us"},
 	})
 
-	localized, entry, hit := LookupLocalizedMenuURL(rule, langs, "en-US", "/about", routes)
+	localized, entry, hit := LookupLocalizedMenuURLWithBase(rule, langs, "en-US", "/about", routes, "")
 	if !hit || entry.EntityID != "about" {
 		t.Fatalf("命中冻结路由应回传实体，实际 hit=%v entry=%+v", hit, entry)
 	}
@@ -25,7 +25,7 @@ func TestLookupLocalizedMenuURLReportsRouteHit(t *testing.T) {
 		t.Fatalf("应换成本地化 slug，实际 %q", localized)
 	}
 
-	if _, _, miss := LookupLocalizedMenuURL(rule, langs, "en-US", "/unknown", routes); miss {
+	if _, _, miss := LookupLocalizedMenuURLWithBase(rule, langs, "en-US", "/unknown", routes, ""); miss {
 		t.Fatalf("未命中冻结路由时不应回传实体")
 	}
 }

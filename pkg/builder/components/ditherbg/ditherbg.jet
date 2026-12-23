@@ -1,0 +1,25 @@
+<div class="{{ .Classes }} sky-ditherbg"
+     data-ditherbg
+     data-preset="{{ .V.Preset }}"
+     data-style="{{ .V.Style }}"
+     data-tone="{{ .V.Tone }}"
+     data-density="{{ .V.Density }}"
+     data-speed="{{ .V.Speed }}">
+  <canvas class="sky-dbg-canvas" aria-hidden="true"></canvas>
+  {{ if .V.HasCopy || .V.ShowToggle }}
+  <div class="sky-dbg-overlay">
+    {{ if .V.HasCopy }}
+    <div class="sky-dbg-copy">
+      {{ if .V.Caption }}<p class="sky-dbg-caption">{{ .V.Caption }}</p>{{ end }}
+      {{ if .V.Subline }}<p class="sky-dbg-subline">{{ .V.Subline }}</p>{{ end }}
+    </div>
+    {{ end }}
+    {{ if .V.ShowToggle }}
+    <div class="sky-dbg-toggle" role="group" aria-label="{{ t("dbgToggle", "切换背景风格") }}">
+      <button type="button" class="sky-dbg-pill{{ if .V.Style == "dither" }} is-active{{ end }}" data-dbg-style="dither" aria-pressed="{{ if .V.Style == "dither" }}true{{ else }}false{{ end }}">Dither</button>
+      <button type="button" class="sky-dbg-pill{{ if .V.Style == "ascii" }} is-active{{ end }}" data-dbg-style="ascii" aria-pressed="{{ if .V.Style == "ascii" }}true{{ else }}false{{ end }}">ASCII</button>
+    </div>
+    {{ end }}
+  </div>
+  {{ end }}
+</div>

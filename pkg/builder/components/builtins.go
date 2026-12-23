@@ -33,6 +33,7 @@ import (
 	_ "go_wp/pkg/builder/components/counter"
 	_ "go_wp/pkg/builder/components/datalist"
 	_ "go_wp/pkg/builder/components/dialog"
+	_ "go_wp/pkg/builder/components/ditherbg"
 	_ "go_wp/pkg/builder/components/divider"
 	_ "go_wp/pkg/builder/components/dockmenu"
 	_ "go_wp/pkg/builder/components/entitycomments"

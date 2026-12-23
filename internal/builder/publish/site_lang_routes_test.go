@@ -61,14 +61,14 @@ func TestLocalizeMenuURLWithRoutesUsesLocalizedSlug(t *testing.T) {
 	})
 	langs := []string{"zh-CN", "en-US"}
 
-	if got := LocalizeMenuURLWithRoutes(rule, langs, "en-US", "/about", snap); got != "/en/about-us" {
+	if got, _, _ := LookupLocalizedMenuURLWithBase(rule, langs, "en-US", "/about", snap, ""); got != "/en/about-us" {
 		t.Fatalf("站内链接应指向本地化 slug，实际 %q", got)
 	}
-	if got := LocalizeMenuURLWithRoutes(rule, langs, "zh-CN", "/en/about-us", snap); got != "/about" {
+	if got, _, _ := LookupLocalizedMenuURLWithBase(rule, langs, "zh-CN", "/en/about-us", snap, ""); got != "/about" {
 		t.Fatalf("反向也应回到主语言路径，实际 %q", got)
 	}
 	// 快照里没有的外部路径按规则前缀处理。
-	if got := LocalizeMenuURLWithRoutes(rule, langs, "en-US", "/pricing", snap); got != "/en/pricing" {
+	if got, _, _ := LookupLocalizedMenuURLWithBase(rule, langs, "en-US", "/pricing", snap, ""); got != "/en/pricing" {
 		t.Fatalf("未命中路径应回退前缀规则，实际 %q", got)
 	}
 }

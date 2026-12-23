@@ -75,8 +75,10 @@ func BuildView(p *Props, siteLink func(string) string) View {
 	}
 	v.Subtitle = p.Subtitle
 	v.Title = p.Title
-	v.TitleTag = p.TitleTag
-	if v.TitleTag == "" {
+	switch p.TitleTag {
+	case "h2", "h3", "h4", "div":
+		v.TitleTag = p.TitleTag
+	default:
 		v.TitleTag = "h3"
 	}
 	v.Text = richtext.RichTextHTML(p.Text)

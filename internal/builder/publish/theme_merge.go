@@ -1,12 +1,10 @@
 package pipeline
 
 import (
-	"context"
 	"fmt"
 	json "go_wp/pkg/jsonx"
 	"strings"
 
-	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/components/layoutslot"
 	"go_wp/pkg/logger"
@@ -46,16 +44,6 @@ func MergeAppearanceIntoDocument(doc, appearance json.RawMessage) (json.RawMessa
 	}, override)
 	structureJSON, _ := json.Marshal(structureFields(merged))
 	return mergeSettingsKey(doc, "structure", structureJSON)
-}
-
-// MergeActiveThemeIntoDocument 不再从工程激活主题回退（多前台架构下外观归属站点）。
-func MergeActiveThemeIntoDocument(_ context.Context, _ projectcontract.ProjectReader, _ string, doc json.RawMessage) (json.RawMessage, error) {
-	pageStructure, perr := ParseStructureBindings(doc)
-	if perr != nil {
-		pageStructure = builder.StructureBindings{}
-	}
-	override, _ := ParseStructureOverride(doc)
-	return mergeThemeAbsent(doc, pageStructure, override)
 }
 
 func resolveSlotOverride(overrideVal, fallback string) string {

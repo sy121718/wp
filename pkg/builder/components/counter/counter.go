@@ -56,13 +56,13 @@ type Props struct {
 
 	ThousandsSep bool `json:"thousandsSep,omitempty" ct:"bool,sec=content,label=千分位逗号分隔"`
 
-	Prefix string `json:"prefix,omitempty" ct:"safe,maxlen=20,sec=content,label=前缀" l10n:"plain"`
+	Prefix string `json:"prefix,omitempty" ct:"text,maxlen=20,sec=content,label=前缀" l10n:"plain"`
 
-	Suffix string `json:"suffix,omitempty" ct:"safe,maxlen=20,sec=content,label=后缀" l10n:"plain"`
+	Suffix string `json:"suffix,omitempty" ct:"text,maxlen=20,sec=content,label=后缀" l10n:"plain"`
 
-	Label string `json:"label,omitempty" ct:"safe,maxlen=100,sec=content,label=标签" l10n:"plain"`
+	Label string `json:"label,omitempty" ct:"text,maxlen=100,sec=content,label=标签" l10n:"plain"`
 
-	Sublabel string `json:"sublabel,omitempty" ct:"safe,maxlen=120,sec=content,label=副标题说明" l10n:"plain"`
+	Sublabel string `json:"sublabel,omitempty" ct:"text,maxlen=120,sec=content,label=副标题说明" l10n:"plain"`
 
 	Duration float64 `json:"duration,omitempty" ct:"number,sec=content,label=动画时长(s)"`
 
@@ -102,7 +102,9 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 		return fmt.Errorf("节点 %s: 无效的对齐 %q", node.ID, p.Align)
 	}
 	if adv := core.AdvancedOf(&p); adv != nil {
-		return core.ValidateAdvanced(adv, node.ID, ids)
+		if err = core.ValidateAdvanced(adv, node.ID, ids); err != nil {
+			return err
+		}
 	}
 	if err = core.ValidateSpec(&p, node.ID); err != nil {
 		return err

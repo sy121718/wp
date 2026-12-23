@@ -2,6 +2,7 @@ package catalogexplorer
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -116,14 +117,25 @@ func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
 			}
 		}
 	}
-	if len(view.Categories) == 0 {
-		for k, cnt := range catSeen {
-			view.Categories = append(view.Categories, FilterOption{Key: k, Label: k, Count: cnt})
+	// AGENTS.md 不变量 5：按确定性键序输出分类与品牌筛选选项，避免 map 遍历顺序引起非确定性构建产物。
+	if len(view.Categories) == 0 && len(catSeen) > 0 {
+		keys := make([]string, 0, len(catSeen))
+		for k := range catSeen {
+			keys = append(keys, k)
+		}
+		slices.Sort(keys)
+		for _, k := range keys {
+			view.Categories = append(view.Categories, FilterOption{Key: k, Label: k, Count: catSeen[k]})
 		}
 	}
-	if len(view.Brands) == 0 {
-		for k, cnt := range brandSeen {
-			view.Brands = append(view.Brands, FilterOption{Key: k, Label: k, Count: cnt})
+	if len(view.Brands) == 0 && len(brandSeen) > 0 {
+		keys := make([]string, 0, len(brandSeen))
+		for k := range brandSeen {
+			keys = append(keys, k)
+		}
+		slices.Sort(keys)
+		for _, k := range keys {
+			view.Brands = append(view.Brands, FilterOption{Key: k, Label: k, Count: brandSeen[k]})
 		}
 	}
 	view.TotalCount = len(view.Items)

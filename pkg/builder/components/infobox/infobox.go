@@ -88,7 +88,7 @@ type Props struct {
 
 	TitleTag string `json:"titleTag,omitempty" ct:"select,h2=H2,h3=H3,h4=H4,div=区块,default=h3,sec=style,label=标题标签" l10n:"-"`
 
-	Label string `json:"label,omitempty" ct:"safe,maxlen=100,sec=content,label=按钮文字" l10n:"-"`
+	Label string `json:"label,omitempty" ct:"text,maxlen=100,sec=content,label=按钮文字" l10n:"-"`
 
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 }
@@ -132,7 +132,9 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 		return fmt.Errorf("节点 %s: 整卡链接需要标题、副标题、媒体替代文本或正文", node.ID)
 	}
 	if adv := core.AdvancedOf(&p); adv != nil {
-		return core.ValidateAdvanced(adv, node.ID, ids)
+		if err = core.ValidateAdvanced(adv, node.ID, ids); err != nil {
+			return err
+		}
 	}
 	if err = core.ValidateSpec(&p, node.ID); err != nil {
 		return err

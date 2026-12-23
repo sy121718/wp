@@ -186,6 +186,9 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 		if u := strings.TrimSpace(it.LinkURL); u != "" && !core.IsSafeURL(u) {
 			return fmt.Errorf("节点 %s: 第 %d 个链接地址不合法 %q", node.ID, i+1, it.LinkURL)
 		}
+		if img := strings.TrimSpace(it.Image); img != "" && !core.IsSafeURL(img) {
+			return fmt.Errorf("节点 %s: 第 %d 个节点图片地址不合法 %q", node.ID, i+1, it.Image)
+		}
 		if it.Icon != "" {
 			if _, ok := core.IconSVG(it.Icon); !ok {
 				return fmt.Errorf("节点 %s: 第 %d 个节点未知图标 %q", node.ID, i+1, it.Icon)

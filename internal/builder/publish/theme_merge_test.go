@@ -1,16 +1,15 @@
 package pipeline
 
 import (
-	"context"
 	json "go_wp/pkg/jsonx"
 	"testing"
 
 	"go_wp/pkg/builder"
 )
 
-func TestMergeActiveThemeIntoDocument_NoProject(t *testing.T) {
+func TestMergeAppearanceIntoDocument_NoAppearance(t *testing.T) {
 	doc := json.RawMessage(`{"settings":{"structure":{"headerTemplateId":"h1"}},"root":{}}`)
-	out, err := MergeActiveThemeIntoDocument(context.Background(), nil, "p1", doc)
+	out, err := MergeAppearanceIntoDocument(doc, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,9 +95,9 @@ func TestMergeStructureWithOverrideSemantics(t *testing.T) {
 	}
 }
 
-func TestMergeActiveThemeIntoDocumentPreservesEditorMetadata(t *testing.T) {
+func TestMergeAppearanceIntoDocumentPreservesEditorMetadata(t *testing.T) {
 	doc := json.RawMessage(`{"editor":{"guides":{"desktop":[{"id":"g1","axis":"y","position":120},{"id":"g2","axis":"x","position":64}]}},"settings":{"layout":{"mode":"full"}},"root":[]}`)
-	out, err := MergeActiveThemeIntoDocument(context.Background(), nil, "p1", doc)
+	out, err := MergeAppearanceIntoDocument(doc, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

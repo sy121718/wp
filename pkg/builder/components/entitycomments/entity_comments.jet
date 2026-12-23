@@ -1,15 +1,15 @@
 {* entity_comments.jet — core.entityComments 访客评论流与发表表单 *}
-<section class="{{ .Classes }} sky-ec" aria-label="{{ if .V.Heading }}{{ .V.Heading }}{{ else }}{{ t("ecaria", "评论区") }}{{ end }}"{{ if !.V.Static }} data-entity-comments data-ec-list-url="{{ .V.ListURL }}" data-ec-submit-url="{{ .V.SubmitURL }}" data-ec-session-url="{{ .V.SessionURL }}" data-ec-project-id="{{ .V.ProjectID }}" data-ec-entity-type="{{ .V.EntityType }}" data-ec-entity-id="{{ .V.EntityID }}" data-ec-login-url="{{ .V.LoginURL }}" data-ec-empty="{{ t("ecempty", "暂无评论，欢迎发表第一条观点。") }}" data-ec-loading="{{ t("ecloading", "正在加载评论...") }}" data-ec-pending="{{ t("ecpending", "评论已提交，审核通过后展示。") }}" data-ec-login="{{ t("eclogin", "请先登录后发表评论") }}" data-ec-error="{{ t("ecerror", "提交失败，请稍后重试") }}" data-ec-reply-btn="{{ t("ecreply", "回复") }}" data-ec-cancel-reply="{{ t("eccancel", "取消回复") }}"{{ end }}>
+<section class="{{ .Classes }} sky-ec" aria-label="{{ if .V.Heading }}{{ .V.Heading }}{{ else }}{{ t("ecaria", "评论区") }}{{ end }}"{{ if !.V.Static }} data-entity-comments data-ec-list-url="{{ .V.ListURL }}" data-ec-submit-url="{{ .V.SubmitURL }}" data-ec-session-url="{{ .V.SessionURL }}" data-ec-project-id="{{ .V.ProjectID }}" data-ec-entity-type="{{ .V.EntityType }}" data-ec-entity-id="{{ .V.EntityID }}" data-ec-login-url="{{ .V.LoginURL }}" data-ec-empty="{{ t("ecempty", "暂无评论，欢迎发表第一条观点。") }}" data-ec-closed="{{ t("ecclosed", "当前评论功能已关闭。") }}" data-ec-loading="{{ t("ecloading", "正在加载评论...") }}" data-ec-pending="{{ t("ecpending", "评论已提交，审核通过后展示。") }}" data-ec-login="{{ t("eclogin", "请先登录后发表评论") }}" data-ec-error="{{ t("ecerror", "提交失败，请稍后重试") }}" data-ec-reply-btn="{{ t("ecreply", "回复") }}" data-ec-cancel-reply="{{ t("eccancel", "取消回复") }}" data-ec-verified="{{ t("ecverified", "已购认证") }}" data-ec-star-unit="{{ t("ecstar", "星") }}" data-ec-rev-unit="{{ t("ectotalrev", "条评价") }}"{{ end }}>
 <header class="sky-ec-head">
 <h3 class="sky-ec-title">{{ if .V.Heading }}{{ .V.Heading }}{{ else }}{{ t("ectitle", "评论与讨论") }}{{ end }}</h3>
 </header>
+{{ if .V.Static }}
 {{ if .V.ShowRatingSummary }}
 <div class="sky-ec-rating" data-ec-rating-box aria-label="{{ t("ecrating", "综合评分分布") }}">
 <div class="sky-ec-rating-score"><strong>{{ .V.DemoScore }}</strong><span class="sky-ec-rating-stars" aria-hidden="true">★★★★★</span><span class="sky-ec-rating-total">{{ .V.DemoReviewTotal }} {{ t("ectotalrev", "条评价") }}</span></div>
 <div class="sky-ec-rating-bars">{{ range _, tier := .V.RatingTiers }}<div class="sky-ec-bar-row"><span class="sky-ec-bar-label">{{ tier.Stars }}{{ t("ecstar", "星") }}</span><span class="sky-ec-bar-track"><span class="sky-ec-bar-fill" style="width:{{ tier.Pct }}%"></span></span><span class="sky-ec-bar-cnt">{{ tier.Count }}</span></div>{{ end }}</div>
 </div>
 {{ end }}
-{{ if .V.Static }}
 <form class="sky-ec-form is-preview" onsubmit="return false">
 <textarea class="sky-ec-input" rows="3" aria-label="{{ t("eccomment", "评论内容") }}" placeholder="{{ if .V.Placeholder }}{{ .V.Placeholder }}{{ else }}{{ t("ecplaceholder", "写下你的想法...") }}{{ end }}" disabled></textarea>
 <div class="sky-ec-actions"><button type="button" class="sky-ec-submit" disabled>{{ t("ecsubmit", "发表评论") }}</button></div>
@@ -24,8 +24,26 @@
 {{ end }}
 </div>
 {{ else }}
+{{ if .V.ShowRatingSummary || .V.EntityType == "product" }}
+<div class="sky-ec-rating" data-ec-rating-box aria-label="{{ t("ecrating", "综合评分分布") }}" hidden>
+<div class="sky-ec-rating-score"><strong data-ec-score>0.0</strong><span class="sky-ec-rating-stars" data-ec-stars aria-hidden="true"></span><span class="sky-ec-rating-total" data-ec-total></span></div>
+<div class="sky-ec-rating-bars" data-ec-bars></div>
+</div>
+{{ end }}
 <form class="sky-ec-form" data-ec-form>
 <div class="sky-ec-replying" data-ec-replying hidden><span data-ec-reply-label></span><button type="button" class="sky-ec-cancel" data-ec-cancel>{{ t("eccancel", "取消回复") }}</button></div>
+{{ if .V.EntityType == "product" }}
+<div class="sky-ec-rate-picker" data-ec-rate-wrap role="group" aria-label="{{ t("ecrate", "商品评分") }}">
+<span class="sky-ec-rate-label">{{ t("ecrate", "商品评分") }}</span>
+<div class="sky-ec-rate-stars">
+<button type="button" class="sky-ec-star-btn" data-ec-star="1" aria-label="1{{ t("ecstar", "星") }}" aria-pressed="false">★</button>
+<button type="button" class="sky-ec-star-btn" data-ec-star="2" aria-label="2{{ t("ecstar", "星") }}" aria-pressed="false">★</button>
+<button type="button" class="sky-ec-star-btn" data-ec-star="3" aria-label="3{{ t("ecstar", "星") }}" aria-pressed="false">★</button>
+<button type="button" class="sky-ec-star-btn" data-ec-star="4" aria-label="4{{ t("ecstar", "星") }}" aria-pressed="false">★</button>
+<button type="button" class="sky-ec-star-btn" data-ec-star="5" aria-label="5{{ t("ecstar", "星") }}" aria-pressed="false">★</button>
+</div>
+</div>
+{{ end }}
 <textarea class="sky-ec-input" name="body" rows="3" maxlength="1000" required aria-label="{{ t("eccomment", "评论内容") }}" placeholder="{{ if .V.Placeholder }}{{ .V.Placeholder }}{{ else }}{{ t("ecplaceholder", "写下你的想法...") }}{{ end }}"></textarea>
 <div class="sky-ec-actions">
 <span class="sky-ec-status" data-ec-status role="status" aria-live="polite"></span>

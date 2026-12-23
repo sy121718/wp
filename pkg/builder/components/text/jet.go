@@ -32,7 +32,9 @@ func BuildView(p *Props, content core.ContentResolver) (View, error) {
 		mode = ModeRichText
 	}
 	plainTag := p.PlainTag
-	if mode == ModePlainText && plainTag == "" {
+	switch plainTag {
+	case "p", "span", "div", "blockquote":
+	default:
 		plainTag = "p"
 	}
 

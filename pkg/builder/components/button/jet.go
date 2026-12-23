@@ -104,7 +104,8 @@ func buildIconFragment(p *Props) (string, error) {
 		if p.Icon.URL == "" {
 			return "", nil
 		}
-		return html.EscapeString(p.Icon.URL), nil
+		// 模板层通过 safeURL(...) 做协议校验与属性转义，此处返回原始 URL 避免双重转义。
+		return p.Icon.URL, nil
 	}
 }
 

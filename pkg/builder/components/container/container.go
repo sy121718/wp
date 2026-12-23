@@ -1266,10 +1266,10 @@ func validateProps(p *Props) (err error) {
 		return fmt.Errorf("无效的分隔线颜色: %q", p.StyleEx.ShapeColor)
 	}
 	if p.StyleEx.Order < -1 || p.StyleEx.Order > 99 {
-		if v := p.StyleEx.Reveal; v != "" && v != "on" && v != "off" {
-			return fmt.Errorf("无效的滚动显现覆盖: %q（on/off）", v)
-		}
 		return fmt.Errorf("顺序值必须在 -1~99 之间: %d", p.StyleEx.Order)
+	}
+	if v := p.StyleEx.Reveal; v != "" && v != "on" && v != "off" {
+		return fmt.Errorf("无效的滚动显现覆盖: %q（on/off）", v)
 	}
 	for _, kv := range p.StyleEx.Attributes {
 		if !attrKeyRe.MatchString(kv.Key) {

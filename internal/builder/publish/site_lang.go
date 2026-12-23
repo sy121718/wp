@@ -142,23 +142,9 @@ func LocalizeMenuURL(ctx context.Context, project projectcontract.ProjectReader,
 	return LocalizeMenuURLWith(LangURLRuleForProject(ctx, project, projectID), EnabledLangs(ctx, project, projectID), lang, raw)
 }
 
-// LocalizeMenuURLWithRoutes 先用冻结路由表把站内链接换成本批激活的目标语言路径，
-// 命中不到（非本批实体）才回退按规则拼前缀，避免本地化 slug 被前缀替换指到 404。
-func LocalizeMenuURLWithRoutes(rule publish.LangURLRule, langs []string, lang, raw string, routes *publish.RouteMapSnapshot) string {
-	localized, _, _ := LookupLocalizedMenuURL(rule, langs, lang, raw, routes)
-	return localized
-}
-
-// LookupLocalizedMenuURL 同 LocalizeMenuURLWithRoutes，额外返回命中的路由条目。
-//
-// 命中意味着本次构建读到了那个实体的路径事实：调用方据此登记
-// l10n:<type>:<id> 依赖，被引用实体改 slug 时引用方才会自动失效。
-func LookupLocalizedMenuURL(rule publish.LangURLRule, langs []string, lang, raw string, routes *publish.RouteMapSnapshot) (string, publish.RouteEntry, bool) {
-	return LookupLocalizedMenuURLWithBase(rule, langs, lang, raw, routes, "")
-}
-
-// LookupLocalizedMenuURLWithBase 与 LookupLocalizedMenuURL 相同，但用注入的工程站点基准 URL
-// 绝对化菜单链接（未注入时回退进程级 WP_SITE_BASE_URL）。
+// LookupLocalizedMenuURLWithBase 先用冻结路由表把站内链接换成本批激活的目标语言路径，
+// 命中不到（非本批实体）才回退按规则拼前缀，并用注入的工程站点基准 URL 绝对化菜单链接（未注入时回退进程级 WP_SITE_BASE_URL）。
+// 命中时额外返回命中的路由条目，供调用方登记 l10n:<type>:<id> 依赖。
 func LookupLocalizedMenuURLWithBase(rule publish.LangURLRule, langs []string, lang, raw string, routes *publish.RouteMapSnapshot, base string) (string, publish.RouteEntry, bool) {
 	u := strings.TrimSpace(raw)
 	if u == "" || !strings.HasPrefix(u, "/") || strings.HasPrefix(u, "//") {
