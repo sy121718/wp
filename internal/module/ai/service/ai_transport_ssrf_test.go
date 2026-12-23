@@ -25,7 +25,7 @@ func TestAITransportRejectsDNSRebinding(t *testing.T) {
 	if err := validateAIURL("http://rebind.invalid/v1"); err != nil {
 		t.Fatal(err)
 	}
-	client := newAIClient()
+	client := newAIClient(ClientTimeout)
 	defer client.CloseIdleConnections()
 	_, err := client.Transport.(*http.Transport).DialContext(context.Background(), "tcp", "rebind.invalid:80")
 	if !errors.Is(err, ErrURLDenied) {

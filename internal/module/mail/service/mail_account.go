@@ -88,6 +88,7 @@ func (s *Service) CreateAccount(ctx context.Context, req *maildto.SaveAccountReq
 	if err = s.m.CreateAccount(ctx, e); err != nil {
 		return nil, err
 	}
+	s.invalidateDefaultAccounts()
 	return s.accountItemWithConfig(e), nil
 }
 
@@ -112,6 +113,20 @@ func (s *Service) UpdateAccount(ctx context.Context, req *maildto.SaveAccountReq
 	}
 	if strings.EqualFold(normalizeProvider(req.Provider), "smtp") {
 		if effectiveHost == "" || effectivePort <= 0 {
+			return nil, mailenums.Err(mailenums.ErrInvalidParam)
+		}
+		// 变更 SMTP Host/Port 时禁止静默沿用旧密码密文，防止将旧口令外发至攻击者控制服务器。
+		oldHost := ""
+		if existing.Host != nil {
+			oldHost = strings.TrimSpace(*existing.Host)
+		}
+		oldPort := 0
+		if existing.Port != nil {
+			oldPort = *existing.Port
+		}
+		hasStoredPwd := existing.PasswordCipher != nil && strings.TrimSpace(*existing.PasswordCipher) != ""
+		if hasStoredPwd && strings.TrimSpace(req.Password) == "" &&
+			(!strings.EqualFold(effectiveHost, oldHost) || effectivePort != oldPort) {
 			return nil, mailenums.Err(mailenums.ErrInvalidParam)
 		}
 		if _, terr := mailprovider.CheckSMTPTarget(ctx, effectiveHost, effectivePort, s.smtpAllowedHosts, s.smtpLookupIP); terr != nil {
@@ -146,7 +161,11 @@ func (s *Service) UpdateAccount(ctx context.Context, req *maildto.SaveAccountReq
 		}
 		fields["password_cipher"] = cipher
 	}
-	if cfg := s.mergeProviderConfig(ctx, req); cfg != nil {
+	cfg, merr := s.mergeProviderConfig(ctx, req)
+	if merr != nil {
+		return nil, merr
+	}
+	if cfg != nil {
 		cipher, cerr := s.encryptConfig(cfg)
 		if cerr != nil {
 			return nil, cerr
@@ -158,6 +177,7 @@ func (s *Service) UpdateAccount(ctx context.Context, req *maildto.SaveAccountReq
 	if err = s.m.UpdateAccountFields(ctx, req.ID, fields); err != nil {
 		return nil, err
 	}
+	s.invalidateDefaultAccounts()
 	e, err := s.m.GetAccount(ctx, req.ID)
 	if err != nil {
 		return nil, err
@@ -224,6 +244,7 @@ func (s *Service) DeleteAccounts(ctx context.Context, req *maildto.DeleteIDsReq)
 	if err != nil {
 		return 0, err
 	}
+	s.invalidateDefaultAccounts()
 	return deleted, nil
 }
 
@@ -232,12 +253,16 @@ func (s *Service) SetDefaultAccount(ctx context.Context, id uint64) (err error) 
 	if err != nil {
 		return mailenums.Err(mailenums.ErrAccountNotFound)
 	}
-	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		if cerr := s.m.ClearDefaultAccounts(ctx, tx, e.Purpose); cerr != nil {
 			return cerr
 		}
 		return s.m.MarkAccountDefaultTx(ctx, tx, id)
-	})
+	}); err != nil {
+		return err
+	}
+	s.invalidateDefaultAccounts()
+	return nil
 }
 
 func (s *Service) TestSend(ctx context.Context, req *maildto.TestSendReq) (res *maildto.TestSendResp, err error) {
@@ -306,7 +331,7 @@ func renderTestMail(renderer MailRenderer, message *mailer.Message, lang string)
 }
 
 func (s *Service) senderFor(ctx context.Context, accountID uint64) (sender mailer.Sender, account *mailmodel.MailAccountEntity, err error) {
-	account, err = s.m.GetAccount(ctx, accountID)
+	account, err = s.getAccountCached(ctx, accountID)
 	if err != nil {
 		return nil, nil, mailenums.Err(mailenums.ErrAccountNotFound)
 	}
@@ -550,5 +575,9 @@ func (s *Service) ResumeAccount(ctx context.Context, id uint64) error {
 	if _, err := s.m.GetAccount(ctx, id); err != nil {
 		return mailenums.Err(mailenums.ErrAccountNotFound)
 	}
-	return s.m.ResumeAccount(ctx, id, time.Now())
+	if err := s.m.ResumeAccount(ctx, id, time.Now()); err != nil {
+		return err
+	}
+	s.invalidateDefaultAccounts()
+	return nil
 }

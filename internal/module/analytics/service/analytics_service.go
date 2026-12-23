@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"gorm.io/gorm"
@@ -37,10 +38,15 @@ type Service struct {
 	collectMu    sync.Mutex
 	collectBuf   []*analyticsmodel.PageViewEntity
 	collectTimer *time.Timer
+	flushWg      sync.WaitGroup
 
-	activeMu      sync.Mutex
-	activeIDs     map[string]bool
-	activeExpires time.Time
+	activeCache     atomic.Pointer[activeProjectsSnapshot]
+	activeRefreshMu sync.Mutex
+}
+
+type activeProjectsSnapshot struct {
+	ids     map[string]bool
+	expires time.Time
 }
 
 func (s *Service) setProjects(projects projectcontract.ProjectLister) {

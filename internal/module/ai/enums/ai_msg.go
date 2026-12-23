@@ -15,10 +15,9 @@ const (
 	MsgFabNoModel     = "aiFabNoModel"
 	MsgFabEmptyInput  = "aiFabEmptyInput"
 	MsgFabFailed      = "aiFabFailed"
-	MsgFabTruncated   = "aiFabTruncated"
-	MsgFabToolsPrefix = "aiFabTools"
-	MsgFabToolsSuffix = "aiFabToolsUnit"
-	MsgFabEmpty       = "aiFabEmpty"
+	MsgFabTruncated  = "aiFabTruncated"
+	MsgFabTools      = "aiFabTools"
+	MsgFabEmpty      = "aiFabEmpty"
 	MsgFabThinkLabel  = "aiFabThinkLabel"
 
 	MsgFabImageBadFormat = "aiFabBadImage"

@@ -27,6 +27,7 @@ type Service struct {
 	m            *aimodel.Model
 	cipherSecret string
 	client       *http.Client
+	streamClient *http.Client
 
 	calls CallLogWriter
 }
@@ -39,7 +40,8 @@ func NewService(db *gorm.DB, cipherSecret string, calls CallLogWriter) *Service 
 	return &Service{
 		m:            aimodel.NewAIModel(db),
 		cipherSecret: strings.TrimSpace(cipherSecret),
-		client:       newAIClient(),
+		client:       newAIClient(ClientTimeout),
+		streamClient: newAIClient(0),
 		calls:        calls,
 	}
 }
@@ -56,6 +58,7 @@ func (s *Service) Link(d AILinkDeps) {
 		return
 	}
 	s.client = d.HTTPClient
+	s.streamClient = d.HTTPClient
 }
 
 var _ aicontract.AIService = (*Service)(nil)
@@ -220,21 +223,28 @@ const (
 
 	ClientTimeout = 15 * time.Second
 
+	StreamTimeout = 5 * time.Minute
+
 	MaxModelsRead = 1 << 20
 )
 
-func newAIClient() *http.Client {
+// newAIClient 构造带 SSRF 拨号校验与禁重定向的安全 HTTP 客户端；
+// timeout == 0 供流式 SSE 对话使用（仅通过 ResponseHeaderTimeout 限制首包等待，总时长由请求 ctx 控制）。
+func newAIClient(timeout time.Duration) *http.Client {
+	tr := &http.Transport{
+		DialContext:         dialAIContext,
+		TLSHandshakeTimeout: TLSHandTimeout,
+		TLSClientConfig:     &tls.Config{MinVersion: tls.VersionTLS12},
+	}
+	if timeout == 0 {
+		tr.ResponseHeaderTimeout = ClientTimeout
+	}
 	return &http.Client{
-		Timeout: ClientTimeout,
-
+		Timeout: timeout,
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
-		Transport: &http.Transport{
-			DialContext:         dialAIContext,
-			TLSHandshakeTimeout: TLSHandTimeout,
-			TLSClientConfig:     &tls.Config{MinVersion: tls.VersionTLS12},
-		},
+		Transport: tr,
 	}
 }
 

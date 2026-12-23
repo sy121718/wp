@@ -10,6 +10,7 @@ import (
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/pkg/crypto"
+	mailprovider "go_wp/pkg/mailer/provider"
 )
 
 // ProviderConfig 是 API 投递商（SES 等）的额外参数，加密存 config_cipher。
@@ -88,12 +89,13 @@ func (s *Service) providerConfigOf(req *maildto.SaveAccountReq) (*ProviderConfig
 
 // mergeProviderConfig 更新账号时把提交的非空字段合并进已存的加密配置，
 // 避免「只改其它字段、密钥留空」把已有凭据覆盖成空。全部未提交返回 nil（不动配置）。
-func (s *Service) mergeProviderConfig(ctx context.Context, req *maildto.SaveAccountReq) *ProviderConfig {
+// 变更 SES EndpointURL 时要求重新提供 SecretKey，防止把已存密钥外泄到自定义端点。
+func (s *Service) mergeProviderConfig(ctx context.Context, req *maildto.SaveAccountReq) (*ProviderConfig, error) {
 	hasSES := strings.TrimSpace(req.SESRegion) != "" || strings.TrimSpace(req.SESAccessKey) != "" ||
 		strings.TrimSpace(req.SESSecretKey) != "" || strings.TrimSpace(req.SESEndpointURL) != ""
 	hasKey := strings.TrimSpace(req.WebhookKey) != ""
 	if !hasSES && !hasKey {
-		return nil
+		return nil, nil
 	}
 	acc, err := s.m.GetAccount(ctx, req.ID)
 	if err != nil {
@@ -102,6 +104,22 @@ func (s *Service) mergeProviderConfig(ctx context.Context, req *maildto.SaveAcco
 	_, existing := s.decryptConfigSecret(acc)
 	if existing == nil {
 		existing = &ProviderConfig{}
+	}
+	incomingRegion := strings.TrimSpace(req.SESRegion)
+	if incomingRegion != "" {
+		if !mailprovider.IsValidSESRegion(incomingRegion) {
+			return nil, mailenums.Err(mailenums.ErrInvalidParam)
+		}
+		if existing.Region != "" && !strings.EqualFold(incomingRegion, strings.TrimSpace(existing.Region)) &&
+			existing.SecretKey != "" && strings.TrimSpace(req.SESSecretKey) == "" {
+			return nil, mailenums.Err(mailenums.ErrInvalidParam)
+		}
+	}
+	incomingEndpoint := strings.TrimSpace(req.SESEndpointURL)
+	if incomingEndpoint != "" && !strings.EqualFold(incomingEndpoint, strings.TrimSpace(existing.EndpointURL)) {
+		if existing.SecretKey != "" && strings.TrimSpace(req.SESSecretKey) == "" {
+			return nil, mailenums.Err(mailenums.ErrInvalidParam)
+		}
 	}
 	merge := func(old, incoming string) string {
 		if v := strings.TrimSpace(incoming); v != "" {
@@ -115,5 +133,5 @@ func (s *Service) mergeProviderConfig(ctx context.Context, req *maildto.SaveAcco
 		SecretKey:   merge(existing.SecretKey, req.SESSecretKey),
 		EndpointURL: merge(existing.EndpointURL, req.SESEndpointURL),
 		WebhookKey:  merge(existing.WebhookKey, req.WebhookKey),
-	}
+	}, nil
 }

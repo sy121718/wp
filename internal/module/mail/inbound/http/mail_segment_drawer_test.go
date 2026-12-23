@@ -20,8 +20,8 @@ func readMailTemplate(t *testing.T, name string) string {
 func TestSegmentDrawerHasConditionBuilder(t *testing.T) {
 	src := readMailTemplate(t, "drawers/mail_segment_form.html")
 	for _, want := range []string{
-		// data-drawer-fragment 由 drawer_shell 的 drawerOpen 产出，抽屉文件本身不重复写。
-		`{{yield drawerOpen(`,
+		// data-drawer-fragment 由 <x-drawer>（展开自 drawer_shell）产出，抽屉文件本身不重复写。
+		`<x-drawer`,
 		"data-seg-builder",
 		"data-seg-tree",
 		"data-seg-json",
@@ -54,10 +54,10 @@ func TestSegmentListUsesDrawersAndTableOutsideForms(t *testing.T) {
 	if strings.Contains(src, `id="mail-seg-form"`) {
 		t.Error("页面内不该再有常驻新建表单")
 	}
-	start := strings.Index(src, "tableHeadClose()")
-	end := strings.Index(src, "tableClose()")
+	start := strings.Index(src, "</x-slot:head>")
+	end := strings.Index(src, "</x-table>")
 	if start < 0 || end < 0 || end <= start {
-		t.Fatal("分群列表应使用 tableHeadClose / tableClose 声明表格区")
+		t.Fatal("分群列表应使用 <x-table> / <x-slot:head> 声明表格区")
 	}
 	tbody := src[start:end]
 	if strings.Contains(tbody, "<form") {

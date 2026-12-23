@@ -111,7 +111,7 @@ func (s *Service) PrepareOutbound(in OutboundInput, logID uint64) (OutboundInput
 func (s *Service) acquireMarketingSlot(ctx context.Context, in OutboundInput, logID uint64) (time.Duration, error) {
 	acc, err := s.m.GetAccount(ctx, in.AccountID)
 	if err != nil {
-		return 0, nil
+		return 0, err
 	}
 	now := time.Now()
 	wait, err := s.rateAcquire(ctx, in.AccountID, acc.RatePerHour, now)
@@ -123,8 +123,8 @@ func (s *Service) acquireMarketingSlot(ctx context.Context, in OutboundInput, lo
 		return 0, derr
 	}
 	if !decision.Allow {
-		// 日志置 failed 与熔断暂停账号是一组一致性写：同一事务内完成。
-		_ = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		// 日志置 failed 与熔断暂停账号是一组一致性写：同一事务内完成，失败必须上抛。
+		if terr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
 			if uerr := s.m.UpdateLogResultTx(ctx, tx, logID, map[string]any{
 				"status": mailmodel.LogStatusFailed, "error_kind": decision.Reason,
 			}); uerr != nil {
@@ -134,7 +134,12 @@ func (s *Service) acquireMarketingSlot(ctx context.Context, in OutboundInput, lo
 				return s.m.PauseAccountTx(ctx, tx, acc.ID, decision.Reason, now)
 			}
 			return nil
-		})
+		}); terr != nil {
+			return 0, terr
+		}
+		if decision.Reason == RiskReasonBounceBreak {
+			s.invalidateDefaultAccounts()
+		}
 		return 0, errRiskBlocked
 	}
 	return 0, nil
@@ -218,22 +223,85 @@ func (s *Service) preferenceURL(p maildto.TrackPayload) (string, error) {
 }
 
 // defaultAccountFor 按用途取默认账号；没有默认账号时取该用途第一个启用账号。
-func (s *Service) defaultAccountFor(ctx context.Context, purpose SendPurpose) (*mailmodel.MailAccountEntity, error) {
-	acc, err := s.m.DefaultAccount(ctx, string(purpose))
-	if err == nil {
+const defaultMailAccountCacheTTL = 15 * time.Second
+
+func (s *Service) invalidateDefaultAccounts() {
+	s.defaultAccMu.Lock()
+	s.defaultAccCache = nil
+	s.accountCache = nil
+	s.defaultAccMu.Unlock()
+}
+
+func (s *Service) invalidateTemplateCache() {
+	s.templateMu.Lock()
+	s.templateCache = nil
+	s.templateMu.Unlock()
+}
+
+func (s *Service) getAccountCached(ctx context.Context, accountID uint64) (*mailmodel.MailAccountEntity, error) {
+	now := time.Now()
+	s.defaultAccMu.RLock()
+	if entry, ok := s.accountCache[accountID]; ok && now.Before(entry.expires) {
+		acc := entry.acc
+		s.defaultAccMu.RUnlock()
+		if acc == nil {
+			return nil, gorm.ErrRecordNotFound
+		}
 		return acc, nil
 	}
-	if err != gorm.ErrRecordNotFound {
+	s.defaultAccMu.RUnlock()
+	acc, err := s.m.GetAccount(ctx, accountID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			s.defaultAccMu.Lock()
+			if s.accountCache == nil {
+				s.accountCache = make(map[uint64]cachedDefaultMailAccount)
+			}
+			s.accountCache[accountID] = cachedDefaultMailAccount{acc: nil, expires: now.Add(defaultMailAccountCacheTTL)}
+			s.defaultAccMu.Unlock()
+		}
 		return nil, err
 	}
-	list, lerr := s.m.ListAccounts(ctx, string(purpose), true)
-	if lerr != nil {
-		return nil, lerr
+	s.defaultAccMu.Lock()
+	if s.accountCache == nil {
+		s.accountCache = make(map[uint64]cachedDefaultMailAccount)
 	}
-	if len(list) == 0 {
-		return nil, nil
+	s.accountCache[accountID] = cachedDefaultMailAccount{acc: acc, expires: now.Add(defaultMailAccountCacheTTL)}
+	s.defaultAccMu.Unlock()
+	return acc, nil
+}
+
+func (s *Service) defaultAccountFor(ctx context.Context, purpose SendPurpose) (*mailmodel.MailAccountEntity, error) {
+	now := time.Now()
+	s.defaultAccMu.RLock()
+	if entry, ok := s.defaultAccCache[purpose]; ok && now.Before(entry.expires) {
+		acc := entry.acc
+		s.defaultAccMu.RUnlock()
+		return acc, nil
 	}
-	return list[0], nil
+	s.defaultAccMu.RUnlock()
+
+	acc, err := s.m.DefaultAccount(ctx, string(purpose))
+	if err != nil {
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, err
+		}
+		acc = nil
+		list, lerr := s.m.ListAccounts(ctx, string(purpose), true)
+		if lerr != nil {
+			return nil, lerr
+		}
+		if len(list) > 0 {
+			acc = list[0]
+		}
+	}
+	s.defaultAccMu.Lock()
+	if s.defaultAccCache == nil {
+		s.defaultAccCache = make(map[SendPurpose]cachedDefaultMailAccount)
+	}
+	s.defaultAccCache[purpose] = cachedDefaultMailAccount{acc: acc, expires: now.Add(defaultMailAccountCacheTTL)}
+	s.defaultAccMu.Unlock()
+	return acc, nil
 }
 
 func suppressReasonsForPurpose(purpose SendPurpose) []string {
@@ -479,6 +547,18 @@ func (s *Service) SendTemplate(ctx context.Context, req *maildto.SendTemplateReq
 		purpose = SendPurposeMarketing
 	}
 
+	accountID := req.AccountID
+	if accountID == 0 {
+		acc, aerr := s.defaultAccountFor(ctx, purpose)
+		if aerr != nil {
+			return nil, aerr
+		}
+		if acc == nil {
+			return nil, mailenums.Err(mailenums.ErrAccountNotFound)
+		}
+		accountID = acc.ID
+	}
+
 	suppressed, err := s.isSuppressed(ctx, to, purpose)
 	if err != nil {
 		return nil, err
@@ -502,18 +582,6 @@ func (s *Service) SendTemplate(ctx context.Context, req *maildto.SendTemplateReq
 	if len(missing) > 0 {
 		logger.Scene("mail").With("template", req.TemplateKey).With("missing", missing).
 			Warn("模板渲染缺少变量，已按空值处理")
-	}
-
-	accountID := req.AccountID
-	if accountID == 0 {
-		acc, aerr := s.defaultAccountFor(ctx, purpose)
-		if aerr != nil {
-			return nil, aerr
-		}
-		if acc == nil {
-			return nil, mailenums.Err(mailenums.ErrAccountNotFound)
-		}
-		accountID = acc.ID
 	}
 
 	in := OutboundInput{
@@ -578,17 +646,43 @@ func sendSourceOfPurpose(purpose SendPurpose) SendSource {
 
 // lookupTemplateWithFallback 按三级回退取模板：指定语言 → 项目默认语言 → 通用（locale 空）。
 func (s *Service) lookupTemplateWithFallback(ctx context.Context, key, locale string) (*mailmodel.MailTemplateEntity, error) {
+	k := strings.TrimSpace(key)
+	l := strings.TrimSpace(locale)
+	cacheKey := k + "\x00" + l + "\x00" + i18n.GetDefaultLang()
+	now := time.Now()
+	s.templateMu.RLock()
+	if entry, ok := s.templateCache[cacheKey]; ok && now.Before(entry.expires) {
+		tpl := entry.tpl
+		s.templateMu.RUnlock()
+		if tpl == nil {
+			return nil, mailenums.Err(mailenums.ErrTemplateNotFound)
+		}
+		return tpl, nil
+	}
+	s.templateMu.RUnlock()
+
 	tried := map[string]bool{}
-	for _, loc := range []string{strings.TrimSpace(locale), i18n.GetDefaultLang(), ""} {
+	var found *mailmodel.MailTemplateEntity
+	for _, loc := range []string{l, i18n.GetDefaultLang(), ""} {
 		if tried[loc] {
 			continue
 		}
 		tried[loc] = true
-		if tpl, err := s.m.GetTemplate(ctx, key, loc); err == nil {
-			return tpl, nil
+		if tpl, err := s.m.GetTemplate(ctx, k, loc); err == nil {
+			found = tpl
+			break
 		}
 	}
-	return nil, mailenums.Err(mailenums.ErrTemplateNotFound)
+	s.templateMu.Lock()
+	if s.templateCache == nil {
+		s.templateCache = make(map[string]cachedMailTemplate)
+	}
+	s.templateCache[cacheKey] = cachedMailTemplate{tpl: found, expires: now.Add(defaultMailAccountCacheTTL)}
+	s.templateMu.Unlock()
+	if found == nil {
+		return nil, mailenums.Err(mailenums.ErrTemplateNotFound)
+	}
+	return found, nil
 }
 
 // campaignAudienceCondition 取活动对应的编译条件：segment_id 指向的分群条件。

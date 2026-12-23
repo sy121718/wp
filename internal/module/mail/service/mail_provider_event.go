@@ -148,7 +148,13 @@ func (s *Service) handleProviderEvent(ctx context.Context, p ProviderEventPayloa
 func (s *Service) applyDeliveredTx(ctx context.Context, tx *gorm.DB, p ProviderEventPayload) error {
 	now := time.Now()
 	logRow, err := s.m.FirstLogForUpdate(ctx, tx, p.MsgID, p.Email)
-	if err != nil || logRow == nil {
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		return err
+	}
+	if logRow == nil {
 		return nil
 	}
 	fields := map[string]any{"status": mailmodel.LogStatusDelivered, "delivered_at": now}
@@ -161,7 +167,10 @@ func (s *Service) applyDeliveredTx(ctx context.Context, tx *gorm.DB, p ProviderE
 func (s *Service) applyBounceTx(ctx context.Context, tx *gorm.DB, p ProviderEventPayload) error {
 	now := time.Now()
 	cls := p.Bounce
-	logRow, _ := s.m.FirstLogForUpdate(ctx, tx, p.MsgID, p.Email)
+	logRow, err := s.m.FirstLogForUpdate(ctx, tx, p.MsgID, p.Email)
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
 	if logRow != nil {
 		if uerr := s.m.UpdateLogResultTx(ctx, tx, logRow.ID, map[string]any{
 			"status": mailmodel.LogStatusFailed, "error_kind": "bounce", "error_message": trimText(p.Reason),

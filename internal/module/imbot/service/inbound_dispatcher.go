@@ -323,15 +323,15 @@ func (s *Service) sendCardWithBot(ctx context.Context, botID string, card im.Car
 	return drv.SendCard(ctx, card)
 }
 
+var sessionStripes [256]sync.Mutex
+
 func (s *Service) sessionMutex(key string) *sync.Mutex {
-	s.sessMu.Lock()
-	defer s.sessMu.Unlock()
-	mu, ok := s.sessionLocks[key]
-	if !ok {
-		mu = &sync.Mutex{}
-		s.sessionLocks[key] = mu
+	var h uint32 = 2166136261
+	for i := 0; i < len(key); i++ {
+		h ^= uint32(key[i])
+		h *= 16777619
 	}
-	return mu
+	return &sessionStripes[h&255]
 }
 
 func (s *Service) sessionEpoch(key string) int {
@@ -342,6 +342,16 @@ func (s *Service) sessionEpoch(key string) int {
 
 func (s *Service) bumpSessionEpoch(key string) {
 	s.sessMu.Lock()
+	if len(s.sessionEpochs) >= 4096 {
+		for k := range s.sessionEpochs {
+			if k != key {
+				delete(s.sessionEpochs, k)
+				if len(s.sessionEpochs) < 2048 {
+					break
+				}
+			}
+		}
+	}
 	s.sessionEpochs[key]++
 	s.sessMu.Unlock()
 }

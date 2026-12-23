@@ -373,17 +373,22 @@ func (s *Service) DispatchCampaign(ctx context.Context, req CampaignDispatchPayl
 	for _, r := range snapshot {
 		contactIDs = append(contactIDs, r.ContactID)
 	}
-	byID := map[uint64]*mailmodel.MailContactEntity{}
-	if contacts, cerr := s.m.ContactsByIDs(ctx, contactIDs); cerr == nil {
-		for _, ct := range contacts {
-			byID[ct.ID] = ct
-		}
+	contacts, cerr := s.m.ContactsByIDs(ctx, contactIDs)
+	if cerr != nil {
+		return cerr
+	}
+	byID := make(map[uint64]*mailmodel.MailContactEntity, len(contacts))
+	for _, ct := range contacts {
+		byID[ct.ID] = ct
 	}
 	emails := make([]string, 0, len(snapshot))
 	for _, ct := range byID {
 		emails = append(emails, ct.Email)
 	}
-	suppressed, _ := s.m.SuppressedEmailsByPurpose(ctx, emails, nil)
+	suppressed, serr := s.m.SuppressedEmailsByPurpose(ctx, emails, nil)
+	if serr != nil {
+		return serr
+	}
 
 	// 游标只认快照行 id：联系人的行被删/跳过也要继续往后翻页，不能用 contact.ID 覆盖。
 	lastID := afterID
@@ -935,18 +940,10 @@ func (s *Service) CampaignReport(ctx context.Context, campaignID uint64, page, p
 			if r.ErrorKind != nil {
 				item.ErrorKind = *r.ErrorKind
 			}
-			item.StatusTone = recipientStatusTone(item.ErrorKind)
 			res.Recipients = append(res.Recipients, item)
 		}
 	}
 	return res, nil
-}
-
-func recipientStatusTone(errorKind string) string {
-	if errorKind != "" {
-		return "warn"
-	}
-	return "mute"
 }
 
 func round1(v float64) float64 {

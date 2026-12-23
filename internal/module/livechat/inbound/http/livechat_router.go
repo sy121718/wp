@@ -120,10 +120,10 @@ func setupLivechatVisitorAPI(router *web.Router, h *Handle, publicMW []web.Middl
 		return
 	}
 	g := router.Group("/api/site/chat", publicMW...)
-	g.JSON().GET("/config", h.VisitorConfig)
+	g.JSON().GET("/config", mw.RequestRateLimitMiddleware(90, time.Minute), h.VisitorConfig)
 	g.JSON().POST("/sessions", mw.RequestRateLimitMiddleware(20, time.Minute), h.VisitorOpenSession)
-	g.JSON().GET("/sessions/:id/messages", h.VisitorMessages)
+	g.JSON().GET("/sessions/:id/messages", mw.RequestRateLimitMiddleware(90, time.Minute), h.VisitorMessages)
 	g.JSON().POST("/sessions/:id/messages", mw.RequestRateLimitMiddleware(30, time.Minute), h.VisitorSendMessage)
 	g.JSON().POST("/sessions/:id/handoff", mw.RequestRateLimitMiddleware(10, time.Minute), h.VisitorHandoff)
-	g.HandleWithProtocol(http.MethodGet, "/sessions/:id/stream", web.ProtocolStream, mw.NoWriteTimeout, h.VisitorStream)
+	g.HandleWithProtocol(http.MethodGet, "/sessions/:id/stream", web.ProtocolStream, mw.RequestRateLimitMiddleware(30, time.Minute), mw.NoWriteTimeout, h.VisitorStream)
 }

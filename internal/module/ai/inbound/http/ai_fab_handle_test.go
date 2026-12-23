@@ -109,7 +109,7 @@ func TestFabDefaultModelNoneAvailable(t *testing.T) {
 func TestFabTextResolvesKeysToMessages(t *testing.T) {
 	for _, key := range []string{
 		aienums.MsgFabNoModel, aienums.MsgFabEmptyInput, aienums.MsgFabFailed,
-		aienums.MsgFabTruncated, aienums.MsgFabToolsPrefix, aienums.MsgFabToolsSuffix,
+		aienums.MsgFabTruncated, aienums.MsgFabTools,
 		aienums.MsgFabEmpty,
 	} {
 		got := response.MsgText(mustCtx(), facing.Msg{Key: key})

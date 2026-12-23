@@ -15,8 +15,6 @@ type RecipientItem struct {
 	ErrorKind string `json:"errorKind"`
 	Opened    int64  `json:"opened"`
 	Clicked   int64  `json:"clicked"`
-
-	StatusTone string `json:"-"`
 }
 
 type CampaignReport struct {

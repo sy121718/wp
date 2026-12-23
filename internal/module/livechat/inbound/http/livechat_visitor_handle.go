@@ -8,11 +8,25 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	livechatdto "go_wp/internal/module/livechat/dto"
+	livechatenums "go_wp/internal/module/livechat/enums"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/realtime"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/sitehttps"
 )
+
+func resolveLivechatSiteProject(c *web.Ctx, raw string) (string, error) {
+	pid := strings.TrimSpace(raw)
+	if trustedProjectID, _, _, _, ok := builtin.SiteScopeFromCtx(c); ok && trustedProjectID != "" {
+		if pid != "" && pid != trustedProjectID {
+			return "", facing.WithStatus(livechatenums.Err(livechatenums.ErrLcBadParam), http.StatusForbidden)
+		}
+		return trustedProjectID, nil
+	}
+	return pid, nil
+}
 
 const visitorCookieName = "gowp_lc_vid"
 
@@ -29,6 +43,7 @@ func (h *Handle) ensureVisitorCookie(c *web.Ctx) string {
 			Path:     "/",
 			MaxAge:   30 * 86400,
 			HttpOnly: true,
+			Secure:   sitehttps.Enabled(),
 			SameSite: http.SameSiteLaxMode,
 		})
 	}
@@ -55,7 +70,11 @@ func (h *Handle) VisitorConfig(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	cfg, err := h.svc.PublicConfig(c.Request().Context(), q.ProjectID)
+	pid, err := resolveLivechatSiteProject(c, q.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	cfg, err := h.svc.PublicConfig(c.Request().Context(), pid)
 	if err != nil {
 		return nil, err
 	}
@@ -65,6 +84,9 @@ func (h *Handle) VisitorConfig(c *web.Ctx) (web.Result, error) {
 func (h *Handle) VisitorOpenSession(c *web.Ctx) (web.Result, error) {
 	req, err := binding.JSON[livechatdto.VisitorSessionReq](c)
 	if err != nil {
+		return nil, err
+	}
+	if req.ProjectID, err = resolveLivechatSiteProject(c, req.ProjectID); err != nil {
 		return nil, err
 	}
 	resp, err := h.svc.OpenOrResumeSession(c.Request().Context(), h.ensureVisitorCookie(c), req)
@@ -79,7 +101,11 @@ func (h *Handle) VisitorMessages(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	resp, err := h.svc.VisitorListMessages(c.Request().Context(), q.ProjectID, h.readVisitorKey(c.Request()), c.Param("id"))
+	pid, err := resolveLivechatSiteProject(c, q.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := h.svc.VisitorListMessages(c.Request().Context(), pid, h.readVisitorKey(c.Request()), c.Param("id"))
 	if err != nil {
 		return nil, err
 	}
@@ -89,6 +115,9 @@ func (h *Handle) VisitorMessages(c *web.Ctx) (web.Result, error) {
 func (h *Handle) VisitorSendMessage(c *web.Ctx) (web.Result, error) {
 	req, err := binding.JSON[livechatdto.VisitorMessageReq](c)
 	if err != nil {
+		return nil, err
+	}
+	if req.ProjectID, err = resolveLivechatSiteProject(c, req.ProjectID); err != nil {
 		return nil, err
 	}
 	resp, err := h.svc.VisitorSendMessage(c.Request().Context(), h.ensureVisitorCookie(c), c.Param("id"), req)
@@ -103,7 +132,11 @@ func (h *Handle) VisitorHandoff(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	resp, err := h.svc.VisitorRequestHandoff(c.Request().Context(), req.ProjectID, h.readVisitorKey(c.Request()), c.Param("id"))
+	pid, err := resolveLivechatSiteProject(c, req.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := h.svc.VisitorRequestHandoff(c.Request().Context(), pid, h.readVisitorKey(c.Request()), c.Param("id"))
 	if err != nil {
 		return nil, err
 	}
@@ -112,11 +145,15 @@ func (h *Handle) VisitorHandoff(c *web.Ctx) (web.Result, error) {
 
 func (h *Handle) VisitorStream(c *web.Ctx) (web.Result, error) {
 	convID := strings.TrimSpace(c.Param("id"))
+	scopedPID, scopeErr := resolveLivechatSiteProject(c, c.Request().URL.Query().Get("projectId"))
 	handler := realtime.NewSSEHandler(realtime.StreamConfig{
 		Hub: h.hub,
 		ScopeOf: func(r *http.Request) (realtime.Scope, error) {
+			if scopeErr != nil {
+				return realtime.Scope{}, scopeErr
+			}
 			vKey := h.readVisitorKey(r)
-			pid, err := h.svc.VerifyVisitorSessionOwned(r.Context(), r.URL.Query().Get("projectId"), vKey, convID)
+			pid, err := h.svc.VerifyVisitorSessionOwned(r.Context(), scopedPID, vKey, convID)
 			if err != nil {
 				return realtime.Scope{}, err
 			}

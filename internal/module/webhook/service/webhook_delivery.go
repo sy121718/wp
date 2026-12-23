@@ -291,6 +291,11 @@ func (s *Service) DeliverDelivery(ctx context.Context, deliveryID uint64) (err e
 		}
 	}
 
+	// 可重试的网络/非 2xx 失败在未耗尽最大尝试次数（3 次）前保持 pending，使队列自动重试能够重新认领；
+	// 配置缺失或达到末次尝试时才落定 failed。
+	if deliverErr != nil && d.Attempts+1 < 3 {
+		finalStatus = webhookenums.DeliveryStatusPending
+	}
 	affected, uerr := s.m.MarkDeliveryResult(ctx, d.ID, finalStatus, respStatus, lastErr, settledAt)
 	if uerr != nil {
 		return errors.Join(uerr, deliverErr)

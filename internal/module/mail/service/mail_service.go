@@ -7,12 +7,24 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"sync"
+	"time"
 
 	"gorm.io/gorm"
 
 	mailmodel "go_wp/internal/module/mail/model"
 	mailprovider "go_wp/pkg/mailer/provider"
 )
+
+type cachedDefaultMailAccount struct {
+	acc     *mailmodel.MailAccountEntity
+	expires time.Time
+}
+
+type cachedMailTemplate struct {
+	tpl     *mailmodel.MailTemplateEntity
+	expires time.Time
+}
 
 // MailRenderer 是邮件片段与正文渲染端口；实现由展示层提供，组合根注入。
 type MailRenderer interface {
@@ -43,6 +55,13 @@ type Service struct {
 	productCards mailcontract.ProductCardPort
 
 	renderer MailRenderer
+
+	defaultAccMu    sync.RWMutex
+	defaultAccCache map[SendPurpose]cachedDefaultMailAccount
+	accountCache    map[uint64]cachedDefaultMailAccount
+
+	templateMu    sync.RWMutex
+	templateCache map[string]cachedMailTemplate
 }
 
 func NewService(db *gorm.DB, cipherSecret string, renderer MailRenderer) *Service {

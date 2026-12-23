@@ -218,16 +218,16 @@ func (m *ConversationModel) SumTodayAITokens(ctx context.Context, projectID stri
 	return total, err
 }
 
-func (m *ConversationModel) NextShortCodeTx(ctx context.Context, tx *gorm.DB, projectID string) (int, error) {
-	var maxCode int
-	err := tx.Model(&ConversationEntity{}).
-		Select("COALESCE(MAX(short_code), 100)").
-		Where("project_id = ?", strings.TrimSpace(projectID)).
-		Scan(&maxCode).Error
+func (m *ConversationModel) NextShortCodeTx(ctx context.Context, tx *gorm.DB, _ string) (int, error) {
+	var code int
+	err := tx.WithContext(ctx).
+		Table("(SELECT 1) AS _seq").
+		Select("nextval('public.livechat_conversations_short_code_seq')").
+		Scan(&code).Error
 	if err != nil {
 		return 0, err
 	}
-	return maxCode + 1, nil
+	return code, nil
 }
 
 func (m *ConversationModel) CreateTx(ctx context.Context, tx *gorm.DB, e *ConversationEntity) error {

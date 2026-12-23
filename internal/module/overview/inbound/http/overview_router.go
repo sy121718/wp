@@ -60,6 +60,8 @@ func (m *OverviewModule) Setup() {
 		mw.PageAuthz("/api/inventory/overview"), m.handle.WarehouseOverviewPage).Name("admin.overview.inventoryOverview")
 	p.AdminPages.GET("/inventory/purchases/overview",
 		mw.PageAuthz("/api/inventory/purchase/list"), m.handle.PurchaseOverviewPage).Name("admin.overview.inventoryPurchasesOverview")
+	p.AdminPages.Fragment().GET("/inventory/purchases/overview/bills",
+		mw.PageAuthz("/api/inventory/purchase/list"), m.handle.PurchaseOverviewBillsFragment).Name("admin.overview.inventoryPurchasesOverviewBills")
 }
 
 func (h *overviewHandle) WarehouseOverviewPage(c *web.Ctx) {
@@ -105,7 +107,10 @@ func (h *overviewHandle) readWarehouseStats(c *web.Ctx, selected string, q *over
 }
 
 // PurchaseOverviewPageTemplate 是采购概览页模板。
-const PurchaseOverviewPageTemplate = "admin/overview/purchase_overview.html"
+const (
+	PurchaseOverviewPageTemplate  = "admin/overview/purchase_overview.html"
+	PurchaseOverviewBillsTemplate = "admin/overview/components/purchase_overview_bills.html"
+)
 
 // PurchaseOverviewPage 渲染采购概览。
 func (h *overviewHandle) PurchaseOverviewPage(c *web.Ctx) {
@@ -123,6 +128,32 @@ func (h *overviewHandle) PurchaseOverviewPage(c *web.Ctx) {
 	pageview.RenderPage(c, PurchaseOverviewPageTemplate, &overviewdto.PurchaseOverviewPageResp{
 		Projects: list, SelectedProject: selected, From: q.From, To: q.To, Stats: stats,
 	})
+}
+
+// PurchaseOverviewBillsFragment 按需渲染采购概览「未结与逾期账单」Tab 片段。
+func (h *overviewHandle) PurchaseOverviewBillsFragment(c *web.Ctx) {
+	_, _, selected, ok := h.overviewScope(c)
+	if !ok {
+		return
+	}
+	bills, err := h.readPurchaseUnpaidBills(c, selected)
+	if err != nil {
+		pageview.FailScene(c, "overview", err)
+		return
+	}
+	pageview.RenderFragment(c, PurchaseOverviewBillsTemplate, &overviewdto.PurchaseOverviewBillsResp{
+		SelectedProject: selected, UnpaidBills: bills,
+	})
+}
+
+func (h *overviewHandle) readPurchaseUnpaidBills(c *web.Ctx, selected string) ([]purchasecontract.UnpaidBill, error) {
+	if selected == "" {
+		return nil, nil
+	}
+	if h.purchase == nil {
+		return nil, errors.New("采购概览统计读口未装配")
+	}
+	return h.purchase.PurchaseOverviewUnpaidBills(c.Request().Context(), selected)
 }
 
 func (h *overviewHandle) readPurchaseStats(c *web.Ctx, selected string, q *overviewdto.OverviewQuery) (*purchasecontract.PurchaseOverviewStats, error) {

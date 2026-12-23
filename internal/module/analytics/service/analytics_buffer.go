@@ -16,54 +16,105 @@ const (
 )
 
 // isActiveProject 校验 projectId 属于内存活跃工程集合，拦截随机 UUID 灌库。
+// 热路径无锁读取原子快照；缓存过期时仅由单飞协程后台刷新，避免访客采集在全局锁内阻塞于数据库查询。
 func (s *Service) isActiveProject(ctx context.Context, projectID string) bool {
 	projectID = strings.TrimSpace(projectID)
-	if projectID == "" {
+	if projectID == "" || s.projects == nil {
 		return false
 	}
-	if s.projects == nil {
+	now := time.Now()
+	if snap := s.activeCache.Load(); snap != nil {
+		if now.Before(snap.expires) {
+			return snap.ids[projectID]
+		}
+		if s.activeRefreshMu.TryLock() {
+			go func() {
+				defer s.activeRefreshMu.Unlock()
+				defer func() {
+					if r := recover(); r != nil {
+						logger.Scene("analytics").With("panic", r).Warn("刷新活跃工程缓存 panic 已恢复")
+					}
+				}()
+				refreshCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+				defer cancel()
+				s.refreshActiveProjectsLocked(refreshCtx)
+			}()
+		}
+		return snap.ids[projectID]
+	}
+
+	s.activeRefreshMu.Lock()
+	defer s.activeRefreshMu.Unlock()
+	if snap := s.activeCache.Load(); snap != nil && time.Now().Before(snap.expires) {
+		return snap.ids[projectID]
+	}
+	snap := s.refreshActiveProjectsLocked(ctx)
+	if snap == nil {
 		return false
 	}
-	s.activeMu.Lock()
-	defer s.activeMu.Unlock()
-	if s.activeIDs == nil || time.Now().After(s.activeExpires) {
-		list, err := s.projects.List(ctx)
-		if err == nil {
-			next := make(map[string]bool, len(list))
-			for i := range list {
-				if id := strings.TrimSpace(list[i].ID); id != "" {
-					next[id] = true
-				}
-			}
-			s.activeIDs = next
-			s.activeExpires = time.Now().Add(analyticsActiveTTL)
+	return snap.ids[projectID]
+}
+
+func (s *Service) refreshActiveProjectsLocked(ctx context.Context) *activeProjectsSnapshot {
+	list, err := s.projects.List(ctx)
+	if err != nil {
+		return s.activeCache.Load()
+	}
+	next := make(map[string]bool, len(list))
+	for i := range list {
+		if id := strings.TrimSpace(list[i].ID); id != "" {
+			next[id] = true
 		}
 	}
-	if s.activeIDs == nil {
-		return false
+	snap := &activeProjectsSnapshot{
+		ids:     next,
+		expires: time.Now().Add(analyticsActiveTTL),
 	}
-	return s.activeIDs[projectID]
+	s.activeCache.Store(snap)
+	return snap
 }
 
 func (s *Service) enqueueView(e *analyticsmodel.PageViewEntity) {
 	if s == nil || e == nil {
 		return
 	}
+	var ready []*analyticsmodel.PageViewEntity
 	s.collectMu.Lock()
 	s.collectBuf = append(s.collectBuf, e)
 	if len(s.collectBuf) >= analyticsBatchSize {
-		s.collectMu.Unlock()
-		_ = s.Flush(context.Background())
-		return
-	}
-	if s.collectTimer == nil {
+		if s.collectTimer != nil {
+			s.collectTimer.Stop()
+			s.collectTimer = nil
+		}
+		ready = s.collectBuf
+		s.collectBuf = nil
+	} else if s.collectTimer == nil {
 		s.collectTimer = time.AfterFunc(analyticsFlushEvery, func() {
+			defer func() {
+				if r := recover(); r != nil {
+					logger.Scene("analytics").With("panic", r).Warn("定时刷盘 panic 已恢复")
+				}
+			}()
 			if err := s.Flush(context.Background()); err != nil {
 				logger.Scene("analytics").Error(err, "页面浏览批量写入失败（已静默降级）")
 			}
 		})
 	}
 	s.collectMu.Unlock()
+	if len(ready) > 0 {
+		s.flushWg.Add(1)
+		go func(batch []*analyticsmodel.PageViewEntity) {
+			defer s.flushWg.Done()
+			defer func() {
+				if r := recover(); r != nil {
+					logger.Scene("analytics").With("panic", r).Warn("异步批量落盘 panic 已恢复")
+				}
+			}()
+			if err := s.flushBatch(context.Background(), batch); err != nil {
+				logger.Scene("analytics").Error(err, "页面浏览异步批量写入失败（已静默降级）")
+			}
+		}(ready)
+	}
 }
 
 // Flush 把内存缓冲的访问事件按工程分组后单事务批量写入（读接口与关闭前也可主动调用）。
@@ -79,6 +130,12 @@ func (s *Service) Flush(ctx context.Context) error {
 	batch := s.collectBuf
 	s.collectBuf = nil
 	s.collectMu.Unlock()
+	err := s.flushBatch(ctx, batch)
+	s.flushWg.Wait()
+	return err
+}
+
+func (s *Service) flushBatch(ctx context.Context, batch []*analyticsmodel.PageViewEntity) error {
 	if len(batch) == 0 {
 		return nil
 	}

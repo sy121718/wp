@@ -269,6 +269,10 @@ func (s *Service) SaveBot(ctx context.Context, req *imbotdto.BotFormReq) (*imbot
 			}
 			return err
 		}
+		// 更改上游 BaseURL 时禁止静默复用已有密文凭据，防止把旧 AppSecret 发往恶意端点。
+		if strings.TrimSpace(req.BaseURL) != strings.TrimSpace(cur.BaseURL) && cur.SecretCipher != "" && strings.TrimSpace(req.AppSecret) == "" {
+			return imbotenums.Err(imbotenums.ErrImBadParam)
+		}
 		cipher := cur.SecretCipher
 		if req.AppSecret != "" {
 			cipher, err = crypto.Encrypt(req.AppSecret, s.cipherSecret)

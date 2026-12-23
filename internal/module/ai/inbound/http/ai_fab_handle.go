@@ -191,8 +191,7 @@ func fabDoneNote(c *web.Ctx, res *aidto.SendMessageResult, truncated bool) strin
 		parts = append(parts, response.MsgText(c, facing.Msg{Key: aienums.MsgFabTruncated}))
 	}
 	if n := len(res.ToolEvents); n > 0 {
-		parts = append(parts, response.MsgText(c, facing.Msg{Key: aienums.MsgFabToolsPrefix})+
-			strconv.Itoa(n)+response.MsgText(c, facing.Msg{Key: aienums.MsgFabToolsSuffix}))
+		parts = append(parts, response.FillText(c, aienums.MsgFabTools, "这轮查了数据 {n} 次。", map[string]string{"n": strconv.Itoa(n)}))
 	}
 	return strings.Join(parts, " ")
 }

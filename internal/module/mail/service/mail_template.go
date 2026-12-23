@@ -116,12 +116,14 @@ func (s *Service) UpsertTemplate(ctx context.Context, req *maildto.SaveTemplateR
 		if rerr != nil {
 			return nil, rerr
 		}
+		s.invalidateTemplateCache()
 		return templateItemOf(row), nil
 	}
 
 	if err = s.m.UpsertTemplate(ctx, e); err != nil {
 		return nil, err
 	}
+	s.invalidateTemplateCache()
 	return templateItemOf(e), nil
 }
 
@@ -262,6 +264,7 @@ func (s *Service) DeleteTemplates(ctx context.Context, req *maildto.DeleteIDsReq
 	if err != nil {
 		return 0, err
 	}
+	s.invalidateTemplateCache()
 	return deleted, nil
 }
 

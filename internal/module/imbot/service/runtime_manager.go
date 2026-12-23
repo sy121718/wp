@@ -150,23 +150,33 @@ func (s *Service) startManagedBot(parent context.Context, bot *imbotmodel.BotEnt
 		done:   make(chan struct{}),
 	}
 
+	// 先换表再在锁外等待旧协程退出，避免与 runBotLoop 回调内的 rtMu.RLock() 死锁。
 	s.rtMu.Lock()
-	if old := s.managed[bot.ID]; old != nil {
+	old := s.managed[bot.ID]
+	s.managed[bot.ID] = mb
+	s.rtMu.Unlock()
+
+	if old != nil {
 		old.cancel()
 		<-old.done
 	}
-	s.managed[bot.ID] = mb
-	s.rtMu.Unlock()
 
 	go s.runBotLoop(botCtx, bot.ID, drv, mb.done)
 }
 
 func (s *Service) runBotLoop(ctx context.Context, botID string, drv im.Driver, done chan struct{}) {
 	defer close(done)
-	backoff := 2 * time.Second
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Scene("imbot").With("botId", botID).With("panic", r).Error(nil, "IM 长连接协程发生 panic")
+		}
+	}()
+	const initBackoff = 2 * time.Second
+	backoff := initBackoff
 	const maxBackoff = 60 * time.Second
 
 	for ctx.Err() == nil {
+		started := time.Now()
 		err := drv.Connect(ctx, func(evCtx context.Context, ev im.InboundEvent) error {
 			s.rtMu.RLock()
 			fn := s.inFn
@@ -178,6 +188,9 @@ func (s *Service) runBotLoop(ctx context.Context, botID string, drv im.Driver, d
 		})
 		if ctx.Err() != nil {
 			return
+		}
+		if time.Since(started) >= 30*time.Second {
+			backoff = initBackoff
 		}
 		if err != nil {
 			logger.Scene("imbot").With("botId", botID).With("err", err).Warn("IM 长连接断开，准备重连")

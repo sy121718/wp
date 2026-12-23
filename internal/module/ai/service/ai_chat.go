@@ -244,7 +244,7 @@ func (s *Service) ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta fu
 		}
 	}
 
-	reqCtx, cancel := context.WithTimeout(ctx, ClientTimeout)
+	reqCtx, cancel := context.WithTimeout(ctx, StreamTimeout)
 	defer cancel()
 	msgs := req.Messages
 	if len(msgs) == 0 {
@@ -261,7 +261,11 @@ func (s *Service) ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta fu
 		return fail(berr)
 	}
 	log := logger.Scene("ai").With("provider", provider.ProviderKey).With("model", modelName)
-	resp, derr := s.client.Do(httpReq)
+	streamCli := s.streamClient
+	if streamCli == nil {
+		streamCli = s.client
+	}
+	resp, derr := streamCli.Do(httpReq)
 	if derr != nil {
 		log.Error(derr, "流式对话失败：请求未发出")
 		return fail(ErrInternal)
@@ -286,7 +290,9 @@ func (s *Service) ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta fu
 		if rescued, ok := rescueNonStream(raw.Bytes(), provider.Protocol); ok {
 			log.With("bytes", raw.Len()).Error(ErrInternal, "流式对话失败：上游回了非流式响应，已按非流式解析")
 			acc.adoptProtocolReply(rescued)
-			onDelta(StreamDelta{Text: rescued.Content, Reasoning: rescued.Reasoning})
+			if onDelta != nil {
+				onDelta(StreamDelta{Text: rescued.Content, Reasoning: rescued.Reasoning})
+			}
 		} else {
 			log.With("bytes", raw.Len()).
 				With("contentType", resp.Header.Get("Content-Type")).

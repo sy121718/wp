@@ -30,3 +30,9 @@ type PurchaseOverviewPageResp struct {
 	To              string
 	Stats           *purchasecontract.PurchaseOverviewStats
 }
+
+// PurchaseOverviewBillsResp 是采购概览「未结与逾期账单」懒加载片段的数据。
+type PurchaseOverviewBillsResp struct {
+	SelectedProject string
+	UnpaidBills     []purchasecontract.UnpaidBill
+}

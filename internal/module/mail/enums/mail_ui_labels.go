@@ -103,25 +103,3 @@ var AutomationTriggers = []AutomationTriggerOption{
 var AutomationRowNone = LabelPair{"mlAutoEditNone", "（不用这行）"}
 
 const TestMailHTMLKey = "mlTestMailHtml"
-
-var (
-	PageTitleAccounts = LabelPair{"mlAccHeading", "发信账号"}
-
-	PageTitleCampaignReport = LabelPair{"mlCampHeading", "活动报表"}
-
-	PageTitleAutomation = LabelPair{"mlAutoHeading", "自动化流程"}
-
-	PageTitleAutomationRun = LabelPair{"mlRunUIHeading", "实例排障"}
-
-	PageTitleTemplateEditor = LabelPair{"mlTplEdTitle", "模板编辑器"}
-
-	PageTitleAutomationCanvas = LabelPair{"mlCanvasTitle", "流程画布"}
-
-	PageTitleTemplates = LabelPair{"mlTplHeading", "邮件模板"}
-
-	PageTitleContacts = LabelPair{"mlMktCtHeading", "联系人"}
-
-	PageTitleCampaigns = LabelPair{"mlCampsHeading", "群发活动"}
-
-	PageTitleAutomationRuns = LabelPair{"mlAutoRunsHead", "运行实例（排障）"}
-)

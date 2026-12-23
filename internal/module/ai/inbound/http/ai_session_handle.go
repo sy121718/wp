@@ -2,15 +2,16 @@ package aihttp
 
 import (
 	"context"
-	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
 
 	"go_wp/internal/middleware/adminctx"
+	"go_wp/internal/middleware/builtin"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aiservice "go_wp/internal/module/ai/service"
+	"go_wp/pkg/auth"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
@@ -83,16 +84,6 @@ type sessionServicePort interface {
 // Handle 是「AI 会话」页的读视图。
 // SessionsPage 渲染会话列表页。
 func (h *Handle) SessionsPage(c *web.Ctx) {
-	// 旧链接 ?tab=models 引导到独立的模型配置页。
-	legacy, err := binding.ParseQuery[aidto.SessionPageQueryReq](c)
-	if err != nil {
-		pageview.FailParam(c, "ai")
-		return
-	}
-	if strings.EqualFold(strings.TrimSpace(legacy.Tab), sessionTabModels) {
-		c.Redirect(http.StatusFound, "/admin/ai/providers")
-		return
-	}
 	h.renderSessionsPage(c, "", 0, "/admin/ai/sessions", false)
 }
 
@@ -559,6 +550,17 @@ func sessionListPaging(page, size int) (int, int) {
 	return page, size
 }
 
+// sessionOwnerID 返回会话查询/写入的归属过滤：超管可跨人（0），普通管理员严格限定本人。
+func sessionOwnerID(c *web.Ctx) int64 {
+	uid := builtin.CurrentUserID(c)
+	if uid != 0 {
+		if session, err := auth.GetUserSession(c.Request().Context(), uid); err == nil && session != nil && session.IsAdmin == 1 {
+			return 0
+		}
+	}
+	return userID(c)
+}
+
 // Get 按 id 返回会话详情。
 func (h *SessionHandle) Get(c *web.Ctx) {
 	id, err := bindID(c)
@@ -566,7 +568,7 @@ func (h *SessionHandle) Get(c *web.Ctx) {
 		aiErrExit(c, err)
 		return
 	}
-	detail, err := h.svc.GetSession(c.Request().Context(), id, 0)
+	detail, err := h.svc.GetSession(c.Request().Context(), id, sessionOwnerID(c))
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -581,7 +583,7 @@ func (h *SessionHandle) Events(c *web.Ctx) {
 		aiErrExit(c, aienums.Err(aienums.ErrInvalidParam))
 		return
 	}
-	rows, total, err := h.svc.ListEvents(c.Request().Context(), req.ID, req.Page, req.Size, 0)
+	rows, total, err := h.svc.ListEvents(c.Request().Context(), req.ID, req.Page, req.Size, sessionOwnerID(c))
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -629,7 +631,7 @@ func (h *SessionHandle) Rename(c *web.Ctx) {
 		return
 	}
 	body.UserID = userID(c)
-	res, err := h.svc.RenameSession(c.Request().Context(), *body, 0)
+	res, err := h.svc.RenameSession(c.Request().Context(), *body, sessionOwnerID(c))
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -647,7 +649,7 @@ func (h *SessionHandle) Archive(c *web.Ctx) {
 	archived := int16(aienums.SessionArchived)
 	body.Status = &archived
 	body.UserID = userID(c)
-	res, err := h.svc.RenameSession(c.Request().Context(), *body, 0)
+	res, err := h.svc.RenameSession(c.Request().Context(), *body, sessionOwnerID(c))
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -662,7 +664,7 @@ func (h *SessionHandle) FoldPlan(c *web.Ctx) {
 		pageview.FailParam(c, "ai")
 		return
 	}
-	plan, err := h.svc.FoldPlan(c.Request().Context(), *body, 0)
+	plan, err := h.svc.FoldPlan(c.Request().Context(), *body, sessionOwnerID(c))
 	if err != nil {
 		aiErrExit(c, err)
 		return
@@ -678,7 +680,7 @@ func (h *SessionHandle) Fold(c *web.Ctx) {
 		return
 	}
 	body.UserID = userID(c)
-	res, err := h.svc.Fold(c.Request().Context(), *body, 0)
+	res, err := h.svc.Fold(c.Request().Context(), *body, sessionOwnerID(c))
 	if err != nil {
 		aiErrExit(c, err)
 		return

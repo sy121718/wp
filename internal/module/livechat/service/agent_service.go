@@ -101,9 +101,11 @@ func (s *Service) sendAgentReplyInternal(ctx context.Context, projectID string, 
 	conv.LastMessagePreview = previewRunes(content, 120)
 	conv.LastMessageAt = now
 	conv.UpdatedAt = now
-	_ = s.convs.InProjectTx(ctx, projectID, func(tx *gorm.DB) error {
+	if serr := s.convs.InProjectTx(ctx, projectID, func(tx *gorm.DB) error {
 		return s.convs.SaveStateTx(ctx, tx, conv)
-	})
+	}); serr != nil {
+		return serr
+	}
 	// 坐席成功回复后清零连续超时计数。
 	ag, _ := s.agents.Get(ctx, adminUserID)
 	curPresence := livechatenums.PresenceOnline
@@ -150,9 +152,11 @@ func (s *Service) AdminTakeover(ctx context.Context, adminUserID uint64, req *li
 	conv.AssignedAdminID = adminUserID
 	conv.AssignDeadlineAt = nil
 	conv.UpdatedAt = now
-	_ = s.convs.InProjectTx(ctx, pid, func(tx *gorm.DB) error {
+	if serr := s.convs.InProjectTx(ctx, pid, func(tx *gorm.DB) error {
 		return s.convs.SaveStateTx(ctx, tx, conv)
-	})
+	}); serr != nil {
+		return nil, serr
+	}
 	if msg, merr := s.appendMessage(ctx, pid, conv.ID, livechatenums.SenderSystem, "system", "系统通知", fmt.Sprintf("客服「%s」已接入为您服务。", name), "", "", now); merr == nil {
 		s.publishConvEvent(ctx, pid, conv.ID, "message", toMessageResp(msg))
 	}
@@ -185,9 +189,11 @@ func (s *Service) AdminReleaseToAI(ctx context.Context, req *livechatdto.ConvAct
 	conv.AssignDeadlineAt = nil
 	conv.TriedAdminIDsJSON, _ = json.Marshal([]uint64{})
 	conv.UpdatedAt = now
-	_ = s.convs.InProjectTx(ctx, pid, func(tx *gorm.DB) error {
+	if serr := s.convs.InProjectTx(ctx, pid, func(tx *gorm.DB) error {
 		return s.convs.SaveStateTx(ctx, tx, conv)
-	})
+	}); serr != nil {
+		return nil, serr
+	}
 	if strings.TrimSpace(conv.IMChatID) != "" && strings.TrimSpace(conv.IMBotID) != "" && s.imBridge != nil {
 		_, _ = s.imBridge.SendToRoom(ctx, conv.IMBotID, conv.IMChatID, "本会话已交回智能客服托管（专属群已保留，客户再次转人工将继续复用此群；如需解散请发送 /dissolve）。")
 	}
@@ -218,9 +224,11 @@ func (s *Service) AdminClose(ctx context.Context, req *livechatdto.ConvActionReq
 	conv.Status = livechatenums.StatusClosed
 	conv.AssignDeadlineAt = nil
 	conv.UpdatedAt = now
-	_ = s.convs.InProjectTx(ctx, pid, func(tx *gorm.DB) error {
+	if serr := s.convs.InProjectTx(ctx, pid, func(tx *gorm.DB) error {
 		return s.convs.SaveStateTx(ctx, tx, conv)
-	})
+	}); serr != nil {
+		return nil, serr
+	}
 	if strings.TrimSpace(conv.IMChatID) != "" && strings.TrimSpace(conv.IMBotID) != "" && s.imBridge != nil {
 		_, _ = s.imBridge.SendToRoom(ctx, conv.IMBotID, conv.IMChatID, "本轮咨询已结束（专属群已保留，客户若再次回来提问将继续复用此群；如需彻底清理请发送 /dissolve 或在后台点击「解散专属群」）。")
 	}

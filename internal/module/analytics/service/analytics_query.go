@@ -107,13 +107,15 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 			if dayRows, err = s.m.RollupSiteByDay(ctx, projectID, siteID, from, to); err != nil {
 				return nil, err
 			}
-			if pathTotal, err = s.m.RollupSitePathTotal(ctx, projectID, siteID, from, to); err != nil {
-				return nil, err
-			}
-			if after := strings.TrimSpace(req.PathAfter); after != "" {
-				pathRows, err = s.m.RollupSiteByPathKeyset(ctx, projectID, siteID, from, to, req.PathAfterViews, after, limit)
-			} else {
-				pathRows, err = s.m.RollupSiteByPath(ctx, projectID, siteID, from, to, (page-1)*limit, limit)
+			if !req.SkipPaths {
+				if pathTotal, err = s.m.RollupSitePathTotal(ctx, projectID, siteID, from, to); err != nil {
+					return nil, err
+				}
+				if after := strings.TrimSpace(req.PathAfter); after != "" {
+					pathRows, err = s.m.RollupSiteByPathKeyset(ctx, projectID, siteID, from, to, req.PathAfterViews, after, limit)
+				} else {
+					pathRows, err = s.m.RollupSiteByPath(ctx, projectID, siteID, from, to, (page-1)*limit, limit)
+				}
 			}
 		} else {
 			if views, visitors, err = s.m.RollupTotals(ctx, projectID, from, to); err != nil {
@@ -122,13 +124,15 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 			if dayRows, err = s.m.RollupByDay(ctx, projectID, from, to); err != nil {
 				return nil, err
 			}
-			if pathTotal, err = s.m.RollupPathTotal(ctx, projectID, from, to); err != nil {
-				return nil, err
-			}
-			if after := strings.TrimSpace(req.PathAfter); after != "" {
-				pathRows, err = s.m.RollupByPathKeyset(ctx, projectID, from, to, req.PathAfterViews, after, limit)
-			} else {
-				pathRows, err = s.m.RollupByPath(ctx, projectID, from, to, (page-1)*limit, limit)
+			if !req.SkipPaths {
+				if pathTotal, err = s.m.RollupPathTotal(ctx, projectID, from, to); err != nil {
+					return nil, err
+				}
+				if after := strings.TrimSpace(req.PathAfter); after != "" {
+					pathRows, err = s.m.RollupByPathKeyset(ctx, projectID, from, to, req.PathAfterViews, after, limit)
+				} else {
+					pathRows, err = s.m.RollupByPath(ctx, projectID, from, to, (page-1)*limit, limit)
+				}
 			}
 		}
 		if err != nil {
@@ -148,11 +152,13 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 			if err != nil {
 				return nil, err
 			}
-			if pathTotal, err = s.m.CountSitePathTotal(ctx, projectID, siteID, from, to); err != nil {
-				return nil, err
-			}
-			if pathRows, err = s.m.CountSiteByPath(ctx, projectID, siteID, from, to, (page-1)*limit, limit); err != nil {
-				return nil, err
+			if !req.SkipPaths {
+				if pathTotal, err = s.m.CountSitePathTotal(ctx, projectID, siteID, from, to); err != nil {
+					return nil, err
+				}
+				if pathRows, err = s.m.CountSiteByPath(ctx, projectID, siteID, from, to, (page-1)*limit, limit); err != nil {
+					return nil, err
+				}
 			}
 		} else {
 			if views, visitors, err = s.m.CountRange(ctx, projectID, from, to); err != nil {
@@ -166,34 +172,38 @@ func (s *Service) summaryInScope(ctx context.Context, req *analyticsdto.SummaryR
 			if err != nil {
 				return nil, err
 			}
-			if pathTotal, err = s.m.CountPathTotal(ctx, projectID, from, to); err != nil {
-				return nil, err
-			}
-			if pathRows, err = s.m.CountByPath(ctx, projectID, from, to, (page-1)*limit, limit); err != nil {
-				return nil, err
+			if !req.SkipPaths {
+				if pathTotal, err = s.m.CountPathTotal(ctx, projectID, from, to); err != nil {
+					return nil, err
+				}
+				if pathRows, err = s.m.CountByPath(ctx, projectID, from, to, (page-1)*limit, limit); err != nil {
+					return nil, err
+				}
 			}
 		}
 	}
 
 	breakdown := make(map[string][]analyticsmodel.DimensionRow, 3)
-	for _, dim := range []string{
-		analyticsmodel.DimensionReferrer,
-		analyticsmodel.DimensionUA,
-		analyticsmodel.DimensionLang,
-	} {
-		var (
-			rows []analyticsmodel.DimensionRow
-			rerr error
-		)
-		if siteID != "" {
-			rows, rerr = s.m.CountSiteByDimension(ctx, projectID, siteID, from, to, dim, rankLimit)
-		} else {
-			rows, rerr = s.m.CountByDimension(ctx, projectID, from, to, dim, rankLimit)
+	if !req.SkipBreakdown {
+		for _, dim := range []string{
+			analyticsmodel.DimensionReferrer,
+			analyticsmodel.DimensionUA,
+			analyticsmodel.DimensionLang,
+		} {
+			var (
+				rows []analyticsmodel.DimensionRow
+				rerr error
+			)
+			if siteID != "" {
+				rows, rerr = s.m.CountSiteByDimension(ctx, projectID, siteID, from, to, dim, rankLimit)
+			} else {
+				rows, rerr = s.m.CountByDimension(ctx, projectID, from, to, dim, rankLimit)
+			}
+			if rerr != nil {
+				return nil, rerr
+			}
+			breakdown[dim] = rows
 		}
-		if rerr != nil {
-			return nil, rerr
-		}
-		breakdown[dim] = rows
 	}
 
 	daily := make([]analyticsdto.DailyCount, 0, len(dayRows))

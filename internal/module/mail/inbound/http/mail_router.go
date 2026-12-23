@@ -125,21 +125,22 @@ func setupMailTrackingRoutes(router *web.Router, svc mailcontract.TrackingServic
 		return
 	}
 	h := NewTrackingHandle(svc)
-	router.JSON().GET("/_t/o/:token", h.Open)
-	router.JSON().GET("/_t/c/:token", h.Click)
-	router.JSON().GET("/_t/u/:token", h.Unsubscribe)
+	limit := mw.RequestRateLimitMiddleware(120, time.Minute)
+	router.JSON().GET("/_t/o/:token", limit, h.Open)
+	router.JSON().GET("/_t/c/:token", limit, h.Click)
+	router.JSON().GET("/_t/u/:token", limit, h.Unsubscribe)
 	// RFC 8058 One-Click 退订：访客业务端点，token 验签即鉴权，不写权限表。
-	router.JSON().POST("/_t/u/:token", h.UnsubscribeOneClick)
+	router.JSON().POST("/_t/u/:token", limit, h.UnsubscribeOneClick)
 }
 
-// setupMailWebhookRoutes 挂投递商入站回调：访客业务端点，验签 + 请求体上限，
+// setupMailWebhookRoutes 挂投递商入站回调：访客业务端点，验签 + 限流 + 请求体上限，
 // 不走登录/CSRF/Casbin，也不写权限表。
 func setupMailWebhookRoutes(router *web.Router, svc mailcontract.ProviderEventService) {
 	if router == nil || svc == nil {
 		return
 	}
 	h := NewWebhookHandle(svc)
-	router.JSON().POST("/webhooks/mail/:accountToken", h.Receive)
+	router.JSON().POST("/webhooks/mail/:accountToken", mw.RequestRateLimitMiddleware(120, time.Minute), h.Receive)
 }
 
 // setupMailPreferenceRoutes 挂访客偏好中心与 double opt-in 确认：token 验签即鉴权。

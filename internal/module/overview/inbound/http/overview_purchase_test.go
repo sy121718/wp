@@ -25,11 +25,16 @@ func (s stubProjectLister) List(context.Context) ([]projectdto.ProjectResp, erro
 
 type stubPurchaseReader struct {
 	stats *purchasecontract.PurchaseOverviewStats
+	bills []purchasecontract.UnpaidBill
 	err   error
 }
 
 func (s stubPurchaseReader) PurchaseOverview(context.Context, string, string, string) (*purchasecontract.PurchaseOverviewStats, error) {
 	return s.stats, s.err
+}
+
+func (s stubPurchaseReader) PurchaseOverviewUnpaidBills(context.Context, string) ([]purchasecontract.UnpaidBill, error) {
+	return s.bills, s.err
 }
 
 // TestCMS003ReadPurchaseStatsDistinguishesEmptyMissingAndError 覆盖采购概览四种语义：
@@ -98,6 +103,21 @@ func TestCMS003ReadPurchaseStatsDistinguishesEmptyMissingAndError(t *testing.T) 
 		}
 		if got.PeriodPurchaseBase != 1234.5 {
 			t.Fatalf("期望 PeriodPurchaseBase=1234.5，实际 %v", got.PeriodPurchaseBase)
+		}
+	}
+
+	// 场景 5：未结账单懒加载 Tab 正常返回明细。
+	{
+		wantBills := []purchasecontract.UnpaidBill{{ID: "b1", BillNo: "BILL-1", UnpaidAmount: 99}}
+		rec := httptest.NewRecorder()
+		c := webtest.Context(httptest.NewRequest(http.MethodGet, "/admin/inventory/purchases/overview/bills?project=p1", nil), rec)
+		h := &overviewHandle{purchase: stubPurchaseReader{bills: wantBills}}
+		got, err := h.readPurchaseUnpaidBills(c, "p1")
+		if err != nil {
+			t.Fatalf("未结账单读口不应报错，实际 %v", err)
+		}
+		if len(got) != 1 || got[0].BillNo != "BILL-1" {
+			t.Fatalf("期望返回 BILL-1，实际 %+v", got)
 		}
 	}
 }

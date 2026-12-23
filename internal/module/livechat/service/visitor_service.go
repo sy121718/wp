@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -43,12 +44,25 @@ func (s *Service) VerifyOrIssueVisitorKey(cookieVal string) (visitorKey string, 
 	return raw, s.SignVisitorCookie(raw), true
 }
 
+var (
+	ephemeralVisitorSecretOnce sync.Once
+	ephemeralVisitorSecret     []byte
+)
+
 func (s *Service) computeVisitorSig(visitorKey string) string {
-	secret := s.cookieSecret
-	if strings.TrimSpace(secret) == "" {
-		secret = "livechat-default-visitor-hmac"
+	secret := strings.TrimSpace(s.cookieSecret)
+	var key []byte
+	if secret != "" {
+		key = []byte(secret)
+	} else {
+		// 未配置显式密钥时使用进程级随机密钥，绝不回落公开硬编码常量，避免离线伪造签名。
+		ephemeralVisitorSecretOnce.Do(func() {
+			ephemeralVisitorSecret = make([]byte, 32)
+			_, _ = rand.Read(ephemeralVisitorSecret)
+		})
+		key = ephemeralVisitorSecret
 	}
-	mac := hmac.New(sha256.New, []byte(secret))
+	mac := hmac.New(sha256.New, key)
 	mac.Write([]byte(visitorKey))
 	return hex.EncodeToString(mac.Sum(nil))[:24]
 }
