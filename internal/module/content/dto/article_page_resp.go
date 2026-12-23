@@ -305,12 +305,11 @@ type ArticlePublicPath struct {
 
 // ArticleImportBlockResp 是正文导入画布区块的渲染数据。
 type ArticleImportBlockResp struct {
-	ImportAvailable     bool
-	ImportHint          any
-	ImportProjects      []OptionResp
-	ImportDefaultPath   string
-	ImportHasPublished  bool
-	ImportPreviewTarget string
+	ImportAvailable    bool
+	ImportHint         any
+	ImportProjects     []OptionResp
+	ImportDefaultPath  string
+	ImportHasPublished bool
 }
 
 // ArticleImportPreviewView 是正文导入预览的渲染数据。

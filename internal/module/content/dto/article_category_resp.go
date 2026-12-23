@@ -17,7 +17,6 @@ type ArticleCategoryRowResp struct {
 	ArticleCount     int
 	Published        bool
 	PublicURL        string
-	PreviewURL       string
 	EditPageURL      string
 	HasCustomLanding bool
 	InstanceID       string
@@ -65,12 +64,7 @@ type ArticleCategoryLandingView struct {
 	HasCustomLanding  bool
 	Published         bool
 	PublicURL         string
-	PreviewURL        string
 	WorkbenchURL      string
-	ApplyURL          string
-	PublishURL        string
-	VisualURL         string
-	ResetURL          string
 	SelectedSiteID    string
 }
 

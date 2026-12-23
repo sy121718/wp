@@ -136,7 +136,6 @@ func TestArticleCategoryOnePageListWithDrawers(t *testing.T) {
 				Title:       "行业资讯",
 				Slug:        "news",
 				ArchivePath: "/blog/category/news",
-				PreviewURL:  "/admin/article-categories/preview?projectId=proj-1&id=cat-1",
 				EditPageURL: "/admin/article-categories/detail?projectId=proj-1&id=cat-1",
 			},
 			{
@@ -187,7 +186,6 @@ func TestArticleCategoryOnePageListWithDrawers(t *testing.T) {
 			EntityID:    "cat-1",
 			Kind:        "article_category",
 			ArchivePath: "/blog/news",
-			PreviewURL:  "/admin/article-categories/preview?projectId=proj-1&id=cat-1",
 			Templates: []contentdto.ArticleCategoryTemplateOption{
 				{ID: "tpl-1", Name: "资讯画报模板"},
 			},

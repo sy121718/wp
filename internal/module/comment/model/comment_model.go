@@ -27,6 +27,12 @@ type Entity struct {
 
 	Body string `gorm:"column:body"`
 
+	Rating *int `gorm:"column:rating"`
+
+	VerifiedPurchase bool `gorm:"column:verified_purchase"`
+
+	Locale string `gorm:"column:locale"`
+
 	Status string `gorm:"column:status"`
 
 	AuthorIPHash string `gorm:"column:author_ip_hash"`
@@ -156,6 +162,8 @@ func (m *Model) GetByID(ctx context.Context, projectID string, id int64) (e *Ent
 type ReviewQuery struct {
 	ProjectID string
 
+	IDs []int64
+
 	Statuses []string
 
 	EntityType  string
@@ -163,6 +171,9 @@ type ReviewQuery struct {
 
 	// EntityIDs 是「按对象关键词解析出来的候选 id」；非空时只保留这些对象的评论。
 	EntityIDs []string
+
+	Rating       *int
+	VerifiedOnly bool
 
 	Keyword string
 
@@ -175,6 +186,9 @@ func (m *Model) ListForReview(ctx context.Context, q ReviewQuery) (list []*Entit
 		base := func() *gorm.DB {
 			db := tx.WithContext(ctx).Model(&Entity{}).
 				Where("project_id = ? AND deleted_at IS NULL", q.ProjectID)
+			if len(q.IDs) > 0 {
+				db = db.Where("id IN ?", q.IDs)
+			}
 			if len(q.Statuses) > 0 {
 				db = db.Where("status IN ?", q.Statuses)
 			}
@@ -185,6 +199,12 @@ func (m *Model) ListForReview(ctx context.Context, q ReviewQuery) (list []*Entit
 			}
 			if len(q.EntityIDs) > 0 {
 				db = db.Where("entity_id IN ?", q.EntityIDs)
+			}
+			if q.Rating != nil && *q.Rating >= 1 && *q.Rating <= 5 {
+				db = db.Where("rating = ?", *q.Rating)
+			}
+			if q.VerifiedOnly {
+				db = db.Where("verified_purchase = true")
 			}
 			if kw := strings.TrimSpace(q.Keyword); kw != "" {
 
@@ -271,6 +291,46 @@ func (m *Model) UpdateStatusGroups(ctx context.Context, projectID string, groups
 		return nil
 	})
 	return affected, err
+}
+
+// RatingCounts 聚合指定实体已过审评论的 1..5 星分布计数。
+func (m *Model) RatingCounts(ctx context.Context, projectID, entityType, entityID string) (map[int]int, error) {
+	out := make(map[int]int, 5)
+	type row struct {
+		Rating int `gorm:"column:rating"`
+		N      int `gorm:"column:n"`
+	}
+	var rows []row
+	err := m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&Entity{}).
+			Select("rating, COUNT(*)::int AS n").
+			Where("project_id = ? AND entity_type = ? AND entity_id = ? AND status = ? AND rating IS NOT NULL AND deleted_at IS NULL",
+				projectID, entityType, entityID, commentenums.StatusApproved).
+			Group("rating").
+			Scan(&rows).Error
+	})
+	if err != nil {
+		return out, err
+	}
+	for _, r := range rows {
+		if r.Rating >= 1 && r.Rating <= 5 {
+			out[r.Rating] = r.N
+		}
+	}
+	return out, nil
+}
+
+// ListByIDs 按工程与主键批量读取未删除评论（审核后触发同步钩子用）。
+func (m *Model) ListByIDs(ctx context.Context, projectID string, ids []int64) (list []*Entity, err error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	err = m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&Entity{}).
+			Where("project_id = ? AND id IN ? AND deleted_at IS NULL", projectID, ids).
+			Find(&list).Error
+	})
+	return list, err
 }
 
 func escapeLike(s string) string {

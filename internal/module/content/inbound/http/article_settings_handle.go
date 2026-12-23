@@ -74,7 +74,7 @@ func (h *Handle) ArticleSettingsSave(c *web.Ctx) {
 		return
 	}
 	if serr := h.svc.SaveContentSettings(c.Request().Context(), strings.TrimSpace(form.ProjectID),
-		&contentdto.ContentSettingsResp{ArticlePageSize: size},
+		&contentdto.ContentSettingsResp{ArticlePageSize: size, AllowComments: form.AllowComments == "1"},
 		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c)); serr != nil {
 		pageview.FailScene(c, articleSettingsErrScene, serr)
 		return

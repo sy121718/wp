@@ -216,6 +216,9 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 	pages.GET("/articles",
 		mw.PageAuthz("/api/content/list"),
 		articlePages.ArticlesPage).Name("admin.content.index")
+	pages.GET("/articles/export",
+		mw.PageAuthz("/api/content/export"),
+		articlePages.ArticlesExport).Name("admin.content.export")
 
 	pages.GET("/articles/stale/drawer", mw.CasbinMiddlewareForPath("/api/content/list"),
 		articlePages.ArticleStaleDrawer).Name("admin.content.staleDrawer")

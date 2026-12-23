@@ -46,7 +46,7 @@ func (s *stubCommentService) AdminList(context.Context, *commentdto.AdminListReq
 func (s *stubCommentService) Review(context.Context, *commentdto.ReviewReq) (*commentdto.ReviewResp, error) {
 	return nil, nil
 }
-func (s *stubCommentService) EntityTypeLabels(func(string, string) string) []commentdto.EntityType {
+func (s *stubCommentService) EntityTypeLabels() []commentdto.EntityType {
 	return nil
 }
 func (s *stubCommentService) IsRegisteredEntityType(string) bool { return true }

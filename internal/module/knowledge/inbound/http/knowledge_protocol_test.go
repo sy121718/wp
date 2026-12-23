@@ -75,6 +75,9 @@ func TestBuildSpaceHTTPFragmentAndStatusJSON(t *testing.T) {
 	}
 	projectID, spaceID := seedProtocolSpace(t, db)
 	provider := queue.NewPostgresProvider(db)
+	if err := provider.Init(queue.Config{Enabled: true, Provider: "postgres", RunWorker: false}); err != nil {
+		t.Fatalf("初始化 PG 队列失败: %v", err)
+	}
 	restore := queue.UseProvider(provider)
 	defer restore()
 	svc := knowledgeservice.New(db, nil)

@@ -77,6 +77,15 @@ func buildPublicSubmitReq(c *web.Ctx, req *commentdto.PublicSubmitReq, pepper st
 			visitorID = id
 		}
 	}
+	locale := strings.TrimSpace(req.Locale)
+	if locale == "" && c != nil && c.Request() != nil {
+		if al := strings.TrimSpace(c.Request().Header.Get("Accept-Language")); al != "" {
+			if idx := strings.IndexAny(al, ",;"); idx > 0 {
+				al = al[:idx]
+			}
+			locale = strings.TrimSpace(al)
+		}
+	}
 	return &commentdto.SubmitReq{
 		ProjectID:  strings.TrimSpace(req.ProjectID),
 		EntityType: strings.TrimSpace(req.EntityType),
@@ -84,6 +93,8 @@ func buildPublicSubmitReq(c *web.Ctx, req *commentdto.PublicSubmitReq, pepper st
 		UserID:     visitorID,
 		ParentID:   req.ParentID,
 		Body:       req.Body,
+		Rating:     req.Rating,
+		Locale:     locale,
 		IPHash:     hashClientIP(pepper, c.ClientIP()),
 	}
 }

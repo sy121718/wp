@@ -87,6 +87,10 @@ const (
 	ErrNothingSelected = "ErrCmtNoneSel"
 
 	ErrParentInvalid = "ErrCmtParentBad"
+
+	ErrCommentsClosed = "ErrCmtClosed"
+
+	ErrRatingInvalid = "ErrCmtBadRate"
 )
 
 const (

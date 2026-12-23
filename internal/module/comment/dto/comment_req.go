@@ -30,6 +30,10 @@ type SubmitReq struct {
 
 	Body string
 
+	Rating *int
+
+	Locale string
+
 	IPHash string
 }
 
@@ -40,10 +44,14 @@ type PublicSubmitReq struct {
 	EntityID   string `json:"entityId"`
 	ParentID   int64  `json:"parentId"`
 	Body       string `json:"body"`
+	Rating     *int   `json:"rating"`
+	Locale     string `json:"locale"`
 }
 
 type AdminListReq struct {
 	ProjectID string `json:"projectId" form:"projectId"`
+
+	IDs []int64 `json:"-" form:"-"`
 
 	Status   string   `json:"status" form:"-"`
 	Statuses []string `json:"statuses" form:"status"`
@@ -57,6 +65,9 @@ type AdminListReq struct {
 	// EntityIDs 是「按实体关键词解析出来的候选 id 集合」：服务层已把关键词翻成 id，
 	// model 只做包含匹配，不再自己解释标题。
 	EntityIDs []string `json:"-" form:"-"`
+
+	Rating       *int `json:"rating" form:"rating"`
+	VerifiedOnly bool `json:"verifiedOnly" form:"verifiedOnly"`
 
 	Keyword  string `json:"keyword" form:"keyword"`
 	Page     int    `json:"page" form:"page"`

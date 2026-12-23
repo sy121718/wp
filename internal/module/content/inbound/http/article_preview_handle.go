@@ -368,11 +368,10 @@ func articleImportBlockView(h *Handle, item *contentdto.ContentResp, id string,
 		defaultPath = articleImportPathPrefix + slug
 	}
 	return contentdto.ArticleImportBlockResp{
-		ImportAvailable:     true,
-		ImportProjects:      projectOptions,
-		ImportDefaultPath:   defaultPath,
-		ImportHasPublished:  articleStr(itemData(item), "body") != "",
-		ImportPreviewTarget: "#article-import-result",
+		ImportAvailable:    true,
+		ImportProjects:     projectOptions,
+		ImportDefaultPath:  defaultPath,
+		ImportHasPublished: articleStr(itemData(item), "body") != "",
 	}
 }
 

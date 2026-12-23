@@ -37,13 +37,6 @@ func articleCategoryArchivePath(slug string) string {
 	return "/blog/category/" + s
 }
 
-func articleCategoryPreviewURL(projectID, catID string) string {
-	q := url.Values{}
-	q.Set("projectId", projectID)
-	q.Set("id", catID)
-	return "/admin/article-categories/preview?" + q.Encode()
-}
-
 func articleCategoryEditPageURL(projectID, catID string) string {
 	q := url.Values{}
 	q.Set("projectId", projectID)
@@ -152,7 +145,6 @@ func (h *Handle) buildArticleCategoryRow(ctx context.Context, projectID string, 
 		FeaturedImage: articleStr(cat.Data, "featuredImage"),
 		SortOrder:     articleInt(cat.Data, "sortOrder"),
 		ArticleCount:  counts[cat.ID],
-		PreviewURL:    articleCategoryPreviewURL(projectID, cat.ID),
 		EditPageURL:   articleCategoryEditPageURL(projectID, cat.ID),
 		ParentID:      articleStr(cat.Data, "parentId"),
 		ParentTitle:   parentTitle,
@@ -365,11 +357,6 @@ func (h *Handle) buildArticleCategoryLanding(ctx context.Context, projectID, cat
 		EntityID:    catID,
 		Kind:        "article_category",
 		ArchivePath: articleCategoryArchivePath(slug),
-		PreviewURL:  articleCategoryPreviewURL(projectID, catID),
-		ApplyURL:    "/admin/article-categories/apply-template",
-		PublishURL:  "/admin/article-categories/publish",
-		VisualURL:   "/admin/article-categories/visual",
-		ResetURL:    "/admin/article-categories/reset-archive",
 	}
 	if h.publishInstances == nil || h.tpl == nil || catID == "" {
 		return view

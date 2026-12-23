@@ -25,10 +25,33 @@ type Service struct {
 
 	policy commentcontract.EntityPolicy
 
+	reviewHook commentcontract.ReviewHook
+
+	authors commentcontract.AuthorNameReader
+
 	identityLimiter *submitLimiter
 	sourceLimiter   *submitLimiter
 
 	now func() time.Time
+}
+
+// CommentLinkDeps 是评论模块的可选晚接依赖（评分同步钩子与作者名只读端口）。
+type CommentLinkDeps struct {
+	ReviewHook commentcontract.ReviewHook
+	Authors    commentcontract.AuthorNameReader
+}
+
+// Link 接齐评论模块的可选端口；nil 字段不覆盖已接好的端口。
+func (s *Service) Link(d CommentLinkDeps) {
+	if s == nil {
+		return
+	}
+	if d.ReviewHook != nil {
+		s.reviewHook = d.ReviewHook
+	}
+	if d.Authors != nil {
+		s.authors = d.Authors
+	}
 }
 
 var (
@@ -61,14 +84,10 @@ func (s *Service) IsRegisteredEntityType(entityType string) bool {
 	return ok
 }
 
-func (s *Service) EntityTypeLabels(tr func(key, fallback string) string) []commentdto.EntityType {
+func (s *Service) EntityTypeLabels() []commentdto.EntityType {
 	out := make([]commentdto.EntityType, 0, len(s.entityTypes))
 	for _, et := range s.entityTypes {
-		label := et.Label.Fallback
-		if tr != nil {
-			label = tr(et.Label.Key, et.Label.Fallback)
-		}
-		out = append(out, commentdto.EntityType{Type: et.Type, Key: et.Label.Key, Label: label})
+		out = append(out, commentdto.EntityType{Type: et.Type, Key: et.Label.Key, Label: et.Label.Fallback})
 	}
 	return out
 }

@@ -1,17 +1,13 @@
 package masterdatadto
 
 type ChangeResp struct {
-	ID              string `json:"id"`
-	ProjectID       string `json:"projectId"`
-	EntityType      string `json:"entityType"`
-	EntityTypeLabel string `json:"entityTypeLabel"`
-	EntityID        string `json:"entityId"`
-
+	ID          string `json:"id"`
+	ProjectID   string `json:"projectId"`
+	EntityType  string `json:"entityType"`
+	EntityID    string `json:"entityId"`
 	EntityLabel string `json:"entityLabel"`
 	Action      string `json:"action"`
-	ActionLabel string `json:"actionLabel"`
 	Field       string `json:"field"`
-	FieldLabel  string `json:"fieldLabel"`
 	OldValue    string `json:"oldValue"`
 	NewValue    string `json:"newValue"`
 	Origin      string `json:"origin"`
@@ -20,24 +16,19 @@ type ChangeResp struct {
 }
 
 type EntityHistoryResp struct {
-	EntityType      string `json:"entityType"`
-	EntityTypeLabel string `json:"entityTypeLabel"`
-	EntityID        string `json:"entityId"`
-	EntityLabel     string `json:"entityLabel"`
-	ChangeCount     int64  `json:"changeCount"`
-	LastAction      string `json:"lastAction"`
-	LastActionLabel string `json:"lastActionLabel"`
-	LastField       string `json:"lastField"`
-	LastFieldLabel  string `json:"lastFieldLabel"`
-	LastOperatorID  string `json:"lastOperatorId"`
-	LastAt          string `json:"lastAt"`
+	EntityType     string `json:"entityType"`
+	EntityID       string `json:"entityId"`
+	EntityLabel    string `json:"entityLabel"`
+	ChangeCount    int64  `json:"changeCount"`
+	LastAction     string `json:"lastAction"`
+	LastField      string `json:"lastField"`
+	LastOperatorID string `json:"lastOperatorId"`
+	LastAt         string `json:"lastAt"`
 }
 
 type EntityTimelineResp struct {
-	EntityType      string `json:"entityType"`
-	EntityTypeLabel string `json:"entityTypeLabel"`
-	EntityID        string `json:"entityId"`
-
+	EntityType  string        `json:"entityType"`
+	EntityID    string        `json:"entityId"`
 	EntityLabel string        `json:"entityLabel"`
 	Total       int64         `json:"total"`
 	Page        int           `json:"page"`

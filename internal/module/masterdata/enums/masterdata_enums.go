@@ -158,10 +158,6 @@ var fieldLabelPairs = map[string]LabelPair{
 	EntityInventorySource + ".sort":          {"mdInvSort", "排序"},
 }
 
-const MsgMasterDataChangesTitle = "MsgMasterChgs"
-
-var PageTitleChanges = LabelPair{MsgMasterDataChangesTitle, "变更记录"}
-
 func FieldLabel(entityType, field string) LabelPair {
 	if pair, ok := fieldLabelPairs[entityType+"."+field]; ok {
 		return pair

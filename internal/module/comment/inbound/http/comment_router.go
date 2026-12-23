@@ -33,6 +33,9 @@ func setupCommentRoutes(api *web.Router, adminPages *web.Router,
 		adminPages.GET("/comments",
 			mw.PageAuthz("/api/comment/list"),
 			handle.CommentsPage).Name("admin.comment.comments")
+		adminPages.GET("/comments/export",
+			mw.PageAuthz("/api/comment/export"),
+			handle.CommentsExport).Name("admin.comment.export")
 	}
 }
 
@@ -43,6 +46,8 @@ type CommentDeps struct {
 
 	EntityTypes          []commentcontract.EntityType
 	Policy               commentcontract.EntityPolicy
+	ReviewHook           commentcontract.ReviewHook
+	Authors              commentcontract.AuthorNameReader
 	PublicReadMiddleware []web.Middleware
 	PublicMiddleware     []web.Middleware
 
@@ -67,8 +72,13 @@ type CommentModule struct {
 
 // NewCommentModule 构造 comment 服务。
 func NewCommentModule(d CommentDeps) *CommentModule {
+	svc := commentservice.NewService(d.Platform.DB, d.EntityTypes, d.Policy)
+	svc.Link(commentservice.CommentLinkDeps{
+		ReviewHook: d.ReviewHook,
+		Authors:    d.Authors,
+	})
 	return &CommentModule{
-		Service:              commentservice.NewService(d.Platform.DB, d.EntityTypes, d.Policy),
+		Service:              svc,
 		platform:             d.Platform,
 		projects:             d.Projects,
 		publicReadMiddleware: d.PublicReadMiddleware,
@@ -89,7 +99,7 @@ func (m *CommentModule) Setup() {
 		handle := NewHandle(m.Service, m.projects, m.lookup)
 		handle.pepper = m.pepper
 		pubRead := p.Router.Group("/api/site/comments", m.publicReadMiddleware...)
-		pubRead.GET("", handle.PublicList)
+		pubRead.GET("", mw.RequestRateLimitMiddleware(90, time.Minute), handle.PublicList)
 		pubWrite := p.Router.Group("/api/site/comments", m.publicMiddleware...)
 		pubWrite.POST("", mw.RequestRateLimitMiddleware(10, time.Minute), handle.PublicSubmit)
 	}

@@ -162,8 +162,8 @@ func (s *Service) EntityTimeline(ctx context.Context, req *masterdatadto.EntityT
 	}
 	page := pagination.ClampPage(args.page, args.size, total)
 	res = &masterdatadto.EntityTimelineResp{
-		EntityType: entityType, EntityTypeLabel: masterdataenums.EntityTypeLabel(entityType).Fallback,
-		EntityID: entityID, Total: total, Page: page, Limit: args.size,
+		EntityType: entityType,
+		EntityID:   entityID, Total: total, Page: page, Limit: args.size,
 		Changes: []*masterdatadto.ChangeResp{},
 	}
 	if total == 0 {
@@ -198,13 +198,13 @@ func toChangeResp(e *masterdatamodel.ChangeEntity) *masterdatadto.ChangeResp {
 	}
 	return &masterdatadto.ChangeResp{
 		ID: e.ID, ProjectID: e.ProjectID,
-		EntityType: e.EntityType, EntityTypeLabel: masterdataenums.EntityTypeLabel(e.EntityType).Fallback,
-		EntityID: e.EntityID, EntityLabel: e.EntityLabel,
-		Action: e.Action, ActionLabel: masterdataenums.ActionLabel(e.Action).Fallback,
-		Field: e.Field, FieldLabel: masterdataenums.FieldLabel(e.EntityType, e.Field).Fallback,
-		OldValue: e.OldValue, NewValue: e.NewValue,
-		Origin: e.Origin, OperatorID: e.OperatorID,
-		CreatedAt: e.CreatedAt.Format(time.RFC3339),
+		EntityType:  e.EntityType,
+		EntityID:    e.EntityID, EntityLabel: e.EntityLabel,
+		Action:      e.Action,
+		Field:       e.Field,
+		OldValue:    e.OldValue, NewValue: e.NewValue,
+		Origin:      e.Origin, OperatorID: e.OperatorID,
+		CreatedAt:   e.CreatedAt.Format(time.RFC3339),
 	}
 }
 
@@ -213,11 +213,11 @@ func toEntityHistoryResp(row *masterdatamodel.EntityHistoryRow) *masterdatadto.E
 		return nil
 	}
 	return &masterdatadto.EntityHistoryResp{
-		EntityType: row.EntityType, EntityTypeLabel: masterdataenums.EntityTypeLabel(row.EntityType).Fallback,
-		EntityID: row.EntityID, EntityLabel: row.EntityLabel,
-		ChangeCount: row.ChangeCount,
-		LastAction:  row.LastAction, LastActionLabel: masterdataenums.ActionLabel(row.LastAction).Fallback,
-		LastField: row.LastField, LastFieldLabel: masterdataenums.FieldLabel(row.EntityType, row.LastField).Fallback,
+		EntityType:     row.EntityType,
+		EntityID:       row.EntityID, EntityLabel: row.EntityLabel,
+		ChangeCount:    row.ChangeCount,
+		LastAction:     row.LastAction,
+		LastField:      row.LastField,
 		LastOperatorID: row.LastOperatorID,
 		LastAt:         row.LastAt.Format(time.RFC3339),
 	}

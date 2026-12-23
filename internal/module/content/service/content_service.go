@@ -48,13 +48,31 @@ type Service struct {
 }
 
 func (s *Service) notifyContentChanged(ctx context.Context, e *contentmodel.Entity) {
-	if s == nil || s.invalidator == nil || e == nil {
+	if e == nil {
 		return
 	}
-	s.invalidator.InvalidateBatch(ctx, []publish.DepKey{
-		publish.DirectContentKey(e.EntityType, e.ID),
-		publish.ContentCollectionKey(e.EntityType),
-	})
+	s.notifyContentsChanged(ctx, []*contentmodel.Entity{e})
+}
+
+func (s *Service) notifyContentsChanged(ctx context.Context, items []*contentmodel.Entity) {
+	if s == nil || s.invalidator == nil || len(items) == 0 {
+		return
+	}
+	keys := make([]publish.DepKey, 0, len(items)+1)
+	seenTypes := make(map[string]struct{}, 2)
+	for _, e := range items {
+		if e == nil {
+			continue
+		}
+		keys = append(keys, publish.DirectContentKey(e.EntityType, e.ID))
+		if _, ok := seenTypes[e.EntityType]; !ok {
+			seenTypes[e.EntityType] = struct{}{}
+			keys = append(keys, publish.ContentCollectionKey(e.EntityType))
+		}
+	}
+	if len(keys) > 0 {
+		s.invalidator.InvalidateBatch(ctx, keys)
+	}
 }
 
 // NewService 构造内容服务：依赖失效端口与内容译文读口都是构造型依赖。
@@ -938,9 +956,7 @@ func (s *Service) BulkDeleteArticles(ctx context.Context, projectID string, rawI
 				Error(werr, "批量删除文章已提交，但撤回物理清理失败（回执保持 pending 待重试）")
 		}
 	}
-	for _, e := range deleted {
-		s.notifyContentChanged(ctx, e)
-	}
+	s.notifyContentsChanged(ctx, deleted)
 	return nil
 }
 
@@ -1033,9 +1049,7 @@ func (s *Service) BulkUpdateArticleCategory(ctx context.Context, projectID strin
 	}); err != nil {
 		return err
 	}
-	for _, e := range updated {
-		s.notifyContentChanged(ctx, e)
-	}
+	s.notifyContentsChanged(ctx, updated)
 	return nil
 }
 
@@ -1128,8 +1142,6 @@ func (s *Service) BulkDeleteArticleCategories(ctx context.Context, projectID str
 	}); err != nil {
 		return err
 	}
-	for _, entity := range deleted {
-		s.notifyContentChanged(ctx, entity)
-	}
+	s.notifyContentsChanged(ctx, deleted)
 	return nil
 }

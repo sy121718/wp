@@ -42,7 +42,7 @@ func (s *stubCommentSvc) Review(context.Context, *commentdto.ReviewReq) (*commen
 	return nil, nil
 }
 
-func (s *stubCommentSvc) EntityTypeLabels(tr func(key, fallback string) string) []commentdto.EntityType {
+func (s *stubCommentSvc) EntityTypeLabels() []commentdto.EntityType {
 	out := make([]commentdto.EntityType, 0, len(s.types))
 	for _, t := range s.types {
 		out = append(out, commentdto.EntityType{Type: t.Type, Key: t.Key, Label: t.Label})

@@ -207,19 +207,21 @@ const (
 )
 
 type commentRow struct {
-	ID          int64
-	Body        string
-	EntityType  string
-	EntityKey   string
-	EntityLabel string
-	EntityID    string
-	UserID      uint64
-	Status      string
-	StatusKey   string
-	StatusFallb string
-
-	StatusClass string
-	CreateTime  string
+	ID               int64
+	Body             string
+	EntityType       string
+	EntityKey        string
+	EntityLabel      string
+	EntityID         string
+	UserID           uint64
+	AuthorName       string
+	Rating           int
+	VerifiedPurchase bool
+	Locale           string
+	Status           string
+	StatusKey        string
+	StatusFallb      string
+	CreateTime       string
 
 	Reviewed string
 	IsReply  bool
@@ -229,20 +231,27 @@ func commentRowOf(entityLabels map[string]commentEntityLabel,
 	item commentdto.AdminItem) commentRow {
 	entity := entityLabels[item.EntityType]
 	pair := commentenums.StatusLabel(item.Status)
+	rating := 0
+	if item.Rating != nil && *item.Rating >= 1 && *item.Rating <= 5 {
+		rating = *item.Rating
+	}
 	row := commentRow{
-		ID:          item.ID,
-		Body:        item.Body,
-		EntityType:  item.EntityType,
-		EntityKey:   entity.Key,
-		EntityLabel: firstNonEmpty(entity.Label, item.EntityType),
-		EntityID:    item.EntityID,
-		UserID:      item.UserID,
-		Status:      item.Status,
-		StatusKey:   pair.Key,
-		StatusFallb: pair.Fallback,
-		StatusClass: commentStatusClass(item.Status),
-		CreateTime:  item.CreateTime.Time().Format("2006-01-02 15:04"),
-		IsReply:     item.IsReply,
+		ID:               item.ID,
+		Body:             item.Body,
+		EntityType:       item.EntityType,
+		EntityKey:        entity.Key,
+		EntityLabel:      firstNonEmpty(entity.Label, item.EntityType),
+		EntityID:         item.EntityID,
+		UserID:           item.UserID,
+		AuthorName:       item.AuthorName,
+		Rating:           rating,
+		VerifiedPurchase: item.VerifiedPurchase,
+		Locale:           item.Locale,
+		Status:           item.Status,
+		StatusKey:        pair.Key,
+		StatusFallb:      pair.Fallback,
+		CreateTime:       item.CreateTime.Time().Format("2006-01-02 15:04"),
+		IsReply:          item.IsReply,
 	}
 	if item.ReviewedAt != nil {
 		when := item.ReviewedAt.Time().Format("2006-01-02 15:04")
@@ -254,19 +263,6 @@ func commentRowOf(entityLabels map[string]commentEntityLabel,
 		}
 	}
 	return row
-}
-
-func commentStatusClass(status string) string {
-	switch status {
-	case commentenums.StatusApproved:
-		return "badge-success"
-	case commentenums.StatusRejected:
-		return "badge-warning"
-	case commentenums.StatusSpam:
-		return "badge-danger"
-	default:
-		return "badge"
-	}
 }
 
 func pickCommentProject(requested string, projects []projectdto.ProjectResp) string {
@@ -317,7 +313,7 @@ func commentEntityOptions(svc commentcontract.CommentService, selected []string)
 	if svc == nil {
 		return out
 	}
-	for _, et := range svc.EntityTypeLabels(nil) {
+	for _, et := range svc.EntityTypeLabels() {
 		_, ok := selectedSet[et.Type]
 		out = append(out, commentdto.CommentOptionResp{
 			Value:      et.Type,
@@ -339,7 +335,7 @@ func commentEntityLabelMap(svc commentcontract.CommentService) map[string]commen
 	if svc == nil {
 		return out
 	}
-	for _, et := range svc.EntityTypeLabels(nil) {
+	for _, et := range svc.EntityTypeLabels() {
 		out[et.Type] = commentEntityLabel{Key: et.Key, Label: et.Label}
 	}
 	return out

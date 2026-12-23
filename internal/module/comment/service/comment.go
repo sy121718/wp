@@ -3,6 +3,7 @@ package commentservice
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"sort"
 	"strconv"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"go_wp/internal/module/comment/dto"
 	"go_wp/internal/module/comment/enums"
 	"go_wp/internal/module/comment/model"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/ratelimit"
 	"go_wp/pkg/utils"
@@ -45,23 +47,100 @@ func (s *Service) ListApproved(ctx context.Context, req *commentdto.ListReq) (re
 	if err != nil {
 		return nil, err
 	}
+	names := s.authorNames(ctx, collectCommentUserIDs(tops, replies))
+	ratingSummary := s.buildRatingSummary(ctx, req.ProjectID, req.EntityType, req.EntityID)
 
 	res = &commentdto.ListResp{
-		Items:    assembleItems(tops, replies),
-		Total:    total,
-		Page:     page,
-		PageSize: pageSize,
-		HasMore:  int64(offset+len(tops)) < total,
+		Items:           assembleItems(tops, replies, names),
+		Total:           total,
+		Page:            page,
+		PageSize:        pageSize,
+		HasMore:         int64(offset+len(tops)) < total,
+		CommentsEnabled: s.commentsEnabled(ctx, req.ProjectID, req.EntityType),
+		RatingSummary:   ratingSummary,
 	}
 	return res, nil
 }
 
-func assembleItems(tops, replies []*commentmodel.Entity) []commentdto.Item {
+func (s *Service) commentsEnabled(ctx context.Context, projectID, entityType string) bool {
+	if s == nil || s.policy == nil {
+		return true
+	}
+	if sw, ok := s.policy.(commentcontract.EntitySwitchPolicy); ok {
+		return sw.CommentsEnabled(ctx, strings.TrimSpace(projectID), strings.TrimSpace(entityType))
+	}
+	return true
+}
+
+func (s *Service) verifyPurchase(ctx context.Context, req *commentdto.SubmitReq) bool {
+	if s == nil || s.policy == nil || req == nil || req.UserID == 0 {
+		return false
+	}
+	if pv, ok := s.policy.(commentcontract.PurchaseVerifier); ok {
+		return pv.VerifyPurchase(ctx, strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.EntityType), strings.TrimSpace(req.EntityID), req.UserID)
+	}
+	return false
+}
+
+func (s *Service) authorNames(ctx context.Context, userIDs []uint64) map[uint64]string {
+	if s == nil || s.authors == nil || len(userIDs) == 0 {
+		return nil
+	}
+	names, err := s.authors.DisplayNamesByIDs(ctx, userIDs)
+	if err != nil {
+		return nil
+	}
+	return names
+}
+
+func collectCommentUserIDs(groups ...[]*commentmodel.Entity) []uint64 {
+	seen := make(map[uint64]struct{})
+	out := make([]uint64, 0)
+	for _, g := range groups {
+		for _, e := range g {
+			if e == nil || e.UserID == 0 {
+				continue
+			}
+			if _, ok := seen[e.UserID]; ok {
+				continue
+			}
+			seen[e.UserID] = struct{}{}
+			out = append(out, e.UserID)
+		}
+	}
+	return out
+}
+
+func (s *Service) buildRatingSummary(ctx context.Context, projectID, entityType, entityID string) *commentdto.RatingSummary {
+	counts, err := s.model.RatingCounts(ctx, projectID, entityType, entityID)
+	if err != nil || len(counts) == 0 {
+		return nil
+	}
+	total, weighted := 0, 0
+	for star := 1; star <= 5; star++ {
+		c := counts[star]
+		total += c
+		weighted += star * c
+	}
+	if total == 0 {
+		return nil
+	}
+	tiers := make([]commentdto.RatingTier, 0, 5)
+	for star := 5; star >= 1; star-- {
+		c := counts[star]
+		pct := (c*100 + total/2) / total
+		tiers = append(tiers, commentdto.RatingTier{Stars: star, Count: c, Pct: pct})
+	}
+	avg := float64(int(float64(weighted)*10/float64(total)+0.5)) / 10.0
+	return &commentdto.RatingSummary{Average: avg, Total: total, Tiers: tiers}
+}
+
+func assembleItems(tops, replies []*commentmodel.Entity, names map[uint64]string) []commentdto.Item {
 	out := make([]commentdto.Item, 0, len(tops))
 	index := make(map[int64]int, len(tops))
 	for _, top := range tops {
 		index[top.ID] = len(out)
-		out = append(out, itemOf(top, false))
+		out = append(out, itemOf(top, false, names))
 	}
 	for _, reply := range replies {
 		if reply.ParentID == nil {
@@ -70,23 +149,31 @@ func assembleItems(tops, replies []*commentmodel.Entity) []commentdto.Item {
 		pos, ok := index[*reply.ParentID]
 		if !ok {
 
-			out = append(out, itemOf(reply, true))
+			out = append(out, itemOf(reply, true, names))
 			continue
 		}
-		out[pos].Replies = append(out[pos].Replies, itemOf(reply, true))
+		out[pos].Replies = append(out[pos].Replies, itemOf(reply, true, names))
 	}
 	return out
 }
 
-func itemOf(e *commentmodel.Entity, isReply bool) commentdto.Item {
+func itemOf(e *commentmodel.Entity, isReply bool, names map[uint64]string) commentdto.Item {
 	if e == nil {
 		return commentdto.Item{}
 	}
+	var rating *int
+	if e.Rating != nil && *e.Rating >= 1 && *e.Rating <= 5 {
+		r := *e.Rating
+		rating = &r
+	}
 	return commentdto.Item{
-		ID:        e.ID,
-		Body:      e.Body,
-		IsReply:   isReply,
-		CreatedAt: jsonTime(e.CreateTime),
+		ID:               e.ID,
+		AuthorName:       names[e.UserID],
+		Body:             e.Body,
+		Rating:           rating,
+		VerifiedPurchase: e.VerifiedPurchase,
+		IsReply:          isReply,
+		CreatedAt:        jsonTime(e.CreateTime),
 	}
 }
 
@@ -98,7 +185,12 @@ func (s *Service) AdminList(ctx context.Context, req *commentdto.AdminListReq) (
 	if err = s.validateProject(req.ProjectID); err != nil {
 		return nil, err
 	}
-	q := commentmodel.ReviewQuery{ProjectID: strings.TrimSpace(req.ProjectID)}
+	q := commentmodel.ReviewQuery{
+		ProjectID:    strings.TrimSpace(req.ProjectID),
+		IDs:          req.IDs,
+		Rating:       req.Rating,
+		VerifiedOnly: req.VerifiedOnly,
+	}
 	for _, st := range utils.MergeTrimmed(req.Status, req.Statuses) {
 		if !commentenums.IsValidStatus(st) {
 			return nil, errParam(commentenums.ErrInvalidParam)
@@ -131,9 +223,10 @@ func (s *Service) AdminList(ctx context.Context, req *commentdto.AdminListReq) (
 	if err != nil {
 		return nil, err
 	}
+	names := s.authorNames(ctx, collectCommentUserIDs(rows))
 	items := make([]commentdto.AdminItem, 0, len(rows))
 	for _, row := range rows {
-		items = append(items, adminItemOf(row))
+		items = append(items, adminItemOf(row, names))
 	}
 	return &commentdto.AdminListResp{
 		Items:    items,
@@ -143,19 +236,28 @@ func (s *Service) AdminList(ctx context.Context, req *commentdto.AdminListReq) (
 	}, nil
 }
 
-func adminItemOf(e *commentmodel.Entity) commentdto.AdminItem {
+func adminItemOf(e *commentmodel.Entity, names map[uint64]string) commentdto.AdminItem {
 	if e == nil {
 		return commentdto.AdminItem{}
 	}
+	var rating *int
+	if e.Rating != nil && *e.Rating >= 1 && *e.Rating <= 5 {
+		r := *e.Rating
+		rating = &r
+	}
 	item := commentdto.AdminItem{
-		ID:         e.ID,
-		Body:       e.Body,
-		EntityType: e.EntityType,
-		EntityID:   e.EntityID,
-		UserID:     e.UserID,
-		Status:     e.Status,
-		CreateTime: jsonTime(e.CreateTime),
-		IsReply:    e.ParentID != nil,
+		ID:               e.ID,
+		Body:             e.Body,
+		EntityType:       e.EntityType,
+		EntityID:         e.EntityID,
+		UserID:           e.UserID,
+		AuthorName:       names[e.UserID],
+		Rating:           rating,
+		VerifiedPurchase: e.VerifiedPurchase,
+		Locale:           e.Locale,
+		Status:           e.Status,
+		CreateTime:       jsonTime(e.CreateTime),
+		IsReply:          e.ParentID != nil,
 	}
 	if e.ReviewedAt != nil {
 		item.ReviewedAt = jsonTimePtr(e.ReviewedAt)
@@ -199,22 +301,33 @@ func (s *Service) Submit(ctx context.Context, req *commentdto.SubmitReq) (res *c
 		return nil, err
 	}
 
+	rating, err := normalizeRating(req.Rating, parentID)
+	if err != nil {
+		return nil, err
+	}
+
 	if err = s.checkPolicy(ctx, req); err != nil {
 		return nil, err
 	}
 
+	verifiedPurchase := s.verifyPurchase(ctx, req)
+	locale := normalizeCommentLocale(req.Locale)
+
 	now := s.now()
 	row := &commentmodel.Entity{
-		ProjectID:    strings.TrimSpace(req.ProjectID),
-		EntityType:   strings.TrimSpace(req.EntityType),
-		EntityID:     strings.TrimSpace(req.EntityID),
-		UserID:       req.UserID,
-		ParentID:     parentID,
-		Body:         body,
-		Status:       commentenums.StatusPending,
-		AuthorIPHash: strings.TrimSpace(req.IPHash),
-		CreateTime:   now,
-		UpdateTime:   now,
+		ProjectID:        strings.TrimSpace(req.ProjectID),
+		EntityType:       strings.TrimSpace(req.EntityType),
+		EntityID:         strings.TrimSpace(req.EntityID),
+		UserID:           req.UserID,
+		ParentID:         parentID,
+		Body:             body,
+		Rating:           rating,
+		VerifiedPurchase: verifiedPurchase,
+		Locale:           locale,
+		Status:           commentenums.StatusPending,
+		AuthorIPHash:     strings.TrimSpace(req.IPHash),
+		CreateTime:       now,
+		UpdateTime:       now,
 	}
 	if err = s.model.TransactionScoped(ctx, row.ProjectID, func(tx *gorm.DB) error {
 		return s.model.InsertTx(ctx, tx, row)
@@ -360,6 +473,7 @@ func (s *Service) Review(ctx context.Context, req *commentdto.ReviewReq) (res *c
 			Error(err, "批量审核写入失败")
 		return nil, err
 	}
+	s.notifyReviewedHook(ctx, req.ProjectID, targets)
 	status := ""
 	if len(labels) == 1 {
 		status = sortedKeys(labels)[0]
@@ -371,6 +485,63 @@ func (s *Service) Review(ctx context.Context, req *commentdto.ReviewReq) (res *c
 		With("affected", affected).
 		Info("批量审核完成")
 	return &commentdto.ReviewResp{Affected: affected, Status: status}, nil
+}
+
+func (s *Service) notifyReviewedHook(ctx context.Context, projectID string, targets []commentdto.ReviewTarget) {
+	if s == nil || s.reviewHook == nil || len(targets) == 0 {
+		return
+	}
+	ids := make([]int64, 0, len(targets))
+	targetStatus := make(map[int64]string, len(targets))
+	for _, t := range targets {
+		ids = append(ids, t.ID)
+		targetStatus[t.ID] = t.Status
+	}
+	rows, err := s.model.ListByIDs(ctx, projectID, ids)
+	if err != nil || len(rows) == 0 {
+		return
+	}
+	events := make([]commentcontract.ReviewedEvent, 0, len(rows))
+	for _, r := range rows {
+		st := r.Status
+		if want, ok := targetStatus[r.ID]; ok {
+			st = want
+		}
+		events = append(events, commentcontract.ReviewedEvent{
+			CommentID:  r.ID,
+			ProjectID:  r.ProjectID,
+			EntityType: r.EntityType,
+			EntityID:   r.EntityID,
+			Rating:     r.Rating,
+			Status:     st,
+		})
+	}
+	if herr := s.reviewHook.OnCommentReviewed(ctx, events); herr != nil {
+		logger.Scene(errScene).Error(herr, "评论审核后联动钩子执行失败")
+	}
+}
+
+func normalizeRating(raw *int, parentID *int64) (*int, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	// 回复评论不支持附带星级；顶层评论星级必须在 1..5 之间。
+	if parentID != nil {
+		return nil, errParam(commentenums.ErrRatingInvalid)
+	}
+	if *raw < 1 || *raw > 5 {
+		return nil, errParam(commentenums.ErrRatingInvalid)
+	}
+	v := *raw
+	return &v, nil
+}
+
+func normalizeCommentLocale(raw string) string {
+	v := strings.TrimSpace(raw)
+	if len(v) > 16 {
+		v = v[:16]
+	}
+	return v
 }
 
 // ApprovedCounts 批量交「每实体已通过评论数」，列表页一屏只查一次。
@@ -442,10 +613,10 @@ func (l *submitLimiter) allow(key string) bool {
 
 func (s *Service) checkSubmitRate(userID uint64, ipHash string) error {
 	if !s.identityLimiter.allow("u:" + strconv.FormatUint(userID, 10)) {
-		return errParam(commentenums.ErrRateLimited)
+		return facing.WithStatus(commentenums.Err(commentenums.ErrRateLimited), http.StatusTooManyRequests)
 	}
 	if ipHash != "" && !s.sourceLimiter.allow("ip:"+ipHash) {
-		return errParam(commentenums.ErrRateLimited)
+		return facing.WithStatus(commentenums.Err(commentenums.ErrRateLimited), http.StatusTooManyRequests)
 	}
 	return nil
 }

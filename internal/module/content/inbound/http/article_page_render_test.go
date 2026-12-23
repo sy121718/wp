@@ -37,7 +37,8 @@ func articleLayoutData(anyView any) map[string]any {
 			m = method[0]
 		}
 		switch m + " " + path {
-		case "POST /api/content/create", "POST /api/content/update", "POST /api/content/delete":
+		case "POST /api/content/create", "POST /api/content/update", "POST /api/content/delete",
+			"POST /api/presentation/create", "POST /api/presentation/rebuild", "POST /api/presentation/update-url":
 			return true
 		}
 		return false
@@ -53,7 +54,15 @@ func renderAdminTemplate(t *testing.T, name string, data map[string]any) string 
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
-			return method == http.MethodPost && (path == "/api/content/create" || path == "/api/content/update" || path == "/api/content/delete")
+			if method != http.MethodPost {
+				return false
+			}
+			switch path {
+			case "/api/content/create", "/api/content/update", "/api/content/delete",
+				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url":
+				return true
+			}
+			return false
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
@@ -135,7 +144,15 @@ func TestArticlesPageKeywordFiltersBeforePagination(t *testing.T) {
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
-			return method == http.MethodPost && (path == "/api/content/create" || path == "/api/content/update" || path == "/api/content/delete")
+			if method != http.MethodPost {
+				return false
+			}
+			switch path {
+			case "/api/content/create", "/api/content/update", "/api/content/delete",
+				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url":
+				return true
+			}
+			return false
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
@@ -176,7 +193,15 @@ func TestArticlesPageKeywordNoMatches(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
-			return method == http.MethodPost && (path == "/api/content/create" || path == "/api/content/update" || path == "/api/content/delete")
+			if method != http.MethodPost {
+				return false
+			}
+			switch path {
+			case "/api/content/create", "/api/content/update", "/api/content/delete",
+				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url":
+				return true
+			}
+			return false
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
@@ -365,7 +390,15 @@ func TestArticleScorePanelRendersFragment(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
-			return method == http.MethodPost && (path == "/api/content/create" || path == "/api/content/update" || path == "/api/content/delete")
+			if method != http.MethodPost {
+				return false
+			}
+			switch path {
+			case "/api/content/create", "/api/content/update", "/api/content/delete",
+				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url":
+				return true
+			}
+			return false
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
@@ -405,7 +438,8 @@ func TestArticleSeoDrawerFragmentRenders(t *testing.T) {
 		SerpTitle: "标题", SerpURL: "/blog/hello-world", SerpDesc: "描述"}
 	body := renderAdminTemplate(t, "admin/content/drawers/article_seo_drawer.html", map[string]any{
 		"Score": score, "IsNew": false,
-		"t": func(_, fallback string) string { return fallback },
+		"t":         func(_, fallback string) string { return fallback },
+		"canAccess": func(...string) bool { return true },
 	})
 	for _, want := range []string{
 
@@ -489,7 +523,15 @@ func TestArticlesPageStatusFilterInForm(t *testing.T) {
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	pageview.SetAdminPort(pageview.AdminPort{
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
-			return method == http.MethodPost && (path == "/api/content/create" || path == "/api/content/update" || path == "/api/content/delete")
+			if method != http.MethodPost {
+				return false
+			}
+			switch path {
+			case "/api/content/create", "/api/content/update", "/api/content/delete",
+				"/api/presentation/create", "/api/presentation/rebuild", "/api/presentation/update-url":
+				return true
+			}
+			return false
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })

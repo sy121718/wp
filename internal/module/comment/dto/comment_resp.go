@@ -3,34 +3,58 @@ package commentdto
 import "go_wp/pkg/utils"
 
 type Item struct {
-	ID int64
+	ID int64 `json:"id"`
 
-	Body string
+	AuthorName string `json:"authorName,omitempty"`
 
-	IsReply bool
+	Body string `json:"body"`
 
-	CreatedAt utils.JSONTime
+	Rating *int `json:"rating,omitempty"`
 
-	Replies []Item
+	VerifiedPurchase bool `json:"verifiedPurchase,omitempty"`
+
+	IsReply bool `json:"isReply,omitempty"`
+
+	CreatedAt utils.JSONTime `json:"createdAt"`
+
+	Replies []Item `json:"replies,omitempty"`
+}
+
+// RatingTier 是单个星级分档的分布统计。
+type RatingTier struct {
+	Stars int `json:"stars"`
+	Count int `json:"count"`
+	Pct   int `json:"pct"`
+}
+
+// RatingSummary 是某实体已过审评分评论的聚合分布。
+type RatingSummary struct {
+	Average float64      `json:"average"`
+	Total   int          `json:"total"`
+	Tiers   []RatingTier `json:"tiers"`
 }
 
 type ListResp struct {
-	Items []Item
+	Items []Item `json:"items"`
 
-	Total int64
-	Page  int
+	Total int64 `json:"total"`
+	Page  int   `json:"page"`
 
-	PageSize int
+	PageSize int `json:"pageSize"`
 
-	HasMore bool
+	HasMore bool `json:"hasMore"`
+
+	CommentsEnabled bool `json:"commentsEnabled"`
+
+	RatingSummary *RatingSummary `json:"ratingSummary,omitempty"`
 }
 
 type SubmitResp struct {
-	ID int64
+	ID int64 `json:"id"`
 
-	Status string
+	Status string `json:"status"`
 
-	Message string
+	Message string `json:"message"`
 }
 
 // CommentOptionResp 只交枚举值与选中事实；选项文案由模板取词，后端不预取。
@@ -57,13 +81,16 @@ type CommentFilterValues struct {
 }
 
 type AdminItem struct {
-	ID         int64
-	Body       string
-	EntityType string
-	EntityID   string
-
-	UserID uint64
-	Status string
+	ID               int64
+	Body             string
+	EntityType       string
+	EntityID         string
+	UserID           uint64
+	AuthorName       string
+	Rating           *int
+	VerifiedPurchase bool
+	Locale           string
+	Status           string
 
 	CreateTime utils.JSONTime
 
