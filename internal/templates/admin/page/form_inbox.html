@@ -89,7 +89,7 @@
                 {{range _, row := box.Rows}}
                     {{st := "unread"}}{{if isset(row.Status) && row.Status != ""}}{{st = row.Status}}{{end}}
                     <tr>
-                        {{yield tableRowCheck(value=row.ID, selectable=canBulk)}}
+                        <x-row-check :value='row.ID' :selectable='canBulk' />
                         {{if box.PageID == ""}}
                         <td><code>{{row.PagePath}}</code><div class="text-mute text-sm">{{row.Instance}}</div></td>
                         {{end}}
@@ -114,11 +114,11 @@
                         {{end}}
                     </tr>
                 {{else}}
-                    {{yield tableEmptyOpen(cols=dataCols, selectable=canBulk)}}<p class="empty-title">{{if box.PageID != "" && len(box.Forms) == 0}}{{t("formNoneOnPage", "此发布页面没有表单")}}{{else}}{{t("formInboxEmpty", "此表单尚未收到提交")}}{{end}}</p>{{yield tableEmptyClose()}}
+                    <x-empty-cell :cols='dataCols' :selectable='canBulk'><p class="empty-title">{{if box.PageID != "" && len(box.Forms) == 0}}{{t("formNoneOnPage", "此发布页面没有表单")}}{{else}}{{t("formInboxEmpty", "此表单尚未收到提交")}}{{end}}</p></x-empty-cell>
                 {{end}}
         </x-table>
         </form>
-        {{include "../partials/pagination.html" paginationProps(box.Pagination, .["req_path"])}}
+        <x-pagination :page='box.Pagination' :path='.["req_path"]' />
     </x-list-card>
 
     {{if canDelete && len(box.Rows) > 0}}

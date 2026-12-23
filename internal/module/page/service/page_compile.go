@@ -390,8 +390,18 @@ func (s *Service) previewLocaleOptions(ctx context.Context, projectID, currentPa
 }
 
 func (s *Service) CompilePreview(ctx context.Context, docJSON []byte, projectID, currentPath, lang string, canvasFrames bool) (html []byte, err error) {
+	previewPageID := pagecontract.PreviewPageID(ctx)
+	siteID := ""
 	if projectID != "" && s.project != nil {
-		if merged, merr := s.mergeActiveTheme(ctx, projectID, docJSON); merr == nil && len(merged) > 0 {
+		if previewPageID != "" {
+			if row, rerr := s.model.GetByID(ctx, previewPageID, projectID); rerr == nil && row != nil {
+				siteID = strings.TrimSpace(row.SiteID)
+			}
+		}
+		if siteID == "" {
+			siteID = s.defaultSiteIDOf(ctx, projectID)
+		}
+		if merged, merr := s.mergeAppearanceForSite(ctx, projectID, siteID, docJSON); merr == nil && len(merged) > 0 {
 			docJSON = merged
 		}
 	}
@@ -412,8 +422,7 @@ func (s *Service) CompilePreview(ctx context.Context, docJSON []byte, projectID,
 	// 局部替换与节点删除时才能只动属于自己的那一段。
 	extra = append(extra, builder.WithNodeStyles())
 	extra = append(extra, s.previewLocaleOptions(ctx, projectID, currentPath, lang)...)
-	previewPageID := pagecontract.PreviewPageID(ctx)
-	html, err = s.compileDocument(ctx, page, projectID, "", currentPath, previewPageID, buildLang(lang), nil, false,
+	html, err = s.compileDocument(ctx, page, projectID, siteID, currentPath, previewPageID, buildLang(lang), nil, false,
 		builder.CompileModePreview, nil, nil, extra...)
 	if err != nil {
 		if errors.Is(err, errCompileFailed) {

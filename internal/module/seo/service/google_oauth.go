@@ -309,16 +309,28 @@ func (s *Service) encryptGoogleCredentials(creds googleCredentials) (string, err
 }
 
 func (s *Service) saveGoogleConnection(ctx context.Context, conn *seomodel.Connection, creds googleCredentials, status string) error {
-	cipherText, err := s.encryptGoogleCredentials(creds)
+	updated, err := s.saveGoogleConnectionCAS(ctx, conn, creds, status)
 	if err != nil {
 		return err
+	}
+	if !updated {
+		return seoenums.Err(seoenums.ErrJobState)
+	}
+	return nil
+}
+
+func (s *Service) saveGoogleConnectionCAS(ctx context.Context, conn *seomodel.Connection, creds googleCredentials, status string) (bool, error) {
+	cipherText, err := s.encryptGoogleCredentials(creds)
+	if err != nil {
+		return false, err
 	}
 	public := conn.PublicConfig
 	if public == nil {
 		public = seomodel.JSONMap{}
 	}
 	now := s.now()
-	return s.m.UpsertConnection(ctx, &seomodel.Connection{
+	next := &seomodel.Connection{
+		ID:                   conn.ID,
 		Provider:             seoenums.ProviderGoogle,
 		AccountEmail:         conn.AccountEmail,
 		PublicConfig:         public,
@@ -326,7 +338,16 @@ func (s *Service) saveGoogleConnection(ctx context.Context, conn *seomodel.Conne
 		Status:               status,
 		TokenExpiresAt:       creds.expiryTime(),
 		LastRefreshedAt:      &now,
-	})
+		Version:              conn.Version,
+	}
+	updated, err := s.m.UpdateConnectionCAS(ctx, next)
+	if err != nil {
+		return false, err
+	}
+	if updated {
+		conn.Version = next.Version
+	}
+	return updated, nil
 }
 
 func (s *Service) googleAccessToken(ctx context.Context, conn *seomodel.Connection, creds googleCredentials) (string, error) {
@@ -348,8 +369,30 @@ func (s *Service) googleAccessToken(ctx context.Context, conn *seomodel.Connecti
 	}
 	creds.AccessToken = token.AccessToken
 	creds.AccessExpiry = s.now().Add(time.Duration(token.ExpiresIn) * time.Second).Unix()
-	if err := s.saveGoogleConnection(ctx, conn, creds, seoenums.StatusConnected); err != nil {
+	updated, err := s.saveGoogleConnectionCAS(ctx, conn, creds, seoenums.StatusConnected)
+	if err != nil {
 		return "", err
+	}
+	if !updated {
+		// 并发期间连接可能已被断开或被其他请求刷新；重新读取绝不复活已清除的 refresh token。
+		latest, rerr := s.m.GetConnection(ctx, seoenums.ProviderGoogle)
+		if rerr != nil {
+			return "", rerr
+		}
+		if latest == nil {
+			return "", seoenums.Err(seoenums.ErrNotConnected)
+		}
+		latestCreds, lerr := s.loadGoogleCredentials(latest)
+		if lerr != nil {
+			return "", lerr
+		}
+		if latestCreds.RefreshToken == "" {
+			return "", seoenums.Err(seoenums.ErrNotConnected)
+		}
+		if latestCreds.AccessToken != "" && latestCreds.AccessExpiry > s.now().Add(60*time.Second).Unix() {
+			return latestCreds.AccessToken, nil
+		}
+		return "", seoenums.Err(seoenums.ErrOAuthFail)
 	}
 	return creds.AccessToken, nil
 }

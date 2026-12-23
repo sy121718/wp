@@ -3,9 +3,11 @@ package pubservice
 import (
 	"cmp"
 	"context"
+	"fmt"
 	json "go_wp/pkg/jsonx"
 	publish "go_wp/pkg/publish"
 	"io"
+	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -13,6 +15,12 @@ import (
 	"strings"
 
 	"golang.org/x/net/html"
+	"gorm.io/gorm"
+
+	projectcontract "go_wp/internal/module/project/contract"
+	pubdto "go_wp/internal/module/publication/dto"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
 
 	"go_wp/internal/builder/publish"
 	pubenums "go_wp/internal/module/publication/enums"
@@ -72,7 +80,7 @@ func (s *Service) refreshFeedWithRoutes(ctx context.Context, projectID, baseURL,
 	if s.pageKinds != nil {
 		paths := make([]string, 0, len(routes))
 		for _, rt := range routes {
-			if rt.PresentationID == nil {
+			if rt.PresentationID == nil || strings.TrimSpace(*rt.PresentationID) == "" {
 				paths = append(paths, rt.Path)
 			}
 		}
@@ -107,7 +115,9 @@ func feedItemsWithKinds(dir, baseURL string, routes []pubmodel.RouteEntity, lang
 	cands := make([]pubmodel.RouteEntity, 0, len(routes))
 	for _, rt := range routes {
 		if rt.PresentationID == nil || strings.TrimSpace(*rt.PresentationID) == "" {
-			continue
+			if len(kinds) == 0 || !strings.EqualFold(strings.TrimSpace(kinds[rt.Path]), "article") {
+				continue
+			}
 		}
 		if separate {
 			lang, _, ok := rule.Locate(rt.Path, langs)
@@ -132,11 +142,6 @@ func feedItemsWithKinds(dir, baseURL string, routes []pubmodel.RouteEntity, lang
 	for _, rt := range cands {
 		if len(items) >= limit {
 			break
-		}
-		if len(kinds) > 0 && rt.PresentationID == nil {
-			if kind := strings.TrimSpace(kinds[rt.Path]); kind != "" && !strings.EqualFold(kind, "article") {
-				continue
-			}
 		}
 		file, ok := activeHTMLFile(dir, rt.Path)
 		if !ok {
@@ -415,6 +420,9 @@ func ParseAuditDocument(path string, r io.Reader) (doc AuditDocument, err error)
 	for {
 		tt := z.Next()
 		if tt == html.ErrorToken {
+			if err := z.Err(); err != io.EOF {
+				return AuditDocument{}, err
+			}
 			break
 		}
 		if tt != html.StartTagToken && tt != html.SelfClosingTagToken {
@@ -541,54 +549,68 @@ func linkExists(href string, activePaths map[string]bool) bool {
 }
 
 func CollectActiveDocuments(dir string, activePaths []string) (docs []AuditDocument, err error) {
-	if strings.TrimSpace(dir) == "" || len(activePaths) == 0 {
-		return nil, nil
-	}
-	if _, statErr := os.Stat(dir); statErr != nil {
-		return nil, nil
-	}
 	for _, access := range activePaths {
+		path, err := normalizePath(access)
+		if err != nil || path != access || strings.TrimSpace(dir) == "" {
+			return nil, fmt.Errorf("非法激活路径 %q", access)
+		}
 		file, ok := activeHTMLFile(dir, access)
 		if !ok {
-			continue
+			return nil, fmt.Errorf("激活页面缺少 HTML 产物 %q", access)
 		}
-		f, oerr := os.Open(file)
-		if oerr != nil {
-			continue
+		f, err := os.Open(file)
+		if err != nil {
+			return nil, err
 		}
-		doc, perr := ParseAuditDocument(access, f)
-		f.Close()
-		if perr == nil {
-			docs = append(docs, doc)
+		doc, parseErr := ParseAuditDocument(access, f)
+		closeErr := f.Close()
+		if parseErr != nil {
+			return nil, parseErr
 		}
+		if closeErr != nil {
+			return nil, closeErr
+		}
+		docs = append(docs, doc)
 	}
 	return docs, nil
 }
 
-func (s *Service) RunSEOAudit(ctx context.Context, projectID string) (AuditResult, error) {
-	if strings.TrimSpace(projectID) == "" {
-		return AuditResult{}, pubenums.ErrProjectMissing()
+// SEOAuditService 只审计所选站点自身的激活路由及对应发布空间。
+type SEOAuditService struct {
+	model *pubmodel.Model
+	sites projectcontract.SiteReader
+}
+
+func NewSEOAuditService(db *gorm.DB, sites projectcontract.SiteReader) *SEOAuditService {
+	return &SEOAuditService{model: pubmodel.NewPublicationModel(db), sites: sites}
+}
+
+func (s *SEOAuditService) RunSEOAudit(ctx context.Context, req *pubdto.SeoAuditReq) (AuditResult, error) {
+	if req == nil || req.Project == "" || req.SiteID == "" {
+		return AuditResult{}, facing.WithStatus(pubenums.Err(pubenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	paths, err := s.model.ListActivePaths(ctx, projectID)
+	site, err := s.sites.GetSite(ctx, req.Project, req.SiteID)
 	if err != nil {
 		return AuditResult{}, err
 	}
-	if len(paths) == 0 {
-		return newAuditResult(0, nil), nil
+	if site == nil || site.ProjectID != req.Project || site.ID != req.SiteID {
+		return AuditResult{}, facing.WithStatus(pubenums.Err(enums.ErrNotFound), http.StatusNotFound)
+	}
+	dir, err := publish.SpaceRoot(publish.ActiveRoot(), site.ID)
+	if err != nil {
+		return AuditResult{}, err
+	}
+	paths, err := s.model.ListActivePaths(ctx, site.ProjectID, site.ID)
+	if err != nil {
+		return AuditResult{}, err
 	}
 	active := make(map[string]bool, len(paths))
 	for _, p := range paths {
 		active[p] = true
 	}
-	docs, err := CollectActiveDocuments(publish.ActiveRoot(), paths)
+	docs, err := CollectActiveDocuments(dir, paths)
 	if err != nil {
 		return AuditResult{}, err
 	}
-	mine := make([]AuditDocument, 0, len(docs))
-	for _, d := range docs {
-		if active[d.Path] {
-			mine = append(mine, d)
-		}
-	}
-	return newAuditResult(len(mine), AuditSite(mine, active)), nil
+	return newAuditResult(len(docs), AuditSite(docs, active)), nil
 }

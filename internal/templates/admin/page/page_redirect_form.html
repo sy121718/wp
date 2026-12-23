@@ -18,6 +18,21 @@
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{csrfField()}}
             <input type="hidden" name="project" value="{{.SelectedProject}}">
+            {{selectedSiteID := .SelectedSiteID ?? ""}}
+            {{if isset(.Sites) && len(.Sites) > 1}}
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="form-label req" for="redirect-site">{{t("siteFilterLabel", "站点")}}</label>
+                    <select class="form-select" id="redirect-site" name="siteId" required>
+                        {{range _, s := .Sites}}
+                        <option value="{{s.ID}}"{{if s.ID == selectedSiteID}} selected{{end}}>{{s.Name}} ({{s.Code}})</option>
+                        {{end}}
+                    </select>
+                </div>
+            </div>
+            {{else if selectedSiteID != ""}}
+            <input type="hidden" name="siteId" value="{{selectedSiteID}}">
+            {{end}}
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-label req" for="redirect-source">{{t("redirCreateSrc", "源路径")}}</label>

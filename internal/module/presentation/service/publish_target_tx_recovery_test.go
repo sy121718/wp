@@ -68,7 +68,7 @@ func TestSaveEntityAndTargetsAtomicRollback(t *testing.T) {
 	// 1. 文章创建携跨工程 siteId → 整笔事务回滚，contents 中 0 行。
 	if _, err := contentSvc.Create(ctx, &contentdto.CreateReq{
 		ProjectID: projA.ID, EntityType: "article", Slug: "tx-rollback-art",
-		Data: map[string]any{"title": "应回滚文章"},
+		Data:               map[string]any{"title": "应回滚文章"},
 		TargetSitesPresent: "1", TargetSiteIDs: []string{siteA.ID, foreignSite.ID},
 	}); err == nil {
 		t.Fatalf("跨工程 targetSiteIds 创建文章必须失败并回滚")
@@ -84,7 +84,7 @@ func TestSaveEntityAndTargetsAtomicRollback(t *testing.T) {
 	// 2. 正常创建文章仅投 siteA，再以跨工程 siteId 更新 → 标题与投放均保持原值。
 	art, err := contentSvc.Create(ctx, &contentdto.CreateReq{
 		ProjectID: projA.ID, EntityType: "article", Slug: "tx-ok-art",
-		Data: map[string]any{"title": "原始标题"},
+		Data:               map[string]any{"title": "原始标题"},
 		TargetSitesPresent: "1", TargetSiteIDs: []string{siteA.ID},
 	})
 	if err != nil {
@@ -92,7 +92,7 @@ func TestSaveEntityAndTargetsAtomicRollback(t *testing.T) {
 	}
 	if _, err := contentSvc.Update(ctx, &contentdto.UpdateReq{
 		ProjectID: projA.ID, ID: art.ID,
-		Data: map[string]any{"title": "不应落库的新标题"},
+		Data:               map[string]any{"title": "不应落库的新标题"},
 		TargetSitesPresent: "1", TargetSiteIDs: []string{foreignSite.ID},
 	}); err == nil {
 		t.Fatalf("跨工程 targetSiteIds 更新文章必须失败并回滚")

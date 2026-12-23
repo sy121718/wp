@@ -21,6 +21,8 @@ type TemplateRefRow struct {
 	FromRevision   bool
 	Version        int64
 	FromDependency bool
+	// TemplateID 仅在 FromDependency 为 true 时有值，表示该条依赖行实际命中的模板 id。
+	TemplateID string
 }
 
 // ListTemplateRefRowsTx 在调用方事务内反查页面草稿、历史版本与现行产物依赖里
@@ -58,12 +60,12 @@ func (m *Model) ListTemplateRefRowsTx(ctx context.Context, tx *gorm.DB, projectI
 	var deps []TemplateRefRow
 	if err = tx.WithContext(ctx).
 		Table(tableNamePageDependencies+" AS d").
-		Select("p.id AS page_id, COALESCE(NULLIF(BTRIM(p.draft_document #>> '{settings,seo,title}'), ''), '') AS title, p.draft_path, NULL::jsonb AS document, false AS from_revision, 0::bigint AS version, true AS from_dependency").
+		Select("p.id AS page_id, COALESCE(NULLIF(BTRIM(p.draft_document #>> '{settings,seo,title}'), ''), '') AS title, p.draft_path, NULL::jsonb AS document, false AS from_revision, 0::bigint AS version, true AS from_dependency, REPLACE(d.dependency_key, 'content_template:', '') AS template_id").
 		Joins("JOIN "+tableNamePages+" AS p ON p.id = d.page_id").
 		Where("p.project_id = ? AND p.deleted_at IS NULL", projectID).
 		Where("d.dependency_kind = 'content_template' AND d.dependency_key = ANY(string_to_array(?, ','))", dependencyKeys(templateIDs)).
 		Where("(d.artifact_id IN (p.active_artifact_id, p.staged_artifact_id) OR d.artifact_id IN (SELECT artifact_id FROM " + tableNamePagePublications + " WHERE page_id = p.id UNION SELECT artifact_id FROM " + tableNamePageStagings + " WHERE page_id = p.id))").
-		Order("p.id ASC").Scan(&deps).Error; err != nil {
+		Order("p.id ASC, template_id ASC").Scan(&deps).Error; err != nil {
 		return nil, err
 	}
 

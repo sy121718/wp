@@ -79,6 +79,9 @@ type PageNewPageResp struct {
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 
+	Sites          []projectcontract.SiteResp
+	SelectedSiteID string
+
 	Blueprints []BlueprintOption
 }
 
@@ -227,7 +230,9 @@ type RedirectPageResp struct {
 	CreateFailed bool
 
 	Projects        []RedirectProjectOptionResp
+	Sites           []projectcontract.SiteResp
 	SelectedProject string
+	SelectedSiteID  string
 	FilterKeyword   string
 	FilterStatus    string
 	FilterEnabled   string
@@ -251,7 +256,9 @@ func (r *RedirectPageResp) ComputeHasFilter() bool {
 // RedirectFormDrawerResp 是重定向新建/编辑抽屉的渲染数据。
 type RedirectFormDrawerResp struct {
 	Projects        []RedirectProjectOptionResp
+	Sites           []projectcontract.SiteResp
 	SelectedProject string
+	SelectedSiteID  string
 	IsNew           bool
 	SourcePath      string
 	TargetPath      string
@@ -262,7 +269,9 @@ type RedirectFormDrawerResp struct {
 // RedirectNewPageResp 是重定向新建页的渲染数据。
 type RedirectNewPageResp struct {
 	Projects        []RedirectProjectOptionResp
+	Sites           []projectcontract.SiteResp
 	SelectedProject string
+	SelectedSiteID  string
 	CancelHref      string
 }
 

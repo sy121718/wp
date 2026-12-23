@@ -99,7 +99,7 @@
         </div>
         </form>
         {{if isset(.Pagination)}}
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
         {{end}}
         {{if .Truncated}}
         <p class="stat-note">{{t("pgImpactLead", "（清单只列了前 ")}}{{.Limit}}{{t("pgImpactTail", " 条，其余只有计数；重新构建这些页面后新内容才会出现在访问面。）")}}</p>

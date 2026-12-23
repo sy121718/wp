@@ -11,7 +11,8 @@
 {{canViewDetail := canAccess("/api/page/detail")}}
 {{hasActions := canTranslate || canCancel}}
 {{emptyCols := 3 + (hasActions ? 1 : 0)}}
-<div class="stack">
+<div class="stack" data-write-host>
+    <div data-write-status role="alert" hidden></div>
     {{if .Err.Key != "" || .Err.Fallback != ""}}<p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>{{end}}
 
     {{if len(.Projects) > 1}}
@@ -63,7 +64,10 @@
                         <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/translations/edit?projectId=%s&type=page&entityId=%s&lang=%s", (projectID), (r.PageID), (r.Lang))) }}">{{t("l10nGoTranslate", "去翻译")}}</a>
                         {{end}}
                         {{if canCancel}}
-                        <form method="post" action="{{ route("admin.page.translationMissCancel", "project", projectID) }}">
+                        <form data-write method="post" action="{{ route("admin.page.translationMissCancel", "project", projectID) }}"
+                              hx-post="{{ route("admin.page.translationMissCancel", "project", projectID) }}"
+                              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload>
+                            <div data-write-result hidden></div>
                             <input type="hidden" name="csrf_token" value="{{csrfToken}}">
                             <input type="hidden" name="pageId" value="{{r.PageID}}">
                             <input type="hidden" name="lang" value="{{r.Lang}}">

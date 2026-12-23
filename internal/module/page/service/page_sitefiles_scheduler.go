@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	pipeline "go_wp/internal/builder/publish"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/logger"
 	publish "go_wp/pkg/publish"
 )
@@ -46,9 +47,36 @@ func (s *Service) scheduleSiteFilesRefresh(ctx context.Context, projectID string
 					Error(perr, "站点发布空间解析失败，跳过 sitemap/robots/feed 刷新")
 				continue
 			}
+			cfg := projectcontract.ParseSiteSettings(site.Settings)
+			siteBase := baseURL
+			if d := pipeline.NormalizeSiteBaseURL(site.PrimaryDomain); d != "" {
+				siteBase = d
+			} else if d := pipeline.NormalizeSiteBaseURL(cfg.Domain); d != "" {
+				siteBase = d
+			}
+			siteLangs := langs
+			if len(site.EnabledLangs) > 0 {
+				siteLangs = site.EnabledLangs
+			}
+			siteDefaultLang := defaultLang
+			if d := strings.TrimSpace(site.DefaultLang); d != "" {
+				siteDefaultLang = d
+			}
+			siteMode := mode
+			if m := strings.TrimSpace(cfg.LangURLMode); m != "" {
+				siteMode = m
+			}
+			siteSitemapMode := siteSettings.SitemapMode
+			if sm := strings.TrimSpace(cfg.SitemapMode); sm != "" {
+				siteSitemapMode = sm
+			}
+			siteNotFoundHTML := siteSettings.NotFoundHTML
+			if nf := strings.TrimSpace(cfg.NotFoundHTML); nf != "" {
+				siteNotFoundHTML = nf
+			}
 			// 直接按站调用 RefreshSiteFiles，避免 ScheduleRefreshSiteFiles 按 projectID 去抖时后站覆盖前站。
-			if rerr := s.routes.RefreshSiteFiles(ctx, projectID, baseURL, spaceRoot,
-				langs, defaultLang, mode, siteSettings.SitemapMode, siteSettings.NotFoundHTML); rerr != nil {
+			if rerr := s.routes.RefreshSiteFiles(ctx, projectID, siteBase, spaceRoot,
+				siteLangs, siteDefaultLang, siteMode, siteSitemapMode, siteNotFoundHTML); rerr != nil {
 				logger.Scene("publication").With("project", projectID).With("site", siteID).
 					Error(rerr, "站点级 sitemap/robots/feed 刷新失败")
 			}

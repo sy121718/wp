@@ -1,6 +1,11 @@
 package workbenchdto
 
-import "go_wp/pkg/builder/source"
+import (
+	"errors"
+	"go_wp/pkg/builder/source"
+	"net/url"
+	"strings"
+)
 
 type PreviewStateReq struct {
 	PreviewState source.PreviewState `form:"previewState" binding:"omitempty,oneof=default loading empty unauthenticated validation-error service-error submitting success out-of-stock variant-required forbidden not-found"`
@@ -47,4 +52,12 @@ type DashboardQueryReq struct {
 	From        string `form:"from"`
 	To          string `form:"to"`
 	Project     string `form:"project"`
+}
+
+// BindQuery 拒绝重复或纯空白工程参数，避免显式选择悄然退回跨工程查询。
+func (r *DashboardQueryReq) BindQuery(v url.Values) error {
+	if len(v["project"]) > 1 || (r.Project != "" && strings.TrimSpace(r.Project) == "") {
+		return errors.New("工程参数无效")
+	}
+	return nil
 }

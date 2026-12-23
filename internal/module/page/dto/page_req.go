@@ -53,16 +53,16 @@ type PageListQueryReq struct {
 	Keyword   string   `form:"keyword"`
 	Status    string   `form:"-" `
 	Statuses  []string `form:"status"`
-	Page      string   `form:"page"`
-	Limit     string   `form:"limit"`
+	Page      int      `form:"page"`
+	Limit     int      `form:"limit"`
 }
 
 // PagesStaleQueryReq 是全站待重建清单页的筛选与分页查询参数。
 type PagesStaleQueryReq struct {
 	Project string `form:"project"`
 	Keyword string `form:"keyword"`
-	Page    string `form:"page"`
-	Limit   string `form:"limit"`
+	Page    int    `form:"page"`
+	Limit   int    `form:"limit"`
 }
 
 // PagesStaleRebuildFormReq 是全站待重建清单的批量/按工程重建表单参数。

@@ -3,6 +3,7 @@ package pubhttp
 import (
 	"context"
 	"errors"
+	pubdto "go_wp/internal/module/publication/dto"
 	pubenums "go_wp/internal/module/publication/enums"
 	pubservice "go_wp/internal/module/publication/service"
 	"go_wp/internal/templates"
@@ -19,13 +20,14 @@ import (
 	"go_wp/pkg/web"
 )
 
+const testProject = "11111111-1111-4111-8111-111111111111"
+const testSite = "22222222-2222-4222-8222-222222222222"
 const rawLeak = `<img src=x onerror=alert(1)> & "quote" 'tick' ` + "`backtick`" + ` private-path:/srv/artifacts/secret`
 
-func seoAuditEngine(run func(context.Context, string) (pubservice.AuditResult, error)) *web.Router {
+func seoAuditEngine(run func(context.Context, *pubdto.SeoAuditReq) (pubservice.AuditResult, error)) *web.Router {
 	r := web.New(nil)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
-	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
+	pageview.InstallOnRouter(r)
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	r.Group("").Fragment().POST("/api/publication/seo-audit", NewSeoAuditHandle(run).SeoAudit)
 	return r
@@ -61,38 +63,41 @@ func TestSEOAuditHTMLContract(t *testing.T) {
 		wantProject string
 	}{
 		{
-			name: "合法表单按工程运行", form: url.Values{"project": {"p1"}},
-			result: ok, wantStatus: http.StatusOK, wantIssues: true, wantProject: "p1",
+			name: "合法表单按工程运行", form: url.Values{"project": {testProject}, "siteId": {testSite}},
+			result: ok, wantStatus: http.StatusOK, wantIssues: true, wantProject: testProject,
 		},
 		{
-			name: "没有问题走 clean 档", form: url.Values{"project": {"p1"}},
-			result: clean, wantStatus: http.StatusOK, wantClean: true, wantProject: "p1",
+			name: "没有问题走 clean 档", form: url.Values{"project": {testProject}, "siteId": {testSite}},
+			result: clean, wantStatus: http.StatusOK, wantClean: true, wantProject: testProject,
 		},
 		{
-			name: "缺工程由 service 拒绝", form: url.Values{},
-			runErr: pubenums.ErrProjectMissing(), wantStatus: http.StatusBadRequest, wantProject: "",
+			name: "缺工程由绑定器拒绝", form: url.Values{},
+			wantNoCall: true, wantStatus: http.StatusBadRequest,
 		},
 		{
-			name: "业务错误按声明的状态码", form: url.Values{"project": {"p1"}},
-			runErr: pubenums.ErrProjectMissing(), wantStatus: http.StatusBadRequest, wantProject: "p1",
+			name: "业务错误按声明的状态码", form: url.Values{"project": {testProject}, "siteId": {testSite}},
+			runErr: pubenums.ErrProjectMissing(), wantStatus: http.StatusBadRequest, wantProject: testProject,
 		},
 		{
-			name: "基础设施错误 500 且不泄漏原文", form: url.Values{"project": {"p1"}},
-			runErr: errors.New("open /srv/artifacts: permission denied"), wantStatus: http.StatusInternalServerError, wantProject: "p1",
+			name: "基础设施错误 500 且不泄漏原文", form: url.Values{"project": {testProject}, "siteId": {testSite}},
+			runErr: errors.New("open /srv/artifacts: permission denied"), wantStatus: http.StatusInternalServerError, wantProject: testProject,
 		},
 		{
-			name: "声明了 409 的错误按 409", form: url.Values{"project": {"p1"}},
+			name: "声明了 409 的错误按 409", form: url.Values{"project": {testProject}, "siteId": {testSite}},
 			runErr:     facing.WithStatus(pubenums.Err(pubenums.ErrReceiptPending), http.StatusConflict),
-			wantStatus: http.StatusConflict, wantProject: "p1",
+			wantStatus: http.StatusConflict, wantProject: testProject,
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			var gotProject string
 			callCount := 0
-			run := func(_ context.Context, id string) (pubservice.AuditResult, error) {
+			run := func(_ context.Context, req *pubdto.SeoAuditReq) (pubservice.AuditResult, error) {
 				callCount++
-				gotProject = id
+				gotProject = req.Project
+				if req.SiteID != testSite {
+					t.Fatal("站点未原样传递")
+				}
 				if tc.runErr != nil {
 					return pubservice.AuditResult{}, tc.runErr
 				}
@@ -111,7 +116,7 @@ func TestSEOAuditHTMLContract(t *testing.T) {
 			if !strings.HasPrefix(w.Header().Get("Content-Type"), "text/html") {
 				t.Fatalf("界面响应必须是 HTML，实际 %q", w.Header().Get("Content-Type"))
 			}
-			if callCount != 1 || gotProject != tc.wantProject {
+			if tc.wantNoCall && callCount != 0 || !tc.wantNoCall && callCount != 1 || gotProject != tc.wantProject {
 				t.Fatalf("service 调用次数 = %d，工程 = %q，want %q", callCount, gotProject, tc.wantProject)
 			}
 			body := w.Body.String()
@@ -143,11 +148,11 @@ func TestSEOAuditHTMLContract(t *testing.T) {
 }
 
 func TestSEOAuditEmptyArtifactsRendersEmptyState(t *testing.T) {
-	run := func(context.Context, string) (pubservice.AuditResult, error) {
+	run := func(context.Context, *pubdto.SeoAuditReq) (pubservice.AuditResult, error) {
 		return pubservice.AuditResult{Scanned: 0, Count: 0, Issues: []pubservice.AuditIssue{}}, nil
 	}
 	r := seoAuditEngine(run)
-	req := httptest.NewRequest(http.MethodPost, "/api/publication/seo-audit", strings.NewReader("project=p1"))
+	req := httptest.NewRequest(http.MethodPost, "/api/publication/seo-audit", strings.NewReader("project="+testProject+"&siteId="+testSite))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)

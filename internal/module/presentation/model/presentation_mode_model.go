@@ -58,8 +58,8 @@ func (m *Model) UpdateInstanceModeTx(tx *gorm.DB, projectID, id, renderMode stri
 
 		updates["override_document"] = nil
 	}
-	res := tx.Model(&InstanceEntity{}).Where("id = ? AND project_id = ?", id, projectID)
-	if expectedVersion > 0 {
+	res := tx.Model(&InstanceEntity{}).Where("id = ? AND project_id = ? AND deleted_at IS NULL", id, projectID)
+	if expectedVersion >= 0 {
 		res = res.Where("draft_version = ?", expectedVersion)
 	}
 	res = res.Updates(updates)
@@ -76,7 +76,7 @@ func (m *Model) ClearInstanceModeTx(tx *gorm.DB, projectID, id string, at time.T
 	if err := rls.ScopeTx(tx, projectID); err != nil {
 		return err
 	}
-	return tx.Model(&InstanceEntity{}).Where("id = ? AND project_id = ?", id, projectID).
+	return tx.Model(&InstanceEntity{}).Where("id = ? AND project_id = ? AND deleted_at IS NULL", id, projectID).
 		Updates(map[string]any{
 			"render_mode":       RenderModeTemplate,
 			"override_document": nil,

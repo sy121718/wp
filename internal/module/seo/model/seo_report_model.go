@@ -57,15 +57,20 @@ func (m *Model) CreateReportRun(ctx context.Context, projectID string, run *Repo
 	})
 }
 
-// SetReportRunStatus 更新报告批次状态。
-func (m *Model) SetReportRunStatus(ctx context.Context, projectID string, runID int64, status, errText string) error {
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&ReportRun{}).Where("project_id = ? AND id = ?", projectID, runID).
-			Updates(map[string]any{"status": status, "error": errText, "update_time": time.Now()}).Error
+// SetReportRunStatus 仅在批次仍为 queued/running 时更新状态，避免覆盖已取消/已结束终态。
+func (m *Model) SetReportRunStatus(ctx context.Context, projectID string, runID int64, status, errText string) (bool, error) {
+	var affected int64
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		res := tx.Model(&ReportRun{}).
+			Where("project_id = ? AND id = ? AND status IN ?", projectID, runID, []string{"queued", "running"}).
+			Updates(map[string]any{"status": status, "error": errText, "update_time": time.Now()})
+		affected = res.RowsAffected
+		return res.Error
 	})
+	return affected > 0, err
 }
 
-// FinishReportRun 写入报告结果与终态；缺失来源时 result 可以为空。
+// FinishReportRun 写入报告结果与终态；仅更新 queued/running 批次，不覆盖已取消终态。
 func (m *Model) FinishReportRun(ctx context.Context, projectID string, run *ReportRun) error {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		if len(run.Evidence) == 0 {
@@ -80,7 +85,8 @@ func (m *Model) FinishReportRun(ctx context.Context, projectID string, run *Repo
 		if len(run.Provenance) == 0 {
 			run.Provenance = RawJSON(`{}`)
 		}
-		return tx.Model(&ReportRun{}).Where("project_id = ? AND id = ?", projectID, run.ID).
+		return tx.Model(&ReportRun{}).
+			Where("project_id = ? AND id = ? AND status IN ?", projectID, run.ID, []string{"queued", "running"}).
 			Updates(map[string]any{
 				"status": run.Status, "range_start": run.RangeStart, "range_end": run.RangeEnd,
 				"result": run.Result, "evidence": run.Evidence, "findings": run.Findings,

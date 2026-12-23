@@ -81,6 +81,11 @@ func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) err
 
 // ListPaged 在数据库层完成页面列表的关键词/状态过滤、COUNT 与 LIMIT/OFFSET 分页。
 func (m *Model) ListPaged(ctx context.Context, projectID, themeID, keyword string, statuses []string, offset, limit int) (list []PageEntity, total int64, err error) {
+	return m.ListPagedForSite(ctx, projectID, "", themeID, keyword, statuses, offset, limit)
+}
+
+// ListPagedForSite 在数据库层按工程与可选站点过滤完成页面列表分页。
+func (m *Model) ListPagedForSite(ctx context.Context, projectID, siteID, themeID, keyword string, statuses []string, offset, limit int) (list []PageEntity, total int64, err error) {
 	if strings.TrimSpace(projectID) == "" {
 		return nil, 0, ErrProjectRequired
 	}
@@ -90,9 +95,13 @@ func (m *Model) ListPaged(ctx context.Context, projectID, themeID, keyword strin
 	if offset < 0 {
 		offset = 0
 	}
+	sid := strings.TrimSpace(siteID)
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.WithContext(ctx).Model(&PageEntity{}).Omit("draft_document").
 			Where("deleted_at IS NULL AND project_id = ?", projectID)
+		if sid != "" {
+			q = q.Where("site_id = ?", sid)
+		}
 		if themeID != "" {
 			q = q.Where("theme_id = ? OR theme_id IS NULL", themeID)
 		}
@@ -102,7 +111,6 @@ func (m *Model) ListPaged(ctx context.Context, projectID, themeID, keyword strin
 		}
 		if len(statuses) > 0 {
 			conds := make([]string, 0, len(statuses))
-			args := make([]any, 0, len(statuses))
 			for _, st := range statuses {
 				switch st {
 				case "published":
@@ -115,7 +123,6 @@ func (m *Model) ListPaged(ctx context.Context, projectID, themeID, keyword strin
 					conds = append(conds, "active_artifact_id IS NULL AND staged_artifact_id IS NULL")
 				default:
 					conds = append(conds, "true")
-					_ = args
 				}
 			}
 			if len(conds) > 0 {
@@ -131,8 +138,17 @@ func (m *Model) ListPaged(ctx context.Context, projectID, themeID, keyword strin
 }
 
 func (m *Model) ListAll(ctx context.Context, projectID, themeID string) (list []PageEntity, err error) {
+	return m.ListAllForSite(ctx, projectID, "", themeID)
+}
+
+// ListAllForSite 按工程与可选站点过滤列出未删除页面（不含草稿文档）。
+func (m *Model) ListAllForSite(ctx context.Context, projectID, siteID, themeID string) (list []PageEntity, err error) {
+	sid := strings.TrimSpace(siteID)
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.Model(&PageEntity{}).Omit("draft_document").Where("deleted_at IS NULL AND project_id = ?", projectID)
+		if sid != "" {
+			q = q.Where("site_id = ?", sid)
+		}
 		if themeID != "" {
 
 			q = q.Where("theme_id = ? OR theme_id IS NULL", themeID)
@@ -515,8 +531,10 @@ func (m *Model) DeleteStaleRevisions(ctx context.Context, projectID string, keep
 		  AND EXISTS (SELECT 1 FROM pages p WHERE p.id = t.page_id AND p.project_id = ?)
 		LIMIT ?
 	)`
-	res := m.DB(ctx).Exec(q, keep, cutoff, projectID, limit)
-	return res.RowsAffected, res.Error
+	return rls.InProjectScopeTx(ctx, m.db, projectID, func(tx *gorm.DB) (int64, error) {
+		res := tx.WithContext(ctx).Exec(q, keep, cutoff, projectID, limit)
+		return res.RowsAffected, res.Error
+	})
 }
 
 func (m *Model) CreateWithRevision(ctx context.Context, page *PageEntity, revision *RevisionEntity) (err error) {

@@ -33,8 +33,6 @@ type CanvasMeta struct {
 	RenderMode    string           `json:"renderMode,omitempty"`
 	// Lang 是当前编辑语种：预览与检查器请求都带它，切语种后画布走 Overlay。
 	Lang string `json:"lang,omitempty"`
-	// I18n 是当前编辑语种下的编辑器界面词典（key → 译文），缺词由前端 fallback 兜底。
-	I18n map[string]string `json:"i18n,omitempty"`
 }
 
 // BlockSummary 是工作台的全局块选择项；无预设时两个预设字段仍编码为 null。
@@ -83,7 +81,7 @@ type CanvasPageResp struct {
 	// 顶栏语种切换器的事实：工程启用语种、主语言与当前编辑语种。
 	Langs       []string `view:"projectLangs"`
 	DefaultLang string   `view:"defaultLang"`
-	CurrentLang string   `view:"lang"`
+	CurrentLang string   `view:"editorLang"`
 }
 
 // TargetEndpoint 是编辑目标保存端点事实。

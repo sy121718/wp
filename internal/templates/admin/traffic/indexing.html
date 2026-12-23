@@ -1,5 +1,4 @@
 {{extends "../layout.html"}}
-{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{t("trfIdxTitle", "索引与收录")}}{{end}}
 {{block body()}}
 {{sel := .Selected}}
@@ -54,15 +53,15 @@
     {{end}}
 
     {{if sel}}
-    {{yield tabsOpen(id="index-tabs")}}
-    {{yield tabListOpen()}}
-    {{yield tabButton(panel="ix-overview", label=t("trfIdxTabOv", "收录概览"), active=true)}}
+    <x-tabs id="index-tabs">
+    <x-tab-list>
+    <x-tab panel="ix-overview" :label='t("trfIdxTabOv", "收录概览")' active />
     {{if canCrawlRead}}
-    {{yield tabButton(panel="ix-crawl", label=t("trfIdxTabCrawl", "抓取记录"))}}
+    <x-tab panel="ix-crawl" :label='t("trfIdxTabCrawl", "抓取记录")' />
     {{end}}
-    {{yield tabListClose()}}
+    </x-tab-list>
 
-    {{yield tabPanelOpen(panel="ix-overview", active=true)}}
+    <x-tab-panel panel="ix-overview" active>
     <div class="stack">
       {* 摘要与原因分布随页面一次渲染；sitemap 是栈内最后一块，懒加载不推动其它元素。 *}
       {{if isset(.Summary)}}{{if .Summary}}<section class="card card-body">{{include "components/index_summary.html" .Summary}}</section>{{end}}{{end}}
@@ -71,10 +70,10 @@
       <x-widget :src='(selectedSiteID != "" ? queryURL("/admin/traffic/index/sitemap", "project", sel, "siteId", selectedSiteID) : queryURL("/admin/traffic/index/sitemap", "project", sel))'
                 class="card card-body" swap="innerHTML" />
     </div>
-    {{yield tabPanelClose()}}
+    </x-tab-panel>
 
     {{if canCrawlRead}}
-    {{yield tabPanelOpen(panel="ix-crawl")}}
+    <x-tab-panel panel="ix-crawl">
     <div class="stack">
     {* 非默认页签初始 hidden（display:none），intersect once 仅在首次激活页签可见时拉取一次，默认页签下零请求/零查询/零轮询。 *}
     <x-widget id="crawl-panel"
@@ -82,9 +81,9 @@
               trigger="intersect once"
               class="card card-body" />
     </div>
-    {{yield tabPanelClose()}}
+    </x-tab-panel>
     {{end}}
-    {{yield tabsClose()}}
+    </x-tabs>
     {{else}}
     {{include "../partials/empty_state.html" map("title", t("trfNoProject", "还没有站点工程"))}}
     {{end}}

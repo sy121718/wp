@@ -10,8 +10,8 @@ type ConnTestResp struct {
 	// OK 为真表示握手成功。
 	OK bool
 	// GSCCount / GA4Count 只在 google 上有意义。
-	GSCCount  int
-	GA4Count  int
+	GSCCount int
+	GA4Count int
 	// Balance 是 DataForSEO 账户余额（美元），仅在 OK 时填充。
 	Balance float64
 }

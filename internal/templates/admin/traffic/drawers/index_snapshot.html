@@ -14,11 +14,11 @@
         </x-field>
 
         <x-field id="index-indexed" :label='t("trfIdxIndexed", "已收录")' required>
-        <input class="form-input" type="number" id="index-indexed" name="indexed" min="0" step="1" required>
+        <x-input type="number" id="index-indexed" name="indexed" min="0" step="1" required />
         </x-field>
 
         <x-field id="index-not-indexed" :label='t("trfIdxExcluded", "未收录")' required>
-        <input class="form-input" type="number" id="index-not-indexed" name="not_indexed" min="0" step="1" required>
+        <x-input type="number" id="index-not-indexed" name="not_indexed" min="0" step="1" required />
         </x-field>
     </div>
     <x-field id="index-reasons" :label='t("trfIdxReasons", "未收录原因")' required wide :help='t("trfIdxReaHint", "JSON 数组：每条给 reason 与 count，合计要等于「未收录」。")'>

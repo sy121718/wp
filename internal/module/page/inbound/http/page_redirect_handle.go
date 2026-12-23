@@ -1,6 +1,7 @@
 package pagehttp
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pageservice "go_wp/internal/module/page/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/logger"
 	pageview "go_wp/pkg/view"
@@ -35,7 +37,29 @@ func (h *Handle) RedirectPage(c *web.Ctx) {
 		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
-	pageview.RenderPage(c, RedirectPageTemplate, redirectPageDataWithFilter(c, res, filter, ""))
+	view := redirectPageDataWithFilter(c, res, filter, "")
+	view.Sites, _ = h.redirectSitesAndSelected(c.Request().Context(), view.SelectedProject, filter.SiteID)
+	view.SelectedSiteID = strings.TrimSpace(filter.SiteID)
+	pageview.RenderPage(c, RedirectPageTemplate, view)
+}
+
+func (h *Handle) redirectSitesAndSelected(ctx context.Context, projectID, want string) ([]projectcontract.SiteResp, string) {
+	want = strings.TrimSpace(want)
+	if h.sites == nil || strings.TrimSpace(projectID) == "" {
+		return nil, want
+	}
+	sites, err := h.sites.ListSites(ctx, projectID)
+	if err != nil {
+		return nil, want
+	}
+	if want != "" {
+		for i := range sites {
+			if sites[i].ID == want {
+				return sites, sites[i].ID
+			}
+		}
+	}
+	return sites, defaultSiteIDFromList(sites)
 }
 
 // RedirectNewPage 渲染重定向新建页：工程上下文来自列表筛选。
@@ -50,7 +74,9 @@ func (h *Handle) RedirectNewPage(c *web.Ctx) {
 		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
-	pageview.RenderPage(c, RedirectFormPageTemplate, redirectNewResp(res))
+	out := redirectNewResp(res)
+	out.Sites, out.SelectedSiteID = h.redirectSitesAndSelected(c.Request().Context(), out.SelectedProject, req.SiteID)
+	pageview.RenderPage(c, RedirectFormPageTemplate, out)
 }
 
 func redirectNewResp(res *pagedto.RedirectListResp) *pagedto.RedirectNewPageResp {
@@ -75,7 +101,9 @@ func (h *Handle) RedirectFormDrawer(c *web.Ctx) {
 		pageview.FailScene(c, pageErrScene, err)
 		return
 	}
-	pageview.RenderFragment(c, RedirectFormDrawerTemplate, buildRedirectFormDrawer(res, q.Path))
+	out := buildRedirectFormDrawer(res, q.Path)
+	out.Sites, out.SelectedSiteID = h.redirectSitesAndSelected(c.Request().Context(), out.SelectedProject, q.SiteID)
+	pageview.RenderFragment(c, RedirectFormDrawerTemplate, out)
 }
 
 func buildRedirectFormDrawer(res *pagedto.RedirectListResp, rawPath string) *pagedto.RedirectFormDrawerResp {
@@ -196,7 +224,7 @@ func (h *Handle) RedirectBulkDelete(c *web.Ctx) {
 	// 原始路径原样交给 service：规范化、去重、归属复核都归 service，
 	// 要么全成，要么整批拒绝，控制器不统计跳过数。
 	if err := h.svc.BulkDeleteRedirect(c.Request().Context(), &pagedto.RedirectBulkDeleteReq{
-		ProjectID: req.ProjectID, Paths: req.Paths,
+		ProjectID: req.ProjectID, SiteID: req.SiteID, Paths: req.Paths,
 	}); err != nil {
 		// 交原始错误事实：拒绝状态码与逐条明细都在它上面。
 		pageview.FailScene(c, pageErrScene, err)

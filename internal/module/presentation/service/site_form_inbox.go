@@ -120,7 +120,7 @@ func (s *Service) FormInbox(ctx context.Context, req *presentationdto.SiteFormIn
 	if err != nil {
 		return nil, err
 	}
-	inbox.Pagination = pg
+	inbox.Pagination = pagination.NewPage(pg.Total, pg.Page, pg.Limit)
 	inbox.Rows, err = decodeSubmissionRows(rows)
 	if err != nil {
 		return nil, err
@@ -156,7 +156,7 @@ func (s *Service) projectFormInbox(ctx context.Context, req *presentationdto.Sit
 	if err != nil {
 		return nil, err
 	}
-	inbox.Pagination = pg
+	inbox.Pagination = pagination.NewPage(pg.Total, pg.Page, pg.Limit)
 	inbox.Rows, err = decodeSubmissionRows(rows)
 	if err != nil {
 		return nil, err

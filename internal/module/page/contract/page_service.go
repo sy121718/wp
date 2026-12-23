@@ -3,6 +3,7 @@ package pagecontract
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/pagination"
 	"time"
 
 	"gorm.io/gorm"
@@ -142,6 +143,7 @@ type PageService interface {
 	Create(ctx context.Context, req *pagedto.CreateReq) (res *pagedto.PageResp, err error)
 
 	List(ctx context.Context, req *pagedto.ListReq) (res []pagedto.PageResp, err error)
+	ListPaged(ctx context.Context, req *pagedto.ListReq) (*pagination.Result[pagedto.PageResp], error)
 
 	UntranslatedPageLangs(ctx context.Context, projectID string) (rows []TranslationMissResp, err error)
 

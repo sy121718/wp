@@ -61,7 +61,7 @@ func TestTrafficOverviewStandaloneSiteModeVsGoogleBoundMode(t *testing.T) {
 			Paths:                []seodto.SitePathRow{{Path: "/products/x", Views: 88, Visitors: 41}},
 			PathTotal:            45,
 			BreakdownUnavailable: true,
-			Pagination:           pagination.Page{Total: 45, Page: 2, Limit: 20},
+			Pagination:           pagination.NewPage(45, 2, 20),
 		})
 		if strings.Contains(body, `id="traffic-project"`) {
 			t.Fatal("单网站模式下不应渲染工程切换下拉框")

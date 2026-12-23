@@ -226,7 +226,11 @@ func resolveCanonicalURL(base *url.URL, raw string) (string, bool) {
 	if resolved.Fragment != "" {
 		return "", false
 	}
-	return resolved.String(), true
+	resolvedStr := resolved.String()
+	if utf8.RuneCountInString(resolvedStr) > crawlMaxURLLen {
+		return "", false
+	}
+	return resolvedStr, true
 }
 
 func sameCrawlURL(left, right string) bool {

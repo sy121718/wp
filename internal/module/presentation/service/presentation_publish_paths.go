@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"go_wp/internal/builder/publish"
 	presentationmodel "go_wp/internal/module/presentation/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
@@ -69,17 +70,66 @@ func siteScopedPaths(siteID string, paths []string) []string {
 
 func (s *Service) disposeOldPathsTx(ctx context.Context, tx *gorm.DB,
 	inst *presentationmodel.InstanceEntity, oldPaths []string, newPath, artifactID string, withRedirect bool) error {
+	var (
+		rule         publish.LangURLRule
+		langs        []string
+		defaultLang  string
+		targetByLang map[string]string
+	)
+	if withRedirect {
+		rule = pipeline.LangURLRuleForProject(ctx, s.project, inst.ProjectID)
+		langs, _ = s.publishLangsOf(ctx, inst.ProjectID)
+		defaultLang = projectcontract.DefaultLocale(ctx, s.project, inst.ProjectID)
+		if pubs, perr := s.m.ListPublicationsTx(tx, inst.ID); perr == nil && len(pubs) > 0 {
+			targetByLang = make(map[string]string, len(pubs))
+			for _, pub := range pubs {
+				if p := strings.TrimSpace(pub.ActivePath); p != "" {
+					targetByLang[pub.Lang] = p
+				}
+			}
+		}
+	}
 	return s.withPaths(siteScopedPaths(inst.SiteID, oldPaths), func() error {
 		for _, oldPath := range oldPaths {
 			if oerr := s.reverifyOldPathOwnershipTx(ctx, tx, inst, oldPath); oerr != nil {
 				return oerr
 			}
-			if derr := s.disposeOldPathTx(ctx, tx, inst, oldPath, newPath, artifactID, withRedirect); derr != nil {
+			target := newPath
+			if withRedirect {
+				target = resolveRedirectTargetForOldPath(rule, langs, defaultLang, newPath, oldPath, targetByLang)
+				if target == oldPath {
+					continue
+				}
+			}
+			if derr := s.disposeOldPathTx(ctx, tx, inst, oldPath, target, artifactID, withRedirect); derr != nil {
 				return derr
 			}
 		}
 		return nil
 	})
+}
+
+// resolveRedirectTargetForOldPath 为多语言旧路径匹配同语种新规范路径，避免外语错跳或 all_prefix 跳 404。
+func resolveRedirectTargetForOldPath(rule publish.LangURLRule, langs []string, defaultLang, newLogical, oldPath string, targetByLang map[string]string) string {
+	if len(langs) > 0 {
+		if lang, _, ok := rule.Locate(oldPath, langs); ok {
+			if p := strings.TrimSpace(targetByLang[lang]); p != "" {
+				return p
+			}
+			if p, err := pipeline.SitePath(rule, lang, newLogical); err == nil && strings.TrimSpace(p) != "" {
+				return p
+			}
+		}
+	}
+	if defaultLang != "" {
+		if p := strings.TrimSpace(targetByLang[defaultLang]); p != "" {
+			return p
+		}
+		if p, err := pipeline.SitePath(rule, defaultLang, newLogical); err == nil && strings.TrimSpace(p) != "" {
+			return p
+		}
+	}
+	return newLogical
 }
 
 func (s *Service) reverifyOldPathOwnershipTx(ctx context.Context, tx *gorm.DB,

@@ -135,15 +135,21 @@ func TestIndexingPageSiteFilterRender(t *testing.T) {
 			}
 			c.String(http.StatusOK, q.SiteID)
 		})
+		const projID = "00000000-0000-4000-8000-000000000001"
 		recOK := httptest.NewRecorder()
-		engine.ServeHTTP(recOK, httptest.NewRequest(http.MethodGet, "/q?project=p-1&siteId="+siteA, nil))
+		engine.ServeHTTP(recOK, httptest.NewRequest(http.MethodGet, "/q?project="+projID+"&siteId="+siteA, nil))
 		if recOK.Code != http.StatusOK || recOK.Body.String() != siteA {
 			t.Fatalf("合法 UUID 应通过: code=%d body=%q", recOK.Code, recOK.Body.String())
 		}
 		recBad := httptest.NewRecorder()
-		engine.ServeHTTP(recBad, httptest.NewRequest(http.MethodGet, "/q?project=p-1&siteId=not-a-uuid", nil))
+		engine.ServeHTTP(recBad, httptest.NewRequest(http.MethodGet, "/q?project="+projID+"&siteId=not-a-uuid", nil))
 		if recBad.Code != http.StatusBadRequest {
 			t.Fatalf("非法 UUID 应返回 400: code=%d body=%q", recBad.Code, recBad.Body.String())
+		}
+		recBadProj := httptest.NewRecorder()
+		engine.ServeHTTP(recBadProj, httptest.NewRequest(http.MethodGet, "/q?project=not-a-uuid&siteId="+siteA, nil))
+		if recBadProj.Code != http.StatusBadRequest {
+			t.Fatalf("非法 project UUID 应返回 400: code=%d body=%q", recBadProj.Code, recBadProj.Body.String())
 		}
 	})
 }

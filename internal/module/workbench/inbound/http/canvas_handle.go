@@ -85,21 +85,28 @@ func (h *Handle) Workbench(c *web.Ctx) {
 	if !ok {
 		return
 	}
+	pagePQ := url.Values{}
+	pagePQ.Set("id", page.ID)
+	if strings.TrimSpace(currentLang) != "" {
+		pagePQ.Set("lang", currentLang)
+	}
+	pagePreviewQS := pagePQ.Encode()
 	pageview.RenderPage(c, CanvasLayoutTemplate, &workbenchdto.CanvasPageResp{
 		Title:        workbenchservice.PageSEOTitle(page),
 		TitleKind:    "page",
 		TitleSubject: page.DraftPath,
 		PageID:       page.ID,
-		IsBlock:   false,
-		DraftPath: page.DraftPath,
-		Version:   page.DraftVersion,
-		Langs:     langs, DefaultLang: defaultLang, CurrentLang: currentLang,
+		IsBlock:      false,
+		DraftPath:    page.DraftPath,
+		Version:      page.DraftVersion,
+		Langs:        langs, DefaultLang: defaultLang, CurrentLang: currentLang,
 		Document:    utils.JsonSafe(string(documentJSON)),
 		Meta:        utils.JsonSafe(string(metaJSON)),
 		Schemas:     utils.JsonSafe(string(schemasJSON)),
 		JSVer:       templates.StaticJSVersion(),
 		EditorEntry: workbenchservice.EditorEntryURL(!mw.DevMode()),
-		PreviewURL:  "/workbench/preview?id=" + page.ID + "&editor=1&lang=" + url.QueryEscape(currentLang),
+		PreviewQS:   pagePreviewQS,
+		PreviewURL:  "/workbench/preview?id=" + url.QueryEscape(page.ID) + "&editor=1&lang=" + url.QueryEscape(currentLang),
 	})
 }
 
@@ -166,9 +173,9 @@ func (h *Handle) workbenchBlock(c *web.Ctx, blockID, returnURL, rawEntityType, r
 		TitleKind:    "block",
 		TitleSubject: block.Name,
 		PageID:       block.ID,
-		IsBlock: true,
-		Version: block.Version,
-		Langs:   langs, DefaultLang: defaultLang, CurrentLang: currentLang,
+		IsBlock:      true,
+		Version:      block.Version,
+		Langs:        langs, DefaultLang: defaultLang, CurrentLang: currentLang,
 		Document:    utils.JsonSafe(string(documentJSON)),
 		Meta:        utils.JsonSafe(string(metaJSON)),
 		Schemas:     utils.JsonSafe(string(schemasJSON)),
@@ -210,10 +217,16 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID, rawEntityType, rawEnt
 		return
 	}
 
-	tpl, err := h.svc.TemplateByID(c.Request().Context(), templateID, "")
+	rawPID := strings.TrimSpace(rawProjectID)
+	tpl, err := h.svc.TemplateByID(c.Request().Context(), templateID, rawPID)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("templateId", templateID).
 			Error(err, "内容模板读取失败")
+		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrTemplateNotFound))
+		return
+	}
+	tplPID := strings.TrimSpace(tpl.ProjectID)
+	if rawPID != "" && tplPID != "" && rawPID != tplPID {
 		pageview.FailStatus(c, http.StatusNotFound, "workbench", facing.New(workbenchenums.ErrTemplateNotFound))
 		return
 	}
@@ -247,7 +260,10 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID, rawEntityType, rawEnt
 		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrStructureTemplatePreviewNotAssembled))
 		return
 	}
-	projectID := strings.TrimSpace(rawProjectID)
+	projectID := rawPID
+	if projectID == "" {
+		projectID = tplPID
+	}
 	documentJSON, err := canvasDocument(tpl.DraftDocument)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("templateId", templateID).
@@ -276,8 +292,8 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID, rawEntityType, rawEnt
 		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrComponentSchemaEncodeFailed))
 		return
 	}
-	previewQS := workbenchservice.TemplatePreviewQuery(tpl.ID, entityType, entityID, projectID)
 	langs, defaultLang, currentLang := h.canvasLangFacts(c, projectID, queryLang(c))
+	previewQS := workbenchservice.TemplatePreviewQuery(tpl.ID, entityType, entityID, projectID, currentLang)
 	meta.Lang = currentLang
 	metaJSON, ok := h.canvasMetaJSON(c, &meta)
 	if !ok {
@@ -287,9 +303,9 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID, rawEntityType, rawEnt
 		TitleKind:    "template",
 		TitleSubject: tpl.Name,
 		PageID:       tpl.ID,
-		IsBlock:    false,
-		IsTemplate: true,
-		Langs:      langs, DefaultLang: defaultLang, CurrentLang: currentLang,
+		IsBlock:      false,
+		IsTemplate:   true,
+		Langs:        langs, DefaultLang: defaultLang, CurrentLang: currentLang,
 
 		IsStructureTemplate: noEntity,
 		Document:            utils.JsonSafe(string(documentJSON)),
@@ -304,15 +320,6 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID, rawEntityType, rawEnt
 
 // canvasMetaJSON 序列化画布元数据；失败走装配错误出口，控制器只判结果。
 func (h *Handle) canvasMetaJSON(c *web.Ctx, meta *workbenchdto.CanvasMeta) ([]byte, bool) {
-	if meta.I18n == nil {
-		lang := strings.TrimSpace(meta.Lang)
-		if lang == "" {
-			lang = response.RequestLanguage(c)
-		}
-		if dict := editorI18nDict(lang); len(dict) > 0 {
-			meta.I18n = dict
-		}
-	}
 	raw, err := json.Marshal(meta)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("pageId", meta.PageID).

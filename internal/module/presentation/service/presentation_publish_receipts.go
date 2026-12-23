@@ -233,10 +233,24 @@ func (s *Service) NotifyPendingReceipt() {
 }
 
 func (s *Service) countPendingReceipts(ctx context.Context) (int64, error) {
-	return s.routes.CountPendingReceipts(ctx, &pubcontract.ReceiptsQueryReq{
+	n, err := s.routes.CountPendingReceipts(ctx, &pubcontract.ReceiptsQueryReq{
 		SourceType: pubcontract.ReceiptSourcePresentation,
 		Actions:    presentationReceiptActions,
 	})
+	if err != nil {
+		return 0, err
+	}
+	if s.targets != nil {
+		wn, werr := s.routes.CountPendingReceipts(ctx, &pubcontract.ReceiptsQueryReq{
+			SourceType: pubcontract.ReceiptSourceProject,
+			Actions:    []string{pubcontract.ReceiptActionWithdrawTarget},
+		})
+		if werr != nil {
+			return 0, werr
+		}
+		n += wn
+	}
+	return n, nil
 }
 
 func (s *Service) listReceiptSummaryItems(ctx context.Context) ([]publish.ReceiptSummaryItem, error) {
@@ -262,9 +276,23 @@ func (s *Service) PendingReceiptBacklog(ctx context.Context) (pending int64, old
 	if s == nil || s.routes == nil {
 		return 0, 0, time.Time{}, nil
 	}
-	return publish.PendingReceiptBacklog(ctx, s.countPendingReceipts, s.listReceiptSummaryItems,
+	pending, oldestAge, lastConvergeAt, err = publish.PendingReceiptBacklog(ctx, s.countPendingReceipts, s.listReceiptSummaryItems,
 		pubcontract.ReceiptSourcePresentation, isPresentationReceiptAction, s.lastConvergeAt.Load(),
 		"读取最老未结案的多语言发布回执失败（积压条数仍可用，年龄暂缺）")
+	if err == nil && s.targets != nil && pending > 0 {
+		if _, wAge, _, werr := publish.PendingReceiptBacklog(ctx, func(ctx context.Context) (int64, error) {
+			return s.routes.CountPendingReceipts(ctx, &pubcontract.ReceiptsQueryReq{
+				SourceType: pubcontract.ReceiptSourceProject,
+				Actions:    []string{pubcontract.ReceiptActionWithdrawTarget},
+			})
+		}, s.listReceiptSummaryItems,
+			pubcontract.ReceiptSourceProject, func(action string) bool { return action == pubcontract.ReceiptActionWithdrawTarget },
+			s.lastConvergeAt.Load(),
+			"读取最老未结案的撤回回执失败（积压条数仍可用，年龄暂缺）"); werr == nil && wAge > oldestAge {
+			oldestAge = wAge
+		}
+	}
+	return pending, oldestAge, lastConvergeAt, err
 }
 
 func StartPendingReceiptConvergenceScheduler(ctx context.Context, svc *Service) func() {

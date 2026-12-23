@@ -183,6 +183,7 @@ func (h *Handle) FormInboxExport(c *web.Ctx) {
 		pageview.FailScene(c, "presentation", err)
 		return
 	}
+	c.SetHeader("Cache-Control", "no-store")
 	c.SetHeader("Content-Disposition", "attachment; filename=form-inbox.csv")
 	c.Bytes(http.StatusOK, "text/csv; charset=utf-8", data)
 }

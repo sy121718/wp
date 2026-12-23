@@ -15,12 +15,12 @@ import (
 	"time"
 
 	"go_wp/internal/templates"
-	json "go_wp/pkg/jsonx"
-	"golang.org/x/net/html"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/csp"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"golang.org/x/net/html"
 )
 
 // extractClassHTML 从编译产物里取含指定 class 的元素 outerHTML。

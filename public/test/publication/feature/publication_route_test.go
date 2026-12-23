@@ -180,3 +180,29 @@ func TestPublicationPendingReceiptRollback(t *testing.T) {
 		t.Fatalf("恢复后不应再有 pending: %+v err=%v", pending, err)
 	}
 }
+
+func TestRenameForeignReservationKeepsActiveTarget(t *testing.T) {
+	svc := newPublicationService(t)
+	ctx := context.Background()
+	seedReservedRoute(t, svc, "/live", pageID)
+	seedReservedRoute(t, svc, "/foreign", otherPageID)
+	if _, err := svc.Activate(ctx, &pubdto.ActivateReq{ProjectID: projectID, SiteID: siteID, PageID: pageID, ArtifactID: artifactUUID, Path: "/live"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, sid := range []string{"", siteID} {
+		for _, only := range []bool{false, true} {
+			req := &pubdto.RenameReservedReq{ProjectID: projectID, SiteID: sid, PageID: pageID, OldPath: "/foreign", NewPath: "/live", OnlyReserved: only}
+			if err := svc.RenameReserved(ctx, req); err == nil {
+				t.Fatal("不允许借用其他页面的预占路由")
+			}
+			live, err := svc.Model().GetRouteForSite(ctx, projectID, siteID, "/live")
+			if err != nil || live.RouteKind != pubmodel.RouteActive || live.ArtifactID == nil || *live.ArtifactID != artifactUUID || live.PageID == nil || *live.PageID != pageID {
+				t.Fatalf("目标路由被改变 %+v %v", live, err)
+			}
+			src, err := svc.Model().GetRouteForSite(ctx, projectID, siteID, "/foreign")
+			if err != nil || src.RouteKind != pubmodel.RouteReserved || src.PageID == nil || *src.PageID != otherPageID {
+				t.Fatalf("源路由被改变 %+v %v", src, err)
+			}
+		}
+	}
+}

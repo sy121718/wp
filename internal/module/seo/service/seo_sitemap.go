@@ -50,10 +50,13 @@ func firstTrimmed(values []string) string {
 // SitemapPanel 返回最近一次 Sitemap 同步与实际保留的 URL；传入非空 siteID 时按站点过滤。
 func (s *Service) SitemapPanel(ctx context.Context, projectID string, siteID ...string) (*seodto.SitemapPanelResp, error) {
 	projectID = strings.TrimSpace(projectID)
-	if projectID == "" {
+	if !isValidUUID(projectID) {
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
 	}
 	sid := firstTrimmed(siteID)
+	if sid != "" && !isValidUUID(sid) {
+		return nil, seoenums.Err(seoenums.ErrCrawlInvalid)
+	}
 	sync, err := s.m.LatestSitemapSync(ctx, projectID, sid)
 	if err != nil {
 		return nil, err
@@ -92,7 +95,7 @@ func (s *Service) SyncSitemap(ctx context.Context, projectID, rawURL string, sit
 	projectID = strings.TrimSpace(projectID)
 	sid := firstTrimmed(siteID)
 	root, ok := normalizeHTTPURL(rawURL)
-	if projectID == "" || !ok {
+	if !isValidUUID(projectID) || !isValidUUID(sid) || !ok {
 		return seoenums.Err(seoenums.ErrCrawlInvalid)
 	}
 	queue := []string{root}

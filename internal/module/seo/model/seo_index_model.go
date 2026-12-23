@@ -8,6 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
+	seoenums "go_wp/internal/module/seo/enums"
 	"go_wp/pkg/rls"
 )
 
@@ -149,7 +150,7 @@ func (m *Model) IndexURLs(ctx context.Context, projectID string, snapshotID int6
 // 同步站点 B 时不得删除站点 A 的 Sitemap URL；缺少 site_id 时拒绝执行以防误删全工程数据。
 func (m *Model) ReplaceSitemap(ctx context.Context, projectID string, sync *SitemapSync, urls []SitemapURL) error {
 	if sync == nil || sync.SiteID == nil || strings.TrimSpace(*sync.SiteID) == "" {
-		return errors.New("sitemap 同步缺少有效的 site_id，拒绝覆盖删除")
+		return seoenums.Err(seoenums.ErrCrawlInvalid)
 	}
 	siteID := strings.TrimSpace(*sync.SiteID)
 	sync.SiteID = &siteID

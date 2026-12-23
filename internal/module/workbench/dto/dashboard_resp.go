@@ -1,10 +1,8 @@
 package workbenchdto
 
-// DashboardPageResp 是概览页的渲染数据。
 type DashboardPageResp struct {
-	Title string `view:"title"`
-
-	Overview any
+	Title    string `view:"title"`
+	Overview *OverviewSnapshot
 }
 
 // OverviewChange 是指标相对于上一等长周期的变化幅度。
@@ -19,7 +17,6 @@ type OverviewKPI struct {
 	RangeSalesCents int64
 	AOVCents        int64
 	SalesChg        OverviewChange
-	OrdersChg       OverviewChange
 
 	RangeItems int64
 
@@ -41,39 +38,11 @@ type OverviewKPI struct {
 	TotalOrders      int64
 }
 
-// OverviewTrendBar 是趋势图柱子的纵坐标和高度。
-type OverviewTrendBar struct {
-	Y      float64
-	Height float64
-}
-
-// OverviewTrendPoint 是趋势图的一根柱子及其布局事实。
+// OverviewTrendPoint 以 UTC 时间桶对齐当前和上期业务值。
 type OverviewTrendPoint struct {
-	Day string
-
-	DayLabel   string
-	Orders     int64
-	NetSales   int64
-	SalesLabel string
-
-	Views int64
-
-	PrevOrders   int64
-	PrevNetSales int64
-	PrevViews    int64
-
-	SalesHeightPct int
-	ViewsHeightPct int
-	SalesBar       OverviewTrendBar
-	ViewsBar       OverviewTrendBar
-
-	X        int
-	BarWidth int
-
-	ShowLabel bool
-
-	LabelX      int
-	LabelAnchor string
+	Day                                 string
+	Orders, NetSales, Views             int64
+	PrevOrders, PrevNetSales, PrevViews int64
 }
 
 // OverviewTopProduct 是热销商品榜单的一行。
@@ -82,7 +51,7 @@ type OverviewTopProduct struct {
 	ProductName string
 	SKU         string
 	Quantity    int64
-	AmountLabel string
+	Amount      int64
 }
 
 // OverviewTopPage 是页面浏览榜单的一行。
@@ -91,28 +60,23 @@ type OverviewTopPage struct {
 	Path  string
 	Kind  string
 	Views int64
-
-	KindKey string
 }
 
 // OverviewSnapshot 是概览页三块数据的聚合结果。
 type OverviewSnapshot struct {
-	OrdersReady    bool
-	AnalyticsReady bool
+	Project                     string
+	OrdersReady, CustomersReady bool
+	AnalyticsReady              bool
 
 	Range OverviewRange
 
-	Presets []RangePreset
-
-	GranularityPresets []GranularityPreset
-	KPI                OverviewKPI
-	Trend              []OverviewTrendPoint
-	CustomerTrend      []int64
-	Top                []OverviewTopProduct
+	KPI           OverviewKPI
+	Trend         []OverviewTrendPoint
+	CustomerTrend []int64
+	Top           []OverviewTopProduct
 
 	TopPages []OverviewTopPage
 
-	PortsReady     bool
 	CurrencySymbol string
 
 	FailedBlocks []string
@@ -129,27 +93,5 @@ type OverviewRange struct {
 
 	Granularity string
 
-	GranularityPresets []GranularityPreset
-
-	GranularityTitleKey string
-
 	Clamped bool
-}
-
-// RangePreset 是时间快捷区间的一个选项。
-type RangePreset struct {
-	Key string
-
-	LabelKey string
-
-	URL    string
-	Active bool
-}
-
-// GranularityPreset 是趋势粒度的一个选项。
-type GranularityPreset struct {
-	Key      string
-	LabelKey string
-	URL      string
-	Active   bool
 }

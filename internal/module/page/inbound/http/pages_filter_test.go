@@ -2,6 +2,7 @@ package pagehttp
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -44,6 +45,11 @@ type filterPageList struct {
 	staleGot *pagedto.StalePageListReq
 }
 
+func (f *filterPageList) ListPaged(ctx context.Context, req *pagedto.ListReq) (*pagination.Result[pagedto.PageResp], error) {
+	rows, err := f.List(ctx, req)
+	res := pagination.NewResult(rows, int64(len(rows)), req.Page, req.Limit)
+	return &res, err
+}
 func (f *filterPageList) List(_ context.Context, req *pagedto.ListReq) ([]pagedto.PageResp, error) {
 	f.got = req
 	return f.rows, nil

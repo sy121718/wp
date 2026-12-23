@@ -14,7 +14,7 @@ func TestPublicationRenameReservedSuccess(t *testing.T) {
 	seedRoute(t, svc, "/old", pubmodel.RouteReserved, strPtr(pageID), nil)
 
 	if err := svc.RenameReserved(context.Background(), &pubdto.RenameReservedReq{
-		ProjectID: projectID, PageID: pageID, OldPath: "/old", NewPath: "/new",
+		ProjectID: projectID, SiteID: siteID, PageID: pageID, OldPath: "/old", NewPath: "/new",
 	}); err != nil {
 		t.Fatalf("改名失败: %v", err)
 	}
@@ -35,7 +35,7 @@ func TestPublicationRenameReservedSamePath(t *testing.T) {
 	seedRoute(t, svc, "/same", pubmodel.RouteReserved, strPtr(pageID), nil)
 
 	if err := svc.RenameReserved(context.Background(), &pubdto.RenameReservedReq{
-		ProjectID: projectID, PageID: pageID, OldPath: "/same", NewPath: "/same",
+		ProjectID: projectID, SiteID: siteID, PageID: pageID, OldPath: "/same", NewPath: "/same",
 	}); err != nil {
 		t.Fatalf("同名改名应幂等成功: %v", err)
 	}
@@ -47,7 +47,7 @@ func TestPublicationRenameReservedSamePath(t *testing.T) {
 func TestPublicationRenameReservedMissing(t *testing.T) {
 	svc := newUnitService(t)
 	if err := svc.RenameReserved(context.Background(), &pubdto.RenameReservedReq{
-		ProjectID: projectID, PageID: pageID, OldPath: "/ghost", NewPath: "/new",
+		ProjectID: projectID, SiteID: siteID, PageID: pageID, OldPath: "/ghost", NewPath: "/new",
 	}); err != nil {
 		t.Fatalf("不存在路径改名应幂等成功: %v", err)
 	}
@@ -62,7 +62,7 @@ func TestPublicationRenameReservedConflict(t *testing.T) {
 	seedRoute(t, svc, "/occupied", pubmodel.RouteReserved, strPtr(otherPageID), nil)
 
 	err := svc.RenameReserved(context.Background(), &pubdto.RenameReservedReq{
-		ProjectID: projectID, PageID: pageID, OldPath: "/mine", NewPath: "/occupied",
+		ProjectID: projectID, SiteID: siteID, PageID: pageID, OldPath: "/mine", NewPath: "/occupied",
 	})
 	containsErr(t, err, pubenums.ErrRouteOccupied)
 
@@ -80,7 +80,7 @@ func TestPublicationRenameReservedOwnActive(t *testing.T) {
 	seedRoute(t, svc, "/live", pubmodel.RouteActive, strPtr(pageID), strPtr(artifactUUID))
 
 	err := svc.RenameReserved(context.Background(), &pubdto.RenameReservedReq{
-		ProjectID: projectID, PageID: pageID, OldPath: "/live", NewPath: "/renamed",
+		ProjectID: projectID, SiteID: siteID, PageID: pageID, OldPath: "/live", NewPath: "/renamed",
 	})
 	if err != nil {
 		t.Fatalf("本页 active 行改名应成功（UpdateURL 流程 DB 同步）: %v", err)
@@ -99,7 +99,7 @@ func TestPublicationRenameReservedForeignActive(t *testing.T) {
 	seedRoute(t, svc, "/live", pubmodel.RouteActive, strPtr(other), strPtr(artifactUUID))
 
 	err := svc.RenameReserved(context.Background(), &pubdto.RenameReservedReq{
-		ProjectID: projectID, PageID: pageID, OldPath: "/live", NewPath: "/renamed",
+		ProjectID: projectID, SiteID: siteID, PageID: pageID, OldPath: "/live", NewPath: "/renamed",
 	})
 	containsErr(t, err, pubenums.ErrRouteActiveRename)
 	if routeMissing(t, svc, "/live") {

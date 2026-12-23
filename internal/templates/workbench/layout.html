@@ -73,7 +73,7 @@
         {* 语种切换器：列当前工程启用语种，切语种后整页按 lang 重新进入，
            画布与检查器都以该语种为准（非主语言时画布走 Overlay）。 *}
         {{if isset(.projectLangs) && len(.projectLangs) > 0}}
-        {{curLang := .lang}}
+        {{curLang := .editorLang ?? lang}}
         <div class="wb-topbar-lang" role="group" aria-label="{{t("wbLangLabel", "编辑语种")}}">
             <label class="wb-lang-label" for="wb-lang">{{t("wbLangLabel", "编辑语种")}}</label>
             <select id="wb-lang" class="wb-lang-select" data-wb-default-lang="{{.defaultLang}}">
@@ -133,7 +133,7 @@
             </div>
             <a class="wb-btn wb-btn-ghost" id="wb-preview-link" href="{{ safeURL(sprintf("/workbench/template/preview?%s", (.previewQS))) }}" target="_blank">{{t("wbActionPreview", "预览")}}</a>
             {{else if not .isBlock}}
-            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" href="{{ safeURL(sprintf("/workbench/preview?id=%s", (.pageId))) }}" target="_blank">{{t("wbActionPreview", "预览")}}</a>
+            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" href="{{ safeURL(isset(.previewQS) && .previewQS != "" ? sprintf("/workbench/preview?%s", (.previewQS)) : sprintf("/workbench/preview?id=%s", (.pageId))) }}" target="_blank">{{t("wbActionPreview", "预览")}}</a>
             <button type="button" class="wb-btn wb-btn-primary" id="wb-publish">{{t("wbActionPublish", "发布")}}</button>
             {{end}}
 
@@ -304,6 +304,7 @@
         </div>
     </div>
 
+    {{include "editor_texts.html" .}}
     <script type="application/json" id="wb-bootstrap">{{ .document | jsonScript }}</script>
     <script type="application/json" id="wb-meta">{{ .meta | jsonScript }}</script>
     <script type="application/json" id="wb-schemas">{{ .schemas | jsonScript }}</script>

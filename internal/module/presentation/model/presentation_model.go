@@ -166,8 +166,8 @@ func (m *Model) CreateInstanceTx(tx *gorm.DB, e *InstanceEntity) error {
 func (m *Model) DetailInstances(ctx context.Context, projectID, entityType string, ids []string) ([]*InstanceEntity, error) {
 	var rows []*InstanceEntity
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Where("project_id = ? AND entity_type = ? AND entity_id IN ? AND instance_role = ?", projectID, entityType, ids, InstanceRoleDetail).
-			Order("entity_id").Find(&rows).Error
+		return tx.Where("project_id = ? AND entity_type = ? AND entity_id IN ? AND instance_role = ? AND deleted_at IS NULL", projectID, entityType, ids, InstanceRoleDetail).
+			Order("site_id, entity_id").Find(&rows).Error
 	})
 	return rows, err
 }
@@ -196,7 +196,7 @@ func (m *Model) GetInstanceBySiteEntityRole(ctx context.Context, projectID, site
 	var row InstanceEntity
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Model(&InstanceEntity{}).
-			Where("project_id = ? AND site_id = ? AND entity_type = ? AND entity_id = ? AND instance_role = ?",
+			Where("project_id = ? AND site_id = ? AND entity_type = ? AND entity_id = ? AND instance_role = ? AND deleted_at IS NULL",
 				projectID, siteID, entityType, entityID, role).
 			First(&row).Error
 	})
@@ -211,7 +211,7 @@ func (m *Model) FindInstanceBySitePath(ctx context.Context, projectID, siteID, u
 	var row InstanceEntity
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Model(&InstanceEntity{}).
-			Where("project_id = ? AND site_id = ? AND url_path = ?", projectID, siteID, urlPath).
+			Where("project_id = ? AND site_id = ? AND url_path = ? AND deleted_at IS NULL", projectID, siteID, urlPath).
 			First(&row).Error
 	})
 	if err != nil {
@@ -227,7 +227,7 @@ func (m *Model) GetInstanceByEntityRole(ctx context.Context, projectID, entityTy
 	var row InstanceEntity
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Model(&InstanceEntity{}).
-			Where("project_id = ? AND entity_type = ? AND entity_id = ? AND instance_role = ?",
+			Where("project_id = ? AND entity_type = ? AND entity_id = ? AND instance_role = ? AND deleted_at IS NULL",
 				projectID, entityType, entityID, role).
 			First(&row).Error
 	})
@@ -238,9 +238,17 @@ func (m *Model) GetInstanceByEntityRole(ctx context.Context, projectID, entityTy
 }
 
 func (m *Model) ListInstances(ctx context.Context, projectID, entityType string) (list []*InstanceEntity, err error) {
+	return m.ListInstancesBySite(ctx, projectID, "", entityType)
+}
+
+// ListInstancesBySite 按工程（及可选站点与实体类型）列出未退役的展示实例。
+func (m *Model) ListInstancesBySite(ctx context.Context, projectID, siteID, entityType string) (list []*InstanceEntity, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.Model(&InstanceEntity{}).Where("project_id = ?", projectID).
+		q := tx.Model(&InstanceEntity{}).Where("project_id = ? AND deleted_at IS NULL", projectID).
 			Order("update_time DESC, id DESC")
+		if sid := strings.TrimSpace(siteID); sid != "" {
+			q = q.Where("site_id = ?", sid)
+		}
 		if entityType != "" {
 			q = q.Where("entity_type = ?", entityType)
 		}
@@ -489,6 +497,11 @@ func (m *Model) NextArtifactVersionTx(tx *gorm.DB, instanceID string) (v int64, 
 
 func (m *Model) CreateArtifactTx(tx *gorm.DB, e *ArtifactEntity) error {
 	return tx.Create(e).Error
+}
+
+// UpdateArtifactRegistryVersionTx 复用同哈希产物时刷新 registry_version，避免组件升级后反复判定陈旧重建。
+func (m *Model) UpdateArtifactRegistryVersionTx(tx *gorm.DB, artifactID, registryVersion string) error {
+	return tx.Model(&ArtifactEntity{}).Where("id = ?", artifactID).Update("registry_version", registryVersion).Error
 }
 
 func (m *Model) UpdateInstancePointersTx(tx *gorm.DB, projectID string, e *InstanceEntity) error {

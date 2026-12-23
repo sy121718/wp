@@ -34,10 +34,7 @@ type Handle struct {
 
 	svc *workbenchservice.Service
 
-	overviewOrders     OverviewOrderPort
-	overviewAnalytics  OverviewAnalyticsPort
-	overviewPageKinds  OverviewPageKindPort
-	overviewCurrencies OverviewCurrencyPort
+	dashboard *workbenchservice.Dashboard
 }
 
 // TemplatePreviewPort 是模板与实例预览所需的能力端口。
@@ -101,7 +98,7 @@ func setupWorkbenchRoutes(g *web.Router, h *Handle) {
 }
 
 // registerWorkbenchShellPages 注册首页与工作台两个后台页面 GET。
-// 鉴权对象取页面列表：这是后台入口的最小读取权限，不读业务数据。
+// 鉴权对象取页面列表：这是后台入口的最小读取权限，概览按各统计入口进一步收窄。
 func registerWorkbenchShellPages(g *web.Router, h *Handle) {
 	shell := []struct {
 		path    string
@@ -130,10 +127,10 @@ type WorkbenchDeps struct {
 	// Articles 是文章选择器的读口（content 模块交出的能力）。
 	Articles contentcontract.ArticleOptionPort
 
-	Orders     OverviewOrderPort
-	Analytics  OverviewAnalyticsPort
-	PageKinds  OverviewPageKindPort
-	Currencies OverviewCurrencyPort
+	Orders     workbenchservice.OverviewOrderPort
+	Analytics  workbenchservice.OverviewAnalyticsPort
+	PageKinds  workbenchservice.OverviewPageKindPort
+	Currencies workbenchservice.OverviewCurrencyPort
 }
 
 // WorkbenchModule 是 workbench 模块的装配结果。
@@ -151,7 +148,7 @@ func NewWorkbenchModule(d WorkbenchDeps) *WorkbenchModule {
 	svc.Link(workbenchservice.WorkbenchLinkDeps{Articles: d.Articles})
 	h := New(svc, d.Pages, projects, d.Collections, d.Instances, d.Blueprints)
 	h.SetInstanceOverrideDeps(d.Instances)
-	h.SetOverviewPorts(d.Orders, d.Analytics, d.PageKinds, d.Currencies)
+	h.dashboard = workbenchservice.NewDashboard(projects, d.Orders, d.Analytics, d.PageKinds, d.Currencies)
 	return &WorkbenchModule{Service: svc, platform: d.Platform, handle: h}
 }
 

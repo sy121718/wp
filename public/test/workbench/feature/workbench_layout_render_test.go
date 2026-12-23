@@ -28,6 +28,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/i18n"
 	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
@@ -259,4 +260,32 @@ func TestWorkbenchLayoutRendersFullyInAllModes(t *testing.T) {
 			map[string]any{"draftPath": "", "version": 0, "saveBase": "instance", "entityType": "product", "entityId": "p-1", "instanceMode": true, "renderMode": presentationdto.RenderModeDocument},
 			"id=\"wb-instance-mode\"", "instance=")
 	})
+}
+
+func TestEditorTextsUseEditingLocale(t *testing.T) {
+	env := newLayoutRenderEnv(t)
+	if env == nil {
+		return
+	}
+	i18n.InjectForTest(map[string]map[string]string{
+		"pageHeadingLink": {"zh-CN": "中文编辑", "en-US": "Editing <header> & {name}"},
+	}, nil)
+	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
+	for _, tc := range []struct{ lang, cookie, want string }{
+		{"en-US", "zh-CN", "Editing &lt;header&gt; &amp; {name}"},
+		{"zh-CN", "en-US", "中文编辑"},
+	} {
+		r := httptest.NewRequest("GET", "/workbench?id="+env.pageID+"&lang="+tc.lang, nil)
+		r.AddCookie(&http.Cookie{Name: "lang", Value: tc.cookie})
+		rec := httptest.NewRecorder()
+		env.engine.ServeHTTP(rec, r)
+		body := assertLayoutRenderedFully(t, tc.lang, rec)
+		if !strings.Contains(body, `<template id="wb-editor-texts">`) || !strings.Contains(body, `data-wb-text="pageHeadingLink">`+tc.want+`</span>`) || strings.Contains(body, `data-wb-text="wbCat001"`) {
+			t.Fatalf("词典命中、转义或缺词回退错误，编辑 %s 后台 %s", tc.lang, tc.cookie)
+		}
+		meta := canvasIsland[map[string]any](t, body, "wb-meta")
+		if _, has := meta["i18n"]; has || meta["lang"] != tc.lang || !strings.Contains(body, "editor=1&amp;lang="+tc.lang) {
+			t.Fatalf("编辑语种、预览链接或元数据契约不一致")
+		}
+	}
 }

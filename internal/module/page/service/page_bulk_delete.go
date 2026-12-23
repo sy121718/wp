@@ -16,6 +16,7 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pagemodel "go_wp/internal/module/page/model"
+	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
@@ -103,6 +104,9 @@ func (s *Service) BulkDelete(ctx context.Context, req *pagedto.BulkDeleteReq) (e
 			}
 		}
 		for _, projectID := range ordered {
+			if serr := s.model.ScopeTx(tx, projectID); serr != nil {
+				return serr
+			}
 			items, projectIntents, verr := s.verifyBulkDeleteProjectTx(ctx, tx, projectID, byProject[projectID])
 			if verr != nil {
 				return verr
@@ -118,6 +122,15 @@ func (s *Service) BulkDelete(ctx context.Context, req *pagedto.BulkDeleteReq) (e
 			if serr := s.model.ScopeTx(tx, projectID); serr != nil {
 				return serr
 			}
+			if s.routes != nil {
+				for _, pageID := range byProject[projectID] {
+					if rerr := s.routes.DeleteRoutesByPageTx(ctx, tx, &pubcontract.DeleteRoutesReq{
+						ProjectID: projectID, PageID: pageID,
+					}); rerr != nil {
+						return rerr
+					}
+				}
+			}
 			if derr := s.model.SoftDeleteBatchTx(ctx, tx, projectID, byProject[projectID], now); derr != nil {
 				return derr
 			}
@@ -131,6 +144,11 @@ func (s *Service) BulkDelete(ctx context.Context, req *pagedto.BulkDeleteReq) (e
 		return nil
 	})
 	if txErr != nil {
+		for _, intent := range intents {
+			if intent != nil {
+				s.abortPublishReceipt(ctx, intent.ReceiptID, "批量删除事务未提交，作废下线回执")
+			}
+		}
 		if errors.Is(txErr, errBulkDeleteRollback) {
 			return pageReject(len(ids), blocked)
 		}
@@ -356,7 +374,7 @@ func (s *Service) withdrawDeactivatedLinksAfterCommit(ctx context.Context, inten
 		if intent == nil {
 			continue
 		}
-		if werr := s.withdrawDeactivatedLinks(ctx, intent.ProjectID, intent.PageID, intent.ReceiptID); werr != nil {
+		if werr := s.withdrawDeactivatedLinksForSite(ctx, intent.ProjectID, intent.SiteID, intent.PageID, intent.ReceiptID); werr != nil {
 			s.keepPublishReceiptPending(intent.ReceiptID, "批量删除已提交，撤链失败")
 			logger.Scene("page").With("pageId", intent.PageID).
 				Error(werr, "批量删除已提交但撤链失败（回执保持 pending 交收敛重放）")

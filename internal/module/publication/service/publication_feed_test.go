@@ -82,6 +82,31 @@ func TestFeedItemsCollectsArticleInstancesOnly(t *testing.T) {
 	}
 }
 
+func TestFeedItemsWithKindsIncludesArticlePagesOnly(t *testing.T) {
+	dir := t.TempDir()
+	now := time.Date(2026, 9, 14, 10, 0, 0, 0, time.UTC)
+	writeActiveArtifact(t, dir, "/blog/page-art", feedTestArticleHTML("页面文章", "正文摘要"))
+	writeActiveArtifact(t, dir, "/about", feedTestArticleHTML("关于我们", "普通页面"))
+	writeActiveArtifact(t, dir, "/blog/inst-art", feedTestArticleHTML("实例文章", "实例摘要"))
+
+	routes := []pubmodel.RouteEntity{
+		feedTestRoute("/blog/page-art", false, now),
+		feedTestRoute("/about", false, now),
+		feedTestRoute("/blog/inst-art", true, now),
+	}
+	kinds := map[string]string{
+		"/blog/page-art": "article",
+		"/about":         "custom",
+	}
+	items := feedItemsWithKinds(dir, "https://e.com", routes, nil, "", string(i18n.SiteLangURLModeOff), kinds)
+	if len(items) != 2 {
+		t.Fatalf("应收集页面型文章与实例文章共 2 条，实际 %d 条: %+v", len(items), items)
+	}
+	if items[0].Link != "https://e.com/blog/inst-art" || items[1].Link != "https://e.com/blog/page-art" {
+		t.Fatalf("条目集合不符合预期: %+v", items)
+	}
+}
+
 func TestFeedItemsSkipsMissingArtifact(t *testing.T) {
 
 	dir := t.TempDir()

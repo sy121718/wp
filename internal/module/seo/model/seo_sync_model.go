@@ -121,37 +121,39 @@ type DailyMetric struct {
 
 func (DailyMetric) TableName() string { return "seo_daily_metrics" }
 
-// ReplaceCollection 在一个工程事务里覆盖同范围批次及其行与原始响应。
+// ReplaceCollection 在一个工程事务里原子覆盖同范围批次及其行与原始响应。
+// 使用 ON CONFLICT DO UPDATE RETURNING id 取得行锁，避免并发同步撞唯一约束。
 func (m *Model) ReplaceCollection(ctx context.Context, projectID string, c *Collection,
 	gscRows []GSCRow, ga4Rows []GA4Row, raw []byte) error {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		var existing Collection
-		err := tx.Where("project_id = ? AND provider = ? AND kind = ? AND range_start = ? AND range_end = ?",
-			projectID, c.Provider, c.Kind, c.RangeStart, c.RangeEnd).First(&existing).Error
-		switch {
-		case err == nil:
-			c.ID = existing.ID
-			if err := tx.Model(&Collection{}).Where("id = ?", c.ID).Updates(map[string]any{
-				"source": c.Source, "status": c.Status, "dimensions": c.Dimensions,
-				"warnings": c.Warnings, "observed_at": c.ObservedAt,
-				"row_count": c.RowCount, "update_time": time.Now(),
-			}).Error; err != nil {
-				return err
-			}
-			if err := tx.Where("project_id = ? AND collection_id = ?", projectID, c.ID).Delete(&GSCRow{}).Error; err != nil {
-				return err
-			}
-			if err := tx.Where("project_id = ? AND collection_id = ?", projectID, c.ID).Delete(&GA4Row{}).Error; err != nil {
-				return err
-			}
-			if err := tx.Where("project_id = ? AND collection_id = ?", projectID, c.ID).Delete(&RawArtifact{}).Error; err != nil {
-				return err
-			}
-		case errors.Is(err, gorm.ErrRecordNotFound):
-			if err := tx.Create(c).Error; err != nil {
-				return err
-			}
-		default:
+		now := time.Now()
+		var id int64
+		if err := tx.Raw(`
+			INSERT INTO seo_collections
+				(project_id, provider, kind, source, status, range_start, range_end, dimensions, warnings, observed_at, row_count, create_time, update_time)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			ON CONFLICT (project_id, provider, kind, range_start, range_end) DO UPDATE SET
+				source = EXCLUDED.source,
+				status = EXCLUDED.status,
+				dimensions = EXCLUDED.dimensions,
+				warnings = EXCLUDED.warnings,
+				observed_at = EXCLUDED.observed_at,
+				row_count = EXCLUDED.row_count,
+				update_time = EXCLUDED.update_time
+			RETURNING id`,
+			projectID, c.Provider, c.Kind, c.Source, c.Status, c.RangeStart, c.RangeEnd,
+			c.Dimensions, c.Warnings, c.ObservedAt, c.RowCount, now, now,
+		).Scan(&id).Error; err != nil {
+			return err
+		}
+		c.ID = id
+		if err := tx.Where("project_id = ? AND collection_id = ?", projectID, c.ID).Delete(&GSCRow{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("project_id = ? AND collection_id = ?", projectID, c.ID).Delete(&GA4Row{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("project_id = ? AND collection_id = ?", projectID, c.ID).Delete(&RawArtifact{}).Error; err != nil {
 			return err
 		}
 

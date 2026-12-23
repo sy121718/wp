@@ -118,10 +118,13 @@ func (s *Service) syncGSC(ctx context.Context, token, projectID, property string
 		return false, fmt.Errorf("GSC 搜索表现读取失败: %w", err)
 	}
 	metrics, rows := gscDaily(daily)
-	if err := s.storeGSCCollection(ctx, projectID, "daily", []string{"date"}, dailyStart, end, rows, raw); err != nil {
+	// daily 批次对外对齐当前周期 [start, end]，而 seo_daily_metrics 完整保存双周期 [dailyStart, end] 供环比。
+	if err := s.storeGSCCollection(ctx, projectID, "daily", []string{"date"}, start, end, rows, raw); err != nil {
+		s.markSyncError(ctx, projectID, seoenums.ProviderGSC, err.Error())
 		return false, err
 	}
 	if err := s.m.UpsertDailyMetrics(ctx, projectID, metrics); err != nil {
+		s.markSyncError(ctx, projectID, seoenums.ProviderGSC, err.Error())
 		return false, err
 	}
 
@@ -131,6 +134,7 @@ func (s *Service) syncGSC(ctx context.Context, token, projectID, property string
 		partial = true
 	} else if err := s.storeGSCCollection(ctx, projectID, "query_page", []string{"query", "page"},
 		start, end, gscPairRows(pairResp), pairRaw); err != nil {
+		s.markSyncError(ctx, projectID, seoenums.ProviderGSC, err.Error())
 		return false, err
 	}
 	for _, detail := range []struct{ kind, dimension string }{
@@ -143,6 +147,7 @@ func (s *Service) syncGSC(ctx context.Context, token, projectID, property string
 		}
 		rows := gscDetailRows(resp, detail.dimension)
 		if err := s.storeGSCCollection(ctx, projectID, detail.kind, []string{detail.dimension}, start, end, rows, raw); err != nil {
+			s.markSyncError(ctx, projectID, seoenums.ProviderGSC, err.Error())
 			return false, err
 		}
 	}
@@ -165,10 +170,12 @@ func (s *Service) syncGA4(ctx context.Context, token, projectID, property string
 		return fmt.Errorf("GA4 流量读取失败: %w", err)
 	}
 	metrics, rows := ga4Daily(daily, property)
-	if err := s.storeGA4Collection(ctx, projectID, "daily", []string{"date"}, dailyStart, end, rows, raw); err != nil {
+	if err := s.storeGA4Collection(ctx, projectID, "daily", []string{"date"}, start, end, rows, raw); err != nil {
+		s.markSyncError(ctx, projectID, seoenums.ProviderGA4, err.Error())
 		return err
 	}
 	if err := s.m.UpsertDailyMetrics(ctx, projectID, metrics); err != nil {
+		s.markSyncError(ctx, projectID, seoenums.ProviderGA4, err.Error())
 		return err
 	}
 
@@ -180,6 +187,7 @@ func (s *Service) syncGA4(ctx context.Context, token, projectID, property string
 	}
 	rows = ga4LandingRows(landing, property)
 	if err := s.storeGA4Collection(ctx, projectID, "landing", []string{"landingPage"}, start, end, rows, raw); err != nil {
+		s.markSyncError(ctx, projectID, seoenums.ProviderGA4, err.Error())
 		return err
 	}
 	s.markSync(ctx, projectID, seoenums.ProviderGA4, "complete", "")
@@ -384,7 +392,7 @@ func ga4Daily(resp ga4APIResponse, property string) ([]seomodel.DailyMetric, []s
 		if len(row.DimensionValues) == 0 {
 			continue
 		}
-		day, err := time.Parse("2006-01-02", row.DimensionValues[0].Value)
+		day, err := parseGA4Date(row.DimensionValues[0].Value)
 		if err != nil {
 			continue
 		}
@@ -437,8 +445,23 @@ func ga4LandingRows(resp ga4APIResponse, property string) []seomodel.GA4Row {
 	return rows
 }
 
+func parseGA4Date(raw string) (time.Time, error) {
+	v := strings.TrimSpace(raw)
+	if day, err := time.Parse("20060102", v); err == nil {
+		return day, nil
+	}
+	return time.Parse("2006-01-02", v)
+}
+
 func (s *Service) markSync(ctx context.Context, projectID, provider, status, errMsg string) {
 	_ = s.m.UpdateBindingSync(ctx, projectID, provider, status, truncate(errMsg, 500), s.now())
+}
+
+// markSyncError 用脱离取消信号的短超时上下文落库失败态，防止请求取消后 sync_status 永久卡在 running。
+func (s *Service) markSyncError(ctx context.Context, projectID, provider, errMsg string) {
+	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	s.markSync(writeCtx, projectID, provider, "error", errMsg)
 }
 
 // googleReportPeriods 返回按 Google PT 时区对齐到昨天的当前周期 [start, end] 与上一周期 [prevStart, prevEnd]。

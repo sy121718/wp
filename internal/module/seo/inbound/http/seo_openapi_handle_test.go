@@ -45,16 +45,20 @@ func (s *stubSEOOpenAPIService) SyncSitemap(_ context.Context, projectID, rawURL
 }
 
 func TestSeoOpenAPI_DryRunAndScope(t *testing.T) {
-	const siteA = "11111111-1111-4111-8111-111111111111"
+	const (
+		proj1 = "00000000-0000-4000-8000-000000000001"
+		proj2 = "00000000-0000-4000-8000-000000000002"
+		siteA = "11111111-1111-4111-8111-111111111111"
+	)
 	r := web.New(nil)
 	h := &seoOpenAPIHandle{}
 	g := r.Group("/api/v1/seo", mw.OpenAPIAuthMiddleware(seoOpenAPIVerifier{
-		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: "proj-1", Scopes: []string{"*"}},
+		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: proj1, Scopes: []string{"*"}},
 	}))
 	g.POST("/sitemap/sync", h.SyncSitemap)
 
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/seo/sitemap/sync?dryRun=true",
-		strings.NewReader(fmt.Sprintf(`{"projectId":"proj-1","siteId":"%s","url":"https://example.com/sitemap.xml"}`, siteA)))
+		strings.NewReader(fmt.Sprintf(`{"projectId":"%s","siteId":"%s","url":"https://example.com/sitemap.xml"}`, proj1, siteA)))
 	req.Header.Set("Authorization", "Bearer tok")
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
@@ -74,7 +78,7 @@ func TestSeoOpenAPI_DryRunAndScope(t *testing.T) {
 	}
 
 	missingSite := httptest.NewRequest(http.MethodPost, "/api/v1/seo/sitemap/sync",
-		strings.NewReader(`{"projectId":"proj-1","url":"https://example.com/sitemap.xml"}`))
+		strings.NewReader(fmt.Sprintf(`{"projectId":"%s","url":"https://example.com/sitemap.xml"}`, proj1)))
 	missingSite.Header.Set("Authorization", "Bearer tok")
 	missingSite.Header.Set("Content-Type", "application/json")
 	mrec := httptest.NewRecorder()
@@ -83,8 +87,18 @@ func TestSeoOpenAPI_DryRunAndScope(t *testing.T) {
 		t.Fatalf("missing siteId: want 400, got %d body=%s", mrec.Code, mrec.Body.String())
 	}
 
+	badProject := httptest.NewRequest(http.MethodPost, "/api/v1/seo/sitemap/sync",
+		strings.NewReader(fmt.Sprintf(`{"projectId":"not-a-uuid","siteId":"%s","url":"https://example.com/sitemap.xml"}`, siteA)))
+	badProject.Header.Set("Authorization", "Bearer tok")
+	badProject.Header.Set("Content-Type", "application/json")
+	prec := httptest.NewRecorder()
+	r.ServeHTTP(prec, badProject)
+	if prec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid projectId: want 400, got %d body=%s", prec.Code, prec.Body.String())
+	}
+
 	badSite := httptest.NewRequest(http.MethodPost, "/api/v1/seo/sitemap/sync",
-		strings.NewReader(`{"projectId":"proj-1","siteId":"not-a-uuid","url":"https://example.com/sitemap.xml"}`))
+		strings.NewReader(fmt.Sprintf(`{"projectId":"%s","siteId":"not-a-uuid","url":"https://example.com/sitemap.xml"}`, proj1)))
 	badSite.Header.Set("Authorization", "Bearer tok")
 	badSite.Header.Set("Content-Type", "application/json")
 	brec := httptest.NewRecorder()
@@ -94,7 +108,7 @@ func TestSeoOpenAPI_DryRunAndScope(t *testing.T) {
 	}
 
 	denied := httptest.NewRequest(http.MethodPost, "/api/v1/seo/sitemap/sync",
-		strings.NewReader(fmt.Sprintf(`{"projectId":"proj-2","siteId":"%s","url":"https://example.com/sitemap.xml"}`, siteA)))
+		strings.NewReader(fmt.Sprintf(`{"projectId":"%s","siteId":"%s","url":"https://example.com/sitemap.xml"}`, proj2, siteA)))
 	denied.Header.Set("Authorization", "Bearer tok")
 	denied.Header.Set("Content-Type", "application/json")
 	drec := httptest.NewRecorder()
@@ -106,7 +120,7 @@ func TestSeoOpenAPI_DryRunAndScope(t *testing.T) {
 
 func TestSeoOpenAPI_SyncSitemapMultiSite(t *testing.T) {
 	const (
-		projectID = "proj-1"
+		projectID = "00000000-0000-4000-8000-000000000001"
 		siteA     = "11111111-1111-4111-8111-111111111111"
 		siteB     = "22222222-2222-4222-8222-222222222222"
 	)

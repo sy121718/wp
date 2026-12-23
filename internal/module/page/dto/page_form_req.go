@@ -16,6 +16,7 @@ type ProjectCreateFormReq struct {
 
 type PageCreateFormReq struct {
 	ProjectID   string `form:"projectId"`
+	SiteID      string `form:"siteId"`
 	DraftPath   string `form:"draftPath"`
 	BlueprintID string `form:"blueprintId"`
 }

@@ -12,10 +12,10 @@
     <x-form id="project-new-form" action="/admin/projects/create" cancelHref="/admin/pages" :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("pgProjNewSubmit", "创建工程")' :allowed="true">
         <div class="form-grid">
             <x-field id="project-new-name" :label='t("blkColName", "名称")' required wide>
-            <input type="text" class="form-input" id="project-new-name" name="name" placeholder="{{t("pgListPrjNamePh", "站点工程名称，如：官网")}}" required>
+            <x-input type="text" id="project-new-name" name="name" :placeholder='t("pgListPrjNamePh", "站点工程名称，如：官网")' required />
             </x-field>
             <x-field id="project-new-domain" :label='t("pgProjDomain", "站点域名")'>
-            <input type="text" class="form-input" id="project-new-domain" name="domain" placeholder="{{t("pgProjDomainPh", "https://example.com（可选）")}}" maxlength="200">
+            <x-input type="text" id="project-new-domain" name="domain" :placeholder='t("pgProjDomainPh", "https://example.com（可选）")' maxlength="200" />
             </x-field>
             <x-field id="project-new-lang" :label='t("pgProjLang", "默认语言")'>
             <select class="form-select" id="project-new-lang" name="defaultLang">
@@ -24,7 +24,7 @@
             </select>
             </x-field>
             <x-field id="project-new-theme" :label='t("pgProjTheme", "初始主题名称")'>
-            <input type="text" class="form-input" id="project-new-theme" name="themeName" placeholder="{{t("pgProjThemePh", "默认主题（可留空）")}}" maxlength="120">
+            <x-input type="text" id="project-new-theme" name="themeName" :placeholder='t("pgProjThemePh", "默认主题（可留空）")' maxlength="120" />
             </x-field>
         </div>
     </x-form>

@@ -90,6 +90,7 @@ type PendingReceiptResp struct {
 // ActiveRoute 是激活路由的实体归属事实。
 // 构建期用它冻结全站路由表：语言切换器、菜单本地化与跨实体路径引用共用同一份事实。
 type ActiveRoute struct {
+	SiteID         string `json:"siteId,omitempty"`
 	Path           string `json:"path"`
 	PageID         string `json:"pageId,omitempty"`
 	PresentationID string `json:"presentationId,omitempty"`

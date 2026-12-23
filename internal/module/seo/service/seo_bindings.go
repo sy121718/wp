@@ -11,6 +11,9 @@ import (
 // resolveProjectID 解析显式工程 ID；单站未传时回落首个站点工程。
 func (s *Service) resolveProjectID(ctx context.Context, projectID string) (string, error) {
 	if id := strings.TrimSpace(projectID); id != "" {
+		if !isValidUUID(id) {
+			return "", seoenums.Err(seoenums.ErrProjectBad)
+		}
 		return id, nil
 	}
 	projects, err := s.ProjectOptions(ctx)

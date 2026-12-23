@@ -146,8 +146,8 @@ func (s *Service) Get(ctx context.Context, req *presentationdto.GetReq) (res *pr
 		return nil, err
 	}
 	inst, err := s.m.GetInstance(ctx, projectID, req.ID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+	if err != nil || inst.DeletedAt != nil {
+		if err == nil || errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, presentationenums.Err(presentationenums.ErrNotFound)
 		}
 		return nil, err
@@ -167,7 +167,7 @@ func (s *Service) List(ctx context.Context, req *presentationdto.ListReq) (list 
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.m.ListInstances(ctx, projectID, req.EntityType)
+	rows, err := s.m.ListInstancesBySite(ctx, projectID, req.SiteID, req.EntityType)
 	if err != nil {
 		return nil, err
 	}
@@ -303,7 +303,11 @@ func (s *Service) instanceActivePaths(ctx context.Context, inst *presentationmod
 }
 
 func (s *Service) findByEntityID(ctx context.Context, projectID, entityID string) (*presentationmodel.InstanceEntity, error) {
-	rows, err := s.m.ListInstances(ctx, projectID, "")
+	return s.findByEntityIDForSite(ctx, projectID, "", entityID)
+}
+
+func (s *Service) findByEntityIDForSite(ctx context.Context, projectID, siteID, entityID string) (*presentationmodel.InstanceEntity, error) {
+	rows, err := s.m.ListInstancesBySite(ctx, projectID, siteID, "")
 	if err != nil {
 		return nil, err
 	}
@@ -431,7 +435,7 @@ func (s *Service) SaveOverrideDocument(ctx context.Context, req *presentationdto
 		return nil, err
 	}
 	inst, err := s.m.GetInstance(ctx, projectID, req.InstanceID)
-	if err != nil {
+	if err != nil || inst.DeletedAt != nil {
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
 	if req.ExpectedVersion > 0 && req.ExpectedVersion != inst.DraftVersion {
@@ -498,12 +502,12 @@ func (s *Service) ReapplyPreset(ctx context.Context, req *presentationdto.Reappl
 		return nil, err
 	}
 	inst, err := s.m.GetInstance(ctx, projectID, req.InstanceID)
-	if err != nil {
+	if err != nil || inst.DeletedAt != nil {
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
 
 	switchTo := strings.TrimSpace(req.TemplateID)
-	mode := &instanceModePending{renderMode: presentationmodel.RenderModeTemplate}
+	mode := &instanceModePending{renderMode: presentationmodel.RenderModeTemplate, expectedVersion: inst.DraftVersion}
 
 	trigger := presentationmodel.PublishTriggerSwitch
 	if switchTo == "" {
@@ -598,7 +602,11 @@ func (s *Service) UpdateURL(ctx context.Context, req *presentationdto.UpdateURLR
 	_, err = s.publishAllLangs(ctx, inst, publishIntent{
 
 		resolveDoc: func(ctx context.Context, fresh *presentationmodel.InstanceEntity) (*contenttemplatecontract.ResolvedTemplate, error) {
-			return s.resolveBoundTemplate(ctx, fresh, "")
+			tpl, rerr := s.resolveBoundTemplate(ctx, fresh, "")
+			if rerr != nil {
+				return nil, rerr
+			}
+			return instanceDocumentFor(fresh, tpl), nil
 		},
 		logicalPath: newLogical,
 
@@ -617,8 +625,8 @@ func (s *Service) UpdateURL(ctx context.Context, req *presentationdto.UpdateURLR
 func (s *Service) locateInstance(ctx context.Context, projectID string, req *presentationdto.UpdateURLReq) (*presentationmodel.InstanceEntity, error) {
 	if id := strings.TrimSpace(req.ID); id != "" {
 		inst, err := s.m.GetInstance(ctx, projectID, id)
-		if err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
+		if err != nil || inst.DeletedAt != nil {
+			if err == nil || errors.Is(err, gorm.ErrRecordNotFound) {
 				return nil, presentationenums.Err(presentationenums.ErrNotFound)
 			}
 			return nil, err
@@ -629,7 +637,15 @@ func (s *Service) locateInstance(ctx context.Context, projectID string, req *pre
 	if entityType == "" || entityID == "" {
 		return nil, presentationenums.Err(presentationenums.ErrInvalidParam)
 	}
-	inst, err := s.m.GetInstanceByEntity(ctx, projectID, entityType, entityID)
+	var (
+		inst *presentationmodel.InstanceEntity
+		err  error
+	)
+	if siteID := strings.TrimSpace(req.SiteID); siteID != "" {
+		inst, err = s.m.GetInstanceBySiteEntityRole(ctx, projectID, siteID, entityType, entityID, "")
+	} else {
+		inst, err = s.m.GetInstanceByEntity(ctx, projectID, entityType, entityID)
+	}
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, presentationenums.Err(presentationenums.ErrNotFound)
@@ -875,7 +891,7 @@ func (s *Service) RollbackArtifact(ctx context.Context, req *presentationdto.Rol
 		return nil, err
 	}
 	inst, err := s.m.GetInstance(ctx, projectID, req.InstanceID)
-	if err != nil {
+	if err != nil || inst.DeletedAt != nil {
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
 
@@ -1091,7 +1107,7 @@ func (s *Service) RollbackDocument(ctx context.Context, req *presentationdto.Rol
 		return nil, err
 	}
 	inst, err := s.m.GetInstance(ctx, projectID, req.InstanceID)
-	if err != nil {
+	if err != nil || inst.DeletedAt != nil {
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
 
@@ -1104,8 +1120,9 @@ func (s *Service) RollbackDocument(ctx context.Context, req *presentationdto.Rol
 		return nil, presentationenums.Err(presentationenums.ErrSnapshotMismatch)
 	}
 	mode := &instanceModePending{
-		renderMode: presentationmodel.RenderModeDocument,
-		document:   snap.Document,
+		renderMode:      presentationmodel.RenderModeDocument,
+		document:        snap.Document,
+		expectedVersion: inst.DraftVersion,
 	}
 	if _, err = s.publishAllLangs(ctx, inst, publishIntent{
 		resolveDoc: func(ctx context.Context, fresh *presentationmodel.InstanceEntity) (*contenttemplatecontract.ResolvedTemplate, error) {
@@ -1154,7 +1171,7 @@ func (s *Service) ListSnapshots(ctx context.Context, req *presentationdto.ListSn
 		return nil, err
 	}
 	inst, err := s.m.GetInstance(ctx, projectID, req.InstanceID)
-	if err != nil {
+	if err != nil || inst.DeletedAt != nil {
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
 	rows, err := s.m.ListSnapshots(ctx, inst.ID, req.Limit)

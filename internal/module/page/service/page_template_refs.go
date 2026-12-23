@@ -35,12 +35,14 @@ func (s *Service) ListPageTemplateRefsTx(ctx context.Context, tx *gorm.DB, proje
 	out := make([]pagecontract.TemplateRef, 0, len(rows))
 	for _, row := range rows {
 		if row.FromDependency {
-			// 依赖行只证明「现行产物仍声明依赖」；槽位由草稿/历史行给出。
-			for _, id := range templateIDs {
-				out = append(out, pagecontract.TemplateRef{
-					TemplateID: id, PageID: row.PageID, Title: row.Title, Path: row.DraftPath,
-				})
+			// 依赖行只挂实际命中的单个模板 ID，不再广播到全部入参 templateIDs。
+			tid := strings.TrimSpace(row.TemplateID)
+			if tid == "" || !known[tid] {
+				continue
 			}
+			out = append(out, pagecontract.TemplateRef{
+				TemplateID: tid, PageID: row.PageID, Title: row.Title, Path: row.DraftPath,
+			})
 			continue
 		}
 		bindings, perr := pipeline.ParseStructureBindings(row.Document)

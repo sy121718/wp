@@ -4,12 +4,14 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	seodto "go_wp/internal/module/seo/dto"
 	seoenums "go_wp/internal/module/seo/enums"
@@ -65,6 +67,9 @@ type dfsTask struct {
 
 // KeywordsPage 返回关键词研究页的数据。
 func (s *Service) KeywordsPage(ctx context.Context, projectID string) (*seodto.ResearchPageResp, error) {
+	if err := validateOptionalProject(projectID); err != nil {
+		return nil, err
+	}
 	projects, err := s.ProjectOptions(ctx)
 	if err != nil {
 		return nil, err
@@ -94,6 +99,10 @@ func (s *Service) RunResearch(ctx context.Context, req *seodto.ResearchRunReq) (
 	if err != nil {
 		return nil, err
 	}
+	projectID := strings.TrimSpace(req.Project)
+	if !isValidUUID(projectID) {
+		return nil, seoenums.Err(seoenums.ErrResearchInvalid)
+	}
 	login, password, err := s.dataForSEOCredentials(ctx)
 	if err != nil {
 		return nil, err
@@ -107,10 +116,10 @@ func (s *Service) RunResearch(ctx context.Context, req *seodto.ResearchRunReq) (
 		Provider: "dataforseo", Action: params.Action, Params: seomodel.RawJSON(rawParams),
 		Status: "running", Currency: "USD", StartedAt: started.UTC(),
 	}
-	if err := s.m.CreateResearchTask(ctx, strings.TrimSpace(req.Project), task); err != nil {
+	if err := s.m.CreateResearchTask(ctx, projectID, task); err != nil {
 		return nil, err
 	}
-	fileLog := &researchCallLog{projectID: strings.TrimSpace(req.Project), taskID: task.ID, action: params.Action}
+	fileLog := &researchCallLog{projectID: projectID, taskID: task.ID, action: params.Action}
 	start := s.now()
 	rows, cost, costKnown, providerTaskID, partial, missed, runErr := s.runDataForSEO(ctx, login, password, params, fileLog)
 	finished := s.now()
@@ -119,8 +128,18 @@ func (s *Service) RunResearch(ctx context.Context, req *seodto.ResearchRunReq) (
 	task.ProviderTaskID = providerTaskID
 	if runErr != nil {
 		task.Status = "failed"
-		task.Error = "provider_failed"
-		_ = s.m.FinishResearchTask(ctx, strings.TrimSpace(req.Project), task)
+		switch {
+		case errors.Is(ctx.Err(), context.Canceled):
+			task.Error = "cancelled"
+		case errors.Is(ctx.Err(), context.DeadlineExceeded):
+			task.Error = "timeout"
+		default:
+			task.Error = "provider_failed"
+		}
+		// 请求取消或超时后原 ctx 已失效，必须脱离取消信号并给短超时以落库终态，避免永久卡在 running。
+		persistCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		defer cancel()
+		_ = s.m.FinishResearchTask(persistCtx, projectID, task)
 		logger.Scene("seo.research").With("action", params.Action).Error(runErr, "DataForSEO 拉取失败")
 		return nil, seoenums.Err(seoenums.ErrResearchFail)
 	}
@@ -129,6 +148,11 @@ func (s *Service) RunResearch(ctx context.Context, req *seodto.ResearchRunReq) (
 	output.Provenance.ObservedAt = started.Format("2006-01-02 15:04")
 	rawResult, err := json.Marshal(output)
 	if err != nil {
+		persistCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		defer cancel()
+		task.Status = "failed"
+		task.Error = "marshal_failed"
+		_ = s.m.FinishResearchTask(persistCtx, projectID, task)
 		return nil, err
 	}
 	task.Result = seomodel.RawJSON(rawResult)
@@ -139,7 +163,9 @@ func (s *Service) RunResearch(ctx context.Context, req *seodto.ResearchRunReq) (
 	if output.Status != "complete" {
 		task.Status = "partial"
 	}
-	if err := s.m.FinishResearchTask(ctx, strings.TrimSpace(req.Project), task); err != nil {
+	persistCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	if err := s.m.FinishResearchTask(persistCtx, projectID, task); err != nil {
 		return nil, err
 	}
 	costText := ""
@@ -449,7 +475,13 @@ func (s *Service) recordResearchArtifact(ctx context.Context, artifact *seomodel
 	if artifact == nil || artifact.TaskID == 0 {
 		return nil
 	}
-	if err := s.m.RecordResearchArtifact(ctx, artifact.ProjectID, artifact); err != nil {
+	writeCtx := ctx
+	if ctx.Err() != nil {
+		var cancel context.CancelFunc
+		writeCtx, cancel = context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+	}
+	if err := s.m.RecordResearchArtifact(writeCtx, artifact.ProjectID, artifact); err != nil {
 		logger.Scene("seo.research").With("task", artifact.TaskID).Error(err, "原始研究记录落库失败")
 		return seoenums.Err(seoenums.ErrResearchFail)
 	}

@@ -634,7 +634,7 @@ func reportCannibalisation(source *reportSearchSource, limit, minImpressions int
 	}
 	if len(eligibleGroups) == 0 {
 		output.Caveats = mergeCaveats(output.Caveats, caveat("rptNoCandidates", "当前窗口没有多 URL 查询候选。"))
-		output.Status = "complete"
+		output.Status = searchStatus(source)
 		return output, nil
 	}
 	rows := make([]seodto.ReportRow, 0)

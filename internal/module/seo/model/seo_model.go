@@ -80,13 +80,21 @@ func (m *Model) GetConnection(ctx context.Context, provider string) (*Connection
 }
 
 // UpsertConnection 按 provider 写入或更新连接；更新保留创建时间并递增版本。
+// 传入 Version > 0 时执行版本 CAS，避免并发刷新覆盖断开授权或新配置。
 func (m *Model) UpsertConnection(ctx context.Context, c *Connection) error {
 	existing, err := m.GetConnection(ctx, c.Provider)
 	if err != nil {
 		return err
 	}
 	if existing == nil {
+		if c.Version <= 0 {
+			c.Version = 1
+		}
 		return m.db.WithContext(ctx).Create(c).Error
+	}
+	expectedVersion := existing.Version
+	if c.Version > 0 {
+		expectedVersion = c.Version
 	}
 	updates := map[string]any{
 		"account_email":         c.AccountEmail,
@@ -95,10 +103,51 @@ func (m *Model) UpsertConnection(ctx context.Context, c *Connection) error {
 		"status":                c.Status,
 		"token_expires_at":      c.TokenExpiresAt,
 		"last_refreshed_at":     c.LastRefreshedAt,
-		"version":               existing.Version + 1,
+		"version":               gorm.Expr("version + 1"),
 		"update_time":           time.Now(),
 	}
-	return m.db.WithContext(ctx).Model(&Connection{}).Where("id = ?", existing.ID).Updates(updates).Error
+	res := m.db.WithContext(ctx).Model(&Connection{}).
+		Where("id = ? AND version = ?", existing.ID, expectedVersion).
+		Updates(updates)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return ErrConnectionConflict
+	}
+	c.Version = expectedVersion + 1
+	return nil
+}
+
+// ErrConnectionConflict 表示连接记录在读取后已被其他请求修改。
+var ErrConnectionConflict = errors.New("seo connection version conflict")
+
+// UpdateConnectionCAS 按 id 与期望 version 原子更新连接，返回是否命中更新。
+func (m *Model) UpdateConnectionCAS(ctx context.Context, c *Connection) (bool, error) {
+	if c == nil || c.ID <= 0 || c.Version <= 0 {
+		return false, ErrConnectionConflict
+	}
+	updates := map[string]any{
+		"account_email":         c.AccountEmail,
+		"public_config":         c.PublicConfig,
+		"credential_ciphertext": c.CredentialCiphertext,
+		"status":                c.Status,
+		"token_expires_at":      c.TokenExpiresAt,
+		"last_refreshed_at":     c.LastRefreshedAt,
+		"version":               gorm.Expr("version + 1"),
+		"update_time":           time.Now(),
+	}
+	res := m.db.WithContext(ctx).Model(&Connection{}).
+		Where("id = ? AND version = ?", c.ID, c.Version).
+		Updates(updates)
+	if res.Error != nil {
+		return false, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return false, nil
+	}
+	c.Version++
+	return true, nil
 }
 
 // Binding 是工程级 GSC/GA4 属性绑定。

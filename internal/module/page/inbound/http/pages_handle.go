@@ -22,7 +22,7 @@ import (
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/pagination"
+
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
@@ -211,8 +211,10 @@ func (h *pagesAdminHandle) buildPageNewData(c *web.Ctx) (*pagedto.PageNewPageRes
 		return nil, false
 	}
 	selected := projectcontract.PickSelected(query.Project, projects)
+	sites, selectedSiteID := h.resolveSelectedSiteOrDefault(ctx, selected, query)
 	return &pagedto.PageNewPageResp{
 		Title: pageenums.MsgPagesTitle, Projects: projects, SelectedProject: selected,
+		Sites: sites, SelectedSiteID: selectedSiteID,
 		Blueprints: h.blueprintOptions(ctx),
 	}, true
 }
@@ -315,9 +317,12 @@ func (h *pagesAdminHandle) PagesStalePage(c *web.Ctx) {
 func (h *pagesAdminHandle) buildPagesStaleData(ctx context.Context, query *pagedto.PagesStaleQueryReq) *pagedto.PagesStalePageResp {
 	projects, _ := h.projects.List(ctx)
 	projectID := strings.TrimSpace(query.Project)
+	if projectID == "" && len(projects) == 1 {
+		projectID = strings.TrimSpace(projects[0].ID)
+	}
 	keyword := strings.TrimSpace(query.Keyword)
-	pg, limit := pagination.ParsePageParams(query.Page, query.Limit)
-	overview := h.staleScopeOverview(ctx, projectID, keyword, pg, limit)
+
+	overview := h.staleScopeOverview(ctx, &pagecontract.StalePageListReq{ProjectID: projectID, Keyword: keyword, Page: query.Page, Limit: query.Limit, Paged: true, Descending: true})
 	return &pagedto.PagesStalePageResp{
 		Title:           pageenums.MsgPagesTitle,
 		Available:       overview.Available,
@@ -384,28 +389,6 @@ func (h *pagesAdminHandle) rebuildStaleForm(ctx context.Context, form *pagedto.P
 	return pageMsg{Key: pagesStaleRebuiltKey, Fallback: "已重建 {0} 个页面", Args: []string{strconv.Itoa(len(ids))}}, nil
 }
 
-type pageListPager interface {
-	ListPaged(ctx context.Context, req *pagecontract.ListReq) (*pagination.Result[pagedto.PageResp], error)
-}
-
-func (h *pagesAdminHandle) listPagesPaged(ctx context.Context, req *pagecontract.ListReq) ([]pagedto.PageResp, pagination.Page, error) {
-	if pager, ok := h.pages.(pageListPager); ok {
-		res, err := pager.ListPaged(ctx, req)
-		if err != nil {
-			return nil, pagination.Page{}, err
-		}
-		if res == nil {
-			return nil, pagination.Page{}, nil
-		}
-		return res.Items, res.Paging(), nil
-	}
-	pages, err := h.pages.List(ctx, req)
-	if err != nil {
-		return nil, pagination.Page{}, err
-	}
-	return pages, pagination.Page{Total: int64(len(pages)), Page: 1, Limit: max(req.Limit, 20)}, nil
-}
-
 func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, error) {
 	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
@@ -421,15 +404,14 @@ func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, e
 
 	filter, projectID, filteredProject, themeID := h.pageListScope(c, projects)
 	sites, selectedSiteID := h.resolveSelectedSite(ctx, projectID, filter)
-	pg, limit := pagination.ParsePageParams(filter.Page, filter.Limit)
 
 	statuses := utils.MergeTrimmed(filter.Status, filter.Statuses)
 	statusSingle := singlePageQueryString(statuses)
-	pages, paging, err := h.listPagesPaged(ctx, &pagecontract.ListReq{
+	result, err := h.pages.ListPaged(ctx, &pagecontract.ListReq{
 		ProjectID: projectID, SiteID: selectedSiteID, ThemeID: themeID,
 		Lang: filter.Lang, LangState: filter.State,
 		Keyword: filter.Keyword, Status: statusSingle, Statuses: statuses,
-		Page: pg, Limit: limit,
+		Page: filter.Page, Limit: filter.Limit,
 	})
 	if err != nil {
 		return nil, err
@@ -437,11 +419,11 @@ func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, e
 	langOptions, langStates, selectedLang := pageListLangFilter(h.enabledLangsOf(ctx, projectID), filter.Lang, filter.State)
 	receiptPending, receiptOldest, receiptLast := h.receiptBacklog(ctx)
 	resp := &pagedto.PagesPageResp{
-		Title: pageenums.MsgPagesTitle, Projects: projects, Sites: sites, Pages: h.pageRowsOf(pages),
+		Title: pageenums.MsgPagesTitle, Projects: projects, Sites: sites, Pages: h.pageRowsOf(result.Items),
 		SelectedProject: projectID, SelectedSiteID: selectedSiteID, FilteredProject: filteredProject,
 		LangOptions: langOptions, LangStateOptions: langStates, SelectedLang: selectedLang, FilteredLang: selectedLang != "",
 		FilterKeyword: strings.TrimSpace(filter.Keyword), FilterStatus: statusSingle, FilterStatuses: statuses,
-		Pagination: paging, Blueprints: h.blueprintOptions(ctx),
+		Pagination: result.Paging(), Blueprints: h.blueprintOptions(ctx),
 		ReceiptPending: receiptPending, ReceiptOldest: receiptOldest, ReceiptLastConverge: receiptLast,
 		ReceiptAlert: receiptPending > 0, ReceiptKnown: true, StaleOverview: h.staleOverview(ctx),
 	}
@@ -482,6 +464,26 @@ func (h *pagesAdminHandle) resolveSelectedSite(ctx context.Context, projectID st
 		}
 	}
 	return sites, ""
+}
+
+func (h *pagesAdminHandle) resolveSelectedSiteOrDefault(ctx context.Context, projectID string, filter *pagedto.PageListQueryReq) ([]projectcontract.SiteResp, string) {
+	sites, selected := h.resolveSelectedSite(ctx, projectID, filter)
+	if selected != "" {
+		return sites, selected
+	}
+	return sites, defaultSiteIDFromList(sites)
+}
+
+func defaultSiteIDFromList(sites []projectcontract.SiteResp) string {
+	for i := range sites {
+		if sites[i].IsDefault {
+			return sites[i].ID
+		}
+	}
+	if len(sites) > 0 {
+		return sites[0].ID
+	}
+	return ""
 }
 
 func singlePageQueryString(vals []string) string {
@@ -626,11 +628,15 @@ func (h *pagesAdminHandle) CreatePage(c *web.Ctx) {
 		return
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
+	siteID := strings.TrimSpace(req.SiteID)
 	path := strings.TrimSpace(req.DraftPath)
 
 	if projectID == "" {
 		pageview.FailScene(c, pageErrScene, pageenums.Err(pageenums.ErrProjectRequired))
 		return
+	}
+	if siteID == "" && h.sites != nil {
+		siteID = defaultSiteIDFromList(h.listProjectSites(c.Request().Context(), projectID))
 	}
 	if path == "" {
 		pageview.FailMessage(c, pageErrScene, pagesLocalNoticePathRequired.Key, pagesLocalNoticePathRequired.Fallback)
@@ -642,6 +648,7 @@ func (h *pagesAdminHandle) CreatePage(c *web.Ctx) {
 
 	page, err := h.pages.Create(c.Request().Context(), &pagecontract.CreateReq{
 		ProjectID:         projectID,
+		SiteID:            siteID,
 		Kind:              "home",
 		ContentTargetType: "none",
 		DraftPath:         path,
@@ -789,7 +796,8 @@ func pageBulkIDsMsg(c *web.Ctx, err error) pageMsg {
 }
 
 type Handle struct {
-	svc pagecontract.PageService
+	svc   pagecontract.PageService
+	sites projectcontract.SiteReader
 }
 
 func NewHandle(svc pagecontract.PageService) *Handle {
@@ -1122,14 +1130,14 @@ func emptyStaleOverview() *pagedto.StaleOverviewResp {
 }
 
 func (h *pagesAdminHandle) staleOverview(ctx context.Context) *pagedto.StaleOverviewResp {
-	o := h.staleScopeOverview(ctx, "", "", 0, staleOverviewLimit)
+	o := h.staleScopeOverview(ctx, &pagecontract.StalePageListReq{Limit: staleOverviewLimit, Descending: true})
 	return &pagedto.StaleOverviewResp{
 		Available: o.Available, Total: o.Total, Pages: o.Rows,
 		Limit: o.Limit, Truncated: o.Truncated,
 	}
 }
 
-func (h *pagesAdminHandle) staleScopeOverview(ctx context.Context, projectID, keyword string, page, limit int) *pagedto.PagesStalePageResp {
+func (h *pagesAdminHandle) staleScopeOverview(ctx context.Context, req *pagecontract.StalePageListReq) *pagedto.PagesStalePageResp {
 	unavailable := &pagedto.PagesStalePageResp{
 		Available: false, Total: 0, Rows: []pagedto.StaleItemResp{},
 		Limit: 0, Truncated: false,
@@ -1138,13 +1146,7 @@ func (h *pagesAdminHandle) staleScopeOverview(ctx context.Context, projectID, ke
 
 		return unavailable
 	}
-	res, err := h.pages.ListStalePages(ctx, &pagecontract.StalePageListReq{
-		ProjectID:  projectID,
-		Keyword:    keyword,
-		Page:       page,
-		Limit:      limit,
-		Descending: true,
-	})
+	res, err := h.pages.ListStalePages(ctx, req)
 	if err != nil {
 		if errors.Is(err, pageservice.ErrProjectRequired) {
 			e := emptyStaleOverview()

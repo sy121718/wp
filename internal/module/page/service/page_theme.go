@@ -23,8 +23,23 @@ func (s *Service) mergeAppearanceForSite(ctx context.Context, projectID, siteID 
 	return pipeline.MergeAppearanceIntoDocument(doc, appearance)
 }
 
-func (s *Service) mergeActiveTheme(_ context.Context, _ string, doc json.RawMessage) (json.RawMessage, error) {
-	return pipeline.MergeAppearanceIntoDocument(doc, nil)
+// defaultSiteIDOf 返回工程下默认站点的 ID（无显式默认时退回首个站点），找不到返回空串。
+func (s *Service) defaultSiteIDOf(ctx context.Context, projectID string) string {
+	if s == nil || s.sites == nil || strings.TrimSpace(projectID) == "" {
+		return ""
+	}
+	sites, err := s.sites.ListSites(ctx, projectID)
+	if err != nil || len(sites) == 0 {
+		return ""
+	}
+	for i := range sites {
+		if sites[i].IsDefault {
+			if id := strings.TrimSpace(sites[i].ID); id != "" {
+				return id
+			}
+		}
+	}
+	return strings.TrimSpace(sites[0].ID)
 }
 
 func (s *Service) MarkStaleForTheme(ctx context.Context, themeID string) (ids []string, err error) {

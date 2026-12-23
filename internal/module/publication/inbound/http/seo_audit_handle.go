@@ -2,51 +2,32 @@ package pubhttp
 
 import (
 	"context"
-	"net/http"
 
 	pubdto "go_wp/internal/module/publication/dto"
 	pubservice "go_wp/internal/module/publication/service"
 	"go_wp/pkg/binding"
-	pageview "go_wp/pkg/view"
 
 	"go_wp/pkg/web"
 )
 
 type SeoAuditHandle struct {
-	run func(context.Context, string) (pubservice.AuditResult, error)
+	run func(context.Context, *pubdto.SeoAuditReq) (pubservice.AuditResult, error)
 }
 
-func NewSeoAuditHandle(run func(context.Context, string) (pubservice.AuditResult, error)) *SeoAuditHandle {
+func NewSeoAuditHandle(run func(context.Context, *pubdto.SeoAuditReq) (pubservice.AuditResult, error)) *SeoAuditHandle {
 	return &SeoAuditHandle{run: run}
 }
 
-// bindSeoAuditReq 绑定 SEO 审计表单；失败已由这里写出 400。
-func bindSeoAuditReq(c *web.Ctx) (*pubdto.SeoAuditReq, bool) {
-	req, err := binding.ParseForm[pubdto.SeoAuditReq](c)
+// SeoAudit 仅从表单体读取工程及站点，响应为 Jet 片段。
+func (h *SeoAuditHandle) SeoAudit(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Form[pubdto.SeoAuditReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "publication", err)
-		return nil, false
+		return nil, err
 	}
-	return req, true
-}
-
-// SeoAudit 接收标准表单，结果由 Jet 片段渲染成结论区。
-//
-// 出口形态是**片段**（seo.html 用 hx-post + data-seo-audit-result 整块换入），
-// 失败同样走片段而非 JSON。请求侧只接受标准表单编码：JSON 体在这里被显式拒绝，
-// 不静默忽略字段。
-func (h *SeoAuditHandle) SeoAudit(c *web.Ctx) {
-	c.SetHeader("Cache-Control", "no-store")
-	req, ok := bindSeoAuditReq(c)
-	if !ok {
-		return
-	}
-	result, err := h.run(c.Request().Context(), req.ResolveProject(nil))
+	result, err := h.run(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailScene(c, "publication", err)
-		return
+		return nil, err
 	}
-	pageview.RenderFragment(c, "admin/analytics/components/seo_audit_result.html", web.Data{
-		"Result": result,
-	})
+	c.Assign("Result", result)
+	return c.Fragment("admin/analytics/components/seo_audit_result.html"), nil
 }

@@ -61,8 +61,8 @@ func TestPagesStaleOverviewRendersWholeSiteList(t *testing.T) {
 	if pages.staleGot.ProjectID != "" {
 		t.Fatalf("取数的 ProjectID = %q，期望空串：传了工程 id 就变成「本工程待重建」", pages.staleGot.ProjectID)
 	}
-	if pages.staleGot.Page != 1 || pages.staleGot.Limit != 20 {
-		t.Fatalf("取数分页参数 = (page=%d, limit=%d)，期望 (1, 20)", pages.staleGot.Page, pages.staleGot.Limit)
+	if !pages.staleGot.Paged || pages.staleGot.Page != 0 || pages.staleGot.Limit != 0 {
+		t.Fatalf("控制器应原样传入缺省页参数，由业务层决定窗口，实际 page=%d limit=%d", pages.staleGot.Page, pages.staleGot.Limit)
 	}
 	if !pages.staleGot.Descending {
 		t.Error("取数应按标记时间倒序")

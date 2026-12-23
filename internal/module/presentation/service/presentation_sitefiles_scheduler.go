@@ -53,8 +53,12 @@ func (s *Service) scheduleSiteFilesRefresh(ctx context.Context, projectID string
 					Error(perr, "站点发布空间解析失败，跳过 sitemap/robots/feed 刷新")
 				continue
 			}
+			siteBaseURL := baseURL
+			if normalized := pipeline.NormalizeSiteBaseURL(site.PrimaryDomain); normalized != "" {
+				siteBaseURL = normalized
+			}
 			// 直接按站调用 RefreshSiteFiles，避免 ScheduleRefreshSiteFiles 按 projectID 去抖时后站覆盖前站。
-			if rerr := s.routes.RefreshSiteFiles(ctx, projectID, baseURL, spaceRoot,
+			if rerr := s.routes.RefreshSiteFiles(ctx, projectID, siteBaseURL, spaceRoot,
 				langs, defaultLang, mode, settings.SitemapMode, settings.NotFoundHTML); rerr != nil {
 				logger.Scene("publication").With("project", projectID).With("site", siteID).
 					Error(rerr, "站点级 sitemap/robots/feed 刷新失败")

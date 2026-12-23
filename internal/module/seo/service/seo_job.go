@@ -35,7 +35,8 @@ const (
 )
 
 var (
-	jobAmountPattern   = regexp.MustCompile(`^(0|[1-9][0-9]*)(\.[0-9]{1,6})?$`)
+	// numeric(18,6) 最大允许 12 位整数 + 6 位小数。
+	jobAmountPattern   = regexp.MustCompile(`^(0|[1-9][0-9]{0,11})(\.[0-9]{1,6})?$`)
 	jobCurrencyPattern = regexp.MustCompile(`^[A-Z]{3}$`)
 )
 
@@ -46,6 +47,9 @@ type jobRun struct {
 
 // TasksPage 返回任务列表、预算、报告任务与待审核数量。
 func (s *Service) TasksPage(ctx context.Context, projectID string) (*seodto.TasksPageResp, error) {
+	if err := validateOptionalProject(projectID); err != nil {
+		return nil, err
+	}
 	projects, err := s.ProjectOptions(ctx)
 	if err != nil {
 		return nil, err
@@ -99,6 +103,9 @@ func (s *Service) TasksPage(ctx context.Context, projectID string) (*seodto.Task
 
 // ReviewPage 返回待审批与最近复核结论，并保留报告任务审批队列。
 func (s *Service) ReviewPage(ctx context.Context, projectID string) (*seodto.ReviewPageResp, error) {
+	if err := validateOptionalProject(projectID); err != nil {
+		return nil, err
+	}
 	projects, err := s.ProjectOptions(ctx)
 	if err != nil {
 		return nil, err
@@ -139,7 +146,7 @@ func (s *Service) ReviewPage(ctx context.Context, projectID string) (*seodto.Rev
 func (s *Service) JobDetailPage(ctx context.Context, projectID, jobID string) (*seodto.JobDetailResp, error) {
 	projectID = strings.TrimSpace(projectID)
 	jobID = strings.TrimSpace(jobID)
-	if projectID == "" || jobID == "" {
+	if !isValidUUID(projectID) || !isValidUUID(jobID) {
 		return nil, seoenums.Err(seoenums.ErrJobInvalid)
 	}
 	job, err := s.m.JobByID(ctx, projectID, jobID)
@@ -213,7 +220,7 @@ func (s *Service) CreateJob(ctx context.Context, req *seodto.JobCreateReq, actor
 	if skillKey == "" {
 		skillKey = jobDefaultSkill
 	}
-	if projectID == "" || goal == "" {
+	if !isValidUUID(projectID) || goal == "" {
 		return "", seoenums.Err(seoenums.ErrJobInvalid)
 	}
 	active, err := s.m.CountActiveJobs(ctx, projectID)
@@ -248,7 +255,7 @@ func (s *Service) ControlJob(ctx context.Context, req *seodto.JobControlReq) err
 	projectID := strings.TrimSpace(req.Project)
 	jobID := strings.TrimSpace(req.JobID)
 	action := strings.TrimSpace(req.Action)
-	if projectID == "" || jobID == "" || action == "" {
+	if !isValidUUID(projectID) || !isValidUUID(jobID) || action == "" {
 		return seoenums.Err(seoenums.ErrJobInvalid)
 	}
 	job, err := s.m.JobByID(ctx, projectID, jobID)
@@ -296,7 +303,10 @@ func (s *Service) SaveBudget(ctx context.Context, req *seodto.JobBudgetReq) erro
 	projectID := strings.TrimSpace(req.Project)
 	currency := strings.ToUpper(strings.TrimSpace(req.Currency))
 	limit := strings.TrimSpace(req.Limit)
-	if projectID == "" || !jobCurrencyPattern.MatchString(currency) || !validJobAmount(limit, false) {
+	if !isValidUUID(projectID) {
+		return seoenums.Err(seoenums.ErrProjectBad)
+	}
+	if !jobCurrencyPattern.MatchString(currency) || !validJobAmount(limit, false) {
 		return seoenums.Err(seoenums.ErrBudgetAmount)
 	}
 	return s.m.SaveBudget(ctx, projectID, currency, limit)
@@ -304,21 +314,30 @@ func (s *Service) SaveBudget(ctx context.Context, req *seodto.JobBudgetReq) erro
 
 // ReserveBudget 预留额度；超出余额或未配置时拒绝。
 func (s *Service) ReserveBudget(ctx context.Context, projectID, currency, amount string) (string, error) {
+	projectID = strings.TrimSpace(projectID)
 	currency = strings.ToUpper(strings.TrimSpace(currency))
 	amount = strings.TrimSpace(amount)
+	if !isValidUUID(projectID) {
+		return "", seoenums.Err(seoenums.ErrProjectBad)
+	}
 	if !jobCurrencyPattern.MatchString(currency) || !validJobAmount(amount, true) {
 		return "", seoenums.Err(seoenums.ErrBudgetAmount)
 	}
-	return s.m.ReserveBudget(ctx, strings.TrimSpace(projectID), currency, amount)
+	return s.m.ReserveBudget(ctx, projectID, currency, amount)
 }
 
 // SettleBudget 结算预留，实际费用不超过预留。
 func (s *Service) SettleBudget(ctx context.Context, projectID, reservationID, actual string) error {
+	projectID = strings.TrimSpace(projectID)
+	reservationID = strings.TrimSpace(reservationID)
 	actual = strings.TrimSpace(actual)
+	if !isValidUUID(projectID) || !isValidUUID(reservationID) {
+		return seoenums.Err(seoenums.ErrJobInvalid)
+	}
 	if !validJobAmount(actual, false) {
 		return seoenums.Err(seoenums.ErrBudgetAmount)
 	}
-	return s.m.SettleBudget(ctx, strings.TrimSpace(projectID), strings.TrimSpace(reservationID), actual)
+	return s.m.SettleBudget(ctx, projectID, reservationID, actual)
 }
 
 // CreateWriteApproval 创建写动作审批；第一版只读任务不会创建。
@@ -326,7 +345,7 @@ func (s *Service) CreateWriteApproval(ctx context.Context, projectID, operation,
 	projectID = strings.TrimSpace(projectID)
 	operation = strings.TrimSpace(operation)
 	params = strings.TrimSpace(params)
-	if projectID == "" || operation == "" {
+	if !isValidUUID(projectID) || operation == "" {
 		return "", seoenums.Err(seoenums.ErrJobInvalid)
 	}
 	if ttl <= 0 {
@@ -357,7 +376,7 @@ func (s *Service) DecideJobApproval(ctx context.Context, req *seodto.JobApproval
 	projectID := strings.TrimSpace(req.Project)
 	decision := strings.TrimSpace(req.Decision)
 	note := strings.TrimSpace(req.Note)
-	if projectID == "" || strings.TrimSpace(req.ApprovalID) == "" ||
+	if !isValidUUID(projectID) || !isValidUUID(req.ApprovalID) ||
 		(decision != "approved" && decision != "rejected") {
 		return seoenums.Err(seoenums.ErrJobInvalid)
 	}
@@ -371,8 +390,14 @@ func (s *Service) DecideJobApproval(ctx context.Context, req *seodto.JobApproval
 func (s *Service) CheckWriteApproval(ctx context.Context, projectID, operation, target, params, approvalID string) error {
 	projectID = strings.TrimSpace(projectID)
 	approvalID = strings.TrimSpace(approvalID)
+	if !isValidUUID(projectID) {
+		return seoenums.Err(seoenums.ErrProjectBad)
+	}
 	if approvalID == "" {
 		return seoenums.Err(seoenums.ErrApprovalRequired)
+	}
+	if !isValidUUID(approvalID) {
+		return seoenums.Err(seoenums.ErrApprovalMismatch)
 	}
 	hash, err := hashJobParams(params)
 	if err != nil {
@@ -405,7 +430,7 @@ func (s *Service) StartToolCall(ctx context.Context, projectID, jobID, nodeID, o
 	nodeID = strings.TrimSpace(nodeID)
 	operation = strings.TrimSpace(operation)
 	params = strings.TrimSpace(params)
-	if projectID == "" || jobID == "" || nodeID == "" || operation == "" {
+	if !isValidUUID(projectID) || !isValidUUID(jobID) || !isValidUUID(nodeID) || operation == "" {
 		return "", seoenums.Err(seoenums.ErrJobInvalid)
 	}
 	hash, err := hashJobParams(params)
@@ -425,13 +450,23 @@ func (s *Service) StartToolCall(ctx context.Context, projectID, jobID, nodeID, o
 
 // FinishToolCall 记录工具调用终态。
 func (s *Service) FinishToolCall(ctx context.Context, projectID, callID, status, readback, errText string) error {
-	return s.m.FinishToolCall(ctx, strings.TrimSpace(projectID), strings.TrimSpace(callID),
+	projectID = strings.TrimSpace(projectID)
+	callID = strings.TrimSpace(callID)
+	if !isValidUUID(projectID) || !isValidUUID(callID) {
+		return seoenums.Err(seoenums.ErrJobInvalid)
+	}
+	return s.m.FinishToolCall(ctx, projectID, callID,
 		strings.TrimSpace(status), []byte(readback), strings.TrimSpace(errText))
 }
 
 // ReconcileToolCall 读取调用结果；unknown 只要求核对，不重试。
 func (s *Service) ReconcileToolCall(ctx context.Context, projectID, callID string) (*seodto.ToolCallResult, error) {
-	call, err := s.m.ToolCallByID(ctx, strings.TrimSpace(projectID), strings.TrimSpace(callID))
+	projectID = strings.TrimSpace(projectID)
+	callID = strings.TrimSpace(callID)
+	if !isValidUUID(projectID) || !isValidUUID(callID) {
+		return nil, seoenums.Err(seoenums.ErrJobInvalid)
+	}
+	call, err := s.m.ToolCallByID(ctx, projectID, callID)
 	if err != nil {
 		return nil, err
 	}
@@ -447,7 +482,12 @@ func (s *Service) ReconcileToolCall(ctx context.Context, projectID, callID strin
 
 // RetryToolCall 拒绝结果未知的盲目重试。
 func (s *Service) RetryToolCall(ctx context.Context, projectID, callID string) error {
-	return s.m.RetryToolCall(ctx, strings.TrimSpace(projectID), strings.TrimSpace(callID))
+	projectID = strings.TrimSpace(projectID)
+	callID = strings.TrimSpace(callID)
+	if !isValidUUID(projectID) || !isValidUUID(callID) {
+		return seoenums.Err(seoenums.ErrJobInvalid)
+	}
+	return s.m.RetryToolCall(ctx, projectID, callID)
 }
 
 // RecordVerdict 写入复核结论；writer 不能给自己出 verdict。
@@ -455,7 +495,7 @@ func (s *Service) RecordVerdict(ctx context.Context, projectID, jobID string, wr
 	projectID = strings.TrimSpace(projectID)
 	jobID = strings.TrimSpace(jobID)
 	decision = strings.TrimSpace(decision)
-	if projectID == "" || jobID == "" ||
+	if !isValidUUID(projectID) || !isValidUUID(jobID) ||
 		(decision != "pass" && decision != "revise" && decision != "reject") {
 		return seoenums.Err(seoenums.ErrJobInvalid)
 	}
@@ -496,18 +536,24 @@ func (s *Service) ResumeRunningJobs(ctx context.Context) {
 }
 
 func (s *Service) launchJob(projectID, jobID string) {
+	baseCtx, ok := s.beginBackgroundTask()
+	if !ok {
+		return
+	}
 	key := projectID + "/" + jobID
 	token := uuid.NewString()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	ctx, cancel := context.WithTimeout(baseCtx, 30*time.Minute)
 	s.jobMu.Lock()
 	if _, running := s.jobRuns[key]; running {
 		s.jobMu.Unlock()
 		cancel()
+		s.bgWg.Done()
 		return
 	}
 	s.jobRuns[key] = &jobRun{token: token, cancel: cancel}
 	s.jobMu.Unlock()
 	go func() {
+		defer s.bgWg.Done()
 		defer func() {
 			if r := recover(); r != nil {
 				logger.Scene("seo.job").With("job", jobID).With("panic", r).Error(nil, "SEO 任务执行 panic")
@@ -548,7 +594,11 @@ func (s *Service) runJob(ctx context.Context, projectID, jobID string) error {
 		if job == nil || (job.State != "ready" && job.State != "running") {
 			return nil
 		}
-		node, err := s.m.ClaimNode(ctx, projectID, jobID, jobRunnerName)
+		runner := s.runnerID
+		if runner == "" {
+			runner = jobRunnerName
+		}
+		node, err := s.m.ClaimNode(ctx, projectID, jobID, runner)
 		if err != nil {
 			if errors.Is(err, seoenums.Err(seoenums.ErrJobNoClaim)) {
 				return nil

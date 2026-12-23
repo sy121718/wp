@@ -105,6 +105,6 @@ type JobDetailResp struct {
 
 // JobDetailQuery 是任务详情页的工程与任务查询串。
 type JobDetailQuery struct {
-	Project string `form:"project"`
+	Project string `form:"project" binding:"required,uuid"`
 	JobID   string `form:"job_id" binding:"required,uuid"`
 }

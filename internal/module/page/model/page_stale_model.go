@@ -161,23 +161,27 @@ func (m *Model) MarkRebuildFailure(ctx context.Context, projectID, pageID, stage
 	if strings.TrimSpace(projectID) == "" {
 		return ErrProjectRequired
 	}
-	return m.db.WithContext(ctx).Model(&PageEntity{}).
-		Where("id = ? AND project_id = ?", pageID, projectID).
-		Updates(map[string]any{
-			"stale":                true,
-			"rebuild_failed_at":    at.UTC(),
-			"rebuild_failed_stage": stage,
-		}).Error
+	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&PageEntity{}).
+			Where("id = ? AND project_id = ?", pageID, projectID).
+			Updates(map[string]any{
+				"stale":                true,
+				"rebuild_failed_at":    at.UTC(),
+				"rebuild_failed_stage": stage,
+			}).Error
+	})
 }
 
 func (m *Model) ClearRebuildFailure(ctx context.Context, projectID, pageID string) error {
 	if strings.TrimSpace(projectID) == "" {
 		return ErrProjectRequired
 	}
-	return m.db.WithContext(ctx).Model(&PageEntity{}).
-		Where("id = ? AND project_id = ?", pageID, projectID).
-		Updates(map[string]any{
-			"rebuild_failed_at":    nil,
-			"rebuild_failed_stage": nil,
-		}).Error
+	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&PageEntity{}).
+			Where("id = ? AND project_id = ?", pageID, projectID).
+			Updates(map[string]any{
+				"rebuild_failed_at":    nil,
+				"rebuild_failed_stage": nil,
+			}).Error
+	})
 }

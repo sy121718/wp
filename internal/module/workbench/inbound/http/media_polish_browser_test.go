@@ -11,11 +11,13 @@ import (
 	"testing"
 	"time"
 
+	mediadto "go_wp/internal/module/media/dto"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -68,13 +70,26 @@ func TestEditorMediaPolishBrowser(t *testing.T) {
 	router.GET("/media/:name", func(c *web.Ctx) {
 		c.Bytes(200, "image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320"><rect width="480" height="320" fill="#2d6a74"/><circle cx="240" cy="160" r="80" fill="#e6b566"/></svg>`))
 	})
+	router.POST("/workbench/preview/node", (&Handle{}).NodePreview)
+	router.GET("/api/content/collections", func(c *web.Ctx) {
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"collections": []any{}}})
+	})
 	router.GET("/api/media/category/tree", func(c *web.Ctx) { c.JSON(200, map[string]any{"code": 200, "data": []any{}}) })
 	router.GET("/api/media/list", func(c *web.Ctx) {
-		items := []any{}
-		for i, name := range []string{"one.svg", "two.svg", "three.svg"} {
-			items = append(items, map[string]any{"id": i + 1, "url": base + "/media/" + name, "file_name": name, "mime_type": "image/svg+xml", "file_type": "image"})
+		q, err := binding.Query[mediadto.ListReq](c)
+		if err != nil {
+			c.String(400, "%v", err)
+			return
 		}
-		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": items, "total": len(items)}})
+		items := []mediadto.AttachmentResp{}
+		for i, name := range []string{"one.svg", "two.svg", "three.svg"} {
+			items = append(items, mediadto.AttachmentResp{ID: uint64(i + 1), URL: base + "/media/" + name, FileName: name, MimeType: "image/svg+xml", FileType: "image"})
+		}
+		limit := q.GetLimit()
+		pg := pagination.NewPage(int64(len(items)), q.GetPage(), limit)
+		start := pagination.PageOffset(pg.Page, limit)
+		data := mediadto.ListResp{List: items[start:min(start+limit, len(items))], Total: pg.Total, Page: pg.Page, Limit: limit, Pagination: pg}
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": data})
 	})
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
 	router.Group("").Fragment().POST("/workbench/settings", projecthttp.WorkbenchSettingsPanel)

@@ -257,4 +257,79 @@ func TestMultiSiteSamePathIsolation(t *testing.T) {
 	if readRoute(siteB, "/same") == nil {
 		t.Fatalf("siteB /same 被 Deactivate 误伤")
 	}
+
+	// 6. BUG-463: ReservePath / Activate / Redirect 空 SiteID 拒绝
+	if err := svc.ReservePath(ctx, &pubdto.ReserveReq{ProjectID: projectID, Path: "/no-site", PageID: pageA}); err == nil {
+		t.Fatalf("ReservePath 缺少 SiteID 应返回错误")
+	}
+	if _, err := svc.Activate(ctx, &pubdto.ActivateReq{ProjectID: projectID, Path: "/no-site", PageID: pageA, ArtifactID: artA}); err == nil {
+		t.Fatalf("Activate 缺少 SiteID 应返回错误")
+	}
+	if _, err := svc.Redirect(ctx, &pubdto.RedirectReq{ProjectID: projectID, OldPath: "/no-site", PageID: pageA}); err == nil {
+		t.Fatalf("Redirect 缺少 SiteID 应返回错误")
+	}
+
+	// 7. BUG-310: ListActiveRoutesBySite 隔离同路径多站点
+	if _, err := svc.Activate(ctx, &pubdto.ActivateReq{ProjectID: projectID, SiteID: siteA, Path: "/dup", PageID: pageA, ArtifactID: artA}); err != nil {
+		t.Fatalf("siteA Activate /dup 失败: %v", err)
+	}
+	if _, err := svc.Activate(ctx, &pubdto.ActivateReq{ProjectID: projectID, SiteID: siteB, Path: "/dup", PageID: pageB, ArtifactID: artB}); err != nil {
+		t.Fatalf("siteB Activate /dup 失败: %v", err)
+	}
+	activeA, err := svc.ListActiveRoutesBySite(ctx, projectID, siteA)
+	if err != nil {
+		t.Fatalf("ListActiveRoutesBySite(siteA) 失败: %v", err)
+	}
+	foundDupA := false
+	for _, r := range activeA {
+		if r.SiteID != siteA {
+			t.Fatalf("ListActiveRoutesBySite(siteA) 混入其他站点路由: %+v", r)
+		}
+		if r.Path == "/dup" {
+			if r.PageID != pageA {
+				t.Fatalf("siteA /dup 归属错误: %+v", r)
+			}
+			foundDupA = true
+		}
+	}
+	if !foundDupA {
+		t.Fatalf("ListActiveRoutesBySite(siteA) 缺少 /dup: %+v", activeA)
+	}
+
+	// 8. BUG-311: RetargetRedirectsForSiteTx 链式与交换迁移不产生二次覆盖
+	if err := rls.InProjectScope(ctx, db, projectID, func(tx *gorm.DB) error {
+		rows := []struct {
+			path, target string
+		}{
+			{"/old-chain-a", "/a"},
+			{"/old-chain-b", "/b"},
+			{"/old-swap-x", "/x"},
+			{"/old-swap-y", "/y"},
+		}
+		for _, r := range rows {
+			if err := tx.Exec(`INSERT INTO page_routes (project_id, site_id, path, page_id, route_kind, redirect_target, update_time)
+				VALUES (?, ?, ?, ?, 'redirect', ?, NOW())`, projectID, siteA, r.path, pageA, r.target).Error; err != nil {
+				return err
+			}
+		}
+		return svc.RetargetRedirectsForSiteTx(ctx, tx, projectID, siteA, map[string]string{
+			"/a": "/b",
+			"/b": "/c",
+			"/x": "/y",
+			"/y": "/x",
+		})
+	}); err != nil {
+		t.Fatalf("RetargetRedirectsForSiteTx 链式/交换测试失败: %v", err)
+	}
+	wantTargets := map[string]string{
+		"/old-chain-a": "/b",
+		"/old-chain-b": "/c",
+		"/old-swap-x":  "/y",
+		"/old-swap-y":  "/x",
+	}
+	for path, want := range wantTargets {
+		if got := readRedirectTarget(siteA, path); got != want {
+			t.Fatalf("redirect_target (%s) = %q，期望 %q", path, got, want)
+		}
+	}
 }

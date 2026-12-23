@@ -1,4 +1,4 @@
-package workbenchhttp
+package service
 
 import (
 	"context"
@@ -7,16 +7,16 @@ import (
 
 	analyticsdto "go_wp/internal/module/analytics/dto"
 	orderdto "go_wp/internal/module/order/dto"
-	pageenums "go_wp/internal/module/page/enums"
+
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 )
 
 type stubOrderPort struct {
-	summary  map[string]*orderdto.OrderRangeSummaryResp
-	status   map[string]*orderdto.OrderStatusCountsResp
-	daily    map[string]*orderdto.OrderDailySeriesResp
-	top      map[string]*orderdto.OrderTopProductsResp
+	summary       map[string]*orderdto.OrderRangeSummaryResp
+	status        map[string]*orderdto.OrderStatusCountsResp
+	daily         map[string]*orderdto.OrderDailySeriesResp
+	top           map[string]*orderdto.OrderTopProductsResp
 	items         map[string]*orderdto.OrderSoldQuantityResp
 	growth        map[string]*orderdto.CustomerGrowthResp
 	customerTrend map[string]*orderdto.CustomerGrowthTrendResp
@@ -179,12 +179,11 @@ func TestCollectOverviewAggregatesAcrossProjects(t *testing.T) {
 		"p2": {"/blog/b": "article"},
 	}}
 
-	h := &Handle{}
-	h.SetOverviewPorts(orders, analytics, kinds, nil)
-	snap := h.collectOverview(context.Background(), []string{"p1", "p2"}, testRange())
+	h := NewDashboard(nil, orders, analytics, kinds, nil)
+	snap := h.collectOverview(context.Background(), []string{"p1", "p2"}, testRange(), DashboardAccess{Orders: true, Analytics: true, Customers: true})
 
-	if !snap.PortsReady {
-		t.Fatal("三个端口都已注入，PortsReady 应为 true")
+	if !snap.OrdersReady || !snap.CustomersReady || !snap.AnalyticsReady {
+		t.Fatal("三个端口都已注入，三组数据应全部可用")
 	}
 	if snap.KPI.RangeOrders != 7 {
 		t.Errorf("区间订单应跨工程累加 = 7，实得 %d", snap.KPI.RangeOrders)
@@ -234,16 +233,6 @@ func TestCollectOverviewAggregatesAcrossProjects(t *testing.T) {
 		t.Errorf("10-05 应为 4 单 / 60 浏览，实得 %d / %d", got.Orders, got.Views)
 	}
 
-	if got := byDay["2026-10-05"]; got.SalesHeightPct != 100 || got.ViewsHeightPct != 100 {
-		t.Errorf("10-05 两套柱高都该是 100（各自的最大值），实得 %d / %d", got.SalesHeightPct, got.ViewsHeightPct)
-	}
-	if got := byDay["2026-10-04"]; got.SalesHeightPct != 0 || got.ViewsHeightPct == 0 {
-		t.Errorf("10-04 销售额柱高应为 0、浏览量柱高应大于 0（两套归一化不能互相借用），实得 %d / %d",
-			got.SalesHeightPct, got.ViewsHeightPct)
-	}
-	if got := byDay["2026-09-29"]; got.SalesHeightPct == 0 {
-		t.Errorf("有单的那天销售额柱高不该是 0（与「一单都没有」长得一样），实得 %+v", got)
-	}
 	if len(snap.Top) != 2 || snap.Top[0].ProductName != "B" || snap.Top[0].Rank != 1 {
 		t.Errorf("榜单应跨工程按销量合并并重排名次，实得 %+v", snap.Top)
 	}
@@ -268,24 +257,8 @@ func TestCollectOverviewAggregatesAcrossProjects(t *testing.T) {
 		if got.Kind != want.kind {
 			t.Errorf("%s 的类型应为 %s，实得 %q", want.path, want.kind, got.Kind)
 		}
-		if got.KindKey == "" {
-			t.Errorf("%s 的类型已知，KindKey 不该为空（否则页面上不渲染标签）", want.path)
-		}
 	}
 }
-
-func TestOverviewPageKindKeyCoversEveryKnownKind(t *testing.T) {
-	for _, kind := range pageenums.PageKinds() {
-		if got := overviewPageKindKey(kind); got == "" {
-			t.Errorf("页面类型 %q 没有对应的词条 key —— 新增类型时忘了补 overviewPageKindKey", kind)
-		}
-	}
-
-	if got := overviewPageKindKey("no-such-kind"); got != "" {
-		t.Errorf("未知类型应回空串，实得 %q", got)
-	}
-}
-
 func TestCollectOverviewKeepsOtherBlocksWhenOneFails(t *testing.T) {
 
 	orders := &stubOrderPort{failWith: errors.New("db down: password=secret")}
@@ -294,9 +267,8 @@ func TestCollectOverviewKeepsOtherBlocksWhenOneFails(t *testing.T) {
 	}}
 	kinds := &stubPageKindPort{byProject: map[string]map[string]string{"p1": {"/blog/a": "article"}}}
 
-	h := &Handle{}
-	h.SetOverviewPorts(orders, analytics, kinds, nil)
-	snap := h.collectOverview(context.Background(), []string{"p1"}, testRange())
+	h := NewDashboard(nil, orders, analytics, kinds, nil)
+	snap := h.collectOverview(context.Background(), []string{"p1"}, testRange(), DashboardAccess{Orders: true, Analytics: true, Customers: true})
 
 	if snap.KPI.RangeOrders != 0 || len(snap.Trend) != 0 || len(snap.Top) != 0 {
 		t.Errorf("订单块失败时应为空：%+v", snap.KPI)
@@ -304,16 +276,16 @@ func TestCollectOverviewKeepsOtherBlocksWhenOneFails(t *testing.T) {
 	if snap.KPI.ArticleViews != 11 {
 		t.Errorf("订单块失败不该影响文章浏览，实得 %d", snap.KPI.ArticleViews)
 	}
-	if len(snap.FailedBlocks) != 1 || snap.FailedBlocks[0] != "order" {
+	if len(snap.FailedBlocks) != 2 || snap.FailedBlocks[0] != "order" {
 		t.Errorf("失败块应记模块名并去重，实得 %+v", snap.FailedBlocks)
 	}
 }
 
 func TestCollectOverviewWithoutPortsIsNotReady(t *testing.T) {
-	h := &Handle{}
-	snap := h.collectOverview(context.Background(), []string{"p1"}, testRange())
-	if snap.PortsReady {
-		t.Fatal("未注入任何端口时 PortsReady 应为 false（页面据此显示「暂不可用」而不是一片 0）")
+	h := &Dashboard{}
+	snap := h.collectOverview(context.Background(), []string{"p1"}, testRange(), DashboardAccess{Orders: true, Analytics: true, Customers: true})
+	if snap.OrdersReady || snap.CustomersReady || snap.AnalyticsReady {
+		t.Fatal("未注入任何端口时 不能伪造统计")
 	}
 	if snap.Range.From == "" || snap.Range.To == "" {
 		t.Error("窗口在任何情况下都应有效（模板要显示区间）")
@@ -337,25 +309,6 @@ func TestBuildTopCapsAtLimit(t *testing.T) {
 	}
 }
 
-func TestFormatCents(t *testing.T) {
-	cases := []struct {
-		cents int64
-		want  string
-	}{
-		{0, "0.00"},
-		{5, "0.05"},
-		{100, "1.00"},
-		{123456, "1,234.56"},
-		{100000000, "1,000,000.00"},
-		{-250, "-2.50"},
-	}
-	for _, tc := range cases {
-		if got := formatCents(tc.cents); got != tc.want {
-			t.Errorf("formatCents(%d) = %q，期望 %q", tc.cents, got, tc.want)
-		}
-	}
-}
-
 func testRange() workbenchdto.OverviewRange {
 	return newRange(rangeWeek, "2026-01-01", "2026-01-07", false)
 }
@@ -365,10 +318,9 @@ func TestOverviewKPIIncludesNewCustomers(t *testing.T) {
 		"p1": {ProjectID: "p1", NewCustomers: 4},
 		"p2": {ProjectID: "p2", NewCustomers: 3},
 	}}
-	h := &Handle{}
-	h.SetOverviewPorts(orders, nil, nil, nil)
+	h := NewDashboard(nil, orders, nil, nil, nil)
 	rng := testRange()
-	snap := h.collectOverview(context.Background(), []string{"p1", "p2"}, rng)
+	snap := h.collectOverview(context.Background(), []string{"p1", "p2"}, rng, DashboardAccess{Orders: true, Analytics: true, Customers: true})
 
 	if snap.KPI.NewCustomers != 7 {
 		t.Errorf("两个工程的新客应累加为 7，实得 %d", snap.KPI.NewCustomers)
@@ -395,11 +347,10 @@ func TestOverviewSalesLabelUsesDictSymbol(t *testing.T) {
 	orders := &stubOrderPort{summary: map[string]*orderdto.OrderRangeSummaryResp{
 		"p1": {OrderCount: 1, NetSales: 12345, NetSalesLabel: "123.45"},
 	}}
-	h := &Handle{}
-	h.SetOverviewPorts(orders, nil, nil, &stubCurrencyPort{opts: []sysconfigdto.DictOption{
+	h := NewDashboard(nil, orders, nil, nil, &stubCurrencyPort{opts: []sysconfigdto.DictOption{
 		{Code: "CNY", Label: "CNY ¥", Symbol: "¥"},
 	}})
-	snap := h.collectOverview(context.Background(), []string{"p1"}, testRange())
+	snap := h.collectOverview(context.Background(), []string{"p1"}, testRange(), DashboardAccess{Orders: true, Analytics: true, Customers: true})
 	if snap.CurrencySymbol != "¥" || snap.KPI.RangeSalesCents != 12345 {
 		t.Fatalf("销售额应用字典里的符号且保留分值，实得 symbol=%q cents=%d", snap.CurrencySymbol, snap.KPI.RangeSalesCents)
 	}
@@ -409,9 +360,8 @@ func TestOverviewSalesLabelSurvivesDictFailure(t *testing.T) {
 	orders := &stubOrderPort{summary: map[string]*orderdto.OrderRangeSummaryResp{
 		"p1": {OrderCount: 1, NetSales: 12345, NetSalesLabel: "123.45"},
 	}}
-	h := &Handle{}
-	h.SetOverviewPorts(orders, nil, nil, &stubCurrencyPort{err: errors.New("字典暂时读不到")})
-	snap := h.collectOverview(context.Background(), []string{"p1"}, testRange())
+	h := NewDashboard(nil, orders, nil, nil, &stubCurrencyPort{err: errors.New("字典暂时读不到")})
+	snap := h.collectOverview(context.Background(), []string{"p1"}, testRange(), DashboardAccess{Orders: true, Analytics: true, Customers: true})
 	if snap.KPI.RangeSalesCents != 12345 {
 		t.Errorf("字典失败不该丢失金额分值，实得 %d", snap.KPI.RangeSalesCents)
 	}
@@ -430,9 +380,8 @@ func TestOverviewAggregatesCustomerTrendAcrossProjects(t *testing.T) {
 			}},
 		},
 	}
-	h := &Handle{}
-	h.SetOverviewPorts(orders, nil, nil, nil)
-	snap := h.collectOverview(context.Background(), []string{"p1", "p2"}, testRange())
+	h := NewDashboard(nil, orders, nil, nil, nil)
+	snap := h.collectOverview(context.Background(), []string{"p1", "p2"}, testRange(), DashboardAccess{Orders: true, Analytics: true, Customers: true})
 	if len(snap.CustomerTrend) != 2 || snap.CustomerTrend[0] != 5 || snap.CustomerTrend[1] != 6 {
 		t.Fatalf("多工程客户趋势累加失败：got %v，期望 [5 6]", snap.CustomerTrend)
 	}

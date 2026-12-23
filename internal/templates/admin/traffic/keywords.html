@@ -1,5 +1,4 @@
 {{extends "../layout.html"}}
-{{import "../partials/alert_shell.html"}}
 {{block pageTitle()}}{{t("kwTitle", "关键词与机会")}}{{end}}
 {{block body()}}
 {{sel := .Selected}}
@@ -56,10 +55,10 @@
             {{end}}
             {{end}}
             {{if !.DataForSEOReady}}
-            {{yield alertOpen(tone="warning", title=t("kwNoCredT", "还没有配置 DataForSEO"), live="polite")}}
+            <x-alert tone="warning" :title='t("kwNoCredT", "还没有配置 DataForSEO")' live="polite">
                 <p>{{t("kwNoCredB", "关键词研究走 DataForSEO 接口；凭据没配好时提交必然失败。")}}</p>
-                {{slotRaw("actions", `<a class="btn btn-sm btn-primary" href="/admin/system/dataforseo">` + html(t("kwGoCred", "去配置 DataForSEO")) + `</a>`)}}
-            {{yield alertClose()}}
+                <x-slot:actions><a class="btn btn-sm btn-primary" href="/admin/system/dataforseo">{{t("kwGoCred", "去配置 DataForSEO")}}</a></x-slot:actions>
+            </x-alert>
             {{end}}
             <div class="form-grid">
                 <div class="form-field">
@@ -87,7 +86,7 @@
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="kw-limit">{{t("kwLimit", "返回条数")}}</label>
-                    <input class="form-input" type="number" id="kw-limit" name="limit" min="1" max="100" step="1" value="{{.Limit}}">
+                    <x-input type="number" id="kw-limit" name="limit" min="1" max="100" step="1" :value='.Limit' />
                 </div>
                 <div class="form-field" data-show-if-field="action" data-show-if-value="{{targetIDs}}"{{if targetHidden != ""}} hidden{{end}}>
                     <label class="form-label" for="kw-target">{{t("kwTarget", "目标域名/URL")}}</label>

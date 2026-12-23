@@ -35,7 +35,8 @@ func (s *Service) TestDataForSEO(ctx context.Context, login, password string) (*
 	if readErr != nil {
 		return res, seoenums.Err(seoenums.ErrConnectionBad)
 	}
-	if resp.StatusCode != http.StatusOK || dfsStatus(payload) >= 40000 {
+	status := dfsStatus(payload)
+	if resp.StatusCode != http.StatusOK || status < 20000 || status >= 30000 {
 		return res, seoenums.Err(seoenums.ErrConnectionBad)
 	}
 	res.OK = true

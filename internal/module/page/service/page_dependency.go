@@ -95,7 +95,26 @@ func (s *Service) ListStalePageIDs(ctx context.Context, projectID string) ([]str
 	if s == nil || s.model == nil {
 		return nil, ErrProjectRequired
 	}
-	return s.model.ListStaleIDs(ctx, strings.TrimSpace(projectID))
+	pid := strings.TrimSpace(projectID)
+	if pid != "" {
+		return s.model.ListStaleIDs(ctx, pid)
+	}
+	projectIDs, err := s.fanoutProjectIDs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	hit := &staleIDCollector{}
+	for _, id := range projectIDs {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		list, lerr := s.model.ListStaleIDs(ctx, id)
+		if lerr != nil {
+			return nil, lerr
+		}
+		hit.add(list)
+	}
+	return hit.list(), nil
 }
 
 func (s *Service) rebuildStale(ctx context.Context, ids []string, strict bool) (int, error) {
@@ -299,10 +318,10 @@ func (s *Service) pageDependencyKeys(ctx context.Context, page *pagemodel.PageEn
 		}
 	}
 
-	// 结构绑定现在只在编译期与主题合并，草稿里不带主题快照；
-	// 依赖登记必须按合并后的文档计算，否则主题绑定的结构模板不会被记账。
+	// 结构绑定现在只在编译期与站点外观合并，草稿里不带站点快照；
+	// 依赖登记必须按合并后的文档计算，否则站点绑定的结构模板不会被记账。
 	doc := page.DraftDocument
-	if merged, err := s.mergeActiveTheme(ctx, page.ProjectID, doc); err == nil && len(merged) > 0 {
+	if merged, err := s.mergeAppearanceForSite(ctx, page.ProjectID, page.SiteID, doc); err == nil && len(merged) > 0 {
 		doc = merged
 	}
 	if len(doc) > 0 {
@@ -464,7 +483,7 @@ func (s *Service) ListStalePages(ctx context.Context, req *pagedto.StalePageList
 	if oerr != nil {
 		return nil, ErrInvalidParam
 	}
-	pagedMode := req.Page > 0 || strings.TrimSpace(req.Keyword) != ""
+	pagedMode := req.Paged || req.Page > 0 || strings.TrimSpace(req.Keyword) != ""
 	fetchLimit := pagemodel.NormalizeStaleListLimit(req.Limit)
 	if pagedMode {
 		fetchLimit = pagemodel.MaxStaleListLimit
@@ -505,7 +524,7 @@ func (s *Service) ListStalePages(ctx context.Context, req *pagedto.StalePageList
 			Total:      total,
 			Limit:      fetchLimit,
 			Truncated:  total > len(pages),
-			Pagination: pagination.Page{Total: int64(total), Page: 1, Limit: fetchLimit},
+			Pagination: pagination.NewPage(int64(total), 1, fetchLimit),
 		}, nil
 	}
 	filtered := filterStalePageDTOs(pages, req.Keyword)
@@ -517,7 +536,7 @@ func (s *Service) ListStalePages(ctx context.Context, req *pagedto.StalePageList
 		Total:      len(filtered),
 		Limit:      fetchLimit,
 		Truncated:  truncated,
-		Pagination: pagination.Page{Total: int64(len(filtered)), Page: clamped, Limit: pageSize},
+		Pagination: pagination.NewPage(int64(len(filtered)), clamped, pageSize),
 	}, nil
 }
 

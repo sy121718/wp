@@ -406,22 +406,43 @@ func (s *PublishTargetService) ConvergePendingWithdrawals(ctx context.Context) (
 	if s == nil || s.routes == nil {
 		return 0, nil
 	}
-	items, err := s.routes.ClaimPendingReceipts(ctx, &pubcontract.ReceiptsQueryReq{
-		SourceType: pubcontract.ReceiptSourceProject,
-		Actions:    []string{pubcontract.ReceiptActionWithdrawTarget},
-		Limit:      pendingReceiptConvergeBatch,
-	})
-	if err != nil {
-		return 0, err
-	}
 	done := 0
 	var errs []error
-	for _, item := range items {
-		if eerr := s.executeWithdrawReceipt(ctx, item); eerr != nil {
-			errs = append(errs, eerr)
-			continue
+	lastBatch := ""
+	for batch := 0; batch < pendingReceiptConvergeMaxBatches; batch++ {
+		if cerr := ctx.Err(); cerr != nil {
+			errs = append(errs, cerr)
+			break
 		}
-		done++
+		items, err := s.routes.ClaimPendingReceipts(ctx, &pubcontract.ReceiptsQueryReq{
+			SourceType: pubcontract.ReceiptSourceProject,
+			Actions:    []string{pubcontract.ReceiptActionWithdrawTarget},
+			Limit:      pendingReceiptConvergeBatch,
+		})
+		if err != nil {
+			errs = append(errs, err)
+			break
+		}
+		if len(items) == 0 {
+			break
+		}
+		batchKey := presentationReceiptBatchKey(items)
+		if batchKey == lastBatch {
+			break
+		}
+		lastBatch = batchKey
+		batchDone := 0
+		for _, item := range items {
+			if eerr := s.executeWithdrawReceipt(ctx, item); eerr != nil {
+				errs = append(errs, eerr)
+				continue
+			}
+			batchDone++
+		}
+		done += batchDone
+		if batchDone == 0 {
+			break
+		}
 	}
 	return done, errors.Join(errs...)
 }

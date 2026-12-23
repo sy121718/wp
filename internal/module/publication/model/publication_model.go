@@ -81,10 +81,10 @@ func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) err
 	return m.db.WithContext(ctx).Transaction(fn)
 }
 
-func (m *Model) ListActivePaths(ctx context.Context, projectID string) (paths []string, err error) {
+func (m *Model) ListActivePaths(ctx context.Context, projectID, siteID string) (paths []string, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Model(&RouteEntity{}).
-			Where("project_id = ? AND route_kind = ?", projectID, RouteActive).
+			Where("project_id = ? AND site_id = ? AND route_kind = ? AND enabled", projectID, siteID, RouteActive).
 			Order("path ASC").
 			Pluck("path", &paths).Error
 	})
@@ -105,7 +105,7 @@ func (m *Model) ListActiveRoutes(ctx context.Context, projectID string) (routes 
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Model(&RouteEntity{}).
 			Where("project_id = ? AND route_kind = ?", projectID, RouteActive).
-			Order("path ASC").
+			Order("site_id ASC, path ASC").
 			Find(&routes).Error
 	})
 	return routes, err
@@ -522,11 +522,13 @@ func (m *Model) FinishPendingReceipt(ctx context.Context, id int64, state string
 		Updates(map[string]any{"receipt_state": state, "completed_at": now}).Error
 }
 
-func (m *Model) ListReferencedArtifactIDs(ctx context.Context) (ids []string, err error) {
-	ids = []string{}
-	err = m.RouteDB(ctx).Where("artifact_id IS NOT NULL").
-		Distinct().Pluck("artifact_id", &ids).Error
-	return ids, err
+// ListReferencedArtifactIDs 仅查询当前工程的有效引用范围；停用与预留路由仍保留其产物。
+func (m *Model) ListReferencedArtifactIDs(ctx context.Context, projectID string) ([]string, error) {
+	return rls.InProjectScopeTx(ctx, m.db, projectID, func(tx *gorm.DB) ([]string, error) {
+		var ids []string
+		err := tx.WithContext(ctx).Model(&RouteEntity{}).Where("project_id = ? AND artifact_id IS NOT NULL", projectID).Distinct().Pluck("artifact_id", &ids).Error
+		return ids, err
+	})
 }
 
 // LockReceiptBatchTx 同一事务内按主键顺序锁定所有成员，不使用领取页的 LIMIT 或 SKIP LOCKED。

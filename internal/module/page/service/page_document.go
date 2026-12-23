@@ -60,16 +60,16 @@ func (s *Service) Create(ctx context.Context, req *pagedto.CreateReq) (res *page
 	if err != nil {
 		return nil, err
 	}
-	checkDoc, err := s.pageDocWithActiveThemeForCheck(ctx, req.ProjectID, doc)
+	siteID := strings.TrimSpace(req.SiteID)
+	if siteID == "" {
+		return nil, ErrInvalidParam
+	}
+	checkDoc, err := s.pageDocWithActiveThemeForCheck(ctx, req.ProjectID, siteID, doc)
 	if err != nil {
 		return nil, err
 	}
 
 	now := time.Now().UTC()
-	siteID := strings.TrimSpace(req.SiteID)
-	if siteID == "" {
-		return nil, ErrInvalidParam
-	}
 	page := &pagemodel.PageEntity{
 		ID: uuid.NewString(), ProjectID: req.ProjectID, SiteID: siteID, Kind: req.Kind,
 		ContentTargetType: req.ContentTargetType, ContentTargetID: req.ContentTargetID,
@@ -249,7 +249,7 @@ func (s *Service) SaveDraft(ctx context.Context, req *pagedto.SaveDraftReq) (res
 		DraftPath: path, DraftDocument: doc, SourceHash: hash(doc), CreatedAt: now,
 	}
 	changedPath := page.DraftPath != path
-	checkDoc, err := s.pageDocWithActiveThemeForCheck(ctx, page.ProjectID, doc)
+	checkDoc, err := s.pageDocWithActiveThemeForCheck(ctx, page.ProjectID, page.SiteID, doc)
 	if err != nil {
 		return nil, err
 	}
@@ -500,7 +500,7 @@ func (s *Service) List(ctx context.Context, req *pagedto.ListReq) (res []pagedto
 	if err = s.requireProject(ctx, req.ProjectID); err != nil {
 		return nil, err
 	}
-	entities, err := s.model.ListAll(ctx, req.ProjectID, req.ThemeID)
+	entities, err := s.model.ListAllForSite(ctx, req.ProjectID, req.SiteID, req.ThemeID)
 	if err != nil {
 		return nil, err
 	}
@@ -584,7 +584,7 @@ func (s *Service) ListPaged(ctx context.Context, req *pagedto.ListReq) (*paginat
 		pg, lim := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
 		paged, clamped := pagination.Slice(filtered, pg, lim)
 		return &pagination.Result[pagedto.PageResp]{
-			Items: paged, Total: int64(len(filtered)), Page: clamped, Limit: lim,
+			Items: paged, PageFacts: pagination.NewPage(int64(len(filtered)), clamped, lim),
 		}, nil
 	}
 	if err := s.requireProject(ctx, req.ProjectID); err != nil {
@@ -592,24 +592,16 @@ func (s *Service) ListPaged(ctx context.Context, req *pagedto.ListReq) (*paginat
 	}
 	statuses := utils.MergeTrimmed(req.Status, req.Statuses, utils.Lower())
 	pg, lim := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
-	offset := (pg - 1) * lim
-	rows, total, err := s.model.ListPaged(ctx, req.ProjectID, req.ThemeID, req.Keyword, statuses, offset, lim)
+	offset := pagination.PageOffset(pg, lim)
+	rows, total, err := s.model.ListPagedForSite(ctx, req.ProjectID, req.SiteID, req.ThemeID, req.Keyword, statuses, offset, lim)
 	if err != nil {
 		return nil, err
 	}
-	maxPage := int((total + int64(lim) - 1) / int64(lim))
-	if maxPage < 1 {
-		maxPage = 1
-	}
-	clamped := pg
-	if clamped > maxPage {
-		clamped = maxPage
-		if clamped != pg {
-			offset = (clamped - 1) * lim
-			rows, total, err = s.model.ListPaged(ctx, req.ProjectID, req.ThemeID, req.Keyword, statuses, offset, lim)
-			if err != nil {
-				return nil, err
-			}
+	paging := pagination.NewPage(total, pg, lim)
+	if total > 0 && pg != paging.Page {
+		rows, _, err = s.model.ListPagedForSite(ctx, req.ProjectID, req.SiteID, req.ThemeID, req.Keyword, statuses, paging.Start-1, lim)
+		if err != nil {
+			return nil, err
 		}
 	}
 	items := make([]pagedto.PageResp, 0, len(rows))
@@ -617,7 +609,7 @@ func (s *Service) ListPaged(ctx context.Context, req *pagedto.ListReq) (*paginat
 		items = append(items, *pageResp(&rows[i]))
 	}
 	return &pagination.Result[pagedto.PageResp]{
-		Items: items, Total: total, Page: clamped, Limit: lim,
+		Items: items, PageFacts: paging,
 	}, nil
 }
 

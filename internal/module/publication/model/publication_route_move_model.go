@@ -2,6 +2,7 @@ package pubmodel
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -63,20 +64,41 @@ func (m *Model) retargetRedirectsTx(ctx context.Context, tx *gorm.DB, projectID,
 	if err := rls.ScopeTx(tx, projectID); err != nil {
 		return err
 	}
-	now := time.Now().UTC()
+	cleaned := make(map[string]string, len(moves))
+	oldPaths := make([]string, 0, len(moves))
 	for oldPath, newPath := range moves {
 		oldPath, newPath = strings.TrimSpace(oldPath), strings.TrimSpace(newPath)
 		if oldPath == "" || newPath == "" || oldPath == newPath {
 			continue
 		}
-		q := tx.WithContext(ctx).Model(&RouteEntity{}).
-			Where("project_id = ? AND route_kind = ? AND redirect_target = ?", projectID, RouteRedirect, oldPath)
-		if siteID != "" {
-			q = q.Where("site_id = ?", siteID)
+		if _, exists := cleaned[oldPath]; !exists {
+			oldPaths = append(oldPaths, oldPath)
 		}
-		if err := q.Updates(map[string]any{"redirect_target": newPath, "update_time": now}).Error; err != nil {
-			return err
-		}
+		cleaned[oldPath] = newPath
 	}
-	return nil
+	if len(oldPaths) == 0 {
+		return nil
+	}
+	slices.Sort(oldPaths)
+
+	// 单条 CASE 语句同时改写所有命中旧目标的行，避免链式或交换迁移时二次覆盖。
+	var caseSQL strings.Builder
+	caseSQL.WriteString("CASE redirect_target")
+	args := make([]any, 0, len(oldPaths)*2)
+	for _, oldPath := range oldPaths {
+		caseSQL.WriteString(" WHEN ? THEN ?")
+		args = append(args, oldPath, cleaned[oldPath])
+	}
+	caseSQL.WriteString(" ELSE redirect_target END")
+
+	now := time.Now().UTC()
+	q := tx.WithContext(ctx).Model(&RouteEntity{}).
+		Where("project_id = ? AND route_kind = ? AND redirect_target IN ?", projectID, RouteRedirect, oldPaths)
+	if siteID != "" {
+		q = q.Where("site_id = ?", siteID)
+	}
+	return q.Updates(map[string]any{
+		"redirect_target": gorm.Expr(caseSQL.String(), args...),
+		"update_time":     now,
+	}).Error
 }

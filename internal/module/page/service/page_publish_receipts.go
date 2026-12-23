@@ -39,6 +39,11 @@ func (s *Service) recoverSwitchActiveReceipt(ctx context.Context, item pubcontra
 		return false, nil
 	}
 	lang := buildLang(item.Lang)
+	siteLangs, lerr := s.publishLangsOf(ctx, page.ProjectID)
+	if lerr != nil {
+		return false, lerr
+	}
+	requiredLangs := pageExcludedFiltered(siteLangs, page)
 
 	ownSeq, seqErr := parseReceiptID(item.ID)
 	if seqErr != nil {
@@ -91,9 +96,9 @@ func (s *Service) recoverSwitchActiveReceipt(ctx context.Context, item pubcontra
 		written, werr := s.model.WritePageForwardCompletionTx(ctx, tx, page.ProjectID, pagemodel.PublicationRecord{
 			PageID: page.ID, Lang: lang, ActivePath: item.Path,
 			ArtifactID: item.ToArtifactID, ArtifactHash: expectedHash, PublishedAt: time.Now().UTC(),
-
-			ReceiptID: ownSeq,
-		}, snap.InputVersion, item.FromArtifactID)
+			InputVersion: snap.InputVersion,
+			ReceiptID:    ownSeq,
+		}, snap.InputVersion, item.FromArtifactID, requiredLangs...)
 		if werr != nil {
 			return werr
 		}
@@ -127,12 +132,12 @@ func (s *Service) recoverSwitchActiveReceipt(ctx context.Context, item pubcontra
 			s.abortPublishReceipt(ctx, item.ID, "产物已过期，已入队重建")
 			return false, nil
 		}
-		s.keepPublishReceiptPending(item.ID, "产物已过期但未入队，等待重建收敛")
+		s.logPublishReceiptPending(item.ID, "产物已过期但未入队，等待重建收敛")
 		return false, nil
 	}
 
 	if derr := s.settleOldPathLockedForSite(ctx, page.ID, page.ProjectID, page.SiteID, item.Path, item.OldPath, item.Redirect); derr != nil && !errors.Is(derr, errOldPathTaken) {
-		s.keepPublishReceiptPending(item.ID, "旧路径访问面处置失败")
+		s.logPublishReceiptPending(item.ID, "旧路径访问面处置失败")
 		logger.Scene("publication").With("receiptId", item.ID).With("oldPath", item.OldPath).
 			Error(derr, "收敛补齐后旧路径处置失败（回执留 pending 重放）")
 
@@ -199,7 +204,7 @@ func (s *Service) recoverUpdateURLReceipt(ctx context.Context, item pubcontract.
 			return false, cerr
 		}
 		if cur == 0 || cur == seq {
-			s.keepPublishReceiptPending(item.ID, "新路径暂无产物，且账本尚未记入其它回执身份")
+			s.logPublishReceiptPending(item.ID, "新路径暂无产物，且账本尚未记入其它回执身份")
 			logger.Scene("publication").With("receiptId", item.ID).With("path", item.Path).
 				Warn("改 URL 回执：新路径暂无产物但账本未前进，保留 pending 交下一轮")
 			return false, nil
@@ -304,11 +309,11 @@ func (s *Service) recoverUpdateURLReceipt(ctx context.Context, item pubcontract.
 			s.abortPublishReceipt(ctx, item.ID, "产物已过期，已入队重建")
 			return false, nil
 		}
-		s.keepPublishReceiptPending(item.ID, "产物已过期但未入队，等待重建收敛")
+		s.logPublishReceiptPending(item.ID, "产物已过期但未入队，等待重建收敛")
 		return false, nil
 	}
 	if derr := s.settleOldPathLockedForSite(ctx, page.ID, page.ProjectID, page.SiteID, item.Path, item.OldPath, item.Redirect); derr != nil && !errors.Is(derr, errOldPathTaken) {
-		s.keepPublishReceiptPending(item.ID, "旧路径访问面处置失败")
+		s.logPublishReceiptPending(item.ID, "旧路径访问面处置失败")
 		logger.Scene("publication").With("receiptId", item.ID).With("oldPath", item.OldPath).
 			Error(derr, "改 URL 收敛后旧路径处置失败（回执留 pending 重放）")
 
@@ -391,11 +396,11 @@ func (s *Service) recoverRollbackReceipt(ctx context.Context, item pubcontract.P
 		return false, nil
 	}
 	if !converged {
-		s.keepPublishReceiptPending(item.ID, "回滚未收敛")
+		s.logPublishReceiptPending(item.ID, "回滚未收敛")
 		return false, nil
 	}
 	if derr := s.settleOldPathLockedForSite(ctx, page.ID, page.ProjectID, page.SiteID, item.Path, item.OldPath, false); derr != nil && !errors.Is(derr, errOldPathTaken) {
-		s.keepPublishReceiptPending(item.ID, "旧路径访问面处置失败")
+		s.logPublishReceiptPending(item.ID, "旧路径访问面处置失败")
 		logger.Scene("publication").With("receiptId", item.ID).With("oldPath", item.OldPath).
 			Error(derr, "回滚收敛后旧路径处置失败（回执留 pending 重放）")
 
@@ -514,6 +519,16 @@ func (s *Service) keepPublishReceiptPending(receiptID, reason string) {
 	logger.Scene("publication").With("receiptId", receiptID).
 		Warn("发布中断在「已切换访问面、数据库未跟上」窗口，回执保持 pending 交收敛例程判定：" + reason)
 	s.NotifyPendingReceipt()
+}
+
+// logPublishReceiptPending 仅在收敛例程内部调用：记录 pending 原因但不投递 Wake 信号，
+// 防止收敛周期内自激唤醒导致无节流死循环。
+func (s *Service) logPublishReceiptPending(receiptID, reason string) {
+	if s == nil || strings.TrimSpace(receiptID) == "" {
+		return
+	}
+	logger.Scene("publication").With("receiptId", receiptID).
+		Warn("收敛例程本轮未结案，回执保持 pending 等待下一轮周期重试：" + reason)
 }
 
 type receiptIdentity int
@@ -1146,7 +1161,7 @@ func (s *Service) recoverDeactivateReceipt(ctx context.Context, item pubcontract
 		return false, nil
 	}
 	if !committed {
-		s.keepPublishReceiptPending(item.ID, "下线意图的业务变更尚未提交")
+		s.logPublishReceiptPending(item.ID, "下线意图的业务变更尚未提交")
 		return false, nil
 	}
 	if werr := s.withdrawDeactivatedLinks(ctx, projectID, pageID, item.ID); werr != nil {

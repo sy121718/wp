@@ -62,10 +62,14 @@ func parseRobotsTxt(text string) []robotsGroup {
 			}
 			groups[current].agents = append(groups[current].agents, strings.ToLower(value))
 		case "allow", "disallow":
-			if current == -1 || value == "" {
+			if current == -1 {
 				continue
 			}
+			// RFC 9309：空 Disallow/Allow 同样属于当前组规则，必须结束 User-agent 合并窗口。
 			seenRule = true
+			if value == "" {
+				continue
+			}
 			rule, ok := compileRobotsRule(key == "allow", value)
 			if ok {
 				groups[current].rules = append(groups[current].rules, rule)

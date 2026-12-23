@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	json "go_wp/pkg/jsonx"
 )
@@ -176,8 +177,12 @@ func (e *crawlEngine) run(ctx context.Context, startURL string, maxPages, maxDep
 			if ctx.Err() != nil {
 				code = "timeout"
 			}
+			safeFinal := page.FinalURL
+			if utf8.RuneCountInString(safeFinal) > crawlMaxURLLen {
+				safeFinal = ""
+			}
 			out.Pages = append(out.Pages, crawlPageOutcome{
-				RequestedURL: task.URL, FinalURL: page.FinalURL, StatusCode: page.Status,
+				RequestedURL: task.URL, FinalURL: safeFinal, StatusCode: page.Status,
 				ResponseMS: page.Duration.Milliseconds(), ErrorCode: code,
 				ErrorMessage: page.ErrMessage,
 				Evidence:     mustJSON(map[string]any{"redirects": page.Redirects}),
@@ -191,9 +196,13 @@ func (e *crawlEngine) run(ctx context.Context, startURL string, maxPages, maxDep
 		}
 
 		contentType := headerValue(page.Header, "Content-Type")
+		safeFinal := page.FinalURL
+		if utf8.RuneCountInString(safeFinal) > crawlMaxURLLen {
+			safeFinal = ""
+		}
 		if !isHTMLContentType(contentType) {
 			out.Pages = append(out.Pages, crawlPageOutcome{
-				RequestedURL: task.URL, FinalURL: page.FinalURL, StatusCode: page.Status,
+				RequestedURL: task.URL, FinalURL: safeFinal, StatusCode: page.Status,
 				ContentType: contentType, ResponseMS: page.Duration.Milliseconds(),
 				ErrorCode: "unsupported_content_type", ErrorMessage: "不是 HTML 页面",
 				Evidence: mustJSON(map[string]any{"redirects": page.Redirects}),
@@ -212,7 +221,7 @@ func (e *crawlEngine) run(ctx context.Context, startURL string, maxPages, maxDep
 			page.Status, len(page.Redirects), page.Duration.Milliseconds(), "")
 		noindex, nofollow := splitCrawlDirectives(append(append([]string{}, parsed.MetaRobots...), headerRobots...))
 		pageOut := crawlPageOutcome{
-			RequestedURL: task.URL, FinalURL: page.FinalURL, StatusCode: page.Status,
+			RequestedURL: task.URL, FinalURL: safeFinal, StatusCode: page.Status,
 			ContentType: contentType, Title: parsed.Title, MetaDescription: parsed.Description,
 			CanonicalURL: canonical.URL, CanonicalStatus: canonical.Status,
 			MetaRobots: strings.Join(parsed.MetaRobots, ", "), NoIndex: noindex, NoFollow: nofollow,

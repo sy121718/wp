@@ -1,7 +1,5 @@
 {* admin/page/page_redirects.html — 重定向管理：筛选、统计徽标、抽屉新建/编辑、启停开关、合并链与删除。 *}
 {{extends "../layout.html"}}
-{{import "../partials/badge_shell.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{t("redirTitle", "重定向管理")}}{{end}}
 {{block body()}}
 {{csrfToken := .["csrf_token"]}}
@@ -13,6 +11,7 @@
 {{hasActions := canUpdate || canMerge || canDelete}}
 {{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{selectedProject := .SelectedProject}}
+{{selectedSiteID := .SelectedSiteID ?? ""}}
 {{errKey := .ErrKey}}
 {{projects := .Projects}}
 {{items := .Items}}
@@ -89,6 +88,7 @@
               data-confirm="{{t("redirBulkDelAsk", "删除选中的重定向？它们指向的旧路径会直接返回 404（页面与产物不受影响，可以再手动加回来）。")}}">
             <input type="hidden" name="csrf_token" value="{{csrfToken}}">
             <input type="hidden" name="project" value="{{selectedProject}}">
+            {{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}
             <div data-write-result hidden></div>
             {{if canBulk && len(items) > 0}}
             <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
@@ -111,7 +111,7 @@
                 <tbody>
                 {{if len(items) == 0}}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                    {{yield emptyStateOpen()}}
+                    <x-empty>
                         <p class="empty-title">{{t("redirEmptyTitle", "还没有重定向")}}</p>
                         <div class="empty-actions">
                             {{if canCreate}}
@@ -122,7 +122,7 @@
                             {{end}}
                             <a class="btn" href="{{ route("admin.page.index") }}">{{t("redirNilAction", "去页面管理改 URL")}}</a>
                         </div>
-                    {{yield emptyStateClose()}}
+                    </x-empty>
                 </td></tr>
                 {{else}}
                 {{range i, it := items}}
@@ -140,7 +140,7 @@
                         {{targetHref := ""}}{{if isExternal}}{{targetHref = it.TargetPath}}{{else}}{{targetHref = sprintf("/site%s", (it.TargetPath))}}{{end}}
                         <a href="{{ safeURL((targetHref)) }}" target="_blank" rel="noopener"><code>{{it.TargetPath}}</code></a>
                         {{if it.MultiHop}}
-                        {{yield badgeOpen(tone="warning")}}{{t("redirMultihop", "多跳")}} → <code>{{it.FinalPath}}</code>{{yield badgeClose()}}
+                        <x-badge tone="warning">{{t("redirMultihop", "多跳")}} → <code>{{it.FinalPath}}</code></x-badge>
                         {{end}}
                         {{else}}
                         <span class="text-mute text-sm">{{t("redirTargetNone", "访问面上没有重定向产物")}}</span>
@@ -228,12 +228,12 @@
     {{end}}
     {{else}}
     <section class="card list-card">
-        {{yield emptyStateOpen()}}
+        <x-empty>
             <p class="empty-title">{{t("redirPickPrjTtl", "还没有可管理的站点工程")}}</p>
             <div class="empty-actions">
                 <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{t("redirPickPrjAct", "去页面管理建工程")}}</a>
             </div>
-        {{yield emptyStateClose()}}
+        </x-empty>
     </x-list-card>
     {{end}}
 </div>

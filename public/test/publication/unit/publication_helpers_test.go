@@ -16,6 +16,7 @@ import (
 )
 
 const (
+	siteID       = "cccccccc-0000-0000-0000-000000000011"
 	projectID    = "cccccccc-0000-0000-0000-000000000001"
 	pageID       = "dddddddd-0000-0000-0000-000000000001"
 	otherPageID  = "dddddddd-0000-0000-0000-000000000002"
@@ -26,6 +27,9 @@ func newUnitService(t *testing.T) *pubservice.Service {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	support.SeedProjectRow(t, db, projectID, "publication 测试站点")
+	if err := db.Exec("INSERT INTO sites(id,project_id,code,name) VALUES(?,?,'main','主站')", siteID, projectID).Error; err != nil {
+		t.Fatal(err)
+	}
 	return pubservice.NewService(db)
 }
 
@@ -57,9 +61,12 @@ func seedPresentationInstance(t *testing.T, svc *pubservice.Service) string {
 func seedRoute(t *testing.T, svc *pubservice.Service, path, kind string, pageID *string, artifactID *string) {
 	t.Helper()
 	row := &pubmodel.RouteEntity{
-		ProjectID: projectID, Path: path, RouteKind: kind,
+		ProjectID: projectID, SiteID: siteID, Path: path, RouteKind: kind,
 	}
 	if pageID != nil {
+		if err := svc.Model().RouteDB(context.Background()).Exec(`INSERT INTO pages(id, project_id, site_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, create_time, update_time) VALUES (?, ?, ?, 'home', 'none', ?, '{}'::jsonb, 1, false, NOW(), NOW()) ON CONFLICT (id) DO NOTHING`, *pageID, projectID, siteID, path).Error; err != nil {
+			t.Fatal(err)
+		}
 		p := *pageID
 		row.PageID = &p
 	} else {

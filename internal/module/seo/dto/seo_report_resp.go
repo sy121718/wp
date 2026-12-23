@@ -37,11 +37,11 @@ type ReportsPageResp struct {
 	Sites          []projectcontract.SiteResp
 	Selected       string
 	SelectedSiteID string
-	Reports   []ReportCard
-	Runs      []ReportRunRow
-	Limit     int
-	MinImpr   int
-	ReportIDs []string
+	Reports        []ReportCard
+	Runs           []ReportRunRow
+	Limit          int
+	MinImpr        int
+	ReportIDs      []string
 
 	// GoogleBound 表示该工程已绑定 GSC 或 GA4（未绑定时报告只能跑站内信号）。
 	GoogleBound bool

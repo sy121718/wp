@@ -3,6 +3,7 @@ package seoservice
 import (
 	"context"
 	"fmt"
+	"math"
 	"net/url"
 	"sort"
 	"strings"
@@ -31,20 +32,42 @@ func (s *Service) reportSearchOverview(ctx context.Context, projectID string) (s
 		ObservedAt: collection.ObservedAt.Format("2006-01-02 15:04"),
 		Partial:    collection.Status != "complete",
 	}
-	current, err := s.dailyTotals(ctx, projectID, collection.RangeStart, collection.RangeEnd)
+	rangeStart := collection.RangeStart
+	rangeEnd := collection.RangeEnd
+	length := int(math.Round(rangeEnd.Sub(rangeStart).Hours()/24)) + 1
+	previousEnd := rangeStart.AddDate(0, 0, -1)
+	previousStart := previousEnd.AddDate(0, 0, -(length - 1))
+	previous, err := s.dailyTotals(ctx, projectID, previousStart, previousEnd)
+	if err != nil {
+		return output, nil, err
+	}
+	// 兼容旧版双周期 daily 批次（range_start 为上一周期起点、range_end 与明细批次相同）：按同尾日的明细批次拆窗。
+	if previous.days == 0 && length >= 2 {
+		for _, kind := range []string{"query_page", "query", "page"} {
+			companion, cerr := s.m.LatestCollection(ctx, projectID, seoenums.ProviderGSC, kind)
+			if cerr != nil || companion == nil {
+				continue
+			}
+			if companion.RangeEnd.Equal(rangeEnd) && companion.RangeStart.After(rangeStart) && !companion.RangeStart.After(rangeEnd) {
+				previousStart = rangeStart
+				previousEnd = companion.RangeStart.AddDate(0, 0, -1)
+				rangeStart = companion.RangeStart
+				output.Provenance.RangeStart = rangeStart.Format("2006-01-02")
+				previous, err = s.dailyTotals(ctx, projectID, previousStart, previousEnd)
+				if err != nil {
+					return output, nil, err
+				}
+				break
+			}
+		}
+	}
+	current, err := s.dailyTotals(ctx, projectID, rangeStart, rangeEnd)
 	if err != nil {
 		return output, nil, err
 	}
 	if current.days == 0 {
 		output.Caveats = append(output.Caveats, caveat("rptNoGSC", "每日采集批次没有可用指标。"))
 		return output, nil, nil
-	}
-	length := int(collection.RangeEnd.Sub(collection.RangeStart).Hours()/24) + 1
-	previousEnd := collection.RangeStart.AddDate(0, 0, -1)
-	previousStart := previousEnd.AddDate(0, 0, -(length - 1))
-	previous, err := s.dailyTotals(ctx, projectID, previousStart, previousEnd)
-	if err != nil {
-		return output, nil, err
 	}
 	if previous.days == 0 {
 		output.Caveats = append(output.Caveats, caveat("rptNoPrevious", "没有上一窗口的每日数据，无法给出变化对比。"))
@@ -318,6 +341,9 @@ func (s *Service) reportAuditPage(ctx context.Context, startURL string) (seodto.
 	if len(outcome.Pages) == 0 {
 		output.Caveats = append(output.Caveats, caveat("rptAuditBlocked", "没有抓到页面，可能是目标被拒绝或 robots 不可用。"))
 		output.Status = "partial"
+		if outcome.Status == "failed" {
+			output.Status = "failed"
+		}
 		return output, nil
 	}
 	page := outcome.Pages[0]
@@ -343,7 +369,10 @@ func (s *Service) reportAuditPage(ctx context.Context, startURL string) (seodto.
 		))
 	}
 	output.Status = "complete"
-	if outcome.Status == "partial" || outcome.Status == "cancelled" {
+	switch outcome.Status {
+	case "failed":
+		output.Status = "failed"
+	case "partial", "cancelled":
 		output.Status = "partial"
 	}
 	if page.ErrorCode != "" {

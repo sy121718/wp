@@ -24,8 +24,8 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/casbin"
-	text "go_wp/pkg/view/jet"
 	mw "go_wp/pkg/middleware"
+	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 
 	"go_wp/public/test/support"

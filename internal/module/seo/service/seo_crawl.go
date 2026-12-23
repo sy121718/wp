@@ -20,7 +20,7 @@ const (
 func (s *Service) StartCrawl(ctx context.Context, projectID, rawURL string, maxPages, maxDepth int) (int64, error) {
 	projectID = strings.TrimSpace(projectID)
 	startURL, ok := normalizeHTTPURL(rawURL)
-	if projectID == "" || !ok {
+	if !isValidUUID(projectID) || !ok {
 		return 0, seoenums.Err(seoenums.ErrCrawlInvalid)
 	}
 	if maxPages <= 0 {
@@ -35,22 +35,20 @@ func (s *Service) StartCrawl(ctx context.Context, projectID, rawURL string, maxP
 	if maxDepth > 3 {
 		maxDepth = 3
 	}
+	baseCtx, ok := s.beginBackgroundTask()
+	if !ok {
+		return 0, context.Canceled
+	}
 	_ = s.m.FailStaleCrawlRuns(ctx, projectID, s.now().Add(-crawlStaleAfter))
-	active, err := s.m.HasActiveCrawlRun(ctx, projectID)
-	if err != nil {
-		return 0, err
-	}
-	if active {
-		return 0, seoenums.Err(seoenums.ErrCrawlRunning)
-	}
 	run := &seomodel.CrawlRun{
 		StartURL: startURL, Status: "queued", MaxPages: maxPages, MaxDepth: maxDepth,
 		StartedAt: s.now().UTC(), Evidence: seomodel.RawJSON(`{}`),
 	}
-	if err := s.m.CreateCrawlRun(ctx, projectID, run); err != nil {
+	if err := s.m.CreateCrawlRunIfIdle(ctx, projectID, run); err != nil {
+		s.bgWg.Done()
 		return 0, err
 	}
-	runCtx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	runCtx, cancel := context.WithTimeout(baseCtx, 30*time.Minute)
 	s.crawlMu.Lock()
 	s.crawlCancels[run.ID] = cancel
 	s.crawlMu.Unlock()
@@ -60,6 +58,7 @@ func (s *Service) StartCrawl(ctx context.Context, projectID, rawURL string, maxP
 
 func (s *Service) executeCrawl(ctx context.Context, projectID string, run *seomodel.CrawlRun,
 	startURL string, maxPages, maxDepth int) {
+	defer s.bgWg.Done()
 	defer func() {
 		s.crawlMu.Lock()
 		cancel := s.crawlCancels[run.ID]
@@ -71,10 +70,12 @@ func (s *Service) executeCrawl(ctx context.Context, projectID string, run *seomo
 	}()
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			_ = s.m.SetCrawlRunStatus(context.Background(), projectID, run.ID, "failed", "internal_error")
+			_, _ = s.m.SetCrawlRunStatus(context.Background(), projectID, run.ID, "failed", "internal_error")
 		}
 	}()
-	_ = s.m.SetCrawlRunStatus(context.Background(), projectID, run.ID, "running", "")
+	if started, err := s.m.SetCrawlRunStatus(context.Background(), projectID, run.ID, "running", ""); err != nil || !started {
+		return
+	}
 	outcome := runCrawlEngine(ctx, s.fetchTarget, startURL, maxPages, maxDepth,
 		s.crawlDelay, s.crawlUserAgent, s.now)
 	if ctx.Err() != nil {
@@ -114,14 +115,14 @@ func (s *Service) executeCrawl(ctx context.Context, projectID string, run *seomo
 		})
 	}
 	if err := s.m.SaveCrawlResult(context.Background(), projectID, run, pages, links, findings); err != nil {
-		_ = s.m.SetCrawlRunStatus(context.Background(), projectID, run.ID, "failed", "save_failed")
+		_, _ = s.m.SetCrawlRunStatus(context.Background(), projectID, run.ID, "failed", "save_failed")
 	}
 }
 
 // CrawlPanel 返回批次列表与选中批次的规则证据。
 func (s *Service) CrawlPanel(ctx context.Context, projectID string, runID int64) (*seodto.CrawlPanelResp, error) {
 	projectID = strings.TrimSpace(projectID)
-	if projectID == "" {
+	if !isValidUUID(projectID) {
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
 	}
 	runs, err := s.m.ListCrawlRuns(ctx, projectID, crawlPanelRuns)
@@ -171,7 +172,7 @@ func (s *Service) CrawlPanel(ctx context.Context, projectID string, runID int64)
 // CancelCrawl 取消仍在排队的抓取批次。
 func (s *Service) CancelCrawl(ctx context.Context, projectID string, runID int64) error {
 	projectID = strings.TrimSpace(projectID)
-	if projectID == "" || runID <= 0 {
+	if !isValidUUID(projectID) || runID <= 0 {
 		return seoenums.Err(seoenums.ErrCrawlInvalid)
 	}
 	run, err := s.m.CrawlRunByID(ctx, projectID, runID)

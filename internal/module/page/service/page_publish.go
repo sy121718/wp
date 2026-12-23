@@ -123,7 +123,14 @@ func (s *Service) PublishAllLanguages(ctx context.Context, req *pagedto.PublishR
 	if err != nil {
 		return nil, err
 	}
-	references, err := s.freezeReferences(ctx, page.ProjectID, page.DraftDocument)
+	// 冻结快照必须基于合并站点外观后的文档，否则站点结构模板及其内嵌块不会进入冻结输入与依赖登记。
+	frozenDoc := page.DraftDocument
+	if merged, merr := s.mergeAppearanceForSite(ctx, page.ProjectID, page.SiteID, frozenDoc); merr != nil {
+		return nil, merr
+	} else if len(merged) > 0 {
+		frozenDoc = merged
+	}
+	references, err := s.freezeReferences(ctx, page.ProjectID, frozenDoc)
 	if err != nil {
 		return nil, err
 	}
@@ -393,20 +400,13 @@ func (s *Service) publish(ctx context.Context, req *pagedto.PublishReq, refreshP
 	}, nil
 }
 
-// 正常发布和回执前滚必须在写语言账本的同一事务里把路径占位转为激活。
-func (s *Service) activatePageRouteTx(ctx context.Context, tx *gorm.DB, page *pagemodel.PageEntity, oldPath, path, artifactID string) error {
+// 正常发布和回执前滚必须在写语言账本的同一事务里把新路径占位转为激活。
+// 旧路径的 DB 路由撤除与物理访问面撤链/301 统一交由提交后的 settleOldPathLockedForSite 完成，
+// 避免在事务内提前删除旧路由导致提交后归属复核误判 errOldPathTaken 而永久跳过物理撤链。
+func (s *Service) activatePageRouteTx(ctx context.Context, tx *gorm.DB, page *pagemodel.PageEntity, _, path, artifactID string) error {
 	if s.routes == nil {
 		return nil
 	}
-	if oldPath != "" && oldPath != path {
-
-		if derr := s.routes.DeactivateTx(ctx, tx, &pubcontract.DeactivateReq{
-			ProjectID: page.ProjectID, Path: oldPath, PageID: page.ID,
-		}); derr != nil {
-			return derr
-		}
-	}
-
 	if _, aerr := s.routes.ActivateTx(ctx, tx, &pubcontract.ActivateReq{
 		ProjectID: page.ProjectID, SiteID: page.SiteID, Path: path, PageID: page.ID, ArtifactID: artifactID,
 	}); aerr != nil {
@@ -537,6 +537,10 @@ func (s *Service) Rollback(ctx context.Context, req *pagedto.RollbackReq) (res *
 	if strings.TrimSpace(targetArt.Lang) != "" {
 		lang = targetArt.Lang
 	}
+	if err = s.ensureRouteNotOccupied(ctx, page.ProjectID, page.SiteID, targetArt.CanonicalPath, page.ID); err != nil {
+		logger.Scene("page").With("pageId", page.ID).With("path", targetArt.CanonicalPath).Warn("回滚被拒绝：目标路径已被占用")
+		return nil, err
+	}
 	oldPath, perr := s.publishedPathOf(ctx, page, lang)
 	if perr != nil {
 		return nil, perr
@@ -571,6 +575,15 @@ func (s *Service) Rollback(ctx context.Context, req *pagedto.RollbackReq) (res *
 		if verr := s.publisher.ArtifactExists(targetArt.ArtifactHash); verr != nil {
 			return verr
 		}
+		// 路由唯一性裁决与账本写入必须先于磁盘访问面切换，避免回滚覆盖他人线上内容。
+		if aerr := s.applyRollbackTx(ctx, tx, page.ProjectID, page.SiteID, pagemodel.PublicationRecord{
+			PageID: page.ID, Lang: lang, ActivePath: targetArt.CanonicalPath,
+			ArtifactID: targetArt.ID, ArtifactHash: targetArt.ArtifactHash, PublishedAt: now,
+
+			ReceiptID: receiptSeq,
+		}, oldPath); aerr != nil {
+			return aerr
+		}
 		pub, perr := s.publicationForSite(page.SiteID)
 		if perr != nil {
 			return fmt.Errorf("解析站点发布空间失败: %w", perr)
@@ -582,15 +595,6 @@ func (s *Service) Rollback(ctx context.Context, req *pagedto.RollbackReq) (res *
 			return fmt.Errorf("回滚激活失败（线上版本保持不变）: %w", aerr)
 		}
 		rolledBack = true
-
-		if aerr := s.applyRollbackTx(ctx, tx, page.ProjectID, page.SiteID, pagemodel.PublicationRecord{
-			PageID: page.ID, Lang: lang, ActivePath: targetArt.CanonicalPath,
-			ArtifactID: targetArt.ID, ArtifactHash: targetArt.ArtifactHash, PublishedAt: now,
-
-			ReceiptID: receiptSeq,
-		}, oldPath); aerr != nil {
-			return aerr
-		}
 
 		if ferr := s.postSwitchFaultHit(); ferr != nil {
 			return ferr
@@ -876,7 +880,7 @@ func (s *Service) publicationPlanFor(ctx context.Context, page *pagemodel.PageEn
 	if rerr != nil {
 		return publish.PublicationPlan{}, false, rerr
 	}
-	site, serr := s.frozenSiteRoutes(ctx, page.ProjectID, plan.SiteLangs)
+	site, serr := s.frozenSiteRoutes(ctx, page.ProjectID, page.SiteID, plan.SiteLangs)
 	if serr != nil {
 		logger.Scene("publication").With("pageId", page.ID).With("error", serr.Error()).
 			Warn("全站激活路由读取失败：本次构建只冻结本页路径，菜单本地化回退语言前缀规则")
@@ -1027,11 +1031,19 @@ func (s *Service) precheckFrozenRoutes(ctx context.Context, page *pagemodel.Page
 // frozenSiteRoutes 冻结本工程全部激活路由，供语言切换器、站内链接与跨实体路径引用共用。
 //
 // 只读控制面发布状态：预览或未装配发布服务时返回空，调用方回退站点语言规则。
-func (s *Service) frozenSiteRoutes(ctx context.Context, projectID string, langs []string) ([]publish.RouteEntry, error) {
+func (s *Service) frozenSiteRoutes(ctx context.Context, projectID, siteID string, langs []string) ([]publish.RouteEntry, error) {
 	if s == nil || s.routes == nil || strings.TrimSpace(projectID) == "" || len(langs) == 0 {
 		return nil, nil
 	}
-	active, err := s.routes.ListActiveRoutes(ctx, projectID)
+	var (
+		active []pubcontract.ActiveRoute
+		err    error
+	)
+	if sid := strings.TrimSpace(siteID); sid != "" {
+		active, err = s.routes.ListActiveRoutesBySite(ctx, projectID, sid)
+	} else {
+		active, err = s.routes.ListActiveRoutes(ctx, projectID)
+	}
 	if err != nil {
 		return nil, err
 	}

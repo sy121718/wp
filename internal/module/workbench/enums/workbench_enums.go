@@ -97,16 +97,6 @@ const ModeFollowTemplate = "wbModeFollowTpl"
 
 const ModeDocument = "wbModeDocument"
 
-const (
-	DashboardPageKindHome     = "dashKindHome"
-	DashboardPageKindPage     = "dashKindPage"
-	DashboardPageKindArticle  = "dashKindArticle"
-	DashboardPageKindTag      = "dashKindTag"
-	DashboardPageKindArchive  = "dashKindArchive"
-	DashboardPageKindSearch   = "dashKindSearch"
-	DashboardPageKindNotFound = "dashKindNotSeen"
-)
-
 // StatusOf 声明每个业务错误 key 的真实 HTTP 状态码：出口只调
 // response.ErrorStatusAuto，由声明处决定状态，handler 不再逐处硬写。
 // 未登记的 key 返回 0，走出口第 ②③ 档（业务事实 400 / 其余 500）。

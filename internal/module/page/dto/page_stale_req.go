@@ -1,6 +1,7 @@
 package pagedto
 
 type StalePageListReq struct {
+	Paged     bool
 	ProjectID string
 
 	Keyword string

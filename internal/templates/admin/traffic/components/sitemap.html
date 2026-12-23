@@ -1,4 +1,5 @@
 {{canSync := canAccess("/admin/traffic/index/sitemap/sync", "POST")}}
+{{hasSite := isset(.SiteID) && .SiteID != ""}}
 <h2>{{t("trfIdxSitemap", "Sitemap")}}</h2>
 {{if canSync}}
 <form id="sitemap-sync-form" data-write hx-post="/admin/traffic/index/sitemap/sync"
@@ -7,16 +8,18 @@
       data-write-reload class="form-stack">
     {{csrfField()}}
     <input type="hidden" name="project" value="{{.ProjectID}}">
-    {{if isset(.SiteID) && .SiteID != ""}}
+    {{if hasSite}}
     <input type="hidden" name="siteId" value="{{.SiteID}}">
+    {{else}}
+    <p class="form-hint" role="status">{{t("trfPickSite", "请先在上方筛选栏选择具体站点后再同步 Sitemap。")}}</p>
     {{end}}
     <div data-write-result aria-live="polite"></div>
     <p class="form-hint" data-write-status role="status" hidden></p>
     <div class="form-field">
         <label class="form-label req" for="sitemap-source">{{t("trfSitemapURL", "Sitemap 地址")}}</label>
-        <input class="form-input" type="url" id="sitemap-source" name="url" value="{{.Source}}" maxlength="2000" required>
+        <input class="form-input" type="url" id="sitemap-source" name="url" value="{{.Source}}" maxlength="2000" required{{if !hasSite}} disabled{{end}}>
     </div>
-    {{include "../../partials/form_actions.html" map("form", "sitemap-sync-form", "saveLabel", t("trfSyncSitemap", "同步 Sitemap"), "allowed", canSync)}}
+    {{include "../../partials/form_actions.html" map("form", "sitemap-sync-form", "saveLabel", t("trfSyncSitemap", "同步 Sitemap"), "allowed", canSync && hasSite)}}
 </form>
 {{end}}
 {{if .HasSync}}

@@ -2,6 +2,7 @@ package workbenchhttp
 
 import (
 	"net/http"
+	"strings"
 
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	"go_wp/pkg/binding"
@@ -27,7 +28,12 @@ func (h *Handle) ArticleSearch(c *web.Ctx) {
 		pageview.FailParam(c, workbenchErrScene)
 		return
 	}
-	items, err := h.svc.ArticleSearchItems(c.Request().Context(), req.ProjectID, req.Q, req.IDs, req.Limit)
+	projectID := strings.TrimSpace(req.ProjectID)
+	if projectID == "" {
+		pageview.FailParam(c, workbenchErrScene)
+		return
+	}
+	items, err := h.svc.ArticleSearchItems(c.Request().Context(), projectID, req.Q, req.IDs, req.Limit)
 	if err != nil {
 		// 失败交统一出口：状态码由错误事实决定，不在这里自选。
 		pageview.FailScene(c, workbenchErrScene, err)

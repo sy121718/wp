@@ -56,11 +56,14 @@ func (m *Model) ListStalePageIDs(ctx context.Context, projectID string) (ids []s
 		return nil, ErrProjectRequired
 	}
 	var rows []artifactIDRow
-	if err = m.db.WithContext(ctx).Model(&PageEntity{}).
-		Select("id::text AS id").
-		Where("project_id = ? AND deleted_at IS NULL AND stale = true", projectID).
-		Order("update_time ASC, id ASC").
-		Find(&rows).Error; err != nil {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&PageEntity{}).
+			Select("id::text AS id").
+			Where("project_id = ? AND deleted_at IS NULL AND stale = true", projectID).
+			Order("update_time ASC, id ASC").
+			Find(&rows).Error
+	})
+	if err != nil {
 		return nil, err
 	}
 	return utils.MergeTrimmed("", artifactIDsOf(rows)), nil

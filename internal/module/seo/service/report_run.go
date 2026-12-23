@@ -25,6 +25,9 @@ type reportParams struct {
 
 // ReportsPage 返回报告目录、最近运行与运行表单的默认值。
 func (s *Service) ReportsPage(ctx context.Context, projectID string) (*seodto.ReportsPageResp, error) {
+	if err := validateOptionalProject(projectID); err != nil {
+		return nil, err
+	}
 	projects, err := s.ProjectOptions(ctx)
 	if err != nil {
 		return nil, err
@@ -60,7 +63,7 @@ func (s *Service) StartReport(ctx context.Context, req *seodto.ReportRunReq) (in
 	projectID := strings.TrimSpace(req.Project)
 	reportID := strings.TrimSpace(req.Report)
 	card, ok := reportCardOf(reportID)
-	if projectID == "" || !ok {
+	if !isValidUUID(projectID) || !ok {
 		return 0, seoenums.Err(seoenums.ErrReportInvalid)
 	}
 	limit := req.Limit
@@ -87,21 +90,36 @@ func (s *Service) StartReport(ctx context.Context, req *seodto.ReportRunReq) (in
 	if err != nil {
 		return 0, err
 	}
+	baseCtx, ok := s.beginBackgroundTask()
+	if !ok {
+		return 0, context.Canceled
+	}
+	// 先占并发槽位再写 DB，避免超限时遗留孤儿 queued 批次触发前端无限轮询。
+	const maxConcurrentReports = 8
+	s.reportMu.Lock()
+	if len(s.reportCancels)+s.reportPending >= maxConcurrentReports {
+		s.reportMu.Unlock()
+		s.bgWg.Done()
+		return 0, seoenums.Err(seoenums.ErrReportInvalid)
+	}
+	s.reportPending++
+	s.reportMu.Unlock()
+
 	_ = s.m.FailStaleReportRuns(ctx, projectID, s.now().Add(-reportStaleAfter))
 	run := &seomodel.ReportRun{
 		ReportID: reportID, Status: "queued", Params: seomodel.RawJSON(rawParams),
 		StartedAt: s.now().UTC(),
 	}
 	if err := s.m.CreateReportRun(ctx, projectID, run); err != nil {
+		s.reportMu.Lock()
+		s.reportPending--
+		s.reportMu.Unlock()
+		s.bgWg.Done()
 		return 0, err
 	}
-	const maxConcurrentReports = 8
+	runCtx, cancel := context.WithTimeout(baseCtx, 30*time.Minute)
 	s.reportMu.Lock()
-	if len(s.reportCancels) >= maxConcurrentReports {
-		s.reportMu.Unlock()
-		return 0, seoenums.Err(seoenums.ErrReportInvalid)
-	}
-	runCtx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	s.reportPending--
 	s.reportCancels[run.ID] = cancel
 	s.reportMu.Unlock()
 	go s.executeReport(runCtx, projectID, run, card, params)
@@ -110,6 +128,7 @@ func (s *Service) StartReport(ctx context.Context, req *seodto.ReportRunReq) (in
 
 func (s *Service) executeReport(ctx context.Context, projectID string, run *seomodel.ReportRun,
 	card seodto.ReportCard, params reportParams) {
+	defer s.bgWg.Done()
 	defer func() {
 		s.reportMu.Lock()
 		cancel := s.reportCancels[run.ID]
@@ -122,10 +141,12 @@ func (s *Service) executeReport(ctx context.Context, projectID string, run *seom
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			logger.Scene("seo.report").With("run", run.ID).Error(nil, "报告执行 panic")
-			_ = s.m.SetReportRunStatus(context.Background(), projectID, run.ID, "failed", "report_panic")
+			_, _ = s.m.SetReportRunStatus(context.Background(), projectID, run.ID, "failed", "report_panic")
 		}
 	}()
-	_ = s.m.SetReportRunStatus(context.Background(), projectID, run.ID, "running", "")
+	if started, err := s.m.SetReportRunStatus(context.Background(), projectID, run.ID, "running", ""); err != nil || !started {
+		return
+	}
 	output, findings, err := s.runReport(ctx, projectID, card.ID, params)
 	finished := s.now().UTC()
 	run.FinishedAt = &finished
@@ -137,11 +158,13 @@ func (s *Service) executeReport(ctx context.Context, projectID string, run *seom
 		logger.Scene("seo.report").With("run", run.ID).With("report", card.ID).Error(err, "报告执行失败")
 		run.Status = "failed"
 		run.Error = "report_failed"
-	default:
+	case output.Status == "complete":
 		run.Status = "completed"
-		if output.Status != "complete" {
-			run.Status = "partial"
-		}
+	case output.Status == "failed":
+		run.Status = "failed"
+		run.Error = "audit_failed"
+	default:
+		run.Status = "partial"
 	}
 	if err == nil || ctx.Err() != nil {
 		writeReportOutput(run, output, findings)
@@ -218,7 +241,7 @@ func (s *Service) runReport(ctx context.Context, projectID, reportID string,
 // ReportRunDetail 返回单次报告运行；运行中的批次由页面轮询。
 func (s *Service) ReportRunDetail(ctx context.Context, projectID string, runID int64) (*seodto.ReportRunDetailResp, error) {
 	projectID = strings.TrimSpace(projectID)
-	if projectID == "" || runID <= 0 {
+	if !isValidUUID(projectID) || runID <= 0 {
 		return nil, seoenums.Err(seoenums.ErrReportInvalid)
 	}
 	run, err := s.m.ReportRunByID(ctx, projectID, runID)
@@ -266,7 +289,7 @@ func (s *Service) ReportRunDetail(ctx context.Context, projectID string, runID i
 // CancelReport 取消排队或运行中的报告。
 func (s *Service) CancelReport(ctx context.Context, projectID string, runID int64) error {
 	projectID = strings.TrimSpace(projectID)
-	if projectID == "" || runID <= 0 {
+	if !isValidUUID(projectID) || runID <= 0 {
 		return seoenums.Err(seoenums.ErrReportInvalid)
 	}
 	run, err := s.m.ReportRunByID(ctx, projectID, runID)

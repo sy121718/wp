@@ -1,18 +1,18 @@
 package feature
 
 import (
+	projecthttp "go_wp/internal/module/project/inbound/http"
+	"go_wp/internal/templates"
+	"go_wp/pkg/casbin"
+	mw "go_wp/pkg/middleware"
+	text "go_wp/pkg/view/jet"
+	"go_wp/pkg/web"
+	"go_wp/public/test/support"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"strings"
 	"testing"
-	mw "go_wp/pkg/middleware"
-	projecthttp "go_wp/internal/module/project/inbound/http"
-	"go_wp/internal/templates"
-	"go_wp/pkg/casbin"
-	text "go_wp/pkg/view/jet"
-	"go_wp/pkg/web"
-	"go_wp/public/test/support"
 )
 
 // 三块工作台面板的守卫必须来自**生产注册函数**。

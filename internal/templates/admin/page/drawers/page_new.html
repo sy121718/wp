@@ -1,12 +1,12 @@
 {* admin/page/drawers/page_new.html — 新建页面抽屉表单 *}
-{{import "../../partials/empty_state_shell.html"}}
 {{selectedProject := .SelectedProject}}
+{{selectedSiteID := .SelectedSiteID ?? ""}}
 {{if len(.Projects) == 0}}
 <div data-drawer-fragment class="stack">
-    {{yield emptyStateOpen()}}
+    <x-empty>
         <p class="empty-title">{{t("pgListNoProject", "先创建一个站点工程，再新建页面。")}}</p>
         <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.projectNew") }}">{{t("pgProjNewSubmit", "创建工程")}}</a></div>
-    {{yield emptyStateClose()}}
+    </x-empty>
 </div>
 {{else}}
 <x-drawer id="page-new-drawer-form" action="/admin/pages/create" :reload='false' close="" target="this" swap="outerHTML" :saveLabel='t("pgCreateSubmit", "创建页面")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
@@ -23,9 +23,21 @@
         {{else}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         {{end}}
+        {{if isset(.Sites) && len(.Sites) > 1}}
+        <div class="form-field">
+            <label class="form-label req" for="page-drawer-site">{{t("siteFilterLabel", "站点")}}</label>
+            <select class="form-select" id="page-drawer-site" name="siteId" required>
+                {{range _, s := .Sites}}
+                <option value="{{s.ID}}"{{if s.ID == selectedSiteID}} selected{{end}}>{{s.Name}} ({{s.Code}})</option>
+                {{end}}
+            </select>
+        </div>
+        {{else if selectedSiteID != ""}}
+        <input type="hidden" name="siteId" value="{{selectedSiteID}}">
+        {{end}}
         <div class="form-field">
             <label class="form-label req" for="page-drawer-path">{{t("pgListPathHint", "页面路径，如 /about")}}</label>
-            <input type="text" class="form-input" id="page-drawer-path" name="draftPath" placeholder="/about" required>
+            <x-input type="text" id="page-drawer-path" name="draftPath" placeholder="/about" required />
         </div>
         {{if len(.Blueprints) > 0}}
         <div class="form-field form-field--wide">

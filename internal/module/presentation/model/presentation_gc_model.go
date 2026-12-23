@@ -31,6 +31,7 @@ func (m *Model) PurgePresentationGarbageTx(ctx context.Context, tx *gorm.DB, pro
 		Select("id, artifact_hash").
 		Where("create_time < ? AND payload_state <> ?", before, "deleted").
 		Where("presentation_instance_id IN (?)", tx.Model(&InstanceEntity{}).Select("id").Where("project_id = ?", projectID)).
+		Where("NOT EXISTS (SELECT 1 FROM " + tableNamePresentationInstances + " i WHERE i.active_artifact_id = " + tableNamePresentationArtifacts + ".id OR i.staged_artifact_id = " + tableNamePresentationArtifacts + ".id)").
 		Where("NOT EXISTS (SELECT 1 FROM " + tableNamePresentationPublications + " p WHERE p.artifact_id = " + tableNamePresentationArtifacts + ".id OR (p.artifact_hash <> '' AND p.artifact_hash = " + tableNamePresentationArtifacts + ".artifact_hash))")
 	if len(protectedHashes) > 0 {
 		q = q.Where("artifact_hash NOT IN ?", protectedHashes)
@@ -41,6 +42,7 @@ func (m *Model) PurgePresentationGarbageTx(ctx context.Context, tx *gorm.DB, pro
 	sq := tx.WithContext(ctx).Model(&SnapshotEntity{}).
 		Where("create_time < ?", before).
 		Where("presentation_instance_id IN (?)", tx.Model(&InstanceEntity{}).Select("id").Where("project_id = ?", projectID)).
+		Where("NOT EXISTS (SELECT 1 FROM " + tableNamePresentationInstances + " i WHERE i.current_snapshot_id = " + tableNameDocumentSnapshots + ".id OR i.staged_snapshot_id = " + tableNameDocumentSnapshots + ".id)").
 		Where("NOT EXISTS (SELECT 1 FROM " + tableNamePresentationArtifacts + " a WHERE a.snapshot_id = " + tableNameDocumentSnapshots + ".id)")
 	if dryRun {
 		if err := sq.Count(&snapshots).Error; err != nil {
@@ -57,6 +59,10 @@ func (m *Model) PurgePresentationGarbageTx(ctx context.Context, tx *gorm.DB, pro
 		ids := make([]string, 0, len(artifacts))
 		for _, a := range artifacts {
 			ids = append(ids, a.ID)
+		}
+		// 先清理依赖明细外键引用，再删孤立产物行，避免触发 23503 约束错误。
+		if derr := tx.WithContext(ctx).Where("artifact_id IN ?", ids).Delete(&DependencyEntity{}).Error; derr != nil {
+			return nil, 0, derr
 		}
 		if derr := tx.WithContext(ctx).Where("id IN ?", ids).Delete(&ArtifactEntity{}).Error; derr != nil {
 			return nil, 0, derr

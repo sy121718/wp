@@ -4,6 +4,7 @@ import (
 	"errors"
 	mw "go_wp/pkg/middleware"
 	"net/http"
+	"net/url"
 	"strings"
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -47,7 +48,7 @@ func (h *Handle) TemplatePreview(c *web.Ctx) {
 	}
 	withEditorBridge := req.Editor == "1"
 	if instanceID := strings.TrimSpace(req.Instance); instanceID != "" {
-		h.renderInstancePreview(c, instanceID, req.ProjectID, nil, withEditorBridge)
+		h.renderInstancePreview(c, instanceID, req.ProjectID, "", nil, withEditorBridge)
 		return
 	}
 	templateID := strings.TrimSpace(req.Template)
@@ -62,7 +63,7 @@ func (h *Handle) TemplatePreview(c *web.Ctx) {
 	}
 	if contenttemplatecontract.IsEntitylessTemplate(tpl.EntityType, tpl.TemplateRole) {
 
-		h.renderStructureTemplatePreview(c, tpl.DraftDocument, projectID, withEditorBridge)
+		h.renderStructureTemplatePreview(c, tpl.DraftDocument, projectID, "", withEditorBridge)
 		return
 	}
 	if h.templatePreview == nil {
@@ -75,7 +76,7 @@ func (h *Handle) TemplatePreview(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrPreviewParamsRequired))
 		return
 	}
-	h.renderTemplatePreview(c, templateID, entityType, entityID, projectID, nil, withEditorBridge)
+	h.renderTemplatePreview(c, templateID, entityType, entityID, projectID, "", nil, withEditorBridge)
 }
 
 // TemplatePreviewDraft 用表单提交的草稿预览模板或实例。
@@ -88,7 +89,7 @@ func (h *Handle) TemplatePreviewDraft(c *web.Ctx) {
 	templateID := strings.TrimSpace(req.ID)
 	document := json.RawMessage(req.DraftDocument)
 	if req.InstanceID != "" && len(document) > 0 {
-		h.renderInstancePreview(c, req.InstanceID, req.ProjectID, document, true)
+		h.renderInstancePreview(c, req.InstanceID, req.ProjectID, req.Lang, document, true)
 		return
 	}
 	if templateID == "" || len(document) == 0 {
@@ -101,7 +102,7 @@ func (h *Handle) TemplatePreviewDraft(c *web.Ctx) {
 		return
 	}
 	if contenttemplatecontract.IsEntitylessTemplate(tpl.EntityType, tpl.TemplateRole) {
-		h.renderStructureTemplatePreview(c, document, projectID, true)
+		h.renderStructureTemplatePreview(c, document, projectID, req.Lang, true)
 		return
 	}
 	if h.templatePreview == nil {
@@ -114,11 +115,11 @@ func (h *Handle) TemplatePreviewDraft(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrPreviewParamsIncomplete))
 		return
 	}
-	h.renderTemplatePreview(c, templateID, entityType, entityID, projectID, document, true)
+	h.renderTemplatePreview(c, templateID, entityType, entityID, projectID, req.Lang, document, true)
 }
 
 func (h *Handle) renderStructureTemplatePreview(c *web.Ctx, document json.RawMessage,
-	projectID string, withEditorBridge bool) {
+	projectID, rawLang string, withEditorBridge bool) {
 	if h.pages == nil {
 		pageview.FailStatus(c, http.StatusServiceUnavailable, "workbench", facing.New(workbenchenums.ErrStructureTemplatePreviewNotAssembled))
 		return
@@ -127,19 +128,25 @@ func (h *Handle) renderStructureTemplatePreview(c *web.Ctx, document json.RawMes
 		pageview.FailStatus(c, http.StatusBadRequest, "workbench", facing.New(workbenchenums.ErrTemplateDocumentEmpty))
 		return
 	}
-	h.renderPreview(c, document, projectID, "", withEditorBridge, previewQueryLang(c), workbenchservice.PreviewDocStructureTemplate)
+	lang := strings.TrimSpace(rawLang)
+	if lang == "" {
+		lang = previewQueryLang(c)
+	}
+	h.renderPreview(c, document, projectID, "", withEditorBridge, lang, workbenchservice.PreviewDocStructureTemplate)
 }
 
-func (h *Handle) renderTemplatePreview(c *web.Ctx, templateID, entityType, entityID, projectID string,
+func (h *Handle) renderTemplatePreview(c *web.Ctx, templateID, entityType, entityID, projectID, lang string,
 	draftDocument json.RawMessage, withEditorBridge bool) {
 	h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
 		EntityType: entityType, EntityID: entityID, TemplateID: templateID,
-		ProjectID: projectID, DraftDocument: draftDocument,
+		ProjectID: projectID, Lang: strings.TrimSpace(lang), DraftDocument: draftDocument,
 	}, withEditorBridge)
 }
 
-func (h *Handle) renderInstancePreview(c *web.Ctx, instanceID, projectID string, document json.RawMessage, withEditorBridge bool) {
-	h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{InstanceID: instanceID, ProjectID: projectID, DraftDocument: document}, withEditorBridge)
+func (h *Handle) renderInstancePreview(c *web.Ctx, instanceID, projectID, lang string, document json.RawMessage, withEditorBridge bool) {
+	h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
+		InstanceID: instanceID, ProjectID: projectID, Lang: strings.TrimSpace(lang), DraftDocument: document,
+	}, withEditorBridge)
 }
 
 func (h *Handle) renderEntityPreview(c *web.Ctx, req *presentationdto.PreviewInstanceReq, withEditorBridge bool) {
@@ -224,14 +231,8 @@ func (h *Handle) workbenchInstance(c *web.Ctx, instanceID, projectID string) {
 	meta.EntityID = new(inst.EntityID)
 	meta.InstanceMode = true
 	meta.RenderMode = renderMode
-	if dict := editorI18nDict(meta.Lang); len(dict) > 0 {
-		meta.I18n = dict
-	}
-	metaJSON, merr := json.Marshal(meta)
-	if merr != nil {
-		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("instanceId", instanceID).
-			Error(merr, "工作台编辑器元数据序列化失败")
-		pageview.FailStatus(c, http.StatusInternalServerError, "workbench", facing.New(workbenchenums.ErrEditorMetaEncodeFailed))
+	metaJSON, ok := h.canvasMetaJSON(c, &meta)
+	if !ok {
 		return
 	}
 	schemas, serr := componentsForCanvas()
@@ -249,21 +250,29 @@ func (h *Handle) workbenchInstance(c *web.Ctx, instanceID, projectID string) {
 		return
 	}
 
+	pq := url.Values{}
+	pq.Set("instance", inst.ID)
+	pq.Set("entityType", inst.EntityType)
+	pq.Set("entityId", inst.EntityID)
+	pq.Set("editor", "1")
+	pq.Set("projectId", inst.ProjectID)
+	if strings.TrimSpace(currentLang) != "" {
+		pq.Set("lang", currentLang)
+	}
+	previewQS := pq.Encode()
 	pageview.RenderPage(c, CanvasLayoutTemplate, &workbenchdto.CanvasPageResp{
 		TitleKind: "instance",
 		PageID:    inst.ID,
 		Langs:     langs, DefaultLang: defaultLang, CurrentLang: currentLang,
-		IsBlock:    false,
-		IsTemplate: true,
-		Document:   utils.JsonSafe(string(documentJSON)),
-		Meta:       utils.JsonSafe(string(metaJSON)),
-		Schemas:    utils.JsonSafe(string(schemasJSON)),
-		PreviewQS: "instance=" + inst.ID + "&entityType=" + inst.EntityType +
-			"&entityId=" + inst.EntityID + "&editor=1&projectId=" + inst.ProjectID,
+		IsBlock:     false,
+		IsTemplate:  true,
+		Document:    utils.JsonSafe(string(documentJSON)),
+		Meta:        utils.JsonSafe(string(metaJSON)),
+		Schemas:     utils.JsonSafe(string(schemasJSON)),
+		PreviewQS:   previewQS,
 		JSVer:       templates.StaticJSVersion(),
 		EditorEntry: workbenchservice.EditorEntryURL(!mw.DevMode()),
-		PreviewURL: "/workbench/template/preview?" + "instance=" + inst.ID + "&entityType=" + inst.EntityType +
-			"&entityId=" + inst.EntityID + "&editor=1&projectId=" + inst.ProjectID,
+		PreviewURL:  "/workbench/template/preview?" + previewQS,
 
 		InstanceMode: true,
 		RenderMode:   renderMode,
@@ -318,7 +327,8 @@ func (h *Handle) failInstanceSave(c *web.Ctx, err error) {
 		return
 	}
 	if errors.Is(err, presentationenums.DraftVersionConflict()) || strings.TrimSpace(err.Error()) == presentationenums.ErrDraftClash {
-		pageview.FailStatus(c, http.StatusConflict, workbenchErrScene, facing.New(presentationenums.ErrDraftClash))
+		msg := response.MessageOf(c, workbenchErrScene, facing.New(presentationenums.ErrDraftClash))
+		response.ErrorWithData(c, http.StatusConflict, msg, map[string]string{"errorKey": presentationenums.ErrDraftClash})
 		return
 	}
 	logger.Scene("workbench").With("path", c.Request().URL.Path).Error(err, "实例文档保存失败")

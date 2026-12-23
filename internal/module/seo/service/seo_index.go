@@ -35,6 +35,9 @@ type indexURLInput struct {
 
 // IndexingPage 汇总索引收录页壳的工程与当前选择。
 func (s *Service) IndexingPage(ctx context.Context, projectID string, runID int64, siteID ...string) (*seodto.IndexingPageResp, error) {
+	if err := validateOptionalProject(projectID); err != nil {
+		return nil, err
+	}
 	projects, err := s.ProjectOptions(ctx)
 	if err != nil {
 		return nil, err
@@ -59,7 +62,7 @@ func (s *Service) IndexingPage(ctx context.Context, projectID string, runID int6
 
 // ImportIndexSnapshot 校验守恒关系后覆盖同报表日的快照。
 func (s *Service) ImportIndexSnapshot(ctx context.Context, req *seodto.IndexSnapshotReq) error {
-	if req == nil || strings.TrimSpace(req.Project) == "" || req.Indexed == nil || req.NotIndexed == nil {
+	if req == nil || !isValidUUID(req.Project) || req.Indexed == nil || req.NotIndexed == nil {
 		return seoenums.Err(seoenums.ErrIndexInvalid)
 	}
 	reportDate, err := time.Parse("2006-01-02", strings.TrimSpace(req.ReportDate))
@@ -126,7 +129,7 @@ func (s *Service) ImportIndexSnapshot(ctx context.Context, req *seodto.IndexSnap
 // IndexSummary 读取最近一份快照；缺失时明确返回 HasSnapshot=false。
 func (s *Service) IndexSummary(ctx context.Context, projectID string) (*seodto.IndexSummaryResp, error) {
 	projectID = strings.TrimSpace(projectID)
-	if projectID == "" {
+	if !isValidUUID(projectID) {
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
 	}
 	snapshot, err := s.m.LatestIndexSnapshot(ctx, projectID)
@@ -155,7 +158,7 @@ func (s *Service) IndexSummary(ctx context.Context, projectID string) (*seodto.I
 // IndexReasons 读取最近快照的未收录原因分布。
 func (s *Service) IndexReasons(ctx context.Context, projectID string) (*seodto.IndexReasonsResp, error) {
 	projectID = strings.TrimSpace(projectID)
-	if projectID == "" {
+	if !isValidUUID(projectID) {
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
 	}
 	snapshot, err := s.m.LatestIndexSnapshot(ctx, projectID)
@@ -196,7 +199,7 @@ func (s *Service) IndexReasons(ctx context.Context, projectID string) (*seodto.I
 // IndexURLs 分页读取某原因下的 URL 证据。
 func (s *Service) IndexURLs(ctx context.Context, projectID, reason string, page int) (*seodto.IndexURLsResp, error) {
 	projectID = strings.TrimSpace(projectID)
-	if projectID == "" {
+	if !isValidUUID(projectID) {
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
 	}
 	snapshot, err := s.m.LatestIndexSnapshot(ctx, projectID)
@@ -212,6 +215,13 @@ func (s *Service) IndexURLs(ctx context.Context, projectID, reason string, page 
 	if err != nil {
 		return nil, err
 	}
+	pg := pagination.NewPage(total, paging.Page, paging.Size)
+	if total > 0 && pg.Page != paging.Page {
+		rows, _, err = s.m.IndexURLs(ctx, projectID, snapshot.ID, strings.TrimSpace(reason), pg.Start-1, paging.Size)
+		if err != nil {
+			return nil, err
+		}
+	}
 	out := make([]seodto.IndexURLRow, 0, len(rows))
 	for _, row := range rows {
 		lastCrawled := ""
@@ -225,7 +235,7 @@ func (s *Service) IndexURLs(ctx context.Context, projectID, reason string, page 
 	return &seodto.IndexURLsResp{
 		HasSnapshot: true, SnapshotID: snapshot.ID, Reason: strings.TrimSpace(reason),
 		Rows: out, Total: total,
-		Pagination: pagination.Page{Total: total, Page: paging.Page, Limit: paging.Size},
+		Pagination: pg,
 	}, nil
 }
 

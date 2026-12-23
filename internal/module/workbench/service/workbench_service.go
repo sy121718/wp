@@ -140,7 +140,7 @@ func (s *Service) ProductSearchItems(ctx context.Context, projectID, keyword str
 	if limit <= 0 || limit > 50 {
 		limit = 20
 	}
-	if len(ids) > 0 && s.products != nil {
+	if len(ids) > 0 && pid != "" && s.products != nil {
 		rows, err := s.products.ResolveCollection(ctx, "product", map[string]string{
 			"ids": strings.Join(ids, ","),
 		})
@@ -158,24 +158,26 @@ func (s *Service) ProductSearchItems(ctx context.Context, projectID, keyword str
 		}
 		return items, nil
 	}
-	if searchPort, ok := s.products.(productcontract.SearchPort); ok && searchPort != nil && pid != "" {
-		hits, err := searchPort.SearchPublishedProducts(ctx, pid, strings.TrimSpace(keyword), limit)
-		if err != nil {
-			return nil, err
-		}
-		items := make([]workbenchdto.ProductSearchItem, 0, len(hits))
-		for _, h := range hits {
-			if h == nil {
-				continue
+	if kw := strings.TrimSpace(keyword); kw != "" {
+		if searchPort, ok := s.products.(productcontract.SearchPort); ok && searchPort != nil && pid != "" {
+			hits, err := searchPort.SearchPublishedProducts(ctx, pid, kw, limit)
+			if err != nil {
+				return nil, err
 			}
-			items = append(items, workbenchdto.ProductSearchItem{
-				ID:           h.ID,
-				Name:         h.Name,
-				Slug:         h.Slug,
-				DefaultImage: h.DefaultImage,
-			})
+			items := make([]workbenchdto.ProductSearchItem, 0, len(hits))
+			for _, h := range hits {
+				if h == nil {
+					continue
+				}
+				items = append(items, workbenchdto.ProductSearchItem{
+					ID:           h.ID,
+					Name:         h.Name,
+					Slug:         h.Slug,
+					DefaultImage: h.DefaultImage,
+				})
+			}
+			return items, nil
 		}
-		return items, nil
 	}
 	if s.products != nil && pid != "" {
 		var rows []map[string]any

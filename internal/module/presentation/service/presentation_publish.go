@@ -116,7 +116,8 @@ type publishFreeze struct {
 
 	fingerprint instanceStateFingerprint
 
-	inputPersisted bool
+	inputPersisted   bool
+	pendingInputPath string
 
 	// routes 是本批冻结的「实例 + 语种 → 规范路径」。
 	// 本地化 slug 一经审核就按它发布；未装配 l10n 时为 nil，回退站点语言规则。
@@ -160,33 +161,10 @@ func (s *Service) freezePublish(ctx context.Context, inst *presentationmodel.Ins
 	}
 	*inst = *fresh
 
-	inputPersisted := false
-
-	if in := strings.TrimSpace(intent.inputPath); in != "" {
-		at := time.Now().UTC()
-		var newVersion int64
-		terr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
-			v, perr := s.m.PersistPublishInputURLTx(tx, fresh.ProjectID, fresh.ID, in, at)
-			if perr != nil {
-				return perr
-			}
-			newVersion = v
-			return nil
-		})
-		if terr != nil {
-			return nil, timing, terr
-		}
-		fresh.InputVersion = newVersion
-		fresh.URLPath = in
-
-		fresh.Stale = true
-		*inst = *fresh
-		inputPersisted = true
-	}
-
+	// 不在投放校验与编译完成前独立提交 url_path，避免失败后污染数据库并阻塞重试。
 	frozen, err = s.freezeDetailInputs(ctx, inst, intent)
 	if err == nil {
-		frozen.inputPersisted = inputPersisted
+		frozen.pendingInputPath = strings.TrimSpace(intent.inputPath)
 	}
 	return frozen, timing, err
 }
@@ -222,7 +200,7 @@ func (s *Service) freezeDetailInputs(ctx context.Context, inst *presentationmode
 	if routesReader, ok := s.l10n.(l10ncontract.RouteReader); ok && routesReader != nil {
 		if own, rerr := routesReader.RoutesFor(ctx, inst.ProjectID,
 			l10n.EntityRef{Type: l10n.EntityPresentation, ID: inst.ID}, logicalPath, langs); rerr == nil {
-			if merged := publish.MergeRouteEntries(s.activeRouteEntries(ctx, inst.ProjectID, langs), own); len(merged) > 0 {
+			if merged := publish.MergeRouteEntries(s.activeRouteEntriesForSite(ctx, inst.ProjectID, inst.SiteID, langs), own); len(merged) > 0 {
 				routes = publish.NewRouteMapSnapshot(merged)
 			}
 		}
@@ -395,6 +373,17 @@ func (s *Service) commitPublish(ctx context.Context, inst *presentationmodel.Ins
 			return errPublishTargetDisabled
 		}
 
+		expectVersion := frozen.inputVersion
+		if in := strings.TrimSpace(frozen.pendingInputPath); in != "" {
+			newV, perr := s.m.PersistPublishInputURLTx(tx, locked.ProjectID, locked.ID, in, now)
+			if perr != nil {
+				return perr
+			}
+			inst.URLPath = in
+			inst.InputVersion = newV
+			expectVersion = newV
+		}
+
 		primaryID, ssid, perr := s.persistMultiLangArtifactsTx(ctx, tx, inst, frozen.tpl, results,
 			now, frozen.logicalPath, frozen.defaultLang, frozen.mode)
 		if perr != nil {
@@ -417,7 +406,7 @@ func (s *Service) commitPublish(ctx context.Context, inst *presentationmodel.Ins
 			}
 		}
 
-		return s.finalizeMultiLangBatchTx(ctx, tx, inst, snapID, primaryArtifactID2, now, frozen.inputVersion)
+		return s.finalizeMultiLangBatchTx(ctx, tx, inst, snapID, primaryArtifactID2, now, expectVersion)
 	})
 	if txErr != nil {
 
@@ -462,7 +451,7 @@ func (s *Service) commitPublish(ctx context.Context, inst *presentationmodel.Ins
 
 		pending, derr := s.runOldPathDisposal(ctx, pubcontract.PendingReceiptResp{
 			ID: oldPathReceiptID, SourceType: pubcontract.ReceiptSourcePresentation,
-			SourceID: inst.ID, ProjectID: inst.ProjectID,
+			SourceID: inst.ID, ProjectID: inst.ProjectID, SiteID: inst.SiteID,
 			Path: inst.URLPath, OldPath: firstOldPath(oldPathPlan), OldPaths: oldPathList(oldPathPlan),
 			Redirect:     len(oldPathPlan) > 0 && oldPathPlan[0].redirect,
 			ToArtifactID: primaryArtifactID2, Action: pubcontract.ReceiptActionUpdateURL,
@@ -671,7 +660,7 @@ func (s *Service) Rebuild(ctx context.Context, req *presentationdto.RebuildReq) 
 		return nil, err
 	}
 
-	inst, err := s.findByEntityID(ctx, projectID, req.EntityID)
+	inst, err := s.findByEntityIDForSite(ctx, projectID, req.SiteID, req.EntityID)
 	if err != nil {
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
@@ -715,6 +704,11 @@ type builtArtifact struct {
 func (s *Service) recordArtifactTx(ctx context.Context, tx *gorm.DB, inst *presentationmodel.InstanceEntity,
 	snapID string, built builtArtifact, lang string, version int64, presetID string, now time.Time) (artifactID string, err error) {
 	if existing, gerr := s.m.GetArtifactByHashTx(tx, inst.ID, built.Hash); gerr == nil {
+		if curReg := builder.RegistryVersion(); existing.RegistryVersion != curReg {
+			if uerr := s.m.UpdateArtifactRegistryVersionTx(tx, existing.ID, curReg); uerr != nil {
+				return "", uerr
+			}
+		}
 		return existing.ID, nil
 	} else if !errors.Is(gerr, gorm.ErrRecordNotFound) {
 		return "", gerr

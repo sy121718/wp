@@ -154,14 +154,14 @@ type PresentationLinkDeps struct {
 	Sites                projectcontract.SiteReader
 	SiteTemplateBindings contenttemplatecontract.SiteTemplateBindingReader
 	BuildQueue           presentationcontract.BuildQueueEnqueuer
-	MediaProbe        func(ctx context.Context, url string) []mediacontract.VariantRef
-	Targets           *PublishTargetService
-	Page              presentationcontract.PublishedFormPages
-	CheckoutCountries func(ctx context.Context, lang string) []commerceport.CheckoutCountry
-	Collections       core.CollectionResolver
-	Products          commerceport.ProductDataSource
-	Navigation        pipeline.NavigationTreeReader
-	L10n              l10ncontract.SnapshotReader
+	MediaProbe           func(ctx context.Context, url string) []mediacontract.VariantRef
+	Targets              *PublishTargetService
+	Page                 presentationcontract.PublishedFormPages
+	CheckoutCountries    func(ctx context.Context, lang string) []commerceport.CheckoutCountry
+	Collections          core.CollectionResolver
+	Products             commerceport.ProductDataSource
+	Navigation           pipeline.NavigationTreeReader
+	L10n                 l10ncontract.SnapshotReader
 
 	// 以下端口由组合根在依赖就位后经同一个 Link 接入。
 	SourceTranslator l10n.SourceTranslator

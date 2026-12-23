@@ -1,8 +1,6 @@
 package pubdto
 
 import (
-	"strings"
-
 	pubenums "go_wp/internal/module/publication/enums"
 )
 
@@ -151,17 +149,6 @@ type ReceiptsQueryReq struct {
 }
 
 type SeoAuditReq struct {
-	Project string `json:"project" form:"project"`
-}
-
-func (r *SeoAuditReq) ResolveProject(query *SeoAuditReq) string {
-	if r != nil {
-		if v := strings.TrimSpace(r.Project); v != "" {
-			return v
-		}
-	}
-	if query != nil {
-		return strings.TrimSpace(query.Project)
-	}
-	return ""
+	Project string `form:"project" binding:"required,uuid"`
+	SiteID  string `form:"siteId" binding:"required,uuid"`
 }

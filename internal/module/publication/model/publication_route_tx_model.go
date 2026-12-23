@@ -53,62 +53,43 @@ func (m *Model) CreateReceiptTx(ctx context.Context, tx *gorm.DB, r *ReceiptEnti
 	return tx.WithContext(ctx).Create(r).Error
 }
 
-func (m *Model) RenameReservedTx(ctx context.Context, tx *gorm.DB, projectID, pageID, oldPath, newPath string, onlyReserved bool, now time.Time) error {
-	return m.renameReservedTx(ctx, tx, projectID, "", pageID, oldPath, newPath, onlyReserved, now)
-}
-
-// RenameReservedForSiteTx 按站点维度 (site_id, path) 重命名预占路由，避免同工程多站点同路径误命中。
+// RenameReservedForSiteTx 锁定源路由并核对归属后，才允许替换同站同页的目标路由。
 func (m *Model) RenameReservedForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID, pageID, oldPath, newPath string, onlyReserved bool, now time.Time) error {
-	sid := strings.TrimSpace(siteID)
-	if sid == "" {
+	if strings.TrimSpace(siteID) == "" {
 		return errSiteIDRequired
 	}
-	return m.renameReservedTx(ctx, tx, projectID, sid, pageID, oldPath, newPath, onlyReserved, now)
-}
-
-func (m *Model) renameReservedTx(ctx context.Context, tx *gorm.DB, projectID, siteID, pageID, oldPath, newPath string, onlyReserved bool, now time.Time) error {
 	var existing RouteEntity
-	lookup := tx.WithContext(ctx).Where("project_id = ? AND path = ?", projectID, oldPath)
-	if siteID != "" {
-		lookup = lookup.Where("site_id = ?", siteID)
-	}
-	switch ferr := lookup.First(&existing).Error; {
-	case errors.Is(ferr, gorm.ErrRecordNotFound):
+	const scope = "project_id = ? AND site_id = ? AND path = ?"
+	err := tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where(scope, projectID, siteID, oldPath).First(&existing).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil
-	case ferr != nil:
-		return ferr
 	}
-	if existing.RouteKind != RouteReserved {
-
-		if onlyReserved {
-			return nil
-		}
-		if existing.PageID == nil || *existing.PageID != pageID {
-			return pubenums.Err(pubenums.ErrRouteActiveRename)
-		}
-	}
-
-	del := tx.WithContext(ctx).Where("project_id = ? AND path = ? AND page_id = ? AND route_kind = ?",
-		projectID, newPath, pageID, RouteActive)
-	if siteID != "" {
-		del = del.Where("site_id = ?", siteID)
-	}
-	if err := del.Delete(&RouteEntity{}).Error; err != nil {
+	if err != nil {
 		return err
 	}
-	upd := tx.WithContext(ctx).Model(&RouteEntity{}).
-		Where("project_id = ? AND path = ? AND page_id = ?", projectID, oldPath, pageID)
-	if siteID != "" {
-		upd = upd.Where("site_id = ?", siteID)
+	if onlyReserved && existing.RouteKind != RouteReserved {
+		return nil
 	}
-	result := upd.Updates(map[string]any{"path": newPath, "update_time": now})
+	if existing.PageID == nil || *existing.PageID != pageID {
+		if existing.RouteKind == RouteReserved {
+			return ErrRouteOccupied
+		}
+		return pubenums.Err(pubenums.ErrRouteActiveRename)
+	}
+	if err := tx.WithContext(ctx).Where(scope, projectID, siteID, newPath).
+		Where("page_id = ? AND route_kind = ?", pageID, RouteActive).Delete(&RouteEntity{}).Error; err != nil {
+		return err
+	}
+	result := tx.WithContext(ctx).Model(&RouteEntity{}).
+		Where(scope, projectID, siteID, oldPath).
+		Where("page_id = ? AND route_kind = ?", pageID, existing.RouteKind).
+		Updates(map[string]any{"path": newPath, "update_time": now})
 	if result.Error != nil {
-
 		return markRouteOccupiedErr(result.Error)
 	}
 	if result.RowsAffected != 1 {
-
-		return nil
+		return ErrRouteOccupied
 	}
 	return nil
 }

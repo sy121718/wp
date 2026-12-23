@@ -41,18 +41,26 @@ type BudgetReservation struct {
 
 func (BudgetReservation) TableName() string { return "seo_budget_reservations" }
 
-// SaveBudget 创建或更新预算上限；已有预留/已花额度不被覆盖。
+// SaveBudget 创建或更新预算上限；已有预留/已花额度不被覆盖，且新上限不得低于已占用额度。
 func (m *Model) SaveBudget(ctx context.Context, projectID, currency, limit string) error {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Clauses(clause.OnConflict{
-			Columns: []clause.Column{{Name: "project_id"}, {Name: "currency"}},
-			DoUpdates: clause.Assignments(map[string]any{
-				"limit_amount": limit, "update_time": time.Now(),
-			}),
-		}).Create(&Budget{
-			ProjectID: projectID, Currency: currency, LimitAmount: limit,
-			ReservedAmount: "0", SpentAmount: "0",
-		}).Error
+		now := time.Now()
+		res := tx.Exec(`
+			INSERT INTO seo_budgets (project_id, currency, limit_amount, reserved_amount, spent_amount, create_time, update_time)
+			VALUES (?, ?, ?::numeric, 0, 0, ?, ?)
+			ON CONFLICT (project_id, currency) DO UPDATE SET
+				limit_amount = EXCLUDED.limit_amount,
+				update_time = EXCLUDED.update_time
+			WHERE seo_budgets.reserved_amount + seo_budgets.spent_amount <= EXCLUDED.limit_amount`,
+			projectID, currency, limit, now, now,
+		)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return seoenums.Err(seoenums.ErrBudgetAmount)
+		}
+		return nil
 	})
 }
 

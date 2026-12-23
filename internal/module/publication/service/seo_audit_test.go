@@ -1,11 +1,14 @@
 package pubservice
 
 import (
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"testing/iotest"
 )
 
 func auditPageHTML(title, desc, canonical string, extraBody string) string {
@@ -131,7 +134,7 @@ func TestCollectActiveDocumentsFollowsActiveSymlinks(t *testing.T) {
 		t.Fatalf("建立首页激活链接失败: %v", err)
 	}
 
-	docs, err := CollectActiveDocuments(active, []string{"/", "/about", "/gone"})
+	docs, err := CollectActiveDocuments(active, []string{"/", "/about"})
 	if err != nil {
 		t.Fatalf("收集失败: %v", err)
 	}
@@ -149,13 +152,13 @@ func TestCollectActiveDocumentsFollowsActiveSymlinks(t *testing.T) {
 		t.Errorf("/ 应解析出 title，实际 %q", byPath["/"].Title)
 	}
 
-	if _, ok := byPath["/gone"]; ok {
-		t.Error("没有产物的路径不该出现在结果里")
+	if partial, err := CollectActiveDocuments(active, []string{"/", "/gone"}); err == nil || len(partial) > 0 {
+		t.Error("部分产物缺失时不得返回不完整的体检结果")
 	}
 
 	empty, eerr := CollectActiveDocuments(filepath.Join(root, "nope"), []string{"/"})
-	if eerr != nil || len(empty) != 0 {
-		t.Errorf("目录不存在应返回空结果，实际 %v / %v", empty, eerr)
+	if eerr == nil || len(empty) != 0 {
+		t.Errorf("有激活路由时目录不存在应返回错误，实际 %v / %v", empty, eerr)
 	}
 
 	none, nerr := CollectActiveDocuments(active, nil)
@@ -167,5 +170,12 @@ func TestCollectActiveDocumentsFollowsActiveSymlinks(t *testing.T) {
 func TestActiveHTMLFileRejectsParentEscape(t *testing.T) {
 	if _, ok := activeHTMLFile("/tmp", "/../etc"); ok {
 		t.Error("含 .. 的激活路径应被拒绝")
+	}
+}
+
+func TestAuditRejectsInterruptedRead(t *testing.T) {
+	_, err := ParseAuditDocument("/broken", io.MultiReader(strings.NewReader("<title>中断"), iotest.ErrReader(io.ErrUnexpectedEOF)))
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatalf("读取中断应返回错误 %v", err)
 	}
 }

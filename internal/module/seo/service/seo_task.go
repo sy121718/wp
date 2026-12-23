@@ -19,7 +19,7 @@ func (s *Service) CreateTasksFromReport(ctx context.Context, req *seodto.ReportT
 		return 0, seoenums.Err(seoenums.ErrTaskInvalid)
 	}
 	projectID := strings.TrimSpace(req.Project)
-	if projectID == "" || req.RunID <= 0 {
+	if !isValidUUID(projectID) || req.RunID <= 0 {
 		return 0, seoenums.Err(seoenums.ErrTaskInvalid)
 	}
 	run, err := s.m.ReportRunByID(ctx, projectID, req.RunID)
@@ -79,7 +79,7 @@ func (s *Service) DecideTask(ctx context.Context, req *seodto.TaskVerdictReq, ac
 	projectID := strings.TrimSpace(req.Project)
 	decision := strings.TrimSpace(req.Decision)
 	note := strings.TrimSpace(req.Note)
-	if projectID == "" || req.TaskID <= 0 || (decision != "approved" && decision != "rejected") {
+	if !isValidUUID(projectID) || req.TaskID <= 0 || (decision != "approved" && decision != "rejected") {
 		return seoenums.Err(seoenums.ErrTaskInvalid)
 	}
 	if decision == "rejected" && note == "" {
@@ -90,10 +90,11 @@ func (s *Service) DecideTask(ctx context.Context, req *seodto.TaskVerdictReq, ac
 
 // CompleteTask 把已通过任务标记完成。
 func (s *Service) CompleteTask(ctx context.Context, projectID string, taskID int64) error {
-	if strings.TrimSpace(projectID) == "" || taskID <= 0 {
+	projectID = strings.TrimSpace(projectID)
+	if !isValidUUID(projectID) || taskID <= 0 {
 		return seoenums.Err(seoenums.ErrTaskInvalid)
 	}
-	return s.m.CompleteTask(ctx, strings.TrimSpace(projectID), taskID)
+	return s.m.CompleteTask(ctx, projectID, taskID)
 }
 
 func (s *Service) reportTaskCount(ctx context.Context, projectID string, runID int64) int64 {

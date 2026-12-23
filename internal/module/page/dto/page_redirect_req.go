@@ -2,6 +2,7 @@ package pagedto
 
 type RedirectListReq struct {
 	ProjectID string `form:"project" json:"projectId"`
+	SiteID    string `form:"siteId" json:"siteId"`
 	Keyword   string `form:"keyword" json:"keyword"`
 	Status    string `form:"status" json:"status"`
 	Enabled   string `form:"enabled" json:"enabled"`
@@ -9,6 +10,7 @@ type RedirectListReq struct {
 
 type RedirectFormQueryReq struct {
 	ProjectID string `form:"project"`
+	SiteID    string `form:"siteId"`
 	Path      string `form:"path"`
 }
 

@@ -49,8 +49,9 @@ func (m *Model) ListActiveURLPaths(ctx context.Context, projectID, entityType, l
 			COALESCE(pp.active_path, i.url_path) AS active_path`).
 				Joins(`LEFT JOIN `+tableNamePresentationPublications+` AS pp
 			ON pp.presentation_id = i.id AND pp.lang = ?`, lang).
-				Where("i.project_id = ? AND i.entity_type = ? AND pp.path_pending IS NOT TRUE AND i.active_artifact_id IS NOT NULL AND i.entity_id IN ?",
-					projectID, entityType, ids[start:end]).
+				Where("i.project_id = ? AND i.entity_type = ? AND i.instance_role = ? AND i.deleted_at IS NULL AND pp.path_pending IS NOT TRUE AND i.active_artifact_id IS NOT NULL AND i.entity_id IN ?",
+					projectID, entityType, InstanceRoleDetail, ids[start:end]).
+				Order("i.site_id ASC, i.entity_id ASC, i.update_time DESC, i.id DESC").
 				Find(&rows).Error; qerr != nil {
 				return qerr
 			}
@@ -58,7 +59,9 @@ func (m *Model) ListActiveURLPaths(ctx context.Context, projectID, entityType, l
 				if strings.TrimSpace(row.EntityID) == "" || strings.TrimSpace(row.ActivePath) == "" {
 					continue
 				}
-				out[row.EntityID] = row.ActivePath
+				if _, exists := out[row.EntityID]; !exists {
+					out[row.EntityID] = row.ActivePath
+				}
 			}
 		}
 		return nil

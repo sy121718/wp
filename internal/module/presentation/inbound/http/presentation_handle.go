@@ -64,7 +64,7 @@ func (h *Handle) GetByEntity(c *web.Ctx) {
 }
 
 func (h *Handle) Preview(c *web.Ctx) {
-	req, err := binding.ParseForm[presentationdto.PreviewInstanceReq](c)
+	req, err := binding.ParseJSON[presentationdto.PreviewInstanceReq](c)
 	if err != nil {
 		pageview.FailParam(c, "presentation")
 		return

@@ -80,6 +80,9 @@ func (s *Service) googleBound(ctx context.Context, projectID string) bool {
 
 // TrafficSearchPage 汇总搜索表现子页壳的工程、当前选择与天数。
 func (s *Service) TrafficSearchPage(ctx context.Context, projectID string, days int) (*seodto.TrafficPageResp, error) {
+	if err := validateOptionalProject(projectID); err != nil {
+		return nil, err
+	}
 	projects, err := s.ProjectOptions(ctx)
 	if err != nil {
 		return nil, err
@@ -134,7 +137,7 @@ func (s *Service) TrafficPage(ctx context.Context, req *seodto.TrafficQuery) (*s
 		return nil, err
 	}
 	page, limit := pagination.ParsePageParams(rawPage, rawLimit)
-	resp.Pagination = pagination.Page{Page: page, Limit: limit}
+	resp.Pagination = pagination.NewPage(0, page, limit)
 	resp.ViewMode = resolveTrafficViewMode(rawView)
 	if resp.Selected == "" {
 		return resp, nil
@@ -207,7 +210,7 @@ func (s *Service) TrafficPage(ctx context.Context, req *seodto.TrafficQuery) (*s
 			resp.Langs = toSiteRanks(sum.Langs)
 			resp.BreakdownUnavailable = sum.Total > 0 && sum.BreakdownSource == "detail" &&
 				len(sum.Referrers)+len(sum.UAClasses)+len(sum.Langs) == 0
-			resp.Pagination = pagination.Page{Total: sum.PathTotal, Page: page, Limit: limit}
+			resp.Pagination = pagination.NewPage(sum.PathTotal, page, limit)
 		}
 	}
 	return resp, nil

@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"fmt"
 	adminservice "go_wp/internal/module/admin/service"
+	projectservice "go_wp/internal/module/project/service"
+	"go_wp/pkg/view"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -18,13 +20,13 @@ import (
 	"github.com/google/uuid"
 	"go_wp/internal/middleware/adminctx"
 	builtin "go_wp/internal/middleware/builtin"
-	mw "go_wp/pkg/middleware"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	pubhttp "go_wp/internal/module/publication/inbound/http"
 	pubmodel "go_wp/internal/module/publication/model"
 	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -48,6 +50,9 @@ const (
 	seoAuditProjectA = "aaaaaaaa-0000-0000-0000-00000000a001"
 	seoAuditProjectB = "bbbbbbbb-0000-0000-0000-00000000b001"
 
+	seoAuditSiteA      = "aaaaaaaa-1111-4111-8111-00000000a001"
+	seoAuditSiteB      = "bbbbbbbb-1111-4111-8111-00000000b001"
+	seoAuditSiteC      = "cccccccc-1111-4111-8111-00000000c001"
 	seoAuditAPathAbout = "/a-about"
 	seoAuditBPathDocs  = "/b-docs"
 )
@@ -98,6 +103,7 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 
 		InitComponents: false,
 		RouteRegistrar: func(engine *web.Router) {
+			view.InstallOnRouter(engine)
 			engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 			// 生产装配在模板中间件里挂请求级取词作用域；片段里的 t()/tn() 依赖它，
 			// 缺了就会在 Execute 期失败并落成空响应。
@@ -117,7 +123,7 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 			p := &platform.Platform{DB: db, Router: engine, BaseAPI: api, API: authorizedAPI,
 				AdminPages: adminPages}
 			adminhttp.SetupRoutes(p, adminAuthz, false)
-			pubhttp.NewPublicationModule(pubhttp.PublicationDeps{Platform: p}).Setup()
+			pubhttp.NewPublicationModule(pubhttp.PublicationDeps{Platform: p, Sites: projectservice.NewSiteService(db, nil)}).Setup()
 		},
 	})
 	if err != nil {
@@ -138,10 +144,10 @@ func newSEOAuditChain(t *testing.T) *seoAuditChain {
 		t.Fatalf("初始化测试 Redis（%s，来源 %s）失败: %v", redisAddr, redisSource, err)
 	}
 
-	if err := seedSeoAuditRoutes(t, db, seoAuditProjectA, seoAuditAPathAbout); err != nil {
+	if err := seedSeoAuditRoutes(t, db, seoAuditProjectA, seoAuditSiteA, seoAuditAPathAbout); err != nil {
 		t.Fatalf("准备工程 A 激活路由失败: %v", err)
 	}
-	if err := seedSeoAuditRoutes(t, db, seoAuditProjectB, seoAuditBPathDocs); err != nil {
+	if err := seedSeoAuditRoutes(t, db, seoAuditProjectB, seoAuditSiteB, seoAuditBPathDocs); err != nil {
 		t.Fatalf("准备工程 B 激活路由失败: %v", err)
 	}
 
@@ -188,24 +194,17 @@ func seoAuditSeedPlainAdmin(t *testing.T, db *gorm.DB) int64 {
 	return row.ID
 }
 
-func seedSeoAuditRoutes(t *testing.T, db *gorm.DB, projectID string, paths ...string) error {
+func seedSeoAuditRoutes(t *testing.T, db *gorm.DB, projectID, siteID string, paths ...string) error {
 	t.Helper()
 
-	var siteID string
-	if err := db.Raw(`SELECT id FROM sites WHERE project_id = ? ORDER BY is_default DESC, create_time ASC LIMIT 1`, projectID).Scan(&siteID).Error; err != nil {
+	if err := db.Exec(`INSERT INTO sites(id,project_id,code,name,status,is_default,default_lang,enabled_langs)
+		VALUES(?,?,?,?,'active',?,'zh-CN','{"zh-CN"}') ON CONFLICT(id) DO NOTHING`, siteID, projectID, siteID, siteID, siteID != seoAuditSiteC).Error; err != nil {
 		return err
-	}
-	if siteID == "" {
-		siteID = uuid.NewString()
-		if err := db.Exec(`INSERT INTO sites (id, project_id, code, name, status, is_default, appearance, settings, default_lang, enabled_langs, config_version, create_time, update_time)
-			VALUES (?, ?, 'default', '默认站', 'active', true, '{}', '{}', 'zh-CN', '{"zh-CN"}', 1, NOW(), NOW())`, siteID, projectID).Error; err != nil {
-			return err
-		}
 	}
 	routeDB := db.Model(&pubmodel.RouteEntity{})
 	for _, p := range paths {
 
-		pageID := seoAuditPageID(p)
+		pageID := seoAuditPageID(siteID + p)
 		if err := db.Exec(`INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, input_version, excluded_langs, create_time, update_time)
 			VALUES (?, ?, ?, 'home', 'none', ?, '{}'::jsonb, 1, false, 0, '{}', NOW(), NOW()) ON CONFLICT (id) DO NOTHING`, pageID, projectID, siteID, p).Error; err != nil {
 			return err
@@ -238,14 +237,14 @@ type seoAuditArtifactHTML struct {
 	Links []string
 }
 
-func writeSeoAuditArtifact(t *testing.T, root, accessPath string, page seoAuditArtifactHTML) {
+func writeSeoAuditArtifact(t *testing.T, root, siteID, accessPath string, page seoAuditArtifactHTML) {
 	t.Helper()
 
 	rel := strings.Trim(strings.TrimSpace(accessPath), "/")
 	if rel == "" {
 		rel = "index"
 	}
-	dir := filepath.Join(root, "public", "active", filepath.FromSlash(rel))
+	dir := filepath.Join(root, "public", "active", "spaces", siteID, filepath.FromSlash(rel))
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatalf("建立产物目录 %s 失败: %v", dir, err)
 	}
@@ -435,12 +434,12 @@ func seoAuditState(body string) string {
 	return rest[:j]
 }
 
-func seoAuditRun(t *testing.T, chain *seoAuditChain, label, projectID string, wantStatus int) seoAuditRawResponse {
+func seoAuditRun(t *testing.T, chain *seoAuditChain, label, projectID, siteID string, wantStatus int) seoAuditRawResponse {
 	t.Helper()
 
 	res := doSeoAudit(t, chain.Engine, seoAuditRequest{
 		ContentType: "application/x-www-form-urlencoded",
-		Body:        "project=" + url.QueryEscape(projectID),
+		Body:        "project=" + url.QueryEscape(projectID) + "&siteId=" + siteID,
 		Cookie:      chain.Super.Cookie,
 		CSRF:        chain.Super.CSRFToken,
 	})
@@ -458,7 +457,7 @@ func seoAuditRun(t *testing.T, chain *seoAuditChain, label, projectID string, wa
 func TestSEOAuditAcceptsFormTransportsAndReturnsFragment(t *testing.T) {
 	chain := newSEOAuditChain(t)
 
-	writeSeoAuditArtifact(t, chain.ArtifactRoot, seoAuditAPathAbout, seoAuditArtifactHTML{
+	writeSeoAuditArtifact(t, chain.ArtifactRoot, seoAuditSiteA, seoAuditAPathAbout, seoAuditArtifactHTML{
 		Title: "A 关于", Description: "A 站关于页", Canonical: "https://a.example.com/a-about",
 	})
 
@@ -470,7 +469,7 @@ func TestSEOAuditAcceptsFormTransportsAndReturnsFragment(t *testing.T) {
 		t.Run(label, func(t *testing.T) {
 			req := seoAuditRequest{
 				ContentType: "application/x-www-form-urlencoded",
-				Body:        "project=" + url.QueryEscape(seoAuditProjectA),
+				Body:        "project=" + url.QueryEscape(seoAuditProjectA) + "&siteId=" + seoAuditSiteA,
 				Cookie:      chain.Super.Cookie,
 				CSRF:        chain.Super.CSRFToken,
 			}
@@ -488,7 +487,7 @@ func TestSEOAuditAcceptsFormTransportsAndReturnsFragment(t *testing.T) {
 	}
 
 	t.Run("multipart 也在契约内", func(t *testing.T) {
-		body, ct := seoAuditMultipartBody(t, map[string]string{"project": seoAuditProjectA})
+		body, ct := seoAuditMultipartBody(t, map[string]string{"project": seoAuditProjectA, "siteId": seoAuditSiteA})
 		res := doSeoAudit(t, chain.Engine, seoAuditRequest{
 			ContentType: ct,
 			Body:        body,
@@ -524,17 +523,17 @@ func TestSEOAuditJSONBodyIsRejected(t *testing.T) {
 func TestSEOAuditProjectComesFromFormOnly(t *testing.T) {
 	chain := newSEOAuditChain(t)
 
-	writeSeoAuditArtifact(t, chain.ArtifactRoot, seoAuditAPathAbout, seoAuditArtifactHTML{
+	writeSeoAuditArtifact(t, chain.ArtifactRoot, seoAuditSiteA, seoAuditAPathAbout, seoAuditArtifactHTML{
 		Title: "A 关于", Description: "A 站关于页", Canonical: "https://a.example.com/a-about",
 	})
-	writeSeoAuditArtifact(t, chain.ArtifactRoot, seoAuditBPathDocs, seoAuditArtifactHTML{
+	writeSeoAuditArtifact(t, chain.ArtifactRoot, seoAuditSiteB, seoAuditBPathDocs, seoAuditArtifactHTML{
 		Title: "B 文档", Description: "B 站文档页", Canonical: "https://b.example.com/b-docs",
 	})
 
 	t.Run("body 给出工程", func(t *testing.T) {
 		res := doSeoAudit(t, chain.Engine, seoAuditRequest{
 			ContentType: "application/x-www-form-urlencoded",
-			Body:        "project=" + url.QueryEscape(seoAuditProjectA),
+			Body:        "project=" + url.QueryEscape(seoAuditProjectA) + "&siteId=" + seoAuditSiteA,
 			Cookie:      chain.Super.Cookie,
 			CSRF:        chain.Super.CSRFToken,
 		})
@@ -556,11 +555,11 @@ func TestSEOAuditProjectComesFromFormOnly(t *testing.T) {
 	})
 }
 
-// TestSEOAuditMissingProjectIs400FromDeclaringSite 缺工程由 service 按声明的 key 拒绝。
+// TestSEOAuditMissingProjectIs400FromDeclaringSite 缺工程由表单绑定拒绝。
 func TestSEOAuditMissingProjectIs400FromDeclaringSite(t *testing.T) {
 	chain := newSEOAuditChain(t)
 
-	res := seoAuditRun(t, chain, "缺工程", "", http.StatusBadRequest)
+	res := seoAuditRun(t, chain, "缺工程", "", seoAuditSiteA, http.StatusBadRequest)
 	if !strings.Contains(res.Body, "data-ui-error") {
 		t.Fatalf("缺工程应得到共享失败片段，实际 %q", firstN(res.Body, 200))
 	}
@@ -574,16 +573,16 @@ func TestSEOAuditMissingProjectIs400FromDeclaringSite(t *testing.T) {
 func TestSEOAuditKeepsTwoProjectsIsolatedInSharedActiveRoot(t *testing.T) {
 	chain := newSEOAuditChain(t)
 
-	writeSeoAuditArtifact(t, chain.ArtifactRoot, seoAuditAPathAbout, seoAuditArtifactHTML{
+	writeSeoAuditArtifact(t, chain.ArtifactRoot, seoAuditSiteA, seoAuditAPathAbout, seoAuditArtifactHTML{
 		Title: "A 关于", Description: "A 描述", Canonical: "https://a.example.com/a-about",
 		Links: []string{"/a-about-dead"},
 	})
-	writeSeoAuditArtifact(t, chain.ArtifactRoot, seoAuditBPathDocs, seoAuditArtifactHTML{
+	writeSeoAuditArtifact(t, chain.ArtifactRoot, seoAuditSiteB, seoAuditBPathDocs, seoAuditArtifactHTML{
 		Title: "B 文档", Description: "B 描述", Canonical: "https://b.example.com/b-docs",
 		Links: []string{"/b-docs-dead"},
 	})
 
-	resA := seoAuditRun(t, chain, "工程 A", seoAuditProjectA, http.StatusOK)
+	resA := seoAuditRun(t, chain, "工程 A", seoAuditProjectA, seoAuditSiteA, http.StatusOK)
 	if state := seoAuditState(resA.Body); state != "issues" {
 		t.Fatalf("工程 A 结论档位 %q，期望 issues（/a-about-dead 是死链）", state)
 	}
@@ -594,7 +593,7 @@ func TestSEOAuditKeepsTwoProjectsIsolatedInSharedActiveRoot(t *testing.T) {
 		t.Fatalf("工程 A 的结论里出现工程 B 的路径 —— 站点级激活根没有按工程过滤")
 	}
 
-	resB := seoAuditRun(t, chain, "工程 B", seoAuditProjectB, http.StatusOK)
+	resB := seoAuditRun(t, chain, "工程 B", seoAuditProjectB, seoAuditSiteB, http.StatusOK)
 	if !strings.Contains(resB.Body, "/b-docs-dead") {
 		t.Fatalf("工程 B 的结论应带自己的死链 /b-docs-dead")
 	}
@@ -626,7 +625,7 @@ func TestSEOAuditRequiresSessionCSRFAndBothPermissions(t *testing.T) {
 		}
 	}
 
-	writeSeoAuditArtifact(t, chain.ArtifactRoot, seoAuditAPathAbout, seoAuditArtifactHTML{
+	writeSeoAuditArtifact(t, chain.ArtifactRoot, seoAuditSiteA, seoAuditAPathAbout, seoAuditArtifactHTML{
 		Title: "A 关于", Description: "A 描述", Canonical: "https://a.example.com/a-about",
 	})
 
@@ -661,7 +660,7 @@ func TestSEOAuditRequiresSessionCSRFAndBothPermissions(t *testing.T) {
 		grant(seoAuditVirtual, seoAuditLegacyObj)
 	}
 
-	form := "project=" + url.QueryEscape(seoAuditProjectA)
+	form := "project=" + url.QueryEscape(seoAuditProjectA) + "&siteId=" + seoAuditSiteA
 
 	t.Run("无会话 Cookie", func(t *testing.T) {
 		grantBoth()
@@ -751,16 +750,23 @@ func TestSEOAuditRequiresSessionCSRFAndBothPermissions(t *testing.T) {
 func TestSEOAuditDistinguishesNoArtifactFromNoIssue(t *testing.T) {
 	chain := newSEOAuditChain(t)
 
-	writeSeoAuditArtifact(t, chain.ArtifactRoot, seoAuditAPathAbout, seoAuditArtifactHTML{
+	writeSeoAuditArtifact(t, chain.ArtifactRoot, seoAuditSiteA, seoAuditAPathAbout, seoAuditArtifactHTML{
 		Title: "A 关于", Description: "A 描述", Canonical: "https://a.example.com/a-about",
 	})
 
-	resNoArtifact := seoAuditRun(t, chain, "无产物", seoAuditProjectB, http.StatusOK)
+	missing := seoAuditRun(t, chain, "已激活产物缺失", seoAuditProjectB, seoAuditSiteB, http.StatusInternalServerError)
+	if !strings.Contains(missing.Body, "data-ui-error") || strings.Contains(missing.Body, chain.ArtifactRoot) || seoAuditState(missing.Body) != "" {
+		t.Fatal("产物缺失必须受控报错")
+	}
+	if err := seedSeoAuditRoutes(t, chain.DB, seoAuditProjectA, seoAuditSiteC); err != nil {
+		t.Fatal(err)
+	}
+	resNoArtifact := seoAuditRun(t, chain, "无激活路由", seoAuditProjectA, seoAuditSiteC, http.StatusOK)
 	if state := seoAuditState(resNoArtifact.Body); state != "empty" {
 		t.Fatalf("无产物：结论档位 %q，期望 empty（还没有可检查的产物）", state)
 	}
 
-	resClean := seoAuditRun(t, chain, "干净", seoAuditProjectA, http.StatusOK)
+	resClean := seoAuditRun(t, chain, "干净", seoAuditProjectA, seoAuditSiteA, http.StatusOK)
 	if state := seoAuditState(resClean.Body); state != "clean" {
 		t.Fatalf("干净：结论档位 %q，期望 clean（扫到了产物且没有问题）", state)
 	}
@@ -775,16 +781,16 @@ func TestSEOAuditDuplicateTitleCarriesNoSinglePageOwnership(t *testing.T) {
 
 	const dupTitle = "同名标题"
 
-	if err := seedSeoAuditRoutes(t, chain.DB, seoAuditProjectA, "/a-zzz", "/a-bbb"); err != nil {
+	if err := seedSeoAuditRoutes(t, chain.DB, seoAuditProjectA, seoAuditSiteA, "/a-zzz", "/a-bbb"); err != nil {
 		t.Fatalf("补工程 A 激活路由失败: %v", err)
 	}
 	for _, p := range []string{seoAuditAPathAbout, "/a-zzz", "/a-bbb"} {
-		writeSeoAuditArtifact(t, chain.ArtifactRoot, p, seoAuditArtifactHTML{
+		writeSeoAuditArtifact(t, chain.ArtifactRoot, seoAuditSiteA, p, seoAuditArtifactHTML{
 			Title: dupTitle, Description: "描述", Canonical: "https://a.example.com" + p,
 		})
 	}
 
-	res := seoAuditRun(t, chain, "重复标题", seoAuditProjectA, http.StatusOK)
+	res := seoAuditRun(t, chain, "重复标题", seoAuditProjectA, seoAuditSiteA, http.StatusOK)
 	if state := seoAuditState(res.Body); state != "issues" {
 		t.Fatalf("重复标题：结论档位 %q，期望 issues", state)
 	}
@@ -800,4 +806,21 @@ func TestSEOAuditDuplicateTitleCarriesNoSinglePageOwnership(t *testing.T) {
 	if got := strings.Count(res.Body, "多个页面使用了同一个标题"); got != 1 {
 		t.Fatalf("重复标题应恰好报一条（三个同标题页面归为一条结论），实际 %d 条", got)
 	}
+}
+
+func TestSEOAuditSeparatesSamePathAcrossSites(t *testing.T) {
+	chain := newSEOAuditChain(t)
+	if err := seedSeoAuditRoutes(t, chain.DB, seoAuditProjectA, seoAuditSiteC, seoAuditAPathAbout, "/only-c"); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ sid, path, dead string }{{seoAuditSiteA, seoAuditAPathAbout, "/only-c"}, {seoAuditSiteC, seoAuditAPathAbout, "/c-lost"}, {seoAuditSiteC, "/only-c", "/c-only-lost"}} {
+		writeSeoAuditArtifact(t, chain.ArtifactRoot, tc.sid, tc.path, seoAuditArtifactHTML{Title: tc.path, Description: "描述", Canonical: "https://example.org" + tc.path, Links: []string{tc.dead}})
+	}
+	a := seoAuditRun(t, chain, "同工程站 A", seoAuditProjectA, seoAuditSiteA, http.StatusOK)
+	c := seoAuditRun(t, chain, "同工程站 C", seoAuditProjectA, seoAuditSiteC, http.StatusOK)
+	if !strings.Contains(a.Body, "/only-c") || strings.Contains(a.Body, "/c-lost") || strings.Contains(a.Body, "/c-only-lost") || !strings.Contains(c.Body, "/c-lost") || !strings.Contains(c.Body, "/c-only-lost") {
+		t.Fatal("同工程跨站点体检发生混淆")
+	}
+	seoAuditRun(t, chain, "跨工程站点", seoAuditProjectB, seoAuditSiteA, http.StatusNotFound)
+	seoAuditRun(t, chain, "缺站点", seoAuditProjectA, "", http.StatusBadRequest)
 }

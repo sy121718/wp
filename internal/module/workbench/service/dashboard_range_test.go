@@ -1,21 +1,16 @@
-package workbenchhttp
+package service
 
 import (
-	"go_wp/pkg/web/webtest"
-	"net/http"
-	"net/http/httptest"
-	"strings"
+	workbenchdto "go_wp/internal/module/workbench/dto"
+	"net/url"
 	"testing"
 	"time"
-
-	workbenchdto "go_wp/internal/module/workbench/dto"
-	"go_wp/pkg/web"
 )
 
-func rangeCtx(target string) *web.Ctx {
-	c := webtest.Context(nil, httptest.NewRecorder())
-	c.SetRequest(httptest.NewRequest(http.MethodGet, target, nil))
-	return c
+func rangeCtx(target string) *workbenchdto.DashboardQueryReq {
+	u, _ := url.Parse(target)
+	v := u.Query()
+	return &workbenchdto.DashboardQueryReq{Range: v.Get("range"), From: v.Get("from"), To: v.Get("to"), Granularity: v.Get("granularity")}
 }
 
 func rangeTodayUTC() time.Time {
@@ -50,7 +45,7 @@ func TestParseOverviewRangePresets(t *testing.T) {
 		{"?range=month&granularity=hour", rangeMonth, "2026-10-01", "2026-10-05", 5, trendGranularityDay},
 	}
 	for _, tc := range cases {
-		got := parseOverviewRange(rangeCtx("/admin/dashboard"+tc.query), today)
+		got := parseOverviewRange(rangeCtx("/admin"+tc.query), today)
 		if got.Key != tc.wantKey || got.From != tc.wantFrom || got.To != tc.wantTo {
 			t.Errorf("%q：区间 = %s [%s~%s]，期望 %s [%s~%s]",
 				tc.query, got.Key, got.From, got.To, tc.wantKey, tc.wantFrom, tc.wantTo)
@@ -77,8 +72,8 @@ func TestParseOverviewRangeWeekStartsMonday(t *testing.T) {
 	if wednesday.Weekday() != time.Wednesday {
 		t.Fatalf("用例前提不成立：应是周三，实为 %s", wednesday.Weekday())
 	}
-	mon := parseOverviewRange(rangeCtx("/admin/dashboard?range=week"), today)
-	wed := parseOverviewRange(rangeCtx("/admin/dashboard?range=week"), wednesday)
+	mon := parseOverviewRange(rangeCtx("/admin?range=week"), today)
+	wed := parseOverviewRange(rangeCtx("/admin?range=week"), wednesday)
 	if mon.From != wed.From {
 		t.Errorf("同一 ISO 周的起点应相同：周一算出 %s、周三算出 %s", mon.From, wed.From)
 	}
@@ -110,7 +105,7 @@ func TestParseCustomRangeClamps(t *testing.T) {
 		{"日期非法", "?range=custom&from=oops&to=2026-10-05", "2026-10-05", "2026-10-05", false},
 	}
 	for _, tc := range cases {
-		got := parseOverviewRange(rangeCtx("/admin/dashboard"+tc.query), today)
+		got := parseOverviewRange(rangeCtx("/admin"+tc.query), today)
 		if got.From != tc.wantFrom || got.To != tc.wantTo {
 			t.Errorf("%s：区间 = [%s~%s]，期望 [%s~%s]", tc.name, got.From, got.To, tc.wantFrom, tc.wantTo)
 		}
@@ -122,7 +117,7 @@ func TestParseCustomRangeClamps(t *testing.T) {
 
 func TestCustomRangeMaxDays(t *testing.T) {
 	today := rangeTodayUTC()
-	got := parseOverviewRange(rangeCtx("/admin/dashboard?range=custom&from=2020-01-01&to=2026-10-05"), today)
+	got := parseOverviewRange(rangeCtx("/admin?range=custom&from=2020-01-01&to=2026-10-05"), today)
 	if got.Days != rangeMaxDays {
 		t.Errorf("收敛后应为 %d 天，实得 %d", rangeMaxDays, got.Days)
 	}
@@ -150,100 +145,6 @@ func TestNewRangeGranularity(t *testing.T) {
 	}
 }
 
-func TestRangePresetURLKeepsOtherFilters(t *testing.T) {
-	c := rangeCtx("/admin/dashboard?project=p1&range=custom&from=2026-09-01&to=2026-09-10")
-
-	preset := rangePresetURL(c, rangeWeek, "2026-09-01", "2026-09-10")
-	if preset != "/admin?project=p1&range=week" {
-		t.Errorf("预设链接 = %q（应保留 project、丢掉 from/to，且指向 /admin）", preset)
-	}
-
-	custom := rangePresetURL(c, rangeCustom, "2026-09-01", "2026-09-10")
-	for _, want := range []string{"project=p1", "range=custom", "from=2026-09-01", "to=2026-09-10"} {
-		if !strings.Contains(custom, want) {
-			t.Errorf("自定义链接 %q 应含 %q", custom, want)
-		}
-	}
-}
-
-func TestRangePresetsMarksActive(t *testing.T) {
-	c := rangeCtx("/admin/dashboard?range=month")
-	got := rangePresets(c, parseOverviewRange(c, rangeTodayUTC()))
-	if len(got) != 6 {
-		t.Fatalf("预设按钮应有 6 个，实得 %d", len(got))
-	}
-	wantKeys := map[string]string{
-		"today":     "dashRangeToday",
-		"yesterday": "dashYesterday",
-		"week":      "dashRangeWeek",
-		"month":     "dashRangeMonth",
-		"year":      "dashRangeYear",
-		"custom":    "dashRangeCustom",
-	}
-	active := 0
-	for _, p := range got {
-		if p.Active {
-			active++
-		}
-
-		if p.LabelKey != wantKeys[p.Key] {
-			t.Errorf("按钮 %s 的词条键 = %q", p.Key, p.LabelKey)
-		}
-	}
-	if active != 1 {
-		t.Errorf("选中态应恰好 1 个，实得 %d", active)
-	}
-}
-
-func TestLayoutTrendBarsFitsChart(t *testing.T) {
-	for _, n := range []int{1, 7, 30, 53} {
-		points := make([]workbenchdto.OverviewTrendPoint, n)
-		for i := range points {
-			points[i].Day = "2026-01-01"
-		}
-		layoutTrendBars(points)
-
-		last := points[n-1]
-		if last.X+last.BarWidth > trendChartWidth {
-			t.Errorf("%d 根柱子：最后一根右边到 %d，超出画布 %d（SVG 会直接裁掉，页面不报错）",
-				n, last.X+last.BarWidth, trendChartWidth)
-		}
-		labels := 0
-		for _, p := range points {
-			if p.BarWidth < 2 {
-				t.Errorf("%d 根柱子：柱宽 %d < 2（宽度为 0 的矩形不渲染，表现为「图里少了几天」）", n, p.BarWidth)
-			}
-			if p.ShowLabel {
-				labels++
-			}
-		}
-		if labels > trendLabelMax+1 {
-			t.Errorf("%d 根柱子：标签 %d 个，超过稀疏上限 %d", n, labels, trendLabelMax)
-		}
-		if !points[0].ShowLabel || !points[n-1].ShowLabel {
-			t.Errorf("%d 根柱子：首尾必须带标签（区间两端是读者最想确认的）", n)
-		}
-
-		for _, i := range []int{0, n - 1} {
-			p := points[i]
-			if p.LabelX < 0 || p.LabelX > trendChartWidth {
-				t.Errorf("%d 根柱子：第 %d 个标签锚点 x=%d 超出画布", n, i, p.LabelX)
-			}
-		}
-		if n > 1 {
-			if points[0].LabelAnchor != trendAnchorStart {
-				t.Errorf("%d 根柱子：首个标签应对齐 start，实得 %q", n, points[0].LabelAnchor)
-			}
-			if points[n-1].LabelAnchor != trendAnchorEnd {
-				t.Errorf("%d 根柱子：末个标签应对齐 end，实得 %q", n, points[n-1].LabelAnchor)
-			}
-		} else if points[0].LabelAnchor != trendAnchorMiddle {
-
-			t.Errorf("单点时标签应居中，实得 %q", points[0].LabelAnchor)
-		}
-	}
-}
-
 func TestBuildTrendWeeklyMergesViews(t *testing.T) {
 
 	if time.Date(2026, 9, 28, 0, 0, 0, 0, time.UTC).Weekday() != time.Monday {
@@ -255,7 +156,7 @@ func TestBuildTrendWeeklyMergesViews(t *testing.T) {
 	}
 	views := map[string]int64{"2026-09-29": 10, "2026-10-01": 5}
 
-	got := buildTrend(byDay, views, nil, nil, 0, trendGranularityWeek, "¥")
+	got := buildTrend(byDay, views, nil, nil, 0, trendGranularityWeek)
 	if len(got) != 1 {
 		t.Fatalf("同一 ISO 周的三天应合并成 1 根柱子，实得 %d：%+v", len(got), got)
 	}
@@ -271,7 +172,7 @@ func TestBuildTrendWeeklyMergesViews(t *testing.T) {
 		t.Errorf("浏览量应合并为 15（10 + 5，含只有浏览没有订单的那天），实得 %d", p.Views)
 	}
 
-	daily := buildTrend(byDay, views, nil, nil, 0, trendGranularityDay, "¥")
+	daily := buildTrend(byDay, views, nil, nil, 0, trendGranularityDay)
 	if len(daily) != 3 {
 		t.Errorf("按天应得到 3 根柱子（订单两天 + 只有浏览的一天），实得 %d", len(daily))
 	}

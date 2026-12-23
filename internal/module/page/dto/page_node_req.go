@@ -74,13 +74,13 @@ type NodeDeleteReq struct {
 
 // NodeOpPreviewResp 是节点级原子操作的结果（支持 dryRun 预演与实写提交）。
 type NodeOpPreviewResp struct {
-	DryRun       bool            `json:"dryRun"`
-	PageID       string          `json:"pageId"`
-	DraftVersion int64           `json:"draftVersion"`
-	NodeID       string          `json:"nodeId"`
-	Summary      string          `json:"summary"`
-	Warnings     []string        `json:"warnings,omitempty"`
-	DiffPreview  any             `json:"diffPreview,omitempty"`
-	PreviewURL   string          `json:"previewUrl,omitempty"`
-	Page         *PageResp       `json:"page,omitempty"`
+	DryRun       bool      `json:"dryRun"`
+	PageID       string    `json:"pageId"`
+	DraftVersion int64     `json:"draftVersion"`
+	NodeID       string    `json:"nodeId"`
+	Summary      string    `json:"summary"`
+	Warnings     []string  `json:"warnings,omitempty"`
+	DiffPreview  any       `json:"diffPreview,omitempty"`
+	PreviewURL   string    `json:"previewUrl,omitempty"`
+	Page         *PageResp `json:"page,omitempty"`
 }

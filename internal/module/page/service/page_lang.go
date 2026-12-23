@@ -785,6 +785,10 @@ func (s *Service) recoverLocaleRetireReceipt(ctx context.Context, item pubcontra
 	return true, nil
 }
 
+func (s *Service) MarkStaleForI18nProject(ctx context.Context, projectID string) error {
+	return s.markProjectStaleForI18n(ctx, projectID)
+}
+
 func (s *Service) markProjectStaleForI18n(ctx context.Context, projectID string) error {
 	pid := strings.TrimSpace(projectID)
 	if pid == "" {

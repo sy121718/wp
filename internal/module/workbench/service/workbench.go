@@ -77,7 +77,7 @@ func (s *Service) TemplateByID(ctx context.Context, templateID, projectID string
 	return s.contentTemplates.Get(ctx, &contenttemplatedto.GetReq{ID: templateID})
 }
 
-func TemplatePreviewQuery(templateID, entityType, entityID, projectID string) string {
+func TemplatePreviewQuery(templateID, entityType, entityID, projectID, lang string) string {
 	q := url.Values{}
 	q.Set("template", templateID)
 	q.Set("entityType", entityType)
@@ -87,6 +87,9 @@ func TemplatePreviewQuery(templateID, entityType, entityID, projectID string) st
 	q.Set("editor", "1")
 	if projectID != "" {
 		q.Set("projectId", projectID)
+	}
+	if strings.TrimSpace(lang) != "" {
+		q.Set("lang", strings.TrimSpace(lang))
 	}
 	return q.Encode()
 }

@@ -232,6 +232,12 @@ func (s *Service) CreateRedirect(ctx context.Context, req *pagedto.RedirectCreat
 		row.PageID = owner.PageID
 		row.PresentationID = owner.PresentationID
 	}
+	if row.SiteID == "" {
+		row.SiteID = s.defaultSiteIDOf(ctx, projectID)
+	}
+	if row.SiteID == "" {
+		return nil, ErrInvalidParam
+	}
 	if row.PageID != nil || row.PresentationID != nil {
 		redirectReq := &pubcontract.RedirectReq{ProjectID: projectID, SiteID: row.SiteID, OldPath: source}
 		if row.PageID != nil {
@@ -672,6 +678,9 @@ func (s *Service) MergeRedirectChain(ctx context.Context, req *pagedto.RedirectM
 	}
 	if err = s.writeRedirectArtifactWithStatus(rec.siteID, path, tail, statusCode); err != nil {
 		return nil, err
+	}
+	if _, uerr := s.model.UpdateRedirectTargetForSite(ctx, projectID, rec.siteID, path, tail, statusCode, time.Now().UTC()); uerr != nil {
+		return nil, uerr
 	}
 	logger.Scene("page").With("source", path).With("from", rec.targetPath).With("to", tail).Info("重定向链已合并")
 

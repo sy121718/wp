@@ -232,6 +232,9 @@ func (h *pageOpenAPIHandle) execPublishPage(ctx context.Context, id string, req 
 			PreviewURL:       fmt.Sprintf("/workbench?projectId=%s&pageId=%s", req.ProjectID, id),
 		}, nil
 	}
+	if req.AllLangs {
+		return h.svc.PublishAllLanguages(ctx, &pagedto.PublishReq{ID: id, Lang: req.Lang, AllLangs: true})
+	}
 	return h.svc.Publish(ctx, &pagedto.PublishReq{ID: id, Lang: req.Lang, AllLangs: req.AllLangs})
 }
 

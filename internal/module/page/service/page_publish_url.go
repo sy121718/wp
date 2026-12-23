@@ -180,7 +180,7 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 	var txErr error
 	lockPaths := []string{sitePathLockKey(page.SiteID, kernelNewPath), sitePathLockKey(page.SiteID, publishedPath)}
 	lockErr := s.withPaths(lockPaths, func() error {
-		compiled, cerr := s.compilePageArtifact(ctx, page, kernelNewPath, "", srcDoc, &plan)
+		compiled, cerr := s.compilePageArtifact(ctx, page, kernelNewPath, lang, srcDoc, &plan)
 		if cerr != nil {
 			s.abortPublishReceipt(ctx, receiptID, "访问面切换失败")
 			logger.Scene("page").With("pageId", page.ID).Error(cerr, "URL 修改失败")
@@ -242,13 +242,14 @@ func (s *Service) UpdateURL(ctx context.Context, req *pagedto.UpdateURLReq) (res
 		}
 	}
 
+	oldPathSettleFailed := false
 	if serr := s.syncOtherLangFS(ctx, page, lang, oldPath, newPath, req.WithRedirect); serr != nil {
 		s.keepPublishReceiptPending(receiptID, "其它语种访问面迁移失败")
 		logger.Scene("page").With("pageId", page.ID).With("lang", lang).
 			Error(serr, "改 URL 后其它语种访问面迁移失败（DB 已迁移，回执留 pending 交收敛）")
+		oldPathSettleFailed = true
 	}
 
-	oldPathSettleFailed := false
 	if derr := s.settleOldPathLockedForSite(ctx, page.ID, page.ProjectID, page.SiteID, kernelNewPath, publishedPath, req.WithRedirect); derr != nil {
 		if errors.Is(derr, errOldPathTaken) {
 			logger.Scene("page").With("pageId", page.ID).With("oldPath", publishedPath).
@@ -525,19 +526,14 @@ func (s *Service) applyUpdateURL(ctx context.Context, tx *gorm.DB, in updateURLA
 	}
 }
 
-func (s *Service) applyRollbackTx(ctx context.Context, tx *gorm.DB, projectID, siteID string, rec pagemodel.PublicationRecord, oldPath string) error {
+// applyRollbackTx 在回滚事务内写入目标语言账本并激活目标路径。
+// 旧路径的 DB 路由撤除与物理访问面撤链统一交由提交后的 settleOldPathLockedForSite 完成。
+func (s *Service) applyRollbackTx(ctx context.Context, tx *gorm.DB, projectID, siteID string, rec pagemodel.PublicationRecord, _ string) error {
 	if merr := s.model.MarkPublishedLangTx(ctx, tx, projectID, rec); merr != nil {
 		return merr
 	}
 	if s.routes == nil {
 		return nil
-	}
-	if oldPath != "" && oldPath != rec.ActivePath {
-		if derr := s.routes.DeactivateTx(ctx, tx, &pubcontract.DeactivateReq{
-			ProjectID: projectID, SiteID: siteID, Path: oldPath, PageID: rec.PageID,
-		}); derr != nil {
-			return derr
-		}
 	}
 	_, aerr := s.routes.ActivateTx(ctx, tx, &pubcontract.ActivateReq{
 		ProjectID: projectID, SiteID: siteID, Path: rec.ActivePath, PageID: rec.PageID, ArtifactID: rec.ArtifactID,

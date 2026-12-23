@@ -150,6 +150,8 @@ func handleCrawlLink(page *crawlParsedPage, node *html.Node, inHead bool) {
 	})
 }
 
+const crawlMaxURLLen = 2000
+
 func handleCrawlAnchor(page *crawlParsedPage, node *html.Node, base *url.URL, pageHost string) {
 	if len(page.Links) >= 200 {
 		return
@@ -163,8 +165,12 @@ func handleCrawlAnchor(page *crawlParsedPage, node *html.Node, base *url.URL, pa
 		return
 	}
 	resolved.Fragment = ""
+	resolvedStr := resolved.String()
+	if utf8.RuneCountInString(resolvedStr) > crawlMaxURLLen {
+		return
+	}
 	page.Links = append(page.Links, crawlParsedLink{
-		Href: href, Resolved: resolved.String(),
+		Href: href, Resolved: resolvedStr,
 		Internal: strings.EqualFold(resolved.Host, pageHost),
 		Anchor:   normalizeCrawlSpace(textOfNode(node)),
 	})

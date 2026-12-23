@@ -21,6 +21,12 @@ func Tasks(svc *seoservice.Service) []lifecycle.BackgroundTask {
 	}
 	return []lifecycle.BackgroundTask{
 		{
+			Name: "seo.async",
+			Start: func(ctx context.Context) func() {
+				return svc.BindLifecycle(ctx)
+			},
+		},
+		{
 			Name: "seo.sync",
 			Start: func(ctx context.Context) func() {
 				if utils.IsTestProcess() {

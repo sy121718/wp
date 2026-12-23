@@ -6,6 +6,7 @@ import (
 	"go_wp/internal/builder/publish"
 	artifactcontract "go_wp/internal/module/artifact/contract"
 	blockcontract "go_wp/internal/module/block/contract"
+	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	mediacontract "go_wp/internal/module/media/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pagetasks "go_wp/internal/module/page/inbound/tasks"
@@ -27,13 +28,12 @@ import (
 // 页面服务与两个后台页组都由启动层交出，模板选择与渲染交给各领域处理器。
 func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 	svc *pageservice.Service, projects projectcontract.ProjectReader, creator projectcontract.ProjectCreator,
-	sites projectcontract.SiteReader, blocks blockcontract.BlockService) {
+	sites projectcontract.SiteReader, blocks blockcontract.BlockService, blueprints blueprintcontract.BlueprintService) {
 	if api == nil || svc == nil {
 		return
 	}
 	handle := NewHandle(svc)
-	// 蓝图选项由页面服务自己解析；后台句柄不收蓝图读口，保持既有页面形态。
-	adminHandle := NewPagesAdminHandle(svc, projects, blocks, nil)
+	adminHandle := NewPagesAdminHandle(svc, projects, blocks, blueprints)
 	if creator != nil {
 		adminHandle.projectCreator = creator
 	}
@@ -63,6 +63,8 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 	g.JSON().POST("/artifact/gc", handle.GarbageCollectArtifacts)
 
 	if adminPages != nil {
+		adminHandle.sites = sites
+		handle.sites = sites
 		adminPages.Page().GET("/pages", mw.PageAuthz("/api/page/list"), adminHandle.PagesList).Name("admin.page.index")
 
 		adminPages.Page().GET("/pages/new",
@@ -193,6 +195,7 @@ type PageModule struct {
 	projectCreator projectcontract.ProjectCreator
 	tasks          []lifecycle.BackgroundTask
 	blocks         blockcontract.BlockService
+	blueprints     blueprintcontract.BlueprintService
 }
 
 // NewPageModule 构造 page 服务；前向依赖在这里一次接齐。
@@ -206,6 +209,7 @@ func NewPageModule(d PageDeps) *PageModule {
 		projectCreator: d.ProjectCreator,
 		tasks:          pagetasks.Tasks(svc),
 		blocks:         d.Blocks,
+		blueprints:     d.Blueprints,
 	}
 }
 
@@ -246,7 +250,7 @@ func (m *PageModule) Setup() {
 		return
 	}
 	p := m.platform
-	setupPageRoutes(p.API, p.AdminPages, p.WorkbenchPages, m.Service, m.projects, m.projectCreator, m.sites, m.blocks)
+	setupPageRoutes(p.API, p.AdminPages, p.WorkbenchPages, m.Service, m.projects, m.projectCreator, m.sites, m.blocks, m.blueprints)
 	setupPageOpenAPI(p.OpenAPI, m.Service)
 	RegisterPageBacklog(m.Service, p.Backlog)
 	RegisterPageFanout(m.Service, p.Fanout)

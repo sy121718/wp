@@ -307,7 +307,7 @@ func (s *Service) GarbageCollectArtifacts(ctx context.Context, req *pagedto.GCAr
 	res = &pagedto.GCArtifactsResp{RetentionDays: retention, DryRun: dryRun}
 
 	defer func() {
-		if res == nil {
+		if res == nil || err != nil {
 			return
 		}
 		objRes, oerr := s.collectOrphanContentObjects(ctx, retention, dryRun)
@@ -325,25 +325,22 @@ func (s *Service) GarbageCollectArtifacts(ctx context.Context, req *pagedto.GCAr
 		res.ObjectsFailed = objRes.Failed
 	}()
 
-	var projectIDs []string
-	if s.project != nil {
-		pids, perr := s.project.ListProjectIDs(ctx)
-		if perr != nil {
-			return nil, perr
-		}
-		projectIDs = pids
+	if s.project == nil || s.routes == nil || s.artifacts == nil {
+		return nil, errors.New("产物回收缺少工程、路由或产物依赖")
+	}
+	projectIDs, err := s.project.ListProjectIDs(ctx)
+	if err != nil {
+		return nil, err
 	}
 	protected, err := s.model.ListProtectedArtifactIDs(ctx, projectIDs)
 	if err != nil {
 		return nil, err
 	}
-	if s.routes != nil {
-		refs, rerr := s.routes.ListReferencedArtifactIDs(ctx)
-		if rerr != nil {
-			return nil, rerr
-		}
-		protected = append(protected, refs...)
+	refs, rerr := s.routes.ListReferencedArtifactIDs(ctx, projectIDs)
+	if rerr != nil {
+		return nil, rerr
 	}
+	protected = append(protected, refs...)
 	cands, err := s.artifacts.ListGCCandidates(ctx, before, protected)
 	if err != nil {
 		return nil, err
@@ -361,20 +358,23 @@ func (s *Service) GarbageCollectArtifacts(ctx context.Context, req *pagedto.GCAr
 	if herr != nil {
 		return nil, herr
 	}
-	// 同时查询跨模块（presentation）正在引用的内容哈希，禁止误删实例共享产物。
-	externalHashSet := map[string]bool{}
-	if lister, ok := s.blockStaleInstances.(interface {
-		ListArtifactHashes(ctx context.Context) ([]string, error)
-	}); ok && lister != nil {
-		extHashes, eerr := lister.ListArtifactHashes(ctx)
-		if eerr != nil {
-			return nil, fmt.Errorf("查询实例活跃产物哈希失败，中止 GC（fail-closed）: %w", eerr)
+	// 所有保护来源在第一次删除前读完，缺少依赖或任一来源失败均中止回收。
+	if s.externalArtifactOwners == nil {
+		return nil, errors.New("产物回收缺少呈现实例引用来源")
+	}
+	extHashes, eerr := s.externalArtifactOwners(ctx)
+	if eerr != nil {
+		return nil, fmt.Errorf("查询实例活跃产物哈希失败: %w", eerr)
+	}
+	externalHashSet := make(map[string]bool, len(extHashes))
+	for _, hash := range extHashes {
+		if h := strings.TrimSpace(hash); h != "" {
+			externalHashSet[h] = true
 		}
-		for _, h := range extHashes {
-			if h = strings.TrimSpace(h); h != "" {
-				externalHashSet[h] = true
-			}
-		}
+	}
+	knownHashes, kerr := s.collectKnownArtifactHashes(ctx, refs, extHashes)
+	if kerr != nil {
+		return nil, kerr
 	}
 
 	candIDSet := make(map[string]bool, len(cands))
@@ -443,16 +443,15 @@ func (s *Service) GarbageCollectArtifacts(ctx context.Context, req *pagedto.GCAr
 			res.Deleted += len(deletedIDs)
 		}
 	}
-	knownHashes, kerr := s.collectKnownArtifactHashes(ctx)
-	if kerr != nil {
-		// fail-closed：任一活跃引用查询失败即中止跨模块回收与孤儿目录清扫，杜绝误删存活目录。
-		logger.Scene("artifact").Error(kerr, "汇总存活产物哈希失败，已中止孤儿目录清扫（fail-closed）")
-		return res, nil
-	}
 	if gc, ok := s.blockStaleInstances.(interface {
 		PurgePresentationGarbage(ctx context.Context, before time.Time, protectedHashes []string, dryRun bool) (int, int, error)
 	}); ok && gc != nil {
-		artifactsDeleted, snapshotsDeleted, gerr := gc.PurgePresentationGarbage(ctx, before, knownHashes, dryRun)
+		// 仅传入页面自身及路由引用的哈希（排除 extHashes 全表展示产物哈希），避免展示产物回收永久空转（BUG-097）。
+		pageProtectedHashes, perr := s.collectKnownArtifactHashes(ctx, refs, nil)
+		if perr != nil {
+			return nil, perr
+		}
+		artifactsDeleted, snapshotsDeleted, gerr := gc.PurgePresentationGarbage(ctx, before, pageProtectedHashes, dryRun)
 		if gerr != nil {
 			logger.Scene("artifact").Error(gerr, "回收实例产物与文档快照失败")
 		} else if artifactsDeleted > 0 || snapshotsDeleted > 0 {
@@ -468,7 +467,7 @@ func (s *Service) GarbageCollectArtifacts(ctx context.Context, req *pagedto.GCAr
 
 // collectKnownArtifactHashes 汇总所有仍可能被引用的内容 hash，避免孤儿目录清扫误删；
 // 任一来源查询报错必须返回 error（fail-closed），绝不拿着残缺集合去清理磁盘目录。
-func (s *Service) collectKnownArtifactHashes(ctx context.Context) ([]string, error) {
+func (s *Service) collectKnownArtifactHashes(ctx context.Context, refs, extHashes []string) ([]string, error) {
 	seen := map[string]bool{}
 	add := func(list []string) {
 		for _, h := range list {
@@ -477,38 +476,26 @@ func (s *Service) collectKnownArtifactHashes(ctx context.Context) ([]string, err
 			}
 		}
 	}
-	if lister, ok := s.artifacts.(interface {
+	lister, ok := s.artifacts.(interface {
 		ListAllHashes(ctx context.Context) ([]string, error)
-	}); ok && lister != nil {
-		hashes, err := lister.ListAllHashes(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("查询 page_artifacts 哈希失败: %w", err)
-		}
-		add(hashes)
+	})
+	if !ok {
+		return nil, errors.New("产物回收缺少页面哈希来源")
 	}
-	if lister, ok := s.blockStaleInstances.(interface {
-		ListArtifactHashes(ctx context.Context) ([]string, error)
-	}); ok && lister != nil {
-		hashes, err := lister.ListArtifactHashes(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("查询 presentation_artifacts 哈希失败: %w", err)
-		}
-		add(hashes)
+	hashes, err := lister.ListAllHashes(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("查询 page_artifacts 哈希失败: %w", err)
 	}
-	if s.routes != nil {
-		refs, err := s.routes.ListReferencedArtifactIDs(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("查询路由引用产物 ID 失败: %w", err)
+	add(hashes)
+	add(extHashes)
+	if len(refs) > 0 && s.artifacts != nil {
+		artsByID, derr := s.artifacts.DetailsByIDs(ctx, refs)
+		if derr != nil {
+			return nil, fmt.Errorf("批量查询路由引用产物哈希失败: %w", derr)
 		}
-		if len(refs) > 0 && s.artifacts != nil {
-			artsByID, derr := s.artifacts.DetailsByIDs(ctx, refs)
-			if derr != nil {
-				return nil, fmt.Errorf("批量查询路由引用产物哈希失败: %w", derr)
-			}
-			for _, art := range artsByID {
-				if art != nil && strings.TrimSpace(art.ArtifactHash) != "" {
-					seen[strings.TrimSpace(art.ArtifactHash)] = true
-				}
+		for _, art := range artsByID {
+			if art != nil && strings.TrimSpace(art.ArtifactHash) != "" {
+				seen[strings.TrimSpace(art.ArtifactHash)] = true
 			}
 		}
 	}

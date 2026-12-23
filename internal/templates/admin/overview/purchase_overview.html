@@ -1,6 +1,5 @@
 {* admin/overview/purchase_overview.html — 采购概览：概览统计 + 未结与逾期账单两个页签，账单行可直达登记付款。 *}
 {{extends "../layout.html"}}
-{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("poOvTitle", "采购概览") }}{{end}}
 {{block body()}}
 {{st := .Stats}}
@@ -34,13 +33,13 @@
         </form>
     </section>
     {{if st}}
-    {{yield tabsOpen()}}
-    {{yield tabListOpen()}}
-    {{yield tabButton(panel="po-ov-stats", label=t("poOvTabStats", "概览统计"), active=true)}}
-    {{yield tabButton(panel="po-ov-bills", label=t("poOvTabBills", "未结与逾期账单"), active=false)}}
-    {{yield tabListClose()}}
+    <x-tabs>
+    <x-tab-list>
+    <x-tab panel="po-ov-stats" :label='t("poOvTabStats", "概览统计")' active />
+    <x-tab panel="po-ov-bills" :label='t("poOvTabBills", "未结与逾期账单")' :active='false' />
+    </x-tab-list>
 
-    {{yield tabPanelOpen(panel="po-ov-stats", active=true)}}
+    <x-tab-panel panel="po-ov-stats" active>
     <section class="stat-grid">
         <div class="card card-body">
             <p class="page-sub">{{ t("poOvSpend", "本期采购额（主币种）") }}</p>
@@ -118,14 +117,14 @@
             </table>
         </div>
     </section>
-    {{yield tabPanelClose()}}
+    </x-tab-panel>
 
-    {{yield tabPanelOpen(panel="po-ov-bills", active=false)}}
+    <x-tab-panel panel="po-ov-bills" :active='false'>
     <x-widget id="po-ov-bills-widget"
               :src='queryURL("/admin/inventory/purchases/overview/bills", "project", selectedProject)'
               trigger="tab" swap="innerHTML" authz="/api/inventory/purchase/list" :lines="4" />
-    {{yield tabPanelClose()}}
-    {{yield tabsClose()}}
+    </x-tab-panel>
+    </x-tabs>
     {{end}}
 </div>
 {{end}}

@@ -23,6 +23,7 @@ import (
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationmodel "go_wp/internal/module/presentation/model"
+	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/i18n"
@@ -893,7 +894,7 @@ func (s *Service) publishAllLangs(ctx context.Context, inst *presentationmodel.I
 
 		var commitTiming phaseTiming
 		// 地址迁移有独立的旧路径处置回执，不能按普通重建丢掉重定向计划。
-		if inst.EntityType == entityTypeProduct && len(intent.oldPaths) == 0 && !frozen.inputPersisted {
+		if inst.EntityType == entityTypeProduct && len(intent.oldPaths) == 0 && !frozen.inputPersisted && frozen.pendingInputPath == "" {
 			start := time.Now()
 			create := intent.trigger == presentationmodel.PublishTriggerCreate
 			moved = s.commitDetailBatch(ctx, inst.ProjectID, []detailBuild{{inst, create, frozen, results}})
@@ -1053,10 +1054,22 @@ func (s *Service) persistMultiLangArtifactsTx(ctx context.Context, tx *gorm.DB, 
 // activeRouteEntries 把本工程全部激活路由转成冻结条目。
 // 读失败按「只冻结本实体」处理并在编译诊断里体现，不阻断发布。
 func (s *Service) activeRouteEntries(ctx context.Context, projectID string, langs []string) []publish.RouteEntry {
+	return s.activeRouteEntriesForSite(ctx, projectID, "", langs)
+}
+
+func (s *Service) activeRouteEntriesForSite(ctx context.Context, projectID, siteID string, langs []string) []publish.RouteEntry {
 	if s == nil || s.routes == nil || strings.TrimSpace(projectID) == "" || len(langs) == 0 {
 		return nil
 	}
-	active, err := s.routes.ListActiveRoutes(ctx, projectID)
+	var (
+		active []pubcontract.ActiveRoute
+		err    error
+	)
+	if sid := strings.TrimSpace(siteID); sid != "" {
+		active, err = s.routes.ListActiveRoutesBySite(ctx, projectID, sid)
+	} else {
+		active, err = s.routes.ListActiveRoutes(ctx, projectID)
+	}
 	if err != nil {
 		return nil
 	}

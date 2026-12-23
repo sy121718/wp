@@ -6,7 +6,9 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
+	seoenums "go_wp/internal/module/seo/enums"
 	"go_wp/pkg/rls"
 )
 
@@ -98,18 +100,56 @@ func (m *Model) CreateCrawlRun(ctx context.Context, projectID string, run *Crawl
 	})
 }
 
-// SetCrawlRunStatus 更新运行中批次的状态与错误。
-func (m *Model) SetCrawlRunStatus(ctx context.Context, projectID string, runID int64, status, errText string) error {
+// CreateCrawlRunIfIdle 在事务级咨询锁下检查无活跃批次后创建排队批次，避免并发 TOCTOU 竞态。
+func (m *Model) CreateCrawlRunIfIdle(ctx context.Context, projectID string, run *CrawlRun) error {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&CrawlRun{}).Where("project_id = ? AND id = ?", projectID, runID).
-			Updates(map[string]any{"status": status, "error": errText, "update_time": time.Now()}).Error
+		if err := tx.Exec(`SELECT pg_advisory_xact_lock(hashtextextended('seo_crawl:' || ?, 0))`, projectID).Error; err != nil {
+			return err
+		}
+		var count int64
+		if err := tx.Model(&CrawlRun{}).
+			Where("project_id = ? AND status IN ?", projectID, []string{"queued", "running"}).
+			Count(&count).Error; err != nil {
+			return err
+		}
+		if count > 0 {
+			return seoenums.Err(seoenums.ErrCrawlRunning)
+		}
+		run.ProjectID = projectID
+		return tx.Create(run).Error
 	})
 }
 
-// SaveCrawlResult 在一个工程事务里覆盖批次结果并写终态。
+// SetCrawlRunStatus 仅在批次仍为 queued/running 时更新状态与错误，避免覆盖已取消/已结束终态。
+func (m *Model) SetCrawlRunStatus(ctx context.Context, projectID string, runID int64, status, errText string) (bool, error) {
+	var affected int64
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		res := tx.Model(&CrawlRun{}).
+			Where("project_id = ? AND id = ? AND status IN ?", projectID, runID, []string{"queued", "running"}).
+			Updates(map[string]any{"status": status, "error": errText, "update_time": time.Now()})
+		affected = res.RowsAffected
+		return res.Error
+	})
+	return affected > 0, err
+}
+
+// SaveCrawlResult 在一个工程事务里覆盖批次结果并写终态；若批次已被取消或结束则跳过覆盖。
 func (m *Model) SaveCrawlResult(ctx context.Context, projectID string, run *CrawlRun,
 	pages []CrawlPage, links []CrawlLink, findings []RuleFinding) error {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		var current CrawlRun
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Select("id", "status").
+			Where("project_id = ? AND id = ?", projectID, run.ID).
+			First(&current).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil
+			}
+			return err
+		}
+		if current.Status != "queued" && current.Status != "running" {
+			return nil
+		}
 		if err := tx.Where("project_id = ? AND run_id = ?", projectID, run.ID).Delete(&RuleFinding{}).Error; err != nil {
 			return err
 		}

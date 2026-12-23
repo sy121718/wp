@@ -301,3 +301,27 @@ func (m *Model) setRedirectEnabled(ctx context.Context, projectID, siteID, path 
 	})
 	return updated, err
 }
+
+// UpdateRedirectTargetForSite 按站点维度 (site_id, path) 仅更新重定向目标与状态码，保留归属关系与启用状态。
+func (m *Model) UpdateRedirectTargetForSite(ctx context.Context, projectID, siteID, path, target string, statusCode int, at time.Time) (bool, error) {
+	sid := strings.TrimSpace(siteID)
+	if sid == "" {
+		return false, errSiteIDRequired
+	}
+	var updated bool
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		res := tx.Model(&PageRouteEntity{}).
+			Where("project_id = ? AND site_id = ? AND path = ? AND route_kind = ?", projectID, sid, path, RouteKindRedirect).
+			Updates(map[string]any{
+				"redirect_target": target,
+				"redirect_status": statusCode,
+				"update_time":     at,
+			})
+		if res.Error != nil {
+			return res.Error
+		}
+		updated = res.RowsAffected > 0
+		return nil
+	})
+	return updated, err
+}

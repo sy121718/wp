@@ -383,6 +383,63 @@ func TestForwardCompletionWritesWhenLedgerUnchanged(t *testing.T) {
 	}
 }
 
+func TestForwardCompletionPersistsInputVersionAndAlignsMultiLangStale(t *testing.T) {
+	f := newVersionFixture(t)
+	pageID := "aaaaaaaa-0000-0000-0000-00000000000b"
+	artZH := "bbbbbbbb-0000-0000-0000-0000000000ab"
+	artEN := "bbbbbbbb-0000-0000-0000-0000000000ac"
+	v := f.insertVersionPage(t, pageID, "/multi")
+	f.insertVersionArtifact(t, artZH, pageID, 1)
+	f.insertVersionArtifact(t, artEN, pageID, 2)
+	if err := f.db.Exec("UPDATE pages SET stale = true WHERE id = ?", pageID).Error; err != nil {
+		t.Fatalf("预置 stale=true 失败：%v", err)
+	}
+
+	ctx := context.Background()
+	now := time.Now().UTC()
+	var written bool
+	if err := f.m.TransactionScoped(ctx, versionProject, func(tx *gorm.DB) error {
+		var err error
+		written, err = f.m.WritePageForwardCompletionTx(ctx, tx, versionProject, pagemodel.PublicationRecord{
+			PageID: pageID, Lang: "zh-CN", ActivePath: "/multi",
+			ArtifactID: artZH, ArtifactHash: "hash-zh", PublishedAt: now,
+			InputVersion: v,
+		}, v, "", "zh-CN", "en-US")
+		return err
+	}); err != nil {
+		t.Fatalf("前滚写入失败：%v", err)
+	}
+	if !written {
+		t.Fatal("应成功写入前滚记录")
+	}
+	var pubInputVersion int64
+	if err := f.db.Raw("SELECT input_version FROM page_publications WHERE page_id = ? AND lang = 'zh-CN'", pageID).
+		Scan(&pubInputVersion).Error; err != nil {
+		t.Fatalf("读取 page_publications.input_version 失败：%v", err)
+	}
+	if pubInputVersion != v {
+		t.Fatalf("upsertPublicationTx 必须写入 input_version=%d，实际 %d", v, pubInputVersion)
+	}
+	if !f.readStale(t, pageID) {
+		t.Fatal("en-US 尚未对齐当前 input_version，前滚不应提前清除 stale")
+	}
+	// 当全部语种都对齐当前 input_version 后，stale 才允许清除。
+	if err := f.m.TransactionScoped(ctx, versionProject, func(tx *gorm.DB) error {
+		var err error
+		written, err = f.m.WritePageForwardCompletionTx(ctx, tx, versionProject, pagemodel.PublicationRecord{
+			PageID: pageID, Lang: "en-US", ActivePath: "/en/multi",
+			ArtifactID: artEN, ArtifactHash: "hash-en", PublishedAt: now,
+			InputVersion: v,
+		}, v, "", "zh-CN", "en-US")
+		return err
+	}); err != nil {
+		t.Fatalf("第二语种前滚写入失败：%v", err)
+	}
+	if !written || f.readStale(t, pageID) {
+		t.Fatal("全部启用语种均对齐 input_version 后应清除 stale")
+	}
+}
+
 func TestLockPageForActivationReadsVersion(t *testing.T) {
 	f := newVersionFixture(t)
 	pageID := "aaaaaaaa-0000-0000-0000-00000000000a"

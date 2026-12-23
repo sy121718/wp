@@ -44,27 +44,48 @@ func (s *Service) PublishDetails(ctx context.Context, projectID, entityType stri
 	if err != nil {
 		return err
 	}
-	paths := make(map[string]string, len(targets))
-	siteIDs := make(map[string]string, len(targets))
+	type detailKey struct {
+		siteID   string
+		entityID string
+	}
+	seenKeys := make(map[detailKey]struct{}, len(targets))
+	seenEntityIDs := make(map[string]struct{}, len(targets))
 	ids := make([]string, 0, len(targets))
+	sortedTargets := make([]presentationcontract.DetailTarget, 0, len(targets))
 	for _, target := range targets {
-		if _, dup := paths[target.EntityID]; dup || strings.TrimSpace(target.EntityID) == "" {
+		siteID := strings.TrimSpace(target.SiteID)
+		entityID := strings.TrimSpace(target.EntityID)
+		if entityID == "" || siteID == "" || uuid.Validate(siteID) != nil {
 			return presentationenums.Err(presentationenums.ErrInvalidParam)
 		}
-		paths[target.EntityID] = target.DefaultPath
-		siteIDs[target.EntityID] = strings.TrimSpace(target.SiteID)
-		ids = append(ids, target.EntityID)
+		k := detailKey{siteID: siteID, entityID: entityID}
+		if _, dup := seenKeys[k]; dup {
+			return presentationenums.Err(presentationenums.ErrInvalidParam)
+		}
+		seenKeys[k] = struct{}{}
+		target.SiteID = siteID
+		target.EntityID = entityID
+		sortedTargets = append(sortedTargets, target)
+		if _, ok := seenEntityIDs[entityID]; !ok {
+			seenEntityIDs[entityID] = struct{}{}
+			ids = append(ids, entityID)
+		}
 	}
-	slices.Sort(ids)
+	slices.SortFunc(sortedTargets, func(a, b presentationcontract.DetailTarget) int {
+		if c := strings.Compare(a.SiteID, b.SiteID); c != 0 {
+			return c
+		}
+		return strings.Compare(a.EntityID, b.EntityID)
+	})
 	rows, err := s.m.DetailInstances(ctx, projectID, entityType, ids)
 	if err != nil {
 		return err
 	}
-	existing := make(map[string]*presentationmodel.InstanceEntity, len(rows))
+	existing := make(map[detailKey]*presentationmodel.InstanceEntity, len(rows))
 	for _, row := range rows {
-		existing[row.EntityID] = row
+		existing[detailKey{siteID: strings.TrimSpace(row.SiteID), entityID: row.EntityID}] = row
 	}
-	builds := make([]detailBuild, 0, len(ids))
+	builds := make([]detailBuild, 0, len(sortedTargets))
 	// 与单篇入口共用发布历史；失败时不能把回滚掉的产物当成已发布版本。
 	defer func() {
 		duration := time.Since(started)
@@ -77,19 +98,17 @@ func (s *Service) PublishDetails(ctx context.Context, projectID, entityType stri
 				derefString(b.inst.ActiveArtifactID), resultErr, duration)
 		}
 	}()
-	for _, id := range ids {
-		inst := existing[id]
+	for _, target := range sortedTargets {
+		siteID := target.SiteID
+		id := target.EntityID
+		inst := existing[detailKey{siteID: siteID, entityID: id}]
 		create := inst == nil
 		if create {
-			siteID := strings.TrimSpace(siteIDs[id])
-			if siteID == "" || uuid.Validate(siteID) != nil {
-				return presentationenums.Err(presentationenums.ErrInvalidParam)
-			}
-			path, err := s.normalizeLogicalPath(ctx, projectID, paths[id])
-			if err != nil || path == "" || paths[id] == "" {
+			path, err := s.normalizeLogicalPath(ctx, projectID, target.DefaultPath)
+			if err != nil || path == "" || target.DefaultPath == "" {
 				return presentationenums.Err(presentationenums.ErrInvalidPath)
 			}
-			if err := s.ensureLogicalPathFree(ctx, projectID, path, ""); err != nil {
+			if err := s.ensureLogicalPathFreeForSite(ctx, projectID, siteID, path, ""); err != nil {
 				return err
 			}
 			now := time.Now().UTC()
@@ -186,6 +205,7 @@ func (s *Service) commitDetailBatch(ctx context.Context, projectID string, build
 		}
 		s.notifyIndexNow(finish, b.inst, active...)
 	}
+	s.scheduleSiteFilesRefresh(finish, projectID)
 	return nil
 }
 
@@ -390,6 +410,7 @@ func (s *Service) unpublishInstances(ctx context.Context, projectID string, rows
 	if _, _, err := s.applyDetailBatch(finish, batchID); err != nil {
 		return s.detailAccessPending(batchID, err)
 	}
+	s.scheduleSiteFilesRefresh(finish, projectID)
 	return nil
 }
 

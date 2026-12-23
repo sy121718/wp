@@ -108,6 +108,9 @@ type PublicationService interface {
 	// ListActiveRoutes 返回本工程全部激活路由及其实体归属，供构建期冻结全站路由表。
 	ListActiveRoutes(ctx context.Context, projectID string) ([]pubdto.ActiveRoute, error)
 
+	// ListActiveRoutesBySite 按站点返回激活路由及其实体归属，避免同工程多站点同路径串站。
+	ListActiveRoutesBySite(ctx context.Context, projectID, siteID string) ([]pubdto.ActiveRoute, error)
+
 	// ListRedirectPaths 返回本工程当前处于重定向的路径集合（跨批查环用）。
 	ListRedirectPaths(ctx context.Context, projectID string) ([]string, error)
 
@@ -120,7 +123,7 @@ type PublicationService interface {
 
 	IsPathOccupied(ctx context.Context, req *pubdto.IsOccupiedReq) (occupied bool, err error)
 
-	ListReferencedArtifactIDs(ctx context.Context) (ids []string, err error)
+	ListReferencedArtifactIDs(ctx context.Context, projectIDs []string) (ids []string, err error)
 
 	ActivateTx(ctx context.Context, tx *gorm.DB, req *pubdto.ActivateReq) (res *pubdto.RouteResp, err error)
 	DeactivateTx(ctx context.Context, tx *gorm.DB, req *pubdto.DeactivateReq) (err error)
@@ -139,6 +142,7 @@ type PublicationService interface {
 	RouteOwnerTx(ctx context.Context, tx *gorm.DB, projectID, path string) (*pubdto.RouteOwnerResp, error)
 	RouteOwnerForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID, path string) (*pubdto.RouteOwnerResp, error)
 	RouteOwnersTx(ctx context.Context, tx *gorm.DB, projectID string, paths []string) (map[string]*pubdto.RouteOwnerResp, error)
+	RouteOwnersForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID string, paths []string) (map[string]*pubdto.RouteOwnerResp, error)
 
 	MarkDeactivationCommittedTx(ctx context.Context, tx *gorm.DB, owner pubdto.ReceiptOwner,
 		projectID, receiptID string, pathArtifacts map[string]pubdto.ReceiptPathIdentity) error

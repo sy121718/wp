@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	analyticscontract "go_wp/internal/module/analytics/contract"
@@ -46,16 +47,25 @@ type Service struct {
 
 	reportMu      sync.Mutex
 	reportCancels map[int64]context.CancelFunc
+	reportPending int
 
 	dataForSEOBaseURL string
 
-	skills  skillcontract.RunService
-	jobMu   sync.Mutex
-	jobRuns map[string]*jobRun
+	skills   skillcontract.RunService
+	jobMu    sync.Mutex
+	jobRuns  map[string]*jobRun
+	runnerID string
+
+	bgMu       sync.Mutex
+	bgCtx      context.Context
+	bgCancel   context.CancelFunc
+	bgStopping bool
+	bgWg       sync.WaitGroup
 }
 
 // NewService 构造服务；cipherSecret 为空时拒绝保存密钥。
 func NewService(db *gorm.DB, cipherSecret string, projects projectcontract.ProjectLister) *Service {
+	bgCtx, bgCancel := context.WithCancel(context.Background())
 	return &Service{
 		m:            seomodel.New(db),
 		projects:     projects,
@@ -85,7 +95,61 @@ func NewService(db *gorm.DB, cipherSecret string, projects projectcontract.Proje
 
 		dataForSEOBaseURL: "https://api.dataforseo.com/",
 		jobRuns:           make(map[string]*jobRun),
+		runnerID:          jobRunnerName + ":" + uuid.NewString()[:8],
+		bgCtx:             bgCtx,
+		bgCancel:          bgCancel,
 	}
+}
+
+// BindLifecycle 将异步任务（job/crawl/report）接入进程级生命周期管理；
+// 返回的 stop 函数会拒绝新任务、取消在途任务并等待其完成数据库收尾后再返回。
+func (s *Service) BindLifecycle(parent context.Context) func() {
+	if parent == nil {
+		parent = context.Background()
+	}
+	ctx, cancel := context.WithCancel(parent)
+	s.bgMu.Lock()
+	s.bgCtx = ctx
+	s.bgCancel = cancel
+	s.bgStopping = false
+	s.bgMu.Unlock()
+	return func() {
+		s.bgMu.Lock()
+		s.bgStopping = true
+		c := s.bgCancel
+		s.bgMu.Unlock()
+		if c != nil {
+			c()
+		}
+		s.bgWg.Wait()
+	}
+}
+
+// beginBackgroundTask 在 bgMu 保护下登记一个受停机管理的异步任务；
+// 停机中返回 ok=false，调用方不得再派生 goroutine。
+func (s *Service) beginBackgroundTask() (context.Context, bool) {
+	s.bgMu.Lock()
+	defer s.bgMu.Unlock()
+	if s.bgStopping {
+		return nil, false
+	}
+	if s.bgCtx == nil {
+		s.bgCtx, s.bgCancel = context.WithCancel(context.Background())
+	}
+	s.bgWg.Add(1)
+	return s.bgCtx, true
+}
+
+func isValidUUID(raw string) bool {
+	_, err := uuid.Parse(strings.TrimSpace(raw))
+	return err == nil
+}
+
+func validateOptionalProject(raw string) error {
+	if id := strings.TrimSpace(raw); id != "" && !isValidUUID(id) {
+		return seoenums.Err(seoenums.ErrProjectBad)
+	}
+	return nil
 }
 
 // SeoLinkDeps 是 seo 的晚接依赖。
@@ -180,6 +244,9 @@ type dataForSEOSecret struct {
 // canEdit 与异步 TrafficBindings 入口共用同一写权限判断：只读时不拉取候选资源；
 // 绑定读取失败直接上抛，不得伪装成一份可保存的空绑定。
 func (s *Service) GoogleSettings(ctx context.Context, projectID string, canEdit bool) (*seodto.GoogleSettingsPageResp, error) {
+	if err := validateOptionalProject(projectID); err != nil {
+		return nil, err
+	}
 	projects, err := s.ProjectOptions(ctx)
 	if err != nil {
 		return nil, err
@@ -244,13 +311,24 @@ func (s *Service) SaveGoogleClient(ctx context.Context, req *seodto.GoogleClient
 	if err != nil {
 		return err
 	}
-	return s.m.UpsertConnection(ctx, &seomodel.Connection{
+	var expectedVersion int64
+	if existing != nil {
+		expectedVersion = existing.Version
+	}
+	if err := s.m.UpsertConnection(ctx, &seomodel.Connection{
 		Provider:             seoenums.ProviderGoogle,
 		PublicConfig:         seomodel.JSONMap{"client_id": clientID},
 		CredentialCiphertext: cipherText,
 		Status:               status,
 		TokenExpiresAt:       creds.expiryTime(),
-	})
+		Version:              expectedVersion,
+	}); err != nil {
+		if err == seomodel.ErrConnectionConflict {
+			return seoenums.Err(seoenums.ErrConnectionBad)
+		}
+		return err
+	}
+	return nil
 }
 
 // DataForSEOSettings 返回 DataForSEO 凭据状态。
@@ -293,12 +371,23 @@ func (s *Service) SaveDataForSEO(ctx context.Context, req *seodto.DataForSEOReq)
 	if strings.TrimSpace(req.Login) != "" && credential != "" {
 		status = seoenums.StatusConfigured
 	}
-	return s.m.UpsertConnection(ctx, &seomodel.Connection{
+	var expectedVersion int64
+	if existing != nil {
+		expectedVersion = existing.Version
+	}
+	if err := s.m.UpsertConnection(ctx, &seomodel.Connection{
 		Provider:             seoenums.ProviderDataForSEO,
 		PublicConfig:         seomodel.JSONMap{"login": strings.TrimSpace(req.Login)},
 		CredentialCiphertext: credential,
 		Status:               status,
-	})
+		Version:              expectedVersion,
+	}); err != nil {
+		if err == seomodel.ErrConnectionConflict {
+			return seoenums.Err(seoenums.ErrConnectionBad)
+		}
+		return err
+	}
+	return nil
 }
 
 // Extensions 返回 pg_trgm/vector/zhparser/pg_jieba 的安装与可用状态。

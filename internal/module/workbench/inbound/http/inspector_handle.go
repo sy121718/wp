@@ -95,10 +95,22 @@ func (h *Handle) fillL10nSlots(ctx context.Context, resp *workbenchdto.Inspector
 func l10nSlotViews(slots []l10ncontract.EditorSlot) []workbenchdto.L10nSlotView {
 	out := make([]workbenchdto.L10nSlotView, 0, len(slots))
 	for _, slot := range slots {
+		var suggestions []workbenchdto.L10nSuggestion
+		if len(slot.Suggestions) > 0 {
+			suggestions = make([]workbenchdto.L10nSuggestion, 0, len(slot.Suggestions))
+			for _, sg := range slot.Suggestions {
+				suggestions = append(suggestions, workbenchdto.L10nSuggestion{
+					SourceText: sg.SourceText,
+					Text:       sg.Text,
+				})
+			}
+		}
 		out = append(out, workbenchdto.L10nSlotView{
 			Path: slot.Path, Kind: slot.Kind, Source: slot.Source, Approved: slot.Approved,
-			Draft: slot.Draft, DraftEngine: slot.DraftEngine, Version: slot.Version, Missing: slot.Missing,
+			ApprovedSource: slot.ApprovedSource,
+			Draft:          slot.Draft, DraftEngine: slot.DraftEngine, Version: slot.Version, Missing: slot.Missing,
 			Stale: slot.Stale, Synced: slot.Synced, DraftStale: slot.DraftStale,
+			Suggestions: suggestions,
 		})
 	}
 	return out

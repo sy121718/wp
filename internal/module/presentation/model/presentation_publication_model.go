@@ -145,7 +145,7 @@ func (m *Model) FindInstanceBySiteActivePath(ctx context.Context, projectID, sit
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.Model(&InstanceEntity{}).
 			Joins("JOIN "+tableNamePresentationPublications+" AS pp ON pp.presentation_id = presentation_instances.id").
-			Where("presentation_instances.project_id = ? AND presentation_instances.site_id = ? AND pp.active_path = ?", projectID, siteID, path)
+			Where("presentation_instances.project_id = ? AND presentation_instances.site_id = ? AND pp.active_path = ? AND presentation_instances.deleted_at IS NULL", projectID, siteID, path)
 		if excludeInstanceID != "" {
 			q = q.Where("presentation_instances.id <> ?", excludeInstanceID)
 		}
@@ -162,7 +162,7 @@ func (m *Model) FindInstanceByActivePath(ctx context.Context, projectID, path, e
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.Model(&InstanceEntity{}).
 			Joins("JOIN "+tableNamePresentationPublications+" AS pp ON pp.presentation_id = presentation_instances.id").
-			Where("presentation_instances.project_id = ? AND pp.active_path = ?", projectID, path)
+			Where("presentation_instances.project_id = ? AND pp.active_path = ? AND presentation_instances.deleted_at IS NULL", projectID, path)
 		if excludeInstanceID != "" {
 			q = q.Where("presentation_instances.id <> ?", excludeInstanceID)
 		}

@@ -121,83 +121,77 @@ func (m *Model) MarkPublishedLangTx(ctx context.Context, tx *gorm.DB, projectID 
 	if err := rls.ScopeTx(tx, projectID); err != nil {
 		return err
 	}
-	row := &PublicationEntity{
-		PageID: rec.PageID, Lang: rec.Lang, ActivePath: rec.ActivePath,
-		ArtifactHash: rec.ArtifactHash, PublishedAt: rec.PublishedAt, UpdatedAt: rec.PublishedAt,
-		ReceiptID: rec.receiptIDColumn(), InputVersion: rec.InputVersion,
-	}
-	if rec.ArtifactID != "" {
-		id := rec.ArtifactID
-		row.ArtifactID = &id
-	}
-	if cerr := tx.WithContext(ctx).Clauses(clause.OnConflict{
-		Columns: []clause.Column{{Name: "page_id"}, {Name: "lang"}},
-		DoUpdates: clause.AssignmentColumns([]string{
-			"active_path", "artifact_id", "artifact_hash", "published_at", "update_time", "receipt_id", "input_version",
-		}),
-	}).Create(row).Error; cerr != nil {
+	if cerr := m.upsertPublicationTx(ctx, tx, rec); cerr != nil {
 		return cerr
 	}
+	updates, uerr := m.pageActivationUpdatesTx(ctx, tx, projectID, rec, requiredLangs...)
+	if uerr != nil {
+		return uerr
+	}
+	return tx.WithContext(ctx).Model(&PageEntity{}).Where("id = ? AND deleted_at IS NULL", rec.PageID).
+		Updates(updates).Error
+}
+
+// pageActivationUpdatesTx 构造激活时 pages 表的更新字段。
+// requiredLangs 非空时按多语对齐口径决定是否清除 stale：
+// 全部启用语种都已发布且对齐当前 input_version、且没有构建失败，才允许置 false。
+func (m *Model) pageActivationUpdatesTx(ctx context.Context, tx *gorm.DB, projectID string, rec PublicationRecord, requiredLangs ...string) (map[string]any, error) {
 	updates := map[string]any{
 		"active_artifact_id": rec.ArtifactID,
 		"active_path":        rec.ActivePath,
 		"published_at":       rec.PublishedAt,
 		"update_time":        rec.PublishedAt,
 	}
-	// requiredLangs 非空时按多语对齐口径决定是否清除 stale：
-	// 全部启用语种都已发布且对齐当前 input_version、且没有构建失败，才允许置 false。
-	if len(requiredLangs) > 0 {
-		uniq := make([]string, 0, len(requiredLangs))
-		seen := map[string]bool{}
-		for _, lang := range requiredLangs {
-			lang = strings.TrimSpace(lang)
-			if lang == "" || seen[lang] {
-				continue
-			}
-			seen[lang] = true
-			uniq = append(uniq, lang)
+	if len(requiredLangs) == 0 {
+		updates["stale"] = false
+		return updates, nil
+	}
+	uniq := make([]string, 0, len(requiredLangs))
+	seen := map[string]bool{}
+	for _, lang := range requiredLangs {
+		lang = strings.TrimSpace(lang)
+		if lang == "" || seen[lang] {
+			continue
 		}
-		target := rec.InputVersion
-		if target <= 0 {
-			var page struct {
-				InputVersion  int64      `gorm:"column:input_version"`
-				RebuildFailed *time.Time `gorm:"column:rebuild_failed_at"`
-			}
-			if err := tx.WithContext(ctx).Model(&PageEntity{}).
-				Select("input_version, rebuild_failed_at").
-				Where("id = ? AND project_id = ? AND deleted_at IS NULL", rec.PageID, projectID).
-				Scan(&page).Error; err != nil {
-				return err
-			}
-			target = page.InputVersion
-		}
-		var aligned int64
-		if len(uniq) > 0 {
-			if err := tx.WithContext(ctx).Model(&PublicationEntity{}).
-				Where("page_id = ? AND lang IN ? AND input_version >= ?", rec.PageID, uniq, target).
-				Count(&aligned).Error; err != nil {
-				return err
-			}
-		}
-		var failed struct {
-			RebuildFailedAt sql.NullTime `gorm:"column:rebuild_failed_at"`
+		seen[lang] = true
+		uniq = append(uniq, lang)
+	}
+	target := rec.InputVersion
+	if target <= 0 {
+		var page struct {
+			InputVersion int64 `gorm:"column:input_version"`
 		}
 		if err := tx.WithContext(ctx).Model(&PageEntity{}).
-			Select("rebuild_failed_at").
-			Where("id = ? AND project_id = ?", rec.PageID, projectID).
-			Scan(&failed).Error; err != nil {
-			return err
+			Select("input_version").
+			Where("id = ? AND project_id = ? AND deleted_at IS NULL", rec.PageID, projectID).
+			Scan(&page).Error; err != nil {
+			return nil, err
 		}
-		if len(uniq) > 0 && int(aligned) == len(uniq) && !failed.RebuildFailedAt.Valid {
-			updates["stale"] = false
-			updates["rebuild_failed_at"] = nil
-			updates["rebuild_failed_stage"] = nil
-		}
-	} else {
-		updates["stale"] = false
+		target = page.InputVersion
 	}
-	return tx.WithContext(ctx).Model(&PageEntity{}).Where("id = ? AND deleted_at IS NULL", rec.PageID).
-		Updates(updates).Error
+	var aligned int64
+	if len(uniq) > 0 {
+		if err := tx.WithContext(ctx).Model(&PublicationEntity{}).
+			Where("page_id = ? AND lang IN ? AND input_version >= ?", rec.PageID, uniq, target).
+			Count(&aligned).Error; err != nil {
+			return nil, err
+		}
+	}
+	var failed struct {
+		RebuildFailedAt sql.NullTime `gorm:"column:rebuild_failed_at"`
+	}
+	if err := tx.WithContext(ctx).Model(&PageEntity{}).
+		Select("rebuild_failed_at").
+		Where("id = ? AND project_id = ?", rec.PageID, projectID).
+		Scan(&failed).Error; err != nil {
+		return nil, err
+	}
+	if len(uniq) > 0 && int(aligned) == len(uniq) && !failed.RebuildFailedAt.Valid {
+		updates["stale"] = false
+		updates["rebuild_failed_at"] = nil
+		updates["rebuild_failed_stage"] = nil
+	}
+	return updates, nil
 }
 
 func (m *Model) MarkStagedLangTx(ctx context.Context, tx *gorm.DB, projectID, pageID, lang, artifactID, artifactHash string, draftVersion int64, at time.Time) error {
@@ -243,7 +237,7 @@ func (m *Model) SoftDeleteTx(ctx context.Context, tx *gorm.DB, projectID, pageID
 	return m.softDeleteTx(ctx, tx, projectID, pageID, at)
 }
 
-// SoftDeleteBatchTx 用单条 WHERE id IN 批量软删页面，避免批量删除逐行往返。
+// SoftDeleteBatchTx 用单条 WHERE id IN 批量软删页面并同步清理发布/暂存/计划关联表，避免批量删除残留路径与状态。
 func (m *Model) SoftDeleteBatchTx(ctx context.Context, tx *gorm.DB, projectID string, pageIDs []string, at time.Time) error {
 	if tx == nil {
 		return ErrProjectRequired
@@ -254,9 +248,21 @@ func (m *Model) SoftDeleteBatchTx(ctx context.Context, tx *gorm.DB, projectID st
 	if len(pageIDs) == 0 {
 		return nil
 	}
-	return tx.WithContext(ctx).Model(&PageEntity{}).
+	if err := tx.WithContext(ctx).Model(&PageEntity{}).
 		Where("project_id = ? AND id IN ? AND deleted_at IS NULL", projectID, pageIDs).
-		Updates(map[string]any{"deleted_at": at.UTC(), "update_time": at.UTC()}).Error
+		Updates(map[string]any{"deleted_at": at.UTC(), "update_time": at.UTC()}).Error; err != nil {
+		return err
+	}
+	if derr := tx.WithContext(ctx).Model(&PublicationEntity{}).
+		Where("page_id IN ?", pageIDs).Delete(&PublicationEntity{}).Error; derr != nil {
+		return derr
+	}
+	if derr := tx.WithContext(ctx).Model(&StagingEntity{}).
+		Where("page_id IN ?", pageIDs).Delete(&StagingEntity{}).Error; derr != nil {
+		return derr
+	}
+	return tx.WithContext(ctx).Model(&PublicationPlanEntity{}).
+		Where("page_id IN ?", pageIDs).Delete(&PublicationPlanEntity{}).Error
 }
 
 func (m *Model) MarkStaleByDependencyTx(ctx context.Context, tx *gorm.DB, projectID, kind, key string, at time.Time) (ids []string, err error) {
@@ -337,30 +343,28 @@ func (m *Model) LockPageForActivationTx(ctx context.Context, tx *gorm.DB, projec
 	return snap, nil
 }
 
-func (m *Model) WritePageActivationTx(ctx context.Context, tx *gorm.DB, projectID string, rec PublicationRecord, expectInputVersion int64) (written bool, err error) {
+func (m *Model) WritePageActivationTx(ctx context.Context, tx *gorm.DB, projectID string, rec PublicationRecord, expectInputVersion int64, requiredLangs ...string) (written bool, err error) {
 	if err := rls.ScopeTx(tx, projectID); err != nil {
 		return false, err
 	}
 	if err := m.upsertPublicationTx(ctx, tx, rec); err != nil {
 		return false, err
 	}
+	updates, uerr := m.pageActivationUpdatesTx(ctx, tx, projectID, rec, requiredLangs...)
+	if uerr != nil {
+		return false, uerr
+	}
 	res := tx.WithContext(ctx).Model(&PageEntity{}).
 		Where("id = ? AND project_id = ? AND deleted_at IS NULL AND input_version = ?",
 			rec.PageID, projectID, expectInputVersion).
-		Updates(map[string]any{
-			"active_artifact_id": rec.ArtifactID,
-			"active_path":        rec.ActivePath,
-			"published_at":       rec.PublishedAt,
-			"stale":              false,
-			"update_time":        rec.PublishedAt,
-		})
+		Updates(updates)
 	if res.Error != nil {
 		return false, res.Error
 	}
 	return res.RowsAffected == 1, nil
 }
 
-func (m *Model) WritePageForwardCompletionTx(ctx context.Context, tx *gorm.DB, projectID string, rec PublicationRecord, expectInputVersion int64, fromArtifactID string) (written bool, err error) {
+func (m *Model) WritePageForwardCompletionTx(ctx context.Context, tx *gorm.DB, projectID string, rec PublicationRecord, expectInputVersion int64, fromArtifactID string, requiredLangs ...string) (written bool, err error) {
 	if err := rls.ScopeTx(tx, projectID); err != nil {
 		return false, err
 	}
@@ -380,16 +384,14 @@ func (m *Model) WritePageForwardCompletionTx(ctx context.Context, tx *gorm.DB, p
 	if err := m.upsertPublicationTx(ctx, tx, rec); err != nil {
 		return false, err
 	}
+	updates, uerr := m.pageActivationUpdatesTx(ctx, tx, projectID, rec, requiredLangs...)
+	if uerr != nil {
+		return false, uerr
+	}
 	res := tx.WithContext(ctx).Model(&PageEntity{}).
 		Where("id = ? AND project_id = ? AND deleted_at IS NULL AND input_version = ?",
 			rec.PageID, projectID, expectInputVersion).
-		Updates(map[string]any{
-			"active_artifact_id": rec.ArtifactID,
-			"active_path":        rec.ActivePath,
-			"published_at":       rec.PublishedAt,
-			"stale":              false,
-			"update_time":        rec.PublishedAt,
-		})
+		Updates(updates)
 	if res.Error != nil {
 		return false, res.Error
 	}
@@ -400,7 +402,7 @@ func (m *Model) upsertPublicationTx(ctx context.Context, tx *gorm.DB, rec Public
 	row := &PublicationEntity{
 		PageID: rec.PageID, Lang: rec.Lang, ActivePath: rec.ActivePath,
 		ArtifactHash: rec.ArtifactHash, PublishedAt: rec.PublishedAt, UpdatedAt: rec.PublishedAt,
-		ReceiptID: rec.receiptIDColumn(),
+		ReceiptID: rec.receiptIDColumn(), InputVersion: rec.InputVersion,
 	}
 	if rec.ArtifactID != "" {
 		id := rec.ArtifactID
@@ -410,7 +412,7 @@ func (m *Model) upsertPublicationTx(ctx context.Context, tx *gorm.DB, rec Public
 	return tx.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns: []clause.Column{{Name: "page_id"}, {Name: "lang"}},
 		DoUpdates: clause.AssignmentColumns([]string{
-			"active_path", "artifact_id", "artifact_hash", "published_at", "update_time", "receipt_id",
+			"active_path", "artifact_id", "artifact_hash", "published_at", "update_time", "receipt_id", "input_version",
 		}),
 	}).Create(row).Error
 }

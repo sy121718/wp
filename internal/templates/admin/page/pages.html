@@ -2,7 +2,6 @@
    新建页面 / 新建工程 / 全站待重建都是独立页，列表页不再承载任何表单。 *}
 {* Jet 方言：range 用 range 关键字；extends 相对本目录；range 内取词先把 t 存成变量。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{t("pgListListHead", "页面列表")}}{{end}}
 {{block body()}}
 
@@ -107,7 +106,7 @@
         <x-slot:actions>
             {{if len(.Projects) > 0}}
             {{if canCreatePage}}
-            <button type="button" class="btn btn-sm btn-primary" data-drawer-open hx-get="/admin/pages/new-drawer?project={{selectedProject}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("pgCreateHeading", "新建页面")}}">＋ {{t("pgCreateHeading", "新建页面")}}</button>
+            <button type="button" class="btn btn-sm btn-primary" data-drawer-open hx-get="/admin/pages/new-drawer?project={{selectedProject}}{{if selectedSiteID != ""}}&amp;siteId={{selectedSiteID}}{{end}}" hx-target="#admin-drawer-body" hx-swap="innerHTML" data-drawer-title="{{t("pgCreateHeading", "新建页面")}}">＋ {{t("pgCreateHeading", "新建页面")}}</button>
             {{end}}
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.translationMisses", "project", selectedProject) }}">{{t("pgListTrMisses", "缺译报告")}}</a>
             {{end}}
@@ -136,7 +135,7 @@
                 <tbody>
                 {{if len(.Pages) == 0}}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                    {{yield emptyStateOpen()}}
+                    <x-empty>
                         {{if isset(.FilteredLang) && .FilteredLang}}
                         <p class="empty-title">{{t("pgNoLangTitle", "这个语言下没有符合状态的页面")}}</p>
                         {{else if isset(.FilteredProject) && .FilteredProject}}
@@ -156,7 +155,7 @@
                         {{else}}
                         {{end}}
                         {{end}}
-                    {{yield emptyStateClose()}}
+                    </x-empty>
                 </td></tr>
                 {{else}}
                 {{range _, p := .Pages}}
@@ -210,7 +209,7 @@
         </div>
         </form>
         {{if isset(.Pagination)}}
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
         {{end}}
     </x-list-card>
 
