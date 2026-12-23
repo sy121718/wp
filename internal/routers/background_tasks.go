@@ -52,6 +52,9 @@ func (r *Assembly) Stop() {
 		if r.bgCancel != nil {
 			r.bgCancel()
 		}
+		if r.inner != nil && r.inner.unregisterCDNObserver != nil {
+			r.inner.unregisterCDNObserver()
+		}
 		if r.inner != nil && r.inner.fanout != nil {
 			waitCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			_ = r.inner.fanout.Wait(waitCtx)

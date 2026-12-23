@@ -123,8 +123,11 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	})
 
 	w.payments = paymenthttp.NewPaymentModule(paymenthttp.PaymentDeps{
-		Platform: w.platform, CipherSecret: w.secret, Orders: w.orders.Service,
-		Projects: w.projects.Service,
+		Platform:         w.platform,
+		CipherSecret:     w.secret,
+		Orders:           w.orders.Service,
+		Projects:         w.projects.Service,
+		PublicMiddleware: []web.Middleware{a.hostScopeMiddleware()},
 	})
 	// 订单只持自域退款窄端口，由支付服务直接实现并在组合根接通。
 	w.orders.LinkRefund(w.payments.Service)

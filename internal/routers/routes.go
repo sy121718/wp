@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -12,30 +13,16 @@ import (
 	"go_wp/internal/middleware/builtin"
 	contenthttp "go_wp/internal/module/content/inbound/http"
 	projectcontract "go_wp/internal/module/project/contract"
+	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	publish "go_wp/pkg/publish"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
-
-func SetupRoutes(router *web.Router, ready func() error) {
-	SetupRoutesWithContext(context.Background(), router, ready)
-}
-
-// SetupRoutesWithContext 装配路由，并让后台循环挂在这个 ctx 上。
-//
-// 进程收尾时调用方先 cancel 再 Shutdown：循环在取消后立刻停止领取新任务，
-// 不会出现「库已经关了，worker 还在领任务」。
-// 不传 ctx 的 SetupRoutes 保留给测试与历史调用点，它等价于一个永不过期的 ctx。
-func SetupRoutesWithContext(ctx context.Context, router *web.Router, ready func() error) {
-	a := newAssembly(ctx, router)
-	if err := runAssembly(a, ready, true); err != nil && err != ErrPlatformNotReady {
-		panic(err)
-	}
-}
 
 // appDebugMode 读当前配置的调试开关；读取失败按生产口径处理（模板链接降级而不是中断渲染）。
 func appDebugMode() bool {
@@ -44,6 +31,59 @@ func appDebugMode() bool {
 		return false
 	}
 	return strings.EqualFold(snap.Server.Mode, "debug")
+}
+
+// resolveCDNRuntime 按「后台系统设置 > config.yaml/环境变量」解析当前生效的边缘缓存时长与 Cloudflare 配置。
+func resolveCDNRuntime(ctx context.Context, snap *config.Config, sysSvc *sysconfigservice.Service) (int, publish.CloudflareConfig) {
+	var fallbackAge int
+	var fallbackCF publish.CloudflareConfig
+	if snap != nil {
+		fallbackAge = snap.CDN.EdgeMaxAge
+		fallbackCF = snap.CDN.Cloudflare
+	}
+	if sysSvc == nil {
+		return fallbackAge, fallbackCF
+	}
+	return sysSvc.ResolveEffectiveCDN(ctx, fallbackAge, fallbackCF)
+}
+
+// refreshCDNRuntime 在后台系统设置保存后无重启热更新边缘缓存时长与 Cloudflare 刷新器。
+func (a *assembly) refreshCDNRuntime(ctx context.Context, sysSvc *sysconfigservice.Service) {
+	if a == nil {
+		return
+	}
+	snap, _ := config.Current()
+	edgeAge, cfCfg := resolveCDNRuntime(ctx, snap, sysSvc)
+	a.cdnEdgeMaxAge.Store(int64(edgeAge))
+	if a.cdnPurger != nil {
+		a.cdnPurger.Reconfigure(cfCfg)
+	}
+}
+
+// installCDNPurger 装配边缘缓存热状态与异步 Cloudflare 刷新器；未开启时零外部请求、后台热开启即刻生效。
+func (a *assembly) installCDNPurger(snap *config.Config, sysSvc *sysconfigservice.Service) {
+	if a == nil {
+		return
+	}
+	edgeAge, cfCfg := resolveCDNRuntime(a.bgCtx, snap, sysSvc)
+	a.cdnEdgeMaxAge.Store(int64(edgeAge))
+	purger := publish.NewCloudflarePurger(cfCfg, nil)
+	a.cdnPurger = purger
+	a.unregisterCDNObserver = publish.RegisterChangeObserver(func(spaceID string, paths []string) {
+		if a.hostRegistry == nil || !purger.Enabled() {
+			return
+		}
+		domains := a.hostRegistry.DomainsForSpace(spaceID)
+		if len(domains) == 0 {
+			return
+		}
+		urls := purger.BuildURLs(domains, paths)
+		purger.Enqueue(urls...)
+	})
+	a.tasks = append(a.tasks, lifecycle.BackgroundTask{
+		Name:  "cdn.cloudflare_purge",
+		Start: purger.Start,
+	})
 }
 
 // installModules 是应用装配里唯一的业务模块清单。
@@ -87,6 +127,11 @@ func (a *assembly) installModules() error {
 	if w.ai != nil {
 		w.ai.LinkOpenAPIRuntime(a.router)
 	}
+	var sysSvc *sysconfigservice.Service
+	if w.sysconfig != nil {
+		sysSvc = w.sysconfig.Service
+	}
+	a.installCDNPurger(snap, sysSvc)
 	a.registerTasks(w)
 	return nil
 }
@@ -100,7 +145,22 @@ func (a *assembly) setupStaticFace(router *web.Router) {
 	router.Group(siteFacePath, a.siteFaceChain(siteFacePath)...).HandleWithProtocol(http.MethodGet, "/{path...}", web.ProtocolStream, func(c *web.Ctx) { c.AbortWithStatus(http.StatusNotFound) })
 
 	chain := a.siteFaceChain(siteFaceRootPath)
-	router.NoRoute(web.Chain(chain, notFoundHandler())...)
+	noRoute := make([]web.Middleware, 0, len(chain)+1)
+	noRoute = append(noRoute, controlPlaneNotFoundShortCircuit)
+	noRoute = append(noRoute, chain...)
+	router.NoRoute(web.Chain(noRoute, notFoundHandler())...)
+}
+
+// controlPlaneNotFoundShortCircuit 在进入访客静态链之前拦截控制面 404，
+// 避免控制面 404 的严格 CSP 被访客支付 SDK 篡改，也避免独立管理域名在 hostSpaceMiddleware 被短路成空 404。
+func controlPlaneNotFoundShortCircuit(c *web.Ctx) {
+	cleaned := path.Clean("/" + strings.TrimPrefix(c.Request().URL.Path, "/"))
+	if isControlPlanePath(cleaned) {
+		view.FailStatus(c, http.StatusNotFound, "router", facing.New(enums.ErrNotFound))
+		c.Abort()
+		return
+	}
+	c.Next()
 }
 
 const accessUnlockPath = builtin.AccessUnlockPath
@@ -111,7 +171,7 @@ func (a *assembly) siteFaceChain(prefix string) []web.Middleware {
 		a.hostSpaceMiddleware(),
 		builtin.SiteRedirectMiddleware(prefix),
 		builtin.AccessGuardMiddleware(prefix),
-		builtin.SiteCacheMiddleware(),
+		builtin.SiteCacheMiddlewareWithProvider(func() int { return int(a.cdnEdgeMaxAge.Load()) }),
 		builtin.PrecompressedAssetMiddleware(prefix),
 		mw.StaticGzipMiddleware(),
 		siteFileServeMiddleware(prefix),

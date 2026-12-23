@@ -130,12 +130,16 @@ func (a *assembly) newBasePlatform() *platform.Platform {
 func (a *assembly) attachAdminGroups(w *moduleWiring) {
 	admins := w.admin.Service
 	p := w.platform
+	auditMW := adminhttp.AuditMiddleware(admins)
+	if a.authorizedAPI != nil {
+		a.authorizedAPI.Use(auditMW)
+	}
 	p.AdminPages = a.router.Group("/admin",
-		mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
-		adminctx.PermContextMiddleware(admins)).Page()
+		mw.SessionAuthMiddleware(), builtin.ActorContextMiddleware(), builtin.CSRFMiddleware(),
+		adminctx.PermContextMiddleware(admins), auditMW).Page()
 	p.WorkbenchPages = a.router.Group("",
-		mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
-		adminctx.PermContextMiddleware(admins))
+		mw.SessionAuthMiddleware(), builtin.ActorContextMiddleware(), builtin.CSRFMiddleware(),
+		adminctx.PermContextMiddleware(admins), auditMW)
 }
 
 func (a *assembly) linkModules(w *moduleWiring) error {
@@ -234,7 +238,7 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		L10n:       w.l10n,
 	})
 	if err := w.navigation.Link(navigationhttp.NavigationDeps{
-		Fanout: a.fanout, Pages: pageSvc, Instances: instances,
+		Pages: pageSvc, Instances: instances,
 		Blocks: blocks, Contents: w.content.Service, Builds: w.builds.Service,
 	}); err != nil {
 		return err

@@ -162,10 +162,11 @@ func TestMultiStorefrontEndToEndDB(t *testing.T) {
 	siteModel := projectmodel.NewSiteModel(db)
 	now := time.Now().UTC()
 	if err := db.Transaction(func(tx *gorm.DB) error {
-		if err := siteModel.MarkDomainVerifiedTx(ctx, tx, domainA, now); err != nil {
+		if _, err := siteModel.MarkDomainVerifiedTx(ctx, tx, projA.ID, domainA, 1, now); err != nil {
 			return err
 		}
-		return siteModel.MarkDomainVerifiedTx(ctx, tx, domainB, now)
+		_, err := siteModel.MarkDomainVerifiedTx(ctx, tx, projA.ID, domainB, 1, now)
+		return err
 	}); err != nil {
 		t.Fatalf("mark domains verified failed: %v", err)
 	}

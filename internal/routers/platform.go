@@ -152,6 +152,7 @@ var fontAssetExts = map[string]bool{".woff": true, ".woff2": true, ".ttf": true,
 func fontCORSHeadersMiddleware() web.Middleware {
 	return func(c *web.Ctx) {
 		if fontAssetExts[strings.ToLower(path.Ext(c.Request().URL.Path))] {
+			c.Writer().Header().Del("Access-Control-Allow-Credentials")
 			c.SetHeader("Access-Control-Allow-Origin", "*")
 		}
 		c.Next()

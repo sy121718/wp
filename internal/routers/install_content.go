@@ -162,9 +162,6 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 	w.content.Service.Link(contentservice.ContentLinkDeps{L10nEnqueuer: w.l10n})
 	w.navigation.Service.Link(navigationservice.NavigationLinkDeps{L10nEnqueuer: w.l10n})
 	w.blocks.Service.Link(blockservice.BlockLinkDeps{L10nEnqueuer: w.l10n})
-	if w.presentations != nil && w.presentations.Service != nil {
-		w.presentations.Service.Link(presentationservice.PresentationLinkDeps{SourceTranslator: w.l10n})
-	}
 
 	w.i18n = i18nhttp.NewModule(i18nhttp.Deps{Platform: w.platform, Pages: w.pageSvc, Dict: settings})
 	w.l10nCenter = l10nhttp.NewModule(l10nhttp.Deps{
@@ -209,6 +206,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 			Products:           w.products.Service,
 			Navigation:         w.navigation.Service,
 			L10n:               w.l10n,
+			SourceTranslator:   w.l10n,
 			FormSubmitNotifier: w.mail.Service.SendSystemNotice,
 		},
 		SiteMiddleware: []web.Middleware{

@@ -22,6 +22,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/queue"
+	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 )
 
@@ -54,6 +55,7 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 	})
 	w.sysconfig = sysconfighttp.NewSysConfigModule(sysconfighttp.SysConfigDeps{
 		Platform: w.platform,
+		Secret:   w.secret,
 		// 诊断页的指标来源：DB 池与队列积压由组合根提供；进程内 LocalCache 与
 		// task.Runner 目前没有全局共享实例，未接线时页面显示 not_enabled。
 		Diagnostics: runstat.New(runstat.Deps{
@@ -71,6 +73,9 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 			i18n.Invalidate()
 			if w.sysconfig != nil && w.sysconfig.Service != nil {
 				w.sysconfig.Service.InvalidateCountries()
+				w.sysconfig.Service.InvalidateAppearance()
+				w.sysconfig.Service.InvalidateCDN()
+				a.refreshCDNRuntime(context.Background(), w.sysconfig.Service)
 			}
 			if w.pageSvc == nil {
 				return
@@ -79,6 +84,20 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 				logger.Scene("sysconfig").Error(err, "系统配置保存后标记全站待重建失败")
 			}
 		},
+	})
+	pageview.SetConsoleAppearanceProvider(func() pageview.ConsoleAppearance {
+		if w.sysconfig == nil || w.sysconfig.Service == nil {
+			return pageview.ConsoleAppearance{}
+		}
+		a := w.sysconfig.Service.GetAppearance(context.Background())
+		return pageview.ConsoleAppearance{
+			ThemeMode:     a.ThemeMode,
+			Palette:       a.ThemePalette,
+			CustomPrimary: a.CustomPrimary,
+			LoginPreset:   a.LoginPreset,
+			LoginStyle:    a.LoginStyle,
+			BrandDomain:   a.BrandDomain,
+		}
 	})
 }
 

@@ -3,6 +3,7 @@ package routers
 import (
 	"context"
 	"errors"
+	"sync/atomic"
 
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/feature"
@@ -28,8 +29,11 @@ type assembly struct {
 	fanout         *publish.Fanout
 	tasks          []lifecycle.BackgroundTask
 	runtimeOpts    RuntimeOptions
-	hostRegistry   *projectservice.HostRegistry
-	siteSvc        *projectservice.SiteService
+	hostRegistry          *projectservice.HostRegistry
+	siteSvc               *projectservice.SiteService
+	cdnEdgeMaxAge         atomic.Int64
+	cdnPurger             *publish.CloudflarePurger
+	unregisterCDNObserver func()
 }
 
 func runAssembly(a *assembly, ready func() error, startTasks bool) error {

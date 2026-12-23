@@ -26,7 +26,9 @@ func (a *assembly) installInsight(w *moduleWiring) {
 			contenthttp.CommentEntityType(),
 			producthttp.CommentEntityType(),
 		},
-		Policy:               products,
+		Policy:     commentcontract.NewCompositePolicy(products, w.content.Service),
+		ReviewHook: products,
+		Authors:    w.users.Service,
 		PublicReadMiddleware: []web.Middleware{a.hostScopeMiddleware()},
 		PublicMiddleware: []web.Middleware{
 			a.hostScopeMiddleware(),

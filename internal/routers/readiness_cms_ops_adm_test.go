@@ -194,7 +194,7 @@ func (s *captureCommentSvc) AdminList(context.Context, *commentdto.AdminListReq)
 func (s *captureCommentSvc) Review(context.Context, *commentdto.ReviewReq) (*commentdto.ReviewResp, error) {
 	return nil, nil
 }
-func (s *captureCommentSvc) EntityTypeLabels(func(string, string) string) []commentdto.EntityType {
+func (s *captureCommentSvc) EntityTypeLabels() []commentdto.EntityType {
 	return nil
 }
 func (s *captureCommentSvc) IsRegisteredEntityType(string) bool { return true }

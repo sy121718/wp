@@ -106,10 +106,11 @@ func setupTwoActiveSites(t *testing.T, db *gorm.DB, projSvc *projectservice.Serv
 	siteModel := projectmodel.NewSiteModel(db)
 	now := time.Now().UTC()
 	if err := db.Transaction(func(tx *gorm.DB) error {
-		if err := siteModel.MarkDomainVerifiedTx(ctx, tx, domainA, now); err != nil {
+		if _, err := siteModel.MarkDomainVerifiedTx(ctx, tx, proj.ID, domainA, 1, now); err != nil {
 			return err
 		}
-		return siteModel.MarkDomainVerifiedTx(ctx, tx, domainB, now)
+		_, err := siteModel.MarkDomainVerifiedTx(ctx, tx, proj.ID, domainB, 1, now)
+		return err
 	}); err != nil {
 		t.Fatalf("mark domains verified failed: %v", err)
 	}
@@ -558,7 +559,8 @@ func TestMultiStorefrontCatalogAndCommerce(t *testing.T) {
 		}
 		siteModel := projectmodel.NewSiteModel(db)
 		if err := db.Transaction(func(tx *gorm.DB) error {
-			return siteModel.MarkDomainVerifiedTx(ctx, tx, newDomainB, time.Now().UTC())
+			_, err := siteModel.MarkDomainVerifiedTx(ctx, tx, proj.ID, newDomainB, 1, time.Now().UTC())
+			return err
 		}); err != nil {
 			t.Fatalf("MarkDomainVerifiedTx(newDomainB) failed: %v", err)
 		}

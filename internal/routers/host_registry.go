@@ -3,6 +3,7 @@ package routers
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"go_wp/internal/middleware/builtin"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -96,4 +97,12 @@ func (a *Assembly) HostResolver() projectcontract.HostResolver {
 		return nil
 	}
 	return a.inner.hostRegistry
+}
+
+// SyncDomainCertStatuses 将内嵌 Caddy 证书扫描结果回写至 domain_claims。
+func (a *Assembly) SyncDomainCertStatuses(ctx context.Context, certExpiry map[string]time.Time, caddyManaged bool, now time.Time) (int, error) {
+	if a == nil || a.inner == nil || a.inner.db == nil {
+		return 0, nil
+	}
+	return projectservice.SyncDomainCertStatuses(ctx, a.inner.db, certExpiry, caddyManaged, now)
 }

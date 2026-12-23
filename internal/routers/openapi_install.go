@@ -5,12 +5,13 @@ import (
 
 	"go_wp/pkg/web"
 
+	adminhttp "go_wp/internal/module/admin/inbound/http"
 	aihttp "go_wp/internal/module/ai/inbound/http"
 	aiservice "go_wp/internal/module/ai/service"
 	mw "go_wp/pkg/middleware"
 )
 
-// installOpenAPIGateway 建立 /api/v1 网关组：Bearer 令牌鉴权 + 令牌维度限流 + Casbin + 幂等中间件。
+// installOpenAPIGateway 建立 /api/v1 网关组：Bearer 令牌鉴权 + 令牌维度限流 + 审计 + Casbin + 幂等中间件。
 //
 // 在所有业务模块 Setup 之前调用：模块 Setup 把 /api/v1 端点挂到 p.OpenAPI 上，
 // 所有模块注册完成后由 installOpenAPIDiscovery 挂只读发现端点。
@@ -25,10 +26,14 @@ func (a *assembly) installOpenAPIGateway(w *moduleWiring) {
 	root := a.router.Group("/api/v1", auth,
 		mw.OpenAPITokenRateLimitMiddleware(mw.OpenAPIRateLimit, mw.OpenAPIRateLimitWindow))
 	p.OpenAPIRoot = root
-	p.OpenAPI = root.Group("",
+	openAPIMW := []web.Middleware{
 		mw.CasbinMiddleware(),
-		mw.HTTPIdempotencyMiddleware(openAPIIdempotencyAdapter{w.ai.OpenAPIIdem}, false),
-	).JSON()
+	}
+	if w.admin != nil && w.admin.Service != nil {
+		openAPIMW = append(openAPIMW, adminhttp.AuditMiddleware(w.admin.Service))
+	}
+	openAPIMW = append(openAPIMW, mw.HTTPIdempotencyMiddleware(openAPIIdempotencyAdapter{w.ai.OpenAPIIdem}, false))
+	p.OpenAPI = root.Group("", openAPIMW...).JSON()
 }
 
 // installOpenAPIDiscovery 在全部 /api/v1 路由注册完成后挂载两个只读发现端点。
