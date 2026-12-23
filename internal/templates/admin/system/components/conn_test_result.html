@@ -4,7 +4,6 @@
    （里面可能有账号名与项目编号），失败一律落到同一句归口文案 + 词条。
    失败原因由 handler 交来的是**错误 key**，页面自己取词 —— 裸 key（seoConnBad 之类）
    直接印在页面上就是内部标识泄漏给管理员。 *}
-{{import "../../partials/badge_shell.html"}}
 {{r := .Result}}
 {{failLabel := t("seoConnFail", "连接失败")}}
 {{if isset(.Failed) && .Failed}}
@@ -18,7 +17,7 @@
     {{if r.Provider == "google"}}
     <span class="text-mute">GSC {{r.GSCCount}} · GA4 {{r.GA4Count}}</span>
     {{else}}
-    <span class="text-mute">{{t("seoConnBalance", "账户余额 {amount}", map("amount", money(r.Balance, "USD")))}}</span>
+    <span class="text-mute">{{t("seoConnBalance", "账户余额 {amount}", map("amount", "USD" + fixed(r.Balance, 2)))}}</span>
     {{end}}
 </p>
 {{end}}

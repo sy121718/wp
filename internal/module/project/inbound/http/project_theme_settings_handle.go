@@ -74,38 +74,40 @@ func (h *themeAdminHandle) ThemeSettings(c *web.Ctx) {
 		projectJump(c, false, projectMsgOf(projectenums.ErrThemeIDRequired, "缺少主题 id"))
 		return
 	}
-	data := h.loadThemeSettings(c, themeID)
-	if data == nil {
-		projectJump(c, false, projectMsgOf(projectenums.ErrThemeNotFound, "主题不存在"))
+	data, loadErr := h.loadThemeSettings(c, themeID)
+	if loadErr != nil {
+		pageview.FailScene(c, projectErrScene, loadErr)
 		return
 	}
 	pageview.RenderPage(c, ThemeSettingsPageTemplate, data)
 }
 
-func (h *themeAdminHandle) loadThemeSettings(c *web.Ctx, themeID string) *themeSettingsData {
+func (h *themeAdminHandle) loadThemeSettings(c *web.Ctx, themeID string) (*themeSettingsData, error) {
 	ctx := c.Request().Context()
 	theme, err := h.projects.GetTheme(ctx, themeID)
-	if err != nil || theme == nil {
-		return nil
+	if err != nil {
+		return nil, err
+	}
+	if theme == nil {
+		return nil, projectservice.ErrThemeNotFound
 	}
 	data := &themeSettingsData{ThemeSettingsPageResp: &projectdto.ThemeSettingsPageResp{
 		ThemeID: theme.ID, ThemeName: theme.Name, ProjectID: theme.ProjectID,
 	}}
 
-	ts, perr := builder.ParseThemeSettings(theme.Settings)
-	if perr != nil {
-		logger.Scene("page").With("theme_id", themeID).Error(perr, "解析主题设置 JSON 失败")
-	} else {
-		data.PColor = ts.Colors.Primary
-		data.TColor = ts.Colors.Text
-		data.BgColor = ts.Colors.Background
-		data.SColor = ts.Colors.Surface
-		data.BdColor = ts.Colors.Border
-		data.FontFamily = ts.Typography.Body.FontFamily
-		data.ContrastWarnings = themeContrastWarningsView(ts)
-		if b, err := json.Marshal(ts); err == nil {
-			data.ThemeSettingsJSON = string(b)
-		}
+	ts, err := projectservice.ParseThemeSettings(theme.Settings)
+	if err != nil {
+		return nil, err
+	}
+	data.PColor = ts.Colors.Primary
+	data.TColor = ts.Colors.Text
+	data.BgColor = ts.Colors.Background
+	data.SColor = ts.Colors.Surface
+	data.BdColor = ts.Colors.Border
+	data.FontFamily = ts.Typography.Body.FontFamily
+	data.ContrastWarnings = themeContrastWarningsView(ts)
+	if b, err := json.Marshal(ts); err == nil {
+		data.ThemeSettingsJSON = string(b)
 	}
 
 	var s themeSettingsJSON
@@ -161,7 +163,7 @@ func (h *themeAdminHandle) loadThemeSettings(c *web.Ctx, themeID string) *themeS
 	} else {
 		logger.Scene("theme").With("theme_id", themeID).Error(serr, "读取可复制主题候选失败")
 	}
-	return data
+	return data, nil
 }
 
 func mobileToolbarBuiltinFact(key, fallback string) (string, string) {
@@ -290,9 +292,9 @@ func (h *themeAdminHandle) renderThemeSaveFailure(c *web.Ctx, id string, setting
 		projectJump(c, false, projectMsgOf(projectenums.ErrThemeIDRequired, "缺少主题 id"))
 		return
 	}
-	data := h.loadThemeSettings(c, id)
-	if data == nil {
-		projectJump(c, false, projectMsgOf(projectenums.ErrThemeNotFound, "主题不存在"))
+	data, loadErr := h.loadThemeSettings(c, id)
+	if loadErr != nil {
+		pageview.FailScene(c, projectErrScene, loadErr)
 		return
 	}
 	var invalid *projectservice.InvalidThemeForm

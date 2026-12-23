@@ -1,24 +1,20 @@
-{{import "../../partials/badge_shell.html"}}
-{{import "../../partials/empty_state_shell.html"}}
 {* 管理员菜单与角色权限共用树结构；只有管理员授权展示继承禁用态。 *}
 {{showInherited := .ShowInherited}}
 <div class="perm-toolbar">
-    <input type="search" data-perm-search class="form-input" autocomplete="off"
-           placeholder="{{t("rolePermPhFind", "搜索资源名称或路径")}}"
-           aria-label="{{t("rolePermPhFind", "搜索资源名称或路径")}}">
+    <x-input type="search" data-perm-search autocomplete="off" :placeholder='t("rolePermPhFind", "搜索资源名称或路径")' :aria-label='t("rolePermPhFind", "搜索资源名称或路径")' />
     <div class="perm-tools">
-        <button type="button" class="btn btn-sm btn-ghost" data-perm-all>{{t("rolePermActAll", "全选")}}</button>
-        <button type="button" class="btn btn-sm btn-ghost" data-perm-none>{{t("rolePermActNone", "清空")}}</button>
-        <button type="button" class="btn btn-sm btn-ghost" data-perm-expand>{{t("rolePermExpand", "展开全部")}}</button>
-        <button type="button" class="btn btn-sm btn-ghost" data-perm-collapse>{{t("rolePermFold", "折叠全部")}}</button>
-        {{yield badgeSelectionCount(label=t("uiBulkSelected", "已选 {n} 项"))}}
+        <x-button class="btn btn-sm btn-ghost" data-perm-all>{{t("rolePermActAll", "全选")}}</x-button>
+        <x-button class="btn btn-sm btn-ghost" data-perm-none>{{t("rolePermActNone", "清空")}}</x-button>
+        <x-button class="btn btn-sm btn-ghost" data-perm-expand>{{t("rolePermExpand", "展开全部")}}</x-button>
+        <x-button class="btn btn-sm btn-ghost" data-perm-collapse>{{t("rolePermFold", "折叠全部")}}</x-button>
+        <x-selection-count :label='t("uiBulkSelected", "已选 {n} 项")' />
     </div>
 </div>
 {{if len(.Rows) == 0}}
-{{yield emptyStateOpen()}}
+<x-empty>
     <p class="empty-title">{{t("rolePermEmpty", "没有可分配的资源。")}}</p>
     {{if canAccess("/api/menu/tree","GET")}}<div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.system.menus") }}">{{t("rolePermNilAct", "去资源管理")}}</a></div>{{end}}
-{{yield emptyStateClose()}}
+</x-empty>
 {{else}}
 {* 按顶层模块分组：扁平的百来行缩进列表看不出「有哪几类权限」，
    分组卡片 + 组内计数 + 组全选让「我只想给内容模块的编辑权」变成一次点击。
@@ -35,12 +31,12 @@
         <header class="perm-group-head">
             <span class="perm-group-title">{{n.Title}}</span>
             <span class="perm-group-count text-mute" data-perm-group-count aria-live="polite"></span>
-            <button type="button" class="btn btn-sm btn-ghost" data-perm-group-all>{{t("rolePermGrpAll", "本组全选")}}</button>
-            <button type="button" class="btn btn-sm btn-ghost" data-perm-group-none>{{t("rolePermGrpNone", "本组清空")}}</button>
+            <x-button class="btn btn-sm btn-ghost" data-perm-group-all>{{t("rolePermGrpAll", "本组全选")}}</x-button>
+            <x-button class="btn btn-sm btn-ghost" data-perm-group-none>{{t("rolePermGrpNone", "本组清空")}}</x-button>
         </header>
     {{end}}
     <div class="perm-node" data-perm-row="{{n.ID}}" data-depth="{{n.Depth}}" data-parent="{{n.ParentID}}">
-        {{if n.HasChildren}}<button type="button" class="perm-toggle" data-perm-toggle aria-expanded="true" aria-label="{{t("rolePermToggle", "展开 / 收起子项")}}"><span class="caret"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}
+        {{if n.HasChildren}}<x-button class="perm-toggle" data-perm-toggle aria-expanded="true" :aria-label='t("rolePermToggle", "展开 / 收起子项")'><span class="caret"></span></x-button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}
         <label class="perm-label">
             {{if n.Grantable}}<input type="checkbox" class="perm-box" name="menu_ids" value="{{n.ID}}" data-perm-node data-id="{{n.ID}}" data-parent="{{n.ParentID}}" data-depth="{{n.Depth}}"{{if n.Checked}} checked{{end}}{{if showInherited}}{{if n.Inherited}} disabled{{end}}{{end}}>{{end}}
             <span class="perm-title">{{n.Title}}</span>

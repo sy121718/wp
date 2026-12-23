@@ -1,6 +1,9 @@
 package admindto
 
-import "go_wp/pkg/utils"
+import (
+	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
+)
 
 // RuleItem 的 create_time / update_time 是**时刻**（unix 毫秒），
 // 显示格式由模板按当前语言与时区决定，后端不预先拼成 "2006-01-02 15:04:05"。
@@ -18,8 +21,9 @@ type RuleItem struct {
 }
 
 type RuleListResp struct {
-	Total int64      `json:"total"`
-	List  []RuleItem `json:"list"`
+	Pagination pagination.Page `json:"-"`
+	Total      int64           `json:"total"`
+	List       []RuleItem      `json:"list"`
 }
 
 type RuleDetailResp struct {

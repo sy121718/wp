@@ -148,9 +148,23 @@ func normalizeUserUintIDs(ids []uint64) []uint64 {
 // ListRolesByIDs 批量读用户角色标签（users.metadata.roles）。
 func (m *UserModel) ListRolesByIDs(ctx context.Context, ids []uint64) (map[uint64][]string, error) {
 	out := map[uint64][]string{}
-	rows, err := m.ListBasicByIDs(ctx, ids)
-	if err != nil {
-		return out, err
+	clean := normalizeUserUintIDs(ids)
+	if len(clean) == 0 {
+		return out, nil
+	}
+	var rows []*UserEntity
+	for start := 0; start < len(clean); start += userBasicBatchChunk {
+		end := start + userBasicBatchChunk
+		if end > len(clean) {
+			end = len(clean)
+		}
+		var chunk []*UserEntity
+		if err := m.DB(ctx).Select("id, metadata").
+			Where("id IN ?", clean[start:end]).
+			Find(&chunk).Error; err != nil {
+			return out, err
+		}
+		rows = append(rows, chunk...)
 	}
 	for _, r := range rows {
 		if r == nil || r.Metadata == nil {

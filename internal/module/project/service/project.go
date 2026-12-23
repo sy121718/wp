@@ -112,7 +112,7 @@ func (s *Service) Create(ctx context.Context, req *projectdto.CreateReq) (res *p
 	if name == "" || utf8.RuneCountInString(name) > 200 {
 		return nil, ErrInvalidName
 	}
-	settings, err := normalizeSettings(req.Settings)
+	settings, err := generalSettings(nil, req.Settings)
 	if err != nil {
 		return nil, err
 	}
@@ -126,7 +126,7 @@ func (s *Service) Create(ctx context.Context, req *projectdto.CreateReq) (res *p
 			initLang = lang
 		}
 	}
-	if err = s.model.Transaction(ctx, func(tx *gorm.DB) error {
+	if err = s.model.TransactionScoped(ctx, e.ID, func(tx *gorm.DB) error {
 		if cerr := s.model.CreateTx(ctx, tx, e); cerr != nil {
 			return cerr
 		}
@@ -201,18 +201,21 @@ func (s *Service) Update(ctx context.Context, req *projectdto.UpdateReq) (res *p
 	if name == "" || utf8.RuneCountInString(name) > 200 {
 		return nil, ErrInvalidName
 	}
-	settings, err := normalizeSettings(req.Settings)
+	err = s.model.Transaction(ctx, func(tx *gorm.DB) error {
+		existing, err := s.model.GetByIDForUpdateTx(ctx, tx, req.ID)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return ErrProjectNotFound
+		}
+		if err != nil {
+			return err
+		}
+		settings, err := generalSettings(existing.Settings, req.Settings)
+		if err != nil {
+			return err
+		}
+		return s.model.UpdateTx(ctx, tx, req.ID, name, settings, time.Now().UTC())
+	})
 	if err != nil {
-		return nil, err
-	}
-	existing, err := s.model.GetByID(ctx, req.ID)
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, ErrProjectNotFound
-	} else if err != nil {
-		return nil, err
-	}
-	settings = preserveModulesSettings(existing.Settings, settings)
-	if err = s.model.Update(ctx, req.ID, name, settings, time.Now().UTC()); err != nil {
 		return nil, err
 	}
 	s.invalidateProjectCache(req.ID)
@@ -223,31 +226,30 @@ func (s *Service) Update(ctx context.Context, req *projectdto.UpdateReq) (res *p
 	return toResp(e), nil
 }
 
-// preserveModulesSettings 在整份站点设置保存时保留未传入的 settings.modules 命名空间。
-func preserveModulesSettings(oldRaw, newRaw json.RawMessage) json.RawMessage {
-	if len(oldRaw) == 0 {
-		return newRaw
+// 通用设置允许回传未变化的脚本。省略时沿用锁内原值，新增、改写及大小写别名一律拒绝。
+func generalSettings(oldRaw, newRaw json.RawMessage) (json.RawMessage, error) {
+	oldObj, newObj := map[string]json.RawMessage{}, map[string]json.RawMessage{}
+	if len(oldRaw) > 0 && (json.Unmarshal(oldRaw, &oldObj) != nil || oldObj == nil) {
+		return nil, ErrInvalidSettings
 	}
-	var oldObj, newObj map[string]any
-	if json.Unmarshal(oldRaw, &oldObj) != nil || oldObj == nil {
-		return newRaw
+	if len(newRaw) > 0 && (json.Unmarshal(newRaw, &newObj) != nil || newObj == nil) {
+		return nil, ErrInvalidSettings
 	}
-	oldModules, ok := oldObj["modules"]
-	if !ok || oldModules == nil {
-		return newRaw
+	for key, val := range newObj {
+		if !strings.EqualFold(key, "headScripts") && !strings.EqualFold(key, "bodyScripts") {
+			continue
+		}
+		var prev, next *string
+		if (key != "headScripts" && key != "bodyScripts") || json.Unmarshal(oldObj[key], &prev) != nil || json.Unmarshal(val, &next) != nil || prev == nil || next == nil || *prev != *next {
+			return nil, ErrInvalidSettings
+		}
 	}
-	if json.Unmarshal(newRaw, &newObj) != nil || newObj == nil {
-		return newRaw
+	for _, key := range []string{"modules", "headScripts", "bodyScripts", "langURLMode"} {
+		if _, supplied := newObj[key]; !supplied && oldObj[key] != nil {
+			newObj[key] = oldObj[key]
+		}
 	}
-	if _, exists := newObj["modules"]; exists {
-		return newRaw
-	}
-	newObj["modules"] = oldModules
-	merged, err := json.Marshal(newObj)
-	if err != nil {
-		return newRaw
-	}
-	return merged
+	return json.Marshal(newObj)
 }
 
 func isValidModuleNamespace(ns string) bool {

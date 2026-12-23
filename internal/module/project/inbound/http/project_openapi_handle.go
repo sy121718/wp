@@ -108,7 +108,7 @@ func (h *projectOpenAPIHandle) execUpdateTheme(ctx context.Context, req *project
 		return nil, false, nil
 	}
 	if dryRun {
-		if _, perr := builder.ParseThemeSettings(req.Settings); perr != nil {
+		if _, perr := projectservice.ParseThemeSettings(req.Settings); perr != nil {
 			return nil, true, perr
 		}
 		return response.DryRunResult{

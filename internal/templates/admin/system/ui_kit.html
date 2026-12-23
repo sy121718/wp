@@ -5,65 +5,42 @@
    SSE 实时区（sse-zone + 同源的 /admin/dev/ui-kit/stream）。
    本页不做任何写操作，也不读业务数据；文案按最小必要取词（不新增词条）。
 
-   多具名插槽有两个顺序约束（与各壳的头注释一致）：
-     · header / actions → 必须在对应 open 的 yield 之前调用；
-     · footer           → 必须在对应 close / foot 的 yield 之前调用。
-   插槽内容是字符串：slot() 会转义（纯文本走它），slotRaw() 只给受信任的本站 HTML；
-   slotRaw 里出现的站点词条必须再包一层 html()（词条 item_value 运营可改，裸透传就是 XSS 面）。 *}
+   具名插槽由组件契约指定落点。 *}
 {{extends "../layout.html"}}
-{{import "../partials/card_shell.html"}}
-{{import "../partials/tabs_shell.html"}}
-{{import "../partials/modal_shell.html"}}
-{{import "../partials/list_shell.html"}}
-{{import "../partials/alert_shell.html"}}
-{{import "../partials/stat_shell.html"}}
-{{import "../partials/data_list_shell.html"}}
-{{import "../partials/dropdown_menu_shell.html"}}
-{{import "../partials/popover_shell.html"}}
-{{import "../partials/skeleton.html"}}
 {{block pageTitle()}}{{ t("uiKitTitle", "组件陈列") }}{{end}}
 {{block body()}}
 <div class="stack">
 
-    {* ===== 卡片壳三段插槽：header（标题之后）+ actions（标题行最右）+ footer（卡底）=====
-       actions / footer 里是写在本文件里的本站按钮标记（不含用户输入），故走 slotRaw；
-       标题仍走既有 title 参数，旧写法（下面两张卡）一字不改照样可用。 *}
-    {{slot("header", t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。"))}}
-    {{slotRaw("actions", sprintf(`<a class="btn btn-sm btn-ghost" href="%s">%s</a>`, "/admin/dev/ui-kit", html(t("uiKitParts", "插槽部件"))))}}
-    {{yield cardOpen(title=t("uiKitParts", "插槽部件"), hint=t("uiKitPartsHint", "cardShell / tabsShell / modalShell"))}}
-    {{yield tabsOpen(id="uikit-tabs")}}
-    {{yield tabListOpen()}}
-    {{yield tabButton(panel="uikit-panel-a", label=t("uiKitTabA", "面板 A"), active=true)}}
-    {{yield tabButton(panel="uikit-panel-b", label=t("uiKitTabB", "面板 B"))}}
-    {{yield tabListClose()}}
-    {{yield tabPanelOpen(panel="uikit-panel-a", active=true)}}
+    <x-card t:title="uiKitParts|插槽部件" t:hint="uiKitPartsHint|cardShell / tabsShell / modalShell">
+    <x-slot:header>{{t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")}}</x-slot:header>
+    <x-slot:actions><a class="btn btn-sm btn-ghost" href="/admin/dev/ui-kit">{{t("uiKitParts", "插槽部件")}}</a></x-slot:actions>
+    <x-tabs id="uikit-tabs">
+    <x-tab-list>
+    <x-tab panel="uikit-panel-a" :label='t("uiKitTabA", "面板 A")' active />
+    <x-tab panel="uikit-panel-b" :label='t("uiKitTabB", "面板 B")' />
+    </x-tab-list>
+    <x-tab-panel panel="uikit-panel-a" active>
     <p class="muted">{{ t("uiKitTabBody", "点按钮或按左右方向键切换，焦点留在标签上。") }}</p>
-    {{yield tabPanelClose()}}
-    {{yield tabPanelOpen(panel="uikit-panel-b")}}
+    </x-tab-panel>
+    <x-tab-panel panel="uikit-panel-b">
     <p class="muted">{{ t("uiKitTabBody", "点按钮或按左右方向键切换，焦点留在标签上。") }}</p>
-    {{yield tabPanelClose()}}
-    {{yield tabsClose()}}
+    </x-tab-panel>
+    </x-tabs>
     <div class="form-row">
-        <button type="button" class="btn" data-modal-open="uikit-modal">{{ t("uiKitModalOpen", "打开示例弹窗") }}</button>
-        <button type="button" class="btn" data-toggle-target="#uikit-detail" aria-expanded="false">{{ t("uiKitToggle", "展开明细") }}</button>
-        <button type="button" class="btn" data-copy="#uikit-copy-value" data-copy-done="{{ t("uiKitCopied", "已复制") }}">{{ t("uiKitCopy", "复制编号") }}</button>
+        <x-button data-modal-open="uikit-modal">{{ t("uiKitModalOpen", "打开示例弹窗") }}</x-button>
+        <x-button data-toggle-target="#uikit-detail" aria-expanded="false">{{ t("uiKitToggle", "展开明细") }}</x-button>
+        <x-button data-copy="#uikit-copy-value" :data-copy-done='t("uiKitCopied", "已复制")'>{{ t("uiKitCopy", "复制编号") }}</x-button>
         <input class="form-input" id="uikit-copy-value" readonly value="UI-KIT-DEMO-0042">
     </div>
     <div id="uikit-detail" hidden>
         <p class="muted">{{ t("uiKitToggle", "展开明细") }}</p>
     </div>
-    {{slotRaw("footer", sprintf(`<button type="button" class="btn btn-sm" data-modal-open="uikit-modal">%s</button>`, html(t("uiKitModalOpen", "打开示例弹窗"))))}}
-    {{yield cardClose()}}
+    <x-slot:footer><x-button class="btn btn-sm" data-modal-open="uikit-modal">{{t("uiKitModalOpen", "打开示例弹窗")}}</x-button></x-slot:footer>
+    </x-card>
 
-    {* ===== 列表壳三段插槽：actions（标题行最右）+ toolbar（统一工具栏左侧）+ footer（卡底）=====
-       引擎进 block 时认领并清空待领插槽，所以 toolbar 必须写在 listCardOpen 之后、
-       listCardTools 之前；写在 open 之前会被 open 吞掉。
-       表头与单元格只用 <code> 里的插槽名（标识符，不是文案），不新增词条。 *}
-    {{slotRaw("actions", sprintf(`<a class="btn btn-sm" href="%s">%s</a>`, "/admin/dev/ui-kit", html(t("uiKitTitle", "组件陈列"))))}}
-    {{yield listCardOpen(title=t("uiKitParts", "插槽部件"))}}
-    {{slotRaw("toolbar", sprintf(`<button type="button" class="list-tool-btn" data-toggle-target="#uikit-detail" aria-expanded="false">%s</button>`, html(t("uiKitToggle", "展开明细"))))}}
-    {{yield listCardTools()}}
-    {{yield listCardHeadClose()}}
+    <x-list-card t:title="uiKitParts|插槽部件">
+    <x-slot:actions><a class="btn btn-sm" href="/admin/dev/ui-kit">{{t("uiKitTitle", "组件陈列")}}</a></x-slot:actions>
+    <x-slot:toolbar><x-button class="list-tool-btn" data-toggle-target="#uikit-detail" aria-expanded="false">{{t("uiKitToggle", "展开明细")}}</x-button></x-slot:toolbar>
     <div class="table-wrap" tabindex="0">
         <table class="data-table">
             <thead>
@@ -77,11 +54,10 @@
             </tbody>
         </table>
     </div>
-    {{slotRaw("footer", sprintf(`<span class="text-mute text-sm">%s</span>`, html(t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。"))))}}
-    {{yield listCardClose()}}
+    <x-slot:footer><span class="text-mute text-sm">{{t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")}}</span></x-slot:footer>
+    </x-list-card>
 
-    {* 旧写法（无插槽）：title / hint 参数语义未变，header 照常只在有标题时渲染。 *}
-    {{yield cardOpen(title=t("uiKitControls", "声明式微控件"))}}
+    <x-card :title='t("uiKitControls", "声明式微控件")'>
     <form class="stack" data-dirty-guard>
         <label class="form-label" for="uikit-note">{{ t("uiKitDirty", "未保存改动守卫") }}</label>
         <input class="form-input" id="uikit-note" name="note" value="">
@@ -91,73 +67,71 @@
             <strong data-check-count data-check-count-label="{{ t("uiKitChecked", "已选 {n} 项") }}" data-check-count-hide-zero></strong>
         </div>
     </form>
-    {{yield cardClose()}}
+    </x-card>
 
-    {{yield cardOpen(title=t("uiKitStream", "SSE 实时区"))}}
+    <x-card :title='t("uiKitStream", "SSE 实时区")'>
     <div class="stack" data-sse-zone="{{.StreamURL}}" data-sse-event="progress" data-sse-state="connecting">
         <div class="progress" data-sse-progress role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div class="progress-bar" data-sse-progress-fill></div>
         </div>
         <p class="muted" data-sse-progress-label>{{ t("uiKitStreamHint", "收到进度帧时更新百分比与标签。") }}</p>
     </div>
-    {{yield cardClose()}}
+    </x-card>
 
-    {{yield cardOpen(title=t("uiKitAlert", "语义提示"))}}
+    <x-card :title='t("uiKitAlert", "语义提示")'>
     <div class="stack">
-        {{yield alertOpen(tone="info", title=t("uiKitAlert", "语义提示"))}}
+        <x-alert tone="info" :title='t("uiKitAlert", "语义提示")'>
         <p>{{ t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。") }}</p>
-        {{slotRaw("actions", sprintf(`<a class="btn btn-sm" href="%s">%s</a>`, "/admin/dev/ui-kit", html(t("uiKitTitle", "组件陈列"))))}}
-        {{yield alertClose()}}
-        {{yield alertOpen(tone="success", title="OK", live="polite")}}
+        <x-slot:actions><a class="btn btn-sm" href="/admin/dev/ui-kit">{{t("uiKitTitle", "组件陈列")}}</a></x-slot:actions>
+        </x-alert>
+        <x-alert tone="success" title="OK" live="polite">
         <p>info / success / warning / danger</p>
-        {{yield alertClose()}}
+        </x-alert>
     </div>
-    {{yield cardClose()}}
+    </x-card>
 
-    {{yield cardOpen(title=t("uiKitStat", "指标概览"))}}
-    {{yield statGridOpen(cols="three")}}
-        {{yield statCard(label=t("uiKitStat", "指标概览"), value="1,284", delta="+12.4%", deltaTone="up", note=t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。"))}}
-        {{yield statCard(label=t("uiKitParts", "插槽部件"), value="54", delta="0%", deltaTone="flat")}}
-        {{yield statCard(label=t("uiKitDataList", "详情键值"), value="99.9%", delta="-0.2%", deltaTone="down", href="/admin/dev/ui-kit")}}
-    {{yield statGridClose()}}
-    {{yield cardClose()}}
+    <x-card :title='t("uiKitStat", "指标概览")'>
+    <x-stat-grid cols="three">
+        <x-stat :label='t("uiKitStat", "指标概览")' value="1,284" delta="+12.4%" deltaTone="up" :note='t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")' />
+        <x-stat :label='t("uiKitParts", "插槽部件")' value="54" delta="0%" deltaTone="flat" />
+        <x-stat :label='t("uiKitDataList", "详情键值")' value="99.9%" delta="-0.2%" deltaTone="down" href="/admin/dev/ui-kit" />
+    </x-stat-grid>
+    </x-card>
 
-    {{yield cardOpen(title=t("uiKitDataList", "详情键值"))}}
-    {{yield dataListOpen(density="compact", bordered=true)}}
-        {{yield dataListItem(label="stat_shell", value="statGridOpen / statCard")}}
-        {{yield dataListItemOpen(label="alert_shell")}}
+    <x-card :title='t("uiKitDataList", "详情键值")'>
+    <x-data-list density="compact" bordered>
+        <x-data-item label="stat_shell" value="statGridOpen / statCard" />
+        <x-data-cell label="alert_shell">
             {{badge("info", "info / success / warning / danger")}}
-        {{yield dataListItemClose()}}
-        {{yield dataListItem(label="data_list_shell", value="dataListOpen / dataListItem / dataListItemOpen", wide=true)}}
-    {{yield dataListClose()}}
-    {{yield cardClose()}}
+        </x-data-cell>
+        <x-data-item label="data_list_shell" value="dataListOpen / dataListItem / dataListItemOpen" wide />
+    </x-data-list>
+    </x-card>
 
-    {{yield cardOpen(title=t("uiKitDropdown", "操作菜单"))}}
+    <x-card :title='t("uiKitDropdown", "操作菜单")'>
     <div class="form-row">
-        {{yield dropdownOpen(id="uikit-dropdown", label=t("uiKitDropdown", "操作菜单"))}}
-            {{yield dropdownItem(label=t("uiKitParts", "插槽部件"), href="/admin/dev/ui-kit")}}
-            {{yield dropdownSep()}}
-            {{yield dropdownItem(label=t("uiKitTitle", "组件陈列"), danger=true)}}
-        {{yield dropdownClose()}}
-        {{yield popoverOpen(id="uikit-popover", label=t("uiKitPopover", "轻量浮层"), title=t("uiKitPopover", "轻量浮层"))}}
+        <x-dropdown id="uikit-dropdown" :label='t("uiKitDropdown", "操作菜单")'>
+            <x-dropdown-item :label='t("uiKitParts", "插槽部件")' href="/admin/dev/ui-kit" />
+            <x-dropdown-separator />
+            <x-dropdown-item :label='t("uiKitTitle", "组件陈列")' danger />
+        </x-dropdown>
+        <x-popover id="uikit-popover" :label='t("uiKitPopover", "轻量浮层")' :title='t("uiKitPopover", "轻量浮层")'>
             <p>{{ t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。") }}</p>
-        {{yield popoverClose()}}
+        </x-popover>
     </div>
-    {{yield cardClose()}}
+    </x-card>
 
-    {{yield cardOpen(title=t("uiKitSkeleton", "加载骨架"))}}
+    <x-card :title='t("uiKitSkeleton", "加载骨架")'>
     <div class="stack">
-        {{yield skeletonCard(lines=3)}}
+        <x-skeleton :lines='3' />
     </div>
-    {{yield cardClose()}}
+    </x-card>
 </div>
 
-{* 弹窗壳两段插槽：header 落在标题旁，footer 落在底栏按钮之前（都在 yield 之前写入）。 *}
-{{slot("header", t("uiKitPartsHint", "cardShell / tabsShell / modalShell"))}}
-{{yield modalOpen(id="uikit-modal", title=t("uiKitParts", "插槽部件"))}}
+<x-modal id="uikit-modal" t:title="uiKitParts|插槽部件">
+<x-slot:header>{{t("uiKitPartsHint", "cardShell / tabsShell / modalShell")}}</x-slot:header>
 <p class="muted">{{ t("uiKitPartsHint", "cardShell / tabsShell / modalShell") }}</p>
-{{slot("footer", t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。"))}}
-{{yield modalFoot()}}
-<button type="button" class="btn" data-modal-close>{{ t("wbActionClose", "关闭") }}</button>
-{{yield modalClose()}}
+<x-slot:footer>{{t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")}}</x-slot:footer>
+<x-slot:foot><x-button data-modal-close>{{ t("wbActionClose", "关闭") }}</x-button></x-slot:foot>
+</x-modal>
 {{end}}

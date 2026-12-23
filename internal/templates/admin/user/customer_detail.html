@@ -5,8 +5,6 @@
      · .kv 的每对「标签 + 值」包进 .kv-item，网格才对得上（裸 dt/dd 会被拆成两格）。 *}
 {* Jet 方言：extends 相对本目录；range 用 range 关键字；可能缺键的 map 用 ["key"] 索引访问。 *}
 {{extends "../layout.html"}}
-{{import "../partials/badge_shell.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{import "components/customer_badges.html"}}
 {{block pageTitle()}}{{ t("custDtlHeading", "客户详情") }}{{end}}
 {{block body()}}
@@ -85,16 +83,16 @@
             </select>
         </form>
         {{else}}
-        <p>{{yield badgeOpen(tone="mute")}}{{range _, p := .Projects}}{{p.Name}}{{end}}{{yield badgeClose()}}</p>
+        <p><x-badge tone="mute">{{range _, p := .Projects}}{{p.Name}}{{end}}</x-badge></p>
         {{end}}
         {{end}}
         {{if .SummaryFailed}}
         <p class="hint">{{ t("custOrdSumFail", "订单摘要暂时读不出来 —— 客户资料本身不受影响，可以稍后重新打开本页。") }}</p>
         {{else if not .HasProjects}}
-        {{yield emptyStateOpen()}}
+        <x-empty>
             <p class="empty-title">{{ t("custOrdNoProj", "还没有站点工程") }}</p>
             <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{ t("custOrdProjLink", "页面管理") }}</a></div>
-        {{yield emptyStateClose()}}
+        </x-empty>
         {{else if .HasSummary}}
         <div class="action-row">
             {{badge("mute", sprintf("%v%v", t("custOrdNumLead", "订单数 "), .OrderCount))}}
@@ -124,7 +122,9 @@
            两个键都由 Go 侧恒设（applyCustomerMembership），所以直接参与 if 判断是安全的；
            取词走 t(key, 兜底) —— 服务端只交事实，不再在 Go 里拼句子。 *}
         {{if .HasMembershipNotice}}
-        <p class="hint">{{ t(.MembershipNoticeKey, .MembershipNoticeFallback) }}</p>
+        {{noticeFallback := t("uiInternalErr", "系统内部错误，请稍后重试")}}
+        {{if .MembershipNoticeFallback && .MembershipNoticeFallback != .MembershipNoticeKey}}{{noticeFallback = .MembershipNoticeFallback}}{{end}}
+        <p class="hint">{{t(.MembershipNoticeKey, noticeFallback)}}{{if .MembershipNoticeDetail}}{{if lang == "zh-CN"}}：{{else}}: {{end}}{{.MembershipNoticeDetail}}{{end}}</p>
         {{else if isset(.HasMembership) && .HasMembership}}
         <dl class="kv">
             <div class="kv-item">
@@ -187,6 +187,16 @@
             {{ t("custAccNotLock", "该账号当前没有被锁定") }}
             {{if .LoginFailureCount}}{{ t("custFailLead", "（但还有 ") }}{{.LoginFailureCount}}{{ t("custFailTail", " 次未清零的失败计数：客户再错几次就会进入锁定，可以点「解除锁定」把它清零）") }}{{end}}{{ t("custDtlPeriod", "。") }}
         </p>
+        {{if .LoginFailureCount}}
+        <form data-write hx-post="/api/customer/unlock" hx-target="find [data-write-result]" hx-swap="innerHTML"
+              hx-sync="this:drop" data-write-reload class="form-inline">
+ <div data-write-result></div>
+ <p data-write-status role="status" aria-live="polite"></p>
+            {{csrfField()}}
+            <input type="hidden" name="customerId" value="{{.ID}}">
+            <button data-requires-js hidden type="submit" class="btn">{{ t("custDtlUnlock", "解除锁定") }}</button>
+        </form>
+        {{end}}
         {{end}}
         {{end}}
     </section>

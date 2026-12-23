@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	webhookdto "go_wp/internal/module/webhook/dto"
 	webhookenums "go_wp/internal/module/webhook/enums"
@@ -13,17 +14,40 @@ import (
 	"gorm.io/gorm"
 )
 
+const (
+	maxWebhookEventTypeRunes   = 128
+	maxWebhookTargetURLRunes   = 1024
+	maxWebhookSecretCipherLen  = 512
+	maxWebhookDescriptionRunes = 512
+)
+
+func isValidEndpointStatus(status int) bool {
+	return status == webhookenums.EndpointStatusDisabled || status == webhookenums.EndpointStatusEnabled
+}
+
 func (s *Service) CreateEndpoint(ctx context.Context, req *webhookdto.SaveEndpointReq) (item *webhookdto.EndpointItem, err error) {
 	eventType := strings.TrimSpace(req.EventType)
 	if eventType == "" {
 		return nil, webhookenums.Err(webhookenums.ErrEventTypeRequired)
 	}
+	if utf8.RuneCountInString(eventType) > maxWebhookEventTypeRunes {
+		return nil, webhookenums.Err(webhookenums.ErrInvalidParam)
+	}
 	targetURL := strings.TrimSpace(req.TargetURL)
 	if targetURL == "" {
 		return nil, webhookenums.Err(webhookenums.ErrTargetURLRequired)
 	}
+	if utf8.RuneCountInString(targetURL) > maxWebhookTargetURLRunes {
+		return nil, webhookenums.Err(webhookenums.ErrInvalidParam)
+	}
 	if verr := validateWebhookURL(targetURL); verr != nil {
 		return nil, verr
+	}
+	if utf8.RuneCountInString(req.Description) > maxWebhookDescriptionRunes {
+		return nil, webhookenums.Err(webhookenums.ErrInvalidParam)
+	}
+	if req.Status != nil && !isValidEndpointStatus(*req.Status) {
+		return nil, webhookenums.Err(webhookenums.ErrInvalidParam)
 	}
 	if req.Secret == "" {
 		return nil, webhookenums.Err(webhookenums.ErrSecretRequired)
@@ -31,6 +55,9 @@ func (s *Service) CreateEndpoint(ctx context.Context, req *webhookdto.SaveEndpoi
 	cipher, cerr := s.encryptSecret(req.Secret)
 	if cerr != nil {
 		return nil, cerr
+	}
+	if len(cipher) > maxWebhookSecretCipherLen {
+		return nil, webhookenums.Err(webhookenums.ErrInvalidParam)
 	}
 	now := time.Now()
 	e := &webhookmodel.WebhookEndpointEntity{
@@ -64,15 +91,24 @@ func (s *Service) UpdateEndpoint(ctx context.Context, req *webhookdto.SaveEndpoi
 
 	fields := map[string]any{"update_time": time.Now()}
 	if et := strings.TrimSpace(req.EventType); et != "" {
+		if utf8.RuneCountInString(et) > maxWebhookEventTypeRunes {
+			return nil, webhookenums.Err(webhookenums.ErrInvalidParam)
+		}
 		fields["event_type"] = et
 	}
 	if u := strings.TrimSpace(req.TargetURL); u != "" {
+		if utf8.RuneCountInString(u) > maxWebhookTargetURLRunes {
+			return nil, webhookenums.Err(webhookenums.ErrInvalidParam)
+		}
 		if verr := validateWebhookURL(u); verr != nil {
 			return nil, verr
 		}
 		fields["target_url"] = u
 	}
 	if req.Description != "" {
+		if utf8.RuneCountInString(req.Description) > maxWebhookDescriptionRunes {
+			return nil, webhookenums.Err(webhookenums.ErrInvalidParam)
+		}
 		fields["description"] = req.Description
 	}
 	if req.Secret != "" {
@@ -80,9 +116,15 @@ func (s *Service) UpdateEndpoint(ctx context.Context, req *webhookdto.SaveEndpoi
 		if cerr != nil {
 			return nil, cerr
 		}
+		if len(cipher) > maxWebhookSecretCipherLen {
+			return nil, webhookenums.Err(webhookenums.ErrInvalidParam)
+		}
 		fields["secret_cipher"] = cipher
 	}
 	if req.Status != nil {
+		if !isValidEndpointStatus(*req.Status) {
+			return nil, webhookenums.Err(webhookenums.ErrInvalidParam)
+		}
 		fields["status"] = *req.Status
 	}
 	if uerr := s.m.UpdateEndpoint(ctx, req.ID, fields); uerr != nil {

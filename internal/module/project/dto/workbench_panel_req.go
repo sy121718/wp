@@ -21,7 +21,7 @@ type SeoScorePanelReq struct {
 
 // GlobalPanelReq 是全局主题面板的显式 JSON 输入：主题标识 + 该主题的设置对象。
 type GlobalPanelReq struct {
-	ThemeID  string          `json:"themeId"`
-	ProjectID string         `json:"projectId"`
-	Settings json.RawMessage `json:"settings"`
+	ThemeID   string          `json:"themeId"`
+	ProjectID string          `json:"projectId"`
+	Settings  json.RawMessage `json:"settings"`
 }

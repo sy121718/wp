@@ -3,6 +3,7 @@ package adminmodel
 import (
 	"context"
 	"database/sql"
+	"go_wp/pkg/pagination"
 	"time"
 
 	"gorm.io/gorm"
@@ -138,10 +139,7 @@ func (m *SysRuleModel) ListPage(ctx context.Context, f RuleListFilter) (int64, [
 	if limit <= 0 {
 		limit = 1
 	}
-	page := f.Page
-	if page <= 0 {
-		page = 1
-	}
+	page := pagination.ClampPage(f.Page, limit, total)
 	var list []SysRuleEntity
 	err := query.Order("id DESC").Offset((page - 1) * limit).Limit(limit).Find(&list).Error
 	return total, list, err

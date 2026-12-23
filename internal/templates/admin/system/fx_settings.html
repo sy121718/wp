@@ -1,6 +1,5 @@
 {* admin/system/fx_settings.html — 「币种与汇率」设置页：三张卡片（同步参数 / 汇率历史 / 同步日志与待确认）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("fxTitle", "币种与汇率") }}{{end}}
 {{block body()}}
 {{canSaveSettings := canAccess("/api/fx/settings/save", "POST")}}
@@ -30,14 +29,14 @@
 
     {* 三块内容按「先定规则、再看历史、最后查日志」的顺序分页签：
        同步参数是决策，历史与日志是证据，把它们竖着摊开会让首屏只有表单。 *}
-    {{yield tabsOpen(id="fx-tabs")}}
-    {{yield tabListOpen()}}
-    {{yield tabButton(panel="fx-rules", label=t("fxTabRules", "同步规则"), active=true)}}
-    {{yield tabButton(panel="fx-rates", label=t("fxTabRates", "汇率历史"))}}
-    {{yield tabButton(panel="fx-logs", label=t("fxTabLogs", "同步与变更日志"))}}
-    {{yield tabListClose()}}
+    <x-tabs id="fx-tabs">
+    <x-tab-list>
+    <x-tab panel="fx-rules" :label='t("fxTabRules", "同步规则")' active />
+    <x-tab panel="fx-rates" :label='t("fxTabRates", "汇率历史")' />
+    <x-tab panel="fx-logs" :label='t("fxTabLogs", "同步与变更日志")' />
+    </x-tab-list>
 
-    {{yield tabPanelOpen(panel="fx-rules", active=true)}}
+    <x-tab-panel panel="fx-rules" active>
     {* 卡片 1：主币种与自动同步参数 *}
     <section class="card card-body">
         <h2 class="card-title">{{ t("fxCardSync", "主币种与自动同步") }}</h2>
@@ -71,17 +70,17 @@
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="fx-provider">{{ t("fxProvider", "汇率提供方") }}</label>
-                    <input class="form-input" id="fx-provider" type="text" name="provider" value="{{st.Provider}}" autocomplete="off" maxlength="32">
+                    <x-input id="fx-provider" type="text" name="provider" :value='st.Provider' autocomplete="off" maxlength="32" />
                     <p class="hint">{{ t("fxProvHint", "自动同步使用的汇率来源；当前内置 ecb（欧洲央行）。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="fx-dev">{{ t("fxDeviation", "偏离阈值（%）") }}</label>
-                    <input class="form-input" id="fx-dev" type="number" name="deviationThresholdPct" value="{{st.DeviationThresholdPct}}" min="1" max="100" step="1">
+                    <x-input id="fx-dev" type="number" name="deviationThresholdPct" :value='st.DeviationThresholdPct' min="1" max="100" step="1" />
                     <p class="hint">{{ t("fxDevHint", "新汇率相对上一条偏离超过该值时暂不入表，转待人工确认。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="fx-stale">{{ t("fxStaleDays", "过期告警天数") }}</label>
-                    <input class="form-input" id="fx-stale" type="number" name="staleAlertDays" value="{{st.StaleAlertDays}}" min="0" step="1">
+                    <x-input id="fx-stale" type="number" name="staleAlertDays" :value='st.StaleAlertDays' min="0" max="3650" step="1" />
                     <p class="hint">{{ t("fxStaleHint", "最新汇率生效超过该天数视为过期并提示；0 表示不提示。") }}</p>
                 </div>
                 <div class="form-field">
@@ -97,8 +96,8 @@
         </form>
     </section>
 
-    {{yield tabPanelClose()}}
-    {{yield tabPanelOpen(panel="fx-rates")}}
+    </x-tab-panel>
+    <x-tab-panel panel="fx-rates">
     {* 卡片 2：汇率历史（只读）+ 手工新增 *}
     <section class="card card-body">
         <div class="list-card-head">
@@ -138,8 +137,8 @@
     </section>
 
     {* 卡片 3：同步日志与待人工确认 *}
-    {{yield tabPanelClose()}}
-    {{yield tabPanelOpen(panel="fx-logs")}}
+    </x-tab-panel>
+    <x-tab-panel panel="fx-logs">
     <section class="card card-body">
         <h2 class="card-title">{{ t("fxLogs", "同步日志与待确认") }}</h2>
         <div class="table-wrap table-scroll" tabindex="0">
@@ -222,7 +221,7 @@
         </ul>
         {{end}}
     </section>
-    {{yield tabPanelClose()}}
-    {{yield tabsClose()}}
+    </x-tab-panel>
+    </x-tabs>
 </div>
 {{end}}

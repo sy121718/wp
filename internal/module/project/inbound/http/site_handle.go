@@ -32,7 +32,7 @@ func (h *SiteHandle) List(c *web.Ctx) {
 	}
 	sites, err := h.svc.ListSites(c.Request().Context(), projectID)
 	if err != nil {
-		projectError(c, err)
+		view.FailScene(c, projectErrScene, err)
 		return
 	}
 	response.Success(c, sites)
@@ -47,7 +47,7 @@ func (h *SiteHandle) Get(c *web.Ctx) {
 	}
 	site, err := h.svc.GetSite(c.Request().Context(), projectID, siteID)
 	if err != nil {
-		projectError(c, err)
+		view.FailScene(c, projectErrScene, err)
 		return
 	}
 	response.Success(c, site)
@@ -61,7 +61,7 @@ func (h *SiteHandle) Create(c *web.Ctx) {
 	}
 	site, err := h.svc.CreateSite(c.Request().Context(), req)
 	if err != nil {
-		projectError(c, err)
+		view.FailScene(c, projectErrScene, err)
 		return
 	}
 	response.Success(c, site)
@@ -75,7 +75,7 @@ func (h *SiteHandle) ApplyAppearance(c *web.Ctx) {
 	}
 	site, err := h.svc.ApplyAppearance(c.Request().Context(), req)
 	if err != nil {
-		projectError(c, err)
+		view.FailScene(c, projectErrScene, err)
 		return
 	}
 	response.Success(c, site)
@@ -89,7 +89,7 @@ func (h *SiteHandle) Activate(c *web.Ctx) {
 		return
 	}
 	if err := h.svc.ActivateSite(c.Request().Context(), projectID, siteID); err != nil {
-		projectError(c, err)
+		view.FailScene(c, projectErrScene, err)
 		return
 	}
 	response.Success(c, map[string]bool{"ok": true})
@@ -103,7 +103,7 @@ func (h *SiteHandle) Disable(c *web.Ctx) {
 		return
 	}
 	if err := h.svc.DisableSite(c.Request().Context(), projectID, siteID); err != nil {
-		projectError(c, err)
+		view.FailScene(c, projectErrScene, err)
 		return
 	}
 	response.Success(c, map[string]bool{"ok": true})
@@ -117,7 +117,7 @@ func (h *SiteHandle) SetDefault(c *web.Ctx) {
 		return
 	}
 	if err := h.svc.SetDefaultSite(c.Request().Context(), projectID, siteID); err != nil {
-		projectError(c, err)
+		view.FailScene(c, projectErrScene, err)
 		return
 	}
 	response.Success(c, map[string]bool{"ok": true})
@@ -131,7 +131,7 @@ func (h *SiteHandle) DeleteDraft(c *web.Ctx) {
 		return
 	}
 	if err := h.svc.DeleteDraftSite(c.Request().Context(), projectID, siteID); err != nil {
-		projectError(c, err)
+		view.FailScene(c, projectErrScene, err)
 		return
 	}
 	response.Success(c, map[string]bool{"ok": true})
@@ -144,7 +144,7 @@ func (h *SiteHandle) BindDomain(c *web.Ctx) {
 		return
 	}
 	if err := h.svc.BindDomain(c.Request().Context(), req); err != nil {
-		projectError(c, err)
+		view.FailScene(c, projectErrScene, err)
 		return
 	}
 	response.Success(c, map[string]bool{"ok": true})
@@ -152,7 +152,7 @@ func (h *SiteHandle) BindDomain(c *web.Ctx) {
 
 func (h *SiteHandle) VerifyDomain(c *web.Ctx) {
 	if err := h.svc.VerifyDomainDNS(c.Request().Context(), queryParam(c, "projectId"), c.Param("id"), c.Param("domain"), nil); err != nil {
-		projectError(c, err)
+		view.FailScene(c, projectErrScene, err)
 		return
 	}
 	response.Success(c, map[string]bool{"verified": true})
@@ -160,7 +160,7 @@ func (h *SiteHandle) VerifyDomain(c *web.Ctx) {
 
 func (h *SiteHandle) UnbindDomain(c *web.Ctx) {
 	if err := h.svc.UnbindDomain(c.Request().Context(), queryParam(c, "projectId"), c.Param("id"), c.Param("domain")); err != nil {
-		projectError(c, err)
+		view.FailScene(c, projectErrScene, err)
 		return
 	}
 	response.Success(c, map[string]bool{"ok": true})

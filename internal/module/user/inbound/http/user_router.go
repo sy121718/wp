@@ -301,7 +301,7 @@ func setupCustomerPages(pages *web.Router,
 	pages.GET("/customers",
 		mw.PageAuthz("/api/customer/list"),
 		h.CustomersPage).Name("admin.user.customers")
-	pages.GET("/customers/export",
+	pages.Stream().GET("/customers/export",
 		mw.PageAuthz("/api/user/customer/export"),
 		h.CustomersExport).Name("admin.user.customersExport")
 

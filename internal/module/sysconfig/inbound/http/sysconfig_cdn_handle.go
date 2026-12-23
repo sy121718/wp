@@ -78,25 +78,51 @@ func (h *AdminHandle) attachCDNSaveInput(ctx context.Context, req *sysconfigdto.
 	if !hasCDNInput(req) {
 		return 0, nil
 	}
-	ver := req.CDNVersion
-	if mgr, ok := h.svc.(cdnManager); ok && ver <= 0 {
-		if err := mgr.EnsureCDNGroup(ctx); err != nil {
-			return http.StatusInternalServerError, err
-		}
-	}
 	cur, err := h.svc.GetGroup(ctx, groupCDN)
 	if err != nil {
+		if req.CDNVersion <= 0 {
+			return http.StatusBadRequest, facing.WithStatus(sysconfigenums.Err(sysconfigenums.ErrVersionRequired), http.StatusBadRequest)
+		}
 		return http.StatusInternalServerError, err
-	}
-	if ver <= 0 {
-		ver = cur.Version
 	}
 	vals, status, verr := h.buildCDNValues(req, cur.Data)
 	if verr != nil {
 		return status, verr
 	}
-	saveInputs[groupCDN] = saveGroupInput{version: ver, values: vals}
+	// 无实际字段变化且未显式提交/清空 Token 时跳过 cdn 写入，避免保存语言/交易/外观时误升版 cdn 行覆盖 config.yaml。
+	if strings.TrimSpace(req.CDNCFAPIToken) == "" && !isFormChecked(req.CDNCFClearToken) && cdnValuesMatchCurrent(cur.Data, vals) {
+		return 0, nil
+	}
+	if req.CDNVersion <= 0 {
+		return http.StatusBadRequest, facing.WithStatus(sysconfigenums.Err(sysconfigenums.ErrVersionRequired), http.StatusBadRequest)
+	}
+	saveInputs[groupCDN] = saveGroupInput{version: req.CDNVersion, values: vals}
 	return 0, nil
+}
+
+func cdnValuesMatchCurrent(cur map[string]any, next map[string]string) bool {
+	curEdge, _ := cur["edge_max_age"].(string)
+	if strings.TrimSpace(curEdge) == "" {
+		curEdge = "0"
+	}
+	curEnabled, _ := cur["cf_enabled"].(string)
+	if strings.TrimSpace(curEnabled) == "" {
+		curEnabled = "false"
+	}
+	curEnabled = strconv.FormatBool(strings.EqualFold(strings.TrimSpace(curEnabled), "true"))
+	curZoneID, _ := cur["cf_zone_id"].(string)
+	curZoneMap, _ := cur["cf_zone_map"].(string)
+	curScheme, _ := cur["cf_scheme"].(string)
+	curDebounce, _ := cur["cf_debounce"].(string)
+	if strings.TrimSpace(curDebounce) == "" {
+		curDebounce = "1s"
+	}
+	return strings.TrimSpace(curEdge) == next["edge_max_age"] &&
+		curEnabled == next["cf_enabled"] &&
+		strings.TrimSpace(curZoneID) == next["cf_zone_id"] &&
+		strings.TrimSpace(curZoneMap) == next["cf_zone_map"] &&
+		strings.ToLower(strings.TrimSpace(curScheme)) == next["cf_scheme"] &&
+		strings.TrimSpace(curDebounce) == next["cf_debounce"]
 }
 
 func (h *AdminHandle) buildCDNValues(req *sysconfigdto.SystemSaveReq, current map[string]any) (map[string]string, int, error) {

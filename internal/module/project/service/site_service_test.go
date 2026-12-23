@@ -1,6 +1,7 @@
 package projectservice
 
 import (
+	"context"
 	"testing"
 
 	projectdto "go_wp/internal/module/project/dto"
@@ -126,5 +127,36 @@ func TestStripThemeSourceIDs(t *testing.T) {
 	}
 	if _, exists := m["colors"]; !exists {
 		t.Fatalf("colors must be preserved")
+	}
+}
+
+func TestHostRegistryOlderLoadCannotLiftRevoke(t *testing.T) {
+	const host = "old.example.org"
+	r := NewHostRegistry()
+	entries := map[string]projectdto.HostBinding{host: {SiteID: "old"}}
+	r.Replace(0, entries)
+	ctx := context.Background()
+	if err := r.Reload(ctx, func(context.Context) (map[string]projectdto.HostBinding, error) {
+		r.Revoke(host)
+		r.finishRevocation(true, host)
+		return entries, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := r.ResolveHost(host); ok {
+		t.Fatal("变更之前开始的刷新不得解除屏障")
+	}
+	r.Revoke(host)
+	if err := r.Reload(ctx, func(context.Context) (map[string]projectdto.HostBinding, error) {
+		return map[string]projectdto.HostBinding{host: {SiteID: "new"}}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := r.ResolveHost(host); ok {
+		t.Fatal("新事务仍持有撤销屏障")
+	}
+	r.Unrevoke(host)
+	if b, ok := r.ResolveHost(host); !ok || b.SiteID != "new" {
+		t.Fatal("回滚后应只解析到新站点")
 	}
 }

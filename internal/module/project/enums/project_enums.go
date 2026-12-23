@@ -3,11 +3,25 @@ package projectenums
 import "go_wp/pkg/facing"
 
 const (
+	ErrSiteCodeUsed = "ErrSiteCodeUsed"
+	ErrDomainTaken  = "ErrDomainTaken"
+	ErrSiteLang     = "ErrSiteLang"
+	ErrSitePrimary  = "ErrSitePrimary"
+	ErrSiteDefault  = "ErrSiteDefault"
+	ErrSiteDraft    = "ErrSiteDraft"
+	ErrSiteStale    = "ErrSiteStale"
+	ErrDomainStale  = "ErrDomainStale"
+	ErrDomainName   = "ErrDomainName"
+	ErrDomainTXT    = "ErrDomainTXT"
+)
+
+const (
 	ErrProjectNotFound = "ErrProjMissing"
 	ErrInvalidSettings = "ErrBadSettings"
 	ErrInvalidName     = "ErrInvalidName"
 
-	ErrInvalidParam = "ErrInvalidParam"
+	ErrInvalidParam   = "ErrInvalidParam"
+	ErrDomainConflict = "httpConflict"
 
 	ErrProjectInternal = "ErrProjInternal"
 

@@ -14,6 +14,10 @@ import (
 	"gorm.io/gorm"
 )
 
+func domainCanServe(verifyStatus, applyState string) bool {
+	return verifyStatus == projectdto.DomainVerifyVerified && applyState != projectdto.DomainApplyRevoked
+}
+
 func salesModeFromSettings(raw json.RawMessage) string {
 	if len(raw) == 0 {
 		return ""
@@ -67,7 +71,7 @@ func LoadHostBindings(ctx context.Context, db *gorm.DB, siteHTTPS bool) (map[str
 			}
 			primaryBySite := make(map[string]string, len(sites))
 			for _, d := range domains {
-				if d.IsPrimary {
+				if d.IsPrimary && domainCanServe(d.VerifyStatus, d.ApplyState) {
 					primaryBySite[d.SiteID] = d.Domain
 				}
 			}
@@ -76,10 +80,7 @@ func LoadHostBindings(ctx context.Context, db *gorm.DB, siteHTTPS bool) (map[str
 				if !ok {
 					continue
 				}
-				if d.VerifyStatus != projectdto.DomainVerifyVerified {
-					continue
-				}
-				if d.ApplyState == projectdto.DomainApplyRevoked {
+				if !domainCanServe(d.VerifyStatus, d.ApplyState) {
 					continue
 				}
 				primary := primaryBySite[d.SiteID]

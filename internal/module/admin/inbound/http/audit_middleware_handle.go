@@ -1,7 +1,10 @@
 package adminhttp
 
 import (
+	"bytes"
 	"context"
+	"io"
+	"net/http"
 	"net/url"
 	"regexp"
 	"sort"
@@ -10,6 +13,7 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	admindto "go_wp/internal/module/admin/dto"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web"
 )
 
@@ -52,13 +56,51 @@ func AuditMiddleware(rec AuditRecorder) web.Middleware {
 			c.Next()
 			return
 		}
-		// 退出登录会在 handler 内清除会话，提前快照操作人信息。
+		// 退出登录会在 handler 内清除会话，提前快照操作人信息；JSON 登录提前探测账号名（不消费请求体、不记录密码）。
 		opIDBefore := int64(builtin.CurrentUserID(c))
 		opNameBefore := strings.TrimSpace(builtin.OperatorName(c))
+		if opNameBefore == "" && method == http.MethodPost && (path == "/admin/login" || path == "/api/admin/login") {
+			opNameBefore = peekLoginIdentifier(req)
+		}
 		start := time.Now()
 		c.Next()
 		rec.RecordAudit(req.Context(), buildAuditRecord(c, method, path, opIDBefore, opNameBefore, start))
 	}
+}
+
+const maxAuditLoginPeekBytes = 64 << 10
+
+func peekLoginIdentifier(req *http.Request) string {
+	if req == nil || req.Body == nil {
+		return ""
+	}
+	ct := strings.ToLower(req.Header.Get("Content-Type"))
+	if !strings.Contains(ct, "application/json") {
+		return ""
+	}
+	origBody := req.Body
+	buf, err := io.ReadAll(io.LimitReader(origBody, maxAuditLoginPeekBytes+1))
+	req.Body = struct {
+		io.Reader
+		io.Closer
+	}{
+		Reader: io.MultiReader(bytes.NewReader(buf), origBody),
+		Closer: origBody,
+	}
+	if err != nil || len(buf) == 0 || len(buf) > maxAuditLoginPeekBytes {
+		return ""
+	}
+	var payload struct {
+		Username string `json:"username"`
+		Email    string `json:"email"`
+	}
+	if err := json.Unmarshal(buf, &payload); err != nil {
+		return ""
+	}
+	if u := strings.TrimSpace(payload.Username); u != "" {
+		return u
+	}
+	return strings.TrimSpace(payload.Email)
 }
 
 func buildAuditRecord(c *web.Ctx, method, path string, opIDBefore int64, opNameBefore string, start time.Time) admindto.AuditLogRecord {
@@ -71,8 +113,10 @@ func buildAuditRecord(c *web.Ctx, method, path string, opIDBefore int64, opNameB
 		opName = opNameBefore
 	}
 	if opName == "" && (path == "/admin/login" || path == "/api/admin/login") {
-		if opName = strings.TrimSpace(req.PostFormValue("username")); opName == "" {
-			opName = strings.TrimSpace(req.PostFormValue("email"))
+		if !strings.Contains(strings.ToLower(req.Header.Get("Content-Type")), "application/json") {
+			if opName = strings.TrimSpace(req.PostFormValue("username")); opName == "" {
+				opName = strings.TrimSpace(req.PostFormValue("email"))
+			}
 		}
 	}
 	status := 200

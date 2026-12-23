@@ -4,7 +4,7 @@ import (
 	"context"
 	"regexp"
 	"strings"
-	"sync/atomic"
+	"time"
 
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
@@ -82,28 +82,30 @@ func IsValidAppearanceHex(hex string) bool {
 	return s == "" || hexColorPattern.MatchString(s)
 }
 
-var appearanceCache atomic.Pointer[sysconfigdto.Appearance]
-
 // InvalidateAppearance 清空进程内外观缓存，下次读取会从数据库刷新。
 func (s *Service) InvalidateAppearance() {
-	appearanceCache.Store(nil)
+	if s == nil {
+		return
+	}
+	s.appearanceCache.invalidate()
 }
 
-// GetAppearance 读取全局后台外观配置（带进程内缓存；读不到时回落默认值）。
+// GetAppearance 读取全局后台外观配置（带 TTL 与代际控制缓存；读不到时回落默认值）。
 func (s *Service) GetAppearance(ctx context.Context) sysconfigdto.Appearance {
-	if cached := appearanceCache.Load(); cached != nil {
-		return *cached
-	}
 	if s == nil || s.m == nil {
 		return DefaultAppearance()
 	}
+	now := time.Now()
+	cached, startGen, hit := s.appearanceCache.load(now)
+	if hit {
+		return cached
+	}
 	e, err := s.m.FindByKey(ctx, sysconfigcontract.GroupAppearance)
 	if err != nil || e == nil {
-		def := DefaultAppearance()
-		return def
+		return DefaultAppearance()
 	}
 	norm := NormalizeAppearance(e.ConfigData)
-	appearanceCache.Store(&norm)
+	s.appearanceCache.storeIfGen(startGen, norm, configCacheTTL, time.Now())
 	return norm
 }
 

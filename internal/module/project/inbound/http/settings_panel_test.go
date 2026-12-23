@@ -1,17 +1,17 @@
 package projecthttp
 
 import (
+	projectdto "go_wp/internal/module/project/dto"
+	"go_wp/internal/templates"
+	json "go_wp/pkg/jsonx"
+	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
-	mw "go_wp/pkg/middleware"
-	projectdto "go_wp/internal/module/project/dto"
-	"go_wp/internal/templates"
-	json "go_wp/pkg/jsonx"
-	text "go_wp/pkg/view/jet"
 
 	"go_wp/pkg/web"
 )

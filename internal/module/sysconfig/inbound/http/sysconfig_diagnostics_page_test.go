@@ -125,12 +125,12 @@ func TestDiagnosticsFlightRecorderSectionAndCapture(t *testing.T) {
 		}
 	}
 
-	// 验证手动抓拍：非超管 403，超管 200 且仅返回文件名，冷却中 429。
+	// 验证手动抓拍：未登录 403、仅挂 superadmin 角色但非超管（is_admin!=1）403，真实超管（is_admin==1）200 且仅返回文件名，冷却中 429。
 	actor.SetRoleCodesProvider(func(_ context.Context, uid string) ([]string, error) {
-		if uid == "1" {
+		if uid == "2" {
 			return []string{"superadmin"}, nil
 		}
-		return []string{"editor"}, nil
+		return nil, nil
 	})
 	t.Cleanup(func() { actor.SetRoleCodesProvider(nil) })
 
@@ -149,6 +149,9 @@ func TestDiagnosticsFlightRecorderSectionAndCapture(t *testing.T) {
 
 	handle := sysconfighttp.NewAdminHandle(svc, diag)
 	handle.SetTraceCapture(fr.Capture)
+	handle.SetSuperAdminChecker(func(_ context.Context, uid uint64) (bool, error) {
+		return uid == 1, nil
+	})
 
 	engine := web.New(nil)
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))

@@ -7,6 +7,9 @@ import (
 )
 
 // 装配层只认契约：菜单树形状由契约重导出，routers 不需要 import admin/dto。
+type ResourceLabel struct{ Title, TitleKey, Icon string }
+type ResourceKey struct{ Method, Path string }
+
 type MenuTreeNode = admindto.MenuTreeNode
 type AdminBasic = admindto.AdminBasic
 
@@ -47,6 +50,7 @@ type AdminService interface {
 }
 
 type RoleService interface {
+	RoleChoices(ctx context.Context, bound []admindto.AdminRoleListItem) ([]admindto.AdminRoleChoice, error)
 	RoleList(ctx context.Context, req *admindto.RoleListReq) (*admindto.RoleListResp, error)
 	RoleDetail(ctx context.Context, req *admindto.RoleDetailReq) (*admindto.RoleDetailResp, error)
 	RoleCreate(ctx context.Context, req *admindto.RoleCreateReq) error
@@ -90,7 +94,9 @@ type AuthzContextService interface {
 	ListByPathMethod(ctx context.Context, path, method string) ([]admindto.PermBrief, error)
 
 	EffectivePermissionCodes(ctx context.Context, userID uint64) ([]string, error)
-
+}
+type NavigationService interface {
+	ResourceLabels(context.Context) (map[ResourceKey]ResourceLabel, error)
 	BuildAuthorizedTree(ctx context.Context, canAccess func(string, string) bool) ([]admindto.MenuTreeNode, error)
 }
 

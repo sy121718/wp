@@ -17,19 +17,19 @@ const (
 )
 
 type SiteEntity struct {
-	ID            string          `gorm:"column:id;primaryKey"`
-	ProjectID     string          `gorm:"column:project_id;not null"`
-	Code          string          `gorm:"column:code;not null"`
-	Name          string          `gorm:"column:name;not null"`
-	Status        string          `gorm:"column:status;not null"`
-	IsDefault     bool            `gorm:"column:is_default;not null"`
-	Appearance    json.RawMessage `gorm:"column:appearance;not null"`
-	Settings      json.RawMessage `gorm:"column:settings;not null"`
-	DefaultLang   string          `gorm:"column:default_lang;not null"`
+	ID            string             `gorm:"column:id;primaryKey"`
+	ProjectID     string             `gorm:"column:project_id;not null"`
+	Code          string             `gorm:"column:code;not null"`
+	Name          string             `gorm:"column:name;not null"`
+	Status        string             `gorm:"column:status;not null"`
+	IsDefault     bool               `gorm:"column:is_default;not null"`
+	Appearance    json.RawMessage    `gorm:"column:appearance;not null"`
+	Settings      json.RawMessage    `gorm:"column:settings;not null"`
+	DefaultLang   string             `gorm:"column:default_lang;not null"`
 	EnabledLangs  database.TextArray `gorm:"column:enabled_langs;not null"`
-	ConfigVersion int64           `gorm:"column:config_version;not null"`
-	CreatedAt     time.Time       `gorm:"column:create_time;not null"`
-	UpdatedAt     time.Time       `gorm:"column:update_time;not null"`
+	ConfigVersion int64              `gorm:"column:config_version;not null"`
+	CreatedAt     time.Time          `gorm:"column:create_time;not null"`
+	UpdatedAt     time.Time          `gorm:"column:update_time;not null"`
 }
 
 func (SiteEntity) TableName() string { return tableNameSites }
@@ -93,6 +93,15 @@ func (m *SiteModel) GetSiteByID(ctx context.Context, projectID, siteID string) (
 		return nil, err
 	}
 	return &e, nil
+}
+
+// LockSiteTx 将站点启用与主域变更串行化。
+func (m *SiteModel) LockSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID string) (*SiteEntity, error) {
+	var site SiteEntity
+	if err := tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Where("project_id = ? AND id = ?", projectID, siteID).First(&site).Error; err != nil {
+		return nil, err
+	}
+	return &site, nil
 }
 
 func (m *SiteModel) GetDefaultSite(ctx context.Context, projectID string) (*SiteEntity, error) {
@@ -189,6 +198,37 @@ func (m *SiteModel) ClearPrimaryDomainTx(ctx context.Context, tx *gorm.DB, proje
 		Updates(map[string]any{"is_primary": false, "update_time": now}).Error
 }
 
+const siteDomainClaimJoin = "JOIN " + tableNameDomainClaims + " AS dc ON dc.domain = sd.domain AND dc.purpose = sd.purpose AND dc.project_id = sd.project_id AND dc.claim_revision = sd.claim_revision"
+
+type SiteDomainClaim struct {
+	IsPrimary    bool
+	VerifyStatus string
+	ApplyState   string
+}
+
+// LockSiteDomainClaimTx 同时锁住绑定和当前代次的归属，防止验权后、提升前归属状态变化。
+func (m *SiteModel) LockSiteDomainClaimTx(ctx context.Context, tx *gorm.DB, projectID, siteID, domain string) (*SiteDomainClaim, error) {
+	var row SiteDomainClaim
+	err := tx.WithContext(ctx).Table(tableNameSiteDomains+" AS sd").Select("sd.is_primary, dc.verify_status, dc.apply_state").Joins(siteDomainClaimJoin).
+		Where("sd.project_id = ? AND sd.site_id = ? AND sd.domain = ?", projectID, siteID, domain).
+		Clauses(clause.Locking{Strength: "UPDATE"}).Take(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (m *SiteModel) SetPrimaryDomainTx(ctx context.Context, tx *gorm.DB, projectID, siteID, domain string, now time.Time) error {
+	result := tx.WithContext(ctx).Model(&SiteDomainEntity{}).Where("project_id = ? AND site_id = ? AND domain = ?", projectID, siteID, domain).Updates(map[string]any{"is_primary": true, "update_time": now})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
+}
+
 func (m *SiteModel) ListSiteDomains(ctx context.Context, projectID, siteID string) ([]SiteDomainEntity, error) {
 	var list []SiteDomainEntity
 	q := database.DB(ctx, m.db).Where("project_id = ?", projectID)
@@ -221,7 +261,7 @@ func (m *SiteModel) ListSiteDomainsWithClaims(ctx context.Context, projectID, si
 	q := database.DB(ctx, m.db).
 		Table(tableNameSiteDomains+" AS sd").
 		Select("sd.*, dc.verify_status, dc.verify_token, dc.cert_status, dc.cert_expires_at, dc.apply_state, dc.last_error").
-		Joins("JOIN "+tableNameDomainClaims+" AS dc ON dc.domain = sd.domain AND dc.purpose = sd.purpose").
+		Joins(siteDomainClaimJoin).
 		Where("sd.project_id = ?", projectID)
 	if siteID != "" {
 		q = q.Where("sd.site_id = ?", siteID)
@@ -270,9 +310,13 @@ func (m *SiteModel) MarkDomainVerifiedTx(ctx context.Context, tx *gorm.DB, proje
 	res := tx.WithContext(ctx).Model(&DomainClaimEntity{}).
 		Where("domain = ? AND project_id = ? AND claim_revision = ?", domain, projectID, claimRevision).
 		Updates(map[string]any{
-			"verify_status": "verified",
-			"verified_at":   verifiedAt,
-			"update_time":   verifiedAt,
+			"verify_status":    "verified",
+			"verified_at":      verifiedAt,
+			"apply_state":      "applied",
+			"applied_revision": claimRevision,
+			"last_error":       "",
+			"next_retry_at":    nil,
+			"update_time":      verifiedAt,
 		})
 	return res.RowsAffected, res.Error
 }

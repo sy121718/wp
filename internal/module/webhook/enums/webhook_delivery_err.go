@@ -21,12 +21,20 @@ const (
 	DeliveryErrRemoteStatus = "ErrWhRmtStatus"
 
 	DeliveryErrCipherUnavailable = "ErrWhCipherNA"
+
+	DeliveryErrEndpointDisabled = "ErrWhEndpOff"
 )
 
 var deliveryErrFallbacks = map[string]string{
 	DeliveryErrEndpointMissing:   "端点不存在或已删除",
 	DeliveryErrRemoteStatus:      "远端返回非 2xx 状态（HTTP {" + DeliveryErrArgHTTP + "}）",
 	DeliveryErrCipherUnavailable: "未配置加密密钥，无法解密 webhook 签名密钥",
+	DeliveryErrEndpointDisabled:  "端点已停用，已取消投递",
+	ErrURLMalformed:              "目标 URL 格式不合法",
+	ErrURLSchemeUnsupported:      "目标 URL 协议不受支持（仅允许 http / https）",
+	ErrURLHostMissing:            "目标 URL 缺少主机名",
+	ErrURLUnresolvable:           "目标域名无法解析",
+	ErrURLDenied:                 "目标地址被安全策略拒绝",
 }
 
 func DeliveryErrFallback(key string) string {

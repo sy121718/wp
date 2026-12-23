@@ -1,6 +1,7 @@
 package userdto
 
 import (
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
@@ -30,10 +31,11 @@ type CustomerResp struct {
 }
 
 type CustomerListResp struct {
-	List  []*CustomerResp `json:"list"`
-	Total int64           `json:"total"`
-	Page  int             `json:"page,omitempty"`
-	Limit int             `json:"limit,omitempty"`
+	Pagination pagination.Page `json:"-"`
+	List       []*CustomerResp `json:"list"`
+	Total      int64           `json:"total"`
+	Page       int             `json:"page,omitempty"`
+	Limit      int             `json:"limit,omitempty"`
 
 	Counters CustomerCounters `json:"counters"`
 }

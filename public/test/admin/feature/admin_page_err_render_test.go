@@ -4,7 +4,9 @@ import (
 	"errors"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	"go_wp/internal/templates"
+	"go_wp/pkg/casbin"
 	jsonx "go_wp/pkg/jsonx"
+	mw "go_wp/pkg/middleware"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
@@ -34,18 +36,23 @@ func newAdminRolesPageEngineWith(t *testing.T, svc *fakeRoleService) *web.Router
 			// 作用域注入 —— 与生产 assembly 的接线一致。缺这一步模板会在执行期
 			// 拿不到 t，页面直接失败成空 body。
 			e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-			// 表单入口按按钮权限渲染：给足新建权限，静态路径断言才有落点。
 			e.Use(func(c *web.Ctx) {
-				c.Set("button_set", map[string]bool{"role.create": true, "role.update": true})
+				c.Set("user_id", int64(99124))
 				c.Next()
 			})
-			e.GET("/admin/roles", pageview.Slot(adminhttp.RolesPageTemplate, pageview.RenderPage), handle.RolesPage)
+			e.GET("/admin/roles", pageview.Slot(adminhttp.RolesPageTemplate, pageview.RenderPage), handle.RolesPage).Name("admin.system.roles")
+			e.Group("").Fragment().GET("/admin/roles/new", handle.RolesNewDrawer).Name("admin.system.rolesNew")
+			text.SetRoutePort(e.URL, false)
 		},
 	})
 	if err != nil {
 		t.Fatalf("隔离依赖已就绪，组件初始化失败: %v", err)
 	}
 	t.Cleanup(func() { _ = cleanup() })
+	installAdminTestAccess(t)
+	if _, err := casbin.GetEnforcer().AddPolicy("99124", "/api/role/create", http.MethodPost, "role:create"); err != nil {
+		t.Fatal(err)
+	}
 	return engine
 }
 
@@ -160,4 +167,18 @@ func TestAdminRolesPageLoadFailureIgnoresLegacyErrQuery(t *testing.T) {
 		t.Fatalf("失败响应不再有页面提示条：%s", body)
 	}
 	assertPageNoLeak(t, "角色列表装载失败（带旧 ?err=）", body)
+}
+
+// 装配和实际请求相同的路径、方法判定，未经授权的控件不生成。
+func installAdminTestAccess(t *testing.T) {
+	t.Helper()
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(c *web.Ctx, path, method string) bool {
+		uid := mw.GetUserID(c)
+		if uid <= 0 {
+			return false
+		}
+		ok, err := mw.EnforceForUser(uid, path, method)
+		return err == nil && ok
+	}})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 }

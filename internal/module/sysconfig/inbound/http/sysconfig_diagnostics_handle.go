@@ -1,20 +1,20 @@
 package sysconfighttp
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"path/filepath"
-	"strconv"
 
 	"go_wp/internal/middleware/builtin"
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	sysconfigenums "go_wp/internal/module/sysconfig/enums"
+	"go_wp/pkg/auth"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/actor"
 )
 
 // DiagnosticsPageTemplate 是只读诊断页模板。
@@ -49,8 +49,8 @@ func (h *AdminHandle) DiagnosticsCapture(c *web.Ctx) {
 func (h *AdminHandle) runDiagnosticsCapture(c *web.Ctx) (string, error) {
 	ctx := c.Request().Context()
 	uid := builtin.CurrentUserID(c)
-	roles, err := actor.RoleCodes(ctx, strconv.FormatUint(uint64(uid), 10))
-	if uid == 0 || err != nil || !hasRoleCode(roles, "superadmin") {
+	isSuper, err := h.isSuperAdmin(ctx, uid)
+	if uid == 0 || err != nil || !isSuper {
 		return "", facing.WithStatus(sysconfigenums.Err(sysconfigenums.ErrDiagSuperOnly), http.StatusForbidden)
 	}
 	if h.captureTrace == nil {
@@ -70,11 +70,16 @@ func (h *AdminHandle) runDiagnosticsCapture(c *web.Ctx) (string, error) {
 	return filepath.Base(path), nil
 }
 
-func hasRoleCode(codes []string, target string) bool {
-	for _, code := range codes {
-		if code == target {
-			return true
-		}
+func (h *AdminHandle) isSuperAdmin(ctx context.Context, uid uint64) (bool, error) {
+	if uid == 0 {
+		return false, nil
 	}
-	return false
+	if h != nil && h.superAdminChecker != nil {
+		return h.superAdminChecker(ctx, uid)
+	}
+	sess, err := auth.GetUserSession(ctx, uid)
+	if err != nil {
+		return false, err
+	}
+	return sess != nil && sess.IsAdmin == 1, nil
 }

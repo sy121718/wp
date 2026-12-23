@@ -46,21 +46,23 @@ func TestWebhookInvalidInputReturns400(t *testing.T) {
 		name string
 		path string
 		body string
+		want int
 	}{
 
-		{"创建端点缺事件类型", "/api/webhook/endpoint/save", `{"targetUrl":"https://example.com/hook","secret":"s3cret"}`},
-		{"创建端点缺目标地址", "/api/webhook/endpoint/save", `{"eventType":"order.paid","secret":"s3cret"}`},
+		{"创建端点缺事件类型", "/api/webhook/endpoint/save", `{"targetUrl":"https://example.com/hook","secret":"s3cret"}`, http.StatusBadRequest},
+		{"创建端点缺目标地址", "/api/webhook/endpoint/save", `{"eventType":"order.paid","secret":"s3cret"}`, http.StatusBadRequest},
 
-		{"目标地址是内网", "/api/webhook/endpoint/save", `{"eventType":"order.paid","targetUrl":"http://127.0.0.1/hook","secret":"s3cret"}`},
-		{"启停用非法状态值", "/api/webhook/endpoint/status", `{"id":1,"status":7}`},
-		{"启停用缺 id", "/api/webhook/endpoint/status", `{"status":1}`},
-		{"重投不存在的投递", "/api/webhook/delivery/retry?id=999999", ``},
+		{"目标地址是内网", "/api/webhook/endpoint/save", `{"eventType":"order.paid","targetUrl":"http://127.0.0.1/hook","secret":"s3cret"}`, http.StatusBadRequest},
+		{"创建端点非法状态值", "/api/webhook/endpoint/save", `{"eventType":"order.paid","targetUrl":"https://example.com/hook","secret":"s3cret","status":7}`, http.StatusBadRequest},
+		{"创建端点超长事件类型", "/api/webhook/endpoint/save", `{"eventType":"` + strings.Repeat("a", 129) + `","targetUrl":"https://example.com/hook","secret":"s3cret"}`, http.StatusBadRequest},
+		{"启停用非法状态值", "/api/webhook/endpoint/status", `{"id":1,"status":7}`, http.StatusBadRequest},
+		{"启停用缺 id", "/api/webhook/endpoint/status", `{"status":1}`, http.StatusBadRequest},
+		{"重投不存在的投递", "/api/webhook/delivery/retry?id=999999", ``, http.StatusNotFound},
 	}
 	for _, c := range cases {
 		w := postJSON(t, e, c.path, c.body)
-		if w.Code != http.StatusBadRequest {
-			t.Fatalf("%s：业务错误应返回 400，实际 %d（body=%s）—— 变成 500 说明 ErrorAuto "+
-				"把它判成了内部错误（enums 常量值不再是 i18n key 形态）", c.name, w.Code, w.Body.String())
+		if w.Code != c.want {
+			t.Fatalf("%s：期望状态码 %d，实际 %d（body=%s）", c.name, c.want, w.Code, w.Body.String())
 		}
 	}
 }

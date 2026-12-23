@@ -125,7 +125,7 @@ func validateWebhookURL(raw string) (err error) {
 		return ErrWebhookURLNoIP
 	}
 	for _, addr := range ips {
-		if isForbiddenIP(addr.IP) {
+		if isForbiddenIP(addr.IP) || addr.Zone != "" {
 			return ErrWebhookURLDenied
 		}
 	}

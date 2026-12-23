@@ -9,12 +9,12 @@ import (
 // 太短补前缀、太长截断 —— 派生结果必须能直接过注册期同一套长度校验。
 func TestCustomerUsernameFromEmail(t *testing.T) {
 	cases := map[string]string{
-		"alice@example.com":    "alice",
-		"bob.smith@mail.co":    "bob.smith",
-		"li_lei-01@example.cn": "li_lei-01",
-		"李雷@example.com":       "cust",
-		"a@example.com":        "custa",
-		"no-at-sign":           "no-at-sign",
+		"alice@example.com":                      "alice",
+		"bob.smith@mail.co":                      "bob.smith",
+		"li_lei-01@example.cn":                   "li_lei-01",
+		"李雷@example.com":                         "cust",
+		"a@example.com":                          "custa",
+		"no-at-sign":                             "no-at-sign",
 		strings.Repeat("z", 40) + "@example.com": strings.Repeat("z", 32),
 	}
 	for email, want := range cases {

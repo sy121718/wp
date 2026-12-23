@@ -6,6 +6,7 @@
 {* Jet 方言：range 用 `range _, x := .List` 形式时 `.` 仍指向根作用域，元素走绑定变量。 *}
 {{extends "../layout.html"}}
 {{import "components/customer_badges.html"}}
+{{block pageTitle()}}{{t("custRfmTitle", "RFM 分析")}}{{end}}
 {{block body()}}
 {{rows := .Rows}}
 
@@ -28,19 +29,23 @@
 
     {* 分段徽章既是统计也是筛选：点一下只看那一段。计数为 0 的照样可点（点进去看到空态是合理预期）。 *}
         <div class="filter-row">
-            {{range _, tab := .SegmentTabs}}
-            {* 分段档位与徽章拼法在 customer_badges.html 的 customerRfmSegmentTab（与列表页的
-               计数徽章共用同一个 <a> 片段，档位按各自键域取）：vip → ok、potential → info，
-               其余（含「全部」）落 mute —— 原先「全部」没有色调类，与列表页的「全部」长得不一样。 *}
-            {{yield customerRfmSegmentTab(tab=tab)}}
+            {{if .RfmReady}}
+            {{base := "/admin/customers/rfm?from=" + .Range.From + "&to=" + .Range.To + "&project=" + .SelectedProject}}
+            {{yield customerRfmSegmentTab(tab=map("Key","","Count",.Customers,"LabelKey","custRfmTabAll","Label","全部","Active",.Segment == "","URL",base))}}
+            {{range _, seg := .RfmRows}}
+            {{labelKey := "custRfmLowValue"}}{{label := "一般"}}
+            {{if seg.Key == "vip"}}{{labelKey = "custRfmSegVip"}}{{label = "高价值"}}{{else if seg.Key == "potential"}}{{labelKey = "custRfmPossible"}}{{label = "潜力"}}{{end}}
+            {{yield customerRfmSegmentTab(tab=map("Key",seg.Key,"Count",seg.Count,"LabelKey",labelKey,"Label",label,"Active",.Segment == seg.Key,"URL",base + "&segment=" + seg.Key))}}
+            {{end}}
             {{end}}
             <span class="text-mute text-sm">{{ t("custRfmScope", "范围：") }}{{.Range.From}} ~ {{.Range.To}}</span>
         </div>
     </x-list-filter>
 
-    {{if .RfmReady && (.VipWidth + .PotentialWidth + .LowValueWidth > 0)}}
+    {{if .RfmReady && .Customers > 0}}
+    {{vip := .RfmRows[0].SharePct}}{{pot := .RfmRows[1].SharePct}}{{low := .RfmRows[2].SharePct}}
     <section class="card card-body">
-        {{yield rfmStackedBar(vipW=.VipWidth, potW=.PotentialWidth, lowW=.LowValueWidth, potX=.PotentialX, lowX=.LowValueX, rows=.RfmRows, linked=false)}}
+        {{yield rfmStackedBar(vipW=vip, potW=pot, lowW=low, potX=vip, lowX=vip+pot, rows=.RfmRows, linked=false)}}
     </section>
     {{end}}
 
@@ -111,9 +116,9 @@
                         <td data-label="{{ t("custRfmColSeg", "分段") }}">{{segment}}</td>
                     </tr>
                     {{end}}
-                    {{if .HasErr}}
+                    {{if .ErrKey != ""}}
                     {* 查询失败：仍然保留表头（用户能看见这一页有哪些列），把原因放进正文。 *}
-                    <tr><td colspan="8" class="cell-wrap">{{ t(.ErrKey, .ErrFallback) }}</td></tr>
+                    <tr><td colspan="8" class="cell-wrap">{{ t(.ErrKey, "RFM 分析暂时不可用（数据没接上），请稍后再试。") }}</td></tr>
                     {{else if !.RfmReady}}
                     <tr><td colspan="8" class="cell-wrap">{{ t("custRfmEmpty", "这段时间里没有可分析的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。") }}</td></tr>
                     {{else if len(rows) == 0}}
@@ -122,7 +127,8 @@
                 </tbody>
             </table>
         </div>
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        {{rfmBase := queryURL("/admin/customers/rfm", "range", .Range.Key, "from", .Range.From, "to", .Range.To, "project", .SelectedProject, "segment", .Segment)}}
+        <x-pagination :page='.["Pagination"]' :path='rfmBase' />
     </x-list-card>
 </div>
 {{end}}

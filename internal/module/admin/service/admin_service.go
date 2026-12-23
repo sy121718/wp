@@ -21,6 +21,7 @@ var (
 	_ admincontract.MenuService = (*Service)(nil)
 	_ admincontract.RuleService = (*Service)(nil)
 
+	_ admincontract.NavigationService   = (*Service)(nil)
 	_ admincontract.AuthzContextService = (*Service)(nil)
 )
 

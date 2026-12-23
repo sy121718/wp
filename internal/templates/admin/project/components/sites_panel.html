@@ -1,4 +1,10 @@
-{{writable := canAccess("/api/project/update", "POST")}}
+{{canCreateSite := canAccess("/api/sites/create", "POST")}}
+{{canGetSite := canAccess("/api/sites/{id}", "GET")}}
+{{canActivateSite := canAccess("/api/sites/{id}/activate", "POST")}}
+{{canDisableSite := canAccess("/api/sites/{id}/disable", "POST")}}
+{{canDefaultSite := canAccess("/api/sites/{id}/default", "POST")}}
+{{canDeleteSite := canAccess("/api/sites/{id}", "DELETE")}}
+{{hasActions := canGetSite || canActivateSite || canDisableSite || canDefaultSite || canDeleteSite}}
 <div class="stack" id="sites-page" data-write-host>
     {{if !.Err.Empty()}}
         <p class="badge badge-danger" role="alert">{{.Err.Fallback}}</p>
@@ -12,7 +18,7 @@
     {{else}}
         <x-list-card>
             <x-slot:actions>
-                {{if writable}}
+                {{if canCreateSite}}
                 <button type="button" class="btn btn-sm btn-primary"
                         data-drawer-open data-drawer-title="{{t("sitesCreate", "新建站点")}}"
                         hx-get="{{queryURL("/admin/sites/new", "projectId", .SelectedProjectID)}}"
@@ -29,12 +35,12 @@
                             <th>{{t("sitesColDom", "域名与证书")}}</th>
                             <th>{{t("sitesColLang", "语言")}}</th>
                             <th>{{t("sitesColVer", "版本")}}</th>
-                            {{if writable}}<th class="col-actions">{{t("sitesColAct", "操作")}}</th>{{end}}
+                            {{if hasActions}}<th class="col-actions">{{t("sitesColAct", "操作")}}</th>{{end}}
                         </tr>
                     </thead>
                     <tbody>
                         {{if len(.Sites) == 0}}
-                            <tr><td colspan="{{if writable}}6{{else}}5{{end}}" class="cell-wrap">
+                            <tr><td colspan="{{if hasActions}}6{{else}}5{{end}}" class="cell-wrap">
                                 {{include "../../partials/empty_state.html" map("title", t("sitesEmpty", "还没有站点"))}}
                             </td></tr>
                         {{else}}
@@ -82,9 +88,10 @@
                                         {{if len(s.EnabledLangs) > 0}}<span class="text-mute text-sm"> ({{len(s.EnabledLangs)}})</span>{{end}}
                                     </td>
                                     <td data-label="{{t("sitesColVer", "版本")}}" class="text-mute tabular-nums">v{{s.ConfigVersion}}</td>
-                                    {{if writable}}
+                                    {{if hasActions}}
                                         <td class="col-actions" data-label="{{t("sitesColAct", "操作")}}">
                                             <div class="sites-row-actions">
+                                                {{if canGetSite}}
                                                 <button type="button" class="btn btn-sm btn-ghost"
                                                         data-drawer-open data-drawer-title="{{t("sitesEditTitle", "编辑站点")}}：{{s.Name}}"
                                                         hx-get="{{queryURL("/admin/sites/edit", "projectId", s.ProjectID, "siteId", s.ID)}}"
@@ -93,14 +100,15 @@
                                                         data-drawer-open data-drawer-title="{{t("sitesDomTitle", "域名与证书")}}：{{s.Name}}"
                                                         hx-get="{{queryURL("/admin/sites/domains", "projectId", s.ProjectID, "siteId", s.ID)}}"
                                                         hx-target="#admin-drawer-body" hx-swap="innerHTML" hx-sync="this:drop">{{t("sitesManageDom", "域名")}}</button>
-                                                {{if s.Status != "active"}}
+                                                {{end}}
+                                                {{if s.Status != "active" && canActivateSite}}
                                                     <form data-write method="post" action="/admin/sites/activate" hx-post="/admin/sites/activate" hx-target="#sites-page" hx-swap="outerHTML">
                                                         <input type="hidden" name="projectId" value="{{s.ProjectID}}">
                                                         <input type="hidden" name="siteId" value="{{s.ID}}">
                                                         {{csrfField()}}
                                                         <button class="btn btn-sm btn-primary" type="submit">{{t("sitesEnable", "启用")}}</button>
                                                     </form>
-                                                {{else}}
+                                                {{else if s.Status == "active" && canDisableSite}}
                                                     <form data-write method="post" action="/admin/sites/disable" hx-post="/admin/sites/disable" hx-target="#sites-page" hx-swap="outerHTML">
                                                         <input type="hidden" name="projectId" value="{{s.ProjectID}}">
                                                         <input type="hidden" name="siteId" value="{{s.ID}}">
@@ -108,7 +116,7 @@
                                                         <button class="btn btn-sm" type="submit">{{t("sitesDisable", "停用")}}</button>
                                                     </form>
                                                 {{end}}
-                                                {{if !s.IsDefault}}
+                                                {{if !s.IsDefault && canDefaultSite}}
                                                     <form data-write method="post" action="/admin/sites/default" hx-post="/admin/sites/default" hx-target="#sites-page" hx-swap="outerHTML">
                                                         <input type="hidden" name="projectId" value="{{s.ProjectID}}">
                                                         <input type="hidden" name="siteId" value="{{s.ID}}">
@@ -116,7 +124,7 @@
                                                         <button class="btn btn-sm btn-ghost" type="submit">{{t("sitesSetDef", "设为默认")}}</button>
                                                     </form>
                                                 {{end}}
-                                                {{if s.Status == "draft" && !s.IsDefault}}
+                                                {{if s.Status == "draft" && !s.IsDefault && canDeleteSite}}
                                                     <form data-write method="post" action="/admin/sites/delete" hx-post="/admin/sites/delete" hx-target="#sites-page" hx-swap="outerHTML">
                                                         <input type="hidden" name="projectId" value="{{s.ProjectID}}">
                                                         <input type="hidden" name="siteId" value="{{s.ID}}">

@@ -28,7 +28,7 @@ func (h *Handle) EndpointList(c *web.Ctx) {
 	}
 	list, err := h.svc.ListEndpoints(c.Request().Context(), req.EventType)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "webhook", err)
+		pageview.FailScene(c, "webhook", err)
 		return
 	}
 	response.Success(c, list)
@@ -47,7 +47,7 @@ func (h *Handle) EndpointSave(c *web.Ctx) {
 		item, err = h.svc.CreateEndpoint(c.Request().Context(), req)
 	}
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "webhook", err)
+		pageview.FailScene(c, "webhook", err)
 		return
 	}
 	response.SuccessWithMessage(c, webhookenums.MsgSaveSuccess, item)
@@ -65,7 +65,7 @@ func (h *Handle) EndpointDelete(c *web.Ctx) {
 		return
 	}
 	if err := h.svc.DeleteEndpoint(c.Request().Context(), id); err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "webhook", err)
+		pageview.FailScene(c, "webhook", err)
 		return
 	}
 	response.SuccessWithMessage(c, webhookenums.MsgDeleteSuccess, nil)
@@ -82,7 +82,7 @@ func (h *Handle) EndpointStatus(c *web.Ctx) {
 		return
 	}
 	if err := h.svc.SetEndpointStatus(c.Request().Context(), req.ID, req.Status); err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "webhook", err)
+		pageview.FailScene(c, "webhook", err)
 		return
 	}
 	response.SuccessWithMessage(c, webhookenums.MsgStatusSuccess, nil)
@@ -97,7 +97,7 @@ func (h *Handle) DeliveryList(c *web.Ctx) {
 	}
 	res, err := h.svc.ListDeliveries(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "webhook", err)
+		pageview.FailScene(c, "webhook", err)
 		return
 	}
 
@@ -117,7 +117,7 @@ func (h *Handle) DeliveryRetry(c *web.Ctx) {
 		return
 	}
 	if err := h.svc.RetryDelivery(c.Request().Context(), id); err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "webhook", err)
+		pageview.FailScene(c, "webhook", err)
 		return
 	}
 	response.SuccessWithMessage(c, webhookenums.MsgRetryQueued, nil)

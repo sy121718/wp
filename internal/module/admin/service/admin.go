@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go_wp/pkg/pagination"
 	"net/http"
 	"sort"
 	"strconv"
@@ -119,7 +120,7 @@ func (s *Service) AdminList(ctx context.Context, req *admindto.AdminListReq) (re
 		}
 	}
 
-	res = &admindto.AdminListResp{
+	res = &admindto.AdminListResp{Pagination: pagination.NewPage(total, req.GetPage(), req.GetLimit()),
 		Total: total,
 		List:  items,
 	}
@@ -289,13 +290,17 @@ func (s *Service) AdminEdit(ctx context.Context, req *admindto.AdminEditReq) (re
 	if displayName == "" {
 		displayName = req.Username
 	}
+	email := strings.TrimSpace(req.Email)
+	phone := strings.TrimSpace(req.Phone)
 	entity := &adminmodel.AdminEntity{
 		Username: req.Username,
-		Email:    &req.Email,
 		Name:     &displayName,
 	}
-	if req.Phone != "" {
-		entity.Phone = &req.Phone
+	if email != "" {
+		entity.Email = &email
+	}
+	if phone != "" {
+		entity.Phone = &phone
 	}
 	// 备注按表单原值写：清空输入框就是把备注清掉（旧代码只在非空时写，导致清不掉）。
 	remark := strings.TrimSpace(req.Remark)
@@ -320,25 +325,27 @@ func (s *Service) AdminEdit(ctx context.Context, req *admindto.AdminEditReq) (re
 			return serr
 		}
 
-		if emailExists, err := s.am.FieldExistsTxExcept(ctx, tx, "email", req.Email, req.Id); err != nil {
-			return err
-		} else if emailExists {
-			return adminenums.Err(adminenums.ErrEmailExists)
+		if email != "" {
+			if emailExists, err := s.am.FieldExistsTxExcept(ctx, tx, "email", email, req.Id); err != nil {
+				return err
+			} else if emailExists {
+				return adminenums.Err(adminenums.ErrEmailExists)
+			}
 		}
 		if nameExists, err := s.am.FieldExistsTxExcept(ctx, tx, "username", req.Username, req.Id); err != nil {
 			return err
 		} else if nameExists {
 			return adminenums.Err(adminenums.ErrUsernameExists)
 		}
-		if req.Phone != "" {
-			if phoneExists, err := s.am.FieldExistsTxExcept(ctx, tx, "phone", req.Phone, req.Id); err != nil {
+		if phone != "" {
+			if phoneExists, err := s.am.FieldExistsTxExcept(ctx, tx, "phone", phone, req.Id); err != nil {
 				return err
 			} else if phoneExists {
 				return adminenums.Err(adminenums.ErrPhoneExists)
 			}
 		}
 
-		if err := s.am.UpdateByIDTx(ctx, tx, req.Id, entity); err != nil {
+		if err := s.am.UpdateEditableByIDTx(ctx, tx, req.Id, entity); err != nil {
 			if mapped, ok := adminUniqueViolationKey(err); ok {
 				return mapped
 			}
@@ -461,7 +468,7 @@ func (s *Service) AdminLogin(ctx context.Context, req *admindto.AdminLoginReq, c
 
 	var captchaSvc = captcha.Get()
 
-	if !captchaSvc.Verify(req.CaptchaID, req.Captcha, true) {
+	if !captchaSvc.Verify(req.CaptchaID, req.Captcha) {
 		return nil, adminenums.Err(adminenums.ErrCaptchaExpired)
 	}
 

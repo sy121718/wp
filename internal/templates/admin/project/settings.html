@@ -5,7 +5,6 @@
      · 短字段两列排布（.form-grid），长文本与次要能力进折叠区（.section-fold）；
      · 工程选择器只在多工程时渲染（唯一选项的下拉是纯占位）。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{import "../../ui/textarea.jet"}}
 {{block pageTitle()}}{{ t("cfgTitle", "工程设置") }}{{end}}
 {{block body()}}
@@ -16,7 +15,7 @@
     {{canEditScripts := .CanEditScripts ?? false}}
     {{if len(.Projects) == 0}}
     <section class="card card-body">
-        {{yield emptyStateOpen()}}
+        <x-empty>
             <p class="empty-title">{{ t("cfgTitle", "工程设置") }}</p>
             <div class="empty-actions">
                 {{if canCreateProject}}
@@ -25,7 +24,7 @@
                 <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{ t("cfgEmptyAction", "去页面管理") }}</a>
                 {{end}}
             </div>
-        {{yield emptyStateClose()}}
+        </x-empty>
     </section>
     {{else}}
     {{hasSwitcher := isset(.Projects) && len(.Projects) > 1}}
@@ -70,16 +69,16 @@
         <div class="form-grid">
             <div class="form-field">
                 <div class="field-label-row"><label for="set-name">{{ t("cfgFieldName", "工程名称") }}</label></div>
-                <input type="text" class="form-input" id="set-name" name="name" value="{{.Name}}" maxlength="200" required>
+                <x-input type="text" id="set-name" name="name" :value='.Name' maxlength="200" required />
             </div>
             <div class="form-field">
                 <div class="field-label-row"><label for="set-site-name">{{ t("cfgSiteName", "默认前台站名") }}</label>
                                     </div>
-                <input type="text" class="form-input" id="set-site-name" name="siteName" value="{{.SiteName}}" maxlength="200" placeholder="{{ t("cfgPhSiteName", "前台站名") }}">
+                <x-input type="text" id="set-site-name" name="siteName" :value='.SiteName' maxlength="200" :placeholder='t("cfgPhSiteName", "前台站名")' />
             </div>
             <div class="form-field form-field--wide">
                 <div class="field-label-row"><label for="set-site-desc">{{ t("cfgSiteDesc", "工程简介") }}</label></div>
-                {{yield nativeTextarea(name="siteDesc", id="set-site-desc", value=.SiteDesc, className="form-textarea", rows=2, placeholder=t("cfgPhSiteDesc", "一句话描述站点"))}}
+                <x-textarea name="siteDesc" id="set-site-desc" :value='.SiteDesc' className="form-textarea" :rows='2' :placeholder='t("cfgPhSiteDesc", "一句话描述站点")' />
             </div>
             <div class="form-field">
                 <div class="field-label-row"><span>{{ t("cfgDomain", "绑定域名") }}</span></div>
@@ -91,7 +90,7 @@
             </div>
             <div class="form-field">
                 <div class="field-label-row"><label for="set-contact-email">{{ t("cfgFieldCtEmail", "联系邮箱") }}</label></div>
-                <input type="email" class="form-input" id="set-contact-email" name="contactEmail" value="{{.ContactEmail}}" maxlength="200" placeholder="business@example.com">
+                <x-input type="email" id="set-contact-email" name="contactEmail" :value='.ContactEmail' maxlength="200" placeholder="business@example.com" />
             </div>
         </div>
 
@@ -107,7 +106,7 @@
             <div class="form-field">
                 <div class="field-label-row"><label for="set-indexnow">{{ t("cfgIndexnowKey", "IndexNow 密钥") }}</label>
                                     </div>
-                <input type="text" class="form-input" id="set-indexnow" name="indexNowKey" value="{{.IndexNowKey}}" maxlength="128" placeholder="{{ t("cfgIndexNowHint", "留空则不 ping") }}">
+                <x-input type="text" id="set-indexnow" name="indexNowKey" :value='.IndexNowKey' maxlength="128" :placeholder='t("cfgIndexNowHint", "留空则不 ping")' />
             </div>
             {* 站点验证（SEO-009）：GSC 的 HTML 标记验证 token 留空即不注入 —— 产物里一个字节都不多。
                 token 大小写敏感（base64url），保存时按字符集校验，非法值直接被拒绝。 *}
@@ -134,12 +133,12 @@
             <div class="form-field">
                 <div class="field-label-row"><label for="set-shipping-base-fee">{{ t("cfgShipBaseFee", "基础运费（元）") }}</label>
                                     </div>
-                <input type="text" class="form-input" inputmode="decimal" id="set-shipping-base-fee" name="shippingBaseFee" value="{{.ShippingBaseFeeYuan}}" maxlength="12" placeholder="{{ t("cfgBaseShipHint", "留空或 0 = 不收运费") }}" autocomplete="off">
+                <x-input type="text" inputmode="decimal" id="set-shipping-base-fee" name="shippingBaseFee" :value='.ShippingBaseFeeYuan' maxlength="12" :placeholder='t("cfgBaseShipHint", "留空或 0 = 不收运费")' autocomplete="off" />
             </div>
             <div class="form-field">
                 <div class="field-label-row"><label for="set-shipping-free-threshold">{{ t("cfgFreeShipMin", "满额免运费门槛（元）") }}</label>
                                     </div>
-                <input type="text" class="form-input" inputmode="decimal" id="set-shipping-free-threshold" name="shippingFreeThreshold" value="{{.ShippingFreeThresholdYuan}}" maxlength="12" placeholder="{{ t("cfgFreeShipHint", "留空或 0 = 不启用") }}" autocomplete="off">
+                <x-input type="text" inputmode="decimal" id="set-shipping-free-threshold" name="shippingFreeThreshold" :value='.ShippingFreeThresholdYuan' maxlength="12" :placeholder='t("cfgFreeShipHint", "留空或 0 = 不启用")' autocomplete="off" />
             </div>
         </div>
 
@@ -173,12 +172,12 @@
                             <td data-label="{{ t("cfgColKind", "类型") }}">{{if p.Kind == "article"}}{{ t("urlKindArticle", "文章详情页") }}{{else if p.Kind == "article_category"}}{{ t("urlKindArtCat", "文章分类页") }}{{else if p.Kind == "product"}}{{ t("urlKindProduct", "商品详情页") }}{{else if p.Kind == "product_category"}}{{ t("urlKindCategory", "商品分类页") }}{{else if p.Kind == "product_brand"}}{{ t("urlKindBrand", "品牌页") }}{{else}}{{ t("urlKindTag", "标签页") }}{{end}}</td>
                             <td data-label="{{ t("cfgColPattern", "路径模式") }}">
                                 {* 控件名必须是字面量：门禁与契约按精确 name 对账，动态拼键会退化成「未检查」。 *}
-                                {{if p.Kind == "article"}}<input type="text" class="form-input" name="urlPattern_article" value="{{p.Value}}" maxlength="120" placeholder="{{p.Default}}">
-                                {{else if p.Kind == "article_category"}}<input type="text" class="form-input" name="urlPattern_article_category" value="{{p.Value}}" maxlength="120" placeholder="{{p.Default}}">
-                                {{else if p.Kind == "product"}}<input type="text" class="form-input" name="urlPattern_product" value="{{p.Value}}" maxlength="120" placeholder="{{p.Default}}">
-                                {{else if p.Kind == "product_category"}}<input type="text" class="form-input" name="urlPattern_product_category" value="{{p.Value}}" maxlength="120" placeholder="{{p.Default}}">
-                                {{else if p.Kind == "product_brand"}}<input type="text" class="form-input" name="urlPattern_product_brand" value="{{p.Value}}" maxlength="120" placeholder="{{p.Default}}">
-                                {{else}}<input type="text" class="form-input" name="urlPattern_product_tag" value="{{p.Value}}" maxlength="120" placeholder="{{p.Default}}">{{end}}
+                                {{if p.Kind == "article"}}<x-input type="text" name="urlPattern_article" :value='p.Value' maxlength="120" :placeholder='p.Default' />
+                                {{else if p.Kind == "article_category"}}<x-input type="text" name="urlPattern_article_category" :value='p.Value' maxlength="120" :placeholder='p.Default' />
+                                {{else if p.Kind == "product"}}<x-input type="text" name="urlPattern_product" :value='p.Value' maxlength="120" :placeholder='p.Default' />
+                                {{else if p.Kind == "product_category"}}<x-input type="text" name="urlPattern_product_category" :value='p.Value' maxlength="120" :placeholder='p.Default' />
+                                {{else if p.Kind == "product_brand"}}<x-input type="text" name="urlPattern_product_brand" :value='p.Value' maxlength="120" :placeholder='p.Default' />
+                                {{else}}<x-input type="text" name="urlPattern_product_tag" :value='p.Value' maxlength="120" :placeholder='p.Default' />{{end}}
                             </td>
                             <td class="text-mono text-mute" data-label="{{ t("cfgColDefault", "默认") }}">{{p.Default}}</td>
                         </tr>

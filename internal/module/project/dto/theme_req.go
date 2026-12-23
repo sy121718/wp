@@ -26,6 +26,12 @@ type ThemeImportReq struct {
 	Settings json.RawMessage `json:"settings" form:"settings"`
 }
 
+// ThemeImportFormReq 是后台主题导入表单 DTO（settings 在表单中以 JSON 字符串提交，避免 ParseForm 无法绑定 json.RawMessage）。
+type ThemeImportFormReq struct {
+	ID       string `form:"id" binding:"required"`
+	Settings string `form:"settings"`
+}
+
 type ThemeCopyReq struct {
 	ProjectID string `json:"projectId" form:"projectId" binding:"required"`
 	SourceID  string `json:"sourceId" form:"sourceId" binding:"required"`

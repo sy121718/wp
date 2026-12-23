@@ -82,8 +82,8 @@ func (m *Model) GetByIDForUpdateTx(ctx context.Context, tx *gorm.DB, id string) 
 	return e, nil
 }
 
-func (m *Model) Update(ctx context.Context, id, name string, settings json.RawMessage, updatedAt time.Time) (err error) {
-	return m.DB(ctx).Where("id = ?", id).Updates(map[string]any{
+func (m *Model) UpdateTx(ctx context.Context, tx *gorm.DB, id, name string, settings json.RawMessage, updatedAt time.Time) (err error) {
+	return tx.WithContext(ctx).Model(&ProjectEntity{}).Where("id = ?", id).Updates(map[string]any{
 		"name": name, "settings": settings, "update_time": updatedAt,
 	}).Error
 }

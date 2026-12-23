@@ -2,6 +2,7 @@ package userhttp
 
 import (
 	"context"
+	userservice "go_wp/internal/module/user/service"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -39,13 +40,13 @@ func TestCustomerOverviewRangeOfPresets(t *testing.T) {
 		wantKey  string
 	}{
 		{"today", "2026-10-05", "2026-10-05", "today"},
-		{"yesterday", "2026-10-04", "2026-10-05", "yesterday"},
+		{"yesterday", "2026-10-04", "2026-10-04", "yesterday"},
 		{"week", "2026-10-05", "2026-10-05", "week"},
 		{"month", "2026-10-01", "2026-10-05", "month"},
 		{"year", "2026-01-01", "2026-10-05", "year"},
 	}
 	for _, c := range cases {
-		got := customerOverviewRangeOf(c.key, "", "", now)
+		got := userservice.CustomerOverviewRange(c.key, "", "", now)
 		if got.Key != c.wantKey || got.From != c.wantFrom || got.To != c.wantTo {
 			t.Errorf("%s: got %+v, want from=%s to=%s key=%s", c.key, got, c.wantFrom, c.wantTo, c.wantKey)
 		}
@@ -54,7 +55,7 @@ func TestCustomerOverviewRangeOfPresets(t *testing.T) {
 
 func TestCustomerOverviewRangeWeekStartsMonday(t *testing.T) {
 	wed := time.Date(2026, 10, 7, 3, 0, 0, 0, time.UTC)
-	got := customerOverviewRangeOf("week", "", "", wed)
+	got := userservice.CustomerOverviewRange("week", "", "", wed)
 	if got.From != "2026-10-05" {
 		t.Errorf("周三的「本周」应回溯到周一 2026-10-05，实际 %s", got.From)
 	}
@@ -63,9 +64,9 @@ func TestCustomerOverviewRangeWeekStartsMonday(t *testing.T) {
 func TestCustomerOverviewRangeUnknownFallsBack(t *testing.T) {
 	now := time.Date(2026, 10, 5, 12, 0, 0, 0, time.UTC)
 	for _, key := range []string{"", "custom", "last-year", "<script>"} {
-		got := customerOverviewRangeOf(key, "", "", now)
-		if got.Key != customerOverviewDefaultPreset {
-			t.Errorf("%q 应回落 %s，实际 %s", key, customerOverviewDefaultPreset, got.Key)
+		got := userservice.CustomerOverviewRange(key, "", "", now)
+		if got.Key != "month" {
+			t.Errorf("%q 应回落 %s，实际 %s", key, "month", got.Key)
 		}
 		if got.From != "2026-10-01" {
 			t.Errorf("%q 回落后的起点应为本月 1 号，实际 %s", key, got.From)
@@ -76,7 +77,7 @@ func TestCustomerOverviewRangeUnknownFallsBack(t *testing.T) {
 func TestCustomerOverviewRangeUsesUTCDayBoundary(t *testing.T) {
 
 	now := time.Date(2026, 10, 5, 23, 0, 0, 0, time.UTC)
-	got := customerOverviewRangeOf("today", "", "", now)
+	got := userservice.CustomerOverviewRange("today", "", "", now)
 	if got.To != "2026-10-05" {
 		t.Errorf("结束日应按 UTC 计，实际 %s", got.To)
 	}
@@ -84,7 +85,7 @@ func TestCustomerOverviewRangeUsesUTCDayBoundary(t *testing.T) {
 
 func TestCustomerOverviewRangeExplicitWinsOverPreset(t *testing.T) {
 	now := time.Date(2026, 10, 5, 12, 0, 0, 0, time.UTC)
-	got := customerOverviewRangeOf("month", "2026-10-01", "2026-10-03", now)
+	got := userservice.CustomerOverviewRange("month", "2026-10-01", "2026-10-03", now)
 	if got.Key != "custom" || got.From != "2026-10-01" || got.To != "2026-10-03" {
 		t.Errorf("显式区间应压过档位名，实际 %+v", got)
 	}
@@ -108,7 +109,7 @@ func TestCustomerOverviewRangeExplicitSanitises(t *testing.T) {
 		{"坏的一端当没传（补今天后对调）", "not-a-date", "2026-10-03", "2026-10-03", "2026-10-05"},
 	}
 	for _, c := range cases {
-		got := customerOverviewRangeOf("month", c.fromQ, c.toQ, now)
+		got := userservice.CustomerOverviewRange("month", c.fromQ, c.toQ, now)
 		if got.From != c.wantFrom || got.To != c.wantTo {
 			t.Errorf("%s: got %s ~ %s, want %s ~ %s", c.name, got.From, got.To, c.wantFrom, c.wantTo)
 		}
@@ -117,19 +118,27 @@ func TestCustomerOverviewRangeExplicitSanitises(t *testing.T) {
 
 func TestCustomerOverviewRangeBothEndsBrokenFallsBack(t *testing.T) {
 	now := time.Date(2026, 10, 5, 12, 0, 0, 0, time.UTC)
-	got := customerOverviewRangeOf("week", "x", "y", now)
+	got := userservice.CustomerOverviewRange("week", "x", "y", now)
 	if got.Key != "week" || got.From != "2026-10-05" {
 		t.Errorf("两端都解析不出时应回落档位名，实际 %+v", got)
 	}
 }
 
 func TestCustomerRangeQueryCarriesExplicitRange(t *testing.T) {
-	got := customerRangeQuery(userdto.CustomerOverviewRangeResp{Key: "custom", From: "2026-10-01", To: "2026-10-03"})
-	if got != "from=2026-10-01&to=2026-10-03" {
-		t.Errorf("区间 query 片段应为 from=…&to=…，实际 %s", got)
-	}
-	if strings.Contains(got, "range=") {
-		t.Errorf("不应回带档位名：%s", got)
+	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageWiring{Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Rfm: &fakeRfmReader{res: rfmSample()}}})
+	engine := newCustomerTestEngine(h)
+	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/rfm?from=2026-10-01&to=2026-10-03", nil))
+	body := rec.Body.String()
+	for _, seg := range []string{"", "vip", "potential", "low_value"} {
+		link := "/admin/customers/rfm?from=2026-10-01&amp;to=2026-10-03&amp;project=p1"
+		if seg != "" {
+			link += "&amp;segment=" + seg
+		}
+		if !strings.Contains(body, `href="`+link+`"`) {
+			t.Fatalf("分段链接缺少实际窗口 %s", link)
+		}
 	}
 }
 

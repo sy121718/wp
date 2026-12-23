@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"go_wp/pkg/pagination"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -231,7 +232,7 @@ func (s *Service) RuleList(ctx context.Context, req *admindto.RuleListReq) (res 
 			}
 		}
 	}
-	return &admindto.RuleListResp{Total: total, List: list}, nil
+	return &admindto.RuleListResp{Pagination: pagination.NewPage(total, req.GetPage(), req.GetLimit()), Total: total, List: list}, nil
 }
 
 func (s *Service) RuleSchemaList(ctx context.Context) (res []admindto.RuleDomainItem, err error) {

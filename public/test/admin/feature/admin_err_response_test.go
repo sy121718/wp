@@ -14,8 +14,8 @@ import (
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
-	"go_wp/public/test/support"
 	"go_wp/pkg/web"
+	"go_wp/public/test/support"
 )
 
 var internalCopyForms = map[string]bool{"系统内部错误，请稍后重试": true}
@@ -66,6 +66,9 @@ type fakeRoleService struct {
 	menuSaveErr error
 }
 
+func (f *fakeRoleService) RoleChoices(context.Context, []admindto.AdminRoleListItem) ([]admindto.AdminRoleChoice, error) {
+	return nil, f.err
+}
 func (f *fakeRoleService) RoleList(context.Context, *admindto.RoleListReq) (*admindto.RoleListResp, error) {
 	if f.err != nil {
 		return nil, f.err

@@ -5,6 +5,9 @@ import (
 	"strings"
 	"time"
 
+	"go_wp/pkg/pagination"
+	"go_wp/pkg/rls"
+
 	"gorm.io/gorm"
 )
 
@@ -58,13 +61,14 @@ type AuditQueryFilter struct {
 }
 
 type SettingAuditQueryFilter struct {
-	Keyword  string
-	Module   string
-	Operator string
-	DateFrom string
-	DateTo   string
-	Page     int
-	Limit    int
+	ProjectID string
+	Keyword   string
+	Module    string
+	Operator  string
+	DateFrom  string
+	DateTo    string
+	Page      int
+	Limit     int
 }
 
 type AuditSummaryRow struct {
@@ -90,7 +94,16 @@ func (m *AuditLogModel) Insert(ctx context.Context, row *AuditLogEntity) error {
 	return m.db.WithContext(ctx).Create(row).Error
 }
 
-func (m *AuditLogModel) Summary(ctx context.Context) (AuditSummaryRow, error) {
+// withSettingScope 在指定了工程 UUID 时进入 RLS 工程作用域事务，确保可读取该工程及全局设置审计行。
+func (m *AuditLogModel) withSettingScope(ctx context.Context, projectID string, fn func(db *gorm.DB) error) error {
+	pid := strings.TrimSpace(projectID)
+	if pid == "" {
+		return fn(m.db.WithContext(ctx))
+	}
+	return rls.InProjectScope(ctx, m.db, pid, fn)
+}
+
+func (m *AuditLogModel) Summary(ctx context.Context, projectID string) (AuditSummaryRow, error) {
 	var out AuditSummaryRow
 	if m == nil || m.db == nil {
 		return out, nil
@@ -100,7 +113,9 @@ func (m *AuditLogModel) Summary(ctx context.Context) (AuditSummaryRow, error) {
 	_ = db.Model(&AuditLogEntity{}).Where("create_time >= date_trunc('day', now())").Count(&out.Today).Error
 	_ = db.Model(&AuditLogEntity{}).Where("status_code >= 400").Count(&out.Failed).Error
 	_ = db.Model(&AuditLogEntity{}).Where("operator_id > 0").Distinct("operator_id").Count(&out.ActiveOperators).Error
-	_ = db.Model(&SettingAuditLogEntity{}).Count(&out.SettingTotal).Error
+	_ = m.withSettingScope(ctx, projectID, func(sdb *gorm.DB) error {
+		return sdb.Model(&SettingAuditLogEntity{}).Count(&out.SettingTotal).Error
+	})
 	return out, nil
 }
 
@@ -172,8 +187,8 @@ func (m *AuditLogModel) List(ctx context.Context, f AuditQueryFilter) ([]AuditLo
 		return nil, 0, err
 	}
 	var rows []AuditLogEntity
-	offset := (f.Page - 1) * f.Limit
-	if err := q.Order("create_time DESC").Limit(f.Limit).Offset(offset).Find(&rows).Error; err != nil {
+	offset := pagination.PageOffset(pagination.ClampPage(f.Page, f.Limit, total), f.Limit)
+	if err := q.Order("create_time DESC,id DESC").Limit(f.Limit).Offset(offset).Find(&rows).Error; err != nil {
 		return nil, 0, err
 	}
 	return rows, total, nil
@@ -211,54 +226,63 @@ func (m *AuditLogModel) ListOperators(ctx context.Context) ([]string, error) {
 }
 
 func (m *AuditLogModel) ListSettingAudits(ctx context.Context, f SettingAuditQueryFilter) ([]SettingAuditLogEntity, int64, error) {
-	q := m.db.WithContext(ctx).Model(&SettingAuditLogEntity{})
-	if kw := strings.TrimSpace(f.Keyword); kw != "" {
-		like := "%" + kw + "%"
-		q = q.Where("(module ILIKE ? OR setting_key ILIKE ? OR operator_name ILIKE ? OR old_value ILIKE ? OR new_value ILIKE ?)", like, like, like, like, like)
-	}
-	if mod := strings.TrimSpace(f.Module); mod != "" {
-		q = q.Where("module = ?", mod)
-	}
-	if op := strings.TrimSpace(f.Operator); op != "" {
-		q = q.Where("operator_name ILIKE ?", "%"+op+"%")
-	}
-	if from := parseAuditDate(f.DateFrom); !from.IsZero() {
-		q = q.Where("create_time >= ?", from)
-	}
-	if to := parseAuditDate(f.DateTo); !to.IsZero() {
-		q = q.Where("create_time < ?", to.Add(24*time.Hour))
-	}
-	var total int64
-	if err := q.Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
-	var rows []SettingAuditLogEntity
-	offset := (f.Page - 1) * f.Limit
-	if err := q.Order("create_time DESC").Limit(f.Limit).Offset(offset).Find(&rows).Error; err != nil {
+	var (
+		total int64
+		rows  []SettingAuditLogEntity
+	)
+	err := m.withSettingScope(ctx, f.ProjectID, func(sdb *gorm.DB) error {
+		q := sdb.Model(&SettingAuditLogEntity{})
+		if kw := strings.TrimSpace(f.Keyword); kw != "" {
+			like := "%" + kw + "%"
+			q = q.Where("(module ILIKE ? OR setting_key ILIKE ? OR operator_name ILIKE ? OR old_value ILIKE ? OR new_value ILIKE ?)", like, like, like, like, like)
+		}
+		if mod := strings.TrimSpace(f.Module); mod != "" {
+			q = q.Where("module = ?", mod)
+		}
+		if op := strings.TrimSpace(f.Operator); op != "" {
+			q = q.Where("operator_name ILIKE ?", "%"+op+"%")
+		}
+		if from := parseAuditDate(f.DateFrom); !from.IsZero() {
+			q = q.Where("create_time >= ?", from)
+		}
+		if to := parseAuditDate(f.DateTo); !to.IsZero() {
+			q = q.Where("create_time < ?", to.Add(24*time.Hour))
+		}
+		if err := q.Count(&total).Error; err != nil {
+			return err
+		}
+		offset := pagination.PageOffset(pagination.ClampPage(f.Page, f.Limit, total), f.Limit)
+		return q.Order("create_time DESC,id DESC").Limit(f.Limit).Offset(offset).Find(&rows).Error
+	})
+	if err != nil {
 		return nil, 0, err
 	}
 	return rows, total, nil
 }
 
-func (m *AuditLogModel) ListSettingModules(ctx context.Context) ([]string, error) {
+func (m *AuditLogModel) ListSettingModules(ctx context.Context, projectID string) ([]string, error) {
 	var out []string
-	err := m.db.WithContext(ctx).Model(&SettingAuditLogEntity{}).
-		Where("module <> ''").
-		Distinct("module").
-		Order("module ASC").
-		Limit(200).
-		Pluck("module", &out).Error
+	err := m.withSettingScope(ctx, projectID, func(sdb *gorm.DB) error {
+		return sdb.Model(&SettingAuditLogEntity{}).
+			Where("module <> ''").
+			Distinct("module").
+			Order("module ASC").
+			Limit(200).
+			Pluck("module", &out).Error
+	})
 	return out, err
 }
 
-func (m *AuditLogModel) ListSettingOperators(ctx context.Context) ([]string, error) {
+func (m *AuditLogModel) ListSettingOperators(ctx context.Context, projectID string) ([]string, error) {
 	var out []string
-	err := m.db.WithContext(ctx).Model(&SettingAuditLogEntity{}).
-		Where("operator_name <> ''").
-		Distinct("operator_name").
-		Order("operator_name ASC").
-		Limit(200).
-		Pluck("operator_name", &out).Error
+	err := m.withSettingScope(ctx, projectID, func(sdb *gorm.DB) error {
+		return sdb.Model(&SettingAuditLogEntity{}).
+			Where("operator_name <> ''").
+			Distinct("operator_name").
+			Order("operator_name ASC").
+			Limit(200).
+			Pluck("operator_name", &out).Error
+	})
 	return out, err
 }
 

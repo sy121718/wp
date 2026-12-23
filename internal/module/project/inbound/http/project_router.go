@@ -155,20 +155,21 @@ func setupSitePages(adminPages *web.Router, svc projectcontract.ProjectService, 
 	}
 	sa := &siteAdminHandle{projects: svc, sites: sites}
 	adminPages.Page().GET("/sites", mw.PageAuthz("/api/sites/list"), sa.SiteListPage).Name("admin.project.sites")
-	adminPages.Fragment().GET("/sites/new", mw.PageAuthzAs("/api/project/update", "POST"), sa.NewSiteDrawer).Name("admin.project.sitesNew")
-	adminPages.Fragment().GET("/sites/edit", mw.PageAuthzAs("/api/project/update", "POST"), sa.EditSiteDrawer).Name("admin.project.sitesEdit")
-	adminPages.Fragment().GET("/sites/domains", mw.PageAuthzAs("/api/project/update", "POST"), sa.SiteDomainsDrawer).Name("admin.project.sitesDomains")
-	adminPages.Fragment().POST("/sites/create", mw.CasbinMiddlewareForPath("/api/project/update"), sa.CreateSite).Name("admin.project.sitesCreate")
+	adminPages.Fragment().GET("/sites/new", mw.PageAuthzAs("/api/sites/create", "POST"), sa.NewSiteDrawer).Name("admin.project.sitesNew")
+	adminPages.Fragment().GET("/sites/edit", mw.PageAuthzAs("/api/sites/{id}", "GET"), sa.EditSiteDrawer).Name("admin.project.sitesEdit")
+	adminPages.Fragment().GET("/sites/domains", mw.PageAuthzAs("/api/sites/{id}", "GET"), sa.SiteDomainsDrawer).Name("admin.project.sitesDomains")
+	adminPages.Fragment().POST("/sites/create", mw.CasbinMiddlewareForPathAs("/api/sites/create", "POST"), sa.CreateSite).Name("admin.project.sitesCreate")
+	// 更新站点基本信息与工程更新共用授权目标。
 	adminPages.Fragment().POST("/sites/update", mw.CasbinMiddlewareForPath("/api/project/update"), sa.UpdateSite).Name("admin.project.sitesUpdate")
-	adminPages.Fragment().POST("/sites/activate", mw.CasbinMiddlewareForPath("/api/project/update"), sa.ActivateSite).Name("admin.project.sitesActivate")
-	adminPages.Fragment().POST("/sites/disable", mw.CasbinMiddlewareForPath("/api/project/update"), sa.DisableSite).Name("admin.project.sitesDisable")
-	adminPages.Fragment().POST("/sites/default", mw.CasbinMiddlewareForPath("/api/project/update"), sa.SetDefaultSite).Name("admin.project.sitesDefault")
-	adminPages.Fragment().POST("/sites/delete", mw.CasbinMiddlewareForPath("/api/project/update"), sa.DeleteDraftSite).Name("admin.project.sitesDelete")
-	adminPages.Fragment().POST("/sites/domains/bind", mw.CasbinMiddlewareForPath("/api/project/update"), sa.BindDomain).Name("admin.project.sitesDomainBind")
-	adminPages.Fragment().POST("/sites/domains/check", mw.CasbinMiddlewareForPath("/api/project/update"), sa.CheckDomain).Name("admin.project.sitesDomainCheck")
-	adminPages.Fragment().POST("/sites/domains/verify", mw.CasbinMiddlewareForPath("/api/project/update"), sa.VerifyDomain).Name("admin.project.sitesDomainVerify")
-	adminPages.Fragment().POST("/sites/domains/unbind", mw.CasbinMiddlewareForPath("/api/project/update"), sa.UnbindDomain).Name("admin.project.sitesDomainUnbind")
-	adminPages.Fragment().POST("/sites/appearance", mw.CasbinMiddlewareForPath("/api/project/update"), sa.ApplyAppearance).Name("admin.project.sitesAppearance")
+	adminPages.Fragment().POST("/sites/activate", mw.CasbinMiddlewareForPathAs("/api/sites/{id}/activate", "POST"), sa.ActivateSite).Name("admin.project.sitesActivate")
+	adminPages.Fragment().POST("/sites/disable", mw.CasbinMiddlewareForPathAs("/api/sites/{id}/disable", "POST"), sa.DisableSite).Name("admin.project.sitesDisable")
+	adminPages.Fragment().POST("/sites/default", mw.CasbinMiddlewareForPathAs("/api/sites/{id}/default", "POST"), sa.SetDefaultSite).Name("admin.project.sitesDefault")
+	adminPages.Fragment().POST("/sites/delete", mw.CasbinMiddlewareForPathAs("/api/sites/{id}", "DELETE"), sa.DeleteDraftSite).Name("admin.project.sitesDelete")
+	adminPages.Fragment().POST("/sites/domains/bind", mw.CasbinMiddlewareForPathAs("/api/sites/domains", "POST"), sa.BindDomain).Name("admin.project.sitesDomainBind")
+	adminPages.Fragment().POST("/sites/domains/check", mw.CasbinMiddlewareForPathAs("/api/sites/{id}/domains/{domain}/verify", "POST"), sa.CheckDomain).Name("admin.project.sitesDomainCheck")
+	adminPages.Fragment().POST("/sites/domains/verify", mw.CasbinMiddlewareForPathAs("/api/sites/{id}/domains/{domain}/verify", "POST"), sa.VerifyDomain).Name("admin.project.sitesDomainVerify")
+	adminPages.Fragment().POST("/sites/domains/unbind", mw.CasbinMiddlewareForPathAs("/api/sites/{id}/domains/{domain}", "DELETE"), sa.UnbindDomain).Name("admin.project.sitesDomainUnbind")
+	adminPages.Fragment().POST("/sites/appearance", mw.CasbinMiddlewareForPathAs("/api/sites/appearance", "POST"), sa.ApplyAppearance).Name("admin.project.sitesAppearance")
 }
 
 // setupProjectPages 挂工程相关后台页与工作台面板；它只由 Setup 调用。

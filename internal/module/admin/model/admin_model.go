@@ -5,6 +5,7 @@ import (
 	"database/sql/driver"
 	"errors"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 	"time"
 
 	adminenums "go_wp/internal/module/admin/enums"
@@ -251,10 +252,7 @@ func (m *AdminModel) ListPage(ctx context.Context, f AdminListFilter) (int64, []
 	if limit <= 0 {
 		limit = 1
 	}
-	page := f.Page
-	if page <= 0 {
-		page = 1
-	}
+	page := pagination.ClampPage(f.Page, limit, total)
 	list := make([]AdminEntity, 0, limit)
 	err := query.Order(f.orderClause()).
 		Offset((page - 1) * limit).Limit(limit).Find(&list).Error
@@ -360,6 +358,12 @@ func (m *AdminModel) FieldExistsTxExcept(ctx context.Context, tx *gorm.DB, field
 // UpdateByIDTx 在事务内更新一行。
 func (m *AdminModel) UpdateByIDTx(ctx context.Context, tx *gorm.DB, id uint64, e *AdminEntity) error {
 	return tx.WithContext(ctx).Model(&AdminEntity{}).Where("id = ?", id).Updates(e).Error
+}
+
+// UpdateEditableByIDTx 在事务内按明确列更新管理员可编辑资料，允许将 email / phone / remark 置为 NULL。
+func (m *AdminModel) UpdateEditableByIDTx(ctx context.Context, tx *gorm.DB, id uint64, e *AdminEntity) error {
+	return tx.WithContext(ctx).Model(&AdminEntity{}).Where("id = ?", id).
+		Select("username", "name", "email", "phone", "remark", "update_time").Updates(e).Error
 }
 
 // UpdatePasswordTx 只写密码列，避免整实体更新把无关字段（含空指针）覆盖掉。

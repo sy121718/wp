@@ -256,12 +256,17 @@ func writeThemeExportFile(c *web.Ctx, name string, settings json.RawMessage) {
 }
 
 func (h *themeAdminHandle) ImportTheme(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.ThemeImportReq](c)
+	form, err := binding.ParseForm[projectdto.ThemeImportFormReq](c)
 	if err != nil || strings.TrimSpace(form.ID) == "" {
 		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, facing.New(projectenums.MsgThemeSettingsInvalid))
 		return
 	}
-	if _, err := h.projects.ImportTheme(c.Request().Context(), form.ID, form.Settings); err != nil {
+	raw := strings.TrimSpace(form.Settings)
+	if raw == "" || !json.Valid([]byte(raw)) {
+		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, facing.New(projectenums.MsgThemeSettingsInvalid))
+		return
+	}
+	if _, err := h.projects.ImportTheme(c.Request().Context(), form.ID, json.RawMessage(raw)); err != nil {
 		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
 		return
 	}

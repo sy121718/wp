@@ -35,7 +35,7 @@
                 <div class="form-field">
                     <label class="form-label" for="i18n-lang">{{ t("lngLabelLang", "语言") }}</label>
                     {{if .Entry}}
-                    <input id="i18n-lang" type="text" class="form-input" name="lang" value="{{e.Lang}}" readonly required>
+                    <x-input id="i18n-lang" type="text" name="lang" :value='e.Lang' readonly required />
                     {{else}}
                     <select id="i18n-lang" name="lang" class="form-select">
                         {{if isset(.LangOptions)}}{{range _, o := .LangOptions}}
@@ -47,7 +47,7 @@
                 {{if .Entry}}
                 <div class="form-field">
                     <label class="form-label" for="i18n-scope">{{ t("lngLblScope", "作用域") }}</label>
-                    <input id="i18n-scope" type="text" class="form-input" value="{{e.Scope}}" readonly>
+                    <x-input id="i18n-scope" type="text" :value='e.Scope' readonly />
                 </div>
                 {{end}}
                 <div class="form-field form-field--wide">

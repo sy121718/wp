@@ -1,8 +1,6 @@
 package adminhttp
 
 import (
-	"context"
-	"errors"
 	"net/http"
 	"strings"
 
@@ -11,8 +9,7 @@ import (
 	adminenums "go_wp/internal/module/admin/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/logger"
-	"go_wp/pkg/pagination"
+
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -64,6 +61,7 @@ func (h *Handle) AdminCreate(c *web.Ctx) {
 		view.FailParam(c, "admin")
 		return
 	}
+	req.OperatorID = builtin.CurrentUserID(c)
 	res, err := h.admin.AdminCreate(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
@@ -192,7 +190,7 @@ func (h *Handle) AdministratorsPage(c *web.Ctx) {
 	}
 	name := strings.TrimSpace(req.Name)
 	email := strings.TrimSpace(req.Email)
-	page, limit := req.GetPage(), req.GetLimit()
+
 	data := &admindto.AdminListPageResp{
 		Rows:        res.List,
 		Total:       res.Total,
@@ -200,34 +198,20 @@ func (h *Handle) AdministratorsPage(c *web.Ctx) {
 		FilterEmail: email,
 	}
 
-	if !view.AttachPaginationView(data, "/admin/administrators",
-		map[string]string{"name": name, "email": email},
-		pagination.Page{Total: res.Total, Page: page, Limit: limit}) {
-		logger.Scene("admin").Error(errors.New("管理员列表视图缺少 Pagination 字段"), "分页事实挂载失败")
-	}
+	data.Pagination = res.Pagination
 	view.RenderPage(c, AdministratorsPageTemplate, data)
 }
 
 // AdministratorsNewPage 渲染管理员新建页：单实体表单，不读列表。
 func (h *Handle) AdministratorsNewDrawer(c *web.Ctx) {
-	roles, err := h.listAllRoles(c.Request().Context())
+	roles, err := h.role.RoleChoices(c.Request().Context(), nil)
 	if err != nil {
 		view.FailScene(c, "admin", err)
 		return
 	}
 	view.RenderFragment(c, AdministratorNewDrawerTemplate, &admindto.AdministratorFormPageResp{
-		Roles: roleChoicesOf(roles),
+		Roles: roles,
 	})
-}
-
-// roleChoicesOf 把角色列表投影成勾选候选（新建表单用；编辑页走「分配角色」抽屉）。
-func roleChoicesOf(roles []admindto.RoleItem) []admindto.AdminRoleChoice {
-	out := make([]admindto.AdminRoleChoice, 0, len(roles))
-	for _, role := range roles {
-		out = append(out, admindto.AdminRoleChoice{Code: role.RoleCode, Name: role.RoleName, Status: role.Status})
-	}
-	sortRoleChoices(out)
-	return out
 }
 
 // AdministratorsEditPage 渲染管理员编辑页：账号事实由 service 读取。
@@ -309,7 +293,7 @@ func (h *Handle) AdministratorRolesDrawer(c *web.Ctx) {
 		view.FailStatus(c, http.StatusBadRequest, adminErrScene, err)
 		return
 	}
-	data, err := h.administratorRolesDrawerData(c, req.UserID, nil)
+	data, err := h.administratorRolesDrawerData(c, req.UserID)
 	if err != nil {
 		view.FailScene(c, "admin.drawer", err)
 		return
@@ -317,7 +301,7 @@ func (h *Handle) AdministratorRolesDrawer(c *web.Ctx) {
 	view.RenderFragment(c, AdministratorRolesDrawerTemplate, data)
 }
 
-func (h *Handle) administratorRolesDrawerData(c *web.Ctx, userID uint64, checkedOverride []string) (*admindto.AdministratorRolesDrawerView, error) {
+func (h *Handle) administratorRolesDrawerData(c *web.Ctx, userID uint64) (*admindto.AdministratorRolesDrawerView, error) {
 	ctx := c.Request().Context()
 	account, err := h.admin.AdminDetail(ctx, &admindto.AdminDetailReq{Id: userID})
 	if err != nil {
@@ -327,45 +311,15 @@ func (h *Handle) administratorRolesDrawerData(c *web.Ctx, userID uint64, checked
 		return nil, adminenums.Err(adminenums.ErrAdminNotFound)
 	}
 
-	all, err := h.listAllRoles(ctx)
-	if err != nil {
-		return nil, err
-	}
 	bound, err := h.admin.AdminRoleList(ctx, &admindto.AdminRoleListReq{UserID: userID})
 	if err != nil {
 		return nil, err
 	}
 
-	checked := make(map[string]struct{}, len(bound.List))
-	for _, item := range bound.List {
-		checked[item.RoleCode] = struct{}{}
+	rows, err := h.role.RoleChoices(ctx, bound.List)
+	if err != nil {
+		return nil, err
 	}
-	if checkedOverride != nil {
-		checked = make(map[string]struct{}, len(checkedOverride))
-		for _, code := range checkedOverride {
-			if code != "" {
-				checked[code] = struct{}{}
-			}
-		}
-	}
-
-	rows := make([]admindto.AdminRoleChoice, 0, len(all)+len(checked))
-	seen := make(map[string]struct{}, len(all))
-	for _, role := range all {
-		_, on := checked[role.RoleCode]
-		seen[role.RoleCode] = struct{}{}
-		rows = append(rows, admindto.AdminRoleChoice{Code: role.RoleCode, Name: role.RoleName, Status: role.Status, Checked: on})
-	}
-
-	for code := range checked {
-		if _, ok := seen[code]; ok {
-			continue
-		}
-		rows = append(rows, admindto.AdminRoleChoice{Code: code, Checked: true, Missing: true})
-	}
-
-	sortRoleChoices(rows)
-
 	return &admindto.AdministratorRolesDrawerView{Account: account, Rows: rows}, nil
 }
 
@@ -449,40 +403,4 @@ func flattenGrantMenuTree(nodes []admindto.MenuTreeNode, depth int, direct, effe
 			flattenGrantMenuTree(n.Children, depth+1, direct, effective, out)
 		}
 	}
-}
-
-func sortRoleChoices(rows []admindto.AdminRoleChoice) {
-	known := make([]admindto.AdminRoleChoice, 0, len(rows))
-	missing := make([]admindto.AdminRoleChoice, 0, 2)
-	for _, r := range rows {
-		if r.Missing {
-			missing = append(missing, r)
-			continue
-		}
-		known = append(known, r)
-	}
-	copy(rows, known)
-	copy(rows[len(known):], missing)
-}
-
-// listAllRoles 读取角色全量候选；页面下拉是完整事实，分页读取直到总数收敛。
-func (h *Handle) listAllRoles(ctx context.Context) ([]admindto.RoleItem, error) {
-	const pageSize = 100
-	out := make([]admindto.RoleItem, 0, pageSize)
-	for page := 1; page <= 50; page++ {
-		res, err := h.role.RoleList(ctx, &admindto.RoleListReq{
-			RolePageReq: admindto.RolePageReq{Page: page, Limit: pageSize},
-		})
-		if err != nil {
-			return nil, err
-		}
-		if res == nil || len(res.List) == 0 {
-			break
-		}
-		out = append(out, res.List...)
-		if int64(len(out)) >= res.Total {
-			break
-		}
-	}
-	return out, nil
 }

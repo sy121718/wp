@@ -1,6 +1,7 @@
 package userhttp
 
 import (
+	userservice "go_wp/internal/module/user/service"
 	"strconv"
 	"strings"
 	"time"
@@ -34,11 +35,10 @@ type CustomerHandle struct {
 	projects        projectcontract.ProjectLister
 	membership      membershipcontract.Reader
 	growth          ordercontract.CustomerGrowthReader
-	segments        ordercontract.CustomerSegmentReader
+	search          userservice.CustomerSearch
 	rfm             ordercontract.CustomerRfmReader
 	cohort          ordercontract.CustomerCohortReader
 	activity        ordercontract.CustomerActivityReader
-	membershipAdmin membershipcontract.AssignmentAdminPort
 	membershipTiers membershipcontract.TierAdminPort
 }
 
@@ -56,14 +56,18 @@ const (
 )
 
 func NewCustomerHandle(svc usercontract.CustomerAdminPort, pages ...CustomerPageWiring) *CustomerHandle {
-	h := &CustomerHandle{svc: svc}
+	h := &CustomerHandle{svc: svc, search: userservice.CustomerSearch{Customers: svc}}
 	if len(pages) > 0 {
 		d := pages[0]
 		h.orders, h.projects = d.Orders, d.Projects
-		h.membership, h.growth, h.segments = d.Ports.Membership, d.Ports.Growth, d.Ports.Segments
+		h.membership, h.growth = d.Ports.Membership, d.Ports.Growth
 		h.rfm, h.cohort = d.Ports.Rfm, d.Ports.Cohort
 		h.activity = d.Ports.Activity
-		h.membershipAdmin, h.membershipTiers = d.Ports.MembershipAdmin, d.Ports.MembershipTiers
+		h.membershipTiers = d.Ports.MembershipTiers
+		h.search.Projects = d.Projects
+		h.search.Assignments = d.Ports.MembershipAdmin
+		h.search.Orders = userservice.CustomerOrderFilters{CustomerSegmentReader: d.Ports.Segments, CustomerRfmReader: d.Ports.Rfm, CustomerActivityReader: d.Ports.Activity}
+		h.search.IncludeTiers = d.Ports.MembershipTiers != nil
 	}
 	return h
 }

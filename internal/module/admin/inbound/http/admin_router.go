@@ -180,23 +180,23 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 
 	adminPages.GET("/administrators",
 		mw.PageAuthz("/api/admin/list"),
-		h.AdministratorsPage).Name("admin.system.administrators")
+		builtin.DataRuleContextMiddleware(), h.AdministratorsPage).Name("admin.system.administrators")
 
 	adminPages.Group("").Fragment().GET("/administrators/new",
 		mw.PageAuthzAs("/api/admin/create", "POST"),
-		h.AdministratorsNewDrawer).Name("admin.system.administratorsNew")
+		builtin.DataRuleContextMiddleware(), h.AdministratorsNewDrawer).Name("admin.system.administratorsNew")
 
 	adminPages.Group("").Fragment().GET("/administrators/edit",
 		mw.PageAuthzAs("/api/admin/edit", "POST"),
-		h.AdministratorsEditDrawer).Name("admin.system.administratorsEdit")
+		builtin.DataRuleContextMiddleware(), h.AdministratorsEditDrawer).Name("admin.system.administratorsEdit")
 
-	adminPages.Group("").Fragment().POST("/administrators/create", mw.CasbinMiddlewareForPath("/api/admin/create"), h.AdministratorsCreate).Name("admin.system.administratorsCreate")
+	adminPages.Group("").Fragment().POST("/administrators/create", mw.CasbinMiddlewareForPath("/api/admin/create"), builtin.DataRuleContextMiddleware(), h.AdministratorsCreate).Name("admin.system.administratorsCreate")
 
-	adminPages.Group("").Fragment().POST("/administrators/update", mw.CasbinMiddlewareForPath("/api/admin/edit"), h.AdministratorsUpdate).Name("admin.system.administratorsUpdate")
+	adminPages.Group("").Fragment().POST("/administrators/update", mw.CasbinMiddlewareForPath("/api/admin/edit"), builtin.DataRuleContextMiddleware(), h.AdministratorsUpdate).Name("admin.system.administratorsUpdate")
 
-	adminPages.Group("").Fragment().POST("/administrators/delete", mw.CasbinMiddlewareForPath("/api/admin/delete"), h.AdministratorsDelete).Name("admin.system.administratorsDelete")
+	adminPages.Group("").Fragment().POST("/administrators/delete", mw.CasbinMiddlewareForPath("/api/admin/delete"), builtin.DataRuleContextMiddleware(), h.AdministratorsDelete).Name("admin.system.administratorsDelete")
 
-	adminPages.Group("").Fragment().POST("/administrators/bulk-delete", mw.CasbinMiddlewareForPath("/api/admin/delete"), h.AdministratorsBulkDelete).Name("admin.system.administratorsBulkDelete")
+	adminPages.Group("").Fragment().POST("/administrators/bulk-delete", mw.CasbinMiddlewareForPath("/api/admin/delete"), builtin.DataRuleContextMiddleware(), h.AdministratorsBulkDelete).Name("admin.system.administratorsBulkDelete")
 
 	adminPages.Group("").Fragment().GET("/administrators/roles/drawer", mw.CasbinMiddlewareForPath("/api/admin/role/list"),
 		builtin.DataRuleContextMiddleware(), h.AdministratorRolesDrawer).Name("admin.system.administratorsRolesDrawer")

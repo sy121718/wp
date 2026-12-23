@@ -120,15 +120,58 @@ func (s *Service) GetAccount(ctx context.Context, userID uint64) (res *userdto.A
 	return res, nil
 }
 
+const (
+	maxEmailLen            = 100
+	maxNicknameRunes       = 60
+	maxDisplayNameRunes    = 250
+	maxBcryptPasswordBytes = 72
+)
+
+func isValidBareEmail(raw string) bool {
+	if raw == "" || len(raw) > maxEmailLen || strings.ContainsAny(raw, " \t\r\n<>") {
+		return false
+	}
+	addr, err := mail.ParseAddress(raw)
+	return err == nil && addr.Address == raw && addr.Name == ""
+}
+
+func exceedsRunes(s string, max int) bool {
+	return len([]rune(strings.TrimSpace(s))) > max
+}
+
+func validateProfileFields(req *userdto.UpdateProfileReq) error {
+	if req.Gender < 0 || req.Gender > 2 {
+		return userenums.Err(userenums.ErrInvalidParam)
+	}
+	if exceedsRunes(req.FirstName, 60) ||
+		exceedsRunes(req.LastName, 60) ||
+		exceedsRunes(req.Website, 255) ||
+		exceedsRunes(req.Locale, 16) ||
+		exceedsRunes(req.Timezone, 64) ||
+		exceedsRunes(req.Country, 64) ||
+		exceedsRunes(req.Province, 64) ||
+		exceedsRunes(req.City, 64) ||
+		exceedsRunes(req.Address, 255) ||
+		exceedsRunes(req.Postcode, 20) ||
+		exceedsRunes(req.Phone, 20) ||
+		exceedsRunes(req.Company, 100) {
+		return userenums.Err(userenums.ErrInvalidParam)
+	}
+	return nil
+}
+
 func (s *Service) UpdateProfile(ctx context.Context, req *userdto.UpdateProfileReq) (err error) {
 	if req == nil || req.UserID == 0 {
 		return userenums.Err(userenums.ErrInvalidParam)
 	}
 	nickname := strings.TrimSpace(req.Nickname)
 	if nickname != "" {
-		if n := len([]rune(nickname)); n > 60 {
+		if n := len([]rune(nickname)); n > maxNicknameRunes {
 			return userenums.Err(userenums.ErrUsernameTooLong)
 		}
+	}
+	if err = validateProfileFields(req); err != nil {
+		return err
 	}
 
 	var birthday *time.Time
@@ -184,6 +227,9 @@ func (s *Service) UpdatePreference(ctx context.Context, req *userdto.UpdatePrefe
 	if req.PageSize < minPageSize || req.PageSize > maxPageSize {
 		return userenums.Err(userenums.ErrPageSizeInvalid)
 	}
+	if exceedsRunes(req.Theme, 64) || exceedsRunes(req.Locale, 16) || exceedsRunes(req.Timezone, 64) {
+		return userenums.Err(userenums.ErrInvalidParam)
+	}
 	vis := strings.TrimSpace(req.ProfileVisibility)
 	if vis == "" {
 		vis = "public"
@@ -215,6 +261,12 @@ func (s *Service) ChangePassword(ctx context.Context, req *userdto.ChangePasswor
 	}
 	if len(req.NewPassword) < minPasswordLen {
 		return userenums.Err(userenums.ErrPasswordTooShort)
+	}
+	if len(req.NewPassword) > maxBcryptPasswordBytes {
+		return userenums.Err(userenums.ErrInvalidParam)
+	}
+	if len(req.OldPassword) > maxBcryptPasswordBytes {
+		return userenums.Err(userenums.ErrOldPasswordWrong)
 	}
 	u, gerr := s.m.GetByID(ctx, req.UserID)
 	if gerr != nil {
@@ -295,6 +347,9 @@ func (s *Service) ResetPassword(ctx context.Context, req *userdto.ResetPasswordR
 	}
 	if len(req.NewPassword) < minPasswordLen {
 		return userenums.Err(userenums.ErrPasswordTooShort)
+	}
+	if len(req.NewPassword) > maxBcryptPasswordBytes {
+		return userenums.Err(userenums.ErrInvalidParam)
 	}
 	e, ferr := s.m.GetByEmail(ctx, strings.TrimSpace(req.Email))
 	if ferr != nil {
@@ -675,6 +730,9 @@ func (s *Service) Register(ctx context.Context, req *userdto.RegisterReq) (res *
 	if err = validateRegister(username, email, req.Password); err != nil {
 		return nil, err
 	}
+	if exceedsRunes(req.Nickname, maxNicknameRunes) {
+		return nil, userenums.Err(userenums.ErrUsernameTooLong)
+	}
 
 	exists, err := s.m.CountByExistence(ctx, username, email, 0)
 	if err != nil {
@@ -848,11 +906,14 @@ func validateRegister(username, email, password string) error {
 	if email == "" {
 		return userenums.Err(userenums.ErrEmailRequired)
 	}
-	if _, err := mail.ParseAddress(email); err != nil {
+	if !isValidBareEmail(email) {
 		return userenums.Err(userenums.ErrEmailInvalid)
 	}
 	if len(password) < minPasswordLen {
 		return userenums.Err(userenums.ErrPasswordTooShort)
+	}
+	if len(password) > maxBcryptPasswordBytes {
+		return userenums.Err(userenums.ErrInvalidParam)
 	}
 	return nil
 }

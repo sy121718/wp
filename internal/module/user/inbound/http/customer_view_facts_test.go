@@ -79,19 +79,10 @@ func TestCustomerCounterTabsCarryNoTone(t *testing.T) {
 }
 
 func TestCustomerRfmSegmentTabsCarryNoTone(t *testing.T) {
-	tabs := customerRfmSegmentTabs(rfmSample(), "", userdto.CustomerOverviewRangeResp{From: "2026-10-01", To: "2026-10-05"}, "p2")
-	if len(tabs) != 4 {
-		t.Fatalf("分段徽章应有 4 个（全部 / 高价值 / 潜力 / 一般），实得 %d", len(tabs))
-	}
-	typ := reflect.TypeOf(tabs[0])
-	for _, banned := range []string{"Badge", "Tone", "Class"} {
-		if _, ok := typ.FieldByName(banned); ok {
-			t.Errorf("分段徽章的色调不该由 Go 给：类型上出现了字段 %q", banned)
-		}
-	}
-	for _, tab := range tabs {
-		if !strings.Contains(tab.URL, "from=2026-10-01") {
-			t.Errorf("分段徽章 %v 的 URL 丢了时间窗口：%v", tab.Key, tab.URL)
+	typ := reflect.TypeOf(userdto.CustomerRfmSegRow{})
+	for _, field := range []string{"Badge", "Tone", "Class", "URL", "Active"} {
+		if _, ok := typ.FieldByName(field); ok {
+			t.Fatalf("分段统计不应含界面字段 %s", field)
 		}
 	}
 }

@@ -1,14 +1,12 @@
 package i18ndto
 
 import (
-	"net/url"
 	"strings"
 
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
-	"go_wp/pkg/web/reqparams"
 )
 
 // I18nFormPageView 是词条新建 / 编辑页的数据：Entry 为 nil 表示新建。
@@ -52,24 +50,11 @@ func (v *I18nListView) ComputeHasFilter() bool {
 
 // BuildListView 把同一次请求的查询事实与词库事实装配成渲染数据。
 //
-// 分页 Base 带上全部筛选条件：翻页时不能丢掉 scope / 仅看已改 / 缺译语言。
+
 func BuildListView(req *I18nListReq, facts i18n.KeyPageFacts, langs []string, langOptions []sysconfigcontract.DictOption) *I18nListView {
 	cats := utils.MergeTrimmed(req.Category, req.Categories)
 	scopes := utils.MergeTrimmed(req.Scope, req.Scopes)
 	missing := utils.MergeTrimmed(req.MissingLang, req.MissingLangs)
-	vals := url.Values{}
-	vals.Set("keyword", strings.TrimSpace(req.Keyword))
-	for _, cat := range cats {
-		vals.Add("category", cat)
-	}
-	for _, sc := range scopes {
-		vals.Add("scope", sc)
-	}
-	vals.Set("customized", req.Customized)
-	for _, ml := range missing {
-		vals.Add("missing", ml)
-	}
-	base := reqparams.FilterBaseURLValues("/admin/i18n", vals)
 	view := &I18nListView{
 		Rows:           facts.Result.Items,
 		Langs:          langs,
@@ -84,12 +69,7 @@ func BuildListView(req *I18nListReq, facts i18n.KeyPageFacts, langs []string, la
 		Categories:     facts.Categories,
 		Scopes:         facts.Scopes,
 		LangOptions:    langOptions,
-		Pagination: pagination.Page{
-			Total: facts.Result.Total,
-			Page:  facts.Result.Page,
-			Limit: facts.Result.Limit,
-			Base:  base,
-		},
+		Pagination:     facts.Result.Pagination,
 	}
 	view.HasFilter = view.ComputeHasFilter()
 	return view

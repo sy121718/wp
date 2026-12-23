@@ -7,9 +7,9 @@
             <div class="form-field">
                 <label class="form-label req" for="role-code">{{ t("roleFieldCode", "角色编码") }}</label>
                 {{if .Role}}
-                <input id="role-code" type="text" class="form-input" value="{{r.RoleCode}}" disabled>
+                <x-input id="role-code" type="text" :value='r.RoleCode' disabled />
                 {{else}}
-                <input id="role-code" type="text" name="role_code" class="form-input" required maxlength="50" placeholder="{{ t("rolePhCode", "如：editor") }}" autocomplete="off">
+                <x-input id="role-code" type="text" name="role_code" required maxlength="50" :placeholder='t("rolePhCode", "如：editor")' autocomplete="off" />
                 {{end}}
             </div>
             <div class="form-field">

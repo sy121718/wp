@@ -250,12 +250,12 @@ func (m *UserModel) SoftDelete(ctx context.Context, id uint64, at time.Time) (er
 }
 
 func (m *UserModel) CountByExistence(ctx context.Context, username, email string, excludeID uint64) (count int64, err error) {
-
+	// 与软删过滤部分唯一索引（deleted_at IS NULL）及 GetByUsername/GetByEmail 保持同一口径。
 	group := m.db.WithContext(ctx).Where("lower(username) = lower(?)", strings.TrimSpace(username))
 	if addr := strings.TrimSpace(email); addr != "" {
 		group = group.Or("lower(email) = lower(?)", addr)
 	}
-	q := m.db.WithContext(ctx).Unscoped().Model(&UserEntity{}).Where(group)
+	q := m.DB(ctx).Where(group)
 	if excludeID > 0 {
 		q = q.Where("id <> ?", excludeID)
 	}

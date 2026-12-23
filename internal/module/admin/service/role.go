@@ -13,6 +13,8 @@ import (
 	"go_wp/internal/module/admin/enums"
 	"go_wp/internal/module/admin/model"
 	"go_wp/pkg/casbin"
+
+	"go_wp/pkg/pagination"
 )
 
 var pureNumericPattern = regexp.MustCompile(`^[0-9]+$`)
@@ -27,12 +29,36 @@ func (s *Service) RoleList(ctx context.Context, req *admindto.RoleListReq) (res 
 	for _, e := range entities {
 		list = append(list, roleEntityToItem(e))
 	}
-	return &admindto.RoleListResp{Total: total, List: list}, nil
+	return &admindto.RoleListResp{Pagination: pagination.NewPage(total, req.GetPage(), req.GetLimit()), Total: total, List: list}, nil
+}
+
+// RoleChoices 保留停用项和已不存在的绑定，以免编辑时静默丢失。
+func (s *Service) RoleChoices(ctx context.Context, bound []admindto.AdminRoleListItem) ([]admindto.AdminRoleChoice, error) {
+	roles, err := s.rm.ListBasicAll(ctx, false)
+	if err != nil {
+		return nil, err
+	}
+	selected := make(map[string]bool, len(bound))
+	for _, item := range bound {
+		selected[item.RoleCode] = true
+	}
+	rows := make([]admindto.AdminRoleChoice, 0, len(roles))
+	for _, r := range roles {
+		rows = append(rows, admindto.AdminRoleChoice{Code: r.RoleCode, Name: r.RoleName, Status: r.Status, Checked: selected[r.RoleCode]})
+		delete(selected, r.RoleCode)
+	}
+	for _, item := range bound {
+		if selected[item.RoleCode] {
+			rows = append(rows, admindto.AdminRoleChoice{Code: item.RoleCode, Checked: true, Missing: true})
+			delete(selected, item.RoleCode)
+		}
+	}
+	return rows, nil
 }
 
 // ListAssignableRoles 返回启用中的轻量角色列表，供可分配主体目录单次读取。
 func (s *Service) ListAssignableRoles(ctx context.Context) ([]adminmodel.RoleEntity, error) {
-	return s.rm.ListEnabledBasicAll(ctx)
+	return s.rm.ListBasicAll(ctx, true)
 }
 
 func (s *Service) RoleDetail(ctx context.Context, req *admindto.RoleDetailReq) (res *admindto.RoleDetailResp, err error) {
@@ -533,10 +559,10 @@ func (s *Service) ExistsEnabledCode(ctx context.Context, code string) (bool, err
 // listEnabledRolesCached 把启用角色快照并入统一缓存（角色启停变化时随菜单缓存一起失效）。
 func (s *Service) listEnabledRolesCached(ctx context.Context) ([]adminmodel.RoleEntity, error) {
 	if s.roleCache == nil {
-		return s.rm.ListEnabledBasicAll(ctx)
+		return s.rm.ListBasicAll(ctx, true)
 	}
 	return s.roleCache.Remember(ctx, "enabled", func(loadCtx context.Context) ([]adminmodel.RoleEntity, error) {
-		rows, err := s.rm.ListEnabledBasicAll(loadCtx)
+		rows, err := s.rm.ListBasicAll(loadCtx, true)
 		if err != nil {
 			return nil, err
 		}

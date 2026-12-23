@@ -6,7 +6,6 @@ import (
 	"errors"
 	"math/big"
 	"net/http"
-	"net/mail"
 	"sort"
 	"strconv"
 	"strings"
@@ -43,15 +42,18 @@ func (s *Service) CreateCustomer(ctx context.Context, req *userdto.CustomerCreat
 	if email == "" {
 		return nil, userenums.Err(userenums.ErrEmailRequired)
 	}
-	if _, err := mail.ParseAddress(email); err != nil {
+	if !isValidBareEmail(email) {
 		return nil, userenums.Err(userenums.ErrEmailInvalid)
 	}
 	username := strings.TrimSpace(req.Username)
 	if username == "" {
 		username = customerUsernameFromEmail(email)
 	}
-	if len([]rune(username)) < 3 || len([]rune(username)) > 32 {
+	if len([]rune(username)) < 3 {
 		return nil, userenums.Err(userenums.ErrUsernameTooShort)
+	}
+	if len([]rune(username)) > 32 {
+		return nil, userenums.Err(userenums.ErrUsernameTooLong)
 	}
 
 	password := req.Password
@@ -65,6 +67,13 @@ func (s *Service) CreateCustomer(ctx context.Context, req *userdto.CustomerCreat
 		password = raw
 	} else if len(password) < minPasswordLen {
 		return nil, userenums.Err(userenums.ErrPasswordTooShort)
+	} else if len(password) > maxBcryptPasswordBytes {
+		return nil, userenums.Err(userenums.ErrInvalidParam)
+	}
+
+	dispName := strings.TrimSpace(req.DisplayName)
+	if len([]rune(dispName)) > maxDisplayNameRunes {
+		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
 
 	unique, err := s.uniqueCustomerUsername(ctx, username)
@@ -94,8 +103,10 @@ func (s *Service) CreateCustomer(ctx context.Context, req *userdto.CustomerCreat
 		EmailVerifiedAt: &now,
 		RegisteredAt:    &now,
 	}
-	if name := strings.TrimSpace(req.DisplayName); name != "" {
-		e.DisplayName, e.Nickname = &name, &name
+	if dispName != "" {
+		nick := truncateRunes(dispName, maxNicknameRunes)
+		disp := dispName
+		e.DisplayName, e.Nickname = &disp, &nick
 	}
 	if meta := customerMetadata(req.Phone, req.Remark); meta != nil {
 		e.Metadata = meta
@@ -214,8 +225,8 @@ func (s *Service) ListCustomers(ctx context.Context, req *userdto.CustomerListRe
 	}
 	page := req.Page
 	if page > 0 {
-		if clamped := pagination.ClampPage(page, limit, total); clamped != page {
-			page = clamped
+		if effective := pagination.ClampPage(page, limit, total); effective != page {
+			page = effective
 			if total > 0 {
 				filter.Offset = pagination.PageOffset(page, limit)
 				if list, total, lerr = s.m.List(ctx, filter); lerr != nil {
@@ -228,7 +239,7 @@ func (s *Service) ListCustomers(ctx context.Context, req *userdto.CustomerListRe
 	if cerr != nil {
 		return nil, cerr
 	}
-	res = &userdto.CustomerListResp{
+	res = &userdto.CustomerListResp{Pagination: pagination.NewPage(total, page, limit),
 		List:  make([]*userdto.CustomerResp, 0, len(list)),
 		Total: total,
 		Counters: userdto.CustomerCounters{
@@ -274,6 +285,10 @@ func (s *Service) SetCustomerStatus(ctx context.Context, req *userdto.CustomerSt
 	e, gerr := s.m.GetByID(ctx, req.CustomerID)
 	if gerr != nil || e == nil {
 		return nil, userenums.Err(userenums.ErrUserNotFound)
+	}
+	// 待激活账号尚未完成邮箱验证，禁止后台直接改状态绕过验证并遗留有效激活码。
+	if e.Status == usermodel.UserStatusPending {
+		return nil, facing.WithStatus(userenums.Err(userenums.ErrCustomerStatusInvalid), http.StatusConflict)
 	}
 	if e.Status != req.Status {
 		if err = s.m.SetStatus(ctx, req.CustomerID, req.Status); err != nil {
@@ -392,6 +407,11 @@ func (s *Service) BulkSetCustomerStatus(ctx context.Context, req *userdto.Custom
 		}
 		if len(missing) > 0 {
 			return newCustomerBatchError(ids, missing)
+		}
+		for i := range locked {
+			if locked[i].Status == usermodel.UserStatusPending {
+				return facing.WithStatus(userenums.Err(userenums.ErrCustomerStatusInvalid), http.StatusConflict)
+			}
 		}
 		for i := range locked {
 			if locked[i].Status == status {

@@ -1,6 +1,10 @@
 package webhookenums
 
-import "go_wp/pkg/facing"
+import (
+	"net/http"
+
+	"go_wp/pkg/facing"
+)
 
 const (
 	EventTypeOrderPaid       = "order.paid"
@@ -44,4 +48,13 @@ const (
 	ErrDeliveryNotPending = "ErrWhDlvNotPend"
 )
 
-func Err(key string) error { return facing.New(key) }
+func Err(key string) error {
+	status := http.StatusBadRequest
+	switch key {
+	case ErrEndpointNotFound, ErrDeliveryNotFound:
+		status = http.StatusNotFound
+	case ErrDeliveryNotFailed, ErrDeliveryNotPending:
+		status = http.StatusConflict
+	}
+	return facing.WithStatus(facing.New(key), status)
+}

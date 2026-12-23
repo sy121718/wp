@@ -2,33 +2,55 @@ package i18ndto
 
 import (
 	"strings"
+	"unicode/utf8"
 
 	i18nenums "go_wp/internal/module/i18n/enums"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/utils"
 )
 
+const (
+	i18nKeyMaxLen      = 100
+	i18nLangMaxLen     = 10
+	i18nCategoryMaxLen = 20
+	i18nRemarkMaxLen   = 200
+)
+
 // I18nWriteReq 是词条页面的标准表单输入，批量动作必须显式声明。
 type I18nWriteReq struct {
 	Action   string   `form:"action" binding:"required,oneof=create update delete bulkDelete restoreDefault"`
-	Key      string   `form:"key"`
-	Lang     string   `form:"lang"`
+	Key      string   `form:"key" binding:"omitempty,max=400"`
+	Lang     string   `form:"lang" binding:"omitempty,max=40"`
 	Value    string   `form:"value"`
-	Category string   `form:"category"`
-	Remark   string   `form:"remark"`
+	Category string   `form:"category" binding:"omitempty,max=80"`
+	Remark   string   `form:"remark" binding:"omitempty,max=800"`
 	IDs      []string `form:"ids"`
 }
 
-// Validate 校验不同动作的基础必填字段，不改写词条内容。
+// Validate 校验不同动作的基础必填字段与 sys_i18n 列长约束（按 Unicode 字符数计，对齐 PostgreSQL varchar(N)），不改写词条内容。
 func (req *I18nWriteReq) Validate() error {
 	if req.Action == "bulkDelete" {
 		return nil
 	}
-	if strings.TrimSpace(req.Key) == "" {
+	key := strings.TrimSpace(req.Key)
+	if key == "" {
 		return i18nenums.Err(i18nenums.ErrI18nKeyEmpty)
 	}
-	if strings.TrimSpace(req.Lang) == "" {
+	if utf8.RuneCountInString(key) > i18nKeyMaxLen {
+		return i18nenums.BadRequest()
+	}
+	lang := strings.TrimSpace(req.Lang)
+	if lang == "" {
 		return i18nenums.Err(i18nenums.ErrI18nLangEmpty)
+	}
+	if utf8.RuneCountInString(lang) > i18nLangMaxLen {
+		return i18nenums.BadRequest()
+	}
+	if utf8.RuneCountInString(strings.TrimSpace(req.Category)) > i18nCategoryMaxLen {
+		return i18nenums.BadRequest()
+	}
+	if utf8.RuneCountInString(strings.TrimSpace(req.Remark)) > i18nRemarkMaxLen {
+		return i18nenums.BadRequest()
 	}
 	if req.Action != "delete" && req.Action != "restoreDefault" && strings.TrimSpace(req.Value) == "" {
 		return i18nenums.Err(i18nenums.ErrI18nValueEmpty)

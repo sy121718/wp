@@ -6,7 +6,6 @@
 {* Jet 方言：range 用 range 关键字；方法调用圆括号；extends 相对本目录。
    文案走 t(key, 中文兜底)：range 内取词先用块顶变量 tr，避免依赖 range 的上下文行为。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("themeHeading", "主题管理") }}{{end}}
 {{block body()}}
 
@@ -54,12 +53,12 @@
        三段齐：title（说清缺什么）+ desc（主题为什么必须挂在工程下）+ actions（真正能点的下一步）。 *}
     {{if isset(.NoProjectEmpty) && .NoProjectEmpty}}
     <section class="card card-body">
-        {{yield emptyStateOpen()}}
+        <x-empty>
             <p class="empty-title">{{ t("themeNoProject", "请先在「页面」里创建一个站点工程，再管理主题。") }}</p>
             <div class="empty-actions">
                 <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{ t("thmNoProjAction", "去页面管理") }}</a>
             </div>
-        {{yield emptyStateClose()}}
+        </x-empty>
     </section>
     {{else}}
 
@@ -82,7 +81,7 @@
                 {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 随 hasActions 动态计算）。 *}
                 {{if len(.Themes) == 0}}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-        {{yield emptyStateOpen()}}
+        <x-empty>
             {* 空态三段（02-O theme 任务 3）：title 只说「缺什么」，desc 说「主题是什么、首个主题会怎样」，
                 入口由下面的 .empty-actions 给。
                 这里换掉旧 key（admin.theme.empty）而不是改它的兜底文案：词条命中时显示的是**库里的值**
@@ -94,7 +93,7 @@
                 <button type="button" class="btn btn-primary" data-drawer-open="#tpl-theme-create" data-drawer-title="{{ t("themeCreate", "新建主题") }}">＋ {{ t("themeCreate", "新建主题") }}</button>
             </div>
             {{end}}
-        {{yield emptyStateClose()}}
+        </x-empty>
                 </td></tr>
                 {{else}}
                 {{range _, theme := .Themes}}
@@ -144,11 +143,11 @@
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label req">{{ t("themeNameLabel", "主题名称") }}</label>
-                    <input type="text" name="name" class="form-input" placeholder="{{ t("themeNameHint", "主题名称，如：春季促销版") }}" required>
+                    <x-input type="text" name="name" :placeholder='t("themeNameHint", "主题名称，如：春季促销版")' required />
                 </div>
             </div>
             <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
+                <x-button class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</x-button>
                 <button type="submit" class="btn btn-primary">{{ t("uiActionSave", "保存") }}</button>
             </div>
             <div data-write-result hidden></div>

@@ -117,3 +117,50 @@ func TestCountByExistenceExcludesSelf(t *testing.T) {
 		}
 	})
 }
+
+func TestListRolesByIDsReadsMetadata(t *testing.T) {
+	m := newModel(t)
+	if m == nil {
+		return
+	}
+	ctx := context.Background()
+	u := &usermodel.UserEntity{
+		Username: "vipuser",
+		Email:    "vipuser@example.com",
+		Status:   usermodel.UserStatusActive,
+		Metadata: usermodel.JSONMap{"roles": []any{"vip", "wholesaler"}},
+	}
+	if err := m.Create(ctx, u); err != nil {
+		t.Fatalf("建用户失败: %v", err)
+	}
+	got, err := m.ListRolesByIDs(ctx, []uint64{u.ID})
+	if err != nil {
+		t.Fatalf("ListRolesByIDs 失败: %v", err)
+	}
+	if len(got[u.ID]) != 2 || got[u.ID][0] != "vip" || got[u.ID][1] != "wholesaler" {
+		t.Fatalf("期望读出 [vip wholesaler]，实得 %#v", got[u.ID])
+	}
+}
+
+func TestSoftDeletedUserAllowsReuse(t *testing.T) {
+	m := newModel(t)
+	if m == nil {
+		return
+	}
+	ctx := context.Background()
+	first := mkUser(t, m, "reusable", "reusable@example.com")
+	if err := m.SoftDelete(ctx, first.ID, *first.CreateTime); err != nil {
+		t.Fatalf("软删用户失败: %v", err)
+	}
+	count, err := m.CountByExistence(ctx, "reusable", "reusable@example.com", 0)
+	if err != nil {
+		t.Fatalf("查重失败: %v", err)
+	}
+	if count != 0 {
+		t.Fatalf("软删后 CountByExistence 应为 0，实得 %d", count)
+	}
+	second := mkUser(t, m, "reusable", "reusable@example.com")
+	if second.ID == first.ID {
+		t.Fatal("软删后应允许重新创建同用户名/邮箱的新用户")
+	}
+}

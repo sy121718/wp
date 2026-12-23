@@ -11,8 +11,7 @@ import (
 	adminenums "go_wp/internal/module/admin/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/logger"
-	"go_wp/pkg/pagination"
+
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 )
@@ -162,7 +161,7 @@ func (h *Handle) DatarulesPage(c *web.Ctx) {
 	if domains == nil {
 		domains = []admindto.RuleDomainItem{}
 	}
-	page, limit := req.GetPage(), req.GetLimit()
+
 	domain := strings.TrimSpace(req.Domain)
 	data := &admindto.RuleListPageResp{
 		Rows:         res.List,
@@ -170,11 +169,7 @@ func (h *Handle) DatarulesPage(c *web.Ctx) {
 		Domains:      domains,
 		FilterDomain: domain,
 	}
-	if !view.AttachPaginationView(data, "/admin/datarules",
-		map[string]string{"domain": domain},
-		pagination.Page{Total: res.Total, Page: page, Limit: limit}) {
-		logger.Scene("admin").Error(errors.New("数据规则视图缺少 Pagination 字段"), "分页事实挂载失败")
-	}
+	data.Pagination = res.Pagination
 	view.RenderPage(c, DatarulesPageTemplate, data)
 }
 

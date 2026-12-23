@@ -37,14 +37,14 @@ func SaveThemeForm(ctx context.Context, themes themeFormWriter, id string, form 
 		MobileToolbar builder.ThemeMobileToolbar `json:"mobileToolbar"`
 		Current       builder.ThemeSettings      `json:"-"`
 	}
-	currentSettings, _ := builder.ParseThemeSettings(theme.Settings)
+	currentSettings, err := ParseThemeSettings(theme.Settings)
+	if err != nil {
+		return nil, err
+	}
 	if len(theme.Settings) > 0 {
 		_ = json.Unmarshal(theme.Settings, &current)
 	}
-	current.Current = builder.ThemeSettings{}
-	if currentSettings != nil {
-		current.Current = *currentSettings
-	}
+	current.Current = *currentSettings
 	slots, err := ThemeSlotTemplateFormValues(form, current.SlotTemplates)
 	if err != nil {
 		return nil, err
@@ -108,7 +108,7 @@ func themeSettingsFromForm(form *projectdto.ThemeSettingsFormReq, currentToolbar
 			Background:      strings.TrimSpace(form.ColorBackground),
 			Surface:         strings.TrimSpace(form.ColorSurface),
 			Border:          strings.TrimSpace(form.ColorBorder),
-			ColorSchemeMode: firstNonEmpty(strings.TrimSpace(form.ColorSchemeMode), current.Colors.ColorSchemeMode),
+			ColorSchemeMode: strings.TrimSpace(form.ColorSchemeMode),
 			Dark:            current.Colors.Dark,
 		},
 		Typography: builder.ThemeTypography{
@@ -190,7 +190,7 @@ func themeMobileToolbarFromForm(form *projectdto.ThemeSettingsFormReq, current b
 		AutoHide:    strings.TrimSpace(form.MobileToolbarAutoHide),
 		ShowLabels:  strings.TrimSpace(form.MobileToolbarShowLabels),
 		Scheme:      strings.TrimSpace(form.MobileToolbarScheme),
-		ThemeToggle: firstNonEmpty(strings.TrimSpace(form.MobileToolbarThemeToggle), current.ThemeToggle),
+		ThemeToggle: strings.TrimSpace(form.MobileToolbarThemeToggle),
 	}
 	if strings.TrimSpace(form.MobileToolbarFields) != "1" {
 		out.Items = firstNonEmpty(strings.TrimSpace(form.MobileToolbarItems), current.Items)

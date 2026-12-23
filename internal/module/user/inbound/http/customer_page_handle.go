@@ -4,24 +4,21 @@ import (
 	"context"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
-	orderdto "go_wp/internal/module/order/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/pagination"
+
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
-	"go_wp/pkg/utils/sitetz"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/reqparams"
+
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 )
 
 const (
@@ -97,174 +94,6 @@ type CustomerPagePorts struct {
 	MembershipTiers membershipcontract.TierAdminPort
 }
 
-func customerPageSegment(v string) string {
-	switch strings.TrimSpace(v) {
-	case customerSegmentNew, customerSegmentReturning, customerSegmentRepurchasing:
-		return strings.TrimSpace(v)
-	}
-	return ""
-}
-
-const (
-	customerSegmentNew          = "new"
-	customerSegmentReturning    = "returning"
-	customerSegmentRepurchasing = "repurchasing"
-)
-
-var customerSegmentMinOrders = map[int]bool{2: true, 3: true, 5: true, 10: true}
-
-var customerRfmSegments = map[string]bool{"vip": true, "potential": true, "low_value": true}
-
-var customerPageActivities = map[string]bool{"active": true, "inactive": true, "monthly": true, "nonmonthly": true}
-
-var customerPageChurns = map[string]bool{"yellow": true, "orange": true, "red": true, "black": true}
-
-func customerPageActivity(v string) string {
-	t := strings.TrimSpace(v)
-	if customerPageActivities[t] {
-		return t
-	}
-	return ""
-}
-
-func customerPageChurn(v string) string {
-	t := strings.TrimSpace(v)
-	if customerPageChurns[t] {
-		return t
-	}
-	return ""
-}
-
-// activityCustomerIDs 把活跃度 / 流失筛选解析成 user_id 集合（走订单模块的活跃口径）。
-func (h *CustomerHandle) activityCustomerIDs(ctx context.Context, projectID string, f userdto.CustomerFilter) ([]int64, facing.Msg) {
-	if f.Activity == "" && f.Churn == "" {
-		return nil, facing.Msg{}
-	}
-	if h.activity == nil || h.projects == nil {
-		return nil, customerActivityFilterUnavailableLabel.msg()
-	}
-	if projectID == "" {
-		return []int64{}, facing.Msg{}
-	}
-	from, to := customerSegmentWindow(f, time.Now())
-	res, err := h.activity.CustomerActivityIDsByRange(ctx, &orderdto.CustomerActivityIDsReq{
-		ProjectID: projectID,
-		From:      from,
-		To:        to,
-		Activity:  f.Activity,
-		Churn:     f.Churn,
-		Limit:     customerSegmentFilterLimit,
-	})
-	if err != nil {
-		return nil, customerActivityFilterUnavailableLabel.msg()
-	}
-	if res == nil || res.UserIDs == nil {
-		return []int64{}, facing.Msg{}
-	}
-	return res.UserIDs, facing.Msg{}
-}
-
-func customerPageRfmSegment(v string) string {
-	trimmed := strings.TrimSpace(v)
-	if customerRfmSegments[trimmed] {
-		return trimmed
-	}
-	return ""
-}
-
-func customerPageTierIDs(single string, many []string) []int64 {
-	seen := make(map[int64]struct{}, len(many)+1)
-	out := make([]int64, 0, len(many)+1)
-	appendRaw := func(raw string) {
-		n, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
-		if err != nil || n <= 0 {
-			return
-		}
-		if _, ok := seen[n]; ok {
-			return
-		}
-		seen[n] = struct{}{}
-		out = append(out, n)
-	}
-	appendRaw(single)
-	for _, raw := range many {
-		appendRaw(raw)
-	}
-	return out
-}
-
-func customerPageMinOrders(v string) int {
-	n, err := strconv.Atoi(strings.TrimSpace(v))
-	if err != nil || !customerSegmentMinOrders[n] {
-		return 0
-	}
-	return n
-}
-
-func (h *CustomerHandle) segmentCustomerIDs(ctx context.Context, projectID string, f userdto.CustomerFilter) ([]int64, facing.Msg) {
-	if f.Segment == "" && f.MinOrders == 0 {
-		return nil, facing.Msg{}
-	}
-	if h.segments == nil || h.projects == nil {
-		return nil, customerSegmentUnavailableLabel.msg()
-	}
-	if projectID == "" {
-		return []int64{}, facing.Msg{}
-	}
-	from, to := customerSegmentWindow(f, time.Now())
-	res, err := h.segments.CustomerSegmentIDsByRange(ctx, &orderdto.CustomerSegmentIDsReq{
-		ProjectID: projectID,
-		From:      from,
-		To:        to,
-		Segment:   f.Segment,
-		MinOrders: f.MinOrders,
-
-		Limit: customerSegmentFilterLimit,
-	})
-	if err != nil {
-		return nil, customerSegmentUnavailableLabel.msg()
-	}
-	if res == nil {
-		return []int64{}, facing.Msg{}
-	}
-	return res.UserIDs, facing.Msg{}
-}
-
-const customerSegmentFilterLimit = 500
-
-var customerActivityFilterUnavailableLabel = userLabel{
-	userenums.KeyCustomerFilterActUnavailable,
-	"按活跃度筛选暂时不可用（数据没接上），请先用其它条件。",
-}
-
-var customerRfmSegmentUnavailableLabel = userLabel{
-	userenums.KeyCustomerFilterRfmUnavailable,
-	"按 RFM 分段筛选暂时不可用（数据没接上），请先用其它条件。",
-}
-
-var customerSegmentUnavailableLabel = userLabel{
-	userenums.KeyCustomerFilterSegmentUnavailable,
-	"按消费分段筛选暂时不可用（数据没接上），请先用其它条件。",
-}
-
-func customerSegmentWindow(f userdto.CustomerFilter, now time.Time) (from, to string) {
-	from = strings.TrimSpace(f.SegmentFrom)
-	to = strings.TrimSpace(f.SegmentTo)
-	if from != "" && to != "" {
-		return from, to
-	}
-	u := now.UTC()
-	first := time.Date(u.Year(), u.Month(), 1, 0, 0, 0, 0, time.UTC)
-	today := time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, time.UTC)
-	if strings.TrimSpace(f.SegmentFrom) == "" {
-		from = first.Format(utils.LayoutDay)
-	}
-	if strings.TrimSpace(f.SegmentTo) == "" {
-		to = today.Format(utils.LayoutDay)
-	}
-	return from, to
-}
-
 // CustomersPage 渲染客户列表；工程只约束依赖订单或会员的筛选事实。
 func (h *CustomerHandle) CustomersPage(c *web.Ctx) {
 	query, err := binding.ParseQuery[userdto.CustomersPageQuery](c)
@@ -272,79 +101,20 @@ func (h *CustomerHandle) CustomersPage(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
 		return
 	}
-	filter := customerPageFilterOf(query)
-	projectScoped := filter.Project != "" || filter.Segment != "" || filter.MinOrders != 0 ||
-		filter.RfmSegment != "" || filter.TierID != 0 || len(filter.TierIDs) != 0 || filter.Activity != "" || filter.Churn != ""
-	var projectID string
-	var scopeErr facing.Msg
-	if projectScoped || h.membershipTiers != nil {
-		projectID, scopeErr = h.resolveAuthorizedProject(c.Request().Context(), filter.Project)
-	}
-	if scopeErr.Key == userenums.KeyCustomerProjectInvalid {
-		pageview.FailStatus(c, http.StatusForbidden, userErrScene, facing.NewMessage(scopeErr.Key, scopeErr.Fallback))
+	ctx := c.Request().Context()
+	selection, err := h.search.Prepare(ctx, query)
+	if err != nil {
+		pageview.FailScene(c, userErrScene, err)
 		return
 	}
-	if projectScoped && scopeErr.Empty() {
-		filter.Project = projectID
-	}
-	if !projectScoped {
-		scopeErr = facing.Msg{} // 会员候选不可用不阻断不带工程筛选的全局客户列表。
-	}
-	page, limit := pagination.ParsePageParams(query.Page, query.Limit)
-	pageview.RenderPage(c, CustomersListPageTemplate, h.customerListView(c, filter, projectID, page, limit, scopeErr))
-}
-
-func (h *CustomerHandle) customerListView(c *web.Ctx, filter userdto.CustomerFilter, projectID string,
-	page, limit int, pageErr facing.Msg) *userdto.CustomersListPageResp {
-	ctx := c.Request().Context()
-	var list *userdto.CustomerListResp
-	if h.svc == nil {
-		pageErr = customerMsgFirst(pageErr, customerUnavailableLabel.msg())
-	}
-	if pageErr.Empty() {
-		list, pageErr = h.loadCustomerList(c, filter, projectID, page, limit)
-	}
-	if list != nil && list.Page > 0 {
-		page = list.Page
-	}
-	if list != nil && list.Limit > 0 {
-		limit = list.Limit
-	}
-	view := customerListPageData(list, filter, page, limit, pageErr, h.svc == nil)
-	view.TierOptions = h.membershipTierOptions(ctx, projectID)
+	list, issue := selection.List, selection.Issue
+	view := customerListPageData(list, selection.Filter, selection.Request.Page, selection.Request.Limit, issue, h.svc == nil)
+	view.TierOptions = h.membershipTierOptions(ctx, selection.ProjectID)
 	view.BackPath = customerListPath
-	view.Pagination = pagination.Page{
-		Total: customerTotal(list), Page: page, Limit: limit,
-		Base: reqparams.FilterBaseURLValues(customerListPath, customerFilterValues(filter)),
+	if list != nil {
+		view.Pagination = list.Pagination
 	}
-	return view
-}
-
-func (h *CustomerHandle) loadCustomerList(c *web.Ctx, filter userdto.CustomerFilter, projectID string,
-	page, limit int) (*userdto.CustomerListResp, facing.Msg) {
-	ctx := c.Request().Context()
-	segIDs, segErr := h.segmentCustomerIDs(ctx, projectID, filter)
-	rfmIDs, rfmErr := h.rfmSegmentIDs(ctx, projectID, filter)
-	tierIDs, tierErr := h.tierCustomerIDs(ctx, projectID, filter)
-	activityIDs, activityErr := h.activityCustomerIDs(ctx, projectID, filter)
-	if msg := customerMsgFirst(segErr, rfmErr, tierErr, activityErr); !msg.Empty() {
-		return nil, msg
-	}
-	res, err := h.svc.ListCustomers(ctx, &userdto.CustomerListReq{
-		Keyword:        filter.Keyword,
-		Status:         filter.Status,
-		EmailVerified:  filter.EmailVerified,
-		LockedOnly:     filter.Locked,
-		RegisteredFrom: utils.NewJSONTimePtr(customerPageDayStart(filter.RegisteredFrom)),
-		RegisteredTo:   utils.NewJSONTimePtr(customerPageDayEnd(filter.RegisteredTo)),
-		UserIDs:        intersectCustomerIDs(intersectCustomerIDs(intersectCustomerIDs(segIDs, rfmIDs), tierIDs), activityIDs),
-		Page:           page,
-		Limit:          limit,
-	})
-	if err != nil {
-		return nil, customerErrMsg(c, err)
-	}
-	return res, facing.Msg{}
+	pageview.RenderPage(c, CustomersListPageTemplate, view)
 }
 
 func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) {
@@ -665,6 +435,8 @@ func customerFilterActive(filter userdto.CustomerFilter) bool {
 		strings.TrimSpace(filter.SegmentTo) != "" ||
 		filter.MinOrders > 0 ||
 		strings.TrimSpace(filter.RfmSegment) != "" ||
+		strings.TrimSpace(filter.Activity) != "" ||
+		strings.TrimSpace(filter.Churn) != "" ||
 		len(utils.MergePositive(filter.TierID, filter.TierIDs)) > 0 ||
 		strings.TrimSpace(filter.RegisteredFrom) != "" ||
 		strings.TrimSpace(filter.RegisteredTo) != ""
@@ -768,9 +540,12 @@ func (h *CustomerHandle) membershipView(ctx context.Context, c *web.Ctx, project
 		return userdto.CustomerMembershipViewResp{Notice: customerMembershipNoProjectLabel.msg()}
 	}
 	member, err := h.membership.Resolve(ctx, projectID, userID)
-	if err != nil || member == nil {
-
-		return userdto.CustomerMembershipViewResp{Notice: h.membershipFacingMsg(c, err)}
+	if err != nil {
+		fact := pageview.PageErrorFact(c, userErrScene, err)
+		return userdto.CustomerMembershipViewResp{Notice: customerErrFactOf(fact), NoticeDetail: fact.Tail}
+	}
+	if member == nil {
+		return userdto.CustomerMembershipViewResp{Notice: customerMembershipFailedLabel.msg()}
 	}
 	return userdto.CustomerMembershipViewResp{
 		HasMembership:   true,
@@ -781,18 +556,9 @@ func (h *CustomerHandle) membershipView(ctx context.Context, c *web.Ctx, project
 	}
 }
 
-func (h *CustomerHandle) membershipFacingMsg(c *web.Ctx, err error) facing.Msg {
-	if err == nil {
-		return customerMembershipFailedLabel.msg()
-	}
-	if text := strings.TrimSpace(response.MessageOf(c, "user", err)); text != "" {
-		return facing.Msg{Fallback: text}
-	}
-	return customerMembershipFailedLabel.msg()
-}
-
 func applyCustomerMembership(dst *userdto.CustomerDetailPageResp, view userdto.CustomerMembershipViewResp) {
 	dst.MembershipNoticeKey = view.Notice.Key
+	dst.MembershipNoticeDetail = view.NoticeDetail
 	dst.MembershipNoticeFallback = view.Notice.Fallback
 	dst.HasMembershipNotice = !view.Notice.Empty()
 	dst.HasMembership = view.HasMembership
@@ -842,56 +608,6 @@ func customerQueryID(raw string) uint64 {
 		return 0
 	}
 	return id
-}
-
-func customerPageStatus(raw string) int {
-	switch strings.TrimSpace(raw) {
-	case "0":
-		return userenums.StatusDisabled
-	case "1":
-		return userenums.StatusActive
-	case "2":
-		return userenums.StatusPending
-	default:
-		return userenums.StatusAll
-	}
-}
-
-func customerPageLocked(raw string) bool {
-	return strings.TrimSpace(raw) == "1"
-}
-
-func customerPageEmailVerified(raw string) int {
-	switch strings.TrimSpace(raw) {
-	case "1":
-		return userdto.EmailVerifiedYes
-	case "2":
-		return userdto.EmailVerifiedNo
-	default:
-		return userdto.EmailVerifiedAll
-	}
-}
-
-func customerPageDayStart(raw string) *time.Time {
-	v := strings.TrimSpace(raw)
-	if v == "" {
-		return nil
-	}
-
-	day, err := time.ParseInLocation("2006-01-02", v, sitetz.Location())
-	if err != nil {
-		return nil
-	}
-	return &day
-}
-
-func customerPageDayEnd(raw string) *time.Time {
-	day := customerPageDayStart(raw)
-	if day == nil {
-		return nil
-	}
-	end := day.AddDate(0, 0, 1).Add(-time.Nanosecond)
-	return &end
 }
 
 // customerWriteResult 是单条客户动作的成功提示：走统一提示组件，按词条取词。
@@ -963,28 +679,3 @@ func customerBulkFail(c *web.Ctx, err error) {
 }
 
 // customerPageFilterOf 把列表查询参数归一成筛选条件（含多选等级的主等级）。
-func customerPageFilterOf(query *userdto.CustomersPageQuery) userdto.CustomerFilter {
-	tierIDValues := customerPageTierIDs(query.Tier, query.Tiers)
-	var singleTierID int64
-	if len(tierIDValues) > 0 {
-		singleTierID = tierIDValues[0]
-	}
-	return userdto.CustomerFilter{
-		Project:        strings.TrimSpace(query.Project),
-		Keyword:        strings.TrimSpace(query.Keyword),
-		Status:         customerPageStatus(query.Status),
-		EmailVerified:  customerPageEmailVerified(query.EmailVerified),
-		Locked:         customerPageLocked(query.Locked),
-		RegisteredFrom: strings.TrimSpace(query.RegisteredFrom),
-		RegisteredTo:   strings.TrimSpace(query.RegisteredTo),
-		Segment:        customerPageSegment(query.Segment),
-		SegmentFrom:    strings.TrimSpace(query.SegmentFrom),
-		SegmentTo:      strings.TrimSpace(query.SegmentTo),
-		MinOrders:      customerPageMinOrders(query.MinOrders),
-		RfmSegment:     customerPageRfmSegment(query.Rfm),
-		Activity:       customerPageActivity(query.Activity),
-		Churn:          customerPageChurn(query.Churn),
-		TierID:         singleTierID,
-		TierIDs:        tierIDValues,
-	}
-}

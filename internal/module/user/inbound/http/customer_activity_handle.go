@@ -1,6 +1,7 @@
 package userhttp
 
 import (
+	userservice "go_wp/internal/module/user/service"
 	"net/http"
 	"time"
 
@@ -31,7 +32,7 @@ func (h *CustomerHandle) CustomerActivityPage(c *web.Ctx) {
 // customerActivityData 取区间、工程与订单侧的活跃事实，组装成页面结构。
 func (h *CustomerHandle) customerActivityData(c *web.Ctx, query *userdto.CustomerRangePageQuery) *userdto.CustomerActivityPageResp {
 	ctx := c.Request().Context()
-	rng := customerOverviewRangeOf(query.Range, query.From, query.To, time.Now())
+	rng := userservice.CustomerOverviewRange(query.Range, query.From, query.To, time.Now())
 
 	var projects []projectcontract.ProjectResp
 	if h.projects != nil {

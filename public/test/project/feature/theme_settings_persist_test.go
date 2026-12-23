@@ -96,3 +96,47 @@ func TestThemeSettingsSavePersistsThroughProductionHandler(t *testing.T) {
 		t.Fatalf("保存后应批量标记该主题页面 stale，实际 %q", pages.markedTheme)
 	}
 }
+
+func TestThemeRejectsUnsafeWritesAndCorruptEdit(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	ctx := context.Background()
+	svc := projectservice.NewService(db)
+	p, err := svc.Create(ctx, &projectdto.CreateReq{Name: "主题配置"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	themes, err := svc.ListThemes(ctx, p.ID)
+	if err != nil || len(themes) == 0 {
+		t.Fatalf("初始主题 %v", err)
+	}
+	theme := themes[0]
+	for _, raw := range []string{`{"colors":{"primary":"red;}"}}`, `{"colors":{"colorSchemeMode":"bad"}}`, `null`} {
+		if _, err := svc.CreateTheme(ctx, &projectdto.ThemeCreateReq{ProjectID: p.ID, Name: "不安全", Settings: []byte(raw)}); err != projectservice.ErrInvalidThemeSettings {
+			t.Fatalf("创建应拒绝 %s %v", raw, err)
+		}
+		if _, err := svc.UpdateTheme(ctx, &projectdto.ThemeUpdateReq{ID: theme.ID, Settings: []byte(raw)}); err != projectservice.ErrInvalidThemeSettings {
+			t.Fatalf("更新应拒绝 %s %v", raw, err)
+		}
+	}
+	got, err := svc.GetTheme(ctx, theme.ID)
+	if err != nil || string(got.Settings) != string(theme.Settings) {
+		t.Fatalf("拒绝后主题改变 %v", err)
+	}
+	const broken = `{"colors":{"primary":"red;}"}}`
+	if err := db.Table("themes").Where("id = ?", theme.ID).Update("settings", broken).Error; err != nil {
+		t.Fatal(err)
+	}
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(engine)
+	h := projecthttp.NewThemeAdminHandle(svc, &themePagesStub{}, themeBlocksStub{})
+	engine.GET("/admin/themes/settings", h.ThemeSettings)
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/themes/settings?id="+theme.ID, nil))
+	if rec.Code != http.StatusBadRequest || strings.Contains(rec.Body.String(), "red;}") {
+		t.Fatalf("损坏配置应受控拒绝 %d %s", rec.Code, rec.Body.String())
+	}
+	if _, err := projectservice.SaveThemeForm(ctx, svc, theme.ID, &projectdto.ThemeSettingsFormReq{}); err != projectservice.ErrInvalidThemeSettings {
+		t.Fatalf("不能静默覆盖损坏主题 %v", err)
+	}
+}

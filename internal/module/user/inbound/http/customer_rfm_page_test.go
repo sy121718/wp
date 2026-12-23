@@ -203,7 +203,7 @@ func TestCustomerRfmPageWithoutPortShowsNotice(t *testing.T) {
 		t.Fatalf("响应 %d（端口缺席不该 500）", rec.Code)
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, customerRfmUnavailableLabel.fallback) {
+	if !strings.Contains(body, "RFM 分析暂时不可用") {
 		t.Error("端口缺席时应显示「暂时不可用」的说明")
 	}
 

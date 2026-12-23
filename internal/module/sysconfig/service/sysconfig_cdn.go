@@ -3,10 +3,10 @@ package sysconfigservice
 import (
 	"context"
 	"fmt"
+	"maps"
 	"sort"
 	"strconv"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
@@ -90,11 +90,20 @@ func (s *Service) decryptCDNToken(enc string) string {
 	return strings.TrimSpace(plain)
 }
 
-var cdnCache atomic.Pointer[sysconfigdto.CDNSettings]
-
 // InvalidateCDN 清空进程内 CDN 配置缓存，下次读取会从数据库刷新。
 func (s *Service) InvalidateCDN() {
-	cdnCache.Store(nil)
+	if s == nil {
+		return
+	}
+	s.cdnCache.invalidate()
+}
+
+func cloneCDNSettings(in sysconfigdto.CDNSettings) sysconfigdto.CDNSettings {
+	out := in
+	if in.CFZoneMap != nil {
+		out.CFZoneMap = maps.Clone(in.CFZoneMap)
+	}
+	return out
 }
 
 // EnsureCDNGroup 在数据库缺少 cdn 分组时幂等补齐默认分组记录。
@@ -114,21 +123,23 @@ func (s *Service) EnsureCDNGroup(ctx context.Context) error {
 		})
 }
 
-// GetCDN 读取数据库中的 CDN 配置（带进程内缓存；未配置时返回安全关闭默认值）。
+// GetCDN 读取数据库中的 CDN 配置（带 TTL 与代际控制缓存；未配置时返回安全关闭默认值）。
 func (s *Service) GetCDN(ctx context.Context) sysconfigdto.CDNSettings {
-	if cached := cdnCache.Load(); cached != nil {
-		return *cached
-	}
 	if s == nil || s.m == nil {
 		return DefaultCDN()
+	}
+	now := time.Now()
+	cached, startGen, hit := s.cdnCache.load(now)
+	if hit {
+		return cloneCDNSettings(cached)
 	}
 	e, err := s.m.FindByKey(ctx, sysconfigcontract.GroupCDN)
 	if err != nil || e == nil {
 		return DefaultCDN()
 	}
 	norm := s.normalizeCDN(e.ConfigData, e.Version > 1)
-	cdnCache.Store(&norm)
-	return norm
+	s.cdnCache.storeIfGen(startGen, cloneCDNSettings(norm), configCacheTTL, time.Now())
+	return cloneCDNSettings(norm)
 }
 
 func (s *Service) normalizeCDN(data map[string]any, versionBumped bool) sysconfigdto.CDNSettings {

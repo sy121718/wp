@@ -26,7 +26,7 @@
                         <option value="AND"{{if g.Logic == "AND"}} selected{{end}}>{{t("ruleEdLogicAnd", "组内全部满足（AND）")}}</option>
                         <option value="OR"{{if g.Logic == "OR"}} selected{{end}}>{{t("ruleEdLogicOr", "组内任一满足（OR）")}}</option>
                     </select>
-                    <button type="button" class="btn btn-sm" data-rule-action="del-group">{{t("ruleEdDelGroup", "删除本组")}}</button>
+                    <x-button class="btn btn-sm" data-rule-action="del-group">{{t("ruleEdDelGroup", "删除本组")}}</x-button>
                 </div>
                 <div data-group-rows>
                 {{range ri, r := g.Conditions}}
@@ -34,16 +34,16 @@
                         <input type="hidden" name="condGroup" data-cond-group data-group-value="{{gi}}">
                         <select class="form-select" data-row-field name="condField" data-cond-field data-initial-field="{{r.Field}}"></select>
                         <select class="form-select" data-row-op name="condOp" data-cond-op data-initial-op="{{r.Op}}"></select>
-                        <input type="text" class="form-input" data-row-value name="condValue" data-cond-value value="{{r.Value}}" placeholder="{{t("ruleEdValueHint", "条件值")}}" autocomplete="off">
-                        <button type="button" class="btn btn-sm" data-rule-action="del-row">{{t("ruleEdDelRow", "删除")}}</button>
+                        <x-input type="text" data-row-value name="condValue" data-cond-value :value='r.Value' :placeholder='t("ruleEdValueHint", "条件值")' autocomplete="off" />
+                        <x-button class="btn btn-sm" data-rule-action="del-row">{{t("ruleEdDelRow", "删除")}}</x-button>
                     </div>
                 {{end}}
                 </div>
-                <button type="button" class="btn btn-sm" data-rule-action="add-row">{{t("ruleEdAddRow", "+ 添加条件")}}</button>
+                <x-button class="btn btn-sm" data-rule-action="add-row">{{t("ruleEdAddRow", "+ 添加条件")}}</x-button>
             </fieldset>
         {{end}}
         </div>
-        <button type="button" class="btn btn-sm" data-rule-action="add-group">{{t("ruleEdAddGroup", "+ 添加条件组")}}</button>
+        <x-button class="btn btn-sm" data-rule-action="add-group">{{t("ruleEdAddGroup", "+ 添加条件组")}}</x-button>
     </div>
     <p role="status" data-rule-status></p>
 </div>
@@ -62,8 +62,8 @@
             <input type="hidden" name="condGroup" data-cond-group>
             <select class="form-select" data-row-field></select>
             <select class="form-select" data-row-op></select>
-            <input type="text" class="form-input" data-row-value placeholder="{{t("ruleEdValueHint", "条件值")}}" autocomplete="off">
-            <button type="button" class="btn btn-sm" data-rule-action="del-row">{{t("ruleEdDelRow", "删除")}}</button>
+            <x-input type="text" data-row-value :placeholder='t("ruleEdValueHint", "条件值")' autocomplete="off" />
+            <x-button class="btn btn-sm" data-rule-action="del-row">{{t("ruleEdDelRow", "删除")}}</x-button>
         </div>
     </div>
     <div data-rule-group-template>
@@ -71,10 +71,10 @@
             <div class="datarule-group-head">
                 <span class="datarule-group-title">{{t("ruleEdGroup", "条件组")}} <span data-group-index></span></span>
                 <select class="form-select datarule-logic" data-group-logic><option value="AND">{{t("ruleEdLogicAnd", "组内全部满足（AND）")}}</option><option value="OR">{{t("ruleEdLogicOr", "组内任一满足（OR）")}}</option></select>
-                <button type="button" class="btn btn-sm" data-rule-action="del-group">{{t("ruleEdDelGroup", "删除本组")}}</button>
+                <x-button class="btn btn-sm" data-rule-action="del-group">{{t("ruleEdDelGroup", "删除本组")}}</x-button>
             </div>
             <div data-group-rows></div>
-            <button type="button" class="btn btn-sm" data-rule-action="add-row">{{t("ruleEdAddRow", "+ 添加条件")}}</button>
+            <x-button class="btn btn-sm" data-rule-action="add-row">{{t("ruleEdAddRow", "+ 添加条件")}}</x-button>
         </fieldset>
     </div>
 </div>

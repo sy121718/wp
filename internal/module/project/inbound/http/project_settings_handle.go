@@ -53,6 +53,12 @@ type PageI18nStalePort interface {
 	MarkStaleForI18n(ctx context.Context) error
 }
 
+// projectI18nStalePort 是按单工程标记待重建的可选端口；
+// 端口实现后可避免单工程设置/语言保存触发跨工程全站标脏。
+type projectI18nStalePort interface {
+	MarkStaleForI18nProject(ctx context.Context, projectID string) error
+}
+
 type siteSettingsAdminHandle struct {
 	projects projectcontract.ProjectService
 	pages    PageI18nStalePort
@@ -130,7 +136,8 @@ func (h *siteSettingsAdminHandle) fillProjectSettings(c *web.Ctx, data *projectd
 
 	data.Locales = h.localeRowsOf(c, data.Selected)
 	for _, row := range data.Locales {
-		if row.Enabled {
+		// 已禁用但因撤回失败仍残留激活路径的语言也必须计入，确保页面渲染确认下线复选框供重试收敛。
+		if row.ActiveRoutes > 0 {
 			data.LocaleImpactTotal += row.ActiveRoutes
 		}
 	}
@@ -308,8 +315,14 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
 	}
 
 	settingsChanged := siteSettingsDiffer(project.Settings, settingsJSON)
+	// 不把受独立入口/行锁保护的键从旧快照回写给 Update，由 Update 在行锁内保留最新值。
+	updateSettings, err := stripProjectOwnedSettings(settingsJSON)
+	if err != nil {
+		projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, err))
+		return
+	}
 	if _, err := h.projects.Update(c.Request().Context(), &projectcontract.UpdateReq{
-		ID: projectID, Name: name, Settings: settingsJSON,
+		ID: projectID, Name: name, Settings: updateSettings,
 	}); err != nil {
 		projectJump(c, false, projectErrMsg(c, "settings", projectenums.ErrProjectInternal, err))
 		return
@@ -320,70 +333,18 @@ func (h *siteSettingsAdminHandle) SaveSiteSettings(c *web.Ctx) {
 }
 
 // SaveSiteScripts 保存站点自定义 Head / Body 脚本（独立高权限写端点）。
-func (h *siteSettingsAdminHandle) SaveSiteScripts(c *web.Ctx) {
-	form, err := binding.ParseForm[projectdto.SiteScriptsForm](c)
+func (h *siteSettingsAdminHandle) SaveSiteScripts(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[projectdto.SiteScriptsForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, projectErrScene, err)
-		return
+		return nil, err
 	}
-	res := h.applySiteScripts(c, form)
-	if res.fail != nil {
-		pageview.FailStatus(c, res.status, projectErrScene, res.fail)
-		return
-	}
-	projectJump(c, res.ok, res.msg)
-}
-
-type siteScriptsSaveResult struct {
-	ok     bool
-	msg    facing.Msg
-	status int
-	fail   error
-}
-
-func (h *siteSettingsAdminHandle) applySiteScripts(c *web.Ctx, form *projectdto.SiteScriptsForm) siteScriptsSaveResult {
 	ctx := c.Request().Context()
-	projectID := strings.TrimSpace(form.ProjectID)
-	if projectID == "" {
-		return siteScriptsSaveResult{msg: projectMsgOf(projectenums.ErrProjectRequired, "请先选择要操作的站点工程")}
+	changed, err := h.projects.UpdateScripts(ctx, form)
+	if err != nil {
+		return nil, err
 	}
-	project, err := h.projects.Detail(ctx, &projectcontract.DetailReq{ID: projectID})
-	if err != nil || project == nil {
-		if err != nil {
-			logger.Scene("settings").With("project", projectID).Error(err, "读取站点工程失败")
-		}
-		return siteScriptsSaveResult{msg: projectMsgOf(projectenums.ErrProjectNotFound, "站点工程不存在")}
-	}
-
-	rawHead := strings.TrimSpace(form.HeadScripts)
-	rawBody := strings.TrimSpace(form.BodyScripts)
-	headScripts, headOK := builder.NormalizeHeadScripts(rawHead)
-	bodyScripts, bodyOK := builder.NormalizeBodyScripts(rawBody)
-	if rawHead != "" && !headOK {
-		return siteScriptsSaveResult{status: http.StatusBadRequest,
-			fail: facing.NewMessage(projectenums.SiteSettingsHeadScriptsInvalid,
-				"自定义 Head 代码不合法：不能包含 DOCTYPE / html / head / body 这类结构性标签，且不超过 16 KiB")}
-	}
-	if rawBody != "" && !bodyOK {
-		return siteScriptsSaveResult{status: http.StatusBadRequest,
-			fail: facing.NewMessage(projectenums.SiteSettingsBodyScriptsInvalid,
-				"自定义 Body 代码不合法：不能包含 DOCTYPE / html / head / body 这类结构性标签，且不超过 16 KiB")}
-	}
-
-	settingsJSON, serr := mergeSiteScripts(project.Settings, headScripts, bodyScripts)
-	if serr != nil {
-		logger.Scene("settings").With("project", projectID).Error(serr, "合并站点脚本设置失败")
-		return siteScriptsSaveResult{msg: projectErrMsg(c, "settings", projectenums.ErrProjectInternal, serr)}
-	}
-	settingsChanged := siteSettingsDiffer(project.Settings, settingsJSON)
-	if _, uerr := h.projects.Update(ctx, &projectcontract.UpdateReq{
-		ID: projectID, Name: project.Name, Settings: settingsJSON,
-	}); uerr != nil {
-		logger.Scene("settings").With("project", projectID).Error(uerr, "保存站点脚本设置失败")
-		return siteScriptsSaveResult{msg: projectErrMsg(c, "settings", projectenums.ErrProjectInternal, uerr)}
-	}
-	h.markPagesStaleForSiteSettingsChange(ctx, projectID, settingsChanged)
-	return siteScriptsSaveResult{ok: true, msg: siteSettingsSavedMsg}
+	h.markPagesStaleForSiteSettingsChange(ctx, form.ProjectID, changed)
+	return web.SuccessMessage(siteSettingsSavedMsg.Key, siteSettingsSavedMsg.Fallback), nil
 }
 
 func siteSettingsDiffer(before, after json.RawMessage) bool {
@@ -401,9 +362,31 @@ func (h *siteSettingsAdminHandle) markPagesStaleForSiteSettingsChange(ctx contex
 	if !changed || h.pages == nil {
 		return
 	}
-	if err := h.pages.MarkStaleForI18n(ctx); err != nil {
-		logger.Scene("settings").With("project", projectID).Error(err, "站点设置变更后标记全站待重建失败")
+	if err := h.markI18nStaleForProject(ctx, projectID); err != nil {
+		logger.Scene("settings").With("project", projectID).Error(err, "站点设置变更后标记待重建失败")
 	}
+}
+
+func (h *siteSettingsAdminHandle) markI18nStaleForProject(ctx context.Context, projectID string) error {
+	if scoped, ok := h.pages.(projectI18nStalePort); ok && strings.TrimSpace(projectID) != "" {
+		return scoped.MarkStaleForI18nProject(ctx, projectID)
+	}
+	return h.pages.MarkStaleForI18n(ctx)
+}
+
+// stripProjectOwnedSettings 剔除由独立入口维护的键（modules / 脚本 / langURLMode），
+// 防止 SaveSiteSettings 携带旧快照覆盖并发修改，由 Service.Update 在行锁内保留最新值。
+func stripProjectOwnedSettings(raw json.RawMessage) (json.RawMessage, error) {
+	obj := map[string]json.RawMessage{}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &obj); err != nil {
+			return nil, err
+		}
+	}
+	for _, key := range []string{"modules", "headScripts", "bodyScripts", "langURLMode"} {
+		delete(obj, key)
+	}
+	return json.Marshal(obj)
 }
 
 const maxNotFoundHTMLLen = 32 * 1024
@@ -496,36 +479,6 @@ func mergeSiteSettings(raw json.RawMessage, fields projectcontract.SiteSettings)
 	return json.Marshal(obj)
 }
 
-// mergeSiteScripts 只更新站点自定义脚本两个键，其他设置原样保留；
-// 空值删除对应键（清空 = 停止注入）。
-func mergeSiteScripts(raw json.RawMessage, headScripts, bodyScripts string) (json.RawMessage, error) {
-	obj := map[string]json.RawMessage{}
-	if len(raw) > 0 {
-		if err := json.Unmarshal(raw, &obj); err != nil {
-			return nil, err
-		}
-	}
-	setString := func(key, value string) error {
-		if value == "" {
-			delete(obj, key)
-			return nil
-		}
-		encoded, err := json.Marshal(value)
-		if err != nil {
-			return err
-		}
-		obj[key] = encoded
-		return nil
-	}
-	if err := setString("headScripts", headScripts); err != nil {
-		return nil, err
-	}
-	if err := setString("bodyScripts", bodyScripts); err != nil {
-		return nil, err
-	}
-	return json.Marshal(obj)
-}
-
 func (h *siteSettingsAdminHandle) localeRowsOf(c *web.Ctx, projectID string) []projectdto.LocaleRowResp {
 	if h.projects == nil || strings.TrimSpace(projectID) == "" {
 		return nil
@@ -537,7 +490,7 @@ func (h *siteSettingsAdminHandle) localeRowsOf(c *web.Ctx, projectID string) []p
 	}
 	langs := make([]string, 0, len(rows))
 	for _, r := range rows {
-		if r.Enabled {
+		if strings.TrimSpace(r.Lang) != "" {
 			langs = append(langs, r.Lang)
 		}
 	}
@@ -735,8 +688,8 @@ func (h *siteSettingsAdminHandle) markPagesStaleForLocaleChange(ctx context.Cont
 	if !changed || h.pages == nil {
 		return
 	}
-	if err := h.pages.MarkStaleForI18n(ctx); err != nil {
-		logger.Scene("settings").With("project", projectID).Error(err, "语言清单变更后标记全站待重建失败")
+	if err := h.markI18nStaleForProject(ctx, projectID); err != nil {
+		logger.Scene("settings").With("project", projectID).Error(err, "语言清单变更后标记待重建失败")
 	}
 }
 

@@ -1,7 +1,6 @@
 {* admin/datarules.html — 数据权限规则：列表页只保留读与行内删除。
    新建走 /admin/datarules/new，编辑与规则配置都在 /admin/datarules/edit?id=。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
    交给控制器就是把 Msg* 裸 key 上屏（换语言也不会变）。 *}
 {{block pageTitle()}}{{ t("dataruleTitle", "数据权限") }}{{end}}
@@ -57,7 +56,7 @@
                 {* 空态整行：colspan = 6 个业务列（规则名称 / 数据域 / 状态 / 已分配 / 备注 / 更新时间）
                    + 操作列（有编辑/删除权限时）+ 勾选框列（有删除权限时）。 *}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                    {{yield emptyStateOpen()}}
+                    <x-empty>
                         <p class="empty-title">{{ t("ruleEmptyTitle", "还没有数据规则") }}</p>
                         {{if canCreate}}
                         <div class="empty-actions">
@@ -66,7 +65,7 @@
                                     hx-sync="this:drop">＋ {{ t("ruleCreateShort", "新建规则") }}</button>
                         </div>
                         {{end}}
-                    {{yield emptyStateClose()}}
+                    </x-empty>
                 </td></tr>
                 {{else}}
                 {{range _, r := .Rows}}
@@ -95,7 +94,7 @@
             </table>
         </div>
         </form>
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
     </x-list-card>
 
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}

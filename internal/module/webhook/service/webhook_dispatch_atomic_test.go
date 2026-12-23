@@ -191,3 +191,35 @@ func TestDispatchEvent_MemoryQueueFallbackEnqueuesAll(t *testing.T) {
 		t.Fatalf("期望内存队列收到 2 条任务，实际 %d", got)
 	}
 }
+
+func TestDeliveryLongFailureSettlesAfterThreeAttempts(t *testing.T) {
+	db := openIsolatedWebhookDB(t)
+	svc := NewService(db, "test-secret")
+	cipher, err := svc.encryptSecret("test-delivery")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ep := &webhookmodel.WebhookEndpointEntity{EventType: "test.event", TargetURL: "https://example.org/mock", SecretCipher: cipher}
+	if err = db.Create(ep).Error; err != nil {
+		t.Fatal(err)
+	}
+	d := &webhookmodel.WebhookDeliveryEntity{EndpointID: ep.ID, EventType: ep.EventType, Payload: "{}"}
+	if err = db.Create(d).Error; err != nil {
+		t.Fatal(err)
+	}
+	orig := validateURL
+	t.Cleanup(func() { validateURL = orig })
+	validateURL = func(string) error { return errors.New("测试\x00" + strings.Repeat("长", 1500)) }
+	for i, status := range []string{"pending", "pending", "failed"} {
+		if err = svc.DeliverDelivery(context.Background(), d.ID); err == nil {
+			t.Fatal("预期投递失败")
+		}
+		row, err := svc.m.GetDelivery(context.Background(), d.ID)
+		if err != nil || row.Status != status || row.Attempts != i+1 || len([]rune(row.LastError)) != 1024 {
+			t.Fatalf("尝试 %d: %+v %v", i+1, row, err)
+		}
+	}
+	if err = svc.DeliverDelivery(context.Background(), d.ID); err != nil {
+		t.Fatal(err)
+	}
+}

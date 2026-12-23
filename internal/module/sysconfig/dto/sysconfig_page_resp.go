@@ -12,6 +12,4 @@ type SystemSettingsPageResp struct {
 	CurrencyOptions []any
 	CountryOptions  []any
 	ModeOptions     []any
-
-	LoadErr string
 }

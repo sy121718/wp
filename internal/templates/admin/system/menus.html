@@ -2,7 +2,6 @@
     · 列表卡一行：标题 + 右侧主行动；筛选独立成筛选卡；行内表单放表格外。 *}
 {* 文案走 t(key, 中文兜底)：range 内不能写赋值语句，先把 t 存成变量 tr 再取词。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
    交给控制器就是把 Msg* 裸 key 上屏（换语言也不会变）。 *}
 {{block pageTitle()}}{{ t("MsgMenusTitle", "资源管理") }}{{end}}
@@ -28,8 +27,8 @@
            type=button：它们在 GET 筛选表单里，不能顺手把表单提交掉。 *}
         {{if len(.Rows) > 0}}
         <span class="filter-actions">
-            <button type="button" class="btn btn-sm btn-ghost" data-tree-expand-all>{{t("menuExpandAll", "展开全部")}}</button>
-            <button type="button" class="btn btn-sm btn-ghost" data-tree-collapse-all>{{t("menuFoldAll", "折叠全部")}}</button>
+            <x-button class="btn btn-sm btn-ghost" data-tree-expand-all>{{t("menuExpandAll", "展开全部")}}</x-button>
+            <x-button class="btn btn-sm btn-ghost" data-tree-collapse-all>{{t("menuFoldAll", "折叠全部")}}</x-button>
         </span>
         {{end}}
     </form>
@@ -75,7 +74,7 @@
                    + 操作列（有编辑/删除权限时）+ 勾选框列（有删除权限时）。备注只在编辑页展示。
                    没有「上级菜单」列：树状列表里父级就是上一行，缩进已经说明了从属关系。 *}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                    {{yield emptyStateOpen()}}
+                    <x-empty>
                         {{keyword := .FilterKeyword ?? ""}}
                         {{if keyword}}<p class="empty-title">{{t("menuFilterEmpty", "没有匹配的资源。")}}</p>{{else}}<p class="empty-title">{{ t("menuEmpty", "还没有资源。") }}</p>{{end}}
                         {* 空态动作：与列表卡主行动同一件事，窄屏下头部按钮会被滚出视口，空态里再给一次。 *}
@@ -86,7 +85,7 @@
                                     hx-sync="this:drop">＋ {{t("menuCreate", "新建资源")}}</button>
                         </div>
                         {{end}}
-                    {{yield emptyStateClose()}}
+                    </x-empty>
                 </td></tr>
                 {{else}}
                 {{range _, m := .Rows}}
@@ -124,7 +123,7 @@
             </table>
         </div>
         {{if canBulk}}</form>{{end}}
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
     </x-list-card>
 
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}

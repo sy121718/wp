@@ -41,7 +41,8 @@ type CustomerMembershipViewResp struct {
 
 	DiscountPercent int64
 
-	Notice facing.Msg
+	Notice       facing.Msg
+	NoticeDetail string
 }
 
 // CohortColumnResp 是群组留存表的月份列。
@@ -122,53 +123,18 @@ type CounterTabResp struct {
 	URL      string
 }
 
-// RfmSegmentTabResp 是 RFM 页的分段切换项。
-type RfmSegmentTabResp struct {
-	Key string
-
-	LabelKey string
-	Label    string
-	Count    int64
-	Active   bool
-	URL      string
-}
-
-// CustomerRfmPageResp 是 RFM 分析页的渲染数据。
-type CustomerRfmPageResp struct {
-	Title           string
-	Path            string
-	Range           any
+// CustomerRfmAnalysis 是当前工程、区间和分段的订单统计及客户资料。
+type CustomerRfmAnalysis struct {
+	Range           CustomerOverviewRangeResp
 	SelectedProject string
 	Segment         string
-
-	ErrKey      string
-	ErrFallback string
-	HasErr      bool
-
-	Rows  []any
-	Page  int
-	Limit int
-	Total int64
-
-	RfmReady bool
-
-	SegmentTabs []RfmSegmentTabResp
-
-	Customers      int64
-	Vip            int64
-	Potential      int64
-	LowValue       int64
-	VipWidth       float64
-	PotentialWidth float64
-	LowValueWidth  float64
-	PotentialX     float64
-	LowValueX      float64
-	RfmRows        []*CustomerRfmSegRow
-
-	Pagination pagination.Page
-
-	// ScoreRows 是 R / F / M 分值分布（5 → 1），三个维度的客户数 + M 档门槛文本。
-	ScoreRows []*RfmScoreRowResp
+	ErrKey          string
+	Rows            []CustomerRfmRowResp
+	RfmReady        bool
+	Customers       int64
+	RfmRows         []CustomerRfmSegRow
+	Pagination      pagination.Page
+	ScoreRows       []*RfmScoreRowResp
 }
 
 // RfmScoreRowResp 是 R / F / M 分段分布的一行。
@@ -324,6 +290,7 @@ type CustomerDetailPageResp struct {
 	MembershipDiscountPercent any
 	HasMembershipNotice       bool
 	MembershipNoticeKey       string
+	MembershipNoticeDetail    string
 	MembershipNoticeFallback  string
 }
 
@@ -377,10 +344,10 @@ type CustomerActivityGroupResp struct {
 
 // CustomerActivityLifeRow 是生命周期分层的一行（活跃 / 月度活跃 / 非月度活跃 三个数）。
 type CustomerActivityLifeRow struct {
-	Key       string
-	LabelKey  string
-	Active    int64
-	Monthly   int64
+	Key        string
+	LabelKey   string
+	Active     int64
+	Monthly    int64
 	NonMonthly int64
 }
 

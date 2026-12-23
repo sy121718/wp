@@ -59,10 +59,18 @@ type dictReader interface {
 }
 
 type AdminHandle struct {
-	svc          sysconfigcontract.Service
-	dict         dictReader
-	diag         sysconfigcontract.DiagnosticsReader
-	captureTrace func(reason string) (string, error)
+	svc               sysconfigcontract.Service
+	dict              dictReader
+	diag              sysconfigcontract.DiagnosticsReader
+	captureTrace      func(reason string) (string, error)
+	superAdminChecker func(ctx context.Context, uid uint64) (bool, error)
+}
+
+// SetSuperAdminChecker 注入超管判定函数（默认查 auth.GetUserSession 的 IsAdmin==1）。
+func (h *AdminHandle) SetSuperAdminChecker(fn func(ctx context.Context, uid uint64) (bool, error)) {
+	if h != nil {
+		h.superAdminChecker = fn
+	}
 }
 
 // SetTraceCapture 注入受冷却保护的黑匣子抓拍函数（仅由装配层对超管开放触发）。
@@ -85,6 +93,28 @@ func NewAdminHandle(svc sysconfigcontract.Service, diag ...sysconfigcontract.Dia
 	return h
 }
 
+func sanitizeGroupForAPI(g sysconfigdto.Group) sysconfigdto.Group {
+	out := g
+	if len(g.Data) == 0 {
+		return out
+	}
+	clean := make(map[string]any, len(g.Data))
+	for k, v := range g.Data {
+		low := strings.ToLower(strings.TrimSpace(k))
+		if g.Key == groupCDN && k == sysconfigcontract.KeyCDNCFAPITokenEnc {
+			s, _ := v.(string)
+			clean["cf_has_token"] = strings.TrimSpace(s) != ""
+			continue
+		}
+		if strings.HasSuffix(low, "_enc") {
+			continue
+		}
+		clean[k] = v
+	}
+	out.Data = clean
+	return out
+}
+
 func (h *AdminHandle) APIList(c *web.Ctx) {
 	groups, err := h.svc.ListGroups(c.Request().Context())
 	if err != nil {
@@ -95,7 +125,11 @@ func (h *AdminHandle) APIList(c *web.Ctx) {
 		pageview.FailStatus(c, status, "sysconfig", err)
 		return
 	}
-	response.Success(c, map[string]any{"groups": groups})
+	safe := make([]sysconfigdto.Group, len(groups))
+	for i := range groups {
+		safe[i] = sanitizeGroupForAPI(groups[i])
+	}
+	response.Success(c, map[string]any{"groups": safe})
 }
 
 func (h *AdminHandle) APISave(c *web.Ctx) {
@@ -104,47 +138,264 @@ func (h *AdminHandle) APISave(c *web.Ctx) {
 		pageview.FailParam(c, "sysconfig")
 		return
 	}
-	req.UpdateBy = int64(builtin.CurrentUserID(c))
-	res, err := h.svc.SetGroup(c.Request().Context(), req)
-	if err != nil {
-		pageview.FailStatus(c, http.StatusConflict, "sysconfig", err)
+	ctx := c.Request().Context()
+	key := strings.TrimSpace(req.GroupKey)
+	if key == "" || len(req.Data) == 0 {
+		pageview.FailStatus(c, http.StatusBadRequest, "sysconfig", sysconfigenums.Err(sysconfigenums.ErrInvalidParam))
 		return
+	}
+	if req.Version <= 0 {
+		pageview.FailStatus(c, http.StatusBadRequest, "sysconfig", sysconfigenums.Err(sysconfigenums.ErrVersionRequired))
+		return
+	}
+	merged, status, verr := h.validateAndMergeAPIGroup(c, key, req.Data)
+	if verr != nil {
+		pageview.FailStatus(c, status, "sysconfig", verr)
+		return
+	}
+	saveReq := &sysconfigdto.SetGroupReq{
+		GroupKey: key,
+		Data:     merged,
+		Version:  req.Version,
+		UpdateBy: int64(builtin.CurrentUserID(c)),
+	}
+	res, err := h.svc.SetGroup(ctx, saveReq)
+	if err != nil {
+		switch {
+		case errors.Is(err, sysconfigcontract.ErrGroupNotFound):
+			pageview.FailStatus(c, http.StatusNotFound, "sysconfig", sysconfigenums.Err(sysconfigenums.ErrGroupNotFound))
+		case err.Error() == sysconfigenums.ErrInvalidParam || err.Error() == sysconfigenums.ErrVersionRequired:
+			pageview.FailStatus(c, http.StatusBadRequest, "sysconfig", err)
+		default:
+			pageview.FailStatus(c, http.StatusConflict, "sysconfig", err)
+		}
+		return
+	}
+	if res != nil {
+		safe := sanitizeGroupForAPI(*res)
+		res = &safe
 	}
 	response.SuccessWithMessage(c, sysconfigenums.MsgGroupSaved, res)
 }
 
+func (h *AdminHandle) validateAndMergeAPIGroup(c *web.Ctx, groupKey string, raw map[string]any) (map[string]any, int, error) {
+	ctx := c.Request().Context()
+	var editable []string
+	switch groupKey {
+	case groupI18N:
+		editable = i18nEditableKeys
+	case groupTrade:
+		editable = tradeEditableKeys
+	case groupAppearance:
+		editable = appearanceEditableKeys
+	case groupCDN:
+		editable = []string{"edge_max_age", "cf_enabled", "cf_api_token", "cf_clear_token", "cf_zone_id", "cf_zone_map", "cf_scheme", "cf_debounce"}
+	default:
+		return nil, http.StatusBadRequest, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
+	}
+	allowed := make(map[string]bool, len(editable))
+	for _, k := range editable {
+		allowed[k] = true
+	}
+	for k := range raw {
+		if !allowed[k] {
+			return nil, http.StatusBadRequest, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
+		}
+	}
+	cur, err := h.svc.GetGroup(ctx, groupKey)
+	if err != nil {
+		if errors.Is(err, sysconfigcontract.ErrGroupNotFound) {
+			return nil, http.StatusNotFound, sysconfigenums.Err(sysconfigenums.ErrGroupNotFound)
+		}
+		return nil, http.StatusInternalServerError, err
+	}
+	strVal := func(k string) (string, bool) {
+		v, ok := raw[k]
+		if !ok {
+			return "", false
+		}
+		s, ok := v.(string)
+		if !ok {
+			return "", true
+		}
+		return strings.TrimSpace(s), true
+	}
+	checkStringFields := func(keys []string) (map[string]string, error) {
+		out := make(map[string]string, len(keys))
+		for _, k := range keys {
+			v, exists := raw[k]
+			if !exists {
+				continue
+			}
+			s, ok := v.(string)
+			if !ok {
+				return nil, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
+			}
+			out[k] = strings.TrimSpace(s)
+		}
+		return out, nil
+	}
+	switch groupKey {
+	case groupI18N:
+		vals, serr := checkStringFields(i18nEditableKeys)
+		if serr != nil {
+			return nil, http.StatusBadRequest, serr
+		}
+		curLang, _ := cur.Data["default_lang"].(string)
+		curMode, _ := cur.Data["site_lang_url_mode"].(string)
+		lang := curLang
+		if v, ok := vals["default_lang"]; ok {
+			lang = v
+		}
+		mode := curMode
+		if v, ok := vals["site_lang_url_mode"]; ok {
+			mode = v
+		}
+		if lang == "" || !contains(siteLangURLModeValues, mode) {
+			return nil, http.StatusBadRequest, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
+		}
+		if _, ok := vals["default_lang"]; ok {
+			langs, derr := h.dict.ListDictOptions(ctx, "language")
+			if derr != nil {
+				return nil, http.StatusInternalServerError, derr
+			}
+			if !hasCode(langs, lang) {
+				return nil, http.StatusBadRequest, sysconfigenums.Err(sysconfigenums.AdminSystemErrLangUnknown)
+			}
+		}
+		return mergeGroup(cur.Data, i18nEditableKeys, vals), http.StatusOK, nil
+	case groupTrade:
+		vals, serr := checkStringFields(tradeEditableKeys)
+		if serr != nil {
+			return nil, http.StatusBadRequest, serr
+		}
+		if country, ok := vals["default_country"]; ok {
+			if country == "" {
+				return nil, http.StatusBadRequest, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
+			}
+			countries, derr := h.dict.ListCountryOptions(ctx, response.RequestLanguage(c))
+			if derr != nil {
+				return nil, http.StatusInternalServerError, derr
+			}
+			if !hasCode2(countries, country) {
+				return nil, http.StatusBadRequest, sysconfigenums.Err(sysconfigenums.AdminSystemErrCountryUnknown)
+			}
+		}
+		if currency, ok := vals["default_currency"]; ok {
+			if currency == "" {
+				return nil, http.StatusBadRequest, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
+			}
+			currencies, derr := h.dict.ListDictOptions(ctx, "currency")
+			if derr != nil {
+				return nil, http.StatusInternalServerError, derr
+			}
+			if !hasCode(currencies, currency) {
+				return nil, http.StatusBadRequest, sysconfigenums.Err(sysconfigenums.AdminSystemErrCurrencyUnknown)
+			}
+		}
+		return mergeGroup(cur.Data, tradeEditableKeys, vals), http.StatusOK, nil
+	case groupAppearance:
+		vals, serr := checkStringFields(appearanceEditableKeys)
+		if serr != nil {
+			return nil, http.StatusBadRequest, serr
+		}
+		tmp := &sysconfigdto.SystemSaveReq{
+			ThemeMode:     pickOrCurrent(vals, cur.Data, "theme_mode"),
+			ThemePalette:  pickOrCurrent(vals, cur.Data, "theme_palette"),
+			CustomPrimary: pickOrCurrent(vals, cur.Data, "custom_primary"),
+			LoginPreset:   pickOrCurrent(vals, cur.Data, "login_preset"),
+			LoginStyle:    pickOrCurrent(vals, cur.Data, "login_style"),
+			BrandDomain:   pickOrCurrent(vals, cur.Data, "brand_domain"),
+		}
+		norm, verr := validateAppearanceInput(tmp)
+		if verr != nil {
+			return nil, http.StatusBadRequest, verr
+		}
+		return mergeGroup(cur.Data, appearanceEditableKeys, norm), http.StatusOK, nil
+	case groupCDN:
+		for k, v := range raw {
+			if _, ok := v.(string); !ok {
+				return nil, http.StatusBadRequest, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
+			}
+			_ = k
+		}
+		tmp := &sysconfigdto.SystemSaveReq{
+			CDNEdgeMaxAge:   pickStringOrCurrent(strVal, cur.Data, "edge_max_age"),
+			CDNCFEnabled:    pickStringOrCurrent(strVal, cur.Data, "cf_enabled"),
+			CDNCFZoneID:     pickStringOrCurrent(strVal, cur.Data, "cf_zone_id"),
+			CDNCFZoneMap:    pickStringOrCurrent(strVal, cur.Data, "cf_zone_map"),
+			CDNCFScheme:     pickStringOrCurrent(strVal, cur.Data, "cf_scheme"),
+			CDNCFDebounce:   pickStringOrCurrent(strVal, cur.Data, "cf_debounce"),
+			CDNCFAPIToken:   firstString(raw, "cf_api_token"),
+			CDNCFClearToken: firstString(raw, "cf_clear_token"),
+		}
+		norm, status, verr := h.buildCDNValues(tmp, cur.Data)
+		if verr != nil {
+			return nil, status, verr
+		}
+		return mergeGroup(cur.Data, cdnEditableKeys, norm), http.StatusOK, nil
+	default:
+		return nil, http.StatusBadRequest, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
+	}
+}
+
+func pickOrCurrent(overrides map[string]string, cur map[string]any, key string) string {
+	if v, ok := overrides[key]; ok {
+		return v
+	}
+	s, _ := cur[key].(string)
+	return strings.TrimSpace(s)
+}
+
+func pickStringOrCurrent(strVal func(string) (string, bool), cur map[string]any, key string) string {
+	if v, ok := strVal(key); ok {
+		return v
+	}
+	s, _ := cur[key].(string)
+	return strings.TrimSpace(s)
+}
+
+func firstString(m map[string]any, key string) string {
+	s, _ := m[key].(string)
+	return strings.TrimSpace(s)
+}
+
 func (h *AdminHandle) SystemPage(c *web.Ctx) {
 	ctx := c.Request().Context()
-	i18nGroup, errText := h.loadGroup(c, groupI18N)
-	tradeGroup, terr := h.loadGroup(c, groupTrade)
-	if errText == "" && terr != "" {
-		errText = terr
+	i18nGroup, err := h.loadGroup(c, groupI18N)
+	if err != nil {
+		pageview.FailScene(c, "sysconfig", err)
+		return
 	}
-	appearanceGroup := h.loadAppearanceGroup(ctx)
-	cdnGroup := h.loadCDNGroup(ctx)
-	langs, lerr := h.dict.ListDictOptions(ctx, "language")
-	currencies, cerr := h.dict.ListDictOptions(ctx, "currency")
-	countries, coerr := h.dict.ListCountryOptions(ctx, response.RequestLanguage(c))
-	if errText == "" {
-		switch {
-		case lerr != nil:
-			errText = response.MessageOf(c, "sysconfig", lerr)
-		case cerr != nil:
-			errText = response.MessageOf(c, "sysconfig", cerr)
-		case coerr != nil:
-			errText = response.MessageOf(c, "sysconfig", coerr)
-		}
+	tradeGroup, err := h.loadGroup(c, groupTrade)
+	if err != nil {
+		pageview.FailScene(c, "sysconfig", err)
+		return
+	}
+	langs, err := h.dict.ListDictOptions(ctx, "language")
+	if err != nil {
+		pageview.FailScene(c, "sysconfig", err)
+		return
+	}
+	currencies, err := h.dict.ListDictOptions(ctx, "currency")
+	if err != nil {
+		pageview.FailScene(c, "sysconfig", err)
+		return
+	}
+	countries, err := h.dict.ListCountryOptions(ctx, response.RequestLanguage(c))
+	if err != nil {
+		pageview.FailScene(c, "sysconfig", err)
+		return
 	}
 	pageview.RenderPage(c, SystemSettingsPageTemplate, &sysconfigdto.SystemSettingsPageResp{
 		I18N:            i18nGroup,
 		Trade:           tradeGroup,
-		Appearance:      appearanceGroup,
-		CDN:             cdnGroup,
+		Appearance:      h.loadAppearanceGroup(ctx),
+		CDN:             h.loadCDNGroup(ctx),
 		LangOptions:     utils.AnySlice(langs),
 		CurrencyOptions: utils.AnySlice(currencies),
 		CountryOptions:  utils.AnySlice(countries),
 		ModeOptions:     utils.AnySlice(siteLangURLModeValues),
-		LoadErr:         errText,
 	})
 }
 
@@ -212,7 +463,7 @@ func (h *AdminHandle) mergeSaveGroups(c *web.Ctx, inputs map[string]saveGroupInp
 		if !ok {
 			continue
 		}
-		group, err := h.loadGroupErr(c, g.key)
+		group, err := h.loadGroup(c, g.key)
 		if err != nil {
 			return nil, err
 		}
@@ -245,21 +496,24 @@ func (h *AdminHandle) attachAppearanceSaveInput(ctx context.Context, req *syscon
 	if verr != nil {
 		return http.StatusBadRequest, verr
 	}
-	ver := req.AppearanceVersion
-	if ver <= 0 {
-		if ensurer, ok := h.svc.(appearanceEnsurer); ok {
-			if err := ensurer.EnsureAppearanceGroup(ctx); err != nil {
-				return http.StatusInternalServerError, err
-			}
-		}
-		ag, aerr := h.svc.GetGroup(ctx, groupAppearance)
-		if aerr != nil {
-			return http.StatusInternalServerError, aerr
-		}
-		ver = ag.Version
+	if cur, cerr := h.svc.GetGroup(ctx, groupAppearance); cerr == nil && cur != nil && stringMapMatchesCurrent(cur.Data, appearanceEditableKeys, aVals) {
+		return 0, nil
 	}
-	saveInputs[groupAppearance] = saveGroupInput{version: ver, values: aVals}
+	if req.AppearanceVersion <= 0 {
+		return http.StatusBadRequest, facing.WithStatus(sysconfigenums.Err(sysconfigenums.ErrVersionRequired), http.StatusBadRequest)
+	}
+	saveInputs[groupAppearance] = saveGroupInput{version: req.AppearanceVersion, values: aVals}
 	return 0, nil
+}
+
+func stringMapMatchesCurrent(cur map[string]any, keys []string, next map[string]string) bool {
+	for _, k := range keys {
+		cv, _ := cur[k].(string)
+		if strings.TrimSpace(cv) != strings.TrimSpace(next[k]) {
+			return false
+		}
+	}
+	return true
 }
 
 func (h *AdminHandle) loadAppearanceGroup(ctx context.Context) sysconfigdto.GroupViewResp {
@@ -332,25 +586,7 @@ func validateAppearanceInput(req *sysconfigdto.SystemSaveReq) (map[string]string
 	}, nil
 }
 
-// loadGroup 是读取链路：页面数据里的 LoadErr 需要成品文案（JSON 出口取词）。
-func (h *AdminHandle) loadGroup(c *web.Ctx, key string) (sysconfigdto.GroupViewResp, string) {
-	view, err := h.loadGroupErr(c, key)
-	if err == nil {
-		return view, ""
-	}
-	return view, response.MsgText(c, facing.Msg{Key: facingKeyOf(err), Fallback: ""})
-}
-
-// facingKeyOf 取错误事实的 key；非业务错误交给归口。
-func facingKeyOf(err error) string {
-	if fact, ok := facing.FactOf(err); ok && fact.Business {
-		return fact.Key
-	}
-	return response.InternalKey
-}
-
-// loadGroupErr 在保存链路里返回错误事实；调用方交共享失败出口取词。
-func (h *AdminHandle) loadGroupErr(c *web.Ctx, key string) (sysconfigdto.GroupViewResp, error) {
+func (h *AdminHandle) loadGroup(c *web.Ctx, key string) (sysconfigdto.GroupViewResp, error) {
 	ctx := c.Request().Context()
 	g, err := h.svc.GetGroup(ctx, key)
 	if err != nil {

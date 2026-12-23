@@ -5,17 +5,20 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
-	"fmt"
-	json "go_wp/pkg/jsonx"
 	"net"
+	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
+	projectenums "go_wp/internal/module/project/enums"
 	projectmodel "go_wp/internal/module/project/model"
 	"go_wp/pkg/database"
+	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
 
 	"github.com/google/uuid"
@@ -60,7 +63,7 @@ func stripThemeSourceIDs(raw json.RawMessage) (json.RawMessage, error) {
 	}
 	var m map[string]any
 	if err := json.Unmarshal(raw, &m); err != nil {
-		return nil, facing.WithStatus(fmt.Errorf("外观配置 JSON 非法: %w", err), 400)
+		return nil, facing.WithStatus(projectenums.Err(projectenums.ErrInvalidSettings), 400)
 	}
 	if m == nil {
 		return json.RawMessage("{}"), nil
@@ -124,24 +127,24 @@ func (s *SiteService) CreateInitialDraftSiteTx(ctx context.Context, tx *gorm.DB,
 // CreateSite 新增站点：必须填写合法且未被全局占用的主域名，不要求 DNS 已解析。
 func (s *SiteService) CreateSite(ctx context.Context, req *projectdto.SiteCreateReq) (*projectdto.SiteResp, error) {
 	if req == nil {
-		return nil, facing.WithStatus(errors.New("请求不能为空"), 400)
+		return nil, facing.WithStatus(projectenums.Err(projectenums.ErrInvalidParam), 400)
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
 	code := strings.TrimSpace(req.Code)
 	name := strings.TrimSpace(req.Name)
-	if projectID == "" || code == "" || name == "" {
-		return nil, facing.WithStatus(errors.New("工程 ID、站点编码和名称不能为空"), 400)
+	if projectID == "" || code == "" || name == "" || utf8.RuneCountInString(code) > 64 || utf8.RuneCountInString(name) > 120 {
+		return nil, facing.WithStatus(projectenums.Err(projectenums.ErrInvalidParam), 400)
 	}
 	domain, err := projectdto.NormalizeDomain(req.PrimaryDomain)
 	if err != nil {
-		return nil, facing.WithStatus(err, 400)
+		return nil, facing.WithStatus(projectenums.Err(projectenums.ErrDomainName), 400)
 	}
 
 	var appearance json.RawMessage
 	if tid := strings.TrimSpace(req.ThemeID); tid != "" {
 		theme, terr := s.themes.GetTheme(ctx, projectID, tid)
 		if terr != nil {
-			return nil, facing.WithStatus(errors.New("选定皮肤不存在或不属于当前工程"), 404)
+			return nil, facing.WithStatus(projectenums.Err(projectenums.ErrThemeNotFound), 404)
 		}
 		appearance, err = stripThemeSourceIDs(theme.Settings)
 		if err != nil {
@@ -175,7 +178,7 @@ func (s *SiteService) CreateSite(ctx context.Context, req *projectdto.SiteCreate
 			}
 		}
 		if !found {
-			return nil, facing.WithStatus(errors.New("默认语言必须在站点启用语言集合内"), 400)
+			return nil, facing.WithStatus(projectenums.Err(projectenums.ErrSiteLang), 400)
 		}
 	}
 
@@ -199,7 +202,7 @@ func (s *SiteService) CreateSite(ctx context.Context, req *projectdto.SiteCreate
 	err = rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
 		if err := s.sites.CreateSiteTx(ctx, tx, site); err != nil {
 			if isUniqueViolation(err) {
-				return facing.WithStatus(errors.New("站点编码已被占用"), 409)
+				return facing.WithStatus(projectenums.Err(projectenums.ErrSiteCodeUsed), 409)
 			}
 			return err
 		}
@@ -218,7 +221,7 @@ func (s *SiteService) CreateSite(ctx context.Context, req *projectdto.SiteCreate
 		}
 		if err := s.sites.CreateDomainClaimTx(ctx, tx, claim); err != nil {
 			if isUniqueViolation(err) {
-				return facing.WithStatus(errors.New("域名已被占用"), 409)
+				return facing.WithStatus(projectenums.Err(projectenums.ErrDomainTaken), 409)
 			}
 			return err
 		}
@@ -234,7 +237,7 @@ func (s *SiteService) CreateSite(ctx context.Context, req *projectdto.SiteCreate
 		}
 		if err := s.sites.CreateSiteDomainTx(ctx, tx, sd); err != nil {
 			if isUniqueViolation(err) {
-				return facing.WithStatus(errors.New("域名已被占用"), 409)
+				return facing.WithStatus(projectenums.Err(projectenums.ErrDomainTaken), 409)
 			}
 			return err
 		}
@@ -253,7 +256,7 @@ func (s *SiteService) GetSite(ctx context.Context, projectID, siteID string) (*p
 		e, err := s.sites.GetSiteByID(txCtx, projectID, siteID)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return facing.WithStatus(errors.New("站点不存在"), 404)
+				return facing.WithStatus(projectenums.Err(enums.ErrNotFound), 404)
 			}
 			return err
 		}
@@ -274,7 +277,7 @@ func (s *SiteService) GetDefaultSite(ctx context.Context, projectID string) (*pr
 		e, err := s.sites.GetDefaultSite(txCtx, projectID)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return facing.WithStatus(errors.New("工程尚无默认站点"), 404)
+				return facing.WithStatus(projectenums.Err(enums.ErrNotFound), 404)
 			}
 			return err
 		}
@@ -352,11 +355,11 @@ func (s *SiteService) listDomainsWithClaims(ctx context.Context, projectID, site
 // UpdateSite 更新站点名称、简介、默认语言与启用语言，并保留 sites.settings 中的其余字段（如 salesMode）。
 func (s *SiteService) UpdateSite(ctx context.Context, req *projectdto.SiteUpdateReq) (*projectdto.SiteResp, error) {
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.ID) == "" {
-		return nil, facing.WithStatus(errors.New("工程 ID 与站点 ID 不能为空"), 400)
+		return nil, facing.WithStatus(projectenums.Err(projectenums.ErrInvalidParam), 400)
 	}
 	name := strings.TrimSpace(req.Name)
-	if name == "" {
-		return nil, facing.WithStatus(errors.New("站点名称不能为空"), 400)
+	if name == "" || utf8.RuneCountInString(name) > 120 {
+		return nil, facing.WithStatus(projectenums.Err(projectenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	defaultLang := strings.TrimSpace(req.DefaultLang)
 	enabledLangs := make(database.TextArray, 0, len(req.EnabledLangs))
@@ -369,7 +372,7 @@ func (s *SiteService) UpdateSite(ctx context.Context, req *projectdto.SiteUpdate
 		seen[l] = true
 		enabledLangs = append(enabledLangs, l)
 	}
-	if defaultLang != "" && len(enabledLangs) > 0 && !seen[defaultLang] {
+	if defaultLang != "" && !seen[defaultLang] {
 		enabledLangs = append([]string{defaultLang}, enabledLangs...)
 	}
 
@@ -378,14 +381,17 @@ func (s *SiteService) UpdateSite(ctx context.Context, req *projectdto.SiteUpdate
 	var isActive bool
 	err := rls.InProjectScope(ctx, s.db, req.ProjectID, func(tx *gorm.DB) error {
 		txCtx := tx.Statement.Context
-		cur, err := s.sites.GetSiteByID(txCtx, req.ProjectID, req.ID)
+		cur, err := s.sites.LockSiteTx(txCtx, tx, req.ProjectID, req.ID)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return facing.WithStatus(errors.New("站点不存在"), 404)
+				return facing.WithStatus(projectenums.Err(enums.ErrNotFound), 404)
 			}
 			return err
 		}
 		isActive = cur.Status == projectdto.SiteStatusActive
+		if isActive && defaultLang == "" {
+			return facing.WithStatus(projectenums.Err(projectenums.ErrSiteLang), http.StatusBadRequest)
+		}
 		merged := map[string]any{}
 		if len(cur.Settings) > 0 && string(cur.Settings) != "null" {
 			_ = json.Unmarshal(cur.Settings, &merged)
@@ -393,7 +399,7 @@ func (s *SiteService) UpdateSite(ctx context.Context, req *projectdto.SiteUpdate
 		if len(req.Settings) > 0 && string(req.Settings) != "null" {
 			patch := map[string]any{}
 			if uerr := json.Unmarshal(req.Settings, &patch); uerr != nil {
-				return facing.WithStatus(fmt.Errorf("站点设置 JSON 非法: %w", uerr), 400)
+				return facing.WithStatus(projectenums.Err(projectenums.ErrInvalidSettings), 400)
 			}
 			for k, v := range patch {
 				merged[k] = v
@@ -415,7 +421,7 @@ func (s *SiteService) UpdateSite(ctx context.Context, req *projectdto.SiteUpdate
 			return uerr
 		}
 		if affected == 0 {
-			return facing.WithStatus(errors.New("站点版本已变化，请刷新后重试"), 409)
+			return facing.WithStatus(projectenums.Err(projectenums.ErrSiteStale), 409)
 		}
 		updated, err = s.sites.GetSiteByID(txCtx, req.ProjectID, req.ID)
 		if err != nil {
@@ -436,14 +442,14 @@ func (s *SiteService) UpdateSite(ctx context.Context, req *projectdto.SiteUpdate
 // ApplyAppearance 显式替换站点外观（拷贝皮肤规范化值，不保存 themeId，推进 config_version）。
 func (s *SiteService) ApplyAppearance(ctx context.Context, req *projectdto.SiteAppearanceApplyReq) (*projectdto.SiteResp, error) {
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.SiteID) == "" {
-		return nil, facing.WithStatus(errors.New("工程 ID 与站点 ID 不能为空"), 400)
+		return nil, facing.WithStatus(projectenums.Err(projectenums.ErrInvalidParam), 400)
 	}
 	var appearance json.RawMessage
 	var err error
 	if tid := strings.TrimSpace(req.ThemeID); tid != "" {
 		theme, terr := s.themes.GetTheme(ctx, req.ProjectID, tid)
 		if terr != nil {
-			return nil, facing.WithStatus(errors.New("选定皮肤不存在或不属于当前工程"), 404)
+			return nil, facing.WithStatus(projectenums.Err(projectenums.ErrThemeNotFound), 404)
 		}
 		appearance, err = stripThemeSourceIDs(theme.Settings)
 	} else {
@@ -463,7 +469,7 @@ func (s *SiteService) ApplyAppearance(ctx context.Context, req *projectdto.SiteA
 			return err
 		}
 		if affected == 0 {
-			return facing.WithStatus(errors.New("站点不存在或配置版本已变化，请刷新后重试"), 409)
+			return facing.WithStatus(projectenums.Err(projectenums.ErrSiteStale), 409)
 		}
 		return nil
 	})
@@ -482,7 +488,7 @@ func (s *SiteService) SetDefaultSite(ctx context.Context, projectID, siteID stri
 			return err
 		}
 		if _, err := s.sites.GetSiteByID(txCtx, projectID, siteID); err != nil {
-			return facing.WithStatus(errors.New("站点不存在"), 404)
+			return facing.WithStatus(projectenums.Err(enums.ErrNotFound), 404)
 		}
 		if err := s.sites.ClearDefaultSiteTx(txCtx, tx, projectID, now); err != nil {
 			return err
@@ -492,7 +498,7 @@ func (s *SiteService) SetDefaultSite(ctx context.Context, projectID, siteID stri
 			return err
 		}
 		if affected == 0 {
-			return facing.WithStatus(errors.New("站点不存在"), 404)
+			return facing.WithStatus(projectenums.Err(enums.ErrNotFound), 404)
 		}
 		return nil
 	})
@@ -503,12 +509,12 @@ func (s *SiteService) ActivateSite(ctx context.Context, projectID, siteID string
 	now := time.Now().UTC()
 	err := rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
 		txCtx := tx.Statement.Context
-		site, err := s.sites.GetSiteByID(txCtx, projectID, siteID)
+		site, err := s.sites.LockSiteTx(txCtx, tx, projectID, siteID)
 		if err != nil {
-			return facing.WithStatus(errors.New("站点不存在"), 404)
+			return mapSiteLockError(err)
 		}
 		if site.DefaultLang == "" || len(site.EnabledLangs) == 0 {
-			return facing.WithStatus(errors.New("激活前必须配置站点默认语言与启用语言"), 400)
+			return facing.WithStatus(projectenums.Err(projectenums.ErrSiteLang), 400)
 		}
 		domains, err := s.sites.ListSiteDomains(txCtx, projectID, siteID)
 		if err != nil {
@@ -521,7 +527,7 @@ func (s *SiteService) ActivateSite(ctx context.Context, projectID, siteID string
 			}
 		}
 		if primaryCount != 1 {
-			return facing.WithStatus(errors.New("激活前站点必须恰好绑定一个主域名"), 400)
+			return facing.WithStatus(projectenums.Err(projectenums.ErrSitePrimary), 400)
 		}
 		_, err = s.sites.UpdateSiteTx(txCtx, tx, projectID, siteID, 0, map[string]any{
 			"status":         projectdto.SiteStatusActive,
@@ -550,10 +556,10 @@ func (s *SiteService) DisableSite(ctx context.Context, projectID, siteID string)
 		}
 		site, err := s.sites.GetSiteByID(txCtx, projectID, siteID)
 		if err != nil {
-			return facing.WithStatus(errors.New("站点不存在"), 404)
+			return facing.WithStatus(projectenums.Err(enums.ErrNotFound), 404)
 		}
 		if site.IsDefault {
-			return facing.WithStatus(errors.New("停用默认站前请先指定其他默认站点"), 409)
+			return facing.WithStatus(projectenums.Err(projectenums.ErrSiteDefault), 409)
 		}
 		domains, err := s.sites.ListSiteDomains(txCtx, projectID, siteID)
 		if err != nil {
@@ -577,12 +583,10 @@ func (s *SiteService) DisableSite(ctx context.Context, projectID, siteID string)
 		}
 		return err
 	}
+	s.registry.finishRevocation(true, hosts...)
 	if s.onReload != nil {
-		if rerr := s.onReload(ctx); rerr != nil {
-			return rerr
-		}
+		return s.onReload(ctx)
 	}
-	s.registry.Unrevoke(hosts...)
 	return nil
 }
 
@@ -604,7 +608,7 @@ func (s *SiteService) DeleteDraftSite(ctx context.Context, projectID, siteID str
 			return err
 		}
 		if affected == 0 {
-			return facing.WithStatus(errors.New("仅允许删除非默认的草稿站点"), 409)
+			return facing.WithStatus(projectenums.Err(projectenums.ErrSiteDraft), 409)
 		}
 		for _, d := range domains {
 			if err := s.sites.DeleteDomainClaimTx(txCtx, tx, d.Domain, projectdto.DomainPurposeStorefront); err != nil {
@@ -619,24 +623,56 @@ func (s *SiteService) DeleteDraftSite(ctx context.Context, projectID, siteID str
 		}
 		return err
 	}
-	s.registry.Unrevoke(hosts...)
+	s.registry.finishRevocation(true, hosts...)
+	if s.onReload != nil {
+		return s.onReload(ctx)
+	}
 	return nil
 }
 
-// BindDomain 为站点绑定新主域或别名；通过 domain_claims 主键排他防止跨工程并发冲突。
+func mapSiteLockError(err error) error {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return facing.WithStatus(projectenums.Err(enums.ErrNotFound), http.StatusNotFound)
+	}
+	return err
+}
+
+// 在线切换主域时，只能提升本站已经验证且尚未撤销的别名。
+func (s *SiteService) promoteDomainTx(ctx context.Context, tx *gorm.DB, projectID, siteID, domain string, now time.Time) error {
+	d, err := s.sites.LockSiteDomainClaimTx(ctx, tx, projectID, siteID, domain)
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	if d == nil || !domainCanServe(d.VerifyStatus, d.ApplyState) {
+		return facing.WithStatus(projectenums.Err(projectenums.ErrDomainConflict), http.StatusConflict)
+	}
+	if d.IsPrimary {
+		return nil
+	}
+	if err := s.sites.ClearPrimaryDomainTx(ctx, tx, projectID, siteID, now); err != nil {
+		return err
+	}
+	return s.sites.SetPrimaryDomainTx(ctx, tx, projectID, siteID, domain, now)
+}
+
+// BindDomain 绑定新域名，启用站点的主域切换仅接受本站的已验证别名。
 func (s *SiteService) BindDomain(ctx context.Context, req *projectdto.SiteDomainBindReq) error {
 	if req == nil {
-		return facing.WithStatus(errors.New("请求不能为空"), 400)
+		return facing.WithStatus(projectenums.Err(projectenums.ErrInvalidParam), 400)
 	}
 	domain, err := projectdto.NormalizeDomain(req.Domain)
 	if err != nil {
-		return facing.WithStatus(err, 400)
+		return facing.WithStatus(projectenums.Err(projectenums.ErrDomainName), 400)
 	}
 	now := time.Now().UTC()
 	err = rls.InProjectScope(ctx, s.db, req.ProjectID, func(tx *gorm.DB) error {
 		txCtx := tx.Statement.Context
-		if _, err := s.sites.GetSiteByID(txCtx, req.ProjectID, req.SiteID); err != nil {
-			return facing.WithStatus(errors.New("站点不存在"), 404)
+		site, err := s.sites.LockSiteTx(txCtx, tx, req.ProjectID, req.SiteID)
+		if err != nil {
+			return mapSiteLockError(err)
+		}
+		if req.IsPrimary && site.Status == projectdto.SiteStatusActive {
+			return s.promoteDomainTx(txCtx, tx, req.ProjectID, req.SiteID, domain, now)
 		}
 		pid := req.ProjectID
 		claim := &projectmodel.DomainClaimEntity{
@@ -654,7 +690,7 @@ func (s *SiteService) BindDomain(ctx context.Context, req *projectdto.SiteDomain
 		}
 		if err := s.sites.CreateDomainClaimTx(ctx, tx, claim); err != nil {
 			if isUniqueViolation(err) {
-				return facing.WithStatus(errors.New("域名已被占用"), 409)
+				return facing.WithStatus(projectenums.Err(projectenums.ErrDomainTaken), 409)
 			}
 			return err
 		}
@@ -675,7 +711,7 @@ func (s *SiteService) BindDomain(ctx context.Context, req *projectdto.SiteDomain
 		}
 		if err := s.sites.CreateSiteDomainTx(ctx, tx, sd); err != nil {
 			if isUniqueViolation(err) {
-				return facing.WithStatus(errors.New("域名已被占用"), 409)
+				return facing.WithStatus(projectenums.Err(projectenums.ErrDomainTaken), 409)
 			}
 			return err
 		}
@@ -699,7 +735,7 @@ func (s *SiteService) VerifyDomainDNS(
 ) error {
 	domain, err := projectdto.NormalizeDomain(rawDomain)
 	if err != nil {
-		return facing.WithStatus(err, 400)
+		return facing.WithStatus(projectenums.Err(projectenums.ErrDomainName), 400)
 	}
 	var expectedToken string
 	var claimRevision int64
@@ -718,14 +754,14 @@ func (s *SiteService) VerifyDomainDNS(
 			}
 		}
 		if !found {
-			return facing.WithStatus(errors.New("域名绑定不存在"), 404)
+			return facing.WithStatus(projectenums.Err(enums.ErrNotFound), 404)
 		}
 		claim, cerr := s.sites.GetDomainClaim(txCtx, domain)
 		if cerr != nil {
 			return cerr
 		}
 		if claim.ClaimRevision != claimRevision {
-			return facing.WithStatus(errors.New("域名归属代次已变化，请刷新后重试"), 409)
+			return facing.WithStatus(projectenums.Err(projectenums.ErrDomainStale), 409)
 		}
 		expectedToken = claim.VerifyToken
 		return nil
@@ -743,7 +779,7 @@ func (s *SiteService) VerifyDomainDNS(
 		_ = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 			return s.sites.UpdateDomainClaimApplyTx(ctx, tx, domain, claimRevision, projectdto.DomainApplyRetry, "DNS TXT 查询失败", now)
 		})
-		return facing.WithStatus(fmt.Errorf("DNS TXT 验证未通过（%s）: %w", challengeHost, terr), 400)
+		return facing.WithStatus(projectenums.Err(projectenums.ErrDomainTXT), 400)
 	}
 	matched := false
 	for _, rec := range records {
@@ -757,7 +793,7 @@ func (s *SiteService) VerifyDomainDNS(
 		_ = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 			return s.sites.UpdateDomainClaimApplyTx(ctx, tx, domain, claimRevision, projectdto.DomainApplyRetry, "TXT 记录值不匹配", now)
 		})
-		return facing.WithStatus(fmt.Errorf("未在 %s 找到匹配的验证 TXT 记录", challengeHost), 400)
+		return facing.WithStatus(projectenums.Err(projectenums.ErrDomainTXT), 400)
 	}
 	now := time.Now().UTC()
 	if err := rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
@@ -766,7 +802,7 @@ func (s *SiteService) VerifyDomainDNS(
 			return merr
 		}
 		if affected == 0 {
-			return facing.WithStatus(errors.New("域名归属代次已变化，请刷新后重试"), 409)
+			return facing.WithStatus(projectenums.Err(projectenums.ErrDomainStale), 409)
 		}
 		return nil
 	}); err != nil {
@@ -783,17 +819,32 @@ func (s *SiteService) VerifyDomainDNS(
 func (s *SiteService) UnbindDomain(ctx context.Context, projectID, siteID, rawDomain string) error {
 	domain, err := projectdto.NormalizeDomain(rawDomain)
 	if err != nil {
-		return facing.WithStatus(err, 400)
+		return facing.WithStatus(projectenums.Err(projectenums.ErrDomainName), 400)
 	}
 	revoked := false
 	err = rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
 		txCtx := tx.Statement.Context
+		site, err := s.sites.LockSiteTx(txCtx, tx, projectID, siteID)
+		if err != nil {
+			return mapSiteLockError(err)
+		}
+		if site.Status == projectdto.SiteStatusActive {
+			domains, err := s.sites.ListSiteDomains(txCtx, projectID, siteID)
+			if err != nil {
+				return err
+			}
+			for _, d := range domains {
+				if d.Domain == domain && d.IsPrimary {
+					return facing.WithStatus(projectenums.Err(projectenums.ErrDomainConflict), http.StatusConflict)
+				}
+			}
+		}
 		affected, err := s.sites.DeleteSiteDomainTx(txCtx, tx, projectID, siteID, domain)
 		if err != nil {
 			return err
 		}
 		if affected == 0 {
-			return facing.WithStatus(errors.New("域名绑定不存在"), 404)
+			return facing.WithStatus(projectenums.Err(enums.ErrNotFound), 404)
 		}
 		s.registry.Revoke(domain)
 		revoked = true
@@ -805,12 +856,10 @@ func (s *SiteService) UnbindDomain(ctx context.Context, projectID, siteID, rawDo
 		}
 		return err
 	}
+	s.registry.finishRevocation(true, domain)
 	if s.onReload != nil {
-		if rerr := s.onReload(ctx); rerr != nil {
-			return rerr
-		}
+		return s.onReload(ctx)
 	}
-	s.registry.Unrevoke(domain)
 	return nil
 }
 

@@ -119,6 +119,22 @@ func TestWebhookDeliveryLeaseReclaim(t *testing.T) {
 	}
 }
 
+func TestWebhookDeliverDisabledEndpointStops(t *testing.T) {
+	ctx := context.Background()
+	m, d, db := newClaimFixture(t)
+	if err := m.UpdateEndpoint(ctx, d.EndpointID, map[string]any{"status": webhookenums.EndpointStatusDisabled}); err != nil {
+		t.Fatalf("停用端点失败: %v", err)
+	}
+	svc := webhookservice.NewService(db, "test-webhook-secret")
+	if err := svc.DeliverDelivery(ctx, d.ID); err != nil {
+		t.Fatalf("停用端点投递应直接落定而非返回重试错误: %v", err)
+	}
+	got := reload(t, m, d.ID)
+	if got.Status != webhookenums.DeliveryStatusFailed || got.LastError != webhookenums.DeliveryErrEndpointDisabled {
+		t.Fatalf("停用端点投递应落定 failed/%s，实得 %s/%q", webhookenums.DeliveryErrEndpointDisabled, got.Status, got.LastError)
+	}
+}
+
 func TestWebhookDeliveryReleaseClaim(t *testing.T) {
 	ctx := context.Background()
 	m, d, _ := newClaimFixture(t)

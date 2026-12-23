@@ -1,5 +1,7 @@
 package admindto
 
+import "go_wp/pkg/pagination"
+
 type RoleItem struct {
 	ID        uint64 `json:"id"`
 	RoleCode  string `json:"role_code"`
@@ -11,8 +13,9 @@ type RoleItem struct {
 }
 
 type RoleListResp struct {
-	Total int64      `json:"total"`
-	List  []RoleItem `json:"list"`
+	Pagination pagination.Page `json:"-"`
+	Total      int64           `json:"total"`
+	List       []RoleItem      `json:"list"`
 }
 
 type RoleDetailResp struct {

@@ -5,7 +5,6 @@
 {* Jet 方言：extends 相对本目录；range 用 range 关键字；range 内访问外层值先在 block 顶部存变量。 *}
 {* 筛选使用 GET，写操作经 JSON 基座提交，成功刷新保留当前页面 query。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{import "components/customer_badges.html"}}
 {{block pageTitle()}}{{ t("custHeading", "客户管理") }}{{end}}
 {{block body()}}
@@ -34,13 +33,18 @@
 {{fChurn := .FilterChurn}}
 {{fTier := .FilterTier}}
 {{tiers := .TierOptions}}
-{{advanced := fMinOrders != "" || fRfm != "" || fSegmentFrom != "" || fSegmentTo != "" || fFrom != "" || fTo != ""}}
+{{advanced := fMinOrders != "" || fRfm != "" || fActivity != "" || fChurn != "" || fSegmentFrom != "" || fSegmentTo != "" || fFrom != "" || fTo != ""}}
 <div class="stack customers-page" data-write-host>
     {* 提示条只剩一个来源：本页自己的取数 / 筛选失败。写动作的结论走 shell.RenderJump
        渲染整页提示，不再经 ?err= / ?ok= / ?done= 回带 —— 前缀「上一次操作未完成：」随之退役
        （它描述的正是那条已被删除的通道），文案本身已是完整句子。 *}
     {{if .HasErr}}
-    <p class="badge badge-warning" role="alert">{{ t(.ErrKey, .ErrFallback) }}</p>
+    <p class="badge badge-warning" role="alert">{{if .ErrKey == "custFiltSegNA"}}{{t("custFiltSegNA", "按消费分段筛选暂时不可用（数据没接上），请先用其它条件。")}}
+    {{else if .ErrKey == "custFiltRfmNA"}}{{t("custFiltRfmNA", "按 RFM 分段筛选暂时不可用（数据没接上），请先用其它条件。")}}
+    {{else if .ErrKey == "custFiltActNA"}}{{t("custFiltActNA", "按活跃度筛选暂时不可用（数据没接上），请先用其它条件。")}}
+    {{else if .ErrKey == "custFiltTierNA"}}{{t("custFiltTierNA", "按会员等级筛选暂时不可用（会员模块没接上），请先用其它条件。")}}
+    {{else if .ErrKey == "custFiltTierCut"}}{{t("custFiltTierCut", "该会员等级的人数超过筛选上限，无法作为筛选项使用。请配合其它条件一起筛。")}}
+    {{else}}{{ t(.ErrKey, .ErrFallback) }}{{end}}</p>
     {{end}}
     {{if .CapabilityMissing}}
     <p class="badge badge-warning" role="alert">
@@ -209,7 +213,7 @@
                 {* 空态分两种：筛出来的空（这个口径下暂时没有账号）与真的一个都没有。
                    两者下一步完全不同 —— 用一句话兜住，运营会以为站点里没人注册过。 *}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-        {{yield emptyStateOpen()}}
+        <x-empty>
             {{if .FilterActive}}
             <p class="empty-title">{{ t("custFilterNone", "该筛选条件下暂时没有账号") }}</p>
             {{else}}
@@ -221,7 +225,7 @@
             {{if .FilterActive}}
             <div class="empty-actions"><a class="btn" href="{{ route("admin.user.customers") }}">{{ t("custFilterReset", "重置") }}</a></div>
             {{end}}
-        {{yield emptyStateClose()}}
+        </x-empty>
                 </td></tr>
                 {{else}}
                 {{range _, r := rows}}
@@ -310,7 +314,7 @@
         {{end}}
         {{end}}
         {{end}}
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
     </x-list-card>
 </div>
 {{end}}

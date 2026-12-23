@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	admincontract "go_wp/internal/module/admin/contract"
 	"go_wp/internal/module/admin/dto"
 	"go_wp/internal/module/admin/enums"
 	"go_wp/internal/module/admin/model"
@@ -30,7 +31,7 @@ func (s *Service) MenuPage(ctx context.Context, page, limit int, keyword string)
 			return nil, err
 		}
 		resp.Total = total
-		resp.Pagination = pagination.Page{Total: total, Page: page, Limit: limit}
+		resp.Pagination = pagination.NewPage(total, page, limit)
 		resp.Rows = flattenMenuPageRows(buildMenuPageForest(rows, nil))
 		return resp, nil
 	}
@@ -45,32 +46,20 @@ func (s *Service) MenuPage(ctx context.Context, page, limit int, keyword string)
 		}
 	}
 	roots := buildMenuPageForest(rows, matched)
-	resp.Total = int64(len(roots))
-	resp.Pagination = pagination.Page{Total: resp.Total, Page: page, Limit: limit}
-	resp.Rows = flattenMenuPageRows(paginateMenuRoots(roots, page, limit))
+	window := paginateMenuRoots(roots, page, limit)
+	resp.Total = window.Total
+	resp.Pagination = window.Paging()
+	resp.Rows = flattenMenuPageRows(window.Items)
 	return resp, nil
 }
 
-func paginateMenuRoots(roots []*menuPageNode, page, limit int) []*menuPageNode {
-	if limit < 1 {
-		limit = 1
+// 菜单分页以根节点为单位，展开子树不改变总页数。
+func paginateMenuRoots(roots []*menuPageNode, page, limit int) pagination.Result[*menuPageNode] {
+	window := pagination.NewResult(roots, int64(len(roots)), page, limit)
+	if window.Total > 0 {
+		window.Items = roots[window.Start-1 : window.End]
 	}
-	if page < 1 {
-		page = 1
-	}
-	total := len(roots)
-	if total == 0 {
-		return nil
-	}
-	if last := (total-1)/limit + 1; page > last {
-		page = last
-	}
-	lo := (page - 1) * limit
-	hi := lo + limit
-	if hi > total {
-		hi = total
-	}
-	return roots[lo:hi]
+	return window
 }
 
 func buildMenuParentChoices(parents []adminmodel.MenuParentOption, disabled map[uint64]bool) []admindto.MenuParentChoice {
@@ -572,6 +561,53 @@ func buildPermissionTree(all []adminmodel.MenuEntity, checkedIDs []uint64) []adm
 		}
 	}
 	return buildMenuTree(filtered)
+}
+
+// ResourceLabels 使用已启用资源快照，包含隐藏操作。按排序和 ID 取首项，精确入口优先于共用授权目标。
+func (s *Service) ResourceLabels(ctx context.Context) (map[admincontract.ResourceKey]admincontract.ResourceLabel, error) {
+	rows, err := s.listEnabledMenusCached(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.indexLabels(rows), nil
+}
+
+func (s *Service) indexLabels(rows []adminmodel.MenuEntity) map[admincontract.ResourceKey]admincontract.ResourceLabel {
+	type key = admincontract.ResourceKey
+	type label = admincontract.ResourceLabel
+	targets := make(map[key]label)
+	entries := make(map[key]label)
+	for _, r := range rows {
+		if r.Status != adminmodel.MenuStatusEnabled || r.Type != adminmodel.MenuTypeMenu || r.APIPath == "" || r.APIMethod == "" {
+			continue
+		}
+		item := label{Title: r.Title, Icon: r.Icon}
+		if r.TitleKey != nil {
+			item.TitleKey = *r.TitleKey
+		}
+		target := key{Path: r.APIPath, Method: r.APIMethod}
+		if r.PermissionCode != nil {
+			targets[target] = item
+		}
+		route, ok := s.routeIndex[r.Method+" "+r.Path]
+		if !ok || route.APIPath != r.APIPath || route.APIMethod != r.APIMethod {
+			continue
+		}
+		k := key{Path: r.Path, Method: r.Method}
+		if _, exists := entries[k]; !exists {
+			entries[k] = item
+		}
+	}
+	for _, r := range s.routes {
+		k := key{Path: r.Path, Method: r.Method}
+		if _, ok := entries[k]; ok {
+			continue
+		}
+		if item, ok := targets[key{Path: r.APIPath, Method: r.APIMethod}]; ok {
+			entries[k] = item
+		}
+	}
+	return entries
 }
 
 func (s *Service) BuildAuthorizedTree(ctx context.Context, canAccess func(string, string) bool) ([]admindto.MenuTreeNode, error) {

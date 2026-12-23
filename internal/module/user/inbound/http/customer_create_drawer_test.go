@@ -26,6 +26,8 @@ func TestCustomerFilterActiveCoversEveryDimension(t *testing.T) {
 		"segmentTo":     {Status: userenums.StatusAll, EmailVerified: userdto.EmailVerifiedAll, SegmentTo: "2026-02-01"},
 		"minOrders":     {Status: userenums.StatusAll, EmailVerified: userdto.EmailVerifiedAll, MinOrders: 2},
 		"rfm":           {Status: userenums.StatusAll, EmailVerified: userdto.EmailVerifiedAll, RfmSegment: "vip"},
+		"activity":      {Status: userenums.StatusAll, EmailVerified: userdto.EmailVerifiedAll, Activity: "active"},
+		"churn":         {Status: userenums.StatusAll, EmailVerified: userdto.EmailVerifiedAll, Churn: "yellow"},
 		"tier":          {Status: userenums.StatusAll, EmailVerified: userdto.EmailVerifiedAll, TierID: 4},
 		"registeredFrom": {Status: userenums.StatusAll, EmailVerified: userdto.EmailVerifiedAll,
 			RegisteredFrom: "2026-01-01"},

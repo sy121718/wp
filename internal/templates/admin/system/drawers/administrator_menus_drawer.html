@@ -9,7 +9,7 @@
     <p class="perm-intro">{{t("admMenuIntro", "勾选额外授权的资源。继承的权限需在对应角色中修改。")}}</p>
     {{include "../components/grant_menu_tree.html" map("Rows", .Rows, "ShowInherited", true)}}
     <div class="perm-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
+        <x-button class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</x-button>
         {{if len(.Rows) > 0 && canAccess("/api/admin/menu/save", "POST")}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admMenuSave", "保存资源授权")}}</button>{{end}}
     </div>
 </form>

@@ -5,24 +5,23 @@
         <div class="form-grid">
             <div class="form-field">
                 <label class="form-label req" for="admin-edit-username">{{ t("admFieldLogin", "用户名") }}</label>
-                <input id="admin-edit-username" type="text" name="username" class="form-input" required maxlength="50" value="{{a.Username}}" autocomplete="off">
+                <x-input id="admin-edit-username" type="text" name="username" required maxlength="50" :value='a.Username' autocomplete="off" />
             </div>
             <div class="form-field">
                 <label class="form-label" for="admin-edit-name">{{ t("admFieldName", "姓名") }}</label>
-                <input id="admin-edit-name" type="text" name="name" class="form-input" maxlength="50" value="{{a.Name}}" autocomplete="off"
-                       placeholder="{{ t("admNamePh", "留空则用用户名") }}">
+                <x-input id="admin-edit-name" type="text" name="name" maxlength="50" :value='a.Name' autocomplete="off" :placeholder='t("admNamePh", "留空则用用户名")' />
             </div>
             <div class="form-field">
                 <label class="form-label" for="admin-edit-email">{{ t("admFieldEmail", "邮箱") }}</label>
-                <input id="admin-edit-email" type="email" name="email" class="form-input" maxlength="100" value="{{a.Email}}" autocomplete="off">
+                <x-input id="admin-edit-email" type="email" name="email" maxlength="100" :value='a.Email' autocomplete="off" />
             </div>
             <div class="form-field">
                 <label class="form-label" for="admin-edit-phone">{{ t("admFieldPhone", "手机号") }}</label>
-                <input id="admin-edit-phone" type="text" name="phone" class="form-input" maxlength="20" value="{{a.Phone}}" autocomplete="off">
+                <x-input id="admin-edit-phone" type="text" name="phone" maxlength="20" :value='a.Phone' autocomplete="off" />
             </div>
             <div class="form-field form-field--wide">
                 <label class="form-label" for="admin-edit-remark">{{ t("admFieldRemark", "备注") }}</label>
-                <input id="admin-edit-remark" type="text" name="remark" class="form-input" maxlength="200" value="{{a.Remark}}" autocomplete="off">
+                <x-input id="admin-edit-remark" type="text" name="remark" maxlength="200" :value='a.Remark' autocomplete="off" />
             </div>
         </div>
     

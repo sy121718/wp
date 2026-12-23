@@ -23,18 +23,21 @@ type hostSnapshot struct {
 type HostRegistry struct {
 	snap atomic.Pointer[hostSnapshot]
 
-	reloadMu   sync.Mutex
-	mu         sync.Mutex
-	gen        uint64
-	revokedSet map[string]struct{}
-	revokedVer atomic.Uint64
+	reloadMu sync.Mutex
+	mu       sync.Mutex
+	gen      uint64
+	// 事务内按次数持有屏障；提交后必须等到晚于提交的完整快照才能解除。
+	revokedSet  map[string]int
+	awaitReload map[string]uint64
+	commitSeq   uint64
 	// revokedSnapshot 用 atomic.Pointer 存储只读集合，保证 ResolveHost 无锁热路径零竞态。
 	revokedSnapshot atomic.Pointer[map[string]struct{}]
 }
 
 func NewHostRegistry() *HostRegistry {
 	r := &HostRegistry{
-		revokedSet: make(map[string]struct{}),
+		revokedSet:  make(map[string]int),
+		awaitReload: make(map[string]uint64),
 	}
 	emptyMap := make(map[string]projectdto.HostBinding)
 	r.snap.Store(&hostSnapshot{gen: 0, bindings: emptyMap})
@@ -72,43 +75,40 @@ func (r *HostRegistry) Revoke(rawHosts ...string) {
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	changed := false
 	for _, raw := range rawHosts {
-		h, err := projectdto.NormalizeDomain(raw)
-		if err != nil {
-			continue
+		if h, err := projectdto.NormalizeDomain(raw); err == nil {
+			r.revokedSet[h]++
 		}
-		if _, exists := r.revokedSet[h]; !exists {
-			r.revokedSet[h] = struct{}{}
-			changed = true
-		}
-	}
-	if !changed {
-		return
 	}
 	r.storeRevokedSnapshotLocked()
 }
 
-// Unrevoke 仅在确认新映射就绪后解除指定域名的封禁屏障。
+// Unrevoke 事务回滚时只释放本次操作持有的屏障。
 func (r *HostRegistry) Unrevoke(rawHosts ...string) {
-	if r == nil || len(rawHosts) == 0 {
+	r.finishRevocation(false, rawHosts...)
+}
+
+func (r *HostRegistry) finishRevocation(committed bool, hosts ...string) {
+	if r == nil || len(hosts) == 0 {
 		return
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	changed := false
-	for _, raw := range rawHosts {
+	if committed {
+		r.commitSeq++
+	}
+	for _, raw := range hosts {
 		h, err := projectdto.NormalizeDomain(raw)
-		if err != nil {
+		if err != nil || r.revokedSet[h] == 0 {
 			continue
 		}
-		if _, exists := r.revokedSet[h]; exists {
+		r.revokedSet[h]--
+		if r.revokedSet[h] == 0 {
 			delete(r.revokedSet, h)
-			changed = true
 		}
-	}
-	if !changed {
-		return
+		if committed {
+			r.awaitReload[h] = r.commitSeq
+		}
 	}
 	r.storeRevokedSnapshotLocked()
 }
@@ -118,8 +118,10 @@ func (r *HostRegistry) storeRevokedSnapshotLocked() {
 	for k := range r.revokedSet {
 		cp[k] = struct{}{}
 	}
+	for k := range r.awaitReload {
+		cp[k] = struct{}{}
+	}
 	r.revokedSnapshot.Store(&cp)
-	r.revokedVer.Add(1)
 }
 
 // Replace 原子替换完整快照；拒绝旧代次（gen <= current）覆盖新代次。
@@ -157,11 +159,22 @@ func (r *HostRegistry) Reload(ctx context.Context, loader func(ctx context.Conte
 	}
 	r.reloadMu.Lock()
 	defer r.reloadMu.Unlock()
+	r.mu.Lock()
+	through := r.commitSeq
+	r.mu.Unlock()
 	bindings, err := loader(ctx)
 	if err != nil {
 		return err
 	}
 	r.Replace(0, bindings)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for h, seq := range r.awaitReload {
+		if seq <= through {
+			delete(r.awaitReload, h)
+		}
+	}
+	r.storeRevokedSnapshotLocked()
 	return nil
 }
 

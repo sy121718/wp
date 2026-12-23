@@ -1,22 +1,15 @@
 package userhttp
 
 import (
-	"context"
-	"net/http"
-	"net/url"
-	"strconv"
-	"strings"
-
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/response"
 	"go_wp/pkg/utils/export"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"net/http"
 )
-
-const customerExportPageSize = 200
 
 func customerExportColumns() []export.Column[*userdto.CustomerResp] {
 	return []export.Column[*userdto.CustomerResp]{
@@ -34,99 +27,41 @@ func customerExportColumns() []export.Column[*userdto.CustomerResp] {
 	}
 }
 
-// CustomersExport 按当前筛选条件或勾选 ID 导出客户列表（xlsx / json）。
-func (h *CustomerHandle) CustomersExport(c *web.Ctx) {
-	query, err := binding.ParseQuery[userdto.CustomersPageQuery](c)
+// CustomersExport 按当前筛选条件或勾选 ID 下载客户数据。
+func (h *CustomerHandle) CustomersExport(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[userdto.CustomerExportQuery](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
-		return
+		return nil, err
 	}
-	format, cols, rows, err := h.prepareCustomersExport(c.Request().Context(), c.Request().URL.Query(), query, func(filter userdto.CustomerFilter, projectID string, page int) (*userdto.CustomerListResp, facing.Msg) {
-		return h.loadCustomerList(c, filter, projectID, page, customerExportPageSize)
-	})
+	format, err := export.ParseFormat(query.Format)
 	if err != nil {
-		pageview.FailScene(c, userErrScene, err)
-		return
+		return nil, facing.WithStatus(userenums.Err(userenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	writeCustomersExport(c.Writer(), format, cols, rows)
+	cols, err := export.ResolveColumns(customerExportColumns(), query.Fields)
+	if err != nil {
+		return nil, facing.WithStatus(userenums.Err(userenums.ErrInvalidParam), http.StatusBadRequest)
+	}
+	rows, err := h.search.Export(c.Request().Context(), query)
+	if err != nil {
+		return nil, err
+	}
+	return nil, writeCustomerDownload(c.Writer(), format, cols, rows)
 }
 
-func (h *CustomerHandle) prepareCustomersExport(
-	ctx context.Context, qs url.Values, query *userdto.CustomersPageQuery,
-	loadPage func(filter userdto.CustomerFilter, projectID string, page int) (*userdto.CustomerListResp, facing.Msg),
-) (string, []export.Column[*userdto.CustomerResp], []*userdto.CustomerResp, error) {
-	format, err := export.ParseFormat(qs.Get("format"))
-	if err != nil {
-		return "", nil, nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	cols, err := export.ResolveColumns(customerExportColumns(), qs["fields"])
-	if err != nil {
-		return "", nil, nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	filter := customerPageFilterOf(query)
-	projectScoped := filter.Project != "" || filter.Segment != "" || filter.MinOrders != 0 ||
-		filter.RfmSegment != "" || filter.TierID != 0 || len(filter.TierIDs) != 0 || filter.Activity != "" || filter.Churn != ""
-	var projectID string
-	var scopeErr facing.Msg
-	if projectScoped || h.membershipTiers != nil {
-		projectID, scopeErr = h.resolveAuthorizedProject(ctx, filter.Project)
-	}
-	if scopeErr.Key == userenums.KeyCustomerProjectInvalid {
-		return "", nil, nil, facing.WithStatus(facing.NewMessage(scopeErr.Key, scopeErr.Fallback), http.StatusForbidden)
-	}
-	if projectScoped && scopeErr.Empty() {
-		filter.Project = projectID
-	}
-	rows, err := collectCustomerExportRows(parseCustomerIDSet(qs["ids"]), filter, projectID, loadPage)
-	return format, cols, rows, err
-}
-
-func collectCustomerExportRows(
-	idFilter map[uint64]bool, filter userdto.CustomerFilter, projectID string,
-	loadPage func(filter userdto.CustomerFilter, projectID string, page int) (*userdto.CustomerListResp, facing.Msg),
-) ([]*userdto.CustomerResp, error) {
-	rows := make([]*userdto.CustomerResp, 0)
-	for page := 1; ; page++ {
-		list, msg := loadPage(filter, projectID, page)
-		if !msg.Empty() {
-			return nil, facing.NewMessage(msg.Key, msg.Fallback)
-		}
-		if list == nil || len(list.List) == 0 {
-			break
-		}
-		for _, item := range list.List {
-			if item == nil || (len(idFilter) > 0 && !idFilter[item.ID]) {
-				continue
-			}
-			rows = append(rows, item)
-			if len(rows) > export.MaxRows {
-				return nil, facing.WithStatus(export.ErrTooManyRows, http.StatusBadRequest)
-			}
-		}
-		if int64(page*customerExportPageSize) >= list.Total || len(list.List) < customerExportPageSize {
-			break
-		}
-	}
-	return rows, nil
-}
-
-func parseCustomerIDSet(rawIDs []string) map[uint64]bool {
-	out := map[uint64]bool{}
-	for _, raw := range rawIDs {
-		for _, part := range strings.Split(raw, ",") {
-			if n, err := strconv.ParseUint(strings.TrimSpace(part), 10, 64); err == nil && n > 0 {
-				out[n] = true
-			}
-		}
-	}
-	return out
-}
-
-func writeCustomersExport(w http.ResponseWriter, format string, cols []export.Column[*userdto.CustomerResp], rows []*userdto.CustomerResp) {
+// writeCustomerDownload 只负责独立文件响应的媒体类型和字节流。
+func writeCustomerDownload(w http.ResponseWriter, format string, cols []export.Column[*userdto.CustomerResp], rows []*userdto.CustomerResp) error {
+	var err error
 	export.SetDownloadHeaders(w, "customers", format)
-	if format == export.FormatJSON {
-		_ = export.WriteJSON(w, cols, rows)
-		return
+	switch format {
+	case export.FormatJSON:
+		err = export.WriteJSON(w, cols, rows)
+	case export.FormatCSV:
+		err = export.WriteCSV(w, cols, rows)
+	default:
+		err = export.WriteXLSX(w, "客户", cols, rows)
 	}
-	_ = export.WriteXLSX(w, "客户", cols, rows)
+	if err != nil {
+		return err
+	}
+	return response.ErrHandled
 }

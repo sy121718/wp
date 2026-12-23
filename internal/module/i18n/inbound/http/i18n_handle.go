@@ -179,6 +179,15 @@ func (h *Handle) I18nEntryWrite(c *web.Ctx) {
 	}
 }
 
+// isI18nEntryNotFound 兼容 pkg/i18n.UpdateEntry / RestoreDefault 直接返回 gorm.ErrRecordNotFound 的现状
+// （不在此层直接 import gorm；根因需在 pkg/i18n/admin.go 中统一返回 i18n.ErrEntryNotFound）。
+func isI18nEntryNotFound(err error) bool {
+	if err == nil {
+		return false
+	}
+	return errors.Is(err, i18n.ErrEntryNotFound) || strings.EqualFold(strings.TrimSpace(err.Error()), "record not found")
+}
+
 func (h *Handle) i18nWriteUpsert(c *web.Ctx, req i18ndto.I18nWriteReq) {
 	entry := i18n.Entry{
 		Key: req.Key, Lang: req.Lang, Value: req.Value,
@@ -191,7 +200,7 @@ func (h *Handle) i18nWriteUpsert(c *web.Ctx, req i18ndto.I18nWriteReq) {
 		err = i18n.SaveEntry(c.Request().Context(), entry)
 	}
 	if err != nil {
-		if errors.Is(err, i18n.ErrEntryNotFound) {
+		if isI18nEntryNotFound(err) {
 			view.FailStatus(c, http.StatusNotFound, i18nErrScene, i18nenums.BadRequest())
 			return
 		}
@@ -208,7 +217,7 @@ func (h *Handle) i18nWriteRestoreDefault(c *web.Ctx, req i18ndto.I18nWriteReq) {
 		switch {
 		case errors.Is(err, i18n.ErrI18nDefaultMissing):
 			view.FailStatus(c, http.StatusBadRequest, i18nErrScene, i18nenums.BadRequest())
-		case errors.Is(err, i18n.ErrEntryNotFound):
+		case isI18nEntryNotFound(err):
 			view.FailStatus(c, http.StatusNotFound, i18nErrScene, i18nenums.BadRequest())
 		default:
 			view.FailScene(c, i18nErrScene, err)

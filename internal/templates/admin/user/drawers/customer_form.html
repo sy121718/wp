@@ -5,7 +5,7 @@
     <div class="form-grid">
         <div class="form-field form-field--wide">
             <label class="form-label req" for="customer-create-email">{{t("admFieldEmail", "邮箱")}}</label>
-            <input class="form-input" type="email" id="customer-create-email" name="email" required maxlength="100" autocomplete="off">
+            <x-input type="email" id="customer-create-email" name="email" required maxlength="100" autocomplete="off" />
             <p class="hint">{{t("custMailHint", "邮箱是账号的唯一标识，也是客户登录用的账号。")}}</p>
         </div>
         <div class="form-field">
@@ -23,7 +23,7 @@
         </div>
         <div class="form-field">
             <label class="form-label" for="customer-create-password">{{t("custPwdLabel", "初始密码")}}</label>
-            <input class="form-input" type="password" id="customer-create-password" name="password" minlength="8" maxlength="72" autocomplete="new-password">
+            <x-input type="password" id="customer-create-password" name="password" minlength="8" maxlength="72" autocomplete="new-password" />
             <p class="hint">{{t("custPwdHint", "留空由系统生成 16 位口令，创建结果显示一次。")}}</p>
         </div>
         <div class="form-field form-field--wide">

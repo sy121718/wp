@@ -1,12 +1,14 @@
 package admindto
 
 import (
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
 type AdminListResp struct {
-	Total int64       `json:"total"`
-	List  []AdminItem `json:"list"`
+	Pagination pagination.Page `json:"-"`
+	Total      int64           `json:"total"`
+	List       []AdminItem     `json:"list"`
 }
 
 type AdminItem struct {

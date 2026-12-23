@@ -55,7 +55,7 @@ func TestAdminShellI18nSwitchesWithCookie(t *testing.T) {
 
 	zh := fetchAdmin(t, engine, "zh-CN")
 	for _, want := range []string{
-		"<html lang=\"zh-CN\">",
+		`<html data-ui-surface="console"`, `lang="zh-CN">`,
 		"管理后台", "切换主题", "关闭",
 		"action=\"/admin/lang\"", "value=\"en-US\"", "value=\"zh-CN\"",
 	} {
@@ -66,7 +66,7 @@ func TestAdminShellI18nSwitchesWithCookie(t *testing.T) {
 
 	en := fetchAdmin(t, engine, "en-US")
 	for _, want := range []string{
-		"<html lang=\"en-US\">",
+		`<html data-ui-surface="console"`, `lang="en-US">`,
 		"Admin Console", "Toggle theme", "Close",
 		"action=\"/admin/lang\"", "value=\"en-US\"",
 	} {

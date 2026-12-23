@@ -110,21 +110,21 @@ func TestPaginateMenuRootsClampsPage(t *testing.T) {
 		menuPageTestRow(4, 0, 4),
 	}
 	forest := buildMenuPageForest(rows, nil)
-	if got := len(paginateMenuRoots(forest, 1, 2)); got != 2 {
+	if got := len(paginateMenuRoots(forest, 1, 2).Items); got != 2 {
 		t.Errorf("第 1 页应有 2 棵顶级树，实际 %d", got)
 	}
 
-	page1 := flattenMenuPageRows(paginateMenuRoots(forest, 1, 2))
+	page1 := flattenMenuPageRows(paginateMenuRoots(forest, 1, 2).Items)
 	if len(page1) != 3 || page1[0].ID != 1 || page1[1].ID != 2 {
 		t.Errorf("第 1 页应为「根 1 + 它的子 2 + 根 3」，实际 %d 行", len(page1))
 	}
-	if got := paginateMenuRoots(forest, 99, 2); len(got) != 1 || got[0].row.ID != 4 {
+	if got := paginateMenuRoots(forest, 99, 2).Items; len(got) != 1 || got[0].row.ID != 4 {
 		t.Errorf("越界页码应回落到最后一页（根 4），实际 %d 棵", len(got))
 	}
-	if got := paginateMenuRoots(forest, 0, 2); len(got) != 2 {
+	if got := paginateMenuRoots(forest, 0, 2).Items; len(got) != 2 {
 		t.Errorf("page<1 应按第 1 页处理，实际 %d 棵", len(got))
 	}
-	if got := paginateMenuRoots(nil, 1, 20); got != nil {
+	if got := paginateMenuRoots(nil, 1, 20).Items; got != nil {
 		t.Errorf("空森林应返回 nil，实际 %d 棵", len(got))
 	}
 }

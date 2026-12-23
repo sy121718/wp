@@ -9,7 +9,7 @@
     <p class="perm-intro">{{t("rolePermIntro", "只授予勾选的资源。保存后将替换该角色的全部授权。")}}</p>
     {{include "../components/grant_menu_tree.html" map("Rows", .Rows, "ShowInherited", false)}}
     <div class="perm-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
+        <x-button class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</x-button>
         {{if len(.Rows) > 0 && canAccess("/api/role/menu/save", "POST")}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{t("rolePermActSave", "保存权限")}}</button>{{end}}
     </div>
 </form>

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"go_wp/pkg/database"
+	"go_wp/pkg/pagination"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -98,7 +99,7 @@ func (m *RoleModel) ListAll(ctx context.Context, page, limit int, keyword string
 	}
 
 	var list []RoleEntity
-	offset := (page - 1) * limit
+	offset := pagination.PageOffset(pagination.ClampPage(page, limit, total), limit)
 	err := query.Order("sort_order ASC, id ASC").Offset(offset).Limit(limit).Find(&list).Error
 	return total, list, err
 }
@@ -216,13 +217,13 @@ func (m *RoleModel) ListEnabledRolesTx(ctx context.Context, tx *gorm.DB) ([]Role
 	return rows, err
 }
 
-// ListEnabledBasicAll 一次性读出启用中的轻量角色列，供下拉与分配候选使用。
-func (m *RoleModel) ListEnabledBasicAll(ctx context.Context) ([]RoleEntity, error) {
+// ListBasicAll 角色目录按需包含停用项，供管理员核对现有绑定。
+func (m *RoleModel) ListBasicAll(ctx context.Context, enabledOnly bool) ([]RoleEntity, error) {
 	var rows []RoleEntity
-	err := m.DB(ctx).
-		Select("id", "role_code", "role_name", "status").
-		Where("status = ?", RoleStatusEnabled).
-		Order("sort_order ASC, id ASC").
-		Find(&rows).Error
+	q := m.DB(ctx).Select("id", "role_code", "role_name", "status")
+	if enabledOnly {
+		q = q.Where("status = ?", RoleStatusEnabled)
+	}
+	err := q.Order("sort_order ASC, id ASC").Find(&rows).Error
 	return rows, err
 }

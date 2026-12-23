@@ -26,9 +26,6 @@ func TestAdminI18nEditDrawerExactPairAndFragment(t *testing.T) {
 			pages := e.Group("/admin")
 			pages.Use(func(c *web.Ctx) {
 				c.Set("user_id", i18nDrawerUser)
-				c.Set("perm_set", map[string]bool{"i18n:manage": true})
-
-				c.Set("button_set", map[string]bool{"i18n.manage": true})
 				c.Next()
 			})
 			setupI18nTestRoutes(pages, nil, nil)
@@ -42,6 +39,7 @@ func TestAdminI18nEditDrawerExactPairAndFragment(t *testing.T) {
 			t.Error(cerr)
 		}
 	}()
+	installAdminTestAccess(t)
 	db, err := database.GetDB()
 	if err != nil {
 		t.Fatal(err)

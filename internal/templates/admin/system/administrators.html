@@ -1,7 +1,6 @@
 {* admin/system/administrators.html — 管理员列表：只做筛选与浏览。
    新建 / 编辑在独立页（/admin/administrators/new、/admin/administrators/edit），角色与菜单分配仍按需读片段。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
 {{block body()}}
 {{canCreate := canAccess("/api/admin/create", "POST")}}
@@ -49,7 +48,7 @@
                 <tbody>
                 {{if len(.Rows) == 0}}
                 <tr><td colspan="{{emptyCols}}" class="cell-wrap">
-                    {{yield emptyStateOpen()}}
+                    <x-empty>
                         <p class="empty-title">{{ t("admEmptyTitle", "还没有管理员") }}</p>
                         {{if canCreate}}
                         <div class="empty-actions">
@@ -58,7 +57,7 @@
                                     hx-sync="this:drop">＋ {{ t("admActionCreate", "新建管理员") }}</button>
                         </div>
                         {{end}}
-                    {{yield emptyStateClose()}}
+                    </x-empty>
                 </td></tr>
                 {{else}}
                 {{range _, a := .Rows}}
@@ -94,7 +93,7 @@
             </table>
         </div>
         </form>
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
     </x-list-card>
 
     {{range _, a := .Rows}}

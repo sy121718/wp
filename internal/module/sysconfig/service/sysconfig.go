@@ -23,8 +23,50 @@ type Service struct {
 	onChanged func()
 	secret    string
 
+	appearanceCache versionedCache[sysconfigdto.Appearance]
+	cdnCache        versionedCache[sysconfigdto.CDNSettings]
+
 	countryLabels     sync.Map
 	checkoutCountries sync.Map
+}
+
+type versionedCache[T any] struct {
+	mu      sync.Mutex
+	gen     uint64
+	val     T
+	valid   bool
+	expires time.Time
+}
+
+func (c *versionedCache[T]) load(now time.Time) (val T, gen uint64, hit bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.valid && now.Before(c.expires) {
+		return c.val, c.gen, true
+	}
+	var zero T
+	return zero, c.gen, false
+}
+
+func (c *versionedCache[T]) storeIfGen(gen uint64, val T, ttl time.Duration, now time.Time) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.gen != gen {
+		return
+	}
+	c.val = val
+	c.valid = true
+	c.expires = now.Add(ttl)
+}
+
+func (c *versionedCache[T]) invalidate() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.gen++
+	c.valid = false
+	var zero T
+	c.val = zero
+	c.expires = time.Time{}
 }
 
 type countryLabelEntry struct {
@@ -32,7 +74,10 @@ type countryLabelEntry struct {
 	expires time.Time
 }
 
-const countryLabelTTL = 5 * time.Minute
+const (
+	countryLabelTTL = 5 * time.Minute
+	configCacheTTL  = time.Minute
+)
 
 var (
 	_ sysconfigcontract.Service      = (*Service)(nil)
@@ -117,28 +162,36 @@ func (s *Service) SetGroup(ctx context.Context, req *sysconfigdto.SetGroupReq) (
 		return nil, sysconfigenums.Err(sysconfigenums.ErrVersionRequired)
 	}
 
-	var oldData sysconfigmodel.JSONMap
-	if prev, perr := s.m.FindByKey(ctx, key); perr == nil && prev != nil {
-		oldData = prev.ConfigData
+	act := actor.From(ctx)
+	opID := req.UpdateBy
+	if opID == 0 {
+		opID = act.ID
 	}
 
-	rows, err := s.m.UpdateDataWithVersion(ctx, key, req.Version, sysconfigmodel.JSONMap(req.Data), req.UpdateBy)
-	if err != nil {
-		logger.Scene("sysconfig").With("group", key).Error(err, "系统配置保存失败")
-		return nil, err
-	}
-	if rows == 0 {
-		return nil, s.reportNoRows(ctx, key, req.Version)
-	}
-	if a := actor.From(ctx); oldData != nil {
-		opName := a.Name
-		opID := req.UpdateBy
-		if opID == 0 {
-			opID = a.ID
+	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		oldData, ferr := s.m.FindDataByKeyTx(tx, key)
+		if ferr != nil {
+			return ferr
 		}
-		_ = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-			return s.m.RecordGroupDiffTx(ctx, tx, key, oldData, sysconfigmodel.JSONMap(req.Data), opID, opName)
-		})
+		rows, uerr := s.m.UpdateDataWithVersionTx(tx, key, req.Version, sysconfigmodel.JSONMap(req.Data), req.UpdateBy)
+		if uerr != nil {
+			return uerr
+		}
+		if rows == 0 {
+			return s.reportNoRowsTx(tx, key, req.Version)
+		}
+		if oldData != nil {
+			if aerr := s.m.RecordGroupDiffTx(ctx, tx, key, oldData, sysconfigmodel.JSONMap(req.Data), opID, act.Name); aerr != nil {
+				return aerr
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		if err.Error() != sysconfigenums.ErrVersionConflict && err != sysconfigcontract.ErrGroupNotFound {
+			logger.Scene("sysconfig").With("group", key).Error(err, "系统配置保存失败")
+		}
+		return nil, err
 	}
 
 	s.InvalidateAppearance()
@@ -158,8 +211,8 @@ func (s *Service) SetGroup(ctx context.Context, req *sysconfigdto.SetGroupReq) (
 	return saved, nil
 }
 
-func (s *Service) reportNoRows(ctx context.Context, groupKey string, expectedVersion int64) error {
-	current, found, err := s.m.VersionOf(ctx, groupKey)
+func (s *Service) reportNoRowsTx(tx *gorm.DB, groupKey string, expectedVersion int64) error {
+	current, found, err := s.m.VersionOfTx(tx, groupKey)
 	if err != nil {
 		logger.Scene("sysconfig").With("group", groupKey).Error(err, "系统配置保存冲突归因失败（按版本冲突处理）")
 		return sysconfigenums.Err(sysconfigenums.ErrVersionConflict)
@@ -202,7 +255,10 @@ func (s *Service) SetGroups(ctx context.Context, req *sysconfigdto.SetGroupsReq)
 		for i := range req.Groups {
 			g := &req.Groups[i]
 			key := strings.TrimSpace(g.GroupKey)
-			oldData, _ := s.m.FindDataByKeyTx(tx, key)
+			oldData, ferr := s.m.FindDataByKeyTx(tx, key)
+			if ferr != nil {
+				return ferr
+			}
 			rows, uerr := s.m.UpdateDataWithVersionTx(tx, key, g.Version, sysconfigmodel.JSONMap(g.Data), req.UpdateBy)
 			if uerr != nil {
 				return uerr

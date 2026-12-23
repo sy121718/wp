@@ -88,11 +88,12 @@ type AuditLogsPageResp struct {
 	SetsModules    []string
 	SetsOperators  []string
 	SetsTotalText  string
+	SetProjectID   string
 	SetKeyword     string
 	SetModule      string
 	SetOperator    string
 	SetDateFrom    string
 	SetDateTo      string
 	SetsHasFilter  bool
-	LoadErr        string
+	LoadErrKey     string
 }

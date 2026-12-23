@@ -1,9 +1,8 @@
 {* admin/system/settings.html — 系统设置（全局默认值）：语言 / 交易默认值 / 外观与登录页。
    数据见 sysconfig/inbound/http/sysconfig_settings_handle.go 的 SystemPage：
      I18N / Trade / Appearance（groupView：Key / Version / Data）、LangOptions / CurrencyOptions /
-     CountryOptions、ModeOptions、LoadErr。 *}
+     CountryOptions、ModeOptions。 *}
 {{extends "../layout.html"}}
-{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("sysTitle", "系统设置") }}{{end}}
 {{block body()}}
 {{curLang := "zh-CN"}}{{if isset(.I18N) && .I18N.Data["default_lang"]}}{{curLang = .I18N.Data["default_lang"]}}{{end}}
@@ -60,11 +59,6 @@
         </button>
     </div>
 
-    {* 读取失败在本页显示，保存回执由 JSON 写基座显示。 *}
-    {{if isset(.LoadErr)}}{{if .LoadErr}}
-    <p class="badge badge-warning" role="alert">{{.LoadErr}}</p>
-    {{end}}{{end}}
-
     {{canSaveSys := canAccess("/api/sysconfig/system/save", "POST")}}
     <form data-write data-write-reload hx-post="/api/sysconfig/system/save" hx-target="find [data-write-result]" hx-swap="innerHTML"
           hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="stack">
@@ -81,15 +75,15 @@
         <input type="hidden" name="cdnVersion" value="{{.CDN.Version}}">
         {{end}}
 
-        {{yield tabsOpen(id="system-settings-tabs", persist=true)}}
-        {{yield tabListOpen()}}
-        {{yield tabButton(panel="sys-locale", label=t("sysTabLocale", "语言"), active=true)}}
-        {{yield tabButton(panel="sys-trade", label=t("sysTabTrade", "交易默认值"))}}
-        {{yield tabButton(panel="sys-appearance", label=t("sysTabAppear", "外观与登录页"))}}
-        {{yield tabButton(panel="sys-cdn", label=t("sysTabCDN", "边缘缓存与 CDN"))}}
-        {{yield tabListClose()}}
+        <x-tabs id="system-settings-tabs" persist>
+        <x-tab-list>
+        <x-tab panel="sys-locale" :label='t("sysTabLocale", "语言")' active />
+        <x-tab panel="sys-trade" :label='t("sysTabTrade", "交易默认值")' />
+        <x-tab panel="sys-appearance" :label='t("sysTabAppear", "外观与登录页")' />
+        <x-tab panel="sys-cdn" :label='t("sysTabCDN", "边缘缓存与 CDN")' />
+        </x-tab-list>
 
-        {{yield tabPanelOpen(panel="sys-locale", active=true)}}
+        <x-tab-panel panel="sys-locale" active>
         <div class="settings-panel-split">
             <section class="card card-body">
                 <h2>{{ t("sysLocaleSec", "语言") }}</h2>
@@ -136,9 +130,9 @@
                 </div>
             </aside>
         </div>
-        {{yield tabPanelClose()}}
+        </x-tab-panel>
 
-        {{yield tabPanelOpen(panel="sys-trade")}}
+        <x-tab-panel panel="sys-trade">
         <div class="settings-panel-split">
             <section class="card card-body">
                 <h2>{{ t("sysSectionTrade", "交易默认值") }}</h2>
@@ -184,9 +178,9 @@
                 </div>
             </aside>
         </div>
-        {{yield tabPanelClose()}}
+        </x-tab-panel>
 
-        {{yield tabPanelOpen(panel="sys-appearance")}}
+        <x-tab-panel panel="sys-appearance">
         <section class="card card-body" data-appearance-panel>
             <h2>{{ t("sysAppearSec", "外观与登录页") }}</h2>
             <p class="page-sub">{{ t("sysAppearDesc", "全局控制后台品牌主色、新设备默认明暗模式以及登录页预设图案；点选即可实时预览，保存后全站生效。") }}</p>
@@ -298,9 +292,9 @@
             {{end}}
             <noscript><p role="alert">{{ t("sysWriteNoJs", "保存设置需要启用 JavaScript。") }}</p></noscript>
         </section>
-        {{yield tabPanelClose()}}
+        </x-tab-panel>
 
-        {{yield tabPanelOpen(panel="sys-cdn")}}
+        <x-tab-panel panel="sys-cdn">
         <div class="settings-panel-split">
             <section class="card card-body">
                 <h2>{{ t("sysCdnSec", "边缘缓存与 Cloudflare CDN") }}</h2>
@@ -312,7 +306,7 @@
                         <p class="hint">{{ t("sysCdnEdgeHint", "0 表示不下发 s-maxage（沿用 60s 浏览器缓存）；接 Cloudflare 时建议填 3600（1 小时）或 86400（1 天）。") }}</p>
                     </div>
                     <div class="form-field">
-                        <label class="checkbox-label" for="cdn-cf-enabled">
+                        <label class="checkbox" for="cdn-cf-enabled">
                             <input type="checkbox" id="cdn-cf-enabled" name="cdnCfEnabled" value="true"{{if curCfEn}} checked{{end}}>
                             <span>{{ t("sysCdnCfEn", "启用 Cloudflare 发布自动刷新") }}</span>
                         </label>
@@ -324,7 +318,7 @@
                         <label for="cdn-cf-token">{{ t("sysCdnCfTok", "Cloudflare API Token") }}</label>
                         <input class="form-input" id="cdn-cf-token" name="cdnCfApiToken" type="password" autocomplete="new-password" placeholder="{{if curCfHasTok}}{{ t("sysCdnCfTokSet", "已加密保存，留空保持不变") }}{{else}}Zone.Cache Purge Token{{end}}">
                         {{if curCfHasTok}}
-                        <label class="checkbox-label">
+                        <label class="checkbox">
                             <input type="checkbox" name="cdnCfClearToken" value="true">
                             <span>{{ t("sysCdnCfTokClr", "清空已保存的 API Token") }}</span>
                         </label>
@@ -374,8 +368,8 @@
                 </div>
             </aside>
         </div>
-        {{yield tabPanelClose()}}
-        {{yield tabsClose()}}
+        </x-tab-panel>
+        </x-tabs>
     </form>
 </div>
 <script src="{{ safeURL(sprintf("/static/js/ui/login-dither.js?v=%s", (.["jsVer"]))) }}" defer></script>

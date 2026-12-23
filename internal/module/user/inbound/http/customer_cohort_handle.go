@@ -1,11 +1,11 @@
 package userhttp
 
 import (
-	"context"
 	orderdto "go_wp/internal/module/order/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
+	userservice "go_wp/internal/module/user/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/utils"
@@ -13,7 +13,6 @@ import (
 	"go_wp/pkg/web"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 )
 
@@ -33,7 +32,7 @@ func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) {
 		pageview.FailStatus(c, http.StatusBadRequest, userErrScene, err)
 		return
 	}
-	rng := customerOverviewRangeOf(query.Range, query.From, query.To, time.Now())
+	rng := userservice.CustomerOverviewRange(query.Range, query.From, query.To, time.Now())
 
 	var projects []projectcontract.ProjectResp
 	if h.projects != nil {
@@ -93,106 +92,7 @@ const (
 	CustomerRfmFragmentTemplate = "admin/user/components/customer_rfm_panel.html"
 )
 
-const customerOverviewDefaultPreset = "month"
-
-const customerOverviewRangeMaxDays = 366
-
 var customerOverviewTitleLabel = userLabel{userenums.KeyCustomerOverviewTitle, "客户概览"}
-
-func customerOverviewRangeOf(key, fromQ, toQ string, now time.Time) userdto.CustomerOverviewRangeResp {
-	if r, ok := customerOverviewExplicitRange(fromQ, toQ, now); ok {
-		return r
-	}
-
-	today := customerOverviewDayStart(now)
-	switch key {
-	case "today":
-		key = "today"
-	case "yesterday":
-		key = "yesterday"
-		today = today.AddDate(0, 0, -1)
-	case "week":
-		today = today.AddDate(0, 0, -((int(today.Weekday()) + 6) % 7))
-	case "year":
-		today = time.Date(today.Year(), 1, 1, 0, 0, 0, 0, time.UTC)
-	case "lastMonth":
-		today = time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.UTC).AddDate(0, -1, 0)
-	case "days7":
-		today = today.AddDate(0, 0, -6)
-	case "days30":
-		today = today.AddDate(0, 0, -29)
-	case "month":
-		today = time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.UTC)
-	default:
-		key = customerOverviewDefaultPreset
-		today = time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.UTC)
-	}
-
-	end := customerOverviewDayStart(now)
-	return userdto.CustomerOverviewRangeResp{
-		Key:  key,
-		From: today.Format(utils.LayoutDay),
-		To:   end.Format(utils.LayoutDay),
-	}
-}
-
-func customerOverviewExplicitRange(fromQ, toQ string, now time.Time) (userdto.CustomerOverviewRangeResp, bool) {
-	if fromQ == "" && toQ == "" {
-		return userdto.CustomerOverviewRangeResp{}, false
-	}
-	today := customerOverviewDayStart(now)
-
-	from, fromOK := customerOverviewParseDay(fromQ)
-	to, toOK := customerOverviewParseDay(toQ)
-	if !fromOK && !toOK {
-
-		return userdto.CustomerOverviewRangeResp{}, false
-	}
-	if !fromOK {
-		from = today
-	}
-	if !toOK {
-		to = today
-	}
-	if from.After(to) {
-		from, to = to, from
-	}
-	if to.After(today) {
-		to = today
-	}
-	if from.After(to) {
-
-		from = to
-	}
-	if maxFrom := to.AddDate(0, 0, -(customerOverviewRangeMaxDays - 1)); from.Before(maxFrom) {
-		from = maxFrom
-	}
-	return userdto.CustomerOverviewRangeResp{
-		Key:  "custom",
-		From: from.Format(utils.LayoutDay),
-		To:   to.Format(utils.LayoutDay),
-	}, true
-}
-
-func customerOverviewParseDay(s string) (time.Time, bool) {
-	if s == "" {
-		return time.Time{}, false
-	}
-	d, err := time.Parse(utils.LayoutDay, s)
-	if err != nil {
-		return time.Time{}, false
-	}
-	return d.UTC(), true
-}
-
-func customerOverviewDayStart(t time.Time) time.Time {
-	u := t.UTC()
-	return time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, time.UTC)
-}
-
-func customerRangeQuery(rng userdto.CustomerOverviewRangeResp) string {
-	return "from=" + rng.From + "&to=" + rng.To
-}
 
 // customerChangeOf 比较本期与上一周期：上一周期基数为 0 时不给环比。
 func customerChangeOf(cur, prev int64) userdto.CustomerChange {
@@ -356,43 +256,11 @@ func (h *CustomerHandle) customerRfmPanelData(c *web.Ctx, query *userdto.Custome
 	return view, nil
 }
 
-var customerProjectInvalidLabel = userLabel{
-	userenums.KeyCustomerProjectInvalid,
-	"工程不存在或无权访问。",
-}
-
-// resolveAuthorizedProject 校验显式传入的工程；只有未指定时才能选择首个可用工程。
-func (h *CustomerHandle) resolveAuthorizedProject(ctx context.Context, raw string) (string, facing.Msg) {
-	wanted := strings.TrimSpace(raw)
-	if h.projects == nil {
-		if wanted != "" {
-			return "", customerProjectInvalidLabel.msg()
-		}
-		return "", facing.Msg{}
-	}
-	list, perr := h.projects.List(ctx)
-	if perr != nil {
-		return "", customerUnavailableLabel.msg()
-	}
-	if wanted == "" {
-		if len(list) == 0 {
-			return "", facing.Msg{}
-		}
-		return list[0].ID, facing.Msg{}
-	}
-	for _, p := range list {
-		if p.ID == wanted {
-			return p.ID, facing.Msg{}
-		}
-	}
-	return "", customerProjectInvalidLabel.msg()
-}
-
 // customerOverviewScope 取区间与经授权校验的选中工程。
 func (h *CustomerHandle) customerOverviewScope(c *web.Ctx, query *userdto.CustomerRangePageQuery) (
 	userdto.CustomerOverviewRangeResp, string, facing.Msg) {
-	rng := customerOverviewRangeOf(query.Range, query.From, query.To, time.Now())
-	selected, errMsg := h.resolveAuthorizedProject(c.Request().Context(), query.Project)
+	rng := userservice.CustomerOverviewRange(query.Range, query.From, query.To, time.Now())
+	selected, errMsg := h.search.AuthorizedProject(c.Request().Context(), query.Project)
 	return rng, selected, errMsg
 }
 
@@ -415,7 +283,7 @@ func (h *CustomerHandle) customerOverviewFacts(c *web.Ctx, selected string,
 	}
 	growth = res
 	// 环比：等长且紧邻的上一周期。
-	if pFrom, pTo, ok := customerPrevRange(rng); ok {
+	if pFrom, pTo, ok := userservice.CustomerPreviousRange(rng); ok {
 		if p, perr := h.growth.CustomerGrowthByRange(ctx, &orderdto.CustomerGrowthReq{
 			ProjectID: selected, From: pFrom, To: pTo,
 		}); perr == nil {
@@ -430,22 +298,9 @@ func (h *CustomerHandle) customerOverviewFacts(c *web.Ctx, selected string,
 	return growth, prev, trend, facing.Msg{}
 }
 
-// customerPrevRange 返回与当前区间等长、紧邻的上一周期（YYYY-MM-DD，含两端）。
-func customerPrevRange(rng userdto.CustomerOverviewRangeResp) (from, to string, ok bool) {
-	fromDay, okFrom := customerOverviewParseDay(rng.From)
-	toDay, okTo := customerOverviewParseDay(rng.To)
-	if !okFrom || !okTo || toDay.Before(fromDay) {
-		return "", "", false
-	}
-	days := int(toDay.Sub(fromDay)/(24*time.Hour)) + 1
-	prevTo := fromDay.AddDate(0, 0, -1)
-	prevFrom := prevTo.AddDate(0, 0, -(days - 1))
-	return prevFrom.Format(utils.LayoutDay), prevTo.Format(utils.LayoutDay), true
-}
-
 // customerRfmScoreSeries 把 R / F / M 三维度各分值的客户数排成折线序列（分值 1 → 5 升序）。
 func customerRfmScoreSeries(res *orderdto.CustomerRfmResp) []*userdto.RfmScoreRowResp {
-	rows := customerRfmScoreRows(res)
+	rows := userservice.CustomerRfmScoreRows(res)
 	out := make([]*userdto.RfmScoreRowResp, 0, len(rows))
 	for i := len(rows) - 1; i >= 0; i-- {
 		out = append(out, rows[i])

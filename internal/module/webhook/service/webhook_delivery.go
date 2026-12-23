@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -251,8 +252,10 @@ func (s *Service) DeliverDelivery(ctx context.Context, deliveryID uint64) (err e
 
 	d, gerr := s.m.GetDelivery(ctx, deliveryID)
 	if gerr != nil {
-
-		if rerr := s.m.ReleaseDeliveryClaim(ctx, deliveryID, time.Now()); rerr != nil {
+		// 使用不被上层取消的独立超时上下文回退认领状态，防止投递行滞留 delivering。
+		releaseCtx, cancelRelease := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancelRelease()
+		if rerr := s.m.ReleaseDeliveryClaim(releaseCtx, deliveryID, time.Now()); rerr != nil {
 			logger.Scene("webhook").With("delivery_id", deliveryID).
 				Error(rerr, "webhook 投递认领回退失败（该行会停在 delivering 直到租约过期）")
 		}
@@ -272,6 +275,9 @@ func (s *Service) DeliverDelivery(ctx context.Context, deliveryID uint64) (err e
 	if gerr != nil {
 
 		lastErr = webhookenums.EncodeDeliveryErr(webhookenums.DeliveryErrEndpointMissing, nil)
+	} else if ep.Status != webhookenums.EndpointStatusEnabled {
+		// 端点已停用时立即落定失败并停止外发，不触发重试。
+		lastErr = webhookenums.EncodeDeliveryErr(webhookenums.DeliveryErrEndpointDisabled, nil)
 	} else if secret, derr := s.decryptSecret(ep.SecretCipher); derr != nil {
 
 		logger.Scene("webhook").With("endpoint_id", ep.ID).Error(derr, "webhook 投递：端点签名密钥不可用")
@@ -282,7 +288,11 @@ func (s *Service) DeliverDelivery(ctx context.Context, deliveryID uint64) (err e
 		if perr == nil && status >= 200 && status < 300 {
 			finalStatus = webhookenums.DeliveryStatusDelivered
 		} else if perr != nil {
-			lastErr = perr.Error()
+			if key := deliveryURLErrKey(perr); key != "" {
+				lastErr = webhookenums.EncodeDeliveryErr(key, nil)
+			} else {
+				lastErr = truncateRunes(strings.ToValidUTF8(strings.ReplaceAll(perr.Error(), "\x00", ""), "�"), 1024)
+			}
 			deliverErr = fmt.Errorf("webhook 投递未成功: %s", lastErr)
 		} else {
 			lastErr = webhookenums.EncodeDeliveryErr(webhookenums.DeliveryErrRemoteStatus,
@@ -296,7 +306,10 @@ func (s *Service) DeliverDelivery(ctx context.Context, deliveryID uint64) (err e
 	if deliverErr != nil && d.Attempts+1 < 3 {
 		finalStatus = webhookenums.DeliveryStatusPending
 	}
-	affected, uerr := s.m.MarkDeliveryResult(ctx, d.ID, finalStatus, respStatus, lastErr, settledAt)
+	// 使用独立超时上下文回写投递结果，避免请求超时或取消后行状态卡在 delivering 导致重复外发。
+	settleCtx, cancelSettle := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancelSettle()
+	affected, uerr := s.m.MarkDeliveryResult(settleCtx, d.ID, finalStatus, respStatus, lastErr, settledAt)
 	if uerr != nil {
 		return errors.Join(uerr, deliverErr)
 	}
@@ -308,6 +321,19 @@ func (s *Service) DeliverDelivery(ctx context.Context, deliveryID uint64) (err e
 	}
 
 	return deliverErr
+}
+
+func deliveryURLErrKey(err error) string {
+	switch err.Error() {
+	case webhookenums.ErrURLMalformed,
+		webhookenums.ErrURLSchemeUnsupported,
+		webhookenums.ErrURLHostMissing,
+		webhookenums.ErrURLUnresolvable,
+		webhookenums.ErrURLDenied:
+		return err.Error()
+	default:
+		return ""
+	}
 }
 
 const (

@@ -3,7 +3,7 @@ package projectservice
 import (
 	"context"
 	"errors"
-	json "go_wp/pkg/jsonx"
+	"net/http"
 	"strings"
 	"time"
 
@@ -14,6 +14,8 @@ import (
 	projectenums "go_wp/internal/module/project/enums"
 	projectmodel "go_wp/internal/module/project/model"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/facing"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
 )
@@ -51,6 +53,30 @@ func (s *Service) GetTheme(ctx context.Context, id string) (res *projectdto.Them
 	return toThemeRespPtr(entity), nil
 }
 
+// ParseThemeSettings 将配置解析错误统一映射为对外错误，存量损坏数据不得用于表单合并。
+func ParseThemeSettings(raw json.RawMessage) (*builder.ThemeSettings, error) {
+	if len(raw) > 0 && !strings.HasPrefix(strings.TrimSpace(string(raw)), "{") {
+		return nil, ErrInvalidThemeSettings
+	}
+	ts, err := builder.ParseThemeSettings(raw)
+	if err != nil || ts == nil {
+		return nil, ErrInvalidThemeSettings
+	}
+	return ts, nil
+}
+
+// normalizeThemeSettings 校验主题配置并保留独立的结构模板绑定等字段。
+func normalizeThemeSettings(raw json.RawMessage) (json.RawMessage, error) {
+	settings, err := normalizeSettings(raw)
+	if err != nil {
+		return nil, ErrInvalidThemeSettings
+	}
+	if _, err := ParseThemeSettings(settings); err != nil {
+		return nil, ErrInvalidThemeSettings
+	}
+	return settings, nil
+}
+
 func (s *Service) CreateTheme(ctx context.Context, req *projectdto.ThemeCreateReq) (res *projectdto.ThemeResp, err error) {
 	if req == nil || strings.TrimSpace(req.Name) == "" {
 		return nil, ErrThemeNameRequired
@@ -59,7 +85,7 @@ func (s *Service) CreateTheme(ctx context.Context, req *projectdto.ThemeCreateRe
 		return nil, ErrThemeProjectIDEmpty
 	}
 
-	settings, err := normalizeSettings(req.Settings)
+	settings, err := normalizeThemeSettings(req.Settings)
 	if err != nil {
 		return nil, ErrInvalidThemeSettings
 	}
@@ -113,7 +139,7 @@ func (s *Service) UpdateTheme(ctx context.Context, req *projectdto.ThemeUpdateRe
 	}
 	settings := entity.Settings
 	if len(req.Settings) > 0 {
-		normalized, err := normalizeSettings(req.Settings)
+		normalized, err := normalizeThemeSettings(req.Settings)
 		if err != nil {
 			return nil, ErrInvalidThemeSettings
 		}
@@ -248,7 +274,7 @@ var (
 	ErrThemeNotFound        = projectenums.Err(projectenums.ErrThemeNotFound)
 	ErrThemeDuplicateName   = projectenums.Err(projectenums.ErrThemeDuplicateName)
 	ErrThemeProjectIDEmpty  = projectenums.Err(projectenums.ErrThemeProjectIDEmpty)
-	ErrInvalidThemeSettings = projectenums.Err(projectenums.ErrInvalidThemeSettings)
+	ErrInvalidThemeSettings = facing.WithStatus(projectenums.Err(projectenums.ErrInvalidThemeSettings), http.StatusBadRequest)
 
 	ErrThemeProjectRequired = projectenums.Err(projectenums.ErrProjectRequired)
 )

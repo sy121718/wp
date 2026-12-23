@@ -58,24 +58,24 @@ type CustomerIDQuery struct {
 
 // CustomersPageQuery 是客户列表页的查询串输入。
 type CustomersPageQuery struct {
-	Project        string `form:"project"`
-	Keyword        string `form:"keyword"`
-	Status         string `form:"status"`
-	EmailVerified  string `form:"emailVerified"`
-	Locked         string `form:"locked"`
-	RegisteredFrom string `form:"registeredFrom"`
-	RegisteredTo   string `form:"registeredTo"`
-	Segment        string `form:"segment"`
-	SegmentFrom    string `form:"segmentFrom"`
-	SegmentTo      string `form:"segmentTo"`
-	MinOrders      string `form:"minOrders"`
-	Rfm   string   `form:"rfm"`
-	Activity string `form:"activity"`
-	Churn    string `form:"churn"`
-	Tier  string   `form:"-"`
-	Tiers []string `form:"tier"`
-	Page  string   `form:"page"`
-	Limit string   `form:"limit"`
+	Project        string   `form:"project"`
+	Keyword        string   `form:"keyword"`
+	Status         string   `form:"status"`
+	EmailVerified  string   `form:"emailVerified"`
+	Locked         string   `form:"locked"`
+	RegisteredFrom string   `form:"registeredFrom"`
+	RegisteredTo   string   `form:"registeredTo"`
+	Segment        string   `form:"segment"`
+	SegmentFrom    string   `form:"segmentFrom"`
+	SegmentTo      string   `form:"segmentTo"`
+	MinOrders      string   `form:"minOrders"`
+	Rfm            string   `form:"rfm"`
+	Activity       string   `form:"activity"`
+	Churn          string   `form:"churn"`
+	Tier           string   `form:"-"`
+	Tiers          []string `form:"tier"`
+	Page           int      `form:"page"`
+	Limit          int      `form:"limit"`
 }
 
 // CustomerDetailPageQuery 是客户详情页的查询串输入：
@@ -108,8 +108,8 @@ type CustomerRfmPageQuery struct {
 	From    string `form:"from"`
 	To      string `form:"to"`
 	Segment string `form:"segment"`
-	Page    string `form:"page"`
-	Limit   string `form:"limit"`
+	Page    int    `form:"page"`
+	Limit   int    `form:"limit"`
 }
 
 const CustomerStatusAll = -1
@@ -223,4 +223,12 @@ func (f *CustomerCreateForm) Normalize() {
 	f.DisplayName = strings.TrimSpace(f.DisplayName)
 	f.Phone = strings.TrimSpace(f.Phone)
 	f.Remark = strings.TrimSpace(f.Remark)
+}
+
+// CustomerExportQuery 复用客户列表筛选，额外声明下载格式、字段和指定行。
+type CustomerExportQuery struct {
+	CustomersPageQuery
+	IDs    []string `form:"ids"`
+	Fields []string `form:"fields"`
+	Format string   `form:"format"`
 }

@@ -14,4 +14,16 @@ const (
 	ProjectThemeList     = "project:theme_list"
 	ProjectThemeUpdate   = "project:theme_update"
 	ProjectUpdate        = "project:update"
+
+	ProjectSiteList         = "project:site_list"
+	ProjectSiteGet          = "project:site_get"
+	ProjectSiteCreate       = "project:site_create"
+	ProjectSiteAppearance   = "project:site_appearance"
+	ProjectSiteActivate     = "project:site_activate"
+	ProjectSiteDisable      = "project:site_disable"
+	ProjectSiteDefault      = "project:site_default"
+	ProjectSiteDelete       = "project:site_delete"
+	ProjectSiteDomainBind   = "project:site_domain_bind"
+	ProjectSiteDomainVerify = "project:site_domain_verify"
+	ProjectSiteDomainUnbind = "project:site_domain_unbind"
 )

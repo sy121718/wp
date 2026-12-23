@@ -2,7 +2,6 @@
 {* 四个数全部由订单模块的聚合算好，本页不做自己的算术 —— 口径解释权在拥有 orders 表的那个模块。 *}
 {* Jet 方言：range 用 `range _, x := .List` 形式时 `.` 仍指向根作用域，元素走绑定变量。 *}
 {{extends "../layout.html"}}
-{{import "../partials/tabs_shell.html"}}
 {{block pageTitle()}}{{ t("custOvTitle", "客户概览") }}{{end}}
 {{block body()}}
 <div class="stack fill-page customers-page">
@@ -65,13 +64,13 @@
     </section>
     <p class="hint">{{ t("custCalNote", "口径：下单客户 = 区间内有已付款订单的人数；新客 = 首单落在这段区间；回头客 = 首单早于区间；复购客户 = 区间内下单 ≥ 2 单（复购率 =（新客中复购 + 回头客）÷ 下单客户）。") }}</p>
 
-    {{yield tabsOpen()}}
-    {{yield tabListOpen()}}
-        {{yield tabButton(panel="co-growth", label=t("custOvTabGrowth", "新老客户"), active=true)}}
-        {{yield tabButton(panel="co-rfm", label=t("custOvTabRfm", "RFM 分层"))}}
-    {{yield tabListClose()}}
+    <x-tabs>
+    <x-tab-list>
+        <x-tab panel="co-growth" :label='t("custOvTabGrowth", "新老客户")' active />
+        <x-tab panel="co-rfm" :label='t("custOvTabRfm", "RFM 分层")' />
+    </x-tab-list>
 
-    {{yield tabPanelOpen(panel="co-growth", active=true)}}
+    <x-tab-panel panel="co-growth" active>
     <div class="stack">
         {{if isset(.TrendPoints) && len(.TrendPoints) > 0}}
         <section class="card card-body">
@@ -86,18 +85,18 @@
                  data-label-margin="">
                 <div class="compare-chart-bar">
                     <div class="compare-chart-legend" role="group" aria-label="{{ t("custOvTrend", "客户增长趋势") }}">
-                        <button type="button" class="compare-chart-legend-btn" data-compare-toggle="sales" aria-pressed="true">
+                        <x-button class="compare-chart-legend-btn" data-compare-toggle="sales" aria-pressed="true">
                             <span class="compare-chart-swatch compare-chart-swatch--sales" aria-hidden="true"></span>
                             <span>{{ t("custOvOrdering", "区间下单客户") }}</span>
-                        </button>
-                        <button type="button" class="compare-chart-legend-btn" data-compare-toggle="profit" aria-pressed="true">
+                        </x-button>
+                        <x-button class="compare-chart-legend-btn" data-compare-toggle="profit" aria-pressed="true">
                             <span class="compare-chart-swatch compare-chart-swatch--profit" aria-hidden="true"></span>
                             <span>{{ t("custOvNew", "新客") }}</span>
-                        </button>
-                        <button type="button" class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
+                        </x-button>
+                        <x-button class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
                             <span class="compare-chart-swatch compare-chart-swatch--units" aria-hidden="true"></span>
                             <span>{{ t("custOvReturning", "回头客") }}</span>
-                        </button>
+                        </x-button>
                     </div>
                 </div>
                 <div class="compare-chart-stage">
@@ -117,13 +116,13 @@
         {{end}}
 
     </div>
-    {{yield tabPanelClose()}}
+    </x-tab-panel>
 
-    {{yield tabPanelOpen(panel="co-rfm")}}
+    <x-tab-panel panel="co-rfm">
     <x-widget id="co-rfm-widget" :src='queryURL("/admin/customers/overview/rfm", "project", .SelectedProject, "from", .Range.From, "to", .Range.To)' trigger="tab" swap="innerHTML" :lines="4" />
-    {{yield tabPanelClose()}}
+    </x-tab-panel>
 
-    {{yield tabsClose()}}
+    </x-tabs>
     {{end}}
 </div>
 {{end}}

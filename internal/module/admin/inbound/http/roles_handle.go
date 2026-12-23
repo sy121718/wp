@@ -1,7 +1,6 @@
 package adminhttp
 
 import (
-	"errors"
 	"net/http"
 	"strings"
 
@@ -10,8 +9,7 @@ import (
 	adminenums "go_wp/internal/module/admin/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/logger"
-	"go_wp/pkg/pagination"
+
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -170,18 +168,14 @@ func (h *Handle) RolesPage(c *web.Ctx) {
 		view.FailScene(c, adminErrScene, err)
 		return
 	}
-	page, limit := req.GetPage(), req.GetLimit()
+
 	keyword := strings.TrimSpace(req.Keyword)
 	data := &admindto.RoleListPageResp{
 		Rows:          res.List,
 		Total:         res.Total,
 		FilterKeyword: keyword,
 	}
-	if !view.AttachPaginationView(data, "/admin/roles",
-		map[string]string{"keyword": keyword},
-		pagination.Page{Total: res.Total, Page: page, Limit: limit}) {
-		logger.Scene("admin").Error(errors.New("角色视图缺少 Pagination 字段"), "分页事实挂载失败")
-	}
+	data.Pagination = res.Pagination
 	view.RenderPage(c, RolesPageTemplate, data)
 }
 

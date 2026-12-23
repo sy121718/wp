@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // SettingAuditEntity 是全站共用 setting_audit_logs 的一行（追加式，禁止改删）。
@@ -83,7 +84,11 @@ func (m *Model) RecordGroupDiffTx(ctx context.Context, tx *gorm.DB, groupKey str
 
 func (m *Model) FindDataByKeyTx(tx *gorm.DB, groupKey string) (JSONMap, error) {
 	var row SysConfigEntity
-	err := tx.Model(&SysConfigEntity{}).Select("config_data").Where("group_key = ?", groupKey).Take(&row).Error
+	err := tx.Model(&SysConfigEntity{}).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Select("config_data").
+		Where("group_key = ?", groupKey).
+		Take(&row).Error
 	if err == gorm.ErrRecordNotFound {
 		return nil, nil
 	}

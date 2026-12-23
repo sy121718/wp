@@ -1,6 +1,9 @@
 package feature
 
 import (
+	"go_wp/pkg/view"
+	"go_wp/pkg/web"
+	"net/http"
 	"strconv"
 	"strings"
 	"testing"
@@ -55,6 +58,16 @@ func TestCustomerStatusActionVerbIsTranslatable(t *testing.T) {
 	}
 	customer := env.mkE2ECustomer(t, "zoe", "zoe@example.com", "佐伊", usermodel.UserStatusActive)
 
+	path := "/admin/customers/detail?id=" + strconv.FormatUint(customer.ID, 10)
+	allowed := false
+	view.SetAdminPort(view.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return allowed && path == "/api/customer/status" && method == http.MethodPost
+	}})
+	t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
+	if strings.Contains(env.get(t, path).Body.String(), "停用这个账号") {
+		t.Fatal("未授权时不得显示状态动作")
+	}
+	allowed = true
 	list := env.get(t, "/admin/customers").Body.String()
 	if !strings.Contains(list, "停用") {
 		t.Error("列表页状态按钮看不清动作（应显示「停用」）")

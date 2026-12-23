@@ -4,7 +4,6 @@
 {* 版式：筛选独立成筛选卡；列表卡头部放标题、「新建」与工具栏；列表进 .table-scroll，空状态与分页条齐全。 *}
 {* Jet 方言：map 用 ["key"] 索引；range 内访问外层值先在块顶存变量；条件用 || 而不是 or。 *}
 {{extends "../layout.html"}}
-{{import "../partials/empty_state_shell.html"}}
 {{block pageTitle()}}{{ t("lngTitle", "文案词条") }}{{end}}
 {{block body()}}
 {{rows := .Rows}}
@@ -73,17 +72,19 @@
                 <tbody>
                     {{if len(rows) == 0}}
                     <tr><td colspan="{{colCount}}" class="cell-wrap">
-                        {{yield emptyStateOpen()}}
+                        <x-empty>
                             <p class="empty-title">{{ t("lngListEmptyTtl", "没有匹配的词条") }}</p>
                             {{if (.HasFilter ?? false)}}
                             <div class="empty-actions"><a class="btn" href="/admin/i18n">{{ t("uiActionReset", "重置") }}</a></div>
                             {{end}}
-                        {{yield emptyStateClose()}}
+                        </x-empty>
                     </td></tr>
                     {{else}}
                     {{range i, row := rows}}
+                    {{editLang := firstLang}}{{foundLang := false}}
+                    {{range _, cell := row.Cells}}{{if !foundLang}}{{if !cell.Missing}}{{editLang = cell.Lang}}{{foundLang = true}}{{end}}{{end}}{{end}}
                     <tr>
-                        <td class="col-check">{{if canManage}}<a class="row-title-link" href="{{ queryURL("/admin/i18n/edit", "key", row.Key, "lang", firstLang) }}"><code>{{row.Key}}</code></a>{{else}}<code>{{row.Key}}</code>{{end}}{{if row.Customized}} {{badge("warning", t("lngEditedTag", "已改"))}}{{end}}</td>
+                        <td class="col-check">{{if canManage}}<a class="row-title-link" href="{{ queryURL("/admin/i18n/edit", "key", row.Key, "lang", editLang) }}"><code>{{row.Key}}</code></a>{{else}}<code>{{row.Key}}</code>{{end}}{{if row.Customized}} {{badge("warning", t("lngEditedTag", "已改"))}}{{end}}</td>
                         <td data-label="{{ t("lngLblScope", "作用域") }}"><code>{{row.Scope}}</code></td>
                         <td data-label="{{ t("lngLblCategory", "分类") }}">{{row.Category}}</td>
                         {{range j, cell := row.Cells}}
@@ -133,7 +134,7 @@
         </form>
         {{end}}{{end}}{{end}}
         {{end}}{{end}}
-        {{include "../partials/pagination.html" paginationProps(.Pagination, .["req_path"])}}
+        <x-pagination :page='.["Pagination"]' :path='.["req_path"]' />
         {{end}}
     </x-list-card>
 

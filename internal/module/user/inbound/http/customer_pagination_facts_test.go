@@ -1,6 +1,7 @@
 package userhttp
 
 import (
+	"go_wp/pkg/pagination"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -25,8 +26,8 @@ func paginationNavOf(body string) string {
 
 func TestCustomersListPaginationFactsWiring(t *testing.T) {
 	list := &userdto.CustomerListResp{
-		List:     []*userdto.CustomerResp{customerSample()},
-		Total:    45,
+		List:  []*userdto.CustomerResp{customerSample()},
+		Total: 45, Pagination: pagination.NewPage(45, 2, 20),
 		Counters: userdto.CustomerCounters{Total: 45, Active: 45, Verified: 45},
 	}
 	h := NewCustomerHandle(&fakeCustomerAdmin{list: list}, CustomerPageWiring{Orders: fakeOrderSummaryReader{}, Projects: fakeProjects{items: []projectcontract.ProjectResp{{ID: "p1", Name: "官网"}}}, Ports: CustomerPagePorts{}})
@@ -64,6 +65,7 @@ func TestCustomersListPaginationFactsWiring(t *testing.T) {
 func TestCustomerRfmPaginationFactsKeepWindowAndSegment(t *testing.T) {
 	res := rfmSample()
 	res.Total = 45
+	res.Pagination = pagination.NewPage(45, 2, 20)
 	h := NewCustomerHandle(&fakeCustomerAdmin{list: customerListSample()}, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Rfm: &fakeRfmReader{res: res}}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)

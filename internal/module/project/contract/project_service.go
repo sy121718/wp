@@ -98,6 +98,7 @@ type ProjectService interface {
 	List(ctx context.Context) (res []projectdto.ProjectResp, err error)
 	ListProjectIDs(ctx context.Context) ([]string, error)
 	Detail(ctx context.Context, req *projectdto.DetailReq) (res *projectdto.ProjectResp, err error)
+	UpdateScripts(ctx context.Context, form *projectdto.SiteScriptsForm) (bool, error)
 	Update(ctx context.Context, req *projectdto.UpdateReq) (res *projectdto.ProjectResp, err error)
 	Exists(ctx context.Context, id string) (exists bool, err error)
 	ResolveProjectID(ctx context.Context, explicit string) (string, error)

@@ -377,3 +377,71 @@ func TestCustomerAdminPermissionSeed(t *testing.T) {
 		t.Errorf("后台菜单 /admin/customers 应 seed 恰好 1 条，实得 %d", menus)
 	}
 }
+
+func TestPendingCustomerStatusChangeRejected(t *testing.T) {
+	m, svc := newCustomerFixture(t)
+	if m == nil {
+		return
+	}
+	ctx := context.Background()
+	pending := mkCustomer(t, m, "pend1", "pend1@example.com", "", usermodel.UserStatusPending, day(2026, 9, 10))
+	active := mkCustomer(t, m, "act1", "act1@example.com", "", usermodel.UserStatusActive, day(2026, 9, 10))
+
+	if _, err := svc.SetCustomerStatus(ctx, &userdto.CustomerStatusReq{
+		CustomerID: pending.ID,
+		Status:     usermodel.UserStatusActive,
+	}); err == nil || err.Error() != userenums.ErrCustomerStatusInvalid {
+		t.Fatalf("待激活账号不应允许后台直接启用，实得 %v", err)
+	}
+
+	disabled := usermodel.UserStatusDisabled
+	if err := svc.BulkSetCustomerStatus(ctx, &userdto.CustomerBulkStatusReq{
+		IDs:    []uint64{active.ID, pending.ID},
+		Status: &disabled,
+	}); err == nil || err.Error() != userenums.ErrCustomerStatusInvalid {
+		t.Fatalf("批量包含待激活账号应整批拒绝，实得 %v", err)
+	}
+
+	gotActive, _ := m.GetByID(ctx, active.ID)
+	gotPending, _ := m.GetByID(ctx, pending.ID)
+	if gotActive.Status != usermodel.UserStatusActive || gotPending.Status != usermodel.UserStatusPending {
+		t.Fatalf("批量拒绝后不应改动任何账号：active=%d pending=%d", gotActive.Status, gotPending.Status)
+	}
+}
+
+func TestCreateCustomerLongDisplayNameAndUsernameTooLong(t *testing.T) {
+	m, svc := newCustomerFixture(t)
+	if m == nil {
+		return
+	}
+	ctx := context.Background()
+
+	if _, err := svc.CreateCustomer(ctx, &userdto.CustomerCreateReq{
+		Email:    "longuser@example.com",
+		Username: "abcdefghijklmnopqrstuvwxyz1234567",
+	}); err == nil || err.Error() != userenums.ErrUsernameTooLong {
+		t.Fatalf("超 32 字符用户名应报 %s，实得 %v", userenums.ErrUsernameTooLong, err)
+	}
+
+	longDisplay := ""
+	for i := 0; i < 120; i++ {
+		longDisplay += "张"
+	}
+	created, err := svc.CreateCustomer(ctx, &userdto.CustomerCreateReq{
+		Email:       "longdisp@example.com",
+		DisplayName: longDisplay,
+	})
+	if err != nil {
+		t.Fatalf("120 字展示名不应触发 nickname 500: %v", err)
+	}
+	stored, err := m.GetByID(ctx, created.CustomerID)
+	if err != nil {
+		t.Fatalf("回读新建客户失败: %v", err)
+	}
+	if stored.DisplayName == nil || len([]rune(*stored.DisplayName)) != 120 {
+		t.Fatalf("DisplayName 应完整保留 120 字符，实得 %v", stored.DisplayName)
+	}
+	if stored.Nickname == nil || len([]rune(*stored.Nickname)) != 60 {
+		t.Fatalf("Nickname 应截断到 60 字符，实得 %v", stored.Nickname)
+	}
+}

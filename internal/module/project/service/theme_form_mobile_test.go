@@ -100,3 +100,33 @@ func TestSaveThemeFormMobileToolbarCustomAndPreserve(t *testing.T) {
 		t.Fatalf("期望 items=none 且保留自定义项，实际 %+v", parsedOnly.MobileToolbar)
 	}
 }
+
+func TestSaveThemeFormResetsColorSchemeAndThemeToggleToDefault(t *testing.T) {
+	repo := &stubThemeFormRepo{
+		theme: &projectdto.ThemeResp{
+			ID:        "theme-1",
+			ProjectID: "proj-1",
+			Name:      "Test",
+			Settings:  json.RawMessage(`{"colors":{"colorSchemeMode":"dark"},"mobileToolbar":{"themeToggle":"on"}}`),
+		},
+	}
+
+	saved, err := SaveThemeForm(context.Background(), repo, "theme-1", &projectdto.ThemeSettingsFormReq{
+		ID:                       "theme-1",
+		ColorSchemeMode:          "",
+		MobileToolbarThemeToggle: "",
+	})
+	if err != nil {
+		t.Fatalf("重置亮暗模式与切换按钮失败: %v", err)
+	}
+	parsed, err := builder.ParseThemeSettings(saved)
+	if err != nil {
+		t.Fatalf("解析设置失败: %v", err)
+	}
+	if parsed.Colors.ColorSchemeMode != "" {
+		t.Fatalf("colorSchemeMode 应可切回默认空串，实际 %q", parsed.Colors.ColorSchemeMode)
+	}
+	if parsed.MobileToolbar.ThemeToggle != "" {
+		t.Fatalf("mobileToolbar.themeToggle 应可切回默认空串，实际 %q", parsed.MobileToolbar.ThemeToggle)
+	}
+}
