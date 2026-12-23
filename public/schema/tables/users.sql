@@ -43,9 +43,9 @@ ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
 
-CREATE UNIQUE INDEX idx_users_email ON public.users USING btree (lower((email)::text)) WHERE ((email)::text <> ''::text);
+CREATE UNIQUE INDEX idx_users_email ON public.users USING btree (lower((email)::text)) WHERE (((email)::text <> ''::text) AND (deleted_at IS NULL));
 
-CREATE UNIQUE INDEX idx_users_username ON public.users USING btree (lower((username)::text));
+CREATE UNIQUE INDEX idx_users_username ON public.users USING btree (lower((username)::text)) WHERE (deleted_at IS NULL);
 
 -- @phase constr
 ALTER TABLE ONLY public.users

@@ -28,7 +28,7 @@ CREATE TABLE public.presentation_instances (
 
 ALTER TABLE ONLY public.presentation_instances FORCE ROW LEVEL SECURITY;
 
-CREATE UNIQUE INDEX uq_presentation_instances_site_entity_role ON public.presentation_instances USING btree (site_id, entity_type, entity_id, instance_role);
+CREATE UNIQUE INDEX uq_presentation_instances_site_entity_role ON public.presentation_instances USING btree (site_id, entity_type, entity_id, instance_role) WHERE (deleted_at IS NULL);
 
 ALTER TABLE public.presentation_instances ENABLE ROW LEVEL SECURITY;
 
@@ -41,8 +41,7 @@ ALTER TABLE ONLY public.presentation_instances
 ALTER TABLE ONLY public.presentation_instances
     ADD CONSTRAINT presentation_instances_id_site_id_key UNIQUE (id, site_id);
 
-ALTER TABLE ONLY public.presentation_instances
-    ADD CONSTRAINT presentation_instances_site_id_url_path_key UNIQUE (site_id, url_path);
+CREATE UNIQUE INDEX presentation_instances_site_id_url_path_key ON public.presentation_instances USING btree (site_id, url_path) WHERE (deleted_at IS NULL);
 
 -- @phase idx
 CREATE INDEX idx_presentation_instances_site_role ON public.presentation_instances USING btree (site_id, instance_role);

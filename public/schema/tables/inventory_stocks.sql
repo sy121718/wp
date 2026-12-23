@@ -40,6 +40,7 @@ ALTER TABLE ONLY public.inventory_stocks
     ADD CONSTRAINT uq_inventory_stocks_warehouse_sku UNIQUE (warehouse_id, sku_code);
 
 -- @phase idx
+CREATE UNIQUE INDEX uq_inventory_stocks_project_id ON public.inventory_stocks (project_id, id);
 CREATE INDEX idx_inventory_stocks_product ON public.inventory_stocks USING btree (product_id);
 
 CREATE INDEX idx_inventory_stocks_project_sku ON public.inventory_stocks USING btree (project_id, sku_code);

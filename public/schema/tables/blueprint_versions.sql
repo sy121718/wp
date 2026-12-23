@@ -21,6 +21,8 @@ CREATE POLICY blueprint_versions_read_scope ON public.blueprint_versions FOR SEL
 
 CREATE POLICY blueprint_versions_write_private ON public.blueprint_versions FOR ALL USING (((visibility = 'private'::text) AND (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid))) WITH CHECK (((visibility = 'private'::text) AND (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)));
 
+CREATE POLICY blueprint_versions_write_public ON public.blueprint_versions FOR ALL USING (((visibility = 'public'::text) AND (current_setting('app.blueprint_scope'::text, true) = 'public'::text))) WITH CHECK (((visibility = 'public'::text) AND (current_setting('app.blueprint_scope'::text, true) = 'public'::text)));
+
 -- @phase constr
 ALTER TABLE ONLY public.blueprint_versions
     ADD CONSTRAINT blueprint_versions_blueprint_id_version_key UNIQUE (blueprint_id, version);

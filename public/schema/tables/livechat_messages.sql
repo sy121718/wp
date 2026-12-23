@@ -19,6 +19,7 @@ CREATE TABLE public.livechat_messages (
     content text DEFAULT ''::text NOT NULL,
     im_bot_id character varying(64) DEFAULT ''::character varying NOT NULL,
     im_msg_id character varying(200) DEFAULT ''::character varying NOT NULL,
+    ai_tokens_used integer DEFAULT 0 NOT NULL,
     create_time timestamp with time zone DEFAULT now() NOT NULL
 );
 

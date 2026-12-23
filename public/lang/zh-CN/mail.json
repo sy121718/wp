@@ -747,6 +747,14 @@
       "remark": "admin/mail/mail_automation_tick.html"
     },
     {
+      "key": "mailAwaitResult",
+      "value": "外部请求结果待核实，未自动重发。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_automation_run.html"
+    },
+    {
       "key": "mailBatchReject",
       "value": "整批未执行：有条目不能处理，请按明细修正后重试",
       "scope": "admin_ui",
@@ -1369,6 +1377,14 @@
       "httpCode": 200,
       "category": "mail",
       "remark": "admin/mail/mail_account_form.html: SES Secret Key"
+    },
+    {
+      "key": "mailSnsTopic",
+      "value": "SNS 主题 ARN（留空禁用 SNS 回调）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html"
     },
     {
       "key": "mailTplConflict",

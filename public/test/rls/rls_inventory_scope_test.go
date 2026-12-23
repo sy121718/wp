@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventorymodel "go_wp/internal/module/inventory/model"
 	inventoryservice "go_wp/internal/module/inventory/service"
@@ -272,5 +273,38 @@ func TestRLS_InventoryScope_FailClosedWithoutScope(t *testing.T) {
 	}
 	if raw != 0 {
 		t.Fatalf("作用域事务结束后应重新 fail closed（0 行），实际 %d 行 —— 会话变量泄漏", raw)
+	}
+}
+
+func TestRLS_InventoryScope_Reservations(t *testing.T) {
+	f := newInvScope(t)
+	ctx := t.Context()
+	claim := func(project, warehouse, variant string) *inventorydto.ReserveStockReq {
+		return &inventorydto.ReserveStockReq{ProjectID: project, SourceType: "order", SourceRef: "same-number",
+			Lines: []inventorydto.ReserveStockLine{{WarehouseID: warehouse, VariantID: variant, Quantity: 2}}}
+	}
+	a, b := claim(f.pA, f.whA, f.parentA), claim(f.pB, f.whB, f.parentB)
+	for _, req := range []*inventorydto.ReserveStockReq{a, b} {
+		if _, err := f.svc.ReserveStock(ctx, req); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := f.svc.ReleaseStock(ctx, a); err != nil {
+		t.Fatal(err)
+	}
+	for project, want := range map[string]int{f.pA: 0, f.pB: 1} {
+		err := rls.InProjectScope(ctx, f.db, project, func(tx *gorm.DB) error {
+			var rows []inventorymodel.Reservation
+			if err := tx.Find(&rows).Error; err != nil {
+				return err
+			}
+			if len(rows) != want || want == 1 && (rows[0].ProjectID != project || rows[0].Quantity != 2) {
+				t.Errorf("预占跨工程串读或误核销 %+v", rows)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 }

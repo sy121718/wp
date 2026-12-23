@@ -25,6 +25,8 @@ CREATE POLICY blueprints_read_scope ON public.blueprints FOR SELECT USING (((vis
 
 CREATE POLICY blueprints_write_private ON public.blueprints FOR ALL USING (((visibility = 'private'::text) AND (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid))) WITH CHECK (((visibility = 'private'::text) AND (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)));
 
+CREATE POLICY blueprints_write_public ON public.blueprints FOR ALL USING (((visibility = 'public'::text) AND (current_setting('app.blueprint_scope'::text, true) = 'public'::text))) WITH CHECK (((visibility = 'public'::text) AND (current_setting('app.blueprint_scope'::text, true) = 'public'::text)));
+
 -- @phase constr
 ALTER TABLE ONLY public.blueprints
     ADD CONSTRAINT blueprints_pkey PRIMARY KEY (id);

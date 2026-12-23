@@ -25,6 +25,12 @@ CREATE TABLE public.im_delivery_logs (
     create_time timestamp with time zone DEFAULT now() NOT NULL
 );
 
+ALTER TABLE ONLY public.im_delivery_logs FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.im_delivery_logs ENABLE ROW LEVEL SECURITY;
+CREATE POLICY project_isolation ON public.im_delivery_logs
+    USING (((project_id IS NULL) OR (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)))
+    WITH CHECK (((project_id IS NULL) OR (project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid)));
+
 ALTER SEQUENCE public.im_delivery_logs_id_seq OWNED BY public.im_delivery_logs.id;
 
 ALTER TABLE ONLY public.im_delivery_logs ALTER COLUMN id SET DEFAULT nextval('public.im_delivery_logs_id_seq'::regclass);

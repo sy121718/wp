@@ -43,6 +43,38 @@
       "remark": "project/inbound/http: 站点设置页保存基础运费时校验（与读取侧同一判据）"
     },
     {
+      "key": "ErrDomainName",
+      "value": "请输入有效的域名。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrDomainStale",
+      "value": "域名归属代次已变化，请刷新后重试",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrDomainTXT",
+      "value": "未能验证域名，请检查 DNS TXT 记录后重试。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrDomainTaken",
+      "value": "域名已被占用",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
       "key": "ErrFieldInvalid",
       "value": "这个值不合法：只能填颜色（#3d444f）、尺寸（16px）这类 CSS 值。",
       "scope": "response",
@@ -139,12 +171,60 @@
       "remark": "project/inbound/http: 禁用已有激活路径的语言前需明确确认"
     },
     {
+      "key": "ErrSiteCodeUsed",
+      "value": "站点编码已被占用",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrSiteDefault",
+      "value": "停用默认站前请先指定其他默认站点",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrSiteDraft",
+      "value": "仅允许删除非默认的草稿站点",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrSiteLang",
+      "value": "请配置站点默认语言，并在启用语言中包含默认语言。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
       "key": "ErrSiteNeedName",
       "value": "工程与站点名称不能为空",
       "scope": "response",
       "httpCode": 400,
       "category": "project",
       "remark": "project/inbound/http: 站点设置保存缺少工程或站点名"
+    },
+    {
+      "key": "ErrSitePrimary",
+      "value": "激活前站点必须恰好绑定一个主域名",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrSiteStale",
+      "value": "站点配置已变化，请刷新后重试。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
     },
     {
       "key": "ErrThemeDupName",

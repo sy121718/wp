@@ -6,6 +6,7 @@ CREATE TABLE public.inventory_outbound_orders (
     project_id uuid NOT NULL,
     code text DEFAULT ''::text NOT NULL,
     source_ref text DEFAULT ''::text NOT NULL,
+    reservation_ref text DEFAULT '' NOT NULL,
     status text DEFAULT 'pending'::text NOT NULL,
     receiver_name text DEFAULT ''::text NOT NULL,
     receiver_phone text DEFAULT ''::text NOT NULL,

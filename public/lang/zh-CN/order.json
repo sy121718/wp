@@ -3332,7 +3332,7 @@
     },
     {
       "key": "ordBulkConfirm",
-      "value": "把选中的订单流转成上面选的状态？状态机不允许这条边的会被跳过。",
+      "value": "确认批量流转订单？任一订单不允许流转时，整批都不会变更。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

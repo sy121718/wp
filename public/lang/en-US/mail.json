@@ -747,6 +747,14 @@
       "remark": "admin/mail/mail_automation_tick.html"
     },
     {
+      "key": "mailAwaitResult",
+      "value": "External result pending verification. No automatic resend.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_automation_run.html"
+    },
+    {
       "key": "mailBatchReject",
       "value": "The batch was not executed. Correct the items that cannot be processed and try again.",
       "scope": "admin_ui",
@@ -1369,6 +1377,14 @@
       "httpCode": 200,
       "category": "mail",
       "remark": "admin/mail/mail_account_form.html: SES Secret Key"
+    },
+    {
+      "key": "mailSnsTopic",
+      "value": "SNS topic ARN (leave blank to disable SNS callbacks)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "mail",
+      "remark": "admin/mail/mail_account_form.html"
     },
     {
       "key": "mailTplConflict",

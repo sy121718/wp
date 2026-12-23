@@ -44,6 +44,18 @@ CREATE UNIQUE INDEX uq_build_jobs_running_source ON public.build_jobs USING btre
 
 CREATE INDEX idx_build_jobs_project_status ON public.build_jobs USING btree (project_id, status, create_time) WHERE (project_id IS NOT NULL);
 
+ALTER TABLE ONLY public.build_jobs FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE public.build_jobs ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY build_jobs_project_isolation ON public.build_jobs
+    USING ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid))
+    WITH CHECK ((project_id = (NULLIF(current_setting('app.project_id'::text, true), ''::text))::uuid));
+
+CREATE POLICY build_jobs_worker_access ON public.build_jobs
+    USING ((current_setting('app.build_worker'::text, true) = 'true'::text))
+    WITH CHECK ((current_setting('app.build_worker'::text, true) = 'true'::text));
+
 -- @phase constr
 ALTER TABLE ONLY public.build_jobs
     ADD CONSTRAINT build_jobs_pkey PRIMARY KEY (id);
@@ -60,7 +72,7 @@ COMMENT ON COLUMN public.build_jobs.source_id IS '任务来源 id：page / prese
 
 COMMENT ON COLUMN public.build_jobs.build_input_hash IS '入队时冻结的构建输入版本（页面侧为草稿文档摘要）；它与 lang / intent 一起构成待办去重键，不是隐藏操作码';
 
-COMMENT ON COLUMN public.build_jobs.project_id IS '任务所属站点工程（入队时显式写入；RLS 铺到本表前的显式作用域来源）';
+COMMENT ON COLUMN public.build_jobs.project_id IS '任务所属站点工程（入队时显式写入；RLS 按 app.project_id 隔离，后台队列 worker 显式切 app.build_worker=true）';
 
 COMMENT ON COLUMN public.build_jobs.lang IS '构建语言（完整语言码，如 zh-CN / en-US）；空串 = 未冻结语言：ARCH-04 之前入队的存量任务按站点启用语言集合处理';
 

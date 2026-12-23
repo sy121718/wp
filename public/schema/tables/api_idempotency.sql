@@ -37,7 +37,7 @@ ALTER TABLE ONLY public.api_idempotency
 CREATE INDEX idx_api_idempotency_create ON public.api_idempotency USING btree (create_time);
 
 -- @phase comment
-COMMENT ON TABLE public.api_idempotency IS 'Open API v1 写请求幂等台账：同 key 同摘要回放、同 key 异摘要 409；保留 24h 清理窗口';
+COMMENT ON TABLE public.api_idempotency IS 'Open API v1 写请求幂等台账：同 key 同摘要回放、同 key 异摘要 409；终态保留 24h，未确认记录不自动清理';
 
 COMMENT ON COLUMN public.api_idempotency.actor IS '调用者（令牌归属后台账号 id；0 = 无主体）';
 
@@ -45,10 +45,10 @@ COMMENT ON COLUMN public.api_idempotency.method IS 'HTTP 方法（大写）';
 
 COMMENT ON COLUMN public.api_idempotency.route_pattern IS '命中的路由模式（路径参数以占位符表示）';
 
-COMMENT ON COLUMN public.api_idempotency.idem_key IS '调用方给的 Idempotency-Key 请求头';
+COMMENT ON COLUMN public.api_idempotency.idem_key IS '令牌 ID、工程范围与 Idempotency-Key 的 SHA-256 摘要';
 
-COMMENT ON COLUMN public.api_idempotency.request_hash IS '请求体 SHA-256（十六进制 64 位），用于判定同 key 是否同一意图';
+COMMENT ON COLUMN public.api_idempotency.request_hash IS '实际路径、查询串、内容类型与请求体的 SHA-256（十六进制 64 位），用于判定同 key 是否同一意图';
 
-COMMENT ON COLUMN public.api_idempotency.status_code IS '首次执行落下的 HTTP 状态码';
+COMMENT ON COLUMN public.api_idempotency.status_code IS '0 为执行中或待核对，2xx 或非超时 4xx 记录实际响应，不推断业务提交结果';
 
-COMMENT ON COLUMN public.api_idempotency.response_body IS '首次执行落下的 JSON 响应体（回放时原样返回）';
+COMMENT ON COLUMN public.api_idempotency.response_body IS '已完成的 JSON 响应，过大或无正文时为空';

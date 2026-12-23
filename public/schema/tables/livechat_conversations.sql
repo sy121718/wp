@@ -47,6 +47,8 @@ ALTER TABLE ONLY public.livechat_conversations
     ADD CONSTRAINT uk_livechat_conv_project_code UNIQUE (project_id, short_code);
 
 -- @phase idx
+CREATE UNIQUE INDEX uk_livechat_conv_open_visitor ON public.livechat_conversations USING btree (project_id, visitor_key) WHERE ((status)::text <> 'closed'::text);
+
 CREATE INDEX idx_livechat_conv_project_status_time ON public.livechat_conversations USING btree (project_id, status, last_message_at DESC);
 
 CREATE INDEX idx_livechat_conv_project_visitor ON public.livechat_conversations USING btree (project_id, visitor_key);

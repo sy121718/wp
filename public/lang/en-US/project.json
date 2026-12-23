@@ -43,6 +43,38 @@
       "remark": "project/inbound/http: 站点设置页保存基础运费时校验（与读取侧同一判据）"
     },
     {
+      "key": "ErrDomainName",
+      "value": "Enter a valid domain name.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrDomainStale",
+      "value": "Domain ownership has changed. Refresh and try again.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrDomainTXT",
+      "value": "Domain verification failed. Check the DNS TXT record and try again.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrDomainTaken",
+      "value": "This domain is already in use.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
       "key": "ErrFieldInvalid",
       "value": "This value is not valid: use a CSS value such as a color (#3d444f) or a length (16px).",
       "scope": "response",
@@ -139,12 +171,60 @@
       "remark": "project/inbound/http: 禁用已有激活路径的语言前需明确确认"
     },
     {
+      "key": "ErrSiteCodeUsed",
+      "value": "This site code is already in use.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrSiteDefault",
+      "value": "Choose another default site before disabling this one.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrSiteDraft",
+      "value": "Only draft sites that are not the default can be deleted.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrSiteLang",
+      "value": "Set the default site language and include it in the enabled languages.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
       "key": "ErrSiteNeedName",
       "value": "Project and site name are required",
       "scope": "response",
       "httpCode": 400,
       "category": "project",
       "remark": "project/inbound/http: 站点设置保存缺少工程或站点名"
+    },
+    {
+      "key": "ErrSitePrimary",
+      "value": "Bind exactly one primary domain before activating the site.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
+    },
+    {
+      "key": "ErrSiteStale",
+      "value": "The site configuration has changed. Refresh and try again.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/project/enums/project_enums.go"
     },
     {
       "key": "ErrThemeDupName",

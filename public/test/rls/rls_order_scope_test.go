@@ -11,6 +11,8 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	correctioncontract "go_wp/internal/module/correction/contract"
+	correctionservice "go_wp/internal/module/correction/service"
 	orderdto "go_wp/internal/module/order/dto"
 	ordermodel "go_wp/internal/module/order/model"
 	orderservice "go_wp/internal/module/order/service"
@@ -353,4 +355,82 @@ func TestRLS_OrderScope_ChangeStatusLocatesProject(t *testing.T) {
 		t.Fatalf("订单状态应为 paid，实际 %s", e.Status)
 	}
 	_ = pA
+}
+
+func TestRLS_OrderScope_ShipmentProgress(t *testing.T) {
+	db, _, a, b := orderFixture(t)
+	ctx := t.Context()
+	svc := couponRLSService(t, db)
+	id := seedOrder(t, db, a, "SHIP-A", ordermodel.OrderStatusPartialShipped, time.Minute)
+	item := ordermodel.OrderItemEntity{OrderID: id, ProductID: uuid.NewString(), VariantID: uuid.NewString(), Quantity: 3, CreateTime: time.Now()}
+	if err := rls.InProjectScope(ctx, db, a, func(tx *gorm.DB) error {
+		if err := tx.Create(&item).Error; err != nil {
+			return err
+		}
+		return ordermodel.NewOrderShipmentModel(db).CreateTx(ctx, tx, &ordermodel.OrderShipmentEntity{ID: uuid.NewString(), ProjectID: a, OrderID: id, ShipmentNo: "SHIP-1", ShippedAt: time.Now(), CreateTime: time.Now()}, []*ordermodel.OrderShipmentItemEntity{{OrderItemID: item.ID, WarehouseID: uuid.NewString(), Quantity: 1}})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	req := &orderdto.ListShipmentReq{ProjectID: a, OrderID: id}
+	list, err := svc.ListShipments(ctx, req)
+	if err != nil || len(list) != 1 || list[0].ShipmentNo != "SHIP-1" {
+		t.Fatalf("发货记录未命中 %+v %v", list, err)
+	}
+	form, err := svc.BuildShipForm(ctx, req)
+	if err != nil || len(form.Lines) != 1 || form.Lines[0].Remaining != 2 || form.Lines[0].Shipped != 1 {
+		t.Fatalf("发货表单件数错误 %+v %v", form, err)
+	}
+	pending, err := svc.ListPendingShip(ctx, &orderdto.PendingShipReq{ProjectID: a})
+	if err != nil || len(pending.List) != 1 || pending.List[0].RemainingQuantity != 2 || pending.List[0].LatestShipmentNo != list[0].ShipmentNo {
+		t.Fatalf("待发货列表错误 %+v %v", pending, err)
+	}
+	req.ProjectID = b
+	if got, err := svc.ListShipments(ctx, req); err != nil || len(got) != 0 {
+		t.Fatalf("发货记录跨工程 %+v %v", got, err)
+	}
+	if got, err := svc.DispatchItems(ctx, b, id); err != nil || len(got) != 0 {
+		t.Fatalf("分包明细跨工程 %+v %v", got, err)
+	}
+}
+
+func TestRLSCorrectionHistoryFrozenAndWrite(t *testing.T) {
+	db, _, a, b := orderFixture(t)
+	ctx := t.Context()
+	id := seedOrder(t, db, a, "CORR", "completed", time.Hour)
+	if err := rls.InProjectScope(ctx, db, a, func(tx *gorm.DB) error {
+		var active bool
+		if err := tx.Raw("SELECT row_security_active('orders') AND row_security_active('doc_corrections')").Scan(&active).Error; err != nil {
+			return err
+		}
+		if !active {
+			return errors.New("应使用真实 RLS 角色")
+		}
+		return tx.Table("orders").Where("id=?", id).Update("frozen_at", time.Now()).Error
+	}); err != nil {
+		t.Fatal(err)
+	}
+	svc := correctionservice.NewService(db)
+	orderservice.NewService(orderservice.ServiceDeps{DB: db}).RegisterOrderCorrections(svc)
+	doc := strconv.FormatUint(id, 10)
+	write := func(projectID string) error {
+		_, err := svc.Correct(ctx, &correctioncontract.CorrectReq{ProjectID: projectID, DocType: "order", DocID: doc, Reason: "补记", Changes: map[string]string{"remark": projectID}})
+		return err
+	}
+	if err := write(a); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := svc.IsFrozen(ctx, a, "order", doc); err != nil || !ok {
+		t.Fatalf("冻结态 %v %v", ok, err)
+	}
+	if hist, err := svc.History(ctx, a, "order", doc); err != nil || len(hist) != 1 {
+		t.Fatalf("本工程更正历史 %d %v", len(hist), err)
+	}
+	if hist, err := svc.History(ctx, b, "order", doc); err != nil || len(hist) != 0 {
+		t.Fatalf("跨工程更正历史 %d %v", len(hist), err)
+	}
+	for _, pid := range []string{"", b} {
+		if ok, err := svc.IsFrozen(ctx, pid, "order", doc); ok || err == nil || write(pid) == nil {
+			t.Fatal("工程越界")
+		}
+	}
 }

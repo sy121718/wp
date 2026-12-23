@@ -3332,7 +3332,7 @@
     },
     {
       "key": "ordBulkConfirm",
-      "value": "Apply the status selected above to the chosen orders? Orders where the transition is not allowed will be skipped.",
+      "value": "Change the status of all selected orders? If any order is ineligible, none will be changed.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
