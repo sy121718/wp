@@ -78,6 +78,7 @@ func (h *Handle) AdminEdit(c *web.Ctx) {
 		view.FailParam(c, "admin")
 		return
 	}
+	req.OperatorID = builtin.CurrentUserID(c)
 	res, err := h.admin.AdminEdit(c.Request().Context(), req)
 	if err != nil {
 		view.FailScene(c, adminErrScene, err)
@@ -263,6 +264,7 @@ func (h *Handle) AdministratorsUpdate(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	req.OperatorID = builtin.CurrentUserID(c)
 	if _, err := h.admin.AdminEdit(c.Request().Context(), req); err != nil {
 		return nil, err
 	}

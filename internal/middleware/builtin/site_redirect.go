@@ -9,6 +9,7 @@ import (
 
 	"go_wp/pkg/seo"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/safepath"
 )
 
 func SiteFaceRel(prefix, fullPath string) (rel string, ok bool) {
@@ -42,6 +43,9 @@ func SiteRedirectMiddleware(prefix string) web.Middleware {
 }
 
 func indexAliasRedirectOf(prefix, fullPath string) (target string, ok bool) {
+	if strings.ContainsRune(fullPath, '\\') {
+		return "", false
+	}
 	rel, ok := SiteFaceRel(prefix, fullPath)
 	if !ok {
 		return "", false
@@ -54,10 +58,17 @@ func indexAliasRedirectOf(prefix, fullPath string) (target string, ok bool) {
 	if !strings.HasPrefix(sitePath, "/") {
 		sitePath = "/" + sitePath
 	}
+	if strings.HasPrefix(sitePath, "//") {
+		return "", false
+	}
 	if !seo.IsPublicIndexAlias(sitePath) {
 		return "", false
 	}
-	return seo.CanonicalPublicPath(sitePath), true
+	canon := seo.CanonicalPublicPath(sitePath)
+	if !safepath.IsSameOriginPath(canon) {
+		return "", false
+	}
+	return canon, true
 }
 
 func redirectTargetOf(targetFile siteTarget) (target string, code int, ok bool) {

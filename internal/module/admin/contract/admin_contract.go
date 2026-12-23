@@ -85,8 +85,6 @@ type AuthzContextService interface {
 
 	GetRoleCodesByUserID(ctx context.Context, userID uint64) ([]string, error)
 
-	GetPermissionCodesByIDs(ctx context.Context, menuIDs []uint64) ([]string, error)
-
 	ListByCodes(ctx context.Context, codes []string) ([]admindto.PermBrief, error)
 
 	ListEnabledPermissions(ctx context.Context) ([]admindto.PermBrief, error)

@@ -229,7 +229,6 @@ func AdminLoginPage(c *web.Ctx) {
 	id, image := captcha.Get().GenerateImage()
 
 	view.RenderPage(c, LoginPageTemplate, &admindto.LoginPageResp{
-		Title:        response.MsgText(c, facing.Msg{Key: adminenums.ShellLoginTitle, Fallback: "登录"}),
 		CaptchaID:    id,
 		CaptchaImage: image,
 		JSVer:        view.AssetVersion(),

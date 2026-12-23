@@ -70,7 +70,8 @@ func TestSiteRedirectMiddleware(t *testing.T) {
 		{"index 别名 301", "/site/index", http.StatusMovedPermanently, "/"},
 		{"index 带尾斜杠 301", "/site/index/", http.StatusMovedPermanently, "/"},
 
-		{"越界路径放行", "/site/../site/old-path", http.StatusOK, ""},
+		{"规整后站内旧路径 301", "/site/../site/old-path", http.StatusMovedPermanently, "/new-path"},
+		{"真正越界路径放行", "/site/../../etc/passwd", http.StatusOK, ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -8,6 +8,8 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
+	sysconfigenums "go_wp/internal/module/sysconfig/enums"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
@@ -34,9 +36,9 @@ func (h *AdminHandle) DiagnosticsPage(c *web.Ctx) {
 //
 // 只返回抓拍文件名（不回传绝对路径或二进制 trace 内容），冷却窗口内返回 429。
 func (h *AdminHandle) DiagnosticsCapture(c *web.Ctx) {
-	status, snapshot, errMsg := h.runDiagnosticsCapture(c)
-	if errMsg != "" {
-		c.JSON(status, response.Response{Code: status, Message: errMsg})
+	snapshot, err := h.runDiagnosticsCapture(c)
+	if err != nil {
+		pageview.FailScene(c, "sysconfig", err)
 		return
 	}
 	response.Success(c, map[string]any{
@@ -44,28 +46,28 @@ func (h *AdminHandle) DiagnosticsCapture(c *web.Ctx) {
 	})
 }
 
-func (h *AdminHandle) runDiagnosticsCapture(c *web.Ctx) (int, string, string) {
+func (h *AdminHandle) runDiagnosticsCapture(c *web.Ctx) (string, error) {
 	ctx := c.Request().Context()
 	uid := builtin.CurrentUserID(c)
 	roles, err := actor.RoleCodes(ctx, strconv.FormatUint(uint64(uid), 10))
 	if uid == 0 || err != nil || !hasRoleCode(roles, "superadmin") {
-		return http.StatusForbidden, "", "仅超级管理员可手动触发黑匣子抓拍"
+		return "", facing.WithStatus(sysconfigenums.Err(sysconfigenums.ErrDiagSuperOnly), http.StatusForbidden)
 	}
 	if h.captureTrace == nil {
-		return http.StatusServiceUnavailable, "", "FlightRecorder 未启用"
+		return "", facing.WithStatus(sysconfigenums.Err(sysconfigenums.ErrDiagDisabled), http.StatusServiceUnavailable)
 	}
 	path, cerr := h.captureTrace("superadmin")
 	if cerr != nil {
 		switch {
 		case errors.Is(cerr, lifecycle.ErrFlightRecorderCooldown):
-			return http.StatusTooManyRequests, "", "黑匣子抓拍冷却中，请稍后再试"
+			return "", facing.WithStatus(sysconfigenums.Err(sysconfigenums.ErrDiagCooldown), http.StatusTooManyRequests)
 		case errors.Is(cerr, lifecycle.ErrFlightRecorderDisabled):
-			return http.StatusServiceUnavailable, "", "FlightRecorder 未启用"
+			return "", facing.WithStatus(sysconfigenums.Err(sysconfigenums.ErrDiagDisabled), http.StatusServiceUnavailable)
 		default:
-			return http.StatusInternalServerError, "", "黑匣子抓拍失败"
+			return "", facing.WithStatus(sysconfigenums.Err(sysconfigenums.ErrDiagFailed), http.StatusInternalServerError)
 		}
 	}
-	return http.StatusOK, filepath.Base(path), ""
+	return filepath.Base(path), nil
 }
 
 func hasRoleCode(codes []string, target string) bool {

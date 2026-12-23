@@ -368,21 +368,33 @@ func (s *Service) RoleUserList(ctx context.Context, req *admindto.RoleUserListRe
 	}
 	pageIDs := userIDs[start:end]
 
+	rows, err := s.am.ListByIDs(ctx, pageIDs)
+	byID := make(map[uint64]adminmodel.AdminEntity, len(rows))
+	if err == nil {
+		for _, r := range rows {
+			byID[r.ID] = r
+		}
+	}
 	list := make([]admindto.RoleUserItem, 0, len(pageIDs))
 	for _, id := range pageIDs {
-		detail, err := s.AdminDetail(ctx, &admindto.AdminDetailReq{Id: id})
-		if err != nil || detail == nil {
-
-			list = append(list, admindto.RoleUserItem{ID: id})
+		if r, ok := byID[id]; ok {
+			name, email := "", ""
+			if r.Name != nil {
+				name = *r.Name
+			}
+			if r.Email != nil {
+				email = *r.Email
+			}
+			list = append(list, admindto.RoleUserItem{
+				ID:       id,
+				Username: r.Username,
+				Name:     name,
+				Email:    email,
+				Status:   r.Status,
+			})
 			continue
 		}
-		list = append(list, admindto.RoleUserItem{
-			ID:       id,
-			Username: detail.Username,
-			Name:     detail.Name,
-			Email:    detail.Email,
-			Status:   detail.Status,
-		})
+		list = append(list, admindto.RoleUserItem{ID: id})
 	}
 
 	return &admindto.RoleUserListResp{Total: total, List: list}, nil

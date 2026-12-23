@@ -47,6 +47,10 @@ const (
 	GroupTrade = "trade"
 
 	GroupAI = "ai"
+
+	GroupAppearance = "appearance"
+
+	GroupCDN = "cdn"
 )
 
 const (
@@ -55,4 +59,19 @@ const (
 	KeySiteLangURLMode = "site_lang_url_mode"
 
 	KeyLangURLCodes = "lang_url_codes"
+
+	KeyThemeMode     = "theme_mode"
+	KeyThemePalette  = "theme_palette"
+	KeyCustomPrimary = "custom_primary"
+	KeyLoginPreset   = "login_preset"
+	KeyLoginStyle    = "login_style"
+	KeyBrandDomain   = "brand_domain"
+
+	KeyCDNEdgeMaxAge    = "edge_max_age"
+	KeyCDNCFEnabled     = "cf_enabled"
+	KeyCDNCFAPITokenEnc = "cf_api_token_enc"
+	KeyCDNCFZoneID      = "cf_zone_id"
+	KeyCDNCFZoneMap     = "cf_zone_map"
+	KeyCDNCFScheme      = "cf_scheme"
+	KeyCDNCFDebounce    = "cf_debounce"
 )

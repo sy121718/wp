@@ -94,6 +94,7 @@ func originAllowedByPolicy(origin string, allowedOrigins []string, allowAny, ref
 
 func setCORSHeaders(c *web.Ctx, origin string, config CORSConfig) {
 	c.SetHeader("Access-Control-Allow-Origin", origin)
+	c.Writer().Header().Add("Vary", "Origin")
 	c.SetHeader("Access-Control-Allow-Methods", strings.Join(config.AllowedMethods, ", "))
 	c.SetHeader("Access-Control-Allow-Headers", strings.Join(config.AllowedHeaders, ", "))
 	c.SetHeader("Access-Control-Allow-Credentials", "true")
@@ -103,7 +104,11 @@ func setCORSHeaders(c *web.Ctx, origin string, config CORSConfig) {
 func originAllowed(origin string, allowedOrigins []string) bool {
 	for _, allowed := range allowedOrigins {
 		allowed = strings.TrimSpace(allowed)
-		if allowed == "*" || strings.EqualFold(allowed, origin) {
+		// Allow-Credentials: true 场景绝不允许通过 "*" 反射任意第三方 Origin。
+		if allowed == "" || allowed == "*" {
+			continue
+		}
+		if strings.EqualFold(allowed, origin) {
 			return true
 		}
 	}

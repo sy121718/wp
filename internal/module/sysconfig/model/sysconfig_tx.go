@@ -4,7 +4,22 @@ import (
 	"context"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
+
+func (m *Model) EnsureGroup(ctx context.Context, groupKey, groupName, remark string, defaults JSONMap) error {
+	row := &SysConfigEntity{
+		GroupKey:   groupKey,
+		GroupName:  groupName,
+		ConfigData: defaults,
+		Remark:     remark,
+		Status:     StatusEnabled,
+		Version:    1,
+	}
+	return m.db.WithContext(ctx).
+		Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "group_key"}}, DoNothing: true}).
+		Create(row).Error
+}
 
 func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
 	return m.db.WithContext(ctx).Transaction(fn)

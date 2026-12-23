@@ -157,7 +157,7 @@ func TestDiagnosticsFlightRecorderSectionAndCapture(t *testing.T) {
 	reqEditor := httptest.NewRequest(http.MethodPost, "/admin/system/diagnostics/capture", nil)
 	engine.ServeHTTP(httptest.NewRecorder(), reqEditor) // 未登录 userID=0 应拒绝
 	recEditor := httptest.NewRecorder()
-	engine.POST("/as-editor", func(c *web.Ctx) {
+	engine.JSON().POST("/as-editor", func(c *web.Ctx) {
 		c.Set("user_id", int64(2))
 		handle.DiagnosticsCapture(c)
 	})

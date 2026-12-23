@@ -20,6 +20,7 @@ func RegisterI18nValueLoader(svc *sysconfigservice.Service) {
 // SysConfigDeps 是 sysconfig 模块构造与挂载所需的依赖。
 type SysConfigDeps struct {
 	Platform     *platform.Platform
+	Secret       string
 	OnChanged    func()
 	Diagnostics  sysconfigcontract.DiagnosticsReader
 	CaptureTrace func(reason string) (string, error)
@@ -38,7 +39,7 @@ type SysConfigModule struct {
 // NewSysConfigModule 构造 sysconfig 服务。
 func NewSysConfigModule(d SysConfigDeps) *SysConfigModule {
 	return &SysConfigModule{
-		Service:      sysconfigservice.NewService(d.Platform.DB, d.OnChanged),
+		Service:      sysconfigservice.NewServiceWithSecret(d.Platform.DB, d.OnChanged, d.Secret),
 		platform:     d.Platform,
 		diagnostics:  d.Diagnostics,
 		captureTrace: d.CaptureTrace,

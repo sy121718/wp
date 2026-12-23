@@ -52,16 +52,6 @@ func (m *SysRuleAssignmentModel) ListByRuleID(ctx context.Context, ruleID uint64
 	return list, err
 }
 
-func (m *SysRuleAssignmentModel) ReplaceByRuleID(
-	ctx context.Context,
-	ruleID uint64,
-	entities []SysRuleAssignmentEntity,
-) error {
-	return m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		return m.ReplaceByRuleIDTx(ctx, tx, ruleID, entities)
-	})
-}
-
 // ReplaceByRuleIDTx 在调用方事务内替换规则分配集合。
 func (m *SysRuleAssignmentModel) ReplaceByRuleIDTx(
 	ctx context.Context,

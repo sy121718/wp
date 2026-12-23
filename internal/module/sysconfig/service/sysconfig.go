@@ -14,12 +14,14 @@ import (
 	sysconfigmodel "go_wp/internal/module/sysconfig/model"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/web/actor"
 )
 
 type Service struct {
 	m *sysconfigmodel.Model
 
 	onChanged func()
+	secret    string
 
 	countryLabels     sync.Map
 	checkoutCountries sync.Map
@@ -41,7 +43,16 @@ var (
 
 // NewService 接数据库句柄与配置变更回调，在本模块内组合 Model。
 func NewService(db *gorm.DB, onChanged func()) *Service {
-	return &Service{m: sysconfigmodel.NewSysConfigModel(db), onChanged: onChanged}
+	return NewServiceWithSecret(db, onChanged, "")
+}
+
+// NewServiceWithSecret 构造配置服务并注入敏感字段（如 CDN Token）加解密密钥。
+func NewServiceWithSecret(db *gorm.DB, onChanged func(), secret string) *Service {
+	return &Service{
+		m:         sysconfigmodel.NewSysConfigModel(db),
+		onChanged: onChanged,
+		secret:    strings.TrimSpace(secret),
+	}
 }
 
 func groupOf(e *sysconfigmodel.SysConfigEntity) *sysconfigdto.Group {
@@ -106,6 +117,11 @@ func (s *Service) SetGroup(ctx context.Context, req *sysconfigdto.SetGroupReq) (
 		return nil, sysconfigenums.Err(sysconfigenums.ErrVersionRequired)
 	}
 
+	var oldData sysconfigmodel.JSONMap
+	if prev, perr := s.m.FindByKey(ctx, key); perr == nil && prev != nil {
+		oldData = prev.ConfigData
+	}
+
 	rows, err := s.m.UpdateDataWithVersion(ctx, key, req.Version, sysconfigmodel.JSONMap(req.Data), req.UpdateBy)
 	if err != nil {
 		logger.Scene("sysconfig").With("group", key).Error(err, "系统配置保存失败")
@@ -114,7 +130,19 @@ func (s *Service) SetGroup(ctx context.Context, req *sysconfigdto.SetGroupReq) (
 	if rows == 0 {
 		return nil, s.reportNoRows(ctx, key, req.Version)
 	}
+	if a := actor.From(ctx); oldData != nil {
+		opName := a.Name
+		opID := req.UpdateBy
+		if opID == 0 {
+			opID = a.ID
+		}
+		_ = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+			return s.m.RecordGroupDiffTx(ctx, tx, key, oldData, sysconfigmodel.JSONMap(req.Data), opID, opName)
+		})
+	}
 
+	s.InvalidateAppearance()
+	s.InvalidateCDN()
 	if s.onChanged != nil {
 		s.onChanged()
 	}
@@ -164,10 +192,17 @@ func (s *Service) SetGroups(ctx context.Context, req *sysconfigdto.SetGroupsReq)
 		keys = append(keys, key)
 	}
 
+	act := actor.From(ctx)
+	opID := req.UpdateBy
+	if opID == 0 {
+		opID = act.ID
+	}
+
 	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		for i := range req.Groups {
 			g := &req.Groups[i]
 			key := strings.TrimSpace(g.GroupKey)
+			oldData, _ := s.m.FindDataByKeyTx(tx, key)
 			rows, uerr := s.m.UpdateDataWithVersionTx(tx, key, g.Version, sysconfigmodel.JSONMap(g.Data), req.UpdateBy)
 			if uerr != nil {
 				return uerr
@@ -184,6 +219,11 @@ func (s *Service) SetGroups(ctx context.Context, req *sysconfigdto.SetGroupsReq)
 				}
 				return sysconfigenums.Err(sysconfigenums.ErrVersionConflict)
 			}
+			if oldData != nil {
+				if aerr := s.m.RecordGroupDiffTx(ctx, tx, key, oldData, sysconfigmodel.JSONMap(g.Data), opID, act.Name); aerr != nil {
+					return aerr
+				}
+			}
 		}
 		return nil
 	})
@@ -192,6 +232,8 @@ func (s *Service) SetGroups(ctx context.Context, req *sysconfigdto.SetGroupsReq)
 		return nil, err
 	}
 
+	s.InvalidateAppearance()
+	s.InvalidateCDN()
 	if s.onChanged != nil {
 		s.onChanged()
 	}

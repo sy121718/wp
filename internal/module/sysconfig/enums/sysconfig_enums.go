@@ -18,6 +18,14 @@ const (
 	ErrGroupNotFound = "ErrGroupMissing"
 
 	ErrVersionConflict = "ErrVersionClash"
+
+	ErrDiagSuperOnly = "ErrDiagSuper"
+
+	ErrDiagDisabled = "ErrDiagOff"
+
+	ErrDiagCooldown = "ErrDiagCool"
+
+	ErrDiagFailed = "ErrDiagFail"
 )
 
 const (

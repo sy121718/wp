@@ -487,30 +487,47 @@ func newActiveEntrySnapshot(root string, at time.Time, entries []os.DirEntry) *a
 	return &activeEntrySnapshot{root: root, at: at, folded: folded}
 }
 
+const activeEntryCacheMaxRoots = 256
+
 var (
-	activeEntryIndex     atomic.Pointer[activeEntrySnapshot]
+	activeEntryIndex     atomic.Pointer[map[string]*activeEntrySnapshot]
 	activeEntryRebuildMu sync.Mutex
 )
 
 // cachedActiveEntrySnapshot 返回 root 当前的目录项索引快照。
-// 命中时只做一次原子读，不取锁；只有过期或换 root 时才在重建互斥下重读目录。
+// 多站点按 root 分键存进不可变 copy-on-write map 快照：读路径纯原子零锁，不阻塞于重建锁。
 func cachedActiveEntrySnapshot(root string) (*activeEntrySnapshot, error) {
 	now := time.Now()
-	if snap := activeEntryIndex.Load(); snap != nil && snap.root == root && now.Sub(snap.at) < activeEntryCacheTTL {
-		return snap, nil
+	if cur := activeEntryIndex.Load(); cur != nil {
+		if snap := (*cur)[root]; snap != nil && now.Sub(snap.at) < activeEntryCacheTTL {
+			return snap, nil
+		}
 	}
 	activeEntryRebuildMu.Lock()
 	defer activeEntryRebuildMu.Unlock()
 	now = time.Now()
-	if snap := activeEntryIndex.Load(); snap != nil && snap.root == root && now.Sub(snap.at) < activeEntryCacheTTL {
-		return snap, nil
+	var oldMap map[string]*activeEntrySnapshot
+	if cur := activeEntryIndex.Load(); cur != nil {
+		oldMap = *cur
+		if snap := oldMap[root]; snap != nil && now.Sub(snap.at) < activeEntryCacheTTL {
+			return snap, nil
+		}
 	}
 	entries, err := os.ReadDir(root)
 	if err != nil {
 		return nil, err
 	}
 	snap := newActiveEntrySnapshot(root, now, entries)
-	activeEntryIndex.Store(snap)
+	nextMap := make(map[string]*activeEntrySnapshot, min(len(oldMap)+1, activeEntryCacheMaxRoots))
+	if len(oldMap) < activeEntryCacheMaxRoots {
+		for k, v := range oldMap {
+			if now.Sub(v.at) < activeEntryCacheTTL {
+				nextMap[k] = v
+			}
+		}
+	}
+	nextMap[root] = snap
+	activeEntryIndex.Store(&nextMap)
 	return snap, nil
 }
 
@@ -531,10 +548,14 @@ func resolveEntryFolded(root, clean string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
+	_, rest, hasSlash := strings.Cut(clean, "/")
 	var hit string
 	matches := 0
 	for _, name := range snap.foldedCandidates(clean) {
-		candidate := name + clean[len(name):]
+		candidate := name
+		if hasSlash {
+			candidate = name + "/" + rest
+		}
 		if resolved, ok := publish.ResolveActiveEntry(root, candidate); ok {
 			hit = resolved
 			matches++

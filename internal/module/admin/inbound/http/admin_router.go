@@ -1,6 +1,7 @@
 package adminhttp
 
 import (
+	"net/http"
 	"strconv"
 	"time"
 
@@ -33,6 +34,7 @@ type Handle struct {
 	perm  admincontract.PermService
 	menu  admincontract.MenuService
 	rule  admincontract.RuleService
+	audit auditReader
 }
 
 func NewHandle(svc *adminservice.Service) *Handle {
@@ -42,6 +44,7 @@ func NewHandle(svc *adminservice.Service) *Handle {
 		perm:  svc,
 		menu:  svc,
 		rule:  svc,
+		audit: svc,
 	}
 }
 
@@ -67,6 +70,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 	admin := g.Group("/admin")
 
 	admin.POST("/login",
+		AuditMiddleware(svc),
 		mw.RequestRateLimitMiddleware(loginRateLimit, loginRateWindow),
 		h.AdminLogin)
 
@@ -75,6 +79,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		builtin.DataRuleContextMiddleware(),
+		AuditMiddleware(svc),
 	)
 	{
 		auth.POST("/logout", h.AdminLogout)
@@ -87,6 +92,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		builtin.CSRFMiddleware(),
 		mw.CasbinMiddleware(),
 		builtin.DataRuleContextMiddleware(),
+		AuditMiddleware(svc),
 	)
 	{
 		authorized.GET("/list", h.AdminList)
@@ -105,6 +111,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		mw.CasbinMiddleware(),
+		AuditMiddleware(svc),
 	)
 	{
 		role.GET("/list", h.RoleList)
@@ -123,6 +130,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		mw.CasbinMiddleware(),
+		AuditMiddleware(svc),
 	)
 	{
 		perm.GET("/list", h.PermList)
@@ -138,6 +146,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		mw.CasbinMiddleware(),
+		AuditMiddleware(svc),
 	)
 	{
 		menu.GET("/tree", h.MenuTree)
@@ -152,6 +161,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		mw.CasbinMiddleware(),
+		AuditMiddleware(svc),
 	)
 	{
 		datarule.GET("/list", h.RuleList)
@@ -295,9 +305,13 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 
 	adminPages.Group("").Fragment().POST("/datarules/bulk-delete", mw.CasbinMiddlewareForPath("/api/datarule/delete"), h.DatarulesBulkDelete).Name("admin.system.datarulesBulkDelete")
 
-	// 语言切换只改语言 cookie 并回到原页：它不读业务数据，但仍是后台入口，
-	// 鉴权对象取后台管理员的列表操作（浏览器只需已登录后台）。
-	adminPages.GET("/lang", mw.PageAuthz("/api/admin/list"), AdminLangSwitch).Name("admin.system.lang")
+	// 语言切换只改当前登录管理员自己的语言 cookie 并回到原页，不读任何业务数据，
+	// 已由 adminPages 组校验后台登录态，不绑定管理员列表权限，避免普通角色 403。
+	adminPages.GET("/lang", AdminLangSwitch).Name("admin.system.lang")
+
+	// 统一操作与审计日志页（管理 → 操作日志）
+	adminPages.GET("/system/audit-logs", mw.PageAuthz("/admin/system/audit-logs"), h.AuditLogsPage).Name("admin.system.auditLogs")
+	adminPages.GET("/system/audit-logs/export", mw.CasbinMiddlewareForPathAs("/admin/system/audit-logs", http.MethodGet), h.AuditLogsExport).Name("admin.system.auditLogsExport")
 }
 
 // AdminDeps 是 admin 模块构造与挂载所需的依赖。

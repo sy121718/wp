@@ -30,8 +30,9 @@ type Service struct {
 	pm   *adminmodel.PermissionModel
 	mm   *adminmodel.MenuModel
 	drm  *adminmodel.SysRuleModel
-	dram *adminmodel.SysRuleAssignmentModel
-	st   *adminmodel.SideEffectTaskModel
+	dram  *adminmodel.SysRuleAssignmentModel
+	st    *adminmodel.SideEffectTaskModel
+	audit *adminmodel.AuditLogModel
 
 	ruleSnapshot *dataruleSnapshotStore
 
@@ -57,6 +58,7 @@ func NewService(db *gorm.DB) *Service {
 		drm:          adminmodel.NewSysRuleModel(db),
 		dram:         adminmodel.NewSysRuleAssignmentModel(db),
 		st:           adminmodel.NewSideEffectTaskModel(db),
+		audit:        adminmodel.NewAuditLogModel(db),
 		ruleSnapshot: &dataruleSnapshotStore{},
 	}
 	s.menuCache = newMenuCache()

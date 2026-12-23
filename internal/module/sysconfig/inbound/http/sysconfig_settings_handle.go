@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
@@ -21,14 +22,36 @@ import (
 const (
 	SystemSettingsPageTemplate = "admin/system/settings"
 
-	groupI18N  = "i18n"
-	groupTrade = "trade"
+	groupI18N       = "i18n"
+	groupTrade      = "trade"
+	groupAppearance = "appearance"
 )
 
 var i18nEditableKeys = []string{"default_lang", "site_lang_url_mode"}
 var tradeEditableKeys = []string{"default_country", "default_currency"}
+var appearanceEditableKeys = []string{"theme_mode", "theme_palette", "custom_primary", "login_preset", "login_style", "brand_domain"}
 
 var siteLangURLModeValues = []string{"default_plain", "all_prefix", "off"}
+var appearanceModeValues = []string{"light", "dark", "system"}
+var appearancePaletteValues = []string{"mono", "olive", "cobalt", "amber", "violet", "custom"}
+var appearancePresetValues = []string{"orbit", "prism", "contour", "blocks", "wings"}
+var appearanceStyleValues = []string{"dither", "ascii"}
+var appearanceHexPattern = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+type appearanceEnsurer interface {
+	EnsureAppearanceGroup(ctx context.Context) error
+}
+
+func defaultAppearanceMap() map[string]any {
+	return map[string]any{
+		"theme_mode":     "light",
+		"theme_palette":  "mono",
+		"custom_primary": "",
+		"login_preset":   "orbit",
+		"login_style":    "dither",
+		"brand_domain":   "kilnea.com",
+	}
+}
 
 type dictReader interface {
 	ListDictOptions(ctx context.Context, dictType string) ([]sysconfigdto.DictOption, error)
@@ -97,6 +120,8 @@ func (h *AdminHandle) SystemPage(c *web.Ctx) {
 	if errText == "" && terr != "" {
 		errText = terr
 	}
+	appearanceGroup := h.loadAppearanceGroup(ctx)
+	cdnGroup := h.loadCDNGroup(ctx)
 	langs, lerr := h.dict.ListDictOptions(ctx, "language")
 	currencies, cerr := h.dict.ListDictOptions(ctx, "currency")
 	countries, coerr := h.dict.ListCountryOptions(ctx, response.RequestLanguage(c))
@@ -113,6 +138,8 @@ func (h *AdminHandle) SystemPage(c *web.Ctx) {
 	pageview.RenderPage(c, SystemSettingsPageTemplate, &sysconfigdto.SystemSettingsPageResp{
 		I18N:            i18nGroup,
 		Trade:           tradeGroup,
+		Appearance:      appearanceGroup,
+		CDN:             cdnGroup,
 		LangOptions:     utils.AnySlice(langs),
 		CurrencyOptions: utils.AnySlice(currencies),
 		CountryOptions:  utils.AnySlice(countries),
@@ -130,17 +157,18 @@ func (h *AdminHandle) APISystemSave(c *web.Ctx) {
 		return
 	}
 	ctx := c.Request().Context()
-	lang, mode := strings.TrimSpace(req.DefaultLang), strings.TrimSpace(req.SiteLangURLMode)
-	country, currency := strings.TrimSpace(req.DefaultCountry), strings.TrimSpace(req.DefaultCurrency)
-	if status, verr := h.validateOptions(c, lang, mode, country, currency); verr != nil {
+	if status, verr := h.validateOptions(c, strings.TrimSpace(req.DefaultLang), strings.TrimSpace(req.SiteLangURLMode), strings.TrimSpace(req.DefaultCountry), strings.TrimSpace(req.DefaultCurrency)); verr != nil {
 		pageview.FailStatus(c, status, "sysconfig", verr)
 		return
 	}
 
-	groups, gerr := h.mergeSaveGroups(c, map[string]saveGroupInput{
-		groupI18N:  {version: req.I18NVersion, values: map[string]string{"default_lang": lang, "site_lang_url_mode": mode}},
-		groupTrade: {version: req.TradeVersion, values: map[string]string{"default_country": country, "default_currency": currency}},
-	})
+	saveInputs, status, aerr := h.buildSaveGroupInputs(ctx, req)
+	if aerr != nil {
+		pageview.FailStatus(c, status, "sysconfig", aerr)
+		return
+	}
+
+	groups, gerr := h.mergeSaveGroups(c, saveInputs)
 	if gerr != nil {
 		pageview.FailStatus(c, http.StatusInternalServerError, "sysconfig", gerr)
 		return
@@ -175,6 +203,8 @@ func (h *AdminHandle) mergeSaveGroups(c *web.Ctx, inputs map[string]saveGroupInp
 	}{
 		{groupI18N, i18nEditableKeys},
 		{groupTrade, tradeEditableKeys},
+		{groupAppearance, appearanceEditableKeys},
+		{groupCDN, cdnEditableKeys},
 	}
 	out := make([]sysconfigdto.SetGroupReq, 0, len(order))
 	for _, g := range order {
@@ -192,6 +222,114 @@ func (h *AdminHandle) mergeSaveGroups(c *web.Ctx, inputs map[string]saveGroupInp
 		})
 	}
 	return out, nil
+}
+
+func (h *AdminHandle) buildSaveGroupInputs(ctx context.Context, req *sysconfigdto.SystemSaveReq) (map[string]saveGroupInput, int, error) {
+	saveInputs := map[string]saveGroupInput{
+		groupI18N:  {version: req.I18NVersion, values: map[string]string{"default_lang": strings.TrimSpace(req.DefaultLang), "site_lang_url_mode": strings.TrimSpace(req.SiteLangURLMode)}},
+		groupTrade: {version: req.TradeVersion, values: map[string]string{"default_country": strings.TrimSpace(req.DefaultCountry), "default_currency": strings.TrimSpace(req.DefaultCurrency)}},
+	}
+	// 外观与 CDN 分组为可选提交（旧测试或外部表单只交 i18n/trade 时保持兼容）。
+	if status, err := h.attachAppearanceSaveInput(ctx, req, saveInputs); err != nil {
+		return nil, status, err
+	}
+	status, err := h.attachCDNSaveInput(ctx, req, saveInputs)
+	return saveInputs, status, err
+}
+
+func (h *AdminHandle) attachAppearanceSaveInput(ctx context.Context, req *sysconfigdto.SystemSaveReq, saveInputs map[string]saveGroupInput) (int, error) {
+	if !hasAppearanceInput(req) {
+		return 0, nil
+	}
+	aVals, verr := validateAppearanceInput(req)
+	if verr != nil {
+		return http.StatusBadRequest, verr
+	}
+	ver := req.AppearanceVersion
+	if ver <= 0 {
+		if ensurer, ok := h.svc.(appearanceEnsurer); ok {
+			if err := ensurer.EnsureAppearanceGroup(ctx); err != nil {
+				return http.StatusInternalServerError, err
+			}
+		}
+		ag, aerr := h.svc.GetGroup(ctx, groupAppearance)
+		if aerr != nil {
+			return http.StatusInternalServerError, aerr
+		}
+		ver = ag.Version
+	}
+	saveInputs[groupAppearance] = saveGroupInput{version: ver, values: aVals}
+	return 0, nil
+}
+
+func (h *AdminHandle) loadAppearanceGroup(ctx context.Context) sysconfigdto.GroupViewResp {
+	if ensurer, ok := h.svc.(appearanceEnsurer); ok {
+		_ = ensurer.EnsureAppearanceGroup(ctx)
+	}
+	g, err := h.svc.GetGroup(ctx, groupAppearance)
+	if err != nil || g == nil {
+		return sysconfigdto.GroupViewResp{Key: groupAppearance, Version: 0, Data: defaultAppearanceMap()}
+	}
+	data := defaultAppearanceMap()
+	for k, v := range g.Data {
+		if v != nil {
+			data[k] = v
+		}
+	}
+	return sysconfigdto.GroupViewResp{Key: g.Key, Version: g.Version, Data: data}
+}
+
+func hasAppearanceInput(req *sysconfigdto.SystemSaveReq) bool {
+	if req == nil {
+		return false
+	}
+	return req.AppearanceVersion > 0 ||
+		strings.TrimSpace(req.ThemeMode) != "" ||
+		strings.TrimSpace(req.ThemePalette) != "" ||
+		strings.TrimSpace(req.CustomPrimary) != "" ||
+		strings.TrimSpace(req.LoginPreset) != "" ||
+		strings.TrimSpace(req.LoginStyle) != "" ||
+		strings.TrimSpace(req.BrandDomain) != ""
+}
+
+func validateAppearanceInput(req *sysconfigdto.SystemSaveReq) (map[string]string, error) {
+	mode := strings.TrimSpace(req.ThemeMode)
+	if mode == "" {
+		mode = "light"
+	}
+	pal := strings.TrimSpace(req.ThemePalette)
+	if pal == "" {
+		pal = "mono"
+	}
+	customHex := strings.ToLower(strings.TrimSpace(req.CustomPrimary))
+	preset := strings.TrimSpace(req.LoginPreset)
+	if preset == "" {
+		preset = "orbit"
+	}
+	style := strings.TrimSpace(req.LoginStyle)
+	if style == "" {
+		style = "dither"
+	}
+	domain := strings.TrimSpace(req.BrandDomain)
+	if len([]rune(domain)) > 60 {
+		return nil, facing.WithStatus(facing.New(sysconfigenums.ErrInvalidParam), http.StatusBadRequest)
+	}
+	if !contains(appearanceModeValues, mode) ||
+		!contains(appearancePaletteValues, pal) ||
+		!contains(appearancePresetValues, preset) ||
+		!contains(appearanceStyleValues, style) ||
+		(customHex != "" && !appearanceHexPattern.MatchString(customHex)) ||
+		(pal == "custom" && customHex == "") {
+		return nil, facing.WithStatus(facing.New(sysconfigenums.ErrInvalidParam), http.StatusBadRequest)
+	}
+	return map[string]string{
+		"theme_mode":     mode,
+		"theme_palette":  pal,
+		"custom_primary": customHex,
+		"login_preset":   preset,
+		"login_style":    style,
+		"brand_domain":   domain,
+	}, nil
 }
 
 // loadGroup 是读取链路：页面数据里的 LoadErr 需要成品文案（JSON 出口取词）。

@@ -2,13 +2,16 @@ package builtin
 
 import (
 	"context"
+	"net/http"
 	"strconv"
 
 	"go_wp/pkg/auth"
 	"go_wp/pkg/casbin"
 	"go_wp/pkg/datarule"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
-
+	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -27,14 +30,18 @@ func DataRuleContextMiddleware() web.Middleware {
 
 		session, err := auth.GetUserSession(c.Request().Context(), userID)
 		if err != nil || session == nil {
-			logger.Scene("middleware").With("user_id", userID).With("err", err).Warn("会话读取失败，数据规则降级")
-			c.Next()
+			logger.Scene("middleware").With("user_id", userID).With("err", err).Warn("会话读取失败，数据规则拒绝放行（fail-closed）")
+			view.FailStatus(c, http.StatusServiceUnavailable, "datarule", facing.New(enums.ErrAuthUnavailable))
+			c.Abort()
 			return
 		}
 
 		roleCodes, roleErr := casbin.GetRoleCodesByUserID(strconv.FormatUint(userID, 10))
 		if roleErr != nil {
-			logger.Scene("middleware").With("user_id", userID).With("err", roleErr).Warn("角色读取失败，数据规则降级")
+			logger.Scene("middleware").With("user_id", userID).With("err", roleErr).Warn("角色读取失败，数据规则拒绝放行（fail-closed）")
+			view.FailStatus(c, http.StatusServiceUnavailable, "datarule", facing.New(enums.ErrAuthUnavailable))
+			c.Abort()
+			return
 		}
 
 		uc := &datarule.UserContext{

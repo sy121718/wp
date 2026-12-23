@@ -16,9 +16,25 @@ import (
 
 	"go_wp/pkg/cache"
 	"go_wp/pkg/utils/tree"
+	"go_wp/pkg/web/safepath"
 
 	"gorm.io/gorm"
 )
+
+func validateMenuLinks(path, externalURL string) error {
+	if p := strings.TrimSpace(path); p != "" {
+		if !safepath.IsSameOriginPath(p) {
+			return adminenums.Err(adminenums.MsgBadRequest)
+		}
+	}
+	if ext := strings.TrimSpace(externalURL); ext != "" {
+		lower := strings.ToLower(ext)
+		if !strings.HasPrefix(lower, "http://") && !strings.HasPrefix(lower, "https://") {
+			return adminenums.Err(adminenums.MsgBadRequest)
+		}
+	}
+	return nil
+}
 
 func (s *Service) MenuPage(ctx context.Context, page, limit int, keyword string) (*admindto.MenuPageResp, error) {
 	parents, err := s.mm.ListParentOptions(ctx)
@@ -224,6 +240,9 @@ func (s *Service) MenuDetail(ctx context.Context, req *admindto.MenuDetailReq) (
 }
 
 func (s *Service) MenuCreate(ctx context.Context, req *admindto.MenuCreateReq) error {
+	if err := validateMenuLinks(req.Path, req.ExternalURL); err != nil {
+		return err
+	}
 	if err := s.validatePermissionBinding(req.Type, req.PermissionCodes, ctx); err != nil {
 		return err
 	}
@@ -339,6 +358,9 @@ func (s *Service) MenuUpdate(ctx context.Context, req *admindto.MenuUpdateReq) e
 		}
 	}
 
+	if err := validateMenuLinks(req.Path, req.ExternalURL); err != nil {
+		return err
+	}
 	if err := s.validatePermissionBinding(req.Type, req.PermissionCodes, ctx); err != nil {
 		return err
 	}
@@ -556,18 +578,7 @@ func menuEntityToNode(m adminmodel.MenuEntity) admindto.MenuTreeNode {
 	}
 }
 
-func (s *Service) GetPermissionCodesByIDs(ctx context.Context, menuIDs []uint64) ([]string, error) {
-	byMenu, err := s.mm.ListPermissionCodesByMenuIDs(ctx, menuIDs)
-	if err != nil {
-		return nil, err
-	}
-	return flattenMenuPermissionCodes(byMenu), nil
-}
-
-// menuPermissionCodesTx 是 GetPermissionCodesByIDs 的事务版，供授予端在同一事务里取码。
-//
-// 授予端先锁菜单行，再要读「这些菜单现在挂哪些权限码」：非事务版读的是另一条连接，
-// 与本事务的锁不在同一个事务边界内，读到的是锁外面的状态。
+// menuPermissionCodesTx 在事务内读取这些菜单当前挂载的权限码，供授予端在同一事务里取码。
 func (s *Service) menuPermissionCodesTx(ctx context.Context, tx *gorm.DB, menuIDs []uint64) ([]string, error) {
 	byMenu, err := s.mm.ListPermissionCodesByMenuIDsTx(ctx, tx, menuIDs)
 	if err != nil {
@@ -695,14 +706,6 @@ func (s *Service) GetIDsByPermissionCodes(ctx context.Context, codes []string) (
 		ids = append(ids, m.ID)
 	}
 	return ids, nil
-}
-
-func (s *Service) CountByPermissionCodes(ctx context.Context, codes []string) (count int64, err error) {
-	ids, err := s.GetIDsByPermissionCodes(ctx, codes)
-	if err != nil {
-		return 0, err
-	}
-	return int64(len(ids)), nil
 }
 
 func (s *Service) BuildAuthorizedTree(ctx context.Context, codes []string) ([]admindto.MenuTreeNode, error) {

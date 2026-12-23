@@ -68,6 +68,8 @@ type AdminEditReq struct {
 	Phone  string `json:"phone" form:"phone" binding:"omitempty,max=20" validate:"omitempty,max=20"`
 	Email  string `form:"email" json:"email" binding:"omitempty,email_strict,max=100" validate:"omitempty,email_strict,max=100"`
 	Remark string `from:"remark" json:"remark" form:"remark"`
+	// OperatorID 是操作人（服务端注入，不接受客户端绑定）。
+	OperatorID uint64 `json:"-" form:"-"`
 }
 
 // AdminProfileUpdateReq 只覆盖本人可编辑字段，不含账号、角色与状态。

@@ -27,9 +27,6 @@ func (s *authzStub) IsSuperAdmin(context.Context, uint64) (bool, error) { return
 func (s *authzStub) GetRoleCodesByUserID(context.Context, uint64) ([]string, error) {
 	return nil, nil
 }
-func (s *authzStub) GetPermissionCodesByIDs(context.Context, []uint64) ([]string, error) {
-	return nil, nil
-}
 func (s *authzStub) ListByCodes(context.Context, []string) ([]admindto.PermBrief, error) {
 	return nil, nil
 }

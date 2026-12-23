@@ -3,14 +3,64 @@ package builtin
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"go_wp/pkg/middleware"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/web"
 )
+
+type sharedAssetETagEntry struct {
+	size    int64
+	modNano int64
+	hashHex string
+}
+
+var (
+	sharedAssetETagMu    sync.RWMutex
+	sharedAssetETagCache = make(map[string]sharedAssetETagEntry)
+)
+
+const sharedAssetETagCacheMax = 2048
+
+func cachedSharedAssetHash(filePath string) (string, bool) {
+	info, err := os.Stat(filePath)
+	if err != nil || info.IsDir() {
+		return "", false
+	}
+	size := info.Size()
+	modNano := info.ModTime().UnixNano()
+
+	sharedAssetETagMu.RLock()
+	if entry, ok := sharedAssetETagCache[filePath]; ok && entry.size == size && entry.modNano == modNano {
+		sharedAssetETagMu.RUnlock()
+		return entry.hashHex, true
+	}
+	sharedAssetETagMu.RUnlock()
+
+	data, err := os.ReadFile(filePath)
+	if err != nil {
+		return "", false
+	}
+	sum := sha256.Sum256(data)
+	hashHex := hex.EncodeToString(sum[:16])
+
+	sharedAssetETagMu.Lock()
+	if len(sharedAssetETagCache) >= sharedAssetETagCacheMax {
+		sharedAssetETagCache = make(map[string]sharedAssetETagEntry)
+	}
+	sharedAssetETagCache[filePath] = sharedAssetETagEntry{
+		size:    size,
+		modNano: modNano,
+		hashHex: hashHex,
+	}
+	sharedAssetETagMu.Unlock()
+	return hashHex, true
+}
 
 // 站点页面的缓存策略。
 //
@@ -27,12 +77,29 @@ const (
 	siteCacheControl = "public, max-age=60, stale-while-revalidate=300"
 )
 
-// SiteCacheMiddleware 给未受保护的站点页面加短缓存与弱 ETag。
-//
-// 只有命中合法公开产物（index.html 存在）时才下发 public 缓存与 ETag；
-// 未命中路径（404）与产物目录内被白名单拦截的请求一律不写 public 缓存。
-// ETag 直接由产物目录名（内容哈希）派生，带 gzip 预压缩伴生文件时追加 "-gz" 后缀。
+// SiteCacheControlHeader 生成公开静态页面的 Cache-Control 响应头。
+// edgeMaxAgeSec > 0 时追加 s-maxage=<秒>，让 Cloudflare/CDN 边缘节点按更长 TTL 缓存，
+// 同时浏览器仍保持 60 秒短缓存 + ETag 条件校验；受保护页面由 AccessGuard 先写 private, no-store。
+func SiteCacheControlHeader(edgeMaxAgeSec int) string {
+	if edgeMaxAgeSec <= 0 {
+		return siteCacheControl
+	}
+	return fmt.Sprintf("public, max-age=60, s-maxage=%d, stale-while-revalidate=300", edgeMaxAgeSec)
+}
+
+// SiteCacheMiddleware 给未受保护的站点页面加短缓存与弱 ETag（使用默认头，不下发 s-maxage）。
 func SiteCacheMiddleware() web.Middleware {
+	return SiteCacheMiddlewareWith(0)
+}
+
+// SiteCacheMiddlewareWith 给未受保护的站点页面加短缓存、可选边缘 s-maxage 与弱 ETag。
+func SiteCacheMiddlewareWith(edgeMaxAgeSec int) web.Middleware {
+	return SiteCacheMiddlewareWithProvider(func() int { return edgeMaxAgeSec })
+}
+
+// SiteCacheMiddlewareWithProvider 按运行期动态读取的 edgeMaxAgeSec 下发公开静态页缓存头，
+// 供后台系统设置保存后无需重启即时生效；受保护页面由 AccessGuard 先写 private, no-store，绝不覆盖。
+func SiteCacheMiddlewareWithProvider(edgeMaxAge func() int) web.Middleware {
 	return func(c *web.Ctx) {
 		if c.Request().Method != "GET" && c.Request().Method != "HEAD" {
 			c.Next()
@@ -68,8 +135,12 @@ func SiteCacheMiddleware() web.Middleware {
 				etag += "-gz"
 			}
 		}
+		edgeSec := 0
+		if edgeMaxAge != nil {
+			edgeSec = edgeMaxAge()
+		}
 		c.SetHeader("ETag", `W/"`+etag+`"`)
-		c.SetHeader("Cache-Control", siteCacheControl)
+		c.SetHeader("Cache-Control", SiteCacheControlHeader(edgeSec))
 		c.Next()
 	}
 }
@@ -77,8 +148,8 @@ func SiteCacheMiddleware() web.Middleware {
 // serveSharedAssetCache 给 /_assets/** 内容寻址资产下发一年 immutable 缓存与字节摘要 ETag，
 // 并在 If-None-Match 命中时短路 304（放在预压缩中间件之前，304 同样省掉压缩响应）。
 func serveSharedAssetCache(c *web.Ctx, target siteTarget) {
-	data, err := os.ReadFile(target.file)
-	if err != nil {
+	hashHex, ok := cachedSharedAssetHash(target.file)
+	if !ok {
 		c.Next()
 		return
 	}
@@ -88,8 +159,7 @@ func serveSharedAssetCache(c *web.Ctx, target siteTarget) {
 			suffix = "-gz"
 		}
 	}
-	sum := sha256.Sum256(data)
-	etag := `"` + hex.EncodeToString(sum[:16]) + suffix + `"`
+	etag := `"` + hashHex + suffix + `"`
 	h := c.Writer().Header()
 	h.Set("ETag", etag)
 	h.Set("Cache-Control", "public, max-age=31536000, immutable")

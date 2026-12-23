@@ -16,9 +16,6 @@ func (contextKeyAuthzStub) IsSuperAdmin(context.Context, uint64) (bool, error) {
 func (contextKeyAuthzStub) GetRoleCodesByUserID(context.Context, uint64) ([]string, error) {
 	return nil, nil
 }
-func (contextKeyAuthzStub) GetPermissionCodesByIDs(context.Context, []uint64) ([]string, error) {
-	return nil, nil
-}
 func (contextKeyAuthzStub) ListByCodes(context.Context, []string) ([]admindto.PermBrief, error) {
 	return nil, nil
 }

@@ -23,9 +23,6 @@ func (s *sidebarStub) IsSuperAdmin(context.Context, uint64) (bool, error) { retu
 func (s *sidebarStub) GetRoleCodesByUserID(context.Context, uint64) ([]string, error) {
 	return nil, nil
 }
-func (s *sidebarStub) GetPermissionCodesByIDs(context.Context, []uint64) ([]string, error) {
-	return nil, nil
-}
 func (s *sidebarStub) ListByCodes(context.Context, []string) ([]admindto.PermBrief, error) {
 	return nil, nil
 }

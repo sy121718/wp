@@ -312,6 +312,13 @@ func (s *Service) AdminEdit(ctx context.Context, req *admindto.AdminEditReq) (re
 		if len(locked) == 0 {
 			return adminenums.Err(adminenums.ErrAdminNotFound)
 		}
+		targetSuper, serr := s.IsSuperAdmin(ctx, req.Id)
+		if serr != nil {
+			return serr
+		}
+		if serr := s.requireSuperAdminForSensitiveTarget(ctx, req.OperatorID, targetSuper); serr != nil {
+			return serr
+		}
 
 		if emailExists, err := s.am.FieldExistsTxExcept(ctx, tx, "email", req.Email, req.Id); err != nil {
 			return err

@@ -398,6 +398,18 @@ func (m *AdminModel) ByIDsBasic(ctx context.Context, ids []uint64) ([]AdminBasic
 	return rows, err
 }
 
+// ListByIDs 按主键集合一次性读取管理员记录（供角色成员列表等批量回填，避免 N+1 查询）。
+func (m *AdminModel) ListByIDs(ctx context.Context, ids []uint64) ([]AdminEntity, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	var rows []AdminEntity
+	err := m.DB(ctx).
+		Where("id IN ?", ids).
+		Find(&rows).Error
+	return rows, err
+}
+
 // FilterActiveIDs 从给定主键集合中筛选处于启用状态的管理员 ID（升序去重）。
 func (m *AdminModel) FilterActiveIDs(ctx context.Context, ids []uint64) ([]uint64, error) {
 	if len(ids) == 0 {

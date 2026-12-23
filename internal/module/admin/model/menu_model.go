@@ -405,16 +405,6 @@ var menuUpdateColumns = []string{
 	"update_time",
 }
 
-// CountByParentIDTx 在调用方事务内数子节点。
-//
-// 与 CountByParentID 分开是因为删除端必须先锁父行、再在本事务里数子行：
-// 非事务版读的是另一条连接，看不到本事务的锁与未提交删改。
-func (m *MenuModel) CountByParentIDTx(ctx context.Context, tx *gorm.DB, parentID uint64) (int64, error) {
-	var count int64
-	err := tx.WithContext(ctx).Model(&MenuEntity{}).Where("parent_id = ? AND deleted_at IS NULL", parentID).Count(&count).Error
-	return count, err
-}
-
 // CountByParentIDsTx 在调用方事务内一次统计多个父节点的子节点数（批量删除消除逐 id 计数）。
 func (m *MenuModel) CountByParentIDsTx(ctx context.Context, tx *gorm.DB, parentIDs []uint64) (map[uint64]int64, error) {
 	out := make(map[uint64]int64, len(parentIDs))

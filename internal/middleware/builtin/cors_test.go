@@ -139,8 +139,8 @@ func TestOriginAllowed(t *testing.T) {
 			t.Fatalf("originAllowed(%q) = %v, want %v", tc.origin, got, tc.want)
 		}
 	}
-	if !originAllowed("https://any.example.com", []string{"*"}) {
-		t.Fatalf("白名单含 * 应允许任意来源")
+	if originAllowed("https://any.example.com", []string{"*"}) {
+		t.Fatalf("Allow-Credentials: true 场景禁止白名单 * 反射任意来源")
 	}
 }
 

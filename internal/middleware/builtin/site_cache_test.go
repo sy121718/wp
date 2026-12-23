@@ -136,3 +136,31 @@ func TestSiteCacheSkipsInternalMetadata(t *testing.T) {
 		t.Errorf("内部元数据不应写 public 缓存，得到 %q", got)
 	}
 }
+
+func TestSiteCacheMiddlewareWithEdgeMaxAge(t *testing.T) {
+	prepareActiveEntry(t, "shop", "edge789")
+	router := web.New(nil)
+	router.Use(SiteCacheMiddlewareWith(3600))
+	router.GET("/*path", func(c *web.Ctx) { c.String(http.StatusOK, "ok") })
+
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/shop", nil))
+	want := "public, max-age=60, s-maxage=3600, stale-while-revalidate=300"
+	if got := rec.Header().Get("Cache-Control"); got != want {
+		t.Fatalf("Cache-Control = %q，期望 %q", got, want)
+	}
+
+	// 受保护页面依然不会被 s-maxage 覆盖。
+	guarded := web.New(nil)
+	guarded.Use(func(c *web.Ctx) {
+		c.SetHeader("Cache-Control", "private, no-store")
+		c.Next()
+	}, SiteCacheMiddlewareWith(3600))
+	guarded.GET("/*path", func(c *web.Ctx) { c.String(http.StatusOK, "guarded") })
+
+	gRec := httptest.NewRecorder()
+	guarded.ServeHTTP(gRec, httptest.NewRequest(http.MethodGet, "/shop", nil))
+	if got := gRec.Header().Get("Cache-Control"); got != "private, no-store" {
+		t.Fatalf("受保护页面缓存头不应被覆盖: %q", got)
+	}
+}
