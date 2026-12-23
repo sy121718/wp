@@ -25,7 +25,7 @@ description: 编写 go_wp 后台页面与局部界面：声明式 <x-*> 部件�
    - 唯一 `hx-post`，带 `data-write`、`hx-target="find [data-write-result]"`、`hx-swap="innerHTML"`、`hx-sync="this:drop"`、`hx-disable="findAll button:not(:disabled)"`。
    - 失败只进 `[data-write-status]`；成功去向由模板 `next` / `reload` / `close` 声明，新建成功用 `{{createdLink(...)}}`。
    - 抽屉标题栏由 layout 统一提供，片段只放 `drawerOpen`/`drawerClose` 与根标记。
-5. **单站优先**：仅在 `len(.Projects) > 1` 时渲染站点工程下拉，单站用 hidden input 透传；空工程 GET 安全回退空态。
+5. **多站点上下文**：站点作用域页面按当前站点（`project`）显式隔离读写，列表筛选、写表单与按需 `<x-widget>` 一致透传当前站点参数；无站点时页面 GET 安全回退空态。
 6. **样式与 CSP 红线**：
    - 零内联样式（禁止 `style="..."` 与 `<style>`）；CSS 消费 `theme.css` 的 `--c-*` / `--sky-c-*` 令牌以适配亮/暗双主题。
    - 列宽与分栏用 `%` / `fr` / `clamp()`；`.data-table .col-actions` 固定 `width: 20%` 并允许操作按钮换行。
