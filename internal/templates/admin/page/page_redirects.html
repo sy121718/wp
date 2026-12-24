@@ -91,7 +91,7 @@
             {{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}
             <div data-write-result hidden></div>
             {{if canBulk && len(items) > 0}}
-            <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+            <div x-bulk-bar>
                 <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' danger></button>
             </div>
             {{end}}

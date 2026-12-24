@@ -177,17 +177,17 @@
             {* 状态字段仅进 JSON 请求体，刷新仍使用当前筛选 URL。 *}
             {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
             {{if len(rows) > 0}}
-            <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+            <div x-bulk-bar>
                 {* 目标状态靠按钮的 name/value 带（requestSubmit(submitter) 会保留它）；
                     解除锁定用 formaction 改投另一个端点，勾选状态与筛选字段照旧带上。 *}
                 {{if canBulkStatus}}
-                <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="1" :data-confirm='t("custBulkOnAsk", "批量启用选中的客户？")'>{{t("custBulkEnable", "批量启用")}}</button>
-                <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="0" :data-confirm='t("custBulkOffAsk", "批量停用选中的客户？")'>{{t("custBulkDisable", "批量停用")}}</button>
+                <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="1" :confirm='t("custBulkOnAsk", "批量启用选中的客户？")' t="custBulkEnable">批量启用</button>
+                <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="0" :confirm='t("custBulkOffAsk", "批量停用选中的客户？")' t="custBulkDisable">批量停用</button>
                 {{end}}
                 {{if canBulkUnlock}}
-                <button data-requires-js hidden type="submit" class="btn btn-sm" data-write-reload
+                <button x-bulk-btn type="submit" class="btn btn-sm" data-write-reload
                         formaction="/api/customer/bulk-unlock" data-write-target="#customers-bulk-result" data-write-swap="innerHTML"
-                        data-confirm="{{t("custBulkUnlAsk", "批量解除锁定选中的客户？")}}">{{t("custBulkUnl", "批量解除锁定")}}</button>
+                        :confirm='t("custBulkUnlAsk", "批量解除锁定选中的客户？")' t="custBulkUnl">批量解除锁定</button>
                 {{end}}
             </div>
             {{end}}

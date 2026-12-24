@@ -55,7 +55,7 @@
       <div id="mail-contacts-bulk-result" data-write-result></div>
       {{csrfField()}}
       {{if canBulk}}{{if len(.Contacts) > 0}}
-      <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+      <div x-bulk-bar>
         {{if canUpdateContact}}
         <select class="form-select" name="status" aria-label="{{ t("mlCtStTarget", "目标状态") }}" required>
           <option value="">{{ t("mlCtStPick", "（选择目标状态）") }}</option>
@@ -63,19 +63,19 @@
           <option value="pending">{{ t("mlMktStatusPend", "待确认") }}</option>
           <option value="unsubscribed">{{ t("mlMktStUnsub", "已退订") }}</option>
         </select>
-        <button type="submit" class="btn btn-sm" data-requires-js hidden :data-confirm='t("mlMktBulkStAsk", "把选中的联系人改为所选状态？改成「退订」会同时写入抑制名单，之后不会再被群发到。")'>{{t("mlMktBulkStSend", "批量改状态")}}</button>
+        <button x-bulk-btn type="submit" class="btn btn-sm" :confirm='t("mlMktBulkStAsk", "把选中的联系人改为所选状态？改成「退订」会同时写入抑制名单，之后不会再被群发到。")' t="mlMktBulkStSend">批量改状态</button>
         {{end}}
         {{if canDeleteContact}}
-        <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden data-write-reload
+        <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" data-write-reload
                 formaction="/api/mail/contact/delete" data-write-target="#mail-contacts-bulk-result" data-write-swap="innerHTML"
-                data-confirm="{{t("mlMktBulkDelAsk", "删除选中的联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。")}}">{{t("uiBulkDelete", "批量删除")}}</button>
+                :confirm='t("mlMktBulkDelAsk", "删除选中的联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。")' t="uiBulkDelete">批量删除</button>
         {{end}}
         {{if canTagContact}}
         <input class="form-input" type="text" name="add" :aria-label='t("mlMktBulkTagAdd", "加上标签")' :placeholder='t("mlBulkTagAddPh", "加上标签：vip,华南")'>
         <input class="form-input" type="text" name="remove" :aria-label='t("mlMktBulkTagRm", "去掉标签")' :placeholder='t("mlBulkTagDelPh", "去掉标签：vip")'>
-        <button type="submit" class="btn btn-sm" data-requires-js hidden data-write-reload
+        <button x-bulk-btn type="submit" class="btn btn-sm" data-write-reload
                 formaction="/api/mail/contact/tag" data-write-target="#mail-contacts-bulk-result" data-write-swap="innerHTML"
-                data-confirm="{{t("mlMktBulkTagAsk", "给选中的联系人打标签？填在「去掉」里的标签会从他们身上移除。")}}">{{t("mlBulkTagApply", "批量打标签")}}</button>
+                :confirm='t("mlMktBulkTagAsk", "给选中的联系人打标签？填在「去掉」里的标签会从他们身上移除。")' t="mlBulkTagApply">批量打标签</button>
         {{end}}
       </div>
       {{end}}{{end}}

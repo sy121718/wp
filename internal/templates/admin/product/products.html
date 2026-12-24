@@ -87,7 +87,7 @@
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             {{if canBulk && len(.Result.Items) > 0}}
-            <div x-bulk-bar :count='t("uiBulkSel", "已选 {n} 项")'>
+            <div x-bulk-bar>
                 {{if canUpdate}}
                 <select class="form-select" name="categoryIds" form="products-bulk-cat" aria-label="{{ t("pBulkCatTarget", "目标分类") }}">
                     <option value="">{{ t("pBulkCatClear", "清空分类") }}</option>
@@ -95,20 +95,20 @@
                     <option value="{{c.ID}}">{{c.Name}}</option>
                     {{end}}
                 </select>
-                <button type="submit" class="btn btn-sm" data-requires-js hidden
+                <button x-bulk-btn type="submit" class="btn btn-sm"
                         form="products-bulk-up"
-                        data-confirm="{{ t("pBulkPubAsk", "上架选中的商品？未配置 SKU 的会被拒绝。") }}">{{ t("pBulkPub", "批量上架") }}</button>
-                <button type="submit" class="btn btn-sm" data-requires-js hidden
+                        :confirm='t("pBulkPubAsk", "上架选中的商品？未配置 SKU 的会被拒绝。")' t="pBulkPub">批量上架</button>
+                <button x-bulk-btn type="submit" class="btn btn-sm"
                         form="products-bulk-down"
-                        data-confirm="{{ t("pBulkArchAsk", "下架选中的商品？") }}">{{ t("pBulkArch", "批量下架") }}</button>
-                <button type="submit" class="btn btn-sm" data-requires-js hidden
+                        :confirm='t("pBulkArchAsk", "下架选中的商品？")' t="pBulkArch">批量下架</button>
+                <button x-bulk-btn type="submit" class="btn btn-sm"
                         form="products-bulk-cat"
-                        data-confirm="{{ t("pBulkCatAsk", "把选中的商品改成上面选中的分类？") }}">{{ t("pBulkCat", "批量改分类") }}</button>
+                        :confirm='t("pBulkCatAsk", "把选中的商品改成上面选中的分类？")' t="pBulkCat">批量改分类</button>
                 {{end}}
                 {{if canBulkDelete}}
-                <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
+                <button x-bulk-btn type="submit" class="btn btn-sm btn-danger"
                         form="products-bulk-del"
-                        data-confirm="{{t("pBulkDelConfirm", "删除选中的商品及其全部变体？")}}" data-confirm-danger>{{ t("uiBulkDel", "批量删除") }}</button>
+                        :confirm='t("pBulkDelConfirm", "删除选中的商品及其全部变体？")' data-confirm-danger t="uiBulkDel">批量删除</button>
                 {{end}}
             </div>
             {{end}}

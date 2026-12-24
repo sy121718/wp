@@ -71,8 +71,8 @@
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         {{if len(orders) > 0}}
-        <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
-            <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger">{{ t("purBulkCan", "批量取消") }}</button>
+        <div x-bulk-bar>
+            <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t="purBulkCan">批量取消</button>
         </div>
         {{end}}
         {{end}}

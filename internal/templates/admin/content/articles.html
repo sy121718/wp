@@ -127,7 +127,7 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if canBulk && !.Empty}}
-        <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+        <div x-bulk-bar>
             {{if canUpdate}}
             <select class="form-select" name="categoryId" form="articles-bulk-cat" aria-label="{{ t("pBulkCatTarget", "目标分类") }}">
                 <option value="">{{ t("pBulkCatClear", "清空分类") }}</option>
@@ -137,17 +137,17 @@
                 {{end}}
                 {{end}}
             </select>
-            <button type="submit" form="articles-bulk-cat" class="btn btn-sm" data-requires-js hidden>{{ t("pBulkCat", "批量改分类") }}</button>
+            <button x-bulk-btn type="submit" form="articles-bulk-cat" class="btn btn-sm" t="pBulkCat">批量改分类</button>
             {{end}}
             {{if canBulkPublish}}
-            <button type="submit" class="btn btn-sm" data-requires-js hidden data-write-reload
+            <button x-bulk-btn type="submit" class="btn btn-sm" data-write-reload
                     formaction="/admin/articles/bulk-publish" data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
-                    data-confirm="{{ t("artBulkPubAsk", "发布选中的文章？已发布的会重新构建上线。") }}">{{ t("artBulkPub", "批量发布") }}</button>
+                    :confirm='t("artBulkPubAsk", "发布选中的文章？已发布的会重新构建上线。")' t="artBulkPub">批量发布</button>
             {{end}}
             {{if canBulkUnpublish}}
-            <button type="submit" class="btn btn-sm" data-requires-js hidden data-write-reload
+            <button x-bulk-btn type="submit" class="btn btn-sm" data-write-reload
                     formaction="/admin/articles/bulk-unpublish" data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
-                    data-confirm="{{ t("artBulkDraftAsk", "将选中的文章转为草稿并下线其已发布页面？") }}">{{ t("artBulkDraft", "批量转草稿") }}</button>
+                    :confirm='t("artBulkDraftAsk", "将选中的文章转为草稿并下线其已发布页面？")' t="artBulkDraft">批量转草稿</button>
             {{end}}
             {{if canDelete}}
             <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("artsBulkDelAsk", "删除选中的文章？引用它们的页面会在下次构建时失去内容。")' danger></button>

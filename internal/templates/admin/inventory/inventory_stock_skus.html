@@ -99,10 +99,10 @@
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{selectedProject}}">
         {{if len(rows) > 0}}
-        <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+        <div x-bulk-bar>
             <label class="sr-only" for="sk-bulk-alert">{{ t("invColAlert", "预警阈值") }}</label>
             <input class="form-input" id="sk-bulk-alert" type="number" name="alertThreshold" min="0" step="1" value="0" :aria-label='t("invColAlert", "预警阈值")'>
-            <button data-requires-js hidden type="submit" class="btn btn-sm btn-primary">{{ t("skuBulkAlert", "批量设置预警") }}</button>
+            <button x-bulk-btn type="submit" class="btn btn-sm btn-primary" t="skuBulkAlert">批量设置预警</button>
         </div>
         {{end}}
         {{end}}

@@ -137,7 +137,7 @@
             {{csrfField()}}
             {* 批量条只在有权限且有数据时渲染：空表或只读用户不出现。 *}
             {{if canBulk && len(orders) > 0}}
-            <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+            <div x-bulk-bar>
                 {{if canBulkStatus}}
                 <select class="form-select" name="toStatus" form="ord-bulk-status-form" aria-label="{{t("ordBulkTarget", "目标状态")}}">
                     {* 通用流转不允许完结，取消与退款各有独立用例（走通用入口必被拒绝）。 *}
@@ -154,17 +154,17 @@
                    toast 提示；它们的共同祖先在 list form 内，host 级 status 会被 closest('form')
                    过滤，不能在这里伪造一个“失败区”。成功片段仍换进结果区。 *}
                 {{if canBulkStatus}}
-                <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden
+                <button x-bulk-btn type="submit" class="btn btn-sm btn-primary"
                         form="ord-bulk-status-form"
-                        data-confirm="{{t("ordBulkConfirm", "确认批量流转订单？任一订单不允许流转时，整批都不会变更。")}}">{{t("ordBulkStatus", "批量流转")}}</button>
+                        :confirm='t("ordBulkConfirm", "确认批量流转订单？任一订单不允许流转时，整批都不会变更。")' t="ordBulkStatus">批量流转</button>
                 {{end}}
                 {{if canBulkCancel}}
-                <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
+                <button x-bulk-btn type="submit" class="btn btn-sm btn-danger"
                         form="ord-bulk-remark-form"
-                        data-confirm="{{t("ordBulkVoidAsk", "取消选中的订单？尚未发货的那部分库存会归还，已发货 / 已完成的会被跳过。")}}">{{t("ordBulkCancel", "批量取消")}}</button>
+                        :confirm='t("ordBulkVoidAsk", "取消选中的订单？尚未发货的那部分库存会归还，已发货 / 已完成的会被跳过。")' t="ordBulkCancel">批量取消</button>
                 {{end}}
                 {{if canBulkFinish}}
-                <button type="submit" class="btn btn-sm" data-requires-js hidden name="projectId" :value='selectedProject' :data-confirm='t("owBulkConfirm", "确认完结选中的订单？")'>{{t("owBulkFinish", "批量确认完结")}}</button>
+                <button x-bulk-btn type="submit" class="btn btn-sm" name="projectId" :value='selectedProject' :confirm='t("owBulkConfirm", "确认完结选中的订单？")' t="owBulkFinish">批量确认完结</button>
                 {{end}}
             </div>
             {{end}}

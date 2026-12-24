@@ -58,8 +58,8 @@
                 <p class="form-hint" data-write-status role="status" hidden></p>
 
                 {{if canBulk && len(.Result.Items) > 0}}
-                <div x-bulk-bar :count='t("uiBulkSel", "已选 {n} 项")'>
-                    <button type="submit" :data-confirm='t("attrBulkConfirm", "删除选中的属性组及其全部属性值？被商品引用的会被拒绝，其余照常删除。")' class="btn btn-sm btn-danger" data-requires-js hidden>{{t("uiBulkDel", "批量删除")}}</button>
+                <div x-bulk-bar>
+                    <button x-bulk-btn type="submit" :confirm='t("attrBulkConfirm", "删除选中的属性组及其全部属性值？被商品引用的会被拒绝，其余照常删除。")' class="btn btn-sm btn-danger" t="uiBulkDel">批量删除</button>
                 </div>
                 {{end}}
 

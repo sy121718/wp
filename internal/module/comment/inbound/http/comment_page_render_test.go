@@ -135,8 +135,8 @@ func TestCommentsPageRendersRows(t *testing.T) {
 		`data-list-bulk`,
 
 		`data-write-result`,
-		`name="status" value="approved" data-requires-js hidden`,
-		`name="status" value="rejected" data-requires-js hidden`,
+		`name="status" value="approved"`,
+		`name="status" value="rejected"`,
 		`data-write-status role="status"`, `name="projectId" value="p-1"`,
 		`name="ids" value="12"`,
 		`meta name="csrf-token"`,

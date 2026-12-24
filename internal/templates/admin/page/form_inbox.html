@@ -68,13 +68,13 @@
         <p class="form-hint" data-write-status role="status" hidden></p>
         {{end}}
         {{if canBulk && len(box.Rows) > 0}}
-        <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+        <div x-bulk-bar>
             {{if canUpdate}}
-            <button type="submit" name="status" value="handled" class="btn btn-sm btn-primary" data-requires-js hidden :data-confirm='t("formBulkDoneAsk", "把选中的表单收件标记为已处理？")'>{{t("formBulkDone", "标记已处理")}}</button>
-            <button type="submit" name="status" value="read" class="btn btn-sm" data-requires-js hidden :data-confirm='t("formBulkReadAsk", "把选中的表单收件标记为已读？")'>{{t("formBulkRead", "标记已读")}}</button>
+            <button x-bulk-btn type="submit" name="status" value="handled" class="btn btn-sm btn-primary" :confirm='t("formBulkDoneAsk", "把选中的表单收件标记为已处理？")' t="formBulkDone">标记已处理</button>
+            <button x-bulk-btn type="submit" name="status" value="read" class="btn btn-sm" :confirm='t("formBulkReadAsk", "把选中的表单收件标记为已读？")' t="formBulkRead">标记已读</button>
             {{end}}
             {{if canDelete}}
-            <button type="submit" form="inbox-bulk-del" class="btn btn-sm btn-danger" data-requires-js hidden>{{t("uiBulkDelete", "批量删除")}}</button>
+            <button x-bulk-btn type="submit" form="inbox-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDelete">批量删除</button>
             {{end}}
         </div>
         {{end}}

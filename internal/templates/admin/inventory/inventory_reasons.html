@@ -47,13 +47,13 @@
         <form id="reasons-bulk-form" data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/reasons/bulk-status?%s", (.ListQuery))) }}" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}<input type="hidden" name="projectId" value="{{selectedProject}}">
         {{if len(.Reasons) > 0}}
-        <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+        <div x-bulk-bar>
             {{if canUpdate}}
-            <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="active">{{ t("invWhyEnable", "启用") }}</button>
-            <button data-requires-js hidden type="submit" class="btn btn-sm" name="status" value="disabled">{{ t("invWhyDisable", "停用") }}</button>
+            <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="active" t="invWhyEnable">启用</button>
+            <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="disabled" t="invWhyDisable">停用</button>
             {{end}}
             {{if canDelete}}
-            <button data-requires-js hidden type="submit" form="reasons-bulk-del" class="btn btn-sm btn-danger">{{ t("uiBulkDel", "批量删除") }}</button>
+            <button x-bulk-btn type="submit" form="reasons-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDel">批量删除</button>
             {{end}}
         </div>
         {{end}}

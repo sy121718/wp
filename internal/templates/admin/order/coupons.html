@@ -92,7 +92,7 @@
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             {* 批量条只在有权限且有数据时渲染：空表或只读用户不出现。 *}
             {{if canBulk && len(coupons) > 0}}
-            <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+            <div x-bulk-bar>
                 {{if canUpdate}}
                 <select class="form-select" name="status" form="cp-bulk-toggle-form" aria-label="{{t("cpnBulkTarget", "目标状态")}}">
                     <option value="1">{{t("cpnFormEnabled", "启用")}}</option>
@@ -100,14 +100,14 @@
                 </select>
                 {* 批量启停与批量删除的端点不同：各自一个表单承载字段，提交表单用 data-write-include
                    把勾选行所在的列表表单一起带上。 *}
-                <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden
+                <button x-bulk-btn type="submit" class="btn btn-sm btn-primary"
                         form="cp-bulk-toggle-form"
-                        data-confirm="{{t("cpnBulkFlipAsk", "把选中的优惠码改成上面选的状态？")}}">{{t("cpnBulkToggle", "批量启停")}}</button>
+                        :confirm='t("cpnBulkFlipAsk", "把选中的优惠码改成上面选的状态？")' t="cpnBulkToggle">批量启停</button>
                 {{end}}
                 {{if canDelete}}
-                <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden
+                <button x-bulk-btn type="submit" class="btn btn-sm btn-danger"
                         form="cp-bulk-delete-form"
-                        data-confirm="{{t("cpnBulkDelAsk", "删除选中的优惠码？有核销记录的会被拒绝（请改用停用），其余照常删除。")}}">{{t("cpnBulkDelete", "批量删除")}}</button>
+                        :confirm='t("cpnBulkDelAsk", "删除选中的优惠码？有核销记录的会被拒绝（请改用停用），其余照常删除。")' t="cpnBulkDelete">批量删除</button>
                 {{end}}
             </div>
             {{end}}

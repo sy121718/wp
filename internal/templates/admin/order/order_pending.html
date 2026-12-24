@@ -35,7 +35,7 @@
         {{csrfField()}}
         <input type="hidden" name="projectId" value="{{project}}">
         {{if .CanBulkFinish}}
-        <div x-bulk-bar :count='t("owBulkCount", "已选 {n} 项")'>
+        <div x-bulk-bar>
         <button x-bulk-btn type="submit" :label='t("owBulkFinish", "批量确认完结")' :confirm='t("owBulkConfirm", "确认完结选中的订单？")'></button>
         </div>
         {{end}}

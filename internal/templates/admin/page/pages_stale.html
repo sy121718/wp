@@ -53,7 +53,7 @@
             {{csrfField()}}
             <div data-write-result hidden></div>
             {{if canBulk}}
-            <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
+            <div x-bulk-bar>
                 <button x-bulk-btn type="submit" :label='t("pgStaleBulkBtn", "重建选中")' :confirm='t("pgStaleBulkAsk", "重建选中的待重建页面？")'></button>
             </div>
             {{end}}
