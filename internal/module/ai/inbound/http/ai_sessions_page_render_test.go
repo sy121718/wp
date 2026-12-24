@@ -209,8 +209,8 @@ func newAISessionsPageTestRouterWithAccess(t *testing.T, svc sessionServicePort,
 	handle := NewHandle(nil, AIPagePorts{SessionPort: svc, Providers: providers})
 
 	aiRoutes := router.Scene(aiErrScene)
-	aiRoutes.GET("/admin/ai/sessions", handle.SessionsPage).Page(SessionsPageTemplate)
-	aiRoutes.GET("/admin/ai/providers", handle.ProvidersPage).Page(ProvidersPageTemplate)
+	aiRoutes.GET("/admin/ai/sessions", handle.SessionsPage)
+	aiRoutes.GET("/admin/ai/providers", handle.ProvidersPage)
 	if err := router.Group("/admin/ai").BindViews(); err != nil {
 		t.Fatal(err)
 	}

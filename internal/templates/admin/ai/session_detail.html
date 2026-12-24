@@ -1,3 +1,5 @@
+{* @route GET /admin/ai/sessions/detail *}
+{* @route GET /admin/my/ai-sessions/detail *}
 {* admin/ai/session_detail.html — AI 会话独立详情：只读事实 + 事件时间线。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("aiDetailTitle", "会话详情")}} #{{.Detail.ID}}{{end}}

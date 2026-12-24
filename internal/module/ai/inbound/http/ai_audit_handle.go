@@ -10,8 +10,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// AuditPageTemplate 是工具调用审计页的整页模板。
-const AuditPageTemplate = "admin/ai/audit.html"
 
 // AuditPage 渲染工具调用审计页（/admin/ai/audit）。
 func (h *Handle) AuditPage(c *web.Ctx) (any, error) {

@@ -101,8 +101,8 @@ func newAIToolCallAuditRouter(t *testing.T, stub *aiToolCallAuditStub, userID in
 	})
 
 	pageHandle := NewHandle(nil, AIPagePorts{Sessions: svc})
-	router.GET("/admin/ai/audit", pageHandle.AuditPage).Page(AuditPageTemplate)
-	router.GET("/admin/my/ai-audit", pageHandle.MyAuditPage).Page(AuditPageTemplate)
+	router.GET("/admin/ai/audit", pageHandle.AuditPage)
+	router.GET("/admin/my/ai-audit", pageHandle.MyAuditPage)
 
 	apiHandle := NewToolCallAuditHandle(svc)
 	router.JSON().GET("/api/ai/toolcall/list", apiHandle.List)

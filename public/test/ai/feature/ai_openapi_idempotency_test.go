@@ -183,8 +183,8 @@ func TestAISessionPagesTrustAuthenticatedOwner(t *testing.T) {
 	view.InstallOnRouter(r)
 	var uid int64 = 101
 	r.Use(func(c *web.Ctx) { jet.AttachScope(c); c.Set("user_id", uid); c.Next() })
-	r.GET("/admin/ai/sessions/detail", h.SessionDetailPage).Page(aihttp.SessionDetailPageTemplate)
-	r.GET("/admin/my/ai-sessions/detail", h.MySessionDetailPage).Page(aihttp.SessionDetailPageTemplate)
+	r.GET("/admin/ai/sessions/detail", h.SessionDetailPage)
+	r.GET("/admin/my/ai-sessions/detail", h.MySessionDetailPage)
 	if err := r.Group("/admin/ai").BindViews(); err != nil {
 		t.Fatal(err)
 	}

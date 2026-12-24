@@ -21,17 +21,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-// SessionsPageTemplate 是 AI 会话页的整页模板。
-const SessionsPageTemplate = "admin/ai/sessions.html"
-
-// ProvidersPageTemplate 是 AI 模型配置页的整页模板。
-const ProvidersPageTemplate = "admin/ai/providers.html"
-
-// OverviewPageTemplate 是 AI 用量概览页模板：统计卡 + Token 趋势，点击跳会话列表并带筛选。
-const OverviewPageTemplate = "admin/ai/overview.html"
-
-// SessionDetailPageTemplate 是 AI 会话独立详情页模板。
-const SessionDetailPageTemplate = "admin/ai/session_detail.html"
 
 const (
 	sessionPageSize = 20
