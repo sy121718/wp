@@ -234,15 +234,10 @@ func TestSysConfigDiagnosticsCaptureRequiresIsAdmin(t *testing.T) {
 		return uid == 1, nil
 	})
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.JSON().POST("/as-normal", func(c *web.Ctx) {
-		c.Set("user_id", int64(2))
-		h.DiagnosticsCapture(c)
-	})
-	engine.JSON().POST("/as-super", func(c *web.Ctx) {
-		c.Set("user_id", int64(1))
-		h.DiagnosticsCapture(c)
-	})
+	engine.Scene("sysconfig").JSON().POST("/as-normal", func(c *web.Ctx) { c.Set("user_id", int64(2)); c.Next() }, h.DiagnosticsCapture)
+	engine.Scene("sysconfig").JSON().POST("/as-super", func(c *web.Ctx) { c.Set("user_id", int64(1)); c.Next() }, h.DiagnosticsCapture)
 
 	recDeny := httptest.NewRecorder()
 	engine.ServeHTTP(recDeny, httptest.NewRequest(http.MethodPost, "/as-normal", nil))

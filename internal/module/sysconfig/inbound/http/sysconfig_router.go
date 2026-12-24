@@ -63,13 +63,14 @@ func (m *SysConfigModule) Setup() {
 		group.Fragment().POST("/system/save", h.APISystemSave)
 	}
 	if p.AdminPages != nil {
-		p.AdminPages.GET("/system", mw.PageAuthz("/api/sysconfig/get"), h.SystemPage).Name("admin.sysconfig.system")
-		p.AdminPages.GET("/system/diagnostics", mw.PageAuthz("/admin/system/diagnostics"), h.DiagnosticsPage).Name("admin.sysconfig.systemDiagnostics")
-		p.AdminPages.JSON().POST("/system/diagnostics/capture", mw.CasbinMiddlewareForPathAs("/admin/system/diagnostics", http.MethodGet), h.DiagnosticsCapture).Name("admin.sysconfig.systemDiagnosticsCapture")
+		adminPages := p.AdminPages.Scene("sysconfig")
+		adminPages.GET("/system", mw.PageAuthz("/api/sysconfig/get"), h.SystemPage).Name("admin.sysconfig.system")
+		adminPages.GET("/system/diagnostics", mw.PageAuthz("/admin/system/diagnostics"), h.DiagnosticsPage).Name("admin.sysconfig.systemDiagnostics")
+		adminPages.JSON().POST("/system/diagnostics/capture", mw.CasbinMiddlewareForPathAs("/admin/system/diagnostics", http.MethodGet), h.DiagnosticsCapture).Name("admin.sysconfig.systemDiagnosticsCapture")
 		// 组件陈列页是开发工具：release 模式不注册，生产环境不存在该入口。
 		if mw.DevMode() {
-			p.AdminPages.GET("/dev/ui-kit", mw.PageAuthz("/admin/dev/ui-kit"), h.UIKitPage).Name("admin.sysconfig.devUiKit")
-			p.AdminPages.GET("/dev/ui-kit/stream", mw.PageAuthz("/admin/dev/ui-kit/stream"), h.UIKitStream).Name("admin.sysconfig.devUiKitStream")
+			adminPages.GET("/dev/ui-kit", mw.PageAuthz("/admin/dev/ui-kit"), h.UIKitPage).Name("admin.sysconfig.devUiKit")
+			adminPages.GET("/dev/ui-kit/stream", mw.PageAuthz("/admin/dev/ui-kit/stream"), h.UIKitStream).Name("admin.sysconfig.devUiKitStream")
 		}
 	}
 }

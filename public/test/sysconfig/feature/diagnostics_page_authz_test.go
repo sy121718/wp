@@ -82,7 +82,7 @@ func TestDiagnosticsPageAuthz(t *testing.T) {
 			handle := sysconfighttp.NewAdminHandle(svc, runstat.New(runstat.Deps{
 				DB: func() (*gorm.DB, error) { return db, nil },
 			}))
-			adminPages.GET("/system/diagnostics", mw.PageAuthz("/admin/system/diagnostics"), handle.DiagnosticsPage)
+			adminPages.Scene("sysconfig").Page().GET("/system/diagnostics", mw.PageAuthz("/admin/system/diagnostics"), handle.DiagnosticsPage)
 		},
 	})
 	if err != nil {

@@ -32,10 +32,11 @@ func serveDiagnostics(t *testing.T, handle *sysconfighttp.AdminHandle) *httptest
 	t.Helper()
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.GET("/admin/system/diagnostics", handle.DiagnosticsPage)
+	engine.Scene("sysconfig").Page().GET("/admin/system/diagnostics", handle.DiagnosticsPage)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/system/diagnostics", nil))
@@ -154,25 +155,20 @@ func TestDiagnosticsFlightRecorderSectionAndCapture(t *testing.T) {
 	})
 
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
-	engine.JSON().POST("/admin/system/diagnostics/capture", handle.DiagnosticsCapture)
+	engine.Scene("sysconfig").JSON().POST("/admin/system/diagnostics/capture", handle.DiagnosticsCapture)
 
 	reqEditor := httptest.NewRequest(http.MethodPost, "/admin/system/diagnostics/capture", nil)
 	engine.ServeHTTP(httptest.NewRecorder(), reqEditor) // 未登录 userID=0 应拒绝
 	recEditor := httptest.NewRecorder()
-	engine.JSON().POST("/as-editor", func(c *web.Ctx) {
-		c.Set("user_id", int64(2))
-		handle.DiagnosticsCapture(c)
-	})
+	engine.Scene("sysconfig").JSON().POST("/as-editor", func(c *web.Ctx) { c.Set("user_id", int64(2)); c.Next() }, handle.DiagnosticsCapture)
 	engine.ServeHTTP(recEditor, httptest.NewRequest(http.MethodPost, "/as-editor", nil))
 	if recEditor.Code != http.StatusForbidden {
 		t.Fatalf("非超管抓拍应返回 403，实际 %d", recEditor.Code)
 	}
 
-	engine.JSON().POST("/as-superadmin", func(c *web.Ctx) {
-		c.Set("user_id", int64(1))
-		handle.DiagnosticsCapture(c)
-	})
+	engine.Scene("sysconfig").JSON().POST("/as-superadmin", func(c *web.Ctx) { c.Set("user_id", int64(1)); c.Next() }, handle.DiagnosticsCapture)
 	recOK := httptest.NewRecorder()
 	engine.ServeHTTP(recOK, httptest.NewRequest(http.MethodPost, "/as-superadmin", nil))
 	if recOK.Code != http.StatusOK {
