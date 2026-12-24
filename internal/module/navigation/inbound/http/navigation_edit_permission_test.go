@@ -47,7 +47,7 @@ func TestNavigationEditUsesPostUpdatePermission(t *testing.T) {
 	handle := navigationhttp.NewHandle(svc, projectcontract.ProjectService(nil), nil)
 	pages.GET("/navigations/edit",
 		mw.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
-		handle.NavigationEditPage).Page(navigationhttp.NavigationEditPageTemplate)
+		handle.NavigationEditPage)
 	if err := r.Group("/admin/navigations/edit").BindViews(); err != nil {
 		t.Fatal(err)
 	}

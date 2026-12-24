@@ -30,7 +30,7 @@ func renderNavigationsPage(t *testing.T, page func(*web.Ctx) (any, error), proje
 	pageview.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.GET("/admin/navigations", page).Page(navigationhttp.NavigationsPageTemplate)
+	router.GET("/admin/navigations", page)
 	if err := router.Group("/admin/navigations").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func renderNavigationNewPage(t *testing.T, page func(*web.Ctx) (any, error), pro
 	pageview.InstallOnRouter(router)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.GET("/admin/navigations/new", page).Page(navigationhttp.NavigationsNewPageTemplate)
+	router.GET("/admin/navigations/new", page)
 	if err := router.Group("/admin/navigations/new").BindViews(); err != nil {
 		t.Fatal(err)
 	}

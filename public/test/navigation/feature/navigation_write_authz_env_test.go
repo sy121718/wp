@@ -125,11 +125,11 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 
 			blocks := blockservice.NewService(db, projects, nil)
 			navPage := navigationhttp.NewHandle(navSvc, projects, blocks)
-			adminPages.GET("/navigations", mw.PageAuthz("/api/navigation/list"), navPage.NavigationsPage).Page(navigationhttp.NavigationsPageTemplate)
+			adminPages.GET("/navigations", mw.PageAuthz("/api/navigation/list"), navPage.NavigationsPage)
 			adminPages.GET("/navigations/new", mw.CasbinMiddlewareForPathAs("/api/navigation/create", http.MethodPost),
-				navPage.NavigationNewPage).Page(navigationhttp.NavigationsNewPageTemplate)
+				navPage.NavigationNewPage)
 			adminPages.GET("/navigations/edit", mw.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
-				navPage.NavigationEditPage).Page(navigationhttp.NavigationEditPageTemplate)
+				navPage.NavigationEditPage)
 			if err := adminPages.Group("/navigations").BindViews(); err != nil {
 				t.Fatalf("BindViews 失败: %v", err)
 			}

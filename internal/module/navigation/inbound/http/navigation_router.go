@@ -135,15 +135,15 @@ func setupNavigationPages(adminPages *web.Router, navigations navigationcontract
 	pageHandle.l10n = l10nEditor
 	adminPages.GET("/navigations",
 		mw.PageAuthz("/api/navigation/list"),
-		pageHandle.NavigationsPage).Page(NavigationsPageTemplate).Name("admin.navigation.navigations")
+		pageHandle.NavigationsPage).Name("admin.navigation.navigations")
 
 	adminPages.GET("/navigations/new",
 		mw.CasbinMiddlewareForPathAs("/api/navigation/create", http.MethodPost),
-		pageHandle.NavigationNewPage).Page(NavigationsNewPageTemplate).Name("admin.navigation.navigationsNew")
+		pageHandle.NavigationNewPage).Name("admin.navigation.navigationsNew")
 
 	adminPages.GET("/navigations/edit",
 		mw.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
-		pageHandle.NavigationEditPage).Page(NavigationEditPageTemplate).Name("admin.navigation.navigationsEdit")
+		pageHandle.NavigationEditPage).Name("admin.navigation.navigationsEdit")
 
 	// 这三个是抽屉内的局部写：失败只进宿主声明的错误区（HTML 片段），
 	// 不整页跳转、不返回 JSON，状态码保留真实语义。

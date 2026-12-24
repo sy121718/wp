@@ -62,7 +62,7 @@ func TestNavigationAndCoreFormUseSharedSelect(t *testing.T) {
 			c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/navigations/edit", nil))
 			c.Request().Header.Set("Accept-Language", "en-US")
 			viewjet.AttachScope(c)
-			view.RenderPage(c, navhttp.NavigationEditPageTemplate, &navdto.NavigationEditPageResp{
+			view.RenderPage(c, "admin/navigation/navigation_edit.html", &navdto.NavigationEditPageResp{
 				Echo: navdto.NavigationEditEcho{
 					ID: "68aa3641-64aa-4000-a000-000000000002", ProjectID: projectID, Kind: "header", Title: "Guide", Path: "/guide", Target: nav.Value, UpdatedAt: "2026-11-19T12:00:00Z",
 				},

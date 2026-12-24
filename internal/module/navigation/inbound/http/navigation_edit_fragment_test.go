@@ -91,7 +91,7 @@ func editRouter(t *testing.T, h *Handle) *web.Router {
 		}
 		c.Next()
 	})
-	r.GET("/admin/navigations/edit", h.NavigationEditPage).Page(NavigationEditPageTemplate)
+	r.GET("/admin/navigations/edit", h.NavigationEditPage)
 	if err := r.Group("/admin/navigations/edit").BindViews(); err != nil {
 		t.Fatal(err)
 	}
