@@ -37,6 +37,8 @@
         root: HTMLElement;
         trigger: HTMLButtonElement;
         pop: HTMLDivElement;
+        from: HTMLInputElement;
+        to: HTMLInputElement;
         open(): void;
         close(): void;
         reload(): void;
@@ -201,27 +203,55 @@
         openRoot = except || null;
     }
 
-    function ensureId(el: HTMLElement, prefix: string): string {
-        if (!el.id) { el.id = prefix + (++nextId); }
-        return el.id;
+    // 保留模板的快捷栏占位。深克隆会复制整个弹层，重挂时也能把按钮归还给原来的位置。
+    function restorePresets(root: HTMLElement, pop: HTMLElement): void {
+        const box = root.querySelector<HTMLElement>('[data-wb-presets]');
+        const presets = pop.querySelector<HTMLElement>('.wbd-presets');
+        if (!box || box.childElementCount || !presets) return;
+        presets.querySelectorAll('[data-preset]').forEach(button => {
+            button.classList.remove('is-active');
+            button.removeAttribute('aria-pressed');
+        });
+        box.append(...Array.from(presets.childNodes));
     }
 
-    // ---- 增强 ----
+    // 原始属性伴随节点，克隆的控件销毁时也能还原原生输入。
+    function restoreNative(root: HTMLElement): void {
+        root.querySelectorAll<HTMLInputElement>('input.wbd-native').forEach(input => {
+            input.classList.remove('wbd-native');
+            for (const attr of ['tabindex', 'aria-hidden']) {
+                const saved = 'data-wbd-' + attr;
+                const value = input.getAttribute(saved);
+                if (value === null) input.removeAttribute(attr);
+                else input.setAttribute(attr, value);
+                input.removeAttribute(saved);
+            }
+        });
+        root.querySelectorAll('[data-wbd-label]').forEach(label => {
+            label.removeAttribute('id');
+            label.removeAttribute('data-wbd-label');
+        });
+        root.querySelectorAll('[data-wbd-separator]').forEach(separator => {
+            separator.removeAttribute('hidden');
+            separator.removeAttribute('data-wbd-separator');
+        });
+        root.classList.remove('wbd', OPEN_CLASS);
+    }
 
     function enhance(root: HTMLElement): DaterangeInstance | null {
         var inputs = root.querySelectorAll<HTMLInputElement>('input[type="date"]');
-        // 结构不完整（不是「区间」形态）时不接管：原生控件留在原地继续可用，属优雅退化。
-        if (inputs.length < 2) { return null; }
-
         var previous = instances.get(root);
-        if (previous && root.contains(previous.trigger)) { return previous; }
-        if (previous) { previous.destroy(); }
-        // morph / clone 会复制外观但不复制监听器：清掉残留的自绘部分再重建。
-        WBUI.each(Array.prototype.slice.call(root.children) as HTMLElement[], function (child: HTMLElement) {
-            if (child.classList && (child.classList.contains('wbd-trigger') || child.classList.contains('wbd-pop'))) {
-                root.removeChild(child);
-            }
-        });
+        if (previous && root.contains(previous.trigger) && root.contains(previous.pop)
+            && previous.from === inputs[0] && previous.to === inputs[1]) return previous;
+        if (previous) previous.destroy();
+        if (root.classList.contains('wbd')) {
+            root.querySelectorAll<HTMLElement>(':scope > .wbd-trigger, :scope > .wbd-pop').forEach(child => {
+                if (child.classList.contains('wbd-pop')) restorePresets(root, child);
+                child.remove();
+            });
+            restoreNative(root);
+        }
+        if (inputs.length < 2) return null;
 
         var from = inputs[0];
         var to = inputs[1];
@@ -229,13 +259,20 @@
         // 视觉隐藏原生框（不是 display:none）：label[for] 的点击转焦仍在，由下面的 focus
         // 转发交给可见触发器；表单提交、name/value 完全不受影响。
         WBUI.each([from, to], function (input: HTMLInputElement) {
+            for (const attr of ['tabindex', 'aria-hidden']) {
+                const original = input.getAttribute(attr);
+                if (original !== null) input.setAttribute('data-wbd-' + attr, original);
+            }
             input.classList.add('wbd-native');
             input.setAttribute('tabindex', '-1');
             input.setAttribute('aria-hidden', 'true');
         });
         // 无 JS 时两个原生框之间的「~」分隔符：接管后由触发器里的「至」表达，这里收起来。
         WBUI.each(root.children as HTMLCollectionOf<HTMLElement>, function (child: HTMLElement) {
-            if (child.hasAttribute && child.hasAttribute('data-wb-sep-toggle')) { child.hidden = true; }
+            if (!child.hidden && child.hasAttribute('data-wb-sep-toggle')) {
+                child.setAttribute('data-wbd-separator', '');
+                child.hidden = true;
+            }
         });
         root.classList.add('wbd');
 
@@ -244,7 +281,13 @@
         var presetInput = root.querySelector<HTMLInputElement>('[data-wb-preset-value]');
 
         var labelIds: string[] = [];
-        WBUI.each(root.querySelectorAll<HTMLLabelElement>('label'), function (lab: HTMLLabelElement) { labelIds.push(ensureId(lab, 'wbd-label-')); });
+        root.querySelectorAll('label').forEach(label => {
+            if (!label.id) {
+                label.id = 'wbd-label-' + (++nextId);
+                label.setAttribute('data-wbd-label', '');
+            }
+            labelIds.push(label.id);
+        });
 
         var trigger = document.createElement('button');
         trigger.type = 'button';
@@ -279,7 +322,6 @@
             presets = document.createElement('div');
             presets.className = 'wbd-presets';
             while (presetBox.firstChild) { presets.appendChild(presetBox.firstChild); }
-            presetBox.parentNode!.removeChild(presetBox);
             pop.appendChild(presets);
         }
 
@@ -307,7 +349,7 @@
         }
 
         // 触发器插在两个原生框之前（它们已视觉隐藏）：视觉顺序是「值 → 提交 → 重置」。
-        root.insertBefore(trigger, from);
+        root.insertBefore(trigger, from.parentNode === root ? from : root.firstChild);
         root.appendChild(pop);
 
         var state: DaterangeState = {
@@ -537,7 +579,7 @@
         }
 
         function open(): void {
-            if (from.disabled || to.disabled) { return; }
+            if (signal.aborted || from.disabled || to.disabled) { return; }
             if (WBUI.select && WBUI.select.closeAll) { WBUI.select.closeAll(); }
             closeAll(root);
             state.hover = null;
@@ -555,6 +597,7 @@
         }
 
         function close(): void {
+            if (signal.aborted) return;
             pop.hidden = true;
             root.classList.remove(OPEN_CLASS);
             trigger.setAttribute('aria-expanded', 'false');
@@ -568,7 +611,7 @@
         var syncing = false;
 
         function reload(): void {
-            if (syncing) { return; }
+            if (signal.aborted || syncing) { return; }
             state.start = parseISO(from.value);
             state.end = parseISO(to.value);
             if (state.start && state.end && compare(state.end, state.start) < 0) {
@@ -633,9 +676,11 @@
 
         // ---- 事件 ----
 
+        const listeners = new AbortController();
+        const signal = listeners.signal;
         trigger.addEventListener('click', function () {
             if (opened) { close(); } else { open(); }
-        });
+        }, { signal });
 
         trigger.addEventListener('keydown', function (e) {
             if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
@@ -645,16 +690,16 @@
                 e.preventDefault();
                 close();
             }
-        });
+        }, { signal });
 
         function onTriggerFocus() {
             // label[for] 点击会把焦点交给视觉隐藏的原生 label 关联框，转给可见触发器。
             trigger.focus();
         }
-        from.addEventListener('focus', onTriggerFocus);
-        to.addEventListener('focus', onTriggerFocus);
-        from.addEventListener('change', reload);
-        to.addEventListener('change', reload);
+        from.addEventListener('focus', onTriggerFocus, { signal });
+        to.addEventListener('focus', onTriggerFocus, { signal });
+        from.addEventListener('change', reload, { signal });
+        to.addEventListener('change', reload, { signal });
 
         if (presets) {
             presets.addEventListener('click', function (e) {
@@ -672,7 +717,7 @@
                 close();
                 trigger.focus();
                 emitCommit();
-            });
+            }, { signal });
         }
 
         var NAV_STEP: Record<string, number> = { prevYear: -12, prev: -1, next: 1, nextYear: 12 };
@@ -689,7 +734,7 @@
             if (!day) { return; }
             e.preventDefault();
             choose(parseISO(day.dataset.date));
-        });
+        }, { signal });
 
         months.addEventListener('mouseover', function (e) {
             var target = e.target as Element;
@@ -697,13 +742,13 @@
             if (!day || !state.start || state.end) { return; }
             state.hover = parseISO(day.dataset.date);
             paint();
-        });
+        }, { signal });
 
         months.addEventListener('mouseleave', function () {
             if (!state.hover) { return; }
             state.hover = null;
             paint();
-        });
+        }, { signal });
 
         if (clearBtn) {
             clearBtn.addEventListener('click', function (e) {
@@ -715,7 +760,7 @@
                 render();
                 trigger.focus();
                 emitCommit();
-            });
+            }, { signal });
         }
 
         // 键盘：焦点在日期按钮上时，方向键移动的是「哪一天」，不是页面滚动。
@@ -742,7 +787,7 @@
                 default: handled = false;
             }
             if (handled) { e.preventDefault(); }
-        });
+        }, { signal });
 
         // 滚轮 / 触摸板：在弹层上滚动即换月（阻止它同时滚动页面，否则两个动作打架）。
         pop.addEventListener('wheel', function (e) {
@@ -751,14 +796,14 @@
             if (now - wheelAt < WHEEL_LOCK_MS) { return; }
             wheelAt = now;
             stepMonth(e.deltaY > 0 ? 1 : -1);
-        }, { passive: false });
+        }, { passive: false, signal });
 
         var onResize = function () {
             if (pop.hidden) { return; }
             layout();
             render();
         };
-        global.addEventListener('resize', onResize);
+        global.addEventListener('resize', onResize, { signal });
 
         sync();
 
@@ -766,31 +811,25 @@
             root: root,
             trigger: trigger,
             pop: pop,
+            from, to,
             open: open,
             close: close,
             reload: reload,
             destroy: function () {
-                close();
-                WBUI.each([from, to], function (input: HTMLInputElement) {
-                    input.classList.remove('wbd-native');
-                    input.removeAttribute('tabindex');
-                    input.removeAttribute('aria-hidden');
-                });
-                root.classList.remove('wbd');
-                from.removeEventListener('focus', onTriggerFocus);
-                to.removeEventListener('focus', onTriggerFocus);
-                from.removeEventListener('change', reload);
-                to.removeEventListener('change', reload);
-                global.removeEventListener('resize', onResize);
+                if (instances.get(root) !== api) return;
                 instances.delete(root);
+                close();
+                listeners.abort();
+                restorePresets(root, pop);
+                pop.remove();
+                trigger.remove();
+                restoreNative(root);
             }
         };
         instances.set(root, api);
-        if (typeof WBUI.mount === 'function') {
-            WBUI.mount(root, 'DaterangeLifecycle', function (signal) {
-                signal.addEventListener('abort', function () { api.destroy(); });
-            });
-        }
+        WBUI.mount(root, 'DaterangeLifecycle', owner => {
+            owner.addEventListener('abort', api.destroy, { once: true });
+        }, signal);
         return api;
     }
 
