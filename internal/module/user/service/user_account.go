@@ -285,17 +285,31 @@ func (s *Service) ChangePassword(ctx context.Context, req *userdto.ChangePasswor
 	if req.OldPassword == req.NewPassword {
 		return userenums.Err(userenums.ErrNewPasswordSame)
 	}
+	// bcrypt 放在事务外执行，避免持行锁做慢哈希。
 	hashed, herr := crypto.HashPasswordContext(ctx, req.NewPassword, bcrypt.DefaultCost)
 	if herr != nil {
 		return herr
 	}
-	if uerr := s.m.UpdateFields(ctx, req.UserID, map[string]any{
-		"password":    string(hashed),
-		"update_time": time.Now(),
-	}); uerr != nil {
-		return uerr
-	}
-	return s.RevokeAllSessions(ctx, req.UserID)
+	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		rows, lerr := s.m.LockByIDsTx(ctx, tx, []uint64{req.UserID})
+		if lerr != nil {
+			return lerr
+		}
+		if len(rows) != 1 {
+			return userenums.Err(userenums.ErrUserNotFound)
+		}
+		if rows[0].Password != u.Password {
+			return userenums.Err(userenums.ErrOldPasswordWrong)
+		}
+		if uerr := s.m.UpdateFieldsTx(ctx, tx, req.UserID, map[string]any{
+			"password":    string(hashed),
+			"update_time": time.Now(),
+		}); uerr != nil {
+			return uerr
+		}
+		// 事务提交前撤销会话：Redis 失败时回滚新口令，保持数据库与既有会话一致。
+		return s.RevokeAllSessions(ctx, req.UserID)
+	})
 }
 
 const passwordResetTemplate = "password_reset"

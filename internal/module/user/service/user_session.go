@@ -140,8 +140,9 @@ func (s *Service) Login(ctx context.Context, req *userdto.LoginReq, meta Session
 	now := time.Now()
 
 	var resp *userdto.LoginResp
+	var sessionWritten bool
 	if txErr := s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		// 复核当前行并持有行锁写入会话，与 ResetPassword 串行化，防止旧口令并发登录在重置后留下存活会话。
+		// 复核当前行并持有行锁写入会话，与 ResetPassword/ChangePassword 串行化，防止旧口令并发登录在改密后留下存活会话。
 		rows, lerr := s.m.LockByIDsTx(ctx, tx, []uint64{user.ID})
 		if lerr != nil {
 			return lerr
@@ -185,6 +186,7 @@ func (s *Service) Login(ctx context.Context, req *userdto.LoginReq, meta Session
 			}
 			return uerr
 		}
+		sessionWritten = true
 		resp = &userdto.LoginResp{
 			Token:     token,
 			UserID:    fresh.ID,
@@ -196,6 +198,14 @@ func (s *Service) Login(ctx context.Context, req *userdto.LoginReq, meta Session
 		}
 		return nil
 	}); txErr != nil {
+		// 数据库提交失败时补偿删除本次写入的会话键与索引，不触碰该用户其他既有会话。
+		if sessionWritten {
+			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+			defer cancel()
+			if derr := dropSession(cleanupCtx, user.ID, hash); derr != nil {
+				logger.Scene("user").Error(derr, "登录事务失败后补偿删除会话失败")
+			}
+		}
 		return nil, txErr
 	}
 

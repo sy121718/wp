@@ -296,3 +296,52 @@ func TestPasswordResetSerializesConcurrentOldPasswordLogin(t *testing.T) {
 		}
 	}
 }
+
+func TestChangePasswordRollsBackOnSessionStoreFailure(t *testing.T) {
+	if err := support.SetupRedisForTest(t); err != nil {
+		t.Skipf("Redis不可用: %v", err)
+	}
+	f := newUserFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	activeUser(t, f, "chgfail", "chg-fail@example.invalid", "old-password-123")
+	u, err := f.m.GetByEmail(ctx, "chg-fail@example.invalid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldSess, err := f.svc.Login(ctx, &userdto.LoginReq{Account: "chgfail", Password: "old-password-123"}, userservice.SessionMeta{IP: "127.0.0.1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cache.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.ChangePassword(ctx, &userdto.ChangePasswordReq{
+		UserID: u.ID, OldPassword: "old-password-123", NewPassword: "new-password-456",
+	}); err == nil {
+		t.Fatal("会话存储故障时不应报告改密成功")
+	}
+	after, err := f.m.GetByID(ctx, u.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after.Password != u.Password {
+		t.Fatal("撤销会话失败后数据库密码应回滚保持原值")
+	}
+	if err := support.SetupRedisForTest(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.ChangePassword(ctx, &userdto.ChangePasswordReq{
+		UserID: u.ID, OldPassword: "old-password-123", NewPassword: "new-password-456",
+	}); err != nil {
+		t.Fatalf("会话存储恢复后应可用原口令重试改密: %v", err)
+	}
+	if got, _ := f.svc.ResolveSession(ctx, oldSess.Token); got != nil {
+		t.Fatal("改密成功后既有会话应已失效")
+	}
+	if _, err := f.svc.Login(ctx, &userdto.LoginReq{Account: "chgfail", Password: "old-password-123"}, userservice.SessionMeta{IP: "127.0.0.1"}); err == nil {
+		t.Fatal("改密成功后旧口令不应再登录")
+	}
+}
