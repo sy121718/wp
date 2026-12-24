@@ -8,10 +8,11 @@
 //
 // 用法：
 //
+//	go run ./cmd/jetcheck -file internal/templates/admin/dashboard.html
 //	go run ./cmd/jetcheck -dir internal/templates
 //	go run ./cmd/jetcheck -dir internal/templates -root internal/templates -ext .html,.jet
 //
-// 退出码：0 通过，1 发现问题。检查结果只打印「文件:行: 说明」，可直接喂给编辑器。
+// 退出码：0 通过，1 发现问题。单文件模式按「绝对路径:行:列: 说明」报告首个指令错误。
 package main
 
 import (
@@ -32,6 +33,7 @@ import (
 )
 
 func main() {
+	file := flag.String("file", "", "只展开单个模板的原生元素指令和属性，不解析引用、路由或 DTO")
 	dir := flag.String("dir", "internal/templates", "模板目录")
 	root := flag.String("root", "", "模板根（用于解析以 / 开头的引用；默认等于 -dir）")
 	exts := flag.String("ext", ".html,.jet", "模板扩展名（逗号分隔）")
@@ -39,10 +41,17 @@ func main() {
 	allow := flag.String("allow", "", "忽略的模板函数名（逗号分隔；用于已知待修缺陷，慎用）")
 	langDir := flag.String("lang-dir", "public/lang", "词条默认源目录（空串关闭缺词对账）")
 	verbose := flag.Bool("v", false, "打印检查通过的文件数")
-	urlOnly := flag.Bool("url-only", false, "只检查动态 URL 属性（供跨模板根的独立硬门禁使用）")
+	urlOnly := flag.Bool("url-only", false, "检查原生指令、动态 URL 属性和路由名（跨模板根门禁）")
 	routesRoot := flag.String("routes", "internal", "扫描 .Name(...) 路由名的 Go 源码目录（空串关闭 route 名校验）")
 	pageFields := flag.Bool("page-fields", true, "校验页面模板字段与控制器 DTO 的对应关系（需要 go/types，较慢）")
 	flag.Parse()
+	if *file != "" {
+		if err := checkNativeFile(*file); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	if *root == "" {
 		*root = *dir
@@ -66,11 +75,7 @@ func main() {
 				fmt.Fprintln(os.Stderr, "jetcheck:", err)
 				os.Exit(2)
 			}
-			code := stripJetComments(string(content))
-			if expanded, serr := viewjet.ExpandAdminSugar(file, code); serr == nil {
-				code = expanded
-			}
-			for _, issue := range checkURLAttributes(file, code) {
+			for _, issue := range checkNativeAndURLs(file, string(content)) {
 				fmt.Println(issue)
 				count++
 			}

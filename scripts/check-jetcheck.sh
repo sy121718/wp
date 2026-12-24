@@ -18,7 +18,7 @@ run_jetcheck() {
 }
 
 for dir in internal/templates pkg/view/ui/templates pkg/builder/components internal/builder pkg/builder/editor/templates; do
-  run_jetcheck "$dir" "动态 URL 校验" -url-only
+  run_jetcheck "$dir" "原生指令与动态 URL 校验" -url-only
 done
 run_jetcheck internal/templates "页面字段和非词条模板检查" -lang-dir=
 run_jetcheck pkg/builder/components "模板静态检查"

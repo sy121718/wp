@@ -1,0 +1,25 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Jet 检查当前模板的原生指令与属性",
+      "type": "process",
+      "command": "go",
+      "args": ["run", "./cmd/jetcheck", "-file", "${file}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": {
+        "owner": "jet-native",
+        "source": "Jet",
+        "fileLocation": "absolute",
+        "severity": "error",
+        "pattern": {
+          "regexp": "^(.+):([0-9]+):([0-9]+): (.+)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "message": 4
+        }
+      }
+    }
+  ]
+}
