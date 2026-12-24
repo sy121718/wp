@@ -112,16 +112,20 @@ func (h *Handle) Delete(c *web.Ctx) (web.Result, error) {
 	return web.OKMsg(blueprintenums.MsgDeleteSuccess, nil), nil
 }
 
-func (h *Handle) Init(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Init(c *web.Ctx) (any, error) {
 	req, err := binding.Query[blueprintdto.GetReq](c)
 	if err != nil {
 		return nil, err
 	}
-	doc, err := h.svc.InitPageDocument(c.Request().Context(), req.ID)
+
+	ctx := c.Request().Context()
+
+	doc, err := h.svc.InitPageDocument(ctx, req.ID)
 	if err != nil {
 		return nil, blueprintErr(err)
 	}
-	return web.OK(doc), nil
+
+	return doc, nil
 }
 
 func (h *Handle) ListVisible(c *web.Ctx) (web.Result, error) {
@@ -145,11 +149,14 @@ func (h *Handle) SaveFromPage(c *web.Ctx) (web.Result, error) {
 	return web.OKMsg(blueprintenums.MsgCreateSuccess, res), nil
 }
 
-func (h *Handle) InitForProject(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InitForProject(c *web.Ctx) (any, error) {
 	q := c.Request().URL.Query()
-	doc, err := h.svc.InitPageDocumentForProject(c.Request().Context(), q.Get("projectId"), q.Get("versionId"))
+	ctx := c.Request().Context()
+
+	doc, err := h.svc.InitPageDocumentForProject(ctx, q.Get("projectId"), q.Get("versionId"))
 	if err != nil {
 		return nil, blueprintErr(err)
 	}
-	return web.OK(doc), nil
+
+	return doc, nil
 }
