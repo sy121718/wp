@@ -130,15 +130,15 @@ func newNavTranslationAuthzEnv(t *testing.T) *navTranslationAuthzEnv {
 				navPage.NavigationNewPage)
 			adminPages.GET("/navigations/edit", mw.CasbinMiddlewareForPathAs("/api/navigation/update", http.MethodPost),
 				navPage.NavigationEditPage)
-			if err := adminPages.Group("/navigations").BindViews(); err != nil {
-				t.Fatalf("BindViews 失败: %v", err)
-			}
 			adminPages.Group("").Fragment().POST("/navigations/panel", mw.CasbinMiddlewareForPath("/api/navigation/update"),
 				navPage.PanelSet)
 			adminPages.Group("").Fragment().POST("/navigations/panel/create", mw.CasbinMiddlewareForPath("/api/block/create"),
 				navPage.PanelCreate)
 			adminPages.Group("").Fragment().POST("/navigations/update", mw.CasbinMiddlewareForPath("/api/navigation/update"),
 				navPage.NavigationUpdate)
+			if err := adminPages.Group("/navigations").BindViews(); err != nil {
+				t.Fatalf("BindViews 失败: %v", err)
+			}
 
 			ng := authorizedAPI.Group("/navigation")
 			ng.POST("/create", navHandle.Create)

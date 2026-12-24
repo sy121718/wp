@@ -22,10 +22,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-const (
-	NavigationPanelCreatedTemplate = "admin/navigation/components/panel_created"
-)
-
 func (h *Handle) navEditFailureErr(c *web.Ctx, err error) error {
 	// 保留错误真实状态码（409 冲突 / 500 内部错误等），避免全部降级为 400。
 	return facing.WithStatus(navigationFailure(c, err), navigationErrorStatus(err))
@@ -393,7 +389,7 @@ func (h *Handle) PanelSet(c *web.Ctx) (web.Result, error) {
 	return web.SuccessMessage(navDoneNotice.Key, navDoneNotice.Fallback, navDoneNotice.Args...), nil
 }
 
-func (h *Handle) PanelCreate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) PanelCreate(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[navigationdto.PanelForm](c)
 	if err != nil {
@@ -412,7 +408,8 @@ func (h *Handle) PanelCreate(c *web.Ctx) (web.Result, error) {
 		return nil, facing.WithStatus(facing.New(navigationInternalKey), http.StatusInternalServerError)
 	}
 	name := panelBlockName(navTr(c), kind, title)
-	created, err := h.blocks.Create(c.Request().Context(), &blockcontract.CreateReq{
+	ctx := c.Request().Context()
+	created, err := h.blocks.Create(ctx, &blockcontract.CreateReq{
 		ProjectID: projectID, Name: name, Kind: "block",
 	})
 	if err != nil {
@@ -427,9 +424,9 @@ func (h *Handle) PanelCreate(c *web.Ctx) (web.Result, error) {
 
 	// 新建面板块是真实业务视图：提示由共享组件出，下一步链接由模板声明，
 	// 不降成不含目标链接的纯提示，也不在 Go 里拼跳转页。
-	return c.Fragment(NavigationPanelCreatedTemplate, web.Data{
+	return web.Data{
 		"Target": target,
-	}), nil
+	}, nil
 }
 
 func panelBlockName(tr func(key, fallback string) string, kind, title string) string {
