@@ -395,6 +395,41 @@ class WriteFieldsScanTest(unittest.TestCase):
                        '<x-row-check :value="row.ID" :selectable="true" />'):
             self.assert_bad(contracts, {'list.html': form + markup + '</form>'}, 'ids')
 
+    def test_table_check_inherits_nearest_table_and_preserves_form_owner(self):
+        contracts = {'POST /save': contract('ids')}
+        form = '<form id="save" method="post" action="/save">'
+        row = '<td x-row-check :value="row.ID"></td>'
+        other = '<td x-row-check-for form="save" :value="row.ID"></td>'
+
+        def table(flags, *rows):
+            body = ''.join(f'<tr x-for="row in .Rows">{cells}<td>内容</td></tr>' for cells in rows)
+            return (f'<table x-table {flags}><template x-slot="head"><th>名称</th></template>'
+                    f'{body}</table>')
+
+        dynamic = ':selectable="canBulk"'
+        disabled = ':selectable="false"'
+        for flags in ('selectable', dynamic):
+            self.assert_ok(contracts, {'list.html': form + table(flags, row) + '</form>'})
+            self.assert_ok(contracts, {'list.html': form + '</form>' + table(flags, other)})
+        nested = table(disabled, '<td>' + table(dynamic, row) + '</td>')
+        self.assert_ok(contracts, {'list.html': form + nested + '</form>'})
+        sibling = table(dynamic, '<td>' + table(disabled, row) + '</td>', row)
+        self.assert_ok(contracts, {'list.html': form + sibling + '</form>'})
+        eligible = row.replace('x-row-check', 'x-row-check :selectable="row.Eligible"')
+        self.assert_ok(contracts, {'list.html': form + table(dynamic, eligible) + '</form>'})
+        wrong_owner = other.replace('save', 'wrong')
+        # 外部控件不能使同一内表后续行丢失作用域，进而误用独立组件默认值。
+        inner = table(dynamic, wrong_owner, row)
+        self.assert_ok(contracts, {'list.html': form + table(disabled, '<td>' + inner + '</td>') + '</form>'})
+        for markup in (table('', eligible), table(disabled, eligible),
+                       table(dynamic, eligible.replace('row.Eligible', 'false')),
+                       table(dynamic, '<td><table><tr>' + row + '</tr></table></td>'),
+                       table(dynamic, '<td>' + table(disabled, row) + '</td>')):
+            self.assert_bad(contracts, {'list.html': form + markup + '</form>'}, 'ids')
+        for markup in (table(disabled, other), table(dynamic, wrong_owner),
+                       table(dynamic, other.replace('x-row-check-for', 'x-row-check-for :selectable="false"'))):
+            self.assert_bad(contracts, {'list.html': form + '</form>' + markup}, 'ids')
+
     def test_shell_parameters_are_checked_at_each_call(self):
         for name in ('form_shell', 'drawer_shell', 'resource'):
             path = 'pkg/view/ui/templates/admin/partials/' + name + '.html'

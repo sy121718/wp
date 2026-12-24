@@ -577,6 +577,18 @@ class FormParser(HTMLParser):
         self.serial = 0
         self.include_source = self
 
+    def row_selectable(self, attrs, external):
+        """表级开启后行级只能收紧。动态条件按可能提交检查。"""
+        def enabled(bindings, default):
+            value = bindings.get(':selectable', bindings.get('selectable', default))
+            return (value or '').strip() != 'false'
+
+        table = next((el['attrs'] for el in reversed(self.elements) if el['tag'] == 'table'), {})
+        if 'x-table' in table:
+            return enabled(table, 'false') and enabled(attrs, 'true')
+        # 独立调用保留组件自己的默认值。
+        return enabled(attrs, 'true' if external else 'false')
+
     def handle_starttag(self, tag, pairs):
         attrs = dict(pairs)
         # 只有公共写表单由 Jet 固定为 POST；普通表单不能推断方法。
@@ -609,9 +621,8 @@ class FormParser(HTMLParser):
         # table_shell.html 的行勾选控件输出 name="ids" 的复选框。
         if tag == 'td' and ('x-row-check' in attrs or 'x-row-check-for' in attrs):
             external = 'x-row-check-for' in attrs
-            # 普通行默认不渲染勾选框，外部表单行默认渲染。动态条件按可能提交检查。
-            selectable = attrs.get(':selectable', attrs.get('selectable', 'true' if external else 'false'))
-            if selectable != 'false':
+            if self.row_selectable(attrs, external):
+                self.elements.append(element)  # 保留 td 的闭合边界，避免嵌套表格误弹出外层单元格。
                 attrs = {'type': 'checkbox', 'name': 'ids', **({'form': attrs.get('form', '')} if external else {})}
                 tag = 'input'
         elif tag == 'input' and 'x-csrf' in attrs and attrs.get('type') == 'hidden':
