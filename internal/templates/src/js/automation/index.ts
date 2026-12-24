@@ -1557,24 +1557,23 @@ function saveStructure(): void {
             triggerFrequency: triggerFrequency,
             definition: toDefinition(state)
         } satisfies Pick<SaveAutomationReq, 'id' | 'name' | 'description' | 'triggerType' | 'triggerParams' | 'triggerFrequency' | 'definition'>)
-    }).then(function (r): Promise<unknown> {
+    }).then(function (r) {
         saveStatus = r.status;
-        var ct = (r.headers && typeof r.headers.get === 'function' ? r.headers.get('content-type') : '') || '';
-        if (ct !== '' && ct.toLowerCase().indexOf('application/json') === -1) return Promise.resolve(null);
-        return r.json().catch(function () { return null; });
-    }).then(function (raw: unknown) {
+        var reader = window.WBUI && window.WBUI.writeBase;
+        if (!reader) return Promise.resolve(null);
+        return reader.readJSON(r).catch(function () { return null; });
+    }).then(function (body) {
         if (saveBarBtn) { saveBarBtn.disabled = false; }
-        var body = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
-        var data = body && body['data'] && typeof body['data'] === 'object' && !Array.isArray(body['data'])
-            ? (body['data'] as Partial<AutoSaveReceipt>)
+        var data = body && body.data && typeof body.data === 'object' && !Array.isArray(body.data)
+            ? (body.data as Partial<AutoSaveReceipt>)
             : null;
-        if (saveStatus >= 200 && saveStatus < 300 && body && body['code'] === 200 && data) {
+        if (saveStatus === 200 && body && body.code === 200 && data) {
             adoptSaved(data);
             structureDirty = false;
             layoutDirty = false;
             setStatus('已保存' + (data.version ? '（v' + data.version + '）' : ''));
         } else {
-            var msg = body && typeof body['message'] === 'string' && body['message'] ? body['message'] : '未知错误';
+            var msg = body && body.message ? body.message : '未知错误';
             setStatus('保存失败：' + msg, true);
         }
     })['catch'](function () {
@@ -1595,19 +1594,18 @@ function savePositionsOnly(id: number): void {
         credentials: 'same-origin',
         redirect: 'error',
         body: JSON.stringify({ id: id, positions: positions } satisfies SaveAutomationLayoutReq)
-    }).then(function (r): Promise<unknown> {
+    }).then(function (r) {
         layoutStatus = r.status;
-        var ct = (r.headers && typeof r.headers.get === 'function' ? r.headers.get('content-type') : '') || '';
-        if (ct !== '' && ct.toLowerCase().indexOf('application/json') === -1) return Promise.resolve(null);
-        return r.json().catch(function () { return null; });
-    }).then(function (raw: unknown) {
+        var reader = window.WBUI && window.WBUI.writeBase;
+        if (!reader) return Promise.resolve(null);
+        return reader.readJSON(r).catch(function () { return null; });
+    }).then(function (body) {
         if (saveBarBtn) { saveBarBtn.disabled = false; }
-        var body = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
-        if (layoutStatus >= 200 && layoutStatus < 300 && body && body['code'] === 200) {
+        if (layoutStatus === 200 && body && body.code === 200) {
             layoutDirty = false;
             setStatus('布局位置已保存（版本号不变）');
         } else {
-            var msg = body && typeof body['message'] === 'string' && body['message'] ? body['message'] : '未知错误';
+            var msg = body && body.message ? body.message : '未知错误';
             setStatus('保存失败：' + msg, true);
         }
     })['catch'](function () {

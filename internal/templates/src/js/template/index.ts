@@ -982,28 +982,27 @@ function saveTemplate(): void {
             bodyJson: toJSON(tree),
             baseVersion: Number(meta.version || 0)
         } satisfies Pick<SaveTemplateReq, 'templateKey' | 'locale' | 'name' | 'subject' | 'variables' | 'bodyJson' | 'baseVersion'>)
-    }).then(function (r): Promise<unknown> {
+    }).then(function (r) {
         status = r.status;
-        var ct = (r.headers && typeof r.headers.get === 'function' ? r.headers.get('content-type') : '') || '';
-        if (ct !== '' && ct.toLowerCase().indexOf('application/json') === -1) return Promise.resolve(null);
-        return r.json().catch(function () { return null; });
-    }).then(function (raw: unknown) {
+        var reader = window.WBUI && window.WBUI.writeBase;
+        if (!reader) return Promise.resolve(null);
+        return reader.readJSON(r).catch(function () { return null; });
+    }).then(function (body) {
         if (status === 409) {
             setStatus('模板已被他人修改，请刷新页面后再保存', true);
             return;
         }
-        var body = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
-        var data = body && body['data'] && typeof body['data'] === 'object' && !Array.isArray(body['data'])
-            ? (body['data'] as Record<string, unknown>)
+        var data = body && body.data && typeof body.data === 'object' && !Array.isArray(body.data)
+            ? (body.data as Record<string, unknown>)
             : null;
-        if (status >= 200 && status < 300 && body && body['code'] === 200 && data && typeof data['version'] === 'number') {
+        if (status === 200 && body && body.code === 200 && data && typeof data['version'] === 'number') {
             dirty = false;
             meta.version = data['version'];
             paintPreview(typeof data['bodyCompiledHtml'] === 'string' ? data['bodyCompiledHtml'] : '');
             paintText(typeof data['bodyCompiledText'] === 'string' ? data['bodyCompiledText'] : '');
             setStatus('已保存，发信预览已更新');
         } else {
-            var msg = body && typeof body['message'] === 'string' && body['message'] ? body['message'] : '未知错误';
+            var msg = body && body.message ? body.message : '未知错误';
             setStatus('保存失败：' + msg, true);
         }
     })['catch'](function () {

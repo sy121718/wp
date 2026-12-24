@@ -146,18 +146,21 @@ interface ChatMessage {
   }
 
   async function parseChatEnvelope(res: Response): Promise<Record<string, unknown> | null> {
-    const ct = res.headers && typeof res.headers.get === "function" ? (res.headers.get("content-type") || "") : "";
-    if (ct !== "" && !ct.toLowerCase().includes("application/json")) return null;
+    if (res.redirected ||
+        res.headers.get("X-UI-Action") !== null ||
+        !/^application\/json(?:;|$)/i.test(res.headers.get("Content-Type") || "")) {
+      return null;
+    }
     let raw: unknown;
     try {
       raw = await res.json();
     } catch {
       return null;
     }
-    if (!isRecord(raw)) return null;
-    if (typeof raw["code"] === "number" && raw["code"] >= 400) return null;
-    const data = isRecord(raw["data"]) ? raw["data"] : null;
-    return data;
+    if (!isRecord(raw) || raw["code"] !== res.status || typeof raw["message"] !== "string" || !res.ok || raw["code"] !== 200) {
+      return null;
+    }
+    return isRecord(raw["data"]) ? raw["data"] : null;
   }
 
   async function ensureSession() {

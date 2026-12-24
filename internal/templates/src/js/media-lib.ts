@@ -37,8 +37,8 @@
     function api<T = unknown>(path: string, opts?: MediaApiOptions): Promise<T> {
         var o = opts || {};
         var url = '/api/media/' + path;
-        var headers: Record<string, string> = { 'Content-Type': 'application/json' };
-        var init: RequestInit = { method: o.method || 'GET', headers: headers };
+        var headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' };
+        var init: RequestInit = { method: o.method || 'GET', credentials: 'same-origin', redirect: 'error', headers: headers };
         // 写操作（POST 等）必须带 CSRF token，否则 authorizedAPI 组的 CSRFMiddleware 返回 403。
         if (init.method && init.method.toUpperCase() !== 'GET') {
             var t = csrfToken();
@@ -46,14 +46,19 @@
         }
         if (o.body) init.body = JSON.stringify(o.body);
         return fetch(url, init)
-            .then(function (r) { return r.json(); })
-            .then(function (j: WPHTTP<T>) {
-                if (j.code && j.code >= 400) {
-                    var err: MediaApiError = new Error(j.message || '请求失败');
-                    err.code = j.code;
-                    throw err;
+            .then(function (r) {
+                var reader = window.WBUI && window.WBUI.writeBase;
+                if (!reader) {
+                    return Promise.reject(new Error('写入基座未就绪'));
                 }
-                return j.data as T;
+                return reader.readJSON(r).then(function (env) {
+                    if (!r.ok || env.code !== 200) {
+                        var err: MediaApiError = new Error(env.message || '请求失败');
+                        err.code = env.code;
+                        throw err;
+                    }
+                    return env.data as T;
+                });
             });
     }
 

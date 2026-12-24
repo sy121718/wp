@@ -110,6 +110,7 @@ test('媒体缩略图：非首屏原生懒加载、滚动后可见、无图不�
   <select id="ml-cat-parent" class="form-select media-select"></select>
   <input type="text" id="ml-cat-name" class="form-input media-select"></div>
   <footer class="wb-modal-foot"><button type="button" class="btn btn-primary" id="ml-cat-save">保存</button></footer></div></dialog>
+<script src="/static/js/ui/admin-ui.bundle.min.js"></script>
 <script src="/static/js/media-lib.js"></script>
 <script src="/static/js/media-admin.js"></script>
 </body></html>`;
@@ -130,6 +131,11 @@ test('媒体缩略图：非首屏原生懒加载、滚动后可见、无图不�
         if (url.pathname === '/static/css/media-lib.css') {
             res.setHeader('Content-Type', 'text/css; charset=utf-8');
             res.end(fs.readFileSync(path.join(APP_SRC, '../css/media-lib.css')));
+            return;
+        }
+        if (url.pathname === '/static/js/ui/admin-ui.bundle.min.js') {
+            res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+            res.end(fs.readFileSync(path.join(APP_SRC, 'ui/admin-ui.bundle.min.js')));
             return;
         }
         if (url.pathname === '/static/js/media-lib.js' || url.pathname === '/static/js/media-admin.js') {

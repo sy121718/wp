@@ -224,15 +224,14 @@ export const mediaMethods = {
         const path = '/api/media/category/tree';
         type TreeEndpoint = WPBrowserEndpoints[`GET ${typeof path}`];
         fetch(path, { credentials: 'same-origin', redirect: 'error', headers: { Accept: 'application/json' } })
-            .then(function (r): Promise<unknown> {
-                if (!r.ok) return Promise.resolve(null);
-                return r.json().catch(function () { return null; });
+            .then(function (r) {
+                var reader = window.WBUI && window.WBUI.writeBase;
+                if (!r.ok || !reader) return Promise.resolve(null);
+                return reader.readJSON(r).catch(function () { return null; });
             })
-            .then(function (raw: unknown) {
-                if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return;
-                var env = raw as Record<string, unknown>;
-                if (typeof env['code'] === 'number' && env['code'] >= 400) return;
-                var data: TreeEndpoint['data'] = Array.isArray(env['data']) ? (env['data'] as MediaTreeNode[]) : null;
+            .then(function (env) {
+                if (!env || env.code !== 200) return;
+                var data: TreeEndpoint['data'] = Array.isArray(env.data) ? (env.data as MediaTreeNode[]) : null;
                 self._mediaTree = data || [];
                 self.renderMediaTree();
             })
@@ -304,17 +303,16 @@ export const mediaMethods = {
         if (self._mediaSearch) input.search = self._mediaSearch;
         var qs = new URLSearchParams(input).toString();
         fetch(path + '?' + qs, { credentials: 'same-origin', redirect: 'error', headers: { Accept: 'application/json' } })
-            .then(function (r): Promise<unknown> {
-                if (!r.ok) { throw new Error('HTTP ' + r.status); }
-                return r.json().catch(function (): never { throw new Error('invalid json'); });
+            .then(function (r) {
+                var reader = window.WBUI && window.WBUI.writeBase;
+                if (!r.ok || !reader) { throw new Error('HTTP ' + r.status); }
+                return reader.readJSON(r);
             })
-            .then(function (raw: unknown) {
+            .then(function (env) {
                 if (seq !== self._mediaReq) return;
-                if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('bad envelope');
-                var env = raw as Record<string, unknown>;
-                if (typeof env['code'] === 'number' && env['code'] >= 400) throw new Error('bad code');
-                var data = env['data'] && typeof env['data'] === 'object' && !Array.isArray(env['data'])
-                    ? (env['data'] as Record<string, unknown>)
+                if (env.code !== 200) throw new Error('bad code');
+                var data = env.data && typeof env.data === 'object' && !Array.isArray(env.data)
+                    ? (env.data as Record<string, unknown>)
                     : null;
                 grid.innerHTML = '';
                 var list = data && Array.isArray(data['list']) ? (data['list'] as MediaAsset[]) : [];
@@ -366,19 +364,18 @@ export const mediaMethods = {
         var form = new FormData();
         form.append('file', payload.file);
         fetch(path, { method: 'POST', credentials: 'same-origin', redirect: 'error', headers: csrfHeaders({ Accept: 'application/json' }), body: form })
-            .then(function (r): Promise<unknown> {
-                if (!r.ok) throw new Error('上传失败，请稍后重试');
-                return r.json().catch(function (): never { throw new Error('上传响应无法解析'); });
+            .then(function (r) {
+                var reader = window.WBUI && window.WBUI.writeBase;
+                if (!reader) throw new Error('上传失败，请稍后重试');
+                return reader.readJSON(r).then(function (env) { return { ok: r.ok, env: env }; });
             })
-            .then(function (raw: unknown) {
-                if (!raw || typeof raw !== 'object' || Array.isArray(raw)) { alert('上传响应异常，请重试'); return; }
-                var body = raw as Record<string, unknown>;
-                if (typeof body['code'] === 'number' && body['code'] >= 400) {
-                    alert((typeof body['message'] === 'string' && body['message']) || '上传失败');
+            .then(function (result) {
+                if (!result.ok || result.env.code !== 200) {
+                    alert(result.env.message || '上传失败');
                     return;
                 }
-                var item = body['data'] && typeof body['data'] === 'object' && !Array.isArray(body['data'])
-                    ? (body['data'] as MediaAsset)
+                var item = result.env.data && typeof result.env.data === 'object' && !Array.isArray(result.env.data)
+                    ? (result.env.data as MediaAsset)
                     : null;
                 var imageURL = normalizeMediaURL(item?.url, meta.mediaBaseUrl || '');
                 if (!item || !imageURL) { alert('上传响应缺少有效的完整媒体地址'); return; }

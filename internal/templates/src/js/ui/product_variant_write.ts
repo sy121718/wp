@@ -183,23 +183,18 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
             redirect: 'error',
             headers: { Accept: 'application/json', 'X-CSRF-Token': box.getAttribute('data-csrf') || '' },
             body: fd
-        }).then(function (res): Promise<{ ok: boolean; raw: unknown }> {
-            var ct = (res.headers && typeof res.headers.get === 'function' ? res.headers.get('content-type') : '') || '';
-            if (ct !== '' && ct.toLowerCase().indexOf('application/json') === -1) {
-                return Promise.resolve({ ok: false, raw: null });
-            }
-            return res.json()
-                .then(function (raw: unknown) { return { ok: res.ok, raw: raw }; })
-                .catch(function () { return { ok: false, raw: null }; });
+        }).then(function (res) {
+            var reader = window.WBUI && window.WBUI.writeBase;
+            if (!reader) return Promise.resolve({ ok: false, env: null });
+            return reader.readJSON(res)
+                .then(function (env) { return { ok: res.ok, env: env }; })
+                .catch(function () { return { ok: false, env: null }; });
         }).then(function (result) {
-            var env = result.raw && typeof result.raw === 'object' && !Array.isArray(result.raw)
-                ? (result.raw as Record<string, unknown>)
+            var payload = result.env && result.env.data && typeof result.env.data === 'object' && !Array.isArray(result.env.data)
+                ? (result.env.data as Record<string, unknown>)
                 : null;
-            var payload = env && env['data'] && typeof env['data'] === 'object' && !Array.isArray(env['data'])
-                ? (env['data'] as Record<string, unknown>)
-                : null;
-            if (!result.ok || !env || env['code'] !== 200 || !payload || (payload['rows'] !== null && payload['rows'] !== undefined && !Array.isArray(payload['rows']))) {
-                var reason = env && typeof env['message'] === 'string' ? env['message'] : '';
+            if (!result.ok || !result.env || result.env.code !== 200 || !payload || (payload['rows'] !== null && payload['rows'] !== undefined && !Array.isArray(payload['rows']))) {
+                var reason = result.env && result.env.message ? result.env.message : '';
                 setGenerateStatus((box.getAttribute('data-msg-failed') || '') + reason, 'error');
                 return;
             }

@@ -36,8 +36,8 @@ export const historyMethods = {
             headers: csrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'text/html' }),
             body: form.toString()
         }).then(function (r) {
-            var ct = (r.headers && typeof r.headers.get === 'function' ? r.headers.get('content-type') : '') || '';
-            if (!r.ok || (ct !== '' && ct.toLowerCase().indexOf('text/html') === -1)) {
+            var ct = r.headers.get('Content-Type') || '';
+            if (!r.ok || r.redirected || r.headers.get('X-UI-Action') !== null || !/^text\/html(?:;|$)/i.test(ct)) {
                 throw new Error('HTTP ' + r.status);
             }
             return r.text();
@@ -70,22 +70,16 @@ export const historyMethods = {
                 redirect: 'error',
                 headers: csrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }),
                 body: form.toString()
-            }).then(function (r): Promise<{ ok: boolean; status: number; body: unknown }> {
-                var ct = (r.headers && typeof r.headers.get === 'function' ? r.headers.get('content-type') : '') || '';
-                if (ct !== '' && ct.toLowerCase().indexOf('application/json') === -1) {
-                    return Promise.resolve({ ok: false, status: r.status, body: null });
-                }
-                return r.json()
-                    .then(function (body: unknown) { return { ok: r.ok, status: r.status, body: body }; })
-                    .catch(function () { return { ok: false, status: r.status, body: null }; });
+            }).then(function (r) {
+                var reader = window.WBUI && window.WBUI.writeBase;
+                if (!reader) return Promise.resolve({ ok: false, env: null });
+                return reader.readJSON(r)
+                    .then(function (env) { return { ok: r.ok, env: env }; })
+                    .catch(function () { return { ok: false, env: null }; });
             }).then(function (res) {
-                var j = res.body && typeof res.body === 'object' && !Array.isArray(res.body)
-                    ? (res.body as Record<string, unknown>)
-                    : null;
-                var code = j ? j['code'] : undefined;
-                if (!res.ok || !j || typeof code !== 'number' || code !== 200) {
+                if (!res.ok || !res.env || res.env.code !== 200) {
                     done();
-                    alert((j && typeof j['message'] === 'string' && j['message']) || '恢复失败');
+                    alert((res.env && res.env.message) || '恢复失败');
                     return;
                 }
                 // 恢复即覆盖草稿：整页刷新以重新注入文档与版本号（最可靠）。

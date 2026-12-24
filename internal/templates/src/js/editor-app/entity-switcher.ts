@@ -22,11 +22,6 @@ export function initTemplateEntitySwitcher(meta: EditorMeta, csrfHeaders: CsrfHe
     var timer: number | undefined;
     var lastSeq = 0;
 
-    function isJSONResponse(r: Response): boolean {
-        var ct = r.headers && typeof r.headers.get === 'function' ? (r.headers.get('content-type') || '') : '';
-        return ct === '' || ct.toLowerCase().indexOf('application/json') !== -1;
-    }
-
     function isRecord(value: unknown): value is Record<string, unknown> {
         return value !== null && typeof value === 'object' && !Array.isArray(value);
     }
@@ -47,15 +42,14 @@ export function initTemplateEntitySwitcher(meta: EditorMeta, csrfHeaders: CsrfHe
             headers: csrfHeaders({ 'Content-Type': 'application/json', Accept: 'application/json' }),
             body: bodyJSON
         })
-            .then(function (r: Response): Promise<unknown> {
-                if (!r.ok || !isJSONResponse(r)) return Promise.resolve(null);
-                return r.json().catch(function () { return null; });
+            .then(function (r: Response): Promise<{ code: number; message: string; data: unknown } | null> {
+                var reader = window.WBUI && window.WBUI.writeBase;
+                if (!r.ok || !reader) return Promise.resolve(null);
+                return reader.readJSON(r).catch(function () { return null; });
             })
-            .then(function (raw: unknown): EntityHit[] {
-                if (!isRecord(raw)) return [];
-                var code = raw['code'];
-                if (code !== undefined && (typeof code !== 'number' || code >= 400)) return [];
-                var rows = raw['data'];
+            .then(function (env): EntityHit[] {
+                if (!env || env.code !== 200) return [];
+                var rows = env.data;
                 if (!Array.isArray(rows)) return [];
                 var hits: EntityHit[] = [];
                 for (var i = 0; i < rows.length; i++) {
