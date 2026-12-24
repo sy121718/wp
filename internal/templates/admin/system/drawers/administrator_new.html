@@ -1,30 +1,30 @@
 {* admin/system/drawers/administrator_new.html — 管理员新建抽屉：字段同原整页表单，成功即关闭并刷新列表。 *}
 
-<x-drawer id="admin-new-form" action="/admin/administrators/create" reload close="[data-drawer]" :saveLabel='t("admCreateSubmit", "创建管理员")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/admin/create", "POST")'>
+<form x-drawer method="post" id="admin-new-form" action="/admin/administrators/create" reload close="[data-drawer]" :saveLabel='t("admCreateSubmit", "创建管理员")' :cancelLabel='t("uiActionCancel", "取消")'>
         <div class="form-grid">
             <div class="form-field">
                 <label class="form-label req" for="admin-new-username">{{ t("admFieldLogin", "用户名") }}</label>
-                <x-input id="admin-new-username" type="text" name="username" required maxlength="50" autocomplete="off" />
+                <input class="form-input" id="admin-new-username" type="text" name="username" required maxlength="50" autocomplete="off">
             </div>
             <div class="form-field">
                 <label class="form-label" for="admin-new-name">{{ t("admFieldName", "姓名") }}</label>
-                <x-input id="admin-new-name" type="text" name="name" maxlength="50" autocomplete="off" :placeholder='t("admNamePh", "留空则用用户名")' />
+                <input class="form-input" id="admin-new-name" type="text" name="name" maxlength="50" autocomplete="off" :placeholder='t("admNamePh", "留空则用用户名")'>
             </div>
             <div class="form-field">
                 <label class="form-label req" for="admin-new-email">{{ t("admFieldEmail", "邮箱") }}</label>
-                <x-input id="admin-new-email" type="email" name="email" required maxlength="100" autocomplete="off" />
+                <input class="form-input" id="admin-new-email" type="email" name="email" required maxlength="100" autocomplete="off">
             </div>
             <div class="form-field">
                 <label class="form-label req" for="admin-new-password">{{ t("admFieldPass", "密码（≥6位）") }}</label>
-                <x-input id="admin-new-password" type="password" name="password" required minlength="6" maxlength="100" autocomplete="new-password" />
+                <input class="form-input" id="admin-new-password" type="password" name="password" required minlength="6" maxlength="100" autocomplete="new-password">
             </div>
             <div class="form-field">
                 <label class="form-label" for="admin-new-phone">{{ t("admFieldPhone", "手机号") }}</label>
-                <x-input id="admin-new-phone" type="text" name="phone" maxlength="20" autocomplete="off" />
+                <input class="form-input" id="admin-new-phone" type="text" name="phone" maxlength="20" autocomplete="off">
             </div>
             <div class="form-field form-field--wide">
                 <label class="form-label" for="admin-new-remark">{{ t("admFieldRemark", "备注") }}</label>
-                <x-input id="admin-new-remark" type="text" name="remark" maxlength="200" autocomplete="off" />
+                <input class="form-input" id="admin-new-remark" type="text" name="remark" maxlength="200" autocomplete="off">
             </div>
         </div>
         {* 角色区块常驻：没有可选角色时整块消失，会让人以为「这个系统不分角色」，
@@ -47,4 +47,4 @@
             {{end}}
         </fieldset>
         {{end}}
-</x-drawer>
+</form>

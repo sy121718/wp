@@ -1,7 +1,9 @@
+{* @route GET /admin/menus/new *}
+{* @route GET /admin/menus/edit *}
 {* admin/system/drawers/menu_form.html — 资源编辑抽屉，候选路由由服务端提供。 *}
 {{m := .Detail}}
 {{menuAction := "/admin/menus/create"}}{{if .Detail}}{{menuAction = "/admin/menus/update"}}{{end}}
-<x-drawer id="menu-form" :action='menuAction' reload close="[data-drawer]" :saveLabel='t("menuSaveSubmit", "保存修改")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
+<form x-drawer method="post" id="menu-form" :action='menuAction' reload close="[data-drawer]" :saveLabel='t("menuSaveSubmit", "保存修改")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
         {{if .Detail}}<input type="hidden" name="id" value="{{m.ID}}">{{end}}
         <div class="form-grid">
             <div class="form-field">
@@ -73,5 +75,5 @@
             </div>
         </div>
     
-</x-drawer>
+</form>
 

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"go_wp/internal/middleware/builtin"
-	mw "go_wp/pkg/middleware"
 	adminenums "go_wp/internal/module/admin/enums"
 	adminmodel "go_wp/internal/module/admin/model"
 	i18nenums "go_wp/internal/module/i18n/enums"
@@ -15,6 +14,7 @@ import (
 	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/test/support"
@@ -38,7 +38,7 @@ type i18nWriteFixture struct {
 
 const i18nWriteUser = "i18n_form_write_user"
 
-func newI18nWriteFixture(t *testing.T) *i18nWriteFixture {
+func newI18nWriteFixture(t *testing.T, marker i18nTestPageMarker) *i18nWriteFixture {
 	t.Helper()
 	fix := &i18nWriteFixture{}
 
@@ -64,7 +64,7 @@ func newI18nWriteFixture(t *testing.T) *i18nWriteFixture {
 				builtin.CSRFMiddleware(),
 				mw.CasbinMiddleware(),
 			)
-			i18nAPI.Group("").Fragment().POST("/save", i18nhttp.NewHandle().I18nEntryWrite)
+			i18nAPI.Group("").Fragment().POST("/save", i18nhttp.NewHandleWithDeps(marker, nil).I18nEntryWrite)
 		},
 	})
 	if err != nil {
@@ -80,7 +80,9 @@ func newI18nWriteFixture(t *testing.T) *i18nWriteFixture {
 	entity := seedAdmin(t, adminmodel.NewAdminModel(fix.db), i18nWriteUser, "i18n-write-pass")
 	fix.userID = strconv.FormatUint(entity.ID, 10)
 
-	sess, err := support.LoginAdminSession(t, fix.engine, i18nWriteUser, "i18n-write-pass")
+	// 复用测试登录入口签发真实会话，写请求仍走独立的权限和 CSRF 中间件。
+	login, _ := newLoginEngine(t, fix.db)
+	sess, err := support.LoginAdminSession(t, login, i18nWriteUser, "i18n-write-pass")
 	if err != nil {
 		t.Skipf("跳过：真实登录链路不可用（Redis/验证码/会话）：%v", err)
 	}
@@ -124,11 +126,7 @@ func (f *i18nWriteFixture) entry(t *testing.T, key, lang string) (string, bool) 
 	t.Helper()
 	got, err := i18n.GetEntry(context.Background(), key, lang)
 	if err != nil {
-		if strings.Contains(err.Error(), "not found") || strings.Contains(err.Error(), "record not found") {
-			return "", false
-		}
-
-		if strings.Contains(strings.ToLower(err.Error()), "no rows") {
+		if errors.Is(err, i18n.ErrEntryNotFound) {
 			return "", false
 		}
 		t.Fatalf("读词条(%s,%s)失败：%v", key, lang, err)
@@ -137,7 +135,7 @@ func (f *i18nWriteFixture) entry(t *testing.T, key, lang string) (string, bool) 
 }
 
 func TestAdminI18nFormWriteChain(t *testing.T) {
-	fix := newI18nWriteFixture(t)
+	fix := newI18nWriteFixture(t, nil)
 	const key = "json.write.chain.test"
 
 	if code, _ := fix.call(t, url.Values{"action": {"create"}, "key": {key}, "lang": {"en-US"}, "value": {"v1"}}.Encode(), false, true); code < 400 {
@@ -265,7 +263,7 @@ func TestAdminI18nFormWriteChain(t *testing.T) {
 // 这条是批量语义的核心反例：只要有一条不存在，整批一条都不删 —— 存在的那条也必须
 // 还在。失败只给一句公共文案，HTML 不列逐条 li，也不回显 key|lang。
 func TestAdminI18nBulkDeleteMissingRollsBackWholeBatch(t *testing.T) {
-	fix := newI18nWriteFixture(t)
+	fix := newI18nWriteFixture(t, nil)
 	fix.allow(t)
 
 	key := "bulk_missing_" + strconv.FormatInt(time.Now().UnixNano(), 36)
@@ -299,7 +297,7 @@ func TestAdminI18nBulkDeleteMissingRollsBackWholeBatch(t *testing.T) {
 // TestAdminI18nBulkDeleteRejectsEmptyItemWholeBatch 覆盖混合空项：
 // 空项不会被 bulkids.Normalize 静默滤掉，整批拒绝且一条都不删。
 func TestAdminI18nBulkDeleteRejectsEmptyItemWholeBatch(t *testing.T) {
-	fix := newI18nWriteFixture(t)
+	fix := newI18nWriteFixture(t, nil)
 	fix.allow(t)
 
 	key := "bulk_empty_" + strconv.FormatInt(time.Now().UnixNano(), 36)
@@ -327,7 +325,7 @@ func TestAdminI18nBulkDeleteRejectsEmptyItemWholeBatch(t *testing.T) {
 // 同一个 key 在三种语言下是三行；用户只勾了其中两条，第三条必须还在。
 // 如果实现退回成 `WHERE item_key IN (...)`，这条会立刻变红。
 func TestAdminI18nBulkDeleteOnlyRemovesSelectedLanguages(t *testing.T) {
-	fix := newI18nWriteFixture(t)
+	fix := newI18nWriteFixture(t, nil)
 	fix.allow(t)
 
 	key := "bulk_lang_" + strconv.FormatInt(time.Now().UnixNano(), 36)
@@ -365,7 +363,7 @@ func TestAdminI18nBulkDeleteOnlyRemovesSelectedLanguages(t *testing.T) {
 // 回调里先见证事务内行数已从 2 变 0，再追加错误；事务回滚后两条词条必须都回来。
 // 不能把「DELETE 执行前失败」当成「前项已写后回滚」的证据。
 func TestAdminI18nBulkDeleteRollsBackOnDatabaseFailure(t *testing.T) {
-	fix := newI18nWriteFixture(t)
+	fix := newI18nWriteFixture(t, nil)
 	fix.allow(t)
 
 	key := "bulk_rollback_" + strconv.FormatInt(time.Now().UnixNano(), 36)
@@ -422,7 +420,7 @@ func TestAdminI18nBulkDeleteRollsBackOnDatabaseFailure(t *testing.T) {
 // data.items 交回数据消费者：同一 controller 在未声明 HTML 片段协议的路由上走共享
 // JSON 失败出口，主 message 只有一句，明细在 data.items 里可按 id 定位。
 func TestAdminI18nBulkDeleteMissingKeepsItemsOnJSONExit(t *testing.T) {
-	fix := newI18nWriteFixture(t)
+	fix := newI18nWriteFixture(t, nil)
 
 	key := "bulk_json_items_" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	if err := i18n.SaveEntry(context.Background(), i18n.Entry{Key: key, Lang: "zh-CN", Value: "保留"}); err != nil {
@@ -482,7 +480,7 @@ func TestAdminI18nBulkDeleteMissingKeepsItemsOnJSONExit(t *testing.T) {
 }
 
 func TestAdminI18nFormWriteErrorTextFollowsRequestLanguage(t *testing.T) {
-	fix := newI18nWriteFixture(t)
+	fix := newI18nWriteFixture(t, nil)
 	fix.allow(t)
 
 	const enText, zhText = "I18N-FORM-WRITE-VALUE-REQUIRED-EN", "I18N-FORM-WRITE-VALUE-REQUIRED-ZH"

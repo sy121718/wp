@@ -31,9 +31,9 @@
        同步参数是决策，历史与日志是证据，把它们竖着摊开会让首屏只有表单。 *}
     <x-tabs id="fx-tabs">
     <x-tab-list>
-    <x-tab panel="fx-rules" :label='t("fxTabRules", "同步规则")' active />
-    <x-tab panel="fx-rates" :label='t("fxTabRates", "汇率历史")' />
-    <x-tab panel="fx-logs" :label='t("fxTabLogs", "同步与变更日志")' />
+    <button x-tab type="button" panel="fx-rules" :label='t("fxTabRules", "同步规则")' active></button>
+    <button x-tab type="button" panel="fx-rates" :label='t("fxTabRates", "汇率历史")'></button>
+    <button x-tab type="button" panel="fx-logs" :label='t("fxTabLogs", "同步与变更日志")'></button>
     </x-tab-list>
 
     <x-tab-panel panel="fx-rules" active>
@@ -56,8 +56,8 @@
             <button type="submit" class="btn btn-sm">{{ t("fxPairApply", "切换币对") }}</button>
         </form>
         <form data-write method="post" action="/admin/system/fx/settings"
-              hx-post="/admin/system/fx/settings" hx-target="find [data-write-result]"
-              hx-swap="innerHTML" hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+              data-write-target="result"
+              data-write-swap="innerHTML"
               data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
@@ -70,17 +70,17 @@
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="fx-provider">{{ t("fxProvider", "汇率提供方") }}</label>
-                    <x-input id="fx-provider" type="text" name="provider" :value='st.Provider' autocomplete="off" maxlength="32" />
+                    <input class="form-input" id="fx-provider" type="text" name="provider" :value='st.Provider' autocomplete="off" maxlength="32">
                     <p class="hint">{{ t("fxProvHint", "自动同步使用的汇率来源；当前内置 ecb（欧洲央行）。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="fx-dev">{{ t("fxDeviation", "偏离阈值（%）") }}</label>
-                    <x-input id="fx-dev" type="number" name="deviationThresholdPct" :value='st.DeviationThresholdPct' min="1" max="100" step="1" />
+                    <input class="form-input" id="fx-dev" type="number" name="deviationThresholdPct" :value='st.DeviationThresholdPct' min="1" max="100" step="1">
                     <p class="hint">{{ t("fxDevHint", "新汇率相对上一条偏离超过该值时暂不入表，转待人工确认。") }}</p>
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="fx-stale">{{ t("fxStaleDays", "过期告警天数") }}</label>
-                    <x-input id="fx-stale" type="number" name="staleAlertDays" :value='st.StaleAlertDays' min="0" max="3650" step="1" />
+                    <input class="form-input" id="fx-stale" type="number" name="staleAlertDays" :value='st.StaleAlertDays' min="0" max="3650" step="1">
                     <p class="hint">{{ t("fxStaleHint", "最新汇率生效超过该天数视为过期并提示；0 表示不提示。") }}</p>
                 </div>
                 <div class="form-field">
@@ -104,8 +104,7 @@
             <h2 class="card-title">{{ t("fxHistory", "汇率历史") }} · {{base}} → {{quote}}</h2>
             {{if canAddRate}}
             <button type="button" class="btn btn-sm btn-primary"
-                    data-drawer-open hx-get="/admin/system/fx/rate-form?project={{selectedProject}}&amp;base={{base}}&amp;quote={{quote}}"
-                    hx-target="#admin-drawer-body" hx-swap="innerHTML"
+                    data-drawer-open data-drawer-src="/admin/system/fx/rate-form?project={{selectedProject}}&amp;base={{base}}&amp;quote={{quote}}"
                     data-drawer-title="{{ t("fxAddRate", "手工新增汇率") }}">＋ {{ t("fxAddRate", "手工新增汇率") }}</button>
             {{end}}
         </div>
@@ -188,7 +187,7 @@
         {{range _, l := .SyncLogs}}
         {{if l.Status == "pending_review"}}
         <form data-write id="fx-approve-{{ l.ID }}" method="post" action="/admin/system/fx/pending" class="hidden-form"
-              hx-post="/admin/system/fx/pending" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="logId" value="{{ l.ID }}">
@@ -196,7 +195,7 @@
             <div data-write-result></div>
         </form>
         <form data-write id="fx-ignore-{{ l.ID }}" method="post" action="/admin/system/fx/pending" class="hidden-form"
-              hx-post="/admin/system/fx/pending" hx-target="find [data-write-result]" hx-swap="innerHTML" data-write-reload>
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" value="{{selectedProject}}">
             <input type="hidden" name="logId" value="{{ l.ID }}">

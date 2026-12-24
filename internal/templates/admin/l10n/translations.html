@@ -28,7 +28,7 @@
             <option value="{{l}}"{{if l == lang}} selected{{end}}>{{l}}</option>
             {{end}}
         </select>
-        <x-search id="l10n-q" name="q" :value=".Keyword" :placeholder='t("l10nPhSearch", "按名称或路径搜索")' :ariaLabel='t("l10nPhSearch", "按名称或路径搜索")' />
+        <input x-search type="search" class="form-input" id="l10n-q" name="q" :value=".Keyword" :placeholder='t("l10nPhSearch", "按名称或路径搜索")' :aria-label='t("l10nPhSearch", "按名称或路径搜索")'>
         <x-multiselect name="sync" id="l10n-sync" :label='t("l10nLblSync", "同步度")' :placeholder='t("l10nOptAll", "全部")'>
             <option value="missing" t="l10nOptMissing" :checked='((isset(.Syncs) && has(.Syncs, "missing")) || .Sync == "missing")'>缺译</option>
             <option value="stale" t="l10nOptStale" :checked='((isset(.Syncs) && has(.Syncs, "stale")) || .Sync == "stale")'>原文已改</option>
@@ -39,7 +39,7 @@
             <option value="draft_ready" t="l10nOptDraftRd" :checked='(.Draft == "draft_ready")'>待审草稿</option>
             <option value="draft_stale" t="l10nOptDraftSt" :checked='(.Draft == "draft_stale")'>草稿过期</option>
         </x-segmented>
-        <x-filter-reset :href='route("admin.l10n.translations", "projectId", pid, "type", etype, "lang", lang)' :active='(.Keyword != "" || hasSync || .Draft != "")' />
+        <a x-filter-reset :href='route("admin.l10n.translations", "projectId", pid, "type", etype, "lang", lang)' :active='(.Keyword != "" || hasSync || .Draft != "")'></a>
     </form>
     </x-list-filter>
 
@@ -105,7 +105,7 @@
                     <span data-sse-progress-fill></span>
                 </div>
                 <div class="l10n-progress-facts" id="l10n-ai-progress"
-                     hx-get="/api/translations/ai/progress?projectId={{pid}}" hx-trigger="load, every 2s" hx-swap="innerHTML"></div>
+                     :data-read-src='queryURL("/api/translations/ai/progress", "projectId", pid)' data-read-target="this" data-read-trigger="load" data-read-interval="2000" data-read-swap="innerHTML"></div>
             </section>
             {{canAISettings := canAccess("/api/translations/settings", "POST")}}
             {{canAIBatch := canAccess("/api/translations/ai", "POST")}}
@@ -114,7 +114,7 @@
                 <h3 class="l10n-ai-box-title">{{ t("l10nAISettings", "AI 预译") }}</h3>
                 {{if canAISettings}}{{include "components/ai_settings.html" .Setting}}{{end}}
                 {{if canAIBatch}}
-                <form data-write class="action-row l10n-ai-batch-actions" hx-post="/api/translations/ai" hx-target="#l10n-op-result" hx-swap="innerHTML" hx-sync="this:drop">
+                <form data-write class="action-row l10n-ai-batch-actions" method="post" action="/api/translations/ai" data-write-target="#l10n-op-result" data-write-swap="innerHTML">
                     {{csrfField()}}
                     <p class="form-hint" data-write-status role="status" hidden></p>
                     <input type="hidden" name="projectId" value="{{pid}}">

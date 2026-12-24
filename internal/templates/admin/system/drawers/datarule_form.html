@@ -1,11 +1,11 @@
 {* admin/system/drawers/datarule_form.html — 数据规则新建 / 编辑抽屉：新建不交付配置编辑器，编辑时随片段交付 schema。 *}
 {{ruleAction := "/admin/datarules/create"}}{{if .Detail.ID != 0}}{{ruleAction = "/admin/datarules/update"}}{{end}}
-<x-drawer id="datarule-form" :action='ruleAction' reload close="[data-drawer]" :saveLabel='t("ruleSavePlain", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
+<form x-drawer method="post" id="datarule-form" :action='ruleAction' reload close="[data-drawer]" :saveLabel='t("ruleSavePlain", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
         {{if .Detail.ID != 0}}<input type="hidden" name="id" value="{{.Detail.ID}}">{{end}}
         <div class="form-row">
             <div class="form-group">
                 <label class="form-label req" for="datarule-name">{{ t("ruleFieldName", "规则名称") }}</label>
-                <x-input id="datarule-name" type="text" name="rule_name" required maxlength="100" :value='.Detail.RuleName' />
+                <input class="form-input" id="datarule-name" type="text" name="rule_name" required maxlength="100" :value='.Detail.RuleName'>
             </div>
             <div class="form-group">
                 <label class="form-label req" for="datarule-domain">{{ t("ruleFieldDomain", "数据域") }}</label>
@@ -35,5 +35,5 @@
         {{include "../components/datarule_config_editor.html"}}
         {{end}}
     
-</x-drawer>
+</form>
 

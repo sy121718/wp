@@ -6,11 +6,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-const (
-	MenusPageTemplate      = "admin/system/menus"
-	MenuFormDrawerTemplate = "admin/system/drawers/menu_form.html"
-)
-
 func (h *Handle) MenuTree(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Query[admindto.MenuTreeReq](c)
 	if err != nil {
@@ -74,20 +69,12 @@ func (h *Handle) MenusPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.menu.MenuPage(c.Request().Context(), req.Page, req.Limit, req.Keyword)
-	if err != nil {
-		return nil, err
-	}
-	return c.View(MenusPageTemplate, data), nil
+	return c.Respond(h.menu.MenuPage(c.Request().Context(), req.Page, req.Limit, req.Keyword))
 }
 
 func (h *Handle) MenusNewDrawer(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	data, err := h.menu.MenuFormData(c.Request().Context(), 0)
-	if err != nil {
-		return nil, err
-	}
-	return c.Fragment(MenuFormDrawerTemplate, data), nil
+	return c.Respond(h.menu.MenuFormData(c.Request().Context(), 0))
 }
 
 func (h *Handle) MenusEditDrawer(c *web.Ctx) (web.Result, error) {
@@ -96,11 +83,7 @@ func (h *Handle) MenusEditDrawer(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.menu.MenuFormData(c.Request().Context(), req.ID)
-	if err != nil {
-		return nil, err
-	}
-	return c.Fragment(MenuFormDrawerTemplate, data), nil
+	return c.Respond(h.menu.MenuFormData(c.Request().Context(), req.ID))
 }
 
 func (h *Handle) MenusCreate(c *web.Ctx) (web.Result, error) {

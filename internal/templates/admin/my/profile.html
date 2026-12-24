@@ -6,7 +6,7 @@
 {{canSave := canAccess("/admin/my/profile/update", "POST")}}
 <div class="stack">
 
-    <x-form id="my-profile-form" action="/admin/my/profile/update" :saveLabel='t("uiActSave", "保存")' :allowed='canSave'>
+    <form x-write method="post" id="my-profile-form" action="/admin/my/profile/update" :saveLabel='t("uiActSave", "保存")' :allowed='canSave'>
         <div class="form-grid">
             <x-field id="my-profile-username" :label='t("admColUsername", "用户名")'>
             <input class="form-input" id="my-profile-username" value="{{p.Username}}" readonly>
@@ -42,6 +42,6 @@
             </div>
         </div>
 
-    </x-form>
+    </form>
 </div>
 {{end}}

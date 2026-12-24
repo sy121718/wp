@@ -42,7 +42,7 @@
         <x-list-filter>
         <form class="filter-fields" method="get" action="/admin/system/audit-logs" data-auto-filter>
             <input type="hidden" name="tab" value="ops">
-            <x-search id="audit-ops-kw" name="keyword" :value="f.Keyword" :placeholder='t("auditKwPh", "路径 / 动作 / IP / 摘要")' :label='t("auditKwLabel", "关键词")' />
+            <input x-search type="search" class="form-input" id="audit-ops-kw" name="keyword" :value="f.Keyword" :placeholder='t("auditKwPh", "路径 / 动作 / IP / 摘要")' :label='t("auditKwLabel", "关键词")'>
             <div class="filter-field">
                 <label for="audit-ops-operator">{{ t("auditColOp", "操作人") }}</label>
                 <select class="form-select" id="audit-ops-operator" name="operator">
@@ -98,7 +98,7 @@
                     "hint", "",
                     "showActions", "0")}}
             </div>
-            <x-filter-reset :href='"/admin/system/audit-logs?tab=ops"' :active=".OpsHasFilter" />
+            <a x-filter-reset :href='"/admin/system/audit-logs?tab=ops"' :active=".OpsHasFilter"></a>
         </form>
         </x-list-filter>
 
@@ -160,12 +160,12 @@
                             </td>
                             <td data-label="{{ t("auditColDet", "详情") }}" class="peek-cell">
                                 <span class="peek-host" data-wb-hover="pin">
-                                    <x-button class="wb-hover-trigger peek-trigger" aria-expanded="false">{{if row.ClientIP}}{{row.ClientIP}}{{else}}{{ t("auditViewDet", "查看") }}{{end}}</x-button>
+                                    <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false">{{if row.ClientIP}}{{row.ClientIP}}{{else}}{{ t("auditViewDet", "查看") }}{{end}}</button>
                                     <template class="wb-hover-panel">
                                         <div class="peek-panel audit-peek-panel" role="dialog" aria-label="{{ t("auditColDet", "详情") }}">
                                             <div class="peek-head">
                                                 <span class="peek-title">{{yield auditModLabel(mod=row.Module)}} · {{actLabel}}</span>
-                                                <x-button class="peek-close" data-wb-hover-close :aria-label='t("navActClose", "关闭")'>×</x-button>
+                                                <button type="button" class="peek-close" data-wb-hover-close :aria-label='t("navActClose", "关闭")'>×</button>
                                             </div>
                                             <dl class="audit-detail-list">
                                                 <div><dt>路径</dt><dd><code>{{row.Method}} {{row.Path}}</code></dd></div>
@@ -197,7 +197,7 @@
         <form class="filter-fields" method="get" action="/admin/system/audit-logs" data-auto-filter>
             <input type="hidden" name="tab" value="settings">
             {{if .SetProjectID}}<input type="hidden" name="project" value="{{.SetProjectID}}">{{end}}
-            <x-search id="audit-set-kw" name="setKeyword" :value=".SetKeyword" :placeholder='t("auditSetPh", "设置键 / 旧值 / 新值")' :label='t("auditKwLabel", "关键词")' />
+            <input x-search type="search" class="form-input" id="audit-set-kw" name="setKeyword" :value=".SetKeyword" :placeholder='t("auditSetPh", "设置键 / 旧值 / 新值")' :label='t("auditKwLabel", "关键词")'>
             <div class="filter-field">
                 <label for="audit-set-operator">{{ t("auditColOp", "操作人") }}</label>
                 <select class="form-select" id="audit-set-operator" name="setOperator">
@@ -228,7 +228,7 @@
                     "hint", "",
                     "showActions", "0")}}
             </div>
-            <x-filter-reset :href='"/admin/system/audit-logs?tab=settings"' :active=".SetsHasFilter" />
+            <a x-filter-reset :href='"/admin/system/audit-logs?tab=settings"' :active=".SetsHasFilter"></a>
         </form>
         </x-list-filter>
 

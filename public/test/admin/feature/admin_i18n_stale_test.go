@@ -37,10 +37,9 @@ func (p *i18nStaleProbe) MarkStaleForI18n(ctx context.Context) error {
 
 // TestAdminI18nMarksStaleOnlyAfterCommittedWrites 使用真实写路由确认标记时机，而不只直调标记辅助函数。
 func TestAdminI18nMarksStaleOnlyAfterCommittedWrites(t *testing.T) {
-	fix := newI18nWriteFixture(t)
-	fix.allow(t)
 	probe := &i18nStaleProbe{}
-	setupI18nTestRoutes(fix.engine.Group("/admin"), nil, probe)
+	fix := newI18nWriteFixture(t, probe)
+	fix.allow(t)
 	const key = "stale.write.timing"
 	for _, lang := range []string{"zh-CN", "ja-JP"} {
 		if err := i18n.SaveEntry(context.Background(), i18n.Entry{Key: key, Lang: lang, Value: "保留"}); err != nil {
@@ -80,7 +79,7 @@ func TestAdminI18nMarksStaleOnlyAfterCommittedWrites(t *testing.T) {
 					}
 				}
 				for _, lang := range tc.absent {
-					if _, err := i18n.GetEntry(ctx, key, lang); !errors.Is(err, gorm.ErrRecordNotFound) {
+					if _, err := i18n.GetEntry(ctx, key, lang); !errors.Is(err, i18n.ErrEntryNotFound) {
 						t.Errorf("标记时删除尚不可见：%s err=%v", lang, err)
 					}
 				}

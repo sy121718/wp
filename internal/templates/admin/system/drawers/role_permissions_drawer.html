@@ -1,6 +1,4 @@
-<form data-drawer-fragment class="perm-drawer" method="post" action="/api/role/menu/save"
-      hx-post="/api/role/menu/save" hx-target="find [data-write-result]" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+<form data-drawer-fragment class="perm-drawer" method="post" action="/api/role/menu/save" data-write-target="result" data-write-swap="innerHTML"
       data-write="update" data-write-close="[data-drawer]" data-write-reload>
     {{csrfField()}}
     <p data-write-status role="status" aria-live="polite" hidden></p>
@@ -9,7 +7,7 @@
     <p class="perm-intro">{{t("rolePermIntro", "只授予勾选的资源。保存后将替换该角色的全部授权。")}}</p>
     {{include "../components/grant_menu_tree.html" map("Rows", .Rows, "ShowInherited", false)}}
     <div class="perm-actions">
-        <x-button class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</x-button>
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
         {{if len(.Rows) > 0 && canAccess("/api/role/menu/save", "POST")}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{t("rolePermActSave", "保存权限")}}</button>{{end}}
     </div>
 </form>

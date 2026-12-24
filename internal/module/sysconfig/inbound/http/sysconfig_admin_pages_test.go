@@ -101,7 +101,7 @@ func TestSystemSettingsPageRenders(t *testing.T) {
 		`name="defaultLang"`, `name="siteLangURLMode"`,
 		`name="defaultCountry"`, `name="defaultCurrency"`,
 		`name="i18nVersion"`, `name="tradeVersion"`,
-		`hx-post="/api/sysconfig/system/save"`,
+		`method="post" action="/api/sysconfig/system/save"`,
 		`value="zh-CN"`,
 		`value="CNY"`,
 		`value="CN"`,

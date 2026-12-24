@@ -26,7 +26,7 @@
         <p class="copy-line">
             <span class="form-label">{{t("seoCallbackURI", "回调地址")}}</span>
             <code id="seo-google-callback">{{ .CallbackURI }}</code>
-            <x-button class="btn btn-sm btn-ghost" data-copy="#seo-google-callback" :data-copy-done='t("uiCopied", "已复制")'>{{t("uiCopy", "复制")}}</x-button>
+            <button type="button" class="btn btn-sm btn-ghost" data-copy="#seo-google-callback" :data-copy-done='t("uiCopied", "已复制")'>{{t("uiCopy", "复制")}}</button>
         </p>
         <p class="form-hint">{{if .Configured}}{{t("seoConfigured", "已配置")}}{{else}}{{t("seoUnset", "未配置")}}{{end}}{{if .Connected}} · {{badge("ok", t("seoConnected", "已连接"))}}{{end}}</p>
 
@@ -34,9 +34,8 @@
         <div class="action-row">
             <a class="btn btn-primary" href="{{ route("admin.seo.systemGoogleConnect") }}">{{t("seoConnect", "连接 Google")}}</a>
             {{if .Connected}}
-            <form data-write hx-post="/admin/system/google/disconnect"
-                  hx-target="find [data-write-result]" hx-swap="innerHTML"
-                  hx-sync="this:drop" data-write-reload
+            <form data-write method="post" action="/admin/system/google/disconnect"
+                  data-write-target="result" data-write-swap="innerHTML" data-write-reload
                   data-confirm="{{t("seoDiscAsk", "断开 Google 授权连接？断开后需要重新授权才能同步数据。")}}">
                 {{csrfField()}}
                 <div data-write-result hidden></div>
@@ -46,7 +45,7 @@
             {{end}}
         </div>
         {{end}}
-        <x-form id="seo-google-form" action="/admin/system/google/save" reload bare :saveLabel='t("uiActSave", "保存")' :allowed='canSaveGoogle'>
+        <form x-write method="post" id="seo-google-form" action="/admin/system/google/save" reload bare :saveLabel='t("uiActSave", "保存")' :allowed='canSaveGoogle'>
 
             <div class="form-grid">
                 <div class="form-field">
@@ -57,18 +56,17 @@
                     <label class="form-label" for="seo-google-client-secret">{{t("seoClientSecret", "客户端密钥")}}</label>
                     <div class="input-with-action">
                         <input type="password" class="form-input" id="seo-google-client-secret" name="client_secret" maxlength="400" autocomplete="new-password"{{if .HasSecret}} placeholder="{{t("seoSecretKeep", "已配置，留空不改")}}"{{end}} data-password-toggle="seo-google-client-secret">
-                        <x-button class="btn btn-sm btn-ghost" data-password-show :data-show-label='t("myPwdShow", "显示")' :data-hide-label='t("myPwdHide", "隐藏")'>{{t("myPwdShow", "显示")}}</x-button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-password-show :data-show-label='t("myPwdShow", "显示")' :data-hide-label='t("myPwdHide", "隐藏")'>{{t("myPwdShow", "显示")}}</button>
                     </div>
                 </div>
             </div>
 
-            </x-form>
+            </form>
 
         {{if canSaveGoogle}}
         <div class="conn-test">
-            <form data-write hx-post="/admin/system/google/test"
-                  hx-target="#seo-google-test-result" hx-swap="innerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+            <form data-write method="post" action="/admin/system/google/test"
+                  data-write-target="#seo-google-test-result" data-write-swap="innerHTML">
                 {{csrfField()}}
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <button type="submit" class="btn btn-sm">{{t("seoConnTest", "测试连通性")}}</button>

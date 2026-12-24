@@ -59,8 +59,13 @@ func newDrawerEngine(t *testing.T, db *gorm.DB) *web.Router {
 	engine.Group("").Fragment().GET("/admin/administrators/roles/drawer", h.AdministratorRolesDrawer)
 	engine.Group("").Fragment().GET("/admin/administrators/menus/drawer", h.AdministratorMenusDrawer)
 	engine.Group("").Fragment().GET("/admin/roles/permissions/drawer", h.RolePermissionsDrawer)
-	engine.Group("").Fragment().GET("/admin/menus/new", h.MenusNewDrawer)
-	engine.Group("").Fragment().GET("/admin/menus/edit", h.MenusEditDrawer)
+	menus := engine.Group("/admin/menus")
+	menus.GET("", h.MenusPage).Page()
+	menus.GET("/new", h.MenusNewDrawer).Fragment()
+	menus.GET("/edit", h.MenusEditDrawer).Fragment()
+	if err := menus.BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	api := adminhttp.NewHandle(svc)
 	engine.Group("").Fragment().POST("/api/role/menu/save", func(c *web.Ctx) { c.Set("user_id", int64(123)); api.RoleMenuSave(c) })
 	engine.Group("").Fragment().POST("/api/admin/role/save", func(c *web.Ctx) { c.Set("user_id", int64(123)); api.AdminRoleSave(c) })
@@ -131,7 +136,7 @@ func TestAdminDrawerGetReturnsHTMLForms(t *testing.T) {
 			if code != http.StatusOK {
 				t.Fatalf("GET 应 200，实际 %d: %s", code, body)
 			}
-			for _, want := range []string{"<form data-drawer-fragment", `hx-post="` + tc.endpoint + `"`, `name="` + tc.idName + `" value="` + tc.id + `"`, "</form>", "data-write-status"} {
+			for _, want := range []string{"<form data-drawer-fragment", `data-write-target="result"`, `action="` + tc.endpoint + `"`, `name="` + tc.idName + `" value="` + tc.id + `"`, "</form>", "data-write-status"} {
 				if !strings.Contains(string(body), want) {
 					t.Fatalf("Jet 表单缺少 %q: %s", want, body)
 				}

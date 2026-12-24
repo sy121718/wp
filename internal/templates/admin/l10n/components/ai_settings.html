@@ -1,5 +1,5 @@
 {* admin/l10n/components/ai_settings.html — 工程级 AI 预译开关与限额。 *}
-<form id="l10n-ai-settings" data-write class="form-stack l10n-ai-settings-form" hx-post="/api/translations/settings" hx-target="#l10n-ai-settings" hx-swap="outerHTML" hx-sync="this:drop">
+<form id="l10n-ai-settings" data-write class="form-stack l10n-ai-settings-form" method="post" action="/api/translations/settings" data-write-target="#l10n-ai-settings" data-write-swap="outerHTML">
     {{csrfField()}}
     <p class="form-hint" data-write-status role="status" hidden></p>
     <input type="hidden" name="projectId" value="{{.ProjectID}}">
@@ -11,19 +11,19 @@
     <div class="form-grid">
         <div class="form-field">
             <label class="form-label" for="l10n-ai-provider">{{ t("l10nPhProvider", "AI 供应商（留空自动选择）") }}</label>
-            <x-input id="l10n-ai-provider" type="text" name="providerKey" :value='.ProviderKey' :placeholder='t("l10nPhProvider", "AI 供应商（留空自动选择）")' autocomplete="off" />
+            <input class="form-input" id="l10n-ai-provider" type="text" name="providerKey" :value='.ProviderKey' :placeholder='t("l10nPhProvider", "AI 供应商（留空自动选择）")' autocomplete="off">
         </div>
         <div class="form-field">
             <label class="form-label" for="l10n-ai-model">{{ t("l10nPhModel", "模型（留空自动选择）") }}</label>
-            <x-input id="l10n-ai-model" type="text" name="model" :value='.Model' :placeholder='t("l10nPhModel", "模型（留空自动选择）")' autocomplete="off" />
+            <input class="form-input" id="l10n-ai-model" type="text" name="model" :value='.Model' :placeholder='t("l10nPhModel", "模型（留空自动选择）")' autocomplete="off">
         </div>
         <div class="form-field">
             <label class="form-label" for="l10n-ai-concurrency">{{ t("l10nConcurrency", "并发") }}</label>
-            <x-input id="l10n-ai-concurrency" type="number" name="maxConcurrency" min="1" max="8" :value='.MaxConcurrency' />
+            <input class="form-input" id="l10n-ai-concurrency" type="number" name="maxConcurrency" min="1" max="8" :value='.MaxConcurrency'>
         </div>
         <div class="form-field">
             <label class="form-label" for="l10n-ai-batchlimit">{{ t("l10nBatchLimit", "单批上限") }}</label>
-            <x-input id="l10n-ai-batchlimit" type="number" name="batchLimit" min="1" max="100" :value='.BatchLimit' />
+            <input class="form-input" id="l10n-ai-batchlimit" type="number" name="batchLimit" min="1" max="100" :value='.BatchLimit'>
         </div>
     </div>
     {{if canAccess("/api/translations/settings", "POST")}}

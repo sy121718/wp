@@ -75,8 +75,7 @@
             </div>
             {{end}}
             {{if canImportL10n}}
-            <form class="form-stack l10n-import-form" hx-post="/api/translations/import" hx-target="#l10n-import-result" hx-swap="innerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" data-write="form">
+            <form class="form-stack l10n-import-form" method="post" action="/api/translations/import" data-write-target="#l10n-import-result" data-write-swap="innerHTML" data-write="form">
                 {{csrfField()}}
                 <input type="hidden" name="projectId" value="{{pid}}">
                 <input type="hidden" name="entityType" value="{{etype}}">

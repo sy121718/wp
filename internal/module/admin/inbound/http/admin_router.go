@@ -227,10 +227,10 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 	adminPages.Group("").Fragment().GET("/roles/permissions/drawer", mw.CasbinMiddlewareForPath("/api/role/menu/list"),
 		h.RolePermissionsDrawer).Name("admin.system.rolesPermissionsDrawer")
 
-	mw.GuardPage(adminPages.GET("/menus", h.MenusPage).Name("admin.system.menus"), "/api/menu/tree")
+	mw.GuardPage(adminPages.GET("/menus", h.MenusPage).Page().Name("admin.system.menus"), "/api/menu/tree")
+	mw.GuardPageAs(adminPages.GET("/menus/new", h.MenusNewDrawer).Fragment().Name("admin.system.menusNew"), "/api/menu/create", http.MethodPost)
+	mw.GuardPageAs(adminPages.GET("/menus/edit", h.MenusEditDrawer).Fragment().Name("admin.system.menusEdit"), "/api/menu/update", http.MethodPost)
 	forms := adminPages.Group("").Fragment()
-	mw.GuardPageAs(forms.GET("/menus/new", h.MenusNewDrawer).Name("admin.system.menusNew"), "/api/menu/create", http.MethodPost)
-	mw.GuardPageAs(forms.GET("/menus/edit", h.MenusEditDrawer).Name("admin.system.menusEdit"), "/api/menu/update", http.MethodPost)
 	mw.GuardFragment(forms.POST("/menus/create", h.MenusCreate).Name("admin.system.menusCreate"), "/api/menu/create")
 	mw.GuardFragment(forms.POST("/menus/update", h.MenusUpdate).Name("admin.system.menusUpdate"), "/api/menu/update")
 	mw.GuardFragment(forms.POST("/menus/delete", h.MenusDelete).Name("admin.system.menusDelete"), "/api/menu/delete")

@@ -16,8 +16,8 @@
     <x-slot:actions><a class="btn btn-sm btn-ghost" href="/admin/dev/ui-kit">{{t("uiKitParts", "插槽部件")}}</a></x-slot:actions>
     <x-tabs id="uikit-tabs">
     <x-tab-list>
-    <x-tab panel="uikit-panel-a" :label='t("uiKitTabA", "面板 A")' active />
-    <x-tab panel="uikit-panel-b" :label='t("uiKitTabB", "面板 B")' />
+    <button x-tab type="button" panel="uikit-panel-a" :label='t("uiKitTabA", "面板 A")' active></button>
+    <button x-tab type="button" panel="uikit-panel-b" :label='t("uiKitTabB", "面板 B")'></button>
     </x-tab-list>
     <x-tab-panel panel="uikit-panel-a" active>
     <p class="muted">{{ t("uiKitTabBody", "点按钮或按左右方向键切换，焦点留在标签上。") }}</p>
@@ -27,20 +27,20 @@
     </x-tab-panel>
     </x-tabs>
     <div class="form-row">
-        <x-button data-modal-open="uikit-modal">{{ t("uiKitModalOpen", "打开示例弹窗") }}</x-button>
-        <x-button data-toggle-target="#uikit-detail" aria-expanded="false">{{ t("uiKitToggle", "展开明细") }}</x-button>
-        <x-button data-copy="#uikit-copy-value" :data-copy-done='t("uiKitCopied", "已复制")'>{{ t("uiKitCopy", "复制编号") }}</x-button>
+        <button type="button" class="btn" data-modal-open="uikit-modal">{{ t("uiKitModalOpen", "打开示例弹窗") }}</button>
+        <button type="button" class="btn" data-toggle-target="#uikit-detail" aria-expanded="false">{{ t("uiKitToggle", "展开明细") }}</button>
+        <button type="button" class="btn" data-copy="#uikit-copy-value" :data-copy-done='t("uiKitCopied", "已复制")'>{{ t("uiKitCopy", "复制编号") }}</button>
         <input class="form-input" id="uikit-copy-value" readonly value="UI-KIT-DEMO-0042">
     </div>
     <div id="uikit-detail" hidden>
         <p class="muted">{{ t("uiKitToggle", "展开明细") }}</p>
     </div>
-    <x-slot:footer><x-button class="btn btn-sm" data-modal-open="uikit-modal">{{t("uiKitModalOpen", "打开示例弹窗")}}</x-button></x-slot:footer>
+    <x-slot:footer><button type="button" class="btn btn-sm" data-modal-open="uikit-modal">{{t("uiKitModalOpen", "打开示例弹窗")}}</button></x-slot:footer>
     </x-card>
 
     <x-list-card t:title="uiKitParts|插槽部件">
     <x-slot:actions><a class="btn btn-sm" href="/admin/dev/ui-kit">{{t("uiKitTitle", "组件陈列")}}</a></x-slot:actions>
-    <x-slot:toolbar><x-button class="list-tool-btn" data-toggle-target="#uikit-detail" aria-expanded="false">{{t("uiKitToggle", "展开明细")}}</x-button></x-slot:toolbar>
+    <x-slot:toolbar><button type="button" class="list-tool-btn" data-toggle-target="#uikit-detail" aria-expanded="false">{{t("uiKitToggle", "展开明细")}}</button></x-slot:toolbar>
     <div class="table-wrap" tabindex="0">
         <table class="data-table">
             <thead>
@@ -132,6 +132,6 @@
 <x-slot:header>{{t("uiKitPartsHint", "cardShell / tabsShell / modalShell")}}</x-slot:header>
 <p class="muted">{{ t("uiKitPartsHint", "cardShell / tabsShell / modalShell") }}</p>
 <x-slot:footer>{{t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")}}</x-slot:footer>
-<x-slot:foot><x-button data-modal-close>{{ t("wbActionClose", "关闭") }}</x-button></x-slot:foot>
+<x-slot:foot><button type="button" class="btn" data-modal-close>{{ t("wbActionClose", "关闭") }}</button></x-slot:foot>
 </x-modal>
 {{end}}

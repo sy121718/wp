@@ -3,6 +3,8 @@ package feature
 import (
 	"context"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web"
+	"gorm.io/gorm"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -11,8 +13,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"go_wp/pkg/web"
-	"gorm.io/gorm"
 
 	"go_wp/pkg/casbin"
 	"go_wp/pkg/database"
@@ -179,7 +179,7 @@ func TestAdminI18nEntriesPageRendersListOnSuccess(t *testing.T) {
 		`class="data-table"`,
 		i18nPageRenderSeedKey,
 		"页面渲染哨兵",
-		`hx-post="/api/i18n/save"`,
+		`method="post" action="/api/i18n/save"`,
 	)
 	i18nPageRenderAssertAbsent(t, body, `data-ui-error`, "这一页的数据没能读出来", "badge-danger")
 }

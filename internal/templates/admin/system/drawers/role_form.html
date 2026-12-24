@@ -1,15 +1,15 @@
 {* admin/system/drawers/role_form.html — 角色新建 / 编辑抽屉：编码在编辑时不可改（更新接口不接收）。 *}
 {{r := .Role}}
 {{roleAction := "/admin/roles/create"}}{{if .Role}}{{roleAction = "/admin/roles/update"}}{{end}}
-<x-drawer id="role-form" :action='roleAction' reload close="[data-drawer]" :saveLabel='t("roleActionSave", "保存修改")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
+<form x-drawer method="post" id="role-form" :action='roleAction' reload close="[data-drawer]" :saveLabel='t("roleActionSave", "保存修改")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
         {{if .Role}}<input type="hidden" name="id" value="{{r.ID}}">{{end}}
         <div class="form-grid">
             <div class="form-field">
                 <label class="form-label req" for="role-code">{{ t("roleFieldCode", "角色编码") }}</label>
                 {{if .Role}}
-                <x-input id="role-code" type="text" :value='r.RoleCode' disabled />
+                <input class="form-input" id="role-code" type="text" :value='r.RoleCode' disabled>
                 {{else}}
-                <x-input id="role-code" type="text" name="role_code" required maxlength="50" :placeholder='t("rolePhCode", "如：editor")' autocomplete="off" />
+                <input class="form-input" id="role-code" type="text" name="role_code" required maxlength="50" :placeholder='t("rolePhCode", "如：editor")' autocomplete="off">
                 {{end}}
             </div>
             <div class="form-field">
@@ -33,5 +33,5 @@
             </div>
         </div>
     
-</x-drawer>
+</form>
 

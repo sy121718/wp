@@ -74,7 +74,7 @@ func TestAdminI18nEditDrawerExactPairAndFragment(t *testing.T) {
 		t.Fatalf("编辑页：%d %v %s", found.Code, found.Header(), found.Body.String())
 	}
 	body := found.Body.String()
-	for _, want := range []string{`id="i18n-form"`, `name="key" value="drawer.exact.test" readonly`, `name="lang" value="en-US" readonly`, `>Old English</textarea>`, `name="category" value="old-cat"`, `name="remark" value="old-note"`, `name="action" value="update"`, `hx-post="/api/i18n/save"`, `</html>`} {
+	for _, want := range []string{`id="i18n-form"`, `name="key" value="drawer.exact.test" readonly`, `name="lang" value="en-US" readonly`, `>Old English</textarea>`, `name="category" value="old-cat"`, `name="remark" value="old-note"`, `name="action" value="update"`, `method="post" action="/api/i18n/save"`, `</html>`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("精确配对表单缺少 %q：%s", want, body)
 		}
@@ -118,7 +118,7 @@ func TestAdminI18nEditDrawerExactPairAndFragment(t *testing.T) {
 	for _, want := range []string{
 		// 按 key 聚合视图：一行一个 key，语言列并排；编辑页默认进入首个语言。
 		`href="/admin/i18n/edit?key=drawer.exact.test&amp;lang=zh-CN"`,
-		`href="/admin/i18n/new"`, `hx-post="/api/i18n/save"`, `data-write="bulk"`, `name="action" value="bulkDelete"`, `data-write-reload`,
+		`href="/admin/i18n/new"`, `method="post" action="/api/i18n/save"`, `data-write="bulk"`, `name="action" value="bulkDelete"`, `data-write-reload`,
 
 		"data-write-status", `id="i18n-write-result"`,
 		// 行内保存单条译文 + 缺译 / 仅看已改两个筛选维度。

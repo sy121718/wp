@@ -102,10 +102,10 @@ func TestAdminRolesPageFormActionsStayStatic(t *testing.T) {
 	engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/admin/roles?keyword=editor&page=2", nil))
 	body := recorder.Body.String()
 
-	// 写入口改成 HTMX 写表单、新建入口改成抽屉（hx-get）：判据仍是「路径必须静态写在模板里」。
+	// 写入口改成 原生 POST 写表单、新建入口改成抽屉（data-drawer-src）：判据仍是「路径必须静态写在模板里」。
 	for _, want := range []string{
-		`hx-post="/admin/roles/bulk-delete"`,
-		`hx-get="/admin/roles/new"`,
+		`method="post" action="/admin/roles/bulk-delete"`,
+		`data-drawer-src="/admin/roles/new"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("写入口应是静态路径 %q：%s", want, body)

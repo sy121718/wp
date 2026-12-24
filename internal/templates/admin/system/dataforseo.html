@@ -9,7 +9,7 @@
         {* 用途写在最上面：这一页要填的是第三方凭据，「它是干什么的、花不花钱」比字段更该先看到。 *}
         <p class="hint">{{t("seoDfsUse", "DataForSEO 提供关键词搜索量、SERP 与竞品数据；令牌签发里的「关键词研究」全部走它，按调用计费。")}}</p>
         <p class="form-hint">{{if .Configured}}{{t("seoConfigured", "已配置")}}{{else}}{{t("seoUnset", "未配置")}}{{end}}</p>
-        <x-form id="seo-dfs-form" action="/admin/system/dataforseo/save" reload bare :saveLabel='t("uiActSave", "保存")' :allowed='canSaveDfs'>
+        <form x-write method="post" id="seo-dfs-form" action="/admin/system/dataforseo/save" reload bare :saveLabel='t("uiActSave", "保存")' :allowed='canSaveDfs'>
 
             <div class="form-grid">
                 <div class="form-field">
@@ -20,22 +20,21 @@
                     <label class="form-label" for="seo-dfs-password">{{t("seoApiPassword", "API 密码")}}</label>
                     <div class="input-with-action">
                         <input type="password" class="form-input" id="seo-dfs-password" name="password" maxlength="400" autocomplete="new-password"{{if .HasSecret}} placeholder="{{t("seoSecretKeep", "已配置，留空不改")}}"{{end}} data-password-toggle="seo-dfs-password">
-                        <x-button class="btn btn-sm btn-ghost" data-password-show :data-show-label='t("myPwdShow", "显示")' :data-hide-label='t("myPwdHide", "隐藏")'>{{t("myPwdShow", "显示")}}</x-button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-password-show :data-show-label='t("myPwdShow", "显示")' :data-hide-label='t("myPwdHide", "隐藏")'>{{t("myPwdShow", "显示")}}</button>
                     </div>
                 </div>
             </div>
 
-            </x-form>
+            </form>
 
         {{if canSaveDfs}}
         {* 自检只读：拿库里已保存的凭据打零成本接口（v3/appendix/user_data），不产生费用。
            想试新凭据就先保存再测 —— 「测通了但没保存」是最容易骗过自己的通过。
            它是一次 POST，因此必须是标准写表单：data-write 宿主 + CSRF 载荷，
-           裸 button hx-post 会被写协议层拒绝（既没有令牌也没有失败区）。 *}
+           缺少表单的提交按钮 会被写协议层拒绝（既没有令牌也没有失败区）。 *}
         <div class="conn-test">
-            <form data-write hx-post="/admin/system/dataforseo/test"
-                  hx-target="#seo-dfs-test-result" hx-swap="innerHTML"
-                  hx-sync="this:drop" hx-disable="findAll button:not(:disabled)">
+            <form data-write method="post" action="/admin/system/dataforseo/test"
+                  data-write-target="#seo-dfs-test-result" data-write-swap="innerHTML">
                 {{csrfField()}}
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <button type="submit" class="btn btn-sm">{{t("seoConnTest", "测试连通性")}}</button>

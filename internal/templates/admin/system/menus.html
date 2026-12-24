@@ -1,3 +1,4 @@
+{* @route GET /admin/menus *}
 {* admin/menus.html — 资源管理。
     · 列表卡一行：标题 + 右侧主行动；筛选独立成筛选卡；行内表单放表格外。 *}
 {* 文案走 t(key, 中文兜底)：range 内不能写赋值语句，先把 t 存成变量 tr 再取词。 *}
@@ -20,15 +21,15 @@
 <div class="stack">
     <x-list-filter>
     <form class="filter-fields" method="get" action="/admin/menus" data-auto-filter>
-        <x-search id="menu-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("menuFilterHint", "筛选：标题 / 路径 / 备注")' :ariaLabel='t("menuFilterHint", "筛选：标题 / 路径 / 备注")' />
-        <x-filter-reset :href='route("admin.system.menus")' :active='(fKeyword != "")' />
+        <input x-search type="search" class="form-input" id="menu-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("menuFilterHint", "筛选：标题 / 路径 / 备注")' :aria-label='t("menuFilterHint", "筛选：标题 / 路径 / 备注")'>
+        <a x-filter-reset :href='route("admin.system.menus")' :active='(fKeyword != "")'></a>
         {* 展开 / 折叠全部：列表默认只显示顶级（子行折叠），一次看全树的唯一入口就是这里。
            有数据时才渲染 —— 空表上这两个按钮点了什么都不会发生。
            type=button：它们在 GET 筛选表单里，不能顺手把表单提交掉。 *}
         {{if len(.Rows) > 0}}
         <span class="filter-actions">
-            <x-button class="btn btn-sm btn-ghost" data-tree-expand-all>{{t("menuExpandAll", "展开全部")}}</x-button>
-            <x-button class="btn btn-sm btn-ghost" data-tree-collapse-all>{{t("menuFoldAll", "折叠全部")}}</x-button>
+            <button type="button" class="btn btn-sm btn-ghost" data-tree-expand-all>{{t("menuExpandAll", "展开全部")}}</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-tree-collapse-all>{{t("menuFoldAll", "折叠全部")}}</button>
         </span>
         {{end}}
     </form>
@@ -40,8 +41,7 @@
            动作区在 listCardOpen 之后仍未闭合，所以按钮就写在这里；不再为插槽拼 HTML 字符串。 *}
         {{if canCreate}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open data-drawer-title="{{t("menuNewTitle", "新建资源")}}"
-                hx-get="{{ route("admin.system.menusNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                hx-sync="this:drop">＋ {{t("menuCreate", "新建资源")}}</button>
+                data-drawer-src="{{ route("admin.system.menusNew") }}">＋ {{t("menuCreate", "新建资源")}}</button>
         {{end}}
     </x-slot:actions>
 
@@ -49,16 +49,15 @@
            「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canBulk/hasActions 动态计算）。
            批量动作与勾选框同属一个 form：<form> 包 <table> 是合法的，提交时浏览器直接带上所有勾中的 ids，
            不需要在提交前注入隐藏域。行内删除表单留在表格外（HTML 不允许 form 嵌套），按钮用 form="<id>" 关联。 *}
-        {{if canBulk}}<form data-write hx-post="/admin/menus/bulk-delete" hx-target="#menu-write-result"
-              hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
-              hx-disable="findAll button:not(:disabled)">
+        {{if canBulk}}<form data-write method="post" action="/admin/menus/bulk-delete" data-write-target="#menu-write-result"
+              data-write-swap="innerHTML" data-write-reload>
         <div id="menu-write-result" role="status"></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         {{csrfField()}}{{end}}
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if canBulk}}{{if len(.Rows) > 0}}
         <x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
-            <x-bulk-btn :label='t("uiBulkDelete", "批量删除")' :confirm='t("menuConfirmDel", "确认删除？")' danger />
+            <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("menuConfirmDel", "确认删除？")' danger></button>
         </x-bulk-bar>
         {{end}}{{end}}
         <div class="table-wrap table-scroll" tabindex="0" role="region">
@@ -81,8 +80,7 @@
                         {{if canCreate}}
                         <div class="empty-actions">
                             <button type="button" class="btn btn-primary" data-drawer-open data-drawer-title="{{t("menuNewTitle", "新建资源")}}"
-                                    hx-get="{{ route("admin.system.menusNew") }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                                    hx-sync="this:drop">＋ {{t("menuCreate", "新建资源")}}</button>
+                                    data-drawer-src="{{ route("admin.system.menusNew") }}">＋ {{t("menuCreate", "新建资源")}}</button>
                         </div>
                         {{end}}
                     </x-empty>
@@ -101,8 +99,7 @@
                 {* 服务端直接内联图标 SVG；data-icon-static 告知 iconfield 不得为它触发图标整包下载。 *}
                 <td class="col-icon" data-label="{{ t("menuColIcon", "图标") }}"><span class="menu-icon{{if !m.Icon}} is-empty{{end}}"{{if m.Icon}} data-icon-name="{{m.Icon}}" data-icon-static="1"{{end}}>{{if m.Icon}}{{ icon(m.Icon) }}{{end}}</span></td>
                 <td data-label="{{ t("menuColTitle", "标题") }}"><div class="tree-cell" data-tree-depth="{{rowDepth}}">{{if rowHasKids}}<button type="button" class="perm-toggle" data-tree-toggle aria-expanded="{{if rowExpanded}}true{{else}}false{{end}}" aria-label="{{t("rolePermToggle", "展开 / 收起子项")}}"><span class="caret" aria-hidden="true"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}{{if rowDepth > 0}}<span class="tree-elbow" aria-hidden="true">└</span>{{end}}{{if canUpdate}}<button type="button" class="row-title-link" data-drawer-open data-drawer-title="{{ t("menuEditPrefix", "编辑资源：") }}{{m.Title}}"
-                        hx-get="{{ route("admin.system.menusEdit", "id", m.ID) }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                        hx-sync="this:drop">{{m.Title}}</button>{{else}}{{m.Title}}{{end}}{{if isset(.SearchMode)}}{{if .SearchMode}}{{if isset(m.Matched)}}{{if m.Matched}} {{badge("info", t("menuFindMatched", "匹配"))}}{{else}} <span class="text-mute">{{t("menuFindParent", "上级路径")}}</span>{{end}}{{end}}{{end}}{{end}}</div></td>
+                        data-drawer-src="{{ route("admin.system.menusEdit", "id", m.ID) }}">{{m.Title}}</button>{{else}}{{m.Title}}{{end}}{{if isset(.SearchMode)}}{{if .SearchMode}}{{if isset(m.Matched)}}{{if m.Matched}} {{badge("info", t("menuFindMatched", "匹配"))}}{{else}} <span class="text-mute">{{t("menuFindParent", "上级路径")}}</span>{{end}}{{end}}{{end}}{{end}}</div></td>
                 <td data-label="{{ t("menuColType", "类型") }}">{{if m.Type == 1}}{{badge("mute", t("menuTypeDir", "目录"))}}{{else if m.Type == 2}}<span class="badge">{{t("menuTypeMenu", "内部路由")}}</span>{{else if m.Type == 5}}{{badge("mute", t("menuTypeLink", "外链"))}}{{else}}{{badge("mute", t("menuTypeUnknown", "未知"))}}{{end}}</td>
                 <td data-label="{{t("resNav", "导航")}}">{{if (m.IsHidden ?? 0) == 1}}{{t("resHidden", "隐藏")}}{{else}}{{t("resShown", "显示")}}{{end}}</td>
                 <td class="text-mute" data-label="{{t("menuColPath", "路径")}}">{{if m.Type == 5 && m.ExternalURL}}{{m.ExternalURL}}{{else if m.Type == 2 && m.Path}}<code>{{m.Method ?? ""}} {{m.Path}}</code>{{else if m.Type == 1}}—{{else}}{{t("resNoJump", "不跳转")}}{{end}}</td>
@@ -111,8 +108,7 @@
                 {{if hasActions}}
                 <td class="col-actions">
                     {{if canUpdate}}<button type="button" class="btn btn-sm btn-ghost" data-drawer-open data-drawer-title="{{ t("menuEditPrefix", "编辑资源：") }}{{m.Title}}"
-                            hx-get="{{ route("admin.system.menusEdit", "id", m.ID) }}" hx-target="#admin-drawer-body" hx-swap="innerHTML"
-                            hx-sync="this:drop">{{t("menuActionEdit", "编辑")}}</button>{{end}}
+                            data-drawer-src="{{ route("admin.system.menusEdit", "id", m.ID) }}">{{t("menuActionEdit", "编辑")}}</button>{{end}}
                     {{if canDelete}}<button type="submit" form="menu-del-{{m.ID}}" class="btn btn-sm btn-danger">{{t("menuActDelete", "删除")}}</button>{{end}}
                 </td>
                 {{end}}
@@ -129,8 +125,8 @@
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, m := .Rows}}
     {{if canDelete}}
-    <form id="menu-del-{{m.ID}}" class="hidden-form" data-write hx-post="/admin/menus/delete"
-          hx-target="#menu-write-result" hx-swap="innerHTML" hx-sync="this:drop" data-write-reload
+    <form id="menu-del-{{m.ID}}" class="hidden-form" data-write method="post" action="/admin/menus/delete"
+          data-write-target="#menu-write-result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{t("menuConfirmDel", "确认删除？")}}">
         {{csrfField()}}
         <input type="hidden" name="id" value="{{m.ID}}">

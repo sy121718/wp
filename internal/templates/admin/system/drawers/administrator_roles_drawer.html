@@ -1,6 +1,4 @@
-<form data-drawer-fragment class="perm-drawer" method="post" action="/api/admin/role/save"
-      hx-post="/api/admin/role/save" hx-target="find [data-write-result]" hx-swap="innerHTML"
-      hx-sync="this:drop" hx-disable="findAll button:not(:disabled)"
+<form data-drawer-fragment class="perm-drawer" method="post" action="/api/admin/role/save" data-write-target="result" data-write-swap="innerHTML"
       data-write="update" data-write-close="[data-drawer]" data-write-reload>
     {{csrfField()}}
     <p data-write-status role="status" aria-live="polite" hidden></p>
@@ -26,7 +24,7 @@
     </div>
     {{end}}
     <div class="form-actions">
-        <x-button class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</x-button>
+        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
         {{if len(.Rows) > 0 && canAccess("/api/admin/role/save", "POST")}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admRoleSave", "保存角色")}}</button>{{end}}
     </div>
 </form>

@@ -2,39 +2,57 @@ package feature
 
 import (
 	"context"
+	"go_wp/internal/middleware/builtin"
+	sysconfigservice "go_wp/internal/module/sysconfig/service"
+	"go_wp/internal/templates"
+	pkgcasbin "go_wp/pkg/casbin"
+	"go_wp/pkg/i18n"
+	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/view"
+	"go_wp/pkg/web"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"testing"
 	"time"
-	mw "go_wp/pkg/middleware"
-	sysconfigservice "go_wp/internal/module/sysconfig/service"
-	pkgcasbin "go_wp/pkg/casbin"
-	"go_wp/pkg/i18n"
-	"go_wp/pkg/web"
 )
 
-// TestAdminI18nRealBrowser 使用真实页面、会话、CSRF、权限、词库和 HTMX 验证词条交互。
+// TestAdminI18nRealBrowser 使用真实页面、会话、CSRF、权限、词库和原生表单验证词条交互。
 func TestAdminI18nRealBrowser(t *testing.T) {
 	if os.Getenv("GOWP_HTML_UI_BROWSER") != "1" {
 		t.Skip("设置 GOWP_HTML_UI_BROWSER=1 验证真实词条页面")
 	}
-	fix := newI18nWriteFixture(t)
+	fix := newI18nWriteFixture(t, nil)
 	fix.allow(t)
 	if _, err := pkgcasbin.GetEnforcer().AddPolicy(fix.userID, "/api/i18n/list", http.MethodGet, "i18n:view"); err != nil {
 		t.Fatal(err)
 	}
-	pages := fix.engine.Group("/admin", mw.SessionAuthMiddleware(), func(c *web.Ctx) {
-		c.Set("button_set", map[string]bool{"i18n.manage": true})
-		c.Next()
+	view.SetAdminPort(view.AdminPort{
+		CSRFToken: func(c *web.Ctx) string {
+			tok, err := builtin.EnsureCSRFToken(c)
+			if err != nil {
+				t.Errorf("生成 CSRF 令牌失败: %v", err)
+			}
+			return tok
+		},
+		CanAccess: func(c *web.Ctx, path, method string) bool {
+			ok, err := mw.EnforceForUser(mw.GetUserID(c), path, method)
+			return err == nil && ok
+		},
 	})
+	t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
+	pages := fix.engine.Group("/admin", mw.SessionAuthMiddleware())
 	dict := sysconfigservice.NewService(fix.db, nil)
 	setupI18nTestRoutes(pages, dict, nil)
-	fix.engine.Static("/static", "../../../../internal/templates/static")
+	assets, err := templates.EmbeddedStaticFS()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fix.engine.StaticFS("/static", assets)
 	for _, width := range []string{"1440", "768", "375"} {
-		key := "browser.i18n." + width + ".<&\"'+?/#"
-		for _, lang := range []string{"zh-CN", "ja-JP"} {
+		key := "uiEntry" + width
+		for _, lang := range []string{"en-US", "ja-JP"} {
 			if err := i18n.SaveEntry(context.Background(), i18n.Entry{Key: key, Lang: lang, Value: "保留其它语言 " + lang, Category: "browser", Remark: "原备注"}); err != nil {
 				t.Fatal(err)
 			}
@@ -63,7 +81,7 @@ func TestAdminI18nRealBrowser(t *testing.T) {
 	t.Logf("%s", output)
 	for _, width := range []string{"1440", "768", "375"} {
 		for _, lang := range []string{"zh-CN", "en-US", "ja-JP"} {
-			if _, exists := fix.entry(t, "browser.i18n."+width+".<&\"'+?/#", lang); exists {
+			if _, exists := fix.entry(t, "uiEntry"+width, lang); exists {
 				t.Fatalf("浏览器删除后词条仍在：%s/%s", width, lang)
 			}
 		}

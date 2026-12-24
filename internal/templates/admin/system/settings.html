@@ -60,8 +60,7 @@
     </div>
 
     {{canSaveSys := canAccess("/api/sysconfig/system/save", "POST")}}
-    <form data-write data-write-reload hx-post="/api/sysconfig/system/save" hx-target="find [data-write-result]" hx-swap="innerHTML"
-          hx-sync="this:drop" hx-disable="findAll button:not(:disabled)" class="stack">
+    <form data-write data-write-reload method="post" action="/api/sysconfig/system/save" data-write-target="result" data-write-swap="innerHTML" class="stack">
         <div data-write-result></div>
         <p data-write-status role="status" aria-live="polite" hidden></p>
         <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
@@ -77,10 +76,10 @@
 
         <x-tabs id="system-settings-tabs" persist>
         <x-tab-list>
-        <x-tab panel="sys-locale" :label='t("sysTabLocale", "语言")' active />
-        <x-tab panel="sys-trade" :label='t("sysTabTrade", "交易默认值")' />
-        <x-tab panel="sys-appearance" :label='t("sysTabAppear", "外观与登录页")' />
-        <x-tab panel="sys-cdn" :label='t("sysTabCDN", "边缘缓存与 CDN")' />
+        <button x-tab type="button" panel="sys-locale" :label='t("sysTabLocale", "语言")' active></button>
+        <button x-tab type="button" panel="sys-trade" :label='t("sysTabTrade", "交易默认值")'></button>
+        <button x-tab type="button" panel="sys-appearance" :label='t("sysTabAppear", "外观与登录页")'></button>
+        <button x-tab type="button" panel="sys-cdn" :label='t("sysTabCDN", "边缘缓存与 CDN")'></button>
         </x-tab-list>
 
         <x-tab-panel panel="sys-locale" active>
@@ -123,10 +122,10 @@
                     <li>{{ t("sysLocScope3", "单工程可在「站点管理」内单独覆盖，覆盖后优先于本页设置。") }}</li>
                 </ul>
                 <div class="settings-quick-links">
-                    {{if canAccess("/api/i18n/list", "GET")}}<a class="settings-quick-link" href="/admin/i18n">{{ t("sysLinkI18n", "文案词条") }}</a>{{end}}
-                    {{if canAccess("/api/project/list", "GET")}}<a class="settings-quick-link" href="/admin/sites">{{ t("sysLinkSites", "站点管理") }}</a>{{end}}
-                    {{if canAccess("/admin/system/audit-logs", "GET")}}<a class="settings-quick-link" href="/admin/system/audit-logs">{{ t("sysLinkAudit", "操作与审计日志") }}</a>{{end}}
-                    {{if canAccess("/api/analytics/summary", "GET")}}<a class="settings-quick-link" href="/admin/traffic?view=trails">{{ t("sysLinkTraffic", "访客流量轨迹") }}</a>{{end}}
+                    <a x-can class="settings-quick-link" href="/admin/i18n">{{ t("sysLinkI18n", "文案词条") }}</a>
+                    <a x-resource class="settings-quick-link" href="/admin/sites"></a>
+                    <a x-can class="settings-quick-link" href="/admin/system/audit-logs">{{ t("sysLinkAudit", "操作与审计日志") }}</a>
+                    <a x-can class="settings-quick-link" href="/admin/traffic?view=trails">{{ t("sysLinkTraffic", "访客流量轨迹") }}</a>
                 </div>
             </aside>
         </div>
@@ -172,9 +171,9 @@
                     <li>{{ t("sysTrdScope3", "多币种换算与汇率自动同步请在「币种与汇率」中维护。") }}</li>
                 </ul>
                 <div class="settings-quick-links">
-                    {{if canAccess("/api/fx/settings/get", "GET")}}<a class="settings-quick-link" href="/admin/system/fx">{{ t("sysLinkFx", "币种与汇率") }}</a>{{end}}
-                    {{if canAccess("/admin/system/diagnostics", "GET")}}<a class="settings-quick-link" href="/admin/system/diagnostics">{{ t("sysLinkDiag", "运行诊断") }}</a>{{end}}
-                    {{if canAccess("/admin/system/audit-logs", "GET")}}<a class="settings-quick-link" href="/admin/system/audit-logs#audit-settings">{{ t("sysLinkSetLog", "设置变更记录") }}</a>{{end}}
+                    <a x-can class="settings-quick-link" href="/admin/system/fx">{{ t("sysLinkFx", "币种与汇率") }}</a>
+                    <a x-can class="settings-quick-link" href="/admin/system/diagnostics">{{ t("sysLinkDiag", "运行诊断") }}</a>
+                    <a x-can class="settings-quick-link" href="/admin/system/audit-logs#audit-settings">{{ t("sysLinkSetLog", "设置变更记录") }}</a>
                 </div>
             </aside>
         </div>
@@ -363,8 +362,8 @@
                     <li>{{ t("sysCdnScope3", "上线前请在 config.yaml 的 server.trusted_proxies 填入 Cloudflare 回源 IP 段，避免访客限流误伤。") }}</li>
                 </ul>
                 <div class="settings-quick-links">
-                    {{if canAccess("/api/project/list", "GET")}}<a class="settings-quick-link" href="/admin/sites">{{ t("sysLinkSites", "站点管理") }}</a>{{end}}
-                    {{if canAccess("/admin/system/audit-logs", "GET")}}<a class="settings-quick-link" href="/admin/system/audit-logs">{{ t("sysLinkAudit", "操作与审计日志") }}</a>{{end}}
+                    <a x-resource class="settings-quick-link" href="/admin/sites"></a>
+                    <a x-can class="settings-quick-link" href="/admin/system/audit-logs">{{ t("sysLinkAudit", "操作与审计日志") }}</a>
                 </div>
             </aside>
         </div>

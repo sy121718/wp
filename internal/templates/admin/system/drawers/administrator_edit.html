@@ -1,29 +1,29 @@
 {* admin/system/drawers/administrator_edit.html — 管理员编辑抽屉：角色与菜单授权是独立抽屉，不在这里展开成整棵树。 *}
 {{a := .Account}}
-<x-drawer id="admin-edit-form" action="/admin/administrators/update" reload close="[data-drawer]" :saveLabel='t("admActionSave", "保存修改")' :cancelLabel='t("uiActionCancel", "取消")' :allowed='canAccess("/api/admin/edit", "POST")'>
+<form x-drawer method="post" id="admin-edit-form" action="/admin/administrators/update" reload close="[data-drawer]" :saveLabel='t("admActionSave", "保存修改")' :cancelLabel='t("uiActionCancel", "取消")'>
         <input type="hidden" name="id" value="{{a.ID}}">
         <div class="form-grid">
             <div class="form-field">
                 <label class="form-label req" for="admin-edit-username">{{ t("admFieldLogin", "用户名") }}</label>
-                <x-input id="admin-edit-username" type="text" name="username" required maxlength="50" :value='a.Username' autocomplete="off" />
+                <input class="form-input" id="admin-edit-username" type="text" name="username" required maxlength="50" :value='a.Username' autocomplete="off">
             </div>
             <div class="form-field">
                 <label class="form-label" for="admin-edit-name">{{ t("admFieldName", "姓名") }}</label>
-                <x-input id="admin-edit-name" type="text" name="name" maxlength="50" :value='a.Name' autocomplete="off" :placeholder='t("admNamePh", "留空则用用户名")' />
+                <input class="form-input" id="admin-edit-name" type="text" name="name" maxlength="50" :value='a.Name' autocomplete="off" :placeholder='t("admNamePh", "留空则用用户名")'>
             </div>
             <div class="form-field">
                 <label class="form-label" for="admin-edit-email">{{ t("admFieldEmail", "邮箱") }}</label>
-                <x-input id="admin-edit-email" type="email" name="email" maxlength="100" :value='a.Email' autocomplete="off" />
+                <input class="form-input" id="admin-edit-email" type="email" name="email" maxlength="100" :value='a.Email' autocomplete="off">
             </div>
             <div class="form-field">
                 <label class="form-label" for="admin-edit-phone">{{ t("admFieldPhone", "手机号") }}</label>
-                <x-input id="admin-edit-phone" type="text" name="phone" maxlength="20" :value='a.Phone' autocomplete="off" />
+                <input class="form-input" id="admin-edit-phone" type="text" name="phone" maxlength="20" :value='a.Phone' autocomplete="off">
             </div>
             <div class="form-field form-field--wide">
                 <label class="form-label" for="admin-edit-remark">{{ t("admFieldRemark", "备注") }}</label>
-                <x-input id="admin-edit-remark" type="text" name="remark" maxlength="200" :value='a.Remark' autocomplete="off" />
+                <input class="form-input" id="admin-edit-remark" type="text" name="remark" maxlength="200" :value='a.Remark' autocomplete="off">
             </div>
         </div>
     
-</x-drawer>
+</form>
 

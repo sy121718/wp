@@ -15,9 +15,8 @@
     </header>
 
     <section class="card card-body">
-        <form data-write id="i18n-form" hx-post="/api/i18n/save"
-              hx-target="find [data-write-result]" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="findAll button:not(:disabled)" data-write-next="{{ cancel }}">
+        <form data-write id="i18n-form" method="post" action="/api/i18n/save"
+              data-write-target="result" data-write-swap="innerHTML" data-write-next="{{ cancel }}">
             <p class="form-hint" data-write-status role="alert" hidden></p>
             <div data-write-result></div>
             {{csrfField()}}
@@ -35,7 +34,7 @@
                 <div class="form-field">
                     <label class="form-label" for="i18n-lang">{{ t("lngLabelLang", "语言") }}</label>
                     {{if .Entry}}
-                    <x-input id="i18n-lang" type="text" name="lang" :value='e.Lang' readonly required />
+                    <input class="form-input" id="i18n-lang" type="text" name="lang" :value='e.Lang' readonly required>
                     {{else}}
                     <select id="i18n-lang" name="lang" class="form-select">
                         {{if isset(.LangOptions)}}{{range _, o := .LangOptions}}
@@ -47,7 +46,7 @@
                 {{if .Entry}}
                 <div class="form-field">
                     <label class="form-label" for="i18n-scope">{{ t("lngLblScope", "作用域") }}</label>
-                    <x-input id="i18n-scope" type="text" :value='e.Scope' readonly />
+                    <input class="form-input" id="i18n-scope" type="text" :value='e.Scope' readonly>
                 </div>
                 {{end}}
                 <div class="form-field form-field--wide">
