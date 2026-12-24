@@ -296,7 +296,7 @@ var dynamicClassEvidence = map[string]dynPrefixEvidence{
 			"原先 Go 侧的 providerStatusTone / sessionEventTone 已删 —— 颜色分支归模板）；" +
 			"admin/purchase/drawers/purchase_receipt.html:44 `badge-{{l.OutstandingTone}}`；" +
 			"admin/mail/mail_campaign.html:126 `badge-{{p.StatusTone}}`；" +
-			"admin/order/orders.html、admin/order/returns.html 与公共徽标均由 enum_badge_class.html 选档；" +
+			"admin/order/orders.html 与 admin/order/return_detail.html 的状态徽标通过 enumBadge 使用 enum_badge_class.html 选档；" +
 			"admin/page/page_redirects.html:86/87 `badge-{{tone}}`（按计数事实在模板里选档：MultiHopCount > 0 → warn、LoopCount > 0 → danger，否则中性；计数为负同样中性）；" +
 			"admin/page/page_translations.html:154 `badge-{{engineTone}}`（按 r.Engine 事实选档：== ai → info，其余走中性；空 engine 不渲染徽标而是中性破折号）；" +
 			"admin/page/site_slots.html:50/51 `badge-{{unpublishedTone}}`/`badge-{{deletedTone}}`（页头计数档）、" +
