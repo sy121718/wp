@@ -33,6 +33,6 @@ tools: Read, Glob, Grep
 ## 约束
 
 - 只读；不修改代码。
-- 技术栈是 Go + Jet + HTMX；不引入前端框架或构建链。
+- 技术栈是 Go + Jet + 原生 HTML / CSS / TypeScript；不引入前端框架或构建链。
 - 中文输出；结论指向具体文件与行。
 - 底稿参考 wshobson/agents 的 design-system-architect（MIT），已按本项目重写。

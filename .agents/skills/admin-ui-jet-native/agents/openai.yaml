@@ -1,0 +1,4 @@
+interface:
+  display_name: "后台 Jet 与原生交互"
+  short_description: "开发后台 Jet 页面、原生表单、抽屉和按需区域，核查资源权限与请求反馈"
+  default_prompt: "请用 $admin-ui-jet-native 核对后台页面的路由、模板、权限与原生交互，完成改动并验证。"

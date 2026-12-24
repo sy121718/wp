@@ -1,0 +1,21 @@
+---
+name: admin-ui-jet-native
+description: 开发或排查 go_wp 后台 Jet 页面、原生 HTML 控件与 TypeScript 交互，涉及权限入口、表单、局部读取、抽屉、调试或按需加载时使用。
+---
+
+# 后台 Jet 与原生交互
+
+先读 [AGENTS.md](../../../AGENTS.md) 的响应协议与前端入口。从 [部件手册](../../../docs/ui-components.md) 找同类控件，在真实路由和浏览器中核对展开结果。
+
+## 从入口追到模板
+
+1. 对照生产路由和 [视图绑定](../../../pkg/web/view_binding.go)，确认控制器明确选模板还是由路由绑定。检查整页、片段和错误响应的实际状态与区域。
+2. 侧栏核对授权后的资源树。正文资源链接试用 `<a x-resource href="/admin/inventory/warehouses"></a>`，单个动作查 `x-can`，成组内容查 `canAccess`。用受限账号确认无权内容未输出，再直接请求验证服务端拒绝。
+3. 在 [公共模板](../../../pkg/view/ui/templates/admin/partials/) 找可复用骨架。字段从原生 input、select、textarea 上的 `x-field` 开始，命名插槽用 `<template x-slot="actions">`。检查标签关联、必填、空值、取词和特殊字符转义。
+
+## 沿实际事件排查
+
+- 写入从 `form x-write` 或 `form x-drawer` 展开后的 method、action、提交按钮和目标查起。在 [native-form.ts](../../../pkg/view/ui/src/js/ui/native-form.ts) 对照确认、防重、独立动作与失败保留输入。
+- 局部读取在 [read.ts](../../../pkg/view/ui/src/js/ui/read.ts) 核对 `data-read-*` 与 `div x-widget`，实测折叠、切页、筛选、重试与移除后的请求次数。在 [drawer.ts](../../../pkg/view/ui/src/js/ui/drawer.ts) 区分本地目标和远程 `data-drawer-src`，检查关闭、切换、迟到和焦点恢复。
+- 对照 [共享请求](../../../pkg/view/ui/src/js/ui/request.ts) 与 [控件入口](../../../pkg/view/ui/src/js/ui/index.ts) 检查动态插入、按需加载和重复初始化。启用 `interactionDebug` 的页面可用 `console.table(window.interactionDebug.records())` 查看阶段、耗时、reason 和 requestID，遇到 `control-error` 从 [调试记录](../../../pkg/view/ui/src/js/ui/interaction-debug.ts) 追到对应控件。复测前可调用 `window.interactionDebug.clear()`。
+- 改源资产后运行 `go run ./cmd/assetbuild`，用 `go run ./cmd/jetcheck` 与受影响的[真实浏览器用例](../../../internal/templates/static/js/ui/) 验证，分别记录首屏、动态插入和失败重试。

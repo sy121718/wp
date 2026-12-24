@@ -1,4 +1,4 @@
-{* admin/project/drawers/site_new.html — 新建站点抽屉（遵循 admin-ui-jet-htmx drawer_shell 规范）。 *}
+{* admin/project/drawers/site_new.html — 新建站点抽屉（遵循 admin-ui-jet-native drawer_shell 规范）。 *}
 <form x-drawer method="post" id="site-new-form" action="/admin/sites/create" reload close="[data-drawer]" :saveLabel='t("sitesAddBtn", "创建站点")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
     <input type="hidden" name="projectId" value="{{.SelectedProjectID}}">
     <div class="form-grid">

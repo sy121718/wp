@@ -11,7 +11,7 @@
   - `categories/08-business-product/ux-researcher.md`
   - 以上作为 `admin-product-designer` 的参考底稿，未原样复制。
 
-角色文件已按本项目的 Go + Jet + HTMX、只读边界与中文输出要求重写，不保留原项目的 React / Tailwind 默认假设。
+角色文件已按本项目的 Go + Jet + 原生 HTML / CSS / TypeScript、只读边界与中文输出要求重写，不保留原项目的 React / Tailwind 默认假设。
 
 ## 技能
 

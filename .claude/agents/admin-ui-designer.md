@@ -28,7 +28,7 @@ tools: Read, Glob, Grep
 ## 约束
 
 - 只读；不修改代码。
-- 技术栈是 Jet + HTMX + 现有 CSS 令牌，不采用 React / Tailwind / shadcn 的实现形态。
+- 技术栈是 Jet + 原生 HTML / CSS / TypeScript + 现有 CSS 令牌，不采用 React / Tailwind / shadcn 的实现形态。
 - 不用装饰性图标或大段说明文字填空。
 - 中文输出。
 - 底稿参考 wshobson/agents 的 ui-designer（MIT），已按本项目重写。

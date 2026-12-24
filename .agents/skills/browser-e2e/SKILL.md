@@ -17,4 +17,6 @@ description: 为 go_wp 真实用户操作选择或编写浏览器端到端验收
 
 报告实际执行的场景、环境限制和未覆盖的链路。截图、请求和日志只保留必要的脱敏证据。若只验证了模板输出，明确浏览器行为仍未验证。
 
+从 [读取](../../../pkg/view/ui/assets/js/ui/read-browser.test.cjs) 和 [写入](../../../internal/templates/static/js/ui/write-base-browser.test.cjs) 选择相近用例，按夹具核实 GOWP_CHROME 和 GOWP_PUPPETEER_MODULE。结合启用时的 `window.interactionDebug.records()` 与实际网络请求定位失败。画布从 [编辑器测试](../../../pkg/builder/editor/) 查宿主与隔离帧的消息和可见结果。
+
 [AGENTS.md](../../../AGENTS.md) · 响应协议、写操作、测试

@@ -10,7 +10,7 @@ go_wp = CMS + Visual Website Builder + Static Publishing Engine。**本文件是
 **MVC + Service**：
 
 ```text
-View      internal/templates/**、pkg/view/ui/** 等  Jet 模板 + HTMX（结构 / 样式 / 显示格式 / 取词）
+View      internal/templates/**、pkg/view/ui/** 等  Jet + 原生 HTML / CSS / TypeScript（结构 / 显示格式 / 取词 / 交互）
 Controller internal/module/<mod>/inbound/http  绑定与 DTO 校验 → 编排一个或多个 Service → 转交结果
 Service    internal/module/<mod>/service  业务规则、校验、事务、查询编排及结果计算
 Model      internal/module/<mod>/model    本模块表访问
@@ -53,18 +53,19 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 
 | 场景 | 形态 |
 |---|---|
-| 后台页面与局部界面请求 | 控制器指定真实 Jet 模板 + 业务 data，返回 HTML；完整页面与局部更新复用同一份区域结构 |
+| 后台页面与局部界面请求 | 路由绑定视图或控制器显式选模板，Jet 渲染业务事实并返回 HTML。整页与局部响应复用同一区域结构 |
 | 界面请求失败 | 真实状态码 + Jet 错误模板；局部失败只进入发起宿主声明的错误区，保留输入 |
 | 数据消费者（外部 API、编辑器结构化数据） | JSON `{code, message, data}` + 真实状态码 |
 | 独立文档与字节流（编译预览、下载、图片、SSE、采集 204） | 各自明确协议；已写 body 后用 `response.ErrHandled` 表示已处理 |
 
-- 浏览器链接/表单 → 统一绑定触发 DTO 校验 → Controller 编排服务调用 → Controller 选模板并传业务事实 → HTMX 更新 Jet 声明的区域。
-- **Jet 定义界面，Go 不写界面**：标签、属性、文案、界面 URL、HTMX 目标归模板；Go 不拼 HTML/成品属性串，不返回 DOM 选择器或导航配置。
-- 控制器统一用 `func(c *web.Ctx) (web.Result, error)`。页面返回 `c.View(...)`，局部用 `c.Fragment(...)` 或 `c.Block(...)`，通用写成功用 `web.Success()`，数据结果用 `web.OK(data)`。失败 `return nil, err`，由共享出口按已声明的协议处理。已写出的独立响应按上表收口。
-- `internal/routers` 一次装配视图端口。后台请求事实（CSRF、授权菜单树、权限判定等）经 `pkg/view.SetAdminPort` 提供，`pkg/view.InstallOnRouter` 接入公共数据准备、成功和失败出口。模块不重复接线，不再另建直写模板或包装转发的出口。
-- 路由按真实职责声明响应协议，且在鉴权、CSRF、限流、请求体拒绝之前可识别；不按 `/api`、`Accept` 或 `HX-Request` 猜测协议，不机械复制 HTML/JSON 双端点。
+- 浏览器链接和表单按原生语义发起请求。局部交互由 Jet 声明目标、交换方式与成功动作，共享 TypeScript 校验并更新区域。后台、画布和访客界面不引入 HTMX 运行时、请求属性或事件。
+- **Jet 定义界面，Go 不写界面**。标签、属性、文案、界面 URL 和更新目标归模板。业务 Go 不拼 HTML、成品属性串、DOM 选择器或导航配置。
+- 控制器统一用 `func(c *web.Ctx) (web.Result, error)`。显式选模板时用 `c.View`、`c.Fragment` 或 `c.Block`。通用写成功用 `web.Success()`，服务只返回错误时可用 `web.Done(err)`，结构化数据用 `web.OK(data)`。失败直接 `return nil, err`，由共享出口按路由协议处理。
+- 服务直接返回业务数据和错误时可写 `return c.Respond(h.svc.List(ctx, req))`。JSON 路由返回标准数据结果。HTML 路由先[绑定视图](pkg/web/view_binding.go)，可在路由末尾用 `.Page("路径.html")` / `.Fragment("路径.html")`，或在模板文件头以 `{* @route GET /admin/example *}` 声明方法和完整路由模式。仅片段可加 `block=块名`。路由末尾无参 `.Page()` / `.Fragment()` 在没有模板声明时按路由模式去掉首个斜杠并加 `.html`。组上的协议声明本身不启用默认路径。动态模式显式绑定，冲突、无效目标和未注册声明由 `BindViews()` 拒绝。流式响应不用 `Respond`。
+- `internal/routers` 一次装配视图端口。后台请求事实（CSRF、授权菜单树、资源名称和图标、权限判定等）经 `pkg/view.SetAdminPort` 提供。`pkg/view.InstallOnRouter` 接入公共数据准备、成功和失败出口，所有模块挂载后调用 `router.BindViews()`。独立测试按所用路由范围接线。业务模块不重复装配或另建直写、转发出口。
+- 路由按真实职责声明响应协议，在鉴权、CSRF、限流、请求体拒绝之前可识别。不按路径前缀或请求头猜测协议，不机械复制 HTML/JSON 双端点。
 - 输入与输出协议解耦：普通 form、明确 multipart、复杂编辑器 JSON 都可以返回 HTML。普通 UI 不再使用 JSON→DOM 解释器。
-- 成功导航只由发起模板显式决定；后端不发 302、`HX-Redirect`、`HX-Location`、`HX-Refresh`。失败、网络错误、非法类型、迟到响应不得执行成功动作。
+- 成功导航只由发起模板显式决定。界面提交不通过服务端重定向或专用响应头控制导航。失败、网络错误、非法类型和迟到响应不得执行成功动作。
 - 错误模板不携带登录页或整页壳去替换局部表单；模板二次失败不递归、不泄漏内部原文，已写出的流不重写。
 
 ## 分层判据
@@ -107,7 +108,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | builder/** | 构建期编译与组件；`builder/publish` 是应用侧发布适配层（把应用编译、守卫解析、主题合并、站点语言与路由快照注入 `pkg/publish`） | 控制面 DB 写、访客请求处理；发布内核实现与反向 import build/artifact |
 | middleware | 应用中间件、后台请求上下文、访客静态访问守卫与缓存接线 | 业务规则、跨模块写 |
 | templates/** | 模板资产及应用侧嵌入、加载与渲染适配，见 [模板目录](internal/templates/CLAUDE.md) | 业务规则、业务计算、控制器或服务语义 |
-| 模板渲染调用 | 页面、局部界面与错误响应；Controller 选真实模板并传业务事实 | Go 拼标签、属性、界面 URL 或浏览器 UI 配置 |
+| 模板渲染调用 | 页面、局部界面与错误响应；按声明或显式选择真实模板并传业务事实 | Go 拼标签、属性、界面 URL 或浏览器 UI 配置 |
 
 ### 基础设施（pkg/）
 
@@ -116,9 +117,9 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | binding | 按声明协议绑定与基础校验，具体入口见「写操作」。`ListQuery` / `WithListQuery` 辅助保留列表条件 | 业务校验、猜测协议、业务处理器绕过统一入口直接绑定（仅文件上传走严格 multipart） |
 | facing | 错误事实（key + 状态码；`facing.Msg` 的兜底是**消息事实**，合法保留） | 取词、日志 |
 | response | JSON 出口取词与状态码（`MessageOf` 产生 message） | 业务语义 |
-| web | HTTP 底座、路由与协议元数据、`web.Result`、请求期 `Assign` 和 `c.View` / `c.Fragment` / `c.Block` | 业务语义、拼界面、按请求头猜协议 |
+| web | HTTP 底座、路由与协议元数据、`web.Result`、请求期 `Assign`、`BindViews` 与 `c.Respond`、`c.View` / `c.Fragment` / `c.Block` | 业务语义、拼界面、按请求头猜协议 |
 | view | 视图公共上下文与出口，`InstallOnRouter` 装配 `PrepareResult`、`FailScene` 和成功提示等 | 业务逻辑、数据派生、按模块定制包装 |
-| view/engine、view/jet、view/ui | 通用引擎、Jet 接线与显示函数、公共模板部件与交互资产分别归位。`FactOf` 和请求语言作用域在 `view/jet` | 引擎感知业务或 HTMX、取词层读模型、Go 拼界面 HTML |
+| view/engine、view/jet、view/ui | 通用引擎、Jet 接线与显示函数、公共模板部件与交互资产分别归位。`FactOf` 和请求语言作用域在 `view/jet` | 引擎感知业务或具体浏览器请求实现、取词层读模型、Go 拼界面 HTML |
 | middleware、openapi、lifecycle、seo、uispec、database/retention | 各自的通用能力，应用侧接线留在组合根或模块入口 | 业务规则、跨模块写 |
 | pagination、utils/money | 共享分页计算供业务层复用，金额纯显示格式供模板调用 | 包内混入业务口径、控制器或渲染阶段推导结果、为业务层生成界面链接 |
 | i18n logger database cache rls jsonx storage utils | 基础设施；`storage` 是磁盘与存储契约（上传策略在 `storage/upload`）；`web` 是 HTTP 底座与请求期工具（`web/pathkit` 路径与 URL 模式、`web/safepath` 安全回跳、`web/actor` 操作人、`web/reqparams` 请求参数、`web/reqscope` 同请求只查一次、`web/bulkids` 批量 id、`web/sitehttps`、`web/readyz`）；带返回值事务统一用 `rls.InProjectScopeTx[R]` / `database.WithTx[R]`（以 `Tx` 结尾对齐门禁），切片转 `[]any` 统一用 `utils.AnySlice[T]` | import internal/** |
@@ -135,15 +136,16 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 | public/lang | 系统词条默认源的**唯一维护源**：`{zh-CN,en-US}/<module>.json`，由本目录的 `go:embed` 资源包交给 `pkg/i18n` 装载；分组名与 `modulekit.Manifest.I18nShards` 对齐 | 业务逻辑、运营词条（运营改动只进 DB） |
 | public/test/** | feature 链路测试与架构门禁（`architecture/` 纯扫描、`viewtest/` 真实渲染集成） | 被生产代码 import |
 
-- **后台 UI 部件库与短标签**：新后台页面一律复用 `pkg/view/ui/templates/admin/partials/` 公共骨架（`list_shell` / `form_shell` / `form_field` / `drawer_shell` / `bulk_bar`）与全局短标签（`badge` / `taskBadge` / `aiJobBadge` / `severityBadge` / `emptyState` / `pagerBar` / `csrfField` / `createdLink`），禁止手抄重复表单壳与裸成功 HTML。分页复用公共部件时按「分层判据」迁移计算职责，不复制旧的渲染期派生方式。部件用法见 [docs/ui-components.md](docs/ui-components.md)。
-- **按需加载与权限**。主内容随页面输出，独立权限或重查询区域按需加载，跨页展示复用 Jet 部件。界面动作的 `canAccess` 对照生产路由实际挂载的授权目标与方法。隐藏按钮不替代服务端拦截。
-- **后台模块模板三分层目录**：`internal/templates/admin/<mod>/` 顶层只放完整页面（带 `{{extends "../layout.html"}}`）；右侧抽屉写表单（无 layout，供 `hx-get` 渲染进 `#admin-drawer-body`）统一归入 `drawers/`；本模块专用的局部复用小组件与 HTMX 片段（供 `{{include}}` 或局部返回）统一归入 `components/`。子目录内引用全局公共部件时使用相对路径 `../../partials/...`；新模块从零遵守，老模块在统一目录归一任务中批量迁移。
+- **后台 UI 部件**。优先在原生 HTML 元素上使用 Jet 指令，复杂布局可直接 `yield` 公共块。新页面复用 [公共骨架](pkg/view/ui/templates/admin/partials/) 和全局短标签，禁止重复手写表单壳与裸成功 HTML。字段用原生 `input`、`select`、`textarea` 上的 `x-field`，具名插槽用 `<template x-slot="…">`。分页直接消费服务交付的结果。示例见 [部件手册](docs/ui-components.md)。
+- **按需加载与权限**。主内容随页输出，独立权限或重查询区域按需加载。链接和表单可用 `x-can`，指定资源链接用 `<a x-resource href="/…"></a>`，条件区块用 `canAccess(path, method)`。Jet 在服务端决定是否渲染。共用数据的页面和片段复用模板，页面可读不代表有权写入，服务端独立检查每次请求。
+- **局部读取与生命周期**。局部 GET 用 `data-read-*`，按需区域可用 `<div x-widget>`。抽屉入口用 `data-drawer-open`，远程入口加 `data-drawer-src`，本地模板用 `data-drawer-open="#id"`。控件在动态插入后按作用域初始化，重复扫描不重复注册，移除或切换后不允许旧请求覆盖当前内容。
+- **后台模块模板目录**。`internal/templates/admin/<mod>/` 顶层放继承 `../layout.html` 的完整页面。抽屉片段不带布局，放入 `drawers/`，由共享抽屉加载到 `[data-drawer-body]`。本模块专用部件与其他局部片段放入 `components/`。子目录引用全局部件用 `../../partials/…`。
 
 ## 取词与文案
 
 - **词条 key 是完整、扁平的语义标识**：仅用 ASCII 字母数字，首字符为字母，长度 1–15；不含点或其他层级分隔符，不通过前缀、后缀、format 或模板动态拼接产生。分类用已有 category 字段，不编码为 key 路径；不机械截断，不用随机编号或哈希代替语义命名。
 - 一个 key 表达完整语义，译文允许具名占位参数，不拆成多个词条拼句。同 key 可有多语言记录，数据库按 `(item_key, lang)` 唯一。UI key 直接写在 Jet；业务错误、消息事实的完整 key 在 enums 声明，调用处引用常量；Go 常量标识符不受 15 字符限制。
-- 此约束不适用于权限码、按钮权限标识、业务状态、SEO 算法检查项、内容字段路径和内容翻译哈希。带参数的错误载荷不是 key 本体，不对整条载荷套用 15 字符限制。未整改模块如实列为待实施，不新增旧形状、兼容别名或放行白名单。
+- 此约束不适用于路由名、业务状态、SEO 算法检查项、内容字段路径和内容翻译哈希。带参数的错误载荷不是 key 本体，不对整条载荷套用 15 字符限制。未整改模块如实列为待实施，不新增旧形状、兼容别名或放行白名单。
 - key 改名同步真实消费者、词库与门禁；检查完整字面量、唯一性及真实中英文命中。迁移保留自定义译文与额外语言，目标冲突整批回滚；重复运行完整 seed 后不得补回已退役 key。不能因为扫描器只认识点分 key 而把短 key 漏查当通过。
 - **词条默认源与恢复默认**：出厂值只在 `public/lang/{zh-CN,en-US}/<module>.json`；`sys_i18n.customized` 只保护运营改过的 `item_value`，`scope` / `http_code` 等代码元数据始终随种子同步。种子摘要不匹配时停止同步并阻止写服务就绪；升级、首次分类与恢复步骤见 [docs/i18n-l10n-upgrade.md](docs/i18n-l10n-upgrade.md)。
 
@@ -192,7 +194,8 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
   - **权限 / 菜单 / 字典 / 默认配置**仍写在各表的 `data` 段。装载期关闭用户触发器，避免插入再触发业务写入。工程级默认内容模板由 `defaults.sql` 在每次 `schema.Apply` 末尾按工程补齐（等价旧 seed 085/159），不是表数据段。业务数据不进 `public/schema`。
 - 裸 SQL 只减不增（`raw_sql_boundary_test.go`）；唯一 JSON 入口 `pkg/jsonx`（`json_import_boundary_test.go`）。
 - 主键：对外实体 uuid（应用层生成）；纯内部流水与字典 bigint identity；只增分区流水用 UUIDv7。
-- 鉴权只读数据库：`pkg/casbin` 的 p 策略用 (路径, 方法) enforce，`sys_resource` 统一管理后台导航和授权资源。目录、外链和空地址不产生授权，内部入口只能选择已注册路由，服务端按实际授权目标过滤导航。**代码里不写权限码**——路由注册只声明 handler 与中间件，`*web.Router` 不带权限参数（`.Scene()` 归组，`.Page()/.Fragment()/.JSON()/.Stream()` 声明协议），也没有 Declare* / 启动期核对链。
+- **授权与导航**。`sys_resource` 同时维护路由、层级、名称与翻译键、图标、排序和导航显隐。内部入口从已注册路由选择。地址允许留空，留空不改变类型。目录、空地址和 HTTP(S) 外链不产生本站授权。只有可导航的 GET 页面成为内部链接。服务端生成授权导航树，隐藏导航不撤销授权，子项授权不自动授予父项。
+  - `pkg/casbin` 按实际授权目标的路径模式和 HTTP 方法执行策略。路由声明处理器、守卫及协议，模板与导航依据路由注册的授权元数据判断，动态路径先归一为模式，多个独立守卫须全部通过。代码不依赖菜单码、权限码或前端映射表。请求内只复用同一身份和授权目标的视图决策，真实请求的中间件独立执行。
   - 新增需要独立策略的后台入口，权限由数据库数据决定。人工（或 AI 开发时自己）在 `sys_resource` + `sys_casbin_rule` 补齐资源和策略；漏了就是该入口对所有角色 403（含超管），由 `check-permission-gaps.sh` 拦住。
   - Open API v1 入口用 Bearer 令牌鉴权，按令牌 scope ∩ 账号权限判定；`/api/site/**` 是访客面，走访客会话、CSRF 与限流。
 - RLS 顺序：先包 `pkg/rls.InProjectScope` → 再把连接角色换成非超级 → 最后 `require_rls_role=true`。
@@ -207,16 +210,16 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 
 ## 写操作
 
-- 普通提交使用 Jet 原生 form + HTMX 4 标准表单编码与 HTML 交换；上传明确 multipart，复杂编辑器明确 JSON 输入。`wp-htmx` 协议层（`pkg/view/ui/src/js/ui/wp-htmx.ts`）只接 CSRF、响应校验、错误区、生命周期和前端成功动作，不另写普通表单 fetch 执行器。
+- 普通写操作使用原生 POST 表单，Jet 在 `<form x-write>`、`<form x-drawer>` 上固定 POST，可省略 `method`。普通 `<form data-write>` 显式声明 `method="post"`、`action`、`data-write-target` 与 `data-write-swap`。确认由 `data-confirm` 声明。访客表单用 `data-write-session="visitor"` 区分会话与令牌。
+- [原生表单](pkg/view/ui/src/js/ui/native-form.ts) 采集实际表单与提交按钮，复用[共享请求处理](pkg/view/ui/src/js/ui/request.ts) 的 CSRF、取消、响应校验、错误区和成功动作。普通提交防重复，允许替换的工作台面板按目标取消旧请求。多区域交换先验证全部片段，失败不部分替换。
 - 查询用 `binding.Query[T]`，只读查询串并按 `listquery` tag 回填 `ListQuery`。普通写用 `binding.Form[T]`，只读 body，同一端点接受 urlencoded 与 multipart，非表单编码报错。复杂输入用 `binding.JSON[T]`。三者返回 `(*T, error)`，控制器按「响应协议」处理结果。保留请求体上限与 `cmd/write-contracts` 静态对账。
 - 文件上传是唯一例外。用 `c.FormMultipart(&req)`（`pkg/web/form.go`）只接收 multipart，显式检查绑定错误和必需文件，失败按参数错处理。不可用同时接受 urlencoded 的普通表单入口代替。
-- 需要显式处理解析错误时用 `ParseForm` / `ParseJSON` / `ParseQuery`。统一目标为 `Cache-Control: no-store`、按协议校验字段存在性（`ValidatePresence`）、tag 和 DTO `Validate`，绑定错误对外为 400 参数事实，超限保留 413。不新增按请求头猜协议的万能 binder 或模块私有同义包装。
-- **待实施**。当前 [绑定实现](pkg/binding/binding.go) 的 `Parse*` 直接走解析路径，不能假定与主入口的错误包装、缓存头和 DTO 校验完全一致。`Query` 未在入口显式设 no-store，`ValidatePresence` 的显式调用集中在表单路径。涉及这些行为时核验实际请求链，不以注释代替证据，也不在模块内另建一份绑定机制。
+- 主入口包装绑定错误，普通参数错误为 400，超限保留 413。显式处理原始错误时用 `ParseForm` / `ParseJSON` / `ParseQuery`。表单与 JSON 设置 `Cache-Control: no-store`，查询绑定不主动设置。只有表单路径执行 `ValidatePresence`，`Form` 在字段解析前检查，`ParseForm` 在字段和自定义绑定完成后检查。具体顺序见 [绑定实现](pkg/binding/binding.go)。不新增猜测协议的万能 binder 或模块私有同义包装。
 - DTO 不复用展示响应对象作为请求；操作人和授权范围等可信字段由服务端提供，不开放客户端绑定。归属、状态、事务与锁仍归 service。
 - 原生字段名与请求 tag 一致，ID 保持字符串；明确 checkbox、空数字、0、缺失/清空集合和完整替换/PATCH 语义。不得假设底座自动理解任意嵌套表单下标，不新增通用 presence/表单 Schema。
-- 普通表单不逐页拼 JSON；复杂编辑器只提供真实业务对象，发送仍由 HTMX 执行，不 stringify 后藏进普通字段。旧字段整形、旧执行器、旧别名不保留。
+- 普通表单不逐页拼 JSON。复杂编辑器的 `data-write-builder` 提供真实结构化对象，由共享请求处理发送，不把序列化后的 JSON 藏进普通字段。
 - HTML 成功才允许交换和前端声明的成功动作；失败只更新明确错误区，保留文件、富文本、焦点与未保存行。非法类型、重定向、网络错误与迟到响应不得触发成功动作。真实数据消费者仍使用明确 JSON 协议。
-- 模板落地与属性门禁见 [internal/templates/CLAUDE.md](internal/templates/CLAUDE.md)。未迁页面是待实施缺陷，不是恢复旧提交链的许可。
+- 模板落地见[模板索引](internal/templates/CLAUDE.md)，属性门禁见[脚本清单](scripts/README.md)。
 
 一次用户可感知的写操作涉及两处以上持久化写入时，必须同一事务；事务边界由 service 决定，句柄从 model 下传（`…Tx` 方法）。
 读-改-写必须行锁或原子 SQL。跨库/外部系统的补偿必须幂等、留痕、可重放并写明理由。
@@ -257,8 +260,8 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 **判据先于实现**：新边界先落一条判据让现状变红，再逐条修到绿；台账类判据双向登记（新增与清理未同步都判失败）。判据要指向修复方向，不能只报「违规」。门禁绿不等于没问题——启发式与台账式判据结论前要回读语义。
 
 - `public/test/architecture/`：`controller_shape_test.go`、`internal_error_leak_gate_test.go`、`service_db_boundary_gate_test.go`、`contract_deps_gate_test.go`、`controller_i18n_literals_gate_test.go`、`route_registration_placement_gate_test.go`、`media_single_source_gate_test.go`、`page_view_dto_gate_test.go`、`controller_pagination_test.go`、`controller_orchestration_test.go`、`text_domain_test.go`、`html_boundary_test.go`、`template_logic_test.go`、`module_boundary_test.go`、`router_boundary_test.go`、`raw_sql_boundary_test.go`、`json_import_boundary_test.go`、`model_gorm_tag_test.go`、`dto_shape_test.go`、`docs_pointer_test.go`、`shell_migration_test.go`、`write_surface_legacy_test.go`（旧写入口防回潮）。
-- `scripts/`：`check-all.sh`、`check-permission-gaps.sh`、`check-i18n-*`、`check-empty-state-table-head.sh`、`check-write-attributes.sh`、`check-htmx-api.sh`（纯静态 Go 扫描已统一迁入 `public/test/architecture/`，由 `check-static-scans.sh` 统一执行）。
+- `scripts/`：`check-all.sh`、`check-permission-gaps.sh`、`check-i18n-*`、`check-empty-state-table-head.sh`、`check-write-attributes.sh`、`check-write-fields.sh`、`check-write-combinations.sh`、`check-write-endpoints.sh`、`check-htmx-api.sh`（阻止旧运行时回流）。纯静态 Go 扫描已统一迁入 `public/test/architecture/`，由 `check-static-scans.sh` 统一执行。
 
 ## 指针
 
-[架构演进与重构复盘](docs/architecture-evolution.md)（历史背景）· [框架入口索引](docs/framework-contracts.md)（代码定位）· [README.md](README.md)（产品与快速开始）· [docs/ui-components.md](docs/ui-components.md)（后台 UI 部件字典）· [docs/quickstart.md](docs/quickstart.md)（二开速查）· [CONTRIBUTING.md](CONTRIBUTING.md)（本地起步、门禁、测试执行、提交）· [architecture.md](architecture.md)（拓扑、核心概念、部署形态）· [goal-and-requirements.md](goal-and-requirements.md)（产品目标与范围）· [SECURITY.md](SECURITY.md)（漏洞报告）· [internal/module/CLAUDE.md](internal/module/CLAUDE.md)（模块目录与分层细则）· [internal/templates/CLAUDE.md](internal/templates/CLAUDE.md)（模板契约、取词、HTMX、写基座、多端）· [pkg/CLAUDE.md](pkg/CLAUDE.md)（基础设施）· [public/CLAUDE.md](public/CLAUDE.md)（结构与静态资源）· [public/test/CLAUDE.md](public/test/CLAUDE.md)（feature 测试）· [scripts/README.md](scripts/README.md)（脚本清单）。
+[架构演进与重构复盘](docs/architecture-evolution.md)（历史背景）· [框架入口索引](docs/framework-contracts.md)（代码定位）· [README.md](README.md)（产品与快速开始）· [docs/ui-components.md](docs/ui-components.md)（后台 UI 部件字典）· [docs/quickstart.md](docs/quickstart.md)（二开速查）· [CONTRIBUTING.md](CONTRIBUTING.md)（本地起步、门禁、测试执行、提交）· [architecture.md](architecture.md)（拓扑、核心概念、部署形态）· [goal-and-requirements.md](goal-and-requirements.md)（产品目标与范围）· [SECURITY.md](SECURITY.md)（漏洞报告）· [internal/module/CLAUDE.md](internal/module/CLAUDE.md)（模块目录与分层细则）· [internal/templates/CLAUDE.md](internal/templates/CLAUDE.md)（模板与交互源码索引）· [pkg/CLAUDE.md](pkg/CLAUDE.md)（基础设施）· [public/CLAUDE.md](public/CLAUDE.md)（结构与静态资源）· [public/test/CLAUDE.md](public/test/CLAUDE.md)（feature 测试）· [scripts/README.md](scripts/README.md)（脚本清单）。

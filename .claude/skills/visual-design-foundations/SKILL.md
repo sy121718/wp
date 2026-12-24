@@ -3,7 +3,7 @@ name: visual-design-foundations
 description: Apply typography, color theory, spacing systems, and iconography principles to create cohesive visual designs. Use when establishing design tokens, building style guides, or improving visual hierarchy and consistency.
 ---
 
-> 本项目适配（优先于下文）：后端是 Go + Jet + HTMX，不使用 React / Vue / Tailwind。设计 token 只落在 `pkg/view/ui/assets/css/ui.css` 与 `theme.css`；先读根目录 `AGENTS.md` 与 `internal/templates/CLAUDE.md`。示例中的框架代码只作概念参考，落地必须用 Jet 模板与现有公共 partial。
+> 本项目适配（优先于下文）：采用 Go + Jet + 原生 HTML / CSS / TypeScript，不使用 React / Vue / Tailwind。设计 token 只落在 `pkg/view/ui/assets/css/ui.css` 与 `theme.css`；先读根目录 `AGENTS.md` 与 `.agents/skills/admin-ui-jet-native/SKILL.md`。示例中的框架代码只作概念参考，落地必须用 Jet 模板与现有公共 partial。
 
 
 # Visual Design Foundations

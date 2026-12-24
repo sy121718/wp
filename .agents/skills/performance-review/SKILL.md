@@ -13,4 +13,6 @@ description: 评估 go_wp 数据访问、构建发布或请求性能，以同条
 - 构建关注依赖变化带来的重建范围，区分冷启动与复用。静态访问区分回源和缓存命中，实时端点单独测量。
 - 在可控环境同条件复测，列出样本波动和优化代价。同步复核数据口径、排序、构建字节或缓存隔离。没有基线时给出待验证假设，不宣称已有收益。线上压测需另有授权。
 
+根据问题选择 [路由匹配](../../../pkg/web/route_lookup_test.go) 的 BenchmarkViewRouteLookup、[后台整页](../../../internal/templates/admin_page_benchmark_test.go) 的 BenchmarkAdminWarehouseList 或 [发布资源](../../../pkg/builder/runtime_assets_test.go) 的 BenchmarkPublishRuntime。用相同输入和 `-benchmem` 对照，分开报告命中、未命中与页面实际请求。
+
 [AGENTS.md](../../../AGENTS.md) · 分层判据、数据库、架构不变量

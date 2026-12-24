@@ -13,4 +13,6 @@ description: 新增或调整 go_wp 可视化组件、绑定与编辑器契约，
 - 静态结构先独立成立。确有交互才引入增强，按实际加载方式检查重复挂载、隔离画布通信和资源归属。修改源文件后只刷新对应生成物。
 - 固定文档、站点、语言和资源快照，比较重复编译的字节。对照预览与发布，验证缺失绑定、默认值及交互未加载时仍有合理结果。若变化来自应用数据，回查依赖记录与失效范围。
 
+对照 [编辑器](../../../pkg/builder/editor/src/js/) 与 [宿主](../../../internal/templates/src/js/editor-app/) 核查控件、消息和面板更新，试验同一目标的迟到请求与焦点保持。沿 [文档](../../../pkg/builder/document.jet)、[脚本选择](../../../pkg/builder/ui_script.go)、[发布接线](../../../internal/builder/publish/publisher.go) 与 [运行时资产](../../../pkg/publish/runtime_assets.go) 比较无交互、只读预览和交互发布的 HTML、内联 CSS 与内容寻址脚本，验证缓存命中和损坏恢复。
+
 [AGENTS.md](../../../AGENTS.md) · 架构不变量 1–7、取词与文案
