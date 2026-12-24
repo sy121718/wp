@@ -10,7 +10,6 @@
 {{canDelete := canAccess("/api/page/redirect/delete", "POST")}}
 {{canBulk := canDelete}}
 {{hasActions := canUpdate || canMerge || canDelete}}
-{{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
 {{selectedProject := .SelectedProject}}
 {{selectedSiteID := .SelectedSiteID ?? ""}}
 {{errKey := .ErrKey}}
@@ -62,9 +61,9 @@
     <section x-list-card>
     <template x-slot="actions">
         {{if canCreate}}
-        <button type="button" class="btn btn-sm btn-primary" data-drawer-open
-                data-drawer-src="/admin/page-redirects/form?project={{selectedProject}}"
-                data-drawer-title="{{t("redirCreateSend", "新增重定向")}}">＋ {{t("redirCreateSend", "新增重定向")}}</button>
+        <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                :src='queryURL("/admin/page-redirects/form", "project", selectedProject)'
+                t:title="redirCreateSend|新增重定向">＋ <span t="redirCreateSend">新增重定向</span></button>
         {{end}}
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index") }}">{{t("redirBack", "返回后台")}}</a>
     </template>
@@ -95,29 +94,23 @@
                 <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' danger></button>
             </div>
             {{end}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("redirListAria", "重定向列表")}}">
-            <table class="data-table"{{if canBulk}} data-selectable{{end}}>
-                <thead>
-                <tr>
-                    {{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{t("uiSelectAllRows", "全选")}}"></th>{{end}}
-                    <th>{{t("redirColSource", "源路径")}}</th>
-                    <th>{{t("redirColTarget", "目标路径")}}</th>
-                    <th>{{t("redirColStatus", "状态")}}</th>
-                    <th>{{t("redirColOwner", "归属")}}</th>
-                    <th>{{t("redirColUpdated", "更新时间")}}</th>
-                    {{if hasActions}}<th class="col-actions">{{t("redirColActions", "操作")}}</th>{{end}}
-                </tr>
-                </thead>
-                <tbody>
+        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :ariaLabel='t("redirListAria", "重定向列表")'>
+            <template x-slot="head">
+                <th t="redirColSource">源路径</th>
+                <th t="redirColTarget">目标路径</th>
+                <th t="redirColStatus">状态</th>
+                <th t="redirColOwner">归属</th>
+                <th t="redirColUpdated">更新时间</th>
+            </template>
                 {{if len(items) == 0}}
-                <tr><td colspan="{{emptyCols}}" class="cell-wrap">
+                <tr><td x-empty-cell>
                     <div x-empty>
                         <p class="empty-title">{{t("redirEmptyTitle", "还没有重定向")}}</p>
                         <div class="empty-actions">
                             {{if canCreate}}
-                            <button type="button" class="btn btn-primary" data-drawer-open
-                                    data-drawer-src="/admin/page-redirects/form?project={{selectedProject}}"
-                                    data-drawer-title="{{t("redirCreateSend", "新增重定向")}}">＋ {{t("redirCreateSend", "新增重定向")}}</button>
+                            <button x-drawer-trigger type="button" class="btn btn-primary"
+                                    :src='queryURL("/admin/page-redirects/form", "project", selectedProject)'
+                                    t:title="redirCreateSend|新增重定向">＋ <span t="redirCreateSend">新增重定向</span></button>
                             {{end}}
                             <a class="btn" href="{{ route("admin.page.index") }}">{{t("redirNilAction", "去页面管理改 URL")}}</a>
                         </div>
@@ -128,11 +121,7 @@
                 {{isEnabled := true}}{{if isset(it.Enabled)}}{{isEnabled = it.Enabled}}{{end}}
                 {{isExternal := it.External ?? false}}
                 <tr>
-                    {{if canBulk}}
-                    <td class="col-check">
-                        <input type="checkbox" name="paths" value="{{it.SourcePath}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}">
-                    </td>
-                    {{end}}
+                    <td x-row-check name="paths" :value="it.SourcePath"></td>
                     <td data-label="{{t("redirColSource", "源路径")}}"><code>{{it.SourcePath}}</code></td>
                     <td data-label="{{t("redirColTarget", "目标路径")}}">
                         {{if it.TargetPath != ""}}
@@ -166,12 +155,11 @@
                         {{end}}
                     </td>
                     <td class="text-mute text-sm" data-label="{{t("redirColUpdated", "更新时间")}}">{{it.UpdatedAt}}</td>
-                    {{if hasActions}}
-                    <td class="col-actions">
+                    <td x-row-actions>
                         {{if canUpdate}}
-                        <button type="button" class="btn btn-sm" data-drawer-open
-                                data-drawer-src="/admin/page-redirects/form?project={{selectedProject}}&amp;path={{it.SourcePath}}"
-                                data-drawer-title="{{t("redirActEdit", "编辑")}}">{{t("redirActEdit", "编辑")}}</button>
+                        <button x-drawer-trigger type="button" class="btn btn-sm"
+                                :src='queryURL("/admin/page-redirects/form", "project", selectedProject, "path", it.SourcePath)'
+                                t:title="redirActEdit|编辑" t="redirActEdit">编辑</button>
                         <button type="submit" form="redirect-toggle-{{i}}" class="btn btn-sm btn-ghost">{{if isEnabled}}{{t("redirActDisable", "停用")}}{{else}}{{t("redirActEnable", "启用")}}{{end}}</button>
                         {{end}}
                         {{if canMerge && it.MultiHop}}
@@ -181,13 +169,10 @@
                         <button type="submit" form="redirect-del-{{i}}" class="btn btn-sm btn-danger">{{t("redirActDelete", "删除")}}</button>
                         {{end}}
                     </td>
-                    {{end}}
                 </tr>
                 {{end}}
                 {{end}}
-                </tbody>
-            </table>
-        </div>
+        </table>
         </form>
     </section>
 

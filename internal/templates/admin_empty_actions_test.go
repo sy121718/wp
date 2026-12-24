@@ -95,6 +95,12 @@ func redirectProbeData(over map[string]any) map[string]any {
 		"Projects": []any{map[string]any{"ID": "pr1", "Name": "官网"}}, "SelectedProject": "pr1",
 		"Items": []any{}, "Total": 0, "EffectiveCount": 0, "MultiHopCount": 0, "LoopCount": 0,
 		"canAccess": func(string, ...string) bool { return true },
+		"resource": func(u, m string) *view.Resource {
+			if m != "GET" {
+				return nil
+			}
+			return &view.Resource{URL: u, Title: "重定向"}
+		},
 	}, over)
 }
 

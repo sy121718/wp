@@ -41,9 +41,20 @@ func TestRedirectAdminPageRenders(t *testing.T) {
 		t.Fatalf("新增重定向失败: %v", err)
 	}
 
-	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
-		return method == http.MethodPost && (path == "/api/page/redirect/create" || path == "/api/page/redirect/delete")
-	}})
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			if method == http.MethodGet && path == "/admin/page-redirects/form" {
+				return true // GET 抽屉页的授权目标就是 create POST（与生产路由元数据一致）
+			}
+			return method == http.MethodPost && (path == "/api/page/redirect/create" || path == "/api/page/redirect/delete")
+		},
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if method != http.MethodGet {
+				return nil
+			}
+			return &pageview.Resource{URL: path, Title: "重定向"}
+		},
+	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	engine := web.New(nil)
 	pageview.InstallOnRouter(engine)
