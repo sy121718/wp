@@ -8,7 +8,6 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -84,20 +83,16 @@ func (h *preferenceHandle) Confirm(c *web.Ctx) {
 }
 
 // Subscribe 是公共订阅表单接口（站点前台可嵌入）。
-func (h *preferenceHandle) Subscribe(c *web.Ctx) {
-	req, err := binding.ParseJSON[maildto.SubscribeReq](c)
+func (h *preferenceHandle) Subscribe(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[maildto.SubscribeReq](c)
 	if err != nil {
-		pageview.FailParam(c, mailErrScene)
-		return
+		return nil, err
 	}
 	req.ConsentIP = c.ClientIP()
-	res, serr := h.svc.Subscribe(c.Request().Context(), req)
-	if serr != nil {
-		mailVisitorLogError(c, serr, "公共订阅失败")
-		// 保留底层业务错误码、状态与文案：验证码错误（mailCaptchaBad）要能被前端区分出来，
-		// 不能统一压成 invalidParam —— 用户重填验证码与重填邮箱是两种不同的引导。
-		response.ErrorStatusAuto(c, mailErrScene, serr)
-		return
+	res, err := h.svc.Subscribe(c.Request().Context(), req)
+	if err != nil {
+		mailVisitorLogError(c, err, "公共订阅失败")
+		return nil, err
 	}
-	response.Success(c, res)
+	return web.OK(res), nil
 }

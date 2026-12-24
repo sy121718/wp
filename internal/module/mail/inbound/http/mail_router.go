@@ -158,8 +158,8 @@ func setupMailPreferenceRoutes(router *web.Router, svc mailcontract.PreferenceSe
 	router.JSON().POST("/_t/p/:token", web.Chain(guard, h.Save)...)
 	router.JSON().POST("/_t/p", web.Chain(guard, h.Save)...)
 	router.JSON().GET("/_t/v/:token", web.Chain(guard, h.Confirm)...)
-	// 公共订阅表单：访客面，限流 + 请求体上限；验证码由部署层站点中间件在接到本路由前统一校验。
-	router.JSON().POST("/api/site/mail/subscribe", web.Chain(guard, h.Subscribe)...)
+	// 公共订阅表单：访客面，限流 + 请求体上限；订阅服务校验一次性验证码。
+	router.Scene(mailErrScene).JSON().POST("/api/site/mail/subscribe", web.Chain(guard, h.Subscribe)...)
 }
 
 // setupMailPages 装配邮件后台页面与 HTML 写入口；它只由 Setup 调用。
