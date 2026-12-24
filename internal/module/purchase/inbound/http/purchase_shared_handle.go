@@ -10,7 +10,6 @@ import (
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/bulkids"
@@ -72,28 +71,29 @@ var (
 	purchaseOrderBackKeys  = []string{"project", "status", "sourceId", "keyword", "page", "limit"}
 )
 
-func purchaseFail(c *web.Ctx, err error) {
-	// HTML 界面：把已映射的业务事实（key + 兜底）交给 Jet 取词。
+// purchaseErr 把业务错误映射成带状态码与明细 key 的错误事实交给共享失败出口。
+func purchaseErr(c *web.Ctx, err error) error {
+	if err == nil {
+		return nil
+	}
 	msg := purchaseErrMsg(c, err)
-
 	if msg.Key == "" && msg.Fallback == "" {
-		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
-		return
+		return err
 	}
 	key := msg.Key
 	if len(msg.Args) > 0 {
 		key += "|" + strings.Join(msg.Args, "|")
 	}
-	pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, facing.WithStatus(facing.New(key), response.ErrorStatus(err)))
+	return facing.WithStatus(facing.New(key), response.ErrorStatus(err))
 }
 
-// purchaseFailMsg 把已声明的消息事实交给失败出口：HTML 由 Jet 取词，数据接口仍走 JSON。
-func purchaseFailMsg(c *web.Ctx, msg facing.Msg) {
+// purchaseMsgErr 把已声明的消息事实转成 400 错误交给共享失败出口。
+func purchaseMsgErr(msg facing.Msg) error {
 	key := msg.Key
 	if len(msg.Args) > 0 {
 		key += "|" + strings.Join(msg.Args, "|")
 	}
-	pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, facing.NewMessage(key, msg.Fallback))
+	return facing.WithStatus(facing.NewMessage(key, msg.Fallback), http.StatusBadRequest)
 }
 
 // purchaseBulkIDsTooMany 只做请求形状的上限检查：超限在触碰 service 之前拒绝。

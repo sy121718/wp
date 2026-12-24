@@ -18,8 +18,6 @@ import (
 	"go_wp/pkg/binding"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
-	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -55,180 +53,155 @@ func NewHandle(svc purchasecontract.PurchaseService, pages ...PurchasePagePorts)
 	return h
 }
 
-func (h *Handle) CreateSource(c *web.Ctx) {
-	req, err := binding.ParseJSON[purchasedto.CreateSourceReq](c)
+func (h *Handle) CreateSource(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[purchasedto.CreateSourceReq](c)
 	if err != nil {
-		pageview.FailParam(c, "purchase")
-		return
+		return nil, err
 	}
-
 	req.OperatorID = operatorFromContext(c)
 	res, err := h.svc.CreateSource(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, purchaseenums.MsgCreateSuccess, res)
+	return web.OKMsg(purchaseenums.MsgCreateSuccess, res), nil
 }
 
-func (h *Handle) UpdateSource(c *web.Ctx) {
-	req, err := binding.ParseJSON[purchasedto.UpdateSourceReq](c)
+func (h *Handle) UpdateSource(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[purchasedto.UpdateSourceReq](c)
 	if err != nil {
-		pageview.FailParam(c, "purchase")
-		return
+		return nil, err
 	}
 	req.OperatorID = operatorFromContext(c)
 	res, err := h.svc.UpdateSource(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, purchaseenums.MsgUpdateSuccess, res)
+	return web.OKMsg(purchaseenums.MsgUpdateSuccess, res), nil
 }
 
-func (h *Handle) GetSource(c *web.Ctx) {
-	req, err := binding.ParseQuery[purchasedto.GetSourceReq](c)
+func (h *Handle) GetSource(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[purchasedto.GetSourceReq](c)
 	if err != nil {
-		pageview.FailParam(c, "purchase")
-		return
+		return nil, err
 	}
 	res, err := h.svc.GetSource(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, purchaseenums.MsgDetailSuccess, res)
+	return web.OKMsg(purchaseenums.MsgDetailSuccess, res), nil
 }
 
-func (h *Handle) ListSources(c *web.Ctx) {
-	req, err := binding.ParseQuery[purchasedto.ListSourceReq](c)
+func (h *Handle) ListSources(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[purchasedto.ListSourceReq](c)
 	if err != nil {
-		pageview.FailParam(c, "purchase")
-		return
+		return nil, err
 	}
 	list, err := h.svc.ListSources(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, purchaseenums.MsgListSuccess, list)
+	return web.OKMsg(purchaseenums.MsgListSuccess, list), nil
 }
 
-func (h *Handle) DeleteSource(c *web.Ctx) {
-	req, err := binding.ParseJSON[purchasedto.DeleteSourceReq](c)
+func (h *Handle) DeleteSource(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[purchasedto.DeleteSourceReq](c)
 	if err != nil {
-		pageview.FailParam(c, "purchase")
-		return
+		return nil, err
 	}
 	req.OperatorID = operatorFromContext(c)
 	if err := h.svc.DeleteSource(c.Request().Context(), req); err != nil {
-		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, purchaseenums.MsgDeleteSuccess, nil)
+	return web.OKMsg(purchaseenums.MsgDeleteSuccess, nil), nil
 }
 
-func (h *Handle) SourceSummary(c *web.Ctx) {
-	req, err := binding.ParseQuery[purchasedto.SourceSummaryReq](c)
+func (h *Handle) SourceSummary(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[purchasedto.SourceSummaryReq](c)
 	if err != nil {
-		pageview.FailParam(c, "purchase")
-		return
+		return nil, err
 	}
 	res, err := h.svc.SourceSummary(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, purchaseenums.MsgListSuccess, res)
+	return web.OKMsg(purchaseenums.MsgListSuccess, res), nil
 }
 
-func (h *Handle) CreatePurchaseOrder(c *web.Ctx) {
-	req, err := binding.ParseJSON[purchasedto.CreatePurchaseOrderReq](c)
+func (h *Handle) CreatePurchaseOrder(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[purchasedto.CreatePurchaseOrderReq](c)
 	if err != nil {
-		pageview.FailParam(c, "purchase")
-		return
+		return nil, err
 	}
 	req.OperatorID = operatorFromContext(c)
 	res, err := h.svc.CreatePurchaseOrder(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, purchaseenums.MsgCreateSuccess, res)
+	return web.OKMsg(purchaseenums.MsgCreateSuccess, res), nil
 }
 
-func (h *Handle) UpdatePurchaseOrder(c *web.Ctx) {
-	req, err := binding.ParseJSON[purchasedto.UpdatePurchaseOrderReq](c)
+func (h *Handle) UpdatePurchaseOrder(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[purchasedto.UpdatePurchaseOrderReq](c)
 	if err != nil {
-		pageview.FailParam(c, "purchase")
-		return
+		return nil, err
 	}
 	op := operatorFromContext(c)
 	req.OperatorID = &op
 	res, err := h.svc.UpdatePurchaseOrder(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, purchaseenums.MsgUpdateSuccess, res)
+	return web.OKMsg(purchaseenums.MsgUpdateSuccess, res), nil
 }
 
-func (h *Handle) GetPurchaseOrder(c *web.Ctx) {
-	req, err := binding.ParseQuery[purchasedto.GetPurchaseOrderReq](c)
+func (h *Handle) GetPurchaseOrder(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[purchasedto.GetPurchaseOrderReq](c)
 	if err != nil {
-		pageview.FailParam(c, "purchase")
-		return
+		return nil, err
 	}
 	res, err := h.svc.GetPurchaseOrder(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, purchaseenums.MsgDetailSuccess, res)
+	return web.OKMsg(purchaseenums.MsgDetailSuccess, res), nil
 }
 
-func (h *Handle) ListPurchaseOrders(c *web.Ctx) {
-	req, err := binding.ParseQuery[purchasedto.ListPurchaseOrderReq](c)
+func (h *Handle) ListPurchaseOrders(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[purchasedto.ListPurchaseOrderReq](c)
 	if err != nil {
-		pageview.FailParam(c, "purchase")
-		return
+		return nil, err
 	}
 	list, err := h.svc.ListPurchaseOrders(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, purchaseenums.MsgListSuccess, list)
+	return web.OKMsg(purchaseenums.MsgListSuccess, list), nil
 }
 
-func (h *Handle) RegisterReceipt(c *web.Ctx) {
-	req, err := binding.ParseJSON[purchasedto.RegisterReceiptReq](c)
+func (h *Handle) RegisterReceipt(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[purchasedto.RegisterReceiptReq](c)
 	if err != nil {
-		pageview.FailParam(c, "purchase")
-		return
+		return nil, err
 	}
 	req.OperatorID = operatorFromContext(c)
 	res, err := h.svc.RegisterReceipt(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, purchaseenums.MsgReceiptSuccess, res)
+	return web.OKMsg(purchaseenums.MsgReceiptSuccess, res), nil
 }
 
-func (h *Handle) RegisterProductionInbound(c *web.Ctx) {
-	req, err := binding.ParseJSON[purchasedto.ProductionInboundReq](c)
+func (h *Handle) RegisterProductionInbound(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[purchasedto.ProductionInboundReq](c)
 	if err != nil {
-		pageview.FailParam(c, "purchase")
-		return
+		return nil, err
 	}
 	req.OperatorID = operatorFromContext(c)
 	res, err := h.svc.RegisterProductionInbound(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, purchaseenums.MsgReceiptSuccess, res)
+	return web.OKMsg(purchaseenums.MsgReceiptSuccess, res), nil
 }
 
 // setupPurchaseRoutes 挂采购 API：服务由应用启动层构造（库表、工程、库存批次端口、
@@ -240,7 +213,7 @@ func setupPurchaseRoutes(api *web.Router, svc purchasecontract.PurchaseService) 
 	}
 	handle := NewHandle(svc)
 
-	g := api.Group("/inventory")
+	g := api.Scene(purchaseErrScene).Group("/inventory")
 
 	g.JSON().GET("/source/list", handle.ListSources)
 	g.JSON().GET("/source/get", handle.GetSource)
@@ -258,18 +231,16 @@ func setupPurchaseRoutes(api *web.Router, svc purchasecontract.PurchaseService) 
 	g.JSON().POST("/purchase/production", handle.RegisterProductionInbound)
 }
 
-func (h *Handle) ListPurchaseHistory(c *web.Ctx) {
-	req, err := binding.ParseQuery[purchasedto.ListPurchaseHistoryReq](c)
+func (h *Handle) ListPurchaseHistory(c *web.Ctx) (web.Result, error) {
+	req, err := binding.Query[purchasedto.ListPurchaseHistoryReq](c)
 	if err != nil {
-		pageview.FailParam(c, "purchase")
-		return
+		return nil, err
 	}
 	list, err := h.svc.ListPurchaseHistory(c.Request().Context(), req)
 	if err != nil {
-		pageview.FailStatus(c, response.ErrorStatus(err), purchaseErrScene, err)
-		return
+		return nil, err
 	}
-	response.SuccessWithMessage(c, purchaseenums.MsgListSuccess, list)
+	return web.OKMsg(purchaseenums.MsgListSuccess, list), nil
 }
 
 // PurchaseDeps 是 purchase 模块唯一的装配依赖声明。
@@ -340,6 +311,7 @@ func setupPurchasePages(pages *web.Router, svc purchasecontract.PurchaseService,
 	if pages == nil || svc == nil {
 		return
 	}
+	pages = pages.Scene(purchaseErrScene)
 
 	deps := PurchasePagePorts{Projects: project, Inventory: inventory, Products: products,
 		Assignments: store, Assignables: assignables}

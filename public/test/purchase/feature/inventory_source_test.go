@@ -760,13 +760,15 @@ func newSourceAPIEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	}
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(engine)
 	handle := purchasehttp.NewHandle(f.purchase)
-	engine.GET("/api/inventory/source/list", handle.ListSources)
-	engine.GET("/api/inventory/source/get", handle.GetSource)
-	engine.GET("/api/inventory/source/summary", handle.SourceSummary)
-	engine.POST("/api/inventory/source/create", handle.CreateSource)
-	engine.POST("/api/inventory/source/update", handle.UpdateSource)
-	engine.POST("/api/inventory/source/delete", handle.DeleteSource)
+	api := engine.Group("").Scene("purchase").JSON()
+	api.GET("/api/inventory/source/list", handle.ListSources)
+	api.GET("/api/inventory/source/get", handle.GetSource)
+	api.GET("/api/inventory/source/summary", handle.SourceSummary)
+	api.POST("/api/inventory/source/create", handle.CreateSource)
+	api.POST("/api/inventory/source/update", handle.UpdateSource)
+	api.POST("/api/inventory/source/delete", handle.DeleteSource)
 	return engine, f
 }
 

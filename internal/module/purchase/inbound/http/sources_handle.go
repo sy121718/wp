@@ -13,9 +13,9 @@ import (
 	purchasedto "go_wp/internal/module/purchase/dto"
 	purchaseenums "go_wp/internal/module/purchase/enums"
 	"go_wp/pkg/binding"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
-
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	bulkids "go_wp/pkg/web/bulkids"
 )
@@ -39,28 +39,25 @@ func fillSourceOptions(d *purchasedto.SourcesPageResp, c *web.Ctx) *purchasedto.
 	return d
 }
 
-func (h *Handle) SourcesPage(c *web.Ctx) {
-	q, err := binding.ParseQuery[purchasedto.SourceListQueryReq](c)
+func (h *Handle) SourcesPage(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[purchasedto.SourceListQueryReq](c)
 	if err != nil {
-		pageview.FailParam(c, "purchase")
-		return
+		return nil, err
 	}
 	d := h.sourcesPageFacts(c, q)
 	fillSourceOptions(d, c)
-	pageview.RenderPage(c, SourcesPageTemplate, d)
+	return c.View(SourcesPageTemplate, d), nil
 }
 
 // sourceFormPage 取工程上下文与选项事实，供新建 / 编辑页共用。
-func (h *Handle) sourceFormPage(c *web.Ctx, edit bool) *purchasedto.SourceFormPageResp {
-	q, err := binding.ParseQuery[purchasedto.SourceListQueryReq](c)
+func (h *Handle) sourceFormPage(c *web.Ctx, edit bool) (*purchasedto.SourceFormPageResp, error) {
+	q, err := binding.Query[purchasedto.SourceListQueryReq](c)
 	if err != nil {
-		pageview.FailParam(c, "purchase")
-		return nil
+		return nil, err
 	}
 	projects, loadErr := h.projects.List(c.Request().Context())
 	if loadErr != nil {
-		pageview.FailStatus(c, http.StatusInternalServerError, purchaseErrScene, loadErr)
-		return nil
+		return nil, facing.WithStatus(loadErr, http.StatusInternalServerError)
 	}
 	selected := projectcontract.PickSelected(q.ProjectID, projects)
 	d := &purchasedto.SourceFormPageResp{
@@ -73,40 +70,38 @@ func (h *Handle) sourceFormPage(c *web.Ctx, edit bool) *purchasedto.SourceFormPa
 		StatusOptions:   sourceStatusOptions(),
 		ListQuery:       binding.ListQuery(c, purchaseSourceBackKeys...),
 	}
-	return d
+	return d, nil
 }
 
 // SourceNewPage 渲染货源新建页。
-func (h *Handle) SourceNewPage(c *web.Ctx) {
-	d := h.sourceFormPage(c, false)
-	if d == nil {
-		return
+func (h *Handle) SourceNewPage(c *web.Ctx) (web.Result, error) {
+	d, err := h.sourceFormPage(c, false)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, SourceNewPageTemplate, d)
+	return c.Fragment(SourceNewPageTemplate, d), nil
 }
 
 // SourceEditPage 渲染货源编辑页：货源事实由 service 读取，只交业务字段。
-func (h *Handle) SourceEditPage(c *web.Ctx) {
-	d := h.sourceFormPage(c, true)
-	if d == nil {
-		return
+func (h *Handle) SourceEditPage(c *web.Ctx) (web.Result, error) {
+	d, err := h.sourceFormPage(c, true)
+	if err != nil {
+		return nil, err
 	}
 	id := d.ID
 	if id == "" {
-		pageview.FailParam(c, "purchase")
-		return
+		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
 	}
 	src, err := h.svc.GetSource(c.Request().Context(), &purchasedto.GetSourceReq{
 		ID: id, ProjectID: d.SelectedProject,
 	})
 	if err != nil {
-		purchaseFail(c, err)
-		return
+		return nil, purchaseErr(c, err)
 	}
 	d.Row = sourceRow(src)
 	d.HasRow = true
 	d.SelectedProject = src.ProjectID
-	pageview.RenderFragment(c, SourceEditPageTemplate, d)
+	return c.Fragment(SourceEditPageTemplate, d), nil
 }
 
 func (h *Handle) sourcesPageFacts(c *web.Ctx, q *purchasedto.SourceListQueryReq) *purchasedto.SourcesPageResp {
@@ -186,83 +181,71 @@ func (h *Handle) fillSourceRows(c *web.Ctx, f *sourcePageFilter) {
 
 }
 
-func (h *Handle) SourceCreate(c *web.Ctx) {
-	form, err := binding.ParseForm[purchasedto.SourceFormReq](c)
+func (h *Handle) SourceCreate(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[purchasedto.SourceFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
 	}
-	req, ferr := form.CreateReq()
-	if ferr != nil {
-		purchaseFail(c, ferr)
-		return
+	req, err := form.CreateReq()
+	if err != nil {
+		return nil, purchaseErr(c, err)
 	}
 	req.OperatorID = operatorFromContext(c)
 	if _, err := h.svc.CreateSource(c.Request().Context(), req); err != nil {
-		purchaseFail(c, err)
-		return
+		return nil, purchaseErr(c, err)
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) SourceUpdate(c *web.Ctx) {
-	form, err := binding.ParseForm[purchasedto.SourceFormReq](c)
+func (h *Handle) SourceUpdate(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[purchasedto.SourceFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 
-	req, ferr := form.UpdateReq()
-	if ferr != nil {
-		purchaseFail(c, ferr)
-		return
+	req, err := form.UpdateReq()
+	if err != nil {
+		return nil, purchaseErr(c, err)
 	}
 	req.OperatorID = operatorFromContext(c)
 	if _, err := h.svc.UpdateSource(c.Request().Context(), req); err != nil {
-		purchaseFail(c, err)
-		return
+		return nil, purchaseErr(c, err)
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) SourceDelete(c *web.Ctx) {
-	form, err := binding.ParseForm[purchasedto.SourceDeleteFormReq](c)
+func (h *Handle) SourceDelete(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[purchasedto.SourceDeleteFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 	if err := h.svc.DeleteSource(c.Request().Context(), &purchasedto.DeleteSourceReq{
 		ID: form.ID, ProjectID: form.ProjectID, OperatorID: operatorFromContext(c),
 	}); err != nil {
-		purchaseFail(c, err)
-		return
+		return nil, purchaseErr(c, err)
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
-func (h *Handle) SourcesBulkDelete(c *web.Ctx) {
-	form, err := binding.ParseForm[purchasedto.SourceBulkFormReq](c)
+func (h *Handle) SourcesBulkDelete(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[purchasedto.SourceBulkFormReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, purchaseErrScene, purchaseenums.Err(purchaseenums.ErrInvalidParam))
-		return
+		return nil, facing.WithStatus(purchaseenums.Err(purchaseenums.ErrInvalidParam), http.StatusBadRequest)
 	}
 
 	if tooMany := purchaseBulkIDsTooMany(form.IDs); tooMany != nil {
-		purchaseFailMsg(c, purchaseBulkIDsMsg(c, tooMany))
-		return
+		return nil, purchaseMsgErr(purchaseBulkIDsMsg(c, tooMany))
 	}
 	if err := h.svc.BulkDeleteSources(c.Request().Context(), &purchasedto.BulkDeleteSourceReq{
 		IDs: form.IDs, ProjectID: form.ProjectID, OperatorID: operatorFromContext(c),
 	}); err != nil {
 		var tooMany *bulkids.IDsError
 		if errors.As(err, &tooMany) {
-			purchaseFailMsg(c, purchaseBulkIDsMsg(c, err))
-			return
+			return nil, purchaseMsgErr(purchaseBulkIDsMsg(c, err))
 		}
-		pageview.FailScene(c, purchaseErrScene, err)
-		return
+		return nil, err
 	}
-	pageview.Success(c)
+	return web.Success(), nil
 }
 
 func (h *Handle) sourceSummary(c *web.Ctx, ctx context.Context, projectID string, pageErr *string) (out purchasedto.SourceSummaryView, ok bool) {

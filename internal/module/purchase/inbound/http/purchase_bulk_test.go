@@ -55,7 +55,7 @@ func purchaseTestRouter(t *testing.T, svc purchasecontract.PurchaseService) *web
 	t.Helper()
 	r := web.New(nil)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
-	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(r)
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
@@ -68,7 +68,7 @@ func purchaseTestRouter(t *testing.T, svc purchasecontract.PurchaseService) *web
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	h := NewHandle(svc, PurchasePagePorts{Projects: purchaseProjectsStub{}})
-	r.GET("/admin/inventory/purchases", h.PurchasesPage)
+	r.Page().GET("/admin/inventory/purchases", h.PurchasesPage)
 	r.Group("").Fragment().POST("/admin/inventory/purchases/bulk-cancel", h.PurchaseBulkCancel)
 	return r
 }
