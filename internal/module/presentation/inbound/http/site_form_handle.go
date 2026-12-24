@@ -54,17 +54,21 @@ type siteFormInboxPageResp struct {
 }
 
 // FormInbox 按后台独立读权限展示表单收件，不缓存联系人资料。
-func (h *Handle) FormInbox(c *web.Ctx) (web.Result, error) {
+func (h *Handle) FormInbox(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Query[presentationdto.SiteFormInboxQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	inbox, err := h.svc.FormInbox(c.Request().Context(), req)
+
+	ctx := c.Request().Context()
+
+	inbox, err := h.svc.FormInbox(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	return c.View("admin/page/form_inbox.html", &siteFormInboxPageResp{Inbox: inbox}), nil
+
+	return &siteFormInboxPageResp{Inbox: inbox}, nil
 }
 
 // FormInboxUpdateStatus 更新表单收件处理状态（已读 / 已处理 / 未读）。

@@ -74,7 +74,10 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 		c.Next()
 	})
 	h := NewHandle(stub)
-	e.GET("/admin/pages/form-inbox", h.FormInbox)
+	e.GET("/admin/pages/form-inbox", h.FormInbox).Page("admin/page/form_inbox.html")
+	if err := e.Group("/admin/pages/form-inbox").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 	g := e.Group("").Fragment()
 	g.POST("/admin/pages/form-inbox/bulk-status", h.FormInboxBulkStatus)
 	g.POST("/admin/pages/form-inbox/bulk-delete", h.FormInboxBulkDelete)

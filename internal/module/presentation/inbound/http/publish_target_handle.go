@@ -18,41 +18,53 @@ func NewPublishTargetHandle(svc *presentationservice.PublishTargetService) *Publ
 	return &PublishTargetHandle{svc: svc}
 }
 
-func (h *PublishTargetHandle) Set(c *web.Ctx) (web.Result, error) {
+func (h *PublishTargetHandle) Set(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[presentationdto.SetPublishTargetReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, serr := h.svc.SetTarget(c.Request().Context(), req.ProjectID, req.SiteID, req.EntityType, req.EntityID, req.Enabled, req.SEOOverride)
+
+	ctx := c.Request().Context()
+
+	res, serr := h.svc.SetTarget(ctx, req.ProjectID, req.SiteID, req.EntityType, req.EntityID, req.Enabled, req.SEOOverride)
 	if serr != nil {
 		return nil, facing.WithStatus(serr, http.StatusBadRequest)
 	}
-	return web.OK(res), nil
+
+	return res, nil
 }
 
-func (h *PublishTargetHandle) Replace(c *web.Ctx) (web.Result, error) {
+func (h *PublishTargetHandle) Replace(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[presentationdto.ReplacePublishTargetsReq](c)
 	if err != nil {
 		return nil, err
 	}
-	disabled, serr := h.svc.ReplaceTargets(c.Request().Context(), req.ProjectID, req.EntityType, req.EntityID, req.TargetSiteIDs)
+
+	ctx := c.Request().Context()
+
+	disabled, serr := h.svc.ReplaceTargets(ctx, req.ProjectID, req.EntityType, req.EntityID, req.TargetSiteIDs)
 	if serr != nil {
 		return nil, facing.WithStatus(serr, http.StatusBadRequest)
 	}
-	return web.OK(presentationdto.ReplacePublishTargetsResp{
+
+	return presentationdto.ReplacePublishTargetsResp{
 		TargetSiteIDs:   req.TargetSiteIDs,
 		DisabledSiteIDs: disabled,
-	}), nil
+	}, nil
 }
 
-func (h *PublishTargetHandle) ListByEntity(c *web.Ctx) (web.Result, error) {
+func (h *PublishTargetHandle) ListByEntity(c *web.Ctx) (any, error) {
 	req, err := binding.Query[presentationdto.ListPublishTargetsReq](c)
 	if err != nil {
 		return nil, err
 	}
-	rows, serr := h.svc.ListByEntity(c.Request().Context(), req.ProjectID, req.EntityType, req.EntityID)
+
+	ctx := c.Request().Context()
+
+	rows, serr := h.svc.ListByEntity(ctx, req.ProjectID, req.EntityType, req.EntityID)
 	if serr != nil {
 		return nil, facing.WithStatus(serr, http.StatusBadRequest)
 	}
-	return web.OK(rows), nil
+
+	return rows, nil
 }
