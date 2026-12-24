@@ -22,6 +22,7 @@ func newSettingsRouter(t *testing.T) *web.Router {
 	t.Helper()
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	router.Group("").Fragment().POST("/workbench/settings", WorkbenchSettingsPanel)
@@ -98,7 +99,7 @@ func TestWorkbenchPanelsRejectWhenAuthorizerUnavailable(t *testing.T) {
 	panels := []struct {
 		path    string
 		tpl     string
-		handler web.Middleware
+		handler web.ResultHandler
 	}{
 		{"/workbench/settings", SettingsPanelFragmentTemplate, WorkbenchSettingsPanel},
 		{"/workbench/seo-score-panel", SeoScoreFragmentTemplate, WorkbenchSeoScorePanel},
@@ -129,7 +130,7 @@ func TestWorkbenchPanelsRejectFormEncodedInput(t *testing.T) {
 	for _, tc := range []struct {
 		path string
 		tpl  string
-		h    web.Middleware
+		h    web.ResultHandler
 	}{
 		{"/workbench/settings", SettingsPanelFragmentTemplate, WorkbenchSettingsPanel},
 		{"/workbench/seo-score-panel", SeoScoreFragmentTemplate, WorkbenchSeoScorePanel},
@@ -137,6 +138,7 @@ func TestWorkbenchPanelsRejectFormEncodedInput(t *testing.T) {
 	} {
 		router := web.New(nil)
 		router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+		pageview.InstallOnRouter(router)
 		// 这里只验「绑定失败 → 400」，不验错误页模板；用最小出口把状态码原样写出，
 		// 避免把模板取词失败误当成入口行为。
 		router.Use(pageview.FailureMiddleware(func(c *web.Ctx, status int, _ string, _ error) {

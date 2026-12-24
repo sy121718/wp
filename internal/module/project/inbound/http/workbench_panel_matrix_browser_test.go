@@ -13,6 +13,7 @@ import (
 
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
@@ -55,6 +56,7 @@ func TestWorkbenchPanelInputMatrixInRealBrowser(t *testing.T) {
 		c.Bytes(http.StatusOK, contentType, body)
 	})
 
+	view.InstallOnRouter(engine)
 	engine.Group("").Fragment().POST("/workbench/settings", WorkbenchSettingsPanel)
 	engine.Group("").Fragment().POST("/workbench/seo-score-panel", WorkbenchSeoScorePanel)
 	engine.Group("").Fragment().POST("/workbench/global", WorkbenchGlobalPanel)

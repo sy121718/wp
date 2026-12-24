@@ -2,7 +2,6 @@ package projecthttp
 
 import (
 	"context"
-	"net/http"
 	"strings"
 
 	projectcontract "go_wp/internal/module/project/contract"
@@ -15,7 +14,6 @@ import (
 	"go_wp/pkg/response"
 	seoscore "go_wp/pkg/seo"
 	"go_wp/pkg/seo/scoreview"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -66,18 +64,17 @@ type workbenchPanelHandle struct {
 
 // WorkbenchSettingsPanel 是复杂编辑器面板：输入是明确 JSON 对象（整份编辑器文档），
 // 输出是 HTML 片段。用显式 JSON 绑定声明唯一输入协议，不按 Content-Type 自动选择。
-func WorkbenchSettingsPanel(c *web.Ctx) {
-	(&workbenchPanelHandle{}).SettingsPanel(c)
+func WorkbenchSettingsPanel(c *web.Ctx) (web.Result, error) {
+	return (&workbenchPanelHandle{}).SettingsPanel(c)
 }
 
-func (h *workbenchPanelHandle) SettingsPanel(c *web.Ctx) {
+func (h *workbenchPanelHandle) SettingsPanel(c *web.Ctx) (web.Result, error) {
 	// 原生 JSON 绑定：面板只收 application/json，不按 Content-Type 自动选择。
-	req, err := binding.ParseJSON[projectdto.SettingsPanelReq](c)
+	req, err := binding.JSON[projectdto.SettingsPanelReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "project", err)
-		return
+		return nil, err
 	}
-	pageview.RenderBare(c, SettingsPanelFragmentTemplate, h.panelView(c.Request().Context(), *req))
+	return c.BareView(SettingsPanelFragmentTemplate, h.panelView(c.Request().Context(), *req)), nil
 }
 
 // panelView 补齐当前编辑对象和工程可用的结构覆盖选项。
@@ -90,13 +87,12 @@ func (h *workbenchPanelHandle) panelView(ctx context.Context, req projectdto.Set
 	return &projectdto.SettingsPanelView{Settings: view}
 }
 
-func WorkbenchSeoScorePanel(c *web.Ctx) {
-	req, err := binding.ParseJSON[projectdto.SeoScorePanelReq](c)
+func WorkbenchSeoScorePanel(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[projectdto.SeoScorePanelReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "project", err)
-		return
+		return nil, err
 	}
-	pageview.RenderBare(c, SeoScoreFragmentTemplate, &projectdto.SeoScorePanelView{Score: scoreViewOf(req.Document, req.URL, requestScoreLang(c), projectTr(c))})
+	return c.BareView(SeoScoreFragmentTemplate, &projectdto.SeoScorePanelView{Score: scoreViewOf(req.Document, req.URL, requestScoreLang(c), projectTr(c))}), nil
 }
 
 func scoreViewOf(doc json.RawMessage, pageURL, lang string, _ ...func(key, fallback string) string) scoreView {
@@ -121,13 +117,12 @@ func scoreViewOf(doc json.RawMessage, pageURL, lang string, _ ...func(key, fallb
 	sv.HasSerpURL = true
 	return sv
 }
-func WorkbenchGlobalPanel(c *web.Ctx) {
-	req, err := binding.ParseJSON[projectdto.GlobalPanelReq](c)
+func WorkbenchGlobalPanel(c *web.Ctx) (web.Result, error) {
+	req, err := binding.JSON[projectdto.GlobalPanelReq](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, "project", err)
-		return
+		return nil, err
 	}
-	pageview.RenderBare(c, GlobalPanelFragmentTemplate, globalPanelViewOf(*req))
+	return c.BareView(GlobalPanelFragmentTemplate, globalPanelViewOf(*req)), nil
 }
 
 // globalPanelViewOf 由主题标识与该主题的设置对象构造面板视图。

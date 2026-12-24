@@ -5,6 +5,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
@@ -36,6 +37,7 @@ func TestWorkbenchPanelGuardComesFromProductionRouter(t *testing.T) {
 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	view.InstallOnRouter(engine)
 	// 生产在基础层挂请求取词作用域：面板片段的 t 来自执行期 VarMap（T7 后统一为 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	// 与生产组同形：会话/CSRF/权限上下文在组上，守卫逐条挂在操作上。

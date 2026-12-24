@@ -56,6 +56,7 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 			router := newInspectorRouter(t)
 			router.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 			router.POST("/workbench/outline", (&Handle{}).OutlineTree)
+			view.InstallOnRouter(router)
 			router.Group("").Fragment().POST("/workbench/settings", projecthttp.WorkbenchSettingsPanel)
 			router.Group("").Fragment().POST("/workbench/seo-score-panel", projecthttp.WorkbenchSeoScorePanel)
 			assets, err := templates.EmbeddedStaticFS()

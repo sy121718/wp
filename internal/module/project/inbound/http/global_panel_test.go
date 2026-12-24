@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"go_wp/internal/templates"
+	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 
 	"go_wp/pkg/web"
@@ -17,6 +18,7 @@ func newGlobalRouter(t *testing.T) *web.Router {
 	t.Helper()
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	view.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	router.Group("").Fragment().POST("/workbench/global", WorkbenchGlobalPanel)

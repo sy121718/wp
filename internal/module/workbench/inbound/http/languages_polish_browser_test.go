@@ -148,6 +148,7 @@ func TestEditorLanguagesPolishBrowser(t *testing.T) {
 		c.JSON(200, map[string]any{"code": 200, "data": map[string]any{"list": []any{}, "total": 0}})
 	})
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
+	view.InstallOnRouter(router)
 	router.Group("").Fragment().POST("/workbench/settings", projecthttp.WorkbenchSettingsPanel)
 	router.Group("").Fragment().POST("/workbench/seo-score-panel", projecthttp.WorkbenchSeoScorePanel)
 	langOf := func(c *web.Ctx) string {

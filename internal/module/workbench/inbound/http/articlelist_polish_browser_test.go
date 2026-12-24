@@ -80,6 +80,7 @@ func TestEditorArticleListPolishBrowser(t *testing.T) {
 	})
 	router.POST("/workbench/article-search", func(c *web.Ctx) { c.JSON(200, map[string]any{"code": 200, "data": []any{}}) })
 	router.POST("/workbench/outline", (&Handle{}).OutlineTree)
+	view.InstallOnRouter(router)
 	router.Group("").Fragment().POST("/workbench/settings", projecthttp.WorkbenchSettingsPanel)
 	router.Group("").Fragment().POST("/workbench/seo-score-panel", projecthttp.WorkbenchSeoScorePanel)
 	router.GET("/editor", func(c *web.Ctx) {
