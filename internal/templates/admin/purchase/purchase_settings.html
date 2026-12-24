@@ -27,21 +27,9 @@
             <h2 class="card-title">{{ t("poSetGeneral", "采购默认值") }}</h2>
             <p class="page-sub">{{ t("poSetGenDesc", "新建采购单时的默认币种、账期、单号与凭证要求。") }}</p>
             <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label" for="ps-cur">{{ t("poSetCur", "默认币种") }}</label>
-                    <input class="form-input" id="ps-cur" type="text" name="defaultCurrency" :value='st.DefaultCurrency' maxlength="8" :placeholder='t("poSetCurPh", "空 = 站点主币种")'>
-                    <p class="hint">{{ t("poSetCurHint", "新建采购单时预填的币种；留空则跟随站点主币种。") }}</p>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="ps-term">{{ t("poSetTerm", "默认账期（天）") }}</label>
-                    <input class="form-input" id="ps-term" type="number" name="defaultTermDays" :value='st.DefaultTermDays' min="0">
-                    <p class="hint">{{ t("poSetTermHint", "新建采购单的默认付款账期天数，用于计算到期日。") }}</p>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="ps-prefix">{{ t("poSetPrefix", "采购单号前缀") }}</label>
-                    <input class="form-input" id="ps-prefix" type="text" name="codePrefix" :value='st.CodePrefix' maxlength="8">
-                    <p class="hint">{{ t("poSetPrefixHint", "新建采购单的单号前缀，最多 8 个字符。") }}</p>
-                </div>
+                <input x-field :label='t("poSetCur", "默认币种")' :help='t("poSetCurHint", "新建采购单时预填的币种；留空则跟随站点主币种。")' class="form-input" id="ps-cur" type="text" name="defaultCurrency" :value='st.DefaultCurrency' maxlength="8" :placeholder='t("poSetCurPh", "空 = 站点主币种")'>
+                <input x-field :label='t("poSetTerm", "默认账期（天）")' :help='t("poSetTermHint", "新建采购单的默认付款账期天数，用于计算到期日。")' class="form-input" id="ps-term" type="number" name="defaultTermDays" :value='st.DefaultTermDays' min="0">
+                <input x-field :label='t("poSetPrefix", "采购单号前缀")' :help='t("poSetPrefixHint", "新建采购单的单号前缀，最多 8 个字符。")' class="form-input" id="ps-prefix" type="text" name="codePrefix" :value='st.CodePrefix' maxlength="8">
                 <div class="form-field form-field--wide">
                     <label class="checkbox"><input type="checkbox" name="requireReceiptVoucher" value="1" {{if st.RequireReceiptVoucher}}checked{{end}}> {{ t("poSetVoucher", "收货必须上传凭证") }}</label>
                     <p class="hint">{{ t("poSetVouchHint", "开启后，采购收货时必须上传凭证才能提交。") }}</p>
@@ -60,16 +48,8 @@
             <h2 class="card-title">{{ t("poSetMatch", "三单对照与提醒") }}</h2>
             <p class="page-sub">{{ t("poSetRecDesc", "订购 / 到货 / 账单三单对照的容差与到期提醒节奏。") }}</p>
             <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label" for="ps-tol">{{ t("poSetTol", "容差（%）") }}</label>
-                    <input class="form-input" id="ps-tol" type="number" name="matchTolerancePct" :value='st.MatchTolerancePct' min="0" max="100">
-                    <p class="hint">{{ t("poSetTolHint", "订购/到货/账单数量差异超过该比例时标红提示，但不拦截保存。") }}</p>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="ps-due">{{ t("poSetDue", "到期提前提醒（天）") }}</label>
-                    <input class="form-input" id="ps-due" type="number" name="dueAlertDays" :value='st.DueAlertDays' min="0">
-                    <p class="hint">{{ t("poSetDueHint", "采购单到期前多少天开始提醒；0 表示不提醒。") }}</p>
-                </div>
+                <input x-field :label='t("poSetTol", "容差（%）")' :help='t("poSetTolHint", "订购/到货/账单数量差异超过该比例时标红提示，但不拦截保存。")' class="form-input" id="ps-tol" type="number" name="matchTolerancePct" :value='st.MatchTolerancePct' min="0" max="100">
+                <input x-field :label='t("poSetDue", "到期提前提醒（天）")' :help='t("poSetDueHint", "采购单到期前多少天开始提醒；0 表示不提醒。")' class="form-input" id="ps-due" type="number" name="dueAlertDays" :value='st.DueAlertDays' min="0">
             </div>
             {{if canSave}}
             <div class="form-actions">

@@ -17,45 +17,23 @@
             <input type="hidden" name="projectId" value="{{selectedProject}}">
 
             <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label req" for="po-new-code">{{ t("purColCode", "采购单号") }}</label>
-                    <input class="form-input" id="po-new-code" type="text" name="code" :placeholder='t("purPhCode", "如 PO-20260101-001")' required autocomplete="off">
-                </div>
-                <div class="form-field">
-                    <label class="form-label req" for="po-new-source">{{ t("purCreateOptSrc", "来源") }}</label>
-                    <select class="form-select" id="po-new-source" name="sourceId" required>
+                <input x-field :label='t("purColCode", "采购单号")' class="form-input" id="po-new-code" type="text" name="code" :placeholder='t("purPhCode", "如 PO-20260101-001")' required autocomplete="off">
+                <select x-field :label='t("purCreateOptSrc", "来源")' class="form-select" id="po-new-source" name="sourceId" required>
                         <option value="">{{ t("purCreateOptSrc", "（选择货源）") }}</option>
                         {{range _, s := .Sources}}
                         <option value="{{s.ID}}">{{s.Name}}（{{s.Code}}）· {{if s.Type == "internal"}}{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}{{else if s.Type == "external"}}{{ t("srcStatsExt", "外部供应商") }}{{else}}{{s.Type}}{{end}}</option>
                         {{end}}
                     </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="po-new-warehouse">{{ t("purCreateOptWh", "收货仓") }}</label>
-                    <select class="form-select" id="po-new-warehouse" name="warehouseId">
+                <select x-field :label='t("purCreateOptWh", "收货仓")' class="form-select" id="po-new-warehouse" name="warehouseId">
                         <option value="">{{ t("purCreateOptWh", "（默认仓）") }}</option>
                         {{range _, w := .Warehouses}}
                         <option value="{{w.ID}}">{{w.Name}}（{{w.Code}}）{{if w.IsDefault}} {{ t("purDefWhSuffix", "· 默认仓") }}{{end}}</option>
                         {{end}}
                     </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="po-new-remark">{{ t("purPhRemark", "备注") }}</label>
-                    <input class="form-input" id="po-new-remark" type="text" name="remark" :placeholder='t("purPhRemark", "合同号 / 到货批次")' autocomplete="off">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="po-new-shipping">{{ t("poFeeShip", "整单运费") }}</label>
-                    <input class="form-input" id="po-new-shipping" type="number" name="shippingFee" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="po-new-tax">{{ t("poFeeTax", "整单税费") }}</label>
-                    <input class="form-input" id="po-new-tax" type="number" name="taxFee" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="po-new-other">{{ t("poFeeOther", "其他费用") }}</label>
-                    <input class="form-input" id="po-new-other" type="number" name="otherFee" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
-                    <p class="hint">{{ t("poFeeHint", "整单费用，收货时按整单订购件数摊进每件的单位到岸成本。") }}</p>
-                </div>
+                <input x-field :label='t("purPhRemark", "备注")' class="form-input" id="po-new-remark" type="text" name="remark" :placeholder='t("purPhRemark", "合同号 / 到货批次")' autocomplete="off">
+                <input x-field :label='t("poFeeShip", "整单运费")' class="form-input" id="po-new-shipping" type="number" name="shippingFee" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+                <input x-field :label='t("poFeeTax", "整单税费")' class="form-input" id="po-new-tax" type="number" name="taxFee" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+                <input x-field :label='t("poFeeOther", "其他费用")' :help='t("poFeeHint", "整单费用，收货时按整单订购件数摊进每件的单位到岸成本。")' class="form-input" id="po-new-other" type="number" name="otherFee" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
                 <div class="form-field form-field--wide">
                     <label class="checkbox"><input type="checkbox" name="asDraft" value="1"> {{ t("purSaveDraft", "存为草稿（先不下单，之后在详情页点「下单」）") }}</label>
                 </div>
