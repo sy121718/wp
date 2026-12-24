@@ -21,7 +21,8 @@ var (
 	submitActionRe     = regexp.MustCompile(`\sformaction\s*=\s*(?:"(\{\{.*?\}\}|[^"]*)"|'([^']*)')`)
 	shellActionOpenRe  = regexp.MustCompile(`\b(?:formOpen|drawerOpen)\s*\([^)]*\baction\s*=\s*(?:"([^"]*)"|'([^']*)')`)
 	canAccessCallRe    = regexp.MustCompile(`\bcanAccess\s*\(\s*"([^"]+)"(?:\s*,\s*"([^"]+)")?\s*\)`)
-	allowedTrueRe      = regexp.MustCompile(`(?:\ballowed\s*=\s*true\b|:allowed\s*=\s*(?:"\s*true\s*"|'\s*true\s*')|"allowed"\s*,\s*true\b)`)
+	writeActionExprRe  = regexp.MustCompile(`(?s)\{\{.*?\}\}`)
+	allowedTrueRe      = regexp.MustCompile(`(?:\ballowed\s*=\s*true\b|"allowed"\s*,\s*true\b)`)
 	permCodeRemnantRe  = regexp.MustCompile(`(?:\bdata-perm\s*=|\bhasPerm\s*\(|\bwidgetSlot\s*\([^)]*\bperm\s*=)`)
 	jetExprSegmentRe   = regexp.MustCompile(`\{\{.*?\}\}`)
 	templateParamPermR = regexp.MustCompile(`(?:isset\(\.?(?:allowed|can[A-Z]\w*)\)|\.(?:Allowed|FormAllowed|Can[A-Z]\w*)|\b(?:allowed|canEdit|canWrite|canDelete|canManage|canCreate|canUpdate|canReply|canClose|canTransfer|canAssign|canRetry|canCancel|canRun|canSend|canAction)\b)`)
@@ -157,11 +158,68 @@ func TestAdminTemplateWriteActionsRequireAuthz(t *testing.T) {
 	}
 }
 
+// Jet 参数在动作内识别，原生布尔属性只与同一开始标签上的组件配对。
+func hardcodedWriteAllowed(src string) bool {
+	literal := false
+	body := writeActionExprRe.ReplaceAllStringFunc(src, func(expr string) string {
+		literal = literal || allowedTrueRe.MatchString(expr)
+		return "JET"
+	})
+	if literal {
+		return true
+	}
+	tokens := html.NewTokenizer(strings.NewReader(body))
+	for {
+		switch tokens.Next() {
+		case html.ErrorToken:
+			return false
+		case html.StartTagToken, html.SelfClosingTagToken:
+			tag := tokens.Token()
+			component, allowed := false, false
+			for _, attr := range tag.Attr {
+				switch attr.Key {
+				case "x-form-actions":
+					component = tag.Data == "div"
+				case "x-write", "x-drawer":
+					component = tag.Data == "form"
+				case "allowed":
+					allowed = attr.Val == "" || attr.Val == "true"
+				case ":allowed":
+					if strings.TrimSpace(attr.Val) == "true" {
+						return true
+					}
+				}
+			}
+			if component && allowed {
+				return true
+			}
+		}
+	}
+}
+
 func TestNativeFormActionsAllowedLiteral(t *testing.T) {
 	for _, tc := range []struct {
 		input     string
 		hardcoded bool
 	}{
+		{`{{include "../partials/form_actions.html" map(
+			"saveLabel", "保存",
+			"allowed", true)}}`, true},
+		{`{{yield formClose(
+			allowed=true
+		)}}`, true},
+		{`{{yield formClose(
+			allowed=canAccess("/save", "POST")
+		)}}`, false},
+		{`<div x-form-actions allowed></div>`, true},
+		{`<div allowed="true" x-form-actions></div>`, true},
+		{`<div x-form-actions allowed='true'></div>`, true},
+		{`<div x-form-actions allowed="false"></div>`, false},
+		{`<form x-write id="f" action="/save" allowed></form>`, true},
+		{`<form x-drawer id="d" action="/save" allowed="false"></form>`, false},
+		{`<p>allowed=true :allowed='true' allowed</p>`, false},
+		{`<div x-form-actions></div><p allowed="true">ok</p>`, false},
+		{`<div x-form-actions save-label="allowed"></div>`, false},
 		{`<div x-form-actions :allowed='true'></div>`, true},
 		{`<div x-form-actions :allowed  =  '  true  '></div>`, true},
 		{`<div x-form-actions :allowed="  true  "></div>`, true},
@@ -171,7 +229,7 @@ func TestNativeFormActionsAllowedLiteral(t *testing.T) {
 		if _, err := viewjet.ExpandAdminSugar("form.html", tc.input); err != nil {
 			t.Fatalf("测试模板展开失败 %s: %v", tc.input, err)
 		}
-		if allowedTrueRe.MatchString(tc.input) != tc.hardcoded {
+		if hardcodedWriteAllowed(tc.input) != tc.hardcoded {
 			t.Errorf("提交权限识别错误 %s", tc.input)
 		}
 	}
@@ -197,7 +255,7 @@ func TestAdminWriteShellAllowedTrueOnlyOnWriteGatedTemplates(t *testing.T) {
 		rel = filepath.ToSlash(rel)
 
 		raw := jetCommentRe.ReplaceAllString(string(rawBytes), "")
-		if allowedTrueRe.MatchString(raw) {
+		if hardcodedWriteAllowed(raw) {
 			found[rel] = true
 		}
 		return nil
