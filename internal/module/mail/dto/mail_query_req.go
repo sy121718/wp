@@ -1,5 +1,12 @@
 package maildto
 
+import (
+	"strconv"
+	"strings"
+
+	mailenums "go_wp/internal/module/mail/enums"
+)
+
 // PageQuery 是后台邮件页通用分页查询：键名与页面链接一致。
 type PageQuery struct {
 	Page string `form:"page"`
@@ -13,13 +20,31 @@ type PageQuery struct {
 type AutomationRunQuery struct {
 	Page         string   `form:"page"`
 	AutomationID string   `form:"automationId"`
-	RunStatus    string   `form:"-"`
+	ID           uint64   `form:"-"`
 	RunStatuses  []string `form:"runStatus"`
+}
+
+// 空筛选表示全部流程，显式传入零值或非法编号应拒绝。
+func (q *AutomationRunQuery) Validate() error {
+	q.AutomationID = strings.TrimSpace(q.AutomationID)
+	if q.AutomationID == "" {
+		return nil
+	}
+	id, err := strconv.ParseUint(q.AutomationID, 10, 64)
+	if err != nil || id == 0 {
+		return mailenums.Err(mailenums.ErrInvalidParam)
+	}
+	q.ID = id
+	return nil
+}
+
+type AutomationCanvasQuery struct {
+	ID *uint64 `form:"id" binding:"omitempty,gt=0"`
 }
 
 // CampaignReportQuery 是活动报表查询。
 type CampaignReportQuery struct {
-	ID   string `form:"id"`
+	RequiredIDQuery
 	Page string `form:"page"`
 }
 
@@ -113,3 +138,8 @@ const (
 	ContactStatusBounced        = "bounced"
 	ContactSourceImport         = "import"
 )
+
+// RequiredIDQuery 用于必须指定单条记录的查询。
+type RequiredIDQuery struct {
+	ID uint64 `form:"id" binding:"required"`
+}

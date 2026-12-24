@@ -6,6 +6,7 @@ import (
 	text "go_wp/pkg/view/jet"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -20,8 +21,8 @@ import (
 
 	"gorm.io/gorm"
 
-	"go_wp/pkg/web"
 	mailrender "go_wp/internal/module/mail/render"
+	"go_wp/pkg/web"
 )
 
 type mailFixture struct {
@@ -119,6 +120,7 @@ func newMailPageFixture(t *testing.T) (*web.Router, *mailservice.Service) {
 	}
 	svc := linkTestSMTPPolicy(mailservice.NewService(db, "page-test-secret", mailrender.Renderer{}))
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	router.Use(func(c *web.Ctx) {
@@ -128,8 +130,10 @@ func newMailPageFixture(t *testing.T) (*web.Router, *mailservice.Service) {
 		}
 	})
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
-	router.GET("/admin/mail",
-		pageview.Slot(mailhttp.AccountsPageTemplate, pageview.RenderPage), mailhttp.NewHandle(svc, nil, nil).MailPage)
+	h := mailhttp.NewHandle(svc, nil, nil)
+	router.Page().GET("/admin/mail", h.MailPage)
+	router.Page().GET("/admin/mail/accounts/new", h.MailAccountNewPage)
+	router.Page().GET("/admin/mail/accounts/edit", h.MailAccountEditPage)
 	return router, svc
 }
 
@@ -139,11 +143,12 @@ func TestMailPageRendersWithData(t *testing.T) {
 		return
 	}
 	ctx := context.Background()
-	if _, err := svc.CreateAccount(ctx, &maildto.SaveAccountReq{
+	account, err := svc.CreateAccount(ctx, &maildto.SaveAccountReq{
 		Name: "系统通知", Purpose: mailmodel.AccountPurposeTransactional,
 		FromEmail: "admin@clker.cn", Host: "mail.clker.cn", Port: 587,
 		Username: "admin@clker.cn", Password: "super-secret-password", Encryption: "starttls",
-	}); err != nil {
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := svc.UpsertTemplate(ctx, &maildto.SaveTemplateReq{
@@ -167,6 +172,23 @@ func TestMailPageRendersWithData(t *testing.T) {
 	}
 	if strings.Contains(body, "super-secret-password") {
 		t.Fatal("页面回显了 SMTP 明文密码")
+	}
+	for _, tc := range []struct {
+		url    string
+		status int
+		want   string
+	}{
+		{"/admin/mail/accounts/new", 200, "新建发信账号"},
+		{"/admin/mail/accounts/edit?id=" + strconv.FormatUint(account.ID, 10), 200, "mail.clker.cn"},
+		{"/admin/mail/accounts/edit", 400, "data-ui-error"},
+		{"/admin/mail/accounts/edit?id=0", 400, "data-ui-error"},
+		{"/admin/mail/accounts/edit?id=bad", 400, "data-ui-error"},
+		{"/admin/mail/accounts/edit?id=" + strconv.FormatUint(account.ID+1, 10), 404, "data-ui-error"},
+	} {
+		rec := mailSplitGET(t, router, tc.url)
+		if rec.Code != tc.status || !strings.Contains(rec.Body.String(), tc.want) || strings.Contains(rec.Body.String(), "super-secret-password") {
+			t.Errorf("%s 编辑页应返回 %d 与 %q，实际 %d", tc.url, tc.status, tc.want, rec.Code)
+		}
 	}
 }
 

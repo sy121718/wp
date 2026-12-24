@@ -2,17 +2,20 @@ package feature
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
+	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/pagination"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -25,7 +28,21 @@ func mailHead(s string) string {
 	return s[:400] + "…"
 }
 
-const mailInternText = "操作失败，请稍后重试"
+const mailInternText = "系统内部错误，请稍后重试"
+
+func assertMailReadFailure(t *testing.T, rec *httptest.ResponseRecorder, where string) {
+	t.Helper()
+	body := rec.Body.String()
+	if rec.Code != http.StatusInternalServerError || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
+		t.Fatalf("%s 应返回 HTML 500，实际 %d %q", where, rec.Code, rec.Header().Get("Content-Type"))
+	}
+	for _, want := range []string{"<h1>500</h1>", "data-ui-error", mailInternText, "</html>"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("%s 缺少 %q：%s", where, want, mailHead(body))
+		}
+	}
+	assertMailLeakFree(t, where, body)
+}
 
 var mailLeakTokens = []string{
 	"SQLSTATE", "uq_", "pg_", `relation "`, "constraint", "mail_accounts", "mail_templates",
@@ -54,12 +71,11 @@ func newMailLeakRouter(t *testing.T, f *mailFixture) *web.Router {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := mailhttp.NewHandle(f.svc, nil, nil)
-	engine.GET("/admin/mail",
-		pageview.Slot(mailhttp.AccountsPageTemplate, pageview.RenderPage), h.MailPage)
-	engine.GET("/admin/mail/contacts",
-		pageview.Slot(mailhttp.ContactsPageTemplate, pageview.RenderPage), h.MailContactsPage)
-	engine.GET("/admin/mail/automation",
-		pageview.Slot(mailhttp.AutomationPageTemplate, pageview.RenderPage), h.MailAutomationPage)
+	engine.Page().GET("/admin/mail", h.MailPage)
+	engine.Page().GET("/admin/mail/accounts/edit", h.MailAccountEditPage)
+	engine.Page().GET("/admin/mail/templates/editor", h.MailTemplateEditor)
+	engine.Page().GET("/admin/mail/contacts", h.MailContactsPage)
+	engine.Page().GET("/admin/mail/automation", h.MailAutomationPage)
 	engine.Group("").Fragment().POST("/admin/mail/account/save", h.MailAccountSave)
 	engine.Group("").Fragment().POST("/admin/mail/template/save", h.MailTemplateSave)
 	return engine
@@ -94,10 +110,23 @@ func TestMailPageHidesInternalError(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/mail", nil))
-	body := rec.Body.String()
-	assertMailLeakFree(t, "邮箱配置页响应体", body)
-	if !strings.Contains(body, mailInternText) {
-		t.Errorf("页面应显示归口文案 %q，实际：%s", mailInternText, mailHead(body))
+	assertMailReadFailure(t, rec, "邮箱配置页响应体")
+	assertMailReadFailure(t, mailSplitGET(t, engine, "/admin/mail/accounts/edit?id=1"), "账号编辑页")
+}
+
+func TestMailTemplateReadErrorDoesNotStartNewTemplate(t *testing.T) {
+	f := newMailFeatureFixture(t)
+	if f == nil {
+		return
+	}
+	engine := newMailLeakRouter(t, f)
+	if err := f.db.Exec("DROP TABLE IF EXISTS mail_templates CASCADE").Error; err != nil {
+		t.Fatal(err)
+	}
+	rec := mailSplitGET(t, engine, "/admin/mail/templates/editor?templateKey=demo_tpl")
+	assertMailReadFailure(t, rec, "模板编辑器")
+	if strings.Contains(rec.Body.String(), `id="tplSave"`) {
+		t.Fatal("读取失败后不能继续显示可保存的空模板")
 	}
 }
 
@@ -156,11 +185,7 @@ func TestMailAutomationPageHidesInternalError(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/mail/automation", nil))
-	body := rec.Body.String()
-	assertMailLeakFree(t, "自动化列表页响应体", body)
-	if !strings.Contains(body, mailInternText) {
-		t.Errorf("页面应显示归口文案 %q，实际：%s", mailInternText, mailHead(body))
-	}
+	assertMailReadFailure(t, rec, "自动化列表页响应体")
 }
 
 func TestMailContactsPageHidesInternalError(t *testing.T) {
@@ -182,15 +207,7 @@ func TestMailContactsPageHidesInternalError(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/mail/contacts", nil))
-	body := rec.Body.String()
-	assertMailLeakFree(t, "联系人页响应体", body)
-	if !strings.Contains(body, mailInternText) {
-		t.Errorf("页面应显示归口文案 %q，实际：%s", mailInternText, mailHead(body))
-	}
-
-	if !strings.Contains(body, "</html>") {
-		t.Error("联系人页渲染被中断（缺少 </html>）—— 错误分支缺模板必需的键")
-	}
+	assertMailReadFailure(t, rec, "联系人页响应体")
 }
 
 // mailInvalidParamText 与词库（迁移 058 的 ErrInvalidParam/zh-CN）一致。
@@ -220,4 +237,38 @@ func TestMailBusinessMessageStillVisible(t *testing.T) {
 		t.Error("白名单业务错误被误吞成归口文案 —— 运营再也看不到「哪一项不合法」")
 	}
 
+}
+
+type mailTemplateReader struct {
+	mailcontract.MailService
+	filter maildto.TemplateFilter
+}
+
+func (m *mailTemplateReader) ListTemplatesPage(_ context.Context, filter maildto.TemplateFilter, _, _ int) ([]*maildto.TemplateItem, pagination.Page, error) {
+	m.filter = filter
+	return nil, pagination.NewPage(0, 1, 20), nil
+}
+func (*mailTemplateReader) TemplateLocales(context.Context) ([]string, error) {
+	return nil, errors.New("SQLSTATE mail_templates")
+}
+
+func TestMailTemplateLocaleFailureAndFilter(t *testing.T) {
+	svc := &mailTemplateReader{}
+	r := mailSplitEngine(t)
+	r.Page().GET("/admin/mail/templates", mailhttp.NewHandle(svc, nil, nil).MailTemplatesPage)
+	for _, tc := range []struct {
+		query string
+		want  maildto.TemplateFilter
+	}{
+		{"locale=", maildto.TemplateFilter{}},
+		{"locale=__common__", maildto.TemplateFilter{HasLocale: true, HasFilter: true}},
+		{"locale=zh-CN", maildto.TemplateFilter{Locale: "zh-CN", HasLocale: true, HasFilter: true}},
+		{"keyword=welcome&locale=", maildto.TemplateFilter{Keyword: "welcome", HasFilter: true}},
+	} {
+		rec := mailSplitGET(t, r, "/admin/mail/templates?"+tc.query)
+		assertMailReadFailure(t, rec, tc.query)
+		if svc.filter != tc.want {
+			t.Errorf("%s 筛选条件为 %+v，期望 %+v", tc.query, svc.filter, tc.want)
+		}
+	}
 }

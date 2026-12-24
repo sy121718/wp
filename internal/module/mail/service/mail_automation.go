@@ -177,8 +177,11 @@ func (s *Service) ListAutomations(ctx context.Context, req *maildto.AutomationLi
 
 func (s *Service) GetAutomation(ctx context.Context, id uint64) (res *maildto.AutomationItem, err error) {
 	row, err := s.m.GetAutomation(ctx, id)
-	if err != nil {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, mailenums.Err(mailenums.ErrAutomationNotFound)
+	}
+	if err != nil {
+		return nil, err
 	}
 	return automationItemOf(row), nil
 }
@@ -319,22 +322,26 @@ func (s *Service) ListAutomationRuns(ctx context.Context, req *maildto.Automatio
 	if size <= 0 || size > 200 {
 		size = 20
 	}
-	rows, total, err := s.m.ListRunRowsMulti(ctx, req.AutomationID, utils.MergeTrimmed(req.Status, req.Statuses), pagination.PageOffset(page, size), size)
+	statuses := utils.MergeTrimmed(req.Status, req.Statuses)
+	rows, total, err := s.m.ListRunRowsMulti(ctx, req.AutomationID, statuses, pagination.PageOffset(page, size), size)
 	if err != nil {
 		return nil, err
 	}
 	pg := pagination.NewPage(total, page, size)
 	if pg.Page != page && total > 0 {
-		rows, _, err = s.m.ListRunRowsMulti(ctx, req.AutomationID, utils.MergeTrimmed(req.Status, req.Statuses), pagination.PageOffset(pg.Page, size), size)
+		rows, _, err = s.m.ListRunRowsMulti(ctx, req.AutomationID, statuses, pagination.PageOffset(pg.Page, size), size)
 		if err != nil {
 			return nil, err
 		}
 	}
-	res = &maildto.AutomationRunListResp{Pagination: pg, Items: make([]maildto.AutomationRunItem, 0, len(rows)), Total: total}
+	res = &maildto.AutomationRunListResp{FilterRuns: statuses, Pagination: pg, Items: make([]maildto.AutomationRunItem, 0, len(rows)), Total: total}
 	for _, row := range rows {
 		res.Items = append(res.Items, runItemOf(row))
 	}
-	res.Counts, _ = s.m.CountRunsByStatus(ctx, req.AutomationID)
+	res.Counts, err = s.m.CountRunsByStatus(ctx, req.AutomationID)
+	if err != nil {
+		return nil, err
+	}
 	return res, nil
 }
 
@@ -343,7 +350,10 @@ func (s *Service) AutomationRunDetail(ctx context.Context, runID uint64) (res *m
 		return nil, mailenums.Err(mailenums.ErrInvalidParam)
 	}
 	row, err := s.m.RunRowByID(ctx, runID)
-	if err != nil || row.ID == 0 {
+	if err != nil {
+		return nil, err
+	}
+	if row.ID == 0 {
 		return nil, mailenums.Err(mailenums.ErrAutomationRunNotFound)
 	}
 	res = &maildto.AutomationRunDetailResp{
@@ -817,24 +827,29 @@ func (s *Service) AutomationCanvasMeta(ctx context.Context, item *maildto.Automa
 		nodeTypes = append(nodeTypes, maildto.AutomationNodeType{Value: o.Value, Outlets: mailenums.AutomationNodeTypeOutlets(o.Value)})
 	}
 	var tplOpts []maildto.AutomationTemplateOption
-	if tpls, err := s.ListTemplates(ctx, ""); err == nil {
-		seen := make(map[string]struct{}, len(tpls))
-		for _, t := range tpls {
-			if t == nil || t.TemplateKey == "" {
-				continue
-			}
-			if _, ok := seen[t.TemplateKey]; ok {
-				continue
-			}
-			seen[t.TemplateKey] = struct{}{}
-			name := strings.TrimSpace(t.Name)
-			if name == "" {
-				name = t.TemplateKey
-			}
-			tplOpts = append(tplOpts, maildto.AutomationTemplateOption{Key: t.TemplateKey, Name: name})
-		}
+	tpls, err := s.ListTemplates(ctx, "")
+	if err != nil {
+		return maildto.AutomationCanvasMeta{}, err
 	}
-	knownTags, _ := s.ListContactTags(ctx)
+	seen := make(map[string]struct{}, len(tpls))
+	for _, t := range tpls {
+		if t == nil || t.TemplateKey == "" {
+			continue
+		}
+		if _, ok := seen[t.TemplateKey]; ok {
+			continue
+		}
+		seen[t.TemplateKey] = struct{}{}
+		name := strings.TrimSpace(t.Name)
+		if name == "" {
+			name = t.TemplateKey
+		}
+		tplOpts = append(tplOpts, maildto.AutomationTemplateOption{Key: t.TemplateKey, Name: name})
+	}
+	knownTags, err := s.ListContactTags(ctx)
+	if err != nil {
+		return maildto.AutomationCanvasMeta{}, err
+	}
 	return maildto.AutomationCanvasMeta{
 		AutomationID: item.ID, Name: item.Name, Description: item.Description,
 		TriggerType: item.TriggerType, TriggerParams: item.TriggerParams, TriggerFrequency: item.TriggerFrequency,

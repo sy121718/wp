@@ -43,8 +43,7 @@ func newMailContactCrudRouter(t *testing.T, svc *mailservice.Service, perms map[
 	router.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	page := mailhttp.NewHandle(svc, nil, nil)
-	router.GET("/admin/mail/contacts",
-		pageview.Slot(mailhttp.ContactsPageTemplate, pageview.RenderPage), page.MailContactsPage)
+	router.Page().GET("/admin/mail/contacts", page.MailContactsPage)
 
 	api := router.Group("/api/mail")
 	write := mailhttp.NewHandle(svc, nil, nil)

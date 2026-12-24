@@ -2,6 +2,7 @@ package mailservice
 
 import (
 	"context"
+	"errors"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/pagination"
 	"strings"
@@ -107,7 +108,10 @@ func (s *Service) ListSegmentsPage(ctx context.Context, status string, page, siz
 func (s *Service) GetSegment(ctx context.Context, id uint64) (*maildto.SegmentItem, error) {
 	e, err := s.m.GetSegment(ctx, id)
 	if err != nil {
-		return nil, mailenums.Err(mailenums.ErrSegmentNotFound)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, mailenums.Err(mailenums.ErrSegmentNotFound)
+		}
+		return nil, err
 	}
 	return segmentItemOf(e), nil
 }

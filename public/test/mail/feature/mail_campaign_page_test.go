@@ -32,12 +32,11 @@ func TestMailCampaignPageRenders(t *testing.T) {
 	}
 
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 
-	router.GET("/admin/mail/campaign",
-		pageview.Slot(mailhttp.CampaignPageTemplate, pageview.RenderPage),
-		mailhttp.NewHandle(f.svc, nil, nil).MailCampaignPage)
+	router.Page().GET("/admin/mail/campaign", mailhttp.NewHandle(f.svc, nil, nil).MailCampaignPage)
 
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/admin/mail/campaign?id="+strconv.FormatUint(cps.Items[0].ID, 10), nil)

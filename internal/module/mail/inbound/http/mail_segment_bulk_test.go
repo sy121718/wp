@@ -47,6 +47,7 @@ func TestMailSegmentsBulkDeleteHandlerAndTemplate(t *testing.T) {
 		segments: []maildto.SegmentItem{{ID: 101, Name: "VIP"}},
 	}
 	r := web.New(nil)
+	pageview.InstallOnRouter(r)
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
@@ -62,7 +63,7 @@ func TestMailSegmentsBulkDeleteHandlerAndTemplate(t *testing.T) {
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	h := NewHandle(stub, nil, nil)
-	r.GET("/admin/mail/segments", h.MailSegmentsPage)
+	r.Page().GET("/admin/mail/segments", h.MailSegmentsPage)
 	r.Group("").Fragment().POST("/admin/mail/segments/bulk-delete", h.MailSegmentsBulkDelete)
 
 	recPage := httptest.NewRecorder()

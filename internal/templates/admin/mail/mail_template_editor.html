@@ -2,7 +2,7 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("mlTplEdTitle", "模板编辑器") }}{{end}}
 {{block body()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/template_editor.css?v=%s", (.jsVer))) }}">
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/template_editor.css?v=%s", (.["jsVer"] ?? "0"))) }}">
 <div class="tpl-editor">
   <header class="tpl-bar">
     <div class="tpl-bar-left">
@@ -113,5 +113,5 @@
 </div>
 
 <script type="application/json" id="tplEditorMeta">{{.MetaJSON | jsonScript}}</script>
-<script type="module" src="{{ safeURL(sprintf("/static/js/template/index.js?v=%s", (.jsVer))) }}"></script>
+<script type="module" src="{{ safeURL(sprintf("/static/js/template/index.js?v=%s", (.["jsVer"] ?? "0"))) }}"></script>
 {{end}}

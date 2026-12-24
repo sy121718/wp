@@ -1,7 +1,8 @@
 package templates
 
 import (
-	"go_wp/pkg/facing"
+	maildto "go_wp/internal/module/mail/dto"
+	"go_wp/pkg/view"
 	"regexp"
 	"strings"
 	"testing"
@@ -15,17 +16,14 @@ func TestMailEmptyStatesByFilter(t *testing.T) {
 		title     string
 		clear     bool
 	}{
-		{"templates", "admin/mail/mail_templates", map[string]any{
-			"Templates": []any{}, "Err": facing.Msg{},
-			"Keyword": "", "Locale": "", "LocaleOptions": []any{},
-		}, 0,
+		{"templates", "admin/mail/mail_templates", view.ViewMap(&maildto.TemplatesPageResp{}), 0,
 			"还没有邮件模板", false},
 
-		{"contacts/no-filter", "admin/mail/mail_contacts", marketingProbeData(nil), 0,
+		{"contacts/no-filter", "admin/mail/mail_contacts", view.ViewMap(&maildto.ContactsPageResp{}), 0,
 			"还没有联系人", false},
-		{"contacts/keyword", "admin/mail/mail_contacts", marketingProbeData(map[string]any{"Keyword": "nobody"}), 0,
+		{"contacts/keyword", "admin/mail/mail_contacts", view.ViewMap(&maildto.ContactsPageResp{Keyword: "nobody", HasFilter: true}), 0,
 			"没有匹配的联系人", true},
-		{"contacts/status", "admin/mail/mail_contacts", marketingProbeData(map[string]any{"Status": "pending"}), 0,
+		{"contacts/status", "admin/mail/mail_contacts", view.ViewMap(&maildto.ContactsPageResp{Statuses: []string{"pending"}, HasFilter: true}), 0,
 			"没有匹配的联系人", true},
 	}
 	block := regexp.MustCompile(`(?s)<p class="empty-title">(.*?)</p>`)

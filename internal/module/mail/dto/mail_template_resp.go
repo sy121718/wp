@@ -4,12 +4,13 @@ import json "go_wp/pkg/jsonx"
 
 // TemplateFilter 是模板列表的筛选事实（关键词模糊 + 语言精确）。
 //
-// HasLocale 区分「不过滤语言」与「只看通用模板（locale = ''）」：
+// HasLocale 区分「不过滤语言」与「只看通用模板（locale = ”）」：
 // 空串本身是合法值，不能用「空串即不过滤」来判别。
 type TemplateFilter struct {
 	Keyword   string
 	Locale    string
 	HasLocale bool
+	HasFilter bool
 }
 
 type TemplateItem struct {

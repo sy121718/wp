@@ -3,7 +3,6 @@ package mailhttp
 import (
 	"errors"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -20,21 +19,13 @@ import (
 
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
-	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
 
 const (
 	mailErrScene = "mail"
 
-	mailInternalFallback = "操作失败，请稍后重试"
-
 	mailListPageSize = 20
-)
-
-var (
-	mailCampaignIDRequiredMsg = mailMsg{Key: mailenums.NoticeCampaignIDRequired, Fallback: "请先从活动列表选择一条活动，再查看它的报表。"}
-	mailRunIDRequiredMsg      = mailMsg{Key: mailenums.NoticeRunIDRequired, Fallback: "请先从实例列表选择一条实例，再查看它的排障详情。"}
 )
 
 // Handle 是 mail 数据接口与页面写端点的控制器集合。
@@ -56,23 +47,6 @@ type mailMsg = facing.Msg
 
 func mailLabelMsg(pair mailenums.LabelPair) mailMsg {
 	return mailMsg{Key: pair.Key, Fallback: pair.Fallback}
-}
-
-// mailErrMsg 把错误收成一条消息事实：业务错误保留 key，其余归口内部错误。
-func mailErrMsg(c *web.Ctx, err error) mailMsg {
-	if err == nil {
-		return mailMsg{}
-	}
-	fact := text.FactOf(c, mailErrScene, err)
-	if !fact.Business {
-		return mailInternalMsg()
-	}
-	data := text.BuildFailureData(0, fact, err)
-	return mailMsg{Key: data.Fact.Key, Fallback: data.Fact.Fallback, Args: data.Args}
-}
-
-func mailInternalMsg() mailMsg {
-	return mailMsg{Key: mailenums.MsgMailFailed, Fallback: mailInternalFallback}
 }
 
 // mailIDOfText 把表单里的数字串转成无符号整数；空串或非数字返回 0。
@@ -97,15 +71,6 @@ func parseInt(raw string, def int) int {
 	return v
 }
 
-// mailQueryID 从查询串取标识：缺失与非法都按「没有」处理。
-func mailQueryID(c *web.Ctx) (uint64, bool) {
-	query, err := binding.ParseQuery[maildto.MailIDQuery](c)
-	if err != nil || strings.TrimSpace(query.ID) == "" {
-		return 0, false
-	}
-	return mailIDOfText(query.ID), true
-}
-
 func splitTagInput(raw string) []string {
 	parts := strings.FieldsFunc(raw, func(r rune) bool { return r == ';' || r == '|' || r == ',' })
 	out := make([]string, 0, len(parts))
@@ -128,26 +93,6 @@ func splitCSV(raw string) []string {
 	return out
 }
 
-func mailListQuery(params map[string]string) string {
-	q := url.Values{}
-	for k, v := range params {
-		if strings.TrimSpace(v) != "" {
-			q.Set(k, v)
-		}
-	}
-	if len(q) == 0 {
-		return ""
-	}
-	return "?" + q.Encode()
-}
-
-func mailPageQuery(page int) string {
-	if page <= 1 {
-		return ""
-	}
-	return mailListQuery(map[string]string{"page": strconv.Itoa(page)})
-}
-
 func jsonRunTexts(tr func(string, string) string, items []maildto.AutomationRunItem) {
 	for i := range items {
 		items[i].ErrorMessage = mailenums.FormatRunText(tr, items[i].ErrorMessage)
@@ -163,15 +108,6 @@ func jsonRunDetailTexts(tr func(string, string) string, d *maildto.AutomationRun
 	for i := range d.Timeline {
 		d.Timeline[i].Detail = mailenums.FormatRunText(tr, d.Timeline[i].Detail)
 	}
-}
-
-// mailJump 是页面读失败的统一出口：成功给消息事实，失败交共享失败出口。
-func mailJump(c *web.Ctx, ok bool, msg mailMsg) {
-	if ok {
-		pageview.SuccessWith(c, pageview.SuccessFact{Key: msg.Key, Fallback: msg.Fallback, Args: msg.Args})
-		return
-	}
-	pageview.FailMessage(c, mailErrScene, msg.Key, msg.Fallback, msg.Args...)
 }
 
 func mailVisitorLog(c *web.Ctx, err error, msg string) {

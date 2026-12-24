@@ -23,6 +23,7 @@ func newAutomationRouter(t *testing.T, f *mailFixture) *web.Router {
 	t.Helper()
 	setMailTestAdminAccess(t, func(*web.Ctx, string, string) bool { return true })
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.Use(func(c *web.Ctx) {
 		c.Next()
@@ -34,12 +35,9 @@ func newAutomationRouter(t *testing.T, f *mailFixture) *web.Router {
 	h := mailhttp.NewHandle(f.svc, nil, nil)
 	api := mailhttp.NewHandle(f.svc, nil, nil)
 
-	router.GET("/admin/mail/automation",
-		pageview.Slot(mailhttp.AutomationPageTemplate, pageview.RenderPage), h.MailAutomationPage)
-	router.GET("/admin/mail/automation/canvas",
-		pageview.Slot(mailhttp.AutomationCanvasTemplate, pageview.RenderPage), h.MailAutomationCanvas)
-	router.GET("/admin/mail/automation/run",
-		pageview.Slot(mailhttp.AutomationRunPageTemplate, pageview.RenderPage), h.MailAutomationRunDetail)
+	router.Page().GET("/admin/mail/automation", h.MailAutomationPage)
+	router.Page().GET("/admin/mail/automation/canvas", h.MailAutomationCanvas)
+	router.Page().GET("/admin/mail/automation/run", h.MailAutomationRunDetail)
 
 	router.POST("/api/mail/automation/save", api.AutomationSave)
 	return router
@@ -160,6 +158,7 @@ func TestMailAutomationCanvasPageRenders(t *testing.T) {
 	id := item.ID
 
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.Use(func(c *web.Ctx) {
 		c.Next()
@@ -169,8 +168,7 @@ func TestMailAutomationCanvasPageRenders(t *testing.T) {
 	})
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	h := mailhttp.NewHandle(f.svc, nil, nil)
-	router.GET("/admin/mail/automation/canvas",
-		pageview.Slot(mailhttp.AutomationCanvasTemplate, pageview.RenderPage), h.MailAutomationCanvas)
+	router.Page().GET("/admin/mail/automation/canvas", h.MailAutomationCanvas)
 
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/mail/automation/canvas?id="+strconv.FormatUint(id, 10), nil))

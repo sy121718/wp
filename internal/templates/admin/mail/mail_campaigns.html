@@ -13,6 +13,7 @@
 {{block body()}}
 
 
+{{campaignPath := .MineOnly ? "/admin/my/mail-campaigns" : "/admin/mail/campaigns"}}
 {{canSaveCampaign := canAccess("/api/mail/campaign/save", "POST")}}
 {{canStartCampaign := canAccess("/api/mail/campaign/start", "POST")}}
 {* 批量动作复用对应单条动作的权限点（路由层用同一个 CasbinMiddlewareForPath），不新增权限点。 *}
@@ -20,17 +21,9 @@
 {{canBulk := canDeleteCampaign}}
 {{hasActions := canStartCampaign || canDeleteCampaign}}
 {{emptyCols := 5 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
-{* 批量删除表单 action 的筛选上下文（服务端拼、回跳由 shell.BackPath 读回）：
-    批量删完不会被弹回第 1 页。可选键用 ?? 兜底成空串。 *}
 <div class="stack">
-  {* Err 只来自**取数失败**分支（写动作的结论由表单自己的 data-write 结果区承担）——
-     可选键一律 isset 包裹：直接比较会让整页在那一行中断（HTTP 仍是 200，之后的列表整块消失）。 *}
-  {{if isset(.Err) && .Err.Key != ""}}
-  <p class="badge badge-warning" role="alert">{{ t("mlMktErrPrefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
-  {{end}}
-
   <section x-list-filter>
-    <form method="get" action="{{ safeURL(.BasePath) }}" class="filter-fields" data-auto-filter>
+    <form method="get" action="{{ safeURL(campaignPath) }}" class="filter-fields" data-auto-filter>
       {{kw := .Keyword ?? ""}}
       <input x-search type="search" class="form-input" id="camp-kw" name="keyword" :value="kw" :label='t("mlCampsKw", "关键词")' :placeholder='t("mlCampsKwPh", "活动名称 / 邮件主题")' :aria-label='t("mlCampsKw", "关键词")'>
       <select x-multiselect multiple name="status" id="camp-status" :label='t("mlCampsColSt", "状态")' :placeholder='t("mlFilterAll", "全部")'>
@@ -40,7 +33,7 @@
         <option value="sent" t="mlCampStSent" :selected='(isset(.Statuses) && has(.Statuses, "sent"))'>已完成</option>
         <option value="failed" t="mlCampStFailed" :selected='(isset(.Statuses) && has(.Statuses, "failed"))'>失败</option>
       </select>
-      <a x-filter-reset :href=".BasePath" :active="(.HasFilter ?? false)"></a>
+      <a x-filter-reset :href="campaignPath" :active='kw != "" || len(.Statuses) > 0'></a>
     </form>
   </section>
 

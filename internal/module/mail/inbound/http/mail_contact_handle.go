@@ -9,7 +9,6 @@ import (
 	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
 
-	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 
@@ -29,141 +28,65 @@ const (
 	// ContactImportPageTemplate 是联系人导入页模板。
 	ContactImportPageTemplate = "admin/mail/mail_contact_import.html"
 
-	mailContactsPageSize = 50
-
 	mailContactsPath = "/admin/mail/contacts"
 )
 
 // MailContactsPage 渲染联系人列表页。
-func (h *Handle) MailContactsPage(c *web.Ctx) {
-	ctx := c.Request().Context()
-	lq, err := binding.ParseQuery[maildto.ContactListQuery](c)
+func (h *Handle) MailContactsPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.ContactListQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
-	page := mailservice.ListPageNumber(lq.Page)
-	keyword, tags := lq.Keyword, lq.Tags
-	statuses := utils.MergeTrimmed(lq.Status, lq.Statuses)
-	statusSingle := ""
-	if len(statuses) == 1 {
-		statusSingle = statuses[0]
-	}
-	tagList := splitTagInput(tags)
-
-	contacts, err := h.svc.ListContacts(ctx, &maildto.ContactFilterReq{
-		Keyword:  keyword,
-		Status:   statusSingle,
-		Statuses: statuses,
-		Tags:     tagList,
-		Page:     page,
-		PageSize: mailContactsPageSize,
-	})
+	filter, hasFilter := mailservice.ContactListFilter(query)
+	contacts, err := h.svc.ListContacts(c.Request().Context(), filter)
 	if err != nil {
-		pageview.RenderPage(c, ContactsPageTemplate, mailContactsErrData(c, err))
-		return
+		return nil, err
 	}
-	page = contacts.Page
-
-	tagOptions, tagErr := h.svc.ListContactTags(ctx)
-	if tagErr != nil {
-		tagOptions = nil
-	}
-
-	view := &maildto.ContactsPageResp{
-		Contacts:     utils.AnySlice(contacts.Items),
-		ContactTotal: contacts.Total,
-		Page:         page,
-		Keyword:      keyword,
-		Status:       statusSingle,
-		Statuses:     statuses,
-		Tags:         tags,
-		TagOptions:   utils.AnySlice(tagOptions),
-		HasFilter:    keyword != "" || len(statuses) > 0 || statusSingle != "" || tags != "",
-
-		ListQuery: mailContactsListQuery(keyword, statuses, tags, page),
-	}
-
-	view.Pagination = contacts.Pagination
-	pageview.RenderPage(c, ContactsPageTemplate, view)
-}
-
-// MailContactNewPage 渲染联系人新建页：单实体表单，不读列表。
-func (h *Handle) MailContactNewPage(c *web.Ctx) {
-	pageview.RenderPage(c, ContactNewPageTemplate, &maildto.ContactFormPageResp{
-		TagOptions: h.contactTagOptions(c),
-	})
-}
-
-// MailContactEditPage 渲染联系人编辑页：联系人事实由 service 读取。
-func (h *Handle) MailContactEditPage(c *web.Ctx) {
-	query, err := binding.ParseQuery[maildto.MailIDQuery](c)
-	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
-	}
-	id := mailIDOfText(query.ID)
-	if id == 0 {
-		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-		return
-	}
-	contact, err := h.svc.GetContact(c.Request().Context(), id)
-	if err != nil {
-		pageview.FailScene(c, "mail.contactEdit", err)
-		return
-	}
-	pageview.RenderPage(c, ContactEditPageTemplate, &maildto.ContactFormPageResp{
-		Contact:    contact,
-		TagOptions: h.contactTagOptions(c),
-	})
-}
-
-// MailContactImportPage 渲染联系人导入页：单任务表单。
-func (h *Handle) MailContactImportPage(c *web.Ctx) {
-	pageview.RenderPage(c, ContactImportPageTemplate, &maildto.ContactFormPageResp{})
-}
-
-// contactTagOptions 读取标签候选；读失败按空候选处理（只做输入提示，不阻断表单）。
-func (h *Handle) contactTagOptions(c *web.Ctx) []string {
 	tags, err := h.svc.ListContactTags(c.Request().Context())
 	if err != nil {
-		return nil
+		return nil, err
 	}
-	return tags
+	return c.View(ContactsPageTemplate, &maildto.ContactsPageResp{
+		Contacts: contacts.Items, Pagination: contacts.Pagination,
+		Keyword: filter.Keyword, Statuses: filter.Statuses, Tags: query.Tags,
+		TagOptions: tags, HasFilter: hasFilter,
+	}), nil
 }
 
-func mailContactsListQuery(keyword string, statuses []string, tags string, page int) string {
-	return mailContactsQueryValues(keyword, statuses, tags, page).Encode()
+// MailContactNewPage 渲染联系人新建页。
+func (h *Handle) MailContactNewPage(c *web.Ctx) (web.Result, error) {
+	tags, err := h.svc.ListContactTags(c.Request().Context())
+	if err != nil {
+		return nil, err
+	}
+	return c.View(ContactNewPageTemplate, &maildto.ContactFormPageResp{
+		TagOptions: tags,
+	}), nil
 }
 
-func mailContactsQueryValues(keyword string, statuses []string, tags string, page int) url.Values {
-	q := url.Values{}
-	if kw := strings.TrimSpace(keyword); kw != "" {
-		q.Set("keyword", kw)
+// MailContactEditPage 渲染联系人编辑页。
+func (h *Handle) MailContactEditPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.RequiredIDQuery](c)
+	if err != nil {
+		return nil, err
 	}
-	for _, st := range statuses {
-		if v := strings.TrimSpace(st); v != "" {
-			q.Add("status", v)
-		}
+	contact, err := h.svc.GetContact(c.Request().Context(), query.ID)
+	if err != nil {
+		c.SetScene("mail.contactEdit")
+		return nil, err
 	}
-	if tg := strings.TrimSpace(tags); tg != "" {
-		q.Set("tags", tg)
+	tags, err := h.svc.ListContactTags(c.Request().Context())
+	if err != nil {
+		return nil, err
 	}
-	if page > 1 {
-		q.Set("page", strconv.Itoa(page))
-	}
-	return q
+	return c.View(ContactEditPageTemplate, &maildto.ContactFormPageResp{
+		Contact: contact, TagOptions: tags,
+	}), nil
 }
 
-func mailContactsErrData(c *web.Ctx, err error) *maildto.ContactsPageResp {
-	return &maildto.ContactsPageResp{
-		Err:        mailErrMsg(c, err),
-		Contacts:   []any{},
-		Page:       1,
-		TagOptions: []any{},
-
-		ListQuery: "",
-	}
+// MailContactImportPage 渲染联系人导入页。
+func (h *Handle) MailContactImportPage(c *web.Ctx) (web.Result, error) {
+	return c.View(ContactImportPageTemplate, &maildto.ContactFormPageResp{}), nil
 }
 
 // MailContactImport 导入联系人（HTML 片段出口）。

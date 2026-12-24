@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/pagination"
 	htmltemplate "html/template"
 	"strings"
 	"text/template"
@@ -17,6 +15,8 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 )
 
 const templateOption = "missingkey=error"
@@ -186,6 +186,16 @@ func (s *Service) ListTemplates(ctx context.Context, key string) (res []*maildto
 	return res, nil
 }
 
+// TemplateListFilter 区分未筛选语言与显式选择无语言的通用模板。
+func TemplateListFilter(query *maildto.MailTemplateQuery) maildto.TemplateFilter {
+	locale := strings.TrimSpace(query.Locale)
+	filter := maildto.TemplateFilter{Keyword: query.Keyword, HasLocale: locale != "", HasFilter: query.Keyword != "" || locale != ""}
+	if locale != "__common__" {
+		filter.Locale = locale
+	}
+	return filter
+}
+
 func (s *Service) ListTemplatesPage(ctx context.Context, filter maildto.TemplateFilter, page, limit int) (res []*maildto.TemplateItem, pg pagination.Page, err error) {
 	criteria := mailmodel.TemplateListFilter{Keyword: filter.Keyword, Locale: filter.Locale, IncludeLocale: filter.HasLocale}
 	total, err := s.m.CountTemplates(ctx, criteria)
@@ -209,15 +219,45 @@ func (s *Service) TemplateLocales(ctx context.Context) ([]string, error) {
 	return s.m.ListTemplateLocales(ctx)
 }
 
-func (s *Service) GetTemplate(ctx context.Context, key, locale string) (*maildto.TemplateItem, error) {
-	if strings.TrimSpace(key) == "" {
-		return nil, mailenums.Err(mailenums.ErrInvalidParam)
+// TemplateForEditor 保留未指定键、指定新键和已有模板的不同编辑基线。
+// 只有从未保存块树的模板才使用空树，读取或校验失败不能覆盖已有内容。
+func (s *Service) TemplateForEditor(ctx context.Context, key, locale string) (*maildto.TemplateItem, *maildto.TemplateEditorMeta, error) {
+	key = strings.TrimSpace(key)
+	item := &maildto.TemplateItem{}
+	var tree mailmodel.JSONMap
+	if key != "" {
+		locale = strings.TrimSpace(locale)
+		e, err := s.m.GetTemplate(ctx, key, locale)
+		switch {
+		case errors.Is(err, gorm.ErrRecordNotFound):
+			item.TemplateKey = key
+			item.Locale = locale
+		case err != nil:
+			return nil, nil, err
+		default:
+			item = templateItemOf(e)
+			tree = e.BodyJSON
+		}
 	}
-	e, err := s.m.GetTemplate(ctx, strings.TrimSpace(key), strings.TrimSpace(locale))
-	if err != nil {
-		return nil, mailenums.Err(mailenums.ErrTemplateNotFound)
+	if tree == nil {
+		tree = mailmodel.JSONMap{"schema": 1, "root": map[string]any{"key": "root", "type": tplBody, "children": []any{}}}
+	} else {
+		var stored TemplateTree
+		if err := json.Unmarshal(item.BodyJSON, &stored); err != nil {
+			return nil, nil, err
+		}
+		// 保存时商品卡片按 raw 块校验。只展开校验副本，不取商品数据，编辑器仍收到原始节点。
+		expandProductCardsNode(ctx, nil, nil, &stored.Root)
+		if err := ValidateTree(stored); err != nil {
+			return nil, nil, err
+		}
 	}
-	return templateItemOf(e), nil
+	return item, &maildto.TemplateEditorMeta{
+		Tree:         tree,
+		CompiledHTML: item.BodyCompiledHTML,
+		CompiledText: item.BodyCompiledText,
+		Version:      item.Version,
+	}, nil
 }
 
 func (s *Service) DeleteTemplate(ctx context.Context, key, locale string) (err error) {

@@ -1,11 +1,11 @@
 package mailhttp
 
 import (
-	mailservice "go_wp/internal/module/mail/service"
 	"net/http"
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
+	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
@@ -21,78 +21,42 @@ const AccountsPageTemplate = "admin/mail/mail.html"
 const MailAccountFormPageTemplate = "admin/mail/mail_account_form.html"
 
 // MailPage 渲染发信账号页。
-func (h *Handle) MailPage(c *web.Ctx) {
-	ctx := c.Request().Context()
-
-	aq, err := binding.ParseQuery[maildto.MailAccountQuery](c)
+func (h *Handle) MailPage(c *web.Ctx) (web.Result, error) {
+	aq, err := binding.Query[maildto.MailAccountQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
-	accountRows, pg, err := h.svc.ListAccountsPage(ctx, "", mailservice.ListPageNumber(aq.AccountPage), mailListPageSize)
+	rows, pg, err := h.svc.ListAccountsPage(c.Request().Context(), "", mailservice.ListPageNumber(aq.AccountPage), mailListPageSize)
 	if err != nil {
-		pageview.RenderPage(c, AccountsPageTemplate, mailPageErrData(c, err))
-		return
+		return nil, err
 	}
-
-	view := &maildto.AccountsPageResp{
-		Accounts:        utils.AnySlice(accountRows),
+	return c.View(AccountsPageTemplate, &maildto.AccountsPageResp{
+		Accounts:        utils.AnySlice(rows),
+		Pagination:      pg,
 		HasCipherSecret: h.svc.HasCipherSecret(),
-	}
-
-	view.Pagination = pg
-	pageview.RenderPage(c, AccountsPageTemplate, view)
-}
-
-func mailPageErrData(c *web.Ctx, err error) *maildto.AccountsPageResp {
-	return &maildto.AccountsPageResp{
-		Err:      mailErrMsg(c, err),
-		Accounts: []any{},
-	}
+	}), nil
 }
 
 // MailAccountNewPage 渲染发信账号新建页。
-func (h *Handle) MailAccountNewPage(c *web.Ctx) {
-	h.renderMailAccountForm(c, false)
+func (h *Handle) MailAccountNewPage(c *web.Ctx) (web.Result, error) {
+	return c.View(MailAccountFormPageTemplate, &maildto.MailAccountFormPageResp{HasCipherSecret: h.svc.HasCipherSecret()}), nil
 }
 
 // MailAccountEditPage 渲染发信账号编辑页。
-func (h *Handle) MailAccountEditPage(c *web.Ctx) {
-	h.renderMailAccountForm(c, true)
-}
-
-// renderMailAccountForm 交付新建 / 编辑页的账号事实。
-func (h *Handle) renderMailAccountForm(c *web.Ctx, edit bool) {
-	data := &maildto.MailAccountFormPageResp{HasCipherSecret: h.svc.HasCipherSecret()}
-	if edit {
-		c.SetHeader("Cache-Control", "no-store")
-		query, err := binding.ParseQuery[maildto.MailIDForm](c)
-		if err != nil {
-			pageview.FailParam(c, "mail")
-			return
-		}
-		id := mailIDOfText(query.ID)
-		if id == 0 {
-			pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-			return
-		}
-		list, lerr := h.svc.ListAccounts(c.Request().Context(), "")
-		if lerr != nil {
-			pageview.FailScene(c, mailErrScene, lerr)
-			return
-		}
-		for _, item := range list {
-			if item != nil && item.ID == id {
-				data.Account = item
-				break
-			}
-		}
-		if data.Account == nil {
-			pageview.FailScene(c, mailErrScene, mailenums.Err(mailenums.ErrAccountNotFound))
-			return
-		}
+func (h *Handle) MailAccountEditPage(c *web.Ctx) (web.Result, error) {
+	c.SetHeader("Cache-Control", "no-store")
+	query, err := binding.Query[maildto.RequiredIDQuery](c)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderPage(c, MailAccountFormPageTemplate, data)
+	account, err := h.svc.GetAccount(c.Request().Context(), query.ID)
+	if err != nil {
+		return nil, err
+	}
+	return c.View(MailAccountFormPageTemplate, &maildto.MailAccountFormPageResp{
+		Account:         account,
+		HasCipherSecret: h.svc.HasCipherSecret(),
+	}), nil
 }
 
 // MailAccountSave 保存发信账号（HTML 片段出口）。

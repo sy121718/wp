@@ -36,5 +36,5 @@ type CampaignListReq struct {
 
 // MailCampaignAssignQueryReq 是邮件活动分配抽屉的查询参数。
 type MailCampaignAssignQueryReq struct {
-	RecordID string `form:"recordId"`
+	RecordID uint64 `form:"recordId" binding:"required"`
 }

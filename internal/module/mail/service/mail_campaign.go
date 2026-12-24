@@ -6,6 +6,7 @@ import (
 	"fmt"
 	json "go_wp/pkg/jsonx"
 	"math"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -15,6 +16,7 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
+	"go_wp/pkg/assignment"
 	"go_wp/pkg/database/retention"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/lifecycle"
@@ -22,6 +24,7 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/queue"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/web/actor"
 )
 
 func (s *Service) SaveCampaign(ctx context.Context, req *maildto.SaveCampaignReq) (res *maildto.CampaignItem, err error) {
@@ -80,10 +83,10 @@ func (s *Service) SaveCampaign(ctx context.Context, req *maildto.SaveCampaignReq
 
 // segmentNames 取一次分群名表（id→name）：列表要显示名字而不是 #id，
 // 逐行去查就是 N+1；这里一次取全，缺失的 id 自然落空串。
-func (s *Service) segmentNames(ctx context.Context) map[uint64]string {
+func (s *Service) segmentNames(ctx context.Context) (map[uint64]string, error) {
 	rows, err := s.ListSegments(ctx, "")
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	out := make(map[uint64]string, len(rows))
 	for _, row := range rows {
@@ -91,7 +94,48 @@ func (s *Service) segmentNames(ctx context.Context) map[uint64]string {
 			out[row.ID] = row.Name
 		}
 	}
-	return out
+	return out, nil
+}
+
+const CampaignAssignModule = "mail_campaign"
+
+// VisibleCampaignIDs 未分配时必须返回非 nil 的空集合，nil 在活动查询中表示不限范围。
+func VisibleCampaignIDs(ctx context.Context, store *assignment.Store, uid uint64) ([]uint64, error) {
+	if store == nil || uid == 0 {
+		return []uint64{}, nil
+	}
+	roles, err := actor.RoleCodes(ctx, strconv.FormatUint(uid, 10))
+	if err != nil {
+		return nil, err
+	}
+	keys, err := store.VisibleRecordIDs(ctx, CampaignAssignModule, uid, roles)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]uint64, 0, len(keys))
+	for _, key := range keys {
+		if id, err := strconv.ParseUint(key, 10, 64); err == nil && id > 0 {
+			ids = append(ids, id)
+		}
+	}
+	return ids, nil
+}
+
+// CampaignAssignmentOptions 按当前可分配的管理员与角色核对已有授权。
+func CampaignAssignmentOptions(ctx context.Context, store *assignment.Store, directory assignment.Directory, recordID string) ([]assignment.Option, []assignment.Option, error) {
+	if store == nil || directory == nil {
+		return nil, nil, mailenums.Err(mailenums.ErrInternal)
+	}
+	subjects, err := store.Subjects(ctx, CampaignAssignModule, recordID)
+	if err != nil {
+		return nil, nil, err
+	}
+	catalog, err := directory.AssignableSubjects(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	admins, roles := assignment.FillOptions(catalog, assignment.Checked(subjects))
+	return admins, roles, nil
 }
 
 func (s *Service) ListCampaigns(ctx context.Context, req *maildto.CampaignListReq) (res *maildto.CampaignListResp, err error) {
@@ -121,8 +165,14 @@ func (s *Service) ListCampaigns(ctx context.Context, req *maildto.CampaignListRe
 			return nil, err
 		}
 	}
-	res = &maildto.CampaignListResp{Pagination: pagination.NewPage(total, page, size), Items: make([]maildto.CampaignItem, 0, len(list)), Total: total, Page: page, PageSize: size}
-	names := s.segmentNames(ctx)
+	res = &maildto.CampaignListResp{Statuses: filter.Statuses, Pagination: pagination.NewPage(total, page, size), Items: make([]maildto.CampaignItem, 0, len(list)), Total: total, Page: page, PageSize: size}
+	if len(list) == 0 {
+		return res, nil
+	}
+	names, err := s.segmentNames(ctx)
+	if err != nil {
+		return nil, err
+	}
 	for _, e := range list {
 		item := campaignItemOf(e)
 		if e.SegmentID != nil {
@@ -135,8 +185,11 @@ func (s *Service) ListCampaigns(ctx context.Context, req *maildto.CampaignListRe
 
 func (s *Service) GetCampaign(ctx context.Context, id uint64) (res *maildto.CampaignItem, err error) {
 	row, err := s.m.GetCampaign(ctx, id)
-	if err != nil {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, mailenums.Err(mailenums.ErrCampaignNotFound)
+	}
+	if err != nil {
+		return nil, err
 	}
 	return campaignItemOf(row), nil
 }
@@ -876,8 +929,11 @@ func (s *Service) CampaignReport(ctx context.Context, campaignID uint64, page, p
 		return nil, mailenums.Err(mailenums.ErrInvalidParam)
 	}
 	c, err := s.m.GetCampaign(ctx, campaignID)
-	if err != nil {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, mailenums.Err(mailenums.ErrCampaignNotFound)
+	}
+	if err != nil {
+		return nil, err
 	}
 	if page <= 0 {
 		page = 1
@@ -904,9 +960,11 @@ func (s *Service) CampaignReport(ctx context.Context, campaignID uint64, page, p
 		{mailmodel.EventTypeBounce, &res.Bounced},
 	}
 	for _, t := range types {
-		if n, cerr := s.m.CountDistinctContactsByEvent(ctx, campaignID, t.eventType); cerr == nil {
-			*t.dst = n
+		n, err := s.m.CountDistinctContactsByEvent(ctx, campaignID, t.eventType)
+		if err != nil {
+			return nil, err
 		}
+		*t.dst = n
 	}
 	// 180 天事件保留期清理后明细归零，回退读取已固化的 open_count / click_count。
 	if int64(c.OpenCount) > res.Opened {
@@ -915,7 +973,10 @@ func (s *Service) CampaignReport(ctx context.Context, campaignID uint64, page, p
 	if int64(c.ClickCount) > res.Clicked {
 		res.Clicked = int64(c.ClickCount)
 	}
-	counts, _ := s.m.CountEventsByType(ctx, campaignID)
+	counts, err := s.m.CountEventsByType(ctx, campaignID)
+	if err != nil {
+		return nil, err
+	}
 	res.OpenEvents = counts[mailmodel.EventTypeOpen]
 	if res.OpenEvents < res.Opened {
 		res.OpenEvents = res.Opened
@@ -931,46 +992,49 @@ func (s *Service) CampaignReport(ctx context.Context, campaignID uint64, page, p
 		res.ClickRate = round1(float64(res.Clicked) / float64(delivered) * 100)
 	}
 
-	links, lerr := s.m.ClickRanking(ctx, campaignID, 20)
-	if lerr == nil {
-		res.Links = make([]maildto.LinkStat, 0, len(links))
-		for _, l := range links {
-			res.Links = append(res.Links, maildto.LinkStat{URL: l.URL, Total: l.Total, Contacts: l.Contacts})
-		}
+	links, err := s.m.ClickRanking(ctx, campaignID, 20)
+	if err != nil {
+		return nil, err
+	}
+	res.Links = make([]maildto.LinkStat, 0, len(links))
+	for _, l := range links {
+		res.Links = append(res.Links, maildto.LinkStat{URL: l.URL, Total: l.Total, Contacts: l.Contacts})
 	}
 
 	res.Page, res.PageSize = page, pageSize
-	rows, total, rerr := s.m.ListRecipients(ctx, campaignID, pagination.PageOffset(page, pageSize), pageSize)
+	rows, total, err := s.m.ListRecipients(ctx, campaignID, pagination.PageOffset(page, pageSize), pageSize)
+	if err != nil {
+		return nil, err
+	}
 	// 只重取收件人这一段：事件统计与点击排行与页码无关，不重复查询。
-	if rerr == nil {
-		if clamped := pagination.ClampPage(page, pageSize, total); clamped != page {
-			res.Page = clamped
-			rows, total, rerr = s.m.ListRecipients(ctx, campaignID, pagination.PageOffset(clamped, pageSize), pageSize)
+	if clamped := pagination.ClampPage(page, pageSize, total); clamped != page {
+		res.Page = clamped
+		rows, total, err = s.m.ListRecipients(ctx, campaignID, pagination.PageOffset(clamped, pageSize), pageSize)
+		if err != nil {
+			return nil, err
 		}
 	}
-	if rerr == nil {
-		res.Total = total
-		res.Pagination = pagination.NewPage(total, res.Page, pageSize)
-		res.Recipients = make([]maildto.RecipientItem, 0, len(rows))
-		for _, r := range rows {
-			item := maildto.RecipientItem{
-				ContactID: r.ContactID,
-				Email:     r.Email,
-				Status:    r.Status,
-				Opened:    r.Opened,
-				Clicked:   r.Clicked,
-			}
-			if r.Name != nil {
-				item.Name = *r.Name
-			}
-			if r.SentAt != nil {
-				item.SentAt = r.SentAt.Format(time.RFC3339)
-			}
-			if r.ErrorKind != nil {
-				item.ErrorKind = *r.ErrorKind
-			}
-			res.Recipients = append(res.Recipients, item)
+	res.Total = total
+	res.Pagination = pagination.NewPage(total, res.Page, pageSize)
+	res.Recipients = make([]maildto.RecipientItem, 0, len(rows))
+	for _, r := range rows {
+		item := maildto.RecipientItem{
+			ContactID: r.ContactID,
+			Email:     r.Email,
+			Status:    r.Status,
+			Opened:    r.Opened,
+			Clicked:   r.Clicked,
 		}
+		if r.Name != nil {
+			item.Name = *r.Name
+		}
+		if r.SentAt != nil {
+			item.SentAt = r.SentAt.Format(time.RFC3339)
+		}
+		if r.ErrorKind != nil {
+			item.ErrorKind = *r.ErrorKind
+		}
+		res.Recipients = append(res.Recipients, item)
 	}
 	return res, nil
 }

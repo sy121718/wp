@@ -24,6 +24,17 @@ import (
 
 var _ mailcontract.MailService = (*Service)(nil)
 
+// ContactListFilter 按联系人查询口径归一筛选值，空标签、空状态不计入有效筛选。
+func ContactListFilter(query *maildto.ContactListQuery) (*maildto.ContactFilterReq, bool) {
+	filter := &maildto.ContactFilterReq{
+		Keyword:  strings.TrimSpace(query.Keyword),
+		Statuses: utils.MergeTrimmed(query.Status, query.Statuses),
+		Tags:     splitTags(query.Tags),
+		Page:     ListPageNumber(query.Page), PageSize: 50,
+	}
+	return filter, filter.Keyword != "" || len(filter.Statuses) > 0 || len(filter.Tags) > 0
+}
+
 func (s *Service) ListContacts(ctx context.Context, req *maildto.ContactFilterReq) (res *maildto.ContactListResp, err error) {
 	if req == nil {
 		req = &maildto.ContactFilterReq{}

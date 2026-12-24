@@ -4,7 +4,6 @@ import (
 	mailenums "go_wp/internal/module/mail/enums"
 	json "go_wp/pkg/jsonx"
 
-	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 )
 
@@ -12,7 +11,6 @@ import (
 type AccountsPageResp struct {
 	Title    string
 	Accounts []any
-	Err      facing.Msg
 
 	// HasCipherSecret 是 app.secret 的配置事实（false 时页面顶部引导先配置密钥）。
 	HasCipherSecret bool
@@ -27,105 +25,29 @@ type OptionResp struct {
 	Selected bool
 }
 
-// AutomationListPageResp 是自动化流程列表页的渲染数据。
-type AutomationListPageResp struct {
-	Title       string
-	Err         facing.Msg
-	Automations []AutomationItem
-	Pagination  pagination.Page
-}
-
-// AutomationRunsPageResp 是自动化运行列表页的渲染数据。
-type AutomationRunsPageResp struct {
-	Title      string
-	Page       int
-	FilterID   string
-	FilterRun  string
-	FilterRuns []string
-	HasFilter  bool
-
-	Err facing.Msg
-
-	Runs           []any
-	RunTotal       int64
-	CountRunning   int64
-	CountWaiting   int64
-	CountCompleted int64
-	CountFailed    int64
-	CountStopped   int64
-
-	Pagination pagination.Page
-}
-
-// ComputeHasFilter 判断自动化运行列表当前是否启用了筛选条件。
-func (r *AutomationRunsPageResp) ComputeHasFilter() bool {
-	if r == nil {
-		return false
-	}
-	return r.FilterID != "" || len(r.FilterRuns) > 0 || r.FilterRun != ""
-}
-
 // AutomationRunPageResp 是自动化运行详情页的渲染数据。
 type AutomationRunPageResp struct {
-	Title string
-	D     any
+	D *AutomationRunDetailResp
 }
 
-// AutomationCanvasPageResp 是流程画布页的渲染数据。
+// AutomationCanvasPageResp 是流程画布的流程数据与节点选项。
 type AutomationCanvasPageResp struct {
-	Title        string `view:"title"`
-	TitleDisplay string `view:"Title"`
-
-	A         any
-	NodesJSON string
-	MetaJSON  string
-	Templates []any
-
-	Triggers  []OptionResp
-	NodeTypes []mailenums.AutomationNodeTypeOption
-
-	IsNew bool
-
-	FrequencyEveryTime bool
-	FrequencyOnce      bool
-
-	HasMarketingAccount bool
-
-	JSVer string `view:"jsVer"`
+	A                          *AutomationItem
+	NodesJSON, MetaJSON        string
+	IsNew, HasMarketingAccount bool
+	Triggers                   []mailenums.AutomationTriggerOption
+	NodeTypes                  []mailenums.AutomationNodeTypeOption
+	FrequencyEveryTime         bool
+	FrequencyOnce              bool
 }
 
-// CampaignsPageResp 是群发活动列表页的渲染数据。
+// CampaignsPageResp 是群发活动与我的邮件活动共用的分页结果。
 type CampaignsPageResp struct {
-	Title         string
-	Campaigns     []any
-	CampaignTotal int64
-	Accounts      []any
-	Templates     []any
-	Page          int
-
-	ListQuery string
-
-	Err facing.Msg
-
+	Campaigns  []CampaignItem
 	Pagination pagination.Page
-
-	// 筛选回填事实：Keyword 模糊词、Status/Statuses 选中的状态。
-	Keyword   string
-	Status    string
-	Statuses  []string
-	HasFilter bool
-
-	// MineOnly 为真时按「分配给我」取词；BasePath 是筛选/重置的规范路径。
-	MineOnly bool
-	BasePath string
-}
-
-// ComputeHasFilter 判断群发活动列表当前是否启用了筛选条件。
-func (r *CampaignsPageResp) ComputeHasFilter() bool {
-	if r == nil {
-		return false
-	}
-	return r.Keyword != "" || len(r.Statuses) > 0 || r.Status != ""
+	Keyword    string
+	Statuses   []string
+	MineOnly   bool
 }
 
 // MailCampaignFormPageResp 是邮件活动新建页的数据：账号与模板候选随页交付。
@@ -138,40 +60,19 @@ type MailCampaignFormPageResp struct {
 
 // CampaignReportPageResp 是活动报表页的渲染数据。
 type CampaignReportPageResp struct {
-	Title string
-
-	R    any
-	Page int
-
+	R          *CampaignReport
 	Pagination pagination.Page
 }
 
 // ContactsPageResp 是联系人列表页的渲染数据。
 type ContactsPageResp struct {
-	Title        string
-	Contacts     []any
-	ContactTotal int64
-	Page         int
-
+	Contacts   []ContactItem
 	Keyword    string
-	Status     string
 	Statuses   []string
 	Tags       string
-	TagOptions []any
+	TagOptions []string
 	HasFilter  bool
-
-	ListQuery string
-	Err       facing.Msg
-
 	Pagination pagination.Page
-}
-
-// ComputeHasFilter 判断联系人列表当前是否启用了筛选条件。
-func (r *ContactsPageResp) ComputeHasFilter() bool {
-	if r == nil {
-		return false
-	}
-	return r.Keyword != "" || len(r.Statuses) > 0 || r.Status != "" || r.Tags != ""
 }
 
 // ContactFormPageResp 是联系人新建 / 编辑整页的渲染数据：编辑页带联系人事实与标签候选。
@@ -188,7 +89,6 @@ type TemplatesPageResp struct {
 	Title         string
 	Templates     []any
 	TemplateTotal int64
-	Err           facing.Msg
 
 	// 筛选回填事实：Keyword 模糊词、Locale 选中的语言、HasLocale 是否启用语言筛选、LocaleOptions 下拉清单。
 	Keyword       string
@@ -200,20 +100,11 @@ type TemplatesPageResp struct {
 	Pagination pagination.Page
 }
 
-// ComputeHasFilter 判断邮件模板列表当前是否启用了筛选条件。
-func (r *TemplatesPageResp) ComputeHasFilter() bool {
-	if r == nil {
-		return false
-	}
-	return r.Keyword != "" || r.HasLocale
-}
-
 // TemplateEditorPageResp 是模板编辑器页的渲染数据。
 type TemplateEditorPageResp struct {
 	Title    string `view:"title"`
-	T        any
+	T        *TemplateItem
 	MetaJSON string
-	JSVer    string `view:"jsVer"`
 }
 
 // DashboardBucket 是按日一桶的投递与互动事实。
@@ -318,7 +209,6 @@ type SubscribeResp struct {
 	Status string `json:"status"`
 }
 
-// SegmentsPageResp 是分群管理页的渲染数据。
 // CampaignPlanDrawerResp 是启动 / 定时抽屉的数据：只要活动 id 与现有排期回填。
 type CampaignPlanDrawerResp struct {
 	CampaignID   uint64
@@ -331,11 +221,4 @@ type SegmentFormDrawerResp struct {
 	Segment *SegmentItem
 	// ConditionText 是条件 JSON 的原文（模板不解析 JSON，只回填文本域）。
 	ConditionText string
-}
-
-type SegmentsPageResp struct {
-	Segments   []any
-	Page       int
-	Pagination any
-	Err        any
 }

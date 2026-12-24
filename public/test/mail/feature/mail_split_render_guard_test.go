@@ -16,8 +16,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-const mailSplitInternText = "操作失败，请稍后重试"
-
 var (
 	mailSplitKeyResidueRe = regexp.MustCompile(`admin\.[a-z0-9_]+(?:\.[a-z0-9_]+)+`)
 	mailSplitTheadRe      = regexp.MustCompile(`(?s)<thead>.*?</thead>`)
@@ -35,6 +33,7 @@ func mailSplitEngine(t *testing.T) *web.Router {
 	t.Helper()
 	setMailTestAdminAccess(t, func(*web.Ctx, string, string) bool { return true })
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(func(c *web.Ctx) {
 		c.Next()
@@ -77,27 +76,31 @@ func mailSplitKeyResidue(body string) []string {
 	return out
 }
 
-func mailSplitPages() []struct {
-	name    string
-	path    string
-	method  string
-	heading string
-	cols    int
-} {
-	return []struct {
-		name    string
-		path    string
-		method  string
-		heading string
-		cols    int
-	}{
-		{"发信账号", "/admin/mail", "MailPage", "发信账号", 8},
-		{"邮件模板", "/admin/mail/templates", "MailTemplatesPage", "邮件模板", 7},
-		{"联系人", "/admin/mail/contacts", "MailContactsPage", "联系人", 8},
-		{"群发活动", "/admin/mail/campaigns", "MailCampaignsPage", "群发活动", 7},
-		{"自动化流程", "/admin/mail/automation", "MailAutomationPage", "自动化流程", 6},
-		{"运行记录", "/admin/mail/automation/runs", "MailAutomationRunsPage", "运行实例", 6},
-	}
+type mailListCase struct {
+	name, path, heading, dropTable string
+	cols                           int
+}
+
+var mailListCases = []mailListCase{
+	{"发信账号", "/admin/mail", "发信账号", "mail_accounts", 8},
+	{"邮件模板", "/admin/mail/templates", "邮件模板", "mail_templates", 7},
+	{"联系人", "/admin/mail/contacts", "联系人", "mail_contacts", 8},
+	{"群发活动", "/admin/mail/campaigns", "群发活动", "mail_campaigns", 7},
+	{"自动化流程", "/admin/mail/automation", "自动化流程", "mail_automations", 6},
+	{"运行记录", "/admin/mail/automation/runs", "运行实例", "mail_automation_runs", 6},
+}
+
+func mailListRouter(t *testing.T, h *mailhttp.Handle) *web.Router {
+	t.Helper()
+	r := mailSplitEngine(t)
+	pages := r.Scene("mail").Page()
+	pages.GET("/admin/mail", h.MailPage)
+	pages.GET("/admin/mail/templates", h.MailTemplatesPage)
+	pages.GET("/admin/mail/contacts", h.MailContactsPage)
+	pages.GET("/admin/mail/campaigns", h.MailCampaignsPage)
+	pages.GET("/admin/mail/automation", h.MailAutomationPage)
+	pages.GET("/admin/mail/automation/runs", h.MailAutomationRunsPage)
+	return r
 }
 
 func TestMailSplitSixPagesRenderWithMatchingColumns(t *testing.T) {
@@ -111,36 +114,9 @@ func TestMailSplitSixPagesRenderWithMatchingColumns(t *testing.T) {
 	}
 	handle := mailhttp.NewHandle(fixture.svc, nil, nil)
 
-	mount := map[string]func(*web.Router, string){
-		"MailPage": func(e *web.Router, p string) {
-			e.GET(p, pageview.Slot(mailhttp.AccountsPageTemplate, pageview.RenderPage), handle.MailPage)
-		},
-		"MailTemplatesPage": func(e *web.Router, p string) {
-			e.GET(p, pageview.Slot(mailhttp.TemplatesPageTemplate, pageview.RenderPage), handle.MailTemplatesPage)
-		},
-		"MailContactsPage": func(e *web.Router, p string) {
-			e.GET(p, pageview.Slot(mailhttp.ContactsPageTemplate, pageview.RenderPage), handle.MailContactsPage)
-		},
-		"MailCampaignsPage": func(e *web.Router, p string) {
-			e.GET(p, pageview.Slot(mailhttp.CampaignsPageTemplate, pageview.RenderPage), handle.MailCampaignsPage)
-		},
-		"MailAutomationPage": func(e *web.Router, p string) {
-			e.GET(p, pageview.Slot(mailhttp.AutomationPageTemplate, pageview.RenderPage), handle.MailAutomationPage)
-		},
-		"MailAutomationRunsPage": func(e *web.Router, p string) {
-			e.GET(p, pageview.Slot(mailhttp.AutomationRunsPageTemplate, pageview.RenderPage), handle.MailAutomationRunsPage)
-		},
-	}
-
-	for _, page := range mailSplitPages() {
-		page := page
+	for _, page := range mailListCases {
 		t.Run(page.name, func(t *testing.T) {
-			register, ok := mount[page.method]
-			if !ok {
-				t.Fatalf("用例表里的注册方法 %q 没有对应挂载函数", page.method)
-			}
-			engine := mailSplitEngine(t)
-			register(engine, page.path)
+			engine := mailListRouter(t, handle)
 
 			rec := mailSplitGET(t, engine, page.path)
 			body := rec.Body.String()
@@ -174,23 +150,8 @@ func TestMailSplitSixPagesRenderWithMatchingColumns(t *testing.T) {
 	}
 }
 
-func TestMailSplitFailureBranchKeepsFullShellAndHidesInternalError(t *testing.T) {
-	cases := []struct {
-		name      string
-		path      string
-		method    string
-		dropTable string
-	}{
-		{"发信账号", "/admin/mail", "MailPage", "mail_accounts"},
-		{"邮件模板", "/admin/mail/templates", "MailTemplatesPage", "mail_templates"},
-		{"联系人", "/admin/mail/contacts", "MailContactsPage", "mail_contacts"},
-		{"群发活动", "/admin/mail/campaigns", "MailCampaignsPage", "mail_campaigns"},
-		{"自动化流程", "/admin/mail/automation", "MailAutomationPage", "mail_automations"},
-		{"运行记录", "/admin/mail/automation/runs", "MailAutomationRunsPage", "mail_automation_runs"},
-	}
-
-	for _, tc := range cases {
-		tc := tc
+func TestMailSplitFailureRendersErrorPageAndHidesInternalError(t *testing.T) {
+	for _, tc := range mailListCases {
 		t.Run(tc.name, func(t *testing.T) {
 			fixture := newMailFeatureFixture(t)
 			if fixture == nil {
@@ -198,61 +159,18 @@ func TestMailSplitFailureBranchKeepsFullShellAndHidesInternalError(t *testing.T)
 			}
 			handle := mailhttp.NewHandle(fixture.svc, nil, nil)
 
-			mount := map[string]func(*web.Router, string){
-				"MailPage": func(e *web.Router, p string) {
-					e.GET(p, pageview.Slot(mailhttp.AccountsPageTemplate, pageview.RenderPage), handle.MailPage)
-				},
-				"MailTemplatesPage": func(e *web.Router, p string) {
-					e.GET(p, pageview.Slot(mailhttp.TemplatesPageTemplate, pageview.RenderPage), handle.MailTemplatesPage)
-				},
-				"MailContactsPage": func(e *web.Router, p string) {
-					e.GET(p, pageview.Slot(mailhttp.ContactsPageTemplate, pageview.RenderPage), handle.MailContactsPage)
-				},
-				"MailCampaignsPage": func(e *web.Router, p string) {
-					e.GET(p, pageview.Slot(mailhttp.CampaignsPageTemplate, pageview.RenderPage), handle.MailCampaignsPage)
-				},
-				"MailAutomationPage": func(e *web.Router, p string) {
-					e.GET(p, pageview.Slot(mailhttp.AutomationPageTemplate, pageview.RenderPage), handle.MailAutomationPage)
-				},
-				"MailAutomationRunsPage": func(e *web.Router, p string) {
-					e.GET(p, pageview.Slot(mailhttp.AutomationRunsPageTemplate, pageview.RenderPage), handle.MailAutomationRunsPage)
-				},
-			}
-			register, ok := mount[tc.method]
-			if !ok {
-				t.Fatalf("用例表里的注册方法 %q 没有对应挂载函数", tc.method)
-			}
-
 			if err := fixture.db.Exec("DROP TABLE IF EXISTS " + tc.dropTable + " CASCADE").Error; err != nil {
-				t.Fatalf("制造 %s 读取失败失败：%v", tc.dropTable, err)
+				t.Fatalf("构造 %s 读取故障失败：%v", tc.dropTable, err)
 			}
 
 			if fixture.db.Migrator().HasTable(tc.dropTable) {
 				t.Fatalf("%s 仍然存在，失败场景没有构造出来", tc.dropTable)
 			}
 
-			engine := mailSplitEngine(t)
-			register(engine, tc.path)
+			engine := mailListRouter(t, handle)
 
 			rec := mailSplitGET(t, engine, tc.path)
-			body := rec.Body.String()
-			if rec.Code != http.StatusOK {
-				t.Fatalf("%s 失败分支状态码 %d，正文前 400 字：%s", tc.path, rec.Code, mailHead(body))
-			}
-			if !strings.Contains(body, mailSplitInternText) {
-				t.Errorf("%s 失败分支缺少归口文案 %q，正文前 400 字：%s", tc.path, mailSplitInternText, mailHead(body))
-			}
-			if !strings.Contains(body, "<h1") {
-				t.Errorf("%s 失败分支没有 <h1>（错误页也要注入 title，否则 Jet 会断在半路）", tc.path)
-			}
-			if !strings.Contains(body, "</html>") {
-				t.Errorf("%s 失败分支文档不完整（缺 </html>），正文前 400 字：%s", tc.path, mailHead(body))
-			}
-			for _, token := range mailLeakTokens {
-				if strings.Contains(body, token) {
-					t.Errorf("%s 失败分支泄漏内部错误 token %q，正文前 400 字：%s", tc.path, token, mailHead(body))
-				}
-			}
+			assertMailReadFailure(t, rec, tc.path)
 		})
 	}
 }
@@ -283,8 +201,7 @@ func TestMailSplitLegacyMarketingRedirectsToContacts(t *testing.T) {
 			engine := mailSplitEngine(t)
 			engine.GET(mailSplitLegacyPath, handle.MailMarketingRedirect)
 
-			engine.GET("/admin/mail/contacts",
-				pageview.Slot(mailhttp.ContactsPageTemplate, pageview.RenderPage), handle.MailContactsPage)
+			engine.Page().GET("/admin/mail/contacts", handle.MailContactsPage)
 
 			rec := mailSplitGET(t, engine, mailSplitLegacyPath+tc.query)
 			if rec.Code != http.StatusFound {

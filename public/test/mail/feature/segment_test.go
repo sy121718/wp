@@ -174,3 +174,19 @@ func TestMailSegmentBatchRejectsMissingWithoutDeletion(t *testing.T) {
 		t.Fatalf("合法批次应删除一条分群：%d，%v", n, err)
 	}
 }
+
+func TestGetSegmentPreservesReadFailure(t *testing.T) {
+	f := newAccountFixture(t)
+	if f == nil {
+		return
+	}
+	_, err := f.svc.GetSegment(t.Context(), 999999)
+	if status, _ := facing.StatusOf(err); status != 404 {
+		t.Fatalf("不存在的分群应返回 404，实际 %v", err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := f.svc.GetSegment(ctx, 999999); !errors.Is(err, context.Canceled) {
+		t.Fatalf("读取中断应保留原错误，实际 %v", err)
+	}
+}

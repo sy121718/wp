@@ -3,7 +3,6 @@ package mailservice
 import (
 	"context"
 	"errors"
-	"go_wp/pkg/pagination"
 	"net"
 	"strings"
 	"time"
@@ -15,6 +14,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/mailer"
 	mailprovider "go_wp/pkg/mailer/provider"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/seo"
 
 	maildto "go_wp/internal/module/mail/dto"
@@ -188,6 +188,18 @@ func (s *Service) UpdateAccount(ctx context.Context, req *maildto.SaveAccountReq
 	}
 	s.invalidateDefaultAccounts()
 	e, err := s.m.GetAccount(ctx, req.ID)
+	if err != nil {
+		return nil, err
+	}
+	return s.accountItemWithConfig(e), nil
+}
+
+// GetAccount 与列表共用脱敏投影，只读取和解密指定账号。
+func (s *Service) GetAccount(ctx context.Context, id uint64) (*maildto.AccountItem, error) {
+	e, err := s.m.GetAccount(ctx, id)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, mailenums.Err(mailenums.ErrAccountNotFound)
+	}
 	if err != nil {
 		return nil, err
 	}

@@ -9,7 +9,6 @@ import (
 	mailenums "go_wp/internal/module/mail/enums"
 	"go_wp/pkg/binding"
 
-	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -24,58 +23,40 @@ const (
 )
 
 // MailSegmentsPage 渲染分群管理页（列表 + 条件构建器入口）。
-func (h *Handle) MailSegmentsPage(c *web.Ctx) {
-	lq, err := binding.ParseQuery[maildto.PageQuery](c)
+func (h *Handle) MailSegmentsPage(c *web.Ctx) (web.Result, error) {
+	query, err := binding.Query[maildto.PageQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
-	res, serr := h.svc.ListSegmentsPage(c.Request().Context(), "", mailservice.ListPageNumber(lq.Page), mailSegmentsPageSize)
-	if serr != nil {
-		pageview.RenderPage(c, SegmentsPageTemplate, &maildto.SegmentsPageResp{Err: mailErrMsg(c, serr), Segments: []any{}})
-		return
+	res, err := h.svc.ListSegmentsPage(c.Request().Context(), "", mailservice.ListPageNumber(query.Page), mailSegmentsPageSize)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderPage(c, SegmentsPageTemplate, segmentsPageView(res))
-}
-
-// segmentsPageView 装配分群列表页数据（行 + 分页事实）。
-func segmentsPageView(res *maildto.SegmentListResp) *maildto.SegmentsPageResp {
-	view := &maildto.SegmentsPageResp{Segments: utils.AnySlice(res.Items), Page: res.Page}
-	view.Pagination = res.Pagination
-	return view
+	return c.View(SegmentsPageTemplate, res), nil
 }
 
 // MailSegmentNewDrawer 渲染新建分群抽屉。
-func (h *Handle) MailSegmentNewDrawer(c *web.Ctx) {
-	pageview.RenderFragment(c, SegmentFormDrawerTemplate, &maildto.SegmentFormDrawerResp{})
+func (h *Handle) MailSegmentNewDrawer(c *web.Ctx) (web.Result, error) {
+	return c.Fragment(SegmentFormDrawerTemplate, &maildto.SegmentFormDrawerResp{}), nil
 }
 
-// MailSegmentEditDrawer 渲染编辑分群抽屉（条件 JSON 原样回填到构建器与文本域）。
-func (h *Handle) MailSegmentEditDrawer(c *web.Ctx) {
+// MailSegmentEditDrawer 渲染编辑分群抽屉，保留条件原文。
+func (h *Handle) MailSegmentEditDrawer(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
-	view, serr := h.segmentDrawerView(c)
-	if serr != nil {
-		pageview.FailScene(c, mailErrScene, serr)
-		return
+	query, err := binding.Query[maildto.RequiredIDQuery](c)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, SegmentFormDrawerTemplate, view)
-}
-
-// segmentDrawerView 取编辑抽屉的数据：抽屉由 data-drawer-src 打开，id 在查询串里
-// （MailIDForm 只有 form tag，这里直接读查询参数）。
-func (h *Handle) segmentDrawerView(c *web.Ctx) (*maildto.SegmentFormDrawerResp, error) {
-	id := mailIDOfText(c.QueryValue("id"))
-	if id == 0 {
-		return nil, mailenums.Err(mailenums.ErrInvalidParam)
-	}
-	seg, err := h.svc.GetSegment(c.Request().Context(), id)
+	seg, err := h.svc.GetSegment(c.Request().Context(), query.ID)
 	if err != nil {
 		return nil, err
 	}
 	if seg == nil {
 		return nil, mailenums.Err(mailenums.ErrSegmentNotFound)
 	}
-	return &maildto.SegmentFormDrawerResp{Segment: seg, ConditionText: string(seg.ConditionJSON)}, nil
+	return c.Fragment(SegmentFormDrawerTemplate, &maildto.SegmentFormDrawerResp{
+		Segment: seg, ConditionText: string(seg.ConditionJSON),
+	}), nil
 }
 
 // MailSegmentSave 保存分群（HTML 片段出口）。
@@ -97,21 +78,19 @@ func (h *Handle) MailSegmentSave(c *web.Ctx) {
 	pageview.Success(c)
 }
 
-// MailSegmentPreview 预览分群人数（HTMX 局部请求）。
-func (h *Handle) MailSegmentPreview(c *web.Ctx) {
-	form, err := binding.ParseForm[maildto.SegmentPreviewForm](c)
+// MailSegmentPreview 预览分群人数。
+func (h *Handle) MailSegmentPreview(c *web.Ctx) (web.Result, error) {
+	form, err := binding.Form[maildto.SegmentPreviewForm](c)
 	if err != nil {
-		pageview.FailStatus(c, http.StatusBadRequest, mailErrScene, mailenums.Err(mailenums.ErrInvalidParam))
-		return
+		return nil, mailenums.Err(mailenums.ErrInvalidParam)
 	}
-	res, serr := h.svc.PreviewSegment(c.Request().Context(), &maildto.SegmentPreviewReq{
+	res, err := h.svc.PreviewSegment(c.Request().Context(), &maildto.SegmentPreviewReq{
 		ConditionJSON: []byte(strings.TrimSpace(form.ConditionJSON)),
 	})
-	if serr != nil {
-		pageview.FailScene(c, mailErrScene, serr)
-		return
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, "admin/mail/components/mail_segment_preview.html", map[string]any{"Total": res.Total})
+	return c.Fragment("admin/mail/components/mail_segment_preview.html", res), nil
 }
 
 // MailSegmentDelete 删除分群（HTML 片段出口）。

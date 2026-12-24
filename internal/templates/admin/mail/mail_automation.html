@@ -19,15 +19,7 @@
 {{canBulk := canDeleteAutomation}}
 {{hasActions := canSaveAutomation || canStatusAutomation || canDeleteAutomation}}
 {{emptyCols := 4 + (canBulk ? 1 : 0) + (hasActions ? 1 : 0)}}
-{* 批量删除表单 action 的筛选上下文（服务端拼、回跳由 shell.BackPath 读回）：
-    批量删完不会被弹回第 1 页。可选键用 ?? 兜底成空串。 *}
 <div class="stack">
-
-  {* Err 只来自**取数失败**分支（写动作的结论走 shell.RenderJump 提示页，见 mail_jump.go）——
-     可选键一律 isset 包裹：直接比较会让整页在此中断（HTTP 仍 200、正文整块消失）。 *}
-  {{if isset(.Err) && .Err.Key != ""}}
-  <p class="badge badge-warning" role="alert">{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
-  {{end}}
 
   <section x-list-card>
   <template x-slot="actions">
@@ -44,7 +36,7 @@
       <p class="form-hint" data-write-status role="status" hidden></p>
       {{csrfField()}}
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
-      {{if canBulk}}{{if len(.Automations) > 0}}
+      {{if canBulk}}{{if len(.Items) > 0}}
       <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
         <button type="submit" class="btn btn-sm btn-danger" data-requires-js hidden :data-confirm='t("mlAutoBulkDelQ", "删除选中的流程？进行中的实例会先停止。")'>{{t("uiBulkDelete", "批量删除")}}</button>
       </div>
@@ -54,7 +46,7 @@
         <thead><tr>{{if canBulk}}<th class="col-check"><input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"></th>{{end}}<th>{{ t("mlAutoColName", "名称") }}</th><th>{{ t("mlAutoColTrig", "触发方式") }}</th><th>{{ t("mlAutoColStatus", "状态") }}</th><th>{{ t("mlAutoVersion", "版本") }}</th>{{if hasActions}}<th class="col-actions">{{ t("mlAutoColActs", "操作") }}</th>{{end}}</tr></thead>
         <tbody>
         {* 空数据也渲染 <table>/<thead>：空态整行落在 tbody 里（colspan 按权限列动态计算）。 *}
-        {{if len(.Automations) == 0}}
+        {{if len(.Items) == 0}}
         <tr><td colspan="{{emptyCols}}" class="cell-wrap">
       <div x-empty>
         <p class="empty-title">{{ t("mlAutoEmptyHead", "还没有流程") }}</p>
@@ -66,7 +58,7 @@
       </div>
         </td></tr>
         {{else}}
-        {{range _, a := .Automations}}
+        {{range _, a := .Items}}
         <tr>
           {{if canBulk}}<td class="col-check"><input type="checkbox" name="ids" value="{{a.ID}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}"></td>{{end}}
           <td data-label="{{ t("mlAutoColName", "名称") }}">
@@ -109,7 +101,7 @@
   {* 行内表单放列表外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。
      「补投到点实例」的表单随实例表一起搬到了 /admin/mail/automation/runs。 *}
   {{if canStatusAutomation || canDeleteAutomation}}
-  {{range _, a := .Automations}}
+  {{range _, a := .Items}}
   {{if canStatusAutomation}}
   {{if a.Status == "active"}}
   <form data-dirty-guard id="automation-status-{{a.ID}}-pause" class="hidden-form" data-write method="post" action="/admin/mail/automation/status"

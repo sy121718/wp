@@ -1,7 +1,9 @@
 package templates
 
 import (
+	maildto "go_wp/internal/module/mail/dto"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/view"
 	"strings"
 	"testing"
 )
@@ -93,21 +95,6 @@ func redirectProbeData(over map[string]any) map[string]any {
 		"Projects": []any{map[string]any{"ID": "pr1", "Name": "官网"}}, "SelectedProject": "pr1",
 		"Items": []any{}, "Total": 0, "EffectiveCount": 0, "MultiHopCount": 0, "LoopCount": 0,
 		"canAccess": func(string, ...string) bool { return true },
-	}, over)
-}
-
-func marketingProbeData(over map[string]any) map[string]any {
-	return withKeys(map[string]any{
-		"Contacts": []any{}, "ContactTotal": int64(0),
-		"Campaigns": []any{}, "CampaignTotal": int64(0),
-		"Accounts": []any{}, "Templates": []any{},
-		"Page": 1, "Keyword": "", "Status": "",
-		// 活动 / 模板列表新增了筛选与抽屉入口，页面会读这两个路径与语言清单。
-		"BasePath": "/admin/mail/campaigns", "Locale": "", "LocaleOptions": []any{},
-
-		"canAccess": func(path string, method ...string) bool {
-			return path == "/api/mail/campaign/save"
-		},
 	}, over)
 }
 
@@ -245,17 +232,15 @@ func TestAdminEmptyStateHasActions(t *testing.T) {
 	})
 
 	t.Run("mail_contacts/联系人带筛选→清空筛选", func(t *testing.T) {
-		out := renderAdminEmptyProbe(t, "admin/mail/mail_contacts", marketingProbeData(map[string]any{
-			"Contacts": []any{}, "Keyword": "nobody", "Status": "subscribed",
+		out := renderAdminEmptyProbe(t, "admin/mail/mail_contacts", view.ViewMap(&maildto.ContactsPageResp{
+			Keyword: "nobody", Statuses: []string{"subscribed"}, HasFilter: true,
 		}))
 
 		assertEmptyActions(t, "mail_contacts/contacts", out, 1, `href="/admin/mail/contacts"`)
 	})
 
 	t.Run("mail_contacts/联系人无筛选→不给动作", func(t *testing.T) {
-		out := renderAdminEmptyProbe(t, "admin/mail/mail_contacts", marketingProbeData(map[string]any{
-			"Contacts": []any{},
-		}))
+		out := renderAdminEmptyProbe(t, "admin/mail/mail_contacts", view.ViewMap(&maildto.ContactsPageResp{}))
 
 		assertEmptyActions(t, "mail_contacts/noFilter", out, 0, "")
 	})

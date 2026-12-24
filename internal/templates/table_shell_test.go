@@ -1,6 +1,8 @@
 package templates
 
 import (
+	maildto "go_wp/internal/module/mail/dto"
+	"go_wp/pkg/view"
 	"os"
 	"os/exec"
 	"regexp"
@@ -27,7 +29,7 @@ func TestTableShellSelectableToggle(t *testing.T) {
 			data["canAccess"] = func(path string, method ...string) bool {
 				return tc.buttons["mail.segment_delete"] && path == "/api/mail/segment/delete"
 			}
-			data["Segments"] = []map[string]any{}
+			withKeys(data, view.ViewMap(&maildto.SegmentListResp{}))
 			out, err := render(t, set, "admin/mail/mail_segments", data)
 			if err != nil {
 				t.Fatalf("渲染失败: %v", err)
@@ -170,7 +172,7 @@ func TestListCardOpenOptionalTitle(t *testing.T) {
 		name string
 		data map[string]any
 	}{
-		{"admin/mail/mail_segments", map[string]any{"Segments": []any{}, "Buttons": map[string]bool{}}},
+		{"admin/mail/mail_segments", view.ViewMap(&maildto.SegmentListResp{})},
 		{"admin/content/articles", map[string]any{
 			"Rows": []any{}, "Total": 0, "Empty": true,
 			"Projects": []any{map[string]any{"ID": "p1", "Name": "官网"}}, "ProjectID": "p1",

@@ -3,10 +3,7 @@
 {{block pageTitle()}}{{ t("mailSegHead", "联系人分群") }}{{end}}
 {{block body()}}
 <div class="stack">
-  {{if isset(.Err)}}{{if .Err.Key != ""}}
-  <p class="badge badge-warning" role="alert">{{t("mlMktErrPrefix", "上一次操作未完成：")}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
-  {{end}}{{end}}
-    {{canSegSave := canAccess("/api/mail/segment/save", "POST")}}
+  {{canSegSave := canAccess("/api/mail/segment/save", "POST")}}
   {{canSegDelete := canAccess("/api/mail/segment/delete", "POST")}}
   {{canBulk := canSegDelete}}
   {{hasActions := canSegSave || canSegDelete}}
@@ -25,7 +22,7 @@
           data-confirm="{{ t("mlSegBulkDelCf", "确认批量删除所选分群？已发出与进行中的群发活动仍按发送时名单走，不受影响。") }}"
           data-write-reload>
       {{csrfField()}}
-      {{if len(.Segments) > 0}}
+      {{if len(.Items) > 0}}
       <div x-bulk-bar :count='t("uiBulkSelected", "已选 {n} 项")'>
         <button data-requires-js hidden type="submit" class="btn btn-sm btn-danger">{{ t("uiBulkDel", "批量删除") }}</button>
       </div>
@@ -33,10 +30,10 @@
     {{end}}
     <table x-table class="data-table" :selectable='canBulk' :ariaLabel='t("mailSegHead", "联系人分群")'>
 <template x-slot="head"><th>{{ t("mailSegName", "名称") }}</th><th>{{ t("mailSegCount", "人数") }}</th>{{if hasActions}}<th class="col-actions">{{ t("mlCampsColActs", "操作") }}</th>{{end}}</template>
-      {{if len(.Segments) == 0}}
+      {{if len(.Items) == 0}}
       <tr x-empty-row :cols='dataCols' :title='t("mailSegEmpty", "还没有分群")' :selectable='canBulk'></tr>
       {{else}}
-      {{range _, sg := .Segments}}
+      {{range _, sg := .Items}}
       <tr>
         <td x-row-check :value='sg.ID' :selectable='canBulk'></td>
         <td>{{sg.Name}}</td>
@@ -66,7 +63,7 @@
        按钮用 form=<id> 关联到这里的隐藏表单。 *}
     {{if canSegDelete}}
     <div data-write-host>
-    {{range _, sg := .Segments}}
+    {{range _, sg := .Items}}
     <form data-dirty-guard id="seg-del-{{sg.ID}}" data-write method="post" action="/admin/mail/segment/delete"
           data-write-target="#seg-write-result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{ t("mailSegDelAsk", "删除这个分群？已发出与进行中的群发活动仍按发送时的名单走，不受影响。") }}">

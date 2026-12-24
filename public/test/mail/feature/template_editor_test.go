@@ -4,6 +4,7 @@ import (
 	"context"
 	maildto "go_wp/internal/module/mail/dto"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
+	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
@@ -23,6 +24,8 @@ func TestTemplateEditorRendersFourPanes(t *testing.T) {
 	if f == nil {
 		return
 	}
+	pageview.SetAdminPort(pageview.AdminPort{AssetVersion: func() string { return "mail-asset-test" }})
+	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	router := newTemplateEditorRouter(t, f)
 
 	rec := httptest.NewRecorder()
@@ -38,7 +41,7 @@ func TestTemplateEditorRendersFourPanes(t *testing.T) {
 
 		`id="tplKey"`, `id="tplSubject"`, `id="tplSave"`,
 
-		"/static/js/template/index.js", "/static/css/template_editor.css",
+		"/static/js/template/index.js?v=mail-asset-test", "/static/css/template_editor.css?v=mail-asset-test",
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("编辑器缺少 %q；前 800 字：\n%s", want, firstN(body, 800))
@@ -164,6 +167,7 @@ func TestTemplatesListLinksToVisualEditor(t *testing.T) {
 func newTemplateEditorRouter(t *testing.T, f *mailFixture) *web.Router {
 	t.Helper()
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.Use(func(c *web.Ctx) {
 		c.Next()
@@ -174,10 +178,56 @@ func newTemplateEditorRouter(t *testing.T, f *mailFixture) *web.Router {
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	page := mailhttp.NewHandle(f.svc, nil, nil)
 	api := mailhttp.NewHandle(f.svc, nil, nil)
-	router.GET("/admin/mail/templates/editor",
-		pageview.Slot(mailhttp.TemplateEditorPageTemplate, pageview.RenderPage), page.MailTemplateEditor)
+	router.Page().GET("/admin/mail/templates/editor", page.MailTemplateEditor)
 	router.POST("/api/mail/template/save", api.TemplateSave)
 	return router
 }
 
 var _ = io.Discard
+
+func TestTemplateEditorStoredTree(t *testing.T) {
+	f := newMailFeatureFixture(t)
+	if f == nil {
+		return
+	}
+	item, err := f.svc.UpsertTemplate(context.Background(), &maildto.SaveTemplateReq{TemplateKey: "old_editor", Subject: "旧版主题", BodyHTML: "<p>旧版</p>", BodyText: "旧版纯文本"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := newTemplateEditorRouter(t, f)
+	const path = "/admin/mail/templates/editor?templateKey=old_editor"
+	rec := mailSplitGET(t, r, path)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "旧版主题") || !strings.Contains(rec.Body.String(), `"children":[]`) {
+		t.Fatalf("无块树的旧版模板应可打开，状态 %d", rec.Code)
+	}
+	for _, tc := range []struct {
+		name, body string
+		valid      bool
+	}{
+		{"空对象", `{}`, false},
+		{"旧版未知结构", `{"schema":1,"blocks":[]}`, false},
+		{"未知版本", `{"schema":2,"root":{"key":"r","type":"body"}}`, false},
+		{"根类型错误", `{"schema":1,"root":{"key":"r","type":"text"}}`, false},
+		{"子节点错误", `{"schema":1,"root":{"key":"r","type":"body","children":[{"type":"bogus","key":"hidden-internal"}]}}`, false},
+		{"已有商品卡片", `{"schema":1,"root":{"key":"r","type":"body","children":[{"type":"product_card","key":"p"}]}}`, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var tree mailmodel.JSONMap
+			if err := json.Unmarshal([]byte(tc.body), &tree); err != nil {
+				t.Fatal(err)
+			}
+			if err := f.db.Model(&mailmodel.MailTemplateEntity{}).Where("id = ?", item.ID).Update("body_json", tree).Error; err != nil {
+				t.Fatal(err)
+			}
+			rec := mailSplitGET(t, r, path)
+			body := rec.Body.String()
+			if tc.valid {
+				if rec.Code != 200 || !strings.Contains(body, `"product_card"`) {
+					t.Fatalf("历史商品卡片应按原结构返回，状态 %d", rec.Code)
+				}
+			} else if rec.Code != 500 || !strings.Contains(body, "data-ui-error") || strings.Contains(body, "hidden-internal") || strings.Contains(body, `id="tplSave"`) {
+				t.Fatalf("损坏块树不应落入可保存的空草稿，状态 %d", rec.Code)
+			}
+		})
+	}
+}

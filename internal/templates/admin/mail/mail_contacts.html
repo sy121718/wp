@@ -15,10 +15,6 @@
 {{tagOptions := .["TagOptions"]}}
 <div class="stack" data-write-host>
 
-  {{if isset(.Err) && .Err.Key != ""}}
-  <p class="badge badge-warning" role="alert">{{ t("mlMktErrPrefix", "上一次操作未完成：") }}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p>
-  {{end}}
-
   <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/mail/contacts" data-auto-filter>
         {{kw := .Keyword ?? ""}}
@@ -90,7 +86,7 @@
       {{if len(.Contacts) == 0}}
       <tr><td colspan="{{emptyCols}}" class="cell-wrap">
     <div x-empty>
-      {{if .Keyword != "" || .Status != ""}}
+      {{if .HasFilter}}
       <p class="empty-title">{{ t("mlCtsNoMatch", "没有匹配的联系人") }}</p>
       <div class="empty-actions">
         <a class="btn" href="{{ route("admin.mail.contacts") }}">{{ t("mlCtsEmptyClear", "清空筛选看全部") }}</a>

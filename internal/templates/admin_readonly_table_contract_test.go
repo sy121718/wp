@@ -1,6 +1,8 @@
 package templates
 
 import (
+	maildto "go_wp/internal/module/mail/dto"
+	"go_wp/pkg/view"
 	"regexp"
 	"strconv"
 	"strings"
@@ -150,11 +152,10 @@ func TestAdminReadonlyTablesHideActionsAndChecksAcrossDomains(t *testing.T) {
 			tpl:       "admin/mail/mail_segments",
 			writeBtns: map[string]any{"mail.segment_save": true, "mail.segment_delete": true},
 			buildData: func(btns map[string]any, ca func(string, ...string) bool) map[string]any {
-				return map[string]any{
-					"Segments":  []any{},
+				return withKeys(view.ViewMap(&maildto.SegmentListResp{}), map[string]any{
 					"Buttons":   btns,
 					"canAccess": ca,
-				}
+				})
 			},
 		},
 		{

@@ -2,11 +2,11 @@ package mailcontract
 
 import (
 	"context"
-	"go_wp/pkg/pagination"
 	"net/http"
 	"time"
 
 	maildto "go_wp/internal/module/mail/dto"
+	"go_wp/pkg/pagination"
 )
 
 type MailService interface {
@@ -14,6 +14,7 @@ type MailService interface {
 	HasCipherSecret() bool
 	CreateAccount(ctx context.Context, req *maildto.SaveAccountReq) (*maildto.AccountItem, error)
 	UpdateAccount(ctx context.Context, req *maildto.SaveAccountReq) (*maildto.AccountItem, error)
+	GetAccount(ctx context.Context, id uint64) (*maildto.AccountItem, error)
 	ListAccounts(ctx context.Context, purpose string) ([]*maildto.AccountItem, error)
 	ListAccountsPage(ctx context.Context, purpose string, page, limit int) ([]*maildto.AccountItem, pagination.Page, error)
 	DeleteAccount(ctx context.Context, id uint64) error
@@ -29,7 +30,7 @@ type MailService interface {
 	VariableCatalog(ctx context.Context) (*maildto.TemplateVariableCatalog, error)
 	RollbackTemplate(ctx context.Context, templateKey, locale string, version int64) error
 
-	GetTemplate(ctx context.Context, key, locale string) (*maildto.TemplateItem, error)
+	TemplateForEditor(ctx context.Context, key, locale string) (*maildto.TemplateItem, *maildto.TemplateEditorMeta, error)
 	ListTemplates(ctx context.Context, key string) ([]*maildto.TemplateItem, error)
 	ListTemplatesPage(ctx context.Context, filter maildto.TemplateFilter, page, limit int) ([]*maildto.TemplateItem, pagination.Page, error)
 	TemplateLocales(ctx context.Context) ([]string, error)

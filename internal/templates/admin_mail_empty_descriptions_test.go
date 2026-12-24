@@ -1,7 +1,8 @@
 package templates
 
 import (
-	"go_wp/pkg/facing"
+	maildto "go_wp/internal/module/mail/dto"
+	"go_wp/pkg/view"
 	"regexp"
 	"strings"
 	"testing"
@@ -16,22 +17,23 @@ func TestMailEmptyStatesKeepTitles(t *testing.T) {
 	}{
 		{
 			name: "contacts", tpl: "admin/mail/mail_contacts",
-			data: marketingProbeData(map[string]any{"Keyword": "nobody"}),
+			data: view.ViewMap(&maildto.ContactsPageResp{Keyword: "nobody", HasFilter: true}),
 			titles: []string{
 				"没有匹配的联系人",
 			},
 		},
 		{
 			name: "campaigns", tpl: "admin/mail/mail_campaigns",
-			data:   marketingProbeData(nil),
+			data: withKeys(view.ViewMap(&maildto.CampaignsPageResp{}), map[string]any{
+				"canAccess": func(path string, method ...string) bool { return path == "/api/mail/campaign/save" },
+			}),
 			titles: []string{"还没有活动"},
 		},
 		{
 			name: "campaign", tpl: "admin/mail/mail_campaign",
-			data: map[string]any{"Err": facing.Msg{}, "R": map[string]any{
-				"Campaign": map[string]any{"Name": "活动", "Status": "draft", "Subject": "主题"},
-				"Links":    []any{}, "Recipients": []any{}, "Total": 0,
-			}},
+			data: view.ViewMap(&maildto.CampaignReportPageResp{R: &maildto.CampaignReport{
+				Campaign: maildto.CampaignItem{Name: "活动", Status: "draft", Subject: "主题"},
+			}}),
 			titles: []string{
 				"还没有点击数据",
 				"还没有投递记录",
@@ -39,18 +41,12 @@ func TestMailEmptyStatesKeepTitles(t *testing.T) {
 		},
 		{
 			name: "automation", tpl: "admin/mail/mail_automation",
-			data: map[string]any{
-				"Err": facing.Msg{}, "Ok": "", "AutoTotal": 0, "Automations": []any{},
-			},
+			data:   view.ViewMap(&maildto.AutomationListResp{}),
 			titles: []string{"还没有流程"},
 		},
 		{
 			name: "automation_runs", tpl: "admin/mail/mail_automation_runs",
-			data: map[string]any{
-				"Err": facing.Msg{}, "Ok": "", "Done": "",
-				"Runs": []any{}, "RunTotal": 0, "FilterID": "", "FilterRun": "",
-				"CountRunning": 0, "CountWaiting": 0, "CountCompleted": 0, "CountFailed": 0, "CountStopped": 0,
-			},
+			data:   view.ViewMap(&maildto.AutomationRunListResp{Counts: map[string]int64{}}),
 			titles: []string{"还没有实例"},
 		},
 	}

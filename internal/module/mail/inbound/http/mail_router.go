@@ -172,6 +172,7 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	if pages == nil || svc == nil {
 		return
 	}
+	pages = pages.Scene(mailErrScene)
 	mailPage := NewHandle(svc, store, assignables)
 
 	pages.Page().GET("/mail",
@@ -223,7 +224,7 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	pages.Page().GET("/my/mail-campaigns",
 		mw.PageAuthz("/admin/my/mail-campaigns"),
 		mailPage.MyMailCampaignsPage).Name("admin.mail.myMailCampaigns")
-	pages.Page().GET("/mail-campaigns/assign-form",
+	pages.Fragment().GET("/mail-campaigns/assign-form",
 		mw.CasbinMiddlewareForPathAs("/admin/mail-campaigns/assign", "POST"),
 		mailPage.MailCampaignAssignForm).Name("admin.mail.mailCampaignsAssignForm")
 	pages.Fragment().POST("/mail-campaigns/assign",

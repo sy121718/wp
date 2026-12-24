@@ -2,13 +2,11 @@ package feature
 
 import (
 	"context"
-	pageview "go_wp/pkg/view"
 	"strings"
 	"testing"
 
-	i18n "go_wp/pkg/i18n"
-
 	mailhttp "go_wp/internal/module/mail/inbound/http"
+	"go_wp/pkg/i18n"
 )
 
 const (
@@ -42,12 +40,9 @@ func TestMailPagesRenderDBValueInsteadOfFallback(t *testing.T) {
 
 	engine := mailSplitEngine(t)
 	handle := mailhttp.NewHandle(f.svc, nil, nil)
-	engine.GET("/admin/mail/contacts",
-		pageview.Slot(mailhttp.ContactsPageTemplate, pageview.RenderPage), handle.MailContactsPage)
-	engine.GET("/admin/mail/templates",
-		pageview.Slot(mailhttp.TemplatesPageTemplate, pageview.RenderPage), handle.MailTemplatesPage)
-	engine.GET("/admin/mail/campaign",
-		pageview.Slot(mailhttp.CampaignPageTemplate, pageview.RenderPage), handle.MailCampaignPage)
+	engine.Page().GET("/admin/mail/contacts", handle.MailContactsPage)
+	engine.Page().GET("/admin/mail/templates", handle.MailTemplatesPage)
+	engine.Page().GET("/admin/mail/campaign", handle.MailCampaignPage)
 
 	cases := []mailI18nSentinelCase{
 		{

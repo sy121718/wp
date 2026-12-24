@@ -34,14 +34,13 @@ func newMarketingPageRouter(t *testing.T) (*web.Router, *mailFixture) {
 	}
 	setMailTestAdminAccess(t, func(*web.Ctx, string, string) bool { return true })
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	handle := mailhttp.NewHandle(f.svc, nil, nil)
-	router.GET("/admin/mail/contacts",
-		pageview.Slot(mailhttp.ContactsPageTemplate, pageview.RenderPage), handle.MailContactsPage)
-	router.GET("/admin/mail/campaigns",
-		pageview.Slot(mailhttp.CampaignsPageTemplate, pageview.RenderPage), handle.MailCampaignsPage)
+	router.Page().GET("/admin/mail/contacts", handle.MailContactsPage)
+	router.Page().GET("/admin/mail/campaigns", handle.MailCampaignsPage)
 	router.GET("/admin/mail/marketing", handle.MailMarketingRedirect)
 	return router, f
 }
@@ -167,6 +166,7 @@ func TestMailContactsPageRendersEmpty(t *testing.T) {
 
 func TestMailMarketingLegacyPathRedirects(t *testing.T) {
 	router := web.New(nil)
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/mail/marketing", mailhttp.NewHandle(nil, nil, nil).MailMarketingRedirect)
 

@@ -83,12 +83,6 @@ func CompileTemplate(renderer MailRenderer, tree TemplateTree) (html, text strin
 	if renderer == nil {
 		return "", "", &TemplateCompileError{Reason: "渲染端口未接线"}
 	}
-	if tree.Schema != 1 {
-		return "", "", &TemplateCompileError{Reason: fmt.Sprintf("不支持的块树版本: %d", tree.Schema)}
-	}
-	if tree.Root.Type != tplBody {
-		return "", "", &TemplateCompileError{NodeKey: tree.Root.Key, Reason: "根块必须是 body"}
-	}
 	if err := ValidateTree(tree); err != nil {
 		return "", "", err
 	}
@@ -105,8 +99,11 @@ func CompileTemplate(renderer MailRenderer, tree TemplateTree) (html, text strin
 }
 
 func ValidateTree(tree TemplateTree) error {
-	if tree.Root.Type == "" {
-		return &TemplateCompileError{Reason: "没有根块"}
+	if tree.Schema != 1 {
+		return &TemplateCompileError{Reason: fmt.Sprintf("不支持的块树版本: %d", tree.Schema)}
+	}
+	if tree.Root.Type != tplBody {
+		return &TemplateCompileError{NodeKey: tree.Root.Key, Reason: "根块必须是 body"}
 	}
 	return validateNode(tree.Root)
 }

@@ -23,6 +23,7 @@ import (
 func newMailPaginationRouter(t *testing.T, f *mailFixture) *web.Router {
 	t.Helper()
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 
 	engine.Use(func(c *web.Ctx) {
@@ -34,14 +35,10 @@ func newMailPaginationRouter(t *testing.T, f *mailFixture) *web.Router {
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := mailhttp.NewHandle(f.svc, nil, nil)
-	engine.GET("/admin/mail",
-		pageview.Slot(mailhttp.AccountsPageTemplate, pageview.RenderPage), h.MailPage)
-	engine.GET("/admin/mail/templates",
-		pageview.Slot(mailhttp.TemplatesPageTemplate, pageview.RenderPage), h.MailTemplatesPage)
-	engine.GET("/admin/mail/contacts",
-		pageview.Slot(mailhttp.ContactsPageTemplate, pageview.RenderPage), h.MailContactsPage)
-	engine.GET("/admin/mail/campaign",
-		pageview.Slot(mailhttp.CampaignPageTemplate, pageview.RenderPage), h.MailCampaignPage)
+	engine.Page().GET("/admin/mail", h.MailPage)
+	engine.Page().GET("/admin/mail/templates", h.MailTemplatesPage)
+	engine.Page().GET("/admin/mail/contacts", h.MailContactsPage)
+	engine.Page().GET("/admin/mail/campaign", h.MailCampaignPage)
 	return engine
 }
 

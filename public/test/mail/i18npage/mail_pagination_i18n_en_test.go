@@ -14,6 +14,7 @@ import (
 
 	maildto "go_wp/internal/module/mail/dto"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
+	mailrender "go_wp/internal/module/mail/render"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/database"
@@ -25,7 +26,6 @@ import (
 	"go_wp/public/test/support"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	mailrender "go_wp/internal/module/mail/render"
 )
 
 func newMailI18nEnv(t *testing.T) (*web.Router, *mailservice.Service, *gorm.DB) {
@@ -89,6 +89,7 @@ func newMailI18nEnv(t *testing.T) (*web.Router, *mailservice.Service, *gorm.DB) 
 	svc := mailservice.NewService(db, "mail-i18n-page-test", mailrender.Renderer{})
 
 	engine := web.New(nil)
+	pageview.InstallOnRouter(engine)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	engine.Use(func(c *web.Ctx) {
 		c.Next()
@@ -99,7 +100,7 @@ func newMailI18nEnv(t *testing.T) (*web.Router, *mailservice.Service, *gorm.DB) 
 	// 生产装配在基础层挂请求取词作用域：模板的 t 依赖它（T9 后分页/徽标片段用执行期 t）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := mailhttp.NewHandle(svc, nil, nil)
-	engine.GET("/admin/mail/templates", pageview.Slot(mailhttp.TemplatesPageTemplate, pageview.RenderPage), h.MailTemplatesPage)
+	engine.Page().GET("/admin/mail/templates", h.MailTemplatesPage)
 	return engine, svc, db
 }
 

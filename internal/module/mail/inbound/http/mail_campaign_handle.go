@@ -1,19 +1,15 @@
 package mailhttp
 
 import (
-	mailservice "go_wp/internal/module/mail/service"
-
 	"net/http"
-
-	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/builtin"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
+	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/binding"
-
-	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -30,22 +26,12 @@ const (
 )
 
 // MailCampaignsPage 渲染群发活动列表页。
-func (h *Handle) MailCampaignsPage(c *web.Ctx) {
-	h.mailCampaignsPage(c, false)
+func (h *Handle) MailCampaignsPage(c *web.Ctx) (web.Result, error) {
+	return h.mailCampaignsPage(c, false)
 }
 
-// MailCampaignNewPage 渲染邮件活动新建页：账号与模板候选随页交付。
-func (h *Handle) MailCampaignNewPage(c *web.Ctx) {
-	view, err := h.campaignFormView(c)
-	if err != nil {
-		pageview.FailScene(c, mailErrScene, err)
-		return
-	}
-	pageview.RenderPage(c, CampaignFormPageTemplate, view)
-}
-
-// campaignFormView 装配活动新建页的候选数据（账号 / 模板 / 分群）。
-func (h *Handle) campaignFormView(c *web.Ctx) (*maildto.MailCampaignFormPageResp, error) {
+// MailCampaignNewPage 渲染邮件活动新建页，账号、模板和可选分群随页交付。
+func (h *Handle) MailCampaignNewPage(c *web.Ctx) (web.Result, error) {
 	ctx := c.Request().Context()
 	accounts, err := h.svc.ListAccounts(ctx, "")
 	if err != nil {
@@ -55,109 +41,57 @@ func (h *Handle) campaignFormView(c *web.Ctx) (*maildto.MailCampaignFormPageResp
 	if err != nil {
 		return nil, err
 	}
-	segments, _ := h.svc.ListSegments(ctx, "")
-	return &maildto.MailCampaignFormPageResp{
+	segments, err := h.svc.ListSegments(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	return c.View(CampaignFormPageTemplate, &maildto.MailCampaignFormPageResp{
 		Accounts: accounts, Templates: templates, Segments: segments,
-	}, nil
+	}), nil
 }
-
-// mailCampaignFilterBase 让翻页保住当前筛选（关键词与状态都进 URL）。
 
 // MyMailCampaignsPage 渲染分配给我的邮件活动。
-func (h *Handle) MyMailCampaignsPage(c *web.Ctx) {
-	h.mailCampaignsPage(c, true)
+func (h *Handle) MyMailCampaignsPage(c *web.Ctx) (web.Result, error) {
+	return h.mailCampaignsPage(c, true)
 }
 
-func (h *Handle) mailCampaignsPage(c *web.Ctx, mineOnly bool) {
-	ctx := c.Request().Context()
-	cq, err := binding.ParseQuery[maildto.PageQuery](c)
+func (h *Handle) mailCampaignsPage(c *web.Ctx, mineOnly bool) (web.Result, error) {
+	q, err := binding.Query[maildto.PageQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, err
 	}
-	page := mailservice.ListPageNumber(cq.Page)
-
+	ctx := c.Request().Context()
 	var ids []uint64
 	if mineOnly {
-		var idsErr error
-		ids, idsErr = h.myMailCampaignIDs(c)
-		if idsErr != nil {
-			pageview.RenderPage(c, CampaignsPageTemplate, mailCampaignsErrData(c, idsErr))
-			return
+		ids, err = mailservice.VisibleCampaignIDs(ctx, h.assignments, builtin.CurrentUserID(c))
+		if err != nil {
+			return nil, err
 		}
 	}
-	statuses := utils.MergeTrimmed(cq.Status, cq.Statuses)
-	statusSingle := ""
-	if len(statuses) == 1 {
-		statusSingle = statuses[0]
-	}
 	campaigns, err := h.svc.ListCampaigns(ctx, &maildto.CampaignListReq{
-		Page: page, PageSize: mailCampaignsPageSize, IDs: ids,
-		Keyword: cq.Keyword, Status: statusSingle, Statuses: statuses,
+		Page: mailservice.ListPageNumber(q.Page), PageSize: mailCampaignsPageSize, IDs: ids,
+		Keyword: q.Keyword, Statuses: q.Statuses,
 	})
 	if err != nil {
-		pageview.RenderPage(c, CampaignsPageTemplate, mailCampaignsErrData(c, err))
-		return
+		return nil, err
 	}
-	page = campaigns.Page
-
-	accounts, _ := h.svc.ListAccounts(ctx, "")
-	templates, _ := h.svc.ListTemplates(ctx, "")
-
-	view := &maildto.CampaignsPageResp{
-		MineOnly:      mineOnly,
-		BasePath:      mailCampaignListPath(mineOnly),
-		Campaigns:     utils.AnySlice(campaigns.Items),
-		CampaignTotal: campaigns.Total,
-		Accounts:      utils.AnySlice(accounts),
-		Templates:     utils.AnySlice(templates),
-		Page:          page,
-
-		ListQuery: mailPageQuery(page),
-		Keyword:   cq.Keyword,
-		Status:    statusSingle,
-		Statuses:  statuses,
-	}
-	view.HasFilter = view.ComputeHasFilter()
-	view.Pagination = campaigns.Pagination
-	pageview.RenderPage(c, CampaignsPageTemplate, view)
-}
-
-func mailCampaignsErrData(c *web.Ctx, err error) *maildto.CampaignsPageResp {
-	return &maildto.CampaignsPageResp{
-		Err:       mailErrMsg(c, err),
-		Campaigns: []any{},
-		Accounts:  []any{},
-		Templates: []any{},
-		Page:      1,
-	}
+	return c.View(CampaignsPageTemplate, &maildto.CampaignsPageResp{
+		MineOnly: mineOnly, Campaigns: campaigns.Items, Pagination: campaigns.Pagination,
+		Keyword: q.Keyword, Statuses: campaigns.Statuses,
+	}), nil
 }
 
 // MailCampaignPage 渲染活动报表页。
-func (h *Handle) MailCampaignPage(c *web.Ctx) {
-	id, hasID := mailQueryID(c)
-	if !hasID {
-		mailJump(c, false, mailCampaignIDRequiredMsg)
-		return
-	}
-	crq, err := binding.ParseQuery[maildto.PageQuery](c)
+func (h *Handle) MailCampaignPage(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[maildto.CampaignReportQuery](c)
 	if err != nil {
-		pageview.FailParam(c, "mail")
-		return
+		return nil, mailenums.Err(mailenums.NoticeCampaignIDRequired)
 	}
-	report, rerr := h.svc.CampaignReport(c.Request().Context(), id, mailservice.ListPageNumber(crq.Page), mailCampaignsPageSize)
-	if rerr != nil {
-		mailJump(c, false, mailErrMsg(c, rerr))
-		return
+	report, err := h.svc.CampaignReport(c.Request().Context(), q.ID, mailservice.ListPageNumber(q.Page), mailCampaignsPageSize)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderPage(c, CampaignPageTemplate, campaignReportView(report, id))
-}
-
-// campaignReportView 把报表事实与分页事实装进页面数据。
-func campaignReportView(report *maildto.CampaignReport, id uint64) *maildto.CampaignReportPageResp {
-	view := &maildto.CampaignReportPageResp{R: report, Page: report.Page}
-	view.Pagination = report.Pagination
-	return view
+	return c.View(CampaignPageTemplate, &maildto.CampaignReportPageResp{R: report, Pagination: report.Pagination}), nil
 }
 
 // MailCampaignSave 保存群发活动（HTML 片段出口）。
@@ -185,20 +119,21 @@ func (h *Handle) MailCampaignSave(c *web.Ctx) {
 }
 
 // MailCampaignPlanDrawer 渲染「启动 / 定时」抽屉：把定时时间从列表行收进这里。
-func (h *Handle) MailCampaignPlanDrawer(c *web.Ctx) {
-	id := mailIDOfText(c.QueryValue("id"))
-	if id == 0 {
-		pageview.FailParam(c, "mail")
-		return
+func (h *Handle) MailCampaignPlanDrawer(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[maildto.RequiredIDQuery](c)
+	if err != nil {
+		return nil, err
 	}
-	campaign, err := h.svc.GetCampaign(c.Request().Context(), id)
-	if err != nil || campaign == nil {
-		pageview.FailScene(c, mailErrScene, mailenums.Err(mailenums.ErrCampaignNotFound))
-		return
+	campaign, err := h.svc.GetCampaign(c.Request().Context(), q.ID)
+	if err != nil {
+		return nil, err
 	}
-	pageview.RenderFragment(c, CampaignPlanDrawerTemplate, &maildto.CampaignPlanDrawerResp{
+	if campaign == nil {
+		return nil, mailenums.Err(mailenums.ErrCampaignNotFound)
+	}
+	return c.Fragment(CampaignPlanDrawerTemplate, &maildto.CampaignPlanDrawerResp{
 		CampaignID: campaign.ID, CampaignName: campaign.Name,
-	})
+	}), nil
 }
 
 // MailCampaignStart 启动群发活动（HTML 片段出口）。

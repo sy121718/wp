@@ -55,6 +55,8 @@ type AutomationRunItem struct {
 }
 
 type AutomationRunListResp struct {
+	FilterID   string              `json:"-"`
+	FilterRuns []string            `json:"-"`
 	Pagination pagination.Page     `json:"-"`
 	Items      []AutomationRunItem `json:"items"`
 	Total      int64               `json:"total"`

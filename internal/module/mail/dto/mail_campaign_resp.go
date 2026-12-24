@@ -21,6 +21,7 @@ type CampaignItem struct {
 }
 
 type CampaignListResp struct {
+	Statuses   []string        `json:"-"`
 	Pagination pagination.Page `json:"-"`
 	Items      []CampaignItem  `json:"items"`
 	Total      int64           `json:"total"`
